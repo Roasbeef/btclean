@@ -32,7 +32,7 @@ def RedeemRuns (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt
     Prop :=
   ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) sig lock =
       .ok (code :: rest) →
-    Runnable flags ctx need code rest ∧
+    Runnable .base flags ctx need code rest ∧
       (flags.witness = true → Script.witnessProgram? code = none)
 
 /-- From the push-only test to the return, for any end after a true top. -/
@@ -41,7 +41,7 @@ theorem runHashWith (services : Services p H lib S base encode pair)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
     (h : VerifyStage H S base start R mine (k + rest + need + 1) u.mem (testCells R) out cap rows
       out' cap' (init ++ [row]) []) (site : VerifySite R.ruled (verifyEntry + 1162) u)
-    (runs : Runnable flags ctx need row.bytes (stackItems init)) (few : init.length ≤ 1000)
+    (runs : Runnable .base flags ctx need row.bytes (stackItems init)) (few : init.length ≤ 1000)
     (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 row.bytes
       (stackItems init) = .ok stack → RedeemEnds p H lib S base start R row.bytes stack last rest)
     (next : ∀ v, VerifyDone p H S base start R mine k
@@ -66,7 +66,7 @@ theorem runHash (services : Services p H lib S base encode pair)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
     (h : VerifyStage H S base start R mine (k + need + 1) u.mem (testCells R) out cap rows
       out' cap' (init ++ [row]) []) (site : VerifySite R.ruled (verifyEntry + 1162) u)
-    (runs : Runnable flags ctx need row.bytes (stackItems init)) (few : init.length ≤ 1000)
+    (runs : Runnable .base flags ctx need row.bytes (stackItems init)) (few : init.length ≤ 1000)
     (none : flags.witness = true → Script.witnessProgram? row.bytes = none)
     (next : ∀ v, VerifyDone p H S base start R mine k
         (spendValue (hashRule flags ctx R.items R.sigCode row.bytes (stackItems init)))

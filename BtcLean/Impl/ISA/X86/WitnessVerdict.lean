@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.Spend.SimpleLength
 import BtcLean.Impl.ISA.Spend.WitnessRules
+import BtcLean.Impl.ISA.X86.InterpreterRunnable
 import BtcLean.Impl.ISA.X86.ScriptHashSpend
 import BtcLean.Impl.ISA.X86.WitnessRun
 
@@ -12,8 +13,8 @@ import BtcLean.Impl.ISA.X86.WitnessRun
   Checked claims:
   * For a program of 20 bytes the function has the reference verdict for every
     witness.
-  * For a program of 32 bytes it has the reference verdict if the script with
-    the committed hash is simple.
+  * For a program of 32 bytes it has the reference verdict if all opcodes of
+    the script with the committed hash have a proof.
   * For every other size it reports the wrong length.
 -/
 
@@ -43,7 +44,7 @@ structure WitnessSpend (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {fs table tx cache src : Word} {R : VerifyCall} {rows : List StackRow} {ctx : SpendContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
-  {program : List UInt8} {witness : List (List UInt8)} {wrapped : Bool} {n : Nat}
+  {program : List UInt8} {witness : List (List UInt8)} {wrapped : Bool} {n need : Nat}
 
 /-- An EvalScript call for version 0 with the same checker and flags. -/
 theorem WitnessSpend.eval (h : WitnessSpend p H S base R table tx cache src rows ctx)
@@ -104,33 +105,47 @@ theorem runs_keyHash (services : Services p H lib S base encode pair)
   exact evalRuns_simple (lib := lib) (fs := fs) (checker := R.checker) services (spend.eval main)
     (Spend.keyHashScript_simple size) (items := R.items.reverse) (by rw [two]; decide) 0
 
+/-- If the last witness item has the committed hash, it is a script of at most
+10000 bytes that EvalScript runs like the reference on the other items. It
+needs at most `need` storage requests. -/
+def ScriptRuns (flags : Script.Flags) (ctx : SpendContext) (witness : List (List UInt8))
+    (program : List UInt8) (need : Nat) : Prop :=
+  ∀ init code, witness = init ++ [code] → Sha256.sha256 code = program →
+    code.length ≤ 10000 ∧ Runnable .witnessV0 flags ctx need code init.reverse
+
+/-- Simple scripts are such scripts. -/
+theorem ScriptRuns.simple (known : ∀ code, witness.getLast? = some code →
+      Sha256.sha256 code = program → code.length ≤ 10000 ∧ SimpleScript n code) :
+    ScriptRuns flags ctx witness program (23 * n) := by
+  rintro init code rfl same
+  obtain ⟨short, simple⟩ := known code (by simp) same
+  exact ⟨short, runnable_simple simple⟩
+
 /-- P2WSH. VerifyWitnessProgram has the verdict of the reference rule for
-every witness whose script is simple. Only a script with the committed hash
-matters. -/
+every witness whose script has only opcodes with a proof. Only a script with
+the committed hash matters. -/
 theorem runs_scriptHash (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
     (size : program.length = 32) (few : R.items.length ≤ 1001)
-    (simple : ∀ code, R.items.getLast? = some code → Sha256.sha256 code = program →
-      code.length ≤ 10000 ∧ SimpleScript n code) :
+    (known : ScriptRuns flags ctx R.items program need) :
     ProgramRuns p H lib S base fs program R.flags R.checker R.witness
-      (23 * n + R.items.length + 1) (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
+      (need + R.items.length + 1) (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
   intro C mine k u post hash flags' checker setting entry next
   subst hash
   rw [scriptRule_eq size] at next
   rw [← spend.count, ← Nat.add_assoc, ← Nat.add_assoc] at entry
-  refine programScriptHash (cost := 23 * n) setting services.sha size (fun code rest eq same => ?_)
-    spend.input spend.stack entry next
-  have last : R.items.getLast? = some code := by
-    rw [← List.reverse_reverse R.items, eq, List.reverse_cons, List.getLast?_append]
-    rfl
-  obtain ⟨short, simple⟩ := simple code last same
-  have total := congrArg List.length eq
-  rw [List.length_reverse, List.length_cons] at total
+  refine programScriptHash (cost := need) setting services.sha size
+    (fun code rest eq same => ?_) spend.input spend.stack entry next
+  have items : R.items = rest.reverse ++ [code] := by
+    rw [← List.reverse_reverse R.items, eq, List.reverse_cons]
+  obtain ⟨short, runs⟩ := known rest.reverse code items same
+  rw [List.reverse_reverse] at runs
+  have total := congrArg List.length items
+  rw [List.length_append, List.length_reverse, List.length_singleton] at total
   refine ⟨short, ?_⟩
   rw [eq, flags', checker, main.flagsArg]
-  exact evalRuns_simple (lib := lib) (fs := fs) (checker := R.checker) services (spend.eval main)
-    simple (items := rest) (by omega) 0
+  exact runs.runs (checker := R.checker) services (spend.eval main) (by omega)
 
 /-- A program of another size is an error. -/
 theorem runs_wrongSize (spend : WitnessSpend p H S base R table tx cache src rows ctx)
