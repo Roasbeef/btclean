@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.LoopSteady
-import BtcLean.Impl.ISA.RV64.LoopForward
+import BtcLean.Impl.ISA.RV64.LoopEndNeeds
 
 /-!
   # From one script to the next in btcd's loop on RV64
@@ -26,33 +25,6 @@ open BtcLean.Script (Token)
 
 set_option maxRecDepth 100000
 
-/-- What the end of a script needs besides the state of the loop. -/
-structure TurnNeeds (j : Job) (lib : Library) (S : Scripts) : Prop where
-  /-- The code of Step. -/
-  code : ∀ I m, j.extra I m → StepCode j.p I m
-  /-- The code of the loop. -/
-  loop : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteLoopBase, btcdRV64ExecuteLoop)
-  /-- The removal of the altstack. -/
-  clear : ∀ I m, j.extra I m → ClearCode j.p lib j.H I m
-  /-- The conversion of an error. -/
-  box : ∀ v m, j.extra v.I m → BoxCode (ground j v m) lib
-  /-- The stack for DropN. -/
-  deep : 248 ≤ j.need
-  /-- The number of scripts is small. -/
-  few : j.pl.count < 2 ^ 61
-  /-- The version of the engine is zero. -/
-  version : ∀ I m, j.extra I m → readLE m (j.pl.vm + 80) 2 = 0
-  /-- The next scripts of the list. -/
-  entry : ∀ I m, j.extra I m → ∀ i < j.pl.count, j.pl.index < i →
-    ScriptAt j.p I m j.pl.table i (S i).2.1 (S i).2.2 (S i).1
-  /-- btcd has parsed them. -/
-  parsed : ∀ i < j.pl.count, j.pl.index < i → Spend.Parses (S i).1
-  /-- They run under the legacy rules. -/
-  base : j.ctx.sigVersion = .base ∧ j.pl.tap = 0
-
-/-- The loop for the script with the number `i`. -/
-abbrev Job.at_ (j : Job) (S : Scripts) (i : Nat) : Job := j.goto i (S i).2.1 (S i).2.2 (S i).1
-
 /-- Step returned to the loop and says that the engine is done. The last script
 ended at the place `w` with the memory `m`. -/
 structure Ended (j : Job) (w : Turn) (link : Word) (m : Memory) (t : State) : Prop where
@@ -77,7 +49,7 @@ variable {j : Job} {lib : Library} {w : Turn} {m : Memory} {r : Nat → Word} {l
   {S : Scripts}
 
 /-- A script with an open conditional makes the loop fail. -/
-theorem open_breaks (N : TurnNeeds j lib S) (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
+theorem open_breaks (N : EndNeeds j lib S) (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
     (opened : w.st.conditions ≠ []) (room : j.H.charge 24 ≤ w.spare)
     (stack : r 2 = w.a.sp - word 256) (thread : r 27 = w.g) (self : r 5 = j.pl.vm)
     (keeps : Keeps (btcdRV64ExecuteLoopBase + word 40) j.pl.vm w.a.sp m)
@@ -124,8 +96,9 @@ theorem open_breaks (N : TurnNeeds j lib S) (h : Ready (j.under 256) w m) (top :
 
 /-- The default case. The number `spare i` is the heap that has to be left at the
 end of the script `i`. -/
-theorem forward (N : TurnNeeds j lib S) (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
+theorem forward (N : EndNeeds j lib S) (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
     (closed : w.st.conditions = [])
+    (base : ∀ i < j.pl.count, j.pl.index < i → j.ctx.sigVersion = .base ∧ j.pl.tap = 0)
     (kind : Stepping.Default j.pl.index (readLE m (j.pl.vm + 82) 1) (readLE m (j.pl.vm + 392) 8))
     (bare : readLE m (j.pl.vm + 392) 8 = 0 ∨
       ∀ i < j.pl.count, j.pl.index < i → ∀ t ∈ Token.readAll (S i).1, Bare t.opcode)
@@ -173,9 +146,9 @@ theorem forward (N : TurnNeeds j lib S) (h : Ready (j.under 256) w m) (top : 40 
       i, T.index, Nat.not_lt.mp lt, more.2⟩)
   have ready : Ready ((Job.at_ j S i).under 256)
       (w.start (fun _ => False) w.st.stack 0 (spare i)) m2 := by
-    refine Ready.advance (j := j.under 256) h T.spent closed N.base.1 (list i lt more.1)
+    refine Ready.advance (j := j.under 256) h T.spent closed (base i lt more.1).1 (list i lt more.1)
       ⟨T.index, lt⟩ T.zeros (T.token lt) (N.parsed i lt more.1)
-      ⟨N.base.2, bare.imp_right fun all => all i lt more.1⟩ ?_
+      ⟨(base i lt more.1).2, bare.imp_right fun all => all i lt more.1⟩ ?_
     have one := rich i lt more.1
     have two : _ + w.spare ≤ j.H.room m := h.enough
     have three : j.H.room m ≤ j.H.room m2 + j.H.charge 24 := T.spent.grown.room

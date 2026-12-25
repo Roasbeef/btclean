@@ -41,7 +41,13 @@ def arena : GoBump writerAssert where
   stop := by decide
 
 /-- The runtime can use the arena. -/
-theorem usable : Usable access arena := ⟨fun _ _ => trivial, fun _ low _ => ⟨trivial, low⟩⟩
+theorem usable : Usable access arena := by
+  refine ⟨fun _ _ => trivial, fun _ low _ => ⟨trivial, low⟩, fun x mine => ?_⟩
+  change ¬0x10000100 ≤ x.toNat
+  have order := arena.order
+  have cell : arena.table.toNat + 32 ≤ 0x10000100 := by decide
+  unfold GoBump.Record at mine
+  omega
 
 private theorem texts : ∀ t ∈ Digest.codeParts,
     t.1.toNat % 2 = 0 ∧ t.1.toNat + t.2.size ≤ 0xa00000 := by

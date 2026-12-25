@@ -1,0 +1,139 @@
+import BtcLean.Impl.ISA.X86.InterpreterOpcode
+import BtcLean.Impl.ISA.X86.InterpreterFailing
+import BtcLean.Impl.ISA.X86.InterpreterResume
+
+/-!
+  # Opcodes that work on the main stack on x86-64
+
+  Most opcodes read and change only the main stack. Their proofs do not have
+  to mention the other parts of the state. This is possible because the loop
+  can count the changes from the start of the handler and allow only changes
+  to the payload and the main stack.
+
+  Checked claims:
+  * `StackRuns.opcode`: the simpler fact about such an opcode is enough for
+    the loop.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Interpreter
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.Spend (separatorByte Special)
+open BtcLean.Script (Context ExecState Opcode ScriptError SpendContext)
+open BtcLean.Secp256k1 (Point)
+
+/-- The state in which the loop jumps to the handler of the opcode `op`, as
+far as an opcode on the main stack needs it. The local variables of the loop
+are now those of `E`. -/
+structure AtStack {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (base start : Memory)
+    (fs : Word) (E : EvalCall) (mine : List (Word × Nat)) (k : Nat) (op : UInt8)
+    (old : Word) (room : Nat) (data : List UInt8) (out : Word) (cap : Nat) (rows : List StackRow)
+    (s : ExecState) (u : State) : Prop where
+  /-- The frame, the payload, the main stack and the storage. -/
+  stage : Stage H S base start E mine k u.mem s.opCount old room data out cap rows []
+  /-- The main stack of the reference. -/
+  items : stackItems rows = s.stack
+  /-- The current branch runs. -/
+  run : E.closed = 4294967295#64
+  /-- The reference agrees. -/
+  live : s.conditions.all id = true
+  /-- The code after the last separator is the same. -/
+  separator : E.separator = separatorByte s
+  /-- The separator is in the script. -/
+  within : E.separator ≤ E.code.length
+  /-- The payload is short. -/
+  short : data.length ≤ 520
+  /-- The stack passed the last size check. -/
+  few : rows.length ≤ 1000
+  /-- The opcode count passed its check. -/
+  counted : s.opCount ≤ 201
+  /-- The registers that hold for the whole loop. -/
+  site : EvalSite fs E (target op) u
+  /-- RSI holds the opcode. -/
+  code : u.regs 6 = word op.toNat
+  /-- R13 holds the result of the reader. -/
+  one : u.regs 13 = 1
+  /-- The opcode is also in the frame. -/
+  opcode : readLE u.mem (E.sp + 180#64) 4 = word op.toNat
+
+/-- What follows a handler that has changed the main stack and the opcode
+count as the reference says, or has failed with the same error. -/
+def StackHandled (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State → Prop)
+    (S : Word × Nat) (base start : Memory) (fs : Word) (E : EvalCall)
+    (mine : List (Word × Nat)) (k : Nat) : Except ScriptError ExecState → Prop
+  | .ok s => Checking p H lib post S base start fs E mine k s.opCount s.stack
+  | .error e => Failing p H lib post S base start fs E mine k (Spend.statusCode e).toNat
+
+/-- The handler of an opcode on the main stack has the result of the
+reference and makes at most `cost` requests for storage. As in `OpcodeRuns`,
+a number operand that is too long is excluded. -/
+def StackRuns (cost : Nat) (op : UInt8) : Prop :=
+  ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
+    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
+    {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+    {mine : List (Word × Nat)} {k : Nat} {old : Word} {room : Nat} {data : List UInt8}
+    {out : Word} {cap : Nat} {rows : List StackRow} {next : Nat} {s : ExecState} {u : State}
+    {post : State → Prop},
+    EvalAround p H lib S base start fs E table tx cache ctx c encode pair →
+    AtStack H S base start fs E mine (k + cost) op old room data out cap rows s u →
+    Script.Interpreter.execute c data next (Opcode.ofByte op) s ≠ .error .invalidNumber →
+    StackHandled p H lib post S base start fs E mine k
+      (Script.Interpreter.execute c data next (Opcode.ofByte op) s) → Served p lib post u
+
+variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
+  {base start m heap : Memory} {fs old out : Word} {E : EvalCall} {table tx cache : Word}
+  {ctx : SpendContext} {c : Context} {encode : Point → Vector UInt8 64}
+  {pair : Nat → Nat → Vector UInt8 64} {mine : List (Word × Nat)} {k j n room cap cost : Nat}
+  {last : List UInt8} {rows : List StackRow} {s : ExecState} {L : Layout} {op : UInt8}
+  {stack : List (List UInt8)}
+
+/-- A proof about the main stack is enough for the loop. -/
+theorem StackRuns.opcode (plain : ¬Special (Opcode.ofByte op)) (runs : StackRuns cost op) :
+    OpcodeRuns cost op := by
+  intro p H lib S base start fs E table tx cache ctx c encode pair mine k data next s L u post
+    around at_ numbers done
+  have old : c.sigVersion.isPreTapscript = true := by
+    rcases around.spend.ecdsa with eq | eq <;> rw [eq] <;> rfl
+  have live : s.conditions.all id = true := by
+    refine at_.reached.resolve_right fun cond => plain ?_
+    generalize Opcode.ofByte op = o at cond
+    cases o <;> trivial
+  have between := at_.between
+  have items := between.items
+  have payload := at_.payload
+  subst payload
+  have few := at_.few
+  rw [← items, stackItems_length] at few
+  have handled : Spend.handle c op L.last next s =
+      Script.Interpreter.execute c L.last next (Opcode.ofByte op) s := by
+    rw [Spend.handle, ite_eq_left live]
+  have fixed := around.fixed
+  refine runs (E := (E.during s L).owning L.blocks) (start := u.mem) (mine := L.altBlocks ++ mine)
+    (next := next) (s := s)
+    ⟨around.services, between.stage.fixed fixed.during, around.spend.owning, around.code,
+      around.checker⟩
+    ⟨between.stage.restart, items, EvalCall.during_closed (E := E) (L := L) live, live, rfl,
+      between.within, at_.short, by omega, at_.counted, ⟨at_.site.1, at_.site.2, at_.site.3,
+      at_.site.4, at_.site.5, at_.site.6⟩, at_.code, at_.one, at_.opcode⟩ (handled ▸ numbers) ?_
+  rw [handled] at done
+  cases result : Script.Interpreter.execute c L.last next (Opcode.ofByte op) s with
+  | ok s' =>
+    rw [result] at done handled
+    have same : s' = { s with stack := s'.stack, opCount := s'.opCount } :=
+      Spend.handle_plain old plain live handled
+    intro v old' room' last' out' cap' rows' site r13 r15 r2 items' stage
+    refine done v (L.main old' room' last' out' cap' rows')
+      ⟨site.1, site.2, site.3, site.4, site.5, site.6⟩ r13 r15 r2 ?_
+    have whole := between.resume (z := E.cursor) fixed items' stage
+    rwa [← same] at whole
+  | error e =>
+    rw [result] at done
+    intro v n' old' room' last' out' cap' rows' site r13 r15 r14 status stage
+    exact done v _ (L.main old' room' last' out' cap' rows')
+      (.inl ⟨⟨site.1, site.2, site.3, site.4, site.5, site.6⟩, r13⟩) r15 r14 status
+      (between.resume (z := E.cursor) fixed rfl stage)
+
+end BtcLean.Impl.ISA.X86.Interpreter

@@ -165,7 +165,8 @@ theorem header_put {m1 m2 m3 m4 : Memory} {a : Word}
 
 /-- One pass of the loop copies the header of the item `i` below the top. -/
 theorem pass (h : Kept p H layout sp g depth I start first l cost s.mem)
-    (code : Linked p I start (here, btcdAMD64GetStack)) (user : Canonical p) (tables : Opcodes p I start)
+    (code : Linked p I start (here, btcdAMD64GetStack)) (user : Canonical p)
+      (tables : Opcodes p I start)
     (run : Runs (here + 77) sp g s)
     (r0 : s.regs 0 = dst) (r1 : s.regs 1 = word i) (r2 : s.regs 2 = stk)
     (r6 : s.regs 6 = word (i + (n + 1))) (small : i + (n + 1) < 2 ^ 31)
@@ -203,7 +204,8 @@ theorem pass (h : Kept p H layout sp g depth I start first l cost s.mem)
   have part (off : Nat) (le : off + 8 ≤ 24) := k.load slot off 8 le
   have access (off : Nat) (le : off + 8 ≤ 24) := (user.read slot.1).field off 8 le
   go_step text 77 run [r1, r2, r6, size, low, back, base, top_slot n, ← BitVec.add_assoc]
-  refine ⟨user.read table.1.1, by simpa using access 0 (by decide), access 8 (by decide), access 16 (by decide),
+  refine ⟨user.read table.1.1, by simpa using access 0 (by decide), access 8 (by decide), access 16
+    (by decide),
     ?_⟩
   rw [above (by omega), ite_eq_right (by decide)]
   go_step text 77 run [r0, r1, r2, r6, size, low, back, base, top_slot n, ← BitVec.add_assoc]

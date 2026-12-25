@@ -34,7 +34,8 @@ abbrev frameArea (v : Visit) : StackArea := ⟨v.a.sp - word 600, v.a.depth - 60
 
 /-- The call without its operands. -/
 abbrev entryCall (j : Job) (v : Visit) (m : Memory) (link : Word) : Call :=
-  ⟨v.g, link, readLE m v.a.sp 8, j.pl.vm, j.pl.main, 0, v.st.opCount, blank, [], blank, [], blank⟩
+  ⟨v.g, link, readLE m v.a.sp 8, j.pl.vm, j.pl.main, 0, v.st.opCount,
+    decide (j.ctx.sigVersion = .witnessV0), blank, [], blank, [], blank⟩
 
 /-- The frame of the opcode is free, and the kept bytes have their values. -/
 theorem visit_frame (given : Given j v m) (deep : 600 ≤ v.a.depth) :
@@ -54,7 +55,7 @@ theorem visit_stock (given : Given j v m) (deep : 600 ≤ v.a.depth)
   rows := by simpa [word] using (given.holds.rows_spared).field 0 (24 * 1000) (by decide)
 
 /-- The engine and the code. -/
-theorem visit_base (given : Given j v m) (base : j.ctx.sigVersion = .base)
+theorem visit_base (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript)
     (known : CheckGiven j.p S V E ctx j.pl.vm index v.I m) :
     Base j.p (kept j v m) (entryCall j v m link) m where
   engine := ⟨given.holds.engine.read, given.holds.engine.write, given.holds.engine.lined.1⟩
@@ -69,8 +70,9 @@ theorem visit_base (given : Given j v m) (base : j.ctx.sigVersion = .base)
   lax := given.holds.engine.lax.1
   tap := by
     have mode := given.mode
-    rw [base] at mode
-    exact given.holds.engine.tap.trans mode.1
+    cases kind : j.ctx.sigVersion with
+    | tapscript => exact absurd kind ecdsa
+    | _ => rw [kind] at mode; exact given.holds.engine.tap.trans mode.1
   header := given.holds.engine.main
   barrier := ⟨known.barrier.1.mono fun x s => ⟨s.1, input_kept given x s.2⟩, known.barrier.2⟩
   data := fun t mem => by
@@ -79,6 +81,35 @@ theorem visit_base (given : Given j v m) (base : j.ctx.sigVersion = .base)
   text := fun t mem => by
     obtain ⟨run, span, image⟩ := known.texts t (List.mem_append_left _ mem)
     exact ⟨run, span.mono (input_kept given), image⟩
+
+/-- The call uses the rules of the loop. -/
+theorem entry_version (ecdsa : j.ctx.sigVersion ≠ .tapscript) :
+    (entryCall j v m link).version = j.ctx.sigVersion := by
+  unfold Call.version
+  by_cases segwit : j.ctx.sigVersion = .witnessV0
+  · simp [segwit]
+  have base : j.ctx.sigVersion = .base := by
+    cases kind : j.ctx.sigVersion with
+    | base => rfl
+    | witnessV0 => exact absurd kind segwit
+    | tapscript => exact absurd kind ecdsa
+  simp [base]
+
+/-- The engine has the script version of the loop. -/
+theorem visit_mode (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript)
+    (bare : ¬Bare v.op) : ISA.Multisig.Mode (entryCall j v m link) m := by
+  have mode := given.mode
+  unfold ISA.Multisig.Mode
+  cases kind : j.ctx.sigVersion with
+  | base =>
+    rw [kind] at mode
+    rw [show (entryCall j v m link).witness = false by simp [kind]]
+    exact mode.2.resolve_right bare
+  | witnessV0 =>
+    rw [kind] at mode
+    rw [show (entryCall j v m link).witness = true by simp [kind]]
+    exact mode.2
+  | tapscript => exact absurd kind ecdsa
 
 /-- The limits that do not depend on the operands. -/
 theorem visit_limits (given : Given j v m) (even : link &&& ~~~1 = link)

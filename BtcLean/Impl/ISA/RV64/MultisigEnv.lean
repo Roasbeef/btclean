@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.MultisigMode
 import BtcLean.Impl.ISA.RV64.HashService
 import BtcLean.Impl.ISA.RV64.MultisigBase
 import BtcLean.Impl.ISA.RV64.RecordCursorFits
@@ -16,7 +17,7 @@ namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
-open BtcLean.Impl.ISA.Multisig (Call Item Seen)
+open BtcLean.Impl.ISA.Multisig (Call Item Mode Seen)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute (vectorFlag)
 open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
@@ -25,14 +26,15 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word LiveTables)
 
 /-- The inputs of the opcode, with their values at its first instruction. The
-script is a legacy script, and the signature cache is off. -/
+signature cache is off. -/
 structure Env (p : Permissions) (S V : Service) (I : Word → Prop) (c : Call)
     (cur : SigParse.Cursor) (index : Nat) (flags : Script.Flags) (script : List UInt8)
     (start : Memory) : Prop extends Base p I c start where
   /-- The script flags. -/
   flags : readLE start c.vm 4 = Spend.flagWord flags
-  /-- There is no witness program. -/
-  legacy : readLE start (c.vm + 392) 8 = 0
+  /-- The script is a legacy script or belongs to a version-zero witness
+  program. -/
+  mode : Mode c start
   /-- The signature cache is nil. -/
   cache : readLE start (c.vm + 88) 8 = 0
   /-- The signed input. -/

@@ -56,6 +56,20 @@ theorem Turned.high (T : Turned a g vm back S i k m t) (h : Frames p H a g I vm 
     · exact fields_apart vm (i := off) (n := 8) (j := 168) (k := 8) (by omega) (by omega)
     · exact fields_apart vm (i := off) (n := 8) (j := 176) (k := 88) (by omega) (by omega)
 
+/-- The last part of Step keeps the header of the list of scripts. -/
+theorem Turned.low (T : Turned a g vm back S i k m t)
+    (h : Frames p H a g I vm m) (off : Nat) (fits : off + 8 ≤ 152) :
+    readLE t.mem (vm + word off) 8 = readLE m (vm + word off) 8 :=
+  T.changes.read fun q mem => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl | rfl
+    · have := h.apart.flip.storeField 120 88 (by decide) |>.field off 8 (by omega)
+      rwa [show a.sp - word 256 + BitVec.ofNat 64 120 = a.sp - word 136 by
+        rw [word, word]; bv_omega] at this
+    · exact fields_apart vm (i := off) (n := 8) (j := 152) (k := 8) (by omega) (by omega)
+    · exact fields_apart vm (i := off) (n := 8) (j := 168) (k := 8) (by omega) (by omega)
+    · exact fields_apart vm (i := off) (n := 8) (j := 176) (k := 88) (by omega) (by omega)
+
 /-- The changes of the last part are changes of the default case. -/
 theorem last_advance {pl : Place} {sp : Word} {heap : Memory} {cost : Nat}
     (spent : GoSpent H sp (lastWords pl.vm) cost m heap) :

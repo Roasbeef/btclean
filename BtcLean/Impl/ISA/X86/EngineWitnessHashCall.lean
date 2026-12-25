@@ -79,8 +79,8 @@ theorem toHashFrom {s u w : State} {m : Memory}
   have outside := (Split.callsAt _ _ _ _ _ ret).1
   obtain ⟨_, _, _, _, success⟩ := id ret
   have bound := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
-  obtain ⟨_, v, run⟩ := PushReady.hash160 (r := r) (capacity := word 25)
-    (count := 1) ready success env images image second code stackClear clear outside bound
+  obtain ⟨_, v, run⟩ := PushReady.hash160 (capacity := word 25)
+    (count := 1) ready (.of success) env images image second code stackClear clear outside bound
       (by decide) (by decide) Dup.frame rfl
   have raw : (word sig.length).toNat = sig.length := by
     simp [word]

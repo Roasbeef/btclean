@@ -44,7 +44,8 @@ theorem table_get {α : Type} {read : Memory → Word → α} {j : Nat}
     (lt : j < (table m base read).val.length) :
     (table m base read).val[j] = read m (entry m base j) := List.getElem_ofFn ..
 
-private theorem table_congr {α : Type} {read other : Memory → Word → α} {back : Word}
+/-- Two tables with the same rows are equal. -/
+theorem table_congr {α : Type} {read other : Memory → Word → α} {back : Word}
     (size : count heap back = count m base)
     (rows : ∀ j < count m base, other heap (entry heap back j) = read m (entry m base j)) :
     table heap back other = table m base read := by

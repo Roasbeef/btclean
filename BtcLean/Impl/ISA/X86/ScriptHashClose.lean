@@ -47,7 +47,7 @@ theorem ReleaseState.header
   exact List.mem_singleton_self _
 
 /-- The end is reached exactly after the last element. -/
-theorem lastElement (n : Nat) (small : n ≤ 1365) :
+theorem lastElement (n : Nat) (small : n ≤ 2048) :
     (cur + word (24 * (n + 1)) = cur + 24#64) ↔ n = 0 := by
   rw [BitVec.add_right_inj, show (24#64 : Word) = word 24 from rfl, ← BitVec.toNat_inj,
     Counts.value (by omega), Counts.value (by omega)]

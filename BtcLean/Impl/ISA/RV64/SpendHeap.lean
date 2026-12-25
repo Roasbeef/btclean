@@ -32,8 +32,7 @@ variable {K : Word → Prop} {room n cap : Nat} {m : Memory} {s t start stop : S
 open Classical in
 /-- The one reply of the library. There is none without enough room. -/
 noncomputable def respond (s : State) : Option State :=
-  if arena.strict.charge (plan arena s).1 ≤ arena.strict.room s.mem then some (plan arena s).2
-  else none
+  if Fits arena s then some (plan arena s).2 else none
 
 private theorem respond_iff : respond s = some t ↔ (library arena).reply s t := by
   unfold respond
@@ -134,9 +133,15 @@ private theorem granted {f : Nat → BitVec 8} {two three : Word} (h : Stage K r
     omega
 
 /-- The reply for a known plan. -/
-theorem respond_plan {u : State} (eq : plan arena s = (n, u))
-    (left : arena.strict.charge n ≤ arena.strict.room s.mem) : respond s = some u := by
-  rw [respond, eq, ite_eq_left left]
+theorem respond_plan {x y z : Word} {f : Nat → BitVec 8}
+    (eq : plan arena s = (n, ret s x y z (arena.take s.mem n f)))
+    (left : arena.strict.charge n ≤ arena.strict.room s.mem) :
+    respond s = some (ret s x y z (arena.take s.mem n f)) := by
+  have fits : Fits arena s := by
+    unfold Fits
+    rw [eq]
+    exact ⟨left, kept_take left f⟩
+  rw [respond, ite_eq_left fits, eq]
 
 variable (h : Stage K room start.mem)
   (high : arena.floor ≤ sp.toNat ∧ sp.toNat + 296 ≤ 2 ^ 64)

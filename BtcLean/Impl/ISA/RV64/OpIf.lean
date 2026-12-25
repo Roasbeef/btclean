@@ -30,70 +30,6 @@ set_option maxRecDepth 32768
 variable {j : Job} {lib : Library} {v : Visit} {m heap : Memory} {op : UInt8}
   {base : Word} {code : Array (BitVec 8)} {neg : Bool}
 
-/-- The word of the innermost conditional is 1 if and only if the branch runs. -/
-theorem condWord_one {c : Bool} {outer : List Bool} :
-    condWord c outer = 1 ↔ (c :: outer).all id = true := by
-  unfold condWord
-  cases c <;> cases h : outer.all id <;> simp [h]
-
-/-- The flags have no bit for the policy rule on minimal arguments. -/
-theorem flags_lax (flags : Script.Flags) : Spend.flagWord flags &&& 16384 = 0 := by
-  cases flags
-  decide +revert +kernel
-
-private theorem if_bytes : ∀ (i : Fin 256) (neg : Bool),
-    Opcode.ofByte (UInt8.ofNat i) = .opIf neg → i.val = 99 ∨ i.val = 100 := by decide +kernel
-
-/-- Both opcodes need the rules of the current script. -/
-theorem not_bare (kind : Opcode.ofByte op = .opIf neg) : ¬Bare op := by
-  have at_ := if_bytes ⟨op.toNat, op.toNat_lt⟩ neg (by rwa [UInt8.ofNat_toNat])
-  dsimp only at at_
-  rintro (low | eq | eq)
-  · omega
-  · rw [eq] at at_
-    revert at_
-    decide
-  · rw [eq] at at_
-    revert at_
-    decide
-
-/-- The engine asks for a minimal argument exactly in a tapscript. -/
-theorem marks (h : Given j v m) (kind : Opcode.ofByte v.op = .opIf neg)
-    (calm : Calm j.p j.H v.a v.I v.I j.pl.vm m heap) :
-    Marks j.pl.vm heap (decide (j.ctx.sigVersion = .tapscript)) := by
-  have wit : (j.pl.vm + word 384, 48) ∈ stillWords j.pl.vm := by simp [stillWords, word]
-  have one : readLE heap (j.pl.vm + 384) 8 = readLE m (j.pl.vm + 384) 8 :=
-    calm.field wit (add := 0) (by decide)
-  have two : readLE heap (j.pl.vm + 392) 8 = readLE m (j.pl.vm + 392) 8 :=
-    calm.field wit (add := 8) (by decide)
-  have mode := h.mode.kept one two
-  have bare := not_bare kind
-  have flags : readLE heap j.pl.vm 4 &&& 16384 = 0 := by
-    have seen : Span (fun x => heap x = m x) j.pl.vm 4 := by
-      have := (h.holds.engine.fixed (j.pl.vm, 128) (by simp [fixedWords])).field 0 4
-        (by change 0 + 4 ≤ 128; decide)
-      rw [show j.pl.vm + BitVec.ofNat 64 0 = j.pl.vm from BitVec.add_zero _] at this
-      exact this.mono fun x mem => (calm.1 x mem).2
-    rw [Taproot.read_kept (fun _ same => same) seen, h.holds.engine.flags]
-    exact flags_lax _
-  revert mode
-  cases j.ctx.sigVersion with
-  | base => exact fun mode => ⟨flags, .inl (mode.2.resolve_right bare)⟩
-  | witnessV0 => exact fun mode => ⟨flags, .inr mode.2.2⟩
-  | tapscript => exact fun mode => mode.2
-
-/-- The removal of an item leaves the inputs and the words of the loop alone. -/
-theorem quiet {cost : Nat} (h : Given j v m)
-    (spent : GoSpent j.H v.a.sp [slots v.a.sp, (j.pl.vm + 296, 8)] cost m heap) :
-    Calm j.p j.H v.a v.I v.I j.pl.vm m heap := by
-  have wide : GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion)
-      cost m heap := spent.wider (fun r one => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at one
-    rcases one with rfl | rfl <;> simp [cells, openWords]) le_rfl
-  have top := h.area.2.ge
-  exact ⟨fun x mem => ⟨mem, (h.holds.inputs (J := v.I) h.frame top wide x mem).2⟩, fun r mem =>
-    ⟨(h.holds.still r mem).after spent.grown, h.holds.quiet h.frame top wide r mem⟩⟩
-
 /-- The two functions do what the Script rule says for OP_IF and OP_NOTIF. -/
 theorem opens_runs (blocks : Code base code neg) (kind : Opcode.ofByte op = .opIf neg)
     (known : ∀ v m, j.extra v.I m → Known (ground j v m) lib base code)
@@ -127,7 +63,8 @@ theorem opens_runs (blocks : Code base code neg) (kind : Opcode.ofByte op = .opI
     rw [mem0]
     exact b.puts_items (by decide) rfl stack
   rw [← mem0] at b0
-  have at0 := h.popped (b0.changed (Nat.zero_le _)) le_rfl ⟨items, eq, stack0⟩
+  have at0 := h.popped ((b0.changed (Nat.zero_le _)).wider (by simp) le_rfl) le_rfl
+    ⟨items, eq, stack0⟩
   have fr0 := b0.stage.frame
   have engine := h.holds.engine
   have done {c : Bool} {rest : List (List UInt8)} (t : State)
@@ -212,7 +149,8 @@ theorem opens_runs (blocks : Code base code neg) (kind : Opcode.ofByte op = .opI
       rw [sp1, sp0] at spent
       have b' := b0.step (o := 0) (n := 0) (spent.wider (by simp) le_rfl) rfl (by decide)
         (by decide)
-      exact marks h kind (quiet h (b'.changed (Nat.zero_le _)))
+      exact if_marks h kind (if_quiet h
+        ((b'.changed (Nat.zero_le _)).wider (by simp) le_rfl))
     · have one : j.H.room m ≤ j.H.room m1 + 0 := b0.spent.grown.room
       have two := h.enough
       change j.H.charge 24 ≤ j.H.room m1

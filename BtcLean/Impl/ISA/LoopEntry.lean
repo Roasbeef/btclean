@@ -33,7 +33,7 @@ theorem Ready.area_kept (h : Ready j w m) (same : ∀ x, w.a.Off x → heap x = 
     have := read_part (area_still h.holds same _ mem) (h.holds.engine.read.field off n le).1 fits
     rwa [BitVec.add_assoc, word, word, ← BitVec.ofNat_add] at this
   have tok : (j.pl.vm + word 176, 112) ∈ stillWords j.pl.vm := by simp [stillWords, word]
-  have wit : (j.pl.vm + word 384, 48) ∈ stillWords j.pl.vm := by simp [stillWords, word]
+  have wit : (j.pl.vm + word 384, 32) ∈ stillWords j.pl.vm := by simp [stillWords, word]
   have token (add k : Nat) (fits : add + k ≤ 112) := keep 176 112 k tok add fits (by decide)
   exact {
     frame := area_frame h.frame same
@@ -52,9 +52,10 @@ theorem Ready.area_kept (h : Ready j w m) (same : ∀ x, w.a.Off x → heap x = 
     nested := h.nested
     parsed := h.parsed
     parses := h.parses
+    reaches := h.reaches
     mode := fun t mem => by
-      have one := keep 384 48 8 wit 8 (by decide) (by decide)
-      have two := keep 384 48 8 wit 0 (by decide) (by decide)
+      have one := keep 384 32 8 wit 8 (by decide) (by decide)
+      have two := keep 384 32 8 wit 0 (by decide) (by decide)
       have mode := h.mode t mem
       revert mode
       cases j.ctx.sigVersion
@@ -66,9 +67,9 @@ theorem Ready.area_kept (h : Ready j w m) (same : ∀ x, w.a.Off x → heap x = 
 
 /-- The changes as the caller sees them. Its stack pointer is `k` bytes higher,
 and the stores to the frames between the two lie below it. -/
-theorem Ready.outer (h : Ready j w m) (low : 16 ≤ k) (top : k < w.a.top)
-    (writes : Changes [(w.a.sp, k)] m heap)
-    (s : GoSpent j.H w.a.sp (stretchWords j w) cost heap out) :
+theorem Ready.outer_all {rs : List (Word × Nat)} (h : Ready j w m) (top : k < w.a.top)
+    (writes : Changes [(w.a.sp, k)] m heap) (s : GoSpent j.H w.a.sp rs cost heap out)
+    (rest : ∀ r ∈ rs, r ∈ outerWords j w ∨ Inside r (w.a.sp, k)) :
     GoSpent j.H (w.a.sp + word k) (outerWords j w) cost m out := by
   have f := h.frame
   have floor := f.held.deep
@@ -89,13 +90,20 @@ theorem Ready.outer (h : Ready j w m) (low : 16 ≤ k) (top : k < w.a.top)
     rcases safe.high with low | high <;> omega
   refine (s.kept x ((safe.grown grown).deeper (by omega)) fun r mem => ?_).trans
     (writes x fun r mem => ?_)
-  · rcases List.mem_cons.mp mem with rfl | mem
-    · change 8 ≤ (x - (w.a.sp + word 8)).toNat
-      have less := (x - w.a.sp).isLt
-      rw [← BitVec.sub_sub, BitVec.toNat_sub, word, BitVec.toNat_ofNat]
-      omega
+  · rcases rest r mem with mem | inside
     · exact away r mem
+    · exact inside.outside far
   · obtain rfl := List.mem_singleton.mp mem
     exact far
+
+/-- The same for the words that the loop changes. -/
+theorem Ready.outer (h : Ready j w m) (low : 16 ≤ k) (top : k < w.a.top)
+    (writes : Changes [(w.a.sp, k)] m heap)
+    (s : GoSpent j.H w.a.sp (stretchWords j w) cost heap out) :
+    GoSpent j.H (w.a.sp + word k) (outerWords j w) cost m out :=
+  h.outer_all top writes s fun r mem => by
+    rcases List.mem_cons.mp mem with rfl | mem
+    · exact .inr ⟨8, rfl, low⟩
+    · exact .inl mem
 
 end BtcLean.Impl.ISA.Loop

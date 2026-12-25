@@ -77,7 +77,7 @@ theorem StackAfter.chain (g : Given j v m)
     have := read_part (calm.2 _ mem).2 (g.holds.engine.read.field off n le).1 fits
     rwa [BitVec.add_assoc, word, word, ← BitVec.ofNat_add] at this
   have tok : (j.pl.vm + word 176, 112) ∈ stillWords j.pl.vm := by simp [stillWords, word]
-  have wit : (j.pl.vm + word 384, 48) ∈ stillWords j.pl.vm := by simp [stillWords, word]
+  have wit : (j.pl.vm + word 384, 32) ∈ stillWords j.pl.vm := by simp [stillWords, word]
   have frame : GoFrame j.p j.H v.a v.g (fun x => v.I x ∨ J x) mid mid :=
     (spent.frame g.frame fun x mem r one => by
       rcases List.mem_cons.mp one with rfl | one
@@ -96,6 +96,7 @@ theorem StackAfter.chain (g : Given j v m)
     position := ⟨(still 32 4 tok (by decide) (by decide)).trans g.position.1, g.position.2⟩
     nested := g.nested
     parses := g.parses
+    running := g.running
     mode := by
       have one := still 8 8 wit (by decide) (by decide)
       have two := still 0 8 wit (by decide) (by decide)

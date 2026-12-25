@@ -80,7 +80,7 @@ theorem Given.touch (h : Given j v m) (same : ∀ x, v.a.Off x → heap x = m x)
     have := read_part (area_still h.holds same _ mem) (h.holds.engine.read.field off n le).1 fits
     rwa [BitVec.add_assoc, word, word, ← BitVec.ofNat_add] at this
   have tok : (j.pl.vm + word 176, 112) ∈ stillWords j.pl.vm := by simp [stillWords, word]
-  have wit : (j.pl.vm + word 384, 48) ∈ stillWords j.pl.vm := by simp [stillWords, word]
+  have wit : (j.pl.vm + word 384, 32) ∈ stillWords j.pl.vm := by simp [stillWords, word]
   exact {
     frame := area_frame h.frame same
     area := h.area
@@ -92,9 +92,10 @@ theorem Given.touch (h : Given j v m) (same : ∀ x, v.a.Off x → heap x = m x)
     position := ⟨(keep 176 112 4 tok 32 (by decide) (by decide)).trans h.position.1, h.position.2⟩
     nested := h.nested
     parses := h.parses
+    running := h.running
     mode := by
-      have one := keep 384 48 8 wit 8 (by decide) (by decide)
-      have two := keep 384 48 8 wit 0 (by decide) (by decide)
+      have one := keep 384 32 8 wit 8 (by decide) (by decide)
+      have two := keep 384 32 8 wit 0 (by decide) (by decide)
       have mode := h.mode
       change Mode heap j.pl v.op j.ctx.sigVersion
       revert mode
@@ -131,6 +132,7 @@ theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → hea
     position := now.position
     nested := now.nested
     parses := now.parses
+    running := now.running
     mode := now.mode
     enabled := now.enabled
     reached := now.reached

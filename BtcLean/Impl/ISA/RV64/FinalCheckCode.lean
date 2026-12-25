@@ -34,11 +34,13 @@ macro "check_piece " start:num len:num : tactic => `(tactic| (
   rv_block mapped $len))
 
 /-- What the engine says about the final stack. The flag `clean` asks for exactly
-one item. In a spend by the key path of Taproot the function returns before it
-looks at the stack, so that case is not here. -/
+one item. A witness program of a later version does not ask for it. In a spend by the key
+path of Taproot the function returns before it looks at the stack, so that case is not
+here. -/
 def Rules (p : Permissions) (vm final : Word) (m : Memory) : Bool → Prop
   | false => (final = 0 ∨ final = 1) ∧ readLE m vm 4 &&& 32 = 0 ∧
-      readLE m (vm + 424) 8 = 0 ∧ (final = 0 ∨ readLE m (vm + 392) 8 = 0)
+      readLE m (vm + 424) 8 = 0 ∧
+        (final = 0 ∨ readLE m (vm + 392) 8 = 0 ∨ readLE m (vm + 384) 8 ≠ 0)
   | true => final = 1 ∧ readLE m vm 4 &&& 32 = 0 ∧ readLE m (vm + 392) 8 ≠ 0 ∧
       ((readLE m (vm + 424) 8 = 0 ∧ readLE m (vm + 384) 8 = 0) ∨
         (readLE m (vm + 424) 8 ≠ 0 ∧ readLE m (vm + 384) 8 ≠ 0 ∧
@@ -117,11 +119,24 @@ theorem allows (image : Mapped btcdRV64CheckErrorConditionBase btcdRV64CheckErro
       rw [three, ite_eq_right (by decide)]
       subst eq
       exact ⟨_, .refl, rfl, rfl, rfl, self, rfl⟩
-    · rw [one, ite_eq_right (by decide)]
+    rw [one, ite_eq_right (by decide)]
+    rv_block mapped 228
+    simp only [self]
+    refine ⟨slot _ (by decide) (by decide), ?_⟩
+    by_cases empty : readLE m (vm + 392) 8 = 0
+    · rw [empty, ite_eq_left (by decide)]
       rv_block mapped 228
-      simp only [self, none]
+      simp only [self]
+      refine ⟨flags, ?_⟩
+      rw [three, ite_eq_right (by decide)]
+      rv_block mapped 228
+      subst eq
+      exact ⟨_, .refl, rfl, rfl, rfl, self, rfl⟩
+    · rw [ite_eq_right (by simpa using empty)]
+      rv_block mapped 228
+      simp only [self]
       refine ⟨slot _ (by decide) (by decide), ?_⟩
-      rw [ite_eq_left (by decide)]
+      rw [ite_eq_left (by simpa using none.resolve_left empty)]
       rv_block mapped 228
       simp only [self]
       refine ⟨flags, ?_⟩

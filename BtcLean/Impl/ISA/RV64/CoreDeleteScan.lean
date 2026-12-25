@@ -53,7 +53,7 @@ theorem deleteScan (ses : Session p H lib S base cell) (frame : StackFrame S 409
     (state : Appended H S base start mine k code.length g sp cell back script pattern
       (ptr + word code.length) (ptr + word q) found out u)
     (progress : DeleteProgress code pat out q found) : Served p lib post u := by
-  have lim : heapLimit = 32768 := rfl
+  have lim : heapLimit = 49152 := rfl
   have most : code.length ≤ 32768 := by unfold slack at limit; omega
   have room := frame.room ses
   have access := target.access ses

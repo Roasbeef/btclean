@@ -60,15 +60,6 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Ready.frames (h : Ready (j.under 256) w m)
   engine := ⟨h.holds.engine.read, h.holds.engine.write, h.holds.engine.lined.1⟩
   off := h.holds.engine_off h.frame
 
-/-- The two indices of the engine belong to words that only the loop writes. -/
-theorem _root_.BtcLean.Impl.ISA.Loop.Ready.index_own (h : Ready j w m) :
-    GoOwned j.p j.H w.a w.I (j.pl.vm + 152) 8 m ∧ GoOwned j.p j.H w.a w.I (j.pl.vm + 160) 8 m := by
-  have whole := h.holds.still (j.pl.vm + 128, 40) (.head _)
-  have one := owned_part whole (off := 24) (k := 8) (show 24 + 8 ≤ 40 by decide)
-  have two := owned_part whole (off := 32) (k := 8) (show 32 + 8 ≤ 40 by decide)
-  rw [BitVec.add_assoc] at one two
-  exact ⟨one, two⟩
-
 /-- The engine's records of the runtime lie outside of an object that the loop
 owns. -/
 theorem owned_free {p : Permissions} {H : GoHeap} {a : StackArea} {I : Word → Prop} {o x : Word}
@@ -108,38 +99,6 @@ theorem Frames.words {p : Permissions} {H : GoHeap} {a : StackArea} {g vm : Word
   rw [up] at h32
   exact ⟨⟨k0.trans keeps.1, (at_ 248 (by decide) (by decide)).trans keeps.2.1,
     (at_ 264 (by decide) (by decide)).trans keeps.2.2⟩, h0.trans hold.1, h32.trans hold.2⟩
-
-/-- The loop owns the words that change in the default case. -/
-theorem _root_.BtcLean.Impl.ISA.Loop.Ready.advance_own (h : Ready j w m) :
-    ∀ q ∈ advanceWords j.pl, GoOwned j.p j.H w.a w.I q.1 q.2 m := by
-  intro q mem
-  simp only [advanceWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
-  · have := owned_part (h.holds.still (j.pl.vm + 128, 40) (.head _)) (off := 24) (k := 16)
-      (show 24 + 16 ≤ 40 by decide)
-    rwa [BitVec.add_assoc] at this
-  · exact h.holds.still (j.pl.vm + 176, 112) (.tail _ (.head _))
-  · exact h.holds.owned _ (List.mem_of_getElem? (i := 0) rfl)
-  · exact h.holds.owned _ (List.mem_of_getElem? (i := 2) rfl)
-  · exact h.holds.owned _ (List.mem_of_getElem? (i := 4) rfl)
-  · exact h.holds.owned _ (List.mem_of_getElem? (i := 6) rfl)
-
-/-- Clearing the altstack keeps the inputs, the list of scripts with the index,
-and the witness program. -/
-theorem _root_.BtcLean.Impl.ISA.Loop.Ready.alt_kept {cost : Nat} (h : Ready j w m)
-    (spent : GoSpent j.H w.a.sp (altWords j.pl) cost m heap) :
-    (∀ x, w.I x → heap x = m x) ∧ (∀ x, Hits (j.pl.vm + 128, 40) x → heap x = m x) ∧
-      ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x := by
-  have fits := h.holds.engine.read.1
-  have wide : GoSpent j.H w.a.sp (advanceWords j.pl) cost m heap := spent.wider (fun q mem => by
-    simp only [altWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl <;> simp [advanceWords]) le_rfl
-  refine ⟨(h.stretch (turn_spent (advance_turn wide))).1, ?_, (h.turn_kept (advance_turn wide)).2⟩
-  refine h.kept_apart spent (.inl (.head _)) fun q mem => ?_
-  simp only [altWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl
-  · exact field_apart fits 128 40 328 8 (by decide) (by decide)
-  · exact h.holds.clear _ (.head _) _ (List.mem_of_getElem? (i := 6) rfl)
 
 /-- The default case, from the return of DropN to the return of Step. -/
 theorem advances_all (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)

@@ -1,0 +1,135 @@
+import BtcLean.Impl.ISA.X86.PayToHashBridge
+import BtcLean.Impl.ISA.X86.PayToHashNext
+import BtcLean.Impl.ISA.X86.PayToHashSigned
+
+/-!
+  # What stays the same during all scripts of a P2SH spend on x86-64
+
+  Checked claims:
+  * The inputs stay in place from the first opcode to the last one.
+  * So do the code, the transaction and the fixed fields of the engine.
+-/
+
+namespace BtcLean.Impl.ISA.X86.PayToHash
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.RV64 (Permissions Span)
+open BtcLean.Impl.ISA.Segwit (Holds)
+open BtcLean.Impl.ISA.Spend (flagWord)
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.X86.Execute
+open BtcLean.Impl.ISA.X86.NewEngine
+open BtcLean.Impl.ISA.X86.PayToHash.Tail (layout)
+
+variable {p : Permissions} {H : GoHeap} {I J K : Word → Prop} {k : Site} {v w : View}
+  {m heap out : Memory} {cost extra n : Nat} {vm b data room : Word} {rs : List (Word × Nat)}
+  {flags : Script.Flags} {ctx : Script.SpendContext}
+
+/-- Between two memories of a spend the inputs keep their values, new objects
+may join them, and at most `cost` was taken from the heap. -/
+structure Moved (p : Permissions) (H : GoHeap) (I J : Word → Prop) (cost : Nat) (m heap : Memory) :
+    Prop where
+  /-- The inputs are still inputs. -/
+  more : ∀ x, I x → J x
+  /-- They keep their values. -/
+  same : ∀ x, I x → heap x = m x
+  /-- What was taken from the heap. -/
+  grown : H.Grown cost m heap
+  /-- The assertion cache of the runtime stays valid. -/
+  cached : writerAssert.Cached p H m → writerAssert.Cached p H heap
+
+/-- Nothing happened yet. -/
+theorem Moved.refl : Moved p H I I 0 m m := ⟨fun _ h => h, fun _ _ => rfl, .refl, fun h => h⟩
+
+/-- Two parts of a spend. -/
+theorem Moved.trans (h : Moved p H I J cost m heap) (l : Moved p H J K extra heap out) :
+    Moved p H I K (cost + extra) m out :=
+  ⟨fun x mem => l.more x (h.more x mem),
+    fun x mem => (l.same x (h.more x mem)).trans (h.same x mem), h.grown.trans l.grown,
+    fun valid => l.cached (h.cached valid)⟩
+
+/-- Opcodes of one script. -/
+theorem Trail.moved (h : Trail p H vm I J cost m heap) : Moved p H I J cost m heap :=
+  ⟨h.more, h.same, h.grown, h.cached⟩
+
+/-- Steps between two scripts. -/
+theorem _root_.BtcLean.Impl.ISA.X86.Stage.moved {l : Segwit.Fields}
+    (b : Stage p H layout rs (base k.old) k.g k.depth I m m l cost heap) :
+    Moved p H I I cost m heap :=
+  ⟨fun _ h => h, b.kept.frame.same, b.effect.grown, b.effect.cached⟩
+
+/-- A range of inputs keeps its words. -/
+theorem Moved.words (h : Moved p H I J cost m heap) (span : Span I b n) : Same heap m b n :=
+  fun off k fits => Taproot.read_kept (P := fun x => heap x = m x) (fun _ h => h)
+    ((span.field off k fits).mono h.same)
+
+/-- The code and the tables stay in place. -/
+theorem Moved.image (h : Moved p H I J cost m heap)
+    (w : World p H J heap k.old k.g k.vm k.pair k.main k.depth) (guard : Span I (k.g + 16) 8)
+    (image : Image p I m) : Image p J heap :=
+  image.along (back w.frame guard h.more h.same) h.more
+
+/-- The premises of the loop after such steps. -/
+theorem Moved.world (h : Moved p H I J cost m heap)
+    (w : World p H I m k.old k.g k.vm k.pair k.main k.depth)
+    (script : ParseInput p (Around I k.old) m k.old k.g data room bs) :
+    World p H I heap k.old k.g k.vm k.pair k.main k.depth ∧
+      ∀ {data room bs}, ParseInput p (Around I k.old) m k.old k.g data room bs →
+        ParseInput p (Around I k.old) heap k.old k.g data room bs :=
+  ⟨w.after (w.frame.lifted h.grown h.same) h.grown script,
+    fun script => script_after script (preserved_around h.same)⟩
+
+/-- A script stays selected. -/
+theorem Moved.script (h : Moved p H I J cost m heap)
+    (script : ParseInput p (Around I old') m old' g data room bs) :
+    ParseInput p (Around J old') heap old' g data room bs :=
+  script_mono (script_after script (preserved_around h.same)) h.more
+
+/-- Eight equal words are 64 equal bytes. -/
+theorem eight (h : ∀ i < 8, readLE heap (b + word (8 * i)) 8 = readLE m (b + word (8 * i)) 8)
+    {x : Word} (mem : (x - b).toNat < 64) : heap x = m x := by
+  have part (q : Memory) := readLE_byte q (b + word (8 * ((x - b).toNat / 8)))
+    (show 8 ≤ 8 by decide) (Nat.mod_lt (x - b).toNat (show 0 < 8 by decide))
+  have at_ : b + word (8 * ((x - b).toNat / 8)) + word ((x - b).toNat % 8) = x := by
+    rw [BitVec.add_assoc, word, word, ← BitVec.ofNat_add, Nat.div_add_mod, BitVec.ofNat_toNat,
+      BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel]
+  rw [at_] at part
+  rw [← part heap, ← part m, h _ (by omega)]
+
+/-- The transaction stays in the engine between two scripts. -/
+theorem Signs.over (h : Signs p H I vm flags ctx m) (t : Moved p H I J cost m heap)
+    (before : Holds m vm v.fixed) (after : Holds heap vm w.fixed)
+    (tx : v.flags = w.flags ∧ v.tx = w.tx ∧ v.input = w.input) :
+    Signs p H J vm flags ctx heap := by
+  have get (q : Nat × Nat × Word) (one : q ∈ v.fixed) (two : q ∈ w.fixed) :
+      readLE heap (vm + word q.1) q.2.1 = readLE m (vm + word q.1) q.2.1 :=
+    (after q two).trans (before q one).symm
+  obtain ⟨f, t', i⟩ := tx
+  have words (j : Nat) (lt : j < 8) :
+      readLE heap (vm + 8 + word (8 * j)) 8 = readLE m (vm + 8 + word (8 * j)) 8 := by
+    have := get (8 + 8 * j, 8, v.tx j) (by interval_cases j <;> simp)
+      (by rw [t']; interval_cases j <;> simp)
+    simpa [word, BitVec.ofNat_add, BitVec.add_assoc] using this
+  have same (x : Word) (mem : Of p I vm x) : heap x = m x :=
+    mem.2.elim (t.same x) (eight words)
+  have more (x : Word) (mem : Of p I vm x) : Of p J vm x := ⟨mem.1, mem.2.imp_left (t.more x)⟩
+  have eq := h.tx.body same
+  have mask : readLE heap vm 4 = flagWord flags := by
+    have := get (0, 4, v.flags) (by simp) (by simp [f])
+    rw [show vm + word 0 = vm from BitVec.add_zero vm] at this
+    exact this.trans h.mask
+  exact
+    { mask := mask
+      tx := (h.tx.kept same).mono more
+      sized := h.sized.kept same h.tx
+      body := eq.trans h.body
+      indexAt := (get (72, 8, v.input) (by simp) (by simp [i])).trans h.indexAt
+      valid := by
+        have eq := congrArg (fun b : TxBody => b.inputs.val.length) eq
+        simp only [Spend.TxRead.body_inputs] at eq
+        rw [eq]
+        exact h.valid
+      cache := (get (88, 8, 0) (by simp) (by simp)).trans h.cache
+      cached := t.cached h.cached }
+
+end BtcLean.Impl.ISA.X86.PayToHash

@@ -61,7 +61,7 @@ theorem HashOriginWith.restore {arg : Word} (origin : HashOriginWith m i arg sig
   obtain ⟨_, _, _, _, success⟩ := id ret
   have engine := (returnedFrame success).engine
   have access := StepAccess.ofParseInput env images image ctx engine stackClear clear
-  have space := PushSpace.ofReturned success env image ctx outside
+  have space := PushSpace.ofReturned (.of success) env image ctx outside
   have input := check.next
   refine ⟨access, { space with room := by decide }, ?_,
     ⟨⟨?_, ?_, ?_, ?_⟩, image.afterTables ctx.outside kept, ?_, ?_, (env.after kept).disabled⟩,

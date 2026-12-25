@@ -70,17 +70,20 @@ def Calm (p : Permissions) (H : GoHeap) (a : StackArea) (I J : Word → Prop) (v
     ∀ r ∈ stillWords vm, GoOwned p H a J r.1 r.2 heap ∧ ∀ x, Hits r x → heap x = m x
 
 /-- The words of the engine that change only between two scripts: the list of
-scripts with its index, and the fields for the witness program. -/
-def scriptWords (vm : Word) : List (Word × Nat) := [(vm + 128, 32), (vm + 384, 48)]
+scripts with its index, the fields for the witness program, and the pointer to the
+record of the script path. -/
+def scriptWords (vm : Word) : List (Word × Nat) :=
+  [(vm + 128, 32), (vm + 384, 32), (vm + 424, 8)]
 
 /-- No opcode changes them. -/
 theorem script_still {vm : Word} (still : ∀ r ∈ stillWords vm, ∀ x, Hits r x → heap x = m x) :
     ∀ r ∈ scriptWords vm, ∀ x, Hits r x → heap x = m x := by
   intro r mem x hit
   simp only [scriptWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl
+  rcases mem with rfl | rfl | rfl
   · exact still (vm + 128, 40) (.head _) x (Nat.lt_of_lt_of_le hit (show 32 ≤ 40 by decide))
-  · exact still (vm + 384, 48) (by simp [stillWords]) x hit
+  · exact still (vm + 384, 32) (by simp [stillWords]) x hit
+  · exact still (vm + 424, 8) (by simp [stillWords]) x hit
 
 /-- The fixed fields of the engine and the current script. -/
 theorem Engine.kept (h : Engine p I ctx pl m) (same : ∀ x, I x → J x ∧ heap x = m x)
@@ -93,9 +96,9 @@ theorem Engine.kept (h : Engine p I ctx pl m) (same : ∀ x, I x → J x ∧ hea
     (hits_span (h.read.field off n le).1).mono (still _ mem)
   simp only [fixedWords, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
     forall_eq] at words
-  obtain ⟨one, two, three, four, five⟩ := words
+  obtain ⟨one, two, three, four, -⟩ := words
   have six := loop (off := 128) (n := 32) (by simp [scriptWords, word]) (by decide)
-  have seven := loop (off := 384) (n := 48) (by simp [scriptWords, word]) (by decide)
+  have seven := loop (off := 424) (n := 8) (by simp [scriptWords, word]) (by decide)
   have keep {b : Word} {n : Nat} (span : Span (fun x => heap x = m x) b n) :
       readLE heap b n = readLE m b n := read_kept (fun _ eq => eq) span
   have seen {b : Word} {n : Nat} (span : Span (Seen p I) b n) : Span (Seen p J) b n :=
@@ -127,7 +130,7 @@ theorem Engine.kept (h : Engine p I ctx pl m) (same : ∀ x, I x → J x ∧ hea
       (row rec 16 8 (by decide)).trans r3⟩
     size := h.size
     code := ⟨seen h.code.1, fun i lt => (same _ (h.code.1.2 i lt).2).2.trans (h.code.2 i lt)⟩
-    tap := (at_ 384 40 8 seven (by decide)).trans h.tap }
+    tap := (keep seven).trans h.tap }
 
 /-- The record of the script path. -/
 theorem tap_kept {tap : Word} (h : TapHolds p I tap st m ctx.sigVersion)

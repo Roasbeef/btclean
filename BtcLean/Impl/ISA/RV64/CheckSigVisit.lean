@@ -43,6 +43,7 @@ abbrev entryCall (j : Job) (v : Visit) (m : Memory) (link : Word) (index : Nat)
   slices := ⟨key.ptr, key.cap, sig.ptr, sig.cap⟩
   cur := cursor j v
   index := index
+  witness := decide (j.ctx.sigVersion = .witnessV0)
 
 /-- The memory with `d` items on the main stack. -/
 abbrev lowered (j : Job) (m : Memory) (d : Nat) : Memory :=
@@ -113,6 +114,23 @@ theorem visit_limits (given : Given j v m) (needs : CheckNeeds j lib S V E ctx i
     limit := ⟨second.2.2.1, first.2.2.1⟩
     caps := ⟨second.2.2.2, first.2.2.2⟩ }
 
+/-- The fields of the engine that select the verifier. -/
+theorem visit_mode (given : Given j v m) (needs : CheckNeeds j lib S V E ctx index e fee)
+    (bare : ¬Bare v.op) :
+    Execute.Route (decide (j.ctx.sigVersion = .witnessV0)) j.pl.vm m ∧
+      readLE m (j.pl.vm + 424) 8 = 0 := by
+  have mode := given.mode
+  have tap := given.holds.engine.tap
+  have ecdsa := needs.ecdsa
+  cases kind : j.ctx.sigVersion with
+  | base =>
+    rw [kind] at mode
+    exact ⟨mode.2.resolve_right bare, tap.trans mode.1⟩
+  | witnessV0 =>
+    rw [kind] at mode
+    exact ⟨⟨mode.2.1, mode.2.2, (needs.segwit kind _ _ given.extra).present⟩, tap.trans mode.1⟩
+  | tapscript => exact absurd kind ecdsa
+
 /-- The memory facts of the call. -/
 theorem visit_env (given : Given j v m) (needs : CheckNeeds j lib S V E ctx index e fee)
     (bare : ¬Bare v.op) (first : key.At j.p v.I m) (second : sig.At j.p v.I m) :
@@ -124,8 +142,6 @@ theorem visit_env (given : Given j v m) (needs : CheckNeeds j lib S V E ctx inde
   have known := visit_given (d := d) given (needs.known _ _ given.extra)
   have engine := given.holds.engine
   have input {b : Word} {n : Nat} (s : Span (Seen j.p (kept j v m)) b n) := seen_input fr s
-  have mode := given.mode
-  rw [needs.base] at mode
   have vm {off n : Nat} (fits : off + n ≤ 440)
       (apart : off + n ≤ 296 ∨ 304 ≤ off ∧ off + n ≤ 376 ∨ 384 ≤ off) :=
     given.holds.engine_spared (off := off) (n := n) given.frame fits apart
@@ -206,9 +222,11 @@ theorem visit_env (given : Given j v m) (needs : CheckNeeds j lib S V E ctx inde
           (by have := given.area.2; omega)
       exact (given.frame.held.safe ((given.holds.engine_safe given.frame).2 i hi)
         (by omega)).grown grown
-    route := ⟨(read (off := 392) (n := 8) (by decide) (by decide)).trans
-        (mode.2.resolve_right bare),
-      (read (off := 424) (n := 8) (by decide) (by decide)).trans (engine.tap.trans mode.1)⟩
+    route := by
+      have ⟨mode, tap⟩ := visit_mode given needs bare
+      refine ⟨mode.kept fun off at_ => ?_,
+        (read (off := 424) (n := 8) (by decide) (by decide)).trans tap⟩
+      exact read (off := off) (n := 8) (by omega) (by omega)
     cache := known.cache
     index := known.index.1
     tx := Legacy.spans_mono each known.tx
@@ -228,6 +246,25 @@ theorem visit_env (given : Given j v m) (needs : CheckNeeds j lib S V E ctx inde
         (known.images S (by simp) x mem).2⟩,
       fun x mem => ⟨each x (known.images E (by simp) x mem).1,
         (known.images E (by simp) x mem).2⟩⟩ }
+
+/-- The verifier for a witness program, its cached hashes and the amount. -/
+theorem visit_witness (given : Given j v m) (needs : CheckNeeds j lib S V E ctx index e fee)
+    (version : j.ctx.sigVersion = .witnessV0) :
+    OpCheckSig.WitnessServices j.p lib j.H V ((frameArea v).Input j.p j.H (lowered j m d)) e fee
+        (lowered j m d) ∧
+      CachedHashes ((frameArea v).Input j.p j.H (lowered j m d)) (lowered j m d)
+        (readLE (lowered j m d) (j.pl.vm + 96) 8) ctx.tx.body ∧
+      UInt64.ofBitVec (readLE (lowered j m d) (j.pl.vm + 416) 8) = ctx.amount := by
+  have deep := needs.deep
+  have area := given.area.1
+  have fr := visit_frame (d := d) given (by omega)
+  have extra := j.steady _ (kept j v m) _ (lowered j m d) given.extra fun x mem =>
+    ⟨input_kept given x mem, lowered_same x (input_kept given x mem)⟩
+  have segwit := needs.segwit version _ _ extra
+  have each : ∀ x, Seen j.p (kept j v m) x → (frameArea v).Input j.p j.H (lowered j m d) x :=
+    fun x s => ⟨s.1, fr.off x s.2, fr.safe x s.2⟩
+  exact ⟨(needs.serves version _ _ extra).now each fun _ _ => rfl,
+    segwit.hashes.now each fun _ _ => rfl, segwit.amount⟩
 
 /-- The two operands on the main stack at the entry. -/
 theorem visit_operands (given : Given j v m) (needs : CheckNeeds j lib S V E ctx index e fee)
