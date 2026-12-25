@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.Budgeted
+import BtcLean.Impl.ISA.Spend.Counted
 import BtcLean.Impl.ISA.Spend.StepBounds
 import BtcLean.Impl.ISA.X86.InterpreterAnyOpcode
 
@@ -22,7 +23,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (Budgeted step_bounds)
+open BtcLean.Impl.ISA.Spend (Budgeted Counted step_bounds step_weight)
 open BtcLean.Impl.ISA.X86.CheckSig
 open BtcLean.Script (Context ExecState ScriptError SpendContext Token)
 open BtcLean.Script.Interpreter (run run_nil run_cons_of_read run_cons_of_read_none)
@@ -50,41 +51,19 @@ def Ended (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State �
     readLE v.mem E.err 4 = statusOf result → (∀ s', result = .ok s' → s = s') →
     Between H S base start (E.at_ z) mine k v.mem s L → Served p lib post v
 
-/-- The numbers of the reference state that the machine keeps in 32 bits,
-when the next token starts at the position `pos` of the script. -/
-structure Counted (pos : Nat) (s : ExecState) : Prop where
-  /-- The opcode count. -/
-  count : s.opCount ≤ 201
-  /-- Each open conditional had its own opcode. -/
-  open_ : s.conditions.length ≤ s.opcodePosition
-  /-- Each opcode had at least one byte. -/
-  position : s.opcodePosition ≤ pos
-  /-- The elements on both stacks. -/
-  few : s.stack.length + s.altStack.length ≤ 1000
-
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {mine : List (Word × Nat)} {j k pos : Nat} {s : ExecState} {post : State → Prop}
   {result : Except ScriptError ExecState} {e : ScriptError}
 
-/-- The facts about the call do not depend on the position of the reader. -/
-theorem EvalAround.at_
-    (h : EvalAround p H lib S base start fs E table tx cache ctx c encode pair) (z : Word) :
-    EvalAround p H lib S base start fs (E.at_ z) table tx cache ctx c encode pair :=
-  ⟨h.services, h.fixed.at_ z, h.spend.at_ z, h.code, h.checker⟩
-
-/-- Neither does the place of the execution data. -/
-theorem EvalExec.at_ (h : EvalExec S E) (z : Word) : EvalExec S (E.at_ z) :=
-  ⟨h.inside, h.apart, h.vec, h.listed⟩
-
-/-- Nor does the common exit. -/
+/-- The common exit does not depend on the position of the reader. -/
 theorem AtExit.at_ {L : Layout} {v : State} (h : AtExit fs E L v) (z : Word) :
     AtExit fs (E.at_ z) L v :=
   h.imp (fun h => ⟨⟨h.1.1, h.1.2, h.1.3, h.1.4, h.1.5, h.1.6⟩, h.2⟩)
     fun h => ⟨⟨h.1.1, h.1.2, h.1.3, h.1.4, h.1.5, h.1.6⟩, h.2⟩
 
-/-- Nor does what follows the loop. -/
+/-- Neither does what follows the loop. -/
 theorem Ended.at_ (h : Ended p H lib post S base start fs E mine k result) (z : Word) :
     Ended p H lib post S base start fs (E.at_ z) mine k result :=
   fun z' v s L exit => h z' v s L (AtExit.at_ (E := E.at_ z) exit E.cursor)
@@ -97,8 +76,8 @@ private theorem Ended.failed (h : Ended p H lib post S base start fs E mine k (.
       (status.trans (BitVec.ofNat_toNat ..)) (fun _ eq => by cases eq) between
 
 /-- The end of the loop when the script is used up. -/
-private theorem finished (fixed : EvalFixed p H lib S base start fs E)
-    (small : s.conditions.length ≤ 10000)
+private theorem finished (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
+    (small : s.conditions.length ≤ 32768)
     (next : Ended p H lib post S base start fs E mine k (run c [] s)) :
     ∀ v L, EvalSite fs E (evalEntry + 750) v →
       v.regs 13 = L.altOut + word (24 * L.altRows.length) → v.regs 15 = L.altOut →
@@ -130,7 +109,7 @@ private theorem finished (fixed : EvalFixed p H lib S base start fs E)
         fixed.errSome write
     refine .code path (next E.cursor t s L (.inl ⟨⟨pcT, topT, frameT, scriptT.trans script,
       tlsT, path.direction.trans df⟩, s13⟩) s15 (by rw [s14]; rfl) ?_ (fun _ eq => by cases eq; rfl)
-      (same.symm ▸ h.status fixed storeLE_changes))
+      (same.symm ▸ h.status fixed exec storeLE_changes))
     rw [same]
     change readLE (storeLE 4 m E.err 0) E.err 4 = 0
     rw [StackReads.four]
@@ -148,24 +127,27 @@ private theorem finished (fixed : EvalFixed p H lib S base start fs E)
       cases this
     obtain ⟨-, t, path, failed⟩ := scriptOpen (f := f) (fs := fsV) linked room top frame r13 r15
       depth deep errAt fixed.errSome write
-    exact .code path (Between.failed (j := 0) fixed h next.failed (script ▸ failed)
+    exact .code path (Between.failed (j := 0) fixed exec h next.failed (script ▸ failed)
       (path.direction.trans df))
 
 /-- The loop agrees with the reference on every script whose opcodes have a
-proof, unless the reference stops at a number that is too long. -/
+proof for this call, unless the reference stops at a number that is too
+long. -/
 theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
-    (runs : ∀ op, P op → OpcodeRuns (cost op) op) (covered : Budgeted P cost k rest) :
+    (covered : Budgeted P cost k rest) :
     ∀ (E : EvalCall) (pos : Nat) (s : ExecState),
+      (∀ z op, P op → OpcodeRun p H lib S base start fs (E.at_ z) c mine (cost op) op) →
       EvalAround p H lib S base start fs E table tx cache ctx c encode pair → EvalExec S E →
       E.code.drop pos = rest → pos ≤ E.code.length → E.cursor = E.data + word pos →
-      Counted pos s → run c rest s ≠ .error .invalidNumber →
+      Counted pos s → (E.version = 3#64 → 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63) →
+      run c rest s ≠ .error .invalidNumber →
       Ended p H lib post S base start fs E mine j (run c rest s) →
       (rest ≠ [] → ∀ v L, EvalSite fs E (evalEntry + 490) v →
         Between H S base start E mine (j + k) v.mem s L → Served p lib post v) ∧
       Stepped p H lib post S base start fs E mine (j + k) pos (.ok s) := by
   induction covered using Budgeted.rule with
   | @done k =>
-    intro E pos s around exec drop inside cursor counted numbers next
+    intro E pos s runs around exec drop inside cursor counted budget numbers next
     have all : pos = E.code.length := by
       have := congrArg List.length drop
       rw [List.length_drop, List.length_nil] at this
@@ -174,10 +156,10 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
     rw [ite_eq_right (by omega)] at site
     have := counted.open_
     have := counted.position
-    have := around.fixed.small
-    exact finished around.fixed (by omega) next v L site r13 r15 h.fewer
+    have := around.fixed.fits
+    exact finished around.fixed exec (by omega) next v L site r13 r15 h.fewer
   | @broken k op tail read =>
-    intro E pos s around exec drop inside cursor counted numbers next
+    intro E pos s runs around exec drop inside cursor counted budget numbers next
     have size := congrArg List.length drop
     rw [List.length_drop, List.length_cons] at size
     rw [run_cons_of_read_none s read] at next
@@ -185,7 +167,7 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
         Between H S base start E mine (j + (k + 1)) v.mem s L → Served p lib post v from
       ⟨fun _ => top, fun v L site _ _ h => top v L (by rwa [ite_eq_left (by omega)] at site) h⟩
     intro v L site h
-    refine Between.token (k := j + k) around.fixed h site cursor inside
+    refine Between.token (k := j + k) around.fixed exec h site cursor inside
       fun u new cap z site1 found h1 => ?_
     rw [drop] at found
     simp only [ReadResult, Scan.read, read] at found
@@ -205,10 +187,10 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
     subst pcE tls
     obtain ⟨-, t, path, failed⟩ := tokenFailed (f := f) (fs := fsV) linked room top frame found.1
       errAt alt altEnd fixed.errSome (err_write fixed)
-    exact .code path (Between.failed (fixed.at_ z) h1 (next.at_ z).failed (script ▸ failed)
-      (path.direction.trans df))
+    exact .code path (Between.failed (fixed.at_ z) (exec.at_ z) h1 (next.at_ z).failed
+      (script ▸ failed) (path.direction.trans df))
   | @token k op tail after t read known _ ih =>
-    intro E pos s around exec drop inside cursor counted numbers next
+    intro E pos s runs around exec drop inside cursor counted budget numbers next
     have size := congrArg List.length drop
     rw [List.length_drop, List.length_cons] at size
     obtain ⟨rfl, -, afterEq, sizes⟩ := Token.read_consumes read
@@ -224,7 +206,7 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
         Served p lib post v from
       ⟨fun _ => top, fun v L site _ _ h => top v L (by rwa [ite_eq_left (by omega)] at site) h⟩
     intro v L site h
-    refine Between.token (k := j + k + cost t.opcode) around.fixed
+    refine Between.token (k := j + k + cost t.opcode) around.fixed exec
       (by rw [show j + k + cost t.opcode + 1 = j + (k + cost t.opcode + 1) by omega]; exact h)
       site cursor inside fun u new cap z site1 found h1 => ?_
     rw [drop] at found
@@ -235,11 +217,9 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
       simp only [drop, Output.payload, Scan.read, read]
     refine anyOpcode (E := E.at_ z) (next := pos + t.byteSize) (around.at_ z) (exec.at_ z) h1
       payload moved (by change _ ≤ E.code.length; omega)
-      (by have := counted.position; omega) counted.open_ counted.few counted.count
-      ⟨site1.1, site1.2, site1.3, site1.4, site1.5, site1.6⟩ value opcode (runs _ known)
+      (by have := counted.position; omega) counted.open_ counted.few counted.count budget
+      ⟨site1.1, site1.2, site1.3, site1.4, site1.5, site1.6⟩ value opcode (runs z _ known)
       (fun bad => numbers (by rw [bad])) ?_
-    have old : c.sigVersion.isPreTapscript = true := by
-      rcases around.spend.ecdsa with eq | eq <;> rw [eq] <;> rfl
     cases stepped : Script.Interpreter.step c t (pos + t.byteSize) s with
     | error e =>
       simp only [stepped] at next
@@ -247,12 +227,15 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
       exact (next.at_ z).failed v s' L' exit r15 r14 status between.fewer
     | ok s1 =>
       simp only [stepped] at next numbers
-      obtain ⟨b1, b2, b3, b4⟩ := step_bounds old counted.count stepped
+      obtain ⟨b1, b2, b3, b4⟩ := step_bounds counted.count stepped
+      obtain ⟨less, pos_⟩ := step_weight counted.count stepped
       have := counted.open_
       have := counted.position
-      exact (ih (E.at_ z) (pos + t.byteSize) s1 (around.at_ z) (exec.at_ z)
+      exact (ih (E.at_ z) (pos + t.byteSize) s1 (fun z' => runs z') (around.at_ z) (exec.at_ z)
         (by change E.code.drop _ = _; rw [← List.drop_drop, drop, ← afterEq])
         (by change _ ≤ E.code.length; omega) moved
-        ⟨b1, by omega, by omega, b4⟩ numbers (next.at_ z)).2
+        ⟨b1, by omega, by omega, b4⟩
+        (fun tap => ⟨pos_ (budget tap).1, lt_of_le_of_lt less (budget tap).2⟩) numbers
+        (next.at_ z)).2
 
 end BtcLean.Impl.ISA.X86.Interpreter

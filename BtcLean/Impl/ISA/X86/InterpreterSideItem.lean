@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.InterpreterResume
 import BtcLean.Impl.ISA.X86.InterpreterRegrown
+import BtcLean.Impl.ISA.X86.InterpreterResume
 
 /-!
   # An element of the alternative stack as a source on x86-64
@@ -143,6 +143,7 @@ theorem Between.sideItem (fixed : EvalFixed p H lib S base start fs E)
   obtain ⟨b, mem, part⟩ := h.alt.header (i := front.length) (by omega)
   exact ⟨at_, ⟨b, List.mem_append_left _ mem, part⟩, fun q mem => row_block (by simp [rows]) mem,
     fun b mem => Heap.block_owned (h.stage.work.live b
-      (List.mem_append_right _ (List.mem_append_left _ mem))), h.altApart fixed⟩
+      (List.mem_append_right _ (List.mem_append_left _ mem))),
+    h.altApart fixed fun _ own => .inl own⟩
 
 end BtcLean.Impl.ISA.X86.Interpreter

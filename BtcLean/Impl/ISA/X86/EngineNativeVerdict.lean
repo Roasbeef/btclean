@@ -45,32 +45,33 @@ structure WitnessSupplies (p : Permissions) (lib : Library) (H : GoHeap) (f : Fe
   /-- The double hash of the serialized fields. -/
   sums : ShaCalls p lib H f.stack f.wire
 
-variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State} {H : GoHeap}
+variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
-  {i count bytes room : Nat} {sig pk program : List UInt8} {flags : Script.Flags}
+  {i count room : Nat} {sig pk program : List UInt8} {flags : Script.Flags}
   {ctx : SpendContext} {lib : Library} {fee : Fees} {base F need spare c : Nat} {wit : Word}
   {items : List Item} {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin} {hash : Bool}
-  {s : State} {g : Option ProgramWords}
+  {s : State} {g : Option ProgramWords} {o : Word × Word}
 
-/-- The engine and its inputs hold the spend, also for the witness rules. -/
-theorem EngineCaller.witness_facts
+/-- The engine and its inputs hold the spend, also for the witness rules. The mark of the engine
+is 1 for a P2SH output. -/
+theorem EngineBase.witness_facts
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
-    (h : EngineCaller p live I respond H a bytes m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
     (image : Loop.LoopImage p I m) (more : WitnessSupplies p lib H fee I m)
     (w : WitnessArguments p I m r ctx wit items room)
-    (ret : Built hash p live respond old fs vm pair main alt r f m at_.script (word sig.length)
-      at_.cap s g) (arrival : Loop.Arrival p H a (r 14) I vm pair main alt s.mem) (pl : Place)
-    (at₁ : pl.vm = vm) (at₂ : pl.table = pair) (two : pl.count = 2) (native : hash = false) :
-    ProgramInputs p ctx pl (given sig pk at_.script at_.cap r) (taken vm pair I) s.mem where
-  inputs := by
-    have := h.facts image ret arrival pl at₁ at₂ two
-    rwa [native] at this
-  image := more.image.steady (h.carry ret)
-  digest := more.digest.steady (h.carry ret)
-  verify := more.verify.steady (h.carry ret)
+    (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
+      at_.cap s g o) (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem)
+    (wide : ∀ x, I x → J x) (pl : Place) (at₁ : pl.vm = vm) (at₂ : pl.table = pair)
+    (two : pl.count = 2) :
+    ProgramInputs p ctx pl (given sig pk at_.script at_.cap r) (taken vm pair J) s.mem
+      (bif hash then 1 else 0) where
+  inputs := h.facts image ret arrival wide pl at₁ at₂ two
+  image := more.image.steady (h.carry ret wide)
+  digest := more.digest.steady (h.carry ret wide)
+  verify := more.verify.steady (h.carry ret wide)
   given := by
     rw [at₁]
-    exact h.witness_given w ret arrival
+    exact h.witness_given w ret arrival wide
 
 /-- For every spend of an output with a version-zero witness program, an empty input script and
 at most 1,000 witness items, NewEngine returns an engine, and Execute agrees with the full
@@ -111,13 +112,17 @@ theorem EngineCaller.native_spends
   have A := h.program_at (spare := spare) (ra := ra) (cap := r 1 + -2)
     (j := (programJob p H flags ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩
       (given [] pk at_.script at_.cap r) F (need + 248)).script
-        (given [] pk at_.script at_.cap r) 1) w ret arrival text read ⟨away, by omega⟩ rfl
-    ⟨rfl, rfl, rfl⟩
-  have ready := h.program_called (fee := F) (need := need + 248) (spare := spare) found ret arrival
-    (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
+        (given [] pk at_.script at_.cap r) 1) w ret.done arrival (fun _ h => h) text read
+    ⟨away, by omega⟩ rfl ⟨rfl, rfl, rfl⟩
+  have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
+    (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given [] pk at_.script at_.cap r) J heap) found ret.done
+    arrival (fun _ h => h) (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
+    g.deep
     (by have := h.short.2; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w ret arrival ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl
-      rfl) (steady := fun _ _ _ _ h same => h.steady same)
+    (h.witness_facts g.image more w ret.done arrival (fun _ h => h)
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
+    (steady := fun _ _ _ _ h same => h.steady same)
   refine (execute_native_accepts (base := base) (F := F) (need := need) (c := c)
     (S := given [] pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
     (w := opening a r vm pair I spare) g.runtime more.calls more.wires more.sums rfl rfl ?_

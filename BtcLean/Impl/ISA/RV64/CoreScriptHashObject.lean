@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.Core.Storage
-import BtcLean.Impl.ISA.Slices
 import BtcLean.Impl.ISA.RV64.CoreStorage
+import BtcLean.Impl.ISA.Slices
 
 /-!
   # A script object in memory on RV64
@@ -19,9 +19,10 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSpend
 
-/-- A script object with its bytes at `data`. -/
-structure ScriptAt (p : Permissions) (m : Memory) (obj data : Word) (code : List UInt8) :
-    Prop where
+/-- A script object with its bytes at `data`. The bound on the length is that
+of EvalScript, unless the caller names another one. -/
+structure ScriptAt (p : Permissions) (m : Memory) (obj data : Word) (code : List UInt8)
+    (limit : Nat := 10000) : Prop where
   /-- The object. -/
   object : Core.Storage m obj data code.length
   /-- It is aligned. -/
@@ -32,16 +33,16 @@ structure ScriptAt (p : Permissions) (m : Memory) (obj data : Word) (code : List
   read : Span p.readable data code.length
   /-- The bytes. -/
   bytes : ShaReply.argument m data (word code.length) = code
-  /-- Core does not run longer scripts. -/
-  small : code.length ≤ 10000
+  /-- There are not too many. -/
+  small : code.length ≤ limit
 
 variable {p : Permissions} {m heap : Memory} {obj data : Word} {code : List UInt8}
-  {rs : List (Word × Nat)}
+  {rs : List (Word × Nat)} {limit : Nat}
 
 /-- Changes elsewhere keep the script. -/
-theorem ScriptAt.keep (h : ScriptAt p m obj data code) (same : Changes rs m heap)
-    (clear : ∀ r ∈ rs, Apart r (obj, 32)) (away : ∀ r ∈ rs, Apart r (data, code.length)) :
-    ScriptAt p heap obj data code := by
+theorem ScriptAt.keep (h : ScriptAt p m obj data code limit) (same : Changes rs m heap)
+    (clear : ∀ r ∈ rs, Apart r (obj, 32)) (away : ∀ r ∈ rs, Apart r (data, code.length))
+    (bound : limit < 2 ^ 64 := by decide) : ScriptAt p heap obj data code limit := by
   have gap : Clear rs obj 32 := Clear.apart (r := (obj, 32)) clear
   have size := same.read (gap.field 28 4 (by decide))
   have first := same.read (a := obj) (n := 8) (by simpa using gap.field 0 8 (by decide))
@@ -54,12 +55,12 @@ theorem ScriptAt.keep (h : ScriptAt p m obj data code) (same : Changes rs m heap
       same _ (outside_iff.mpr fun r mem hit => away r mem _ hit (hits_offset lt))).trans h.bytes
 
 /-- One byte of the script. -/
-theorem ScriptAt.byte (h : ScriptAt p m obj data code) (i : Nat) (lt : i < code.length) :
+theorem ScriptAt.byte (h : ScriptAt p m obj data code limit) (i : Nat) (lt : i < code.length) :
     readLE m (data + word i) 1 = (code[i].toBitVec).zeroExtend 64 := by
   rw [Btcd.RiscV.readByte, slice_byte h.bytes lt]
 
 /-- The first byte of the script. -/
-theorem ScriptAt.head (h : ScriptAt p m obj data code) (lt : 0 < code.length) :
+theorem ScriptAt.head (h : ScriptAt p m obj data code limit) (lt : 0 < code.length) :
     readLE m data 1 = (code[0].toBitVec).zeroExtend 64 := by
   simpa [word] using h.byte 0 lt
 

@@ -64,21 +64,21 @@ theorem tail_text {P : Word → Prop} {m : Memory} {data : Word} {bytes front ba
   rw [List.getElem_append_right (by omega)]
   simp only [Nat.add_sub_cancel_left]
 
-variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State} {H : GoHeap}
+variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
-  {i count bytes room ver : Nat} {sig pk program : List UInt8} {flags : Script.Flags}
+  {i count room ver : Nat} {sig pk program : List UInt8} {flags : Script.Flags}
   {ctx : SpendContext} {s : State} {hash : Bool} {g : Option ProgramWords} {wit prog cap : Word}
-  {items : List Item}
+  {items : List Item} {o : Word × Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
 
-namespace EngineCaller
+namespace EngineBase
 
-variable (h : EngineCaller p live I respond H a bytes m r f old fs ra (pk := pk) at_ flags ctx)
+variable (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
 include h
 
 /-- The record of an input has not moved. -/
-theorem entry_same (ret : Built hash p live respond old fs vm pair main alt r f m at_.script
-    (word sig.length) at_.cap s g) :
+theorem entry_same (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script
+    (word sig.length) at_.cap s g o) :
     TxRead.entry s.mem (vm + 16) i = TxRead.entry m (r 7 + 8) i := by
   obtain ⟨-, -, -, tx⟩ := ret.arguments
   have byte (x : Word) (seen : Seen p I x) : s.mem x = m x := h.same ret x seen.2
@@ -95,18 +95,19 @@ theorem entry_same (ret : Built hash p live respond old fs vm pair main alt r f 
 
 /-- The engine refers to the witness and to the bytes of the program. -/
 theorem witness_input (w : WitnessArguments p I m r ctx wit items room)
-    (ret : Built hash p live respond old fs vm pair main alt r f m at_.script (word sig.length)
-      at_.cap s g) (arrival : Arrival p H a (r 14) I vm pair main alt s.mem)
+    (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
+      at_.cap s g o) (arrival : Arrival p H a (r 14) J vm pair main alt s.mem)
+    (wide : ∀ x, I x → J x)
     (text : Span (Seen p I) prog program.length)
     (read : ∀ j (lt : j < program.length), m (prog + word j) = program[j].toBitVec)
     (some' : prog ≠ 0 ∧ program.length < 2 ^ 63) :
-    WitnessInput p vm ctx.index prog program wit items room (taken vm pair I) s.mem := by
-  have spend := h.spending ret arrival
+    WitnessInput p vm ctx.index prog program wit items room (taken vm pair J) s.mem := by
+  have spend := h.spending ret arrival wide
   have at₀ := h.body.2
-  have grown : ∀ x, I x → taken vm pair I x ∧ s.mem x = m x := fun x mem =>
-    ⟨.inl mem, h.same ret x mem⟩
+  have grown : ∀ x, I x → taken vm pair J x ∧ s.mem x = m x := fun x mem =>
+    ⟨.inl (wide x mem), h.same ret x mem⟩
   have byte (x : Word) (seen : Seen p I x) : s.mem x = m x := h.same ret x seen.2
-  have more : ∀ x, Seen p I x → Seen p (taken vm pair I) x := fun x s => ⟨s.1, .inl s.2⟩
+  have more : ∀ x, Seen p I x → Seen p (taken vm pair J) x := fun x s => ⟨s.1, .inl (wide x s.2)⟩
   have lt : i < Spend.TxRead.count m (r 7 + 8) := by
     have fits := at_.fits
     have valid := at_.valid
@@ -129,13 +130,14 @@ theorem witness_input (w : WitnessArguments p I m r ctx wit items room)
 
 /-- The engine holds the amount and the hashes. -/
 theorem witness_given (w : WitnessArguments p I m r ctx wit items room)
-    (ret : Built hash p live respond old fs vm pair main alt r f m at_.script (word sig.length)
-      at_.cap s g) (arrival : Arrival p H a (r 14) I vm pair main alt s.mem) :
-    WitnessGiven p ctx vm (taken vm pair I) s.mem := by
+    (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
+      at_.cap s g o) (arrival : Arrival p H a (r 14) J vm pair main alt s.mem)
+    (wide : ∀ x, I x → J x) :
+    WitnessGiven p ctx vm (taken vm pair J) s.mem := by
   obtain ⟨cache, amount⟩ := ret.cached
   have fixed (off n : Nat) (fits : off + n ≤ 440) {r' : Word × Nat} (mem : r' ∈ fixedWords vm)
       (inner : ∀ j < n, Hits r' (vm + word (off + j))) :
-      Span (Seen p (taken vm pair I)) (vm + word off) n :=
+      Span (Seen p (taken vm pair J)) (vm + word off) n :=
     ⟨(arrival.engine.read.field off n fits).1, fun j hj =>
       ⟨(arrival.engine.read.field off n fits).2 j hj, .inr (.inr ⟨r', mem, by
         have := inner j hj
@@ -147,25 +149,25 @@ theorem witness_given (w : WitnessArguments p I m r ctx wit items room)
     rwa [BitVec.add_assoc, show (416 : Word) = BitVec.ofNat 64 416 from rfl,
       ← BitVec.ofNat_add] at this
   · rw [cache]
-    exact w.hashes.now (fun x s => ⟨s.1, .inl s.2⟩) fun x seen => h.same ret x seen.2
+    exact w.hashes.now (fun x s => ⟨s.1, .inl (wide x s.2)⟩) fun x seen => h.same ret x seen.2
 
 /-- When Execute starts, the engine holds the program and the witness, and the list of
 scripts can grow. -/
 theorem program_at {j : Job} {spare : Nat} (w : WitnessArguments p I m r ctx wit items room)
-    (ret : Built hash p live respond old fs vm pair main alt r f m at_.script (word sig.length)
-      at_.cap s (some ⟨0, prog, word program.length, cap⟩))
-    (arrival : Arrival p H a (r 14) I vm pair main alt s.mem)
+    (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
+      at_.cap s (some ⟨0, prog, word program.length, cap⟩) o)
+    (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
     (text : Span (Seen p I) prog program.length)
     (read : ∀ j (lt : j < program.length), m (prog + word j) = program[j].toBitVec)
     (some' : prog ≠ 0 ∧ program.length < 2 ^ 63) (at₀ : j.p = p)
     (at₁ : j.pl.vm = vm ∧ j.pl.table = pair ∧ j.pl.count = 2) :
-    ProgramAt j (opening a r vm pair I spare) ctx.index prog program wit items room 2
+    ProgramAt j (opening a r vm pair J spare) ctx.index prog program wit items room 2
       (invoke s ra).mem := by
   obtain ⟨v, table, two⟩ := at₁
   have top : s.regs 4 = old + 208 := by
     rw [ret.top, h.top]
     bv_omega
-  have still : ∀ x, taken vm pair I x → (invoke s ra).mem x = s.mem x := fun x mem =>
+  have still : ∀ x, taken vm pair J x → (invoke s ra).mem x = s.mem x := fun x mem =>
     h.call_off arrival top x (arrival.taking.off x mem)
   have word' (off : Nat) (fits : off + 8 ≤ 440) :
       readLE (invoke s ra).mem (vm + word off) 8 = readLE s.mem (vm + word off) 8 :=
@@ -178,7 +180,8 @@ theorem program_at {j : Job} {spare : Nat} (w : WitnessArguments p I m r ctx wit
   have high := arrival.list.read.1
   refine ⟨?_, ?_, ?_⟩
   · rw [at₀, v]
-    exact (h.witness_input w ret arrival text read some').steady fun x mem => ⟨mem, still x mem⟩
+    exact (h.witness_input w ret arrival wide text read some').steady fun x mem =>
+      ⟨mem, still x mem⟩
   · rw [v]
     exact ⟨(word' 392 (by decide)).trans ptr, (word' 400 (by decide)).trans len,
       (word' 384 (by decide)).trans version⟩
@@ -193,6 +196,6 @@ theorem program_at {j : Job} {spare : Nat} (w : WitnessArguments p I m r ctx wit
     · rw [spareRows, two]
       exact Extra.none
 
-end EngineCaller
+end EngineBase
 
 end BtcLean.Impl.ISA.X86.NewEngine

@@ -1,8 +1,8 @@
+import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.X86.BufferCalls
 import BtcLean.Impl.ISA.X86.GoType
 import BtcLean.Impl.ISA.X86.ShaCalls
 import BtcLean.Impl.ISA.X86.WireRuns
-import BtcLean.Impl.ISA.TaprootImages
 
 /-!
   # The parts of the program that the BIP341 signature hash uses on x86-64

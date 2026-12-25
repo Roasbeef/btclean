@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.CoreScriptHashContract
+import BtcLean.Impl.ISA.RV64.CoreEvalRunnable
 import BtcLean.Impl.ISA.RV64.CoreScriptHashEnterCode
 import BtcLean.Impl.ISA.RV64.CoreScriptHashSpend
 import BtcLean.Impl.ISA.RV64.CoreScriptHashState
@@ -20,7 +20,6 @@ namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.Spend (SimpleScript)
 open CoreSpend hiding Linked
 open CoreEval
 open BtcLean.Script (SpendContext)
@@ -29,7 +28,7 @@ open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {out out' table tx cache obj data ret x : Word} {R : VerifyCall}
-  {mine temp : List (Word × Nat)} {k cap cap' tokens : Nat} {rows rows' : List StackRow}
+  {mine temp : List (Word × Nat)} {k cap cap' need : Nat} {rows rows' : List StackRow}
   {vals : List (Word × Nat × Word)} {u : State} {post : State → Prop} {ctx : SpendContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {code : List UInt8}
@@ -95,16 +94,16 @@ private theorem range_eq {g : Nat → Word} {blocks : List (Word × Nat)} :
   rw [low_end]
 
 /-- The call of EvalScript with the state of VerifyScript around it. -/
-theorem runScript (agrees : EvalAgrees) (services : Services p H lib S base encode pair)
+theorem runScript (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (h : VerifyStage H S base start R mine (k + 23 * tokens) u.mem vals out cap rows out' cap'
+    (h : VerifyStage H S base start R mine (k + need) u.mem vals out cap rows out' cap'
       rows' temp)
     (pc : u.pc = evalEntry) (top : u.regs 2 = R.sp) (link : u.regs 1 = ret)
     (args : Regs (callRegs R obj (R.sp + x)) u.regs) (even : ret.toNat % 2 = 0)
     (place : x = 216#64 ∨ x = 344#64 ∨ x = 472#64)
     (input : ScriptInput p H u.mem (R.eval u.regs ret (stackBlocks out cap rows) obj data code
-      x).ranges obj data code) (simple : SimpleScript tokens code)
+      x).ranges obj data code) (runs : Runnable .base flags ctx need code (stackItems rows))
     (few : rows.length ≤ 1000) (plain : R.flags &&& 64#64 = 0)
     (away : ∀ o ∈ evalSlots x, ∀ z ∈ cellSlots vals, SlotsApart o z)
     (fit : ∀ o ∈ cellSlots vals, (o.1 + 68496#64).toNat + o.2 ≤ 69216)
@@ -139,9 +138,9 @@ theorem runScript (agrees : EvalAgrees) (services : Services p H lib S base enco
   have errRange (z : Word) (n : Nat) (fit : (z + 68496#64).toNat + n ≤ 69216) :
       Apart (R.sp + z, n) (R.err, 4) := fixed.errApart.mono (R.slot z n fit)
   have own := h.work.apart
-  refine agrees (E := R.eval u.regs ret (stackBlocks out cap rows) obj data code x)
-    (mine := stackBlocks out' cap' rows' ++ (temp ++ mine)) (k := k) (tokens := tokens)
-    (exec := R.sp + x) (weight := 0) services
+  refine evalRunnable (E := R.eval u.regs ret (stackBlocks out cap rows) obj data code x)
+    (mine := stackBlocks out' cap' rows' ++ (temp ++ mine)) (k := k) (need := need)
+    (exec := R.sp + x) services
     { ses := fixed.ses
       linked := fixed.linked
       frame := frame
@@ -168,7 +167,7 @@ theorem runScript (agrees : EvalAgrees) (services : Services p H lib S base enco
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      small := input.script.small
+      fits := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide)
       third := fixed.third
       span := fixed.span
       most := fixed.most }
@@ -198,7 +197,7 @@ theorem runScript (agrees : EvalAgrees) (services : Services p H lib S base enco
       stack := h.stack
       even := h.even
       short := h.short
-      work := by simpa only [verifyBlocks, List.append_assoc] using h.work } simple few ?_
+      work := by simpa only [verifyBlocks, List.append_assoc] using h.work } runs few ?_
   intro v new cap1 rows1 done
   obtain ⟨names, trail, listed⟩ := done.trail
   have bound {r : Word × Nat}

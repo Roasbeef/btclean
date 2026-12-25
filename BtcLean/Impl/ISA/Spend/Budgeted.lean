@@ -106,6 +106,41 @@ theorem mono {k : Nat} {code : List UInt8} (h : Budgeted P cost k code)
   | broken read => exact .broken read
   | token read covered _ ih => exact .token read (more _ covered) ih
 
+/-- More requests are enough too. -/
+theorem more {k : Nat} {code : List UInt8} (h : Budgeted P cost k code) :
+    ∀ n, k ≤ n → Budgeted P cost n code := by
+  induction h using rule with
+  | done => exact fun _ _ => .done
+  | broken read =>
+    intro n le
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt (Nat.lt_of_lt_of_le (Nat.succ_pos _) le)
+    exact .broken read
+  | @token k op _ _ _ read covered _ ih =>
+    intro n le
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le le
+    rw [show k + cost op + 1 + j = k + j + cost op + 1 by omega]
+    exact .token read covered (ih _ (Nat.le_add_right k j))
+
+/-- If all opcodes have the same bound, the size of the script gives one for
+the script. -/
+theorem uniform {price : Nat} (all : ∀ op, P op) (code : List UInt8) :
+    Budgeted P (fun _ => price) ((price + 1) * code.length) code := by
+  induction size : code.length using Nat.strong_induction_on generalizing code with
+  | _ n ih =>
+    match code with
+    | [] => exact .done
+    | op :: tail =>
+      obtain rfl : tail.length + 1 = n := size
+      cases read : Token.read op tail with
+      | none => exact .broken read
+      | some pair =>
+        obtain ⟨t, after⟩ := pair
+        have short : after.length ≤ tail.length := Nat.le_of_lt_succ (Token.read_progress read)
+        refine .more (.token read (all op) (ih _ (Nat.lt_succ_of_le short) after rfl)) _ ?_
+        have := Nat.mul_le_mul_left (price + 1) short
+        rw [Nat.mul_add_one]
+        omega
+
 end Budgeted
 
 /-- 23 requests for each token are enough for the single-key templates. -/

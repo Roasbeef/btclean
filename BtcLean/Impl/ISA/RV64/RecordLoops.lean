@@ -39,7 +39,7 @@ def Filling (top : Nat) (area : List (Nat × Nat)) (p : Permissions) (H : GoHeap
     r 7 = sp + word (to_ + 256)
 
 /-- One round of the loop clears 64 bytes, moves the address and compares it. -/
-macro "fill_round " h:ident code:ident o0:num o1:num o2:num o3:num o4:num o5:num o6:num
+macro "rv_fill_round " h:ident code:ident o0:num o1:num o2:num o3:num o4:num o5:num o6:num
     o7:num : tactic =>
   `(tactic|
     (obtain ⟨ready, keep, at_, last⟩ := $h
@@ -48,14 +48,14 @@ macro "fill_round " h:ident code:ident o0:num o1:num o2:num o3:num o4:num o5:num
      have ex := ($code).1
      have seat := ready.locals
      dsimp only at text ex
-     clear_step seat text ex $code at_ $o0
-     clear_step seat text ex $code at_ $o1
-     clear_step seat text ex $code at_ $o2
-     clear_step seat text ex $code at_ $o3
-     clear_step seat text ex $code at_ $o4
-     clear_step seat text ex $code at_ $o5
-     clear_step seat text ex $code at_ $o6
-     clear_step seat text ex $code at_ $o7
+     rv_clear_step seat text ex $code at_ $o0
+     rv_clear_step seat text ex $code at_ $o1
+     rv_clear_step seat text ex $code at_ $o2
+     rv_clear_step seat text ex $code at_ $o3
+     rv_clear_step seat text ex $code at_ $o4
+     rv_clear_step seat text ex $code at_ $o5
+     rv_clear_step seat text ex $code at_ $o6
+     rv_clear_step seat text ex $code at_ $o7
      rv_window text ex
      simp only [at_, (keep 7 (by decide)).trans last]
      refine ⟨_, .refl, ⟨?_, ready.stack, ready.thread, seat⟩, fun k ne => by
@@ -73,7 +73,7 @@ def Moving (top : Nat) (area : List (Nat × Nat)) (p : Permissions) (H : GoHeap)
     s.regs 6 = sp + word (src + 256)
 
 /-- One load and store of a copy. -/
-macro "move_step " seat:ident moved:ident text:ident ex:ident code:ident from_:ident
+macro "rv_move_step " seat:ident moved:ident text:ident ex:ident code:ident from_:ident
     at_:ident k:num : tactic =>
   `(tactic|
     (rv_window $text $ex
@@ -83,7 +83,7 @@ macro "move_step " seat:ident moved:ident text:ident ex:ident code:ident from_:i
        (by simp only [word]; try bv_decide) rfl fun _ $seat $moved $text => ?_))
 
 /-- One round of a copy moves 64 bytes and both addresses, and compares. -/
-macro "move_round " h:ident code:ident k0:num k1:num k2:num k3:num k4:num k5:num k6:num
+macro "rv_move_round " h:ident code:ident k0:num k1:num k2:num k3:num k4:num k5:num k6:num
     k7:num : tactic =>
   `(tactic|
     (obtain ⟨ready, moved, err, from_, at_, last⟩ := $h
@@ -92,14 +92,14 @@ macro "move_round " h:ident code:ident k0:num k1:num k2:num k3:num k4:num k5:num
      have ex := ($code).1
      have seat := ready.locals
      dsimp only at text ex
-     move_step seat moved text ex $code from_ at_ $k0
-     move_step seat moved text ex $code from_ at_ $k1
-     move_step seat moved text ex $code from_ at_ $k2
-     move_step seat moved text ex $code from_ at_ $k3
-     move_step seat moved text ex $code from_ at_ $k4
-     move_step seat moved text ex $code from_ at_ $k5
-     move_step seat moved text ex $code from_ at_ $k6
-     move_step seat moved text ex $code from_ at_ $k7
+     rv_move_step seat moved text ex $code from_ at_ $k0
+     rv_move_step seat moved text ex $code from_ at_ $k1
+     rv_move_step seat moved text ex $code from_ at_ $k2
+     rv_move_step seat moved text ex $code from_ at_ $k3
+     rv_move_step seat moved text ex $code from_ at_ $k4
+     rv_move_step seat moved text ex $code from_ at_ $k5
+     rv_move_step seat moved text ex $code from_ at_ $k6
+     rv_move_step seat moved text ex $code from_ at_ $k7
      rv_window text ex
      simp only [from_, at_, last]
      refine ⟨_, .refl, ⟨?_, ready.stack, ready.thread, seat⟩, moved, err, by

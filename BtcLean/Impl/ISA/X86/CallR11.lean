@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Direction
 import BtcLean.Impl.ISA.LegacySerializerImages
+import BtcLean.Impl.ISA.X86.Direction
 
 /-!
   # The deferred call in TxEncode

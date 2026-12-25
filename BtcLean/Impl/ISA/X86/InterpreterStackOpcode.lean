@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.InterpreterOpcode
 import BtcLean.Impl.ISA.X86.InterpreterFailing
+import BtcLean.Impl.ISA.X86.InterpreterOpcode
 import BtcLean.Impl.ISA.X86.InterpreterResume
 
 /-!
@@ -13,6 +13,8 @@ import BtcLean.Impl.ISA.X86.InterpreterResume
   Checked claims:
   * `StackRuns.opcode`: the simpler fact about such an opcode is enough for
     the loop.
+  * `EcdsaStackRuns.opcode`: the same for an opcode with an ECDSA check, in
+    a call before tapscript.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -83,20 +85,44 @@ def StackRuns (cost : Nat) (op : UInt8) : Prop :=
     StackHandled p H lib post S base start fs E mine k
       (Script.Interpreter.execute c data next (Opcode.ofByte op) s) → Served p lib post u
 
+/-- The same for an opcode that needs the objects behind an ECDSA check. The
+call has a signature version before tapscript. -/
+def EcdsaStackRuns (cost : Nat) (op : UInt8) : Prop :=
+  ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
+    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
+    {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+    {mine : List (Word × Nat)} {k : Nat} {old : Word} {room : Nat} {data : List UInt8}
+    {out : Word} {cap : Nat} {rows : List StackRow} {next : Nat} {s : ExecState} {u : State}
+    {post : State → Prop},
+    c.sigVersion.isPreTapscript = true →
+    EvalAround p H lib S base start fs E table tx cache ctx c encode pair →
+    AtStack H S base start fs E mine (k + cost) op old room data out cap rows s u →
+    Script.Interpreter.execute c data next (Opcode.ofByte op) s ≠ .error .invalidNumber →
+    StackHandled p H lib post S base start fs E mine k
+      (Script.Interpreter.execute c data next (Opcode.ofByte op) s) → Served p lib post u
+
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs old out : Word} {E : EvalCall} {table tx cache : Word}
   {ctx : SpendContext} {c : Context} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {mine : List (Word × Nat)} {k j n room cap cost : Nat}
   {last : List UInt8} {rows : List StackRow} {s : ExecState} {L : Layout} {op : UInt8}
-  {stack : List (List UInt8)}
+  {stack : List (List UInt8)} {post : State → Prop} {data : List UInt8} {next : Nat} {u : State}
 
-/-- A proof about the main stack is enough for the loop. -/
-theorem StackRuns.opcode (plain : ¬Special (Opcode.ofByte op)) (runs : StackRuns cost op) :
-    OpcodeRuns cost op := by
-  intro p H lib S base start fs E table tx cache ctx c encode pair mine k data next s L u post
-    around at_ numbers done
-  have old : c.sigVersion.isPreTapscript = true := by
-    rcases around.spend.ecdsa with eq | eq <;> rw [eq] <;> rfl
+/-- The loop passes the state on to a proof about the main stack and takes
+the new state back. -/
+private theorem from_stack (plain : ¬Special (Opcode.ofByte op))
+    (unsigned : Spend.Signing (Opcode.ofByte op) → c.sigVersion.isPreTapscript = true)
+    (around : EvalAround p H lib S base start fs E table tx cache ctx c encode pair)
+    (at_ : AtHandler H S base start fs E mine (k + cost) op data next s L u)
+    (runs : ∀ {start : Memory} {E : EvalCall} {mine : List (Word × Nat)},
+      EvalAround p H lib S base start fs E table tx cache ctx c encode pair →
+      AtStack H S base start fs E mine (k + cost) op L.old L.room data L.out L.cap L.rows s u →
+      Script.Interpreter.execute c data next (Opcode.ofByte op) s ≠ .error .invalidNumber →
+      StackHandled p H lib post S base start fs E mine k
+        (Script.Interpreter.execute c data next (Opcode.ofByte op) s) → Served p lib post u)
+    (numbers : Spend.handle c op data next s ≠ .error .invalidNumber)
+    (done : Handled p H lib post S base start fs E mine k (Spend.handle c op data next s)) :
+    Served p lib post u := by
   have live : s.conditions.all id = true := by
     refine at_.reached.resolve_right fun cond => plain ?_
     generalize Opcode.ofByte op = o at cond
@@ -111,10 +137,9 @@ theorem StackRuns.opcode (plain : ¬Special (Opcode.ofByte op)) (runs : StackRun
       Script.Interpreter.execute c L.last next (Opcode.ofByte op) s := by
     rw [Spend.handle, ite_eq_left live]
   have fixed := around.fixed
+  have exec := at_.exec
   refine runs (E := (E.during s L).owning L.blocks) (start := u.mem) (mine := L.altBlocks ++ mine)
-    (next := next) (s := s)
-    ⟨around.services, between.stage.fixed fixed.during, around.spend.owning, around.code,
-      around.checker⟩
+    (around.owning (between.stage.fixed fixed.during))
     ⟨between.stage.restart, items, EvalCall.during_closed (E := E) (L := L) live, live, rfl,
       between.within, at_.short, by omega, at_.counted, ⟨at_.site.1, at_.site.2, at_.site.3,
       at_.site.4, at_.site.5, at_.site.6⟩, at_.code, at_.one, at_.opcode⟩ (handled ▸ numbers) ?_
@@ -123,17 +148,36 @@ theorem StackRuns.opcode (plain : ¬Special (Opcode.ofByte op)) (runs : StackRun
   | ok s' =>
     rw [result] at done handled
     have same : s' = { s with stack := s'.stack, opCount := s'.opCount } :=
-      Spend.handle_plain old plain live handled
+      Spend.handle_only plain unsigned live handled
     intro v old' room' last' out' cap' rows' site r13 r15 r2 items' stage
     refine done v (L.main old' room' last' out' cap' rows')
       ⟨site.1, site.2, site.3, site.4, site.5, site.6⟩ r13 r15 r2 ?_
-    have whole := between.resume (z := E.cursor) fixed items' stage
+    have whole := between.resume (z := E.cursor) fixed exec items' stage
     rwa [← same] at whole
   | error e =>
     rw [result] at done
     intro v n' old' room' last' out' cap' rows' site r13 r15 r14 status stage
     exact done v _ (L.main old' room' last' out' cap' rows')
       (.inl ⟨⟨site.1, site.2, site.3, site.4, site.5, site.6⟩, r13⟩) r15 r14 status
-      (between.resume (z := E.cursor) fixed rfl stage)
+      (between.resume (z := E.cursor) fixed exec rfl stage)
+
+/-- A proof about the main stack is enough for the loop. The signature
+opcodes also change the signature budget of a tapscript. -/
+theorem StackRuns.opcode (plain : ¬Special (Opcode.ofByte op)) (runs : StackRuns cost op)
+    (unsigned : ¬Spend.Signing (Opcode.ofByte op) := by exact id) : OpcodeRuns cost op := by
+  intro p H lib S base start fs E table tx cache ctx c encode pair mine k data next s L u post
+    around at_ numbers done
+  exact from_stack plain (absurd · unsigned) around at_ runs numbers done
+
+/-- The same for an opcode with an ECDSA check. -/
+theorem EcdsaStackRuns.opcode (plain : ¬Special (Opcode.ofByte op))
+    (runs : EcdsaStackRuns cost op) : EcdsaRuns cost op := by
+  intro p H lib S base start fs E table tx cache ctx c encode pair mine old around k data next s L
+    u post at_ numbers done
+  exact from_stack plain (fun _ => old) around at_ (runs old) numbers done
+
+/-- A proof for every version holds before tapscript. -/
+theorem StackRuns.ecdsa (runs : StackRuns cost op) : EcdsaStackRuns cost op :=
+  fun _ around => runs around
 
 end BtcLean.Impl.ISA.X86.Interpreter

@@ -98,7 +98,7 @@ private theorem Request.small_room (r : Request p sp s dst control leaf k) :
     (by decide)
 
 /-- One pass of the loop hashes one more level into the result. -/
-private theorem pass (sha : lib.Covers (library p)) (order : lib.Covers (Compare.library p))
+private theorem pass (sha : lib.Covers (library p)) (order : lib.Covers (compareLibrary p))
     (r : Request p sp s dst control leaf k) (first : Begun sp s m) {j : Nat} (lt : j < k)
     (h : CallSite sp s.fsBase (loop s.regs sp dst control k j) (here + 112#64) t)
     (keep : Changes (ranges dst sp work) m t.mem) {hash : List UInt8}
@@ -159,8 +159,6 @@ private theorem pass (sha : lib.Covers (library p)) (order : lib.Covers (Compare
       rw [zero, ← linkSlot_eq, ← back] at this
       exact this
   refine .code path ((CoreTapBranch.computeTapbranchHash sha order request
-    (texts.routines (Compare.base, _)
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
     a6 a2 a1 a8 (r.dest.nested fit) (area.nested fit) (mine r.dest) (mine area)).bind
     fun v reply => ?_)
   have site := call.returned ⟨reply.site.pc, reply.site.top, reply.site.kept, reply.site.tls,
@@ -186,7 +184,7 @@ private theorem pass (sha : lib.Covers (library p)) (order : lib.Covers (Compare
     rfl
 
 /-- The loop hashes the remaining levels. -/
-private theorem rounds (sha : lib.Covers (library p)) (order : lib.Covers (Compare.library p))
+private theorem rounds (sha : lib.Covers (library p)) (order : lib.Covers (compareLibrary p))
     (r : Request p sp s dst control leaf k) (begun : Begun sp s m) (first : List UInt8) :
     ∀ (n j : Nat), j + n + 1 = k → ∀ {t : State},
       CallSite sp s.fsBase (loop s.regs sp dst control k j) (here + 112#64) t →
@@ -214,7 +212,7 @@ private theorem rounds (sha : lib.Covers (library p)) (order : lib.Covers (Compa
 /-- From its entry to its return, x86-64 ComputeTaprootMerkleRoot computes
 the merkle root for the leaf hash and the path of the control block. -/
 theorem computeTaprootMerkleRoot (sha : lib.Covers (library p))
-    (order : lib.Covers (Compare.library p)) (r : Request p sp s dst control leaf k) :
+    (order : lib.Covers (compareLibrary p)) (r : Request p sp s dst control leaf k) :
     Served p lib (Reply sp s dst
       (merkleRootOfPath (argument s.mem leaf 32#64) (path s.mem control k))) s := by
   have start : s = ⟨here, s.regs, s.flags, s.mem, s.fsBase⟩ := by

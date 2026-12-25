@@ -10,10 +10,13 @@ import BtcLean.Script.SigOps.PayToScriptHash
   Checked claims:
   * A script with an unreadable token is not push-only.
   * Otherwise the opcode and the rest of the script decide.
+  * The two results of Core's token reader say which case holds.
 -/
 
 namespace BtcLean.Impl.ISA.Core
 
+open BtcLean.Impl.Btcd.RiscV (Word)
+open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script
 
 variable {bytes rest : List UInt8} {tok : Token}
@@ -48,5 +51,30 @@ theorem pushOnly_some (read : Scan.read bytes = some (tok, rest)) :
       rw [read] at good
       cases good
       rfl
+
+/-- The two results of the reader and what they say about the script. -/
+theorem pushOnly_result {bytes : List UInt8} {ptr cursor opcode value : Word}
+    (result : ReadResult bytes ptr cursor opcode value) (some : bytes ≠ []) :
+    ∃ op : Nat, op < 256 ∧ (value = 0 ∨ value = 1) ∧ opcode = word op ∧
+      if value = 1 ∧ op ≤ 0x60 then ∃ j, 0 < j ∧ j ≤ bytes.length ∧
+        cursor = ptr + word j ∧ isPushOnly bytes = isPushOnly (bytes.drop j)
+      else isPushOnly bytes = false := by
+  unfold ReadResult at result
+  split at result
+  · rename_i read
+    obtain ⟨rfl, rfl, -⟩ := result
+    exact ⟨255, by decide, .inl rfl, rfl, by
+      rw [ite_eq_right (by decide)]
+      exact pushOnly_none read some⟩
+  · rename_i tok rest read
+    obtain ⟨rfl, rfl, rfl⟩ := result
+    obtain ⟨tail, pos, fit, -⟩ := separators_some read
+    refine ⟨tok.opcode.toNat, tok.opcode.toNat_lt, .inr rfl, rfl, ?_⟩
+    rw [pushOnly_some read, tail]
+    by_cases small : tok.opcode.toNat ≤ 0x60
+    · rw [ite_eq_left ⟨rfl, small⟩]
+      exact ⟨tok.byteSize, pos, fit, rfl, by simp [small]⟩
+    · rw [ite_eq_right fun h => small h.2]
+      simp [small]
 
 end BtcLean.Impl.ISA.Core

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Spend.WitnessItems
 import BtcLean.Impl.ISA.X86.WitnessScriptVerdict
 
 /-!
@@ -18,6 +19,7 @@ namespace BtcLean.Impl.ISA.X86.Witness
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.Spend (ItemsFit)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
@@ -52,7 +54,7 @@ structure ExecuteEntry (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (
   /-- The fourth argument is the flag word. -/
   flagsArg : ((u.regs 1).truncate 32).zeroExtend 64 = C.flags
   /-- The fifth argument is the signature version. -/
-  versionArg : ((u.regs 8).truncate 32).zeroExtend 64 = 1
+  versionArg : ((u.regs 8).truncate 32).zeroExtend 64 = C.version
   /-- The sixth argument is the checker. -/
   checkerArg : u.regs 9 = C.checker
   /-- The first argument on the stack is the execution data. -/
@@ -70,7 +72,9 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The script runs on the new stack, and the function returns. -/
 private theorem runs_items (world : ExecuteSetting p H lib S base start fs C)
-    (runs : EvalRuns p H lib S base fs C.flags C.checker 1 C.code items cost result)
+    (runs : ItemsFit items →
+      EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
+    (old : C.version = 1)
     (h : ExecuteStage H S base start C mine (k + cost) u.mem C.cells out cap rows)
     (same : stackItems rows = items) (short : ∀ row ∈ rows, row.bytes.length ≤ 520)
     (pc : u.pc = executeEntry + 760) (tls : u.fsBase = fs) (df : u.directionFlag = false)
@@ -78,20 +82,25 @@ private theorem runs_items (world : ExecuteSetting p H lib S base start fs C)
     (next : ∀ v, ExecuteDone p H S base start fs C mine k (spendValue (itemsRule items result))
       (spendStatus (itemsRule items result)) v → Served p lib post v) :
     Served p lib post u := by
-  have rule : itemsRule items result = leftRule result := by
-    refine ite_eq_right fun long => ?_
-    obtain ⟨item, mem, gt⟩ := List.any_eq_true.mp long
-    rw [← same, stackItems, List.mem_reverse, List.mem_map] at mem
+  have fit : ItemsFit items := by
+    rw [← same]
+    intro item mem
+    rw [stackItems, List.mem_reverse, List.mem_map] at mem
     obtain ⟨row, mem, rfl⟩ := mem
-    exact absurd (short row mem) (by simpa using gt)
+    exact short row mem
+  have rule : itemsRule items result = leftRule result := ite_eq_right fun long => by
+    obtain ⟨item, mem, gt⟩ := List.any_eq_true.mp long
+    exact absurd (fit item mem) (by simpa using gt)
   rw [rule] at next
-  exact runItems world runs h same short pc tls df top frame script
+  exact runItems world (runs fit) old h same short pc tls df top frame script
     fun v out cap rows pc tls df top frame value code left short h =>
       executeVerdict world h short pc tls df top frame value code left next
 
 /-- The lengths are tested. A long item ends the function. -/
 private theorem tests_items (world : ExecuteSetting p H lib S base start fs C)
-    (runs : EvalRuns p H lib S base fs C.flags C.checker 1 C.code items cost result)
+    (runs : ItemsFit items →
+      EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
+    (old : C.version = 1)
     (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 2048)
     (block : out ≠ 0)
     (h : ExecuteCopy H S base start C mine (k + cost) u.mem out (out + word (24 * rows.length))
@@ -113,8 +122,9 @@ private theorem tests_items (world : ExecuteSetting p H lib S base start fs C)
   have at_ {v : Word × Nat × Word} (mem : v ∈ C.copying out (out + word (24 * rows.length))
       rows.length) := h.state.cells v mem
   obtain ⟨-, t, path, pcT, tlsT, r13, regs, keep⟩ := checkStart (f := f) (fs := fsV) linked
-    fixed.room frame last (by omega) few (at_ (v := (36#64, 4, 1)) (by simp [ExecuteCall.copying,
-      ExecuteCall.cells])) (at_ (v := (16#64, 8, out)) (by simp [ExecuteCall.copying]))
+    fixed.room frame last (by omega) few (old ▸ at_ (v := (36#64, 4, C.version))
+      (by simp [ExecuteCall.copying, ExecuteCall.cells]))
+    (at_ (v := (16#64, 8, out)) (by simp [ExecuteCall.copying]))
     (at_ (v := (40#64, 8, _)) List.mem_cons_self)
   have h1 := ExecuteStage.of_copy fixed few block some count h
   rw [← keep] at h1
@@ -141,7 +151,7 @@ private theorem tests_items (world : ExecuteSetting p H lib S base start fs C)
     { h1 with state := h1.state.forget cells1 }
   refine .code path ?_
   by_cases short : ∀ row ∈ done, row.bytes.length ≤ 520
-  · exact runs_items world runs (same'.symm ▸ h2) items' short (pcW.trans (by
+  · exact runs_items world runs old (same'.symm ▸ h2) items' short (pcW.trans (by
       rw [List.drop_zero, ite_eq_left short])) tlsW dfW topW frameW
       ((regs 14 (by decide) (by decide)).trans scriptT) next
   · rw [List.drop_zero, ite_eq_right short] at pcW
@@ -170,7 +180,7 @@ private theorem tests_items (world : ExecuteSetting p H lib S base start fs C)
         work := done.work.fewer })
 
 /-- The registers and arguments are stored. -/
-private theorem starts (world : ExecuteSetting p H lib S base u.mem fs C)
+theorem executeStarts (world : ExecuteSetting p H lib S base u.mem fs C)
     (entry : ExecuteEntry p H S base fs C src rows mine k u) :
     ∃ t, CheckedTrace p u t ∧ t.pc = executeEntry + 70 ∧ t.fsBase = fs ∧ t.regs 4 = C.sp ∧
       t.regs 5 = C.sp + 144#64 ∧ t.regs 14 = C.script ∧ t.regs 7 = src ∧
@@ -195,7 +205,9 @@ private theorem starts (world : ExecuteSetting p H lib S base u.mem fs C)
 
 /-- ExecuteWitnessScript has the result of the reference rule. -/
 theorem executeScript (world : ExecuteSetting p H lib S base u.mem fs C)
-    (runs : EvalRuns p H lib S base fs C.flags C.checker 1 C.code items cost result)
+    (runs : ItemsFit items →
+      EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
+    (old : C.version = 1)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
     (entry : ExecuteEntry p H S base fs C src rows mine (k + cost + rows.length + 1) u)
     (next : ∀ v, ExecuteDone p H S base u.mem fs C mine k (spendValue (itemsRule items result))
@@ -203,7 +215,8 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem fs C)
     Served p lib post u := by
   have fixed := world.fixed
   have few := input.few
-  obtain ⟨t, path, pc, tls, top, frame, script, a7, a6, zero, zero', state⟩ := starts world entry
+  obtain ⟨t, path, pc, tls, top, frame, script, a7, a6, zero, zero', state⟩ :=
+    executeStarts world entry
   have df := path.direction.trans entry.direction
   have linked := world.linked.work fixed.ses state.work
   refine .code path ?_
@@ -212,7 +225,8 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem fs C)
   dsimp only at *
   subst pc tls
   obtain ⟨-, t, path, rest⟩ := executeOuter (f := f) (fs := fsV) linked fixed.room top frame a7 a6
-    zero zero' few (state.cells (36#64, 4, 1) (by simp [ExecuteCall.cells]))
+    zero zero' few (state.cells (36#64, 4, C.version) (by simp [ExecuteCall.cells])) (.inl old)
+  rw [old] at rest
   have dfT := path.direction.trans df
   have gap : ∀ o ∈ openSlots, ∀ z ∈ cellSlots C.cells, SlotsApart o z := by
     simp only [openSlots, ExecuteCall.cells, cellSlots, List.map_cons, List.map_nil]
@@ -228,9 +242,9 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem fs C)
       and_true] at cells
     have stage : ExecuteStage H S base start C mine (k + cost) t.mem C.cells 0 0 [] :=
       ⟨s1.fewer, cells.1, by rw [BitVec.add_assoc]; exact cells.2.1,
-        by rw [BitVec.add_assoc]; exact cells.2.2, le_rfl, by omega, by simp,
+        by rw [BitVec.add_assoc]; exact cells.2.2.1, le_rfl, by omega, by simp,
         fun i lt => absurd lt (Nat.not_lt_zero _)⟩
-    exact runs_items world runs stage same (by simp) pcT tlsT dfT topT frameT (r14.trans script)
+    exact runs_items world runs old stage same (by simp) pcT tlsT dfT topT frameT (r14.trans script)
       next
   · have pos := List.length_pos_iff.mpr none
     simp only [show rows.length ≠ 0 by omega, ↓reduceIte] at rest
@@ -273,6 +287,6 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem fs C)
       ((at_ 3 (by decide)).trans (kept.1.trans g3)).trans (zero src).symm,
       (at_ 14 (by decide)).trans ((kept.2.2.2.2.1.trans g14).trans script),
       (at_ 15 (by decide)).trans (kept.2.2.2.2.2.trans g15)⟩ fun x copies last site count h => ?_)
-    exact tests_items world runs none count few some h same last site next
+    exact tests_items world runs old none count few some h same last site next
 
 end BtcLean.Impl.ISA.X86.Witness

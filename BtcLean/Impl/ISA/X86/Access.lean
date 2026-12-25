@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Block
 import BtcLean.Impl.ISA.RV64.Call
+import BtcLean.Impl.ISA.X86.Block
 
 /-!
   # Long-mode permissions for linked code

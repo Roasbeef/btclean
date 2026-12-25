@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.X86.InterpreterMultiCleanCode
 import BtcLean.Impl.ISA.X86.InterpreterMultiCopy
 import BtcLean.Impl.ISA.X86.InterpreterMultiDrop
 import BtcLean.Impl.ISA.X86.InterpreterMultiWalk
-import BtcLean.Impl.ISA.X86.InterpreterMultiCleanCode
 
 /-!
   # The middle of CHECKMULTISIG on x86-64
@@ -118,7 +118,7 @@ theorem matchPhase (sha : lib.Covers (CoreSha.library p))
   have linked1 : Linked p t.mem := mem1 ▸ linked
   have mid1 := mem1.symm ▸ mid
   have codeSmall : slack E.scriptCode.length ≤ heapLimit := by
-    have := ph.fixed.small
+    have := ph.fixed.short ph.notTap
     have : E.scriptCode.length = E.code.length - E.separator := List.length_drop
     unfold slack heapLimit
     omega

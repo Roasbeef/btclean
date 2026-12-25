@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.GoBumpAlloc
+import BtcLean.Impl.ISA.Spend.TxBodyAt
 import BtcLean.Impl.ISA.X86.GoEnter
 import BtcLean.Impl.ISA.X86.LoopImageSteady
 import BtcLean.Impl.ISA.X86.ModelImages
 import BtcLean.Impl.ISA.X86.OpCheckSigPlace
-import BtcLean.Impl.ISA.Spend.TxBodyAt
 
 /-!
   # One example memory on x86-64

@@ -82,9 +82,9 @@ theorem refuse (code : Linked p I start opText)
   rv_window text ex
   simp only [size]
   rw [ite_eq_left (by simpa using filled)]
-  error_step h seat text ex code 1024
-  error_step h seat text ex code 1032
-  error_step h seat text ex code 1040
+  rv_error_step h seat text ex code 1024
+  rv_error_step h seat text ex code 1032
+  rv_error_step h seat text ex code 1040
   rv_window text ex
   simp only [h.stack]
   exact ⟨_, .refl, ⟨by change _ + _ = _; decide, h.stack, h.thread, seat⟩,

@@ -47,7 +47,7 @@ theorem Phase.source
     (ph : Phase p H lib S base start fs E mine k first n old room last out outCap rows)
     (within : E.separator ≤ E.code.length) : Source p H first E := by
   obtain ⟨own, data⟩ := ph.stage.scriptData ph.fixed
-  have fits := ph.fixed.small
+  have fits := ph.fixed.short ph.notTap
   have len : E.scriptCode.length = E.code.length - E.separator := List.length_drop
   have part : ISA.Part (E.codeStart, E.scriptCode.length) (E.data, E.code.length) := by
     refine ISA.Part.at_ (s := (E.data, E.code.length)) (word E.separator) _ ?_

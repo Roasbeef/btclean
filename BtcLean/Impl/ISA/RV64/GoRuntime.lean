@@ -1,31 +1,39 @@
+import BtcLean.Crypto.Secp256k1.TaggedHash
 import BtcLean.Impl.ISA.GoBumpStrict
-import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.LegacySerializerImages
+import BtcLean.Impl.ISA.LibraryOver
+import BtcLean.Impl.ISA.RV64.GoConcat
 import BtcLean.Impl.ISA.RV64.GoConcatFour
 import BtcLean.Impl.ISA.RV64.GrowWords
 import BtcLean.Impl.ISA.RV64.HashCalls
 import BtcLean.Impl.ISA.RV64.OpCheckSigCalls
-import BtcLean.Impl.ISA.RV64.ScriptHashServices
-import BtcLean.Impl.ISA.RV64.GoConcat
 import BtcLean.Impl.ISA.RV64.ProgramCalls
+import BtcLean.Impl.ISA.RV64.ScriptHashServices
 import BtcLean.Impl.ISA.RV64.WireCalls
-import BtcLean.Impl.ISA.LibraryOver
+import BtcLean.Impl.ISA.SchnorrRule
+import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.ShaStreamSum
+import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.TapTag
+import BtcLean.Impl.ISA.TaprootImages
 
 /-!
-  # A Go runtime for P2SH and P2WPKH spends on RV64
+  # A Go runtime for the spends of btcd on RV64
 
   The proofs of these spends assume contracts for the Go runtime and for a few
   library functions. This module defines one library of simple functions with
   the same entry points. The allocator is the bump allocator, the channel of
   small buffers is always empty, and the cryptographic calls and the wire writers
-  evaluate the specification. No reply damages the records of the allocator.
+  evaluate the specification. The library also has the method of a fetcher for
+spent outputs. No reply damages the records of the allocator.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Runtime
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Spend (keyParses signatureParses)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Taproot (tweaked)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The size of an element for its type descriptor. -/
@@ -83,6 +91,30 @@ def feed (m : Memory) (ptr : Word) (input : List UInt8) : Memory :=
   ShaStream.publish m ptr (Sha256.absorb (ShaStream.words m ptr) next) (Sha256.pending next)
     (readLE m (ptr + 104) 8 + word input.length)
 
+/-- Append bytes to a buffer. All its bytes move to a new slice. -/
+def extend (A : GoBump writerAssert) (s : State) (o : Word) (input : List UInt8) : Nat × State :=
+  let msg := ShaReply.argument s.mem (readLE s.mem o 8) (readLE s.mem (o + 8) 8) ++ input
+  let moved := A.take s.mem msg.length fun i => (msg.getD i 0).toBitVec
+  (msg.length, ret s 0 0 0 (storeLE 8 (storeLE 8 (storeLE 8 moved o (A.top s.mem)) (o + word 8)
+    (word msg.length)) (o + word 16) (word msg.length)))
+
+/-- The method of a fetcher that is itself the output it returns. This is no
+function of the binary: the caller of NewEngine chooses its fetcher. -/
+abbrev fetchBase : Word := 0x20000
+
+/-- The tag whose text is at `a`. -/
+def tagName (a : Word) : String :=
+  if a = btcdRV64TapLeafTextBase then "TapLeaf"
+  else if a = btcdRV64TapBranchTextBase then "TapBranch"
+  else if a = btcdRV64TapTweakTextBase then "TapTweak"
+  else "TapSighash"
+
+/-- Return a tweaked key. The parity and the error are in registers, and the key
+is on the stack. -/
+def tweak (s : State) : Option (Bool × List UInt8) → State
+  | none => ret s 0 1 0 s.mem
+  | some (odd, out) => ret s (bit odd) 0 0 (put s.mem (s.regs 2 + word 40) out)
+
 /-- The bytes of a range. -/
 def range (m : Memory) (a n : Word) : List (BitVec 8) :=
   (List.range n.toNat).map fun i => m (a + word i)
@@ -137,10 +169,40 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
   else if s.pc = btcdRV64MoveSliceNoScanBase then
     new 32 25 32 fun i => m (s.regs 11 + word i)
   else if s.pc = btcdRV64WriteVarBytesBase then
-    (0, ret s 0 0 0 (feed m (s.regs 11) (Script.Sighash.serializeScriptCode (arg 13 14))))
+    let input := Script.Sighash.serializeScriptCode (arg 13 14)
+    if readLE m (s.regs 10 + 24) 8 = writerAssert.write then
+      (0, ret s 0 0 0 (feed m (s.regs 11) input))
+    else extend A s (s.regs 11) input
   else if s.pc = btcdRV64WriteTxOutBase then
-    (0, ret s 0 0 0 (feed m (s.regs 11)
-      (Serialize.Codec.encode (Spend.TxRead.output m (s.regs 14)))))
+    let input := Serialize.Codec.encode (Spend.TxRead.output m (s.regs 14))
+    if readLE m (s.regs 10 + 24) 8 = writerAssert.write then
+      (0, ret s 0 0 0 (feed m (s.regs 11) input))
+    else extend A s (s.regs 11) input
+  else if s.pc = btcdRV64BufferWriteByteBase then
+    extend A s (s.regs 10) [UInt8.ofBitVec ((s.regs 11).truncate 8)]
+  else if s.pc = btcdRV64BufferWriteBase then extend A s (s.regs 10) (arg 11 12)
+  else if s.pc = btcdRV64BinaryWriteBase then
+    extend A s (s.regs 11) (ShaReply.argument m (s.regs 15) 4)
+  else if s.pc = btcdRV64WriteOutPointBase then
+    extend A s (s.regs 11) (ShaReply.argument m (s.regs 14) 36)
+  else if s.pc = btcdRV64TaggedHashBase then
+    new 32 0 0 fun i => (Secp256k1.taggedHash (tagName (s.regs 10)) (ShaReply.argument m
+      (readLE m (s.regs 13) 8) (readLE m (s.regs 13 + 8) 8)))[i]!.toBitVec
+  else if s.pc = btcdRV64HashBBase then
+    new 32 32 32 fun i => (Sha256.sha256 (arg 10 11))[i]!.toBitVec
+  else if s.pc = btcdRV64SchnorrParsePubKeyBase then
+    (0, ret s 0 (bit (!Schnorr.keyParses (arg 10 11))) 0 m)
+  else if s.pc = btcdRV64SchnorrSignatureParseBase then
+    (0, ret s (bit (!Schnorr.sigParses (arg 10 11))) 0 0 m)
+  else if s.pc = btcdRV64SchnorrVerifyBase then
+    (0, ret s (bit (Secp256k1.Schnorr.verify (arg 10 11) (arg 16 17) (arg 13 14))) 0 0 m)
+  else if s.pc = fetchBase then (0, ret s (s.regs 10) 0 0 m)
+  else if s.pc = btcdRV64BytesCompareBase then
+    (0, ret s (bit (!Script.Taproot.bytesLe (arg 10 11) (arg 13 14))) 0 0 m)
+  else if s.pc = btcdRV64TaprootOutputKeyFromTweakBase then
+    (0, tweak s (tweaked (arg 10 11) (ShaReply.argument m (s.regs 2 + 8) 32)))
+  else if s.pc = btcdRV64InterfaceEqualBase then
+    (0, ret s (bit (s.regs 11 = s.regs 12)) 0 0 m)
   else if s.pc = btcdRV64ConcatString4Base then
     new (fourSize s.regs) 0 0 fun i => (joinedFour s)[i]!
   else if s.pc = btcdRV64Ripemd160Base then

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.LoopErrors
 import BtcLean.Impl.ISA.X86.GoPrologue
+import BtcLean.Impl.ISA.X86.LoopErrors
 
 /-!
   # The code of btcd's CheckErrorCondition on x86-64

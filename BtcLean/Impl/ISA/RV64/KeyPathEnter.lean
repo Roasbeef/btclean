@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.ScriptProgramVerify
   size.
 
   Checked claims:
-  * With the Taproot rule on and a witness of one or two items, every run
+  * With the Taproot rule on and a witness that is not empty, every run
     reaches the loop over the items.
   * The loop ends after the last item.
   * The function then asks for a new object for the Taproot data of the engine.
@@ -37,7 +37,7 @@ theorem keyEnter (code : Linked p I start (verify, btcdRV64VerifyWitnessProgram)
     (h : GoLocals writerAssert p H ⟨S, D, 40⟩ g I start start [(8, 32)] [] 0 s.mem)
     (deep : 384 ≤ D) (pc : s.pc = verify) (stack : s.regs 2 = S) (thread : s.regs 27 = g)
     (ret : s.regs 1 = link) (engine : s.regs 10 = vm) (list : s.regs 11 = wit)
-    (count : s.regs 12 = word n) (few : 0 < n ∧ n ≤ 2) (more : s.regs 13 = cap)
+    (count : s.regs 12 = word n) (few : 0 < n ∧ n < 2 ^ 60) (more : s.regs 13 = cap)
     (read : Span p.readable vm 440) (align : vm.toNat % 8 = 0) (input : Span I vm 440)
     (program : readLE start (vm + 392) 8 = prog ∧ readLE start (vm + 400) 8 = 32)
     (some_ : prog ≠ 0) (version : readLE start (vm + 384) 8 = 1)
@@ -134,14 +134,22 @@ theorem keyEnter (code : Linked p I start (verify, btcdRV64VerifyWitnessProgram)
   rv_window text ex
   rw [ite_eq_right (by simpa [Btcd.RiscV.put_apply, count] using full)]
   rv_window text ex
-  simp only [count]
-  rw [ite_eq_right (by
-    simp only [decide_eq_true_eq, number]
-    simp
-    omega)]
-  rv_window text ex
-  rv_until text ex 1852
-  exact ⟨_, .refl, ⟨rfl, rfl, thread, seat⟩, rfl, rfl, list, count⟩
+  split
+  · rv_window text ex
+    split
+    · rv_window text ex
+      split
+      · rv_until text ex 1852
+        exact ⟨_, .refl, ⟨rfl, rfl, thread, seat⟩, rfl, rfl, list, count⟩
+      · rv_window text ex
+        rv_until text ex 1852
+        exact ⟨_, .refl, ⟨rfl, rfl, thread, seat⟩, rfl, rfl, list, count⟩
+    · rv_window text ex
+      rv_until text ex 1852
+      exact ⟨_, .refl, ⟨rfl, rfl, thread, seat⟩, rfl, rfl, list, count⟩
+  · rv_window text ex
+    rv_until text ex 1852
+    exact ⟨_, .refl, ⟨rfl, rfl, thread, seat⟩, rfl, rfl, list, count⟩
 
 /-- A small number is not negative as a signed word. -/
 private theorem signed {k : Nat} (small : k < 2 ^ 63) : (word k).toInt = k := by
@@ -153,7 +161,7 @@ private theorem signed {k : Nat} (small : k < 2 ^ 63) : (word k).toInt = k := by
 /-- The loop reads the length of every item. Its sum is not used here. -/
 theorem lengthsLoop (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
     (ex : TextAccess p verify btcdRV64VerifyWitnessProgram.size)
-    (list : Span p.readable wit (24 * n)) (aligned : wit.toNat % 8 = 0) (few : n ≤ 1000) :
+    (list : Span p.readable wit (24 * n)) (aligned : wit.toNat % 8 = 0) (few : n < 2 ^ 60) :
     ∀ (left j : Nat) (r : Nat → Word), j + left = n → r 5 = 253 → r 8 = word j →
       r 11 = wit + word (24 * j) → r 12 = word n →
       CheckedArrives p ⟨verify + 1852, r, m⟩ fun t =>

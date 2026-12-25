@@ -31,7 +31,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {post : State → Prop}
 
 /-- After the copy the top element of the main stack is removed. -/
-private theorem toAltEnd (fixed : EvalFixed p H lib S base start fs E)
+private theorem toAltEnd (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
     (h : Between H S base start E mine k u.mem s L) (rows : L.rows = front ++ [row])
     (site : EvalSite fs E (evalEntry + 4452) u)
     (done : Handled p H lib post S base start fs E mine k
@@ -62,7 +62,7 @@ private theorem toAltEnd (fixed : EvalFixed p H lib S base start fs E)
     r2 r1 fun v old room' last' out cap rows' siteV r13 r15 r2 items stageV => ?_)
   exact done v (L.main old room' last' out cap rows') ⟨siteV.1, siteV.2, siteV.3, siteV.4,
     siteV.5, siteV.6⟩ r13 r15 r2
-    (Between.resume (k := k) (j := 0) (z := E.cursor) fixed h items stageV)
+    (Between.resume (k := k) (j := 0) (z := E.cursor) fixed exec h items stageV)
 
 /-- OP_TOALTSTACK. -/
 theorem toAltRuns : OpcodeRuns 2 0x6b := by
@@ -104,14 +104,14 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
       (cell 152#64 8 E.err (by simp [EvalCall.cells, EvalCall.during]))
       (cell 320#64 8 L.altOut (by simp [EvalCall.cells, EvalCall.during])) altEnd fixed.errSome
       (err_write fixed)
-    exact .code path (Between.failed (j := 2) fixed h done (script ▸ failed)
+    exact .code path (Between.failed (j := 2) fixed at_.exec h done (script ▸ failed)
       (path.direction.trans df))
   have stack : s.stack = row.bytes :: stackItems front := by
     rw [← h.items, rows, stackItems_snoc]
   rw [stack] at done
   dsimp only at done
   have pushed : AltPushed p H lib post S base start fs E mine k s L row.bytes :=
-    fun v out cap rows' siteV between => toAltEnd fixed between rows siteV done
+    fun v out cap rows' siteV between => toAltEnd fixed at_.exec between rows siteV done
   have stage := h.stage
   rw [rows] at stage
   obtain ⟨-, last, few, -⟩ := stage.top fixed.during
@@ -135,9 +135,9 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
     subst pcQ tlsQ
     obtain ⟨-, v, path2, call, dst, pos, src⟩ := toAltFull (f := e) (fs := fsU) linkedT room topT
       frameT r3 r13 (altStop.trans (by rw [nextPlace, full]))
-    refine .code path2 ((h.quiet fixed (link_changes call) (by decide) (by decide)).altGrow
-      (mine := mine) fixed rows call (path2.direction.trans dfT) (by decide) dst pos src full
-      (by omega) fun w array a siteW between => ?_)
+    refine .code path2 ((h.quiet fixed at_.exec (link_changes call) (by decide) (by decide)).altGrow
+      (mine := mine) fixed at_.exec rows call (path2.direction.trans dfT) (by decide) dst pos src
+      full (by omega) fun w array a siteW between => ?_)
     have linkedW := fixed.linked.work fixed.ses between.stage.work
     have kept := calleeSaved_all.mp siteW.kept
     obtain ⟨pcW, x, e', heapW, fsW⟩ := w
@@ -149,7 +149,7 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
     subst same
     exact .code path3 (pushed z array _ _ ⟨pcZ, regsZ ▸ topW, regsZ ▸ kept.2.1.trans frameT,
       regsZ ▸ kept.2.2.1.trans scriptT, tlsZ, path3.direction.trans dfW⟩ between)
-  · exact altPlace fixed (Between.fewer (k := k + 1) (j := 1) h)
+  · exact altPlace fixed at_.exec (Between.fewer (k := k + 1) (j := 1) h)
       (lt_of_le_of_ne h.alt.fits full) rows siteT r3 r13 pushed
 
 end BtcLean.Impl.ISA.X86.Interpreter

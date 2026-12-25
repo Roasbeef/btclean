@@ -29,12 +29,12 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m : Memory} {r g : Nat → Word}
   {sp vec out cell array place a back guard : Word} {n len : Nat}
 
-private theorem headerIndex : ∀ k < 1000,
+private theorem headerIndex : ∀ k < 1024,
     ((word (24 * k) >>> 3 * spanThird) <<< 3) >>> 3 + 1#64 = word (k + 1) := by
   decide +kernel
 
 /-- The number of old headers, computed from the last one. -/
-private theorem lastHeader (some : 0 < n) (small : n ≤ 1000) :
+private theorem lastHeader (some : 0 < n) (small : n ≤ 1024) :
     ((((out + (word (24 * n) + (18446744073709551592#64 + -out))) >>> 3 * spanThird) <<< 3) >>> 3 +
       1#64) = word n := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
@@ -65,7 +65,7 @@ theorem moveNone (linked : Linked p m) (hold : GrowHold sp vec 0 cell 0 g r)
 theorem moveSome (linked : Linked p m) (hold : GrowHold sp vec out cell n g r)
     (r20 : r 20 = array) (r23 : r 23 = place) (r24 : r 24 = a) (r25 : r 25 = word len)
     (write : Span p.writable place 24) (even : place.toNat % 8 = 0) (some : 0 < n)
-    (small : n ≤ 1000) :
+    (small : n ≤ 1024) :
     CheckedArrives p ⟨growEntry + 196, r, m⟩ (fun t => t.pc = growEntry + 210 ∧
       StackCopy.Moving sp cell out (out + word (24 * n)) (word (grown n)) array out array
         (put g 10 vec) t.regs ∧
@@ -86,7 +86,7 @@ theorem moveSome (linked : Linked p m) (hold : GrowHold sp vec out cell n g r)
 theorem moveRelease (linked : Linked p m)
     (moving : StackCopy.Moving sp cell out (out + word (24 * n)) (word (grown n)) array
       (out + word (24 * n)) (array + word (24 * n)) (put g 10 vec) r)
-    (some : 0 < n) (small : n ≤ 1000) (nonnull : out ≠ 0)
+    (some : 0 < n) (small : n ≤ 1024) (nonnull : out ≠ 0)
     (span : readLE m spanAt 8 = spanThird) (spanRead : DataAccess p.readable spanAt 8)
     (access : Span p.readable vec 24) (even : vec.toNat % 8 = 0)
     (stop : readLE m (vec + 16#64) 8 = out + word (24 * n)) :

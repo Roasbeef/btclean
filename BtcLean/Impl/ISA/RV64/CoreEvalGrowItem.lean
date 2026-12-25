@@ -33,7 +33,7 @@ theorem GrowHold.keep {t : Nat → Word} (h : GrowHold sp vec out cell n g r)
 
 /-- Show that a chain of stores to the fields of one object changes only that
 object. -/
-macro "rv_fields" : tactic => `(tactic| (
+macro (name := rvFields) "rv_fields" : tactic => `(tactic| (
   try dsimp only
   repeat first
     | with_reducible exact Changes.refl

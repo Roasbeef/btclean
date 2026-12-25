@@ -31,7 +31,7 @@ abbrev push : Word := coreRV64BuildSignatureScriptBase
 theorem pushGuard : coreRV64BuildSignatureScriptBase + 9643156#64 = guardSlot := by decide
 
 variable {p : Permissions} {m : Memory} {r g : Nat → Word}
-  {sp cell obj vec ptr back guard : Word} {n : Nat}
+  {sp cell obj vec ptr back guard : Word} {k n : Nat}
 
 /-- The words that the epilogue reads. -/
 def pushSaved (g : Nat → Word) (guard back : Word) : List (Word × Word) :=
@@ -46,15 +46,16 @@ def pushLive (g : Nat → Word) (vec obj cell : Word) : Nat → Word
   | 21 => cell
   | j => g j
 
-/-- The state at the first insertion. The byte `op` waits at `off`. -/
+/-- The state at the first insertion. The byte `op` waits at `off`, and the
+script has `k` bytes. -/
 structure PushFirst (m : Memory) (g : Nat → Word) (sp cell guard back obj vec : Word)
-    (off : Word) (op : BitVec 8) (site : Word) (t : State) (heap : Memory) : Prop where
+    (k : Nat) (off : Word) (op : BitVec 8) (site : Word) (t : State) (heap : Memory) : Prop where
   /-- The call. -/
   call : Calling sp (pushLive g vec obj cell) heap insert site t
   /-- A0: the object. -/
   dst : t.regs 10 = obj
-  /-- A1: the end of the empty script. -/
-  place : t.regs 11 = obj + word 0
+  /-- A1: the end of the script. -/
+  place : t.regs 11 = obj + word k
   /-- A2: the opcode's address. -/
   src : t.regs 12 = sp + off
   /-- The opcode. -/
@@ -70,16 +71,16 @@ theorem pushEnter (code : Linked p m) (room : Room p 4224 128 0 sp)
     (seen : GuardSeen p m (sp - BitVec.ofNat 64 4224) 4352 cell guard)
     (dst : r 10 = obj) (sig : r 11 = vec) (access : DataAccess p.readable (obj + 28#64) 4)
     (gap : DisjointRead (sp - BitVec.ofNat 64 4224) 4352 (obj + 28#64) 4)
-    (field : readLE m (obj + 28#64) 4 = word 0) (head : Span p.readable vec 16)
+    (field : readLE m (obj + 28#64) 4 = word k) (head : Span p.readable vec 16)
     (align : vec.toNat % 8 = 0)
     (gapv : DisjointRead (sp - BitVec.ofNat 64 4224) 4352 vec 16)
     (first : readLE m vec 8 = ptr) (last : readLE m (vec + 8#64) 8 = ptr + word n)
-    (small : n ≤ 65535) :
+    (short : k < 28) (small : n ≤ 65535) :
     CheckedArrives p ⟨push + 0, r, m⟩ (fun t => ∃ heap,
-      n ≤ 75 ∧ PushFirst m g sp cell guard back obj vec 27 (.ofNat 8 n) (push + 82) t heap ∨
+      n ≤ 75 ∧ PushFirst m g sp cell guard back obj vec k 27 (.ofNat 8 n) (push + 82) t heap ∨
       75 < n ∧ n ≤ 255 ∧
-        PushFirst m g sp cell guard back obj vec 28 76 (push + 250) t heap ∨
-      255 < n ∧ PushFirst m g sp cell guard back obj vec 30 77 (push + 380) t heap) := by
+        PushFirst m g sp cell guard back obj vec k 28 76 (push + 250) t heap ∨
+      255 < n ∧ PushFirst m g sp cell guard back obj vec k 30 77 (push + 380) t heap) := by
   have ex := (code .push).2
   replace code := (code .push).1
   simp only [Code.base, Code.image] at code ex
@@ -89,9 +90,15 @@ theorem pushEnter (code : Linked p m) (room : Room p 4224 128 0 sp)
   have g8 := gapv.field 8 8 (by decide)
   have s1 := seen.slotRead
   have s2 := seen.read
-  rw [show word 0 = 0#64 from rfl] at field
   rw [saved_all] at kept
   have value := Counts.value (n := n) (by omega)
+  have signed : ((word k).truncate 32).signExtend 64 = word k := X86.Counts.signed (by omega)
+  have inline : decide ((word k).toNat ≤ 28) = true := by
+    rw [Counts.value (by omega)]
+    simpa using short.le
+  have outside : decide (28 < (word k).toNat) = false := by
+    rw [Counts.value (by omega)]
+    simpa using short.le
   rv_steps 11 code ex room [top, pushGuard, dst, sig, field, first, last, Counts.distance, value,
     seen.slot, seen.value, StackReads.foreign seen.slotGap, StackReads.foreign seen.gap,
     StackReads.foreign g0, StackReads.foreign g8, StackReads.foreign gap]
@@ -101,7 +108,8 @@ theorem pushEnter (code : Linked p m) (room : Room p 4224 128 0 sp)
     by_cases h255 : 255 < n
     · simp only [h255, decide_true, ↓reduceIte]
       rv_steps 1 code ex room [value, Nat.not_le.mpr (by omega : n < 65536)]
-      rv_walk code ex room [dst, show (0#64 : Word) <<< 32 >>> 32 = 0#64 from by decide]
+      rv_walk code ex room [dst, signed, outside, Bool.false_eq_true, ↓reduceIte,
+        shifts (n := k) (by omega)]
       refine ⟨_, .refl, _, .inr (.inr ⟨⟨?_, rfl, rfl, rfl, ?_⟩, rfl, rfl, rfl, ?_, ?_, ?_⟩)⟩
       · dsimp only; decide
       · simp [saved, put_apply, pushLive, kept]
@@ -110,7 +118,7 @@ theorem pushEnter (code : Linked p m) (room : Room p 4224 128 0 sp)
       · simp only [Slots, pushSaved, List.forall_mem_cons]
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by simp⟩ <;> rv_norm [kept, link]
     · simp only [h255, decide_false, Bool.false_eq_true, ↓reduceIte]
-      rv_walk code ex room [dst, show (0#64 : Word) <<< 32 >>> 32 = 0#64 from by decide]
+      rv_walk code ex room [dst, signed, inline, ↓reduceIte, shifts (n := k) (by omega)]
       refine ⟨_, .refl, _, .inr (.inl ⟨by omega, ⟨?_, rfl, rfl, rfl, ?_⟩, rfl, rfl, rfl, ?_,
         ?_, ?_⟩)⟩
       · dsimp only; decide
@@ -120,7 +128,7 @@ theorem pushEnter (code : Linked p m) (room : Room p 4224 128 0 sp)
       · simp only [Slots, pushSaved, List.forall_mem_cons]
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by simp⟩ <;> rv_norm [kept, link]
   · simp only [h75, decide_false, Bool.false_eq_true, ↓reduceIte]
-    rv_walk code ex room [dst, show (0#64 : Word) <<< 32 >>> 32 = 0#64 from by decide]
+    rv_walk code ex room [dst, signed, inline, ↓reduceIte, shifts (n := k) (by omega)]
     refine ⟨_, .refl, _, .inl ⟨by omega, ⟨?_, rfl, rfl, rfl, ?_⟩, rfl, rfl, rfl, ?_, ?_, ?_⟩⟩
     · dsimp only; decide
     · simp [saved, put_apply, pushLive, kept]

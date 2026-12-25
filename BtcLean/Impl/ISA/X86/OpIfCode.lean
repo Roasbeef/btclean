@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.LoopIfMode
-import BtcLean.Impl.ISA.X86.IfPop
 import BtcLean.Impl.ISA.X86.GrowWords
+import BtcLean.Impl.ISA.X86.IfPop
 import BtcLean.Impl.ISA.X86.LoopElse
 
 /-!

@@ -62,28 +62,38 @@ def Ready (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
     p live sp vm pair m r script len cap main alt s
 
 /-- Copying the transaction and installing the index update only their
-fields of the supplied engine model. -/
-theorem AtCopyWith.finish {model : Memory}
+fields of the supplied engine model. Both arguments stay in their registers. -/
+theorem AtCopyWith.finishArgs {model : Memory}
     (h : AtCopyWith model p live sp vm pair m r script len cap main alt s)
     (env : Setup p live sp m) (src : Transaction p live sp (r 13)) :
-    CheckedArrives p s (ReadyWith (storeLE 8 (txCopy m model vm (r 13)) (vm + 72) (r 14))
-      p live sp vm pair m r script len cap main alt) := by
+    CheckedArrives p s (fun t => ReadyWith (storeLE 8 (txCopy m model vm (r 13)) (vm + 72) (r 14))
+      p live sp vm pair m r script len cap main alt t ∧ t.regs 10 = r 13 ∧ t.regs 11 = r 14) := by
   obtain ⟨pc, rs, heap⟩ := s
   obtain ⟨addr, top, thread, dst, first, second, data⟩ := h
   dsimp only at addr top thread dst data
   subst pc
-  obtain ⟨⟨pc, regs, out⟩, trace, dest, stack, g, mem⟩ :=
+  obtain ⟨⟨pc, regs, out⟩, trace, dest, stack, g, mem, src10⟩ :=
     copyTransaction env src data.engine data.kept data.saved.tx top dst
-  dsimp only at dest stack g mem
+  dsimp only at dest stack g mem src10
   subst pc out
   have copied := data.written (txCopy_framed m heap vm (r 13)) (data.bytes.transaction m (r 13))
   have image := (env.after copied.kept).engine
-  obtain ⟨t, run, next, sp', g', ptr, endMem⟩ := installIndex image.1 image.2.1 env.read
+  obtain ⟨t, run, next, sp', g', ptr, endMem, r10, r11⟩ := installIndex image.1 image.2.1 env.read
     env.aligned data.engine.2.1 data.engine.2.2.1 stack copied.vmSlot copied.saved.index
-  refine ⟨t, trace.trans run, next, sp', g'.trans (g.trans thread), ptr, first, second, ?_⟩
+  refine ⟨t, trace.trans run, ⟨next, sp', g'.trans (g.trans thread), ptr, first, second, ?_⟩,
+    r10.trans src10, r11⟩
   rw [endMem]
   exact copied.written (Framed.write (by decide) (fun _ _ _ => rfl))
     (copied.bytes.store 8 (vm + 72) (r 14))
+
+/-- The transaction and index stores update only their fields of the model. -/
+theorem AtCopyWith.finish {model : Memory}
+    (h : AtCopyWith model p live sp vm pair m r script len cap main alt s)
+    (env : Setup p live sp m) (src : Transaction p live sp (r 13)) :
+    CheckedArrives p s (ReadyWith (storeLE 8 (txCopy m model vm (r 13)) (vm + 72) (r 14))
+      p live sp vm pair m r script len cap main alt) :=
+  let ⟨t, run, ready, _⟩ := h.finishArgs env src
+  ⟨t, run, ready⟩
 
 /-- The transaction and index stores complete the byte model while
 preserving the caller frame, script array and saved return link. -/
