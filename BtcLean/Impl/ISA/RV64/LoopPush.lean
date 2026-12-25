@@ -15,7 +15,7 @@ import BtcLean.Impl.ISA.RV64.LoopPushCode
 namespace BtcLean.Impl.ISA.RV64.Loop
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Handler (Ground Items Stage home slot_part)
+open BtcLean.Impl.ISA.Handler (Ground Items Stage ground home slot_part)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
@@ -117,7 +117,7 @@ theorem dispatch_data (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   dsimp only at pc sp g regs given
   subst pc
   have b := open_frame given
-  obtain ⟨items, eq, stack, few⟩ := given.mainItems
+  obtain ⟨items, eq, stack, few⟩ := given.items
   have code := (known _ _ given.extra).code
   have off := barrier _ _ given.extra
   obtain ⟨self, _, ptr, len, cap⟩ := regs.same (by rintro e; rw [e] at small; simp at small)

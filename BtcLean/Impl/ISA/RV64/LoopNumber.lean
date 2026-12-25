@@ -16,7 +16,7 @@ namespace BtcLean.Impl.ISA.RV64.Loop
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
-open BtcLean.Impl.ISA.Handler (home)
+open BtcLean.Impl.ISA.Handler (ground home)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -72,7 +72,7 @@ theorem number_run (code : PushCode (ground j v m) lib) (h : Dispatches j.p v.I 
     Served j.p lib (AtLeave j v ⟨btcdRV64DispatchOpcodeBase + word off, r, m⟩)
       ⟨btcdRV64DispatchOpcodeBase + word off, r, m⟩ := by
   have b := open_frame given
-  obtain ⟨items, eq, stack, few⟩ := given.mainItems
+  obtain ⟨items, eq, stack, few⟩ := given.items
   refine .block call fun ⟨_, r1, m1⟩ ⟨pc1, link1, sp1, g1, self1, arg1, mem1⟩ => ?_
   dsimp only at pc1 link1 sp1 g1 self1 arg1 mem1
   subst pc1 mem1
@@ -194,7 +194,7 @@ theorem dispatch_depth (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   have self := (regs.same (by rw [op]; decide) (by rw [op]; decide)).1
   have engine := given.holds.engine
   have few := given.small
-  obtain ⟨items, eq, stack, _⟩ := given.mainItems
+  obtain ⟨items, eq, stack, _⟩ := given.items
   have count : readLE m (j.pl.vm + 296) 8 = word v.st.stack.length := by
     rw [eq, List.length_map]
     exact stack.1

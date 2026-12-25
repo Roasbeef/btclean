@@ -15,7 +15,7 @@ namespace BtcLean.Impl.ISA.RV64.Loop
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
-open BtcLean.Impl.ISA.Handler (home)
+open BtcLean.Impl.ISA.Handler (ground home)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -46,7 +46,7 @@ theorem dispatch_nop (known : ∀ I m, j.extra I m → Dispatches j.p I m) :
   rintro v ⟨_, r, m⟩ op ⟨pc, sp, g, ⟨q, _, all⟩, given⟩
   dsimp only at pc sp g all given
   subst pc
-  obtain ⟨items, eq, stack, few⟩ := given.mainItems
+  obtain ⟨items, eq, stack, few⟩ := given.items
   have b := open_frame given
   have nil : r 10 = 0 := by
     rw [all 10 (by decide), settled, op,
@@ -72,7 +72,7 @@ theorem dispatch_upgradable (known : ∀ I m, j.extra I m → Dispatches j.p I m
   have h := known _ _ given.extra
   have self := (regs.same (by rintro e; rw [e] at table; revert table; decide)
     (by rintro e; rw [e] at table; revert table; decide)).1
-  obtain ⟨items, eq, stack, few⟩ := given.mainItems
+  obtain ⟨items, eq, stack, few⟩ := given.items
   have b := open_frame given
   have engine : Engine j.p v.I j.ctx j.pl m := given.holds.engine
   have run : CheckedArrives j.p ⟨btcdRV64DispatchOpcodeBase + word 2962, r, m⟩ fun t =>

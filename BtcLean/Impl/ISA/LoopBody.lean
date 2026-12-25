@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.HandlerBody
+import BtcLean.Impl.ISA.HandlerNumbers
 import BtcLean.Impl.ISA.HandlerPush
 import BtcLean.Impl.ISA.LoopLower
 import BtcLean.Impl.ISA.LoopStackPart
@@ -11,8 +12,7 @@ import BtcLean.Impl.ISA.LoopStackPart
   of the script loop. It does not depend on the architecture.
 
   Checked claims:
-  * The contract at the entry gives the facts about the main stack and an empty
-    frame.
+  * The contract at the entry gives an open frame.
   * The stores of a push put an item on the main stack.
   * At the end, the changes together with the new main stack give the result
     that the loop needs, and an error only needs the changes.
@@ -21,44 +21,15 @@ import BtcLean.Impl.ISA.LoopStackPart
 namespace BtcLean.Impl.ISA.Loop
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.Handler (Body Ground Items Pushed Stage home)
+open BtcLean.Impl.ISA.Handler (Body Ground Items Pushed Stage ground home)
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Span)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (ExecState ScriptError)
 
-/-- What stays the same during an opcode that starts with the memory `m`. -/
-def ground (j : Job) (v : Visit) (m : Memory) : Ground :=
-  ⟨j.p, j.H, v.g, v.I, m, j.pl.vm, j.pl.main⟩
-
 variable {j : Job} {v : Visit} {m heap : Memory} {items : List Item} {bytes : List UInt8}
   {err link : Word} {cost d size args : Nat} {rs : List (Word × Nat)} {l : List (Nat × Word)}
   {J : Word → Prop} {res : Except ScriptError ExecState}
-
-/-- The facts about the main stack at the entry. -/
-theorem Given.stage (h : Given j v m) : Stage (ground j v m) v.a m := by
-  have e := h.holds.engine
-  have low : Span v.I (j.pl.vm + 176) 120 := e.fixed (j.pl.vm + 176, 120) (by simp [fixedWords])
-  have base := low.field 112 8 (by decide)
-  rw [show j.pl.vm + 176 + word 112 = j.pl.vm + 288 by rw [BitVec.add_assoc]; rfl] at base
-  exact {
-    frame := h.frame
-    lined := ⟨e.lined.1, e.lined.2.1⟩
-    read := e.read
-    fixed := ⟨base, e.fixed (j.pl.vm + 304, 24) (by simp [fixedWords])⟩
-    header := ⟨e.main.1, e.main.2, e.lax.1⟩
-    depth := h.holds.owned (j.pl.vm + 296, 8) (by simp [cells, openWords])
-    rows := h.holds.owned (j.pl.main, 24 * 1003) (by simp [cells])
-    apart := (h.holds.cell_apart (i := 1) (k := 5) (by simp [cells, openWords])
-      (by simp [cells, openWords]) (by decide)).reads }
-
-/-- The items of the main stack. There is room for more. -/
-theorem Given.mainItems (h : Given j v m) : ∃ items, v.st.stack = items.map Item.bytes ∧
-    Items (ground j v m) items m ∧ items.length ≤ 1000 := by
-  obtain ⟨items, eq, stack⟩ := h.holds.stack
-  have few := h.small
-  rw [eq, List.length_map] at few
-  exact ⟨items, eq, stack, by omega⟩
 
 /-- The open frame of the function, before its first store. The word at its
 base is known. -/
