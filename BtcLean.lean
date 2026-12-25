@@ -9203,6 +9203,11 @@ import BtcLean.Impl.ISA.RV64.GoRuntimeExists
 import BtcLean.Impl.ISA.ProgramImages
 import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.Spend.NumberEncode
+import BtcLean.Impl.ISA.RV64.NumEqualVerify
+import BtcLean.Impl.ISA.RV64.VerifyStack
+import BtcLean.Impl.ISA.RV64.LoopThenVerify
+import BtcLean.Impl.ISA.RV64.ThenVerifyCode
+import BtcLean.Impl.ISA.RV64.LoopNested
 import BtcLean.Impl.ISA.X86.NumEqualVerify
 import BtcLean.Impl.ISA.X86.LoopThenVerify
 import BtcLean.Impl.ISA.X86.ThenVerifyCode

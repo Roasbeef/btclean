@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.LoopLower
 import BtcLean.Impl.ISA.LoopStackPart
+import BtcLean.Impl.ISA.LoopWrap
 
 /-!
   # Two functions on the main stack, one after the other
@@ -20,9 +21,6 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (ScriptError)
 
-/-- The same run with another heap budget for each opcode. -/
-def Job.paying (j : Job) (n : Nat) : Job := { j with fee := n }
-
 /-- The same opcode with a new main stack and with more inputs. -/
 def Visit.renew (v : Visit) (stack : List (List UInt8)) (J : Word → Prop) : Visit :=
   { v with st := { v.st with stack := stack }, I := fun x => v.I x ∨ J x }
@@ -31,11 +29,11 @@ variable {j : Job} {v : Visit} {k one two : Nat} {m mid heap out : Memory} {err 
   {stack : List (List UInt8)} {res : Except ScriptError (List (List UInt8))}
 
 /-- A smaller budget asks for less heap. -/
-theorem Given.paying (h : Given j v m) (le : one ≤ j.fee) : Given (j.paying one) v m :=
+theorem Given.pay (h : Given j v m) (le : one ≤ j.fee) : Given (j.pay one) v m :=
   { h with enough := le_trans le h.enough }
 
 /-- A larger budget allows more changes. -/
-theorem StackAfter.paying (h : StackAfter (j.paying one) v m res err heap) (le : one ≤ j.fee) :
+theorem StackAfter.paid (h : StackAfter (j.pay one) v m res err heap) (le : one ≤ j.fee) :
     StackAfter j v m res err heap := ⟨h.1.wider (fun _ mem => mem) le, h.2⟩
 
 /-- A function on the main stack keeps the other premises, also when it returns
@@ -64,10 +62,10 @@ theorem StackAfter.raise (h : Given (j.under k) v m) (size : 48 ≤ k)
 /-- After a function on the main stack the contract holds for the new stack, and
 the results of a second function are results for both. -/
 theorem StackAfter.chain (g : Given j v m)
-    (done : StackAfter (j.paying one) v m (.ok stack) err mid)
+    (done : StackAfter (j.pay one) v m (.ok stack) err mid)
     (split : one + two ≤ j.fee) (few : stack.length + v.st.altStack.length ≤ 1000) :
-    err = 0 ∧ ∃ J, Given (j.paying two) (v.renew stack J) mid ∧
-      ∀ {res e heap}, StackAfter (j.paying two) (v.renew stack J) mid res e heap →
+    err = 0 ∧ ∃ J, Given (j.pay two) (v.renew stack J) mid ∧
+      ∀ {res e heap}, StackAfter (j.pay two) (v.renew stack J) mid res e heap →
         StackAfter j v m res e heap := by
   have top : 48 ≤ v.a.top := g.area.2.ge
   obtain ⟨spent, nil, J, items, fresh, rfl, st⟩ := done
