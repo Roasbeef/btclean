@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.ScriptHashExitCode
+import BtcLean.Impl.ISA.X86.ScriptHashTestCode
 import BtcLean.Impl.ISA.X86.StackResizeCode
 import BtcLean.Impl.ISA.X86.WitnessProgramPieces
 
@@ -50,6 +51,47 @@ theorem linkedFail (h : Linked p m) :
 
 /-- The size field of a script of `n` bytes. -/
 def SizeField (n : Nat) (size : Word) : Prop := (size = word n ∧ n ≤ 28) ∨ size = word (n + 29)
+
+/-- With the witness flag the test for a witness program follows. -/
+theorem testWitness (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
+    (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 88#64) 4 = flags)
+    (on : witnessFlag flags ≠ 0) :
+    CheckedArrives p ⟨verifyEntry + 950, r, f, m, fs⟩ (fun t =>
+      t.pc = verifyEntry + 1791 ∧ t.fsBase = fs ∧ Kept r t ∧
+      (∀ j ∈ [3, 12, 13], t.regs j = r j) ∧
+      Changes (spots sp [(32#64, 4), (176#64, 24)]) m t.mem ∧
+      Cells t.mem sp [(32#64, 4, witnessFlag flags), (176#64, 8, 0)]) := by
+  have ex := (linkedPiece linked .top).2
+  replace linked := (linkedPiece linked .top).1
+  simp only [Piece.image] at linked ex
+  rw [show verifyEntry + 950 = Piece.top.base + 77 by decide]
+  have stored : BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.zeroExtend 64 (BitVec.truncate 32
+      (BitVec.zeroExtend 64 (BitVec.truncate 32 flags))) &&& 2048#64)) = witnessFlag flags := by
+    simp only [witnessFlag]
+    bv_decide
+  have test : (witnessFlag flags == 0#64) = false := by simpa using on
+  x86_steps 3 linked ex room [frame, cell, stored]
+  x86_steps 1 linked ex room [frame, cell, stored, test, Bool.not_false, ↓reduceIte]
+  refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, ⟨rfl, rfl, rfl⟩,
+    by simp [put_apply], by dsimp only; spot_changes, ?_⟩
+  simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
+  stack_reads
+  exact ⟨by simp only [witnessFlag]; bv_decide, trivial⟩
+
+/-- The call of IsWitnessProgram with all its arguments. -/
+theorem matchCall {lock : Word} (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
+    (top : r 4 = sp) (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 56#64) 8 = lock) :
+    CheckedArrives p ⟨verifyEntry + 1791, r, f, m, fs⟩ (fun t =>
+      Calling sp fs r (storeLE 8 m (sp + 16#64) (sp + 176#64)) programEntry (verifyEntry + 1827)
+        t ∧ t.regs 7 = lock ∧ t.regs 6 = sp + 108#64 ∧ t.regs 2 = sp + 176#64) := by
+  have ex := (linkedPiece linked .program).2
+  replace linked := (linkedPiece linked .program).1
+  simp only [Piece.image] at linked ex
+  rw [show verifyEntry + 1791 = Piece.program.base + 0 by decide]
+  x86_steps 2 linked ex room [top, frame, cell]
+  exact ⟨by dsimp only; decide, _, .refl, ⟨by dsimp only; decide, rfl,
+    by rw [linkSlot_eq]; rfl, by rw [linkSlot_eq]; rfl, by simp [calleeSaved, put_apply]⟩, rfl,
+    rfl, rfl⟩
 
 /-- There is a witness program. The size of the unlocking script is tested. -/
 theorem programFound (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
