@@ -72,10 +72,9 @@ theorem execute_later (N : StepNeeds (Job.at_ j scripts 1) lib) (T : EndNeeds j 
   have inside : w.pos < (scripts 1).1.length := by
     rw [pos, shape]
     exact Nat.succ_pos _
-  have fields := area_still ready.holds away (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
+  have fields := area_still ready.holds away (j.pl.vm + 384, 32) (.tail _ (.tail _ (.head _)))
   have A := h.program.steady ready.holds.engine.read.1
-    (fun x mem => ⟨mem, away x (ready.frame.off x mem)⟩) fun x hit =>
-      fields x (Part.head (a := j.pl.vm + 384) (k := 32) (n := 48) (by decide) _ hit)
+    (fun x mem => ⟨mem, away x (ready.frame.off x mem)⟩) fields
   refine (later_runs (j := Job.at_ j scripts 1) N (T.at_ (by omega)) C L deep A U
     ⟨small, high⟩ ?_ round inside top two tap (.inl ⟨rfl, zero⟩) nofun h.rich).bind fun t D => ?_
   · have left := evalList_later (ctx := j.ctx) (stack := []) found U.1 (by decide)
