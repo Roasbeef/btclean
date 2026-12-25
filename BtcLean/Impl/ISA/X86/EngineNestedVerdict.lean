@@ -75,7 +75,8 @@ theorem EngineBase.nested_runs
     (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
     (w := opening a r vm pair J spare) g.runtime more.calls more.wires more.sums rfl rfl ?_
     g.more copy ordered selected spent left.symm right.symm w.same only lock
-    found (h.witness active).1 active ⟨rfl, rfl⟩ h.area.2 rich A ready).mono fun t done => h.judged done.run done.verdict
+    found (h.witness active).1 active ⟨rfl, rfl⟩ h.area.2 rich A ready).mono fun t done =>
+      h.judged done.run done.verdict
   refine fun version pl' script _ at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl
     le_rfl
   have := h.inputs.spend.body

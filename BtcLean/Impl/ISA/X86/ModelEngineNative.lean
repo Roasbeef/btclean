@@ -46,32 +46,42 @@ theorem stocked_root (r : Room ledge items) {x : Word} (h : Rooted x) :
   ⟨lasting_relied (rooted_lasting h), stocked_same r (by have := h.2.1; omega)
     (.inr (by have := h.1; omega))⟩
 
-/-- The linked program and the library of the example meet the premises about Execute. -/
-theorem witness_supplies (l : Fits body i input sig pk) (r : Room ledge items) :
-    Supplies permissions (Services.loopLibrary arena) heap (seat 2704) fees (Lasting Relied old)
-        (stocked body i input sig pk items given) body (2 ^ 30) levy 2200 ∧
-      WitnessSupplies permissions (Services.loopLibrary arena) heap fees (Lasting Relied old)
-        (stocked body i input sig pk items given) := by
+/-- The linked program and the library of the example meet the premises about Execute. A call of
+the library may use `d` bytes of the stack. -/
+theorem witness_supplies_at (d : Nat) (l : Fits body i input sig pk) (r : Room ledge items) :
+    Supplies permissions (Services.loopLibrary arena) heap (seat (2704 + d))
+        ⟨d, 32, 0, 32, 0, 0, 32⟩ (Lasting Relied old) (stocked body i input sig pk items given) body
+        (2 ^ 30) levy (2200 + d) ∧
+      WitnessSupplies permissions (Services.loopLibrary arena) heap ⟨d, 32, 0, 32, 0, 0, 32⟩
+        (Lasting Relied old) (stocked body i input sig pk items given) := by
   have same : ∀ x, Rooted x → Lasting Relied old x ∧
       stocked body i input sig pk items given x = start body i input sig pk x :=
     fun _ => stocked_root r
   exact ⟨{
     image := (loop_image_root l).steady same
-    runtime := (Services.loop_services usable 0).guarded
+    runtime := (Services.loop_services usable d).guarded
     price := fun j perms heapAt whole small deep rich =>
-      prices heapAt perms l.bounds whole small deep rich
+      prices_at d heapAt perms l.bounds whole small deep rich
     more := fun n few => by
       have := charged n
       have := charged 24
       unfold levy
       omega
-    deep := le_rfl }, {
+    deep := by change 2200 + d + 504 ≤ 2704 + d; omega }, {
     image := (first_image_root l).steady same
     digest := (witness_image_root l).steady same
     verify := (program_image_root l).steady same
-    calls := (Services.program_services usable 0).guarded
+    calls := (Services.program_services usable d).guarded
     wires := Services.wire_services.guarded
-    sums := (Services.loop_services usable 0).guarded.sums }⟩
+    sums := (Services.loop_services usable d).guarded.sums }⟩
+
+/-- The same for calls that use no more of the stack. -/
+theorem witness_supplies (l : Fits body i input sig pk) (r : Room ledge items) :
+    Supplies permissions (Services.loopLibrary arena) heap (seat 2704) fees (Lasting Relied old)
+        (stocked body i input sig pk items given) body (2 ^ 30) levy 2200 ∧
+      WitnessSupplies permissions (Services.loopLibrary arena) heap fees (Lasting Relied old)
+        (stocked body i input sig pk items given) :=
+  witness_supplies_at 0 l r
 
 /-- NewEngine returns an engine with a witness program at a known address, and then Execute
 returns with the verdict `ok`. All steps start from the first memory with the witness. -/

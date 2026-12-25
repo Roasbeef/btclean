@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopLaterRule
 import BtcLean.Impl.ISA.Spend.TaprootRules
 
 /-!
@@ -48,6 +49,17 @@ theorem versionOne_shape (found : witnessProgram? pk = some (1, key)) (size : ke
       rw [first, second, versionOneScript, pushEncoding_of_length_le (by omega)]
     · cases found
 
+/-- The two opcodes of a script with a witness program of any version. -/
+theorem version_shape {program : List UInt8} {n : Nat}
+    (found : witnessProgram? pk = some (n, program)) :
+    ∃ op, pk = op :: UInt8.ofNat program.length :: program ∧ 2 ≤ program.length ∧
+      program.length ≤ 40 := by
+  by_cases zero : n = 0
+  · subst zero
+    exact ⟨_, program_shape found⟩
+  · obtain ⟨shape, -, size⟩ := later_shape found zero
+    exact ⟨_, shape, size⟩
+
 /-- The path of a witness. -/
 theorem taproot_paths (witness : List (List UInt8)) :
     witness = [] ∨ (∃ sig, stripAnnex witness = [sig]) ∨
@@ -72,5 +84,16 @@ theorem taproot_paths (witness : List (List UInt8)) :
 /-- A witness without items fails. -/
 theorem taproot_empty : verifyTaproot flags ctx [] key = .ok () ↔ False := by
   simp [verifyTaproot, stripAnnex, annex?]
+
+/-- The annex is an item of the witness. -/
+theorem annex_mem {x : List UInt8} (found : annex? witness = some x) : x ∈ witness :=
+  List.mem_of_getLast? ((Taproot.annex?_eq_some_iff _ _).mp found).2.1
+
+/-- So is every other item that the rule reads. -/
+theorem stripped_mem {x : List UInt8} (mem : x ∈ stripAnnex witness) : x ∈ witness := by
+  unfold stripAnnex at mem
+  split at mem
+  · exact List.dropLast_subset _ mem
+  · exact mem
 
 end BtcLean.Impl.ISA.Loop

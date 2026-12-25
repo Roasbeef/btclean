@@ -161,7 +161,7 @@ theorem TreeGiven.decides
       · simpa [word] using frame.spare (l := 0) (n := 384) (by dsimp only; omega) x mem
       exact frame.spare (l := 392) (n := 32) le_rfl x mem
     have ⟨done1, done2⟩ := close kept back
-    exact .done ⟨done1, done2, o, done⟩
+    exact .done (.passed done1 done2 done)
   · rw [early] at none_
     cases none_
 

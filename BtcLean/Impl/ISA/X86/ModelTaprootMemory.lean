@@ -73,7 +73,7 @@ theorem coined_outside (r : Room ledge items) (away : x.toNat < 0x6000000000d0 �
 /-- The same for the first memory with the witness. -/
 theorem minted_outside (r : Room ledge items) (away : x.toNat < 0x6000000000d0 ∨
       0x6000000000e0 ≤ x.toNat ∧ x.toNat < 0x700000010060 ∨ 0x700000020000 ≤ x.toNat) :
-    minted body i input pk items outs amount x = laden body i input pk items x :=
+    minted body i input pk items outs amount x = (laden body i input pk items) x :=
   coined_outside r away
 
 /-- Below the stack, only the slice of the witness differs from the first example. -/
