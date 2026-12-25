@@ -53,7 +53,8 @@ theorem LoopNeeds.nested
   have called := h.called
   rw [← start] at called
   refine (execute_redeemed (fun i lt => N.listed (by rw [two]; exact lt))
-    (program_ends N.turns P first (fun _ _ lined small => N.redeemed lined small) (W.verify N)
+    (program_ends N.turns P first (fun _ _ lined small => N.redeemed lined small)
+      (W.toProgramCallNeeds.verify N)
       (fun _ _ _ _ _ _ lined small => N.follows (version := .witnessV0) (by decide)
         (fun _ => W.program) small (show 3 + 1 < 2 ^ 63 by decide) lined) lock found)
     N.turns P (fun stack eq => (Except.ok.inj (leaves.symm.trans eq)).symm) N.entered first h.top

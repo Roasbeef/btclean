@@ -13,19 +13,23 @@ import BtcLean.Impl.ISA.RV64.CoreWitnessLoaded
     reference error. The scripts may use every opcode.
   * The only conditions on the machine are those on the outside functions and
     on the room that the allocator has.
+  * `served_beforeTaproot_every`: with a C++ exception runtime among the
+    outside functions this also holds if a number is too long.
+  * `exists_beforeTaproot`: such outside functions and an allocator with
+    enough room exist.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
 
-open BtcLean.Impl.ISA.Core.SecpParse (Faithful)
+open BtcLean.Impl.ISA.Core.SecpParse (Faithful faithful_example pairBytes pointBytes)
 open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput)
-open BtcLean.Impl.ISA.Spend (EarlySpend)
+open BtcLean.Impl.ISA.Spend (EarlySpend TaprootLock)
 open BtcLean.Secp256k1 (Point)
-open CoreSpend (Data)
+open CoreSpend (Data throwLibrary)
 
 variable {flags : Script.Flags} {coins : List Coin} {i : Nat} {tx : Tx} {input : TxIn}
   {coin : Coin} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
-  {H : Heap (Data permissions)} {lib : Library}
+  {H : Heap (Data permissions)} {F : Flight H} {lib : Library}
 
 /-- Any spend before Taproot, with any allocator that does not hand out the
 caller's memory. -/
@@ -43,5 +47,52 @@ theorem served_beforeTaproot (functions : Outside permissions H lib encode pair)
     (witnessSpend spent held) ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry held room) covered
     fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+
+/-- The same if a number may be too long. The outside functions then include a
+C++ exception runtime. -/
+theorem served_beforeTaproot_every (functions : Outside permissions H lib encode pair)
+    (raise : lib.Covers (throwLibrary H F)) (faithful : Faithful encode pair)
+    (held : Reserved H (witnessCaller flags i tx input coin).mem)
+    (room : H.room (witnessCaller flags i tx input coin).mem
+      (0 + earlyRequests input.scriptSig.code.val coin.output.scriptPubKey.code.val
+        (tx.inputWitness i)))
+    (spent : LoadedInput coins i tx input coin) (needs : flags.witness = true → flags.p2sh = true)
+    (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val)
+    (few : (tx.inputWitness i).length ≤ 1101) :
+    Served permissions lib (Judged flags coins i tx input coin)
+      (witnessCaller flags i tx input coin) :=
+  agree_beforeTaproot_every ⟨F, throwing raise spent.small held⟩
+    (services functions faithful held spent.small)
+    (witnessFixed functions spent held) (witnessCode spent.small) (witnessMain spent held)
+    (witnessSpend spent held) needs
+    ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (witnessEntry held room) early few
+    fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+
+/-- For every spend before Taproot there are outside functions that meet their
+contracts, and with them the call returns the judgment. -/
+theorem exists_beforeTaproot (spent : LoadedInput coins i tx input coin)
+    (needs : flags.witness = true → flags.p2sh = true)
+    (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val)
+    (few : (tx.inputWitness i).length ≤ 1101) :
+    ∃ (H : Heap (Data permissions)) (F : Flight H) (lib : Library),
+      lib.Covers (throwLibrary H F) ∧ Outside permissions H lib pointBytes pairBytes ∧
+      Served permissions lib (Judged flags coins i tx input coin)
+        (witnessCaller flags i tx input coin) := by
+  let start := (witnessCaller flags i tx input coin).mem
+  obtain ⟨F, lib, raise, functions⟩ := outside_throwing start arenaData (by decide) (by decide)
+    (by decide) pointBytes pairBytes
+  refine ⟨_, F, lib, raise, functions, served_beforeTaproot_every functions raise
+    faithful_example (arenaReserved _) ?_ spent needs early few⟩
+  change _ ≤ (SlotHeap.free start arena start).card
+  rw [SlotHeap.free_blank, show SlotHeap.slots 41 = 2 ^ 25 from rfl]
+  have := spent.small
+  have := spent.short
+  have : CoreWitness.scriptLength (tx.inputWitness i) ≤ 32736 := by
+    unfold CoreWitness.scriptLength
+    cases last : (tx.inputWitness i).getLast? with
+    | none => exact Nat.zero_le _
+    | some item => exact spent.witness.each item (List.mem_of_getLast? last)
+  unfold earlyRequests legacyRequests programRequests scriptRequests CoreWitness.requests
+  omega
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
