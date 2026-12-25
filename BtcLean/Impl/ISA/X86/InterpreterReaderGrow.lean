@@ -194,7 +194,7 @@ theorem copyPayload {v : State} (ses : Session p H lib S base fs)
     (frame : StackFrame S 65760 1856 sp)
     (h : TokenCall p H fs sp g m back ptr old cap prev (op :: tail) u)
     (push : Payload op tail cap' n) (fit : n ≤ (tail.drop cap').length) (large : cap < n)
-    (bound : n ≤ 10000)
+    (bound : n ≤ 32768)
     (work : HeapWork H S base v.mem ((v.regs 0, n) :: (scriptBlocks old cap ++ mine)) k)
     (trail : HeapTrail H (tokenRanges sp old cap) u.mem v.mem [(v.regs 0, n)])
     (mid : Midway sp fs old (ptr + word (1 + cap')) cap u v.mem)
@@ -289,7 +289,7 @@ theorem fillBlock (ses : Session p H lib S base fs) (frame : StackFrame S 65760 
   have below : inner sp - 8 = sp + 18446744073709551512#64 := by
     rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]
     exact congrArg (sp + ·) (by decide)
-  have bound : n ≤ 10000 := by
+  have bound : n ≤ 32768 := by
     have := h.small
     rw [List.length_drop] at fit
     simp only [List.length_cons] at this

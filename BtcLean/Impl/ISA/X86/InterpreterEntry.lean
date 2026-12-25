@@ -58,20 +58,20 @@ structure EvalEntry (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (bas
   frame : Part (E.sp - BitVec.ofNat 64 65760, 65760 + 1856 + 8) S
   /-- The flag for minimal pushes is off. -/
   plain : E.flags &&& 64#64 = 0
-  /-- The version is one of the two for ECDSA. -/
-  old : E.version = 0 ∨ E.version = 1
+  /-- The version is one of the three for scripts. -/
+  versions : E.version = 0 ∨ E.version = 1 ∨ E.version = 3
   /-- The execution data lies on the shared stack. -/
-  execInside : Part (exec, 40) S
+  execInside : Part (exec, E.execSize) S
   /-- It is not in the frame. -/
-  execApart : Apart E.range (exec, 40)
+  execApart : Apart E.range (exec, E.execSize)
   /-- It is not in the header of the script stack. -/
-  execVec : Apart (exec, 40) (E.vec, 24)
+  execVec : Apart (exec, E.execSize) (E.vec, 24)
   /-- The local variables keep its address. -/
   execAt : E.exec = exec
   /-- The reader starts at the first byte. -/
   cursor : E.cursor = E.data
   /-- The caller lets the function change these blocks. -/
-  blocks : ∀ b ∈ (exec, 40) :: stackBlocks out cap rows, b ∈ E.blocks
+  blocks : ∀ b ∈ (exec, E.execSize) :: stackBlocks out cap rows, b ∈ E.blocks
   /-- The script stack. -/
   stack : StackVector u.mem E.vec out cap rows
   /-- Its elements are short. -/
@@ -86,7 +86,21 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- What the prologue may change. -/
 def entryRanges (E : EvalCall) (exec : Word) : List (Word × Nat) :=
-  (E.err, 4) :: (exec, 40) :: spots E.sp [(0#64, 1856)]
+  (E.err, 4) :: (exec + 33#64, 1) :: (exec + 36#64, 4) :: spots E.sp [(0#64, 1856)]
+
+/-- The prologue uses only the first 40 bytes of the execution data. -/
+theorem EvalEntry.headInside (entry : EvalEntry p H S base fs E exec out cap rows mine k u) :
+    Part (exec, 40) S := (Part.head E.execSize_ge).trans entry.execInside
+
+/-- They are not in the frame. -/
+theorem EvalEntry.headApart (entry : EvalEntry p H S base fs E exec out cap rows mine k u) :
+    Apart E.range (exec, 40) := entry.execApart.mono_right (Part.head E.execSize_ge)
+
+/-- The two changed fields of the execution data. -/
+theorem execParts {n : Nat} (size : 40 ≤ n) :
+    Part (exec + 33#64, 1) (exec, n) ∧ Part (exec + 36#64, 4) (exec, n) :=
+  ⟨(Part.at_ (s := (exec, 40)) 33#64 1 (by simp)).trans (Part.head size),
+    (Part.at_ (s := (exec, 40)) 36#64 4 (by simp)).trans (Part.head size)⟩
 
 /-- All local variables at the top of the loop. -/
 def entryCells (E : EvalCall) (g : Nat → Word) : List (Word × Nat × Word) :=
@@ -148,8 +162,8 @@ theorem EvalEntry.opens (entry : EvalEntry p H S base fs E exec out cap rows min
       (cells : Cells heap E.sp xs) (mem : (o, i, v) ∈ xs) : readLE heap (E.sp + o) i = v :=
     cells _ mem
   obtain ⟨pc, r, f, m, fsV⟩ := u
-  obtain ⟨pcU, top, tls, df, saved, link, a7, a6, a2, a1, a8, a9, errArg, -, plain, old, execIn,
-    execApart, execVec, -, cursor, -, -, -, -⟩ := entry
+  obtain ⟨pcU, top, tls, df, saved, link, a7, a6, a2, a1, a8, a9, errArg, -, plain, versions,
+    -, -, -, -, cursor, -, -, -, -⟩ := entry
   dsimp only at *
   subst pcU tls
   -- the registers and arguments
@@ -177,7 +191,7 @@ theorem EvalEntry.opens (entry : EvalEntry p H S base fs E exec out cap rows min
   subst pc2 tls2 mem2
   -- the version
   obtain ⟨-, t3, path3, pc3, tls3, top3, frame3, script3, keep3, cells3⟩ := enterVersion linked1
-    room frame2 (hit 172#64 4 E.version cells1 (by simp)) old (f := f2) (fs := fs2)
+    room frame2 (hit 172#64 4 E.version cells1 (by simp)) versions (f := f2) (fs := fs2)
   have linked3 := linked1.changes keep3 (write _ (by decide))
   have total3 := total1.trans (keep3.parts (entryParts (E := E) (exec := exec) (by decide)))
   have object3 := objectKept object1 keep3 (clear _ (by decide))
@@ -191,7 +205,8 @@ theorem EvalEntry.opens (entry : EvalEntry p H S base fs E exec out cap rows min
   subst pc3 tls3
   -- the script
   obtain ⟨-, t4, path4, pc4, tls4, top4, frame4, script4, keep4, cells4⟩ := enterScript linked3
-    room frame3 script3 fixed.objectRead object3 fixed.small
+    room frame3 script3 fixed.objectRead object3 fixed.fits
+    (hit 168#64 4 E.version cells3 (by simp)) versions fixed.short
     (hit 152#64 8 E.err cells3 (by simp)) fixed.errSome (f := f3) (fs := fs3)
   have linked4 := linked3.changes keep4 (write _ (by decide))
   have total4 := total3.trans (keep4.parts (entryParts (E := E) (exec := exec) (by decide)))
@@ -207,35 +222,40 @@ theorem EvalEntry.opens (entry : EvalEntry p H S base fs E exec out cap rows min
 
 /-- The stores to the status and the execution data are among the ranges of
 the prologue. -/
-theorem statusParts : ∀ r ∈ (E.err, 4) :: (exec, 40) :: spots E.sp [(67#64, 5)],
+theorem statusParts : ∀ r ∈ statusRanges E.err exec E.sp,
     ∃ q ∈ entryRanges E exec, Part r q :=
   List.forall_mem_cons.mpr ⟨⟨_, by simp [entryRanges], .refl⟩, List.forall_mem_cons.mpr
-    ⟨⟨_, List.mem_cons_of_mem _ List.mem_cons_self, .refl⟩, entryParts (by decide)⟩⟩
+    ⟨⟨_, by simp [entryRanges], .refl⟩, List.forall_mem_cons.mpr
+      ⟨⟨_, by simp [entryRanges], .refl⟩, entryParts (by decide)⟩⟩⟩
 
 /-- These stores do not touch the variables of the first part. -/
 theorem EvalEntry.statusAway (entry : EvalEntry p H S base fs E exec out cap rows mine k u)
     (fixed : EvalFixed p H lib S base m fs E) {g : Nat → Word} :
-    ∀ r ∈ (E.err, 4) :: (exec, 40) :: spots E.sp [(67#64, 5)],
+    ∀ r ∈ statusRanges E.err exec E.sp,
       ∀ q ∈ spots E.sp (cellSlots (openCells E g)), Apart r q := by
   have fit : ∀ o ∈ cellSlots (openCells E g), (o.1 + 65760#64).toNat + o.2 ≤ 67616 := by
     simp only [openCells, openedCells, scriptCells, cellSlots, List.map_append, List.map_cons,
       List.map_nil]
     decide
   refine List.forall_mem_cons.mpr ⟨fun q mem => (fixed.errApart.mono (E.slots fit q mem)).symm,
-    List.forall_mem_cons.mpr ⟨fun q mem => (entry.execApart.mono (E.slots fit q mem)).symm,
-      spots_apart ?_⟩⟩
+    List.forall_mem_cons.mpr ⟨fun q mem => ((entry.headApart.mono (E.slots fit q mem)).mono_right
+      (execParts le_rfl).1).symm, List.forall_mem_cons.mpr ⟨fun q mem =>
+        ((entry.headApart.mono (E.slots fit q mem)).mono_right (execParts le_rfl).2).symm,
+      spots_apart ?_⟩⟩⟩
   simp only [openCells, openedCells, scriptCells, cellSlots, List.map_append, List.map_cons,
     List.map_nil]
   decide
 
-/-- The prologue leads to the top of the loop. -/
+/-- The prologue leads to the top of the loop. It has marked that no
+OP_CODESEPARATOR was reached. -/
 theorem EvalEntry.reaches (entry : EvalEntry p H S base fs E exec out cap rows mine k u)
     (fixed : EvalFixed p H lib S base u.mem fs E) (nonempty : E.code ≠ [])
     (statics : ∀ g ∈ staticGuards, readLE u.mem (evalEntry + g) 1 = 1 ∧
       UserSpan p.readable (evalEntry + g) 1 ∧
       ∀ r ∈ entryRanges E exec, Apart r (evalEntry + g, 1)) :
     ∃ t, CheckedTrace p u t ∧ EvalSite fs E (evalEntry + 490) t ∧
-      Changes (entryRanges E exec) u.mem t.mem ∧ Cells t.mem E.sp (entryCells E u.regs) := by
+      Changes (entryRanges E exec) u.mem t.mem ∧ Cells t.mem E.sp (entryCells E u.regs) ∧
+      readLE t.mem (exec + 33#64) 1 = 1 ∧ readLE t.mem (exec + 36#64) 4 = 4294967295#64 := by
   have room := fixed.frame.room fixed.ses (by decide)
   have write (os : List (Word × Nat)) (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616) :
       ∀ q ∈ spots E.sp os, UserSpan p.writable q.1 q.2 := by
@@ -247,21 +267,22 @@ theorem EvalEntry.reaches (entry : EvalEntry p H S base fs E exec out cap rows m
   have hit (o : Word) (i : Nat) (v : Word) {xs : List (Word × Nat × Word)} {heap : Memory}
       (cells : Cells heap E.sp xs) (mem : (o, i, v) ∈ xs) : readLE heap (E.sp + o) i = v :=
     cells _ mem
-  have execIn := entry.execInside
-  have execApart := entry.execApart
+  have execIn := entry.headInside
+  have execApart := entry.headApart
   obtain ⟨pcD, r4, f4, m4, fs4⟩ := t4
   dsimp only at *
   subst pc4 tls4
   -- the status and the execution data
   have before : E.data.toNat < (E.data + word E.code.length).toNat := by
-    have small := fixed.small
+    have small := fixed.fits
     have bound := fixed.read.1
     have pos : 0 < E.code.length := List.length_pos_iff.mpr nonempty
     have last := (fixed.read.2 (E.code.length - 1) (by omega)).1
     rw [BitVec.toNat_add, BitVec.toNat_ofNat] at last
     rw [BitVec.toNat_add, Counts.value (n := E.code.length) (by omega)]
     omega
-  obtain ⟨-, t5, path5, pc5, tls5, top5, frame5, script5, keep5, minimal⟩ := enterStatus linked4
+  obtain ⟨-, t5, path5, pc5, tls5, top5, frame5, script5, keep5, ready, position,
+    minimal⟩ := enterStatus linked4
     room frame4 (hit 152#64 8 E.err cells4 (by simp [openCells, openedCells]))
     (hit 80#64 8 exec cells4 (by simp [openCells, openedCells, entry.execArg]))
     (hit 104#64 4 E.flags cells4 (by simp [openCells, openedCells, entry.flagsArg])) entry.plain
@@ -274,7 +295,9 @@ theorem EvalEntry.reaches (entry : EvalEntry p H S base fs E exec out cap rows m
     write _ (by decide)
   have linked5 := linked4.changes keep5 (List.forall_mem_cons.mpr
     ⟨span_part fixed.ses.write fixed.errInside (by decide : 4 < 2 ^ 47), List.forall_mem_cons.mpr
-      ⟨span_part fixed.ses.write execIn (by decide : 40 < 2 ^ 47), wide⟩⟩)
+      ⟨span_part fixed.ses.write ((execParts le_rfl).1.trans execIn) (by decide : 1 < 2 ^ 47),
+        List.forall_mem_cons.mpr ⟨span_part fixed.ses.write ((execParts le_rfl).2.trans execIn)
+          (by decide : 4 < 2 ^ 47), wide⟩⟩⟩)
   have total5 := total4.trans (keep5.parts statusParts)
   have cells5 := Cells.append (cells4.changes keep5 (entry.statusAway fixed))
     minimal
@@ -291,8 +314,13 @@ theorem EvalEntry.reaches (entry : EvalEntry p H S base fs E exec out cap rows m
     simp only [openCells, openedCells, scriptCells, plainCells, cellSlots, List.map_append,
       List.map_cons, List.map_nil]
     decide))) cells6
+  have still {q : Word × Nat} (part : Part q (exec, 40)) :
+      Clear (spots E.sp localSlots) q.1 q.2 := Clear.apart fun r mem =>
+    (execApart.mono (E.slots (by decide) r mem)).mono_right part
   have path : CheckedTrace p _ _ := path5.trans path6
   exact ⟨t6, path4.trans path, ⟨pc6, top6.trans top5, frame6, script6.trans script5, tls6,
-    path.direction.trans df4⟩, total6, cells6⟩
+    path.direction.trans df4⟩, total6, cells6,
+    (keep6.read (still (execParts le_rfl).1)).trans ready,
+    (keep6.read (still (execParts le_rfl).2)).trans position⟩
 
 end BtcLean.Impl.ISA.X86.Interpreter

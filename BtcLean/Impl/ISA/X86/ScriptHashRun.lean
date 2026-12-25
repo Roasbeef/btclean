@@ -178,7 +178,7 @@ theorem runScript (services : Services p H lib S base encode pair)
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      small := input.script.small }
+      small := input.script.small.trans (EvalCall.limit_ge _) }
     (spend.eval rfl rfl rfl)
     { pc := pc
       top := top.trans at1848.symm
@@ -202,7 +202,7 @@ theorem runScript (services : Services p H lib S base encode pair)
           BitVec.ofNat 64 65760 = R.sp + 18446744073709483984#64 from low_end R.sp]
         exact fixed.slot 18446744073709483984#64 67624 (by decide)
       plain := plain
-      old := .inl rfl
+      versions := .inl rfl
       execInside := fixed.slot x 40 p1
       execApart := by
         rw [range_eq]
