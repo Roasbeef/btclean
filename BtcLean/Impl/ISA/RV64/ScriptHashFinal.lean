@@ -216,7 +216,7 @@ theorem finalRun (boxes : Boxes p lib H) (w : World p H I m old g vm pair main d
     rfl
   have no : Script.castToBool item = false := by simpa using yes
   rw [no] at value
-  have high := frame.rebase.raise (k := 256) (by dsimp only; omega) (by decide)
+  have high := frame.rebase.upward (k := 256) (by dsimp only; omega) (by decide)
   have low : base old + word 256 - word 48 = base old + 208 := by
     rw [show word 256 = 208 + word 48 from rfl, ← BitVec.add_assoc, BitVec.add_sub_cancel]
   refine falseRun (a := ⟨base old + word 256, depth + 256, 0⟩)

@@ -149,7 +149,8 @@ Script supplies its own verdict and the last step compares the two.
    discharges the old hypothesis `KeyRuns`.
 4. Exhibit a state that meets `KeyEntry` and one that meets `HashEntry` on
    btcd RV64. `exists_services` settles the runtime contracts. Nothing in
-   Lean shows yet that the memory premises can hold with them. Then P2PK with an empty signature.
+   Lean shows yet that the memory premises can hold with them. Then P2PK with
+   an empty signature.
 5. **P2SH on btcd RV64 is done for one-key and key-hash redeem scripts.**
    [`arriveRun`](../BtcLean/Impl/ISA/RV64/ScriptHashArrive.lean) runs the
    pushes, the saved stack, HASH160 and EQUAL, up to the first opcode of the
@@ -212,8 +213,15 @@ the path audit names the generalised lemmas (`ScriptImage`, `AfterHash`,
 `HashCall`, `recordFillWith` and similar) where it named the P2PKH
 forms.
 
-**What did not run on either commit.** GoProof, the btcd replay, the negative
-controls and plain `lake test` are open on both commits. The default
+**What ran on the merge that adds `agree_scriptHash` and
+`agree_scriptHashKeyHash` for btcd on RV64.** The same checks on the merged
+tree. The path audit ran in nine separate parts, because one run of the
+whole file needs more memory than the checkout had. `LoopObjects.of` has
+taken over four steps of `PushReady.pushDataEffects`, so the audit now
+names both.
+
+**What did not run on any of these commits.** GoProof, the btcd replay,
+the negative controls and plain `lake test` are open on all three. The default
 `lake test` run downloads fixtures from mempool.space and
 blockstream.info, which the checkout could not reach. The model replays
 have not run since `e1e706f1`. Human review is open.

@@ -51,7 +51,7 @@ theorem raise_safe (f : GoFrame p H a g I m m) (fits : k < a.top) {x : Word}
   omega
 
 /-- The area with a frame base that is `k` bytes higher. -/
-theorem raise (f : GoFrame p H a g I m m) (fits : k < a.top) (even : k % 8 = 0) :
+theorem upward (f : GoFrame p H a g I m m) (fits : k < a.top) (even : k % 8 = 0) :
     GoFrame p H ⟨a.sp + word k, a.depth + k, a.top - k⟩ g I m m := by
   obtain ⟨nat, same⟩ := place f fits
   have span := f.held.write.1
