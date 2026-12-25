@@ -1,0 +1,186 @@
+import BtcLean.Impl.ISA.LoopCells
+import BtcLean.Impl.ISA.LoopShuffle
+import BtcLean.Impl.ISA.ScriptStackPair
+
+/-!
+  # The two stacks of btcd's engine
+
+  OP_TOALTSTACK and OP_FROMALTSTACK are the only opcodes that use the altstack.
+
+  Checked claims:
+  * The contract of the loop gives a function the altstack in the form that the
+    stack methods use, and the two stacks do not overlap.
+  * A function that leaves the right items on both stacks meets the contract of
+    the loop.
+-/
+
+namespace BtcLean.Impl.ISA.Loop
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory DisjointRead)
+open BtcLean.Impl.ISA.Handler (Items ground)
+open BtcLean.Impl.ISA.Multisig (Item)
+open BtcLean.Impl.ISA.RV64 (Permissions Span)
+open BtcLean.Impl.ISA.ScriptStack (Beside ranges)
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Script (Context ExecState ScriptError)
+open BtcLean.Script.Interpreter (execute)
+
+variable {j : Job} {v : Visit} {m heap : Memory} {err : Word} {d top cost : Nat}
+  {items alts : List Item}
+
+/-- The altstack holds these items, and their bytes are inputs. -/
+def Alts (j : Job) (v : Visit) (alts : List Item) (m : Memory) : Prop :=
+  Stacked j.p v.I m (j.pl.vm + 328) j.pl.alt 1000 alts
+
+/-- The fixed words in the header of the altstack are inputs. -/
+theorem Given.altFixed (g : Given j v m) :
+    Span v.I (j.pl.vm + 320) 8 ∧ Span v.I (j.pl.vm + 320 + 16) 8 := by
+  have fixed := g.holds.engine.fixed
+  constructor
+  · have := (fixed (j.pl.vm + 304, 24) (by simp [fixedWords])).field 16 8 (by simp)
+    rwa [show (j.pl.vm + 304, 24).1 + BitVec.ofNat 64 16 = j.pl.vm + 320 by
+      dsimp only; bv_decide] at this
+  have := (fixed (j.pl.vm + 336, 16) (by simp [fixedWords])).field 0 8 (by simp)
+  rwa [show (j.pl.vm + 336, 16).1 + BitVec.ofNat 64 0 = j.pl.vm + 320 + 16 by
+    dsimp only; bv_decide] at this
+
+/-- The fixed words in the header of the main stack are inputs. -/
+theorem Given.mainFixed (g : Given j v m) :
+    Span v.I (j.pl.vm + 288) 8 ∧ Span v.I (j.pl.vm + 288 + 16) 8 := by
+  have fixed := g.holds.engine.fixed
+  refine ⟨fixed (j.pl.vm + 288, 8) (by simp [fixedWords]), ?_⟩
+  have := (fixed (j.pl.vm + 304, 24) (by simp [fixedWords])).field 0 8 (by simp)
+  rwa [show (j.pl.vm + 304, 24).1 + BitVec.ofNat 64 0 = j.pl.vm + 288 + 16 by
+    dsimp only; bv_decide] at this
+
+/-- An array that a function may write lies outside a header if it lies outside
+the count, because the other words of the header are inputs. -/
+theorem header_apart {p : Permissions} {H : GoHeap} {a : StackArea} {I : Word → Prop}
+    {arr stk : Word} {n : Nat} (own : GoOwned p H a I arr n m)
+    (fixed : Span I stk 8 ∧ Span I (stk + 16) 8) (count : DisjointRead arr n (stk + 8) 8) :
+    DisjointRead arr n stk 24 := by
+  intro i hi
+  have at_ (off : Nat) (low : off ≤ i) :
+      stk + BitVec.ofNat 64 off + BitVec.ofNat 64 (i - off) = stk + BitVec.ofNat 64 i := by
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_sub_cancel' low]
+  rcases Nat.lt_or_ge i 8 with low | low
+  · exact own.apart _ (fixed.1.2 i low)
+  rcases Nat.lt_or_ge i 16 with high | high
+  · have := count (i - 8) (by omega)
+    rwa [show stk + 8 = stk + BitVec.ofNat 64 8 from rfl, at_ 8 low] at this
+  have := own.apart _ (fixed.2.2 (i - 16) (by omega))
+  rwa [show stk + 16 = stk + BitVec.ofNat 64 16 from rfl, at_ 16 high] at this
+
+/-- The object of the altstack at the entry of a function. -/
+theorem Given.altOwned (g : Given j v m) (deep : d ≤ v.a.depth) (fits : top ≤ v.a.top) :
+    ScriptStack.Owned j.p j.H ⟨v.a.sp, d, top⟩ v.I (j.pl.vm + 320) j.pl.alt 1000 m := by
+  have e := g.holds.engine
+  have f := g.frame
+  have count := g.holds.owned (j.pl.vm + 328, 8) (by simp [cells, openWords])
+  have rows := g.holds.owned (j.pl.alt, 24 * 1000) (by simp [cells, openWords])
+  have apart := (g.cells_apart (i := 2) (k := 6) rfl rfl (by decide)).reads
+  exact .ofParts (f.enter deep fits) (e.read.field 320 24 (by decide))
+    (e.write.field 320 24 (by decide)) g.altFixed
+    (show j.pl.vm + 328 = j.pl.vm + 320 + 8 by bv_decide) (count.enter f deep fits)
+    (rows.enter f deep fits) apart ⟨by
+      have := e.lined.1
+      bv_omega, e.lined.2.2⟩ (by decide)
+
+/-- The altstack as the records of a stack method. -/
+theorem Given.altHolds (g : Given j v m) (st : Alts j v alts m) :
+    ScriptStack.Holds m (j.pl.vm + 320) j.pl.alt 1000 alts :=
+  .ofStacked st (show j.pl.vm + 328 = j.pl.vm + 320 + 8 by bv_decide) g.holds.engine.alt.1 (by
+    rw [show j.pl.vm + 320 + 16 = j.pl.vm + 336 by bv_decide]
+    exact g.holds.engine.alt.2)
+
+/-- Changes of the main stack spare the altstack. -/
+theorem Given.besideAlt (g : Given j v m) :
+    Beside (j.pl.vm + 288) j.pl.main 1003 (j.pl.vm + 320) j.pl.alt 1000 := by
+  have count : j.pl.vm + 288 + 8 = j.pl.vm + 296 := by bv_decide
+  have count' : j.pl.vm + 320 + 8 = j.pl.vm + 328 := by bv_decide
+  have rows := g.holds.owned (j.pl.main, 24 * 1003) (by simp [cells, openWords])
+  constructor <;> intro r mem <;>
+    simp only [ranges, count, List.mem_cons, List.not_mem_nil, or_false] at mem <;>
+    rcases mem with rfl | rfl
+  · exact ScriptStack.parts_apart j.pl.vm (i := 320) (n := 24) (j := 296) (k := 8)
+      (.inr (by decide)) (by decide)
+  · exact header_apart rows g.altFixed (by
+      rw [count']; exact (g.cells_apart (i := 5) (k := 2) rfl rfl (by decide)).reads)
+  · exact (g.cells_apart (i := 1) (k := 6) rfl rfl (by decide)).reads
+  exact (g.cells_apart (i := 5) (k := 6) rfl rfl (by decide)).reads
+
+/-- Changes of the altstack spare the main stack. -/
+theorem Given.besideMain (g : Given j v m) :
+    Beside (j.pl.vm + 320) j.pl.alt 1000 (j.pl.vm + 288) j.pl.main 1003 := by
+  have count : j.pl.vm + 288 + 8 = j.pl.vm + 296 := by bv_decide
+  have count' : j.pl.vm + 320 + 8 = j.pl.vm + 328 := by bv_decide
+  have rows := g.holds.owned (j.pl.alt, 24 * 1000) (by simp [cells, openWords])
+  constructor <;> intro r mem <;>
+    simp only [ranges, count', List.mem_cons, List.not_mem_nil, or_false] at mem <;>
+    rcases mem with rfl | rfl
+  · exact ScriptStack.parts_apart j.pl.vm (i := 288) (n := 24) (j := 328) (k := 8)
+      (.inl (by decide)) (by decide)
+  · exact header_apart rows g.mainFixed (by
+      rw [count]; exact (g.cells_apart (i := 6) (k := 1) rfl rfl (by decide)).reads)
+  · exact (g.cells_apart (i := 2) (k := 5) rfl rfl (by decide)).reads
+  exact (g.cells_apart (i := 6) (k := 5) rfl rfl (by decide)).reads
+
+/-- The ranges of the two stacks as cells of the loop. -/
+theorem listed_both (v : Visit) :
+    ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003), (j.pl.vm + 328, 8), (j.pl.alt, 24 * 1000)],
+      ∃ k ∈ [1, 5, 2, 6], (cells j.pl v.conds v.room j.ctx.sigVersion)[k]? = some r := by
+  intro r mem
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl
+  · exact ⟨1, by simp, rfl⟩
+  · exact ⟨5, by simp, rfl⟩
+  · exact ⟨2, by simp, rfl⟩
+  exact ⟨6, by simp, rfl⟩
+
+/-- A function that leaves items of the two stacks on both of them meets the
+contract of the loop. -/
+theorem Given.moveBoth {st : ExecState} {ys zs : List Item} {n : Nat} (g : Given j v m)
+    (main : Items (ground j v m) items m) (alt : Alts j v alts m)
+    (same : st = { v.st with stack := ys.map Item.bytes, altStack := zs.map Item.bytes })
+    (sub : ∀ y, y ∈ ys ∨ y ∈ zs → y ∈ items ∨ y ∈ alts)
+    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main 1003 ++
+      ranges (j.pl.vm + 320) j.pl.alt 1000 ++ [(v.a.sp + 8, n)]) cost m heap)
+    (fits : n ≤ 40) (fee : cost ≤ j.fee) (nil : err = 0)
+    (one : ScriptStack.Holds heap (j.pl.vm + 288) j.pl.main 1003 ys)
+    (two : ScriptStack.Holds heap (j.pl.vm + 320) j.pl.alt 1000 zs) :
+    After j v m (.ok st) err heap := by
+  have top := g.area.2.ge
+  have narrow : GoSpent j.H v.a.sp (slots v.a.sp :: [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003),
+      (j.pl.vm + 328, 8), (j.pl.alt, 24 * 1000)]) cost m heap := by
+    refine spent.mono fun q mem => ?_
+    rw [ranges, ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 by bv_decide,
+      show j.pl.vm + 320 + 8 = j.pl.vm + 328 by bv_decide] at mem
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl | rfl | rfl
+    · exact ⟨_, .tail _ (.head _), .refl _⟩
+    · exact ⟨_, .tail _ (.tail _ (.head _)), .refl _⟩
+    · exact ⟨_, .tail _ (.tail _ (.tail _ (.head _))), .refl _⟩
+    · exact ⟨_, .tail _ (.tail _ (.tail _ (.tail _ (.head _)))), .refl _⟩
+    exact ⟨_, .head _, 0, (BitVec.add_zero _).symm, by dsimp only [slots]; omega⟩
+  have wide : GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion)
+      j.fee m heap := by
+    refine narrow.wider (fun r mem => ?_) fee
+    rcases List.mem_cons.mp mem with rfl | mem
+    · exact .head _
+    obtain ⟨k, _, eq⟩ := listed_both v r mem
+    exact .tail _ (List.mem_of_getElem? eq)
+  have calm := g.holds.calm g.frame top wide (J := fun _ => False) nofun
+  have kept (y : Item) (mem : y ∈ ys ∨ y ∈ zs) : y.At j.p (fun x => v.I x ∨ False) heap :=
+    (sub y mem).elim (fun mem => item_kept (main.2.2.2 y mem) calm.1)
+      fun mem => item_kept (alt.2.2.2 y mem) calm.1
+  subst same
+  refine ⟨wide, nil, fun _ => False, v.conds, v.room, nofun, .inl ⟨rfl, rfl⟩, ?_⟩
+  exact g.holds.rebuild [1, 5, 2, 6] calm
+    (fun i q at_ ne => (g.holds.others g.frame top narrow [1, 5, 2, 6] (listed_both v) at_ ne).1)
+    (fun r mem => owned_joined (g.holds.owned r mem) narrow.grown nofun)
+    (.inr ⟨ys, rfl, one.stacked (by bv_decide) fun y mem => kept y (.inl mem)⟩)
+    (.inr ⟨zs, rfl, two.stacked (by bv_decide) fun y mem => kept y (.inr mem)⟩)
+    (.inl ⟨by decide, by decide, rfl⟩) (.inl ⟨by decide, rfl⟩) (.inl ⟨by decide, rfl⟩)
+    (.inl ⟨by decide, by decide, rfl, rfl⟩)
+
+end BtcLean.Impl.ISA.Loop
