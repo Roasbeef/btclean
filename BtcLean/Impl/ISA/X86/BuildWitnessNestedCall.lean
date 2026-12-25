@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.X86.ProgramFound
   # btcd's buildWitnessProgram asks for the push of a nested program on x86-64
 
   Checked claims:
-  * If the input script is one direct push of a witness program, then the last push
+  * If the input script is one direct push of a witness program, then the program
     starts at its second byte.
   * The helper finds the witness program in the redeem script and calls
     canonicalDataPushScript on it.
@@ -27,30 +27,26 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {m heap : Memory} {sp vm ptr cap ra bp g fs w q len c : Word}
   {sig program : List UInt8} {ver : Nat} {s : State} {t : Script.Token}
 
-/-- If the input script is one direct push of a witness program, then the slice of the
-last push starts at its second byte. -/
-theorem slice_place (slice : FinalData.Slice ptr sig t q len c)
-    (found : Script.witnessProgram? t.data = some (ver, program))
-    (single : sig = UInt8.ofNat t.data.length :: t.data) : q = ptr + 1 := by
+/-- If the input script is one direct push of a witness program, then the program is in
+no other place of the script. -/
+theorem place_one {k : Nat} (found : Script.witnessProgram? t.data = some (ver, program))
+    (single : sig = UInt8.ofNat t.data.length :: t.data) (inside : k + t.data.length ≤ sig.length)
+    (bytes : t.data = (sig.drop k).take t.data.length) : k = 1 := by
   obtain ⟨op, size, eq, low, high, count, -⟩ := Program.parts found
-  obtain ⟨k, start, inside, bytes⟩ := slice.2.2.2 (by rw [eq]; exact List.cons_ne_nil _ _)
   have total : sig.length = t.data.length + 1 := by rw [single]; simp
-  have one : k = 1 := by
-    by_contra other
-    obtain rfl : k = 0 := by omega
-    have first (i : Nat) (lt : i < t.data.length) : t.data[i] = sig[i]'(by omega) := by
-      rw [List.getElem_of_eq bytes, List.getElem_take, List.getElem_drop]
-      simp
-    have zero := first 0 (by omega)
-    have next := first 1 (by omega)
-    simp only [single, List.getElem_cons_zero, List.getElem_cons_succ] at zero next
-    rw [zero] at next
-    have here : t.data[1] = size := by simp [eq]
-    have := congrArg UInt8.toNat (here.symm.trans next)
-    rw [UInt8.toNat_ofNat'] at this
-    omega
-  rw [start, one]
-  rfl
+  by_contra other
+  obtain rfl : k = 0 := by omega
+  have first (i : Nat) (lt : i < t.data.length) : t.data[i] = sig[i]'(by omega) := by
+    rw [List.getElem_of_eq bytes, List.getElem_take, List.getElem_drop]
+    simp
+  have zero := first 0 (by omega)
+  have next := first 1 (by omega)
+  simp only [single, List.getElem_cons_zero, List.getElem_cons_succ] at zero next
+  rw [zero] at next
+  have here : t.data[1] = size := by simp [eq]
+  have := congrArg UInt8.toNat (here.symm.trans next)
+  rw [UInt8.toNat_ofNat'] at this
+  omega
 
 /-- The words that the helper keeps for the redeem script at `q`. -/
 def Redeem (m : Memory) (sp q len c : Word) : Prop :=
@@ -67,22 +63,22 @@ it. -/
 theorem At.asks (h : At 293 m sp vm ptr cap bp ra g fs sig s w)
     (slice : FinalData.Slice ptr sig t (s.regs 0) (s.regs 3) (s.regs 1))
     (found : Script.witnessProgram? t.data = some (ver, program))
-    (single : sig = UInt8.ofNat t.data.length :: t.data)
     (code : Methods p m) (access : RedeemAccess p m sp g ptr cap sig)
     (read : UserSpan p.readable (frame sp) 161) (write : UserSpan p.writable (frame sp) 161) :
     CheckedArrives p s (fun u => u.pc = btcdAMD64CanonicalDataPushBase ∧ u.regs 4 = frame sp ∧
-      u.regs 14 = g ∧ u.fsBase = fs ∧ u.regs 46 = 0 ∧ u.regs 47 = 0 ∧ u.regs 0 = ptr + 1 ∧
+      u.regs 14 = g ∧ u.fsBase = fs ∧ u.regs 46 = 0 ∧ u.regs 47 = 0 ∧ u.regs 0 = s.regs 0 ∧
       u.regs 3 = word t.data.length ∧
       readLE u.mem (frame sp) 8 = btcdAMD64BuildWitnessProgramBase + 372 ∧
       Framed m u.mem (lowest sp) 457 ∧ Kept u.mem sp vm ptr (word sig.length) cap bp ra w ∧
-      Redeem u.mem sp (ptr + 1) (word t.data.length) (s.regs 1)) := by
-  have place := slice_place slice found single
+      Redeem u.mem sp (s.regs 0) (word t.data.length) (s.regs 1)) := by
   have few := Program.size found
-  have total : sig.length = t.data.length + 1 := by rw [single]; simp
   obtain ⟨pc, ⟨top, thread, seg, lo, hi⟩, framed, kept⟩ := h
   obtain ⟨_, r, f, heap, tls⟩ := s
-  dsimp only at pc top thread seg lo hi framed kept slice place ⊢
-  obtain ⟨size, -⟩ := slice
+  dsimp only at pc top thread seg lo hi framed kept slice ⊢
+  obtain ⟨size, -, -, place⟩ := slice
+  obtain ⟨k, start, inside, bytes⟩ := place fun none => by
+    rw [none] at few
+    exact absurd few.1 (by decide)
   subst pc
   obtain rfl : tls = fs := seg
   have now := code.after access.write (low_framed framed)
@@ -110,9 +106,9 @@ theorem At.asks (h : At 293 m sp vm ptr cap bp ra g fs sig s w)
     away).trans (held a n away)
   have pushed := fun a n away => (step₁ a n away).trans (framed a n away)
   have kept₁ := kept.after step₁
-  have redeem : Redeem (heldData heap (frame sp) (r 0) (r 3) (r 1)) sp (ptr + 1)
+  have redeem : Redeem (heldData heap (frame sp) (r 0) (r 3) (r 1)) sp (r 0)
       (word t.data.length) (r 1) := by
-    rw [← place, ← size]
+    rw [← size]
     simp (disch := decide) only [Redeem, heldData, DisjointRead.read_field]
     exact ⟨Scan.read_eight .., Scan.read_eight .., Scan.read_eight ..⟩
   have redeem₁ := redeem.high (bottom' (v := btcdAMD64BuildWitnessProgramBase + 327))
@@ -122,25 +118,23 @@ theorem At.asks (h : At 293 m sp vm ptr cap bp ra g fs sig s w)
       (btcdAMD64BuildWitnessProgramBase + 327)) (frame sp) 8 =
       btcdAMD64BuildWitnessProgramBase + 327 := Scan.read_eight ..
   have cell : DisjointRead (frame sp + 8) 8 (r 0) t.data.length := by
-    have := (access.tables.1.storeField 304 8 (by decide)).field 1 t.data.length (by omega)
+    have := (access.tables.1.storeField 304 8 (by decide)).field k t.data.length inside
     rwa [show lowest sp + BitVec.ofNat 64 304 = frame sp + 8 by
-      rw [← (lowest_at sp).2.1, BitVec.add_assoc]; rfl, show ptr + BitVec.ofNat 64 1 = r 0 from
-        place.symm] at this
+      rw [← (lowest_at sp).2.1, BitVec.add_assoc]; rfl, ← word, ← start] at this
   obtain ⟨_, ⟨_, r₂, f₂, _, tls⟩, two, _, step, pc', rsp, -, g₂, fs₂, l₂, h₂, yes, rfl⟩ :=
     Program.isProgram (r := r₁) (f := f₁) (fs := tls) (bytes := t.data) (data := r 0) now₁.check
       now₁.test ((textAway write now₁.test).storeField 8 8 (by decide))
       (write.field 8 8 (by decide))
       top₁ (by simpa using read.field 0 8 (by decide)) (by rw [link₀]; decide) x0 (x3.trans size)
-      (by rw [place]; exact access.script.field 1 _ (by omega)) cell
+      (by rw [start]; exact access.script.field k _ inside) cell
       (by
         intro i hi
-        have at_ := env.contents (1 + i) (by omega)
-        have same : t.data[i] = sig[1 + i] := by
-          simp only [single, Nat.add_comm 1 i, List.getElem_cons_succ]
+        have at_ := env.contents (k + i) (by omega)
+        have same : t.data[i] = sig[k + i] := by
+          rw [List.getElem_of_eq bytes, List.getElem_take, List.getElem_drop]
         rw [same, ← at_]
         refine congrArg _ ?_
-        rw [place, BitVec.add_assoc, word, word, BitVec.ofNat_add]
-        rfl) found
+        rw [start, BitVec.add_assoc, word, word, word, BitVec.ofNat_add]) found
   dsimp only at pc' rsp g₂ fs₂ l₂ h₂ yes
   rw [link₀] at pc'
   subst pc' fs₂
