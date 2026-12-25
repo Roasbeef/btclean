@@ -217,7 +217,7 @@ theorem equalEnd {op : Nat} (linked : Linked p m) (room : Room p 65776 1744 0 E.
     (hold : EvalHold E r) (named : op = 0x87 ∨ op = 0x88)
     (opcode : readLE m (E.sp + 204#64) 4 = word op) :
     CheckedArrives p ⟨evalEntry + 6420, r, m⟩ fun t => t.mem = m ∧ EvalHold E t.regs ∧
-      t.regs 20 = r 20 ∧ t.pc = if op = 0x87 then evalEntry + 3884
+      t.regs 20 = r 20 ∧ t.regs 8 = r 8 ∧ t.pc = if op = 0x87 then evalEntry + 3884
         else if r 8 = 0 then evalEntry + 15818 else evalEntry + 6436 := by
   obtain ⟨r2, -⟩ := hold.all
   refine enterPiece .compare 258 linked (by decide) fun code ex => ?_
@@ -226,18 +226,33 @@ theorem equalEnd {op : Nat} (linked : Linked p m) (room : Room p 65776 1744 0 E.
   · have same : (word 0x87 == 136#64) = false := by decide
     have signed : BitVec.signExtend 64 (BitVec.truncate 32 (word 0x87)) = word 0x87 := by decide
     rv_steps 1 code ex room [r2, opcode, same, signed, bne]
-    exact ⟨_, .refl, rfl, hold.keep (by simp [evalKept, put_apply]), rfl, by dsimp only; decide⟩
+    exact ⟨_, .refl, rfl, hold.keep (by simp [evalKept, put_apply]), rfl, rfl,
+      by dsimp only; decide⟩
   · have same : (word 0x88 == 136#64) = true := by decide
     have signed : BitVec.signExtend 64 (BitVec.truncate 32 (word 0x88)) = word 0x88 := by decide
     rv_steps 1 code ex room [r2, opcode, same, signed, bne]
     by_cases zero : r 8 = 0#64
     · rv_steps 2 code ex room [zero, bne, beq_self_eq_true]
-      exact ⟨_, .refl, rfl, hold.keep (by simp [evalKept, put_apply]), rfl, by dsimp only; decide⟩
+      exact ⟨_, .refl, rfl, hold.keep (by simp [evalKept, put_apply]), rfl, zero,
+        by dsimp only; decide⟩
     · have some : (r 8 == 0#64) = false := by simpa using zero
       rv_steps 1 code ex room [some, bne]
-      refine ⟨_, .refl, rfl, hold.keep (by simp [evalKept, put_apply]), rfl, ?_⟩
+      refine ⟨_, .refl, rfl, hold.keep (by simp [evalKept, put_apply]), rfl, rfl, ?_⟩
       rw [ite_eq_right zero]
       dsimp only
       decide
+
+/-- EQUALVERIFY fails on a false answer. -/
+theorem equalFailed {altHi altLo : Word} (linked : Linked p m)
+    (room : Room p 65776 1744 0 E.sp) (hold : EvalHold E r)
+    (first : readLE m (E.sp + 336#64) 8 = altLo) (last : readLE m (E.sp + 344#64) 8 = altHi)
+    (zero : r 8 = 0) (some : E.err ≠ 0) (write : DataAccess p.writable E.err 4) :
+    CheckedArrives p ⟨evalEntry + 15818, r, m⟩ (FailedAt r altHi altLo (storeLE 4 m E.err 11)) := by
+  obtain ⟨r2, -, -, -, -, r19, -⟩ := hold.all
+  have null : (E.err == 0#64) = false := by simpa using some
+  refine enterPiece .last 0 linked (by decide) fun code ex => ?_
+  simp only [Piece.image] at code ex
+  rv_steps 3 code ex room [r2, r19, first, last, null, bne]
+  exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply], rfl, rfl, zero, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.CoreEval
