@@ -81,7 +81,6 @@ theorem runLock (services : Services p H lib S base encode pair)
   have room := fixed.frame.room fixed.ses (by decide)
   obtain ⟨-, -, -, plain⟩ := flagMasks flags
   rw [← spend.flagsArg] at plain
-  have some : R.lockCode ≠ [] := by rw [lock]; simp [payToScriptHashScript]
   have simple : SimpleScript 3 R.lockCode := lock ▸ Spend.scriptHashScript_simple size
   have bare : Script.witnessProgram? R.lockCode = none :=
     lock ▸ Script.witnessProgram?_scriptHashScript hash
@@ -99,7 +98,7 @@ theorem runLock (services : Services p H lib S base encode pair)
   have h1 := h.changes fixed keep (by decide) (by decide) (h.cells.changes keep
     (spots_apart (by rw [mainSlots_eq]; decide)))
   refine .code path (runScript services fixed spend h1 pcC c4 tlsC (path.direction.trans df) args
-    pushed (by decide) (.inr (.inl rfl)) (h1.input fixed.lock (.inr (.inl rfl))) some simple few3
+    pushed (by decide) (.inr (.inl rfl)) (h1.input fixed.lock (.inr (.inl rfl))) simple few3
     plain (by rw [mainSlots_eq]; decide) (by rw [mainSlots_eq]; decide)
     fun v new cap1 rows1 back value status items _ h2 => ?_)
   obtain ⟨pcV, v4, keptV, tlsV, dfV⟩ := back
@@ -153,7 +152,7 @@ theorem runLock (services : Services p H lib S base encode pair)
       change row.bytes :: stackItems init = _ at equal
       have count := congrArg List.length copied
       simp only [List.length_map, List.length_append, List.length_singleton] at count
-      obtain ⟨nonempty, simple', plain'⟩ := redeem row.bytes (stackItems init) (by
+      obtain ⟨simple', plain'⟩ := redeem row.bytes (stackItems init) (by
         rw [legacyStacks_top first second, ite_eq_left top, equal])
       rw [verify_hash p2sh bare yes (first.trans (congrArg _ equal.symm)) (equal ▸ second) top
         plain'] at next
@@ -161,7 +160,7 @@ theorem runLock (services : Services p H lib S base encode pair)
         (reg 5 (by decide)).trans w5, (reg 15 (by decide)).trans (w15.trans (v15.trans c15))⟩,
         (reg 12 (by decide)).trans w12⟩ bare fun v site h => ?_
       refine afterHash fixed h site yes fun v site h => ?_
-      exact runHash services fixed spend h site nonempty simple' (by omega) plain' next
+      exact runHash services fixed spend h site simple' (by omega) plain' next
     · rw [ite_eq_right (mt truth.mpr top)] at pcT
       rw [verify_topFalse first second (by simpa using top)] at next
       exact leaveFalse fixed (same.symm ▸ (h2.fewer (j := 23 * tokens + 1)).forget

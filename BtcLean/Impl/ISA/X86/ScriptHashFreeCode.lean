@@ -27,7 +27,7 @@ variable {p : Permissions} {m : Memory} {fs sp out stop cur a b : Word}
   {r : Nat → Word} {f : Flags}
 
 /-- The release of the copy starts. -/
-theorem freeCopyStart (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem freeCopyStart (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 56#64) 8 = stop) (r14 : r 14 = out) :
     CheckedArrives p ⟨verifyEntry + 645, r, f, m, fs⟩ (fun t =>
       t.pc = (if stop = out then verifyEntry + 705 else verifyEntry + 672) ∧ t.fsBase = fs ∧
@@ -52,7 +52,7 @@ theorem freeCopyStart (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
       simp [put_apply, n0, n15], rfl⟩
 
 /-- One element of the copy is released if it has a block. -/
-theorem freeCopyRow (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem freeCopyRow (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (at_ : r 15 = cur) (read : UserSpan p.readable cur 24) (first : readLE m cur 8 = a)
     (last : readLE m (cur + 16#64) 8 = b) :
     CheckedArrives p ⟨verifyEntry + 672, r, f, m, fs⟩ (fun t =>
@@ -81,7 +81,7 @@ theorem freeCopyRow (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (t
       rfl⟩
 
 /-- The next element of the copy. -/
-theorem freeCopyNext (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem freeCopyNext (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (at_ : r 15 = cur) (cell : readLE m (sp + 88#64) 8 = stop) :
     CheckedArrives p ⟨verifyEntry + 692, r, f, m, fs⟩ (fun t =>
       t.pc = (if stop = cur + 24#64 then verifyEntry + 705 else verifyEntry + 672) ∧
@@ -104,7 +104,7 @@ theorem freeCopyNext (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
       simp [put_apply, n15], rfl⟩
 
 /-- The outer block of the copy is released if there is one. -/
-theorem freeCopyOuter (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem freeCopyOuter (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 752#64) (r14 : r 14 = out) (size : readLE m (sp + 80#64) 8 = b) :
     CheckedArrives p ⟨verifyEntry + 705, r, f, m, fs⟩ (fun t =>
       if out = 0 then t.pc = verifyEntry + 750 ∧ t.fsBase = fs ∧
@@ -140,7 +140,7 @@ theorem freeCopyDone (linked : Linked p m) :
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, fun _ => rfl, rfl⟩
 
 /-- Without a copy the bounds of the stack are loaded. -/
-theorem freeLoad (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem freeLoad (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (first : readLE m (sp + 112#64) 8 = out)
     (last : readLE m (sp + 120#64) 8 = stop) :
     CheckedArrives p ⟨verifyEntry + 736, r, f, m, fs⟩ (fun t =>

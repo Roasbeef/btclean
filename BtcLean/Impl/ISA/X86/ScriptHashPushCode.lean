@@ -26,7 +26,7 @@ variable {p : Permissions} {m : Memory} {fs sp sig err out stop end_ out' stop' 
   {r : Nat → Word} {f : Flags}
 
 /-- The call of IsPushOnly. -/
-theorem pushCall (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem pushCall (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 72#64) 8 = sig) :
     CheckedArrives p ⟨verifyEntry + 2104, r, f, m, fs⟩ (fun t =>
       Calling sp fs r (storeLE 8 m (sp + 16#64) (sp + 176#64)) pushEntry (verifyEntry + 2130)
@@ -52,7 +52,7 @@ private theorem lowFalse {x : Word} (value : x.truncate 8 = 0#8) : (BitVec.zeroE
   bv_decide
 
 /-- The result is tested. The bounds of both stacks are in registers. -/
-theorem pushReturn (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem pushReturn (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) {ok : Prop} [Decidable ok]
     (value : (r 0).truncate 8 = if ok then (1 : BitVec 8) else 0)
     (main : Bounds m sp 112#64 out stop end_) (copy : Bounds m sp 144#64 out' stop' end') :
@@ -84,7 +84,7 @@ theorem pushReturn (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
       rfl, rfl, rfl, rfl⟩
 
 /-- The exit if the unlocking script does more than push data. -/
-theorem pushExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem pushExit (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (r15 : r 15 = err) (some : err ≠ 0)
     (own : UserSpan p.writable err 4) (r14 : r 14 = out) (r0 : r 0 = out') (r6 : r 6 = stop')
     (r2 : r 2 = end') (cell : readLE (storeLE 4 m err 25#64) (sp + 56#64) 8 = stop) :
@@ -106,7 +106,7 @@ theorem pushExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     zeroLow, rfl, rfl, rfl⟩
 
 /-- The stack and its copy change places. -/
-theorem swapStacks (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem swapStacks (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (r14 : r 14 = out) (r0 : r 0 = out') (r6 : r 6 = stop')
     (r2 : r 2 = end') (first : readLE m (sp + 56#64) 8 = stop)
     (last : readLE m (sp + 40#64) 8 = end_) (some : stop' ≠ out') :
