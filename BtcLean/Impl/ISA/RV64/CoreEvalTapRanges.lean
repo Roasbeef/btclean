@@ -13,7 +13,8 @@ import BtcLean.Impl.ISA.Core.ExecUpdate
 
   Checked claims:
   * `Stage.tapChanges`: the stores of both calls keep the state.
-  * `tap_opcode`: they keep the opcode in the frame.
+  * `tap_opcode`, `tap_frame`: they keep the opcode and the other slots of the
+    frame above the helper.
   * `tailHeld`: after the stores of the helper the execution data agrees with
     the reference state with the new budget.
 -/
@@ -133,6 +134,26 @@ theorem tap_opcode (fixed : EvalFixed p H lib S base start cell E) (exec : EvalE
     readLE heap (E.sp + 204#64) 4 = readLE m (E.sp + 204#64) 4 :=
   keep.read (Clear.apart (r := (E.sp + 204#64, 4)) fun _ mem =>
     (call_facts fixed exec tap place mem).2.2.2.1)
+
+/-- They keep a slot of the frame above the helper that misses the result
+byte. -/
+theorem tap_frame (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
+    (tap : E.version = 3#64) {q : Word} {i : Nat} (fit : (q + 65776#64).toNat + i ≤ 67520)
+    (low : SlotsApart (18446744073709485840#64, 65776) (q, i)) (gap : SlotsApart (o, 1) (q, i))
+    (keep : Changes (callRanges E o) m heap) :
+    readLE heap (E.sp + q) i = readLE m (E.sp + q) i := by
+  have size : E.execSize = 121 := ite_eq_left tap
+  have apart := exec.apart
+  rw [size] at apart
+  have slot : Part (E.sp + q, i) E.range := E.slot q i fit
+  refine keep.read (Clear.apart (r := (E.sp + q, i)) fun r mem => ?_)
+  simp only [callRanges, List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl
+  · rw [helperRange_eq]
+    exact SlotsApart.spots (r := (18446744073709485840#64, 65776)) (s := (q, i)) low
+  · exact SlotsApart.spots (r := (o, 1)) (s := (q, i)) gap
+  · exact (apart.mono slot).symm
+  · exact (fixed.errApart.mono slot).symm
 
 /-- Each place before the tail call is apart from the execution data or in
 its budget. -/
