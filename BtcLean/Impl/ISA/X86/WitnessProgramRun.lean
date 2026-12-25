@@ -51,6 +51,7 @@ def ProgramCall.execute (C : ProgramCall) (g : Nat → Word) (back data : Word)
   data := data
   code := code
   flags := C.flags
+  version := 1
   checker := C.checker
   exec := C.sp + 528#64
   err := C.err
@@ -148,7 +149,8 @@ theorem runWitness (world : ProgramSetting p H lib S base start fs C)
         (by dsimp only; omega)
   have world' : ExecuteSetting p H lib S base u.mem fs (C.execute u.regs back data code) := by
     refine ⟨fixed', world.linked, world.interpreter, world.guard, user, world.errSome,
-      world.flagsWord, world.plain, ?_⟩
+      world.flagsWord, show BitVec.zeroExtend 64 (BitVec.truncate 32 1#64) = 1#64 by decide,
+      world.plain, ?_⟩
     exact ⟨⟨script.storage, span_part fixed.ses.read object (by norm_num), dataRead,
       script.bytes, small⟩, h.work.owned ⟨S, List.mem_cons_self, object⟩, dataOwn,
       fun r mem => objectGap r (ranges_eq r mem), fun r mem => dataGap r (ranges_eq r mem)⟩
@@ -165,12 +167,13 @@ theorem runWitness (world : ProgramSetting p H lib S base start fs C)
     · rw [flagsArg, world.flagsWord]
       exact world.flagsWord
     · rw [versionArg]
+      show BitVec.zeroExtend 64 (BitVec.truncate 32 1#64) = 1#64
       decide
     · rw [ProgramCall.execute, BitVec.add_assoc]
       exact pushed.2.1
     · rw [ProgramCall.execute, BitVec.add_assoc]
       exact pushed.2.2
-  refine executeScript world' runs input same entry fun v done => ?_
+  refine executeScript world' runs rfl input same entry fun v done => ?_
   obtain ⟨site, value, status, work, news, trail⟩ := done
   have trail := trail.parts fun r mem => ⟨r, ranges_eq r mem, .refl⟩
   have gap : ∀ o ∈ executeSlots, ∀ z ∈ cellSlots C.cells, SlotsApart o z := by

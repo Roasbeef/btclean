@@ -45,6 +45,8 @@ structure ExecuteSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   errSome : C.err ≠ 0
   /-- The flags are a 32-bit word. -/
   flagsWord : (C.flags.truncate 32).zeroExtend 64 = C.flags
+  /-- The version is a 32-bit word. -/
+  versionWord : (C.version.truncate 32).zeroExtend 64 = C.version
   /-- The flag for minimal pushes is off. -/
   plain : C.flags &&& 64#64 = 0
   /-- The script. -/
@@ -64,7 +66,7 @@ def ExecuteCall.eval (C : ExecuteCall) (g : Nat → Word) (blocks : List (Word �
   code := C.code
   flags := C.flags
   checker := C.checker
-  version := 1
+  version := C.version
   err := C.err
   exec := C.exec
   cursor := C.data
@@ -101,7 +103,8 @@ private theorem eval_range {r : Word × Nat} (mem : r ∈ (C.eval g blocks).rang
 
 /-- The call of EvalScript with the state of ExecuteWitnessScript around it. -/
 theorem runItems (world : ExecuteSetting p H lib S base start fs C)
-    (runs : EvalRuns p H lib S base fs C.flags C.checker 1 C.code items cost result)
+    (runs : EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
+    (old : C.version = 1)
     (h : ExecuteStage H S base start C mine (k + cost) u.mem C.cells out cap rows)
     (same : stackItems rows = items) (short : ∀ row ∈ rows, row.bytes.length ≤ 520)
     (pc : u.pc = executeEntry + 760) (tls : u.fsBase = fs) (df : u.directionFlag = false)
@@ -125,7 +128,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
       (err := C.err) (flags := C.flags) (fun v mem => h.state.cells v (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
         simp only [ExecuteCall.cells, List.mem_cons, List.not_mem_nil, or_false]
-        tauto)) world.flagsWord
+        tauto)) world.flagsWord world.versionWord
   have h1 := h.changes (rs := []) (os := [(18446744073709551592#64, 16)]) fixed keep (by simp)
     (by decide) (by decide) (h.state.cells.changes keep (spots_apart (by
       simp only [ExecuteCall.cells, cellSlots, List.map_cons, List.map_nil]
@@ -200,7 +203,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
       scriptArg := r6.trans script
       flagsArg := by rw [r2]; exact world.flagsWord
       checkerArg := r1
-      versionArg := by rw [r8]; rfl
+      versionArg := by rw [r8]; exact world.versionWord
       execArg := r9
       execAt := rfl
       errArg := by
@@ -213,7 +216,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
         rw [low]
         exact calleeFrame
       plain := world.plain
-      old := .inr rfl
+      old := .inr old
       execInside := fixed.inside _ execIn
       execApart := by
         rw [range_eq]
