@@ -15,7 +15,7 @@ import BtcLean.Impl.ISA.X86.ScriptHashAgree
   * `agree_beforeTaproot`: RAX is one exactly if `scriptCheck` accepts, and the
     status word is the code of the reference error. Left out are spends for
     which the reference stops at a number that is too long, and P2WSH spends
-    with a longer witness or a script of more than 10000 bytes.
+    with more than 1001 witness items.
 -/
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash
@@ -91,8 +91,7 @@ theorem accept_beforeTaproot (services : Services p H lib S base encode pair)
   have fine' := fine
   rw [at_.sig, at_.lock, at_.items] at fine'
   refine agree_beforeTaproot services fixed code spend witness needs at_ entry early
-    (fun program wrapped size whole => .valid size few (whole.symm.trans fine'))
-    (by rw [fine']; exact fun bad => by cases bad) fun v done => next v ?_
+    (fun _ _ _ _ => few) (by rw [fine']; exact fun bad => by cases bad) fun v done => next v ?_
   rwa [fine, valid, ite_eq_left rfl] at done
 
 end BtcLean.Impl.ISA.X86.ScriptHash

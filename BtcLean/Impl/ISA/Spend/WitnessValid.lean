@@ -3,12 +3,11 @@ import BtcLean.Impl.ISA.Spend.WitnessItems
 /-!
   # What the verdict of a P2WSH program tells about its script
 
-  The proofs about Core need facts about the witness script: its length, and
-  that the reference does not stop at a number that is too long. Both follow
-  from the verdict of the program.
+  The proofs about Core need to know that the reference does not stop at a
+  number that is too long in the witness script. This follows from the
+  verdict of the program.
 
   Checked claims:
-  * The script of a valid witness has at most 10000 bytes.
   * If the verdict is not the error for a number that is too long, the
     reference run of the script does not stop at such a number.
   * A witness program of version 0 is OP_0 and a push of 2 to 40 bytes.
@@ -29,16 +28,6 @@ theorem program_split (size : program.length = 32) (items : witness = init ++ [c
       else .error .witnessProgramMismatch := by
   rw [scriptRule_eq size, items, List.reverse_append, List.reverse_singleton, List.singleton_append,
     scriptRule, witnessResult]
-
-/-- The script of a valid witness is not too long. -/
-theorem valid_witnessScript (size : program.length = 32) (items : witness = init ++ [code])
-    (valid : verifyWitnessProgram flags ctx witness 0 program wrapped = .ok ()) :
-    code.length ≤ 10000 := by
-  rw [program_split size items, itemsRule] at valid
-  split_ifs at valid
-  refine not_lt.mp fun long => ?_
-  rw [Interpreter.eval_of_length_gt _ rfl long] at valid
-  cases valid
 
 /-- The reference run of the script does not stop at a number that is too
 long, if the verdict is not this error. -/

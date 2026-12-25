@@ -84,6 +84,14 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {k cap : Nat} {rows : List StackRow} {u : State} {xs ys : List (Word × Nat × Word)}
   {os : List (Word × Nat)}
 
+/-- The slots of the frame may be written. -/
+theorem EvalCaller.slots (caller : EvalCaller p H lib S base m fs E)
+    (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616) :
+    ∀ q ∈ spots E.sp os, UserSpan p.writable q.1 q.2 := by
+  intro q mem
+  obtain ⟨o, own, rfl⟩ := List.mem_map.mp mem
+  exact (caller.frame.room caller.ses (by decide)).store o.1 o.2 (fit o own)
+
 /-- What the prologue may change. -/
 def entryRanges (E : EvalCall) (exec : Word) : List (Word × Nat) :=
   (E.err, 4) :: (exec + 33#64, 1) :: (exec + 36#64, 4) :: spots E.sp [(0#64, 1856)]
@@ -135,29 +143,28 @@ def openCells (E : EvalCall) (g : Nat → Word) : List (Word × Nat × Word) :=
   (openedCells g E.err E.guard E.back ++ [(168#64, 4, E.version), (66#64, 1, 1)]) ++
     scriptCells E.data E.code.length
 
-/-- The first part of the prologue finds the script. -/
-theorem EvalEntry.opens (entry : EvalEntry p H S base fs E exec out cap rows mine k u)
-    (fixed : EvalFixed p H lib S base u.mem fs E)
+/-- The first part of the prologue stores the arguments and the version. It
+does not depend on the length of the script. -/
+theorem EvalEntry.arrives (entry : EvalEntry p H S base fs E exec out cap rows mine k u)
+    (caller : EvalCaller p H lib S base u.mem fs E)
     (statics : ∀ g ∈ staticGuards, readLE u.mem (evalEntry + g) 1 = 1 ∧
       UserSpan p.readable (evalEntry + g) 1 ∧
       ∀ r ∈ entryRanges E exec, Apart r (evalEntry + g, 1)) :
-    ∃ t, CheckedTrace p u t ∧ EvalSite fs E (evalEntry + 335) t ∧ Linked p t.mem ∧
-      Changes (entryRanges E exec) u.mem t.mem ∧ Cells t.mem E.sp (openCells E u.regs) := by
-  have room := fixed.frame.room fixed.ses (by decide)
+    ∃ t, CheckedTrace p u t ∧ EvalSite fs E (evalEntry + 204) t ∧ Linked p t.mem ∧
+      Changes (entryRanges E exec) u.mem t.mem ∧
+      Cells t.mem E.sp (openedCells u.regs E.err E.guard E.back ++
+        [(168#64, 4, E.version), (66#64, 1, 1)]) ∧
+      Core.Storage t.mem E.script E.data E.code.length := by
+  have room := caller.frame.room caller.ses (by decide)
   have room8 : StackRoom p 65760 1856 8 E.sp :=
-    ⟨fixed.frame.aligned, span_part fixed.ses.read entry.frame (by decide : 67624 < 2 ^ 47),
+    ⟨caller.frame.aligned, span_part caller.ses.read entry.frame (by decide : 67624 < 2 ^ 47),
       room.write⟩
-  have linked := fixed.linked.work fixed.ses entry.work
-  have fsAway := fixed.ses.away.mono fixed.frame.inside
-  have canary := (fixed.ses.canary entry.work).trans fixed.guard
-  have write (os : List (Word × Nat)) (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616) :
-      ∀ q ∈ spots E.sp os, UserSpan p.writable q.1 q.2 := by
-    intro q mem
-    obtain ⟨o, own, rfl⟩ := List.mem_map.mp mem
-    exact room.store o.1 o.2 (fit o own)
+  have linked := caller.linked.work caller.ses entry.work
+  have fsAway := caller.ses.away.mono caller.frame.inside
+  have canary := (caller.ses.canary entry.work).trans caller.guard
   have clear (os : List (Word × Nat)) (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616) :
       ∀ q ∈ spots E.sp os, Apart q (E.script, 32) := fun q mem =>
-    (fixed.objectClear _ (by simp [EvalCall.ranges])).mono (E.slots fit q mem)
+    (caller.objectClear _ (by simp [EvalCall.ranges])).mono (E.slots fit q mem)
   have hit (o : Word) (i : Nat) (v : Word) {xs : List (Word × Nat × Word)} {heap : Memory}
       (cells : Cells heap E.sp xs) (mem : (o, i, v) ∈ xs) : readLE heap (E.sp + o) i = v :=
     cells _ mem
@@ -168,10 +175,10 @@ theorem EvalEntry.opens (entry : EvalEntry p H S base fs E exec out cap rows min
   subst pcU tls
   -- the registers and arguments
   obtain ⟨-, t1, path1, pc1, tls1, top1, frame1, script1, keep1, cells1⟩ := enterSave linked room8
-    top fixed.ses.tls fsAway.reads canary errArg link (f := f) (fs := fsV)
-  have linked1 := linked.changes keep1 (write bodySlots (by decide))
+    top caller.ses.tls fsAway.reads canary errArg link (f := f) (fs := fsV)
+  have linked1 := linked.changes keep1 (caller.slots (os := bodySlots) (by decide))
   have total1 := keep1.parts (entryParts (E := E) (exec := exec) (by decide))
-  have object1 := objectKept fixed.object keep1 (clear bodySlots (by decide))
+  have object1 := objectKept caller.object keep1 (clear bodySlots (by decide))
   simp only [openedCells, a7, a2, a1, a8, a9] at cells1
   have ready1 : ∀ g ∈ staticGuards, readLE t1.mem (evalEntry + g) 1 = 1 ∧
       UserSpan p.readable (evalEntry + g) 1 := fun g mem =>
@@ -192,33 +199,42 @@ theorem EvalEntry.opens (entry : EvalEntry p H S base fs E exec out cap rows min
   -- the version
   obtain ⟨-, t3, path3, pc3, tls3, top3, frame3, script3, keep3, cells3⟩ := enterVersion linked1
     room frame2 (hit 172#64 4 E.version cells1 (by simp)) versions (f := f2) (fs := fs2)
-  have linked3 := linked1.changes keep3 (write _ (by decide))
+  have linked3 := linked1.changes keep3 (caller.slots (by decide))
   have total3 := total1.trans (keep3.parts (entryParts (E := E) (exec := exec) (by decide)))
   have object3 := objectKept object1 keep3 (clear _ (by decide))
   replace cells3 := Cells.append (cells1.changes keep3 (spots_apart (by
     simp only [cellSlots, List.map_cons, List.map_nil]
     decide))) cells3
-  replace top3 := top3.trans top2
-  replace script3 := script3.trans script2
+  have path : CheckedTrace p _ _ := path1.trans (path2.trans path3)
+  refine ⟨t3, path, ⟨pc3, top3.trans top2, frame3, script3.trans script2, tls3,
+    path.direction.trans df⟩, linked3, total3, ?_, object3⟩
+  simpa only [openedCells, a7, a2, a1, a8, a9] using cells3
+
+/-- The first part of the prologue finds the script. -/
+theorem EvalEntry.opens (entry : EvalEntry p H S base fs E exec out cap rows mine k u)
+    (fixed : EvalFixed p H lib S base u.mem fs E)
+    (statics : ∀ g ∈ staticGuards, readLE u.mem (evalEntry + g) 1 = 1 ∧
+      UserSpan p.readable (evalEntry + g) 1 ∧
+      ∀ r ∈ entryRanges E exec, Apart r (evalEntry + g, 1)) :
+    ∃ t, CheckedTrace p u t ∧ EvalSite fs E (evalEntry + 335) t ∧ Linked p t.mem ∧
+      Changes (entryRanges E exec) u.mem t.mem ∧ Cells t.mem E.sp (openCells E u.regs) := by
+  have room := fixed.frame.room fixed.ses (by decide)
+  obtain ⟨t3, path3, ⟨pc3, top3, frame3, script3, tls3, df3⟩, linked3, total3, cells3, object3⟩ :=
+    entry.arrives fixed.toEvalCaller statics
   obtain ⟨pcC, r3, f3, m3, fs3⟩ := t3
   dsimp only at *
   subst pc3 tls3
-  -- the script
   obtain ⟨-, t4, path4, pc4, tls4, top4, frame4, script4, keep4, cells4⟩ := enterScript linked3
     room frame3 script3 fixed.objectRead object3 fixed.fits
-    (hit 168#64 4 E.version cells3 (by simp)) versions fixed.short
-    (hit 152#64 8 E.err cells3 (by simp)) fixed.errSome (f := f3) (fs := fs3)
-  have linked4 := linked3.changes keep4 (write _ (by decide))
+    (cells3 (168#64, 4, E.version) (by simp)) entry.versions fixed.short
+    (cells3 (152#64, 8, E.err) (by simp [openedCells])) fixed.errSome (f := f3) (fs := fs3)
+  have linked4 := linked3.changes keep4 (fixed.slots (by decide))
   have total4 := total3.trans (keep4.parts (entryParts (E := E) (exec := exec) (by decide)))
   replace cells4 := Cells.append (cells3.changes keep4 (spots_apart (by
-    simp only [cellSlots, List.map_append, List.map_cons, List.map_nil]
+    simp only [openedCells, cellSlots, List.map_append, List.map_cons, List.map_nil]
     decide))) cells4
-  replace top4 := top4.trans top3
-  replace script4 := script4.trans script3
-  have path : CheckedTrace p _ _ := path1.trans (path2.trans (path3.trans path4))
-  refine ⟨t4, path, ⟨pc4, top4, frame4, script4, tls4, path.direction.trans df⟩, linked4, total4,
-    ?_⟩
-  simpa only [openCells, openedCells, a7, a2, a1, a8, a9] using cells4
+  exact ⟨t4, path3.trans path4, ⟨pc4, top4.trans top3, frame4, script4.trans script3, tls4,
+    path4.direction.trans df3⟩, linked4, total4, cells4⟩
 
 /-- The stores to the status and the execution data are among the ranges of
 the prologue. -/
@@ -257,11 +273,6 @@ theorem EvalEntry.reaches (entry : EvalEntry p H S base fs E exec out cap rows m
       Changes (entryRanges E exec) u.mem t.mem ∧ Cells t.mem E.sp (entryCells E u.regs) ∧
       readLE t.mem (exec + 33#64) 1 = 1 ∧ readLE t.mem (exec + 36#64) 4 = 4294967295#64 := by
   have room := fixed.frame.room fixed.ses (by decide)
-  have write (os : List (Word × Nat)) (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616) :
-      ∀ q ∈ spots E.sp os, UserSpan p.writable q.1 q.2 := by
-    intro q mem
-    obtain ⟨o, own, rfl⟩ := List.mem_map.mp mem
-    exact room.store o.1 o.2 (fit o own)
   obtain ⟨t4, path4, ⟨pc4, top4, frame4, script4, tls4, df4⟩, linked4, total4, cells4⟩ :=
     entry.opens fixed statics
   have hit (o : Word) (i : Nat) (v : Word) {xs : List (Word × Nat × Word)} {heap : Memory}
@@ -292,7 +303,7 @@ theorem EvalEntry.reaches (entry : EvalEntry p H S base fs E exec out cap rows m
     (span_part fixed.ses.write execIn (by decide : 40 < 2 ^ 47)) fixed.errApart.symm.reads
     execApart.symm.reads (f := f4) (fs := fs4)
   have wide : ∀ q ∈ spots E.sp [((67#64 : Word), 5)], UserSpan p.writable q.1 q.2 :=
-    write _ (by decide)
+    fixed.slots (by decide)
   have linked5 := linked4.changes keep5 (List.forall_mem_cons.mpr
     ⟨span_part fixed.ses.write fixed.errInside (by decide : 4 < 2 ^ 47), List.forall_mem_cons.mpr
       ⟨span_part fixed.ses.write ((execParts le_rfl).1.trans execIn) (by decide : 1 < 2 ^ 47),

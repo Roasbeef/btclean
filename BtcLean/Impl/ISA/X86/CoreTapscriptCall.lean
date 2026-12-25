@@ -54,8 +54,8 @@ theorem runTapscript (world : ProgramSetting p H lib S base start fs C) (tap : T
       FrameState H S base start programShape C.sp C.rest mine k v.mem C.cells
         (scriptBlocks data cap) → Served p lib post v) :
     Served p lib post u :=
-  callAround (version := 3) world small user script h pc tls df top itemsArg countArg scriptArg
-    flagsArg versionArg (by decide) checkerArg pushed
+  callAround (version := 3) world (small.trans (by decide)) user script h pc tls df top itemsArg
+    countArg scriptArg flagsArg versionArg (by decide) checkerArg pushed
     (fun world' entry next => tapScript world' tap rfl policy runs input same entry next) next
 
 end BtcLean.Impl.ISA.X86.CoreTapscript
