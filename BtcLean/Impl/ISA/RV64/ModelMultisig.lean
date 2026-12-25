@@ -151,7 +151,9 @@ theorem desk_env (laid : Laid c cur) (text : cur.text = 0x40020000) :
     lax := (part_at (k := 39) (n := 1) (by decide) (by decide)).trans (by
       change 0 &&& _ = _
       exact BitVec.zero_and)
-    legacy := ⟨word_at (k := 49) (by decide), word_at (k := 53) (by decide)⟩
+    even := by rw [laid.main, spot_nat (by omega)]
+    tap := word_at (k := 53) (by decide)
+    legacy := word_at (k := 49) (by decide)
     cache := word_at (k := 11) (by decide)
     index := word_at (k := 9) (by decide)
     header := ⟨word_at (k := 36) (by decide), word_at (k := 38) (by decide)⟩
@@ -205,7 +207,7 @@ theorem desk_env (laid : Laid c cur) (text : cur.text = 0x40020000) :
     rows := fun j x at_ => by
       have lt := (List.getElem?_eq_some_iff.mp at_).1
       have pos := slot_nat (d := c.below + j) (by omega)
-      exact ⟨given_high (by omega) (by omega) (by omega) (by omega), by omega, row_at laid at_⟩
+      exact ⟨given_high (by omega) (by omega) (by omega) (by omega), row_at laid at_⟩
     items := fun x mem => by
       obtain ⟨j, at_⟩ := List.getElem?_of_mem mem
       have lt := (List.getElem?_eq_some_iff.mp at_).1

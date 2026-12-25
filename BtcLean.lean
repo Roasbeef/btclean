@@ -9741,3 +9741,11 @@ import BtcLean.Impl.ISA.RV64.VerifyLoop
 import BtcLean.Impl.ISA.X86.CheckVerify
 import BtcLean.Impl.ISA.X86.CheckVerifyCode
 import BtcLean.Impl.ISA.X86.VerifyCalled
+import BtcLean.Impl.ISA.MultisigOperand
+import BtcLean.Impl.ISA.MultisigStock
+import BtcLean.Impl.ISA.RV64.MultisigAsks
+import BtcLean.Impl.ISA.RV64.MultisigBase
+import BtcLean.Impl.ISA.RV64.MultisigBlame
+import BtcLean.Impl.ISA.RV64.MultisigBlamed
+import BtcLean.Impl.ISA.RV64.MultisigRefuse
+import BtcLean.Impl.ISA.RV64.MultisigTests

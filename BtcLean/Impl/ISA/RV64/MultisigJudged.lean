@@ -74,7 +74,7 @@ theorem Asking.judge
   | true =>
     rw [ok] at bit
     have version : readLE m3 (c.vm + 392) 8 = 0 := (h3.paused.frame.read
-      (by simpa [BitVec.add_assoc] using env.fixed.2.2.field 8 8 (by decide))).trans env.legacy.1
+      (by simpa [BitVec.add_assoc] using env.fixed.2.2.field 8 8 (by decide))).trans env.legacy
     have idx : readLE m3 (c.vm + 72) 8 = word index :=
       (h3.paused.frame.read (env.fixed.1.field 72 8 (by decide))).trans env.index
     refine .block (askDigest (r := r3) seat sp3 kept bit version idx kind3)
