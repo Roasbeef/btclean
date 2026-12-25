@@ -232,7 +232,8 @@ theorem acceptEnd (w : World p H I s.mem old g vm pair main depth) (tools : Tool
     rw [mem5, BitVec.add_zero]
     exact (DisjointRead.atOffsets (base old) apart).read_store _ _
   obtain ⟨u, path, upc, sp7, g7, mem7, tag7⟩ := returned (exitRun w5.env.images frameRead aligned
-    (sp6.trans (by rw [BitVec.add_assoc]; rfl)) even ((keep5 256 (by decide) (by decide)).trans c256)
+    (sp6.trans (by rw [BitVec.add_assoc]; rfl)) even
+      ((keep5 256 (by decide) (by decide)).trans c256)
     ((keep5 280 (by decide) (by decide)).trans c280))
   refine ⟨u, path, upc, sp7, g7.trans (g6.trans (g5.trans thread4)),
     iff_of_true (tag7.trans nil6) trivial, fun x mine => ?_⟩

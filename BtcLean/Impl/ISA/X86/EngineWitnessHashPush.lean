@@ -66,7 +66,7 @@ theorem HashOriginWith.push {arg : Word} {heap : Memory}
     simp only [keyHashEncoding size]
     exact readHash size
   obtain ⟨tail, _, call, path, before, out, trace, decoded, last, after⟩ :=
-    PushReady.push (capacity := word 25) ready success env images image ctx code
+    PushReady.push (capacity := word 25) ready (.of success) env images image ctx code
       stackClear clear away (by decide) bound read (by dsimp only; decide)
       (show h.length ≤ 520 by omega)
   have kept := items.keep src ready.kept after.kept after.done.previous

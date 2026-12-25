@@ -42,7 +42,7 @@ theorem _root_.BtcLean.Impl.ISA.Handler.Stage.body (h : Stage (ground j v m) v.a
 /-- The facts about the main stack do not depend on the memory at the start. -/
 theorem _root_.BtcLean.Impl.ISA.Handler.Stage.rebase (h : Stage (ground j v m) v.a m)
     (f : GoFrame j.p j.H v.a v.g v.I mid mid) (same : ∀ x, v.I x → mid x = m x)
-    (grown : j.H.Grown 0 m mid) : Stage (ground j v mid) v.a mid := by
+    (grown : j.H.Grown cost m mid) : Stage (ground j v mid) v.a mid := by
   have keep {b : Word} {n k o : Nat} (s : Span v.I b n) (fits : o + k ≤ n) :
       readLE mid (b + word o) k = readLE m (b + word o) k :=
     Taproot.read_kept same (s.field o k fits)

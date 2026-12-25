@@ -1,15 +1,19 @@
+import BtcLean.Crypto.Hash160
 import BtcLean.Impl.ISA.GoBumpAlloc
+import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.ShaStreamSum
+import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.X86.OpCheckSigCalls
 
 /-!
   # A Go runtime that meets the x86-64 contracts
 
-  The proof of btcd's CHECKSIG opcode assumes contracts for the Go runtime and
-  for a few library functions. This module defines one library of simple
-  functions with the same entry points. The allocator is the bump allocator, the
-  channel of small buffers is always empty, and the cryptographic calls evaluate
-  the specification.
+  The proofs of btcd's CHECKSIG opcode and of its P2SH spends assume contracts
+  for the Go runtime and for a few library functions. This module defines one
+  library of simple functions with the same entry points. The allocator is the
+  bump allocator, the channel of small buffers is always empty, and the
+  cryptographic calls evaluate the specification.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Services
@@ -17,7 +21,7 @@ namespace BtcLean.Impl.ISA.X86.Services
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Spend (keyParses signatureParses)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
-open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Tokenizer (message word)
 
 /-- The size of an element for its type descriptor. -/
 def width (type : Word) : Nat :=
@@ -43,6 +47,7 @@ def object (type : Word) : Nat :=
   else if type = btcdAMD64Bytes4TypeBase then 4
   else if type = btcdAMD64TrueTypeBase then 1
   else if type = btcdAMD64ParsedSigTypeBase then 32
+  else if type = btcdAMD64TaprootContextTypeBase then 72
   else if type = btcdAMD64EngineTypeBase then 440
   else if type = btcdAMD64ScriptPairTypeBase then 48
   else 24
@@ -68,7 +73,21 @@ if the stack pointer lies inside the arena. -/
 def skip (top sp : Word) : Nat :=
   if top.toNat + 24 ≤ sp.toNat ∨ sp.toNat + 296 ≤ top.toNat then 0 else 320
 
-/-- The reply to a call. -/
+/-- Write a list of bytes to memory. -/
+def lay (m : Memory) (a : Word) (bytes : List UInt8) : Memory := fun x =>
+  if (x - a).toNat < bytes.length then (bytes.getD (x - a).toNat 0).toBitVec else m x
+
+/-- The entry of the method FetchPrevOutput of the model. No linked code is there. -/
+def fetchAt : Word := 0x300000
+
+/-- The buffer for the message of an error. It lies above the arena of the model. -/
+def joinAt : Word := 0x300000000000
+
+/-- The reply to a call. For a longer array of bytes the runtime copies the old
+bytes, and the new array has no more room than requested. It appends one entry of 24
+bytes to a list of two entries, and it doubles its capacity. The object of the fetcher is the
+output record that its method returns. All messages use the same buffer, because the program
+needs only one of them. -/
 def next (A : GoBump writerAssert) (s : State) : State :=
   let m := s.mem
   let arg (a n : Nat) := ShaReply.argument m (s.regs a) (s.regs n)
@@ -97,6 +116,23 @@ def next (A : GoBump writerAssert) (s : State) : State :=
     ret s (bit (Secp256k1.Ecdsa.verifyEncoded false (arg 0 3) (arg 7 6) (arg 9 10))) 0 0 m
   else if s.pc = btcdAMD64ErrorsAsBase then
     ret s (bit (s.regs 0 = btcdAMD64ErrorITabBase)) 0 0 m
+  else if s.pc = btcdAMD64GrowSliceBase then
+    if s.regs 6 = btcdAMD64ByteTypeBase then
+      new (s.regs 3).toNat fun i =>
+        if i < (s.regs 3 - s.regs 7).toNat then m (s.regs 0 + word i) else 0
+    else ret s (A.top m) 3 4 (A.take m 96 fun i => m (s.regs 0 + word i))
+  else if s.pc = btcdAMD64ConcatString2Base then
+    let left := (s.regs 1).toNat
+    new (left + (s.regs 6).toNat) fun i =>
+      if i < left then m (s.regs 3 + word i) else m (s.regs 7 + word (i - left))
+  else if s.pc = btcdAMD64Hash160Base then
+    ret s 0 0 0 (lay m (s.regs 4 + 8) (Hash160.hash160 (arg 0 3)))
+  else if s.pc = fetchAt then ret s (s.regs 0) 0 0 m
+  else if s.pc = btcdAMD64ConcatString4Base then
+    let bytes := message m [(s.regs 3, s.regs 1), (s.regs 7, s.regs 6), (s.regs 8, s.regs 9),
+      (s.regs 10, s.regs 11)]
+    ret s joinAt (word bytes.length) 0 fun x =>
+      if (x - joinAt).toNat < bytes.length then bytes.getD (x - joinAt).toNat 0 else m x
   else ret s 0 0 0 m
 
 /-- The library with this reply. It serves each call. -/

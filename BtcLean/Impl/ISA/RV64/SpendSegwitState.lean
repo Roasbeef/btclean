@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.ProgramSpend
+import BtcLean.Impl.ISA.RV64.ProgramEntry
 import BtcLean.Impl.ISA.RV64.SpendProgram
 
 /-!
@@ -49,21 +49,33 @@ theorem sums_length (body : TxBody) : (sums body).length = 96 := by
 def stripped (op : UInt8) (digest : List UInt8) (wit : Wit) : TxBody :=
   Spend.TxRead.body (mem [] (program op digest) wit) tx
 
-/-- The witness data of the memory, with the hashes of the transaction. -/
+/-- The hashes and the bytes after them fit. -/
+theorem supplied_full (op : UInt8) (digest : List UInt8) (wit : Wit) :
+    (sums (stripped op digest wit) ++ wit.sums.drop 96).length ≤ 256 := by
+  have full := wit.full
+  rw [List.length_append, sums_length, List.length_drop]
+  omega
+
+/-- The witness data of the memory, with the hashes of the transaction. What
+`wit` has after the place of the three hashes stays. -/
 def supplied (op : UInt8) (digest : List UInt8) (wit : Wit) : Wit :=
-  wit.stamp (sums (stripped op digest wit)) (sums_length _)
+  wit.stamp (sums (stripped op digest wit) ++ wit.sums.drop 96) (supplied_full op digest wit)
 
 /-- The concrete memory of a spend of a witness program. -/
 abbrev segwitMem (op : UInt8) (digest : List UInt8) (wit : Wit) : Memory :=
   mem [] (program op digest) (supplied op digest wit)
 
-/-- The registers at the entry of NewEngine. -/
-def segwitRegs (op : UInt8) (flags : Script.Flags) (j : Nat) : Word :=
-  if j = 1 then 0x10000 else if j = 2 then old + 200 else if j = 8 then 5000
-  else if j = 10 then 0x40020000 else if j = 11 ∨ j = 12 then word (op.toNat + 2) else if j = 13
-    then tx
+/-- The registers at the entry of NewEngine, for an output of `pay`. The fetcher
+is `obj`, of the type `itab`. -/
+def fetchRegs (op : UInt8) (flags : Script.Flags) (pay itab obj : Word) (j : Nat) : Word :=
+  if j = 1 then 0x10000 else if j = 2 then old + 200 else if j = 8 then pay
+  else if j = 9 then itab else if j = 10 then 0x40020000
+  else if j = 11 ∨ j = 12 then word (op.toNat + 2) else if j = 13 then tx
   else if j = 15 then (Spend.btcdFlagWord flags).zeroExtend 64
-  else if j = 17 then 0x40000500 else if j = 27 then thread else 0
+  else if j = 17 then 0x40000500 else if j = 18 then obj else if j = 27 then thread else 0
+
+/-- The registers without a fetcher. -/
+abbrev segwitRegs (op : UInt8) (flags : Script.Flags) : Nat → Word := fetchRegs op flags 5000 0 0
 
 /-- The unlocking script is empty. -/
 theorem none_short : ([] : List UInt8).length ≤ 10000 := Nat.zero_le _
@@ -80,7 +92,7 @@ private theorem program_parses (size : digest.length = op.toNat)
     (Spend.parses_cons _ _).mpr ⟨_, _, Execute.programToken size range, Spend.parses_nil⟩⟩
 
 /-- A part of a range of bytes. -/
-private theorem part {m : Memory} {a : Word} {l : List UInt8} (off n : Nat)
+theorem part {m : Memory} {a : Word} {l : List UInt8} (off n : Nat)
     (held : ∀ i (hi : i < l.length), m (a + word i) = l[i].toBitVec) (fits : off + n ≤ l.length)
     (small : l.length < 2 ^ 64) :
     ShaReply.argument m (a + word off) (word n) = (l.drop off).take n := by
@@ -100,7 +112,7 @@ variable (size : digest.length = op.toNat) (range : 2 ≤ op.toNat ∧ op.toNat 
 include size range
 
 private theorem body_eq : Spend.TxRead.body (segwitMem op digest wit) tx = stripped op digest wit :=
-  body_stamp none_short (program_short size range) (sums_length _)
+  body_stamp none_short (program_short size range) (supplied_full op digest wit)
 
 private theorem held_piece {t : Word × Array (BitVec 8)}
     (at_ : t ∈ spend [] (program op digest) (supplied op digest wit)) :
@@ -117,9 +129,14 @@ theorem bytes_at {a : Word} {l : List UInt8}
 theorem cached_hashes : CachedHashes (fun x => access.readable x ∧ Input x)
   (segwitMem op digest wit)
     0x40000500 (stripped op digest wit) := by
-  have held := bytes_at size range wit (a := 0x40000500) (l := sums (stripped op digest wit))
-    (by simp [spend, supplied, Wit.stamp])
   have total := sums_length (stripped op digest wit)
+  have held (i : Nat) (hi : i < (sums (stripped op digest wit)).length) :
+      segwitMem op digest wit (0x40000500 + word i) =
+        (sums (stripped op digest wit))[i].toBitVec :=
+    (bytes_at size range wit (a := 0x40000500)
+      (l := sums (stripped op digest wit) ++ wit.sums.drop 96)
+      (by simp [spend, supplied, Wit.stamp]) i (by rw [List.length_append]; omega)).trans
+      (by rw [List.getElem_append_left hi])
   have a := part 0 32 held (by omega) (by omega)
   have b := part 32 32 held (by omega) (by omega)
   have c := part 64 32 held (by omega) (by omega)
@@ -148,15 +165,16 @@ theorem header_word {i : Nat} (hi : i < 9) : readLE (segwitMem op digest wit)
     simp [spend, supplied, Wit.stamp]
   exact Pinned.read_words (held_piece size range wit at_) hi
 
-/-- The concrete state meets all assumptions about NewEngine and Execute. -/
-theorem programEntry {cost : Nat} (few : 0 < wit.count.val) (enough : cost ≤ 0x7f0000)
+/-- The concrete state meets the common assumptions about NewEngine and
+Execute, with or without a fetcher. -/
+theorem programBase {pay : UInt64} {itab obj : Word} (few : 0 < wit.count.val)
     (rules : flags.p2sh = true ∧ flags.witness = true) {other : Tx}
     {coins : List TxOut} (body : other.body = stripped op digest wit)
-    (amount : ∃ out, coins[0]? = some out ∧ out.value = 5000) :
-    ProgramEntry access Live Input respond arena.strict
+    (amount : ∃ out, coins[0]? = some out ∧ out.value = pay) :
+    ProgramBase access Live Input respond arena.strict
       (hashes [] (program op digest) (supplied op digest wit)) silent silent
       0x10000 0x1000 64 0x1000 32 0x1000 0x1000 op wit.count
-      cost (segwitMem op digest wit) (segwitRegs op flags)
+      (segwitMem op digest wit) (fetchRegs op flags pay.toBitVec itab obj)
       old 0x10000 0x40000400 (word wit.count) (arguments none_short (program_short size range))
         digest flags
       ⟨coins, 0, other⟩ := by
@@ -176,7 +194,7 @@ theorem programEntry {cost : Nat} (few : 0 < wit.count.val) (enough : cost ≤ 0
       change ((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32 = _
       simp
     rules := rules
-    caches := ⟨rfl, by change (0x40000500 : Word) ≠ 0; decide, rfl⟩
+    caches := ⟨rfl, by change (0x40000500 : Word) ≠ 0; decide⟩
     size := ⟨by change (0x40020000 : Word) ≠ 0; decide, by
       rw [show (0 :: op :: digest).length = op.toNat + 2 from total]; rfl⟩
     hash := size
@@ -226,7 +244,7 @@ theorem programEntry {cost : Nat} (few : 0 < wit.count.val) (enough : cost ≤ 0
       exact cached_hashes size range wit
     amount := by
       obtain ⟨out, at_, value⟩ := amount
-      simp [Script.SpendContext.amount, at_, value, segwitRegs]
+      simp [Script.SpendContext.amount, at_, value, fetchRegs]
     tools := tools one two
     handlers := handlers one two
     verify := verify one two
@@ -237,12 +255,28 @@ theorem programEntry {cost : Nat} (few : 0 < wit.count.val) (enough : cost ≤ 0
     depths := depths
     deep := by decide
     services := services.1
-    concats := (services (unlocking := []) (locking := []) (wit := .none)).2
-    later := fun vm pair main alt s ret => by
-      obtain ⟨_, allocated, -, last, ok⟩ := ret
-      obtain ⟨ready, left⟩ := world one two Spend.parses_nil allocated last ok
-      exact ⟨ready, enough.trans left,
-        GoBump.strict_cached usable.1 (lt_of_lt_of_le (by decide) left)⟩ }
+    concats := (services (unlocking := []) (locking := []) (wit := .none)).2 }
+
+/-- The concrete state meets all assumptions about NewEngine and Execute. -/
+theorem programEntry {cost : Nat} (few : 0 < wit.count.val) (enough : cost ≤ 0x7f0000)
+    (rules : flags.p2sh = true ∧ flags.witness = true) {other : Tx}
+    {coins : List TxOut} (body : other.body = stripped op digest wit)
+    (amount : ∃ out, coins[0]? = some out ∧ out.value = 5000) :
+    ProgramEntry access Live Input respond arena.strict
+      (hashes [] (program op digest) (supplied op digest wit)) silent silent
+      0x10000 0x1000 64 0x1000 32 0x1000 0x1000 op wit.count
+      cost (segwitMem op digest wit) (segwitRegs op flags)
+      old 0x10000 0x40000400 (word wit.count) (arguments none_short (program_short size range))
+        digest flags
+      ⟨coins, 0, other⟩ where
+  toProgramBase := programBase size range wit few rules body amount
+  bare := rfl
+  later vm pair main alt s ret := by
+    obtain ⟨_, allocated, -, last, ok⟩ := ret
+    obtain ⟨ready, left⟩ := world none_short (program_short size range) Spend.parses_nil allocated
+      last ok
+    exact ⟨ready, enough.trans left,
+      GoBump.strict_cached usable.1 (lt_of_lt_of_le (by decide) left)⟩
 
 /-- The inputs of the transaction. -/
 theorem inputs_eq : (stripped op digest wit).inputs.val =

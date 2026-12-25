@@ -134,6 +134,7 @@ theorem BuildTools.carry (h : BuildTools p lib H depth I m e fee most) (sub : �
       texts := fun t mem => moved (hash.texts t mem) sub same
       constants := fun t mem => held (hash.constants t mem) sub same
       types := fun k => held (hash.types k) sub same
+      wire := hash.wire.widen sub same
       deep := deep }, fun t mem => moved (texts t mem) sub same, held table sub same, annex,
       schnorr, ⟨quiet.1.mono fun x h => ⟨h.1, sub x h.2⟩, ?_⟩⟩,
     ⟨fun t mem => moved (parse t mem) sub same, held type sub same, schnorr', errors⟩,

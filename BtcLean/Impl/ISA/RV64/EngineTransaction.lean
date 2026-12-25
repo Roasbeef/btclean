@@ -53,7 +53,7 @@ theorem copyTransaction (env : Setup p live sp m) (src : Transaction p live sp t
     (slot : readLE heap (sp + 232) 8 = tx) (top : r 2 = sp) (dst : r 11 = vm + 8) :
     CheckedArrives p ⟨btcdRV64NewEngineBase + 1476, r, heap⟩ (fun t =>
       t.pc = btcdRV64NewEngineBase + 1542 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
-      t.mem = txCopy m heap vm tx) := by
+      t.mem = txCopy m heap vm tx ∧ t.regs 10 = tx) := by
   have ready := env.after keep
   have mapped := ready.engine.1
   have ex := ready.engine.2.1
@@ -75,7 +75,7 @@ theorem copyTransaction (env : Setup p live sp m) (src : Transaction p live sp t
     refine ⟨Spend.rvSlot src.1 src.2.1 (by decide) (by decide) (by decide), ?_⟩
     rw [source src keep stores sep (by decide)]
   refine ⟨Spend.rvSlot engine.2.1 engine.2.2.1 (by decide) (by decide) (by decide), ?_⟩
-  exact ⟨_, .refl, rfl, top, rfl, by simp [txCopy]⟩
+  exact ⟨_, .refl, rfl, top, rfl, by simp [txCopy], rfl⟩
 
 /-- The constructor reloads the original input index and the engine
 pointer from their saved slots and stores the index at offset 72. -/
@@ -87,12 +87,13 @@ theorem installIndex (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine he
     (index : readLE heap (sp + 240) 8 = idx) :
     CheckedArrives p ⟨btcdRV64NewEngineBase + 1542, r, heap⟩ (fun t =>
       t.pc = btcdRV64NewEngineBase + 1550 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
-      t.regs 5 = vm ∧ t.mem = storeLE 8 heap (vm + 72) idx) := by
+      t.regs 5 = vm ∧ t.mem = storeLE 8 heap (vm + 72) idx ∧ t.regs 10 = r 10 ∧
+      t.regs 11 = idx) := by
   rv_block mapped
   simp only [top, slot, index]
   iterate 2 refine ⟨Spend.rvSlot read aligned (by decide) (by decide) (by decide), ?_⟩
   refine ⟨Spend.rvSlot write align (by decide) (by decide) (by decide), ?_⟩
-  exact ⟨_, .refl, rfl, top, rfl, rfl, rfl⟩
+  exact ⟨_, .refl, rfl, top, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The transaction copy is confined to the engine. -/
 theorem txCopy_framed (m heap : Memory) (vm tx : Word) :

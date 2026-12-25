@@ -35,10 +35,6 @@ theorem busy_stage (left : room ≤ arena.strict.room m) : Stage (Busy m) room m
 /-- What the arena holds is busy. -/
 theorem Stage.busy (h : Stage K room m) (x : Word) (k : K x) : Busy m x := ⟨h.live x k, h.user x k⟩
 
-/-- Less room can be claimed. -/
-theorem Stage.less (h : Stage K room m) (le : more ≤ room) : Stage K more m :=
-  ⟨h.live, h.user, le.trans h.room⟩
-
 /-- A memory with the same records holds the same objects. -/
 theorem Stage.same (h : Stage K room m) (eq : ∀ x, arena.strict.records x → heap x = m x) :
     Stage K room heap := by

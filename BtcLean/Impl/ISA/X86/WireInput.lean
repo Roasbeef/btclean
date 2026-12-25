@@ -225,7 +225,7 @@ theorem input_run (enter : GoEnter p H depth 64 Input.here btcdAMD64WriteTxInBuf
     (h.lend at_ calls (by decide)) own args (by rw [size]; exact full)
     (by rw [size]; exact script.mono fun _ h => h.1)
     (by rw [size]; exact script.mono fun _ h => h.2)
-    (by rw [size, amount, ← shift]; rfl) (by rw [size]; exact small)
+    (by rw [size, amount, ← shift]; rfl)
     (by rw [size, List.length_append, six]; omega)).bind fun x wrote => ?_
   have h := h.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)
   refine Served.block (Input.sequence (v := (TxRead.input start row).sequence) h code user some'

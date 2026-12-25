@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.MultisigHead
 import BtcLean.Impl.ISA.RV64.MultisigKept
 import BtcLean.Impl.ISA.MultisigTurn
 import BtcLean.Impl.ISA.RV64.MultisigWalk
+import BtcLean.Impl.ISA.RV64.SegwitDigest
 
 /-!
   # The ways out of one pass of the walk of btcd's RV64 opcodeCheckMultiSig
@@ -24,9 +25,16 @@ open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
+/-- What the signature hash over a script code of `size` bytes takes from the
+heap at most. -/
+def digestCost (H : GoHeap) (S : Service) (wireFee : Nat) (c : Call) (size : Nat)
+    (start : Memory) : Nat :=
+  if c.witness then SegwitHash.cost H wireFee else Legacy.callCost H S size start (c.vm + 8)
+
 /-- What one pass takes from the heap at most. -/
-def passCost (H : GoHeap) (S V : Service) (c : Call) (size : Nat) (start : Memory) : Nat :=
-  H.charge 24 + 3 * V.fee + Legacy.callCost H S size start (c.vm + 8)
+def passCost (H : GoHeap) (S V : Service) (wireFee : Nat) (c : Call) (size : Nat)
+    (start : Memory) : Nat :=
+  H.charge 24 + 3 * V.fee + digestCost H S wireFee c size start
 
 /-- The frame words of one pass. -/
 def passWords (c : Call) (keys sigs src : Word) (cap size i j : Nat) : List (Nat × Word) :=

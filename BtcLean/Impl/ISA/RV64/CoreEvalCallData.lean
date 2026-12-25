@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.Cells
-import BtcLean.Impl.ISA.Spend.CheckSigRule
 import BtcLean.Impl.ISA.RV64.CoreCallSite
 import BtcLean.Impl.ISA.RV64.CoreEvalCode
+import BtcLean.Impl.ISA.Spend.CheckSigRule
 import BtcLean.Script.Interpreter.ConditionStack
 
 /-!

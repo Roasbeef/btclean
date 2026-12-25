@@ -92,9 +92,9 @@ theorem refuse (code : Linked p I start addText)
   rv_window text ex
   simp only [show s.regs 10 &&& 255 = 0 from at_]
   rw [ite_eq_left (by decide)]
-  error_step h seat text ex code 992
-  error_step h seat text ex code 1000
-  error_step h seat text ex code 1008
+  rv_error_step h seat text ex code 992
+  rv_error_step h seat text ex code 1000
+  rv_error_step h seat text ex code 1008
   rv_window text ex
   simp only [h.stack]
   exact ⟨_, .refl, ⟨by change _ + _ = _; decide, h.stack, h.thread, seat⟩,

@@ -37,7 +37,7 @@ def Grows (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat) : Prop :=
     Source p H ⟨s.regs 4, depth, 48⟩ s.mem (s.regs 0) 48 →
     H.charge 96 ≤ H.room s.mem →
     Answers lib s fun t => Back s t ∧ t.regs 3 = word 3 ∧ t.regs 1 = word 4 ∧
-      New p H (t.regs 0) 96 s.mem t.mem ∧
+      New p H (t.regs 0) 96 s.mem t.mem ∧ (t.regs 0).toNat % 8 = 0 ∧
       (∀ i, i < 48 → t.mem (t.regs 0 + word i) = s.mem (s.regs 0 + word i)) ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 40)] (H.charge 96) s.mem t.mem
 
@@ -61,6 +61,7 @@ theorem grow_call (grows : Grows p lib H d)
       Kept p H L sp g depth I start first l (cost + H.charge 96) t.mem →
       t.regs 3 = word 3 → t.regs 1 = word 4 →
       GoOwned p H ⟨sp, depth, L.top⟩ I (t.regs 0) 96 t.mem → New p H (t.regs 0) 96 first t.mem →
+      (t.regs 0).toNat % 8 = 0 →
       (∀ i, i < 48 → t.mem (t.regs 0 + word i) = m (old + word i)) →
       Served p lib post t) : Served p lib post u := by
   subst at0
@@ -71,9 +72,9 @@ theorem grow_call (grows : Grows p lib H d)
     type (desc.now (at_.frame h.frame some')) desc.1 (h.passes at_ deep slots source) (by
       have := h.effect.grown.room
       have := hidden.grown.room
-      omega)).run fun t ⟨back, t3, t1, new, copy, effect⟩ => ?_
+      omega)).run fun t ⟨back, t3, t1, new, even, copy, effect⟩ => ?_
   refine next t (at_.back back) (h.called at_ some' effect avoid fits) t3 t1
-    (new.owned (at_.frame h.frame some')) (new.before (h.effect.grown.trans hidden.grown))
+    (new.owned (at_.frame h.frame some')) (new.before (h.effect.grown.trans hidden.grown)) even
     fun i lt => (copy i lt).trans ?_
   exact (h.rebase.entered at_ some').same source i lt
 

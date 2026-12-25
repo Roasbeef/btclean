@@ -73,7 +73,7 @@ private theorem fed (sink : GoSink p A.strict ⟨s.regs 2, depth, top⟩ I d msg
 
 /-- The wire writers append to the digest. -/
 theorem wire : WireCalls p (library A) A.strict depth fee where
-  script I start msg input s e _ sink fits _ _ _ _ _ actual _ := by
+  script I start msg input s e table sink fits _ _ _ _ _ actual _ := by
     have size := CompactSize.encode_length_le (UInt64.ofNat input.length)
     obtain ⟨kept, stream, effect⟩ := fed (input := Script.Sighash.serializeScriptCode input) sink
       (by rw [Script.Sighash.serializeScriptCode, List.length_append]; omega)
@@ -84,8 +84,8 @@ theorem wire : WireCalls p (library A) A.strict depth fee where
     dsimp only
     rw [e.pc]
     iterate 17 rw [ite_eq_right (by decide)]
-    rw [ite_eq_left rfl, actual]
-  output I start msg s e _ sink fits _ _ _ _ _ _ _ _ := by
+    rw [ite_eq_left rfl, ite_eq_left table.2, actual]
+  output I start msg s e table sink fits _ _ _ _ _ _ _ _ := by
     obtain ⟨kept, stream, effect⟩ := fed (input := Serialize.Codec.encode
       (Spend.TxRead.output s.mem (s.regs 14))) sink (by
         have := output_size s.mem (s.regs 14)
@@ -97,7 +97,7 @@ theorem wire : WireCalls p (library A) A.strict depth fee where
     dsimp only
     rw [e.pc]
     iterate 18 rw [ite_eq_right (by decide)]
-    rw [ite_eq_left rfl]
+    rw [ite_eq_left rfl, ite_eq_left table.2]
 
 /-- newobject returns three bytes. -/
 theorem header (u : Usable p A) : MakesHeader p (library A) A.strict depth := by

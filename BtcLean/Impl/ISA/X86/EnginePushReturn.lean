@@ -56,7 +56,7 @@ theorem AtPush.run (env : Setup p live sp m)
     (free : StackClearAt true live sp)
     (apart : DisjointRead (child sp) 248 vm 440)
     (ctx : ParseInput p live m sp (r 14) script cap sig)
-    (bound : sig.length ≤ 10000) (valid : Script.isPushOnly sig = true) :
+    (bound : sig.length < 2 ^ 31) (valid : Script.isPushOnly sig = true) :
     Returns p s (AfterPush p live sp fs vm m r script (word sig.length) cap) := by
   obtain ⟨pc, rs, f, mem, tls⟩ := s
   obtain ⟨addr, top, base, thread, seg, lo, hi, ptr, length, capacity,

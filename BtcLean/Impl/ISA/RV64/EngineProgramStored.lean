@@ -41,9 +41,9 @@ theorem stored_framed (m : Memory) (vm ver ptr n k : Word) :
   exact fun _ _ _ => rfl
 
 /-- The three stores after the output lookup stay within the engine. -/
-theorem withoutOutputs_framed (m : Memory) (vm : Word) :
-    Framed m (withoutOutputs m vm) vm 440 := by
-  unfold withoutOutputs
+theorem withOutputs_framed (m : Memory) (vm q len cap : Word) :
+    Framed m (withOutputs m vm q len cap) vm 440 := by
+  unfold withOutputs
   iterate 3
     apply Framed.write
     · decide
@@ -56,8 +56,8 @@ theorem EngineBytes.stored (h : EngineBytes vm model heap) (ver ptr n k : Word) 
   (((h.store _ _ _).store _ _ _).store _ _ _).store _ _ _
 
 /-- The lookup result has the same effect on the engine and its model. -/
-theorem EngineBytes.withoutOutputs (h : EngineBytes vm model heap) :
-    EngineBytes vm (withoutOutputs model vm) (withoutOutputs heap vm) :=
+theorem EngineBytes.withOutputs (h : EngineBytes vm model heap) (q len cap : Word) :
+    EngineBytes vm (withOutputs model vm q len cap) (withOutputs heap vm q len cap) :=
   ((h.store _ _ _).store _ _ _).store _ _ _
 
 /-- A call that writes only below the constructor and to its outgoing argument

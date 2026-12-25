@@ -56,6 +56,9 @@ structure Given (j : Job) (v : Visit) (m : Memory) : Prop where
   nested : v.st.conditions.length ≤ v.st.opcodePosition
   /-- The script after the last executed OP_CODESEPARATOR parses. -/
   parses : Spend.Parses (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter)))
+  /-- The script after that OP_CODESEPARATOR contains the running opcode. -/
+  running : ∃ t ∈ Script.Token.readAll
+    (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))), t.opcode = v.op
   /-- The rules of the current script. -/
   mode : Mode m j.pl v.op j.ctx.sigVersion
   /-- btcd has rejected the disabled opcodes before. -/

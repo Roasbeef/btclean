@@ -38,7 +38,7 @@ def ExecuteEnds (off : Nat) : Prop :=
       u.regs 0 = btcdAMD64ErrorITabBase ∧ u.mem = s.mem
 
 /-- Decode the stores of an error block. -/
-macro "execute_fill" : tactic => `(tactic| (
+macro (name := executeFill) "execute_fill" : tactic => `(tactic| (
   intro p H sp g link depth cost I start first s linked user deep h run
   have ex := linked.1
   have text := linked.now h.frame
@@ -63,7 +63,7 @@ macro "execute_fill" : tactic => `(tactic| (
     rfl, rfl⟩))
 
 /-- Decode a block that joins the name of the opcode to a message. -/
-macro "execute_ask" : tactic => `(tactic| (
+macro (name := executeAsk) "execute_ask" : tactic => `(tactic| (
   intro p H sp g link op depth cost I start first s linked user deep h run at_ name size
   have ex := linked.1
   have text := linked.now h.frame
@@ -76,7 +76,7 @@ macro "execute_ask" : tactic => `(tactic| (
     rfl, rfl, rfl, rfl⟩))
 
 /-- Decode the return of an error. -/
-macro "execute_end" : tactic => `(tactic| (
+macro (name := executeEnd) "execute_end" : tactic => `(tactic| (
   intro p H sp g link depth cost I start first s linked user canonical h run
   have ex := linked.1
   have text := linked.now h.frame

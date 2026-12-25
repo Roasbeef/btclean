@@ -217,7 +217,7 @@ macro "copy_taken " part:ident code:ident off:num stop:num : tactic => `(tactic|
 
 /-- The stores to the vector and the start of the copy. The last two numbers
 count the blocks after the stores for a short and for a long element. -/
-macro "save_hold " part:ident code:ident off:num few:num more:num : tactic => `(tactic| (
+macro "rv_save_hold " part:ident code:ident off:num few:num more:num : tactic => `(tactic| (
   intro p E out src ptr b count total cap len r m at_ lt short body begin_ end_ hold regs block
   simp only [Regs, List.forall_mem_cons] at regs
   have r2 := hold.all.1

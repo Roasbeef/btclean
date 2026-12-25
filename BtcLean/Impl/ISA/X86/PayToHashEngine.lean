@@ -21,12 +21,27 @@ open BtcLean.Impl.ISA.Segwit (Fields Avoid Holds)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.OpCheckSig (Items)
 
+/-- The parts of the engine that Step writes between two scripts: the list of
+scripts with its indices, the last OP_CODESEPARATOR, the tokenizer with the
+saved stack, the length of the main stack and the number of counted opcodes. -/
+def engineParts : List (Nat × Nat) := [(128, 40), (168, 8), (176, 112), (296, 8), (376, 8)]
+
+/-- A field lies in one of these parts. -/
+def covered (off k : Nat) : Bool :=
+  engineParts.any fun q => decide (q.1 ≤ off) && decide (off + k ≤ q.1 + q.2)
+
+/-- The addresses of these parts. -/
+abbrev movedWords (vm : Word) : List (Word × Nat) :=
+  [(vm + 128, 40), (vm + 168, 8), (vm + 176, 112), (vm + 296, 8), (vm + 376, 8)]
+
 /-- The engine and the array of its main stack, with the fields `E` of the
-engine. The proof may change both objects. -/
+engine. The proof may change the array and some parts of the engine. -/
 structure Engine (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Prop) (m : Memory)
     (vm main : Word) (E : Fields) : Prop where
-  /-- The engine. -/
-  own : GoOwned p H a I vm 440 m
+  /-- The engine can be read. -/
+  whole : Source p H a m vm 440
+  /-- The parts that change. -/
+  own : ∀ r ∈ movedWords vm, GoOwned p H a I r.1 r.2 m
   /-- The array of the main stack. -/
   table : GoOwned p H a I main (24 * 1003) m
   /-- The two objects are different. -/
@@ -37,7 +52,7 @@ structure Engine (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Pr
   inside : ∀ q ∈ E, q.1 + q.2.1 ≤ 440
 
 /-- The two objects that the end of a script changes. -/
-abbrev engineWrites (vm main : Word) : List (Word × Nat) := [(vm, 440), (main, 24 * 1003)]
+abbrev engineWrites (vm main : Word) : List (Word × Nat) := movedWords vm ++ [(main, 24 * 1003)]
 
 variable {p : Permissions} {H : GoHeap} {L : Layout} {sp g vm main base pc fs v x a : Word}
   {depth cost more n off k d top : Nat} {I J : Word → Prop} {start first m heap : Memory}
@@ -75,6 +90,21 @@ theorem part_owned {o : Word} {size : Nat} (own : GoOwned p H A I o size m)
     rw [eq, BitVec.toNat_add, BitVec.toNat_ofNat] at out
     omega
 
+/-- A field lies in a part that changes. -/
+theorem covered_part (h : covered off k = true) :
+    ∃ r ∈ movedWords vm, ∃ j, vm + word off = r.1 + word j ∧ j + k ≤ r.2 := by
+  simp only [covered, engineParts, List.any_cons, List.any_nil, Bool.or_eq_true, Bool.and_eq_true,
+    decide_eq_true_eq, Bool.false_eq_true, or_false] at h
+  have at_ (b : Nat) (le : b ≤ off) : vm + word off = vm + word b + word (off - b) := by
+    rw [BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add, Nat.add_sub_cancel' le]
+  rcases h with h | h | h | h | h
+  · exact ⟨_, .head _, _, at_ _ h.1, by dsimp only at *; omega⟩
+  · exact ⟨_, .tail _ (.head _), _, at_ _ h.1, by dsimp only at *; omega⟩
+  · exact ⟨_, .tail _ (.tail _ (.head _)), _, at_ _ h.1, by dsimp only at *; omega⟩
+  · exact ⟨_, .tail _ (.tail _ (.tail _ (.head _))), _, at_ _ h.1, by dsimp only at *; omega⟩
+  · exact ⟨_, .tail _ (.tail _ (.tail _ (.tail _ (.head _)))), _, at_ _ h.1,
+      by dsimp only at *; omega⟩
+
 /-- The list entry of the changed field gets the new value. -/
 def replaced (off k : Nat) (x : Word) (q : Nat × Nat × Word) : Nat × Nat × Word :=
   if q.1 = off then (off, k, x) else q
@@ -84,6 +114,24 @@ def spares (off k : Nat) (E : Fields) : Bool :=
   E.all fun q => decide (q.1 = off) || decide (q.1 + q.2.1 ≤ off) || decide (off + k ≤ q.1)
 
 namespace Engine
+
+/-- If the proof may change the whole engine, then it may change these parts. -/
+theorem of_whole (own : GoOwned p H A I vm 440 m) (table : GoOwned p H A I main (24 * 1003) m)
+    (apart : DisjointRead main (24 * 1003) vm 440) (fields : Holds m vm E)
+    (inside : ∀ q ∈ E, q.1 + q.2.1 ≤ 440) : Engine p H A I m vm main E where
+  whole := ⟨own.read, own.safe, own.off⟩
+  own r mem := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl | rfl | rfl
+    · exact part_owned own 128 40 (by decide)
+    · exact part_owned own 168 8 (by decide)
+    · exact part_owned own 176 112 (by decide)
+    · exact part_owned own 296 8 (by decide)
+    · exact part_owned own 376 8 (by decide)
+  table := table
+  apart := apart
+  fields := fields
+  inside := inside
 
 /-- Fewer known fields. -/
 theorem forget (h : Engine p H A I m vm main E) (sub : ∀ q ∈ F, q ∈ E) :
@@ -99,18 +147,38 @@ theorem holds (h : Engine p H A I m vm main E) (q : Nat × Nat × Word) (mem : q
 /-- A field can be read. -/
 theorem get (h : Engine p H A I m vm main E) (user : Canonical p) (off k : Nat)
     (fits : off + k ≤ 440) : UserSpan p.readable (vm + word off) k :=
-  user.read (h.own.read.field off k fits)
+  user.read (h.whole.1.field off k fits)
 
 /-- A field is a slice for a callee. -/
 theorem source (h : Engine p H A I m vm main E) (off k : Nat) (fits : off + k ≤ 440) :
     Source p H A m (vm + word off) k :=
-  ⟨h.own.read.field off k fits, h.own.safe.field off k fits, h.own.off.field off k fits⟩
+  ⟨h.whole.1.field off k fits, h.whole.2.1.field off k fits, h.whole.2.2.field off k fits⟩
+
+/-- A part that the proof may change. -/
+theorem part (h : Engine p H A I m vm main E) (off k : Nat) (inner : covered off k = true) :
+    GoOwned p H A I (vm + word off) k m := by
+  obtain ⟨r, mem, j, eq, fits⟩ := covered_part (vm := vm) inner
+  rw [eq]
+  exact part_owned (h.own r mem) j k fits
+
+/-- An object that lies apart from the whole engine lies apart from its parts. -/
+theorem _root_.BtcLean.Impl.ISA.X86.PayToHash.moved_clear {o : Word} {n : Nat}
+    (apart : DisjointRead vm 440 o n) : Clear (movedWords vm) o n := by
+  intro r mem
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl | rfl
+  · exact apart.storeField 128 40 (by decide)
+  · exact apart.storeField 168 8 (by decide)
+  · exact apart.storeField 176 112 (by decide)
+  · exact apart.storeField 296 8 (by decide)
+  · exact apart.storeField 376 8 (by decide)
 
 /-- An effect that spares the known fields. -/
 theorem after {C : GoAssert} (h : Engine p H A I m vm main E)
     (e : GoEffect p C H A.sp rs cost m heap)
     (clear : ∀ q ∈ E, Clear rs (vm + word q.1) q.2.1) : Engine p H A I heap vm main E where
-  own := h.own.after e.grown
+  whole := ⟨h.whole.1, h.whole.2.1.mono fun _ s => s.grown e.grown, h.whole.2.2⟩
+  own r mem := (h.own r mem).after e.grown
   table := h.table.after e.grown
   apart := h.apart
   fields q mem := (e.read (h.source q.1 q.2.1 (h.inside q mem)).2.1 (clear q mem)).trans
@@ -128,7 +196,9 @@ theorem callee (h : Engine p H A I m vm main E) (frame : GoFrame p H A g J start
     (deep : k + d ≤ A.depth) (fits : top ≤ k + A.top) :
     Engine p H (A.callee k d top) I m vm main E :=
   { h with
-    own := h.own.callee frame deep fits
+    whole := ⟨h.whole.1, h.whole.2.1.mono fun _ s => frame.held.safe s (by omega),
+      h.whole.2.2.mono fun _ s => frame.held.off_callee s deep fits⟩
+    own := fun r mem => (h.own r mem).callee frame deep fits
     table := h.table.callee frame deep fits }
 
 /-- An effect on one known field. -/
@@ -137,7 +207,8 @@ theorem change {C : GoAssert} (h : Engine p H A I m vm main E)
     (value : readLE heap (vm + word off) k = x)
     (clear : ∀ q ∈ E, q.1 ≠ off → Clear rs (vm + word q.1) q.2.1)
     (same : F = E.map (replaced off k x)) : Engine p H A I heap vm main F where
-  own := h.own.after e.grown
+  whole := ⟨h.whole.1, h.whole.2.1.mono fun _ s => s.grown e.grown, h.whole.2.2⟩
+  own r mem := (h.own r mem).after e.grown
   table := h.table.after e.grown
   apart := h.apart
   fields q mem := by
@@ -159,7 +230,7 @@ theorem change {C : GoAssert} (h : Engine p H A I m vm main E)
 
 /-- A block stores to a field of the engine. -/
 theorem write (user : Canonical p)
-    (h : Engine p H ⟨sp, depth, L.top⟩ I m vm main E) (mine : (vm, 440) ∈ rs)
+    (h : Engine p H ⟨sp, depth, L.top⟩ I m vm main E) (mine : ∀ r ∈ movedWords vm, r ∈ rs)
     (b : Stage p H L rs sp g depth I start first l cost m)
     (text : Linked p I start (base, code)) (off k : Nat) (F : Fields)
     (same : F = E.map (replaced off k x)) (free : spares off k E = true) (fits : off + k ≤ 440)
@@ -167,12 +238,14 @@ theorem write (user : Canonical p)
     (run : ∀ q, q = storeLE k m (vm + word off) v →
       Stage p H L rs sp g depth I start first l cost q →
       Engine p H ⟨sp, depth, L.top⟩ I q vm main F →
-      Mapped base code q → CheckedArrives p ⟨pc, r, f, q, fs⟩ post) :
+      Mapped base code q → CheckedArrives p ⟨pc, r, f, q, fs⟩ post)
+    (inner : covered off k = true := by decide) :
     UserSpan p.writable (vm + word off) k ∧
       CheckedArrives p ⟨pc, r, f, storeLE k m (vm + word off) v, fs⟩ post := by
-  refine b.store user text h.own mine off k rfl fits fun q eq b _ text => ?_
+  obtain ⟨o, mem, j, at_, within⟩ := covered_part (vm := vm) inner
+  refine b.store user text (h.own o mem) (mine o mem) j k at_ within fun q eq b _ text => ?_
   have e : GoEffect p writerAssert H sp [(vm + word off, k)] 0 m q :=
-    (part_owned h.own off k fits).own (List.mem_singleton_self _) (by
+    (h.part off k inner).own (List.mem_singleton_self _) (by
       rw [eq]
       exact .store (off := 0) (List.mem_singleton_self _) (by omega) (BitVec.add_zero _).symm _ _)
   refine run q eq b (h.change e off k fits (by rw [eq]; exact value m) (fun q' mem ne r' one => ?_)
@@ -187,7 +260,7 @@ theorem write (user : Canonical p)
 theorem items (h : Engine p H A I m vm main E) (table : (288, 8, main) ∈ E)
     (limit : (304, 8, word 1003) ∈ E) (room : n < 1003) : Items p H A I m vm main n 1003 where
   table := ⟨h.source 288 8 (by decide), h.holds _ table⟩
-  count := part_owned h.own 296 8 (by decide)
+  count := h.part 296 8 (by decide)
   limit := ⟨h.source 304 8 (by decide), h.holds _ limit⟩
   room := room
   small := by decide

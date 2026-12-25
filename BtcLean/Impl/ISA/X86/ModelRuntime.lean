@@ -54,6 +54,12 @@ theorem frozen_used (run : CheckedTrace permissions s t) : arena.used t.mem = ar
   unfold GoBump.used
   rw [show arena.slot = counter from rfl, same]
 
+/-- A valid cache stays valid while the program runs. -/
+theorem cached_frozen (run : CheckedTrace permissions s t)
+    (h : writerAssert.Cached permissions arena.heap s.mem) :
+    writerAssert.Cached permissions arena.heap t.mem :=
+  h.same fun x mine => frozen run (by have := records mine; omega)
+
 /-- The bytes in use when the counter is `k`, apart from the records. -/
 def Busy (k : Nat) (x : Word) : Prop :=
   (x.toNat < 0x4000000 + 8 * k ∨ 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat) ∧ ¬arena.Record x

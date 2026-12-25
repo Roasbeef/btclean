@@ -36,6 +36,6 @@ theorem twoDupFreeA : FreeEnter (fun E _ _ => Reach E 8078 [(20, third)]) 3884 8
 
 /-- The jump to the count of the elements. -/
 theorem twoDupFreed : FreeBack 8098 3884 [(20, third)] := by
-  free_back freeSlice freeCode 34
+  rv_free_back freeSlice freeCode 34
 
 end BtcLean.Impl.ISA.RV64.CoreEval

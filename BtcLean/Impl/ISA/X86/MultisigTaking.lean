@@ -19,17 +19,16 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 abbrev fixedWords (c : Call) : Fields :=
   [(216, 8, word c.keys.length), (336, 8, c.vm + 288), (632, 8, c.vm), (592, 8, c.back)]
 
-/-- The head of the loop after `i` keys. -/
+/-- The head of the loop after `i` keys, with `left` items on the main stack. -/
 structure Taking (p : Permissions) (H : GoHeap) (I : Word → Prop) (sp : Word) (depth : Nat)
-    (c : Call) (start first : Memory) (table : Word) (cost i : Nat) (s : State) : Prop where
+    (c : Call) (start first : Memory) (table : Word) (cost left i : Nat) (s : State) : Prop where
   /-- Execution is at the head of the loop. -/
   run : Runs (here + 644) sp c.thread s
   /-- The registers of the loop. -/
   regs : TakingRegs c.vm table c.keys.length i s.regs
   /-- The facts between two steps. -/
-  paused : Paused p H I sp depth c start first
-    (c.below + (c.sigs.length + 2 + (c.keys.length - i))) (c.ops + c.keys.length) cost
-    (fixedWords c) s.mem
+  paused : Paused p H I sp depth c start first left (c.ops + c.keys.length) cost (fixedWords c)
+    s.mem
   /-- The table belongs to the opcode. -/
   block : Block p H I sp c.vm depth table (24 * c.keys.length) s.mem
   /-- The opcode got it after its entry, or it is a buffer of the frame. -/

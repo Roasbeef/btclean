@@ -128,7 +128,7 @@ theorem input_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTxI
     (by rw [w15, size]; exact full) (w16.trans k120) (w17.trans k128) (w8.trans k136)
     (by rw [size]; exact script.mono fun _ h => h.1)
     (by rw [size]; exact script.mono fun _ h => h.2)
-    (by rw [size, amount, ← shift]; rfl) (by rw [size]; exact small)
+    (by rw [size, amount, ← shift]; rfl)
     (by rw [size, List.length_append, six]; omega)).bind fun x wrote' => ?_
   have keep' {off : Nat} (high : 64 ≤ off) (fits : off + 8 ≤ 144) :=
     desk.keep wrote' wm (off := off) (l := 8) (by omega) fits

@@ -32,7 +32,7 @@ def desk : Word := 0x20100000
 
 /-- The memory at the first instruction of the opcode. -/
 def called (unlocking script : List UInt8) (c : Call) (cur : Cursor) (flags : Script.Flags) :
-    Memory := scene (mem unlocking script) tx c cur flags 0 script.length
+    Memory := scene (mem unlocking script .none) tx c cur flags 0 script.length
 
 /-- The inputs of the opcode: those of the P2SH theorems, and the engine without
 the two words that the opcode writes. -/
@@ -43,12 +43,12 @@ def Given (x : Word) : Prop :=
 
 /-- The first memory of the example is still there. -/
 theorem called_same (h : Input x) :
-    called unlocking script c cur flags x = mem unlocking script x :=
+    called unlocking script c cur flags x = mem unlocking script .none x :=
   scene_low (by unfold Input at h; omega)
 
 /-- The records of the runtime are still there. -/
 theorem called_record (h : arena.strict.records x) :
-    called unlocking script c cur flags x = mem unlocking script x :=
+    called unlocking script c cur flags x = mem unlocking script .none x :=
   scene_low (by have := record_cells h; omega)
 
 /-- A range of the engine is an input unless it touches one of the two words. -/

@@ -139,7 +139,8 @@ theorem plan_grow (pc : s.pc = btcdRV64GrowSliceBase)
   dsimp only
   rw [pc]
   iterate 4 rw [ite_eq_right (by decide)]
-  rw [ite_eq_left rfl, type, ite_eq_right (by decide)]
+  rw [ite_eq_left rfl, type]
+  iterate 2 rw [ite_eq_right (by decide)]
 
 /-- The bytes of two joined strings. -/
 def joined (s : State) (i : Nat) : BitVec 8 :=

@@ -139,7 +139,7 @@ theorem bytes_run
     (args : Bytes.Args w b src cap input.length s) (enough : input.length ≤ cap.toNat)
     (read : Span p.readable src input.length) (fixed : Span I src input.length)
     (bytes : ShaReply.argument start src (word input.length) = input)
-    (small : input.length < 2 ^ 32) (short : msg.length + input.length + 5 < 2 ^ 61) :
+    (short : msg.length + input.length + 9 < 2 ^ 61) :
     Served p lib (Wrote p H w 72 0
       (msg ++ CompactSize.encode (UInt64.ofNat input.length) ++ input) s) s := by
   have user := needs.user
@@ -149,14 +149,14 @@ theorem bytes_run
   have inner := needs.code (btcdAMD64WriteVarIntBufBase, btcdAMD64WriteVarIntBuf)
     (by simp [texts])
   have some' : 8 ≤ 56 + d := by omega
-  have count := count_length small
+  have count := count_most (n := input.length) (by omega)
   obtain ⟨sp, run, bench, close⟩ := Bench.seat (L := Bytes.layout) (d := 56 + d) enter desk
     (show 64 + (56 + d) ≤ depth by omega) (by decide)
   refine Served.block (Bytes.begin bench code user some' run args)
     fun t ⟨m, h, at_, args⟩ => ?_
   have calls : 8 + (48 + d) ≤ 56 + d := by omega
   refine (compact_run (at_.enter h.kept.frame inner calls (by decide) (by decide)) needs le_rfl
-    (h.lend at_ calls (by decide)) own args small (by omega)).bind fun u wrote => ?_
+    (h.lend at_ calls (by decide)) own args (by omega) (by omega)).bind fun u wrote => ?_
   have h := h.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)
   refine Served.block (Bytes.payload h code user some' (at_.back wrote.1) wrote.2.1)
     fun v ⟨at_, v0, v3, v1, v7⟩ => ?_

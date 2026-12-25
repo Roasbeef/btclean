@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.X86.BuildWitnessLayout
   Checked claims:
   * The call supplies the exact locking pointer, length and
     capacity, preserving both saved words and the witness byte.
+  * Both script slices stay in the argument slots.
 -/
 
 namespace BtcLean.Impl.ISA.X86.BuildWitness
@@ -64,17 +65,23 @@ def ToCheckWith (b : BitVec 8) (m : Memory) (sp fs : Word) (r : Nat → Word) (s
   readLE s.mem (sp + 88) 8 = r 5 ∧ readLE s.mem (sp + 96) 8 = readLE m (sp + 96) 8 ∧
   readLE s.mem (sp + 104) 8 = r 0 ∧ readLE s.mem (sp + 160) 1 = b.zeroExtend 64
 
+/-- The prologue keeps both script slices in the argument slots of its caller. -/
+def ScriptSlots (m : Memory) (sp : Word) (r : Nat → Word) : Prop :=
+  readLE m (sp + 112) 8 = r 3 ∧ readLE m (sp + 120) 8 = r 1 ∧ readLE m (sp + 128) 8 = r 7 ∧
+  readLE m (sp + 136) 8 = r 6 ∧ readLE m (sp + 144) 8 = r 8 ∧ readLE m (sp + 152) 8 = r 9
+
 /-- For either witness presence byte the linked prologue saves the
-byte and calls IsWitnessProgram with the locking slice intact. -/
-theorem callCheckWith {b : BitVec 8}
+byte and both script slices, and calls IsWitnessProgram with the
+locking slice intact. -/
+theorem callCheckSlots {b : BitVec 8}
     (mapped : Mapped btcdAMD64BuildWitnessProgramBase btcdAMD64BuildWitnessProgram m)
     (ex : UserSpan p.executable btcdAMD64BuildWitnessProgramBase btcdAMD64BuildWitnessProgram.size)
     (write : UserSpan p.writable sp 161) (stack : r 4 = sp + 96)
     (guard : UserSpan p.readable (r 14 + 16) 8)
     (room : (readLE m (r 14 + 16) 8).toNat < (sp + 96).toNat)
     (witness : (r 10).truncate 8 = b) :
-    CheckedArrives p ⟨btcdAMD64BuildWitnessProgramBase, r, f, m, fs⟩
-      (ToCheckWith b m sp fs r) := by
+    CheckedArrives p ⟨btcdAMD64BuildWitnessProgramBase, r, f, m, fs⟩ (fun s =>
+      ToCheckWith b m sp fs r s ∧ ScriptSlots s.mem sp r) := by
   have safe := textAway write ex
   have initial : Framed m m sp 161 := fun _ _ _ => rfl
   x86_block mapped
@@ -97,13 +104,27 @@ theorem callCheckWith {b : BitVec 8}
   · exact Framed.write (by decide) (by assumption)
   intro image framed
   refine ⟨by change btcdAMD64IsWitnessProgramBase.toNat < 2 ^ 47; decide,
-    _, .refl, rfl, BitVec.add_zero _, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, framed, ?_, ?_⟩
+    _, .refl, ⟨rfl, BitVec.add_zero _, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, framed, ?_, ?_⟩, ?_⟩
   · dsimp only
     rw [BitVec.add_zero]
     exact Scan.read_eight ..
-  dsimp only
-  simp (disch := decide) only [BitVec.ofNat_eq_ofNat, DisjointRead.read_field,
-    Scan.read_eight, stored witness, and_self]
+  all_goals
+    dsimp only
+    simp (disch := decide) only [ScriptSlots, BitVec.ofNat_eq_ofNat, DisjointRead.read_field,
+      Scan.read_eight, stored witness, and_self]
+
+/-- For either witness presence byte the linked prologue saves the
+byte and calls IsWitnessProgram with the locking slice intact. -/
+theorem callCheckWith {b : BitVec 8}
+    (mapped : Mapped btcdAMD64BuildWitnessProgramBase btcdAMD64BuildWitnessProgram m)
+    (ex : UserSpan p.executable btcdAMD64BuildWitnessProgramBase btcdAMD64BuildWitnessProgram.size)
+    (write : UserSpan p.writable sp 161) (stack : r 4 = sp + 96)
+    (guard : UserSpan p.readable (r 14 + 16) 8)
+    (room : (readLE m (r 14 + 16) 8).toNat < (sp + 96).toNat)
+    (witness : (r 10).truncate 8 = b) :
+    CheckedArrives p ⟨btcdAMD64BuildWitnessProgramBase, r, f, m, fs⟩ (ToCheckWith b m sp fs r) :=
+  let ⟨s, t, run, call, _⟩ := callCheckSlots mapped ex write stack guard room witness
+  ⟨s, t, run, call⟩
 
 /-- When the witness is nonempty, the saved presence byte is one. -/
 def ToCheck (m : Memory) (sp fs : Word) (r : Nat → Word) (s : State) : Prop :=

@@ -97,7 +97,8 @@ theorem fromBackField (k : Nat) (at_ : head = out + word (24 * count)) (x y : Wo
 /-- Too few elements for a handler that needs more than `k`. The arguments are
 the slices with the code of the test and with the code of the failure, and the
 distance from the first slice to the constant for the number of headers. -/
-macro "few_code " k:num part:ident code:ident fail:ident fcode:ident far:num : tactic => `(tactic| (
+macro "rv_few_code " k:num part:ident code:ident fail:ident fcode:ident far:num :
+    tactic => `(tactic| (
   intro p m E out r count cap b hold few
   obtain ⟨r2, -, -, r9, -, r19, -⟩ := hold.all
   have room := b.room

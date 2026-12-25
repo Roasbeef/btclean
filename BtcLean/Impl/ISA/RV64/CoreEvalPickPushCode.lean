@@ -300,6 +300,6 @@ theorem pickFree : FreeEnter PickFreeing 3884 8880 696#64 [(20, third)] := by
 
 /-- The jump to the count of the elements. -/
 theorem pickFreed : FreeBack 8880 3884 [(20, third)] := by
-  free_back bodySlice bodyCode 138
+  rv_free_back bodySlice bodyCode 138
 
 end BtcLean.Impl.ISA.RV64.CoreEval

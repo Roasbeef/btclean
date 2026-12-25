@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.RV64.ExecuteSerializerOutputsBack
 import BtcLean.Impl.ISA.RV64.ExecuteSerializerOutputsCall
 import BtcLean.Impl.ISA.RV64.ExecuteSerializerOutputsTest
-import BtcLean.Impl.ISA.RV64.WireOutput
 import BtcLean.Impl.ISA.RV64.WireLoop
+import BtcLean.Impl.ISA.RV64.WireOutput
 import BtcLean.Impl.ISA.RV64.WireTx
 import BtcLean.Impl.ISA.Spend.SerializerSize
 
@@ -98,7 +98,7 @@ theorem output_step (at_ : AtOutput p H S link first tx msg j s) (whole : Tx p S
     ⟨vpc, by rw [v1]; decide, v2, by rw [v27, regs]; exact loop.thread, v10.trans args.table,
       v11.trans args.digest⟩ calls deep code v14 (v15.trans args.buffer) (v16.trans args.len)
     (v17.trans args.cap) (whole.spans.output j lt) row_lined (whole.spans.lock j lt)
-    (whole.full.lock j lt) (by omega) (by rw [List.length_append]; omega)).bind
+    (whole.full.lock j lt) (by rw [List.length_append]; omega)).bind
     fun w wrote => ?_
   have keep {off l : Nat} (high : 64 ≤ off) (fits : off + l ≤ 176) :=
     desk.keep wrote vm (off := off) (l := l) (by omega) fits

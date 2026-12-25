@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.LoopOnStack
+import BtcLean.Impl.ISA.HashStack
 import BtcLean.Impl.ISA.RV64.DigestRun
 import BtcLean.Impl.ISA.RV64.HashRoutines
 import BtcLean.Impl.ISA.RV64.HashTwice
@@ -24,7 +24,7 @@ namespace BtcLean.Impl.ISA.RV64.Digest
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Handler
-open BtcLean.Impl.ISA.Loop (Given Job Visit OnStack)
+open BtcLean.Impl.ISA.Loop (Given Job Visit)
 open BtcLean.Impl.ISA.RV64.Loop (Runs StackRuns opcodeArgs)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Script BtcLean.Script.Interpreter
@@ -51,33 +51,7 @@ def Known (j : Job) (lib : Library) (type : Word × Array (BitVec 8))
   ∀ v m, Given j v m → HashLinks (ground j v m) lib ∧ Constant j.p v.I m type ∧
     ∀ t ∈ codes, Linked j.p v.I m t
 
-variable {j : Job} {lib : Library} {ctx : Context} {depth fee : Nat}
-
-/-- The rule of a hash opcode only uses the main stack. -/
-theorem hash_rule {hash : List UInt8 → List UInt8} (st : ExecState) :
-    hashTop hash st = (hashStack hash st.stack).map fun s => { st with stack := s } := by
-  unfold hashTop hashStack
-  cases st.stack <;> rfl
-
-/-- OP_RIPEMD160 only uses the main stack. -/
-theorem ripemd160_stack : OnStack ctx 0xa6 fun _ => hashStack Ripemd160.ripemd160 :=
-  ⟨rfl, fun _ _ st => hash_rule st⟩
-
-/-- OP_SHA1 only uses the main stack. -/
-theorem sha1_stack : OnStack ctx 0xa7 fun _ => hashStack Sha1.sha1 :=
-  ⟨rfl, fun _ _ st => hash_rule st⟩
-
-/-- OP_SHA256 only uses the main stack. -/
-theorem sha256_stack : OnStack ctx 0xa8 fun _ => hashStack Sha256.sha256 :=
-  ⟨rfl, fun _ _ st => hash_rule st⟩
-
-/-- OP_HASH160 only uses the main stack. -/
-theorem hash160_stack : OnStack ctx 0xa9 fun _ => hashStack Hash160.hash160 :=
-  ⟨rfl, fun _ _ st => hash_rule st⟩
-
-/-- OP_HASH256 only uses the main stack. -/
-theorem hash256_stack : OnStack ctx 0xaa fun _ => hashStack Sha256.sha256d :=
-  ⟨rfl, fun _ _ st => hash_rule st⟩
+variable {j : Job} {lib : Library} {depth fee : Nat}
 
 /-- The links give what the proof of an opcode function needs. -/
 theorem HashLinks.needs {v : Visit} {m : Memory} {q : DigestLayout} {type entry : Word}

@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.InterpreterCopyCode
-import BtcLean.Impl.ISA.X86.InterpreterDupCopy
 import BtcLean.Impl.ISA.X86.InterpreterDrafted
+import BtcLean.Impl.ISA.X86.InterpreterDupCopy
 
 /-!
   # The copy of one element on x86-64

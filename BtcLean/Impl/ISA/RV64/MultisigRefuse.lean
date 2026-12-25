@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.HandlerNumbers
+import BtcLean.Impl.ISA.MultisigShape
 import BtcLean.Impl.ISA.RV64.MultisigAsks
 import BtcLean.Impl.ISA.RV64.MultisigBegin
 import BtcLean.Impl.ISA.RV64.MultisigBlamed
@@ -22,7 +23,7 @@ namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Script.Interpreter (readNumber)
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item Stock)
+open BtcLean.Impl.ISA.Multisig (Bad Call Item Stock)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -32,13 +33,8 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {I J : W
   {e cost : Nat} {flags : Script.Flags} {script : List UInt8} {start : Memory}
   {recs : List Word} {front rest items : List Item} {s : State}
 
-/-- The top of the stack is no number that satisfies `good`. -/
-def Bad (good : Int → Prop) : List Item → Prop
-  | [] => True
-  | x :: _ => ∀ n, readNumber x.bytes = .ok n → ¬good n
-
 /-- PopInt has returned an error or a bad number. -/
-theorem Bad.popped {good : Int → Prop} (bad : Bad good rest) {G : Handler.Ground} {value err : Word}
+theorem popped_bad {good : Int → Prop} (bad : Bad good rest) {G : Handler.Ground} {value err : Word}
     {heap : Memory} (h : RV64.Popped G rest value err heap) :
     err ≠ 0 ∨ err = 0 ∧ ∃ n, value = BitVec.ofInt 64 n ∧ n.natAbs < 2 ^ 31 ∧ ¬good n := by
   rcases rest with _ | ⟨x, rest⟩
@@ -70,7 +66,7 @@ theorem Paused.refuses
     g1 t10 fun r2 m2 d sp2 g2 paused2 popped => ?_
   rw [Nat.zero_add] at paused2
   have seat := env.seat paused2.frame frame
-  rcases bad.popped popped with failed | ⟨fine, n, value, small, no⟩
+  rcases popped_bad bad popped with failed | ⟨fine, n, value, small, no⟩
   · refine .block (total_failed (r := r2) seat failed) fun t eq => ?_
     subst eq
     exact (paused2.hand env frame hands_total failed sp2 g2 rfl rfl).mono fun t done =>
@@ -150,7 +146,7 @@ theorem Taking.refuses
   refine paused1.asks env frame stock code rfl (by omega) pc2 link2 (by decide) sp2
     (g2.trans (g1.trans thread)) a2 fun r3 m3 d sp3 g3 paused3 popped => ?_
   have seat := env.seat paused3.frame frame
-  rcases bad.popped popped with failed | ⟨fine, n, value, small, no⟩
+  rcases popped_bad bad popped with failed | ⟨fine, n, value, small, no⟩
   · refine .block (need_failed (r := r3) seat failed) fun t eq => ?_
     subst eq
     exact (paused3.hand env frame hands_need failed sp3 g3 rfl rfl).mono fun t done =>

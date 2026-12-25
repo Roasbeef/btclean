@@ -95,20 +95,28 @@ theorem arena_clear (inside : Within q k) : NewEngine.Clear old q k :=
     arena_frame inside (by decide) (by decide)⟩
 
 /-- All four objects are in use after the last allocation of NewEngine. -/
-theorem placed {last : State} (via : ViaStacks access Live respond old vm pair main alt r m s)
+theorem placed_all {last : State}
+    (via : ViaStacks access Live respond old vm pair main alt r m s)
     (path : CheckedTrace access s last) :
-    Within vm 440 ∧ Within pair 48 ∧ Within main (24 * 1003) ∧
-      Stage (withObject (roots Live vm pair) main (24 * 1003)) 0x7f0000 last.mem := by
+    Within vm 440 ∧ Within pair 48 ∧ Within main (24 * 1003) ∧ Stage (withObject
+      (withObject (roots Live vm pair) main (24 * 1003)) alt (24 * 1000)) 0x7f0100 last.mem := by
   obtain ⟨u, v, objects, first, second⟩ := via
   obtain ⟨one, two, stage⟩ := pair_within start objects
   obtain ⟨three, next⟩ := stack_stage stage stack_high first (by decide)
     (by change 8 * ((24 * 1003 + 7) / 8) ≤ _; decide)
   obtain ⟨-, done⟩ := stack_stage next stack_high second (by decide)
     (by change 8 * ((24 * 1000 + 7) / 8) ≤ 0x800000 - 488 - 8 * ((24 * 1003 + 7) / 8); decide)
-  have final := done.run path
-  exact ⟨one, two, three, fun x k => final.live x (.inl k), fun x k => final.user x (.inl k),
-    le_trans (by change _ ≤ 0x800000 - 488 - 8 * ((24 * 1003 + 7) / 8) - 8 * ((24 * 1000 + 7) / 8)
-                 decide) final.room⟩
+  exact ⟨one, two, three, (done.run path).less
+    (by change _ ≤ 0x800000 - 488 - 8 * ((24 * 1003 + 7) / 8) - 8 * ((24 * 1000 + 7) / 8)
+        decide)⟩
+
+/-- The same without the second stack. -/
+theorem placed {last : State} (via : ViaStacks access Live respond old vm pair main alt r m s)
+    (path : CheckedTrace access s last) :
+    Within vm 440 ∧ Within pair 48 ∧ Within main (24 * 1003) ∧
+      Stage (withObject (roots Live vm pair) main (24 * 1003)) 0x7f0000 last.mem := by
+  obtain ⟨one, two, three, stage⟩ := placed_all start via path
+  exact ⟨one, two, three, (stage.less (by decide)).sub fun _ => .inl⟩
 
 end
 
@@ -120,12 +128,30 @@ theorem outer_input (span : Span Live b n) (gap : DisjointRead old 296 b n) : Sp
     simp only [old, BitVec.toNat_sub, BitVec.reduceAdd, BitVec.reduceToNat] at *
     omega⟩
 
+/-- The byte `x` lies in an object of the arena that misses the engine and the
+main stack. -/
+def Extra (vm main x : Word) : Prop :=
+  ∃ q k, Within q k ∧ Inner q k x ∧ DisjointRead vm 440 q k ∧ DisjointRead main (24 * 1003) q k
+
+/-- Such a byte misses each frame. -/
+private theorem Extra.off (h : Extra vm main x) (lo : 0x20000000 ≤ b.toNat)
+    (hi : b.toNat + n ≤ 2 ^ 64) : n ≤ (x - b).toNat := by
+  obtain ⟨q, k, inside, inner, -⟩ := h
+  exact ScriptHash.inner_apart (arena_frame inside lo hi) inner
+
+private theorem Extra.low (h : Extra vm main x) : x.toNat < 0x20000000 := by
+  obtain ⟨q, k, inside, inner, -⟩ := h
+  have at_ := congrArg BitVec.toNat (ScriptHash.inner_at (o := q) x)
+  unfold Within at inside
+  unfold Inner at inner
+  rw [word, BitVec.toNat_add, BitVec.toNat_ofNat] at at_
+  omega
+
 /-- An object of the arena in use belongs to the routine. -/
-theorem owned {K : Word → Prop} {room : Nat} (stage : Stage K room m) (inside : Within q n)
+theorem owned {K J : Word → Prop} {room : Nat} (stage : Stage K room m) (inside : Within q n)
     (held : ∀ i, i < n → K (q + BitVec.ofNat 64 i)) (even : q.toNat % 8 = 0)
-    (gap : DisjointRead q n pair 48) :
-    GoOwned access arena.strict ⟨base old, 0x10000, 392⟩ (fun x => Input x ∨ Inner pair 48 x) q n
-      m := by
+    (gap : ∀ x, J x → n ≤ (x - q).toNat) :
+    GoOwned access arena.strict ⟨base old, 0x10000, 392⟩ (fun x => Input x ∨ J x) q n m := by
   have fits : q.toNat + n ≤ 2 ^ 64 := by unfold Within at inside; omega
   refine ⟨readable fits, writable inside.1 fits, ⟨fits, fun i hi => ?_⟩, ⟨fits, fun i hi => ?_⟩,
     fun x input => ?_⟩
@@ -137,29 +163,19 @@ theorem owned {K : Word → Prop} {room : Nat} (stage : Stage K room m) (inside 
   · exact arena_frame inside (n := 0x10000 + 392) (by decide) (by decide) i hi
   · rcases input with input | inner
     · exact off_arena input inside
-    · exact ScriptHash.inner_apart gap inner
+    · exact gap x inner
 
-/-- The premises of Execute hold after every successful return of NewEngine. -/
-theorem world (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
-    (valid : Spend.Parses unlocking)
-    (allocated : ViaStacks access Live respond old vm pair main alt r (mem unlocking locking wit) u)
-    (last : CheckedStep access u s)
+/-- The premises of Execute hold for the engine of NewEngine, if the engine, the
+main stack and some more bytes `J` of the arena are in use. -/
+theorem world_with {J : Word → Prop} {room : Nat} (one : unlocking.length ≤ 10000)
+    (two : locking.length ≤ 10000) (valid : Spend.Parses unlocking)
+    (vmIn : Within vm 440) (pairIn : Within pair 48) (mainIn : Within main (24 * 1003))
+    (stage : Stage (fun x => withObject (roots Live vm pair) main (24 * 1003) x ∨ J x) room s.mem)
+    (extra : ∀ x, J x → Extra vm main x)
     (ok : SuccessWith model access Live old vm pair (mem unlocking locking wit) r script len cap
       main alt s) :
-    World access arena.strict (fun x => Input x ∨ Inner pair 48 x) s.mem old thread vm pair main
-      0x10000 ∧ 0x7f0000 ≤ arena.strict.room s.mem := by
+    World access arena.strict (fun x => Input x ∨ J x) s.mem old thread vm pair main 0x10000 := by
   obtain ⟨-, -, -, -, -, -, -, items, -, data⟩ := ok
-  obtain ⟨vmIn, pairIn, mainIn, stage⟩ := placed (started one two) allocated (.tail .refl last)
-  have vmPair : DisjointRead vm 440 pair 48 := by
-    intro i hi
-    by_contra! hit
-    exact data.array.1.2.2.2 i hi (.inr ⟨_, hit, back _ _⟩)
-  have pairMain : DisjointRead main (24 * 1003) pair 48 := by
-    intro i hi
-    by_contra! hit
-    refine items.1.2.2.2 _ hit ?_
-    rw [← back]
-    exact .inr ⟨i, hi, rfl⟩
   have env : LoopEnv access Live (mem unlocking locking wit) old thread vm pair main := {
     setup := setup one two
     images := loop one two
@@ -181,17 +197,16 @@ theorem world (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000
       item := fun i hi => arena_frame mainIn (n := 136) (by decide) (by decide) i (by omega) }
     array := arena_frame mainIn (by decide) (by decide)
     away := arena_frame pairIn (by decide) (by decide) }
-  have wide := env.rebase (J := Inner pair 48) data.kept (fun x inner => by
-    have at_ {b : Word} {n : Nat} (gap : DisjointRead b n pair 48) : DisjointRead b n x 1 := by
-      intro j hj
-      obtain rfl : j = 0 := by omega
-      simpa using ScriptHash.inner_apart gap inner
-    have clear := arena_clear pairIn
-    exact ⟨⟨at_ clear.1, at_ clear.2.1, at_ clear.2.2⟩,
-      at_ (arena_frame pairIn (by decide) (by decide)), at_ vmPair, at_ pairMain⟩)
+  have wide := env.rebase (J := J) data.kept (fun x inner => by
+    have more := extra x inner
+    have frame {b : Word} {n : Nat} (lo : 0x20000000 ≤ b.toNat) (hi : b.toNat + n ≤ 2 ^ 64) :
+        DisjointRead b n x 1 := at_byte (more.off lo hi)
+    obtain ⟨q, k, -, own, vmFar, mainFar⟩ := more
+    exact ⟨⟨frame (by decide) (by decide), frame (by decide) (by decide),
+      frame (by decide) (by decide)⟩, frame (by decide) (by decide),
+      at_byte (ScriptHash.inner_apart vmFar own), at_byte (ScriptHash.inner_apart mainFar own)⟩)
     (parse_input one two (script_spans one two).1 (fun i hi => unlocking_byte one two hi) one valid)
-  have same : (fun x => Live x ∨ Inner pair 48 x) =
-      Around (fun x => Input x ∨ Inner pair 48 x) old := by
+  have same : (fun x => Live x ∨ J x) = Around (fun x => Input x ∨ J x) old := by
     funext x
     exact propext or_right_comm
   rw [same] at wide
@@ -199,7 +214,7 @@ theorem world (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000
     byte_of_read (data.kept x 1 ⟨by have := x.isLt; omega, fun j hj => by
       obtain rfl : j = 0 := by omega
       exact (BitVec.add_zero x).symm ▸ Or.inl input⟩ (at_byte (input.off (by decide) (by decide))))
-  refine ⟨⟨wide, {
+  refine ⟨wide, {
     held := {
       deep := by decide
       write := writable (by decide) (by decide)
@@ -215,8 +230,9 @@ theorem world (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000
     off := fun x input => ?_
     same := fun _ _ => rfl
     safe := fun x input => ?_ }, by decide,
-    owned stage vmIn (fun i hi => .inl (.inl (.inr ⟨i, hi, rfl⟩))) data.engine.2.2.1 vmPair,
-    owned stage mainIn (fun i hi => .inr ⟨i, hi, rfl⟩) items.2.2.1 pairMain⟩, stage.room⟩
+    owned stage vmIn (fun i hi => .inl (.inl (.inl (.inr ⟨i, hi, rfl⟩)))) data.engine.2.2.1
+      fun x inner => ?_,
+    owned stage mainIn (fun i hi => .inl (.inr ⟨i, hi, rfl⟩)) items.2.2.1 fun x inner => ?_⟩
   · have := record_cells mine
     have := x.isLt
     change 0x10000 + 392 ≤ (x - (base old - word 0x10000)).toNat
@@ -236,21 +252,42 @@ theorem world (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000
     decide
   · rcases input with input | inner
     · exact input.off (k := 0x10000 + 392) (by decide) (by decide)
-    · exact ScriptHash.inner_apart
-        (arena_frame pairIn (n := 0x10000 + 392) (by decide) (by decide)) inner
+    · exact (extra x inner).off (n := 0x10000 + 392) (by decide) (by decide)
   · rcases input with input | inner
-    · refine ⟨stage.live x (.inl (.inl (.inl (.inl input)))), input.user, ?_⟩
+    · refine ⟨stage.live x (.inl (.inl (.inl (.inl (.inl input))))), input.user, ?_⟩
       change x.toNat < 0x20000000 ∨ (base old).toNat ≤ x.toNat
       rw [show (base old).toNat = 0x200fffa0 by decide]
       rcases input with ⟨low, -⟩ | high <;> omega
-    · have held : withObject (roots Live vm pair) main (24 * 1003) x :=
-        .inl (.inr ⟨_, inner, (ScriptHash.inner_at x).symm⟩)
-      refine ⟨stage.live x held, stage.user x held, .inl ?_⟩
-      have at_ := congrArg BitVec.toNat (ScriptHash.inner_at (o := pair) x)
-      unfold Within at pairIn
-      unfold Inner at inner
-      change x.toNat < 0x20000000
-      rw [word, BitVec.toNat_add, BitVec.toNat_ofNat] at at_
-      omega
+    · exact ⟨stage.live x (.inr inner), stage.user x (.inr inner), .inl (extra x inner).low⟩
+  · obtain ⟨q, k, -, own, vmFar, -⟩ := extra x inner
+    exact ScriptHash.inner_apart vmFar own
+  · obtain ⟨q, k, -, own, -, mainFar⟩ := extra x inner
+    exact ScriptHash.inner_apart mainFar own
+
+/-- The script array misses the engine and the main stack. -/
+theorem pair_extra (pairIn : Within pair 48)
+    (ok : SuccessWith model access Live old vm pair m r script len cap main alt s) :
+    ∀ x, Inner pair 48 x → Extra vm main x := by
+  obtain ⟨-, -, -, -, -, -, -, items, -, data⟩ := ok
+  intro x inner
+  refine ⟨pair, 48, pairIn, inner, fun i hi => ?_, fun i hi => ?_⟩ <;> by_contra! hit
+  · exact data.array.1.2.2.2 i hi (.inr ⟨_, hit, back _ _⟩)
+  · refine items.1.2.2.2 _ hit ?_
+    rw [← back]
+    exact .inr ⟨i, hi, rfl⟩
+
+/-- The premises of Execute hold after every successful return of NewEngine. -/
+theorem world (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
+    (valid : Spend.Parses unlocking)
+    (allocated : ViaStacks access Live respond old vm pair main alt r (mem unlocking locking wit) u)
+    (last : CheckedStep access u s)
+    (ok : SuccessWith model access Live old vm pair (mem unlocking locking wit) r script len cap
+      main alt s) :
+    World access arena.strict (fun x => Input x ∨ Inner pair 48 x) s.mem old thread vm pair main
+      0x10000 ∧ 0x7f0000 ≤ arena.strict.room s.mem := by
+  obtain ⟨vmIn, pairIn, mainIn, stage⟩ := placed (started one two) allocated (.tail .refl last)
+  exact ⟨world_with one two valid vmIn pairIn mainIn (stage.sub fun x held =>
+    held.elim id fun inner => .inl (.inr ⟨_, inner, (ScriptHash.inner_at x).symm⟩))
+    (pair_extra pairIn ok) ok, stage.room⟩
 
 end BtcLean.Impl.ISA.RV64.Example

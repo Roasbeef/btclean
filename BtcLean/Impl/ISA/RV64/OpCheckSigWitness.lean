@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.CachedHashes
 import BtcLean.Impl.ISA.RV64.OpCheckSigVerify
-import BtcLean.Impl.ISA.RV64.WitnessTools
+import BtcLean.Impl.ISA.RV64.WitnessServices
 
 /-!
   # The RV64 CHECKSIG opcode calls the segwit verifier
@@ -136,10 +136,11 @@ theorem witnessVerdict {raw : List UInt8} {v : Segwit.Args} {depth i : Nat} {I :
     (env : Segwit.Env p lib H depth I m e fee v raw i) (last : sig.getLast? = some method)
     (type : v.hashType = method.toUInt32) (tx : Spend.TxRead.body m v.tx = ctx.tx.body)
     (index : i = ctx.index) (amount : UInt64.ofBitVec v.amount = ctx.amount)
-    (other : raw.length ≠ 22) :
+    (other : ¬WitnessScriptCode.KeyHash raw) :
     Secp256k1.Ecdsa.verifyEncoded false key sig.dropLast (SegwitHash.digest m v raw i) =
       ctx.checkEcdsa sig key raw .witnessV0 := by
-  rw [SegwitHash.digest_eq env, WitnessScriptCode.expand_other other, tx, index, amount, type]
+  rw [SegwitHash.digest_eq env, show WitnessScriptCode.expand raw = raw from ite_eq_right other, tx,
+    index, amount, type]
   unfold SpendContext.checkEcdsa
   rw [last]
   rfl
@@ -148,7 +149,7 @@ theorem witnessVerdict {raw : List UInt8} {v : Segwit.Args} {depth i : Nat} {I :
 theorem Paused.verifyWitness (paused : Paused p H S V E a c flags script sig key spent m s.mem)
     (start : Env p H S V E a c flags script sig key m)
     (frame : Frame p H S V E a c script sig key)
-    (tools : WitnessTools p lib H V (a.Input p H m) e fee m) (enough : e + 776 ≤ a.depth)
+    (serves : WitnessServices p lib H V (a.Input p H m) e fee m) (enough : e + 776 ≤ a.depth)
     (hashes : CachedHashes (a.Input p H m) m (readLE m (c.vm + 96) 8) ctx.tx.body)
     (cached : writerAssert.Cached p H s.mem)
     (pc : s.pc = btcdRV64OpcodeCheckSigBase + 2032)
@@ -159,7 +160,7 @@ theorem Paused.verifyWitness (paused : Paused p H S V E a c flags script sig key
     (tx : Spend.TxRead.body m (c.vm + 8) = ctx.tx.body) (index : c.index = ctx.index)
     (amount : UInt64.ofBitVec (readLE m (c.vm + 416) 8) = ctx.amount)
     (valid : c.index < count m (c.vm + 8 + 8))
-    (other : (script.drop c.cur.sep).length ≠ 22)
+    (other : ¬WitnessScriptCode.KeyHash (script.drop c.cur.sep))
     (room : segwitCost H V fee ≤ H.room s.mem) :
     Served p lib (Verdict p H S V E a c flags script sig key
       (ctx.checkEcdsa sig key (script.drop c.cur.sep) .witnessV0)
@@ -187,9 +188,9 @@ theorem Paused.verifyWitness (paused : Paused p H S V E a c flags script sig key
   have nest := area.nest (k := 0) (d := a.depth) (top := 0) 432 288 (by omega) (by omega)
     (by omega) rfl
   rw [show a.sp - word 0 = a.sp from BitVec.sub_zero _] at nest
-  have env := tools.env enough start frame hashes.span valid method
+  have env := serves.env enough start frame hashes.span valid method
   have texts' (x) (mem : x ∈ witnessTexts) : Linked p (seen p H a m) s.mem x :=
-    linkedMore (tools.texts x mem) (fun _ h => .inl h) area.same
+    linkedMore (serves.texts x mem) (fun _ h => .inl h) area.same
   have own := witnessObject object paused.step start frame present
   have tag : (p.readable (a.sp + word 432) ∧ seen p H a m (a.sp + word 432)) ∧
       s.mem (a.sp + word 432) = 2 := by
@@ -211,7 +212,7 @@ theorem Paused.verifyWitness (paused : Paused p H S V E a c flags script sig key
       exact texts' x (by
         unfold witnessTexts
         exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ mem))))
-    (by rw [tmem]; exact tools.given.now (fun _ h => .inl h) area.same)
+    (by rw [tmem]; exact serves.given.now (fun _ h => .inl h) area.same)
     (by rw [tmem, tsp, tg, thread]; exact nest) (by rw [tmem]; exact cached)
     (by omega) tpc (by rw [tlink]; decide)
     (by rw [arg, tmem]; exact tag) (by rw [arg, tmem]; exact own)

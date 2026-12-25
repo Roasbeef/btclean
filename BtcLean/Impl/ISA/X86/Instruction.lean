@@ -76,6 +76,7 @@ inductive Instruction where
   | movdqaStack (dst : Nat) (disp : BitVec 64)
   | cmpByteReg (left : Operand) (right : Nat)
   | shlCl (dst : Nat)
+  | shrCl (dst : Nat)
   | callTable
   | shrEcx3
   | repMovsq
@@ -112,6 +113,8 @@ inductive Instruction where
   -- and widens a carry to a register.
   | movdqaFrame (dst : Nat) (disp : BitVec 64)
   | sbb32 (dst src : Nat)
+  -- btcd's payToPubKeyHashScript stores two opcodes at once.
+  | storeImmWord (dst : Operand) (value : BitVec 16)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

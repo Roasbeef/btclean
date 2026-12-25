@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.LoopNumber
+import BtcLean.Impl.ISA.X86.LaxNumbers
 import BtcLean.Impl.ISA.X86.PickBlocks
 import BtcLean.Impl.ISA.X86.StackFault
 

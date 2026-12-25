@@ -157,7 +157,7 @@ theorem output_run (enter : GoEnter p H depth 64 Output.here btcdAMD64WriteTxOut
     (script : Span (fun x => p.readable x ∧ I x) (readLE start (row + 8) 8)
       (TxRead.count start (row + 8)))
     (full : TxRead.count start (row + 8) ≤ (readLE start (row + 24) 8).toNat)
-    (small : TxRead.count start (row + 8) < 2 ^ 32) (short : msg.length < 2 ^ 60) :
+    (short : msg.length + TxRead.count start (row + 8) + 17 < 2 ^ 61) :
     Served p lib (Wrote p H w 56 0 (msg ++ Codec.encode (TxRead.output start row)) s) s := by
   have user := needs.user
   have code := needs.code (btcdAMD64WriteTxOutBufBase, btcdAMD64WriteTxOutBuf) (by simp [texts])
@@ -190,7 +190,7 @@ theorem output_run (enter : GoEnter p H depth 64 Output.here btcdAMD64WriteTxOut
     (h.lend at_ calls (by decide)) own args (by rw [size]; exact full)
     (by rw [size]; exact script.mono fun _ h => h.1)
     (by rw [size]; exact script.mono fun _ h => h.2)
-    (by rw [size, amount, ← shift]; rfl) (by rw [size]; exact small)
+    (by rw [size, amount, ← shift]; rfl)
     (by rw [size, List.length_append, eight]; omega)).bind fun x wrote => ?_
   have h := h.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)
   have joined : msg ++ Codec.encode (TxRead.output start row).value ++

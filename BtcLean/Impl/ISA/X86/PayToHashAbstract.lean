@@ -48,7 +48,7 @@ theorem enter (h : Kept p H layout sp g depth I start first [(72, 8, link)] 0 s.
   dsimp only at text ex
   refine from_pc run.pc ?_
   go_open user code k text run 72 64 [(72, 8, link)]
-  simp only [r0, r1, r3]
+  simp only [r0]
   go_put user code k text 80 8 (op) rfl
   go_step text run [r0, r1, r3]
   go_put user code k text 96 8 (err) rfl

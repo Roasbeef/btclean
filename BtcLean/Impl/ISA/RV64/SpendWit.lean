@@ -10,8 +10,8 @@ import BtcLean.Impl.ISA.PinnedMemory
 
 namespace BtcLean.Impl.ISA.RV64.Example
 
-/-- Three items, the number of items that the input declares, and the 96 bytes
-of the cached hashes. -/
+/-- Three items, the number of items that the input declares, and at most 256
+bytes of cached hashes. -/
 structure Wit where
   /-- The number of items of the input. -/
   count : Fin 4
@@ -21,7 +21,7 @@ structure Wit where
   key : List UInt8
   /-- The third item. -/
   script : List UInt8
-  /-- The three hashes. -/
+  /-- The three hashes of BIP143, or all eight cached hashes. -/
   sums : List UInt8
   /-- The first item is within the size limit. -/
   sigShort : sig.length ≤ 520
@@ -30,7 +30,7 @@ structure Wit where
   /-- So is the third one. -/
   scriptShort : script.length ≤ 520
   /-- Each hash has 32 bytes. -/
-  full : sums.length = 96
+  full : sums.length ≤ 256
 
 /-- No witness. -/
 def Wit.none : Wit where
@@ -42,10 +42,10 @@ def Wit.none : Wit where
   sigShort := by decide
   keyShort := by decide
   scriptShort := by decide
-  full := List.length_replicate
+  full := by simp
 
 /-- The same witness with other hashes. -/
-def Wit.stamp (wit : Wit) (sums : List UInt8) (full : sums.length = 96) : Wit :=
+def Wit.stamp (wit : Wit) (sums : List UInt8) (full : sums.length ≤ 256) : Wit :=
   { wit with sums := sums, full := full }
 
 end BtcLean.Impl.ISA.RV64.Example

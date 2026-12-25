@@ -10,8 +10,8 @@ import BtcLean.Impl.ISA.X86.WireNumber
   the bytes of the count in a shared buffer and passes them to the digest.
 
   Checked claims:
-  * Every run with a count below 2^32 appends the encoding of the count and
-    returns a nil error.
+  * Every run appends the encoding of the count and returns a nil error. For a
+    count of 2^32 or more it writes the marker and the count separately.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Wire
@@ -19,6 +19,7 @@ namespace BtcLean.Impl.ISA.X86.Wire
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
+open BtcLean.Impl.ISA.Segwit (Fields)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize
@@ -101,7 +102,7 @@ theorem short (h : Bench p H layout w sp g depth I start first [(40, 8, link)] c
 /-- A larger count needs a marker. -/
 theorem long (h : Bench p H layout w sp g depth I start first [(40, 8, link)] cost msg s.mem)
     (code : Linked p I start (here, btcdAMD64WriteVarIntBuf)) (user : Canonical p)
-    (run : Runs here (sp + word 40) g s) (args : Args w b n s) (lo : 253 ≤ n) (hi : n < 2 ^ 32) :
+    (run : Runs here (sp + word 40) g s) (args : Args w b n s) (lo : 253 ≤ n) (hi : n < 2 ^ 64) :
     CheckedArrives p s fun u => Runs (here + 86) sp g u ∧ Args w b n u ∧
       Bench p H layout w sp g depth I start first [(40, 8, link)] cost msg u.mem := by
   obtain ⟨r0, r3, r7, r6, r8, r9⟩ := args
@@ -195,11 +196,94 @@ theorem wide (h : Bench p H layout w sp g depth I start first [(40, 8, link)] co
     ⟨⟨rfl, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl, by
       rw [bytes, List.length_append, size]; rfl, rfl, stored⟩
 
-/-- The routine returns what the digest answered. -/
-theorem leave {ret : Word}
-    (h : Bench p H layout w sp g depth I start first [(40, 8, link)] cost msg s.mem)
+/-- The words that the routine saves while it writes the marker of a count of
+2^32 or more. -/
+abbrev saved (w : Port) (b link : Word) (n : Nat) : Fields :=
+  [(96, 8, 8), (48, 8, w.tab), (56, 8, w.digest), (80, 8, b), (88, 8, 8), (72, 8, word n),
+    (40, 8, link)]
+
+/-- For a count of 2^32 or more the routine first writes the marker alone. -/
+theorem huge (h : Bench p H layout w sp g depth I start first [(40, 8, link)] cost msg s.mem)
     (code : Linked p I start (here, btcdAMD64WriteVarIntBuf)) (user : Canonical p)
-    (canonical : link.toNat < 2 ^ 47) (place : ret = 74 ∨ ret = 142 ∨ ret = 210)
+    (deep : 8 ≤ depth) (run : Runs (here + 86) sp g s) (own : (b, 8) ∈ w.owns)
+    (args : Args w b n s) (lo : 2 ^ 32 ≤ n) (hi : n < 2 ^ 63) :
+    CheckedArrives p s fun u => ∃ m,
+      Bench p H layout w sp g depth I start first (saved w b link n) cost msg m ∧
+      Enters btcdAMD64ShaWriteBase (here + 286) sp g m u ∧ u.regs 0 = w.digest ∧
+      u.regs 3 = b ∧ u.regs 1 = 1 ∧ u.regs 7 = 8 ∧ Stored b [0xff] m := by
+  obtain ⟨r0, r3, r7, r6, r8, r9⟩ := args
+  have ex := code.1
+  have k := h.kept
+  have text := code.now k.frame
+  dsimp only at text ex
+  refine from_pc run.pc ?_
+  go_step text run [r7]
+  rw [ite_eq_left (show (!(decide ((word n).toNat < BitVec.toNat 65535) || word n == 65535)) =
+    true from over_words (b := 65535) (by omega) (by omega))]
+  go_step text run [r7]
+  rw [ite_eq_left (show (!(decide ((word n).toNat <
+    (BitVec.zeroExtend 64 (BitVec.truncate 32 (4294967295 : Word))).toNat) ||
+      word n == BitVec.zeroExtend 64 (BitVec.truncate 32 (4294967295 : Word)))) = true from
+        over_words (b := 4294967295) (by omega) (by omega))]
+  go_step text run [r8]
+  rw [ite_eq_right (by decide)]
+  go_step text run [r7]
+  go_put user code k text 72 8 (word n) rfl
+  go_step text run [r8]
+  go_put user code k text 88 8 8 rfl
+  go_step text run [r6]
+  go_put user code k text 80 8 b rfl
+  go_step text run [r3]
+  go_put user code k text 56 8 (w.digest) rfl
+  go_step text run [r0]
+  go_put user code k text 48 8 (w.tab) rfl
+  go_step text run [r9]
+  go_put user code k text 96 8 8 rfl
+  go_step text run [r6]
+  refine h.fill user k code own stored_nil [0xff] rfl (add_zero_word b).symm
+    (marker_byte (by decide)) (by decide) (by decide) fun q h k text stored => ?_
+  go_step text run [r0, r3, r6, r9, (h.method user).2]
+  exact ⟨(h.method user).1, k.below user deep, by dsimp only; decide, _, .refl, _, h,
+    ⟨⟨rfl, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl, rfl, rfl, stored⟩
+
+/-- The routine writes the eight bytes of the count. -/
+theorem rest
+    (h : Bench p H layout w sp g depth I start first (saved w b link n) cost msg s.mem)
+    (code : Linked p I start (here, btcdAMD64WriteVarIntBuf)) (user : Canonical p)
+    (deep : 8 ≤ depth) (run : Runs (here + 286) sp g s) (own : (b, 8) ∈ w.owns)
+    (ok : s.regs 3 = 0) :
+    CheckedArrives p s fun u => ∃ m,
+      Bench p H layout w sp g depth I start first (saved w b link n) cost msg m ∧
+      Enters btcdAMD64ShaWriteBase (here + 339) sp g m u ∧ u.regs 0 = w.digest ∧
+      u.regs 3 = b ∧ u.regs 1 = 8 ∧ u.regs 7 = 8 ∧
+      Stored b (CompactSize.encodeFixedWidth 8 (UInt64.ofNat n)) m := by
+  have ex := code.1
+  have k := h.kept
+  have text := code.now k.frame
+  dsimp only at text ex
+  refine from_pc run.pc ?_
+  go_step text run [ok]
+  rw [ite_eq_right (by decide)]
+  go_step text run [known% k 88 8 8]
+  refine ⟨k.get user 88 8 (by decide), ?_⟩
+  rw [ite_eq_right (by decide)]
+  go_step text run [known% k 72 8 (word n), known% k 80 8 b]
+  refine ⟨k.get user 72 8 (by decide), k.get user 80 8 (by decide), ?_⟩
+  have size := CompactSize.encodeFixedWidth_length 8 (UInt64.ofNat n)
+  refine h.fill user k code own stored_nil (CompactSize.encodeFixedWidth 8 (UInt64.ofNat n)) size
+    (add_zero_word b).symm (number_fixed (by decide)) (by decide) (by decide)
+    fun q h k text stored => ?_
+  go_step text run [known% k 48 8 (w.tab), known% k 56 8 (w.digest), known% k 96 8 8,
+    (h.method user).2]
+  exact ⟨k.get user 48 8 (by decide), (h.method user).1, k.get user 56 8 (by decide),
+    k.get user 96 8 (by decide), k.below user deep, by dsimp only; decide, _, .refl, _, h,
+    ⟨⟨rfl, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl, rfl, rfl, stored⟩
+
+/-- The routine returns what the digest answered. -/
+theorem leave {ret : Word} {l : Fields} (mem : (40, 8, link) ∈ l)
+    (h : Bench p H layout w sp g depth I start first l cost msg s.mem)
+    (code : Linked p I start (here, btcdAMD64WriteVarIntBuf)) (user : Canonical p)
+    (canonical : link.toNat < 2 ^ 47) (place : ret = 74 ∨ ret = 142 ∨ ret = 210 ∨ ret = 339)
     (run : Runs (here + ret) sp g s) (r3 : s.regs 3 = 0) :
     CheckedArrives p s fun u => Runs link (sp + word 48) g u ∧ u.regs 0 = 0 ∧
       u.mem = s.mem := by
@@ -207,9 +291,9 @@ theorem leave {ret : Word}
   have k := h.kept
   have text := code.now k.frame
   dsimp only at text ex
-  have link' : readLE s.mem (sp + 40#64) 8 = link := k.holds (40, 8, link) (by field_mem)
+  have link' : readLE s.mem (sp + 40#64) 8 = link := k.holds _ mem
   refine from_pc run.pc ?_
-  rcases place with rfl | rfl | rfl <;> go_step text run [link', r3] <;>
+  rcases place with rfl | rfl | rfl | rfl <;> go_step text run [link', r3] <;>
   exact ⟨k.get user 32 8 (by decide), k.get user 40 8 (by decide), canonical,
     ⟨rfl, rfl, run.thread, run.low, run.high⟩, trivial⟩
 
@@ -223,7 +307,7 @@ theorem compact_run
     (enter : GoEnter p H depth 64 Compact.here btcdAMD64WriteVarIntBuf I start s)
     (needs : Needs p lib H d fee I start) (deep : 48 + d ≤ depth)
     (desk : Desk p H ⟨s.regs 4, depth, 64⟩ I w msg s.mem) (own : (b, 8) ∈ w.owns)
-    (args : Compact.Args w b n s) (small : n < 2 ^ 32) (short : msg.length + 5 < 2 ^ 61) :
+    (args : Compact.Args w b n s) (small : n < 2 ^ 63) (short : msg.length + 9 < 2 ^ 61) :
     Served p lib (Wrote p H w 56 0 (msg ++ CompactSize.encode (UInt64.ofNat n)) s) s := by
   have user := needs.user
   have code := needs.code (btcdAMD64WriteVarIntBufBase, btcdAMD64WriteVarIntBuf) (by simp [texts])
@@ -231,27 +315,51 @@ theorem compact_run
   have some' : 8 ≤ 8 + d := by omega
   obtain ⟨sp, run, bench, close⟩ := Bench.seat (L := Compact.layout) (d := 8 + d) enter desk
     (show 40 + (8 + d) ≤ depth by omega) (by decide)
-  have bytes := count_length small
-  have asked : Served p lib (fun u => ∃ ret, (ret = 74 ∨ ret = 142 ∨ ret = 210) ∧
-      Compact.Asked p H w sp (s.regs 14) (8 + d) I start s.mem
-        (readLE s.mem (s.regs 4) 8) b 0 n msg ret u) s := by
-    rcases Nat.lt_or_ge n 253 with low | lo
-    · exact Served.block (Compact.short bench code user some' run own args low)
-        fun u h => .done ⟨74, .inl rfl, h⟩
-    refine Served.block (Compact.long bench code user run args lo small) fun u ⟨run, args, h⟩ => ?_
-    rcases Nat.lt_or_ge n (2 ^ 16) with hi | lo
-    · exact Served.block (Compact.medium h code user some' run own args lo hi)
-        fun u h => .done ⟨142, .inr (.inl rfl), h⟩
-    exact Served.block (Compact.wide h code user some' run own args lo small)
-      fun u h => .done ⟨210, .inr (.inr rfl), h⟩
-  refine asked.bind fun u ⟨ret, place, m, h, at_, u0, u3, u1, u7, stored⟩ => ?_
-  obtain ⟨source, apart⟩ := h.source own (n := (CompactSize.encode (UInt64.ofNat n)).length)
-    (by omega)
-  refine h.write needs.calls sha at_ le_rfl (by rcases place with rfl | rfl | rfl <;> decide) u0 u3
-    u1 (by rw [u7]; exact bytes.2.trans (by decide)) source apart
-    (stored_argument stored (by omega)) (by omega) (of_decide_eq_true rfl) (by decide)
+  rcases Nat.lt_or_ge n (2 ^ 32) with small | lo
+  · have bytes := count_length small
+    have asked : Served p lib (fun u => ∃ ret, (ret = 74 ∨ ret = 142 ∨ ret = 210 ∨ ret = 339) ∧
+        Compact.Asked p H w sp (s.regs 14) (8 + d) I start s.mem
+          (readLE s.mem (s.regs 4) 8) b 0 n msg ret u) s := by
+      rcases Nat.lt_or_ge n 253 with low | lo
+      · exact Served.block (Compact.short bench code user some' run own args low)
+          fun u h => .done ⟨74, .inl rfl, h⟩
+      refine Served.block (Compact.long bench code user run args lo (by omega))
+        fun u ⟨run, args, h⟩ => ?_
+      rcases Nat.lt_or_ge n (2 ^ 16) with hi | lo
+      · exact Served.block (Compact.medium h code user some' run own args lo hi)
+          fun u h => .done ⟨142, .inr (.inl rfl), h⟩
+      exact Served.block (Compact.wide h code user some' run own args lo small)
+        fun u h => .done ⟨210, .inr (.inr (.inl rfl)), h⟩
+    refine asked.bind fun u ⟨ret, place, m, h, at_, u0, u3, u1, u7, stored⟩ => ?_
+    obtain ⟨source, apart⟩ := h.source own (n := (CompactSize.encode (UInt64.ofNat n)).length)
+      (by omega)
+    refine h.write needs.calls sha at_ le_rfl
+      (by rcases place with rfl | rfl | rfl | rfl <;> decide) u0 u3
+      u1 (by rw [u7]; exact bytes.2.trans (by decide)) source apart
+      (stored_argument stored (by omega)) (by omega) (of_decide_eq_true rfl) (by decide)
+      fun t run t3 _ h => ?_
+    exact Served.block (Compact.leave (.head _) h code user enter.canonical place run t3)
+      fun v ⟨run, v0, vm⟩ => .done (close (vm ▸ h) run v0)
+  have size := CompactSize.encodeFixedWidth_length 8 (UInt64.ofNat n)
+  refine Served.block (Compact.long bench code user run args (by omega) (by omega))
+    fun t ⟨run, args, h⟩ => ?_
+  refine Served.block (Compact.huge h code user some' run own args lo small)
+    fun u ⟨m, h, at_, u0, u3, u1, u7, stored⟩ => ?_
+  obtain ⟨source, apart⟩ := h.source own (n := 1) (by decide)
+  refine h.write (input := [0xff]) needs.calls sha at_ le_rfl (by decide) u0 u3 u1
+    (by rw [u7]; decide) source apart (stored_argument stored (by decide))
+    (by rw [List.length_singleton]; omega) (of_decide_eq_true rfl) (by decide)
     fun t run t3 _ h => ?_
-  refine Served.block (Compact.leave h code user enter.canonical place run t3)
-    fun v ⟨run, v0, vm⟩ => .done (close (vm ▸ h) run v0)
+  refine Served.block (Compact.rest h code user some' run own t3)
+    fun u ⟨m, h, at_, u0, u3, u1, u7, stored⟩ => ?_
+  obtain ⟨source, apart⟩ := h.source own (n := 8) le_rfl
+  refine h.write (input := CompactSize.encodeFixedWidth 8 (UInt64.ofNat n)) needs.calls sha at_
+    le_rfl (by decide) u0 u3 (by rw [u1, size]; rfl) (by rw [u7, size]; decide)
+    (by rw [size]; exact source) (by rw [size]; exact apart) (stored_argument stored (by omega))
+    (by rw [List.length_append, size, List.length_singleton]; omega) (of_decide_eq_true rfl)
+    (by decide) fun t run t3 _ h => ?_
+  rw [List.append_assoc, ← count_huge lo (by omega)] at h
+  exact Served.block (Compact.leave (by field_mem) h code user enter.canonical
+    (.inr (.inr (.inr rfl))) run t3) fun v ⟨run, v0, vm⟩ => .done (close (vm ▸ h) run v0)
 
 end BtcLean.Impl.ISA.X86.Wire

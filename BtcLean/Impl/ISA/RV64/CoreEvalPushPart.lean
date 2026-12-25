@@ -225,7 +225,7 @@ macro "push_enter " part:ident code:ident off:num stub:ident scode:ident steps:n
 
 /-- The stores to the header and the start of the copy. The last two numbers
 count the blocks after the stores for a short and for a long vector. -/
-macro "push_hold " part:ident code:ident off:num few:num more:num : tactic => `(tactic| (
+macro "rv_push_hold " part:ident code:ident off:num few:num more:num : tactic => `(tactic| (
   intro p E out ptr b n cap len r m short at_ ranges cells hold regs block
   simp only [Regs, List.forall_mem_cons] at regs
   have r2 := hold.all.1

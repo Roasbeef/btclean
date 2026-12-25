@@ -36,6 +36,6 @@ theorem twoOverFreeA : FreeEnter (fun E _ _ => Reach E 9258 [(20, third)]) 3884 
 
 /-- The jump to the count of the elements. -/
 theorem twoOverFreed : FreeBack 9280 3884 [(20, third)] := by
-  free_back freeSlice freeCode 38
+  rv_free_back freeSlice freeCode 38
 
 end BtcLean.Impl.ISA.RV64.CoreEval

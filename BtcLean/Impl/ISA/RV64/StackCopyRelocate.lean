@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.StackCopyMove
 import BtcLean.Impl.ISA.Core.Relocated
+import BtcLean.Impl.ISA.RV64.StackCopyMove
 
 /-!
   # Moving earlier elements into the growing RV64 stack

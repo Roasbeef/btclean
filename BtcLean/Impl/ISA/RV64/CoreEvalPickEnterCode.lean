@@ -37,7 +37,7 @@ private def failSlice : Slice := ⟨14506, failCode, by decide +kernel, _, by de
 
 /-- OP_PICK and OP_ROLL find fewer than two elements. -/
 theorem pickFew : FewCode 2350 1 := by
-  few_code 1 enterSlice_ enterCode failSlice failCode 2796362
+  rv_few_code 1 enterSlice_ enterCode failSlice failCode 2796362
 
 variable {p : Permissions} {m : Memory} {E : EvalCall} {out head a : Word} {r : Nat → Word}
   {count cap c : Nat} {v : Int}

@@ -1,0 +1,106 @@
+import BtcLean.Impl.ISA.GoHeapGuarded
+import BtcLean.Impl.ISA.X86.AnnexCalls
+import BtcLean.Impl.ISA.X86.BufferCalls
+import BtcLean.Impl.ISA.X86.ErrorCalls
+import BtcLean.Impl.ISA.X86.SchnorrCalls
+
+/-!
+  # The calls of a Taproot spend and the guarded view of the heap on x86-64
+
+  The guarded view of the heap has room only while the cache of the type
+  assertion is valid. The contracts of the library do not depend on that.
+
+  Checked claims:
+  * The contracts of the buffer, of the annex closure, of the BIP340 package and
+    of the boxed error hold for the guarded view of the heap.
+-/
+
+namespace BtcLean.Impl.ISA.X86
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.GoHeap
+open BtcLean.Impl.ISA.RV64 (Permissions)
+
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {start first m : Memory}
+  {s : State} {d fee most slots : Nat} {base o ptr cap len : Word} {a : StackArea}
+  {code : Array (BitVec 8)} {result post : State → Prop} {msg bytes : List UInt8}
+
+/-- The guarded view of the heap. -/
+local notation "G" => GoHeap.guarded H writerAssert p
+
+private theorem weaken (h : Answers lib s result) (next : ∀ t, result t → post t) :
+    Answers lib s post := ⟨h.1, h.2.1, fun t reply => next t (h.2.2 t reply)⟩
+
+private theorem unguard (e : GoEnter p G d slots base code I start s) :
+    GoEnter p H d slots base code I start s := ⟨e.run, e.loaded, e.canonical, e.frame.unguard⟩
+
+private theorem buffer (b : GoBuffer p G a I first o ptr cap msg m) :
+    GoBuffer p H a I first o ptr cap msg m :=
+  ⟨b.head.unguard, b.data.unguard, b.aligned, b.apart, b.newHead, b.newData, b.holds⟩
+
+private theorem slice (h : SliceArg p G a m ptr len cap bytes) :
+    SliceArg p H a m ptr len cap bytes := ⟨h.size, h.room, guarded_source ▸ h.source, h.bytes⟩
+
+/-- The buffer serves its calls for the guarded view. -/
+theorem BufferCalls.guarded (h : BufferCalls p lib H d most fee) :
+    BufferCalls p lib G d most fee where
+  byte I start first ptr cap msg s e own few room :=
+    weaken (h.byte I start first ptr cap msg s (unguard e) (buffer own) few
+      (room.trans guarded_le)) fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
+  write I start first ptr cap msg input s e own few room size fits source clear actual :=
+    weaken (h.write I start first ptr cap msg input s (unguard e) (buffer own) few
+      (room.trans guarded_le) size fits (guarded_source ▸ source) clear actual)
+      fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
+  number I start first ptr cap msg s e tab image own order bytes zero type few room even source
+      clear :=
+    weaken (h.number I start first ptr cap msg s (unguard e) tab image (buffer own) order bytes zero
+      type few (room.trans guarded_le) even (guarded_source ▸ source) clear)
+      fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
+  outpoint I start first ptr cap msg s e tab image own pver version few room even source clear :=
+    weaken (h.outpoint I start first ptr cap msg s (unguard e) tab image (buffer own) pver version
+      few (room.trans guarded_le) even (guarded_source ▸ source) clear)
+      fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
+  output I start first ptr cap msg s e tab image own pver version few room even source clear script
+      apart :=
+    weaken (h.output I start first ptr cap msg s (unguard e) tab image (buffer own) pver version
+      few (room.trans guarded_le) even (guarded_source ▸ source) clear (guarded_source ▸ script)
+      apart) fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
+  tagged I start input s e tag size cap text one full even list len fits source actual few room :=
+    weaken (h.tagged I start input s (unguard e) tag size cap text one full even
+      (guarded_source ▸ list) len fits (guarded_source ▸ source) actual few
+      (room.trans guarded_le)) fun _ ⟨r1, r2, r3, r4, r5, r6, r7⟩ =>
+        ⟨r1, r2, r3, r4, r5, r6, r7.guarded⟩
+
+/-- So do the calls of the annex closure. -/
+theorem AnnexCalls.guarded (h : AnnexCalls p lib H d most fee) :
+    AnnexCalls p lib G d most fee where
+  varBytes I start first ptr cap msg input s e tab image own few pver size fits source clear actual
+      room :=
+    weaken (h.varBytes I start first ptr cap msg input s (unguard e) tab image (buffer own) few pver
+      size fits (guarded_source ▸ source) clear actual (room.trans guarded_le))
+      fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
+  hash I start input s e few size fits source actual room :=
+    weaken (h.hash I start input s (unguard e) few size fits (guarded_source ▸ source) actual
+      (room.trans guarded_le)) fun _ ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10⟩ =>
+        ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10.guarded⟩
+
+/-- So does the BIP340 package. -/
+theorem SchnorrCalls.guarded (h : SchnorrCalls p lib H d most fee) :
+    SchnorrCalls p lib G d most fee where
+  key I start key s e arg few full room :=
+    weaken (h.key I start key s (unguard e) (slice arg) few full (room.trans guarded_le))
+      fun _ r => ⟨r.1, r.2.1, r.2.2.guarded⟩
+  sig I start sig s e arg few room :=
+    weaken (h.sig I start sig s (unguard e) (slice arg) few (room.trans guarded_le))
+      fun _ r => ⟨r.1, r.2.1, r.2.2.guarded⟩
+  verify I start key sig hash s e one two three k1 k2 k3 full room :=
+    weaken (h.verify I start key sig hash s (unguard e) (slice one) (slice two) (slice three)
+      k1 k2 k3 full (room.trans guarded_le)) fun _ r => ⟨r.1, r.2.1, r.2.2.guarded⟩
+
+/-- So does the conversion of an error. -/
+theorem ErrorCalls.guarded (h : ErrorCalls p lib H d) : ErrorCalls p lib G d :=
+  fun I start s e type image read source room =>
+    weaken (h I start s (unguard e) type image read (guarded_source ▸ source)
+      (room.trans guarded_le)) fun _ r => ⟨r.1, r.2.guarded⟩
+
+end BtcLean.Impl.ISA.X86

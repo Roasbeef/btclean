@@ -267,7 +267,7 @@ def Fails (off : Nat) : Prop :=
         t.regs 11 = btcdRV64ErrorITabBase ∧ t.mem = m
 
 /-- Decode the return of an error. -/
-macro "step_end " start:num len:num : tactic => `(tactic| (
+macro "rv_step_end " start:num len:num : tactic => `(tactic| (
   intro p r m f ra image run stack read link
   refine region_enter (isa_region btcdRV64EngineStep $start $len).property image run
     (by decide) rfl fun site eq mapped ex => ?_
@@ -277,7 +277,7 @@ macro "step_end " start:num len:num : tactic => `(tactic| (
   exact ⟨read, rfl, rfl, trivial, rfl, trivial⟩))
 
 /-- Decode the stores of an error block. -/
-macro "step_fill " start:num len:num : tactic => `(tactic| (
+macro "rv_step_fill " start:num len:num : tactic => `(tactic| (
   intro p r m f image run stack write align
   refine region_enter (isa_region btcdRV64EngineStep $start $len).property image run
     (by decide) rfl fun site eq mapped ex => ?_
@@ -287,16 +287,16 @@ macro "step_fill " start:num len:num : tactic => `(tactic| (
   exact ⟨_, .refl, rfl, rfl, stack, rfl, rfl, rfl, _, _, _, rfl⟩))
 
 /-- The error value for too many items. -/
-theorem large_fills : Fills 1250 1284 := by step_fill 1250 34
+theorem large_fills : Fills 1250 1284 := by rv_step_fill 1250 34
 
 /-- Its return. -/
-theorem large_fails : Fails 1284 := by step_end 1284 20
+theorem large_fails : Fails 1284 := by rv_step_end 1284 20
 
 /-- The error value for an open conditional at the end of a script. -/
-theorem open_fills : Fills 1182 1216 := by step_fill 1182 34
+theorem open_fills : Fills 1182 1216 := by rv_step_fill 1182 34
 
 /-- Its return. -/
-theorem open_fails : Fails 1216 := by step_end 1216 20
+theorem open_fails : Fails 1216 := by rv_step_end 1216 20
 
 end Stepping
 

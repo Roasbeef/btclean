@@ -1,4 +1,16 @@
+import BtcLean.Impl.ISA.ConditionalImages
+import BtcLean.Impl.ISA.FinalDataImages
+import BtcLean.Impl.ISA.HandlerImages
+import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.MultisigImages
+import BtcLean.Impl.ISA.ProgramImages
+import BtcLean.Impl.ISA.PushOnlyImages
+import BtcLean.Impl.ISA.SavedStackImages
+import BtcLean.Impl.ISA.SegwitImages
+import BtcLean.Impl.ISA.SigAddImages
+import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.StackOpcodeImages
+import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.OpCheckSigImage
 import BtcLean.Impl.ISA.Spend.TxInstalled
@@ -27,6 +39,7 @@ set_option maxRecDepth 65536
 def engine : List (Word × Array (BitVec 8)) :=
   [(btcdAMD64NewEngineBase, btcdAMD64NewEngine),
     (btcdAMD64CheckScriptParsesBase, btcdAMD64CheckScriptParses),
+    (btcdAMD64PushOnlyBase, btcdAMD64PushOnly),
     (btcdAMD64ExecuteBase, btcdAMD64Execute), (btcdAMD64ExecuteLoopBase, btcdAMD64ExecuteLoop),
     (btcdAMD64EngineStepBase, btcdAMD64EngineStep),
     (btcdAMD64ExecuteOpcodeBase, btcdAMD64ExecuteOpcode),
@@ -35,7 +48,11 @@ def engine : List (Word × Array (BitVec 8)) :=
     (btcdAMD64CheckErrorConditionBase, btcdAMD64CheckErrorCondition),
     (btcdAMD64PopBoolBase, btcdAMD64PopBool),
     (btcdAMD64BuildWitnessProgramBase, btcdAMD64BuildWitnessProgram),
-    (btcdAMD64IsWitnessProgramBase, btcdAMD64IsWitnessProgram)]
+    (btcdAMD64IsWitnessProgramBase, btcdAMD64IsWitnessProgram),
+    (btcdAMD64ExtractWitnessProgramInfoBase, btcdAMD64ExtractWitnessProgramInfo),
+    (btcdAMD64FinalOpcodeDataBase, btcdAMD64FinalOpcodeData),
+    (btcdAMD64CanonicalDataPushBase, btcdAMD64CanonicalDataPush),
+    (btcdAMD64FetchInputPrevOutBase, btcdAMD64FetchInputPrevOut)]
 
 /-- The code of opcodeCheckMultiSig that opcodeCheckSig does not use. -/
 def multisig : List (Word × Array (BitVec 8)) :=
@@ -43,12 +60,103 @@ def multisig : List (Word × Array (BitVec 8)) :=
     (btcdAMD64StackPopIntBase, btcdAMD64StackPopInt),
     (btcdAMD64MakeScriptNumBase, btcdAMD64MakeScriptNum)]
 
+/-- The code of a P2SH spend that the signature checks do not use. -/
+def hashing : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64OpcodeHash160Base, btcdAMD64OpcodeHash160),
+    (btcdAMD64OpcodeEqualBase, btcdAMD64OpcodeEqual),
+    (btcdAMD64OpcodeEqualVerifyBase, btcdAMD64OpcodeEqualVerify),
+    (btcdAMD64AbstractVerifyBase, btcdAMD64AbstractVerify),
+    (btcdAMD64GetStackBase, btcdAMD64GetStack), (btcdAMD64SetStackBase, btcdAMD64SetStack),
+    (btcdAMD64DupNBase, btcdAMD64DupN), (btcdAMD64Hash160Base, btcdAMD64Hash160),
+    (btcdAMD64GrowSliceBase, btcdAMD64GrowSlice),
+    (btcdAMD64ConcatString2Base, btcdAMD64ConcatString2)]
+
+/-- The code of all other opcodes. -/
+def others : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64PushIntBase, btcdAMD64PushInt), (btcdAMD64PopIfBoolBase, btcdAMD64PopIfBool),
+    (btcdAMD64TypedSliceCopyBase, btcdAMD64TypedSliceCopy),
+    (btcdAMD64ConcatString4Base, btcdAMD64ConcatString4), (btcdAMD64OverNBase, btcdAMD64OverN),
+    (btcdAMD64RotNBase, btcdAMD64RotN), (btcdAMD64SwapNBase, btcdAMD64SwapN),
+    (btcdAMD64TuckBase, btcdAMD64Tuck), (btcdAMD64RollNBase, btcdAMD64RollN),
+    (btcdAMD64OpIfBase, btcdAMD64OpIf), (btcdAMD64OpNotIfBase, btcdAMD64OpNotIf),
+    (btcdAMD64OpToAltStackBase, btcdAMD64OpToAltStack),
+    (btcdAMD64OpFromAltStackBase, btcdAMD64OpFromAltStack),
+    (btcdAMD64OpIfDupBase, btcdAMD64OpIfDup), (btcdAMD64OpPickBase, btcdAMD64OpPick),
+    (btcdAMD64OpRollBase, btcdAMD64OpRoll), (btcdAMD64OpSizeBase, btcdAMD64OpSize),
+    (btcdAMD64Op1AddBase, btcdAMD64Op1Add), (btcdAMD64Op1SubBase, btcdAMD64Op1Sub),
+    (btcdAMD64OpNegateBase, btcdAMD64OpNegate), (btcdAMD64OpAbsBase, btcdAMD64OpAbs),
+    (btcdAMD64OpNotBase, btcdAMD64OpNot), (btcdAMD64Op0NotEqualBase, btcdAMD64Op0NotEqual),
+    (btcdAMD64OpAddBase, btcdAMD64OpAdd), (btcdAMD64OpSubBase, btcdAMD64OpSub),
+    (btcdAMD64OpBoolAndBase, btcdAMD64OpBoolAnd), (btcdAMD64OpBoolOrBase, btcdAMD64OpBoolOr),
+    (btcdAMD64OpNumEqualBase, btcdAMD64OpNumEqual),
+    (btcdAMD64OpNumEqualVerifyBase, btcdAMD64OpNumEqualVerify),
+    (btcdAMD64OpNumNotEqualBase, btcdAMD64OpNumNotEqual),
+    (btcdAMD64OpLessThanBase, btcdAMD64OpLessThan),
+    (btcdAMD64OpGreaterThanBase, btcdAMD64OpGreaterThan),
+    (btcdAMD64OpLessThanOrEqualBase, btcdAMD64OpLessThanOrEqual),
+    (btcdAMD64OpGreaterThanOrEqualBase, btcdAMD64OpGreaterThanOrEqual),
+    (btcdAMD64OpMinBase, btcdAMD64OpMin), (btcdAMD64OpMaxBase, btcdAMD64OpMax),
+    (btcdAMD64OpWithinBase, btcdAMD64OpWithin), (btcdAMD64OpRipemd160Base, btcdAMD64OpRipemd160),
+    (btcdAMD64OpSha1Base, btcdAMD64OpSha1), (btcdAMD64OpSha256Base, btcdAMD64OpSha256),
+    (btcdAMD64OpHash256Base, btcdAMD64OpHash256), (btcdAMD64Ripemd160Base, btcdAMD64Ripemd160),
+    (btcdAMD64Sha1SumBase, btcdAMD64Sha1Sum), (btcdAMD64DoubleHashHBase, btcdAMD64DoubleHashH),
+    (btcdAMD64OpCheckSigVerifyBase, btcdAMD64OpCheckSigVerify),
+    (btcdAMD64OpCheckMultiSigVerifyBase, btcdAMD64OpCheckMultiSigVerify),
+    (btcdAMD64OpCheckLockTimeVerifyBase, btcdAMD64OpCheckLockTimeVerify),
+    (btcdAMD64OpCheckSequenceVerifyBase, btcdAMD64OpCheckSequenceVerify),
+    (btcdAMD64OpcodeCheckSigAddBase, btcdAMD64OpcodeCheckSigAdd)]
+
+/-- The code that only a witness program needs. -/
+def native : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64VerifyWitnessProgramBase, btcdAMD64VerifyWitnessProgram),
+    (btcdAMD64PayToPubKeyHashScriptBase, btcdAMD64PayToPubKeyHashScript),
+    (btcdAMD64GrowSliceBufBase, btcdAMD64GrowSliceBuf),
+    (btcdAMD64MoveSliceNoScanBase, btcdAMD64MoveSliceNoScan),
+    (btcdAMD64WitnessSignatureHashBase, btcdAMD64WitnessSignatureHash),
+    (btcdAMD64WitnessSignatureHashFuncBase, btcdAMD64WitnessSignatureHashFunc),
+    (btcdAMD64WriteVarBytesBase, btcdAMD64WriteVarBytes),
+    (btcdAMD64WitnessSingleOutputFuncBase, btcdAMD64WitnessSingleOutputFunc),
+    (btcdAMD64WriteTxOutBase, btcdAMD64WriteTxOut),
+    (btcdAMD64NewBaseSegwitSigVerifierBase, btcdAMD64NewBaseSegwitSigVerifier),
+    (btcdAMD64VerifySegwitV0Base, btcdAMD64VerifySegwitV0)]
+
+/-- The code that only a key spend of a Taproot output needs. -/
+def keySpend : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64VerifyTaprootKeySpendBase, btcdAMD64VerifyTaprootKeySpend),
+    (btcdAMD64NewTaprootSigVerifierBase, btcdAMD64NewTaprootSigVerifier),
+    (btcdAMD64ParseTaprootSigAndPubKeyBase, btcdAMD64ParseTaprootSigAndPubKey),
+    (btcdAMD64SchnorrParsePubKeyBase, btcdAMD64SchnorrParsePubKey),
+    (btcdAMD64SchnorrSignatureParseBase, btcdAMD64SchnorrSignatureParse),
+    (btcdAMD64TaprootSigVerifierVerifyBase, btcdAMD64TaprootSigVerifierVerify),
+    (btcdAMD64TaprootSignatureHashBase, btcdAMD64TaprootSignatureHash),
+    (btcdAMD64WriteDigestExtensionsBase, btcdAMD64WriteDigestExtensions),
+    (btcdAMD64KeyPathWithAnnexBase, btcdAMD64KeyPathWithAnnex),
+    (btcdAMD64WriteOutPointBase, btcdAMD64WriteOutPoint),
+    (btcdAMD64BufferWriteByteBase, btcdAMD64BufferWriteByte),
+    (btcdAMD64BufferWriteBase, btcdAMD64BufferWrite),
+    (btcdAMD64BufferBytesBase, btcdAMD64BufferBytes),
+    (btcdAMD64TaggedHashBase, btcdAMD64TaggedHash), (btcdAMD64HashBBase, btcdAMD64HashB),
+    (btcdAMD64SchnorrVerifyBase, btcdAMD64SchnorrVerify)]
+
+/-- The code that only a script path of a Taproot output needs. -/
+def scriptPath : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64ParseControlBlockFieldsBase, btcdAMD64ParseControlBlockFields),
+    (btcdAMD64VerifyTaprootLeafCommitmentBase, btcdAMD64VerifyTaprootLeafCommitment),
+    (btcdAMD64TapscriptRootHashBase, btcdAMD64TapscriptRootHash),
+    (btcdAMD64TapLeafHashBase, btcdAMD64TapLeafHash),
+    (btcdAMD64TapBranchHashBase, btcdAMD64TapBranchHash),
+    (btcdAMD64TapTweakHashBase, btcdAMD64TapTweakHash),
+    (btcdAMD64TaprootOutputKeyBase, btcdAMD64TaprootOutputKey),
+    (btcdAMD64TaprootOutputKeyFromTweakBase, btcdAMD64TaprootOutputKeyFromTweak),
+    (btcdAMD64BytesCompareBase, btcdAMD64BytesCompare),
+    (btcdAMD64InterfaceEqualBase, btcdAMD64InterfaceEqual), (btcdAMD64ScanBase, btcdAMD64Scan)]
+
 /-- All code. -/
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
-    engine ++ multisig
+    engine ++ multisig ++ hashing ++ others ++ native ++ keySpend ++ scriptPath
 
-/-- The constants of the engine and of opcodeCheckMultiSig. -/
+/-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=
   [(btcdAMD64EngineTypeBase, btcdAMD64EngineType),
     (btcdAMD64ScriptPairTypeBase, btcdAMD64ScriptPairType),
@@ -57,11 +165,44 @@ def constants : List (Word × Array (BitVec 8)) :=
     (btcdAMD64SuccessBase, btcdAMD64Success),
     (GoElement.slice.base, GoElement.slice.image),
     (GoElement.parsedPointer.base, GoElement.parsedPointer.image),
-    (GoType.parsed.base, GoType.parsed.image)]
+    (GoType.parsed.base, GoType.parsed.image),
+    (GoType.twenty.base, GoType.twenty.image),
+    (btcdAMD64ExecuteTargetsBase, btcdAMD64ExecuteTargets),
+    (btcdAMD64EqualVerifyNameBase, btcdAMD64EqualVerifyName),
+    (btcdAMD64VerifyFailedBase, btcdAMD64VerifyFailed),
+    (btcdAMD64IntTypeBase, btcdAMD64IntType), (btcdAMD64Bytes32TypeBase, btcdAMD64Bytes32Type)]
+
+/-- The type descriptors that only a witness program needs. -/
+def descriptors : List (Word × Array (BitVec 8)) :=
+  [(GoType.options.base, GoType.options.image), (GoType.buffer.base, GoType.buffer.image),
+    (GoType.annex.base, GoType.annex.image), (GoType.version.base, GoType.version.image),
+    (GoType.verifier.base, GoType.verifier.image), (GoType.eight.base, GoType.eight.image),
+    (GoType.four.base, GoType.four.image), (btcdAMD64Bytes3TypeBase, btcdAMD64Bytes3Type)]
+
+/-- The constants that only a key spend of a Taproot output needs. -/
+def keyConstants : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64WriterITabBase, btcdAMD64WriterITab),
+    (btcdAMD64Int32TypeBase, btcdAMD64Int32Type),
+    (btcdAMD64TapSighashTagBase, btcdAMD64TapSighashTag),
+    (btcdAMD64TapSighashTextBase, btcdAMD64TapSighashText),
+    (btcdAMD64ErrSighashTypeBase, btcdAMD64ErrSighashType),
+    (btcdAMD64ErrSighashSingleBase, btcdAMD64ErrSighashSingle),
+    (GoType.context.base, GoType.context.image)]
+
+/-- The constants that only a script path of a Taproot output needs. -/
+def pathConstants : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64TapLeafTagBase, btcdAMD64TapLeafTag), (btcdAMD64TapLeafTextBase, btcdAMD64TapLeafText),
+    (btcdAMD64TapBranchTagBase, btcdAMD64TapBranchTag),
+    (btcdAMD64TapBranchTextBase, btcdAMD64TapBranchText),
+    (btcdAMD64TapTweakTagBase, btcdAMD64TapTweakTag),
+    (btcdAMD64TapTweakTextBase, btcdAMD64TapTweakText),
+    (btcdAMD64ErrTweakRangeBase, btcdAMD64ErrTweakRange),
+    (btcdAMD64ErrTweakInfinityBase, btcdAMD64ErrTweakInfinity)]
 
 /-- All constants. -/
 def data : List (Word × Array (BitVec 8)) :=
-  OpCheckSig.tables ++ HashDriver.constants ++ Wire.tagTables ++ constants
+  OpCheckSig.tables ++ HashDriver.constants ++ Wire.tagTables ++ constants ++ descriptors ++
+    keyConstants ++ pathConstants
 
 /-- The address of the goroutine. -/
 def thread : Word := 0xf000

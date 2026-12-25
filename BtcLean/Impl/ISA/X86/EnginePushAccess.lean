@@ -45,24 +45,30 @@ theorem pushBottom (sp : Word) : Scan.bottom (Scan.frame sp) = child sp := by
 
 /-- The scanner shares its entire frame with the later parser.
 The same argument and stack permissions therefore cover Next. -/
-theorem ParseInput.pushAccess (ctx : ParseInput p live m sp g data cap bytes)
+theorem pushAccess (access : Parse.CompleteAccess p (child sp) g data bytes)
     (image : ParserImage p live m sp g) (push : PushImage p live m sp)
     (free : StackClearAt true live sp) :
     PushOnly.Access p (Scan.frame sp) g data bytes := by
-  have layout := ctx.access.layout
+  have layout := access.layout
   have sub {a : Word} {n : Nat} (sep : DisjointRead (child sp) 256 a n) :
       Scan.Clear (Scan.frame sp) a n := by
     rw [Scan.Clear, pushBottom]
     simpa using sep.storeField 0 248 (by decide)
   refine ⟨⟨layout.next, ?_, ?_, sub (free _ _ image.next.2.2.1 image.next.2.2.2).clear.2.1,
-    ?_, ctx.access.guard, sub ctx.access.guardFrame, ctx.access.barrier, sub ctx.access.flag,
-    ctx.access.lookup, push.2⟩, push.1.2.1, sub (free _ _ push.1.2.2.1 push.1.2.2.2).clear.2.1⟩
+    ?_, access.guard, sub access.guardFrame, access.barrier, sub access.flag, access.lookup,
+    push.2⟩, push.1.2.1, sub (free _ _ push.1.2.2.1 push.1.2.2.2).clear.2.1⟩
   · rw [pushBottom]
     simpa using layout.read.field 0 248 (by decide)
   · rw [pushBottom]
     simpa using layout.write.field 0 248 (by decide)
   · rw [pushBottom]
-    simpa using ctx.access.tables.field 0 248 (by decide)
+    simpa using access.tables.field 0 248 (by decide)
+
+/-- A complete script supplies the same access. -/
+theorem ParseInput.pushAccess (ctx : ParseInput p live m sp g data cap bytes)
+    (image : ParserImage p live m sp g) (push : PushImage p live m sp)
+    (free : StackClearAt true live sp) : PushOnly.Access p (Scan.frame sp) g data bytes :=
+  NewEngine.pushAccess ctx.access image push free
 
 /-- From the constructor's push-only call, a bounded push-only
 unlocking script returns one through the linked continuation. -/
@@ -70,7 +76,7 @@ theorem ParseInput.runPushOnly (ctx : ParseInput p live m sp g data cap bytes)
     (env : Setup p live sp m) (image : ParserImage p live m sp g)
     (push : PushImage p live m sp) (free : StackClearAt true live sp)
     (kept : Preserved live sp 296 m heap)
-    (bound : bytes.length ≤ 10000) (valid : Script.isPushOnly bytes = true)
+    (bound : bytes.length < 2 ^ 31) (valid : Script.isPushOnly bytes = true)
     (stack : r 4 = sp) (thread : r 14 = g) (lo : r 46 = 0) (hi : r 47 = 0)
     (ptr : r 0 = data) (size : r 3 = word bytes.length) (capacity : r 1 = cap)
     (link : readLE heap sp 8 = btcdAMD64NewEngineBase + 680) :
@@ -96,7 +102,7 @@ theorem ParseInput.runPushOnly (ctx : ParseInput p live m sp g data cap bytes)
         intro j hj
         rw [ptr]
         exact (kept.byte ctx.backing ctx.outside.1 hj).trans (ctx.contents j hj))
-      (image.afterTables ctx.outside kept) (by omega)
+      (image.afterTables ctx.outside kept) bound
       (by rw [capacity]; exact ctx.fits) (by rw [capacity]; exact ctx.limit) valid
   rw [stack, link] at back
   rw [stack] at rsp

@@ -68,8 +68,9 @@ theorem encode_run (enter : GoEnter p H depth 40 Encode.here btcdAMD64TxEncode I
   have own := lent.desk.objects _ (.head _)
   have inner := lent.kept.entered at_ some'
   have field (q) (mem) := inner.holds q mem
-  refine (defer_run (at_.enter lent.kept.frame back calls (by decide) (by decide)) user needs.pool
-    (by omega) back send (needs.cell.mono fun _ h => h.2)
+  refine (defer_run Defer.send_encode Defer.leave_encode (by decide)
+    (at_.enter lent.kept.frame back calls (by decide) (by decide)) user needs.pool (by omega)
+    back send (needs.cell.mono fun _ h => h.2)
     (by rw [y2]; exact inner.lot at_ calls (by decide) (by decide))
     (by
       rw [y2]

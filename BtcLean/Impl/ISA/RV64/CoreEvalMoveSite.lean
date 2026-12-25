@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.CoreEvalReach
 import BtcLean.Impl.ISA.RV64.CoreEvalMoveSteps
+import BtcLean.Impl.ISA.RV64.CoreEvalReach
 import BtcLean.Impl.ISA.RV64.CoreEvalShift
 
 /-!

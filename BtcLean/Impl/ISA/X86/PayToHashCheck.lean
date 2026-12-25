@@ -74,7 +74,7 @@ theorem Ended.kept {L : Layout} (h : Ended p H ⟨sp, depth, L.top⟩ first vm n
 /-- The bit of a flag that is off. -/
 theorem flag_bit {w : Word} (h : w.getLsbD 5 = false) :
     (if ((w.truncate 32).zeroExtend 64).getLsbD 5 = true then (1 : Word) else 0) = 0 := by
-  rw [if_neg]
+  rw [ite_eq_right]
   simpa using h
 
 /-- With no flag and no Taproot context the test sees zero. -/

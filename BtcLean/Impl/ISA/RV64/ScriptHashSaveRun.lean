@@ -170,7 +170,7 @@ theorem saveRun (alloc : MakesTables p lib H) (f : GoFrame p H a g I m m)
       ((writes _ _ (slot 264 (by decide))).trans saved)
   refine Served.block (saveReturn (code3 step) step.1 (code' step.2.1) read f.aligned own.write
     align barrier.2.1 ((same (more barrier.1)).trans ((f1.read barrier.1).trans barrier.2.2))
-    (code' barrier.1) sp2 saved3 ⟨rfl, size⟩) ?_
+    ((code' barrier.1).storeField 264 24 (by decide)) sp2 saved3 ⟨rfl, size⟩) ?_
   rintro ⟨pc, r3, m3⟩ ⟨at3, sp3, g3, engine, mem⟩
   dsimp only at at3 sp3 g3 engine mem
   subst pc m3

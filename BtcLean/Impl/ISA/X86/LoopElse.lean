@@ -43,7 +43,7 @@ def AsksFour (off next : Nat) : Prop :=
       u.regs 8 = 0xab9a1e ∧ u.regs 9 = 18 ∧ u.regs 10 = 0xacf31f ∧ u.regs 11 = 37
 
 /-- Decode a block that joins four strings. -/
-macro "dispatch_ask_four" : tactic => `(tactic| (
+macro (name := dispatchAskFour) "dispatch_ask_four" : tactic => `(tactic| (
   intro p H sp g link op depth cost I start first s linked user deep h run at_ name size
   have ex := linked.1
   have text := linked.now h.frame

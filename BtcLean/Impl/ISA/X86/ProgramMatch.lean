@@ -18,6 +18,7 @@ namespace BtcLean.Impl.ISA.X86.ScriptHash
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.Core (IsVersion opcodeVersion program_parts version_small)
+open BtcLean.Impl.ISA.Core (program_parts version_small)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked

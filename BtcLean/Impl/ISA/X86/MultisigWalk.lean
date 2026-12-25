@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.MultisigHead
 import BtcLean.Impl.ISA.X86.MultisigRemove
+import BtcLean.Impl.ISA.X86.MultisigTrimmed
 
 /-!
   # The start and the ways back of the walk in btcd's opcodeCheckMultiSig
@@ -30,7 +31,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp 
 theorem startWalk (h : Kept p H layout sp g depth I start first
       (poppedWords c t.keys t.sigs ++ buffers w) cost s.mem)
     (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
-    (run : Runs (here + 1976) sp g s) (t0 : s.regs 0 = c.vm) (t1 : s.regs 1 = word c.sigs.length)
+    (run : Runs (here + 2139) sp g s) (t0 : s.regs 0 = c.vm) (t11 : s.regs 11 = word c.sigs.length)
     (t2 : s.regs 2 = t.src) (t10 : s.regs 10 = word t.code.length) (t9 : s.regs 9 = word t.cap) :
     CheckedArrives p s fun u => (Runs (here + 2252) sp g u ∧ Walking c t 0 0 u.regs) ∧
       Kept p H layout sp g depth I start first (walkWords c t ++ buffers w) cost u.mem := by
@@ -38,23 +39,20 @@ theorem startWalk (h : Kept p H layout sp g depth I start first
   have text := code.now h.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  go_step text run [known% h 112 8 (word c.sigs.length), t1]
-  refine ⟨h.get user 112 8 (by decide), ?_⟩
-  rw [ite_eq_left (by simp)]
   go_step text run [t2]
   go_put user code h text 304 8 t.src rfl
   go_step text run [t10]
   go_put user code h text 144 8 (word t.code.length) rfl
   go_step text run [t9]
   go_put user code h text 152 8 (word t.cap) rfl
-  go_step text 2252 run [known% h 216 8 (word c.keys.length), known% h 280 8 t.sigs,
+  go_step text 2252 run [t11, known% h 216 8 (word c.keys.length), known% h 280 8 t.sigs,
     known% h 168 8 (word c.keys.length), known% h 320 8 t.keys,
     known% h 208 8 (word c.sigs.length)]
   go_forget h (walkWords c t ++ buffers w)
   exact ⟨h.get user 216 8 (by decide), h.get user 280 8 (by decide), h.get user 168 8 (by decide),
     h.get user 320 8 (by decide), h.get user 208 8 (by decide), by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, run.stack, run.thread, run.low, run.high⟩,
-      ⟨⟨rfl, word_succ _, rfl, rfl, rfl, rfl, rfl⟩, t0, ⟨t2, t10, t9⟩, rfl⟩⟩, h⟩
+      ⟨⟨rfl, word_succ _, rfl, t11, rfl, rfl, rfl⟩, t0, ⟨t2, t10, t9⟩, rfl⟩⟩, h⟩
 
 /-- The way back to the head of the walk. -/
 theorem backWalk (h : Kept p H layout sp g depth I start first (walkWords c t) cost s.mem)
@@ -126,9 +124,10 @@ theorem stepWalk (h : Kept p H layout sp g depth I start first (walkWords c t ++
 /-- The offset of a row in the way the code computes it from the row before. -/
 theorem scaled_row {x : Word} (before : x = word j - 1) (k : Word) :
     (x + x <<< 1) <<< 3 + (24 + k) = word (24 * j) + k := by
-  rw [before, word, word, BitVec.ofNat_mul]
-  generalize BitVec.ofNat 64 j = x
-  bv_decide
+  have row : (x + x <<< 1) <<< 3 = x * 24 := by bv_decide
+  rw [row, before, word, word, BitVec.ofNat_mul]
+  change _ = (24 : Word) * _ + k
+  ring
 
 /-- The walk loads the two slices and tests the length of the signature. -/
 theorem loadPair (h : Kept p H layout sp g depth I start first l cost s.mem)
@@ -167,19 +166,13 @@ theorem loadPair (h : Kept p H layout sp g depth I start first l cost s.mem)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
-/-- After the removal of the signatures the opcode reaches the head of the
-walk. -/
-theorem Removing.next {keys sigs : Word} {recs : List Word} {code : List UInt8}
-    (at_ : Removing p H I sp depth c flags start first keys sigs recs cost c.sigs.length code s)
+/-- With the final script code the opcode reaches the head of the walk. -/
+theorem Trimmed.next (at_ : Trimmed p H I sp depth c flags start first t cost s)
     (linked : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p) :
-    CheckedArrives p s fun u => ∃ src cap,
-      Head p H I sp depth c flags start first ⟨keys, sigs, recs, src, cap, code⟩ cost 0 0 u := by
-  obtain ⟨run, ⟨t0, t1⟩, ⟨src, cap, t2, t10, t9, coded⟩, paused, tables, young⟩ := at_
-  have walked : Walked p H I sp depth c flags start first ⟨keys, sigs, recs, src, cap, code⟩ cost
-      (poppedWords c keys sigs) s.mem := ⟨paused, tables, coded, young⟩
-  refine arrives_mono (startWalk (t := ⟨keys, sigs, recs, src, cap, code⟩) paused.begin linked user
-    run t0 t1 t2 t10 t9) fun u ⟨⟨run, regs⟩, k⟩ => ⟨src, cap, run, regs, walked.finish k,
-      Nat.zero_le _, Nat.zero_le _⟩
+    CheckedArrives p s (Head p H I sp depth c flags start first t cost 0 0) := by
+  obtain ⟨run, ⟨t0, t11⟩, ⟨t2, t10, t9⟩, walked⟩ := at_
+  exact arrives_mono (startWalk walked.paused.begin linked user run t0 t11 t2 t10 t9)
+    fun u ⟨⟨run, regs⟩, k⟩ => ⟨run, regs, walked.finish k, Nat.zero_le _, Nat.zero_le _⟩
 
 /-- The way back to the head of the walk after a pass. -/
 theorem Walked.back (h : Walked p H I sp depth c flags start first t cost l s.mem)

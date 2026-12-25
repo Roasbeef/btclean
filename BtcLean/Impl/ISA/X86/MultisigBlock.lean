@@ -91,14 +91,14 @@ theorem lower (h : Paused p H I sp depth c start first d ops cost l m) :
 
 /-- A new heap object is a table. -/
 theorem fresh (h : Paused p H I sp depth c start first d ops cost l m)
-    (env : Env p I c cur index flags script start) (fresh : Fresh p H o n m heap)
+    (env : Base p I c start) (fresh : Fresh p H o n m heap)
     (even : n % 8 = 0) : Block p H I sp c.vm depth o n heap :=
   .fresh h.frame (by decide) (by decide) ((h.engine env).mono fun _ both => both.1) fresh.read
     fresh.write fresh.free fresh.live (fresh.lined even)
 
 /-- A buffer of the frame is a table. -/
 theorem buffer (h : Paused p H I sp depth c start first d ops cost l m)
-    (env : Env p I c cur index flags script start) (low : 504 ≤ off) (fits : off + n ≤ 560)
+    (env : Base p I c start) (low : 504 ≤ off) (fits : off + n ≤ 560)
     (even : off % 8 = 0) : Block p H I sp c.vm depth (sp + word off) n m :=
   .buffer h.frame ((h.engine env).mono fun _ both => both.2) low fits (by decide) (by decide) even
 

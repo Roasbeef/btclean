@@ -58,7 +58,7 @@ structure DirectCall (byte : UInt8) (dest link : Word) : Prop where
       t.mem = m ∧ t.regs 0 = r 0 ∧ t.regs 3 = r 3)
 
 /-- The end of a branch: the dispatcher drops its frame and returns. -/
-macro "leave_dispatch" : tactic => `(tactic| (
+macro (name := leaveDispatch) "leave_dispatch" : tactic => `(tactic| (
   intro p m r f fs sp mapped ex read top bp link
   have access : Need (some p) (fun p =>
     UserSpan p.executable btcdAMD64DispatchOpcodeBase btcdAMD64DispatchOpcode.size) :=

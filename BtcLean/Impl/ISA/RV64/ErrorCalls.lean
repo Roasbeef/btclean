@@ -57,7 +57,7 @@ def Fails (size : Nat) (sp g link : Word) (t : State) : Prop :=
   t.pc = link ∧ t.regs 2 = sp + word size ∧ t.regs 27 = g ∧ t.regs 10 ≠ 0
 
 /-- One store to the error value in the frame. -/
-macro "error_step " h:ident seat:ident text:ident ex:ident code:ident o:num : tactic =>
+macro "rv_error_step " h:ident seat:ident text:ident ex:ident code:ident o:num : tactic =>
   `(tactic|
     (rv_window $text $ex
      simp only [($h).stack]

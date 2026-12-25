@@ -55,7 +55,7 @@ private theorem pickTaken : ∀ p, TakenCode p (evalEntry + 8680#64) := by
 private theorem pickHold : SaveHold 8680 8720 12626 25 696#64 (pickKeep i)
     (fun n => (8, word n) :: pickKeep i)
     (fun a n b => (15, b) :: (11, a) :: (14, 1#64) :: (8, word n) :: pickKeep i) := by
-  save_hold bodySlice bodyCode 44 1 2
+  rv_save_hold bodySlice bodyCode 44 1 2
 
 private theorem pickByte : ByteSite 12626 8722
     (fun a n b => (15, b) :: (11, a) :: (14, 1#64) :: (8, word n) :: pickKeep i)

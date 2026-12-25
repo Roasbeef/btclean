@@ -5533,6 +5533,45 @@ Why it matters: the four binaries agree with Script on P2PKH only because
 that verdict has a closed form. These forms give the later spend types the
 same target.
 
+## btcd tapscript opcodes on RV64
+
+These theorems follow btcd's linked RV64 code for the opcodes that check
+signatures in a tapscript. The stack, the budget and all addresses are
+arbitrary. They join the functions with the
+[contract of the script loop](RV64/LoopObligations.lean).
+
+Checked claims:
+
+* [checkSig_leaf](RV64/CheckSigTapscript.lean) runs opcodeCheckSig from its
+  entry through both pops and the BIP342 check to the push. For every stack
+  the result is that of the Script rule for OP_CHECKSIG. An answer lowers the
+  signature budget by 50 unless the signature is empty.
+* [checkSigAdd_leaf](RV64/SigAddTapscript.lean) does the same for
+  OP_CHECKSIGADD, with its three pops and the push of the count.
+* [multisig_disabled](RV64/MultisigTapscript.lean) shows that the function of
+  OP_CHECKMULTISIG returns an error in a tapscript.
+* [OpcodeNeeds.tapscript](RV64/TapscriptRuns.lean) collects the proofs of all
+  opcodes for one tapscript, with the VERIFY forms.
+  [TapscriptNeeds](RV64/TapscriptNeeds.lean) lists the premises beyond those
+  of older scripts: the leaf hash, the annex and the spent outputs in memory,
+  the services of the signature check, and enough stack and heap.
+
+* [sample_premises](RV64/LeafModelExample.lean) gives one concrete spend that
+  meets all these premises together, with the linked code, one memory and one
+  library. The witness has an annex. `sample_runs` shows that btcd's loop runs
+  its leaf script `<key> OP_CHECKSIG OP_NOT` to the end and leaves `1` on the
+  stack.
+* [leaf_runs](RV64/LeafModelRun.lean) states the same agreement with the Script
+  rule for every leaf script of at most 10,000 bytes in this memory, for any
+  transaction in range and any witness, with an annex and without one.
+
+SHA-256, the curve functions and the Go runtime are contracts. The example
+starts at the first opcode of the leaf script, so it says nothing about the
+check of the commitment.
+
+Why it matters: P2TR script path spends run these opcodes. The script loop
+needs one proof for each opcode, and these were the last ones for tapscript.
+
 ## Write-barrier reservations on both fork builds
 
 The two Go builds share a [buffer layout](Barrier.lean). The

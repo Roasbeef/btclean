@@ -2,10 +2,12 @@ import BtcLean.Impl.ISA.X86.ConstructBlocks
 import BtcLean.Impl.ISA.X86.VerifierRun
 
 /-!
-  # NewBaseSigVerifier of btcd on x86-64
+  # The constructors of btcd's ECDSA verifiers on x86-64
 
-  The routine returns a tagged record of 288 bytes in the frame of its caller.
-  The tag 1 selects the base verifier, whose fields follow the tag.
+  newBaseSigVerifier and newBaseSegwitSigVerifier return a tagged record of 288
+  bytes in the frame of the caller. The tag 1 selects the verifier for a legacy
+  script, and the tag 2 the one for a version-zero witness program. The fields
+  of the base verifier follow the tag.
 
   Checked claims:
   * Every run returns the error of the parser, or nil and the verifier of the
@@ -26,32 +28,32 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {depth d fee : Nat} {I : Word → Prop}
   {start : Memory} {s : State} {q : Args} {flags : Script.Flags} {sig key script : List UInt8}
-  {cur : Cursor}
+  {cur : Cursor} {w : Bool}
 
-/-- Every run of the routine returns the answer of the parser and the tagged
+/-- Every run of a constructor returns the answer of the parser and the tagged
 verifier. -/
 theorem construct_run
-    (enter : GoEnter p H depth 352 Construct.here btcdAMD64NewBaseSigVerifier I start s)
+    (enter : GoEnter p H depth 352 (Construct.here w) (Construct.text w) I start s)
+    (code : Linked p I start (Construct.here w, Construct.text w))
     (needs : Builds p lib H d fee I start) (deep : 560 + d ≤ depth) (args : q.At key sig s.regs)
     (inputs : Inputs p H ⟨s.regs 4, depth, 352⟩ s.mem q flags sig key)
     (scriptAt : ScriptAt p H ⟨s.regs 4, depth, 352⟩ s.mem q.vm cur script)
     (fits : cur.Fits script) (room : parseCost H fee ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧
       Issue p H (parsed flags sig key) (t.regs 0) (t.regs 3) s.mem t.mem ∧
-      (parsed flags sig key = .ready → readLE t.mem (s.regs 4 + 8) 1 = 1 ∧
+      (parsed flags sig key = .ready → readLE t.mem (s.regs 4 + 8) 1 = Construct.tag w ∧
         Holds t.mem (s.regs 4 + 8 + 8) ((Verifier.made q cur).fields (script.drop cur.sep) sig key
           (sig.getLast (List.ne_nil_of_length_pos inputs.filled)))) ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 344)] (parseCost H fee) s.mem t.mem)
       s := by
   have user := needs.parser.user
-  have code := needs.constructor
   have low : Construct.layout.frame ≤ depth := (show 400 ≤ 560 + d by omega).trans deep
   have wide : 400 + (160 + d) ≤ depth := by omega
   have some' : 8 ≤ 160 + d := by omega
   have kept := Kept.opening (L := Construct.layout) (d := 160 + d) enter wide (by decide)
   have top : s.regs 4 - word 400 + word 400 = s.regs 4 := BitVec.sub_add_cancel _ _
   have up : s.regs 4 - word 400 + word 408 = s.regs 4 + 8 := by rw [word, word]; bv_decide
-  have run : Runs Construct.here (s.regs 4 - word 400 + word 400) (s.regs 14) s := by
+  have run : Runs (Construct.here w) (s.regs 4 - word 400 + word 400) (s.regs 14) s := by
     rw [top]
     exact enter.run
   have inputs' : Inputs p H ⟨s.regs 4 - word 400, 160 + d, Construct.layout.top⟩ s.mem q flags sig
@@ -74,7 +76,7 @@ theorem construct_run
   have lent := i0.within (k := 8) (d := 152 + d) (top := 176) k0.frame calls below
   have lent' := j0.within (k := 8) (d := 152 + d) (top := 176) k0.frame calls below
   rw [area] at lent lent'
-  refine (verifier_run (at0.enter h0.frame needs.verifier calls below (by decide)) needs
+  refine (verifier_run (at0.enter h0.frame needs.verifier calls below (by cases w <;> decide)) needs
     le_rfl args0 lent lent' fits (by have := k0.effect.grown.room; omega)).bind
     fun u ⟨back, issue, holds, effect⟩ => ?_
   have h1 := k0.join (k0.rebase.replied at0 some' effect (of_decide_eq_true rfl) (by decide))

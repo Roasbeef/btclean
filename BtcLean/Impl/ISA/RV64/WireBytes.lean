@@ -51,7 +51,7 @@ theorem bytes_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteVar
     (buffer : s.regs 16 = S.b) (len : s.regs 17 = 8) (cap : s.regs 8 = 8)
     (read : Span p.readable src input.length) (fixed : Span S.I src input.length)
     (bytes : ShaReply.argument S.start src (word input.length) = input)
-    (small : input.length < 2 ^ 32) (short : msg.length + input.length + 5 < 2 ^ 61) :
+    (short : msg.length + input.length + 9 < 2 ^ 61) :
     Served p lib (Wrote p H S 56 0
       (msg ++ CompactSize.encode (UInt64.ofNat input.length) ++ input) s) s := by
   have own := code (btcdRV64WriteVarBytesBufBase, btcdRV64WriteVarBytesBuf) (by simp [texts])
@@ -74,7 +74,7 @@ theorem bytes_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteVar
     (by rw [um]; exact desk.pen.less (by decide))
     ⟨upc, by rw [u1]; decide, u2.trans t2, u27.trans (t27.trans asks.thread),
       u10.trans (t10.trans asks.table), u11.trans (t11.trans asks.digest)⟩ calls
-    (by change _ ≤ S.depth - 64; omega) code (u13.trans (t14.trans size)) small
+    (by change _ ≤ S.depth - 64; omega) code (u13.trans (t14.trans size)) (by omega)
     (u14.trans (t16.trans buffer)) (u15.trans (t17.trans len)) (u16.trans (t8.trans cap))
     (by omega)).bind fun v wrote => ?_
   have keep {off : Nat} (high : 64 ≤ off) (fits : off + 8 ≤ 128) :=
@@ -90,10 +90,7 @@ theorem bytes_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteVar
   have a11 := x11.trans ((keep (off := 96) (by decide) (by decide)).trans (f96.trans ptr))
   have a12 := x12.trans ((keep (off := 104) (by decide) (by decide)).trans (f104.trans size))
   have a13 := x13.trans ((keep (off := 112) (by decide) (by decide)).trans f112)
-  have count : (CompactSize.encode (UInt64.ofNat input.length)).length ≤ 5 := by
-    by_cases near : input.length < 2 ^ 16
-    · exact (compactArgument_length near).trans (by decide)
-    exact (compactWide_length (by omega) small).le
+  have count := CompactSize.encode_length_le (UInt64.ofNat input.length)
   have value : (word input.length).toNat = input.length := by
     rw [word, BitVec.toNat_ofNat]
     exact Nat.mod_eq_of_lt (by omega)
