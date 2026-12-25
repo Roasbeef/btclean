@@ -41,8 +41,9 @@ structure Refilled (j : Job) (w : Turn) (back link q : Word) (x : Item) (rest : 
   self : t.regs 5 = j.pl.vm
   /-- What Step needs later. -/
   middle : Middle j w back link q (x :: rest) cost m t.mem
-  /-- The new list. -/
-  list : readLE t.mem (j.pl.vm + 128) 8 = arr ∧ readLE t.mem (j.pl.vm + 136) 8 = 3
+  /-- The new list. It has space for one more script. -/
+  list : readLE t.mem (j.pl.vm + 128) 8 = arr ∧ readLE t.mem (j.pl.vm + 136) 8 = 3 ∧
+    readLE t.mem (j.pl.vm + 144) 8 = 4
   /-- The new array. -/
   array : GoOwned j.p j.H w.a w.I arr 96 t.mem
   /-- It was free at the end of the output script. -/
@@ -147,12 +148,15 @@ theorem Longer.refills {t0 : State} (h : Longer j w back link q x rest cost m he
     M2.frames.spans.2.2 sp1 M2.keeps.2.2) fun ⟨pc2, r2, m3⟩ ⟨pc2, sp2, g2, self2, mem2⟩ => ?_
   dsimp only at pc2 sp2 g2 self2 mem2
   subst mem2
-  refine .done ⟨pc2, sp2, g2.trans g1, self2, M2, ⟨?_, ?_⟩, array.after up.grown, fresh, lined,
+  refine .done ⟨pc2, sp2, g2.trans g1, self2, M2, ⟨?_, ?_, ?_⟩, array.after up.grown, fresh, lined,
     entry_kept (fun o n => M.array_kept up array fresh) entry, ?_⟩
   · exact (read_first listed small (by decide)).trans list.1
   · have := read_part listed small (off := 8) (k := 8) (by decide)
     rw [BitVec.add_assoc] at this
-    exact this.trans list.2
+    exact this.trans list.2.1
+  · have := read_part listed small (off := 16) (k := 8) (by decide)
+    rw [BitVec.add_assoc] at this
+    exact this.trans list.2.2
   · obtain ⟨_, _, rows, items⟩ := M.saved.stack
     exact ⟨count1, by omega, rows.2.copied placed,
       fun y mem => item_kept (items y (.tail _ mem)) fun z one => ⟨one, same2 z one⟩⟩

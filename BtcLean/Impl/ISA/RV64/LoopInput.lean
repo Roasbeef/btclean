@@ -75,7 +75,7 @@ theorem LoopNeeds.verifies {witness : List (List UInt8)}
       (fun I m extra => (N.given I m extra).marked.2) some
       ⟨size 0 (by decide), size 1 (by decide)⟩ le_rfl h.fresh h.top ?_ h.called h.plain
     have rich := h.rich
-    unfold hashBudget at rich
+    unfold hashBudget redeemBudget at rich
     unfold nextIndex
     split
     · change 0 + 3 * j.H.charge 24 ≤ w.spare

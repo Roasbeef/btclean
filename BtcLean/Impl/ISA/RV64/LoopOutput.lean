@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.LoopRedeem
+import BtcLean.Impl.ISA.LoopRedeemBy
 import BtcLean.Impl.ISA.RV64.LoopFirst
 import BtcLean.Impl.ISA.RV64.LoopRedeems
 import BtcLean.Impl.ISA.RV64.LoopRuns
@@ -24,7 +24,7 @@ open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (Context)
+open BtcLean.Script (Context Token)
 
 set_option maxRecDepth 100000
 
@@ -62,28 +62,23 @@ theorem HashNeeds.some (P : HashNeeds j lib S) : (S 1).1 ≠ [] := by
   rw [none, evalList, Script.Interpreter.run_nil] at bad
   exact absurd bad (by simp [evalList, Script.ExecState.initial])
 
-/-- The rule needs an output script that accepts. -/
-theorem redeems_output {ctx : Context} {pk : List UInt8} {stack : List (List UInt8)}
-    (h : Redeems ctx pk stack) : Accepted (evalList ctx [pk] stack) := by
-  cases stack with
-  | nil => exact h.elim
-  | cons => exact h.1
-
 /-- The loop runs the output script and goes on with the redeem script. -/
-theorem output_runs (N : StepNeeds (Job.at_ j S 1) lib) (T : TurnNeeds j lib S)
-    (P : HashNeeds j lib S) (first : j.pl.index ≤ 1) (top : 40 ≤ w.a.top)
+theorem output_runs {Rule : List UInt8 → List (List UInt8) → Prop}
+    (parses : ∀ x rest, Rule x rest → Spend.Parses x) (N : StepNeeds (Job.at_ j S 1) lib)
+    (T : TurnNeeds j lib S) (P : HashNeeds j lib S) (first : j.pl.index ≤ 1) (top : 40 ≤ w.a.top)
     (h : Round (Job.at_ j S 1) w link s)
     (fresh : w.st = .initial (items.map Item.bytes) 0 ∧ w.pos = 0)
-    (saved : Saved j.p w.I s.mem j.pl.vm q items) (plain : readLE s.mem (j.pl.vm + 392) 8 = 0)
+    (saved : Saved j.p w.I s.mem j.pl.vm q items)
+    (quiet : readLE s.mem (j.pl.vm + 392) 8 = 0 ∨
+      ∀ x ∈ items, ∀ t ∈ Token.readAll x.bytes, Bare t.opcode)
     (cap : readLE s.mem (j.pl.vm + 144) 8 = 2) (records : Span (Seen j.p w.I) j.pl.table 48)
     {spare : Nat} (rich : ∀ x ∈ items, x.bytes.length * j.fee + spare + hashCost j ≤ w.spare)
     (keep : 3 * j.H.charge 24 ≤ w.spare) :
     Served j.p lib (fun t =>
-      (¬Redeems j.ctx (S 1).1 (items.map Item.bytes) ∧ Broke (Job.at_ j S 1) w link s t) ∨
+      (¬RedeemsBy Rule j.ctx (S 1).1 (items.map Item.bytes) ∧ Broke (Job.at_ j S 1) w link s t) ∨
       ∃ x rest w2 m, items = x :: rest ∧
         Accepted (evalList j.ctx [(S 1).1] (items.map Item.bytes)) ∧ Spend.Parses x.bytes ∧
         (∃ cost, Went ((Job.at_ j S 1).under 256) w w2 cost s.mem m) ∧ w2.st.conditions = [] ∧
-        readLE m (j.pl.vm + 392) 8 = 0 ∧
         Resumed (Job.at_ j S 1) w2 link x rest spare m t) s := by
   have T1 := T.at_ first
   have ready : Ready ((Job.at_ j S 1).under 256) w s.mem := h.ready
@@ -98,7 +93,7 @@ theorem output_runs (N : StepNeeds (Job.at_ j S 1) lib) (T : TurnNeeds j lib S)
       rw [evalList]
       exact bad ▸ rfl
     refine .done (.inl ⟨fun yes => ?_, broke⟩)
-    have := redeems_output yes
+    have := redeemsBy_output yes
     rw [fails] at this
     exact this
   have passes : evalList j.ctx [(S 1).1] (items.map Item.bytes) = .ok w2.st.stack := by
@@ -115,7 +110,7 @@ theorem output_runs (N : StepNeeds (Job.at_ j S 1) lib) (T : TurnNeeds j lib S)
       (inner : o ≤ off ∧ off + n ≤ o + k ∧ o + k ≤ 440) :
       readLE m (j.pl.vm + word off) n = readLE s.mem (j.pl.vm + word off) n :=
     went.rest_read ready off n mem inner
-  have plain1 := (rest_ 384 48 392 8 (by simp [restWords, word]) (by decide)).trans plain
+  have same := rest_ 384 48 392 8 (by simp [restWords, word]) (by decide)
   have cap1 := (rest_ 128 32 144 8 (by simp [restWords, word]) (by decide)).trans cap
   have extra : j.extra w2.I m := ready1.extra
   have saved1 : Saved j.p w2.I m j.pl.vm q items :=
@@ -131,7 +126,7 @@ theorem output_runs (N : StepNeeds (Job.at_ j S 1) lib) (T : TurnNeeds j lib S)
       omega) sp1 g1 five keeps hold rfl).bind fun t out => ?_
   rcases out with ⟨no, broke⟩ | ⟨yes, pc2, sp2, g2, nil2, M, listed, its, few, st⟩
   · refine .done (.inl ⟨fun yes => no ?_, broke.back went⟩)
-    have := redeems_output yes
+    have := redeemsBy_output yes
     rwa [passes] at this
   cases items with
   | nil =>
@@ -150,7 +145,7 @@ theorem output_runs (N : StepNeeds (Job.at_ j S 1) lib) (T : TurnNeeds j lib S)
   rw [BitVec.add_assoc] at l1 l2
   have cost2 := rich x (.head _)
   refine (M.redeems (S := S) (s := ⟨btcdRV64EngineStepBase + word 272, r, m⟩) (spare := spare) T1
-    P.redeem P.pay P.deep top closed plain1
+    P.redeem P.pay P.deep top closed (quiet.imp same.trans fun all => all x (.head _))
     (records.mono fun y s => ⟨s.1, (went.inputs y).mpr (.inl s.2)⟩)
     ⟨(read_first listed small (by decide)).trans scripts.1, l1.trans scripts.2, l2.trans cap1⟩
     st.1 few (by
@@ -160,8 +155,8 @@ theorem output_runs (N : StepNeeds (Job.at_ j S 1) lib) (T : TurnNeeds j lib S)
         j.fee + j.H.charge 96 + j.H.charge 24) ≤ _
       exact cost2) sp2 g2 nil2 rfl).mono fun t out => ?_
   rcases out with ⟨bad, broke⟩ | ⟨parsed, more⟩
-  · exact .inl ⟨fun yes => bad (parses_accepted yes.2), broke.back went⟩
-  refine .inr ⟨x, rest, w2, m, rfl, ?_, parsed, ⟨_, went⟩, closed, plain1, more⟩
+  · exact .inl ⟨fun yes => bad (parses _ _ yes.2), broke.back went⟩
+  refine .inr ⟨x, rest, w2, m, rfl, ?_, parsed, ⟨_, went⟩, closed, more⟩
   rw [passes]
   exact yes
 
