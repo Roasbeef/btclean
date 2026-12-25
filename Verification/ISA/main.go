@@ -282,6 +282,13 @@ const isPayToScriptHash = "_ZNK7CScript17IsPayToScriptHashEv"
 // overload that reads the tokens.
 const coreIsPushOnly = "_ZNK7CScript10IsPushOnlyEv"
 const coreIsPushOnlyFrom = "_ZNK7CScript10IsPushOnlyEN9prevectorILj28EhjiE14const_iteratorE"
+
+// VerifyWitnessProgram and its callee are static functions beside
+// EvalScript. The resize leaves one row on the stack for the final test.
+const coreVerifyWitnessProgram = "_ZL20VerifyWitnessProgramRK14CScriptWitnessiRKSt6vectorIhSaIhEEjRK20BaseSignatureCheckerP13ScriptError_tb"
+const coreExecuteWitnessScript = "_ZL20ExecuteWitnessScriptRK4SpanIKSt6vectorIhSaIhEEERK7CScriptj10SigVersionRK20BaseSignatureCheckerR19ScriptExecutionDataP13ScriptError_t.isra.0"
+const coreScriptInsert = "ScriptInsert"
+const coreStackResize = "_ZNSt6vectorIS_IhSaIhEESaIS1_EE6resizeEm"
 const evalCheckSig = "_ZL12EvalChecksigRKSt6vectorIhSaIhEES3_N9prevectorILj28EhjiE14const_iteratorES6_R19ScriptExecutionDatajRK20BaseSignatureChecker10SigVersionP13ScriptError_tRb.constprop.0"
 const popStack = "_ZL8popstackRSt6vectorIS_IhSaIhEESaIS1_EE"
 const stackMove = "_ZNSt6vectorIS_IhSaIhEESaIS1_EE12emplace_backIJS1_EEERS1_DpOT_.isra.0"
@@ -718,7 +725,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, segwit, taproot, saved, multisig *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, coreWitness, segwit, taproot, saved, multisig *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -1029,6 +1036,14 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = coreScript, "IsPushOnly"
 	case coreIsPushOnlyFrom:
 		dst, suffix = coreScript, "IsPushOnlyFrom"
+	case coreVerifyWitnessProgram:
+		dst, suffix = coreWitness, "VerifyWitnessProgram"
+	case coreExecuteWitnessScript:
+		dst, suffix = coreWitness, "ExecuteWitnessScript"
+	case coreStackResize:
+		dst, suffix = coreWitness, "StackResize"
+	case coreScriptInsert:
+		dst, suffix = coreWitness, "ScriptInsert"
 	case coreShaReset:
 		dst, suffix = coreWriter, "Sha256Reset"
 	case coreSignatureHash:
@@ -1187,6 +1202,26 @@ func pltEntry(machine elf.Machine, name string, relocs []elf.Rela64,
 	return index, nil
 }
 
+// The debug symbols give one name to several local copies of the
+// insertion. Rename the copy that VerifyWitnessProgram calls.
+func (t target) scriptInsert(table []elf.Symbol) elf.Symbol {
+	addr := uint64(0x827d20)
+	if t.machine == elf.EM_RISCV {
+		addr = 0x647d74
+	}
+	var found []elf.Symbol
+	for _, sym := range table {
+		if sym.Name == prevectorInsert && sym.Value == addr {
+			found = append(found, sym)
+		}
+	}
+	if len(found) != 1 {
+		log.Fatalf("%s: found %d script insertions at %#x", t.name, len(found), addr)
+	}
+	found[0].Name = coreScriptInsert
+	return found[0]
+}
+
 // Bind the imported function by its stub in the hashed executable.
 func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string) elf.Symbol {
 	header := uint64(32)
@@ -1228,7 +1263,7 @@ func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string)
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, segwit, taproot, saved, multisig *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, coreWitness, segwit, taproot, saved, multisig *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -1313,6 +1348,10 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		table = append(table, compare)
 		names = append(names, scriptNum, stackMove, stackCopy)
 		names = append(names, isWitnessProgram, isPayToScriptHash, coreIsPushOnly, coreIsPushOnlyFrom)
+		names = append(names, coreVerifyWitnessProgram, coreExecuteWitnessScript, coreStackResize)
+		insert := t.scriptInsert(table)
+		names = append(names, insert.Name)
+		table = append(table, insert)
 	} else {
 		constants = append(constants, verifyText(t.machine)...)
 		for _, typ := range allocationTypes {
@@ -1405,7 +1444,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, segwit, taproot, saved, multisig, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, coreWitness, segwit, taproot, saved, multisig, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -1418,7 +1457,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, segwit, taproot, saved, multisig bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, coreWitness, segwit, taproot, saved, multisig bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -1618,6 +1657,17 @@ namespace BtcLean.Impl.ISA.EvalImages
 
 namespace BtcLean.Impl.ISA.EvalImages
 `)
+	coreWitness.WriteString(`/-!
+  # Core's execution of witness programs
+
+  VerifyWitnessProgram selects the script of a witness program and
+  ExecuteWitnessScript runs it on a copy of the witness stack. The
+  insertion writes the opcodes of the key hash script. VerifyScript
+  leaves one row on its own stack with the resize.
+-/
+
+namespace BtcLean.Impl.ISA.EvalImages
+`)
 	coreSignature.WriteString(`/-!
   # Linked Bitcoin Core EvalChecksig helpers
 
@@ -1676,7 +1726,7 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &coreScript, &segwit, &taproot, &saved, &multisig)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &coreScript, &coreWitness, &segwit, &taproot, &saved, &multisig)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
@@ -1699,12 +1749,14 @@ set_option maxRecDepth 65536
 	coreCompact.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreWriter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreScript.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
+	coreWitness.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreSignature.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	interpreter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	for path, data := range map[string][]byte{
 		"../../BtcLean/Impl/ISA/CoreCompactImages.lean":      coreCompact.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreWriterImages.lean":       coreWriter.Bytes(),
 		"../../BtcLean/Impl/ISA/CorePushOnlyImages.lean":     coreScript.Bytes(),
+		"../../BtcLean/Impl/ISA/CoreWitnessImages.lean":      coreWitness.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreSignatureImages.lean":    coreSignature.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreStackImages.lean":        coreStack.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreHashImages.lean":         hash.Bytes(),
