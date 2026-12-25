@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.CoreEvalDupCode
+import BtcLean.Impl.ISA.RV64.CoreEvalDupSite
 import BtcLean.Impl.ISA.RV64.CoreEvalTemp
 import BtcLean.Impl.ISA.RV64.CoreEvalTop
 
@@ -23,21 +23,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {cell old out t : Word} {E : EvalCall}
   {mine temp os : List (Word × Nat)} {k n c j room cap : Nat} {last : List UInt8}
   {rows : List StackRow} {row : StackRow} {post : State → Prop} {u : State}
-
-/-- The state in front of the comparison with the end of the outer block. -/
-structure DupSite (E : EvalCall) (stop full : Word) (n : Nat) (v : State) : Prop where
-  /-- The program counter. -/
-  pc : v.pc = dupTest n
-  /-- The local variables. -/
-  hold : EvalHold E v.regs
-  /-- The size of the element. -/
-  size : v.regs 20 = word n
-  /-- An empty copy also leaves zero in this register. -/
-  zero : n = 0 → v.regs 14 = 0
-  /-- The end of the stack. -/
-  stop : v.regs 26 = stop
-  /-- The end of the outer block. -/
-  full : v.regs 13 = full
 
 /-- The contents of a temporary block survive stores in the frame. -/
 theorem Stage.tempBytes (h : Stage H S base start E mine k m n old room last out cap rows temp)

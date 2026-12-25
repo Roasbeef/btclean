@@ -35,12 +35,6 @@ def AtCheck (E : EvalCall) (n : Nat) (t : State) : Prop :=
   EvalSite E (evalEntry + 484) t ∧ t.regs 25 = E.altLast ∧ t.regs 26 = E.altFirst ∧
     t.regs 20 = third ∧ t.regs 12 = word n
 
-/-- Show that a chain of stores to the first of several objects changes only
-these objects. -/
-macro "rv_objects" : tactic => `(tactic| (
-  refine Changes.wider ?_
-  rv_fields))
-
 /-- The new header is cleared and the block is requested. -/
 theorem pushEnter (short : len ≤ 520) (hold : EvalHold E r)
     (at_ : Appending p E out cap n (E.sp + 312#64) ptr len m)
@@ -339,7 +333,7 @@ theorem pushCode {u : State} (few : n ≤ 1000) (short : len ≤ 520)
   have at_ : u = ⟨evalEntry + 1164, u.regs, u.mem⟩ := by rw [← site.pc]
   refine ⟨by decide, by simp [saved], fun words ranges => ?_, fun r m linked => pushTaken linked,
     fun r m b words ranges _ hold regs block byte => pushStore few short run words ranges hold regs
-      block byte, fun r m b words ranges first stop hold regs block => ?_, fun full words => ?_,
+      block byte, fun r m b _ words ranges first stop hold regs block => ?_, fun full words => ?_,
     fun r m out cap words hold _ => pushGrown few hold room vecRead vecEven ratioRead run words⟩
   · rw [at_]
     exact pushEnter short site.hold words ranges
