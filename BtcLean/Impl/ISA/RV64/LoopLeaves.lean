@@ -77,7 +77,9 @@ theorem Halted.resting {items : List Item} (h : Halted j w link items m t) :
   exact ⟨h.pc, h.stack, h.thread, h.reply, h.hold,
     j.steady _ _ _ t.mem ready.extra fun x mem => ⟨mem, same x mem⟩,
     old.rebase frame same turn.grown,
-    fun r one => (ready.holds.still r one).after turn.grown, h.index, h.held, h.few⟩
+    fun r one => (ready.holds.still r one).after turn.grown,
+    ⟨ready.holds.engine.read.1, ready.holds.engine.fixed _ (by simp [fixedWords])⟩, h.index, h.held,
+    h.few⟩
 
 /-- The loop checks the final stack and returns. -/
 theorem Halted.leaves {items : List Item} (h : Halted j w link items m t)

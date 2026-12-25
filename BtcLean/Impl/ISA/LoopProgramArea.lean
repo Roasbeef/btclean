@@ -28,11 +28,11 @@ theorem ProgramAt.off {need : Nat}
     ProgramAt j w i prog program wit items room 2 heap := by
   have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
   have still (q : Word × Nat) (mem : q ∈ stillWords j.pl.vm) := area_still h.holds away q mem
-  have last (off : Nat) (inner : off + 8 ≤ 48) :
+  have last (off : Nat) (inner : off + 8 ≤ 32) :
       readLE heap (j.pl.vm + (384 + word off)) 8 = readLE m (j.pl.vm + (384 + word off)) 8 := by
     rw [← BitVec.add_assoc]
-    exact read_part (still (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _))))
-      (e.read.field 384 48 (by decide)).1 inner
+    exact read_part (still (j.pl.vm + 384, 32) (.tail _ (.tail _ (.head _))))
+      (e.read.field 384 32 (by decide)).1 inner
   have first := read_part (still (j.pl.vm + 128, 40) (.head _))
     (e.read.field 128 40 (by decide)).1 (off := 16) (k := 8) (by decide)
   rw [BitVec.add_assoc] at first

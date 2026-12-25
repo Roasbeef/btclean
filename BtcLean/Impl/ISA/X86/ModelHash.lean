@@ -74,8 +74,7 @@ def opening (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
 /-- The caller has just called Execute. -/
 def arriving (mark : Bool) (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
     (flags : Script.Flags) (f : Flags) : State :=
-  ⟨btcdAMD64ExecuteBase, fun j => if j = 4 then old + 200 else if j = 14 then thread
-    else if j = 0 then spot 0 else 0, f, board mark body i input sig pk flags, 0⟩
+  calling f (board mark body i input sig pk flags)
 
 private theorem whole (v : Word) (n : Nat) (h : n = 0) :
     v >>> n &&& BitVec.ofNat 64 (2 ^ (8 * 8) - 1) = v := by

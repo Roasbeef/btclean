@@ -64,7 +64,7 @@ theorem not_bare (kind : Opcode.ofByte op = .opIf neg) : ¬Bare op := by
 theorem if_marks (h : Given j v m) (kind : Opcode.ofByte v.op = .opIf neg)
     (calm : Calm j.p j.H v.a v.I v.I j.pl.vm m heap) :
     IfMarks j.pl.vm heap (decide (j.ctx.sigVersion = .tapscript)) := by
-  have wit : (j.pl.vm + word 384, 48) ∈ stillWords j.pl.vm := by simp [stillWords, word]
+  have wit : (j.pl.vm + word 384, 32) ∈ stillWords j.pl.vm := by simp [stillWords, word]
   have one : readLE heap (j.pl.vm + 384) 8 = readLE m (j.pl.vm + 384) 8 :=
     calm.field wit (add := 0) (by decide)
   have two : readLE heap (j.pl.vm + 392) 8 = readLE m (j.pl.vm + 392) 8 :=

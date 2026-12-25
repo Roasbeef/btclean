@@ -86,9 +86,8 @@ theorem late (h : Passing j w back link n rs cost m heap) (E : Extra j w ex m)
       (s.wider (fun _ => List.mem_append_right _) le_rfl)
     same := fun x mem => (s.kept x (h.frames.frame.safe x mem) fun r one =>
       (h.owns E r one).apart x mem).trans (h.same x mem)
-    fields := fun x hit => (h.ready.late_kept (j := j.under 256) E h.spent s
-      (q := (j.pl.vm + 384, 48)) (.inl (.tail _ (.tail _ (.head _)))) (off := 384) (n := 48)
-      (.refl) (by decide) (by decide) x hit).trans (h.fields x hit)
+    fields := fun x hit =>
+      (h.ready.late_fields (j := j.under 256) E h.spent s x hit).trans (h.fields x hit)
     index := index.trans h.index
     zeros := ⟨alt.trans h.zeros.1, count.trans h.zeros.2⟩ }
 

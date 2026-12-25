@@ -56,26 +56,28 @@ private theorem inside (o : Word) (n : Nat) (fits : o.toNat + n ≤ 440) :
 /-- The fixed words lie in the engine. -/
 theorem fixed_part {r : Word × Nat} (mem : r ∈ fixedWords vm) : Part r (vm, 440) := by
   simp only [fixedWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl | rfl
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
   · exact Part.head (a := vm) (by decide : 128 ≤ 440)
   · exact inside 288 8 (by decide)
   · exact inside 304 24 (by decide)
   · exact inside 336 16 (by decide)
   · exact inside 432 8 (by decide)
+  · exact inside 416 8 (by decide)
 
 /-- The fixed words as offsets in the engine. -/
 private def fixedSlots : List (Word × Nat) :=
-  [(0, 128), (288, 8), (304, 24), (336, 16), (432, 8)]
+  [(0, 128), (288, 8), (304, 24), (336, 16), (432, 8), (416, 8)]
 
 private theorem fixed_slot {r : Word × Nat} (mem : r ∈ fixedWords vm) :
     ∃ q ∈ fixedSlots, r = (vm + q.1, q.2) := by
   simp only [fixedWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl | rfl
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
   · exact ⟨(0, 128), .head _, by rw [show vm + (0 : Word) = vm from BitVec.add_zero vm]⟩
   · exact ⟨(288, 8), by simp [fixedSlots], rfl⟩
   · exact ⟨(304, 24), by simp [fixedSlots], rfl⟩
   · exact ⟨(336, 16), by simp [fixedSlots], rfl⟩
   · exact ⟨(432, 8), by simp [fixedSlots], rfl⟩
+  · exact ⟨(416, 8), by simp [fixedSlots], rfl⟩
 
 private theorem gap (h : GoOwned p H a I o n m) (mem : I x) : ¬Hits (o, n) x :=
   Nat.not_lt.mpr (h.apart x mem)
@@ -143,10 +145,11 @@ theorem still (h : Arrival p H a g I vm pair main alt m) (apart : Separate vm pa
     ∀ r ∈ stillWords vm, GoOwned p H a (taken vm pair I) r.1 r.2 m := by
   intro r mem
   simp only [stillWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl
+  rcases mem with rfl | rfl | rfl | rfl
   · exact h.word_owned apart 128 40 (by decide) (by decide)
   · exact h.word_owned apart 176 112 (by decide) (by decide)
-  · exact h.word_owned apart 384 48 (by decide) (by decide)
+  · exact h.word_owned apart 384 32 (by decide) (by decide)
+  · exact h.word_owned apart 424 8 (by decide) (by decide)
 
 /-- The new objects are inputs of the loop from now on. -/
 theorem taking (h : Arrival p H a g I vm pair main alt m) :
@@ -172,12 +175,13 @@ theorem fixed (h : Arrival p H a g I vm pair main alt m) :
   refine ⟨?_, all⟩
   have read := h.engine.read
   simp only [fixedWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl | rfl
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
   · exact (Nat.add_le_add_left (by decide : 128 ≤ 440) _).trans read.1
   · exact (read.field 288 8 (by decide)).1
   · exact (read.field 304 24 (by decide)).1
   · exact (read.field 336 16 (by decide)).1
   · exact (read.field 432 8 (by decide)).1
+  · exact (read.field 416 8 (by decide)).1
 
 /-- The words that an opcode may change do not overlap. -/
 theorem cells_apart
@@ -249,10 +253,11 @@ theorem still_clear
     · exact empty
   intro r mem
   simp only [stillWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl
+  rcases mem with rfl | rfl | rfl | rfl
   · exact all 128 40 (by decide) (by decide)
   · exact all 176 112 (by decide) (by decide)
-  · exact all 384 48 (by decide) (by decide)
+  · exact all 384 32 (by decide) (by decide)
+  · exact all 424 8 (by decide) (by decide)
 
 end Arrival
 

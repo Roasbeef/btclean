@@ -83,10 +83,10 @@ theorem execute_redeemed (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
     obtain rfl := List.mem_singleton.mp mem
     exact before.frame.held.off_base off (by omega)
   have read := before.holds.engine.read
-  have fields := area_still before.holds away (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
+  have fields := area_still before.holds away (j.pl.vm + 384, 32) (.tail _ (.tail _ (.head _)))
   have list := area_still before.holds away (j.pl.vm + 128, 40) (.head _)
   have plain1 : readLE u.mem (j.pl.vm + 392) 8 = 0 := by
-    have := read_part fields (read.field 384 48 (by decide)).1 (off := 8) (k := 8) (by decide)
+    have := read_part fields (read.field 384 32 (by decide)).1 (off := 8) (k := 8) (by decide)
     rw [BitVec.add_assoc] at this
     exact this.trans plain
   have cap1 : readLE u.mem (j.pl.vm + 144) 8 = 2 := by

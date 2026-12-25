@@ -54,9 +54,10 @@ theorem Ready.spread (h : Ready j w m) (E : Extra j w ex m)
     (List.mem_append.mp one).elim (fun one => ((E r one).2 q mem).symm) (rest r)
   have one : (j.pl.vm + 352, 24) ∈ cells j.pl w.conds w.room j.ctx.sigVersion := by
     simp [cells, openWords]
-  have two : (j.pl.vm + 384, 48) ∈ stillWords j.pl.vm := by simp [stillWords]
   exact ⟨fun x mem => s.kept x (h.frame.safe x mem) (spare x mem), (s.frame h.frame spare).rebase,
     h.kept_apart s (.inr one) (away (.inr one) h.turn_apart.1),
-    h.kept_apart s (.inl two) (away (.inl two) h.turn_apart.2)⟩
+    h.fields_kept s fun r mem => (List.mem_append.mp mem).elim (fun one =>
+      h.fields_apart (E r one).1 fun q still => ((E r one).2 q (.inl still)).symm)
+      (h.turn_apart.2 r)⟩
 
 end BtcLean.Impl.ISA.Loop

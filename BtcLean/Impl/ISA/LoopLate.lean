@@ -90,6 +90,26 @@ theorem Ready.late_kept (h : Ready j w m) (E : Extra j w ex m)
       rw [eq] at this
       exact this x big hits
 
+/-- They keep the fields for the witness program. -/
+theorem Ready.late_fields (h : Ready j w m) (E : Extra j w ex m)
+    (first : GoSpent j.H w.a.sp rs cost m heap)
+    (s : GoSpent j.H w.a.sp (ex ++ lateWords j.pl) more heap out) :
+    ∀ x, Hits (j.pl.vm + 384, 48) x → out x = heap x := by
+  have small := h.holds.engine.read.1
+  have span := h.holds.fields h.frame.safe fun r mem => (h.holds.still r mem).safe
+  intro x hit
+  obtain ⟨o, lt, rfl⟩ := hit.offset
+  refine s.kept _ ((span.2 o lt).grown first.grown) fun r one => ?_
+  by_contra! hits
+  rcases List.mem_append.mp one with one | one
+  · exact h.fields_apart (E r one).1 (fun q still => ((E r one).2 q (.inl still)).symm) _ hit hits
+  simp only [lateWords, List.mem_cons, List.not_mem_nil, or_false] at one
+  rcases one with rfl | rfl | rfl
+  · exact field_apart small 384 48 128 24 (by decide) (by decide) _ hit hits
+  · exact field_apart small 384 48 296 8 (by decide) (by decide) _ hit hits
+  · exact h.fields_apart (h.holds.owned _ (by simp [cells]))
+      (fun q mem => h.holds.clear q mem _ (by simp [cells])) _ hit hits
+
 /-- The changes keep the index of the script and the two cleared words. -/
 theorem Ready.late_words (h : Ready j w m) (E : Extra j w ex m)
     (first : GoSpent j.H w.a.sp rs cost m heap)

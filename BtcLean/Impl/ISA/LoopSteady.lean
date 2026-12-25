@@ -56,8 +56,17 @@ theorem Went.rest (went : Went j w w' cost m heap) (h : Ready j w m) :
   rcases mem with rfl | rfl | rfl
   · exact core (off := 128) (o := 128) (k := 40) (.head _) (by decide) (by decide)
   · exact core (off := 264) (o := 176) (k := 112) (.tail _ (.head _)) (by decide) (by decide)
-  · exact core (off := 384) (o := 384) (k := 48) (.tail _ (.tail _ (.head _))) (by decide)
-      (by decide)
+  · refine h.fields_kept went.spent fun r one => ?_
+    rcases List.mem_append.mp one with one | one
+    · simp only [loopWords, List.mem_cons, List.not_mem_nil, or_false] at one
+      rcases one with rfl | rfl | rfl
+      · have off := h.holds.fields h.frame.off fun r mem => (h.holds.still r mem).off
+        intro x hit bad
+        obtain ⟨i, lt, rfl⟩ := hit.offset
+        exact Nat.not_lt.mpr (h.frame.held.off_high (off.2 i lt) (by omega)) bad
+      · exact field_apart fits 384 48 160 8 (by decide) (by decide)
+      · exact field_apart fits 384 48 176 88 (by decide) (by decide)
+    · exact h.fields_apart (h.holds.owned r one) fun q mem => h.holds.clear q mem r one
 
 /-- A field in one of these words. -/
 theorem Went.rest_read (went : Went j w w' cost m heap) (h : Ready j w m) {o k : Nat} (off n : Nat)
