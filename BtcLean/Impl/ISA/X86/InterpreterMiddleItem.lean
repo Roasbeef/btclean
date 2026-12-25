@@ -27,8 +27,9 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word} {f : Flags}
 
 /-- After the first request the size of the contents is computed. -/
 theorem middleItem (linked : Linked p m) (room : StackRoom p 4104 112 0 sp) (top : r 4 = sp)
-    (kept : ∀ j ∈ calleeSaved, r j = middle out vec (word (24 * i)) slot i n j) (block : r 0 = array)
-    (at_ : word (24 * i) + array = place) (src : readLE m (sp + 8#64) 8 = item)
+    (kept : ∀ j ∈ calleeSaved, r j = middle out vec (word (24 * i)) slot i n j)
+    (block : r 0 = array) (at_ : word (24 * i) + array = place)
+    (src : readLE m (sp + 8#64) 8 = item)
     (write : UserSpan p.writable place 24)
     (away : DisjointRead (sp - BitVec.ofNat 64 4104) 4216 place 24)
     (access : UserSpan p.readable item 16)

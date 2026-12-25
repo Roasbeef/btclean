@@ -25,7 +25,7 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m0 : Memory} {fs old out a t src D w c : Word} {E : EvalCall}
-  {mine : List (Word × Nat)} {k n room cap hold got back done : Nat}
+  {mine : List (Word × Nat)} {k n room cap hold got back done reg : Nat}
   {last bytes : List UInt8} {rows : List StackRow} {vs : List Spare}
   {g : Nat → Word} {g' : Word → Nat → Word} {cx : Word → State → Prop}
   {u : State} {post : State → Prop}
@@ -48,10 +48,10 @@ private theorem Loaded.held (fixed : EvalFixed p H lib S base start fs E)
     (s : Source E out rows vs src a bytes) (target : Target E out cap rows vs D)
     (short : bytes.length ≤ 520) (spill : readLE u.mem (E.sp + 56#64) 8 = w)
     (holdC : HoldCode p fs E.sp E.vec out rows.length cap src a D w bytes.length g hold back
-      done g' cx)
+      done g' cx reg)
     (backC : 1 < bytes.length → BackCode p fs E.sp E.vec out rows.length cap g' back done cx)
     (user : (evalEntry + BitVec.ofNat 64 back).toNat < 2 ^ 47)
-    (site : Reached fs E.sp g hold u.mem u) (block : u.regs 1 = t)
+    (site : Reached fs E.sp g hold u.mem u) (block : u.regs reg = t)
     (null : bytes.length = 0 ↔ t = 0) (df : u.directionFlag = false)
     (cell : readLE u.mem (E.sp + 180#64) 4 = c)
     (next : CopyDone p H lib post S base start fs E mine k n old room last out cap rows vs D bytes
@@ -157,13 +157,13 @@ theorem Loaded.copy (fixed : EvalFixed p H lib S base start fs E)
     (h : Loaded H S base start E mine (k + 1) u.mem n old room last out cap rows vs [])
     (s : Source E out rows vs src a bytes) (target : Target E out cap rows vs D)
     (short : bytes.length ≤ 520) (spill : readLE u.mem (E.sp + 56#64) 8 = w)
-    (gotC : GotCode p got hold)
+    (gotC : GotCode p got hold reg)
     (holdC : HoldCode p fs E.sp E.vec out rows.length cap src a D w bytes.length g hold back
-      done g' cx)
+      done g' cx reg)
     (backC : 1 < bytes.length → BackCode p fs E.sp E.vec out rows.length cap g' back done cx)
     (user : (evalEntry + BitVec.ofNat 64 got).toNat < 2 ^ 47 ∧
       (evalEntry + BitVec.ofNat 64 back).toNat < 2 ^ 47)
-    (req : Requested fs E.sp g hold got bytes.length m0 u) (df : u.directionFlag = false)
+    (req : Requested fs E.sp g hold got bytes.length m0 u reg) (df : u.directionFlag = false)
     (cell : readLE u.mem (E.sp + 180#64) 4 = c)
     (next : CopyDone p H lib post S base start fs E mine k n old room last out cap rows vs D bytes
       g' done cx c) : Served p lib post u := by

@@ -68,15 +68,15 @@ theorem holdSplit {fs sp D e : Word} {g : Nat → Word} {back done : Nat} {c : S
 can differ. -/
 theorem startSplit {fs sp x5 x12 : Word} {g0 g : Nat → Word} {hold got : Nat} {m : Memory}
     {rs : List (Word × Nat)} {good : (Nat → Word) → Memory → Prop} {s : State}
-    (keep : Changes rs m s.mem) (h0 : g0 5 = x5 ∧ g0 12 = x12 ∧ good g0 s.mem)
+    {reg : Nat} (keep : Changes rs m s.mem) (h0 : g0 5 = x5 ∧ g0 12 = x12 ∧ good g0 s.mem)
     (h : g 5 = x5 ∧ g 12 = x12 ∧ good g s.mem)
     (none : n = 0 → Changes rs m s.mem → CheckedArrives p s (fun u =>
-      Reached fs sp g0 hold s.mem u ∧ u.regs 1 = 0))
+      Reached fs sp g0 hold s.mem u ∧ u.regs reg = 0))
     (some : n ≠ 0 → CheckedArrives p s (fun u =>
       Calling sp fs g s.mem (HeapService.new).base (evalEntry + BitVec.ofNat 64 got) u ∧
         u.regs 7 = word n)) :
     CheckedArrives p s (fun u => ∃ g heap, g 5 = x5 ∧ g 12 = x12 ∧ Changes rs m heap ∧
-      good g heap ∧ Requested fs sp g hold got n heap u) := by
+      good g heap ∧ Requested fs sp g hold got n heap u reg) := by
   by_cases zero : n = 0
   · obtain ⟨user, t, path, post⟩ := none zero keep
     refine ⟨user, t, path, g0, _, h0.1, h0.2.1, keep, h0.2.2, ?_⟩

@@ -85,8 +85,8 @@ theorem Stage.tops (fixed : EvalFixed p H lib S base start fs E)
   rwa [BitVec.add_assoc, Counts.add, ← Nat.mul_add]
 
 /-- A handler that rearranges the stack agrees with the reference if it
-does so with enough elements. -/
-theorem StackRuns.shuffle (o : Opcode) (need : Nat) (enter : FewCode pc exit (need - 1))
+does so with enough elements. It may call the helpers of the interpreter. -/
+theorem StackRuns.shuffleWith (o : Opcode) (need : Nat) (enter : FewCode pc exit (need - 1))
     (leave : ShortExit exit) (pos : 0 < need) (place : target op = evalEntry + BitVec.ofNat 64 pc)
     (same : ∀ c data next s, Script.Interpreter.execute c data next (Opcode.ofByte op) s =
       Script.Interpreter.applyShuffle o s)
@@ -96,7 +96,7 @@ theorem StackRuns.shuffle (o : Opcode) (need : Nat) (enter : FewCode pc exit (ne
       {base start : Memory} {fs : Word} {E : EvalCall} {mine : List (Word × Nat)} {k n : Nat}
       {old : Word} {room : Nat} {last : List UInt8} {out : Word} {cap : Nat}
       {front mid : List StackRow} {u : State} {post : State → Prop},
-      EvalFixed p H lib S base start fs E →
+      StackHelpers p base → EvalFixed p H lib S base start fs E →
       Stage H S base start E mine (k + cost) u.mem n old room last out cap (front ++ mid) [] →
       EvalSite fs E (evalEntry + BitVec.ofNat 64 pc) u → mid.length = need →
       front.length + need ≤ 1000 →
@@ -116,10 +116,30 @@ theorem StackRuns.shuffle (o : Opcode) (need : Nat) (enter : FewCode pc exit (ne
   by_cases enough : need ≤ rows.length
   · obtain ⟨front, mid, rfl, size⟩ := top_rows enough
     rw [List.length_append, size] at few
-    refine main fixed h site size few fun result is => ?_
+    refine main around.services.helpers fixed h site size few fun result is => ?_
     rw [is] at done
     exact done
   · rw [short _ (by rw [stackItems_length]; omega)] at done
     exact enter.fails leave fixed h site (by omega) done
+
+/-- The same for a handler that does not call them. -/
+theorem StackRuns.shuffle (o : Opcode) (need : Nat) (enter : FewCode pc exit (need - 1))
+    (leave : ShortExit exit) (pos : 0 < need) (place : target op = evalEntry + BitVec.ofNat 64 pc)
+    (same : ∀ c data next s, Script.Interpreter.execute c data next (Opcode.ofByte op) s =
+      Script.Interpreter.applyShuffle o s)
+    (short : ∀ stack : List (List UInt8), stack.length < need →
+      Script.Interpreter.shuffle o stack = none)
+    (main : ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
+      {base start : Memory} {fs : Word} {E : EvalCall} {mine : List (Word × Nat)} {k n : Nat}
+      {old : Word} {room : Nat} {last : List UInt8} {out : Word} {cap : Nat}
+      {front mid : List StackRow} {u : State} {post : State → Prop},
+      EvalFixed p H lib S base start fs E →
+      Stage H S base start E mine (k + cost) u.mem n old room last out cap (front ++ mid) [] →
+      EvalSite fs E (evalEntry + BitVec.ofNat 64 pc) u → mid.length = need →
+      front.length + need ≤ 1000 →
+      (∀ result, Script.Interpreter.shuffle o (stackItems (front ++ mid)) = some result →
+        Checking p H lib post S base start fs E mine k n result) → Served p lib post u) :
+    StackRuns cost op :=
+  StackRuns.shuffleWith o need enter leave pos place same short fun _ => main
 
 end BtcLean.Impl.ISA.X86.Interpreter

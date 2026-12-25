@@ -20,28 +20,31 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
 
 /-- The code asks for a block with room for `n` bytes. Nothing is asked for an
-empty element, and RCX is zero instead of the block. -/
-def Requested (fs sp : Word) (g : Nat → Word) (hold got n : Nat) (m : Memory) (t : State) : Prop :=
-  if n = 0 then Reached fs sp g hold m t ∧ t.regs 1 = 0
+empty element, and RCX is zero instead of the block. One handler uses another
+register `reg`. -/
+def Requested (fs sp : Word) (g : Nat → Word) (hold got n : Nat) (m : Memory) (t : State)
+    (reg : Nat := 1) : Prop :=
+  if n = 0 then Reached fs sp g hold m t ∧ t.regs reg = 0
   else Calling sp fs g m (HeapService.new).base (evalEntry + BitVec.ofNat 64 got) t ∧
     t.regs 7 = word n
 
-/-- After the request the address of the block goes from RAX to RCX. -/
-def GotCode (p : Permissions) (got hold : Nat) : Prop :=
+/-- After the request the address of the block goes from RAX to RCX or to the
+other register. -/
+def GotCode (p : Permissions) (got hold : Nat) (reg : Nat := 1) : Prop :=
   ∀ ⦃m : Memory⦄ ⦃fs sp : Word⦄ ⦃r g : Nat → Word⦄ ⦃f : Flags⦄, Linked p m → r 4 = sp →
     (∀ j ∈ calleeSaved, r j = g j) →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 got, r, f, m, fs⟩ (fun t =>
-      Reached fs sp g hold m t ∧ t.regs 1 = r 0)
+      Reached fs sp g hold m t ∧ t.regs reg = r 0)
 
-/-- The code with the block at `b` in RCX. It writes the new header at `D`
+/-- The code with the block at `b` in the register. It writes the new header at `D`
 and starts to copy the `n` bytes at `a`, which it finds through the header at
 `src`. The registers are then those of `g'`, and `cx` says what else holds.
 The word `w` is in the spill slot. -/
 def HoldCode (p : Permissions) (fs sp vec out : Word) (count cap : Nat) (src a D w : Word)
     (n : Nat) (g : Nat → Word) (hold back done : Nat) (g' : Word → Nat → Word)
-    (cx : Word → State → Prop) : Prop :=
+    (cx : Word → State → Prop) (reg : Nat := 1) : Prop :=
   ∀ ⦃m : Memory⦄ ⦃b : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄, Body p m sp vec out count cap →
-    r 4 = sp → (∀ j ∈ calleeSaved, r j = g j) → r 1 = b → readLE m (sp + 56#64) 8 = w →
+    r 4 = sp → (∀ j ∈ calleeSaved, r j = g j) → r reg = b → readLE m (sp + 56#64) 8 = w →
     readLE m src 8 = a → readLE m (src + 8#64) 8 = a + word n →
     (n ≠ 0 → UserSpan p.readable a 1) → (n ≠ 0 → UserSpan p.writable b 1) →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 hold, r, f, m, fs⟩ (fun t => ∃ heap,
