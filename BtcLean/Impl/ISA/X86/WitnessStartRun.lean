@@ -98,7 +98,8 @@ theorem start_run
   have left := k.effect.grown.room
   refine (opened_runs T P (G.kept fun y mem =>
     (k.frame.same y mem).trans (enter.frame.same y mem).symm) b (E.kept k)
-    (F.after k.effect.grown) (by omega) enter.canonical run regs (by omega)).mono fun y ⟨run, b, out⟩ => ?_
+    (F.after k.effect.grown) (by omega) enter.canonical run regs (by omega)).mono
+      fun y ⟨run, b, out⟩ => ?_
   have ⟨back, effect⟩ := close b run
   exact ⟨back, effect, out⟩
 

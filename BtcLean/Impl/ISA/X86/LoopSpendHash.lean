@@ -58,8 +58,8 @@ theorem execute_redeemed (N : RedeemNeeds j lib d e k fee c S)
       rw [none, single_script, Interpreter.run_nil]
       rfl
     rw [empty]
-    exact redeem_over (j := j) (items := []) (q := 0) N E top (by decide) ⟨fresh.2, fresh.1⟩ (by omega)
-      round facts1 (leaves _ empty) limit1 fun some => absurd rfl some
+    exact redeem_over (j := j) (items := []) (q := 0) N E top (by decide) ⟨fresh.2, fresh.1⟩
+      (by omega) round facts1 (leaves _ empty) limit1 fun some => absurd rfl some
   rw [show nextIndex S 0 2 = 0 from ite_eq_right fun yes => none yes.2] at round ⊢
   rw [single_script] at leaves ⊢
   have same : stackOf (Interpreter.run { j.ctx with script := (S 0).1 } ((S 0).1.drop w.pos) w.st) =

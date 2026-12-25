@@ -48,30 +48,7 @@ theorem execute_native_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib
   have lined : pl.table.toNat % 8 = 0 := (facts.inputs.entry 0 (by omega)).lined
   have deep : 2200 + f.stack ≤ need := (P .base pl [] nofun rfl (by simp)).deep
   obtain ⟨shape, low, high⟩ := program_shape found
-  refine (execute_native (j := programJob p H flags ctx pl S F (need + 248)) (d := f.stack)
-    (k := f.stack) two (program_steps r wires sums user P more nofun rfl ?_ ⟨?_, ?_⟩) {
-      code := fun _ _ h => h.inputs.image.step
-      loop := fun _ _ h => h.inputs.image.text (by simp [loopTexts])
-      clear := fun _ _ h => h.inputs.image.clear r
-      error := fun _ _ h => h.inputs.image.error r
-      deep := by change 208 + f.stack ≤ need + 248 ∧ 272 ≤ need + 248; omega
-      few := by change pl.count < 2 ^ 61; omega
-      version := fun _ _ h => h.inputs.spend.version
-      entry := fun _ _ h => h.inputs.entry
-      parsed := ?_
-      base := ⟨rfl, tap⟩ }
-    (program_needs r calls wires sums user P more copy rfl (.inl ⟨rfl, two, rfl⟩))
-    (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) found A fresh top rich h).mono
-    fun t done => ⟨done.run, done.verdict.trans ?_, done.spent⟩
-  · rw [shape, List.length_cons, List.length_cons]
-    omega
-  · change pl.count < 2 ^ 63
-    omega
-  · change (pl.table + word (24 * 1)).toNat % 8 = 0
-    rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
-    omega
-  · change ∀ k < pl.count, Spend.Parses (S k).1
-    intro k lt
+  have parsed (k : Nat) (lt : k < 2) : Spend.Parses (S k).1 := by
     have : k = 0 ∨ k = 1 := by omega
     rcases this with rfl | rfl
     · rw [none]
@@ -83,6 +60,19 @@ theorem execute_native_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib
       · cases left
       · rename_i run
         exact Spend.parses_of_run run
+  refine (execute_native (j := programJob p H flags ctx pl S F (need + 248)) (d := f.stack)
+    (k := f.stack) two (program_steps r wires sums user P more nofun rfl ?_ ⟨?_, ?_⟩)
+    (program_turns r two tap deep parsed)
+    (program_needs r calls wires sums user P more copy rfl (.inl ⟨rfl, two, rfl⟩))
+    (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) found A fresh top rich h).mono
+    fun t done => ⟨done.run, done.verdict.trans ?_, done.spent⟩
+  · rw [shape, List.length_cons, List.length_cons]
+    omega
+  · change pl.count < 2 ^ 63
+    omega
+  · change (pl.table + word (24 * 1)).toNat % 8 = 0
+    rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
+    omega
   rw [none, native_rule found active []]
   unfold ProgramRule TopTrue segwit
   simp [programJob]

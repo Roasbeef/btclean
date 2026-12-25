@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.X86.LoopProgramCalls
 import BtcLean.Impl.ISA.X86.LoopProgramJob
 import BtcLean.Impl.ISA.X86.LoopProgramNeeds
 import BtcLean.Impl.ISA.X86.LoopStepsNeed
+import BtcLean.Impl.ISA.X86.LoopTurnNeeds
 
 /-!
   # The library serves the scripts of a witness program on x86-64
@@ -104,5 +105,20 @@ theorem program_needs (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.st
     steps := fun table text room script lined short =>
       program_steps (version := .witnessV0) r wires sums user P more nofun vm short
         ⟨by have := place.last.2; change pl'.count + 1 < 2 ^ 63; omega, even _ _ lined⟩ }
+
+/-- The loop has what it needs for the change from the input script to the output script. -/
+theorem program_turns (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
+    (deep : 2200 + f.stack ≤ need) (parsed : ∀ k < 2, Spend.Parses (S k).1) :
+    TurnNeeds (programJob p H flags ctx pl S F (need + 248) mark) lib f.stack S where
+  code _ _ h := h.inputs.image.step
+  loop _ _ h := h.inputs.image.text (by simp [loopTexts])
+  clear _ _ h := h.inputs.image.clear r
+  error _ _ h := h.inputs.image.error r
+  deep := by change 208 + f.stack ≤ need + 248 ∧ 272 ≤ need + 248; omega
+  few := by change pl.count < 2 ^ 61; omega
+  version _ _ h := h.inputs.spend.version
+  entry _ _ h := h.inputs.entry
+  parsed := two ▸ parsed
+  base := ⟨rfl, tap⟩
 
 end BtcLean.Impl.ISA.X86.Loop

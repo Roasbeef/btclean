@@ -43,7 +43,7 @@ structure Closed (j : Job) (w : Turn) (heap : Memory) (v : View) (items : List I
     j.pl.vm j.pl.main (v.fields j.pl.main)
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {vm main : Word} {I : Word → Prop}
-  {m heap : Memory} {cost n i cap room : Nat} {j : Job} {w : Turn} {v : View}
+  {m heap : Memory} {cost n i cap count room : Nat} {j : Job} {w : Turn} {v : View}
   {table wit prog mark number : Word} {items : List Item} {program : List UInt8}
 
 /-- The fields of the engine at the end of the script. The main stack has `k`
@@ -82,7 +82,7 @@ theorem _root_.BtcLean.Impl.ISA.Loop.ProgramAt.names
 altstack. -/
 theorem programs (h : Ready (j.under 256) w m)
     (version : readLE m (j.pl.vm + 80) 2 = 0) (marked : readLE m (j.pl.vm + 82) 1 = mark)
-    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I m)
+    (V : InputSlice j.p j.pl.vm i wit count room w.I m)
     (P : Names j.pl.vm prog program.length number cap m) (tap : j.pl.tap = 0)
     (top : 64 ≤ w.a.top) (spent : GoSpent j.H w.a.sp (altWords j.pl) cost m heap)
     (none : readLE heap (j.pl.vm + 328) 8 = 0) :

@@ -15,6 +15,7 @@ import BtcLean.Impl.ISA.LoopSteady
 namespace BtcLean.Impl.ISA.Loop
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Multisig (Seen)
 open BtcLean.Impl.ISA.RV64 (Span Permissions)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
@@ -32,8 +33,14 @@ structure LaterInput (p : Permissions) (vm : Word) (i : Nat) (prog : Word)
   input : InputSlice p vm i wit count room I m
   /-- The fields of the engine. -/
   fields : Versioned vm prog program.length n m
-  /-- The program has an address and can be read. -/
-  program : prog ≠ 0 ∧ Span p.readable prog program.length
+  /-- The program has an address, and its bytes are inputs. -/
+  program : prog ≠ 0 ∧ Span (Seen p I) prog program.length
+
+/-- The flags of the engine for the checks of a later version. -/
+theorem later_flags (flags : Script.Flags) : Spend.flagWord flags &&& 8192 = 0 ∧
+    (flags.taproot = false → Spend.flagWord flags &&& 65536 = 0) := by
+  cases flags
+  decide +revert +kernel
 
 variable {p : Permissions} {vm prog wit : Word} {i n count room : Nat} {program : List UInt8}
   {I J : Word → Prop} {m heap : Memory} {j : Job} {w w' : Turn} {need cost : Nat}
@@ -51,7 +58,8 @@ theorem LaterInput.steady (h : LaterInput p vm i prog program n wit count room I
     rw [← BitVec.add_assoc]
     exact read_part last base inner
   exact ⟨h.input.steady same, ⟨(at_ 8 (by decide)).trans h.fields.1,
-    (at_ 16 (by decide)).trans h.fields.2.1, (at_ 0 (by decide)).trans h.fields.2.2⟩, h.program⟩
+    (at_ 16 (by decide)).trans h.fields.2.1, (at_ 0 (by decide)).trans h.fields.2.2⟩,
+    h.program.1, h.program.2.mono fun x s => ⟨s.1, (same x s.2).1⟩⟩
 
 /-- The facts survive the run of a script. -/
 theorem LaterInput.went (A : LaterInput j.p j.pl.vm i prog program n wit count room w.I m)
@@ -65,6 +73,6 @@ theorem LaterInput.went (A : LaterInput j.p j.pl.vm i prog program n wit count r
       ⟨(went.inputs x).mpr (.inl mem), (h.stretch (loop_stretch went.spent)).1 x mem⟩
     fields := ⟨(last 392 (by decide)).trans A.fields.1, (last 400 (by decide)).trans A.fields.2.1,
       (last 384 (by decide)).trans A.fields.2.2⟩
-    program := A.program }
+    program := ⟨A.program.1, A.program.2.mono fun x s => ⟨s.1, (went.inputs x).mpr (.inl s.2)⟩⟩ }
 
 end BtcLean.Impl.ISA.Loop
