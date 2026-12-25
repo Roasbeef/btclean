@@ -10066,3 +10066,5 @@ import BtcLean.Impl.ISA.RV64.KeyPathCarry
 import BtcLean.Impl.ISA.RV64.KeyPathEnter
 import BtcLean.Impl.ISA.RV64.KeyPathFill
 import BtcLean.Impl.ISA.RV64.KeyPathStore
+import BtcLean.Impl.ISA.RV64.KeyPathOpen
+import BtcLean.Impl.ISA.RV64.KeyPathRun
