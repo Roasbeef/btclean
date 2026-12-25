@@ -15,8 +15,11 @@ import BtcLean.Impl.ISA.Spend.TaprootRules
     and the status word is the code of the reference error. This holds for the
     key path, for the script path and without the TAPROOT flag. The runs of the
     tapscripts in EvalScript are a premise.
-  * `agree_taproot_loop`: the same without this premise. The general script loop
-    runs the tapscript. It must make no number too long.
+  * `agree_taproot_every`: the same without this premise. The general script
+    loop runs the tapscript. The machine reports a number that is too long
+    with an exception, so the assumption about the C++ runtime is one here.
+  * `agree_taproot_loop`: the same without this assumption when the tapscript
+    makes no number too long.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
@@ -30,7 +33,7 @@ open BtcLean.Script (SpendError scriptCheck verifyScript)
 open BtcLean.Secp256k1 (Point)
 open CoreEval
 open CoreSpend hiding Linked
-open CoreTaproot (Committing LeafRuns Runs leafRuns_loop)
+open CoreTaproot (Committing LeafRuns Runs leafRuns_every leafRuns_loop)
 open CoreTapscript (TapLinked)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
@@ -118,6 +121,33 @@ theorem VerifySpend.timelock {ctx : Script.SpendContext} {tx : Word}
     err := 0
     cursor := 0 }
   (h.eval (E := E) rfl rfl rfl).timelock
+
+/-- Bitcoin Core on RV64 agrees with the Script rule for every P2TR output,
+every witness and every simple unlocking script, also if a tapscript makes a
+number too long. -/
+theorem agree_taproot_every (throws : Throws p H lib S base)
+    (services : Services p H lib S base encode pair)
+    (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
+    (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
+    (main : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
+    (spend : CoreTaproot.Spending p H S base P (inputSpend coins i tx) input out)
+    (this : P.this = R.checker) (tools : Committing p H S base) (tap : TapLinked p H S base)
+    (items : CoreWitness.WitnessInput p H S base R.witness src rows)
+    (bytes : rows.map StackRow.bytes = R.items)
+    (p2sh : flags.p2sh = true) (on : flags.witness = true)
+    (at_ : VerifyInput R coins i tx input coin)
+    (entry : VerifyEntry p H S base R mine (k + scriptRequests
+      (tapscriptNeed 402 32768 + rows.length + 1) (24 * 2) n (24 * n)) u)
+    (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
+    (pk : coin.output.scriptPubKey.code.val = versionOneScript program)
+    (size : program.length = 32)
+    (next : ∀ v, VerifyDone p H S base u.mem R mine k
+        (if scriptCheck flags coins i tx then 1 else 0)
+        (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
+      Served p lib post v) : Served p lib post u :=
+  agree_taproot services order cover fixed code main spend this tools tap items bytes p2sh on at_
+    entry simple few pk size (leafRuns_every services cover spend (this ▸ main.timelock)
+      fun _ => throws) next
 
 /-- Bitcoin Core on RV64 agrees with the Script rule for every P2TR output,
 every witness and every simple unlocking script, when the tapscript that the

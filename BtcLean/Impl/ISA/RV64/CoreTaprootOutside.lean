@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CompareLibrary
-import BtcLean.Impl.ISA.RV64.CoreScriptHashOutside
+import BtcLean.Impl.ISA.RV64.CoreThrowSpendLibrary
 import BtcLean.Impl.ISA.RV64.XOnlyLibrary
 
 /-!
@@ -12,6 +12,8 @@ import BtcLean.Impl.ISA.RV64.XOnlyLibrary
   Checked claims:
   * There are functions that meet the contracts of every spend before Taproot
     and the contract for x-only keys together.
+  * The exception runtime can join them. So no two assumptions about calls
+    contradict each other.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
@@ -21,7 +23,8 @@ open BtcLean.Impl.ISA.SlotHeap (slotHeap)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Secp256k1 (Point)
-open CoreSpend (Copied Data heapLibrary heapScratch slotLibrary_replies)
+open CoreSpend (Copied Data heapLibrary heapScratch slotLibrary_replies throwLibrary
+  throwLibrary_replies)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {s t : State}
@@ -84,26 +87,33 @@ private theorem shared (one : (spendLibrary p H encode pair).ready s)
     revert pc
     cases k <;> decide
 
-/-- With the slot allocator there is a library for every spend, Taproot
+/-- The contracts of a spend before Taproot and the one for x-only keys as one
+library. -/
+def tapSpendLibrary (p : Permissions) (H : Heap (Data p)) (encode : Point → Vector UInt8 64)
+    (pair : Nat → Nat → Vector UInt8 64) : Library :=
+  (spendLibrary p H encode pair).join (XOnly.library p encode)
+
+/-- With the slot allocator this library is one for every spend, Taproot
 included. -/
-theorem outside_taproot {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
+private theorem tapSpendLibrary_covers {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
     (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
     (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
-    ∃ lib, Outside p (slotHeap (Data p) blank arena own) lib encode pair ∧
-      lib.Covers (XOnly.library p encode) := by
+    Outside p (slotHeap (Data p) blank arena own)
+        (tapSpendLibrary p (slotHeap (Data p) blank arena own) encode pair) encode pair ∧
+      (tapSpendLibrary p (slotHeap (Data p) blank arena own) encode pair).Covers
+        (XOnly.library p encode) := by
   obtain ⟨heap, sha, secp, short, compare, guards⟩ :=
     spendLibrary_covers (p := p) (H := slotHeap (Data p) blank arena own) (encode := encode)
       (pair := pair) fun _ => slotLibrary_replies own even low fit
   have first {part : Library} (cover : (spendLibrary p (slotHeap (Data p) blank arena own) encode
       pair).Covers part) :
-      ((spendLibrary p (slotHeap (Data p) blank arena own) encode pair).join
-        (XOnly.library p encode)).Covers part := by
+      (tapSpendLibrary p (slotHeap (Data p) blank arena own) encode pair).Covers part := by
     intro s ready
     obtain ⟨one, ⟨t, reply⟩, allowed⟩ := cover s ready
     exact ⟨.inl one, ⟨t, fun _ => reply, fun two => shared one two reply⟩,
       fun t both => allowed t (both.1 one)⟩
-  refine ⟨_, ⟨first heap, first sha, first secp, first short, first compare, first guards⟩,
+  refine ⟨⟨first heap, first sha, first secp, first short, first compare, first guards⟩,
     fun s two => ⟨.inr two, ?_, fun t both => both.2 two⟩⟩
   by_cases one : (spendLibrary p (slotHeap (Data p) blank arena own) encode pair).ready s
   · obtain ⟨t, reply⟩ : ∃ t, (spendLibrary p (slotHeap (Data p) blank arena own) encode
@@ -118,5 +128,44 @@ theorem outside_taproot {p : Permissions} (blank : Memory) {arena : Word} {w : N
     exact ⟨t, fun _ => reply, fun _ => shared one two reply⟩
   · obtain ⟨t, reply⟩ := XOnly.library_replies two
     exact ⟨t, fun other => absurd other one, fun _ => reply⟩
+
+/-- With the slot allocator there is a library for every spend, Taproot
+included. -/
+theorem outside_taproot {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
+    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
+    (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
+    ∃ lib, Outside p (slotHeap (Data p) blank arena own) lib encode pair ∧
+      lib.Covers (XOnly.library p encode) :=
+  ⟨_, tapSpendLibrary_covers blank own even low fit encode pair⟩
+
+/-- No call of such a spend starts in the exception runtime. -/
+private theorem tapSpend_entry (ready : (tapSpendLibrary p H encode pair).ready s) :
+    s.pc ∉ throwEntries := by
+  rcases ready with before | ⟨k, entry, -⟩
+  · exact spend_entry before
+  · rw [entry.pc]
+    cases k <;> decide
+
+/-- The exception runtime can join this library. -/
+theorem outside_taproot_every {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
+    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
+    (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
+    ∃ F : Flight (slotHeap (Data p) blank arena own), ∃ lib : Library,
+      lib.Covers (throwLibrary _ F) ∧
+      Outside p (slotHeap (Data p) blank arena own) lib encode pair ∧
+      lib.Covers (XOnly.library p encode) := by
+  obtain ⟨⟨heap, sha, secp, short, compare, guards⟩, keys⟩ :=
+    tapSpendLibrary_covers (p := p) blank own even low fit encode pair
+  have old {part : Library} (cover : (tapSpendLibrary p (slotHeap (Data p) blank arena own) encode
+      pair).Covers part) :
+      ((tapSpendLibrary p (slotHeap (Data p) blank arena own) encode pair).join
+        (throwLibrary (slotHeap (Data p) blank arena own) (Flight.free _))).Covers part :=
+    Library.join_left cover fun s one two => tapSpend_entry (cover s one).1 (throw_entry two)
+  exact ⟨Flight.free _, _, Library.join_right
+    (.refl fun _ => throwLibrary_replies own even low fit)
+    fun _ one two => tapSpend_entry two (throw_entry one),
+    ⟨old heap, old sha, old secp, old short, old compare, old guards⟩, old keys⟩
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash
