@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.X86.CheckSigOperand
   * The vector is the same after every step that the callee may take.
   * For a call that uses only one of these ranges as its stack, the vector
     is an operand in ordinary memory.
+  * An operand of a routine is such a vector for every callee on its stack.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -46,7 +47,8 @@ structure BytesInput (p : Permissions) (H : Heap (Data p)) (m : Memory)
   small : bytes.length < 2 ^ 30
 
 variable {p : Permissions} {H : Heap (Data p)} {m heap : Memory} {rs qs news : List (Word × Nat)}
-  {vec ptr : Word} {bytes : List UInt8} {r : Word × Nat}
+  {vec ptr : Word} {bytes : List UInt8} {r : Word × Nat} {S : Word × Nat} {base : Memory}
+  {mine : List (Word × Nat)} {k : Nat}
 
 /-- A range in use stays apart from every block that is new since then. -/
 private theorem laterClear (own : H.Owned m r.1 r.2) (clear : ∀ q ∈ rs, Apart q r)
@@ -91,5 +93,13 @@ theorem BytesInput.operand (h : BytesInput p H m rs vec ptr bytes) (mem : r ∈ 
     CheckSig.Operand p H r m vec ptr bytes :=
   ⟨h.read, h.own, h.clear r mem, h.first, h.last, h.readData, h.ownData, h.clearData r mem,
     h.data, h.small⟩
+
+/-- An operand of a routine is apart from all ranges on its stack. -/
+theorem CheckSig.Operand.input (h : CheckSig.Operand p H S base vec ptr bytes)
+    (work : HeapWork H S base m mine k) (inside : ∀ r ∈ rs, Part r S) :
+    BytesInput p H m rs vec ptr bytes :=
+  ⟨h.read, fun i lt => work.old (h.own i lt), fun r mem => h.away.mono (inside r mem),
+    h.begin work, h.finish work, h.readData, fun i lt => work.old (h.ownData i lt),
+    fun r mem => h.awayData.mono (inside r mem), h.contents work, h.small⟩
 
 end BtcLean.Impl.ISA.X86

@@ -68,9 +68,10 @@ def rowByte (items : List (List UInt8)) (i : Nat) (item : List UInt8) (k : Nat) 
   else if k < 16 then ((dataAt itemsAt items i + word item.length) >>> (8 * (k - 8))).truncate 8
   else ((dataAt itemsAt items i + word (reserve item.length)) >>> (8 * (k - 16))).truncate 8
 
-/-- The four functions in the order of their addresses. -/
+/-- The five functions in the order of their addresses. -/
 def codeParts : List Segment :=
-  [.image Witness.Code.insert.base Witness.Code.insert.image,
+  [.image Witness.Code.release.base Witness.Code.release.image,
+    .image Witness.Code.insert.base Witness.Code.insert.image,
     .image Witness.Code.script.base Witness.Code.script.image,
     .image Witness.Code.program.base Witness.Code.program.image,
     .image Witness.Code.resize.base Witness.Code.resize.image]
@@ -93,7 +94,7 @@ def dataParts (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)
     bytesAt (cacheAt + 257) [1], array rowsAt 24 items (rowByte items),
     pool itemsAt (buffers items)]
 
-/-- The caller's memory with the transaction, the witness and the four
+/-- The caller's memory with the transaction, the witness and the five
 functions. -/
 def witnessed (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)) : Memory :=
   Segment.loadWith (Segment.loadWith (Core.Legacy.image body i coin) codeParts)
@@ -129,7 +130,7 @@ private theorem dataPlace (limits : WitnessLimits items) :
     BitVec.toNat_add, literal, Nat.reducePow, Nat.reduceMod, Nat.reduceAdd]
   split_ands <;> first | (intro s mem; cases mem) | omega
 
-/-- The addresses of the four functions and of the data. -/
+/-- The addresses of the five functions and of the data. -/
 def freeRanges : List (Nat × Nat) :=
   (0x3600000, 0x4000000) :: codeParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
 
