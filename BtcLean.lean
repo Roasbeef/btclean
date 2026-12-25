@@ -9749,3 +9749,11 @@ import BtcLean.Impl.ISA.RV64.MultisigBlame
 import BtcLean.Impl.ISA.RV64.MultisigBlamed
 import BtcLean.Impl.ISA.RV64.MultisigRefuse
 import BtcLean.Impl.ISA.RV64.MultisigTests
+import BtcLean.Impl.ISA.LoopSpared
+import BtcLean.Impl.ISA.LoopAnswered
+import BtcLean.Impl.ISA.MultisigShape
+import BtcLean.Impl.ISA.RV64.MultisigShort
+import BtcLean.Impl.ISA.RV64.CheckGiven
+import BtcLean.Impl.ISA.RV64.CheckNeeds
+import BtcLean.Impl.ISA.RV64.MultisigVisit
+import BtcLean.Impl.ISA.RV64.MultisigFollows
