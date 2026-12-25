@@ -308,7 +308,7 @@ var rv64Trampolines = []string{
 	bufferWrite + "-tramp0", bufferWriteByte + "-tramp0", bufferBytes + "-tramp0",
 	"internal/bytealg.Compare-tramp1", "runtime.ifaceeq-tramp1",
 	"runtime.gcWriteBarrier1-tramp1", "runtime.growsliceBuf-tramp0", "runtime.moveSliceNoScan-tramp0",
-	"runtime.gcWriteBarrier1-tramp1", "runtime.typedslicecopy-tramp1",
+	"runtime.typedslicecopy-tramp1",
 }
 
 const verifyStem = "12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
