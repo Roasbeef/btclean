@@ -84,25 +84,41 @@ structure Copied (m : Memory) (E : EvalCall) (data : Word) (cap c : Nat) : Prop 
   small : c < 2 ^ 30
   /-- The pointer to a block. -/
   ptr : cap ≠ 0 → readLE m (E.sp + 896#64) 8 = data
+  /-- The block is small too. -/
+  limit : cap < 2 ^ 31
 
 /-- The script object has these fields. -/
 theorem Copied.of (h : HeapScript m (E.sp + 896#64) data cap code) (small : code.length < 2 ^ 30) :
     Copied m E data cap code.length := by
   have field := h.field
   rw [BitVec.add_assoc] at field
-  refine ⟨field, fun none => ?_, small, fun some => ?_⟩
+  refine ⟨field, fun none => ?_, small, fun some => ?_, ?_⟩
   · rcases h.form with ⟨le, -⟩ | ⟨some, -⟩
     · exact le
     · omega
   · rcases h.form with ⟨-, -, none, -⟩ | ⟨-, block⟩
     · exact absurd none some
     · exact block.ptr
+  · rcases h.form with ⟨-, -, rfl, -⟩ | ⟨-, block⟩
+    · decide
+    · exact block.small
 
 /-- Steps that keep the frame keep them. -/
 theorem Copied.same (h : Copied m E data cap c) (same : Upper E m heap) :
     Copied heap E data cap c :=
   ⟨(same _ _ (by decide)).trans h.field, h.inline, h.small,
-    fun some => (same _ _ (by decide)).trans (h.ptr some)⟩
+    fun some => (same _ _ (by decide)).trans (h.ptr some), h.limit⟩
+
+/-- The blocks of the copy have a small size. -/
+theorem Copied.blocks (h : Copied m E data cap c) : ∀ b ∈ scriptBlocks data cap, b.2 < 2 ^ 64 := by
+  intro b mem
+  have := h.limit
+  unfold scriptBlocks at mem
+  split at mem
+  · cases mem
+  · obtain rfl := List.mem_singleton.mp mem
+    dsimp only
+    omega
 
 /-- A new status keeps the frame. -/
 theorem upper_status (fixed : EvalFixed p H lib S base start cell E)
@@ -218,5 +234,154 @@ theorem failPhase (fixed : EvalFixed p H lib S base start cell E)
         fixed.errInside, List.forall_mem_singleton.mpr
           (fixed.errApart.mono (E.slot 18446744073709547520#64 4096 (by decide)))⟩))).trans status
   exact leave v (.inr rfl) site.pc (hold.back site) status2 stage
+
+/-- What follows the end of the opcode for an answer of the matching loop. -/
+def Ending (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State → Prop)
+    (S : Word × Nat) (base start : Memory) (E : EvalCall) (mine : List (Word × Nat)) (k n : Nat)
+    (verify ok : Bool) (rest : List (List UInt8)) : Prop :=
+  if verify then
+    if ok then Checking p H lib post S base start E mine k n rest
+    else Failing p H lib post S base start E mine k 12
+  else Checking p H lib post S base start E mine k n (encodeBool ok :: rest)
+
+/-- The registers at a helper call. -/
+private theorem endCall {target : Word} (live : Regs (endLive E ok) r)
+    (call : Calling E.sp r m target back u) : Regs (endLive E ok) u.regs := by
+  refine live.keep [2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 27] rfl fun j own => ?_
+  rcases List.mem_cons.mp own with rfl | own
+  · exact call.top.trans (endLive_all live).1.symm
+  · exact call.kept j ((by decide : ∀ j ∈ [3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 27],
+      j ∈ saved) j own)
+
+/-- The answer is on the stack. The verifying form removes it. -/
+private theorem answerDone (fixed : EvalFixed p H lib S base start cell E)
+    (h : Stage H S base start E mine k u.mem n old room last out outCap (rows ++ [row])
+      (scriptBlocks data cap)) (bytes : row.bytes = encodeBool ok)
+    (copied : Copied u.mem E data cap c)
+    (opcode : readLE u.mem (E.sp + 204#64) 4 = codeOf verify)
+    (pc : u.pc = if ok then evalEntry + 12872 else evalEntry + 12134)
+    (live : Regs (endLive E ok) u.regs)
+    (next : Ending p H lib post S base start E mine k n verify ok (stackItems rows)) :
+    Served p lib post u := by
+  have room' := fixed.frame.room fixed.ses
+  have linked := fixed.linked.work fixed.ses h.work
+  obtain ⟨pc0, r, m0⟩ := u
+  dsimp only at *
+  subst pc
+  unfold Ending at next
+  cases ok
+  · obtain ⟨t, path, live, state⟩ := afterFalse linked room' live fixed.errSome (err_write fixed)
+      opcode
+    refine .code path ?_
+    cases verify
+    · simp only [Bool.false_eq_true, ↓reduceIte] at state next
+      rw [← bytes, ← stackItems_snoc] at next
+      exact releasePhase fixed (state.2 ▸ h) (state.2 ▸ copied) state.1 live next
+    · simp only [Bool.false_eq_true, ↓reduceIte] at state next
+      have keep : Changes [(E.err, 4)] m0 t.mem := state.2 ▸ storeLE_changes
+      refine failPhase fixed (h.status fixed keep) (copied.same (upper_status fixed keep)) state.1
+        (endHold live) ?_ next
+      rw [state.2]
+      exact X86.StackReads.four _ _ _
+  · obtain ⟨t, path, state⟩ := afterTrue linked room' live opcode
+    refine .code path ?_
+    cases verify
+    · simp only [Bool.false_eq_true, ↓reduceIte] at state next
+      obtain ⟨pc, mem, live⟩ := state
+      rw [← bytes, ← stackItems_snoc] at next
+      exact releasePhase fixed (mem ▸ h) (mem ▸ copied) pc live next
+    · simp only [↓reduceIte] at state next
+      obtain ⟨call, dst⟩ := state
+      have mem := call.mem
+      rw [← mem] at h copied
+      have live := endCall live call
+      refine h.popCall fixed call.pc call.link (by decide) dst (endHold live) (endExtra_of live)
+        endExtra_saved copied.blocks fun w pc hold extra same stage => ?_
+      have live2 := endOf hold extra
+      have copied2 := copied.same same.upper
+      obtain ⟨pc0, r2, m2⟩ := w
+      dsimp only at *
+      subst pc
+      obtain ⟨x, path2, pc, mem, live3⟩ := afterPop (fixed.linked.work fixed.ses stage.work) live2
+      exact .code path2 (releasePhase fixed (mem ▸ stage) (mem ▸ copied2) pc live3 next)
+
+/-- The dummy element is replaced by the answer. -/
+private theorem answerPhase (helpers : StackHelpers p base) (answers : Answers p H S base)
+    (fixed : EvalFixed p H lib S base start cell E)
+    (h : Stage H S base start E mine (k + 1) u.mem n old room last out outCap (rows ++ [row])
+      (scriptBlocks data cap))
+    (copied : Copied u.mem E data cap c)
+    (opcode : readLE u.mem (E.sp + 204#64) 4 = codeOf verify) (pc : u.pc = evalEntry + 12110)
+    (live : Regs (endLive E ok) u.regs)
+    (next : Ending p H lib post S base start E mine k n verify ok (stackItems rows)) :
+    Served p lib post u := by
+  have some : rows.length < outCap := by
+    have := h.stack.fits
+    simp at this
+    omega
+  have above : Above 204#64 4 := by decide
+  obtain ⟨pc0, r, m0⟩ := u
+  dsimp only at *
+  subst pc
+  obtain ⟨t, path, call, dst⟩ := dummyPop (fixed.linked.work fixed.ses h.work) live
+  have live := endCall live call
+  have mem := call.mem
+  rw [← mem] at h copied opcode
+  refine .code path (h.popCall fixed call.pc call.link (by decide) dst (endHold live)
+    (endExtra_of live) endExtra_saved copied.blocks fun v pc hold extra same stage => ?_)
+  have live := endOf hold extra
+  have copied := copied.same same.upper
+  have opcode := (same.upper _ _ above).trans opcode
+  obtain ⟨pc0, r2, m2⟩ := v
+  dsimp only at *
+  subst pc
+  obtain ⟨w, path2, call, dst, src⟩ := answerPush (fixed.linked.work fixed.ses stage.work) live
+  have live := endCall live call
+  have mem := call.mem
+  rw [← mem] at stage copied opcode
+  refine .code path2 (stage.pushCall helpers answers fixed some call.pc call.link
+    (by cases ok <;> decide) dst src (endHold live) (endExtra_of live) endExtra_saved
+    fun x b pc hold extra same stage => ?_)
+  exact answerDone fixed stage rfl (copied.same same) ((same _ _ above).trans opcode) pc
+    (endOf hold extra) next
+
+/-- The end of the opcode, from the removed operands to the next opcode. -/
+theorem endPhase (helpers : StackHelpers p base) (answers : Answers p H S base)
+    (fixed : EvalFixed p H lib S base start cell E)
+    (flagsArg : E.flags = X86.Eval.Consensus.argument flags)
+    (h : Stage H S base start E mine (k + 1) u.mem n old room last out outCap (rows ++ [row])
+      (scriptBlocks data cap))
+    (copied : Copied u.mem E data cap c)
+    (opcode : readLE u.mem (E.sp + 204#64) 4 = codeOf verify) (pc : u.pc = evalEntry + 12092)
+    (live : Regs (endLive E ok) u.regs) (end_ : u.regs 26 = out + word (24 * (rows.length + 1)))
+    (next : if flags.nullDummy = true ∧ row.bytes ≠ [] then
+        Failing p H lib post S base start E mine k 27
+      else Ending p H lib post S base start E mine k n verify ok (stackItems rows)) :
+    Served p lib post u := by
+  have flagsAt := h.cells (56#64, 8, E.flags) (by simp [EvalCall.cells])
+  dsimp only at flagsAt
+  rw [flagsArg] at flagsAt
+  obtain ⟨header, -, -, source, -, short⟩ := h.top fixed
+  have up : nextPlace out rows + 24#64 = out + word (24 * (rows.length + 1)) := by
+    rw [nextPlace, BitVec.add_assoc]
+    exact congrArg (out + ·) (X86.Counts.add (24 * rows.length) 24)
+  obtain ⟨pc0, r, m0⟩ := u
+  dsimp only at *
+  subst pc
+  obtain ⟨t, path, live, state⟩ := dummyTest (fixed.linked.work fixed.ses h.work)
+    (fixed.frame.room fixed.ses) live (end_.trans up.symm) flagsAt fixed.errSome (err_write fixed)
+    source (place_even h.even rows) header.first header.last (by omega)
+  refine .code path ?_
+  simp only [ne_eq, List.length_eq_zero_iff] at state
+  by_cases bad : flags.nullDummy = true ∧ ¬row.bytes = []
+  · rw [ite_eq_left bad] at state next
+    have keep : Changes [(E.err, 4)] m0 t.mem := state.2 ▸ storeLE_changes
+    refine failPhase fixed (h.status fixed keep).fewer (copied.same (upper_status fixed keep))
+      state.1 (endHold live) ?_ next
+    rw [state.2]
+    exact X86.StackReads.four _ _ _
+  · rw [ite_eq_right bad] at state next
+    exact answerPhase helpers answers fixed (state.2 ▸ h) (state.2 ▸ copied) (state.2 ▸ opcode)
+      state.1 live next
 
 end BtcLean.Impl.ISA.RV64.CoreEval.Multi
