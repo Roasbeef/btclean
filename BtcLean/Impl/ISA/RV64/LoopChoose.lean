@@ -128,8 +128,8 @@ theorem Refilled.goes {t0 : State}
   by_cases none : x.bytes = []
   · have eq : nextIndex (redeems x) 2 3 = 3 := ite_eq_left ⟨by decide, none⟩
     rw [eq] at T
-    exact ⟨_, .refl, .inl ⟨none, by dsimp only; omega, rfl, T.stack, T.thread, T.reply, hold, M.ready,
-      ⟨_, total⟩, ⟨3, 3, T.index, count, le_rfl, by decide⟩, kept, few⟩⟩
+    exact ⟨_, .refl, .inl ⟨none, by dsimp only; omega, rfl, T.stack, T.thread, T.reply, hold,
+      M.ready, ⟨_, total⟩, ⟨3, 3, T.index, count, le_rfl, by decide⟩, kept, few⟩⟩
   have eq : nextIndex (redeems x) 2 3 = 2 := ite_eq_right fun yes => none yes.2
   rw [eq] at T
   have grown := spent.grown

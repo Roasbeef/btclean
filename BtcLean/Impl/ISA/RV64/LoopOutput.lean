@@ -72,7 +72,8 @@ theorem redeems_output {ctx : Context} {pk : List UInt8} {stack : List (List UIn
 /-- The loop runs the output script and goes on with the redeem script. -/
 theorem output_runs (N : StepNeeds (Job.at_ j S 1) lib) (T : TurnNeeds j lib S)
     (P : HashNeeds j lib S) (first : j.pl.index ≤ 1) (top : 40 ≤ w.a.top)
-    (h : Round (Job.at_ j S 1) w link s) (fresh : w.st = .initial (items.map Item.bytes) 0 ∧ w.pos = 0)
+    (h : Round (Job.at_ j S 1) w link s)
+    (fresh : w.st = .initial (items.map Item.bytes) 0 ∧ w.pos = 0)
     (saved : Saved j.p w.I s.mem j.pl.vm q items) (plain : readLE s.mem (j.pl.vm + 392) 8 = 0)
     (cap : readLE s.mem (j.pl.vm + 144) 8 = 2) (records : Span (Seen j.p w.I) j.pl.table 48)
     {spare : Nat} (rich : ∀ x ∈ items, x.bytes.length * j.fee + spare + hashCost j ≤ w.spare)
