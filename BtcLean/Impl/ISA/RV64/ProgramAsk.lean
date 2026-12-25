@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.GoFewer
 import BtcLean.Impl.ISA.RV64.ParseServed
 import BtcLean.Impl.ISA.RV64.ProgramTools
 import BtcLean.Impl.ISA.RV64.ProgramVerify
@@ -29,15 +30,6 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {lib : Library} {H : GoHeap} {post : State → Prop} {I J : Word → Prop}
   {a : StackArea} {g S link vm wit cap prog room pair o b : Word} {D e n k : Nat}
   {start m heap : Memory} {s : State} {digest : List UInt8}
-
-/-- The frame with fewer inputs. -/
-theorem _root_.BtcLean.Impl.ISA.GoFrame.fewer (f : GoFrame p H a g I start m)
-    (sub : ∀ x, J x → I x) (guard : Span J (g + 16) 8) : GoFrame p H a g J start m :=
-  { f with
-    guard := ⟨f.guard.1, f.guard.2.1, guard⟩
-    off := fun x mem => f.off x (sub x mem)
-    same := fun x mem => f.same x (sub x mem)
-    safe := fun x mem => f.safe x (sub x mem) }
 
 /-- An object that misses another one keeps clear of it as an input. -/
 theorem _root_.BtcLean.Impl.ISA.GoOwned.beside (own : GoOwned p H a I o n m)
