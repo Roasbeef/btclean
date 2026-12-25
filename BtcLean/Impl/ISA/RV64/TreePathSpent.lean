@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.RV64.ScriptHash (Inner word_bytes)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {S g link vm wit cap o : Word}
-  {D k cost : Nat} {m heap : Memory} {t : State}
+  {D k n cost : Nat} {m heap : Memory} {t : State}
 
 /-- A byte in use outside of the stack area and the engine. -/
 structure Around (H : GoHeap) (S : Word) (D : Nat) (vm : Word) (m : Memory) (x : Word) : Prop where
@@ -59,7 +59,7 @@ private theorem at_offset {x b : Word} {n : Nat} (lt : (x - b).toNat < n) :
 
 /-- Before the script runs, only the argument slots and the pointer to the Taproot
 data have changed. -/
-theorem spentOf (h : WitnessKeyPath.Filled p H S g D (Around H S D vm m) vm o wit cap link k m t)
+theorem spentOf (h : WitnessKeyPath.Filled p H S g D (Around H S D vm m) vm o wit cap link k n m t)
     (f : GoFrame p H ⟨S, D, 40⟩ g I m m)
     (rest : Rests p H (S - word 384) g (D - 384) (Joined (Around H S D vm m) vm o) t.mem cost
       heap) :

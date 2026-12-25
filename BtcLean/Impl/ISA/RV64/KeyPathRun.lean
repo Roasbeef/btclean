@@ -30,7 +30,7 @@ open BtcLean.Script.Taproot (annex?)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
-  {g S link vm wit cap prog o : Word} {D depth e fee most : Nat} {s t : State} {m : Memory}
+  {g S link vm wit cap prog o : Word} {D depth e fee most n : Nat} {s t : State} {m : Memory}
   {ctx : SpendContext} {witness : List (List UInt8)} {key sig : List UInt8}
 
 /-- The arguments that the function passes to verifyTaprootKeySpend. -/
@@ -81,7 +81,7 @@ structure KeyPassed (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I
 
 /-- From the new object every run calls the Schnorr check once and returns its
 verdict. -/
-theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 m t)
+theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 n m t)
     (code : Linked p I m (verify, btcdRV64VerifyWitnessProgram))
     (spendCode : Linked p I m (spend, btcdRV64VerifyTaprootKeySpend))
     (tools : BuildTools p lib H depth I m e fee most) (deep : 8 ≤ e ∧ e + 1072 ≤ D)
@@ -263,8 +263,10 @@ theorem keyRun {row : Word} (code : Linked p I s.mem (verify, btcdRV64VerifyWitn
     · exact .inl ⟨one, rfl⟩
     rw [two]
     exact annex.kept
-  refine contextRun code tools pc f cached own align (by omega) stack thread ret entry program
-    some_ version plain active rows rowsAligned some' kept (by omega) fun t o h => ?_
+  refine contextRun (code.move (fun _ => .inl) fun _ _ => rfl)
+    (tools.carry (fun _ => .inl) (fun _ _ => rfl) le_rfl) pc f cached own align (by omega) stack
+    thread ret entry program some_ version plain active
+    (rows.mono fun _ h => ⟨h.1, .inl h.2⟩) rowsAligned some' kept (by omega) fun t o h => ?_
   refine (checkRun h code spendCode tools deep f own align
     (by simpa using rows.field 0 24 (by omega)) rowsAligned even args left).mono
     fun u done => ⟨o, done⟩

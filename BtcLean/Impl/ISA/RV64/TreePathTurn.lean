@@ -51,11 +51,11 @@ theorem treeRuns {Q : Word → Prop} {link : Word} {post : State → Prop}
     (own : GoOwned p H ⟨base old, depth, 40⟩ Q vm 440 s.mem)
     (cost : treeCost H fee more control ≤ H.room s.mem)
     (ended : ∀ t o, WitnessKeyPath.Filled p H (base old) g depth Q vm o wit (s.regs 13) link
-        (stripAnnex witness).length s.mem t → ∀ u ok, earlyVerdict key control script = some ok →
+        (stripAnnex witness).length witness.length s.mem t → ∀ u ok, earlyVerdict key control script = some ok →
       KeyPassed p H ⟨base old, depth, 40⟩ g Q vm o link (treeCost H fee more control) (ok = true)
         s.mem u → Served p lib post u)
     (runs : ∀ t o, WitnessKeyPath.Filled p H (base old) g depth Q vm o wit (s.regs 13) link
-        (stripAnnex witness).length s.mem t → ∀ u, earlyVerdict key control script = none →
+        (stripAnnex witness).length witness.length s.mem t → ∀ u, earlyVerdict key control script = none →
       Rests p H (base old - word 384) g (depth - 384) (Joined Q vm o) t.mem
         (earlyCost H fee more control) u.mem →
       InVerify p H (base old - word 384) g (depth - 384) (Joined Q vm o) t.mem u.mem

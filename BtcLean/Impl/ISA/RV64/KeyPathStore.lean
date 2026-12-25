@@ -51,7 +51,7 @@ theorem openRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
     (top : r 2 = sp) (reply : r 10 = o) (saved : readLE m (sp + 392) 8 = vm) :
     CheckedArrives p ⟨verify + 1922, r, m⟩ fun t => ∃ x,
       t.pc = verify + 1974 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 5 = vm ∧
-        t.mem = opened m vm o x := by
+        t.mem = opened m vm o x ∧ x &&& 0xffffffff = readLE m (sp + 148) 4 := by
   have kept {a y : Word} {n : Nat} (off : Nat) (fits : off + 4 ≤ 72) (m' : Memory) (v : Word)
       (gap : DisjointRead o 72 a n) (old : readLE m' a n = y) :
       readLE (storeLE 4 m' (o + BitVec.ofNat 64 off) v) a n = y :=
@@ -67,7 +67,13 @@ theorem openRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
   simp only [top, reply, BitVec.ofNat_eq_ofNat]
   refine ⟨Spend.rvSlot frame aligned (by decide) (by decide) (by decide),
     Spend.rvSlot new newAligned (by decide) (by decide) (by decide), ?_⟩
-  generalize BitVec.signExtend 64 _ = x
+  rw [show readLE (storeLE 4 m (o + 24#64) (-1#64)) (sp + 148#64) 4 = readLE m (sp + 148#64) 4 from
+    (slot148.storeField 24 4 (by decide)).read_store _ _]
+  have low : BitVec.signExtend 64 (BitVec.truncate 32 (readLE m (sp + 148#64) 4)) &&&
+      0xffffffff = readLE m (sp + 148#64) 4 := by
+    simp only [readLE]
+    bv_decide
+  generalize BitVec.signExtend 64 _ = x at low ⊢
   have i2 := i1.afterStore 4 x (safeNew.storeField 60 4 (by decide))
   have quiet := kept 60 (by decide) _ x away (kept 24 (by decide) m (-1) away off)
   have again := kept 60 (by decide) _ x slot392 (kept 24 (by decide) m (-1) slot392 saved)
@@ -82,7 +88,7 @@ theorem openRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
   rv_window i2 ex
   simp only [reply]
   refine ⟨Spend.rvSlot write align (by decide) (by decide) (by decide), ?_⟩
-  exact ⟨_, .refl, x, rfl, top, rfl, rfl, rfl⟩
+  exact ⟨_, .refl, x, rfl, top, rfl, rfl, rfl, low⟩
 
 /-- The header of the last of `n` items. -/
 def lastRow (wit : Word) (n : Nat) : Word := wit + word (24 * (n - 1))

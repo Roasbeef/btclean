@@ -23,13 +23,13 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {S g link vm wit cap o : Word}
-  {D k cost : Nat} {m heap : Memory} {t u : State} {ok : Prop}
+  {D k n cost : Nat} {m heap : Memory} {t u : State} {ok : Prop}
 
 /-- The inputs of the function after it has made the Taproot data. -/
 abbrev Joined (I : Word → Prop) (vm o x : Word) : Prop := (I x ∨ Inner vm 440 x) ∨ Inner o 72 x
 
 /-- The caller gets the verdict. -/
-theorem passedOf (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k m t)
+theorem passedOf (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k n m t)
     (f : GoFrame p H ⟨S, D, 40⟩ g I m m) (own : GoOwned p H ⟨S, D, 40⟩ I vm 440 m)
     (rest : Rests p H (S - word 384) g (D - 384) (Joined I vm o) t.mem cost heap)
     (ch : Changes [(o, 72)] heap u.mem) (pc : u.pc = link)

@@ -33,7 +33,7 @@ open BtcLean.Script.Taproot (verifyScriptPath)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
-  {S g link vm wit cap o : Word} {D k e fee most more : Nat} {m : Memory} {t : State}
+  {S g link vm wit cap o : Word} {D k n e fee most more : Nat} {m : Memory} {t : State}
   {post : State → Prop} {program control script : List UInt8}
 
 /-- The heap that the function takes at most before the script runs. -/
@@ -49,18 +49,27 @@ theorem programSpan (read : Span p.readable vm 440) :
   dsimp only [word]
   bv_omega
 
+/-- The new object lies outside of the inputs and the engine. -/
+private theorem wideApart {x : Word} (apart : ∀ x, I x → 72 ≤ (x - o).toNat)
+    (place : DisjointRead o 72 vm 440) (mem : Wide I vm x) : 72 ≤ (x - o).toNat := by
+  rcases mem with mem | inside
+  · exact apart x mem
+  have far := place (x - vm).toNat (Nat.lt_trans inside (by decide))
+  rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at far
+
 /-- Every run returns the verdict of the rule, or reaches the preparation of the
 script. -/
-theorem earlyRuns (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k m t)
+theorem earlyRuns (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k n m t)
     (f : GoFrame p H ⟨S, D, 40⟩ g I m m) (own : GoOwned p H ⟨S, D, 40⟩ I vm 440 m)
     (align : vm.toNat % 8 = 0)
-    (code : Linked p I m (verify, btcdRV64VerifyWitnessProgram))
+    (code : Linked p (Wide I vm) m (verify, btcdRV64VerifyWitnessProgram))
     (tools : TreeTools p lib H (Joined I vm o) t.mem e fee most)
-    (vector : Constant p I m (vectorFlag, #[0])) (leaf : LeafCode p lib H g I m more)
+    (vector : Constant p (Wide I vm) m (vectorFlag, #[0]))
+    (leaf : LeafCode p lib H g (Wide I vm) m more)
     (steady : SteadyCache p lib H) (many : 2 ≤ k ∧ k < 2 ^ 60) (even : link &&& ~~~1 = link)
     (deep : 8 ≤ e ∧ e + 904 ≤ D) (flags : readLE m vm 4 &&& 0x60000 = 0)
     (version : readLE m (vm + 80) 2 = 0)
-    (rows : Span (fun x => p.readable x ∧ I x) wit (24 * k)) (rowsAligned : wit.toNat % 8 = 0)
+    (rows : Span (fun x => p.readable x ∧ Wide I vm x) wit (24 * k)) (rowsAligned : wit.toNat % 8 = 0)
     (held : SliceAt (fun x => p.readable x ∧ Wide I vm x) m (vm + 392) program)
     (first_ : SliceAt (fun x => p.readable x ∧ Wide I vm x) m (lastRow wit k) control)
     (second : SliceAt (fun x => p.readable x ∧ Wide I vm x) m (lastRow wit (k - 1)) script)
@@ -83,10 +92,9 @@ theorem earlyRuns (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k m t
   have fw := h.frame
   have toAll : ∀ x, Wide I vm x → Joined I vm o x := fun x mem =>
     .inl (mem.imp_right fun h => Nat.lt_trans h (by decide))
-  have small : ∀ x, I x → Joined I vm o x := fun x mem => .inl (.inl mem)
-  have same : ∀ x, I x → t.mem x = m x := fun x mem => h.same x (.inl mem)
-  have codeJ := code.move small same
-  have leafJ := leaf.carry small same
+  have same := h.same
+  have codeJ := code.move toAll same
+  have leafJ := leaf.carry toAll same
   have engine : Span (fun x => p.readable x ∧ Joined I vm o x) vm 440 := by
     have k := inner (I := I) (off := 0) (size := 440) own.read.1 (by decide)
     rw [show vm + word 0 = vm from BitVec.add_zero _] at k
@@ -105,9 +113,9 @@ theorem earlyRuns (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k m t
     have k := s.kept (fun x mem => h.same x mem.2) header
     exact ⟨k.size, k.room, k.span.mono fun x mem => ⟨mem.1, toAll x mem.2⟩, k.bytes⟩
   have row1 := WitnessKeyPath.lastRow_span rows (by omega : 0 < k)
-  have row2 : Span (fun x => p.readable x ∧ I x) (lastRow wit (k - 1)) 24 :=
+  have row2 : Span (fun x => p.readable x ∧ Wide I vm x) (lastRow wit (k - 1)) 24 :=
     rows.field (24 * (k - 1 - 1)) 24 (by omega)
-  have rowRead {a : Word} (row : Span (fun x => p.readable x ∧ I x) a 24) (off : Nat)
+  have rowRead {a : Word} (row : Span (fun x => p.readable x ∧ Wide I vm x) a 24) (off : Nat)
       (fits : off + 8 ≤ 24) : readLE t.mem (a + word off) 8 = readLE m (a + word off) 8 :=
     Taproot.read_kept same ((row.mono fun _ h => h.2).field off 8 fits)
   have cap1 : readLE t.mem (lastRow wit k + 16) 8 = readLE m (lastRow wit k + 16) 8 :=
@@ -118,11 +126,9 @@ theorem earlyRuns (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k m t
     generalize lastRow wit (k - 1) = a at row2
     have k := rowRead row2 0 (by decide)
     rwa [show a + word 0 = a from BitVec.add_zero a] at k
-  have widen {a : Word} (row : Span (fun x => p.readable x ∧ I x) a 24) :
-      Span (fun x => p.readable x ∧ Wide I vm x) a 24 := row.mono fun _ h => ⟨h.1, .inl h.2⟩
   have held' := moved held (programSpan own.read)
-  have first' := moved first_ (widen row1)
-  have second' := moved second (widen row2)
+  have first' := moved first_ row1
+  have second' := moved second row2
   have start : InVerify p H (S - word 384) g (D - 384) (Joined I vm o) t.mem t.mem (verify + 2096)
       (entered link vm wit cap) 0 t := by
     refine ⟨h.pc, h.stack, h.thread, fw, .refl, ?_, by simp, h.cached⟩
@@ -136,12 +142,12 @@ theorem earlyRuns (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k m t
     exact h.table.2
   have room := h.grown.room
   have vectorJ : Constant p (Joined I vm o) t.mem (vectorFlag, #[0]) :=
-    ⟨vector.1, vector.2.1.mono small, fun i hi => (same _ (vector.2.1.2 i hi)).trans
+    ⟨vector.1, vector.2.1.mono toAll, fun i hi => (same _ (vector.2.1.2 i hi)).trans
       (vector.2.2 i hi)⟩
   have deep' : (⟨S - word 384, D - 384, 424⟩ : StackArea).depth = D - 384 := rfl
   unfold earlyCost at left ended runs
   refine commitRuns codeJ tools vectorJ start h.args many even ⟨deep.1, by omega⟩ engine align
-    (rows.mono fun x h => ⟨h.1, small x h.2⟩) rowsAligned held' first' second' (by rwa [cap1])
+    (rows.mono fun x h => ⟨h.1, toAll x h.2⟩) rowsAligned held' first' second' (by rwa [cap1])
     wide short (by omega) (fun u no bad stop => ?_) fun u yes fine hu kind => ?_
   · refine ended u false (by rw [earlyVerdict, ite_eq_right no]) ?_
     exact passedOf h f own ((Rests.of fw stop.2.2.2).weaken (by omega)) .refl stop.1 stop.2.1
@@ -176,7 +182,8 @@ theorem earlyRuns (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k m t
   rw [ptr2] at span
   rw [cap2] at fits
   refine leafRuns codeJ leafJ steady hu fw fine kind (by omega) even span contents size fits limit'
-    engine align flags' object h.place.1 ⟨gap, fun i hi => h.new.apart _ (code.2.1.2 i hi)⟩ h.held
+    engine align flags' object h.place.1 ⟨gap, fun i hi =>
+      wideApart (fun _ => h.new.apart _) h.place.2.2 (code.2.1.2 i hi)⟩ h.held
     (by omega) (fun v win done => ?_) fun v tap miss rest hv => ?_
   · obtain ⟨v1, v2, v27, v10, heap, rest, mem⟩ := done
     refine ended v true ?_ (passedOf h f own (rest.weaken (by omega)) ?_ v1 v2 v27 (by simp [v10])
