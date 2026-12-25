@@ -156,6 +156,23 @@ theorem appends (H : Asked A lib e depth fee turn copy) (which : Which q)
         change A.G.p.readable (arr + word i) ∧ _
         rw [at_]
         exact ⟨rowOwn.read.2 _ lt', .inr (.inr ⟨_, .head _, hits_offset lt'⟩)⟩
+    away := by
+      have clear {b : Word} {k : Nat} (span : Span (Seen A.G.p fun x => A.G.I x ∨ J x) b k) :
+          ∀ i < k, Outside [(A.G.vm + 128, 24)] (b + word i) := fun i lt r one => by
+        obtain rfl := List.mem_singleton.mp one
+        exact headOwn.apart _ (span.2 i lt).2
+      refine ⟨fun i lt => ?_, clear bytes.1⟩
+      by_cases low : i < 24 * A.count
+      · exact clear records i low
+      · have at_ : arr + word i = StackPush.slot arr A.count + word (i - 24 * A.count) := by
+          rw [StackPush.slot, BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
+          congr 2
+          omega
+        intro r one
+        obtain rfl := List.mem_singleton.mp one
+        rw [at_]
+        exact Nat.le_of_not_lt fun hit => (List.pairwise_cons.mp P.apart.1).1 _ (.head _) _
+          (hits_offset (by omega)) hit
     old := fun i lt x mem => by
       refine Eq.trans ?_ (old i lt x mem)
       have at_ (o : Nat) (fits : o + 8 ≤ 24) (inside : x = word o) :

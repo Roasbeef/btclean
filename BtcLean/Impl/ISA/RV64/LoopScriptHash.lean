@@ -49,7 +49,7 @@ theorem hash_exits (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
     rw [none, evalList, Script.Interpreter.run_nil]
     exact id
   obtain ⟨e, fails⟩ := P.empty
-  refine (runs (N 1 (by decide)) (T.at_ (i := 1) (by omega)) (by omega) (by
+  refine (runs (N 1 (by decide)) (T.toEndNeeds.at_ (i := 1) (by omega)) (by omega) (by
     unfold hashBudget at rich
     change j.H.charge 24 ≤ _
     omega) (by

@@ -87,7 +87,7 @@ theorem output_runs (N : StepNeeds (Job.at_ j S 1) lib) (T : TurnNeeds j lib S)
         Resumed (Job.at_ j S 1) w2 link x rest spare m t) s := by
   have T1 := T.at_ first
   have ready : Ready ((Job.at_ j S 1).under 256) w s.mem := h.ready
-  refine (runs N T1 top (by change j.H.charge 24 ≤ _; omega) (by
+  refine (runs N T1.toEndNeeds top (by change j.H.charge 24 ≤ _; omega) (by
     rw [fresh.2]
     exact List.length_pos_iff.mpr P.some) h).bind fun t out => ?_
   rw [fresh.1, fresh.2] at out

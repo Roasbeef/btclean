@@ -48,20 +48,6 @@ theorem Refilled.script {t : State} (h : Refilled j w back link q x rest cost m 
     ⟨array.1, fun i lt => ⟨array.2 i lt, .inr (hits_offset lt)⟩⟩
   exact whole.field 48 24 (by decide)
 
-/-- The last part of Step keeps the header of the list of scripts. -/
-theorem Turned.low {i k : Nat} {t : State} (T : Turned w.a w.g j.pl.vm back S i k m t)
-    (h : Frames j.p j.H w.a w.g w.I j.pl.vm m) (off : Nat) (fits : off + 8 ≤ 152) :
-    readLE t.mem (j.pl.vm + word off) 8 = readLE m (j.pl.vm + word off) 8 :=
-  T.changes.read fun q mem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl
-    · have := h.apart.flip.storeField 120 88 (by decide) |>.field off 8 (by omega)
-      rwa [show w.a.sp - word 256 + BitVec.ofNat 64 120 = w.a.sp - word 136 by
-        rw [word, word]; bv_omega] at this
-    · exact fields_apart j.pl.vm (i := off) (n := 8) (j := 152) (k := 8) (by omega) (by omega)
-    · exact fields_apart j.pl.vm (i := off) (n := 8) (j := 168) (k := 8) (by omega) (by omega)
-    · exact fields_apart j.pl.vm (i := off) (n := 8) (j := 176) (k := 88) (by omega) (by omega)
-
 /-- From the place where all cases of Step meet to its return. -/
 theorem Refilled.turns {t0 : State}
     (h : Refilled j w (btcdRV64ExecuteLoopBase + word 40) link q x rest cost m arr t0)
@@ -116,7 +102,7 @@ theorem Refilled.goes {t0 : State}
   dsimp only at spent hold same script
   have total : GoSpent j.H w.a.sp (turnWords j.pl) cost m m2 :=
     (M.spent.trans (advance_turn (last_advance spent))).weaken (by omega)
-  have kept := M.main_kept spent held
+  have kept := M.toPassing.main_kept spent held
   have count : readLE m2 (j.pl.vm + 136) 8 = word 3 :=
     (T.low M.frames 136 (by decide)).trans list.2
   have extra := j.steady _ _ _ m2 M.ready.extra fun y mem =>

@@ -46,14 +46,14 @@ theorem Resumed.exits (h : Resumed j w link x rest spare m t)
         (fun x mem => (two x mem).trans (others x mem))
         T.base.2 plain
     obtain ⟨more, then_⟩ := L.spent
-    refine .done ⟨L.pc, L.sp, L.thread, L.verdict.trans ?_, more, turn_spent then_⟩
+    refine .done ⟨L.pc, L.stack, L.thread, L.verdict.trans ?_, more, turn_spent then_⟩
     rw [none, evalList, Script.Interpreter.run_nil]
     exact Iff.rfl
   have one : ∀ i, 2 ≤ i → i < 3 → i = 2 := fun i ge lt => by omega
   have T1 : TurnNeeds (Job.redeem j arr x) lib (redeems x) :=
-    ⟨T.code, T.loop, T.clear, T.box, T.deep, by change 3 < 2 ^ 61; decide, T.version,
+    ⟨⟨T.code, T.loop, T.clear, T.box, T.deep, by change 3 < 2 ^ 61; decide, T.version,
       fun _ _ _ i lt more => absurd (one i (Nat.le_of_lt more) lt) (Nat.ne_of_gt more),
-      fun i lt more => absurd (one i (Nat.le_of_lt more) lt) (Nat.ne_of_gt more), T.base⟩
+      fun i lt more => absurd (one i (Nat.le_of_lt more) lt) (Nat.ne_of_gt more)⟩, T.base⟩
   have others := (ready.turn_kept turn).2
   have plain1 : readLE t.mem (j.pl.vm + 392) 8 = 0 := by
     have := read_part others (ready.holds.engine.read.field 384 48 (by decide)).1 (off := 8)
