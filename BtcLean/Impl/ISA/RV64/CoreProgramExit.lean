@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.CoreBytesInput
 import BtcLean.Impl.ISA.RV64.CoreExecuteVerdict
 import BtcLean.Impl.ISA.RV64.CoreProgramCallCode
+import BtcLean.Impl.ISA.RV64.CoreProgramDone
 
 /-!
   # The end of VerifyWitnessProgram on RV64
@@ -50,21 +51,6 @@ structure ProgramSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   span : StaticWord p H S base spanAt 8 spanThird
   /-- The largest number of elements of the script stack. -/
   most : StaticWord p H S base mostAt 8 most
-
-/-- The state of the caller after VerifyWitnessProgram. -/
-structure ProgramDone (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
-    (base start : Memory) (C : ProgramCall) (mine : List (Word × Nat)) (k : Nat)
-    (value status : Word) (v : State) : Prop where
-  /-- The return. -/
-  site : CallSite (C.sp + 800#64) C.g C.back v
-  /-- The return value. -/
-  value : v.regs 10 = value
-  /-- The status word. -/
-  status : readLE v.mem C.err 4 = status
-  /-- The storage. -/
-  work : HeapWork H S base v.mem mine k
-  /-- The changes since the entry. -/
-  trail : ∃ news, HeapTrail H (programShape.range C.sp :: C.rest) start v.mem news
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {data src value status w : Word} {C : ProgramCall}

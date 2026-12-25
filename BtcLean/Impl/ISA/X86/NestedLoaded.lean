@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.NestedOutput
 import BtcLean.Impl.ISA.X86.NestedAgree
 import BtcLean.Impl.ISA.X86.WitnessLoaded
 
@@ -19,8 +20,9 @@ import BtcLean.Impl.ISA.X86.WitnessLoaded
 namespace BtcLean.Impl.ISA.X86.ScriptHash.Loaded
 
 open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.ISA.Core.WitnessLoader (NestedOutput)
 open BtcLean.Impl.ISA.EvalImages
-open BtcLean.Impl.ISA.Spend (DataPushes KeyScript payToScriptHashScript versionZeroScript)
+open BtcLean.Impl.ISA.Spend (KeyScript)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
 open BtcLean.Script (Token payToPubKeyHashScript)
 open BtcLean.Secp256k1 (Point)
@@ -32,24 +34,8 @@ variable {flags : Script.Flags} {f : Flags} {coins : List Coin} {i : Nat} {tx : 
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {H : Heap (Data permissions)} {lib : Library}
 
-/-- Input `i` of a transaction spends a script hash. Its last push is a
-redeem script with the version 0 program `program`. -/
-structure NestedOutput (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn) (coin : Coin)
-    (tokens : List Token) (redeem : Token) (hash program : List UInt8) : Prop
-    extends LoadedInput coins i tx input coin where
-  /-- The unlocking script pushes the redeem script last. -/
-  unlock : DataPushes input.scriptSig.code.val (tokens ++ [redeem])
-  /-- There are at most 30 pushes before it. -/
-  few : tokens.length ≤ 30
-  /-- The locking script. -/
-  lock : coin.output.scriptPubKey.code.val = payToScriptHashScript hash
-  /-- The hash has 20 bytes. -/
-  width : hash.length = 20
-  /-- The redeem script. -/
-  nested : redeem.data = versionZeroScript program
-
 /-- The scripts of the call. -/
-theorem NestedOutput.scripts (spent : NestedOutput coins i tx input coin tokens redeem hash
+theorem nestedScripts (spent : NestedOutput coins i tx input coin tokens redeem hash
       program) :
     NestedInput (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
       (tx.inputWitness i)) coins i tx input coin tokens redeem hash program where
@@ -80,7 +66,7 @@ theorem served_nestedKeyHash (functions : Outside permissions H lib encode pair)
   agree_nestedKeyHash (services functions faithful held spent.small)
     (witnessFixed functions spent.toLoadedInput held) (witnessCode spent.small spent.witness)
     (witnessMain spent.toLoadedInput held) (witnessSpend spent.toLoadedInput held) p2sh on
-    spent.scripts (witnessEntry spent.toLoadedInput held room) size
+    (nestedScripts spent) (witnessEntry spent.toLoadedInput held room) size
     fun _ done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
       done.status⟩
 
@@ -98,7 +84,7 @@ theorem served_nestedPubKey (functions : Outside permissions H lib encode pair)
   agree_nestedPubKey (services functions faithful held spent.small)
     (witnessFixed functions spent.toLoadedInput held) (witnessCode spent.small spent.witness)
     (witnessMain spent.toLoadedInput held) (witnessSpend spent.toLoadedInput held) p2sh on
-    spent.scripts (witnessEntry spent.toLoadedInput held room) size supplied lock
+    (nestedScripts spent) (witnessEntry spent.toLoadedInput held room) size supplied lock
     fun _ done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
       done.status⟩
 
@@ -117,7 +103,7 @@ theorem served_nestedScriptKeyHash (functions : Outside permissions H lib encode
   agree_nestedScriptKeyHash (services functions faithful held spent.small)
     (witnessFixed functions spent.toLoadedInput held) (witnessCode spent.small spent.witness)
     (witnessMain spent.toLoadedInput held) (witnessSpend spent.toLoadedInput held) p2sh on
-    spent.scripts (witnessEntry spent.toLoadedInput held room) size supplied width
+    (nestedScripts spent) (witnessEntry spent.toLoadedInput held room) size supplied width
     fun _ done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
       done.status⟩
 

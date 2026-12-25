@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Core.StackRows
+import BtcLean.Impl.ISA.RV64.CoreRowNow
 import BtcLean.Impl.ISA.RV64.CoreSession
 
 /-!
@@ -43,23 +44,6 @@ structure RowsInput {ok : Word → Prop} (H : Heap ok) (can : Word → Prop) (S 
 
 variable {ok can : Word → Prop} {H : Heap ok} {S : Word × Nat} {base m : Memory} {src : Word}
   {rows : List StackRow} {mine : List (Word × Nat)} {k i n : Nat}
-
-/-- What a routine reads for one item. -/
-structure RowNow (can : Word → Prop) (m : Memory) (a : Word) (row : StackRow) : Prop where
-  /-- The header can be read. -/
-  read : Span can a 24
-  /-- It is aligned. -/
-  even : a.toNat % 8 = 0
-  /-- The start of the bytes. -/
-  first : readLE m a 8 = row.ptr
-  /-- The end of the bytes. -/
-  last : readLE m (a + 8#64) 8 = row.ptr + word row.bytes.length
-  /-- There are not too many. -/
-  small : row.bytes.length ≤ 32768
-  /-- The bytes can be read. -/
-  source : Span can row.ptr row.bytes.length
-  /-- They are the contents of the item. -/
-  data : ShaReply.argument m row.ptr (word row.bytes.length) = row.bytes
 
 /-- Every header is aligned. -/
 theorem rowEven {a : Word} (even : a.toNat % 8 = 0) (n : Nat) (few : n ≤ 2048) :

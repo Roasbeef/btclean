@@ -71,7 +71,7 @@ structure TopReached (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (ba
 theorem runSecond (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (runs : Runnable flags ctx lock R.lockCode (stackItems rows))
+    (runs : Runnable .base flags ctx lock R.lockCode (stackItems rows))
     (first : Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
       .ok (stackItems rows))
     (h : VerifyStage H S base start R mine (k + need + lock) u.mem (mainCells R) out cap rows
@@ -138,9 +138,10 @@ theorem runBoth (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (entry : VerifyEntry p H S base R mine (k + scriptRequests need lock n unlock) u)
-    (runs : Runnable flags ctx unlock R.sigCode [])
+    (runs : Runnable .base flags ctx unlock R.sigCode [])
     (bound : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
-      .ok stack → stack.length ≤ n ∧ Runnable flags ctx lock R.lockCode stack) (few : n ≤ 1000)
+      .ok stack → stack.length ≤ n ∧ Runnable .base flags ctx lock R.lockCode stack)
+    (few : n ≤ 1000)
     (reached : ∀ v out cap rows out' cap' rows', rows'.length ≤ n →
       TopReached p H S base u.mem R flags ctx mine (k + need) out cap rows out' cap' rows' v →
       Served p lib post v)

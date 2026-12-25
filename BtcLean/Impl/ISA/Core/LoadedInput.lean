@@ -1,34 +1,21 @@
-import BtcLean.Impl.ISA.X86.ScriptHashLoaded
-import BtcLean.Impl.ISA.X86.WitnessAgree
-import BtcLean.Impl.ISA.X86.WitnessLoadedCall
+import BtcLean.Impl.ISA.Core.WitnessLimits
+import BtcLean.Impl.ISA.Spend.LegacyRules
+import BtcLean.Impl.ISA.Spend.TxLimits
 
 /-!
-  # The record `LoadedInput`
+  # An input that fits in the concrete memory
 
-  Input `i` of a transaction with sizes for which the caller's memory has
-  room.
+  The loaded examples put a transaction, both scripts and the witness at
+  fixed addresses. So their sizes are bounded.
 
   Checked claims:
-  * The input exists.
+  * The number of the input fits in the field of the checker.
   * The amount of the coin is the amount of the spend.
 -/
 
-namespace BtcLean.Impl.ISA.X86.ScriptHash.Loaded
+namespace BtcLean.Impl.ISA.Core.WitnessLoader
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.Core
-open BtcLean.Impl.ISA.EvalImages
-open BtcLean.Impl.ISA.Spend (KeyScript SimpleScript inputSpend versionZeroScript)
-open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
-open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (Token payToPubKeyHashScript)
-open BtcLean.Secp256k1 (Point)
-open Verify.SequencePool (permissions)
-
-variable {flags : Script.Flags} {f : Flags} {coins : List Coin} {i n k : Nat} {tx : Tx}
-  {input : TxIn} {coin : Coin} {key : Token} {signature pubkey script inner : List UInt8}
-  {program : List UInt8} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
-  {H : Heap (Data permissions)} {lib : Library}
+open BtcLean.Impl.ISA.Spend (inputSpend)
 
 /-- Input `i` of a transaction with sizes for which the caller's memory has
 room. -/
@@ -51,14 +38,22 @@ structure LoadedInput (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn) (co
   /-- The size of the witness. -/
   witness : WitnessLimits (tx.inputWitness i)
 
+variable {coins : List Coin} {i : Nat} {tx : Tx} {input : TxIn} {coin : Coin}
+
 /-- The input exists. -/
 theorem LoadedInput.valid (h : LoadedInput coins i tx input coin) :
     i < tx.body.inputs.val.length :=
   (List.getElem?_eq_some_iff.mp h.selected).choose
+
+/-- Its number fits in the field of the checker. -/
+theorem LoadedInput.index (h : LoadedInput coins i tx input coin) : i < 2 ^ 32 := by
+  have := h.valid
+  have := h.limits.inputs
+  omega
 
 /-- The amount of the coin is the amount of the spend. -/
 theorem LoadedInput.paid (h : LoadedInput coins i tx input coin) :
     (inputSpend coins i tx).amount = coin.output.value := by
   simp [Script.SpendContext.amount, h.spent]
 
-end BtcLean.Impl.ISA.X86.ScriptHash.Loaded
+end BtcLean.Impl.ISA.Core.WitnessLoader

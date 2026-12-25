@@ -24,7 +24,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful)
 open BtcLean.Secp256k1 (Point)
 open CoreEval
-open CoreSpend (Data HeldRange)
+open CoreSpend (Data HashHeld HeldRange HeldTx SecpHeld)
 
 set_option maxRecDepth 65536
 
@@ -41,6 +41,51 @@ theorem foreign (held : Reserved H m) (read : Span permissions.readable a n)
   rw [BitVec.add_zero]
   exact separate (by decide) (by omega) (.inl (le_trans (by decide) lo))
 
+/-- The transaction in a memory that has it at its fixed address. -/
+theorem transaction {body : TxBody} {i : Nat} {coin : Coin} (limits : Spend.TxLimits body)
+    (keep : Tokenizer.Keeps Core.Legacy.region (Core.Legacy.image body i coin) m)
+    (held : Reserved H m) :
+    HeldTx permissions H stack m Core.Legacy.transaction body := by
+  have layout := Core.Legacy.bodyAt (Core.Legacy.kept limits keep) limits
+  exact {
+    object := Core.Legacy.Object.loaded (ok := CoreSpend.Held permissions H m)
+      (z := (0#64, stack.2)) (sp := stack.1) (Core.Legacy.kept limits keep) limits
+      fun a n lo hi =>
+        foreign held (interval (by omega) fun _ low high => .inr (.inl ⟨by omega, by omega⟩))
+          (by omega) (by omega)
+    even := by decide
+    inputsEven := by
+      rw [layout.inputStart]
+      decide
+    outputsEven := by
+      erw [layout.outputStart]
+      decide }
+
+/-- The constants of the signature hash. -/
+theorem constants (small : pk.length ≤ 10000) (held : Reserved H (memory m empty sig pk)) :
+    HashHeld permissions H stack (memory m empty sig pk) where
+  thirteen := foreign held (readable (by decide)) (by decide) (by decide)
+  inputInverse := constant (j := imageIndex coreRV64InverseThirteenBase) small rfl
+    (by decide) (by decide) (by decide) (by decide)
+  five := foreign held (readable (by decide)) (by decide) (by decide)
+  outputInverse := constant (j := imageIndex coreRV64InverseFiveBase) small rfl
+    (by decide) (by decide) (by decide) (by decide)
+  oneSlot := foreign held (readable (by decide)) (by decide) (by decide)
+  oneEntry := field (j := imageIndex coreRV64LegacyOneSlotBase) small rfl (by decide)
+  one := image (j := imageIndex coreRV64LegacyOneBase) small rfl (by decide +kernel)
+  oneRange := foreign held (readable (by decide)) (by decide) (by decide)
+
+/-- The curve functions and their context belong to the caller. -/
+theorem library (small : pk.length ≤ 10000) (held : Reserved H (memory m empty sig pk)) :
+    SecpHeld permissions H stack (memory m empty sig pk) where
+  mapped := curve small
+  entryOwn := held.owned (by decide)
+  entryAway := apart (.inr (by decide)) (by decide)
+  slotOwn := held.owned (by decide)
+  slotAway := apart (.inr (by decide)) (by decide)
+  own := held.owned (by decide +kernel)
+  away := apart (.inr (by decide +kernel)) (by decide +kernel)
+
 /-- The checker and the transaction. -/
 theorem spend {ctx : Script.SpendContext} {coin : Coin} (small : pk.length ≤ 10000)
     (limits : Spend.TxLimits ctx.tx.body) (valid : ctx.index < ctx.tx.body.inputs.val.length)
@@ -54,12 +99,6 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin} (small : pk.length ≤ 1
       (memory (Core.Legacy.image ctx.tx.body ctx.index coin) empty sig pk) :=
     Core.Legacy.Loader.keeps (available small)
   have fields := (Core.Legacy.fields (coin := coin) limits (List.getElem?_eq_getElem valid) keep).1
-  have body := Core.Legacy.bodyAt (Core.Legacy.kept limits keep) limits
-  have view := Core.Legacy.Object.loaded (ok := CoreSpend.Held permissions H
-    (memory (Core.Legacy.image ctx.tx.body ctx.index coin) empty sig pk)) (z := (0#64, stack.2))
-    (sp := stack.1) (Core.Legacy.kept limits keep) limits fun a n lo hi =>
-      foreign held (interval (by omega) fun _ low high => .inr (.inl ⟨by omega, by omega⟩))
-        (by omega) (by omega)
   exact {
     spend := {
       object := {
@@ -79,37 +118,12 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin} (small : pk.length ≤ 1
         entryAway := apart (.inr (by decide)) (by decide)
         entry := field (j := imageIndex (coreRV64TransactionCheckerVTableBase + 64)) small rfl
           (by decide) }
-      transaction := {
-        object := view
-        even := by decide
-        inputsEven := by
-          rw [body.inputStart]
-          decide
-        outputsEven := by
-          erw [body.outputStart]
-          decide }
+      transaction := transaction limits keep held
       valid := valid
       amount := fun no => by cases no
       cached := fun no => by cases no
-      constants := {
-        thirteen := foreign held (readable (by decide)) (by decide) (by decide)
-        inputInverse := constant (j := imageIndex coreRV64InverseThirteenBase) small rfl
-          (by decide) (by decide) (by decide) (by decide)
-        five := foreign held (readable (by decide)) (by decide) (by decide)
-        outputInverse := constant (j := imageIndex coreRV64InverseFiveBase) small rfl
-          (by decide) (by decide) (by decide) (by decide)
-        oneSlot := foreign held (readable (by decide)) (by decide) (by decide)
-        oneEntry := field (j := imageIndex coreRV64LegacyOneSlotBase) small rfl (by decide)
-        one := image (j := imageIndex coreRV64LegacyOneBase) small rfl (by decide +kernel)
-        oneRange := foreign held (readable (by decide)) (by decide) (by decide) }
-      secp := {
-        mapped := curve small
-        entryOwn := held.owned (by decide)
-        entryAway := apart (.inr (by decide)) (by decide)
-        slotOwn := held.owned (by decide)
-        slotAway := apart (.inr (by decide)) (by decide)
-        own := held.owned (by decide +kernel)
-        away := apart (.inr (by decide +kernel)) (by decide +kernel) } }
+      constants := constants small held
+      secp := library small held }
     entry := field (j := imageIndex (coreRV64TransactionCheckerVTableBase + 16)) small rfl
       (by decide)
     entryRead := access (by decide) (by decide)

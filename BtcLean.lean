@@ -10828,7 +10828,6 @@ import BtcLean.Impl.ISA.RV64.LoopJudgeCode
 import BtcLean.Impl.ISA.RV64.LoopMiddle
 import BtcLean.Impl.ISA.RV64.LoopTurned
 import BtcLean.Impl.ISA.RV64.LoopLeavesLeft
-import BtcLean.Impl.ISA.X86.LoadedInput
 import BtcLean.Impl.ISA.X86.NestedVectorAsked
 import BtcLean.Impl.ISA.X86.NestedVectorPushing
 import BtcLean.Impl.ISA.RV64.FetchPrevOutAsk

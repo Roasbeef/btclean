@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.HeapTrailApart
 import BtcLean.Impl.ISA.RV64.CoreEvalReader
 import BtcLean.Impl.ISA.RV64.CoreExecuteCall
 import BtcLean.Impl.ISA.RV64.CoreProgramMatchCode
+import BtcLean.Impl.ISA.RV64.CoreProgramMatched
 import BtcLean.Impl.ISA.RV64.CoreScriptHashInput
 
 /-!
@@ -28,39 +29,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {sp cell guard back script data new vec dst : Word}
   {r g : Nat → Word} {code program : List UInt8} {mine : List (Word × Nat)}
   {n k version : Nat} {u : State} {post : State → Prop}
-
-/-- The stack that a call uses. -/
-def matchShape : FrameShape := ⟨4096, 96⟩
-
-/-- What the function writes for its caller: the vector and the version. -/
-def matchRest (vec dst : Word) : List (Word × Nat) := [(vec, 24), (dst, 4)]
-
-/-- The state after a match. -/
-structure ProgramMatched (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
-    (base start : Memory) (sp vec dst back : Word) (g : Nat → Word)
-    (mine : List (Word × Nat)) (k version : Nat) (program : List UInt8) (new : Word) (v : State) :
-    Prop where
-  /-- The return. -/
-  site : CallSite (sp + 96#64) g back v
-  /-- The return value. -/
-  value : v.regs 10 = 1
-  /-- The version. -/
-  version : readLE v.mem dst 4 = word version
-  /-- The block is not null. -/
-  nonzero : new ≠ 0
-  /-- The start of the vector. -/
-  first : readLE v.mem vec 8 = new
-  /-- Its end. -/
-  last : readLE v.mem (vec + 8#64) 8 = new + word program.length
-  /-- The end of its storage. -/
-  stop : readLE v.mem (vec + 16#64) 8 = new + word program.length
-  /-- The program. -/
-  bytes : ShaReply.argument v.mem new (word program.length) = program
-  /-- The storage. -/
-  work : HeapWork H S base v.mem ((new, program.length) :: mine) k
-  /-- What has changed. -/
-  trail : ∃ news, HeapTrail H (matchShape.range sp :: matchRest vec dst) start v.mem news ∧
-    (new, program.length) ∈ news
 
 /-- The bounds of the script are known and the version is stored. -/
 private def Headed (g : Nat → Word) (sp cell vec : Word) (m : Memory) (data dst : Word)
