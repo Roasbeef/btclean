@@ -9728,3 +9728,16 @@ import BtcLean.Impl.ISA.RV64.SchnorrHashStage
 import BtcLean.Impl.ISA.RV64.SpendKey
 import BtcLean.Impl.ISA.RV64.SpendRuntime
 import BtcLean.Impl.ISA.RV64.SpendShared
+import BtcLean.Impl.ISA.LoopRelink
+import BtcLean.Impl.ISA.LoopVerifyRule
+import BtcLean.Impl.ISA.LoopWrap
+import BtcLean.Impl.ISA.RV64.CheckVerify
+import BtcLean.Impl.ISA.RV64.CheckVerifyCode
+import BtcLean.Impl.ISA.RV64.ModelDesk
+import BtcLean.Impl.ISA.RV64.ModelMultisig
+import BtcLean.Impl.ISA.RV64.VerifyBool
+import BtcLean.Impl.ISA.RV64.VerifyBoolCode
+import BtcLean.Impl.ISA.RV64.VerifyLoop
+import BtcLean.Impl.ISA.X86.CheckVerify
+import BtcLean.Impl.ISA.X86.CheckVerifyCode
+import BtcLean.Impl.ISA.X86.VerifyCalled
