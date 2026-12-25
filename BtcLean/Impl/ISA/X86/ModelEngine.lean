@@ -171,7 +171,7 @@ theorem engine_caller (l : Fits ctx.tx.body i input sig pk) (index : ctx.index =
     area := ⟨rfl, (by decide : 64 ≤ 152)⟩
     later := fun vm pair main alt s _ ret => by
       obtain ⟨⟨rfl, rfl, rfl, rfl⟩, count, cached⟩ := built_place used ret
-      refine ⟨kept_arrival small count ((ret.data.kept _ _ ⟨guard_held.1, fun j lt =>
+      refine ⟨kept_arrival small count ((ret.done.data.kept _ _ ⟨guard_held.1, fun j lt =>
         (guard_held.2 j lt).1⟩ fun j lt => (guard_held.2 j lt).2).trans
           (word_loaded l (field_mem (by simp [fields])))), ?_⟩
       rw [heap, GoHeap.guarded_room cached]

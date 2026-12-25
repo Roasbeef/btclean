@@ -35,7 +35,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Scri
 /-- btcd's Execute agrees with the Script rule on every spend by the key path of Taproot. -/
 theorem execute_key_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
     (P : Prices ((keyJob p lib H flags ctx pl S f.stack fee most base need).script S 1) f)
-    (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F) (some : 16 ≤ f.stack)
+    (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F) (least : 16 ≤ f.stack)
     (native : flags.witness = true) (active : flags.taproot = true) (empty : (S 0).1 = [])
     (found : (S 1).1 = versionOneScript key) (fresh : w.st = .initial [] 0 ∧ w.pos = 0)
     (top : 64 ≤ w.a.top) (rich : keyBudget H fee base items ≤ w.spare)
@@ -64,7 +64,7 @@ theorem execute_key_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl
       parsed := ?_
       base := ⟨rfl, tap⟩ }
     (fun _ _ h => h.inputs.image.final r)
-    ⟨fun _ _ h => h.code, fun _ _ h => h.spend, fun _ _ h => h.tools, P.cached, some,
+    ⟨fun _ _ h => h.code, fun _ _ h => h.spend, fun _ _ h => h.tools, P.cached, least,
       by change f.stack + 1104 ≤ need + 248; omega⟩
     (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) (fun _ _ h => h.inputs.spend.mark)
     native active ⟨rfl, rfl⟩ empty found G fresh top
@@ -93,7 +93,7 @@ theorem execute_key_accepts {coins : List Coin} {tx : Tx} {i : Nat} {input : TxI
     (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
     (P : Prices ((keyJob p lib H flags ⟨coins.map Coin.output, i, tx⟩ pl S f.stack fee most base
       need).script S 1) f)
-    (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F) (some : 16 ≤ f.stack)
+    (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F) (least : 16 ≤ f.stack)
     (native : flags.witness = true) (active : flags.taproot = true)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -108,7 +108,7 @@ theorem execute_key_accepts {coins : List Coin} {tx : Tx} {i : Nat} {input : TxI
       (need + 248)).script S 1) w link s) :
     Served p lib (Returned (keyJob p lib H flags ⟨coins.map Coin.output, i, tx⟩ pl S f.stack fee
       most F (need + 248)) w link (scriptCheck flags coins i tx = true) s) s := by
-  have done := execute_key_spend r two tap P more some native active empty found fresh top rich G h
+  have done := execute_key_spend r two tap P more least native active empty found fresh top rich G h
   have same := check_iff_verify (flags := flags) ordered selected spent
   rw [← left, ← right, witness] at same
   rw [propext same]
