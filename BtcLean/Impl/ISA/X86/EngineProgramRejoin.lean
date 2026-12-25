@@ -25,13 +25,12 @@ open BtcLean.Impl.ISA.RV64.NewEngine (roots stored_framed withObject)
 open BtcLean.Impl.ISA.Scan (Framed)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.X86.BuildWitness (frame)
 
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {live : Word → Prop} {respond : State → Option State} {m : Memory}
   {r : Nat → Word} {sp fs vm pair script len cap main alt : Word} {s : State} {f : Flags}
-  {pk : List UInt8} {hash : Bool} {g : Option ProgramWords}
+  {pk : List UInt8} {hash : Bool} {g : Option ProgramWords} {b : Word} {k : Nat}
 
 /-- The engine before the search. -/
 def opened (hash : Bool) (vm pair len : Word) (r : Nat → Word) (main alt : Word) : Memory :=
@@ -105,12 +104,12 @@ theorem ReadyWith.finishBuilt
     exact ptr
 
 /-- What the witness helper leaves for NewEngine: a nil error, and an engine with
-the program, if there is one. -/
-def Searched (g : Option ProgramWords) (sp vm : Word) (s t : State) : Prop :=
+the program, if there is one. The helper writes to the `k` stack bytes at `b`. -/
+def Searched (g : Option ProgramWords) (b : Word) (k : Nat) (sp vm : Word) (s t : State) : Prop :=
   t.pc = btcdAMD64NewEngineBase + 1707 ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = s.regs 5 ∧
   t.regs 14 = s.regs 14 ∧ t.fsBase = s.fsBase ∧ t.regs 46 = s.regs 46 ∧
   t.regs 47 = s.regs 47 ∧ t.regs 0 = 0 ∧
-  ∃ mid, Framed s.mem mid (frame sp) 161 ∧ t.mem = helped g mid vm
+  ∃ mid, Framed s.mem mid b k ∧ t.mem = helped g mid vm
 
 /-- From the call of the witness helper, NewEngine reaches its test of the
 program pointer. -/
@@ -118,11 +117,11 @@ theorem WitnessCall.readied {n : Nat} (call : WitnessCall sp fs vm r script len 
     (path : ViaStacks p live respond sp fs vm pair main alt r f m s)
     (data : FrameData p live sp vm pair m r script len cap
       (opened hash vm pair len r main alt) s.mem)
-    (back : Returns p s (Searched g sp vm s))
+    (back : Returns p s (Searched g b k sp vm s))
     (first : Allocated p (roots live vm pair) sp main (24 * 1003))
     (second : Allocated p (withObject (roots live vm pair) main (24 * 1003)) sp alt (24 * 1000))
-    (env : Setup p live sp m) (src : Transaction p live sp (r 7)) (free : StackClearAt true live sp)
-    (engine : Clear sp vm 440) (array : Clear sp pair 48) :
+    (env : Setup p live sp m) (src : Transaction p live sp (r 7))
+    (area : Scratch live sp vm pair b k) :
     ∃ t, ViaStacks p live respond sp fs vm pair main alt r f m t ∧
       ReadyToLook (helped g (closed hash m vm pair script len cap r main alt) vm)
         p live sp fs vm pair m r script len cap main alt t := by
@@ -130,7 +129,7 @@ theorem WitnessCall.readied {n : Nat} (call : WitnessCall sp fs vm r script len 
   obtain ⟨before, ⟨_, regs, fl, heap, _⟩, run, _, ret, rfl, top, base, tg, rfl, lo', hi', nil, mid,
     keep, mem⟩ := back
   dsimp only at top base tg lo' hi' nil mem
-  have kept := data.afterWitness free engine array keep
+  have kept := data.afterScratch area keep
   have now : FrameData p live sp vm pair m r script len cap
       (helped g (opened hash vm pair len r main alt) vm) heap := by
     rw [mem]

@@ -1,6 +1,8 @@
 import BtcLean.Impl.ISA.LoopList
+import BtcLean.Impl.ISA.LoopRedeem
 import BtcLean.Impl.ISA.Spend.BodyMoved
 import BtcLean.Impl.ISA.X86.EngineCaller
+import BtcLean.Impl.ISA.X86.EngineRedeem
 
 /-!
   # From NewEngine to btcd's script loop on x86-64
@@ -66,12 +68,15 @@ theorem bits (h : EngineCaller p live I respond H a room m r f old fs ra (pk := 
   cases f
   decide +revert +kernel
 
-/-- NewEngine returns a new engine. -/
+/-- NewEngine returns a new engine. Under the witness rule there must be no
+witness and no witness program, also not in the last push of a P2SH input, and
+the calls for the redeem script need a deeper stack. -/
 theorem returns
     (h : EngineCaller p live I respond H a room m r f old fs ra (pk := pk) at_ flags ctx)
     (some' : sig ≠ [] ∨ pk ≠ [])
-    (hash : (flags.p2sh && isPayToScriptHash pk) = true →
-      isPushOnly sig = true ∧ flags.witness = false)
+    (hash : (flags.p2sh && isPayToScriptHash pk) = true → isPushOnly sig = true ∧
+      (flags.witness = true → witnessProgram? (FinalData.last sig).data = none ∧
+        RedeemStack p live respond m r f old fs))
     (plain : flags.witness = true → witnessProgram? pk = none ∧ ctx.tx.inputWitness i = []) :
     ∃ vm pair main alt s, Built (flags.p2sh && isPayToScriptHash pk) p live respond old fs vm pair
       main alt r f m at_.script (word sig.length) at_.cap s := by
@@ -95,13 +100,23 @@ theorem returns
     exact ⟨h.engine vm u one, h.array vm pair t via⟩
   cases both : flags.p2sh && isPayToScriptHash pk with
   | true =>
-    obtain ⟨pushes, legacy⟩ := hash both
+    obtain ⟨pushes, nested⟩ := hash both
     obtain ⟨on, lock⟩ := Bool.and_eq_true_iff.mp both
-    obtain ⟨vm, pair, main, alt, s, ret⟩ := returns_hash h.setup at_ clean push (p2sh.trans on)
-      h.top h.zero.1 h.zero.2 h.objects h.engine h.array h.free h.parser h.scanner
-      h.unlocking h.locking h.size lock h.short.1 pushes h.stack h.allocations minimal
-      (active.trans legacy) h.source h.link.1
-    exact ⟨vm, pair, main, alt, s, ret.built⟩
+    cases wit : flags.witness with
+    | false =>
+      obtain ⟨vm, pair, main, alt, s, ret⟩ := returns_hash h.setup at_ clean push (p2sh.trans on)
+        h.top h.zero.1 h.zero.2 h.objects h.engine h.array h.free h.parser h.scanner
+        h.unlocking h.locking h.size lock h.short.1 pushes h.stack h.allocations minimal
+        (active.trans wit) h.source h.link.1
+      exact ⟨vm, pair, main, alt, s, ret.built⟩
+    | true =>
+      obtain ⟨-, observed, code⟩ := h.witness wit
+      obtain ⟨absent, deep⟩ := nested wit
+      rw [(plain wit).2] at observed
+      exact returns_redeem h.setup at_ observed clean push minimal (active.trans wit)
+        (p2sh.trans on) h.top h.zero.1 h.zero.2 h.link.1 h.objects h.engine h.array h.free deep
+        h.parser h.scanner h.unlocking h.locking h.size lock h.short.1 pushes
+        (scriptHash_plain lock) absent h.stack h.allocations code h.source
   | false =>
     have other : (((r 8).truncate 32).zeroExtend 64).getLsbD 0 = false ∨
         isPayToScriptHash pk = false := (Bool.and_eq_false_iff.mp both).imp_left p2sh.trans
