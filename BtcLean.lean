@@ -9757,3 +9757,7 @@ import BtcLean.Impl.ISA.RV64.CheckGiven
 import BtcLean.Impl.ISA.RV64.CheckNeeds
 import BtcLean.Impl.ISA.RV64.MultisigVisit
 import BtcLean.Impl.ISA.RV64.MultisigFollows
+import BtcLean.Impl.ISA.RV64.CheckVisit
+import BtcLean.Impl.ISA.RV64.CheckSigVisit
+import BtcLean.Impl.ISA.RV64.CheckSigShort
+import BtcLean.Impl.ISA.RV64.CheckSigFollows
