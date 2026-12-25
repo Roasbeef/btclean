@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreCheckerJoin
-import BtcLean.Impl.ISA.RV64.CoreEvalMultiMiddle
+import BtcLean.Impl.ISA.RV64.CoreEvalMultiPhase
 import BtcLean.Impl.ISA.RV64.CoreEvalMultiWalkCode
 import BtcLean.Impl.ISA.RV64.CoreHelperLinked
 import BtcLean.Impl.ISA.Spend.MultisigStep
