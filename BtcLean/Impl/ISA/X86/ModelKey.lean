@@ -34,11 +34,12 @@ open BtcLean.Impl.ISA.X86.OpCheckSig (Fixed Lasting Place Image)
 variable {body : TxBody} {i : Nat} {input : TxIn} {bytes pk : List UInt8} {flags : Script.Flags}
   {f : Flags} {ctx : SpendContext} {prior : List Script.Token} {sig key : Script.Token}
 
-private theorem fixed {a : Word} {n : Nat} (low : Low a n) :
+/-- A range outside the records is an input. -/
+theorem fixed {a : Word} {n : Nat} (low : Low a n) :
     Span (Fixed permissions live old) a n := low.held
 
 /-- The linked program of the opcode. -/
-private theorem image (l : Fits body i input bytes pk) :
+theorem image (l : Fits body i input bytes pk) :
     Image permissions (Lasting live old) (start body i input bytes pk) where
   user := Model.user
   code t mem := linked l (t := t) (by simp only [code, List.mem_append, mem, true_or])
