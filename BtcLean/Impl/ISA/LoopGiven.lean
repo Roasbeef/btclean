@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.LoopVisit
+import BtcLean.Impl.ISA.Spend.Parse
 import BtcLean.Script.Interpreter.Step
 
 /-!
@@ -51,6 +52,10 @@ structure Given (j : Job) (v : Visit) (m : Memory) : Prop where
   /-- The number of opcodes before this one. -/
   position : readLE m (j.pl.vm + 208) 4 = word v.st.opcodePosition ∧
     v.st.opcodePosition < v.next
+  /-- Every opcode opens at most one conditional. -/
+  nested : v.st.conditions.length ≤ v.st.opcodePosition
+  /-- The script after the last executed OP_CODESEPARATOR parses. -/
+  parses : Spend.Parses (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter)))
   /-- The rules of the current script. -/
   mode : Mode m j.pl v.op j.ctx.sigVersion
   /-- btcd has rejected the disabled opcodes before. -/

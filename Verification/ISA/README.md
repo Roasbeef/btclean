@@ -2961,7 +2961,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 720
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 729
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -2991,6 +2991,13 @@ the first function and restores it with the second.
 that record and of its pointer. `runtime.gcWriteBarrier1` has a linker
 trampoline on RV64. Core runs CHECKMULTISIG inside EvalScript and needs
 no new image. Replay with `lake build BtcLean.Impl.ISA.MultisigImages`.
+
+[ConditionalImages](../../BtcLean/Impl/ISA/ConditionalImages.lean) binds
+`opcodeIf`, `opcodeNotIf` and `popIfBool` on both btcd targets. The code of
+OP_ELSE and OP_ENDIF is in `dispatchOpcode`. On RV64 it reaches
+`runtime.concatstring4` through the first of two linker trampolines. The open
+conditionals are a slice of `int`, and the generator checks its descriptor.
+Replay with `lake build BtcLean.Impl.ISA.ConditionalImages`.
 
 [ProgramImages](../../BtcLean/Impl/ISA/ProgramImages.lean) binds
 `(*Engine).verifyWitnessProgram` on both btcd targets. For a 20-byte
