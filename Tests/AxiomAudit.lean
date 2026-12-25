@@ -19585,5 +19585,18 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.toAltRuns
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.verifyRuns
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.evalScript
+#assert_axioms BtcLean.Impl.ISA.X86.CoreTaproot.runs_keySpend
+#assert_axioms BtcLean.Impl.ISA.X86.CoreTaproot.runs_withoutFlag
+#assert_axioms BtcLean.Impl.ISA.X86.CoreTaproot.runs_otherLeaf
+#assert_axioms BtcLean.Impl.ISA.X86.CoreTaproot.scriptSpend
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_nested
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_nestedKeyHash
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_nestedScriptHash
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_nestedWrongSize
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_nestedPubKey
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_nestedScriptKeyHash
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_nestedKeyHash
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_nestedPubKey
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_nestedScriptKeyHash
 
 end Tests.AxiomAudit
