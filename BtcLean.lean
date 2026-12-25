@@ -2,6 +2,8 @@ import BtcLean.Ext.List
 import BtcLean.Ext.Finmap
 import BtcLean.Ext.ByteArray
 import BtcLean.Ext.ByteSlice
+import BtcLean.Impl.ISA.HandlerImages
+import BtcLean.Impl.ISA.Spend.NumberEncode
 import BtcLean.Serialize.Codec
 import BtcLean.Serialize.Bytes
 import BtcLean.Serialize.WidthCast

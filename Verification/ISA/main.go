@@ -222,6 +222,40 @@ var multisigSymbols = []image{
 	{"runtime.gcWriteBarrier1", "GCWriteBarrier1"},
 }
 
+// The numeric, hash and timelock opcodes each have a handler of their own.
+// dispatchOpcode contains the code of the opcodes that only push a constant,
+// do nothing or fail.
+var handlerSymbols = []image{
+	{script + "opcode1Add", "Op1Add"},
+	{script + "opcode1Sub", "Op1Sub"},
+	{script + "opcodeNegate", "OpNegate"},
+	{script + "opcodeAbs", "OpAbs"},
+	{script + "opcodeNot", "OpNot"},
+	{script + "opcode0NotEqual", "Op0NotEqual"},
+	{script + "opcodeAdd", "OpAdd"},
+	{script + "opcodeSub", "OpSub"},
+	{script + "opcodeBoolAnd", "OpBoolAnd"},
+	{script + "opcodeBoolOr", "OpBoolOr"},
+	{script + "opcodeNumEqual", "OpNumEqual"},
+	{script + "opcodeNumEqualVerify", "OpNumEqualVerify"},
+	{script + "opcodeNumNotEqual", "OpNumNotEqual"},
+	{script + "opcodeLessThan", "OpLessThan"},
+	{script + "opcodeGreaterThan", "OpGreaterThan"},
+	{script + "opcodeLessThanOrEqual", "OpLessThanOrEqual"},
+	{script + "opcodeGreaterThanOrEqual", "OpGreaterThanOrEqual"},
+	{script + "opcodeMin", "OpMin"},
+	{script + "opcodeMax", "OpMax"},
+	{script + "opcodeWithin", "OpWithin"},
+	{script + "opcodeRipemd160", "OpRipemd160"},
+	{script + "opcodeSha1", "OpSha1"},
+	{script + "opcodeSha256", "OpSha256"},
+	{script + "opcodeHash256", "OpHash256"},
+	{script + "opcodeCheckLockTimeVerify", "OpCheckLockTimeVerify"},
+	{script + "opcodeCheckSequenceVerify", "OpCheckSequenceVerify"},
+	{"github.com/btcsuite/btcd/chainhash/v2.DoubleHashH", "DoubleHashH"},
+	{"crypto/sha1.Sum", "Sha1Sum"},
+}
+
 // lookup returns the Lean suffix for a symbol in one of the tables above.
 func lookup(table []image, symbol string) (string, bool) {
 	for _, entry := range table {
@@ -247,6 +281,7 @@ var rv64Trampolines = []string{
 	bufferWrite + "-tramp0", bufferWriteByte + "-tramp0", bufferBytes + "-tramp0",
 	"internal/bytealg.Compare-tramp1", "runtime.ifaceeq-tramp1",
 	"runtime.gcWriteBarrier1-tramp1",
+	"crypto/sha1.Sum-tramp0",
 }
 
 const verifyStem = "12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
@@ -347,7 +382,7 @@ func (typ allocation) address(machine elf.Machine) uint64 {
 
 func (typ allocation) byteArray() bool {
 	return typ.name == "DigestType" || typ.name == "TrueType" || typ.name == "SingleType" ||
-		typ.name == "Bytes4Type" || typ.name == "Bytes8Type"
+		typ.name == "Bytes4Type" || typ.name == "Bytes8Type" || typ.name == "Bytes32Type"
 }
 
 // In this Go ABI pointer and array descriptors store their element
@@ -396,6 +431,7 @@ var allocationTypes = []allocation{
 	{"SingleType", 0x4e33c0, 0xa0a820, 32, 0, 1, 17},
 	{"Bytes4Type", 0x4ab340, 0x9d2640, 4, 0, 1, 17},
 	{"Bytes8Type", 0x4ac620, 0x9d3920, 8, 0, 1, 17},
+	{"Bytes32Type", 0x4a8820, 0x9cfb20, 32, 0, 1, 17},
 	{"BufferType", 0x521b80, 0xa491c0, 40, 8, 8, 25},
 	{"TaprootOptionsType", 0x53e020, 0xa65720, 64, 40, 8, 25},
 	{"AnnexClosureType", 0x4f35c0, 0xa1aa20, 32, 16, 8, 25},
@@ -713,7 +749,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, handler *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -748,6 +784,10 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 	case "BufferType", "TaprootOptionsType", "AnnexClosureType", "VersionClosureType",
 		"TaprootVerifierType", "Int32Type":
 		dst, suffix = taproot, symbol
+	case "Bytes32Type":
+		dst, suffix = handler, symbol
+	case "crypto/sha1.Sum-tramp0":
+		dst, suffix = handler, "Sha1SumTrampoline"
 	case "ParsedSigType", "ParsedSigPointerType":
 		dst, suffix = multisig, symbol
 	case bufferWriteByte + "-tramp0":
@@ -1109,6 +1149,10 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 			dst, suffix = multisig, name
 			break
 		}
+		if name, ok := lookup(handlerSymbols, symbol); ok {
+			dst, suffix = handler, name
+			break
+		}
 		switch {
 		case allocationType(symbol) || symbol == goDispatch.Name:
 			dst, suffix = spend, symbol
@@ -1219,7 +1263,7 @@ func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string)
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, handler *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -1238,7 +1282,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		names = append(names, rv64Trampolines...)
 	}
 	if t.debugDigest == "" {
-		for _, table := range [][]image{segwitSymbols, taprootSymbols, savedSymbols, multisigSymbols} {
+		for _, table := range [][]image{segwitSymbols, taprootSymbols, savedSymbols, multisigSymbols, handlerSymbols} {
 			for _, entry := range table {
 				names = append(names, entry.symbol)
 			}
@@ -1396,7 +1440,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, handler, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -1409,7 +1453,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, handler bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -1567,6 +1611,17 @@ namespace BtcLean.Impl.ISA.SpendImages
 
 namespace BtcLean.Impl.ISA.SpendImages
 `)
+	handler.WriteString(`/-!
+  # Linked btcd handlers of the numeric, hash and timelock opcodes
+
+  Verification/ISA extracts the handlers from the two pinned btcd binaries,
+  together with the two hash functions that only these handlers call. The
+  opcodes that push a constant, do nothing or fail have no handler of their
+  own. Their code is part of dispatchOpcode and executeOpcode.
+-/
+
+namespace BtcLean.Impl.ISA.SpendImages
+`)
 	taproot.WriteString(`/-!
   # Linked btcd Taproot signing and commitment helpers
 
@@ -1657,7 +1712,7 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &segwit, &taproot, &saved, &multisig)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &segwit, &taproot, &saved, &multisig, &handler)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
@@ -1673,6 +1728,7 @@ set_option maxRecDepth 65536
 	segwit.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	saved.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	multisig.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
+	handler.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	taproot.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	witness.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	hash.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
@@ -1694,6 +1750,7 @@ set_option maxRecDepth 65536
 		"../../BtcLean/Impl/ISA/TaprootImages.lean":          taproot.Bytes(),
 		"../../BtcLean/Impl/ISA/SavedStackImages.lean":       saved.Bytes(),
 		"../../BtcLean/Impl/ISA/MultisigImages.lean":         multisig.Bytes(),
+		"../../BtcLean/Impl/ISA/HandlerImages.lean":          handler.Bytes(),
 		"../../BtcLean/Impl/ISA/LegacyCheckImages.lean":      check.Bytes(),
 		"../../BtcLean/Impl/ISA/BinaryWriterImages.lean":     binaryWriter.Bytes(),
 		"../../BtcLean/Impl/ISA/LegacySerializerImages.lean": serializer.Bytes(),
