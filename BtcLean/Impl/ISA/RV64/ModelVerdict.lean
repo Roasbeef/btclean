@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.EngineAgrees
-import BtcLean.Impl.ISA.RV64.EngineCandidateAccess
+import BtcLean.Impl.ISA.RV64.EnginePushInvalid
 import BtcLean.Impl.ISA.RV64.ModelEntry
 import BtcLean.Impl.ISA.RV64.ModelIssue
 import BtcLean.Impl.ISA.RV64.ModelSpend
@@ -8,8 +8,10 @@ import BtcLean.Impl.ISA.RV64.ModelSpend
   # NewEngine and Execute on RV64 against the full Script check
 
   The caller of btcd's script engine calls NewEngine. If the error is nil, it calls Execute on
-  the new engine. This file states the result of both calls for the example memory, with the
-  linked code and a runtime that is given as a function.
+  the new engine. This file states the result of both calls for a concrete memory that holds
+  the linked code, the transaction, its scripts and its witness. Two concrete libraries stand
+  for the Go runtime and for the hash and signature functions: `respond` answers NewEngine, and
+  `library arena` answers Execute.
 
   Checked claims:
   * For every input of every transaction in range, every spent output and every set of
@@ -179,7 +181,7 @@ theorem engine_example (l : c.Fits) (paired : flags.witness = true → flags.p2s
       ⟨by decide, stacked (fun _ _ => trivial) (by decide) (by decide)⟩ (protect := live)
       setup.engine.2.2.1 table.2.2.1 (interval (by decide) fun _ low _ => .inr low)
       (box_runtime fun _ => live_calm)
-    exact Mixed.rejected run at_ reply ret
+    exact Leads.rejected run at_ reply ret
   -- Both scripts are complete, and one is not empty.
   have h := caller (ctx := ctx) (amount := ctx.amount.toBitVec) (n := 10000 * fee + rest)
     (depth := 0x3000) l left right paired even rfl rfl witness (by decide) (by decide)
