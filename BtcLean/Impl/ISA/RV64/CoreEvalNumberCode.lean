@@ -89,7 +89,8 @@ theorem writerStart (linked : WriterLinked p m) (room' : Room p 65776 1744 0 sp)
     (link : r 1 = back) (at_ : r 10 = dst) (value : r 11 = BitVec.ofInt 64 v)
     (small : v.natAbs < 2 ^ 32) (some : v ≠ 0) :
     CheckedArrives p ⟨coreRV64ScriptNumBase, r, m⟩ (fun t =>
-      t.pc = coreRV64ScriptNumBase + 150 ∧ Regs (digitsLive r sp dst cell (BitVec.ofInt 64 v) 0 0 0) t.regs ∧
+      t.pc = coreRV64ScriptNumBase + 150 ∧
+      Regs (digitsLive r sp dst cell (BitVec.ofInt 64 v) 0 0 0) t.regs ∧
       t.regs 9 = word v.natAbs ∧ t.regs 24 = 9223372036854775807#64 ∧
       Changes (spots sp writerSlots) m t.mem ∧ Slots t.mem sp (writerSaved r guard back)) := by
   obtain ⟨linked, ex⟩ := linked

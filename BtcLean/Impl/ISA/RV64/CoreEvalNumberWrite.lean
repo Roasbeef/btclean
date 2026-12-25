@@ -107,12 +107,12 @@ theorem Stage.serializeCall (numeric : Numeric p H S base)
     rw [← pc] at path3
     refine .code ((path.trans path2).trans path3) (next t 0 0 ⟨pc3, (kept3 2 (by decide)).trans top,
       fun j mem => (kept3 j (List.mem_cons_of_mem _ mem)).trans (kept j mem)⟩ (mem3 ▸
-        ⟨first, by rw [end_]; simp [word, encode], by rw [stop]; decide, by simp [encode], by decide,
-          by simp, by simp [ShaReply.argument, word, encode]⟩) (mem3 ▸ b.frame) ?_)
+        ⟨first, by rw [end_]; simp [word, encode], by rw [stop]; decide, by simp [encode],
+          by decide, by simp, by simp [ShaReply.argument, word, encode]⟩) (mem3 ▸ b.frame) ?_)
     rw [noBlock, mem3]
     exact stage2.fewer
-  · obtain ⟨t, path, pc, held, nine, max, keep, saved1⟩ := writerStart linked room' seen top link at_
-      value small none
+  · obtain ⟨t, path, pc, held, nine, max, keep, saved1⟩ := writerStart linked room' seen top link
+      at_ value small none
     have stage1 := h.changes fixed keep writerSlots_gap fun o mem => (writerSlots_low o mem).2
     refine .code path (Stage.numberLoop (d := 0) (cap := 0) (digits := []) (z := (o, 24)) numeric
       fixed place (by rw [noBlock]; exact stage1) ⟨saved1, own keep⟩
