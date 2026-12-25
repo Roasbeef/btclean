@@ -474,6 +474,7 @@ var allocationTypes = []allocation{
 	{"VersionClosureType", 0x519c80, 0xa412c0, 40, 16, 8, 25},
 	{"TaprootVerifierType", 0x559ca0, 0xa81200, 160, 144, 8, 25},
 	{"Int32Type", 0x4a1b00, 0x9c8dc0, 4, 0, 4, 5},
+	{"IntType", 0x4a1c00, 0x9c8ec0, 8, 0, 8, 2},
 	txInType,
 	txOutType,
 	{"TxInPointerType", 0x4c1240, 0x9e8660, 8, 8, 8, 22},
@@ -824,6 +825,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = handler, symbol
 	case "crypto/sha1.Sum-tramp0":
 		dst, suffix = handler, "Sha1SumTrampoline"
+	case "IntType":
+		dst, suffix = conditional, symbol
 	case "runtime.concatstring4-tramp0":
 		dst, suffix = conditional, "ConcatString4Tramp0"
 	case "ParsedSigType", "ParsedSigPointerType":
