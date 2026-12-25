@@ -68,7 +68,7 @@ structure TaprootMemory (p : Permissions) (I J : Word → Prop) (m heap : Memory
 
 variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
-  {room room' space i count need cost inner fee big spare e sum call most more depth deep : Nat}
+  {room room' space i count need cost inner fee big spare e e' sum call most more depth deep : Nat}
   {m heap : Memory}
   {r : Nat → Word} {old vm pair main alt n out q wit script len cap : Word}
   {sig pk key control tapscript : List UInt8} {lib : Library} {inputs : List (List UInt8)}
@@ -79,12 +79,25 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
 private theorem serialized (l : List UInt8) : l.length ≤ (serializeScriptCode l).length := by
   simp [serializeScriptCode]
 
+/-- The script of a script path spend is an item of the witness. -/
+theorem script_item
+    (split : (stripAnnex (items.map Item.bytes).reverse).reverse = control :: tapscript :: inputs) :
+    ∃ x ∈ items, x.bytes = tapscript := by
+  have mem : tapscript ∈ stripAnnex (items.map Item.bytes).reverse := by
+    rw [← List.mem_reverse, split]
+    exact .tail _ (.head _)
+  refine List.mem_map.mp (List.mem_reverse.mp ?_)
+  unfold stripAnnex at mem
+  split at mem
+  · exact List.dropLast_subset _ mem
+  · exact mem
+
 namespace TaprootCaller
 
 /-- The new engine holds the facts of a Taproot spend. -/
 theorem memory
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
-    (P : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
+    (P : ProgramCaller p lib H V E I m r ctx i wit items space e' sum inner need deep big)
     (A : TaprootCaller p lib live I respond rest H a room' m r old at_.script (word sig.length)
       at_.cap n out ctx items cost inner fee need big spare e call most more)
     (inside : (r 14).toNat < n.toNat) (found : witnessProgram? pk = some (1, key))
@@ -186,12 +199,12 @@ namespace TaprootMemory
 
 /-- verifyWitnessProgram has all that it needs for a signature. -/
 theorem keyed (M : TaprootMemory p I J m heap vm wit space items key flags ctx most)
-    (P : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
+    (P : ProgramCaller p lib H V E I m r ctx i wit items space e' sum inner need deep big)
     (A : TaprootCaller p lib live I respond rest H a room' m r old script len cap n out ctx items
       cost inner fee need big spare e call most more)
     (size : key.length = 32) (active : flags.taproot = true)
     (shape : stripAnnex (items.map Item.bytes).reverse = [sig]) (enough : e + 1072 ≤ depth) :
-    KeyAsked p lib H J heap vm wit depth e e call most ctx (items.map Item.bytes).reverse key
+    KeyAsked p lib H J heap vm wit depth (e + 88) e call most ctx (items.map Item.bytes).reverse key
       sig := by
   have sub : ∀ x, I x → J x := fun x mem => (M.older x mem).1
   have same : ∀ x, I x → heap x = m x := fun x mem => (M.older x mem).2
@@ -219,7 +232,7 @@ theorem keyed (M : TaprootMemory p I J m heap vm wit space items key flags ctx m
     deep := ⟨A.stack.1, enough⟩
     program := P.verify.move sub same
     spends := A.spends.move sub same
-    build := A.build.carry sub same le_rfl
+    build := A.build.carry sub same (Nat.le_add_right ..)
     aligned := M.aligned
     active := by
       rw [M.flagged]
@@ -257,25 +270,17 @@ theorem keyed (M : TaprootMemory p I J m heap vm wit space items key flags ctx m
 
 /-- verifyWitnessProgram has all that it needs for a tapscript. -/
 theorem treed (M : TaprootMemory p I J m heap vm wit space items key flags ctx most)
-    (P : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
+    (P : ProgramCaller p lib H V E I m r ctx i wit items space e' sum inner need deep big)
     (A : TaprootCaller p lib live I respond rest H a room' m r old script len cap n out ctx items
       cost inner fee need big spare e call most more)
     (size : key.length = 32) (active : flags.taproot = true)
     (split : (stripAnnex (items.map Item.bytes).reverse).reverse = control :: tapscript :: inputs)
     (enough : e + 904 ≤ depth) :
-    TreeAsked p lib H J heap (r 27) vm wit depth e e call most more (items.map Item.bytes).reverse
+    TreeAsked p lib H J heap (r 27) vm wit depth (e + 88) e call most more (items.map Item.bytes).reverse
       inputs key control tapscript := by
   have sub : ∀ x, I x → J x := fun x mem => (M.older x mem).1
   have same : ∀ x, I x → heap x = m x := fun x mem => (M.older x mem).2
-  have mem : tapscript ∈ (items.map Item.bytes).reverse := by
-    have : tapscript ∈ stripAnnex (items.map Item.bytes).reverse := by
-      rw [← List.mem_reverse, split]
-      exact .tail _ (.head _)
-    unfold stripAnnex at this
-    split at this
-    · exact List.dropLast_subset _ this
-    · exact this
-  obtain ⟨x, here, eq⟩ := List.mem_map.mp (List.mem_reverse.mp mem)
+  obtain ⟨x, here, eq⟩ := script_item split
   have width : readLE heap (vm + 400) 8 = word key.length := by
     have := M.output.size
     rwa [BitVec.add_assoc] at this
@@ -283,7 +288,7 @@ theorem treed (M : TaprootMemory p I J m heap vm wit space items key flags ctx m
   exact {
     deep := ⟨A.stack.1, enough⟩
     program := P.verify.move sub same
-    build := A.build.carry sub same le_rfl
+    build := A.build.carry sub same (Nat.le_add_right ..)
     tree := treeCarry A.tree sub same
     vector := constantCarry A.vector sub same
     leaf := A.leaf.carry sub same
