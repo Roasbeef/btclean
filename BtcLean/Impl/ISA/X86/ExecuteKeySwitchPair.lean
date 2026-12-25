@@ -95,7 +95,7 @@ theorem executeKeyPushPairDupHolding {signature key : Script.Token}
   have engine := (returnedFrame h).engine
   have access := StepAccess.ofParseInput env images image second engine free clear
   have space : PushSpace p (child old) vm main (r 0) (118 :: pk).length 2 1003 :=
-    { PushSpace.ofReturned h env image second outside with room := by decide }
+    { PushSpace.ofReturned (.of h) env image second outside with room := by decide }
   obtain ⟨_, w, run, step, control, writes, slots⟩ :=
     after.againWithMemory access space engine free images (by simp) small
       (by simp [nextByte]) suffix
