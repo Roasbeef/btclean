@@ -100,7 +100,7 @@ theorem throwLibrary_replies (own : ∀ i < 2 ^ 26, Data p (arena + word i))
   | length =>
     obtain ⟨text, there, -⟩ := needs
     exact ⟨respond s (word text.length) s.mem, SlotReply.back _ _, .refl,
-      fun other there' => congrArg word (there.length_eq there')⟩
+      fun other there' => congrArg word (there.length_eq there'.toZeroText)⟩
   | copy =>
     exact ⟨respond s 0 (moved s.mem (s.regs 7) (s.regs 6) (s.regs 2).toNat), SlotReply.back _ _,
       moved_changes _, fun i lt => moved_read (lt_trans lt (s.regs 2).isLt) lt⟩

@@ -84,7 +84,8 @@ theorem numberRaised (h : Throwing p H F lib S base) (helpers : StackHelpers p b
   have stackO {os : List (Word × Nat)}
       (fit : ∀ o ∈ os, (o.1 + BitVec.ofNat 64 16392).toNat + o.2 ≤ 16392 + 80) :
       ∀ r ∈ spots q os, Apart r (obj, 16) ∧ Apart r (rep, 47) := fun r mem =>
-    ⟨(awayO.mono_right (frame.slots fit r mem)).symm, (textS.mono_right (frame.slots fit r mem)).symm⟩
+    ⟨(awayO.mono_right (frame.slots fit r mem)).symm,
+      (textS.mono_right (frame.slots fit r mem)).symm⟩
   have low7 := stackO (os := [(18446744073709551608#64, 8)]) (by decide)
   have error7 := error7'.keeps (.changes link7 (frame.owned work7' (by decide)))
     (work7.live _ List.mem_cons_self) (work7'.owned (r := (obj + 8#64, 8))

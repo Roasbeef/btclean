@@ -52,7 +52,7 @@ theorem caught_number (mem : o ∈ numberCalls) (top : s.regs 4 = q + 1844674407
           fun j => if j = 4 then q else s.regs j) := by
     rw [top, link, start, unwind]
     simp only [throwTables, List.findSome?_cons, row, List.lookup, dwarfRegister, ↓reduceIte]
-    show unwind _ _ 63 (readLE s.mem (q + 80#64 - BitVec.ofNat 64 8) 8) _ = _
+    change unwind _ _ 63 (readLE s.mem (q + 80#64 - BitVec.ofNat 64 8) 8) _ = _
     rw [slot 8 72#64 (by decide), back]
   have second (r : Nat → Word) : unwind throwTables s.mem 63 (coreAMD64EvalScriptBase + word o) r =
       some (coreAMD64EvalScriptBase + 23547,

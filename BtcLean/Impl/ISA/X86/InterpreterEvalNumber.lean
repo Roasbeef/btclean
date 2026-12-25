@@ -13,7 +13,7 @@ import BtcLean.Impl.ISA.X86.InterpreterTapscript
 
   Checked claims:
   * `evalEvery`: before tapscript EvalScript has the result of the reference
-    interpreter on every script and every stack of at most 1000 elements.
+    interpreter on every script and every stack of at most 1100 elements.
   * `evalEveryTapscript`: the same for a tapscript of at most 32768 bytes,
     with proofs of the three signature opcodes for the present call.
   * `evalRuns_every`: the first result for all calls with one script and one

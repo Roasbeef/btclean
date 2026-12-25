@@ -54,7 +54,7 @@ theorem Throwing.message (h : Throwing p H F lib S base) (work : HeapWork H S ba
     CText p m coreAMD64NumberTextBase numberText := by
   have now := h.text.now work
   have length := numberText_length
-  refine ⟨length ▸ h.text.read, ?_, ?_, by decide +kernel⟩
+  refine { read := length ▸ h.text.read, data := ?_, stop := ?_, plain := by decide +kernel }
   · have bytes : ShaReply.argument m coreAMD64NumberTextBase (word 22) =
         List.ofFn fun i : Fin 22 => UInt8.ofBitVec coreAMD64NumberText[i.val]! :=
       congrArg List.ofFn (funext fun i => congrArg UInt8.ofBitVec (now i.val (by

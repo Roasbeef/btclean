@@ -50,8 +50,8 @@ theorem catchEnter (linked : Linked p m) (code : ThrowLinked p m)
   rw [show landingPart.base + 18446744073702265500#64 = coreAMD64EvalColdBase + 118 by decide]
   x86_steps 2 linked ex _room [top]
   exact ⟨by dsimp only; decide, _, .refl, ⟨_, .at_top (by
-    dsimp only [ThrowService.base]; decide) rfl rfl rfl⟩, by simp [put_apply], by spot_changes, by simp [put_apply],
-    by simp [put_apply]⟩
+    dsimp only [ThrowService.base]; decide) rfl rfl rfl⟩, by simp [put_apply], by spot_changes,
+    by simp [put_apply], by simp [put_apply]⟩
 
 /-- The status is written. -/
 theorem catchStatus (code : ThrowLinked p m) (room : StackRoom p 65760 1856 0 sp)
@@ -67,8 +67,9 @@ theorem catchStatus (code : ThrowLinked p m) (room : StackRoom p 65760 1856 0 sp
   have null : (err == 0#64) = false := by simpa using some
   x86_steps 3 linked ex room [top, frame, errAt, null, Bool.not_false, ↓reduceIte]
   x86_steps 1 linked ex room [top]
-  exact ⟨by dsimp only; decide, _, .refl, _, storeLE_changes, (StackReads.four _ _ _).trans (by decide), .at_top (by
-    dsimp only [ThrowService.base]; decide) rfl rfl rfl, frame, rfl⟩
+  exact ⟨by dsimp only; decide, _, .refl, _, storeLE_changes,
+    (StackReads.four _ _ _).trans (by decide), .at_top (by
+      dsimp only [ThrowService.base]; decide) rfl rfl rfl, frame, rfl⟩
 
 /-- The registers for the common exit are set. -/
 theorem catchLeave (code : ThrowLinked p m) (room : StackRoom p 65760 1856 0 sp)

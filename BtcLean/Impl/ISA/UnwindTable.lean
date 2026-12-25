@@ -36,12 +36,14 @@ def Entry.images (e : Entry) : List (Nat × Array (BitVec 8)) :=
   [(e.place, e.frame), (e.commonPlace, e.common), (e.tablePlace, e.table)]
 
 /-- What both tables say about a call that would return to `back`. A landing
-is given by its address. The shared record must have the format `zPLR` with
-the alignment 1 for code, and the frame record must refer to the shared
-record and to the exception table. -/
+is given by its address. The shared record must have the version 1 or 3 and
+the format `zPLR` with the alignment 1 for code. The frame record must refer
+to the shared record and to the exception table. -/
 def Entry.row (e : Entry) (back : Nat) : Option (Landing × Rules) := do
   let (_, shared) ← fixed 8 e.common.toList
-  let 1 :: 0x7a :: 0x50 :: 0x4c :: 0x52 :: 0 :: 1 :: unit :: _ :: 7 :: shared := shared | none
+  let version :: 0x7a :: 0x50 :: 0x4c :: 0x52 :: 0 :: 1 :: unit :: _ :: 7 :: shared := shared
+    | none
+  if version ≠ 1 ∧ version ≠ 3 then none
   let (_, bytes) ← fixed 4 e.frame.toList
   let (above, bytes) ← fixed 4 bytes
   if e.place + 4 ≠ e.commonPlace + above then none

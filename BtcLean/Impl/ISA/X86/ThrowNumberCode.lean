@@ -80,7 +80,8 @@ theorem numberMessage (helpers : StackHelpers p m) (_room : ThrowRoom p q)
   simp only [Helper.base, Helper.image] at linked ex
   x86_steps 1 linked ex _room [top, at_, block]
   exact ⟨by dsimp only; decide, _, .refl, ⟨_, .at_top (by dsimp only; decide) rfl rfl rfl⟩, rfl,
-    show coreAMD64ReadNumberBase + 5758443#64 = coreAMD64NumberTextBase by decide, at_, rfl, by spot_changes, by simp [put_apply]⟩
+    show coreAMD64ReadNumberBase + 5758443#64 = coreAMD64NumberTextBase by decide, at_, rfl,
+    by spot_changes, by simp [put_apply]⟩
 
 /-- The object gets its own copy of the text. -/
 theorem numberDescribe (helpers : StackHelpers p m) (_room : ThrowRoom p q)
