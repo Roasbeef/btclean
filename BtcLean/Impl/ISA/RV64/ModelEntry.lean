@@ -78,7 +78,7 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
     short := ⟨l.sig, l.pk⟩
     source :=
       have low : Low 0x2000 64 := .inl (by decide)
-      ⟨low.held.mono fun _ _ => trivial, (by decide : (0x2000 : Word).toNat % 8 = 0), low.live,
+      ⟨low.held.mono fun _ => given_readable, (by decide : (0x2000 : Word).toNat % 8 = 0), low.live,
         low.apart (by decide) (by decide)⟩
     witness := fun on => ⟨paired on, by rw [witness]; exact entry_witness l, native.1⟩
     wrapped := fun _ _ => ⟨redeem_stack l, final_image l⟩
@@ -99,7 +99,7 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
     image := loop_image l
     checks := signature_image l
     scripts := ⟨one.held, two.held⟩
-    spans := Legacy.spans_mono (fun _ h => ⟨trivial, h⟩) spans
+    spans := Legacy.spans_mono (fun _ h => ⟨given_readable h, h⟩) spans
     lined := lined
     sized := sized
     body := ⟨body.trans same.symm, index⟩
@@ -121,7 +121,7 @@ theorem program_caller (l : c.Fits) (body : ctx.tx.body = c.body)
     decide
   hashes := body ▸ cached_hashes l
   hasher := hash_tools l
-  serves := (witness_services l).now (fun _ mem => ⟨trivial, mem⟩) fun _ _ => rfl
+  serves := (witness_services l).now (fun _ mem => ⟨given_readable mem, mem⟩) fun _ _ => rfl
   cached m room := GoBump.strict_cached usable.1 (by
     have : 0 < SegwitHash.cost arena.strict 32 := by decide
     exact this.trans_le room)

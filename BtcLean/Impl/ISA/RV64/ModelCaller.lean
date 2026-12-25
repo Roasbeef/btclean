@@ -47,7 +47,7 @@ theorem Low.apart (low : Low a n) (high : 0x4000000 ≤ b.toNat) (fits : b.toNat
 
 /-- It can be read. -/
 theorem Low.read (low : Low a n) (lined : a.toNat % n = 0) : DataAccess permissions.readable a n :=
-  ⟨lined, low.held.mono fun _ _ => trivial⟩
+  ⟨lined, low.held.mono fun _ => given_readable⟩
 
 /-- Linked code, as the theorems on NewEngine state it. -/
 theorem coded (l : c.Fits) (mem : t ∈ code) :
@@ -104,13 +104,13 @@ theorem readable_at (low : Low a bytes.length) :
     layout := {
       parser := run parser
       separate := (symbol_low (List.mem_append_left data parser)).apart (by decide) (by decide)
-      read := stacked (fun _ _ => trivial) (by decide) (by decide)
+      read := stacked (fun _ => readable_high) (by decide) (by decide)
       write := stacked (fun _ h => h) (by decide) (by decide)
       aligned := by decide
       next := run next
       away := (symbol_low (List.mem_append_left data next)).apart (by decide) (by decide)
       spill := ⟨by decide, stacked (fun _ h => h) (by decide) (by decide)⟩
-      reload := ⟨by decide, stacked (fun _ _ => trivial) (by decide) (by decide)⟩ }
+      reload := ⟨by decide, stacked (fun _ => readable_high) (by decide) (by decide)⟩ }
     guard := Low.read (by unfold Low; decide) (by decide)
     guardFrame := Low.apart (by unfold Low; decide) (by decide) (by decide)
     guardSpill := Low.apart (by unfold Low; decide) (by decide) (by decide)
@@ -121,7 +121,7 @@ theorem readable_at (low : Low a bytes.length) :
     flag := Low.apart (by unfold Low; decide) (by decide) (by decide)
     flagSpill := Low.apart (by unfold Low; decide) (by decide) (by decide)
     lookup := fun j lt => ⟨Low.read (by unfold Low; decide) (by decide),
-      Low.read (by unfold Low; decide) (by decide), low.held.mono fun _ _ => trivial,
+      Low.read (by unfold Low; decide) (by decide), low.held.mono fun _ => given_readable,
       (opcode_low (n := 8) bytes[j] 24 (by decide)).1.read (opcode_low (n := 8) _ 24 le_rfl).2⟩ },
     tables (by decide) (by decide)⟩
 
@@ -130,10 +130,10 @@ theorem script_low (l : c.Fits) : Low 0xc000 c.sig.length ∧ Low 0x9000 c.pk.le
   have one := l.sig
   have two := l.pk
   constructor
-  · refine .inl ?_
+  · refine .inl ⟨by decide, ?_⟩
     change 0xc000 + _ ≤ _
     omega
-  · refine .inl ?_
+  · refine .inl ⟨by decide, ?_⟩
     change 0x9000 + _ ≤ _
     omega
 

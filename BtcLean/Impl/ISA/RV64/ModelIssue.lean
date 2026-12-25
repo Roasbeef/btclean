@@ -90,7 +90,7 @@ private theorem layout_at (l : c.Fits)
     names := (loop_image l).names
     table := Low.calm (by unfold Low; decide)
     records := Low.apart (by unfold Low; decide) low.1 (by omega)
-    data := ⟨by decide, fun _ _ _ => trivial⟩
+    data := ⟨by decide, fun _ low _ => readable_pos (Nat.lt_of_lt_of_le (by decide) low)⟩
     separate := fun j lt => by
       rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
@@ -106,9 +106,11 @@ private theorem layout_at (l : c.Fits)
       omega) (by
       rw [show (80 : Word) = BitVec.ofNat 64 80 from rfl, place _ (by decide)]
       omega)
-    access := interval (by
+    access := stacked (fun _ => readable_high) (by
       rw [show (80 : Word) = BitVec.ofNat 64 80 from rfl, place _ (by decide)]
-      omega) fun _ _ _ => trivial
+      omega) (by
+      rw [show (80 : Word) = BitVec.ofNat 64 80 from rfl, place _ (by decide)]
+      omega)
     barrier := Low.calm (by unfold Low; decide)
     flag := Low.away (by unfold Low; decide) low far }
 
@@ -131,7 +133,7 @@ private theorem access_at (lined : (Next.frame sp).toNat % 8 = 0)
     len := (opcode_low (n := 8) op 16 (by decide)).1.read
       (opcode_low (n := 8) op 16 (by decide)).2
     write := stacked (fun _ h => h) (by omega) (by omega)
-    spill := ⟨by omega, stacked (fun _ _ => trivial) (by omega) (by omega)⟩
+    spill := ⟨by omega, stacked (fun _ => readable_high) (by omega) (by omega)⟩
     toString := run (t := (btcdRV64ConcatString4TrampolineBase, btcdRV64ConcatString4Trampoline))
       (by find_symbol code)
     toBox := run (t := (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline))
