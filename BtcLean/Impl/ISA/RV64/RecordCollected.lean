@@ -28,11 +28,12 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {V : Service} {a : Stack
   {spent more k d n off width : Nat} {s t : State} {answer : Parsed} {tag value : Word}
 
 /-- The state after the return. -/
-structure Collected (p : Permissions) (H : GoHeap) (a : StackArea) (thread vm : Word) (q : Args)
-    (cur : Cursor) (keyLen sigLen size : Nat) (method : UInt8) (answer : Parsed) (spent : Nat)
+structure Collected (w : Bool) (p : Permissions) (H : GoHeap) (a : StackArea)
+    (thread vm : Word) (q : Args) (cur : Cursor) (keyLen sigLen size : Nat) (method : UInt8)
+    (answer : Parsed) (spent : Nat)
     (m : Memory) (t : State) : Prop where
   /-- Execution is at the return link. -/
-  pc : t.pc = btcdRV64NewBaseSigVerifierBase + 132
+  pc : t.pc = makerBase w + 132
   /-- The caller's stack pointer is restored. -/
   stack : t.regs 2 = a.sp + 176
   /-- The goroutine register is unchanged. -/

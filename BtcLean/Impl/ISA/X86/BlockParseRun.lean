@@ -27,7 +27,7 @@ open BtcLean.Script.Taproot (ControlBlock)
 set_option maxRecDepth 32768
 
 /-- What the caller knows after the call. The error is at its stack pointer. -/
-def Parsed (p : Permissions) (H : GoHeap) (S g link : Word) (bytes : List UInt8) (cost : Nat)
+def BlockParsed (p : Permissions) (H : GoHeap) (S g link : Word) (bytes : List UInt8) (cost : Nat)
     (s t : State) : Prop :=
   Runs link S g t ∧
     (readLE t.mem S 8 = 0 ↔ ∃ cb, ControlBlock.parse bytes = some cb ∧
@@ -46,7 +46,7 @@ theorem blockRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls bl
     (input : SliceArg p H ⟨S, D, 40⟩ s.mem (s.regs 0) (s.regs 3) (s.regs 1) bytes)
     (small : (s.regs 1).toNat < 2 ^ 63) (short : 32 ≤ most)
     (room : fee + H.charge 24 ≤ H.room s.mem) :
-    Served p lib (Parsed p H S g link bytes (fee + H.charge 24) s) s := by
+    Served p lib (BlockParsed p H S g link bytes (fee + H.charge 24) s) s := by
   have roomy := input.room
   have wide : GoFrame p H ⟨S, D, 40⟩ g (Among I [(s.regs 0, bytes.length)]) s.mem s.mem :=
     frame.sources fun r mem => by
@@ -69,7 +69,7 @@ theorem blockRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls bl
       (regs : readLE t.mem (S - word 152 + word 152) 8 = 0 → BlockRegs (s.regs 0) (s.regs 1)
         (readLE s.mem (s.regs 0) 1) (bytes.length - 33) t.regs)
       (locals : GoLocals writerAssert p H ⟨S - word 152, D - 152, 192⟩ g J s.mem s.mem blockArea []
-        c t.mem) : Parsed p H S g link bytes (fee + H.charge 24) s t := by
+        c t.mem) : BlockParsed p H S g link bytes (fee + H.charge 24) s t := by
     rw [BitVec.sub_add_cancel] at run verdict regs
     refine ⟨run, verdict, regs, ?_⟩
     have done := closed (k := 152) (area := [(0, 40)]) (locals.weaken le) wide (by omega)
@@ -82,7 +82,7 @@ theorem blockRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls bl
         InBlock p H (S - word 152) g (D - 152) J s.mem s.mem
           (Runs (block + word k.1) (S - word 152) g) [(144, 8, link)] 0 u ∧
           u.regs 2 = t.regs 2) :
-      Served p lib (Parsed p H S g link bytes (fee + H.charge 24) s) t := by
+      Served p lib (BlockParsed p H S g link bytes (fee + H.charge 24) s) t := by
     refine .block go fun u ⟨hu, u2⟩ => ?_
     refine .block (blockError user code hu (by omega) place (u2.trans t2)) fun v ⟨hv, v0, v3⟩ => ?_
     refine hv.convert (tools.texts _ (by simp [treeTexts])) (tools.constants _

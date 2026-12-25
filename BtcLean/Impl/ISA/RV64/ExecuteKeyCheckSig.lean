@@ -54,9 +54,10 @@ theorem PushReady.keyCheckSig
   have kind := lock.kind
   obtain ⟨tail, rfl, parsed⟩ := id lock.read
   have engine := (returnedFrame success).engine
-  have stack := pushStackOfReturn success env ctx free clear frame array
+  have stack := pushStackOfReturn (.of success) env ctx free clear frame array
   obtain ⟨rest, -, v, push, after, item, prev, -, mid, effects, pushed⟩ :=
-    ready.pushDataEffects (.inr rfl) success env images image ctx code dispatch table clear free
+    ready.pushDataEffects (.inr rfl) (.of success) env images image ctx code dispatch table clear
+    free
       frame array (by omega) (by omega) (by simp) lock.1 (by simpa using parsed) kind lock.2.2.2
   rw [Nat.zero_add] at rest after
   have length := congrArg List.length rest
@@ -69,7 +70,7 @@ theorem PushReady.keyCheckSig
   have held := pushed.locked locked effects success (stack.atDepth (by omega)) clear clearPair away
   obtain ⟨step, resume, next, prior, -, mem⟩ :=
     after.resumeEffect ctx env images image engine clear stack.away (by omega) inside bound
-  obtain ⟨w, call, at_⟩ := next.checkSig (.inr rfl) success env images image ctx code dispatch
+  obtain ⟨w, call, at_⟩ := next.checkSig (.inr rfl) (.of success) env images image ctx code dispatch
     table clear free frame array bound (by decide) (by omega) inside first
   have same : Locked vm pair out step.mem := by rw [mem]; exact held.ordinalStore _
   obtain ⟨⟨t, path, -, last⟩, -, arrived⟩ := id at_

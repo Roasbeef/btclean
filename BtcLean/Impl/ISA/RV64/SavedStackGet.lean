@@ -105,7 +105,8 @@ theorem getStack_run (alloc : MakesTables p lib H) (f : GoFrame p H a g I m m)
   rw [thread] at ask
   have call : TableCall p ⟨btcdRV64ByteSliceTypeBase, btcdRV64ByteSliceType, 24⟩ n s :=
     ⟨ask.pc, body.now f0, by rw [ask.link]; decide, by simp [elements],
-      ⟨ask.elem, f0.mapped desc.2.1 desc.2.2⟩, desc.1, ask.size.1, ask.size.2, by omega⟩
+      ⟨ask.elem, f0.mapped desc.2.1 desc.2.2⟩, desc.1, ⟨n, le_rfl, ask.size.1⟩, ask.size.2,
+      by omega⟩
   have enough : H.charge (24 * n) ≤ H.room s.mem := room.trans (by simpa using step0.grown.room)
   refine .call (alloc.ready _ _ _ call enough) (alloc.some _ _ _ call enough) fun u answer => ?_
   obtain ⟨reply, lined⟩ := alloc.effect _ _ _ _ call answer
@@ -149,12 +150,23 @@ theorem getStack_run (alloc : MakesTables p lib H) (f : GoFrame p H a g I m m)
   refine ⟨got.pc, got.stack.trans top.symm, got.thread.trans (reply.thread.trans ask.thread),
     got.slice.2, ?_⟩
   rw [got.slice.1]
-  refine ⟨⟨reply.read, lined⟩, fun i hi used => reply.fresh i hi (step0.grown.live _ used),
+  refine ⟨⟨reply.read, lined⟩, reply.write, fun i hi used => reply.fresh i hi
+      (step0.grown.live _ used),
     fun i hi => kept.live _ (reply.live i hi), by simpa using step0.trans step2,
-    fun j lt x mem => ?_⟩
-  rw [got.copied j (by omega) lt x mem]
-  obtain ⟨fits, -, eq⟩ := small_x mem
-  rw [eq, BitVec.add_assoc, word, word, ← BitVec.ofNat_add]
-  exact f1.read (source.1.field (24 * j + x.toNat) 8 (by omega))
+    fun j lt x mem => ?_, ?_⟩
+  · rw [got.copied j (by omega) lt x mem]
+    obtain ⟨fits, -, eq⟩ := small_x mem
+    rw [eq, BitVec.add_assoc, word, word, ← BitVec.ofNat_add]
+    exact f1.read (source.1.field (24 * j + x.toNat) 8 (by omega))
+  have place : a.sp - word 40 + word 40 = a.sp := BitVec.sub_add_cancel _ _
+  have during := own 40 (by omega)
+  have before := ask.saved.outer
+  rw [show (40 : Word) = word 40 from rfl] at before
+  rw [place] at during before
+  have last : readLE t.mem (a.sp - word 40 + word 40) 8 =
+      readLE u.mem (a.sp - word 40 + word 40) 8 :=
+    got.frame _ _ (GoHeap.free_apart reply.fresh (live.field 40 8 (Nat.le_add_left 48 8)))
+  rw [place] at last
+  exact last.trans (during.trans before)
 
 end BtcLean.Impl.ISA.RV64.SavedStack

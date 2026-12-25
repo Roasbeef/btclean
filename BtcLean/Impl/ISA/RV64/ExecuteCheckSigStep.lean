@@ -50,8 +50,8 @@ handler. No property of the stack contents is required. -/
 theorem PushReady.checkSig
     (ready : PushReady live m old vm main ra (r 27) data index bytes pos capacity.toNat
       d ordinal count step)
-    (valid : index = 0 ∨ index = 1)
-    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (valid : ScriptIndex index)
+    (held : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
     (image : ParserImage p live m old (r 27))
     (ctx : ParseInput p live m old (r 27) data capacity bytes)
@@ -72,9 +72,9 @@ theorem PushReady.checkSig
     rw [byte]
     rfl
   obtain ⟨t, path, layout, h, method, active, outside, room, records, fields⟩ :=
-    ready.readHandler valid success env images image ctx code dispatch clear free frame array
+    ready.readHandler valid held env images image ctx code dispatch clear free frame array
       bound small inside parsed
-  have engine := (returnedFrame success).engine
+  have engine := held.engine
   have next := path
   rw [← pushTop old] at next
   obtain ⟨u, run, req⟩ := next.chargePassing (by decide) (by decide) (by decide)

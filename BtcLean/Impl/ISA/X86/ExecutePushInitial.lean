@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.ExecuteObjects
 import BtcLean.Impl.ISA.X86.ExecutePushPath
 import BtcLean.Impl.ISA.X86.ExecuteReadFirst
 
@@ -40,22 +41,18 @@ variable {live : Word → Prop} {old pair script len sigCap capacity main alt ra
 /-- The constructor's main allocation supplies the first free item.
 The allocation must also be outside Execute's frame. -/
 theorem PushSpace.ofReturned
-    (h : Success p live old fs vm pair m r script len sigCap main alt s)
-    (env : Setup p live old m) (image : ParserImage p live m old (r 14))
-    (ctx : ParseInput p live m old (r 14) data capacity bytes)
+    (h : LoopObjects p live old vm pair main)
+    (env : Setup p live old m) (image : ParserImage p live m old g)
+    (ctx : ParseInput p live m old g data capacity bytes)
     (outside : DisjointRead main (24 * 1003) (child old) 440) :
     PushSpace p (child old) vm main data bytes.length 0 1003 := by
-  have engine := (returnedFrame h).engine
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, items, _, _⟩ := h
-  have fresh {a : Word} {n : Nat} (span : RV64.Span live a n) :
-      DisjointRead main (24 * 1003) a n :=
-    items.apart (span.mono fun _ ha => Or.inl (Or.inl ha))
-  exact ⟨by decide, engine.2.1, items.2.1, outside,
-    items.apart (engine.protectedSpan.mono fun _ ha => Or.inl ha),
-    ⟨fresh ctx.backing, fresh image.pointer, fresh image.records, fresh image.hits⟩,
+  have engine := h.engine
+  exact ⟨by decide, engine.2.1, h.items.2.1, outside,
+    h.items.apart (engine.protectedSpan.mono fun _ ha => Or.inl ha),
+    ⟨h.fresh ctx.backing, h.fresh image.pointer, h.fresh image.records, h.fresh image.hits⟩,
     ⟨engine.apart ctx.backing, engine.apart image.pointer, engine.apart image.records,
       engine.apart image.hits⟩,
-    engine.apart env.protectedFlag, fresh env.protectedFlag⟩
+    engine.apart env.protectedFlag, h.fresh env.protectedFlag⟩
 
 /-- At Step entry the two checks and the jump table are present,
 the main stack has depth zero, the conditional stack is empty, and

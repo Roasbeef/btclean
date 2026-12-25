@@ -85,7 +85,7 @@ theorem executeDup
   have replies := later u via ready.pc ready.fields.1 depth
   have read : Script.Token.read 118 [] = some (⟨118, []⟩, []) := rfl
   obtain ⟨v, path, post, original, copy, _, kept⟩ :=
-    ready.dup item (.inr rfl) h env images image second code dispatch helper table clear free
+    ready.dup item (.inr rfl) (.of h) env images image second code dispatch helper table clear free
       frame array deep extra space (by decide) (by decide) (by decide) (by decide) read rfl
   have both := post.splitStackAt original copy (control.trans kept) h clean
   exact ⟨during, u, via, ready.pc, ready.fields.1, depth,

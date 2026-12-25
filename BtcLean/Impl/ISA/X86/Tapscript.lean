@@ -87,14 +87,15 @@ def Concludes (p : Permissions) (H : GoHeap) (sp g link : Word) (depth : Nat) (I
 
 /-- The words of the check are known words of the method. -/
 private theorem described {d : Word} :
-    ∀ f ∈ checkFields 152 start c d, f ∈ describing start c d ++ holding link r := by
+    ∀ f ∈ checkFields 152 start c d, f ∈ describing start c d ++ scriptHolding link r := by
   intro f mem
   simp only [List.cons_append, List.mem_cons, List.not_mem_nil, or_false, Nat.reduceAdd] at mem ⊢
   tauto
 
 /-- After the signature hash the method checks the signature. -/
 private theorem checkLeaf {d : Word} (tools : ScriptTools p lib H (depth - 192) I start e fee most)
-    (h : InScript p H sp g depth I start first (Runs (script + 391) sp g) (holding link r) cost s)
+    (h : InScript p H sp g depth I start first (Runs (script + 391) sp g)
+      (scriptHolding link r) cost s)
     (base : r + 120 = c)
     (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
     (a : s.regs 0 = d ∧ s.regs 3 = 32 ∧ s.regs 1 = 32 ∧ s.regs 7 = 0)
@@ -204,7 +205,8 @@ private theorem scriptHash (tools : ScriptTools p lib H (depth - 192) I start e 
             owned.read (by simp [chosen]) start (holds (8, 8, _) (by field_mem))
             (holds (16, 8, _) (by field_mem)) (holds (24, 8, _) (by field_mem))
             (leaf.annex a rfl).2 (long a rfl) }
-  refine (ht.hashed (l' := holding link r) tools.verify.hash given body_ (fun r mem => ?_) offers
+  refine (ht.hashed (l' := scriptHolding link r) tools.verify.hash given body_
+    (fun r mem => ?_) offers
     passes ⟨by field_mem, by field_mem⟩ (by omega) (by omega)
     (fun _ mem => .tail _ (.tail _ (.tail _ (.tail _ mem)))) (of_decide_eq_true rfl)
     (of_decide_eq_true rfl) (by decide)).bind fun u ⟨hu, answer⟩ => ?_

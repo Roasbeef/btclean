@@ -32,7 +32,7 @@ open Core.SecpParse (Faithful)
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
-  {fs sp data vecSig ptrSig vecKey ptrKey start checker table tx cache err out : Word}
+  {fs sp o data vecSig ptrSig vecKey ptrKey start checker table tx cache err out : Word}
   {k need cap : Nat} {flags : Script.Flags} {version : SigVersion} {sig key code : List UInt8}
   {ctx : SpendContext} {u : State} {post : State → Prop} {digest : Hash256} {last : UInt8}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
@@ -40,20 +40,22 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- The digest function meets the condition of the checker for both
 versions. -/
 theorem digestCall (sha : lib.Covers (CoreSha.library p)) (ses : Session p H lib S base fs)
-    (frame : StackFrame S 61440 224 sp) (inside : Part (sp + 272#64, 32) S)
+    (frame : StackFrame S 61440 224 sp) (inside : Part (sp + o, 32) S)
+    (above : 4896 ≤ (o + 4920#64).toNat ∧ (o + 4920#64).toNat + 32 ≤ 2 ^ 64)
     (spend : Spending p H S base checker table tx cache ctx version)
     (hash : ctx.ecdsaSighash code version last.toUInt32 = some digest) :
-    DigestCall p H lib post S base k need fs sp (sp + 272#64) tx (word ctx.index)
+    DigestCall p H lib post S base k need fs sp (sp + o) tx (word ctx.index)
       (checker + 24#64) (versionWord version) cache (scriptBlocks data cap) data cap code last
       digest.bytes := by
   cases version with
   | base =>
     obtain rfl := Option.some.inj hash
-    exact legacyDigest sha ses frame inside spend.transaction spend.valid spend.one spend.oneRange
+    exact legacyDigest sha ses frame inside above spend.transaction spend.valid spend.one
+      spend.oneRange
   | witnessV0 =>
     obtain rfl := Option.some.inj hash
     have object := spend.object
-    refine witnessDigest sha ses frame inside spend.transaction spend.valid ⟨?_, ?_⟩
+    refine witnessDigest sha ses frame inside above spend.transaction spend.valid ⟨?_, ?_⟩
       (spend.amount rfl) (spend.cached rfl)
     · have read := object.read.field 24 8 (by decide)
       exact ⟨read.1, fun i lt => ⟨read.2 i lt, object.own.field 24 8 (by decide) i lt⟩⟩
@@ -62,14 +64,17 @@ theorem digestCall (sha : lib.Covers (CoreSha.library p)) (ses : Session p H lib
       rwa [BitVec.add_zero]
   | tapscript => simp [SpendContext.ecdsaSighash] at hash
 
-/-- EvalChecksig returns the reference answer with every linked callee. -/
-theorem checkSig (heap : lib.Covers (heapLibrary H)) (sha : lib.Covers (CoreSha.library p))
+/-- EvalChecksig returns the reference answer with every linked callee.
+The blocks of its callers stay live. -/
+theorem checkSigLive (heap : lib.Covers (heapLibrary H)) (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (r : Request p H u (k + 21) sp vecSig ptrSig vecKey ptrKey start checker table
       coreAMD64CheckECDSASignatureBase err out flags version sig key code)
     (spend : Spending p H (stackRange sp) u.mem checker table tx cache ctx version)
     (next : ∀ v, Answered H sp u.fsBase err out (readLE u.mem (sp + 184#64) 8) u.regs k u.mem
-      (Spend.checkSigAnswer flags ctx version code sig key) v → Served p lib post v) :
+      (Spend.checkSigAnswer flags ctx version code sig key) v →
+      (∀ b n, 0 < n → H.block u.mem b n → H.block v.mem b n) →
+      (∀ x, H.taken u.mem x → H.taken v.mem x) → Served p lib post v) :
     Served p lib post u := by
   obtain ⟨sp, rfl⟩ : ∃ x, sp = x + 224#64 := ⟨sp - 224#64, (BitVec.sub_add_cancel _ _).symm⟩
   have outer : StackFrame (stackRange (sp + 224#64)) 65536 184 (sp + 224#64) :=
@@ -80,15 +85,26 @@ theorem checkSig (heap : lib.Covers (heapLibrary H)) (sha : lib.Covers (CoreSha.
   have frame : StackFrame (stackRange (sp + 224#64)) 61440 224 sp :=
     outer.callee rfl (by decide) (by decide) (by decide)
   have at_ : sp + 224#64 + 48#64 = sp + 272#64 := BitVec.add_assoc ..
-  refine evalChecksig (need := 1) (ctx := ctx) heap r (checkerCall ses outer r.sigVec r.sigSmall
+  refine evalChecksigLive (need := 1) (ctx := ctx) heap r (checkerCall ses outer r.sigVec r.sigSmall
     r.keyVec spend.object r.ecdsa (need := 0) (fun body last digest data cap _ _ hash => ?_)
     fun body last digest data cap split shape _ => ?_) next
   · rw [at_]
-    exact digestCall sha ses frame (at_ ▸ outer.slot 48#64 32 (by decide)) spend hash
+    exact digestCall sha ses frame (at_ ▸ outer.slot 48#64 32 (by decide)) (by decide) spend hash
   · obtain ⟨lower, rfl⟩ : ∃ x, sp = x + 176#64 := ⟨sp - 176#64, (BitVec.sub_add_cancel _ _).symm⟩
     refine verifyCall ses spend.secp secp faithful frame shape ?_
     have := r.sigSmall
     rw [split, List.length_append, List.length_singleton] at this
     omega
+
+/-- EvalChecksig returns the reference answer with every linked callee. -/
+theorem checkSig (heap : lib.Covers (heapLibrary H)) (sha : lib.Covers (CoreSha.library p))
+    (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
+    (r : Request p H u (k + 21) sp vecSig ptrSig vecKey ptrKey start checker table
+      coreAMD64CheckECDSASignatureBase err out flags version sig key code)
+    (spend : Spending p H (stackRange sp) u.mem checker table tx cache ctx version)
+    (next : ∀ v, Answered H sp u.fsBase err out (readLE u.mem (sp + 184#64) 8) u.regs k u.mem
+      (Spend.checkSigAnswer flags ctx version code sig key) v → Served p lib post v) :
+    Served p lib post u :=
+  checkSigLive heap sha secp faithful r spend fun v answered _ _ => next v answered
 
 end BtcLean.Impl.ISA.X86.CheckSig

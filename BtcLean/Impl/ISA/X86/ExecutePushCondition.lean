@@ -77,7 +77,7 @@ theorem PushResult.condition
   have nz : 0 < tokens.length := List.length_pos_of_ne_nil (by rintro rfl; simp at last)
   obtain ⟨plain, off⟩ := done.plain control h clean
   have engine := (returnedFrame h).engine
-  have space := PushSpace.ofReturned h env image ctx outside
+  have space := PushSpace.ofReturned (.of h) env image ctx outside
   have support := frameAccess image ctx
   obtain ⟨_, v, steps, call⟩ := done.drop engine env images ctx bound depth
   obtain ⟨u, via, dropped, keep⟩ :=

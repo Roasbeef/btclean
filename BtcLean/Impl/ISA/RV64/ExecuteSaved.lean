@@ -43,6 +43,11 @@ structure DropLive (live protect : Word → Prop) (old vm main : Word) : Prop wh
   /-- The first stack item remains live. -/
   item : Span protect main 24
 
+/-- The slots that Execute saves before it calls Step. -/
+def LoopCalls (m : Memory) (sp vm ra : Word) : Prop :=
+  readLE m (sp + 256) 8 = btcdRV64ExecuteBase + 60 ∧
+  readLE m (sp + 280) 8 = ra ∧ readLE m (sp + 288) 8 = vm
+
 /-- The live slots at the return from the first opcode. -/
 def SavedCalls (m : Memory) (sp vm ra : Word) : Prop :=
   readLE m (sp + 0) 8 = btcdRV64ExecuteLoopBase + 40 ∧

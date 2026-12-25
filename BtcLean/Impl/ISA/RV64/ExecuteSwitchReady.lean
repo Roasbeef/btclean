@@ -112,7 +112,7 @@ theorem SwitchInputs.resumeEffect
   · refine ⟨start, call, stack, ptr, thread.trans tg, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     all_goals rw [eq]
     · exact post
-    · exact calls
+    · exact ⟨calls.2.1, calls.2.2.2.1, calls.2.2.2.2⟩
     · exact header
     · exact input
     · exact previous

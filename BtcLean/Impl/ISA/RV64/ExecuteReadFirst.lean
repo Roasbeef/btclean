@@ -102,7 +102,8 @@ theorem readFirst (ret : Returned p live respond old vm pair main alt r m script
   have valid : (if len = 0 then (1 : Word) else 0) = 0 ∨
       (if len = 0 then (1 : Word) else 0) = 1 := by split <;> simp
   have result := readStep (ordinal := 0) (count := 0) access method next link top recv low
-    idx size valid input prev op charged nonempty (by omega) ctx.fits ctx.limit
+    idx (size.trans (scriptCount_first valid).symm) (ScriptIndex.first valid) input prev op charged
+    nonempty (by omega) ctx.fits ctx.limit
     (by simpa using ctx.valid)
   rw [g] at result
   obtain ⟨token, rest, parsed, tail, t, trace, path⟩ := result

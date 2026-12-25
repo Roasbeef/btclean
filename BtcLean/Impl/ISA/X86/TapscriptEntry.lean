@@ -40,7 +40,7 @@ abbrev scriptText : Word × Array (BitVec 8) := (script, btcdAMD64VerifyTapscrip
 def scriptArea : List (Nat × Nat) := [(0, 272), (272, 8)]
 
 /-- The words that the method saves at its entry. -/
-abbrev holding (link r : Word) : Fields := [(272, 8, r), (264, 8, link)]
+abbrev scriptHolding (link r : Word) : Fields := [(272, 8, r), (264, 8, link)]
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g r link o x pos ptr len cap : Word}
   {D depth cost : Nat} {I : Word → Prop} {start first m : Memory} {s : State} {l : Fields}
@@ -62,7 +62,8 @@ theorem context_loads (user : Canonical p) (f : GoFrame p H ⟨sp, depth, 280⟩
   exact ⟨user.read (engine.mono fun _ h => h.1), f.read (engine.mono fun _ h => h.2)⟩
 
 /-- The words that the method keeps during the first allocation. -/
-abbrev positioned (link r x pos : Word) : Fields := (84, 4, pos) :: (112, 8, x) :: holding link r
+abbrev positioned (link r x pos : Word) : Fields := (84, 4, pos) ::
+  (112, 8, x) :: scriptHolding link r
 
 /-- The prologue saves the context and asks for the first closure. -/
 theorem scriptEnter (user : Canonical p) (code : Linked p I start scriptText)
@@ -138,7 +139,7 @@ theorem scriptVersion (user : Canonical p) (code : Linked p I start scriptText)
     CheckedArrives p s fun u =>
       InScript p H sp g depth I start start (Runs (if readLE start (contextAt start r) 8 = 0
           then script + 316 else script + 194) sp g)
-        ((120, 8, o) :: holding link r) cost u ∧
+        ((120, 8, o) :: scriptHolding link r) cost u ∧
         Holds u.mem o (extending (contextAt start r)
           (ext.codeSeparatorPosition.toBitVec.zeroExtend 64)) ∧ H.Grown 0 s.mem u.mem ∧
         u.regs 10 = r ∧ (readLE start (contextAt start r) 8 = 0 →
@@ -196,7 +197,7 @@ theorem scriptVersion (user : Canonical p) (code : Linked p I start scriptText)
   have seat := h.locals.object own stores.writes
   have live : H.Grown 0 s.mem m4 :=
     (mine.own (C := writerAssert) (rs := [(o, 40)]) (.head _) stores.writes).grown
-  have seat := seat.forget (l' := holding link r) fun f mem => .tail _ (.tail _ mem)
+  have seat := seat.forget (l' := scriptHolding link r) fun f mem => .tail _ (.tail _ mem)
   have holds := stores.holds
   have within := stores.inside
   x86_block text

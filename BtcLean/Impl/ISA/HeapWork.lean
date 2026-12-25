@@ -13,7 +13,8 @@ import BtcLean.Impl.ISA.Ranges
   * The routine may change its stack and its blocks at any time.
   * A request adds a block, resizing replaces one and a release removes
     one.
-  * All other bytes that were in use at the start keep their values.
+  * All other bytes that were in use at the start keep their values, and
+    all blocks that were live at the start stay live.
 -/
 
 namespace BtcLean.Impl.ISA
@@ -43,6 +44,8 @@ structure HeapWork {ok : Word → Prop} (H : Heap ok) (S : Word × Nat) (base m 
   usable : ∀ b ∈ mine, Span ok b.1 b.2 ∧ 0 < b.2
   /-- Further requests succeed. -/
   room : H.room m k
+  /-- The callers' blocks are still live. -/
+  older : ∀ b n, 0 < n → H.block base b n → H.block m b n
 
 variable {ok : Word → Prop} {H : Heap ok} {S : Word × Nat} {base m heap : Memory}
   {mine rest rs : List (Word × Nat)} {k n : Nat} {a : Word}
@@ -50,7 +53,7 @@ variable {ok : Word → Prop} {H : Heap ok} {S : Word × Nat} {base m heap : Mem
 /-- The routine starts with its stack alone. -/
 theorem HeapWork.start (stack : H.Owned m S.1 S.2) (room : H.room m k) :
     HeapWork H S m m [] k :=
-  ⟨stack, .refl, by simp, by simp, by simp, .nil, by simp, room⟩
+  ⟨stack, .refl, by simp, by simp, by simp, .nil, by simp, room, fun _ _ _ old => old⟩
 
 /-- The order of the blocks does not matter. -/
 theorem HeapWork.perm (h : HeapWork H S base m mine k) (order : mine.Perm rest) :
@@ -58,7 +61,14 @@ theorem HeapWork.perm (h : HeapWork H S base m mine k) (order : mine.Perm rest) 
   ⟨h.stack, h.keeps, fun b mem => h.live b (order.mem_iff.mpr mem),
     fun b mem => h.fresh b (order.mem_iff.mpr mem), fun b mem => h.away b (order.mem_iff.mpr mem),
     (order.pairwise_iff fun h => h.symm).mp h.apart,
-    fun b mem => h.usable b (order.mem_iff.mpr mem), h.room⟩
+    fun b mem => h.usable b (order.mem_iff.mpr mem), h.room, h.older⟩
+
+/-- A routine may leave some of its blocks out of the account. -/
+theorem HeapWork.sub (h : HeapWork H S base m mine k) (part : rest.Sublist mine) :
+    HeapWork H S base m rest k :=
+  ⟨h.stack, h.keeps, fun b mem => h.live b (part.subset mem),
+    fun b mem => h.fresh b (part.subset mem), fun b mem => h.away b (part.subset mem),
+    h.apart.sublist part, fun b mem => h.usable b (part.subset mem), h.room, h.older⟩
 
 /-- Fewer requests are needed than the state allows. -/
 theorem HeapWork.fewer (h : HeapWork H S base m mine (k + n)) : HeapWork H S base m mine k := by
@@ -102,7 +112,8 @@ theorem HeapWork.changes (h : HeapWork H S base m mine k) (keep : Changes rs m h
     (inside : ∀ r ∈ rs, ∃ q ∈ S :: mine, Part r q) : HeapWork H S base heap mine k := by
   obtain ⟨taken, block, room⟩ := Heap.same keep fun r mem => h.owned (inside r mem)
   refine ⟨fun i lt => taken ▸ h.stack i lt, fun x own gap => ?_,
-    fun b mem => block ▸ h.live b mem, h.fresh, h.away, h.apart, h.usable, room ▸ h.room⟩
+    fun b mem => block ▸ h.live b mem, h.fresh, h.away, h.apart, h.usable, room ▸ h.room,
+    fun b n pos old => block ▸ h.older b n pos old⟩
   have old := h.keeps x own gap
   refine ⟨(keep x (outside_iff.mpr fun r mem hit => ?_)).trans old.1, taken ▸ old.2⟩
   obtain ⟨q, mem', part⟩ := inside r mem
@@ -117,6 +128,13 @@ theorem HeapWork.old (h : HeapWork H S base m mine k) {x : Word} (own : H.taken 
   · exact h.stack.hit hit
   · exact (h.keeps x own (outside_iff.mpr (by simpa using hit))).2
 
+/-- A block of the routine was not live at the start. -/
+theorem HeapWork.own_block (h : HeapWork H S base m mine k) {b : Word × Nat} (mem : b ∈ mine)
+    {c : Word} {j : Nat} (pos : 0 < j) (old : H.block base c j) : c ≠ b.1 := by
+  rintro rfl
+  have own := Heap.block_owned old 0 pos
+  exact h.fresh b mem _ (hits_offset (h.usable b mem).2) own
+
 /-- A request adds its block. -/
 theorem HeapWork.grant (h : HeapWork H S base m mine (k + 1)) (g : H.Grant rs m heap n a)
     (inside : ∀ r ∈ rs, Part r S) (pos : 0 < n) :
@@ -124,7 +142,8 @@ theorem HeapWork.grant (h : HeapWork H S base m mine (k + 1)) (g : H.Grant rs m 
   have free x (hit : Hits (a, n) x) : ¬H.taken m x := by
     obtain ⟨i, lt, rfl⟩ := hit.offset
     exact g.fresh i lt
-  refine ⟨fun i lt => g.taken _ (h.stack i lt), ?_, ?_, ?_, ?_, ?_, ?_, g.room _ h.room⟩
+  refine ⟨fun i lt => g.taken _ (h.stack i lt), ?_, ?_, ?_, ?_, ?_, ?_, g.room _ h.room,
+    fun b j pos old => g.blocks _ _ (h.older b j pos old)⟩
   · intro x own gap
     have old := h.keeps x own gap
     exact ⟨(g.kept x old.2 (outside_iff.mpr fun r mem hit =>
@@ -151,7 +170,8 @@ theorem HeapWork.release (h : HeapWork H S base m ((a, n) :: mine) k)
   have pos := (h.usable _ List.mem_cons_self).2
   refine ⟨fun i lt => ?_, ?_, ?_, fun b mem => h.fresh b (List.mem_cons_of_mem _ mem),
     fun b mem => h.away b (List.mem_cons_of_mem _ mem), first.2,
-    fun b mem => h.usable b (List.mem_cons_of_mem _ mem), g.room _ h.room⟩
+    fun b mem => h.usable b (List.mem_cons_of_mem _ mem), g.room _ h.room, fun b j pos old =>
+    g.blocks _ _ (h.older b j pos old) (h.own_block List.mem_cons_self pos old)⟩
   · exact g.taken _ (h.stack i lt) (not_lt.mp fun hit =>
       h.away _ List.mem_cons_self _ hit (hits_offset (a := S.1) lt))
   · intro x own gap
@@ -171,7 +191,8 @@ theorem HeapWork.regrant {b : Word} {j : Nat} (h : HeapWork H S base m ((b, j) :
   have old x (hit : Hits (a, n) x) (own : H.taken m x) : Hits (b, j) x := by
     obtain ⟨i, lt, rfl⟩ := hit.offset
     exact g.fresh i lt own
-  refine ⟨fun i lt => ?_, ?_, ?_, ?_, ?_, ?_, ?_, g.room _ h.room⟩
+  refine ⟨fun i lt => ?_, ?_, ?_, ?_, ?_, ?_, ?_, g.room _ h.room, fun c i pos old =>
+    g.blocks _ _ (h.older c i pos old) (h.own_block List.mem_cons_self pos old)⟩
   · exact g.taken _ (h.stack i lt) (not_lt.mp fun hit =>
       h.away _ List.mem_cons_self _ hit (hits_offset (a := S.1) lt))
   · intro x own gap

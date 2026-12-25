@@ -38,8 +38,8 @@ the earlier slots, control fields and exact tokenizer and dispatch effects. -/
 theorem PushReady.pushEffects
     (ready : PushReady live m old vm main ra (r 27) data index bytes pos capacity.toNat
       d ordinal count step)
-    (valid : index = 0 ∨ index = 1)
-    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (valid : ScriptIndex index)
+    (held : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
     (image : ParserImage p live m old (r 27))
     (ctx : ParseInput p live m old (r 27) data capacity bytes)
@@ -69,11 +69,11 @@ theorem PushReady.pushEffects
   have addr : pc = btcdRV64EngineStepBase := ready.pc
   subst pc
   have tg : rs 27 = r 27 := ready.thread
-  have engine := (returnedFrame success).engine
-  have items := success.2.2.2.2.2.2.2.1
+  have engine := held.engine
+  have items := held.items
   have layout := ReadLayout.ofParser env images image ctx engine clear free
   have access : ReadLayout p (base old) vm (rs 27) data bytes := by rw [tg]; exact layout
-  have h := (pushStackOfReturn success env ctx free clear frame array).atDepth space
+  have h := (pushStackOfReturn held env ctx free clear frame array).atDepth space
   have guard : readLE out (r 27 + 16) 8 = readLE m (r 27 + 16) 8 :=
     ready.kept _ _ image.guard image.apart
   have room : (readLE out (rs 27 + 16) 8).toNat < (base old).toNat := by
@@ -113,8 +113,8 @@ all earlier slots and script control fields intact. -/
 theorem PushReady.pushControl
     (ready : PushReady live m old vm main ra (r 27) data index bytes pos capacity.toNat
       d ordinal count step)
-    (valid : index = 0 ∨ index = 1)
-    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (valid : ScriptIndex index)
+    (held : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
     (image : ParserImage p live m old (r 27))
     (ctx : ParseInput p live m old (r 27) data capacity bytes)
@@ -138,7 +138,7 @@ theorem PushReady.pushControl
       PushItem p live m old main data d pos capacity.toNat token w.mem ∧
       PriorSlots main d step.mem w.mem ∧ PushControl vm step.mem w.mem) := by
   obtain ⟨suffix, whole, w, run, after, item, earlier, control, _⟩ :=
-    ready.pushEffects valid success env images image ctx code dispatch table clear free frame
+    ready.pushEffects valid held env images image ctx code dispatch table clear free frame
       array space size inside whole parsed lo hi bounded
   exact ⟨suffix, whole, w, run, after, item, earlier, control⟩
 
@@ -148,8 +148,8 @@ all earlier slots intact, at any depth below capacity. -/
 theorem PushReady.push
     (ready : PushReady live m old vm main ra (r 27) data index bytes pos capacity.toNat
       d ordinal count step)
-    (valid : index = 0 ∨ index = 1)
-    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (valid : ScriptIndex index)
+    (held : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
     (image : ParserImage p live m old (r 27))
     (ctx : ParseInput p live m old (r 27) data capacity bytes)
@@ -173,7 +173,7 @@ theorem PushReady.push
       PushItem p live m old main data d pos capacity.toNat token w.mem ∧
       PriorSlots main d step.mem w.mem) := by
   obtain ⟨suffix, tail, w, path, next, item, prev, _⟩ :=
-    ready.pushControl valid success env images image ctx code dispatch table clear free
+    ready.pushControl valid held env images image ctx code dispatch table clear free
       frame array space size inside whole parsed lo hi bounded
   exact ⟨suffix, tail, w, path, next, item, prev⟩
 

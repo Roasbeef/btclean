@@ -40,12 +40,12 @@ variable {tx : Tx} {i : Nat} {coin : Coin} {input : TxIn} {coins : List Coin}
   {signature key : Script.Token} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {blank : Memory}
 
-/-- The storage functions use the four MiB from here. The program has nothing
+/-- The storage functions use the 64 MiB from here. The program has nothing
 in this range. -/
 def arena : Word := 0x80000000
 
 /-- The program can read and write every byte of the arena. -/
-theorem arenaData (j : Nat) (lt : j < 2 ^ 22) : Data permissions (arena + word j) := by
+theorem arenaData (j : Nat) (lt : j < 2 ^ 26) : Data permissions (arena + word j) := by
   have loc : (arena + word j).toNat = 0x80000000 + j := by
     rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, show arena.toNat = 0x80000000 from rfl]
     omega

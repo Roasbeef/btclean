@@ -7,8 +7,42 @@
 **All four binaries agree with Script on every P2PKH spend with two data
 pushes of 0 to 520 bytes each. Bitcoin Core on both architectures and btcd
 on RV64 also agree with Script on every P2PK spend with one nonempty push
-of at most 520 bytes.** btcd on x86-64 has the same P2PK result under one
-extra condition, which is the contract of its OP_CHECKSIG routine.
+of at most 520 bytes.** btcd on x86-64 has the same P2PK result under
+conditions on the caller and the Go runtime. **P2SH around P2PK and P2PKH
+is proved on two of the four binaries:** Core on x86-64 and btcd on RV64.
+**P2WPKH is proved on btcd on RV64** for two witness items of at most 520
+bytes each and a program that is a true stack item. **P2WSH is proved on
+btcd on RV64** for a P2PKH witness script, with the same limits on the
+signature, the key and the program.
+
+**The P2SH theorems for btcd on RV64 were vacuous and are repaired.** Two
+conditions of [`World`](../BtcLean/Impl/ISA/RV64/ExecuteWorld.lean)
+contradicted each other: the live stack slots of the constructor counted as
+fixed inputs, and the fixed inputs had to miss the stack area. The slots are
+now separate from the inputs. To rule out another contradiction, one concrete
+memory, stack, Go runtime and cryptographic library meets all assumptions at
+once:
+
+* [`Example.entry`](../BtcLean/Impl/ISA/RV64/SpendAgree.lean) for P2SH, for
+  every unlocking script of data pushes, every 20-byte hash and all flags with
+  P2SH and without WITNESS. `Example.runs` is the agreement with Script for
+  P2SH around P2PKH in this state, with no assumption about the machine.
+* [`Example.keyEntry`](../BtcLean/Impl/ISA/RV64/SpendKey.lean) for P2PK, for
+  every key script and all flags where WITNESS implies P2SH. `Example.runs_key`
+  is the agreement.
+* [`Example.programEntry`](../BtcLean/Impl/ISA/RV64/SpendSegwitState.lean) for
+  every witness program of version zero with 2 to 40 bytes, one to three
+  witness items of at most 520 bytes and all flags with P2SH and WITNESS.
+  [`Example.runs_program`](../BtcLean/Impl/ISA/RV64/SpendProgramRun.lean) is
+  the agreement for P2WPKH, and
+  [`Example.runs_scriptHash`](../BtcLean/Impl/ISA/RV64/SpendScriptRun.lean) the
+  one for P2WSH around P2PKH, for a program that is a true stack item.
+* [`Model.keyEntry`](../BtcLean/Impl/ISA/X86/ModelKey.lean) for P2PK on
+  x86-64.
+
+These states show that the assumptions can hold together. They do not show
+that the real Go runtime and secp256k1 package meet their contracts. In the
+concrete library these calls evaluate the specification.
 
 The target remains four Lean refinements to
 `BtcLean.Script.scriptCheck flags coins i tx` and a fifth agreement
@@ -31,8 +65,15 @@ of spends. General Script agreement is open.
 | Empty key on Core x86-64 | The public caller observes zero and the first error for both comparison branches and every bounded signature. | [`existsZeroKeyReturn_of_weight`](../BtcLean/Impl/ISA/X86/VerifyZeroKeyPublic.lean) |
 | Empty key on both Core binaries | Both callers read the same status word: 11 for a wrong commitment, 23 for a refused signature encoding and 2 otherwise. | [`agree_core_zeroKey_of_weight`](../BtcLean/Impl/ISA/Spend/KeyHashZeroKeyCore.lean) |
 | P2PK, one nonempty push of at most 520 bytes, key 1 to 520 bytes | Core agrees with Script on acceptance and rejection, and the caller reads the matching status word. WITNESS implies P2SH. An empty signature is open. | [RV64](../BtcLean/Impl/ISA/RV64/VerifyStackPubKey.lean), [x86-64](../BtcLean/Impl/ISA/X86/VerifyStackAgree.lean) |
-| One key push and OP_CHECKSIG, unlocked by 1 to 901 nonempty pushes | btcd RV64 agrees with Script on acceptance and rejection. The conditions on the caller, the image and the Go runtime are fields of `KeyEntry`. No concrete state meets all of them yet. | [`agree_keyScript`](../BtcLean/Impl/ISA/RV64/OpCheckSigAgree.lean) |
-| The same spends on btcd x86-64 | NewEngine and Execute agree with Script if `opcodeCheckSig` returns the answer of the rule. That contract is the hypothesis `KeyRuns`. | [`agree_keyScript_of_runs`](../BtcLean/Impl/ISA/X86/ExecuteKeyAgree.lean) |
+| One key push and OP_CHECKSIG, unlocked by 1 to 901 nonempty pushes | btcd RV64 agrees with Script on acceptance and rejection. The conditions on the caller, the image and the Go runtime are fields of `KeyEntry`. One [concrete state](../BtcLean/Impl/ISA/RV64/SpendKey.lean) meets all of them. | [`agree_keyScript`](../BtcLean/Impl/ISA/RV64/OpCheckSigAgree.lean) |
+| The same spends on btcd x86-64 | NewEngine and Execute agree with Script. The conditions are the fields of `KeyEntry` for x86-64. | [`agree_keyScript`](../BtcLean/Impl/ISA/X86/OpCheckSigAgree.lean) |
+| P2SH on btcd RV64, redeem script of one key push and OP_CHECKSIG | NewEngine and Execute agree with Script. The conditions are the fields of `HashEntry`, and one [concrete state](../BtcLean/Impl/ISA/RV64/SpendAgree.lean) meets all of them. | [`agree_scriptHash`](../BtcLean/Impl/ISA/RV64/ScriptHashAgree.lean) |
+| P2SH on btcd RV64 around P2PKH | The same, with the same `HashEntry`. | [`agree_scriptHashKeyHash`](../BtcLean/Impl/ISA/RV64/ScriptHashKeyHashAgree.lean) |
+| P2WPKH on btcd RV64, two witness items of at most 520 bytes | NewEngine and Execute agree with Script. The conditions are the fields of `ProgramEntry`, and one [concrete state](../BtcLean/Impl/ISA/RV64/SpendProgramRun.lean) meets all of them. | [`agree_witnessKeyHash`](../BtcLean/Impl/ISA/RV64/ProgramSpend.lean) |
+| P2WSH on btcd RV64 around P2PKH, signature and key of at most 520 bytes | The same, with the same `ProgramEntry` and the code in `ScriptTools`. One [concrete state](../BtcLean/Impl/ISA/RV64/SpendScriptRun.lean) meets all conditions. | [`agree_witnessScriptHash`](../BtcLean/Impl/ISA/RV64/ScriptProgramSpend.lean) |
+| P2SH on Core x86-64, around P2PK and P2PKH | VerifyScript agrees with Script. The P2SH flag is on and no script is empty. | [`agree_scriptHashPubKey`, `agree_scriptHashKeyHash`](../BtcLean/Impl/ISA/X86/ScriptHashAgree.lean), [loaded caller](../BtcLean/Impl/ISA/X86/ScriptHashLoaded.lean) |
+| Taproot key spend, only the function `verifyTaprootKeySpend` of btcd on both architectures | It returns nil exactly if Script accepts the signature. It is not joined to Execute. | [RV64](../BtcLean/Impl/ISA/RV64/TaprootSpendRun.lean), [x86-64](../BtcLean/Impl/ISA/X86/TaprootSpendRun.lean) |
+| Taproot leaf commitment, only that function of btcd on both architectures | It accepts exactly the leaves to which the program commits. It is not joined to Execute. | [RV64](../BtcLean/Impl/ISA/RV64/LeafCommitRun.lean), [x86-64](../BtcLean/Impl/ISA/X86/LeafCommitRun.lean) |
 
 The two-push results live in `BtcLean.Impl.ISA.Spend.FlaggedConstructors`.
 Read the statement before reusing a theorem. The transaction belongs to a
@@ -133,34 +174,61 @@ Script supplies its own verdict and the last step compares the two.
    relates the verdict to the rule. It assumes the double hash
    (`Digest.Hashes`), the secp256k1 package (`Ecdsa.Verifies`,
    `Ecdsa.Parses`), the calls into the Go runtime (`Moves`, `Allocates`,
-   `Creates`, `MakesTables`, `Boxes`) and no signature cache. No concrete
-   state meets all of these at once yet.
+   `Creates`, `MakesTables`, `Boxes`) and no signature cache.
    [`execute_served`](../BtcLean/Impl/ISA/RV64/OpCheckSigExecute.lean) joins
    it with OP_CHECKSIG's pops and its boolean push.
-3. **btcd x86-64 needs `KeyRuns`.** The opcode routine is proved from the
-   end of its two pops to its answer in
-   [`checkSig_run`](../BtcLean/Impl/ISA/X86/OpCheckSigRun.lean), with the
-   verify method, the signature parser and the verifier constructor.
-   Open is the link to Execute: the pops, the push of the Boolean and the
-   memory facts of the loop. That link replaces the hypothesis of `agree_keyScript_of_runs`.
-4. Exhibit a state that meets `KeyEntry` on btcd RV64. Then P2PK with an
-   empty signature.
-5. **P2SH on btcd RV64: Step's own work is proved, the scripts are not joined.**
-   [`saveRun`](../BtcLean/Impl/ISA/RV64/ScriptHashSaveRun.lean) goes from the
-   end of the unlocking script to the header of the locking script. It
-   contains the whole call to getStack.
-   [`turnRun`](../BtcLean/Impl/ISA/RV64/ScriptHashTurn.lean) goes from the
-   end of the locking script to the header of the redeem script. It contains
-   CheckErrorCondition, checkScriptParses, growslice and setStack. It needs a
-   true result, a redeem script that parses and at least one item below the
-   result. The Go allocator and growslice are contracts
-   (`MakesTables`, `GrowsList`).
-   Next, run HASH160, the push and EQUAL from the state of `saveRun`, and the
-   redeem script from the state of `turnRun`. The lemmas for the opcode loop
-   fix the script count at two (`Plain`, `PushFields`), so they need the count
-   as a parameter. Start with a redeem script that is one key push and
-   OP_CHECKSIG.
-6. P2SH on the other binaries, then P2WPKH, P2WSH and P2TR on all four.
+3. **btcd x86-64 has the P2PK result.** `agree_keyScript` in
+   [`OpCheckSigAgree`](../BtcLean/Impl/ISA/X86/OpCheckSigAgree.lean)
+   discharges the old hypothesis `KeyRuns`.
+4. P2PK with an empty signature on both btcd binaries.
+5. **P2SH on btcd RV64 is done for one-key and key-hash redeem scripts.**
+   [`arriveRun`](../BtcLean/Impl/ISA/RV64/ScriptHashArrive.lean) runs the
+   pushes, the saved stack, HASH160 and EQUAL, up to the first opcode of the
+   redeem script. [`missRun`](../BtcLean/Impl/ISA/RV64/ScriptHashMiss.lean)
+   covers a redeem script with another hash.
+   [`keyHashRun`](../BtcLean/Impl/ISA/RV64/ScriptHashKeyHashRun.lean) runs
+   DUP, HASH160, the push, EQUALVERIFY and CHECKSIG at script index 2. Limits
+   of `agree_scriptHash` and `agree_scriptHashKeyHash`:
+   * The unlocking script consists of nonempty data pushes and has at most
+     10,000 bytes. There are 2 to 901 pushes for a one-key redeem script and
+     3 to 901 for a key-hash one. An empty signature is open.
+   * The redeem script is one nonempty key push and OP_CHECKSIG, or the
+     25-byte P2PKH script.
+   * The P2SH flag is on and the WITNESS flag is off. For Execute alone,
+     `agree_scriptHashKey` and `agree_executeKeyHash` also allow WITNESS with
+     an empty witness. The constructor theorems do not.
+   * There is no signature cache.
+   * The Go allocator, growslice, the boxed errors, Hash160, the double hash
+     and the secp256k1 package are contracts, listed in
+     [`Services`](../BtcLean/Impl/ISA/RV64/ScriptHashServices.lean). The
+     key-hash theorem adds
+     [`Concats`](../BtcLean/Impl/ISA/RV64/GoConcat.lean) for
+     `runtime.concatstring2`, which builds the EQUALVERIFY error text.
+     [`exists_services`](../BtcLean/Impl/ISA/RV64/GoRuntimeExists.lean) shows
+     that one library and one heap view meet all of these contracts at once.
+   * `HashEntry.later` states the memory facts of the caller for every engine
+     that the constructor may return.
+
+6. **P2WPKH on btcd RV64 is done for two witness items.** Limits of
+   [`agree_witnessKeyHash`](../BtcLean/Impl/ISA/RV64/ProgramSpend.lean):
+   * The witness has exactly two items of at most 520 bytes each. Another
+     number of items and longer items are open.
+   * The 20-byte program is a true stack item. The all-zero program is open.
+   * The P2SH and WITNESS flags are on and CLEANSTACK is off.
+   * The caller passes a hash cache with the right hashes, no signature cache
+     and a nil fetcher.
+   * The contracts of `Services` and `Concats` apply, together with those of
+     `VerifyTools` and `OpCheckSig.WitnessTools`.
+7. **P2WSH on btcd RV64 is done around P2PKH.** Limits of
+   [`agree_witnessScriptHash`](../BtcLean/Impl/ISA/RV64/ScriptProgramSpend.lean),
+   beside those of item 6:
+   * The last witness item is the 25-byte P2PKH script, and its SHA-256 is the
+     program. A wrong script hash and other witness scripts are open.
+   * [`scriptEntered`](../BtcLean/Impl/ISA/RV64/ScriptProgramStart.lean) gets
+     from Execute to the first opcode of any witness script that parses, with
+     at most 1,000 items below it. New witness scripts start there.
+8. P2SH on btcd x86-64 and Core RV64, then P2WPKH and P2WSH on the other
+   three, and P2TR on all four.
 
 ### Commit and verification ledger
 
@@ -194,8 +262,15 @@ the path audit names the generalised lemmas (`ScriptImage`, `AfterHash`,
 `HashCall`, `recordFillWith` and similar) where it named the P2PKH
 forms.
 
-**What did not run on either commit.** GoProof, the btcd replay, the negative
-controls and plain `lake test` are open on both commits. The default
+**What ran on the merge that adds `agree_scriptHash` and
+`agree_scriptHashKeyHash` for btcd on RV64.** The same checks on the merged
+tree. The path audit ran in nine separate parts, because one run of the
+whole file needs more memory than the checkout had. `LoopObjects.of` has
+taken over four steps of `PushReady.pushDataEffects`, so the audit now
+names both.
+
+**What did not run on any of these commits.** GoProof, the btcd replay,
+the negative controls and plain `lake test` are open on all three. The default
 `lake test` run downloads fixtures from mempool.space and
 blockstream.info, which the checkout could not reach. The model replays
 have not run since `e1e706f1`. Human review is open.

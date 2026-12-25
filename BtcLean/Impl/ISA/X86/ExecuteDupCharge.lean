@@ -78,22 +78,22 @@ theorem dupCount (space : PushSpace p (child old) vm main data size (d + 1) slot
 /-- From the reached executeOpcode call on OP_DUP, the actual linked
 dispatch and helper return to Step with the count incremented and
 the same header in both top slots. -/
-theorem OpcodeCall.dup (call : OpcodeCall heap (child old) fs vm (r 14) 118 t)
+theorem OpcodeCall.dup (call : OpcodeCall heap (child old) fs vm g 118 t)
     (charge : n < 201) (bound : d + 1 ≤ 1000) (engine : Allocated p live old vm 440)
-    (env : Setup p live old m) (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (env : Setup p live old m) (ctx : Parsing p live m old g data pk)
     (code : DispatchImages p live old m)
     (helper : Loaded live old m btcdAMD64DupNBase btcdAMD64DupN
       (UserSpan p.executable btcdAMD64DupNBase btcdAMD64DupN.size))
     (deep : DupFrame p live old vm main slots)
-    (space : PushSpace p (child old) vm main (r 0) size (d + 1) slots)
+    (space : PushSpace p (child old) vm main data size (d + 1) slots)
     (free : StackClear live old) (clear : Clear old vm 440)
     (keep : Preserved live old 296 m heap)
-    (room : (readLE m (r 14 + 16) 8).toNat < (dupBase (child old) + 128).toNat)
+    (room : (readLE m (g + 16) 8).toNat < (dupBase (child old) + 128).toNat)
     (tap : readLE heap (vm + 424) 8 = 0) (context : NopContextAt heap vm n)
     (head : SliceAt heap (vm + 288) main (word (d + 1)) (word slots))
     (slice : SliceAt heap (StackPush.slot main d) ptr len cap) :
     Returns p t (fun u =>
-      DupBack heap (child old) fs vm (r 14) main (n + 1) d slots ptr len cap u ∧
+      DupBack heap (child old) fs vm g main (n + 1) d slots ptr len cap u ∧
       readLE u.mem (vm + 376) 8 = word (n + 1)) := by
   obtain ⟨_, _, path, selected⟩ := call.countedWith
     (countedAt (op := 118) charge (by decide) (by decide) (by decide))
