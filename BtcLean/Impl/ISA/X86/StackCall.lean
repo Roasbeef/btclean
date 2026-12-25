@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.X86.NipRun
   Checked claims:
   * The object seen by the callee is the one of the caller.
   * After nipN the routine goes on with the removed item and the other items, or
-    with a script error.
+    with a script error and all items.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -56,6 +56,20 @@ theorem visit (b : StackStage p H L rs sp g depth I start first stk main slots l
     exact b.owned.array) avoid fits
   exact ⟨stage, fun holds => ⟨stage, b.owned.after total.grown, holds, b.mine⟩⟩
 
+/-- The callee changed only its argument slots. -/
+theorem calm (b : StackStage p H L rs sp g depth I start first stk main slots l cost xs m)
+    (at_ : Enters base ret sp g m u) (deep : 8 ≤ depth)
+    (e : GoEffect p writerAssert H (u.regs 4) [(u.regs 4 + 8, n)] more u.mem heap)
+    (avoid : Avoid l [(0, n)] L.top) (fits : n ≤ L.frame) :
+    StackStage p H L rs sp g depth I start first stk main slots l (cost + more) xs heap := by
+  have ⟨total, stage⟩ := b.stage.visit (qs := []) at_ deep e nofun nofun avoid fits
+  have inside : 0 + n ≤ L.top := by unfold Layout.top; omega
+  have clear {a : Word} {k : Nat} (source : Source p H ⟨sp, depth, L.top⟩ m a k) :
+      Clear [(sp, n)] a k := .single (by
+    simpa [word] using b.stage.kept.frame.held.apart source.2.2 inside)
+  exact ⟨stage, b.owned.after total.grown, b.holds.after b.owned total (clear b.owned.source)
+    (clear (b.owned.used b.holds)), b.mine⟩
+
 /-- The routine calls nipN and continues in both cases. -/
 theorem nip (b : StackStage p H L rs sp g depth I start first stk main slots l cost xs m)
     (at_ : Enters btcdAMD64NipNBase ret sp g m u) (needs : StackNeeds p lib H d I start)
@@ -69,7 +83,8 @@ theorem nip (b : StackStage p H L rs sp g depth I start first stk main slots l c
       Served p lib post t)
     (bad : ∀ t, StackMoves.nip i xs = none → Runs ret sp g t →
       StackFault p H (t.regs 7) (t.regs 6) first t.mem →
-      Stage p H L rs sp g depth I start first l (cost + H.charge 24) t.mem → Served p lib post t) :
+      StackStage p H L rs sp g depth I start first stk main slots l (cost + H.charge 24) xs t.mem →
+      Served p lib post t) :
     Served p lib post u := by
   have frame := b.stage.kept.frame
   have hidden := at_.hidden frame (by omega)
@@ -83,7 +98,7 @@ theorem nip (b : StackStage p H L rs sp g depth I start first stk main slots l c
   rcases eq : StackMoves.nip i xs with _ | ⟨x, ys⟩ <;> rw [eq] at out
   · have ⟨fault, e⟩ := out
     exact bad t eq (at_.back back) (fault.before (b.stage.effect.grown.trans hidden.grown))
-      (b.visit (ys := []) at_ (by omega) e avoid fits).1
+      (b.calm at_ (by omega) e avoid fits)
   have ⟨popped, holds, e⟩ := out
   exact good t x ys eq (at_.back back) popped ((b.visit at_ (by omega) e avoid fits).2 holds)
 
