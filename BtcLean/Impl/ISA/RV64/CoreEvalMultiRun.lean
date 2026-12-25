@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.Spend.MultisigCounts
   * `multisigRuns`: the handler has the result of the reference for every
     stack, including the order of all errors. The two forms differ only at
     the end.
+  * `multisigOpcode`: the general script loop can use this fact.
   * The premise about a number of more than four bytes comes from the
     contract of the loop. Core throws an exception there.
 -/
@@ -234,5 +235,9 @@ theorem multisigRuns (verify : Bool) : StackRuns 402 (multiByte verify) := by
   dsimp only at done
   rw [read2] at done
   exact done
+
+/-- The form of the same fact that the loop over the script takes. -/
+theorem multisigOpcode (verify : Bool) : OpcodeRuns 402 (multiByte verify) :=
+  StackRuns.opcode (by cases verify <;> exact id) (multisigRuns verify)
 
 end BtcLean.Impl.ISA.RV64.CoreEval.Multi

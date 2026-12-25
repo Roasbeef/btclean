@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.RV64.CoreGuard
   jump to operator delete.
 
   Checked claims:
-  * `Stage.popCall`: after the call the stack has one element less, and the
+  * `Stage.popCallWith`: after the call the stack has one element less, and the
     slots of the handler are the same.
 -/
 
@@ -35,7 +35,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {post : State → Prop} {r : Nat → Word}
 
 /-- The frame of popstack below the stack pointer of the handler. -/
-def popSlots : List (Word × Nat) :=
+def helperPopSlots : List (Word × Nat) :=
   [(18446744073709551576#64, 8), (18446744073709551592#64, 24)]
 
 /-- The table entry of the stack guard, relative to the function. -/
@@ -54,7 +54,7 @@ private theorem popBody (linked : Linked p m) (room' : Room p 65776 1744 0 sp)
     (apart : DisjointRead (vec + 8#64) 8 head 24)
     (begin_ : readLE m head 8 = a) (stop : readLE m (head + 16#64) 8 = a + word c) :
     CheckedArrives p ⟨coreRV64PopStackBase, r, m⟩ (fun t =>
-      Changes ((vec + 8#64, 8) :: spots sp popSlots) m t.mem ∧
+      Changes ((vec + 8#64, 8) :: spots sp helperPopSlots) m t.mem ∧
       readLE t.mem (vec + 8#64) 8 = head ∧ (∀ j ∈ 2 :: saved, t.regs j = r j) ∧
       if a = 0 then t.pc = back
       else t.pc = HeapService.delete.base ∧ t.regs 1 = back ∧ t.regs 10 = a ∧
@@ -91,7 +91,7 @@ private theorem popBody (linked : Linked p m) (room' : Room p 65776 1744 0 sp)
     StackReads.foreign seen.slotGap, StackReads.foreign seen.gap, StackReads.foreign v8,
     StackReads.foreign v0, StackReads.foreign h0, StackReads.foreign h16, differ, back1, back2,
     begin_, stop, x0.read_store, x16.read_store, guardVec.read_store]
-  have built {x y z w v : Word} : Changes ((vec + 8#64, 8) :: spots sp popSlots) m
+  have built {x y z w v : Word} : Changes ((vec + 8#64, 8) :: spots sp helperPopSlots) m
       (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 m (sp + 18446744073709551608#64) x)
         (sp + 18446744073709551600#64) y) (sp + 18446744073709551592#64) z)
         (sp + 18446744073709551576#64) w) (vec + 8#64) v) := by
@@ -116,13 +116,13 @@ private theorem popBody (linked : Linked p m) (room' : Room p 65776 1744 0 sp)
         by simp [put_apply]⟩
 
 /-- The top element is removed by a call. -/
-theorem Stage.popCall (fixed : EvalFixed p H lib S base start cell E)
+theorem Stage.popCallWith (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine k u.mem n old room last out cap (rows ++ [row]) temp)
     (pc : u.pc = coreRV64PopStackBase) (link : u.regs 1 = back) (even : back.toNat % 2 = 0)
     (at_ : u.regs 10 = E.vec) (hold : EvalHold E u.regs) (regs : Regs vals u.regs)
     (held : ∀ v ∈ vals, v.1 ∈ saved) (small : ∀ b ∈ temp, b.2 < 2 ^ 64)
     (next : ∀ v, v.pc = back → EvalHold E v.regs → Regs vals v.regs →
-      Untouched E popSlots temp u.mem v.mem →
+      Untouched E helperPopSlots temp u.mem v.mem →
       Stage H S base start E mine k v.mem n old room last out cap rows temp →
       Served p lib post v) : Served p lib post u := by
   have readVec : Span p.readable E.vec 24 :=
@@ -135,7 +135,8 @@ theorem Stage.popCall (fixed : EvalFixed p H lib S base start cell E)
       EvalHold E f ∧ Regs vals f :=
     ⟨hold.keep fun j mem => kept j ((by decide : ∀ j ∈ evalKept, j ∈ 2 :: saved) j mem),
       fun v mem => (kept v.1 (List.mem_cons_of_mem _ (held v mem))).trans (regs v mem)⟩
-  refine h.popped (os := popSlots) (Q := fun t => t.pc = back) fixed even held small (by decide)
+  refine h.popped (os := helperPopSlots) (Q := fun t => t.pc = back) fixed even held small
+    (by decide)
     (by decide) ?_ (fun t pc holdT regsT quiet stage => next t pc holdT regsT quiet stage) next
   have guardVec : DisjointRead (E.vec + 8#64) 8 cell 8 :=
     (fixed.ses.away.mono ((vecEnd E).trans fixed.inside)).reads
