@@ -21,18 +21,25 @@ open BtcLean.Impl.ISA.Tokenizer (word OutsideTables)
 
 set_option maxRecDepth 65536
 
-variable {c : Scene} {flags : Script.Flags} {amount link a b v : Word} {n k : Nat}
+variable {c : Scene} {flags : Script.Flags} {amount link purse object a b v : Word} {n k : Nat}
   {t : Word × Array (BitVec 8)} {bytes : List UInt8} {P : Word → Prop}
 
 /-- The registers of NewEngine's caller. The caller gives the output script, the transaction,
 the index of the input, the flags, the cached hashes and the amount. It gives no signature
-cache and no source of other outputs. -/
-def asking (c : Scene) (flags : Script.Flags) (amount link : Word) (j : Nat) : Word :=
+cache. The method table and the object of the source of other outputs are `purse` and
+`object`. -/
+def passing (c : Scene) (flags : Script.Flags) (amount link purse object : Word) (j : Nat) :
+    Word :=
   if j = 1 then link else if j = 2 then root + 200 else if j = 8 then amount
   else if j = 10 then 0x9000 else if j = 11 ∨ j = 12 then word c.pk.length
   else if j = 13 then 0x2000 else if j = 14 then word c.index
   else if j = 15 then (Spend.btcdFlagWord flags).zeroExtend 64
-  else if j = 17 then Scene.cache else if j = 27 then thread else 0
+  else if j = 17 then Scene.cache else if j = 27 then thread
+  else if j = 9 then purse else if j = 18 then object else 0
+
+/-- The registers of a caller that gives no source of other outputs. -/
+abbrev asking (c : Scene) (flags : Script.Flags) (amount link : Word) : Nat → Word :=
+  passing c flags amount link 0 0
 
 /-- A range below the arena is one that the caller relies on. -/
 theorem Low.live (low : Low a n) : Span live a n := low.held.mono fun _ => given_live
@@ -223,9 +230,11 @@ private theorem record (l : c.Fits) :
     (kept_word l (by decide) (by decide)).trans script.2.2⟩
 
 /-- The arguments of NewEngine lead to the selected input. -/
-def entry (l : c.Fits) (flags : Script.Flags) (amount link : Word) :
-    Spend.Entry (DataAccess permissions.readable) c.start root (asking c flags amount link 13)
-      (asking c flags amount link 14) c.index c.body.inputs.val.length c.sig.length where
+def entry (l : c.Fits) (flags : Script.Flags) (amount link : Word) {purse object : Word} :
+    Spend.Entry (DataAccess permissions.readable) c.start root
+      (passing c flags amount link purse object 13)
+      (passing c flags amount link purse object 14) c.index c.body.inputs.val.length
+      c.sig.length where
   slots := 0x1000000
   input := 0x4000
   script := 0xc000
@@ -250,7 +259,8 @@ def entry (l : c.Fits) (flags : Script.Flags) (amount link : Word) :
 
 /-- The record of the input also leads to its witness. -/
 theorem entry_witness (l : c.Fits) :
-    (entry l flags amount link).WitnessFields live c.items.length where
+    (entry l flags amount link (purse := purse) (object := object)).WitnessFields live
+      c.items.length where
   length := field (a := 0x4048) (.inl (by decide)) (by decide) (slice_at l).2.1
   fits := l.items.trans_lt (by decide)
   sizeLive := Low.live (a := 0x2010) (.inl (by decide))

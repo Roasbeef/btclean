@@ -49,7 +49,7 @@ private theorem seat_nat (small : depth ≤ 2 ^ 40) :
 /-- An address in the used part of the arena, below it, or above the stack is not
 in the stack area. -/
 theorem seat_off (small : depth ≤ 2 ^ 40)
-    (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x600000000030 ≤ x.toNat) :
+    (place : x.toNat < 0x4000000 + 8 * 2 ^ 42 ∨ 0x600000000030 ≤ x.toNat) :
     (seat depth).Off x := by
   change depth + 48 ≤ (x - (old - word depth)).toNat
   rw [BitVec.toNat_sub, seat_nat small]
@@ -115,7 +115,7 @@ theorem seat_frame (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
     change 0 + depth ≤ old.toNat
     rw [show old.toNat = 0x600000000000 from rfl]
     omega
-  off x mem := seat_off small ((granted_place mem).1.imp_right (by omega))
+  off x mem := seat_off small (by have := (granted_place mem).1; omega)
   same _ _ := rfl
   safe x mem := seat_safe memory_used (granted_place mem).2
     ((granted_place mem).1.imp_right (by omega))

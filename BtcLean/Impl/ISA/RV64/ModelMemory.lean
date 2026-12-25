@@ -151,11 +151,11 @@ theorem symbol_low (mem : t ∈ code ++ data) : Low t.1 t.2.size := by
 private theorem ordered (l : c.Fits) : Segment.ordered 0x4040 c.witness = true := by
   have := l.items
   have := l.size
-  have total : c.sums.length = 96 := by simp [Scene.sums, Sha256.sha256d_length]
+  have total := c.sums_length
   simp only [Scene.witness, Segment.ordered, Spend.TxFixture.slots, Spend.TxFixture.pool,
     Segment.image, List.size_toArray, List.length_map, total, Scene.table, Scene.cache,
-    Scene.store, Bool.and_eq_true, decide_eq_true_eq, BitVec.reduceToNat]
-  exact ⟨by omega, by omega, by omega, by omega, trivial⟩
+    Scene.purse, Scene.store, Bool.and_eq_true, decide_eq_true_eq, BitVec.reduceToNat]
+  exact ⟨by omega, by omega, by omega, by omega, by omega, trivial⟩
 
 /-- The bytes of the witness. -/
 theorem witness_at (l : c.Fits) (mem : seg ∈ c.witness) (j : Nat) (lt : j < seg.size) :
@@ -169,7 +169,7 @@ theorem start_plain (l : c.Fits) (low : x.toNat < 0x800000000000) (away : ¬Slic
   have := x.isLt
   unfold Slice at away
   simp only [Scene.witness, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl
+  rcases mem with rfl | rfl | rfl | rfl | rfl
   · change 24 ≤ (x - 0x4040).toNat
     rw [BitVec.toNat_sub, show (0x4040 : Word).toNat = 0x4040 from rfl]
     omega
@@ -177,10 +177,13 @@ theorem start_plain (l : c.Fits) (low : x.toNat < 0x800000000000) (away : ¬Slic
     change 8 * (3 * c.items.length) ≤ (x - Scene.table).toNat
     rw [BitVec.toNat_sub, show Scene.table.toNat = 0x800000000000 from rfl]
     omega
-  · have total : (c.sums.map UInt8.toBitVec).toArray.size = 96 := by
-      simp [Scene.sums, Sha256.sha256d_length]
+  · have total : (c.sums.map UInt8.toBitVec).toArray.size = 256 := by
+      rw [List.size_toArray, List.length_map, c.sums_length]
     change (c.sums.map UInt8.toBitVec).toArray.size ≤ (x - Scene.cache).toNat
     rw [total, BitVec.toNat_sub, show Scene.cache.toNat = 0x800000010000 from rfl]
+    omega
+  · change 8 * 8 ≤ (x - Scene.purse).toNat
+    rw [BitVec.toNat_sub, show Scene.purse.toNat = 0x800000018000 from rfl]
     omega
   have := l.size
   change (c.items.flatten.map UInt8.toBitVec).toArray.size ≤ (x - Scene.store).toNat

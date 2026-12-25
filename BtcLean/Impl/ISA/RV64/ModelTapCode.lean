@@ -75,7 +75,7 @@ theorem taproot_hash (l : c.Fits) (deep : 0x1000 ≤ depth) (small : arena.stric
   makes := Runtime.makes usable
   buffer := Runtime.collects usable (by omega) small word
   sha := (Runtime.sha usable word).toShaCalls
-  wire := Runtime.wire
+  wire := Runtime.wire.runs
   deep := deep
 
 /-- The runtime and the code of the check of a signature under BIP341. -/
