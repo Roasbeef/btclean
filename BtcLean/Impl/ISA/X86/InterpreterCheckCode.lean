@@ -39,7 +39,8 @@ theorem low_half (m : Memory) (a : Word) :
   by_cases small : i < 32 <;> simp (disch := omega)
 
 /-- The arguments are loaded and pushed. -/
-private theorem checkPass {data stop flags err version checker span : Word} (linked : Linked p m)
+private theorem checkPass {data stop flags err version checker exec span : Word}
+    (linked : Linked p m)
     (room : StackRoom p 65760 1856 0 sp) (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (span_ : r 0 = span) (start : r 1 = out)
     (h48 : out + (span + 18446744073709551568#64) = head)
@@ -47,7 +48,7 @@ private theorem checkPass {data stop flags err version checker span : Word} (lin
     (dataAt : readLE m (sp + 88#64) 8 = data) (stopAt : readLE m (sp + 144#64) 8 = stop)
     (flagsAt : readLE m (sp + 104#64) 4 = flags) (errAt : readLE m (sp + 152#64) 8 = err)
     (versionAt : readLE m (sp + 168#64) 4 = version)
-    (checkerAt : readLE m (sp + 72#64) 8 = checker) :
+    (checkerAt : readLE m (sp + 72#64) 8 = checker) (execAt : readLE m (sp + 80#64) 8 = exec) :
     CheckedArrives p ⟨evalEntry + 13627, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes (spots sp checkSlots) m heap ∧
       Calling (sp - 32#64) fs r heap coreAMD64EvalCheckSigBase (evalEntry + 13704) t ∧
@@ -56,12 +57,12 @@ private theorem checkPass {data stop flags err version checker span : Word} (lin
       readLE t.mem (sp - 32#64) 8 = checker ∧
       readLE t.mem (sp - 24#64) 4 = (version.truncate 32).zeroExtend 64 ∧
       readLE t.mem (sp - 16#64) 8 = err ∧
-      readLE t.mem (sp - 8#64) 8 = sp + 178#64) := by
+      readLE t.mem (sp - 8#64) 8 = sp + 178#64 ∧ t.regs 8 = exec) := by
   have ex := (linked.piece .check).2
   replace linked := (linked.piece .check).1
   simp only [Piece.image] at linked ex
   rw [show evalEntry + 13627 = Piece.check.base + 0 by decide]
-  x86_steps 2 linked ex room [top, frame, span_, start, h48, h24, stopAt, flagsAt]
+  x86_steps 2 linked ex room [top, frame, span_, start, h48, h24, stopAt, flagsAt, execAt]
   x86_block linked
   x86_norm [top, frame, errAt, versionAt]
   refine ⟨room.load _ 4 (by decide), ⟨room.load _ 8 (by decide), room.store _ 8 (by decide)⟩,
@@ -80,7 +81,7 @@ private theorem checkPass {data stop flags err version checker span : Word} (lin
       (BitVec.zeroExtend 64 (BitVec.truncate 32 version))) (sp + 18446744073709551584#64)
       checker) := by spot_changes
   refine ⟨by dsimp only; decide, _, .refl, _, built, ⟨by dsimp only; decide, rfl, ?_, ?_, ?_⟩,
-    rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_⟩
+    rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, rfl⟩
   · rw [below]
     rfl
   · rw [below]
@@ -93,7 +94,7 @@ private theorem checkPass {data stop flags err version checker span : Word} (lin
   · x86_norm [top]
 
 /-- The two operands are found and passed on. -/
-theorem checkEnter {data stop flags err version checker : Word} (linked : Linked p m)
+theorem checkEnter {data stop flags err version checker exec : Word} (linked : Linked p m)
     (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
@@ -102,7 +103,7 @@ theorem checkEnter {data stop flags err version checker : Word} (linked : Linked
     (dataAt : readLE m (sp + 88#64) 8 = data) (stopAt : readLE m (sp + 144#64) 8 = stop)
     (flagsAt : readLE m (sp + 104#64) 4 = flags)
     (errAt : readLE m (sp + 152#64) 8 = err) (versionAt : readLE m (sp + 168#64) 4 = version)
-    (checkerAt : readLE m (sp + 72#64) 8 = checker) :
+    (checkerAt : readLE m (sp + 72#64) 8 = checker) (execAt : readLE m (sp + 80#64) 8 = exec) :
     CheckedArrives p ⟨evalEntry + 3420, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes (spots sp checkSlots) m heap ∧
       Calling (sp - 32#64) fs r heap coreAMD64EvalCheckSigBase (evalEntry + 13704) t ∧
@@ -111,7 +112,7 @@ theorem checkEnter {data stop flags err version checker : Word} (linked : Linked
       readLE t.mem (sp - 32#64) 8 = checker ∧
       readLE t.mem (sp - 24#64) 4 = (version.truncate 32).zeroExtend 64 ∧
       readLE t.mem (sp - 16#64) 8 = err ∧
-      readLE t.mem (sp - 8#64) 8 = sp + 178#64) := by
+      readLE t.mem (sp - 8#64) 8 = sp + 178#64 ∧ t.regs 8 = exec) := by
   have full := linked
   have ex := (linked.piece .equal).2
   replace linked := (linked.piece .equal).1
@@ -147,7 +148,7 @@ theorem checkEnter {data stop flags err version checker : Word} (linked : Linked
     topQ frameQ spanQ startQ h48 h24 ((cell _ _ (by decide)).trans dataAt)
     ((cell _ _ (by decide)).trans stopAt) ((cell _ _ (by decide)).trans flagsAt)
     ((cell _ _ (by decide)).trans errAt) ((cell _ _ (by decide)).trans versionAt)
-    ((cell _ _ (by decide)).trans checkerAt)
+    ((cell _ _ (by decide)).trans checkerAt) ((cell _ _ (by decide)).trans execAt)
   simp only [BitVec.sub_eq_add_neg, BitVec.reduceNeg] at rest call
   refine ⟨user, t, path, heap, ?_, ?_, rest⟩
   · refine Changes.trans (StackBlock.spots_mono wrote ?_) keep
@@ -159,7 +160,6 @@ theorem checkEnter {data stop flags err version checker : Word} (linked : Linked
 theorem checkReturned {returned : Bool} (linked : Linked p m)
     (room : StackRoom p 65760 1856 0 sp) (top : r 4 = sp - 32#64) (frame : r 5 = sp + 1840#64)
     (answer : (r 0).truncate 8 = if returned then 1#8 else 0#8)
-    (zero : returned = false → (r 0).truncate 32 = 0#32)
     (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi) :
     CheckedArrives p ⟨evalEntry + 13704, r, f, m, fs⟩ (fun t =>
       if returned then t.pc = evalEntry + 13719 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧
@@ -171,14 +171,14 @@ theorem checkReturned {returned : Bool} (linked : Linked p m)
   rw [show evalEntry + 13704 = Piece.check.base + 77 by decide]
   cases returned
   · simp only [Bool.false_eq_true, ↓reduceIte] at answer ⊢
-    have low : BitVec.zeroExtend 64 (BitVec.truncate 32 (r 0)) = 0#64 := by
-      rw [zero rfl]
-      rfl
     have test : (BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.signExtend 64 0#8)) ==
         0#64) = true := by decide
-    x86_steps 2 linked ex room [top, frame, low, alt, altEnd, answer, test, ↓reduceIte]
-    exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, rfl, rfl,
-      rfl, rfl⟩
+    x86_steps 2 linked ex room [top, frame, alt, altEnd, answer, test, ↓reduceIte]
+    refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, rfl, rfl,
+      ?_, rfl⟩
+    simp only [put_apply, show (14 : Nat) ≠ 15 by decide, show (14 : Nat) ≠ 13 by decide,
+      show (14 : Nat) ≠ 4 by decide, ↓reduceIte]
+    bv_decide
   · simp only [↓reduceIte] at answer ⊢
     have test : (BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.signExtend 64 1#8)) ==
         0#64) = false := by decide
