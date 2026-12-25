@@ -156,8 +156,8 @@ theorem Between.altGrow (fixed : EvalFixed p H lib S base start cell E) (exec : 
   have size : 24 * grown L.altRows.length ≠ 0 := by unfold grown; omega
   have keep := trail.keeps
   rw [ranges] at keep
-  refine h.withAlt fixed exec keep (fun r mem => ?_) (by decide) fits stack evenA ?_ ?_ (work.perm ?_)
-    ⟨_, before.trans trail ?_, ?_⟩
+  refine h.withAlt fixed exec keep (fun r mem => ?_) (by decide) fits stack evenA ?_ ?_
+    (work.perm ?_) ⟨_, before.trans trail ?_, ?_⟩
   · exact (List.mem_append.mp mem).imp_right fun mem =>
       ⟨r, List.mem_append_left _ (outer r mem), .refl⟩
   · intro r mem

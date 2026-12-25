@@ -291,7 +291,7 @@ private theorem appendFill {r : Nat → Word} (fixed : EvalFixed p H lib S base 
 theorem Stage.append (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows temp)
     (source : Item p H S E u.mem out cap item t c bytes) (short : bytes.length ≤ 520)
-    (few : rows.length ≤ 1000) (slots : SpillSlots E item os spill)
+    (few : rows.length ≤ 1024) (slots : SpillSlots E item os spill)
     (code : AppendCode p E out cap rows.length item t bytes.length u ask copied grew os spill one
       two three Fin)
     (next : Appended p H lib post Fin S base start E mine temp os k n old room last out cap rows
