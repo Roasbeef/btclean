@@ -108,7 +108,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
     (top : u.regs 4 = C.sp) (frame : u.regs 5 = C.sp + 144#64) (script : u.regs 14 = C.script)
     (next : ∀ v out cap rows, v.pc = executeEntry + 803 → v.fsBase = fs →
       v.directionFlag = false → v.regs 4 = C.sp + 18446744073709551600#64 →
-      v.regs 5 = C.sp + 144#64 → 
+      v.regs 5 = C.sp + 144#64 →
       (v.regs 0).truncate 8 = (verdictWord result).truncate 8 →
       readLE v.mem C.err 4 = statusOf result →
       (∀ stack, result = .ok stack → stackItems rows = stack) →

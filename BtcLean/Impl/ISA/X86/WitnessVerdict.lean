@@ -1,0 +1,145 @@
+import BtcLean.Impl.ISA.Spend.SimpleLength
+import BtcLean.Impl.ISA.Spend.WitnessRules
+import BtcLean.Impl.ISA.X86.ScriptHashSpend
+import BtcLean.Impl.ISA.X86.WitnessRun
+
+/-!
+  # The verdict of VerifyWitnessProgram for version 0 on x86-64
+
+  VerifyWitnessProgram has one proof for each size of the program. Here they
+  give the reference verdict for the whole call.
+
+  Checked claims:
+  * For a program of 20 bytes the function has the reference verdict for every
+    witness.
+  * For a program of 32 bytes it has the reference verdict if the script with
+    the committed hash is simple.
+  * For every other size it reports the wrong length.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Witness
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.Spend (SimpleScript)
+open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
+open BtcLean.Impl.ISA.X86.Interpreter hiding Linked
+open BtcLean.Impl.ISA.X86.ScriptHash (VerifyCall VerifySpend)
+open BtcLean.Script (SpendContext SpendError payToWitnessKeyHashScript verifyWitnessProgram)
+open BtcLean.Secp256k1 (Point)
+
+/-- The witness of the input and the data for its signature hash. -/
+structure WitnessSpend (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
+    (R : VerifyCall) (table tx cache src : Word) (rows : List StackRow) (ctx : SpendContext) :
+    Prop where
+  /-- The checker and all objects behind it. -/
+  spend : Spending p H S base R.checker table tx cache ctx .witnessV0
+  /-- The vector of the witness items. -/
+  input : WitnessInput p H S base R.witness src rows
+  /-- The items, the first one at the lowest address. -/
+  items : rows.map StackRow.bytes = R.items
+
+variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
+  {fs table tx cache src : Word} {R : VerifyCall} {rows : List StackRow} {ctx : SpendContext}
+  {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+  {program : List UInt8} {witness : List (List UInt8)} {wrapped : Bool} {n : Nat}
+
+/-- An EvalScript call for version 0 with the same checker and flags. -/
+theorem WitnessSpend.eval (h : WitnessSpend p H S base R table tx cache src rows ctx)
+    (main : VerifySpend p H S base R table tx cache ctx flags) (E : EvalCall)
+    (checker : E.checker = R.checker) (same : E.flags = Eval.Consensus.argument flags)
+    (version : E.version = versionWord .witnessV0) :
+    EvalSpend p H S base E table tx cache ctx flags .witnessV0 :=
+  ⟨checker ▸ h.spend, main.entry, main.entryRead, main.entryOwn, main.entryAway, same, .inr rfl,
+    version⟩
+
+/-- The stack of the script has the witness items in reverse order. -/
+theorem WitnessSpend.stack (h : WitnessSpend p H S base R table tx cache src rows ctx) :
+    stackItems rows = R.items.reverse := congrArg List.reverse h.items
+
+/-- There is one row for each item. -/
+theorem WitnessSpend.count (h : WitnessSpend p H S base R table tx cache src rows ctx) :
+    rows.length = R.items.length := by rw [← h.items, List.length_map]
+
+/-- The rule for a program of 20 bytes. -/
+theorem keyRule_eq (size : program.length = 20) :
+    verifyWitnessProgram flags ctx witness 0 program wrapped =
+      keyRule witness.reverse (Script.eval flags .witnessV0 (ctx.signatureChecker none none) 0
+        (payToWitnessKeyHashScript program) witness.reverse) := by
+  rw [verifyWitnessProgram, ite_eq_left rfl, ite_eq_right (by omega), ite_eq_left size, keyRule,
+    List.length_reverse, itemsRule_eq]
+
+/-- The result of the script on the witness items below it. -/
+def witnessResult (flags : Script.Flags) (ctx : SpendContext) :
+    List (List UInt8) → Except Script.ScriptError (List (List UInt8))
+  | [] => .ok []
+  | code :: rest => Script.eval flags .witnessV0 (ctx.signatureChecker none none) 0 code rest
+
+/-- The rule for a program of 32 bytes. -/
+theorem scriptRule_eq (size : program.length = 32) :
+    verifyWitnessProgram flags ctx witness 0 program wrapped =
+      scriptRule program witness.reverse (witnessResult flags ctx witness.reverse) := by
+  rw [verifyWitnessProgram, ite_eq_left rfl, ite_eq_left size]
+  rcases List.eq_nil_or_concat witness with rfl | ⟨init, code, rfl⟩
+  · rfl
+  · simp only [List.concat_eq_append, List.getLast?_append, List.getLast?_singleton,
+      Option.some_or, List.dropLast_concat, List.reverse_append, List.reverse_singleton,
+      List.singleton_append, scriptRule, witnessResult, itemsRule_eq]
+
+/-- P2WPKH. VerifyWitnessProgram has the verdict of the reference rule for
+every witness. -/
+theorem runs_keyHash (services : Services p H lib S base encode pair)
+    (main : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : WitnessSpend p H S base R table tx cache src rows ctx)
+    (size : program.length = 20) :
+    ProgramRuns p H lib S base fs program R.flags R.checker R.witness (23 * 5 + 3)
+      (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
+  intro C mine k u post hash flags' checker setting entry next
+  subst hash
+  rw [keyRule_eq size] at next
+  refine programKeyHash (cost := 23 * 5) setting size (fun two => ?_) spend.input spend.stack entry
+    next
+  rw [flags', checker, main.flagsArg]
+  exact evalRuns_simple (lib := lib) (fs := fs) (checker := R.checker) services (spend.eval main)
+    (Spend.keyHashScript_simple size) (items := R.items.reverse) (by rw [two]; decide) 0
+
+/-- P2WSH. VerifyWitnessProgram has the verdict of the reference rule for
+every witness whose script is simple. Only a script with the committed hash
+matters. -/
+theorem runs_scriptHash (services : Services p H lib S base encode pair)
+    (main : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : WitnessSpend p H S base R table tx cache src rows ctx)
+    (size : program.length = 32) (few : R.items.length ≤ 1001)
+    (simple : ∀ code, R.items.getLast? = some code → Sha256.sha256 code = program →
+      code.length ≤ 10000 ∧ SimpleScript n code) :
+    ProgramRuns p H lib S base fs program R.flags R.checker R.witness
+      (23 * n + R.items.length + 1) (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
+  intro C mine k u post hash flags' checker setting entry next
+  subst hash
+  rw [scriptRule_eq size] at next
+  rw [← spend.count, ← Nat.add_assoc, ← Nat.add_assoc] at entry
+  refine programScriptHash (cost := 23 * n) setting services.sha size (fun code rest eq same => ?_)
+    spend.input spend.stack entry next
+  have last : R.items.getLast? = some code := by
+    rw [← List.reverse_reverse R.items, eq, List.reverse_cons, List.getLast?_append]
+    rfl
+  obtain ⟨short, simple⟩ := simple code last same
+  have total := congrArg List.length eq
+  rw [List.length_reverse, List.length_cons] at total
+  refine ⟨short, ?_⟩
+  rw [eq, flags', checker, main.flagsArg]
+  exact evalRuns_simple (lib := lib) (fs := fs) (checker := R.checker) services (spend.eval main)
+    simple (items := rest) (by omega) 0
+
+/-- A program of another size is an error. -/
+theorem runs_wrongSize (spend : WitnessSpend p H S base R table tx cache src rows ctx)
+    (other : program.length ≠ 20) (other' : program.length ≠ 32) :
+    ProgramRuns p H lib S base fs program R.flags R.checker R.witness 0
+      (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
+  intro C mine k u post hash flags' checker setting entry next
+  subst hash
+  refine programWrongSize setting spend.input entry other other' ?_
+  rwa [verifyWitnessProgram, ite_eq_left rfl, ite_eq_right other', ite_eq_right other] at next
+
+end BtcLean.Impl.ISA.X86.Witness
