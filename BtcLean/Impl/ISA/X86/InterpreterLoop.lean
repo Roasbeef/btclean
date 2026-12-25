@@ -163,7 +163,7 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
       (rest ≠ [] → ∀ v L, EvalSite fs E (evalEntry + 490) v →
         Between H S base start E mine (j + k) v.mem s L → Served p lib post v) ∧
       Stepped p H lib post S base start fs E mine (j + k) pos (.ok s) := by
-  induction covered with
+  induction covered using Budgeted.rule with
   | @done k =>
     intro E pos s around exec drop inside cursor counted numbers next
     have all : pos = E.code.length := by
