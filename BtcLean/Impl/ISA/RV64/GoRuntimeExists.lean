@@ -15,12 +15,13 @@ open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages
 
-/-- Permissions that execute the text of the binary and write everything
-else. -/
+/-- Permissions that execute the text of the binary and write only the arena
+and the memory above it. So the code cannot change the records of the
+runtime. -/
 def access : Permissions where
   executable x := x.toNat < 0xa00000
   readable _ := True
-  writable x := 0xa00000 ≤ x.toNat
+  writable x := 0x10000100 ≤ x.toNat
   protectedCode _ low high := by omega
 
 /-- An arena of 8 MiB above the data of the binary. The two cells have their
@@ -39,11 +40,14 @@ def arena : GoBump writerAssert where
   order := by decide
   stop := by decide
 
-private theorem usable : Usable access arena :=
-  ⟨fun _ _ => trivial, fun x low _ => ⟨trivial, by
-    change 0x10000100 ≤ x.toNat at low
-    change 0xa00000 ≤ x.toNat
-    omega⟩⟩
+/-- The runtime can use the arena. -/
+theorem usable : Usable access arena := by
+  refine ⟨fun _ _ => trivial, fun _ low _ => ⟨trivial, low⟩, fun x mine => ?_⟩
+  change ¬0x10000100 ≤ x.toNat
+  have order := arena.order
+  have cell : arena.table.toNat + 32 ≤ 0x10000100 := by decide
+  unfold GoBump.Record at mine
+  omega
 
 private theorem texts : ∀ t ∈ Digest.codeParts,
     t.1.toNat % 2 = 0 ∧ t.1.toNat + t.2.size ≤ 0xa00000 := by

@@ -28,7 +28,7 @@ variable {p : Permissions} {m : Memory} {fs sp cur a b out stop err guard back :
 
 /-- The test starts with the first element. -/
 theorem checkStart (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
-    (frame : r 5 = sp + 144#64) (end_ : r 0 = out + word (24 * n)) (some : n ≠ 0) (few : n ≤ 1365)
+    (frame : r 5 = sp + 144#64) (end_ : r 0 = out + word (24 * n)) (some : n ≠ 0) (few : n ≤ 2048)
     (version : readLE m (sp + 36#64) 4 = 1) (first : readLE m (sp + 16#64) 8 = out)
     (last : readLE m (sp + 40#64) 8 = out + word (24 * n)) :
     CheckedArrives p ⟨executeEntry + 320, r, f, m, fs⟩ (fun t =>

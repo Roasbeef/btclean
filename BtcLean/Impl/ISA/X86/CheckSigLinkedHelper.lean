@@ -50,7 +50,8 @@ theorem digestCall (sha : lib.Covers (CoreSha.library p)) (ses : Session p H lib
   cases version with
   | base =>
     obtain rfl := Option.some.inj hash
-    exact legacyDigest sha ses frame inside above spend.transaction spend.valid spend.one spend.oneRange
+    exact legacyDigest sha ses frame inside above spend.transaction spend.valid spend.one
+      spend.oneRange
   | witnessV0 =>
     obtain rfl := Option.some.inj hash
     have object := spend.object

@@ -77,7 +77,7 @@ structure CopyDone (C : ProgramCall) (fs src : Word) (n : Nat) (u : State) : Pro
   items : u.regs 14 = src
 
 /-- The bytes are copied and the size is stored. -/
-private theorem copyBytes (world : ProgramSetting p H lib S base fs C)
+private theorem copyBytes (world : ProgramSetting p H lib S base start fs C)
     (at_ : CopySite C fs src q a n cap code.length u)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.empty
       (scriptBlocks q cap))
@@ -172,7 +172,7 @@ private theorem copyBytes (world : ProgramSetting p H lib S base fs C)
         (by simp) (by simp) empty_clear.fits
 
 /-- The last witness item is copied into a local object. -/
-theorem programCopy (world : ProgramSetting p H lib S base fs C)
+theorem programCopy (world : ProgramSetting p H lib S base start fs C)
     (input : RowsInput H p.readable S base src rows) (last : n < rows.length)
     (count : rows.length = n + 1) (kind : ProgramKind C src rows.length u)
     (site : ProgramSite C fs (programEntry + 368) u)
@@ -237,8 +237,8 @@ theorem programCopy (world : ProgramSetting p H lib S base fs C)
     have h2 : FrameState H S base start programShape C.sp C.rest mine (k + 1) heap
         ((32#64, 8, word rows[n].bytes.length) :: C.empty) [] :=
       { h1 with cells := List.forall_mem_cons.mpr ⟨size, h1.cells⟩ }
-    refine (h2.call fixed above call).request fixed above call dfT (by decide) r7 (by omega) small
-      fun v at_ some h3 => ?_
+    refine (h2.call fixed above call).request fixed above call dfT (by decide) r7 (by omega)
+      (small.trans (by decide)) fun v at_ some h3 => ?_
     obtain ⟨pcU, r', f', m', fsV⟩ := v
     obtain ⟨pcV, topV, kept, tlsV, dfV⟩ := at_
     dsimp only at *

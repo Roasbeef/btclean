@@ -21,6 +21,7 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
+open BtcLean.Impl.ISA.X86.ScriptHash (lowByte_eq lowByte_move)
 open StackBlock (spots)
 
 /-- The registers during the release. -/
@@ -39,8 +40,8 @@ structure FreeSite (C : ExecuteCall) (fs out stop value pc : Word) (v : State) :
   stop : v.regs 12 = stop
   /-- The start of the elements. -/
   first : v.regs 14 = out
-  /-- The result. -/
-  value : v.regs 15 = value
+  /-- The result is one byte. -/
+  value : (v.regs 15).truncate 8 = value.truncate 8
 
 /-- The state of the caller after ExecuteWitnessScript. -/
 structure ExecuteDone (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
@@ -48,8 +49,8 @@ structure ExecuteDone (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
     (value status : Word) (v : State) : Prop where
   /-- The return. -/
   site : CallSite (C.sp + 160#64) fs C.g C.back v
-  /-- The return value. -/
-  value : v.regs 0 = value
+  /-- The return value, which is one byte. -/
+  value : (v.regs 0).truncate 8 = value.truncate 8
   /-- The status word. -/
   status : readLE v.mem C.err 4 = status
   /-- The storage. -/
@@ -76,7 +77,6 @@ theorem freeing_clear {a : Word} : Clearance executeShape (C.freeing a) := by
 /-- The epilogue in terms of the caller's state. -/
 private theorem leaves (world : ExecuteSetting p H lib S base start fs C)
     (site : FreeSite C fs out stop value (executeEntry + 481) u)
-    (low : (value.truncate 32).zeroExtend 64 = value)
     (state : FrameState H S base start executeShape C.sp C.rest mine k u.mem (C.freeing a) [])
     (code : readLE u.mem C.err 4 = status)
     (next : ∀ v, ExecuteDone p H S base start fs C mine k value status v → Served p lib post v) :
@@ -98,14 +98,14 @@ private theorem leaves (world : ExecuteSetting p H lib S base start fs C)
     (at_ 152#64 _ (by simp [ExecuteCall.cells])) world.user
   obtain ⟨news, trail, -⟩ := state.trail
   exact .code path (next t ⟨⟨pcT, topT, keptT, tlsT, path.direction.trans df⟩,
-    by rw [valueT, r15, low], memT.symm ▸ code, memT.symm ▸ state.work,
+    by rw [valueT, lowByte_move, r15], memT.symm ▸ code, memT.symm ▸ state.work,
     news, memT.symm ▸ trail⟩)
 
 /-- The outer block goes back if there is one. -/
 private theorem freesOuter (world : ExecuteSetting p H lib S base start fs C)
     (site : FreeSite C fs out stop value (executeEntry + 461) u)
-    (low : (value.truncate 32).zeroExtend 64 = value) (null : cap = 0 ↔ out = 0)
-    (small : cap ≤ 1365)
+    (null : cap = 0 ↔ out = 0)
+    (small : cap ≤ 2048)
     (state : FrameState H S base start executeShape C.sp C.rest mine k u.mem
       (C.freeing (out + word (24 * cap))) (scriptBlocks out (24 * cap)))
     (code : readLE u.mem C.err 4 = status)
@@ -124,7 +124,7 @@ private theorem freesOuter (world : ExecuteSetting p H lib S base start fs C)
     obtain ⟨pcT, tlsT, regs, same⟩ := rest
     have zero : 24 * cap = 0 := by rw [null.mpr none]
     refine .code path (leaves world ⟨pcT, tlsT, path.direction.trans df, (regs 4).trans top,
-      (regs 5).trans frame, (regs 12).trans r12, (regs 14).trans r14, (regs 15).trans r15⟩ low
+      (regs 5).trans frame, (regs 12).trans r12, (regs 14).trans r14, lowByte_eq (regs 15) r15⟩
       (a := out + word (24 * cap)) (same.symm ▸ ?_) (same.symm ▸ code) next)
     rw [zero] at state ⊢
     exact state
@@ -144,14 +144,14 @@ private theorem freesOuter (world : ExecuteSetting p H lib S base start fs C)
       r7 r6 (by omega) fun v siteV keep stateV => ?_)
     have kept := calleeSaved_all.mp siteV.kept
     exact leaves world ⟨siteV.pc, siteV.tls, siteV.direction, siteV.top, kept.2.1.trans frame,
-      kept.2.2.1.trans r12, kept.2.2.2.2.1.trans r14, kept.2.2.2.2.2.trans r15⟩ low stateV
+      kept.2.2.1.trans r12, kept.2.2.2.2.1.trans r14, lowByte_eq kept.2.2.2.2.2 r15⟩ stateV
       ((s1.caller (rs := [(out, 24 * cap)]) (os := callSlots) fixed keep (by simp) fixed.calls
         errIn).trans code1) next
 
 /-- After one element comes the next one or the outer block. -/
 private theorem freesNext (world : ExecuteSetting p H lib S base start fs C)
     (site : FreeSite C fs out (out + word (24 * (i + 1 + rows.length))) value (executeEntry + 452)
-      u) (cur : u.regs 3 = out + word (24 * i)) (bound : i + 1 + rows.length ≤ 1365)
+      u) (cur : u.regs 3 = out + word (24 * i)) (bound : i + 1 + rows.length ≤ 2048)
     (h : RowsLeft H S base start executeShape C.sp C.rest mine k u.mem
       (C.freeing stop) (out + word (24 * i) + 24#64) rows others)
     (code : readLE u.mem C.err 4 = status)
@@ -175,7 +175,7 @@ private theorem freesNext (world : ExecuteSetting p H lib S base start fs C)
       (out + word (24 * (i + 1 + rows.length))) value pc t :=
     ⟨at_, tlsT, path.direction.trans df, (regs 4 (by decide)).trans top,
       (regs 5 (by decide)).trans frame, (regs 12 (by decide)).trans r12,
-      (regs 14 (by decide)).trans r14, (regs 15 (by decide)).trans r15⟩
+      (regs 14 (by decide)).trans r14, lowByte_eq (regs 15 (by decide)) r15⟩
   have test : (out + word (24 * (i + 1 + rows.length)) = out + word (24 * i) + 24#64) ↔
       rows = [] := by
     rw [step, BitVec.add_right_inj, ← BitVec.toNat_inj, Counts.value (by omega),
@@ -193,7 +193,7 @@ private theorem freesNext (world : ExecuteSetting p H lib S base start fs C)
 /-- The elements from the present one on go back. -/
 private theorem freesRows (world : ExecuteSetting p H lib S base start fs C)
     (site : FreeSite C fs out (out + word (24 * (i + rows.length))) value (executeEntry + 432) u)
-    (cur : u.regs 3 = out + word (24 * i)) (some : rows ≠ []) (bound : i + rows.length ≤ 1365)
+    (cur : u.regs 3 = out + word (24 * i)) (some : rows ≠ []) (bound : i + rows.length ≤ 2048)
     (h : RowsLeft H S base start executeShape C.sp C.rest mine k u.mem
       (C.freeing stop) (out + word (24 * i)) rows others)
     (code : readLE u.mem C.err 4 = status)
@@ -244,7 +244,7 @@ private theorem freesRows (world : ExecuteSetting p H lib S base start fs C)
         rfl
       refine rest t ⟨pcT, tlsT, path.direction.trans df, (regs 4 (by decide)).trans top,
         (regs 5 (by decide)).trans frame, (regs 12 (by decide)).trans r12,
-        (regs 14 (by decide)).trans r14, (regs 15 (by decide)).trans r15⟩
+        (regs 14 (by decide)).trans r14, lowByte_eq (regs 15 (by decide)) r15⟩
         ((regs 3 (by decide)).trans cur) ?_ (same.symm ▸ code)
       rw [same]
       refine h.pop (rs := []) (os := []) fixed .refl (by simp) (by simp [FrameShape.Fits]) ?_
@@ -257,14 +257,13 @@ private theorem freesRows (world : ExecuteSetting p H lib S base start fs C)
         (path.direction.trans df) (by decide) r7 r6 fun v siteV same left => ?_
       have kept := calleeSaved_all.mp siteV.kept
       exact rest v ⟨siteV.pc, siteV.tls, siteV.direction, siteV.top, kept.2.1.trans frame,
-        kept.2.2.1.trans r12, kept.2.2.2.2.1.trans r14, kept.2.2.2.2.2.trans r15⟩
+        kept.2.2.1.trans r12, kept.2.2.2.2.1.trans r14, lowByte_eq kept.2.2.2.2.2 r15⟩
         (kept.1.trans cur) left ((same (C.err, 4) (by simp [ExecuteCall.rest])).trans code)
 
 /-- All elements and the outer block go back, and the function returns. -/
 theorem executeRelease (world : ExecuteSetting p H lib S base start fs C)
     (site : FreeSite C fs out (out + word (24 * rows.length)) value
       (executeEntry + (if rows = [] then 461 else 421)) u)
-    (low : (value.truncate 32).zeroExtend 64 = value)
     (h : ExecuteStage H S base start C mine k u.mem C.cells out cap rows)
     (code : readLE u.mem C.err 4 = status)
     (next : ∀ v, ExecuteDone p H S base start fs C mine k value status v → Served p lib post v) :
@@ -280,7 +279,7 @@ theorem executeRelease (world : ExecuteSetting p H lib S base start fs C)
     { h.state.perm List.perm_append_comm with cells := cells }
   by_cases none : rows = []
   · subst none
-    exact freesOuter world (by simpa using site) low h.stack.null small state code next
+    exact freesOuter world (by simpa using site) h.stack.null small state code next
   · simp only [none, ↓reduceIte] at site
     have linked := world.linked.work world.fixed.ses h.state.work
     have left : RowsLeft H S base start executeShape C.sp C.rest mine k u.mem
@@ -300,9 +299,9 @@ theorem executeRelease (world : ExecuteSetting p H lib S base start fs C)
     refine .code path (freesRows world (i := 0) ⟨pcT, tlsT, path.direction.trans df,
       (regs 4 (by decide)).trans top, (regs 5 (by decide)).trans frame,
       ((regs 12 (by decide)).trans r12).trans (by rw [Nat.zero_add]),
-      (regs 14 (by decide)).trans r14, (regs 15 (by decide)).trans r15⟩
+      (regs 14 (by decide)).trans r14, lowByte_eq (regs 15 (by decide)) r15⟩
       ((r3.trans r14).trans (BitVec.add_zero _).symm) none (by omega) (same.symm ▸ left)
       (same.symm ▸ code) fun v site state code =>
-        freesOuter world site low h.stack.null small state code next)
+        freesOuter world site h.stack.null small state code next)
 
 end BtcLean.Impl.ISA.X86.Witness

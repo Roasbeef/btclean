@@ -33,7 +33,7 @@ structure RowsLeft {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (base
   /-- Their headers are in one of the other blocks. -/
   inside : rows ≠ [] → ∃ b ∈ others, Part (cur, 24 * rows.length) b
   /-- There are not too many. -/
-  few : rows.length ≤ 1365
+  few : rows.length ≤ 2048
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs sp cur back pc : Word} {A : FrameShape}

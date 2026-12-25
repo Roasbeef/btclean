@@ -51,7 +51,7 @@ private theorem last_item (count : rows.length = n + 1) (last : n < rows.length)
   rfl
 
 /-- The script runs on the other items. -/
-private theorem runScript (world : ProgramSetting p H lib S base fs C)
+private theorem runScript (world : ProgramSetting p H lib S base start fs C)
     (runs : EvalRuns p H lib S base fs C.flags C.checker 1 code items cost result)
     (small : code.length ≤ 10000) (input : RowsInput H p.readable S base src rows)
     (same : stackItems rows = items)
@@ -94,7 +94,7 @@ private theorem runScript (world : ProgramSetting p H lib S base fs C)
 
 /-- For a program of 32 bytes the function has the result of the reference
 rule. -/
-theorem programScriptHash (world : ProgramSetting p H lib S base fs C)
+theorem programScriptHash (world : ProgramSetting p H lib S base u.mem fs C)
     (cover : lib.Covers (CoreSha.library p)) (size : C.hash.length = 32)
     (runs : ∀ code rest, items = code :: rest → Sha256.sha256 code = C.hash →
       code.length ≤ 10000 ∧ EvalRuns p H lib S base fs C.flags C.checker 1 code rest cost result)

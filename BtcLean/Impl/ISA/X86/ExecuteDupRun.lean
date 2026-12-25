@@ -77,7 +77,7 @@ theorem FirstPush.executeDup
   have idx := ready.context.1
   have response := later t via pc idx depth
   obtain ⟨_, v, path, _, w, run, _, last, post, _, duplicate⟩ :=
-    ready.dup (d := 0) (count := 0) item src h env images image ctx code helper deep room
+    ready.dup (d := 0) (count := 0) item src (.of h) env images image ctx code helper deep room
       free clear outside (by decide) (by decide) (by decide) rfl
   exact ⟨during, t, via, pc, idx, depth,
     post.finish (path.trace.trans (run.tail last)) duplicate plain policy src h env images

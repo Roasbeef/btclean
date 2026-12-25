@@ -66,7 +66,7 @@ theorem CheckSigPopped.callEmpty
   have keep : Framed s.mem u.mem (checkSigSP + 360) 64 :=
     heap ▸ signatureSaved_framed _ _ _ _ _
   obtain ⟨v, choose, after, st, tg, vm, more⟩ :=
-    selectEmptySignature (r := u.regs)
+    selectEmptySignature (w := false) (r := u.regs)
       (CheckedTrace.mapped (pops.trace.trans run) prog.1 prog.2.1.2)
       prog.2.1 engine (readable (by decide)) (by decide)
       ((keep _ _ (separate (by decide) (by decide) (by decide))).trans program)

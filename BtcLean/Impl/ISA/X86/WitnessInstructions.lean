@@ -40,7 +40,6 @@ set_option maxRecDepth 65536 in
 /-- The rest of VerifyWitnessProgram and the byte comparison of the nested
 program in VerifyScript. -/
 theorem witnessRest_decode :
-    decodeAt coreAMD64VerifyWitnessProgram 1541 = some (.callReg 10, 3) ∧
     decodeAt coreAMD64VerifyWitnessProgram 1948 = some (.repStosd, 2) ∧
     decodeAt coreAMD64VerifyWitnessProgram 2407 = some (.cmov 3 0 (.reg 15), 4) ∧
     decodeAt coreAMD64VerifyWitnessProgram 2551 = some (.sbb32 0 0, 2) ∧
@@ -80,19 +79,5 @@ theorem repeatDword_byte {m : Btcd.RiscV.Memory} {a : Word} {count i j : Nat} (l
     rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   simp only [repeatDword, offset, show 4 * i + j < 4 * count by omega, ↓reduceIte,
     show (4 * i + j) % 4 = j by omega]
-
-/-- It leaves every other byte alone. -/
-theorem repeatDword_out {m : Btcd.RiscV.Memory} {a x : Word} {count : Nat}
-    (out : 4 * count ≤ (x - a).toNat) : repeatDword m a count v x = m x := by
-  simp only [repeatDword, Nat.not_lt.mpr out, ↓reduceIte]
-
-/-- After a comparison a register minus itself with borrow is a mask. -/
-theorem sbbSelf_execute {w w' : Bool} {d : Nat} {x y : Word} (flags : s.flags = .compare w x y) :
-    ∃ t, execute (.sbbSelf w' d) 2 s = some t ∧ t.mem = s.mem ∧
-      t.regs d = resize w' (if (resize w x).toNat < (resize w y).toNat then -1 else 0) := by
-  have borrow : s.flags.test 2 =
-      some (decide ((resize w x).toNat < (resize w y).toNat)) := by rw [flags]; rfl
-  simp only [execute, borrow]
-  exact ⟨_, rfl, rfl, by simp only [put_apply, ↓reduceIte, decide_eq_true_eq]⟩
 
 end BtcLean.Impl.ISA.X86

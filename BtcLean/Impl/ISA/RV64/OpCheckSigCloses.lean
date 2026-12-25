@@ -35,7 +35,9 @@ def Closes (p : Permissions) (live : Word → Prop) (respond : State → Option 
 
 /-- The runtime calls of Execute for a key script. The first one happens at the
 switch to the locking script. Next come the calls of the opcode, which need
-room in the heap, and the calls of the final stack check. -/
+room in the heap, and the calls of the final stack check. At the opcode, the
+engine still holds the arguments of NewEngine, so the room depends only on the
+transaction and the two scripts. -/
 def KeyCalls (p : Permissions) (live : Word → Prop) (respond : State → Option State)
     (H : GoHeap) (S V E : Service) (a : StackArea) (m : Memory) (r : Nat → Word)
     (old vm pair main ra script cap : Word) (pos d : Nat) (flags : Script.Flags)
@@ -47,6 +49,7 @@ def KeyCalls (p : Permissions) (live : Word → Prop) (respond : State → Optio
       CheckedTrace p u w →
       AtCheckSig p live m old vm main ra (r 27) (r 10) 1 pk key.byteSize (r 12).toNat (d + 2)
         1 0 step w →
+      Locked vm pair start.mem w.mem →
       Ready H S V E a c live old main pk sig.data d w.mem ∧
       ∀ t bit, Stepped p H a c live m old main ra (r 10) 1 pk key.byteSize (r 12).toNat 1 0 d
           flags sig.data (Spend.checkSigAnswer flags ctx .base pk sig.data key.data)

@@ -99,7 +99,7 @@ def ExecuteCall.testing (C : ExecuteCall) (stop : Word) : List (Word × Nat × W
 
 /-- The finished copy is a script stack once its end is stored. -/
 theorem ExecuteStage.of_copy {dst : Word} (fixed : ExecuteFixed p H lib S base fs C)
-    (few : rows.length ≤ 1365) (some : new ≠ 0) (none : rows ≠ [])
+    (few : rows.length ≤ 2048) (some : new ≠ 0) (none : rows ≠ [])
     (count : done.length = rows.length)
     (h : ExecuteCopy H S base start C mine k m new dst rows done []) :
     ExecuteStage H S base start C mine k
@@ -115,8 +115,8 @@ theorem ExecuteStage.of_copy {dst : Word} (fixed : ExecuteFixed p H lib S base f
     decide
   have h1 := h.frame fixed few keep (by decide) cells
   have pos := List.length_pos_iff.mpr none
-  refine ⟨?_, ?_, ?_, ?_, by omega, few, ⟨fun eq => absurd eq (by omega), fun eq => absurd eq some⟩,
-    h1.copied⟩
+  refine ⟨?_, ?_, ?_, ?_, by omega, by omega,
+    ⟨fun eq => absurd eq (by omega), fun eq => absurd eq some⟩, h1.copied⟩
   · have := h1.state.forget (news := C.testing dst) (List.forall_mem_cons.mpr
       ⟨List.mem_cons_self, fun v mem => List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem)))⟩)

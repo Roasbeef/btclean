@@ -66,6 +66,7 @@ def ExecuteCall.eval (C : ExecuteCall) (g : Nat → Word) (blocks : List (Word �
   checker := C.checker
   version := 1
   err := C.err
+  exec := C.exec
   cursor := C.data
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
@@ -107,7 +108,8 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
     (top : u.regs 4 = C.sp) (frame : u.regs 5 = C.sp + 144#64) (script : u.regs 14 = C.script)
     (next : ∀ v out cap rows, v.pc = executeEntry + 803 → v.fsBase = fs →
       v.directionFlag = false → v.regs 4 = C.sp + 18446744073709551600#64 →
-      v.regs 5 = C.sp + 144#64 → v.regs 0 = verdictWord result →
+      v.regs 5 = C.sp + 144#64 → 
+      (v.regs 0).truncate 8 = (verdictWord result).truncate 8 →
       readLE v.mem C.err 4 = statusOf result →
       (∀ stack, result = .ok stack → stackItems rows = stack) →
       (∀ row ∈ rows, row.bytes.length ≤ 520) →
@@ -200,6 +202,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
       checkerArg := r1
       versionArg := by rw [r8]; rfl
       execArg := r9
+      execAt := rfl
       errArg := by
         change readLE t.mem (C.sp + 18446744073709549744#64 + 1856#64) 8 = _
         rw [BitVec.add_assoc, show (18446744073709549744#64 : Word) + 1856#64 =

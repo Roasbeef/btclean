@@ -43,7 +43,7 @@ private theorem building_free : InsertClear C.building := by
   decide
 
 /-- One opcode is stored in its slot and inserted into the script. -/
-private theorem addOpcode {heap : Memory} (world : ProgramSetting p H lib S base fs C)
+private theorem addOpcode {heap : Memory} (world : ProgramSetting p H lib S base start fs C)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.building [])
     (path : CheckedTrace p u t) (df : u.directionFlag = false)
     (ready : InsertCall u.regs u.mem fs C.sp q back b.toBitVec bytes.length t heap)
@@ -110,7 +110,7 @@ private theorem scriptSize {m : Memory}
   rwa [BitVec.add_assoc] at field
 
 /-- The first two opcodes. -/
-private theorem buildHead (world : ProgramSetting p H lib S base fs C)
+private theorem buildHead (world : ProgramSetting p H lib S base start fs C)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.building [])
     (script : HeapScript u.mem (C.sp + 112#64) (C.sp + 112#64) 0 [])
     (site : ProgramSite C fs (programEntry + 1080) u) (status : u.regs 13 = C.err)
@@ -150,7 +150,7 @@ private theorem buildHead (world : ProgramSetting p H lib S base fs C)
     script (by decide) fun v site script h => next v (at0.next ready object site) script h
 
 /-- The last two opcodes. -/
-private theorem buildTail (world : ProgramSetting p H lib S base fs C)
+private theorem buildTail (world : ProgramSetting p H lib S base start fs C)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.building [])
     (script : HeapScript u.mem (C.sp + 112#64) (C.sp + 112#64) 0 bytes) (short : bytes.length < 27)
     (at0 : KeySite C fs src (programEntry + 1177) u) (result : u.regs 0 = C.sp + 112#64)
@@ -187,7 +187,7 @@ private theorem buildTail (world : ProgramSetting p H lib S base fs C)
   simpa using script
 
 /-- The four opcodes and the push make the script of the reference rule. -/
-private theorem buildScript (world : ProgramSetting p H lib S base fs C)
+private theorem buildScript (world : ProgramSetting p H lib S base start fs C)
     (size : C.hash.length = 20)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.building [])
     (script : HeapScript u.mem (C.sp + 112#64) (C.sp + 112#64) 0 [])
@@ -214,9 +214,11 @@ private theorem buildScript (world : ProgramSetting p H lib S base fs C)
   have script1 : HeapScript t.mem (C.sp + 112#64) (C.sp + 112#64) 0 [0x76, 0xa9] :=
     script.after (callChanges call) (.single two.reads)
       (.single (two.mono_right (.head (by simp))).reads)
+  obtain ⟨_, trail, -⟩ := h1.trail
+  have input := world.program.now trail
   refine .code path (h1.push fixed call (path.direction.trans df) (by decide) script1 (by simp)
-    world.program (by simp [size]) dst from_ (by decide) (by decide) (by decide) ?_
-    building_clear.fits fun v site result script h => ?_)
+    (input.operand List.mem_cons_self) (by simp [size]) dst from_ (by decide) (by decide)
+    (by decide) ?_ building_clear.fits fun v site result script h => ?_)
   · simp only [pushSlots, ProgramCall.building, ProgramCall.cells, cellSlots, List.map_cons,
       List.map_nil]
     decide
@@ -234,7 +236,7 @@ def keyRule (items : List (List UInt8)) (result : Except ScriptError (List (List
   if items.length = 2 then itemsRule items result else .error .witnessProgramMismatch
 
 /-- The two items run with the script. -/
-private theorem runKey (world : ProgramSetting p H lib S base fs C)
+private theorem runKey (world : ProgramSetting p H lib S base start fs C)
     (size : C.hash.length = 20)
     (runs : EvalRuns p H lib S base fs C.flags C.checker 1 (payToWitnessKeyHashScript C.hash)
       items cost result)
@@ -294,7 +296,7 @@ private theorem runKey (world : ProgramSetting p H lib S base fs C)
 
 /-- For a program of 20 bytes the function has the result of the reference
 rule. -/
-theorem programKeyHash (world : ProgramSetting p H lib S base fs C)
+theorem programKeyHash (world : ProgramSetting p H lib S base u.mem fs C)
     (size : C.hash.length = 20)
     (runs : items.length = 2 → EvalRuns p H lib S base fs C.flags C.checker 1
       (payToWitnessKeyHashScript C.hash) items cost result)

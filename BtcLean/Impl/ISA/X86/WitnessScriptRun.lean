@@ -92,7 +92,7 @@ private theorem runs_items (world : ExecuteSetting p H lib S base start fs C)
 /-- The lengths are tested. A long item ends the function. -/
 private theorem tests_items (world : ExecuteSetting p H lib S base start fs C)
     (runs : EvalRuns p H lib S base fs C.flags C.checker 1 C.code items cost result)
-    (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 1365)
+    (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 2048)
     (block : out ≠ 0)
     (h : ExecuteCopy H S base start C mine (k + cost) u.mem out (out + word (24 * rows.length))
       rows done [])

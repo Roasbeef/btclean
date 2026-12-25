@@ -26,7 +26,7 @@ variable {p : Permissions} {m : Memory} {fs sp out : Word} {r : Nat → Word} {f
 
 /-- The items from the present one on are measured. -/
 theorem lengths (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
-    (frame : r 5 = sp + 144#64) (at_ : r 13 = out + word (24 * i)) (few : rows.length ≤ 1365)
+    (frame : r 5 = sp + 144#64) (at_ : r 13 = out + word (24 * i)) (few : rows.length ≤ 2048)
     (cell : readLE m (sp + 40#64) 8 = out + word (24 * rows.length))
     (items : ∀ i (lt : i < rows.length), RowNow p.readable m (out + word (24 * i)) rows[i])
     (count : i + (left + 1) = rows.length) :

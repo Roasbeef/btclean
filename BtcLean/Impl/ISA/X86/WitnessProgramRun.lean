@@ -76,7 +76,7 @@ private theorem ranges_eq {g : Nat → Word} : ∀ r ∈
   simp
 
 /-- The call with the state of VerifyWitnessProgram around it. -/
-theorem runWitness (world : ProgramSetting p H lib S base fs C)
+theorem runWitness (world : ProgramSetting p H lib S base start fs C)
     (runs : EvalRuns p H lib S base fs C.flags C.checker 1 code items cost result)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
     (small : code.length ≤ 10000) (user : back.toNat < 2 ^ 47)
@@ -91,7 +91,7 @@ theorem runWitness (world : ProgramSetting p H lib S base fs C)
     (pushed : Cells u.mem C.sp [(18446744073709551592#64, 8, back),
       (18446744073709551600#64, 8, C.sp + 528#64), (18446744073709551608#64, 8, C.err)])
     (next : ∀ v, CallSite (C.sp + 18446744073709551600#64) fs u.regs back v →
-      v.regs 0 = spendValue (itemsRule items result) →
+      (v.regs 0).truncate 8 = (spendValue (itemsRule items result)).truncate 8 →
       readLE v.mem C.err 4 = spendStatus (itemsRule items result) →
       HeapScript v.mem (C.sp + 112#64) data cap code →
       FrameState H S base start programShape C.sp C.rest mine k v.mem C.cells

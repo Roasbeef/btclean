@@ -52,7 +52,7 @@ private theorem step (a : Word) (n : Nat) :
 
 /-- The bytes are there. The header is closed and the loop goes on. -/
 private theorem rowClose (fixed : ExecuteFixed p H lib S base fs C) (linked : Linked p base)
-    (more : done.length < rows.length) (few : rows.length ≤ 1365)
+    (more : done.length < rows.length) (few : rows.length ≤ 2048)
     (small : rows[done.length].bytes.length ≤ 32768)
     (h : ExecuteCopy H S base start C mine k u.mem new (nextHeader new done).1 rows done
       (scriptBlocks q rows[done.length].bytes.length))
@@ -121,7 +121,7 @@ private theorem rowClose (fixed : ExecuteFixed p H lib S base fs C) (linked : Li
 /-- The next header can be written. -/
 private theorem headerWrite (fixed : ExecuteFixed p H lib S base fs C)
     (h : ExecuteCopy H S base start C mine k m new dst rows done extra)
-    (more : done.length < rows.length) (few : rows.length ≤ 1365) :
+    (more : done.length < rows.length) (few : rows.length ≤ 2048) :
     UserSpan p.writable (nextHeader new done).1 24 :=
   fixed.ses.writable h.state.work (r := nextHeader new done)
     ⟨_, List.mem_cons_of_mem _ (List.mem_append_left _ List.mem_cons_self),
@@ -182,7 +182,7 @@ theorem copyRow (fixed : ExecuteFixed p H lib S base fs C) (linked : Linked p ba
     have h1 := h.store fixed copying_clear more few keep (List.forall_mem_singleton.mpr
       (.inl .refl))
     refine h1.create fixed copying_clear few call dfT (by decide) count (Nat.pos_of_ne_zero none)
-      small fun v site some h2 => ?_
+      (small.trans (by decide)) fun v site some h2 => ?_
     have source := input.now h2.state.work more
     have write := headerWrite fixed h2 more few
     have code := linked.work fixed.ses h2.state.work

@@ -119,7 +119,7 @@ private theorem contextCall {pc back : Word} {g : Nat → Word} {bytes : List UI
     (s := (304#64, 104)) (by decide)).reads)
 
 /-- The copy moves into its object and the hash context is set up. -/
-private theorem digestBegin (world : ProgramSetting p H lib S base fs C)
+private theorem digestBegin (world : ProgramSetting p H lib S base start fs C)
     (cover : lib.Covers (CoreSha.library p)) (at_ : CopyDone C fs src n u)
     (temp : HeapScript u.mem (C.sp + 144#64) q cap code)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.empty
@@ -164,7 +164,7 @@ private theorem digestBegin (world : ProgramSetting p H lib S base fs C)
     k14.trans items⟩ k15 script2 (ctx ▸ effect) h2
 
 /-- The hash takes in the script. -/
-private theorem digestAbsorb (world : ProgramSetting p H lib S base fs C)
+private theorem digestAbsorb (world : ProgramSetting p H lib S base start fs C)
     (cover : lib.Covers (CoreSha.library p))
     (at_ : DigestSite C fs src n (programEntry + 840) u) (r15 : u.regs 15 = C.sp + 304#64)
     (script : HeapScript u.mem (C.sp + 112#64) q cap code)
@@ -234,7 +234,7 @@ private theorem digestAbsorb (world : ProgramSetting p H lib S base fs C)
       omega)) h2
 
 /-- The digest is written into the frame. -/
-private theorem digestEnd (world : ProgramSetting p H lib S base fs C)
+private theorem digestEnd (world : ProgramSetting p H lib S base start fs C)
     (cover : lib.Covers (CoreSha.library p))
     (at_ : DigestSite C fs src n (programEntry + 876) u) (r0 : u.regs 0 = C.sp + 304#64)
     (script : HeapScript u.mem (C.sp + 112#64) q cap code)
@@ -274,7 +274,7 @@ private theorem digestEnd (world : ProgramSetting p H lib S base fs C)
     k14.trans items⟩ script2 digest h2
 
 /-- The script is hashed, and the hash is compared with the program. -/
-theorem programDigest (world : ProgramSetting p H lib S base fs C)
+theorem programDigest (world : ProgramSetting p H lib S base start fs C)
     (cover : lib.Covers (CoreSha.library p)) (size : C.hash.length = 32)
     (at_ : CopyDone C fs src n u) (temp : HeapScript u.mem (C.sp + 144#64) q cap code)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.empty
@@ -288,16 +288,17 @@ theorem programDigest (world : ProgramSetting p H lib S base fs C)
     digestAbsorb world cover at_ r15 script ctx h fun v at_ r0 script ctx h =>
       digestEnd world cover at_ r0 script ctx h fun v at_ script digest h => ?_
   have linked := world.linked.work fixed.ses h.work
-  have program := world.program.contents h.work
-  have can := world.program.readData
+  obtain ⟨_, trail, -⟩ := h.trail
+  have input := world.program.now trail
+  have program := input.data
+  have can := input.readData
   rw [size] at program can
   obtain ⟨⟨pc, tls, df, top, frame⟩, count, status, items⟩ := at_
   obtain ⟨pcU, r, f, m, fsV⟩ := v
   dsimp only at *
   subst pc tls
   obtain ⟨-, t, path, pcT, tlsT, regs, memT⟩ := digestCompare (f := f) (fs := fsV) linked fixed.room
-    frame (h.cells _ List.mem_cons_self) (world.program.read.head 8 (by decide))
-    (world.program.begin h.work) can
+    frame (h.cells _ List.mem_cons_self) (input.read.head 8 (by decide)) input.first can
   rw [digest, show ShaReply.argument m C.data 32 = C.hash from program] at pcT
   exact .code path (next t d ⟨⟨pcT, tlsT, path.direction.trans df,
     (regs 4 (by decide) (by decide) (by decide)).trans top,

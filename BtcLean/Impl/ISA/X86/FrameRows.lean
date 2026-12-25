@@ -72,7 +72,7 @@ def nextHeader (new : Word) (done : List StackRow) : Word × Nat :=
   (new + word (24 * done.length), 24)
 
 /-- It lies in the new outer block. -/
-theorem nextHeader_part (more : done.length < rows.length) (few : rows.length ≤ 1365) :
+theorem nextHeader_part (more : done.length < rows.length) (few : rows.length ≤ 2048) :
     Part (nextHeader new done) (new, 24 * rows.length) := by
   refine Part.at_ (s := (new, 24 * rows.length)) _ 24 ?_
   rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
@@ -80,7 +80,7 @@ theorem nextHeader_part (more : done.length < rows.length) (few : rows.length �
   omega
 
 /-- The next header is behind the finished ones. -/
-private theorem nextHeader_apart (few : done.length ≤ 1365) :
+private theorem nextHeader_apart (few : done.length ≤ 2048) :
     Apart (nextHeader new done) (new, 24 * done.length) := by
   refine Apart.behind _ ?_ ?_ <;>
     rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
@@ -97,7 +97,7 @@ theorem RowCopy.count (h : RowCopy H S base start A sp rest mine k m vals new ro
 of the next vector and to the frame. -/
 theorem RowCopy.kept (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
     (fixed : FrameFixed p H lib S base fs A sp rest)
-    (more : rs ≠ [] → done.length < rows.length) (few : rows.length ≤ 1365)
+    (more : rs ≠ [] → done.length < rows.length) (few : rows.length ≤ 2048)
     (keep : H.Keeps (rs ++ spots sp os) m heap)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b) (fit : A.Fits os) :
     RowsAt heap new done := by
@@ -115,7 +115,7 @@ theorem RowCopy.kept (h : RowCopy H S base start A sp rest mine k m vals new row
       (.head (by omega)), fun c mem'' => (inner.2.2 c mem'' b mem').symm.mono part⟩
 
 /-- These ranges are parts of the routine's blocks. -/
-theorem copyBlocks_parts (more : done.length < rows.length) (few : rows.length ≤ 1365)
+theorem copyBlocks_parts (more : done.length < rows.length) (few : rows.length ≤ 2048)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b) :
     ∀ r ∈ rs, ∃ q ∈ rest ++ copyBlocks new rows.length done extra, Part r q := by
   intro r mem
@@ -128,7 +128,7 @@ theorem copyBlocks_parts (more : done.length < rows.length) (few : rows.length �
 frame. The new variables are given. -/
 theorem RowCopy.changes (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
     (fixed : FrameFixed p H lib S base fs A sp rest) (more : done.length < rows.length)
-    (few : rows.length ≤ 1365) (keep : Changes (rs ++ spots sp os) m heap)
+    (few : rows.length ≤ 2048) (keep : Changes (rs ++ spots sp os) m heap)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b) (fit : A.Fits os)
     (cells : Cells heap sp news) :
     RowCopy H S base start A sp rest mine k heap news new rows done extra :=
@@ -138,7 +138,7 @@ theorem RowCopy.changes (h : RowCopy H S base start A sp rest mine k m vals new 
 
 /-- Stores to the frame alone are possible at any time. -/
 theorem RowCopy.frame (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
-    (fixed : FrameFixed p H lib S base fs A sp rest) (few : rows.length ≤ 1365)
+    (fixed : FrameFixed p H lib S base fs A sp rest) (few : rows.length ≤ 2048)
     (keep : Changes (spots sp os) m heap) (fit : A.Fits os) (cells : Cells heap sp news) :
     RowCopy H S base start A sp rest mine k heap news new rows done extra :=
   ⟨h.state.changes (rs := []) fixed keep (by simp) fit cells, h.kept (rs := []) fixed (by simp)
@@ -147,7 +147,7 @@ theorem RowCopy.frame (h : RowCopy H S base start A sp rest mine k m vals new ro
 /-- Stores that miss the frame keep the variables. -/
 theorem RowCopy.store (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
     (fixed : FrameFixed p H lib S base fs A sp rest) (above : Clearance A vals)
-    (more : done.length < rows.length) (few : rows.length ≤ 1365) (keep : Changes rs m heap)
+    (more : done.length < rows.length) (few : rows.length ≤ 2048) (keep : Changes rs m heap)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b) :
     RowCopy H S base start A sp rest mine k heap vals new rows done extra := by
   have keep' : Changes (rs ++ spots sp []) m heap := by simpa [spots] using keep
@@ -163,7 +163,7 @@ def FreshHeader (m : Memory) (dst q : Word) (l : Nat) : Prop :=
 /-- The next header survives changes to its block and to the frame. -/
 theorem RowCopy.header (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
     (fixed : FrameFixed p H lib S base fs A sp rest) (more : done.length < rows.length)
-    (few : rows.length ≤ 1365) (keep : H.Keeps (rs ++ spots sp os) m heap)
+    (few : rows.length ≤ 2048) (keep : H.Keeps (rs ++ spots sp os) m heap)
     (own : ∀ r ∈ rs, ∃ b ∈ extra, Part r b) (fit : A.Fits os)
     (header : FreshHeader m (nextHeader new done).1 q l) :
     FreshHeader heap (nextHeader new done).1 q l := by
@@ -189,7 +189,7 @@ theorem RowCopy.header (h : RowCopy H S base start A sp rest mine k m vals new r
 /-- The return link of a call changes nothing. -/
 theorem RowCopy.call (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
     (fixed : FrameFixed p H lib S base fs A sp rest) (above : Clearance A vals)
-    (few : rows.length ≤ 1365) (call : Calling sp fs g m pc back u) :
+    (few : rows.length ≤ 2048) (call : Calling sp fs g m pc back u) :
     RowCopy H S base start A sp rest mine k u.mem vals new rows done extra :=
   h.frame fixed few (callChanges call) fixed.link (h.state.call fixed above call).cells
 
@@ -197,7 +197,7 @@ theorem RowCopy.call (h : RowCopy H S base start A sp rest mine k m vals new row
 theorem RowCopy.create
     (h : RowCopy H S base start A sp rest mine (k + 1) m vals new rows done [])
     (fixed : FrameFixed p H lib S base fs A sp rest) (above : Clearance A vals)
-    (few : rows.length ≤ 1365) (call : Calling sp fs g m (HeapService.new).base back u)
+    (few : rows.length ≤ 2048) (call : Calling sp fs g m (HeapService.new).base back u)
     (df : u.directionFlag = false) (user : back.toNat < 2 ^ 47) (count : u.regs 7 = word n)
     (pos : 0 < n) (limit : n ≤ heapLimit)
     (next : ∀ v, CallSite sp fs g back v → v.regs 0 ≠ 0 →
@@ -213,7 +213,7 @@ theorem RowCopy.create
 /-- The bytes of the next vector are copied. -/
 theorem RowCopy.move (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
     (fixed : FrameFixed p H lib S base fs A sp rest) (above : Clearance A vals)
-    (more : done.length < rows.length) (few : rows.length ≤ 1365)
+    (more : done.length < rows.length) (few : rows.length ≤ 2048)
     (call : Calling sp fs g m (HeapService.move).base back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (short : n < 2 ^ 47) (dst : u.regs 7 = q)
     (from_ : u.regs 6 = src) (count : u.regs 2 = word n) (own : (q, n) ∈ extra)

@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter (verdictWord statusOf)
-open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
+open BtcLean.Impl.ISA.X86.ScriptHash (lowByte_eq spendValue spendStatus)
 open BtcLean.Script (ScriptError SpendError castToBool)
 open StackBlock (spots)
 
@@ -106,8 +106,8 @@ theorem executeFail (world : ExecuteSetting p H lib S base start fs C)
   simp only [test] at pcT
   exact .code path (executeRelease world ⟨pcT, tlsT, path.direction.trans df,
     (regs 4 (by decide)).trans top, (regs 5 (by decide)).trans frame,
-    (regs 12 (by decide)).trans last, (regs 14 (by decide)).trans first, r15⟩ (by decide)
-    (same.symm ▸ h) (same.symm ▸ code) next)
+    (regs 12 (by decide)).trans last, (regs 14 (by decide)).trans first,
+    congrArg (BitVec.truncate 8) r15⟩ (same.symm ▸ h) (same.symm ▸ code) next)
 
 /-- From the return of EvalScript to the return of ExecuteWitnessScript. -/
 theorem executeVerdict (world : ExecuteSetting p H lib S base start fs C)
@@ -115,13 +115,14 @@ theorem executeVerdict (world : ExecuteSetting p H lib S base start fs C)
     (short : ∀ row ∈ rows, row.bytes.length ≤ 520)
     (pc : u.pc = executeEntry + 803) (tls : u.fsBase = fs) (df : u.directionFlag = false)
     (top : u.regs 4 = C.sp + 18446744073709551600#64) (frame : u.regs 5 = C.sp + 144#64)
-    (value : u.regs 0 = verdictWord result) (code : readLE u.mem C.err 4 = statusOf result)
+    (value : (u.regs 0).truncate 8 = (verdictWord result).truncate 8)
+    (code : readLE u.mem C.err 4 = statusOf result)
     (left : ∀ stack, result = .ok stack → stackItems rows = stack)
     (next : ∀ v, ExecuteDone p H S base start fs C mine k (spendValue (leftRule result))
       (spendStatus (leftRule result)) v → Served p lib post v) : Served p lib post u := by
   have fixed := world.fixed
   have linked := world.linked.work fixed.ses h.state.work
-  have few : rows.length ≤ 1365 := h.stack.fits.trans h.stack.small
+  have few : rows.length ≤ 2048 := h.stack.fits.trans h.stack.small
   have last := h.stack.last
   rw [BitVec.add_assoc, show (64#64 : Word) + 8#64 = 72#64 by decide] at last
   have own := fixed.ses.writable h.state.work (r := (C.err, 4))
@@ -165,7 +166,7 @@ theorem executeVerdict (world : ExecuteSetting p H lib S base start fs C)
       have r14W := (regs 14 (by decide)).trans r14
       have topW := (regs 4 (by decide)).trans topT
       have frameW := (regs 5 (by decide)).trans frameT
-      have r15W := (regs 15 (by decide)).trans (r15 trivial)
+      have r15W := lowByte_eq (regs 15 (by decide)) (r15 trivial)
       obtain ⟨pcX, rX, fX, mX, fsX⟩ := w
       dsimp only at *
       subst pcW tlsW same
@@ -189,8 +190,8 @@ theorem executeVerdict (world : ExecuteSetting p H lib S base start fs C)
           (regsZ 5).trans ((at_ 5 (by decide)).trans frameW),
           (regsZ 12).trans ((at_ 12 (by decide)).trans r12W),
           (regsZ 14).trans ((at_ 14 (by decide)).trans r14W),
-          (regsZ 15).trans ((at_ 15 (by decide)).trans r15W)⟩ (by decide) (same.symm ▸ h)
-          (same.symm ▸ code) next)
+          (lowByte_eq (regsZ 15) (lowByte_eq (at_ 15 (by decide)) r15W)).trans (by decide)⟩
+          (same.symm ▸ h) (same.symm ▸ code) next)
       · simp only [true_, Bool.false_eq_true, ↓reduceIte] at pcY
         subst pcY
         obtain ⟨-, z, path, pcZ, tlsZ, r15Z, regsZ, same⟩ := verdictFalse (r := rY) (f := fY)
@@ -203,8 +204,9 @@ theorem executeVerdict (world : ExecuteSetting p H lib S base start fs C)
           (regsZ 4 (by decide) (by decide)).trans ((at_ 4 (by decide)).trans topW),
           (regsZ 5 (by decide) (by decide)).trans ((at_ 5 (by decide)).trans frameW),
           (regsZ 12 (by decide) (by decide)).trans ((at_ 12 (by decide)).trans r12W),
-          (regsZ 14 (by decide) (by decide)).trans ((at_ 14 (by decide)).trans r14W), r15Z⟩
-          (by decide) (h.stored fixed same) (same ▸ status_read (by decide)) next)
+          (regsZ 14 (by decide) (by decide)).trans ((at_ 14 (by decide)).trans r14W),
+          congrArg (BitVec.truncate 8) r15Z⟩ (h.stored fixed same)
+          (same ▸ status_read (by decide)) next)
     · simp only [one, ↓reduceIte] at pcW same
       have rule : leftRule (.ok stack) = .error .cleanStack := by
         have count : stack.length ≠ 1 := by rwa [← items, stackItems_length]

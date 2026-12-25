@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.CheckSigPush
 import BtcLean.Impl.ISA.X86.FrameState
+import BtcLean.Impl.ISA.X86.SessionPart
 
 /-!
   # A script object in the frame of a routine on x86-64
@@ -39,7 +40,8 @@ theorem FrameState.push (h : FrameState H S base start A sp rest mine k u.mem va
     (fixed : FrameFixed p H lib S base fs A sp rest)
     (call : Calling sp fs g m push back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (script : HeapScript u.mem (sp + o) (sp + o) 0 bytes)
-    (few : bytes.length ≤ 2) (operand : CheckSig.Operand p H S base vec ptr sig)
+    (few : bytes.length ≤ 2)
+    (operand : CheckSig.Operand p H (A.range sp) u.mem vec ptr sig)
     (short : bytes.length + 1 + sig.length ≤ 28) (dst : u.regs 7 = sp + o)
     (from_ : u.regs 6 = vec) (deep : 4304 ≤ A.depth) (fit : A.Fits (pushSlots o))
     (apart : SlotsApart (18446744073709547312#64, 4304) (o, 32))
@@ -51,10 +53,11 @@ theorem FrameState.push (h : FrameState H S base start A sp rest mine k u.mem va
     Served p lib post u := by
   have small := fixed.usable.small
   have at0 : sp = sp - 80#64 + 80#64 := (BitVec.sub_add_cancel _ _).symm
-  have inner : StackFrame S 4224 80 (sp - 80#64) :=
-    fixed.frame.callee (taken := 80) at0 (by decide) deep (by omega)
+  have whole : Part (A.range sp) S := fixed.frame.inside
+  have inner : StackFrame (A.range sp) 4224 80 (sp - 80#64) :=
+    fixed.frame.whole.callee (taken := 80) at0 (by decide) deep (by omega)
   have ranges := pushRanges_eq (sp := sp) (o := o)
-  have inside := fixed.stacked fit
+  have inside := A.slots (sp := sp) fit
   rw [← ranges] at inside
   simp only [pushRanges, List.forall_mem_cons] at inside
   have away : Apart (sp - 80#64 - BitVec.ofNat 64 4224, 4304) (sp + o, 32) := by
@@ -62,9 +65,11 @@ theorem FrameState.push (h : FrameState H S base start A sp rest mine k u.mem va
       (by simpa using apart) _ ?_ _ (by simp [spots])
     rw [BitVec.sub_sub, BitVec.sub_eq_add_neg]
     simp [spots]
-  refine pushInline fixed.ses inner (at0 ▸ call) df user h.work inside.2.1 away script few operand
+  refine pushInline (fixed.ses.part h.work whole fixed.usable.small) inner (at0 ▸ call) df user
+    (h.work.part whole) inside.2.1 away script few operand
     short dst from_ fun v site result script work trail => next v (at0.symm ▸ site) result script ?_
   rw [ranges] at trail
-  exact h.callee (rs := []) (os := pushSlots o) fixed trail work (by simp) fit gap fits
+  exact h.callee (rs := []) (os := pushSlots o) fixed trail (h.work.within work whole) (by simp)
+    fit gap fits
 
 end BtcLean.Impl.ISA.X86

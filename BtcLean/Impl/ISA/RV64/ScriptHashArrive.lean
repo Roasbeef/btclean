@@ -77,8 +77,8 @@ theorem arriveRun (services : Services p lib H S V E e fee e' fee' k)
   have valid : ScriptIndex 0 := by
     unfold ScriptIndex
     decide
-  have wideScript := h.unlocking.rebase (J := fun x => I x ∨ H.records x) (heap := m)
-    (fun _ _ => rfl) fun _ => .inl
+  have wideScript := h.unlocking.rebase (J := Wide H I old) (heap := m)
+    (fun _ _ => rfl) fun _ => Wide.input
   refine Served.block (ready0.sequence valid env wideScript h.short seq some_
     (by rw [total]; omega)) ?_
   rintro u1 ⟨after1, items1, kept1, saved1⟩

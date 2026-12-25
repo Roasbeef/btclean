@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.CheckSigOperand
+import BtcLean.Impl.ISA.X86.BytesInput
 import BtcLean.Impl.ISA.X86.WitnessProgramCall
 import BtcLean.Impl.ISA.X86.WitnessProgramDigestCode
 import BtcLean.Impl.ISA.X86.WitnessProgramLeaveCode
@@ -26,7 +26,7 @@ set_option maxRecDepth 65536
 
 /-- What the caller of VerifyWitnessProgram provides. -/
 structure ProgramSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base : Memory) (fs : Word) (C : ProgramCall) : Prop where
+    (base start : Memory) (fs : Word) (C : ProgramCall) : Prop where
   /-- The storage functions, the stack and the frame. -/
   fixed : FrameFixed p H lib S base fs programShape C.sp C.rest
   /-- The witness functions are mapped. -/
@@ -43,8 +43,8 @@ structure ProgramSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   flagsWord : (C.flags.truncate 32).zeroExtend 64 = C.flags
   /-- The flag for minimal pushes is off. -/
   plain : C.flags &&& 64#64 = 0
-  /-- The program. -/
-  program : CheckSig.Operand p H S base C.program C.data C.hash
+  /-- The program. It may lie in the frame of the caller. -/
+  program : BytesInput p H start (programShape.range C.sp :: C.rest) C.program C.data C.hash
 
 /-- The registers of the body. -/
 structure ProgramSite (C : ProgramCall) (fs pc : Word) (v : State) : Prop where
@@ -80,12 +80,12 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {u : State} {post : State → Prop}
 
 /-- The status can be stored. -/
-theorem ProgramSetting.stored (world : ProgramSetting p H lib S base fs C) :
+theorem ProgramSetting.stored (world : ProgramSetting p H lib S base start fs C) :
     UserSpan p.writable C.err 4 :=
   span_part world.fixed.ses.write (world.fixed.inside _ (List.mem_singleton_self _)) (by norm_num)
 
 /-- With the result in its slot the function returns. -/
-theorem programExit (world : ProgramSetting p H lib S base fs C)
+theorem programExit (world : ProgramSetting p H lib S base start fs C)
     (site : ProgramSite C fs (programEntry + 317) u)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem
       ((56#64, 1, value) :: C.cells) [])
@@ -134,7 +134,7 @@ private theorem storeResult {m : Memory} {blocks : List (Word × Nat)}
   exact { next with cells }
 
 /-- A status has been set and the result is false. -/
-theorem programFail (world : ProgramSetting p H lib S base fs C) {r : Nat → Word} {m : Memory}
+theorem programFail (world : ProgramSetting p H lib S base start fs C) {r : Nat → Word} {m : Memory}
     (bad : ProgramBad r m fs C.sp C.err code u) (df : u.directionFlag = false)
     (top : r 4 = C.sp) (frame : r 5 = C.sp + 720#64) (low : (code.truncate 32).zeroExtend 64 = code)
     (h : FrameState H S base start programShape C.sp C.rest mine k m C.cells [])
@@ -183,7 +183,7 @@ private theorem scriptResult {m heap : Memory}
 
 /-- The result and the status are known. The script goes back to the storage
 and the function returns. -/
-theorem programRelease (world : ProgramSetting p H lib S base fs C)
+theorem programRelease (world : ProgramSetting p H lib S base start fs C)
     (site : ProgramSite C fs (programEntry + 300) u)
     (size : u.regs 0 = word (sizeField cap bytes.length))
     (script : HeapScript u.mem (C.sp + 112#64) data cap bytes)
@@ -251,11 +251,23 @@ private theorem fieldAt {m : Memory} (script : HeapScript m (C.sp + 112#64) data
   · unfold sizeField
     split <;> omega
 
+/-- A one-byte store uses only the low byte of its value. -/
+private theorem storeByte {m : Memory} {a v w : Word} (same : v.truncate 8 = w.truncate 8) :
+    storeLE 1 m a v = storeLE 1 m a w := by
+  funext q
+  simp only [storeLE]
+  split
+  · rename_i lt
+    rw [show (q - a).toNat = 0 by omega]
+    simpa using same
+  · rfl
+
 /-- ExecuteWitnessScript has returned its verdict. -/
-theorem programReturn (world : ProgramSetting p H lib S base fs C)
+theorem programReturn (world : ProgramSetting p H lib S base start fs C)
     (pc : u.pc = programEntry + 1003) (tls : u.fsBase = fs) (df : u.directionFlag = false)
     (top : u.regs 4 = C.sp + 18446744073709551600#64) (frame : u.regs 5 = C.sp + 720#64)
-    (value_ : u.regs 0 = value) (low : (value.truncate 8).zeroExtend 64 = value)
+    (value_ : (u.regs 0).truncate 8 = value.truncate 8)
+    (low : (value.truncate 8).zeroExtend 64 = value)
     (script : HeapScript u.mem (C.sp + 112#64) data cap bytes)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.cells
       (scriptBlocks data cap))
@@ -270,7 +282,7 @@ theorem programReturn (world : ProgramSetting p H lib S base fs C)
   subst pc tls
   obtain ⟨-, t, path, pcT, tlsT, topT, frameT, sizeT, memT⟩ := programResume (f := f) linked
     fixed.room top frame field bound
-  rw [value_] at memT
+  rw [storeByte value_] at memT
   have h1 := storeResult fixed h low
   rw [← memT] at h1
   have keep : Changes (spots C.sp [(56#64, 1)]) m t.mem := by
@@ -284,7 +296,7 @@ theorem programReturn (world : ProgramSetting p H lib S base fs C)
     h1 ((keep.read (.single apartErr.reads)).trans code) next)
 
 /-- The witness script has another hash. -/
-theorem programMismatch (world : ProgramSetting p H lib S base fs C)
+theorem programMismatch (world : ProgramSetting p H lib S base start fs C)
     (site : ProgramSite C fs (programEntry + 1040) u) (error : u.regs 13 = C.err)
     (script : HeapScript u.mem (C.sp + 112#64) data cap bytes)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.cells

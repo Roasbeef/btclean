@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.InterpreterEval
+import BtcLean.Impl.ISA.X86.InterpreterSimple
 
 /-!
   # What a caller needs to know about an EvalScript run on x86-64
@@ -7,7 +7,8 @@ import BtcLean.Impl.ISA.X86.InterpreterEval
   use only the result for the script and the stack at hand.
 
   Checked claims:
-  * Every simple script has the result of the reference interpreter.
+  * Every script whose opcodes have a proof has the result of the reference
+    interpreter. The simple scripts are among them.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -15,7 +16,7 @@ namespace BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (SimpleScript)
+open BtcLean.Impl.ISA.Spend (Budgeted SimpleScript)
 open BtcLean.Impl.ISA.X86.CheckSig
 open BtcLean.Script (SigVersion SpendContext ScriptError)
 open BtcLean.Secp256k1 (Point)
@@ -38,19 +39,36 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {fs checker table tx cache : Word} {ctx : SpendContext} {flags : Script.Flags}
   {version : SigVersion} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {code : List UInt8} {items : List (List UInt8)}
-  {tokens : Nat}
+  {tokens cost : Nat}
+
+/-- A script whose opcodes have a proof has the result of the reference
+interpreter, unless the reference stops at a number that is too long. -/
+theorem evalRuns {P : UInt8 → Prop} {price : UInt8 → Nat}
+    (runs : ∀ op, P op → OpcodeRuns (price op) op) (services : Services p H lib S base encode pair)
+    (spend : ∀ E : EvalCall, E.checker = checker → E.flags = Eval.Consensus.argument flags →
+      E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
+    (covered : Budgeted P price cost code) (few : items.length ≤ 1000) (weight : Int)
+    (numbers : Script.eval flags version (ctx.signatureChecker none none) weight code items ≠
+      .error .invalidNumber) :
+    EvalRuns p H lib S base fs (Eval.Consensus.argument flags) checker (versionWord version) code
+      items cost
+      (Script.eval flags version (ctx.signatureChecker none none) weight code items) := by
+  intro E exec out cap rows mine k u post fixed same flags' checker' version' items' entry next
+  subst same items'
+  exact evalScript runs services fixed (spend E checker' flags' version') entry covered
+    (by rwa [stackItems_length] at few) numbers next
 
 /-- A simple script has the result of the reference interpreter. -/
 theorem evalRuns_simple (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = Eval.Consensus.argument flags →
       E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
-    (simple : SimpleScript tokens code) (few : items.length + tokens ≤ 682) (weight : Int) :
+    (simple : SimpleScript tokens code) (few : items.length ≤ 1000) (weight : Int) :
     EvalRuns p H lib S base fs (Eval.Consensus.argument flags) checker (versionWord version) code
       items (23 * tokens)
       (Script.eval flags version (ctx.signatureChecker none none) weight code items) := by
   intro E exec out cap rows mine k u post fixed same flags' checker' version' items' entry next
   subst same items'
-  exact evalScript services fixed (spend E checker' flags' version') entry simple
+  exact evalSimple services fixed (spend E checker' flags' version') entry simple
     (by rwa [stackItems_length] at few) next
 
 end BtcLean.Impl.ISA.X86.Interpreter

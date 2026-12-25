@@ -22,6 +22,7 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.Execute (ScriptIndex scriptCount scriptCount_first)
 
 set_option maxRecDepth 32768
 
@@ -74,8 +75,8 @@ theorem readOpcode (access : StepAccess p sp vm (r 14) data bytes)
     (top : r 4 = sp + 376) (bp : r 5 = sp + 400) (ptr : r 0 = vm)
     (lo : r 46 = 0) (hi : r 47 = 0)
     (room : (readLE m (r 14 + 16) 8).toNat < sp.toNat)
-    (idx : readLE m (vm + 152) 8 = index) (scripts : readLE m (vm + 136) 8 = 2)
-    (valid : index = 0 ∨ index = 1)
+    (idx : readLE m (vm + 152) 8 = index) (scripts : readLE m (vm + 136) 8 = scriptCount index)
+    (valid : ScriptIndex index)
     (input : Input m (vm + 176) data btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase
       btcdAMD64Barrier bytes pos cap)
     (lt : pos < bytes.length) (bound : bytes.length < 2 ^ 31)

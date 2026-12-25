@@ -25,7 +25,7 @@ structure RowsInput {ok : Word → Prop} (H : Heap ok) (can : Word → Prop) (S 
   /-- The headers. -/
   headers : RowsAt base src rows
   /-- Their copy fits in one request. -/
-  few : rows.length ≤ 1365
+  few : rows.length ≤ 2048
   /-- The headers can be read. -/
   read : UserSpan can src (24 * rows.length)
   /-- They are in use. -/

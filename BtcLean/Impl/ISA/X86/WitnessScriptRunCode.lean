@@ -25,7 +25,7 @@ open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
-open ScriptHash (someByte zeroByte castToBool_some lastByte signByte)
+open ScriptHash (lowByte_move oneResult zeroResult)
 open BtcLean.Script (castToBool castToBool_zero_cons)
 open Interpreter (evalEntry)
 
@@ -66,39 +66,33 @@ theorem runCall (linked : Linked p m) (room : StackRoom p 67632 176 0 sp) (top :
 /-- The return value is tested. -/
 theorem runBack {ok : Prop} [Decidable ok] (linked : Linked p m)
     (room : StackRoom p 67632 176 0 sp) (top : r 4 = sp + 18446744073709551600#64)
-    (frame : r 5 = sp + 144#64) (value : r 0 = if ok then 1 else 0)
+    (frame : r 5 = sp + 144#64) 
+    (value : (r 0).truncate 8 = if ok then 1#8 else 0#8)
     (first : readLE m (sp + 64#64) 8 = out) (last : readLE m (sp + 72#64) 8 = stop) :
     CheckedArrives p ⟨executeEntry + 803, r, f, m, fs⟩ (fun t =>
       t.pc = executeEntry + (if ok then 825 else 413) ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧
       t.regs 5 = sp + 144#64 ∧ t.regs 12 = stop ∧ t.regs 14 = out ∧
-      (ok → t.regs 15 = 1) ∧ t.mem = m) := by
+      (ok → (t.regs 15).truncate 8 = 1#8) ∧ t.mem = m) := by
   have ex := (linkedPiece linked .call).2
   replace linked := (linkedPiece linked .call).1
   simp only [Piece.image] at linked ex
   rw [show executeEntry + 803 = Piece.call.base + 43 by decide]
   by_cases yes : ok
   · simp only [yes, ↓reduceIte] at value ⊢
-    have test : (BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.signExtend 64
-      (BitVec.truncate 8 (BitVec.zeroExtend 64 (BitVec.truncate 32 1#64))))) == 0#64) = false := by
-      decide
-    x86_steps 1 linked ex room [top, frame, first, last, value, test, Bool.false_eq_true,
-      ↓reduceIte]
+    x86_steps 1 linked ex room [top, frame, first, last, lowByte_move, value, oneResult,
+      Bool.false_eq_true, ↓reduceIte]
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, rfl,
-      fun _ => by
-        change BitVec.zeroExtend 64 (BitVec.truncate 32 1#64) = 1#64
-        decide, rfl⟩
+      fun _ => (lowByte_move _).trans value, rfl⟩
   · simp only [yes, ↓reduceIte] at value ⊢
-    have test : (BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.signExtend 64
-      (BitVec.truncate 8 (BitVec.zeroExtend 64 (BitVec.truncate 32 0#64))))) == 0#64) = true := by
-      decide
-    x86_steps 1 linked ex room [top, frame, first, last, value, test, ↓reduceIte]
+    x86_steps 1 linked ex room [top, frame, first, last, lowByte_move, value, zeroResult,
+      ↓reduceIte]
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, rfl,
       False.elim, rfl⟩
 
 /-- Exactly one element must be left. -/
 theorem runCount {n : Nat} (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
     (frame : r 5 = sp + 144#64) (last : r 12 = out + word (24 * n)) (first : r 14 = out)
-    (few : n ≤ 1365) (at_ : readLE m (sp + 24#64) 8 = err) (some : err ≠ 0)
+    (few : n ≤ 2048) (at_ : readLE m (sp + 24#64) 8 = err) (some : err ≠ 0)
     (own : UserSpan p.writable err 4) :
     CheckedArrives p ⟨executeEntry + 825, r, f, m, fs⟩ (fun t =>
       t.pc = executeEntry + (if n = 1 then 969 else 413) ∧ t.fsBase = fs ∧

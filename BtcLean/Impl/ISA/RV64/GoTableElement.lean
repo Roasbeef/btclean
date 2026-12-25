@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.LegacyImages
+import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.RV64.GoSliceCall
 
 /-!
@@ -6,6 +7,8 @@ import BtcLean.Impl.ISA.RV64.GoSliceCall
 
   shallowCopyTx allocates two tables of pointers and two arrays of records.
   getStack allocates an array of slice headers for the stack of a P2SH spend.
+  opcodeCheckMultiSig allocates one for its keys, and a table of pointers for
+  its signatures.
   Each allocation names its element type by a linked descriptor.
 
   Checked claims:
@@ -30,13 +33,15 @@ structure Element where
   /-- The size of one element. -/
   width : Nat
 
-/-- The four element types of the transaction copy and the slice header. -/
+/-- The element types of the transaction copy, the slice header and the
+pointer to a signature record. -/
 def elements : List Element :=
   [⟨btcdRV64TxInPointerTypeBase, btcdRV64TxInPointerType, 8⟩,
     ⟨btcdRV64TxOutPointerTypeBase, btcdRV64TxOutPointerType, 8⟩,
     ⟨btcdRV64TxInTypeBase, btcdRV64TxInType, 96⟩,
     ⟨btcdRV64TxOutTypeBase, btcdRV64TxOutType, 32⟩,
-    ⟨btcdRV64ByteSliceTypeBase, btcdRV64ByteSliceType, 24⟩]
+    ⟨btcdRV64ByteSliceTypeBase, btcdRV64ByteSliceType, 24⟩,
+    ⟨btcdRV64ParsedSigPointerTypeBase, btcdRV64ParsedSigPointerType, 8⟩]
 
 /-- Each descriptor starts with the size of the element, and its byte 21 is
 the alignment. -/

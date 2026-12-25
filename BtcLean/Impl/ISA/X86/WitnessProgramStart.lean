@@ -101,7 +101,7 @@ private theorem emptyScript {m : Memory} (zero : readLE m (C.sp + 140#64) 4 = 0)
   exact zero
 
 /-- The function saves its arguments and tests the size of the program. -/
-theorem programStart (world : ProgramSetting p H lib S base fs C)
+theorem programStart (world : ProgramSetting p H lib S base u.mem fs C)
     (input : WitnessInput p H S base vec src rows)
     (entry : ProgramEntry p H S base fs C vec mine k u)
     (next : ∀ v, ProgramSite C fs (if C.hash.length = 32 then programEntry + 368
@@ -144,10 +144,12 @@ theorem programStart (world : ProgramSetting p H lib S base fs C)
   obtain ⟨pcU, r', f', m', fsV⟩ := t
   dsimp only at *
   subst pcT tlsT
-  have small := world.program.small
+  obtain ⟨_, trail, -⟩ := h1.trail
+  have input := world.program.now trail
+  have small := input.small
   obtain ⟨-, w, path, pcW, tlsW, regs, memW⟩ := programKind (f := f') (fs := fsV) linked
-    (r7.trans version) (r6.trans program) world.program.read (world.program.begin h1.work)
-    (world.program.finish h1.work) (by omega)
+    (r7.trans version) (r6.trans program) input.read input.first
+    input.last (by omega)
   subst memW
   exact .code path (next w ⟨pcW, tlsW, path.direction.trans dfT, (regs 4 (by decide)).trans topT,
     (regs 5 (by decide)).trans frameT⟩ ⟨(regs 0 (by decide)).trans r0,
@@ -156,7 +158,7 @@ theorem programStart (world : ProgramSetting p H lib S base fs C)
       (regs 16 (by decide)).trans r16, (regs 17 (by decide)).trans r17⟩ script h2)
 
 /-- A program of another size is an error. -/
-theorem programWrongSize (world : ProgramSetting p H lib S base fs C)
+theorem programWrongSize (world : ProgramSetting p H lib S base u.mem fs C)
     (input : WitnessInput p H S base vec src rows)
     (entry : ProgramEntry p H S base fs C vec mine k u)
     (other : C.hash.length ≠ 20) (other' : C.hash.length ≠ 32)

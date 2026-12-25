@@ -68,7 +68,7 @@ theorem PushData.observe (bound : d < 1000)
       ObservedAt live m old fs vm (r 5) ra (r 14)
         (if Script.castToBool item then 1 else 0) d v := by
   have obj := (returnedFrame h).engine
-  have space := PushSpace.ofReturned h env image ctx outside
+  have space := PushSpace.ofReturned (.of h) env image ctx outside
   have support := frameAccess image ctx
   obtain ⟨_, _, run, call⟩ := arrival
   obtain ⟨u, via, dropped, keep⟩ :=

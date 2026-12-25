@@ -35,6 +35,27 @@ def ErrorCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat) : Pr
     Answers lib s fun t => Back s t ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 16)] (H.charge 24) s.mem t.mem
 
+/-- A routine calls the conversion of the error at the offset `off` of its frame
+and expects it back at `b`. -/
+def Taproot.Raises (top : Nat) (area : List (Nat × Nat)) (p : Permissions) (H : GoHeap)
+    (sp g : Word) (depth : Nat) (I : Word → Prop) (start first : Memory) (l : Fields)
+    (cost off : Nat) (b : Word) (t : State) : Prop :=
+  ReadyIn top area p H sp g depth I start first (Calls btcdAMD64ConvTBase b sp g) l cost t ∧
+    t.regs 0 = btcdAMD64ScriptErrorTypeBase ∧ t.regs 3 = sp + word off
+
+/-- A routine with a frame of `size` bytes has returned an error. -/
+def Taproot.Fails (size : Nat) (sp g link : Word) (t : State) : Prop :=
+  Runs link (sp + word size) g t ∧ t.regs 0 ≠ 0
+
+/-- One store of a word to the error value in the frame. -/
+macro "error_step " user:ident run:ident seat:ident text:ident code:ident o:num : tactic =>
+  `(tactic|
+    (x86_block $text
+     simp only [Taproot.zeroAdd, ($run).stack]
+     refine Taproot.put $user $seat $code $o 8 (of_decide_eq_true rfl) (by decide)
+       (fun _ => Scan.read_eight _ _ _) fun _ $seat $text => ?_
+     have $seat := ($seat).forget fun _ mem => List.mem_cons_of_mem _ mem))
+
 /-- The routine converts an error that it built in its frame. -/
 theorem Taproot.ReadyIn.convert {p : Permissions} {lib : Library} {H : GoHeap} {sp g b : Word}
     {depth cost top e off : Nat} {I : Word → Prop} {start first : Memory} {l : Fields}

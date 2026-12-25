@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.ExecuteTopCheck
 import BtcLean.Impl.ISA.RV64.SavedStackCopy
+import BtcLean.Impl.ISA.RV64.ScriptHashClosing
 
 /-!
   # Step after the redeem script on RV64
@@ -23,14 +24,14 @@ open BtcLean.Impl.ISA.RV64.SavedStack
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {m : Memory} {r : Nat → Word} {sp vm : Word}
+variable {p : Permissions} {m : Memory} {r : Nat → Word} {sp vm : Word} {d : Nat}
 
 /-- Script index two goes to the plain advance. -/
 theorem thirdScript (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m)
     (ex : TextAccess p btcdRV64EngineStepBase btcdRV64EngineStep.size)
     (read : Span p.readable vm 440) (align : vm.toNat % 8 = 0)
     (ptr : r 10 = vm) (third : readLE m (vm + 152) 8 = 2)
-    (legacy : readLE m (vm + 392) 8 = 0) :
+    (closing : Closing m vm d) :
     CheckedArrives p ⟨btcdRV64EngineStepBase + 302, r, m⟩ (fun t =>
       t.pc = btcdRV64EngineStepBase + 806 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧
       t.regs 5 = 2 ∧ t.regs 10 = vm ∧ t.mem = m) := by
@@ -41,8 +42,17 @@ theorem thirdScript (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m
   rv_block mapped
   rv_block mapped
   rv_block mapped
-  rw [ptr, legacy]
+  rcases closing with none | ⟨some_, -, unmarked, -⟩
+  · rw [ptr, none]
+    refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
+    rw [ite_eq_left (by decide)]
+    exact ⟨_, .refl, rfl, rfl, rfl, rfl, ptr, rfl⟩
+  rw [ptr]
   refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
+  rw [ite_eq_right (by simpa using some_)]
+  rv_block mapped
+  rw [ptr, unmarked]
+  refine ⟨⟨Nat.mod_one _, read.field 82 1 (by decide)⟩, ?_⟩
   rw [ite_eq_left (by decide)]
   exact ⟨_, .refl, rfl, rfl, rfl, rfl, ptr, rfl⟩
 
@@ -95,7 +105,7 @@ theorem thirdStep (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m)
     (align : vm.toNat % 8 = 0) (apart : DisjointRead sp 296 vm 440)
     (top : r 2 = sp) (saved : readLE m (sp + 264) 8 = vm)
     (third : readLE m (vm + 152) 8 = 2) (size : readLE m (vm + 136) 8 = 3)
-    (legacy : readLE m (vm + 392) 8 = 0)
+    (closing : Closing m vm d)
     (link : readLE m sp 8 = btcdRV64ExecuteLoopBase + 40) :
     CheckedArrives p ⟨btcdRV64EngineStepBase + 292, r, m⟩ (fun t =>
       t.pc = btcdRV64ExecuteLoopBase + 40 ∧ t.regs 2 = sp + 256 ∧
@@ -117,7 +127,8 @@ theorem thirdStep (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m)
       ((DisjointRead.atOffsets vm two).read_store _ _)
   refine follow (thirdScript image ex read align ptr
     ((keep _ _ (by decide) (by decide)).trans third)
-    ((keep _ _ (by decide) (by decide)).trans legacy)) ?_
+    (closing.kept (keep _ _ (by decide) (by decide)) (keep _ _ (by decide) (by decide))
+      (keep _ _ (by decide) (by decide)))) ?_
   rintro ⟨pc, b, out⟩ ⟨done, rsp, tg, idx, receiver, mem⟩
   dsimp only at done rsp tg idx receiver mem
   subst pc out
@@ -162,7 +173,8 @@ theorem thirdPlain
     (read : Span p.readable vm 440) (align : vm.toNat % 8 = 0)
     (ptr : r 10 = vm) (last : r 11 = 1)
     (index : readLE m (vm + 152) 8 = 3) (size : readLE m (vm + 136) 8 = 3)
-    (legacy : readLE m (vm + 392) 8 = 0) (tap : readLE m (vm + 424) 8 = 0) :
+    (closing : Closing m vm d) (tap : readLE m (vm + 424) 8 = 0)
+    (depth : readLE m (vm + 296) 8 = word (d + 1)) :
     CheckedArrives p ⟨btcdRV64CheckErrorConditionBase + 36, r, m⟩ (fun t =>
       t.pc = btcdRV64CheckErrorConditionBase + 166 ∧ t.regs 2 = r 2 ∧
       t.regs 27 = r 27 ∧ t.regs 10 = vm ∧ t.regs 5 = 0 ∧ t.regs 6 = 1 ∧ t.mem = m) := by
@@ -177,13 +189,26 @@ theorem thirdPlain
   rv_block mapped
   rw [last, ite_eq_right (by decide)]
   rv_block mapped
-  rw [ptr, legacy]
+  rcases closing with none | ⟨some_, version, -, rfl⟩
+  · rw [ptr, none]
+    refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
+    rw [ite_eq_left (by decide)]
+    exact ⟨_, .refl, rfl, rfl, rfl, ptr, rfl, rfl, rfl⟩
+  rw [ptr]
+  refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
+  rw [ite_eq_right (by simpa using some_)]
+  rv_block mapped
+  rw [ptr, version]
+  refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
+  rw [ite_eq_right (by decide)]
+  rv_block mapped
+  rw [ptr, depth]
   refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
   rw [ite_eq_left (by decide)]
   exact ⟨_, .refl, rfl, rfl, rfl, ptr, rfl, rfl, rfl⟩
 
 /-- The final check calls PopBool when CLEANSTACK is off. -/
-theorem thirdPop {d : Nat} (bound : d + 1 ≤ 1000)
+theorem thirdPop (bound : d + 1 ≤ 1000)
     (mapped : Mapped btcdRV64CheckErrorConditionBase btcdRV64CheckErrorCondition m)
     (ex : TextAccess p btcdRV64CheckErrorConditionBase btcdRV64CheckErrorCondition.size)
     (safe : DisjointRead sp 296 btcdRV64CheckErrorConditionBase btcdRV64CheckErrorCondition.size)
@@ -194,7 +219,7 @@ theorem thirdPop {d : Nat} (bound : d + 1 ≤ 1000)
     (apart : DisjointRead sp 296 vm 440) (ptr : r 10 = vm) (last : r 11 = 1)
     (ret : r 1 = btcdRV64ExecuteLoopBase + 60)
     (index : readLE m (vm + 152) 8 = 3) (size : readLE m (vm + 136) 8 = 3)
-    (legacy : readLE m (vm + 392) 8 = 0) (tap : readLE m (vm + 424) 8 = 0)
+    (closing : Closing m vm d) (tap : readLE m (vm + 424) 8 = 0)
     (off : readLE m (vm + 0) 4 &&& 32 = 0) (depth : readLE m (vm + 296) 8 = word (d + 1)) :
     CheckedArrives p ⟨btcdRV64CheckErrorConditionBase, r, m⟩ (AtPop m sp vm (r 27)) := by
   have access := Spend.rvSlot (off := 208) (n := 8) write aligned
@@ -212,7 +237,8 @@ theorem thirdPop {d : Nat} (bound : d + 1 ≤ 1000)
   obtain ⟨⟨pc, b, out⟩, run, ready, rsp, tg, receiver, nil, done, same⟩ :=
     thirdPlain image ex read align (addr.trans ptr) (finalArg.trans last)
       ((keep _ _ (by decide)).trans index) ((keep _ _ (by decide)).trans size)
-      ((keep _ _ (by decide)).trans legacy) ((keep _ _ (by decide)).trans tap)
+      (closing.kept (keep _ _ (by decide)) (keep _ _ (by decide)) (keep _ _ (by decide)))
+      ((keep _ _ (by decide)).trans tap) ((keep _ _ (by decide)).trans depth)
   dsimp only at ready rsp tg receiver done same
   subst pc out
   obtain ⟨⟨pc, c, out⟩, test, dest, sp', g', arg, same⟩ :=

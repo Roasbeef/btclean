@@ -131,7 +131,8 @@ theorem popElement (fixed : VerifyFixed p H lib S base start fs R)
     obtain ⟨pcT, tlsT, ⟨t4, t5, t15⟩, t12, t14, same⟩ := rest
     have empty : row.blocks = [] := by simp [StackRow.blocks, scriptBlocks, none]
     rw [empty, ← same] at h1
-    exact next t ⟨⟨pcT, tlsT, dfT, t4.trans r4, t5.trans r5, t15.trans r15⟩, lowByte_eq t12 r12⟩ t14 h1
+    exact next t ⟨⟨pcT, tlsT, dfT, t4.trans r4, t5.trans r5, t15.trans r15⟩, lowByte_eq t12 r12⟩
+      t14 h1
       (held.after h fixed (same ▸ keep1) gap)
   · rw [ite_eq_right none] at rest
     obtain ⟨call, t7, t6⟩ := rest

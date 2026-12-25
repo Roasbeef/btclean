@@ -171,7 +171,7 @@ theorem missRun {ptr : Word} (boxes : Boxes p lib H)
     (script : ParseInput p I t.mem old g data cap bytes) (small : bytes.length ≤ 10000)
     (bound : d + 1 ≤ 1000) (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440)
-    (after : PushAfter (fun x => I x ∨ H.records x) t.mem old vm main ra g data 1 bytes
+    (after : PushAfter (Wide H I old) t.mem old vm main ra g data 1 bytes
       bytes.length cap.toNat (d + 1) ordinal count t)
     (marked : readLE t.mem (vm + 82) 1 = 1) (even : ra &&& ~~~1 = ra)
     (top : SliceAt t.mem (StackPush.slot main d) ptr 0 0)
