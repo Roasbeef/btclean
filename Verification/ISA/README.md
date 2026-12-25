@@ -3085,6 +3085,17 @@ Each one offers the eight-byte buffer of its writer to the channel
 functions that they call are in `LegacySerializerImages`. Core needs no
 new image. Replay with `lake build BtcLean.Impl.ISA.WireImages`.
 
+Both writers are proved from entry to return, in
+[RV64/WireLinked](../../BtcLean/Impl/ISA/RV64/WireLinked.lean) and
+[X86/WireLinked](../../BtcLean/Impl/ISA/X86/WireLinked.lean). They get
+their buffer from the pool or from the allocator, append the serialization
+of their argument to the SHA-256 digest and give the buffer back. The
+BIP143 hash and the BIP341 hash for SINGLE take these facts through
+`WireRuns`. A caller still assumes contracts for the Go runtime and for the
+SHA-256 digest. `SegwitHash.Tools.linked` puts the linked writers into the
+BIP143 hash. The annex of a Taproot input goes to a `bytes.Buffer`, and that
+call of `WriteVarBytes` is still a contract.
+
 [FinalDataImages](../../BtcLean/Impl/ISA/FinalDataImages.lean) binds
 `finalOpcodeData`, which returns the redeem script of a P2SH input to
 `buildWitnessProgram`. It calls only `ScriptTokenizer.Next`,

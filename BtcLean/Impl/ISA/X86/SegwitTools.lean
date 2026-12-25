@@ -42,8 +42,8 @@ structure Tools (p : Permissions) (lib : Library) (H : GoHeap) (e fee : Nat) (I 
   makes : GoType.Makes p lib H e
   /-- The digest serves its calls. -/
   sha : ShaCalls p lib H e fee
-  /-- The wire writers serve their calls. -/
-  wire : WireCalls p lib H e fee
+  /-- Every run of a wire writer appends the bytes of its argument. -/
+  wire : WireRuns p lib H e fee I start
 
 /-- The tools at a later time and with more inputs. -/
 theorem Tools.now {p : Permissions} {lib : Library} {H : GoHeap} {e fee : Nat}
@@ -57,6 +57,7 @@ theorem Tools.now {p : Permissions} {lib : Library} {H : GoHeap} {e fee : Nat}
     texts := fun t mem => linked (h.texts t mem)
     driver := fun t mem => linked (h.driver t mem)
     tables := fun t mem => constant (h.tables t mem)
-    types := fun k => constant (h.types k) }
+    types := fun k => constant (h.types k)
+    wire := h.wire.widen sub same }
 
 end BtcLean.Impl.ISA.X86.SegwitHash

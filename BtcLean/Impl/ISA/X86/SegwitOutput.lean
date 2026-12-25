@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.X86.HashDriverRun
-import BtcLean.Impl.ISA.X86.WireCalls
+import BtcLean.Impl.ISA.X86.WireRuns
 import BtcLean.Impl.ISA.SegwitImages
 
 /-!
@@ -135,12 +135,14 @@ def texts : List (Word × Array (BitVec 8)) :=
 
 /-- The closure serializes the output at its index. -/
 theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (user : Canonical p)
-    (wire : WireCalls p lib H e fee) (deep : e + 48 ≤ depth)
+    (wire : WireRuns p lib H e fee I start) (deep : e + 48 ≤ depth)
     (captured : Span p.readable c 24 ∧ Span I c 24)
     (txAt : readLE start (c + 8) 8 = tx) (indexAt : readLE start (c + 16) 8 = word i)
     (spans : TxRead.Spans (fun x => p.readable x ∧ I x) start tx) (lined : TxRead.Aligned start tx)
     (inside : i < TxRead.count start (tx + 32))
-    (short : TxRead.count start (TxRead.entry start (tx + 32) i + 8) < 2 ^ 60) :
+    (short : TxRead.count start (TxRead.entry start (tx + 32) i + 8) < 2 ^ 60)
+    (full : TxRead.count start (TxRead.entry start (tx + 32) i + 8) ≤
+      (readLE start (TxRead.entry start (tx + 32) i + 24) 8).toNat) :
     HashDriver.Serializes p lib H depth fee I start fn c
       (Codec.encode (TxRead.output start (TxRead.entry start (tx + 32) i))) := by
   intro s run closure canonical f table cached sink room
@@ -211,7 +213,7 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (user : Canonica
   rw [t0] at u0
   rw [t3] at u3
   obtain ⟨row, rowIs⟩ : ∃ row, row = TxRead.entry start (tx + 32) i := ⟨_, rfl⟩
-  rw [← rowIs] at u6 short ⊢
+  rw [← rowIs] at u6 short full ⊢
   have record : Span (fun x => p.readable x ∧ I x) row 32 := by
     rw [rowIs]
     exact spans.output i inside
@@ -227,6 +229,8 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (user : Canonica
   have f0 := at_.frame f1 some'
   have ptrAt : readLE u.mem (row + 8) 8 = readLE start (row + 8) 8 :=
     f0.read ((record.field 8 8 (by decide)).mono fun _ h => h.2)
+  have capAt : readLE u.mem (row + 24) 8 = readLE start (row + 24) 8 :=
+    f0.read ((record.field 24 8 (by decide)).mono fun _ h => h.2)
   have lenAt : TxRead.count u.mem (row + 8) = TxRead.count start (row + 8) := by
     rw [TxRead.count, TxRead.count, BitVec.add_assoc]
     exact congrArg BitVec.toNat (f0.read ((record.field 16 8 (by decide)).mono fun _ h => h.2))
@@ -239,7 +243,8 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (user : Canonica
       Clear [(s.regs 3, 120)] b n := .single fun j hj => sink.apart _ (span.2 j hj).2
   have target := code (btcdAMD64WriteTxOutBase, btcdAMD64WriteTxOut) (.tail _ (.head _))
   have deep' : 8 + e ≤ depth - 40 := by omega
-  refine (wire.output I start [] u (at_.enter f1 target deep' (by decide : 40 ≤ 8 + 64) (by decide))
+  refine (wire.output I start [] u (fun _ => id) (fun _ _ => rfl)
+    (at_.enter f1 target deep' (by decide : 40 ≤ 8 + 64) (by decide))
     (by rw [u0]; exact e0.tables _ table)
     (by rw [u3]; exact at_.sink f1 deep' (by decide : 40 ≤ 8 + 64) o1)
     (by
@@ -252,7 +257,7 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (user : Canonica
     (by rw [u3, u6]; exact apart record)
     (by rw [u6, ptrAt, lenAt]; exact at_.source f1 deep' (by decide : 40 ≤ 8 + 64) (source lock))
     (by rw [u3, u6, ptrAt, lenAt]; exact apart lock)
-    (by have := e0.grown.room; omega)).run
+    (by rw [u6, capAt, lenAt]; exact full) (by have := e0.grown.room; omega)).bind
     fun w ⟨back, _, stream, e2⟩ => ?_
   have e2 := at_.effect (qs := [(s.regs 3, 120), (sp, 32)]) f1 some' e2 fun r one => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at one
@@ -285,7 +290,7 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (user : Canonica
     exact ((gap 56 (by decide) (by decide)).read_store _ _).trans
       (((gap 48 (by decide) (by decide)).read_store _ _).trans
         ((gap 32 (by decide) (by decide)).read_store _ _))
-  refine .block (leave first user f2 (at_.back back) (keep.trans link) canonical)
+  refine Served.block (leave first user f2 (at_.back back) (keep.trans link) canonical)
     fun y ⟨yr, ym⟩ => .done ⟨?_, by rw [ym]; exact stream, ?_⟩
   · unfold Back
     rw [show s.regs 4 + 8 = sp + 48 by rw [stack, BitVec.add_assoc]; rfl]

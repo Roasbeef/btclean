@@ -9843,8 +9843,10 @@ import BtcLean.Impl.ISA.X86.WireRuns
 import BtcLean.Impl.ISA.X86.WireWriters
 import BtcLean.Impl.ISA.CompactHuge
 import BtcLean.Impl.ISA.InSlice
+import BtcLean.Impl.ISA.RV64.CallsDeeper
 import BtcLean.Impl.ISA.RV64.ExecuteCompactHugeFill
 import BtcLean.Impl.ISA.RV64.ExecuteCompactHugeTest
+import BtcLean.Impl.ISA.RV64.SegwitLinked
 import BtcLean.Impl.ISA.RV64.TxOutBlocks
 import BtcLean.Impl.ISA.RV64.TxOutBorrow
 import BtcLean.Impl.ISA.RV64.TxOutRun
@@ -9858,4 +9860,7 @@ import BtcLean.Impl.ISA.RV64.WireLinked
 import BtcLean.Impl.ISA.RV64.WireRuns
 import BtcLean.Impl.ISA.RV64.WireStand
 import BtcLean.Impl.ISA.RV64.WireWriters
+import BtcLean.Impl.ISA.RV64.WitnessLinked
+import BtcLean.Impl.ISA.X86.CallsDeeper
+import BtcLean.Impl.ISA.X86.SegwitLinked
 import BtcLean.Impl.ISA.X86.WireLinked

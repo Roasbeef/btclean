@@ -81,6 +81,7 @@ theorem digest_run (pc : s.pc = here) (even : s.regs 1 &&& ~~~1 = s.regs 1)
     output := fun t mem => code' t (List.mem_append_right _ mem)
     tx := spans.mono fun _ r => ⟨r.1, .inr r⟩
     short := fun j lt => (sized.lock lt).trans (by decide)
+    full := sized.full
     lined := lined
     index := index
     hashes := both hashes.span
