@@ -67,7 +67,7 @@ theorem copy_run (F : Held L vm l) (image : Image p I start) (calls : Calls p li
         ordinal := 0, counted := 0, index := 1,
         saved := (copy, word v.items, word v.items) } : View).fields main) ∧
       GoOwned p H ⟨sp, depth, L.top⟩ I copy (24 * v.items) u.mem ∧
-      New p H copy (24 * v.items) first u.mem ∧
+      (New p H copy (24 * v.items) first u.mem ∧ copy.toNat % 8 = 0) ∧
       ∀ x, x < v.items → Copied u.mem first copy main x) s := by
   have user := image.user
   have code := image.code (here, btcdAMD64EngineStep) (by simp [texts])
@@ -88,7 +88,7 @@ theorem copy_run (F : Held L vm l) (image : Image p I start) (calls : Calls p li
     ⟨low ▸ inside.source 296 8 (by decide), low ▸ field% inside 296 8 (word v.items)⟩
     ⟨inside.source 288 8 (by decide), field% inside 288 8 (main)⟩
     (source_front (.owned inside.table) wide) (by omega)).bind
-    fun u ⟨back, ⟨u3, u1⟩, new, copies, effect⟩ => ?_
+    fun u ⟨back, ⟨u3, u1⟩, new, even, copies, effect⟩ => ?_
   change Served p lib _ u
   have gap := new.clear ⟨e.whole.1, e.whole.2.1.mono fun _ s => s.grown hidden.grown, e.whole.2.2⟩
   have k := b.kept.called at_ (by omega) effect (F.away (by decide)) (F.under (by decide))
@@ -103,7 +103,7 @@ theorem copy_run (F : Held L vm l) (image : Image p I start) (calls : Calls p li
     fun t2 ⟨run, r2, c, e⟩ => ?_
   have still := (c.far (.owned own) (moved_clear gap)).2
   exact .done ⟨run, r2, u.regs 0, by simpa using b.join c, e, own.after c.effect.grown,
-    new.after c.effect.grown, fun x lt => Copied.stays still (by omega) (copies x lt)⟩
+    ⟨new.after c.effect.grown, even⟩, fun x lt => Copied.stays still (by omega) (copies x lt)⟩
 
 /-- Step copies the headers of the stack and starts the locking script. -/
 theorem save_run (image : Image p I start) (calls : Calls p lib H d fee)
@@ -129,7 +129,7 @@ theorem save_run (image : Image p I start) (calls : Calls p lib H d fee)
   have user := image.user
   have code := image.code (here, btcdAMD64EngineStep) (by simp [texts])
   refine (copy_run held_links image calls b e deep run few index table heap).bind
-    fun t ⟨run, r2, copy, b, e, fresh, new, copies⟩ => ?_
+    fun t ⟨run, r2, copy, b, e, fresh, ⟨new, -⟩, copies⟩ => ?_
   change Served p lib _ t
   have ⟨place, now⟩ := b.far list apart
   have c : Stage p H layout (movedWords vm) sp g depth I start t.mem (links sp vm bp ra) 0 t.mem :=

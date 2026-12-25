@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.LoopNumberMode
+import BtcLean.Impl.ISA.X86.LoopNumber
 import BtcLean.Impl.ISA.X86.RollIndexBlocks
 import BtcLean.Impl.ISA.X86.RollRun
 import BtcLean.Impl.ISA.X86.StackEntry
