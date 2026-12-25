@@ -179,7 +179,8 @@ theorem Between.altGrow (fixed : EvalFixed p H lib S base start fs E)
   rw [ranges] at keep
   refine h.withAlt fixed keep (fun r mem => ?_) (by decide) fits stack ?_ ?_ (work.perm ?_)
     ⟨_, before.trans trail ?_, ?_⟩
-  · exact (List.mem_append.mp mem).imp_right fun mem => ⟨r, outer r mem, .refl⟩
+  · exact (List.mem_append.mp mem).imp_right fun mem =>
+      ⟨r, List.mem_append_left _ (outer r mem), .refl⟩
   · intro r mem
     rcases List.mem_append.mp mem with mem | mem
     · exact h.altShort r mem

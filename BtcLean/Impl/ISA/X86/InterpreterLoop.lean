@@ -40,13 +40,11 @@ def statusOf {α : Type} : Except ScriptError α → Word
 
 /-- What follows the loop when it has the result of the reference. The
 machine is at the common exit. R14 holds the verdict in its low byte, the
-status is stored, and R15 and R13 hold both ends of the headers of the
-alternative stack. After success the memory agrees with the final state. -/
+status is stored, and R15 holds the start of the alternative stack. After success the memory agrees with the final state. -/
 def Ended (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State → Prop)
     (S : Word × Nat) (base start : Memory) (fs : Word) (E : EvalCall)
     (mine : List (Word × Nat)) (k : Nat) (result : Except ScriptError ExecState) : Prop :=
-  ∀ z v s L, EvalSite fs E (evalEntry + 1344) v →
-    v.regs 13 = L.altOut + word (24 * L.altRows.length) → v.regs 15 = L.altOut →
+  ∀ z v s L, AtExit fs E L v → v.regs 15 = L.altOut →
     (v.regs 14).truncate 8 = (verdictWord result).truncate 8 →
     readLE v.mem E.err 4 = statusOf result → (∀ s', result = .ok s' → s = s') →
     Between H S base start (E.at_ z) mine k v.mem s L → Served p lib post v
@@ -79,16 +77,22 @@ theorem EvalAround.at_
 theorem EvalExec.at_ (h : EvalExec S E) (z : Word) : EvalExec S (E.at_ z) :=
   ⟨h.inside, h.apart, h.vec, h.listed⟩
 
+/-- Nor does the common exit. -/
+theorem AtExit.at_ {L : Layout} {v : State} (h : AtExit fs E L v) (z : Word) :
+    AtExit fs (E.at_ z) L v :=
+  h.imp (fun h => ⟨⟨h.1.1, h.1.2, h.1.3, h.1.4, h.1.5, h.1.6⟩, h.2⟩)
+    fun h => ⟨⟨h.1.1, h.1.2, h.1.3, h.1.4, h.1.5, h.1.6⟩, h.2⟩
+
 /-- Nor does what follows the loop. -/
 theorem Ended.at_ (h : Ended p H lib post S base start fs E mine k result) (z : Word) :
     Ended p H lib post S base start fs (E.at_ z) mine k result :=
-  fun z' v s L site => h z' v s L ⟨site.1, site.2, site.3, site.4, site.5, site.6⟩
+  fun z' v s L exit => h z' v s L (AtExit.at_ (E := E.at_ z) exit E.cursor)
 
 /-- An error in a step ends the loop. -/
 private theorem Ended.failed (h : Ended p H lib post S base start fs E mine k (.error e)) :
     Handled p H lib post S base start fs E mine k (.error e) :=
-  fun v s L site r13 r15 r14 status between =>
-    h E.cursor v s L site r13 r15 r14
+  fun v s L exit r15 r14 status between =>
+    h E.cursor v s L exit r15 r14
       (status.trans (BitVec.ofNat_toNat ..)) (fun _ eq => by cases eq) between
 
 /-- The end of the loop when the script is used up. -/
@@ -123,8 +127,8 @@ private theorem finished (fixed : EvalFixed p H lib S base start fs E)
     obtain ⟨-, t, path, pcT, tlsT, topT, frameT, scriptT, s13, s15, s14, same⟩ :=
       scriptDone (f := f) (fs := fsV) linked room top frame depth one errAt alt altEnd
         fixed.errSome write
-    refine .code path (next E.cursor t s L ⟨pcT, topT, frameT, scriptT.trans script, tlsT,
-      path.direction.trans df⟩ s13 s15 (by rw [s14]; rfl) ?_ (fun _ eq => by cases eq; rfl)
+    refine .code path (next E.cursor t s L (.inl ⟨⟨pcT, topT, frameT, scriptT.trans script,
+      tlsT, path.direction.trans df⟩, s13⟩) s15 (by rw [s14]; rfl) ?_ (fun _ eq => by cases eq; rfl)
       (same.symm ▸ h.status fixed storeLE_changes))
     rw [same]
     change readLE (storeLE 4 m E.err 0) E.err 4 = 0
@@ -238,8 +242,8 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
     cases stepped : Script.Interpreter.step c t (pos + t.byteSize) s with
     | error e =>
       simp only [stepped] at next
-      intro v s' L' site r13 r15 r14 status between
-      exact (next.at_ z).failed v s' L' site r13 r15 r14 status between.fewer
+      intro v s' L' exit r15 r14 status between
+      exact (next.at_ z).failed v s' L' exit r15 r14 status between.fewer
     | ok s1 =>
       simp only [stepped] at next numbers
       obtain ⟨b1, b2, b3, b4⟩ := step_bounds old counted.count stepped

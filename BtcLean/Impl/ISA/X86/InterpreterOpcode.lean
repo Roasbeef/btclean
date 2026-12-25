@@ -17,7 +17,7 @@ import BtcLean.Impl.ISA.X86.InterpreterTarget
   A handler starts at `target op` in a state that satisfies `AtHandler`. It
   must continue in one of two ways, as the reference step `handle` says:
   * After success it reaches the size check at 684 with the new state.
-  * After an error it reaches the common exit at 1344 with the status of the
+  * After an error it reaches the common exit at 1344 or 1388 with the status of the
     error.
 
   Most opcodes change only the main stack and the opcode count. For them the
@@ -93,11 +93,18 @@ structure AtHandler {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (bas
   /-- The opcode is also in the frame. -/
   opcode : readLE u.mem (E.sp + 180#64) 4 = word op.toNat
 
+/-- The common exit first releases the elements of the alternative stack
+between R15 and R13. Without elements it may also be entered behind this
+loop, which needs no R13. -/
+def AtExit (fs : Word) (E : EvalCall) (L : Layout) (v : State) : Prop :=
+  EvalSite fs E (evalEntry + 1344) v ∧ v.regs 13 = L.altOut + word (24 * L.altRows.length) ∨
+    EvalSite fs E (evalEntry + 1388) v ∧ L.altRows = []
+
 /-- What follows a handler that has the result of the reference. After
 success the machine is at the size check. R15 and R13 then hold both ends of
 the headers of the alternative stack, and RDX the number of elements on the
 main stack. After an error the machine is at the common exit with the
-status, the same two pointers and the result false. -/
+status, the alternative stack and the result false. -/
 def Handled (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State → Prop)
     (S : Word × Nat) (base start : Memory) (fs : Word) (E : EvalCall)
     (mine : List (Word × Nat)) (k : Nat) : Except ScriptError ExecState → Prop
@@ -105,8 +112,7 @@ def Handled (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State 
       v.regs 13 = L.altOut + word (24 * L.altRows.length) → v.regs 15 = L.altOut →
       v.regs 2 = word L.rows.length → Between H S base start E mine k v.mem s L →
       Served p lib post v
-  | .error e => ∀ v s L, EvalSite fs E (evalEntry + 1344) v →
-      v.regs 13 = L.altOut + word (24 * L.altRows.length) → v.regs 15 = L.altOut →
+  | .error e => ∀ v s L, AtExit fs E L v → v.regs 15 = L.altOut →
       (v.regs 14).truncate 8 = 0#8 → readLE v.mem E.err 4 = word (Spend.statusCode e).toNat →
       Between H S base start E mine k v.mem s L → Served p lib post v
 
