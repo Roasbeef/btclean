@@ -35,6 +35,8 @@ structure ExecuteCall where
   code : List UInt8
   /-- The verification flags. -/
   flags : Word
+  /-- The signature version: 1 for version 0 witness scripts and 3 for tapscripts. -/
+  version : Word
   /-- The signature checker. -/
   checker : Word
   /-- The execution data. -/
@@ -51,7 +53,7 @@ theorem executeShape_usable : executeShape.Usable := ⟨by decide, by decide⟩
 /-- The local variables that never change. -/
 def ExecuteCall.cells (C : ExecuteCall) : List (Word × Nat × Word) :=
   [(0#64, 8, C.exec), (8#64, 8, C.checker), (24#64, 8, C.err), (32#64, 4, C.flags),
-    (36#64, 4, 1), (88#64, 8, C.guard), (104#64, 8, C.g 3), (112#64, 8, C.g 12),
+    (36#64, 4, C.version), (88#64, 8, C.guard), (104#64, 8, C.g 3), (112#64, 8, C.g 12),
     (120#64, 8, C.g 13), (128#64, 8, C.g 14), (136#64, 8, C.g 15), (144#64, 8, C.g 5),
     (152#64, 8, C.back)]
 
