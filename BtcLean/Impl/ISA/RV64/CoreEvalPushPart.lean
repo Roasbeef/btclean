@@ -214,8 +214,9 @@ macro "push_enter " part:ident code:ident off:num stub:ident scode:ident steps:n
     exact ⟨by decide, rfl⟩
   · have same : (ptr + word len == ptr) = false := X86.Counts.differ ptr (by omega) (by omega)
     have plus := signedNonneg (n := len) (by omega)
+    have minus := signedMinus (n := len) (by omega)
     rv_steps $steps code ex room [r2, r9, stop, regs, differ, differ', source, sourceEnd, same,
-      bne, plus, X86.StackReads.beyond away, X86.Counts.distance]
+      bne, plus, minus, X86.StackReads.beyond away, X86.Counts.distance]
     refine ⟨_, .refl, by rv_moves, List.forall_mem_singleton.mpr (by rv_norm [BitVec.add_zero]),
       hold.keep (by simp [evalKept, put_apply]), by simp [Regs, put_apply, regs], ?_⟩
     dsimp only

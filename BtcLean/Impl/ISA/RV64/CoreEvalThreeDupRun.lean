@@ -53,10 +53,12 @@ theorem threeDupRuns : StackRuns 9 0x6f := by
     (by decide) (by simp) (threeDupSaveA rfl size_ shortA site) fun v s site h _ => ?_
   simp only [headerAfter] at site
   refine h.save (slot := 456#64) fixed (.row (row := b) (front.length + 1) (by simp)) shortB
-    (by decide) (by simp [Spare.header]) (threeDupSaveB rfl size_ shortB site) fun v t site h _ => ?_
+    (by decide) (by simp [Spare.header]) (threeDupSaveB rfl size_ shortB site)
+    fun v t site h _ => ?_
   simp only [headerAfter] at site
   refine h.save (slot := 480#64) fixed (.row (row := c) (front.length + 2) (by simp)) shortC
-    (by decide) (by simp [Spare.header]) (threeDupSaveC rfl size_ shortC site) fun v w site h _ => ?_
+    (by decide) (by simp [Spare.header]) (threeDupSaveC rfl size_ shortC site)
+    fun v w site h _ => ?_
   refine h.push (slot := 432#64) fixed (by simp) shortA (by simp; omega) spillNext
     (threeDupPushA shortA (h.vecs ⟨432#64, s, a.bytes⟩ (by simp)).null room_ readVec
       evenVec site)

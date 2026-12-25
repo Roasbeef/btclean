@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalPushSite
 
   Checked claims:
   * `spillSize` and `spillNext`: the slots for the size are free.
+  * `Loaded.added`: a push does not change the vectors in the frame.
   * `Loaded.push`: the stack has one more element with the contents of the
     vector, and the vectors in the frame stay the same. At most two requests
     for storage are used.
@@ -54,6 +55,34 @@ theorem Loaded.item (fixed : EvalFixed p H lib S base start cell E)
     (fun z mem => spare_grow _ (h.slots v own) z mem)
     fun b own' => List.mem_append_right _ (Loaded.own own b own')
 
+/-- The vectors in the frame stay the same while a push changes the stack. -/
+theorem Loaded.added {heap : Memory} {out' : Word} {cap' j : Nat} {rows' : List StackRow}
+    (fixed : EvalFixed p H lib S base start cell E)
+    (h : Loaded H S base start E mine k m n old room last out cap rows vs [])
+    (slots : SpillOnly os spill)
+    (stage : Stage H S base start E mine j heap n old room last out' cap' rows'
+      (vs.flatMap Spare.blocks))
+    (keep : H.Keeps (appendRanges E out cap os) m heap) :
+    Loaded H S base start E mine j heap n old room last out' cap' rows' vs [] := by
+  refine h.keeps fixed stage keep ?_ ?_
+  · intro r own v own'
+    rcases List.mem_append.mp own with own | own
+    · exact (h.item fixed v own').headerClear r own
+    · obtain ⟨o, mem_, rfl⟩ := List.mem_map.mp own
+      exact ((slots.1 o mem_).2.1 _ (h.slots v own')).spots
+  · intro r own b own'
+    obtain ⟨v, mem', inside⟩ := List.mem_flatMap.mp own'
+    by_cases none : v.bytes.length = 0
+    · rw [Spare.blocks, none, scriptBlocks_none] at inside
+      exact absurd inside List.not_mem_nil
+    rw [Spare.blocks, blocks_some none] at inside
+    obtain rfl := List.mem_singleton.mp inside
+    rcases List.mem_append.mp own with own | own
+    · exact (h.item fixed v mem').contentsClear r own
+    · obtain ⟨o, mem_, rfl⟩ := List.mem_map.mp own
+      exact (((h.item fixed v mem').contentsAway).mono
+        (fixed.frame.slot o.1 o.2 (slots.1 o mem_).2.2))
+
 /-- A vector in the frame is pushed. -/
 theorem Loaded.push (fixed : EvalFixed p H lib S base start cell E)
     (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap rows vs [])
@@ -64,30 +93,6 @@ theorem Loaded.push (fixed : EvalFixed p H lib S base start cell E)
     (next : ∀ v out' cap' a, Fin v → Loaded H S base start E mine k v.mem n old room last out' cap'
       (rows ++ [⟨a, bytes.length, bytes⟩]) vs [] → Served p lib post v) :
     Served p lib post u := by
-  have stays {m0 heap : Memory} {out' : Word} {cap' j : Nat} {rows' : List StackRow}
-      (h : Loaded H S base start E mine (k + 2) m0 n old room last out cap rows vs [])
-      (stage : Stage H S base start E mine j heap n old room last out' cap' rows'
-        (vs.flatMap Spare.blocks))
-      (keep : H.Keeps (appendRanges E out cap os) m0 heap) :
-      Loaded H S base start E mine j heap n old room last out' cap' rows' vs [] := by
-    refine h.keeps fixed stage keep ?_ ?_
-    · intro r own v own'
-      rcases List.mem_append.mp own with own | own
-      · exact (h.item fixed v own').headerClear r own
-      · obtain ⟨o, mem_, rfl⟩ := List.mem_map.mp own
-        exact ((slots.1 o mem_).2.1 _ (h.slots v own')).spots
-    · intro r own b own'
-      obtain ⟨v, mem', inside⟩ := List.mem_flatMap.mp own'
-      by_cases none : v.bytes.length = 0
-      · rw [Spare.blocks, none, scriptBlocks_none] at inside
-        exact absurd inside List.not_mem_nil
-      rw [Spare.blocks, blocks_some none] at inside
-      obtain rfl := List.mem_singleton.mp inside
-      rcases List.mem_append.mp own with own | own
-      · exact (h.item fixed v mem').contentsClear r own
-      · obtain ⟨o, mem_, rfl⟩ := List.mem_map.mp own
-        exact (((h.item fixed v mem').contentsAway).mono
-          (fixed.frame.slot o.1 o.2 (slots.1 o mem_).2.2))
   by_cases full : rows.length = cap
   · obtain ⟨z, path, keep, hold, regs, pc, link, x10, x11, x12⟩ :=
       code.full full (h.stage.appending fixed ⟨(h.item fixed _ mem).source.first,
@@ -99,7 +104,7 @@ theorem Loaded.push (fixed : EvalFixed p H lib S base start cell E)
       fun o own => (slots.1 o own).2.2
     refine h1.stage.grow fixed (h1.item fixed _ mem) ⟨pc, rfl, link, hold.all.1, fun _ _ => rfl⟩
       code.even.2.2 x10 x11 x12 full few short fun v array a site keep1 stage => ?_
-    have h2 := stays h1 stage (keep1.mono fun r own => List.mem_append_left _ own)
+    have h2 := h1.added fixed slots stage (keep1.mono fun r own => List.mem_append_left _ own)
     have source := (h2.item fixed _ mem).source
     have now := h2.stage.appending fixed ⟨source.first, source.last⟩
     rw [List.length_append, List.length_singleton] at now
@@ -110,7 +115,8 @@ theorem Loaded.push (fixed : EvalFixed p H lib S base start cell E)
   · exact h.stage.append fixed (h.item fixed _ mem) short few
       ⟨fun o own => ⟨(slots.1 o own).1, (slots.1 o own).2.2,
         ((slots.1 o own).2.1 _ (h.slots _ mem)).spots⟩, slots.2⟩ (code.code full)
-      fun v out' cap' a fin keep stage => next v out' cap' a fin (stays h stage keep)
+      fun v out' cap' a fin keep stage => next v out' cap' a fin
+        (h.added fixed slots stage keep)
 
 /-- The vector at the head of the list is released. The code from `u` calls the
 release unless the vector is empty. In both cases `Fin` holds in the end. The

@@ -190,7 +190,8 @@ macro "save_enter " part:ident code:ident off:num stub:ident scode:ident slot:nu
     exact ⟨by decide, rfl⟩
   · have same : (ptr + word len == ptr) = false := X86.Counts.differ ptr (by omega) (by omega)
     have plus := signedNonneg (n := len) (by omega)
-    rv_steps 6 code ex room [r2, regs, begin_, end_, same, bne, plus, X86.Counts.distance]
+    have minus := signedMinus (n := len) (by omega)
+    rv_steps 6 code ex room [r2, regs, begin_, end_, same, bne, plus, minus, X86.Counts.distance]
     refine ⟨_, .refl, show Changes (spots E.sp [(BitVec.ofNat 64 $slot, 24)]) _ _ by rv_spots,
       hold.keep (by simp [evalKept, put_apply]), by simp [Regs, put_apply, regs], ?_⟩
     dsimp only
