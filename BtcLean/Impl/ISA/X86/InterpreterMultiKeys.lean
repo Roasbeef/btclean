@@ -31,7 +31,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {rows : List StackRow} {q : Nat → Word} {u t : State} {post : State → Prop} {v : Int}
 
 /-- The error exits find their pointers in the frame. -/
-theorem _root_.BtcLean.Impl.ISA.X86.Interpreter.Stage.exits
+theorem _root_.BtcLean.Impl.ISA.X86.Interpreter.Stage.countExits
     (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k m n old room last out outCap rows temp) :
     Exits p m E.sp E.err E.altFirst E.altLast where
@@ -71,7 +71,7 @@ theorem keysRead (helpers : StackHelpers p base) (fixed : EvalFixed p H lib S ba
   have versionAt := h.cells (168#64, 4, E.version) (by simp [EvalCall.cells])
   have vecAt := h.cells (160#64, 8, E.vec) (by simp [EvalCall.cells])
   have minimal := h.cells (67#64, 1, 0) (by simp [EvalCall.cells])
-  have out_ := h.exits fixed
+  have out_ := h.countExits fixed
   have first := h.stack.first
   have last_ := h.stack.last
   obtain ⟨pc, r, f, m0, fs0⟩ := u
@@ -137,7 +137,7 @@ theorem keysTest (helpers : StackHelpers p base) (fixed : EvalFixed p H lib S ba
   have readVec : UserSpan p.readable E.vec 24 :=
     span_part fixed.ses.read fixed.inside (by decide : 24 < 2 ^ 47)
   have vecAt := h.cells (160#64, 8, E.vec) (by simp [EvalCall.cells])
-  have out_ := h.exits fixed
+  have out_ := h.countExits fixed
   have first := h.stack.first
   have last_ := h.stack.last
   have ops := h.count
