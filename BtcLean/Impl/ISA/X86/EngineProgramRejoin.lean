@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.EngineBuilt
 import BtcLean.Impl.ISA.X86.EngineProgramFinish
+import BtcLean.Impl.ISA.X86.EngineScratchKept
 import BtcLean.Impl.ISA.X86.EngineWitnessCode
 
 /-!
