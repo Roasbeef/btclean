@@ -1,13 +1,14 @@
 import BtcLean.Impl.ISA.CoreOpcodeImages
+import BtcLean.Impl.ISA.CoreVectorCopyImage
 import BtcLean.Impl.ISA.RV64.CoreEvalLinked
 
 /-!
   # Helper functions of the opcode handlers on RV64
 
   The numeric opcodes read a stack element as a number. Several handlers
-  push a copy of a byte vector. The compiler made one function of each.
-  RV64 checks a stack index inline, so there is no third helper as on
-  x86-64.
+  push a copy of a byte vector. OP_TUCK copies a byte vector in its frame. The
+  compiler made one function of each. RV64 checks a stack index inline, so
+  there is no helper for that as on x86-64.
 
   Checked claims:
   * The helpers stay mapped during the work of a handler, because writable
@@ -27,16 +28,20 @@ inductive Helper where
   | number
   /-- The push of a copy of a byte vector. -/
   | push
+  /-- The copy constructor of a byte vector. -/
+  | copy
 
 /-- The linked address of a helper. -/
 def Helper.base : Helper → Word
   | .number => coreRV64ReadNumberBase
   | .push => coreRV64StackPushBase
+  | .copy => coreRV64VectorCopyBase
 
 /-- Its machine code. -/
 def Helper.image : Helper → Array (BitVec 8)
   | .number => coreRV64ReadNumber
   | .push => coreRV64StackPush
+  | .copy => coreRV64VectorCopy
 
 /-- All helpers are mapped and executable. -/
 def StackHelpers (p : Permissions) (m : Memory) : Prop :=

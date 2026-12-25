@@ -114,7 +114,7 @@ private theorem checkRemove (answers : Answers p H S base)
     have source := stage.answerItem fixed static (answer_even bit)
     have size := answer_length bit
     refine stage.append (os := [(120#64, 8)]) (spill := [(120#64, 8, word _)]) fixed source
-      (by rw [size]; cases bit <;> decide) few ?_
+      (by rw [size]; cases bit <;> decide) (few.trans (by decide)) ?_
       (checkAppend size holdT (List.forall_mem_cons.mpr
         ⟨(regsT 25 (by decide)).trans r25, List.forall_mem_cons.mpr ⟨r8,
           List.forall_mem_singleton.mpr ((regsT 20 (by decide)).trans r20)⟩⟩) pcT readVec
