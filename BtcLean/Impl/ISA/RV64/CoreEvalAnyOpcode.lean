@@ -32,7 +32,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {cell table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {mine : List (Word × Nat)} {k cost next pos : Nat} {s : ExecState} {L : Layout} {u : State}
-  {post : State → Prop} {t : Token} {op : UInt8} {data : List UInt8}
+  {post : State → Prop} {t : Token} {op : UInt8} {data : List UInt8} {long : Prop}
 
 /-- The loop reads the token at the cursor. -/
 theorem Between.token (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
@@ -64,10 +64,10 @@ private theorem afterCount
     (budget : E.version = 3#64 → 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (site : EvalSite (E.during s L) (evalEntry + 432) u) (code : u.regs 11 = word op.toNat)
     (one : u.regs 8 = 1) (opcode : readLE u.mem (E.sp + 204#64) 4 = word op.toNat)
-    (runs : OpcodeRun p H lib S base start E c mine cost op)
+    (runs : OpcodeRunIf long p H lib S base start E c mine cost op)
     (numbers : (if (Opcode.ofByte op).isDisabled = true then .error .disabledOpcode
       else if Reached op s then (handle c op data next s).bind checkStackSize
-      else checkStackSize s) ≠ .error .invalidNumber)
+      else checkStackSize s) = .error .invalidNumber → long)
     (done : Stepped p H lib post S base start E mine k next
       (if (Opcode.ofByte op).isDisabled = true then .error .disabledOpcode
         else if Reached op s then (handle c op data next s).bind checkStackSize
@@ -165,8 +165,8 @@ theorem anyOpcode
     (budget : E.version = 3#64 → 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (site : EvalSite (E.during s L) (evalEntry + 400) u) (value : u.regs 10 = 1)
     (opcode : readLE u.mem (E.sp + 204#64) 4 = word t.opcode.toNat)
-    (runs : OpcodeRun p H lib S base start E c mine cost t.opcode)
-    (numbers : Script.Interpreter.step c t next s ≠ .error .invalidNumber)
+    (runs : OpcodeRunIf long p H lib S base start E c mine cost t.opcode)
+    (numbers : Script.Interpreter.step c t next s = .error .invalidNumber → long)
     (done : Stepped p H lib post S base start E mine k next
       (Script.Interpreter.step c t next s)) : Served p lib post u := by
   have fixed := around.fixed
@@ -197,18 +197,18 @@ theorem anyOpcode
   obtain ⟨pcE, hold⟩ := site
   dsimp only at *
   subst pcE
-  by_cases long : 520 < t.data.length
-  · rw [ite_eq_left long] at done
-    obtain ⟨v, path, failed⟩ := tokenLong linked room top value begin_ stop (payload ▸ long) small
+  by_cases large : 520 < t.data.length
+  · rw [ite_eq_left large] at done
+    obtain ⟨v, path, failed⟩ := tokenLong linked room top value begin_ stop (payload ▸ large) small
       errAt alt altEnd fixed.errSome write
     exact .code path (Between.failed fixed exec h done hold failed)
-  rw [ite_eq_right long] at done numbers
+  rw [ite_eq_right large] at done numbers
   by_cases tap : c.sigVersion = .tapscript
   · -- a tapscript counts no opcode
     rw [countIn_tap tap, ite_eq_right (by omega)] at done numbers
     obtain ⟨v, path, pcV, kept, codeV, oneV, same⟩ := tokenTap linked room top value begin_ stop
       (by omega) opcode byte (version.trans (around.tap.mpr tap))
-    exact .code path (afterCount around exec (same.symm ▸ h) payload (not_lt.mp long) cursor inside
+    exact .code path (afterCount around exec (same.symm ▸ h) payload (not_lt.mp large) cursor inside
       position open_ few counted budget ⟨pcV, hold.keep kept⟩ codeV oneV (same.symm ▸ opcode) runs
       numbers done)
   have old : c.sigVersion.isPreTapscript = true := by
@@ -236,7 +236,7 @@ theorem anyOpcode
       obtain ⟨v, more, pcV, kept, codeV, copy, oneV, memV⟩ := jumpUncounted linked room
         (around.services.dispatch h.stage.work) around.services.tableRead hold1.all.1 code1 again1
         low one1 (hold1.all.2.2.2.2.2.2.2.2.2.1.trans (EvalCall.during_closed live)) minimal
-      refine .code (path.trans more) (runs ⟨exec, memV.symm ▸ h, payload, not_lt.mp long, cursor,
+      refine .code (path.trans more) (runs ⟨exec, memV.symm ▸ h, payload, not_lt.mp large, cursor,
         inside, position, open_, .inl live, on, few, counted, budget, ⟨pcV, hold1.keep kept⟩,
         codeV, copy, oneV, memV.symm ▸ opcode⟩ (fun bad => numbers (by rw [bad]; rfl))
         (Stepped.handled fixed exec cursor inside (fun s' done => ?_) done))
@@ -289,7 +289,7 @@ theorem anyOpcode
   rw [ite_eq_right many] at done numbers
   obtain ⟨v, more, pcV, kept, codeV, oneV, memV⟩ := counting linked1 count (by omega)
   exact .code (path.trans more) (afterCount (s := { s with opCount := s.opCount + 1 }) around exec
-    (memV.symm ▸ h1) payload (not_lt.mp long) cursor inside position open_ few (not_lt.mp many)
+    (memV.symm ▸ h1) payload (not_lt.mp large) cursor inside position open_ few (not_lt.mp many)
     budget ⟨pcV, hold1.keep kept⟩ (codeV.trans code1) (oneV.trans one1)
     (memV.symm ▸ (skip 204#64 4 (by decide)).trans opcode) runs numbers done)
 
