@@ -54,11 +54,11 @@ structure Stage {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (base st
 
 /-- The slots that no handler changes before the state is restored. -/
 def coreSlots : List (Word × Nat) :=
-  [(66#64, 1), (68#64, 4), (72#64, 8), (88#64, 8), (96#64, 4), (104#64, 4), (120#64, 48),
-    (168#64, 4), (320#64, 24), (1784#64, 8), (1800#64, 56), (100#64, 4), (288#64, 24), (184#64, 8)]
+  [(66#64, 2), (68#64, 4), (72#64, 24), (96#64, 4), (104#64, 8), (120#64, 48), (168#64, 4),
+    (320#64, 24), (1784#64, 8), (1800#64, 56), (100#64, 4), (288#64, 24), (184#64, 8)]
 
-/-- The slots that hold the state. The first one says that no conditional is
-open. The push handler uses it for a moment. -/
+/-- The slots that hold the state. The first one says which conditional is
+false. The push handler uses it for a moment. -/
 def stageSlots : List (Word × Nat) := (112#64, 4) :: coreSlots
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
@@ -83,12 +83,12 @@ theorem EvalCall.slots (E : EvalCall)
   exact E.slot o.1 o.2 (fit o own)
 
 /-- The constant variables lie in the slots of the state. -/
-private theorem cells_slots : ∀ v ∈ E.cells, v = (112#64, 4, 4294967295#64) ∨
+private theorem cells_slots : ∀ v ∈ E.cells, v = (112#64, 4, E.closed) ∨
     ∃ z ∈ coreSlots, (v.1 - z.1).toNat + v.2.1 ≤ z.2 := by
   simp only [EvalCall.cells, List.forall_mem_cons, true_or, true_and]
   simp only [List.not_mem_nil, false_imp_iff, implies_true, and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_⟩ <;> exact .inr (by decide)
+    ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact .inr (by decide)
 
 /-- Fewer requests are needed than the state allows. -/
 theorem Stage.fewer (h : Stage H S base start E mine (k + j) m n old room last out cap rows temp) :
@@ -103,7 +103,7 @@ theorem stageSlots_fit : ∀ o ∈ stageSlots, (o.1 + 65760#64).toNat + o.2 ≤ 
 theorem Stage.locals (h : Stage H S base start E mine k m n old room last out cap rows temp)
     (fixed : EvalFixed p H lib S base start fs E) (keep : H.Keeps rs m heap)
     (slots : ∀ r ∈ rs, ∀ z ∈ spots E.sp coreSlots, Apart r z)
-    (cond : readLE heap (E.sp + 112#64) 4 = 4294967295#64)
+    (cond : readLE heap (E.sp + 112#64) 4 = E.closed)
     (blocks : ∀ r ∈ rs, ∀ b ∈ scriptBlocks old room, Apart r b) :
     Cells heap E.sp E.cells ∧ readLE heap (E.sp + 100#64) 4 = word n ∧
       ByteVector heap (E.sp + 288#64) old room last := by
@@ -140,10 +140,10 @@ theorem Stage.after (h : Stage H S base start E mine k m n old room last out cap
     Stage H S base start E rest j heap n old room last out cap rows more := by
   have owned (b : Word × Nat) (mem : b ∈ stageBlocks old room out cap rows temp) :
       H.Owned m b.1 b.2 := Heap.block_owned (h.work.live b (List.mem_append_left _ mem))
-  have cond : readLE heap (E.sp + 112#64) 4 = 4294967295#64 := by
+  have cond : readLE heap (E.sp + 112#64) 4 = E.closed := by
     refine (keep.read ?_ (Clear.apart (r := (E.sp + 112#64, 4)) fun r mem =>
       slots r mem _ (List.mem_map.mpr ⟨_, List.mem_cons_self, rfl⟩))).trans
-        (h.cells (112#64, 4, 4294967295#64) (by simp [EvalCall.cells]))
+        (h.cells (112#64, 4, E.closed) (by simp [EvalCall.cells]))
     exact h.work.owned (r := (E.sp + 112#64, 4))
       ⟨S, List.mem_cons_self, fixed.frame.slot 112#64 4 (by decide)⟩
   obtain ⟨cells, count, payload⟩ := h.locals fixed keep

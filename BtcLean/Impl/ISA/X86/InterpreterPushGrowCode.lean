@@ -22,7 +22,7 @@ open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m : Memory} {fs sp vec stop out : Word} {r : Nat → Word}
+variable {p : Permissions} {m : Memory} {fs sp vec stop out altHi altLo : Word} {r : Nat → Word}
   {f : Flags} {count : Nat}
 
 /-- There is no room for one more header. -/
@@ -49,12 +49,12 @@ theorem pushGrown (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (at_ : r 3 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 1365)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
     (away : Apart (sp - BitVec.ofNat 64 65760, 67616) (vec, 24))
-    (alt : readLE m (sp + 320#64) 8 = 0) (altEnd : readLE m (sp + 328#64) 8 = 0) :
+    (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi) :
     CheckedArrives p ⟨evalEntry + 2111, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 684 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840#64 ∧
-      t.regs 12 = r 12 ∧ t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 2 = word count ∧
+      t.regs 12 = r 12 ∧ t.regs 13 = altHi ∧ t.regs 15 = altLo ∧ t.regs 2 = word count ∧
       Changes (spots sp [(112#64, 4)]) m t.mem ∧
       readLE t.mem (sp + 112#64) 4 = 4294967295#64) := by
   have low : DisjointRead (sp - BitVec.ofNat 64 65760) 67616 vec 24 := away.reads

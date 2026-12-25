@@ -41,8 +41,8 @@ structure EvalDone (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
     (rows : List StackRow) (v : State) : Prop where
   /-- The return. -/
   site : CallSite (E.sp + 1856#64) fs E.g E.back v
-  /-- The return value. -/
-  value : v.regs 0 = verdictWord result
+  /-- The return value, which is one byte. -/
+  value : (v.regs 0).truncate 8 = (verdictWord result).truncate 8
   /-- The status word. -/
   status : readLE v.mem E.err 4 = statusOf result
   /-- The contents of the script stack after a success. -/
@@ -69,7 +69,8 @@ private theorem leave (fixed : EvalFixed p H lib S base start fs E)
     (trail : ∃ news, HeapTrail H E.ranges start u.mem news ∧
       ∀ b ∈ stackBlocks out cap rows, b ∈ news)
     (pc : u.pc = evalEntry + 1438) (tls : u.fsBase = fs) (df : u.directionFlag = false)
-    (frame : u.regs 5 = E.sp + 1840#64) (value : u.regs 14 = verdictWord result)
+    (frame : u.regs 5 = E.sp + 1840#64)
+    (value : (u.regs 14).truncate 8 = (verdictWord result).truncate 8)
     (status : readLE u.mem E.err 4 = statusOf result)
     (items : ∀ stack, result = .ok stack → stackItems rows = stack)
     (next : ∀ v, EvalDone p H S base start fs E mine k result out cap rows v →
@@ -88,17 +89,18 @@ private theorem leave (fixed : EvalFixed p H lib S base start fs E)
     (at_ 1816#64 _ (by simp [EvalCall.cells])) (at_ 1824#64 _ (by simp [EvalCall.cells]))
     (at_ 1832#64 _ (by simp [EvalCall.cells])) (at_ 1840#64 _ (by simp [EvalCall.cells]))
     (at_ 1848#64 _ (by simp [EvalCall.cells])) fixed.user (f := f)
-  have low : ((verdictWord result).truncate 32).zeroExtend 64 = verdictWord result := by
-    cases result <;> rfl
+  have low (x : Word) : ((x.truncate 32).zeroExtend 64).truncate 8 = x.truncate 8 := by
+    bv_decide
   exact .code path (next t ⟨⟨pcT, topT, keptT, tlsT, path.direction.trans df⟩,
-    by rw [valueT, value, low], memT.symm ▸ status, items, memT.symm ▸ stack, short,
+    by rw [valueT, low, value], memT.symm ▸ status, items, memT.symm ▸ stack, short,
     memT.symm ▸ work, memT.symm ▸ trail⟩)
 
 /-- From the common exit back to the caller. -/
 theorem evalExit (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k u.mem n old room last out cap rows [])
     (site : EvalSite fs E (evalEntry + 1344) u) (r13 : u.regs 13 = 0) (r15 : u.regs 15 = 0)
-    (value : u.regs 14 = verdictWord result) (status : readLE u.mem E.err 4 = statusOf result)
+    (value : (u.regs 14).truncate 8 = (verdictWord result).truncate 8)
+    (status : readLE u.mem E.err 4 = statusOf result)
     (items : ∀ stack, result = .ok stack → stackItems rows = stack)
     (next : ∀ v, EvalDone p H S base start fs E mine k result out cap rows v →
       Served p lib post v) : Served p lib post u := by
@@ -125,7 +127,7 @@ theorem evalExit (fixed : EvalFixed p H lib S base start fs E)
     have none : room = 0 := h.payload.null.mpr null
     rw [none, scriptBlocks, ite_eq_left rfl, List.nil_append] at work
     exact leave fixed (memT.symm ▸ h.cells) (memT.symm ▸ h.stack) h.short (memT.symm ▸ work)
-      ⟨news, memT.symm ▸ trail, listed⟩ pcT tlsT dfT frameT (valueT.trans value)
+      ⟨news, memT.symm ▸ trail, listed⟩ pcT tlsT dfT frameT (valueT ▸ value)
       (memT.symm ▸ status) items next
   · rw [ite_eq_right null] at reached
     obtain ⟨call, block, count⟩ := reached
@@ -178,6 +180,6 @@ theorem evalExit (fixed : EvalFixed p H lib S base start fs E)
     have kept := back.kept
     rw [calleeSaved_all] at kept
     exact leave fixed cells stack h.short work2 ⟨_, trail2, listed⟩ back.pc back.tls back.direction
-      (kept.2.1.trans frame) (kept.2.2.2.2.1.trans value) (errKept.trans status) items next
+      (kept.2.1.trans frame) (kept.2.2.2.2.1 ▸ value) (errKept.trans status) items next
 
 end BtcLean.Impl.ISA.X86.Interpreter
