@@ -68,7 +68,8 @@ theorem wrong_calls (errors : Loop.ErrorCode p lib H d I start) (user : Canonica
     · rcases mem with rfl | rfl | rfl <;> dsimp only <;> omega
     have := low r one
     rcases mem with rfl | rfl | rfl <;> dsimp only <;> omega
-  refine Loop.join_call errors.joinsFour k at_ errors.joinFour deep (by cases why <;> decide +kernel)
+  refine Loop.join_call errors.joinsFour k at_ errors.joinFour deep
+      (by cases why <;> decide +kernel)
     zero (by
       rw [a1, n1]
       exact InData.span (segment := amdData) (by unfold InData; decide +kernel) errors.data)
@@ -89,7 +90,8 @@ theorem wrong_calls (errors : Loop.ErrorCode p lib H d I start) (user : Canonica
   have away : DisjointRead (n + word 0) 104 btcdAMD64NextBase btcdAMD64Next.size :=
     k.frame.held.apart (off := 0) code (show 0 + 104 ≤ 368 by decide)
   refine .block (Next.checked_box r f m1 fs why next.1
-    (by rw [top]; exact k.below user (by omega)) (by rw [place]; exact k.grant user 80 24 (by decide))
+    (by rw [top]; exact k.below user (by omega)) (by rw [place]; exact k.grant user 80 24
+    (by decide))
     (next.now k.frame) (by rw [top]; rwa [show n + word 0 = n from BitVec.add_zero n] at away))
     fun v ⟨pc, mem, sp, _, thread, _, low, high, tag, arg, value⟩ => ?_
   have framed : Changes [(n + word 80, 24)] m1 (Tokenizer.errorValue m1 (r 4) (r 0) (r 3)) := by

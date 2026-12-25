@@ -123,7 +123,8 @@ theorem error_changes {r : Nat → Word} {fs : Word} {op : UInt8} {why : PushFai
     exact ((Changes.store (.head _) (off := 0) (by decide) (zero _) _ _).trans
       (Changes.store (.tail _ (.head _)) (off := 0) (by decide) (zero _) _ _)).trans
       (Changes.store (.tail _ (.tail _ (.head _))) (off := 0) (by decide) (zero _) _ _)
-  have last (v : Word) (x : Memory) := Changes.store (width := 8) (rs := [(n + word 104, 8), (n + word 256, 4),
+  have last (v : Word) (x : Memory) := Changes.store (width := 8)
+      (rs := [(n + word 104, 8), (n + word 256, 4),
     (n + word 120, 8), (n + word 72, 8)]) (.tail _ (.tail _ (.tail _ (.head _)))) (off := 0)
     (by decide) (zero _) x v
   have mem := h.2.1
