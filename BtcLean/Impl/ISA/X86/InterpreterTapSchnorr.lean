@@ -42,7 +42,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs old out : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
-  {rows : List StackRow} {row second : StackRow} {t : State}
+  {rows : List StackRow} {row second : StackRow} {t : State} {o back : Word} {i j : Nat}
   {P : SchnorrPlaces} {ctx : SpendContext} {input : TxIn} {output : TxOut}
   {annex : Option (List UInt8)} {leaf : Hash256} {c : Context} {s : ExecState}
   {encode : Point → Vector UInt8 64}
@@ -68,8 +68,8 @@ def tapExtension (leaf : Hash256) (s : ExecState) : ScriptPathExtension :=
 /-- What EvalChecksig may write before the tail call or the return: its
 stack, the result byte, the budget, the two stack arguments of the Schnorr
 check and the status. -/
-def tailRanges (E : EvalCall) : List (Word × Nat) :=
-  [stackRange (helperSp E), (E.sp + 178#64, 1), (E.exec + 80#64, 8),
+def tailRanges (E : EvalCall) (o : Word) : List (Word × Nat) :=
+  [stackRange (helperSp E), (E.sp + o, 1), (E.exec + 80#64, 8),
     (E.sp + 18446744073709551592#64, 8), (E.sp + 18446744073709551584#64, 8), (E.err, 4)]
 
 /-- The stack block of the Schnorr check. -/
@@ -87,13 +87,13 @@ theorem schnorrBlock_part :
 
 /-- Each written place other than the budget and the status lies in the
 frame. -/
-theorem tailRanges_frame {r : Word × Nat} (mem : r ∈ tailRanges E)
+theorem tailRanges_frame {r : Word × Nat} (place : OutSlot o) (mem : r ∈ tailRanges E o)
     (other : r ≠ (E.exec + 80#64, 8)) (status : r ≠ (E.err, 4)) :
     Part r E.range := by
   simp only [tailRanges, List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
   · exact helperPart
-  · exact E.slot _ _ (by decide)
+  · exact E.slot _ _ (by rcases place with rfl | rfl <;> decide)
   · exact absurd rfl other
   · exact E.slot _ _ (by decide)
   · exact E.slot _ _ (by decide)
@@ -101,18 +101,19 @@ theorem tailRanges_frame {r : Word × Nat} (mem : r ∈ tailRanges E)
 
 /-- Each written place lies on the shared stack. -/
 theorem tailRanges_part (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
-    (tap : E.version = 3#64) {r : Word × Nat} (mem : r ∈ tailRanges E) : Part r S := by
+    (tap : E.version = 3#64) (place : OutSlot o) {r : Word × Nat} (mem : r ∈ tailRanges E o) :
+    Part r S := by
   by_cases eq : r = (E.exec + 80#64, 8)
   · rw [eq]
     exact (execPart exec tap 80#64 8 (by decide)).1
   by_cases status : r = (E.err, 4)
   · rw [status]
     exact fixed.errInside
-  · exact (tailRanges_frame mem eq status).trans fixed.frame.inside
+  · exact (tailRanges_frame place mem eq status).trans fixed.frame.inside
 
 /-- Each written place is apart from the execution data or in its budget. -/
-theorem tailRanges_exec (exec : EvalExec S E) (tap : E.version = 3#64) {r : Word × Nat}
-    (mem : r ∈ tailRanges E) :
+theorem tailRanges_exec (exec : EvalExec S E) (tap : E.version = 3#64) (place : OutSlot o)
+    {r : Word × Nat} (mem : r ∈ tailRanges E o) :
     Apart r (E.exec, 121) ∨ Part r (E.exec + 36#64, 4) ∨ Part r (E.exec + 80#64, 41) := by
   by_cases eq : r = (E.exec + 80#64, 8)
   · rw [eq]
@@ -125,11 +126,11 @@ theorem tailRanges_exec (exec : EvalExec S E) (tap : E.version = 3#64) {r : Word
     exact .inl err.symm
   · have apart := exec.apart
     rw [size] at apart
-    exact .inl (apart.symm.mono_right (tailRanges_frame mem eq status) |>.symm)
+    exact .inl (apart.symm.mono_right (tailRanges_frame place mem eq status) |>.symm)
 
 /-- A place apart from the frame, the budget and the status keeps its
 bytes. -/
-theorem tail_read {a : Word} {i : Nat} (keep : Changes (tailRanges E) m heap)
+theorem tail_read {a : Word} {i : Nat} (place : OutSlot o) (keep : Changes (tailRanges E o) m heap)
     (frame : Apart E.range (a, i)) (budget : Apart (E.exec + 80#64, 8) (a, i))
     (err : Apart (E.err, 4) (a, i)) : readLE heap a i = readLE m a i := by
   refine keep.read (Clear.apart (r := (a, i)) fun q mem => ?_)
@@ -137,7 +138,7 @@ theorem tail_read {a : Word} {i : Nat} (keep : Changes (tailRanges E) m heap)
   · rw [eq]; exact budget
   by_cases status : q = (E.err, 4)
   · rw [status]; exact err
-  · exact frame.mono (tailRanges_frame mem eq status)
+  · exact frame.mono (tailRanges_frame place mem eq status)
 
 /-- A word as a 32-bit position. -/
 private theorem position_word (x : UInt32) : (word x.toNat).truncate 32 = x.toBitVec := by
@@ -151,7 +152,8 @@ private theorem position_word (x : UInt32) : (word x.toNat).truncate 32 = x.toBi
 /-- After the stores before the tail call the execution data agrees with
 the reference state whose budget is `weight`. -/
 theorem tailHeld {weight : Int} (exec : EvalExec S E) (tap : E.version = 3#64)
-    (held : ExecHeld start m E.exec E.single s) (keep : Changes (tailRanges E) m heap)
+    (place : OutSlot o) (held : ExecHeld start m E.exec E.single s)
+    (keep : Changes (tailRanges E o) m heap)
     (budget : readLE heap (E.exec + 80#64) 8 = BitVec.ofInt 64 weight) :
     ExecHeld start heap E.exec E.single { s with validationWeight := weight } := by
   have size : E.execSize = 121 := ite_eq_left tap
@@ -161,7 +163,7 @@ theorem tailHeld {weight : Int} (exec : EvalExec S E) (tap : E.version = 3#64)
   rw [size] at err
   have field (o : Word) (i : Nat) (fit : o.toNat + i ≤ 121)
       (gap : SlotsApart (80#64, 8) (o, i)) : readLE heap (E.exec + o) i = readLE m (E.exec + o) i :=
-    tail_read keep (apart.mono_right (Part.at_ (s := (E.exec, 121)) o i fit)) gap.spots
+    tail_read place keep (apart.mono_right (Part.at_ (s := (E.exec, 121)) o i fit)) gap.spots
       (err.symm.mono_right (Part.at_ (s := (E.exec, 121)) o i fit))
   have cache (o : Word) (i : Nat) (fit : o.toNat + i ≤ 121) (gap : SlotsApart (80#64, 8) (o, i))
       (len : Word) (eq : len.toNat = i) :
@@ -173,8 +175,8 @@ theorem tailHeld {weight : Int} (exec : EvalExec S E) (tap : E.version = 3#64)
     by_cases status : q = (E.err, 4)
     · rw [status]; exact err.symm.mono_right (Part.at_ (s := (E.exec, 121)) o i fit)
     · exact (apart.mono_right (Part.at_ (s := (E.exec, 121)) o i fit)).mono
-        (tailRanges_frame mem same status)
-  refine held.stores keep (fun r mem => tailRanges_exec exec tap mem) ?_ budget ?_
+        (tailRanges_frame place mem same status)
+  refine held.stores keep (fun r mem => tailRanges_exec exec tap place mem) ?_ budget ?_
   · exact (field 36#64 4 (by decide) (by decide)).trans held.separator
   · intro hash some
     rw [field 120#64 1 (by decide) (by decide), cache 88#64 32 (by decide) (by decide) 32#64 rfl]
@@ -182,7 +184,7 @@ theorem tailHeld {weight : Int} (exec : EvalExec S E) (tap : E.version = 3#64)
 
 /-- The return link of the helper keeps its value. -/
 theorem tail_link (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
-    (tap : E.version = 3#64) (keep : Changes (tailRanges E) m heap) :
+    (tap : E.version = 3#64) (place : OutSlot o) (keep : Changes (tailRanges E o) m heap) :
     readLE heap (helperSp E + 184#64) 8 = readLE m (helperSp E + 184#64) 8 := by
   have size : E.execSize = 121 := ite_eq_left tap
   have execOut := exec.apart
@@ -196,7 +198,8 @@ theorem tail_link (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec
   · rw [helperRange]
     exact SlotsApart.spots (r := (18446744073709485856#64, 65720))
       (s := (18446744073709551576#64, 8)) (by decide)
-  · exact SlotsApart.spots (r := (178#64, 1)) (s := (18446744073709551576#64, 8)) (by decide)
+  · exact SlotsApart.spots (r := (o, 1)) (s := (18446744073709551576#64, 8))
+      (by rcases place with rfl | rfl <;> decide)
   · exact ((execOut.mono_right (Part.at_ (s := (E.exec, 121)) 80#64 8
       (by decide : (80#64).toNat + 8 ≤ 121))).mono
       (E.slot 18446744073709551576#64 8 (by decide))).symm
@@ -212,9 +215,11 @@ state behind the budget. -/
 theorem schnorrRequest (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
     (tap : E.version = 3#64)
     (objects : TapSigning p H lib S base start E P ctx input output annex leaf c encode)
-    (h : Stage H S base start E mine k m n old room last out cap (rows ++ [second] ++ [row]) [])
-    (link : readLE m (helperSp E + 184#64) 8 = evalEntry + 13704)
-    (keep : Changes (tailRanges E) m t.mem) (held : ExecHeld start t.mem E.exec E.single s)
+    (h : Stage H S base start E mine k m n old room last out cap rows [])
+    (hi : i < rows.length) (hj : j < rows.length) (si : rows[i] = second) (sj : rows[j] = row)
+    (place : OutSlot o) (user : back.toNat < 2 ^ 47)
+    (link : readLE m (helperSp E + 184#64) 8 = back)
+    (keep : Changes (tailRanges E o) m t.mem) (held : ExecHeld start t.mem E.exec E.single s)
     (execT : readLE t.mem (E.sp + 18446744073709551584#64) 8 = E.exec)
     (errT : readLE t.mem (E.sp + 18446744073709551592#64) 8 = E.err)
     (pc : t.pc = coreAMD64CheckSchnorrSignatureBase) (top : t.regs 4 = helperSp E + 184#64)
@@ -232,7 +237,7 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start fs E) (exec : Eva
   have blockS : Part (schnorrSp E + CheckSchnorr.block.1, CheckSchnorr.block.2) S :=
     schnorrBlock_part.trans fixed.frame.inside
   have keepS : Changes [S] m t.mem :=
-    keep.parts fun r mem => ⟨S, List.mem_cons_self, tailRanges_part fixed exec tap mem⟩
+    keep.parts fun r mem => ⟨S, List.mem_cons_self, tailRanges_part fixed exec tap place mem⟩
   have writeS : ∀ r ∈ [S], UserSpan p.writable r.1 r.2 := by
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq]
     exact fixed.ses.write
@@ -258,8 +263,8 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start fs E) (exec : Eva
     unfold helperSp; bv_omega
   have field (o : Word) (i : Nat) (fit : o.toNat + i ≤ 121) : Part (E.exec + o, i) (E.exec, 121) :=
     Part.at_ (s := (E.exec, 121)) o i fit
-  have linkT : readLE t.mem (helperSp E + 184#64) 8 = evalEntry + 13704 :=
-    (tail_link fixed exec tap keep).trans link
+  have linkT : readLE t.mem (helperSp E + 184#64) 8 = back :=
+    (tail_link fixed exec tap place keep).trans link
   have cacheClear {a : Word} {i : Nat} (away : Apart S (a, i)) :
       Clear (outputCache E.exec) a i := by
     refine Clear.apart (r := (a, i)) fun q mem => away.mono ?_
@@ -267,14 +272,12 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start fs E) (exec : Eva
     rcases mem with rfl | rfl
     · exact (field 88#64 32 (by decide)).trans execIn
     · exact (field 120#64 1 (by decide)).trans execIn
-  have op1 := h.operand fixed (i := rows.length) (by simp) (Part.refl (r := S))
-  simp only [List.append_assoc, List.singleton_append, List.getElem_append_right le_rfl,
-    Nat.sub_self, List.getElem_cons_zero] at op1
-  have op2 := h.operand fixed (i := rows.length + 1) (by simp) (Part.refl (r := S))
-  have pick : (rows ++ [second] ++ [row])[rows.length + 1]'(by simp) = row := by simp
-  rw [pick] at op2
+  have op1 := h.operand fixed hi (Part.refl (r := S))
+  rw [si] at op1
+  have op2 := h.operand fixed hj (Part.refl (r := S))
+  rw [sj] at op2
   have lenNat : (word second.bytes.length).toNat = second.bytes.length := by
-    have := h.short second (by simp)
+    have := h.short second (si ▸ List.getElem_mem hi)
     simp only [word, BitVec.toNat_ofNat]
     omega
   have stackSafe (a : Word) (i : Nat) (away : Apart S (a, i)) :
@@ -323,7 +326,7 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start fs E) (exec : Eva
         exact ⟨keepS.mapped (Clear.single (fixed.ses.write.apart now.2)) now.1, now.2⟩
       · rw [tls]; exact fixed.ses.tls
       · rw [tls]; exact (fixed.ses.away.mono blockS).reads
-    link := by rw [at152, linkT]; decide
+    link := by rw [at152, linkT]; exact user
     thisArg := this.trans thisP.symm
     sigArg := sigArg
     lenArg := lenArg
