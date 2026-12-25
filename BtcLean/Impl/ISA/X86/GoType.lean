@@ -43,6 +43,8 @@ inductive GoType where
   | verifier
   /-- An array of 32 bytes. -/
   | hash
+  /-- An array of 20 bytes. -/
+  | twenty
   /-- An array of eight bytes. -/
   | eight
   /-- An array of four bytes. -/
@@ -63,6 +65,7 @@ def base : GoType → Word
   | version => btcdAMD64VersionClosureTypeBase
   | verifier => btcdAMD64TaprootVerifierTypeBase
   | hash => btcdAMD64SingleTypeBase
+  | twenty => btcdAMD64DigestTypeBase
   | eight => btcdAMD64Bytes8TypeBase
   | four => btcdAMD64Bytes4TypeBase
   | one => btcdAMD64TrueTypeBase
@@ -77,6 +80,7 @@ def image : GoType → Array (BitVec 8)
   | version => btcdAMD64VersionClosureType
   | verifier => btcdAMD64TaprootVerifierType
   | hash => btcdAMD64SingleType
+  | twenty => btcdAMD64DigestType
   | eight => btcdAMD64Bytes8Type
   | four => btcdAMD64Bytes4Type
   | one => btcdAMD64TrueType
@@ -91,6 +95,7 @@ def size : GoType → Nat
   | version => 40
   | verifier => 160
   | hash => 32
+  | twenty => 20
   | eight => 8
   | four => 4
   | one => 1

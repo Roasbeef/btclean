@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.GoFrameLift
 import BtcLean.Impl.ISA.RV64.GrowList
 import BtcLean.Impl.ISA.RV64.ScriptHashReplace
 import BtcLean.Impl.ISA.RV64.ScriptHashRestored

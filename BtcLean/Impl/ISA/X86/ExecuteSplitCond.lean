@@ -62,7 +62,7 @@ theorem PushData.lockingConditionAt (bound : d < 1000)
     ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t v ∧
       PushCondition live m old fs vm main (r 5) ra (r 14) buf len capacity d v := by
   have obj := (returnedFrame h).engine
-  have space := PushSpace.ofReturned h env image ctx outside
+  have space := PushSpace.ofReturned (.of h) env image ctx outside
   have support := frameAccess image ctx
   obtain ⟨_, _, run, call⟩ := arrival
   obtain ⟨v, via, dropped, keep⟩ :=
