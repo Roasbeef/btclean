@@ -99774,7 +99774,32 @@ run_cmd do
           ``ISA.X86.Loop.obligations]),
       (``ISA.X86.Model.redeem_example,
         [``ISA.X86.Loop.execute_scriptHash_spend, ``ISA.X86.Model.loop_image,
-          ``ISA.X86.Model.prices])] do
+          ``ISA.X86.Model.prices]),
+      (``ISA.RV64.NewEngine.EngineCaller.judges_taproot,
+        [``Script.scriptCheck, ``Script.witnessProgram?, ``ISA.SpendImages.btcdRV64Execute,
+          ``ISA.SpendImages.btcdRV64VerifyWitnessProgram,
+          ``ISA.SpendImages.btcdRV64VerifyTaprootKeySpend,
+          ``ISA.SpendImages.btcdRV64ScriptPathWithVersion,
+          ``ISA.RV64.Loop.LoopNeeds.tapped_accepts, ``ISA.RV64.Loop.execute_decided]),
+      (``ISA.RV64.NewEngine.EngineCaller.decides,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
+          ``ISA.SpendImages.btcdRV64FetchInputPrevOut, ``ISA.SpendImages.btcdRV64Execute,
+          ``ISA.RV64.NewEngine.EngineCaller.judges,
+          ``ISA.RV64.NewEngine.EngineCaller.judges_native,
+          ``ISA.RV64.NewEngine.EngineCaller.judges_nested,
+          ``ISA.RV64.NewEngine.EngineCaller.judges_later,
+          ``ISA.RV64.NewEngine.EngineCaller.judges_later_nested,
+          ``ISA.RV64.NewEngine.EngineCaller.judges_taproot,
+          ``ISA.RV64.NewEngine.EngineCaller.refuses_witness,
+          ``ISA.RV64.NewEngine.EngineCaller.refuses]),
+      (``ISA.RV64.CoreTaproot.runs_tapscript_loop,
+        [``Script.verifyWitnessProgram]),
+      (``ISA.X86.NewEngine.ScriptCaller.agrees,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdAMD64NewEngine,
+          ``ISA.SpendImages.btcdAMD64Execute, ``ISA.X86.NewEngine.EngineCaller.agrees,
+          ``ISA.X86.NewEngine.EngineBase.taproot_spends,
+          ``ISA.X86.NewEngine.EngineBase.later_runs,
+          ``ISA.X86.NewEngine.EngineBase.later_nested_runs])] do
     let (_, used, next) := (visit env root).run ({}, edges)
     edges := next
     for part in parts do

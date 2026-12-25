@@ -58,7 +58,6 @@ theorem engine_tools (l : c.Fits) :
   refusal := refusal_image l
   push := push_code l
   fetch := fetch_image l
-  fetcher := rfl
   present := by
     change (0x9000 : Word) ≠ 0
     decide
@@ -99,7 +98,7 @@ theorem engine_example (l : c.Fits) (paired : flags.witness = true → flags.p2s
     (old' : flags.witness = true → ∀ program, witnessProgram? c.pk = some (1, program) →
       program.length = 32 → flags.taproot = false) :
     let ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
-    Agrees permissions (library arena) respond (asking c flags ctx.amount.toBitVec link) c.start
+    Agrees permissions (library arena) respond [] (asking c flags ctx.amount.toBitVec link) c.start
       root (scriptCheck flags coins c.index tx) := by
   intro ctx
   obtain ⟨_, index, input, output, items⟩ := c
@@ -186,10 +185,14 @@ theorem engine_example (l : c.Fits) (paired : flags.witness = true → flags.p2s
   have h := caller (ctx := ctx) (amount := ctx.amount.toBitVec) (n := 10000 * fee + rest)
     (depth := 0x3000) l left right paired even rfl rfl witness (by decide) (by decide)
   rcases h.decides (engine_tools l) (supplies l rfl) (program_caller l rfl witness)
-    (by decide) (by decide) ordered selected spent rfl pk (fun a b => empty ⟨a, b⟩) old' with
+    (by decide) (by decide) ordered selected spent rfl pk (fun a b => empty ⟨a, b⟩)
+    (n := 0) (rows := 0) (row := 0) (method := 0) (out := 0) (.inl rfl)
+    (below := 0) (call := 0) (most := 0) (more := 0)
+    (fun ⟨on, active, key, found, size⟩ =>
+      absurd ((old' on key found size).symm.trans active) (by decide)) with
     ⟨k, out⟩ | out | out
   · exact out.agrees
   · exact out.agrees
-  · exact out.agrees
+  · exact out.agrees fun _ _ => .of_rest
 
 end BtcLean.Impl.ISA.RV64.Model
