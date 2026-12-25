@@ -5947,7 +5947,10 @@ statements have the form of the x86-64 ones above.
 * [RV64.CoreScriptHash.agree_legacy](RV64/CoreLegacyAgree.lean) covers every
   [legacy spend](Spend/LegacySpend.lean) under the condition that all 256
   opcodes have a proof. Some opcodes still lack one on RV64, so this theorem
-  is conditional.
+  is conditional. [served_legacy](RV64/CoreLegacyLoaded.lean) starts the call
+  in one concrete memory.
+* [RV64.CoreEval.sigAddRuns](RV64/CoreEvalSigAdd.lean) proves the handler of
+  OP_CHECKSIGADD, which fails outside tapscript.
 * [RV64.CoreScriptHash.Loaded.exists_scriptHashPubKey](RV64/CoreScriptHashLoaded.lean)
   and `exists_scriptHashKeyHash` in the same module start the call in one
   concrete [memory](RV64/CoreScriptHashLoadedLayout.lean) with the linked
