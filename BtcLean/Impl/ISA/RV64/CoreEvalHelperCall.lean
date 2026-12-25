@@ -268,7 +268,7 @@ theorem Stage.pushCall (helpers : StackHelpers p base) (answers : Answers p H S 
     have hold3 : Regs (pushLive r E.sp (nextPlace out rows) E.vec cell (answerAt bit))
         (put v.regs 15 (v.regs 10)) := by
       obtain ⟨k3, k4, k8, k9, k18, -, -, -, k22, -, -, -, k26, k27⟩ := saved_all.mp site.kept
-      simp [Regs, pushLive, put_apply, site.top, *]
+      simp [Regs, pushLive, put_apply, site.top, nextPlace, *]
     exact Stage.pushFill (b := v.regs 10) helpers fixed (by rw [blocks_some none]; exact h3) static
       (answer_even bit) some short ⟨fun eq => absurd eq none, fun eq => absurd eq nonnull⟩ hold3
       (by simp [put_apply]) (by simp [put_apply, site.kept 19 (by decide), r19]) even top
