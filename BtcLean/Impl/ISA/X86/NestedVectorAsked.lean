@@ -2,11 +2,14 @@ import BtcLean.Impl.ISA.HeapScriptSnoc
 import BtcLean.Impl.ISA.X86.NestedFound
 
 /-!
-  # The record `Asked`
+  # The request for the copy of the redeem script on x86-64
 
-  The state at the call of operator new.
+  VerifyScript clears the object for the push and asks operator new for a block
+  as long as the redeem script.
 
-  Checked claims: none. The module only states the type for `NestedVector`.
+  Checked claims:
+  * The function reaches the call with the length of the redeem script. The
+    redeem script and the program keep their bytes.
 -/
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash
@@ -26,18 +29,18 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {code program : List UInt8} {u : State} {post : State → Prop}
 
 /-- The variables before the block of the vector is there. -/
-private abbrev askedCells (R : VerifyCall) (dst keep : Word) (l : Nat) :
+abbrev askedCells (R : VerifyCall) (dst keep : Word) (l : Nat) :
     List (Word × Nat × Word) :=
   [(8#64, 8, word l), (24#64, 8, dst + word l), (32#64, 8, dst), (0#64, 8, R.sp + 272#64),
     (300#64, 4, 0), (56#64, 8, keep)]
 
 /-- They lie above the scratch space. -/
-private theorem askedAbove {l pl : Nat} {a : Word} : Above (askedCells R dst keep l ++
+theorem askedAbove {l pl : Nat} {a : Word} : Above (askedCells R dst keep l ++
     nestCells R dst l version new pl a cap') :=
   nestAbove [(8#64, 8), (24#64, 8), (32#64, 8), (0#64, 8), (300#64, 4), (56#64, 8)] rfl (by decide)
 
 /-- The state at the call of operator new. -/
-private structure Asked (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
+structure Asked (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
     (base start : Memory) (fs : Word) (R : VerifyCall) (mine : List (Word × Nat)) (k : Nat)
     (code program : List UInt8) (dst new : Word) (version : Nat) (keep out stop : Word)
     (cap : Nat) (rows : List StackRow) (out' : Word) (cap' : Nat) (rows' : List StackRow)
@@ -66,7 +69,7 @@ private theorem askGap : ∀ o ∈ [((0#64 : Word), 8), (272#64, 32), (24#64, 16
 
 /-- The function clears the object, finds the bounds of the redeem script and
 asks for a block. -/
-private theorem askVector (fixed : VerifyFixed p H lib S base start fs R)
+theorem askVector (fixed : VerifyFixed p H lib S base start fs R)
     (h : VerifyStage H S base start R mine k u.mem ((24#64, 8, R.sp + 240#64) ::
       (56#64, 8, keep) :: nestCells R dst code.length version new program.length out' cap') out cap
       rows out' cap' rows' ((new, program.length) :: heldBlocks dst code.length))
