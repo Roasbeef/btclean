@@ -91,6 +91,7 @@ theorem Given.touch (h : Given j v m) (same : ∀ x, v.a.Off x → heap x = m x)
     next := ⟨(keep 176 112 4 tok 28 (by decide) (by decide)).trans h.next.1, h.next.2⟩
     position := ⟨(keep 176 112 4 tok 32 (by decide) (by decide)).trans h.position.1, h.position.2⟩
     nested := h.nested
+    parses := h.parses
     mode := by
       have one := keep 384 48 8 wit 8 (by decide) (by decide)
       have two := keep 384 48 8 wit 0 (by decide) (by decide)
@@ -129,6 +130,7 @@ theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → hea
     next := now.next
     position := now.position
     nested := now.nested
+    parses := now.parses
     mode := now.mode
     enabled := now.enabled
     reached := now.reached
