@@ -9,8 +9,8 @@ import BtcLean.Impl.ISA.RV64.ProgramRun
   stores to the new object.
 
   Checked claims:
-  * For a witness of one item, or of two items with an annex, every run gets
-    a new object and stores it in the engine. One item is left.
+  * For each witness that is not empty, every run gets a new object and stores
+    it in the engine. The items without the annex are left.
   * The inputs of the caller and the other fields of the engine are
     unchanged.
 -/
@@ -28,20 +28,22 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {post : State → Prop} {I : Word → Prop}
-  {g S link vm wit cap prog data len room : Word} {D depth e fee most n : Nat} {s : State}
+  {g S link vm wit cap prog data len room : Word} {D depth e fee most n k : Nat} {s : State}
 
 /-- The state after the stores to the new object. The inputs now include the
 engine and the object. -/
 structure Filled (p : Permissions) (H : GoHeap) (S g : Word) (D : Nat) (I : Word → Prop)
-    (vm o wit link : Word) (m : Memory) (t : State) : Prop where
-  /-- One item is left. -/
+    (vm o wit cap link : Word) (k : Nat)
+    (m : Memory) (t : State) : Prop where
+  /-- The function is before the count of the items. -/
   pc : t.pc = verify + 2096
   /-- The stack pointer of the function. -/
   stack : t.regs 2 = S - word 384
   /-- The goroutine. -/
   thread : t.regs 27 = g
-  /-- The engine, the number of items and the table of items. -/
-  args : t.regs 5 = vm ∧ t.regs 12 = 1 ∧ t.regs 22 = wit
+  /-- The engine, the number of items without the annex, the table of items and
+  the size of a header. -/
+  args : t.regs 5 = vm ∧ t.regs 12 = word k ∧ t.regs 22 = wit ∧ t.regs 7 = 24
   /-- The frame of the function. -/
   frame : GoFrame p H ⟨S - word 384, D - 384, 424⟩ g
     (fun x => (I x ∨ Inner vm 440 x) ∨ Inner o 72 x) t.mem t.mem
@@ -63,6 +65,8 @@ structure Filled (p : Permissions) (H : GoHeap) (S g : Word) (D : Nat) (I : Word
   /-- The saved words of the frame, and the return address of the caller. -/
   slots : readLE t.mem (S - word 384 + 392) 8 = vm ∧ readLE t.mem (S - word 384) 8 = link ∧
     readLE t.mem (S - word 384 + word 384) 8 = readLE m (S - word 384 + word 384) 8
+  /-- The saved slice of the witness. -/
+  table : readLE t.mem (S - word 384 + 400) 8 = wit ∧ readLE t.mem (S - word 384 + 416) 8 = cap
 
 /-- Every run reaches the count of the items with the new object in the
 engine. -/
@@ -77,12 +81,12 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdRV64VerifyWitnessProgra
     (some_ : prog ≠ 0) (version : readLE s.mem (vm + 384) 8 = 1)
     (plain : readLE s.mem (vm + 82) 1 = 0) (active : readLE s.mem vm 4 &&& 65536 ≠ 0)
     (rows : Span (fun x => p.readable x ∧ I x) wit (24 * n)) (rowsAligned : wit.toNat % 8 = 0)
-    (last : n = 1 ∨ n = 2 ∧ AnnexAt p I s.mem vm wit data len room)
+    (some' : 0 < n) (last : Kept p I s.mem vm wit n k data len room)
     (left : H.charge 72 ≤ H.room s.mem)
-    (next : ∀ t o, Filled p H S g D I vm o wit link s.mem t → Served p lib post t) :
+    (next : ∀ t o, Filled p H S g D I vm o wit cap link k s.mem t → Served p lib post t) :
     Served p lib post s := by
   obtain ⟨a10, a11, a12, a13⟩ := args
-  have few : 0 < n ∧ n ≤ 2 := by rcases last with rfl | ⟨rfl, -⟩ <;> decide
+  have few : 0 < n ∧ n < 2 ^ 60 := ⟨some', by have := rows.1; omega⟩
   have fv := f.fix own
   have more : ∀ x, I x → I x ∨ Inner vm 440 x := fun _ => .inl
   have codeV := code.move more fun _ _ => rfl
@@ -94,7 +98,7 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdRV64VerifyWitnessProgra
   refine .block (keyEnter codeV start (by omega) pc stack thread ret a10 a11 a12 few a13 own.read
     align input program some_ version plain active) fun t ⟨ht, t5, t8, t11, t12⟩ => ?_
   refine .block (from_pc ht.pc (lengthsLoop (codeV.now ht.locals.frame) code.1
-    (rows.mono fun _ h => h.1) rowsAligned (by omega) n 0 t.regs (by omega) t5 t8
+    (rows.mono fun _ h => h.1) rowsAligned few.2 n 0 t.regs (by omega) t5 t8
     (t11.trans (BitVec.add_zero _).symm) t12)) fun u ⟨upc, u2, u27, um⟩ => ?_
   have hu := ht.goto (b := verify + 1904) ⟨upc, u2.trans ht.stack, u27.trans ht.thread⟩ um
   refine .block (keyObject codeV hu (of_decide_eq_true rfl)) fun v ⟨hv, v1, v10⟩ => ?_
@@ -122,7 +126,7 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdRV64VerifyWitnessProgra
     { new with apart := fun x mem => new.apart x (.inl mem) }
   have apart : DisjointRead o 72 vm 440 :=
     (own.after grownV).miss (l := 72) (b := o) free
-  have some' : o ≠ 0 := fun zero => free 0 (by decide) (by
+  have placed : o ≠ 0 := fun zero => free 0 (by decide) (by
     rw [zero]
     exact H.nil _)
   have wide : ∀ x, Wide I vm x → w.mem x = s.mem x := fun x mem =>
@@ -133,22 +137,14 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdRV64VerifyWitnessProgra
     rows.mono fun _ h => ⟨h.1, .inl h.2⟩
   have slot (q : Nat × Nat × Word) (mem : q ∈ entered link vm wit (word n) cap) :=
     hw.know q mem
-  have last1 : n = 1 ∨ n = 2 ∧ AnnexAt p I w.mem vm wit data len room := by
-    refine last.imp_right fun ⟨two, a⟩ => ⟨two, ?_⟩
-    subst two
-    have row (off : Nat) (fits : off + 8 ≤ 48) :
-        readLE w.mem (wit + word off) 8 = readLE s.mem (wit + word off) 8 :=
-      keep ((rows1.mono fun _ h => h.2).field off 8 fits)
-    exact ⟨⟨(row 24 (by decide)).trans a.header.1, (row 32 (by decide)).trans a.header.2.1,
-      (row 40 (by decide)).trans a.header.2.2⟩, a.some_, a.first,
-      (keep (a.first.mono fun _ h => h.2)).trans a.tag⟩
+  have last1 := last.move (m' := w.mem) (rows1.mono fun _ h => h.2) keep
   refine .block (from_pc hw.pc (fillRun (data := data) (len := len) (cap := room)
     (code.move (fun _ => id) fun x mem => wide x (.inl mem))
     (tools.carry (less := e) (fun _ => id) (fun x mem => wide x (.inl mem)) le_rfl).verify.quiet
     f1 own1 align new1 lined apart hw.stack w10
     ⟨slot (392, 8, vm) (by simp), slot (400, 8, wit) (by simp), slot (408, 8, word n) (by simp)⟩
     rows1 rowsAligned last1))
-    fun x ⟨xpc, x2, x27, x5, x12, x22, ch, held⟩ => ?_
+    fun x ⟨xpc, x2, x27, x5, x12, x22, x7, ch, held⟩ => ?_
   have e1 : GoEffect p writerAssert H (S - word 384) (written vm o) 0 w.mem x.mem := by
     refine .changes ch fun y mine q mem => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -169,10 +165,12 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdRV64VerifyWitnessProgra
   have tail (off : Nat) (fits : off + 8 ≤ 424) :
       readLE x.mem (S - word 384 + word off) 8 = readLE w.mem (S - word 384 + word off) 8 :=
     ch.read (clearSlot f1 own1 new1 fits)
-  refine next x o ⟨xpc, x2, x27.trans hw.thread, ⟨x5, x12, x22⟩,
+  refine next x o ⟨xpc, x2, x27.trans hw.thread, ⟨x5, x12, x22, x7⟩,
     (f2.rebase.fix own2).fix (new2.beside apart), e1.cached hw.locals.cached,
     by simpa using grown.trans e1.grown, fun y mem => ?_, fun off k low high => ?_, new2,
-    ⟨lined, some', apart⟩, held, ⟨(tail 392 (by decide)).trans (slot (392, 8, vm) (by simp)), ?_, ?_⟩⟩
+    ⟨lined, placed, apart⟩, held, ⟨(tail 392 (by decide)).trans (slot (392, 8, vm) (by simp)), ?_,
+      ?_⟩, (tail 400 (by decide)).trans (slot (400, 8, wit) (by simp)),
+        (tail 416 (by decide)).trans (slot (416, 8, cap) (by simp))⟩
   · have h := clearWide own1 new1 apart (b := y) (k := 1)
       ⟨by have := y.isLt; omega, fun j hj => by
         obtain rfl : j = 0 := by omega
@@ -190,7 +188,8 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdRV64VerifyWitnessProgra
     bv_omega
   · have h := (tail 0 (by decide)).trans (slot (0, 8, link) (by simp))
     rwa [show S - word 384 + word 0 = S - word 384 from BitVec.add_zero _] at h
-  refine (tail 384 (by decide)).trans (hw.locals.effect.read (fc.slot (off := 384) (k := 8) (show 392 ≤ 424 by decide))
+  refine (tail 384 (by decide)).trans (hw.locals.effect.read
+    (fc.slot (off := 384) (k := 8) (show 392 ≤ 424 by decide))
     fun q mem => ?_)
   obtain ⟨b, area, rfl⟩ := List.mem_map.mp mem
   simp only [verifyArea, List.mem_cons, List.not_mem_nil, or_false] at area

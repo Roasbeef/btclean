@@ -25,5 +25,7 @@ structure EvalExec (S : Word × Nat) (E : EvalCall) : Prop where
   vec : Apart (E.exec, 40) (E.vec, 24)
   /-- The caller lets the function change it. -/
   listed : (E.exec, 40) ∈ E.blocks
+  /-- It is aligned. -/
+  even : E.exec.toNat % 8 = 0
 
 end BtcLean.Impl.ISA.RV64.CoreEval

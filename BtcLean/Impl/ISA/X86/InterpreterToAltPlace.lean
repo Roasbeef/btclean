@@ -113,7 +113,7 @@ def AltPushed (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : Stat
 
 /-- The end of the element and the end of the alternative stack are
 stored. -/
-private theorem altFinish (fixed : EvalFixed p H lib S base start fs E)
+private theorem altFinish (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
     (h : Between H S base start E mine k before s L) (some : L.altRows.length < L.altCap)
     {bytes : List UInt8} (c : AltCopy H S base before E mine j L b bytes.length u.mem)
     (site : EvalSite fs E (evalEntry + 4434) u) (at_ : u.regs 3 = nextPlace L.altOut L.altRows)
@@ -198,8 +198,8 @@ private theorem altFinish (fixed : EvalFixed p H lib S base start fs E)
       exact fun y mem' => ((List.pairwise_append.mp pairs).2.2 z mem y mem').mono part'
   obtain ⟨news, local_, own'⟩ := h.trail
   refine .code path (next t L.altOut L.altCap _ ⟨pcT, topT, frameT, scriptT.trans script, tlsT,
-    path.direction.trans df⟩ (h.withAlt (os := altSlots) fixed total ?_ (by decide) (by decide) new
-      ?_ ?_ (done.work.perm ?_) ⟨_, local_.trans done.trail ?_, ?_⟩))
+    path.direction.trans df⟩ (h.withAlt (os := altSlots) fixed exec total ?_ (by decide) (by decide)
+      new ?_ ?_ (done.work.perm ?_) ⟨_, local_.trans done.trail ?_, ?_⟩))
   · exact List.forall_mem_cons.mpr ⟨.inr ⟨q, List.mem_append_left _ listed, part⟩,
       fun r mem => .inl mem⟩
   · intro r mem
@@ -223,7 +223,7 @@ private theorem altFinish (fixed : EvalFixed p H lib S base start fs E)
     · exact .inl mem
 
 /-- The new block gets its place in the header and the contents. -/
-private theorem altFill (fixed : EvalFixed p H lib S base start fs E)
+private theorem altFill (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
     (h : Between H S base start E mine k before s L) (some : L.altRows.length < L.altCap)
     (rows : L.rows = front ++ [row])
     (c : AltCopy H S base before E mine j L b row.bytes.length u.mem)
@@ -285,7 +285,7 @@ private theorem altFill (fixed : EvalFixed p H lib S base start fs E)
     simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte] at keptT
     by_cases none : row.bytes.length = 0
     · simp only [none, ↓reduceIte] at same
-      exact altFinish fixed h some (same.symm ▸ placed) ⟨pcT, topT, keptT.2.1.trans frame,
+      exact altFinish fixed exec h some (same.symm ▸ placed) ⟨pcT, topT, keptT.2.1.trans frame,
         keptT.2.2.1.trans script, tlsT, dfT⟩ (keptT.1.trans at_) (keptT.2.2.2.2.2.trans ended) r1
         keptT.2.2.2.1 short null (same.symm ▸ first) (same.symm ▸ stop)
         (by
@@ -300,7 +300,7 @@ private theorem altFill (fixed : EvalFixed p H lib S base start fs E)
         exact .store (off := 0) List.mem_cons_self (by omega) (by simp) _ _
       have keep0 := quiet byte none 0#64 (by decide)
       rw [BitVec.add_zero] at keep0
-      exact altFinish fixed h some (placed.step fixed h some byte (List.forall_mem_cons.mpr
+      exact altFinish fixed exec h some (placed.step fixed h some byte (List.forall_mem_cons.mpr
           ⟨⟨_, List.mem_append_right _ (named none), .refl⟩, List.forall_mem_singleton.mpr
             ⟨(E.sp + 18446744073709547512#64, 4104), by simp [altRanges, altSlots, spots], .refl⟩⟩))
         ⟨pcT, topT, keptT.2.1.trans frame,
@@ -340,7 +340,7 @@ private theorem altFill (fixed : EvalFixed p H lib S base start fs E)
   subst pcE tlsV
   obtain ⟨-, z, pathZ, pcZ, tlsZ, regs, same⟩ := toAltCopied (f := e) (fs := fsV') (r := x)
     linkedV
-  refine .code pathZ (altFinish fixed h some (same.symm ▸ copied) ⟨pcZ, ?_, ?_, ?_, tlsZ,
+  refine .code pathZ (altFinish fixed exec h some (same.symm ▸ copied) ⟨pcZ, ?_, ?_, ?_, tlsZ,
     pathZ.direction.trans dfV⟩ ?_ ?_ ?_ ?_ short null (same.symm ▸ keep0.trans first)
     (same.symm ▸ keep16.trans stop) (same.symm ▸ whole) next) <;> rw [regs]
   · exact topV
@@ -352,7 +352,7 @@ private theorem altFill (fixed : EvalFixed p H lib S base start fs E)
   · exact keptV.2.2.2.1
 
 /-- The copy in place. -/
-theorem altPlace (fixed : EvalFixed p H lib S base start fs E)
+theorem altPlace (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
     (h : Between H S base start E mine (k + 1) u.mem s L) (some : L.altRows.length < L.altCap)
     (rows : L.rows = front ++ [row]) (site : EvalSite fs E (evalEntry + 4311) u)
     (at_ : u.regs 3 = nextPlace L.altOut L.altRows) (from_ : u.regs 13 = nextPlace L.out front)
@@ -400,7 +400,7 @@ theorem altPlace (fixed : EvalFixed p H lib S base start fs E)
     obtain ⟨pcT, tlsT, topT, keptT, r1, same⟩ := rest
     rw [calleeSaved_all] at keptT
     simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte] at keptT
-    refine altFill fixed h some rows (b := 0) (j := k) ?_ ⟨pcT, topT, keptT.2.1.trans frame,
+    refine altFill fixed exec h some rows (b := 0) (j := k) ?_ ⟨pcT, topT, keptT.2.1.trans frame,
       keptT.2.2.1.trans script, tlsT, dfT⟩ (keptT.1.trans at_) keptT.2.2.2.2.2 r1
       (keptT.2.2.2.1.trans from_) (keptT.2.2.2.2.1.trans (by rw [none]; rfl))
       (by simp [none]) next
@@ -444,8 +444,8 @@ theorem altPlace (fixed : EvalFixed p H lib S base start fs E)
   subst pcE tlsV
   obtain ⟨-, z, pathZ, pcZ, tlsZ, regs, same⟩ := toAltBlock (f := e) (fs := fsV') (r := x)
     linkedV room (keptV.2.1.trans frame) altEndV
-  refine .code pathZ (altFill fixed h some rows (b := x 0) (j := k) (same.symm ▸ made) ⟨pcZ, ?_, ?_,
-    ?_, tlsZ, pathZ.direction.trans dfV⟩ ?_ ?_ ?_ ?_ ?_
+  refine .code pathZ (altFill fixed exec h some rows (b := x 0) (j := k) (same.symm ▸ made) ⟨pcZ,
+    ?_, ?_, ?_, tlsZ, pathZ.direction.trans dfV⟩ ?_ ?_ ?_ ?_ ?_
     ⟨fun eq => absurd eq none, fun eq => absurd eq nonnull⟩ next) <;> rw [regs]
   · exact topV
   · exact keptV.2.1.trans frame

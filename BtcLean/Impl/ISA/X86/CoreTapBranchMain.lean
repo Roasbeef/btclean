@@ -18,14 +18,13 @@ import BtcLean.Script.Taproot.Hash
 namespace BtcLean.Impl.ISA.X86.CoreTapBranch
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE put DisjointRead)
-open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Script.Taproot (tapBranchHash)
 open Core.Bip341 (tagPrefix tagPrefix_length)
 open CoreSha (library)
 open CoreTap (clear slot)
-open Eval.WitnessHash (below below_eq codeAway linkIn)
+open Eval.WitnessHash (below below_eq linkIn)
 open Hasher
 open ShaReply (argument)
 open StackBlock (spots spots_mono clearSpot)
@@ -65,10 +64,8 @@ private theorem close (r : CoreTap.Request routine "TapBranch" tagged p sp s dst
 /-- From its entry to its return, x86-64 ComputeTapbranchHash computes the
 TapBranch hash of two 32-byte arguments. -/
 theorem computeTapbranchHash (sha : lib.Covers (library p))
-    (order : lib.Covers (Compare.library p))
+    (order : lib.Covers (compareLibrary p))
     (r : CoreTap.Request routine "TapBranch" tagged p sp s dst)
-    (stub : Mapped Compare.base coreAMD64MemcmpPLT s.mem ∧
-      UserSpan p.executable Compare.base coreAMD64MemcmpPLT.size)
     (leftArg : s.regs 6 = left) (leftLen : s.regs 2 = 32#64) (rightArg : s.regs 1 = right)
     (rightLen : s.regs 8 = 32#64)
     (leftArea : Foreign routine p sp left 32) (rightArea : Foreign routine p sp right 32)
@@ -97,18 +94,16 @@ theorem computeTapbranchHash (sha : lib.Covers (library p))
     (linked.argument (area.2.clear (by decide))).trans (done.argument (area.2.clear in0))
   have low : u.regs 4 - 4096 = sp + below.1 := by rw [call.top, below_eq]
   have bottom : sp - 8 - BitVec.ofNat 64 4096 = sp + below.1 := below_eq sp
-  have ready : (Compare.library p).ready u := by
-    refine ⟨call.pc, ?_, call.entry (path1.direction.trans r.direction) r.room.aligned
+  have ready : (compareLibrary p).ready u := by
+    refine ⟨call.pc, call.entry (path1.direction.trans r.direction) r.room.aligned
       (by decide) (bottom ▸ env1.load _ _ (by decide)) (bottom ▸ env1.store _ _ (by decide)),
-      ?_, ?_⟩
-    · refine ⟨linked.mapped (fun q mem => ?_) (done.mapped (fun q mem => ?_) stub.1), stub.2⟩ <;>
-        rw [List.mem_singleton.mp mem]
-      · exact codeAway (env1.store below.1 below.2 (by decide)) stub.2
-      · exact codeAway (env0.store 0 168 (by decide)) stub.2
-    · rw [CoreSha.Below, low, a7, a2]
-      exact ⟨leftArea.1, leftArea.2.clear inside (sp + below.1, below.2) (by simp [spots])⟩
-    · rw [CoreSha.Below, low, a6, a2]
-      exact ⟨rightArea.1, rightArea.2.clear inside (sp + below.1, below.2) (by simp [spots])⟩
+      ?_, ?_, ?_, ?_⟩
+    · rw [a7, a2]; exact leftArea.1
+    · rw [a6, a2]; exact rightArea.1
+    · rw [low, a7, a2]
+      exact leftArea.2.clear inside (sp + below.1, below.2) (by simp [spots])
+    · rw [low, a6, a2]
+      exact rightArea.2.clear inside (sp + below.1, below.2) (by simp [spots])
   refine .code path1 (.cover order ready fun v reply => ?_)
   obtain ⟨back, delta, sign⟩ := reply
   rw [low] at delta

@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Core.StackVector
+import BtcLean.Impl.ISA.RV64.CoreEvalReaderEntry
 import BtcLean.Impl.ISA.RV64.CoreEvalTokenCall
 import BtcLean.Impl.ISA.RV64.GetOpVector
 
@@ -56,31 +57,6 @@ structure TokenRead (sp ptr new : Word) (cap : Nat) (bytes : List UInt8) (v : St
     (v.regs 10)
   /-- The payload. -/
   payload : ByteVector v.mem (sp + 312#64) new cap (Output.payload bytes)
-
-/-- The writable places of one call. -/
-def tokenArea (sp : Word) : Area :=
-  ⟨sp + 18446744073709551504#64, sp + 208#64, sp + 204#64⟩
-
-/-- The registers that the reader restores at the end. It keeps the address
-of the stack guard in S2. -/
-def tokenRegs (u : State) : Nat → Word :=
-  put u.regs 18 (GetOp.guardAddress coreRV64GetOpBase u.mem)
-
-/-- What the proofs of the reader's parts need at its entry. -/
-structure ReaderEntry (p : Permissions) (sp ptr cell : Word) (bytes : List UInt8) (u : State) :
-    Prop where
-  /-- The writable places. -/
-  area : GetOp.area u.regs = tokenArea sp
-  /-- The arguments and the script. -/
-  entry : (GetOp.area u.regs).Entry 112 coreRV64GetOpBase coreRV64GetOp u.mem ptr (u.regs 11) bytes
-  /-- The pointer to the guard is not in the reader's frame. -/
-  got : DisjointRead (GetOp.area u.regs).sp 112 (coreRV64GetOpBase + 0x6b153e) 8
-  /-- The address of the guard. -/
-  cell : GetOp.guardAddress coreRV64GetOpBase u.mem = cell
-  /-- The reader does not write to the guard. -/
-  guard : (GetOp.area u.regs).Clear 112 (GetOp.guardAddress coreRV64GetOpBase u.mem) 8
-  /-- All accesses are allowed. -/
-  access : GetOp.ReaderAccess p coreRV64GetOpBase u.regs u.mem ptr bytes.length
 
 /-- An offset in the frame seen from its lower end. -/
 theorem low_offset (sp o : Word) :

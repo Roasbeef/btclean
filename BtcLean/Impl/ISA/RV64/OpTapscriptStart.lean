@@ -84,14 +84,14 @@ local macro "clear_round " h:ident code:ident o0:num o1:num o2:num o3:num o4:num
      have ex := ($code).1
      have seat := ready.locals
      dsimp only at text ex
-     clear_step seat text ex $code at_ $o0
-     clear_step seat text ex $code at_ $o1
-     clear_step seat text ex $code at_ $o2
-     clear_step seat text ex $code at_ $o3
-     clear_step seat text ex $code at_ $o4
-     clear_step seat text ex $code at_ $o5
-     clear_step seat text ex $code at_ $o6
-     clear_step seat text ex $code at_ $o7
+     rv_clear_step seat text ex $code at_ $o0
+     rv_clear_step seat text ex $code at_ $o1
+     rv_clear_step seat text ex $code at_ $o2
+     rv_clear_step seat text ex $code at_ $o3
+     rv_clear_step seat text ex $code at_ $o4
+     rv_clear_step seat text ex $code at_ $o5
+     rv_clear_step seat text ex $code at_ $o6
+     rv_clear_step seat text ex $code at_ $o7
      rv_window text ex
      simp only [at_, last]
      refine ⟨_, .refl, ⟨?_, ready.stack, ready.thread, seat⟩, ⟨a0, a1, a2, a6⟩, by
@@ -132,10 +132,10 @@ theorem route (code : Linked p I start opText)
   rw [BitVec.add_assoc, show (384 : Word) + word 8 = 392 by decide] at wide
   have low := engine.program.field 0 8 (by decide)
   rw [show q.vm + 384 + word 0 = q.vm + 384 from BitVec.add_zero _] at low
-  clear_step seat text ex code at_ 688
-  clear_step seat text ex code at_ 696
-  clear_step seat text ex code at_ 704
-  clear_step seat text ex code at_ 712
+  rv_clear_step seat text ex code at_ 688
+  rv_clear_step seat text ex code at_ 696
+  rv_clear_step seat text ex code at_ 704
+  rv_clear_step seat text ex code at_ 712
   rename_i m0 _
   have w0 : readLE m0 (q.vm + 384) 8 = _ := seat.frame.read (low.mono fun _ h => h.2)
   have w1 : readLE m0 (q.vm + 392) 8 = _ := seat.frame.read (wide.mono fun _ h => h.2)

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Spend.BodyMoved
 import BtcLean.Impl.ISA.RV64.LegacyEnv
+import BtcLean.Impl.ISA.Spend.BodyMoved
 import BtcLean.Impl.ISA.Spend.OneInput
 import BtcLean.Impl.ISA.X86.GoServicesHash
 import BtcLean.Impl.ISA.X86.LoopRedeemJob

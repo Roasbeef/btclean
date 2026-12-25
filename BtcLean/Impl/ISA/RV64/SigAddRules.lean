@@ -233,9 +233,9 @@ theorem raise (code : Linked p I start addText) {k : Nat × Nat}
   simp only [List.mem_cons, List.not_mem_nil, or_false] at place
   rcases place with rfl | rfl | rfl <;>
   · dsimp only [word]
-    error_step h seat text ex code 992
-    error_step h seat text ex code 1000
-    error_step h seat text ex code 1008
+    rv_error_step h seat text ex code 992
+    rv_error_step h seat text ex code 1000
+    rv_error_step h seat text ex code 1008
     rv_window text ex
     simp only [h.stack]
     exact ⟨_, .refl, ⟨by change _ + _ = _; decide, h.stack, h.thread, seat⟩,

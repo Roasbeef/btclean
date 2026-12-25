@@ -45,10 +45,12 @@ structure ExecuteSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   errSome : C.err ≠ 0
   /-- The flags are a 32-bit word. -/
   flagsWord : (C.flags.truncate 32).zeroExtend 64 = C.flags
+  /-- The version is a 32-bit word. -/
+  versionWord : (C.version.truncate 32).zeroExtend 64 = C.version
   /-- The flag for minimal pushes is off. -/
   plain : C.flags &&& 64#64 = 0
   /-- The script. -/
-  input : ScriptInput p H start (executeShape.range C.sp :: C.rest) C.script C.data C.code
+  input : ScriptInput p H start (executeShape.range C.sp :: C.rest) C.script C.data C.code 32768
 
 /-- The parameters of the EvalScript call. -/
 def ExecuteCall.eval (C : ExecuteCall) (g : Nat → Word) (blocks : List (Word × Nat)) :
@@ -64,7 +66,7 @@ def ExecuteCall.eval (C : ExecuteCall) (g : Nat → Word) (blocks : List (Word �
   code := C.code
   flags := C.flags
   checker := C.checker
-  version := 1
+  version := C.version
   err := C.err
   exec := C.exec
   cursor := C.data
@@ -101,7 +103,8 @@ private theorem eval_range {r : Word × Nat} (mem : r ∈ (C.eval g blocks).rang
 
 /-- The call of EvalScript with the state of ExecuteWitnessScript around it. -/
 theorem runItems (world : ExecuteSetting p H lib S base start fs C)
-    (runs : EvalRuns p H lib S base fs C.flags C.checker 1 C.code items cost result)
+    (runs : EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
+    (old : C.version = 1)
     (h : ExecuteStage H S base start C mine (k + cost) u.mem C.cells out cap rows)
     (same : stackItems rows = items) (short : ∀ row ∈ rows, row.bytes.length ≤ 520)
     (pc : u.pc = executeEntry + 760) (tls : u.fsBase = fs) (df : u.directionFlag = false)
@@ -125,7 +128,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
       (err := C.err) (flags := C.flags) (fun v mem => h.state.cells v (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
         simp only [ExecuteCall.cells, List.mem_cons, List.not_mem_nil, or_false]
-        tauto)) world.flagsWord
+        tauto)) world.flagsWord world.versionWord
   have h1 := h.changes (rs := []) (os := [(18446744073709551592#64, 16)]) fixed keep (by simp)
     (by decide) (by decide) (h.state.cells.changes keep (spots_apart (by
       simp only [ExecuteCall.cells, cellSlots, List.map_cons, List.map_nil]
@@ -151,6 +154,8 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
       Apart (C.sp + 18446744073709483984#64, 67616) r ∧ Apart (C.sp + 64#64, 24) r :=
     ⟨(fixed.apart r mem).mono (slots (os := evalSlots) (by decide) _ (by simp [spots, evalSlots])),
       (fixed.apart r mem).mono (slots (os := evalSlots) (by decide) _ (by simp [spots, evalSlots]))⟩
+  have size : (C.eval t.regs (stackBlocks out cap rows)).execSize = 40 :=
+    ite_eq_right (by change C.version ≠ 3#64; rw [old]; decide)
   refine .code path (runs (E := C.eval t.regs (stackBlocks out cap rows)) (exec := C.exec)
     (mine := mine) (k := k)
     { ses := fixed.ses
@@ -183,7 +188,8 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      small := input.script.small } rfl rfl rfl rfl same
+      sized := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide) } rfl rfl rfl
+    rfl same
     { pc := pcT
       top := topT.trans (by
         change _ = C.sp + 18446744073709549744#64 + 1848#64
@@ -200,7 +206,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
       scriptArg := r6.trans script
       flagsArg := by rw [r2]; exact world.flagsWord
       checkerArg := r1
-      versionArg := by rw [r8]; rfl
+      versionArg := by rw [r8]; exact world.versionWord
       execArg := r9
       execAt := rfl
       errArg := by
@@ -213,14 +219,20 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
         rw [low]
         exact calleeFrame
       plain := world.plain
-      old := .inr rfl
-      execInside := fixed.inside _ execIn
+      versions := .inr (.inl old)
+      execInside := by
+        rw [size]
+        exact fixed.inside _ execIn
       execApart := by
-        rw [range_eq]
+        rw [range_eq, size]
         exact (apart _ execIn).1
-      execVec := (apart _ execIn).2.symm
+      execVec := by
+        rw [size]
+        exact (apart _ execIn).2.symm
       cursor := rfl
-      blocks := fun _ mem => mem
+      blocks := by
+        rw [size]
+        exact fun _ mem => mem
       stack := h1.stack
       short := short
       work := h1.state.work } fun v new cap1 rows1 done => ?_)

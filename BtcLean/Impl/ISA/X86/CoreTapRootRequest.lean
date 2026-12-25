@@ -25,8 +25,7 @@ abbrev block : Word × Nat := (18446744073709547336#64, 4368)
 
 /-- The linked code that a call needs. -/
 abbrev codes : List (Word × Array (BitVec 8)) :=
-  [(here, routine.code), (CoreTapBranch.here, CoreTapBranch.routine.code),
-    (Compare.base, coreAMD64MemcmpPLT)]
+  [(here, routine.code), (CoreTapBranch.here, CoreTapBranch.routine.code)]
 
 /-- A call for a path with `k` levels. The root is stored at `dst`. The
 return link is at `sp + 88`. -/

@@ -69,7 +69,7 @@ theorem walks_every (op : UInt8) : walks op := by
 set_option hygiene false in
 /-- Decode a stretch of executeOpcode. The numbers are its start and its
 length. -/
-macro "check_piece " start:num len:num : tactic => `(tactic| (
+macro "loop_piece " start:num len:num : tactic => `(tactic| (
   refine region_enter (isa_region btcdRV64ExecuteOpcode $start $len).property image run
     (by decide) rfl fun site eq mapped ex => ?_
   rv_block mapped $len))
@@ -104,7 +104,7 @@ theorem opened (image : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode m
         (∀ k, 9 < k → k < 15 → t.regs k = r k) ∧
         t.mem = puts m sp [(0, 8, r 1), (0, 8, r 1), (96, 8, r 12)] := by
   rw [show btcdRV64ExecuteOpcodeBase = btcdRV64ExecuteOpcodeBase + BitVec.ofNat 64 0 from rfl]
-  check_piece 0 48
+  loop_piece 0 48
   refine ⟨guard, ?_⟩
   rw [stack, ite_eq_left (by exact decide_eq_true room)]
   rv_block mapped
@@ -120,7 +120,7 @@ theorem reads (image : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode m)
     (read : p.readable (r 11)) (byte : readLE m (r 11) 1 = wide op) :
     CheckedArrives p ⟨btcdRV64ExecuteOpcodeBase + word 48, r, m⟩ fun t =>
       t.pc = btcdRV64ExecuteOpcodeBase + word 52 ∧ t.regs = put r 5 (wide op) ∧ t.mem = m := by
-  check_piece 48 4
+  loop_piece 48 4
   rw [byte]
   subst eq
   exact ⟨byte_access read, _, .refl, rfl, rfl, rfl⟩
@@ -132,7 +132,7 @@ theorem uncounted (image : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcod
     (five : r 5 = wide op) (free : readLE m (vm + 424) 8 ≠ 0 ∨ op.toNat ≤ 96) :
     CheckedArrives p ⟨btcdRV64ExecuteOpcodeBase + word 334, r, m⟩ fun t =>
       t.pc = btcdRV64ExecuteOpcodeBase + word 422 ∧ Same r t.regs ∧ t.mem = m := by
-  check_piece 334 88
+  loop_piece 334 88
   have access : DataAccess p.readable (vm + 424) 8 :=
     Spend.rvSlot read lined (by decide) (by decide) (by decide)
   rw [self]
@@ -162,7 +162,7 @@ theorem counted (image : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode 
     CheckedArrives p ⟨btcdRV64ExecuteOpcodeBase + word 334, r, m⟩ fun t =>
       t.pc = btcdRV64ExecuteOpcodeBase + word (if n = 201 then 368 else 430) ∧ Same r t.regs ∧
         t.mem = storeLE 8 m (vm + 376) (word (n + 1)) := by
-  check_piece 334 34
+  loop_piece 334 34
   rw [self]
   refine ⟨Spend.rvSlot read lined (by decide) (by decide) (by decide), ?_⟩
   rw [tap, ite_eq_right (by decide)]
@@ -200,7 +200,7 @@ theorem long (image : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode m)
     (size : r 13 = word n) (many : 520 < n) (bound : n < 2 ^ 63) :
     CheckedArrives p ⟨btcdRV64ExecuteOpcodeBase + word 422, r, m⟩ fun t =>
       t.pc = btcdRV64ExecuteOpcodeBase + word 714 ∧ Same r t.regs ∧ t.mem = m := by
-  check_piece 422 8
+  loop_piece 422 8
   rw [size, ite_eq_left (by
     rw [decide_eq_true_eq, signed bound]
     change (520 : Int) < _
@@ -215,7 +215,7 @@ theorem short (image : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode m)
     (size : r 13 = word n) (few : n ≤ 520) :
     CheckedArrives p ⟨btcdRV64ExecuteOpcodeBase + word 422, r, m⟩ fun t =>
       t.pc = btcdRV64ExecuteOpcodeBase + word 430 ∧ Same r t.regs ∧ t.mem = m := by
-  check_piece 422 8
+  loop_piece 422 8
   rw [size, ite_eq_right (by
     rw [decide_eq_true_eq, signed (by omega)]
     change ¬ (520 : Int) < _
@@ -233,7 +233,7 @@ theorem separates (image : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcod
     CheckedArrives p ⟨btcdRV64ExecuteOpcodeBase + word 430, r, m⟩ fun t =>
       t.pc = btcdRV64ExecuteOpcodeBase + word 532 ∧ Same r t.regs ∧ t.regs 5 = wide op ∧
         t.mem = m := by
-  check_piece 430 102
+  loop_piece 430 102
   rw [byte]
   refine ⟨byte_access first, ?_⟩
   by_cases sep : 171 = wide op
@@ -279,7 +279,7 @@ theorem runs (image : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode m)
       readLE m (lastCond conds outer) 8 = 1) :
     CheckedArrives p ⟨btcdRV64ExecuteOpcodeBase + word 532, r, m⟩ fun t =>
       t.pc = btcdRV64ExecuteOpcodeBase + word 600 ∧ Same r t.regs ∧ t.mem = m := by
-  check_piece 532 68
+  loop_piece 532 68
   rw [self]
   have access (o : Word) (fits : o.toNat + 8 ≤ 440) (even : o.toNat % 8 = 0) :
       DataAccess p.readable (vm + o) 8 := Spend.rvSlot read lined fits (by decide) even
@@ -306,7 +306,7 @@ theorem idles (image : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode m)
     CheckedArrives p ⟨btcdRV64ExecuteOpcodeBase + word 532, r, m⟩ fun t =>
       t.pc = btcdRV64ExecuteOpcodeBase + word 560 ∧ Same r t.regs ∧ t.regs 5 = r 5 ∧
         t.mem = m := by
-  check_piece 532 28
+  loop_piece 532 28
   rw [self]
   have slot (o : Word) (fits : o.toNat + 8 ≤ 440) (even : o.toNat % 8 = 0) :
       DataAccess p.readable (vm + o) 8 := Spend.rvSlot read lined fits (by decide) even
@@ -325,7 +325,7 @@ theorem calls (image : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode m)
     CheckedArrives p ⟨btcdRV64ExecuteOpcodeBase + word 600, r, m⟩ fun t =>
       t.pc = btcdRV64DispatchOpcodeBase ∧ t.regs 1 = btcdRV64ExecuteOpcodeBase + word 690 ∧
         Same r t.regs ∧ t.mem = m := by
-  check_piece 600 90
+  loop_piece 600 90
   rw [self]
   refine ⟨byte_access (read.2 312 (by decide)), ?_⟩
   rw [lax, ite_eq_left (by decide)]
@@ -346,14 +346,14 @@ def Closes (off : Nat) : Prop :=
 /-- After the dispatcher. -/
 theorem closes_run : Closes 690 := by
   intro p r m sp ra image run stack read link
-  check_piece 690 10
+  loop_piece 690 10
   rw [stack, link]
   exact ⟨read, rfl, rfl, trivial⟩
 
 /-- After a skipped opcode. -/
 theorem closes_skip : Closes 704 := by
   intro p r m sp ra image run stack read link
-  check_piece 704 10
+  loop_piece 704 10
   rw [stack, link]
   exact ⟨read, rfl, rfl, trivial⟩
 
@@ -395,7 +395,7 @@ def AsksTwo (off next : Nat) (text len : Word) : Prop :=
         t.regs 14 = readLE m (entry + 16) 8 ∧ t.mem = m
 
 /-- Decode the return of an error. -/
-macro "check_end " start:num len:num : tactic => `(tactic| (
+macro "loop_end " start:num len:num : tactic => `(tactic| (
   intro p r m sp ra image run stack read link
   refine region_enter (isa_region btcdRV64ExecuteOpcode $start $len).property image run
     (by decide) rfl fun site eq mapped ex => ?_
@@ -405,7 +405,7 @@ macro "check_end " start:num len:num : tactic => `(tactic| (
   exact ⟨read, rfl, rfl, trivial, rfl, trivial⟩))
 
 /-- Decode the stores of an error block. -/
-macro "check_fill " start:num len:num : tactic => `(tactic| (
+macro "loop_fill " start:num len:num : tactic => `(tactic| (
   intro p r m f image run stack write align
   refine region_enter (isa_region btcdRV64ExecuteOpcode $start $len).property image run
     (by decide) rfl fun site eq mapped ex => ?_
@@ -428,31 +428,31 @@ macro "check_two " start:num len:num : tactic => `(tactic| (
 theorem disabled_asks : AsksTwo 188 210 0x5a5840 35 := by check_two 188 22
 
 /-- Its error value. -/
-theorem disabled_fills : Fills 210 232 := by check_fill 210 22
+theorem disabled_fills : Fills 210 232 := by loop_fill 210 22
 
 /-- Its return. -/
-theorem disabled_ends : Ends 232 := by check_end 232 20
+theorem disabled_ends : Ends 232 := by loop_end 232 20
 
 /-- The message for OP_VERIF and OP_VERNOTIF. -/
 theorem reserved_asks : AsksTwo 270 292 0x5a5863 35 := by check_two 270 22
 
 /-- Its error value. -/
-theorem reserved_fills : Fills 292 314 := by check_fill 292 22
+theorem reserved_fills : Fills 292 314 := by loop_fill 292 22
 
 /-- Its return. -/
-theorem reserved_ends : Ends 314 := by check_end 314 20
+theorem reserved_ends : Ends 314 := by loop_end 314 20
 
 /-- The error value for one opcode too many. -/
-theorem many_fills : Fills 368 402 := by check_fill 368 34
+theorem many_fills : Fills 368 402 := by loop_fill 368 34
 
 /-- Its return. -/
-theorem many_ends : Ends 402 := by check_end 402 20
+theorem many_ends : Ends 402 := by loop_end 402 20
 
 /-- The error value for a long push. -/
-theorem long_fills : Fills 714 748 := by check_fill 714 34
+theorem long_fills : Fills 714 748 := by loop_fill 714 34
 
 /-- Its return. -/
-theorem long_ends : Ends 748 := by check_end 748 20
+theorem long_ends : Ends 748 := by loop_end 748 20
 
 end Checks
 

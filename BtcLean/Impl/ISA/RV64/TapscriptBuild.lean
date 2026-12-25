@@ -93,10 +93,10 @@ theorem makerTest (code : Linked p I start makerText)
   have ex := code.1
   have seat := h.locals
   dsimp only at text ex
-  clear_step seat text ex code at_ 400
-  clear_step seat text ex code at_ 408
-  clear_step seat text ex code at_ 416
-  clear_step seat text ex code at_ 424
+  rv_clear_step seat text ex code at_ 400
+  rv_clear_step seat text ex code at_ 408
+  rv_clear_step seat text ex code at_ 416
+  rv_clear_step seat text ex code at_ 424
   rv_window text ex
   simp only [size]
   have eq : (word n + -32 != 0) = decide (n ≠ 32) := by
@@ -270,10 +270,10 @@ theorem makerRefuse (code : Linked p I start makerText)
   have seat := h.locals
   dsimp only at text ex
   obtain ⟨get, -⟩ := h.linkGet (.head _) (by decide)
-  clear_step seat text ex code at_ 400
-  clear_step seat text ex code at_ 408
-  clear_step seat text ex code at_ 416
-  clear_step seat text ex code at_ 424
+  rv_clear_step seat text ex code at_ 400
+  rv_clear_step seat text ex code at_ 408
+  rv_clear_step seat text ex code at_ 416
+  rv_clear_step seat text ex code at_ 424
   have back := seat.holds (0, 8, link) (.head _)
   rw [show sp + word 0 = sp from BitVec.add_zero _] at back
   dsimp only at back
@@ -345,10 +345,10 @@ theorem copyLow (code : Linked p I start makerText)
     rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
     omega
   dsimp only at text ex
-  clear_step seat text ex code at_ 400
-  clear_step seat text ex code at_ 408
-  clear_step seat text ex code at_ 416
-  clear_step seat text ex code at_ 424
+  rv_clear_step seat text ex code at_ 400
+  rv_clear_step seat text ex code at_ 408
+  rv_clear_step seat text ex code at_ 416
+  rv_clear_step seat text ex code at_ 424
   rv_window text ex
   simp only [h.stack]
   refine put (x := 3) seat code 144 1 (of_decide_eq_true rfl) (by decide) (by decide)

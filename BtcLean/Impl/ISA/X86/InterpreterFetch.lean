@@ -31,7 +31,7 @@ variable {p : Permissions} {m : Memory} {fs sp script data stop : Word}
 theorem fetchToken (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (obj : r 12 = script)
     (read : UserSpan p.readable script 32) (object : Core.Storage m script data n)
-    (small : n ≤ 10000) (cursor : readLE m (sp + 120#64) 8 = sp + 184#64)
+    (small : n ≤ 32768) (cursor : readLE m (sp + 120#64) 8 = sp + 184#64)
     (opcode : readLE m (sp + 128#64) 8 = sp + 180#64)
     (vector : readLE m (sp + 136#64) 8 = sp + 288#64) :
     CheckedArrives p ⟨evalEntry + 490, r, f, m, fs⟩ (fun t =>

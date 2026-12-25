@@ -26,7 +26,7 @@ open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m : Memory} {fs sp guard err back exec src : Word}
+variable {p : Permissions} {m : Memory} {fs sp guard err back exec src v : Word}
   {r : Nat → Word} {f : Flags} {n : Nat}
 
 /-- A cleared register. -/
@@ -76,11 +76,12 @@ def openSlots : List (Word × Nat) := [(16#64, 8), (40#64, 8), (64#64, 24)]
 theorem executeOuter (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 144#64) (from_ : r 7 = src) (count : r 6 = word n)
     (zero : r 16 = 0) (zero' : r 17 = 0) (few : n ≤ 2048)
-    (version : readLE m (sp + 36#64) 4 = 1) :
+    (version : readLE m (sp + 36#64) 4 = v) (kind : v = 1 ∨ v = 3) :
     CheckedArrives p ⟨executeEntry + 70, r, f, m, fs⟩ (fun t =>
-      if n = 0 then t.pc = executeEntry + 760 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧
-        t.regs 5 = sp + 144#64 ∧ t.regs 14 = r 14 ∧ Changes (spots sp openSlots) m t.mem ∧
-        Cells t.mem sp [(64#64, 8, 0), (72#64, 8, 0), (80#64, 8, 0)]
+      if n = 0 then t.pc = executeEntry + (if v = 3 then 574 else 760) ∧ t.fsBase = fs ∧
+        t.regs 4 = sp ∧ t.regs 5 = sp + 144#64 ∧ t.regs 14 = r 14 ∧
+        Changes (spots sp openSlots) m t.mem ∧
+        Cells t.mem sp [(64#64, 8, 0), (72#64, 8, 0), (80#64, 8, 0), (16#64, 8, 0), (40#64, 8, 0)]
       else ∃ (g : Nat → Word) (heap : Memory),
         Calling sp fs g heap (HeapService.new).base (executeEntry + 142) t ∧
         Changes (spots sp openSlots) m heap ∧ t.regs 7 = word (24 * n) ∧ g 3 = src ∧
@@ -102,15 +103,26 @@ theorem executeOuter (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
     refine enterPiece .empty 0 (whole.slots (os := [(64#64, 24)]) room (by spot_changes)
       (by decide)) (by decide) fun code exE => ?_
     simp only [Piece.image] at code exE
-    have other : (BitVec.zeroExtend 64 (BitVec.truncate 32 1#64) ==
-      BitVec.zeroExtend 64 (BitVec.truncate 32 3#64)) = false := by decide
-    x86_steps 6 code exE room [frame, version, other, Bool.not_false, ↓reduceIte]
-    refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl,
-      by dsimp only; unfold openSlots; spot_changes, ?_⟩
-    simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
-      and_true]
-    stack_reads
-    exact ⟨trivial, trivial, trivial⟩
+    rcases kind with rfl | rfl
+    · have other : (BitVec.zeroExtend 64 (BitVec.truncate 32 1#64) ==
+        BitVec.zeroExtend 64 (BitVec.truncate 32 3#64)) = false := by decide
+      x86_steps 6 code exE room [frame, version, other, Bool.not_false, ↓reduceIte]
+      refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl,
+        by dsimp only; unfold openSlots; spot_changes, ?_⟩
+      simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+        and_true]
+      stack_reads
+      exact ⟨trivial, trivial, trivial, trivial, trivial⟩
+    · have same : (BitVec.zeroExtend 64 (BitVec.truncate 32 3#64) ==
+        BitVec.zeroExtend 64 (BitVec.truncate 32 3#64)) = true := by decide
+      x86_steps 6 code exE room [frame, version, same, Bool.not_true, Bool.false_eq_true,
+        ↓reduceIte]
+      refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl,
+        by dsimp only; unfold openSlots; spot_changes, ?_⟩
+      simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+        and_true]
+      stack_reads
+      exact ⟨trivial, trivial, trivial, trivial, trivial⟩
   · x86_steps 1 linked ex room [test, none, decide_false, Bool.false_eq_true, ↓reduceIte]
     x86_steps 1 linked ex room [top]
     exact ⟨by dsimp only; decide, _, .refl, _, _,

@@ -1,6 +1,11 @@
 import BtcLean.Impl.ISA.RV64.Acquire
 import BtcLean.Impl.ISA.RV64.SpendKey
+import BtcLean.Impl.ISA.RV64.SpendKeyFetchedRun
+import BtcLean.Impl.ISA.RV64.SpendKeyRun
+import BtcLean.Impl.ISA.RV64.KeyPathFetchedSpend
 import BtcLean.Impl.ISA.RV64.SpendProgramRun
+import BtcLean.Impl.ISA.X86.ModelHash
+import BtcLean.Impl.ISA.X86.ModelRedeem
 import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.EvalEmpty
@@ -42063,7 +42068,7 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.WithWitness.ComparedHash.checkSig,
     ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.invokeReady,
     ``ISA.RV64.EngineWitness.KeyHash.CheckSigCallFrom.removeKey,
-    ``ISA.RV64.Execute.selectLegacyWith,
+    ``ISA.RV64.Execute.selectVerifier,
     ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.selectWith,
     ``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.removeSignatureFrom,
     ``ISA.RV64.EngineWitness.WithWitness.ReachedCheckSig.invoke,
@@ -52538,7 +52543,7 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.result,
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.saved,
             ``ISA.RV64.Execute.saveSignature,
-            ``ISA.RV64.Execute.selectLegacyWith]),
+            ``ISA.RV64.Execute.selectVerifier]),
           (``ISA.RV64.EngineWitness.KeyHash.LegacyReady.prepare, [
             ``ISA.RV64.Execute.clearObject, ``ISA.RV64.Execute.nextVerifier,
             ``ISA.RV64.Execute.SignatureRegs.trans]),
@@ -75328,7 +75333,7 @@ private def forEachSpendPath
           ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.result,
           ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.saved,
           ``ISA.RV64.Execute.saveSignature,
-          ``ISA.RV64.Execute.selectLegacyWith] do
+          ``ISA.RV64.Execute.selectVerifier] do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [
           ``ISA.RV64.Execute.firstZero] do
@@ -75343,7 +75348,7 @@ private def forEachSpendPath
           ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.selectSignatureWith,
           ``ISA.Spend.btcdFlagArgument_legacy,
           ``ISA.RV64.Execute.saveSignature,
-          ``ISA.RV64.Execute.selectLegacyWith] do
+          ``ISA.RV64.Execute.selectVerifier] do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [
           ``ISA.RV64.Execute.firstZero,
@@ -77074,7 +77079,7 @@ private def forEachSpendPath
             ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.afterFrom]),
           (``ISA.RV64.EngineWitness.KeyHash.CheckReady.nextByte, [
             ``ISA.RV64.EngineWitness.KeyHash.CheckReadyFrom.nextByte]),
-          (``ISA.RV64.Execute.selectLegacy, [``ISA.RV64.Execute.selectLegacyWith]),
+          (``ISA.RV64.Execute.selectLegacy, [``ISA.RV64.Execute.selectVerifier]),
           (``ISA.X86.Execute.selectLegacy, [``ISA.X86.Execute.selectLegacyWith]),
           (``ISA.RV64.EngineWitness.KeyHash.EncodingState.after, [
             ``ISA.RV64.EngineWitness.KeyHash.EncodingState.afterWith]),
@@ -77660,7 +77665,7 @@ private def forEachSpendPath
           ``ISA.Spend.scriptCheck_keyHash,
           ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.X86.Execute.PushReady.checkSig,
-          ``ISA.RV64.Execute.selectLegacyWith,
+          ``ISA.RV64.Execute.selectVerifier,
           ``ISA.X86.Execute.selectLegacyWith,
           ``ISA.RV64.Execute.callBaseVerifier,
           ``ISA.X86.Execute.callBaseVerifier,
@@ -99714,10 +99719,62 @@ run_cmd do
       (``ISA.RV64.Example.runs,
         [``ISA.RV64.Example.entry, ``ISA.RV64.ScriptHash.agree_scriptHashKeyHash]),
       (``ISA.RV64.Example.runs_program,
-        [``ISA.RV64.Example.programEntry, ``ISA.RV64.WitnessKeyHash.agree_witnessKeyHash],
+        [``ISA.RV64.Example.programEntry, ``ISA.RV64.WitnessKeyHash.agree_witnessKeyHash]),
       (``ISA.RV64.Example.runs_scriptHash,
         [``ISA.RV64.Example.programEntry,
-          ``ISA.RV64.WitnessScriptHash.agree_witnessScriptHash])] do
+          ``ISA.RV64.WitnessScriptHash.agree_witnessScriptHash]),
+      (``ISA.RV64.WitnessKeyPath.agree_taprootKey,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
+          ``ISA.SpendImages.btcdRV64VerifyWitnessProgram,
+          ``ISA.SpendImages.btcdRV64VerifyTaprootKeySpend, ``ISA.SpendImages.btcdRV64PushInt,
+          ``ISA.RV64.WitnessKeyPath.KeyEntry.start, ``ISA.RV64.WitnessKeyPath.KeyEntry.opened,
+          ``ISA.RV64.Taproot.spendRun, ``ISA.RV64.checked_arrives_block]),
+      (``ISA.X86.PayToHash.agree_scriptHashKey,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdAMD64Execute,
+          ``ISA.SpendImages.btcdAMD64OpcodeHash160, ``ISA.SpendImages.btcdAMD64OpcodeEqual,
+          ``ISA.SpendImages.btcdAMD64OpcodeCheckSig]),
+      (``ISA.X86.PayToHash.agree_scriptHashKeyHash,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdAMD64Execute,
+          ``ISA.SpendImages.btcdAMD64OpcodeHash160, ``ISA.SpendImages.btcdAMD64OpcodeEqualVerify,
+          ``ISA.SpendImages.btcdAMD64OpcodeCheckSig]),
+      (``ISA.X86.Model.hash_example,
+        [``ISA.X86.Model.opened, ``ISA.X86.Model.signer,
+          ``ISA.X86.PayToHash.agree_scriptHashKey]),
+      (``ISA.X86.Model.hash_pair_example,
+        [``ISA.X86.Model.opened, ``ISA.X86.Model.signer,
+          ``ISA.X86.PayToHash.agree_scriptHashKeyHash]),
+      (``ISA.RV64.WitnessKeyPath.agree_taprootFetched,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
+          ``ISA.SpendImages.btcdRV64FetchInputPrevOut,
+          ``ISA.SpendImages.btcdRV64VerifyTaprootKeySpend, ``ISA.RV64.FetchPrevOut.asks,
+          ``ISA.RV64.FetchPrevOut.calls, ``ISA.RV64.FetchPrevOut.stores]),
+      (``ISA.RV64.WitnessKeyHash.agree_programFetched,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
+          ``ISA.SpendImages.btcdRV64FetchInputPrevOut,
+          ``ISA.SpendImages.btcdRV64VerifyWitnessProgram,
+          ``ISA.SpendImages.btcdRV64OpcodeCheckSig, ``ISA.RV64.FetchPrevOut.asks,
+          ``ISA.RV64.FetchPrevOut.calls, ``ISA.RV64.FetchPrevOut.stores,
+          ``ISA.RV64.WitnessKeyHash.agree_builtProgram]),
+      (``ISA.RV64.WitnessScriptHash.agree_scriptFetched,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
+          ``ISA.SpendImages.btcdRV64FetchInputPrevOut, ``ISA.SpendImages.btcdRV64Sha256,
+          ``ISA.SpendImages.btcdRV64OpcodeCheckSig, ``ISA.RV64.FetchPrevOut.stores,
+          ``ISA.RV64.WitnessScriptHash.agree_builtScript]),
+      (``ISA.RV64.Example.runs_programFetched,
+        [``ISA.RV64.Example.programFetched, ``ISA.RV64.WitnessKeyHash.agree_programFetched]),
+      (``ISA.RV64.Example.runs_scriptFetched,
+        [``ISA.RV64.Example.programFetched, ``ISA.RV64.WitnessScriptHash.agree_scriptFetched]),
+      (``ISA.RV64.Example.runs_taprootKey,
+        [``ISA.RV64.Example.taprootEntry, ``ISA.RV64.WitnessKeyPath.agree_taprootKey]),
+      (``ISA.RV64.Example.runs_taprootFetched,
+        [``ISA.RV64.Example.taprootFetched, ``ISA.RV64.WitnessKeyPath.agree_taprootFetched]),
+      (``ISA.X86.Loop.execute_scriptHash_spend,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdAMD64Execute,
+          ``ISA.SpendImages.btcdAMD64EngineStep, ``ISA.SpendImages.btcdAMD64OpCheckMultiSig,
+          ``ISA.X86.Loop.obligations]),
+      (``ISA.X86.Model.redeem_example,
+        [``ISA.X86.Loop.execute_scriptHash_spend, ``ISA.X86.Model.loop_image,
+          ``ISA.X86.Model.prices])] do
     let (_, used, next) := (visit env root).run ({}, edges)
     edges := next
     for part in parts do

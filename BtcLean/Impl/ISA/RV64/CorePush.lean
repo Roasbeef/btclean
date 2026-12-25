@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.HeapScriptAppend
+import BtcLean.Impl.ISA.RV64.CoreBytesInput
 import BtcLean.Impl.ISA.RV64.CoreInsert
 import BtcLean.Impl.ISA.RV64.CorePushCopy
 import BtcLean.Impl.ISA.RV64.CorePushLength
@@ -165,7 +166,7 @@ private theorem pushFinish
     (known : ∀ r ∈ scriptBlocks data cap, r ∈ news)
     (script : HeapScript t.mem obj data cap bytes) (few : bytes.length ≤ 3)
     (fits : ScriptFits cap (bytes.length + sig.length))
-    (operand : Operand p H S base vec ptr sig) (even : back.toNat % 2 = 0)
+    (operand : BytesInput p H start (pushRanges sp obj) vec ptr sig) (even : back.toNat % 2 = 0)
     (next : ∀ v, CallSite (sp + 128#64) g back v → v.regs 10 = obj →
       HeapScript v.mem obj data cap (bytes ++ sig) →
       HeapWork H S base v.mem (scriptBlocks data cap ++ mine) k →
@@ -194,7 +195,13 @@ private theorem pushFinish
     · exact ⟨q, by simp [mem], part⟩
   have writeLoc : Span p.writable loc sig.length :=
     ses.writable work (r := (loc, sig.length)) inside
-  have away : Apart (loc, sig.length) (ptr, sig.length) := operand.apart work inside
+  have listed : ∃ r ∈ pushRanges sp obj ++ news, Part (loc, sig.length) r := by
+    rcases List.mem_cons.mp mem with rfl | mem
+    · exact ⟨_, by simp [pushRanges], part⟩
+    · exact ⟨q, by simp [known q mem], part⟩
+  have away : Apart (loc, sig.length) (ptr, sig.length) :=
+    (operand.later trail (List.forall_mem_singleton.mpr listed)).clearData _
+      (List.mem_singleton_self _)
   obtain ⟨t1, path1, pc1, mem1, regs1, last1, source1⟩ := pushCount (ses.code work) live read
     write align script.field bound
   rw [← total] at mem1
@@ -207,6 +214,9 @@ private theorem pushFinish
   have insideAll := both (P := fun q => ∃ r ∈ S :: (scriptBlocks data cap ++ mine), Part q r)
     ⟨S, by simp, obj28.trans own⟩ inside
   have work1 := work.changes c1 insideAll
+  have listedAll := both (P := fun q => ∃ r ∈ pushRanges sp obj ++ news, Part q r)
+    ⟨_, by simp [pushRanges], obj28⟩ listed
+  have trail1 := trail.changes c1 (fun q mem => work.owned (insideAll q mem)) listedAll
   obtain ⟨t2, path2, pc2, copied, regs2⟩ : ∃ t2, CheckedTrace p t1 t2 ∧
       t2.pc = push + 176 ∧ ByteCopy t1.mem t2.mem loc ptr sig.length sig.length ∧
       ∀ j ∈ [2, 9, 18, 19, 20, 21, 22, 23, 3, 4, 24, 25, 26, 27], t2.regs j = t1.regs j := by
@@ -222,11 +232,7 @@ private theorem pushFinish
   have c2 : Changes [(obj + 28#64, 4), (loc, sig.length)] m0 t2.mem :=
     c1.trans (copied.changes.mono (by simp))
   have work2 := work.changes c2 insideAll
-  have trail2 := trail.changes c2 (fun q mem => work.owned (insideAll q mem))
-    (both ⟨_, by simp [pushRanges], obj28⟩ (by
-      rcases List.mem_cons.mp mem with rfl | mem
-      · exact ⟨_, by simp [pushRanges], part⟩
-      · exact ⟨q, by simp [known q mem], part⟩))
+  have trail2 := trail.changes c2 (fun q mem => work.owned (insideAll q mem)) listedAll
   have apart (some : 28 < cap) : Apart (data, cap) S :=
     work.away _ (by simp [scriptBlocks_some some])
   have gapObj := object_apart gap
@@ -244,7 +250,7 @@ private theorem pushFinish
       rw [copied.changes.read (.single far.reads), mem1, StackReads.four,
         Counts.low (n := sizeField cap (bytes.length + sig.length)) (by omega)]
     · rw [← place, copied.argument (by omega)]
-      exact operand.contents work1
+      exact (operand.now trail1).data
   obtain ⟨pc3, r3, m3⟩ := t2
   dsimp only at *
   subst pc2
@@ -265,7 +271,7 @@ private theorem pushRest (ses : Session p H lib S base cell) (frame : StackFrame
     (body : Body H S base start mine [] (k + 1) g sp cell back obj (push + site)
       (pushLive (pushBusy g x y z) vec obj cell) t)
     (script : HeapScript t.mem obj obj 0 bytes)
-    (short : bytes.length ≤ 3) (operand : Operand p H S base vec ptr sig)
+    (short : bytes.length ≤ 3) (operand : BytesInput p H start (pushRanges sp obj) vec ptr sig)
     (limit : slack (bytes.length + sig.length) ≤ heapLimit) (even : back.toNat % 2 = 0)
     (next : ∀ v d c, CallSite (sp + 128#64) g back v → v.regs 10 = obj →
       Extended H S base start v.mem mine (pushRanges sp obj) k obj d c (bytes ++ sig) →
@@ -282,7 +288,7 @@ private theorem pushRest (ses : Session p H lib S base cell) (frame : StackFrame
   obtain ⟨w, path, ⟨fits, call, zero⟩ | ⟨big, call, dst, want⟩⟩ :=
     pushReserve (ses.code work) site either top live
       (field_access read align 28#64 4 (by decide) (by decide)) field operand.read operand.even
-      (operand.begin work) (operand.finish work) short small
+      (operand.now trail).first (operand.now trail).last short small
   · rw [pushCopy_busy] at call
     refine .code path (pushSlide ses frame gap body0 script (by simp [scriptBlocks_none]) call
       (by decide) zero fun v body script => ?_)
@@ -348,7 +354,8 @@ private theorem pushOne (ses : Session p H lib S base cell) (frame : StackFrame 
     (gap : Apart (sp - BitVec.ofNat 64 4224, 4352) (obj, 32))
     (body : Body H S base start mine [] k g sp cell back obj (push + 250)
       (pushLive g vec obj cell) t)
-    (script : HeapScript t.mem obj obj 0 [b]) (operand : Operand p H S base vec ptr sig)
+    (script : HeapScript t.mem obj obj 0 [b])
+    (operand : BytesInput p H start (pushRanges sp obj) vec ptr sig)
     (next : ∀ v, Body H S base start mine [] k g sp cell back obj (push + 288)
       (pushLive g vec obj cell) v →
       HeapScript v.mem obj obj 0 [b, UInt8.ofNat sig.length] → Served p lib post v) :
@@ -361,7 +368,7 @@ private theorem pushOne (ses : Session p H lib S base cell) (frame : StackFrame 
   subst pc
   obtain ⟨w, path, heap, call, dst, place, src, byte, keep⟩ := pushLength (ses.code work)
     (frame.room ses) top live (field_access read align 28#64 4 (by decide) (by decide)) field
-    operand.read operand.even (operand.begin work) (operand.finish work)
+    operand.read operand.even (operand.now trail).first (operand.now trail).last
   exact .code path (pushByte (b := UInt8.ofNat sig.length) (bytes := [b]) ses frame work trail
     align own gap script (by simp) call (by decide) (StackBlock.spots_cover keep (by decide))
     (slots.changes keep (lo := 40) (n := 88) (StackBlock.clearSpot sp 40 88 (by decide))
@@ -374,7 +381,7 @@ private theorem pushTwo (ses : Session p H lib S base cell) (frame : StackFrame 
     (body : Body H S base start mine [] k g sp cell back obj (push + 380)
       (pushLive g vec obj cell) t)
     (script : HeapScript t.mem obj obj 0 [b])
-    (operand : Operand p H S base vec ptr sig) (small : sig.length < 2 ^ 16)
+    (operand : BytesInput p H start (pushRanges sp obj) vec ptr sig) (small : sig.length < 2 ^ 16)
     (next : ∀ v x y z, Body H S base start mine [] k g sp cell back obj (push + 82)
       (pushLive (pushBusy g x y z) vec obj cell) v →
       HeapScript v.mem obj obj 0
@@ -389,7 +396,7 @@ private theorem pushTwo (ses : Session p H lib S base cell) (frame : StackFrame 
   subst pc
   obtain ⟨w, path, call, zero⟩ := pushWide (ses.code work) top live
     (field_access read align 28#64 4 (by decide) (by decide)) field operand.read operand.even
-    small (operand.begin work) (operand.finish work)
+    small (operand.now trail).first (operand.now trail).last
   refine .code path (pushSlide ses frame gap body0 script (by simp [scriptBlocks_none]) call
     (by decide) zero fun v body script => ?_)
   have field : readLE v.mem (obj + 28#64) 4 = word 1 := script.field
@@ -441,12 +448,14 @@ private theorem pushTwo (ses : Session p H lib S base cell) (frame : StackFrame 
       rw [BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight,
         Counts.value (by omega), Nat.shiftRight_eq_div_pow, BitVec.toNat_ofNat]
 
-/-- The function writes the reference push of the signature. -/
-theorem pushSignature (ses : Session p H lib S base cell) (frame : StackFrame S 4224 128 sp)
+/-- The function writes the reference push of a vector. The vector may lie
+in the caller's frame. -/
+theorem pushVector (ses : Session p H lib S base cell) (frame : StackFrame S 4224 128 sp)
     (call : Calling (sp + 128#64) g m push back u) (even : back.toNat % 2 = 0)
     (work : HeapWork H S base u.mem mine (k + 1)) (align : obj.toNat % 8 = 0)
     (own : Part (obj, 32) S) (gap : Apart (sp - BitVec.ofNat 64 4224, 4352) (obj, 32))
-    (script : HeapScript u.mem obj obj 0 []) (operand : Operand p H S base vec ptr sig)
+    (script : HeapScript u.mem obj obj 0 [])
+    (operand : BytesInput p H u.mem (pushRanges sp obj) vec ptr sig)
     (small : sig.length ≤ 20000) (dst : u.regs 10 = obj) (from_ : u.regs 11 = vec)
     (next : ∀ v d c, CallSite (sp + 128#64) g back v → v.regs 10 = obj →
       Extended H S base u.mem v.mem mine (pushRanges sp obj) k obj d c
@@ -458,7 +467,8 @@ theorem pushSignature (ses : Session p H lib S base cell) (frame : StackFrame S 
   have link := call.link
   have top := call.top
   have field : readLE u.mem (obj + 28#64) 4 = word 0 := script.field
-  have gapv : Apart (sp - BitVec.ofNat 64 4224, 4352) (vec, 16) := operand.away.mono frame.inside
+  have gapv : Apart (sp - BitVec.ofNat 64 4224, 4352) (vec, 16) :=
+    operand.clear _ List.mem_cons_self
   have plain : pushLive g vec obj cell =
       pushLive (pushBusy g (g 9) (g 19) (g 20)) vec obj cell := by
     funext j
@@ -470,8 +480,8 @@ theorem pushSignature (ses : Session p H lib S base cell) (frame : StackFrame S 
   obtain ⟨t, path, heap, ⟨le, state⟩ | ⟨gt, le, state⟩ | ⟨gt, state⟩⟩ := pushEnter code
     (frame.room ses) top kept link seen dst from_
     (field_access read align 28#64 4 (by decide) (by decide)) (gap.reads.field 28 4 (by norm_num))
-    field operand.read operand.even gapv.reads (operand.begin work) (operand.finish work)
-    (by omega)
+    field operand.read operand.even gapv.reads operand.first operand.last
+    (by decide) (by omega)
   · refine .code path (pushByte (b := UInt8.ofNat sig.length) (bytes := []) ses frame work .start
       align own gap script (by decide) state.call (by decide) state.keep state.saved state.dst
       state.place state.src (by decide) state.byte fun v body script => ?_)
@@ -498,5 +508,84 @@ theorem pushSignature (ses : Session p H lib S base cell) (frame : StackFrame S 
         next v d c site result ?_
     simpa [Script.pushEncoding, show ¬sig.length < 76 by omega, show ¬sig.length ≤ 255 by omega,
       show sig.length ≤ 65535 by omega] using ext
+
+/-- The function writes the reference push of the signature. -/
+theorem pushSignature (ses : Session p H lib S base cell) (frame : StackFrame S 4224 128 sp)
+    (call : Calling (sp + 128#64) g m push back u) (even : back.toNat % 2 = 0)
+    (work : HeapWork H S base u.mem mine (k + 1)) (align : obj.toNat % 8 = 0)
+    (own : Part (obj, 32) S) (gap : Apart (sp - BitVec.ofNat 64 4224, 4352) (obj, 32))
+    (script : HeapScript u.mem obj obj 0 []) (operand : Operand p H S base vec ptr sig)
+    (small : sig.length ≤ 20000) (dst : u.regs 10 = obj) (from_ : u.regs 11 = vec)
+    (next : ∀ v d c, CallSite (sp + 128#64) g back v → v.regs 10 = obj →
+      Extended H S base u.mem v.mem mine (pushRanges sp obj) k obj d c
+        (Script.pushEncoding sig) → Served p lib post v) :
+    Served p lib post u :=
+  pushVector ses frame call even work align own gap script
+    (operand.input work (List.forall_mem_cons.mpr
+      ⟨frame.inside, List.forall_mem_singleton.mpr own⟩)) small dst from_ next
+
+/-- Short bytes are pushed behind the bytes that a script already has. The
+script stays inline. -/
+theorem pushInline (ses : Session p H lib S base cell) (frame : StackFrame S 4224 128 sp)
+    (call : Calling (sp + 128#64) g m push back u) (even : back.toNat % 2 = 0)
+    (work : HeapWork H S base u.mem mine k) (align : obj.toNat % 8 = 0)
+    (own : Part (obj, 32) S) (gap : Apart (sp - BitVec.ofNat 64 4224, 4352) (obj, 32))
+    (script : HeapScript u.mem obj obj 0 bytes) (few : bytes.length ≤ 2)
+    (operand : Operand p H S base vec ptr sig) (short : bytes.length + 1 + sig.length ≤ 28)
+    (dst : u.regs 10 = obj) (from_ : u.regs 11 = vec)
+    (next : ∀ v, CallSite (sp + 128#64) g back v → v.regs 10 = obj →
+      HeapScript v.mem obj obj 0 (bytes ++ Script.pushEncoding sig) →
+      HeapWork H S base v.mem mine k → HeapTrail H (pushRanges sp obj) u.mem v.mem [] →
+      Served p lib post v) :
+    Served p lib post u := by
+  have input := operand.input (rs := pushRanges sp obj) work (List.forall_mem_cons.mpr
+    ⟨frame.inside, List.forall_mem_singleton.mpr own⟩)
+  have read : Span p.readable obj 32 := (ses.stack own).1
+  have code := ses.code work
+  have seen := frame.seen ses work
+  have link := call.link
+  have top := call.top
+  have field : readLE u.mem (obj + 28#64) 4 = word bytes.length := script.field
+  have gapv : Apart (sp - BitVec.ofNat 64 4224, 4352) (vec, 16) := operand.away.mono frame.inside
+  have plain : pushLive g vec obj cell =
+      pushLive (pushBusy g (g 9) (g 19) (g 20)) vec obj cell := by
+    funext j
+    unfold pushLive
+    split <;> first | rfl | (unfold pushBusy; split <;> rfl)
+  obtain ⟨pc, r, m1⟩ := u
+  obtain ⟨rfl, rfl, -, -, kept⟩ := call
+  dsimp only at *
+  obtain ⟨t, path, heap, ⟨-, state⟩ | ⟨gt, -⟩ | ⟨gt, -⟩⟩ := pushEnter code
+    (frame.room ses) top kept link seen dst from_
+    (field_access read align 28#64 4 (by decide) (by decide)) (gap.reads.field 28 4 (by norm_num))
+    field operand.read operand.even gapv.reads input.first input.last (by omega) (by omega)
+  rotate_left
+  · omega
+  · omega
+  refine .code path (pushByte (b := UInt8.ofNat sig.length) ses frame work .start
+    align own gap script (by omega) state.call (by decide) state.keep state.saved state.dst
+    state.place state.src (by decide) state.byte fun v body script => ?_)
+  rw [plain] at body
+  have code : bytes ++ Script.pushEncoding sig = bytes ++ [UInt8.ofNat sig.length] ++ sig := by
+    simp [Script.pushEncoding, show sig.length < 76 by omega]
+  rw [code] at next
+  have long : (bytes ++ [UInt8.ofNat sig.length]).length = bytes.length + 1 := by simp
+  have field : readLE v.mem (obj + 28#64) 4 = word (bytes ++ [UInt8.ofNat sig.length]).length :=
+    script.field
+  have body0 := body
+  obtain ⟨⟨pc, top, live⟩, work, trail, slots⟩ := body
+  obtain ⟨pc, r, m0⟩ := v
+  dsimp only at *
+  subst pc
+  obtain ⟨w, path, ⟨fits, call, zero⟩ | ⟨big, -⟩⟩ :=
+    pushReserve (ses.code work) 82 (.inl rfl) top live
+      (field_access read align 28#64 4 (by decide) (by decide)) field operand.read operand.even
+      (input.now trail).first (input.now trail).last (by omega) operand.small
+  · rw [pushCopy_busy] at call
+    refine .code path (pushSlide ses frame gap body0 script (by simp [scriptBlocks_none]) call
+      (by decide) zero fun v body script => ?_)
+    exact pushFinish (data := obj) (cap := 0) ses frame align own gap body
+      (by simp [scriptBlocks_none]) script (by omega) (.inl ⟨rfl, fits⟩) input even next
+  · omega
 
 end BtcLean.Impl.ISA.RV64.CoreSpend

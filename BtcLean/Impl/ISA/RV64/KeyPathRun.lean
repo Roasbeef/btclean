@@ -81,7 +81,7 @@ structure KeyPassed (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I
 
 /-- From the new object every run calls the Schnorr check once and returns its
 verdict. -/
-theorem checkRun (h : Filled p H S g D I vm o wit link m t)
+theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 m t)
     (code : Linked p I m (verify, btcdRV64VerifyWitnessProgram))
     (spendCode : Linked p I m (spend, btcdRV64VerifyTaprootKeySpend))
     (tools : BuildTools p lib H depth I m e fee most) (deep : 8 ≤ e ∧ e + 1072 ≤ D)
@@ -113,7 +113,7 @@ theorem checkRun (h : Filled p H S g D I vm o wit link m t)
   have row0 := row 0 (by decide)
   rw [show wit + word 0 = wit from BitVec.add_zero _] at row0
   refine .block (from_pc h.pc (callRun (codeW.now fw) code.1 own.read align
-    (rows.mono fun _ h => h.1) rowsAligned h.args.1 h.args.2.1 h.args.2.2))
+    (rows.mono fun _ h => h.1) rowsAligned h.args.1 h.args.2.1 h.args.2.2.1))
     fun u ⟨upc, u1, u2, u27, u10, u11, u12, u13, u14, u15, u16, u17, u8, u9, u19, u20, um⟩ => ?_
   replace u2 := u2.trans h.stack
   replace u27 := u27.trans h.thread
@@ -132,7 +132,7 @@ theorem checkRun (h : Filled p H S g D I vm o wit link m t)
   refine (spendRun (D := D - 384) (tools.carry (fun x mem => toAll x (wideIn x mem)) sameU
     (by omega)) (spendCode.move (fun x mem => toAll x (wideIn x mem)) sameU) argsU upc
     (by rw [u2, u27, um]; exact fw.enter le_rfl (by dsimp only; decide))
-    (by rw [um]; exact h.cached)
+      (by rw [um]; exact h.cached)
     (by omega) (by rw [u1]; decide) (by rw [um]; omega)).bind ?_
   rintro w ⟨⟨w1, w2, w27⟩, verdict, effect⟩
   rw [um, u2] at effect
@@ -216,7 +216,7 @@ theorem checkRun (h : Filled p H S g D I vm o wit link m t)
   rw [← xm] at total same outer held field
   exact ⟨xpc, x2.trans top, x27.trans w27, by rw [x10]; exact verdict, f.grow total same,
     by rw [xm]; exact effect.cached h.cached, outer, total,
-    ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, marks⟩, held,
+      ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, marks⟩, held,
     fun zero => absurd (x10.symm.trans zero) nil, field⟩
 
 /-- The heap that the function takes for a key spend. -/
@@ -258,8 +258,13 @@ theorem keyRun {row : Word} (code : Linked p I s.mem (verify, btcdRV64VerifyWitn
     rw [at_] at at'
     obtain ⟨data, len, room, h⟩ := annexOf at' table two annex
     exact ⟨data, len, room, .inr ⟨two, h⟩⟩
+  have kept : Kept p I s.mem vm wit witness.length 1 data len room := by
+    rcases last with one | ⟨two, annex⟩
+    · exact .inl ⟨one, rfl⟩
+    rw [two]
+    exact annex.kept
   refine contextRun code tools pc f cached own align (by omega) stack thread ret entry program
-    some_ version plain active rows rowsAligned last (by omega) fun t o h => ?_
+    some_ version plain active rows rowsAligned some' kept (by omega) fun t o h => ?_
   refine (checkRun h code spendCode tools deep f own align
     (by simpa using rows.field 0 24 (by omega)) rowsAligned even args left).mono
     fun u done => ⟨o, done⟩

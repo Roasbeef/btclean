@@ -52,7 +52,7 @@ private theorem alt_cells {P : Word × Nat × Word → Prop} {M : Layout}
 
 /-- Steps that only change the alternative stack lead to the state with the
 new one. They may also use the blocks `mine`. -/
-theorem Between.withAlt (fixed : EvalFixed p H lib S base start fs E)
+theorem Between.withAlt (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
     (h : Between H S base start E mine k m s L) (keep : H.Keeps rs m heap)
     (inside : ∀ r ∈ rs, r ∈ spots E.sp os ∨ ∃ b ∈ L.altBlocks ++ mine, Part r b)
     (gap : ∀ o ∈ os, ∀ z ∈ sideSlots, SlotsApart o z)
@@ -112,7 +112,7 @@ theorem Between.withAlt (fixed : EvalFixed p H lib S base start fs E)
     (keep.read (owned 100#64 4 (by decide)) (Clear.apart (r := (E.sp + 100#64, 4))
       (slot 100#64 4 (by decide) (by decide)))).trans stage.count
   obtain ⟨news, after, listed⟩ := trail
-  exact ⟨⟨cells, count,
+  refine ⟨⟨cells, count,
       stage.payload.keeps keep (owned 288#64 24 (by decide))
         (fun b mem => own b (List.mem_append_left _ mem)) (slot 288#64 24 (by decide) (by decide))
         fun r mem b mem' => away r mem b (List.mem_append_left _ mem'),
@@ -121,6 +121,13 @@ theorem Between.withAlt (fixed : EvalFixed p H lib S base start fs E)
         (fun b mem => own b (List.mem_append_right _ (List.mem_append_left _ mem))) vec
         (fun r mem b mem' => away r mem b (List.mem_append_right _ (List.mem_append_left _ mem'))),
       stage.short, work, news, after, fun b mem => listed b (List.mem_append_left _ mem)⟩,
-    new, short, ⟨news, after, listed⟩, h.items, items, h.within⟩
+    new, short, ⟨news, after, listed⟩, h.items, items, h.within, fun tap => ?_⟩
+  have size : E.execSize = 121 := ite_eq_left tap
+  have place := exec.inside
+  have far := shared exec.inside fun r mem => exec.apart.mono (inner r mem)
+  rw [size] at place far
+  exact ((h.held tap).keeps keep
+    (stage.work.owned (r := (E.exec, 121)) ⟨S, List.mem_cons_self, place⟩) far).move
+      (fun _ _ => rfl) rfl rfl
 
 end BtcLean.Impl.ISA.X86.Interpreter

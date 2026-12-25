@@ -34,7 +34,7 @@ theorem parseFailed (h : Point routine sp m rs g 68#64 t) (env : Env routine p s
     (bad : t.regs 10 = 0) :
     CheckedArrives p t (fun u => Point routine sp m rs g 106#64 u ∧ u.mem = t.mem ∧
       u.regs 15 = 0) := by
-  tap_open h env t here coreRV64XOnlyCheckTapTweak as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64XOnlyCheckTapTweak as r mem top kept change code ex
   replace bad : r 10 = 0 := bad
   rv_window code ex
   simp (config := { decide := true }) only [bad, ↓reduceIte]
@@ -47,7 +47,7 @@ theorem hashSite (h : Point routine sp m rs g 68#64 t) (env : Env routine p sp t
       u.regs 1 = here + 86#64 ∧ u.regs 2 = sp ∧
       (∀ j ∈ saved, u.regs j = put g 23 (sp + 8#64) j) ∧ u.regs 10 = sp + 8#64 ∧
       u.regs 11 = key ∧ u.regs 12 = root) := by
-  tap_open h env t here coreRV64XOnlyCheckTapTweak as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64XOnlyCheckTapTweak as r mem top kept change code ex
   replace good : r 10 = 1 := good
   have r8 : r 8 = key := (kept 8 (by decide)).trans keyAt
   have r18 : r 18 = root := (kept 18 (by decide)).trans rootAt
@@ -68,7 +68,7 @@ theorem tweakSite (h : Point routine sp m rs g 86#64 t) (env : Env routine p sp 
       u.regs 1 = here + 102#64 ∧ u.regs 2 = sp ∧ (∀ j ∈ saved, u.regs j = g j) ∧
       u.regs 10 = coreRV64SecpContextBase ∧ u.regs 11 = out ∧ u.regs 12 = parity ∧
       u.regs 13 = sp + 40#64 ∧ u.regs 14 = sp + 8#64) := by
-  tap_open h env t here coreRV64XOnlyCheckTapTweak as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64XOnlyCheckTapTweak as r mem top kept change code ex
   have r9 : r 9 = parity := (kept 9 (by decide)).trans parityAt
   have r20 : r 20 = out := (kept 20 (by decide)).trans outAt
   have r21 : r 21 = coreRV64SecpContextSlotBase := (kept 21 (by decide)).trans slotAt
@@ -89,7 +89,7 @@ private theorem check (called ok : Bool)
     (res : t.regs (if called then 10 else 15) = if ok then 1 else 0) :
     CheckedArrives p t (fun u => Point routine sp m rs g 118#64 u ∧ u.mem = t.mem ∧
       u.regs 15 = if ok then 1 else 0) := by
-  tap_open h env t here coreRV64XOnlyCheckTapTweak as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64XOnlyCheckTapTweak as r mem top kept change code ex
   replace own : readLE mem (sp + 104) 8 = guard := own
   replace res : r (if called then 10 else 15) = if ok then 1 else 0 := res
   have r19 : r 19 = cell := (kept 19 (by decide)).trans global
@@ -110,7 +110,7 @@ private theorem leave (h : Point routine sp m rs g 118#64 t) (env : Env routine 
     (rest : ∀ j ∈ saved, j ∉ table.map Prod.snd → g j = r j) :
     Returns p t (fun u => u.pc = r 1 ∧ u.mem = t.mem ∧ u.regs 2 = sp + 192#64 ∧
       u.regs 10 = t.regs 15 ∧ ∀ j ∈ saved, u.regs j = r j) := by
-  tap_open h env t here coreRV64XOnlyCheckTapTweak as q mem top kept change code ex
+  rv_tap_open h env t here coreRV64XOnlyCheckTapTweak as q mem top kept change code ex
   have exec : Need (some p) (fun p => TextAccess p here coreRV64XOnlyCheckTapTweak.size) :=
     Need.some.mpr ex
   change RunToRetC (some p) _ _

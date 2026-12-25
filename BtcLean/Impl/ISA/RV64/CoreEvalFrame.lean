@@ -1,0 +1,130 @@
+import BtcLean.Impl.ISA.RV64.CoreEvalBetween
+import BtcLean.Impl.ISA.RV64.CoreEvalExecData
+
+/-!
+  # New values of the local variables on RV64
+
+  The loop and a few opcodes store to local variables: the opcode count, the
+  number of open conditionals and the last code separator. The position and
+  the first false conditional are in registers. Such a store leads from the
+  state for one reference state to the state for another one.
+
+  Checked claims:
+  * `Between.frame`: after stores to these variables and to the execution
+    data the state is in place for any reference state with the same stacks
+    whose variables have the stored values.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.CoreEval
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Spend (separatorByte)
+open CoreSpend
+open BtcLean.Script (ExecState)
+open StackBlock (spots)
+
+/-- The slots of the frame that these stores leave alone. -/
+def stillSlots : List (Word × Nat) :=
+  [(24#64, 24), (56#64, 16), (80#64, 16), (104#64, 16), (188#64, 4), (208#64, 8), (312#64, 24),
+    (336#64, 24), (1624#64, 8), (1640#64, 104)]
+
+variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
+  {base start m heap : Memory} {cell : Word} {E : EvalCall}
+  {mine os qs : List (Word × Nat)} {k : Nat} {s s' : ExecState} {L : Layout}
+
+/-- Two slots depend on the reference state. The others are the same
+for both states. -/
+private theorem during_cells {P : Word × Nat × Word → Prop}
+    (still : ∀ v ∈ (E.during s L).cells, (∃ z ∈ stillSlots, (v.1 - z.1).toNat + v.2.1 ≤ z.2) → P v)
+    (separator : P (48#64, 8, (E.during s' L).codeStart))
+    (depth : P (96#64, 8, (E.during s' L).depth)) : ∀ v ∈ (E.during s' L).cells, P v := by
+  have old (v : Word × Nat × Word) (mem : v ∈ (E.during s L).cells)
+      (slot : ∃ z ∈ stillSlots, (v.1 - z.1).toNat + v.2.1 ≤ z.2) : P v := still v mem slot
+  simp only [EvalCall.cells, List.forall_mem_cons] at old ⊢
+  obtain ⟨h1, h2, h3, -, h5, h6, h7, h8, -, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20,
+    h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, -⟩ := old
+  exact ⟨h1 (by decide), h2 (by decide), h3 (by decide), separator, h5 (by decide), h6 (by decide),
+    h7 (by decide), h8 (by decide), depth, h10 (by decide), h11 (by decide), h12 (by decide),
+    h13 (by decide), h14 (by decide), h15 (by decide), h16 (by decide), h17 (by decide),
+    h18 (by decide), h19 (by decide), h20 (by decide), h21 (by decide), h22 (by decide),
+    h23 (by decide), h24 (by decide), h25 (by decide), h26 (by decide), h27 (by decide),
+    h28 (by decide), h29 (by decide), h30 (by decide), by simp⟩
+
+/-- Stores to the variables of the loop lead to the state for `s'`. -/
+theorem Between.frame (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
+    (h : Between H S base start E mine k m s L)
+    (keep : Changes (spots E.sp os ++ qs) m heap)
+    (fit : ∀ o ∈ os, (o.1 + 65776#64).toNat + o.2 ≤ 67520)
+    (gap : ∀ o ∈ os, ∀ z ∈ stillSlots, SlotsApart o z)
+    (other : ∀ q ∈ qs, Part q (E.exec, 40))
+    (separator : readLE heap (E.sp + 48#64) 8 = (E.during s' L).codeStart)
+    (depth : readLE heap (E.sp + 96#64) 8 = (E.during s' L).depth)
+    (count : readLE heap (E.sp + 72#64) 8 = word s'.opCount)
+    (items : s'.stack = s.stack) (altItems : s'.altStack = s.altStack)
+    (within : separatorByte s' ≤ E.code.length) :
+    Between H S base start E mine k heap s' L := by
+  have stage := h.stage
+  have inner := E.slots fit
+  have inside : ∀ r ∈ spots E.sp os ++ qs, Part r S := fun r mem =>
+    (List.mem_append.mp mem).elim (fun mem => (inner r mem).trans fixed.frame.inside)
+      fun mem => (other r mem).trans exec.inside
+  have bound : ∀ r ∈ spots E.sp os ++ qs, ∃ q ∈ E.ranges, Part r q := fun r mem =>
+    (List.mem_append.mp mem).elim (fun mem => ⟨E.range, by simp [EvalCall.ranges], inner r mem⟩)
+      fun mem => ⟨(E.exec, 40), by simp [EvalCall.ranges, exec.listed], other r mem⟩
+  have vec : ∀ r ∈ spots E.sp os ++ qs, Apart r (E.vec, 24) := fun r mem =>
+    (List.mem_append.mp mem).elim (fun mem => fixed.apart.mono (inner r mem))
+      fun mem => exec.vec.mono (other r mem)
+  have still : ∀ r ∈ spots E.sp os ++ qs, ∀ z ∈ spots E.sp stillSlots, Apart r z := by
+    intro r mem z mem'
+    rcases List.mem_append.mp mem with mem | mem
+    · exact spots_apart gap r mem z mem'
+    · refine (exec.apart.symm.mono (other r mem)).mono_right ?_
+      exact E.slots (by decide) z mem'
+  have slot (o : Word) (n : Nat) (own : (o, n) ∈ stillSlots) :
+      ∀ r ∈ spots E.sp os ++ qs, Apart r (E.sp + o, n) := fun r mem =>
+    still r mem _ (List.mem_map.mpr ⟨(o, n), own, rfl⟩)
+  have owned : ∀ r ∈ spots E.sp os ++ qs, H.Owned m r.1 r.2 := fun r mem =>
+    stage.work.owned ⟨S, List.mem_cons_self, inside r mem⟩
+  have keeps := Heap.Keeps.changes keep owned
+  have work := stage.work.changes keep fun r mem => ⟨S, List.mem_cons_self, inside r mem⟩
+  have own (b : Word × Nat) (mem : b ∈ L.blocks ++ (L.altBlocks ++ mine)) :
+      H.Owned m b.1 b.2 := Heap.block_owned (stage.work.live b mem)
+  have away (r : Word × Nat) (mem : r ∈ spots E.sp os ++ qs) (b : Word × Nat)
+      (mem' : b ∈ L.blocks ++ (L.altBlocks ++ mine)) : Apart r b :=
+    ((stage.work.away b mem').mono_right (inside r mem)).symm
+  have inStack (o : Word) (n : Nat) (fits : (o + 65776#64).toNat + n ≤ 67520) :
+      H.Owned m (E.sp + o) n :=
+    stage.work.owned (r := (E.sp + o, n)) ⟨S, List.mem_cons_self, fixed.frame.slot o n fits⟩
+  have main {b : Word × Nat} (mem : b ∈ L.blocks) : b ∈ L.blocks ++ (L.altBlocks ++ mine) :=
+    List.mem_append_left _ mem
+  have side {b : Word × Nat} (mem : b ∈ L.altBlocks) : b ∈ L.blocks ++ (L.altBlocks ++ mine) :=
+    List.mem_append_right _ (List.mem_append_left _ mem)
+  have cells : Cells heap E.sp (E.during s' L).cells := by
+    refine during_cells (P := fun v => readLE heap (E.sp + v.1) v.2.1 = v.2.2) (s := s)
+      (fun v mem slotted => ?_) separator depth
+    obtain ⟨z, own, fits⟩ := slotted
+    refine (keep.read (Clear.apart (r := (E.sp + v.1, v.2.1)) fun r mem' => ?_)).trans
+      (stage.cells v mem)
+    exact (slot z.1 z.2 own r mem').mono_right (.offsets fits)
+  obtain ⟨news, trail, listed⟩ := h.trail
+  have trail' := trail.next keeps fun q mem =>
+    (bound q mem).imp fun r part => ⟨List.mem_append_left _ part.1, part.2⟩
+  refine ⟨⟨cells, count,
+      stage.payload.keeps keeps (inStack 312#64 24 (by decide))
+        (fun b mem => own b (main (List.mem_append_left _ mem))) (slot 312#64 24 (by decide))
+        fun r mem b mem' => away r mem b (main (List.mem_append_left _ mem')),
+      stage.stack.keeps keeps (stage.work.owned (r := (E.vec, 24))
+          ⟨S, List.mem_cons_self, fixed.inside⟩)
+        (fun b mem => own b (main (List.mem_append_right _ (List.mem_append_left _ mem)))) vec
+        (fun r mem b mem' => away r mem b
+          (main (List.mem_append_right _ (List.mem_append_left _ mem')))),
+      stage.even, stage.short, work, news, trail',
+      fun b mem => listed b (List.mem_append_left _ mem)⟩,
+    h.alt.keeps keeps (inStack 336#64 24 (by decide)) (fun b mem => own b (side mem))
+      (slot 336#64 24 (by decide)) (fun r mem b mem' => away r mem b (side mem')),
+    h.altEven, h.altShort, ⟨news, trail', listed⟩, h.items.trans items.symm,
+    h.altItems.trans altItems.symm, within⟩
+
+end BtcLean.Impl.ISA.RV64.CoreEval

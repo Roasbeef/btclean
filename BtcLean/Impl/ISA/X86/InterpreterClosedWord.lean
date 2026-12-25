@@ -66,7 +66,7 @@ theorem count_succ_ne (small : n < 2 ^ 31) : (word (n + 1) == 0#64) = false := b
   simp
 
 /-- The variable for the first false conditional says if the branch runs. -/
-theorem noneClosed_closedWord {bits : List Bool} (few : bits.length ≤ 10000) :
+theorem noneClosed_closedWord {bits : List Bool} (few : bits.length ≤ 32768) :
     noneClosed (closedWord (.ofList bits)) = bits.all id := by
   have test := ConditionStack.allTrue_ofList bits
   rw [ConditionStack.allTrue] at test

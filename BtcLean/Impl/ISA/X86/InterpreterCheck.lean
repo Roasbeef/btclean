@@ -8,6 +8,8 @@ import BtcLean.Impl.ISA.X86.InterpreterCheckPush
   * `checkOperands`: CHECKSIG and CHECKSIGVERIFY replace the signature and
     the key by the reference answer. If the reference rejects the encoding,
     the script fails with the same status. They use at most 22 requests.
+  * `checkAfter`: behind the return of the helper the answer is pushed, or
+    the script fails with the status that the helper stored.
   * `checkOpcode`: CHECKSIG has no further step.
 -/
 
@@ -166,6 +168,51 @@ private theorem checkRemove (answers : Answers p H S base)
       (same.symm ▸ (keptM 178#64 1 (by decide)).trans answer)
       (same.symm ▸ (keptM 180#64 4 (by decide)).trans opcode) (same.symm ▸ stageZ))
 
+/-- Behind the return from EvalChecksig the code pushes the answer, or it
+leaves with the status that the callee stored. -/
+theorem checkAfter {returned : Bool} {c : Nat} {v : State} {g : Nat → Word}
+    (answers : Answers p H S base) (fixed : EvalFixed p H lib S base start fs E)
+    (h : Stage H S base start E mine (k + 1) v.mem n old room last out cap
+      (rows ++ [second] ++ [row]) [])
+    (site : CallSite (E.sp - 32#64) fs g (evalEntry + 13704) v)
+    (frame : g 5 = E.sp + 1840#64) (script : g 12 = E.script)
+    (answer : (v.regs 0).truncate 8 = if returned then 1#8 else 0#8)
+    (opcode : readLE v.mem (E.sp + 180#64) 4 = op)
+    (good : returned = true → ∃ bit, readLE v.mem (E.sp + 178#64) 1 =
+      (if bit then 1#64 else 0#64) ∧
+      Answered p H lib post S base start fs E mine k n op (stackItems rows) (.ok bit))
+    (bad : returned = false → readLE v.mem E.err 4 = word c ∧
+      Failing p H lib post S base start fs E mine k c) :
+    Served p lib post v := by
+  have room' := fixed.frame.room fixed.ses (by decide)
+  have linked := fixed.linked.work fixed.ses h.work
+  have alt : readLE v.mem (E.sp + 320#64) 8 = E.altFirst :=
+    h.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells])
+  have altEnd : readLE v.mem (E.sp + 328#64) 8 = E.altLast :=
+    h.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])
+  obtain ⟨pcV, rV, fV, mV, fsV⟩ := v
+  obtain ⟨pcE, topV, keptV, tlsV, dfV⟩ := site
+  dsimp only at *
+  subst pcE tlsV
+  rw [calleeSaved_all] at keptV
+  obtain ⟨-, z, pathZ, rest⟩ := checkReturned (f := fV) (fs := fsV) linked room' topV
+    (keptV.2.1.trans frame) answer alt altEnd
+  have dfZ := pathZ.direction.trans dfV
+  refine .code pathZ ?_
+  cases returned
+  · obtain ⟨status, next⟩ := bad rfl
+    simp only [Bool.false_eq_true, ↓reduceIte] at rest
+    obtain ⟨pcZ, tlsZ, topZ, frameZ, scriptZ, r13, r15, r14, same⟩ := rest
+    exact next z n old room last out cap _ ⟨pcZ, topZ, frameZ,
+      scriptZ.trans (keptV.2.2.1.trans script), tlsZ, dfZ⟩ r13 r15 r14 (same.symm ▸ status)
+      (same.symm ▸ h.fewer (j := 1))
+  · obtain ⟨bit, byte, next⟩ := good rfl
+    simp only [↓reduceIte] at rest
+    obtain ⟨pcZ, tlsZ, topZ, frameZ, scriptZ, same⟩ := rest
+    exact checkRemove answers fixed (same.symm ▸ h) ⟨pcZ, topZ,
+      frameZ.trans (keptV.2.1.trans frame), scriptZ.trans (keptV.2.2.1.trans script), tlsZ, dfZ⟩
+      (same.symm ▸ byte) (same.symm ▸ opcode) next
+
 /-- The handler of CHECKSIG and CHECKSIGVERIFY from its first instruction to
 the answer. -/
 theorem checkOperands (sha : lib.Covers (CoreSha.library p))
@@ -199,13 +246,14 @@ theorem checkOperands (sha : lib.Covers (CoreSha.library p))
   have errAt := cell 152#64 8 E.err (by simp [EvalCall.cells])
   have versionAt := cell 168#64 4 E.version (by simp [EvalCall.cells])
   have checkerAt := cell 72#64 8 E.checker (by simp [EvalCall.cells])
+  have execAt := cell 80#64 8 E.exec (by simp [EvalCall.cells])
   obtain ⟨pc, r, f, m, fsV⟩ := u
   obtain ⟨pcE, top, frame, script, tls, df⟩ := site
   dsimp only at *
   subst pcE tls
-  obtain ⟨-, w, path, heap, keep, call, r7, r6, r2, r1, r9, a1, a2, a3, a4⟩ :=
+  obtain ⟨-, w, path, heap, keep, call, r7, r6, r2, r1, r9, a1, a2, a3, a4, -⟩ :=
     checkEnter (f := f) (fs := fsV) linked room' top frame vecAt readVec h.stack.first end_ rfl
-      (by omega) dataAt stopAt flagsAt errAt versionAt checkerAt
+      (by omega) dataAt stopAt flagsAt errAt versionAt checkerAt execAt
   have staged := h.changes fixed keep (by decide) (by decide)
   have link : Changes (spots E.sp [(18446744073709551576#64, 8)]) heap w.mem := by
     rw [call.mem, show E.sp - 32#64 - 8 = E.sp + 18446744073709551576#64 by bv_omega]
@@ -220,38 +268,15 @@ theorem checkOperands (sha : lib.Covers (CoreSha.library p))
     exact (show ∀ o ∈ checkSlots, SlotsApart o (180#64, 4) by decide) o mem
   refine .code path (Stage.check (k := k + 1) sha secp faithful fixed spend within stage
     call (path.direction.trans df) r7 r6 r2 r1 r9 a1 a2 a3 a4
-    fun v returned siteV bit full codeV bad good stageV => ?_)
-  have linkedV := fixed.linked.work fixed.ses stageV.work
-  have alt : readLE v.mem (E.sp + 320#64) 8 = E.altFirst :=
-    stageV.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells])
-  have altEnd : readLE v.mem (E.sp + 328#64) 8 = E.altLast :=
-    stageV.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])
-  have codeV := codeV.trans code
-  obtain ⟨pcV, rV, fV, mV, fsW⟩ := v
-  obtain ⟨pcE, topV, keptV, tlsV, dfV⟩ := siteV
-  dsimp only at *
-  subst pcE tlsV
-  rw [calleeSaved_all] at keptV
-  obtain ⟨-, z, pathZ, rest⟩ := checkReturned (f := fV) (fs := fsW) linkedV room' topV
-    (keptV.2.1.trans frame) bit full alt altEnd
-  have dfZ := pathZ.direction.trans dfV
-  refine .code pathZ ?_
+    fun v returned siteV bit _ codeV bad good stageV => ?_)
+  have after := checkAfter (post := post) (n := n) (c := 23) answers fixed stageV siteV frame
+    script bit (codeV.trans code)
   unfold Answered at next
   split at next
   · rename_i ok eq
-    obtain ⟨rfl, byte⟩ := good ok eq
-    simp only [↓reduceIte] at rest
-    obtain ⟨pcZ, tlsZ, topZ, frameZ, scriptZ, same⟩ := rest
-    exact checkRemove answers fixed (same.symm ▸ stageV) ⟨pcZ, topZ,
-      frameZ.trans (keptV.2.1.trans frame), scriptZ.trans (keptV.2.2.1.trans script), tlsZ, dfZ⟩
-      (same.symm ▸ byte) (same.symm ▸ codeV) next
+    exact after (fun _ => ⟨ok, (good ok eq).2, next⟩) fun no => absurd (good ok eq).1 (by simp [no])
   · rename_i e eq
-    obtain ⟨rfl, status⟩ := bad e eq
-    simp only [Bool.false_eq_true, ↓reduceIte] at rest
-    obtain ⟨pcZ, tlsZ, topZ, frameZ, scriptZ, r13, r15, r14, same⟩ := rest
-    exact next z n old room last out cap _ ⟨pcZ, topZ, frameZ,
-      scriptZ.trans (keptV.2.2.1.trans script), tlsZ, dfZ⟩ r13 r15 r14 (same.symm ▸ status)
-      (same.symm ▸ stageV.fewer (j := 1))
+    exact after (fun yes => absurd (bad e eq).1 (by simp [yes])) fun _ => ⟨(bad e eq).2, next⟩
 
 /-- The CHECKSIG handler from its first instruction to the end of the opcode. -/
 theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
