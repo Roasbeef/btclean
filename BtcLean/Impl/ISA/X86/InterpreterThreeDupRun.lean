@@ -21,43 +21,45 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 set_option maxRecDepth 65536
 
 /-- The copy of the third element. -/
-theorem threeDupSaveLow : SaveSite 448#64 3 3 4097 18371 (fun _ _ => True)
-    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64) :=
+theorem threeDupSaveLow : SaveSite 448#64 3 3 4097 (fun _ => 18371) (fun _ _ => True)
+    (fun vec _ _ _ r => r 0 = vec ∧ r 6 = 12297829382473034411#64)
+    (fun _ => True) :=
   SaveSite.of threeDupFirst threeDupFirstGot threeDupFirstHold threeDupFirstBack
-    threeDupFirstFinish (fun _ _ _ => rfl)
-    (fun _ _ _ => rfl) (by decide) (by decide)
+    threeDupFirstFinish (fun _ _ _ _ => rfl)
+    (fun _ _ _ _ => rfl) (by decide) (by decide)
 
 /-- The copy of the second element. -/
-theorem threeDupSaveMid : SaveSite 480#64 2 2 18371 18580
-    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64) (fun vec r => r 0 = vec) :=
+theorem threeDupSaveMid : SaveSite 480#64 2 2 18371 (fun _ => 18580)
+    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64) (fun vec _ _ _ r => r 0 = vec)
+    (fun _ => True) :=
   SaveSite.of threeDupSecond threeDupSecondGot threeDupSecondHold threeDupSecondBack
-    threeDupSecondFinish (fun _ _ _ => rfl)
-    (fun _ _ _ => rfl) (by decide) (by decide)
+    threeDupSecondFinish (fun _ _ _ _ => rfl)
+    (fun _ _ _ _ => rfl) (by decide) (by decide)
 
 /-- The copy of the top element. -/
-theorem threeDupSaveTop : SaveSite 512#64 1 1 18580 18739 (fun vec r => r 0 = vec)
-    (fun vec r => r 0 = vec) :=
+theorem threeDupSaveTop : SaveSite 512#64 1 1 18580 (fun _ => 18739) (fun vec r => r 0 = vec)
+    (fun vec _ _ _ r => r 0 = vec)
+    (fun _ => True) :=
   SaveSite.of threeDupThird threeDupThirdGot threeDupThirdHold threeDupThirdBack
-    threeDupThirdFinish (fun _ _ _ => rfl)
-    (fun _ _ _ => rfl) (by decide) (by decide)
+    threeDupThirdFinish (fun _ _ _ _ => rfl)
+    (fun _ _ _ _ => rfl) (by decide) (by decide)
 
 /-- The push of the first vector. -/
-theorem threeDupPushLow : PushSite 448#64 18739 (fun _ => 18939) (fun vec _ r => r 0 = vec)
-    (fun place _ _ r => r 15 = place) :=
-  PushSite.of threeDupFourth threeDupFourthGot threeDupFourthHold
-    (fun p g t n _ => threeDupFourthBack p g t n)
+theorem threeDupPushLow : PushSite 448#64 (fun _ => 18739) (fun _ => 18939)
+    (fun vec _ _ _ r => r 0 = vec) (fun place _ _ r => r 15 = place) :=
+  PushSite.of threeDupFourth threeDupFourthGot threeDupFourthHold threeDupFourthBack
     threeDupFourthFinish threeDupFourthGrown (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl) (by decide)
 
 /-- The push of the second vector. -/
-theorem threeDupPushMid : PushSite 480#64 18939 (fun _ => 19142) (fun _ place r => r 15 = place)
-    (fun place _ _ r => r 15 = place) :=
-  PushSite.of threeDupFifth threeDupFifthGot threeDupFifthHold
-    (fun p g t n _ => threeDupFifthBack p g t n)
+theorem threeDupPushMid : PushSite 480#64 (fun _ => 18939) (fun _ => 19142)
+    (fun _ place _ _ r => r 15 = place) (fun place _ _ r => r 15 = place) :=
+  PushSite.of threeDupFifth threeDupFifthGot threeDupFifthHold threeDupFifthBack
     threeDupFifthFinish threeDupFifthGrown (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl) (by decide)
 
 /-- The push of the third vector. -/
-theorem threeDupPushTop : PushSite 512#64 19142 (fun n => if n = 0 then 19373 else 19355)
-    (fun _ place r => r 15 = place) (fun _ t n r => n ≠ 0 → r 3 = t) :=
+theorem threeDupPushTop : PushSite 512#64 (fun _ => 19142)
+    (fun n => if n = 0 then 19373 else 19355) (fun _ place _ _ r => r 15 = place)
+    (fun _ t n r => n ≠ 0 → r 3 = t) :=
   PushSite.of threeDupSixth threeDupSixthGot threeDupSixthHold threeDupSixthBack
     threeDupSixthFinish threeDupSixthGrown (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl) (by decide)
 
@@ -92,11 +94,12 @@ theorem threeDupRuns : StackRuns 9 0x6f := by
   have shortB := h.short b (by simp)
   have shortC := h.short c (by simp)
   refine threeDupSaveLow (tail := [b, c]) fixed h.loaded rfl (by omega) (by simp) site trivial
-    fun v t h site r0 => ?_
+    trivial fun v t h site r0 => ?_
   refine threeDupSaveMid (front := front ++ [a]) (row := b) (tail := [c]) fixed (by simpa using h)
-    rfl (by simp) (by simp [Spare.header]) site r0 fun v z h site r0 => ?_
+    rfl (by simp) (by simp [Spare.header]) site r0 trivial fun v z h site r0 => ?_
   refine threeDupSaveTop (front := front ++ [a, b]) (row := c) (tail := []) fixed
-    (by simpa using h) rfl (by simp) (by simp [Spare.header]) site r0 fun v w h site r0 => ?_
+    (by simpa using h) rfl (by simp)
+      (by simp [Spare.header]) site r0 trivial fun v w h site r0 => ?_
   refine threeDupPushLow fixed h (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
     List.mem_cons_self)) shortA (by simp; omega) site r0 fun v out cap x h site r15 => ?_
   refine threeDupPushMid fixed h (List.mem_cons_of_mem _ List.mem_cons_self) shortB

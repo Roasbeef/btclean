@@ -107,24 +107,27 @@ theorem Loaded.calls (h : Loaded H S base start E mine k m n old room last out c
     obtain ⟨v, own', rfl⟩ := List.mem_map.mp own
     exact h.slots v own')) call_state call_fit
 
-/-- A request adds a block without an owner. The spill slot keeps its value. -/
+/-- A request adds a block without an owner. Slots of the frame above the
+stack pointer keep their values. -/
 theorem Loaded.create (fixed : EvalFixed p H lib S base start fs E)
     (h : Loaded H S base start E mine (k + 1) u.mem n old room last out cap rows vs more)
     (call : Calling E.sp fs g m (HeapService.new).base back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (count : u.regs 7 = word j) (pos : 0 < j) (limit : j ≤ heapLimit)
     (next : ∀ v, CallSite E.sp fs g back v → v.regs 0 ≠ 0 →
-      readLE v.mem (E.sp + 56#64) 8 = readLE u.mem (E.sp + 56#64) 8 →
+      (∀ (o : Word) (i : Nat), SlotsApart (18446744073709547512#64, 4096) (o, i) →
+        (o + 65760#64).toNat + i ≤ 67616 → readLE v.mem (E.sp + o) i = readLE u.mem (E.sp + o) i) →
       Loaded H S base start E mine k v.mem n old room last out cap rows vs
         ((v.regs 0, j) :: more) → Served p lib post v) : Served p lib post u := by
   refine h.stage.create fixed call df user count pos limit fun v site some keep stage => ?_
   have wide : H.Keeps (spots E.sp callSlots) u.mem v.mem := keep.parts
     (List.forall_mem_singleton.mpr ⟨_, List.mem_cons_self, .head (by decide)⟩)
-  have spill : readLE v.mem (E.sp + 56#64) 8 = readLE u.mem (E.sp + 56#64) 8 :=
-    keep.read (h.stage.work.owned (r := (E.sp + 56#64, 8))
-      ⟨S, List.mem_cons_self, fixed.frame.slot 56#64 8 (by decide)⟩)
-      (Clear.apart (r := (E.sp + 56#64, 8)) (List.forall_mem_singleton.mpr
-        (show SlotsApart (18446744073709547512#64, 4096) (56#64, 8) by decide).spots))
-  refine next v site some spill (h.step fixed stage wide rfl (fun o mem z own => ?_) call_fit)
+  have same (o : Word) (i : Nat) (away : SlotsApart (18446744073709547512#64, 4096) (o, i))
+      (fit : (o + 65760#64).toNat + i ≤ 67616) :
+      readLE v.mem (E.sp + o) i = readLE u.mem (E.sp + o) i :=
+    keep.read (h.stage.work.owned (r := (E.sp + o, i))
+      ⟨S, List.mem_cons_self, fixed.frame.slot o i fit⟩)
+      (Clear.apart (r := (E.sp + o, i)) (List.forall_mem_singleton.mpr away.spots))
+  refine next v site some same (h.step fixed stage wide rfl (fun o mem z own => ?_) call_fit)
   obtain ⟨v, own', rfl⟩ := List.mem_map.mp own
   exact call_spare o mem _ (h.slots v own')
 

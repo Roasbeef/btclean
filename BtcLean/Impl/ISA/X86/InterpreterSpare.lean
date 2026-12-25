@@ -84,4 +84,10 @@ theorem call_state : ∀ o ∈ callSlots, ∀ z ∈ stageSlots, SlotsApart o z :
 /-- They miss the vectors. -/
 theorem call_spare : ∀ o ∈ callSlots, ∀ z ∈ spareSlots, SlotsApart o z := by decide
 
+/-- The opcode of the handler is in the frame apart from the vectors. -/
+theorem spare_cell : ∀ o ∈ spareSlots, SlotsApart o (180#64, 4) := by decide
+
+/-- Calls do not change it. -/
+theorem call_cell : ∀ o ∈ callSlots, SlotsApart o (180#64, 4) := by decide
+
 end BtcLean.Impl.ISA.X86.Interpreter

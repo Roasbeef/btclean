@@ -35,27 +35,28 @@ def GotCode (p : Permissions) (got hold : Nat) : Prop :=
 
 /-- The code with the block at `b` in RCX. It writes the new header at `D`
 and starts to copy the `n` bytes at `a`, which it finds through the header at
-`src`. The registers are then those of `g'`, and RCX is `cx`. The word `w` is
-in the spill slot. -/
-def HoldCode (p : Permissions) (fs sp src a D w : Word) (n : Nat) (g : Nat → Word)
-    (hold back done : Nat) (g' : Word → Nat → Word) (cx : Word → Word) : Prop :=
-  ∀ ⦃m : Memory⦄ ⦃b : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄, Linked p m → r 4 = sp →
-    (∀ j ∈ calleeSaved, r j = g j) → r 1 = b → readLE m (sp + 56#64) 8 = w →
+`src`. The registers are then those of `g'`, and `cx` says what else holds.
+The word `w` is in the spill slot. -/
+def HoldCode (p : Permissions) (fs sp vec out : Word) (count cap : Nat) (src a D w : Word)
+    (n : Nat) (g : Nat → Word) (hold back done : Nat) (g' : Word → Nat → Word)
+    (cx : Word → State → Prop) : Prop :=
+  ∀ ⦃m : Memory⦄ ⦃b : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄, Body p m sp vec out count cap →
+    r 4 = sp → (∀ j ∈ calleeSaved, r j = g j) → r 1 = b → readLE m (sp + 56#64) 8 = w →
     readLE m src 8 = a → readLE m (src + 8#64) 8 = a + word n →
     (n ≠ 0 → UserSpan p.readable a 1) → (n ≠ 0 → UserSpan p.writable b 1) →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 hold, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes [(D, 24)] m heap ∧ readLE heap D 8 = b ∧ readLE heap (D + 16#64) 8 = b + word n ∧
       if n ≤ 1 then Reached fs sp (g' b) done
-        (if n = 0 then heap else storeLE 1 heap b (readLE heap a 1)) t ∧ t.regs 1 = cx b
+        (if n = 0 then heap else storeLE 1 heap b (readLE heap a 1)) t ∧ cx b t
       else Calling sp fs (g' b) heap (HeapService.move).base (evalEntry + BitVec.ofNat 64 back) t ∧
         t.regs 7 = b ∧ t.regs 6 = a ∧ t.regs 2 = word n)
 
 /-- After the copy the address of the block goes from RAX to RCX again. -/
-def BackCode (p : Permissions) (g' : Word → Nat → Word) (back done : Nat) (cx : Word → Word) :
-    Prop :=
-  ∀ ⦃m : Memory⦄ ⦃fs sp b : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄, Linked p m → r 4 = sp →
-    (∀ j ∈ calleeSaved, r j = g' b j) → r 0 = b →
+def BackCode (p : Permissions) (fs sp vec out : Word) (count cap : Nat) (g' : Word → Nat → Word)
+    (back done : Nat) (cx : Word → State → Prop) : Prop :=
+  ∀ ⦃m : Memory⦄ ⦃b : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄, Body p m sp vec out count cap →
+    r 4 = sp → (∀ j ∈ calleeSaved, r j = g' b j) → r 0 = b →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 back, r, f, m, fs⟩ (fun t =>
-      Reached fs sp (g' b) done m t ∧ t.regs 1 = cx b)
+      Reached fs sp (g' b) done m t ∧ cx b t)
 
 end BtcLean.Impl.ISA.X86.Interpreter

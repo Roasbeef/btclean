@@ -48,12 +48,12 @@ theorem twoDupFirst : SaveStart 384#64 2 2 4015 22223 22220 (fun _ _ => True)
     (fun r head n => put (put r 3 head) 13 (word n))
 
 /-- The registers of the copy of the second element. -/
-def twoDupFirstRegs (g : Nat → Word) (n : Nat) (b : Word) : Nat → Word :=
+def twoDupFirstRegs (g : Nat → Word) (_ : Word) (n : Nat) (b : Word) : Nat → Word :=
   put (put g 13 (b + word n)) 3 (word n)
 
 /-- The copy of the second element starts. -/
-theorem twoDupFirstHold : SaveHold 384#64 2 22223 22280 22283
-    (fun head n g => g 3 = head ∧ g 13 = word n) twoDupFirstRegs := by
+theorem twoDupFirstHold : SaveHold 384#64 2 22223 22280 (fun _ => 22283)
+    (fun head n g => g 3 = head ∧ g 13 = word n) twoDupFirstRegs (fun _ b t => t.regs 1 = b) := by
   save_hold 2 savePart saveCode 60 bytePart byteCode 16 384#64 twoDupFirstRegs
 
 /-- The new block for the second element. -/
@@ -61,13 +61,15 @@ theorem twoDupFirstGot (p : Permissions) : GotCode p 22220 22223 := by
   got_code savePart saveCode 57 60
 
 /-- The copy of the second element returns. -/
-theorem twoDupFirstBack (p : Permissions) (g : Nat → Word) (n : Nat) :
-    BackCode p (twoDupFirstRegs g n) 22280 22283 id := by
+theorem twoDupFirstBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat) (g : Nat → Word)
+    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+      (twoDupFirstRegs g (out + word (24 * count)) n) 22280 22283
+      (fun b t => t.regs 1 = b) := by
   back_code savePart saveCode 117 120
 
 /-- The copy of the second element is complete. -/
-theorem twoDupFirstFinish : SaveFinish 384#64 22283 22300 twoDupFirstRegs
-    (fun vec r => r 0 = vec) := by
+theorem twoDupFirstFinish : SaveFinish 384#64 (fun _ => 22283) (fun _ => 22300) twoDupFirstRegs
+    (fun _ b t => t.regs 1 = b) (fun vec _ _ _ r => r 0 = vec) (fun _ => True) := by
   save_finish savePart saveCode 120 twoDupFirstRegs
 
 /-- The code finds the top element and asks for a block. -/
@@ -77,11 +79,12 @@ theorem twoDupSecond : SaveStart 416#64 1 1 22300 22381 22378 (fun vec r => r 0 
     (fun r head n => put (put r 13 head) 3 (word n))
 
 /-- The registers of the copy of the top element. -/
-def twoDupSecondRegs (g : Nat → Word) (n : Nat) (_ : Word) : Nat → Word := put g 3 (word n)
+def twoDupSecondRegs (g : Nat → Word) (_ : Word) (n : Nat) (_ : Word) : Nat → Word :=
+  put g 3 (word n)
 
 /-- The copy of the top element starts. -/
-theorem twoDupSecondHold : SaveHold 416#64 1 22381 22439 22442
-    (fun head n g => g 13 = head ∧ g 3 = word n) twoDupSecondRegs := by
+theorem twoDupSecondHold : SaveHold 416#64 1 22381 22439 (fun _ => 22442)
+    (fun head n g => g 13 = head ∧ g 3 = word n) twoDupSecondRegs (fun _ b t => t.regs 1 = b) := by
   save_hold 1 savePart saveCode 218 bytePart byteCode 0 416#64 twoDupSecondRegs
 
 /-- The new block for the top element. -/
@@ -89,13 +92,15 @@ theorem twoDupSecondGot (p : Permissions) : GotCode p 22378 22381 := by
   got_code savePart saveCode 215 218
 
 /-- The copy of the top element returns. -/
-theorem twoDupSecondBack (p : Permissions) (g : Nat → Word) (n : Nat) :
-    BackCode p (twoDupSecondRegs g n) 22439 22442 id := by
+theorem twoDupSecondBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat) (g : Nat → Word)
+    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+      (twoDupSecondRegs g (out + word (24 * count)) n) 22439 22442
+      (fun b t => t.regs 1 = b) := by
   back_code savePart saveCode 276 279
 
 /-- The copy of the top element is complete. -/
-theorem twoDupSecondFinish : SaveFinish 416#64 22442 22459 twoDupSecondRegs
-    (fun vec r => r 0 = vec) := by
+theorem twoDupSecondFinish : SaveFinish 416#64 (fun _ => 22442) (fun _ => 22459) twoDupSecondRegs
+    (fun _ b t => t.regs 1 = b) (fun vec _ _ _ r => r 0 = vec) (fun _ => True) := by
   save_finish savePart saveCode 279 twoDupSecondRegs
 
 end BtcLean.Impl.ISA.X86.Interpreter

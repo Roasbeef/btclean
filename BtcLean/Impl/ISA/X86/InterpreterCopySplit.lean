@@ -41,18 +41,19 @@ theorem sizeFew (short : n ≤ 520) :
 
 /-- The code before the copy, for a short and for a longer block. The end of
 the block is stored at `e`. -/
-theorem holdSplit {fs sp D e : Word} {g : Nat → Word} {back done : Nat} {c : Word} {m : Memory}
+theorem holdSplit {fs sp D e : Word} {g : Nat → Word} {back done : Nat} {c : State → Prop}
+    {m : Memory}
     {s : State} (keep : Changes [(D, 24)] m s.mem) (first : readLE s.mem D 8 = b)
     (stop : readLE s.mem e 8 = b + word n)
     (few : n ≤ 1 → Changes [(D, 24)] m s.mem → CheckedArrives p s (fun t => Reached fs sp g done
-      (if n = 0 then s.mem else storeLE 1 s.mem b (readLE s.mem a 1)) t ∧ t.regs 1 = c))
+      (if n = 0 then s.mem else storeLE 1 s.mem b (readLE s.mem a 1)) t ∧ c t))
     (more : ¬n ≤ 1 → CheckedArrives p s (fun t =>
       Calling sp fs g s.mem (HeapService.move).base (evalEntry + BitVec.ofNat 64 back) t ∧
         t.regs 7 = b ∧ t.regs 6 = a ∧ t.regs 2 = word n)) :
     CheckedArrives p s (fun t => ∃ heap,
       Changes [(D, 24)] m heap ∧ readLE heap D 8 = b ∧ readLE heap e 8 = b + word n ∧
       if n ≤ 1 then Reached fs sp g done
-        (if n = 0 then heap else storeLE 1 heap b (readLE heap a 1)) t ∧ t.regs 1 = c
+        (if n = 0 then heap else storeLE 1 heap b (readLE heap a 1)) t ∧ c t
       else Calling sp fs g heap (HeapService.move).base (evalEntry + BitVec.ofNat 64 back) t ∧
         t.regs 7 = b ∧ t.regs 6 = a ∧ t.regs 2 = word n) := by
   by_cases le : n ≤ 1

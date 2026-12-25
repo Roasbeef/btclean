@@ -34,7 +34,8 @@ private def bytePart : Slice := ⟨19675, byteCode, _, by decide +kernel, byteRa
 
 /-- The code compares the end of the stack with the end of its block for
 the first vector. -/
-theorem threeDupFourth : PushStart 448#64 18739 18838 18835 19557 (fun vec _ r => r 0 = vec)
+theorem threeDupFourth : PushStart 448#64 (fun _ => 18739) 18838 18835 19557
+    (fun vec _ _ _ r => r 0 = vec)
     (fun vec g => g 15 = vec) (fun place n w g => g 15 = place ∧ w = word n) := by
   push_start 4 pushPart pushCode 0 growPart growCode 65 growPart growCode 0
     (fun r sp vec => put (put (put (put r 15 vec) 3 (sp + 448#64)) 13 (sp + 480#64)) 14
@@ -49,7 +50,8 @@ def threeDupFourthRegs (g : Nat → Word) (_ : Word) (n : Nat) (_ : Word) : Nat 
 
 /-- The copy of the first vector starts. -/
 theorem threeDupFourthHold : PushHold 448#64 18838 18903 (fun _ => 18906)
-    (fun place n w g => g 15 = place ∧ w = word n) threeDupFourthRegs (fun _ b => b) := by
+    (fun place n w g => g 15 = place ∧ w = word n) threeDupFourthRegs
+      (fun _ b t => t.regs 1 = b) := by
   push_hold pushPart pushCode 99 bytePart byteCode 0 threeDupFourthRegs
 
 /-- The new block for the first vector. -/
@@ -57,14 +59,16 @@ theorem threeDupFourthGot (p : Permissions) : GotCode p 18835 18838 := by
   got_code pushPart pushCode 96 99
 
 /-- The copy of the first vector returns. -/
-theorem threeDupFourthBack (p : Permissions) (g : Nat → Word) (t : Word) (n : Nat) :
-    BackCode p (threeDupFourthRegs g t n) 18903 18906 (fun b => b) := by
+theorem threeDupFourthBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
+    (g : Nat → Word)
+    (t : Word) (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap (threeDupFourthRegs g t n)
+      18903 18906 (fun b t => t.regs 1 = b) := by
   back_code pushPart pushCode 164 167
 
 /-- The first vector is on the stack. -/
 theorem threeDupFourthFinish : PushFinish (fun _ => 18906)
     (fun _ => 18939) (fun place n w g => g 15 = place ∧ w = word n)
-    threeDupFourthRegs (fun _ b => b) (fun place _ _ r => r 15 = place) := by
+    threeDupFourthRegs (fun _ b t => t.regs 1 = b) (fun place _ _ r => r 15 = place) := by
   intro n
   push_finish 3 pushPart pushCode 167 threeDupFourthRegs
 
@@ -75,7 +79,8 @@ theorem threeDupFourthGrown : PushGrown 448#64 19557 (fun _ => 18939)
 
 /-- The code compares the end of the stack with the end of its block for
 the second vector. -/
-theorem threeDupFifth : PushStart 480#64 18939 19041 19038 19506 (fun _ place r => r 15 = place)
+theorem threeDupFifth : PushStart 480#64 (fun _ => 18939) 19041 19038 19506
+    (fun _ place _ _ r => r 15 = place)
     (fun vec g => g 15 = vec) (fun place n w g => g 15 = place ∧ w = word n) := by
   push_start 4 pushPart pushCode 200 growPart growCode 14 growPart growCode 7
     (fun r sp vec => put (put (put (put r 15 vec) 3 (sp + 448#64)) 13 (sp + 480#64)) 14
@@ -89,7 +94,8 @@ def threeDupFifthRegs (g : Nat → Word) (_ : Word) (n : Nat) (_ : Word) : Nat �
 
 /-- The copy of the second vector starts. -/
 theorem threeDupFifthHold : PushHold 480#64 19041 19106 (fun _ => 19109)
-    (fun place n w g => g 15 = place ∧ w = word n) threeDupFifthRegs (fun _ b => b) := by
+    (fun place n w g => g 15 = place ∧ w = word n) threeDupFifthRegs
+      (fun _ b t => t.regs 1 = b) := by
   push_hold pushPart pushCode 302 bytePart byteCode 16 threeDupFifthRegs
 
 /-- The new block for the second vector. -/
@@ -97,14 +103,16 @@ theorem threeDupFifthGot (p : Permissions) : GotCode p 19038 19041 := by
   got_code pushPart pushCode 299 302
 
 /-- The copy of the second vector returns. -/
-theorem threeDupFifthBack (p : Permissions) (g : Nat → Word) (t : Word) (n : Nat) :
-    BackCode p (threeDupFifthRegs g t n) 19106 19109 (fun b => b) := by
+theorem threeDupFifthBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
+    (g : Nat → Word)
+    (t : Word) (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap (threeDupFifthRegs g t n)
+      19106 19109 (fun b t => t.regs 1 = b) := by
   back_code pushPart pushCode 367 370
 
 /-- The second vector is on the stack. -/
 theorem threeDupFifthFinish : PushFinish (fun _ => 19109)
     (fun _ => 19142) (fun place n w g => g 15 = place ∧ w = word n)
-    threeDupFifthRegs (fun _ b => b) (fun place _ _ r => r 15 = place) := by
+    threeDupFifthRegs (fun _ b t => t.regs 1 = b) (fun place _ _ r => r 15 = place) := by
   intro n
   push_finish 3 pushPart pushCode 370 threeDupFifthRegs
 

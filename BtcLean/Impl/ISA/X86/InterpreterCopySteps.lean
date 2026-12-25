@@ -43,8 +43,8 @@ macro "got_code " part:ident code:ident at_:num stop:num : tactic => `(tactic| (
 
 /-- The code after the call of the copy, up to the next label. -/
 macro "back_code " part:ident code:ident at_:num stop:num : tactic => `(tactic| (
-  intro m fs sp b r f linked top kept block
-  refine enterSlice $part $code $at_ linked rfl (by decide) fun code ex => ?_
+  intro m b r f body top kept block
+  refine enterSlice $part $code $at_ body.linked rfl (by decide) fun code ex => ?_
   x86_block code $stop
   try x86_norm [block]
   exact ⟨by dsimp only; decide, _, .refl, ⟨by dsimp only; decide, rfl, top,
@@ -57,11 +57,11 @@ macro "split_regs " kept:ident regs:ident : tactic => `(tactic|
 
 /-- The code after the call of the last copy, which also adds the size. -/
 macro "back_add " part:ident code:ident at_:num stop:num regs:ident : tactic => `(tactic| (
-  intro m fs sp b r f linked top kept block
+  intro m b r f body top kept block
   have same := kept
   split_regs same $regs
   obtain ⟨q3, q5, q12, q13, q14, q15⟩ := same
-  refine enterSlice $part $code $at_ linked rfl (by decide) fun code ex => ?_
+  refine enterSlice $part $code $at_ body.linked rfl (by decide) fun code ex => ?_
   x86_block code $stop
   x86_norm [block, q3, q13]
   exact ⟨by dsimp only; decide, _, .refl, ⟨by dsimp only; decide, rfl, top,
@@ -214,9 +214,9 @@ macro "save_next " j:num part:ident code:ident at_:num null:ident ncode:ident na
 /-- The middle of a copy to the frame. -/
 macro "save_hold " j:num part:ident code:ident at_:num tail:ident tcode:ident at2:num
     slot:term:max regs:ident : tactic => `(tactic| (
-  intro p m0 fs sp vec out head a w g n count cap body at_ short frame ok m b r f linked top kept
-    block spill h0 h1 from_ into
-  obtain ⟨-, room, -, -, -, -, -, -, -, fits, small, rd, -, far, -⟩ := body
+  intro p fs sp vec out head a w g n count cap at_ short frame ok m b r f body top kept block spill
+    h0 h1 from_ into
+  obtain ⟨linked, room, -, -, -, -, -, -, -, fits, small, rd, -, far, -⟩ := body
   have R := rd count $j (by decide) fits
   have D := far count $j (by decide) fits
   rw [← at_] at R D
@@ -233,12 +233,16 @@ macro "save_hold " j:num part:ident code:ident at_:num tail:ident tcode:ident at
 
 /-- The end of a copy to the frame. -/
 macro "save_finish " part:ident code:ident at_:num regs:ident : tactic => `(tactic| (
-  intro p m fs sp vec b g r f n linked room vecAt top frame kept block
+  intro n p m fs sp vec out b g r f count cap body top frame kept block _
+  beta_reduce at *
+  obtain ⟨linked, room, vecAt, -, -, -, -, -, -, -, -, -, -, -, -⟩ := body
+  dsimp only at block
   split_regs kept $regs
   obtain ⟨q3, q5, q12, q13, q14, q15⟩ := kept
   refine enterSlice $part $code $at_ linked rfl (by decide) fun code ex => ?_
   x86_steps 1 code ex room [q3, q13, q14, q15, frame, vecAt, block]
-  arrive top [frame]))
+  exact ⟨by dsimp only; decide, _, .refl, by simp [put_apply, frame], by simp [put_apply],
+    ⟨by dsimp only; decide, rfl, top, fun _ _ => rfl, rfl⟩, by simp [put_apply]⟩))
 
 /-- The start of a push. The arguments are the number of
 stores before the test of the size, the slices with the code, with the
@@ -246,7 +250,8 @@ call for a full stack and with the null path, and the registers at the call,
 for an empty element and otherwise. -/
 macro "push_start " steps:num part:ident code:ident at_:num grow:ident gcode:ident at2:num
     null:ident ncode:ident at3:num gg:term:max g0:term:max g1:term:max : tactic => `(tactic| (
-  intro p m fs sp vec out t r f n count cap b top frame at_ h0 h1 short
+  intro n p m fs sp vec out t r f count cap b top frame at_ h0 h1 short
+  beta_reduce at at_ ⊢
   have F := fun some : count < cap => b.frameAway (i := count) (j := 1) (by decide) some
   obtain ⟨linked, room, vecAt, read, -, away, first, last, stop, fits, small, -, wr, -, -⟩ := b
   have r8 : UserSpan p.readable (vec + 8#64) 8 := read.field 8 8 (by decide)
@@ -284,11 +289,12 @@ macro "push_start " steps:num part:ident code:ident at_:num grow:ident gcode:ide
 /-- The middle of a push. The facts `ok` about the registers are split in two. -/
 macro "push_hold " part:ident code:ident at_:num tail:ident tcode:ident at2:num
     regs:ident : tactic => `(tactic| (
-  intro p m0 fs sp vec out t w g n count cap body some short frame ok m b r f linked top kept
-    block spill h0 h1 from_ into
+  intro p fs sp vec out t w g n count cap some short frame ok m b r f body top kept block spill
+    h0 h1 from_ into
   have F := body.frameAway (i := count) (j := 1) (by decide) some
   have W := body.write count 1 (by decide) some
   have room := body.room
+  have linked := body.linked
   simp only [BitVec.add_assoc, BitVec.reduceAdd] at h1
   generalize out + word (24 * count) = place at *
   have W0 : UserSpan p.writable place 16 := by simpa using W.field 0 16 (by decide)
@@ -306,6 +312,7 @@ macro "push_hold " part:ident code:ident at_:num tail:ident tcode:ident at2:num
 end of the stack in the frame and writes the new one. -/
 macro "push_finish " steps:num part:ident code:ident at_:num regs:ident : tactic => `(tactic| (
   intro p m fs sp vec out b t w g r f count cap body some top frame kept block null ok
+  dsimp only at block
   beta_reduce at *
   have F := body.frameAway (i := count) (j := 1) (by decide) some
   have D := body.away count 1 (by decide) some
@@ -336,6 +343,7 @@ another slice and skips the release. -/
 macro "push_empty " part:ident code:ident at_:num jump:num regs:ident
     part2:ident code2:ident at2:num : tactic => `(tactic| (
   intro p m fs sp vec out b t w g r f count cap body some top frame kept block null ok
+  dsimp only at block
   beta_reduce at *
   have F := body.frameAway (i := count) (j := 1) (by decide) some
   have D := body.away count 1 (by decide) some

@@ -48,12 +48,12 @@ theorem twoOverFirst : SaveStart 544#64 4 4 4179 14926 14923 (fun _ _ => True)
     (fun r head n => put (put r 3 head) 13 (word n))
 
 /-- The registers of the copy of the fourth element. -/
-def twoOverFirstRegs (g : Nat → Word) (n : Nat) (b : Word) : Nat → Word :=
+def twoOverFirstRegs (g : Nat → Word) (_ : Word) (n : Nat) (b : Word) : Nat → Word :=
   put (put g 13 (b + word n)) 3 (word n)
 
 /-- The copy of the fourth element starts. -/
-theorem twoOverFirstHold : SaveHold 544#64 4 14926 14979 14982
-    (fun head n g => g 3 = head ∧ g 13 = word n) twoOverFirstRegs := by
+theorem twoOverFirstHold : SaveHold 544#64 4 14926 14979 (fun _ => 14982)
+    (fun head n g => g 3 = head ∧ g 13 = word n) twoOverFirstRegs (fun _ b t => t.regs 1 = b) := by
   save_hold 4 savePart saveCode 60 savePart saveCode 201 544#64 twoOverFirstRegs
 
 /-- The new block for the fourth element. -/
@@ -61,13 +61,16 @@ theorem twoOverFirstGot (p : Permissions) : GotCode p 14923 14926 := by
   got_code savePart saveCode 57 60
 
 /-- The copy of the fourth element returns. -/
-theorem twoOverFirstBack (p : Permissions) (g : Nat → Word) (n : Nat) :
-    BackCode p (twoOverFirstRegs g n) 14979 14982 id := by
+theorem twoOverFirstBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat) (g : Nat → Word)
+    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+      (twoOverFirstRegs g (out + word (24 * count)) n) 14979 14982
+      (fun b t => t.regs 1 = b) := by
   back_code savePart saveCode 113 116
 
 /-- The copy of the fourth element is complete. -/
-theorem twoOverFirstFinish : SaveFinish 544#64 14982 15009 twoOverFirstRegs
-    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64) := by
+theorem twoOverFirstFinish : SaveFinish 544#64 (fun _ => 14982) (fun _ => 15009) twoOverFirstRegs
+    (fun _ b t => t.regs 1 = b) (fun vec _ _ _ r => r 0 = vec ∧ r 6 = 12297829382473034411#64)
+      (fun _ => True) := by
   save_finish savePart saveCode 116 twoOverFirstRegs
 
 /-- The code finds the third element and asks for a block. -/
@@ -78,12 +81,12 @@ theorem twoOverSecond : SaveStart 576#64 3 3 15009 15141 15138
     (fun r head n => put (put r 3 head) 13 (word n))
 
 /-- The registers of the copy of the third element. -/
-def twoOverSecondRegs (g : Nat → Word) (n : Nat) (b : Word) : Nat → Word :=
+def twoOverSecondRegs (g : Nat → Word) (_ : Word) (n : Nat) (b : Word) : Nat → Word :=
   put (put g 13 (b + word n)) 3 (word n)
 
 /-- The copy of the third element starts. -/
-theorem twoOverSecondHold : SaveHold 576#64 3 15141 15198 15201
-    (fun head n g => g 3 = head ∧ g 13 = word n) twoOverSecondRegs := by
+theorem twoOverSecondHold : SaveHold 576#64 3 15141 15198 (fun _ => 15201)
+    (fun head n g => g 3 = head ∧ g 13 = word n) twoOverSecondRegs (fun _ b t => t.regs 1 = b) := by
   save_hold 3 savePart saveCode 275 bytePart byteCode 0 576#64 twoOverSecondRegs
 
 /-- The new block for the third element. -/
@@ -91,13 +94,16 @@ theorem twoOverSecondGot (p : Permissions) : GotCode p 15138 15141 := by
   got_code savePart saveCode 272 275
 
 /-- The copy of the third element returns. -/
-theorem twoOverSecondBack (p : Permissions) (g : Nat → Word) (n : Nat) :
-    BackCode p (twoOverSecondRegs g n) 15198 15201 id := by
+theorem twoOverSecondBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
+    (g : Nat → Word)
+    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+      (twoOverSecondRegs g (out + word (24 * count)) n) 15198 15201
+      (fun b t => t.regs 1 = b) := by
   back_code savePart saveCode 332 335
 
 /-- The copy of the third element is complete. -/
-theorem twoOverSecondFinish : SaveFinish 576#64 15201 15218 twoOverSecondRegs
-    (fun vec r => r 0 = vec) := by
+theorem twoOverSecondFinish : SaveFinish 576#64 (fun _ => 15201) (fun _ => 15218) twoOverSecondRegs
+    (fun _ b t => t.regs 1 = b) (fun vec _ _ _ r => r 0 = vec) (fun _ => True) := by
   save_finish savePart saveCode 335 twoOverSecondRegs
 
 end BtcLean.Impl.ISA.X86.Interpreter

@@ -39,7 +39,8 @@ private def bytePart : Slice := ⟨19707, byteCode, _, by decide +kernel, byteRa
 
 /-- The code compares the end of the stack with the end of its block for
 the third vector. -/
-theorem threeDupSixth : PushStart 512#64 19142 19244 19241 19612 (fun _ place r => r 15 = place)
+theorem threeDupSixth : PushStart 512#64 (fun _ => 19142) 19244 19241 19612
+    (fun _ place _ _ r => r 15 = place)
     (fun _ _ => True) (fun place n w g => g 15 = place ∧ w = word n) := by
   push_start 4 pushPart pushCode 0 growPart growCode 7 growPart growCode 0
     (fun r sp _ => put (put (put r 14 (sp + 512#64)) 3 (sp + 448#64)) 13 (sp + 480#64))
@@ -52,7 +53,8 @@ def threeDupSixthRegs (g : Nat → Word) (t : Word) (n : Nat) (_ : Word) : Nat �
 
 /-- The copy of the third vector starts. -/
 theorem threeDupSixthHold : PushHold 512#64 19244 19312 (fun n => if n = 0 then 19709 else 19318)
-    (fun place n w g => g 15 = place ∧ w = word n) threeDupSixthRegs (fun n b => b + word n) := by
+    (fun place n w g => g 15 = place ∧ w = word n) threeDupSixthRegs
+      (fun n b t => t.regs 1 = b + word n) := by
   push_hold pushPart pushCode 102 bytePart byteCode 0 threeDupSixthRegs
 
 /-- The new block for the third vector. -/
@@ -60,16 +62,19 @@ theorem threeDupSixthGot (p : Permissions) : GotCode p 19241 19244 := by
   got_code pushPart pushCode 99 102
 
 /-- The copy of the third vector returns. -/
-theorem threeDupSixthBack (p : Permissions) (g : Nat → Word) (t : Word) (n : Nat) (some : n ≠ 0) :
-    BackCode p (threeDupSixthRegs g t n) 19312 (if n = 0 then 19709 else 19318)
-      (fun b => b + word n) := by
+theorem threeDupSixthBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
+    (g : Nat → Word)
+    (t : Word) (n : Nat) (some : n ≠ 0) : BackCode p fs sp vec out count cap
+      (threeDupSixthRegs g t n)
+      19312 (if n = 0 then 19709 else 19318)
+      (fun b t => t.regs 1 = b + word n) := by
   rw [ite_eq_right some]
   back_add pushPart pushCode 170 176 threeDupSixthRegs
 
 /-- The third vector is on the stack. -/
 theorem threeDupSixthFinish : PushFinish (fun n => if n = 0 then 19709 else 19318)
     (fun n => if n = 0 then 19373 else 19355) (fun place n w g => g 15 = place ∧ w = word n)
-    threeDupSixthRegs (fun n b => b + word n) (fun _ t n r => n ≠ 0 → r 3 = t) := by
+    threeDupSixthRegs (fun n b t => t.regs 1 = b + word n) (fun _ t n r => n ≠ 0 → r 3 = t) := by
   intro n
   rcases eq_or_ne n 0 with rfl | zero
   · push_empty bytePart byteCode 2 21 threeDupSixthRegs growPart growCode 53

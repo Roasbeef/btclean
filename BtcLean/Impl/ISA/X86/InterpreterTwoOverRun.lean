@@ -21,29 +21,31 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 set_option maxRecDepth 65536
 
 /-- The copy of the fourth element. -/
-theorem twoOverSaveLow : SaveSite 544#64 4 4 4179 15009 (fun _ _ => True)
-    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64) :=
+theorem twoOverSaveLow : SaveSite 544#64 4 4 4179 (fun _ => 15009) (fun _ _ => True)
+    (fun vec _ _ _ r => r 0 = vec ∧ r 6 = 12297829382473034411#64)
+    (fun _ => True) :=
   SaveSite.of twoOverFirst twoOverFirstGot twoOverFirstHold twoOverFirstBack twoOverFirstFinish
-    (fun _ _ _ => rfl)
-    (fun _ _ _ => rfl) (by decide) (by decide)
+    (fun _ _ _ _ => rfl)
+    (fun _ _ _ _ => rfl) (by decide) (by decide)
 
 /-- The copy of the third element. -/
-theorem twoOverSaveTop : SaveSite 576#64 3 3 15009 15218
-    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64) (fun vec r => r 0 = vec) :=
+theorem twoOverSaveTop : SaveSite 576#64 3 3 15009 (fun _ => 15218)
+    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64) (fun vec _ _ _ r => r 0 = vec)
+    (fun _ => True) :=
   SaveSite.of twoOverSecond twoOverSecondGot twoOverSecondHold twoOverSecondBack
-    twoOverSecondFinish (fun _ _ _ => rfl)
-    (fun _ _ _ => rfl) (by decide) (by decide)
+    twoOverSecondFinish (fun _ _ _ _ => rfl)
+    (fun _ _ _ _ => rfl) (by decide) (by decide)
 
 /-- The push of the first vector. -/
-theorem twoOverPushLow : PushSite 544#64 15218 (fun _ => 15396) (fun vec _ r => r 0 = vec)
-    (fun place _ _ r => r 14 = place) :=
-  PushSite.of twoOverThird twoOverThirdGot twoOverThirdHold
-    (fun p g t n _ => twoOverThirdBack p g t n)
+theorem twoOverPushLow : PushSite 544#64 (fun _ => 15218) (fun _ => 15396)
+    (fun vec _ _ _ r => r 0 = vec) (fun place _ _ r => r 14 = place) :=
+  PushSite.of twoOverThird twoOverThirdGot twoOverThirdHold twoOverThirdBack
     twoOverThirdFinish twoOverThirdGrown (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl) (by decide)
 
 /-- The push of the second vector. -/
-theorem twoOverPushTop : PushSite 576#64 15396 (fun n => if n = 0 then 15605 else 15587)
-    (fun _ place r => r 14 = place) (fun _ t n r => n ≠ 0 → r 3 = t) :=
+theorem twoOverPushTop : PushSite 576#64 (fun _ => 15396)
+    (fun n => if n = 0 then 15605 else 15587) (fun _ place _ _ r => r 14 = place)
+    (fun _ t n r => n ≠ 0 → r 3 = t) :=
   PushSite.of twoOverFourth twoOverFourthGot twoOverFourthHold twoOverFourthBack
     twoOverFourthFinish twoOverFourthGrown (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl) (by decide)
 
@@ -74,10 +76,10 @@ theorem twoOverRuns : StackRuns 6 0x70 := by
   have shortA := h.short a (by simp)
   have shortB := h.short b (by simp)
   refine twoOverSaveLow (tail := [b, c, d]) fixed h.loaded rfl (by omega) (by simp) site trivial
-    fun v t h site r0 => ?_
+    trivial fun v t h site r0 => ?_
   refine twoOverSaveTop (front := front ++ [a]) (row := b) (tail := [c, d]) fixed
     (by simpa using h) rfl
-    (by simp) (by simp [Spare.header]) site r0 fun v z h site r0 => ?_
+    (by simp) (by simp [Spare.header]) site r0 trivial fun v z h site r0 => ?_
   refine twoOverPushLow fixed h (List.mem_cons_of_mem _ List.mem_cons_self) shortA (by simp; omega)
     site r0 fun v out cap x h site r14 => ?_
   refine twoOverPushTop fixed h List.mem_cons_self shortB (by simp; omega) site r14

@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.X86.InterpreterLoaded
     can be read and names readable contents.
   * `Loaded.target`: the unused header slot after the top, or an unused
     vector slot in the frame, can be written without other effects.
+  * `Loaded.targetCell`: the opcode of the handler stays in the frame.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -137,5 +138,22 @@ theorem Loaded.targetRead
   · exact h.stage.placeRead some keep (fun r own => (inside r own).imp
       (fun own => (E.slots call_fit r own).trans fixed.frame.inside)
       (List.mem_append_left _)) o i fit
+
+/-- The opcode in the frame survives these steps as well. -/
+theorem Loaded.targetCell
+    (h : Loaded H S base start E mine k m n old room last out cap rows vs more)
+    (fixed : EvalFixed p H lib S base start fs E) (t : Target E out cap rows vs D)
+    (keep : Changes rs m heap)
+    (inside : ∀ r ∈ rs, r = (D, 24) ∨ r ∈ spots E.sp callSlots ∨ r ∈ more) :
+    readLE heap (E.sp + 180#64) 4 = readLE m (E.sp + 180#64) 4 := by
+  refine keep.read (Clear.apart (r := (E.sp + 180#64, 4)) fun r own => ?_)
+  rcases inside r own with rfl | own | own
+  · rcases t with ⟨z, mem, -, rfl⟩ | ⟨some, rfl⟩
+    · exact (spare_cell _ mem).spots
+    · exact (nextPlace_apart h.stage some).1.mono_right (fixed.frame.slot 180#64 4 (by decide))
+  · obtain ⟨q, own', rfl⟩ := List.mem_map.mp own
+    exact (call_cell q own').spots
+  · exact (h.stage.tempAway (List.mem_append_left _ own)).mono_right
+      (fixed.frame.slot 180#64 4 (by decide))
 
 end BtcLean.Impl.ISA.X86.Interpreter

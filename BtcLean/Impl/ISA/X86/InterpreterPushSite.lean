@@ -26,13 +26,15 @@ set_option maxRecDepth 65536
 
 /-- The code compares the end of the stack with the end of its block. A full
 stack leads to the call that grows it. Otherwise the code clears the next
-header and asks for a block. `pre` and `good` say what is in the registers. -/
-def PushStart (slot : Word) (start hold got grown : Nat)
-    (pre : Word → Word → (Nat → Word) → Prop) (goodGrow : Word → (Nat → Word) → Prop)
+header and asks for a block. `pre` and `good` say what is in the registers.
+This is the part for one size. -/
+def PushStartAt (slot : Word) (n start hold got grown : Nat)
+    (pre : Word → Word → Word → Nat → (Nat → Word) → Prop)
+    (goodGrow : Word → (Nat → Word) → Prop)
     (good : Word → Nat → Word → (Nat → Word) → Prop) : Prop :=
   ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp vec out t : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄
-    ⦃n count cap : Nat⦄, Body p m sp vec out count cap → r 4 = sp → r 5 = sp + 1840#64 →
-    pre vec (out + word (24 * count)) r → readLE m (sp + slot) 8 = t →
+    ⦃count cap : Nat⦄, Body p m sp vec out count cap → r 4 = sp → r 5 = sp + 1840#64 →
+    pre vec (out + word (24 * count)) (out + word (24 * cap)) n r → readLE m (sp + slot) 8 = t →
     readLE m (sp + slot + 8#64) 8 = t + word n → n ≤ 520 →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 start, r, f, m, fs⟩ (fun u => ∃ g,
       g 5 = r 5 ∧ g 12 = r 12 ∧
@@ -43,24 +45,32 @@ def PushStart (slot : Word) (start hold got grown : Nat)
         good (out + word (24 * count)) n (readLE heap (sp + 56#64) 8) g ∧
         Requested fs sp g hold got n heap u)
 
+/-- The start of the push for all sizes. -/
+def PushStart (slot : Word) (start : Nat → Nat) (hold got grown : Nat)
+    (pre : Word → Word → Word → Nat → (Nat → Word) → Prop)
+    (goodGrow : Word → (Nat → Word) → Prop)
+    (good : Word → Nat → Word → (Nat → Word) → Prop) : Prop :=
+  ∀ n, PushStartAt slot n (start n) hold got grown pre goodGrow good
+
 /-- The copy itself. -/
 def PushHold (slot : Word) (hold back : Nat) (done : Nat → Nat)
     (good : Word → Nat → Word → (Nat → Word) → Prop)
-    (g' : (Nat → Word) → Word → Nat → Word → Nat → Word) (cx : Nat → Word → Word) : Prop :=
-  ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp vec out t w : Word⦄ ⦃g : Nat → Word⦄
-    ⦃n count cap : Nat⦄, Body p m sp vec out count cap → count < cap → n ≤ 520 →
-    g 5 = sp + 1840#64 → good (out + word (24 * count)) n w g →
-    HoldCode p fs sp (sp + slot) t (out + word (24 * count)) w n g hold back (done n) (g' g t n)
-      (cx n)
+    (g' : (Nat → Word) → Word → Nat → Word → Nat → Word) (cx : Nat → Word → State → Prop) :
+    Prop :=
+  ∀ ⦃p : Permissions⦄ ⦃fs sp vec out t w : Word⦄ ⦃g : Nat → Word⦄ ⦃n count cap : Nat⦄,
+    count < cap → n ≤ 520 → g 5 = sp + 1840#64 → good (out + word (24 * count)) n w g →
+    HoldCode p fs sp vec out count cap (sp + slot) t (out + word (24 * count)) w n g hold back
+      (done n) (g' g t n) (cx n)
 
 /-- The code after the copy writes the end of the contents and the new end of
 the stack. This is the part for one size. -/
 def PushFinishAt (n done next : Nat) (good : Word → Nat → Word → (Nat → Word) → Prop)
-    (g' : (Nat → Word) → Word → Nat → Word → Nat → Word) (cx : Nat → Word → Word)
+    (g' : (Nat → Word) → Word → Nat → Word → Nat → Word) (cx : Nat → Word → State → Prop)
     (after : Word → Word → Nat → (Nat → Word) → Prop) : Prop :=
   ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp vec out b t w : Word⦄ ⦃g r : Nat → Word⦄ ⦃f : Flags⦄
     ⦃count cap : Nat⦄, Body p m sp vec out count cap → count < cap → r 4 = sp →
-    r 5 = sp + 1840#64 → (∀ j ∈ calleeSaved, r j = g' g t n b j) → r 1 = cx n b →
+    r 5 = sp + 1840#64 → (∀ j ∈ calleeSaved, r j = g' g t n b j) →
+    cx n b ⟨evalEntry + BitVec.ofNat 64 done, r, f, m, fs⟩ →
     (n = 0 ↔ t = 0) → good (out + word (24 * count)) n w g →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 done, r, f, m, fs⟩ (fun u => ∃ heap,
       u.regs 5 = r 5 ∧ u.regs 12 = r 12 ∧
@@ -74,7 +84,7 @@ def PushFinishAt (n done next : Nat) (good : Word → Nat → Word → (Nat → 
 
 /-- The end of the copy for all sizes. -/
 def PushFinish (done next : Nat → Nat) (good : Word → Nat → Word → (Nat → Word) → Prop)
-    (g' : (Nat → Word) → Word → Nat → Word → Nat → Word) (cx : Nat → Word → Word)
+    (g' : (Nat → Word) → Word → Nat → Word → Nat → Word) (cx : Nat → Word → State → Prop)
     (after : Word → Word → Nat → (Nat → Word) → Prop) : Prop :=
   ∀ n, PushFinishAt n (done n) (next n) good g' cx after
 
@@ -91,8 +101,8 @@ def PushGrown (slot : Word) (grown : Nat) (next : Nat → Nat)
       Reached fs sp u.regs (next n) m u)
 
 /-- The code from `start` to `next` pushes the vector in the slot. -/
-def PushSite (slot : Word) (start : Nat) (next : Nat → Nat)
-    (pre : Word → Word → (Nat → Word) → Prop)
+def PushSite (slot : Word) (start next : Nat → Nat)
+    (pre : Word → Word → Word → Nat → (Nat → Word) → Prop)
     (after : Word → Word → Nat → (Nat → Word) → Prop) : Prop :=
   ∀ ⦃p : Permissions⦄ ⦃H : Heap (Data p)⦄ ⦃lib : Library⦄ ⦃S : Word × Nat⦄ ⦃base init : Memory⦄
     ⦃fs : Word⦄ ⦃E : EvalCall⦄ ⦃mine : List (Word × Nat)⦄ ⦃k n : Nat⦄ ⦃old : Word⦄ ⦃room : Nat⦄
@@ -101,8 +111,8 @@ def PushSite (slot : Word) (start : Nat) (next : Nat → Nat)
     EvalFixed p H lib S base init fs E →
     Loaded H S base init E mine (k + 2) u.mem n old room last out cap rows vs [] →
     ⟨slot, t, bytes⟩ ∈ vs → bytes.length ≤ 520 → rows.length ≤ 1024 →
-    EvalSite fs E (evalEntry + BitVec.ofNat 64 start) u →
-    pre E.vec (nextPlace out rows) u.regs →
+    EvalSite fs E (evalEntry + BitVec.ofNat 64 (start bytes.length)) u →
+    pre E.vec (nextPlace out rows) (out + word (24 * cap)) bytes.length u.regs →
     (∀ v out' cap' a, Loaded H S base init E mine k v.mem n old room last out' cap'
       (rows ++ [⟨a, bytes.length, bytes⟩]) vs [] →
       EvalSite fs E (evalEntry + BitVec.ofNat 64 (next bytes.length)) v →
@@ -143,16 +153,17 @@ theorem Loaded.grow (fixed : EvalFixed p H lib S base init fs E)
       obtain rfl := List.mem_singleton.mp inside
       exact (item v mem').contentsClear r own
 
-variable {start hold got grown backN : Nat} {done next : Nat → Nat}
-  {pre : Word → Word → (Nat → Word) → Prop} {goodGrow : Word → (Nat → Word) → Prop}
+variable {hold got grown backN : Nat} {start done next : Nat → Nat}
+  {pre : Word → Word → Word → Nat → (Nat → Word) → Prop} {goodGrow : Word → (Nat → Word) → Prop}
   {good : Word → Nat → Word → (Nat → Word) → Prop}
-  {g' : (Nat → Word) → Word → Nat → Word → Nat → Word} {cx : Nat → Word → Word}
+  {g' : (Nat → Word) → Word → Nat → Word → Nat → Word} {cx : Nat → Word → State → Prop}
   {after : Word → Word → Nat → (Nat → Word) → Prop}
 
 /-- The parts together push the vector. -/
 theorem PushSite.of (startC : PushStart slot start hold got grown pre goodGrow good)
     (gotC : ∀ p, GotCode p got hold) (holdC : PushHold slot hold backN done good g' cx)
-    (backC : ∀ p g t n, n ≠ 0 → BackCode p (g' g t n) backN (done n) (cx n))
+    (backC : ∀ p fs sp vec out count cap g t n, n ≠ 0 → BackCode p fs sp vec out count cap
+      (g' g t n) backN (done n) (cx n))
     (finish : PushFinish done next good g' cx after)
     (grownC : PushGrown slot grown next goodGrow after)
     (frame : ∀ g t n b, g' g t n b 5 = g 5) (script : ∀ g t n b, g' g t n b 12 = g 12)
@@ -171,8 +182,8 @@ theorem PushSite.of (startC : PushStart slot start hold got grown pre goodGrow g
   obtain ⟨pcE, top, frameU, scriptU, tls, df⟩ := site
   dsimp only at *
   subst pcE tls
-  obtain ⟨-, v, path, g, g5, g12, req⟩ := startC (f := f) (fs := fsU) body top frameU at_ first stop
-    short
+  obtain ⟨-, v, path, g, g5, g12, req⟩ := startC _ (f := f) (fs := fsU) body top frameU at_
+    first stop short
   refine .code path ?_
   have dfV := path.direction.trans df
   by_cases full : rows.length = cap
@@ -220,9 +231,9 @@ theorem PushSite.of (startC : PushStart slot start hold got grown pre goodGrow g
       · exact link.read (Clear.apart (r := (E.sp + 56#64, 8)) (List.forall_mem_singleton.mpr
           (show SlotsApart (18446744073709551608#64, 8) (56#64, 8) by decide).spots))
     refine ready.copy fixed source target short spill (gotC p)
-      (holdC body some short (g5.trans frameU) ok) (backC p g t _) ⟨user.1, user.2.1⟩ req dfV
-      fun x b filled siteX r1 dfX => ?_
-    have bodyX := filled.loaded.stage.body fixed
+      (holdC some short (g5.trans frameU) ok) (backC p _ _ _ _ _ _ g t _) ⟨user.1, user.2.1⟩
+      req dfV rfl fun x b drafted siteX r1 dfX _ => ?_
+    have bodyX := drafted.loaded.stage.body fixed
     have x5 := (siteX.kept 5 (by decide)).trans ((frame g t _ b).trans (g5.trans frameU))
     have x12 := (siteX.kept 12 (by decide)).trans ((script g t _ b).trans (g12.trans scriptU))
     obtain ⟨pcX, rX, fX, mX, fsX⟩ := x
@@ -234,7 +245,7 @@ theorem PushSite.of (startC : PushStart slot start hold got grown pre goodGrow g
     refine .code pathZ (goal z out cap b ?_ ⟨siteZ.pc, siteZ.top, z5.trans x5, z12.trans x12,
       siteZ.tls, pathZ.direction.trans dfX⟩ ?_)
     · rw [siteZ.mem]
-      refine (filled.push fixed some (keep'.parts ?_) a0 a16 a8 end_).fewer
+      refine (drafted.push fixed some (keep'.parts ?_) a0 a16 a8 end_).fewer
       exact List.forall_mem_cons.mpr ⟨⟨_, List.mem_cons_self, .refl⟩, List.forall_mem_cons.mpr
         ⟨⟨_, List.mem_cons_of_mem _ List.mem_cons_self, .refl⟩, List.forall_mem_singleton.mpr
           ⟨(E.sp + 56#64, 8), List.mem_cons_of_mem _ (List.mem_cons_of_mem _ spill_), .refl⟩⟩⟩

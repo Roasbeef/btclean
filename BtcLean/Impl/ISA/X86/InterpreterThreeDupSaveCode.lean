@@ -52,12 +52,12 @@ theorem threeDupFirst : SaveStart 448#64 3 3 4097 18288 18285 (fun _ _ => True)
     (fun r head n => put (put r 3 head) 13 (word n))
 
 /-- The registers of the copy of the third element. -/
-def threeDupFirstRegs (g : Nat → Word) (n : Nat) (b : Word) : Nat → Word :=
+def threeDupFirstRegs (g : Nat → Word) (_ : Word) (n : Nat) (b : Word) : Nat → Word :=
   put (put g 13 (b + word n)) 3 (word n)
 
 /-- The copy of the third element starts. -/
-theorem threeDupFirstHold : SaveHold 448#64 3 18288 18341 18344
-    (fun head n g => g 3 = head ∧ g 13 = word n) threeDupFirstRegs := by
+theorem threeDupFirstHold : SaveHold 448#64 3 18288 18341 (fun _ => 18344)
+    (fun head n g => g 3 = head ∧ g 13 = word n) threeDupFirstRegs (fun _ b t => t.regs 1 = b) := by
   save_hold 3 lowPart lowCode 60 lowPart lowCode 201 448#64 threeDupFirstRegs
 
 /-- The new block for the third element. -/
@@ -65,13 +65,17 @@ theorem threeDupFirstGot (p : Permissions) : GotCode p 18285 18288 := by
   got_code lowPart lowCode 57 60
 
 /-- The copy of the third element returns. -/
-theorem threeDupFirstBack (p : Permissions) (g : Nat → Word) (n : Nat) :
-    BackCode p (threeDupFirstRegs g n) 18341 18344 id := by
+theorem threeDupFirstBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
+    (g : Nat → Word)
+    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+      (threeDupFirstRegs g (out + word (24 * count)) n) 18341 18344
+      (fun b t => t.regs 1 = b) := by
   back_code lowPart lowCode 113 116
 
 /-- The copy of the third element is complete. -/
-theorem threeDupFirstFinish : SaveFinish 448#64 18344 18371 threeDupFirstRegs
-    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64) := by
+theorem threeDupFirstFinish : SaveFinish 448#64 (fun _ => 18344) (fun _ => 18371) threeDupFirstRegs
+    (fun _ b t => t.regs 1 = b) (fun vec _ _ _ r => r 0 = vec ∧ r 6 = 12297829382473034411#64)
+      (fun _ => True) := by
   save_finish lowPart lowCode 116 threeDupFirstRegs
 
 /-- The code finds the second element and asks for a block. -/
@@ -82,12 +86,13 @@ theorem threeDupSecond : SaveStart 480#64 2 2 18371 18503 18500
     (fun r head n => put (put r 3 head) 13 (word n))
 
 /-- The registers of the copy of the second element. -/
-def threeDupSecondRegs (g : Nat → Word) (n : Nat) (b : Word) : Nat → Word :=
+def threeDupSecondRegs (g : Nat → Word) (_ : Word) (n : Nat) (b : Word) : Nat → Word :=
   put (put g 13 (b + word n)) 3 (word n)
 
 /-- The copy of the second element starts. -/
-theorem threeDupSecondHold : SaveHold 480#64 2 18503 18560 18563
-    (fun head n g => g 3 = head ∧ g 13 = word n) threeDupSecondRegs := by
+theorem threeDupSecondHold : SaveHold 480#64 2 18503 18560 (fun _ => 18563)
+    (fun head n g => g 3 = head ∧ g 13 = word n) threeDupSecondRegs
+      (fun _ b t => t.regs 1 = b) := by
   save_hold 2 savePart saveCode 132 bytePart byteCode 16 480#64 threeDupSecondRegs
 
 /-- The new block for the second element. -/
@@ -95,13 +100,17 @@ theorem threeDupSecondGot (p : Permissions) : GotCode p 18500 18503 := by
   got_code savePart saveCode 129 132
 
 /-- The copy of the second element returns. -/
-theorem threeDupSecondBack (p : Permissions) (g : Nat → Word) (n : Nat) :
-    BackCode p (threeDupSecondRegs g n) 18560 18563 id := by
+theorem threeDupSecondBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
+    (g : Nat → Word)
+    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+      (threeDupSecondRegs g (out + word (24 * count)) n) 18560 18563
+      (fun b t => t.regs 1 = b) := by
   back_code savePart saveCode 189 192
 
 /-- The copy of the second element is complete. -/
-theorem threeDupSecondFinish : SaveFinish 480#64 18563 18580 threeDupSecondRegs
-    (fun vec r => r 0 = vec) := by
+theorem threeDupSecondFinish : SaveFinish 480#64 (fun _ => 18563)
+    (fun _ => 18580) threeDupSecondRegs
+    (fun _ b t => t.regs 1 = b) (fun vec _ _ _ r => r 0 = vec) (fun _ => True) := by
   save_finish savePart saveCode 192 threeDupSecondRegs
 
 /-- The code finds the top element and asks for a block. -/
@@ -111,11 +120,12 @@ theorem threeDupThird : SaveStart 512#64 1 1 18580 18661 18658 (fun vec r => r 0
     (fun r head n => put (put r 13 head) 3 (word n))
 
 /-- The registers of the copy of the top element. -/
-def threeDupThirdRegs (g : Nat → Word) (n : Nat) (_ : Word) : Nat → Word := put g 3 (word n)
+def threeDupThirdRegs (g : Nat → Word) (_ : Word) (n : Nat) (_ : Word) : Nat → Word :=
+  put g 3 (word n)
 
 /-- The copy of the top element starts. -/
-theorem threeDupThirdHold : SaveHold 512#64 1 18661 18719 18722
-    (fun head n g => g 13 = head ∧ g 3 = word n) threeDupThirdRegs := by
+theorem threeDupThirdHold : SaveHold 512#64 1 18661 18719 (fun _ => 18722)
+    (fun head n g => g 13 = head ∧ g 3 = word n) threeDupThirdRegs (fun _ b t => t.regs 1 = b) := by
   save_hold 1 savePart saveCode 290 bytePart byteCode 0 512#64 threeDupThirdRegs
 
 /-- The new block for the top element. -/
@@ -123,13 +133,16 @@ theorem threeDupThirdGot (p : Permissions) : GotCode p 18658 18661 := by
   got_code savePart saveCode 287 290
 
 /-- The copy of the top element returns. -/
-theorem threeDupThirdBack (p : Permissions) (g : Nat → Word) (n : Nat) :
-    BackCode p (threeDupThirdRegs g n) 18719 18722 id := by
+theorem threeDupThirdBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
+    (g : Nat → Word)
+    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+      (threeDupThirdRegs g (out + word (24 * count)) n) 18719 18722
+      (fun b t => t.regs 1 = b) := by
   back_code savePart saveCode 348 351
 
 /-- The copy of the top element is complete. -/
-theorem threeDupThirdFinish : SaveFinish 512#64 18722 18739 threeDupThirdRegs
-    (fun vec r => r 0 = vec) := by
+theorem threeDupThirdFinish : SaveFinish 512#64 (fun _ => 18722) (fun _ => 18739) threeDupThirdRegs
+    (fun _ b t => t.regs 1 = b) (fun vec _ _ _ r => r 0 = vec) (fun _ => True) := by
   save_finish savePart saveCode 351 threeDupThirdRegs
 
 end BtcLean.Impl.ISA.X86.Interpreter
