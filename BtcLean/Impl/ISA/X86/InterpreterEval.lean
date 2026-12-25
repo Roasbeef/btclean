@@ -34,6 +34,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {mine : List (Word × Nat)} {j k cap : Nat} {rows : List StackRow} {u : State}
   {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {weight : Int}
+  {long : Prop}
 
 /-- The static vectors were made at the start of the program, and the
 prologue does not change them. -/
@@ -55,16 +56,16 @@ private theorem prepared (services : Services p H lib S base encode pair)
     away.mono (inside r mem)⟩
 
 /-- EvalScript has the result of the reference interpreter if the handler of
-each opcode in the script has it in this call, unless the reference stops at
-a number that is too long. -/
+each opcode in the script has it in this call. The reference may stop at a
+number that is too long only if `long` holds. -/
 theorem evalCall {P : UInt8 → Prop} {cost : UInt8 → Nat} {c : Context}
-    (runs : ∀ z op, P op → OpcodeRun p H lib S base u.mem fs (E.at_ z) c mine (cost op) op)
+    (runs : ∀ z op, P op → OpcodeRunIf long p H lib S base u.mem fs (E.at_ z) c mine (cost op) op)
     (around : EvalAround p H lib S base u.mem fs E table tx cache ctx c encode pair)
     (entry : EvalEntry p H S base fs E exec out cap rows mine (j + k) u)
     (tap : E.version = 3#64 → TapEntry u.mem E weight ∧ 0 ≤ weight ∧ weight < 2 ^ 63)
     (covered : Budgeted P cost k E.code) (few : rows.length ≤ 1100)
-    (numbers : Script.eval c.flags c.sigVersion c.checker weight E.code (stackItems rows) ≠
-      .error .invalidNumber)
+    (numbers : Script.eval c.flags c.sigVersion c.checker weight E.code (stackItems rows) =
+      .error .invalidNumber → long)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine j
       (Script.eval c.flags c.sigVersion c.checker weight E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u := by
@@ -110,16 +111,21 @@ theorem evalCall {P : UInt8 → Prop} {cost : UInt8 → Nat} {c : Context}
     (entry.cursor.trans (by simp [word])) counted (fun is => (tap is).2)
     (fun bad => numbers (by rw [bad]; rfl)) (ended fixed next)).1 empty t _ site h)
 
-/-- Before tapscript a general proof for each opcode is enough. -/
-theorem evalScript {P : UInt8 → Prop} {cost : UInt8 → Nat}
-    (runs : ∀ op, P op → EcdsaRuns (cost op) op)
+/-- Before tapscript the proofs of the opcodes can use the facts about the
+whole call. -/
+theorem evalEcdsa {P : UInt8 → Prop} {cost : UInt8 → Nat}
+    (runs : ∀ z op, P op → version.isPreTapscript = true →
+      EvalAround p H lib S base u.mem fs (E.at_ z) table tx cache ctx
+        ⟨flags, version, ctx.signatureChecker none none, E.code⟩ encode pair →
+      OpcodeRunIf long p H lib S base u.mem fs (E.at_ z)
+        ⟨flags, version, ctx.signatureChecker none none, E.code⟩ mine (cost op) op)
     (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base fs E exec out cap rows mine (j + k) u)
     (covered : Budgeted P cost k E.code) (few : rows.length ≤ 1100)
     (numbers : Script.eval flags version (ctx.signatureChecker none none) weight E.code
-      (stackItems rows) ≠ .error .invalidNumber)
+      (stackItems rows) = .error .invalidNumber → long)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine j
       (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u := by
@@ -135,7 +141,24 @@ theorem evalScript {P : UInt8 → Prop} {cost : UInt8 → Nat}
   have around : EvalAround p H lib S base u.mem fs E table tx cache ctx
       ⟨flags, version, ctx.signatureChecker none none, E.code⟩ encode pair :=
     .of_spend services fixed spend rfl rfl
-  exact evalCall (fun z op mem => (runs op mem) old (around.at_ z)) around entry
+  exact evalCall (fun z op mem => runs z op mem old (around.at_ z)) around entry
     (fun is => absurd is spend.notTap) covered few numbers next
+
+/-- Before tapscript a general proof for each opcode is enough. -/
+theorem evalScript {P : UInt8 → Prop} {cost : UInt8 → Nat}
+    (runs : ∀ op, P op → EcdsaRuns (cost op) op)
+    (services : Services p H lib S base encode pair)
+    (caller : EvalCaller p H lib S base u.mem fs E)
+    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (entry : EvalEntry p H S base fs E exec out cap rows mine (j + k) u)
+    (covered : Budgeted P cost k E.code) (few : rows.length ≤ 1100)
+    (numbers : Script.eval flags version (ctx.signatureChecker none none) weight E.code
+      (stackItems rows) ≠ .error .invalidNumber)
+    (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine j
+      (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
+      out cap rows' v → Served p lib post v) : Served p lib post u :=
+  evalEcdsa (flags := flags) (version := version) (ctx := ctx) (long := False)
+    (fun _ op mem old around => runs op mem old around) services caller spend entry covered few
+    numbers next
 
 end BtcLean.Impl.ISA.X86.Interpreter

@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.Core.WitnessLoader
-import BtcLean.Impl.ISA.X86.ScriptHashLoadedHelpers
+import BtcLean.Impl.ISA.X86.ScriptHashLoadedFree
 import BtcLean.Impl.ISA.X86.WitnessCode
 
 /-!
@@ -55,65 +55,13 @@ private theorem codeOrdered : Segment.ordered 0 codeParts = true := by decide +k
 def freeRanges : List (Nat × Nat) :=
   (0x3600000, 0x4000000) :: codeParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
 
-/-- The segment touches none of these ranges. -/
-private def misses (s : Segment) : Bool :=
-  freeRanges.all fun r => decide (s.start.toNat + s.size ≤ r.1 ∨
-    (r.2 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 2 ^ 64))
-
-/-- No segment of the loader touches a free range. -/
-private theorem partsMiss (small : pk.length ≤ 10000) : (parts pk).all misses = true := by
-  have within : 7 < (parts pk).length := by
-    rw [show (parts pk).length = (parts []).length from rfl]
-    decide
-  have before : ((parts pk).take 7).all misses = true := by
-    change ((parts []).take 7).all misses = true
-    decide +kernel
-  have after : ((parts pk).drop 8).all misses = true := by
-    change ((parts []).drop 8).all misses = true
-    decide +kernel
-  rw [← List.take_append_drop 7 (parts pk), List.drop_eq_getElem_cons within,
-    show (parts pk)[7] = .image 0x10000 (pk.map UInt8.toBitVec).toArray from rfl,
-    List.all_append, List.all_cons, before, after]
-  simp only [Bool.true_and, Bool.and_true, misses, List.all_eq_true, decide_eq_true_eq,
-    Segment.image, List.size_toArray, List.length_map]
-  have high : ∀ r ∈ freeRanges, 0x20000 ≤ r.1 := by decide +kernel
-  intro r mem
-  have := high r mem
-  rw [show (0x10000 : Word).toNat = 0x10000 from rfl]
-  omega
-
-/-- No helper part does. -/
-private theorem helpersMiss : helperParts.all misses = true := by decide +kernel
-
-/-- All free ranges lie above the script objects and the witness header. -/
-private theorem freePlace : ∀ r ∈ freeRanges, 0x20000 ≤ r.1 ∧ r.2 ≤ 2 ^ 63 := by decide +kernel
-
-/-- A segment that misses the ranges does not hold their bytes. -/
-private theorem missed {s : Segment} {r : Nat × Nat} (miss : misses s = true)
-    (mem : r ∈ freeRanges) (low : r.1 ≤ x.toNat) (high : x.toNat < r.2) :
-    s.size ≤ (x - s.start).toNat := by
-  have away := of_decide_eq_true (List.all_eq_true.mp miss r mem)
-  have place := freePlace r mem
-  rw [BitVec.toNat_sub]
-  omega
+/-- They are free. -/
+private theorem isFree : Free freeRanges := by decide +kernel
 
 /-- The loader keeps the caller's bytes in the free ranges. -/
 theorem free (small : pk.length ≤ 10000) {r : Nat × Nat} (mem : r ∈ freeRanges)
     (low : r.1 ≤ x.toNat) (high : x.toNat < r.2) :
-    memory (carried m) empty sig pk x = m x := by
-  have place := freePlace r mem
-  have page : ¬(x - 0x2000).toNat < 4096 := by
-    rw [BitVec.toNat_sub, show (0x2000 : Word).toNat = 0x2000 from rfl]
-    omega
-  have header := (Core.SequenceWitness.frame (carried m) empty).byte (a := x) (n := 1) (i := 0)
-    (separate (by decide) (by omega) (.inl (le_trans (by decide) (place.1.trans low))))
-    Nat.one_pos
-  rw [show x + BitVec.ofNat 64 0 = x from BitVec.add_zero x] at header
-  refine (Core.LongUnlock.kept ⟨by omega, by omega, by omega⟩).trans ?_
-  exact (((ite_eq_right page).trans (Segment.outsideWith fun s listed =>
-    missed (List.all_eq_true.mp (partsMiss small) s listed) mem low high)).trans header).trans
-      (Segment.outsideWith fun s listed =>
-        missed (List.all_eq_true.mp helpersMiss s listed) mem low high)
+    memory (carried m) empty sig pk x = m x := free_of isFree small mem low high
 
 /-- The address of a byte in a segment. -/
 private theorem byteAt {s : Segment} (fit : s.start.toNat + s.size ≤ 2 ^ 63) (lt : j < s.size) :

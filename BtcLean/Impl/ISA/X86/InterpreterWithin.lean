@@ -32,7 +32,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {front : List StackRow} {value lower upper : StackRow} {x low high : Int}
 
 /-- A stack has at most two elements or three known ones at the top. -/
-private theorem three_rows (rows : List StackRow) : rows.length ≤ 2 ∨
+theorem three_rows (rows : List StackRow) : rows.length ≤ 2 ∨
     ∃ front value lower upper, rows = front ++ [value] ++ [lower] ++ [upper] := by
   rcases two_rows rows with few | ⟨front, lower, upper, rfl⟩
   · exact .inl (by omega)
@@ -220,7 +220,7 @@ private theorem withinPushed (answers : Answers p H S base)
     ((congrArg (BitVec.truncate 8) r13).trans answer) (tlsV ▸ next)
 
 /-- The handler of the opcode. -/
-private theorem withinPlace : handlerPlace (0xa5 : UInt8).toNat = 6197 := by decide
+theorem withinPlace : handlerPlace (0xa5 : UInt8).toNat = 6197 := by decide
 
 /-- OP_WITHIN. -/
 theorem withinRuns : StackRuns 1 0xa5 := by
