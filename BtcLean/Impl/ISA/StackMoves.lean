@@ -79,6 +79,18 @@ theorem nip_length {x : α} {ys : List α} (eq : nip i xs = some (x, ys)) :
   simp only [List.length_append, List.length_cons]
   omega
 
+/-- The index zero names the top item. -/
+theorem nip_top {x : α} {ys : List α} (eq : nip 0 xs = some (x, ys)) : xs = x :: ys := by
+  cases xs with
+  | nil => simp [nip] at eq
+  | cons y zs => simpa [nip] using eq
+
+/-- Only the empty stack has no top item. -/
+theorem nip_empty (eq : nip 0 xs = none) : xs = [] := by
+  cases xs with
+  | nil => rfl
+  | cons y zs => simp [nip] at eq
+
 /-- The methods do not look at the items. -/
 theorem nip_map (f : α → β) (i : Int) (xs : List α) :
     nip i (xs.map f) = (nip i xs).map fun r => (f r.1, r.2.map f) := by
