@@ -112,7 +112,8 @@ theorem KeyEntry.passed
     exact ⟨found.2.1, found.2.2.1, found.2.2.2, rfl, rfl, rfl, args.2.1, nil.1, nil.2.1,
       args.2.2.2.1, args.2.2.1⟩
   have row : TxRead.entry s.mem (vm + 8 + 8) ctx.index = TxRead.entry m (r 13 + 8) ctx.index := by
-    rw [← entry_kept both tx h.args.index.2, TxRead.entry, TxRead.entry]
+    refine Eq.trans ?_ (entry_kept both tx h.args.index.2)
+    rw [TxRead.entry, TxRead.entry]
     exact congrArg (fun a => readLE s.mem (a + word (8 * ctx.index)) 8) (header 1)
   rw [row]
   exact (TxRead.Spans.keep both ((tx.input _ h.args.index.2).field 64 8 (by decide))).trans h.table

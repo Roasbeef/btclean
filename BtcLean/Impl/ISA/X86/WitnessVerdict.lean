@@ -51,8 +51,8 @@ theorem WitnessSpend.eval (h : WitnessSpend p H S base R table tx cache src rows
     (checker : E.checker = R.checker) (same : E.flags = Eval.Consensus.argument flags)
     (version : E.version = versionWord .witnessV0) :
     EvalSpend p H S base E table tx cache ctx flags .witnessV0 :=
-  ⟨checker ▸ h.spend, main.entry, main.entryRead, main.entryOwn, main.entryAway, same, .inr rfl,
-    version⟩
+  ⟨checker ▸ h.spend, main.entry, main.entryRead, main.entryOwn, main.entryAway,
+    main.timelocks, same, .inr rfl, version⟩
 
 /-- The stack of the script has the witness items in reverse order. -/
 theorem WitnessSpend.stack (h : WitnessSpend p H S base R table tx cache src rows ctx) :
