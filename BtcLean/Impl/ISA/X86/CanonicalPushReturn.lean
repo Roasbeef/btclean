@@ -190,7 +190,8 @@ theorem returns_push (pc : s.pc = btcdAMD64CanonicalDataPushBase) (stack : s.reg
   replace slots₂ := slots₂.keeps fits keep₂
   replace now := program.after pres₂
   -- the third request
-  obtain ⟨_, ⟨_, r₃, f₃, _, tls₂⟩, run₃, rfl, top₃, bp₃, g₃, rfl, lo₃, hi₃, dst₃, src₃, num₃, rfl⟩ :=
+  obtain ⟨_, ⟨_, r₃, f₃, _, tls₂⟩, run₃, rfl, top₃, bp₃, g₃, rfl, lo₃, hi₃, dst₃, src₃, num₃,
+      rfl⟩ :=
     askCopy (f := f₂') (fs := tls₂) now.body.1 now.body.2.1 (textAway write now.body.2.1) read write
       rsp₂ slots₂.2.2.1 slots₂.2.2.2
   dsimp only at top₃ bp₃ g₃ lo₃ hi₃ dst₃ src₃ num₃
@@ -247,9 +248,9 @@ theorem returns_push (pc : s.pc = btcdAMD64CanonicalDataPushBase) (stack : s.reg
     rw [show r₂' 0 + word 0 = r₂' 0 from addZero _] at this
     exact this.trans first
   refine ⟨t, ⟨_, _, _, _, _, _, run₁, call₁, reply₁, run₂, call₂, reply₂, run₃, call₃, reply₃,
-    run₄.tail step⟩, pc', rsp, rbp, tg.trans (tg₃.trans call₃.1.2.2.1), seg, l.trans (l₃.trans call₃.1.2.2.2.2.1),
-    h.trans (h₃.trans call₃.1.2.2.2.2.2.1), x3.trans count₂, x7, by rw [x0]; exact room₂, ?_, by
-      rw [mem]; exact pres₄⟩
+    run₄.tail step⟩, pc', rsp, rbp, tg.trans (tg₃.trans call₃.1.2.2.1), seg,
+    l.trans (l₃.trans call₃.1.2.2.2.2.1), h.trans (h₃.trans call₃.1.2.2.2.2.2.1),
+    x3.trans count₂, x7, by rw [x0]; exact room₂, ?_, by rw [mem]; exact pres₄⟩
   intro i hi
   rw [mem, x0, moved]
   refine LegacyBuffer.move_append (pre := [UInt8.ofNat bytes.length]) (bytes := bytes)

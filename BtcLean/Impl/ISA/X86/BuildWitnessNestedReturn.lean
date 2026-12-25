@@ -127,7 +127,8 @@ theorem returns_nested (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s
     change sig.length ≤ 0 at gap
     omega
   -- the comparison and the stores
-  obtain ⟨last, out, rest, dec, step, pc₅, top₅, bp₅, g₅, fs₅, l₅, h₅, zero, zero', mid, only, mem⟩ :=
+  obtain ⟨last, out, rest, dec, step, pc₅, top₅, bp₅, g₅, fs₅, l₅, h₅, zero, zero', mid, only,
+      mem⟩ :=
     nested_store (R := R) (sig := sig) (redeem := (FinalData.last sig).data) (program := program)
       (ver := ver) (c := c) (vm := vm) (cap := cap) (bp := s.regs 5) (ra := ra) pc₄
       (top₄.trans (by rw [← top, BitVec.add_assoc]; rfl)) nil count l₄ h₄ (kept.high high)

@@ -75,15 +75,15 @@ theorem nested_store (pc : s.pc = btcdAMD64BuildWitnessProgramBase + 372)
     callCompare (f := f) (fs := tls) code.build.1 code.build.2.1 read write top nil kept.start
       kept.size count
   dsimp only at top₁ bp₁ g₁ l₁ h₁ x0 x3 x1
-  have frame₁ : Framed m (storeLE 8 m (frame sp) (btcdAMD64BuildWitnessProgramBase + 406)) (frame sp)
-      161 := within fun _ _ _ => rfl
+  have frame₁ : Framed m (storeLE 8 m (frame sp) (btcdAMD64BuildWitnessProgramBase + 406))
+      (frame sp) 161 := within fun _ _ _ => rfl
   have only : Framed m (storeLE 8 m (frame sp) (btcdAMD64BuildWitnessProgramBase + 406)) (frame sp)
       8 := by
     have := Framed.write (off := 0) (width := 8) (v := btcdAMD64BuildWitnessProgramBase + 406)
       (by decide) (fun _ _ _ => rfl : Framed m m (frame sp) 8)
     rwa [zero] at this
-  have link₁ : readLE (storeLE 8 m (frame sp) (btcdAMD64BuildWitnessProgramBase + 406)) (frame sp) 8 =
-      btcdAMD64BuildWitnessProgramBase + 406 := Scan.read_eight ..
+  have link₁ : readLE (storeLE 8 m (frame sp) (btcdAMD64BuildWitnessProgramBase + 406))
+      (frame sp) 8 = btcdAMD64BuildWitnessProgramBase + 406 := Scan.read_eight ..
   have big : max 8 sig.length = sig.length := max_eq_right wide
   obtain ⟨_, ⟨_, r₂, f₂, _, tls⟩, two, _, step, pc₂, top₂, bp₂, g₂, fs₂, l₂, h₂, rfl, same, -⟩ :=
     Execute.smallMemEqual (r := r₁) (f := f₁) (fs := tls) (a := ptr) (b := r 0) (n := sig.length)
@@ -126,7 +126,8 @@ theorem nested_store (pc : s.pc = btcdAMD64BuildWitnessProgramBase + 372)
       (script.field 1 _ (by omega)) ((outside.storeField 8 8 (by decide)).field 1 _ (by omega))
       (by
         intro i lt
-        have at_ := (frame₃.byte outside (i := 1 + i) (by omega)).trans (contents (1 + i) (by omega))
+        have at_ :=
+          (frame₃.byte outside (i := 1 + i) (by omega)).trans (contents (1 + i) (by omega))
         have same : redeem[i] = sig[1 + i] := by
           simp only [single, Nat.add_comm 1 i, List.getElem_cons_succ]
         rw [same, ← at_]

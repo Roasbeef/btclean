@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.EngineVerdict
 import BtcLean.Impl.ISA.X86.ModelGuarded
+import BtcLean.Impl.ISA.X86.ModelPush
 
 /-!
   # The example memory and the caller of btcd's NewEngine on x86-64
@@ -29,19 +30,26 @@ variable {body : TxBody} {i n depth : Nat} {input : TxIn} {sig pk : List UInt8}
   {hash : Bool} {f : Flags} {r : Nat → Word} {s t : State} {ctx : SpendContext}
   {g : Option ProgramWords}
 
-/-- The addresses of the four objects when NewEngine returns. The counter is known,
-and the caches are valid. -/
+/-- The addresses of the four objects when NewEngine returns. A witness program inside
+P2SH takes at most 11 more words of the arena. The caches are valid. -/
 theorem built_place (used : arena.used m = 0)
     (back : Built hash permissions live respond old fs vm pair main alt r f m script len size t g) :
     (vm = spot 0 ∧ pair = spot 55 ∧ main = spot 61 ∧ alt = spot 3070) ∧
-      arena.used t.mem = 6070 ∧ writerAssert.Cached permissions arena.heap t.mem := by
-  obtain ⟨before, via, -, last, -⟩ := back
+      (6070 ≤ arena.used t.mem ∧ arena.used t.mem ≤ 6081) ∧
+        writerAssert.Cached permissions arena.heap t.mem := by
+  obtain ⟨mid, before, via, rest, -, last, -⟩ := back
   obtain ⟨place, final, cached⟩ := stacks_place used via
-  exact ⟨place, (frozen_used (.single last)).trans final, cached_frozen (.single last) cached⟩
+  have same := frozen_used (.single last)
+  refine ⟨place, ?_⟩
+  rw [same]
+  rcases rest with rfl | ⟨_, _, _, _, _, few, push⟩
+  · exact ⟨by omega, cached_frozen (.single last) cached⟩
+  obtain ⟨count, cached⟩ := push_place push final (by decide) few
+  exact ⟨count, cached_frozen (.single last) cached⟩
 
 /-- The stack area and the goroutine when NewEngine returns. The inputs are all
 bytes that NewEngine keeps. -/
-theorem kept_frame (small : depth ≤ 2 ^ 40) (used : arena.used m = 6070)
+theorem kept_frame (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
     (guard : readLE m (thread + 16) 8 = 0) :
     GoFrame permissions arena.heap (seat depth) thread (Lasting live old) m m where
   held := seat_held small
@@ -67,7 +75,7 @@ theorem kept_frame (small : depth ≤ 2 ^ 40) (used : arena.used m = 6070)
   safe x mem := seat_safe used (lasting_low mem).2 (.inl (by have := (lasting_low mem).1; omega))
 
 /-- An object of NewEngine holds none of these inputs. -/
-theorem kept_owned (small : depth ≤ 2 ^ 40) (used : arena.used m = 6070)
+theorem kept_owned (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
     (low : 0x4000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x4000000 + 8 * 6070) :
     GoOwned permissions arena.heap (seat depth) (Lasting live old) a n m where
   read := interval (by omega) fun x _ up => show x.toNat < 2 ^ 47 by omega
@@ -83,7 +91,7 @@ theorem kept_owned (small : depth ≤ 2 ^ 40) (used : arena.used m = 6070)
     omega
 
 /-- When NewEngine returns, the loop of the example owns what it needs. -/
-theorem kept_arrival (small : depth ≤ 2 ^ 40) (used : arena.used m = 6070)
+theorem kept_arrival (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
     (guard : readLE m (thread + 16) 8 = 0) :
     Arrival permissions heap (seat depth) thread (Lasting live old) (spot 0) (spot 55) (spot 61)
       (spot 3070) m where
@@ -123,7 +131,7 @@ theorem engine_caller (l : Fits ctx.tx.body i input sig pk) (index : ctx.index =
     (left : Spend.Parses sig) (right : Spend.Parses pk)
     (paired : flags.witness = true → flags.p2sh = true)
     (empty : flags.witness = true → ctx.tx.inputWitness i = []) (small : depth ≤ 2 ^ 40)
-    (room : n ≤ 8 * (2 ^ 42 - 6070)) :
+    (room : n ≤ 8 * (2 ^ 42 - 6081)) :
     EngineCaller permissions live (Lasting live old) respond heap (seat depth) n
       (start ctx.tx.body i input sig pk) (registers flags i pk) f old 0 0x400000 (pk := pk)
       (entry l) flags ctx := by
@@ -171,11 +179,12 @@ theorem engine_caller (l : Fits ctx.tx.body i input sig pk) (index : ctx.index =
     area := ⟨rfl, (by decide : 64 ≤ 152)⟩
     later := fun vm pair main alt s _ ret => by
       obtain ⟨⟨rfl, rfl, rfl, rfl⟩, count, cached⟩ := built_place used ret
-      refine ⟨kept_arrival small count ((ret.data.kept _ _ ⟨guard_held.1, fun j lt =>
+      refine ⟨kept_arrival small count.1 ((ret.data.kept _ _ ⟨guard_held.1, fun j lt =>
         (guard_held.2 j lt).1⟩ fun j lt => (guard_held.2 j lt).2).trans
           (word_loaded l (field_mem (by simp [fields])))), ?_⟩
       rw [heap, GoHeap.guarded_room cached]
       change n ≤ 8 * (2 ^ 42 - arena.used s.mem)
-      rwa [count] }
+      have := count.2
+      omega }
 
 end BtcLean.Impl.ISA.X86.Model

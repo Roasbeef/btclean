@@ -56,7 +56,8 @@ structure PushCode (p : Permissions) (live : Word → Prop) (m : Memory) (sp : W
 
 /-- A loaded symbol is in place for the witness helper. -/
 private theorem fixed (deep : RedeemStack p live respond m r f sp fs)
-    (h : Loaded live sp heap base code access) : Fixed (roots live vm pair) sp heap base code access :=
+    (h : Loaded live sp heap base code access) :
+    Fixed (roots live vm pair) sp heap base code access :=
   ⟨h.1, h.2.1, h.2.2.1.mono fun _ mine => .inl (.inl mine),
     lowest_join (deep.free _ _ h.2.2.1 h.2.2.2) h.2.2.2⟩
 

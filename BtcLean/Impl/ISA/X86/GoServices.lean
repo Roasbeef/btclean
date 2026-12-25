@@ -75,8 +75,9 @@ def skip (top sp : Word) : Nat :=
 def lay (m : Memory) (a : Word) (bytes : List UInt8) : Memory := fun x =>
   if (x - a).toNat < bytes.length then (bytes.getD (x - a).toNat 0).toBitVec else m x
 
-/-- The reply to a call. The runtime appends one entry of 24 bytes to a list of
-two entries, and it doubles its capacity. -/
+/-- The reply to a call. For a longer array of bytes the runtime copies the old
+bytes, and the new array has no more room than requested. It appends one entry of 24
+bytes to a list of two entries, and it doubles its capacity. -/
 def next (A : GoBump writerAssert) (s : State) : State :=
   let m := s.mem
   let arg (a n : Nat) := ShaReply.argument m (s.regs a) (s.regs n)
@@ -106,7 +107,10 @@ def next (A : GoBump writerAssert) (s : State) : State :=
   else if s.pc = btcdAMD64ErrorsAsBase then
     ret s (bit (s.regs 0 = btcdAMD64ErrorITabBase)) 0 0 m
   else if s.pc = btcdAMD64GrowSliceBase then
-    ret s (A.top m) 3 4 (A.take m 96 fun i => m (s.regs 0 + word i))
+    if s.regs 6 = btcdAMD64ByteTypeBase then
+      new (s.regs 3).toNat fun i =>
+        if i < (s.regs 3 - s.regs 7).toNat then m (s.regs 0 + word i) else 0
+    else ret s (A.top m) 3 4 (A.take m 96 fun i => m (s.regs 0 + word i))
   else if s.pc = btcdAMD64ConcatString2Base then
     let left := (s.regs 1).toNat
     new (left + (s.regs 6).toNat) fun i =>

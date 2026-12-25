@@ -32,7 +32,7 @@ private theorem back (e : GoEnter p A.heap depth top base code I start s) :
     Back s (ret s a b c m) := ⟨rfl, rfl, rfl, e.run.low, e.run.high⟩
 
 private theorem grows (u : Usable p A) : PayToHash.Grows p (library A) A.heap depth := by
-  intro I start s e _ _ _ _ _ _ _ room
+  intro I start s e _ _ _ type _ _ _ room
   have spec := A.take_spec (C := writerAssert) (p := p) (m := s.mem) (n := 96)
     (sp := s.regs 4) (rs := [(s.regs 4 + 8, 40)]) u.1 u.2 room fun i => s.mem (s.regs 0 + word i)
   obtain ⟨lined, read, write, free, live, bytes, effect⟩ := spec
@@ -43,7 +43,7 @@ private theorem grows (u : Usable p A) : PayToHash.Grows p (library A) A.heap de
   dsimp only
   rw [e.run.pc]
   iterate 13 rw [ite_eq_right (by decide)]
-  rw [ite_eq_left rfl]
+  rw [ite_eq_left rfl, type, ite_eq_right (by decide)]
 
 private theorem concats (u : Usable p A) : PayToHash.Concats p (library A) A.heap depth := by
   intro I start s e _ _ _ room

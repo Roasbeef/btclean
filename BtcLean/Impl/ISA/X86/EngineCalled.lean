@@ -160,7 +160,7 @@ omit h in
 theorem separate (ret : Built hash p live respond old fs vm pair main alt r f m at_.script
     (word sig.length) at_.cap s g) : Separate vm pair main alt := by
   have data := ret.data
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, items, others, -⟩ := ret
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, items, others, -⟩ := ret
   have one : Span (roots live vm pair) vm 440 := data.engine.protectedSpan.mono fun _ => .inl
   have two : Span (roots live vm pair) pair 48 := data.array.protectedSpan
   have three : Span (withObject (roots live vm pair) main (24 * 1003)) main (24 * 1003) :=
@@ -297,7 +297,7 @@ private theorem engine_ready (ret : Built hash p live respond old fs vm pair mai
   have flagged : readLE s.mem vm 4 = Spend.flagWord flags := by
     rw [flag, h.mask]
     rfl
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, items, others, data⟩ := ret
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, items, others, data⟩ := ret
   exact {
     lined := ⟨data.engine.2.2.1, items.2.2.1, others.2.2.1⟩
     read := arrival.engine.read

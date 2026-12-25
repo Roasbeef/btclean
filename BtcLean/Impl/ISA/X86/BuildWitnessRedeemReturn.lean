@@ -283,7 +283,8 @@ theorem enter (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s.regs 4 =
         have := access.deep (off := 392) (by decide)
         rw [link]
         rwa [(lowest_at sp).1] at this) rfl
-  dsimp only at top base tg seg low high addr length keep back saved link₀ recv given slot count cap₀
+  dsimp only at top base tg seg low high addr length keep back saved link₀ recv given
+  dsimp only at slot count cap₀
   subst tls
   have same : (⟨btcdAMD64BuildWitnessProgramBase, s.regs, s.flags, s.mem, s.fsBase⟩ : State) = s :=
     by rw [← pc]
@@ -306,7 +307,8 @@ theorem enter (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s.regs 4 =
   have small : Framed heap u.mem (lowest sp) 384 := by
     rw [mem]
     exact slot_framed (by decide)
-  refine ⟨by rw [← same]; exact user, u, first.trans (two.tail step), heap, opening, ⟨pc', ⟨rsp, g₂.trans tg, fs₂, l₂.trans (low.trans lo), h₂.trans (high.trans hi)⟩, small,
+  refine ⟨by rw [← same]; exact user, u, first.trans (two.tail step), heap, opening, ⟨pc',
+    ⟨rsp, g₂.trans tg, fs₂, l₂.trans (low.trans lo), h₂.trans (high.trans hi)⟩, small,
     kept.after small⟩, no, ?_⟩
   rw [low_framed small _ _ safe, opening _ _ safe]
   exact marked

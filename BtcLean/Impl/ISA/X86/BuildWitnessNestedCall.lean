@@ -128,7 +128,8 @@ theorem At.asks (h : At 293 m sp vm ptr cap bp ra g fs sig s w)
         place.symm] at this
   obtain ⟨_, ⟨_, r₂, f₂, _, tls⟩, two, _, step, pc', rsp, -, g₂, fs₂, l₂, h₂, yes, rfl⟩ :=
     Program.isProgram (r := r₁) (f := f₁) (fs := tls) (bytes := t.data) (data := r 0) now₁.check
-      now₁.test ((textAway write now₁.test).storeField 8 8 (by decide)) (write.field 8 8 (by decide))
+      now₁.test ((textAway write now₁.test).storeField 8 8 (by decide))
+      (write.field 8 8 (by decide))
       top₁ (by simpa using read.field 0 8 (by decide)) (by rw [link₀]; decide) x0 (x3.trans size)
       (by rw [place]; exact access.script.field 1 _ (by omega)) cell
       (by
