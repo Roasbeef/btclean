@@ -53,7 +53,7 @@ structure ProgramSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   most : StaticWord p H S base mostAt 8 most
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start m heap : Memory} {data src value status w : Word} {C : ProgramCall}
+  {base start m heap : Memory} {data value status w : Word} {C : ProgramCall}
   {mine blocks : List (Word × Nat)} {k cap : Nat} {bytes : List UInt8}
   {u : State} {post : State → Prop}
 
@@ -188,7 +188,7 @@ theorem programRelease (world : ProgramSetting p H lib S base start C)
 
 /-- ExecuteWitnessScript has returned its verdict. -/
 theorem programReturn (world : ProgramSetting p H lib S base start C)
-    (pc : u.pc = programEntry + 838) (hold : Regs (C.ground src) u.regs)
+    (pc : u.pc = programEntry + 838) (hold : Regs C.live u.regs)
     (result : u.regs 10 = value)
     (script : HeapScript u.mem (C.sp + 152#64) data cap bytes) (small : bytes.length ≤ 32768)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.cells

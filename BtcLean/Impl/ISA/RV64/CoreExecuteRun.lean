@@ -65,14 +65,14 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {result : Except ScriptError (List (List UInt8))}
 
 /-- The version is not the one for tapscript. -/
-private theorem ExecuteSetting.notTapscript (world : ExecuteSetting p H lib S base start C) :
-    (C.version == 3#64) = false := by
-  rcases world.old with old | old <;> rw [old] <;> decide
+private theorem notTapscript (old : C.version = 0 ∨ C.version = 1) : C.version ≠ 3#64 := by
+  rcases old with old | old <;> rw [old] <;> decide
 
 /-- The script runs on the new stack, and the function returns. -/
 private theorem runs_items (world : ExecuteSetting p H lib S base start C)
     (runs : ItemsFit items →
       EvalRuns p H lib S base C.cell C.flags C.checker C.version C.code items cost result)
+    (old : C.version = 0 ∨ C.version = 1)
     (h : ExecuteStage H S base start C mine (k + cost) u.mem C.cells out cap rows)
     (same : stackItems rows = items) (short : ∀ row ∈ rows, row.bytes.length ≤ 520)
     (site : VerifySite C.main (executeEntry + 494) u)
@@ -89,13 +89,14 @@ private theorem runs_items (world : ExecuteSetting p H lib S base start C)
     obtain ⟨item, mem, gt⟩ := List.any_eq_true.mp long
     exact absurd (fit item mem) (by simpa using gt)
   rw [rule] at next
-  exact runItems world (runs fit) h same short site fun v out cap rows site value code left short
-    h => executeVerdict world h short site value code left next
+  exact runItems world (runs fit) old h same short site fun v out cap rows site value code left
+    short h => executeVerdict world h short site value code left next
 
 /-- The lengths are tested. A long item ends the function. -/
 private theorem tests_items (world : ExecuteSetting p H lib S base start C)
     (runs : ItemsFit items →
       EvalRuns p H lib S base C.cell C.flags C.checker C.version C.code items cost result)
+    (old : C.version = 0 ∨ C.version = 1)
     (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 2048)
     (block : out ≠ 0) (even : out.toNat % 8 = 0)
     (h : ExecuteCopy H S base start C mine (k + cost) u.mem out rows done [])
@@ -114,7 +115,7 @@ private theorem tests_items (world : ExecuteSetting p H lib S base start C)
   subst pc
   obtain ⟨⟨pcT, rT, mT⟩, path, pcE, regs, keep⟩ := checkStart linked fixed.room hold rfl
     (by omega) few (h.state.cells (32#64, 8, out) (by simp [ExecuteCall.opened]))
-    world.notTapscript
+    (notTapscript old)
   have h1 := ExecuteStage.of_copy fixed few block even some count h
   dsimp only at *
   rw [← keep] at h1
@@ -129,7 +130,7 @@ private theorem tests_items (world : ExecuteSetting p H lib S base start C)
   subst same'
   refine .code path ?_
   by_cases short : ∀ row ∈ done, row.bytes.length ≤ 520
-  · exact runs_items world runs h1 items' short ⟨pcE.trans (by
+  · exact runs_items world runs old h1 items' short ⟨pcE.trans (by
       rw [List.drop_zero, ite_eq_left short]), headRegs regs⟩ next
   · rw [List.drop_zero, ite_eq_right short] at pcE
     subst pcE
@@ -153,6 +154,7 @@ private theorem tests_items (world : ExecuteSetting p H lib S base start C)
 theorem executeScript (world : ExecuteSetting p H lib S base u.mem C)
     (runs : ItemsFit items →
       EvalRuns p H lib S base C.cell C.flags C.checker C.version C.code items cost result)
+    (old : C.version = 0 ∨ C.version = 1)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
     (entry : ExecuteEntry p H S base C src rows mine (k + cost + rows.length + 1) u)
     (next : ∀ v, ExecuteDone p H S base u.mem C mine k (spendValue (itemsRule items result))
@@ -170,13 +172,14 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem C)
   dsimp only at *
   subst pc
   obtain ⟨t, path, keep, cells, rest⟩ := executeEnter linked fixed.room top saved link seen r10 r11
-    r12 r13 r14 r15 r16 r17 few world.notTapscript
+    r12 r13 r14 r15 r16 r17 few
   have s1 := state.changes (rs := []) (os := enterSlots) fixed keep (by simp) (by decide) cells
   refine .code path ?_
   by_cases none : rows = []
   · subst none
     simp only [List.length_nil, ↓reduceIte] at rest
     obtain ⟨pcT, regs, r8⟩ := rest
+    rw [ite_eq_right (notTapscript old)] at pcT
     have stage : ExecuteStage H S base start C mine (k + cost) t.mem C.cells 0 0 [] := by
       refine ⟨(s1.fewer (k := k + cost) (j := 1)).forget fun v mem => List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem)), ⟨cells (32#64, 8, 0) (by simp), ?_,
@@ -191,7 +194,8 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem C)
     subst pcT
     obtain ⟨w, path, pcW, regs, same'⟩ := checkEmpty linked fixed.room regs r8
       (cells (32#64, 8, 0) (by simp))
-    exact .code path (runs_items world runs (same'.symm ▸ stage) same (by simp) ⟨pcW, regs⟩ next)
+    exact .code path (runs_items world runs old (same'.symm ▸ stage) same (by simp) ⟨pcW, regs⟩
+      next)
   · have pos := List.length_pos_iff.mpr none
     simp only [show rows.length ≠ 0 by omega, ↓reduceIte] at rest
     obtain ⟨pcT, link, r10, regs⟩ := rest
@@ -226,6 +230,6 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem C)
       exact List.forall_mem_cons.mpr ⟨cells.1, List.forall_mem_cons.mpr ⟨cells.2, s3.cells⟩⟩
     refine .code path (copyRows fixed world.linked input newEven (by simp) pos copy
       ⟨pcW, by rw [ExecuteCall.turn, zero, zero]; exact regs⟩ fun x copies site count h => ?_)
-    exact tests_items world runs none count few some newEven h same site next
+    exact tests_items world runs old none count few some newEven h same site next
 
 end BtcLean.Impl.ISA.RV64.CoreWitness
