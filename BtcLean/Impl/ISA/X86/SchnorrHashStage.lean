@@ -202,7 +202,8 @@ theorem At.spillDirect (h : At sp fs m l g bytes k off t) (env : Env routine p s
     (room : k + 32 < 2 ^ 64) (user : (routine.base + back).toNat < 2 ^ 47 := by decide) :
     Served p (library p) post t := by
   have clear := source.2.clear (os := working) (by decide)
-  have all := h.mem.trans (spots_mono change (qs := working) fun _ mem => List.mem_append_left _ mem)
+  have all := h.mem.trans
+    (spots_mono change (qs := working) fun _ mem => List.mem_append_left _ mem)
   exact h.fed env run change (fun _ mem => List.mem_append_left _ mem) (by decide) Changes.refl
     ((all.argument clear).trans val) source.1
     (clear (sp + ctxAt, 104) (by simp [spots, working, writing]))
@@ -279,7 +280,8 @@ scoped macro "x86_open " h:ident env:ident t:ident " as " r:ident f:ident mem:id
 
 /-- Close a goal about the callee-saved registers from the ones before the
 block. The facts rewrite the changed ones. -/
-scoped macro "x86_kept " kept:ident " with " "[" facts:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
+scoped macro "x86_kept " kept:ident " with " "["
+    facts:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic|
     (refine Eval.WitnessHash.saved_all.mpr ?_
      have live := Eval.WitnessHash.saved_all.mp $kept

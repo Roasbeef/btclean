@@ -184,7 +184,8 @@ theorem Stage.write (h : Stage R sp fs m rs c g bytes off t) (w : Writer R p sp 
     (next : ∀ v, Stage R sp fs m rs c g' (bytes ++ input) back v →
       Changes (spent sp c) tmp v.mem → Served p (library p) post v) :
     Served p (library p) post t :=
-  h.toPoint.write w run (temps.mono sub) (h.data.changes temps gap) arg read apart low fits user next
+  h.toPoint.write w run (temps.mono sub) (h.data.changes temps gap) arg read apart low fits user
+    next
 
 /-- A call to the output serializer appends the encoded output. -/
 theorem Stage.output {row data : Word} {out : TxOut} {os : List (Word × Nat)}

@@ -150,7 +150,8 @@ theorem single (env : Env routine p sp m)
       have env3 := env2.after pt.mem (cache_own env own)
       have given3 := given2.refill pt.mem (exec_clear given.area) fun _ =>
         .inr ⟨full, val.trans hash.symm⟩
-      have data3 := h2.data.changes pt.mem (cache_clear given.area ctxAt 104 (by decide) (by decide))
+      have data3 := h2.data.changes pt.mem
+        (cache_clear given.area ctxAt 104 (by decide) (by decide))
       have ctx3 := (pt.mem.read (cache_clear given.area 8#64 8 (by decide) (by decide))).trans
         (h2.slot.trans ctx)
       have at3 : At sp fs u.mem u.mem _ bytes k 1259#64 u :=
