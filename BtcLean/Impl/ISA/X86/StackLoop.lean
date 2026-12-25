@@ -65,8 +65,8 @@ theorem shuffle_leaves (err : (Nat → Word) → Word) (r : List Item → Option
         s.mem →
       ScriptStack.Holds s.mem (j.pl.vm + 288) j.pl.main 1003 items →
       j.H.charge 24 ≤ j.H.room s.mem →
-      Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 4) j.pl.vm j.pl.main n (j.H.charge 24)
-        s.mem (err t.regs) t.mem (r items)) s) :
+      Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 4) j.pl.vm j.pl.main n
+        (j.H.charge 24) s.mem (err t.regs) t.mem (r items)) s) :
     Leaves j lib base args op err := by
   rintro v s rfl e
   obtain ⟨items, o⟩ := e.opened (text v _ e.given.extra) fits
@@ -79,8 +79,8 @@ theorem shuffle_leaves (err : (Nat → Word) → Word) (r : List Item → Option
 section
 
 variable (code : ∀ (v : Visit) m, j.extra v.I m → MethodCode j.p lib j.H d v.I m)
-  (deep : 280 + d ≤ j.need ∧ 344 ≤ j.need) (fee : j.H.charge 24 ≤ j.fee) (mem : op ∈ shuffles) (some' : 0 < n)
-  (few : n ≤ 3)
+  (deep : 280 + d ≤ j.need ∧ 344 ≤ j.need) (fee : j.H.charge 24 ≤ j.fee) (mem : op ∈ shuffles)
+  (some' : 0 < n) (few : n ≤ 3)
 include code deep fee mem some' few
 
 /-- DropN for an opcode that removes `n` items. -/
@@ -142,7 +142,8 @@ end
 /-- The five methods with a number do what the rules of their eleven opcodes
 say. -/
 theorem methods_run (code : ∀ (v : Visit) m, j.extra v.I m → MethodCode j.p lib j.H d v.I m)
-    (deep : 280 + d ≤ j.need ∧ 344 ≤ j.need) (fee : j.H.charge 24 ≤ j.fee) (op : UInt8) (n off : Nat) (fn : Word)
+    (deep : 280 + d ≤ j.need ∧ 344 ≤ j.need) (fee : j.H.charge 24 ≤ j.fee) (op : UInt8)
+    (n off : Nat) (fn : Word)
     (site : (op.toNat, n, off, fn) ∈ stackSites) : Handles j lib fn (stackArgs n) op := by
   have rules := StackMoves.shuffle_methods Item.bytes
   simp only [stackSites, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at site

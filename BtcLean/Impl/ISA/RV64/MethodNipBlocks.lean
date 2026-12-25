@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.StackMoves
 import BtcLean.Impl.ISA.StackWords
 import BtcLean.Impl.ISA.RV64.MethodBody
+import BtcLean.Impl.ISA.RV64.MethodBox
 import BtcLean.Impl.ISA.RV64.MethodNeeds
 
 /-!
