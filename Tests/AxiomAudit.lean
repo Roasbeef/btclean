@@ -19653,5 +19653,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Interpreter.stackMemory_linked
 #assert_axioms BtcLean.Impl.ISA.X86.Interpreter.stackMemory_helpers
 #assert_axioms BtcLean.Impl.ISA.X86.Interpreter.stackMemory_table
+#assert_axioms BtcLean.Impl.ISA.RV64.Loop.execute_legacy
+#assert_axioms BtcLean.Impl.ISA.RV64.Loop.execute_scriptHash
+#assert_axioms BtcLean.Impl.ISA.RV64.Loop.execute_runs
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_scriptHash
+#assert_axioms BtcLean.Impl.ISA.RV64.Loop.LoopNeeds.accepts
+#assert_axioms BtcLean.Impl.ISA.RV64.Loop.LoopNeeds.verifies
 
 end Tests.AxiomAudit
