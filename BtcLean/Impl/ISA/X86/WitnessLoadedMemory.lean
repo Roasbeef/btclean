@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.Core.WitnessLoader
-import BtcLean.Impl.ISA.X86.ScriptHashLoadedFree
+import BtcLean.Impl.ISA.X86.ThrowLoaded
 import BtcLean.Impl.ISA.X86.WitnessCode
 
 /-!
@@ -8,7 +8,8 @@ import BtcLean.Impl.ISA.X86.WitnessCode
   The loader of the P2SH proofs has a checker without prepared hashes and a
   witness of which only the emptiness is known. This module puts the checker,
   the prepared hashes and the items of the shared witness loader at free
-  addresses. It also adds the functions for witness programs.
+  addresses. It also adds the functions for witness programs and the parts of
+  an exception for a number that is too long.
 
   Checked claims:
   * The loader and its helper parts leave these addresses free.
@@ -42,11 +43,11 @@ def codeParts : List Segment :=
     .image Witness.Code.resize.base Witness.Code.resize.image,
     .image Witness.Code.anchor.base Witness.Code.anchor.image]
 
-/-- The caller's memory with the transaction, the witness and the six
-functions. -/
+/-- The caller's memory with the transaction, the witness, the six functions
+and the parts of an exception. -/
 def witnessed (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)) : Memory :=
-  Segment.loadWith (Segment.loadWith (Core.Legacy.image body i coin) codeParts)
-    (dataParts coreAMD64TransactionCheckerSlot body i coin items)
+  thrown (Segment.loadWith (Segment.loadWith (Core.Legacy.image body i coin) codeParts)
+    (dataParts coreAMD64TransactionCheckerSlot body i coin items))
 
 /-- The functions do not overlap. -/
 private theorem codeOrdered : Segment.ordered 0 codeParts = true := by decide +kernel
@@ -54,6 +55,12 @@ private theorem codeOrdered : Segment.ordered 0 codeParts = true := by decide +k
 /-- The addresses of the six functions and of the data. -/
 def freeRanges : List (Nat × Nat) :=
   (0x3600000, 0x4000000) :: codeParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
+
+/-- The parts of an exception lie elsewhere. -/
+private theorem codesApart : ∀ s ∈ throwParts, ∀ c ∈ codeParts,
+    s.start.toNat + s.size ≤ c.start.toNat ∨
+      (c.start.toNat + c.size ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 2 ^ 63) := by
+  decide +kernel
 
 /-- They are free. -/
 private theorem isFree : Free freeRanges := by decide +kernel
@@ -76,8 +83,9 @@ theorem dataInstalled (small : pk.length ≤ 10000) (limits : WitnessLimits item
   intro s mem j lt
   have place := dataPlace limits s mem
   have at_ := byteAt (by omega) lt
-  exact (free small (r := (0x3600000, 0x4000000)) List.mem_cons_self (by omega)
-    (by omega)).trans (Segment.installedWith (dataOrdered limits) mem j lt)
+  exact ((free small (r := (0x3600000, 0x4000000)) List.mem_cons_self (by omega)
+    (by omega)).trans (thrown_kept (.inr (by omega)))).trans
+      (Segment.installedWith (dataOrdered limits) mem j lt)
 
 /-- So are the functions for witness programs. -/
 theorem witnessCode (small : pk.length ≤ 10000) (limits : WitnessLimits items) :
@@ -90,10 +98,17 @@ theorem witnessCode (small : pk.length ≤ 10000) (limits : WitnessLimits items)
     have high := low _ listed
     have at_ := byteAt (by omega) (s := Segment.image k.base k.image) lt
     refine (free small (List.mem_cons_of_mem _ (List.mem_map_of_mem listed)) ?_ ?_).trans
-      ((Segment.outsideWith fun s mem => ?_).trans
-        (Segment.installedWith codeOrdered listed j lt))
+      ((Segment.outsideWith fun s mem => ?_).trans ((Segment.outsideWith fun s mem => ?_).trans
+        (Segment.installedWith codeOrdered listed j lt)))
     · exact (Nat.le_add_right _ _).trans at_.ge
     · exact at_.trans_lt (Nat.add_lt_add_left lt _)
+    · have place := codesApart s mem _ listed
+      change _ ≤ (k.base + word j - s.start).toNat
+      change (k.base + word j).toNat = k.base.toNat + j at at_
+      change _ ∨ (k.base.toNat + k.image.size ≤ _ ∧ _) at place
+      change j < k.image.size at lt
+      rw [BitVec.toNat_sub, at_]
+      omega
     · have place := dataPlace limits s mem
       change _ ≤ (k.base + word j - s.start).toNat
       change (k.base + word j).toNat = k.base.toNat + j at at_
@@ -107,8 +122,10 @@ theorem witnessedKeeps (limits : WitnessLimits items) :
     Keeps Core.Legacy.region (Core.Legacy.image body i coin)
       (carried (witnessed body i coin items)) := by
   intro a inside
-  refine (carriedKeeps a inside).trans ((Segment.outsideWith fun s mem => ?_).trans
-    (Segment.outsideWith fun s mem => ?_))
+  refine (carriedKeeps a inside).trans ((thrown_kept ?_).trans
+    ((Segment.outsideWith fun s mem => ?_).trans (Segment.outsideWith fun s mem => ?_)))
+  · unfold Core.Legacy.region at inside
+    omega
   all_goals
     unfold Core.Legacy.region at inside
     rw [BitVec.toNat_sub]

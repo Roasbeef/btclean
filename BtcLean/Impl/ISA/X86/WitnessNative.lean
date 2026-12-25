@@ -41,7 +41,7 @@ theorem verifyNative (services : Services p H lib S base encode pair)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (active : flags.witness = true)
     (entry : VerifyEntry p H S base fs R mine (k + runRequests (need + 1) (23 * 2) n first) u)
-    (unlock : Runnable .base flags ctx first R.sigCode [])
+    (unlock : Runnable (Throws p H lib S base) .base flags ctx first R.sigCode [])
     (bound : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
       .ok stack → stack.length ≤ n) (few : n ≤ 1000)
     (some : Script.witnessProgram? R.lockCode = some (version, program))

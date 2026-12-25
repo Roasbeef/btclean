@@ -30,11 +30,11 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 script accepts. If the unlocking script only pushes data, EvalScript has to
 run the redeem script like the reference with `need` storage requests. It is
 not a witness program. -/
-def RedeemRuns (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt8) (need : Nat) :
-    Prop :=
+def RedeemRuns (long : Prop) (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt8)
+    (need : Nat) : Prop :=
   ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) sig lock =
       .ok (code :: rest) →
-    (Script.isPushOnly sig = true → Runnable .base flags ctx need code rest) ∧
+    (Script.isPushOnly sig = true → Runnable long .base flags ctx need code rest) ∧
       (flags.witness = true → Script.witnessProgram? code = none)
 
 /-- The storage requests that suffice for a spend. The unlocking script needs
@@ -48,10 +48,10 @@ theorem verifyScriptHash (services : Services p H lib S base encode pair)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (entry : VerifyEntry p H S base fs R mine (k + spendRequests first n need) u)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
-    (runs : Runnable .base flags ctx first R.sigCode [])
+    (runs : Runnable (Throws p H lib S base) .base flags ctx first R.sigCode [])
     (bound : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
       .ok stack → stack.length ≤ n) (few : n ≤ 1000)
-    (redeem : RedeemRuns flags ctx R.sigCode R.lockCode need)
+    (redeem : RedeemRuns (Throws p H lib S base) flags ctx R.sigCode R.lockCode need)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →

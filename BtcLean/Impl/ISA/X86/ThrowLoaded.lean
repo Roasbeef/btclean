@@ -63,6 +63,13 @@ private theorem throwFree : Free throwRanges := by decide +kernel
 private theorem throwPlace : ∀ s ∈ throwParts,
     0x2a000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x2400000 := by decide +kernel
 
+/-- Bytes below the parts and bytes from the transaction on stay. -/
+theorem thrown_kept (away : a.toNat < 0x2a000 ∨ 0x2400000 ≤ a.toNat) : thrown m a = m a :=
+  Segment.outsideWith fun s mem => by
+    have place := throwPlace s mem
+    rw [BitVec.toNat_sub]
+    omega
+
 /-- Each part is in memory after the loader has run. -/
 private theorem part (small : pk.length ≤ 10000) (listed : Segment.image a image ∈ throwParts) :
     Mapped a image (memory (carried (thrown m)) empty sig pk) := by

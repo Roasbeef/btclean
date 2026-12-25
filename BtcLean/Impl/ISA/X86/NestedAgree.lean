@@ -125,7 +125,8 @@ theorem agree_nestedScriptHash (services : Services p H lib S base encode pair)
     (entry : VerifyEntry p H S base fs R mine
       (k + scriptRequests (need + (tx.inputWitness i).length + 1 + 50) 3 (tokens.length + 1)) u)
     (size : program.length = 32) (count : (tx.inputWitness i).length ≤ 1101)
-    (known : Witness.ScriptRuns flags (inputSpend coins i tx) (tx.inputWitness i) program need)
+    (known : Witness.ScriptRuns (Throws p H lib S base) flags (inputSpend coins i tx)
+      (tx.inputWitness i) program need)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
