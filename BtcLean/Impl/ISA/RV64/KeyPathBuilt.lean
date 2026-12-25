@@ -29,8 +29,8 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {live I J K : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {m k : Memory} {r : Nat → Word} {depth below e fee most i n : Nat}
-  {old ra wit vm pair main alt q len cap : Word} {witness : List (List UInt8)} {sig key : List UInt8}
-  {flags : Script.Flags} {ctx : SpendContext} {s : State}
+  {old ra wit vm pair main alt q len cap : Word} {witness : List (List UInt8)}
+  {sig key : List UInt8} {flags : Script.Flags} {ctx : SpendContext} {s : State}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i n 0}
 
 /-- The witness has one item, or it has two and an annex. -/

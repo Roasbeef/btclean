@@ -83,8 +83,8 @@ theorem BuiltWith.arguments
       Scan.read_eight]
   intro k
   fin_cases k <;>
-  · simp (disch := decide) only [word, data.bytes.read, programEngineWith, withOutputs, programModel,
-      txCopy,
+  · simp (disch := decide) only [word, data.bytes.read, programEngineWith, withOutputs,
+      programModel, txCopy,
       List.foldl_cons, List.foldl_nil, DisjointRead.read_field, Scan.read_eight, Nat.reduceMul,
       Nat.reduceAdd, BitVec.ofNat_eq_ofNat, BitVec.reduceAdd]
 

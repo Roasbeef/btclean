@@ -232,14 +232,6 @@ var wireSymbols = []image{
 	{wire + "WriteTxOut.deferwrap1", "WriteTxOutDefer"},
 }
 
-// OP_IF and OP_NOTIF pop their argument with popIfBool, which also checks the
-// MINIMALIF rule. dispatchOpcode contains the code of OP_ELSE and OP_ENDIF.
-var conditionalSymbols = []image{
-	{script + "opcodeIf", "OpIf"},
-	{script + "opcodeNotIf", "OpNotIf"},
-	{script + "popIfBool", "PopIfBool"},
-}
-
 // The numeric, hash and timelock opcodes each have a handler of their own.
 // dispatchOpcode contains the code of the opcodes that only push a constant,
 // do nothing or fail.
@@ -1329,10 +1321,6 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 			dst, suffix = writers, name
 			break
 		}
-		if name, ok := lookup(conditionalSymbols, symbol); ok {
-			dst, suffix = conditional, name
-			break
-		}
 		if name, ok := lookup(handlerSymbols, symbol); ok {
 			dst, suffix = handler, name
 			break
@@ -1853,26 +1841,12 @@ namespace BtcLean.Impl.ISA.SpendImages
 
 namespace BtcLean.Impl.ISA.SpendImages
 `)
--/
-
-namespace BtcLean.Impl.ISA.SpendImages
-`)
 	writers.WriteString(`/-!
   # Linked btcd buffer returns of the wire writers
 
   Verification/ISA extracts the deferred functions of WriteVarBytes and
   WriteTxOut from the two pinned btcd binaries. Each one offers the buffer of
   its writer to the channel binarySerializer.
--/
-
-namespace BtcLean.Impl.ISA.SpendImages
-`)
-	conditional.WriteString(`/-!
-  # Linked btcd conditional opcodes
-
-  Verification/ISA extracts the functions that open a conditional from the two
-  pinned btcd binaries. dispatchOpcode reaches the concatenation of four
-  strings through a second trampoline on RV64.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
@@ -2108,7 +2082,6 @@ set_option maxRecDepth 65536
 	saved.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	multisig.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	writers.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
-	conditional.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	program.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	sigAdd.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	opcodes.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")

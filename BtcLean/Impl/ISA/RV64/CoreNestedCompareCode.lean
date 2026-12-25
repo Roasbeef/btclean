@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.Core.Storage
 import BtcLean.Impl.ISA.RV64.CoreNestedCode
 import BtcLean.Impl.ISA.RV64.CoreScriptHashObject
-import BtcLean.Impl.ISA.Slices
 import BtcLean.Impl.ISA.RV64.CoreVectorRelease
+import BtcLean.Impl.ISA.Slices
 
 /-!
   # The comparison with the push of the redeem script on RV64

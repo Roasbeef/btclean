@@ -72,7 +72,8 @@ theorem ReadyWith.finishLookup
     (look : LookupInput p live sp m r n rows row method)
     (program : readLE model (vm + 392) 8 ≠ 0) (cache : r 17 ≠ 0)
     (env : Setup p live sp m) (support : StackSetup p live sp m)
-    (src : Transaction p live sp (r 13)) (free : StackClear live sp) (engine : Clear sp vm 440) (array : Clear sp pair 48)
+    (src : Transaction p live sp (r 13)) (free : StackClear live sp) (engine : Clear sp vm 440)
+    (array : Clear sp pair 48)
     (fetch : Loaded live sp m btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut
       (TextAccess p btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut.size))
     (read : Span p.readable (lookup sp) 168) (write : Span p.writable (lookup sp) 168)
@@ -176,7 +177,8 @@ theorem ReadyWith.finishLookup
       (link := btcdRV64NewEngineBase + 1642) code4.1 code4.2.1 read low sp4
       ((keep' 120 (by decide)).trans asked.table) ((keep' 112 (by decide)).trans asked.offset)
       ((keep' 96 (by decide)).trans (asked.saved.2.trans ((keep 96 (by decide)).trans spill.count)))
-      link4 (by decide) env.flag ready4.disabled ⟨lined, entry_span storage.2.1 inside⟩ (miss (old code4.2.2.1))
+      link4 (by decide) env.flag ready4.disabled ⟨lined, entry_span storage.2.1 inside⟩
+      (miss (old code4.2.2.1))
       ⟨by simpa only [zero] using miss (hold 0 (by decide)), miss (hold 96 (by decide))⟩
   dsimp only at pc5 sp5 g5 a10' a11' a12' mem5
   subst pc5 mem5

@@ -133,8 +133,8 @@ theorem agree_taprootFetched {coins : List Coin} {tx : Tx} {input : TxIn} {coin 
   have regs : s.regs 2 = old + 200 ∧ s.regs 27 = r 27 ∧ s.regs 10 = vm := by
     obtain ⟨-, -, -, -, -, -, -, -, ⟨-, sp, g, ptr, -⟩, -⟩ := ret
     exact ⟨sp.trans h.top, g, ptr⟩
-  exact ⟨vm, pair, main, alt, q, s, ret, (agree_executeKey (t := invoke s ra) opened ordered selected
-    spent left right held h.shape h.rules.2.1 h.rules.2.2 h.even.2 room rfl rfl regs.1 regs.2.1
+  exact ⟨vm, pair, main, alt, q, s, ret, (agree_executeKey (t := invoke s ra) opened ordered
+    selected spent left right held h.shape h.rules.2.1 h.rules.2.2 h.even.2 room rfl rfl regs.1 regs.2.1
     regs.2.2 rfl).mono fun t done => ⟨done.1, done.2.1, done.2.2.2.1⟩⟩
 
 end BtcLean.Impl.ISA.RV64.WitnessKeyPath
