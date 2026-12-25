@@ -94,12 +94,13 @@ theorem growStart (ses : Session p H lib S base cell) (linked : Linked p base)
   have entry : (⟨growEntry + 0, u.regs, u.mem⟩ : State) = u := by
     rw [show growEntry + 0 = u.pc from (BitVec.add_zero _).trans h.call.pc.symm]
   rw [entry] at path
-  refine .code path (createAligned ses frame (by decide)
+  refine .code path (createGranted ses frame (by decide)
     ⟨pc, rfl, link, hold.all.1, fun _ _ => rfl⟩ (by decide) work1 trail1 growRange_low arg
-    (by omega) (by unfold heapLimit; omega) fun v site some even keep2 work2 trail2 => ?_)
+    (by omega) (by unfold heapLimit; omega) fun v site effect work2 trail2 => ?_)
   have own := grow_slots frame work1 8#64 104 (by decide) (callRange_far _ _ (by decide))
   exact next v site.pc (hold.returned site) ((site.kept 23 (by simp [saved])).trans r23)
-    ((site.kept 24 (by simp [saved])).trans r24) some (by omega) work2 trail2
-    (words.keeps keep2 own.1 own.2 (by simp [growSaved]))
+    ((site.kept 24 (by simp [saved])).trans r24) effect.nonzero
+    (by have := effect.aligned; omega) work2 trail2
+    (words.keeps effect.keeps own.1 own.2 (by simp [growSaved]))
 
 end BtcLean.Impl.ISA.RV64.CoreEval

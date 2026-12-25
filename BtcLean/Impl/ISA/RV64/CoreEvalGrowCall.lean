@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.Core.StackRows
-import BtcLean.Impl.ISA.RV64.CoreAlignedStorage
+import BtcLean.Impl.ISA.RV64.CoreGrantStorage
 import BtcLean.Impl.ISA.RV64.CoreEvalGrowMove
 
 /-!

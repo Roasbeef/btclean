@@ -25,7 +25,8 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- The state after the growing insertion. -/
 theorem Stage.regrown (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine j m n old room last out cap rows temp)
-    (evenA : array.toNat % 8 = 0) (trail : HeapTrail H (growRanges (E.sp - 112#64) E.vec out cap) m heap
+    (evenA : array.toNat % 8 = 0) (trail : HeapTrail H (growRanges (E.sp - 112#64) E.vec out cap) m
+      heap
       (scriptBlocks a c ++ [(array, 24 * grown rows.length)]))
     (work : HeapWork H S base heap (stackBlocks array (grown rows.length)
       (rows ++ [⟨a, c, bytes⟩]) ++ (scriptBlocks old room ++ (temp ++ mine))) k)
@@ -129,7 +130,8 @@ theorem Stage.grow (fixed : EvalFixed p H lib S base start cell E)
       apart := fixed.apart.mono frameLow
       short := short }
   refine growStack (mine := scriptBlocks old room ++ (temp ++ mine)) fixed.ses fixed.linked
-    fixed.third fixed.most fixed.span innerFrame request (h.work.perm ?_) fun v array a site evenA trail work stack =>
+    fixed.third fixed.most fixed.span innerFrame request (h.work.perm ?_) fun v array a site evenA
+      trail work stack =>
       next v array a (eq ▸ site) trail.keeps (h.regrown fixed evenA trail work stack short)
   simp only [stageBlocks, List.append_assoc]
   exact List.perm_append_comm_assoc _ _ _

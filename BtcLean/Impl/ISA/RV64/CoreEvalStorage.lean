@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.CoreVectorStorage
 import BtcLean.Impl.ISA.RV64.CoreEvalSite
+import BtcLean.Impl.ISA.RV64.CoreGrantStorage
 import BtcLean.Impl.ISA.RV64.CoreTransfer
 
 /-!
@@ -33,21 +33,21 @@ private theorem low : callRange E.sp = (E.sp + 18446744073709547520#64, 4096) :=
 private theorem low_gap : ∀ o ∈ [((18446744073709547520#64 : Word), 4096)], ∀ z ∈ stageSlots,
     SlotsApart o z := by decide
 
-/-- A request from the body. -/
-theorem Stage.create (fixed : EvalFixed p H lib S base start cell E)
+/-- A request from the body, with all facts about the new block. -/
+theorem Stage.ask (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows temp)
     (call : Calling E.sp g m (HeapService.new).base back u)
     (even : back.toNat % 2 = 0) (count : u.regs 10 = word j) (pos : 0 < j) (limit : j ≤ heapLimit)
-    (next : ∀ v, CallSite E.sp g back v → v.regs 10 ≠ 0 →
-      H.Keeps [callRange E.sp] u.mem v.mem →
+    (next : ∀ v, CallSite E.sp g back v →
+      H.Grant [callRange E.sp] u.mem v.mem j (v.regs 10) →
       Stage H S base start E mine k v.mem n old room last out cap rows ((v.regs 10, j) :: temp) →
       Served p lib post v) : Served p lib post u := by
   obtain ⟨news, trail, own⟩ := h.trail
-  refine createBlock fixed.ses fixed.frame (by decide) call even h.work trail
+  refine createGranted fixed.ses fixed.frame (by decide) call even h.work trail
     ⟨E.range, List.mem_cons_self, E.slot _ _ (by decide)⟩ count pos limit
-    fun v site some keep work trail => next v site some keep ?_
+    fun v site effect work trail => next v site effect ?_
   have away := h.away (fixed.frame.slot 18446744073709547520#64 4096 (by decide))
-  refine h.after fixed keep (spots_apart (os := [(18446744073709547520#64, 4096)]) low_gap)
+  refine h.after fixed effect.keeps (spots_apart (os := [(18446744073709547520#64, 4096)]) low_gap)
     (List.forall_mem_singleton.mpr (fixed.apart.mono (E.slot _ _ (by decide))))
     (List.forall_mem_singleton.mpr away.1)
     (List.forall_mem_singleton.mpr fun b mem => away.2 b (mem_stageBlocks mem))
@@ -61,6 +61,17 @@ theorem Stage.create (fixed : EvalFixed p H lib S base start cell E)
     · exact .inr (own b (.inr (.inl mem)))
     · exact .inl mem
     · exact .inr (own b (.inr (.inr mem)))
+
+/-- A request from the body. -/
+theorem Stage.create (fixed : EvalFixed p H lib S base start cell E)
+    (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows temp)
+    (call : Calling E.sp g m (HeapService.new).base back u)
+    (even : back.toNat % 2 = 0) (count : u.regs 10 = word j) (pos : 0 < j) (limit : j ≤ heapLimit)
+    (next : ∀ v, CallSite E.sp g back v → v.regs 10 ≠ 0 →
+      H.Keeps [callRange E.sp] u.mem v.mem →
+      Stage H S base start E mine k v.mem n old room last out cap rows ((v.regs 10, j) :: temp) →
+      Served p lib post v) : Served p lib post u :=
+  h.ask fixed call even count pos limit fun v site effect => next v site effect.nonzero effect.keeps
 
 /-- The sized delete from the body. -/
 theorem Stage.destroy (fixed : EvalFixed p H lib S base start cell E)
