@@ -24,6 +24,7 @@ open BtcLean.Impl.ISA.Tokenizer (record word)
 open BtcLean.Script (SpendContext)
 
 variable {j : Job} {lib : Library} {f : Fees} {ctx : SpendContext} {F : Nat}
+  {mark : Word}
 
 /-- The addresses in the four lists are the addresses in the table of the
 dispatcher. The three opcodes that remain are the VERIFY forms. -/
@@ -35,7 +36,8 @@ private theorem sites_split : ∀ e ∈ opcodeSites,
 
 /-- Every obligation of the loop holds. -/
 theorem obligations (image : ∀ I m, j.extra I m → LoopImage j.p I m)
-    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m) (r : Runtime j.p lib j.H f)
+    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark)
+    (r : Runtime j.p lib j.H f)
     (user : Canonical j.p) (P : Prices j f) (base : j.ctx.sigVersion = .base)
     (checker : j.ctx.checker = ctx.signatureChecker none none)
     (list : j.pl.count < 2 ^ 63 ∧ (j.pl.table + word (24 * j.pl.index)).toNat % 8 = 0)

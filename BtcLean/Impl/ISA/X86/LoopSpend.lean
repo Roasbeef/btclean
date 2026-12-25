@@ -26,9 +26,9 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SignatureChecker SpendContext)
 
 /-- The engine at `vm` runs the spend `ctx` under the legacy rules, without a
-signature cache. -/
+signature cache. The mark is 1 for a P2SH input. -/
 structure SpendGiven (p : Permissions) (ctx : SpendContext) (vm : Word) (I : Word → Prop)
-    (m : Memory) : Prop where
+    (m : Memory) (mark : Word := 0) : Prop where
   /-- The transaction can be read, and it does not change. -/
   tx : Spans (Seen p I) m (vm + 8)
   /-- Its parts are aligned. -/
@@ -43,17 +43,18 @@ structure SpendGiven (p : Permissions) (ctx : SpendContext) (vm : Word) (I : Wor
   index : readLE m (vm + 72) 8 = word ctx.index ∧ ctx.index < Spend.TxRead.count m (vm + 16)
   /-- The version is zero. -/
   version : readLE m (vm + 80) 2 = 0
-  /-- The engine does not run a P2SH input. -/
-  mark : readLE m (vm + 82) 1 = 0
+  /-- The engine knows whether this is a P2SH input. -/
+  mark : readLE m (vm + 82) 1 = mark
   /-- The signature cache is nil. -/
   cache : readLE m (vm + 88) 8 = 0
 
 variable {p : Permissions} {ctx : SpendContext} {vm : Word} {I J : Word → Prop}
   {m heap : Memory} {lib : Library} {H : GoHeap} {f : Fees} {checker : SignatureChecker}
+  {mark : Word}
 
 /-- The facts depend only on the inputs, and more inputs do no harm. -/
-theorem SpendGiven.steady (h : SpendGiven p ctx vm I m)
-    (same : ∀ x, I x → J x ∧ heap x = m x) : SpendGiven p ctx vm J heap := by
+theorem SpendGiven.steady (h : SpendGiven p ctx vm I m mark)
+    (same : ∀ x, I x → J x ∧ heap x = m x) : SpendGiven p ctx vm J heap mark := by
   have byte : ∀ x, Seen p I x → heap x = m x := fun x s => (same x s.2).2
   have field (off n : Nat) (fits : off + n ≤ 24) :
       readLE heap (vm + 72 + word off) n = readLE m (vm + 72 + word off) n :=
@@ -85,7 +86,7 @@ theorem SpendGiven.steady (h : SpendGiven p ctx vm I m)
     cache := f3.trans h.cache }
 
 /-- What the signature opcodes need. -/
-theorem SpendGiven.checks (h : SpendGiven p ctx vm I m) (image : LoopImage p I m)
+theorem SpendGiven.checks (h : SpendGiven p ctx vm I m mark) (image : LoopImage p I m)
     (r : Runtime p lib H f) :
     CheckGiven p lib H f.stack f.parse f.sha f.check f.ask ctx vm ctx.index I m where
   image := image.signing
@@ -98,7 +99,7 @@ theorem SpendGiven.checks (h : SpendGiven p ctx vm I m) (image : LoopImage p I m
   body := h.body
 
 /-- What the timelock opcodes need. -/
-theorem SpendGiven.time (h : SpendGiven p ctx vm I m)
+theorem SpendGiven.time (h : SpendGiven p ctx vm I m mark)
     (checks : checker.checkLockTime = ctx.checkLockTime ∧
       checker.checkSequence = ctx.checkSequence) : TimeGiven p I ctx checker vm m where
   tx := h.tx

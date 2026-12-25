@@ -24,11 +24,12 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Interpreter (checkMultiSig checkSig)
 
-variable {j : Job} {lib : Library} {f : Fees} {ctx : SpendContext}
+variable {j : Job} {lib : Library} {f : Fees} {ctx : SpendContext} {mark : Word}
 
 /-- The premises of the signature opcodes. -/
 theorem checks_need (image : ∀ I m, j.extra I m → LoopImage j.p I m)
-    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m) (r : Runtime j.p lib j.H f)
+    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark)
+    (r : Runtime j.p lib j.H f)
     (P : Prices j f) (base : j.ctx.sigVersion = .base)
     (checker : j.ctx.checker = ctx.signatureChecker none none)
     (list : j.pl.count < 2 ^ 63 ∧ (j.pl.table + word (24 * j.pl.index)).toNat % 8 = 0) :
@@ -59,7 +60,8 @@ def checkSites : List (Nat × Word) :=
 
 /-- Every one of these opcodes does what the Script rule says. -/
 theorem checks_plug (image : ∀ I m, j.extra I m → LoopImage j.p I m)
-    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m) (r : Runtime j.p lib j.H f)
+    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark)
+    (r : Runtime j.p lib j.H f)
     (P : Prices j f) (base : j.ctx.sigVersion = .base)
     (checker : j.ctx.checker = ctx.signatureChecker none none)
     (list : j.pl.count < 2 ^ 63 ∧ (j.pl.table + word (24 * j.pl.index)).toNat % 8 = 0)
