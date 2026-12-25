@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.PayToHashEnter
 import BtcLean.Impl.ISA.X86.PayToHashFirst
-import BtcLean.Impl.ISA.X86.PayToHashMoved
+import BtcLean.Impl.ISA.X86.PayToHashStands
 
 /-!
   # From the unlocking script to the locking script of a P2SH spend on x86-64
