@@ -28,43 +28,43 @@ open BtcLean.Impl.ISA.X86.OpCheckSig (Lasting)
 def desk : Word := 0x5ffffffffed0
 
 /-- The number of words that the engine and the operands take. -/
-def taken : Nat := 0x22000
+def taken : Nat := 0x1a22000
 
 /-- The memory at the call. -/
 def called (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8) (c : Call)
     (cur : Cursor) (flags : Script.Flags) : Memory :=
-  arena.settle (storeLE 8 (scene (start body i input sig pk) c cur flags i pk.length) desk c.back)
-    taken
+  arena.settle (storeLE 8
+    (scene (start body i input sig pk) 0x2000 c cur flags i pk.length) desk c.back) taken
 
 /-- The inputs of the opcode: everything below the free part of the arena except
 for the records and the two words of the engine that the opcode writes. -/
 def given (x : Word) : Prop :=
-  x.toNat < 0x4110000 ∧ ¬arena.Record x ∧ ¬(0x4000128 ≤ x.toNat ∧ x.toNat < 0x4000130) ∧
-    ¬(0x4000178 ≤ x.toNat ∧ x.toNat < 0x4000180)
+  x.toNat < 0x11110000 ∧ ¬arena.Record x ∧ ¬(0x11000128 ≤ x.toNat ∧ x.toNat < 0x11000130) ∧
+    ¬(0x11000178 ≤ x.toNat ∧ x.toNat < 0x11000180)
 
 variable {body : TxBody} {i depth n off : Nat} {input : TxIn} {sig pk : List UInt8} {c : Call}
   {cur : Cursor} {flags : Script.Flags} {a x : Word} {m : Memory}
 
 /-- The memory below the stack is that of the scene. -/
-theorem called_low (low : x.toNat < 0x4110000) (free : ¬arena.Record x) :
+theorem called_low (low : x.toNat < 0x11110000) (free : ¬arena.Record x) :
     called body i input sig pk c cur flags x =
-      scene (start body i input sig pk) c cur flags i pk.length x := by
+      scene (start body i input sig pk) 0x2000 c cur flags i pk.length x := by
   unfold called
   rw [GoBump.settle_off free, storeLE, ite_eq_right]
   rw [BitVec.toNat_sub, show desk.toNat = 0x5ffffffffed0 from rfl]
   omega
 
 /-- A read of such bytes. -/
-theorem called_read (span : Span (fun x => x.toNat < 0x4110000 ∧ ¬arena.Record x) a n) :
+theorem called_read (span : Span (fun x => x.toNat < 0x11110000 ∧ ¬arena.Record x) a n) :
     readLE (called body i input sig pk c cur flags) a n =
-      readLE (scene (start body i input sig pk) c cur flags i pk.length) a n :=
+      readLE (scene (start body i input sig pk) 0x2000 c cur flags i pk.length) a n :=
   Spend.TxRead.Spans.keep (fun _ h => called_low h.1 h.2) span
 
 /-- The first memory of the example is still there. -/
 theorem called_same (h : Lasting live old x) :
     called body i input sig pk c cur flags x = start body i input sig pk x := by
   obtain ⟨low, free⟩ := lasting_low h
-  rw [called_low (by omega) free, Multisig.Scene.scene_low (.inl low)]
+  rw [called_low (by omega) free, Multisig.Scene.scene_low (.inl (by omega))]
 
 /-- The return address lies at the stack pointer. -/
 theorem called_back : readLE (called body i input sig pk c cur flags) desk 8 = c.back := by
@@ -91,26 +91,26 @@ theorem given_lasting (h : Lasting live old x) : given x := by
 
 /-- A range above the images is an input unless it touches one of the two
 words. -/
-theorem given_high (low : 0x4000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x4110000)
-    (one : a.toNat + n ≤ 0x4000128 ∨ 0x4000130 ≤ a.toNat)
-    (two : a.toNat + n ≤ 0x4000178 ∨ 0x4000180 ≤ a.toNat) : Span (Seen permissions given) a n :=
+theorem given_high (low : 0x4000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x11110000)
+    (one : a.toNat + n ≤ 0x11000128 ∨ 0x11000130 ≤ a.toNat)
+    (two : a.toNat + n ≤ 0x11000178 ∨ 0x11000180 ≤ a.toNat) : Span (Seen permissions given) a n :=
   interval (by omega) fun x lo hi => ⟨show x.toNat < 2 ^ 47 by omega, by omega, fun mine => by
     have := records mine
     omega, by omega, by omega⟩
 
 /-- What the runtime leaves alone at the call. -/
 theorem called_safe (used : arena.used m = taken) (free : ¬arena.Record x)
-    (place : x.toNat < 0x4110000 ∨ desk.toNat ≤ x.toNat) : arena.heap.Safe desk m x := by
+    (place : x.toNat < 0x11110000 ∨ desk.toNat ≤ x.toNat) : arena.heap.Safe desk m x := by
   have at_ : desk.toNat = 0x5ffffffffed0 := rfl
   refine ⟨?_, free, ?_⟩
   · change x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
-    rw [used, show taken = 0x22000 from rfl]
+    rw [used, show taken = 0x1a22000 from rfl]
     omega
   change x.toNat < 2 ^ 46 ∨ _
   omega
 
 /-- An address outside the stack area. -/
-theorem desk_off (small : depth ≤ 2 ^ 40) (low : x.toNat < 0x4110000) :
+theorem desk_off (small : depth ≤ 2 ^ 40) (low : x.toNat < 0x11110000) :
     (⟨desk, depth, 48⟩ : StackArea).Off x := by
   have base : (desk - word depth).toNat = 0x5ffffffffed0 - depth := by
     rw [BitVec.toNat_sub, show desk.toNat = 0x5ffffffffed0 from rfl, word, BitVec.toNat_ofNat]
@@ -149,7 +149,7 @@ theorem desk_frame {I : Word → Prop} {first : Memory} (used : arena.used m = t
 
 /-- A word of the engine that the opcode may write. -/
 theorem desk_owned (used : arena.used m = taken) (small : depth ≤ 2 ^ 40)
-    (low : 0x4000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x4110000)
+    (low : 0x4000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x11110000)
     (free : ∀ x, given x → n ≤ (x - a).toNat) :
     GoOwned permissions arena.heap ⟨desk, depth, 48⟩ given a n m where
   read := interval (by omega) fun x _ up => show x.toNat < 2 ^ 47 by omega

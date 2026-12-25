@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.PinnedMemory
 import BtcLean.Impl.ISA.RV64.DoubleHashImage
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqualAny
 import BtcLean.Impl.ISA.LegacyCheckImages
+import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.PushOnlyImages
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.TokenizerTables
@@ -91,7 +92,10 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64PushEncodingBase, btcdRV64PushEncoding),
     (btcdRV64RemoveOpcodeRawBase, btcdRV64RemoveOpcodeRaw),
     (btcdRV64BuildWitnessProgramBase, btcdRV64BuildWitnessProgram),
-    (btcdRV64IsWitnessProgramBase, btcdRV64IsWitnessProgram)]
+    (btcdRV64IsWitnessProgramBase, btcdRV64IsWitnessProgram),
+    (btcdRV64OpCheckMultiSigBase, btcdRV64OpCheckMultiSig),
+    (btcdRV64StackPopIntBase, btcdRV64StackPopInt),
+    (btcdRV64MakeScriptNumBase, btcdRV64MakeScriptNum)]
 
 /-- The pinned types and tables that a spend needs beside those of the double
 hash. The write barrier is off, and the processor has no vector unit. -/
@@ -111,6 +115,8 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64TxOutTypeBase, btcdRV64TxOutType),
     (btcdRV64ErrorITabBase, btcdRV64ErrorITab),
     (btcdRV64SuccessBase, btcdRV64Success),
+    (btcdRV64ParsedSigPointerTypeBase, btcdRV64ParsedSigPointerType),
+    (btcdRV64ParsedSigTypeBase, btcdRV64ParsedSigType),
     (btcdRV64Barrier, #[0, 0, 0, 0]),
     (vectorFlag, #[0]),
     (btcdRV64Slot, words [btcdRV64OpcodesBase])]
