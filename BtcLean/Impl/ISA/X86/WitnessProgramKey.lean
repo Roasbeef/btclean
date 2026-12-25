@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.X86.FrameScript
 import BtcLean.Impl.ISA.X86.WitnessInsert
 import BtcLean.Impl.ISA.X86.WitnessProgramKeyCode
 import BtcLean.Impl.ISA.X86.WitnessProgramRun
+import BtcLean.Impl.ISA.X86.WitnessProgramStart
 
 /-!
   # P2WPKH in VerifyWitnessProgram on x86-64
@@ -24,13 +25,13 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter (EvalRuns)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
-open BtcLean.Script (ScriptError payToWitnessKeyHashScript)
+open BtcLean.Script (ScriptError SpendError payToWitnessKeyHashScript)
 open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start : Memory} {fs src : Word} {C : ProgramCall}
+  {base start : Memory} {fs vec src : Word} {C : ProgramCall}
   {mine : List (Word × Nat)} {k cost : Nat} {rows : List StackRow} {q back : Word}
   {items : List (List UInt8)} {u t : State} {post : State → Prop} {bytes : List UInt8}
   {b : UInt8} {result : Except ScriptError (List (List UInt8))}
@@ -225,5 +226,106 @@ private theorem buildScript (world : ProgramSetting p H lib S base fs C)
     kept.2.2.2.1.trans status, kept.2.2.2.2.1.trans items⟩ result fun v at_ script h =>
       next v at_ ?_ h
   exact script
+
+/-- The verdict for a key hash. The stack `items` has the result
+`result`. -/
+def keyRule (items : List (List UInt8)) (result : Except ScriptError (List (List UInt8))) :
+    Except SpendError Unit :=
+  if items.length = 2 then itemsRule items result else .error .witnessProgramMismatch
+
+/-- The two items run with the script. -/
+private theorem runKey (world : ProgramSetting p H lib S base fs C)
+    (size : C.hash.length = 20)
+    (runs : EvalRuns p H lib S base fs C.flags C.checker 1 (payToWitnessKeyHashScript C.hash)
+      items cost result)
+    (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
+    (two : rows.length = 2)
+    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + 3) u.mem C.building [])
+    (script : HeapScript u.mem (C.sp + 112#64) (C.sp + 112#64) 0 [])
+    (site : ProgramSite C fs (programEntry + 1080) u) (status : u.regs 13 = C.err)
+    (items_ : u.regs 14 = src)
+    (next : ∀ v, ProgramDone p H S base start fs C mine k (spendValue (itemsRule items result))
+      (spendStatus (itemsRule items result)) v → Served p lib post v) :
+    Served p lib post u := by
+  have fixed := world.fixed
+  refine buildScript world size h script site status items_ fun v at_ script h => ?_
+  have linked := world.linked.work fixed.ses h.work
+  obtain ⟨pcU, r, f, m, fsV⟩ := v
+  obtain ⟨⟨pc, tls, df, top, frame⟩, object, status, items_⟩ := at_
+  dsimp only at *
+  subst pc tls
+  have cell {v : Word × Nat × Word} (mem : v ∈ C.cells) : readLE m (C.sp + v.1) v.2.1 = v.2.2 :=
+    h.cells v (List.mem_cons_of_mem _ mem)
+  obtain ⟨-, t, path, pcT, tlsT, topT, kept, r7, r6, r2, r1, r8, r9, keep, pushed⟩ := keyCall
+    (f := f) (fs := fsV) linked fixed.room top frame object
+    (cell (v := (40#64, 8, C.checker)) (by simp [ProgramCall.cells]))
+    (cell (v := (52#64, 4, C.flags)) (by simp [ProgramCall.cells]))
+  rw [status] at pushed
+  have gap : ∀ o ∈ [((18446744073709551592#64 : Word), 24)], ∀ z ∈ cellSlots C.building,
+      SlotsApart o z := by
+    simp only [ProgramCall.building, ProgramCall.cells, cellSlots, List.map_cons, List.map_nil]
+    decide
+  have h1 := (h.store (rs := []) (os := [(18446744073709551592#64, 24)]) fixed keep (by simp)
+    (by decide) gap building_clear.fits).forget (news := C.cells)
+      fun v mem => List.mem_cons_of_mem _ mem
+  have away := SlotsApart.spots (sp := C.sp) (r := (18446744073709551592#64, 24))
+    (s := (112#64, 32)) (by decide)
+  have length : (payToWitnessKeyHashScript C.hash).length = 25 := by
+    simp [payToWitnessKeyHashScript, Script.pushEncoding, size]
+  have fit : (payToWitnessKeyHashScript C.hash).length ≤ 32 := by omega
+  have script1 : HeapScript t.mem (C.sp + 112#64) (C.sp + 112#64) 0
+      (payToWitnessKeyHashScript C.hash) :=
+    script.after keep (.single away.reads) (.single (away.mono_right (.head fit)).reads)
+  refine .code path (runWitness (back := programEntry + 1315) world runs input same (by omega) (by decide) script1
+    (by rw [two]; exact h1) pcT tlsT (path.direction.trans df) topT (r7.trans items_)
+    (by rw [two]; exact r6) r2 r1 r8 r9 (by simpa only [Cells, List.forall_mem_cons] using pushed)
+    fun v site value code script h => ?_)
+  have kept' := calleeSaved_all.mp site.kept
+  have frame' := kept'.2.1.trans ((calleeSaved_all.mp kept).2.1.trans frame)
+  have linked := world.linked.work fixed.ses h.work
+  obtain ⟨pcU, r, f, m, fsV⟩ := v
+  obtain ⟨pc, top, -, tls, df2⟩ := site
+  dsimp only at *
+  subst pc tls
+  obtain ⟨-, w, path, rfl⟩ := keyBack (r := r) (f := f) (fs := fsV) linked
+  exact .code path (programReturn world rfl rfl (path.direction.trans df2) top frame' value (by
+    cases itemsRule items result <;> rfl) script h code next)
+
+/-- For a program of 20 bytes the function has the result of the reference
+rule. -/
+theorem programKeyHash (world : ProgramSetting p H lib S base fs C)
+    (size : C.hash.length = 20)
+    (runs : items.length = 2 → EvalRuns p H lib S base fs C.flags C.checker 1
+      (payToWitnessKeyHashScript C.hash) items cost result)
+    (input : WitnessInput p H S base vec src rows) (same : stackItems rows = items)
+    (entry : ProgramEntry p H S base fs C vec mine (k + cost + 3) u)
+    (next : ∀ v, ProgramDone p H S base u.mem fs C mine k (spendValue (keyRule items result))
+      (spendStatus (keyRule items result)) v → Served p lib post v) :
+    Served p lib post u := by
+  have fixed := world.fixed
+  have count : items.length = rows.length := by simp [← same, stackItems]
+  refine programStart world input entry fun v site kind script h => ?_
+  rw [ite_eq_right (by omega), ite_eq_left size] at site
+  have linked := world.linked.work fixed.ses h.work
+  have few := input.items.few
+  generalize u.mem = start at *
+  obtain ⟨pcU, r, f, m, fsV⟩ := v
+  obtain ⟨pc, tls, df, top, frame⟩ := site
+  dsimp only at *
+  subst pc tls
+  obtain ⟨-, t, path, rest⟩ := countTwo (f := f) (fs := fsV) linked fixed.room frame kind.arg
+    kind.status world.errSome kind.count (by omega) world.stored
+  refine .code path ?_
+  by_cases two : rows.length = 2
+  · rw [ite_eq_left two] at rest
+    obtain ⟨pcT, tlsT, regsT, memT⟩ := rest
+    rw [keyRule, ite_eq_left (count.trans two)] at next
+    exact runKey world size (runs (count.trans two)) input.items same two (memT ▸ h)
+      (memT ▸ script) ⟨pcT, tlsT, path.direction.trans df, regsT ▸ top, regsT ▸ frame⟩
+      (regsT ▸ kind.status) (regsT ▸ kind.items) next
+  · rw [ite_eq_right two] at rest
+    rw [keyRule, ite_eq_right (by omega)] at next
+    exact programFail world rest (path.direction.trans df) top frame (by decide)
+      (h.fewer (j := cost + 3) |>.forget fun v mem => List.mem_cons_of_mem _ mem) next
 
 end BtcLean.Impl.ISA.X86.Witness
