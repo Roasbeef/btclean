@@ -23,13 +23,13 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {S g link vm wit cap o : Word}
-  {D k cost : Nat} {m heap : Memory} {t u : State} {ok : Prop}
+  {D k n cost : Nat} {m heap : Memory} {t u : State} {ok : Prop}
 
 /-- The inputs of the function after it has made the Taproot data. -/
 abbrev Joined (I : Word → Prop) (vm o x : Word) : Prop := (I x ∨ Inner vm 440 x) ∨ Inner o 72 x
 
 /-- The caller gets the verdict. -/
-theorem passedOf (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k m t)
+theorem passedOf (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k n m t)
     (f : GoFrame p H ⟨S, D, 40⟩ g I m m) (own : GoOwned p H ⟨S, D, 40⟩ I vm 440 m)
     (rest : Rests p H (S - word 384) g (D - 384) (Joined I vm o) t.mem cost heap)
     (ch : Changes [(o, 72)] heap u.mem) (pc : u.pc = link)
@@ -58,7 +58,7 @@ theorem passedOf (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k m t)
     rwa [top] at k
   refine ⟨pc, stack.trans top, thread, verdict, f.grow total same, e.cached rest.cached, outer,
     total, ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, h.new.apart⟩,
-    (engine 424 8 (by decide)).trans h.held, marked, fun off n fits part => ?_⟩
+    (engine 424 8 (by decide)).trans h.held, marked, fun off n fits part => ?_, new.after e.grown⟩
   refine (engine off n fits).trans ?_
   rcases part with part | part
   · refine Taproot.read_kept h.same ⟨by have := (own.read.field off n fits).1; omega,

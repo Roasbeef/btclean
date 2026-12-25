@@ -103,7 +103,8 @@ theorem runScript (services : Services p H lib S base encode pair)
     (args : Regs (callRegs R obj (R.sp + x)) u.regs) (even : ret.toNat % 2 = 0)
     (place : x = 216#64 ∨ x = 344#64 ∨ x = 472#64)
     (input : ScriptInput p H u.mem (R.eval u.regs ret (stackBlocks out cap rows) obj data code
-      x).ranges obj data code) (runs : Runnable .base flags ctx need code (stackItems rows))
+      x).ranges obj data code)
+    (runs : Runnable (Throws p H lib S base) .base flags ctx need code (stackItems rows))
     (few : rows.length ≤ 1000) (plain : R.flags &&& 64#64 = 0)
     (away : ∀ o ∈ evalSlots x, ∀ z ∈ cellSlots vals, SlotsApart o z)
     (fit : ∀ o ∈ cellSlots vals, (o.1 + 68496#64).toNat + o.2 ≤ 69216)
@@ -167,7 +168,7 @@ theorem runScript (services : Services p H lib S base encode pair)
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      fits := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide)
+      sized := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide)
       third := fixed.third
       span := fixed.span
       most := fixed.most }
@@ -186,7 +187,7 @@ theorem runScript (services : Services p H lib S base encode pair)
       errArg := a16
       execEven := room.even x 8 (by rcases place with rfl | rfl | rfl <;> decide)
       plain := plain
-      old := .inl rfl
+      versions := .inl rfl
       execInside := fixed.slot x 40 p1
       execApart := by
         rw [range_eq]
@@ -197,7 +198,8 @@ theorem runScript (services : Services p H lib S base encode pair)
       stack := h.stack
       even := h.even
       short := h.short
-      work := by simpa only [verifyBlocks, List.append_assoc] using h.work } runs few ?_
+      work := by simpa only [verifyBlocks, List.append_assoc] using h.work } runs
+    (few.trans (by decide)) ?_
   intro v new cap1 rows1 done
   obtain ⟨names, trail, listed⟩ := done.trail
   have bound {r : Word × Nat}

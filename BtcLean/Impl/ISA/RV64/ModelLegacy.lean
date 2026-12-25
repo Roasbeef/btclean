@@ -108,9 +108,9 @@ theorem legacy_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
     (some' : c.sig = [] → c.pk ≠ []) (parses : Spend.Parses c.sig ∧ Spend.Parses c.pk)
     (push : (flags.p2sh && isPayToScriptHash c.pk) = true → isPushOnly c.sig = true)
     (bare : flags.witness = false ∨ tx.inputWitness c.index = [] ∧ witnessProgram? c.pk = none ∧
-      ∀ redeem rest, eval flags .base (SpendContext.signatureChecker
-        ⟨coins.map Coin.output, c.index, tx⟩ none none) 0 c.sig [] = .ok (redeem :: rest) →
-          witnessProgram? redeem = none) (amount : Word) :
+      (isPayToScriptHash c.pk = true → ∀ redeem rest, eval flags .base
+        (SpendContext.signatureChecker ⟨coins.map Coin.output, c.index, tx⟩ none none) 0 c.sig [] =
+          .ok (redeem :: rest) → witnessProgram? redeem = none)) (amount : Word) :
     Served permissions (library arena)
       (Returned ((c.board flags amount).job ⟨coins.map Coin.output, c.index, tx⟩ fee 0x2000)
         (dawn 0x3000 rest) link (scriptCheck flags coins c.index tx = true)

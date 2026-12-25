@@ -14,8 +14,10 @@ import BtcLean.Impl.ISA.RV64.Served
   function for any allocator state. A function may change its own bytes,
   its result and 4 KiB below the stack pointer.
 
-  Requests are bounded by 32 KiB. The signature helper's largest request
-  is half as much again as a script of 10,000 bytes.
+  Requests are bounded by 56 KiB. That is a script stack with room for 2304
+  headers, more than EvalScript reaches when a full stack grows. The
+  signature helper's largest request is half as much again as a script of
+  10,000 bytes.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreSpend
@@ -28,7 +30,7 @@ open CoreSha (Back)
 def Data (p : Permissions) (x : Word) : Prop := p.readable x ∧ p.writable x
 
 /-- The size of the largest request. -/
-def heapLimit : Nat := 49152
+def heapLimit : Nat := 57344
 
 /-- The stack that a storage function may use. -/
 def heapScratch (s : State) : List (Word × Nat) := [(s.regs 2 - 4096, 4096)]

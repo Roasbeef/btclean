@@ -31,14 +31,14 @@ variable {p : Permissions} {H : Heap (Data p)} {P : InsertPlan} {S : Word × Nat
 theorem InsertFilled.moved (h : InsertFilled H P S base start fs sp rows.length i bytes
       (stackBlocks out cap rows ++ mine) k array a v)
     (stack : StackVector v.mem vec out cap rows) (le : i ≤ rows.length)
-    (full : rows.length = cap) (small : cap ≤ 1024) (short : bytes.length ≤ 520)
+    (full : rows.length = cap) (small : cap ≤ 1152) (short : bytes.length ≤ 520)
     (move : Parted (storeLE 8 v.mem (array + word (24 * i) + 8#64) (a + word bytes.length)) heap
       out array i rows.length) :
     Changes [(array, 24 * grown rows.length)] v.mem heap ∧
       RowsAt heap array (insertRow rows i ⟨a, bytes.length, bytes⟩) := by
-  have count : rows.length ≤ 1024 := full.trans_le small
+  have count : rows.length ≤ 1152 := full.trans_le small
   have size : rows.length + 1 ≤ grown rows.length := by unfold grown; omega
-  have big : grown rows.length ≤ 2048 := by unfold grown; omega
+  have big : grown rows.length ≤ 2304 := by unfold grown; omega
   have inner (j n : Nat) (fit : j + n ≤ grown rows.length) :
       Part (array + word (24 * j), 24 * n) (array, 24 * grown rows.length) := by
     refine Part.at_ (s := (array, 24 * grown rows.length)) (word (24 * j)) (24 * n) ?_

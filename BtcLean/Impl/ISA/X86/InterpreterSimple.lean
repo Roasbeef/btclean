@@ -187,7 +187,7 @@ theorem evalSimple (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base fs E exec out cap rows mine (k + 23 * tokens) u)
-    (simple : SimpleScript tokens E.code) (few : rows.length ≤ 1000)
+    (simple : SimpleScript tokens E.code) (few : rows.length ≤ 1100)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine k
       (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=

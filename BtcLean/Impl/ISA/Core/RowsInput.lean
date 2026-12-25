@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Core.RowsInputRecord
+import BtcLean.Impl.ISA.Core.RowNow
 import BtcLean.Impl.ISA.Core.StackRows
 import BtcLean.Impl.ISA.X86.Access
 
@@ -19,23 +19,29 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86 (UserSpan)
 
+/-- The headers of `rows` start at `src`. They and the bytes are in use in
+the memory `base` and lie outside the stack `S`. -/
+structure RowsInput {ok : Word → Prop} (H : Heap ok) (can : Word → Prop) (S : Word × Nat)
+    (base : Memory) (src : Word) (rows : List StackRow) : Prop where
+  /-- The headers. -/
+  headers : RowsAt base src rows
+  /-- Their copy fits in one request. -/
+  few : rows.length ≤ 2304
+  /-- The headers can be read. -/
+  read : UserSpan can src (24 * rows.length)
+  /-- They are in use. -/
+  owned : H.Owned base src (24 * rows.length)
+  /-- They are not on the stack. -/
+  away : Apart S (src, 24 * rows.length)
+  /-- The bytes can be read. -/
+  rowRead : ∀ row ∈ rows, UserSpan can row.ptr row.bytes.length
+  /-- They are in use. -/
+  rowOwned : ∀ row ∈ rows, H.Owned base row.ptr row.bytes.length
+  /-- They are not on the stack. -/
+  rowAway : ∀ row ∈ rows, Apart S (row.ptr, row.bytes.length)
+
 variable {ok can : Word → Prop} {H : Heap ok} {S : Word × Nat} {base m : Memory} {src : Word}
   {rows : List StackRow} {mine : List (Word × Nat)} {k i n : Nat}
-
-/-- What a routine reads for one item. -/
-structure RowNow (can : Word → Prop) (m : Memory) (a : Word) (row : StackRow) : Prop where
-  /-- The header can be read. -/
-  read : UserSpan can a 24
-  /-- The start of the bytes. -/
-  first : readLE m a 8 = row.ptr
-  /-- The end of the bytes. -/
-  last : readLE m (a + 8#64) 8 = row.ptr + word row.bytes.length
-  /-- There are not too many. -/
-  small : row.bytes.length ≤ 32768
-  /-- The bytes can be read. -/
-  source : UserSpan can row.ptr row.bytes.length
-  /-- They are the contents of the item. -/
-  data : ShaReply.argument m row.ptr (word row.bytes.length) = row.bytes
 
 /-- The items are the same at every point of a routine's work. -/
 theorem RowsInput.now (h : RowsInput H can S base src rows) (work : HeapWork H S base m mine k)

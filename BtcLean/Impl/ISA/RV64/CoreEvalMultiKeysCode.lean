@@ -69,7 +69,7 @@ theorem keysGood {n keys : Nat} (linked : Linked p m) (room : Room p 65776 1744 
     (ops : readLE m (sp + 72#64) 8 = word n) (counted : n ≤ 201)
     (read : Span p.readable vec 24) (even : vec.toNat % 8 = 0)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * count))
-    (small : count ≤ 2048) (apart : DisjointRead (sp - BitVec.ofNat 64 65776) 67520 vec 24)
+    (small : count ≤ 2304) (apart : DisjointRead (sp - BitVec.ofNat 64 65776) 67520 vec 24)
     (minimal : readLE m (sp + 104#64) 8 = 0)
     (out_ : Exits p m sp err alt altEnd) :
     CheckedArrives p ⟨evalEntry + 2114, r, m⟩ (fun t => ∃ heap,

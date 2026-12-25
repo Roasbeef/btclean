@@ -32,7 +32,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 theorem Stage.top (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine k m n old room last out cap (rows ++ [row]) temp) :
     row.At m (nextPlace out rows) ∧
-      readLE m (E.vec + 8#64) 8 = nextPlace out rows + 24#64 ∧ rows.length ≤ 2047 ∧
+      readLE m (E.vec + 8#64) 8 = nextPlace out rows + 24#64 ∧ rows.length ≤ 2303 ∧
       Span p.readable (nextPlace out rows) 24 ∧
       Apart E.range (nextPlace out rows, 24) ∧ row.bytes.length ≤ 520 := by
   have fits := h.stack.fits

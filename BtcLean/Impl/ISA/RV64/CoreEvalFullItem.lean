@@ -55,7 +55,7 @@ theorem fullAsk (helpers : StackHelpers p m)
     (hold : Regs (pushLive g sp (out + word (24 * n)) vec cell item) r)
     (rest : r 24 = g 24 ∧ r 25 = g 25) (dst : r 10 = vec)
     (access : Span p.readable vec 24) (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (small : n ≤ 1024)
+    (small : n ≤ 1152)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
     (limit : readLE m mostAt 8 = most) (limitRead : DataAccess p.readable mostAt 8) :
     CheckedArrives p ⟨coreRV64StackPushBase + 188, r, m⟩ (fun t =>
@@ -78,7 +78,7 @@ theorem fullAsk (helpers : StackHelpers p m)
     simp
     omega
   have old := X86.Counts.value (n := n) (by omega)
-  have limits : ∀ k ≤ 2048, 0 < k → (word k).toNat ≤ most.toNat ∧ (word k == 0#64) = false := by
+  have limits : ∀ k ≤ 2304, 0 < k → (word k).toNat ≤ most.toNat ∧ (word k == 0#64) = false := by
     intro k le pos
     have v := X86.Counts.value (n := k) (by omega)
     constructor

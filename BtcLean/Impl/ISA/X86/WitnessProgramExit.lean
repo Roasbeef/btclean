@@ -1,8 +1,9 @@
 import BtcLean.Impl.ISA.X86.BytesInput
-import BtcLean.Impl.ISA.X86.ProgramSite
 import BtcLean.Impl.ISA.X86.WitnessProgramCall
 import BtcLean.Impl.ISA.X86.WitnessProgramDigestCode
 import BtcLean.Impl.ISA.X86.WitnessProgramLeaveCode
+import BtcLean.Impl.ISA.X86.WitnessProgramSetting
+import BtcLean.Impl.ISA.X86.WitnessProgramSite
 import BtcLean.Impl.ISA.X86.WitnessScriptInterpret
 
 /-!

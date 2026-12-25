@@ -21,8 +21,8 @@ open BtcLean.Impl.ISA.RV64.Loop
 open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Script (SpendContext)
 
-variable {b : Board} {m : Memory} {script sig : List UInt8} {sigs : List (List UInt8)}
-  {body : TxBody} {ctx : SpendContext} {n : Nat}
+variable {scene : Scene} {b : Board} {m : Memory} {script sig : List UInt8}
+  {sigs : List (List UInt8)} {body : TxBody} {ctx : SpendContext} {n : Nat}
 
 /-- What one opcode takes from the heap at most, without its VERIFY form. -/
 def inner : Nat := 2 ^ 29
@@ -60,10 +60,10 @@ private theorem counts {vm : Btcd.RiscV.Word} (same : Spend.TxRead.body m (vm + 
   simp only [Spend.TxRead.body, Spend.TxRead.table_length, and_self]
 
 /-- One signature check takes less than 32 MiB. -/
-private theorem check_small {a : StackArea} {c : OpCheckSig.Call}
+theorem check_small {a : StackArea} {c : OpCheckSig.Call}
     (same : Spend.TxRead.body m (c.vm + 8) = body) (limits : Spend.TxLimits body)
     (small : script.length ≤ 10000) (short : sig.length ≤ 520) :
-    OpCheckSig.checkCost arena.strict b.scene.hashes silent silent a c script sig m +
+    OpCheckSig.checkCost arena.strict scene.hashes silent silent a c script sig m +
       arena.strict.charge 1 ≤ 2 ^ 25 := by
   obtain ⟨ins, outs⟩ := counts same
   have few := limits.inputs
@@ -76,11 +76,11 @@ private theorem check_small {a : StackArea} {c : OpCheckSig.Call}
   omega
 
 /-- One call of OP_CHECKMULTISIG takes at most 512 MiB. -/
-private theorem multisig_small {c : Call} (same : Spend.TxRead.body m (c.vm + 8) = body)
+theorem multisig_small {c : Call} (same : Spend.TxRead.body m (c.vm + 8) = body)
     (limits : Spend.TxLimits body) (small : script.length ≤ 10000)
     (short : ∀ x ∈ c.sigs, x.bytes.length ≤ 520)
     (few : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length) :
-    Multisig.multisigCost arena.strict b.scene.hashes silent 32 c script m ≤ 2 ^ 29 := by
+    Multisig.multisigCost arena.strict scene.hashes silent 32 c script m ≤ 2 ^ 29 := by
   obtain ⟨ins, outs⟩ := counts same
   have few' := limits.inputs
   have some' := limits.outputs
@@ -93,7 +93,7 @@ private theorem multisig_small {c : Call} (same : Spend.TxRead.body m (c.vm + 8)
     split
     · exact final_length _ _
     · exact le_rfl
-  have pass : Multisig.passCost arena.strict b.scene.hashes silent 32 c
+  have pass : Multisig.passCost arena.strict scene.hashes silent 32 c
       (Multisig.finalCode c script).length m ≤ 2 ^ 24 := by
     cases kind : c.witness
     · simp only [Multisig.passCost, Multisig.digestCost, kind, Bool.false_eq_true, ite_false,
@@ -178,7 +178,7 @@ theorem loop_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
   calls := loop_library
   signatures := signature_needs l body index
   engine := engine_span
-  data := ⟨by decide, fun _ _ _ => trivial⟩
+  data := ⟨by decide, fun _ low _ => readable_pos (Nat.lt_of_lt_of_le (by decide) low)⟩
   rules := ⟨rfl, rfl⟩
   fees := fees
   deep := by change 1240 ≤ 0x2000 ∧ 480 + 0x1000 ≤ 0x2000; decide

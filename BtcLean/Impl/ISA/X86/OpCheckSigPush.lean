@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.X86.GoMakes
 import BtcLean.Impl.ISA.X86.GoOpcodes
-import BtcLean.Impl.ISA.X86.OpCheckSigItems
 import BtcLean.Impl.ISA.X86.OpCheckSigBlocks
+import BtcLean.Impl.ISA.X86.OpCheckSigItems
 import BtcLean.Impl.ISA.X86.PopRun
 
 /-!

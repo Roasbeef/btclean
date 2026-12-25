@@ -83,7 +83,7 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 30
         [] →
       EvalSite fs E (evalEntry + BitVec.ofNat 64 12951) u →
       pickReady (word tail.length) (out + word (24 * front.length)) u.regs →
-      readLE u.mem (E.sp + 180#64) 4 = word op.toNat → front.length + (tail.length + 1) ≤ 1000 →
+      readLE u.mem (E.sp + 180#64) 4 = word op.toNat → front.length + (tail.length + 1) ≤ 1100 →
       Checking p H lib post S base start fs E mine k n
         (row.bytes :: stackItems (front ++ if roll then tail else row :: tail)) →
       Served p lib post u) :
@@ -202,7 +202,7 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 30
 theorem pickPushed (fixed : EvalFixed p H lib S base start fs E)
     {t : Word} {bytes : List UInt8}
     (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap rows
-      [⟨800#64, t, bytes⟩] []) (short : bytes.length ≤ 520) (few : rows.length ≤ 1024)
+      [⟨800#64, t, bytes⟩] []) (short : bytes.length ≤ 520) (few : rows.length ≤ 1152)
     (site : EvalSite fs E (evalEntry + BitVec.ofNat 64 13098) u)
     (place : u.regs 13 = nextPlace out rows)
     (done : Checking p H lib post S base start fs E mine k n (bytes :: stackItems rows)) :

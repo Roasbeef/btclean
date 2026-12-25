@@ -42,17 +42,31 @@ def arena : GoBump writerAssert where
   order := by decide
   stop := by decide
 
-/-- Everything can be read. The arena and all memory above it can be written, and
-the images can run. -/
+/-- All memory but address zero can be read. The arena and all memory above it can be
+written, and the images can run. -/
 def permissions : Permissions where
-  readable _ := True
+  readable x := x ≠ 0
   writable x := 0x4000000 ≤ x.toNat
   executable x := x.toNat < 0x400000
   protectedCode _ run write := by omega
 
+/-- The program can read every address above zero. -/
+theorem readable_pos {x : Word} (pos : 0 < x.toNat) : permissions.readable x := fun zero => by
+  rw [zero] at pos
+  exact absurd pos (by decide)
+
+/-- The program can read the arena and all memory above it. -/
+theorem readable_high {x : Word} (high : 0x4000000 ≤ x.toNat) : permissions.readable x :=
+  readable_pos (Nat.lt_of_lt_of_le (by decide) high)
+
 /-- The runtime can use the arena. -/
 theorem usable : Usable permissions arena := by
-  refine ⟨fun _ _ => trivial, fun _ low _ => ⟨trivial, low⟩, fun x mine => ?_⟩
+  refine ⟨fun x mine => readable_pos ?_, fun _ low _ => ⟨readable_high low, low⟩,
+    fun x mine => ?_⟩
+  · have one : 0 < arena.first.toNat ∧ 0 < arena.last.toNat ∧ 0 < arena.slot.toNat ∧
+      0 < arena.cache.toNat ∧ 0 < arena.table.toNat := by decide
+    unfold GoBump.Record at mine
+    omega
   change ¬0x4000000 ≤ x.toNat
   have order := arena.order
   have cell : arena.table.toNat + 32 ≤ 0x4000000 := by decide
@@ -84,10 +98,19 @@ theorem interval (fits : a.toNat + n ≤ 2 ^ 64)
     · rw [BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
 
-/-- What the program reads and never writes: the memory below the arena without the
-records of the allocator, and the witness. -/
+/-- A range that starts above address zero can be read. -/
+theorem readable_from (pos : 0 < a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
+    Span permissions.readable a n :=
+  interval fits fun _ lo _ => readable_pos (Nat.lt_of_lt_of_le pos lo)
+
+/-- What the program reads and never writes: the memory below the arena without address
+zero and the records of the allocator, and the witness. -/
 def given (x : Word) : Prop :=
-  x.toNat < 0x4000000 ∧ ¬arena.Record x ∨ 0x800000000000 ≤ x.toNat
+  (0 < x.toNat ∧ x.toNat < 0x4000000) ∧ ¬arena.Record x ∨ 0x800000000000 ≤ x.toNat
+
+/-- The program can read its inputs. -/
+theorem given_readable (h : given x) : permissions.readable x :=
+  readable_pos (by unfold given at h; omega)
 
 /-- The records lie in a gap between the images and in a gap behind them. -/
 theorem records (h : arena.Record x) : 0xa61bf0 ≤ x.toNat ∧ x.toNat < 0xa61bf8 ∨
@@ -100,9 +123,9 @@ theorem records (h : arena.Record x) : 0xa61bf0 ≤ x.toNat ∧ x.toNat < 0xa61b
   unfold GoBump.Record at h
   omega
 
-/-- A range below the arena that misses the records. -/
+/-- A range below the arena that misses address zero and the records. -/
 def Low (a : Word) (n : Nat) : Prop :=
-  a.toNat + n ≤ 0xa61bf0 ∨ (0xa61bf8 ≤ a.toNat ∧ a.toNat + n ≤ 0xa61fd0) ∨
+  (0 < a.toNat ∧ a.toNat + n ≤ 0xa61bf0) ∨ (0xa61bf8 ≤ a.toNat ∧ a.toNat + n ≤ 0xa61fd0) ∨
     (0xa61fd8 ≤ a.toNat ∧ a.toNat + n ≤ 0xfe0000) ∨
       (0xfe0050 ≤ a.toNat ∧ a.toNat + n ≤ 0x4000000)
 
@@ -115,10 +138,11 @@ theorem Low.held (low : Low a n) : Span given a n := by
 
 /-- The images lie outside the records. -/
 theorem symbol_low (mem : t ∈ code ++ data) : Low t.1 t.2.size := by
-  have all : (code ++ data).all (fun t => decide (t.1.toNat + t.2.size ≤ 0xa61bf0 ∨
-      (0xa61bf8 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xa61fd0) ∨ (0xa61fd8 ≤ t.1.toNat ∧
-        t.1.toNat + t.2.size ≤ 0xfe0000) ∨ (0xfe0050 ≤ t.1.toNat ∧
-          t.1.toNat + t.2.size ≤ 0x4000000))) = true := by decide +kernel
+  have all : (code ++ data).all (fun t => decide (
+      (0 < t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xa61bf0) ∨
+        (0xa61bf8 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xa61fd0) ∨ (0xa61fd8 ≤ t.1.toNat ∧
+          t.1.toNat + t.2.size ≤ 0xfe0000) ∨ (0xfe0050 ≤ t.1.toNat ∧
+            t.1.toNat + t.2.size ≤ 0x4000000))) = true := by decide +kernel
   have one := List.all_eq_true.mp all t mem
   rw [decide_eq_true_eq] at one
   exact one
@@ -127,11 +151,11 @@ theorem symbol_low (mem : t ∈ code ++ data) : Low t.1 t.2.size := by
 private theorem ordered (l : c.Fits) : Segment.ordered 0x4040 c.witness = true := by
   have := l.items
   have := l.size
-  have total : c.sums.length = 96 := by simp [Scene.sums, Sha256.sha256d_length]
+  have total := c.sums_length
   simp only [Scene.witness, Segment.ordered, Spend.TxFixture.slots, Spend.TxFixture.pool,
     Segment.image, List.size_toArray, List.length_map, total, Scene.table, Scene.cache,
-    Scene.store, Bool.and_eq_true, decide_eq_true_eq, BitVec.reduceToNat]
-  exact ⟨by omega, by omega, by omega, by omega, trivial⟩
+    Scene.purse, Scene.store, Bool.and_eq_true, decide_eq_true_eq, BitVec.reduceToNat]
+  exact ⟨by omega, by omega, by omega, by omega, by omega, trivial⟩
 
 /-- The bytes of the witness. -/
 theorem witness_at (l : c.Fits) (mem : seg ∈ c.witness) (j : Nat) (lt : j < seg.size) :
@@ -145,7 +169,7 @@ theorem start_plain (l : c.Fits) (low : x.toNat < 0x800000000000) (away : ¬Slic
   have := x.isLt
   unfold Slice at away
   simp only [Scene.witness, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl
+  rcases mem with rfl | rfl | rfl | rfl | rfl
   · change 24 ≤ (x - 0x4040).toNat
     rw [BitVec.toNat_sub, show (0x4040 : Word).toNat = 0x4040 from rfl]
     omega
@@ -153,10 +177,13 @@ theorem start_plain (l : c.Fits) (low : x.toNat < 0x800000000000) (away : ¬Slic
     change 8 * (3 * c.items.length) ≤ (x - Scene.table).toNat
     rw [BitVec.toNat_sub, show Scene.table.toNat = 0x800000000000 from rfl]
     omega
-  · have total : (c.sums.map UInt8.toBitVec).toArray.size = 96 := by
-      simp [Scene.sums, Sha256.sha256d_length]
+  · have total : (c.sums.map UInt8.toBitVec).toArray.size = 256 := by
+      rw [List.size_toArray, List.length_map, c.sums_length]
     change (c.sums.map UInt8.toBitVec).toArray.size ≤ (x - Scene.cache).toNat
     rw [total, BitVec.toNat_sub, show Scene.cache.toNat = 0x800000010000 from rfl]
+    omega
+  · change 8 * 8 ≤ (x - Scene.purse).toNat
+    rw [BitVec.toNat_sub, show Scene.purse.toNat = 0x800000018000 from rfl]
     omega
   have := l.size
   change (c.items.flatten.map UInt8.toBitVec).toArray.size ≤ (x - Scene.store).toNat
@@ -225,7 +252,7 @@ theorem linked (l : c.Fits) (mem : t ∈ code) : Linked permissions given c.star
 /-- Linked constants. -/
 theorem constant (l : c.Fits) (mem : t ∈ data) : Constant permissions given c.start t := by
   have clean := (symbol_low (List.mem_append_right code mem)).held
-  exact ⟨clean.mono fun _ _ => trivial, clean,
+  exact ⟨clean.mono fun _ => given_readable, clean,
     loaded l (symbol_mem (List.mem_append_right _ mem))⟩
 
 /-- The memory holds the opcode table. -/
@@ -233,7 +260,7 @@ theorem rows (l : c.Fits) : RecordsMapped btcdRV64OpcodesBase btcdRV64Opcodes c.
   intro n hn j hj
   rw [BitVec.add_assoc, ← BitVec.ofNat_add]
   have h := loaded l (seg := .table btcdRV64OpcodesBase btcdRV64Opcodes)
-    (field_mem (.tail _ (.head _))) (n * 32 + j)
+    (field_mem (.tail _ (.tail _ (.head _)))) (n * 32 + j)
     (show n * 32 + j < btcdRV64Opcodes.size * 32 by omega)
   dsimp only [Segment.table] at h
   rwa [show (n * 32 + j) / 32 = n by omega, show (n * 32 + j) % 32 = j by omega] at h

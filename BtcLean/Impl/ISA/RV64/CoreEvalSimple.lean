@@ -27,27 +27,19 @@ open CoreSpend hiding Linked
 
 variable {op : UInt8} {cost cost' : Nat}
 
-/-- A larger bound on the storage requests is also a bound. -/
-theorem OpcodeRuns.more (runs : OpcodeRuns cost op) (le : cost ≤ cost') : OpcodeRuns cost' op := by
-  intro p H lib S base start cell E table tx cache ctx c encode pair mine k data next s L u post
-    around at_ numbers done
-  refine runs around { at_ with between := Between.fewer (j := cost' - cost) ?_ } numbers done
-  rw [show k + cost + (cost' - cost) = k + cost' by omega]
-  exact at_.between
-
 /-- All opcodes of the single-key templates. -/
-theorem simpleRuns (simple : SimpleOpcode op) : OpcodeRuns 23 op := by
+theorem simpleRuns (simple : SimpleOpcode op) : EcdsaRuns 23 op := by
   rcases simple with push | named
-  · refine OpcodeRuns.more (StackRuns.opcode ?_ (pushRuns push)) (by decide)
-    rw [Script.Interpreter.Opcode.ofByte_of_le push]
-    exact id
+  · refine OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode ?_ (pushRuns push) ?_)
+      (by decide)) <;>
+      (rw [Script.Interpreter.Opcode.ofByte_of_le push]; exact id)
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at named
     rcases named with rfl | rfl | rfl | rfl | rfl
-    · exact OpcodeRuns.more (StackRuns.opcode id dupRuns) (by decide)
-    · exact OpcodeRuns.more (StackRuns.opcode id hashRuns) (by decide)
-    · exact OpcodeRuns.more (StackRuns.opcode id equalRuns) (by decide)
-    · exact OpcodeRuns.more (StackRuns.opcode id equalVerifyRuns) (by decide)
-    · exact StackRuns.opcode id checkSigRuns
+    · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id dupRuns) (by decide))
+    · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id hashRuns) (by decide))
+    · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id equalRuns) (by decide))
+    · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id equalVerifyRuns) (by decide))
+    · exact EcdsaStackRuns.opcode id checkSigRuns
 
 /-- The storage requests of a simple script. -/
 theorem simpleBudget {n : Nat} {code : List UInt8} (h : SimpleScript n code) :
@@ -69,7 +61,7 @@ theorem evalSimple (services : Services p H lib S base encode pair)
     (fixed : EvalCaller p H lib S base u.mem cell E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base E exec out cap rows mine (k + 24 * tokens) u)
-    (simple : SimpleScript tokens E.code) (few : rows.length ≤ 1000)
+    (simple : SimpleScript tokens E.code) (few : rows.length ≤ 1100)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem E mine k
       (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=

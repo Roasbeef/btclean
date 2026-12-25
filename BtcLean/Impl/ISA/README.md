@@ -5533,6 +5533,45 @@ Why it matters: the four binaries agree with Script on P2PKH only because
 that verdict has a closed form. These forms give the later spend types the
 same target.
 
+## btcd tapscript opcodes on RV64
+
+These theorems follow btcd's linked RV64 code for the opcodes that check
+signatures in a tapscript. The stack, the budget and all addresses are
+arbitrary. They join the functions with the
+[contract of the script loop](RV64/LoopObligations.lean).
+
+Checked claims:
+
+* [checkSig_leaf](RV64/CheckSigTapscript.lean) runs opcodeCheckSig from its
+  entry through both pops and the BIP342 check to the push. For every stack
+  the result is that of the Script rule for OP_CHECKSIG. An answer lowers the
+  signature budget by 50 unless the signature is empty.
+* [checkSigAdd_leaf](RV64/SigAddTapscript.lean) does the same for
+  OP_CHECKSIGADD, with its three pops and the push of the count.
+* [multisig_disabled](RV64/MultisigTapscript.lean) shows that the function of
+  OP_CHECKMULTISIG returns an error in a tapscript.
+* [OpcodeNeeds.tapscript](RV64/TapscriptRuns.lean) collects the proofs of all
+  opcodes for one tapscript, with the VERIFY forms.
+  [TapscriptNeeds](RV64/TapscriptNeeds.lean) lists the premises beyond those
+  of older scripts: the leaf hash, the annex and the spent outputs in memory,
+  the services of the signature check, and enough stack and heap.
+
+* [sample_premises](RV64/LeafModelExample.lean) gives one concrete spend that
+  meets all these premises together, with the linked code, one memory and one
+  library. The witness has an annex. `sample_runs` shows that btcd's loop runs
+  its leaf script `<key> OP_CHECKSIG OP_NOT` to the end and leaves `1` on the
+  stack.
+* [leaf_runs](RV64/LeafModelRun.lean) states the same agreement with the Script
+  rule for every leaf script of at most 10,000 bytes in this memory, for any
+  transaction in range and any witness, with an annex and without one.
+
+SHA-256, the curve functions and the Go runtime are contracts. The example
+starts at the first opcode of the leaf script, so it says nothing about the
+check of the commitment.
+
+Why it matters: P2TR script path spends run these opcodes. The script loop
+needs one proof for each opcode, and these were the last ones for tapscript.
+
 ## Write-barrier reservations on both fork builds
 
 The two Go builds share a [buffer layout](Barrier.lean). The
@@ -5945,10 +5984,20 @@ statements have the form of the x86-64 ones above.
   scripts reach is in [CoreBareCode](RV64/CoreBareCode.lean) and
   [CoreBareEnd](RV64/CoreBareEnd.lean).
 * [RV64.CoreScriptHash.agree_legacy](RV64/CoreLegacyAgree.lean) covers every
-  [legacy spend](Spend/LegacySpend.lean) under the condition that all 256
-  opcodes have a proof. Some opcodes still lack one on RV64, so this theorem
-  is conditional. [served_legacy](RV64/CoreLegacyLoaded.lean) starts the call
-  in one concrete memory.
+  [legacy spend](Spend/LegacySpend.lean).
+  [served_legacy](RV64/CoreLegacyLoaded.lean) starts the call in one concrete
+  memory.
+* [RV64.CoreEval.everyRuns](RV64/CoreEvalEvery.lean) collects the proofs of
+  all 256 opcodes before tapscript, which `agree_legacy` uses. `commonRuns`
+  in the same module covers every signature version, except for the three
+  opcodes that check one signature.
+* [RV64.CoreEval.dataRuns](RV64/CoreEvalSpendOpcodes.lean) proves the
+  handlers of OP_RIPEMD160, OP_SHA1, OP_SHA256, OP_HASH160, OP_HASH256,
+  OP_CHECKLOCKTIMEVERIFY and OP_CHECKSEQUENCEVERIFY, for every signature
+  version. `spendRuns` in the same module adds OP_CHECKSIG and
+  OP_CHECKSIGVERIFY before tapscript. Core's functions
+  [CheckLockTime](RV64/CoreLockTimeCode.lean) and
+  [CheckSequence](RV64/CoreSequenceCode.lean) are proved from their bytes.
 * [RV64.CoreEval.sigAddRuns](RV64/CoreEvalSigAdd.lean) proves the handler of
   OP_CHECKSIGADD, which fails outside tapscript.
 * [RV64.CoreScriptHash.Loaded.exists_scriptHashPubKey](RV64/CoreScriptHashLoaded.lean)
@@ -5964,6 +6013,13 @@ statements have the form of the x86-64 ones above.
   for every script whose opcodes have a proof.
   [evalSimple](RV64/CoreEvalSimple.lean) applies it to the opcodes of P2PK,
   P2PKH and P2SH.
+* [RV64.CoreEval.arithmeticRuns](RV64/CoreEvalArithmetic.lean) proves the
+  handlers of the opcodes that push or compute with numbers: OP_1NEGATE,
+  OP_1 to OP_16, OP_DEPTH, OP_SIZE, the six unary and the thirteen binary
+  arithmetic opcodes, and OP_WITHIN. This holds for every signature version,
+  including tapscript. The stack is arbitrary and the script may continue
+  with any opcode. A number operand of more than four bytes is excluded,
+  because Core reports it with a C++ exception.
 * [RV64.CoreScriptHash.copyStack](RV64/CoreScriptHashSnapshot.lean),
   [placeScript](RV64/CoreScriptHashPlace.lean) and
   [holdScript](RV64/CoreScriptHashHeld.lean) copy the script stack and
@@ -5988,5 +6044,44 @@ that have been built. Its first instruction is a fence, which the machine
 model does not have.
 
 If the witness rules are active, neither the locking script nor the redeem
-script is a witness program. The theorems exclude spends that stop at a
-number that is too long.
+script is a witness program in these theorems. The next section covers the
+witness programs. The theorems exclude spends that stop at a number that is
+too long.
+
+## Core spends before Taproot on both architectures
+
+These theorems cover bare scripts, P2SH, P2WPKH, P2WSH, both of them inside
+P2SH, and witness programs without a rule. Only a native version 1 program of
+32 bytes under the TAPROOT flag is left out. The scripts may use every opcode.
+
+* [X86.ScriptHash.accept_beforeTaproot](X86/EarlySpendAgree.lean) and
+  [RV64.CoreScriptHash.accept_beforeTaproot](RV64/CoreEarlySpendAgree.lean)
+  show that VerifyScript accepts every such spend that `scriptCheck` accepts.
+  They assume nothing about the scripts. The memory description has room for
+  2304 witness items.
+  [witness_count](Spend/WitnessCount.lean) shows that a valid P2WSH spend has
+  at most 1044 witness items, so no such spend is left out.
+* `agree_beforeTaproot_every` in the same two modules gives the return value
+  and the status word for valid and invalid spends. It leaves out witnesses
+  with more than 1101 items and the witness flag without the P2SH flag. Core
+  reports a number that is too long with a C++ exception, so the theorem uses
+  the named assumption `Throws` about the exception runtime.
+* `agree_beforeTaproot` does without this assumption and leaves out spends that
+  stop at a number that is too long. [EarlySpend](Spend/EarlySpend.lean) lists
+  its conditions.
+* [X86 served_beforeTaproot](X86/EarlySpendLoaded.lean) and
+  [RV64 served_beforeTaproot](RV64/CoreEarlySpendLoaded.lean) start the call
+  in one concrete memory with the program image, the transaction, both scripts
+  and the witness. Each script may have up to 10,000 bytes, which is the limit
+  of the rules. [witness_fits](Core/WitnessValid.lean) shows that the witness of
+  every valid P2WPKH and P2WSH spend has room as well.
+  `served_beforeTaproot_every` adds the code, the text and the tables of the
+  exception.
+* [X86.Witness.runs_early](X86/WitnessEarly.lean) and
+  [RV64.CoreWitness.runs_early](RV64/CoreWitnessEarly.lean) are the results
+  for VerifyWitnessProgram alone. A program without a rule is accepted with
+  every witness, and [programLater](RV64/CoreProgramLater.lean) follows that
+  path through Core's test for anchor outputs.
+* [witnessProgram_form](Spend/WitnessVersions.lean) shows that a witness
+  program is one opcode for the version and one push. So VerifyScript can run
+  it like any other script.

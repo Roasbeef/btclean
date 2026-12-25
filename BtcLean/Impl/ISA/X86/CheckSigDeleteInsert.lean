@@ -174,8 +174,8 @@ private theorem deleteFirst {rest : Nat} (ses : Session p H lib S base fs)
   have writable : UserSpan p.writable (r2 0) (slack (out.length + new.length)) :=
     ⟨use.1, fun i lt => ⟨(use.2 i lt).1, (use.2 i lt).2.2⟩⟩
   have le : out.length ≤ slack (out.length + new.length) := by unfold slack; omega
-  have most : new.length ≤ 32768 := by
-    have : heapLimit = 49152 := rfl
+  have most : new.length ≤ 40000 := by
+    have : heapLimit = 57344 := rfl
     unfold slack at limit
     omega
   obtain ⟨-, t3, path3, pc3, tls3, same3, r32, r30, r31, r310, copied⟩ :=
@@ -237,8 +237,8 @@ private theorem deleteNext {rest : Nat} (ses : Session p H lib S base fs)
     · exact block
   have large : 28 < slack (out.length + new.length) := by unfold slack; omega
   have wide : slack (out.length + new.length) < 2 ^ 31 := lt_of_le_of_lt limit (by decide)
-  have most : new.length ≤ 32768 := by
-    have : heapLimit = 49152 := rfl
+  have most : new.length ≤ 40000 := by
+    have : heapLimit = 57344 := rfl
     unfold slack at limit
     omega
   have le : out.length ≤ slack (out.length + new.length) := by unfold slack; omega
@@ -314,11 +314,11 @@ theorem deleteInsert (ses : Session p H lib S base fs) (frame : StackFrame S 411
       v → Served p lib post v) : Served p lib post u := by
   have room := frame.room ses (by decide)
   have linked := ses.code h.work
-  have lim : heapLimit = 49152 := rfl
+  have lim : heapLimit = 57344 := rfl
   have all : slack (out.length + new.length) ≤ heapLimit := by
     unfold slack at limit ⊢
     omega
-  have most : total ≤ 32768 := by unfold slack at limit; omega
+  have most : total ≤ 40000 := by unfold slack at limit; omega
   have h0 := h
   have r0 := result
   obtain ⟨-, top, -, tls, df⟩ := site

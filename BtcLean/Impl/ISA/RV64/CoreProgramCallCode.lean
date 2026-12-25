@@ -28,10 +28,10 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m : Memory} {C : ProgramCall} {r : Nat → Word}
   {src value back : Word} {n cap l : Nat} {u : State}
 
-/-- The arguments of ExecuteWitnessScript for the first `n` items at `src`
-and the local script. -/
-structure ExecuteArgs (C : ProgramCall) (src : Word) (n : Nat) (back : Word) (u : State) :
-    Prop where
+/-- The arguments of ExecuteWitnessScript for the first `n` items at `src`,
+the local script and the signature version `version`. -/
+structure ExecuteArgs (C : ProgramCall) (src : Word) (n : Nat) (back version : Word)
+    (u : State) : Prop where
   /-- The program counter. -/
   pc : u.pc = executeEntry
   /-- The return address. -/
@@ -45,7 +45,7 @@ structure ExecuteArgs (C : ProgramCall) (src : Word) (n : Nat) (back : Word) (u 
   /-- The flags. -/
   flags : u.regs 13 = C.flags
   /-- The signature version. -/
-  version : u.regs 14 = 1
+  version : u.regs 14 = version
   /-- The checker. -/
   checker : u.regs 15 = C.checker
   /-- The execution data. -/
@@ -57,7 +57,7 @@ structure ExecuteArgs (C : ProgramCall) (src : Word) (n : Nat) (back : Word) (u 
 theorem keyCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     (hold : Regs (C.making src) r) (checker : readLE m (C.sp + 8#64) 8 = C.checker) :
     CheckedArrives p ⟨programEntry + 816, r, m⟩ fun t =>
-      ExecuteArgs C src 2 (programEntry + 838) t ∧ Regs (C.ground src) t.regs ∧ t.mem = m := by
+      ExecuteArgs C src 2 (programEntry + 838) 1 t ∧ Regs (C.ground src) t.regs ∧ t.mem = m := by
   obtain ⟨r2, -, -, -, r8, r18, r22, -⟩ := groundRegs (headRegs hold)
   have r19 := makingRegs hold
   refine enterPiece .key 162 linked (by decide) fun code ex => ?_
@@ -70,7 +70,7 @@ theorem keyCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
 theorem scriptCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     (hold : Regs (C.main src (n + 1)) r) (checker : readLE m (C.sp + 8#64) 8 = C.checker) :
     CheckedArrives p ⟨programEntry + 844, r, m⟩ fun t =>
-      ExecuteArgs C src n (programEntry + 868) t ∧ Regs (C.ground src) t.regs ∧ t.mem = m := by
+      ExecuteArgs C src n (programEntry + 868) 1 t ∧ Regs (C.ground src) t.regs ∧ t.mem = m := by
   obtain ⟨r2, -, -, -, r8, r18, r22, -⟩ := groundRegs (headRegs hold)
   have r19 := (mainSizes hold).1
   have less : word (n + 1) + 18446744073709551615#64 = word n := by
@@ -83,9 +83,11 @@ theorem scriptCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     keepRegs (headRegs hold) (by vwp_kept), rfl⟩
 
 /-- The registers at the release of the script. -/
-theorem leavingOf (hold : Regs (C.ground src) r) (same : ∀ j ∈ [2, 3, 4, 21], u.regs j = r j)
+theorem leavingOf (hold : Regs C.live r) (same : ∀ j ∈ [2, 3, 4, 21], u.regs j = r j)
     (result : u.regs 23 = value) : Regs (C.leaving value) u.regs := by
-  obtain ⟨r2, r3, r4, r21, -⟩ := groundRegs hold
+  simp only [Regs, ProgramCall.live, List.forall_mem_cons, List.not_mem_nil, false_imp_iff,
+    implies_true, and_true] at hold
+  obtain ⟨r2, r3, r4, r21⟩ := hold
   simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
     and_true] at same
   obtain ⟨s2, s3, s4, s21⟩ := same
@@ -93,12 +95,12 @@ theorem leavingOf (hold : Regs (C.ground src) r) (same : ∀ j ∈ [2, 3, 4, 21]
 
 /-- After a call the result moves to S7 and the size field is read. -/
 theorem programResume (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
-    (hold : Regs (C.ground src) r) (field : readLE m (C.sp + 180#64) 4 = word l)
+    (hold : Regs C.live r) (field : readLE m (C.sp + 180#64) 4 = word l)
     (small : l < 2 ^ 31) :
     CheckedArrives p ⟨programEntry + 838, r, m⟩ fun t =>
       t.pc = programEntry + 262 ∧ Regs (C.leaving (r 10)) t.regs ∧ t.regs 14 = word l ∧
       t.mem = m := by
-  have r2 := (groundRegs hold).1
+  have r2 : r 2 = C.sp := hold (2, _) (by simp [ProgramCall.live])
   refine enterPiece .key 184 linked (by decide) fun code ex => ?_
   simp only [Piece.image] at code ex
   rv_walk code ex room [r2, field, X86.Counts.signed small]

@@ -38,15 +38,15 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {result : Except ScriptError (List (List UInt8))} {u : State} {post : State → Prop}
 
 /-- After the copy a tapscript goes to the scan. -/
-private theorem tapTests (world : ExecuteSetting p H lib S base start fs C)
+private theorem tapTests (world : ExecuteSetting p H lib S base start fs C.narrow)
     (tap : TapLinked p base) (version : C.version = 3) (policy : C.flags &&& 524288#64 = 0)
-    (runs : EvalFrom p H lib S base start fs C items cost result)
-    (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 2048)
+    (runs : EvalNarrow p H lib S base start fs C items cost result)
+    (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 2304)
     (block : out ≠ 0)
-    (h : ExecuteCopy H S base start C mine (k + cost) u.mem out (out + word (24 * rows.length))
-      rows done [])
+    (h : ExecuteCopy H S base start C.narrow mine (k + cost) u.mem out
+      (out + word (24 * rows.length)) rows done [])
     (same : stackItems rows = items) (last : u.regs 0 = out + word (24 * rows.length))
-    (site : RowSite C fs (src + word (24 * rows.length)) (src + word (24 * rows.length))
+    (site : RowSite C.narrow fs (src + word (24 * rows.length)) (src + word (24 * rows.length))
       (executeEntry + 320) u)
     (next : ∀ v, ExecuteDone p H S base start fs C mine k
       (spendValue (tapRule C.code items result)) (spendStatus (tapRule C.code items result)) v →
@@ -72,7 +72,8 @@ private theorem tapTests (world : ExecuteSetting p H lib S base start fs C)
   have stop : readLE t.mem (C.sp + 40#64) 8 = out + word (24 * done.length) := by
     rw [count]
     exact h1.state.cells (40#64, 8, _) List.mem_cons_self
-  have h2 : ExecuteStage H S base start C mine (k + cost) t.mem C.cells out rows.length done :=
+  have h2 : ExecuteStage H S base start C.narrow mine (k + cost) t.mem C.cells out rows.length
+      done :=
     { h1 with state := h1.state.forget fun v mem => List.mem_cons_of_mem _ mem }
   refine .code path (scanExits world tap policy runs h2 items' first stop pcT
     (tlsT.trans site.tls) (path.direction.trans site.direction) (by rw [regsT]; exact site.top)
@@ -81,6 +82,7 @@ private theorem tapTests (world : ExecuteSetting p H lib S base start fs C)
 /-- ExecuteWitnessScript for a tapscript has the result of the tapscript rule. -/
 theorem tapScript (world : ExecuteSetting p H lib S base u.mem fs C) (tap : TapLinked p base)
     (version : C.version = 3) (policy : C.flags &&& 524288#64 = 0)
+    (gap : Apart (C.exec, C.execSize) (C.err, 4))
     (runs : EvalFrom p H lib S base u.mem fs C items cost result)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
     (entry : ExecuteEntry p H S base fs C src rows mine (k + cost + rows.length + 1) u)
@@ -88,6 +90,12 @@ theorem tapScript (world : ExecuteSetting p H lib S base u.mem fs C) (tap : TapL
       (spendValue (tapRule C.code items result)) (spendStatus (tapRule C.code items result)) v →
       Served p lib post v) :
     Served p lib post u := by
+  have own : H.Owned u.mem C.exec C.execSize := entry.work.owned
+    ⟨S, List.mem_cons_self, world.fixed.inside (C.exec, C.execSize) (by simp [ExecuteCall.rest])⟩
+  have runs : EvalNarrow p H lib S base u.mem fs C items cost result :=
+    runs.narrow world own gap
+  have world := world.narrow (by rw [version]; rfl)
+  have entry := entry.narrow
   have fixed := world.fixed
   have few := input.few
   obtain ⟨t, path, pc, tls, top, frame, script, a7, a6, zero, zero', state⟩ :=
@@ -113,7 +121,7 @@ theorem tapScript (world : ExecuteSetting p H lib S base u.mem fs C) (tap : TapL
       cells_clear.fits
     simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
       and_true] at cells
-    have stage : ExecuteStage H S base start C mine (k + cost) t.mem C.cells 0 0 [] :=
+    have stage : ExecuteStage H S base start C.narrow mine (k + cost) t.mem C.cells 0 0 [] :=
       ⟨s1.fewer, cells.1, by rw [BitVec.add_assoc]; exact cells.2.1,
         by rw [BitVec.add_assoc]; exact cells.2.2.1, le_rfl, by omega, by simp,
         fun i lt => absurd lt (Nat.not_lt_zero _)⟩
@@ -143,7 +151,7 @@ theorem tapScript (world : ExecuteSetting p H lib S base u.mem fs C) (tap : TapL
       keep (by simp) (by decide) below cells_clear.fits
     have base_ : (nextHeader (v.regs 0) []).1 = v.regs 0 := BitVec.add_zero _
     have zero (a : Word) : a + word (24 * ([] : List StackRow).length) = a := BitVec.add_zero _
-    have copy : ExecuteCopy H S base start C mine (k + cost + rows.length) w.mem (v.regs 0)
+    have copy : ExecuteCopy H S base start C.narrow mine (k + cost + rows.length) w.mem (v.regs 0)
         (nextHeader (v.regs 0) []).1 rows [] [] := by
       rw [base_]
       refine ⟨{ s3 with cells := ?_ }, fun i lt => absurd lt (Nat.not_lt_zero _), rfl⟩

@@ -80,7 +80,7 @@ theorem binaryEnter (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 2))) (small : count ≤ 2046)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 2))) (small : count ≤ 2302)
     (minimal : readLE m (sp + 67#64) 1 = 0) :
     CheckedArrives p ⟨evalEntry + 2304, r, f, m, fs⟩ (fun t => ∃ heap g,
       Changes (StackBlock.spots sp [(56#64, 8)]) m heap ∧
@@ -127,7 +127,7 @@ theorem binaryNext (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (minimal : r 3 = 0)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 1))) (small : count ≤ 2047) :
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 1))) (small : count ≤ 2303) :
     CheckedArrives p ⟨evalEntry + 11938, r, f, m, fs⟩ (fun t => ∃ heap g,
       Changes (StackBlock.spots sp [(56#64, 8)]) m heap ∧
       Calling sp fs g heap coreAMD64ReadNumberBase (evalEntry + 11992) t ∧
@@ -157,7 +157,7 @@ theorem binaryPop {c : Nat} (linked : Linked p m) (room : StackRoom p 65760 1856
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (write : UserSpan p.writable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
     (source : UserSpan p.readable head 24) (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
     Removal p sp fs vec out head a c (fun t => (t.pc = evalEntry + 12116 ∧ t.fsBase = fs ∧
@@ -206,7 +206,7 @@ theorem binaryPopLower {c : Nat} (linked : Linked p m) (room : StackRoom p 65760
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (write : UserSpan p.writable vec 24)
     (start : r 1 = out) (ended : r 0 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
     (source : UserSpan p.readable head 24) (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
     Removal p sp fs vec out head a c (fun t => (t.pc = evalEntry + 12161 ∧ t.fsBase = fs ∧

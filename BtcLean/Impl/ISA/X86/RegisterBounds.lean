@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Decode
 import Batteries.Tactic.OpenPrivate
+import BtcLean.Impl.ISA.X86.Decode
 
 /-!
   # Destination register bounds for the linked x86-64 decoder

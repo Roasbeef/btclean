@@ -23,8 +23,8 @@ namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
-open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput WitnessOutput cacheAt checkerAt rowsAt rowsOf
-  rowsOf_bytes vectorAt)
+open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput Prepared WitnessOutput cacheAt checkerAt
+  rowsAt rowsOf rowsOf_bytes vectorAt)
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Spend (KeyScript inputSpend)
 open BtcLean.Script (Token payToPubKeyHashScript)
@@ -34,7 +34,7 @@ open CoreSpend (Data)
 variable {flags : Script.Flags} {coins : List Coin} {i n k : Nat} {tx : Tx} {input : TxIn}
   {coin : Coin} {key : Token} {signature pubkey script inner program : List UInt8}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
-  {H : Heap (Data permissions)} {lib : Library}
+  {H : Heap (Data permissions)} {lib : Library} {m : Memory}
 
 /-- The caller is about to check input `i` of the transaction. -/
 def witnessCaller (flags : Script.Flags) (i : Nat) (tx : Tx) (input : TxIn) (coin : Coin) :
@@ -42,17 +42,24 @@ def witnessCaller (flags : Script.Flags) (i : Nat) (tx : Tx) (input : TxIn) (coi
   witnessStart flags (witnessed tx.body i coin (tx.inputWitness i)) input.scriptSig.code.val
     coin.output.scriptPubKey.code.val (tx.inputWitness i)
 
-/-- What stays fixed during the call. -/
-theorem witnessFixed (functions : Outside permissions H lib encode pair)
+/-- What stays fixed during the call, in any memory that has the objects of
+the call. -/
+theorem suppliedFixed (functions : Outside permissions H lib encode pair)
     (spent : LoadedInput coins i tx input coin)
-    (held : Reserved H (witnessCaller flags i tx input coin).mem) :
-    VerifyFixed permissions H lib stack (witnessCaller flags i tx input coin).mem
-      (witnessCaller flags i tx input coin).mem
+    (h : Prepared (witnessStart flags m input.scriptSig.code.val
+      coin.output.scriptPubKey.code.val (tx.inputWitness i)).mem methods tx.body i coin
+      (tx.inputWitness i))
+    (held : Reserved H (witnessStart flags m input.scriptSig.code.val
+      coin.output.scriptPubKey.code.val (tx.inputWitness i)).mem) :
+    VerifyFixed permissions H lib stack
+      (witnessStart flags m input.scriptSig.code.val coin.output.scriptPubKey.code.val
+        (tx.inputWitness i)).mem
+      (witnessStart flags m input.scriptSig.code.val coin.output.scriptPubKey.code.val
+        (tx.inputWitness i)).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) := by
   have all := fixed (flags := flags) functions.heap held spent.short spent.small
-  have witness := witnessInput (ctx := inputSpend coins i tx) held spent.small spent.witness
-    spent.index
+  have witness := suppliedInput held h spent.witness
   exact {
     ses := all.ses
     linked := all.linked
@@ -72,8 +79,7 @@ theorem witnessFixed (functions : Outside permissions H lib encode pair)
     witnessClear := ranges_apart (flags := flags) (sig := input.scriptSig.code.val)
       (pk := coin.output.scriptPubKey.code.val) (items := tx.inputWitness i) (a := vectorAt)
       (.inr (by decide)) (by decide)
-    witnessEmpty := (preparedCall (ctx := inputSpend coins i tx) spent.small spent.witness
-      spent.index).empty spent.witness
+    witnessEmpty := h.empty spent.witness
     static := all.static
     staticRead := all.staticRead
     staticClear := all.staticClear
@@ -81,12 +87,23 @@ theorem witnessFixed (functions : Outside permissions H lib encode pair)
     span := all.span
     most := all.most }
 
-/-- The state is one at the entry. -/
-theorem witnessEntry (held : Reserved H (witnessCaller flags i tx input coin).mem)
-    (room : H.room (witnessCaller flags i tx input coin).mem k) :
-    VerifyEntry permissions H stack (witnessCaller flags i tx input coin).mem
+/-- What stays fixed during the call. -/
+theorem witnessFixed (functions : Outside permissions H lib encode pair)
+    (spent : LoadedInput coins i tx input coin)
+    (held : Reserved H (witnessCaller flags i tx input coin).mem) :
+    VerifyFixed permissions H lib stack (witnessCaller flags i tx input coin).mem
+      (witnessCaller flags i tx input coin).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
-        (tx.inputWitness i)) [] k (witnessCaller flags i tx input coin) := by
+        (tx.inputWitness i)) :=
+  suppliedFixed functions spent
+    (preparedCall (ctx := inputSpend coins i tx) spent.small spent.witness spent.index) held
+
+/-- The state is one at the entry, for any memory of the caller. -/
+theorem suppliedEntry {sig pk : List UInt8} {items : List (List UInt8)}
+    (held : Reserved H (witnessStart flags m sig pk items).mem)
+    (room : H.room (witnessStart flags m sig pk items).mem k) :
+    VerifyEntry permissions H stack (witnessStart flags m sig pk items).mem
+      (witnessCall flags sig pk items) [] k (witnessStart flags m sig pk items) := by
   have all := entry (flags := flags) held room
   exact {
     pc := all.pc
@@ -101,20 +118,39 @@ theorem witnessEntry (held : Reserved H (witnessCaller flags i tx input coin).me
     errArg := all.errArg
     work := all.work }
 
+/-- The state is one at the entry. -/
+theorem witnessEntry (held : Reserved H (witnessCaller flags i tx input coin).mem)
+    (room : H.room (witnessCaller flags i tx input coin).mem k) :
+    VerifyEntry permissions H stack (witnessCaller flags i tx input coin).mem
+      (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
+        (tx.inputWitness i)) [] k (witnessCaller flags i tx input coin) :=
+  suppliedEntry held room
+
+/-- The checker and the flags, in any memory that has the checker. -/
+theorem suppliedMain {sig pk : List UInt8} {items : List (List UInt8)}
+    {ctx : Script.SpendContext} (small : pk.length ≤ 10000)
+    (spend : CoreSpend.Spending permissions H stack (witnessStart flags m sig pk items).mem
+      checkerAt methods Core.Legacy.transaction cacheAt ctx .base)
+    (held : Reserved H (witnessStart flags m sig pk items).mem) :
+    VerifySpend permissions H stack (witnessStart flags m sig pk items).mem
+      (witnessCall flags sig pk items) methods Core.Legacy.transaction cacheAt ctx flags where
+  spend := spend
+  entry := field (j := imageIndex methods) small rfl (by decide)
+  entryRead := access (by decide) (by decide)
+  entryOwn := held.owned (by decide)
+  entryAway := apart (.inr (by decide)) (by decide)
+  timelocks := timelockMethods small held
+  flagsArg := rfl
+
 /-- The checker and the flags. -/
 theorem witnessMain (spent : LoadedInput coins i tx input coin)
     (held : Reserved H (witnessCaller flags i tx input coin).mem) :
     VerifySpend permissions H stack (witnessCaller flags i tx input coin).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) methods Core.Legacy.transaction cacheAt (inputSpend coins i tx)
-      flags where
-  spend := spending (ctx := inputSpend coins i tx) spent.small spent.limits spent.valid
-    spent.amount spent.paid spent.witness held
-  entry := field (j := imageIndex methods) spent.small rfl (by decide)
-  entryRead := access (by decide) (by decide)
-  entryOwn := held.owned (by decide)
-  entryAway := apart (.inr (by decide)) (by decide)
-  flagsArg := rfl
+      flags :=
+  suppliedMain spent.small (spending (ctx := inputSpend coins i tx) spent.small spent.limits
+    spent.valid spent.amount spent.paid spent.witness held) held
 
 /-- The witness and the data of its signature hash. -/
 theorem witnessSpend (spent : LoadedInput coins i tx input coin)

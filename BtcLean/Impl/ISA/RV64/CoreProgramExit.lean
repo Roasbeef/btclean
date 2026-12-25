@@ -53,7 +53,7 @@ structure ProgramSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   most : StaticWord p H S base mostAt 8 most
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start m heap : Memory} {data src value status w : Word} {C : ProgramCall}
+  {base start m heap : Memory} {data value status w : Word} {C : ProgramCall}
   {mine blocks : List (Word × Nat)} {k cap : Nat} {bytes : List UInt8}
   {u : State} {post : State → Prop}
 
@@ -103,13 +103,13 @@ theorem storeStatus (world : ProgramSetting p H lib S base start C)
     ⟨_, List.mem_append_left _ errRest, .refl⟩) (by simp [FrameShape.Fits]) (by simp)
     program_clear.fits
 
-/-- A status has been set and the result is false. -/
-theorem programFail (world : ProgramSetting p H lib S base start C)
-    (site : VerifySite (C.leaving 0) (programEntry + 278) u)
+/-- A status has been set and the result is known. -/
+theorem programSet (world : ProgramSetting p H lib S base start C)
+    (site : VerifySite (C.leaving value) (programEntry + 278) u)
     (same : u.mem = storeLE 4 m C.err status)
     (low : (status.truncate 32).zeroExtend 64 = status)
     (h : FrameState H S base start programShape C.sp C.rest mine k m C.cells [])
-    (next : ∀ v, ProgramDone p H S base start C mine k 0 status v → Served p lib post v) :
+    (next : ∀ v, ProgramDone p H S base start C mine k value status v → Served p lib post v) :
     Served p lib post u :=
   programExit world site (storeStatus world h same) (same ▸ status_read low) next
 
@@ -188,7 +188,7 @@ theorem programRelease (world : ProgramSetting p H lib S base start C)
 
 /-- ExecuteWitnessScript has returned its verdict. -/
 theorem programReturn (world : ProgramSetting p H lib S base start C)
-    (pc : u.pc = programEntry + 838) (hold : Regs (C.ground src) u.regs)
+    (pc : u.pc = programEntry + 838) (hold : Regs C.live u.regs)
     (result : u.regs 10 = value)
     (script : HeapScript u.mem (C.sp + 152#64) data cap bytes) (small : bytes.length ≤ 32768)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.cells

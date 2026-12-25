@@ -27,21 +27,21 @@ structure Outside (p : Permissions) (H : Heap (Data p)) (lib : Library)
   sha : lib.Covers (CoreSha.library p)
   /-- The curve functions. -/
   secp : lib.Covers (secpLibrary p encode pair)
-  /-- The RIPEMD-160 functions. -/
-  ripemd : lib.Covers (CoreRipemd.library p)
+  /-- The RIPEMD-160 and SHA-1 functions. -/
+  short : lib.Covers (CoreShortHash.library p)
   /-- The comparison of two byte ranges. -/
   compare : lib.Covers (compareLibrary p)
   /-- The test of a guard. -/
   guards : lib.Covers (guardLibrary p)
 
 /-- With the slot allocator there is such a library. -/
-theorem outside_exists {p : Permissions} (blank : Memory) {arena : Word}
-    (own : ∀ i < 2 ^ 26, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47)
+theorem outside_exists {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
+    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     ∃ lib, Outside p (slotHeap (Data p) blank arena own) lib encode pair := by
-  obtain ⟨lib, heap, sha, secp, ripemd, compare, guards⟩ :=
+  obtain ⟨lib, heap, sha, secp, short, compare, guards⟩ :=
     slotSpendLibrary_covers (blank := blank) (encode := encode) (pair := pair) own even low fit
-  exact ⟨lib, heap, sha, secp, ripemd, compare, guards⟩
+  exact ⟨lib, heap, sha, secp, short, compare, guards⟩
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

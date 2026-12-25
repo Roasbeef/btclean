@@ -51,7 +51,7 @@ structure Body (p : Permissions) (m : Memory) (sp vec out : Word) (count cap : N
   /-- The headers fit in the outer block. -/
   fits : count ≤ cap
   /-- The outer block is not larger than one request. -/
-  small : cap ≤ 2048
+  small : cap ≤ 2304
   /-- The headers can be read. -/
   read : ∀ i j, 0 < j → i + j ≤ cap → UserSpan p.readable (out + word (24 * i)) (24 * j)
   /-- They can be written. -/
@@ -200,7 +200,7 @@ theorem back_from (at_ : head = out + word (24 * count)) (x : Word) :
   rw [← BitVec.add_assoc, end_of at_, BitVec.add_assoc]
 
 /-- The number of elements from the size of the headers in bytes. -/
-theorem elementCount (small : count ≤ 2048) :
+theorem elementCount (small : count ≤ 2304) :
     (word (24 * count)).sshiftRight 3 * 12297829382473034411#64 = word count := by
   have := RV64.Eval.count 0#64 (n := count) (by omega)
   rwa [Counts.span] at this
@@ -211,21 +211,21 @@ theorem spanBack (a b : Word) : a + (b + -a) = b := by
     BitVec.zero_add]
 
 /-- The number of elements from the end of `k` headers after `head`. -/
-theorem headCount (at_ : head = out + word (24 * count)) (small : count + k ≤ 2048) :
+theorem headCount (at_ : head = out + word (24 * count)) (small : count + k ≤ 2304) :
     (head + (word (24 * k) + -out)).sshiftRight 3 * 12297829382473034411#64 =
       word (count + k) := by
   rw [← elementCount small, at_, BitVec.add_assoc, ← BitVec.add_assoc (word _) (word _),
     Counts.add, spanBack, Nat.mul_add]
 
 /-- The size test for `k + 1` operands. -/
-theorem fewBytes (small : count ≤ 2048) (le : k ≤ 2048) :
+theorem fewBytes (small : count ≤ 2304) (le : k ≤ 2304) :
     (decide ((word (24 * count)).toNat < (BitVec.ofNat 64 (24 * k)).toNat) ||
       word (24 * count) == BitVec.ofNat 64 (24 * k)) = decide (count ≤ k) := by
   rw [Counts.value (by omega), Counts.upTo (k := 24 * k) (by omega) (by omega)]
   exact decide_eq_decide.mpr (by omega)
 
 /-- An element with an index below the end can be found from the end. -/
-theorem indexInside (small : count ≤ 2048) (pos : 0 < j) (le : j ≤ count) :
+theorem indexInside (small : count ≤ 2304) (pos : 0 < j) (le : j ≤ count) :
     decide ((word count + (0#64 - word j)).toNat < (word count).toNat) = true := by
   refine decide_eq_true ?_
   have h1 := Counts.value (n := count) (by omega)

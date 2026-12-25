@@ -40,8 +40,8 @@ theorem GrowthLeft.next (h : GrowthLeft total cap (steps + 1)) (more : max cap 2
   rw [Nat.mul_assoc, Nat.mul_assoc] at step
   omega
 
-/-- Eighteen requests are enough for 32,768 bytes. -/
-theorem growthLeft_start (small : total ≤ 32768) : GrowthLeft total 0 18 := by
+/-- Eighteen requests are enough for 40,000 bytes. -/
+theorem growthLeft_start (small : total ≤ 40000) : GrowthLeft total 0 18 := by
   unfold GrowthLeft
   norm_num
   omega

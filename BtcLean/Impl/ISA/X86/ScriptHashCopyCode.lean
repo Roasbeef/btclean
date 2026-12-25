@@ -54,7 +54,7 @@ theorem firstPassed (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (value : (r 0).truncate 8 = 1#8)
     (word_ : readLE m (sp + 88#64) 4 = flags) (on : flags &&& 1#64 = 1)
     (first : readLE m (sp + 112#64) 8 = out)
-    (last : readLE m (sp + 120#64) 8 = out + word (24 * n)) (small : n ≤ 2048) :
+    (last : readLE m (sp + 120#64) 8 = out + word (24 * n)) (small : n ≤ 2304) :
     CheckedArrives p ⟨verifyEntry + 324, r, f, m, fs⟩ (fun t =>
       t.pc = (if n = 0 then verifyEntry + 396 else verifyEntry + 1264) ∧ t.fsBase = fs ∧
       t.regs 4 = sp ∧ t.regs 5 = sp + 752#64 ∧ t.regs 15 = r 15 ∧ t.regs 3 = out ∧
@@ -110,7 +110,7 @@ theorem copyEmpty (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
 /-- The request for the outer block of the copy. -/
 theorem copyOuter (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 752#64) (size : readLE m (sp + 40#64) 8 = word n)
-    (small : n ≤ 49152) :
+    (small : n ≤ 57344) :
     CheckedArrives p ⟨verifyEntry + 1264, r, f, m, fs⟩ (fun t =>
       Calling sp fs r m (HeapService.new).base (verifyEntry + 1302) t ∧ t.regs 7 = word n) := by
   have ex := (linkedPiece linked .copy).2
@@ -128,7 +128,7 @@ theorem copyOuter (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
 /-- The outer block is there. -/
 theorem copyOpen (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (src : r 3 = out)
-    (last : readLE m (sp + 32#64) 8 = out + word n) (pos : 0 < n) (small : n ≤ 49152) :
+    (last : readLE m (sp + 32#64) 8 = out + word n) (pos : 0 < n) (small : n ≤ 57344) :
     CheckedArrives p ⟨verifyEntry + 1302, r, f, m, fs⟩ (fun t =>
       t.pc = verifyEntry + 1428 ∧ t.fsBase = fs ∧ t.regs 13 = r 0 ∧ t.regs 14 = r 0 ∧
       (∀ j, j ≠ 13 → j ≠ 14 → t.regs j = r j) ∧ t.mem = m) := by

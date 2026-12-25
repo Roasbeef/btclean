@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.X86.InterpreterRegrown
 import BtcLean.Impl.ISA.X86.InterpreterPushFit
 import BtcLean.Impl.ISA.X86.InterpreterPushGrowCode
+import BtcLean.Impl.ISA.X86.InterpreterRegrown
 
 /-!
   # A push onto any script stack on x86-64
@@ -29,7 +29,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- A push onto a full stack. -/
 private theorem pushRegrown (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows [])
-    (full : rows.length = cap) (few : rows.length ≤ 1024)
+    (full : rows.length = cap) (few : rows.length ≤ 1152)
     (site : EvalSite fs E (evalEntry + 1754) u) (short : last.length ≤ 520)
     (run : E.closed = 4294967295#64)
     (next : Checking p H lib post S base start fs E mine k n (last :: stackItems rows)) :
@@ -78,7 +78,7 @@ private theorem pushRegrown (fixed : EvalFixed p H lib S base start fs E)
 /-- The push handler from its first instruction to the size check. -/
 theorem pushOpcode (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows [])
-    (few : rows.length ≤ 1024) (site : EvalSite fs E (evalEntry + 1754) u)
+    (few : rows.length ≤ 1152) (site : EvalSite fs E (evalEntry + 1754) u)
     (short : last.length ≤ 520)
     (run : E.closed = 4294967295#64)
     (next : Checking p H lib post S base start fs E mine k n (last :: stackItems rows)) :

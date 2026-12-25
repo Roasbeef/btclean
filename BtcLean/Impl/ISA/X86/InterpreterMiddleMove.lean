@@ -27,20 +27,6 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m : Memory} {r : Nat → Word} {f : Flags}
   {sp fs vec out array place a : Word} {i n len : Nat} {g : Nat → Word}
 
-/-- One round of the first loop. -/
-private theorem firstRound (ex : UserSpan p.executable growEntry coreAMD64StackCopy.size) :
-    MoveRound p growEntry coreAMD64StackCopy fs 304 333 (g 3) g := by
-  intro m r f src dest linked held read write
-  obtain ⟨kept, r0, r2⟩ := held
-  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at kept
-  obtain ⟨r3, r4, r5, r12, r13, r14, r15⟩ := kept
-  have s0 : UserSpan p.readable src 16 := by simpa using read.field 0 16 (by decide)
-  have s16 : UserSpan p.readable (src + 16#64) 8 := read.field 16 8 (by decide)
-  have w0 : UserSpan p.writable dest 16 := by simpa using write.field 0 16 (by decide)
-  have w16 : UserSpan p.writable (dest + 16#64) 8 := write.field 16 8 (by decide)
-  x86_steps 3 linked ex write [r0, r2, r3]
-  round_done src (g 3) [r3, r4, r5, r12, r13, r14, r15]
-
 /-- One round of the second loop. -/
 private theorem secondRound (ex : UserSpan p.executable growEntry coreAMD64StackCopy.size) :
     MoveRound p growEntry coreAMD64StackCopy fs 368 397 (g 5) g := by
@@ -69,7 +55,7 @@ private theorem middleBelow (linked : Linked p m) (top : r 4 = sp)
     (kept : ∀ j ∈ calleeSaved, r j = middle out vec place array i n j) (block : r 1 = a)
     (size : r 2 = word len) (write : UserSpan p.writable (place + 8#64) 8)
     (fill : UserSpan p.writable array (24 * i)) (read : UserSpan p.readable out (24 * i))
-    (apart : DisjointRead array (24 * i) out (24 * i)) (small : i ≤ 1024) :
+    (apart : DisjointRead array (24 * i) out (24 * i)) (small : i ≤ 1152) :
     CheckedArrives p ⟨growEntry + 280, r, f, m, fs⟩ (fun t =>
       t.pc = growEntry + 349 ∧ t.regs 4 = sp ∧ t.fsBase = fs ∧
       (∀ j ∈ calleeSaved, t.regs j = middle out vec (array + word (24 * i)) array i n j) ∧
@@ -102,7 +88,7 @@ private theorem middleBelow (linked : Linked p m) (top : r 4 = sp)
     dsimp only at pcE tlsE held mem1
     subst pcE tlsE
     have zero (x : Word) : x + word (24 * 0) = x := BitVec.add_zero x
-    refine CheckedArrives.andThen (moveAll (m := m1) (i := 0) (firstRound (fs := fs1)
+    refine CheckedArrives.andThen (moveAll (m := m1) (i := 0) (growRound (fs := fs1)
       (g := put (middle out vec place array i n) 4 sp) ex) (code.trace path1 .copy).1 ex read fill
       apart small (by omega) (by simp [put_apply, middle]) ⟨fun _ _ _ => rfl, by simp⟩
       (by rw [zero, zero]; exact held)) ?_
@@ -127,7 +113,7 @@ private theorem middleAbove (linked : Linked p m) (top : r 4 = sp) (le : i ≤ n
     (fill : UserSpan p.writable (array + word (24 * (i + 1))) (24 * (n - i)))
     (read : UserSpan p.readable (out + word (24 * i)) (24 * (n - i)))
     (apart : DisjointRead (array + word (24 * (i + 1))) (24 * (n - i)) (out + word (24 * i))
-      (24 * (n - i))) (small : n ≤ 1024) :
+      (24 * (n - i))) (small : n ≤ 1152) :
     CheckedArrives p ⟨growEntry + 349, r, f, m, fs⟩ (fun t =>
       t.pc = growEntry + 413 ∧ t.regs 4 = sp ∧ t.fsBase = fs ∧
       (∀ j ∈ calleeSaved, t.regs j = middleFreed out vec array i n j) ∧
@@ -151,7 +137,7 @@ private theorem middleAbove (linked : Linked p m) (top : r 4 = sp) (le : i ≤ n
       by simp [calleeSaved, put_apply, middleFreed, r3, r5, r12, r13, r15],
       fun _ _ _ => rfl, by simp⟩
   · have differ : (out + word (24 * i) == out + word (24 * n)) = false := by
-      simpa using mt (Relocated.sameSlot out le small).mp last
+      simpa using mt (Relocated.sameSlotMany out le (small.trans (by decide))).mp last
     refine CheckedArrives.andThen (mid := fun t => t.pc = growEntry + 368 ∧ t.fsBase = fs ∧
       Cursors (put (middle out vec (array + word (24 * (i + 1))) array i n) 4 sp)
         (out + word (24 * i)) (array + word (24 * (i + 1))) t.regs ∧ t.mem = m) ?_ ?_
@@ -240,7 +226,7 @@ theorem middleMove (linked : Linked p m) (room : StackRoom p 4104 112 0 sp) (top
     (block : r 1 = a) (size : r 2 = word len) (le : i ≤ n)
     (write : UserSpan p.writable (array + word (24 * i) + 8#64) 8)
     (fill : UserSpan p.writable array (24 * (n + 1))) (read : UserSpan p.readable out (24 * n))
-    (apart : DisjointRead array (24 * (n + 1)) out (24 * n)) (small : n ≤ 1024)
+    (apart : DisjointRead array (24 * (n + 1)) out (24 * n)) (small : n ≤ 1152)
     (null : n = 0 ↔ out = 0) (access : UserSpan p.readable (vec + 16#64) 8)
     (gap : DisjointRead array (24 * (n + 1)) (vec + 16#64) 8)
     (stop : readLE m (vec + 16#64) 8 = out + word (24 * n)) :

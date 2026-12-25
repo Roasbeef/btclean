@@ -53,7 +53,7 @@ theorem transaction (l : c.Fits) : Spans given c.start 0x2000 ∧ Aligned c.star
   obtain ⟨spans, lined, full, body, rest⟩ := seen.sliced (P := given) (heap := c.start) small
     (fun x away => (ite_eq_right away).symm) (by unfold Misses; decide) (by decide)
     (interval (by decide) fun x lo hi => .inl ⟨by
-      rw [show (0x2000 : Word).toNat = 0x2000 from rfl] at hi; omega, fun mine => by
+      rw [show (0x2000 : Word).toNat = 0x2000 from rfl] at lo hi; omega, fun mine => by
         have := records mine
         rw [show (0x2000 : Word).toNat = 0x2000 from rfl] at hi
         omega⟩) fun x h => held_given h
@@ -90,7 +90,7 @@ theorem things_bytes : ((c.things c.items.length).map Item.bytes).reverse = c.it
 /-- The addresses above the stack are inputs. -/
 theorem high_given (high : 0x800000000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
     Span (Seen permissions given) a n :=
-  interval fits fun _ lo _ => ⟨trivial, .inr (high.trans lo)⟩
+  interval fits fun _ lo _ => ⟨given_readable (.inr (high.trans lo)), .inr (high.trans lo)⟩
 
 /-- The bytes of an item. -/
 private theorem item_at (l : c.Fits) (lt : k < c.items.length) :
@@ -172,36 +172,33 @@ theorem slice_at (l : c.Fits) : NewEngine.SliceAt c.start 0x4040 Scene.table
     Spend.TxFixture.slotAt o few fun j hj _ => witness_at l (.head _) j hj
   exact ⟨cell 0 (by decide), cell 1 (by decide), cell 2 (by decide)⟩
 
-/-- A part of the cached hashes. -/
-private theorem sum_at (l : c.Fits) (off : Nat) (fits : off + 32 ≤ 96) :
-    ShaReply.argument c.start (Scene.cache + word off) 32 = (c.sums.drop off).take 32 := by
-  have total : c.sums.length = 96 := by simp [Scene.sums, Sha256.sha256d_length]
-  have size : ((c.sums.drop off).take 32).length = 32 := by
+/-- One of the cached hashes. -/
+theorem sum_at (l : c.Fits) (k : Nat) (lt : k < c.digests.length) :
+    ShaReply.argument c.start (Scene.cache + word (32 * k)) 32 = c.digests[k] := by
+  have total := c.sums_length
+  have few : k < 8 := lt
+  rw [← c.sums_part k lt]
+  have size : ((c.sums.drop (32 * k)).take 32).length = 32 := by
     rw [List.length_take, List.length_drop]
     omega
   refine ShaReply.reads (by rw [size]; rfl) (by omega) fun j hj => ?_
   rw [size] at hj
   rw [BitVec.add_assoc, word, word, ← BitVec.ofNat_add]
   refine (witness_at l (seg := .image Scene.cache (c.sums.map UInt8.toBitVec).toArray)
-    (by simp [Scene.witness]) (off + j) (by
-      change off + j < (c.sums.map UInt8.toBitVec).toArray.size
+    (by simp [Scene.witness]) (32 * k + j) (by
+      change 32 * k + j < (c.sums.map UInt8.toBitVec).toArray.size
       rw [List.size_toArray, List.length_map]
       omega)).trans ?_
-  change (c.sums.map UInt8.toBitVec).toArray[off + j]! = _
+  change (c.sums.map UInt8.toBitVec).toArray[32 * k + j]! = _
   rw [getElem!_pos _ _ (by rw [List.size_toArray, List.length_map]; omega)]
   simp
 
 /-- The cached hashes belong to the transaction. -/
 theorem cached_hashes (l : c.Fits) :
-    CachedHashes (Seen permissions given) c.start Scene.cache c.body := by
-  have len := Sha256.sha256d_length
-  refine ⟨high_given (by decide) (by decide), ?_, ?_, ?_⟩
-  · refine (show _ = _ from by simpa [word] using sum_at l 0 (by decide)).trans ?_
-    simp [Scene.sums, len]
-  · refine (show _ = _ from sum_at l 32 (by decide)).trans ?_
-    simp [Scene.sums, len]
-  · refine (show _ = _ from sum_at l 64 (by decide)).trans ?_
-    rw [Scene.sums, ← List.append_assoc, List.drop_left' (by simp [len]),
-      List.take_of_length_le (len _).le]
+    CachedHashes (Seen permissions given) c.start Scene.cache c.body :=
+  ⟨high_given (by decide) (by decide),
+    (congrArg (ShaReply.argument c.start · 32) (BitVec.add_zero Scene.cache).symm).trans
+      (sum_at l 0 (show 0 < 8 by decide)),
+    sum_at l 1 (show 1 < 8 by decide), sum_at l 2 (show 2 < 8 by decide)⟩
 
 end BtcLean.Impl.ISA.RV64.Model

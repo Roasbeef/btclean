@@ -89,7 +89,7 @@ theorem verifyNested (services : Services p H lib S base encode pair)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (on : flags.witness = true)
     (entry : VerifyEntry p H S base fs R mine (k + runRequests (need + 50) (23 * 3) n first) u)
-    (unlock : Runnable .base flags ctx first R.sigCode [])
+    (unlock : Runnable (Throws p H lib S base) .base flags ctx first R.sigCode [])
     (bound : ∀ stack, eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
       .ok stack → stack.length ≤ n) (few : n ≤ 1000)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)

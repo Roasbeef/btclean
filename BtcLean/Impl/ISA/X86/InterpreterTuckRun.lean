@@ -42,7 +42,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 theorem tuckInsert (fixed : EvalFixed p H lib S base start fs E)
     (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap (front ++ [x, y]) vs
       []) (mem : ⟨832#64, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520)
-    (few : front.length + 2 ≤ 1000)
+    (few : front.length + 2 ≤ 1100)
     (site : EvalSite fs E
       (evalEntry + BitVec.ofNat 64 (if bytes.length = 0 then 9496 else 6119)) u)
     (at_ : TuckCopied E.vec (nextPlace out (front ++ [x, y])) (out + word (24 * cap))
