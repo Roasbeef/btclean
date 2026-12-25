@@ -10739,3 +10739,5 @@ import BtcLean.Impl.ISA.X86.MultisigRefuse
 import BtcLean.Impl.ISA.X86.MultisigShort
 import BtcLean.Impl.ISA.X86.MultisigVisit
 import BtcLean.Impl.ISA.X86.MultisigFollows
+import BtcLean.Impl.ISA.RV64.GoRuntimeBuffer
+import BtcLean.Impl.ISA.RV64.GoRuntimeSchnorr

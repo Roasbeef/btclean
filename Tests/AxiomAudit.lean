@@ -19600,5 +19600,13 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_nestedScriptKeyHash
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.Multi.multisigRuns
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.Multi.multisigOpcode
+#assert_axioms BtcLean.Impl.ISA.RV64.CheckSigLoop.checkSig_follows
+#assert_axioms BtcLean.Impl.ISA.RV64.CheckSigLoop.checkSig_runs
+#assert_axioms BtcLean.Impl.ISA.RV64.Multisig.checkMultiSig_follows
+#assert_axioms BtcLean.Impl.ISA.RV64.Multisig.checkMultiSig_runs
+#assert_axioms BtcLean.Impl.ISA.X86.CheckSigLoop.checkSig_follows
+#assert_axioms BtcLean.Impl.ISA.X86.CheckSigLoop.checkSig_runs
+#assert_axioms BtcLean.Impl.ISA.X86.Multisig.checkMultiSig_follows
+#assert_axioms BtcLean.Impl.ISA.X86.Multisig.checkMultiSig_runs
 
 end Tests.AxiomAudit
