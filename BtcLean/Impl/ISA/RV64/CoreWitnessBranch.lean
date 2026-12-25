@@ -48,7 +48,8 @@ private theorem cutAfter (fixed : VerifyFixed p H lib S base start R)
         rows' [(new, l)] → Served p lib post v) : Served p lib post u := by
   have room := fixed.frame.room fixed.ses
   have h1 := (h.forget (news := foundCells R version new l) fun v mem =>
-    List.mem_cons_of_mem _ mem).put fixed 16#64 8 (fun m a => X86.StackReads.eight ..) (w := 1) (by decide) (by decide) (by
+    List.mem_cons_of_mem _ mem).put fixed 16#64 8 (fun m a => X86.StackReads.eight ..) (w := 1)
+    (by decide) (by decide) (by
       rw [found_slots]
       decide)
   obtain ⟨pcU, r, m⟩ := u
