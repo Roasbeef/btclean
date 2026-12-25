@@ -54,7 +54,7 @@ theorem verifyNative (services : Services p H lib S base encode pair)
   rw [active, ite_eq_left rfl] at on
   have some : Script.witnessProgram? R.lockCode = some (0, program) :=
     lock ▸ witnessProgram_versionZero low high
-  refine runBoth services fixed spend p2sh entry simple few (lock ▸ versionZero_simple high)
+  refine runBothSimple services fixed spend p2sh entry simple few (lock ▸ versionZero_simple high)
     (fun v out cap rows out' cap' rows' _ done => ?_) next
   refine afterWitness fixed code wide plain clean (by rw [witnessFlag, on]; decide) some runs
     done.stage (fun empty => ?_) done.site done.out_ done.stop fun w ended => next w ?_

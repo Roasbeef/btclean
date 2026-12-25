@@ -129,7 +129,7 @@ theorem middleCode (ses : Session p H lib S base fs) (frame : StackFrame S 4104 
     obtain ⟨valid, t, path, heap, keep, rest⟩ := middleItem (f := f) (fs := fs) linked room top kept
       block (BitVec.add_comm _ _) (saved (8#64, item) (by simp [middlePlan, middleSaved])) write
       away.reads access (gap.mono_right (Part.head (by decide))).reads first last short
-    have savedT : Slots t.mem sp (middleSaved g guard back item n) := 
+    have savedT : Slots t.mem sp (middleSaved g guard back item n) :=
       Slots.aside saved keep away outerGap
     refine ⟨valid, t, path, heap, frame_parts keep (by decide), ?_⟩
     by_cases none : len = 0
