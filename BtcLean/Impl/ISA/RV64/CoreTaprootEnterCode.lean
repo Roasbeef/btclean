@@ -29,9 +29,8 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m : Memory} {C : ProgramCall} {r : Nat → Word}
   {vec src ptr : Word} {n : Nat}
 
-/-- The registers during the prologue of version 1: those of version 0, the
-witness vector in S1, the place of the leaf hash in S7 and the argument for P2SH
-in S9. -/
+/-- The registers during the prologue of version 1: those of every version, the
+witness vector in S1 and the place of the leaf hash in S7. -/
 def _root_.BtcLean.Impl.ISA.RV64.CoreWitness.ProgramCall.tapOpening (C : ProgramCall)
     (vec src : Word) (n : Nat) : List (Nat × Word) :=
   C.opening src n 1 0 ++ [(9, vec), (23, C.sp + 553#64)]
@@ -51,7 +50,7 @@ theorem tapOpeningOwn : ∀ v ∈ C.tapOpening vec src n, v.1 ∈ CoreSha.saved 
 theorem tapOwn : ∀ v ∈ C.tap vec src n, v.1 ∈ CoreSha.saved ∨ v = (2, C.sp) := by
   simp [ProgramCall.tap, ProgramCall.main, ProgramCall.ground, ProgramCall.live, CoreSha.saved]
 
-/-- The registers of the version 0 prologue are among them. -/
+/-- The registers of the prologue for every version are among them. -/
 theorem tapOpeningRegs (h : Regs (C.tapOpening vec src n) r) : Regs (C.opening src n 1 0) r :=
   fun v mem => h v (List.mem_append_left _ mem)
 

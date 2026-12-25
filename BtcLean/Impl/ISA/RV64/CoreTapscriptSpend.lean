@@ -46,7 +46,8 @@ theorem runs_tapscript (sha : lib.Covers (CoreSha.library p))
     (leaf : ∀ (n : Nat) (row last : StackRow), stripAnnex (rows.map StackRow.bytes) =
         (rows.take n).map StackRow.bytes ++ [row.bytes, last.bytes] →
       Tapscript program last.bytes row.bytes →
-      ∀ (C : ProgramCall) (v : State) (data : Word), C.cell = cell → C.hash = program →
+      ∀ (C : ProgramCall) (start : Memory) (v : State) (data : Word),
+        ProgramSetting p H lib S base start C → C.cell = cell → C.hash = program →
         C.flags = X86.Eval.Consensus.argument flags → C.checker = P.this →
         TapReady v.mem C.sp (annex? (rows.map StackRow.bytes)) row.bytes
           (witnessSerializedSize (rows.map StackRow.bytes)) →
@@ -68,7 +69,8 @@ theorem runs_tapscript (sha : lib.Covers (CoreSha.library p))
   rw [show k + (cost + rows.length) = k + (rows.length - (n + 2)) + cost + n + 1 + 1 by omega]
     at leafAt
   refine tapscriptRun setting tap (by rw [flags']; exact successBit) input' scriptAt leafAt
-    (fun v data ready => leaf n row last shape holds C v data cell' rfl flags' checker ready)
+    (fun v data ready =>
+      leaf n row last shape holds C _ v data setting cell' rfl flags' checker ready)
     fun w done => next w ?_
   rw [tapscript_eq shape holds]
   exact { done with work := done.work.fewer }

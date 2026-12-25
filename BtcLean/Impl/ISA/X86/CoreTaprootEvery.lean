@@ -1,4 +1,5 @@
-import BtcLean.Impl.ISA.Spend.TapscriptReach
+import BtcLean.Impl.ISA.Spend.TapNumbers
+import BtcLean.Impl.ISA.Spend.TapscriptShort
 import BtcLean.Impl.ISA.X86.CoreTapscriptLoop
 import BtcLean.Impl.ISA.X86.CoreTaprootSupplies
 import BtcLean.Impl.ISA.X86.WitnessEarly
@@ -23,7 +24,7 @@ namespace BtcLean.Impl.ISA.X86.CoreTaproot
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (TapscriptNumbers TapscriptShort)
+open BtcLean.Impl.ISA.Spend (TapNumbers TapscriptShort)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked Spending
 open BtcLean.Impl.ISA.X86.Interpreter (EvalCall Services TimelockArgs tapscriptNeed)
 open BtcLean.Impl.ISA.X86.ScriptHash (VerifyCall VerifySpend)
@@ -58,7 +59,7 @@ theorem runs_active (services : Services p H lib S base encode pair)
     (tap : Supplies p H lib S base encode R.checker P ctx input out)
     (size : program.length = 32) (on : flags.taproot = true)
     (short : TapscriptShort R.items program)
-    (numbers : TapscriptNumbers flags ctx R.items program) :
+    (numbers : TapNumbers flags ctx R.items program) :
     ProgramRuns p H lib S base fs 1 false program R.flags R.checker R.witness
       (requests R.items.length) (verifyWitnessProgram flags ctx R.items 1 program false) := by
   have timelock := main.timelock

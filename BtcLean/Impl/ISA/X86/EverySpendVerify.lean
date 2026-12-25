@@ -21,7 +21,7 @@ namespace BtcLean.Impl.ISA.X86.ScriptHash
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (TaprootLock TapscriptNumbers TapscriptShort inputSpend)
+open BtcLean.Impl.ISA.Spend (TapNumbers TaprootLock TapscriptShort inputSpend)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Script (SpendContext scriptCheck verifyScript)
@@ -53,7 +53,7 @@ theorem verifyTaproot (services : Services p H lib S base encode pair)
     (entry : VerifyEntry p H S base fs R mine (k + taprootRequests R.sigCode R.items) u)
     (some : Script.witnessProgram? R.lockCode = some (1, program)) (size : program.length = 32)
     (short : TapscriptShort R.items program)
-    (tapNumbers : TapscriptNumbers flags ctx R.items program)
+    (leaf : TapNumbers flags ctx R.items program)
     (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
       .error (.script .invalidNumber) → Throws p H lib S base)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
@@ -62,7 +62,7 @@ theorem verifyTaproot (services : Services p H lib S base encode pair)
       Served p lib post v) : Served p lib post u :=
   verifyNative (need := CoreTaproot.requests R.items.length) services fixed code spend p2sh on
     entry (unlockRuns numbers) unlockBound le_rfl some
-    (fun _ => CoreTaproot.runs_active services spend witness tap size active short tapNumbers) next
+    (fun _ => CoreTaproot.runs_active services spend witness tap size active short leaf) next
 
 /-- Bitcoin Core on x86-64 agrees with the Script rule for every spend. The premise `tap` is
 only about Taproot outputs. -/
@@ -81,7 +81,7 @@ theorem agree_every (throws : Throws p H lib S base)
         (∃ P input out, CoreTaproot.Supplies p H lib S base encode R.checker P
           (inputSpend coins i tx') input out) ∧
         TapscriptShort (tx'.inputWitness i) program ∧
-        TapscriptNumbers flags (inputSpend coins i tx') (tx'.inputWitness i) program)
+        TapNumbers flags (inputSpend coins i tx') (tx'.inputWitness i) program)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx' then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx') R.sigCode R.lockCode R.items))

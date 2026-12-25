@@ -297,7 +297,7 @@ private theorem marked_fit : programShape.Fits (cellSlots (markedCells C)) := by
 path. -/
 private theorem annexMarks {c : Nat} {annex : Option (List UInt8)}
     (world : ProgramSetting p H lib S base start C)
-    (site : VerifySite (C.marking vec src c) (programEntry + 914) u) (few : c ≤ 2048)
+    (site : VerifySite (C.marking vec src c) (programEntry + 914) u) (few : c ≤ 2304)
     (flag : u.regs 14 = if annex.isSome then 1 else 0)
     (digest : ∀ a, annex = some a → argument u.mem (C.sp + 594#64) 32#64 = shaAnnex a)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem (startCells C) [])
