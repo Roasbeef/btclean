@@ -147,8 +147,8 @@ theorem execute_scripts {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (j.scrip
   have after := F.ended.spent
   have kept := (last.stretch (turn_spent (w := w') (advance_turn after))).1
   have others := (last.turn_kept (advance_turn after)).2
-  refine (F.ended.leaves (clean := false) (T.script n) C (by rw [sameA]; exact top) ?_ (by decide) ?_
-    fun heap one two => ?_).bind fun v L => ?_
+  refine (F.ended.leaves (clean := false) (T.script n) C (by rw [sameA]; exact top) ?_
+    (by decide) ?_ fun heap one two => ?_).bind fun v L => ?_
   · have := T.deep
     have : j.need + 256 ≤ w'.a.depth := last.area.1
     omega

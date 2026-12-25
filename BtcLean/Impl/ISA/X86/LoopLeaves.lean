@@ -230,13 +230,13 @@ theorem Ended.leaves (h : Ended j w link m t) (N : TurnNeeds j lib d S)
     rcases mem with rfl | rfl | rfl
     · exact out _ (by simp [endWords, turnWords])
     · exact out _ (by simp [endWords, turnWords])
-    · exact Inside.outside (r := (w.a.sp + 8, 16)) (q := (w.a.sp, 24)) ⟨8, rfl, show 8 + 16 ≤ 24 by decide⟩
-        (out _ (.head _))
+    · exact Inside.outside (r := (w.a.sp + 8, 16)) (q := (w.a.sp, 24))
+        ⟨8, rfl, show 8 + 16 ≤ 24 by decide⟩ (out _ (.head _))
   have store : GoSpent j.H w.a.sp (endWords w.a.sp j.pl) 0 t.mem u.mem := by
     refine ⟨grown1, fun x safe out => writes x fun r mem => ?_⟩
     obtain rfl := List.mem_singleton.mp mem
-    exact Inside.outside (r := (w.a.sp, 8)) (q := (w.a.sp, 24)) ⟨0, zero.symm, show 0 + 8 ≤ 24 by decide⟩
-      (out _ (.head _))
+    exact Inside.outside (r := (w.a.sp, 8)) (q := (w.a.sp, 24))
+      ⟨0, zero.symm, show 0 + 8 ≤ 24 by decide⟩ (out _ (.head _))
   have total := ((turn.wider (qs := endWords w.a.sp j.pl) (fun q mem => .tail _ mem) le_rfl).trans
     store).trans more
   have frame2 : GoFrame j.p j.H w.a w.g w.I u.mem q.mem := by
