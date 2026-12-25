@@ -79,7 +79,7 @@ def Wraps (base inner : Word) (code : Array (BitVec 8)) (no : Word) : Prop :=
     (base + 37).toNat < 2 ^ 47 ∧ (base + 62).toNat < 2 ^ 47
 
 /-- Decode one of the two functions. -/
-macro "wrapper" : tactic => `(tactic| (
+macro "xWrapper" : tactic => `(tactic| (
   refine ⟨?_, ?_, ?_, ?_, by decide, by decide⟩
   · intro p r f m fs b code ex stack guard room write
     x86_block code
@@ -140,11 +140,11 @@ macro "wrapper" : tactic => `(tactic| (
 /-- OP_CHECKSIGVERIFY. -/
 theorem checkSig_wraps : Wraps btcdAMD64OpCheckSigVerifyBase btcdAMD64OpcodeCheckSigBase
     btcdAMD64OpCheckSigVerify 23 := by
-  wrapper
+  xWrapper
 
 /-- OP_CHECKMULTISIGVERIFY. -/
 theorem checkMultiSig_wraps : Wraps btcdAMD64OpCheckMultiSigVerifyBase
     btcdAMD64OpCheckMultiSigBase btcdAMD64OpCheckMultiSigVerify 24 := by
-  wrapper
+  xWrapper
 
 end BtcLean.Impl.ISA.X86.CheckVerify

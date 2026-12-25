@@ -30,6 +30,11 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
   {depth d index fee shaFee checkFee askFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script : List UInt8} {start : Memory} {s : State}
 
+/-- The argument slots of the caller, seen from the frame of the opcode. -/
+theorem slots_above (sp : Word) : sp - word 592 + word 600 = sp + 8 := by
+  simp only [word]
+  bv_decide
+
 /-- What the opcode returns for an answer of the Script rule. The operands are
 gone, and the answer has their place. -/
 def Returned (p : Permissions) (H : GoHeap) (c : Call) (answer : Except ScriptError Bool)
@@ -88,11 +93,8 @@ theorem checkMultiSig_run
     exact ⟨back, out.some, effect⟩
   | ok bit =>
     intro out
-    have place : s.regs 4 - word 592 + word 600 = s.regs 4 + 8 := by
-      simp only [word]
-      bv_decide
     have run := out.run
-    rw [place, ← back, ← thread] at run
+    rw [slots_above, ← back, ← thread] at run
     exact ⟨run, ⟨out.nil.1, out.nil.2, out.items, out.count, out.top⟩,
       out.stage.finish enter (Nat.le_add_right _ _)⟩
 

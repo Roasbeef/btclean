@@ -72,7 +72,7 @@ def Wraps (base inner : Word) (code : Array (BitVec 8)) (no : Word) : Prop :=
     base + word 54 &&& ~~~1 = base + word 54 ∧ base + word 68 &&& ~~~1 = base + word 68
 
 /-- Decode one of the two functions. -/
-macro "wrapper" : tactic => `(tactic| (
+macro "rvWrapper" : tactic => `(tactic| (
   refine ⟨?_, ?_, ?_, ?_, by decide, by decide⟩
   · intro p r m sp image run stack guard room write align
     rv_block image
@@ -100,11 +100,11 @@ macro "wrapper" : tactic => `(tactic| (
 /-- OP_CHECKSIGVERIFY. -/
 theorem checkSig_wraps : Wraps btcdRV64OpCheckSigVerifyBase btcdRV64OpcodeCheckSigBase
     btcdRV64OpCheckSigVerify 23 := by
-  wrapper
+  rvWrapper
 
 /-- OP_CHECKMULTISIGVERIFY. -/
 theorem checkMultiSig_wraps : Wraps btcdRV64OpCheckMultiSigVerifyBase
     btcdRV64OpCheckMultiSigBase btcdRV64OpCheckMultiSigVerify 24 := by
-  wrapper
+  rvWrapper
 
 end BtcLean.Impl.ISA.RV64.CheckVerify

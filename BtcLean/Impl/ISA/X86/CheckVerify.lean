@@ -53,7 +53,6 @@ theorem wrapped (w : Wraps base inner code no)
     (deep : 256 + d ≤ j.need ∧ 320 ≤ j.need)
     (price : ∀ (v : Visit) m, j.extra v.I m → j.fee + (j.H.charge ((readLE m
       (record btcdAMD64OpcodesBase op + 16) 8).toNat + 7) + j.H.charge 24) ≤ fee)
-    (shorter : ∀ st mid, rule st = .ok mid → mid.stack.length ≤ st.stack.length)
     (run : Follows j lib inner op rule) :
     Follows ((j.pay fee).under 56) lib base op fun st => (rule st).bind (verifyTop e) := by
   rintro v ⟨here, r, f, m, fs⟩ rfl
@@ -259,7 +258,7 @@ theorem checkSigVerify_runs (h : CheckVerifies j lib d fee)
     (run : Follows j lib btcdAMD64OpcodeCheckSigBase 173 (checkSig j.ctx false)) :
     Handles ((j.pay fee).under 56) lib btcdAMD64OpCheckSigVerifyBase opcodeArgs 173 :=
   (wrapped checkSig_wraps h.checkSig h.verify (h.named _ (by decide)) h.deep
-    (h.price _ (by decide)) (fun _ _ => checkSig_shorter) run).runs (kind := .checkSig true)
+    (h.price _ (by decide)) run).runs (kind := .checkSig true)
     (by decide) rfl fun _ _ st => checkSig_verify j.ctx st
 
 /-- OP_CHECKMULTISIGVERIFY follows the Script rule if the function of
@@ -268,7 +267,7 @@ theorem checkMultiSigVerify_runs (h : CheckVerifies j lib d fee)
     (run : Follows j lib btcdAMD64OpCheckMultiSigBase 175 (checkMultiSig j.ctx false)) :
     Handles ((j.pay fee).under 56) lib btcdAMD64OpCheckMultiSigVerifyBase opcodeArgs 175 :=
   (wrapped checkMultiSig_wraps h.checkMultiSig h.verify (h.named _ (by decide)) h.deep
-    (h.price _ (by decide)) (fun _ _ => checkMultiSig_shorter) run).runs
+    (h.price _ (by decide)) run).runs
     (kind := .checkMultiSig true) (by decide) rfl fun _ _ st => checkMultiSig_verify j.ctx st
 
 end BtcLean.Impl.ISA.X86.Loop
