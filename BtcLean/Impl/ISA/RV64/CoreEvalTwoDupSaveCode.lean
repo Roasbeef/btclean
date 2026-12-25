@@ -79,29 +79,7 @@ private theorem aBack : BackSite 7712 7714 (fun _ n => [(25, word n), (20, third
 private theorem aTail : SaveTail 7714 2 384#64 (fun _ => True)
     (fun _ n b => [(15, b), (25, word n), (20, third)])
     (fun E src _ => Reach E 7738 [(8, src + 24#64), (20, third)]) := by
-  intro p E out src ptr b count total cap len t at_ size short _ body ready
-  subst size
-  obtain ⟨pc, r, m⟩ := t
-  obtain ⟨⟨pcE, hold⟩, regs⟩ := ready
-  dsimp only at *
-  subst pcE
-  simp only [Regs, List.forall_mem_cons] at regs
-  obtain ⟨r2, -, -, r9, -⟩ := hold.all
-  have room := body.room
-  have first := body.first
-  have last := body.last
-  have fits := body.fits
-  have small := body.small
-  have v8 := field_access body.readVec body.evenVec 8#64 8 (by decide) (by decide)
-  have v0 := first_access body.readVec body.evenVec 8 (by decide) (by decide)
-  have differ := X86.Counts.differ out (n := 24 * (count + 2)) (by omega) (by omega)
-  have front := fromFront 2 at_
-  simp only [Nat.reduceMul] at front
-  refine enterSlice bodySlice bodyCode 86 body.linked rfl (by decide) fun code ex => ?_
-  rv_steps 3 code ex room [r2, r9, first, last, regs, bne, differ, X86.Counts.span,
-    X86.Counts.distance] 110
-  exact ⟨_, .refl, by rv_norm [BitVec.add_zero], ⟨by dsimp only; decide,
-    hold.keep (by simp [evalKept, put_apply])⟩, by simp [Regs, put_apply, regs, front]⟩
+  copy_last 2 bodySlice bodyCode 86 110
 
 /-- The first copy of OP_2DUP. -/
 theorem twoDupSaveA : SavePart 7634 7670 7712 12606 25 2 384#64 [(20, third)]

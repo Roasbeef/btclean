@@ -261,6 +261,71 @@ macro "copy_byte " part:ident code:ident none:num : tactic => `(tactic| (
     exact ⟨_, .refl, by simp [copiedOne, one], ⟨by dsimp only; decide,
       hold.keep (by simp [evalKept, put_apply])⟩, by simp [Regs, put_apply, regs]⟩))
 
+/-- The end of the contents is stored, and X8 gets the address of the last
+element. The first number is the distance of the element before it from the
+end of the stack. -/
+macro "copy_last " below:num part:ident code:ident off:num stop:num : tactic => `(tactic| (
+  intro p E out src ptr b count total cap len t at_ size short _ body ready
+  subst size
+  obtain ⟨pc, r, m⟩ := t
+  obtain ⟨⟨pcE, hold⟩, regs⟩ := ready
+  dsimp only at *
+  subst pcE
+  simp only [Regs, List.forall_mem_cons] at regs
+  obtain ⟨r2, -, -, r9, -⟩ := hold.all
+  have room := body.room
+  have first := body.first
+  have last := body.last
+  have fits := body.fits
+  have small := body.small
+  have v8 := field_access body.readVec body.evenVec 8#64 8 (by decide) (by decide)
+  have v0 := first_access body.readVec body.evenVec 8 (by decide) (by decide)
+  have front := fromFront $below at_
+  have differ := X86.Counts.differ out (n := 24 * (count + $below)) (by omega) (by omega)
+  simp only [Nat.reduceMul] at front
+  refine enterSlice $part $code $off body.linked rfl (by decide) fun code ex => ?_
+  rv_steps 2 code ex room [r2, r9, first, last, regs, bne, differ, X86.Counts.span,
+    X86.Counts.distance]
+  rv_steps 1 code ex room [r2] $stop
+  exact ⟨_, .refl, by rv_norm [BitVec.add_zero], ⟨by dsimp only; decide,
+    hold.keep (by simp [evalKept, put_apply])⟩, by simp [Regs, put_apply, regs, front]⟩))
+
+/-- The end of the contents is stored, and X8 gets the address of the next
+element after a test of its index. The numbers are the distances of the two
+elements from the end of the stack. The second slice is entered after the
+test. -/
+macro "copy_next " below:num need:num part:ident code:ident off:num body:ident bcode:ident
+    stop:num : tactic => `(tactic| (
+  intro p E out src ptr b count total cap len t at_ size short _ body ready
+  subst size
+  obtain ⟨pc, r, m⟩ := t
+  obtain ⟨⟨pcE, hold⟩, regs⟩ := ready
+  dsimp only at *
+  subst pcE
+  simp only [Regs, List.forall_mem_cons] at regs
+  obtain ⟨r2, -, -, r9, -⟩ := hold.all
+  have room := body.room
+  have first := body.first
+  have last := body.last
+  have fits := body.fits
+  have small := body.small
+  have v8 := field_access body.readVec body.evenVec 8#64 8 (by decide) (by decide)
+  have v0 := first_access body.readVec body.evenVec 8 (by decide) (by decide)
+  have front := fromFront $below at_
+  have found := indexInside (count := count + $below) (j := $need) (by omega) (by decide)
+    (by omega)
+  have elements := elementCount (count := count + $below) (by omega)
+  have linked := body.linked
+  simp only [Nat.reduceMul, Nat.reducePow, Nat.reduceSub] at front found
+  refine enterSlice $part $code $off body.linked rfl (by decide) fun code ex => ?_
+  rv_steps 2 code ex room [r2, r9, first, last, regs, elements, found, X86.Counts.span,
+    X86.Counts.distance]
+  refine enterSlice $body $bcode 0 (by still_linked linked room) rfl (by decide)
+    fun code ex => ?_
+  rv_steps 1 code ex room [r2] $stop
+  exact ⟨_, .refl, by rv_norm [BitVec.add_zero], ⟨by dsimp only; decide,
+    hold.keep (by simp [evalKept, put_apply])⟩, by simp [Regs, put_apply, regs, front]⟩))
+
 /-- The end of the contents is stored, and the end of the stack and the end of
 its block are read. -/
 macro "copy_ends " part:ident code:ident off:num stop:num : tactic => `(tactic| (
