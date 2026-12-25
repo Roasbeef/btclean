@@ -31,10 +31,10 @@ private theorem verifyDone (fixed : EvalFixed p H lib S base start fs E)
     Served p lib post u := by
   have room' := fixed.frame.room fixed.ses (by decide)
   have linked := fixed.linked.work fixed.ses h.work
-  have alt : readLE u.mem (E.sp + 320#64) 8 = 0 :=
-    h.cells (320#64, 8, 0) (by simp [EvalCall.cells])
-  have altEnd : readLE u.mem (E.sp + 328#64) 8 = 0 :=
-    h.cells (328#64, 8, 0) (by simp [EvalCall.cells])
+  have alt : readLE u.mem (E.sp + 320#64) 8 = E.altFirst :=
+    h.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells])
+  have altEnd : readLE u.mem (E.sp + 328#64) 8 = E.altLast :=
+    h.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])
   have readVec : UserSpan p.readable E.vec 24 :=
     span_part fixed.ses.read fixed.inside (by decide : 24 < 2 ^ 47)
   obtain ⟨pc, r, f, m, fsV⟩ := u

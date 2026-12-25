@@ -39,7 +39,7 @@ def Passing (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State 
     (S : Word × Nat) (base start : Memory) (fs : Word) (E : EvalCall)
     (mine : List (Word × Nat)) (k : Nat) (stack : List (List UInt8)) : Prop :=
   ∀ v n old room last out cap rows, EvalSite fs E (evalEntry + 1344) v →
-    v.regs 13 = 0 → v.regs 15 = 0 → v.regs 14 = 1 → readLE v.mem E.err 4 = 0 →
+    v.regs 13 = E.altLast → v.regs 15 = E.altFirst → v.regs 14 = 1 → readLE v.mem E.err 4 = 0 →
     stackItems rows = stack →
     Stage H S base start E mine k v.mem n old room last out cap rows [] → Served p lib post v
 
@@ -85,8 +85,8 @@ private theorem finished (fixed : EvalFixed p H lib S base start fs E)
   have closed := h.cells (96#64, 4, 0) (by simp [EvalCall.cells])
   have one := h.cells (66#64, 1, 1) (by simp [EvalCall.cells])
   have errAt := h.cells (152#64, 8, E.err) (by simp [EvalCall.cells])
-  have alt := h.cells (320#64, 8, 0) (by simp [EvalCall.cells])
-  have altEnd := h.cells (328#64, 8, 0) (by simp [EvalCall.cells])
+  have alt := h.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells])
+  have altEnd := h.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])
   obtain ⟨pc, r, f, m, fsV⟩ := u
   obtain ⟨pcE, top, frame, script, tls, df⟩ := site
   dsimp only at *
@@ -204,7 +204,7 @@ theorem loopRuns (services : Services p H lib S base encode pair)
     suffices top : Looping p H lib post S base start fs E mine (k + 23 * (tokens + 1)) n stack from
       ⟨fun _ => top, again fixed cursor (by omega) (by omega) top⟩
     intro v old room last out cap rows site items h
-    have len : rows.length ≤ 682 := by rw [← stackItems_length, items]; omega
+    have len : rows.length ≤ 1024 := by rw [← stackItems_length, items]; omega
     refine oneToken (k := k + 23 * tokens) services fixed spend h len counted site cursor inside
       drop (fun some => absurd read some) ?_
     rw [read]
@@ -225,7 +225,7 @@ theorem loopRuns (services : Services p H lib S base encode pair)
     suffices top : Looping p H lib post S base start fs E mine (k + 23 * (tokens + 1)) n stack from
       ⟨fun _ => top, again fixed cursor (by rw [List.length_cons] at size; omega) (by omega) top⟩
     intro v old room last out cap rows site items h
-    have len : rows.length ≤ 682 := by rw [← stackItems_length, items]; omega
+    have len : rows.length ≤ 1024 := by rw [← stackItems_length, items]; omega
     refine oneToken (k := k + 23 * tokens) services fixed spend h len counted site cursor inside
       drop (fun _ => simple) ?_
     have pre : c.sigVersion.isPreTapscript = true := by

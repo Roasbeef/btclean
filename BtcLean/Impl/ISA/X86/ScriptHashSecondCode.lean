@@ -104,7 +104,7 @@ private theorem secondLoop (linked : Linked p m) (room : StackRoom p 67648 768 0
 /-- The top element is tested. -/
 theorem secondTest {out a : Word} {n : Nat} (linked : Linked p m)
     (room : StackRoom p 67648 768 0 sp) (frame : r 5 = sp + 752#64) (first : r 13 = out)
-    (last : r 3 = out + word (24 * n)) (few : n ≤ 1365)
+    (last : r 3 = out + word (24 * n)) (few : n ≤ 2048)
     (cell : readLE m (sp + 56#64) 8 = keep)
     (top : 0 < n → UserSpan p.readable (out + word (24 * (n - 1))) 24 ∧
       readLE m (out + word (24 * (n - 1))) 8 = a ∧

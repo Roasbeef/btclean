@@ -30,7 +30,8 @@ def Failing (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State 
     (S : Word × Nat) (base start : Memory) (fs : Word) (E : EvalCall)
     (mine : List (Word × Nat)) (k c : Nat) : Prop :=
   ∀ v n old room last out cap rows, EvalSite fs E (evalEntry + 1344) v →
-    v.regs 13 = 0 → v.regs 15 = 0 → v.regs 14 = 0 → readLE v.mem E.err 4 = word c →
+    v.regs 13 = E.altLast → v.regs 15 = E.altFirst → (v.regs 14).truncate 8 = 0#8 →
+    readLE v.mem E.err 4 = word c →
     Stage H S base start E mine k v.mem n old room last out cap rows [] → Served p lib post v
 
 /-- The status word can be written. -/
@@ -41,7 +42,7 @@ theorem err_write (fixed : EvalFixed p H lib S base start fs E) : UserSpan p.wri
 theorem Failing.next (next : Failing p H lib post S base start fs E mine k c)
     (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + j) m n old room last out cap rows [])
-    (failed : FailedAt fs E.sp E.script (storeLE 4 m E.err (word c)) t)
+    (failed : FailedAt fs E.sp E.script E.altLast E.altFirst (storeLE 4 m E.err (word c)) t)
     (df : t.directionFlag = false) (small : c < 2 ^ 32) : Served p lib post t := by
   obtain ⟨pc, tls, top, frame, script, r13, r15, r14, same⟩ := failed
   have keep : Changes [(E.err, 4)] m (storeLE 4 m E.err (word c)) := storeLE_changes
