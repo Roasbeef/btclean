@@ -40,13 +40,9 @@ theorem compared (H : Asked A lib e depth fee turn copy)
   dsimp only at pc stack thread P bytes code
   subst pc
   have low := (P.body (qs := []) nofun).low
-  have away : DisjointRead A.f 432 (A.G.vm + 384) 32 := by
-    have := P.stage.frame.apart (H.fields.mono fun _ => .inl) (off := 0) (k := 432)
-      (by dsimp only; decide)
-    rwa [show A.f + word 0 = A.f from BitVec.add_zero _] at this
   refine (compares code.self.1 code.self.2.2 stack low.1 low.2.1 low.2.2
     (P.words (392, A.G.vm) (by simp [Ask.chosen, Ask.words, WitnessStart.kept]))
-    (length ▸ (H.now P.same).1) away).next ?_
+    (length ▸ (H.now P A.own_rs).1) H.away).next ?_
   rintro ⟨_, r1, m1⟩ ⟨pc, link, sp, g, a10, a11, a12, writes, copied⟩
   dsimp only at pc link sp g a10 a11 a12 writes copied
   subst pc

@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.Spend.CandidateParse
 import BtcLean.Impl.ISA.Spend.PushOnly
-import BtcLean.Impl.ISA.X86.LoopPlugged
 import BtcLean.Impl.ISA.X86.LoopRedeemJob
 import BtcLean.Impl.ISA.X86.LoopSpendHash
+import BtcLean.Impl.ISA.X86.LoopStepsNeed
 
 /-!
   # btcd's Execute for every P2SH spend without witness data on x86-64
@@ -26,26 +26,6 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script
-
-/-- The opcode proofs of all threads give what Step needs in one script. -/
-theorem steps_need {j : Job} {lib : Library} {f : Fees} {ctx : SpendContext} {F : Nat}
-    {mark : Word} (image : ∀ I m, j.extra I m → LoopImage j.p I m)
-    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark)
-    (r : Runtime j.p lib j.H f) (user : Canonical j.p) (P : Prices j f)
-    (base : j.ctx.sigVersion = .base) (checker : j.ctx.checker = ctx.signatureChecker none none)
-    (list : j.pl.count < 2 ^ 63 ∧ (j.pl.table + word (24 * j.pl.index)).toNat % 8 = 0)
-    (more : ∀ n ≤ 29, j.fee + (j.H.charge n + j.H.charge 24) ≤ F) :
-    StepNeeds ((j.pay F).under 248) lib f.stack where
-  code _ _ h := (image _ _ h).step
-  error _ _ h := (image _ _ h).error r
-  runs := execute_every (obligations image spend r user P (by rw [base]; decide)
-    (fun kind => by rw [base] at kind; cases kind) checker list more)
-    fun _ _ h => (image _ _ h).executes
-  deep := by
-    have : 2200 + f.stack ≤ j.need := P.deep
-    change 112 ≤ j.need + 248 ∧ f.stack ≤ j.need + 248
-    omega
-  few := list.1
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Script.Flags}
   {coins : List Coin} {tx : Tx} {i : Nat} {input : TxIn} {coin : Coin} {pl : Place} {S : Scripts}
@@ -74,8 +54,8 @@ theorem redeem_needs {ctx : SpendContext} (r : Runtime p lib H f)
     steps_need (j := (redeemJob p H flags ctx pl S base need).next
         ⟨flags, .base, ctx.signatureChecker none none, script⟩ pl')
       (fun _ _ h => h.inputs.image) (fun _ _ h => vm ▸ h.inputs.spend) r user
-      (P pl' script vm short)
-      rfl rfl list more
+      (P pl' script vm short) nofun nofun
+      rfl list more
   have even (table : Word) (k : Nat) (h : table.toNat % 8 = 0) :
       (table + word (24 * k)).toNat % 8 = 0 := by
     rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]

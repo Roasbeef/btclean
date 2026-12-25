@@ -69,7 +69,7 @@ theorem input_exits (N0 : StepNeeds (Job.at_ j S 0) lib) (N : StepNeeds (Job.at_
   have T0 := T.at_ (i := 0) (by omega)
   have ready : Ready ((Job.at_ j S 0).under 256) w s.mem := h.ready
   unfold hashBudget at rich
-  refine (runs N0 T0 (by omega) (by change j.H.charge 24 ≤ _; omega) (by
+  refine (runs N0 T0.toEndNeeds (by omega) (by change j.H.charge 24 ≤ _; omega) (by
     rw [fresh.2]
     exact List.length_pos_iff.mpr some) h).bind fun t out => ?_
   rw [fresh.1, fresh.2] at out

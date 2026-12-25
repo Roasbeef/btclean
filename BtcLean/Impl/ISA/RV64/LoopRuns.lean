@@ -25,7 +25,7 @@ theorem Broke.back {w' : Turn} {s' t : State} {cost : Nat} (h : Broke j w' link 
     went.spent_trans (w' := w') spent⟩
 
 /-- The loop runs one script. At its end no conditional is open. -/
-theorem runs (N : StepNeeds j lib) (T : TurnNeeds j lib S) (top : 40 ≤ w.a.top)
+theorem runs (N : StepNeeds j lib) (T : EndNeeds j lib S) (top : 40 ≤ w.a.top)
     (room : j.H.charge 24 ≤ w.spare) (inside : w.pos < j.ctx.script.length)
     (h : Round j w link s) :
     Served j.p lib (fun t =>

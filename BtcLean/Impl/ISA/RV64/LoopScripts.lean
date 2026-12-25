@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.LoopTurnNeeds
 import BtcLean.Impl.ISA.RV64.LoopTurns
 import BtcLean.Script.Interpreter.RunStep
 
@@ -28,11 +29,16 @@ set_option maxRecDepth 100000
 variable {j : Job} {lib : Library} {S : Scripts} {link : Word}
 
 /-- A later script does not need more. -/
-theorem TurnNeeds.at_ (N : TurnNeeds j lib S) {i : Nat} (le : j.pl.index ≤ i) :
-    TurnNeeds (Job.at_ j S i) lib S :=
+theorem EndNeeds.at_ (N : EndNeeds j lib S) {i : Nat} (le : j.pl.index ≤ i) :
+    EndNeeds (Job.at_ j S i) lib S :=
   ⟨N.code, N.loop, N.clear, N.box, N.deep, N.few, N.version,
     fun I m extra n lt more => N.entry I m extra n lt (Nat.lt_of_le_of_lt le more),
-    fun n lt more => N.parsed n lt (Nat.lt_of_le_of_lt le more), N.base⟩
+    fun n lt more => N.parsed n lt (Nat.lt_of_le_of_lt le more)⟩
+
+/-- The same under the legacy rules. -/
+theorem TurnNeeds.at_ (N : TurnNeeds j lib S) {i : Nat} (le : j.pl.index ≤ i) :
+    TurnNeeds (Job.at_ j S i) lib S :=
+  ⟨N.toEndNeeds.at_ le, N.base⟩
 
 /-- The Script rule from a place in the script with the number `i` to the end of
 the list. -/
@@ -111,7 +117,7 @@ theorem scripts_run {left : Nat}
   rw [← sameG] at g1
   by_cases closed : w1.st.conditions = []
   swap
-  · refine (open_breaks (T.at_ from_) ready1 top closed
+  · refine (open_breaks (T.toEndNeeds.at_ from_) ready1 top closed
       (by rw [sameS]; change j.H.charge 24 ≤ _; omega) sp1 g1 five keeps
       hold).mono fun t broke => .inl ⟨.unbalancedConditional, ?_, ?_⟩
     · rw [restResult]
@@ -128,7 +134,7 @@ theorem scripts_run {left : Nat}
     change (match run (Job.at_ j S i).ctx (List.drop w.pos (Job.at_ j S i).ctx.script) w.st with
         | .error e => _ | .ok st => _) = _
     rw [result]
-  refine (forward (T.at_ from_) ready1 top closed ?_ (.inl plain1)
+  refine (forward (T.toEndNeeds.at_ from_) ready1 top closed (fun _ _ _ => T.base) ?_ (.inl plain1)
     (spare := fun n => budget S j.fee (j.H.charge 24) (n + 1) j.pl.count + left)
     (by rw [sameS]; change j.H.charge 24 ≤ _; omega) ?_ sp1 g1 five keeps hold).bind
     fun t out => ?_

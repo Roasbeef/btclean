@@ -24,7 +24,7 @@ structure Given (p : Permissions) (I : Word → Prop) (m : Memory) (wit : Word) 
   /-- There is a program. -/
   some' : v.data ≠ 0
   /-- Its size. -/
-  size : v.size = program.length ∧ program.length < 2 ^ 31
+  size : v.size = program.length ∧ program.length < 2 ^ 63
   /-- Its bytes. -/
   program : Span (Seen p I) v.data program.length ∧ Stored v.data program m
   /-- The witness. -/

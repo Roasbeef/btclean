@@ -89,12 +89,11 @@ theorem field_apart {vm : Word} (_ : vm.toNat + 440 ≤ 2 ^ 64) (off n l k : Nat
   dsimp only at one two
   omega
 
-/-- The changes between two scripts keep the slice of the conditionals and the
-fields for the witness program. -/
-theorem Ready.turn_kept (h : Ready j w m)
-    (spent : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap) :
-    (∀ x, Hits (j.pl.vm + 352, 24) x → heap x = m x) ∧
-      ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x := by
+/-- The words that may change between two scripts are apart from the slice of the
+conditionals and from the fields for the witness program. -/
+theorem Ready.turn_apart (h : Ready j w m) :
+    (∀ r ∈ turnWords j.pl, Apart (j.pl.vm + 352, 24) r) ∧
+      ∀ r ∈ turnWords j.pl, Apart (j.pl.vm + 384, 48) r := by
   have fits := h.holds.engine.read.1
   have stack (q : Word × Nat) (mem : q ∈ stillWords j.pl.vm ∨ q = (j.pl.vm + 352, 24)) :
       Apart q (j.pl.main, 24 * 1003) ∧ Apart q (j.pl.alt, 24 * 1000) := by
@@ -108,7 +107,7 @@ theorem Ready.turn_kept (h : Ready j w m)
         (by decide), h.holds.cell_apart (i := 3) (k := 6) (at_ _ (by decide)) (at_ _ (by decide))
         (by decide)⟩
   constructor
-  · refine h.kept_apart spent (.inr (by simp [cells, openWords])) fun r mem => ?_
+  · intro r mem
     simp only [turnWords, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact field_apart fits 352 24 128 40 (by decide) (by decide)
@@ -119,7 +118,7 @@ theorem Ready.turn_kept (h : Ready j w m)
     · exact field_apart fits 352 24 376 8 (by decide) (by decide)
     · exact (stack _ (.inr rfl)).1
     · exact (stack _ (.inr rfl)).2
-  · refine h.kept_apart spent (.inl (by simp [stillWords])) fun r mem => ?_
+  · intro r mem
     simp only [turnWords, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact field_apart fits 384 48 128 40 (by decide) (by decide)
@@ -130,6 +129,15 @@ theorem Ready.turn_kept (h : Ready j w m)
     · exact field_apart fits 384 48 376 8 (by decide) (by decide)
     · exact (stack _ (.inl (by simp [stillWords]))).1
     · exact (stack _ (.inl (by simp [stillWords]))).2
+
+/-- The changes between two scripts keep the slice of the conditionals and the
+fields for the witness program. -/
+theorem Ready.turn_kept (h : Ready j w m)
+    (spent : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap) :
+    (∀ x, Hits (j.pl.vm + 352, 24) x → heap x = m x) ∧
+      ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x :=
+  ⟨h.kept_apart spent (.inr (by simp [cells, openWords])) h.turn_apart.1,
+    h.kept_apart spent (.inl (by simp [stillWords])) h.turn_apart.2⟩
 
 /-- The changes of the default case also keep the main stack and the list of
 scripts. -/

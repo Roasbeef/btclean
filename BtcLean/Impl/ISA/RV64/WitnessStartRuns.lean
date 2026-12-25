@@ -54,7 +54,7 @@ private theorem key_runs (H : Asked A lib e depth fee turn copy)
   dsimp only at pc stack thread P args code
   subst pc
   refine .block (miscounts code.self.1 code.self.2.2 args.1 args.2.2 (by omega) two
-    (size ▸ (H.now P.same).1)) ?_
+    (size ▸ (H.now P A.own_rs).1)) ?_
   rintro ⟨_, r1, m1⟩ ⟨pc, sp, g, mem⟩
   dsimp only at pc sp g mem
   subst m1
@@ -75,7 +75,7 @@ private theorem hash_runs (H : Asked A lib e depth fee turn copy)
     obtain ⟨pc, stack, thread, P⟩ := S
     dsimp only at pc stack thread P args code
     subst pc
-    refine .block (lacks code.self.1 code.self.2.2 args.1 args.2.2 (size ▸ (H.now P.same).1)) ?_
+    refine .block (lacks code.self.1 code.self.2.2 args.1 args.2.2 (size ▸ (H.now P A.own_rs).1)) ?_
     rintro ⟨_, r1, m1⟩ ⟨pc, sp, g, mem⟩
     dsimp only at pc sp g mem
     subst m1
@@ -110,7 +110,7 @@ private theorem hash_runs (H : Asked A lib e depth fee turn copy)
     rw [StackPush.slot, BitVec.toNat_add, word, BitVec.toNat_ofNat]
     omega
   refine .block (exceeds code.self.1 code.self.2.2 args.1 args.2.1 args.2.2 (by omega)
-    (size ▸ (H.now P.same).1) row lined W.rows.1.2.1 (lt_of_le_of_lt item.2.2.1 item.2.2.2)
+    (size ▸ (H.now P A.own_rs).1) row lined W.rows.1.2.1 (lt_of_le_of_lt item.2.2.1 item.2.2.2)
     (Nat.lt_of_not_le short)) ?_
   rintro ⟨_, r1, m1⟩ ⟨pc, sp, g, mem⟩
   dsimp only at pc sp g mem
@@ -138,7 +138,7 @@ theorem Asked.runs (H : Asked A lib e depth fee turn copy)
   obtain ⟨pc, stack, thread, P⟩ := S
   dsimp only at pc stack thread P a10 a11 a12 code
   subst pc
-  refine .block (mismeasured code.self.1 code.self.2.2 a10 H.short one two (H.now P.same).1) ?_
+  refine .block (mismeasured code.self.1 code.self.2.2 a10 H.short one two (H.now P A.own_rs).1) ?_
   rintro ⟨_, r1, m1⟩ ⟨pc, sp, g, mem⟩
   dsimp only at pc sp g mem
   subst m1

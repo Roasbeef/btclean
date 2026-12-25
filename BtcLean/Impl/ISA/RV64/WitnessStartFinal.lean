@@ -37,11 +37,10 @@ theorem Restacked.ends (R : Restacked A J cost script arr capacity text size res
   refine R.gets H which few (R.site.phase.room (by omega)) fun u S len read lined rows => ?_
   have code := S.site.code H.code
   obtain ⟨_, r, m⟩ := u
-  obtain ⟨⟨pc, stack, thread, P⟩, L, count, main⟩ := S
+  obtain ⟨⟨pc, stack, thread, P⟩, fresh, L, count, main⟩ := S
   dsimp only at pc stack thread P L count main len read lined rows code
   subst pc
-  have W := H.witness.kept (J := fun x => A.G.I x ∨ J x)
-    fun x mem => ⟨.inl mem, P.same x mem⟩
+  have W := H.witness.kept (J := A.G.I) fun x mem => ⟨mem, P.same x mem⟩
   rw [items] at W
   have W := W.below
   have low := (P.body (qs := []) nofun).low
@@ -59,7 +58,8 @@ theorem Restacked.ends (R : Restacked A J cost script arr capacity text size res
       rwa [show A.f + word 0 = A.f from BitVec.add_zero _] at this
     dsimp only at mem
     rw [← mem] at P L count main W
-    exact ⟨⟨pc, sp2, g2.trans (g.trans thread), P.spent⟩, nil, P.same, P.fresh, L, count, few, main,
+    exact ⟨⟨pc, sp2, g2.trans (g.trans thread), P.spent⟩, nil, P.same, fresh,
+      fun x new => (P.stage.frame.safe x (.inr new)).live, L, count, few, main,
       fun x one => (W.bytes x one).short (short x one)⟩
   · dsimp only at sp g mem pc
     subst pc m1

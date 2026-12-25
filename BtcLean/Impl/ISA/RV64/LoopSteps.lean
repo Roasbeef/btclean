@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (SigVersion SpendContext)
 
 /-- The transaction of the signature opcodes serves the timelock opcodes. -/
 theorem CheckGiven.times {p : Permissions} {S V E : Service} {spend : SpendContext} {vm : Word}
@@ -61,13 +61,19 @@ def idle (j : Job) (I : Word → Prop) (m : Memory) : Handler.Ground :=
 
 namespace LoopNeeds
 
-/-- The premises of Step for a script of at most 10000 bytes. -/
-theorem steps (N : LoopNeeds j lib S V E spend index scripts mark depth cost inner e sum)
+/-- The premises of Step for a script of at most 10000 bytes under the legacy rules or
+under the rules of SegWit. -/
+theorem follows (N : LoopNeeds j lib S V E spend index scripts mark depth cost inner e sum)
+    {version : SigVersion} (ecdsa : version ≠ .tapscript)
+    (W : version = .witnessV0 → ProgramNeeds (j.core.plain inner) lib V E spend e sum)
     {table text : Word} {count i cap : Nat} {script : List UInt8} (small : script.length ≤ 10000)
     (few : count < 2 ^ 63) (lined : table.toNat % 8 = 0) :
-    StepNeeds (j.relist table count i text cap script) lib := by
+    StepNeeds (j.next { j.ctx with script := script, sigVersion := version }
+      { j.pl with table := table, count := count, index := i, text := text, cap := cap }) lib := by
   have deep := N.deep
-  let k : Job := (j.relist table count i text cap script).core
+  let job : Job := j.next { j.ctx with script := script, sigVersion := version }
+    { j.pl with table := table, count := count, index := i, text := text, cap := cap }
+  let k : Job := job.core
   have checker : j.ctx.checker = spend.signatureChecker none none := N.signatures.checker
   have M : OpcodeNeeds k lib spend depth cost inner := {
     image := fun I m extra => (N.given I m extra).image
@@ -84,10 +90,11 @@ theorem steps (N : LoopNeeds j lib S V E spend index scripts mark depth cost inn
   have signatures : SignatureNeeds (k.plain inner) lib S V E spend index e sum :=
     ⟨checker, N.signatures.known, N.signatures.deep, N.signatures.hash, N.signatures.calls,
       N.signatures.covers, N.signatures.single, N.signatures.operands, N.signatures.several⟩
-  have runs := execute_every (M.legacy signatures N.rules.1 small ⟨few, entry_lined lined i⟩)
+  have runs := execute_every (M.ecdsa signatures ecdsa
+    (fun yes => ⟨(W yes).segwit, (W yes).serves, (W yes).price⟩) small ⟨few, entry_lined lined i⟩)
     fun I m extra => (M.image I m extra).texts _ (by in_image)
-  have same : (k.under 104).under 72 = j.relist table count i text cap script := by
-    change ({ j.relist table count i text cap script with need := j.need - 176 + 104 + 72 } : Job)
+  have same : (k.under 104).under 72 = job := by
+    change ({ job with need := j.need - 176 + 104 + 72 } : Job)
       = _
     rw [show j.need - 176 + 104 + 72 = j.need by omega]
     rfl
@@ -98,6 +105,14 @@ theorem steps (N : LoopNeeds j lib S V E spend index scripts mark depth cost inn
     runs := runs
     deep := by change 104 ≤ j.need; omega
     few := few }
+
+/-- The premises of Step for a script of at most 10000 bytes. -/
+theorem steps (N : LoopNeeds j lib S V E spend index scripts mark depth cost inner e sum)
+    {table text : Word} {count i cap : Nat} {script : List UInt8} (small : script.length ≤ 10000)
+    (few : count < 2 ^ 63) (lined : table.toNat % 8 = 0) :
+    StepNeeds (j.relist table count i text cap script) lib :=
+  N.follows (version := j.ctx.sigVersion) (by rw [N.rules.1]; decide)
+    (fun yes => absurd (N.rules.1.symm.trans yes) (by decide)) small few lined
 
 /-- The premises of Step for a script of the first list. -/
 theorem listed (N : LoopNeeds j lib S V E spend index scripts mark depth cost inner e sum)
