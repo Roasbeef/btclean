@@ -49,7 +49,7 @@ private theorem seat_nat (small : depth ≤ 2 ^ 40) :
 /-- An address in the used part of the arena, below it, or above the stack is not
 in the stack area. -/
 theorem seat_off (small : depth ≤ 2 ^ 40)
-    (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x600000000030 ≤ x.toNat) :
+    (place : x.toNat < 0x4000000 + 8 * 2 ^ 42 ∨ 0x600000000030 ≤ x.toNat) :
     (seat depth).Off x := by
   change depth + 48 ≤ (x - (old - word depth)).toNat
   rw [BitVec.toNat_sub, seat_nat small]
@@ -66,11 +66,17 @@ theorem seat_safe (used : arena.used m = 6070) (free : ¬arena.Record x)
   rw [show old.toNat = 0x600000000000 from rfl]
   omega
 
+/-- The loop can read its inputs. -/
+theorem granted_readable (h : granted x) : permissions.readable x := by
+  rcases h with low | high
+  · exact given_readable low
+  exact readable_high (by omega)
+
 /-- The stack area is free. -/
 theorem seat_held (small : depth ≤ 2 ^ 40) :
     StackArea.Held permissions arena.strict (seat depth) := by
   have at_ := seat_nat small
-  refine ⟨?_, interval ?_ fun x lo hi => ?_, interval ?_ fun x lo hi => trivial, fun x mine => ?_⟩
+  refine ⟨?_, interval ?_ fun x lo hi => ?_, readable_from ?_ ?_, fun x mine => ?_⟩
   · change 2 ^ 46 + depth ≤ old.toNat
     rw [show old.toNat = 0x600000000000 from rfl]
     omega
@@ -78,6 +84,8 @@ theorem seat_held (small : depth ≤ 2 ^ 40) :
     omega
   · change (old - word depth).toNat ≤ _ at lo
     change 0x4000000 ≤ x.toNat
+    omega
+  · change 0 < (old - word depth).toNat
     omega
   · change (old - word depth).toNat + (depth + 48) ≤ _
     omega
@@ -98,7 +106,7 @@ theorem seat_frame (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
     change 2 ^ 46 ≤ x.toNat at lo
     change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
     omega
-  guard := ⟨by decide, interval (by decide) fun _ _ _ => trivial,
+  guard := ⟨by decide, readable_from (by decide) (by decide),
     (Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)).mono fun _ => .inl⟩
   bound := by
     rw [(Spend.TxRead.Spans.keep (P := given) (fun _ h => memory_same h)
@@ -107,7 +115,7 @@ theorem seat_frame (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
     change 0 + depth ≤ old.toNat
     rw [show old.toNat = 0x600000000000 from rfl]
     omega
-  off x mem := seat_off small ((granted_place mem).1.imp_right (by omega))
+  off x mem := seat_off small (by have := (granted_place mem).1; omega)
   same _ _ := rfl
   safe x mem := seat_safe memory_used (granted_place mem).2
     ((granted_place mem).1.imp_right (by omega))
@@ -121,7 +129,7 @@ theorem seat_owned (small : depth ≤ 2 ^ 40) (low : 0x4000000 ≤ a.toNat)
           0x4000160 ≤ a.toNat ∧ a.toNat + n ≤ 0x40001a0 ∨
             0x40001a8 ≤ a.toNat ∧ a.toNat + n ≤ 0x40001b0 ∨ 0x40001e8 ≤ a.toNat) :
     GoOwned permissions arena.strict (seat depth) granted a n b.memory where
-  read := interval (by omega) fun _ _ _ => trivial
+  read := readable_from (by omega) (by omega)
   write := interval (by omega) fun x down up => show 0x4000000 ≤ x.toNat by omega
   safe := interval (by omega) fun x down up => seat_safe memory_used (fun mine => by
     have := records mine
@@ -146,7 +154,7 @@ theorem none_owned :
 theorem reach (fits : a.toNat + n ≤ 2 ^ 64)
     (all : ∀ x : Word, a.toNat ≤ x.toNat → x.toNat < a.toNat + n → granted x) :
     Span (Seen permissions granted) a n :=
-  interval fits fun x lo hi => ⟨trivial, all x lo hi⟩
+  interval fits fun x lo hi => ⟨granted_readable (all x lo hi), all x lo hi⟩
 
 /-- Two ranges with a gap. -/
 theorem split {r q : Word × Nat}

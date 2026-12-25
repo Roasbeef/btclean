@@ -73,7 +73,7 @@ private theorem flag_low (flags : Script.Flags) :
 /-- The program may read and write the engine. -/
 theorem engine_span :
     Span permissions.readable (spot 0) 440 ∧ Span permissions.writable (spot 0) 440 :=
-  ⟨interval (by decide) fun _ _ _ => trivial, interval (by decide) fun _ down _ => down⟩
+  ⟨readable_from (by decide) (by decide), interval (by decide) fun _ down _ => down⟩
 
 /-- The fixed words of the engine are inputs. -/
 private theorem fixed_granted : ∀ r ∈ fixedWords (spot 0), Span granted r.1 r.2 := by

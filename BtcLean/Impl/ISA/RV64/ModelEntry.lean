@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.RV64.ModelSetup
 namespace BtcLean.Impl.ISA.RV64.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE DisjointRead)
+open BtcLean.Impl.ISA.Core.Heap (Preserved)
 open BtcLean.Impl.ISA.Loop (Arrival)
 open BtcLean.Impl.ISA.RV64.NewEngine
 open BtcLean.Impl.ISA.RV64.Runtime (library)
@@ -21,18 +22,33 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
 
-variable {c : Scene} {flags : Script.Flags} {ctx : SpendContext} {amount link cap : Word}
+variable {c : Scene} {flags : Script.Flags} {ctx : SpendContext}
+  {amount link purse object cap : Word}
   {n depth : Nat} {hash : Bool} {g : Fin 4 → Word} {vm pair main alt : Word} {s : State}
+  {m heap : Memory}
 
 /-- The answers of the runtime between the four allocations of NewEngine and its return: none,
 or the three answers for the push of a redeem script. -/
-abbrev answered (c : Scene) (flags : Script.Flags) (amount link : Word) : State → State → Prop :=
-  Rest permissions respond root (asking c flags amount link)
+abbrev answered (c : Scene) (flags : Script.Flags) (amount link : Word) (purse : Word := 0)
+    (object : Word := 0) : State → State → Prop :=
+  Rest permissions respond root (passing c flags amount link purse object)
+
+/-- NewEngine changes no input. -/
+theorem given_same (kept : Preserved live root 296 m heap) (x : Word) (mem : given x) :
+    heap x = m x := by
+  have one : ∀ j, j < 1 → x + BitVec.ofNat 64 j = x := fun j lt => by
+    obtain rfl : j = 0 := by omega
+    exact BitVec.add_zero x
+  have read := kept x 1 ⟨by have := x.isLt; omega, fun j lt => (one j lt).symm ▸
+    given_live mem⟩ fun j lt => (one j lt).symm ▸ given_outside mem
+  have read : (heap x).setWidth 64 = (m x).setWidth 64 := by simpa [readLE] using read
+  simpa using congrArg (BitVec.setWidth 8) read
 
 /-- After NewEngine the heap and the stack are ready for Execute. -/
 theorem built_arrival (l : c.Fits) (small : depth ≤ 2 ^ 40)
-    (ret : Built hash g (answered c flags amount link) permissions live respond root vm pair main
-      alt (asking c flags amount link) c.start 0xc000 (word c.sig.length) cap s) :
+    (ret : Built hash g (answered c flags amount link purse object) permissions live respond root vm
+      pair main alt (passing c flags amount link purse object) c.start 0xc000
+      (word c.sig.length) cap s) :
     Arrival permissions arena.strict (seat depth) thread given vm pair main alt s.mem ∧
       8 * (2 ^ 42 - 6081) ≤ arena.strict.room s.mem := by
   obtain ⟨_, data⟩ := ret.data
@@ -40,15 +56,8 @@ theorem built_arrival (l : c.Fits) (small : depth ≤ 2 ^ 40)
   obtain ⟨⟨rfl, rfl, rfl, rfl⟩, used, valid⟩ := rest_place (start_used l) via rest
   have run : CheckedTrace permissions before s := .single step
   have now := frozen_used run
-  refine ⟨arrival_at l small (by omega) fun x mem => ?_,
+  exact ⟨arrival_at l small (by omega) (by omega) (given_same data.kept),
     room_at (by omega) (valid_frozen run valid)⟩
-  have one : ∀ j, j < 1 → x + BitVec.ofNat 64 j = x := fun j lt => by
-    obtain rfl : j = 0 := by omega
-    exact BitVec.add_zero x
-  have read := data.kept x 1 ⟨by have := x.isLt; omega, fun j lt => (one j lt).symm ▸
-    given_live mem⟩ fun j lt => (one j lt).symm ▸ given_outside mem
-  have read : (s.mem x).setWidth 64 = (c.start x).setWidth 64 := by simpa [readLE] using read
-  simpa using congrArg (BitVec.setWidth 8) read
 
 /-- The arguments of NewEngine and the example memory meet every premise about its caller. -/
 theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.pk)
@@ -56,8 +65,9 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
     (body : ctx.tx.body = c.body) (index : ctx.index = c.index)
     (witness : ctx.tx.inputWitness c.index = c.items) (small : depth ≤ 2 ^ 40)
     (room : n ≤ 8 * (2 ^ 42 - 6081)) :
-    EngineCaller permissions live given respond (answered c flags amount link) c.hashes silent
-      silent arena.strict (seat depth) n c.start (asking c flags amount link) root (pk := c.pk)
+    EngineCaller permissions live given respond (answered c flags amount link purse object) c.hashes
+      silent silent arena.strict (seat depth) n c.start (passing c flags amount link purse object)
+      root (pk := c.pk)
       (entry l flags amount link) flags ctx := by
   obtain ⟨one, two⟩ := script_low l
   obtain ⟨sig, pk⟩ := script_text l
@@ -78,7 +88,7 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
     short := ⟨l.sig, l.pk⟩
     source :=
       have low : Low 0x2000 64 := .inl (by decide)
-      ⟨low.held.mono fun _ _ => trivial, (by decide : (0x2000 : Word).toNat % 8 = 0), low.live,
+      ⟨low.held.mono fun _ => given_readable, (by decide : (0x2000 : Word).toNat % 8 = 0), low.live,
         low.apart (by decide) (by decide)⟩
     witness := fun on => ⟨paired on, by rw [witness]; exact entry_witness l, native.1⟩
     wrapped := fun _ _ => ⟨redeem_stack l, final_image l⟩
@@ -99,7 +109,7 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
     image := loop_image l
     checks := signature_image l
     scripts := ⟨one.held, two.held⟩
-    spans := Legacy.spans_mono (fun _ h => ⟨trivial, h⟩) spans
+    spans := Legacy.spans_mono (fun _ h => ⟨given_readable h, h⟩) spans
     lined := lined
     sized := sized
     body := ⟨body.trans same.symm, index⟩
@@ -113,7 +123,7 @@ witness program. -/
 theorem program_caller (l : c.Fits) (body : ctx.tx.body = c.body)
     (witness : ctx.tx.inputWitness c.index = c.items) :
     ProgramCaller permissions (library arena) arena.strict silent silent given c.start
-      (asking c flags ctx.amount.toBitVec link) ctx c.index Scene.table
+      (passing c flags ctx.amount.toBitVec link purse object) ctx c.index Scene.table
       (c.things c.items.length) c.items.length 0x1000 32 inner 0x2000 0x1000 24000 where
   amount := rfl
   present := by
@@ -121,7 +131,7 @@ theorem program_caller (l : c.Fits) (body : ctx.tx.body = c.body)
     decide
   hashes := body ▸ cached_hashes l
   hasher := hash_tools l
-  serves := (witness_services l).now (fun _ mem => ⟨trivial, mem⟩) fun _ _ => rfl
+  serves := (witness_services l).now (fun _ mem => ⟨given_readable mem, mem⟩) fun _ _ => rfl
   cached m room := GoBump.strict_cached usable.1 (by
     have : 0 < SegwitHash.cost arena.strict 32 := by decide
     exact this.trans_le room)

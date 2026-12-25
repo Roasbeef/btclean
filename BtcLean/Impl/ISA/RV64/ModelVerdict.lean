@@ -84,7 +84,7 @@ theorem outside_hash (l : c.Fits) (plain : (flags.p2sh && isPayToScriptHash c.pk
     · exact absurd (flag_bits.2.2.mpr off) active
     · rfl
   rw [on, Bool.true_and] at plain
-  exact ⟨low.held.mono fun _ _ => trivial, low.live, low.apart (by decide) (by decide),
+  exact ⟨low.held.mono fun _ => given_readable, low.live, low.apart (by decide) (by decide),
     (Verify.P2SH.matches_of_bytes (script_text l).2 size).trans plain⟩
 
 variable {coins : List Coin} {tx : Tx} {coin : Coin}
@@ -101,9 +101,9 @@ theorem engine_example (l : c.Fits) (paired : flags.witness = true → flags.p2s
     Agrees permissions (library arena) respond [] (asking c flags ctx.amount.toBitVec link) c.start
       root (scriptCheck flags coins c.index tx) := by
   intro ctx
-  obtain ⟨_, index, input, output, items⟩ := c
+  obtain ⟨_, index, input, output, items, outs⟩ := c
   subst body
-  set c : Scene := ⟨tx.body, index, input, output, items⟩ with here
+  set c : Scene := ⟨tx.body, index, input, output, items, outs⟩ with here
   have selected := l.selected
   have used := start_used l
   have setup := engine_setup l
@@ -176,14 +176,15 @@ theorem engine_example (l : c.Fits) (paired : flags.witness = true → flags.p2s
         change word c.pk.length = 0
         rw [empty.2]
         rfl) rfl guard room box.1 box.2.2.2 table.1 table.2.2.2
-      (stacked (fun _ _ => trivial) (by decide) (by decide)) even
-      ⟨by decide, stacked (fun _ _ => trivial) (by decide) (by decide)⟩ (protect := live)
+      (stacked (fun _ => readable_high) (by decide) (by decide)) even
+      ⟨by decide, stacked (fun _ => readable_high) (by decide) (by decide)⟩ (protect := live)
       setup.engine.2.2.1 table.2.2.1 (interval (by decide) fun _ low _ => .inr low)
       (box_runtime fun _ => live_calm)
     exact Leads.rejected run at_ reply ret
   -- Both scripts are complete, and one is not empty.
-  have h := caller (ctx := ctx) (amount := ctx.amount.toBitVec) (n := 10000 * fee + rest)
-    (depth := 0x3000) l left right paired even rfl rfl witness (by decide) (by decide)
+  have h := caller (ctx := ctx) (amount := ctx.amount.toBitVec) (purse := 0) (object := 0)
+    (n := 10000 * fee + rest) (depth := 0x3000) l left right paired even rfl rfl witness
+    (by decide) (by decide)
   rcases h.decides (engine_tools l) (supplies l rfl) (program_caller l rfl witness)
     (by decide) (by decide) ordered selected spent rfl pk (fun a b => empty ⟨a, b⟩)
     (n := 0) (rows := 0) (row := 0) (method := 0) (out := 0) (.inl rfl)

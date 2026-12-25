@@ -19,7 +19,7 @@ open BtcLean.Script (SpendContext)
 
 set_option maxRecDepth 65536
 
-variable {c : Scene} {flags : Script.Flags} {ctx : SpendContext} {amount link a : Word}
+variable {c : Scene} {flags : Script.Flags} {ctx : SpendContext} {amount link purse object a : Word}
   {n depth : Nat}
 
 /-- Find an entry of the list of symbols. -/
@@ -53,7 +53,7 @@ theorem engine_setup (l : c.Fits) : Setup permissions live root c.start where
   disabled := barrier_off l
   frame := ⟨interval (by decide) fun x lo _ => .inr lo, interval (by decide) fun x lo _ =>
     .inr (le_trans (by decide) lo)⟩
-  read := stacked (fun _ _ => trivial) (by decide) (by decide)
+  read := stacked (fun _ => readable_high) (by decide) (by decide)
   write := stacked (fun _ h => h) (by decide) (by decide)
   aligned := by decide
 
@@ -123,7 +123,7 @@ theorem push_code (l : c.Fits) : NewEngine.PushCode permissions live c.start roo
   toEqual := coded l (t := (btcdRV64MemEqualTrampolineBase, btcdRV64MemEqualTrampoline))
     (by find_symbol code)
   equal := coded l (t := (btcdRV64MemEqualBase, btcdRV64MemEqual)) (by find_symbol code)
-  scalar := ⟨scalar l, trivial, Low.live (by unfold Low; decide),
+  scalar := ⟨scalar l, readable_pos (by decide), Low.live (by unfold Low; decide),
     Low.apart (by unfold Low; decide) (by decide) (by decide)⟩
 
 /-- The code and the data for the signature opcodes. -/
@@ -131,16 +131,17 @@ theorem signature_image (l : c.Fits) :
     SignatureImage permissions c.hashes silent silent given c.start where
   texts t mem := linked l (check_texts t mem)
   datas t mem := constant l (check_datas t mem)
-  barrier := ⟨(Low.held (by unfold Low; decide)).mono fun _ h => ⟨trivial, h⟩, barrier_off l⟩
-  slot := (Low.held (by unfold Low; decide)).mono fun _ h => ⟨trivial, h⟩
-  records := (Low.held (by unfold Low; decide)).mono fun _ h => ⟨trivial, h⟩
-  hits := (Low.held (by unfold Low; decide)).mono fun _ h => ⟨trivial, h⟩
+  barrier := ⟨(Low.held (by unfold Low; decide)).mono fun _ h => ⟨given_readable h, h⟩,
+    barrier_off l⟩
+  slot := (Low.held (by unfold Low; decide)).mono fun _ h => ⟨given_readable h, h⟩
+  records := (Low.held (by unfold Low; decide)).mono fun _ h => ⟨given_readable h, h⟩
+  hits := (Low.held (by unfold Low; decide)).mono fun _ h => ⟨given_readable h, h⟩
   tables := tables l
-  scalar := ⟨⟨trivial, (loop_image l).scalar.2.1⟩, scalar l⟩
+  scalar := ⟨⟨(loop_image l).scalar.1, (loop_image l).scalar.2.1⟩, scalar l⟩
   images F mem x here := by
     rcases List.mem_cons.mp mem with rfl | rest
     · obtain ⟨held, eq⟩ := hash_image l here
-      exact ⟨⟨trivial, held⟩, eq⟩
+      exact ⟨⟨given_readable held, held⟩, eq⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at rest
     subst rest
     exact here.elim
@@ -178,8 +179,9 @@ theorem object_clear (high : 0x4000000 ≤ a.toNat) (low : a.toNat + n ≤ 0x500
 
 /-- The stack below NewEngine is deep enough for the search in a redeem script. -/
 theorem redeem_stack (l : c.Fits) :
-    RedeemStack permissions live respond c.start (asking c flags amount link) root where
-  read := stacked (fun _ _ => trivial) (by decide) (by decide)
+    RedeemStack permissions live respond c.start (passing c flags amount link purse object) root
+      where
+  read := stacked (fun _ => readable_high) (by decide) (by decide)
   write := stacked (fun _ h => h) (by decide) (by decide)
   free _ _ alive away := live_apart alive away (by decide) (by decide)
   objects vm pair t via := by
