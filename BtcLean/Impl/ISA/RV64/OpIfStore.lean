@@ -107,7 +107,7 @@ theorem ends (h : Given j v m) (known : Known (ground j v m) lib base code)
   have script := h.holds.engine.size.2.2
   have up : v.a.sp - word 88 + 88 = v.a.sp := BitVec.sub_add_cancel _ _
   have engine := h.holds.engine
-  have at_ := h.popped (b.changed cheap) le_rfl ⟨items, same, stack⟩
+  have at_ := h.popped ((b.changed cheap).wider (by simp) le_rfl) le_rfl ⟨items, same, stack⟩
   obtain ⟨line, fits, small, words⟩ := at_.conditions
   obtain ⟨base_, len, size⟩ := at_.record
   dsimp only at base_ len size fits words
@@ -145,7 +145,7 @@ theorem ends (h : Given j v m) (known : Known (ground j v m) lib base code)
         rw [zero] at this
         exact fun r mem => by obtain rfl := List.mem_singleton.mp mem; exact this
     · rw [nil, mem]
-      exact h.extend (b.changed cheap) le_rfl ⟨items, same, stack⟩ room
+      exact h.extend ((b.changed cheap).wider (by simp) le_rfl) le_rfl ⟨items, same, stack⟩ room
   have all : v.room = v.st.conditions.length := by omega
   rw [all] at size own7
   refine .block (blocks.grows _ _ _ _ v.st.conditions.length _ _ _ (known.self.now fr)
@@ -262,7 +262,7 @@ theorem ends (h : Given j v m) (known : Known (ground j v m) lib base code)
     exact ((moved.trans (store _ 8 (by decide) _ _
       (BitVec.add_assoc j.pl.vm 352 (word 8)).symm)).read (gap3 (by decide))).trans back2
   · rw [nil, mem]
-    exact h.regrow (b2.changed pay') le_rfl ⟨items, same, stack2⟩ own
+    exact h.regrow ((b2.changed pay').wider (by simp) le_rfl) le_rfl ⟨items, same, stack2⟩ own
       (fun i lt live => new3.free i lt (b1.spent.grown.live _ live)) copied new3.lined new3.size.1
       (by have := new3.size.2; omega)
 

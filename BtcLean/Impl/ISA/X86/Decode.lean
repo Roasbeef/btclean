@@ -169,6 +169,7 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
       return .borImm wide d v
     | 4 => return .band wide operand imm
     | 5 => return .sub wide operand imm
+    | 6 => return .xor wide operand imm
     | 7 => return .cmp wide operand imm
     | _ => failure
   | 0xd3 =>
