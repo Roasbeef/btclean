@@ -1,11 +1,12 @@
 import BtcLean.Impl.ISA.Core.WitnessLoader
-import BtcLean.Impl.ISA.RV64.CoreScriptHashLoadedMemory
+import BtcLean.Impl.ISA.RV64.CoreThrowLoaded
 
 /-!
   # One concrete memory with a witness on RV64
 
-  The caller's memory has the transaction, a checker with prepared hashes
-  and all witness items. The program image is loaded over it.
+  The caller's memory has the transaction, a checker with prepared hashes,
+  all witness items and the parts of an exception for a number that is too
+  long. The program image is loaded over it.
 
   Checked claims:
   * The loader leaves the checker, the hashes and the items as they are, for
@@ -32,9 +33,10 @@ variable {m : Memory} {empty : Bool} {sig pk : List UInt8} {body : TxBody} {i : 
 /-- The method table of the checker. -/
 def methods : Word := coreRV64TransactionCheckerVTableBase + 16
 
-/-- The caller's memory with the transaction and the witness. -/
+/-- The caller's memory with the transaction, the witness and the parts of an
+exception. -/
 def witnessed (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)) : Memory :=
-  Segment.loadWith (Core.Legacy.image body i coin) (dataParts methods body i coin items)
+  thrown (Segment.loadWith (Core.Legacy.image body i coin) (dataParts methods body i coin items))
 
 /-- The segment ends before the data of the witness. -/
 private def below (s : Segment) : Bool := decide (s.start.toNat + s.size ≤ 0x3500000)
@@ -90,16 +92,20 @@ theorem suppliedKeeps (small : pk.length ≤ 10000)
 
 /-- The data of the checker and of the witness are in the caller's memory. -/
 theorem witnessedData (limits : WitnessLimits items) :
-    Installed (witnessed body i coin items) (dataParts methods body i coin items) :=
-  fun _ mem => Segment.installedWith (dataOrdered limits) mem
+    Installed (witnessed body i coin items) (dataParts methods body i coin items) := by
+  intro s mem j lt
+  have := dataPlace limits s mem
+  refine (thrown_kept (.inr ?_)).trans (Segment.installedWith (dataOrdered limits) mem j lt)
+  rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
+  omega
 
 /-- So is the transaction. -/
 theorem witnessedTx (limits : WitnessLimits items) :
     Keeps Core.Legacy.region (Core.Legacy.image body i coin) (witnessed body i coin items) := by
   intro a inside
-  refine Segment.outsideWith fun s mem => ?_
-  have := dataPlace limits s mem
   unfold Core.Legacy.region at inside
+  refine (thrown_kept (by omega)).trans (Segment.outsideWith fun s mem => ?_)
+  have := dataPlace limits s mem
   rw [BitVec.toNat_sub]
   omega
 

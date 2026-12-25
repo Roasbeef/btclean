@@ -6077,6 +6077,9 @@ P2SH, and witness programs without a rule. Only a native version 1 program of
   every valid P2WPKH and P2WSH spend has room as well.
   `served_beforeTaproot_every` adds the code, the text and the tables of the
   exception.
+* [exists_beforeTaproot](RV64/CoreEarlySpendLoaded.lean) shows on RV64 that the
+  assumptions about the allocator, the exception runtime and the other outside
+  functions can hold together for each of these spends.
 * [X86.Witness.runs_early](X86/WitnessEarly.lean) and
   [RV64.CoreWitness.runs_early](RV64/CoreWitnessEarly.lean) are the results
   for VerifyWitnessProgram alone. A program without a rule is accepted with
