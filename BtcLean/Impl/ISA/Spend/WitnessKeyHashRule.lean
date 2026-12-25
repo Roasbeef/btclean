@@ -20,7 +20,7 @@ variable {flags : Flags} {coins : List Coin} {i : Nat} {tx : Tx} {input : TxIn} 
   {digest sig key : List UInt8}
 
 /-- A P2WPKH spend with a two-item witness. -/
-theorem scriptCheck_witnessKeyHash (ordered : coins.length = tx.body.inputs.val.length)
+theorem scriptCheck_keyHashPair (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = [])
     (right : coin.output.scriptPubKey.code.val = 0 :: 0x14 :: digest)

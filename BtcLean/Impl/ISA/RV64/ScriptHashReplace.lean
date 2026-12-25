@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.GoFrameLift
 import BtcLean.Impl.ISA.RV64.SavedStackSet
 import BtcLean.Impl.ISA.RV64.ScriptHashAppend
 import BtcLean.Impl.ISA.RV64.ScriptHashSaveRun
@@ -29,30 +30,12 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {I : Word → Prop} {m heap : Memory}
   {vm main q data len cap g arr more : Word} {n k : Nat}
 
-/-- Steps that spare the inputs and the runtime's records keep the frame. -/
-theorem _root_.BtcLean.Impl.ISA.GoFrame.quiet {start : Memory} (f : GoFrame p H a g I start m)
-    (records : ∀ x, H.records x → heap x = m x) (same : ∀ x, I x → heap x = m x) :
-    GoFrame p H a g I start heap ∧ H.Grown 0 m heap := by
-  have grown : H.Grown 0 m heap := .plain records
-  exact ⟨{ f with
-    used := ⟨⟨f.used.area.1, fun i hi => (f.used.area.2 i hi).grown grown⟩,
-      fun x low high => grown.live x (f.used.whole x low high)⟩
-    same := fun x mem => (same x mem).trans (f.same x mem)
-    safe := fun x mem => (f.safe x mem).grown grown }, grown⟩
-
-/-- The runtime's records lie outside every object of the routine. -/
-theorem _root_.BtcLean.Impl.ISA.GoOwned.records {o x : Word} {size : Nat}
-    (own : GoOwned p H a I o size m) (mine : H.records x) : size ≤ (x - o).toNat := by
-  by_contra! inside
-  have bad := (own.safe.2 _ inside).user
-  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at bad
-  exact bad mine
-
 /-- A range outside the area misses the frames of a callee. -/
 theorem belowFrame {b : Word} {k size deep : Nat} (held : StackArea.Held p H a)
     (span : Span a.Off b k) (room : deep ≤ a.depth) (fits : size ≤ deep + a.top) :
     DisjointRead (a.sp - word deep) size b k :=
   fun i hi => held.off_low (span.2 i hi) room fits
+
 /-- The state after setStack returns. -/
 structure Replaced (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I : Word → Prop)
     (vm main q arr more data len cap : Word) (n : Nat) (link : Word) (start u : Memory)

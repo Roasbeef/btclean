@@ -48,7 +48,7 @@ theorem agree_executeProgram (services : Services p lib H S V E e fee e' fee' k)
     (thread : t.regs 27 = g) (ptr : t.regs 10 = vm) (mem : t.mem = m) :
     Served p lib (fun u => u.pc = ra ∧ u.regs 2 = old + 200 ∧ u.regs 27 = g ∧
       (u.regs 10 == 0) = Script.scriptCheck flags coins i tx ∧ ∀ x, I x → u.mem x = m x) t := by
-  have rule := Spend.scriptCheck_witnessKeyHash (flags := flags) ordered selected spent left right
+  have rule := Spend.scriptCheck_keyHashPair (flags := flags) ordered selected spent left right
     held active h.hash
   rw [yes, decide_eq_true sizes, Bool.true_and, Bool.true_and] at rule
   refine executeProgramRun services concats h yes sigItem keyItem sigRead keyRead sizes caps even
