@@ -19961,6 +19961,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.outside_taproot_every
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_taproot_every
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.every_example
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.every_spend
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.outside_taproot
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_taproot
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_taproot
