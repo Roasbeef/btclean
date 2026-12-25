@@ -50,6 +50,9 @@ def programSaved (guard back : Word) (g : Nat → Word) : List (Word × Nat × W
 path. -/
 def programRest : List Nat := [3, 4, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
 
+/-- The callee-saved registers that the function never writes. -/
+def programOwn : List Nat := [3, 4, 22, 23, 24, 25, 26, 27]
+
 /-- The prologue and the length of the script. -/
 theorem programEnter (linked : Linked p m) (room : Room p 0 96 0 sp)
     (top : r 2 = sp + 96#64) (obj : r 10 = script) (link : r 1 = back)
@@ -59,7 +62,8 @@ theorem programEnter (linked : Linked p m) (room : Room p 0 96 0 sp)
     CheckedArrives p ⟨programEntry, r, m⟩ fun t =>
       t.pc = programEntry + (if 28 < n then 90 else 42) ∧ t.regs 2 = sp ∧
       t.regs 14 = word n ∧ t.regs 10 = script ∧ t.regs 15 = script ∧ t.regs 8 = cell ∧
-      (∀ j ∈ programRest, t.regs j = r j) ∧ Changes (spots sp [(24#64, 72)]) m t.mem ∧
+      t.regs 9 = r 12 ∧ t.regs 11 = r 11 ∧ (∀ j ∈ programRest, t.regs j = r j) ∧
+      Changes (spots sp [(24#64, 72)]) m t.mem ∧
       Cells t.mem sp (programSaved guard back r) := by
   have ex := (linked .witness).2
   replace linked := (linked .witness).1
@@ -74,7 +78,7 @@ theorem programEnter (linked : Linked p m) (room : Room p 0 96 0 sp)
     X86.StackReads.foreign seen.gap, X86.StackReads.foreign seen.slotGap,
     X86.StackReads.foreign gap,
     X86.Counts.signed (n := n) (by omega), X86.Counts.value (show n < 2 ^ 64 by omega)]
-  refine ⟨_, .refl, ?_, rfl, rfl, obj, rfl, rfl, by simp [programRest, put_apply],
+  refine ⟨_, .refl, ?_, rfl, rfl, obj, rfl, rfl, rfl, rfl, by simp [programRest, put_apply],
     by rv_spots, ?_⟩
   · by_cases big : 28 < n <;> simp [big]
   simp only [Cells, programSaved, List.forall_mem_cons, List.not_mem_nil, false_imp_iff,
@@ -98,11 +102,11 @@ private theorem otherSize {b : BitVec 8} (small : n < 2 ^ 32) (ne : b.toNat + 2 
   omega
 
 /-- The test for the opcode zero. -/
-private theorem zeroTest (a : BitVec 8) : (BitVec.zeroExtend 64 a == 0#64) = (a == 0#8) := by
+theorem zeroTest (a : BitVec 8) : (BitVec.zeroExtend 64 a == 0#64) = (a == 0#8) := by
   bv_decide
 
 /-- The test for the opcodes one to sixteen. -/
-private theorem rangeTest (a : BitVec 8) : decide (15 < (BitVec.signExtend 64
+theorem rangeTest (a : BitVec 8) : decide (15 < (BitVec.signExtend 64
     (BitVec.truncate 32 (BitVec.zeroExtend 64 a + 18446744073709551535#64)) &&& 255#64).toNat) =
       decide (15 < (a + 175#8).toNat) := by
   revert a
@@ -162,7 +166,7 @@ theorem programInline (linked : Linked p m) (len : r 14 = word n) (obj : r 10 = 
         exact ⟨_, .refl, rfl, by simp [programQuiet, programRest, put_apply], rfl, rfl⟩
 
 /-- The length test of the other storage form. -/
-private theorem farTest (small : n < 2 ^ 30) : decide ((BitVec.signExtend 64 (BitVec.truncate 32
+theorem farTest (small : n < 2 ^ 30) : decide ((BitVec.signExtend 64 (BitVec.truncate 32
     (word (n + 29) + 18446744073709551583#64))).toNat ≤ 38) = decide (4 ≤ n ∧ n ≤ 42) := by
   by_cases tiny : n < 4
   · interval_cases n <;> decide
@@ -233,7 +237,7 @@ theorem programLeave (linked : Linked p m) (room : Room p 0 96 0 sp)
     (top : r 2 = sp) (at_ : r 8 = cell)
     (seen : GuardSeen p m (sp - BitVec.ofNat 64 0) (0 + 96) cell guard)
     (cells : Cells m sp (programSaved guard back g)) (even : back.toNat % 2 = 0)
-    (rest : ∀ j ∈ programRest, r j = g j) :
+    (rest : ∀ j ∈ programOwn, r j = g j) :
     CheckedArrives p ⟨programEntry + 104, r, m⟩ fun t =>
       CallSite (sp + 96#64) g back t ∧ t.regs 10 = r 10 ∧ t.mem = m := by
   have ex := (linked .witness).2
@@ -246,7 +250,7 @@ theorem programLeave (linked : Linked p m) (room : Room p 0 96 0 sp)
   rv_steps 1 linked ex room [top, at_, c0, seen.value, bne, BitVec.xor_self, beq_self_eq_true,
     Bool.not_true, Bool.false_eq_true, ↓reduceIte]
   rv_steps 1 linked ex room [top, c1, c2, c3, c4, c5, c6, c7]
-  simp only [programRest, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+  simp only [programOwn, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
     and_true] at rest
   exact ⟨_, .refl, ⟨even_link even, rfl, by simp [saved, put_apply, rest]⟩, rfl, rfl⟩
 
@@ -289,11 +293,14 @@ theorem programFalse (linked : Linked p m) (room : Room p 0 96 0 sp)
     subst pcW same
     obtain ⟨x, path3, site, value, same3⟩ := programLeave linked' room
       ((quiet 2 (by simp [programQuiet])).trans topU)
-      ((quiet 8 (by simp [programQuiet])).trans cellU) seen' cells even fun j mem =>
-        (quiet j (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem))).trans (restU j mem)
+      ((quiet 8 (by simp [programQuiet])).trans cellU) seen' cells even fun j mem' => by
+        have mem : j ∈ programRest := by
+          simp only [programOwn, programRest, List.mem_cons] at mem' ⊢
+          tauto
+        exact (quiet j (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem))).trans (restU j mem)
     exact ⟨x, (path.trans path').trans path3, site, value.trans zero, same3 ▸ keep⟩
   rcases own.object with ⟨size, inline, eq⟩ | ⟨size, ptr⟩
-  · obtain ⟨⟨pc', r1, m1⟩, path, pc, top', len, obj', same, at_, rest, keep, cells⟩ :=
+  · obtain ⟨⟨pc', r1, m1⟩, path, pc, top', len, obj', same, at_, -, -, rest, keep, cells⟩ :=
       programEnter linked room top obj link seen own apart size (by omega)
     dsimp only at pc top' len obj' same at_ rest keep cells
     rw [ite_eq_right (by omega)] at pc
@@ -305,7 +312,7 @@ theorem programFalse (linked : Linked p m) (room : Room p 0 96 0 sp)
       (obj'.trans eq) (same.trans eq) inline now.read (Btcd.RiscV.readByte ..)
       (Btcd.RiscV.readByte ..) (why none now)
     exact finish path path' top' at_ rest keep cells pcW quiet zero sameW
-  · obtain ⟨⟨pc', r1, m1⟩, path, pc, top', len, obj', same, at_, rest, keep, cells⟩ :=
+  · obtain ⟨⟨pc', r1, m1⟩, path, pc, top', len, obj', same, at_, -, -, rest, keep, cells⟩ :=
       programEnter linked room top obj link seen own apart size (by omega)
     dsimp only at pc top' len obj' same at_ rest keep cells
     rw [ite_eq_left (by omega)] at pc

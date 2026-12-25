@@ -67,8 +67,8 @@ private theorem store_signed (m : Memory) (a v : Word) :
   · rfl
 
 /-- The vector moves and the size fields cover the object. -/
-private theorem objectTaken {sp : Word} : ∃ done, Taken m (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8
-    (storeLE 8 (storeLE 4 (storeLE 4 (storeLE 8 (storeLE 8 m (sp + 152#64)
+private theorem objectTaken {sp : Word} : ∃ done, Taken m (storeLE 8 (storeLE 8 (storeLE 8
+    (storeLE 8 (storeLE 8 (storeLE 4 (storeLE 4 (storeLE 8 (storeLE 8 m (sp + 152#64)
       (readLE m (sp + 184#64) 8)) (sp + 160#64) (readLE m (sp + 192#64) 8)) (sp + 176#64)
         (((readLE m (sp + 208#64) 4).truncate 32).signExtend 64)) (sp + 180#64)
           (((readLE m (sp + 212#64) 4).truncate 32).signExtend 64)) (sp + 168#64)

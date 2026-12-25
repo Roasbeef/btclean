@@ -1,0 +1,54 @@
+import BtcLean.Impl.ISA.Core.WitnessParts
+import BtcLean.Impl.ISA.Spend.WitnessRules
+import BtcLean.Impl.ISA.X86.ScriptHashRules
+
+/-!
+  # The rule for a native witness program of version 0
+
+  Checked claims:
+  * Once both scripts have run, only an empty unlocking script leads to the
+    witness program. Its result is the result of the whole spend.
+  * The locking script is simple.
+-/
+
+namespace BtcLean.Impl.ISA.X86.ScriptHash
+
+open BtcLean.Impl.ISA.Core (program_notHash)
+open BtcLean.Impl.ISA.Spend (SimpleScript versionZeroScript)
+open BtcLean.Script (SpendContext verifyScript verifyWitnessProgram)
+
+variable {ctx : SpendContext} {flags : Script.Flags} {sig lock program : List UInt8}
+  {witness stack rows : List (List UInt8)}
+
+/-- The rule for a locking script that is a witness program of version 0,
+once both scripts have run. -/
+theorem verify_program (on : flags.witness = true)
+    (some : Script.witnessProgram? lock = some (0, program))
+    (first : Script.eval flags .base (ctx.signatureChecker none none) 0 sig [] = .ok stack)
+    (second : Script.eval flags .base (ctx.signatureChecker none none) 0 lock stack = .ok rows)
+    (top : topTrue rows = true) :
+    verifyScript flags ctx sig lock witness =
+      if sig = [] then verifyWitnessProgram flags ctx witness 0 program false
+      else .error .witnessMalleated := by
+  unfold verifyScript
+  rw [legacyStacks_top first second, top, on, some, program_notHash some]
+  by_cases empty : sig = []
+  · cases verdict : verifyWitnessProgram flags ctx witness 0 program false <;>
+      simp [empty, verdict, bind, Except.bind, Except.map]
+  · simp [empty, bind, Except.bind]
+
+/-- OP_0 and the push are two simple tokens. -/
+theorem versionZero_simple (high : program.length ≤ 40) :
+    SimpleScript 2 (versionZeroScript program) := by
+  have push : SimpleScript 1 (Script.pushEncoding program) := by
+    simpa using SimpleScript.done.push (n := 0) (data := program) (by omega)
+  exact .token (Script.Token.read_pushEncoding (data := []) (by decide) _) (.inl (by decide)) push
+
+/-- The flag word has 32 bits. -/
+theorem flagsWord (flags : Script.Flags) :
+    ((Eval.Consensus.argument flags).truncate 32).zeroExtend 64 =
+      Eval.Consensus.argument flags := by
+  cases flags
+  decide +revert +kernel
+
+end BtcLean.Impl.ISA.X86.ScriptHash
