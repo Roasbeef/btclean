@@ -19671,5 +19671,13 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Services.exists_hash_services
 #assert_axioms BtcLean.Impl.ISA.X86.Timelock.checkLockTimeVerify_runs
 #assert_axioms BtcLean.Impl.ISA.X86.Timelock.checkSequenceVerify_runs
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_scriptHash_spend
+#assert_axioms BtcLean.Impl.ISA.X86.Services.redeem_services
+#assert_axioms BtcLean.Impl.ISA.X86.Model.dawned
+#assert_axioms BtcLean.Impl.ISA.X86.Model.redeem_example
+#assert_axioms BtcLean.Impl.ISA.X86.Model.redeem_multisig_example
+#assert_axioms BtcLean.Impl.ISA.RV64.FetchPrevOut.asks
+#assert_axioms BtcLean.Impl.ISA.RV64.FetchPrevOut.calls
+#assert_axioms BtcLean.Impl.ISA.RV64.FetchPrevOut.stores
 
 end Tests.AxiomAudit

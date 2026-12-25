@@ -1,6 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Acquire
 import BtcLean.Impl.ISA.RV64.SpendKey
+import BtcLean.Impl.ISA.RV64.SpendKeyRun
 import BtcLean.Impl.ISA.RV64.SpendProgramRun
+import BtcLean.Impl.ISA.X86.ModelHash
+import BtcLean.Impl.ISA.X86.ModelRedeem
 import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.EvalEmpty
@@ -99714,7 +99717,7 @@ run_cmd do
       (``ISA.RV64.Example.runs,
         [``ISA.RV64.Example.entry, ``ISA.RV64.ScriptHash.agree_scriptHashKeyHash]),
       (``ISA.RV64.Example.runs_program,
-        [``ISA.RV64.Example.programEntry, ``ISA.RV64.WitnessKeyHash.agree_witnessKeyHash],
+        [``ISA.RV64.Example.programEntry, ``ISA.RV64.WitnessKeyHash.agree_witnessKeyHash]),
       (``ISA.RV64.Example.runs_scriptHash,
         [``ISA.RV64.Example.programEntry,
           ``ISA.RV64.WitnessScriptHash.agree_witnessScriptHash]),
@@ -99737,7 +99740,16 @@ run_cmd do
           ``ISA.X86.PayToHash.agree_scriptHashKey]),
       (``ISA.X86.Model.hash_pair_example,
         [``ISA.X86.Model.opened, ``ISA.X86.Model.signer,
-          ``ISA.X86.PayToHash.agree_scriptHashKeyHash])] do
+          ``ISA.X86.PayToHash.agree_scriptHashKeyHash]),
+      (``ISA.RV64.Example.runs_taprootKey,
+        [``ISA.RV64.Example.taprootEntry, ``ISA.RV64.WitnessKeyPath.agree_taprootKey]),
+      (``ISA.X86.Loop.execute_scriptHash_spend,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdAMD64Execute,
+          ``ISA.SpendImages.btcdAMD64EngineStep, ``ISA.SpendImages.btcdAMD64OpCheckMultiSig,
+          ``ISA.X86.Loop.obligations]),
+      (``ISA.X86.Model.redeem_example,
+        [``ISA.X86.Loop.execute_scriptHash_spend, ``ISA.X86.Model.loop_image,
+          ``ISA.X86.Model.prices])] do
     let (_, used, next) := (visit env root).run ({}, edges)
     edges := next
     for part in parts do
