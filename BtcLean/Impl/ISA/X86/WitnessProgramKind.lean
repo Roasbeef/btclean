@@ -1,28 +1,18 @@
-import BtcLean.Impl.ISA.X86.ProgramEntry
-import BtcLean.Impl.ISA.X86.ScriptHashResult
 import BtcLean.Impl.ISA.X86.WitnessProgramExit
 
 /-!
-  # The record `ProgramKind`
+  # The registers for the rules of version 0 on x86-64
 
-  The registers after the size test. R13 has the status pointer and R14 the
-  witness items.
+  VerifyWitnessProgram selects a rule by the size of the program.
 
-  Checked claims: none. The module only states the type for `WitnessProgramStart`.
+  Checked claims:
+  * This module states a condition. It has no theorem.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Witness
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
-open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
-open BtcLean.Script (SpendError)
-open StackBlock (spots)
-
-set_option maxRecDepth 65536
 
 /-- The registers after the size test. R13 has the status pointer and R14
 the witness items. -/

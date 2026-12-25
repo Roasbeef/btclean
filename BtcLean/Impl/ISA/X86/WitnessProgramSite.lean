@@ -1,22 +1,17 @@
-import BtcLean.Impl.ISA.X86.ProgramSetting
+import BtcLean.Impl.ISA.X86.WitnessProgramCall
 
 /-!
-  # The record `ProgramSite`
+  # The registers of VerifyWitnessProgram on x86-64
 
-  The registers of the body.
+  Some registers have the same value in the whole body of the function.
 
-  Checked claims: none. The module only states the type for `WitnessProgramExit`.
+  Checked claims:
+  * This module states a condition. It has no theorem.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Witness
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
-open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
-open StackBlock (spots)
-
-set_option maxRecDepth 65536
+open BtcLean.Impl.Btcd.RiscV (Word)
 
 /-- The registers of the body. -/
 structure ProgramSite (C : ProgramCall) (fs pc : Word) (v : State) : Prop where

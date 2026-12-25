@@ -1,26 +1,21 @@
 import BtcLean.Impl.ISA.X86.BytesInput
 import BtcLean.Impl.ISA.X86.WitnessProgramCall
-import BtcLean.Impl.ISA.X86.WitnessProgramDigestCode
-import BtcLean.Impl.ISA.X86.WitnessProgramLeaveCode
 import BtcLean.Impl.ISA.X86.WitnessScriptInterpret
 
 /-!
-  # The record `ProgramSetting`
+  # The setting of VerifyWitnessProgram on x86-64
 
-  What the caller of VerifyWitnessProgram provides.
+  The caller provides the program, the storage functions and the stack.
 
-  Checked claims: none. The module only states the type for `WitnessProgramExit`.
+  Checked claims:
+  * This module states a condition. It has no theorem.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Witness
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
-open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
-open StackBlock (spots)
-
-set_option maxRecDepth 65536
 
 /-- What the caller of VerifyWitnessProgram provides. -/
 structure ProgramSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)

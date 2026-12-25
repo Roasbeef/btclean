@@ -1,11 +1,12 @@
-import BtcLean.Impl.ISA.X86.WitnessInput
+import BtcLean.Impl.ISA.X86.WitnessProgramExit
 
 /-!
-  # The record `ProgramEntry`
+  # A call of VerifyWitnessProgram on x86-64
 
-  A call of VerifyWitnessProgram for version 0 with the witness at `vec`.
+  The arguments are in registers.
 
-  Checked claims: none. The module only states the type for `WitnessProgramStart`.
+  Checked claims:
+  * This module states a condition. It has no theorem.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Witness
@@ -15,11 +16,6 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
-open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
-open BtcLean.Script (SpendError)
-open StackBlock (spots)
-
-set_option maxRecDepth 65536
 
 /-- A call of VerifyWitnessProgram for one version, by default version 0, with
 the witness at `vec`. -/

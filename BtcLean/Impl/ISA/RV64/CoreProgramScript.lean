@@ -109,7 +109,7 @@ theorem programScriptHash (world : ProgramSetting p H lib S base u.mem C)
     obtain ⟨pcT, regsT, memT⟩ := rest
     obtain rfl := List.length_eq_zero_iff.mp none
     obtain rfl : items = [] := same.symm
-    exact programFail world ⟨pcT, regsT⟩ memT (by decide)
+    exact programSet world ⟨pcT, regsT⟩ memT (by decide)
       ((h.fewer (j := 1)).fewer (j := cost)) next
   · rw [ite_eq_right (by omega)] at rest
     obtain ⟨pcT, regsT, memT⟩ := rest

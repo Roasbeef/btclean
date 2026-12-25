@@ -1,20 +1,17 @@
 import BtcLean.Impl.ISA.X86.FrameShape
 
 /-!
-  # The record `FrameShape.Usable`
+  # Frames with room for storage calls on x86-64
 
-  A shape is large enough for storage calls and lies in user space.
+  Some routines request or release storage.
 
-  Checked claims: none. The module only states the type for `FrameState`.
+  Checked claims:
+  * This module states a condition. It has no theorem.
 -/
 
 namespace BtcLean.Impl.ISA.X86
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.X86.CheckSig
-open StackBlock (spots)
+open BtcLean.Impl.Btcd.RiscV (Word)
 
 /-- A shape is large enough for storage calls and lies in user space. -/
 structure FrameShape.Usable (A : FrameShape) : Prop where

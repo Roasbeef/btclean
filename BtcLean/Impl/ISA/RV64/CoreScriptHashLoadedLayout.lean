@@ -50,10 +50,10 @@ def codes : List (Word × Array (BitVec 8)) :=
     (coreRV64StackMoveBase, coreRV64StackMove), eval .pop, witness .insert, spend .delete,
     spend .sigEncoding, spend .helper, (coreRV64ScriptNumBase, coreRV64ScriptNum), eval .eval,
     witness .script, witness .program, eval .verify, spend .output, lock .lockTime, lock .sequence,
-    spend .verifier, witness .resize, spend .sigHash, spend .checker, eval .scriptHash, spend .read,
-    eval .pushOnlyFrom, eval .pushOnly, eval .witness, eval .ripemdConstruct, eval .ripemdWrite,
-    eval .ripemdFinalize, eval .sha1Construct, eval .sha1Write, eval .sha1Finalize,
-    spend .shaConstruct, spend .shaWrite, spend .shaFinalize,
+    spend .verifier, witness .resize, spend .sigHash, spend .checker, witness .anchor,
+    eval .scriptHash, spend .read, eval .pushOnlyFrom, eval .pushOnly, eval .witness,
+    eval .ripemdConstruct, eval .ripemdWrite, eval .ripemdFinalize, eval .sha1Construct,
+    eval .sha1Write, eval .sha1Finalize, spend .shaConstruct, spend .shaWrite, spend .shaFinalize,
     spend .shaReset, secp .key, secp .compact, secp .normalize, secp .verify, eval .guardAcquire]
 
 /-- The code can be executed. The images, the scripts, the transaction and

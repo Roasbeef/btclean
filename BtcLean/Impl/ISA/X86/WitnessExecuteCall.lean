@@ -1,21 +1,18 @@
-import BtcLean.Impl.ISA.HeapPoke
 import BtcLean.Impl.ISA.X86.FrameState
 import BtcLean.Impl.ISA.X86.WitnessScriptEnter
 
 /-!
-  # The record `ExecuteCall`
+  # A call of ExecuteWitnessScript on x86-64
 
-  The parameters of one call of ExecuteWitnessScript.
+  The function copies the witness items and runs the script.
 
   Checked claims:
-  * The shape has room for storage calls.
+  * `executeShape_usable`: the frame has room for storage calls.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Witness
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory storeLE)
-open BtcLean.Impl.ISA.Tokenizer (word)
-open StackBlock (spots)
+open BtcLean.Impl.Btcd.RiscV (Word)
 
 /-- The parameters of one call of ExecuteWitnessScript. -/
 structure ExecuteCall where

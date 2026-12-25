@@ -6005,5 +6005,35 @@ that have been built. Its first instruction is a fence, which the machine
 model does not have.
 
 If the witness rules are active, neither the locking script nor the redeem
-script is a witness program. The theorems exclude spends that stop at a
-number that is too long.
+script is a witness program in these theorems. The next section covers the
+witness programs. The theorems exclude spends that stop at a number that is
+too long.
+
+## Core spends before Taproot on both architectures
+
+These theorems cover bare scripts, P2SH, P2WPKH, P2WSH, both of them inside
+P2SH, and witness programs without a rule. Only a native version 1 program of
+32 bytes under the TAPROOT flag is left out. The scripts may use every opcode.
+
+* [X86.ScriptHash.accept_beforeTaproot](X86/EarlySpendAgree.lean) and
+  [RV64.CoreScriptHash.accept_beforeTaproot](RV64/CoreEarlySpendAgree.lean)
+  show that VerifyScript accepts every such spend that `scriptCheck` accepts,
+  if the witness has at most 1001 items.
+* `agree_beforeTaproot` in the same two modules gives the return value and the
+  status word for valid and invalid spends.
+  [EarlySpend](Spend/EarlySpend.lean) lists what it excludes: spends that stop
+  at a number that is too long, because Core reports that with a C++
+  exception, P2WSH spends with more than 1001 witness items, and the witness
+  flag without the P2SH flag.
+* [X86 served_beforeTaproot](X86/EarlySpendLoaded.lean) and
+  [RV64 served_beforeTaproot](RV64/CoreEarlySpendLoaded.lean) start the call
+  in one concrete memory with the program image, the transaction, both scripts
+  and the witness.
+* [X86.Witness.runs_early](X86/WitnessEarly.lean) and
+  [RV64.CoreWitness.runs_early](RV64/CoreWitnessEarly.lean) are the results
+  for VerifyWitnessProgram alone. A program without a rule is accepted with
+  every witness, and [programLater](RV64/CoreProgramLater.lean) follows that
+  path through Core's test for anchor outputs.
+* [witnessProgram_form](Spend/WitnessVersions.lean) shows that a witness
+  program is one opcode for the version and one push. So VerifyScript can run
+  it like any other script.

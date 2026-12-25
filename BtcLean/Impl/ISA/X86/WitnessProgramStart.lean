@@ -1,7 +1,8 @@
-import BtcLean.Impl.ISA.X86.ProgramEntry
-import BtcLean.Impl.ISA.X86.ProgramKind
 import BtcLean.Impl.ISA.X86.ScriptHashResult
+import BtcLean.Impl.ISA.X86.WitnessInput
+import BtcLean.Impl.ISA.X86.WitnessProgramEntry
 import BtcLean.Impl.ISA.X86.WitnessProgramExit
+import BtcLean.Impl.ISA.X86.WitnessProgramKind
 
 /-!
   # The start of VerifyWitnessProgram on x86-64
