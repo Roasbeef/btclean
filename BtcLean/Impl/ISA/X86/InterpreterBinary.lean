@@ -39,7 +39,7 @@ def binaryBytes : List UInt8 :=
   [0x93, 0x94, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, 0x9f, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4]
 
 /-- They share one handler. -/
-private theorem binaryPlaces {op : UInt8} (is : op ∈ binaryBytes) :
+theorem binaryPlaces {op : UInt8} (is : op ∈ binaryBytes) :
     handlerPlace op.toNat = 2304 ∧ op.toNat ∈
       [0x93, 0x94, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, 0x9f, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4] := by
   revert is
@@ -192,7 +192,7 @@ private theorem binaryPushed {encode : Point → Vector UInt8 64}
       ((kept (180#64, 4) (by decide) (by decide)).trans code) stage)
 
 /-- The meaning of the opcodes except NUMEQUALVERIFY. -/
-private theorem binaryMeaning {op : UInt8} (is : op ∈ binaryBytes) (other : op ≠ 0x9d)
+theorem binaryMeaning {op : UInt8} (is : op ∈ binaryBytes) (other : op ≠ 0x9d)
     (c : Context) (data : List UInt8) (next : Nat) (s : ExecState) :
     Script.Interpreter.execute c data next (Opcode.ofByte op) s =
       binary (binaryValue op.toNat) s := by
