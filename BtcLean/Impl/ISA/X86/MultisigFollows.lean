@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopScriptCode
 import BtcLean.Impl.ISA.MultisigFull
 import BtcLean.Impl.ISA.Spend.MultisigAnswer
 import BtcLean.Impl.ISA.X86.CheckAfter
@@ -121,12 +122,15 @@ theorem visit_refused (stack : s.regs 4 = v.a.sp)
   exact ⟨back, counted_spent (changed_spent eff fun r one => ⟨r, one, .refl _⟩) le_rfl,
     failed.some⟩
 
-/-- btcd's opcodeCheckMultiSig follows the Script rule for OP_CHECKMULTISIG. The
-fee of the loop covers a call with any operands. -/
+/-- btcd's opcodeCheckMultiSig follows the Script rule for OP_CHECKMULTISIG.
+The fee of the loop covers a call with any operands. A script code that
+contains the running opcode is no P2WPKH program, so `Loop.not_keyHash` gives
+the premise `other`. -/
 theorem checkMultiSig_follows
     (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index) (bare : ¬Bare op)
-    (other : j.ctx.sigVersion = .witnessV0 → ∀ k,
-      ¬WitnessScriptCode.KeyHash (j.ctx.script.drop k))
+    (other : j.ctx.sigVersion = .witnessV0 → ∀ v m, Given j v m → v.op = op →
+      ¬WitnessScriptCode.KeyHash
+        (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))))
     (short : ∀ n m, m ≤ n → n ≤ 20 → operandCost j.H n m ≤ j.fee)
     (price : ∀ I m (c : Call) k, j.extra I m → c.vm = j.pl.vm → c.keys.length ≤ 20 →
       c.sigs.length ≤ c.keys.length → (∀ x ∈ c.sigs, x.bytes.length ≤ 520) →
@@ -187,7 +191,7 @@ theorem checkMultiSig_follows
     (by rw [List.length_reverse]; exact one.decode) (by rw [List.length_reverse]; exact two.decode)
     ⟨known.body, known.index.2⟩ (fun kind => ⟨needs.segwit (by simpa using kind) _ _
       (j.steady _ (kept j v s.mem) _ s.mem given.extra fun x mem => ⟨input_kept given x mem, rfl⟩),
-      other (by simpa using kind) _⟩) given.parses (needs.cached _ given.enough)
+      other (by simpa using kind) v _ given name⟩) given.parses (needs.cached _ given.enough)
     (cost.trans given.enough)
   have code : scriptCode j.ctx v.st =
       j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter)) := by

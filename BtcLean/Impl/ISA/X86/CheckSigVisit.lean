@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.LoopCursor
 import BtcLean.Impl.ISA.X86.CheckNeeds
 import BtcLean.Impl.ISA.X86.LoopOpcode
 import BtcLean.Impl.ISA.X86.MultisigEnv
-import BtcLean.Impl.ISA.X86.OpCheckSigOpcode
+import BtcLean.Impl.ISA.X86.OpCheckSigWitnessOpcode
 
 /-!
   # The facts of the script loop at the entry of btcd's x86-64 opcodeCheckSig
@@ -13,7 +13,7 @@ import BtcLean.Impl.ISA.X86.OpCheckSigOpcode
 
   Checked claims:
   * The facts of the loop give the premises of the opcode if the stack has two
-    items.
+    items, for a legacy script and for a version-zero witness script.
 -/
 
 namespace BtcLean.Impl.ISA.X86.CheckSigLoop
@@ -54,38 +54,53 @@ theorem visit_frame (given : Given j v m)
   · exact mem.2.2 _ (.head _)
   exact fr.spare (l := 8) (by omega) x mem
 
-/-- The memory facts of the call. -/
-theorem visit_given (given : Given j v m)
+/-- The opcode may read a kept field of the engine, and its first steps do not
+change it. -/
+theorem visit_field (given : Given j v m)
+    (eff : GoEffect j.p writerAssert j.H v.a.sp (early j v) 0 m heap) {off n : Nat}
+    (fits : off + n ≤ 440)
+    (apart : off + n ≤ 296 ∨ 304 ≤ off ∧ off + n ≤ 376 ∨ 384 ≤ off) :
+    Source j.p j.H (area j v) heap (j.pl.vm + word off) n ∧
+      readLE heap (j.pl.vm + word off) n = readLE m (j.pl.vm + word off) n := by
+  have fr := visit_frame given eff
+  have vm : Span (kept j v m) (j.pl.vm + word off) n :=
+    given.holds.engine_spared given.frame fits apart
+  exact ⟨seen_source fr ⟨vm.1, fun i hi =>
+    ⟨(given.holds.engine.read.field off n fits).2 i hi, vm.2 i hi⟩⟩,
+    Spend.TxRead.Spans.keep fr.same vm⟩
+
+/-- The inputs of the loop are inputs of the opcode. -/
+theorem visit_seen (given : Given j v m) : ∀ x, Seen j.p v.I x → Seen j.p (kept j v m) x :=
+  fun x s => ⟨s.1, input_kept given x s.2⟩
+
+/-- The memory facts of the call for both script versions. -/
+theorem visit_facts (given : Given j v m)
     (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index)
-    (base : j.ctx.sigVersion = .base) (bare : ¬Bare v.op)
     (first : key.At j.p v.I m) (second : sig.At j.p v.I m)
     (eff : GoEffect j.p writerAssert j.H v.a.sp (early j v) 0 m heap) :
-    OpCheckSig.Given j.p j.H (area j v) heap (entryArgs j key sig) (cursor j v) j.ctx.flags
+    OpCheckSig.Facts j.p j.H (area j v) heap (entryArgs j key sig) (cursor j v) j.ctx.flags
         j.ctx.script sig.bytes key.bytes index ∧
       Spend.TxRead.body heap (j.pl.vm + 8) = ctx.tx.body := by
   have known := needs.known _ _ given.extra
   have fr := visit_frame given eff
   have engine := given.holds.engine
-  have mode := given.mode
-  rw [base] at mode
-  have wide : ∀ x, Seen j.p v.I x → Seen j.p (kept j v m) x := fun x s =>
-    ⟨s.1, input_kept given x s.2⟩
+  have untapped : readLE m (j.pl.vm + 424) 8 = 0 := by
+    have mode := given.mode
+    have ecdsa := needs.ecdsa
+    cases kind : j.ctx.sigVersion with
+    | tapscript => exact absurd kind ecdsa
+    | _ => rw [kind] at mode; exact engine.tap.trans mode.1
+  have wide := visit_seen given
   have input {b : Word} {n : Nat} (s : Span (Seen j.p v.I) b n) :
       Source j.p j.H (area j v) heap b n := seen_source fr (s.mono wide)
   have byte : ∀ x, Seen j.p v.I x → heap x = m x := fun x s => fr.same x (wide x s).2
-  have vm {off n : Nat} (fits : off + n ≤ 440)
-      (apart : off + n ≤ 296 ∨ 304 ≤ off ∧ off + n ≤ 376 ∨ 384 ≤ off) :
-      Span (kept j v m) (j.pl.vm + word off) n :=
-    given.holds.engine_spared given.frame fits apart
   have field {off n : Nat} (fits : off + n ≤ 440)
       (apart : off + n ≤ 296 ∨ 304 ≤ off ∧ off + n ≤ 376 ∨ 384 ≤ off) :
-      Source j.p j.H (area j v) heap (j.pl.vm + word off) n :=
-    seen_source fr ⟨(vm fits apart).1, fun i hi =>
-      ⟨(engine.read.field off n fits).2 i hi, (vm fits apart).2 i hi⟩⟩
+      Source j.p j.H (area j v) heap (j.pl.vm + word off) n := (visit_field given eff fits apart).1
   have read {off n : Nat} (fits : off + n ≤ 440)
       (apart : off + n ≤ 296 ∨ 304 ≤ off ∧ off + n ≤ 376 ∨ 384 ≤ off) :
       readLE heap (j.pl.vm + word off) n = readLE m (j.pl.vm + word off) n :=
-    Spend.TxRead.Spans.keep fr.same (vm fits apart)
+    (visit_field given eff fits apart).2
   have item {x : Item} (at_ : x.At j.p v.I m) :
       Slice (Reads j.p j.H (area j v) heap) heap x.ptr (word x.bytes.length) (word x.cap)
         x.bytes := by
@@ -142,10 +157,8 @@ theorem visit_given (given : Given j v m)
     fits := cursor_fits given needs.list
     small := engine.size.2.2
     parses := given.parses
-    legacy := ⟨field (off := 392) (n := 8) (by decide) (by decide),
-      (read (off := 392) (n := 8) (by decide) (by decide)).trans (mode.2.resolve_right bare)⟩
     untapped := ⟨field (off := 424) (n := 8) (by decide) (by decide),
-      (read (off := 424) (n := 8) (by decide) (by decide)).trans (engine.tap.trans mode.1)⟩
+      (read (off := 424) (n := 8) (by decide) (by decide)).trans untapped⟩
     tx := (known.tx.kept byte).mono fun _ s => seen_reads fr (wide _ s)
     sized := known.sized.kept byte known.tx
     indexAt := ⟨field (off := 72) (n := 8) (by decide) (by decide),
@@ -154,5 +167,49 @@ theorem visit_given (given : Given j v m)
     cache := ⟨field (off := 88) (n := 8) (by decide) (by decide),
       (read (off := 88) (n := 8) (by decide) (by decide)).trans known.cache⟩
     cached := eff.cached (needs.cached m given.enough) }, body⟩
+
+/-- The memory facts of the call for a legacy script. -/
+theorem visit_given (given : Given j v m)
+    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index)
+    (base : j.ctx.sigVersion = .base) (bare : ¬Bare v.op)
+    (first : key.At j.p v.I m) (second : sig.At j.p v.I m)
+    (eff : GoEffect j.p writerAssert j.H v.a.sp (early j v) 0 m heap) :
+    OpCheckSig.Given j.p j.H (area j v) heap (entryArgs j key sig) (cursor j v) j.ctx.flags
+        j.ctx.script sig.bytes key.bytes index ∧
+      Spend.TxRead.body heap (j.pl.vm + 8) = ctx.tx.body := by
+  have mode := given.mode
+  rw [base] at mode
+  have ⟨facts, body⟩ := visit_facts given needs first second eff
+  have ⟨source, same⟩ := visit_field given eff (off := 392) (n := 8) (by decide) (by decide)
+  exact ⟨⟨facts, source, same.trans (mode.2.resolve_right bare)⟩, body⟩
+
+/-- The values of the engine for the BIP143 signature hash. -/
+theorem visit_witness (given : Given j v m) (kind : j.ctx.sigVersion = .witnessV0)
+    (tx : Spend.TxRead.Spans (Seen j.p v.I) m (j.pl.vm + 8))
+    (segwit : SegwitGiven j.p lib j.H d wireFee v.I ctx j.pl.vm m)
+    (eff : GoEffect j.p writerAssert j.H v.a.sp (early j v) 0 m heap) :
+    WitnessInputs j.p j.H (area j v) heap j.pl.vm ctx := by
+  have fr := visit_frame given eff
+  have mode := given.mode
+  rw [kind] at mode
+  have wide := visit_seen given
+  have byte : ∀ x, Seen j.p v.I x → heap x = m x := fun x s => fr.same x (wide x s).2
+  have field {off : Nat} {q : Word → Prop} (fits : off + 8 ≤ 440) (apart : off + 8 ≤ 296 ∨
+      304 ≤ off ∧ off + 8 ≤ 376 ∨ 384 ≤ off) (value : q (readLE m (j.pl.vm + word off) 8)) :
+      Source j.p j.H (area j v) heap (j.pl.vm + word off) 8 ∧
+        q (readLE heap (j.pl.vm + word off) 8) := by
+    have ⟨source, same⟩ := visit_field given eff fits apart
+    exact ⟨source, same.symm ▸ value⟩
+  have cache := (visit_field given eff (off := 96) (n := 8) (by decide) (by decide)).2
+  exact {
+    program := field (off := 392) (q := (· ≠ 0)) (by decide) (by decide) mode.2.1
+    version := field (off := 384) (q := (· = 0)) (by decide) (by decide) mode.2.2
+    amount := field (off := 416) (q := (UInt64.ofBitVec · = ctx.amount)) (by decide) (by decide)
+      segwit.amount
+    cache := field (off := 96) (q := (· ≠ 0)) (by decide) (by decide) segwit.present
+    hashes := by
+      rw [show readLE heap (j.pl.vm + 96) 8 = readLE m (j.pl.vm + 96) 8 from cache]
+      exact segwit.hashes.now (fun x s => seen_reads fr (wide x s)) byte
+    lined := segwit.lined.kept byte tx }
 
 end BtcLean.Impl.ISA.X86.CheckSigLoop

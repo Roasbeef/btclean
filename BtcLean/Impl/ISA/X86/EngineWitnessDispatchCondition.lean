@@ -75,7 +75,7 @@ theorem TrueStep.conditionWith {bits : Word}
   have parser := frameAccess image ctx'
   have outside : DisjointRead (window 2) (24 * 1003) (child old) 440 :=
     separate (by decide) (by decide) (by decide)
-  have space := PushSpace.ofReturned success env image ctx' outside
+  have space := PushSpace.ofReturned (.of success) env image ctx' outside
   obtain ⟨_, _, run, call⟩ := arrival
   obtain ⟨v, via, dropped, keep⟩ :=
     call.afterLive (r := r) run state.kept engine env parser drop dropLive stackClear
