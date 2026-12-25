@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.Spend.MultisigPass
 import BtcLean.Impl.ISA.X86.LegacyRun
 import BtcLean.Impl.ISA.X86.MultisigFailed
 import BtcLean.Impl.ISA.X86.MultisigHolding
+import BtcLean.Impl.ISA.X86.SegwitDigest
 
 /-!
   # The end of a pass in the walk of btcd's opcodeCheckMultiSig on x86-64
@@ -26,10 +27,16 @@ open BtcLean.Impl.ISA.Spend.TxRead (Spans Sized body count)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- What one pass takes from the heap at most. -/
-def passCost (H : GoHeap) (fee hashFee checkFee : Nat) (c : Call) (size : Nat) (start : Memory) :
+/-- What the signature hash over a script code of `size` bytes takes from the
+heap at most. -/
+def digestCost (H : GoHeap) (hashFee wireFee : Nat) (c : Call) (size : Nat) (start : Memory) :
     Nat :=
-  H.charge 24 + fee + (fee + (Legacy.charge H hashFee size start (c.vm + 8) + checkFee))
+  if c.witness then SegwitHash.cost H wireFee else Legacy.charge H hashFee size start (c.vm + 8)
+
+/-- What one pass takes from the heap at most. -/
+def passCost (H : GoHeap) (fee hashFee checkFee wireFee : Nat) (c : Call) (size : Nat)
+    (start : Memory) : Nat :=
+  H.charge 24 + fee + (fee + (digestCost H hashFee wireFee c size start + checkFee))
 
 /-- The walk is at its head again, and the Script rule goes on from there. -/
 def Moved (p : Permissions) (H : GoHeap) (I : Word → Prop) (sp : Word) (depth : Nat)

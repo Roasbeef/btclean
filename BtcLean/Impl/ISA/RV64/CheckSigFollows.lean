@@ -189,8 +189,8 @@ theorem visit_push (given : Given j v m) (deep : 1056 ≤ v.a.depth)
 
 /-- The run of the opcode with two items on the stack. -/
 theorem visit_run (given : Given j v m) (needs : CheckNeeds j lib S V E ctx index e fee)
-    (bare : ¬Bare v.op) {r : Nat → Word} (even : r 1 &&& ~~~1 = r 1) (stack : r 2 = v.a.sp)
-    (thread : r 27 = v.g) (self : r 14 = j.pl.vm)
+    (base : j.ctx.sigVersion = .base) (bare : ¬Bare v.op) {r : Nat → Word}
+    (even : r 1 &&& ~~~1 = r 1) (stack : r 2 = v.a.sp) (thread : r 27 = v.g) (self : r 14 = j.pl.vm)
     (loaded : Handler.Items (Handler.ground j v m) (key :: sig :: rest) m)
     (few : (key :: sig :: rest).length ≤ 1000)
     (cost : checkCost j.H S V E (frameArea v) (entryCall j v m (r 1) index key sig)
@@ -223,14 +223,15 @@ theorem visit_run (given : Given j v m) (needs : CheckNeeds j lib S V E ctx inde
   have run := ops.served (lib := lib) (H := j.H) (S := S) (V := V) (E := E) (a := frameArea v)
     (c := entryCall j v m (r 1) index key sig) (flags := j.ctx.flags) (script := j.ctx.script)
     (key := key.bytes) (sig := sig.bytes) (d := rest.length) (ctx := ctx) (e := e) (fee := fee) rfl
-    (visit_env given needs bare first second) (visit_limits given needs even first second)
+    (visit_env given needs base bare first second) (visit_limits given needs even first second)
     (visit_room given known few) push.1 push.2 given.parses low.body.symm known.index.2.1.symm
     low.index.2.2 (by dsimp only; omega) left needs.covers needs.calls
   exact run
 
 /-- btcd's opcodeCheckSig follows the Script rule for OP_CHECKSIG. The fee of
 the loop covers a call with any operands. -/
-theorem checkSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (bare : ¬Bare op)
+theorem checkSig_follows (needs : CheckNeeds j lib S V E ctx index e fee)
+    (base : j.ctx.sigVersion = .base) (bare : ¬Bare op)
     (short : j.H.charge 24 ≤ j.fee)
     (price : ∀ I m a (c : OpCheckSig.Call) k sig, j.extra I m → c.vm = j.pl.vm →
       sig.length ≤ 520 →
@@ -277,15 +278,15 @@ theorem checkSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (bare 
     (v.st.codeSeparator.elim 0 (·.byteAfter)) sig.bytes (j.steady _ _ _ _ given.extra
       fun x mem => ⟨input_kept given x mem, lowered_same (d := rest.length) x
         (input_kept given x mem)⟩) rfl (loaded.2.2.2 sig (.tail _ (.head _))).2.2.1
-  have run := visit_run given needs (name ▸ bare) even stack thread self loaded few cost
+  have run := visit_run given needs base (name ▸ bare) even stack thread self loaded few cost
   have code : scriptCode j.ctx v.st =
       j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter)) := by
     unfold scriptCode
     cases v.st.codeSeparator <;> rfl
   have rule := Spend.checkSig_answer j.ctx v.st (ctx := ctx) (key := key.bytes)
     (signature := sig.bytes) (rest := rest.map Item.bytes) needs.checker
-    (by rw [needs.base]; decide) (by rw [eq]; simp)
-  rw [needs.base, code] at rule
+    needs.ecdsa (by rw [eq]; simp)
+  rw [base, code] at rule
   rw [rule]
   refine run.mono fun t done => ?_
   generalize Spend.checkSigAnswer j.ctx.flags ctx .base
@@ -308,7 +309,7 @@ theorem checkSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (bare 
     have pushed : OpCheckSig.Pushed _ _ _ _ _ _ _ _ _ _ := done
     refine ⟨⟨pushed.pc, pushed.stack.trans top, pushed.thread.trans thread.symm⟩, ?_⟩
     exact pushed_after given (by omega) loaded few (visit_env (link := r 1) (index := index) given
-      needs (name ▸ bare) (loaded.2.2.2 key (.head _))
+      needs base (name ▸ bare) (loaded.2.2.2 key (.head _))
       (loaded.2.2.2 sig (.tail _ (.head _)))).engine pushed cost
 
 /-- The dispatcher of the loop may call opcodeCheckSig for OP_CHECKSIG. -/

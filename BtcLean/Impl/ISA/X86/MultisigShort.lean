@@ -30,7 +30,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {I J : Word → Prop} {s
 /-- The engine is the same for other operands. -/
 theorem Base.asks (env : Base p I c start) {keys sigs : List Item} :
     Base p I (c.asks total need keys sigs) start :=
-  ⟨env.engine, env.fixed, env.lax, env.legacy, env.header⟩
+  ⟨env.engine, env.fixed, env.lax, env.mode, env.tap, env.header⟩
 
 /-- The entry is the same. -/
 theorem Paused.asks {ops left cost : Nat} {l : Fields} {first heap : Memory}

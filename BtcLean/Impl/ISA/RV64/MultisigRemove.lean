@@ -1,4 +1,3 @@
-import BtcLean.Impl.ISA.RV64.ExecuteParseSlice
 import BtcLean.Impl.ISA.RV64.MultisigCode
 import BtcLean.Impl.ISA.RV64.MultisigExtra
 import BtcLean.Impl.ISA.RV64.MultisigRemoving
@@ -9,10 +8,9 @@ import BtcLean.Impl.ISA.RV64.RemovalRun
   # The signatures leave the script code in btcd's RV64 opcodeCheckMultiSig
 
   Checked claims:
-  * The opcode starts with the script after the last executed
-    OP_CODESEPARATOR.
   * One pass of the loop removes the pushes of one signature.
-  * After the loop the script code is the one of the Script rule.
+  * After the loop the script code is the one of the Script rule for a legacy
+    script.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Multisig
@@ -77,82 +75,6 @@ theorem removal_env (env : Env p S V I c cur index flags script start)
     small := coded.small
     limit := at_.2.2.1
     code := fun t mem => (env.text t (removal_text mem)).1 }⟩
-
-/-- The opcode computes the script code. -/
-theorem Popped.load {spent : Nat} (at_ : Popped p H I sp depth c flags start keys sigs spent recs s)
-    (env : Env p S V I c cur index flags script start)
-    (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) :
-    CheckedArrives p s (Removing p H I sp depth c flags start keys sigs recs spent 0
-      (script.drop cur.sep)) := by
-  obtain ⟨pc, ⟨stack, thread, self⟩, paused, tables⟩ := at_
-  obtain ⟨_, r, m⟩ := s
-  dsimp only at pc stack thread self paused tables
-  subst pc
-  have f := paused.frame
-  have ⟨_, fixed2, fixed3⟩ := env.fixed
-  have early (off : Nat) (fits : off + 8 ≤ 72) : readLE m (c.vm + 304 + BitVec.ofNat 64 off) 8 =
-      readLE start (c.vm + 304 + BitVec.ofNat 64 off) 8 := f.read (fixed2.field off 8 fits)
-  have fits := frame.fits
-  obtain ⟨span, one, two, three⟩ := env.record
-  have own := span.mono fun _ h => h.2
-  have row : cur.table + 24 * word cur.index = cur.record := by
-    rw [SigParse.Cursor.record, BitVec.mul_comm]
-  have head (off : Nat) (inner : off + 8 ≤ 296) :
-      readLE m (c.vm + BitVec.ofNat 64 off) 8 = readLE start (c.vm + BitVec.ofNat 64 off) 8 :=
-    f.read (env.fixed.1.field off 8 inner)
-  have version : readLE m (c.vm + 392) 8 = 0 := by
-    have own := fixed3.field 8 8 (by decide)
-    rw [BitVec.add_assoc] at own
-    exact (f.read own).trans env.legacy
-  have small := frame.small
-  have count := word_nat (n := cur.count) (by have := fits.inside; omega)
-  have sepNat := word_nat (n := cur.sep) (by have := fits.cut; omega)
-  have capNat := word_nat (n := cur.cap) (by have := fits.room; omega)
-  have sizeNat := word_nat (n := script.length) (by omega)
-  obtain ⟨t, path, pc1, sp1, g1, t5, t6, t8, t9, t10, t11, t7, t16, mem1⟩ :=
-    loadScript (r := r) (env.seat f frame) stack self (paused.words.get rfl)
-      ((head 136 (by decide)).trans env.scripts.2) ((head 152 (by decide)).trans env.place.1)
-      ((head 128 (by decide)).trans env.scripts.1) ((head 168 (by decide)).trans env.place.2)
-      version (by rw [count, word_nat (by have := fits.inside; omega)]; exact fits.inside.1) row
-      (span.mono fun _ h => h.1) fits.aligned
-      ((by simpa using f.read (own.field 0 8 (by decide)) :
-        readLE m cur.record 8 = readLE start cur.record 8).trans one)
-      ((f.read (own.field 8 8 (by decide))).trans two)
-      ((f.read (own.field 16 8 (by decide))).trans three)
-      (by rw [sepNat, sizeNat]; exact fits.cut)
-  refine ⟨t, path, pc1, ⟨sp1, g1.trans thread, t10⟩, ⟨by simpa [word] using t9, t11⟩, ⟨t7, t16⟩, ?_,
-    mem1 ▸ paused, mem1 ▸ tables⟩
-  have rest : (script.drop cur.sep).length = script.length - cur.sep := List.length_drop
-  have cut := fits.cut
-  have cap := fits.room
-  refine ⟨t.regs 5, cur.cap - cur.sep, rfl, ?_, ?_, ?_⟩
-  · rw [t6, rest, word, word, word, BitVec.ofNat_sub_ofNat_of_le _ _ (by omega) cut]
-  · rw [t8, word, word, word, BitVec.ofNat_sub_ofNat_of_le _ _ (by omega) (by omega)]
-  rw [Execute.slice_start (by omega) (by omega)] at t5
-  rw [mem1]
-  have slice : Span (fun x => p.readable x ∧ I x) (t.regs 5) (script.length - cur.sep) ∧
-      Deletion.Stored (t.regs 5) (script.drop cur.sep) m := by
-    by_cases end_ : cur.sep = cur.cap
-    · have none : script.length - cur.sep = 0 := by omega
-      refine ⟨by rw [none]; exact ⟨(t.regs 5).isLt.le, fun j no => absurd no (Nat.not_lt_zero _)⟩,
-        fun j no => ?_⟩
-      omega
-    have differ : word cur.sep ≠ word cur.cap := fun eq => end_ (by
-      have := congrArg BitVec.toNat eq
-      omega)
-    rw [ite_eq_right differ] at t5
-    rw [t5]
-    have inner := env.code.1.field cur.sep (script.length - cur.sep) (by omega)
-    refine ⟨inner, fun j hj => ?_⟩
-    rw [rest] at hj
-    refine (f.same _ (inner.2 j hj).2).trans ?_
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-    exact (env.code.2 _ (by omega)).trans (by simp)
-  refine ⟨?_, slice.2, fun rec one => ?_, by omega, by omega⟩
-  · rw [rest]
-    exact Source.input f (slice.1.mono fun _ h => h.1) (slice.1.mono fun _ h => h.2)
-  rw [rest]
-  exact fun j hj => (tables.blocks rec one).own.apart _ (slice.1.2 j hj).2
 
 /-- One pass of the loop. -/
 theorem Removing.pass (at_ : Removing p H I sp depth c flags start keys sigs recs cost i code s)

@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.MultisigJudged
+import BtcLean.Impl.ISA.X86.MultisigDigest
 
 /-!
   # The verdict on a pair in btcd's opcodeCheckMultiSig on x86-64
@@ -14,7 +14,6 @@ import BtcLean.Impl.ISA.X86.MultisigJudged
 namespace BtcLean.Impl.ISA.X86.Multisig
 
 open BtcLean.Script (SpendContext)
-open BtcLean.Script.Sighash (legacyBody)
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Multisig (Call Item Turn answerFrom Signs)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
@@ -25,7 +24,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp rec : Word}
-  {depth i j index cost fee hashFee checkFee : Nat} {c : Call} {cur : Cursor}
+  {depth i j index cost fee hashFee checkFee wireFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script msg : List UInt8} {start first m : Memory}
   {t : Taken} {key sig : Item} {s u : State} {method : UInt8} {kind : BitVec 32}
 
@@ -85,11 +84,13 @@ theorem Asking.judge
     (needs : Needs p lib H depth fee hashFee checkFee I start)
     (turn : Turn c t.recs i j rec key sig) (last : sig.bytes.getLast? = some method)
     (fine : Spend.derFault flags sig.bytes = none) (signs : Signs ctx c index start)
+    (segwit : c.witness = true → (∃ d, 8 + (600 + d) ≤ depth ∧
+      SegwitGiven p lib H d wireFee I ctx c.vm start) ∧ ¬WitnessScriptCode.KeyHash t.code)
     (parses : Spend.Parses t.code) (cached : writerAssert.Cached p H first)
-    (room : cost + (fee + (Legacy.charge H hashFee t.code.length start (c.vm + 8) + checkFee)) ≤
+    (room : cost + (fee + (digestCost H hashFee wireFee c t.code.length start + checkFee)) ≤
       H.room first) :
     Served p lib (Moved p H I sp depth c flags ctx start first t script
-      (cost + (fee + (Legacy.charge H hashFee t.code.length start (c.vm + 8) + checkFee))) i j)
+      (cost + (fee + (digestCost H hashFee wireFee c t.code.length start + checkFee))) i j)
       s := by
   obtain ⟨⟨run, r10⟩, h⟩ := at_
   have user := needs.user
@@ -113,32 +114,26 @@ theorem Asking.judge
   | true =>
   rw [ok] at bit
   -- The signature hash.
-  have f := h.paused.frame
-  have version := env.load user f (off := 392) (k := 8) (by decide)
-  have place := env.load user f (off := 72) (k := 8) (by decide)
-  refine Served.block (askDigest h.paused.begin code user needs.deep run bit
-    ⟨version.1, version.2.trans env.legacy.1⟩ ⟨place.1, place.2.trans env.index⟩)
-    fun y ⟨enters, args⟩ => ?_
-  refine (digested h env needs parses cached signs.2.2 enters args (by omega)).bind
+  refine (h.digest env needs signs segwit parses cached run bit (by omega)).bind
     fun z ⟨⟨run, size⟩, hash, h⟩ => ?_
   -- The check.
-  refine (checked h env needs turn run size hash (legacyBody _ _ _ _).2 (by omega)).bind
+  refine (checked h env needs turn run size hash (Spend.ecdsaMessage _ _ _ _).2 (by omega)).bind
     fun a ⟨⟨run, bit⟩, h⟩ => ?_
-  have check := Spend.checkEcdsa_legacy (ctx := ctx) (code := t.code) (key := key.bytes) last
-  rw [signs.1, signs.2.1] at check
+  have check := Spend.checkEcdsa_message (ctx := ctx) (code := t.code) (key := key.bytes)
+    c.ecdsa last
   unfold Ecdsa.verdict at bit
   rw [← check] at bit
   refine Served.block (judged h.paused.stage.kept code user run turn.first bit)
     fun b ⟨⟨run, regs, used⟩, eq⟩ => ?_
   rw [← eq] at h
-  have total : cost + fee + Legacy.charge H hashFee t.code.length start (c.vm + 8) + checkFee =
-      cost + (fee + (Legacy.charge H hashFee t.code.length start (c.vm + 8) + checkFee)) := by
+  have total : cost + fee + digestCost H hashFee wireFee c t.code.length start + checkFee =
+      cost + (fee + (digestCost H hashFee wireFee c t.code.length start + checkFee)) := by
     omega
   rw [total] at h
   have lt := turn.first
   refine .block (h.back code user walk_pass run regs used (by split <;> omega) turn.second)
     fun v head => .done ⟨_, head, ?_⟩
-  cases good : ctx.checkEcdsa sig.bytes key.bytes t.code .base with
+  cases good : ctx.checkEcdsa sig.bytes key.bytes t.code c.version with
   | true => exact turn.matched (.inr fine) good
   | false => exact turn.unmatched (.inr fine) good
 

@@ -56,7 +56,7 @@ theorem begin (h : Kept p H layout sp c.thread depth I start first [(592, 8, lin
   refine from_pc run.pc ?_
   go_deep user code h text run 592 584 464 [(592, 8, link)]
   have tap := env.load user h.frame (off := 424) (k := 8) (by decide)
-  simp only [at_, show readLE _ (c.vm + 424) 8 = 0 from tap.2.trans env.legacy.2]
+  simp only [at_, show readLE _ (c.vm + 424) 8 = 0 from tap.2.trans env.tap]
   refine ⟨tap.1, ?_⟩
   rw [ite_eq_right (by decide)]
   go_step text run [at_]
