@@ -42,7 +42,7 @@ structure Obligations (j : Job) (lib : Library) : Prop where
   methods : ∀ (op : UInt8) (n off : Nat) (fn : Word),
     (op.toNat, n, off, fn) ∈ stackSites → Runs j lib fn (stackArgs n) op
   /-- OP_VERIFY. -/
-  verify : Runs j lib btcdRV64AbstractVerifyBase verifyArgs 105
+  verify : Runs j lib btcdRV64AbstractVerifyBase (verifyArgs 20) 105
   /-- OP_NIP. -/
   nip : Leaves j lib btcdRV64NipNBase (stackArgs 1) 119 (· 13)
   /-- OP_TUCK. -/

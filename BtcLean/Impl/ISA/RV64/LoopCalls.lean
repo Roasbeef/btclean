@@ -25,7 +25,7 @@ set_option maxRecDepth 100000
 
 /-- The arguments of abstractVerify: the opcode record, the engine and the code
 of the error. -/
-def verifyArgs : Args := fun vm op _ r => r 10 = op ∧ r 11 = vm ∧ r 12 = 20
+def verifyArgs (code : Word) : Args := fun vm op _ r => r 10 = op ∧ r 11 = vm ∧ r 12 = code
 
 /-- The argument of Tuck: the main stack. -/
 def tuckArgs : Args := fun vm _ _ r => r 10 = vm + 288
@@ -34,7 +34,7 @@ variable {j : Job} {lib : Library}
 
 /-- The dispatcher meets the rule of OP_VERIFY if abstractVerify does. -/
 theorem dispatch_verify (known : ∀ I m, j.extra I m → Dispatches j.p I m)
-    (run : Runs j lib btcdRV64AbstractVerifyBase verifyArgs 105) :
+    (run : Runs j lib btcdRV64AbstractVerifyBase (verifyArgs 20) 105) :
     Runs (j.under 104) lib btcdRV64DispatchOpcodeBase dispatchArgs 105 := by
   refine dispatch_call (off := 858) (back := 868) (err := (· 10)) known (by decide +kernel)
     (by decide) (fun data r m image ex _ ⟨q, ⟨vm, rec, _⟩, regs⟩ => ?_)

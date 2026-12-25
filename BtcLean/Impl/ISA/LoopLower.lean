@@ -46,10 +46,20 @@ theorem area_frame (f : GoFrame p H a g I m m) (same : ∀ x, a.Off x → heap x
     safe := fun x mem => (f.safe x mem).grown grown }
   exact next.rebase
 
+/-- Stores to the stack area keep the words that only the loop changes. -/
+theorem area_still (h : Holds p H a I ctx pl conds room st m)
+    (same : ∀ x, a.Off x → heap x = m x) :
+    ∀ r ∈ stillWords pl.vm, ∀ x, Hits r x → heap x = m x := by
+  intro r mem x hit
+  obtain ⟨o, lt, rfl⟩ := hit.offset
+  exact same _ ((h.still r mem).off.2 o lt)
+
 /-- Stores to the stack area keep the state of the loop. -/
 theorem Holds.area (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p H a g I m m)
     (same : ∀ x, a.Off x → heap x = m x) : Holds p H a I ctx pl conds room st heap := by
-  refine h.rebuild [] (fun x mem => ⟨mem, same x (f.off x mem)⟩) (fun i q at_ _ x hit => ?_)
+  have grown := area_grown f.held same
+  refine h.rebuild [] ⟨fun x mem => ⟨mem, same x (f.off x mem)⟩, fun r mem =>
+    ⟨(h.still r mem).after grown, area_still h same r mem⟩⟩ (fun i q at_ _ x hit => ?_)
     (fun r mem => (h.owned r mem).after (area_grown f.held same)) (.inl ⟨by simp, by simp, rfl⟩)
     (.inl ⟨by simp, by simp, rfl⟩) (.inl ⟨by simp, by simp, rfl⟩) (.inl ⟨by simp, rfl⟩)
     (.inl ⟨by simp, rfl⟩) (.inl ⟨by simp, by simp, rfl, rfl⟩)
@@ -58,22 +68,19 @@ theorem Holds.area (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p H a
 
 /-- The cells of the loop as seen from another stack area. -/
 theorem Holds.seen {b : StackArea} (h : Holds p H a I ctx pl conds room st m)
-    (owned : ∀ r ∈ cells pl conds room ctx.sigVersion, GoOwned p H b I r.1 r.2 m) :
-    Holds p H b I ctx pl conds room st m := { h with owned := owned }
+    (owned : ∀ r ∈ cells pl conds room ctx.sigVersion, GoOwned p H b I r.1 r.2 m)
+    (still : ∀ r ∈ stillWords pl.vm, GoOwned p H b I r.1 r.2 m) :
+    Holds p H b I ctx pl conds room st m := { h with owned := owned, still := still }
 
 /-- Stores to the stack area keep the contract. -/
 theorem Given.touch (h : Given j v m) (same : ∀ x, v.a.Off x → heap x = m x) : Given j v heap := by
-  have input {b : Word} {n : Nat} (span : Span v.I b n) : readLE heap b n = readLE m b n :=
-    Taproot.read_kept (fun x mem => same x (h.frame.off x mem)) span
-  have words : ∀ r ∈ fixedWords j.pl.vm, Span v.I r.1 r.2 := h.holds.engine.fixed
-  have low : Span v.I (j.pl.vm + word 176) 120 :=
-    words (j.pl.vm + 176, 120) (by simp [fixedWords])
-  have high : Span v.I (j.pl.vm + word 384) 56 :=
-    words (j.pl.vm + 384, 56) (by simp [fixedWords])
-  have at_ {o n : Nat} (b k : Nat) (span : Span v.I (j.pl.vm + word o) n) (fits : b + k ≤ n) :
-      readLE heap (j.pl.vm + word (o + b)) k = readLE m (j.pl.vm + word (o + b)) k := by
-    have := input (span.field b k fits)
-    rwa [BitVec.add_assoc, word, ← BitVec.ofNat_add] at this
+  have keep (off n k : Nat) (mem : (j.pl.vm + word off, n) ∈ stillWords j.pl.vm) (add : Nat)
+      (fits : add + k ≤ n) (le : off + n ≤ 440) :
+      readLE heap (j.pl.vm + word (off + add)) k = readLE m (j.pl.vm + word (off + add)) k := by
+    have := read_part (area_still h.holds same _ mem) (h.holds.engine.read.field off n le).1 fits
+    rwa [BitVec.add_assoc, word, word, ← BitVec.ofNat_add] at this
+  have tok : (j.pl.vm + word 176, 112) ∈ stillWords j.pl.vm := by simp [stillWords, word]
+  have wit : (j.pl.vm + word 384, 48) ∈ stillWords j.pl.vm := by simp [stillWords, word]
   exact {
     frame := area_frame h.frame same
     area := h.area
@@ -81,11 +88,12 @@ theorem Given.touch (h : Given j v m) (same : ∀ x, v.a.Off x → heap x = m x)
     small := h.small
     data := item_kept h.data fun x mem => ⟨mem, same x (h.frame.off x mem)⟩
     plain := h.plain
-    next := ⟨(at_ 28 4 low (by decide)).trans h.next.1, h.next.2⟩
-    position := ⟨(at_ 32 4 low (by decide)).trans h.position.1, h.position.2⟩
+    next := ⟨(keep 176 112 4 tok 28 (by decide) (by decide)).trans h.next.1, h.next.2⟩
+    position := ⟨(keep 176 112 4 tok 32 (by decide) (by decide)).trans h.position.1, h.position.2⟩
+    nested := h.nested
     mode := by
-      have one := at_ 8 8 high (by decide)
-      have two := at_ 0 8 high (by decide)
+      have one := keep 384 48 8 wit 8 (by decide) (by decide)
+      have two := keep 384 48 8 wit 0 (by decide) (by decide)
       have mode := h.mode
       change Mode heap j.pl v.op j.ctx.sigVersion
       revert mode
@@ -112,13 +120,15 @@ theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → hea
   exact {
     frame := now.frame.callee (by omega) (by omega) even
     area := ⟨by change j.need ≤ v.a.depth - k; omega, rfl⟩
-    holds := now.holds.seen fun r mem =>
-      (now.holds.owned r mem).callee now.frame (by omega) (by omega)
+    holds := now.holds.seen
+      (fun r mem => (now.holds.owned r mem).callee now.frame (by omega) (by omega))
+      fun r mem => (now.holds.still r mem).callee now.frame (by omega) (by omega)
     small := now.small
     data := now.data
     plain := now.plain
     next := now.next
     position := now.position
+    nested := now.nested
     mode := now.mode
     enabled := now.enabled
     reached := now.reached
@@ -209,7 +219,8 @@ theorem After.raise (h : Given (j.under k) v m) (size : 48 ≤ k)
   | ok new =>
     obtain ⟨nil, J, conds, room, fresh, place, holds⟩ := result
     rw [live] at fresh place
-    refine ⟨nil, J, conds, room, fresh, place, holds.seen fun r mem => ?_⟩
+    refine ⟨nil, J, conds, room, fresh, place, holds.seen (fun r mem => ?_)
+      fun r mem => owned_joined (h.holds.still r mem) all fun x new => (fresh x new).2⟩
     have old := h.holds.owned
     by_cases mine : r ∈ cells j.pl v.conds v.room j.ctx.sigVersion
     · exact owned_joined (old r mine) all fun x new => (fresh x new).2
