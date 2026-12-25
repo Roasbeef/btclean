@@ -17,7 +17,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (SimpleScript)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (SpendContext SpendError)
 open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
@@ -25,23 +25,27 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {mine : List (Word × Nat)} {k cap cap' tokens : Nat} {rows init : List StackRow}
   {row : StackRow} {u : State} {post : State → Prop} {ctx : SpendContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+  {last : Except SpendError Unit} {need : Nat}
 
-/-- From the push-only test to the return. -/
-theorem runHash (services : Services p H lib S base encode pair)
+/-- From the push-only test to the return, for any end after a true top. -/
+theorem runHashWith (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start fs R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (h : VerifyStage H S base start R mine (k + 23 * tokens + 1) u.mem (testCells R) out cap rows
-      out' cap' (init ++ [row]) []) (site : RunSite fs R (verifyEntry + 2104) u)
+    (h : VerifyStage H S base start R mine (k + need + 23 * tokens + 1) u.mem (testCells R) out
+      cap rows out' cap' (init ++ [row]) []) (site : RunSite fs R (verifyEntry + 2104) u)
     (simple : SimpleScript tokens row.bytes) (few : init.length ≤ 1000)
-    (none : flags.witness = true → Script.witnessProgram? row.bytes = none)
+    (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 row.bytes
+      (stackItems init) = .ok stack →
+      RedeemEnds p H lib S base start fs R row.bytes stack last need)
     (next : ∀ v, VerifyDone p H S base start fs R mine k
-        (spendValue (hashRule flags ctx R.items R.sigCode row.bytes (stackItems init)))
-        (spendStatus (hashRule flags ctx R.items R.sigCode row.bytes (stackItems init))) v →
+        (spendValue (hashWith last flags ctx R.sigCode row.bytes (stackItems init)))
+        (spendStatus (hashWith last flags ctx R.sigCode row.bytes (stackItems init))) v →
       Served p lib post v) : Served p lib post u := by
-  unfold hashRule at next
+  unfold hashWith at next
   refine afterPush fixed h site (by simp) (fun no v done => ?_) fun yes v site r14 r6 h => ?_
   · rw [no] at next
-    exact next v { done with work := (Nat.add_assoc k _ 1 ▸ done.work).fewer }
+    refine next v { done with work := HeapWork.fewer (n := need + 23 * tokens + 1) ?_ }
+    simpa only [Nat.add_assoc] using done.work
   rw [yes] at next
   have top : out' + word (24 * (init ++ [row]).length) =
       out' + word (24 * init.length) + 24#64 := by
@@ -54,6 +58,22 @@ theorem runHash (services : Services p H lib S base encode pair)
   · obtain ⟨b, mem, part⟩ := elem.inside some
     exact ⟨b, row_block (by simp) mem, part⟩
   refine popElement fixed h held site r6 fun v site r14' h held => ?_
-  exact runRedeem services fixed spend h held site (r14'.trans r14) simple few none next
+  exact runRedeemWith services fixed spend h held site (r14'.trans r14) simple few ends next
+
+/-- From the push-only test to the return, for a redeem script that is not a
+witness program. -/
+theorem runHash (services : Services p H lib S base encode pair)
+    (fixed : VerifyFixed p H lib S base start fs R)
+    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (h : VerifyStage H S base start R mine (k + 23 * tokens + 1) u.mem (testCells R) out cap rows
+      out' cap' (init ++ [row]) []) (site : RunSite fs R (verifyEntry + 2104) u)
+    (simple : SimpleScript tokens row.bytes) (few : init.length ≤ 1000)
+    (none : flags.witness = true → Script.witnessProgram? row.bytes = none)
+    (next : ∀ v, VerifyDone p H S base start fs R mine k
+        (spendValue (hashRule flags ctx R.items R.sigCode row.bytes (stackItems init)))
+        (spendStatus (hashRule flags ctx R.items R.sigCode row.bytes (stackItems init))) v →
+      Served p lib post v) : Served p lib post u :=
+  runHashWith (need := 0) services fixed spend h site simple few
+    (fun stack _ => witnessEnds fixed spend none stack) next
 
 end BtcLean.Impl.ISA.X86.ScriptHash

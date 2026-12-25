@@ -404,6 +404,9 @@ const coreVerifyWitnessProgram = "_ZL20VerifyWitnessProgramRK14CScriptWitnessiRK
 const coreExecuteWitnessScript = "_ZL20ExecuteWitnessScriptRK4SpanIKSt6vectorIhSaIhEEERK7CScriptj10SigVersionRK20BaseSignatureCheckerR19ScriptExecutionDataP13ScriptError_t.isra.0"
 const coreScriptInsert = "ScriptInsert"
 const coreStackResize = "_ZNSt6vectorIS_IhSaIhEESaIS1_EE6resizeEm"
+
+// VerifyScript releases its copy of a nested program with this destructor.
+const coreVectorRelease = "_ZNSt12_Vector_baseIhSaIhEED2Ev"
 const evalCheckSig = "_ZL12EvalChecksigRKSt6vectorIhSaIhEES3_N9prevectorILj28EhjiE14const_iteratorES6_R19ScriptExecutionDatajRK20BaseSignatureChecker10SigVersionP13ScriptError_tRb.constprop.0"
 const popStack = "_ZL8popstackRSt6vectorIS_IhSaIhEESaIS1_EE"
 const stackMove = "_ZNSt6vectorIS_IhSaIhEESaIS1_EE12emplace_backIJS1_EEERS1_DpOT_.isra.0"
@@ -1214,6 +1217,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = coreWitness, "ExecuteWitnessScript"
 	case coreStackResize:
 		dst, suffix = coreWitness, "StackResize"
+	case coreVectorRelease:
+		dst, suffix = coreWitness, "VectorRelease"
 	case coreScriptInsert:
 		dst, suffix = coreWitness, "ScriptInsert"
 	case coreShaReset:
@@ -1558,7 +1563,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		if t.machine == elf.EM_X86_64 {
 			names = append(names, stackRange)
 		}
-		names = append(names, coreVerifyWitnessProgram, coreExecuteWitnessScript, coreStackResize)
+		names = append(names, coreVerifyWitnessProgram, coreExecuteWitnessScript, coreStackResize, coreVectorRelease)
 		insert := t.scriptInsert(table)
 		names = append(names, insert.Name)
 		table = append(table, insert)
@@ -1934,7 +1939,8 @@ namespace BtcLean.Impl.ISA.EvalImages
   VerifyWitnessProgram selects the script of a witness program and
   ExecuteWitnessScript runs it on a copy of the witness stack. The
   insertion writes the opcodes of the key hash script. VerifyScript
-  leaves one row on its own stack with the resize.
+  leaves one row on its own stack with the resize. It releases the
+  vector for a program inside P2SH with a destructor.
 -/
 
 namespace BtcLean.Impl.ISA.EvalImages

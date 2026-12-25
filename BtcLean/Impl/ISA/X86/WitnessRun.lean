@@ -115,11 +115,11 @@ theorem testUnlock (fixed : VerifyFixed p H lib S base start fs R)
 private abbrev runSlots : List (Word × Nat) := [(18446744073709483056#64, 68552)]
 
 /-- The parameters of the call. -/
-private def runCall (R : VerifyCall) (g : Nat → Word) (new : Word) (program : List UInt8) :
+private def runCall (R : VerifyCall) (g : Nat → Word) (back new : Word) (program : List UInt8) :
     Witness.ProgramCall where
   sp := R.sp + 18446744073709550864#64
   g := g
-  back := verifyEntry + 2003
+  back := back
   guard := R.guard
   program := R.sp + 176#64
   data := new
@@ -129,8 +129,9 @@ private def runCall (R : VerifyCall) (g : Nat → Word) (new : Word) (program : 
   err := R.err
 
 /-- What the function may change. -/
-private theorem run_ranges {g : Nat → Word} :
-    Witness.programShape.range (runCall R g new program).sp :: (runCall R g new program).rest =
+private theorem run_ranges {g : Nat → Word} {back : Word} :
+    Witness.programShape.range (runCall R g back new program).sp ::
+        (runCall R g back new program).rest =
       spots R.sp runSlots ++ [(R.err, 4)] := by
   simp only [runCall, spots, runSlots, List.map_cons, List.map_nil, FrameShape.range,
     Witness.programShape, Witness.ProgramCall.rest, List.cons_append, List.nil_append]
@@ -148,51 +149,56 @@ private theorem run_apart {os : List (Word × Nat)} (fixed : VerifyFixed p H lib
   · exact fixed.errSlots fit r mem z mem'
 
 /-- The verdict fits in the low byte. -/
-private theorem verdictByte :
+theorem verdictByte :
     ((spendValue verdict).truncate 8).zeroExtend 64 = spendValue verdict := by
   cases verdict <;> rfl
 
-/-- The status word is apart from the variables. -/
-private theorem usedFit {had : Word} {l : Nat} : ∀ o ∈ cellSlots (usedCells R had version new l),
-    (o.1 + 68560#64).toNat + o.2 ≤ 69328 := fun o mem => (usedBelow.1 o mem).2.2
+/-- The variables stay above the callee's whole stack. -/
+def Over (vals : List (Word × Nat × Word)) : Prop :=
+  ∀ z ∈ cellSlots vals, SlotsApart (18446744073709551592#64, 24) z ∧
+    SlotsApart (18446744073709483056#64, 68552) z ∧ (z.1 + 68560#64).toNat + z.2 ≤ 69328
+
+/-- The variables of the native branch do. -/
+private theorem usedOver {had : Word} {l : Nat} : Over (usedCells R had version new l) := by
+  unfold Over
+  rw [used_slots, found_slots]
+  decide
 
 /-- The world of the call. -/
-private theorem runSetting {g : Nat → Word} (fixed : VerifyFixed p H lib S base start fs R)
+private theorem runSetting {g : Nat → Word} {back : Word} {vals : List (Word × Nat × Word)}
+    (fixed : VerifyFixed p H lib S base start fs R)
     (code : Witness.Linked p base) (flagsWord : (R.flags.truncate 32).zeroExtend 64 = R.flags)
-    (plain : R.flags &&& 64#64 = 0)
-    (h : VerifyStage H S base start R mine k m (usedCells R 1 0 new program.length) out
-      cap rows out' cap' rows' ((new, program.length) :: temp))
-    (small : program.length ≤ 40)
+    (plain : R.flags &&& 64#64 = 0) (user : back.toNat < 2 ^ 47)
+    (h : VerifyStage H S base start R mine k m vals out cap rows out' cap' rows' temp)
+    (own : (new, program.length) ∈ temp) (first : (176#64, 8, new) ∈ vals)
+    (last : (184#64, 8, new + word program.length) ∈ vals) (small : program.length ≤ 40)
     (bytes : ShaReply.argument m new (word program.length) = program) :
-    Witness.ProgramSetting p H lib S base m fs (runCall R g new program) := by
-  have ranges := run_ranges (R := R) (g := g) (new := new) (program := program)
+    Witness.ProgramSetting p H lib S base m fs (runCall R g back new program) := by
+  have ranges := run_ranges (R := R) (g := g) (back := back) (new := new) (program := program)
   have full : R.sp = R.sp + 18446744073709550864#64 + 752#64 := by
     rw [BitVec.add_assoc]
     exact (BitVec.add_zero _).symm
   have frame := fixed.frame.callee (inner := R.sp + 18446744073709550864#64) (taken := 752)
     (low := 67808) full (by decide) (by decide) (by decide)
-  have first := (List.cons.inj ranges).1
-  have mem : (new, program.length) ∈ verifyBlocks out cap rows out' cap' rows'
-      ((new, program.length) :: temp) :=
-    List.mem_append_right _ (List.mem_append_right _ List.mem_cons_self)
+  have start_ := (List.cons.inj ranges).1
+  have mem : (new, program.length) ∈ verifyBlocks out cap rows out' cap' rows' temp :=
+    List.mem_append_right _ (List.mem_append_right _ own)
   have inS : ∀ r ∈ spots R.sp runSlots ++ [(R.err, 4)], Part r S := by
     intro r mem
     rcases List.mem_append.mp mem with mem | mem
     · exact (R.slots (by decide) r mem).trans fixed.frame.inside
     · obtain rfl := List.mem_singleton.mp mem
       exact fixed.errInside
-  have cell {v : Word × Nat × Word} (mem : v ∈ foundCells R 0 new program.length) :
-      readLE m (R.sp + v.1) v.2.1 = v.2.2 := h.cells v (List.mem_cons_of_mem _ mem)
   exact {
     fixed := ⟨fixed.ses, ⟨frame.aligned, by
         have := fixed.slot 18446744073709483056#64 68552 (by decide)
-        exact (congrArg (Part · S) first).mpr this⟩, Witness.programShape_usable,
+        exact (congrArg (Part · S) start_).mpr this⟩, Witness.programShape_usable,
       fun r mem => inS r (List.mem_append_right _ mem),
-      List.forall_mem_singleton.mpr (first ▸ fixed.errApart.mono (R.slot _ _ (by decide)))⟩
+      List.forall_mem_singleton.mpr (start_ ▸ fixed.errApart.mono (R.slot _ _ (by decide)))⟩
     linked := code
     interpreter := fixed.linked
     guard := fixed.guard
-    user := by change (verifyEntry + 2003).toNat < 2 ^ 47; decide
+    user := user
     errSome := fixed.errSome
     flagsWord := flagsWord
     plain := plain
@@ -209,17 +215,95 @@ private theorem runSetting {g : Nat → Word} (fixed : VerifyFixed p H lib S bas
             exact (show SlotsApart (18446744073709483056#64, 68552) (176#64, 16) by decide).spots
           · obtain rfl := List.mem_singleton.mp mem
             exact (fixed.errApart.mono (R.slot 176#64 16 (by decide))).symm
-        first := cell (v := (176#64, 8, new)) (by simp [foundCells])
+        first := h.cells _ first
         last := by
           change readLE m (R.sp + 176#64 + 8#64) 8 = _
           rw [BitVec.add_assoc]
-          exact cell (v := (184#64, 8, new + word program.length)) (by simp [foundCells])
+          exact h.cells _ last
         readData := fixed.ses.readable h.work ⟨_, List.mem_cons_of_mem _ (List.mem_append_left _
           mem), .refl⟩ (lt_of_le_of_lt small (by decide))
         ownData := Heap.block_owned (h.work.live _ (List.mem_append_left _ mem))
         clearData := fun r own => h.away (inS r own) _ mem
         data := bytes
         small := lt_of_le_of_lt small (by decide) } }
+
+/-- VerifyWitnessProgram returns to its caller in VerifyScript with the
+result of the reference rule. The call can come from either witness branch. -/
+theorem callProgram {vals : List (Word × Nat × Word)} {g : Nat → Word} {back : Word}
+    (fixed : VerifyFixed p H lib S base start fs R) (code : Witness.Linked p base)
+    (flagsWord : (R.flags.truncate 32).zeroExtend 64 = R.flags) (plain : R.flags &&& 64#64 = 0)
+    (runs : Witness.ProgramRuns p H lib S base fs program R.flags R.checker R.witness need verdict)
+    (h : VerifyStage H S base start R mine (k + need) m vals out cap rows out' cap' rows' temp)
+    (over : Over vals) (own : (new, program.length) ∈ temp) (first : (176#64, 8, new) ∈ vals)
+    (last : (184#64, 8, new + word program.length) ∈ vals) (small : program.length ≤ 40)
+    (bytes : ShaReply.argument m new (word program.length) = program)
+    (keep : Changes (spots R.sp [(18446744073709551600#64, 16)]) m heap)
+    (call : Calling (R.sp + 18446744073709551600#64) fs g heap Witness.programEntry back u)
+    (df : u.directionFlag = false) (user : back.toNat < 2 ^ 47) (r7 : u.regs 7 = R.witness)
+    (r6 : u.regs 6 = 0) (r2 : u.regs 2 = R.sp + 176#64) (r1 : u.regs 1 = R.flags)
+    (r8 : u.regs 8 = R.checker) (r9 : u.regs 9 = R.err)
+    (next : ∀ v, CallSite (R.sp + 18446744073709551600#64) fs g back v →
+      v.regs 0 = spendValue verdict → readLE v.mem R.err 4 = spendStatus verdict →
+      VerifyStage H S base start R mine k v.mem vals out cap rows out' cap' rows' temp →
+      Served p lib post v) : Served p lib post u := by
+  have mem : (new, program.length) ∈ verifyBlocks out cap rows out' cap' rows' temp :=
+    List.mem_append_right _ (List.mem_append_right _ own)
+  have place : R.sp + 18446744073709551600#64 - 8 = R.sp + 18446744073709551592#64 := by
+    rw [linkSlot_eq, BitVec.add_assoc]
+    rfl
+  have keepU : Changes (spots R.sp [(18446744073709551592#64, 24)]) m u.mem := by
+    have wide : Changes (spots R.sp [(18446744073709551600#64, 16),
+        (18446744073709551592#64, 8)]) m heap := keep.mono (by simp [spots])
+    have whole := StackReads.spot (k := 8) (v := back) wide 18446744073709551592#64 (by decide)
+    rw [call.mem, place]
+    exact StackBlock.spots_cover whole (by decide)
+  have fit : ∀ o ∈ cellSlots vals, (o.1 + 68560#64).toNat + o.2 ≤ 69328 := fun o mem =>
+    (over o mem).2.2
+  have h2 := h.changes fixed keepU (by decide) (by decide) (h.cells.changes keepU
+    (spots_apart (List.forall_mem_singleton.mpr fun z mem => (over z mem).1)))
+  have bytesU : ShaReply.argument u.mem new (word program.length) = program := by
+    have value : (word program.length).toNat = program.length := Counts.value (by omega)
+    refine ((Heap.Keeps.changes keepU fun r own => h.work.owned ⟨S, List.mem_cons_self,
+      (R.slots (by decide) r own).trans fixed.frame.inside⟩).argument ?_ ?_).trans bytes
+    · rw [value]
+      exact Heap.block_owned (h.work.live _ (List.mem_append_left _ mem))
+    · rw [value]
+      exact Clear.apart (r := (new, program.length)) fun r own =>
+        h.away ((R.slots (by decide) r own).trans fixed.frame.inside) _ mem
+  have world := runSetting (g := u.regs) fixed code flagsWord plain user h2 own first last small
+    bytesU
+  have zero : R.sp + 18446744073709550864#64 + 728#64 = u.regs 4 := by
+    rw [call.top, place, BitVec.add_assoc]
+    rfl
+  refine runs rfl rfl rfl world
+    { pc := call.pc
+      top := zero.symm
+      tls := call.tls
+      direction := df
+      saved := fun _ _ => rfl
+      link := (congrArg (readLE u.mem · 8) zero).trans call.link
+      witnessArg := r7
+      versionArg := by rw [r6]; rfl
+      programArg := r2
+      flagsArg := by rw [r1, flagsWord]; rfl
+      checkerArg := r8
+      errArg := r9
+      work := h2.work } fun v done => ?_
+  obtain ⟨names, trail⟩ := done.trail
+  rw [run_ranges] at trail
+  have cells : Cells v.mem R.sp vals :=
+    h2.cells.keeps trail.keeps (fun q own => h2.work.owned ⟨S, List.mem_cons_self,
+      (R.slots fit q own).trans fixed.frame.inside⟩) (run_apart fixed
+        (List.forall_mem_singleton.mpr fun z mem => (over z mem).2.1) fit)
+  refine next v ?_ done.value done.status (h2.called fixed trail
+    (run_apart fixed (by decide) (by decide)) (fun r own => ?_) cells done.work
+      fun b own => .inr own)
+  · have site := done.site
+    exact ⟨site.pc, site.top.trans (by simp only [runCall]; rw [BitVec.add_assoc]; rfl),
+      fun j mem => (site.kept j mem).trans (call.kept j mem), site.tls, site.direction⟩
+  · rcases List.mem_append.mp own with own | own
+    · exact ⟨R.range, by simp [VerifyCall.ranges], R.slots (by decide) r own⟩
+    · exact ⟨r, by simp [VerifyCall.ranges, List.mem_singleton.mp own], .refl⟩
 
 /-- VerifyWitnessProgram runs and its verdict decides the branch. -/
 theorem runProgram (fixed : VerifyFixed p H lib S base start fs R) (code : Witness.Linked p base)
@@ -239,9 +323,6 @@ theorem runProgram (fixed : VerifyFixed p H lib S base start fs R) (code : Witne
         ((new, program.length) :: temp) → Served p lib post v) :
     Served p lib post u := by
   have room := fixed.frame.room fixed.ses (by decide)
-  have mem : (new, program.length) ∈ verifyBlocks out cap rows out' cap' rows'
-      ((new, program.length) :: temp) :=
-    List.mem_append_right _ (List.mem_append_right _ List.mem_cons_self)
   obtain ⟨pc, r, f, m, fsU⟩ := u
   obtain ⟨pcE, tls, df, top, frame, r15⟩ := site
   dsimp only at *
@@ -252,81 +333,23 @@ theorem runProgram (fixed : VerifyFixed p H lib S base start fs R) (code : Witne
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl | rfl | rfl <;>
         simp [usedCells, foundCells, mainCells, VerifyCall.cells]))
-  have dfC := path.direction.trans df
-  have place : R.sp + 18446744073709551600#64 - 8 = R.sp + 18446744073709551592#64 := by
-    rw [linkSlot_eq, BitVec.add_assoc]
-    rfl
-  have h1 := h.put fixed 18446744073709551600#64 8 (fun m a => StackReads.eight ..) (w := 0)
-    (by decide) (by decide) (by
-      rw [used_slots, found_slots]
-      decide)
-  have h2 := (h1.put fixed 18446744073709551592#64 8 (fun m a => StackReads.eight ..)
-    (w := verifyEntry + 2003) (by decide) (by decide) (by
-      change ∀ z ∈ (18446744073709551600#64, 8) :: cellSlots _, _
-      rw [used_slots, found_slots]
-      decide)).forget (news := usedCells R 1 0 new program.length)
-      fun v mem => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem)
-  have same := call.mem
-  rw [place] at same
-  change c.mem = storeLE 8 (storeLE 8 m _ 0) _ _ at same
-  rw [← same] at h2
-  have keepC : Changes (spots R.sp [(18446744073709551592#64, 24)]) m c.mem := by
-    rw [same]
-    spot_changes
-  have bytesC : ShaReply.argument c.mem new (word program.length) = program := by
-    have value : (word program.length).toNat = program.length := Counts.value (by omega)
-    refine ((Heap.Keeps.changes keepC fun r own => h.work.owned ⟨S, List.mem_cons_self,
-      (R.slots (by decide) r own).trans fixed.frame.inside⟩).argument ?_ ?_).trans bytes
-    · rw [value]
-      exact Heap.block_owned (h.work.live _ (List.mem_append_left _ mem))
-    · rw [value]
-      exact Clear.apart (r := (new, program.length)) fun r own =>
-        h.away ((R.slots (by decide) r own).trans fixed.frame.inside) _ mem
-  have world := runSetting (g := c.regs) fixed code flagsWord plain h2 small bytesC
-  have zero : R.sp + 18446744073709550864#64 + 728#64 = c.regs 4 := by
-    rw [call.top, place, BitVec.add_assoc]
-    rfl
-  refine .code path (runs rfl rfl rfl world
-    { pc := call.pc
-      top := zero.symm
-      tls := call.tls
-      direction := dfC
-      saved := fun _ _ => rfl
-      link := (congrArg (readLE c.mem · 8) zero).trans call.link
-      witnessArg := c7
-      versionArg := by rw [c6]; rfl
-      programArg := c2
-      flagsArg := by rw [c1, flagsWord, flagsWord]; rfl
-      checkerArg := c8
-      errArg := c9
-      work := h2.work } fun v done => ?_)
-  obtain ⟨names, trail⟩ := done.trail
-  rw [run_ranges] at trail
-  have cells : Cells v.mem R.sp (usedCells R 1 0 new program.length) :=
-    h2.cells.keeps trail.keeps (fun q own => h2.work.owned ⟨S, List.mem_cons_self,
-      (R.slots usedFit q own).trans fixed.frame.inside⟩) (run_apart fixed (by
-        rw [used_slots, found_slots]
-        decide) usedFit)
-  have h3 := h2.called fixed trail (run_apart fixed (by decide) (by decide)) (fun r own => by
-    rcases List.mem_append.mp own with own | own
-    · exact ⟨R.range, by simp [VerifyCall.ranges], R.slots (by decide) r own⟩
-    · exact ⟨r, by simp [VerifyCall.ranges, List.mem_singleton.mp own], .refl⟩) cells done.work
-      fun b own => .inr own
-  obtain ⟨c3, c5, c12, c13, -, c15⟩ := calleeSaved_all.mp call.kept
-  obtain ⟨v3, v5, v12, v13, -, v15⟩ := calleeSaved_all.mp done.site.kept
-  have topV := done.site.top
-  have value := done.value
-  have status := done.status
-  have dfV := done.site.direction
-  have pcV := done.site.pc
-  have tlsV := done.site.tls
+  have keep : Changes (spots R.sp [(18446744073709551600#64, 16)]) m (pushedFalse m R.sp) := by
+    unfold pushedFalse
+    exact StackBlock.spots_cover (os := [(18446744073709551600#64, 8)]) (by spot_changes)
+      (by decide)
+  refine .code path (callProgram fixed code flagsWord plain runs h usedOver List.mem_cons_self
+    (by simp [usedCells, foundCells]) (by simp [usedCells, foundCells]) small bytes keep call
+    (path.direction.trans df) (by decide) c7 c6 c2 (c1.trans flagsWord) c8 c9
+    fun v site value status h3 => ?_)
+  obtain ⟨pcV, topV, keptV, tlsV, dfV⟩ := site
+  obtain ⟨v3, v5, v12, v13, -, v15⟩ := calleeSaved_all.mp keptV
   obtain ⟨pcW, g2, f2, m2, fs2⟩ := v
-  dsimp only [runCall] at *
+  dsimp only at *
   subst pcV tlsV
   have low : (g2 0).truncate 8 = (spendValue verdict).truncate 8 := congrArg _ value
   obtain ⟨-, w, path2, pcW, tlsW, w4, regs, memW⟩ := witnessReturn (f := f2) (r := g2) (fs := fs2)
-    (fixed.linked.work fixed.ses h3.work) room (topV.trans (by rw [BitVec.add_assoc]; rfl))
-    (v5.trans (c5.trans frame)) low (by cases verdict <;> simp [spendValue])
+    (fixed.linked.work fixed.ses h3.work) room topV (v5.trans frame) low
+    (by cases verdict <;> simp [spendValue])
   have h4 := (h3.forget (news := foundCells R 0 new program.length)
     fun v mem => List.mem_cons_of_mem _ mem).put fixed 8#64 1 (fun m a => StackReads.one ..)
       (w := g2 0) (by decide) (by decide) (by
@@ -334,11 +357,10 @@ theorem runProgram (fixed : VerifyFixed p H lib S base start fs R) (code : Witne
         decide)
   rw [← memW, value, verdictByte] at h4
   refine .code path2 (next w ⟨pcW.trans ?_, tlsW, path2.direction.trans dfV, w4,
-    (regs 5 (by simp)).trans (v5.trans (c5.trans frame)),
-    (regs 15 (by simp)).trans (v15.trans (c15.trans r15))⟩
-    (List.forall_mem_cons.mpr ⟨(regs 3 (by simp)).trans (v3.trans c3),
-      List.forall_mem_cons.mpr ⟨(regs 12 (by simp)).trans (v12.trans c12),
-        List.forall_mem_singleton.mpr ((regs 13 (by simp)).trans (v13.trans c13))⟩⟩) (by
+    (regs 5 (by simp)).trans (v5.trans frame), (regs 15 (by simp)).trans (v15.trans r15)⟩
+    (List.forall_mem_cons.mpr ⟨(regs 3 (by simp)).trans v3,
+      List.forall_mem_cons.mpr ⟨(regs 12 (by simp)).trans v12,
+        List.forall_mem_singleton.mpr ((regs 13 (by simp)).trans v13)⟩⟩) (by
       rw [memW, fixed.statusPut _ _ (by decide)]
       exact status) h4)
   cases verdict <;> rfl
