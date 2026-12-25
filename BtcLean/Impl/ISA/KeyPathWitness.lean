@@ -46,7 +46,7 @@ theorem Row.slice (h : Row m at_ x) (loose : Loose x p I m) :
 theorem Witnessed.last (h : Witnessed p I m wit items)
     (slice : RV64.NewEngine.SliceAt m (row + 64) wit (word items.length) (word room))
     (few : items.length ≤ 1000)
-    (null : ¬p.readable 0) :
+    (null : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0) :
     WitnessLast (Seen p I) m row (items.map Item.bytes).reverse := by
   obtain ⟨one, two, -⟩ := slice
   rw [show row + 64 + 0 = row + 64 from BitVec.add_zero _] at one
@@ -77,9 +77,7 @@ theorem Witnessed.last (h : Witnessed p I m wit items)
     have start := h.rows.1.1
     rw [show StackPush.slot wit rest.length + 0 = StackPush.slot wit rest.length from
       BitVec.add_zero _, zero] at start
-    have := ((h.bytes x (.head _)).1.2 0 (List.length_pos_iff.mpr some')).1
-    rw [← start] at this
-    exact null this
+    exact null x (.head _) some' start.symm
 
 /-- Without its annex the witness is one item, and the first row holds it. -/
 theorem Witnessed.first (h : Witnessed p I m wit items)

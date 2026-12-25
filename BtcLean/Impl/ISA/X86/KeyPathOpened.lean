@@ -38,8 +38,9 @@ theorem key_given (spend : SpendGiven p ctx vm I m)
     (names : readLE m (vm + 384) 8 = 1 ∧ readLE m (vm + 392) 8 = prog ∧
       readLE m (vm + 400) 8 = word key.length ∧ readLE m (vm + 408) 8 = cap)
     (size : key.length = 32) (large : 32 ≤ cap.toNat)
-    (shape : stripAnnex (items.map Item.bytes).reverse = [sig]) (null : ¬p.readable 0)
-    (short : sig.length ≤ most) (annex : ∀ a, annex? (items.map Item.bytes).reverse = some a →
+    (shape : stripAnnex (items.map Item.bytes).reverse = [sig])
+    (null : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0) (short : sig.length ≤ most)
+    (annex : ∀ a, annex? (items.map Item.bytes).reverse = some a →
       (Script.Sighash.serializeScriptCode a).length ≤ most)
     (cached : Hashed (Seen p I) m (readLE m (vm + 96) 8) ctx.tx.body ctx.spentOutputs)
     (spent : ctx.spentOutputs.length = TxRead.count m (vm + 16))

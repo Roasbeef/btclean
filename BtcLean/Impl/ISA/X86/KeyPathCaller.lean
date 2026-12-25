@@ -47,8 +47,8 @@ structure KeyCaller (p : Permissions) (live I : Word → Prop) (respond : State 
   active : flags.witness = true ∧ flags.taproot = true
   /-- The program has 32 bytes. -/
   program : key.length = 32
-  /-- The output script has an address, and nothing is at address zero. -/
-  present : r 0 ≠ 0 ∧ ¬p.readable 0
+  /-- The output script has an address, and so has every item of the witness with bytes. -/
+  present : r 0 ≠ 0 ∧ ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0
   /-- What the lookup reads. -/
   look : LookupInput p live old m r n rows row itab obj method
   /-- The runtime allocates the table. -/
