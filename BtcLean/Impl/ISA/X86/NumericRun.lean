@@ -78,7 +78,7 @@ theorem pops_run (code : Code p H I start base n value exits) (needs : Needs p l
     cases eq : numbers value (rem + 1) got (xs.map Item.bytes) with
     | ok out => exact absurd eq (none out)
     | error e => exact fun zero => bad (err ▸ zero)
-  refine b.popInt at_ needs.pop deep (code.canonical.1 _ less) self lax seen (by omega)
+  refine b.popNumber at_ needs.pop deep (code.canonical.1 _ less) self lax seen (by omega)
     (words_avoid less (by omega)) (by dsimp only; omega) (fun t x ys eq run parsed b1 => ?_)
     fun t eq run bad b1 => fail run bad b1 fun out => by simp [eq, numbers]
   subst eq
@@ -121,7 +121,7 @@ theorem pops_run (code : Code p H I start base n value exits) (needs : Needs p l
       have := b.holds.room
       rw [List.length_cons] at this
       omega
-    refine (b1.turn k).pushInt at2 needs.push (by omega) (code.canonical.2 e exit) self2 arg
+    refine (b1.turn k).pushNumber at2 needs.push (by omega) (code.canonical.2 e exit) self2 arg
       (code.small _ total small1) free (by omega) (words_avoid less (by omega))
       (by dsimp only; omega) fun t y bytes run new b3 => ?_
     refine .block (code.done exit b3.stage.kept home canonical run) fun w ⟨run, same, zero⟩ =>

@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.LoopOnStack
 import BtcLean.Impl.ISA.RV64.LoopOpcode
 import BtcLean.Impl.ISA.RV64.NumberCode
+import BtcLean.Impl.ISA.RV64.NumberNeeds
 
 /-!
   # The numeric opcodes on RV64 from entry to return
@@ -75,13 +76,6 @@ theorem Kept.avoid {w : Nat} (h : Kept G n link got l) (more : got.length < n) (
   unfold numberSlot at this
   simp only [Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq]
   omega
-
-/-- What a numeric opcode needs besides its own code. -/
-structure NumberNeeds (G : Ground) (lib : Library) : Prop where
-  /-- The pops. -/
-  pop : PopCode G lib
-  /-- The push. -/
-  push : PushCode G lib
 
 /-- The rest of a numeric opcode from the call of a pop, when `rem` more pops
 follow this one. -/
