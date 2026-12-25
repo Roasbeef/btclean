@@ -126,7 +126,7 @@ theorem below_end (some : n ≠ 0) :
 /-- The top element is tested. -/
 theorem topTest (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold : Regs R.tested r)
     (first : readLE m (R.sp + 56#64) 8 = out)
-    (last : readLE m (R.sp + 64#64) 8 = out + word (24 * n)) (few : n ≤ 2048)
+    (last : readLE m (R.sp + 64#64) 8 = out + word (24 * n)) (few : n ≤ 2304)
     (top : TopFacts p m out a bytes n) :
     CheckedArrives p ⟨verifyEntry + 334, r, m⟩ fun t =>
       t.pc = verifyEntry + (if 0 < n ∧ castToBool bytes then 646 else 362) ∧

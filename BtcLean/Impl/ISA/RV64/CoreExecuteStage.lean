@@ -95,7 +95,7 @@ theorem ExecuteStage.now (h : ExecuteStage H S base start C mine k m vals out ca
 
 /-- The finished copy is a script stack once its end is stored. -/
 theorem ExecuteStage.of_copy (fixed : ExecuteFixed p H lib S base C)
-    (few : rows.length ≤ 2048) (some : new ≠ 0) (even : new.toNat % 8 = 0) (none : rows ≠ [])
+    (few : rows.length ≤ 2304) (some : new ≠ 0) (even : new.toNat % 8 = 0) (none : rows ≠ [])
     (count : done.length = rows.length)
     (h : ExecuteCopy H S base start C mine k m new rows done []) :
     ExecuteStage H S base start C mine k

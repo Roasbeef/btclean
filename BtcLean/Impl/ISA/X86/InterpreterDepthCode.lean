@@ -73,7 +73,7 @@ theorem depthEnter (linked : Linked p m) (room : StackRoom p 65760 1856 0 E.sp)
     (top : r 4 = E.sp) (frame : r 5 = E.sp + 1840#64) (script : r 12 = E.script)
     (vecAt : readLE m (E.sp + 160#64) 8 = E.vec) (read : UserSpan p.readable E.vec 24)
     (first : readLE m E.vec 8 = out)
-    (last : readLE m (E.vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048) :
+    (last : readLE m (E.vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304) :
     CheckedArrives p ⟨evalEntry + 5648, r, f, m, fs⟩ (fun t => ∃ g,
       Calling E.sp fs g m coreAMD64ScriptNumBase (evalEntry + 5695) t ∧
       t.regs 7 = E.sp + 704#64 ∧ t.regs 6 = word count ∧
@@ -120,7 +120,7 @@ theorem sizeEnter (linked : Linked p m) (room : StackRoom p 65760 1856 0 E.sp)
     (top : r 4 = E.sp) (frame : r 5 = E.sp + 1840#64) (script : r 12 = E.script)
     (vecAt : readLE m (E.sp + 160#64) 8 = E.vec) (read : UserSpan p.readable E.vec 24)
     (first : readLE m E.vec 8 = out)
-    (last : readLE m (E.vec + 8#64) 8 = out + word (24 * (count + 1))) (small : count ≤ 2047)
+    (last : readLE m (E.vec + 8#64) 8 = out + word (24 * (count + 1))) (small : count ≤ 2303)
     (at_ : head = out + word (24 * count)) (source : UserSpan p.readable head 24)
     (begin_ : readLE m head 8 = a) (end_ : readLE m (head + 8#64) 8 = a + word len) :
     CheckedArrives p ⟨evalEntry + 5742, r, f, m, fs⟩ (fun t => ∃ g,

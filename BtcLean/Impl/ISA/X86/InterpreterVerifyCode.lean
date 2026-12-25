@@ -148,7 +148,7 @@ theorem verifyEnter (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (few : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (few : count ≤ 2303)
     (source : UserSpan p.readable head 24) (begin_ : readLE m head 8 = data)
     (end_ : readLE m (head + 8#64) 8 = data + word bytes.length) (small : bytes.length ≤ 520)
     (can : UserSpan p.readable data bytes.length)
@@ -244,7 +244,7 @@ theorem verifyRemoved (linked : Linked p m) (at_ : r 3 = vec) (read : UserSpan p
 /-- The elements that are left are counted. -/
 theorem verifyCount (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (frame : r 5 = sp + 1840#64) (from_ : r 7 = out) (ended : r 0 = out + word (24 * count))
-    (small : count ≤ 2048) (alt : readLE m (sp + 320#64) 8 = altLo)
+    (small : count ≤ 2304) (alt : readLE m (sp + 320#64) 8 = altLo)
     (altEnd : readLE m (sp + 328#64) 8 = altHi) :
     CheckedArrives p ⟨evalEntry + 5223, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 684 ∧ t.fsBase = fs ∧ t.regs 4 = r 4 ∧ t.regs 5 = r 5 ∧

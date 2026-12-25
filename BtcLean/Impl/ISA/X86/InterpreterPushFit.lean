@@ -53,7 +53,7 @@ theorem push_places (fixed : EvalFixed p H lib S base start fs E)
 /-- The element has been copied. Its header still lacks the end pointer. -/
 theorem pushFinish (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k v.mem n old room last out cap rows (scriptBlocks b c))
-    (some : rows.length < cap) (few : rows.length ≤ 2047)
+    (some : rows.length < cap) (few : rows.length ≤ 2303)
     (site : EvalSite fs E (evalEntry + 1887) v)
     (at_ : v.regs 3 = nextPlace out rows) (size : v.regs 13 = word last.length)
     (block : v.regs 1 = b) (first : readLE v.mem (nextPlace out rows) 8 = b)
@@ -121,7 +121,7 @@ theorem nextPlace_ne (h : Stage H S base start E mine k m n old room last out ca
 private theorem pushBytes (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k v.mem n old room last out cap rows
       [(v.regs 0, last.length)])
-    (some : rows.length < cap) (few : rows.length ≤ 2047)
+    (some : rows.length < cap) (few : rows.length ≤ 2303)
     (site : CallSite E.sp fs g (evalEntry + 1824) v)
     (at_ : g 3 = nextPlace out rows) (size : g 13 = word last.length)
     (frame : g 5 = E.sp + 1840#64) (script : g 12 = E.script)
@@ -233,7 +233,7 @@ private theorem pushBytes (fixed : EvalFixed p H lib S base start fs E)
 /-- A push with room for one more header. -/
 theorem pushFit (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows [])
-    (some : rows.length < cap) (few : rows.length ≤ 2047)
+    (some : rows.length < cap) (few : rows.length ≤ 2303)
     (site : EvalSite fs E (evalEntry + 1754) u) (short : last.length ≤ 520)
     (run : E.closed = 4294967295#64)
     (next : Checking p H lib post S base start fs E mine k n (last :: stackItems rows)) :

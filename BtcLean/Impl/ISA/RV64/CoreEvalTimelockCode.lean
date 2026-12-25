@@ -131,7 +131,7 @@ theorem timelockSkip (linked : Linked p m) (room : Room p 65776 1744 0 E.sp) (ho
     (cells : Cells m E.sp E.cells) (read : Span p.readable E.vec 24) (even : E.vec.toNat % 8 = 0)
     (first : readLE m E.vec 8 = out)
     (last : readLE m (E.vec + 8#64) 8 = out + word (24 * count))
-    (small : count ≤ 2048) (off : c.enabled E.flags = false)
+    (small : count ≤ 2304) (off : c.enabled E.flags = false)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 c.entry, r, m⟩ (fun t =>
       EvalSite E (evalEntry + 484) t ∧ t.regs 25 = E.altLast ∧ t.regs 26 = E.altFirst ∧
@@ -202,7 +202,7 @@ theorem timelockNothing (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
 theorem timelockNumber (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
     (hold : EvalHold E r) (cells : Cells m E.sp E.cells) (read : Span p.readable E.vec 24)
     (even : E.vec.toNat % 8 = 0) (first : readLE m E.vec 8 = out)
-    (last : readLE m (E.vec + 8#64) 8 = out + word (24 * (count + 1))) (small : count ≤ 2048)
+    (last : readLE m (E.vec + 8#64) 8 = out + word (24 * (count + 1))) (small : count ≤ 2304)
     (on : c.enabled E.flags = true) :
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 c.entry, r, m⟩ (fun t =>
       t.pc = coreRV64ReadNumberBase ∧ t.mem = m ∧

@@ -50,7 +50,7 @@ structure Body (p : Permissions) (m : Memory) (E : EvalCall) (out : Word) (count
   /-- The headers fit in the outer block. -/
   fits : count ≤ cap
   /-- The outer block is not larger than one request. -/
-  small : cap ≤ 2048
+  small : cap ≤ 2304
   /-- The headers can be read. -/
   read : ∀ i j, 0 < j → i + j ≤ cap → Span p.readable (out + word (24 * i)) (24 * j)
   /-- They can be written. -/
@@ -241,25 +241,25 @@ theorem back_from (at_ : head = out + word (24 * count)) (x : Word) :
   rw [← BitVec.add_assoc, end_of at_, BitVec.add_assoc]
 
 /-- The number of elements from the size of the headers in bytes. -/
-theorem elementCount (small : count ≤ 2048) :
+theorem elementCount (small : count ≤ 2304) :
     (word (24 * count)).sshiftRight 3 * third = word count := by
   have := Eval.count 0#64 (n := count) (by omega)
   rwa [X86.Counts.span] at this
 
 /-- More than `k` headers have more than `24 * k` bytes. -/
-theorem manyBytes (small : count ≤ 2048) (many : k < count) :
+theorem manyBytes (small : count ≤ 2304) (many : k < count) :
     (BitVec.ofNat 64 (24 * k) : Word).toNat < (word (24 * count)).toNat := by
   rw [X86.Counts.value (by omega), BitVec.toNat_ofNat]
   omega
 
 /-- At most `k` headers do not. -/
-theorem fewBytes (le : k ≤ 2048) (few : count ≤ k) :
+theorem fewBytes (le : k ≤ 2304) (few : count ≤ k) :
     ¬(BitVec.ofNat 64 (24 * k) : Word).toNat < (word (24 * count)).toNat := by
   rw [X86.Counts.value (by omega), BitVec.toNat_ofNat]
   omega
 
 /-- An element with an index below the end can be found from the end. -/
-theorem indexInside (small : count ≤ 2048) (pos : 0 < j) (le : j ≤ count) :
+theorem indexInside (small : count ≤ 2304) (pos : 0 < j) (le : j ≤ count) :
     (word count + BitVec.ofNat 64 (2 ^ 64 - j)).toNat < (word count).toNat := by
   rw [BitVec.toNat_add, X86.Counts.value (n := count) (by omega), BitVec.toNat_ofNat]
   omega

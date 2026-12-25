@@ -91,7 +91,7 @@ private theorem leaves (world : ExecuteSetting p H lib S base start fs C)
 private theorem freesOuter (world : ExecuteSetting p H lib S base start fs C)
     (site : FreeSite C fs out stop value (executeEntry + 461) u)
     (null : cap = 0 ↔ out = 0)
-    (small : cap ≤ 2048)
+    (small : cap ≤ 2304)
     (state : FrameState H S base start executeShape C.sp C.rest mine k u.mem
       (C.freeing (out + word (24 * cap))) (scriptBlocks out (24 * cap)))
     (code : readLE u.mem C.err 4 = status)
@@ -137,7 +137,7 @@ private theorem freesOuter (world : ExecuteSetting p H lib S base start fs C)
 /-- After one element comes the next one or the outer block. -/
 private theorem freesNext (world : ExecuteSetting p H lib S base start fs C)
     (site : FreeSite C fs out (out + word (24 * (i + 1 + rows.length))) value (executeEntry + 452)
-      u) (cur : u.regs 3 = out + word (24 * i)) (bound : i + 1 + rows.length ≤ 2048)
+      u) (cur : u.regs 3 = out + word (24 * i)) (bound : i + 1 + rows.length ≤ 2304)
     (h : RowsLeft H S base start executeShape C.sp C.rest mine k u.mem
       (C.freeing stop) (out + word (24 * i) + 24#64) rows others)
     (code : readLE u.mem C.err 4 = status)
@@ -179,7 +179,7 @@ private theorem freesNext (world : ExecuteSetting p H lib S base start fs C)
 /-- The elements from the present one on go back. -/
 private theorem freesRows (world : ExecuteSetting p H lib S base start fs C)
     (site : FreeSite C fs out (out + word (24 * (i + rows.length))) value (executeEntry + 432) u)
-    (cur : u.regs 3 = out + word (24 * i)) (some : rows ≠ []) (bound : i + rows.length ≤ 2048)
+    (cur : u.regs 3 = out + word (24 * i)) (some : rows ≠ []) (bound : i + rows.length ≤ 2304)
     (h : RowsLeft H S base start executeShape C.sp C.rest mine k u.mem
       (C.freeing stop) (out + word (24 * i)) rows others)
     (code : readLE u.mem C.err 4 = status)

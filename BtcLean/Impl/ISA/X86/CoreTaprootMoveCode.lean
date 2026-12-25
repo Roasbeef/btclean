@@ -53,7 +53,7 @@ starts. -/
 theorem moveStart (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
     (frame : r 5 = sp + 720#64) (witness : r 3 = vec) (inline : readLE m (sp + 140#64) 4 = 0)
     (read : UserSpan p.readable vec 16) (first : readLE m vec 8 = src)
-    (last : readLE m (vec + 8#64) 8 = src + word (24 * n)) (few : n ≤ 2048) :
+    (last : readLE m (vec + 8#64) 8 = src + word (24 * n)) (few : n ≤ 2304) :
     CheckedArrives p ⟨programEntry + 2446, r, f, m, fs⟩ (fun t =>
       t.pc = programEntry + 2602 ∧ t.fsBase = fs ∧ t.regs 1 = src ∧
       t.regs 7 = src + word (24 * n) ∧ t.regs 0 = word (prefixSize n) ∧

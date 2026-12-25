@@ -197,7 +197,8 @@ theorem runScript (services : Services p H lib S base encode pair)
       stack := h.stack
       even := h.even
       short := h.short
-      work := by simpa only [verifyBlocks, List.append_assoc] using h.work } runs few ?_
+      work := by simpa only [verifyBlocks, List.append_assoc] using h.work } runs
+    (few.trans (by decide)) ?_
   intro v new cap1 rows1 done
   obtain ⟨names, trail, listed⟩ := done.trail
   have bound {r : Word × Nat}

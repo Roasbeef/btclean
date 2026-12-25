@@ -33,8 +33,8 @@ structure LoadedInput (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn) (co
   amount : coin.output.value.toBitVec.toNat < 2 ^ 63
   /-- The size of the locking script. -/
   small : coin.output.scriptPubKey.code.val.length ≤ 10000
-  /-- The unlocking script fits in its page. -/
-  short : input.scriptSig.code.val.length ≤ 3840
+  /-- The size of the unlocking script. -/
+  short : input.scriptSig.code.val.length ≤ 10000
   /-- The size of the witness. -/
   witness : WitnessLimits (tx.inputWitness i)
 

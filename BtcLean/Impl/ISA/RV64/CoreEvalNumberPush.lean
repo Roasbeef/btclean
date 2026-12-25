@@ -48,7 +48,7 @@ theorem Stage.pushNumber {Fin : (Nat → Word) → Prop} (numeric : Numeric p H 
     (call : Calling E.sp g m coreRV64ScriptNumBase b1 u)
     (even : b1.toNat % 2 = 0 ∧ b2.toNat % 2 = 0) (at_ : u.regs 10 = E.sp + o)
     (value : u.regs 11 = BitVec.ofInt 64 v) (small : v.natAbs < 2 ^ 32)
-    (few : rows.length ≤ 1000) (code : PushCode p E o g b1 b2 goal Fin)
+    (few : rows.length ≤ 1100) (code : PushCode p E o g b1 b2 goal Fin)
     (next : ∀ w out' cap' row, w.pc = goal → Fin w.regs → row.bytes = encode v →
       BodyKept E (o, 24) u.mem w.mem →
       Stage H S base start E mine k w.mem n old room last out' cap' (rows ++ [row]) [] →

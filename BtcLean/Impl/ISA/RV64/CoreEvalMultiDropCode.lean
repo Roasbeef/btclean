@@ -124,7 +124,7 @@ theorem dropStart {keys sigs : Nat} (linked : Linked p m) (room : Room p 65776 1
 skips the rest. -/
 theorem dropHead (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
     (hold : Regs (dropLive E e d) r) (r14 : r 14 = out) (r15 : r 15 = word (24 * count))
-    (pos : 0 < e) (le : e ≤ count) (small : count ≤ 2048) :
+    (pos : 0 < e) (le : e ≤ count) (small : count ≤ 2304) :
     CheckedArrives p ⟨evalEntry + 10672, r, m⟩ (fun t =>
       Regs (dropLive E e d) t.regs ∧
       if E.version = 0 then t.pc = push ∧ t.regs 1 = evalEntry + 10956 ∧

@@ -35,7 +35,7 @@ local macro "dup_spots" : tactic => `(tactic| (
     | with_reducible refine X86.StackReads.spot ?_ _ (by decide)))
 
 /-- The end of a stack with a top element is not its start. -/
-theorem end_differs (at_ : head = out + word (24 * count)) (small : count ≤ 2047) :
+theorem end_differs (at_ : head = out + word (24 * count)) (small : count ≤ 2303) :
     (head + 24#64 == out) = false ∧ (head + (24#64 + -out) == 0#64) = false ∧
       head + (24#64 + -out) = word (24 * (count + 1)) := by
   have sum : head + 24#64 = out + word (24 * (count + 1)) := by
@@ -56,7 +56,7 @@ theorem end_cancels (out head x : Word) :
 theorem dupEnter (linked : Linked p m) (room : Room p 65776 1744 0 E.sp) (hold : EvalHold E r)
     (read : Span p.readable E.vec 24) (even : E.vec.toNat % 8 = 0)
     (first : readLE m E.vec 8 = out) (last : readLE m (E.vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (begin_ : readLE m head 8 = a) (end_ : readLE m (head + 8#64) 8 = a + word n)
     (short : n ≤ 520) :

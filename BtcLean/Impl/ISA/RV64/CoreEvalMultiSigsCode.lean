@@ -85,7 +85,7 @@ theorem sigsGood {keys sigs : Nat} (linked : Linked p m) (room : Room p 65776 17
     (keysAt : readLE m (sp + 120#64) 8 = word keys) (few : keys ≤ 20) (good : sigs ≤ keys)
     (read : Span p.readable vec 24) (even : vec.toNat % 8 = 0)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * count))
-    (small : count ≤ 2048) (apart : DisjointRead (sp - BitVec.ofNat 64 65776) 67520 vec 24)
+    (small : count ≤ 2304) (apart : DisjointRead (sp - BitVec.ofNat 64 65776) 67520 vec 24)
     (out_ : Exits p m sp err alt altEnd) :
     CheckedArrives p ⟨evalEntry + 10410, r, m⟩ (fun t => ∃ heap,
       Changes (spots sp sigSlots) m heap ∧

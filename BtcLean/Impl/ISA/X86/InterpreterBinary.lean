@@ -75,7 +75,7 @@ private theorem binaryPushed {encode : Point → Vector UInt8 64}
     (h : Stage H S base start E mine (k + 5) u.mem n old room last out cap
       (front ++ [lower] ++ [upper]) [])
     (site : EvalSite fs E (evalEntry + 2304) u)
-    (code : readLE u.mem (E.sp + 180#64) 4 = word op) (few : front.length ≤ 998)
+    (code : readLE u.mem (E.sp + 180#64) 4 = word op) (few : front.length ≤ 1098)
     (readA : ScriptNum.read false 4 lower.bytes = some a)
     (readB : ScriptNum.read false 4 upper.bytes = some b)
     (smallA : a.natAbs < 2 ^ 31) (smallB : b.natAbs < 2 ^ 31)
@@ -221,7 +221,7 @@ private theorem binaryRun {op : UInt8} (is : op ∈ binaryBytes) {table tx cache
     (numbers : binary (binaryValue op.toNat) s ≠ .error .invalidNumber)
     (short : binary (binaryValue op.toNat) s = .error .invalidStackOperation →
       Failing p H lib post S base start fs E mine k 17)
-    (next : ∀ a b front, front.length ≤ 998 → binary (binaryValue op.toNat) s =
+    (next : ∀ a b front, front.length ≤ 1098 → binary (binaryValue op.toNat) s =
         .ok { s with stack := ScriptNum.encode (binaryValue op.toNat a b) :: stackItems front } →
       ∀ w out' cap' row, EvalSite fs E (evalEntry + 12221) w →
         row.bytes = ScriptNum.encode (binaryValue op.toNat a b) →

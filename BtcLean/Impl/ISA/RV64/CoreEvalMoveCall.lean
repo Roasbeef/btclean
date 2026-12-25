@@ -137,7 +137,7 @@ private theorem Stage.moveSwap {array : Word} {two : Memory} (numeric : Numeric 
     (h : Stage H S base start E mine k two n old room last out cap rows
       ((array, 24 * grown rows.length) :: (scriptBlocks a c ++ temp)))
     (headers : RowsAt two array (rows ++ [⟨a, c, bytes⟩])) (place : InBody (o, 24))
-    (short : bytes.length ≤ 520) (full : rows.length = cap) (few : rows.length ≤ 1000)
+    (short : bytes.length ≤ 520) (full : rows.length = cap) (few : rows.length ≤ 1100)
     (nonnull : array ≠ 0) (evenA : array.toNat % 8 = 0)
     (saves : Slots two E.sp (moverSaved g (readLE base cell 8) back))
     (zero : readLE two (E.sp + o) 8 = 0) (same : BodyKept E (o, 24) m two)
@@ -152,7 +152,7 @@ private theorem Stage.moveSwap {array : Word} {two : Memory} (numeric : Numeric 
       (rows ++ [⟨a, c, bytes⟩]) temp g back o m) : Served p lib post u := by
   have writeVec : Span p.writable E.vec 24 := span_part fixed.ses.write fixed.inside fixed.ses.gap
   have free' := growLower_free g (readLE base cell 8) back
-  have big : rows.length < grown rows.length ∧ grown rows.length ≤ 2048 := by unfold grown; omega
+  have big : rows.length < grown rows.length ∧ grown rows.length ≤ 2304 := by unfold grown; omega
   -- the final step from the memory `two`
   have finish (w : State) (keep : H.Keeps ((E.vec, 24) :: (scriptBlocks out (24 * cap) ++
       spots E.sp growLower)) two w.mem) (work : HeapWork H S base w.mem (stackBlocks array
@@ -257,7 +257,7 @@ private theorem Stage.moveGrow (numeric : Numeric p H S base)
       (scriptBlocks a c ++ temp)) (v : ByteVector u.mem (E.sp + o) a c bytes)
     (place : InBody (o, 24)) (level : o.toNat % 8 = 0)
     (free : ∀ z ∈ stageSlots, SlotsApart (o, 24) z)
-    (short : bytes.length ≤ 520) (full : rows.length = cap) (few : rows.length ≤ 1000)
+    (short : bytes.length ≤ 520) (full : rows.length = cap) (few : rows.length ≤ 1100)
     (pc : u.pc = coreRV64StackMoveBase + 112)
     (live : Regs (moverLive g E.sp E.vec cell) u.regs) (r8 : u.regs 8 = nextPlace out rows)
     (r11 : u.regs 11 = E.sp + o) (r10 : u.regs 10 = E.vec) (r16 : u.regs 16 = nextPlace out rows)
@@ -415,7 +415,7 @@ theorem Stage.moveCall (numeric : Numeric p H S base)
     (level : o.toNat % 8 = 0) (free : ∀ z ∈ stageSlots, SlotsApart (o, 24) z)
     (call : Calling E.sp g m coreRV64StackMoveBase back u) (even : back.toNat % 2 = 0)
     (at_ : u.regs 10 = E.vec) (from_ : u.regs 11 = E.sp + o)
-    (few : rows.length ≤ 1000) (short : bytes.length ≤ 520)
+    (few : rows.length ≤ 1100) (short : bytes.length ≤ 520)
     (next : ∀ w out' cap', CallSite E.sp g back w → readLE w.mem (E.sp + o) 8 = 0 →
       BodyKept E (o, 24) u.mem w.mem →
       Stage H S base start E mine k w.mem n old room last out' cap' (rows ++ [⟨a, c, bytes⟩]) temp →

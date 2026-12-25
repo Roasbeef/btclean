@@ -51,7 +51,7 @@ private theorem appendLoop (helpers : StackHelpers p m) (top : r 4 = sp)
     (kept : ∀ j ∈ calleeSaved, r j = append out vec (word len) place array n j)
     (block : r 1 = a) (write : UserSpan p.writable (place + 8#64) 8)
     (fill : UserSpan p.writable array (24 * n)) (read : UserSpan p.readable out (24 * n))
-    (apart : DisjointRead array (24 * n) out (24 * n)) (small : n ≤ 1024) :
+    (apart : DisjointRead array (24 * n) out (24 * n)) (small : n ≤ 1152) :
     CheckedArrives p ⟨coreAMD64StackPushBase + 415, r, f, m, fs⟩ (fun t =>
       t.pc = coreAMD64StackPushBase + 485 ∧ t.regs 4 = sp ∧ t.fsBase = fs ∧
       (∀ j ∈ calleeSaved, t.regs j =
@@ -149,7 +149,7 @@ theorem appendMove (helpers : StackHelpers p m) (room : StackRoom p 4104 112 0 s
     (kept : ∀ j ∈ calleeSaved, r j = append out vec (word len) (array + word (24 * n)) array n j)
     (block : r 1 = a) (write : UserSpan p.writable (array + word (24 * n) + 8#64) 8)
     (fill : UserSpan p.writable array (24 * (n + 1))) (read : UserSpan p.readable out (24 * n))
-    (apart : DisjointRead array (24 * (n + 1)) out (24 * n)) (small : n ≤ 1024)
+    (apart : DisjointRead array (24 * (n + 1)) out (24 * n)) (small : n ≤ 1152)
     (null : n = 0 ↔ out = 0) (access : UserSpan p.readable (vec + 16#64) 8)
     (gap : DisjointRead array (24 * (n + 1)) (vec + 16#64) 8)
     (stop : readLE m (vec + 16#64) 8 = out + word (24 * n)) :

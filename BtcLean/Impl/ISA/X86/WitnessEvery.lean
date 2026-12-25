@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.X86.WitnessVerdict
   * `runs_zero`: VerifyWitnessProgram has the verdict and the error of the
     reference for every version 0 program of any size and every witness,
     unless the reference stops at a number that is too long.
-  * For a program of 32 bytes the witness has at most 1001 items. Its script
+  * For a program of 32 bytes the witness has at most 1101 items. Its script
     may have any length.
 -/
 
@@ -59,7 +59,7 @@ version 0 program. -/
 theorem runs_zero (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
-    (few : program.length = 32 → R.items.length ≤ 1001)
+    (few : program.length = 32 → R.items.length ≤ 1101)
     (numbers : verifyWitnessProgram flags ctx R.items 0 program wrapped ≠
       .error (.script .invalidNumber)) :
     ProgramRuns p H lib S base fs 0 wrapped program R.flags R.checker R.witness (requests R.items)

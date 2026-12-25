@@ -31,7 +31,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {post : State → Prop}
 
 /-- The place of the new header is part of the new block. -/
-theorem place_inside (n : Nat) (small : n ≤ 1024) :
+theorem place_inside (n : Nat) (small : n ≤ 1152) :
     Part (array + word (24 * n), 24) (array, 24 * grown n) := by
   refine Part.at_ (s := (array, 24 * grown n)) (word (24 * n)) 24 ?_
   rw [X86.Counts.value (by omega)]
@@ -46,7 +46,7 @@ theorem header_even (even : array.toNat % 8 = 0) (n : Nat) :
   omega
 
 /-- The copy has finished. -/
-theorem growDone (frame : StackFrame S 4096 112 sp) (small : rows.length ≤ 1024)
+theorem growDone (frame : StackFrame S 4096 112 sp) (small : rows.length ≤ 1152)
     (work : HeapWork H S base heap ((a, bytes.length) ::
       (array, 24 * grown rows.length) :: (stackBlocks out cap rows ++ mine)) k)
     (trail : HeapTrail H [growRange sp] start heap
@@ -97,7 +97,7 @@ theorem growDone (frame : StackFrame S 4096 112 sp) (small : rows.length ≤ 102
 
 /-- A change of the new header keeps the storage, the bound and the saved
 words. -/
-private theorem headerStore (frame : StackFrame S 4096 112 sp) (small : rows.length ≤ 1024)
+private theorem headerStore (frame : StackFrame S 4096 112 sp) (small : rows.length ≤ 1152)
     (work : HeapWork H S base m mine k)
     (mem1 : (array, 24 * grown rows.length) ∈ mine)
     (trail : HeapTrail H [growRange sp] start m news)
@@ -132,7 +132,7 @@ private theorem growBytes (ses : Session p H lib S base cell) (linked : Linked p
     (words : Slots v.mem sp (growSaved g guard back))
     (next : ∀ t a, GrowFilled H S base u.mem cell sp g guard back vec out cap rows bytes mine k
       array a t → Served p lib post t) : Served p lib post v := by
-  have small : rows.length ≤ 1024 := h.full.trans_le h.small
+  have small : rows.length ≤ 1152 := h.full.trans_le h.small
   have short := h.short
   have mem1 : (array, 24 * grown rows.length) ∈ (v.regs 10, bytes.length) ::
     (array, 24 * grown rows.length) :: (stackBlocks out cap rows ++ mine) := by simp
@@ -192,7 +192,7 @@ theorem growFill (ses : Session p H lib S base cell) (linked : Linked p base)
     (words : Slots v.mem sp (growSaved g guard back))
     (next : ∀ t array a, GrowFilled H S base u.mem cell sp g guard back vec out cap rows bytes mine
       k array a t → Served p lib post t) : Served p lib post v := by
-  have small : rows.length ≤ 1024 := h.full.trans_le h.small
+  have small : rows.length ≤ 1152 := h.full.trans_le h.small
   have short := h.short
   have place := place_inside (array := v.regs 10) _ small
   have mem1 := List.mem_cons_self (a := (v.regs 10, 24 * grown rows.length))

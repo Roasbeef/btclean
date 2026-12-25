@@ -195,7 +195,7 @@ theorem ifTest (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 
     (minimal : v = 3 → bytes = [] ∨ bytes = [1])
     (flagsAt : readLE m (sp + 56#64) 8 = flags) (consensus : flags >>> 13 &&& 1#64 = 0#64)
     (start : r 13 = out) (ended : r 26 = head + 24#64) (code : r 11 = word op.toNat)
-    (vecAt : r 9 = vec) (at_ : head = out + word (24 * count)) (few : count ≤ 2047)
+    (vecAt : r 9 = vec) (at_ : head = out + word (24 * count)) (few : count ≤ 2303)
     (source : Span p.readable head 24) (even : head.toNat % 8 = 0)
     (begin_ : readLE m head 8 = data)
     (end_ : readLE m (head + 8#64) 8 = data + word bytes.length) (small : bytes.length ≤ 520)
@@ -244,7 +244,7 @@ private theorem otherByte (x : BitVec 8) (ne : x ≠ 1#8) :
 /-- A tapscript fails if the element is neither empty nor the byte one. -/
 theorem ifRefused {err altHi altLo : Word} (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (version : r 21 = 3#64) (start : r 13 = out) (ended : r 26 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (few : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (few : count ≤ 2303)
     (source : Span p.readable head 24) (even : head.toNat % 8 = 0)
     (begin_ : readLE m head 8 = data)
     (end_ : readLE m (head + 8#64) 8 = data + word bytes.length) (small : bytes.length ≤ 520)

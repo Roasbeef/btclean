@@ -29,7 +29,7 @@ structure Insertion (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (sp 
   /-- There is no room left. -/
   full : rows.length = cap
   /-- The new block is not too large. -/
-  small : cap ≤ 1024
+  small : cap ≤ 1152
   /-- The place is in the stack or at its end. -/
   place : i ≤ rows.length
   /-- The header of the stack is on the shared stack. -/

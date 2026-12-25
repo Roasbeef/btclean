@@ -63,7 +63,7 @@ theorem evalRunnable (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base fs E exec out cap rows mine (k + need) u)
-    (runs : Runnable version flags ctx need E.code (stackItems rows)) (few : rows.length ≤ 1000)
+    (runs : Runnable version flags ctx need E.code (stackItems rows)) (few : rows.length ≤ 1100)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine k
       (Script.eval flags version (ctx.signatureChecker none none) 0 E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=
@@ -75,7 +75,7 @@ theorem Runnable.runs (runs : Runnable version flags ctx need code stack)
     (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = Eval.Consensus.argument flags →
       E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
-    (few : stack.length ≤ 1000) :
+    (few : stack.length ≤ 1100) :
     EvalRuns p H lib S base fs (Eval.Consensus.argument flags) checker (versionWord version) code
       stack need (Script.eval flags version (ctx.signatureChecker none none) 0 code stack) :=
   have ⟨_, _, each, covered, numbers⟩ := runs

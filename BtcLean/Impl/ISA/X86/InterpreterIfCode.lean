@@ -68,7 +68,7 @@ theorem ifCounted (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (read : UserSpan p.readable vec 24)
     (first : readLE (storeLE 4 m (sp + 96#64) (word (n + 1))) vec 8 = out)
-    (ended : r 3 = out + word (24 * count)) (small : count ≤ 2048)
+    (ended : r 3 = out + word (24 * count)) (small : count ≤ 2304)
     (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi)
     (depth : readLE m (sp + 96#64) 4 = word n) :
     CheckedArrives p ⟨evalEntry + 3781, r, f, m, fs⟩ (fun t =>

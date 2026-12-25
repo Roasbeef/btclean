@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.RelocatedMany
 import BtcLean.Impl.ISA.RV64.CoreEvalGrowMove
 
 /-!
@@ -10,13 +11,14 @@ import BtcLean.Impl.ISA.RV64.CoreEvalGrowMove
   Checked claims:
   * `moveAll`: if one round of a loop moves one header, then the loop moves
     all of them in their order.
+  * `growRound`: the first loop of the function that grows a stack is one.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
-open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Scan (Framed)
 open CoreSha (saved)
@@ -72,7 +74,7 @@ theorem moveAll {heap : Memory} {regs : Nat → Word} {i : Nat}
     (evenOut : out.toNat % 8 = 0) (write : Span p.writable array (24 * count))
     (evenArray : array.toNat % 8 = 0)
     (apart : DisjointRead array (24 * count) out (24 * count))
-    (bound : count ≤ 1024) (more : i < count) (at_ : stop = out + word (24 * count))
+    (bound : count ≤ 1152) (more : i < count) (at_ : stop = out + word (24 * count))
     (prev : Relocated m heap out array i)
     (held : Cursors g (out + word (24 * i)) (array + word (24 * i)) regs) :
     CheckedArrives p ⟨base + BitVec.ofNat 64 loop, regs, heap⟩ (fun t =>
@@ -93,12 +95,12 @@ theorem moveAll {heap : Memory} {regs : Nat → Word} {i : Nat}
   rw [next24, at_] at branch
   have movedAll : Relocated m mem out array (i + 1) := by
     rw [value]
-    exact prev.advance apart more bound (moved_frame _ _ _) (fun _ _ _ => moved_header)
+    exact prev.advanceMany apart more (by omega) (moved_frame _ _ _) (fun _ _ _ => moved_header)
   by_cases last : i + 1 = count
   · rw [last, ite_eq_left rfl] at branch
     rw [last] at saved movedAll
     exact ⟨_, steps, branch, at_ ▸ saved, movedAll⟩
-  rw [ite_eq_right (mt (Relocated.sameSlot out (by omega) bound).mp last)] at branch
+  rw [ite_eq_right (mt (Relocated.sameSlotMany out (by omega) (by omega)).mp last)] at branch
   subst pc
   obtain ⟨w, rest, result⟩ := moveAll (heap := mem) (regs := next) (i := i + 1) round
     (steps.mapped mapped ex.2) ex read evenOut write evenArray apart bound
@@ -115,13 +117,13 @@ macro "round_done " src:ident stop:term:max "[" facts:Lean.Parser.Tactic.simpLem
   · simp [last]
   · simp [last, Ne.symm last]))
 
-private theorem headerIndex : ∀ k < 1024,
+private theorem headerIndex : ∀ k < 1152,
     ((word (24 * k) >>> 3 * spanThird) <<< 3) >>> 3 + 1#64 = word (k + 1) := by
   decide +kernel
 
 /-- The number of headers that a loop moved. The code computes it from the
 last header with a division by three. -/
-theorem lastCount {n : Nat} (some : 0 < n) (small : n ≤ 1024) :
+theorem lastCount {n : Nat} (some : 0 < n) (small : n ≤ 1152) :
     ((((out + (word (24 * n) + (18446744073709551592#64 + -out))) >>> 3 * spanThird) <<< 3) >>> 3 +
       1#64) = word n := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
@@ -131,5 +133,23 @@ theorem lastCount {n : Nat} (some : 0 < n) (small : n ≤ 1024) :
     exact BitVec.add_zero _
   rw [back]
   exact headerIndex k (by omega)
+
+set_option maxRecDepth 65536 in
+/-- One round of the loop that moves the headers in front of the new element. -/
+theorem growRound (ex : TextAccess p growEntry coreRV64StackCopy.size) :
+    MoveRound p growEntry coreRV64StackCopy 210 230 (g 22) g := by
+  intro m r src dest linked held read evenSrc write evenDest
+  obtain ⟨kept, r15, r14⟩ := held
+  simp only [saved, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
+    and_true] at kept
+  obtain ⟨r2, r3, r4, r8, r9, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27⟩ := kept
+  have s0 := CoreSpend.first_access read evenSrc 8 (by decide) (by decide)
+  have s8 := CoreSpend.field_access read evenSrc 8#64 8 (by decide) (by decide)
+  have s16 := CoreSpend.field_access read evenSrc 16#64 8 (by decide) (by decide)
+  have w0 := CoreSpend.first_access write evenDest 8 (by decide) (by decide)
+  have w8 := CoreSpend.field_access write evenDest 8#64 8 (by decide) (by decide)
+  have w16 := CoreSpend.field_access write evenDest 16#64 8 (by decide) (by decide)
+  rv_steps 4 linked ex w0 [r15, r14, r22]
+  round_done src (g 22) [r2, r3, r4, r8, r9, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27]
 
 end BtcLean.Impl.ISA.RV64.CoreEval

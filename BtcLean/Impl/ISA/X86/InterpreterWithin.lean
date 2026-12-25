@@ -51,7 +51,7 @@ private theorem withinRead {encode : Point → Vector UInt8 64} {pair : Nat → 
     (services : Services p H lib S base encode pair) (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k u.mem n old room last out cap
       (front ++ [value] ++ [lower] ++ [upper]) [])
-    (site : EvalSite fs E (evalEntry + 6197) u) (few : front.length ≤ 997)
+    (site : EvalSite fs E (evalEntry + 6197) u) (few : front.length ≤ 1097)
     (readX : ScriptNum.read false 4 value.bytes = some x)
     (readL : ScriptNum.read false 4 lower.bytes = some low)
     (readH : ScriptNum.read false 4 upper.bytes = some high)
@@ -146,7 +146,7 @@ private theorem withinPushed (answers : Answers p H S base)
     (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap
       (front ++ [value] ++ [lower] ++ [upper]) [])
-    (site : EvalSite fs E (evalEntry + 14361) u) (few : front.length ≤ 997)
+    (site : EvalSite fs E (evalEntry + 14361) u) (few : front.length ≤ 1097)
     (slotX : readLE u.mem (E.sp + 240#64) 8 = BitVec.ofInt 64 x)
     (slotL : readLE u.mem (E.sp + 248#64) 8 = BitVec.ofInt 64 low)
     (slotH : readLE u.mem (E.sp + 256#64) 8 = BitVec.ofInt 64 high)

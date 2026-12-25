@@ -122,7 +122,7 @@ the committed hash matters. -/
 theorem runs_scriptHash (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
-    (size : program.length = 32) (few : R.items.length ≤ 1001)
+    (size : program.length = 32) (few : R.items.length ≤ 1101)
     (known : ScriptRuns flags ctx R.items program need) :
     ProgramRuns p H lib S base cell 0 wrapped program R.flags R.checker R.witness
       (need + R.items.length + 1) (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by

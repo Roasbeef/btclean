@@ -208,7 +208,7 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
       exact (ih (E.at_ z) (pos + t.byteSize) s1 (fun z' => runs z') (around.at_ z) (exec.at_ z)
         (by change E.code.drop _ = _; rw [← List.drop_drop, drop, ← afterEq])
         (by change _ ≤ E.code.length; omega) moved
-        ⟨b1, by omega, by omega, b4⟩
+        ⟨b1, by omega, by omega, b4.trans (by decide)⟩
         (fun tap => ⟨pos_ (budget tap).1, lt_of_le_of_lt less (budget tap).2⟩) numbers
         (next.at_ z)).2
 

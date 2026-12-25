@@ -103,7 +103,7 @@ theorem pickPop {c : Nat} (linked : Linked p m) (room : StackRoom p 65760 1856 0
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (write : UserSpan p.writable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (few : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (few : count ≤ 2303)
     (source : UserSpan p.readable head 24) (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c)
     (value : readLE m (sp + 208#64) 8 = BitVec.ofInt 64 v) (small : v.natAbs < 2 ^ 31) :

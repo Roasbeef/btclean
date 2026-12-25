@@ -107,7 +107,7 @@ theorem runs_early (services : Interpreter.Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx) (small : version ≤ 16)
     (early : version ≠ 0 → Free flags version program wrapped)
-    (few : version = 0 → program.length = 32 → R.items.length ≤ 1001)
+    (few : version = 0 → program.length = 32 → R.items.length ≤ 1101)
     (numbers : verifyWitnessProgram flags ctx R.items version program wrapped ≠
       .error (.script .invalidNumber)) :
     ProgramRuns p H lib S base fs version wrapped program R.flags R.checker R.witness

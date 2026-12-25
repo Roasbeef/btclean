@@ -79,7 +79,7 @@ private theorem depthPush (room' : Room p 65776 1744 0 E.sp) (hold : EvalHold E 
 theorem depthEnter (linked : Linked p m) (room' : Room p 65776 1744 0 E.sp)
     (hold : EvalHold E r) (read : Span p.readable E.vec 24) (even : E.vec.toNat % 8 = 0)
     (first : readLE m E.vec 8 = out) (last : readLE m (E.vec + 8#64) 8 = out + word (24 * n))
-    (small : n ≤ 2048) (ratio : readLE m thirdAt 8 = third)
+    (small : n ≤ 2304) (ratio : readLE m thirdAt 8 = third)
     (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 4842, r, m⟩ (fun t => ∃ g,
       Calling E.sp g m coreRV64ScriptNumBase (evalEntry + 4870) t ∧
@@ -99,7 +99,7 @@ theorem depthEnter (linked : Linked p m) (room' : Room p 65776 1744 0 E.sp)
 theorem depthCounted (linked : Linked p m) (room' : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24) (even : vec.toNat % 8 = 0)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * n))
-    (small : n ≤ 2048) (alt : readLE m (sp + 336#64) 8 = altLo)
+    (small : n ≤ 2304) (alt : readLE m (sp + 336#64) 8 = altLo)
     (altEnd : readLE m (sp + 344#64) 8 = altHi) (ratio : r 20 = third) :
     CheckedArrives p ⟨evalEntry + 3884, r, m⟩ (Counted r altHi altLo n m) := by
   have r8 := field_access read even 8#64 8 (by decide) (by decide)
@@ -139,7 +139,7 @@ private theorem sizePush (room' : Room p 65776 1744 0 E.sp) (hold : EvalHold E g
 theorem sizeEnter (linked : Linked p m) (room' : Room p 65776 1744 0 E.sp)
     (hold : EvalHold E r) (read : Span p.readable E.vec 24) (even : E.vec.toNat % 8 = 0)
     (first : readLE m E.vec 8 = out) (last : readLE m (E.vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * n)) (small : n ≤ 2047) (source : Span p.readable head 24)
+    (at_ : head = out + word (24 * n)) (small : n ≤ 2303) (source : Span p.readable head 24)
     (headEven : head.toNat % 8 = 0) (begin_ : readLE m head 8 = a)
     (end_ : readLE m (head + 8#64) 8 = a + word len) :
     CheckedArrives p ⟨evalEntry + 3438, r, m⟩ (fun t => ∃ g,

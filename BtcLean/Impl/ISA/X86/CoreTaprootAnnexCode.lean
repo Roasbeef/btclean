@@ -53,7 +53,7 @@ theorem fill_changes {a v : Word} {count : Nat} :
 
 /-- The last of `n + 2` items is an annex if it starts with 0x50. -/
 theorem lastItem (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
-    (frame : r 5 = sp + 720#64) (few : n + 2 ≤ 2048)
+    (frame : r 5 = sp + 720#64) (few : n + 2 ≤ 2304)
     (count : readLE m (sp + 32#64) 8 = word (n + 2)) (total : r 0 = word (24 * (n + 2)))
     (rows : r 14 = src) (at_ : row = src + word (24 * (n + 1))) (read : UserSpan p.readable row 16)
     (first : readLE m row 8 = ptr) (last : readLE m (row + 8#64) 8 = ptr + word len)

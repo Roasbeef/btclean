@@ -26,7 +26,7 @@ variable {p : Permissions} {m : Memory} {C : ExecuteCall} {out : Word} {r : Nat 
 /-- The items from the present one on are measured. -/
 theorem lengths (linked : Linked p m)
     (hold : Regs (C.measuring out (out + word (24 * i)) (out + word (24 * rows.length))) r)
-    (few : rows.length ≤ 2048)
+    (few : rows.length ≤ 2304)
     (items : ∀ i (lt : i < rows.length), RowNow p.readable m (out + word (24 * i)) rows[i])
     (count : i + (left + 1) = rows.length) :
     CheckedArrives p ⟨executeEntry + 250, r, m⟩ fun t =>

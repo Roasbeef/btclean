@@ -84,7 +84,7 @@ private theorem fullStore (helpers : StackHelpers p m)
     rv_norm [r20]
 
 /-- The push function has all parts of an insertion at the end. -/
-theorem fullCode (fixed : EvalFixed p H lib S base start cell E) (small : n ≤ 1024)
+theorem fullCode (fixed : EvalFixed p H lib S base start cell E) (small : n ≤ 1152)
     (short : len ≤ 520) (even : back.toNat % 2 = 0) (top : g 2 = E.sp) :
     InsertCode p (FullReady p E cell (readLE base cell 8))
       (fullPlan out E.vec cell item (readLE base cell 8) back g n len) cell (E.sp - 112#64) E.vec
@@ -145,7 +145,7 @@ private theorem fullEnter (helpers : StackHelpers p base)
     (h : Loaded H S base start E mine k u.mem n old room last out cap rows vs [])
     (call : Calling E.sp g m0 coreRV64StackPushBase back u)
     (dst : u.regs 10 = E.vec) (src : u.regs 11 = item)
-    (full : rows.length = cap) (few : rows.length ≤ 1024) :
+    (full : rows.length = cap) (few : rows.length ≤ 1152) :
     CheckedArrives p u (fun t =>
       Calling (E.sp - 112#64) (fullOuter u.regs out E.vec cell item rows.length) t.mem
         (HeapService.new).base (coreRV64StackPushBase + 460) t ∧
@@ -186,7 +186,7 @@ private theorem fullEnter (helpers : StackHelpers p base)
 theorem Loaded.pushCall (helpers : StackHelpers p base)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap rows vs [])
-    (mem : ⟨slot, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520) (few : rows.length ≤ 1024)
+    (mem : ⟨slot, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520) (few : rows.length ≤ 1152)
     (call : Calling E.sp g m0 coreRV64StackPushBase back u) (even : back.toNat % 2 = 0)
     (dst : u.regs 10 = E.vec) (src : u.regs 11 = E.sp + slot)
     (next : ∀ v out' cap' a, CallSite E.sp g back v →

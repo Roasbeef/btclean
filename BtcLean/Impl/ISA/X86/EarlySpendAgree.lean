@@ -12,12 +12,11 @@ import BtcLean.Impl.ISA.X86.ScriptHashAgree
 
   Checked claims:
   * `accept_beforeTaproot`: Bitcoin Core accepts every such spend that the
-    reference accepts, with at most 1001 witness items. Nothing is assumed
-    about the scripts.
+    reference accepts. Nothing is assumed about the scripts or the witness.
   * `agree_beforeTaproot`: RAX is one exactly if `scriptCheck` accepts, and the
     status word is the code of the reference error. Left out are spends for
     which the reference stops at a number that is too long, and P2WSH spends
-    with more than 1001 witness items.
+    with more than 1101 witness items.
 -/
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash
@@ -58,7 +57,7 @@ theorem agree_beforeTaproot (services : Services p H lib S base encode pair)
   exact verifyEarly services fixed code spend witness needs entry early reach numbers next
 
 /-- Bitcoin Core on x86-64 accepts every valid spend that does not follow the
-Taproot rules, with at most 1001 witness items. -/
+Taproot rules. -/
 theorem accept_beforeTaproot (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
@@ -68,12 +67,12 @@ theorem accept_beforeTaproot (services : Services p H lib S base encode pair)
     (entry : VerifyEntry p H S base fs R mine
       (k + earlyRequests R.sigCode R.lockCode R.items) u)
     (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val)
-    (few : (tx.inputWitness i).length ≤ 1001) (valid : scriptCheck flags coins i tx = true)
+    (valid : scriptCheck flags coins i tx = true)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k 1 0 v → Served p lib post v) :
     Served p lib post u := by
   have fine := verifyScript_valid at_.ordered at_.selected at_.spent valid
   refine agree_beforeTaproot services fixed code spend witness at_ entry
-    (.valid needs early few fine) fun v done => next v ?_
+    (.valid needs early fine) fun v done => next v ?_
   rwa [at_.sig, at_.lock, at_.items, fine, valid, ite_eq_left rfl] at done
 
 end BtcLean.Impl.ISA.X86.ScriptHash
