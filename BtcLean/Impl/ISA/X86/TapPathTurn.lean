@@ -38,7 +38,7 @@ variable {j : Job} {lib : Library} {w : Turn} {m m0 : Memory} {link wit prog : W
 
 /-- From the entry of verifyWitnessProgram to its verdict. -/
 theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Asked.taps
-    (Y : Asked j w v wit items.length room (outer m (w.a.sp - word 248)) cost m m0 u)
+    (Y : Asked j w v [] wit items.length room (outer m (w.a.sp - word 248)) cost m m0 u)
     (N : TurnNeeds j lib d S)
     (G : TapGiven j.p lib j.H j.pl.vm i prog wit key items need room low price V w.I m)
     (code : ∀ I m, j.extra I m →
@@ -48,7 +48,7 @@ theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Asked.taps
     (hold : Holding link j.pl.vm w.a.sp m) :
     Served j.p lib (fun t => (¬V ∧ Broke j w link s t) ∨
       (V ∧ ∃ obj, Marked j w obj (cost + price) m t)) u := by
-  obtain ⟨at1, args, M, E, listed, count, index, ordinal, counted, small⟩ := Y
+  obtain ⟨at1, args, M, E, ⟨listed, count, index, ordinal, counted, small⟩, _⟩ := Y
   have h := M.ready
   have big : j.need + 256 ≤ w.a.depth := h.area.1
   have e0 : Engine j.p w.I j.ctx j.pl m := h.holds.engine

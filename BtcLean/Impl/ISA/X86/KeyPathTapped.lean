@@ -75,7 +75,7 @@ theorem extra (h : Tapped j w o cost m heap) : j.extra w.I heap :=
   j.steady _ _ _ heap h.ready.extra fun x mem => ⟨mem, h.steady.1 x mem⟩
 
 /-- Step after the call. -/
-theorem after (h : Between j w (btcdAMD64ExecuteLoopBase + word 31) o cost m heap)
+theorem after (h : Between j w (btcdAMD64ExecuteLoopBase + word 31) o [] cost m heap)
     (b : Stage j.p j.H turnLayout [(j.pl.vm + 424#64, 8)] (w.a.sp - word 248) w.g
       (w.a.depth - 248) w.I m heap (stepSaved j.pl.vm (btcdAMD64ExecuteLoopBase + word 31) o)
       more out) : Tapped j w o (cost + more) m out := by
