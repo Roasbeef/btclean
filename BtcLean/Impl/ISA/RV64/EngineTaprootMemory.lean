@@ -98,7 +98,7 @@ namespace TaprootCaller
 theorem memory
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
     (P : ProgramCaller p lib H V E I m r ctx i wit items space e' sum inner need deep big)
-    (A : TaprootCaller p lib live I respond rest H a room' m r old at_.script (word sig.length)
+    (A : TaprootCaller p lib live I respond H a room' m r old at_.script (word sig.length)
       at_.cap n row method out ctx items cost inner fee need big spare e call most more)
     (inside : (r 14).toNat < n.toNat) (found : witnessProgram? pk = some (1, key))
     (ret : Built false (words (word 1) (r 10 + 2) (word key.length) (r 12 + -2)) rest p live respond
@@ -200,9 +200,8 @@ namespace TaprootMemory
 /-- verifyWitnessProgram has all that it needs for a signature. -/
 theorem keyed (M : TaprootMemory p I J m heap vm wit space items key flags ctx most)
     (P : ProgramCaller p lib H V E I m r ctx i wit items space e' sum inner need deep big)
-    (A : TaprootCaller p lib live I respond rest H a room' m r old script len cap n row method out
-      ctx items
-      cost inner fee need big spare e call most more)
+    (A : TaprootCaller p lib live I respond H a room' m r old script len cap n row method out
+      ctx items cost inner fee need big spare e call most more)
     (size : key.length = 32) (active : flags.taproot = true)
     (shape : stripAnnex (items.map Item.bytes).reverse = [sig]) (enough : e + 1072 ≤ depth) :
     KeyAsked p lib H J heap vm wit depth (e + 88) e call most ctx (items.map Item.bytes).reverse key
@@ -272,9 +271,8 @@ theorem keyed (M : TaprootMemory p I J m heap vm wit space items key flags ctx m
 /-- verifyWitnessProgram has all that it needs for a tapscript. -/
 theorem treed (M : TaprootMemory p I J m heap vm wit space items key flags ctx most)
     (P : ProgramCaller p lib H V E I m r ctx i wit items space e' sum inner need deep big)
-    (A : TaprootCaller p lib live I respond rest H a room' m r old script len cap n row method out
-      ctx items
-      cost inner fee need big spare e call most more)
+    (A : TaprootCaller p lib live I respond H a room' m r old script len cap n row method out
+      ctx items cost inner fee need big spare e call most more)
     (size : key.length = 32) (active : flags.taproot = true)
     (split : (stripAnnex (items.map Item.bytes).reverse).reverse = control :: tapscript :: inputs)
     (enough : e + 904 ≤ depth) :

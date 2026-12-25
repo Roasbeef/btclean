@@ -24,7 +24,8 @@ open BtcLean.Script (SpendContext)
 
 variable {c : Scene} {flags : Script.Flags} {ctx : SpendContext}
   {amount link purse object cap : Word}
-  {n depth : Nat} {hash : Bool} {g : Fin 4 → Word} {vm pair main alt : Word} {s : State}
+  {n k depth : Nat} {r : Nat → Word} {rest : State → State → Prop} {hash : Bool}
+  {g : Fin 4 → Word} {vm pair main alt : Word} {s : State}
   {m heap : Memory}
 
 /-- The answers of the runtime between the four allocations of NewEngine and its return: none,
@@ -44,28 +45,43 @@ theorem given_same (kept : Preserved live root 296 m heap) (x : Word) (mem : giv
   have read : (heap x).setWidth 64 = (m x).setWidth 64 := by simpa [readLE] using read
   simpa using congrArg (BitVec.setWidth 8) read
 
+/-- When the runtime has answered the four allocations of NewEngine with the registers `r`
+and then the requests in `rest`, the four objects are at the start of the arena, and at most
+`k` words are in use. -/
+def Placed (c : Scene) (r : Nat → Word) (rest : State → State → Prop) (k : Nat) : Prop :=
+  ∀ vm pair main alt s t, ViaStacks permissions live respond root vm pair main alt r c.start s →
+    rest s t → (vm = spot 0 ∧ pair = spot 55 ∧ main = spot 61 ∧ alt = spot 3070) ∧
+      (6070 ≤ arena.used t.mem ∧ arena.used t.mem ≤ k) ∧ arena.Valid t.mem
+
+/-- The push of a redeem script takes at most eleven words. -/
+theorem answered_placed (l : c.Fits) :
+    Placed c (passing c flags amount link purse object) (answered c flags amount link purse object)
+      6081 := fun _ _ _ _ _ _ => rest_place (start_used l)
+
 /-- After NewEngine the heap and the stack are ready for Execute. -/
-theorem built_arrival (l : c.Fits) (small : depth ≤ 2 ^ 40)
-    (ret : Built hash g (answered c flags amount link purse object) permissions live respond root vm
-      pair main alt (passing c flags amount link purse object) c.start 0xc000
+theorem built_arrival (l : c.Fits) (small : depth ≤ 2 ^ 40) (few : k ≤ 2 ^ 42)
+    (place : Placed c r rest k)
+    (ret : Built hash g rest permissions live respond root vm pair main alt r c.start 0xc000
       (word c.sig.length) cap s) :
     Arrival permissions arena.strict (seat depth) thread given vm pair main alt s.mem ∧
-      8 * (2 ^ 42 - 6081) ≤ arena.strict.room s.mem := by
+      8 * (2 ^ 42 - k) ≤ arena.strict.room s.mem := by
   obtain ⟨_, data⟩ := ret.data
   obtain ⟨mid, before, model, via, rest, -, step, -⟩ := ret
-  obtain ⟨⟨rfl, rfl, rfl, rfl⟩, used, valid⟩ := rest_place (start_used l) via rest
+  obtain ⟨⟨rfl, rfl, rfl, rfl⟩, used, valid⟩ := place _ _ _ _ _ _ via rest
   have run : CheckedTrace permissions before s := .single step
   have now := frozen_used run
   exact ⟨arrival_at l small (by omega) (by omega) (given_same data.kept),
     room_at (by omega) (valid_frozen run valid)⟩
 
-/-- The arguments of NewEngine and the example memory meet every premise about its caller. -/
+/-- The arguments of NewEngine and the example memory meet every premise about its caller. The
+runtime may give answers besides those for a redeem script. -/
 theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.pk)
     (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link)
     (body : ctx.tx.body = c.body) (index : ctx.index = c.index)
     (witness : ctx.tx.inputWitness c.index = c.items) (small : depth ≤ 2 ^ 40)
-    (room : n ≤ 8 * (2 ^ 42 - 6081)) :
-    EngineCaller permissions live given respond (answered c flags amount link purse object) c.hashes
+    (few : k ≤ 2 ^ 42) (room : n ≤ 8 * (2 ^ 42 - k))
+    (place : Placed c (passing c flags amount link purse object) rest k) :
+    EngineCaller permissions live given respond rest c.hashes
       silent silent arena.strict (seat depth) n c.start (passing c flags amount link purse object)
       root (pk := c.pk)
       (entry l flags amount link) flags ctx := by
@@ -115,7 +131,7 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
     body := ⟨body.trans same.symm, index⟩
     area := ⟨(by decide : old = root + 160), le_rfl⟩
     later := fun _ _ _ _ _ _ _ ret => by
-      obtain ⟨arrival, enough⟩ := built_arrival l small ret
+      obtain ⟨arrival, enough⟩ := built_arrival l small few place ret
       exact ⟨arrival, room.trans enough⟩ }
 
 /-- The witness, the amount and the hash calls also meet the premises for a version-zero

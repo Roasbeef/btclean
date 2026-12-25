@@ -74,8 +74,9 @@ theorem later_input
     exact absurd two (by change (0 : Nat) ≠ _; omega)
   · refine ⟨by omega, fun k lt => ?_⟩
     have := (h.locking.access.lookup (2 + k) (by omega)).2.2.1.2 (2 + k) (by omega)
-    rw [BitVec.ofNat_add, ← BitVec.add_assoc] at this
-    exact this
+    have mine := h.scripts.2.2 (2 + k) (by omega)
+    rw [BitVec.ofNat_add, ← BitVec.add_assoc] at this mine
+    exact ⟨this, .inl mine⟩
 
 /-- Execute agrees with the full Script check on every engine with a native witness
 program of a later version. -/

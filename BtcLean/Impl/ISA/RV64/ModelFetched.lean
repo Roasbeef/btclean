@@ -47,7 +47,7 @@ theorem looked_place (l : c.Fits)
   obtain ⟨few, size⟩ := few_inputs l
   obtain ⟨mid, u, before, via, table, fetched, -, step, -, -⟩ := ret
   obtain ⟨⟨rfl, rfl, rfl, rfl⟩, used, -⟩ := stacks_place (start_used l) via
-  obtain ⟨rfl, next, valid⟩ := table_place table used (by omega) busy_lookup
+  obtain ⟨rfl, next, valid⟩ := table_place table used (by omega)
   obtain ⟨last, valid⟩ := fetch_place fetched next valid
   have run : CheckedTrace permissions before s := .single step
   exact ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, by rw [frozen_used run, last, size], valid_frozen run valid⟩

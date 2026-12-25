@@ -87,10 +87,9 @@ theorem judges_taproot
     (G : Supplies p lib H S V E tx.body depth cost inner e' sum fee need)
     (P : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e' sum
       inner need deep big)
-    (A : TaprootCaller p lib live I respond rest H a (10000 * fee + spare) m r old at_.script
+    (A : TaprootCaller p lib live I respond H a (10000 * fee + spare) m r old at_.script
       (word sig.length) at_.cap n row method out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee
-      need big
-        spare e call most more)
+      need big spare e call most more)
     (stack : need + 256 ≤ a.depth) (inside : (r 14).toNat < n.toNat)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)

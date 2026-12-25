@@ -178,7 +178,7 @@ theorem RejectedLong.agrees (h : RejectedLong p live respond old r m verdict) :
     (skip fun _ => true).symm.trans (ite_eq_right some')⟩))
 
 /-- The answers for the spent outputs are a run. -/
-theorem Leads.of_sourced (mem : method ∈ more)
+theorem Leads.of_sourced (mem : method &&& ~~~1 ∈ more)
     (h : Sourced p live respond old m r count row method out s t) : Leads p respond more s t := by
   obtain ⟨q, vm, pair, main, alt, u, v, first, ⟨a₁, b₁, run₁, one, eq₁, -, -, -, run₂⟩,
     ⟨a₂, b₂, run₃, two, eq₂, -, -, run₄⟩⟩ := h

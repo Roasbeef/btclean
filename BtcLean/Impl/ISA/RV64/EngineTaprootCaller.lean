@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.LeafBase
 import BtcLean.Impl.ISA.RV64.EngineProgramCaller
+import BtcLean.Impl.ISA.RV64.EngineSource
 import BtcLean.Impl.ISA.RV64.EngineTabled
 import BtcLean.Impl.ISA.RV64.KeyPathCopied
 import BtcLean.Impl.ISA.RV64.KeyPathRun
@@ -64,7 +65,7 @@ spent outputs answers with the output at `out` for the signed one of `n` inputs.
 runtime or of a package may use `e` bytes of the stack and takes at most `call` from the heap,
 and it accepts lengths up to `most`. -/
 structure TaprootCaller (p : Permissions) (lib : Library) (live I : Word → Prop)
-    (respond : State → Option State) (rest : State → State → Prop) (H : GoHeap) (a : StackArea)
+    (respond : State → Option State) (H : GoHeap) (a : StackArea)
     (room : Nat) (m : Memory) (r : Nat → Word) (old script len cap n row method out : Word)
     (ctx : SpendContext) (items : List Item)
     (cost inner fee need big spare e call most more : Nat) :
@@ -140,7 +141,7 @@ private theorem word_bytes {heap : Memory} {a : Word} (same : readLE heap a 8 = 
 the entry of the table and the first 128 bytes of the engine. -/
 theorem TaprootCaller.base
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
-    (A : TaprootCaller p lib live I respond rest H a room' m r old at_.script (word sig.length)
+    (A : TaprootCaller p lib live I respond H a room' m r old at_.script (word sig.length)
       at_.cap n row method out ctx items cost inner fee need big spare e call most more)
     (inside : (r 14).toNat < n.toNat)
     (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)

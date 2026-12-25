@@ -12190,3 +12190,6 @@ import BtcLean.Impl.ISA.RV64.ModelFetcher
 import BtcLean.Impl.ISA.RV64.ModelTapPrices
 import BtcLean.Impl.ISA.RV64.ModelTreeCode
 import BtcLean.Impl.ISA.Spend.LeafScriptRule
+import BtcLean.Impl.ISA.RV64.ModelSourced
+import BtcLean.Impl.ISA.RV64.ModelTable
+import BtcLean.Impl.ISA.RV64.ModelTaproot

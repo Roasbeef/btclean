@@ -52,7 +52,7 @@ theorem EngineCaller.agrees
     (left : sig = input.scriptSig.code.val) (right : pk = coin.output.scriptPubKey.code.val)
     (some' : sig = [] → pk ≠ [])
     (F : Supplied p live respond rest old m r n rows row method out)
-    (tap : Taproots flags pk → r 9 ≠ 0 ∧ TaprootCaller p lib live I respond rest H a
+    (tap : Taproots flags pk → r 9 ≠ 0 ∧ TaprootCaller p lib live I respond H a
       (10000 * fee + spare) m r old at_.script (word sig.length) at_.cap n row method
         out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare below call most room)
     (leads : ∀ s t, rest s t → Leads p respond code s t) :

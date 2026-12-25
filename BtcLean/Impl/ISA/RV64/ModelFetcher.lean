@@ -61,13 +61,12 @@ theorem table_runtime (used : arena.used start.mem = k) (few : k + n.toNat ≤ 2
 
 /-- The table is the next free object. -/
 theorem table_place (via : ViaTable permissions protect respond sp g n q start stop)
-    (used : arena.used start.mem = k) (few : k + n.toNat ≤ 2 ^ 42)
-    (busy : ∀ x, protect x → Busy k x) :
+    (used : arena.used start.mem = k) (few : k + n.toNat ≤ 2 ^ 42) :
     q = spot k ∧ arena.used stop.mem = k + n.toNat ∧ arena.Valid stop.mem := by
   obtain ⟨s, t, run, call, reply, -, at_, -, rest⟩ := via
   have size : (8 * n.toNat + 7) / 8 = n.toNat := by omega
-  obtain ⟨top, after, -, -, -, -, valid⟩ :=
-    fresh ((frozen_used run).trans used) (n := 8 * n.toNat) (by omega) busy fun _ => 0
+  obtain ⟨top, after, -, -, -, -, valid⟩ := fresh ((frozen_used run).trans used)
+    (n := 8 * n.toNat) (by omega) (protect := fun _ => False) (fun _ => False.elim) fun _ => 0
   obtain rfl := Option.some.inj (reply.symm.trans (table_reply call))
   refine ⟨at_.symm.trans (BitVec.eq_of_toNat_eq ?_), (frozen_used rest).trans (after.trans ?_),
     valid_frozen rest valid⟩
