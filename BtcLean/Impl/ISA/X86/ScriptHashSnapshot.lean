@@ -37,7 +37,7 @@ theorem VerifyStage.resume
     (fixed : VerifyFixed p H lib S base start fs R)
     (keep : H.Keeps (rs ++ spots R.sp os) m heap) (own : ∀ r ∈ rs, ∃ b ∈ temp, Part r b)
     (gap : ∀ o ∈ os, ∀ z ∈ vectorSlots, SlotsApart o z)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) {j : Nat}
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) {j : Nat}
     (state : VerifyState H S base start R mine j heap news
       (verifyBlocks out cap rows out' cap' rows' more)) :
     VerifyStage H S base start R mine j heap news out cap rows out' cap' rows' more := by

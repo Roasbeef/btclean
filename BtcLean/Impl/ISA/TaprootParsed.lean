@@ -72,15 +72,16 @@ theorem parsed_body {kind : UInt8} {body : List UInt8} (h : parsed key sig = som
   cases h
 
 /-- The verdict of btcd for a whole signature. -/
-def accepts (ctx : SpendContext) (annex : Option (List UInt8)) (key sig : List UInt8) : Bool :=
+def accepts (ctx : SpendContext) (annex : Option (List UInt8)) (key sig : List UInt8)
+    (ext : Option Sighash.ScriptPathExtension := none) : Bool :=
   match parsed key sig with
-  | some (kind, body) => verdict ctx.spentOutputs ctx.tx ctx.index kind annex key body
+  | some (kind, body) => verdict ctx.spentOutputs ctx.tx ctx.index kind annex key body ext
   | none => false
 
 /-- btcd and Script accept the same signatures. -/
-theorem accepts_iff :
-    accepts ctx annex key sig = true ↔
-      ctx.checkSchnorrSignature annex none sig key = .ok () := by
+theorem accepts_iff {ext : Option Sighash.ScriptPathExtension} :
+    accepts ctx annex key sig ext = true ↔
+      ctx.checkSchnorrSignature annex ext sig key = .ok () := by
   rw [SpendContext.checkSchnorrSignature_eq_ok_iff]
   unfold accepts parsed
   cases split : SpendContext.schnorrHashType sig with
@@ -90,7 +91,7 @@ theorem accepts_iff :
     simp only [Option.some.injEq, Prod.mk.injEq, exists_and_left, Option.filter]
     by_cases good : Schnorr.keyParses key && Schnorr.sigParses body
     · simp only [good, ite_true, verdict]
-      cases hash : Sighash.taproot ctx.spentOutputs ctx.tx ctx.index kind annex none with
+      cases hash : Sighash.taproot ctx.spentOutputs ctx.tx ctx.index kind annex ext with
       | none => simp [hash]
       | some hash' => simp [hash]
     simp only [good, ite_false, Bool.false_eq_true, false_iff]

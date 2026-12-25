@@ -49,14 +49,6 @@ theorem wrote_grown (f : GoFrame p H a g I m m) (own : GoOwned p H a I o k m)
   · exact byte_of_read (writes x 1 (at_byte (own.records mine)))
   · exact byte_of_read (writes x 1 (at_byte (own.apart x mem)))
 
-/-- A script stays the same script while the inputs do. -/
-theorem _root_.BtcLean.Impl.ISA.RV64.NewEngine.ParseInput.rebase
-    (h : ParseInput p I m old g data cap bytes) (same : ∀ x, I x → heap x = m x)
-    (wide : ∀ x, I x → J x) : ParseInput p J heap old g data cap bytes :=
-  { h with
-    backing := h.backing.mono wide
-    contents := fun i hi => (same _ (h.backing.2 i hi)).trans (h.contents i hi) }
-
 /-- A step below the frame that also uses the argument space is a step of the
 whole area. -/
 theorem _root_.BtcLean.Impl.ISA.StackArea.Step.widen {low : Nat}
@@ -180,8 +172,8 @@ theorem lockRun (alloc : MakesTables p lib H) (w : World p H I m old g vm pair m
     (fun x mem => inner_apart mainGap mem) script1
   have script2 : ParseInput p (fun x => I x ∨ Inner q (24 * d) x) m1 old g data cap bytes :=
     script.rebase frame.same fun _ => Or.inl
-  have script3 : ParseInput p (fun x => (I x ∨ Inner q (24 * d) x) ∨ H.records x) m1 old g data cap
-      bytes := script.rebase frame.same fun _ mem => .inl (.inl mem)
+  have script3 : ParseInput p (Wide H (fun x => I x ∨ Inner q (24 * d) x) old) m1 old g data cap
+      bytes := script.rebase frame.same fun _ mem => Wide.input (.inl mem)
   have local_ (off : Nat) (low : 16 ≤ off) (fits : off + 8 ≤ 296) :
       readLE m1 (base old + word off) 8 = readLE m (base old + word off) 8 :=
     (writes1 _ _ (own3.frame f3 (off := off) (l := 8) (by dsimp only; omega)).flip).trans

@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.Spend.KeyHashParses
-import BtcLean.Impl.ISA.Spend.KeyShape
+import BtcLean.Impl.ISA.Spend.CheckEcdsa
 import BtcLean.Impl.ISA.X86.CheckSigCheckerVerdict
 import BtcLean.Impl.ISA.X86.CheckSigHelper
 
@@ -27,23 +26,6 @@ open StackBlock (spots)
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {base : Memory}
   {fs sp vecSig ptrSig vecKey ptrKey checker table tx index cache : Word} {k need : Nat}
   {post : State → Prop} {version : SigVersion} {sig key code : List UInt8} {ctx : SpendContext}
-
-/-- A key without a known form verifies nothing. -/
-theorem checkEcdsa_shape (bad : ¬Spend.HasKeyShape key) :
-    ctx.checkEcdsa sig key code version = false := by
-  unfold SpendContext.checkEcdsa
-  split
-  · rfl
-  · split
-    · rfl
-    · exact Spend.verifyEncoded_of_failed_parse (.inl (Spend.keyParses_of_bad_shape bad))
-
-/-- The answer for a signature with a hash type byte. -/
-theorem checkEcdsa_snoc {body : List UInt8} {last : UInt8} {digest : Hash256}
-    (hash : ctx.ecdsaSighash code version last.toUInt32 = some digest) :
-    ctx.checkEcdsa (body ++ [last]) key code version =
-      Secp256k1.Ecdsa.verifyEncoded false key body digest.bytes := by
-  simp [SpendContext.checkEcdsa, hash]
 
 /-- CheckECDSASignature meets the condition of EvalChecksig. Its body has
 the stack pointer `sp`. -/
@@ -126,7 +108,7 @@ theorem checkerCall (ses : Session p H lib (stackRange (sp + 224#64)) base fs)
       (fs := fs1) (ses.code work1)
     exact .code path2 (finish ses frame (mem2 ▸ work1).fewer (mem2 ▸ trail1) (mem2 ▸ saved1)
       (by decide) pc2 tls2 (bp2.trans bp1) (path2.direction.trans df1) (by rw [zero2]; rfl)
-      (judged false (checkEcdsa_shape (by simp [Spend.HasKeyShape, empty]))))
+      (judged false (Spend.checkEcdsa_shape (by simp [Spend.HasKeyShape, empty]))))
   rw [ite_eq_right empty] at pc1
   subst pc1
   obtain ⟨-, u2, path2, tls2, top2, bp2, res2⟩ := checkerKey (f := f1) (fs := fs1) (key := key)
@@ -136,7 +118,7 @@ theorem checkerCall (ses : Session p H lib (stackRange (sp + 224#64)) base fs)
   refine .code path2 ?_
   rcases res2 with ⟨bad, pc2, zero2, mem2⟩ | ⟨shape, pc2, d12, d3, d14, d15, d13, keep2, copy2⟩
   · exact finish ses frame (mem2 ▸ work1).fewer (mem2 ▸ trail1) (mem2 ▸ saved1)
-      (by decide) pc2 tls2 bp2 df2 (by rw [zero2]; rfl) (judged false (checkEcdsa_shape bad))
+      (by decide) pc2 tls2 bp2 df2 (by rw [zero2]; rfl) (judged false (Spend.checkEcdsa_shape bad))
   have own2 : ∀ o ∈ [((80, 65) : Word × Nat)],
       (o.1 + BitVec.ofNat 64 61440).toNat + o.2 ≤ 61664 :=
     List.forall_mem_singleton.mpr (by decide)
@@ -186,6 +168,6 @@ theorem checkerCall (ses : Session p H lib (stackRange (sp + 224#64)) base fs)
     exact judge ses frame h3 vec3 small short object site3 eight (by decide) scripts
       (hash body last digest data cap split shape sighash)
       (verify body last digest data cap split shape sighash)
-      (judged _ (by rw [split]; exact checkEcdsa_snoc sighash))
+      (judged _ (by rw [split]; exact Spend.checkEcdsa_snoc sighash))
 
 end BtcLean.Impl.ISA.X86.CheckSig

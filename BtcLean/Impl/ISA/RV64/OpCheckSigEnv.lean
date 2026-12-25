@@ -29,8 +29,9 @@ open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute (vectorFlag)
 open BtcLean.Impl.ISA.Spend.TxRead (Spans Aligned Sized count)
 
-/-- The memory facts that hold during the whole call. The script is a legacy
-script, and the signature cache is off. -/
+/-- The memory facts that hold during the whole call. The script is a
+legacy script or belongs to a witness program of version zero, and the signature
+cache is off. -/
 structure Env (p : Permissions) (H : GoHeap) (S V E : Service) (a : StackArea) (c : Call)
     (flags : Script.Flags) (script sig key : List UInt8) (m : Memory) : Prop
     extends SigParse.Inputs p H V a c.thread c.vm flags c.slices sig key m where
@@ -38,8 +39,8 @@ structure Env (p : Permissions) (H : GoHeap) (S V E : Service) (a : StackArea) (
   cursor : c.cur.At p H a c.vm script m
   /-- The engine belongs to the caller. -/
   engine : Span (a.Input p H m) c.vm 440
-  /-- There is no witness program and no Taproot context. -/
-  legacy : readLE m (c.vm + 392) 8 = 0 ∧ readLE m (c.vm + 424) 8 = 0
+  /-- The kind of the script, and no Taproot context. -/
+  route : Execute.Route c.witness c.vm m ∧ readLE m (c.vm + 424) 8 = 0
   /-- The signature cache is nil. -/
   cache : readLE m (c.vm + 88) 8 = 0
   /-- The signed input. -/
@@ -87,8 +88,9 @@ theorem Env.after (env : Env p H S V E a c flags script sig key m)
     toInputs := env.toInputs.after frame.place step
     cursor := env.cursor.after step
     engine := wide env.engine
-    legacy := ⟨(step.read (env.engine.field 392 8 (by decide))).trans env.legacy.1,
-      (step.read (env.engine.field 424 8 (by decide))).trans env.legacy.2⟩
+    route := ⟨env.route.1.kept fun off at_ =>
+        step.read (env.engine.field off 8 (by omega)),
+      (step.read (env.engine.field 424 8 (by decide))).trans env.route.2⟩
     cache := (step.read (env.engine.field 88 8 (by decide))).trans env.cache
     index := (step.read (env.engine.field 72 8 (by decide))).trans env.index
     tx := Legacy.spans_mono (fun _ h => h.after step) (env.tx.kept fun _ => step.byte)

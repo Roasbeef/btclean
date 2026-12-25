@@ -101,7 +101,7 @@ theorem HeldScript.slots (held : HeldScript m R dst code)
       (heldBlocks dst code.length))
     (fixed : VerifyFixed p H lib S base start fs R) {os : List (Word × Nat)} {heap : Memory}
     (keep : Changes (spots R.sp os) m heap)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416)
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328)
     (gap : ∀ o ∈ os, ∀ z ∈ [((240#64 : Word), 28)], SlotsApart o z) :
     HeldScript heap R dst code := by
   have inside (r : Word × Nat) (mem : r ∈ spots R.sp os) : Part r S :=

@@ -33,7 +33,7 @@ theorem judgeRun (make : CreatesHash p lib H) (hash : Hashes160 p lib H e fee)
     (code : Handlers p I m) (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440) (size : digest.length = 20)
     (script : ParseInput p I m old g data cap ([0xa9, 0x14] ++ digest ++ [0x87]))
-    (ready : PushReady (fun x => I x ∨ H.records x) m old vm main ra g data 1
+    (ready : PushReady (Wide H I old) m old vm main ra g data 1
       ([0xa9, 0x14] ++ digest ++ [0x87]) 0 cap.toNat (d + 1) 0 0 step)
     (bound : d + 2 ≤ 1000)
     (elem : SliceAt step.mem (StackPush.slot main d) value (word item.length) vcap)

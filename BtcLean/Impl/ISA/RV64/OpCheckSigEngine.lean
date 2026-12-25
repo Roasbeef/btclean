@@ -170,7 +170,7 @@ theorem engine_served
     change (a.sp.toNat + 1056) % _ % 8 = 0 at this
     omega
   obtain ⟨env, same⟩ := images.env (c := engineCall r vm pair script sigCap pos sig key)
-    (flags := flags) (script := pk) around kept opened tables
+    (flags := flags) (script := pk) rfl around kept opened tables
     ⟨engine.1.2.1, data.array.1.2.1⟩ engine.2.2.1 set nocache (by simp [engineCall, word]) rfl size
     spans aligned sized text (around.payload keyItem kept) (around.payload sigItem kept)
   have good : Frame p H S V E a (engineCall r vm pair script sigCap pos sig key) pk sig.data
@@ -204,7 +204,7 @@ theorem engine_served
   have roomy : 424 ≤ a.depth := by have := depths.deep.1; omega
   have drop : pk.drop (engineCall r vm pair script sigCap pos sig key).cur.sep = pk := rfl
   have served := step_served (pair := pair) (capacity := r 12) (ctx := ctx)
-      call at_ rfl rfl env good
+      rfl call at_ rfl rfl env good
     around ⟨(nip.after at_.kept).1, nip.2.1⟩ stack bound ⟨by omega, small⟩
     (engine.apart (far_span images.guard.1).1)
     ⟨around.items.1, fun i hi => (around.items.2 i hi).input (items.1.2.1.2 i hi)⟩

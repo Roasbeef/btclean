@@ -27,6 +27,7 @@ def width (type : Word) : Nat :=
   if type = btcdRV64ByteTypeBase then 1
   else if type = btcdRV64TxInPointerTypeBase then 8
   else if type = btcdRV64TxOutPointerTypeBase then 8
+  else if type = btcdRV64ParsedSigPointerTypeBase then 8
   else if type = btcdRV64TxInTypeBase then 96
   else if type = btcdRV64TxOutTypeBase then 32
   else 24
@@ -37,12 +38,16 @@ def object (type : Word) : Nat :=
   else if type = btcdRV64TaprootOptionsTypeBase then 64
   else if type = btcdRV64BufferTypeBase then 40
   else if type = btcdRV64AnnexClosureTypeBase then 32
+  else if type = btcdRV64VersionClosureTypeBase then 40
   else if type = btcdRV64TaprootVerifierTypeBase then 160
   else if type = btcdRV64SingleTypeBase then 32
   else if type = btcdRV64Bytes8TypeBase then 8
   else if type = btcdRV64Bytes4TypeBase then 4
   else if type = btcdRV64TrueTypeBase then 1
   else if type = btcdRV64DigestTypeBase then 20
+  else if type = btcdRV64ParsedSigTypeBase then 32
+  else if type = btcdRV64EngineTypeBase then 440
+  else if type = btcdRV64ScriptPairTypeBase then 48
   else 24
 
 /-- Return three words to the caller. -/
@@ -57,6 +62,12 @@ def bit (b : Bool) : Word := if b then 1 else 0
 def put (m : Memory) (a : Word) (bytes : List UInt8) : Memory := fun x =>
   if (x - a).toNat < bytes.length then (bytes.getD (x - a).toNat 0).toBitVec else m x
 
+/-- The number of bytes that the allocator leaves free below a new box. The box
+must miss the 296 bytes from the stack pointer `sp`. This is only a restriction
+if the stack pointer lies inside the arena. -/
+def skip (top sp : Word) : Nat :=
+  if top.toNat + 24 ≤ sp.toNat ∨ sp.toNat + 296 ≤ top.toNat then 0 else 320
+
 /-- The number of bytes that a call allocates, and its reply. -/
 def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
   let m := s.mem
@@ -68,7 +79,10 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
   else if s.pc = btcdRV64MakeSliceBase then
     new (width (s.regs 10) * (s.regs 12).toNat) 0 0 fun _ => 0
   else if s.pc = btcdRV64NewObjectBase then new (object (s.regs 10)) 0 0 fun _ => 0
-  else if s.pc = btcdRV64ConvTBase then new 24 0 0 fun i => m (s.regs 11 + word i)
+  else if s.pc = btcdRV64ConvTBase then
+    let free := skip (A.top m) (s.regs 2)
+    (free + 24, ret s (A.top m + word free) 0 0
+      (A.take m (free + 24) fun i => m (s.regs 11 + word (i - free))))
   else if s.pc = btcdRV64GrowSliceBase then new 96 3 4 fun i => m (s.regs 10 + word i)
   else if s.pc = btcdRV64ConcatString2Base then
     new ((s.regs 12).toNat + (s.regs 14).toNat) 0 0 fun i =>
@@ -92,9 +106,10 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     (0, ret s (bit (s.regs 10 = btcdRV64ErrorITabBase)) 0 0 m)
   else (0, ret s 0 0 0 m)
 
-/-- The library with these replies. It replies only if there is room. -/
+/-- The library with these replies. It is ready, and replies, only if there is
+room. -/
 def library (A : GoBump writerAssert) : Library where
-  ready _ := True
+  ready s := A.strict.charge (plan A s).1 ≤ A.strict.room s.mem
   reply s t := t = (plan A s).2 ∧ A.strict.charge (plan A s).1 ≤ A.strict.room s.mem
 
 end BtcLean.Impl.ISA.RV64.Runtime

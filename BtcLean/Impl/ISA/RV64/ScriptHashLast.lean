@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.ScriptHashClosing
 import BtcLean.Impl.ISA.RV64.ExecutePushItem
 import BtcLean.Impl.ISA.RV64.ExecuteSaved
 
@@ -28,8 +29,8 @@ structure Last (p : Permissions) (m : Memory) (old vm main ra ptr cap : Word) (d
   index : readLE m (vm + 152) 8 = 2
   /-- The engine has three scripts. -/
   size : readLE m (vm + 136) 8 = 3
-  /-- There is no witness program. -/
-  legacy : readLE m (vm + 392) 8 = 0
+  /-- No witness program stops the engine. -/
+  closing : Closing m vm d
   /-- There is no Taproot context. -/
   tap : readLE m (vm + 424) 8 = 0
   /-- CLEANSTACK is off. -/

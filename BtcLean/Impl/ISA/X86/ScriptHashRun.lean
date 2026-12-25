@@ -114,10 +114,10 @@ theorem runScript (services : Services p H lib S base encode pair)
       (18446744073709551592#64, 8, ret)]) (user : ret.toNat < 2 ^ 47)
     (place : x = 304#64 ∨ x = 432#64 ∨ x = 560#64)
     (input : ScriptInput p H u.mem (R.eval u.regs ret (stackBlocks out cap rows) obj data code
-      x).ranges obj data code) (nonempty : code ≠ []) (simple : SimpleScript tokens code)
+      x).ranges obj data code) (simple : SimpleScript tokens code)
     (few : rows.length + tokens ≤ 682) (plain : R.flags &&& 64#64 = 0)
     (away : ∀ o ∈ evalSlots x, ∀ z ∈ cellSlots vals, SlotsApart o z)
-    (fit : ∀ o ∈ cellSlots vals, (o.1 + 67648#64).toNat + o.2 ≤ 68416)
+    (fit : ∀ o ∈ cellSlots vals, (o.1 + 68560#64).toNat + o.2 ≤ 69328)
     (next : ∀ v new cap1 rows1, CallSite (R.sp + 18446744073709551600#64) fs u.regs ret v →
       v.regs 0 = verdictWord (Script.eval flags .base (ctx.signatureChecker none none) 0 code
         (stackItems rows)) →
@@ -128,12 +128,12 @@ theorem runScript (services : Services p H lib S base encode pair)
       H.Keeps (R.eval u.regs ret (stackBlocks out cap rows) obj data code x).ranges u.mem v.mem →
       VerifyStage H S base start R mine k v.mem vals new cap1 rows1 out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
-  obtain ⟨p1, p2, p3⟩ : (x + 67648#64).toNat + 40 ≤ 68416 ∧
+  obtain ⟨p1, p2, p3⟩ : (x + 68560#64).toNat + 40 ≤ 69328 ∧
       SlotsApart (18446744073709483984#64, 67616) (x, 40) ∧ SlotsApart (x, 40) (112#64, 24) := by
     rcases place with rfl | rfl | rfl <;> decide
   have copyGap : ∀ o ∈ evalSlots x, ∀ z ∈ [((144#64 : Word), 24)], SlotsApart o z := by
     rcases place with rfl | rfl | rfl <;> decide
-  have slotFit : ∀ o ∈ evalSlots x, (o.1 + 67648#64).toNat + o.2 ≤ 68416 := by
+  have slotFit : ∀ o ∈ evalSlots x, (o.1 + 68560#64).toNat + o.2 ≤ 69328 := by
     rcases place with rfl | rfl | rfl <;> decide
   have frame : StackFrame S 65760 1856 (R.sp + 18446744073709549744#64) :=
     (fixed.frame.callee (inner := R.sp + 18446744073709549744#64) (taken := 1872) (low := 65760)
@@ -147,7 +147,7 @@ theorem runScript (services : Services p H lib S base encode pair)
     simp only [BitVec.add_assoc, BitVec.reduceAdd]
   have at1856 : R.sp + 18446744073709549744#64 + 1856#64 = R.sp + 18446744073709551600#64 := by
     simp only [BitVec.add_assoc, BitVec.reduceAdd]
-  have errRange (z : Word) (n : Nat) (fit : (z + 67648#64).toNat + n ≤ 68416) :
+  have errRange (z : Word) (n : Nat) (fit : (z + 68560#64).toNat + n ≤ 69328) :
       Apart (R.sp + z, n) (R.err, 4) := fixed.errApart.mono (R.slot z n fit)
   have own := h.work.apart
   refine evalScript (E := R.eval u.regs ret (stackBlocks out cap rows) obj data code x)
@@ -205,7 +205,6 @@ theorem runScript (services : Services p H lib S base encode pair)
         rw [range_eq]
         exact p2.spots
       execVec := p3.spots
-      nonempty := nonempty
       cursor := rfl
       blocks := fun _ mem => mem
       stack := h.stack
@@ -221,7 +220,7 @@ theorem runScript (services : Services p H lib S base encode pair)
     · exact .inl fixed.errInside
     · exact .inr mem
   have miss {os : List (Word × Nat)} (gap : ∀ o ∈ evalSlots x, ∀ z ∈ os, SlotsApart o z)
-      (fits : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+      (fits : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) :
       ∀ r ∈ (R.eval u.regs ret (stackBlocks out cap rows) obj data code x).ranges,
         ∀ q ∈ spots R.sp os, Apart r q := by
     intro r mem q mem'
@@ -230,7 +229,7 @@ theorem runScript (services : Services p H lib S base encode pair)
     · exact fixed.errSlots fits _ (List.mem_singleton_self _) q mem'
     · exact (h.away ((R.slots fits q mem').trans fixed.frame.inside) r
         (List.mem_append_left _ mem)).symm
-  have inS {os : List (Word × Nat)} (fits : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+  have inS {os : List (Word × Nat)} (fits : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) :
       ∀ q ∈ spots R.sp os, H.Owned u.mem q.1 q.2 := fun q mem =>
     h.work.owned ⟨S, List.mem_cons_self, (R.slots fits q mem).trans fixed.frame.inside⟩
   have blocksApart : ∀ r ∈ stackBlocks out cap rows, ∀ b ∈ stackBlocks out' cap' rows',

@@ -54,7 +54,7 @@ theorem secondFalse (linked : Linked p m) (r15 : r 15 = err) (some : err ≠ 0)
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, fun _ => rfl, rfl⟩
 
 /-- After a failure the size of the redeem script is tested. -/
-theorem failedSize (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem failedSize (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (small : l ≤ 520)
     (size : readLE m (sp + 268#64) 4 = heldSize l) :
     CheckedArrives p ⟨verifyEntry + 2855, r, f, m, fs⟩ (fun t =>
@@ -71,7 +71,7 @@ theorem failedSize (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     split <;> decide, rfl, fun _ => rfl, rfl⟩
 
 /-- Its block goes back. -/
-theorem failedFree (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem failedFree (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 752#64) (block : readLE m (sp + 240#64) 8 = dst) :
     CheckedArrives p ⟨verifyEntry + 2868, r, f, m, fs⟩ (fun t =>
       Calling sp fs r m (HeapService.free).base (verifyEntry + 2880) t ∧ t.regs 7 = dst) := by
@@ -108,7 +108,7 @@ theorem failedVerdict (linked : Linked p m) :
     fun j other => by simp [put_apply, other], rfl⟩
 
 /-- After success the witness flag is tested first. -/
-theorem acceptedFlag (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem acceptedFlag (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (flag : readLE m (sp + 32#64) 4 = witnessFlag flags) :
     CheckedArrives p ⟨verifyEntry + 2760, r, f, m, fs⟩ (fun t =>
       t.pc = (if witnessFlag flags = 0 then verifyEntry + 2776 else verifyEntry + 2917) ∧
@@ -133,7 +133,7 @@ theorem acceptedFlag (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
 
 /-- The size of the redeem script is tested. -/
-theorem acceptedSize (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem acceptedSize (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (small : l ≤ 520)
     (size : readLE m (sp + 268#64) 4 = heldSize l) :
     CheckedArrives p ⟨verifyEntry + 2776, r, f, m, fs⟩ (fun t =>
@@ -151,7 +151,7 @@ theorem acceptedSize (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
 
 /-- Its block goes back. -/
-theorem acceptedFree (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem acceptedFree (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 752#64) (block : readLE m (sp + 240#64) 8 = dst) :
     CheckedArrives p ⟨verifyEntry + 3464, r, f, m, fs⟩ (fun t =>
       Calling sp fs r m (HeapService.free).base (verifyEntry + 3476) t ∧ t.regs 7 = dst) := by
@@ -175,7 +175,7 @@ theorem acceptedJoin (linked : Linked p m) :
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, fun _ => rfl, rfl⟩
 
 /-- Without the clean-stack flag the success exit follows. -/
-theorem acceptedExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem acceptedExit (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 88#64) 4 = flags)
     (clean : flags &&& 256#64 = 0) :
     CheckedArrives p ⟨verifyEntry + 2789, r, f, m, fs⟩ (fun t =>
@@ -192,7 +192,7 @@ theorem acceptedExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
 
 /-- With the witness flag the redeem script is tested for a witness program. -/
-theorem heldCall (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem heldCall (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 24#64) 8 = obj) :
     CheckedArrives p ⟨verifyEntry + 2917, r, f, m, fs⟩ (fun t =>
       Calling sp fs r (storeLE 8 m (sp + 16#64) (sp + 176#64)) programEntry (verifyEntry + 2953)
@@ -206,7 +206,7 @@ theorem heldCall (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top 
     by rw [linkSlot_eq]; rfl, by rw [linkSlot_eq]; rfl, by simp [calleeSaved, put_apply]⟩, rfl⟩
 
 /-- It is not one. -/
-theorem heldReturn (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem heldReturn (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (value : r 0 = 0) :
     CheckedArrives p ⟨verifyEntry + 2953, r, f, m, fs⟩ (fun t =>
       t.pc = verifyEntry + 3584 ∧ t.fsBase = fs ∧ Kept r t ∧ t.regs 12 = r 12 ∧ t.mem = m) := by
@@ -218,7 +218,7 @@ theorem heldReturn (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
 
 /-- The size of the redeem script is tested. -/
-theorem heldSizeTest (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem heldSizeTest (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (small : l ≤ 520)
     (size : readLE m (sp + 268#64) 4 = heldSize l) :
     CheckedArrives p ⟨verifyEntry + 3584, r, f, m, fs⟩ (fun t =>
@@ -236,7 +236,7 @@ theorem heldSizeTest (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
 
 /-- Its block goes back. -/
-theorem heldFree (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem heldFree (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 752#64) (block : readLE m (sp + 240#64) 8 = dst) :
     CheckedArrives p ⟨verifyEntry + 3697, r, f, m, fs⟩ (fun t =>
       Calling sp fs r m (HeapService.free).base (verifyEntry + 3709) t ∧ t.regs 7 = dst) := by
@@ -260,7 +260,7 @@ theorem heldJoin (linked : Linked p m) :
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, fun _ => rfl, rfl⟩
 
 /-- Without the clean-stack flag the test of the witness follows. -/
-theorem heldExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem heldExit (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 88#64) 4 = flags)
     (clean : flags &&& 256#64 = 0) (first : readLE m (sp + 112#64) 8 = out)
     (last : readLE m (sp + 120#64) 8 = stop) :

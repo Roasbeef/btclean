@@ -237,7 +237,8 @@ private theorem Begun.reject {failure : DerFailure}
       rw [BitVec.toNat_add]
       simp only [BitVec.reduceToNat]
       omega }
-  refine boxes.enter ask (by have := begun.step.grown.room; have := first.grown.room; omega)
+  refine boxes.enter ask (by have := held.deep; rw [usp]; omega)
+    (by have := begun.step.grown.room; have := first.grown.room; omega)
     fun v vpc reply => ?_
   have second : a.Step H (H.charge 24) u.mem v.mem :=
     ⟨reply.grown, fun x safe off => reply.kept x (by rw [usp]; exact safe) (by

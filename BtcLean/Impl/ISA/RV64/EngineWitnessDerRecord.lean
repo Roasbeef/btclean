@@ -95,7 +95,7 @@ theorem DerParsed.recordWithFrame (parsed : DerParsed t y w)
   have zero := clearRecord_word w.mem parserSP
   rw [← cleared] at zero
   have done := derRecord clean.1 clean.2.1 (readable (by decide)) (by decide)
-    link ((rest 2 (by decide)).trans parsed.stack) zero
+    (by decide) link ((rest 2 (by decide)).trans parsed.stack) zero
   rw [← pc] at done
   obtain ⟨pre, b, trace, op, step, addr, top, thread, same, _, tag, obj⟩ := done
   exact ⟨b, ⟨pre, b, (branch.trans path).trans trace, op, step, rfl⟩, addr, top,

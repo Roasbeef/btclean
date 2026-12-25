@@ -91,8 +91,8 @@ theorem KeyCalls.runs
       (slice_room (.inl (unlock.opcodes (token := sig) (by simp))) sigFits first.limit)
     short := ⟨lock.2.2.2, (unlock.bounds sig (by simp)).2⟩ }
   refine (engine_served call success clear outside place image calls steady deep ask tx ready
-    many).mono fun t ⟨done, effect⟩ => ⟨done, fun bit answer => ?_⟩
-  rw [answer] at done
-  exact closes t bit answer done effect
+    many).mono fun t ⟨done, pushed, effect⟩ => ⟨done, fun bit answer => ?_⟩
+  rw [answer] at done pushed
+  exact closes t bit answer done pushed effect
 
 end BtcLean.Impl.ISA.X86.OpCheckSig
