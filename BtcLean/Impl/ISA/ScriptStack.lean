@@ -136,6 +136,18 @@ theorem rows_append :
     rw [List.cons_append, Rows, Rows, ih, List.length_append, and_assoc,
       show d + (xs.length + ys.length) = d + ys.length + xs.length by omega]
 
+/-- An item disappears when the records above it move down by one slot. -/
+theorem Rows.close {hi lo : List Item} (h : Rows m main 0 (hi ++ x :: lo))
+    (moved : ∀ i, i < 24 * hi.length →
+      heap (slot main lo.length + word i) = m (slot main (lo.length + 1) + word i))
+    (low : ∀ i, i < 24 * lo.length → heap (main + word i) = m (main + word i)) :
+    Rows heap main 0 (hi ++ lo) := by
+  obtain ⟨high, -, rest⟩ := rows_append.mp h
+  rw [List.length_cons] at high
+  refine rows_append.mpr ⟨?_, rest.moved (by simpa only [slot_zero] using low)⟩
+  rw [Nat.zero_add] at high ⊢
+  exact high.moved moved
+
 /-- The items keep their contents during steps that spare their slots. -/
 theorem Rows.after (h : Rows m main d xs) (e : GoEffect p C H sp rs cost m heap)
     (safe : Span (H.Safe sp m) (slot main d) (24 * xs.length))
@@ -190,7 +202,32 @@ theorem away (h : Owned p H a I stk main slots m) (d k : Nat) (fits : d + k ≤ 
     DisjointRead stk 24 (StackPush.slot main d) (24 * k) :=
   h.apart.field (24 * d) (24 * k) (by omega)
 
+/-- The whole header can be read, and the runtime leaves it alone. -/
+theorem source (h : Owned p H a I stk main slots m) : Source p H a m stk 24 := by
+  have join {P : Word → Prop} (one : Span P stk 8) (two : Span P (stk + 8) 8)
+      (three : Span P (stk + 16) 8) : Span P stk 24 := by
+    refine ⟨h.write.1, fun i hi => ?_⟩
+    have part (off : Nat) {P : Word → Prop} (span : Span P (stk + BitVec.ofNat 64 off) 8)
+        (low : off ≤ i) (high : i < off + 8) : P (stk + BitVec.ofNat 64 i) := by
+      have byte := span.2 (i - off) (by omega)
+      rwa [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_sub_cancel' low] at byte
+    rcases Nat.lt_or_ge i 8 with low | low
+    · exact one.2 i low
+    rcases Nat.lt_or_ge i 16 with mid | mid
+    · exact part 8 two low (by omega)
+    exact part 16 three mid (by omega)
+  exact ⟨join h.fixed.1.1 h.count.read h.fixed.2.1,
+    join h.fixed.1.2.1 h.count.safe h.fixed.2.2.1, join h.fixed.1.2.2 h.count.off h.fixed.2.2.2⟩
+
 end Owned
+
+/-- The used part of the array can be read. -/
+theorem Owned.used (h : Owned p H a I stk main slots m) (holds : Holds m stk main slots xs) :
+    Source p H a m main (24 * xs.length) := by
+  have room := holds.room
+  have own := h.block 0 xs.length (by omega)
+  rw [slot_zero] at own
+  exact .owned own
 
 /-- Two blocks of slots do not overlap. -/
 theorem blocks_apart (h : Owned p H a I stk main slots m) {i j : Nat} (order : d + j ≤ e)
