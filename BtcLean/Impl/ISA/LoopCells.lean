@@ -35,33 +35,49 @@ theorem Given.cells_apart (h : Given j v m) {i k : Nat} {q r : Word × Nat}
 
 /-- What stores to listed cells leave alone. The list `C` has the numbers of the
 cells. -/
-theorem Given.touched (h : Given j v m) (C : List Nat)
-    (listed : ∀ r ∈ changed, ∃ k ∈ C,
-      (cells j.pl v.conds v.room j.ctx.sigVersion)[k]? = some r)
+theorem Holds.touched {p : RV64.Permissions} {H : GoHeap} {a : StackArea} {g conds : Word}
+    {I : Word → Prop} {ctx : Script.Context} {pl : Place} {room : Nat} {st : ExecState}
+    (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p H a g I m m) (top : 48 ≤ a.top)
+    (C : List Nat)
+    (listed : ∀ r ∈ changed, ∃ k ∈ C, (cells pl conds room ctx.sigVersion)[k]? = some r)
     (writes : Changes changed m heap) :
-    GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) j.fee m heap ∧
-      (∀ x, v.I x → v.I x ∧ heap x = m x) ∧
-      (∀ i q, (cells j.pl v.conds v.room j.ctx.sigVersion)[i]? = some q → i ∉ C →
+    GoSpent H a.sp (slots a.sp :: cells pl conds room ctx.sigVersion) 0 m heap ∧
+      Calm p H a I I pl.vm m heap ∧
+      (∀ i q, (cells pl conds room ctx.sigVersion)[i]? = some q → i ∉ C →
         ∀ x, Hits q x → heap x = m x) ∧
-      ∀ r ∈ cells j.pl v.conds v.room j.ctx.sigVersion,
-        GoOwned j.p j.H v.a v.I r.1 r.2 heap := by
-  have own : ∀ r ∈ changed, GoOwned j.p j.H v.a v.I r.1 r.2 m := fun r mem => by
+      ∀ r ∈ cells pl conds room ctx.sigVersion, GoOwned p H a I r.1 r.2 heap := by
+  have own : ∀ r ∈ changed, GoOwned p H a I r.1 r.2 m := fun r mem => by
     obtain ⟨k, _, at_⟩ := listed r mem
-    exact h.holds.owned r (List.mem_of_getElem? at_)
-  have spent : GoSpent j.H v.a.sp (slots v.a.sp :: changed) 0 m heap := by
+    exact h.owned r (List.mem_of_getElem? at_)
+  have spent : GoSpent H a.sp (slots a.sp :: changed) 0 m heap := by
     refine .plain (fun x mine => writes x fun r mem => ?_) fun x _ away => writes x fun r mem =>
       away r (.tail _ mem)
     by_contra! inside
     have bad := ((own r mem).safe.2 _ inside).user
     rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at bad
     exact bad mine
-  have wide := spent.wider (qs := slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion)
+  have wide := spent.wider (qs := slots a.sp :: cells pl conds room ctx.sigVersion)
     (fun r mem => (List.mem_cons.mp mem).elim (fun e => e ▸ .head _) fun mem => by
       obtain ⟨k, _, at_⟩ := listed r mem
-      exact .tail _ (List.mem_of_getElem? at_)) (Nat.zero_le j.fee)
-  exact ⟨wide, fun x mem => ⟨mem, writes x fun r one => (own r one).apart x mem⟩,
-    fun i q at_ ne => (h.holds.others h.frame h.area.2.ge spent C listed at_ ne).1,
-    fun r mem => (h.holds.owned r mem).after spent.grown⟩
+      exact .tail _ (List.mem_of_getElem? at_)) le_rfl
+  exact ⟨wide, ⟨fun x mem => ⟨mem, writes x fun r one => (own r one).apart x mem⟩, fun r mem =>
+      ⟨(h.still r mem).after spent.grown, h.quiet f top wide r mem⟩⟩,
+    fun i q at_ ne => (h.others f top spent C listed at_ ne).1,
+    fun r mem => (h.owned r mem).after spent.grown⟩
+
+/-- The same at the entry of an opcode function. -/
+theorem Given.touched (h : Given j v m) (C : List Nat)
+    (listed : ∀ r ∈ changed, ∃ k ∈ C,
+      (cells j.pl v.conds v.room j.ctx.sigVersion)[k]? = some r)
+    (writes : Changes changed m heap) :
+    GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) j.fee m heap ∧
+      Calm j.p j.H v.a v.I v.I j.pl.vm m heap ∧
+      (∀ i q, (cells j.pl v.conds v.room j.ctx.sigVersion)[i]? = some q → i ∉ C →
+        ∀ x, Hits q x → heap x = m x) ∧
+      ∀ r ∈ cells j.pl v.conds v.room j.ctx.sigVersion,
+        GoOwned j.p j.H v.a v.I r.1 r.2 heap := by
+  obtain ⟨spent, rest⟩ := h.holds.touched h.frame h.area.2.ge C listed writes
+  exact ⟨spent.wider (fun _ mem => mem) (Nat.zero_le _), rest⟩
 
 /-- The result of a function that returns nil, if no new bytes become inputs and
 the array of the open conditionals stays. -/

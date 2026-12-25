@@ -70,10 +70,10 @@ def job : Job where
   need := 1024
 
 /-- The first addresses and the sizes of the inputs: the stack bound of the
-goroutine, the fixed words of the engine, the record and the bytes of the
+goroutine, the words of the engine that never change, the record and the bytes of the
 script, and the item on the stack. -/
 def inputs : List (Nat × Nat) :=
-  [(0xB0010, 8), (0xC0000, 168), (0xC00B0, 120), (0xC0130, 24), (0xC0150, 16), (0xC0180, 56),
+  [(0xB0010, 8), (0xC0000, 128), (0xC0120, 8), (0xC0130, 24), (0xC0150, 16), (0xC01B0, 8),
     (0xF0018, 24), (0xF0100, 5), (0xF0200, 1)]
 
 /-- An address of an input. -/
@@ -220,11 +220,11 @@ private theorem engine : Engine access Fixed job.ctx place memory where
     intro r mem
     simp only [fixedWords, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl
-    · exact input (0xC0000, 168) (by decide) (by decide) (by decide) (by decide)
-    · exact input (0xC00B0, 120) (by decide) (by decide) (by decide) (by decide)
+    · exact input (0xC0000, 128) (by decide) (by decide) (by decide) (by decide)
+    · exact input (0xC0120, 8) (by decide) (by decide) (by decide) (by decide)
     · exact input (0xC0130, 24) (by decide) (by decide) (by decide) (by decide)
     · exact input (0xC0150, 16) (by decide) (by decide) (by decide) (by decide)
-    · exact input (0xC0180, 56) (by decide) (by decide) (by decide) (by decide)
+    · exact input (0xC01B0, 8) (by decide) (by decide) (by decide) (by decide)
   flags := by decide +kernel
   main := by decide +kernel
   alt := by decide +kernel
@@ -254,6 +254,18 @@ private theorem holds : Holds access arena.heap visit.a Fixed job.ctx place visi
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_⟩,
       ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩ <;>
       exact split (by decide) (by decide) (by decide)
+  still := by
+    intro r mem
+    simp only [stillWords, List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl <;> exact owned (by decide) (by decide) (by decide)
+  clear := by
+    intro r mem q other
+    simp only [stillWords, List.mem_cons, List.not_mem_nil, or_false] at mem
+    simp only [cells, openWords, tapWords, job, List.cons_append, List.nil_append,
+      List.append_nil, List.mem_cons, List.not_mem_nil, or_false] at other
+    rcases mem with rfl | rfl | rfl <;>
+      rcases other with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      exact split (by decide) (by decide) (by decide)
   engine := engine
   stack := by
     refine ⟨[⟨0xF0200, 1, [1]⟩], rfl, by decide +kernel, by decide, ⟨⟨by decide +kernel,
@@ -279,6 +291,7 @@ theorem given : Given job visit memory where
   plain _ := rfl
   next := by decide +kernel
   position := by decide +kernel
+  nested := by decide
   mode := ⟨rfl, .inl (by decide +kernel)⟩
   enabled := by decide
   reached := by decide

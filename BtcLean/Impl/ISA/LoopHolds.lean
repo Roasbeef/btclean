@@ -45,6 +45,10 @@ structure Holds (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Pro
   owned : ∀ r ∈ cells pl conds room ctx.sigVersion, GoOwned p H a I r.1 r.2 m
   /-- The cells do not overlap. -/
   apart : (cells pl conds room ctx.sigVersion).Pairwise Apart
+  /-- The loop may write the words that no opcode changes. -/
+  still : ∀ r ∈ stillWords pl.vm, GoOwned p H a I r.1 r.2 m
+  /-- They do not overlap the cells. -/
+  clear : ∀ r ∈ stillWords pl.vm, ∀ q ∈ cells pl conds room ctx.sigVersion, Apart r q
   /-- The fixed fields. -/
   engine : Engine p I ctx pl m
   /-- The main stack. -/
