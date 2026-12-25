@@ -131,7 +131,8 @@ theorem checkRun (h : Filled p H S g D I vm o wit link m t)
   have room := h.grown.room
   refine (spendRun (D := D - 384) (tools.carry (fun x mem => toAll x (wideIn x mem)) sameU
     (by omega)) (spendCode.move (fun x mem => toAll x (wideIn x mem)) sameU) argsU upc
-    (by rw [u2, u27, um]; exact fw.enter le_rfl (by dsimp only; decide)) (by rw [um]; exact h.cached)
+    (by rw [u2, u27, um]; exact fw.enter le_rfl (by dsimp only; decide))
+      (by rw [um]; exact h.cached)
     (by omega) (by rw [u1]; decide) (by rw [um]; omega)).bind ?_
   rintro w ⟨⟨w1, w2, w27⟩, verdict, effect⟩
   rw [um, u2] at effect
@@ -214,7 +215,8 @@ theorem checkRun (h : Filled p H S g D I vm o wit link m t)
     f4.aligned w2 nil base even)) fun x ⟨xpc, x2, x27, x10, x11, xm⟩ => .done ?_
   rw [← xm] at total same outer held field
   exact ⟨xpc, x2.trans top, x27.trans w27, by rw [x10]; exact verdict, f.grow total same,
-    by rw [xm]; exact effect.cached h.cached, outer, total, ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, marks⟩, held,
+    by rw [xm]; exact effect.cached h.cached, outer, total,
+      ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, marks⟩, held,
     fun zero => absurd (x10.symm.trans zero) nil, field⟩
 
 /-- The last of two items is the annex of the witness. -/

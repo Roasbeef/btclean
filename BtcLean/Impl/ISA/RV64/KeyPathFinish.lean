@@ -86,7 +86,8 @@ theorem pushedTurn (h : KeyOpened p lib H I m old g vm pair main data cap wit de
     rw [get 0 4 (by decide)]
     exact h.active
   exact keyTurn (buf := buf) (icap := word room) (depth := depth) world.frame cached (now h.program)
-    (now h.spends) (h.build.carry (fun _ => id) frame.same (by have := h.deep; omega)) world.engine h.aligned.1
+    (now h.spends) (h.build.carry (fun _ => id) frame.same (by have := h.deep; omega)) world.engine
+      h.aligned.1
     world.items h.aligned.2 h.apart h.deep (show 296 ≤ 392 by decide) tools.step tools.check
     tools.pop tools.nip top thread calls.2.2.1 index
     ((get 82 1 (by decide)).trans h.unmarked)
@@ -166,13 +167,15 @@ theorem keyExecute (h : KeyOpened p lib H I m old g vm pair main data cap wit de
       (keep 264 (by decide) (by decide)).trans c264, (keep 280 (by decide) (by decide)).trans c280,
       (keep 288 (by decide) (by decide)).trans c288⟩
   by_cases nil : u3.regs 10 = 0
-  · refine Served.block (acceptEnd w3 tools3 script3 h.aligned.1 calls3 even done.index.1 done.index.2
+  · refine Served.block (acceptEnd w3 tools3 script3 h.aligned.1 calls3 even done.index.1
+    done.index.2
       done.object done.held (done.marked nil) done.pc done.stack done.thread nil) fun u4 last =>
         .done ?_
     exact ⟨last.1, last.2.1, last.2.2.1, last.2.2.2.1.trans
       (iff_of_true trivial (done.verdict.mp nil)), fun x mine =>
         (last.2.2.2.2 x mine).trans (frame3.same x mine)⟩
-  · refine Served.block (rejectEnd w3 tools3 calls3 even done.pc done.stack done.thread nil) fun u4 last =>
+  · refine Served.block (rejectEnd w3 tools3 calls3 even done.pc done.stack done.thread nil) fun u4
+    last =>
       .done ?_
     exact ⟨last.1, last.2.1, last.2.2.1, last.2.2.2.1.trans
       (iff_of_false id fun ok => nil (done.verdict.mpr ok)), fun x mine =>

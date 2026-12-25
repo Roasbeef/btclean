@@ -172,7 +172,8 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdRV64VerifyWitnessProgra
   refine next x o ⟨xpc, x2, x27.trans hw.thread, ⟨x5, x12, x22⟩,
     (f2.rebase.fix own2).fix (new2.beside apart), e1.cached hw.locals.cached,
     by simpa using grown.trans e1.grown, fun y mem => ?_, fun off k low high => ?_, new2,
-    ⟨lined, some', apart⟩, held, ⟨(tail 392 (by decide)).trans (slot (392, 8, vm) (by simp)), ?_, ?_⟩⟩
+    ⟨lined, some', apart⟩, held, ⟨(tail 392 (by decide)).trans (slot (392, 8, vm) (by simp)), ?_,
+      ?_⟩⟩
   · have h := clearWide own1 new1 apart (b := y) (k := 1)
       ⟨by have := y.isLt; omega, fun j hj => by
         obtain rfl : j = 0 := by omega
@@ -190,7 +191,8 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdRV64VerifyWitnessProgra
     bv_omega
   · have h := (tail 0 (by decide)).trans (slot (0, 8, link) (by simp))
     rwa [show S - word 384 + word 0 = S - word 384 from BitVec.add_zero _] at h
-  refine (tail 384 (by decide)).trans (hw.locals.effect.read (fc.slot (off := 384) (k := 8) (show 392 ≤ 424 by decide))
+  refine (tail 384 (by decide)).trans (hw.locals.effect.read
+    (fc.slot (off := 384) (k := 8) (show 392 ≤ 424 by decide))
     fun q mem => ?_)
   obtain ⟨b, area, rfl⟩ := List.mem_map.mp mem
   simp only [verifyArea, List.mem_cons, List.not_mem_nil, or_false] at area

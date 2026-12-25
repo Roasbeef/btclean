@@ -114,7 +114,8 @@ theorem fillRun (code : Linked p I m (verify, btcdRV64VerifyWitnessProgram))
     (apart : DisjointRead o 72 vm 440) (top : r 2 = sp) (reply : r 10 = o)
     (slots : readLE m (sp + 392) 8 = vm ∧ readLE m (sp + 400) 8 = wit ∧
       readLE m (sp + 408) 8 = word n)
-    (rows : Span (fun x => p.readable x ∧ Wide I vm x) wit (24 * n)) (rowsAligned : wit.toNat % 8 = 0)
+    (rows : Span (fun x => p.readable x ∧ Wide I vm x) wit (24 * n))
+      (rowsAligned : wit.toNat % 8 = 0)
     (last : n = 1 ∨ n = 2 ∧ AnnexAt p I m vm wit data len cap) :
     CheckedArrives p ⟨verify + 1922, r, m⟩ fun t =>
       t.pc = verify + 2096 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 5 = vm ∧
@@ -130,7 +131,8 @@ theorem fillRun (code : Linked p I m (verify, btcdRV64VerifyWitnessProgram))
   have gap : DisjointRead o 72 sp 424 := by
     have h := (new.frame f (off := 0) (l := 424) (by dsimp only; omega)).flip
     rwa [show sp + word 0 = sp from BitVec.add_zero _] at h
-  refine CheckedArrives.next (openRun code.2.2 code.1 safe frame f.aligned own.write align new.write newAligned flag
+  refine CheckedArrives.next (openRun code.2.2 code.1 safe frame f.aligned own.write align
+    new.write newAligned flag
     quiet.2 away gap top reply slots.1) ?_
   rintro ⟨pc, r1, m1⟩ ⟨x, at1, top1, thread1, engine1, mem1⟩
   dsimp only at at1 top1 thread1 engine1 mem1
@@ -150,7 +152,8 @@ theorem fillRun (code : Linked p I m (verify, btcdRV64VerifyWitnessProgram))
   have row (off : Nat) (fits : off + 8 ≤ 48) :
       readLE (opened m vm o x) (wit + word off) 8 = readLE m (wit + word off) 8 :=
     ch.read (clearWide own new apart ((rows.mono fun _ h => h.2).field off 8 fits))
-  refine CheckedArrives.next (annexRun mapped code.1 safe frame f.aligned own.read align new.write newAligned flag
+  refine CheckedArrives.next (annexRun mapped code.1 safe frame f.aligned own.read align new.write
+    newAligned flag
     ((ch.read (clearInput own new flagIn)).trans quiet.2) away top1 engine1 held
     ((slot 400 (by decide)).trans slots.2.1) ((slot 408 (by decide)).trans slots.2.2)
     (rows.mono fun _ h => h.1) rowsAligned
