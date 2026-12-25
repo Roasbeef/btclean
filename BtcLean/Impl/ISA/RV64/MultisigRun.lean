@@ -90,12 +90,21 @@ theorem checkMultiSig_run
         (c.keys.map Item.bytes)) (multisigCost H S V c (script.drop cur.sep) start)) s := by
   have counts := frame.counts.2
   unfold multisigCost at room ⊢
-  refine (paused.begin env frame total pc back stack thread self (by omega) calls.tables).bind
+  have onTotal := env.operand frame c.item_total
+  have onNeed := env.operand frame c.item_need
+  rw [show c.below + (c.sigs.length + c.keys.length + 2) =
+    c.below + (c.sigs.length + 2) + c.keys.length by omega] at onTotal
+  rw [show c.below + (c.sigs.length + 1) = c.below + 1 + c.sigs.length by omega] at onNeed
+  rw [show c.below + c.items.length = c.below + (c.sigs.length + 2) + c.keys.length + 1 by
+    rw [c.items_length]; omega] at paused
+  refine (paused.begin env.toBase frame total onTotal pc back stack thread self (by omega)
+    calls.tables).bind
     fun t ⟨keys, taking, apart⟩ => ?_
   change Served p lib _ _
   refine .block (taking.finish env frame) fun t taken => ?_
-  refine (taken.next (flags := flags) env frame need apart (by omega) calls.tables).bind
-    fun t ⟨sigs, filing⟩ => ?_
+  rw [show c.below + (c.sigs.length + 2) = c.below + 1 + c.sigs.length + 1 by omega] at taken
+  refine (taken.next (flags := flags) env.toBase frame need onNeed apart (by omega)
+    calls.tables).bind fun t ⟨sigs, filing⟩ => ?_
   change Served p lib _ _
   refine (filing.finish env frame calls.digest (by omega)).bind fun t ⟨recs, all, filed⟩ => ?_
   change Served p lib _ _

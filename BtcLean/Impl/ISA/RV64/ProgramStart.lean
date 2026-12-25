@@ -32,23 +32,24 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Service} {post 
   {I : Word → Prop} {m : Memory}
   {old g vm pair main ra data cap prog room wit wcap txs sigPtr keyPtr : Word}
   {digest sig key : List UInt8} {flags : Script.Flags} {ctx : SpendContext} {t : State}
-  {depth e fee e' fee' k v sigCap keyCap : Nat}
+  {depth e fee e' fee' k v sigCap keyCap items : Nat} {op : UInt8}
 
 /-- The two pushes of the locking script are done. -/
 def Pushed (p : Permissions) (H : GoHeap) (I : Word → Prop) (m : Memory)
-    (old g vm main ra data cap : Word) (digest : List UInt8) (u : State) : Prop :=
-  PushAfter (Wide H I old) m old vm main ra g data 1 (0 :: 0x14 :: digest) 22 cap.toNat 2 1 0 u ∧
-    PushItem p (Wide H I old) m old main data 1 1 cap.toNat ⟨0x14, digest⟩ u.mem ∧
+    (old g vm main ra data cap : Word) (op : UInt8) (digest : List UInt8) (u : State) : Prop :=
+  PushAfter (Wide H I old) m old vm main ra g data 1 (0 :: op :: digest)
+      (2 + digest.length) cap.toNat 2 1 0 u ∧
+    PushItem p (Wide H I old) m old main data 1 1 cap.toNat ⟨op, digest⟩ u.mem ∧
     EngineKept vm (saved m (base old) vm ra) u.mem ∧
     readLE u.mem (base old + 248) 8 = vm + 176
 
 /-- The locking script pushes its version and the program. -/
 theorem programPushed
     (h : ProgramOpened p lib H I S V E m old g vm pair main data cap prog room wit wcap txs depth
-      e e' fee' k v digest flags ctx)
+      e e' fee' k v op items digest flags ctx) (range : 2 ≤ op.toNat ∧ op.toNat ≤ 40)
     (pc : t.pc = btcdRV64ExecuteBase) (link : t.regs 1 = ra) (top : t.regs 2 = old + 200)
     (thread : t.regs 27 = g) (ptr : t.regs 10 = vm) (mem : t.mem = m) :
-    Served p lib (fun u => Pushed p H I m old g vm main ra data cap digest u ∧
+    Served p lib (fun u => Pushed p H I m old g vm main ra data cap op digest u ∧
       writerAssert.Cached p H u.mem) t := by
   have w := h.world
   have env := w.wide h.locking
@@ -60,13 +61,13 @@ theorem programPushed
   exact h.serves.steady.served
     (Served.block (firstRun (index := 1) w h.locking h.fields h.header h.version h.callback h.fresh
       h.counters pc link top thread ptr mem) fun u0 first =>
-    Served.block (first.2.programPushes valid env wideScript h.hash) fun u1 pushed =>
+    Served.block (first.2.programPushes valid env wideScript h.hash range) fun u1 pushed =>
       .done (by unfold Pushed; exact first.1 ▸ pushed)) (by rw [mem]; exact h.cached)
 
 /-- The witness program leads to the first opcode of the key hash script. -/
 theorem programEntered (services : Services p lib H S V E e fee e' fee' k)
     (h : ProgramOpened p lib H I S V E m old g vm pair main data cap prog room wit wcap txs depth
-      e e' fee' k v digest flags ctx)
+      e e' fee' k v 0x14 2 digest flags ctx)
     (yes : Script.castToBool digest = true)
     (sigItem : NewEngine.SliceAt m wit sigPtr (word sig.length) (word sigCap))
     (keyItem : NewEngine.SliceAt m (wit + word 24) keyPtr (word key.length) (word keyCap))
@@ -75,14 +76,17 @@ theorem programEntered (services : Services p lib H S V E e fee e' fee' k)
     (pc : t.pc = btcdRV64ExecuteBase) (link : t.regs 1 = ra) (top : t.regs 2 = old + 200)
     (thread : t.regs 27 = g) (ptr : t.regs 10 = vm) (mem : t.mem = m) :
     Served p lib (fun u => (∃ J heap arr o, ProgramEntered p H I J m heap old g vm arr main ra
-      o wit digest depth (0 + (H.charge 24 + verifyCost H)) u) ∧
+      o 32 wit (Script.payToPubKeyHashScript digest) 2 depth (0 + (H.charge 24 + verifyCost H)) u) ∧
         writerAssert.Cached p H u.mem) t := by
   have w := h.world
   have env := w.wide h.locking
   have steady := h.serves.steady
-  refine (programPushed h pc link top thread ptr mem).bind ?_
+  refine (programPushed h (by decide) pc link top thread ptr mem).bind ?_
   rintro u1 ⟨⟨after1, item1, kept1, saved1⟩, cached1⟩
-  have len : (0 :: 0x14 :: digest).length = 22 := by simp [h.hash]
+  have twenty : digest.length = 20 := h.hash
+  have len : (0 :: 0x14 :: digest).length = 2 + digest.length := by
+    simp only [List.length_cons]
+    omega
   obtain ⟨frame1, grown1, w1⟩ := w.stepped after1.kept h.locking
   have after2 : PushAfter (Wide H I old) u1.mem old vm main ra g data 1 (0 :: 0x14 :: digest)
       (0 :: 0x14 :: digest).length cap.toNat 2 1 0 u1 := by
@@ -94,9 +98,8 @@ theorem programEntered (services : Services p lib H S V E e fee e' fee' k)
       readLE u1.mem (vm + word off) n = readLE m (vm + word off) n :=
     (kept1 off n fits a b c).trans (saved_framed m (base old) vm ra _ _
       ((separate env.clear).1.field off n fits))
-  have parsed : Script.Token.read 0x14 digest = some (⟨0x14, digest⟩, []) := by
-    simp [Script.Token.read, Script.Token.directPushLength, Script.Token.lengthFieldSize,
-      Serialize.decodeBitVecLE, h.hash, List.take_of_length_le, List.drop_of_length_le]
+  have parsed : Script.Token.read 0x14 digest = some (⟨0x14, digest⟩, []) :=
+    programToken h.hash (by decide)
   obtain ⟨buf, icap, slot1, mine, readable, view, -, -⟩ :=
     payload item1 h.locking (by simp) (by simpa using parsed)
   dsimp only at slot1 mine readable view
@@ -172,7 +175,7 @@ theorem programEntered (services : Services p lib H S V E e fee e' fee' k)
     header h.witness lengths sizes (by omega)) cached1).bind ?_
   rintro u2 ⟨⟨J, heap, arr, o, done⟩, cached2⟩
   refine .done ⟨⟨J, heap, arr, o, done.wide, frame1.trans done.frame, grown1.trans done.grown,
-    done.entered, done.script, fun j hj x mem => ?_, fun off n fits =>
+    done.entered, done.parsed, fun j hj x mem => ?_, fun off n fits =>
     (done.field off n fits).trans (field1 off n (by omega) (by omega) (by omega) (by omega))⟩,
     cached2⟩
   have row := h.witness.1.field (24 * j) 24 (by omega)

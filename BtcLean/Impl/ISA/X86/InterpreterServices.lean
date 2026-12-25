@@ -29,10 +29,10 @@ open BtcLean.Secp256k1 (Point)
 structure Services (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
     (base : Memory) (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     Prop where
-  /-- The SHA-256 compression function. -/
+  /-- The SHA-256 functions. -/
   sha : lib.Covers (CoreSha.library p)
-  /-- The RIPEMD-160 compression function. -/
-  ripemd : lib.Covers (CoreRipemd.library p)
+  /-- The RIPEMD-160 and SHA-1 functions. -/
+  ripemd : lib.Covers (CoreShortHash.library p)
   /-- The comparison of two byte ranges. -/
   compare : lib.Covers (compareLibrary p)
   /-- The curve functions. -/
@@ -49,7 +49,7 @@ structure Services (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Wo
   tableOwned : H.Owned base coreAMD64EvalDispatchBase coreAMD64EvalDispatch.size
   /-- It is not on the stack. -/
   tableAway : Apart S (coreAMD64EvalDispatchBase, coreAMD64EvalDispatch.size)
-  /-- The helpers of the numeric opcodes. -/
+  /-- The helpers of the opcodes. -/
   helpers : StackHelpers p base
   /-- The guard bytes of the static vectors are set. -/
   statics : ∀ g ∈ staticGuards, readLE base (evalEntry + g) 1 = 1 ∧
@@ -61,6 +61,10 @@ structure Services (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Wo
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base m : Memory} {mine : List (Word × Nat)} {k : Nat} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64}
+
+/-- The contracts and the code of the hash functions. -/
+theorem Services.hashes (h : Services p H lib S base encode pair) : HashCode p lib base :=
+  ⟨h.sha, h.ripemd, h.helpers⟩
 
 /-- The jump table is still mapped. -/
 theorem Services.dispatch (h : Services p H lib S base encode pair)

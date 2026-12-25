@@ -3,18 +3,19 @@ import BtcLean.Impl.ISA.RV64.CoreEvalServices
 import BtcLean.Impl.ISA.RV64.CoreEvalSpend
 
 /-!
-  # The surroundings of one call of EvalScript on RV64
+  # The fixed facts of a call of EvalScript on RV64
 
-  Checked claims:
-  * This module states what holds during the whole call. It has no theorem.
+  The services, the frame, the script and the checker do not change while the
+  loop runs. This module only names these facts. It has no theorem.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Core
+open CoreSpend
 open BtcLean.Script (Context SpendContext)
 open BtcLean.Secp256k1 (Point)
-open CoreSpend
 
 /-- The facts that hold during the whole call and do not mention its local
 variables. The reference context `c` describes the same call. -/

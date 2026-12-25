@@ -94,8 +94,9 @@ private theorem spend_high (one : unlocking.length ≤ 10000) (two : locking.len
   simp only [spend, List.mem_cons, List.not_mem_nil, or_false] at mem
   have := wit.sigShort
   have := wit.keyShort
+  have := wit.scriptShort
   have := wit.full
-  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [Pinned.words_size, octets_size, List.length_cons, List.length_nil,
       BitVec.reduceToNat] <;> omega
 

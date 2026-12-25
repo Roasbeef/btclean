@@ -22,44 +22,8 @@ open BtcLean.Impl.ISA.ScriptStack (Owned Holds ranges)
 open BtcLean.Impl.ISA.Segwit (Fields Avoid)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.StackPush (slot)
+open BtcLean.Impl.ISA.StackWords
 open BtcLean.Impl.ISA.Tokenizer (word)
-
-/-- A small number as a signed 32-bit number. -/
-theorem count_int {k : Nat} (small : k < 2 ^ 31) : (BitVec.ofNat 32 k).toInt = k := by
-  rw [← BitVec.ofInt_natCast, BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
-
-/-- A 4-byte store keeps the low half of a word. -/
-theorem read_low (v a : Word) (q : Memory) :
-    readLE (storeLE 4 q a v) a 4 = (v.truncate 32).zeroExtend 64 := by
-  have off (i : Nat) (hi : i < 4) : (a + BitVec.ofNat 64 i - a).toNat = i := by
-    rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
-    omega
-  simp only [readLE, storeLE, off 0 (by decide), off 1 (by decide), off 2 (by decide),
-    off 3 (by decide), Nat.reduceLT, ↓reduceIte, Nat.reduceMul]
-  bv_decide
-
-/-- The counter of a loop goes down by one. -/
-theorem count_down (k : Nat) :
-    ((BitVec.ofNat 32 (k + 1)).zeroExtend 64 - 1).truncate 32 = BitVec.ofNat 32 k := by
-  simp only [BitVec.ofNat_add]
-  bv_decide
-
-/-- The last of `n` indexes. -/
-theorem last_low {v : Word} {n : Nat} (count : v.truncate 32 = BitVec.ofNat 32 n) (some' : 0 < n) :
-    (v + -1).truncate 32 = BitVec.ofNat 32 (n - 1) := by
-  have eq : BitVec.ofNat 32 (n - 1) = BitVec.ofNat 32 n - 1 := by bv_omega
-  rw [eq, ← count]
-  bv_decide
-
-/-- A counter in a register goes down by one. -/
-theorem less_low {v : Word} {k : Nat} (count : v.truncate 32 = BitVec.ofNat 32 (k + 1)) :
-    (v - 1).truncate 32 = BitVec.ofNat 32 k := by
-  have eq : BitVec.ofNat 32 k = BitVec.ofNat 32 (k + 1) - 1 := by bv_omega
-  rw [eq, ← count]
-  bv_decide
-
-/-- The length after a push. -/
-theorem next_count (n : Nat) : word n + 1 = word (n + 1) := (BitVec.ofNat_add n 1).symm
 
 /-- The array has a free slot, so a push does not ask for a larger array. -/
 theorem fits_array {n slots : Nat} (free : n < slots) (small : slots < 2 ^ 31) :
@@ -112,7 +76,7 @@ theorem StackStage.above {hi lo : List Item} {x : Item}
   have small := b.owned.small
   have many : (hi ++ x :: lo).length = hi.length + (lo.length + 1) := by simp
   rw [many] at room
-  refine ⟨by rw [many, Nip.count_sub], by rw [word, word]; bv_omega, ?_, by
+  refine ⟨by rw [many, count_sub], by rw [word, word]; bv_omega, ?_, by
     simpa using (ScriptStack.rows_append.mp b.holds.rows).2.1⟩
   rw [many, beq_eq_decide, ← Bool.decide_or]
   refine decide_eq_false ?_

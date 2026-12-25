@@ -19,9 +19,10 @@ def filingWords (c : Call) (keys : Word) : List (Nat × Word) :=
   (184, word c.keys.length) :: (328, keys) :: (224, word c.sigs.length) :: fixedWords c
 
 /-- The head of the loop. The opcode has a record for each word of `recs`, and
-before the loop at most `cost` was taken from the heap. -/
+before the loop at most `cost` was taken from the heap. The main stack still has
+`d` items. -/
 structure Filing (p : Permissions) (H : GoHeap) (I : Word → Prop) (sp : Word) (depth : Nat)
-    (c : Call) (flags : Script.Flags) (start : Memory) (keys sigs : Word) (cost : Nat)
+    (c : Call) (flags : Script.Flags) (start : Memory) (keys sigs : Word) (cost d : Nat)
     (recs : List Word) (s : State) : Prop where
   /-- Execution is at the head of the loop. -/
   pc : s.pc = btcdRV64OpCheckMultiSigBase + 938
@@ -33,8 +34,8 @@ structure Filing (p : Permissions) (H : GoHeap) (I : Word → Prop) (sp : Word) 
   /-- The table and its number of cells. -/
   table : s.regs 10 = sigs ∧ s.regs 12 = word c.sigs.length
   /-- The facts between two steps. -/
-  paused : Paused p H I sp depth c start (c.below + (1 + (c.sigs.length - recs.length)))
-    (c.ops + c.keys.length) (cost + recs.length * H.charge 32) (filingWords c keys) s.mem
+  paused : Paused p H I sp depth c start d (c.ops + c.keys.length)
+    (cost + recs.length * H.charge 32) (filingWords c keys) s.mem
   /-- The tables. -/
   tables : Tables p H I sp depth c flags keys sigs recs s.mem
 

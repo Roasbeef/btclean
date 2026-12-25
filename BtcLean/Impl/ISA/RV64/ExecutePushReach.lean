@@ -82,7 +82,7 @@ theorem ReadPath.dispatch
     (outside : DisjointRead bp 104 data bytes.length)
     (context : readLE s.mem (vm + 424) 8 = 0) (depth : readLE s.mem (vm + 360) 8 = 0)
     (minimal : readLE s.mem (vm + 312) 1 = 0)
-    (small : token.opcode.toNat ≤ 78) (bounded : token.data.length ≤ 520) :
+    (small : token.opcode.toNat ≤ 96) (bounded : token.data.length ≤ 520) :
     CheckedArrives p t (PushDispatch t.mem bp vm g data pos cap token) := by
   have image := path.trace.mapped mapped ex.2
   have sep := path.payloadApart layout inside fits limit parsed outside

@@ -65,29 +65,4 @@ theorem blameDummy {word0 len : Word} (seat : Seat p sp vm m) (stack : r 2 = sp)
   subst eq
   exact ⟨_, .refl, rfl, stack, rfl, rfl⟩
 
-/-- The opcode asks the runtime for the interface value of the script error. -/
-theorem raiseDummy (seat : Seat p sp vm m) (stack : r 2 = sp) :
-    CheckedArrives p ⟨btcdRV64OpCheckMultiSigBase + 1216, r, m⟩ (fun t =>
-      t.pc = btcdRV64ConvTTrampolineBase ∧ t.regs 1 = btcdRV64OpCheckMultiSigBase + 1258 ∧
-        t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
-        t.regs 10 = btcdRV64ScriptErrorTypeBase ∧ t.regs 11 = sp + 576 ∧
-        ∃ text, t.mem = puts m sp [(576, 8, 49), (584, 8, text), (592, 8, 43)]) := by
-  enter_piece 1216 42
-  piece_run []
-  subst eq
-  exact ⟨_, .refl, rfl, rfl, stack, rfl, rfl, rfl, _, rfl⟩
-
-/-- The opcode returns the script error. -/
-theorem leaveDummy {back : Word} (seat : Seat p sp vm m) (stack : r 2 = sp)
-    (link : readLE m sp 8 = back) (even : back &&& ~~~1 = back) :
-    RunToRet (some p) ⟨btcdRV64OpCheckMultiSigBase + 1258, r, m⟩ (fun t =>
-      t.pc = back ∧ t.regs 2 = sp + 600 ∧ t.regs 27 = r 27 ∧ t.regs 11 = r 10 ∧
-        t.regs 10 ≠ 0 ∧ t.mem = m) := by
-  have mapped := seat.image
-  have ex : Need (some p) (fun p => TextAccess p btcdRV64OpCheckMultiSigBase
-      btcdRV64OpCheckMultiSig.size) := Need.some.mpr seat.run
-  rv_block mapped
-  rw [stack, link]
-  refine ⟨slot_first 8 seat.read seat.align (by decide) (by decide), even, rfl, trivial⟩
-
 end BtcLean.Impl.ISA.RV64.Multisig
