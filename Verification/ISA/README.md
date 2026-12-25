@@ -2961,7 +2961,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 584
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 655
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -2998,6 +2998,14 @@ opcode functions for TOALTSTACK, FROMALTSTACK, IFDUP, PICK, ROLL and SIZE
 on both btcd targets. `nipN` moves the items above the removed one with
 `runtime.typedslicecopy`, which has a linker trampoline on RV64. Replay
 with `lake build BtcLean.Impl.ISA.StackOpcodeImages`.
+
+[ProgramImages](../../BtcLean/Impl/ISA/ProgramImages.lean) binds
+`(*Engine).verifyWitnessProgram` on both btcd targets. For a 20-byte
+program the function calls `payToPubKeyHashScript`, which builds the
+script in a stack buffer with `runtime.growsliceBuf` and moves it to the
+heap with `runtime.moveSliceNoScan`. The module also binds
+`fetchInputPrevOut`, the lookup of the spent output in the constructor.
+Replay with `lake build BtcLean.Impl.ISA.ProgramImages`.
 
 [StackImages](../../BtcLean/Impl/ISA/StackImages.lean) records the
 linked `(*stack).DupN` bodies on both btcd targets. The RV64 body

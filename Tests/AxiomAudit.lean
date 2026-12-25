@@ -19364,6 +19364,8 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.GoBump.strict_cached
 #assert_axioms BtcLean.Impl.ISA.RV64.Runtime.services
 #assert_axioms BtcLean.Impl.ISA.RV64.Runtime.exists_services
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.returns_program
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.programEngine_program
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.HandlerFrame.failed
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushReady.dupSaved
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_scriptHashKeyHashPrior
