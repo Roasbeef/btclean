@@ -61,7 +61,7 @@ local notation "M" => laden body i input pk items sig
 
 /-- The witness lies in the inputs. -/
 theorem ledge_above (few : items.flatten.length ≤ 2 ^ 40) :
-    Above ledge items (Seen permissions granted) := fun x lo hi => by
+    Above ledge items (Seen permissions settled) := fun x lo hi => by
   rw [show ledge.toNat = 0x700000000000 from rfl] at lo hi
   exact ⟨show x.toNat < 2 ^ 47 by omega, .inr (.inl ⟨lo, by omega⟩)⟩
 
@@ -117,7 +117,7 @@ theorem ledge_installed (r : Room ledge items) (few : items.flatten.length ≤ 2
 theorem laden_guard (l : Fits body i input sig pk) (r : Room ledge items) :
     readLE M (thread + 16) 8 = 0 := by
   have low : Low (thread + 16) 8 := by unfold Low; decide
-  refine (read_steady (J := granted) (low.root (by decide) (by decide)) fun x h => ?_).trans
+  refine (read_steady (J := settled) (low.root (by decide) (by decide)) fun x h => ?_).trans
     (word_loaded l (field_mem (by simp [fields])))
   have := rooted_native (body := body) (i := i) (input := input) (sig := sig) (pk := pk)
     (E := fun _ => 0) r h
@@ -126,7 +126,7 @@ theorem laden_guard (l : Fits body i input sig pk) (r : Room ledge items) :
 /-- The engine holds the transaction of the example. -/
 theorem Wired.posted (e : Wired E M i sig.length pk.length mark amount)
     (l : Fits body i input sig pk) (r : Room ledge items) :
-    Spend.TxRead.Spans (Seen permissions granted) (ground E M) (spot 0 + 8) ∧
+    Spend.TxRead.Spans (Seen permissions settled) (ground E M) (spot 0 + 8) ∧
       Spend.TxRead.Sized (ground E M) (spot 0 + 8) ∧
       Spend.TxRead.Aligned (ground E M) (spot 0 + 8) ∧
       Spend.TxRead.body (ground E M) (spot 0 + 8) = body ∧
@@ -140,14 +140,14 @@ theorem Wired.posted (e : Wired E M i sig.length pk.length mark amount)
 
 /-- The first words of the engine are inputs. -/
 private theorem early (low : 0x4000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x4000080) :
-    Span (Seen permissions granted) a n :=
+    Span (Seen permissions settled) a n :=
   seat_reach (by omega) fun x lo hi => .inr (.inr (.inl (by omega)))
 
 /-- The engine holds the transaction and the signed index. -/
 theorem Wired.spending
     (e : Wired E (laden ctx.tx.body i input pk items sig) i sig.length pk.length mark amount)
     (l : Fits ctx.tx.body i input sig pk) (r : Room ledge items) (index : ctx.index = i) :
-    SpendGiven permissions ctx (spot 0) granted
+    SpendGiven permissions ctx (spot 0) settled
       (ground E (laden ctx.tx.body i input pk items sig)) (bif mark then 1 else 0) := by
   obtain ⟨spans, sized, lined, same, many, -⟩ := e.posted l r
   exact {
@@ -166,14 +166,14 @@ theorem Wired.spending
     cache := (ground_word (k := 11) (by decide)).trans e.cache }
 
 /-- The two scripts are in the list of the engine. -/
-theorem Wired.listed (e : Wired E M i sig.length pk.length mark amount)
+theorem Wired.filed (e : Wired E M i sig.length pk.length mark amount)
     (l : Fits body i input sig pk) (r : Room ledge items) (k : Nat) (lt : k < 2) :
-    ScriptAt permissions granted (ground E M) (spot 55) k
+    ScriptAt permissions settled (ground E M) (spot 55) k
       (pair sig pk k).2.1 (pair sig pk k).2.2 (pair sig pk k).1 := by
   have one := l.sigSmall
   have two := l.pkSmall
   have record (k : Nat) (lt : k < 2) :
-      Span (Seen permissions granted) (spot 55 + word (24 * k)) 24 := by
+      Span (Seen permissions settled) (spot 55 + word (24 * k)) 24 := by
     have at_ : (spot 55 + word (24 * k)).toNat = 0x40001b8 + 24 * k := by
       rw [BitVec.toNat_add, spot_nat (by decide), word, BitVec.toNat_ofNat]
       omega
@@ -202,12 +202,19 @@ theorem Wired.listed (e : Wired E M i sig.length pk.length mark amount)
     code := ⟨text.1, fun j lt => (text.2 j lt).trans
       (Spend.SplitFixture.lockingWith l.front j lt)⟩ }
 
+/-- The loop has both scripts in its inputs. -/
+theorem Wired.listed (e : Wired E M i sig.length pk.length mark amount)
+    (l : Fits body i input sig pk) (r : Room ledge items) (k : Nat) (lt : k < 2) :
+    ScriptAt permissions granted (ground E M) (spot 55) k
+      (pair sig pk k).2.1 (pair sig pk k).2.2 (pair sig pk k).1 :=
+  (e.filed l r k lt).kept fun _ mem => ⟨settled_granted mem, rfl⟩
+
 /-- The engine holds the amount and the cached hashes. -/
 theorem Wired.given
     (e : Wired E (laden ctx.tx.body i input pk items sig) i sig.length pk.length mark amount)
     (r : Room ledge items) (few : items.flatten.length ≤ 2 ^ 40)
     (value : UInt64.ofBitVec amount = ctx.amount) :
-    WitnessGiven permissions ctx (spot 0) granted
+    WitnessGiven permissions ctx (spot 0) settled
       (ground E (laden ctx.tx.body i input pk items sig)) := by
   have cache : readLE (ground E (laden ctx.tx.body i input pk items sig)) (spot 0 + 96) 8 =
       WitnessFixture.cache ledge := (ground_word (k := 12) (by decide)).trans e.hashes
@@ -222,21 +229,23 @@ theorem Wired.given
   rw [cache]
   exact WitnessFixture.cached_hashes r (ledge_installed r few) (ledge_above few)
 
-/-- The fixed facts of the spend hold in the example. -/
+/-- The fixed facts of the spend hold in the example, also without the header of the main
+stack. -/
 theorem Wired.facts {pl : Place}
     (e : Wired E (laden ctx.tx.body i input pk items sig) i sig.length pk.length mark amount)
     (l : Fits ctx.tx.body i input sig pk) (r : Room ledge items)
     (few : items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
     (value : UInt64.ofBitVec amount = ctx.amount) (vm : pl.vm = spot 0)
     (table : pl.table = spot 55) (count : pl.count = 2) :
-    ProgramInputs permissions ctx pl (pair sig pk) granted
+    ProgramInputs permissions ctx pl (pair sig pk) (headless (spot 0) granted)
       (ground E (laden ctx.tx.body i input pk items sig)) (bif mark then 1 else 0) := by
   obtain ⟨loop, image, digest, verify⟩ := native_images (i := i) (input := input) (E := E) l r
+  refine ProgramInputs.steady (I := settled) ?_ fun _ mem => ⟨settled_headless mem, rfl⟩
   exact {
     inputs := {
       image := loop
       spend := by rw [vm]; exact e.spending l r index
-      entry := by rw [table, count]; exact e.listed l r }
+      entry := by rw [table, count]; exact e.filed l r }
     image := image
     digest := digest
     verify := verify
@@ -247,11 +256,12 @@ two scripts. -/
 theorem Wired.witness (e : Wired E M i sig.length pk.length mark amount)
     (l : Fits body i input sig pk) (r : Room ledge items)
     (few : items.flatten.length ≤ 2 ^ 40) (some : prog ≠ 0) (size : program.length < 2 ^ 63)
-    (bytes : Span (Seen permissions granted) prog program.length ∧
+    (bytes : Span (Seen permissions settled) prog program.length ∧
       ∀ j (h : j < program.length), ground E M (prog + word j) = program[j].toBitVec) :
     WitnessInput permissions (spot 0) i prog program ledge (things ledge items items.length)
       items.length granted (ground E M) := by
   obtain ⟨spans, -, lined, -, many, record⟩ := e.posted l r
+  refine WitnessInput.steady (I := settled) ?_ fun _ mem => ⟨settled_granted mem, rfl⟩
   exact {
     tx := spans
     lined := lined
@@ -263,6 +273,7 @@ theorem Wired.witness (e : Wired E M i sig.length pk.length mark amount)
       exact WitnessFixture.slice_at (ledge_installed r few)
     witness := WitnessFixture.witnessed r (ledge_installed r few) (ledge_above few)
     few := by rw [WitnessFixture.things_length]; exact r.2.2.1
+    small := by rw [WitnessFixture.things_length]; have := r.2.2.1; omega
     bytes := bytes
     some := ⟨some, size⟩ }
 

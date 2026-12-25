@@ -59,8 +59,9 @@ theorem delivers (site : c = short ∨ c = long) (image : Image p I start)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
     (deep : 320 ≤ depth ∧ 184 + d ≤ depth) (canonical : link.toNat < 2 ^ 47)
     (run : Runs (here + word c.parsed) sp g s) (r0 : s.regs 0 = 0)
-    (G : Given p I s.mem wit v program items) (free : Free p H ⟨sp, depth, layout.top⟩ I vm main v
-      s.mem) (split : items = front ++ rest) (less : front.length = c.less)
+    (G : Given p I s.mem wit v program items) (few : rest.length ≤ 1000)
+    (free : Free p H ⟨sp, depth, layout.top⟩ I vm main v s.mem) (split : items = front ++ rest)
+    (less : front.length = c.less)
     (rich : listCost H rest.length ≤ H.room s.mem)
     (place : Source p H ⟨sp, depth, layout.top⟩ s.mem text script.length)
     (apart : Clear (v.writes vm main) text script.length)
@@ -76,7 +77,7 @@ theorem delivers (site : c = short ∨ c = long) (image : Image p I start)
           ∃ new limit, Started p H I (fun x => K x ∨ Hits (new + word (24 * v.count), 24) x) vm main
             v new limit text room script rest first t.mem))) s := by
   refine (finishes site image code calls error needs b.rebase e deep canonical run r0 G.some'
-    G.space G.lined free G.old G.witness split less G.few.1 G.few.2 rich).mono
+    G.space G.lined free G.old G.witness split less few G.few.2 rich).mono
     fun t ⟨run, b2, out⟩ => ⟨run, b.join b2, ?_⟩
   rcases out with bad | ⟨nil, all, rows, new, limit, e2, header, row⟩
   · exact .inl bad

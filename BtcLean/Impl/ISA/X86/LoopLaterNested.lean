@@ -41,12 +41,13 @@ theorem later_ends (N : RedeemNeeds j lib d e k fee c S)
       ProgramNeeds (j.relist table 3 2 text cap script) lib d k fees h pays turn pay copy)
     (found : witnessProgram? redeem = some (n, program))
     (U : Unstarted j.ctx.flags n program true) :
-    Ending j lib S (laterBudget j.H) (LaterInput j.p j.pl.vm i prog program n wit count room)
+    Ending j lib S [] (laterBudget j.H)
+      (fun _ => LaterInput j.p j.pl.vm i prog program n wit count room)
       (fun stack => stack = [redeem])
       (fun x _ => x = redeem ∧ castToBool program = true) where
-  steady fits _ _ _ _ facts same last := facts.steady fits same fun x hit =>
+  steady fits _ _ _ _ _ facts same last := facts.steady fits same fun x hit =>
     last x (Part.head (a := j.pl.vm + 384) (k := 32) (n := 48) (by decide) _ hit)
-  quiet _ _ _ := .inr ⟨scriptHash_bare N.lock, fun stack eq x mem => by
+  quiet _ _ _ _ := .inr ⟨scriptHash_bare N.lock, fun stack eq x mem => by
     rw [eq] at mem
     exact List.mem_singleton.mp mem ▸ later_bare found U.1⟩
   parses _ _ h := h.1 ▸ later_parses found U.1
@@ -78,7 +79,7 @@ theorem later_ends (N : RedeemNeeds j lib d e k fee c S)
         rw [same]
         exact later_leaves found U.1) round (List.length_pos_iff.mpr filled) top
       (.inr ⟨rfl, rfl, rfl⟩) N.mark canonical le_rfl).mono
-      fun u L => Over.redeemed (j := j.script S 1) (stack := []) ⟨L.run, L.verdict.trans
+      fun u L => Over.redeemed (j := j.script S 1) (ex := []) (stack := []) ⟨L.run, L.verdict.trans
         ⟨fun yes => ⟨same, yes⟩, fun yes => yes.2⟩, L.spent.imp fun _ spent =>
           spent.wider (fun _ mem => List.mem_append_right _ mem) le_rfl⟩ more.free spent
 
@@ -104,7 +105,8 @@ theorem execute_later_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls
     Served p lib (Returned (programJob p H flags ctx pl S F (need + 248) 1) w link
       (verifyScript flags ctx (S 0).1 (S 1).1 witness = .ok ()) s) s := by
   have U : Unstarted flags n program true := ⟨later, fun _ _ => nofun⟩
-  have facts : ProgramInputs p ctx pl S w.I s.mem 1 := h.ready.extra
+  have facts : ProgramInputs p ctx pl S w.I s.mem 1 :=
+    ProgramInputs.whole h.ready.extra
   have user := facts.image.user
   have lined : pl.table.toNat % 8 = 0 := (facts.inputs.entry 0 (by omega)).lined
   have short : redeem.length ≤ 42 := (Spend.witnessProgram_shape found).1
@@ -125,14 +127,14 @@ theorem execute_later_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls
     · exact Spend.parses_of_scriptHash lock
   have N := redeem_needs (extra := (programJob p H flags ctx pl S F (need + 248) 1).extra)
     (steady := (programJob p H flags ctx pl S F (need + 248) 1).steady)
-    (fun _ _ h => ⟨h.inputs, h.image⟩) r calls.scripts user two tap lined
+    (fun _ _ h => ⟨h.whole.inputs, h.whole.image⟩) r calls.scripts user two tap lined
     (fun pl' script => P .base pl' script nofun) more copy parsed size lock
   have E := later_ends (i := i) (room := room) (prog := prog) (wit := wit) (count := count) N
     (fun _ _ _ _ => program_needs r calls wires sums user P more copy rfl (.inr ⟨rfl, rfl, rfl⟩))
     found U
   rw [← start] at h
-  refine (execute_redeemed (j := programJob p H flags ctx pl S F (need + 248) 1) N E
-    (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) fresh top ?_ h A
+  refine (execute_redeemed (j := programJob p H flags ctx pl S F (need + 248) 1) N E .none
+    (fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts])) fresh top ?_ h A
     (fun stack eq => ?_) full).mono
     fun t done => ⟨done.run, done.verdict.trans ?_, done.spent⟩
   · exact rich

@@ -86,10 +86,12 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
     (n := 10000 * levy + (10546 * levy + 100000)) (given := given) l r rfl first.2 second.2 paired
     rfl (by decide) (by unfold levy; decide)
   obtain ⟨g, more⟩ := witness_supplies_at (given := given) 16 l r
+  have few' := stocked_few r
   refine h.agrees g more (script_errors l r) (spend_services l r)
     (fun _ => ⟨stocked_arguments l r small rfl rfl (UInt64.ofBitVec_toBitVec _),
       stocked_fetching l r (by decide) (by unfold levy; decide)⟩)
-    (fun key on nil size eq => ?_) (fun n few => (charged _).trans (by omega)) nested_reserve
+    (fun key on nil size eq => ?_) (fun n few => (charged _).trans (by omega))
+    (fun more => absurd few' (Nat.not_le.mpr more)) ⟨.few few', .few few'⟩ nested_reserve
     ordered selected spent left right
   subst nil eq
   obtain ⟨rfl, early⟩ := fetcher key on size rfl

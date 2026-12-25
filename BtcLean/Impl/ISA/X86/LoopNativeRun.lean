@@ -38,12 +38,13 @@ theorem execute_native_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib
     (found : witnessProgram? (S 1).1 = some (0, program)) (active : flags.witness = true)
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (top : 64 ≤ w.a.top)
     (rich : 10000 * F + 4 * H.charge 24 + WitnessStart.startCost H (2 * F) c ≤ w.spare)
-    (A : ProgramAt ((programJob p H flags ctx pl S F (need + 248)).script S 1) w i prog program
-      wit items room 2 s.mem)
+    (A : ProgramGiven ((programJob p H flags ctx pl S F (need + 248)).script S 1) lib w i prog
+      program wit items room 2 f.stack c s.mem)
     (h : Called ((programJob p H flags ctx pl S F (need + 248)).script S 1) w link s) :
     Served p lib (Returned (programJob p H flags ctx pl S F (need + 248)) w link
       (verifyScript flags ctx (S 0).1 (S 1).1 (items.map Item.bytes).reverse = .ok ()) s) s := by
-  have facts : ProgramInputs p ctx pl S w.I s.mem := h.ready.extra
+  have facts : ProgramInputs p ctx pl S w.I s.mem :=
+    ProgramInputs.whole h.ready.extra
   have user := facts.image.user
   have lined : pl.table.toNat % 8 = 0 := (facts.inputs.entry 0 (by omega)).lined
   have deep : 2200 + f.stack ≤ need := (P .base pl [] nofun rfl (by simp)).deep
@@ -64,8 +65,8 @@ theorem execute_native_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib
     (k := f.stack) two (program_steps r wires sums user P more nofun rfl ?_ ⟨?_, ?_⟩)
     (program_turns r two tap deep parsed)
     (program_needs r calls wires sums user P more copy rfl (.inl ⟨rfl, two, rfl⟩))
-    (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) found A fresh top rich h).mono
-    fun t done => ⟨done.run, done.verdict.trans ?_, done.spent⟩
+    (fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts])) found A program_headless fresh
+    top rich h).mono fun t done => ⟨done.run, done.verdict.trans ?_, done.spent⟩
   · rw [shape, List.length_cons, List.length_cons]
     omega
   · change pl.count < 2 ^ 63
@@ -94,8 +95,8 @@ theorem execute_native_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : 
     (found : witnessProgram? (S 1).1 = some (0, program)) (active : flags.witness = true)
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (top : 64 ≤ w.a.top)
     (rich : 10000 * F + 4 * H.charge 24 + WitnessStart.startCost H (2 * F) c ≤ w.spare)
-    (A : ProgramAt ((programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
-      (need + 248)).script S 1) w i prog program wit items room 2 s.mem)
+    (A : ProgramGiven ((programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
+      (need + 248)).script S 1) lib w i prog program wit items room 2 f.stack c s.mem)
     (h : Called ((programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
       (need + 248)).script S 1) w link s) :
     Served p lib (Returned (programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F

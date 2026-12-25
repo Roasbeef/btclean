@@ -61,7 +61,8 @@ theorem execute_later_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib 
     (witness : List (List UInt8)) :
     Served p lib (Returned (programJob p H flags ctx pl S F (need + 248)) w link
       (verifyScript flags ctx (S 0).1 (S 1).1 witness = .ok ()) s) s := by
-  have facts : ProgramInputs p ctx pl S w.I s.mem := h.ready.extra
+  have facts : ProgramInputs p ctx pl S w.I s.mem :=
+    ProgramInputs.whole h.ready.extra
   have user := facts.image.user
   have lined : pl.table.toNat % 8 = 0 := (facts.inputs.entry 0 (by omega)).lined
   have deep : 2200 + f.stack ≤ need := (P .base pl [] nofun rfl (by simp)).deep
@@ -82,14 +83,14 @@ theorem execute_later_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib 
     exact Nat.succ_pos _
   rw [none, propext (later_native_rule found U active)]
   refine (execute_over (j := (programJob p H flags ctx pl S F (need + 248)).script S 1)
-    (N.script 1).toTurnCode (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) N.version top h
-    fun u round away => later_runs (nested := false)
+    (N.script 1).toTurnCode (fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts]))
+    N.version top h .none fun u round away => later_runs (nested := false)
       (program_steps r wires sums user P more nofun rfl ?_ ⟨?_, ?_⟩) (N.script 1).toEndNeeds
       Q.check Q.tools (by change 232 + f.stack ≤ need + 248 ∧ 440 + f.stack ≤ need + 248; omega)
       (A.steady first.holds.engine.read.1 (fun x mem => ⟨mem, away x (first.frame.off x mem)⟩)
         (area_still first.holds away (pl.vm + 384, 32) (.tail _ (.tail _ (.head _))))) U
       ⟨small, high⟩ ?_ round inside top (.inl ⟨rfl, two, rfl⟩)
-      (fun _ _ h => h.inputs.spend.mark) (by decide) rich).mono
+      (fun _ _ h => h.whole.inputs.spend.mark) (by decide) rich).mono
     fun t done => ⟨done.run, done.verdict, done.spent⟩
   · rw [shape, List.length_cons, List.length_cons]
     omega

@@ -65,12 +65,12 @@ theorem Ready.area_kept (h : Ready j w m) (same : ∀ x, w.a.Off x → heap x = 
     extra := j.steady _ _ _ _ h.extra fun x mem => ⟨mem, same x (h.frame.off x mem)⟩
     enough := le_trans h.enough (area_grown h.frame.held same).room }
 
-/-- The changes as the caller sees them. Its stack pointer is `k` bytes higher,
-and the stores to the frames between the two lie below it. -/
-theorem Ready.outer_all {rs : List (Word × Nat)} (h : Ready j w m) (top : k < w.a.top)
+/-- The changes `rs` as the caller sees them, for ranges `qs` that cover them. The stack pointer of
+the caller is `k` bytes higher, and the stores to the frames between the two lie below it. -/
+theorem Ready.outer_any {rs qs : List (Word × Nat)} (h : Ready j w m) (top : k < w.a.top)
     (writes : Changes [(w.a.sp, k)] m heap) (s : GoSpent j.H w.a.sp rs cost heap out)
-    (rest : ∀ r ∈ rs, r ∈ outerWords j w ∨ Inside r (w.a.sp, k)) :
-    GoSpent j.H (w.a.sp + word k) (outerWords j w) cost m out := by
+    (rest : ∀ r ∈ rs, r ∈ qs ∨ Inside r (w.a.sp, k)) :
+    GoSpent j.H (w.a.sp + word k) qs cost m out := by
   have f := h.frame
   have floor := f.held.deep
   have place : (w.a.sp + word k).toNat = w.a.sp.toNat + k := by
@@ -95,6 +95,12 @@ theorem Ready.outer_all {rs : List (Word × Nat)} (h : Ready j w m) (top : k < w
     · exact inside.outside far
   · obtain rfl := List.mem_singleton.mp mem
     exact far
+
+/-- The same for the words that the loop may change. -/
+theorem Ready.outer_all {rs : List (Word × Nat)} (h : Ready j w m) (top : k < w.a.top)
+    (writes : Changes [(w.a.sp, k)] m heap) (s : GoSpent j.H w.a.sp rs cost heap out)
+    (rest : ∀ r ∈ rs, r ∈ outerWords j w ∨ Inside r (w.a.sp, k)) :
+    GoSpent j.H (w.a.sp + word k) (outerWords j w) cost m out := h.outer_any top writes s rest
 
 /-- The same for the words that the loop changes. -/
 theorem Ready.outer (h : Ready j w m) (low : 16 ≤ k) (top : k < w.a.top)

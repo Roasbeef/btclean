@@ -38,8 +38,8 @@ structure WitnessArguments (p : Permissions) (I : Word → Prop) (m : Memory) (r
     (word items.length) (word room)
   /-- Its items. -/
   witness : Witnessed p I m wit items
-  /-- They fit the main stack. -/
-  few : items.length ≤ 1000
+  /-- btcd reads at most 4,000,000 items from the network. -/
+  small : items.length < 2 ^ 29
   /-- It is the witness of the Script rule. -/
   same : ctx.tx.inputWitness ctx.index = (items.map Item.bytes).reverse
   /-- The amount of the spent output. -/
@@ -93,21 +93,22 @@ theorem entry_same (ret : BuiltWith hash p live old fs vm pair main alt r m at_.
   have := at_.valid
   omega
 
-/-- The engine refers to the witness and to the bytes of the program. -/
-theorem witness_input (w : WitnessArguments p I m r ctx wit items room)
+/-- The engine refers to the witness and to the bytes of the program. The inputs `K` of Execute
+are any that cover them. -/
+theorem witness_input_in {K : Word → Prop} (w : WitnessArguments p I m r ctx wit items room)
     (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
       at_.cap s g o) (arrival : Arrival p H a (r 14) J vm pair main alt s.mem)
-    (wide : ∀ x, I x → J x)
+    (cover : Covers vm pair I K)
     (text : Span (Seen p I) prog program.length)
     (read : ∀ j (lt : j < program.length), m (prog + word j) = program[j].toBitVec)
     (some' : prog ≠ 0 ∧ program.length < 2 ^ 63) :
-    WitnessInput p vm ctx.index prog program wit items room (taken vm pair J) s.mem := by
-  have spend := h.spending ret arrival wide
+    WitnessHeld p vm ctx.index prog program wit items room K s.mem := by
+  have spend := h.spending_in ret arrival cover
   have at₀ := h.body.2
-  have grown : ∀ x, I x → taken vm pair J x ∧ s.mem x = m x := fun x mem =>
-    ⟨.inl (wide x mem), h.same ret x mem⟩
+  have grown : ∀ x, I x → K x ∧ s.mem x = m x := fun x mem =>
+    ⟨cover.old x mem, h.same ret x mem⟩
   have byte (x : Word) (seen : Seen p I x) : s.mem x = m x := h.same ret x seen.2
-  have more : ∀ x, Seen p I x → Seen p (taken vm pair J) x := fun x s => ⟨s.1, .inl (wide x s.2)⟩
+  have more : ∀ x, Seen p I x → Seen p K x := fun x s => ⟨s.1, cover.old x s.2⟩
   have lt : i < Spend.TxRead.count m (r 7 + 8) := by
     have fits := at_.fits
     have valid := at_.valid
@@ -121,35 +122,31 @@ theorem witness_input (w : WitnessArguments p I m r ctx wit items room)
   have own := spend.own.field 0 8 (by decide)
   rw [show vm + 72 + BitVec.ofNat 64 0 = vm + 72 from BitVec.add_zero _] at own
   rw [at₀] at record
-  refine ⟨spend.tx, spend.lined, ⟨own, spend.index⟩, ?_, w.witness.kept grown, w.few,
+  refine ⟨spend.tx, spend.lined, ⟨own, spend.index⟩, ?_, w.witness.kept grown, w.small,
     ⟨text.mono more, fun j lt => (byte _ (text.2 j lt)).trans (read j lt)⟩, some'⟩
   rw [row]
   exact ⟨(read_kept byte (record.field 0 8 (by decide))).trans w.slice.1,
     (read_kept byte (record.field 8 8 (by decide))).trans w.slice.2.1,
     (read_kept byte (record.field 16 8 (by decide))).trans w.slice.2.2⟩
 
-/-- The engine holds the amount and the hashes. -/
-theorem witness_given (w : WitnessArguments p I m r ctx wit items room)
+/-- The engine holds the amount and the hashes. The inputs `K` of Execute are any that cover
+them. -/
+theorem witness_given_in {K : Word → Prop} (w : WitnessArguments p I m r ctx wit items room)
     (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
       at_.cap s g o) (arrival : Arrival p H a (r 14) J vm pair main alt s.mem)
-    (wide : ∀ x, I x → J x) :
-    WitnessGiven p ctx vm (taken vm pair J) s.mem := by
+    (cover : Covers vm pair I K) : WitnessGiven p ctx vm K s.mem := by
   obtain ⟨cache, amount⟩ := ret.cached
-  have fixed (off n : Nat) (fits : off + n ≤ 440) {r' : Word × Nat} (mem : r' ∈ fixedWords vm)
-      (inner : ∀ j < n, Hits r' (vm + word (off + j))) :
-      Span (Seen p (taken vm pair J)) (vm + word off) n :=
+  have fixed (off n : Nat) (fits : off + n ≤ 440)
+      (inner : ∀ j < n, K (vm + word off + word j)) : Span (Seen p K) (vm + word off) n :=
     ⟨(arrival.engine.read.field off n fits).1, fun j hj =>
-      ⟨(arrival.engine.read.field off n fits).2 j hj, .inr (.inr ⟨r', mem, by
-        have := inner j hj
-        rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc] at this⟩)⟩⟩
-  refine ⟨⟨fixed 416 8 (by decide) (r' := (vm + 416, 8)) (by simp [fixedWords]) fun j lt => ?_,
-    fixed 96 8 (by decide) (r' := (vm, 128)) (.head _) fun j lt => hits_offset (by omega)⟩,
+      ⟨(arrival.engine.read.field off n fits).2 j hj, inner j hj⟩⟩
+  refine ⟨⟨fixed 416 8 (by decide) fun j lt => cover.cache _ (hits_offset lt),
+    fixed 96 8 (by decide) fun j lt => cover.first _ ?_⟩,
     amount ▸ w.amount, cache ▸ w.present, ?_⟩
-  · have := hits_offset (a := vm + 416) (n := 8) (i := j) lt
-    rwa [BitVec.add_assoc, show (416 : Word) = BitVec.ofNat 64 416 from rfl,
-      ← BitVec.ofNat_add] at this
+  · have := hits_offset (a := vm) (n := 128) (i := 96 + j) (by omega)
+    rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc] at this
   · rw [cache]
-    exact w.hashes.now (fun x s => ⟨s.1, .inl (wide x s.2)⟩) fun x seen => h.same ret x seen.2
+    exact w.hashes.now (fun x s => ⟨s.1, cover.old x s.2⟩) fun x seen => h.same ret x seen.2
 
 /-- When Execute starts, the engine holds the program and the witness, and the list of
 scripts can grow. -/
@@ -161,7 +158,7 @@ theorem program_at {j : Job} {spare : Nat} (w : WitnessArguments p I m r ctx wit
     (read : ∀ j (lt : j < program.length), m (prog + word j) = program[j].toBitVec)
     (some' : prog ≠ 0 ∧ program.length < 2 ^ 63) (at₀ : j.p = p)
     (at₁ : j.pl.vm = vm ∧ j.pl.table = pair ∧ j.pl.count = 2) :
-    ProgramAt j (opening a r vm pair J spare) ctx.index prog program wit items room 2
+    ProgramHeld j (opening a r vm pair J spare) ctx.index prog program wit items room 2
       (invoke s ra).mem := by
   obtain ⟨v, table, two⟩ := at₁
   have top : s.regs 4 = old + 208 := by
@@ -180,7 +177,7 @@ theorem program_at {j : Job} {spare : Nat} (w : WitnessArguments p I m r ctx wit
   have high := arrival.list.read.1
   refine ⟨?_, ?_, ?_⟩
   · rw [at₀, v]
-    exact (h.witness_input w ret arrival wide text read some').steady fun x mem =>
+    exact (h.witness_input_in w ret arrival (taken_covers wide) text read some').steady fun x mem =>
       ⟨mem, still x mem⟩
   · rw [v]
     exact ⟨(word' 392 (by decide)).trans ptr, (word' 400 (by decide)).trans len,

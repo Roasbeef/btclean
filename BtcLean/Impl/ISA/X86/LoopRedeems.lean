@@ -60,20 +60,21 @@ structure RedeemNeeds (j : Job) (lib : Library) (d e k fee c : Nat) (S : Scripts
 
 variable {j : Job} {lib : Library} {w : Turn} {link q : Word} {s u : State}
   {items : List Item} {d e k fee c spare : Nat} {S : Scripts}
-  {F : (Word → Prop) → Memory → Prop} {Good : List (List UInt8) → Prop}
+  {ex : List (Word × Nat)} {F : Word → (Word → Prop) → Memory → Prop}
+  {Good : List (List UInt8) → Prop}
   {Rule : List UInt8 → List (List UInt8) → Prop}
 
 /-- A redeem script without a witness program is the last script. -/
 theorem plain_ends (N : RedeemNeeds j lib d e k fee c S) :
-    Ending j lib S (2 * j.H.charge 24) (fun _ m => readLE m (j.pl.vm + 392) 8 = 0) (fun _ => True)
-      (RunsAlone j.ctx) where
-  steady fits I J m heap plain _ last := by
+    Ending j lib S [] (2 * j.H.charge 24) (fun _ _ m => readLE m (j.pl.vm + 392) 8 = 0)
+    (fun _ => True) (RunsAlone j.ctx) where
+  steady fits g I J m heap plain _ last := by
     have := read_part last (show (j.pl.vm + 384).toNat + 48 ≤ 2 ^ 64 by
       rw [BitVec.toNat_add, show (384 : Word).toNat = 384 by decide]
       omega) (off := 8) (k := 8) (by decide)
     rw [BitVec.add_assoc] at this
     exact this.trans plain
-  quiet _ _ plain := .inl plain
+  quiet _ _ _ plain := .inl plain
   parses _ _ := parses_accepted
   exits {w link new x rest m t} _ small valid top canonical plain h := by
     have T := N.turn.script 1
@@ -118,9 +119,9 @@ theorem plain_ends (N : RedeemNeeds j lib d e k fee c S) :
 /-- After an output script that accepted the stack, the engine runs the redeem
 script. -/
 theorem redeem_script {x : Item} {rest : List Item} {v : PayToHash.View}
-    (N : RedeemNeeds j lib d e k fee c S) (E : Ending j lib S spare F Good Rule)
+    (N : RedeemNeeds j lib d e k fee c S) (E : Ending j lib S ex spare F Good Rule)
     (top : 64 ≤ w.a.top) (canonical : link.toNat < 2 ^ 47) (closed : w.st.conditions = [])
-    (facts : F w.I s.mem) (good : Good (x.bytes :: rest.map Item.bytes))
+    (facts : F w.g w.I s.mem) (good : Good (x.bytes :: rest.map Item.bytes))
     (rich : 520 * j.fee + spare + j.H.charge 96 + 3 * j.H.charge 24 ≤ w.spare)
     (hold : Holding link j.pl.vm w.a.sp s.mem)
     (M : Middle (j.script S 1) w (btcdAMD64ExecuteLoopBase + word 31)
@@ -129,7 +130,7 @@ theorem redeem_script {x : Item} {rest : List Item} {v : PayToHash.View}
     (index : v.index = 2 ∧ v.ordinal = 0 ∧ v.counted = 0) (few : v.items ≤ 1000)
     (run : Runs (btcdAMD64EngineStepBase + word 655) (w.a.sp - word 248) w.g u)
     (r0 : u.regs 0 = 0) :
-    Served j.p lib (Over (j.script S 1) w link [] (Rule x.bytes (rest.map Item.bytes)) s.mem)
+    Served j.p lib (Over (j.script S 1) w link ex (Rule x.bytes (rest.map Item.bytes)) s.mem)
       u := by
   have enough : _ + w.spare ≤ j.H.room s.mem := M.ready.enough
   have grown : j.H.room s.mem ≤ j.H.room u.mem + 2 * j.H.charge 24 := M.spent.grown.room
@@ -150,7 +151,8 @@ theorem redeem_script {x : Item} {rest : List Item} {v : PayToHash.View}
       copies⟩ => ?_
   change Served j.p lib _ t1
   refine (selects T M1 ⟨rfl, rfl, index.1, index.2.1, index.2.2, rfl, rfl⟩ made even header rows
-    copies valid closed ((E.quiet _ _ facts).imp_right fun all => all.2 _ good _ (.head _)) top hold
+    copies valid closed ((E.quiet _ _ _ facts).imp_right fun all => all.2 _ good _ (.head _)) top
+      hold
     (spare := spare) (by
       change 2 * j.H.charge 24 + (j.H.charge 96 + j.H.charge 24) +
         (x.bytes.length * j.fee + spare) ≤ j.H.room s.mem
@@ -158,14 +160,15 @@ theorem redeem_script {x : Item} {rest : List Item} {v : PayToHash.View}
   exact E.exits good short valid top canonical facts resumed
 
 /-- From the start of the output script the engine follows the rule. -/
-theorem redeem_over (N : RedeemNeeds j lib d e k fee c S) (E : Ending j lib S spare F Good Rule)
+theorem redeem_over (N : RedeemNeeds j lib d e k fee c S) (E : Ending j lib S ex spare F Good Rule)
     (top : 64 ≤ w.a.top) (canonical : link.toNat < 2 ^ 47)
     (start : w.pos = 0 ∧ w.st = .initial (items.map Item.bytes) 0)
     (rich : 520 * j.fee + spare + j.H.charge 96 + 3 * j.H.charge 24 ≤ w.spare)
-    (h : Round (j.script S 1) w link s) (facts : F w.I s.mem) (good : Good (items.map Item.bytes))
+    (h : Round (j.script S 1) w link s) (facts : F w.g w.I s.mem)
+    (good : Good (items.map Item.bytes))
     (limit : readLE s.mem (j.pl.vm + 144) 8 = 2)
     (saved : items ≠ [] → Saved j.p w.I s.mem j.pl.vm q items) :
-    Served j.p lib (Over (j.script S 1) w link []
+    Served j.p lib (Over (j.script S 1) w link ex
       (RedeemsBy Rule j.ctx (S 1).1 (items.map Item.bytes)) s.mem) s := by
   have T := N.turn.script 1
   have deep := N.deep

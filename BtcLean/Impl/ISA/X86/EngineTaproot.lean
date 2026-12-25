@@ -55,6 +55,8 @@ witness and the fetcher. The answer of the fetcher is at `out`. -/
 structure TaprootArguments (p : Permissions) (I : Word → Prop) (m : Memory) (r : Nat → Word)
     (ctx : SpendContext) (out : Word) (items : List Item) (key : List UInt8) (most : Nat) :
     Prop where
+  /-- They fit the main stack. -/
+  few : items.length ≤ 1000
   /-- Every item of the witness with bytes has an address. -/
   present : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0
   /-- The services accept a message with one item, and no item has 2^31 bytes. -/
@@ -105,7 +107,7 @@ theorem EngineBase.taproot {room more : Nat} {ctx : SpendContext}
     (F : Fetcher p live I respond H a more m r f old fs false at_.script 0 at_.cap n rows row itab
       obj method out) (enough : room ≤ more)
     (w : WitnessArguments p I m r ctx wit items wcap)
-    (present : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0) :
+    (few : items.length ≤ 1000) (present : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0) :
     TapCaller p live I respond H a room m r f old fs ra n rows row itab obj method out wit items
       wcap key at_ flags ctx where
   toEngineBase := h
@@ -117,7 +119,7 @@ theorem EngineBase.taproot {room more : Nat} {ctx : SpendContext}
   outputs := F.outputs.gives
   slice := h.body.2 ▸ w.slice
   held := w.witness
-  few := w.few
+  few := few
   hashes := w.present
   later := fun _ _ _ _ _ _ ret =>
     (F.later _ _ _ _ _ _ _ ret.lookedUp).imp_right enough.trans
@@ -205,7 +207,7 @@ theorem EngineBase.taproot_spends {room : Nat}
         (word ([] : List UInt8).length) at_.cap s g ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨n, rows, row, itab, obj, method, out, call, extra, most, F', g, args, rich⟩ := t
-  have c := h.taproot active size some_ F' enough w args.present
+  have c := h.taproot active size some_ F' enough w args.few args.present
   obtain ⟨vm, pair, main, alt, q, s, ret, run⟩ := g.spends c args rich selected coined ordered left
     right w.same
   exact ⟨vm, pair, main, alt, s, _, .inr ⟨_, _, _, _, _, _, _, rfl, ret.lookedUp⟩, run⟩

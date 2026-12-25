@@ -13,7 +13,7 @@ import BtcLean.Impl.ISA.X86.LoopWhole
 
 namespace BtcLean.Impl.ISA.X86.Loop
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.Btcd.RiscV (DisjointRead Memory Word readLE)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -60,6 +60,13 @@ theorem Over.congr (h : Over j w link ex good m t) (eq : good ↔ same) :
     Over j w link ex same m t :=
   ⟨h.run, h.verdict.trans eq, h.spent⟩
 
+/-- The same with more ranges. -/
+theorem Over.more {qs : List (Word × Nat)} (h : Over j w link ex good m t)
+    (sub : ∀ r ∈ ex, r ∈ qs) : Over j w link qs good m t := by
+  obtain ⟨cost, spent⟩ := h.spent
+  exact ⟨h.run, h.verdict, cost, spent.wider (fun r mem => List.mem_append.mpr
+    ((List.mem_append.mp mem).imp_left (sub r))) le_rfl⟩
+
 /-- The same with the changes before. -/
 theorem Over.after (h : Over j w link ex good heap t)
     (first : GoSpent j.H w.a.sp (ex ++ stretchWords j w) cost m heap) :
@@ -87,14 +94,23 @@ theorem Over.back (h : Over j w' link ex good m t)
     le_rfl)
     (by rw [sameA]; exact fun _ => id) spent
 
+/-- The loop may change the ranges `ex` of the engine besides its own words. The code of Execute
+and the other premises do not need them. -/
+def Spared (j : Job) (ex : List (Word × Nat)) : Prop :=
+  (∀ r ∈ ex, Inside r (j.pl.vm, 440)) ∧
+    ∀ I m, j.extra I m → ∃ K, j.extra K m ∧ ∀ x, K x → I x ∧ Outside ex x
+
+/-- No range is always fine. -/
+theorem Spared.none : Spared j [] := ⟨nofun, fun I _ facts => ⟨I, facts, fun _ mem => ⟨mem, nofun⟩⟩⟩
+
 /-- Execute calls the loop and returns its verdict. -/
 theorem execute_over (T : TurnCode j lib d)
     (own : ∀ I m, j.extra I m → Linked j.p I m (btcdAMD64ExecuteBase, btcdAMD64Execute))
     (version : ∀ I m, j.extra I m → readLE m (j.pl.vm + 80) 2 = 0) (top : 64 ≤ w.a.top)
-    (h : Called j w link s)
+    (h : Called j w link s) (spared : Spared j ex)
     (go : ∀ u, Round j w (btcdAMD64ExecuteBase + word 48) u →
       (∀ x, w.a.Off x → u.mem x = s.mem x) →
-      Served j.p lib (Over j w (btcdAMD64ExecuteBase + word 48) [] good u.mem) u) :
+      Served j.p lib (Over j w (btcdAMD64ExecuteBase + word 48) ex good u.mem) u) :
     Served j.p lib (Returned j w link good s) s := by
   have first := h.ready
   have user := (T.clear _ _ first.extra).needs.slices.user
@@ -106,10 +122,28 @@ theorem execute_over (T : TurnCode j lib d)
   refine (go u round away).bind fun t L => ?_
   change Served j.p lib _ t
   obtain ⟨cost, spent⟩ := L.spent
-  obtain ⟨same, frame⟩ := loop_kept ready (by omega) spent
+  obtain ⟨K, extra, sub⟩ := spared.2 _ _ ready.extra
+  have off : RV64.Span w.a.Off j.pl.vm 440 := ready.holds.engine_off ready.frame
+  have same : ∀ x, K x → t.mem x = u.mem x := fun x mem => by
+    refine spent.kept x (ready.frame.safe x (sub x mem).1) fun r one => ?_
+    rcases List.mem_append.mp one with one | one
+    · exact (sub x mem).2 r one
+    rcases List.mem_cons.mp one with rfl | one
+    · exact ready.frame.held.off_base (ready.frame.off x (sub x mem).1) (by omega)
+    rcases List.mem_append.mp one with one | one
+    · rcases List.mem_cons.mp one with rfl | one
+      · exact ready.frame.held.off_high (ready.frame.off x (sub x mem).1) (by omega)
+      · exact (ready.holds.still r one).apart x (sub x mem).1
+    · exact (ready.holds.owned r one).apart x (sub x mem).1
   have link1 : readLE t.mem (w.a.sp + word 56) 8 = link := by
     refine (spent.read (ready.frame.slot (off := 56) (k := 8) (by omega)) fun r mem => ?_).trans
       saved
+    rcases List.mem_append.mp mem with mem | mem
+    · obtain ⟨o, eq, fits⟩ := spared.1 r mem
+      have inner : RV64.Span w.a.Off r.1 r.2 := eq ▸ off.field o r.2 fits
+      have apart : DisjointRead (w.a.sp + word 56) 8 r.1 r.2 :=
+        ready.frame.held.apart inner (by omega)
+      exact apart.flip
     rcases List.mem_cons.mp mem with rfl | mem
     · have := ready.frame.clear (l := 0) (n := 24) (off := 56) (k := 8) (by omega) (by omega)
         (by omega)
@@ -119,7 +153,8 @@ theorem execute_over (T : TurnCode j lib d)
       · exact ready.frame.clear (by omega) (by omega) (by omega)
       · exact ((ready.holds.still r mem).frame ready.frame (by omega)).flip
     · exact ((ready.holds.owned r mem).frame ready.frame (by omega)).flip
-  exact Served.block (returns user h.canonical own first top writes ready link1 same frame L.run
-    L.verdict ⟨cost, spent⟩) fun _ done => .done done
+  exact Served.block (returns user h.canonical (own _ _ (j.steady _ _ _ _ extra fun x mem =>
+    ⟨mem, same x mem⟩)) first top writes link1 L.run L.verdict spared.1 ⟨cost, spent⟩)
+    fun _ done => .done done
 
 end BtcLean.Impl.ISA.X86.Loop

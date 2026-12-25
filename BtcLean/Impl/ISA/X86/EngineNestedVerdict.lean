@@ -8,7 +8,8 @@ import BtcLean.Impl.ISA.X86.LoopNestedRun
 
   The caller calls NewEngine and then Execute. The input script is the canonical push of the
   redeem script, and NewEngine refuses every other input script for such a redeem script. The
-  witness script can be any script. The witness has at most 1,000 items.
+  witness script can be any script. The witness can have any number of items, but the script starts
+  with at most 1,000 items.
 
   Checked claims:
   * For every spend of a P2SH output with a redeem script that is a version-zero witness
@@ -25,8 +26,8 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
-open BtcLean.Impl.ISA.X86.Loop (Fees ProgramInputs execute_nested_accepts nestedBudget
-  programJob)
+open BtcLean.Impl.ISA.X86.Loop (Fees ProgramInputs execute_nested_accepts headless nestedBudget
+  program_headless programJob)
 open BtcLean.Script
 open BtcLean.Serialize
 
@@ -37,16 +38,19 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {J : Word → Prop} {vm pair main alt cap : Word} {s : State} {o : Word × Word}
   {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin}
 
-/-- For a spend of a P2SH output with a version-zero witness program as its redeem script and at
-most 1,000 witness items, Execute agrees with the full Script check on every engine that NewEngine
-returns. -/
+/-- For a spend of a P2SH output with a version-zero witness program as its redeem script, Execute
+agrees with the full Script check on every engine that NewEngine returns. If the program starts a
+script, then this script has at most 1,000 items on its stack. -/
 theorem EngineBase.nested_runs
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
-    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) (rich : nestedBudget H F c ≤ spare)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
+    (small : ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000)
+    (rich : nestedBudget H F c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
@@ -60,17 +64,18 @@ theorem EngineBase.nested_runs
   have A := h.nested_at (spare := spare) (ra := ra)
     (j := (programJob p H flags ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩
       (given sig pk at_.script at_.cap r) F (need + 248) 1).script
-        (given sig pk at_.script at_.cap r) 0) w ret arrival wide only found rfl
-    ⟨rfl, rfl, rfl⟩
+        (given sig pk at_.script at_.cap r) 0) w long small ret arrival wide only found ⟨rfl, rfl⟩
+    ⟨rfl, rfl, rfl⟩ (program_headless (H := H) (flags := flags) (fee := F)
+      (need := need + 248) (mark := 1))
   have ready := h.nested_called (fee := F) (need := need + 248) (spare := spare)
     (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r) J heap 1) only found
-    ret arrival wide
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r) (headless vm J) heap
+        1) only found ret arrival wide
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
     (by have := h.short.1; have := Nat.mul_le_mul_right F this; omega)
     (h.witness_facts g.image more w ret arrival wide
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
-    (steady := fun _ _ _ _ h same => h.steady same)
+    (steady := fun _ _ _ _ h same => h.thin same)
   refine (execute_nested_accepts (base := base) (F := F) (need := need) (c := c)
     (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
     (w := opening a r vm pair J spare) g.runtime more.calls more.wires more.sums rfl rfl ?_
@@ -79,13 +84,13 @@ theorem EngineBase.nested_runs
       h.judged done.run done.verdict
   refine fun version pl' script _ at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl
     le_rfl
-  have := h.inputs.spend.body
+  have := h.whole.inputs.spend.body
   rw [← at₁] at this
   exact this.symm
 
-/-- For every spend of a P2SH output with a version-zero witness program as its redeem script and
-at most 1,000 witness items, NewEngine returns an engine, and Execute agrees with the full Script
-check. -/
+/-- For every spend of a P2SH output with a version-zero witness program as its redeem script,
+NewEngine returns an engine, and Execute agrees with the full Script check. If the program starts a
+script, then this script has at most 1,000 items on its stack. -/
 theorem EngineCaller.nested_spends
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
     (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
@@ -95,7 +100,10 @@ theorem EngineCaller.nested_spends
     (code : PushCode p live m old) (deep : RedeemStack p live respond m r f old fs)
     (arguments : FetchArguments m r old)
     (answers : PushRuntime p live respond old fs r f m (at_.script + 1) redeem.length)
-    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) (rich : nestedBudget H F c ≤ spare)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
+    (small : ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000)
+    (rich : nestedBudget H F c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
@@ -110,7 +118,7 @@ theorem EngineCaller.nested_spends
     code arguments answers
   have marked : (flags.p2sh && isPayToScriptHash pk) = true := by rw [p2sh, lock]; rfl
   obtain ⟨arrival, enough⟩ := h.later vm pair main alt s _ (marked.symm ▸ ret)
-  exact ⟨vm, pair, main, alt, s, cap, ret, h.nested_runs g more w copy rich ordered selected spent
-    left right only lock found active ret.done arrival (fun _ h => h) enough⟩
+  exact ⟨vm, pair, main, alt, s, cap, ret, h.nested_runs g more w copy long small rich ordered
+    selected spent left right only lock found active ret.done arrival (fun _ h => h) enough⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine

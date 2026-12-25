@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.LoopHeadless
 import BtcLean.Impl.ISA.X86.LoopProgramImage
 import BtcLean.Impl.ISA.X86.LoopRedeemJob
 import BtcLean.Impl.ISA.X86.LoopWitnessGiven
@@ -7,6 +8,7 @@ import BtcLean.Impl.ISA.X86.LoopWitnessGiven
 
   Checked claims:
   * These facts depend only on the inputs, so the loop can carry them.
+  * They do not need the header of the main stack.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Loop
@@ -42,17 +44,38 @@ theorem ProgramInputs.steady {p : Permissions} {ctx : SpendContext} {pl : Place}
   verify := h.verify.steady same
   given := h.given.steady same
 
+/-- The facts without the header of the main stack hold for all inputs. -/
+theorem ProgramInputs.whole {p : Permissions} {ctx : SpendContext} {pl : Place} {S : Scripts}
+    {vm : Word} {I : Word → Prop} {m : Memory} {mark : Word}
+    (h : ProgramInputs p ctx pl S (headless vm I) m mark) : ProgramInputs p ctx pl S I m mark :=
+  h.steady fun _ mem => ⟨mem.1, rfl⟩
+
+/-- The facts without the header depend only on the inputs outside it. -/
+theorem ProgramInputs.thin {p : Permissions} {ctx : SpendContext} {pl : Place} {S : Scripts}
+    {vm : Word} {I J : Word → Prop} {m heap : Memory} {mark : Word}
+    (h : ProgramInputs p ctx pl S (headless vm I) m mark) (same : ∀ x, I x → J x ∧ heap x = m x) :
+    ProgramInputs p ctx pl S (headless vm J) heap mark :=
+  h.steady fun x mem => ⟨⟨(same x mem.1).1, mem.2⟩, (same x mem.1).2⟩
+
 /-- The run of such a spend `ctx` with the script flags `flags`. One opcode may
-take `fee` bytes from the heap, and it needs `need` bytes of the stack. -/
+take `fee` bytes from the heap, and it needs `need` bytes of the stack. The facts do not need the
+header of the main stack, because a long witness changes it. -/
 def programJob (p : Permissions) (H : GoHeap) (flags : Script.Flags) (ctx : SpendContext)
     (pl : Place) (S : Scripts) (fee need : Nat) (mark : Word := 0) : Job where
   p := p
   H := H
   ctx := ⟨flags, .base, ctx.signatureChecker none none, []⟩
   pl := pl
-  extra I m := ProgramInputs p ctx pl S I m mark
-  steady _ _ _ _ h same := h.steady same
+  extra I m := ProgramInputs p ctx pl S (headless pl.vm I) m mark
+  steady _ _ _ _ h same := h.thin same
   fee := fee
   need := need
+
+/-- Execute may leave the header of the main stack changed. -/
+theorem program_headless {p : Permissions} {H : GoHeap} {flags : Script.Flags}
+    {ctx : SpendContext} {pl : Place} {S : Scripts} {fee need : Nat} {mark : Word}
+    (I : Word → Prop) (m : Memory) (h : (programJob p H flags ctx pl S fee need mark).extra I m) :
+    (programJob p H flags ctx pl S fee need mark).extra (headless pl.vm I) m :=
+  ProgramInputs.steady h fun x mem => ⟨headless_twice x mem, rfl⟩
 
 end BtcLean.Impl.ISA.X86.Loop

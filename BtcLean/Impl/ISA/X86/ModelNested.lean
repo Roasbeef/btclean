@@ -84,7 +84,7 @@ theorem nested_program {j : Job} (l : Fits body i input (pushEncoding redeem) pk
   have long : sig.length = program.length + 3 := by rw [shape]; rfl
   have e := nested_wired (base := laden body i input pk items sig) (flags := flags) (i := i)
     (left := sig.length) (right := pk.length) (amount := amount)
-  have code := (e.listed l r 0 (by decide)).code
+  have code := (e.filed l r 0 (by decide)).code
   change Span _ 0xc000 sig.length ∧ ∀ k (h : k < sig.length),
     nestedBoard body i input sig pk items flags amount (0xc000 + word k) = sig[k].toBitVec
     at code

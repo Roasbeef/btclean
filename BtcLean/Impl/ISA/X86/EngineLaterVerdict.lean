@@ -78,8 +78,8 @@ theorem EngineBase.later_at
     Spend.TxRead.Spans.keep (P := a.Off) (h.call_off arrival top)
       (arrival.engine.off.field off 8 fits)
   obtain ⟨version, ptr, len, -⟩ := ret.words
-  have full := (h.witness_input w ret arrival wide text read some').steady fun x mem =>
-    ⟨mem, still x mem⟩
+  have full := (h.witness_input_in w ret arrival (taken_covers wide) text read some').steady
+    fun x mem => ⟨mem, still x mem⟩
   exact ⟨⟨⟨full.tx, full.lined, full.index, full.slice⟩, ⟨(word' 392 (by decide)).trans ptr,
     (word' 400 (by decide)).trans len, (word' 384 (by decide)).trans version⟩, some'.1,
     text.mono fun _ seen => ⟨seen.1, .inl (wide _ seen.2)⟩⟩, (word' 144 (by decide)).trans
@@ -107,13 +107,13 @@ theorem EngineBase.later_runs
   obtain ⟨⟨text, read⟩, some'⟩ := h.native_text found
   have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
     (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given [] pk at_.script at_.cap r) J heap) found ret
-    arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given [] pk at_.script at_.cap r) (headless vm J) heap)
+    found ret arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
     g.deep
     (by have := h.short.2; have := Nat.mul_le_mul_right F this; omega)
     (h.witness_facts g.image more w ret arrival wide
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
-    (steady := fun _ _ _ _ h same => h.steady same)
+    (steady := fun _ _ _ _ h same => h.thin same)
   have starts : Unstarted flags ver program false := ⟨later, fun one size _ =>
     Bool.eq_false_iff.mpr fun on => other ⟨on, one, size⟩⟩
   refine (execute_later_accepts (base := base) (F := F) (need := need)
@@ -125,7 +125,7 @@ theorem EngineBase.later_runs
       h.judged done.run done.verdict
   refine fun version pl' script _ at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl
     le_rfl
-  have := h.inputs.spend.body
+  have := h.whole.inputs.spend.body
   rw [← at₁] at this
   exact this.symm
 
@@ -152,13 +152,13 @@ theorem EngineBase.later_nested_runs
   obtain ⟨⟨text, read⟩, some'⟩ := h.nested_text only found
   have ready := h.nested_called (fee := F) (need := need + 248) (spare := spare)
     (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r) J heap 1) only found
-    ret arrival wide
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r) (headless vm J) heap
+        1) only found ret arrival wide
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
     (by have := h.short.1; have := Nat.mul_le_mul_right F this; omega)
     (h.witness_facts g.image more w ret arrival wide
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
-    (steady := fun _ _ _ _ h same => h.steady same)
+    (steady := fun _ _ _ _ h same => h.thin same)
   obtain ⟨input, full⟩ := h.later_at (ra := ra) w ret arrival wide text read some'
   refine (execute_later_nested_accepts (base := base) (F := F) (need := need) (c := c)
     (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
@@ -172,7 +172,7 @@ theorem EngineBase.later_nested_runs
       omega) input full ready).mono fun t done => h.judged done.run done.verdict
   refine fun version pl' script _ at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl
     le_rfl
-  have := h.inputs.spend.body
+  have := h.whole.inputs.spend.body
   rw [← at₁] at this
   exact this.symm
 

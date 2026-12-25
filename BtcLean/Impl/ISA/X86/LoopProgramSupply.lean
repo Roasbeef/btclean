@@ -44,9 +44,10 @@ theorem program_steps {version : SigVersion} {script : List UInt8}
       ⟨flags, version, ctx.signatureChecker none none, script⟩ pl') lib f.stack :=
   steps_need (j := (programJob p H flags ctx pl S base need mark).next
       ⟨flags, version, ctx.signatureChecker none none, script⟩ pl')
-    (fun _ _ h => h.inputs.image) (fun _ _ h => vm ▸ h.inputs.spend) r user
+    (fun _ _ h => h.whole.inputs.image) (fun _ _ h => vm ▸ h.whole.inputs.spend) r user
     (P version pl' script ecdsa vm short) ecdsa
-    (fun _ => ⟨fun _ _ h => h.digest, fun _ _ h => vm ▸ h.given, wires, sums⟩) rfl list more
+    (fun _ => ⟨fun _ _ h => h.whole.digest, fun _ _ h => vm ▸ h.whole.given, wires, sums⟩) rfl list
+    more
 
 /-- The loop has everything it needs for the script that leaves the program. This is the output
 script, or it is the redeem script of a P2SH input. -/
@@ -70,10 +71,10 @@ theorem program_needs (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.st
     rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
     omega
   exact {
-    check := fun _ _ h => h.inputs.image.final r
+    check := fun _ _ h => h.whole.inputs.image.final r
     tools := fun _ _ h => {
-      image := h.image
-      code := h.verify.codes _ (by simp [programCodes])
+      image := h.whole.image
+      code := h.whole.verify.codes _ (by simp [programCodes])
       calls := {
         makes := (r.signing (fun _ => False) fun _ => 0).makes
         slices := (r.signing (fun _ => False) fun _ => 0).slices
@@ -82,11 +83,11 @@ theorem program_needs (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.st
         concats := r.joins
         grows := calls.scripts
         hashes := r.hash160 }
-      error := h.inputs.image.error r
-      needs := h.inputs.image.stack r
-      pay := h.verify.pay calls
+      error := h.whole.inputs.image.error r
+      needs := h.whole.inputs.image.stack r
+      pay := h.whole.verify.pay calls
       sha := r.sums
-      shaCode := h.verify.codes _ (by simp [programCodes]) }
+      shaCode := h.whole.verify.codes _ (by simp [programCodes]) }
     prices := {
       script := by
         have := small 3 (by decide)
@@ -101,7 +102,7 @@ theorem program_needs (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.st
       change 232 + f.stack ≤ need + 248 ∧ 744 + f.stack ≤ need + 248 ∧
         392 + f.stack ≤ need + 248
       omega
-    place := ⟨mark, place, fun _ _ h => vm ▸ h.inputs.spend.mark⟩
+    place := ⟨mark, place, fun _ _ h => vm ▸ h.whole.inputs.spend.mark⟩
     steps := fun table text room script lined short =>
       program_steps (version := .witnessV0) r wires sums user P more nofun vm short
         ⟨by have := place.last.2; change pl'.count + 1 < 2 ^ 63; omega, even _ _ lined⟩ }
@@ -110,14 +111,14 @@ theorem program_needs (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.st
 theorem program_turns (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
     (deep : 2200 + f.stack ≤ need) (parsed : ∀ k < 2, Spend.Parses (S k).1) :
     TurnNeeds (programJob p H flags ctx pl S F (need + 248) mark) lib f.stack S where
-  code _ _ h := h.inputs.image.step
-  loop _ _ h := h.inputs.image.text (by simp [loopTexts])
-  clear _ _ h := h.inputs.image.clear r
-  error _ _ h := h.inputs.image.error r
+  code _ _ h := h.whole.inputs.image.step
+  loop _ _ h := h.whole.inputs.image.text (by simp [loopTexts])
+  clear _ _ h := h.whole.inputs.image.clear r
+  error _ _ h := h.whole.inputs.image.error r
   deep := by change 208 + f.stack ≤ need + 248 ∧ 272 ≤ need + 248; omega
   few := by change pl.count < 2 ^ 61; omega
-  version _ _ h := h.inputs.spend.version
-  entry _ _ h := h.inputs.entry
+  version _ _ h := h.whole.inputs.spend.version
+  entry _ _ h := h.whole.inputs.entry
   parsed := two ▸ parsed
   base := ⟨rfl, tap⟩
 

@@ -29,7 +29,8 @@ structure Returned (j : Job) (w : Turn) (link : Word) (good : Prop) (s t : State
   /-- The verdict. -/
   verdict : t.regs 0 = 0 ↔ good
   /-- The changes. -/
-  spent : ∃ cost, GoSpent j.H (w.a.sp + word 56) (outerWords j w) cost s.mem t.mem
+  spent : ∃ cost, GoSpent j.H (w.a.sp + word 56) ((j.pl.vm, 440) :: outerWords j w) cost
+    s.mem t.mem
 
 variable {j : Job} {lib : Library} {w : Turn} {link : Word} {S : Scripts} {i d : Nat} {s u : State}
 
@@ -54,33 +55,42 @@ theorem loop_kept {m heap : Memory} {cost : Nat} (h : Ready j w m) (top : 24 ≤
     · exact (h.holds.owned r one).apart x mem
   exact ⟨fun x mem => s.kept x (h.frame.safe x mem) (spare x mem), (s.frame h.frame spare).rebase⟩
 
-/-- Execute returns what the loop returned. -/
-theorem returns {t : State} {good : Prop} (user : Canonical j.p) (canonical : link.toNat < 2 ^ 47)
-    (own : ∀ I m, j.extra I m → Linked j.p I m (btcdAMD64ExecuteBase, btcdAMD64Execute))
+/-- Execute returns what the loop returned. The loop may also have changed the ranges `ex` of the
+engine. -/
+theorem returns {J : Word → Prop} {t : State} {good : Prop} {ex : List (Word × Nat)}
+    (user : Canonical j.p) (canonical : link.toNat < 2 ^ 47)
+    (code : Linked j.p J t.mem (btcdAMD64ExecuteBase, btcdAMD64Execute))
     (first : Ready (j.under 256) w s.mem) (top : 64 ≤ w.a.top)
-    (writes : Changes [(w.a.sp, 56)] s.mem u.mem) (ready : Ready (j.under 256) w u.mem)
-    (saved : readLE t.mem (w.a.sp + word 56) 8 = link) (same : ∀ x, w.I x → t.mem x = u.mem x)
-    (frame : GoFrame j.p j.H w.a w.g w.I t.mem t.mem)
+    (writes : Changes [(w.a.sp, 56)] s.mem u.mem)
+    (saved : readLE t.mem (w.a.sp + word 56) 8 = link)
     (run : Runs (btcdAMD64ExecuteBase + word 48) (w.a.sp + word 40) w.g t)
     (verdict : t.regs 0 = 0 ↔ good)
-    (spent : ∃ cost, GoSpent j.H w.a.sp ((w.a.sp, 24) :: stretchWords j w) cost u.mem t.mem) :
+    (inside : ∀ r ∈ ex, Inside r (j.pl.vm, 440))
+    (spent : ∃ cost, GoSpent j.H w.a.sp (ex ++ (w.a.sp, 24) :: stretchWords j w) cost u.mem
+      t.mem) :
     CheckedArrives j.p t (Returned j w link good s) := by
   obtain ⟨cost, spent⟩ := spent
-  have code := own _ _ (j.steady _ _ _ t.mem ready.extra fun x mem => ⟨mem, same x mem⟩)
+  have held := first.frame.held
   have at_ (a b : Nat) : w.a.sp + word a + word b = w.a.sp + word (a + b) := by
     rw [word, word, word, BitVec.ofNat_add, BitVec.add_assoc]
   have back : readLE t.mem (w.a.sp + word 40 + word 16) 8 = link := by rw [at_]; exact saved
   refine arrives_mono (Wrapper.leaves code.2.2 code.1 run
-    (user.read (frame.held.high (off := 40) (n := 24) frame.held.read (by omega)))
+    (user.read (held.high (off := 40) (n := 24) held.read (by omega)))
     (by rwa [back])) fun v ⟨run1, value, mem⟩ => ⟨?_, by rw [value]; exact verdict, cost, ?_⟩
   · rwa [back, at_] at run1
   rw [mem]
-  refine first.outer_all (by omega) writes spent fun r mem => ?_
+  refine first.outer_any (rs := (j.pl.vm, 440) :: (w.a.sp, 24) :: stretchWords j w) (by omega)
+    writes (spent.mono fun r mem => ?_) fun r mem => ?_
+  · rcases List.mem_append.mp mem with mem | mem
+    · exact ⟨_, .head _, inside r mem⟩
+    · exact ⟨r, .tail _ mem, .refl r⟩
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact .inl (.head _)
   rcases List.mem_cons.mp mem with rfl | mem
   · exact .inr ⟨0, (BitVec.add_zero _).symm, show 0 + 24 ≤ 56 by decide⟩
   rcases List.mem_cons.mp mem with rfl | mem
   · exact .inr ⟨8, rfl, show 8 + 8 ≤ 56 by decide⟩
-  · exact .inl mem
+  · exact .inl (.tail _ mem)
 
 /-- The final check of a spend without a witness program, or with one of a later version. -/
 theorem rules_base {I : Word → Prop} {m heap : Memory} (e : Engine j.p I j.ctx j.pl m)
@@ -143,8 +153,9 @@ theorem execute_scripts {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (j.scrip
   · obtain ⟨same, frame⟩ := ready.stretch spent
     have link1 := (ready.stretch_word (off := 56) (n := 8) spent (.inr (by decide))
       (show 56 + 8 ≤ w.a.top by omega)).trans saved
-    refine Served.block (returns (j := j.script S i) user h.canonical own first top writes ready
-      link1 same frame run ?_ ⟨cost, spent.wider (fun _ mem => .tail _ mem) le_rfl⟩)
+    refine Served.block (returns (j := j.script S i) (ex := []) user h.canonical
+      (own _ _ (j.steady _ _ _ t.mem ready.extra fun x mem => ⟨mem, same x mem⟩)) first top writes
+      link1 run ?_ nofun ⟨cost, spent.wider (fun _ mem => .tail _ mem) le_rfl⟩)
       fun _ done => .done ⟨done.run, done.verdict, done.spent⟩
     rw [bad]
     exact iff_of_false err id
@@ -180,9 +191,10 @@ theorem execute_scripts {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (j.scrip
     rw [sameA] at one
     exact (one.trans (ready.stretch_word (off := 56) (n := 8) before (.inr (by decide))
       (show 56 + 8 ≤ w.a.top by omega))).trans saved
-  refine Served.block (returns (j := j.script S i) user h.canonical own first top writes ready
-    link1 same frame (by have := L.run; rwa [sameA, sameG] at this)
-    (good := Accepted (restResult j S i w)) ?_ ⟨_, total⟩)
+  refine Served.block (returns (j := j.script S i) (ex := []) user h.canonical
+    (own _ _ (j.steady _ _ _ v.mem ready.extra fun x mem => ⟨mem, same x mem⟩)) first top writes
+    link1 (by have := L.run; rwa [sameA, sameG] at this)
+    (good := Accepted (restResult j S i w)) ?_ nofun ⟨_, total⟩)
     fun _ done => .done ⟨done.run, done.verdict, done.spent⟩
   rw [good, ← F.top]
   exact L.verdict

@@ -131,6 +131,7 @@ theorem TapCaller.opened
           (field 16 (by decide)).trans h.slice.2.2⟩
       witness := h.held.kept same
       few := h.few
+      small := h.few.trans_lt (by decide)
       bytes := by
         have part := both.field 2 key.length (by rw [h.program])
         refine ⟨⟨part.1, fun j lt => ⟨?_, (same _ (part.2 j lt)).1⟩⟩, fun j lt => ?_⟩

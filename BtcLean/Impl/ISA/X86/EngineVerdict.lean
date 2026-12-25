@@ -73,6 +73,22 @@ theorem carry (ret : BuiltWith hash p live old fs vm pair main alt r m at_.scrip
     ∀ x, I x → taken vm pair J x ∧ s.mem x = m x :=
   fun x mem => ⟨.inl (wide x mem), h.same ret x mem⟩
 
+/-- The engine and its inputs hold the spend. The inputs `K` of Execute are any that cover it. -/
+theorem facts_in {K : Word → Prop} (image : LoopImage p I m)
+    (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
+      at_.cap s g o) (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem)
+    (cover : Loop.Covers vm pair I K) (pl : Place)
+    (at₁ : pl.vm = vm) (at₂ : pl.table = pair) (two : pl.count = 2) :
+    SpendInputs p ctx pl (given sig pk at_.script at_.cap r) K s.mem
+      (bif hash then 1 else 0) where
+  image := image.steady fun x mem => ⟨cover.old x mem, h.same ret x mem⟩
+  spend := by
+    rw [at₁]
+    exact h.spending_in ret arrival cover
+  entry k lt := by
+    rw [at₂]
+    exact h.listed_in ret arrival cover k (two ▸ lt)
+
 /-- The engine and its inputs hold the spend. -/
 theorem facts (image : LoopImage p I m)
     (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
@@ -80,14 +96,8 @@ theorem facts (image : LoopImage p I m)
     (wide : ∀ x, I x → J x) (pl : Place)
     (at₁ : pl.vm = vm) (at₂ : pl.table = pair) (two : pl.count = 2) :
     SpendInputs p ctx pl (given sig pk at_.script at_.cap r) (taken vm pair J) s.mem
-      (bif hash then 1 else 0) where
-  image := image.steady (h.carry ret wide)
-  spend := by
-    rw [at₁]
-    exact h.spending ret arrival wide
-  entry k lt := by
-    rw [at₂]
-    exact h.listed ret arrival wide k (two ▸ lt)
+      (bif hash then 1 else 0) :=
+  h.facts_in image ret arrival (Loop.taken_covers wide) pl at₁ at₂ two
 
 /-- Both scripts are short and parse. -/
 theorem given_good (k : Nat) :

@@ -58,10 +58,10 @@ theorem program_image_root (l : Fits body i input sig pk) :
 
 /-- All code and all constants are still in the memory with the witness and the engine. -/
 theorem native_images (l : Fits body i input sig pk) (r : Room ledge items) :
-    LoopImage permissions granted (ground E (laden body i input pk items sig)) ∧
-      PayToHash.Image permissions granted (ground E (laden body i input pk items sig)) ∧
-        WitnessImage permissions granted (ground E (laden body i input pk items sig)) ∧
-          ProgramImage permissions granted (ground E (laden body i input pk items sig)) :=
+    LoopImage permissions settled (ground E (laden body i input pk items sig)) ∧
+      PayToHash.Image permissions settled (ground E (laden body i input pk items sig)) ∧
+        WitnessImage permissions settled (ground E (laden body i input pk items sig)) ∧
+          ProgramImage permissions settled (ground E (laden body i input pk items sig)) :=
   have same : ∀ x, Rooted x → _ := fun _ h => rooted_native (E := E) r h
   ⟨(loop_image_root l).steady same, (first_image_root l).steady same,
     (witness_image_root l).steady same, (program_image_root l).steady same⟩

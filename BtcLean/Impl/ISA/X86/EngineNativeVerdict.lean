@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.EngineArguments
 import BtcLean.Impl.ISA.X86.EngineProgramCalled
+import BtcLean.Impl.ISA.X86.EngineProgramGiven
 import BtcLean.Impl.ISA.X86.EngineVerdict
 import BtcLean.Impl.ISA.X86.LoopNativeRun
 
@@ -7,7 +8,7 @@ import BtcLean.Impl.ISA.X86.LoopNativeRun
   # The verdict of btcd for P2WPKH and P2WSH outputs on x86-64
 
   The caller calls NewEngine and then Execute. The witness script of a P2WSH output can be any
-  script. The witness has at most 1,000 items.
+  script. The witness can have any number of items, but the script starts with at most 1,000 items.
 
   Checked claims:
   * For every spend of an output with a version-zero witness program and an empty input script,
@@ -25,7 +26,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
 open BtcLean.Impl.ISA.X86.Loop (Fees ProgramCalls ProgramImage ProgramInputs
-  execute_native_accepts programJob taken)
+  execute_native_accepts headless headless_covers programJob program_headless taken)
 open BtcLean.Script
 open BtcLean.Serialize
 
@@ -52,8 +53,8 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
   {items : List Item} {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin} {hash : Bool}
   {s : State} {g : Option ProgramWords} {o : Word × Word}
 
-/-- The engine and its inputs hold the spend, also for the witness rules. The mark of the engine
-is 1 for a P2SH output. -/
+/-- The engine and its inputs hold the spend, also for the witness rules. These facts do not need
+the header of the main stack. The mark of the engine is 1 for a P2SH output. -/
 theorem EngineBase.witness_facts
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
@@ -63,19 +64,23 @@ theorem EngineBase.witness_facts
       at_.cap s g o) (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem)
     (wide : ∀ x, I x → J x) (pl : Place) (at₁ : pl.vm = vm) (at₂ : pl.table = pair)
     (two : pl.count = 2) :
-    ProgramInputs p ctx pl (given sig pk at_.script at_.cap r) (taken vm pair J) s.mem
-      (bif hash then 1 else 0) where
-  inputs := h.facts image ret arrival wide pl at₁ at₂ two
-  image := more.image.steady (h.carry ret wide)
-  digest := more.digest.steady (h.carry ret wide)
-  verify := more.verify.steady (h.carry ret wide)
-  given := by
-    rw [at₁]
-    exact h.witness_given w ret arrival wide
+    ProgramInputs p ctx pl (given sig pk at_.script at_.cap r) (headless vm (taken vm pair J)) s.mem
+      (bif hash then 1 else 0) := by
+  have cover := headless_covers arrival (separate ret) wide
+  have kept : ∀ x, I x → headless vm (taken vm pair J) x ∧ s.mem x = m x := fun x mem =>
+    ⟨cover.old x mem, h.same ret x mem⟩
+  exact {
+    inputs := h.facts_in image ret arrival cover pl at₁ at₂ two
+    image := more.image.steady kept
+    digest := more.digest.steady kept
+    verify := more.verify.steady kept
+    given := by
+      rw [at₁]
+      exact h.witness_given_in w ret arrival cover }
 
-/-- For a spend of an output with a version-zero witness program, an empty input script and at most
-1,000 witness items, Execute agrees with the full Script check on every engine that NewEngine
-returns. -/
+/-- For a spend of an output with a version-zero witness program and an empty input script, Execute
+agrees with the full Script check on every engine that NewEngine returns. If the program starts a
+script, then this script has at most 1,000 items on its stack. -/
 theorem EngineBase.native_runs
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
@@ -83,6 +88,8 @@ theorem EngineBase.native_runs
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
+    (small : ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000)
     (rich : 10000 * F + 4 * H.charge 24 + WitnessStart.startCost H (2 * F) c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -106,20 +113,21 @@ theorem EngineBase.native_runs
     change ((r 0).toNat + 2) % 2 ^ 64 = 0 at this
     have size : pk.length = program.length + 2 := congrArg List.length shape
     omega
-  have A := h.program_at (spare := spare) (ra := ra) (cap := r 1 + -2)
+  have A := h.program_given (spare := spare) (ra := ra) (cap := r 1 + -2)
     (j := (programJob p H flags ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩
       (given [] pk at_.script at_.cap r) F (need + 248)).script
-        (given [] pk at_.script at_.cap r) 1) w ret arrival wide text read
-    ⟨away, by omega⟩ rfl ⟨rfl, rfl, rfl⟩
+        (given [] pk at_.script at_.cap r) 1) w long small ret arrival wide text read
+    ⟨away, by omega⟩ ⟨rfl, rfl⟩ ⟨rfl, rfl, rfl⟩
+    (program_headless (H := H) (flags := flags) (fee := F) (need := need + 248))
   have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
     (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given [] pk at_.script at_.cap r) J heap) found ret
-    arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given [] pk at_.script at_.cap r) (headless vm J) heap)
+    found ret arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
     g.deep
     (by have := h.short.2; have := Nat.mul_le_mul_right F this; omega)
     (h.witness_facts g.image more w ret arrival wide
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
-    (steady := fun _ _ _ _ h same => h.steady same)
+    (steady := fun _ _ _ _ h same => h.thin same)
   refine (execute_native_accepts (base := base) (F := F) (need := need) (c := c)
     (S := given [] pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
     (w := opening a r vm pair J spare) g.runtime more.calls more.wires more.sums rfl rfl ?_
@@ -127,13 +135,13 @@ theorem EngineBase.native_runs
     h.area.2 rich A ready).mono fun t done => h.judged done.run done.verdict
   refine fun version pl' script _ at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl
     le_rfl
-  have := h.inputs.spend.body
+  have := h.whole.inputs.spend.body
   rw [← at₁] at this
   exact this.symm
 
-/-- For every spend of an output with a version-zero witness program, an empty input script and
-at most 1,000 witness items, NewEngine returns an engine, and Execute agrees with the full
-Script check. -/
+/-- For every spend of an output with a version-zero witness program and an empty input script,
+NewEngine returns an engine, and Execute agrees with the full Script check. If the program starts a
+script, then this script has at most 1,000 items on its stack. -/
 theorem EngineCaller.native_spends
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
     (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (sig := [])
@@ -141,6 +149,8 @@ theorem EngineCaller.native_spends
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
     (arguments : FetchArguments m r old) (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
+    (small : ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000)
     (rich : 10000 * F + 4 * H.charge 24 + WitnessStart.startCost H (2 * F) c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -153,7 +163,7 @@ theorem EngineCaller.native_spends
   obtain ⟨vm, pair, main, alt, s, ret⟩ := h.returns_program found active present arguments
   obtain ⟨arrival, enough⟩ := h.later vm pair main alt s _ ((program_ordinary found).symm ▸
     (Bool.and_false _).symm ▸ ret)
-  exact ⟨vm, pair, main, alt, s, ret, h.native_runs g more w copy rich ordered selected spent left
-    right found active ret.done arrival (fun _ h => h) enough⟩
+  exact ⟨vm, pair, main, alt, s, ret, h.native_runs g more w copy long small rich ordered selected
+    spent left right found active ret.done arrival (fun _ h => h) enough⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine

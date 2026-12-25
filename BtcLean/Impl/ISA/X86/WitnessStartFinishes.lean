@@ -91,7 +91,7 @@ theorem finishes (site : c = short ∨ c = long) (image : Image p I start)
     (lined : v.list.toNat % 8 = 0) (free : Free p H ⟨sp, depth, layout.top⟩ I vm main v s.mem)
     (old : Span (Seen p I) v.list (24 * v.count))
     (witness : Witnessed p I s.mem wit items) (split : items = front ++ rest)
-    (less : front.length = c.less) (few : items.length ≤ 1000) (short : v.items ≤ 1000)
+    (less : front.length = c.less) (few : rest.length ≤ 1000) (short : v.items ≤ 1000)
     (rich : listCost H rest.length ≤ H.room s.mem) :
     Served p lib (fun t => Runs link (sp + word 392) g t ∧
       Stage p H layout (v.writes vm main) sp g depth I start s.mem [(384, 8, link)]

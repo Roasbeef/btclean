@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.LoopProgramGiven
 import BtcLean.Impl.ISA.X86.LoopProgramNeeds
 import BtcLean.Impl.ISA.X86.LoopWitnessExit
 
@@ -36,49 +37,57 @@ theorem rows_spare {v : WitnessTurn.View} (list : v.list = j.pl.table)
 
 /-- From the end of the script that leaves the program to the return of the loop. -/
 theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e turn pay copy)
-    (A : ProgramAt j w i prog program wit items room cap s.mem) (h : Ready (j.under 256) w s.mem)
-    (top : 64 ≤ w.a.top) (closed : w.st.conditions = [])
+    (A : ProgramGiven j lib w i prog program wit items room cap f copy s.mem)
+    (h : Ready (j.under 256) w s.mem) (top : 64 ≤ w.a.top) (closed : w.st.conditions = [])
     (canonical : link.toNat < 2 ^ 47) (rich : programBudget j pay copy ≤ w.spare)
     (run : Runs (btcdAMD64EngineStepBase + word 412) (w.a.sp - word 248) w.g s)
     (self : s.regs 0 = j.pl.vm)
     (keeps : Keeps (btcdAMD64ExecuteLoopBase + word 31) j.pl.vm w.a.sp s.mem)
     (hold : Holding link j.pl.vm w.a.sp s.mem) :
-    Served j.p lib (Over j w link (spareRows j.pl cap)
+    Served j.p lib (Over j w link ((j.pl.vm + 288, 24) :: spareRows j.pl cap)
       (ProgramRule j.ctx program (items.map Item.bytes).reverse w.st.stack) s.mem) s := by
   have deep := Q.deep
   have enough : w.spare ≤ j.H.room s.mem := by
     have : _ + w.spare ≤ j.H.room s.mem := h.enough
     omega
   unfold programBudget at rich
-  have named := A.names
+  have named := A.held.names
+  have input := A.held.input
+  have free := A.held.free
   obtain ⟨mark, before, marked⟩ := Q.place
   obtain ⟨last, small⟩ := before.last
-  refine (WitnessTurn.asks N Q.check h A.free.extra top closed before (marked _ _ h.extra)
-    A.input.sliced A.input.some.1 named canonical ⟨deep.1, by omega⟩ (by omega) run self keeps
+  refine (WitnessTurn.asks N Q.check h free.extra top closed before (marked _ _ h.extra)
+    input.sliced input.some.1 named canonical ⟨deep.1, by omega⟩ (by omega) run self keeps
     hold).bind fun u out => ?_
   change Served j.p lib _ u
   rcases out with ⟨no, broke⟩ | ⟨yes, v, heap, ⟨limit, names⟩, Y⟩
-  · exact .done (broke.congr (iff_of_false id fun good => no good.1))
+  · exact .done ((broke.congr (iff_of_false id fun good => no good.1)).more fun _ => .tail _)
   have left := Y.between.spent.grown.room
   obtain ⟨list, count, index, _⟩ := Y.known
   have rows := rows_spare (j := j) list count limit
-  refine ((rows ▸ Y).starts N Q.tools Q.prices (limit ▸ A.free) names A.input deep.2 (by omega) top
+  by_cases few : items.length ≤ 1001
+  swap
+  · have none : ∀ script stack, ¬Starts program (sent items) script stack :=
+      fun _ _ starts => few (A.fits starts)
+    exact ((rows ▸ Y).refuses N Q.tools Q.prices (limit ▸ free) names (A.deep (by omega)) (by omega)
+      deep.2 (by omega) top canonical hold none).mono fun t broke => rows ▸ broke.congr
+        (iff_of_false id fun ⟨_, script, stack, starts, _⟩ => none script stack starts)
+  refine ((rows ▸ Y).starts N Q.tools Q.prices (limit ▸ free) names input few deep.2 (by omega) top
     canonical hold).bind fun t out => ?_
   change Served j.p lib _ t
   rcases out with ⟨none, broke⟩ | ⟨J, new, more, text, room, script, rest, starts, B⟩
-  · exact .done (rows ▸ broke.congr
-      (iff_of_false id fun ⟨_, script, stack, starts, _⟩ => none script stack starts))
+  · rw [rows] at broke
+    exact .done ((broke.congr (iff_of_false id fun ⟨_, script, stack, starts, _⟩ =>
+      none script stack starts)).more fun _ => .tail _)
   have some : readLE s.mem (j.pl.vm + 392) 8 ≠ 0 := by
     rw [named.1]
-    exact A.input.some.1
+    exact input.some.1
   have mode : j.pl.tap = 0 ∧ readLE s.mem (j.pl.vm + 392) 8 ≠ 0 ∧
       readLE s.mem (j.pl.vm + 384) 8 = 0 := ⟨N.base.2, some, named.2.2.1⟩
   have price : script.length * j.fee ≤ 10000 * j.fee := Nat.mul_le_mul_right _ starts.2.1
   have few : rest.length ≤ 1000 := by
-    have := starts.few
-    have := A.input.few
-    simp only [List.length_map, sent, List.length_reverse] at *
-    omega
+    have := A.small _ _ starts
+    rwa [List.length_map] at this
   refine (WitnessTurn.begins N B small index count few starts.2.2.1 closed mode top hold
     (spare := 2 * j.H.charge 24) (by omega)).bind fun q ⟨spent, goes⟩ => ?_
   change Served j.p lib _ q
@@ -89,9 +98,9 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
     rcases before with ⟨_, two, rfl⟩ | ⟨_, three, _⟩
     · exact .inl ⟨two, marked⟩
     · exact .inr three
-  refine (goes.exits h A.free.extra spent (fun _ => Q.steps new text room script
+  refine (goes.exits h free.extra spent (fun _ => Q.steps new text room script
     B.started.entry.lined starts.2.1) N.toTurnCode Q.check kind N.version top canonical le_rfl
-    (by omega) mode).mono fun u L => L.congr
+    (by omega) mode).mono fun u L => (L.more fun _ => .tail _).congr
       ⟨fun clean => ⟨yes, script, _, starts, clean⟩, fun ⟨_, script', stack', starts', clean⟩ => ?_⟩
   obtain ⟨rfl, rfl⟩ := starts.unique starts'
   exact clean
@@ -99,10 +108,10 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
 /-- The loop runs the script that leaves the program and then the witness script. -/
 theorem program_runs (K : StepNeeds j lib k) (N : EndNeeds j lib d)
     (Q : ProgramNeeds j lib d k f fee e turn pay copy)
-    (A : ProgramAt j w i prog program wit items room cap s.mem) (h : Round j w link s)
+    (A : ProgramGiven j lib w i prog program wit items room cap f copy s.mem) (h : Round j w link s)
     (inside : w.pos < j.ctx.script.length) (top : 64 ≤ w.a.top)
     (canonical : link.toNat < 2 ^ 47) (rich : programBudget j pay copy ≤ w.spare) :
-    Served j.p lib (Over j w link (spareRows j.pl cap)
+    Served j.p lib (Over j w link ((j.pl.vm + 288, 24) :: spareRows j.pl cap)
       (ProgramLeft j.ctx program (items.map Item.bytes).reverse
         ((run j.ctx (j.ctx.script.drop w.pos) w.st).map (·.stack))) s.mem) s := by
   have ready : Ready (j.under 256) w s.mem := h.step.ready

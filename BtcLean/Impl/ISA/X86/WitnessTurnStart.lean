@@ -71,41 +71,16 @@ structure Begun (j : Job) (w : Turn) (v : View) (o : Nat → Word) (J : Word →
       list := new, count := v.count + 1, limit := limit, items := rest.length } :
         Setup).fields j.pl.main)
 
-/-- From the entry of verifyWitnessProgram to the script of the program. The version is
-zero. -/
-theorem Asked.starts {m0 : Memory}
-    (Y : Asked j w v v.setup.rows wit items.length room o cost m m0 u) (N : EndNeeds j lib d)
-    (W : ∀ I m, j.extra I m → Tools j.p lib j.H f fee e turn I m) (Q : Prices j.H pay copy)
-    (space : Spare j w v.limit m) (names : v.data = prog ∧ v.length = program.length ∧ v.number = 0)
-    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I m)
-    (deep : 744 + f ≤ j.need ∧ 392 + e ≤ j.need)
-    (rich : startCost j.H pay copy ≤ j.H.room m0) (top : 64 ≤ w.a.top)
-    (canonical : link.toNat < 2 ^ 47) (hold : Holding link j.pl.vm w.a.sp m) :
-    Served j.p lib (fun t =>
-      ((∀ script stack, ¬Starts program (sent items) script stack) ∧
-        Over j w link v.setup.rows False m t) ∨
-      ∃ J new limit text room script rest,
-        Starts program (sent items) script (rest.map Item.bytes) ∧
-        Begun j w v o J new limit text room script rest (cost + startCost j.H pay copy) m t)
-      u := by
-  obtain ⟨at1, ⟨t0, t3, t1, t7⟩, M, E, ⟨listed, count, index, ordinal, counted, small⟩, _⟩ := Y
-  have h := M.ready
-  have big : j.need + 256 ≤ w.a.depth := h.area.1
-  have held : PayToHash.Tail.Held turnLayout j.pl.vm (stepSaved j.pl.vm
-      (btcdAMD64ExecuteLoopBase + word 31) o) := held_turn
-  have code := N.code _ _ h.extra
-  have tools := W _ _ h.extra
-  have user := tools.image.user
-  obtain ⟨data, length, version⟩ := names
-  obtain ⟨same, -⟩ := M.steady
-  have T1 := V.steady fun x mem => ⟨mem, same x mem⟩
-  have inner : 8 + (w.a.depth - 256) ≤ w.a.depth - 248 := by omega
-  have tall : 40 ≤ 8 + turnLayout.top := by decide
-  have hidden := at1.hidden M.kept.frame (by omega)
-  have E1 :=
-    (E.forget (View.sets ⟨ordinal, counted, version⟩ j.pl.main)).enter M.kept at1 inner tall
-  have inside := M.kept.entered at1 (by omega)
-  have G : Given j.p w.I u.mem wit v.setup program items := {
+/-- The inputs of verifyWitnessProgram. The set `K` has the list of scripts and the witness. -/
+theorem Asked.given {m0 : Memory} {ex : List (Word × Nat)} {K : Word → Prop}
+    (Y : Asked j w v ex wit items.length room o cost m m0 u) (same : ∀ x, K x → u.mem x = m x)
+    (names : v.data = prog ∧ v.length = program.length) (space : Spare j w v.limit m)
+    (old : Span (Seen j.p K) j.pl.table (24 * j.pl.count))
+    (V : WitnessHeld j.p j.pl.vm i prog program wit items room K m) :
+    Given j.p K u.mem wit v.setup program items := by
+  obtain ⟨-, -, -, -, ⟨listed, count, index, ordinal, counted, small⟩, _⟩ := Y
+  obtain ⟨data, length⟩ := names
+  exact {
     space := by
       change (v.count = 2 ∧ v.limit = 2) ∨ (v.count < v.limit ∧ _)
       rw [count]
@@ -117,23 +92,58 @@ theorem Asked.starts {m0 : Memory}
     old := by
       change Span _ v.list (24 * v.count)
       rw [listed, count]
-      exact space.records
+      exact old
     some' := by
       change v.data ≠ 0
       rw [data]
-      exact T1.some.1
-    size := ⟨length, T1.some.2⟩
+      exact V.some.1
+    size := ⟨length, V.some.2⟩
     program := by
       change Span _ v.data _ ∧ Stored v.data _ _
       rw [data]
-      exact ⟨T1.bytes.1, fun k lt => (inside.frame.same _ (T1.bytes.1.2 k lt).2).trans
-        (V.bytes.2 k lt)⟩
-    witness := V.witness.kept fun x mem => ⟨mem, inside.frame.same x mem⟩
-    few := ⟨T1.few, small⟩ }
+      exact ⟨V.bytes.1, fun k lt => (same _ (V.bytes.1.2 k lt).2).trans (V.bytes.2 k lt)⟩
+    witness := V.witness.kept fun x mem => ⟨mem, same x mem⟩
+    few := ⟨V.small, small⟩ }
+
+/-- From the entry of verifyWitnessProgram to the script of the program. The version is
+zero. -/
+theorem Asked.starts {m0 : Memory}
+    (Y : Asked j w v v.setup.rows wit items.length room o cost m m0 u) (N : EndNeeds j lib d)
+    (W : ∀ I m, j.extra I m → Tools j.p lib j.H f fee e turn I m) (Q : Prices j.H pay copy)
+    (space : Spare j w v.limit m) (names : v.data = prog ∧ v.length = program.length ∧ v.number = 0)
+    (V : WitnessHeld j.p j.pl.vm i prog program wit items room w.I m)
+    (few : items.length ≤ 1001)
+    (deep : 744 + f ≤ j.need ∧ 392 + e ≤ j.need)
+    (rich : startCost j.H pay copy ≤ j.H.room m0) (top : 64 ≤ w.a.top)
+    (canonical : link.toNat < 2 ^ 47) (hold : Holding link j.pl.vm w.a.sp m) :
+    Served j.p lib (fun t =>
+      ((∀ script stack, ¬Starts program (sent items) script stack) ∧
+        Over j w link v.setup.rows False m t) ∨
+      ∃ J new limit text room script rest,
+        Starts program (sent items) script (rest.map Item.bytes) ∧
+        Begun j w v o J new limit text room script rest (cost + startCost j.H pay copy) m t)
+      u := by
+  have G := Y.given (fun x mem => (Y.between.kept.entered Y.enters (by
+    have : j.need + 256 ≤ w.a.depth := Y.between.ready.area.1
+    omega)).frame.same x mem) ⟨names.1, names.2.1⟩ space space.records V
+  obtain ⟨at1, ⟨t0, t3, t1, t7⟩, M, E, ⟨_, _, _, ordinal, counted, _⟩, _⟩ := Y
+  have h := M.ready
+  have big : j.need + 256 ≤ w.a.depth := h.area.1
+  have held : PayToHash.Tail.Held turnLayout j.pl.vm (stepSaved j.pl.vm
+      (btcdAMD64ExecuteLoopBase + word 31) o) := held_turn
+  have code := N.code _ _ h.extra
+  have tools := W _ _ h.extra
+  have user := tools.image.user
+  have version := names.2.2
+  have inner : 8 + (w.a.depth - 256) ≤ w.a.depth - 248 := by omega
+  have tall : 40 ≤ 8 + turnLayout.top := by decide
+  have hidden := at1.hidden M.kept.frame (by omega)
+  have E1 :=
+    (E.forget (View.sets ⟨ordinal, counted, version⟩ j.pl.main)).enter M.kept at1 inner tall
   have F : Free j.p j.H ⟨w.a.sp - word 248, w.a.depth - 248, turnLayout.top⟩ w.I j.pl.vm
       j.pl.main v.setup m0 := fun _ => M.frees top
   have room1 := hidden.grown.room
-  refine (start_run (at1.enter M.kept.frame tools.code inner tall (by decide)) tools Q G E1
+  refine (start_run (at1.enter M.kept.frame tools.code inner tall (by decide)) tools Q G few E1
     (F.enter M.kept at1 inner tall) (by omega) ⟨t0, t3, t1, t7⟩ (by omega)).bind
       fun y ⟨back, effect, out⟩ => ?_
   change Served j.p lib _ y

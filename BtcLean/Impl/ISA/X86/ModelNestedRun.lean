@@ -98,11 +98,11 @@ theorem nested_example {coins : List Coin} {tx : Tx} {coin : Coin}
     (Services.loop_services usable 0).guarded (Services.program_services usable 0).guarded
     Services.wire_services.guarded (Services.loop_services usable 0).guarded.sums rfl rfl ?_ more
     copy ordered selected spent left.symm right.symm things_bytes.symm rfl lock found p2sh active
-    ⟨rfl, rfl⟩ (by decide) (rich toll) (nested_program l r few found rfl rfl rfl) called).mono
+    ⟨rfl, rfl⟩ (by decide) (rich toll) (nested_program l r few found rfl rfl rfl).given called).mono
     fun t done => ?_
   · refine fun version pl' script ecdsa vm small =>
       prices rfl rfl bounds (fun I m h => ?_) small le_rfl le_rfl
-    have := h.inputs.spend.body
+    have := h.whole.inputs.spend.body
     rw [← vm] at this
     exact this.symm
   refine ⟨done.run.pc, done.run.stack, ?_⟩

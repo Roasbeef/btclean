@@ -6,8 +6,9 @@ import BtcLean.Impl.ISA.X86.WitnessStartKey
 
   Checked claims:
   * `start_run`: btcd's verifyWitnessProgram returns for every version-zero program and
-    every witness of at most 1000 items. If the program starts a script, it returns nil,
-    and this script and its stack are in the engine. Otherwise it returns an error.
+    every witness of at most 1001 items: a script and the 1000 items of its stack. If the program
+    starts a script, it returns nil, and this script and its stack are in the engine. Otherwise it
+    returns an error.
 -/
 
 namespace BtcLean.Impl.ISA.X86.WitnessStart
@@ -28,7 +29,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link vm main wit c
 
 /-- The function after its entry, for a program of any size. -/
 theorem opened_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay copy)
-    (G : Given p I s.mem wit v program items)
+    (G : Given p I s.mem wit v program items) (few : items.length ≤ 1001)
     (b : Stage p H layout (v.writes vm main) sp g depth I start first
       (spilled vm wit cap link items.length) 0 s.mem)
     (E : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
@@ -37,15 +38,15 @@ theorem opened_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay c
     (run : Runs (here + word 102) sp g s)
     (regs : s.regs 0 = vm ∧ s.regs 2 = v.data ∧ s.regs 6 = word v.size ∧ s.regs 3 = wit ∧
       s.regs 1 = word items.length)
-    (rich : startCost H pay copy ≤ H.room s.mem) :
+    (rich : startCost H pay copy ≤ H.room first) :
     Served p lib (Returned p H sp g link depth I start vm main v program items
       (startCost H pay copy) first) s := by
   have most : startCost H pay copy = pay + (H.charge 96 + H.charge 24 + (copy + H.charge 24)) :=
     rfl
   have script := P.script
   have two := P.stack 2 (by decide)
-  have few := G.few.1
   have wide := G.size
+  have left := b.effect.grown.room
   have found : (384, 8, link) ∈ spilled vm wit cap link items.length :=
     List.mem_of_getElem? (i := 4) rfl
   by_cases key : program.length = 20
@@ -56,22 +57,23 @@ theorem opened_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay c
         fun y ⟨run, b, out⟩ => ⟨run, b.weaken (by omega), out⟩
     · refine .block (miscounts ⟨run, b.kept, regs⟩ T.code (wide.1.trans key) count (by omega))
         fun t ⟨run, same⟩ => ?_
-      rw [← same] at b rich
-      exact refused T count_fills count_ends (by decide) canonical (by omega) b found run
-        (by omega) (by omega) fun _ _ starts => count ((starts_key key).mp starts).1
+      rw [← same] at b left
+      exact (refused T count_fills count_ends (by decide) canonical (by omega) b found run
+        (by omega) (by omega) fun _ _ starts => count ((starts_key key).mp starts).1).mono
+          fun _ no => no.returned le_rfl
   by_cases hash : program.length = 32
-  · exact hash_runs T P G b E F deep canonical run regs hash rich
+  · exact hash_runs T P G few b E F deep canonical run regs hash rich
   refine .block (missizes ⟨run, b.kept, regs⟩ T.code (by omega) (by omega) (by omega))
     fun t ⟨run, same⟩ => ?_
-  rw [← same] at b rich
-  exact refused T size_fills size_ends (by decide) canonical (by omega) b found run
-    (by omega) (by omega) fun _ _ => starts_other key hash
+  rw [← same] at b left
+  exact (refused T size_fills size_ends (by decide) canonical (by omega) b found run
+    (by omega) (by omega) fun _ _ => starts_other key hash).mono fun _ no => no.returned le_rfl
 
 /-- Every run of the function on a version-zero program. -/
 theorem start_run
     (enter : GoEnter p H depth 40 here btcdAMD64VerifyWitnessProgram I start s)
     (T : Tools p lib H d fee e turn I start) (P : Prices H pay copy)
-    (G : Given p I s.mem wit v program items)
+    (G : Given p I s.mem wit v program items) (few : items.length ≤ 1001)
     (E : Engine p H ⟨s.regs 4, depth, 40⟩ I s.mem vm main (v.fields main))
     (F : Free p H ⟨s.regs 4, depth, 40⟩ I vm main v s.mem)
     (deep : 744 + d ≤ depth ∧ 392 + e ≤ depth)
@@ -97,7 +99,7 @@ theorem start_run
   have b := b.turn k
   have left := k.effect.grown.room
   refine (opened_runs T P (G.kept fun y mem =>
-    (k.frame.same y mem).trans (enter.frame.same y mem).symm) b (E.kept k)
+    (k.frame.same y mem).trans (enter.frame.same y mem).symm) few b (E.kept k)
     (F.after k.effect.grown) (by omega) enter.canonical run regs (by omega)).mono
       fun y ⟨run, b, out⟩ => ?_
   have ⟨back, effect⟩ := close b run

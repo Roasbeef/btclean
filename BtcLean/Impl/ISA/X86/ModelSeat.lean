@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.LoopHolds
+import BtcLean.Impl.ISA.X86.LoopHeadless
 import BtcLean.Impl.ISA.X86.ModelGround
 import BtcLean.Impl.ISA.X86.ModelHash
 
@@ -29,6 +30,24 @@ def granted (x : Word) : Prop :=
     0x4000000 ≤ x.toNat ∧ x.toNat < 0x4000080 ∨ 0x4000120 ≤ x.toNat ∧ x.toNat < 0x4000128 ∨
       0x4000130 ≤ x.toNat ∧ x.toNat < 0x4000148 ∨ 0x4000150 ≤ x.toNat ∧ x.toNat < 0x4000160 ∨
         0x40001a0 ≤ x.toNat ∧ x.toNat < 0x40001a8 ∨ 0x40001b0 ≤ x.toNat ∧ x.toNat < 0x40001b8
+
+/-- The inputs outside the header of the main stack. The facts about the spend need no others. -/
+def settled (x : Word) : Prop :=
+  issued x ∨ 0x700000000000 ≤ x.toNat ∧ x.toNat < 0x800000000000 ∨
+    0x4000000 ≤ x.toNat ∧ x.toNat < 0x4000080 ∨ 0x40001a0 ≤ x.toNat ∧ x.toNat < 0x40001a8
+
+/-- They are inputs. -/
+theorem settled_granted (h : settled x) : granted x := by
+  unfold granted
+  rcases h with h | h | h | h <;> simp [h]
+
+/-- They are not in the header. -/
+theorem settled_headless (h : settled x) : Loop.headless (spot 0) granted x := by
+  refine ⟨settled_granted h, fun hit => ?_⟩
+  rw [Hits, BitVec.toNat_sub, show (spot 0 + 288).toNat = 0x4000120 by decide] at hit
+  have := x.isLt
+  unfold settled issued at h
+  omega
 
 /-- The stack area of the loop. -/
 def seat (depth : Nat) : StackArea := ⟨old + 144, depth, 152⟩
@@ -158,9 +177,9 @@ theorem seat_none :
   apart _ _ := Nat.zero_le _
 
 /-- A range of inputs of the loop. -/
-theorem seat_reach (fits : a.toNat + n ≤ 2 ^ 47)
-    (all : ∀ x : Word, a.toNat ≤ x.toNat → x.toNat < a.toNat + n → granted x) :
-    Span (Multisig.Seen permissions granted) a n :=
+theorem seat_reach {I : Word → Prop} (fits : a.toNat + n ≤ 2 ^ 47)
+    (all : ∀ x : Word, a.toNat ≤ x.toNat → x.toNat < a.toNat + n → I x) :
+    Span (Multisig.Seen permissions I) a n :=
   interval (by omega) fun x lo hi => ⟨show x.toNat < 2 ^ 47 by omega, all x lo hi⟩
 
 /-- Two ranges with a gap. -/

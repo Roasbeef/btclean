@@ -98,7 +98,7 @@ theorem Wired.later (e : Wired E (laden body i input pk items sig) i sig.length 
   fields := ⟨(ground_word (k := 49) (by decide)).trans found.1,
     (ground_word (k := 50) (by decide)).trans found.2, ground_word (k := 48) (by decide)⟩
   program := ⟨place.1, (Low.stored (.inl (by omega))).mono
-    fun _ h => ⟨h.1, stored_granted h.2⟩⟩
+    fun _ h => ⟨h.1, settled_granted (stored_settled h.2)⟩⟩
 
 /-- The bound for the heap of one opcode. -/
 private def toll : Nat := 2 ^ 30 + 100
@@ -165,7 +165,7 @@ theorem later_example {coins : List Coin} {tx : Tx} {coin : Coin}
     ?_ called).mono fun t done => ?_
   · refine fun version pl' script ecdsa vm small =>
       prices rfl rfl bounds (fun I m h => ?_) small le_rfl le_rfl
-    have := h.inputs.spend.body
+    have := h.whole.inputs.spend.body
     rw [← vm] at this
     exact this.symm
   · exact given
@@ -244,7 +244,7 @@ theorem later_nested_example {coins : List Coin} {tx : Tx} {coin : Coin}
     ⟨rfl, rfl⟩ (by decide) (rich toll) ?_ ?_ called).mono fun t done => ?_
   · refine fun version pl' script ecdsa vm small =>
       prices rfl rfl bounds (fun I m h => ?_) small le_rfl le_rfl
-    have := h.inputs.spend.body
+    have := h.whole.inputs.spend.body
     rw [← vm] at this
     exact this.symm
   · exact given

@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.X86.EngineFetcher
 import BtcLean.Impl.ISA.X86.EngineLaterVerdict
 import BtcLean.Impl.ISA.X86.EngineNativeVerdict
 import BtcLean.Impl.ISA.X86.EngineNestedVerdict
+import BtcLean.Impl.ISA.X86.EngineProgramGiven
 import BtcLean.Impl.ISA.X86.EngineRefusesEmpty
 import BtcLean.Impl.ISA.X86.EngineRefusesScripts
 import BtcLean.Impl.ISA.X86.EngineRefusesSpends
@@ -18,9 +19,10 @@ import BtcLean.Impl.ISA.X86.EngineTaproot
   * For every spend, NewEngine either refuses the spend, or it returns an engine and Execute
     returns the verdict. In both cases btcd accepts the spend if and only if the full Script
     check does.
-  * The two scripts can be any scripts, and a witness program can have any version. The theorem
-    has two conditions on the spend: its witness has at most 1,000 items, and it does not run a
-    tapscript.
+  * The two scripts can be any scripts, and a witness program can have any version. The witness can
+    have any number of items. The theorem has three conditions on the spend: a P2WSH script starts
+    with at most 1,000 items on its stack, the witness of a Taproot spend has at most 1,000 items,
+    and the spend does not run a tapscript.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -96,6 +98,8 @@ theorem EngineCaller.agrees
         TaprootSpend p lib live I respond H a fee (10000 * F + spare) m r f old fs at_.script
           at_.cap ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
+    (short : ShortStack pk items ∧ ShortStack (FinalData.last sig).data items)
     (rich : Loop.nestedBudget H F c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -188,8 +192,8 @@ theorem EngineCaller.agrees
       refine .inl ⟨_, vm, pair, main, alt, s, _, ret, ?_⟩
       by_cases zero : ver = 0
       · subst zero
-        exact h.native_runs g more args copy enough.2.2 ordered selected spent left right found on
-          built arrival wide left'
+        exact h.native_runs g more args copy long (short.1 _ found) enough.2.2 ordered selected
+          spent left right found on built arrival wide left'
       exact h.later_runs g more args (by omega) ordered selected spent left right found on zero
         taproot built arrival wide left'
     next none' =>
@@ -211,8 +215,8 @@ theorem EngineCaller.agrees
       refine .inl ⟨_, vm, pair, main, alt, s, _, ret, ?_⟩
       by_cases zero : ver = 0
       · subst zero
-        exact h.nested_runs g more args copy rich ordered selected spent left right only lock found
-          on built arrival wide left'
+        exact h.nested_runs g more args copy long (short.2 _ found) rich ordered selected spent left
+          right only lock found on built arrival wide left'
       exact h.later_nested_runs g more args copy rich ordered selected spent left right only lock
         found on zero built arrival wide left'
     next other =>
@@ -243,6 +247,8 @@ theorem ScriptCaller.agrees
             at_.cap ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
+    (short : ShortStack pk items ∧ ShortStack (FinalData.last sig).data items)
     (rich : Loop.nestedBudget H F c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -251,7 +257,8 @@ theorem ScriptCaller.agrees
       (scriptCheck flags coins i tx) := by
   by_cases good : Good sig ∧ Good pk
   · obtain ⟨caller, services, w, tap⟩ := h good.1 good.2
-    exact caller.agrees g more errors services w tap copy rich ordered selected spent left right
+    exact caller.agrees g more errors services w tap copy long short rich ordered selected spent
+      left right
   subst left right
   rcases e.refuses errors ordered selected spent good with refused | refused
   · exact .inr (.inr (.inl refused))

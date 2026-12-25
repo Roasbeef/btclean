@@ -252,6 +252,11 @@ theorem stocked_posted (l : Fits body i input sig pk) (r : Room ledge items) :
       simpa using (here low).2 0 (by decide)
   exact ⟨spans, ⟨full, by rw [same]; exact l.bounds.short⟩, lined, same, row⟩
 
+/-- The witness of the example has at most 1,000 items. -/
+theorem stocked_few (r : Room ledge items) : (things ledge items items.length).length ≤ 1000 := by
+  rw [WitnessFixture.things_length]
+  exact r.2.2.1
+
 /-- NewEngine gets the witness, the hashes and the amount. -/
 theorem stocked_arguments (l : Fits ctx.tx.body i input sig pk) (r : Room ledge items)
     (few : items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
@@ -265,9 +270,7 @@ theorem stocked_arguments (l : Fits ctx.tx.body i input sig pk) (r : Room ledge 
     rw [(stocked_posted l r).2.2.2.2]
     exact WitnessFixture.slice_at (stocked_witness r)
   witness := WitnessFixture.witnessed r (stocked_witness r) (stocked_above few)
-  few := by
-    rw [WitnessFixture.things_length]
-    exact r.2.2.1
+  small := (stocked_few r).trans_lt (by decide)
   same := by rw [index, same, WitnessFixture.things_bytes]
   amount := value
   present := by

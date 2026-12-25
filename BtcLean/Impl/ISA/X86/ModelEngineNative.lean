@@ -132,7 +132,10 @@ theorem engine_native_example (bounds : Spend.TxLimits tx.body)
     omega
   obtain ⟨vm, pair, main, alt, s, ret, run⟩ := h.native_spends g more
     (stocked_arguments l r few rfl rfl (UInt64.ofBitVec_toBitVec _)) (witness_fetch r)
-    (fun n few => (charged _).trans (by omega)) rich ordered selected spent left right found active
+    (fun n few => (charged _).trans (by omega))
+    (fun more => absurd (stocked_few r) (Nat.not_le.mpr more))
+    (ShortStack.few (stocked_few r) _ found)
+    rich ordered selected spent left right found active
     (by change (0x9000 : Word) ≠ 0; decide)
   obtain ⟨⟨rfl, rfl, rfl, rfl⟩, -⟩ :=
     built_place (stocked_used l r) ret fun _ => relied_busy
