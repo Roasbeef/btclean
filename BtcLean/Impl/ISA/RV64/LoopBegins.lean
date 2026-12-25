@@ -100,6 +100,9 @@ theorem Verified.begins
     (T.low F 136 (by decide)).trans list.2
   obtain ⟨same, frame, _, _⟩ := M.ready.spread E total
   have extra2 := j.steady _ _ _ m2 M.ready.extra fun x mem => ⟨mem, same x mem⟩
+  have e : Engine j.p w.I j.ctx j.pl m := M.ready.holds.engine
+  have amount : Span w.I (j.pl.vm + 416) 8 :=
+    e.fixed (j.pl.vm + 416, 8) (by simp [fixedWords])
   have left : script.length * j.fee + spare ≤ j.H.room m2 := by
     have one : _ + w.spare ≤ j.H.room m := M.ready.enough
     have two : j.H.room m ≤ j.H.room m2 + cost := total.grown.room
@@ -114,7 +117,7 @@ theorem Verified.begins
       ⟨T.reply.1.trans (ite_eq_right (Nat.lt_irrefl _)), T.reply.2⟩, hold, extra2,
       old.rebase frame same total.grown,
       fun r one => (M.ready.holds.still r one).after total.grown,
-      ⟨M.ready.holds.engine.read.1, M.ready.holds.engine.fixed _ (by simp [fixedWords])⟩,
+      ⟨e.read.1, amount⟩,
       ⟨_, _, T.index, count, le_rfl, size62⟩, kept, few⟩, total⟩
   have eq : nextIndex (programs text size script) j.pl.count (j.pl.count + 1) = j.pl.count :=
     ite_eq_right fun yes => none yes.2

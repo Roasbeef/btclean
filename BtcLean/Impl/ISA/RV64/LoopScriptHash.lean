@@ -85,9 +85,10 @@ theorem execute_redeemed (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
     obtain rfl := List.mem_singleton.mp mem
     exact before.frame.held.off_base off (by omega)
   have read := before.holds.engine.read
-  have fields := fields_same read.1
-    (before.holds.engine.fixed (j.pl.vm + 416, 8) (by simp [fixedWords]))
-    (fun x mem => away x (before.frame.off x mem)) (area_still before.holds away)
+  have still := area_still before.holds away
+  have amount : (j.pl.vm + 416, 8) ∈ fixedWords j.pl.vm := by simp [fixedWords]
+  have fields := fields_same read.1 (before.holds.engine.fixed _ amount)
+    (fun x mem => away x (before.frame.off x mem)) still
   have list := area_still before.holds away (j.pl.vm + 128, 40) (.head _)
   have facts1 : F w.I u.mem := E.steady read.1 _ _ _ _ facts
     (fun x mem => ⟨mem, away x (before.frame.off x mem)⟩) fields
