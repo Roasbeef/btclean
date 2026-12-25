@@ -75,6 +75,16 @@ theorem _root_.BtcLean.Impl.ISA.RV64.CoreEval.Regs.keep {vals : List (Nat × Wor
     (same : ∀ j ∈ names, f j = r j) : Regs vals f := fun v mem =>
   (same v.1 (eq ▸ List.mem_map_of_mem (f := Prod.fst) mem)).trans (h v mem)
 
+/-- A call keeps live values in registers that the callee saves. -/
+theorem _root_.BtcLean.Impl.ISA.RV64.CoreEval.Regs.called {vals : List (Nat × Word)}
+    {g : Nat → Word} {sp pc : Word} {v : State} (h : Regs vals g) (names : List Nat)
+    (eq : vals.map Prod.fst = names) (own : ∀ j ∈ names, j ∈ 2 :: CoreSha.saved) (top : g 2 = sp)
+    (site : CallSite sp g pc v) : Regs vals v.regs :=
+  h.keep names eq fun j mem => by
+    rcases List.mem_cons.mp (own j mem) with rfl | mem
+    · exact site.top.trans top.symm
+    · exact site.kept j mem
+
 /-- Stores apart from local variables keep them. -/
 theorem cells_apart {sp : Word} (cells : Cells m sp spill) (keep : Changes rs m heap)
     (gap : ∀ z ∈ slotsOf spill, ∀ r ∈ rs, Apart r (sp + z.1, z.2)) : Cells heap sp spill := by
@@ -156,7 +166,7 @@ theorem Middle.stores (h : Middle H S first E spill k data cap code more m)
     (fit : ∀ o ∈ os, (o.1 + 65776#64).toNat + o.2 ≤ 67520)
     (inside : ∀ o ∈ os, ∃ z ∈ midSlots, (o.1 - z.1).toNat + o.2 ≤ z.2)
     (gap : ∀ o ∈ os, SlotsApart o (896#64, 32))
-    (clear : ∀ z ∈ slotsOf spill, ∀ o ∈ os, SlotsApart o z) :
+    (clear : ∀ o ∈ os, ∀ z ∈ slotsOf spill, Apart (E.sp + o.1, o.2) (E.sp + z.1, z.2)) :
     Middle H S first E spill k data cap code more heap := by
   refine h.step fixed (.changes keep (fixed.frame.owned h.work fit))
     (fun r mem => .inl (mid_parts inside r mem)) (fun r mem => ?_) (fun r mem z own => ?_)
@@ -164,7 +174,7 @@ theorem Middle.stores (h : Middle H S first E spill k data cap code more m)
   · obtain ⟨z, own, rfl⟩ := List.mem_map.mp mem
     exact (gap z own).spots
   · obtain ⟨o, own', rfl⟩ := List.mem_map.mp mem
-    exact (clear z own o own').spots
+    exact clear o own' z own
 
 /-- After the phase the state of the interpreter is in place. -/
 theorem Middle.stage (h : Middle H S first E spill j data cap code [] m)
