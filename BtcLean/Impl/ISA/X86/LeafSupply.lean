@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.LeafInputs
-import BtcLean.Impl.ISA.X86.LoopLeafJob
 import BtcLean.Impl.ISA.X86.LeafNeeds
+import BtcLean.Impl.ISA.X86.LoopLeafJob
 import BtcLean.Impl.ISA.X86.TapPlugged
 
 /-!
