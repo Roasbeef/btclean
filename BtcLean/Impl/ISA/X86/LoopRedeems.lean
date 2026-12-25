@@ -42,8 +42,8 @@ structure RedeemNeeds (j : Job) (lib : Library) (d e k fee c : Nat) (S : Scripts
   /-- The opcodes of the first two scripts. -/
   steps : ∀ i < 2, StepNeeds (j.script S i) lib k
   /-- The opcodes of the redeem script. -/
-  redeem : ∀ table text cap script, script.length ≤ 520 → Spend.Parses script →
-    StepNeeds (j.relist table 3 2 text cap script) lib k
+  redeem : ∀ table text cap script, table.toNat % 8 = 0 → script.length ≤ 520 →
+    Spend.Parses script → StepNeeds (j.relist table 3 2 text cap script) lib k
   /-- The engine knows that this is a P2SH input. -/
   mark : ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 1
   /-- There are two scripts. -/
@@ -135,7 +135,7 @@ theorem redeem_script {x : Item} {rest : List Item} {v : PayToHash.View}
     rw [none, single_script, Script.Interpreter.run_nil]
     exact Iff.rfl
   refine (last_script (w := w.start (Hits (new, 96)) (rest.map Item.bytes) 0 (2 * j.H.charge 24))
-    (N.redeem new x.ptr x.cap x.bytes short valid)
+    (N.redeem new x.ptr x.cap x.bytes even short valid)
     ⟨N.turn.code, N.turn.loop, N.turn.clear, N.turn.error, N.turn.deep⟩ ⟨rfl, rfl⟩ N.turn.version
     top canonical le_rfl (List.length_pos_iff.mpr some) round
     ((still_plain M.ready spent).trans plain)).mono fun t3 out => ?_
