@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.EngineBuilt
+import BtcLean.Impl.ISA.X86.EngineCopied
 import BtcLean.Impl.ISA.X86.EngineProgramFinish
 import BtcLean.Impl.ISA.X86.EngineWitnessCode
 
@@ -42,12 +43,13 @@ def FetchArguments (m : Memory) (r : Nat → Word) (sp : Word) : Prop :=
   r 10 ≠ 0 ∧ readLE m (sp + 208#64) 8 = 0
 
 /-- With or without the P2SH mark, the constructor sets up the tokenizer and
-copies the transaction. It then tests the pointer of the witness program. -/
+copies the transaction. It then tests the pointer of the witness program. Two
+registers hold the arguments of the output lookup. -/
 theorem AtTokenizerWith.readied
     (h : AtTokenizerWith (helped g (opened hash vm pair len r main alt) vm)
       p live sp fs vm pair m r script len cap main alt s)
     (env : Setup p live sp m) (src : Transaction p live sp (r 7)) :
-    CheckedArrives p s (ReadyWith (helped g (closed hash m vm pair script len cap r main alt) vm)
+    CheckedArrives p s (ReadyToLook (helped g (closed hash m vm pair script len cap r main alt) vm)
       p live sp fs vm pair m r script len cap main alt) := by
   have index : readLE s.mem (vm + 152) 8 = (if len = 0 then 1 else 0) := by
     obtain ⟨_, _, _, _, _, _, _, _, _, _, data⟩ := h
@@ -58,7 +60,7 @@ theorem AtTokenizerWith.readied
     · simp (disch := decide) only [opened, Bool.cond_true, mark, DisjointRead.read_field]
       exact this
   obtain ⟨low, u, run, copy⟩ := h.initialize index env
-  obtain ⟨_, v, stores, ready⟩ := copy.finish env src
+  obtain ⟨_, v, stores, ready⟩ := copy.looks env src
   refine ⟨low, v, run.trans stores, ?_⟩
   rw [finished_helped] at ready
   cases hash
@@ -122,7 +124,7 @@ theorem WitnessCall.readied {n : Nat} (call : WitnessCall sp fs vm r script len 
     (env : Setup p live sp m) (src : Transaction p live sp (r 7)) (free : StackClearAt true live sp)
     (engine : Clear sp vm 440) (array : Clear sp pair 48) :
     ∃ t, ViaStacks p live respond sp fs vm pair main alt r f m t ∧
-      ReadyWith (helped g (closed hash m vm pair script len cap r main alt) vm)
+      ReadyToLook (helped g (closed hash m vm pair script len cap r main alt) vm)
         p live sp fs vm pair m r script len cap main alt t := by
   obtain ⟨_, _, bp, thread, seg, lo, hi, _⟩ := call
   obtain ⟨before, ⟨_, regs, fl, heap, _⟩, run, _, ret, rfl, top, base, tg, rfl, lo', hi', nil, mid,

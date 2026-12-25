@@ -33,23 +33,25 @@ def closed (hash : Bool) (m : Memory) (vm pair script len cap : Word) (r : Nat �
   bif hash then mark (completed m vm pair script len cap r main alt) vm
   else completed m vm pair script len cap r main alt
 
-/-- The bytes of a new engine. The words of the witness program are `g`. -/
+/-- The bytes of a new engine. The words of the witness program are `g`, and `o`
+is the table of the spent outputs with its length. -/
 def built (hash : Bool) (m : Memory) (vm pair script len cap : Word) (r : Nat → Word)
-    (main alt : Word) (g : Option ProgramWords) : Memory :=
-  holding g (closed hash m vm pair script len cap r main alt) vm
+    (main alt : Word) (g : Option ProgramWords) (o : Word × Word := (0, 0)) : Memory :=
+  holding g (closed hash m vm pair script len cap r main alt) vm o
 
 /-- NewEngine has returned a new engine and a nil error. -/
 def Built (hash : Bool) (p : Permissions) (live : Word → Prop) (respond : State → Option State)
     (sp fs vm pair main alt : Word) (r : Nat → Word) (f : Flags) (m : Memory)
-    (script len cap : Word) (t : State) (g : Option ProgramWords := none) : Prop :=
+    (script len cap : Word) (t : State) (g : Option ProgramWords := none)
+    (o : Word × Word := (0, 0)) : Prop :=
   ∃ before, ViaStacks p live respond sp fs vm pair main alt r f m before ∧
     firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧ CheckedStep p before t ∧
-    SuccessWith (built hash m vm pair script len cap r main alt g)
+    SuccessWith (built hash m vm pair script len cap r main alt g o)
       p live sp fs vm pair m r script len cap main alt t
 
 variable {p : Permissions} {live : Word → Prop} {respond : State → Option State} {m : Memory}
   {r : Nat → Word} {sp fs vm pair script len cap main alt : Word} {s : State} {f : Flags}
-  {hash : Bool} {g : Option ProgramWords}
+  {hash : Bool} {g : Option ProgramWords} {o : Word × Word}
 
 /-- The return without P2SH. -/
 theorem Returned.built (h : Returned p live respond sp fs vm pair main alt r f m script len cap s) :
@@ -65,21 +67,21 @@ theorem ReturnedHash.built
 namespace Built
 
 /-- The memory after the return. -/
-theorem data (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g) :
+theorem data (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g o) :
     FrameData p live sp vm pair m r script len cap
-      (NewEngine.built hash m vm pair script len cap r main alt g) s.mem := by
+      (NewEngine.built hash m vm pair script len cap r main alt g o) s.mem := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, data⟩ := h
   exact data
 
 /-- The stack pointer after the return. -/
-theorem top (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g) :
+theorem top (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g o) :
     s.regs 4 = r 4 + 8 := by
   obtain ⟨-, -, -, -, -, eq, -⟩ := h
   exact eq
 
 /-- A field without the P2SH mark and the words that belong to a witness program. -/
 private theorem plain
-    (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g) (off : Word)
+    (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g o) (off : Word)
     (n : Nat) (fits : off.toNat + n ≤ 440) (apart : off.toNat + n ≤ 82 ∨ 83 ≤ off.toNat)
     (other : off.toNat + n ≤ 384 ∨ 416 ≤ off.toNat)
     (outputs : off.toNat + n ≤ 104 ∨ 128 ≤ off.toNat) :
@@ -97,7 +99,7 @@ private theorem plain
   omega
 
 /-- The zero fields. -/
-theorem zeros (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g) :
+theorem zeros (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g o) :
     readLE s.mem (vm + 80) 2 = 0 ∧ readLE s.mem (vm + 168) 8 = 0 ∧
     readLE s.mem (vm + 312) 1 = 0 ∧ readLE s.mem (vm + 344) 1 = 0 ∧
     readLE s.mem (vm + 352) 8 = 0 ∧ readLE s.mem (vm + 360) 8 = 0 ∧
@@ -111,7 +113,8 @@ theorem zeros (h : Built hash p live respond sp fs vm pair main alt r f m script
   all_goals simp [readLE]
 
 /-- The arguments of the constructor. -/
-theorem arguments (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g) :
+theorem arguments
+    (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g o) :
     readLE s.mem vm 4 = ((r 8).truncate 32).zeroExtend 64 ∧ readLE s.mem (vm + 72) 8 = r 6 ∧
     readLE s.mem (vm + 88) 8 = r 9 ∧
     ∀ k : Fin 8, readLE s.mem (vm + word (8 + 8 * k.val)) 8 =
@@ -142,7 +145,7 @@ theorem arguments (h : Built hash p live respond sp fs vm pair main alt r f m sc
 
 /-- The pointer to the cached hashes of the transaction, and the amount of the
 spent output. -/
-theorem cached (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g) :
+theorem cached (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g o) :
     readLE s.mem (vm + 96) 8 = r 10 ∧ readLE s.mem (vm + 416) 8 = r 11 := by
   simp (disch := decide) only [h.plain, completed, txCopy, List.foldl_cons,
     List.foldl_nil, tokenModel, tokenizer, tokenFields, stacksModel, mainModel, stackStores,
@@ -151,7 +154,7 @@ theorem cached (h : Built hash p live respond sp fs vm pair main alt r f m scrip
   split <;> simp (disch := decide) only [fields, DisjointRead.read_field, Scan.read_eight, and_self]
 
 /-- The tokenizer is at the start of the first script that is not empty. -/
-theorem fresh (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g) :
+theorem fresh (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g o) :
     Scan.Fresh s.mem (vm + 176) (if len = 0 then r 0 else script)
       (if len = 0 then r 3 else len) (if len = 0 then r 1 else cap) := by
   simp (disch := decide) only [Scan.Fresh, BitVec.add_assoc, BitVec.reduceAdd, h.plain]
@@ -160,7 +163,7 @@ theorem fresh (h : Built hash p live respond sp fs vm pair main alt r f m script
 
 /-- The list of scripts, the index of the first script that is not empty, and
 the two empty stacks. -/
-theorem headers (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g) :
+theorem headers (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g o) :
     SliceAt s.mem (vm + 128) pair 2 2 ∧
     readLE s.mem (vm + 152) 8 = (if len = 0 then 1 else 0) ∧
     SliceAt s.mem (vm + 288) main 0 1003 ∧ SliceAt s.mem (vm + 320) alt 0 1000 := by
@@ -171,7 +174,7 @@ theorem headers (h : Built hash p live respond sp fs vm pair main alt r f m scri
     stacksModel_headers vm pair len r main alt
 
 /-- The P2SH mark. -/
-theorem marker (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g) :
+theorem marker (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g o) :
     readLE s.mem (vm + 82) 1 = bif hash then 1 else 0 := by
   rw [h.data.bytes.read 82 1 (by decide), NewEngine.built,
     read_holding (.inl (by decide)) (.inl (by decide)) (by decide)]
@@ -182,11 +185,11 @@ theorem marker (h : Built hash p live respond sp fs vm pair main alt r f m scrip
   simp [closed, mark, readByte, storeLE]
 
 /-- The pointer of the witness program is zero if there is none. -/
-theorem pointer (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g) :
+theorem pointer (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g o) :
     readLE s.mem (vm + 392) 8 = g.elim 0 ProgramWords.ptr := by
   rw [h.data.bytes.read 392 8 (by decide), NewEngine.built]
   cases g with
-  | some g => exact (holding_words g _ vm).2.1
+  | some g => exact (holding_words g _ vm o).2.1
   | none =>
     cases hash
     · exact completed_noWitness m vm pair script len cap r main alt
@@ -195,10 +198,18 @@ theorem pointer (h : Built hash p live respond sp fs vm pair main alt r f m scri
 
 /-- The words of the witness program. -/
 theorem words {g : ProgramWords}
-    (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s (some g)) :
+    (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s (some g) o) :
     readLE s.mem (vm + 384) 8 = g.ver ∧ readLE s.mem (vm + 392) 8 = g.ptr ∧
     readLE s.mem (vm + 400) 8 = g.len ∧ readLE s.mem (vm + 408) 8 = g.cap := by
-  have words := holding_words g (closed hash m vm pair script len cap r main alt) vm
+  have words := holding_words g (closed hash m vm pair script len cap r main alt) vm o
+  simp (disch := decide) only [h.data.bytes.read, NewEngine.built, words, and_self]
+
+/-- The table of the spent outputs. -/
+theorem outputs {g : ProgramWords}
+    (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s (some g) o) :
+    readLE s.mem (vm + 104) 8 = o.1 ∧ readLE s.mem (vm + 112) 8 = o.2 ∧
+    readLE s.mem (vm + 120) 8 = o.2 := by
+  have words := holding_outputs g (closed hash m vm pair script len cap r main alt) vm o
   simp (disch := decide) only [h.data.bytes.read, NewEngine.built, words, and_self]
 
 end Built

@@ -46,7 +46,7 @@ theorem programEngine_program (m : Memory) (vm pair : Word) (r : Nat → Word)
     readLE (programEngine m vm pair r main alt ver ptr n k) (vm + 392) 8 = ptr ∧
     readLE (programEngine m vm pair r main alt ver ptr n k) (vm + 400) 8 = n ∧
     readLE (programEngine m vm pair r main alt ver ptr n k) (vm + 408) 8 = k := by
-  simp (disch := decide) only [programEngine, withoutOutputs, txCopy, List.foldl_cons,
+  simp (disch := decide) only [programEngine, withoutOutputs, withOutputs, txCopy, List.foldl_cons,
     List.foldl_nil, tokenizer, tokenFields, programStacks, BuildWitness.stored,
     DisjointRead.read_field, Scan.read_eight, and_self]
 
@@ -142,7 +142,8 @@ theorem returns_program (env : Setup p live sp m)
       (word ver) (r 10 + 2) (word program.length) (r 12 + -2)) vm (r 10) (r 11) (r 12)) vm (r 13))
       (vm + 72) (r 14)) (vm + 392) 8 ≠ 0 := by
     have h := held.2.1
-    simp (disch := decide) only [programEngine, withoutOutputs, DisjointRead.read_field] at h
+    simp (disch := decide) only [programEngine, withoutOutputs, withOutputs,
+    DisjointRead.read_field] at h
     simp (disch := decide) only [DisjointRead.read_field]
     rw [h]
     exact nonnull
