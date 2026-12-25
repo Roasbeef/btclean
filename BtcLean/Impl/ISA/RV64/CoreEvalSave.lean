@@ -32,7 +32,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {E : EvalCall} {mine rs : List (Word × Nat)} {k n room cap : Nat}
   {last bytes : List UInt8} {rows : List StackRow} {vs : List Spare} {u v : State}
   {post Fin : State → Prop} {one two : List (Nat × Word)} {tiny : Word → List (Nat × Word)}
-  {r : Nat → Word} {op : Word}
+  {r : Nat → Word} {op : Word} {held : Nat}
 
 /-- With a finished header the block is a vector in the frame. -/
 theorem Loaded.named (h : Loaded H S base start E mine k m n old room last out cap rows vs
@@ -97,8 +97,8 @@ private theorem saveFill (fixed : EvalFixed p H lib S base start cell E)
     (s : Source E out rows vs src a bytes) (short : bytes.length ≤ 520)
     (mem : (slot, 24) ∈ spareSlots) (free : (slot, 24) ∉ vs.map Spare.header)
     (code : SaveCode p E out rows.length cap src slot a bytes.length u ask copied small one two tiny
-      Fin) (null : bytes.length = 0 ↔ b = 0) (hold : EvalHold E r) (regs : Regs one r)
-    (block : r 15 = b) (cellOp : readLE m (E.sp + 204#64) 4 = op)
+      Fin held) (null : bytes.length = 0 ↔ b = 0) (hold : EvalHold E r) (regs : Regs one r)
+    (block : r held = b) (cellOp : readLE m (E.sp + 204#64) 4 = op)
     (next : Saved p H lib post Fin S base start E mine k n old room last out cap rows vs slot bytes
       op) : Served p lib post ⟨ask + 2#64, r, m⟩ := by
   obtain ⟨begin_, end_, -, access⟩ := h.source fixed s short
@@ -155,7 +155,9 @@ private theorem saveFill (fixed : EvalFixed p H lib S base start cell E)
         exact h1.fill fixed (byte.mono (by simp))
       obtain ⟨v, path, memV, fin⟩ := code.few few rZ mZ b (h1.stage.body fixed)
         (h2.stage.body fixed) holdZ regsZ fun _ => ⟨⟨Nat.mod_one _, by
-          simpa using (access none).1.field 0 1 (by omega)⟩, ⟨Nat.mod_one _, write⟩⟩
+          simpa using (access none).1.field 0 1 (by omega)⟩, ⟨Nat.mod_one _, write⟩, by
+          rw [← single]
+          exact (h1.stage.tempAway (List.mem_append_left _ own)).mono_right fixed.frame.inside⟩
       have inside : ∀ r ∈ [(b, bytes.length)], r ∈ spots E.sp callSlots ∨
           r ∈ scriptBlocks b bytes.length := by simp [own]
       have read0 := h1.targetRead fixed target byte inside 0#64 8 (by decide)
@@ -208,9 +210,10 @@ theorem Loaded.save (fixed : EvalFixed p H lib S base start cell E)
     (s : Source E out rows vs src a bytes) (short : bytes.length ≤ 520)
     (mem : (slot, 24) ∈ spareSlots) (free : (slot, 24) ∉ vs.map Spare.header)
     (code : SaveCode p E out rows.length cap src slot a bytes.length u ask copied small one two tiny
-      Fin)
+      Fin held)
     (next : Saved p H lib post Fin S base start E mine k n old room last out cap rows vs slot bytes
-      (readLE u.mem (E.sp + 204#64) 4)) : Served p lib post u := by
+      (readLE u.mem (E.sp + 204#64) 4)) (scratch : held ∉ 0 :: 2 :: saved := by decide) :
+    Served p lib post u := by
   obtain ⟨begin_, end_, -, -⟩ := h.source fixed s short
   obtain ⟨z, path, keep, hold, regs, rest⟩ := code.enter (h.stage.body fixed) begin_ end_
   refine .code path ?_
@@ -223,10 +226,10 @@ theorem Loaded.save (fixed : EvalFixed p H lib S base start cell E)
   dsimp only at *
   by_cases none : bytes.length = 0
   · rw [ite_eq_left none] at rest
-    obtain ⟨rfl, x15⟩ := rest
+    obtain ⟨rfl, block⟩ := rest
     have blocks : scriptBlocks 0 bytes.length = [] := ite_eq_left none
     exact saveFill (b := 0) fixed (by rw [blocks]; exact h1.fewer) s short mem free code
-      (by simp [none]) hold regs x15 op1 next
+      (by simp [none]) hold regs block op1 next
   · rw [ite_eq_right none] at rest
     obtain ⟨rfl, link, x10⟩ := rest
     refine h1.create fixed ⟨rfl, rfl, link, hold.all.1, fun _ _ => rfl⟩ code.even.1 x10 (by omega)
@@ -237,10 +240,14 @@ theorem Loaded.save (fixed : EvalFixed p H lib S base start cell E)
     rw [eq]
     refine saveFill (b := v.regs 10) fixed (by rw [blocks_some none]; exact h2) s short mem free
       code ⟨fun eq => absurd eq none, fun eq => absurd eq nonnull⟩
-      ((hold.back site).keep (by simp [evalKept, put_apply])) (fun w own => ?_)
-      (by simp [put_apply]) ((same 204#64 4 (by decide) (by decide)).trans op1) next
-    have held := code.kept w (by simp [own])
-    have other : w.1 ≠ 15 := by rintro eq; rw [eq] at held; simp [saved] at held
+      ((hold.back site).keep fun j mem => ?_) (fun w own => ?_)
+      (by simp [put_apply, show held ≠ 0 from fun eq => scratch (by simp [eq])])
+      ((same 204#64 4 (by decide) (by decide)).trans op1) next
+    · have : ∀ j ∈ evalKept, j ∈ 2 :: saved := by decide
+      have other : j ≠ held := fun eq => scratch (eq ▸ List.mem_cons_of_mem _ (this j mem))
+      simp [put_apply, other]
+    have other : w.1 ≠ held := fun eq =>
+      scratch (eq ▸ List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (code.kept w (by simp [own]))))
     simpa [put_apply, other] using
       (regs.back site fun v mem => code.kept v (by simp [mem])) w own
 

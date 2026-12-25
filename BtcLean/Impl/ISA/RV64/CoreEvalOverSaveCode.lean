@@ -200,7 +200,8 @@ theorem overSave {p : Permissions} {E : EvalCall} {out src ptr : Word} {count to
   ⟨by decide, by simp [saved], fun body begin_ end_ => aEnter at_ lt short site body begin_ end_,
     aTaken p, fun _ _ _ body begin_ end_ holdR regs block =>
       aHold at_ lt short body begin_ end_ holdR regs block,
-    fun few _ _ _ body body1 hold regs access => overFew_ few body body1 hold regs access,
+    fun few _ _ _ body body1 hold regs access => overFew_ few body body1 hold regs fun one =>
+      ⟨(access one).1, (access one).2.1⟩,
     fun many _ _ _ body hold regs block => overMany (by omega) body hold regs block⟩
 
 end BtcLean.Impl.ISA.RV64.CoreEval

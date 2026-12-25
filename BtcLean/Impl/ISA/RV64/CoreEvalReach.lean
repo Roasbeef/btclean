@@ -55,9 +55,9 @@ def BackCode (p : Permissions) (E : EvalCall) (copied : Word) (two : List (Nat �
   ∀ r m b, Linked p m → EvalHold E r → Regs two r → r 10 = b →
     CheckedArrives p ⟨copied, r, m⟩ fun t => t.mem = m ∧ Ready b t
 
-/-- The new block goes to X15. -/
-def TakenCode (p : Permissions) (ask : Word) : Prop :=
-  ∀ r m, Linked p m → CheckedArrives p ⟨ask, r, m⟩ fun t => t = ⟨ask + 2#64, put r 15 (r 10), m⟩
+/-- The new block goes to X15, or to another register `held`. -/
+def TakenCode (p : Permissions) (ask : Word) (held : Nat := 15) : Prop :=
+  ∀ r m, Linked p m → CheckedArrives p ⟨ask, r, m⟩ fun t => t = ⟨ask + 2#64, put r held (r 10), m⟩
 
 /-- A copy to the frame from its parts. -/
 theorem SaveCode.ofTail (even : ask.toNat % 2 = 0 ∧ copied.toNat % 2 = 0)
@@ -83,7 +83,8 @@ theorem SaveCode.ofTail (even : ask.toNat % 2 = 0 ∧ copied.toNat % 2 = 0)
     SaveCode p E out count cap src slot ptr len u ask copied small one two tiny Fin := by
   refine ⟨even, kept, enter, taken, hold, fun few r m b body body1 hold regs access => ?_,
     fun many r m b body hold regs block => ?_⟩
-  · obtain ⟨t, path, same, ready⟩ := byte few r m b body.linked hold regs access
+  · obtain ⟨t, path, same, ready⟩ := byte few r m b body.linked hold regs fun one =>
+      ⟨(access one).1, (access one).2.1⟩
     obtain ⟨v, more, memV, fin⟩ := tail few t b (same ▸ body1) ready
     exact ⟨v, path.trans more, same ▸ memV, fin⟩
   · obtain ⟨t, path, same, ready⟩ := back r m b body.linked hold regs block

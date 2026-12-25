@@ -30,11 +30,12 @@ def copiedOne (m : Memory) (b ptr : Word) (len : Nat) : Memory :=
 `slot` in the frame. The contents are `len` bytes at `ptr`. The two calls
 return to `ask` and `copied`. A block of at most one byte is copied at
 `small`. The values `one`, `two` and `tiny` are in registers over the first
-call, over the second call and at `small`. In the end `Fin` holds. -/
+call, over the second call and at `small`. In the end `Fin` holds. The code keeps the address
+of the new block in the register `held`. -/
 structure SaveCode (p : Permissions) (E : EvalCall) (out : Word) (count cap : Nat)
     (src slot ptr : Word) (len : Nat) (u : State) (ask copied small : Word)
-    (one two : List (Nat × Word)) (tiny : Word → List (Nat × Word)) (Fin : State → Prop) :
-    Prop where
+    (one two : List (Nat × Word)) (tiny : Word → List (Nat × Word)) (Fin : State → Prop)
+    (held : Nat := 15) : Prop where
   /-- The return addresses are even. -/
   even : ask.toNat % 2 = 0 ∧ copied.toNat % 2 = 0
   /-- The values are in callee-saved registers. -/
@@ -43,14 +44,14 @@ structure SaveCode (p : Permissions) (E : EvalCall) (out : Word) (count cap : Na
   enter : Body p u.mem E out count cap → readLE u.mem src 8 = ptr →
     readLE u.mem (src + 8#64) 8 = ptr + word len → CheckedArrives p u fun t =>
       Changes [(E.sp + slot, 24)] u.mem t.mem ∧ EvalHold E t.regs ∧ Regs one t.regs ∧
-      if len = 0 then t.pc = ask + 2#64 ∧ t.regs 15 = 0
+      if len = 0 then t.pc = ask + 2#64 ∧ t.regs held = 0
       else t.pc = (HeapService.new).base ∧ t.regs 1 = ask ∧ t.regs 10 = word len
-  /-- The new block goes to X15. -/
+  /-- The new block goes to the register `held`. -/
   taken : ∀ r m, Linked p m → CheckedArrives p ⟨ask, r, m⟩ fun t =>
-    t = ⟨ask + 2#64, put r 15 (r 10), m⟩
+    t = ⟨ask + 2#64, put r held (r 10), m⟩
   /-- The header names the block, and the size decides about the copy. -/
   hold : ∀ r m b, Body p m E out count cap → readLE m src 8 = ptr →
-    readLE m (src + 8#64) 8 = ptr + word len → EvalHold E r → Regs one r → r 15 = b →
+    readLE m (src + 8#64) 8 = ptr + word len → EvalHold E r → Regs one r → r held = b →
     CheckedArrives p ⟨ask + 2#64, r, m⟩ fun t =>
       t.mem = headed m (E.sp + slot) b len ∧ EvalHold E t.regs ∧
       if len ≤ 1 then t.pc = small ∧ Regs (tiny b) t.regs
@@ -59,7 +60,7 @@ structure SaveCode (p : Permissions) (E : EvalCall) (out : Word) (count cap : Na
   /-- At most one byte is copied, and the end of the contents is stored. -/
   few : len ≤ 1 → ∀ r m b, Body p m E out count cap →
     Body p (copiedOne m b ptr len) E out count cap → EvalHold E r → Regs (tiny b) r →
-    (len = 1 → DataAccess p.readable ptr 1 ∧ DataAccess p.writable b 1) →
+    (len = 1 → DataAccess p.readable ptr 1 ∧ DataAccess p.writable b 1 ∧ Apart (b, 1) E.range) →
     CheckedArrives p ⟨small, r, m⟩ fun t =>
       t.mem = storeLE 8 (copiedOne m b ptr len) (E.sp + slot + 8#64) (b + word len) ∧ Fin t
   /-- The same after a call to memmove. -/

@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreEvalMoveSteps
 import BtcLean.Impl.ISA.RV64.CoreEvalReach
+import BtcLean.Impl.ISA.StoreSwap
 
 /-!
   # One use of the inlined copy constructor on RV64
@@ -43,15 +44,16 @@ def CopyStart (enter start need : Nat) : Prop :=
 
 /-- X8 holds the address of the header. The code clears the vector in the slot,
 computes the size in the register `size` and asks for a block. The registers
-`keep` are not used. -/
-def SaveEnter (start ask size : Nat) (slot : Word) (keep : List (Nat × Word)) : Prop :=
+`keep` are not used. The address of the block is in the register `held`. -/
+def SaveEnter (start ask size : Nat) (slot : Word) (keep : List (Nat × Word))
+    (held : Nat := 15) : Prop :=
   ∀ ⦃p : Permissions⦄ ⦃E : EvalCall⦄ ⦃out src ptr : Word⦄ ⦃count total cap len : Nat⦄ ⦃u : State⦄,
     src = out + word (24 * count) → count < total → len ≤ 520 → Reach E start ((8, src) :: keep) u →
     Body p u.mem E out total cap → readLE u.mem src 8 = ptr →
     readLE u.mem (src + 8#64) 8 = ptr + word len → CheckedArrives p u fun t =>
       Changes [(E.sp + slot, 24)] u.mem t.mem ∧ EvalHold E t.regs ∧
       Regs ((8, src) :: (size, word len) :: keep) t.regs ∧
-      if len = 0 then t.pc = evalEntry + BitVec.ofNat 64 ask + 2#64 ∧ t.regs 15 = 0
+      if len = 0 then t.pc = evalEntry + BitVec.ofNat 64 ask + 2#64 ∧ t.regs held = 0
       else t.pc = (HeapService.new).base ∧ t.regs 1 = evalEntry + BitVec.ofNat 64 ask ∧
         t.regs 10 = word len
 
@@ -59,12 +61,13 @@ def SaveEnter (start ask size : Nat) (slot : Word) (keep : List (Nat × Word)) :
 The names `two` and `tiny` say what is in registers for a long and for a short
 element. -/
 def SaveHold (ask copied small size : Nat) (slot : Word) (keep : List (Nat × Word))
-    (two : Nat → List (Nat × Word)) (tiny : Word → Nat → Word → List (Nat × Word)) : Prop :=
+    (two : Nat → List (Nat × Word)) (tiny : Word → Nat → Word → List (Nat × Word))
+    (held : Nat := 15) : Prop :=
   ∀ ⦃p : Permissions⦄ ⦃E : EvalCall⦄ ⦃out src ptr b : Word⦄ ⦃count total cap len : Nat⦄
     ⦃r : Nat → Word⦄ ⦃m : Memory⦄,
     src = out + word (24 * count) → count < total → len ≤ 520 → Body p m E out total cap →
     readLE m src 8 = ptr → readLE m (src + 8#64) 8 = ptr + word len → EvalHold E r →
-    Regs ((8, src) :: (size, word len) :: keep) r → r 15 = b →
+    Regs ((8, src) :: (size, word len) :: keep) r → r held = b →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 ask + 2#64, r, m⟩ fun t =>
       t.mem = headed m (E.sp + slot) b len ∧ EvalHold E t.regs ∧
       if len ≤ 1 then t.pc = evalEntry + BitVec.ofNat 64 small ∧ Regs (tiny ptr len b) t.regs
@@ -157,6 +160,13 @@ theorem SaveSite.same (enter : SaveEnter start ask size slot keep)
   SaveSite.code enter taken hold byte back tailC tailC
     (fun _ => ⟨fun _ => trivial, fun _ => trivial⟩) even pos kept
 
+/-- The compiler may store the end of the block before the start of the
+contents. -/
+theorem headed_order {m : Memory} {sp i j k x y z : Word} (away : SlotsApart (j, 8) (i, 8)) :
+    storeLE 8 (storeLE 8 (storeLE 8 m (sp + i) x) (sp + j) y) (sp + k) z =
+      storeLE 8 (storeLE 8 (storeLE 8 m (sp + j) y) (sp + i) x) (sp + k) z := by
+  rw [store_swap away.spots]
+
 /-- The clearing of the vector and the request. The arguments are the slice of
 the code with the first offset in it, the slice for an empty element, the slot
 and the number of blocks before that slice. -/
@@ -228,7 +238,9 @@ macro "save_hold " part:ident code:ident off:num few:num more:num : tactic => `(
     have yes : (len ≤ 1) = True := by simpa using few
     rv_steps $few code ex room [over, upTo, no, yes, r2, regs, block, begin_, end_,
       foreignField away, foreignFirst away, X86.Counts.distance]
-    refine ⟨_, .refl, by rv_norm [headed], hold.keep (by simp [evalKept, put_apply]), ?_⟩
+    refine ⟨_, .refl, by
+      rv_norm [headed] <;> exact headed_order (by decide),
+      hold.keep (by simp [evalKept, put_apply]), ?_⟩
     dsimp only
     try rw [ite_eq_left few]
     exact ⟨by decide, by simp [Regs, put_apply, regs, block]⟩
@@ -236,7 +248,9 @@ macro "save_hold " part:ident code:ident off:num few:num more:num : tactic => `(
     have no : (len ≤ 1) = False := by simpa using few
     rv_steps $more code ex room [over, upTo, yes, no, r2, regs, block, begin_, end_,
       foreignField away, foreignFirst away, X86.Counts.distance]
-    refine ⟨_, .refl, by rv_norm [headed], hold.keep (by simp [evalKept, put_apply]), ?_⟩
+    refine ⟨_, .refl, by
+      rv_norm [headed] <;> exact headed_order (by decide),
+      hold.keep (by simp [evalKept, put_apply]), ?_⟩
     dsimp only
     try rw [ite_eq_right few]
     exact ⟨by simp [Regs, put_apply, regs], by decide, rfl, by simp [put_apply, block], rfl,
