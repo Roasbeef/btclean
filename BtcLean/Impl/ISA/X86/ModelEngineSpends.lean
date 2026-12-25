@@ -85,7 +85,8 @@ theorem engine_redeem_example (bounds : Spend.TxLimits tx.body)
   have h := engine_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
     (depth := 2704) (n := 10000 * dues + (543 * dues + 50000)) l rfl
     (Spend.parses_of_isPushOnly push) (Spend.parses_of_scriptHash lock)
-    (fun _ => active) (by decide) (by unfold dues; decide)
+    (fun _ => active) (fun on => absurd (legacy.symm.trans on) (by decide)) (by decide)
+    (by unfold dues; decide)
   obtain ⟨vm, pair, main, alt, s, ret, run⟩ := h.redeems (c := 30000) (supplies l)
     (Services.redeem_services usable 0).guarded (first_image l)
     (fun n few => (charge_le _).trans (by omega)) reserve_fits ordered selected spent left right
@@ -106,6 +107,7 @@ theorem engine_spend_example (bounds : Spend.TxLimits tx.body)
   have l := fits_of bounds selected left size.1 size.2
   have h := engine_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
     (depth := 2704) (n := 10000 * dues + (10000 * dues + 100)) l rfl parsed.1 parsed.2 paired
+    (fun on => (bare.2.resolve_left fun off => absurd (off.symm.trans on) (by decide)).2)
     (by decide) (by decide)
   have c24 := charge_le 24
   obtain ⟨vm, pair, main, alt, s, ret, run⟩ := h.spends (supplies l) (by omega) ordered selected

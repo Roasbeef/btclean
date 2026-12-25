@@ -27,11 +27,12 @@ open BtcLean.Script (SpendContext isPayToScriptHash)
 variable {body : TxBody} {i n depth : Nat} {input : TxIn} {sig pk : List UInt8}
   {flags : Script.Flags} {a x vm pair main alt script len size fs : Word} {m : Memory}
   {hash : Bool} {f : Flags} {r : Nat → Word} {s t : State} {ctx : SpendContext}
+  {g : Option ProgramWords}
 
 /-- The addresses of the four objects when NewEngine returns. The counter is known,
 and the caches are valid. -/
 theorem built_place (used : arena.used m = 0)
-    (back : Built hash permissions live respond old fs vm pair main alt r f m script len size t) :
+    (back : Built hash permissions live respond old fs vm pair main alt r f m script len size t g) :
     (vm = spot 0 ∧ pair = spot 55 ∧ main = spot 61 ∧ alt = spot 3070) ∧
       arena.used t.mem = 6070 ∧ writerAssert.Cached permissions arena.heap t.mem := by
   obtain ⟨before, via, -, last, -⟩ := back
@@ -120,7 +121,8 @@ private theorem opcode_first (op : UInt8) :
 /-- The memory of the example meets every premise about the caller. -/
 theorem engine_caller (l : Fits ctx.tx.body i input sig pk) (index : ctx.index = i)
     (left : Spend.Parses sig) (right : Spend.Parses pk)
-    (paired : flags.witness = true → flags.p2sh = true) (small : depth ≤ 2 ^ 40)
+    (paired : flags.witness = true → flags.p2sh = true)
+    (empty : flags.witness = true → ctx.tx.inputWitness i = []) (small : depth ≤ 2 ^ 40)
     (room : n ≤ 8 * (2 ^ 42 - 6070)) :
     EngineCaller permissions live (Lasting live old) respond heap (seat depth) n
       (start ctx.tx.body i input sig pk) (registers flags i pk) f old 0 0x400000 (pk := pk)
@@ -128,6 +130,9 @@ theorem engine_caller (l : Fits ctx.tx.body i input sig pk) (index : ctx.index =
   have c := caller (f := f) l left right paired
   obtain ⟨spans, sized, aligned, text⟩ := posted l
   have used := start_used l
+  have image {base : Word} {text : Array (BitVec 8)} (mem : (base, text) ∈ code) :
+      RV64.NewEngine.Loaded live old (start ctx.tx.body i input sig pk) base text
+        (UserSpan permissions.executable base text.size) := coded l mem
   exact {
     top := c.top
     zero := c.zero
@@ -139,10 +144,14 @@ theorem engine_caller (l : Fits ctx.tx.body i input sig pk) (index : ctx.index =
     locking := c.locking
     short := ⟨l.sigSmall, l.pkSmall⟩
     source := c.source
-    witness := c.witness
+    witness := fun on => by
+      rw [empty on]
+      exact ⟨paired on, entry_witness l, image (by simp [code, engine]),
+        image (by simp [code, engine]), image (by simp [code, engine]),
+        image (by simp [code, engine]), image (by simp [code, engine])⟩
     setup := c.setup
     parser := c.parser
-    scanner := ⟨coded l (t := (btcdAMD64PushOnlyBase, btcdAMD64PushOnly)) (by simp [code, engine]),
+    scanner := ⟨image (by simp [code, engine]),
       fun op => Low.read (opcode_first op)⟩
     stack := c.stack
     free := c.free
@@ -160,7 +169,7 @@ theorem engine_caller (l : Fits ctx.tx.body i input sig pk) (index : ctx.index =
     sized := sized
     body := ⟨text.symm, index.symm⟩
     area := ⟨rfl, (by decide : 64 ≤ 152)⟩
-    later := fun vm pair main alt s ret => by
+    later := fun vm pair main alt s _ ret => by
       obtain ⟨⟨rfl, rfl, rfl, rfl⟩, count, cached⟩ := built_place used ret
       refine ⟨kept_arrival small count ((ret.data.kept _ _ ⟨guard_held.1, fun j lt =>
         (guard_held.2 j lt).1⟩ fun j lt => (guard_held.2 j lt).2).trans
