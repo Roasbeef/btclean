@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Spend.WitnessVersions
 import BtcLean.Impl.ISA.X86.WitnessRun
 
 /-!
@@ -5,7 +6,7 @@ import BtcLean.Impl.ISA.X86.WitnessRun
 
   After the two scripts have run and the top element is true, VerifyScript
   looks for a witness program in the locking script. This file follows the
-  function from there to its return if it finds one of version 0.
+  function from there to its return if it finds one.
 
   Checked claims:
   * An unlocking script that is not empty is an error with its own status.
@@ -42,12 +43,12 @@ theorem used_leave {had : Word} :
 /-- The stack is cut to one element after success. -/
 private theorem cutAfter (fixed : VerifyFixed p H lib S base start fs R)
     (code : Witness.Linked p base)
-    (h : VerifyStage H S base start R mine k u.mem (usedCells R 1 0 new l) out cap [row, row'] out'
-      cap' rows' [(new, l)])
+    (h : VerifyStage H S base start R mine k u.mem (usedCells R 1 version new l) out cap [row, row']
+      out' cap' rows' [(new, l)])
     (site : RunSite fs R (verifyEntry + 2020) u)
     (next : ∀ v, RunSite fs R (verifyEntry + 1465) v →
-      VerifyStage H S base start R mine k v.mem (usedCells R 1 0 new l) out cap [row] out' cap'
-        rows' [(new, l)] → Served p lib post v) : Served p lib post u := by
+      VerifyStage H S base start R mine k v.mem (usedCells R 1 version new l) out cap [row] out'
+        cap' rows' [(new, l)] → Served p lib post v) : Served p lib post u := by
   have room := fixed.frame.room fixed.ses (by decide)
   obtain ⟨pc, r, f, m, fsU⟩ := u
   obtain ⟨⟨pcE, tls, df, top, frame, r15⟩, r12⟩ := site
@@ -74,8 +75,8 @@ private theorem cutAfter (fixed : VerifyFixed p H lib S base start fs R)
 
 /-- The function returns with success after the test for a script hash. -/
 private theorem acceptProgram (fixed : VerifyFixed p H lib S base start fs R)
-    (h : VerifyStage H S base start R mine k u.mem (usedCells R 1 0 new l) out cap [row] out' cap'
-      rows' [(new, l)])
+    (h : VerifyStage H S base start R mine k u.mem (usedCells R 1 version new l) out cap [row] out'
+      cap' rows' [(new, l)])
     (site : RunSite fs R (verifyEntry + 1465) u) (some : new ≠ 0) (small : l ≤ 40)
     (hash : Script.isPayToScriptHash R.lockCode = false) (on : witnessFlag R.flags ≠ 0)
     (clean : R.flags &&& 256#64 = 0)
@@ -83,7 +84,7 @@ private theorem acceptProgram (fixed : VerifyFixed p H lib S base start fs R)
     Served p lib post u := by
   have room := fixed.frame.room fixed.ses (by decide)
   have cell {v : Word × Nat × Word} (mem : v ∈ mainCells R) :
-      v ∈ usedCells R 1 0 new l := by simp [usedCells, foundCells, mem]
+      v ∈ usedCells R 1 version new l := by simp [usedCells, foundCells, mem]
   obtain ⟨pc, r, f, m, fsU⟩ := u
   obtain ⟨⟨pcE, tls, df, top, frame, r15⟩, r12⟩ := site
   dsimp only at *
@@ -91,7 +92,7 @@ private theorem acceptProgram (fixed : VerifyFixed p H lib S base start fs R)
   obtain ⟨-, c, path, call, c7⟩ := hashCall (f := f) (fs := fsU)
     (fixed.linked.work fixed.ses h.work) room top frame
     (h.cells (56#64, 8, R.lock) (cell (by simp [mainCells])))
-  have rest := h.forget (news := (8#64, 1, 1) :: (108#64, 4, word 0) :: (176#64, 8, new) ::
+  have rest := h.forget (news := (8#64, 1, 1) :: (108#64, 4, word version) :: (176#64, 8, new) ::
     (184#64, 8, new + word l) :: (192#64, 8, new + word l) ::
       (32#64, 4, witnessFlag R.flags) :: mainCells R) (by
         intro v mem
@@ -99,13 +100,13 @@ private theorem acceptProgram (fixed : VerifyFixed p H lib S base start fs R)
         tauto)
   have h2 := (rest.put fixed 16#64 8 (fun m a => StackReads.eight ..) (w := R.sp + 176#64)
     (by decide) (by decide) (by
-      have slots : cellSlots ((8#64, 1, 1) :: (108#64, 4, word 0) :: (176#64, 8, new) ::
+      have slots : cellSlots ((8#64, 1, 1) :: (108#64, 4, word version) :: (176#64, 8, new) ::
         (184#64, 8, new + word l) :: (192#64, 8, new + word l) ::
           (32#64, 4, witnessFlag R.flags) :: mainCells R) = (8#64, 1) :: (108#64, 4) ::
             (176#64, 8) :: (184#64, 8) :: (192#64, 8) :: (32#64, 4) :: (24#64, 4) :: (56#64, 8) ::
               cellSlots R.cells := rfl
       rw [slots, cells_slots]
-      decide)).forget (news := usedCells R 1 0 new l) (by
+      decide)).forget (news := usedCells R 1 version new l) (by
         intro v mem
         simp only [usedCells, foundCells, List.mem_cons] at mem ⊢
         tauto)
@@ -160,15 +161,16 @@ private theorem acceptProgram (fixed : VerifyFixed p H lib S base start fs R)
       lowByte_eq (y12.trans (x12.trans (w12.trans c12))) r12⟩ (y0.trans x0) (y2.trans x2) next)
 
 /-- From the first test after the two scripts to the return, for a locking
-script that is a witness program of version 0. Two elements are on the
-stack: the version and the program. -/
+script that is a witness program. Two elements are on the stack: the version
+and the program. -/
 theorem afterWitness (fixed : VerifyFixed p H lib S base start fs R)
     (code : Witness.Linked p base) (flagsWord : (R.flags.truncate 32).zeroExtend 64 = R.flags)
     (plain : R.flags &&& 64#64 = 0) (clean : R.flags &&& 256#64 = 0)
     (on : witnessFlag R.flags ≠ 0)
-    (some : Script.witnessProgram? R.lockCode = some (0, program))
+    (some : Script.witnessProgram? R.lockCode = some (version, program))
     (runs : R.sigCode = [] →
-      Witness.ProgramRuns p H lib S base fs program R.flags R.checker R.witness need verdict)
+      Witness.ProgramRuns p H lib S base fs version false program R.flags R.checker R.witness need
+        verdict)
     (h : VerifyStage H S base start R mine (k + need + 1) u.mem (mainCells R) out cap rows out' cap'
       rows' [])
     (two : R.sigCode = [] → ∃ a b, rows = [a, b])
@@ -182,6 +184,9 @@ theorem afterWitness (fixed : VerifyFixed p H lib S base start fs R)
     obtain ⟨op, size, shape, -, le, -⟩ := program_parts some
     rw [shape] at le
     simp only [List.length_cons] at le
+    omega
+  have word32 : version < 2 ^ 32 := by
+    have := Spend.witnessVersion_le some
     omega
   refine foundProgram fixed h site.1 on some fun v new siteV regsV value nonzero bytes h1 => ?_
   refine testUnlock fixed h1 siteV value fun w siteW regsW keep h2 => ?_
@@ -203,14 +208,15 @@ theorem afterWitness (fixed : VerifyFixed p H lib S base start fs R)
   by_cases empty : R.sigCode = []
   · rw [ite_eq_left (by rw [empty]; rfl)] at siteW
     simp only [empty, ↓reduceIte] at next
-    refine runProgram fixed code flagsWord plain (runs empty) h2 small bytes2 siteW
+    refine runProgram fixed code flagsWord plain (runs empty) word32 h2 small bytes2 siteW
       fun x siteX regsX status h3 => ?_
     have x3 := (regsX 3 (by simp)).trans (w3.trans r3)
     have x12 := (regsX 12 (by simp)).trans w12
     have x13 := (regsX 13 (by simp)).trans (w13.trans r13)
     cases verdict with
     | error e =>
-      exact leaveProgramFailed fixed (h3.forget used_leave) nonzero (by omega) siteX x13 x3 status
+      exact leaveProgramFailed fixed (h3.forget used_leave) nonzero (by omega) siteX x13 x3
+        (status e rfl)
         next
     | ok a =>
       obtain ⟨row, row', rfl⟩ := two empty

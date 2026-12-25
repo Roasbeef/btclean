@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Spend.WitnessVersions
 import BtcLean.Impl.ISA.X86.NestedLeave
 import BtcLean.Impl.ISA.X86.NestedRules
 import BtcLean.Impl.ISA.X86.WitnessRun
@@ -8,7 +9,7 @@ import BtcLean.Impl.ISA.X86.WitnessRun
   Checked claims:
   * The program runs with the witness of the caller, and its verdict and
     status become those of VerifyScript.
-  * If the redeem script is a witness program of version 0, the unlocking
+  * If the redeem script is a witness program, the unlocking
     script must be one push of it. Otherwise the status is the one for a
     malleated P2SH witness spend.
 -/
@@ -41,34 +42,37 @@ private theorem runOver : Over (runCells keep ++ nestCells R dst l version new p
 private theorem nestedProgram (fixed : VerifyFixed p H lib S base start fs R)
     (linked : Witness.Linked p base) (flagsWord : (R.flags.truncate 32).zeroExtend 64 = R.flags)
     (plain : R.flags &&& 64#64 = 0)
-    (runs : Witness.ProgramRuns p H lib S base fs program R.flags R.checker R.witness need verdict)
+    (runs : Witness.ProgramRuns p H lib S base fs version true program R.flags R.checker R.witness
+      need verdict) (word32 : version < 2 ^ 32)
     (h : VerifyStage H S base start R mine (k + need) u.mem (runCells keep ++
-      nestCells R dst l 0 new program.length a cap') out cap rows out' cap' rows'
+      nestCells R dst l version new program.length a cap') out cap rows out' cap' rows'
       ((new, program.length) :: temp)) (small : program.length ≤ 40)
     (bytes : ShaReply.argument u.mem new (word program.length) = program)
     (site : NestedSite fs R out stop out' (verifyEntry + 3352) u)
     (next : ∀ v, NestedSite fs R out stop out' (match verdict with
         | .ok _ => verifyEntry + 3413
         | .error _ => verifyEntry + 2855) v →
-      readLE v.mem R.err 4 = spendStatus verdict →
+      Witness.Reported verdict (readLE v.mem R.err 4) →
       VerifyStage H S base start R mine k v.mem ((8#64, 1, spendValue verdict) ::
-        (runCells keep ++ nestCells R dst l 0 new program.length a cap')) out cap rows out' cap'
-        rows' ((new, program.length) :: temp) → Served p lib post v) : Served p lib post u := by
+        (runCells keep ++ nestCells R dst l version new program.length a cap')) out cap rows out'
+        cap' rows' ((new, program.length) :: temp) → Served p lib post v) :
+    Served p lib post u := by
   have room := fixed.frame.room fixed.ses (by decide)
   obtain ⟨pc, r, f, m, fsU⟩ := u
   have at_ : pc = verifyEntry + 3352 := site.pc
   have at' : fsU = fs := site.tls
   dsimp only at h bytes
   subst at_ at'
-  obtain ⟨-, c, path, heap, keep, call, c7, c6, c2, c1, c8, c9⟩ := nestedCall (f := f)
-    (checker := R.checker) (wit := R.witness) (flags := R.flags) (version := word 0)
+  obtain ⟨-, c, path, heap, keep, arg, call, c7, c6, c2, c1, c8, c9⟩ := nestedCall (f := f)
+    (checker := R.checker) (wit := R.witness) (flags := R.flags) (version := word version)
     (fixed.linked.work fixed.ses h.work) room site.top site.frame site.err (fun v mem =>
       h.cells v (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
         rcases mem with rfl | rfl | rfl | rfl | rfl <;> simp [nestCells, VerifyCall.cells]))
-  refine .code path (callProgram fixed linked flagsWord plain runs h runOver List.mem_cons_self
-    (by simp [nestCells]) (by simp [nestCells]) small bytes keep call
-    (path.direction.trans site.direction) (by decide) c7 c6 c2 (c1.trans flagsWord) c8 c9
+  refine .code path (callProgram fixed linked flagsWord plain runs word32 arg h runOver
+    List.mem_cons_self (by simp [nestCells]) (by simp [nestCells]) small bytes keep call
+    (path.direction.trans site.direction) (by decide) c7
+    (c6.trans (Counts.low word32)) c2 (c1.trans flagsWord) c8 c9
     fun v back value status h2 => ?_)
   obtain ⟨pcV, topV, keptV, tlsV, dfV⟩ := back
   obtain ⟨v3, v5, v12, v13, v14, v15⟩ := calleeSaved_all.mp keptV
@@ -119,12 +123,12 @@ private theorem doneLeave : ∀ v ∈ programCells R new pl,
 private theorem nestedCutAfter (fixed : VerifyFixed p H lib S base start fs R)
     (linked : Witness.Linked p base)
     (h : VerifyStage H S base start R mine k u.mem (doneCells keep 1 ++
-      nestCells R dst l 0 new pl a cap') out cap [row, row'] out' cap' rows' temp)
+      nestCells R dst l version new pl a cap') out cap [row, row'] out' cap' rows' temp)
     (site : NestedSite fs R out stop out' (verifyEntry + 3413) u) (small : l ≤ 520)
     (next : ∀ v, NestedSite fs R out stop out'
         (if l ≤ 28 then verifyEntry + 3443 else verifyEntry + 3697) v →
       VerifyStage H S base start R mine k v.mem (doneCells keep 1 ++
-        nestCells R dst l 0 new pl a cap') out cap [row] out' cap' rows' temp →
+        nestCells R dst l version new pl a cap') out cap [row] out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
   have room := fixed.frame.room fixed.ses (by decide)
   obtain ⟨pc, r, f, m, fsU⟩ := u
@@ -152,7 +156,7 @@ private theorem nestedCutAfter (fixed : VerifyFixed p H lib S base start fs R)
 /-- The success exit after a short redeem script. -/
 private theorem nestedAccept (fixed : VerifyFixed p H lib S base start fs R)
     (h : VerifyStage H S base start R mine k u.mem (doneCells keep 1 ++
-      nestCells R dst l 0 new pl a cap') out cap rows out' cap' rows' [(new, pl)])
+      nestCells R dst l version new pl a cap') out cap rows out' cap' rows' [(new, pl)])
     (site : NestedSite fs R out stop out' (verifyEntry + 3443) u) (some : new ≠ 0)
     (few : pl < 2 ^ 64) (clean : R.flags &&& 256#64 = 0)
     (next : ∀ v, VerifyDone p H S base start fs R mine k 1 0 v → Served p lib post v) :
@@ -180,7 +184,7 @@ private theorem nestedAccept (fixed : VerifyFixed p H lib S base start fs R)
 /-- The success exit after a long redeem script. -/
 private theorem nestedAcceptLong (fixed : VerifyFixed p H lib S base start fs R)
     (h : VerifyStage H S base start R mine k u.mem (doneCells keep 1 ++
-      nestCells R dst l 0 new pl a cap') out cap rows out' cap' rows' [(new, pl), (dst, l)])
+      nestCells R dst l version new pl a cap') out cap rows out' cap' rows' [(new, pl), (dst, l)])
     (site : NestedSite fs R out stop out' (verifyEntry + 3697) u) (some : new ≠ 0)
     (few : pl < 2 ^ 64) (long : ¬l ≤ 28) (clean : R.flags &&& 256#64 = 0)
     (next : ∀ v, VerifyDone p H S base start fs R mine k 1 0 v → Served p lib post v) :
@@ -218,14 +222,15 @@ private theorem nestedAcceptLong (fixed : VerifyFixed p H lib S base start fs R)
       (y2.trans w2) next)
 
 /-- From the end of a successful redeem script to the return, for a redeem
-script that is a witness program of version 0. -/
+script that is a witness program. -/
 theorem afterNested (fixed : VerifyFixed p H lib S base start fs R)
     (linked : Witness.Linked p base) (flagsWord : (R.flags.truncate 32).zeroExtend 64 = R.flags)
     (plain : R.flags &&& 64#64 = 0) (clean : R.flags &&& 256#64 = 0)
     (on : witnessFlag R.flags ≠ 0)
-    (some : Script.witnessProgram? code = some (0, program))
+    (some : Script.witnessProgram? code = some (version, program))
     (runs : R.sigCode = Script.pushEncoding code →
-      Witness.ProgramRuns p H lib S base fs program R.flags R.checker R.witness need verdict)
+      Witness.ProgramRuns p H lib S base fs version true program R.flags R.checker R.witness need
+        verdict)
     (h : HeldStage H S base start R mine (k + need + 3) u.mem dst code.length out cap rows out'
       cap' rows' (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
     (two : R.sigCode = Script.pushEncoding code → ∃ a b, rows = [a, b])
@@ -236,6 +241,9 @@ theorem afterNested (fixed : VerifyFixed p H lib S base start fs R)
     Served p lib post u := by
   have short := held.small
   have few := push_short code
+  have word32 : version < 2 ^ 32 := by
+    have := Spend.witnessVersion_le some
+    omega
   obtain ⟨op, size, shape, four, le, -⟩ := program_parts some
   have small : program.length ≤ 40 := by
     rw [shape] at le
@@ -249,12 +257,12 @@ theorem afterNested (fixed : VerifyFixed p H lib S base start fs R)
   · rw [ite_eq_left same] at siteW
     simp only [same, ↓reduceIte] at next
     refine dropMatched fixed h siteW kind (by omega) (by omega) far bytes fun x siteX bytes h => ?_
-    refine nestedProgram fixed linked flagsWord plain (runs same) h small bytes siteX
+    refine nestedProgram fixed linked flagsWord plain (runs same) word32 h small bytes siteX
       fun y siteY status h => ?_
     cases verdict with
     | error e =>
       exact nestedFailure fixed (h.forget fun v mem => List.mem_cons_of_mem _ mem) short nonzero
-        (by omega) siteY status next
+        (by omega) siteY (status e rfl) next
     | ok a =>
       obtain ⟨row, row', rfl⟩ := two same
       refine nestedCutAfter fixed linked h siteY short fun z siteZ h => ?_

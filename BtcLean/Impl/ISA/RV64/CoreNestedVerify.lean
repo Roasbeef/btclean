@@ -52,7 +52,8 @@ theorem nestedEnds (fixed : VerifyFixed p H lib S base start R)
     (third : eval flags .base (ctx.signatureChecker none none) 0 (versionZeroScript program)
       rest = .ok stack) :
     RedeemEnds p H lib S base start R (versionZeroScript program) stack
-      (nestedRule flags ctx R.items R.sigCode (versionZeroScript program) program) (need + 3) := by
+      (nestedRule flags ctx R.items 0 R.sigCode (versionZeroScript program) program)
+      (need + 3) := by
   obtain ⟨-, active, clean, plain⟩ := flagMasks flags
   rw [← spend.flagsArg] at active plain clean
   rw [on, ite_eq_left rfl] at active
@@ -61,7 +62,7 @@ theorem nestedEnds (fixed : VerifyFixed p H lib S base start R)
     (witnessProgram_versionZero low high) runs h held (fun canonical => ?_) site
     fun v done => next v ?_
   · rw [canonical] at first
-    have two := nested_two high first third
+    have two := nested_two (witnessProgram_versionZero low high) first third
     rw [← same, stackItems_length] at two
     exact List.length_eq_two.mp two
   · unfold nestedRule
