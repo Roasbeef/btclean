@@ -15,7 +15,7 @@ import BtcLean.Impl.ISA.RV64.MultisigTaking
 namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Item Call Seen count_word)
+open BtcLean.Impl.ISA.Multisig (Item Call Operand Seen count_word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -24,35 +24,32 @@ open BtcLean.Script.ScriptNum (decode)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {I : Word → Prop}
-  {sp : Word} {depth : Nat} {c : Call} {cur : SigParse.Cursor} {index e : Nat}
+  {sp : Word} {depth : Nat} {c : Call} {cur : SigParse.Cursor} {index e d : Nat}
   {flags : Script.Flags} {script : List UInt8} {start : Memory} {s : State}
 
 /-- A new table for the keys, which lies outside the buffer for the
 signatures. -/
 def Opened (p : Permissions) (H : GoHeap) (I : Word → Prop) (sp : Word) (depth : Nat)
-    (c : Call) (start : Memory) (t : State) : Prop :=
-  ∃ table, Taking p H I sp depth c start table c.keys.length (H.charge (24 * c.keys.length)) 0 t ∧
+    (c : Call) (start : Memory) (d : Nat) (t : State) : Prop :=
+  ∃ table,
+    Taking p H I sp depth c start table c.keys.length (H.charge (24 * c.keys.length)) d 0 t ∧
     DisjointRead table (24 * c.keys.length) (sp + word 520) 32
 
-/-- From the entry to the first loop. -/
-theorem Paused.begin (h : Paused p H I sp depth c start (c.below + c.items.length) c.ops 0
-      [(600, c.outer)] s.mem)
-    (env : Env p S V I c cur index flags script start)
+/-- From the entry to the call of PopInt. -/
+theorem Paused.opens (h : Paused p H I sp depth c start d c.ops 0 [(600, c.outer)] s.mem)
+    (env : Base p I c start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script)
-    (total : decode c.total.bytes = c.keys.length ∧ c.total.bytes.length ≤ 4)
     (pc : s.pc = btcdRV64OpCheckMultiSigBase) (back : s.regs 1 = c.back)
-    (stack : s.regs 2 = sp + 600) (thread : s.regs 27 = c.thread) (self : s.regs 14 = c.vm)
-    (room : H.charge (24 * c.keys.length) ≤ H.room start) (tables : MakesTables p lib H) :
-    Served p lib (Opened p H I sp depth c start) s := by
+    (stack : s.regs 2 = sp + 600) (thread : s.regs 27 = c.thread) (self : s.regs 14 = c.vm) :
+    CheckedArrives p s fun t => t.pc = btcdRV64StackPopIntBase ∧
+      t.regs 1 = btcdRV64OpCheckMultiSigBase + 72 ∧ t.regs 2 = sp ∧ t.regs 27 = c.thread ∧
+      t.regs 10 = c.vm + 288 ∧ Paused p H I sp depth c start d c.ops 0
+        [(0, c.back), (640, c.vm), (352, c.vm + 288), (600, c.outer)] t.mem := by
   obtain ⟨_, r, m⟩ := s
   dsimp only at h pc back stack thread self
   subst pc
-  have limit := frame.counts
-  have ops := frame.ops
-  have size := c.items_length
   have deep := frame.deep.1
   dsimp only at deep
-  have small : (word c.keys.length).toNat = c.keys.length := word_nat (by omega)
   have held := h.frame.held
   have bound := h.frame.bound
   have base := (held.base held.write).1
@@ -62,20 +59,36 @@ theorem Paused.begin (h : Paused p H I sp depth c start (c.below + c.items.lengt
   have legacy : readLE m (c.vm + 424) 8 = 0 := by
     have own := env.fixed.2.2.field 40 8 (by decide)
     rw [BitVec.add_assoc] at own
-    exact (h.frame.read own).trans env.legacy.2
-  -- The prologue.
-  refine .block (openFrame (r := r) (env.seat h.frame frame) stack back
-    (by rw [thread]; exact ⟨h.frame.guard.1, h.frame.guard.2.1⟩)
-    (by rw [thread, h.frame.read h.frame.guard.2.2, low]; omega) self legacy)
-    fun ⟨_, r1, m1⟩ ⟨pc1, link1, sp1, g1, t10, mem1⟩ => ?_
-  dsimp only at pc1 link1 sp1 g1 t10 mem1
+    exact (h.frame.read own).trans env.tap
+  obtain ⟨⟨_, r1, m1⟩, path, pc1, link1, sp1, g1, t10, mem1⟩ :=
+    openFrame (r := r) (env.seat h.frame frame) stack back
+      (by rw [thread]; exact ⟨h.frame.guard.1, h.frame.guard.2.1⟩)
+      (by rw [thread, h.frame.read h.frame.guard.2.2, low]; omega) self legacy
+  exact ⟨_, path, pc1, link1, sp1, g1.trans thread, t10,
+    (h.puts (n := 648) frame mem1 rfl le_rfl rfl).1⟩
+
+/-- From the entry to the first loop. The number of keys is on top of `d` other
+items. -/
+theorem Paused.begin (h : Paused p H I sp depth c start (d + 1) c.ops 0 [(600, c.outer)] s.mem)
+    (env : Base p I c start)
+    (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script)
+    (total : decode c.total.bytes = c.keys.length ∧ c.total.bytes.length ≤ 4)
+    (place : Operand p I c.main start d c.total)
+    (pc : s.pc = btcdRV64OpCheckMultiSigBase) (back : s.regs 1 = c.back)
+    (stack : s.regs 2 = sp + 600) (thread : s.regs 27 = c.thread) (self : s.regs 14 = c.vm)
+    (room : H.charge (24 * c.keys.length) ≤ H.room start) (tables : MakesTables p lib H) :
+    Served p lib (Opened p H I sp depth c start d) s := by
+  have limit := frame.counts
+  have ops := frame.ops
+  have small : (word c.keys.length).toNat = c.keys.length := word_nat (by omega)
+  refine .block (h.opens env frame pc back stack thread self)
+    fun ⟨_, r1, m1⟩ ⟨pc1, link1, sp1, g1, t10, paused1⟩ => ?_
+  dsimp only at pc1 link1 sp1 g1 t10 paused1
   subst pc1
-  obtain ⟨paused1, -⟩ := h.puts (n := 648)
-    (q := [(0, c.back), (640, c.vm), (352, c.vm + 288), (600, c.outer)]) frame mem1 rfl le_rfl rfl
   -- PopInt returns the number of keys.
   refine .block (env.popInt (s := ⟨_, r1, m1⟩) paused1.frame frame (show 16 ≤ 648 by decide)
-    c.item_total total.2 (by rw [paused1.items, size]; congr 1) rfl link1 (by decide) sp1
-    (g1.trans thread) t10) fun ⟨_, r2, m2⟩ ⟨pc2, sp2, g2, t10, t11, spent2, depth2⟩ => ?_
+    place total.2 paused1.items rfl link1 (by decide) sp1
+    g1 t10) fun ⟨_, r2, m2⟩ ⟨pc2, sp2, g2, t10, t11, spent2, depth2⟩ => ?_
   dsimp only at pc2 sp2 g2 t10 t11 spent2 depth2
   subst pc2
   rw [count_word total.1] at t10
@@ -96,8 +109,6 @@ theorem Paused.begin (h : Paused p H I sp depth c start (c.below + c.items.lengt
     dsimp only at pc4 sp4 g4 t6 t8 t9 t10 t12 mem4
     obtain ⟨paused4, -⟩ := paused3.puts (n := 648) (q := fixedWords c) frame mem4 rfl le_rfl rfl
     have done := paused4.raise (more := H.charge (24 * c.keys.length)) (Nat.zero_le _)
-    rw [show c.sigs.length + c.keys.length + 2 = c.sigs.length + 2 + (c.keys.length - 0) by
-      omega] at done
     exact ⟨sp + word 552, ⟨pc4, ⟨sp4, g4.trans (g3.trans g2)⟩, ⟨t6, t8, t9⟩, ⟨t10, t12⟩, done,
       paused4.buffer frame (by decide) (by omega) rfl, fun j x no => absurd no (Nat.not_lt_zero _),
       ⟨Nat.zero_le _, le_rfl, by omega⟩⟩, Segwit.gap_disjoint (by omega) (by omega) (by decide)⟩
@@ -114,8 +125,7 @@ theorem Paused.begin (h : Paused p H I sp depth c start (c.below + c.items.lengt
       .done ?_
   dsimp only at pc6 sp6 g6 t6 t8 t9 t10 t12 mem6
   subst mem6
-  rw [Nat.zero_add, show c.sigs.length + c.keys.length + 2 =
-    c.sigs.length + 2 + (c.keys.length - 0) by omega] at paused5
+  rw [Nat.zero_add] at paused5
   refine ⟨r5 10, ⟨pc6, ⟨sp6, g6.trans g5⟩, ⟨t6, t8, t9⟩, ⟨t10, t12⟩, paused5, block,
     fun j x no => absurd no (Nat.not_lt_zero _), ⟨Nat.zero_le _, le_rfl, limit.1⟩⟩, ?_⟩
   exact GoHeap.free_apart fresh ((paused4.frame.slot (off := 520) (k := 32)

@@ -41,7 +41,7 @@ variable {body : TxBody} {i depth k n : Nat} {input : TxIn} {sig pk : List UInt8
 /-- The words of the engine in the example. -/
 private theorem engine_at (laid : Laid c cur) (few : k < 61) :
     readLE (called body i input sig pk c cur flags) (c.vm + BitVec.ofNat 64 (8 * k)) 8 =
-      engineWord (start body i input sig pk) c cur flags i pk.length k := by
+      engineWord (start body i input sig pk) 0x2000 c cur flags i pk.length k := by
   refine (called_read ?_).trans (engine_word laid few)
   rw [laid.vm, Multisig.Scene.spot_add, Nat.zero_add]
   have at_ := Multisig.Scene.spot_nat (o := 8 * k) (by omega)
@@ -52,7 +52,7 @@ private theorem engine_at (laid : Laid c cur) (few : k < 61) :
 /-- The low part of such a word. -/
 private theorem engine_low (laid : Laid c cur) (few : k < 61) (le : n ≤ 8) :
     readLE (called body i input sig pk c cur flags) (c.vm + BitVec.ofNat 64 (8 * k)) n =
-      engineWord (start body i input sig pk) c cur flags i pk.length k &&&
+      engineWord (start body i input sig pk) 0x2000 c cur flags i pk.length k &&&
         BitVec.ofNat 64 (2 ^ (8 * n) - 1) := by
   refine (called_read ?_).trans (engine_part laid few le)
   rw [laid.vm, Multisig.Scene.spot_add, Nat.zero_add]
@@ -87,7 +87,8 @@ private theorem transaction (l : Fits body i input sig pk) (laid : Laid c cur) :
     have lt := k.isLt
     have one := spans.header.field (8 * k.val) 8 (by omega)
     refine Eq.trans ?_ ((header_same (base := start body i input sig pk) (flags := flags)
-      (index := i) (size := pk.length) laid k).trans (called_read (one.mono fun x h => ?_)).symm)
+      (index := i) (size := pk.length) laid (.inl (by decide)) k).trans
+        (called_read (one.mono fun x h => ?_)).symm)
     · refine called_read ?_
       have at_ := Multisig.Scene.spot_nat (o := 8 + 8 * k.val) (by omega)
       rw [laid.vm, show (8 : Word) = BitVec.ofNat 64 8 from rfl, Multisig.Scene.spot_add,
@@ -124,10 +125,10 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
     rw [Cursor.record, table, index, vm, Multisig.Scene.spot_add, word]
     decide
   have slot_nat {d : Nat} (few : d ≤ 1000) :
-      (StackPush.slot c.main d).toNat = 0x4000000 + (488 + 24 * d) := by
+      (StackPush.slot c.main d).toNat = 0x11000000 + (488 + 24 * d) := by
     rw [StackPush.slot, laid.main, word, Multisig.Scene.spot_add,
       Multisig.Scene.spot_nat (by omega)]
-  have base : c.vm.toNat = 0x4000000 := by rw [vm]; decide
+  have base : c.vm.toNat = 0x11000000 := by rw [vm]; decide
   exact {
     engine := by
       rw [vm]
@@ -183,9 +184,9 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
       have pos := slot_nat (d := c.below + j) (by omega)
       have span := given_high (a := StackPush.slot c.main (c.below + j)) (n := 24) (by omega)
         (by omega) (by omega) (by omega)
-      have row := row_at (base := start body i input sig pk) (flags := flags) (index := i)
-        (size := pk.length) laid at_
-      have quiet : Span (fun x => x.toNat < 0x4110000 ∧ ¬arena.Record x)
+      have row := row_at (tx := 0x2000) (base := start body i input sig pk) (flags := flags)
+        (index := i) (size := pk.length) laid at_
+      have quiet : Span (fun x => x.toNat < 0x11110000 ∧ ¬arena.Record x)
           (StackPush.slot c.main (c.below + j)) 24 := span.mono fun _ h => ⟨h.2.1, h.2.2.1⟩
       exact ⟨span, (called_read (quiet.field 0 8 (by decide))).trans row.1,
         (called_read (quiet.field 8 8 (by decide))).trans row.2.1,
@@ -194,7 +195,7 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
       obtain ⟨j, at_⟩ := List.getElem?_of_mem mem
       have lt := (List.getElem?_eq_some_iff.mp at_).1
       obtain ⟨ptr, wide, short⟩ := laid.items j x at_
-      have pos : x.ptr.toNat = 0x4000000 + (0x8000 + 1024 * j) := by
+      have pos : x.ptr.toNat = 0x11000000 + (0x8000 + 1024 * j) := by
         rw [ptr, Multisig.Scene.spot_nat (by omega)]
       have span := given_high (a := x.ptr) (n := x.bytes.length) (by omega) (by omega) (by omega)
         (by omega)
@@ -207,7 +208,7 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
         ⟨show 0x4000000 ≤ x.toNat by omega, by omega⟩
     outside := fun t mem => by
       have pos := slot_nat (d := c.below) (by omega)
-      have below {b : Word} {n : Nat} (low : b.toNat + n ≤ 0x40001e8) :
+      have below {b : Word} {n : Nat} (low : b.toNat + n ≤ 0x110001e8) :
           DisjointRead (StackPush.slot c.main c.below) 24 b n :=
         apart (by omega) (by omega) (.inr (by omega))
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -327,16 +328,16 @@ def calling (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8) (c : 
 
 /-- The two words of the engine that the opcode writes are no inputs. -/
 private theorem gaps_free : ∀ q ∈ Multisig.gaps (Multisig.Scene.spot 0),
-    0x4000000 ≤ q.1.toNat ∧ q.1.toNat + q.2 ≤ 0x4110000 ∧
+    0x4000000 ≤ q.1.toNat ∧ q.1.toNat + q.2 ≤ 0x11110000 ∧
       ∀ x, given x → q.2 ≤ (x - q.1).toNat := by
   intro q mem
   simp only [Multisig.gaps, List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl <;> refine ⟨by decide, by decide, fun x h => ?_⟩
   · have := h.2.2.1
-    rw [BitVec.toNat_sub, show (Multisig.Scene.spot 0 + 296).toNat = 0x4000128 by decide]
+    rw [BitVec.toNat_sub, show (Multisig.Scene.spot 0 + 296).toNat = 0x11000128 by decide]
     omega
   have := h.2.2.2
-  rw [BitVec.toNat_sub, show (Multisig.Scene.spot 0 + 376).toNat = 0x4000178 by decide]
+  rw [BitVec.toNat_sub, show (Multisig.Scene.spot 0 + 376).toNat = 0x11000178 by decide]
   omega
 
 /-- The example meets all assumptions about opcodeCheckMultiSig. So the opcode

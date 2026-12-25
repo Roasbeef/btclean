@@ -1,9 +1,8 @@
+import BtcLean.Impl.ISA.RV64.MultisigBlamed
 import BtcLean.Impl.ISA.RV64.MultisigDummy
-import BtcLean.Impl.ISA.RV64.MultisigFailed
 import BtcLean.Impl.ISA.RV64.MultisigPopped
 import BtcLean.Impl.ISA.RV64.MultisigPops
 import BtcLean.Impl.ISA.RV64.MultisigSigs
-import BtcLean.Impl.ISA.RV64.MultisigTable
 
 /-!
   # The extra item in btcd's RV64 opcodeCheckMultiSig
@@ -45,7 +44,8 @@ theorem Env.flags_now (env : Env p S V I c cur index flags script start)
   exact (f.read own).trans env.flags
 
 /-- From the end of the second loop to the script code. -/
-theorem Filing.next (at_ : Filing p H I sp depth c flags start keys sigs cost recs s)
+theorem Filing.next
+    (at_ : Filing p H I sp depth c flags start keys sigs cost (c.below + 1) recs s)
     (all : recs.length = c.sigs.length)
     (env : Env p S V I c cur index flags script start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) (boxes : Boxes p lib H)
@@ -75,14 +75,14 @@ theorem Filing.next (at_ : Filing p H I sp depth c flags start keys sigs cost re
   dsimp only at pc2 link2 sp2 g2 a2 b2 mem2
   subst pc2 mem2
   -- nipN returns the extra item.
-  refine .block (env.nip (s := ⟨_, r2, m2⟩) paused1.frame frame c.item_dummy
-    (by rw [paused1.items]; congr 1; omega) rfl link2 (by decide) sp2
+  refine .block (env.nip (s := ⟨_, r2, m2⟩) paused1.frame frame
+    (env.operand frame c.item_dummy) paused1.items rfl link2 (by decide) sp2
     (g2.trans (g1.trans thread)) a2 b2)
     fun ⟨_, r3, m3⟩ ⟨pc3, sp3, g3, _, len3, _, nil3, spent3, depth3⟩ => ?_
   dsimp only at pc3 sp3 g3 len3 nil3 spent3 depth3
   subst pc3
-  have paused3 := paused1.pop (n := 0) env frame (spent3.wider (by simp) le_rfl) rfl (by decide)
-    depth3
+  have paused3 := paused1.pop (n := 0) env.toBase frame (spent3.wider (by simp) le_rfl) rfl
+    (by decide) depth3
   have tables3 := tables1.spent paused1.lower spent3 (.engine (off := 296) (by decide))
   have bits := flagWord_dummy flags
   have small := (env.items c.dummy (.head _)).2.2.1
@@ -98,21 +98,10 @@ theorem Filing.next (at_ : Filing p H I sp depth c flags start keys sigs cost re
       fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, mem4⟩ => ?_
     dsimp only at pc4 sp4 g4 mem4
     subst pc4 mem4
-    refine .block (raiseDummy (r := r4) (env.seat paused3.frame frame) sp4)
-      fun ⟨_, r5, m5⟩ ⟨pc5, link5, sp5, g5, a5, b5, text, mem5⟩ => ?_
-    dsimp only at pc5 link5 sp5 g5 a5 b5 mem5
-    obtain ⟨paused5, -⟩ := paused3.puts (n := 600) (q := [(0, c.back), (600, c.outer)]) frame mem5
-      rfl (by decide) rfl
-    refine paused5.box env frame boxes rfl pc5 link5 (by decide) sp5
-      (g5.trans (g4.trans g3)) a5 b5 room fun r6 m6 sp6 g6 paused6 => ?_
-    refine .block (OpCheckSig.returns_arrive (leaveDummy (r := r6) (env.seat paused6.frame frame)
-      sp6 (by simpa [word] using paused6.words.get (off := 0) rfl) frame.even))
-      fun ⟨_, r7, m7⟩ ⟨pc7, sp7, g7, _, some7, mem7⟩ => .done ?_
-    dsimp only at pc7 sp7 g7 some7 mem7
-    subst mem7
+    refine (paused3.blame env.toBase frame boxes blame_dummy sp4 (g4.trans g3) rfl rfl room).mono
+      fun t failed => ?_
     rw [ite_eq_left bad]
-    exact ⟨pc7, sp7, g7.trans g6, paused6.words.get (off := 600) rfl, some7, paused6.frame,
-      paused6.grown⟩
+    exact failed
   refine .block (passDummy (r := r3) (env.seat paused3.frame frame) sp3 nil3 len3
     (paused3.words.get rfl) (env.flags_now paused3.frame) ?_)
     fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, a4, mem4⟩ => .done ?_

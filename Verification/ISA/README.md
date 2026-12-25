@@ -2989,8 +2989,10 @@ the first function and restores it with the second.
 `MakeScriptNum`, which read the two counts. The opcode allocates one
 `parsedSigInfo` per signature. The generator checks the descriptors of
 that record and of its pointer. `runtime.gcWriteBarrier1` has a linker
-trampoline on RV64. Core runs CHECKMULTISIG inside EvalScript and needs
-no new image. Replay with `lake build BtcLean.Impl.ISA.MultisigImages`.
+trampoline on RV64. The module also binds `opcodeCheckSigVerify` and
+`opcodeCheckMultiSigVerify`, which call the check and then
+`abstractVerify`. Core runs these opcodes inside EvalScript and needs no
+new image. Replay with `lake build BtcLean.Impl.ISA.MultisigImages`.
 
 [ProgramImages](../../BtcLean/Impl/ISA/ProgramImages.lean) binds
 `(*Engine).verifyWitnessProgram` on both btcd targets. For a 20-byte

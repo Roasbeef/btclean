@@ -68,7 +68,8 @@ theorem pick_runs (deep : 312 ≤ j.need) (fee : 2 * j.H.charge 24 ≤ j.fee)
     rcases way with ⟨out, run⟩ | ⟨⟨low, high⟩, run, r6, r7, r10⟩
     · refine .block (Pick.complains (link := s.regs 1) (next.stage.forget (by simp)) text run)
         fun u ⟨m, ptr, k, at_, r10, r11⟩ => ?_
-      refine ((next.stage.forget (l' := [(0, 8, s.regs 1)]) (by simp)).turn k).fault at_ needs.errors
+      refine ((next.stage.forget (l' := [(0, 8, s.regs 1)]) (by simp)).turn k).fault at_
+        needs.errors
         (by decide) r10 r11 (by decide) (by rw [charge, space]; omega) fun t run fault last => ?_
       refine .block (Pick.refuses last text o.enter.even run) fun v ⟨run, same, r10, r11⟩ =>
         .done ?_

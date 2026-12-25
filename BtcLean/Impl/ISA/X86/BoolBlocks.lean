@@ -167,7 +167,8 @@ theorem looks (b' : Stage p H layout rs sp g depth I start first [(24, 8, link)]
   by_cases zero : b = 0
   · rw [ite_eq_left (by simpa using zero)]
     go_step text 48 run [size, index, at_]
-    exact ⟨by dsimp only; decide, _, .refl, rfl, .inl ⟨zero, ⟨rfl, run.stack, run.thread, run.low, run.high⟩, at_, size,
+    exact ⟨by dsimp only; decide, _, .refl, rfl,
+    .inl ⟨zero, ⟨rfl, run.stack, run.thread, run.low, run.high⟩, at_, size,
       count_up i⟩⟩
   rw [ite_eq_right (by simpa using zero)]
   go_step text 48 run [size, index, at_]
