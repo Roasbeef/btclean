@@ -1,0 +1,140 @@
+import BtcLean.Impl.ISA.X86.LoopRestore
+import BtcLean.Impl.ISA.X86.WitnessStartRun
+import BtcLean.Impl.ISA.X86.WitnessTurnJudge
+
+/-!
+  # Step calls verifyWitnessProgram on x86-64
+
+  Checked claims:
+  * `starts`: if the program starts a script, then Step comes to the place where all
+    cases of the end of a script meet. The script is on the new list of scripts, and
+    its stack is on the main stack. Else the loop returns an error.
+-/
+
+namespace BtcLean.Impl.ISA.X86.WitnessTurn
+
+open BtcLean.Impl.Btcd.RiscV (Memory Word readLE)
+open BtcLean.Impl.ISA.Loop
+open BtcLean.Impl.ISA.Multisig (Item Seen)
+open BtcLean.Impl.ISA.RV64 (Span)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.X86.Loop
+open BtcLean.Impl.ISA.X86.WitnessStart (Given Outcome Prices Setup Started Tools startCost start_run)
+
+set_option maxRecDepth 65536
+
+variable {j : Job} {lib : Library} {w : Turn} {m : Memory} {link : Word}
+  {cost d f fee e turn pay copy n i : Nat} {S : Scripts} {s u : State} {v : View} {o : Nat → Word}
+  {table entry wit cap data room : Word} {items : List Item} {program : List UInt8}
+
+/-- The words that verifyWitnessProgram reads. -/
+def View.setup (v : View) : Setup where
+  list := v.list
+  count := v.count
+  limit := v.limit
+  index := v.index
+  items := v.items
+  data := v.data
+  size := v.length
+  room := v.room
+
+/-- The program has started its script. Step is at the place where all cases of the end
+of a script meet. The memory was `m` at the end of the output script. -/
+def Begun (j : Job) (w : Turn) (v : View) (o : Nat → Word) (program : List UInt8)
+    (items : List Item) (cost : Nat) (m : Memory) (t : State) : Prop :=
+  Runs (step + word 1220) (w.a.sp - word 248) w.g t ∧ t.regs 2 = j.pl.vm ∧
+    Between j w (btcdAMD64ExecuteLoopBase + word 31) o cost m t.mem ∧
+    ∃ J new text room script rest, Starts program (sent items) script (rest.map Item.bytes) ∧
+      Started j.p j.H w.I J j.pl.vm j.pl.main v.setup new text room script rest m t.mem
+
+/-- From the return of CheckErrorCondition to the script of the program. -/
+theorem starts (N : TurnNeeds j lib d S)
+    (W : ∀ I m, j.extra I m → Tools j.p lib j.H f fee e turn I m) (Q : Prices j.H pay copy)
+    (M : Between j w (btcdAMD64ExecuteLoopBase + word 31) o cost m u.mem) (start : s.mem = m)
+    (E : PayToHash.Engine j.p j.H ⟨w.a.sp - word 248, w.a.depth - 248, turnLayout.top⟩ w.I u.mem
+      j.pl.vm j.pl.main (v.fields j.pl.main)) (two : j.pl.count = 2)
+    (list : v.list = j.pl.table ∧ v.count = 2 ∧ v.limit = 2)
+    (zeros : v.ordinal = 0 ∧ v.counted = 0) (small : v.items ≤ 1000)
+    (names : v.data = data ∧ v.length = program.length ∧ v.room = room)
+    (input : v.inputs = table ∧ v.size = n ∧ v.input = i)
+    (P : Programmed j.p w.I m j.pl.vm data room 2 program)
+    (T : SentAt j.p w.I m j.pl.vm table entry wit cap n i items) (few : items.length ≤ 1000)
+    (deep : 744 + f ≤ j.need ∧ 392 + e ≤ j.need)
+    (rich : startCost j.H pay copy ≤ j.H.room u.mem) (top : 64 ≤ w.a.top)
+    (canonical : link.toNat < 2 ^ 47) (hold : Holding link j.pl.vm w.a.sp m)
+    (run : Runs (step + word 1095) (w.a.sp - word 248) w.g u) (r0 : u.regs 0 = 0) :
+    Served j.p lib (fun t =>
+      ((∀ script stack, ¬Starts program (sent items) script stack) ∧ Broke j w link s t) ∨
+      Begun j w v o program items (cost + startCost j.H pay copy) m t) u := by
+  have h := M.ready
+  have big : j.need + 256 ≤ w.a.depth := h.area.1
+  have held : PayToHash.Tail.Held turnLayout j.pl.vm (stepSaved j.pl.vm
+      (btcdAMD64ExecuteLoopBase + word 31) o) := held_turn
+  have code := N.code _ _ h.extra
+  have tools := W _ _ h.extra
+  have user := tools.image.user
+  obtain ⟨same, -⟩ := M.steady
+  have T1 := T.steady fun x mem => ⟨mem, same x mem⟩
+  obtain ⟨rfl, rfl, rfl⟩ := input
+  -- The call.
+  refine .block (asks_start held M.kept E code.step user (by omega) run r0 T1.inside
+    ⟨T1.slot.1.mono fun _ s => s.1, T1.slot.2⟩
+    ⟨T1.record.1.mono fun _ s => s.1, T1.record.2⟩) fun t ⟨at1, t0, t3, t1, t7⟩ => ?_
+  have inner : 8 + (w.a.depth - 256) ≤ w.a.depth - 248 := by omega
+  have tall : 40 ≤ 8 + turnLayout.top := by decide
+  have hidden := at1.hidden M.kept.frame (by omega)
+  have E1 := (E.forget (F := v.setup.fields j.pl.main) fun q mem => by
+    simp only [View.setup, List.mem_cons, List.not_mem_nil, or_false] at mem ⊢
+    rw [zeros.1, zeros.2]
+    tauto).enter M.kept at1 inner tall
+  have entries := N.entry _ _ h.extra
+  have low : j.pl.table.toNat < 2 ^ 47 := by
+    have input := (entries 0 (by omega)).record.1.2 0 (by decide)
+    rw [show j.pl.table + word (24 * 0) + BitVec.ofNat 64 0 = j.pl.table by
+      simp only [word, Nat.mul_zero, BitVec.add_zero]] at input
+    exact user _ (.inl input.1)
+  have inside := M.kept.entered at1 (by omega)
+  have G : Given j.p w.I t.mem wit v.setup program items := {
+    list := ⟨list.2.2, list.2.1⟩
+    old := by
+      change Span _ v.list 48
+      rw [list.1]
+      exact list_inputs low (entries 0 (by omega)) (entries 1 (by omega))
+    some' := by
+      change v.data ≠ 0
+      rw [names.1]
+      exact P.some
+    size := ⟨names.2.1, P.small⟩
+    program := by
+      change Span _ v.data _ ∧ Stored v.data _ _
+      rw [names.1]
+      exact ⟨P.bytes.1, fun k lt => (inside.frame.same _ (P.bytes.1.2 k lt).2).trans
+        (P.bytes.2 k lt)⟩
+    witness := T.items.kept fun x mem => ⟨mem, inside.frame.same x mem⟩
+    few := ⟨few, small⟩ }
+  have room1 := hidden.grown.room
+  refine (start_run (at1.enter M.kept.frame tools.code inner tall (by decide)) tools Q G E1
+    (by omega) ⟨t0, t3, t1, t7⟩ (by omega)).bind fun y ⟨back, effect, out⟩ => ?_
+  change Served j.p lib _ y
+  have ⟨_, b⟩ := Stage.settle (rs := PayToHash.engineWrites j.pl.vm j.pl.main) ⟨M.kept, .refl⟩ at1
+    (by omega) effect (fun q mem => ⟨q, mem, .refl q⟩) (fun q mem => by
+      rcases List.mem_append.mp mem with mem | mem
+      · exact E.own q mem
+      · obtain rfl := List.mem_singleton.mp mem
+        exact E.table) (held.away (by decide)) (held.under (by decide))
+  have M1 := M.went b
+  rw [Nat.zero_add] at M1
+  have at_ := at1.back back
+  rcases out with ⟨bad, none⟩ | ⟨nil, J, new, text, room, script, rest, starts, S⟩
+  · exact (M1.breaks N.toTurnCode top canonical hold start (.inr rfl) at_ bad).mono
+      fun t broke => .inl ⟨none, broke⟩
+  refine .block (passes held M1.kept code.step user at_ nil) fun z ⟨run, self, mem⟩ =>
+    .done (.inr ⟨run, self, ?_, J, new, text, room, script, rest, starts, ?_⟩)
+  · rwa [mem]
+  · rw [mem]
+    exact { S with
+      fresh := fun x mem => ⟨(S.fresh x mem).1, fun was =>
+        (S.fresh x mem).2 (hidden.grown.live _ (M.spent.grown.live _ was))⟩ }
+
+end BtcLean.Impl.ISA.X86.WitnessTurn

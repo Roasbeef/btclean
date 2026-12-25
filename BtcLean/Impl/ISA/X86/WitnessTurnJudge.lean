@@ -81,7 +81,9 @@ def Passed (j : Job) (w : Turn) (data room table : Word) (n i limit length : Nat
       (v.index = 2 ∧ v.ordinal = 0 ∧ v.counted = 0 ∧ v.mark = 0) ∧ v.items ≤ 1000 ∧
       (v.data = data ∧ v.length = length ∧ v.room = room) ∧
       (v.inputs = table ∧ v.size = n ∧ v.input = i) ∧
-      Between j w (btcdAMD64ExecuteLoopBase + word 31) (outer s.mem (w.a.sp - word 248)) v
+      PayToHash.Engine j.p j.H ⟨w.a.sp - word 248, w.a.depth - 248, turnLayout.top⟩ w.I t.mem
+        j.pl.vm j.pl.main (v.fields j.pl.main) ∧
+      Between j w (btcdAMD64ExecuteLoopBase + word 31) (outer s.mem (w.a.sp - word 248))
         (2 * j.H.charge 24) s.mem t.mem
 
 /-- From the end of the output script to the return of CheckErrorCondition. -/
@@ -122,8 +124,7 @@ theorem judges (N : TurnNeeds j lib d S)
       rcases mem with rfl | rfl <;> simp [advanceWords]) le_rfl
   have same1 := (h.stretch (turn_spent (advance_turn wide1))).1
   have M0 : Between j w (btcdAMD64ExecuteLoopBase + word 31) (outer s.mem (w.a.sp - word 248))
-      (viewOf j t.mem table 0 data room n i limit program.length its.length) (j.H.charge 24) s.mem
-      t.mem := ⟨h, k1, K.engine, advance_turn wide1⟩
+      (j.H.charge 24) s.mem t.mem := ⟨h, k1, advance_turn wide1⟩
   refine Served.block (asks_check held_turn ⟨k1, .refl⟩ K.engine (fun _ mem => mem)
     code.step user (by omega) run1 second.1 rfl P.some)
     fun t2 ⟨m2, b2, e2, at2, r0, r3⟩ => ?_
@@ -133,7 +134,7 @@ theorem judges (N : TurnNeeds j lib d S)
   have hidden := at2.hidden b2.kept.frame (by omega)
   have wide2 := b2.widen (qs := engineWrites j.pl.vm j.pl.main)
     fun _ mem => List.mem_append_left _ mem
-  have M1 := M0.went wide2 e2
+  have M1 := M0.went wide2
   have enter := at2.enter b2.kept.frame check.code inner tall (by decide)
   have rows := ((b2.turn (b2.kept.entered at2 (by omega))).far (.owned K.engine.table)
     (PayToHash.moved_clear K.engine.apart.flip)).2
@@ -169,7 +170,7 @@ theorem judges (N : TurnNeeds j lib d S)
     have e3 := e2.resized (n := 16) (F := last.fields j.pl.main) b2.kept
       (by simpa only [ScriptStack.ranges, place] using effect) value (held.under (by decide))
       rfl rfl
-    have M2 := M1.went b3 e3
+    have M2 := M1.went b3
     rw [show j.H.charge 24 + 0 + (0 + j.H.charge 24) = 2 * j.H.charge 24 by omega] at M2
     rcases judged with ⟨yes, zero, _, left⟩ | ⟨no, bad⟩
     · rw [← K.eq] at yes
@@ -181,7 +182,7 @@ theorem judges (N : TurnNeeds j lib d S)
         rw [eq, word, BitVec.toNat_ofNat, List.length_tail]
         omega
       exact .done (.inr ⟨yes, at_, zero, last, ⟨rfl, second.2, rfl⟩, ⟨rfl, rfl, rfl, rfl⟩, small,
-        ⟨rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl⟩, M2⟩)
+        ⟨rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl⟩, e3, M2⟩)
     · rw [← K.eq] at no
       exact (M2.breaks N.toTurnCode top canonical hold rfl (.inl rfl) at_ bad).mono
         fun t broke => .inl ⟨no, broke⟩
