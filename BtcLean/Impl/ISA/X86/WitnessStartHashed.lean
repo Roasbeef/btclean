@@ -101,4 +101,79 @@ theorem parsed_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay c
   rw [mem]
   exact (b.turn k).weaken (by omega)
 
+/-- The script hash program. -/
+theorem hash_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay copy)
+    (G : Given p I s.mem wit v program items)
+    (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+      (spilled vm wit cap link items.length) 0 s.mem)
+    (E : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (deep : 360 + d ≤ depth ∧ 8 + e ≤ depth) (canonical : link.toNat < 2 ^ 47)
+    (run : Runs (here + word 102) sp g s)
+    (regs : s.regs 0 = vm ∧ s.regs 2 = v.data ∧ s.regs 6 = word v.size ∧ s.regs 3 = wit ∧
+      s.regs 1 = word items.length)
+    (size : program.length = 32) (rich : startCost H pay copy ≤ H.room s.mem) :
+    Served p lib (Returned p H sp g link depth I start vm main v program items
+      (startCost H pay copy) first) s := by
+  have user := T.image.user
+  have wide : v.size = 32 := G.size.1.trans size
+  have few := G.few.1
+  have most : startCost H pay copy = pay + (H.charge 96 + H.charge 24 + (copy + H.charge 24)) :=
+    rfl
+  match items, few with
+  | [], _ =>
+    refine .block (misses ⟨run, b.kept, regs⟩ T.code wide rfl) fun t ⟨run, same⟩ => ?_
+    rw [← same] at b rich
+    exact refused T empty_fills empty_ends (by decide) canonical (by omega) b
+      (List.mem_of_getElem? (i := 4) rfl) run (by omega) (by omega)
+      fun _ _ => starts_empty size
+  | x :: rest, few =>
+    rw [List.length_cons] at few
+    obtain ⟨span, stored, fits, limit⟩ := G.witness.bytes x (.head _)
+    have table := G.witness.table
+    have row := G.witness.rows.1
+    rw [List.length_cons] at table
+    have slot : Source p H _ _ _ _ := (input_apart b.kept E table).1
+    refine .block (loads (n := rest.length) ⟨run, b.kept, regs⟩ T.code user wide rfl
+      (by simp only [List.length_cons]; omega) (slot.part _ _ (by omega)) row)
+      fun t ⟨run, same, t6, t8, t2⟩ => ?_
+    rw [← same] at b E G rich stored
+    by_cases long : 10000 < x.bytes.length
+    · refine .block (lengthy b.kept T.code run t6 long (by omega)) fun u ⟨run, same⟩ => ?_
+      rw [← same] at b rich
+      exact refused T long_fills long_ends (by decide) canonical (by omega) b
+        (List.mem_of_getElem? (i := 4) rfl) run (by omega) (by omega) fun script stack starts =>
+          absurd ((starts_hash size).mp starts).2.1 (by omega)
+    refine .block (asks_hash b.kept T.code user (by omega) run t6 t8 t2 (by omega))
+      fun u ⟨m, k1, at1, u0, u3, u1⟩ => ?_
+    refine sum_call T.sha k1 at1 T.shaCode deep.2 (by decide) u0 u3
+      (by rw [u1, word_nat limit]; exact fits) (by omega)
+      (k1.source (input_apart b.kept E span).1)
+      (fun i lt => (k1.same (input_apart b.kept E span).1 i lt).trans (stored i lt))
+      (of_decide_eq_true rfl) (by decide) fun w run k2 held => ?_
+    have place := (input_apart b.kept E G.program.1).1
+    have G2 := G.kept fun y mem =>
+      (k2.frame.same y mem).trans (b.kept.frame.same y mem).symm
+    refine (matched T.calls.compares (T.image.code (btcdAMD64MemEqualBase, btcdAMD64MemEqual)
+      (by simp [texts])) (T.image.code (btcdAMD64MemEqualBodyBase, btcdAMD64MemEqualBody)
+      (by simp [texts])) k2.rebase (E.kept k2) T.code user (by omega) run wide
+      (Sha256.sha256_length _) size held (k2.source (size ▸ place)) G2.program.2).bind
+      fun y ⟨run, k3, answer⟩ => ?_
+    change Served p lib _ y
+    have total := (b.turn k2).turn k3
+    have G3 := G2.kept fun y mem => (k3.frame.same y mem).trans (k2.frame.same y mem).symm
+    have E3 := (E.kept k2).kept k3
+    have left := total.effect.grown.room
+    have left2 := k2.effect.grown.room
+    have left3 := k3.effect.grown.room
+    by_cases hash : Sha256.sha256 x.bytes = program
+    · rw [ite_eq_left hash] at answer
+      exact parsed_runs T P G3 total E3 deep.1 canonical run answer size (by omega) hash
+        (by omega)
+    rw [ite_eq_right hash] at answer
+    refine .block (differs total.kept T.code run answer) fun z ⟨run, same⟩ => ?_
+    rw [← same] at total left3
+    exact refused T hash_fills hash_ends (by decide) canonical (by omega) total
+      (List.mem_of_getElem? (i := 7) rfl) run (by omega) (by omega) fun script stack starts =>
+        hash ((starts_hash size).mp starts).1
+
 end BtcLean.Impl.ISA.X86.WitnessStart
