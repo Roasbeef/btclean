@@ -36,7 +36,7 @@ theorem object (b : StackStage p H L rs sp g depth I start first stk main slots 
     (at_ : Enters base ret sp g m u) (deep : 8 + d ≤ depth) (fits : top ≤ 8 + L.top) :
     Owned p H ⟨u.regs 4, d, top⟩ I stk main slots u.mem ∧ Holds u.mem stk main slots xs := by
   have hidden := at_.hidden b.stage.kept.frame (by omega)
-  refine ⟨?_, b.holds.after b.owned hidden nofun nofun⟩
+  refine ⟨?_, b.holds.after b.owned hidden.spent nofun nofun⟩
   rw [at_.1.stack]
   exact (b.owned.after hidden.grown).callee (at_.frame b.stage.kept.frame (by omega)) (k := 8) deep
     fits
@@ -67,7 +67,7 @@ theorem calm (b : StackStage p H L rs sp g depth I start first stk main slots l 
   have clear {a : Word} {k : Nat} (source : Source p H ⟨sp, depth, L.top⟩ m a k) :
       Clear [(sp, n)] a k := .single (by
     simpa [word] using b.stage.kept.frame.held.apart source.2.2 inside)
-  exact ⟨stage, b.owned.after total.grown, b.holds.after b.owned total (clear b.owned.source)
+  exact ⟨stage, b.owned.after total.grown, b.holds.after b.owned total.spent (clear b.owned.source)
     (clear (b.owned.used b.holds)), b.mine⟩
 
 /-- The routine calls nipN and continues in both cases. -/

@@ -71,7 +71,7 @@ theorem turn (b : StackBody p H L rs sp g depth I start first stk main slots l c
   exact {
     stage := b.stage.turn k
     owned := b.owned.after k.effect.grown
-    body := b.body.after b.owned k.effect ⟨k.clear b.owned.fixed.1, k.clear b.owned.fixed.2⟩
+    body := b.body.after b.owned k.effect.spent ⟨k.clear b.owned.fixed.1, k.clear b.owned.fixed.2⟩
       (k.clear (.owned items))
     mine := b.mine }
 
@@ -89,7 +89,7 @@ theorem wrongCount (b : StackBody p H L rs sp g depth I start first stk main slo
   · rw [eq]
     exact Scan.read_eight _ _ _
   · exact b.owned.after e.grown
-  exact b.body.count b.owned e
+  exact b.body.count b.owned e.spent
 
 /-- The routine stores the right length. -/
 theorem setCount (b : StackBody p H L rs sp g depth I start first stk main slots l cost xs m)
@@ -131,7 +131,7 @@ theorem slide
   have total := at_.effect frame (by omega) e fun r mem => .inr ⟨r, mem, .refl r⟩
   have cover : Inside (slot main lo.length, 24 * hi.length) (main, 24 * slots) :=
     ⟨24 * lo.length, rfl, by dsimp only; omega⟩
-  refine ⟨at_.back back, ?_, b.owned.after total.grown, b.body.close b.owned total fun i hi => ?_,
+  refine ⟨at_.back back, ?_, b.owned.after total.grown, b.body.close b.owned total.spent fun i hi => ?_,
     b.mine⟩
   · have wide := b.stage.widen (qs := (slot main lo.length, 24 * hi.length) :: rs)
       fun _ mem => List.mem_cons_of_mem _ mem
