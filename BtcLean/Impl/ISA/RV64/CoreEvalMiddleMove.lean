@@ -28,19 +28,6 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m : Memory} {r g : Nat → Word}
   {sp vec out item cell array place a : Word} {i n len : Nat}
 
-/-- One round of the first loop. -/
-private theorem firstRound (ex : TextAccess p growEntry coreRV64StackCopy.size) :
-    MoveRound p growEntry coreRV64StackCopy 210 230 (g 22) g := by
-  intro m r src dest linked held read evenSrc write evenDest
-  obtain ⟨kept, r15, r14⟩ := held
-  simp only [saved, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
-    and_true] at kept
-  obtain ⟨r2, r3, r4, r8, r9, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27⟩ := kept
-  obtain ⟨s0, s8, s16⟩ := rowFields read evenSrc
-  obtain ⟨w0, w8, w16⟩ := rowFields write evenDest
-  rv_steps 4 linked ex w0 [r15, r14, r22]
-  rv_round_done src (g 22) [r2, r3, r4, r8, r9, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27]
-
 /-- One round of the second loop. -/
 private theorem secondRound (ex : TextAccess p growEntry coreRV64StackCopy.size) :
     MoveRound p growEntry coreRV64StackCopy 278 298 (g 8) g := by
@@ -67,7 +54,7 @@ def middleFreed (g : Nat → Word) (out vec cell item : Word) (i n len : Nat) (a
 /-- The first loop, if there are headers below the place. -/
 private theorem middleBelow (linked : Linked p m) (top : r 2 = sp)
     (kept : ∀ j ∈ saved, r j = middleFilled g out vec cell item i n len array a j)
-    (small : i ≤ 1024) (evenArray : array.toNat % 8 = 0) (evenOut : out.toNat % 8 = 0)
+    (small : i ≤ 1152) (evenArray : array.toNat % 8 = 0) (evenOut : out.toNat % 8 = 0)
     (write : DataAccess p.writable (array + word (24 * i) + 8#64) 8)
     (fill : Span p.writable array (24 * i)) (read : Span p.readable out (24 * i))
     (apart : DisjointRead array (24 * i) out (24 * i))
@@ -108,7 +95,7 @@ private theorem middleBelow (linked : Linked p m) (top : r 2 = sp)
   have linked1 := path1.mapped linked ex.2
   have zero (x : Word) : x + word (24 * 0) = x := BitVec.add_zero x
   refine CheckedArrives.andThen (moveAll (m := m1) (heap := m1) (regs := r1) (i := 0)
-    (firstRound (g := put (middleStored g out vec cell item i n len array a) 2 sp) ex) linked1 ex
+    (growRound (g := put (middleStored g out vec cell item i n len array a) 2 sp) ex) linked1 ex
     read evenOut fill evenArray apart small (by omega)
     (by simp [put_apply, middleStored, middleFilled, middleInner, middleOuter])
     ⟨fun _ _ _ => rfl, by simp⟩ (by rw [zero, zero]; exact held)) ?_
@@ -131,14 +118,14 @@ private theorem middleBelow (linked : Linked p m) (top : r 2 = sp)
     BitVec.add_comm (word (24 * i)) array, *]
 
 /-- The number of headers above the place. -/
-private theorem sizeCount (some : 0 < n) (small : n ≤ 1024) :
+private theorem sizeCount (some : 0 < n) (small : n ≤ 1152) :
     ((((word (24 * n) + 18446744073709551592#64) >>> 3 * spanThird) <<< 3) >>> 3 + 1#64) =
       word n := by
   have := lastCount (out := 0#64) some small
   rwa [BitVec.neg_zero, BitVec.add_zero, BitVec.zero_add] at this
 
 /-- The same as part of a sum. -/
-private theorem sizeSum (some : 0 < n) (small : n ≤ 1024) (x : Word) :
+private theorem sizeSum (some : 0 < n) (small : n ≤ 1152) (x : Word) :
     (((word (24 * n) + 18446744073709551592#64) >>> 3 * spanThird) <<< 3) >>> 3 + (1#64 + x) =
       word n + x := by
   rw [← BitVec.add_assoc, sizeCount some small]
@@ -151,7 +138,7 @@ private theorem tripledSum (k : Nat) : (word k + word k <<< 1) <<< 3 = word (24 
 private theorem middleAbove (linked : Linked p m) (le : i ≤ n)
     (kept : ∀ j ∈ 2 :: saved,
       r j = put (middleStored g out vec cell item i n len array a) 2 sp j)
-    (small : n ≤ 1024) (evenArray : array.toNat % 8 = 0) (evenOut : out.toNat % 8 = 0)
+    (small : n ≤ 1152) (evenArray : array.toNat % 8 = 0) (evenOut : out.toNat % 8 = 0)
     (fill : Span p.writable (array + word (24 * (i + 1))) (24 * (n - i)))
     (read : Span p.readable (out + word (24 * i)) (24 * (n - i)))
     (apart : DisjointRead (array + word (24 * (i + 1))) (24 * (n - i)) (out + word (24 * i))
@@ -182,7 +169,7 @@ private theorem middleAbove (linked : Linked p m) (le : i ≤ n)
     congr 2
     omega
   have differ : (out + word (24 * n) == out + word (24 * i)) = false := by
-    simpa using mt (Relocated.sameSlot out le small).mp last ∘ Eq.symm
+    simpa using mt (Relocated.sameSlotMany out le (small.trans (by decide))).mp last ∘ Eq.symm
   refine CheckedArrives.andThen (mid := fun t => t.pc = growEntry + 278 ∧
     Cursors (put (put (middleStored g out vec cell item i n len array a) 23
       (array + word (24 * (i + 1)))) 2 sp) (out + word (24 * i)) (array + word (24 * (i + 1)))
@@ -270,7 +257,7 @@ theorem middleMove (code : ∀ heap, Changes [(array, 24 * (n + 1))] m heap →
       Linked p heap ∧ readLE heap spanAt 8 = spanThird)
     (spanRead : DataAccess p.readable spanAt 8) (top : r 2 = sp)
     (kept : ∀ j ∈ saved, r j = middleFilled g out vec cell item i n len array a j) (le : i ≤ n)
-    (small : n ≤ 1024) (evenArray : array.toNat % 8 = 0) (evenOut : out.toNat % 8 = 0)
+    (small : n ≤ 1152) (evenArray : array.toNat % 8 = 0) (evenOut : out.toNat % 8 = 0)
     (evenVec : vec.toNat % 8 = 0)
     (fill : Span p.writable array (24 * (n + 1))) (read : Span p.readable out (24 * n))
     (apart : DisjointRead array (24 * (n + 1)) out (24 * n)) (null : n = 0 ↔ out = 0)

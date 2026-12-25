@@ -31,7 +31,7 @@ variable {p : Permissions} {m : Memory} {fs sp err cur stop altHi altLo depth : 
   {r : Nat → Word} {f : Flags} {count more pos : Nat}
 
 /-- The number of elements on both stacks. -/
-private theorem both (at_ : altHi = altLo + word (24 * more)) (small : more ≤ 2048) :
+private theorem both (at_ : altHi = altLo + word (24 * more)) (small : more ≤ 2304) :
     (altHi + -altLo).sshiftRight 3 * 12297829382473034411#64 + word count =
       word (more + count) := by
   have := RV64.Eval.count altLo (n := more) (by omega)
@@ -46,7 +46,7 @@ private theorem limit {n : Nat} (small : n < 2 ^ 64) :
     (Counts.upTo (k := 1000) small (by decide))
 
 /-- The size of a list of headers gives their number. -/
-private theorem headers {out : Word} (small : count ≤ 2048) :
+private theorem headers {out : Word} (small : count ≤ 2304) :
     (out + (word (24 * count) + -out)).sshiftRight 3 * 12297829382473034411#64 = word count := by
   have := RV64.Eval.count out (n := count) (by omega)
   refine Eq.trans ?_ this
@@ -58,7 +58,7 @@ theorem sizeCount {vec out : Word} (linked : Linked p m) (room : StackRoom p 657
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048) :
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304) :
     CheckedArrives p ⟨evalEntry + 652, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 684 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840#64 ∧
       t.regs 12 = r 12 ∧ t.regs 13 = r 13 ∧ t.regs 15 = r 15 ∧ t.regs 2 = word count ∧
@@ -79,7 +79,7 @@ theorem sizeLoad {vec out : Word} (linked : Linked p m) (room : StackRoom p 6576
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
     (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi) :
     CheckedArrives p ⟨evalEntry + 638, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 684 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840#64 ∧
@@ -98,7 +98,7 @@ theorem sizeLoad {vec out : Word} (linked : Linked p m) (room : StackRoom p 6576
 /-- The stacks are not too large. The loop goes on or ends. -/
 theorem sizeFits (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (r13 : r 13 = altHi) (r15 : r 15 = altLo)
-    (counted : r 2 = word count) (alt : altHi = altLo + word (24 * more)) (small : more ≤ 2048)
+    (counted : r 2 = word count) (alt : altHi = altLo + word (24 * more)) (small : more ≤ 2304)
     (few : more + count ≤ 1000) (position : readLE m (sp + 108#64) 4 = word pos)
     (cursor : readLE m (sp + 184#64) 8 = cur) (end_ : readLE m (sp + 144#64) 8 = stop) :
     CheckedArrives p ⟨evalEntry + 684, r, f, m, fs⟩ (fun t =>
@@ -128,8 +128,8 @@ theorem sizeFits (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
 /-- The stacks are too large. -/
 theorem sizeOver (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (r13 : r 13 = altHi) (r15 : r 15 = altLo)
-    (counted : r 2 = word count) (alt : altHi = altLo + word (24 * more)) (small : more ≤ 2048)
-    (under : count ≤ 2048) (many : 1000 < more + count)
+    (counted : r 2 = word count) (alt : altHi = altLo + word (24 * more)) (small : more ≤ 2304)
+    (under : count ≤ 2304) (many : 1000 < more + count)
     (errAt : readLE m (sp + 152#64) 8 = err) (some : err ≠ 0) (write : UserSpan p.writable err 4) :
     CheckedArrives p ⟨evalEntry + 684, r, f, m, fs⟩
       (FailedAt fs sp (r 12) altHi altLo (storeLE 4 m err 7)) := by

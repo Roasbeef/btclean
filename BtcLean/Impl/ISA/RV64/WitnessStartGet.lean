@@ -6,6 +6,7 @@ import BtcLean.Impl.ISA.RV64.WitnessStartSizes
   # verifyWitnessProgram asks for the main stack on RV64
 
   Checked claims:
+  * `Restacked.calls`: for a program of version zero the function calls getStack.
   * `Restacked.gets`: getStack makes a copy of the main stack, and the frame keeps its
     words.
 -/
@@ -24,10 +25,31 @@ variable {A : Ask} {lib : Library} {q : ListSite} {J I : Word → Prop} {script 
   {t : State} {p : Permissions} {H : GoHeap} {a : StackArea} {start m heap : Memory}
   {post : State → Prop}
 
+/-- The function has called getStack. Nothing else has changed. -/
+def Asks (A : Ask) (t u : State) : Prop :=
+  u.pc = btcdRV64GetStackBase ∧ u.regs 1 = verify + 1580 ∧ u.regs 2 = A.f ∧
+    u.regs 27 = t.regs 27 ∧ u.regs 10 = A.G.vm + 288 ∧ u.mem = t.mem
+
+/-- For a program of version zero the function calls getStack. -/
+theorem Restacked.calls (R : Restacked A J cost script arr capacity text size rest q.done t)
+    (H : Asked A lib e depth fee turn copy) (which : q = keySite ∨ q = hashSite) :
+    CheckedArrives A.G.p t (Asks A t) := by
+  have code := R.site.code H.code
+  obtain ⟨_, r, m⟩ := t
+  obtain ⟨⟨pc, stack, thread, P⟩, fresh, L, count, rows⟩ := R
+  dsimp only at pc stack thread P L count rows code
+  subst pc
+  have b := P.body (qs := []) nofun
+  have K := (H.now P fun _ h => h).1
+  exact asksItems which code.self.2.2 code.self.1 b.low.1 b.low.2.2 K.1 K.2.1
+    stack (P.words (392, A.G.vm) (by simp [Ask.words, WitnessStart.kept])) K.2.2.1 K.2.2.2.1
+    K.2.2.2.2.2
+
 /-- The function calls getStack, which returns a copy of the headers. -/
 theorem Restacked.gets (R : Restacked A J cost script arr capacity text size rest q.done t)
-    (H : Asked A lib e depth fee turn copy) (which : q = keySite ∨ q = hashSite)
-    (few : rest.length ≤ 1000) (rich : copy ≤ A.G.H.room t.mem)
+    (H : Seated A lib e depth fee) (call : CheckedArrives A.G.p t (Asks A t))
+    (few : rest.length ≤ 1000) (pay : A.G.H.charge (24 * rest.length) ≤ copy)
+    (rich : copy ≤ A.G.H.room t.mem)
     (next : ∀ u, Restacked A J (cost + copy) script arr capacity text size rest 1580 u →
       u.regs 11 = word rest.length → Span A.G.p.readable (u.regs 10) (24 * rest.length) →
       (u.regs 10).toNat % 8 = 0 → Rows u.mem (u.regs 10) rest → Served A.G.p lib post u) :
@@ -38,12 +60,7 @@ theorem Restacked.gets (R : Restacked A J cost script arr capacity text size res
   dsimp only at pc stack thread P L count rows code rich
   subst pc
   have S := P.stage
-  have b := P.body (qs := []) nofun
-  have pay := H.copies _ few
-  have K := (H.now P fun _ h => h).1
-  refine .block (asksItems which code.self.2.2 code.self.1 b.low.1 b.low.2.2 K.1 K.2.1
-    stack (P.words (392, A.G.vm) (by simp [Ask.words, WitnessStart.kept])) K.2.2.1 K.2.2.2.1
-    K.2.2.2.2.2) ?_
+  refine .block call ?_
   rintro ⟨_, r1, m1⟩ ⟨pc, link, sp, g, a10, mem⟩
   dsimp only at pc link sp g a10 mem
   subst pc m1

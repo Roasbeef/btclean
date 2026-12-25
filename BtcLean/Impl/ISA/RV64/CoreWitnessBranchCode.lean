@@ -25,7 +25,7 @@ open CoreSpend hiding Linked
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {m : Memory} {R : VerifyCall} {r : Nat → Word}
-  {a b c v new size : Word} {n l : Nat}
+  {a b c v new size : Word} {n l version : Nat}
 
 /-- Show that a step keeps the registers of the tests. -/
 local macro "rule_kept" : tactic => `(tactic| simp [VerifyCall.ruled, VerifyCall.tested,
@@ -103,19 +103,21 @@ theorem malleatedExit (linked : Linked p m) (room : Room p 68496 720 0 R.sp)
 
 /-- The call of VerifyWitnessProgram. -/
 theorem witnessCall (linked : Linked p m) (room : Room p 68496 720 0 R.sp)
-    (hold : Regs R.ruled r) (version : readLE m (R.sp + 52#64) 4 = 0)
+    (hold : Regs R.ruled r) (field : readLE m (R.sp + 52#64) 4 = word version)
+    (few : version < 2 ^ 31)
     (place : readLE m R.sp 8 = R.sp + 104#64) :
     CheckedArrives p ⟨verifyEntry + 1196, r, m⟩ fun t =>
       t.pc = CoreWitness.programEntry ∧ t.regs 1 = verifyEntry + 1214 ∧ Regs R.ruled t.regs ∧
-      t.regs 10 = R.witness ∧ t.regs 11 = 0 ∧ t.regs 12 = R.sp + 104#64 ∧ t.regs 13 = R.flags ∧
-      t.regs 14 = R.checker ∧ t.regs 15 = R.err ∧ t.mem = m := by
+      t.regs 10 = R.witness ∧ t.regs 11 = word version ∧ t.regs 12 = R.sp + 104#64 ∧
+      t.regs 13 = R.flags ∧ t.regs 14 = R.checker ∧ t.regs 15 = R.err ∧ t.regs 16 = 0 ∧
+      t.mem = m := by
   obtain ⟨r2, -, -, -, r8, r18, -, r20, r9, -⟩ := ruledAll hold
-  have version' : readLE m (R.sp + 52#64) 4 = 0#64 := version
+  have sign := X86.Counts.signed (n := version) few
   refine enterPiece .redeem 148 linked (by decide) fun code ex => ?_
   simp only [Piece.image] at code ex
-  rv_steps 1 code ex room [r2, r8, r9, r18, r20, version', place]
+  rv_steps 1 code ex room [r2, r8, r9, r18, r20, field, sign, place]
   exact ⟨_, .refl, by dsimp only; decide, rfl, keepRegs hold (by rule_kept), rfl, rfl, rfl, rfl,
-    rfl, rfl, rfl⟩
+    rfl, rfl, rfl, rfl⟩
 
 /-- The witness program has failed. The status is set. -/
 theorem witnessFailed (linked : Linked p m) (room : Room p 68496 720 0 R.sp)

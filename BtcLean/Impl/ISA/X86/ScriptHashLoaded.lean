@@ -92,10 +92,10 @@ theorem served_scriptHashPubKey (functions : Outside permissions H lib encode pa
     (lock : KeyScript redeem.data key) :
     Served permissions lib (Judged flags coins i tx input coin)
       (caller flags f i tx input coin) := by
-  have short := unlock.length_le.trans (by simp : _ ≤ 3840)
+  have short := unlock.length_le.trans (by simp : _ ≤ 10000)
   exact agree_scriptHashPubKey (services functions faithful held spent.small)
     (fixed (flags := flags) functions.heap held short spent.small)
-    (spend (ctx := inputSpend coins i tx) short spent.small spent.limits spent.valid spent.amount
+    (spend (ctx := inputSpend coins i tx) spent.small spent.limits spent.valid spent.amount
       held) p2sh ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (entry held room spent.small) unlock spent.lock spent.size lock
     fun v done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
@@ -110,10 +110,10 @@ theorem served_scriptHashKeyHash (functions : Outside permissions H lib encode p
     (lock : redeem.data = payToPubKeyHashScript inner) (width : inner.length = 20) :
     Served permissions lib (Judged flags coins i tx input coin)
       (caller flags f i tx input coin) := by
-  have short := unlock.length_le.trans (by simp : _ ≤ 3840)
+  have short := unlock.length_le.trans (by simp : _ ≤ 10000)
   exact agree_scriptHashKeyHash (services functions faithful held spent.small)
     (fixed (flags := flags) functions.heap held short spent.small)
-    (spend (ctx := inputSpend coins i tx) short spent.small spent.limits spent.valid spent.amount
+    (spend (ctx := inputSpend coins i tx) spent.small spent.limits spent.valid spent.amount
       held) p2sh ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (entry held room spent.small) unlock spent.lock spent.size lock width
     fun v done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),

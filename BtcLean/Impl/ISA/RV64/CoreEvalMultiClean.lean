@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreEvalMultiCleanCode
-import BtcLean.Impl.ISA.RV64.CoreEvalMultiMiddle
+import BtcLean.Impl.ISA.RV64.CoreEvalMultiPhase
 import BtcLean.Impl.ISA.RV64.CoreEvalPopped
 import BtcLean.Impl.ISA.RV64.CoreEvalStorage
 import BtcLean.Impl.ISA.ScriptStays

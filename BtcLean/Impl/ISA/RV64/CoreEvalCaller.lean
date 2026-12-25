@@ -71,7 +71,7 @@ structure EvalCaller (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : 
   /-- Its contents. -/
   bytes : ShaReply.argument start E.data (word E.code.length) = E.code
   /-- The length fits the size field of the script object. -/
-  fits : E.code.length + 29 < 2 ^ 31
+  sized : E.code.length + 29 < 2 ^ 31
   /-- The constant for the length of a vector. -/
   third : StaticWord p H S base thirdAt 8 third
   /-- The constant for the distance between two headers. -/

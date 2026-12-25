@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.X86.InterpreterMultiCopyCode
-import BtcLean.Impl.ISA.X86.InterpreterMultiMiddle
+import BtcLean.Impl.ISA.X86.InterpreterMultiPhase
 
 /-!
   # The copy of the script code for CHECKMULTISIG on x86-64

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.LongUnlock
 import BtcLean.Impl.ISA.CoreNumberImages
 import BtcLean.Impl.ISA.CorePushOnlyImages
 import BtcLean.Impl.ISA.X86.InterpreterHelpers
@@ -26,7 +27,6 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (Segment separate)
 open BtcLean.Impl.ISA.Tokenizer (Keeps word)
 open BtcLean.Impl.ISA.X86.Interpreter (Helper StackHelpers)
 open Verify.SequencePool (permissions parts)
-open Verify.SequencePool.KeyHash (flagMemory)
 
 set_option maxRecDepth 65536
 
@@ -106,9 +106,14 @@ private theorem partsMiss (small : pk.length ≤ 10000) : (parts pk).all misses 
 private theorem partsPlace : ∀ h ∈ helperParts,
     0x20000 ≤ h.start.toNat ∧ h.start.toNat + h.size ≤ 2 ^ 63 := by decide +kernel
 
+/-- The memory at the entry. The page at 0x2000 holds the object of the
+unlocking script and 0x13000 its bytes. -/
+def memory (m : Memory) (empty : Bool) (sig pk : List UInt8) : Memory :=
+  Core.LongUnlock.install (Verify.SequencePool.KeyHash.flagMemory m empty [] pk) sig
+
 /-- The loader does not change a byte of a part. -/
 private theorem kept (small : pk.length ≤ 10000) {h : Segment} (listed : h ∈ helperParts) {i : Nat}
-    (lt : i < h.size) : flagMemory (carried m) empty sig pk (h.start + BitVec.ofNat 64 i) =
+    (lt : i < h.size) : memory (carried m) empty sig pk (h.start + BitVec.ofNat 64 i) =
       carried m (h.start + BitVec.ofNat 64 i) := by
   have place := partsPlace h listed
   have byte : (h.start + BitVec.ofNat 64 i).toNat = h.start.toNat + i := by
@@ -117,9 +122,10 @@ private theorem kept (small : pk.length ≤ 10000) {h : Segment} (listed : h ∈
   have page : ¬(h.start + BitVec.ofNat 64 i - 0x2000).toNat < 4096 := by
     rw [BitVec.toNat_sub, byte, show (0x2000 : Word).toNat = 0x2000 from rfl]
     omega
-  refine ((ite_eq_right page).trans (Segment.outsideWith fun s mem => ?_)).trans
-    ((Core.SequenceWitness.frame (carried m) empty).byte
-      (separate (by decide) (by omega) (.inl (le_trans (by decide) place.1))) lt)
+  refine (Core.LongUnlock.kept ⟨by omega, by omega, by omega⟩).trans
+    (((ite_eq_right page).trans (Segment.outsideWith fun s mem => ?_)).trans
+      ((Core.SequenceWitness.frame (carried m) empty).byte
+        (separate (by decide) (by omega) (.inl (le_trans (by decide) place.1))) lt))
   have miss := apart_of (List.all_eq_true.mp (partsMiss small) s mem) listed
   rw [BitVec.toNat_sub, byte]
   omega
@@ -128,15 +134,15 @@ private theorem kept (small : pk.length ≤ 10000) {h : Segment} (listed : h ∈
 theorem carriedImage (small : pk.length ≤ 10000) {a : Word} {code : Array (BitVec 8)}
     (listed : Segment.image a code ∈ helperParts)
     (before : BtcLean.Impl.Btcd.RiscV.Text.Mapped a code (carried m)) :
-    BtcLean.Impl.Btcd.RiscV.Text.Mapped a code (flagMemory (carried m) empty sig pk) :=
+    BtcLean.Impl.Btcd.RiscV.Text.Mapped a code (memory (carried m) empty sig pk) :=
   fun i lt => (kept small listed (i := i) lt).trans (before i lt)
 
 /-- A word among the parts has its value. -/
 theorem carriedField (small : pk.length ≤ 10000) {a v : Word} {j : Nat}
     (listed : helperParts[j]? = some (.field a v)) :
-    readLE (flagMemory (carried m) empty sig pk) a 8 = v := by
+    readLE (memory (carried m) empty sig pk) a 8 = v := by
   refine Eq.trans ?_ (Segment.readFieldWith (fallback := m) helpersOrdered listed)
-  have same : ∀ n ≤ 8, readLE (flagMemory (carried m) empty sig pk) a n =
+  have same : ∀ n ≤ 8, readLE (memory (carried m) empty sig pk) a n =
       readLE (carried m) a n := by
     intro n le
     induction n with
@@ -149,23 +155,23 @@ theorem carriedField (small : pk.length ≤ 10000) {a v : Word} {j : Nat}
 
 /-- The helpers are mapped and executable after the loader has run. -/
 theorem helpers (small : pk.length ≤ 10000) :
-    StackHelpers permissions (flagMemory (carried m) empty sig pk) := fun k =>
+    StackHelpers permissions (memory (carried m) empty sig pk) := fun k =>
   ⟨carriedImage small (by cases k <;> simp [helperParts]) (carriedMapped k),
     by cases k <;> exact Verify.SequencePool.executable (by decide +kernel) (by decide +kernel)⟩
 
 /-- So are both functions of IsPushOnly. -/
 theorem pushCode (small : pk.length ≤ 10000) :
     BtcLean.Impl.Btcd.RiscV.Text.Mapped coreAMD64IsPushOnlyBase coreAMD64IsPushOnly
-        (flagMemory (carried m) empty sig pk) ∧
+        (memory (carried m) empty sig pk) ∧
       BtcLean.Impl.Btcd.RiscV.Text.Mapped coreAMD64IsPushOnlyFromBase coreAMD64IsPushOnlyFrom
-        (flagMemory (carried m) empty sig pk) :=
+        (memory (carried m) empty sig pk) :=
   ⟨carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 6) helpersOrdered rfl),
     carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 5) helpersOrdered rfl)⟩
 
 /-- So are the jump tables of the arithmetic opcodes. -/
 theorem numberTables (small : pk.length ≤ 10000) :
     BtcLean.Impl.Btcd.RiscV.Text.Mapped coreAMD64NumberDispatchBase coreAMD64NumberDispatch
-      (flagMemory (carried m) empty sig pk) :=
+      (memory (carried m) empty sig pk) :=
   carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 10) helpersOrdered rfl)
 
 /-- The parts lie outside the checker and the transaction. -/

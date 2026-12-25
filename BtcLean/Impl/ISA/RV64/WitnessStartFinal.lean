@@ -22,7 +22,8 @@ variable {A : Ask} {lib : Library} {q : ListSite} {J : Word → Prop} {script : 
 
 /-- The function checks the length of each item and returns. -/
 theorem Restacked.ends (R : Restacked A J cost script arr capacity text size rest q.done t)
-    (H : Asked A lib e depth fee turn copy) (which : q = keySite ∨ q = hashSite)
+    (H : Seated A lib e depth fee) (call : CheckedArrives A.G.p t (Asks A t))
+    (even : A.link &&& ~~~1 = A.link) (pay : A.G.H.charge (24 * rest.length) ≤ copy)
     (items : A.items = front ++ rest) (rich : cost + copy + A.G.H.charge 24 ≤ A.G.H.room A.G.start)
     (good : ∀ u, (∀ x ∈ rest, x.bytes.length ≤ 520) →
       Started A J (cost + copy) script arr capacity text size rest u → Served A.G.p lib post u)
@@ -34,7 +35,7 @@ theorem Restacked.ends (R : Restacked A J cost script arr capacity text size res
     have := H.few
     rw [items, List.length_append] at this
     omega
-  refine R.gets H which few (R.site.phase.room (by omega)) fun u S len read lined rows => ?_
+  refine R.gets H call few pay (R.site.phase.room (by omega)) fun u S len read lined rows => ?_
   have code := S.site.code H.code
   obtain ⟨_, r, m⟩ := u
   obtain ⟨⟨pc, stack, thread, P⟩, fresh, L, count, main⟩ := S
@@ -52,7 +53,7 @@ theorem Restacked.ends (R : Restacked A J cost script arr capacity text size res
   · dsimp only at sp g mem pc
     subst pc m1
     have short := (Loop.lengths_all (P := (· ≤ 520))).mp all
-    refine .block ((ending code.self.1).nil code.self.2.2 sp ?_ H.even low.1 low.2.2)
+    refine .block ((ending code.self.1).nil code.self.2.2 sp ?_ even low.1 low.2.2)
       fun v ⟨pc, sp2, g2, nil, mem⟩ => good v short ?_
     · have := P.words _ known
       rwa [show A.f + word 0 = A.f from BitVec.add_zero _] at this
@@ -68,7 +69,7 @@ theorem Restacked.ends (R : Restacked A J cost script arr capacity text size res
       obtain ⟨j, lt, big⟩ := some_
       exact absurd ((Loop.lengths_all (P := (· ≤ 520))).mpr none j lt)
         (Nat.not_le.mpr big)
-    exact (Site.fails ⟨rfl, sp, g.trans thread, P⟩ (by decide) code known H.even rfl
+    exact (Site.fails ⟨rfl, sp, g.trans thread, P⟩ (by decide) code known even rfl
       (by simp [Ask.words, WitnessStart.kept])
         (P.room rich)).bind fun v ⟨leaves, nil⟩ =>
         bad v long leaves nil

@@ -29,12 +29,11 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m : Memory} {C : ProgramCall} {r : Nat → Word}
   {vec src ptr : Word} {n : Nat}
 
-/-- The registers during the prologue of version 1: those of version 0, the
-witness vector in S1, the place of the leaf hash in S7 and the argument for P2SH
-in S9. -/
+/-- The registers during the prologue of version 1: those of every version, the
+witness vector in S1 and the place of the leaf hash in S7. -/
 def _root_.BtcLean.Impl.ISA.RV64.CoreWitness.ProgramCall.tapOpening (C : ProgramCall)
     (vec src : Word) (n : Nat) : List (Nat × Word) :=
-  C.opening src n 1 ++ [(9, vec), (23, C.sp + 553#64), (25, 0)]
+  C.opening src n 1 0 ++ [(9, vec), (23, C.sp + 553#64)]
 
 /-- The registers of the Taproot rules: those of the body, the witness vector
 in S1 and the places of the leaf hash and of the annex hash in S7 and S11. -/
@@ -51,8 +50,8 @@ theorem tapOpeningOwn : ∀ v ∈ C.tapOpening vec src n, v.1 ∈ CoreSha.saved 
 theorem tapOwn : ∀ v ∈ C.tap vec src n, v.1 ∈ CoreSha.saved ∨ v = (2, C.sp) := by
   simp [ProgramCall.tap, ProgramCall.main, ProgramCall.ground, ProgramCall.live, CoreSha.saved]
 
-/-- The registers of the version 0 prologue are among them. -/
-theorem tapOpeningRegs (h : Regs (C.tapOpening vec src n) r) : Regs (C.opening src n 1) r :=
+/-- The registers of the prologue for every version are among them. -/
+theorem tapOpeningRegs (h : Regs (C.tapOpening vec src n) r) : Regs (C.opening src n 1 0) r :=
   fun v mem => h v (List.mem_append_left _ mem)
 
 /-- The prologue of version 1. -/
@@ -64,7 +63,7 @@ theorem tapEnter (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     (read : Span p.readable vec 16) (even : vec.toNat % 8 = 0)
     (away : Btcd.RiscV.DisjointRead (C.sp - BitVec.ofNat 64 67696) (67696 + 800) vec 16)
     (first : readLE m vec 8 = src) (last : readLE m (vec + 8#64) 8 = src + word (24 * n))
-    (few : n ≤ 2048) (ratio : readLE m thirdAt 8 = third)
+    (few : n ≤ 2304) (ratio : readLE m thirdAt 8 = third)
     (ratioRead : DataAccess p.readable thirdAt 8)
     (ratioGap : Btcd.RiscV.DisjointRead (C.sp - BitVec.ofNat 64 67696) (67696 + 800) thirdAt 8) :
     CheckedArrives p ⟨programEntry, r, m⟩ fun t =>
@@ -134,7 +133,7 @@ theorem tapKind (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
       readLE t.mem (C.sp + 626#64) 1 = 0 ∧ readLE t.mem (C.sp + 672#64) 1 = 0 := by
   obtain ⟨r2, -, -, -, -, -, -, r26⟩ := groundRegs (headRegs (headRegs (tapOpeningRegs hold)))
   have r24 : r 24 = 1 := hold (24, _) (by simp [ProgramCall.tapOpening, ProgramCall.opening])
-  have r25 : r 25 = 0 := hold (25, _) (by simp [ProgramCall.tapOpening])
+  have r25 : r 25 = 0 := hold (25, _) (by simp [ProgramCall.tapOpening, ProgramCall.opening])
   have r8 : r 8 = C.flags := (groundRegs (headRegs (headRegs (tapOpeningRegs hold)))).2.2.2.2.1
   have v0 := first_access read even 8 (by decide) (by decide)
   have v8 := field_access read even 8#64 8 (by decide) (by decide)

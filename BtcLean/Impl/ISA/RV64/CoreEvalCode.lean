@@ -1,6 +1,7 @@
 import BtcLean.Impl.Btcd.RiscV.Machine
 import BtcLean.Impl.ISA.CoreHashImages
 import BtcLean.Impl.ISA.CorePushOnlyImages
+import BtcLean.Impl.ISA.CoreSha1Images
 import BtcLean.Impl.ISA.CoreStackImages
 import BtcLean.Impl.ISA.EvalImages
 import BtcLean.Impl.ISA.SpendImages
@@ -11,8 +12,8 @@ import BtcLean.Impl.ISA.TokenizerImages
 
   EvalScript, VerifyScript and the functions that they call lie at fixed
   linked addresses. The functions of the signature check are listed
-  separately. The RIPEMD-160 functions follow a contract that asks for
-  their code.
+  separately. The RIPEMD-160 and SHA-1 functions follow a contract that asks
+  for their code.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval
@@ -44,6 +45,12 @@ inductive Code where
   | ripemdWrite
   /-- CRIPEMD160::Finalize. -/
   | ripemdFinalize
+  /-- CSHA1::CSHA1. -/
+  | sha1Construct
+  /-- CSHA1::Write. -/
+  | sha1Write
+  /-- CSHA1::Finalize. -/
+  | sha1Finalize
   /-- __cxa_guard_acquire. -/
   | guardAcquire
 
@@ -60,6 +67,9 @@ def Code.base : Code → Word
   | .ripemdConstruct => coreRV64Ripemd160CtorBase
   | .ripemdWrite => coreRV64Ripemd160WriteBase
   | .ripemdFinalize => coreRV64Ripemd160FinalizeBase
+  | .sha1Construct => coreRV64Sha1CtorBase
+  | .sha1Write => coreRV64Sha1WriteBase
+  | .sha1Finalize => coreRV64Sha1FinalizeBase
   | .guardAcquire => coreRV64GuardAcquireBase
 
 /-- The linked bytes. -/
@@ -75,6 +85,9 @@ def Code.image : Code → Array (BitVec 8)
   | .ripemdConstruct => coreRV64Ripemd160Ctor
   | .ripemdWrite => coreRV64Ripemd160Write
   | .ripemdFinalize => coreRV64Ripemd160Finalize
+  | .sha1Construct => coreRV64Sha1Ctor
+  | .sha1Write => coreRV64Sha1Write
+  | .sha1Finalize => coreRV64Sha1Finalize
   | .guardAcquire => coreRV64GuardAcquire
 
 end BtcLean.Impl.ISA.RV64.CoreEval

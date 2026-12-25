@@ -226,7 +226,7 @@ theorem emptyWitness (world : ProgramSetting p H lib S base start C)
   dsimp only at *
   subst pc
   obtain ⟨t, path, pcT, regs, same⟩ := noItems linked regs world.errSome world.stored
-  exact .code path (programFail world ⟨pcT, regs⟩ same (by decide)
+  exact .code path (programSet world ⟨pcT, regs⟩ same (by decide)
     (h.forget fun v mem => by simp only [startCells, List.mem_append, List.mem_cons]; tauto) next)
 
 end BtcLean.Impl.ISA.RV64.CoreTaproot

@@ -73,14 +73,14 @@ theorem AtPush.run (env : Setup p live sp m)
     (image : ParserImage p live m sp (r 27)) (push : PushImage p live m sp)
     (free : StackClear live sp) (apart : DisjointRead (child sp) 248 vm 440)
     (ctx : ParseInput p live m sp (r 27) script cap sig)
-    (bound : sig.length ≤ 10000) (valid : Script.isPushOnly sig = true) :
+    (bound : sig.length < 2 ^ 31) (valid : Script.isPushOnly sig = true) :
     Returns p s (AfterPush p live sp vm m r script (word sig.length) cap) := by
   obtain ⟨pc, rs, mem⟩ := s
   obtain ⟨addr, link, top, thread, ptr, length, capacity, fresh, init, slot, args, kept⟩ := call
   dsimp only at addr link top thread ptr length capacity init slot args kept
   subst pc
   obtain ⟨before, t, run, ret, last, back, stack, tg, yes, frame, same⟩ :=
-    ctx.runPushOnly image push free env kept (by omega) link top thread ptr length capacity
+    ctx.runPushOnly image push free env kept bound link top thread ptr length capacity
   rw [valid, ite_eq_left rfl] at yes
   refine ⟨before, t, run, ret, last, back, stack, tg, yes, fresh, init.after ?_,
     (savedSlot frame _ _ (by decide) (by decide)).trans slot,

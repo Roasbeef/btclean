@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.InterpreterPopCall
 import BtcLean.Impl.ISA.X86.InterpreterSigAddCode
 import BtcLean.Impl.ISA.X86.InterpreterTapCheckRuns
 import BtcLean.Impl.ISA.X86.InterpreterUnary
+import BtcLean.Impl.ISA.X86.InterpreterWithin
 
 /-!
   # OP_CHECKSIGADD in a tapscript on x86-64
@@ -17,7 +18,6 @@ import BtcLean.Impl.ISA.X86.InterpreterUnary
   Checked claims:
   * `Stage.popQuiet`: a call of popstack also keeps the slots of the frame
     that the call does not use.
-  * `three_rows`: a stack has at most two elements or ends in three.
   * `tapSigAddRun`: OP_CHECKSIGADD has the contract that the loop asks for in
     a tapscript call whose checker objects are `TapSigning`. It charges five
     requests, for the push of the sum.
@@ -104,15 +104,6 @@ theorem Stage.popQuiet (fixed : EvalFixed p H lib S base start fs E)
   · exact fun v site quiet stageV => next v site
       (fun o i q => (quiet o i q).trans (early o i q)) stageV
 
-/-- A stack with three elements or fewer. -/
-theorem three_rows (rows : List StackRow) :
-    rows.length ≤ 2 ∨ ∃ front a b c, rows = front ++ [a] ++ [b] ++ [c] := by
-  rcases List.eq_nil_or_concat' rows with rfl | ⟨front, c, rfl⟩
-  · exact .inl (by simp)
-  rcases two_rows front with few | ⟨front, a, b, rfl⟩
-  · exact .inl (by simp; omega)
-  · exact .inr ⟨front, a, b, c, rfl⟩
-
 variable {c : Context} {s : ExecState} {front : List StackRow} {sig num key : StackRow}
 variable {P : SchnorrPlaces} {ctx : SpendContext} {input : TxIn} {output : TxOut}
   {annex : Option (List UInt8)} {leaf : Hash256} {encode : Point → Vector UInt8 64}
@@ -171,7 +162,7 @@ private theorem sigAddOperands {table tx cache : Word} {pair : Nat → Nat → V
     (held : ExecHeld start u.mem E.exec E.single s)
     (weight : 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (h : Stage H S base start E mine k u.mem n old room last out cap
-      (front ++ [sig] ++ [num] ++ [key]) [])
+      (front ++ [sig] ++ [num] ++ [key]) []) (few : front.length ≤ 1100)
     (site : EvalSite fs E (evalEntry + 5483) u)
     (number : Script.ScriptNum.read false 4 num.bytes = some v₀)
     (next : ∀ v returned, v.pc = evalEntry + 20546 → v.regs 4 = E.sp - 32#64 →
@@ -200,9 +191,6 @@ private theorem sigAddOperands {table tx cache : Word} {pair : Nat → Nat → V
   have readVec : UserSpan p.readable E.vec 24 :=
     span_part fixed.ses.read fixed.inside (by decide : 24 < 2 ^ 47)
   have size : (front ++ [sig] ++ [num] ++ [key]).length = front.length + 3 := by simp
-  have few := h.stack.fits
-  have small := h.stack.small
-  rw [size] at few
   have last_ := h.stack.last
   rw [size] at last_
   obtain ⟨pc, r, f, m, fsU⟩ := u
@@ -284,7 +272,7 @@ private theorem sigAddAfter {returned : Bool} {v₀ : Int} {code : Nat} {v : Sta
     (df : v.directionFlag = false)
     (answer : (v.regs 0).truncate 8 = if returned then 1#8 else 0#8)
     (numAt : readLE v.mem (E.sp + 264#64) 8 = BitVec.ofInt 64 v₀) (small : v₀.natAbs < 2 ^ 31)
-    (few : front.length ≤ 1024)
+    (few : front.length ≤ 1100)
     (good : returned = true → ∃ bit : Bool,
       readLE v.mem (E.sp + 179#64) 1 = (if bit then 1#64 else 0#64) ∧
       Checking p H lib post S base start fs E mine k n
@@ -447,10 +435,10 @@ theorem tapSigAddRun {table tx cache : Word} {pair : Nat → Nat → Vector UInt
         ([(E.exec, E.execSize)] ++
           stageBlocks old room out cap (front ++ [sig] ++ [num] ++ [key]) []))
       heldS rfl rfl rfl
-    have few' : front.length ≤ 1024 := by
+    have few' : front.length ≤ 1100 := by
       simp only [List.length_append, List.length_singleton] at few
       omega
-    refine sigAddOperands around1 exec1 tap objects1 (ExecHeld.self heldS) weight h1
+    refine sigAddOperands around1 exec1 tap objects1 (ExecHeld.self heldS) weight h1 few'
       (site.move rfl rfl) readN ?_
     intro v returned pcV topV frameV scriptV tlsV dfV al numV errs oks heldV stageV
     obtain ⟨news, trailV, ownV⟩ := stageV.trail

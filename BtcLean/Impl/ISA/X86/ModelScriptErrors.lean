@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.EngineRefusesScripts
-import BtcLean.Impl.ISA.X86.ModelMessages
 import BtcLean.Impl.ISA.X86.ModelEngineNative
+import BtcLean.Impl.ISA.X86.ModelMessages
 
 /-!
   # The errors about the two scripts in the example memory on x86-64

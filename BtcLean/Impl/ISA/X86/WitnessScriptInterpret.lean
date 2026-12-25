@@ -51,6 +51,8 @@ structure ExecuteSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   plain : C.flags &&& 64#64 = 0
   /-- The script. -/
   input : ScriptInput p H start (executeShape.range C.sp :: C.rest) C.script C.data C.code 32768
+  /-- Before tapscript the call may change 40 bytes of the execution data. -/
+  sized : C.version ≠ 3#64 → C.execSize = 40
 
 /-- The parameters of the EvalScript call. -/
 def ExecuteCall.eval (C : ExecuteCall) (g : Nat → Word) (blocks : List (Word × Nat)) :
@@ -60,7 +62,7 @@ def ExecuteCall.eval (C : ExecuteCall) (g : Nat → Word) (blocks : List (Word �
   back := executeEntry + 803
   guard := C.guard
   vec := C.sp + 64#64
-  blocks := (C.exec, 40) :: blocks
+  blocks := (C.exec, C.execSize) :: blocks
   script := C.script
   data := C.data
   code := C.code
@@ -145,7 +147,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
   have calleeFrame : Part (C.sp + 18446744073709483984#64, 67624) S :=
     fixed.stacked (os := [(18446744073709483984#64, 67624)]) (by decide) _ (by simp [spots])
   have errIn : (C.err, 4) ∈ C.rest := by simp [ExecuteCall.rest]
-  have execIn : (C.exec, 40) ∈ C.rest := by simp [ExecuteCall.rest]
+  have execIn : (C.exec, C.execSize) ∈ C.rest := by simp [ExecuteCall.rest]
   have low : C.sp + 18446744073709549744#64 - BitVec.ofNat 64 65760 =
       C.sp + 18446744073709483984#64 := by
     rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]
@@ -154,8 +156,10 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
       Apart (C.sp + 18446744073709483984#64, 67616) r ∧ Apart (C.sp + 64#64, 24) r :=
     ⟨(fixed.apart r mem).mono (slots (os := evalSlots) (by decide) _ (by simp [spots, evalSlots])),
       (fixed.apart r mem).mono (slots (os := evalSlots) (by decide) _ (by simp [spots, evalSlots]))⟩
-  have size : (C.eval t.regs (stackBlocks out cap rows)).execSize = 40 :=
-    ite_eq_right (by change C.version ≠ 3#64; rw [old]; decide)
+  have size : (C.eval t.regs (stackBlocks out cap rows)).execSize = C.execSize := by
+    have other : C.version ≠ 3#64 := by rw [old]; decide
+    rw [world.sized other]
+    exact ite_eq_right other
   refine .code path (runs (E := C.eval t.regs (stackBlocks out cap rows)) (exec := C.exec)
     (mine := mine) (k := k)
     { ses := fixed.ses

@@ -107,7 +107,7 @@ theorem witnessMain (spent : LoadedInput coins i tx input coin)
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) coreAMD64TransactionCheckerSlot Core.Legacy.transaction
       cacheAt (inputSpend coins i tx) flags where
-  spend := spending (ctx := inputSpend coins i tx) spent.small spent.short spent.limits
+  spend := spending (ctx := inputSpend coins i tx) spent.small spent.limits
     spent.valid spent.amount spent.paid spent.witness held
   entry := field (j := Verify.SequencePool.imageIndex coreAMD64TransactionCheckerSlot)
     spent.small rfl (by decide)
@@ -124,7 +124,7 @@ theorem witnessSpend (spent : LoadedInput coins i tx input coin)
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) coreAMD64TransactionCheckerSlot Core.Legacy.transaction
       cacheAt rowsAt (rowsOf (tx.inputWitness i)) (inputSpend coins i tx) where
-  spend := spending (ctx := inputSpend coins i tx) spent.small spent.short spent.limits
+  spend := spending (ctx := inputSpend coins i tx) spent.small spent.limits
     spent.valid spent.amount spent.paid spent.witness held
   input := witnessInput (ctx := inputSpend coins i tx) held spent.small spent.witness
     spent.index

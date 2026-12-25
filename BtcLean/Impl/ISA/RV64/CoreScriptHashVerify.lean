@@ -40,10 +40,10 @@ theorem verifyScriptHash (services : Services p H lib S base encode pair)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (entry : VerifyEntry p H S base R mine (k + spendRequests first n need) u)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
-    (runs : Runnable .base flags ctx first R.sigCode [])
+    (runs : Runnable (Throws p H lib S base) .base flags ctx first R.sigCode [])
     (bound : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
       .ok stack → stack.length ≤ n) (few : n ≤ 1000)
-    (redeem : RedeemRuns flags ctx R.sigCode R.lockCode need)
+    (redeem : RedeemRuns (Throws p H lib S base) flags ctx R.sigCode R.lockCode need)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →

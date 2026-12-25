@@ -85,7 +85,7 @@ private theorem equalFinish (fixed : EvalFixed p H lib S base start cell E)
 private theorem equalRemove (answers : Answers p H S base)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap
-      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1000)
+      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1100)
     (site : EvalSite E (evalEntry + 6194) u)
     (r25 : u.regs 25 = out) (r26 : u.regs 26 = nextPlace out rows + 48#64)
     (regs : Regs (answerLeft bit) u.regs)
@@ -193,7 +193,7 @@ private theorem equalRemove (answers : Answers p H S base)
 theorem equalOpcode (compare : lib.Covers (compareLibrary p)) (answers : Answers p H S base)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap
-      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1000)
+      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1100)
     (site : EvalSite E (evalEntry + 1994) u) (one : u.regs 8 = 1)
     (named : op = 0x87 ∨ op = 0x88) (opcode : readLE u.mem (E.sp + 204#64) 4 = word op)
     (next : Answering p H lib post S base start E mine k n 0x87 11 op

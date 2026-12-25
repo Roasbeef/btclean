@@ -22,6 +22,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE readLE_store64)
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.Spend (scan_read)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Witness (executeEntry)
 open BtcLean.Script (OpSuccessScan)

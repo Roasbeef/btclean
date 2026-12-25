@@ -156,7 +156,7 @@ their headers. -/
 private theorem rowsKept (h : Stage H S base start E mine k m n old room last out cap rows temp)
     (sub : ∀ b ∈ rowBlocks rest ++ scriptBlocks altOut (24 * altCap), b ∈ temp)
     (part : Part (cur, 24 * rest.length) (altOut, 24 * altCap)) (fit : rest.length ≤ altCap)
-    (small : altCap ≤ 2048) (here : RowsAt m cur rest) (keep : H.Keeps rs m heap)
+    (small : altCap ≤ 2304) (here : RowsAt m cur rest) (keep : H.Keeps rs m heap)
     (gap : ∀ r ∈ rs, ∀ b ∈ rowBlocks rest ++ scriptBlocks altOut (24 * altCap), Apart r b) :
     RowsAt heap cur rest := by
   by_cases none : rest = []
@@ -209,7 +209,7 @@ private theorem next_even (even : cur.toNat % 8 = 0) : (cur + 24#64).toNat % 8 =
   omega
 
 /-- The loop over the elements of the alternative stack. -/
-private theorem rowsFreed (fixed : EvalFixed p H lib S base start cell E) (small : altCap ≤ 2048)
+private theorem rowsFreed (fixed : EvalFixed p H lib S base start cell E) (small : altCap ≤ 2304)
     (next : ∀ v, Stage H S base start E mine k v.mem n old room last out cap rows
         (scriptBlocks altOut (24 * altCap)) → v.pc = evalEntry + 570 → Leaving E value v.regs →
       v.regs 25 = altOut → readLE v.mem E.err 4 = status → Served p lib post v)

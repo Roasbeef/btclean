@@ -86,7 +86,7 @@ theorem Loaded.added {heap : Memory} {out' : Word} {cap' j : Nat} {rows' : List 
 /-- A vector in the frame is pushed. -/
 theorem Loaded.push (fixed : EvalFixed p H lib S base start cell E)
     (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap rows vs [])
-    (mem : ⟨slot, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520) (few : rows.length ≤ 1024)
+    (mem : ⟨slot, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520) (few : rows.length ≤ 1152)
     (slots : SpillOnly os spill)
     (code : PushSite p E out cap rows.length (E.sp + slot) t bytes.length u ask copied small grew os
       spill one two three tiny Fin)

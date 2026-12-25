@@ -30,7 +30,7 @@ open BtcLean.Script.Taproot (annex?)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
-  {g S link vm wit cap prog o : Word} {D depth e fee most : Nat} {s t : State} {m : Memory}
+  {g S link vm wit cap prog o : Word} {D depth e fee most n : Nat} {s t : State} {m : Memory}
   {ctx : SpendContext} {witness : List (List UInt8)} {key sig : List UInt8}
 
 /-- The arguments that the function passes to verifyTaprootKeySpend. -/
@@ -78,16 +78,18 @@ structure KeyPassed (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I
   /-- The other fields of the engine are unchanged. -/
   field : ∀ off k, off + k ≤ 440 → off + k ≤ 424 ∨ 432 ≤ off →
     readLE t.mem (vm + word off) k = readLE m (vm + word off) k
+  /-- The function owned the Taproot data. -/
+  own : GoOwned p H ⟨a.sp - word 384, a.depth - 384, 424⟩ I o 72 t.mem
 
 /-- From the new object every run calls the Schnorr check once and returns its
 verdict. -/
-theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 m t)
-    (code : Linked p I m (verify, btcdRV64VerifyWitnessProgram))
-    (spendCode : Linked p I m (spend, btcdRV64VerifyTaprootKeySpend))
-    (tools : BuildTools p lib H depth I m e fee most) (deep : 8 ≤ e ∧ e + 1072 ≤ D)
+theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 n m t)
+    (code : Linked p (Wide I vm) m (verify, btcdRV64VerifyWitnessProgram))
+    (spendCode : Linked p (Wide I vm) m (spend, btcdRV64VerifyTaprootKeySpend))
+    (tools : BuildTools p lib H depth (Wide I vm) m e fee most) (deep : 8 ≤ e ∧ e + 1072 ≤ D)
     (f : GoFrame p H ⟨S, D, 40⟩ g I m m)
     (own : GoOwned p H ⟨S, D, 40⟩ I vm 440 m) (align : vm.toNat % 8 = 0)
-    (rows : Span (fun x => p.readable x ∧ I x) wit 24) (rowsAligned : wit.toNat % 8 = 0)
+    (rows : Span (fun x => p.readable x ∧ Wide I vm x) wit 24) (rowsAligned : wit.toNat % 8 = 0)
     (even : link &&& ~~~1 = link)
     (args : KeySpend p (Wide I vm) m (passed m vm wit) ctx witness key sig most)
     (left : H.charge 72 + spendCost H fee (annex? witness) ≤ H.room m) :
@@ -99,7 +101,7 @@ theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 m t)
   have toAll : ∀ x, Wide I vm x → (I x ∨ Inner vm 440 x) ∨ Inner o 72 x := fun x mem =>
     .inl (mem.imp_right fun h => Nat.lt_trans h (by decide))
   have codeW := code.move (J := fun x => (I x ∨ Inner vm 440 x) ∨ Inner o 72 x)
-    (fun x mem => toAll x (wideIn x mem)) fun x mem => h.same x (wideIn x mem)
+    toAll h.same
   have low (off : Nat) (fits : off + 8 ≤ 424) :
       readLE t.mem (vm + word off) 8 = readLE m (vm + word off) 8 := by
     refine Taproot.read_kept h.same (Span.mono ?_ fun x mem => mem)
@@ -109,7 +111,7 @@ theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 m t)
     bv_omega
   have row (off : Nat) (fits : off + 8 ≤ 24) :
       readLE t.mem (wit + word off) 8 = readLE m (wit + word off) 8 :=
-    Taproot.read_kept h.same ((rows.mono fun _ h => .inl h.2).field off 8 fits)
+    Taproot.read_kept h.same ((rows.mono fun _ h => h.2).field off 8 fits)
   have row0 := row 0 (by decide)
   rw [show wit + word 0 = wit from BitVec.add_zero _] at row0
   refine .block (from_pc h.pc (callRun (codeW.now fw) code.1 own.read align
@@ -126,11 +128,11 @@ theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 m t)
       u15.trans (row 16 (by decide)), u16, u17.trans (low 72 (by decide)),
       u8.trans (low 104 (by decide)), u9.trans (low 112 (by decide)),
       u19.trans (low 96 (by decide)), u20.trans (low 88 (by decide))⟩
-  have sameU : ∀ x, I x → u.mem x = m x := fun x mem =>
-    (congrFun um x).trans (h.same x (wideIn x mem))
+  have sameW : ∀ x, Wide I vm x → u.mem x = m x := fun x mem =>
+    (congrFun um x).trans (h.same x mem)
   have room := h.grown.room
-  refine (spendRun (D := D - 384) (tools.carry (fun x mem => toAll x (wideIn x mem)) sameU
-    (by omega)) (spendCode.move (fun x mem => toAll x (wideIn x mem)) sameU) argsU upc
+  refine (spendRun (D := D - 384) (tools.carry toAll sameW
+    (by omega)) (spendCode.move toAll sameW) argsU upc
     (by rw [u2, u27, um]; exact fw.enter le_rfl (by dsimp only; decide))
       (by rw [um]; exact h.cached)
     (by omega) (by rw [u1]; decide) (by rw [um]; omega)).bind ?_
@@ -182,10 +184,14 @@ theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 m t)
     have k := (h.new.frame fw (off := 0) (l := 424) le_rfl).flip
     rwa [show S - word 384 + word 0 = S - word 384 from BitVec.add_zero _] at k
   have marks : ∀ x, I x → 72 ≤ (x - o).toNat := h.new.apart
+  have far : ∀ x, (x - vm).toNat < 424 → 72 ≤ (x - o).toNat := fun x near => by
+    have gap := h.place.2.2 (x - vm).toNat (by omega)
+    rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at gap
   have heldNat : readLE w.mem (vm + 424) 8 = o := held
   by_cases nil : w.regs 10 = 0
   · refine RV64.Served.block (from_pc w1 (acceptRun (codeW.now f4) code.1
-      (fun i hi => h.new.apart _ (code.2.1.2 i hi)) (f4.held.base f4.held.read) f4.aligned
+      (fun i hi => (code.2.1.2 i hi).elim (h.new.apart _) fun near => far _ near)
+      (f4.held.base f4.held.read) f4.aligned
       own.read align h.new.write h.place.1 gap w2 nil saved heldNat base even))
       fun x ⟨xpc, x2, x27, x10, xm⟩ => .done ?_
     have ch : Changes [(o, 72)] w.mem x.mem := by
@@ -204,7 +210,8 @@ theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 m t)
       e.cached (effect.cached h.cached), ?_, by simpa using total.trans e.grown,
       ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, marks⟩,
       (rest 424 8 (by decide)).trans held, fun _ => ?_,
-      fun off k fits part => (rest off k fits).trans (field off k fits part)⟩
+      fun off k fits part => (rest off k fits).trans (field off k fits part),
+      new.after e.grown⟩
     · exact f.grow (by simpa using total.trans e.grown) last
     · refine (ch.read (.single ?_)).trans outer
       have k := gap.field 384 8 (by decide)
@@ -217,7 +224,7 @@ theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 m t)
   exact ⟨xpc, x2.trans top, x27.trans w27, by rw [x10]; exact verdict, f.grow total same,
     by rw [xm]; exact effect.cached h.cached, outer, total,
       ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, marks⟩, held,
-    fun zero => absurd (x10.symm.trans zero) nil, field⟩
+    fun zero => absurd (x10.symm.trans zero) nil, field, by rw [xm]; exact new⟩
 
 /-- The heap that the function takes for a key spend. -/
 def keyCost (H : GoHeap) (fee : Nat) (annex : Option (List UInt8)) : Nat :=
@@ -225,9 +232,10 @@ def keyCost (H : GoHeap) (fee : Nat) (annex : Option (List UInt8)) : Nat :=
 
 /-- Every run of verifyWitnessProgram for a key spend returns nil exactly if
 Script accepts the signature under the program. -/
-theorem keyRun {row : Word} (code : Linked p I s.mem (verify, btcdRV64VerifyWitnessProgram))
-    (spendCode : Linked p I s.mem (spend, btcdRV64VerifyTaprootKeySpend))
-    (tools : BuildTools p lib H depth I s.mem e fee most) (pc : s.pc = verify)
+theorem keyRun {row : Word}
+    (code : Linked p (Wide I vm) s.mem (verify, btcdRV64VerifyWitnessProgram))
+    (spendCode : Linked p (Wide I vm) s.mem (spend, btcdRV64VerifyTaprootKeySpend))
+    (tools : BuildTools p lib H depth (Wide I vm) s.mem e fee most) (pc : s.pc = verify)
     (f : GoFrame p H ⟨S, D, 40⟩ g I s.mem s.mem) (cached : writerAssert.Cached p H s.mem)
     (own : GoOwned p H ⟨S, D, 40⟩ I vm 440 s.mem) (align : vm.toNat % 8 = 0)
     (deep : 8 ≤ e ∧ e + 1072 ≤ D) (stack : s.regs 2 = S) (thread : s.regs 27 = g)
@@ -237,7 +245,7 @@ theorem keyRun {row : Word} (code : Linked p I s.mem (verify, btcdRV64VerifyWitn
     (program : readLE s.mem (vm + 392) 8 = prog ∧ readLE s.mem (vm + 400) 8 = 32)
     (some_ : prog ≠ 0) (version : readLE s.mem (vm + 384) 8 = 1)
     (plain : readLE s.mem (vm + 82) 1 = 0) (active : readLE s.mem vm 4 &&& 65536 ≠ 0)
-    (rows : Span (fun x => p.readable x ∧ I x) wit (24 * witness.length))
+    (rows : Span (fun x => p.readable x ∧ Wide I vm x) wit (24 * witness.length))
     (rowsAligned : wit.toNat % 8 = 0)
     (shape : witness.length = 1 ∨ witness.length = 2 ∧ ∃ a, annex? witness = some a)
     (args : KeySpend p (Wide I vm) s.mem (passed s.mem vm wit) ctx witness key sig most)
@@ -263,8 +271,9 @@ theorem keyRun {row : Word} (code : Linked p I s.mem (verify, btcdRV64VerifyWitn
     · exact .inl ⟨one, rfl⟩
     rw [two]
     exact annex.kept
-  refine contextRun code tools pc f cached own align (by omega) stack thread ret entry program
-    some_ version plain active rows rowsAligned some' kept (by omega) fun t o h => ?_
+  refine contextRun code tools pc f cached own align (by omega) stack
+    thread ret entry program some_ version plain active
+    rows rowsAligned some' kept (by omega) fun t o h => ?_
   refine (checkRun h code spendCode tools deep f own align
     (by simpa using rows.field 0 24 (by omega)) rowsAligned even args left).mono
     fun u done => ⟨o, done⟩

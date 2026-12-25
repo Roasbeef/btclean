@@ -52,7 +52,7 @@ private theorem nestedProgram (fixed : VerifyFixed p H lib S base start fs R)
     (next : ∀ v, NestedSite fs R out stop out' (match verdict with
         | .ok _ => verifyEntry + 3413
         | .error _ => verifyEntry + 2855) v →
-      Witness.Reported verdict (readLE v.mem R.err 4) →
+      Reported verdict (readLE v.mem R.err 4) →
       VerifyStage H S base start R mine k v.mem ((8#64, 1, spendValue verdict) ::
         (runCells keep ++ nestCells R dst l version new program.length a cap')) out cap rows out'
         cap' rows' ((new, program.length) :: temp) → Served p lib post v) :

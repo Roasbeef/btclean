@@ -142,14 +142,14 @@ theorem numEqualVerify (N : OpcodeNeeds j lib spend depth cost inner) :
 
 end OpcodeNeeds
 
-/-- Every opcode function outside tapscript does what the Script rule says, if the
-signature opcodes do. -/
-theorem OpcodeNeeds.obligations (N : OpcodeNeeds j lib spend depth cost inner)
-    (plain : j.ctx.sigVersion ≠ .tapscript)
+/-- Every opcode function does what the Script rule says, if the signature
+opcodes do. -/
+theorem OpcodeNeeds.obligations_with (N : OpcodeNeeds j lib spend depth cost inner)
     (sig : Runs j lib btcdRV64OpcodeCheckSigBase opcodeArgs 172)
     (sigVerify : Runs j lib btcdRV64OpCheckSigVerifyBase opcodeArgs 173)
     (multi : Runs j lib btcdRV64OpCheckMultiSigBase opcodeArgs 174)
-    (multiVerify : Runs j lib btcdRV64OpCheckMultiSigVerifyBase opcodeArgs 175) :
+    (multiVerify : Runs j lib btcdRV64OpCheckMultiSigVerifyBase opcodeArgs 175)
+    (sigAdd : Runs j lib btcdRV64OpcodeCheckSigAddBase opcodeArgs 186) :
     Obligations j lib := by
   have deep := N.deep
   have le := N.le
@@ -248,7 +248,22 @@ theorem OpcodeNeeds.obligations (N : OpcodeNeeds j lib spend depth cost inner)
   · exact multiVerify
   · exact Timelock.checkLockTimeVerify_runs (N.time (by in_image)) two (by omega)
   · exact Timelock.checkSequenceVerify_runs (N.time (by in_image)) two (by omega)
-  · exact checkSigAdd_runs (fun I m extra => (N.image I m extra).texts _ (by in_image))
-      (fun I m extra => (N.image I m extra).table) error plain (by omega) message
+  · exact sigAdd
+
+/-- Every opcode function outside tapscript does what the Script rule says, if
+OP_CHECKSIG, OP_CHECKMULTISIG and their VERIFY forms do. -/
+theorem OpcodeNeeds.obligations (N : OpcodeNeeds j lib spend depth cost inner)
+    (plain : j.ctx.sigVersion ≠ .tapscript)
+    (sig : Runs j lib btcdRV64OpcodeCheckSigBase opcodeArgs 172)
+    (sigVerify : Runs j lib btcdRV64OpCheckSigVerifyBase opcodeArgs 173)
+    (multi : Runs j lib btcdRV64OpCheckMultiSigBase opcodeArgs 174)
+    (multiVerify : Runs j lib btcdRV64OpCheckMultiSigVerifyBase opcodeArgs 175) :
+    Obligations j lib := by
+  have deep := N.deep
+  exact N.obligations_with sig sigVerify multi multiVerify
+    (checkSigAdd_runs (fun I m extra => (N.image I m extra).texts _ (by in_image))
+      (fun I m extra => (N.image I m extra).table)
+      (fun _ _ extra => (N.at_ extra).error N.calls N.data) plain (by omega)
+      fun n small => (N.fees.message n small).trans N.le)
 
 end BtcLean.Impl.ISA.RV64.Loop

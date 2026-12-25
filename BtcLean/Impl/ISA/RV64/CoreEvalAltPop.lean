@@ -28,7 +28,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {g : Nat → Word} {u : State} {post : State → Prop}
 
 /-- The end of the alternative stack moves back over the top element. -/
-theorem Between.altPopped (fixed : EvalFixed p H lib S base start cell E)
+theorem Between.altPopped (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
     (h : Between H S base start E mine k m s L) (rows : L.altRows = front ++ [row]) :
     Between H S base start E (row.blocks ++ mine) k
         (storeLE 8 m (E.sp + 344#64) (nextPlace L.altOut front))
@@ -87,13 +87,13 @@ theorem Between.altPopped (fixed : EvalFixed p H lib S base start cell E)
     rw [blocks]
     simp only [stackBlocks, List.mem_append] at mem ⊢
     tauto
-  exact ⟨h.withAlt fixed keeps (fun r mem => .inl mem) (by decide) fit new h.altEven
+  exact ⟨h.withAlt fixed exec keeps (fun r mem => .inl mem) (by decide) fit new h.altEven
       (fun r mem => h.altShort r (by rw [rows]; exact List.mem_append_left _ mem)) rfl
       ((fixed.frame.changes h.stage.work keep fit).perm order)
       ⟨news, later, fun b mem => all b (List.mem_append_right _ mem)⟩, news, later, all⟩
 
 /-- The sized delete of a block that belongs to nobody. -/
-theorem Between.release (fixed : EvalFixed p H lib S base start cell E)
+theorem Between.release (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
     (h : Between H S base start E ((a, n) :: mine) k u.mem s L)
     (trail : HeapTrail H E.ranges start u.mem news)
     (listed : ∀ b ∈ L.blocks ++ L.altBlocks, b ∈ news) (named : (a, n) ∈ news)
@@ -125,7 +125,7 @@ theorem Between.release (fixed : EvalFixed p H lib S base start cell E)
         (s := (336#64, 24)) (by decide))⟩)
     (List.forall_mem_cons.mpr ⟨fun b mem => apart b (side b mem), List.forall_mem_singleton.mpr
       fun b mem => ((work.away b (List.mem_cons_of_mem _ (side b mem))).mono_right below).symm⟩)
-  refine next v site (h.withAlt (os := [(18446744073709547520#64, 4096)]) fixed keep ?_
+  refine next v site (h.withAlt (os := [(18446744073709547520#64, 4096)]) fixed exec keep ?_
     (by decide) low alt h.altEven h.altShort h.altItems work2 ⟨news, trail2, listed⟩)
   exact List.forall_mem_cons.mpr ⟨.inr ⟨_, by simp, .refl⟩,
     List.forall_mem_singleton.mpr (.inl (List.mem_singleton_self _))⟩

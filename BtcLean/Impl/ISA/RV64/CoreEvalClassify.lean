@@ -5,11 +5,14 @@ import BtcLean.Impl.ISA.RV64.CoreEvalTests
   # The checks after a token has been read on RV64
 
   A failed read, a payload of more than 520 bytes and the 202nd counted
-  opcode each store an error code and leave the loop.
+  opcode each store an error code and leave the loop. In a tapscript no
+  opcode is counted.
 
   Checked claims:
-  * Each of these paths ends at the common exit with the result zero and
+  * Each failing path ends at the common exit with the result zero and
     both pointers of the alternative stack in their registers.
+  * `tokenUncounted`, `tokenCounted`, `tokenTap`: a payload of at most 520
+    bytes leads to the next test.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval
@@ -108,6 +111,25 @@ theorem tokenCounted (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     X86.Counts.signed (n := op) (by omega), signedUpTo (n := op) (k := 96) (by omega) (by decide),
     show ¬op ≤ 96 by omega, addSigned (n := count) (k := 1) (by omega)] 498
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl⟩
+
+/-- A tapscript counts no opcode. -/
+theorem tokenTap (linked : Linked p m) (room : Room p 65776 1744 0 sp)
+    (top : r 2 = sp) (value : r 10 = 1)
+    (begin_ : readLE m (sp + 312#64) 8 = a) (stop : readLE m (sp + 320#64) 8 = a + word n)
+    (short : n ≤ 520) (code : readLE m (sp + 204#64) 4 = word op) (byte : op < 256)
+    (version : r 22 = 3#64) :
+    CheckedArrives p ⟨evalEntry + 400, r, m⟩ (fun t =>
+      t.pc = evalEntry + 432 ∧ (∀ j ∈ evalKept, t.regs j = r j) ∧ t.regs 11 = word op ∧
+      t.regs 8 = 1 ∧ t.mem = m) := by
+  have ex := (linked.piece .loop).2
+  replace linked := (linked.piece .loop).1
+  simp only [Piece.image] at linked ex
+  rw [show evalEntry + 400 = Piece.loop.base + 164 by decide]
+  have tap : ((3#64 : Word).toNat ≤ 1) = False := by decide
+  rv_steps 3 linked ex room [top, value, one, begin_, stop, X86.Counts.span, X86.Counts.distance,
+    X86.Counts.value (n := n) (by omega), short, code, version, tap,
+    X86.Counts.signed (n := op) (by omega)] 196
+  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl⟩
 
 /-- More than 201 opcodes are too many. -/
 private theorem many : ((202#64 : Word).toInt ≤ (201#64 : Word).toInt) = False := by decide

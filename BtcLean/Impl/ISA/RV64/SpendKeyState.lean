@@ -221,6 +221,7 @@ private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {
     (first : Spend.TxRead.entry m (tx + 8) 0 = 0x40000200)
     (paid : Spend.TxRead.entry m (tx + 32) 0 = 0x40000300)
     (pays : Spend.TxRead.count m (0x40000300 + 8) = 34)
+    (roomy : readLE m (0x40000300 + 24) 8 = 34)
     (last : WitnessLast (fun x => access.readable x ∧ J x) m 0x40000200 (keyItems sig annex))
     (body : other.body = Spend.TxRead.body m tx)
     (sums : Summed m other.body [coin]) :
@@ -296,8 +297,10 @@ private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {
           rw [at_]
           exact ⟨some_, few, even, cell, full, lined, record, lock, short, congrArg some eq⟩
         single := fun _ _ => by
-          change Spend.TxRead.count _ (Spend.TxRead.entry _ (tx + 32) 0 + 8) < _
-          rw [paid, pays]
+          change Spend.TxRead.count _ (Spend.TxRead.entry _ (tx + 32) 0 + 8) < _ ∧
+            Spend.TxRead.count _ (Spend.TxRead.entry _ (tx + 32) 0 + 8) ≤
+              (readLE _ (Spend.TxRead.entry _ (tx + 32) 0 + 24) 8).toNat
+          rw [paid, pays, roomy]
           decide
         most := by decide } }
 
@@ -432,6 +435,8 @@ theorem key_args {other : Tx} {coin : TxOut} {m : Memory} {J : Word → Prop} {i
       (by decide) (by decide)).trans (entry_out one two))
     ((number _ (by decide) (by decide)).trans
       ((size_out one two).trans (by simp [keyLock, size])))
+    ((reads _ 8 (by decide) (by decide)).trans
+      ((output_word one two (i := 3) (by decide)).trans (by simp [keyLock, size])))
     ((last_item size short small extra [coin]).kept (seen (by decide) (by decide)) both more)
     ((body.trans (key_body size (keyWit short small extra) [coin]).symm).trans
       (spans.body both).symm) ?_, ?_⟩

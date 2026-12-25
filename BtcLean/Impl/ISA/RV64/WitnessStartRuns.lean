@@ -128,7 +128,9 @@ theorem Asked.runs (H : Asked A lib e depth fee turn copy)
     simp only [Handler.Ground.later, or_false]] at code
   refine .block (enters (own := A.own) (rs := A.own) H.stage le_rfl code.self ret stack thread args
     (fun q mem => ⟨mem, H.mine q mem⟩) H.apart) fun t ⟨S, a10, a11, a12⟩ => ?_
-  replace S : A.At (fun _ => False) A.own 0 A.words 52 t := S
+  replace S : A.At (fun _ => False) A.own 0 A.words 52 t := by
+    rw [Ask.words, H.total]
+    exact S
   by_cases one : A.program.length = 20
   · exact key_runs H S ⟨a10, a11, a12⟩ one
   by_cases two : A.program.length = 32

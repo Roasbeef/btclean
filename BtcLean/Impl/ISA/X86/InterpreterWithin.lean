@@ -32,7 +32,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {front : List StackRow} {value lower upper : StackRow} {x low high : Int}
 
 /-- A stack has at most two elements or three known ones at the top. -/
-private theorem three_rows (rows : List StackRow) : rows.length ≤ 2 ∨
+theorem three_rows (rows : List StackRow) : rows.length ≤ 2 ∨
     ∃ front value lower upper, rows = front ++ [value] ++ [lower] ++ [upper] := by
   rcases two_rows rows with few | ⟨front, lower, upper, rfl⟩
   · exact .inl (by omega)
@@ -51,7 +51,7 @@ private theorem withinRead {encode : Point → Vector UInt8 64} {pair : Nat → 
     (services : Services p H lib S base encode pair) (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k u.mem n old room last out cap
       (front ++ [value] ++ [lower] ++ [upper]) [])
-    (site : EvalSite fs E (evalEntry + 6197) u) (few : front.length ≤ 997)
+    (site : EvalSite fs E (evalEntry + 6197) u) (few : front.length ≤ 1097)
     (readX : ScriptNum.read false 4 value.bytes = some x)
     (readL : ScriptNum.read false 4 lower.bytes = some low)
     (readH : ScriptNum.read false 4 upper.bytes = some high)
@@ -146,7 +146,7 @@ private theorem withinPushed (answers : Answers p H S base)
     (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap
       (front ++ [value] ++ [lower] ++ [upper]) [])
-    (site : EvalSite fs E (evalEntry + 14361) u) (few : front.length ≤ 997)
+    (site : EvalSite fs E (evalEntry + 14361) u) (few : front.length ≤ 1097)
     (slotX : readLE u.mem (E.sp + 240#64) 8 = BitVec.ofInt 64 x)
     (slotL : readLE u.mem (E.sp + 248#64) 8 = BitVec.ofInt 64 low)
     (slotH : readLE u.mem (E.sp + 256#64) 8 = BitVec.ofInt 64 high)
@@ -220,7 +220,7 @@ private theorem withinPushed (answers : Answers p H S base)
     ((congrArg (BitVec.truncate 8) r13).trans answer) (tlsV ▸ next)
 
 /-- The handler of the opcode. -/
-private theorem withinPlace : handlerPlace (0xa5 : UInt8).toNat = 6197 := by decide
+theorem withinPlace : handlerPlace (0xa5 : UInt8).toNat = 6197 := by decide
 
 /-- OP_WITHIN. -/
 theorem withinRuns : StackRuns 1 0xa5 := by

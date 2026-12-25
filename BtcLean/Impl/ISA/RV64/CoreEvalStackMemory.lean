@@ -26,8 +26,8 @@ open CoreSpend (guardSlot)
 /-- The functions of the interpreter and their helpers. -/
 def stackCode : List (Word × Array (BitVec 8)) :=
   [Code.eval, .copy, .pop, .verify, .scriptHash, .witness, .pushOnly, .pushOnlyFrom,
-    .ripemdConstruct, .ripemdWrite, .ripemdFinalize, .guardAcquire].map
-      (fun k => (k.base, k.image)) ++
+    .ripemdConstruct, .ripemdWrite, .ripemdFinalize, .sha1Construct, .sha1Write, .sha1Finalize,
+    .guardAcquire].map (fun k => (k.base, k.image)) ++
   [Helper.number, .push, .copy].map fun k => (k.base, k.image)
 
 /-- An address for the stack guard of the thread. -/

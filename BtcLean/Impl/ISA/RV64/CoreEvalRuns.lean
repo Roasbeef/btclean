@@ -43,7 +43,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 theorem evalRuns_simple (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = X86.Eval.Consensus.argument flags →
       E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
-    (simple : SimpleScript tokens code) (few : items.length ≤ 1000) (weight : Int) :
+    (simple : SimpleScript tokens code) (few : items.length ≤ 1100) (weight : Int) :
     EvalRuns p H lib S base cell (X86.Eval.Consensus.argument flags) checker (versionWord version)
       code items (24 * tokens)
       (Script.eval flags version (ctx.signatureChecker none none) weight code items) := by

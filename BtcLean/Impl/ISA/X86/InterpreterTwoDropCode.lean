@@ -66,7 +66,7 @@ theorem twoDropFirst {c : Nat} (linked : Linked p m) (room : StackRoom p 65760 1
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (read : UserSpan p.readable vec 24) (writeVec : UserSpan p.writable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = head + 48#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2046)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2302)
     (source : UserSpan p.readable (head + 24#64) 24) (apart : Apart (vec, 24) (head + 24#64, 24))
     (begin_ : readLE m (head + 24#64) 8 = a)
     (stop_ : readLE m (head + 24#64 + 16#64) 8 = a + word c) :
@@ -86,7 +86,7 @@ theorem twoDropFirst {c : Nat} (linked : Linked p m) (room : StackRoom p 65760 1
     ((show DisjointRead vec 24 (head + 24#64) 24 from apart.reads).storeField 8 8
       (by decide)).field 16 8 (by decide)
   obtain ⟨total, -, h24, -, many, -⟩ := two_operands at_ small
-  obtain ⟨some, -, -⟩ := end_differs at_ (by omega : count ≤ 2047)
+  obtain ⟨some, -, -⟩ := end_differs at_ (by omega : count ≤ 2303)
   have differ : (out + word (24 * (count + 2)) == out) = false :=
     Counts.differ out (by omega) (by omega)
   have none' : (out == head + 24#64) = false := by rw [Bool.beq_comm]; exact some
@@ -118,7 +118,7 @@ theorem twoDropFirst {c : Nat} (linked : Linked p m) (room : StackRoom p 65760 1
 /-- Both ends of the stack are read again after the release. -/
 theorem twoDropBetween (linked : Linked p m) (at_ : r 3 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (from_ : head = out + word (24 * count)) (small : count ≤ 2047) :
+    (from_ : head = out + word (24 * count)) (small : count ≤ 2303) :
     CheckedArrives p ⟨evalEntry + 3913, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 3929 ∧ t.fsBase = fs ∧ (∀ i, i ≠ 1 → i ≠ 2 → t.regs i = r i) ∧
       t.regs 2 = head + 24#64 ∧ t.regs 1 = out ∧ t.mem = m) := by

@@ -57,7 +57,7 @@ theorem quads (u : Usable p A) : JoinsFour p (library A) A.strict := by
     unfold plan
     dsimp only
     rw [call.1]
-    iterate 32 rw [ite_eq_right (by decide)]
+    repeat rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
   refine ⟨fun s call room => readyTake (eq call) room,
     fun s call room => ⟨_, rfl, readyTake (eq call) room⟩, fun s t call reply => ?_⟩
@@ -88,7 +88,7 @@ theorem digesting (u : Usable p A) : HashCalls p (library A) A.strict depth fee 
     unfold plan
     dsimp only
     rw [e.pc]
-    iterate 33 rw [ite_eq_right (by decide)]
+    repeat rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl, arg]
     rfl
   sha1 I start input s e _ _ _ _ _ arg _ := by
@@ -96,7 +96,7 @@ theorem digesting (u : Usable p A) : HashCalls p (library A) A.strict depth fee 
     unfold plan
     dsimp only
     rw [e.pc]
-    iterate 34 rw [ite_eq_right (by decide)]
+    repeat rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl, arg]
     rfl
 

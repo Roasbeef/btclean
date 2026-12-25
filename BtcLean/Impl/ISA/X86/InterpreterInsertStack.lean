@@ -55,7 +55,7 @@ private theorem insertReturn (ses : Session p H lib S base fs)
     (some : array ≠ 0)
     (next : InsertNext p H lib post S base fs sp size g back vec out cap rows i bytes mine k m) :
     Served p lib post t := by
-  have small : rows.length ≤ 1024 := h.full.trans_le h.small
+  have small : rows.length ≤ 1152 := h.full.trans_le h.small
   have write : UserSpan p.writable vec 24 := span_part ses.write h.inside (by decide : 24 < 2 ^ 47)
   have codeT := codeW work
   have canary := ses.canary work
@@ -109,7 +109,7 @@ private theorem insert_order (rest : List (Word × Nat)) :
 
 /-- The sized delete takes the old outer block. -/
 private theorem insertFree (ses : Session p H lib S base fs) (frame : StackFrame S 4104 112 sp)
-    (small : rows.length ≤ 1024) (le : i ≤ rows.length) (some : cap ≠ 0) (few : cap ≤ 1024)
+    (small : rows.length ≤ 1152) (le : i ≤ rows.length) (some : cap ≠ 0) (few : cap ≤ 1152)
     (fits : ∀ v ∈ P.filledVals, (v.1 - 0#64).toNat + 8 ≤ 112) (user : P.freed.toNat < 2 ^ 47)
     {q : Nat → Word} (call : Calling sp fs q heap (HeapService.delete).base P.freed t)
     (df : t.directionFlag = false) (arg : t.regs 7 = out) (count : t.regs 6 = word (24 * cap))
@@ -181,7 +181,7 @@ private theorem insertRelease (ses : Session p H lib S base fs)
       (stackBlocks out cap rows ++ mine) k array a v)
     (next : InsertNext p H lib post S base fs sp size g back vec out cap rows i bytes mine k m) :
     Served p lib post v := by
-  have small : rows.length ≤ 1024 := h.full.trans_le h.small
+  have small : rows.length ≤ 1152 := h.full.trans_le h.small
   have fits := code.fits
   simp only [List.forall_mem_append] at fits
   have old := h.kept frame work (filled.trail.keeps.mono (by simp))
@@ -189,7 +189,7 @@ private theorem insertRelease (ses : Session p H lib S base fs)
       (array, 24 * grown rows.length) :: (stackBlocks out cap rows ++ mine) := by simp
   have some := filled.some
   have cells : rows.length + 1 ≤ grown rows.length := by unfold grown; omega
-  have big : grown rows.length ≤ 2048 := by unfold grown; omega
+  have big : grown rows.length ≤ 2304 := by unfold grown; omega
   have place := middle_inside (array := array) h.place small
   have placeEnd : Part (array + word (24 * i) + 8#64, 8) (array, 24 * grown rows.length) :=
     (Part.at_ (s := (array + word (24 * i), 24)) 8#64 8

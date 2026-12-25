@@ -110,7 +110,7 @@ def PushSite (slot : Word) (start next : Nat → Nat)
     ⦃t : Word⦄ ⦃bytes : List UInt8⦄ ⦃u : State⦄ ⦃post : State → Prop⦄,
     EvalFixed p H lib S base init fs E →
     Loaded H S base init E mine (k + 2) u.mem n old room last out cap rows vs [] →
-    ⟨slot, t, bytes⟩ ∈ vs → bytes.length ≤ 520 → rows.length ≤ 1024 →
+    ⟨slot, t, bytes⟩ ∈ vs → bytes.length ≤ 520 → rows.length ≤ 1152 →
     EvalSite fs E (evalEntry + BitVec.ofNat 64 (start bytes.length)) u →
     pre E.vec (nextPlace out rows) (out + word (24 * cap)) bytes.length u.regs →
     (∀ v out' cap' a, Loaded H S base init E mine k v.mem n old room last out' cap'
@@ -131,7 +131,7 @@ theorem Loaded.grow (fixed : EvalFixed p H lib S base init fs E)
     (call : Calling E.sp fs g m growEntry back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (dst : u.regs 7 = E.vec)
     (pos : u.regs 6 = nextPlace out rows) (src : u.regs 2 = E.sp + slot)
-    (full : rows.length = cap) (few : rows.length ≤ 1024)
+    (full : rows.length = cap) (few : rows.length ≤ 1152)
     (next : ∀ v out' cap' a, CallSite E.sp fs g back v →
       Loaded H S base init E mine k v.mem n old room last out' cap'
         (rows ++ [⟨a, bytes.length, bytes⟩]) vs [] → Served p lib post v) :

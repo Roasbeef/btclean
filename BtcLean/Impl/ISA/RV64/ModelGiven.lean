@@ -32,7 +32,7 @@ theorem given_granted {x : Word} (h : given x) : granted x ∧ b.memory x = b.sc
 
 /-- A range of the scene. -/
 theorem given_seen (h : Span given a n) : Span (Seen permissions granted) a n :=
-  h.mono fun _ h => ⟨trivial, .inl h⟩
+  h.mono fun _ h => ⟨given_readable h, .inl h⟩
 
 private theorem text (l : b.scene.Fits) (high : 0x9000 ≤ a.toNat)
     (low : a.toNat + bytes.length ≤ 0xf000)
@@ -108,7 +108,7 @@ theorem transaction_moved (l : b.scene.Fits) :
         (Spend.TxRead.Spans.keep same (spans.header.field 8 8 (by decide)))
   have total : Spend.TxRead.body b.memory (spot 0 + 8) = b.scene.body :=
     moved.body.trans ((spans.body same).trans body)
-  refine ⟨moved.spans (Legacy.spans_mono (fun _ h => ⟨trivial, .inl h⟩) (spans.kept same))
+  refine ⟨moved.spans (Legacy.spans_mono (fun _ h => ⟨given_readable h, .inl h⟩) (spans.kept same))
       (reach (by decide) fun x lo hi => .inr (.inr (.inl ?_))),
     moved.aligned (Legacy.aligned_after same spans lined) (by decide),
     moved.sized (sized.kept same spans), total, ?_, ?_⟩
@@ -157,11 +157,11 @@ theorem check_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     records := given_seen (Low.held (by unfold Low; decide))
     hits := given_seen (Low.held (by unfold Low; decide))
     tables := L.live
-    scalar := ⟨⟨trivial, L.scalar.2.1⟩, L.scalar.2.2⟩
+    scalar := ⟨⟨L.scalar.1, L.scalar.2.1⟩, L.scalar.2.2⟩
     images := fun F mem x here => by
       rcases List.mem_cons.mp mem with rfl | rest
       · obtain ⟨held, eq⟩ := hash_image l here
-        exact ⟨⟨trivial, .inl held⟩, (memory_same held).trans eq⟩
+        exact ⟨⟨given_readable held, .inl held⟩, (memory_same held).trans eq⟩
       simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at rest
       subst rest
       exact here.elim

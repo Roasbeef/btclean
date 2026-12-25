@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.X86.WitnessVerdict
   * `runs_zero`: VerifyWitnessProgram has the verdict and the error of the
     reference for every version 0 program of any size and every witness,
     unless the reference stops at a number that is too long.
-  * For a program of 32 bytes the witness has at most 1001 items. Its script
+  * For a program of 32 bytes the witness has at most 1101 items. Its script
     may have any length.
 -/
 
@@ -59,9 +59,9 @@ version 0 program. -/
 theorem runs_zero (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
-    (few : program.length = 32 → R.items.length ≤ 1001)
-    (numbers : verifyWitnessProgram flags ctx R.items 0 program wrapped ≠
-      .error (.script .invalidNumber)) :
+    (few : program.length = 32 → R.items.length ≤ 1101)
+    (numbers : verifyWitnessProgram flags ctx R.items 0 program wrapped =
+      .error (.script .invalidNumber) → Throws p H lib S base) :
     ProgramRuns p H lib S base fs 0 wrapped program R.flags R.checker R.witness (requests R.items)
       (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
   by_cases key : program.length = 20
@@ -73,7 +73,8 @@ theorem runs_zero (services : Services p H lib S base encode pair)
       rw [items, scriptLength, List.getLast?_append, List.getLast?_singleton]
       rfl
     rw [length]
-    exact fun fit => runnable_all everyRuns (program_numbers script items same fit numbers)
+    exact fun fit => runnable_all fun bad => numbers (by_contra fun fine =>
+      program_numbers script items same fit fine bad)
   · exact runs_more (runs_wrongSize spend key script) (Nat.zero_le _)
 
 end BtcLean.Impl.ISA.X86.Witness

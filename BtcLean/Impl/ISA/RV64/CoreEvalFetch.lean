@@ -31,7 +31,7 @@ theorem fetchToken (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (obj : r 18 = script)
     (read : Span p.readable script 32) (even : script.toNat % 8 = 0)
     (object : Core.Storage m script data n)
-    (small : n ≤ 10000) (cursor : readLE m (sp + 40#64) 8 = sp + 208#64)
+    (small : n ≤ 32768) (cursor : readLE m (sp + 40#64) 8 = sp + 208#64)
     (opcode : readLE m (sp + 32#64) 8 = sp + 204#64)
     (vector : readLE m (sp + 24#64) 8 = sp + 312#64) :
     CheckedArrives p ⟨evalEntry + 372, r, m⟩ (fun t =>

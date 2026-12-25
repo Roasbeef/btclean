@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.ExecUpdate
 import BtcLean.Impl.ISA.RV64.CoreEvalBranch
 import BtcLean.Impl.ISA.RV64.CoreEvalControlCode
 import BtcLean.Impl.ISA.RV64.CoreEvalElseCode
@@ -54,7 +55,7 @@ theorem AtHandler.fails (fixed : EvalFixed p H lib S base start cell E)
     (cell 336#64 L.altOut (by simp [EvalCall.cells, EvalCall.during]))
     (cell 344#64 (L.altOut + word (24 * L.altRows.length))
       (by simp [EvalCall.cells, EvalCall.during])) fixed.errSome write
-  exact .code path (Between.failed fixed h done hold failed)
+  exact .code path (Between.failed fixed at_.exec h done hold failed)
 
 /-- Every byte without a meaning leads to the same place, and so does every
 upgradable NOP. -/
@@ -147,7 +148,7 @@ theorem upgradableNopRuns (none : Opcode.ofByte op = .upgradableNop) : OpcodeRun
   obtain ⟨t, path, pcT, kept, r25, r26, r12, r20, same⟩ := nopNext linked
     (fixed.frame.room fixed.ses) regs.1 regs.2.2.2.1 read fixed.vecEven h.stage.stack.first
     h.stage.stack.last (le_trans h.stage.stack.fits h.stage.stack.small) flags
-    (by rw [around.spend.flagsArg]; exact consensus _) alt altEnd ratio fixed.third.read
+    (by rw [around.flagsArg]; exact consensus _) alt altEnd ratio fixed.third.read
   exact .code path (done t L ⟨pcT, hold.keep kept⟩ r25 r26 r20 r12 (same.symm ▸ h))
 
 /-- The result for OP_ELSE does not depend on the branch. -/
@@ -187,8 +188,8 @@ theorem elseRuns : OpcodeRuns 0 0x67 := by
   | cons b bs =>
     rw [bits] at done depth
     have read := span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩
-    have few : bs.length + 1 ≤ 10000 := by
-      have := at_.open_; have := at_.position; have := at_.inside; have := fixed.small
+    have few : bs.length + 1 ≤ 32768 := by
+      have := at_.open_; have := at_.position; have := at_.inside; have := fixed.fits
       rw [bits, List.length_cons] at *
       omega
     have alt := cell 336#64 L.altOut (by simp [EvalCall.cells, EvalCall.during])
@@ -233,8 +234,8 @@ theorem endIfRuns : OpcodeRuns 0 0x68 := by
   | cons b bs =>
     rw [bits] at done depth
     have read := span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩
-    have few : bs.length + 1 ≤ 10000 := by
-      have := at_.open_; have := at_.position; have := at_.inside; have := fixed.small
+    have few : bs.length + 1 ≤ 32768 := by
+      have := at_.open_; have := at_.position; have := at_.inside; have := fixed.fits
       rw [bits, List.length_cons] at *
       omega
     have alt := cell 336#64 L.altOut (by simp [EvalCall.cells, EvalCall.during])

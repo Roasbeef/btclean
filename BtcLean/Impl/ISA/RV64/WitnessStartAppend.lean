@@ -21,27 +21,33 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 100000
 
 variable {A : Ask} {lib : Library} {q : ListSite} {J : Word → Prop} {script : List UInt8}
-  {arr text : Word} {e depth fee turn copy cost capacity size n : Nat} {m : Memory} {t : State}
+  {arr text : Word} {e depth fee cost capacity size n : Nat} {m : Memory} {t : State}
 
-/-- One of the two copies of the code. -/
-def Which (q : ListSite) : Prop := q = keySite ∨ q = hashSite
+/-- One of the copies of the code. -/
+def Which (q : ListSite) : Prop := q = keySite ∨ q = hashSite ∨ ∃ n, q = tapSite n
 
 /-- The blocks of the copy. -/
 theorem Which.code (h : Which q) {p : Permissions}
     (run : TextAccess p verify btcdRV64VerifyWitnessProgram.size) : ListCode p q := by
-  rcases h with rfl | rfl
+  rcases h with rfl | rfl | ⟨n, rfl⟩
   · exact keyList run
   · exact hashList run
+  · exact tapList run n
 
 /-- The slots of the script lie in the frame. -/
 theorem Which.slots (h : Which q) : q.ptr + 8 ≤ 384 ∧ q.len + 8 ≤ 384 ∧ q.cap + 8 ≤ 384 ∧
+    q.num + 8 ≤ 432 ∧ (∀ w ∈ q.more, w.1 + 8 ≤ 432) ∧
     verify + word q.parsed &&& ~~~1 = verify + word q.parsed ∧
     verify + word q.back &&& ~~~1 = verify + word q.back := by
-  rcases h with rfl | rfl <;> decide
+  rcases h with rfl | rfl | ⟨n, rfl⟩
+  · decide
+  · decide
+  · simp only [tapSite, List.mem_singleton, forall_eq]
+    decide
 
 /-- From the place where the list has room to the call of setStack. The row is at
 `arr`. -/
-theorem appends (H : Asked A lib e depth fee turn copy) (which : Which q)
+theorem appends (H : Seated A lib e depth fee) (which : Which q)
     (P : Phase A.G J A.f A.d 384 32 A.own [(StackPush.slot arr A.count, 24), (A.G.vm + 128, 24)]
       A.G.start cost (A.chosen q script text size) m)
     (code : StartCode (A.G.later J m) lib e depth fee)
@@ -57,8 +63,8 @@ theorem appends (H : Asked A lib e depth fee turn copy) (which : Which q)
       readLE m (arr + word (24 * i) + x) 8 = readLE A.G.start (A.table + word (24 * i) + x) 8)
     (bytes : Span (Seen A.G.p fun x => A.G.I x ∨ J x) text script.length ∧
       ∀ i (h : i < script.length), m (text + word i) = script[i].toBitVec)
-    (room : script.length ≤ size ∧ size < 2 ^ 63) (short : script.length ≤ 10000)
-    (count : A.items.length = n + q.less) :
+    (room : script.length ≤ size ∧ size < 2 ^ 63) (short : script.length < 2 ^ 31)
+    (count : (q.num, word (n + q.less)) ∈ A.chosen q script text size) :
     CheckedArrives A.G.p t fun u => ∃ K : Word → Prop,
       (∀ x, A.G.I x ∨ J x → (A.G.I x ∨ K x) ∧ u.mem x = m x) ∧
         Relisted A q K cost n script arr capacity text size u := by
@@ -80,7 +86,7 @@ theorem appends (H : Asked A lib e depth fee turn copy) (which : Which q)
   have slot {o : Nat} {w : Word} (mem : (o, w) ∈ A.chosen q script text size)
       (inner : o + 8 ≤ 432) : readLE m1 (A.f + word o) 8 = w :=
     (writes.read (.single (headOwn.frame fr (off := o) inner).flip)).trans (P.words (o, w) mem)
-  obtain ⟨s1, s2, s3, -, -⟩ := which.slots
+  obtain ⟨s1, s2, s3, s4, s5, -, -⟩ := which.slots
   have barrier := code.redeem.refill.barrier
   have whole : DisjointRead (StackPush.slot arr A.count) 24 A.f 432 := by
     have := (rowOwn.frame fr (off := 0) (l := 432) le_rfl).flip
@@ -104,9 +110,7 @@ theorem appends (H : Asked A lib e depth fee turn copy) (which : Which q)
   have w3 : readLE m1 (A.f + word q.cap) 8 = word size := slot (by simp [Ask.chosen]) (by omega)
   have w4 : readLE m1 (A.f + 400) 8 = A.wit :=
     slot (o := 400) (by simp [Ask.chosen, Ask.words, WitnessStart.kept]) (by decide)
-  have w5 : readLE m1 (A.f + 408) 8 = word (n + q.less) := by
-    rw [← count]
-    exact slot (o := 408) (by simp [Ask.chosen, Ask.words, WitnessStart.kept]) (by decide)
+  have w5 : readLE m1 (A.f + word q.num) 8 = word (n + q.less) := slot count (by omega)
   have w6 : readLE m1 (A.f + 416) 8 = word A.room :=
     slot (o := 416) (by simp [Ask.chosen, Ask.words, WitnessStart.kept]) (by decide)
   have clear1 : DisjointRead (A.G.vm + 136) 8 btcdRV64Barrier 4 :=
@@ -115,21 +119,23 @@ theorem appends (H : Asked A lib e depth fee turn copy) (which : Which q)
     fun i lt => rowOwn.apart _ (barrier.2.1.2 i lt)
   have limit : A.count < 2 ^ 31 := by omega
   refine ((which.code code.self.1).puts image stack self base more limit low.1 low.2.2
-    w1 w2 w3 w4 w5 w6 H.engine H.known.2.1 rowOwn.write rowLined barrier.1 flag clear1 clear2
+    w1 w2 w3 w4 w5 w6 H.engine H.stage.lined.1 rowOwn.write rowLined barrier.1 flag clear1 clear2
     (part head) whole).next fun ⟨_, r2, m2⟩ ⟨pc, link, sp, g, a10, a11, a12, mem⟩ => ?_
   dsimp only at pc link sp g a10 a11 a12 mem
   subst mem
   have all : Changes [(StackPush.slot arr A.count, 24), (A.G.vm + 128, 24)] m
       (listed m1 A.G.vm (StackPush.slot arr A.count) A.count text (word script.length)
         (word size)) := (writes.mono fun _ mem => .tail _ mem).trans listed_changes
-  have inner : ∀ w ∈ A.chosen q script text size, w.1 + 8 ≤ 384 + 48 := by
-    simp only [Ask.chosen, Ask.words, WitnessStart.kept, List.cons_append, List.nil_append,
-      List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    omega
+  have inner : ∀ w ∈ A.chosen q script text size, w.1 + 8 ≤ 384 + 48 := fun w mem => by
+    rcases List.mem_append.mp mem with mem | mem
+    · simp only [Ask.words, WitnessStart.kept, List.cons_append, List.nil_append,
+        List.mem_cons, List.not_mem_nil, or_false] at mem
+      rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega
+    · exact s5 w mem
   have same := P.write_kept (own := []) all
   have Q := P.write (own := []) all inner
   refine ⟨_, .refl, _, same, pc, link, sp, g.trans thread, ⟨a10, a11, a12⟩,
-    Q.forget fun _ mem => List.mem_append_left _ mem, ?_⟩
+    Q.forget fun _ mem => List.mem_append_left _ (List.mem_append_left _ mem), ?_⟩
   have gap : DisjointRead (StackPush.slot arr A.count) 24 (A.G.vm + 128) 24 :=
     ((List.pairwise_cons.mp P.apart.1).1 _ (.head _)).reads
   exact {

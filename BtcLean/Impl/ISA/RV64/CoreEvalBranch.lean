@@ -57,9 +57,9 @@ theorem Between.branch (fixed : EvalFixed p H lib S base start cell E) (exec : E
       readLE heap (E.sp + o) 8 = readLE m (E.sp + o) 8 :=
     keep.read (Clear.apart (r := (E.sp + o, 8)) (List.forall_mem_map.mpr
       (List.forall_mem_singleton.mpr far.spots)))
-  refine h.frame (qs := []) fixed exec (by simpa using keep) (by decide) (by decide) (by simp)
+  refine h.vars fixed exec keep (by decide) (by decide)
     ((skip 48#64 (by decide)).trans ?_) depth ((skip 72#64 (by decide)).trans h.stage.count)
-    rfl rfl h.within
+    rfl rfl rfl rfl
   exact h.stage.cells (48#64, 8, (E.during s L).codeStart) (by simp [EvalCall.cells])
 
 end BtcLean.Impl.ISA.RV64.CoreEval

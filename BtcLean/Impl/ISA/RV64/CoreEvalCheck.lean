@@ -77,10 +77,10 @@ private theorem checkFinish (fixed : EvalFixed p H lib S base start cell E)
         exact verifyPop fixed (same.symm ▸ h) ⟨pcW, holdW⟩ r20W next
 
 /-- Both operands are removed, and the answer is pushed. -/
-private theorem checkRemove (answers : Answers p H S base)
+theorem checkRemove (answers : Answers p H S base)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap
-      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1000)
+      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1100)
     (site : EvalSite E (evalEntry + 7360) u) (r20 : u.regs 20 = third)
     (answer : readLE u.mem (E.sp + 202#64) 1 = if bit then 1#64 else 0#64)
     (named : op = 0xac ∨ op = 0xad) (opcode : readLE u.mem (E.sp + 204#64) 4 = word op)
@@ -198,7 +198,7 @@ theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (within : E.separator ≤ E.code.length)
     (h : Stage H S base start E mine (k + 23) u.mem n old room last out cap
-      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1000)
+      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1100)
     (site : EvalSite E (evalEntry + 2240) u) (named : op = 0xac ∨ op = 0xad)
     (opcode : readLE u.mem (E.sp + 204#64) 4 = word op)
     (good : ∀ bit, Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes =
@@ -271,9 +271,9 @@ private theorem checkRuns {op : UInt8} {verify : Bool} (named : op.toNat = 0xac 
     (at2240 : target op = evalEntry + 2240) (form : (op.toNat = 0xac) = (verify = false))
     (run : ∀ (c : Script.Context) (s : Script.ExecState) (data : List UInt8) (next : Nat),
       Script.Interpreter.execute c data next (Script.Opcode.ofByte op) s =
-        Script.Interpreter.checkSig c verify s) : StackRuns 23 op := by
+        Script.Interpreter.checkSig c verify s) : EcdsaStackRuns 23 op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
-    rows next s u post around at_ _ done
+    rows next s u post before around at_ _ done
   have h := at_.stage
   have few := at_.few
   have site : EvalSite E (evalEntry + 2240) u := at2240 ▸ at_.site
@@ -288,7 +288,9 @@ private theorem checkRuns {op : UInt8} {verify : Bool} (named : op.toNat = 0xac 
   · have stack := at_.items
     rw [stackItems_snoc, stackItems_snoc] at stack
     have ecdsa : c.sigVersion ≠ .tapscript := by
-      rcases around.spend.ecdsa with eq | eq <;> rw [eq] <;> decide
+      intro eq
+      rw [eq] at before
+      cases before
     have code : Script.Interpreter.scriptCode c s = E.scriptCode := by
       rw [EvalCall.scriptCode, around.code, at_.separator]
       rfl
@@ -296,9 +298,9 @@ private theorem checkRuns {op : UInt8} {verify : Bool} (named : op.toNat = 0xac 
     unfold Script.Interpreter.checkSig at done
     rw [← stack] at done
     dsimp only at done
-    rw [Spend.checkSignature_answer c s around.checker ecdsa, code] at done
+    rw [Spend.checkSignature_answer c s (around.checker before) ecdsa, code] at done
     refine checkOpcode around.services.sha around.services.secp around.services.faithful
-      around.services.answers around.fixed around.spend at_.within h (by omega) site named
+      around.services.answers around.fixed (around.spend before) at_.within h (by omega) site named
       at_.opcode (fun bit answer => ?_) fun e answer => ?_
     · rw [answer] at done
       unfold Answering
@@ -312,11 +314,11 @@ private theorem checkRuns {op : UInt8} {verify : Bool} (named : op.toNat = 0xac 
       exact done
 
 /-- OP_CHECKSIG. -/
-theorem checkSigRuns : StackRuns 23 0xac :=
+theorem checkSigRuns : EcdsaStackRuns 23 0xac :=
   checkRuns (verify := false) (.inl rfl) (by decide) (by simp) fun _ _ _ _ => rfl
 
 /-- OP_CHECKSIGVERIFY. -/
-theorem checkSigVerifyRuns : StackRuns 23 0xad :=
+theorem checkSigVerifyRuns : EcdsaStackRuns 23 0xad :=
   checkRuns (verify := true) (.inr rfl) (by decide) (by simp) fun _ _ _ _ => rfl
 
 end BtcLean.Impl.ISA.RV64.CoreEval

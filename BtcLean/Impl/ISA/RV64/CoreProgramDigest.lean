@@ -37,7 +37,7 @@ private theorem digest_apart : ∀ o ∈ [((18446744073709547520#64 : Word), 409
   decide
 
 /-- The script object survives stores to other slots of the frame. -/
-private theorem scriptKept {vals : List (Word × Nat × Word)}
+theorem scriptKept {vals : List (Word × Nat × Word)}
     (h : FrameState H S base start programShape C.sp C.rest mine k m vals (scriptBlocks q cap))
     (fixed : FrameFixed p H lib S base C.cell programShape C.sp C.rest)
     (script : HeapScript m (C.sp + 152#64) q cap code) (keep : Changes (spots C.sp os) m heap)

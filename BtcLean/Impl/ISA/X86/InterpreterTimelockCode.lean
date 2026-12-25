@@ -160,7 +160,7 @@ theorem timelockSkip (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * count))
-    (small : count ≤ 2048) (flagsAt : readLE m (sp + 104#64) 4 = flags)
+    (small : count ≤ 2304) (flagsAt : readLE m (sp + 104#64) 4 = flags)
     (off : c.enabled flags = false)
     (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi) :
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 c.entry, r, f, m, fs⟩ (fun t =>
@@ -228,7 +228,7 @@ theorem timelockNumber (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 1)))
-    (small : count ≤ 2048) (flagsAt : readLE m (sp + 104#64) 4 = flags)
+    (small : count ≤ 2304) (flagsAt : readLE m (sp + 104#64) 4 = flags)
     (on : c.enabled flags = true) (minimal : readLE m (sp + 67#64) 1 = 0) :
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 c.entry, r, f, m, fs⟩ (fun t =>
       Calling sp fs (put r 3 (sp + c.slot)) m Helper.number.base

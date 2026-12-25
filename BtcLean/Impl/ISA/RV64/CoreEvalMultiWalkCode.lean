@@ -78,7 +78,7 @@ theorem walkHead (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
     (sigAt : readLE m (E.sp + 136#64) 8 = word a)
     (flagsAt : readLE m (E.sp + 56#64) 8 = E.flags)
     (pos : 0 < a) (le : a ≤ count) (few : a < 64) (pos' : 0 < b) (le' : b ≤ count)
-    (small : count ≤ 2048) :
+    (small : count ≤ 2304) :
     CheckedArrives p ⟨evalEntry + 10738, r, m⟩ (fun t => Regs (walkLive E b) t.regs ∧
       t.regs 26 = out + word (24 * (count - a)) ∧ t.regs 8 = E.flags ∧ t.pc = sigRule ∧
       t.regs 1 = evalEntry + 10834 ∧ t.regs 10 = out + word (24 * (count - a)) ∧

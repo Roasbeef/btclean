@@ -1,4 +1,6 @@
-import BtcLean.Impl.ISA.X86.InterpreterGrowMove
+import BtcLean.Impl.ISA.Core.RelocatedMany
+import BtcLean.Impl.ISA.X86.InterpreterGrowCopy
+import BtcLean.Impl.ISA.X86.StackCopyMoveLoop
 
 /-!
   # A loop that moves headers on x86-64
@@ -9,13 +11,14 @@ import BtcLean.Impl.ISA.X86.InterpreterGrowMove
   Checked claims:
   * `moveAll`: if one round of a loop moves one header, then the loop moves
     all of them in their order.
+  * `growRound`: the first loop of the function that grows a stack is one.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
-open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Scan (Framed)
@@ -70,7 +73,7 @@ theorem moveAll {heap : Memory} {regs : Nat → Word} {f : Flags} {i : Nat}
     (ex : UserSpan p.executable base img.size) (read : UserSpan p.readable out (24 * count))
     (write : UserSpan p.writable array (24 * count))
     (apart : DisjointRead array (24 * count) out (24 * count))
-    (bound : count ≤ 1024) (more : i < count) (at_ : stop = out + word (24 * count))
+    (bound : count ≤ 1152) (more : i < count) (at_ : stop = out + word (24 * count))
     (prev : Relocated m heap out array i)
     (held : Cursors g (out + word (24 * i)) (array + word (24 * i)) regs) :
     CheckedArrives p ⟨base + BitVec.ofNat 64 loop, regs, f, heap, fs⟩ (fun t =>
@@ -88,12 +91,12 @@ theorem moveAll {heap : Memory} {regs : Nat → Word} {f : Flags} {i : Nat}
   rw [next24, at_] at branch
   have movedAll : Relocated m mem out array (i + 1) := by
     rw [value]
-    exact prev.advance apart more bound (moved_frame _ _ _) (fun _ _ _ => moved_header)
+    exact prev.advanceMany apart more (by omega) (moved_frame _ _ _) (fun _ _ _ => moved_header)
   by_cases last : i + 1 = count
   · rw [last, ite_eq_left rfl] at branch
     rw [last] at saved movedAll
     exact ⟨valid, _, steps, branch, rfl, at_ ▸ saved, movedAll⟩
-  rw [ite_eq_right (mt (Relocated.sameSlot out (by omega) bound).mp last)] at branch
+  rw [ite_eq_right (mt (Relocated.sameSlotMany out (by omega) (by omega)).mp last)] at branch
   subst pc
   obtain ⟨_, w, rest, result⟩ := moveAll (heap := mem) (regs := next) (f := flags)
     (i := i + 1) round (Eval.preserve steps mapped ex) ex read write apart bound
@@ -103,7 +106,7 @@ termination_by count - i
 
 /-- The end behind the last header that a loop moved. The code computes it
 from the last header. -/
-theorem lastPlace {n : Nat} (some : 0 < n) (small : n ≤ 1024) :
+theorem lastPlace {n : Nat} (some : 0 < n) (small : n ≤ 1152) :
     (out + (word (24 * n) + (18446744073709551592#64 + -out))) >>> 3 <<< 3 + 24#64 =
       word (24 * n) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
@@ -126,5 +129,20 @@ macro "round_done " src:ident stop:term:max "[" facts:Lean.Parser.Tactic.simpLem
   by_cases last : $src + 24#64 = $stop
   · simp [last]
   · simp [last, Ne.symm last]))
+
+set_option maxRecDepth 65536 in
+/-- One round of the loop that moves the headers in front of the new element. -/
+theorem growRound (ex : UserSpan p.executable growEntry coreAMD64StackCopy.size) :
+    MoveRound p growEntry coreAMD64StackCopy fs 304 333 (g 3) g := by
+  intro m r f src dest linked held read write
+  obtain ⟨kept, r0, r2⟩ := held
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at kept
+  obtain ⟨r3, r4, r5, r12, r13, r14, r15⟩ := kept
+  have s0 : UserSpan p.readable src 16 := by simpa using read.field 0 16 (by decide)
+  have s16 : UserSpan p.readable (src + 16#64) 8 := read.field 16 8 (by decide)
+  have w0 : UserSpan p.writable dest 16 := by simpa using write.field 0 16 (by decide)
+  have w16 : UserSpan p.writable (dest + 16#64) 8 := write.field 16 8 (by decide)
+  x86_steps 3 linked ex write [r0, r2, r3]
+  round_done src (g 3) [r3, r4, r5, r12, r13, r14, r15]
 
 end BtcLean.Impl.ISA.X86.Interpreter

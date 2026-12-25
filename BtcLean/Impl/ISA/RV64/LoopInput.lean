@@ -48,8 +48,9 @@ theorem LoopNeeds.verifies {witness : List (List UInt8)}
     (push : (j.ctx.flags.p2sh && isPayToScriptHash (scripts 1).1) = true →
       isPushOnly (scripts 0).1 = true)
     (bare : j.ctx.flags.witness = false ∨ witness = [] ∧ witnessProgram? (scripts 1).1 = none ∧
-      ∀ redeem rest, eval j.ctx.flags .base (spend.signatureChecker none none) 0 (scripts 0).1 [] =
-        .ok (redeem :: rest) → witnessProgram? redeem = none) :
+      (isPayToScriptHash (scripts 1).1 = true → ∀ redeem rest, eval j.ctx.flags .base
+        (spend.signatureChecker none none) 0 (scripts 0).1 [] = .ok (redeem :: rest) →
+          witnessProgram? redeem = none)) :
     Served j.p lib (Returned j w link
       (verifyScript j.ctx.flags spend (scripts 0).1 (scripts 1).1 witness = .ok ()) s) s := by
   obtain ⟨two, first, some⟩ := h.list
@@ -66,7 +67,7 @@ theorem LoopNeeds.verifies {witness : List (List UInt8)}
     exact execute_scriptHash steps (fun _ _ lined small => N.redeemed lined small) N.turns
       (N.hashed two (scriptHash_empty lock N.rules.1)) N.entered first h.top h.called h.fresh
       h.plain h.cap h.records h.copy h.rich checker (size 0 (by decide)) (push hash) active lock
-      (bare.imp_right fun ⟨dry, _, inner⟩ => ⟨dry, inner⟩)
+      (bare.imp_right fun ⟨dry, _, inner⟩ => ⟨dry, inner lock⟩)
   | false =>
     rw [hash] at marked
     subst marked
@@ -97,9 +98,10 @@ theorem LoopNeeds.accepts {coins : List Coin} {i : Nat} {tx : Tx} {input : TxIn}
     (push : (j.ctx.flags.p2sh && isPayToScriptHash (scripts 1).1) = true →
       isPushOnly (scripts 0).1 = true)
     (bare : j.ctx.flags.witness = false ∨ tx.inputWitness i = [] ∧
-      witnessProgram? (scripts 1).1 = none ∧ ∀ redeem rest,
-        eval j.ctx.flags .base (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none
-          none) 0 (scripts 0).1 [] = .ok (redeem :: rest) → witnessProgram? redeem = none) :
+      witnessProgram? (scripts 1).1 = none ∧ (isPayToScriptHash (scripts 1).1 = true →
+        ∀ redeem rest, eval j.ctx.flags .base (SpendContext.signatureChecker
+          ⟨coins.map Coin.output, i, tx⟩ none none) 0 (scripts 0).1 [] = .ok (redeem :: rest) →
+            witnessProgram? redeem = none)) :
     Served j.p lib (Returned j w link (scriptCheck j.ctx.flags coins i tx = true) s) s := by
   have done := N.verifies h marked push bare
   have same : scriptCheck j.ctx.flags coins i tx = true ↔

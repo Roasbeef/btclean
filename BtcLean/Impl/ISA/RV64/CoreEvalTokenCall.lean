@@ -43,7 +43,7 @@ structure TokenCall (p : Permissions) (H : Heap (Data p)) (sp : Word) (g : Nat �
   /-- The script can be read. -/
   read : Span p.readable ptr bytes.length
   /-- The script is short. -/
-  small : bytes.length ≤ 10000
+  small : bytes.length ≤ 32768
   /-- The script is not in the frame. -/
   gap : DisjointRead (sp - BitVec.ofNat 64 65776) (65776 + 1744) ptr bytes.length
   /-- Nor in the block of the vector. -/

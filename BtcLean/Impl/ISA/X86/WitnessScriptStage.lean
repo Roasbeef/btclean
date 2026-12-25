@@ -99,7 +99,7 @@ def ExecuteCall.testing (C : ExecuteCall) (stop : Word) : List (Word × Nat × W
 
 /-- The finished copy is a script stack once its end is stored. -/
 theorem ExecuteStage.of_copy {dst : Word} (fixed : ExecuteFixed p H lib S base fs C)
-    (few : rows.length ≤ 2048) (some : new ≠ 0) (none : rows ≠ [])
+    (few : rows.length ≤ 2304) (some : new ≠ 0) (none : rows ≠ [])
     (count : done.length = rows.length)
     (h : ExecuteCopy H S base start C mine k m new dst rows done []) :
     ExecuteStage H S base start C mine k

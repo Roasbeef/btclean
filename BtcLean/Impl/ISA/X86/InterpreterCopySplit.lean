@@ -86,7 +86,7 @@ theorem startSplit {fs sp x5 x12 : Word} {g0 g : Nat → Word} {hold got : Nat} 
     rwa [Requested, ite_eq_right zero]
 
 /-- The test for a full stack. -/
-theorem placeFull {out : Word} {count cap : Nat} (fits : count ≤ cap) (small : cap ≤ 2048) :
+theorem placeFull {out : Word} {count cap : Nat} (fits : count ≤ cap) (small : cap ≤ 2304) :
     (out + word (24 * count) == out + word (24 * cap)) = decide (count = cap) ∧
       (out + word (24 * cap) == out + word (24 * count)) = decide (count = cap) := by
   by_cases full : count = cap

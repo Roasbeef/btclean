@@ -69,7 +69,7 @@ theorem withinPopHigh {c : Nat} (linked : Linked p m) (room : StackRoom p 65760 
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (write : UserSpan p.writable vec 24) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
     (source : UserSpan p.readable head 24) (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
     Removal p sp fs vec out head a c (fun t => (t.pc = evalEntry + 14457 ∧ t.fsBase = fs ∧
@@ -119,7 +119,7 @@ theorem withinPopLow {c : Nat} (linked : Linked p m) (room : StackRoom p 65760 1
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (write : UserSpan p.writable vec 24) (start : r 1 = out) (ended : r 2 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
     (source : UserSpan p.readable head 24) (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
     Removal p sp fs vec out head a c (fun t => (t.pc = evalEntry + 14509 ∧ t.fsBase = fs ∧
@@ -169,7 +169,7 @@ theorem withinPopValue {c : Nat} (linked : Linked p m) (room : StackRoom p 65760
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (write : UserSpan p.writable vec 24) (start : r 1 = out) (ended : r 0 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
     (source : UserSpan p.readable head 24) (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
     Removal p sp fs vec out head a c (fun t => (t.pc = evalEntry + 14558 ∧ t.fsBase = fs ∧

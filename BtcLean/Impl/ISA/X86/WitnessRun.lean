@@ -21,12 +21,8 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
-open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
+open BtcLean.Impl.ISA.X86.ScriptHash (spendValue Reported)
 open BtcLean.Script (SpendError)
-
-/-- The status word has the code of the error, if there is one. -/
-def Reported (verdict : Except SpendError Unit) (status : Word) : Prop :=
-  ∀ e, verdict = .error e → status = spendStatus verdict
 
 /-- For the program `program` of version `version` VerifyWitnessProgram has
 the result `verdict` and makes at most `need` requests. The program is inside
@@ -254,7 +250,7 @@ theorem callProgram {vals : List (Word × Nat × Word)} {g : Nat → Word} {back
     (r6 : u.regs 6 = word version) (r2 : u.regs 2 = R.sp + 176#64) (r1 : u.regs 1 = R.flags)
     (r8 : u.regs 8 = R.checker) (r9 : u.regs 9 = R.err)
     (next : ∀ v, CallSite (R.sp + 18446744073709551600#64) fs g back v →
-      v.regs 0 = spendValue verdict → Witness.Reported verdict (readLE v.mem R.err 4) →
+      v.regs 0 = spendValue verdict → Reported verdict (readLE v.mem R.err 4) →
       VerifyStage H S base start R mine k v.mem vals out cap rows out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
   have mem : (new, program.length) ∈ verifyBlocks out cap rows out' cap' rows' temp :=
@@ -339,7 +335,7 @@ theorem runProgram (fixed : VerifyFixed p H lib S base start fs R) (code : Witne
     (next : ∀ v, VerifySite fs R
         (if spendValue verdict = 0 then verifyEntry + 1751 else verifyEntry + 2020) v →
       (∀ j ∈ [3, 12, 13], v.regs j = u.regs j) →
-      Witness.Reported verdict (readLE v.mem R.err 4) →
+      Reported verdict (readLE v.mem R.err 4) →
       VerifyStage H S base start R mine k v.mem
         (usedCells R (spendValue verdict) version new program.length) out cap rows out' cap' rows'
         ((new, program.length) :: temp) → Served p lib post v) :

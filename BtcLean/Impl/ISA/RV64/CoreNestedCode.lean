@@ -51,8 +51,8 @@ theorem nestedOwn : ∀ v ∈ R.nested x y z, v.1 ∈ CoreSha.saved ∨ v = (2, 
   simp [VerifyCall.nested, VerifyCall.held, VerifyCall.live, CoreSha.saved]
 
 /-- Show that a step keeps these registers. -/
-macro (name := nestedKept) "nested_kept" : tactic => `(tactic|
-  simp [VerifyCall.nested, VerifyCall.held, VerifyCall.live, put_apply])
+macro (name := nestedKept) "nested_kept" : tactic => `(tactic| simp [VerifyCall.nested,
+  VerifyCall.held, VerifyCall.live, put_apply])
 
 /-- The variables around the copy. -/
 def spanCells (dst : Word) (l : Nat) : List (Word × Nat × Word) :=

@@ -122,7 +122,7 @@ theorem executeVerdict (world : ExecuteSetting p H lib S base start fs C)
       (spendStatus (leftRule result)) v → Served p lib post v) : Served p lib post u := by
   have fixed := world.fixed
   have linked := world.linked.work fixed.ses h.state.work
-  have few : rows.length ≤ 2048 := h.stack.fits.trans h.stack.small
+  have few : rows.length ≤ 2304 := h.stack.fits.trans h.stack.small
   have last := h.stack.last
   rw [BitVec.add_assoc, show (64#64 : Word) + 8#64 = 72#64 by decide] at last
   have own := fixed.ses.writable h.state.work (r := (C.err, 4))

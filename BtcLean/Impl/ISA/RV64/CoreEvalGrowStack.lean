@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreEvalGrowMoved
+import BtcLean.Impl.ISA.RV64.CoreEvalMoveLoop
 
 /-!
   # A full script stack grows on RV64
@@ -47,7 +48,7 @@ def Grown (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State �
 private theorem growReturn (ses : Session p H lib S base cell) (linked : Linked p base)
     (frame : StackFrame S 4096 112 sp) (inside : Part (vec, 24) S)
     (apart : Apart (growRange sp) (vec, 24)) (vecEven : vec.toNat % 8 = 0)
-    (small : rows.length ≤ 1024) (evenBack : back.toNat % 2 = 0)
+    (small : rows.length ≤ 1152) (evenBack : back.toNat % 2 = 0)
     (pc : t.pc = growEntry + 356) (hold : GrowHold sp vec out cell rows.length g t.regs)
     (r20 : t.regs 20 = array) (r23 : t.regs 23 = array + word (24 * (rows.length + 1)))
     (work : HeapWork H S base t.mem (stackBlocks array (grown rows.length)
@@ -107,7 +108,7 @@ private theorem grown_order (rest : List (Word × Nat)) :
 
 /-- The sized delete takes the old outer block. -/
 private theorem growFree (ses : Session p H lib S base cell) (frame : StackFrame S 4096 112 sp)
-    (small : rows.length ≤ 1024) (some : cap ≠ 0) (few : cap ≤ 1024)
+    (small : rows.length ≤ 1152) (some : cap ≠ 0) (few : cap ≤ 1152)
     (pc : t.pc = (HeapService.delete).base) (link : t.regs 1 = growEntry + 356)
     (top : t.regs 2 = sp) (arg : t.regs 10 = out) (count : t.regs 11 = word (24 * cap))
     (work : HeapWork H S base t.mem ((out, 24 * cap) :: (stackBlocks array (grown rows.length)
@@ -160,7 +161,7 @@ private theorem growRelease (ses : Session p H lib S base cell) (linked : Linked
       bytes mine k array a v)
     (next : Grown p H lib post S base sp g back vec out cap rows bytes mine k u.mem) :
     Served p lib post v := by
-  have small : rows.length ≤ 1024 := h.full.trans_le h.small
+  have small : rows.length ≤ 1152 := h.full.trans_le h.small
   have size : 24 * rows.length ≤ 24 * grown rows.length := by unfold grown; omega
   have ownArray : (array, 24 * grown rows.length) ∈ scriptBlocks a bytes.length ++
       (array, 24 * grown rows.length) :: (stackBlocks out cap rows ++ mine) := by simp
@@ -216,12 +217,24 @@ private theorem growRelease (ses : Session p H lib S base cell) (linked : Linked
     filled.outer filled.place filled.block filled.size (writes (_, 24) place)
     (header_even filled.even _) (by omega) small
   rw [← filled.pc] at path1
-  obtain ⟨w, path2, pcW, movingW, move⟩ := StackCopy.relocate (m := t.mem) (i := 0)
-    (heap := t.mem) (regs := t.regs) (count := rows.length)
-    (code.trace path1 .copy).1 (code.trace path1 .copy).2 outRead h.outEven
-    (writes _ (Part.head size)) filled.even apart small (by omega)
+  obtain ⟨⟨r2, r3, r4, r21, r27⟩, r8, r9, r18, r19, r20, r22, r15, r14⟩ := moving
+  obtain ⟨w, path2, pcW, ⟨same, from_, to_⟩, move⟩ := moveAll (m := t.mem) (i := 0)
+    (heap := t.mem) (regs := t.regs) (count := rows.length) (growRound (g := t.regs)
+      (code.trace path1 .copy).2) (code.trace path1 .copy).1 (code.trace path1 .copy).2 outRead
+    h.outEven (writes _ (Part.head size)) filled.even apart small (by omega) r22
     ⟨fun _ _ _ => rfl, fun j lt => absurd lt (Nat.not_lt_zero j)⟩
-    (by simpa [word] using moving)
+    ⟨fun _ _ => rfl, r15.trans (BitVec.add_zero _).symm, r14.trans (BitVec.add_zero _).symm⟩
+  have kept (j : Nat) (mem : j ∈ 2 :: CoreSha.saved) {v : Word} (was : t.regs j = v) :
+      w.regs j = v := (same j mem).trans was
+  have movingW : StackCopy.Moving sp cell out (out + word (24 * rows.length))
+      (word (grown rows.length)) array (out + word (24 * rows.length))
+      (array + word (24 * rows.length)) (Btcd.RiscV.put g 10 vec) w.regs :=
+    ⟨⟨kept 2 (by simp) r2, kept 3 (by simp [CoreSha.saved]) r3,
+      kept 4 (by simp [CoreSha.saved]) r4, kept 21 (by simp [CoreSha.saved]) r21,
+      kept 27 (by simp [CoreSha.saved]) r27⟩, kept 8 (by simp [CoreSha.saved]) r8,
+      kept 9 (by simp [CoreSha.saved]) r9, kept 18 (by simp [CoreSha.saved]) r18,
+      kept 19 (by simp [CoreSha.saved]) r19, kept 20 (by simp [CoreSha.saved]) r20,
+      kept 22 (by simp [CoreSha.saved]) r22, from_.trans r22, to_⟩
   obtain ⟨keepH, headers⟩ := moved w.mem (mem ▸ move)
   obtain ⟨workH, trailH, wordsH⟩ := after keepH
   obtain ⟨z, path3, holdZ, z20, z23, pcZ, link, memZ, arg, count⟩ := moveRelease (m := w.mem)
@@ -231,7 +244,7 @@ private theorem growRelease (ses : Session p H lib S base cell) (linked : Linked
       exact keepH.read (Clear.apart (r := (vec + 16#64, 8)) (List.forall_mem_singleton.mpr
         ((filled.work.away _ ownArray).mono_right ((Part.at_ (s := (vec, 24)) 16#64 8
           (by decide : (16#64 : Word).toNat + 8 ≤ 24)).trans h.inside)))))
-  rw [show Code.copy.base + 210 = t.pc from pcT.symm] at path2
+  rw [show growEntry + BitVec.ofNat 64 210 = t.pc from pcT.symm] at path2
   rw [show growEntry + 230 = w.pc from pcW.symm] at path3
   refine .code (path1.trans (path2.trans path3)) ?_
   have order := workH.perm (rest := (out, 24 * cap) :: (stackBlocks array (grown rows.length)

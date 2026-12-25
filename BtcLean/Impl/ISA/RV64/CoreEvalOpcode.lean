@@ -23,8 +23,16 @@ import BtcLean.Impl.ISA.Spend.StatusCode
   Most opcodes change only the main stack and the opcode count. For them the
   simpler `StackRuns` is enough.
 
+  `OpcodeRun` is the contract for one call of EvalScript. `OpcodeRuns` says
+  that it holds for every call, with every signature version. `EcdsaRuns` is
+  limited to the versions before tapscript. The opcodes with an ECDSA check
+  need this limit. For the signature opcodes of a tapscript a proof gives
+  `OpcodeRun` for the call that it is about, because the objects behind a
+  Schnorr check are not part of `EvalAround`.
+
   Checked claims:
-  * This module states the contract. It has no theorem.
+  * `OpcodeRuns.run`, `OpcodeRuns.ecdsa`: a proof for every call gives the
+    other two forms.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval
@@ -64,9 +72,11 @@ structure AtHandler {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (bas
   /-- The opcode is not disabled. -/
   enabled : (Opcode.ofByte op).isDisabled = false
   /-- The stacks passed the last size check. -/
-  few : s.stack.length + s.altStack.length ≤ 1000
-  /-- The opcode count passed its check. -/
+  few : s.stack.length + s.altStack.length ≤ 1100
+  /-- The opcode count passed its check. A tapscript counts none. -/
   counted : s.opCount ≤ 201
+  /-- The signature budget of a tapscript is a small number. -/
+  budget : E.version = 3#64 → 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63
   /-- The registers that hold for the whole loop. -/
   site : EvalSite (E.during s L) (target op) u
   /-- X11 holds the opcode. -/
@@ -107,9 +117,28 @@ def Handled (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State 
       ErrorExit r L v → readLE v.mem E.err 4 = word (Spend.statusCode e).toNat →
       Between H S base start E mine k v.mem s L → Served p lib post v
 
-/-- The handler of the opcode `op` has the result of the reference and makes
-at most `cost` requests for storage. A number operand of more than four bytes
-is excluded, because Core then throws an exception. -/
+/-- In the call `E` the handler of the opcode `op` has the result of the
+reference and makes at most `cost` requests for storage. The operand may be
+a number that is too long only if `long` holds, because Core reports this
+with a C++ exception. -/
+def OpcodeRunIf (long : Prop) (p : Permissions) (H : Heap (Data p)) (lib : Library)
+    (S : Word × Nat) (base start : Memory) (E : EvalCall) (c : Context)
+    (mine : List (Word × Nat)) (cost : Nat) (op : UInt8) : Prop :=
+  ∀ {k : Nat} {data : List UInt8} {next : Nat} {s : ExecState} {L : Layout} {u : State}
+    {post : State → Prop},
+    AtHandler H S base start E mine (k + cost) op data next s L u →
+    (handle c op data next s = .error .invalidNumber → long) →
+    Handled p H lib post S base start E mine k (handle c op data next s) → Served p lib post u
+
+/-- The same without operands that are too long. This form needs no
+assumption about exceptions. -/
+abbrev OpcodeRun (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
+    (base start : Memory) (E : EvalCall) (c : Context) (mine : List (Word × Nat)) (cost : Nat)
+    (op : UInt8) : Prop :=
+  OpcodeRunIf False p H lib S base start E c mine cost op
+
+/-- The handler of the opcode `op` has the result of the reference in every
+call. -/
 def OpcodeRuns (cost : Nat) (op : UInt8) : Prop :=
   ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
     {base start : Memory} {cell : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
@@ -120,5 +149,57 @@ def OpcodeRuns (cost : Nat) (op : UInt8) : Prop :=
     AtHandler H S base start E mine (k + cost) op data next s L u →
     handle c op data next s ≠ .error .invalidNumber →
     Handled p H lib post S base start E mine k (handle c op data next s) → Served p lib post u
+
+/-- The handler of the opcode `op` has the result of the reference in every
+call before tapscript. -/
+def EcdsaRuns (cost : Nat) (op : UInt8) : Prop :=
+  ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
+    {base start : Memory} {cell : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
+    {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+    {mine : List (Word × Nat)},
+    c.sigVersion.isPreTapscript = true →
+    EvalAround p H lib S base start cell E table tx cache ctx c encode pair →
+    OpcodeRun p H lib S base start E c mine cost op
+
+variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
+  {base start : Memory} {cell table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
+  {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+  {mine : List (Word × Nat)} {cost cost' : Nat} {op : UInt8}
+
+/-- A proof for every call holds for this one. -/
+theorem OpcodeRuns.run (runs : OpcodeRuns cost op)
+    (around : EvalAround p H lib S base start cell E table tx cache ctx c encode pair) :
+    OpcodeRun p H lib S base start E c mine cost op := fun at_ => runs around at_
+
+/-- It holds for every call before tapscript. -/
+theorem OpcodeRuns.ecdsa (runs : OpcodeRuns cost op) : EcdsaRuns cost op :=
+  fun _ around => runs.run around
+
+/-- A handler may make fewer requests than allowed. -/
+theorem OpcodeRunIf.more {long : Prop}
+    (runs : OpcodeRunIf long p H lib S base start E c mine cost op) (le : cost ≤ cost') :
+    OpcodeRunIf long p H lib S base start E c mine cost' op := by
+  intro k data next s L u post at_ numbers done
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le le
+  refine runs (k := k) { at_ with between := Between.fewer (j := j) ?_ } numbers done
+  rw [Nat.add_assoc]
+  exact at_.between
+
+/-- The same without operands that are too long. -/
+theorem OpcodeRun.more (runs : OpcodeRun p H lib S base start E c mine cost op)
+    (le : cost ≤ cost') : OpcodeRun p H lib S base start E c mine cost' op :=
+  OpcodeRunIf.more runs le
+
+/-- A larger bound on the storage requests is also a bound. -/
+theorem OpcodeRuns.more (runs : OpcodeRuns cost op) (le : cost ≤ cost') : OpcodeRuns cost' op := by
+  intro p H lib S base start cell E table tx cache ctx c encode pair mine k data next s L u post
+    around at_ numbers done
+  refine runs around { at_ with between := Between.fewer (j := cost' - cost) ?_ } numbers done
+  rw [show k + cost + (cost' - cost) = k + cost' by omega]
+  exact at_.between
+
+/-- The same for all calls before tapscript. -/
+theorem EcdsaRuns.more (runs : EcdsaRuns cost op) (le : cost ≤ cost') : EcdsaRuns cost' op :=
+  fun old around => OpcodeRun.more (runs old around) le
 
 end BtcLean.Impl.ISA.RV64.CoreEval

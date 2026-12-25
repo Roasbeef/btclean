@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.X86.LoopSettled
 import BtcLean.Impl.ISA.X86.LoopLeaves
 import BtcLean.Impl.ISA.X86.LoopProgramNeeds
+import BtcLean.Impl.ISA.X86.LoopSettled
 import BtcLean.Impl.ISA.X86.LoopWhole
 import BtcLean.Impl.ISA.X86.WitnessTurnAccept
 

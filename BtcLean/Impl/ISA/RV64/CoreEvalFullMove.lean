@@ -52,7 +52,7 @@ def fullFreed (g : Nat → Word) (out vec cell item : Word) (n len : Nat) (array
 private theorem fullLoop (code : ∀ heap, Changes [(array, 24 * (n + 1))] m heap →
       StackHelpers p heap) (top : r 2 = sp)
     (kept : ∀ j ∈ saved, r j = fullFilled g out vec cell item n len array a j) (some : 0 < n)
-    (small : n ≤ 1024) (evenArray : array.toNat % 8 = 0) (evenOut : out.toNat % 8 = 0)
+    (small : n ≤ 1152) (evenArray : array.toNat % 8 = 0) (evenOut : out.toNat % 8 = 0)
     (fill : Span p.writable array (24 * (n + 1))) (read : Span p.readable out (24 * n))
     (apart : DisjointRead array (24 * (n + 1)) out (24 * n)) :
     CheckedArrives p ⟨coreRV64StackPushBase + 332, r, m⟩ (fun t =>
@@ -99,7 +99,7 @@ theorem fullMove (code : ∀ heap, Changes [(array, 24 * (n + 1))] m heap →
       StackHelpers p heap ∧ readLE heap spanAt 8 = spanThird)
     (spanRead : DataAccess p.readable spanAt 8) (top : r 2 = sp)
     (kept : ∀ j ∈ saved, r j = fullFilled g out vec cell item n len array a j)
-    (small : n ≤ 1024) (evenArray : array.toNat % 8 = 0) (evenOut : out.toNat % 8 = 0)
+    (small : n ≤ 1152) (evenArray : array.toNat % 8 = 0) (evenOut : out.toNat % 8 = 0)
     (evenVec : vec.toNat % 8 = 0)
     (fill : Span p.writable array (24 * (n + 1))) (read : Span p.readable out (24 * n))
     (apart : DisjointRead array (24 * (n + 1)) out (24 * n)) (null : n = 0 ↔ out = 0)

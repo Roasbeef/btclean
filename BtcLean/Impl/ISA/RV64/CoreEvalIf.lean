@@ -36,7 +36,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- The new conditional is counted and the loop goes on. X24 already has the
 new position of the first false conditional. -/
 private theorem openBranch (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
-    (h : Between H S base start E mine k u.mem s L) (few : s.conditions.length < 10000)
+    (h : Between H S base start E mine k u.mem s L) (few : s.conditions.length < 32768)
     (pc : u.pc = evalEntry + 2320)
     (hold : EvalHold (E.during { s with conditions := bit :: s.conditions } L) u.regs)
     (first : u.regs 13 = L.out) (ended : u.regs 26 = L.out + word (24 * L.rows.length))
@@ -70,11 +70,13 @@ private theorem minimalPolicy (flags : Script.Flags) :
   decide +revert +kernel
 
 /-- The result of the reference. -/
-private theorem if_eq {c : Context} {data : List UInt8} {next : Nat} (is : op = 0x63 ∨ op = 0x64)
-    (old : c.sigVersion ≠ .tapscript) :
+private theorem if_eq {c : Context} {data : List UInt8} {next : Nat}
+    (is : op = 0x63 ∨ op = 0x64) :
     handle c op data next s = if s.conditions.all id then match s.stack with
         | [] => .error .unbalancedConditional
-        | top :: rest => .ok { s with
+        | top :: rest =>
+          if c.sigVersion = .tapscript ∧ top ≠ [] ∧ top ≠ [1] then .error .tapscriptMinimalIf
+          else .ok { s with
             stack := rest, conditions := branchValue op (castToBool top) :: s.conditions }
       else .ok { s with conditions := false :: s.conditions } := by
   rw [handle]
@@ -90,15 +92,13 @@ private theorem if_eq {c : Context} {data : List UInt8} {next : Nat} (is : op = 
     rw [place, Script.Interpreter.execute, Script.Interpreter.conditional]
     cases s.stack with
     | nil => rfl
-    | cons top rest => simp [old, value]
+    | cons top rest => simp only [value, ↓reduceIte]
 
 /-- OP_IF and OP_NOTIF. -/
 theorem ifRuns (is : op = 0x63 ∨ op = 0x64) : OpcodeRuns 0 op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k data next s L u post
     around at_ _ done
-  have old : c.sigVersion ≠ .tapscript := by
-    rcases around.spend.ecdsa with eq | eq <;> rw [eq] <;> decide
-  rw [if_eq is old] at done
+  rw [if_eq is] at done
   have fixed := around.fixed
   have h := at_.between
   have linked := fixed.linked.work fixed.ses h.stage.work
@@ -106,8 +106,8 @@ theorem ifRuns (is : op = 0x63 ∨ op = 0x64) : OpcodeRuns 0 op := by
   have read := span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩
   have cell (o : Word) (w : Word) (mem : (o, 8, w) ∈ (E.during s L).cells) :
       readLE u.mem (E.sp + o) 8 = w := h.stage.cells _ mem
-  have open_ : s.conditions.length < 10000 := by
-    have := at_.open_; have := at_.position; have := at_.inside; have := fixed.small
+  have open_ : s.conditions.length < 32768 := by
+    have := at_.open_; have := at_.position; have := at_.inside; have := fixed.fits
     omega
   have site := at_.site
   rw [show target op = evalEntry + 2304 by rcases is with rfl | rfl <;> decide] at site
@@ -145,7 +145,7 @@ theorem ifRuns (is : op = 0x63 ∨ op = 0x64) : OpcodeRuns 0 op := by
         (cell 336#64 L.altOut (by simp [EvalCall.cells, EvalCall.during]))
         (cell 344#64 (L.altOut + word (24 * L.altRows.length))
           (by simp [EvalCall.cells, EvalCall.during])) fixed.errSome writeErr
-      exact .code more (Between.failed (j := 0) fixed h done holdT failed)
+      exact .code more (Between.failed (j := 0) fixed at_.exec h done holdT failed)
     have stage : Stage H S base mT ((E.during s L).owning L.blocks) (L.altBlocks ++ mine) k mT
         s.opCount L.old L.room L.last L.out L.cap L.rows [] := h.stage.restart
     have fixed' : EvalFixed p H lib S base mT _ ((E.during s L).owning L.blocks) :=
@@ -156,11 +156,28 @@ theorem ifRuns (is : op = 0x63 ∨ op = 0x64) : OpcodeRuns 0 op := by
     dsimp only at done
     rw [some] at stage
     obtain ⟨header, last, few, source, -, short⟩ := stage.top fixed'
+    have versionAt := holdT.all.2.2.2.2.2.2.1
+    have ended := r26.trans (h.stage.stack.last.symm.trans last)
+    by_cases bad : c.sigVersion = .tapscript ∧ row.bytes ≠ [] ∧ row.bytes ≠ [1]
+    · rw [ite_eq_left bad] at done
+      have write : DataAccess p.writable E.err 4 := err_write fixed
+      obtain ⟨v, more, failed⟩ := ifRefused linked room holdT.all.1
+        (versionAt.trans (around.tap.mpr bad.1)) r13 ended rfl few source
+        (place_even h.stage.even front) header.first header.last short (stage.topSpan fixed').1
+        header.data bad.2.1 bad.2.2 holdT.all.2.2.2.2.2.1
+        (cell 336#64 L.altOut (by simp [EvalCall.cells, EvalCall.during]))
+        (cell 344#64 (L.altOut + word (24 * L.altRows.length))
+          (by simp [EvalCall.cells, EvalCall.during])) fixed.errSome write
+      exact .code more (Between.failed (j := 0) fixed at_.exec h done holdT failed)
+    rw [ite_eq_right bad] at done
+    have minimal : E.version = 3#64 → row.bytes = [] ∨ row.bytes = [1] := fun tap => by
+      by_contra none
+      rw [not_or] at none
+      exact bad ⟨around.tap.mp tap, none⟩
     obtain ⟨⟨pcW, g, mW⟩, more, pcW', link, r10, keptW, same⟩ := ifTest linked room holdT.all.1
-      holdT.all.2.2.2.2.2.2.1 around.spend.versions
+      versionAt around.versions minimal
       (cell 56#64 E.flags (by simp [EvalCall.cells, EvalCall.during]))
-      (by rw [around.spend.flagsArg]; exact minimalPolicy _) r13
-      (r26.trans (h.stage.stack.last.symm.trans last)) ((kept 11 (by decide)).trans code)
+      (by rw [around.flagsArg]; exact minimalPolicy _) r13 ended ((kept 11 (by decide)).trans code)
       holdT.all.2.2.2.1 rfl few source (place_even h.stage.even front) header.first header.last
       short (stage.topSpan fixed').1 header.data
     dsimp only at pcW' link r10 keptW same
@@ -168,7 +185,7 @@ theorem ifRuns (is : op = 0x63 ∨ op = 0x64) : OpcodeRuns 0 op := by
     have holdW : EvalHold (E.during s L) g := holdT.keep keptW
     refine .code more (stage.popCall (u := ⟨pcW, g, mW⟩) fixed' pcW' link r10
       (by split <;> decide) holdW fun v pcV holdV stageV => ?_)
-    have between := h.resume (z := E.cursor) fixed rfl stageV
+    have between := h.resume (z := E.cursor) fixed at_.exec rfl stageV
     have linkedV := fixed.linked.work fixed.ses between.stage.work
     have depthV : readLE v.mem (E.sp + 96#64) 8 = word s.conditions.length :=
       stageV.cells (96#64, 8, ((E.during s L).owning L.blocks).depth) (by simp [EvalCall.cells])

@@ -180,7 +180,7 @@ theorem copyPayload {v : State} (ses : Session p H lib S base cell)
     (frame : StackFrame S 65776 1744 sp)
     (h : TokenCall p H sp g m back ptr old cap prev (op :: tail) u)
     (push : Payload op tail cap' n) (fit : n ≤ (tail.drop cap').length) (large : cap < n)
-    (bound : n ≤ 10000)
+    (bound : n ≤ 32768)
     (work : HeapWork H S base v.mem ((v.regs 10, n) :: (scriptBlocks old cap ++ mine)) k)
     (trail : HeapTrail H (tokenRanges sp old cap) u.mem v.mem [(v.regs 10, n)])
     (mid : Midway sp old (ptr + word (1 + cap')) cap u v.mem)
@@ -298,7 +298,7 @@ theorem fillBlock (ses : Session p H lib S base cell) (frame : StackFrame S 6577
   obtain ⟨atNew, srcEq, endEq, length⟩ := branch
   subst atNew
   have top : r 2 = inner sp := held.1
-  have bound : n ≤ 10000 := by
+  have bound : n ≤ 32768 := by
     have := h.small
     rw [List.length_drop] at fit
     simp only [List.length_cons] at this

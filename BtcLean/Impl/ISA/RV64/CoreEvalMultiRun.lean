@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.CoreEvalMultiBody
 import BtcLean.Impl.ISA.RV64.CoreEvalMultiKeys
 import BtcLean.Impl.ISA.RV64.CoreEvalMultiSigsCode
+import BtcLean.Impl.ISA.RV64.CoreEvalMultiTap
 import BtcLean.Impl.ISA.RV64.CoreEvalStackOpcode
 import BtcLean.Impl.ISA.Spend.MultisigCounts
 
@@ -10,7 +11,7 @@ import BtcLean.Impl.ISA.Spend.MultisigCounts
   Checked claims:
   * `multisigRuns`: the handler has the result of the reference for every
     stack, including the order of all errors. The two forms differ only at
-    the end.
+    the end. In a tapscript both fail.
   * `multisigOpcode`: the general script loop can use this fact.
   * The premise about a number of more than four bytes comes from the
     contract of the loop. Core throws an exception there.
@@ -83,7 +84,7 @@ private theorem failing_more (next : Failing p H lib post S base start E mine k 
 
 /-- The number of signatures is tested, and the rest of the handler runs. -/
 private theorem sigsTest (around : EvalAround p H lib S base start cell E table tx cache ctx c
-      encode pair)
+      encode pair) (before : c.sigVersion.isPreTapscript = true)
     (h : Stage H S base start E mine (k + 402) u.mem (s.opCount + keys) old room last out outCap
       rows [])
     (items : stackItems rows = s.stack) (code : E.scriptCode =
@@ -153,7 +154,8 @@ private theorem sigsTest (around : EvalAround p H lib S base start cell E table 
         ⟨(regs 20 (by decide) (by decide)).trans r20,
           List.forall_mem_singleton.mpr ((site.kept 26 (by decide)).trans rfl)⟩⟩⟩
   exact bodyPhase around.services.sha around.services.secp around.services.faithful
-    around.services.helpers around.services.answers around.checker ⟨fixed, stage⟩ around.spend
+    around.services.helpers around.services.answers (around.checker before)
+    ⟨fixed, stage, (around.spend before).notTap⟩ (around.spend before)
     within few good (by omega) ((still _ _ (by decide)).trans dropAt)
     (List.forall_mem_cons.mpr ⟨(still 120#64 8 (by decide)).trans keysAt, List.forall_mem_cons.mpr
       ⟨leftAt, List.forall_mem_singleton.mpr indexAt⟩⟩) totalAt
@@ -163,7 +165,7 @@ private theorem sigsTest (around : EvalAround p H lib S base start cell E table 
 /-- The opcode byte of both forms. -/
 def multiByte (verify : Bool) : UInt8 := if verify then 0xaf else 0xae
 
-/-- OP_CHECKMULTISIG and OP_CHECKMULTISIGVERIFY. -/
+/-- OP_CHECKMULTISIG and OP_CHECKMULTISIGVERIFY. In a tapscript both fail. -/
 theorem multisigRuns (verify : Bool) : StackRuns 402 (multiByte verify) := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ readable done
@@ -180,13 +182,17 @@ theorem multisigRuns (verify : Bool) : StackRuns 402 (multiByte verify) := by
   have length : s.stack.length = rows.length := by rw [← items, stackItems_length]
   rw [place] at site
   rw [rule] at readable done
-  have old_ : c.sigVersion ≠ .tapscript := by
-    rcases around.spend.ecdsa with eq | eq <;> rw [eq] <;> decide
-  have legacy : E.version = 0 ∨ E.version = 1 := by
-    rw [around.spend.versionArg]
-    rcases around.spend.ecdsa with eq | eq <;> rw [eq]
-    · exact .inl rfl
-    · exact .inr rfl
+  by_cases tap : c.sigVersion = .tapscript
+  · have refused : Script.Interpreter.checkMultiSig c verify s =
+        .error .tapscriptCheckMultiSig := by
+      rw [Script.Interpreter.checkMultiSig, ite_eq_left tap]
+    rw [refused] at done
+    exact multisigTap fixed h (around.tap.mpr tap) site done
+  have old_ := tap
+  have before : c.sigVersion.isPreTapscript = true := by
+    revert tap
+    cases c.sigVersion <;> simp [Script.SigVersion.isPreTapscript]
+  have legacy := (around.spend before).versions
   have code : E.scriptCode = Script.Interpreter.scriptCode c s := by
     rw [EvalCall.scriptCode, around.code, at_.separator]
     rfl
@@ -230,7 +236,7 @@ theorem multisigRuns (verify : Bool) : StackRuns 402 (multiByte verify) := by
     (item := (rows[rows.length - (keys + 2)]'(by omega)).bytes) fun bad =>
       readable (by dsimp only; rw [bad]; rfl)
   refine ⟨i, number2, fun x pc hold extra value dropAt keysAt same2 stage => ?_⟩
-  refine sigsTest around stage items code at_.within pc hold extra few' value
+  refine sigsTest around before stage items code at_.within pc hold extra few' value
     (number_small number2) dropAt keysAt (same2.trans (same.trans opcode)) ?_
   dsimp only at done
   rw [read2] at done
@@ -239,5 +245,6 @@ theorem multisigRuns (verify : Bool) : StackRuns 402 (multiByte verify) := by
 /-- The form of the same fact that the loop over the script takes. -/
 theorem multisigOpcode (verify : Bool) : OpcodeRuns 402 (multiByte verify) :=
   StackRuns.opcode (by cases verify <;> exact id) (multisigRuns verify)
+    (by cases verify <;> exact id)
 
 end BtcLean.Impl.ISA.RV64.CoreEval.Multi
