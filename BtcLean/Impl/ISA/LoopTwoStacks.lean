@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.LoopCells
 import BtcLean.Impl.ISA.LoopShuffle
-import BtcLean.Impl.ISA.ScriptStackPair
+import BtcLean.Impl.ISA.StackPass
 
 /-!
   # The two stacks of btcd's engine
@@ -10,8 +10,8 @@ import BtcLean.Impl.ISA.ScriptStackPair
   Checked claims:
   * The contract of the loop gives a function the altstack in the form that the
     stack methods use, and the two stacks do not overlap.
-  * A function that leaves the right items on both stacks meets the contract of
-    the loop.
+  * A function that passes the top item of one stack to the other one meets the
+    contract of the loop for its opcode.
 -/
 
 namespace BtcLean.Impl.ISA.Loop
@@ -20,9 +20,9 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory DisjointRead)
 open BtcLean.Impl.ISA.Handler (Items ground)
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
-open BtcLean.Impl.ISA.ScriptStack (Beside ranges)
+open BtcLean.Impl.ISA.ScriptStack (Beside Passed ranges)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (Context ExecState ScriptError)
+open BtcLean.Script (Context ExecState Opcode ScriptError)
 open BtcLean.Script.Interpreter (execute)
 
 variable {j : Job} {v : Visit} {m heap : Memory} {err : Word} {d top cost : Nat}
@@ -137,6 +137,36 @@ theorem listed_both (v : Visit) :
   · exact ⟨2, by simp, rfl⟩
   exact ⟨6, by simp, rfl⟩
 
+/-- Changes of the two stacks in terms of the cells of the loop. -/
+theorem spent_both {n : Nat}
+    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main 1003 ++
+      ranges (j.pl.vm + 320) j.pl.alt 1000 ++ [(v.a.sp + 8, n)]) cost m heap) (fits : n ≤ 40) :
+    GoSpent j.H v.a.sp (slots v.a.sp :: [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003),
+      (j.pl.vm + 328, 8), (j.pl.alt, 24 * 1000)]) cost m heap := by
+  refine spent.mono fun q mem => ?_
+  rw [ranges, ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 by bv_decide,
+    show j.pl.vm + 320 + 8 = j.pl.vm + 328 by bv_decide] at mem
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl | rfl
+  · exact ⟨_, .tail _ (.head _), .refl _⟩
+  · exact ⟨_, .tail _ (.tail _ (.head _)), .refl _⟩
+  · exact ⟨_, .tail _ (.tail _ (.tail _ (.head _))), .refl _⟩
+  · exact ⟨_, .tail _ (.tail _ (.tail _ (.tail _ (.head _)))), .refl _⟩
+  exact ⟨_, .head _, 0, (BitVec.add_zero _).symm, by dsimp only [slots]; omega⟩
+
+/-- The same as a bound for all cells. -/
+theorem spent_cells {rs : List (Word × Nat)}
+    (narrow : GoSpent j.H v.a.sp (slots v.a.sp :: rs) cost m heap) (fee : cost ≤ j.fee)
+    (listed : ∀ r ∈ rs, ∃ k ∈ [1, 5, 2, 6],
+      (cells j.pl v.conds v.room j.ctx.sigVersion)[k]? = some r) :
+    GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) j.fee m
+      heap := by
+  refine narrow.wider (fun r mem => ?_) fee
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact .head _
+  obtain ⟨k, _, eq⟩ := listed r mem
+  exact .tail _ (List.mem_of_getElem? eq)
+
 /-- A function that leaves items of the two stacks on both of them meets the
 contract of the loop. -/
 theorem Given.moveBoth {st : ExecState} {ys zs : List Item} {n : Nat} (g : Given j v m)
@@ -150,25 +180,8 @@ theorem Given.moveBoth {st : ExecState} {ys zs : List Item} {n : Nat} (g : Given
     (two : ScriptStack.Holds heap (j.pl.vm + 320) j.pl.alt 1000 zs) :
     After j v m (.ok st) err heap := by
   have top := g.area.2.ge
-  have narrow : GoSpent j.H v.a.sp (slots v.a.sp :: [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003),
-      (j.pl.vm + 328, 8), (j.pl.alt, 24 * 1000)]) cost m heap := by
-    refine spent.mono fun q mem => ?_
-    rw [ranges, ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 by bv_decide,
-      show j.pl.vm + 320 + 8 = j.pl.vm + 328 by bv_decide] at mem
-    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl | rfl
-    · exact ⟨_, .tail _ (.head _), .refl _⟩
-    · exact ⟨_, .tail _ (.tail _ (.head _)), .refl _⟩
-    · exact ⟨_, .tail _ (.tail _ (.tail _ (.head _))), .refl _⟩
-    · exact ⟨_, .tail _ (.tail _ (.tail _ (.tail _ (.head _)))), .refl _⟩
-    exact ⟨_, .head _, 0, (BitVec.add_zero _).symm, by dsimp only [slots]; omega⟩
-  have wide : GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion)
-      j.fee m heap := by
-    refine narrow.wider (fun r mem => ?_) fee
-    rcases List.mem_cons.mp mem with rfl | mem
-    · exact .head _
-    obtain ⟨k, _, eq⟩ := listed_both v r mem
-    exact .tail _ (List.mem_of_getElem? eq)
+  have narrow := spent_both spent fits
+  have wide := spent_cells narrow fee (listed_both v)
   have calm := g.holds.calm g.frame top wide (J := fun _ => False) nofun
   have kept (y : Item) (mem : y ∈ ys ∨ y ∈ zs) : y.At j.p (fun x => v.I x ∨ False) heap :=
     (sub y mem).elim (fun mem => item_kept (main.2.2.2 y mem) calm.1)
@@ -182,5 +195,56 @@ theorem Given.moveBoth {st : ExecState} {ys zs : List Item} {n : Nat} (g : Given
     (.inr ⟨zs, rfl, two.stacked (by bv_decide) fun y mem => kept y (.inr mem)⟩)
     (.inl ⟨by decide, by decide, rfl⟩) (.inl ⟨by decide, rfl⟩) (.inl ⟨by decide, rfl⟩)
     (.inl ⟨by decide, by decide, rfl, rfl⟩)
+
+/-- The rules of the two opcodes. -/
+theorem alt_rules (ctx : Context) (data : List UInt8) (next : Nat) (st : ExecState) :
+    execute ctx data next (Opcode.ofByte 107) st = (match st.stack with
+      | [] => .error .invalidStackOperation
+      | x :: rest => .ok { st with stack := rest, altStack := x :: st.altStack }) ∧
+    execute ctx data next (Opcode.ofByte 108) st = (match st.altStack with
+      | [] => .error .invalidAltstackOperation
+      | x :: rest => .ok { st with stack := x :: st.stack, altStack := rest }) := by
+  rw [show Opcode.ofByte 107 = .toAltStack by decide,
+    show Opcode.ofByte 108 = .fromAltStack by decide]
+  constructor <;> rfl
+
+/-- OP_TOALTSTACK passes the top item of the main stack to the altstack. -/
+theorem Given.toAlt {n : Nat} (g : Given j v m) (op : v.op = 107)
+    (main : Items (ground j v m) items m) (alt : Alts j v alts m)
+    (bytes : v.st.stack = items.map Item.bytes) (bytes' : v.st.altStack = alts.map Item.bytes)
+    (fits : n ≤ 40) (fee : cost ≤ j.fee)
+    (run : Passed j.H v.a.sp (j.pl.vm + 288) j.pl.main 1003 (j.pl.vm + 320) j.pl.alt 1000 n cost m
+      err heap items alts) :
+    After j v m (opcodeRule j.ctx v.op v.data.bytes v.next v.st) err heap := by
+  have ⟨spent, out⟩ := run
+  rw [(g.executed (by rw [op]; decide)).2, op, (alt_rules _ _ _ _).1, bytes]
+  cases items with
+  | nil => exact ⟨spent_cells (spent_both spent fits) fee (listed_both v), out⟩
+  | cons x rest =>
+    refine g.moveBoth main alt (by rw [bytes']; rfl) (fun y mem => ?_) spent fits fee out.1 out.2.1
+      out.2.2
+    simp only [List.mem_cons] at mem ⊢
+    tauto
+
+/-- OP_FROMALTSTACK passes the top item of the altstack to the main stack. -/
+theorem Given.fromAlt {n : Nat} (g : Given j v m) (op : v.op = 108)
+    (main : Items (ground j v m) items m) (alt : Alts j v alts m)
+    (bytes : v.st.stack = items.map Item.bytes) (bytes' : v.st.altStack = alts.map Item.bytes)
+    (fits : n ≤ 40) (fee : cost ≤ j.fee)
+    (run : Passed j.H v.a.sp (j.pl.vm + 320) j.pl.alt 1000 (j.pl.vm + 288) j.pl.main 1003 n cost m
+      err heap alts items) :
+    After j v m (opcodeRule j.ctx v.op v.data.bytes v.next v.st) err heap := by
+  have ⟨spent, out⟩ := run
+  have spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main 1003 ++
+      ranges (j.pl.vm + 320) j.pl.alt 1000 ++ [(v.a.sp + 8, n)]) cost m heap :=
+    spent.mono fun q mem => ⟨q, by simp only [List.mem_append] at mem ⊢; tauto, .refl q⟩
+  rw [(g.executed (by rw [op]; decide)).2, op, (alt_rules _ _ _ _).2, bytes']
+  cases alts with
+  | nil => exact ⟨spent_cells (spent_both spent fits) fee (listed_both v), out⟩
+  | cons x rest =>
+    refine g.moveBoth main alt (by rw [bytes]; rfl) (fun y mem => ?_) spent fits fee out.1 out.2.2
+      out.2.1
+    simp only [List.mem_cons] at mem ⊢
+    tauto
 
 end BtcLean.Impl.ISA.Loop
