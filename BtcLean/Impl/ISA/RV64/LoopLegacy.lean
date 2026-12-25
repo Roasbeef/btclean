@@ -48,9 +48,9 @@ theorem execute_legacy {left : Nat} (two : j.pl.count = 2) (first : j.pl.index =
   have inside : w.pos < (S (nextIndex S 0 2)).1.length := by
     rw [fresh.2]
     exact List.length_pos_iff.mpr (next_solid solid lt)
-  have done := execute_runs (i := nextIndex S 0 2) (by rw [two]; exact fun i lt _ => N i lt) T C own mark
-    (by rw [two]; exact solid) keep (by rw [two]; exact lt) (by omega) inside top (by rw [two]; exact rich)
-    h plain
+  have done := execute_runs (i := nextIndex S 0 2) (by rw [two]; exact fun i lt _ => N i lt) T C
+    own mark (by rw [two]; exact solid) keep (by rw [two]; exact lt) (by omega) inside top
+    (by rw [two]; exact rich) h plain
   have same : restResult j S (nextIndex S 0 2) w = evalList j.ctx [(S 0).1, (S 1).1] [] := by
     have start : restResult j S (nextIndex S 0 2) w =
         evalList j.ctx (scriptsFrom S (nextIndex S 0 2) 2) [] := by

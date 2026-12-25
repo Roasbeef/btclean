@@ -98,7 +98,8 @@ theorem saves (N : TurnNeeds j lib S) (save : ∀ I m, j.extra I m → SaveCode 
       fun live => (C.fresh x hit).2 (spent1.grown.live x live)⟩
   have ready : Ready ((Job.at_ j S 1).under 256)
       (w.start (Hits (q, 24 * items.length)) w.st.stack 0 spare) m3 := by
-    refine Ready.advance_new (j := j.under 256) h total3 fresh closed N.base.1 (list 1 more (by omega))
+    refine Ready.advance_new (j := j.under 256) h total3 fresh closed N.base.1
+      (list 1 more (by omega))
       ⟨T.index, more⟩ ⟨(T.high h2 328 (by decide) (by decide)).trans C.zeros.1,
         (T.high h2 376 (by decide) (by decide)).trans C.zeros.2, T.separator⟩ (T.token more)
       (N.parsed 1 more (by omega)) ⟨N.base.2, .inl plain⟩ ?_
