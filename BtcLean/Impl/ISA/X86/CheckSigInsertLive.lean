@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.ScriptGrowth
 import BtcLean.Impl.ISA.X86.CheckSigGrowEnter
 import BtcLean.Impl.ISA.X86.Slots
 
@@ -18,9 +19,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The linked address of prevector::insert. -/
 abbrev insert : Word := coreAMD64PrevectorInsertBase
-
-/-- The capacity requested for `n` bytes. -/
-def slack (n : Nat) : Nat := n / 2 + n
 
 /-- The words that the epilogue reads. -/
 def insertSaved (g : Nat → Word) (guard back : Word) : List (Word × Word) :=
