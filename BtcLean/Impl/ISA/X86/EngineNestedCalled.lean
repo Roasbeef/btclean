@@ -44,15 +44,15 @@ theorem nested_shape {redeem program : List UInt8} {ver : Nat}
   have only := Script.isPushOnly_pushes [redeem] (by simpa using (by omega : redeem.length ≤ 520))
   exact ⟨few, shape, tokens, by simpa using only⟩
 
-variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State} {H : GoHeap}
+variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt c : Word}
-  {i count room ver : Nat} {sig pk redeem program : List UInt8} {flags : Script.Flags}
-  {ctx : SpendContext} {s : State}
+  {i count ver : Nat} {sig pk redeem program : List UInt8} {flags : Script.Flags}
+  {ctx : SpendContext} {s : State} {o : Word × Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
 
 /-- NewEngine returns an engine that holds the witness program of the redeem script. -/
-theorem EngineCaller.returns_nested
-    (h : EngineCaller p live I respond H a room m r f old fs ra (pk := pk) at_ flags ctx)
+theorem EngineBase.returns_nested
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
     (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
     (found : witnessProgram? redeem = some (ver, program)) (wide : 7 ≤ redeem.length)
     (active : flags.witness = true) (deep : RedeemStack p live respond m r f old fs)
@@ -77,24 +77,26 @@ theorem EngineCaller.returns_nested
 
 /-- After the return of NewEngine the caller calls Execute, and the script loop
 starts at the input script. -/
-theorem EngineCaller.nested_called {extra : (Word → Prop) → Memory → Prop}
+theorem EngineBase.nested_called {extra : (Word → Prop) → Memory → Prop}
     {steady : ∀ (I J : Word → Prop) (m heap : Memory), extra I m →
       (∀ x, I x → J x ∧ heap x = m x) → extra J heap} {fee need spare : Nat}
-    (h : EngineCaller p live I respond H a room m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
     (only : sig = pushEncoding redeem) (found : witnessProgram? redeem = some (ver, program))
-    (ret : Built true p live respond old fs vm pair main alt r f m at_.script (word sig.length)
-      at_.cap s (some (nestedWords at_.script c ver program.length)))
-    (arrival : Arrival p H a (r 14) I vm pair main alt s.mem) (checker : SignatureChecker)
+    (ret : BuiltWith true p live old fs vm pair main alt r m at_.script (word sig.length)
+      at_.cap s (some (nestedWords at_.script c ver program.length)) o)
+    (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
+    (checker : SignatureChecker)
     (deep : need + 256 ≤ a.depth) (rich : sig.length * fee + spare ≤ H.room s.mem)
-    (facts : extra (taken vm pair I) s.mem) :
+    (facts : extra (taken vm pair J) s.mem) :
     Called ⟨p, H, ⟨flags, .base, checker, sig⟩,
       ⟨vm, main, alt, pair, 2, 0, at_.script, at_.cap.toNat, 0⟩, extra, steady, fee, need⟩
-      (opening a r vm pair I spare) ra (invoke s ra) := by
+      (opening a r vm pair J spare) ra (invoke s ra) := by
   obtain ⟨few, shape, tokens, -⟩ := nested_shape found
   have some' : sig ≠ [] := by
     rw [only, shape]
     exact List.cons_ne_nil _ _
-  refine h.called (k := 0) ret arrival checker (ite_eq_right some').symm deep rich facts (.inr ?_)
+  refine h.called (k := 0) ret arrival wide checker (ite_eq_right some').symm deep rich facts
+    (.inr ?_)
   change ∀ t ∈ Token.readAll sig, Bare t.opcode
   rw [only, tokens]
   rintro t (_ | ⟨_, ⟨⟩⟩)

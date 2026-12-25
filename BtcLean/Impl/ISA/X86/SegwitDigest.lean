@@ -74,6 +74,7 @@ theorem digest_run
     output := fun t mem => code' t (List.mem_append_right _ mem)
     tx := spans.mono fun _ r => ⟨r.1, .inr r⟩
     short := fun j lt => (sized.lock lt).trans (by decide)
+    full := sized.full
     lined := lined
     index := index
     hashes := both hashes.span

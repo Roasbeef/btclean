@@ -46,7 +46,7 @@ theorem refusal_runtime (used : arena.used m = 0) :
     · exact (push_place push count (by decide) few).1
   refine fewer (box_runtime (by omega)) fun x mine => ?_
   rcases mine with mine | ⟨j, lt, rfl⟩
-  · have := busy_objects x (.inl (.inl mine))
+  · have := busy_objects (fun _ => busy_live) x (.inl (.inl mine))
     exact ⟨by have := this.1; omega, this.2⟩
   · have place : 0x4000000 + 8 * 2 ^ 42 ≤
         (BuildWitness.frame old + 88 + BitVec.ofNat 64 j).toNat := by

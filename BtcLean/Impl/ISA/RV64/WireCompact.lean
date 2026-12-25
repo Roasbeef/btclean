@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteCompactArgument
 import BtcLean.Impl.ISA.RV64.ExecuteCompactPrepare
 import BtcLean.Impl.ISA.RV64.ExecuteCompactWideCall
 import BtcLean.Impl.ISA.RV64.ExecuteCompactWideTest
+import BtcLean.Impl.ISA.RV64.WireCompactHuge
 import BtcLean.Impl.ISA.RV64.WireOpening
 import BtcLean.Impl.ISA.RV64.WireTexts
 
@@ -10,11 +11,11 @@ import BtcLean.Impl.ISA.RV64.WireTexts
 
   btcd writes every count and every script length as a CompactSize integer. The
   routine builds the bytes in the shared buffer and passes them to the writer
-  with one call.
+  with one call. A count of 2^32 or more takes two calls.
 
   Checked claims:
-  * Every run from the entry with a count below 2^32 appends its CompactSize
-    encoding and returns a nil error.
+  * Every run from the entry appends the CompactSize encoding of the count and
+    returns a nil error.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Wire
@@ -45,16 +46,16 @@ private theorem saved_link (m : Memory) (sp link tab d b : Word) :
 /-- Every run from the entry appends the CompactSize encoding of the count. -/
 theorem compact_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteVarIntBufBase s)
     (calls : ShaWrites p lib H e fee) (deep : e + 40 ≤ S.depth)
-    (code : ∀ t ∈ texts, Linked p S.I S.start t) (count : s.regs 13 = word n) (small : n < 2 ^ 32)
+    (code : ∀ t ∈ texts, Linked p S.I S.start t) (count : s.regs 13 = word n) (small : n < 2 ^ 64)
     (buffer : s.regs 14 = S.b) (len : s.regs 15 = 8) (cap : s.regs 16 = 8)
-    (short : msg.length + 5 < 2 ^ 61) :
+    (short : msg.length + 9 < 2 ^ 61) :
     Served p lib (Wrote p H S 56 0 (msg ++ CompactSize.encode (UInt64.ofNat n)) s) s := by
   have own := code (btcdRV64WriteVarIntBufBase, btcdRV64WriteVarIntBuf) (by simp [texts])
   have sha := code (btcdRV64ShaWriteBase, btcdRV64ShaWrite) (by simp [texts])
   have o := pen.opening (k := 40) (n := 56) asks own.1 (by omega) (by omega) rfl le_rfl
   have value : (s.regs 13).toNat = n := by
     rw [count, word, BitVec.toNat_ofNat]
-    exact Nat.mod_eq_of_lt (by omega)
+    exact Nat.mod_eq_of_lt small
   have deep' : e ≤ (S.push 40).depth := by change e ≤ S.depth - 40; omega
   have loaded {m : Memory} {c : Nat} {out : List UInt8}
       (h : Desk p H (S.push 40) 40 56 (s.regs 1) s.mem c out m) := own.now h.pen.frame
@@ -108,6 +109,11 @@ theorem compact_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteV
     ⟨tpc, t2, t27, t10, t11, t13, t14, t15, t16, tm⟩ => ?_
   have desk : Desk p H (S.push 40) 40 56 (s.regs 1) s.mem 0 msg t.mem :=
     .start o.pen (by rw [tm]; exact stores _ _ _ _ _ _) (by rw [tm]; exact saved_link ..)
+  rcases Nat.lt_or_ge n (2 ^ 32) with small | huge
+  case inr =>
+    exact huge_run pen o calls deep code asks.even desk tpc t2 (t27.trans asks.thread)
+      (t10.trans asks.table) (t11.trans asks.digest) (t13.trans count) huge small
+      (t14.trans buffer) (t15.trans len) (t16.trans cap) short
   have test := compactWideTest (r := t.regs) (loaded desk) own.1 (by rw [t13, value]; omega)
     (by rw [t13, value]; exact small) (t15.trans len)
   refine Served.block (from_pc tpc test) fun x

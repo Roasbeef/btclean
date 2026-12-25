@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.WitnessRefusals
+import BtcLean.Impl.ISA.X86.EngineCaller
 import BtcLean.Impl.ISA.X86.EngineNestedCalled
 import BtcLean.Impl.ISA.X86.EngineRefuses
 import BtcLean.Impl.ISA.X86.EngineRefusesNested

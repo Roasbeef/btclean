@@ -158,7 +158,7 @@ theorem push_runtime (used : arena.used m = 0) (few : n ≤ 75) :
   obtain ⟨⟨rfl, rfl, -, -⟩, count, -⟩ := stacks_place used via
   refine push_answers count (by decide) few (fun x mine => ?_) (by decide)
   have roots : ∀ x, roots live (spot 0) (spot 55) x → Busy 6070 x := fun x mine => by
-    have := busy_objects x mine
+    have := busy_objects (fun _ => busy_live) x mine
     exact ⟨by have := this.1; omega, this.2⟩
   have high (a : Word) (n : Nat) (low : 0x4000000 + 8 * 2 ^ 42 ≤ a.toNat)
       (fits : a.toNat + n ≤ 2 ^ 64)

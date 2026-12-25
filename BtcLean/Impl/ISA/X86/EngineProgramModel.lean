@@ -17,7 +17,7 @@ namespace BtcLean.Impl.ISA.X86.NewEngine
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.RV64.BuildWitness (stored)
-open BtcLean.Impl.ISA.RV64.NewEngine (txCopy tokenFields tokenizer withoutOutputs)
+open BtcLean.Impl.ISA.RV64.NewEngine (txCopy tokenFields tokenizer withOutputs)
 
 set_option maxRecDepth 32768
 
@@ -36,11 +36,13 @@ structure ProgramWords where
 def helped (g : Option ProgramWords) (m : Memory) (vm : Word) : Memory :=
   g.elim m fun g => stored m vm g.ver g.ptr g.len g.cap
 
-/-- All stores for a witness program, if there is one. -/
-def holding (g : Option ProgramWords) (m : Memory) (vm : Word) : Memory :=
-  g.elim m fun g => withoutOutputs (stored m vm g.ver g.ptr g.len g.cap) vm
+/-- All stores for a witness program, if there is one. The table of the spent
+outputs is at `o.1`, and it has `o.2` entries. Without a fetcher both are zero. -/
+def holding (g : Option ProgramWords) (m : Memory) (vm : Word) (o : Word × Word := (0, 0)) :
+    Memory :=
+  g.elim m fun g => withOutputs (stored m vm g.ver g.ptr g.len g.cap) vm o.1 o.2 o.2
 
-variable {m : Memory} {vm off v : Word} {n : Nat} {g : Option ProgramWords}
+variable {m : Memory} {vm off v : Word} {n : Nat} {g : Option ProgramWords} {o : Word × Word}
 
 /-- Stores to two fields commute. -/
 private theorem swap {o w : Word} {k : Nat}
@@ -103,21 +105,29 @@ theorem read_helped (apart : off.toNat + n ≤ 384 ∨ 416 ≤ off.toNat) (fits 
 the answer of the output lookup. -/
 theorem read_holding (apart : off.toNat + n ≤ 384 ∨ 416 ≤ off.toNat)
     (outputs : off.toNat + n ≤ 104 ∨ 128 ≤ off.toNat) (fits : off.toNat + n ≤ 440) :
-    readLE (holding g m vm) (vm + off) n = readLE m (vm + off) n := by
+    readLE (holding g m vm o) (vm + off) n = readLE m (vm + off) n := by
   cases g with
   | none => rfl
   | some g =>
     refine Eq.trans ?_ (read_helped (g := some g) apart fits)
-    simp only [holding, helped, Option.elim_some, withoutOutputs]
+    simp only [holding, helped, Option.elim_some, withOutputs]
     iterate 3 rw [keep (by simp only [BitVec.reduceToNat]; omega) ⟨by decide, fits⟩]
 
 /-- The engine holds the program. -/
-theorem holding_words (g : ProgramWords) (m : Memory) (vm : Word) :
-    readLE (holding (some g) m vm) (vm + 384) 8 = g.ver ∧
-    readLE (holding (some g) m vm) (vm + 392) 8 = g.ptr ∧
-    readLE (holding (some g) m vm) (vm + 400) 8 = g.len ∧
-    readLE (holding (some g) m vm) (vm + 408) 8 = g.cap := by
-  simp (disch := decide) only [holding, Option.elim_some, withoutOutputs, stored,
+theorem holding_words (g : ProgramWords) (m : Memory) (vm : Word) (o : Word × Word := (0, 0)) :
+    readLE (holding (some g) m vm o) (vm + 384) 8 = g.ver ∧
+    readLE (holding (some g) m vm o) (vm + 392) 8 = g.ptr ∧
+    readLE (holding (some g) m vm o) (vm + 400) 8 = g.len ∧
+    readLE (holding (some g) m vm o) (vm + 408) 8 = g.cap := by
+  simp (disch := decide) only [holding, Option.elim_some, withOutputs, stored,
+    DisjointRead.read_field, Scan.read_eight, and_self]
+
+/-- The engine holds the table of the spent outputs. -/
+theorem holding_outputs (g : ProgramWords) (m : Memory) (vm : Word) (o : Word × Word) :
+    readLE (holding (some g) m vm o) (vm + 104) 8 = o.1 ∧
+    readLE (holding (some g) m vm o) (vm + 112) 8 = o.2 ∧
+    readLE (holding (some g) m vm o) (vm + 120) 8 = o.2 := by
+  simp (disch := decide) only [holding, Option.elim_some, withOutputs,
     DisjointRead.read_field, Scan.read_eight, and_self]
 
 end BtcLean.Impl.ISA.X86.NewEngine

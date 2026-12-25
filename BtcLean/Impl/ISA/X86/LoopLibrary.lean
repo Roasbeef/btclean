@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.ShaStreamExtend
 import BtcLean.Impl.ISA.X86.GoServicesHash
 import BtcLean.Impl.ISA.X86.HashLibrary
 import BtcLean.Impl.ISA.X86.LoopRuntime
+import BtcLean.Impl.ISA.X86.TaprootReplies
 
 /-!
   # One library meets the contracts of btcd's script loop on x86-64
@@ -29,8 +30,14 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Loop (Fees Runtime fourSize)
 
+/-- The writer in the first two registers is a digest. -/
+def ToDigest (s : State) : Prop := readLE s.mem (s.regs 0 + 24) 8 = writerAssert.write
+
+instance {s : State} : Decidable (ToDigest s) := inferInstanceAs (Decidable (_ = _))
+
 /-- The replies that only a witness program needs. They are three calls that move the bytes
-of a P2PKH script, an array of three bytes, and the two wire writers of the BIP143 hash. -/
+of a P2PKH script, an array of three bytes, the two wire writers of the BIP143 hash, and the
+calls of a Taproot spend. -/
 def programReply (A : GoBump writerAssert) (s : State) : Option State :=
   if s.pc = btcdAMD64GrowSliceBase ∧ s.regs 6 = btcdAMD64ByteTypeBase then
     some (ret s (A.top s.mem) 23 24 (A.take s.mem 24 fun i => s.mem (s.regs 0 + word i)))
@@ -40,13 +47,13 @@ def programReply (A : GoBump writerAssert) (s : State) : Option State :=
     some (ret s (A.top s.mem) 25 32 (A.take s.mem 32 fun i => s.mem (s.regs 3 + word i)))
   else if s.pc = btcdAMD64NewObjectBase ∧ s.regs 0 = btcdAMD64Bytes3TypeBase then
     some (ret s (A.top s.mem) 0 0 (A.take s.mem 3 fun _ => 0))
-  else if s.pc = btcdAMD64WriteVarBytesBase then
+  else if s.pc = btcdAMD64WriteVarBytesBase ∧ ToDigest s then
     some (ret s 0 0 0 (ShaStream.extend s.mem (s.regs 3)
       (Script.Sighash.serializeScriptCode (ShaReply.argument s.mem (s.regs 7) (s.regs 6)))))
-  else if s.pc = btcdAMD64WriteTxOutBase then
+  else if s.pc = btcdAMD64WriteTxOutBase ∧ ToDigest s then
     some (ret s 0 0 0 (ShaStream.extend s.mem (s.regs 3)
       (Serialize.Codec.encode (Spend.TxRead.output s.mem (s.regs 6)))))
-  else none
+  else taprootReply A s
 
 /-- The replies for a longer array of words and for the join of four strings.
 The joined string has unspecified bytes, so the model stores zeros. -/
@@ -70,7 +77,7 @@ variable {p : Permissions} {A : GoBump writerAssert} {I : Word → Prop} {start 
 def Quiet (base : Word) : Prop :=
   base ≠ btcdAMD64GrowSliceBase ∧ base ≠ btcdAMD64ConcatString4Base ∧
     base ≠ btcdAMD64GrowSliceBufBase ∧ base ≠ btcdAMD64MoveSliceNoScanBase ∧
-      base ≠ btcdAMD64WriteVarBytesBase ∧ base ≠ btcdAMD64WriteTxOutBase
+      base ∉ taprootEntries
 
 /-- The model of the hash opcodes serves these calls. The type of a new object is
 not the array of three bytes. -/
@@ -78,11 +85,14 @@ theorem no_loop (pc : s.pc = base) (far : Quiet base)
     (type : base = btcdAMD64NewObjectBase → s.regs 0 ≠ btcdAMD64Bytes3TypeBase) :
     loopReply A s = none := by
   subst pc
-  obtain ⟨grow, join, buffer, move, script, output⟩ := far
+  obtain ⟨grow, join, buffer, move, rest⟩ := far
+  have script : s.pc ≠ btcdAMD64WriteVarBytesBase := fun eq => rest (by simp [taprootEntries, eq])
+  have output : s.pc ≠ btcdAMD64WriteTxOutBase := fun eq => rest (by simp [taprootEntries, eq])
   unfold loopReply programReply
   rw [ite_eq_right fun both => grow both.1, ite_eq_right join,
     ite_eq_right fun both => grow both.1, ite_eq_right buffer, ite_eq_right move,
-    ite_eq_right fun both => type both.1 both.2, ite_eq_right script, ite_eq_right output]
+    ite_eq_right fun both => type both.1 both.2, ite_eq_right fun both => script both.1,
+    ite_eq_right fun both => output both.1, no_taproot rest]
 
 /-- The entry points where the library for CHECKSIG gives the reply. -/
 private def Plain (base : Word) : Prop :=

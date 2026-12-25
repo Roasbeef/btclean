@@ -34,7 +34,8 @@ def nativeWords (r : Nat → Word) (ver size : Nat) : ProgramWords :=
   ⟨word ver, r 0 + 2, word size, r 1 + -2⟩
 
 /-- On a native witness program the constructor reaches its test of the program
-pointer. The engine is complete. -/
+pointer. The engine is complete, and two registers hold the arguments of the
+output lookup. -/
 theorem program_ready (env : Setup p live sp m)
     (e : Spend.Entry (UserSpan p.readable) m sp (r 7) (r 6) i count ([] : List UInt8).length)
     (observed : e.WitnessFields live n)
@@ -59,7 +60,7 @@ theorem program_ready (env : Setup p live sp m)
     (src : Transaction p live sp (r 7)) :
     ∃ vm pair main alt t, Clear sp vm 440 ∧ Clear sp pair 48 ∧
       ViaStacks p live respond sp fs vm pair main alt r f m t ∧
-      ReadyWith (helped (some (nativeWords r ver program.length))
+      ReadyToLook (helped (some (nativeWords r ver program.length))
         (closed false m vm pair e.script 0 e.cap r main alt) vm)
         p live sp fs vm pair m r e.script 0 e.cap main alt t := by
   have fits := Program.size found
@@ -153,7 +154,7 @@ theorem returns_program (env : Setup p live sp m)
     program_ready env e observed clean push minimal on hash ordinary found stack lo hi runtime apart
       free image first second size support allocations code present src
   obtain ⟨before, out, tail, ret, last, ok⟩ :=
-    ready.finishBuilt env stack canonical free engine array image second code (by
+    ready.1.finishBuilt env stack canonical free engine array image second code (by
       rintro w ⟨⟩
       refine ⟨fun zero => ?_, arguments⟩
       have high := span.1

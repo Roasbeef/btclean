@@ -150,6 +150,24 @@ theorem things_bytes : ((things base items items.length).map Item.bytes).reverse
         items.length by omega)]
   exact (all _ le_rfl).trans List.take_length
 
+/-- No item is at address zero. -/
+theorem things_present (r : Room base items) (few : n ≤ items.length) :
+    ∀ x ∈ things base items n, x.ptr ≠ 0 := by
+  induction n with
+  | zero => exact fun _ mem => absurd mem List.not_mem_nil
+  | succ n ih =>
+    intro x mem
+    rcases List.mem_cons.mp mem with rfl | mem
+    · intro zero
+      have part : (items.take n).flatten.length ≤ items.flatten.length :=
+        ((List.take_sublist n items).flatten).length_le
+      have high := r.2.2.2
+      have at_ := congrArg BitVec.toNat zero
+      change (scriptPtr (store base) items n).toNat = 0 at at_
+      rw [scriptPtr, BitVec.toNat_add, word, BitVec.toNat_ofNat, store_nat r] at at_
+      omega
+    exact ih (by omega) x mem
+
 /-- A range of the witness. -/
 private theorem range {P : Word → Prop} (r : Room base items) (above : Above base items P)
     {a : Word} (low : base.toNat ≤ a.toNat)

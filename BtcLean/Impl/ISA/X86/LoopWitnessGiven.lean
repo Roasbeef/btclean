@@ -61,7 +61,7 @@ theorem WitnessGiven.segwit (h : WitnessGiven p ctx vm I m) (code : WitnessImage
     types := code.types
     makes := (r.signing I m).makes
     sha := sums
-    wire := wires }
+    wire := wires.runs }
   verifier t mem := code.codes t (by simp [witnessCodes, mem])
   lined := spend.lined
   amount := h.amount

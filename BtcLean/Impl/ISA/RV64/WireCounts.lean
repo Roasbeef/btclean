@@ -100,7 +100,8 @@ theorem input_count (hold : Hold p H S link first tx
     encodeBitVecLE_length 4 _
   refine (compact_run (S := S) (by rw [tm]; exact hold.desk.pen.less (by decide))
     ⟨tpc, by rw [t1]; decide, t2, t27.trans hold.thread, t10.trans hold.args.table,
-      t11.trans hold.args.digest⟩ calls deep code t13 whole.inputs (t14.trans hold.args.buffer)
+      t11.trans hold.args.digest⟩ calls deep code t13
+    (whole.inputs.trans (by decide)) (t14.trans hold.args.buffer)
     (t15.trans hold.args.len) (t16.trans hold.args.cap)
     (by rw [List.length_append]; omega)).bind fun u wrote => ?_
   have hold := hold.nest tm wrote
@@ -146,7 +147,8 @@ theorem output_count {n j : Nat} {table : Word} (loop : Loop p H S link first tx
   have total := whole.short
   refine (compact_run (S := S) (by rw [tm]; exact hold.desk.pen.less (by decide))
     ⟨tpc, by rw [t1]; decide, t2, t27.trans hold.thread, t10.trans hold.args.table,
-      t11.trans hold.args.digest⟩ calls deep code t13 whole.outputs (t14.trans hold.args.buffer)
+      t11.trans hold.args.digest⟩ calls deep code t13
+    (whole.outputs.trans (by decide)) (t14.trans hold.args.buffer)
     (t15.trans hold.args.len) (t16.trans hold.args.cap)
     (by rw [List.length_append]; omega)).bind fun u wrote => ?_
   have hold := hold.nest tm wrote

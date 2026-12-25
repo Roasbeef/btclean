@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.ConditionalImages
 import BtcLean.Impl.ISA.FinalDataImages
 import BtcLean.Impl.ISA.HandlerImages
+import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.ProgramImages
 import BtcLean.Impl.ISA.PushOnlyImages
@@ -9,6 +10,7 @@ import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.SigAddImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.StackOpcodeImages
+import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.OpCheckSigImage
 import BtcLean.Impl.ISA.Spend.TxInstalled
@@ -118,10 +120,28 @@ def native : List (Word × Array (BitVec 8)) :=
     (btcdAMD64NewBaseSegwitSigVerifierBase, btcdAMD64NewBaseSegwitSigVerifier),
     (btcdAMD64VerifySegwitV0Base, btcdAMD64VerifySegwitV0)]
 
+/-- The code that only a key spend of a Taproot output needs. -/
+def keySpend : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64VerifyTaprootKeySpendBase, btcdAMD64VerifyTaprootKeySpend),
+    (btcdAMD64NewTaprootSigVerifierBase, btcdAMD64NewTaprootSigVerifier),
+    (btcdAMD64ParseTaprootSigAndPubKeyBase, btcdAMD64ParseTaprootSigAndPubKey),
+    (btcdAMD64SchnorrParsePubKeyBase, btcdAMD64SchnorrParsePubKey),
+    (btcdAMD64SchnorrSignatureParseBase, btcdAMD64SchnorrSignatureParse),
+    (btcdAMD64TaprootSigVerifierVerifyBase, btcdAMD64TaprootSigVerifierVerify),
+    (btcdAMD64TaprootSignatureHashBase, btcdAMD64TaprootSignatureHash),
+    (btcdAMD64WriteDigestExtensionsBase, btcdAMD64WriteDigestExtensions),
+    (btcdAMD64KeyPathWithAnnexBase, btcdAMD64KeyPathWithAnnex),
+    (btcdAMD64WriteOutPointBase, btcdAMD64WriteOutPoint),
+    (btcdAMD64BufferWriteByteBase, btcdAMD64BufferWriteByte),
+    (btcdAMD64BufferWriteBase, btcdAMD64BufferWrite),
+    (btcdAMD64BufferBytesBase, btcdAMD64BufferBytes),
+    (btcdAMD64TaggedHashBase, btcdAMD64TaggedHash), (btcdAMD64HashBBase, btcdAMD64HashB),
+    (btcdAMD64SchnorrVerifyBase, btcdAMD64SchnorrVerify)]
+
 /-- All code. -/
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
-    engine ++ multisig ++ hashing ++ others ++ native
+    engine ++ multisig ++ hashing ++ others ++ native ++ keySpend
 
 /-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=
@@ -146,9 +166,20 @@ def descriptors : List (Word × Array (BitVec 8)) :=
     (GoType.verifier.base, GoType.verifier.image), (GoType.eight.base, GoType.eight.image),
     (GoType.four.base, GoType.four.image), (btcdAMD64Bytes3TypeBase, btcdAMD64Bytes3Type)]
 
+/-- The constants that only a key spend of a Taproot output needs. -/
+def keyConstants : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64WriterITabBase, btcdAMD64WriterITab),
+    (btcdAMD64Int32TypeBase, btcdAMD64Int32Type),
+    (btcdAMD64TapSighashTagBase, btcdAMD64TapSighashTag),
+    (btcdAMD64TapSighashTextBase, btcdAMD64TapSighashText),
+    (btcdAMD64ErrSighashTypeBase, btcdAMD64ErrSighashType),
+    (btcdAMD64ErrSighashSingleBase, btcdAMD64ErrSighashSingle),
+    (GoType.context.base, GoType.context.image)]
+
 /-- All constants. -/
 def data : List (Word × Array (BitVec 8)) :=
-  OpCheckSig.tables ++ HashDriver.constants ++ Wire.tagTables ++ constants ++ descriptors
+  OpCheckSig.tables ++ HashDriver.constants ++ Wire.tagTables ++ constants ++ descriptors ++
+    keyConstants
 
 /-- The address of the goroutine. -/
 def thread : Word := 0xf000

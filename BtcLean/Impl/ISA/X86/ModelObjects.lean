@@ -25,7 +25,7 @@ open BtcLean.Impl.ISA.X86.Services (next ret object width)
 
 variable {s t u start stop : State} {m : Memory} {n k cap : Nat} {x g fs link type ptr : Word}
   {protect : Word → Prop} {desc : Array (BitVec 8)} {r : Nat → Word} {f : Flags}
-  {vm pair main alt script len size : Word}
+  {vm pair main alt script len size : Word} {alive : Word → Prop}
 
 /-- The address of the word `k` of the arena. -/
 def spot (k : Nat) : Word := word (0x4000000 + 8 * k)
@@ -142,40 +142,43 @@ private theorem engine_size : object btcdAMD64EngineTypeBase = 440 := by decide
 
 private theorem pair_size : object btcdAMD64ScriptPairTypeBase = 48 := by decide
 
-private theorem busy_vm : ∀ x, withObject live (spot 0) 440 x → Busy 55 x :=
-  busy_object (fun _ => busy_live) (by decide)
+private theorem busy_vm (idle : ∀ x, alive x → Busy 0 x) :
+    ∀ x, withObject alive (spot 0) 440 x → Busy 55 x := busy_object idle (by decide)
 
 /-- The bytes that NewEngine protects are in use after the second allocation. -/
-theorem busy_objects : ∀ x, roots live (spot 0) (spot 55) x → Busy 61 x :=
-  busy_object busy_vm (by decide)
+theorem busy_objects (idle : ∀ x, alive x → Busy 0 x) :
+    ∀ x, roots alive (spot 0) (spot 55) x → Busy 61 x := busy_object (busy_vm idle) (by decide)
 
-private theorem busy_main : ∀ x,
-    withObject (roots live (spot 0) (spot 55)) (spot 61) (24 * 1003) x → Busy 3070 x :=
-  busy_object busy_objects (by decide)
+private theorem busy_main (idle : ∀ x, alive x → Busy 0 x) : ∀ x,
+    withObject (roots alive (spot 0) (spot 55)) (spot 61) (24 * 1003) x → Busy 3070 x :=
+  busy_object (busy_objects idle) (by decide)
 
 /-- The runtime allocates the engine and the pair of script slices. -/
-theorem objects (used : arena.used m = 0) :
-    Objects permissions live respond old fs r f m :=
-  ⟨object_runtime (k := 0) used (by decide) (fun _ => busy_live) engine_size, fun vm s via => by
-    obtain ⟨rfl, after⟩ := object_place via used (by decide) (fun _ => busy_live) engine_size
-    exact object_runtime (k := 55) after (by decide) busy_vm pair_size⟩
+theorem objects (used : arena.used m = 0)
+    (idle : ∀ x, alive x → Busy 0 x := by exact fun _ => busy_live) :
+    Objects permissions alive respond old fs r f m :=
+  ⟨object_runtime (k := 0) used (by decide) idle engine_size, fun vm s via => by
+    obtain ⟨rfl, after⟩ := object_place via used (by decide) idle engine_size
+    exact object_runtime (k := 55) after (by decide) (busy_vm idle) pair_size⟩
 
 /-- The addresses of the engine and of the pair. -/
 theorem pair_place (used : arena.used m = 0)
-    (via : ViaPair permissions live respond old fs vm pair r f m t) :
+    (via : ViaPair permissions alive respond old fs vm pair r f m t)
+    (idle : ∀ x, alive x → Busy 0 x := by exact fun _ => busy_live) :
     vm = spot 0 ∧ pair = spot 55 ∧ arena.used t.mem = 61 := by
   obtain ⟨s, one, two⟩ := via
-  obtain ⟨rfl, after⟩ := object_place one used (by decide) (fun _ => busy_live) engine_size
-  obtain ⟨rfl, last⟩ := object_place (k := 55) two after (by decide) busy_vm pair_size
+  obtain ⟨rfl, after⟩ := object_place one used (by decide) idle engine_size
+  obtain ⟨rfl, last⟩ := object_place (k := 55) two after (by decide) (busy_vm idle) pair_size
   exact ⟨rfl, rfl, last⟩
 
 /-- The runtime allocates both stacks. -/
-theorem allocations (used : arena.used m = 0) :
-    StackAllocations permissions live respond old fs r f m := fun vm pair u via => by
-  obtain ⟨rfl, rfl, after⟩ := pair_place used via
-  refine ⟨stack_runtime (k := 61) after (by decide) busy_objects, fun main v via => ?_⟩
-  obtain ⟨rfl, last⟩ := stack_place (k := 61) via after (by decide) busy_objects
-  exact stack_runtime (k := 3070) last (by decide) busy_main
+theorem allocations (used : arena.used m = 0)
+    (idle : ∀ x, alive x → Busy 0 x := by exact fun _ => busy_live) :
+    StackAllocations permissions alive respond old fs r f m := fun vm pair u via => by
+  obtain ⟨rfl, rfl, after⟩ := pair_place used via idle
+  refine ⟨stack_runtime (k := 61) after (by decide) (busy_objects idle), fun main v via => ?_⟩
+  obtain ⟨rfl, last⟩ := stack_place (k := 61) via after (by decide) (busy_objects idle)
+  exact stack_runtime (k := 3070) last (by decide) (busy_main idle)
 
 /-- After the answer to a request for a stack the caches are valid. -/
 private theorem stack_cached
@@ -194,21 +197,23 @@ private theorem stack_cached
 /-- The addresses of the four objects at the last answer of the runtime. The
 counter is known, and the caches are valid. -/
 theorem stacks_place (used : arena.used m = 0)
-    (via : ViaStacks permissions live respond old fs vm pair main alt r f m t) :
+    (via : ViaStacks permissions alive respond old fs vm pair main alt r f m t)
+    (idle : ∀ x, alive x → Busy 0 x := by exact fun _ => busy_live) :
     (vm = spot 0 ∧ pair = spot 55 ∧ main = spot 61 ∧ alt = spot 3070) ∧
       arena.used t.mem = 6070 ∧ writerAssert.Cached permissions arena.heap t.mem := by
   obtain ⟨u, v, via, one, two⟩ := via
-  obtain ⟨rfl, rfl, after⟩ := pair_place used via
-  obtain ⟨rfl, next⟩ := stack_place (k := 61) one after (by decide) busy_objects
-  obtain ⟨rfl, final⟩ := stack_place (k := 3070) two next (by decide) busy_main
+  obtain ⟨rfl, rfl, after⟩ := pair_place used via idle
+  obtain ⟨rfl, next⟩ := stack_place (k := 61) one after (by decide) (busy_objects idle)
+  obtain ⟨rfl, final⟩ := stack_place (k := 3070) two next (by decide) (busy_main idle)
   exact ⟨⟨rfl, rfl, rfl, rfl⟩, final, stack_cached two (by rw [next]; decide)⟩
 
 /-- The addresses of all four objects, and the counter of the ready engine. -/
 theorem returned_place (used : arena.used m = 0)
-    (back : Returned permissions live respond old fs vm pair main alt r f m script len size t) :
+    (back : Returned permissions alive respond old fs vm pair main alt r f m script len size t)
+    (idle : ∀ x, alive x → Busy 0 x := by exact fun _ => busy_live) :
     (vm = spot 0 ∧ pair = spot 55 ∧ main = spot 61) ∧ arena.used t.mem = 6070 := by
   obtain ⟨before, via, -, last, -⟩ := back
-  obtain ⟨⟨rfl, rfl, rfl, -⟩, final, -⟩ := stacks_place used via
+  obtain ⟨⟨rfl, rfl, rfl, -⟩, final, -⟩ := stacks_place used via idle
   exact ⟨⟨rfl, rfl, rfl⟩, (frozen_used (.single last)).trans final⟩
 
 end BtcLean.Impl.ISA.X86.Model
