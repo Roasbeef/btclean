@@ -1,8 +1,5 @@
 import BtcLean.Impl.ISA.Cells
-import BtcLean.Impl.ISA.HeapTrail
-import BtcLean.Impl.ISA.RV64.CoreGrantStorage
-import BtcLean.Impl.ISA.RV64.CoreTransfer
-import BtcLean.Impl.ISA.RV64.CoreVectorStorage
+import BtcLean.Impl.ISA.RV64.CoreFrameFixed
 
 /-!
   # A routine between two steps on RV64
@@ -24,40 +21,6 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open StackBlock (spots)
 
-/-- How many bytes a routine uses below and above its stack pointer. -/
-structure FrameShape where
-  /-- The bytes below, for calls. -/
-  depth : Nat
-  /-- The bytes above. -/
-  size : Nat
-
-/-- These slots lie in a frame of this shape. -/
-abbrev FrameShape.Fits (A : FrameShape) (os : List (Word × Nat)) : Prop :=
-  ∀ o ∈ os, (o.1 + BitVec.ofNat 64 A.depth).toNat + o.2 ≤ A.depth + A.size
-
-/-- The whole frame. -/
-def FrameShape.range (A : FrameShape) (sp : Word) : Word × Nat :=
-  (sp - BitVec.ofNat 64 A.depth, A.depth + A.size)
-
-/-- What storage calls use below the stack pointer. -/
-def callSlots : List (Word × Nat) := [(18446744073709547520#64, 4096)]
-
-/-- The facts that hold from the entry of a routine to its return. It may
-change its frame and the ranges `rest`. -/
-structure FrameFixed (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base : Memory) (cell : Word) (A : FrameShape) (sp : Word) (rest : List (Word × Nat)) :
-    Prop where
-  /-- The storage functions and the stack. -/
-  ses : Session p H lib S base cell
-  /-- The frame. -/
-  frame : StackFrame S A.depth A.size sp
-  /-- There is room for storage calls. -/
-  calls : A.Fits callSlots
-  /-- The other ranges lie on the shared stack. -/
-  inside : ∀ r ∈ rest, Part r S
-  /-- They are not in the frame. -/
-  apart : ∀ r ∈ rest, Apart (A.range sp) r
-
 /-- The local variables `vals` and the blocks of a routine that has started
 with the memory `start`. -/
 structure FrameState {p : Permissions} (H : Heap (Data p)) (S : Word × Nat)
@@ -75,23 +38,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {rest mine blocks more rs os : List (Word × Nat)} {k n j : Nat}
   {vals news : List (Word × Nat × Word)} {g : Nat → Word} {u : State} {post : State → Prop}
   {s : HeapService}
-
-/-- Every slot is part of the frame. -/
-theorem FrameShape.slots (A : FrameShape) (fit : A.Fits os) :
-    ∀ q ∈ spots sp os, Part q (A.range sp) := by
-  intro q mem
-  obtain ⟨o, own, rfl⟩ := List.mem_map.mp mem
-  have := Part.at_ (s := A.range sp) (o.1 + BitVec.ofNat 64 A.depth) o.2 (fit o own)
-  rwa [FrameShape.range, BitVec.add_comm o.1, ← BitVec.add_assoc, BitVec.sub_add_cancel] at this
-
-/-- The slots lie on the shared stack. -/
-theorem FrameFixed.stacked (fixed : FrameFixed p H lib S base cell A sp rest) (fit : A.Fits os) :
-    ∀ q ∈ spots sp os, Part q S :=
-  fixed.frame.slots fit
-
-/-- Every slot can be read and written. -/
-theorem FrameFixed.room (fixed : FrameFixed p H lib S base cell A sp rest) :
-    Room p A.depth A.size 0 sp := fixed.frame.room fixed.ses
 
 /-- A routine starts with its frame and no blocks. -/
 theorem FrameState.begin (cells : Cells start sp vals) (work : HeapWork H S base start mine k) :
@@ -123,18 +69,6 @@ theorem FrameState.away (h : FrameState H S base start A sp rest mine k m vals b
 theorem FrameState.owned (h : FrameState H S base start A sp rest mine k m vals blocks)
     {b : Word × Nat} (mem : b ∈ blocks) : H.Owned m b.1 b.2 :=
   Heap.block_owned (h.work.live b (List.mem_append_left _ mem))
-
-/-- Every range that the routine may store to is its own. -/
-theorem FrameFixed.within (fixed : FrameFixed p H lib S base cell A sp rest)
-    (own : ∀ r ∈ rs, ∃ q ∈ rest ++ blocks, Part r q) (fit : A.Fits os) :
-    ∀ r ∈ rs ++ spots sp os, ∃ q ∈ S :: (blocks ++ mine), Part r q := by
-  intro r mem
-  rcases List.mem_append.mp mem with mem | mem
-  · obtain ⟨q, mem, part⟩ := own r mem
-    rcases List.mem_append.mp mem with mem | mem
-    · exact ⟨S, List.mem_cons_self, part.trans (fixed.inside q mem)⟩
-    · exact ⟨q, List.mem_cons_of_mem _ (List.mem_append_left _ mem), part⟩
-  · exact ⟨S, List.mem_cons_self, fixed.stacked fit r mem⟩
 
 /-- Its own stores count as such in the account of the storage. -/
 theorem FrameState.own (h : FrameState H S base start A sp rest mine k m vals blocks)
@@ -228,12 +162,6 @@ theorem FrameState.callee {given : List (Word × Nat)}
     · exact ⟨q, List.mem_append_left _ (List.mem_cons_of_mem _ mem), part⟩
     · exact ⟨q, List.mem_append_right _ (listed q mem), part⟩
   · exact ⟨A.range sp, List.mem_append_left _ List.mem_cons_self, A.slots fit r mem⟩
-
-/-- The space below the frame may be changed. -/
-private theorem FrameFixed.scratch (fixed : FrameFixed p H lib S base cell A sp rest) :
-    ∃ r ∈ A.range sp :: rest, Part (callRange sp) r :=
-  ⟨A.range sp, List.mem_cons_self, A.slots fixed.calls _ (by simp [spots, callSlots,
-    callRange])⟩
 
 /-- The state after a request that returned the block at `data`. -/
 private theorem FrameState.granted
