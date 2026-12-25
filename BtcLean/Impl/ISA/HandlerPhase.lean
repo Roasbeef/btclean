@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.LoopKept
   * `Stage.later`: new objects can become inputs.
   * `Phase.close`: a stretch of the function ends a phase and starts the next one.
   * `Phase.write`: so do stores to ranges that the function owns.
+  * `Phase.local_`: stores to the frame keep the phase.
 -/
 
 namespace BtcLean.Impl.ISA.Handler
@@ -43,9 +44,15 @@ structure Phase (G : Ground) (J : Word → Prop) (f : Word) (d size args : Nat)
   /-- The change since the entry. -/
   spent : GoSpent G.H (f + word size) ((f + word (size + 8), args) :: rs) cost first m
   /-- The ranges that the function may still write. -/
-  own : ∀ r ∈ own, GoOwned G.p G.H ⟨f, d, size + 48⟩ (fun x => G.I x ∨ J x) r.1 r.2 m
+  owned : ∀ r ∈ own, GoOwned G.p G.H ⟨f, d, size + 48⟩ (fun x => G.I x ∨ J x) r.1 r.2 m
+  /-- Such a range has its first value, or it was free at the entry. -/
+  old : ∀ r ∈ own, (r ∈ rs ∧ ∀ x, Hits r x → m x = G.start x) ∨ ∀ x, Hits r x → ¬G.H.live first x
+  /-- These ranges do not meet each other or the main stack. -/
+  apart : own.Pairwise Apart ∧ ∀ r ∈ own, ∀ x, Hits r x → Outside (home G) x
   /-- A new input was free at the entry, or it lies in a changed range. -/
   fresh : ∀ x, J x → ¬G.H.live first x ∨ ∃ r ∈ rs, Hits r x
+  /-- The first inputs have their values. -/
+  same : ∀ x, G.I x → m x = G.start x
 
 variable {G : Ground} {a : StackArea} {f : Word} {m first out : Memory} {J K : Word → Prop}
   {d D size args cost more : Nat} {rs qs own mine : List (Word × Nat)} {l l' : List (Nat × Word)}
@@ -88,7 +95,9 @@ theorem body (P : Phase G J f d size args rs own first cost l m) (only : ∀ r �
 
 /-- The first phase after the prologue. -/
 theorem start (b : Body G f d size args qs first cost l m) (sub : ∀ r ∈ qs, r ∈ rs)
-    (mine : ∀ r ∈ own, GoOwned G.p G.H ⟨f, d, size + 48⟩ G.I r.1 r.2 m) :
+    (mine : ∀ r ∈ own, GoOwned G.p G.H ⟨f, d, size + 48⟩ G.I r.1 r.2 m)
+    (old : ∀ r ∈ own, r ∈ rs ∧ ∀ x, Hits r x → m x = G.start x)
+    (apart : own.Pairwise Apart ∧ ∀ r ∈ own, ∀ x, Hits r x → Outside (home G) x) :
     Phase G (fun _ => False) f d size args rs own first cost l m where
   stage := b.stage.later nofun nofun nofun
   words := b.words
@@ -96,16 +105,22 @@ theorem start (b : Body G f d size args qs first cost l m) (sub : ∀ r ∈ qs, 
     rcases List.mem_cons.mp mem with rfl | mem
     · exact .head _
     · exact .tail _ (sub r mem)) le_rfl
-  own := fun r mem => { mine r mem with
+  owned := fun r mem => { mine r mem with
     apart := fun x one => one.elim ((mine r mem).apart x) nofun }
+  old := fun r mem => .inl (old r mem)
+  apart := apart
   fresh := nofun
+  same := b.stage.frame.same
 
 /-- A stretch of the function ends the phase. The bytes `K` are new objects, and
 the function may write the new ranges `mine`. -/
 theorem close (P : Phase G J f d size args rs own first cost l m)
-    (b : Body (G.later J m) f d size args qs m more l' out) (sub : ∀ r ∈ qs, r ∈ rs)
+    (b : Body (G.later J m) f d size args qs m more l' out) (few : args ≤ 40)
+    (sub : ∀ r ∈ qs, r ∈ rs)
     (live : ∀ x, K x → G.H.live out x) (free : ∀ x, K x → ¬G.H.live m x)
-    (new : ∀ r ∈ mine, GoOwned G.p G.H ⟨f, d, size + 48⟩ (fun x => G.I x ∨ J x ∨ K x) r.1 r.2 out) :
+    (new : ∀ r ∈ mine, GoOwned G.p G.H ⟨f, d, size + 48⟩ (fun x => G.I x ∨ J x ∨ K x) r.1 r.2 out ∧
+      ∀ x, Hits r x → ¬G.H.live m x)
+    (pair : mine.Pairwise Apart) (away : ∀ r ∈ own, ∀ x, Hits r x → Outside qs x) :
     Phase G (fun x => J x ∨ K x) f d size args rs (mine ++ own) first (cost + more) l' out where
   stage := by
     rw [← Ground.later_later (m := m)]
@@ -121,21 +136,65 @@ theorem close (P : Phase G J f d size args rs own first cost l m)
     rcases List.mem_cons.mp mem with rfl | mem
     · exact .head _
     · exact .tail _ (sub r mem)) le_rfl)
-  own := fun r mem => (List.mem_append.mp mem).elim (new r) fun old => by
-    have h := owned_joined (P.own r old) (b.spent.grown) free
+  owned := fun r mem => (List.mem_append.mp mem).elim (fun mem => (new r mem).1) fun old => by
+    have h := owned_joined (P.owned r old) (b.spent.grown) free
     exact { h with apart := fun x one => h.apart x (or_assoc.mpr one) }
+  old := fun r mem => (List.mem_append.mp mem).elim
+    (fun one => .inr fun x hit old => (new r one).2 x hit (P.spent.grown.live x old))
+    fun one => (P.old r one).imp_left fun ⟨two, same⟩ => ⟨two, fun x hit => by
+      refine (b.spent.kept x ?_ fun q mem => ?_).trans (same x hit)
+      · have fr := P.stage.frame
+        have ⟨s, o⟩ : G.H.Safe f m x ∧ (⟨f, d, size + 48⟩ : StackArea).Off x := by
+          obtain ⟨i, lt, rfl⟩ := hit.offset
+          exact ⟨(P.owned r one).safe.2 i lt, (P.owned r one).off.2 i lt⟩
+        have high := (fr.held.base fr.held.write).1
+        dsimp only at high
+        refine ⟨s.live, s.user, ?_⟩
+        have base : (f + word size).toNat = f.toNat + size := by
+          rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
+          omega
+        have far := fr.held.off_high (off := 0) (n := size + 48) o (by dsimp only; omega)
+        have place : x.toNat < (G.later J m).H.floor ∨ f.toNat ≤ x.toNat := s.high
+        dsimp only at far
+        rw [show f + word 0 = f from BitVec.add_zero _, BitVec.toNat_sub] at far
+        rw [base]
+        omega
+      · rcases List.mem_cons.mp mem with rfl | mem
+        · obtain ⟨i, lt, rfl⟩ := hit.offset
+          exact P.stage.frame.held.off_high ((P.owned r one).off.2 i lt) (by dsimp only; omega)
+        · exact away r one x hit q mem⟩
+  apart := by
+    refine ⟨List.pairwise_append.mpr ⟨pair, P.apart.1, fun r one q two x hit other => ?_⟩,
+      fun r mem x hit => (List.mem_append.mp mem).elim (fun one => ?_) fun one =>
+        P.apart.2 r one x hit⟩
+    · obtain ⟨i, lt, rfl⟩ := other.offset
+      exact (new r one).2 _ hit ((P.owned q two).safe.2 i lt).live
+    · intro q two
+      simp only [home, List.mem_cons, List.not_mem_nil, or_false] at two
+      rcases two with rfl | rfl
+      · exact P.stage.depth.clear ((new r one).2 x hit)
+      · exact P.stage.rows.clear ((new r one).2 x hit)
   fresh := fun x mem => mem.elim (P.fresh x) fun new =>
     .inl fun old => free x new (P.spent.grown.live x old)
+  same := fun x mem => (b.stage.frame.same x (.inl mem)).trans (P.same x mem)
+
+/-- The inputs of the old phase have the same values in the new one. -/
+theorem kept (b : Body (G.later J m) f d size args qs m more l' out) :
+    ∀ x, G.I x ∨ J x → (G.I x ∨ J x ∨ K x) ∧ out x = m x := fun x mem =>
+  ⟨or_assoc.mp (.inl mem), b.stage.frame.same x mem⟩
 
 /-- Stores to ranges that the function owns. They become inputs. A range is one
 of those that the function may change, or it was free at the entry. -/
 theorem write (P : Phase G J f d size args rs (mine ++ own) first cost l m)
-    (writes : Changes mine m out)
-    (place : ∀ r ∈ mine, r ∈ rs ∨ ∀ x, Hits r x → ¬G.H.live first x)
-    (away : ∀ r ∈ mine, ∀ x, Hits r x → Outside (home G) x ∧ Outside own x)
-    (inner : ∀ w ∈ l, w.1 + 8 ≤ size + 48) :
+    (writes : Changes mine m out) (inner : ∀ w ∈ l, w.1 + 8 ≤ size + 48) :
     Phase G (fun x => J x ∨ ∃ r ∈ mine, Hits r x) f d size args rs own first cost l out := by
-  have mineOwn (r) (mem : r ∈ mine) := P.own r (List.mem_append_left _ mem)
+  have place (r) (mem : r ∈ mine) : r ∈ rs ∨ ∀ x, Hits r x → ¬G.H.live first x :=
+    (P.old r (List.mem_append_left _ mem)).imp_left And.left
+  have pairs := List.pairwise_append.mp P.apart.1
+  have away (r) (mem : r ∈ mine) (x) (hit : Hits r x) : Outside (home G) x ∧ Outside own x :=
+    ⟨P.apart.2 r (List.mem_append_left _ mem) x hit, fun q two =>
+      Nat.le_of_not_lt fun other => pairs.2.2 r mem q two x hit other⟩
+  have mineOwn (r) (mem : r ∈ mine) := P.owned r (List.mem_append_left _ mem)
   have safe {x : Word} {r : Word × Nat} (mem : r ∈ mine) (hit : Hits r x) :
       (⟨f, d, size + 48⟩ : StackArea).Off x ∧ G.H.Safe f m x := by
     obtain ⟨i, lt, rfl⟩ := hit.offset
@@ -158,22 +217,91 @@ theorem write (P : Phase G J f d size args rs (mine ++ own) first cost l m)
     words := P.words.spent s (fun r mem => P.stage.frame.slot (inner r mem)) fun w mem r one =>
       ((mineOwn r one).frame P.stage.frame (inner w mem)).flip
     spent := ⟨P.spent.grown.trans s.grown, fun x safe off => ?_⟩
-    own := fun r mem => { (P.own r (List.mem_append_right _ mem)).after s.grown with
+    owned := fun r mem => { (P.owned r (List.mem_append_right _ mem)).after s.grown with
       apart := fun x one => (or_assoc.mpr one).elim
-        ((P.own r (List.mem_append_right _ mem)).apart x) fun ⟨q, two, hit⟩ =>
+        ((P.owned r (List.mem_append_right _ mem)).apart x) fun ⟨q, two, hit⟩ =>
           (away q two x hit).2 r mem }
+    old := fun r mem => (P.old r (List.mem_append_right _ mem)).imp_left fun ⟨one, same⟩ =>
+      ⟨one, fun x hit => (writes x fun q two => Nat.le_of_not_lt fun other =>
+        pairs.2.2 q two r mem x other hit).trans (same x hit)⟩
+    apart := ⟨pairs.2.1, fun r mem => P.apart.2 r (List.mem_append_right _ mem)⟩
     fresh := fun x mem => mem.elim (P.fresh x) fun ⟨r, one, hit⟩ =>
-      (place r one).elim (fun old => .inr ⟨r, old, hit⟩) fun free => .inl (free x hit) }
+      (place r one).elim (fun old => .inr ⟨r, old, hit⟩) fun free => .inl (free x hit)
+    same := fun x mem => (writes x (apart x (.inl mem))).trans (P.same x mem) }
   refine (writes x fun r one => ?_).trans (P.spent.kept x safe off)
   rcases place r one with old | free
   · exact off r (.tail _ old)
   · by_contra! inside
     exact free x inside safe.live
 
+/-- The inputs keep their values. -/
+theorem write_kept (P : Phase G J f d size args rs (mine ++ own) first cost l m)
+    (writes : Changes mine m out) : ∀ x, G.I x ∨ J x →
+      (G.I x ∨ J x ∨ ∃ r ∈ mine, Hits r x) ∧ out x = m x := fun x mem =>
+  ⟨or_assoc.mp (.inl mem), writes x fun r one =>
+    (P.owned r (List.mem_append_left _ one)).apart x mem⟩
+
+/-- Stores to the frame. -/
+theorem local_ (P : Phase G J f d size args rs own first cost l m)
+    (writes : Changes [(f + word 0, size)] m out) (words : FrameWords out f l') :
+    Phase G J f d size args rs own first cost l' out := by
+  have fr := P.stage.frame
+  have s : GoSpent G.H f [(f + word 0, size)] 0 m out :=
+    .slots fr writes (by dsimp only; omega) (.head _)
+  exact {
+    stage := by
+      have b := P.stage.next (s.wider (qs := spots G.vm G.main (f + word 0) size)
+        (by simp [spots]) le_rfl) (by dsimp only; omega)
+      rw [show G.later J out = (G.later J m).later (fun _ => False) out from ?_]
+      · exact b.later nofun nofun nofun
+      · unfold Ground.later
+        simp only [or_false]
+    words := words
+    spent := by
+      have up := rise (k := 0) (qs := (f + word (size + 8), args) :: rs) fr (Nat.zero_le _)
+        (by rw [show f - word 0 = f from BitVec.sub_zero _]; exact s) fun r one =>
+          .inl ⟨0, size, List.mem_singleton.mp one, by omega⟩
+      exact P.spent.trans up
+    owned := fun r mem => (P.owned r mem).after s.grown
+    old := fun r mem => (P.old r mem).imp_left fun ⟨one, same⟩ => ⟨one, fun x hit =>
+      (writes x fun q two => by
+        obtain rfl := List.mem_singleton.mp two
+        obtain ⟨i, lt, rfl⟩ := hit.offset
+        exact fr.held.off_high ((P.owned r mem).off.2 i lt) (by dsimp only; omega)).trans
+          (same x hit)⟩
+    apart := P.apart
+    fresh := P.fresh
+    same := fun x mem => (writes x fun r one => by
+      obtain rfl := List.mem_singleton.mp one
+      exact fr.spare (l := 0) (by dsimp only; omega) x (.inl mem)).trans (P.same x mem) }
+
+/-- The inputs keep their values. -/
+theorem local_kept (P : Phase G J f d size args rs own first cost l m)
+    (writes : Changes [(f + word 0, size)] m out) :
+    ∀ x, G.I x ∨ J x → (G.I x ∨ J x) ∧ out x = m x := fun x mem =>
+  ⟨mem, writes x fun r one => by
+    obtain rfl := List.mem_singleton.mp one
+    exact P.stage.frame.spare (l := 0) (by dsimp only; omega) x mem⟩
+
 /-- The words that the function knows can be fewer. -/
 theorem forget (P : Phase G J f d size args rs own first cost l m) (sub : ∀ w ∈ l', w ∈ l) :
     Phase G J f d size args rs own first cost l' m :=
   { P with words := fun w mem => P.words w (sub w mem) }
+
+/-- The function may change more ranges. -/
+theorem wider (P : Phase G J f d size args rs own first cost l m) (sub : ∀ r ∈ rs, r ∈ qs) :
+    Phase G J f d size args qs own first cost l m :=
+  { P with
+    spent := P.spent.wider (fun r mem => (List.mem_cons.mp mem).elim (fun one => one ▸ .head _)
+      fun one => .tail _ (sub r one)) le_rfl
+    old := fun r mem => (P.old r mem).imp_left fun one => ⟨sub r one.1, one.2⟩
+    fresh := fun x mem => (P.fresh x mem).imp_right fun ⟨r, one, hit⟩ => ⟨r, sub r one, hit⟩ }
+
+/-- The room that is left. -/
+theorem room (P : Phase G J f d size args rs own first cost l m)
+    (rich : cost + more ≤ G.H.room first) : more ≤ G.H.room m := by
+  have := P.spent.grown.room
+  omega
 
 /-- A bound on the cost can grow. -/
 theorem raise (P : Phase G J f d size args rs own first cost l m) (le : cost ≤ more) :
