@@ -10957,3 +10957,5 @@ import BtcLean.Impl.ISA.X86.CoreTapscriptScanDone
 import BtcLean.Impl.ISA.X86.CoreTapscriptScanEnv
 import BtcLean.Impl.ISA.X86.CoreTapscriptScanRoom
 import BtcLean.Impl.ISA.X86.CoreTapscriptStartCode
+import BtcLean.Impl.ISA.RV64.EngineLookupCall
+import BtcLean.Impl.ISA.RV64.EngineLookupDone

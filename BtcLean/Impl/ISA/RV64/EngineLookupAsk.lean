@@ -1,7 +1,6 @@
 import BtcLean.Impl.ISA.RV64.EngineLookupInput
 import BtcLean.Impl.ISA.RV64.EngineProgram
 import BtcLean.Impl.ISA.RV64.FetchPrevOutAsk
-import BtcLean.Impl.ISA.RV64.PushNumber
 
 /-!
   # The RV64 output lookup up to the allocation of its table
@@ -15,6 +14,7 @@ import BtcLean.Impl.ISA.RV64.PushNumber
 namespace BtcLean.Impl.ISA.RV64.NewEngine
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Scan (Framed)
@@ -53,6 +53,14 @@ theorem FrameData.inLookup (data : FrameData p live sp vm pair m r script len ca
   rw [addr, BitVec.toNat_add, BitVec.toNat_add, BitVec.toNat_ofNat]
   change 168 ≤ (128 + (off.toNat + i % 2^64) % 2^64) % 2^64
   omega
+
+private theorem jumps
+    (code : Mapped btcdRV64MakeSliceTrampolineBase btcdRV64MakeSliceTrampoline m)
+    (ex : TextAccess p btcdRV64MakeSliceTrampolineBase btcdRV64MakeSliceTrampoline.size) :
+    CheckedArrives p ⟨btcdRV64MakeSliceTrampolineBase, r, m⟩ (fun t =>
+      t.pc = btcdRV64MakeSliceBase ∧ (∀ i, i ≠ 5 → i ≠ 31 → t.regs i = r i) ∧ t.mem = m) := by
+  rv_block code
+  exact ⟨_, .refl, rfl, fun i _ _ => by simp [put, *], rfl⟩
 
 /-- The lookup asks the allocator for its table. -/
 theorem LookupInput.asks (h : LookupInput p live sp m r n rows row method)
@@ -103,7 +111,7 @@ theorem LookupInput.asks (h : LookupInput p live sp m r n rows row method)
   have ready := support.after now.kept
   have type' := h.type.after now.kept
   obtain ⟨⟨pc, r2, m2⟩, jump, pc2, regs, mem⟩ :=
-    makeSlice_jump (r := r1) ready.jump.1 ready.jump.2.1
+    jumps (r := r1) ready.jump.1 ready.jump.2.1
   dsimp only at pc2 regs mem
   subst pc2 mem
   exact ⟨_, path.trans jump, {
