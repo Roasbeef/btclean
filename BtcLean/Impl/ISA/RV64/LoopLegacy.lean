@@ -24,7 +24,7 @@ variable {j : Job} {lib : Library} {w : Turn} {link : Word} {S : Scripts} {s : S
 
 /-- The two scripts of a spend are the scripts of the engine. The engine is new,
 so the stacks are empty. Execute then returns the verdict of the Script rule. -/
-theorem execute_legacy {left : Nat} (two : j.pl.count = 2)
+theorem execute_legacy {left : Nat} (two : j.pl.count = 2) (first : j.pl.index = 0)
     (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
     (T : TurnNeeds j lib S) (C : ∀ v m, j.extra v.I m → CheckCode (ground j v m) lib)
     (own : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteBase, btcdRV64Execute))
@@ -48,8 +48,8 @@ theorem execute_legacy {left : Nat} (two : j.pl.count = 2)
   have inside : w.pos < (S (nextIndex S 0 2)).1.length := by
     rw [fresh.2]
     exact List.length_pos_iff.mpr (next_solid solid lt)
-  have done := execute_runs (i := nextIndex S 0 2) (by rw [two]; exact N) T C own mark
-    (by rw [two]; exact solid) keep (by rw [two]; exact lt) inside top (by rw [two]; exact rich)
+  have done := execute_runs (i := nextIndex S 0 2) (by rw [two]; exact fun i lt _ => N i lt) T C own mark
+    (by rw [two]; exact solid) keep (by rw [two]; exact lt) (by omega) inside top (by rw [two]; exact rich)
     h plain
   have same : restResult j S (nextIndex S 0 2) w = evalList j.ctx [(S 0).1, (S 1).1] [] := by
     have start : restResult j S (nextIndex S 0 2) w =

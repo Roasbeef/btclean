@@ -86,12 +86,13 @@ theorem rules_base {m heap : Memory} (e : Engine j.p w.I j.ctx j.pl m)
 
 /-- Execute runs the scripts of the list from any place on and returns the
 verdict of the rule. -/
-theorem execute_runs {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (Job.at_ j S i) lib)
+theorem execute_runs {left : Nat}
+    (N : ∀ i < j.pl.count, j.pl.index ≤ i → StepNeeds (Job.at_ j S i) lib)
     (T : TurnNeeds j lib S) (C : ∀ v m, j.extra v.I m → CheckCode (ground j v m) lib)
     (own : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteBase, btcdRV64Execute))
     (mark : ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0)
     (solid : ∀ i, i + 1 < j.pl.count → (S i).1 = [] → (S (i + 1)).1 ≠ [])
-    (keep : 3 * j.H.charge 24 ≤ left) (lt : i < j.pl.count)
+    (keep : 3 * j.H.charge 24 ≤ left) (lt : i < j.pl.count) (from_ : j.pl.index ≤ i)
     (inside : w.pos < (S i).1.length) (top : 48 ≤ w.a.top)
     (rich : budget S j.fee (j.H.charge 24) (i + 1) j.pl.count + left ≤ w.spare)
     (h : Called (Job.at_ j S i) w link s) (plain : readLE s.mem (j.pl.vm + 392) 8 = 0) :
@@ -110,7 +111,7 @@ theorem execute_runs {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (Job.at_ j 
     have := read_part kept (e.read.field 384 48 (by decide)).1 (off := 8) (k := 8) (by decide)
     rwa [BitVec.add_assoc] at this
   have plain1 := (program first.holds.engine fields).trans plain
-  refine (scripts_run N T mark solid (by omega) lt inside (by omega) rich round plain1).bind
+  refine (scripts_run N T solid (by omega) lt from_ (.inl mark) inside (by omega) rich round plain1).bind
     fun t out => ?_
   rcases out with ⟨e, bad, pc, sp, g, err, spent⟩ | ⟨stack, good, n, w', m, F⟩
   · refine Served.block (returns (j := Job.at_ j S i) own first top writes ready saved pc sp g ?_
@@ -122,7 +123,7 @@ theorem execute_runs {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (Job.at_ j 
   have after := F.ended.spent
   have kept := (last.stretch (turn_spent (w := w') (advance_turn after))).1
   have others := (last.turn_kept (advance_turn after)).2
-  refine (F.ended.leaves (clean := false) (T.at_ n) C (by rw [sameA]; exact top) ?_ ?_
+  refine (F.ended.leaves (clean := false) T.loop C (by rw [sameA]; exact top) ?_ ?_
     fun heap one two => ?_).bind fun v L => ?_
   · have := T.deep
     have : j.need + 256 ≤ w'.a.depth := last.area.1
