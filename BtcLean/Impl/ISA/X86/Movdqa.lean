@@ -34,12 +34,13 @@ theorem movdqa_decode :
     coreAMD64Ripemd160CtorBase + 8 + 8 + 0x4495e0 = coreAMD64Ripemd160IVBase :=
   by decide +kernel
 
-/-- A negative displacement and destination XMM7 are supported.
-Register, RAX-base, duplicate-prefix, CS, REX and truncated forms fail. -/
+/-- A negative displacement and destination XMM7 are supported. A register
+source is an instruction of its own. RAX-base, duplicate-prefix, CS, REX and
+truncated forms fail. -/
 theorem movdqa_forms :
     decodeExact [0x66, 0x0f, 0x6f, 0x3d, 0xf0, 0xff, 0xff, 0xff] =
       some (.movdqaRip 7 (-16)) ∧
-    decodeExact [0x66, 0x0f, 0x6f, 0xc0] = none ∧
+    decodeExact [0x66, 0x0f, 0x6f, 0xc0] = some (.movdqaReg 0 0) ∧
     decodeExact [0x66, 0x0f, 0x6f, 0x00] = none ∧
     decodeExact [0x66, 0x66, 0x0f, 0x6f, 0x05, 0, 0, 0, 0] = none ∧
     decodeExact [0x66, 0x2e, 0x0f, 0x6f, 0x05, 0, 0, 0, 0] = none ∧
