@@ -28,10 +28,13 @@ variable {p : Permissions} {m : Memory} {fs sp err exec flags data stop : Word} 
 
 /-- The local variables that the last part sets. -/
 def localCells (sp : Word) : List (Word × Nat × Word) :=
-  [(96#64, 4, 0), (100#64, 4, 0), (112#64, 4, 4294967295#64),
+  [(96#64, 4, 0), (100#64, 4, 0), (108#64, 4, 0), (112#64, 4, 4294967295#64),
     (120#64, 8, sp + 184#64), (128#64, 8, sp + 180#64), (136#64, 8, sp + 288#64)]
 
-/-- Their slots, with the position of the opcode. -/
+/-- The two variables for minimal pushes, which are off. -/
+def plainCells : List (Word × Nat × Word) := [(68#64, 4, 0), (67#64, 1, 0)]
+
+/-- The slots of the variables that the last part sets. -/
 def localSlots : List (Word × Nat) := [(96#64, 8), (108#64, 8), (120#64, 24)]
 
 variable {heap : Memory} {a : Word × Nat} {os : List (Word × Nat)} {k n : Nat} {v : Word}
@@ -61,7 +64,7 @@ theorem enterStatus (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     CheckedArrives p ⟨evalEntry + 335, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 408 ∧ t.fsBase = fs ∧ t.regs 4 = r 4 ∧ t.regs 5 = sp + 1840#64 ∧
       t.regs 12 = r 12 ∧ Changes ((err, 4) :: (exec, 40) :: spots sp [(67#64, 5)]) m t.mem ∧
-      readLE t.mem (sp + 68#64) 4 = 0) := by
+      Cells t.mem sp plainCells) := by
   have ex := (linked.piece .start).2
   replace linked := (linked.piece .start).1
   simp only [Piece.image] at linked ex
@@ -75,12 +78,15 @@ theorem enterStatus (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
       (BitVec.truncate 32 flags) &&& 64#64)) = 0 := by
     clear flagsAt
     bv_decide
-  refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, ?_, ?_⟩
+  refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, ?_,
+    List.forall_mem_cons.mpr ⟨?_, List.forall_mem_singleton.mpr ?_⟩⟩
   · refine execStore (execStore ?_ (by decide)) (by decide)
     refine slotStore (slotStore ?_ _ (by decide)) _ (by decide)
     exact Changes.wider (.store List.mem_cons_self (off := 0) (by decide) (by simp) _ _)
   · simp (disch := decide) only [StackReads.skip, StackReads.four,
       StackReads.beyond execAway, bit]
+    rfl
+  · simp (disch := decide) only [StackReads.one, StackReads.beyond execAway, bit]
     rfl
 
 /-- The counters and the pointers for the script reader are set. -/

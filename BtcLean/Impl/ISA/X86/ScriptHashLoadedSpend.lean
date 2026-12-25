@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.Core.LegacyLoadedObject
 import BtcLean.Impl.ISA.X86.InterpreterServices
 import BtcLean.Impl.ISA.X86.ScriptHashLoadedCall
+import BtcLean.Impl.ISA.X86.ScriptHashLoadedHelpers
 import BtcLean.Impl.ISA.X86.ScriptHashOutside
 import BtcLean.Impl.ISA.X86.ScriptHashSpend
 
@@ -53,19 +54,16 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin} (short : sig.length ≤ 
     (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.tx.body)
     (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (amount : coin.output.value.toBitVec.toNat < 2 ^ 63)
-    (held : Reserved H (flagMemory (pushed (Core.Legacy.image ctx.tx.body ctx.index coin)) empty
-      sig pk)) :
+    (held : Reserved H
+      (flagMemory (carried (Core.Legacy.image ctx.tx.body ctx.index coin)) empty sig pk)) :
     VerifySpend permissions H stack
-      (flagMemory (pushed (Core.Legacy.image ctx.tx.body ctx.index coin)) empty sig pk)
+      (flagMemory (carried (Core.Legacy.image ctx.tx.body ctx.index coin)) empty sig pk)
       (call flags sig pk items) coreAMD64TransactionCheckerSlot Core.Legacy.transaction 0 ctx
       flags := by
-  have keep : Tokenizer.Keeps Core.Legacy.region (Core.Legacy.image ctx.tx.body ctx.index coin)
-      (flagMemory (pushed (Core.Legacy.image ctx.tx.body ctx.index coin)) empty sig pk) := by
-    intro x inside
-    refine ((Verify.SequencePool.KeyHash.flagMemory.entry _ empty flags short small).keep x
-      inside).trans (pushed_other ?_)
-    unfold Core.Legacy.region at inside
-    omega
+  have entry := (Verify.SequencePool.KeyHash.flagMemory.entry
+    (carried (Core.Legacy.image ctx.tx.body ctx.index coin)) empty flags short small).keep
+  have keep : Tokenizer.Keeps Core.Legacy.region _ _ := fun a inside =>
+    (entry a inside).trans (carriedKeeps a inside)
   have fields := (Core.Legacy.fields (coin := coin) limits (List.getElem?_eq_getElem valid) keep).1
   exact {
     spend := {
@@ -149,9 +147,9 @@ theorem answers (held : Reserved H (flagMemory m empty sig pk)) (small : pk.leng
 
 /-- The outside functions and the tables behind the opcodes. -/
 theorem services (functions : Outside permissions H lib encode pair)
-    (faithful : Faithful encode pair) (held : Reserved H (flagMemory m empty sig pk))
+    (faithful : Faithful encode pair) (held : Reserved H (flagMemory (carried m) empty sig pk))
     (small : pk.length ≤ 10000) :
-    Services permissions H lib stack (flagMemory m empty sig pk) encode pair where
+    Services permissions H lib stack (flagMemory (carried m) empty sig pk) encode pair where
   sha := functions.sha
   ripemd := functions.ripemd
   compare := functions.compare
@@ -162,6 +160,7 @@ theorem services (functions : Outside permissions H lib encode pair)
   tableRead := readable (by decide)
   tableOwned := held.owned (by decide +kernel)
   tableAway := apart (.inr (by decide)) (by decide +kernel)
+  helpers := helpers small
   statics := by
     simp only [staticGuards, List.forall_mem_cons]
     exact ⟨guard held small rfl (by decide), guard held small rfl (by decide),

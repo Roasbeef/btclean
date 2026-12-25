@@ -8926,7 +8926,6 @@ import BtcLean.Impl.ISA.X86.InterpreterCode
 import BtcLean.Impl.ISA.X86.InterpreterCounted
 import BtcLean.Impl.ISA.X86.InterpreterDigest
 import BtcLean.Impl.ISA.X86.InterpreterDigestCode
-import BtcLean.Impl.ISA.X86.InterpreterDispatch
 import BtcLean.Impl.ISA.X86.InterpreterDrop
 import BtcLean.Impl.ISA.X86.InterpreterDup
 import BtcLean.Impl.ISA.X86.InterpreterDupCode
@@ -8965,7 +8964,6 @@ import BtcLean.Impl.ISA.X86.InterpreterItem
 import BtcLean.Impl.ISA.X86.InterpreterLinked
 import BtcLean.Impl.ISA.X86.InterpreterLoop
 import BtcLean.Impl.ISA.X86.InterpreterLoopCode
-import BtcLean.Impl.ISA.X86.InterpreterOutcome
 import BtcLean.Impl.ISA.X86.InterpreterPieces
 import BtcLean.Impl.ISA.X86.InterpreterPopCode
 import BtcLean.Impl.ISA.X86.InterpreterPushCode
@@ -8985,7 +8983,6 @@ import BtcLean.Impl.ISA.X86.InterpreterSite
 import BtcLean.Impl.ISA.X86.InterpreterSpend
 import BtcLean.Impl.ISA.X86.InterpreterStage
 import BtcLean.Impl.ISA.X86.InterpreterStatic
-import BtcLean.Impl.ISA.X86.InterpreterStep
 import BtcLean.Impl.ISA.X86.InterpreterStorage
 import BtcLean.Impl.ISA.X86.InterpreterTemp
 import BtcLean.Impl.ISA.X86.InterpreterToken

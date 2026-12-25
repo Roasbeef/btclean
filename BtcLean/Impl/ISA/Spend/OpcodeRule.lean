@@ -1,3 +1,4 @@
+import BtcLean.Script.Interpreter.OpcodePosition
 import BtcLean.Script.Interpreter.Properties
 
 /-!
@@ -15,6 +16,7 @@ import BtcLean.Script.Interpreter.Properties
     the check of the stack size.
   * `handle_plain`: most handlers change only the main stack and the opcode
     count.
+  * `handle_position`: no handler changes the opcode position.
 -/
 
 namespace BtcLean.Impl.ISA.Spend
@@ -229,5 +231,13 @@ theorem handle_plain {s' : ExecState} (old : c.sigVersion.isPreTapscript = true)
     (done : handle c op data n s = .ok s') : OnlyStack s s' := by
   rw [handle, ite_eq_left live] at done
   exact execute_plain old plain done
+
+/-- No handler changes the position. The loop does. -/
+theorem handle_position {s' : ExecState} (done : handle c op data n s = .ok s') :
+    s'.opcodePosition = s.opcodePosition := by
+  unfold handle at done
+  split at done
+  · exact execute_pos done
+  · exact conditional_pos done
 
 end BtcLean.Impl.ISA.Spend

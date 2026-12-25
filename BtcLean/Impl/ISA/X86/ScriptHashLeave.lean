@@ -104,13 +104,13 @@ theorem leaveFalse (fixed : VerifyFixed p H lib S base start fs R)
   exact .code path (verifyExit fixed (same.symm ▸ h1) ⟨pcT, tlsT, path.direction.trans df,
     k4.trans top, k5.trans frame, t12, t13.trans r13, t3.trans r3⟩ t14 (by
       rw [same, fixed.statusPut _ _ (by decide)]
-      exact status_stored (by decide) _) (by decide) next)
+      exact status_stored (by decide) _) next)
 
 /-- The exit after a failure of the second script. The status is set. -/
 theorem leaveFailed (fixed : VerifyFixed p H lib S base start fs R)
     (h : VerifyStage H S base start R mine k u.mem R.exits out cap rows out' cap' rows' [])
     (site : VerifySite fs R (verifyEntry + 1216) u) (r13 : u.regs 13 = out)
-    (r3 : u.regs 3 = out + word (24 * rows.length)) (r12 : u.regs 12 = 0)
+    (r3 : u.regs 3 = out + word (24 * rows.length)) (r12 : (u.regs 12).truncate 8 = 0#8)
     (status : readLE u.mem R.err 4 = code)
     (next : ∀ v, VerifyDone p H S base start fs R mine k 0 code v → Served p lib post v) :
     Served p lib post u := by
@@ -123,9 +123,9 @@ theorem leaveFailed (fixed : VerifyFixed p H lib S base start fs R)
   obtain ⟨-, t, path, pcT, tlsT, ⟨k4, k5, -⟩, t14, t12, t13, t3, same⟩ := lockFailed (f := f)
     (fs := fsU) linked (fixed.frame.room fixed.ses (by decide)) frame h.copyBounds
   exact .code path (verifyExit fixed (same.symm ▸ h1) ⟨pcT, tlsT, path.direction.trans df,
-    k4.trans top, k5.trans frame, t12.trans r12, t13.trans r13, t3.trans r3⟩ t14 (by
+    k4.trans top, k5.trans frame, t12, t13.trans r13, t3.trans r3⟩ t14 (by
       rw [same, fixed.statusPut _ _ (by decide), fixed.statusPut _ _ (by decide)]
-      exact status) (by decide) next)
+      exact status) fun v done => next v { done with value := done.value.trans r12 })
 
 /-- The variables at the common exit. -/
 def leaveCells (R : VerifyCall) (out' : Word) (n' cap' : Nat) : List (Word × Nat × Word) :=
@@ -138,7 +138,6 @@ theorem leaveCommon (fixed : VerifyFixed p H lib S base start fs R)
       rows out' cap' rows' [])
     (site : CloseSite fs R value out (out + word (24 * rows.length)) (verifyEntry + 1088) u)
     (r14 : u.regs 14 = out') (status : readLE u.mem R.err 4 = code)
-    (low : (value.truncate 32).zeroExtend 64 = value)
     (next : ∀ v, VerifyDone p H S base start fs R mine k value code v → Served p lib post v) :
     Served p lib post u := by
   have linked := fixed.linked.work fixed.ses h.work
@@ -154,7 +153,7 @@ theorem leaveCommon (fixed : VerifyFixed p H lib S base start fs R)
   exact .code path (verifyExit fixed (same.symm ▸ h1) ⟨pcT, tlsT, path.direction.trans df,
     k4.trans top, k5.trans frame, t12.trans r12, t13.trans r13, t3.trans r3⟩ t14 (by
       rw [same, fixed.statusPut _ _ (by decide)]
-      exact status) low next)
+      exact status) next)
 
 /-- The variables before the common exit. -/
 def lateCells (R : VerifyCall) : List (Word × Nat × Word) := (176#64, 8, 0) :: R.exits
@@ -198,7 +197,7 @@ private theorem lateFit :
 theorem leaveAccept (fixed : VerifyFixed p H lib S base start fs R)
     (h : VerifyStage H S base start R mine k u.mem (lateCells R) out cap rows out' cap' rows' [])
     (site : VerifySite fs R (verifyEntry + 1035) u) (r0 : u.regs 0 = out)
-    (r2 : u.regs 2 = out + word (24 * rows.length)) (r12 : u.regs 12 = 1)
+    (r2 : u.regs 2 = out + word (24 * rows.length)) (r12 : (u.regs 12).truncate 8 = 1#8)
     (next : ∀ v, VerifyDone p H S base start fs R mine k 1 0 v → Served p lib post v) :
     Served p lib post u := by
   have linked := fixed.linked.work fixed.ses h.work
@@ -212,14 +211,15 @@ theorem leaveAccept (fixed : VerifyFixed p H lib S base start fs R)
     (fs := fsU) linked (fixed.frame.room fixed.ses (by decide)) frame r15 fixed.errSome
     fixed.errOwn h0.copyBounds
   exact .code path (leaveCommon fixed (same.symm ▸ h1) ⟨pcT, tlsT, path.direction.trans df,
-    k4.trans top, k5.trans frame, t12.trans r12, t13.trans r0, t3.trans r2⟩ t14 (by
+    k4.trans top, k5.trans frame, t12, t13.trans r0, t3.trans r2⟩ t14 (by
       rw [same, fixed.statusPut _ _ (by decide), fixed.statusPut _ _ (by decide)]
-      exact status_stored (by decide) _) (by decide) next)
+      exact status_stored (by decide) _) fun v done =>
+        next v { done with value := done.value.trans r12 })
 
 /-- The success exit with the bounds of the stack still to be loaded. -/
 theorem leaveLoad (fixed : VerifyFixed p H lib S base start fs R)
     (h : VerifyStage H S base start R mine k u.mem (lateCells R) out cap rows out' cap' rows' [])
-    (site : VerifySite fs R (verifyEntry + 1021) u) (r12 : u.regs 12 = 1)
+    (site : VerifySite fs R (verifyEntry + 1021) u) (r12 : (u.regs 12).truncate 8 = 1#8)
     (next : ∀ v, VerifyDone p H S base start fs R mine k 1 0 v → Served p lib post v) :
     Served p lib post u := by
   have linked := fixed.linked.work fixed.ses h.work
@@ -231,7 +231,7 @@ theorem leaveLoad (fixed : VerifyFixed p H lib S base start fs R)
   obtain ⟨-, t, path, pcT, tlsT, ⟨k4, k5, k15⟩, t0, t2, t12, same⟩ := acceptLoad (f := f)
     (fs := fsU) linked (fixed.frame.room fixed.ses (by decide)) frame b0 b1
   exact .code path (leaveAccept fixed (same.symm ▸ h) ⟨pcT, tlsT, path.direction.trans df,
-    k4.trans top, k5.trans frame, k15.trans r15⟩ t0 t2 (t12.trans r12) next)
+    k4.trans top, k5.trans frame, k15.trans r15⟩ t0 t2 (lowByte_eq t12 r12) next)
 
 /-- The exit after an unexpected witness. -/
 theorem leaveWitness (fixed : VerifyFixed p H lib S base start fs R)
@@ -253,6 +253,6 @@ theorem leaveWitness (fixed : VerifyFixed p H lib S base start fs R)
   exact .code path (leaveCommon fixed (same.symm ▸ h1) ⟨pcT, tlsT, path.direction.trans df,
     k4.trans top, k5.trans frame, t12, t13.trans r0, t3.trans r2⟩ t14 (by
       rw [same, fixed.statusPut _ _ (by decide), fixed.statusPut _ _ (by decide)]
-      exact status_stored (by decide) _) (by decide) next)
+      exact status_stored (by decide) _) next)
 
 end BtcLean.Impl.ISA.X86.ScriptHash
