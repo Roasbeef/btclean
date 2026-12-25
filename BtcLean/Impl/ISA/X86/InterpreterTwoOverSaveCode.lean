@@ -42,7 +42,7 @@ theorem twoOverFew : FewCode 4179 11041 3 := by
   few_code 3 enterPart enterCode 0
 
 /-- The code finds the fourth element and asks for a block. -/
-theorem twoOverFirst : SaveStart 544#64 4 4 4179 14926 14923 (fun _ _ => True)
+theorem twoOverFirst : SaveStart 544#64 4 4 4179 14926 14923 (fun _ _ _ => True)
     (fun head n g => g 3 = head ∧ g 13 = word n) := by
   save_first 4 3 enterPart enterCode savePart saveCode 0 savePart saveCode 194 544#64
     (fun r head n => put (put r 3 head) 13 (word n))
@@ -75,7 +75,7 @@ theorem twoOverFirstFinish : SaveFinish 544#64 (fun _ => 14982) (fun _ => 15009)
 
 /-- The code finds the third element and asks for a block. -/
 theorem twoOverSecond : SaveStart 576#64 3 3 15009 15141 15138
-    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64)
+    (fun vec _ r => r 0 = vec ∧ r 6 = 12297829382473034411#64)
     (fun head n g => g 3 = head ∧ g 13 = word n) := by
   save_next 3 savePart saveCode 143 nullPart nullCode 0 576#64
     (fun r head n => put (put r 3 head) 13 (word n))

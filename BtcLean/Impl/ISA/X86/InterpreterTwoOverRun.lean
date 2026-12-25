@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 set_option maxRecDepth 65536
 
 /-- The copy of the fourth element. -/
-theorem twoOverSaveLow : SaveSite 544#64 4 4 4179 (fun _ => 15009) (fun _ _ => True)
+theorem twoOverSaveLow : SaveSite 544#64 4 4 4179 (fun _ => 15009) (fun _ _ _ => True)
     (fun vec _ _ _ r => r 0 = vec ∧ r 6 = 12297829382473034411#64)
     (fun _ => True) :=
   SaveSite.of twoOverFirst twoOverFirstGot twoOverFirstHold twoOverFirstBack twoOverFirstFinish
@@ -30,7 +30,7 @@ theorem twoOverSaveLow : SaveSite 544#64 4 4 4179 (fun _ => 15009) (fun _ _ => T
 
 /-- The copy of the third element. -/
 theorem twoOverSaveTop : SaveSite 576#64 3 3 15009 (fun _ => 15218)
-    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64) (fun vec _ _ _ r => r 0 = vec)
+    (fun vec _ r => r 0 = vec ∧ r 6 = 12297829382473034411#64) (fun vec _ _ _ r => r 0 = vec)
     (fun _ => True) :=
   SaveSite.of twoOverSecond twoOverSecondGot twoOverSecondHold twoOverSecondBack
     twoOverSecondFinish (fun _ _ _ _ => rfl)

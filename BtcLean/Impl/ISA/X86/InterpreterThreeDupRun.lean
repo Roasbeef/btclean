@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 set_option maxRecDepth 65536
 
 /-- The copy of the third element. -/
-theorem threeDupSaveLow : SaveSite 448#64 3 3 4097 (fun _ => 18371) (fun _ _ => True)
+theorem threeDupSaveLow : SaveSite 448#64 3 3 4097 (fun _ => 18371) (fun _ _ _ => True)
     (fun vec _ _ _ r => r 0 = vec ∧ r 6 = 12297829382473034411#64)
     (fun _ => True) :=
   SaveSite.of threeDupFirst threeDupFirstGot threeDupFirstHold threeDupFirstBack
@@ -30,14 +30,14 @@ theorem threeDupSaveLow : SaveSite 448#64 3 3 4097 (fun _ => 18371) (fun _ _ => 
 
 /-- The copy of the second element. -/
 theorem threeDupSaveMid : SaveSite 480#64 2 2 18371 (fun _ => 18580)
-    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64) (fun vec _ _ _ r => r 0 = vec)
+    (fun vec _ r => r 0 = vec ∧ r 6 = 12297829382473034411#64) (fun vec _ _ _ r => r 0 = vec)
     (fun _ => True) :=
   SaveSite.of threeDupSecond threeDupSecondGot threeDupSecondHold threeDupSecondBack
     threeDupSecondFinish (fun _ _ _ _ => rfl)
     (fun _ _ _ _ => rfl) (by decide) (by decide)
 
 /-- The copy of the top element. -/
-theorem threeDupSaveTop : SaveSite 512#64 1 1 18580 (fun _ => 18739) (fun vec r => r 0 = vec)
+theorem threeDupSaveTop : SaveSite 512#64 1 1 18580 (fun _ => 18739) (fun vec _ r => r 0 = vec)
     (fun vec _ _ _ r => r 0 = vec)
     (fun _ => True) :=
   SaveSite.of threeDupThird threeDupThirdGot threeDupThirdHold threeDupThirdBack

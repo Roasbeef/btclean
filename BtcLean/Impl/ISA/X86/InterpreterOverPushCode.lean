@@ -61,7 +61,7 @@ theorem overSecond : PushStart 768#64 overReady 20161 20158 20082
       exact ⟨by dsimp only; decide, _, .refl, put r 13 (sp + 768#64), by simp [put_apply, frame],
         by simp [put_apply], ⟨by dsimp only [growEntry]; decide, rfl,
           by rw [linkSlot_eq]; rfl, by rw [linkSlot_eq]; rfl, by same_regs [frame]⟩,
-          by simp [put_apply, frame, a3]⟩
+          by simp [put_apply]⟩
     · have F := F (lt_of_le_of_ne fits some)
       have W := W (lt_of_le_of_ne fits some)
       have W0 : UserSpan p.writable place 16 := by simpa using W.field 0 16 (by decide)
@@ -84,7 +84,7 @@ theorem overSecond : PushStart 768#64 overReady 20161 20158 20082
       exact ⟨by dsimp only; decide, _, .refl, put r 13 (sp + 768#64), by simp [put_apply, frame],
         by simp [put_apply], ⟨by dsimp only [growEntry]; decide, rfl,
           by rw [linkSlot_eq]; rfl, by rw [linkSlot_eq]; rfl, by same_regs [frame]⟩,
-          by simp [put_apply, frame, a3]⟩
+          by simp [put_apply]⟩
     · have F := F (lt_of_le_of_ne fits some)
       have W := W (lt_of_le_of_ne fits some)
       have W0 : UserSpan p.writable place 16 := by simpa using W.field 0 16 (by decide)

@@ -42,7 +42,7 @@ theorem twoDupFew : FewCode 4015 10681 1 := by
   few_code 1 enterPart enterCode 0
 
 /-- The code finds the second element and asks for a block. -/
-theorem twoDupFirst : SaveStart 384#64 2 2 4015 22223 22220 (fun _ _ => True)
+theorem twoDupFirst : SaveStart 384#64 2 2 4015 22223 22220 (fun _ _ _ => True)
     (fun head n g => g 3 = head ∧ g 13 = word n) := by
   save_first 2 1 enterPart enterCode savePart saveCode 0 nullPart nullCode 0 384#64
     (fun r head n => put (put r 3 head) 13 (word n))
@@ -73,7 +73,7 @@ theorem twoDupFirstFinish : SaveFinish 384#64 (fun _ => 22283) (fun _ => 22300) 
   save_finish savePart saveCode 120 twoDupFirstRegs
 
 /-- The code finds the top element and asks for a block. -/
-theorem twoDupSecond : SaveStart 416#64 1 1 22300 22381 22378 (fun vec r => r 0 = vec)
+theorem twoDupSecond : SaveStart 416#64 1 1 22300 22381 22378 (fun vec _ r => r 0 = vec)
     (fun head n g => g 13 = head ∧ g 3 = word n) := by
   save_start 1 savePart saveCode 137 nullPart nullCode 7 416#64
     (fun r head n => put (put r 13 head) 3 (word n))

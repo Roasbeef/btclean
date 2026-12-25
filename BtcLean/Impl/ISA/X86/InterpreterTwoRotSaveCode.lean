@@ -43,7 +43,7 @@ theorem twoRotFew : FewCode 5310 10637 5 := by
   few_code 5 enterPart enterCode 0
 
 /-- The code finds the sixth element and asks for a block. -/
-theorem twoRotFirst : SaveStart 608#64 6 6 5310 20965 20962 (fun _ _ => True)
+theorem twoRotFirst : SaveStart 608#64 6 6 5310 20965 20962 (fun _ _ _ => True)
     (fun head n g => g 3 = head ∧ g 13 = word n) := by
   save_first 6 5 enterPart enterCode savePart saveCode 0 savePart saveCode 197 608#64
     (fun r head n => put (put r 3 head) 13 (word n))
@@ -76,7 +76,7 @@ theorem twoRotFirstFinish : SaveFinish 608#64 (fun _ => 21021) (fun _ => 21048) 
 
 /-- The code finds the fifth element and asks for a block. -/
 theorem twoRotSecond : SaveStart 640#64 5 5 21048 21180 21177
-    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64)
+    (fun vec _ r => r 0 = vec ∧ r 6 = 12297829382473034411#64)
     (fun head n g => g 3 = head ∧ g 13 = word n) := by
   save_next 5 savePart saveCode 146 nullPart nullCode 0 640#64
     (fun r head n => put (put r 3 head) 13 (word n))

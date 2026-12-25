@@ -46,7 +46,7 @@ theorem threeDupFew : FewCode 4097 10992 2 := by
   few_code 2 enterPart enterCode 0
 
 /-- The code finds the third element and asks for a block. -/
-theorem threeDupFirst : SaveStart 448#64 3 3 4097 18288 18285 (fun _ _ => True)
+theorem threeDupFirst : SaveStart 448#64 3 3 4097 18288 18285 (fun _ _ _ => True)
     (fun head n g => g 3 = head ∧ g 13 = word n) := by
   save_first 3 2 enterPart enterCode lowPart lowCode 0 lowPart lowCode 194 448#64
     (fun r head n => put (put r 3 head) 13 (word n))
@@ -80,7 +80,7 @@ theorem threeDupFirstFinish : SaveFinish 448#64 (fun _ => 18344) (fun _ => 18371
 
 /-- The code finds the second element and asks for a block. -/
 theorem threeDupSecond : SaveStart 480#64 2 2 18371 18503 18500
-    (fun vec r => r 0 = vec ∧ r 6 = 12297829382473034411#64)
+    (fun vec _ r => r 0 = vec ∧ r 6 = 12297829382473034411#64)
     (fun head n g => g 3 = head ∧ g 13 = word n) := by
   save_next 2 savePart saveCode 0 nullPart nullCode 0 480#64
     (fun r head n => put (put r 3 head) 13 (word n))
@@ -114,7 +114,7 @@ theorem threeDupSecondFinish : SaveFinish 480#64 (fun _ => 18563)
   save_finish savePart saveCode 192 threeDupSecondRegs
 
 /-- The code finds the top element and asks for a block. -/
-theorem threeDupThird : SaveStart 512#64 1 1 18580 18661 18658 (fun vec r => r 0 = vec)
+theorem threeDupThird : SaveStart 512#64 1 1 18580 18661 18658 (fun vec _ r => r 0 = vec)
     (fun head n g => g 13 = head ∧ g 3 = word n) := by
   save_start 1 savePart saveCode 209 nullPart nullCode 7 512#64
     (fun r head n => put (put r 13 head) 3 (word n))

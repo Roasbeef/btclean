@@ -40,7 +40,7 @@ theorem overFew : FewCode 5858 10067 1 := by
   few_code 1 enterPart enterCode 0
 
 /-- The code finds the second element and asks for a block. -/
-theorem overFirst : SaveStart 768#64 2 2 5858 19960 19957 (fun _ _ => True)
+theorem overFirst : SaveStart 768#64 2 2 5858 19960 19957 (fun _ _ _ => True)
     (fun head n g => g 3 = head ∧ g 13 = word n) := by
   save_first 2 1 enterPart enterCode savePart saveCode 0 savePart saveCode 221 768#64
     (fun r head n => put (put r 3 head) 13 (word n))

@@ -28,11 +28,11 @@ set_option maxRecDepth 65536
 clears the slot of its copy and asks for a block. The stack has `need`
 elements or more. `good` names the registers that hold the address of the
 header and the size. -/
-def SaveStart (slot : Word) (j need start hold got : Nat) (pre : Word → (Nat → Word) → Prop)
+def SaveStart (slot : Word) (j need start hold got : Nat) (pre : Word → Word → (Nat → Word) → Prop)
     (good : Word → Nat → (Nat → Word) → Prop) : Prop :=
   ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp vec out head a : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄
     ⦃n count cap : Nat⦄, Body p m sp vec out (count + j) cap → need ≤ count + j → r 4 = sp →
-    r 5 = sp + 1840#64 → pre vec r → head = out + word (24 * count) → readLE m head 8 = a →
+    r 5 = sp + 1840#64 → pre vec head r → head = out + word (24 * count) → readLE m head 8 = a →
     readLE m (head + 8#64) 8 = a + word n → n ≤ 520 →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 start, r, f, m, fs⟩ (fun u => ∃ g heap,
       g 5 = r 5 ∧ g 12 = r 12 ∧ Changes (spots sp [(56#64, 8), (slot, 24)]) m heap ∧
@@ -72,7 +72,8 @@ def SaveFinish (slot : Word) (done next : Nat → Nat)
 /-- The code from `start` to `next` copies the element that is `j` places below
 the end of the stack to the slot. -/
 def SaveSite (slot : Word) (j need start : Nat) (next : Nat → Nat)
-    (pre : Word → (Nat → Word) → Prop) (after : Word → Word → Word → Nat → (Nat → Word) → Prop)
+    (pre : Word → Word → (Nat → Word) → Prop)
+    (after : Word → Word → Word → Nat → (Nat → Word) → Prop)
     (cell : Word → Prop) : Prop :=
   ∀ ⦃p : Permissions⦄ ⦃H : Heap (Data p)⦄ ⦃lib : Library⦄ ⦃S : Word × Nat⦄ ⦃base init : Memory⦄
     ⦃fs : Word⦄ ⦃E : EvalCall⦄ ⦃mine : List (Word × Nat)⦄ ⦃k n : Nat⦄ ⦃old : Word⦄ ⦃room : Nat⦄
@@ -81,7 +82,8 @@ def SaveSite (slot : Word) (j need start : Nat) (next : Nat → Nat)
     EvalFixed p H lib S base init fs E →
     Loaded H S base init E mine (k + 1) u.mem n old room last out cap (front ++ row :: tail) vs
       [] → tail.length + 1 = j → need ≤ front.length + j → (slot, 24) ∉ vs.map Spare.header →
-    EvalSite fs E (evalEntry + BitVec.ofNat 64 start) u → pre E.vec u.regs →
+    EvalSite fs E (evalEntry + BitVec.ofNat 64 start) u →
+    pre E.vec (out + word (24 * front.length)) u.regs →
     cell (readLE u.mem (E.sp + 180#64) 4) →
     (∀ v t, Loaded H S base init E mine k v.mem n old room last out cap (front ++ row :: tail)
       (⟨slot, t, row.bytes⟩ :: vs) [] →
@@ -90,7 +92,7 @@ def SaveSite (slot : Word) (j need start : Nat) (next : Nat → Nat)
         v.regs → Served p lib post v) → Served p lib post u
 
 variable {slot : Word} {j need start hold got back : Nat} {done next : Nat → Nat}
-  {pre : Word → (Nat → Word) → Prop} {good : Word → Nat → (Nat → Word) → Prop}
+  {pre : Word → Word → (Nat → Word) → Prop} {good : Word → Nat → (Nat → Word) → Prop}
   {after : Word → Word → Word → Nat → (Nat → Word) → Prop} {cell : Word → Prop}
   {g' : (Nat → Word) → Word → Nat → Word → Nat → Word} {cx : Nat → Word → State → Prop}
 

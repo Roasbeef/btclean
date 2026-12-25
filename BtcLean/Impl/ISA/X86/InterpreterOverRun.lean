@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 set_option maxRecDepth 65536
 
 /-- The copy of the second element. -/
-theorem overSave : SaveSite 768#64 2 2 5858 overReady (fun _ _ => True)
+theorem overSave : SaveSite 768#64 2 2 5858 overReady (fun _ _ _ => True)
     (fun vec place stop n r => r 3 = place ∧ r 14 = word n ∧
       if n = 0 then r 0 = 0 ∧ r 2 = stop else r 0 = vec) (fun _ => True) :=
   SaveSite.of overFirst overFirstGot overFirstHold overFirstBack overFirstFinish

@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.X86.InterpreterShift
 
   Checked claims:
   * `Loaded.move`: one step of the loop keeps a valid state.
+  * `headerBytes`: the size of some headers from their number.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -50,6 +51,12 @@ def MoveBack (back skip : Nat) : Prop :=
     r 4 = sp → (∀ j ∈ calleeSaved, r j = g j) →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 back, r, f, m, fs⟩ (fun t =>
       Reached fs sp g skip m t ∧ t.regs 16 = 0#64 ∧ t.regs 17 = 0#64)
+
+/-- The size of some headers in bytes, as the code computes it. -/
+theorem headerBytes (n : Nat) : (word n + word n <<< 1) <<< 3 = word (24 * n) := by
+  apply BitVec.eq_of_toNat_eq
+  simp [word, Nat.shiftLeft_eq]
+  omega
 
 /-- A store to a field of the second object. -/
 theorem secondStore {w k : Nat} {a q v : Word} {m heap : Memory} {x : Word × Nat}
