@@ -199,9 +199,9 @@ theorem policyError {k : Nat × Nat} (code : Linked p I start (verify, btcdRV64V
   simp only [policyPlaces, List.mem_cons, List.not_mem_nil, or_false] at place
   rcases place with rfl | rfl <;>
   · dsimp only [word]
-    error_step h seat text ex code 360
-    error_step h seat text ex code 368
-    error_step h seat text ex code 376
+    rv_error_step h seat text ex code 360
+    rv_error_step h seat text ex code 368
+    rv_error_step h seat text ex code 376
     rv_window text ex
     exact ⟨_, .refl, ⟨by dsimp only; decide, h.stack, h.thread, seat⟩, by change _ + _ = _; decide,
       by change _ + _ = _; decide, congrArg (· + word 360) h.stack⟩

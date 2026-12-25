@@ -38,7 +38,7 @@ variable {p : Permissions} {m : Memory} {E : EvalCall} {out head : Word}
 
 /-- OP_NIP finds fewer than two elements. -/
 theorem nipFew : FewCode 4464 1 := by
-  few_code 1 nipSlice nipCode nipFailSlice nipFailCode 2794248
+  rv_few_code 1 nipSlice nipCode nipFailSlice nipFailCode 2794248
 
 /-- OP_NIP moves the top header down. -/
 theorem nipMove {a0 b0 b1 b2 : Word} {c : Nat} (b : Body p m E out (count + 2) cap)

@@ -344,6 +344,6 @@ theorem overFree : FreeEnter OverFreeing 3884 5956 672#64 [(20, third)] := by
 
 /-- The jump to the count of the elements. -/
 theorem overFreed : FreeBack 5956 3884 [(20, third)] := by
-  free_back fullSlice fullCode 38
+  rv_free_back fullSlice fullCode 38
 
 end BtcLean.Impl.ISA.RV64.CoreEval

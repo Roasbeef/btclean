@@ -50,7 +50,7 @@ private theorem cTaken : ∀ p, TakenCode p (evalEntry + 9770#64) := by
 private theorem cHold : PushHold 9770 9816 13634 480#64 128#64 [(20, third)]
     (fun place a n => [(8, a), (25, word n), (26, place), (20, third)])
     (fun place a n b => [(15, b), (14, 1#64), (8, a), (25, word n), (26, place), (20, third)]) := by
-  push_hold pushSlice pushCode 62 1 2
+  rv_push_hold pushSlice pushCode 62 1 2
 
 private theorem cFew : PushFew 13634 480#64
     (fun place a n b => [(15, b), (14, 1#64), (8, a), (25, word n), (26, place), (20, third)])

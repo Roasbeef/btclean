@@ -58,7 +58,7 @@ private def bSmallSlice : Slice := ⟨12922, bSmallCode, by decide +kernel, _, b
 
 /-- OP_2OVER finds too few elements. -/
 theorem twoOverFew : FewCode 4902 3 := by
-  few_code 3 beginSlice beginCode failSlice failCode 2793810
+  rv_few_code 3 beginSlice beginCode failSlice failCode 2793810
 
 /-- OP_2OVER finds the address of the first element that it copies. -/
 theorem twoOverStart : CopyStart 4902 8164 4 := by
@@ -73,7 +73,7 @@ private theorem aTaken : ∀ p, TakenCode p (evalEntry + 8204#64) := by
 private theorem aHold : SaveHold 8204 8250 12658 25 504#64 [(20, third)]
     (fun n => [(25, word n), (20, third)])
     (fun a n b => [(15, b), (11, a), (14, 1#64), (25, word n), (20, third)]) := by
-  save_hold bodySlice bodyCode 48 2 2
+  rv_save_hold bodySlice bodyCode 48 2 2
 
 private theorem aByte : ByteSite 12658 8252
     (fun a n b => [(15, b), (11, a), (14, 1#64), (25, word n), (20, third)])
@@ -106,7 +106,7 @@ private theorem bTaken : ∀ p, TakenCode p (evalEntry + 8932#64) := by
 private theorem bHold : SaveHold 8932 8976 12922 25 528#64 [(20, third)]
     (fun n => [(8, word n), (20, third)])
     (fun a n b => [(15, b), (11, a), (14, 1#64), (8, word n), (20, third)]) := by
-  save_hold nextSlice nextCode 50 2 2
+  rv_save_hold nextSlice nextCode 50 2 2
 
 private theorem bByte : ByteSite 12922 8978
     (fun a n b => [(15, b), (11, a), (14, 1#64), (8, word n), (20, third)])

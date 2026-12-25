@@ -58,7 +58,7 @@ private theorem ifDupFree : FreeEnter Releasing 460 2916 600#64 [] := by
       by decide, rfl, rfl, rfl⟩
 
 private theorem ifDupFreed : FreeBack 2916 460 [] := by
-  free_back freeSlice freeCode 28
+  rv_free_back freeSlice freeCode 28
 
 /-- After the push the code reads the header of the copy again. -/
 private theorem ifDupReload {p : Permissions} {E : EvalCall} {ptr : Word} {len : Nat}

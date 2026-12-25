@@ -182,7 +182,7 @@ theorem frameStoreTwo {k : Nat} {v : Word} {heap : Memory} {x y : Word × Nat}
 
 /-- Stores to one object, to the end pointer of the stack and to the frame
 change nothing else. -/
-macro "rv_moves" : tactic => `(tactic| (
+macro (name := rvMoves) "rv_moves" : tactic => `(tactic| (
   try dsimp only
   repeat first
     | with_reducible exact Changes.refl

@@ -62,7 +62,7 @@ private theorem aTaken : ∀ p, TakenCode p (evalEntry + 10150#64) := by
 private theorem aHold : PushHold 10150 10196 13398 552#64 120#64 [(20, third)]
     (fun place _ n => [(8, word n), (26, place), (20, third)])
     (fun place a n b => [(15, b), (11, a), (14, 1#64), (8, word n), (26, place), (20, third)]) := by
-  push_hold pushSlice pushCode 58 1 2
+  rv_push_hold pushSlice pushCode 58 1 2
 
 private theorem aByte (place : Word) : ByteSite 13398 10198
     (fun a n b => [(15, b), (11, a), (14, 1#64), (8, word n), (26, place), (20, third)])
@@ -103,7 +103,7 @@ private theorem bTaken : ∀ p, TakenCode p (evalEntry + 10270#64) := by
 private theorem bHold : PushHold 10270 10320 13464 576#64 120#64 [(20, third)]
     (fun place a n => [(8, a), (25, word n), (26, place), (20, third)])
     (fun place a n b => [(15, b), (14, 1#64), (8, a), (25, word n), (26, place), (20, third)]) := by
-  push_hold pushSlice pushCode 178 1 2
+  rv_push_hold pushSlice pushCode 178 1 2
 
 private theorem bFew : PushFew 13464 576#64
     (fun place a n b => [(15, b), (14, 1#64), (8, a), (25, word n), (26, place), (20, third)])

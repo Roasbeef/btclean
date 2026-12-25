@@ -39,7 +39,7 @@ private theorem firstRound (ex : TextAccess p growEntry coreRV64StackCopy.size) 
   obtain ⟨s0, s8, s16⟩ := rowFields read evenSrc
   obtain ⟨w0, w8, w16⟩ := rowFields write evenDest
   rv_steps 4 linked ex w0 [r15, r14, r22]
-  round_done src (g 22) [r2, r3, r4, r8, r9, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27]
+  rv_round_done src (g 22) [r2, r3, r4, r8, r9, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27]
 
 /-- One round of the second loop. -/
 private theorem secondRound (ex : TextAccess p growEntry coreRV64StackCopy.size) :
@@ -52,7 +52,7 @@ private theorem secondRound (ex : TextAccess p growEntry coreRV64StackCopy.size)
   obtain ⟨s0, s8, s16⟩ := rowFields read evenSrc
   obtain ⟨w0, w8, w16⟩ := rowFields write evenDest
   rv_steps 4 linked ex w0 [r15, r14, r8]
-  round_done src (g 8) [r2, r3, r4, r8, r9, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27]
+  rv_round_done src (g 8) [r2, r3, r4, r8, r9, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27]
 
 /-- The registers between the loops. -/
 def middleStored (g : Nat → Word) (out vec cell item : Word) (i n len : Nat) (array a : Word) :

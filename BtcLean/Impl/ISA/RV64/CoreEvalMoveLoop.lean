@@ -107,7 +107,8 @@ theorem moveAll {heap : Memory} {regs : Nat → Word} {i : Nat}
 termination_by count - i
 
 /-- Finish one round after its stores. -/
-macro "round_done " src:ident stop:term:max "[" facts:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
+macro "rv_round_done " src:ident stop:term:max "[" facts:Lean.Parser.Tactic.simpLemma,* "]" :
+    tactic =>
   `(tactic| (
   refine ⟨_, .refl, ?_, ⟨by simp [CoreSha.saved, Btcd.RiscV.put_apply, $facts,*],
     by simp [Btcd.RiscV.put_apply], by simp [Btcd.RiscV.put_apply]⟩, rfl⟩

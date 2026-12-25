@@ -179,9 +179,9 @@ theorem raise (code : Linked p I start opText) {k : Nat × Nat}
   simp only [List.mem_cons, List.not_mem_nil, or_false] at place
   rcases place with rfl | rfl | rfl <;>
   · dsimp only [word]
-    error_step h seat text ex code 1024
-    error_step h seat text ex code 1032
-    error_step h seat text ex code 1040
+    rv_error_step h seat text ex code 1024
+    rv_error_step h seat text ex code 1032
+    rv_error_step h seat text ex code 1040
     rv_window text ex
     simp only [h.stack]
     exact ⟨_, .refl, ⟨by change _ + _ = _; decide, h.stack, h.thread, seat⟩,

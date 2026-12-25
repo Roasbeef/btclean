@@ -112,7 +112,7 @@ private theorem tuckTaken : ∀ p, TakenCode p (evalEntry + 3578#64) := by
 
 private theorem tuckHold : SaveHold 3578 3622 12704 20 720#64 []
     (fun n => [(8, word n)]) (fun a n b => [(15, b), (11, a), (14, 1#64), (8, word n)]) := by
-  save_hold bodySlice bodyCode 52 2 2
+  rv_save_hold bodySlice bodyCode 52 2 2
 
 private theorem tuckByte : ByteSite 12704 3624
     (fun a n b => [(15, b), (11, a), (14, 1#64), (8, word n)])

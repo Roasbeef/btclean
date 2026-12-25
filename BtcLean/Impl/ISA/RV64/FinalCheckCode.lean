@@ -28,7 +28,7 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word} {sp vm ra final : Wor
 set_option hygiene false in
 /-- Decode a stretch of CheckErrorCondition. The numbers are its start and its
 length. -/
-macro "check_piece " start:num len:num : tactic => `(tactic| (
+macro "final_piece " start:num len:num : tactic => `(tactic| (
   refine region_enter (isa_region btcdRV64CheckErrorCondition $start $len).property image
     run (by decide) rfl fun site eq mapped ex => ?_
   rv_block mapped $len))
@@ -59,7 +59,7 @@ theorem opened (image : Mapped btcdRV64CheckErrorConditionBase btcdRV64CheckErro
         t.mem = puts m sp [(0, 8, r 1), (0, 8, r 1)]) := by
   rw [show btcdRV64CheckErrorConditionBase = btcdRV64CheckErrorConditionBase + BitVec.ofNat 64 0
     from rfl]
-  check_piece 0 36
+  final_piece 0 36
   refine ⟨guard, ?_⟩
   rw [stack, ite_eq_left (by exact decide_eq_true room)]
   rv_block mapped
@@ -83,7 +83,7 @@ theorem allows (image : Mapped btcdRV64CheckErrorConditionBase btcdRV64CheckErro
       DataAccess p.readable (vm + o) 8 := Spend.rvSlot read lined fits (by decide) even
   have flags : DataAccess p.readable vm 4 :=
     ⟨by have := vm.isLt; omega, by simpa using read.field 0 4 (by decide)⟩
-  check_piece 36 228
+  final_piece 36 228
   simp only [self]
   refine ⟨slot _ (by decide) (by decide), ?_⟩
   have over : ¬(word i).toInt < (word k).toInt := by
@@ -246,7 +246,7 @@ theorem crowded_old : Fills 36 148 fun r m p => Crowds n r m p ∧
   have over : ¬(word i).toInt < (word k).toInt := by
     rw [Loop.Checks.signed (by omega), Loop.Checks.signed (by omega)]
     omega
-  check_piece 36 112
+  final_piece 36 112
   refine ⟨slot _ (by decide) (by decide), ?_⟩
   rw [tap, ite_eq_left (by decide)]
   rv_block mapped 112
@@ -287,7 +287,7 @@ theorem crowded_tap : Fills 36 246 fun r m p => Crowds n r m p ∧
   have over : ¬(word i).toInt < (word k).toInt := by
     rw [Loop.Checks.signed (by omega), Loop.Checks.signed (by omega)]
     omega
-  check_piece 36 210
+  final_piece 36 210
   refine ⟨slot _ (by decide) (by decide), ?_⟩
   rw [ite_eq_right (by simpa using tap)]
   rv_block mapped 210
@@ -326,7 +326,7 @@ theorem crowded_tap : Fills 36 246 fun r m p => Crowds n r m p ∧
 theorem empty : Fills 264 404 fun r m p =>
     readLE m (r 10 + 296) 8 = 0 ∧ DataAccess p.readable (r 10 + 296) 8 := by
   intro p r m f image run stack write align ⟨zero, access⟩
-  check_piece 264 140
+  final_piece 264 140
   refine ⟨access, ?_⟩
   rw [zero, ite_eq_left (by decide)]
   rv_block mapped 140
@@ -342,7 +342,7 @@ theorem asks (image : Mapped btcdRV64CheckErrorConditionBase btcdRV64CheckErrorC
     CheckedArrives p ⟨btcdRV64CheckErrorConditionBase + 264, r, m⟩ fun t =>
       t.pc = btcdRV64PopBoolBase ∧ t.regs 1 = btcdRV64CheckErrorConditionBase + 282 ∧
         t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = vm + 288 ∧ t.mem = m := by
-  check_piece 264 18
+  final_piece 264 18
   simp only [self, depth]
   refine ⟨access, ?_⟩
   rw [Loop.Stepping.narrow few, ite_eq_right (by
@@ -356,7 +356,7 @@ theorem asks (image : Mapped btcdRV64CheckErrorConditionBase btcdRV64CheckErrorC
 /-- A false value is an error. -/
 theorem refuses : Fills 282 340 fun r _ _ => r 11 = 0 ∧ r 10 = 0 := by
   intro p r m f image run stack write align ⟨fine, no⟩
-  check_piece 282 58
+  final_piece 282 58
   rw [fine, ite_eq_right (by decide)]
   rv_block mapped 58
   rw [no, ite_eq_left (by decide)]
@@ -373,7 +373,7 @@ theorem accepts (image : Mapped btcdRV64CheckErrorConditionBase btcdRV64CheckErr
     CheckedArrives p ⟨btcdRV64CheckErrorConditionBase + 282, r, m⟩ fun t =>
       t.pc = ra &&& ~~~1 ∧ t.regs 2 = sp + 48 ∧ t.regs 27 = r 27 ∧ t.regs 10 = 0 ∧
         t.regs 11 = 0 ∧ t.mem = m := by
-  check_piece 282 24
+  final_piece 282 24
   rw [fine, ite_eq_right (by decide)]
   rv_block mapped 24
   rw [yes, ite_eq_right (by decide)]
@@ -390,19 +390,19 @@ theorem fails {off : Nat} (one : off = 148 ∨ off = 246 ∨ off = 340 ∨ off =
       t.pc = ra &&& ~~~1 ∧ t.regs 2 = sp + 48 ∧ t.regs 27 = r 27 ∧
         t.regs 10 = btcdRV64ErrorITabBase ∧ t.mem = m := by
   rcases one with rfl | rfl | rfl | rfl
-  · check_piece 148 18
+  · final_piece 148 18
     rw [stack, link]
     subst eq
     exact ⟨read, rfl, rfl, trivial, rfl, trivial⟩
-  · check_piece 246 18
+  · final_piece 246 18
     rw [stack, link]
     subst eq
     exact ⟨read, rfl, rfl, trivial, rfl, trivial⟩
-  · check_piece 340 18
+  · final_piece 340 18
     rw [stack, link]
     subst eq
     exact ⟨read, rfl, rfl, trivial, rfl, trivial⟩
-  · check_piece 404 18
+  · final_piece 404 18
     rw [stack, link]
     subst eq
     exact ⟨read, rfl, rfl, trivial, rfl, trivial⟩

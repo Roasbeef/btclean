@@ -113,12 +113,12 @@ theorem data_live {base : Word} {image : Array (BitVec 8)}
 end
 
 /-- Find an entry in a list. -/
-macro "pick_entry" : tactic => `(tactic|
+macro (name := pickEntry) "pick_entry" : tactic => `(tactic|
   with_reducible repeat (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
 
 set_option hygiene false in
 /-- Find a range in the lists of the memory. -/
-macro "pick_image" : tactic => `(tactic| first
+macro (name := pickImage) "pick_image" : tactic => `(tactic| first
   | (apply List.mem_append_right; delta code; pick_entry; done)
   | (apply List.mem_append_right; delta data; pick_entry; done)
   | (apply List.mem_append_left

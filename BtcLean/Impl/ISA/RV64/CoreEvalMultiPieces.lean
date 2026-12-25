@@ -213,7 +213,7 @@ theorem apartSlot {sp b : Word} {j : Nat}
   rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq, inStack] at this
 
 /-- Show that a written chain of stack stores changes only the listed slots. -/
-macro "slot_changes" : tactic => `(tactic| repeat first
+macro (name := slotChanges) "slot_changes" : tactic => `(tactic| repeat first
   | with_reducible exact Changes.refl
   | with_reducible refine X86.StackReads.spot ?_ _ (by decide)
   | with_reducible refine X86.StackReads.spotTop ?_ (by decide))

@@ -118,7 +118,7 @@ macro "free_read " part:ident code:ident off:num none:num some:num : tactic => `
       by decide, rfl, rfl, rfl⟩))
 
 /-- The jump after a release. -/
-macro "free_back " part:ident code:ident off:num : tactic => `(tactic| (
+macro "rv_free_back " part:ident code:ident off:num : tactic => `(tactic| (
   intro p E r m linked hold regs
   simp only [Regs, List.forall_mem_cons] at regs
   refine enterSlice $part $code $off linked rfl (by decide) fun code ex => ?_

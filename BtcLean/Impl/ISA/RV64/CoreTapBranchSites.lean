@@ -51,7 +51,7 @@ theorem seedSite (h : Point routine sp m rs (early r sp cell) 40#64 t)
       u.mem = seeded t.mem sp 32#64 tagged ∧ u.regs 1 = here + 130#64 ∧ u.regs 2 = sp ∧
       (∀ j ∈ saved, u.regs j = live r sp cell j) ∧ u.regs 10 = r 11 ∧ u.regs 11 = r 13 ∧
       u.regs 12 = 32#64) := by
-  tap_open h env t here coreRV64ComputeTapbranchHash as q mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapbranchHash as q mem top kept change code ex
   replace args : q 10 = r 10 ∧ q 11 = r 11 ∧ q 12 = r 12 ∧ q 13 = r 13 := args
   obtain ⟨a0, a1, a2, a3⟩ := args
   have r19 : q 19 = sp + 32#64 := kept 19 (by decide)
@@ -92,7 +92,7 @@ theorem orderSite (h : Point routine sp m rs g 130#64 t) (env : Env routine p sp
           u.regs 12 = 32#64
       else Call routine .write sp g t.mem (sp + 32#64) 150#64 u ∧ u.regs 11 = g 21 ∧
           u.regs 12 = 32#64) := by
-  tap_open h env t here coreRV64ComputeTapbranchHash as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapbranchHash as r mem top kept change code ex
   replace wide : ((r 10).truncate 32).signExtend 64 = r 10 := wide
   have r19 : r 19 = sp + 32#64 := (kept 19 (by decide)).trans ctx
   have r8 : r 8 = 32#64 := (kept 8 (by decide)).trans one
@@ -130,7 +130,7 @@ theorem secondSite (less : Bool)
     CheckedArrives p t (fun u =>
       Call routine .write sp g t.mem (sp + 32#64) (if less then 238#64 else 160#64) u ∧
         u.regs 11 = (if less then g 21 else g 20) ∧ u.regs 12 = 32#64) := by
-  tap_open h env t here coreRV64ComputeTapbranchHash as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapbranchHash as r mem top kept change code ex
   have r19 : r 19 = sp + 32#64 := (kept 19 (by decide)).trans ctx
   have r8 : r 8 = 32#64 := (kept 8 (by decide)).trans one
   have r9 : r 9 = 32#64 := (kept 9 (by decide)).trans two
@@ -146,7 +146,7 @@ theorem secondSite (less : Bool)
 /-- Both orders continue at the same block. -/
 theorem jumpSite (h : Point routine sp m rs g 238#64 t) (env : Env routine p sp t.mem) :
     CheckedArrives p t (fun u => Point routine sp m rs g 160#64 u ∧ u.mem = t.mem) := by
-  tap_open h env t here coreRV64ComputeTapbranchHash as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapbranchHash as r mem top kept change code ex
   rv_window code ex
   exact ⟨_, .refl, ⟨rfl, top, by rv_saved kept, change⟩, rfl⟩
 
@@ -155,7 +155,7 @@ theorem fillSite (h : Point routine sp m rs g 160#64 t) (env : Env routine p sp 
     (to_ : g 18 = dst) :
     CheckedArrives p t (fun u => Call routine .fill sp g t.mem dst 176#64 u ∧
       u.regs 12 = 32#64) := by
-  tap_open h env t here coreRV64ComputeTapbranchHash as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapbranchHash as r mem top kept change code ex
   have r18 : r 18 = dst := (kept 18 (by decide)).trans to_
   rv_window code ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, top, rfl, r18, by rv_saved kept⟩, rfl⟩
@@ -165,7 +165,7 @@ theorem finalSite (h : Point routine sp m rs g 176#64 t) (env : Env routine p sp
     (ctx : g 19 = sp + 32#64) (to_ : g 18 = dst) :
     CheckedArrives p t (fun u => Call routine .finalize sp g t.mem (sp + 32#64) 184#64 u ∧
       u.regs 11 = dst) := by
-  tap_open h env t here coreRV64ComputeTapbranchHash as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapbranchHash as r mem top kept change code ex
   have r19 : r 19 = sp + 32#64 := (kept 19 (by decide)).trans ctx
   have r18 : r 18 = dst := (kept 18 (by decide)).trans to_
   rv_window code ex
@@ -176,7 +176,7 @@ private theorem check (h : Point routine sp m rs g 184#64 t) (env : Env routine 
     (own : readLE t.mem (sp + 136#64) 8 = guard) (global : g 22 = cell)
     (live : DataAccess p.readable cell 8) (same : readLE t.mem cell 8 = guard) :
     CheckedArrives p t (fun u => Point routine sp m rs g 196#64 u ∧ u.mem = t.mem) := by
-  tap_open h env t here coreRV64ComputeTapbranchHash as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapbranchHash as r mem top kept change code ex
   replace own : readLE mem (sp + 136) 8 = guard := own
   have r22 : r 22 = cell := (kept 22 (by decide)).trans global
   rv_window code ex
@@ -191,7 +191,7 @@ private theorem leave (h : Point routine sp m rs g 196#64 t) (env : Env routine 
     (rest : ∀ j ∈ saved, j ∉ table.map Prod.snd → g j = r j) :
     Returns p t (fun u => u.pc = r 1 ∧ u.mem = t.mem ∧ u.regs 2 = sp + 208#64 ∧
       u.regs 10 = dst ∧ ∀ j ∈ saved, u.regs j = r j) := by
-  tap_open h env t here coreRV64ComputeTapbranchHash as q mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapbranchHash as q mem top kept change code ex
   have exec : Need (some p) (fun p => TextAccess p here coreRV64ComputeTapbranchHash.size) :=
     Need.some.mpr ex
   change RunToRetC (some p) _ _

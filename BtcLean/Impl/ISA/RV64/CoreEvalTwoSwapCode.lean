@@ -37,7 +37,7 @@ variable {p : Permissions} {m : Memory} {E : EvalCall} {out head : Word}
 
 /-- OP_2SWAP finds too few elements. -/
 theorem twoSwapFew : FewCode 2920 3 := by
-  few_code 3 twoSwapSlice twoSwapCode twoSwapFailSlice twoSwapFailCode 2795792
+  rv_few_code 3 twoSwapSlice twoSwapCode twoSwapFailSlice twoSwapFailCode 2795792
 
 /-- OP_2SWAP exchanges the top two pairs of headers. -/
 theorem twoSwapMove {a0 a1 a2 b0 b1 b2 c0 c1 c2 d0 d1 d2 : Word}
