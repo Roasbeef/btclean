@@ -77,7 +77,8 @@ private theorem prologue {sp : Word}
   · simp
   · simp [put_apply, two, five, six]
 
-private theorem lookup_quiet {known : Known} (still : quiet known = true) {k : Nat}
+/-- The switch left no constant in this register. -/
+theorem lookup_quiet {known : Known} (still : quiet known = true) {k : Nat}
     (far : k < 5 ∨ 8 < k) : known.lookup k = none := by
   rw [List.lookup_eq_none_iff]
   intro e mem
@@ -92,14 +93,25 @@ theorem settled_quiet (one : op ≠ 97) (two : op ≠ 105) {k : Nat} (far : k < 
   have still := ((landing_quiet op).resolve_left one).resolve_left two
   rw [settled, lookup_quiet still far, Option.getD_none]
 
-private theorem landing_stack (op : UInt8) : (landing op).2.lookup 2 = none := by
-  by_cases one : op = 97
-  · subst one
-    decide +kernel
-  by_cases two : op = 105
-  · subst two
-    decide +kernel
-  exact lookup_quiet (((landing_quiet op).resolve_left one).resolve_left two) (.inl (by decide))
+private theorem landing_far (op : UInt8) {k : Nat} (far : k < 5 ∨ 12 < k) :
+    (landing op).2.lookup k = none := by
+  have most : ∀ e ∈ (landing op).2, 5 ≤ e.1 ∧ e.1 ≤ 12 := by
+    rcases landing_quiet op with rfl | rfl | still
+    · decide +kernel
+    · decide +kernel
+    · intro e mem
+      have := List.all_eq_true.mp still e mem
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at this
+      omega
+  rw [List.lookup_eq_none_iff]
+  intro e mem
+  have := most e mem
+  simp only [bne_iff_ne]
+  omega
+
+/-- The switch never changes the stack pointer or the goroutine register. -/
+theorem settled_far {k : Nat} (far : k < 5 ∨ 12 < k) : settled op r k = r k := by
+  rw [settled, landing_far op far, Option.getD_none]
 
 /-- The dispatcher stores to its frame and to its argument slots. -/
 theorem saved_writes (sp link data : Word) :
@@ -167,7 +179,7 @@ theorem dispatch_start (f : GoFrame p H a g I m m) (deep : 104 ≤ a.depth) (top
     rw [pc2, ← landing_leaf]
     rfl
   refine ⟨t, path.trans more, at_, ?_, fun k two => ?_, mem2⟩
-  · have := agree.2 2 (landing_stack op)
+  · have := agree.2 2 (landing_far op (.inl (by decide)))
     rw [this]
     rfl
   · rw [settled]
