@@ -49,7 +49,7 @@ structure AtStack {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (base 
   /-- The payload is short. -/
   short : data.length ≤ 520
   /-- The stack passed the last size check. -/
-  few : rows.length ≤ 1000
+  few : rows.length ≤ 1100
   /-- The opcode count passed its check. -/
   counted : s.opCount ≤ 201
   /-- The registers that hold for the whole loop. -/
@@ -111,18 +111,19 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {stack : List (List UInt8)} {post : State → Prop} {data : List UInt8} {next : Nat} {u : State}
 
 /-- The loop passes the state on to a proof about the main stack and takes
-the new state back. -/
-private theorem from_stack (plain : ¬Special (Opcode.ofByte op))
+the new state back. The proof may use a fact `known` about the result. -/
+theorem from_stack {known : Except ScriptError ExecState → Prop}
+    (plain : ¬Special (Opcode.ofByte op))
     (unsigned : Spend.Signing (Opcode.ofByte op) → c.sigVersion.isPreTapscript = true)
     (around : EvalAround p H lib S base start cell E table tx cache ctx c encode pair)
     (at_ : AtHandler H S base start E mine (k + cost) op data next s L u)
     (runs : ∀ {start : Memory} {E : EvalCall} {mine : List (Word × Nat)},
       EvalAround p H lib S base start cell E table tx cache ctx c encode pair →
       AtStack H S base start E mine (k + cost) op L.old L.room data L.out L.cap L.rows s u →
-      Script.Interpreter.execute c data next (Opcode.ofByte op) s ≠ .error .invalidNumber →
+      known (Script.Interpreter.execute c data next (Opcode.ofByte op) s) →
       StackHandled p H lib post S base start E mine k
         (Script.Interpreter.execute c data next (Opcode.ofByte op) s) → Served p lib post u)
-    (numbers : Spend.handle c op data next s ≠ .error .invalidNumber)
+    (fact : known (Spend.handle c op data next s))
     (done : Handled p H lib post S base start E mine k (Spend.handle c op data next s)) :
     Served p lib post u := by
   have live : s.conditions.all id = true := by
@@ -144,7 +145,7 @@ private theorem from_stack (plain : ¬Special (Opcode.ofByte op))
     (around.owning (between.stage.fixed fixed.during))
     ⟨between.stage.restart, items, EvalCall.during_closed (E := E) (L := L) live, live, rfl,
       between.within, at_.short, by omega, at_.counted, ⟨at_.site.1, at_.site.2⟩, at_.code,
-      at_.copy, at_.one, at_.opcode⟩ (handled ▸ numbers) ?_
+      at_.copy, at_.one, at_.opcode⟩ (handled ▸ fact) ?_
   rw [handled] at done
   cases result : Script.Interpreter.execute c L.last next (Opcode.ofByte op) s with
   | ok s' =>
@@ -171,14 +172,16 @@ theorem StackRuns.opcode (plain : ¬Special (Opcode.ofByte op)) (runs : StackRun
     (unsigned : ¬Spend.Signing (Opcode.ofByte op) := by exact id) : OpcodeRuns cost op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k data next s L u post
     around at_ numbers done
-  exact from_stack plain (absurd · unsigned) around at_ runs numbers done
+  exact from_stack (known := (· ≠ .error .invalidNumber)) plain (absurd · unsigned) around at_ runs
+    numbers done
 
 /-- The same for an opcode with an ECDSA check. -/
 theorem EcdsaStackRuns.opcode (plain : ¬Special (Opcode.ofByte op))
     (runs : EcdsaStackRuns cost op) : EcdsaRuns cost op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine old around k data next s L
     u post at_ numbers done
-  exact from_stack plain (fun _ => old) around at_ (runs old) numbers done
+  exact from_stack (known := (· ≠ .error .invalidNumber)) plain (fun _ => old) around at_
+    (runs old) numbers done
 
 /-- A proof for every version holds before tapscript. -/
 theorem StackRuns.ecdsa (runs : StackRuns cost op) : EcdsaStackRuns cost op :=

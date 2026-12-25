@@ -36,7 +36,7 @@ variable {p : Permissions} {m : Memory} {vec out head a : Word}
 theorem withinPopHigh (linked : Linked p m) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (writeVec : Span p.writable vec 24) (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
@@ -81,7 +81,7 @@ theorem withinHighAgain (linked : Linked p m) (vecAt : r 9 = vec) (read : Span p
 theorem withinPopLow (linked : Linked p m) (vecAt : r 9 = vec)
     (writeVec : Span p.writable vec 24) (even : vec.toNat % 8 = 0) (r13 : r 13 = out)
     (r14 : r 14 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
@@ -123,7 +123,7 @@ theorem withinLowAgain (linked : Linked p m) (vecAt : r 9 = vec) (read : Span p.
 theorem withinPopValue (linked : Linked p m) (vecAt : r 9 = vec)
     (writeVec : Span p.writable vec 24) (even : vec.toNat % 8 = 0) (r13 : r 13 = out)
     (r15 : r 15 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :

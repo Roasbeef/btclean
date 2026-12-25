@@ -31,7 +31,7 @@ structure StackVector (m : Memory) (vec out : Word) (cap : Nat) (rows : List Sta
   /-- The headers fit in the outer block. -/
   fits : rows.length ≤ cap
   /-- The outer block is not larger than one request. -/
-  small : cap ≤ 2048
+  small : cap ≤ 2304
   /-- Only a stack without an outer block has a null pointer. -/
   null : cap = 0 ↔ out = 0
   /-- Every element. -/
@@ -150,7 +150,7 @@ theorem StackVector.keeps (h : StackVector m vec out cap rows) (keep : H.Keeps r
 theorem StackVector.snoc (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = out + word (24 * (rows.length + 1)))
     (stop : readLE m (vec + 16#64) 8 = out + word (24 * cap)) (fits : rows.length < cap)
-    (small : cap ≤ 2048) (null : out ≠ 0)
+    (small : cap ≤ 2304) (null : out ≠ 0)
     (old : ∀ i (lt : i < rows.length), rows[i].At m (out + word (24 * i)))
     (new : row.At m (out + word (24 * rows.length))) :
     StackVector m vec out cap (rows ++ [row]) := by

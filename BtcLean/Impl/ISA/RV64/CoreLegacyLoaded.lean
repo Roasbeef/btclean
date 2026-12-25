@@ -32,7 +32,7 @@ theorem served_legacy (functions : Outside permissions H lib encode pair)
     (faithful : Faithful encode pair)
     (held : Reserved H (witnessCaller flags i tx input coin).mem)
     (room : H.room (witnessCaller flags i tx input coin).mem
-      (0 + legacyRequests 402 input.scriptSig.code.val coin.output.scriptPubKey.code.val))
+      (0 + legacyRequests input.scriptSig.code.val coin.output.scriptPubKey.code.val))
     (spent : LoadedInput coins i tx input coin)
     (legacy : LegacySpend flags coins i tx input coin) :
     Served permissions lib (Judged flags coins i tx input coin)

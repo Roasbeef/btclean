@@ -1,6 +1,9 @@
 import BtcLean.Impl.ISA.Cells
 import BtcLean.Impl.ISA.HeapTrail
 import BtcLean.Impl.ISA.X86.CheckSigVectorStorage
+import BtcLean.Impl.ISA.X86.FrameFixed
+import BtcLean.Impl.ISA.X86.FrameShape
+import BtcLean.Impl.ISA.X86.FrameUsable
 
 /-!
   # A routine between two steps on x86-64
@@ -23,47 +26,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
 open StackBlock (spots)
-
-/-- How many bytes a routine uses below and above its stack pointer. -/
-structure FrameShape where
-  /-- The bytes below, for calls. -/
-  depth : Nat
-  /-- The bytes above. -/
-  size : Nat
-
-/-- These slots lie in a frame of this shape. -/
-abbrev FrameShape.Fits (A : FrameShape) (os : List (Word × Nat)) : Prop :=
-  ∀ o ∈ os, (o.1 + BitVec.ofNat 64 A.depth).toNat + o.2 ≤ A.depth + A.size
-
-/-- The whole frame. -/
-def FrameShape.range (A : FrameShape) (sp : Word) : Word × Nat :=
-  (sp - BitVec.ofNat 64 A.depth, A.depth + A.size)
-
-/-- What storage calls use below the stack pointer. -/
-def callSlots : List (Word × Nat) := [(18446744073709547512#64, 4096)]
-
-/-- A shape is large enough for storage calls and lies in user space. -/
-structure FrameShape.Usable (A : FrameShape) : Prop where
-  /-- There is room for storage calls and their return link. -/
-  low : A.Fits [(18446744073709547512#64, 4104)]
-  /-- The frame is not too large. -/
-  small : A.depth + A.size < 2 ^ 47
-
-/-- The facts that hold from the entry of a routine to its return. It may
-change its frame and the ranges `rest`. -/
-structure FrameFixed (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base : Memory) (fs : Word) (A : FrameShape) (sp : Word) (rest : List (Word × Nat)) :
-    Prop where
-  /-- The storage functions and the stack. -/
-  ses : Session p H lib S base fs
-  /-- The frame. -/
-  frame : StackFrame S A.depth A.size sp
-  /-- Its size. -/
-  usable : A.Usable
-  /-- The other ranges lie on the shared stack. -/
-  inside : ∀ r ∈ rest, Part r S
-  /-- They are not in the frame. -/
-  apart : ∀ r ∈ rest, Apart (A.range sp) r
 
 /-- The local variables `vals` and the blocks of a routine that has started
 with the memory `start`. -/

@@ -27,7 +27,6 @@ open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment separate)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open Verify.SequencePool (permissions parts imageIndex ordered)
-open Verify.SequencePool.KeyHash (flagMemory)
 
 set_option maxRecDepth 65536
 
@@ -54,15 +53,17 @@ theorem apart (side : a.toNat + n ≤ 0x17140 ∨ 0x28104 ≤ a.toNat) (fit : a.
 
 /-- A listed word of the loader has its value. -/
 theorem field (small : pk.length ≤ 10000) (listed : (parts pk)[j]? = some (.field a v))
-    (gap : a.toNat + 8 ≤ 2 ^ 64 ∧ (a.toNat + 8 ≤ 0x2000 ∨ 0x3000 ≤ a.toNat)) :
-    readLE (flagMemory m empty sig pk) a 8 = v :=
-  Core.Legacy.Loader.readField (ordered small) listed (Core.SplitScript.apart gap)
+    (gap : Core.LongUnlock.Away a 8) :
+    readLE (memory m empty sig pk) a 8 = v :=
+  (Core.LongUnlock.frame gap).trans (Core.Legacy.Loader.readField (ordered small) listed
+    (Core.SplitScript.apart ⟨gap.1, gap.2.1⟩))
 
 /-- A listed image of the loader is mapped. -/
 theorem image (small : pk.length ≤ 10000) (listed : (parts pk)[j]? = some (.image a code))
-    (gap : a.toNat + code.size ≤ 2 ^ 64 ∧ (a.toNat + code.size ≤ 0x2000 ∨ 0x3000 ≤ a.toNat)) :
-    Mapped a code (flagMemory m empty sig pk) :=
-  Core.Legacy.Loader.mapped (ordered small) listed (Core.SplitScript.apart gap)
+    (gap : Core.LongUnlock.Away a code.size) :
+    Mapped a code (memory m empty sig pk) :=
+  Core.LongUnlock.mapped gap (Core.Legacy.Loader.mapped (ordered small) listed
+    (Core.SplitScript.apart ⟨gap.1, gap.2.1⟩))
 
 /-- The first byte of a word with a small value. -/
 theorem firstByte (whole : readLE m a 8 = 1) : readLE m a 1 = 1 := by
@@ -73,7 +74,7 @@ theorem firstByte (whole : readLE m a 8 = 1) : readLE m a 1 = 1 := by
 /-- The functions of the interpreter are mapped. The caller's memory holds
 the two that the table does not list. -/
 theorem interpreter (small : pk.length ≤ 10000) :
-    Interpreter.Linked permissions (flagMemory (carried m) empty sig pk) := fun k => by
+    Interpreter.Linked permissions (memory (carried m) empty sig pk) := fun k => by
   refine ⟨?_, ?_⟩
   · by_cases other : k ≠ .pushOnly ∧ k ≠ .pushOnlyFrom
     · have listed : (parts pk)[imageIndex k.base]? = some (.image k.base k.image) := by
@@ -87,7 +88,7 @@ theorem interpreter (small : pk.length ≤ 10000) :
 
 /-- So are the functions of the signature check. -/
 theorem helper (small : pk.length ≤ 10000) :
-    CheckSig.Linked permissions (flagMemory m empty sig pk) := fun k => by
+    CheckSig.Linked permissions (memory m empty sig pk) := fun k => by
   have listed : (parts pk)[imageIndex k.base]? = some (.image k.base k.image) := by
     cases k <;> rfl
   refine ⟨image small listed ?_, ?_⟩
@@ -96,7 +97,7 @@ theorem helper (small : pk.length ≤ 10000) :
 
 /-- So are the curve functions and their context. -/
 theorem curve (small : pk.length ≤ 10000) :
-    SecpMapped permissions (flagMemory m empty sig pk) where
+    SecpMapped permissions (memory m empty sig pk) where
   code k := by
     have listed : (parts pk)[imageIndex k.base]? = some (.image k.base k.image) := by
       cases k <;> rfl

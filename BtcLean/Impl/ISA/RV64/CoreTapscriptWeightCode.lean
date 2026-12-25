@@ -89,7 +89,7 @@ theorem weightStart (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     (hold : Regs (C.running vec src c) r) (inline : readLE m (C.sp + 180#64) 4 = 0)
     (read : Span p.readable vec 16) (even : vec.toNat % 8 = 0) (away : Far C.sp vec 16)
     (first : readLE m vec 8 = src) (last : readLE m (vec + 8#64) 8 = src + word (24 * n))
-    (few : n ≤ 2048) :
+    (few : n ≤ 2304) :
     CheckedArrives p ⟨programEntry + 1634, r, m⟩ fun t =>
       t.pc = programEntry + 1722 ∧
       Regs (C.weighing vec src c (src + word (24 * n))) t.regs ∧ t.regs 14 = src ∧
@@ -176,7 +176,7 @@ private theorem weightRow (linked : Linked p m) (hold : Regs (C.weighing vec src
 /-- The items from the present one on are added. -/
 theorem weightRows (linked : Linked p m)
     (hold : Regs (C.weighing vec src c (src + word (24 * rows.length))) r)
-    (at_ : r 14 = src + word (24 * i)) (few : rows.length ≤ 2048)
+    (at_ : r 14 = src + word (24 * i)) (few : rows.length ≤ 2304)
     (items : ∀ i (lt : i < rows.length), RowNow p.readable m (src + word (24 * i)) rows[i])
     (count : i + left = rows.length) (sum : r 15 = word acc) :
     CheckedArrives p ⟨programEntry + 1722, r, m⟩ fun t =>

@@ -50,7 +50,7 @@ private theorem hashSize {head : Word} (k : HashKind) (linked : Linked p m)
     (code : r 6 = word k.byte) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (read : UserSpan p.readable vec 24) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64) (at_ : head = out + word (24 * count))
-    (small : count ≤ 2047) :
+    (small : count ≤ 2303) :
     CheckedArrives p ⟨evalEntry + 2564, r, f, m, fs⟩ (fun t => t.pc = evalEntry + 2645 ∧
       t.fsBase = fs ∧ t.regs 4 = sp ∧ (∀ j ∈ calleeSaved, t.regs j =
         put (put (put r 3 (word k.width)) 13 head) 14 (word k.width) j) ∧ t.mem = m) := by
@@ -112,7 +112,7 @@ theorem hashEnter {head : Word} (k : HashKind) (linked : Linked p m)
     (code : r 6 = word k.byte) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (read : UserSpan p.readable vec 24) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64) (at_ : head = out + word (24 * count))
-    (small : count ≤ 2047) :
+    (small : count ≤ 2303) :
     CheckedArrives p ⟨evalEntry + 2564, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes (spots sp [(960#64, 24)]) m heap ∧
       Calling sp fs (put (put (put r 3 (word k.width)) 13 head) 14 (word k.width)) heap

@@ -87,7 +87,7 @@ theorem tapOperands {table tx cache : Word} {pair : Nat → Nat → Vector UInt8
     (held : ExecHeld start u.mem E.exec E.single s)
     (weight : 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (h : Stage H S base start E mine k u.mem n old room last out cap
-      (rows ++ [second] ++ [row]) [])
+      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1100)
     (site : EvalSite E (evalEntry + 2240) u)
     (opcode : readLE u.mem (E.sp + 204#64) 4 = op)
     (next : ∀ v returned, v.pc = evalEntry + 7352 → EvalHold E v.regs → v.regs 20 = third →
@@ -117,9 +117,8 @@ theorem tapOperands {table tx cache : Word} {pair : Nat → Nat → Vector UInt8
   have up' : out + word (24 * (rows.length + 1)) = nextPlace out rows + 24#64 := by
     rw [nextPlace, BitVec.add_assoc]
     exact congrArg (out + ·) (X86.Counts.add (24 * rows.length) 24).symm
-  obtain ⟨-, end_, few, -, -, -⟩ := h.top fixed
+  obtain ⟨-, end_, -, -, -, -⟩ := h.top fixed
   rw [up, BitVec.add_assoc] at end_
-  rw [List.length_append, List.length_singleton] at few
   have size : E.execSize = 121 := ite_eq_left tap3
   have execOut := exec.apart
   rw [size] at execOut
@@ -156,7 +155,7 @@ the call left. -/
 theorem tapAfter {returned : Bool} {code op : Nat} {v : State} {post : State → Prop}
     (answers : Answers p H S base) (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) v.mem n old room last out cap
-      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1000)
+      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1100)
     (pc : v.pc = evalEntry + 7352) (hold : EvalHold E v.regs) (r20 : v.regs 20 = third)
     (answer : v.regs 10 = if returned then 1 else 0)
     (named : op = 0xac ∨ op = 0xad) (opcode : readLE v.mem (E.sp + 204#64) 4 = word op)

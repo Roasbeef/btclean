@@ -46,7 +46,7 @@ private theorem short_bytes (few : count ≤ 2) :
   interval_cases count <;> decide
 
 /-- The number of the elements minus two or three does not wrap. -/
-private theorem enough {j : Nat} (small : count ≤ 2045) (pos : 0 < j) (few : j ≤ 3) :
+private theorem enough {j : Nat} (small : count ≤ 2301) (pos : 0 < j) (few : j ≤ 3) :
     decide ((word (count + 3) + BitVec.ofNat 64 (2 ^ 64 - j)).toNat <
       (word (count + 3)).toNat) = true := by
   rw [decide_eq_true_iff, BitVec.toNat_add, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
@@ -88,7 +88,7 @@ theorem withinEnter (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 2045)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 2301)
     (minimal : readLE m (sp + 67#64) 1 = 0) :
     CheckedArrives p ⟨evalEntry + 6197, r, f, m, fs⟩ (fun t => ∃ heap g,
       Changes (StackBlock.spots sp [(56#64, 8)]) m heap ∧
@@ -127,7 +127,7 @@ theorem withinSecond (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (minimal : r 3 = 0)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 2045) :
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 2301) :
     CheckedArrives p ⟨evalEntry + 14207, r, f, m, fs⟩ (fun t => ∃ heap g,
       Changes (StackBlock.spots sp [(56#64, 8)]) m heap ∧
       Calling sp fs g heap coreAMD64ReadNumberBase (evalEntry + 14307) t ∧
@@ -153,7 +153,7 @@ theorem withinThird (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (minimal : r 3 = 0)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 2045) :
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 2301) :
     CheckedArrives p ⟨evalEntry + 14307, r, f, m, fs⟩ (fun t => ∃ heap g,
       Changes (StackBlock.spots sp [(56#64, 8)]) m heap ∧
       Calling sp fs g heap coreAMD64ReadNumberBase (evalEntry + 14361) t ∧

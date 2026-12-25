@@ -29,7 +29,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {front : List StackRow} {value lower upper : StackRow} {x low high : Int} {bit : Bool}
 
 /-- A stack has at most two elements or three known ones at the top. -/
-private theorem three_rows (rows : List StackRow) : rows.length ≤ 2 ∨
+theorem three_rows (rows : List StackRow) : rows.length ≤ 2 ∨
     ∃ front value lower upper, rows = front ++ [value] ++ [lower] ++ [upper] := by
   rcases two_rows rows with few | ⟨front, lower, upper, rfl⟩
   · exact .inl (by omega)
@@ -43,7 +43,7 @@ private theorem withinRead {encode : Point → Vector UInt8 64} {pair : Nat → 
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine k u.mem n old room last out cap
       (front ++ [value] ++ [lower] ++ [upper]) [])
-    (site : EvalSite E (evalEntry + 2978) u) (few : front.length ≤ 997)
+    (site : EvalSite E (evalEntry + 2978) u) (few : front.length ≤ 1097)
     (readX : ScriptNum.read false 4 value.bytes = some x)
     (readL : ScriptNum.read false 4 lower.bytes = some low)
     (readH : ScriptNum.read false 4 upper.bytes = some high)
@@ -135,7 +135,7 @@ private theorem factor_kept {f g : Nat → Word} (kept : ∀ j ∈ withinKept, f
 private theorem withinAnswered (answers : Answers p H S base)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap front [])
-    (few : front.length ≤ 1000) (site : EvalSite E (evalEntry + 8478) u)
+    (few : front.length ≤ 1100) (site : EvalSite E (evalEntry + 8478) u)
     (regs : Regs (factorBit bit) u.regs) (r8 : u.regs 8 = nextPlace out front)
     (next : Checking p H lib post S base start E mine k n (encodeBool bit :: stackItems front)) :
     Served p lib post u := by
@@ -157,7 +157,7 @@ private theorem withinPushed (answers : Answers p H S base)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap
       (front ++ [value] ++ [lower] ++ [upper]) [])
-    (site : EvalSite E (evalEntry + 8362) u) (few : front.length ≤ 997)
+    (site : EvalSite E (evalEntry + 8362) u) (few : front.length ≤ 1097)
     (regs : Regs (factorBit bit) u.regs)
     (next : Checking p H lib post S base start E mine k n (encodeBool bit :: stackItems front)) :
     Served p lib post u := by

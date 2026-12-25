@@ -86,7 +86,7 @@ theorem pushEnter (short : len ≤ 520) (hold : EvalHold E r)
 
 /-- The end of the contents and the new end of the stack are stored, and the
 elements are counted. The memory `heap` contains the copied bytes. -/
-private theorem pushLast (few : n ≤ 1000) (hold : EvalHold E r)
+private theorem pushLast (few : n ≤ 1100) (hold : EvalHold E r)
     (at_ : Appending p E out cap n (E.sp + 312#64) ptr len m)
     (ranges : AppendRoom p E out cap n (E.sp + 312#64)) (run : E.closed = 18446744073709551615#64)
     (first : readLE m (placeAt out n) 8 = b)
@@ -162,7 +162,7 @@ private theorem pushByte (linked : Linked p m) (few : len ≤ 1) (r14 : r 14 = 1
       by simp only⟩
 
 /-- The header receives the block, and at most one byte is copied here. -/
-private theorem pushStore (few : n ≤ 1000) (short : len ≤ 520)
+private theorem pushStore (few : n ≤ 1100) (short : len ≤ 520)
     (run : E.closed = 18446744073709551615#64)
     (at_ : Appending p E out cap n (E.sp + 312#64) ptr len m)
     (ranges : AppendRoom p E out cap n (E.sp + 312#64)) (hold : EvalHold E r)
@@ -292,7 +292,7 @@ private theorem pushFull (hold : EvalHold E r) (room : Room p 65776 1744 0 E.sp)
     by dsimp only; decide, rfl, rfl, rfl, rfl⟩
 
 /-- After it the elements are counted. -/
-private theorem pushGrown (few : n ≤ 1000) (hold : EvalHold E r) (room : Room p 65776 1744 0 E.sp)
+private theorem pushGrown (few : n ≤ 1100) (hold : EvalHold E r) (room : Room p 65776 1744 0 E.sp)
     (vecRead : Span p.readable E.vec 24) (vecEven : E.vec.toNat % 8 = 0)
     (ratioRead : DataAccess p.readable thirdAt 8) (run : E.closed = 18446744073709551615#64)
     (at_ : Appending p E out cap (n + 1) (E.sp + 312#64) ptr len m) :
@@ -323,7 +323,7 @@ private theorem pushGrown (few : n ≤ 1000) (hold : EvalHold E r) (room : Room 
     simp [evalKept, put_apply]
 
 /-- The code of a push opcode adds the payload. -/
-theorem pushCode {u : State} (few : n ≤ 1000) (short : len ≤ 520)
+theorem pushCode {u : State} (few : n ≤ 1100) (short : len ≤ 520)
     (run : E.closed = 18446744073709551615#64) (room : Room p 65776 1744 0 E.sp)
     (vecRead : Span p.readable E.vec 24) (vecEven : E.vec.toNat % 8 = 0)
     (ratioRead : DataAccess p.readable thirdAt 8) (site : EvalSite E (evalEntry + 1164) u) :

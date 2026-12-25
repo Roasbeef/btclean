@@ -79,7 +79,7 @@ theorem runFirst (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
     (entry : VerifyEntry p H S base R mine (k + need + unlock) u)
-    (runs : Runnable .base flags ctx unlock R.sigCode [])
+    (runs : Runnable (Throws p H lib S base) .base flags ctx unlock R.sigCode [])
     (passed : ∀ v out cap rows, Script.eval flags .base (ctx.signatureChecker none none) 0
         R.sigCode [] = .ok (stackItems rows) →
       VerifySite R.main (verifyEntry + 224) v → v.regs 10 = 1 →
@@ -121,9 +121,10 @@ theorem runBoth (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (entry : VerifyEntry p H S base R mine (k + scriptRequests need lock n unlock) u)
-    (runs : Runnable .base flags ctx unlock R.sigCode [])
+    (runs : Runnable (Throws p H lib S base) .base flags ctx unlock R.sigCode [])
     (bound : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
-      .ok stack → stack.length ≤ n ∧ Runnable .base flags ctx lock R.lockCode stack)
+      .ok stack → stack.length ≤ n ∧
+        Runnable (Throws p H lib S base) .base flags ctx lock R.lockCode stack)
     (few : n ≤ 1000)
     (reached : ∀ v out cap rows out' cap' rows', rows'.length ≤ n →
       TopReached p H S base u.mem R flags ctx mine (k + need) out cap rows out' cap' rows' v →

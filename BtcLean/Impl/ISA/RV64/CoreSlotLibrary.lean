@@ -16,7 +16,7 @@ open BtcLean.Impl.ISA.SlotHeap (slotHeap)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (Back)
 
-variable {p : Permissions} {arena : Word} {blank : Memory} {s : State}
+variable {p : Permissions} {arena : Word} {blank : Memory} {s : State} {w : Nat}
 
 /-- One reply for a given result and final memory. -/
 private def respond (s : State) (a : Word) (m : Memory) : State :=
@@ -50,9 +50,9 @@ private theorem moved_copied :
     rw [moved, at_, value, ite_eq_left lt]
 
 /-- Every admitted call of a storage function has a reply. -/
-theorem slotLibrary_replies (own : ∀ i < 2 ^ 26, Data p (arena + word i))
+theorem slotLibrary_replies (own : ∀ i < 2 ^ w, Data p (arena + word i))
     (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47)
+    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
     (h : (heapLibrary (slotHeap (Data p) blank arena own)).ready s) :
     ∃ t, (heapLibrary (slotHeap (Data p) blank arena own)).reply s t := by
   obtain ⟨k, pc, -, needs⟩ := h

@@ -17,6 +17,8 @@ import BtcLean.Impl.ISA.RV64.CoreTapscriptSpend
   * `runs_tapscript_loop`: with the TAPROOT flag VerifyWitnessProgram has the
     verdict of the reference rule for every script-path witness whose
     tapscripts make no number too long.
+  * `runs_tapscript_every`: with the C++ exception runtime it has this verdict
+    for every script-path witness.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreTaproot
@@ -39,7 +41,7 @@ open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
+variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib : Library} {S : Word × Nat}
   {base start : Memory} {vec src back data table tx cell : Word} {C : ProgramCall}
   {P : SchnorrPlaces} {rows : List StackRow} {ctx : SpendContext} {input : TxIn}
   {out : TxOut} {flags : Script.Flags} {program code : List UInt8}
@@ -62,7 +64,7 @@ theorem tapscriptFrom (services : Services p H lib S base encode pair)
     (ready : TapReady v.mem C.sp annex code weight)
     (numbers : Script.eval flags .tapscript
         (ctx.signatureChecker annex (some (tapleafHash tapscriptLeafVersion code)))
-        (weight + 50) code items ≠ .error .invalidNumber) :
+        (weight + 50) code items = .error .invalidNumber → Throws p H lib S base) :
     EvalFrom p H lib S base v.mem (C.execute v.regs back data code 3) items
       (tapscriptNeed 402 32768) (Script.eval flags .tapscript
         (ctx.signatureChecker annex (some (tapleafHash tapscriptLeafVersion code)))
@@ -109,13 +111,11 @@ theorem tapscriptFrom (services : Services p H lib S base encode pair)
   exact (runs.raise (Nat.mul_le_mul_left _ world'.input.script.small)) world' h kept same few'
     short site next
 
-/-- P2TR, script path with a tapscript, with no premise on the run of the
-tapscript. With the TAPROOT flag VerifyWitnessProgram has the verdict of the
-reference rule for every witness with at least two items besides the annex,
-when the reference run of each tapscript it may run does not stop at a
-number that is too long. -/
-theorem runs_tapscript_loop (services : Services p H lib S base encode pair)
-    (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
+/-- The spend with a condition for each tapscript that stops at a number that
+is too long. -/
+private theorem tapscriptPath (services : Services p H lib S base encode pair)
+    (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
+    (spend : Spending p H S base P ctx input out)
     (timelock : TimelockArgs p H S base P.this table tx ctx) (tools : Committing p H S base)
     (tap : TapLinked p H S base) (input' : WitnessInput p H S base vec src rows)
     (size : program.length = 32) (on : flags.taproot = true)
@@ -123,8 +123,8 @@ theorem runs_tapscript_loop (services : Services p H lib S base encode pair)
     (numbers : ∀ (n : Nat) (row last : StackRow), stripAnnex (rows.map StackRow.bytes) =
         (rows.take n).map StackRow.bytes ++ [row.bytes, last.bytes] →
       Tapscript program last.bytes row.bytes →
-      tapEval flags ctx (rows.map StackRow.bytes) row.bytes (stackItems (rows.take n)) ≠
-        .error .invalidNumber) :
+      tapEval flags ctx (rows.map StackRow.bytes) row.bytes (stackItems (rows.take n)) =
+        .error .invalidNumber → Throws p H lib S base) :
     Runs p H lib S base cell program (X86.Eval.Consensus.argument flags) P.this vec
       (tapscriptNeed 402 32768 + rows.length)
       (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) := by
@@ -145,5 +145,45 @@ theorem runs_tapscript_loop (services : Services p H lib S base encode pair)
     fun w done => next w ?_
   rw [tapscript_eq shape holds]
   exact { done with work := done.work.fewer }
+
+/-- P2TR, script path with a tapscript, with no premise on the run of the
+tapscript. With the TAPROOT flag VerifyWitnessProgram has the verdict of the
+reference rule for every witness with at least two items besides the annex,
+when the reference run of each tapscript it may run does not stop at a
+number that is too long. -/
+theorem runs_tapscript_loop (services : Services p H lib S base encode pair)
+    (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
+    (spend : Spending p H S base P ctx input out)
+    (timelock : TimelockArgs p H S base P.this table tx ctx) (tools : Committing p H S base)
+    (tap : TapLinked p H S base) (input' : WitnessInput p H S base vec src rows)
+    (size : program.length = 32) (on : flags.taproot = true)
+    (two : 2 ≤ (stripAnnex (rows.map StackRow.bytes)).length)
+    (numbers : ∀ (n : Nat) (row last : StackRow), stripAnnex (rows.map StackRow.bytes) =
+        (rows.take n).map StackRow.bytes ++ [row.bytes, last.bytes] →
+      Tapscript program last.bytes row.bytes →
+      tapEval flags ctx (rows.map StackRow.bytes) row.bytes (stackItems (rows.take n)) ≠
+        .error .invalidNumber) :
+    Runs p H lib S base cell program (X86.Eval.Consensus.argument flags) P.this vec
+      (tapscriptNeed 402 32768 + rows.length)
+      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) :=
+  tapscriptPath services order cover spend timelock tools tap input' size on two
+    fun n row last shape holds bad => absurd bad (numbers n row last shape holds)
+
+/-- P2TR, script path, with no premise on the tapscript. With the C++
+exception runtime VerifyWitnessProgram has the verdict of the reference rule
+for every witness with at least two items besides the annex. -/
+theorem runs_tapscript_every (throwing : Throwing p H F lib S base)
+    (services : Services p H lib S base encode pair)
+    (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
+    (spend : Spending p H S base P ctx input out)
+    (timelock : TimelockArgs p H S base P.this table tx ctx) (tools : Committing p H S base)
+    (tap : TapLinked p H S base) (input' : WitnessInput p H S base vec src rows)
+    (size : program.length = 32) (on : flags.taproot = true)
+    (two : 2 ≤ (stripAnnex (rows.map StackRow.bytes)).length) :
+    Runs p H lib S base cell program (X86.Eval.Consensus.argument flags) P.this vec
+      (tapscriptNeed 402 32768 + rows.length)
+      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) :=
+  tapscriptPath services order cover spend timelock tools tap input' size on two
+    fun _ _ _ _ _ _ => ⟨F, throwing⟩
 
 end BtcLean.Impl.ISA.RV64.CoreTaproot

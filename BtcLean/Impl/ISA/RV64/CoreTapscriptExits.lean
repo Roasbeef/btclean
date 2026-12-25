@@ -106,7 +106,7 @@ theorem scanExits (world : ExecuteSetting p H lib S base start C.narrow)
       (ExecuteDone.widen (C := C) { done with work := done.work.fewer })
   | exhausted =>
     have linked := world.linked.work fixed.ses h1.state.work
-    have few : rows.length ≤ 2048 := h1.stack.fits.trans h1.stack.small
+    have few : rows.length ≤ 2304 := h1.stack.fits.trans h1.stack.small
     have count : items.length = rows.length := by rw [← same, stackItems_length]
     have last := h1.stack.last
     rw [BitVec.add_assoc] at last

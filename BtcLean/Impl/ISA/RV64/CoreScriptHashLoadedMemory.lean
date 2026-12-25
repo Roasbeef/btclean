@@ -59,24 +59,33 @@ theorem executable (listed : (a, code) ∈ codes)
     (ok : a.toNat % 2 = 0 ∧ 0x60000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x1000000) :
     TextAccess permissions a code.size :=
   ⟨ok.1, interval (by omega) fun _ lo hi =>
-    ⟨ok.2.1.trans lo, hi.trans_le ok.2.2, _, listed, lo, hi⟩⟩
+    ⟨ok.2.1.trans lo, hi.trans_le ok.2.2, _, List.mem_append_left _ listed, lo, hi⟩⟩
+
+/-- So can the two functions behind an exception. -/
+theorem throwExecutable (listed : (a, code) ∈ throwCodes)
+    (ok : a.toNat % 2 = 0 ∧ 0x60000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x1000000) :
+    TextAccess permissions a code.size :=
+  ⟨ok.1, interval (by omega) fun _ lo hi =>
+    ⟨ok.2.1.trans lo, hi.trans_le ok.2.2, _, List.mem_append_right _ listed, lo, hi⟩⟩
 
 /-- A listed word has its value. -/
 theorem field (small : pk.length ≤ 10000) (listed : (parts empty pk)[j]? = some (.field a v))
-    (gap : a.toNat + 8 ≤ 2 ^ 64 ∧ (a.toNat + 8 ≤ 0x2000 ∨ 0x3000 ≤ a.toNat)) :
+    (gap : Core.LongUnlock.Away a 8) :
     readLE (memory m empty sig pk) a 8 = v :=
-  Core.Legacy.Loader.readField (ordered small) listed (Core.SplitScript.apart gap)
+  (Core.LongUnlock.frame gap).trans (Core.Legacy.Loader.readField (ordered small) listed
+    (Core.SplitScript.apart ⟨gap.1, gap.2.1⟩))
 
 /-- A listed image is mapped. -/
 theorem image (small : pk.length ≤ 10000) (listed : (parts empty pk)[j]? = some (.image a code))
-    (gap : a.toNat + code.size ≤ 2 ^ 64 ∧ (a.toNat + code.size ≤ 0x2000 ∨ 0x3000 ≤ a.toNat)) :
+    (gap : Core.LongUnlock.Away a code.size) :
     Mapped a code (memory m empty sig pk) :=
-  Core.Legacy.Loader.mapped (ordered small) listed (Core.SplitScript.apart gap)
+  Core.LongUnlock.mapped gap (Core.Legacy.Loader.mapped (ordered small) listed
+    (Core.SplitScript.apart ⟨gap.1, gap.2.1⟩))
 
 /-- A read of a listed image gives the number that its bytes encode. -/
 theorem constant (small : pk.length ≤ 10000)
     (listed : (parts empty pk)[j]? = some (.image a code))
-    (gap : a.toNat + code.size ≤ 2 ^ 64 ∧ (a.toNat + code.size ≤ 0x2000 ∨ 0x3000 ≤ a.toNat))
+    (gap : Core.LongUnlock.Away a code.size)
     (size : n ≤ code.size) (value : readLE (fun x => code[x.toNat]!) 0 n = v) (few : n ≤ 8) :
     readLE (memory m empty sig pk) a n = v := by
   have bytes := image (m := m) (sig := sig) small listed gap

@@ -62,12 +62,11 @@ theorem preparedCall (small : pk.length ≤ 10000) (limits : WitnessLimits items
       items :=
   prepared (dataInstalled small limits) limits index
 
-/-- The witness of the input. -/
-theorem witnessInput (held : Reserved H (witnessMemory ctx coin items empty sig pk))
-    (small : pk.length ≤ 10000) (limits : WitnessLimits items) (index : ctx.index < 2 ^ 32) :
-    CoreWitness.WitnessInput permissions H stack (witnessMemory ctx coin items empty sig pk)
-      vectorAt rowsAt (rowsOf items) := by
-  have h := preparedCall (coin := coin) (empty := empty) (sig := sig) small limits index
+/-- The witness of the input in any memory that has the objects of the
+call. -/
+theorem suppliedInput {i : Nat} {body : TxBody} (held : Reserved H m)
+    (h : Prepared m methods body i coin items) (limits : WitnessLimits items) :
+    CoreWitness.WitnessInput permissions H stack m vectorAt rowsAt (rowsOf items) := by
   have count := limits.count
   have size := rowsOf_length (items := items)
   have start : rowsAt.toNat = 0x3610000 := rfl
@@ -92,18 +91,24 @@ theorem witnessInput (held : Reserved H (witnessMemory ctx coin items empty sig 
       rowAway := fun row mem => apart (.inr (by have := place row mem; omega))
         (by have := place row mem; omega) } }
 
-/-- The checker and the transaction. -/
-theorem spending (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.tx.body)
+/-- The witness of the input. -/
+theorem witnessInput (held : Reserved H (witnessMemory ctx coin items empty sig pk))
+    (small : pk.length ≤ 10000) (limits : WitnessLimits items) (index : ctx.index < 2 ^ 32) :
+    CoreWitness.WitnessInput permissions H stack (witnessMemory ctx coin items empty sig pk)
+      vectorAt rowsAt (rowsOf items) :=
+  suppliedInput held (preparedCall small limits index) limits
+
+/-- The checker and the transaction in any memory that has the objects of the
+call. -/
+theorem suppliedSpending (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.tx.body)
     (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (amount : coin.output.value.toBitVec.toNat < 2 ^ 63) (paid : ctx.amount = coin.output.value)
-    (witness : WitnessLimits items)
-    (held : Reserved H (witnessMemory ctx coin items empty sig pk)) :
-    Spending permissions H stack (witnessMemory ctx coin items empty sig pk) checkerAt methods
+    (h : Prepared (memory m empty sig pk) methods ctx.tx.body ctx.index coin items)
+    (keep : Tokenizer.Keeps Core.Legacy.region (Core.Legacy.image ctx.tx.body ctx.index coin)
+      (memory m empty sig pk))
+    (held : Reserved H (memory m empty sig pk)) :
+    Spending permissions H stack (memory m empty sig pk) checkerAt methods
       Core.Legacy.transaction cacheAt ctx version := by
-  have index : ctx.index < 2 ^ 32 := by
-    have := limits.inputs
-    omega
-  have h := preparedCall (coin := coin) (empty := empty) (sig := sig) small witness index
   exact {
     object := {
       read := supplied (a := checkerAt) (by decide) (by decide)
@@ -120,7 +125,7 @@ theorem spending (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.tx.b
       entryAway := apart (.inr (by decide)) (by decide)
       entry := field (j := imageIndex (coreRV64TransactionCheckerVTableBase + 64)) small rfl
         (by decide) }
-    transaction := transaction limits (witnessedKeeps small witness) held
+    transaction := transaction limits keep held
     valid := valid
     amount := fun _ => h.value.trans (by rw [paid])
     cached := fun _ => {
@@ -132,5 +137,17 @@ theorem spending (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.tx.b
       outputs := h.outputs }
     constants := constants small held
     secp := library small held }
+
+/-- The checker and the transaction. -/
+theorem spending (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.tx.body)
+    (valid : ctx.index < ctx.tx.body.inputs.val.length)
+    (amount : coin.output.value.toBitVec.toNat < 2 ^ 63) (paid : ctx.amount = coin.output.value)
+    (witness : WitnessLimits items)
+    (held : Reserved H (witnessMemory ctx coin items empty sig pk)) :
+    Spending permissions H stack (witnessMemory ctx coin items empty sig pk) checkerAt methods
+      Core.Legacy.transaction cacheAt ctx version :=
+  suppliedSpending small limits valid amount paid
+    (preparedCall small witness (by have := limits.inputs; omega)) (witnessedKeeps small witness)
+    held
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

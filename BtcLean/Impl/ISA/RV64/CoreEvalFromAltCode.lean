@@ -62,7 +62,7 @@ theorem fromAltEnter (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top 
     (vecAt : r 9 = vec) (read : Span p.readable vec 24) (even : vec.toNat % 8 = 0)
     (last : readLE m (vec + 8#64) 8 = place) (cap : readLE m (vec + 16#64) 8 = stop)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = head + 24#64)
-    (at_ : head = altLo + word (24 * count)) (small : count ≤ 2047) :
+    (at_ : head = altLo + word (24 * count)) (small : count ≤ 2303) :
     CheckedArrives p ⟨evalEntry + 3140, r, m⟩ (fun t =>
       t.pc = evalEntry + 3174 ∧ (∀ j ∈ evalKept, t.regs j = r j) ∧ t.regs 13 = head + 24#64 ∧
       t.regs 26 = altLo ∧ t.regs 8 = head ∧ t.regs 20 = place ∧ t.regs 14 = stop ∧
@@ -104,7 +104,7 @@ theorem fromAltGrown (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top 
 of the element if it has one. -/
 theorem fromAltPop (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (altEnd : r 13 = head + 24#64) (alt : r 26 = altLo) (at_ : head = altLo + word (24 * count))
-    (small : count ≤ 2047) (source : Span p.readable head 24) (even : head.toNat % 8 = 0)
+    (small : count ≤ 2303) (source : Span p.readable head 24) (even : head.toNat % 8 = 0)
     (away : Apart (sp - BitVec.ofNat 64 65776, 67520) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
     CheckedArrives p ⟨evalEntry + 3294, r, m⟩ (fun t =>

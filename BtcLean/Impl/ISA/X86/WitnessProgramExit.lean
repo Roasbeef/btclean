@@ -2,6 +2,8 @@ import BtcLean.Impl.ISA.X86.BytesInput
 import BtcLean.Impl.ISA.X86.WitnessProgramCall
 import BtcLean.Impl.ISA.X86.WitnessProgramDigestCode
 import BtcLean.Impl.ISA.X86.WitnessProgramLeaveCode
+import BtcLean.Impl.ISA.X86.WitnessProgramSetting
+import BtcLean.Impl.ISA.X86.WitnessProgramSite
 import BtcLean.Impl.ISA.X86.WitnessScriptInterpret
 
 /-!
@@ -23,41 +25,6 @@ open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open StackBlock (spots)
 
 set_option maxRecDepth 65536
-
-/-- What the caller of VerifyWitnessProgram provides. -/
-structure ProgramSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base start : Memory) (fs : Word) (C : ProgramCall) : Prop where
-  /-- The storage functions, the stack and the frame. -/
-  fixed : FrameFixed p H lib S base fs programShape C.sp C.rest
-  /-- The witness functions are mapped. -/
-  linked : Linked p base
-  /-- So is the interpreter. -/
-  interpreter : Interpreter.Linked p base
-  /-- The stack guard. -/
-  guard : readLE base (fs + 40#64) 8 = C.guard
-  /-- The caller is a user program. -/
-  user : C.back.toNat < 2 ^ 47
-  /-- The status pointer is not null. -/
-  errSome : C.err ≠ 0
-  /-- The flags are a 32-bit word. -/
-  flagsWord : (C.flags.truncate 32).zeroExtend 64 = C.flags
-  /-- The flag for minimal pushes is off. -/
-  plain : C.flags &&& 64#64 = 0
-  /-- The program. It may lie in the frame of the caller. -/
-  program : BytesInput p H start (programShape.range C.sp :: C.rest) C.program C.data C.hash
-
-/-- The registers of the body. -/
-structure ProgramSite (C : ProgramCall) (fs pc : Word) (v : State) : Prop where
-  /-- The program counter. -/
-  pc : v.pc = pc
-  /-- The thread base. -/
-  tls : v.fsBase = fs
-  /-- The direction flag is clear. -/
-  direction : v.directionFlag = false
-  /-- The stack pointer. -/
-  top : v.regs 4 = C.sp
-  /-- The frame pointer. -/
-  frame : v.regs 5 = C.sp + 720#64
 
 /-- The state of the caller after VerifyWitnessProgram. -/
 structure ProgramDone (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
@@ -133,12 +100,14 @@ private theorem storeResult {m : Memory} {blocks : List (Word × Nat)}
     List.forall_mem_cons.mpr ⟨(StackReads.one ..).trans low, next.cells⟩
   exact { next with cells }
 
-/-- A status has been set and the result is false. -/
-theorem programFail (world : ProgramSetting p H lib S base start fs C) {r : Nat → Word} {m : Memory}
-    (bad : ProgramBad r m fs C.sp C.err code u) (df : u.directionFlag = false)
-    (top : r 4 = C.sp) (frame : r 5 = C.sp + 720#64) (low : (code.truncate 32).zeroExtend 64 = code)
+/-- A status and the result have been set. -/
+theorem programSet (world : ProgramSetting p H lib S base start fs C) {m : Memory}
+    (site : ProgramSite C fs (programEntry + 317) u)
+    (mem : u.mem = storeLE 1 (storeLE 4 m C.err code) (C.sp + 56#64) value)
+    (low : (code.truncate 32).zeroExtend 64 = code)
+    (byte : (value.truncate 8).zeroExtend 64 = value)
     (h : FrameState H S base start programShape C.sp C.rest mine k m C.cells [])
-    (next : ∀ v, ProgramDone p H S base start fs C mine k 0 code v → Served p lib post v) :
+    (next : ∀ v, ProgramDone p H S base start fs C mine k value code v → Served p lib post v) :
     Served p lib post u := by
   have fixed := world.fixed
   have keep : Changes ([(C.err, 4)] ++ spots C.sp []) m (storeLE 4 m C.err code) :=
@@ -146,14 +115,23 @@ theorem programFail (world : ProgramSetting p H lib S base start fs C) {r : Nat 
   have h1 := h.store (rs := [(C.err, 4)]) (os := []) fixed keep (by
     simp only [List.forall_mem_singleton]
     exact ⟨(C.err, 4), by simp [ProgramCall.rest], .refl⟩) (by simp) (by simp) cells_fit
-  have h2 := storeResult (value := 0) fixed h1 (by decide)
-  rw [← bad.mem] at h2
-  refine programExit world ⟨bad.pc, bad.tls, df, (bad.regs 4 (by decide)).trans top,
-    (bad.regs 5 (by decide)).trans frame⟩ h2 ?_ next
-  rw [bad.mem]
+  have h2 := storeResult fixed h1 byte
+  rw [← mem] at h2
+  refine programExit world site h2 ?_ next
+  rw [mem]
   refine Eq.trans ((storeLE_changes (n := 1)).read (.single ?_)) ((StackReads.four ..).trans low)
   exact ((fixed.apart (C.err, 4) (by simp [ProgramCall.rest])).mono (programShape.slots
     (os := [(56#64, 1)]) (by decide) _ (by simp [spots]))).reads
+
+/-- A status has been set and the result is false. -/
+theorem programFail (world : ProgramSetting p H lib S base start fs C) {r : Nat → Word} {m : Memory}
+    (bad : ProgramBad r m fs C.sp C.err code u) (df : u.directionFlag = false)
+    (top : r 4 = C.sp) (frame : r 5 = C.sp + 720#64) (low : (code.truncate 32).zeroExtend 64 = code)
+    (h : FrameState H S base start programShape C.sp C.rest mine k m C.cells [])
+    (next : ∀ v, ProgramDone p H S base start fs C mine k 0 code v → Served p lib post v) :
+    Served p lib post u :=
+  programSet world ⟨bad.pc, bad.tls, df, (bad.regs 4 (by decide)).trans top,
+    (bad.regs 5 (by decide)).trans frame⟩ bad.mem low (by decide) h next
 
 /-- The object of the script does not hold the result. -/
 private theorem scriptResult {m heap : Memory}

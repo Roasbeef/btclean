@@ -103,13 +103,13 @@ theorem storeStatus (world : ProgramSetting p H lib S base start C)
     ⟨_, List.mem_append_left _ errRest, .refl⟩) (by simp [FrameShape.Fits]) (by simp)
     program_clear.fits
 
-/-- A status has been set and the result is false. -/
-theorem programFail (world : ProgramSetting p H lib S base start C)
-    (site : VerifySite (C.leaving 0) (programEntry + 278) u)
+/-- A status has been set and the result is known. -/
+theorem programSet (world : ProgramSetting p H lib S base start C)
+    (site : VerifySite (C.leaving value) (programEntry + 278) u)
     (same : u.mem = storeLE 4 m C.err status)
     (low : (status.truncate 32).zeroExtend 64 = status)
     (h : FrameState H S base start programShape C.sp C.rest mine k m C.cells [])
-    (next : ∀ v, ProgramDone p H S base start C mine k 0 status v → Served p lib post v) :
+    (next : ∀ v, ProgramDone p H S base start C mine k value status v → Served p lib post v) :
     Served p lib post u :=
   programExit world site (storeStatus world h same) (same ▸ status_read low) next
 

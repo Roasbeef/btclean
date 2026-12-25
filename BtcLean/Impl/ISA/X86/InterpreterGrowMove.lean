@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.X86.InterpreterGrowCopy
-import BtcLean.Impl.ISA.X86.StackCopyMoveLoop
+import BtcLean.Impl.ISA.X86.InterpreterMoveLoop
 
 /-!
   # Moving the old headers of a growing stack on x86-64
@@ -27,7 +26,7 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word} {f : Flags}
   {sp fs vec out array place a : Word} {n len : Nat}
 
 /-- The end behind the new element, computed from the last old header. -/
-private theorem lastHeader (some : 0 < n) (small : n ≤ 1024) :
+private theorem lastHeader (some : 0 < n) (small : n ≤ 1152) :
     ((out + (word (24 * n) + (18446744073709551592#64 + -out))) >>> 3) <<< 3 + 48#64 =
       word (24 * (n + 1)) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
@@ -65,7 +64,7 @@ private theorem moveNone (linked : Linked p m) (top : r 4 = sp)
 private theorem moveSome (linked : Linked p m) (top : r 4 = sp)
     (kept : ∀ j ∈ calleeSaved, r j = growing out vec place array n j) (block : r 1 = a)
     (size : r 2 = word len) (write : UserSpan p.writable (place + 8#64) 8) (some : 0 < n)
-    (small : n ≤ 1024) :
+    (small : n ≤ 1152) :
     CheckedArrives p ⟨growEntry + 280, r, f, m, fs⟩ (fun t =>
       t.pc = growEntry + 304 ∧ t.fsBase = fs ∧
       StackCopy.Moving (sp - 8) out (out + word (24 * n)) array out array (fun _ => vec) t.regs ∧
@@ -85,7 +84,7 @@ private theorem moveSome (linked : Linked p m) (top : r 4 = sp)
 /-- After the loop the old block is released. -/
 private theorem moveRelease (linked : Linked p m) (room : StackRoom p 4104 112 0 sp)
     (moving : StackCopy.Moving (sp - 8) out (out + word (24 * n)) array (out + word (24 * n))
-      (array + word (24 * n)) (fun _ => vec) r) (some : 0 < n) (small : n ≤ 1024)
+      (array + word (24 * n)) (fun _ => vec) r) (some : 0 < n) (small : n ≤ 1152)
     (nonnull : out ≠ 0) (access : UserSpan p.readable (vec + 16#64) 8)
     (stop : readLE m (vec + 16#64) 8 = out + word (24 * n)) :
     CheckedArrives p ⟨growEntry + 333, r, f, m, fs⟩ (fun t =>
@@ -112,7 +111,7 @@ theorem growMove (linked : Linked p m) (room : StackRoom p 4104 112 0 sp) (top :
     (kept : ∀ j ∈ calleeSaved, r j = growing out vec place array n j) (block : r 1 = a)
     (size : r 2 = word len) (write : UserSpan p.writable (place + 8#64) 8)
     (fill : UserSpan p.writable array (24 * n)) (read : UserSpan p.readable out (24 * n))
-    (apart : DisjointRead array (24 * n) out (24 * n)) (small : n ≤ 1024)
+    (apart : DisjointRead array (24 * n) out (24 * n)) (small : n ≤ 1152)
     (null : n = 0 ↔ out = 0) (access : UserSpan p.readable (vec + 16#64) 8)
     (gap : DisjointRead (place + 8#64) 8 (vec + 16#64) 8)
     (gap2 : DisjointRead array (24 * n) (vec + 16#64) 8)
@@ -137,12 +136,18 @@ theorem growMove (linked : Linked p m) (room : StackRoom p 4104 112 0 sp) (top :
   subst pc1E tls1
   have code1 : Linked p m1 := linked.trace path1
   have zero (x : Word) : x + word (24 * 0) = x := BitVec.add_zero x
-  obtain ⟨-, ⟨pc2, r2, f2, m2, fs2⟩, path2, pc2E, tls2, moving2, moved⟩ :=
-    StackCopy.relocate (m := m1) (f := f1) (fs := fs1) (i := 0) (code1 .copy).1 (code1 .copy).2
-      read fill apart (by omega) (by omega) ⟨fun _ _ _ => rfl, by simp⟩
-      (by rw [zero, zero]; exact moving1)
-  dsimp only at pc2E tls2 moving2 moved
+  obtain ⟨top1, r5, r12, r13, r3, r15, r0, r2'⟩ := moving1
+  obtain ⟨-, ⟨pc2, r2, f2, m2, fs2⟩, path2, pc2E, tls2, ⟨same, from2, to2⟩, moved⟩ :=
+    moveAll (m := m1) (f := f1) (i := 0) (growRound (fs := fs1) (g := r1) (code1 .copy).2)
+      (code1 .copy).1 (code1 .copy).2 read fill apart small (by omega) r3
+      ⟨fun _ _ _ => rfl, by simp⟩ ⟨fun _ _ => rfl, by rw [zero, r0], by rw [zero, r2']⟩
+  dsimp only at pc2E tls2 same from2 to2 moved
   subst pc2E tls2
+  have moving2 : StackCopy.Moving (sp - 8) out (out + word (24 * n)) array (out + word (24 * n))
+      (array + word (24 * n)) (fun _ => vec) r2 :=
+    ⟨(same 4 (by simp)).trans top1, (same 5 (by simp)).trans r5, (same 12 (by simp)).trans r12,
+      (same 13 (by simp)).trans r13, (same 3 (by simp)).trans r3, (same 15 (by simp)).trans r15,
+      from2.trans r3, to2⟩
   have stop2 : readLE m2 (vec + 16#64) 8 = out + word (24 * n) := by
     rw [moved.1 _ _ gap2, mem1, gap.read_store, stop]
   obtain ⟨-, t, path3, call, arg, count⟩ :=

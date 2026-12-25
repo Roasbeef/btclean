@@ -304,7 +304,7 @@ theorem scanFound (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
 
 /-- The whole script parses. The stack may have 1000 elements. -/
 theorem scanSize (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
-    (hold : Regs C.scanning r) (few : k ≤ 2048)
+    (hold : Regs C.scanning r) (few : k ≤ 2304)
     (first : readLE m (C.sp + 32#64) 8 = out)
     (last : readLE m (C.sp + 40#64) 8 = out + word (24 * k))
     (some : C.err ≠ 0) (own : DataAccess p.writable C.err 4) :

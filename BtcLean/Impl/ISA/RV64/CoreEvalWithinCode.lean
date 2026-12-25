@@ -141,7 +141,7 @@ theorem withinThird (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
     (minimal : readLE m (sp + 104#64) 8 = 0) :
     CheckedArrives p ⟨evalEntry + 8316, r, m⟩ (fun t => t.pc = coreRV64ReadNumberBase ∧
       t.regs 1 = evalEntry + 8346 ∧ t.regs 10 = sp + 280#64 ∧ t.regs 11 = head ∧

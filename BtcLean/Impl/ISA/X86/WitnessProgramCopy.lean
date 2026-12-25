@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.FrameRequest
 import BtcLean.Impl.ISA.X86.WitnessProgramCopyCode
+import BtcLean.Impl.ISA.X86.WitnessProgramCopySite
 import BtcLean.Impl.ISA.X86.WitnessProgramStart
 
 /-!
@@ -42,28 +43,6 @@ private theorem temp_apart : ∀ o ∈ [((32#64 : Word), 8), (144#64, 32), (172#
   simp only [ProgramCall.empty, ProgramCall.building, ProgramCall.cells, cellSlots,
     List.map_cons, List.map_nil]
   decide
-
-/-- The registers before the bytes are copied to `q`. -/
-structure CopySite (C : ProgramCall) (fs src q a : Word) (n cap l : Nat) (u : State) : Prop where
-  /-- The registers of the body. -/
-  site : ProgramSite C fs (programEntry + 684) u
-  /-- The number of witness items. -/
-  count : u.regs 12 = word n
-  /-- The status pointer. -/
-  status : u.regs 13 = C.err
-  /-- The witness items. -/
-  items : u.regs 14 = src
-  /-- The place of the copy. -/
-  into : u.regs 0 = q
-  /-- The size field of the copy. -/
-  field : u.regs 1 = word (sizeField cap l)
-  /-- The start of the bytes. -/
-  from_ : u.regs 15 = a
-  /-- Their end. -/
-  stop : u.regs 3 = a + word l
-  /-- A short copy is inline. A longer one has a block. -/
-  form : (l ≤ 28 ∧ q = C.sp + 144#64 ∧ cap = 0) ∨ (28 < cap ∧ cap = l ∧
-    readLE u.mem (C.sp + 144#64) 8 = q ∧ readLE u.mem (C.sp + 152#64) 4 = word cap)
 
 /-- The registers after the copy. -/
 structure CopyDone (C : ProgramCall) (fs src : Word) (n : Nat) (u : State) : Prop where

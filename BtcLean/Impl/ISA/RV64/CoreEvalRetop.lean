@@ -27,7 +27,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {rows front mid new : List StackRow} {row : StackRow}
 
 /-- Headers with different indexes do not overlap. -/
-theorem headers_apart (small : cap ≤ 2048) (before : i + a ≤ j) (fit : j + b ≤ cap) :
+theorem headers_apart (small : cap ≤ 2304) (before : i + a ≤ j) (fit : j + b ≤ cap) :
     Apart (out + word (24 * i), 24 * a) (out + word (24 * j), 24 * b) := by
   have at_ : out + word (24 * j) = out + word (24 * i) + word (24 * (j - i)) := by
     rw [BitVec.add_assoc, X86.Counts.add]

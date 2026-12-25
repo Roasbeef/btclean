@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreEvalTapBytes
+import BtcLean.Impl.ISA.RV64.CoreEvalTapNumber
 import BtcLean.Impl.ISA.RV64.CoreTapscriptFrom
 
 /-!
@@ -8,7 +9,8 @@ import BtcLean.Impl.ISA.RV64.CoreTapscriptFrom
   checker and the execution data. For a tapscript the run of the general
   loop gives the result of the reference interpreter, once the checker
   objects and the budget are in the execution data at the entry of
-  ExecuteWitnessScript.
+  ExecuteWitnessScript. A tapscript that stops at a number that is too long
+  also needs the C++ exception runtime.
 
   Checked claims:
   * `runTap`: the call of EvalScript for a tapscript has the result of the
@@ -92,8 +94,8 @@ theorem runTap (world : ExecuteSetting p H lib S base start C)
     (h : ExecuteStage H S base start C mine (k + tapscriptNeed 402 C.code.length) u.mem C.cells
       out cap rows)
     (kept : ∀ x, Hits (C.exec, C.execSize) x → u.mem x = start x) (few : rows.length ≤ 1000)
-    (numbers : Script.eval c.flags c.sigVersion c.checker weight C.code (stackItems rows) ≠
-      .error .invalidNumber)
+    (numbers : Script.eval c.flags c.sigVersion c.checker weight C.code (stackItems rows) =
+      .error .invalidNumber → Throws p H lib S base)
     (short : ∀ row ∈ rows, row.bytes.length ≤ 520)
     (site : VerifySite C.main (executeEntry + 494) u)
     (next : ∀ v out cap rows', VerifySite C.main (executeEntry + 516) v →
@@ -231,10 +233,11 @@ theorem runTap (world : ExecuteSetting p H lib S base start C)
       encode := objects.bytes outside checkerIs.symm execIs.symm tapEval_single
   have tappedT : TapEntry t.mem (C.tapEval t.regs (stackBlocks out cap rows) E₀.single) weight :=
     tapped.bytes outside execIs.symm errIs.symm tapEval_single
-  refine .code path (evalTapscriptSigned
+  refine .code path (evalTapscriptEvery
     (E := C.tapEval t.regs (stackBlocks out cap rows) E₀.single) (k := k) (mine := mine)
     (rows := rows) (exec := C.exec) (out := out) (cap := cap) around tap
-    objectsT entry tappedT nonneg bounded few numbers fun v new cap1 rows1 done => ?_)
+    objectsT entry tappedT nonneg bounded (few.trans (by decide)) numbers
+    fun v new cap1 rows1 done => ?_)
   obtain ⟨names', trail', listed'⟩ := done.trail
   have fits : executeShape.Fits (cellSlots C.cells) := execute_clear.fits
   have miss : ∀ r ∈ (C.tapEval t.regs (stackBlocks out cap rows) E₀.single).ranges,
@@ -301,8 +304,8 @@ theorem EvalFrom.of_tapscript (services : Services p H lib S base encode pair)
     (tapped : TapEntry start E₀ weight) (checkerIs : E₀.checker = C.checker)
     (execIs : E₀.exec = C.exec) (errIs : E₀.err = C.err) (nonneg : 0 ≤ weight)
     (bounded : weight < 2 ^ 63)
-    (numbers : Script.eval c.flags c.sigVersion c.checker weight C.code items ≠
-      .error .invalidNumber) :
+    (numbers : Script.eval c.flags c.sigVersion c.checker weight C.code items =
+      .error .invalidNumber → Throws p H lib S base) :
     EvalFrom p H lib S base start C items (tapscriptNeed 402 C.code.length)
       (Script.eval c.flags c.sigVersion c.checker weight C.code items) := by
   intro mine k out cap rows u post world h kept same few short site next

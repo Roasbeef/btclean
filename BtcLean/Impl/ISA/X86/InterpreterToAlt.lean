@@ -86,7 +86,7 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
     cell 328#64 8 _ (by simp [EvalCall.cells, EvalCall.during, nextPlace])
   have altStop := cell 336#64 8 (L.altOut + word (24 * L.altCap))
     (by simp [EvalCall.cells, EvalCall.during])
-  have small : L.altRows.length ≤ 1000 := by
+  have small : L.altRows.length ≤ 1100 := by
     have := at_.few
     rw [← h.altItems, stackItems_length] at this
     omega

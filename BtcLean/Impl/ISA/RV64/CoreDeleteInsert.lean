@@ -110,8 +110,8 @@ theorem deleteInsert (ses : Session p H lib S base cell) (frame : StackFrame S 4
       (out ++ new) v → Served p lib post v) : Served p lib post u := by
   have room := frame.room ses
   have code := ses.code h.frame.work
-  have lim : heapLimit = 49152 := rfl
-  have most : total ≤ 32768 := by unfold slack at limit; omega
+  have lim : heapLimit = 57344 := rfl
+  have most : total ≤ 40000 := by unfold slack at limit; omega
   have all : slack (out.length + new.length) ≤ heapLimit := by unfold slack at limit ⊢; omega
   have big : slack (out.length + new.length) < 2 ^ 30 := by omega
   have grown : ScriptFits (slack (out.length + new.length)) (out.length + new.length) ∨

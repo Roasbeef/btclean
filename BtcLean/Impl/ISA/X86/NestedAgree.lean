@@ -26,7 +26,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (SimpleScript DataPushes KeyScript payToScriptHashScript
-  versionZeroScript inputSpend eval_simple_length)
+  versionZeroScript inputSpend eval_simple_length witnessProgram_versionZero)
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Script (Token SpendContext scriptCheck verifyScript verifyWitnessProgram
   payToPubKeyHashScript pushEncoding)
@@ -84,7 +84,7 @@ theorem agree_nested (services : Services p H lib S base encode pair)
     (entry : VerifyEntry p H S base fs R mine
       (k + scriptRequests (need + 50) 3 (tokens.length + 1)) u)
     (low : 2 ≤ program.length) (high : program.length ≤ 40)
-    (runs : Witness.ProgramRuns p H lib S base fs program R.flags R.checker R.witness need
+    (runs : Witness.ProgramRuns p H lib S base fs 0 true program R.flags R.checker R.witness need
       (verifyWitnessProgram flags (inputSpend coins i tx) R.items 0 program true))
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
@@ -95,8 +95,8 @@ theorem agree_nested (services : Services p H lib S base encode pair)
   rw [List.length_append, List.length_singleton, ← at_.sig] at simple
   exact verifyNested services fixed code spend p2sh on entry (runnable_simple simple)
     (fun _ done => by simpa using eval_simple_length simple (by simpa using at_.few) done) at_.few
-    (at_.lock.trans at_.pk) at_.width (fun _ _ legacy => at_.top legacy) low high (fun _ => runs)
-    next
+    (at_.lock.trans at_.pk) at_.width (fun _ _ legacy => at_.top legacy)
+    (witnessProgram_versionZero low high) (fun _ => runs) next
 
 /-- P2WPKH inside P2SH. The witness is arbitrary. -/
 theorem agree_nestedKeyHash (services : Services p H lib S base encode pair)
@@ -114,7 +114,7 @@ theorem agree_nestedKeyHash (services : Services p H lib S base encode pair)
   agree_nested (need := 118) services fixed code spend p2sh on at_ entry (by omega) (by omega)
     (Witness.runs_keyHash services spend witness size) next
 
-/-- P2WSH inside P2SH. The witness has at most 1001 items, and all opcodes of
+/-- P2WSH inside P2SH. The witness has at most 1101 items, and all opcodes of
 the script with the committed hash have a proof. -/
 theorem agree_nestedScriptHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
@@ -124,8 +124,9 @@ theorem agree_nestedScriptHash (services : Services p H lib S base encode pair)
     (at_ : NestedInput R coins i tx input coin tokens redeem hash program)
     (entry : VerifyEntry p H S base fs R mine
       (k + scriptRequests (need + (tx.inputWitness i).length + 1 + 50) 3 (tokens.length + 1)) u)
-    (size : program.length = 32) (count : (tx.inputWitness i).length ≤ 1001)
-    (known : Witness.ScriptRuns flags (inputSpend coins i tx) (tx.inputWitness i) program need)
+    (size : program.length = 32) (count : (tx.inputWitness i).length ≤ 1101)
+    (known : Witness.ScriptRuns (Throws p H lib S base) flags (inputSpend coins i tx)
+      (tx.inputWitness i) program need)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →

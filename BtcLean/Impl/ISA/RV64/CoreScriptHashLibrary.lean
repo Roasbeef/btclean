@@ -98,9 +98,9 @@ theorem spendLibrary_covers
         fun two => (ripemd two).2.2 one.1) fun two => compare_guard two one)
 
 /-- With the slot allocator one library covers all contracts. -/
-theorem slotSpendLibrary_covers {blank : Memory} {arena : Word}
-    (own : ∀ i < 2 ^ 26, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47) :
+theorem slotSpendLibrary_covers {blank : Memory} {arena : Word} {w : Nat}
+    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) :
     ∃ lib : Library, lib.Covers (heapLibrary (slotHeap (Data p) blank arena own)) ∧
       lib.Covers (CoreSha.library p) ∧ lib.Covers (secpLibrary p encode pair) ∧
       lib.Covers (CoreShortHash.library p) ∧ lib.Covers (compareLibrary p) ∧

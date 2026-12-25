@@ -6005,5 +6005,44 @@ that have been built. Its first instruction is a fence, which the machine
 model does not have.
 
 If the witness rules are active, neither the locking script nor the redeem
-script is a witness program. The theorems exclude spends that stop at a
-number that is too long.
+script is a witness program in these theorems. The next section covers the
+witness programs. The theorems exclude spends that stop at a number that is
+too long.
+
+## Core spends before Taproot on both architectures
+
+These theorems cover bare scripts, P2SH, P2WPKH, P2WSH, both of them inside
+P2SH, and witness programs without a rule. Only a native version 1 program of
+32 bytes under the TAPROOT flag is left out. The scripts may use every opcode.
+
+* [X86.ScriptHash.accept_beforeTaproot](X86/EarlySpendAgree.lean) and
+  [RV64.CoreScriptHash.accept_beforeTaproot](RV64/CoreEarlySpendAgree.lean)
+  show that VerifyScript accepts every such spend that `scriptCheck` accepts.
+  They assume nothing about the scripts. The memory description has room for
+  2304 witness items.
+  [witness_count](Spend/WitnessCount.lean) shows that a valid P2WSH spend has
+  at most 1044 witness items, so no such spend is left out.
+* `agree_beforeTaproot_every` in the same two modules gives the return value
+  and the status word for valid and invalid spends. It leaves out witnesses
+  with more than 1101 items and the witness flag without the P2SH flag. Core
+  reports a number that is too long with a C++ exception, so the theorem uses
+  the named assumption `Throws` about the exception runtime.
+* `agree_beforeTaproot` does without this assumption and leaves out spends that
+  stop at a number that is too long. [EarlySpend](Spend/EarlySpend.lean) lists
+  its conditions.
+* [X86 served_beforeTaproot](X86/EarlySpendLoaded.lean) and
+  [RV64 served_beforeTaproot](RV64/CoreEarlySpendLoaded.lean) start the call
+  in one concrete memory with the program image, the transaction, both scripts
+  and the witness. Each script may have up to 10,000 bytes, which is the limit
+  of the rules. [witness_fits](Core/WitnessValid.lean) shows that the witness of
+  every valid P2WPKH and P2WSH spend has room as well.
+  `served_beforeTaproot_every` adds the code, the text and the tables of the
+  exception.
+* [X86.Witness.runs_early](X86/WitnessEarly.lean) and
+  [RV64.CoreWitness.runs_early](RV64/CoreWitnessEarly.lean) are the results
+  for VerifyWitnessProgram alone. A program without a rule is accepted with
+  every witness, and [programLater](RV64/CoreProgramLater.lean) follows that
+  path through Core's test for anchor outputs.
+* [witnessProgram_form](Spend/WitnessVersions.lean) shows that a witness
+  program is one opcode for the version and one push. So VerifyScript can run
+  it like any other script.

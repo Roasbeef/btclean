@@ -35,6 +35,8 @@ inductive Code where
   | insert
   /-- The release of a byte vector. -/
   | release
+  /-- The test for the pay-to-anchor program. -/
+  | anchor
 
 /-- The linked entry. -/
 def Code.base : Code → Word
@@ -43,6 +45,7 @@ def Code.base : Code → Word
   | .resize => coreAMD64StackResizeBase
   | .insert => coreAMD64ScriptInsertBase
   | .release => coreAMD64VectorReleaseBase
+  | .anchor => coreAMD64IsPayToAnchorBase
 
 /-- The linked bytes. -/
 def Code.image : Code → Array (BitVec 8)
@@ -51,6 +54,7 @@ def Code.image : Code → Array (BitVec 8)
   | .resize => coreAMD64StackResize
   | .insert => coreAMD64ScriptInsert
   | .release => coreAMD64VectorRelease
+  | .anchor => coreAMD64IsPayToAnchor
 
 /-- All functions for witness programs are mapped and executable. -/
 def Linked (p : Permissions) (m : Memory) : Prop :=

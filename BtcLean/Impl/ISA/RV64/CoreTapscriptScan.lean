@@ -147,7 +147,7 @@ private theorem scanLoop (world : ExecuteSetting p H lib S base start C)
     have first := hV.stack.first
     have last := hV.stack.last
     rw [BitVec.add_assoc] at last
-    have few : rows.length ≤ 2048 := by have := hV.stack.fits; have := hV.stack.small; omega
+    have few : rows.length ≤ 2304 := by have := hV.stack.fits; have := hV.stack.small; omega
     have some : C.code.drop i ≠ [] := by
       intro none
       have := congrArg List.length none

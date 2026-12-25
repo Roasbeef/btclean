@@ -76,7 +76,7 @@ theorem scanEnv (world : ExecuteSetting p H lib S base start fs C) (tap : TapLin
     h.state.cells (32#64, 4, C.flags) (by simp [ExecuteCall.cells]), h.stack.first, last⟩
 
 /-- The end of the items is the start exactly for an empty stack. -/
-private theorem endTest (fits : rows.length ≤ cap) (small : cap ≤ 2048) :
+private theorem endTest (fits : rows.length ≤ cap) (small : cap ≤ 2304) :
     (out + word (24 * rows.length) = out) ↔ rows = [] := by
   rw [← List.length_eq_zero_iff]
   constructor
@@ -121,7 +121,7 @@ theorem fromLengths (world : ExecuteSetting p H lib S base start fs C.narrow)
     Served p lib post u := by
   have fixed := world.fixed
   have linked := world.linked.work fixed.ses h.state.work
-  have few : rows.length ≤ 2048 := h.stack.fits.trans h.stack.small
+  have few : rows.length ≤ 2304 := h.stack.fits.trans h.stack.small
   have pos := List.length_pos_iff.mpr some
   obtain ⟨w, path, pcW, tlsW, regs, same'⟩ := arriveAt pc (lengths (r := u.regs) (f := u.flags)
     (fs := u.fsBase) (left := rows.length - 1) (i := 0) linked fixed.room frame
@@ -189,7 +189,7 @@ theorem scanExits (world : ExecuteSetting p H lib S base start fs C.narrow)
       Served p lib post v) :
     Served p lib post u := by
   have fixed := world.fixed
-  have few : rows.length ≤ 2048 := h.stack.fits.trans h.stack.small
+  have few : rows.length ≤ 2304 := h.stack.fits.trans h.stack.small
   have room := scanRoom world h
   obtain ⟨v, path, tlsV, dfV, topV, frameV, -, heap, keep, stop⟩ := scanRun (q := u.regs 13)
     room (scanEnv world tap h) pc tls top frame rfl script df

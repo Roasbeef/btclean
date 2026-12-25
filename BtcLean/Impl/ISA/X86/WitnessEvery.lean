@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.X86.WitnessVerdict
   * `runs_zero`: VerifyWitnessProgram has the verdict and the error of the
     reference for every version 0 program of any size and every witness,
     unless the reference stops at a number that is too long.
-  * For a program of 32 bytes the witness has at most 1001 items. Its script
+  * For a program of 32 bytes the witness has at most 1101 items. Its script
     may have any length.
 -/
 
@@ -38,18 +38,19 @@ def requests (witness : List (List UInt8)) : Nat :=
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {fs table tx cache src flagsWord checker vec : Word} {R : VerifyCall} {rows : List StackRow}
-  {need larger : Nat} {flags : Script.Flags} {ctx : SpendContext}
+  {need larger version : Nat} {flags : Script.Flags} {ctx : SpendContext}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {program : List UInt8}
   {wrapped : Bool} {verdict : Except SpendError Unit}
 
 /-- A larger bound on the storage requests is also a bound. -/
 theorem runs_more
-    (runs : ProgramRuns p H lib S base fs program flagsWord checker vec need verdict)
+    (runs : ProgramRuns p H lib S base fs version wrapped program flagsWord checker vec need
+      verdict)
     (le : need ≤ larger) :
-    ProgramRuns p H lib S base fs program flagsWord checker vec larger verdict := by
-  intro C mine k u post hash flags' checker' setting entry next
+    ProgramRuns p H lib S base fs version wrapped program flagsWord checker vec larger verdict := by
+  intro C mine k u post hash flags' checker' setting entry nested next
   refine runs hash flags' checker' setting
-    { entry with work := HeapWork.fewer (n := larger - need) ?_ } next
+    { entry with work := HeapWork.fewer (n := larger - need) ?_ } nested next
   rw [show k + need + (larger - need) = k + larger by omega]
   exact entry.work
 
@@ -58,10 +59,10 @@ version 0 program. -/
 theorem runs_zero (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
-    (few : program.length = 32 → R.items.length ≤ 1001)
-    (numbers : verifyWitnessProgram flags ctx R.items 0 program wrapped ≠
-      .error (.script .invalidNumber)) :
-    ProgramRuns p H lib S base fs program R.flags R.checker R.witness (requests R.items)
+    (few : program.length = 32 → R.items.length ≤ 1101)
+    (numbers : verifyWitnessProgram flags ctx R.items 0 program wrapped =
+      .error (.script .invalidNumber) → Throws p H lib S base) :
+    ProgramRuns p H lib S base fs 0 wrapped program R.flags R.checker R.witness (requests R.items)
       (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
   by_cases key : program.length = 20
   · exact runs_more (runs_keyHash services main spend key) (by unfold requests; omega)
@@ -72,7 +73,8 @@ theorem runs_zero (services : Services p H lib S base encode pair)
       rw [items, scriptLength, List.getLast?_append, List.getLast?_singleton]
       rfl
     rw [length]
-    exact fun fit => runnable_all everyRuns (program_numbers script items same fit numbers)
+    exact fun fit => runnable_all fun bad => numbers (by_contra fun fine =>
+      program_numbers script items same fit fine bad)
   · exact runs_more (runs_wrongSize spend key script) (Nat.zero_le _)
 
 end BtcLean.Impl.ISA.X86.Witness

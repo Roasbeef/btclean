@@ -97,7 +97,7 @@ private theorem tests_items (world : ExecuteSetting p H lib S base start C)
     (runs : ItemsFit items →
       EvalRuns p H lib S base C.cell C.flags C.checker C.version C.code items cost result)
     (old : C.version = 0 ∨ C.version = 1)
-    (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 2048)
+    (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 2304)
     (block : out ≠ 0) (even : out.toNat % 8 = 0)
     (h : ExecuteCopy H S base start C mine (k + cost) u.mem out rows done [])
     (same : stackItems rows = items)

@@ -157,7 +157,7 @@ theorem tapCheckRun {table tx cache : Word} {pair : Nat → Nat → Vector UInt8
         ⟨old, room, last, out, cap, front ++ [second] ++ [row], altOut, altCap, altRows⟩).owning
         ([(E.exec, E.execSize)] ++ stageBlocks old room out cap (front ++ [second] ++ [row]) []))
       heldS rfl rfl rfl
-    refine tapOperands around1 exec1 tap objects1 (ExecHeld.self heldS) weight h1
+    refine tapOperands around1 exec1 tap objects1 (ExecHeld.self heldS) weight h1 (by omega)
       ⟨site.pc, site.hold⟩ at_.opcode ?_
     intro v returned pcV holdV r20V answer opcodeV errs oks heldV stageV
     obtain ⟨news, trailV, ownV⟩ := stageV.trail
