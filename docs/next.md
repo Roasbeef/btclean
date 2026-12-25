@@ -15,7 +15,8 @@ and P2WSH are proved on three of the four binaries:** Core on both
 architectures and btcd on RV64. The btcd proof covers P2WPKH with two witness
 items of at most 520 bytes each, and P2WSH around P2PKH, for a program that is
 a true stack item. **The Taproot key spend is proved on btcd on RV64** for every
-hash type. The table below states the limits of each result.
+hash type. A Taproot script path is proved there up to the point where the
+tapscript starts to run. The table below states the limits of each result.
 
 **The P2SH theorems for btcd on RV64 were vacuous and are repaired.** Two
 conditions of [`World`](../BtcLean/Impl/ISA/RV64/ExecuteWorld.lean)
@@ -49,6 +50,10 @@ once:
   for a Taproot key spend with a fetcher, for every hash type and amount.
   [`Example.runs_taprootFetched`](../BtcLean/Impl/ISA/RV64/SpendKeyFetchedRun.lean)
   is the agreement.
+* [`Example.taprootTree`](../BtcLean/Impl/ISA/RV64/SpendTreeState.lean) for a
+  Taproot script path with a fetcher, a script and a control block.
+  [`Example.runs_taprootTree`](../BtcLean/Impl/ISA/RV64/SpendTreeRun.lean) is
+  the agreement.
 * [`Model.keyEntry`](../BtcLean/Impl/ISA/X86/ModelKey.lean) for P2PK on
   x86-64.
 
@@ -85,12 +90,13 @@ of spends. General Script agreement is open.
 | P2WSH on btcd RV64 around P2PKH, signature and key of at most 520 bytes | The same, with the same `ProgramEntry` and the code in `ScriptTools`. One [concrete state](../BtcLean/Impl/ISA/RV64/SpendScriptRun.lean) meets all conditions. With a fetcher, [this state](../BtcLean/Impl/ISA/RV64/SpendScriptFetchedRun.lean) does. | [`agree_witnessScriptHash`](../BtcLean/Impl/ISA/RV64/ScriptProgramSpend.lean), [`agree_scriptFetched`](../BtcLean/Impl/ISA/RV64/ScriptProgramFetched.lean) |
 | P2SH on Core x86-64, around P2PK and P2PKH | VerifyScript agrees with Script. The P2SH flag is on and no script is empty. | [`agree_scriptHashPubKey`, `agree_scriptHashKeyHash`](../BtcLean/Impl/ISA/X86/ScriptHashAgree.lean), [loaded caller](../BtcLean/Impl/ISA/X86/ScriptHashLoaded.lean) |
 | Taproot key spend on btcd RV64, a signature and at most one annex, every hash type | NewEngine and Execute agree with Script. With a fetcher for the spent output the conditions are the fields of `KeyFetched`. Without one they are those of `KeyEntry`, and ANYONECANPAY is excluded. One [concrete state](../BtcLean/Impl/ISA/RV64/SpendKeyFetchedRun.lean) meets all conditions for every amount and every signature and annex of at most 520 bytes. The key is a true stack item. | [`agree_taprootFetched`](../BtcLean/Impl/ISA/RV64/KeyPathFetchedSpend.lean), [`agree_taprootKey`](../BtcLean/Impl/ISA/RV64/KeyPathSpend.lean) |
+| Taproot script path on btcd RV64 that the rule decides before the tapscript runs | NewEngine and Execute agree with Script, for a witness with any number of items, with and without a fetcher. The cases are a malformed control block, a wrong commitment, a leaf version other than 0xc0, an OP_SUCCESS opcode and a tapscript that does not parse. One [concrete state](../BtcLean/Impl/ISA/RV64/SpendTreeRun.lean) meets all conditions for every script and control block of at most 520 bytes. The run of a tapscript is open. | [`agree_treeFetched`, `agree_treeEarly`](../BtcLean/Impl/ISA/RV64/TreePathSpend.lean) |
 | Taproot key spend on btcd x86-64, only the function `verifyTaprootKeySpend` | It returns nil exactly if Script accepts the signature. It is not joined to Execute. | [x86-64](../BtcLean/Impl/ISA/X86/TaprootSpendRun.lean) |
 | Any input script with any output script, before P2SH, on btcd | Execute returns nil exactly if Script accepts both scripts. No opcode proof is a hypothesis. | [RV64](../BtcLean/Impl/ISA/RV64/LoopInput.lean), [x86-64](../BtcLean/Impl/ISA/X86/LoopSpendRun.lean) |
 | P2SH around any redeem script of at most 520 bytes on btcd | Execute returns nil exactly if Script accepts the input. No opcode proof is a hypothesis. On x86-64, [NewEngine is joined](../BtcLean/Impl/ISA/X86/EngineDecides.lean) and one [concrete state](../BtcLean/Impl/ISA/X86/ModelEngineSpends.lean) meets all conditions for push-only input scripts. The witness flag is off there. On RV64 NewEngine is not joined yet. | [RV64](../BtcLean/Impl/ISA/RV64/LoopInput.lean), [x86-64](../BtcLean/Impl/ISA/X86/LoopRedeemRun.lean) |
 | P2WPKH and P2WSH on both Core binaries, native and inside P2SH | VerifyScript agrees with Script. The witness is arbitrary, and a P2WSH script may have the opcodes whose handlers have a proof. | RV64: [native](../BtcLean/Impl/ISA/RV64/CoreWitnessAgree.lean), [nested](../BtcLean/Impl/ISA/RV64/CoreNestedAgree.lean). x86-64: [native](../BtcLean/Impl/ISA/X86/WitnessAgree.lean), [nested](../BtcLean/Impl/ISA/X86/NestedAgree.lean) |
 | Taproot on Core x86-64, only the function VerifyWitnessProgram | It has the verdict of the rule for a key spend and for a script path with a tapscript. The run of the tapscript from the call of EvalScript is a hypothesis. | [Key path](../BtcLean/Impl/ISA/X86/CoreTaprootKeyPath.lean), [script path](../BtcLean/Impl/ISA/X86/CoreTapscriptSpend.lean) |
-| Taproot leaf commitment, only that function of btcd on both architectures | It accepts exactly the leaves to which the program commits. It is not joined to Execute. | [RV64](../BtcLean/Impl/ISA/RV64/LeafCommitRun.lean), [x86-64](../BtcLean/Impl/ISA/X86/LeafCommitRun.lean) |
+| Taproot leaf commitment, only that function of btcd on both architectures | It accepts exactly the leaves to which the program commits. On RV64 it is joined to Execute, see the script path above. | [RV64](../BtcLean/Impl/ISA/RV64/LeafCommitRun.lean), [x86-64](../BtcLean/Impl/ISA/X86/LeafCommitRun.lean) |
 
 The two-push results live in `BtcLean.Impl.ISA.Spend.FlaggedConstructors`.
 Read the statement before reusing a theorem. The transaction belongs to a

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.EngineFetched
 import BtcLean.Impl.ISA.RV64.KeyPathBase
+import BtcLean.Impl.ISA.RV64.TapStart
 
 /-!
   # The premises of a Taproot key spend on btcd for RV64 with a fetcher
@@ -23,14 +23,6 @@ open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Taproot (annex?)
-
-/-- NewEngine returned the engine `vm` for the Taproot output, with the answer
-`out` of the fetcher in the table at `q`. -/
-abbrev ReturnedWith (p : Permissions) (live : Word → Prop) (respond : State → Option State)
-    (old vm pair main alt : Word) (r : Nat → Word) (m : Memory) (script cap n row method out : Word)
-    (q : Word) (t : State) : Prop :=
-  ReturnedFetched p live respond old vm pair main alt r m script cap 1 (word 32) n row method out
-    q t
 
 /-- The premises of a call of NewEngine and Execute for a Taproot key spend with
 a fetcher. The transaction has `n` inputs, `row` is the record of the

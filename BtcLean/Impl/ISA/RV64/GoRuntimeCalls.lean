@@ -179,13 +179,13 @@ private theorem pool (u : Usable p A) : Wire.Pool p (library A) A.strict depth w
     unfold plan
     dsimp only
     rw [e.pc]
-    iterate 29 rw [ite_eq_right (by decide)]
+    iterate 32 rw [ite_eq_right (by decide)]
   send I start b s e _ _ _ _ _ _ _ _ := by
     refine answer (n := 0) (t := ret s 0 0 0 s.mem) ?_ free kept_same ⟨⟨rfl, rfl, rfl⟩, ?_⟩
     · unfold plan
       dsimp only
       rw [e.pc]
-      iterate 29 rw [ite_eq_right (by decide)]
+      iterate 32 rw [ite_eq_right (by decide)]
     exact ⟨fun _ h _ => h, le_rfl, fun _ _ _ _ => rfl, fun _ h => h, fun h => h⟩
   make I start n s e type _ _ _ cap _ small room := by
     obtain ⟨lined, read, write, fresh, live, bytes, effect⟩ :=

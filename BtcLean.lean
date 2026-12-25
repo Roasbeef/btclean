@@ -11268,3 +11268,15 @@ import BtcLean.Impl.ISA.RV64.TreePathTurn
 import BtcLean.Impl.ISA.RV64.WitnessItems
 import BtcLean.Impl.ISA.SliceAtMoved
 import BtcLean.Impl.ISA.Spend.TaprootScriptRule
+import BtcLean.Impl.ISA.RV64.GoRuntimeTree
+import BtcLean.Impl.ISA.RV64.SpendTree
+import BtcLean.Impl.ISA.RV64.SpendTreeRun
+import BtcLean.Impl.ISA.RV64.SpendTreeState
+import BtcLean.Impl.ISA.RV64.TapBase
+import BtcLean.Impl.ISA.RV64.TapBuilt
+import BtcLean.Impl.ISA.RV64.TapStart
+import BtcLean.Impl.ISA.RV64.TreePathBase
+import BtcLean.Impl.ISA.RV64.TreePathBuilt
+import BtcLean.Impl.ISA.RV64.TreePathEntry
+import BtcLean.Impl.ISA.RV64.TreePathFetched
+import BtcLean.Impl.ISA.RV64.TreePathSpend

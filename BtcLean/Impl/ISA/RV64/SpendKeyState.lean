@@ -160,7 +160,8 @@ private theorem key_piece {t : Word × Array (BitVec 8)}
     Mapped t.1 t.2 (keyMem key outs wit) :=
   (spend_mapped none_short (keyLock_short size) at_).1
 
-private theorem key_bytes {a : Word} {l : List UInt8}
+/-- A list of the memory lies at its place. -/
+theorem key_bytes {a : Word} {l : List UInt8}
     (at_ : (a, octets l) ∈ spend [] (keyLock key) (keySupplied key outs wit)) :
     ∀ i (hi : i < l.length), keyMem key outs wit (a + word i) = l[i].toBitVec :=
   fun _ hi => octet (key_piece size wit outs at_) hi
@@ -170,7 +171,8 @@ theorem key_hashes : Summed (keyMem key outs wit) (keyBody key wit) outs :=
   summed (key_bytes size wit outs (a := 0x40000500) (l := keySums (keyBody key wit) outs)
     (by simp [spend, keySupplied, Wit.stamp]))
 
-private theorem key_word {i : Nat} (hi : i < 9) : readLE (keyMem key outs wit)
+/-- The headers of the witness items. -/
+theorem key_word {i : Nat} (hi : i < 9) : readLE (keyMem key outs wit)
     (0x40000400 + BitVec.ofNat 64 (8 * i)) 8 =
       ([0x40001000, BitVec.ofNat 64 wit.sig.length, BitVec.ofNat 64 wit.sig.length,
         0x40002000, BitVec.ofNat 64 wit.key.length, BitVec.ofNat 64 wit.key.length,

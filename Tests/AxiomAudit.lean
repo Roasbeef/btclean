@@ -19667,5 +19667,12 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Example.programFetched
 #assert_axioms BtcLean.Impl.ISA.RV64.Example.runs_programFetched
 #assert_axioms BtcLean.Impl.ISA.RV64.Example.runs_scriptFetched
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessTree.agree_executeEarly
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessTree.agree_treeEarly
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessTree.agree_treeFetched
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.runs_taprootTree
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.early_empty
+#assert_axioms BtcLean.Impl.ISA.RV64.ScriptHash.scanRun
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_taprootEarly
 
 end Tests.AxiomAudit

@@ -155,6 +155,14 @@ theorem opcodes_mapped : Mapped btcdRV64OpcodesBase opcodeBytes (mem unlocking l
   piece_mapped one two (t := (btcdRV64OpcodesBase, opcodeBytes))
     (List.mem_append_right _ (List.mem_cons_self ..))
 
+/-- The records of the opcodes are in memory. -/
+theorem records_mapped :
+    Tokenizer.RecordsMapped btcdRV64OpcodesBase btcdRV64Opcodes (mem unlocking locking wit) := by
+  intro i hi j hj
+  have small : i < 256 := opcodes_count ▸ hi
+  rw [BitVec.add_assoc, ← BitVec.ofNat_add, ← opcode_byte small hj]
+  exact opcodes_mapped one two _ (by rw [opcodes_size]; omega)
+
 /-- Each range of the last list is in memory. -/
 theorem spend_mapped (at_ : t ∈ spend unlocking locking wit) :
     Mapped t.1 t.2 (mem unlocking locking wit) ∧ Span Input t.1 t.2.size :=
@@ -165,15 +173,12 @@ theorem spend_mapped (at_ : t ∈ spend unlocking locking wit) :
 theorem tables_live :
     LiveTables (mem unlocking locking wit) btcdRV64Slot btcdRV64OpcodesBase
       btcdRV64SuccessBase := by
-  refine Tokenizer.live_rv64 ?_ (fun i hi j hj => ?_)
+  refine Tokenizer.live_rv64 ?_ (records_mapped one two)
     (data_loaded (wit := wit) one two (t := (btcdRV64SuccessBase, btcdRV64Success))
       (by pick_image)).1
-  · have held := (data_loaded (wit := wit) one two
-      (t := (btcdRV64Slot, Pinned.words [btcdRV64OpcodesBase])) (by pick_image)).1
-    simpa using Pinned.read_words held (i := 0) Nat.one_pos
-  · have small : i < 256 := opcodes_count ▸ hi
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add, ← opcode_byte small hj]
-    exact opcodes_mapped one two _ (by rw [opcodes_size]; omega)
+  have held := (data_loaded (wit := wit) one two
+    (t := (btcdRV64Slot, Pinned.words [btcdRV64OpcodesBase])) (by pick_image)).1
+  simpa using Pinned.read_words held (i := 0) Nat.one_pos
 
 /-- The write barrier is off. -/
 theorem barrier_off : readLE (mem unlocking locking wit) btcdRV64Barrier 4 = 0 := by
@@ -288,11 +293,7 @@ theorem verify : ScriptHash.VerifyCode access Input (mem unlocking locking wit) 
     have field (off : Nat) (fits : off + 8 ≤ 32) :
         readLE (mem unlocking locking wit) (record btcdRV64OpcodesBase 136 +
           BitVec.ofNat 64 off) 8 = (btcdRV64Opcodes[136]! >>> (8 * off)).truncate 64 :=
-      Tokenizer.RecordsMapped.read (fun i hi j hj => by
-        have small : i < 256 := opcodes_count ▸ hi
-        rw [BitVec.add_assoc, ← BitVec.ofNat_add, ← opcode_byte small hj]
-        exact opcodes_mapped one two _ (by rw [opcodes_size]; omega)) 136 (by decide +kernel)
-        off fits
+      Tokenizer.RecordsMapped.read (records_mapped one two) 136 (by decide +kernel) off fits
     exact ⟨readable (by decide), Low.input (by decide),
       (field 8 (by decide)).trans (by decide +kernel),
       (field 16 (by decide)).trans (by decide +kernel)⟩
