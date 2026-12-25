@@ -39,7 +39,7 @@ theorem Given.answered {out : Except ScriptError (List (List UInt8))} (g : Given
       m heap) : StackAfter j v m out err heap := by
   have top := g.area.2
   refine Answer.after (cost := cost) h fee (spent.mono fun q mem => ?_)
-  rw [ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 by bv_decide] at mem
+  rw [ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 from BitVec.add_assoc _ _ _] at mem
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl
   · exact ⟨_, .tail _ (.head _), .refl _⟩
