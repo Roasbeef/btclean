@@ -102,7 +102,8 @@ private theorem emptyScript {m : Memory} (zero : readLE m (C.sp + 140#64) 4 = 0)
 
 /-- The function saves its arguments and tests the size of the program. -/
 theorem programStart (world : ProgramSetting p H lib S base fs C)
-    (input : WitnessInput p H S base vec src rows) (entry : ProgramEntry p H S base fs C vec mine k u)
+    (input : WitnessInput p H S base vec src rows)
+    (entry : ProgramEntry p H S base fs C vec mine k u)
     (next : ∀ v, ProgramSite C fs (if C.hash.length = 32 then programEntry + 368
         else if C.hash.length = 20 then programEntry + 544 else programEntry + 214) v →
       ProgramKind C src rows.length v → HeapScript v.mem (C.sp + 112#64) (C.sp + 112#64) 0 [] →
@@ -156,7 +157,8 @@ theorem programStart (world : ProgramSetting p H lib S base fs C)
 
 /-- A program of another size is an error. -/
 theorem programWrongSize (world : ProgramSetting p H lib S base fs C)
-    (input : WitnessInput p H S base vec src rows) (entry : ProgramEntry p H S base fs C vec mine k u)
+    (input : WitnessInput p H S base vec src rows)
+    (entry : ProgramEntry p H S base fs C vec mine k u)
     (other : C.hash.length ≠ 20) (other' : C.hash.length ≠ 32)
     (next : ∀ v, ProgramDone p H S base u.mem fs C mine k
       (spendValue (.error SpendError.witnessProgramWrongLength : Except SpendError Unit))

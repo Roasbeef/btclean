@@ -276,7 +276,8 @@ private theorem runKey (world : ProgramSetting p H lib S base fs C)
   have script1 : HeapScript t.mem (C.sp + 112#64) (C.sp + 112#64) 0
       (payToWitnessKeyHashScript C.hash) :=
     script.after keep (.single away.reads) (.single (away.mono_right (.head fit)).reads)
-  refine .code path (runWitness (back := programEntry + 1315) world runs input same (by omega) (by decide) script1
+  refine .code path (runWitness (back := programEntry + 1315) world runs input same
+    (by omega) (by decide) script1
     (by rw [two]; exact h1) pcT tlsT (path.direction.trans df) topT (r7.trans items_)
     (by rw [two]; exact r6) r2 r1 r8 r9 (by simpa only [Cells, List.forall_mem_cons] using pushed)
     fun v site value code script h => ?_)

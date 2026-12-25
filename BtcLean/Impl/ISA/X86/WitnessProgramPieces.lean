@@ -29,7 +29,8 @@ private def startRaw := isa_region coreAMD64VerifyWitnessProgram 0 237
 private def leaveRaw := isa_region coreAMD64VerifyWitnessProgram 300 58
 private def scriptRaw := isa_region coreAMD64VerifyWitnessProgram 368 31
 private def countRaw := isa_region coreAMD64VerifyWitnessProgram 544 29
-private def copyRaw := isa_region coreAMD64VerifyWitnessProgram 576 259
+private def copyRaw := isa_region coreAMD64VerifyWitnessProgram 576 161
+private def moveRaw := isa_region coreAMD64VerifyWitnessProgram 737 98
 private def digestRaw := isa_region coreAMD64VerifyWitnessProgram 835 187
 private def inlineRaw := isa_region coreAMD64VerifyWitnessProgram 1024 12
 private def mismatchRaw := isa_region coreAMD64VerifyWitnessProgram 1040 35
@@ -49,6 +50,9 @@ def countCode := countRaw.val
 
 /-- The copy of the last witness item. -/
 def copyCode := copyRaw.val
+
+/-- The move of the copy into the script object. -/
+def moveCode := moveRaw.val
 
 /-- The hash of the script, its comparison and the call that follows. -/
 def digestCode := digestRaw.val
@@ -74,6 +78,8 @@ inductive Piece where
   | count
   /-- The copy of the last witness item. -/
   | copy
+  /-- The move of the copy into the script object. -/
+  | move
   /-- The hash of the script, its comparison and the call that follows. -/
   | digest
   /-- The copy of a short script. -/
@@ -90,6 +96,7 @@ def Piece.offset : Piece → Nat
   | .script => 368
   | .count => 544
   | .copy => 576
+  | .move => 737
   | .digest => 835
   | .inline => 1024
   | .mismatch => 1040
@@ -105,6 +112,7 @@ def Piece.image : Piece → Array (BitVec 8)
   | .script => scriptCode
   | .count => countCode
   | .copy => copyCode
+  | .move => moveCode
   | .digest => digestCode
   | .inline => inlineCode
   | .mismatch => mismatchCode
@@ -120,6 +128,7 @@ private theorem Piece.slice (k : Piece) :
   · exact ⟨_, by decide +kernel, scriptRaw.property⟩
   · exact ⟨_, by decide +kernel, countRaw.property⟩
   · exact ⟨_, by decide +kernel, copyRaw.property⟩
+  · exact ⟨_, by decide +kernel, moveRaw.property⟩
   · exact ⟨_, by decide +kernel, digestRaw.property⟩
   · exact ⟨_, by decide +kernel, inlineRaw.property⟩
   · exact ⟨_, by decide +kernel, mismatchRaw.property⟩
