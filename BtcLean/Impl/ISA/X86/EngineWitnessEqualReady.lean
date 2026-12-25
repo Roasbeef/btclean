@@ -56,7 +56,7 @@ theorem HashOriginWith.equalReadyFramed {arg : Word} {heap : Memory}
   have access := StepAccess.ofParseInput env images image ctx engine stackClear clear
   have space : PushSpace permissions (child old) (window 0) (window 2)
       0x9000 (Script.payToPubKeyHashScript h).length 3 1003 :=
-    {PushSpace.ofReturned success env image ctx away with room := by decide}
+    {PushSpace.ofReturned (.of success) env image ctx away with room := by decide}
   obtain ⟨⟨_, path, _, after⟩, _, _, _, _, items⟩ := push
   obtain ⟨_, _, _, _, thread, fs, _⟩ := ready.entry
   rw [← thread] at access

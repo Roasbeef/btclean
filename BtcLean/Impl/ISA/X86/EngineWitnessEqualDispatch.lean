@@ -65,7 +65,7 @@ theorem HashOriginWith.enterEqual {arg : Word} {heap : Memory}
     have byte := congrArg List.head? tail
     simpa [List.head?_drop, List.getElem?_eq_getElem ready.remaining.1] using byte
   obtain ⟨_, out, run⟩ := PushReady.equalVerify (capacity := word 25) (count := 2)
-    ready success env images image ctx code stackClear clear away bound (by decide)
+    ready (.of success) env images image ctx code stackClear clear away bound (by decide)
     (by decide) Dup.frame op enabled.table
   obtain ⟨u, w, _, _, charged, _, call⟩ := id run
   refine ⟨out, run, ?_, call.pc, call.link, (call.engine 376 8 (by decide)).trans charged.charged,
