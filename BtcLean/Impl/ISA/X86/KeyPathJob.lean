@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.ProgramImages
 import BtcLean.Impl.ISA.X86.LoopRedeemJob
 import BtcLean.Impl.ISA.X86.TaprootSpendRun
 
