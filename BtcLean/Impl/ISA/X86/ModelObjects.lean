@@ -145,12 +145,13 @@ private theorem pair_size : object btcdAMD64ScriptPairTypeBase = 48 := by decide
 private theorem busy_vm : ∀ x, withObject live (spot 0) 440 x → Busy 55 x :=
   busy_object (fun _ => busy_live) (by decide)
 
-private theorem busy_roots : ∀ x, roots live (spot 0) (spot 55) x → Busy 61 x :=
+/-- The bytes that NewEngine protects are in use after the second allocation. -/
+theorem busy_objects : ∀ x, roots live (spot 0) (spot 55) x → Busy 61 x :=
   busy_object busy_vm (by decide)
 
 private theorem busy_main : ∀ x,
     withObject (roots live (spot 0) (spot 55)) (spot 61) (24 * 1003) x → Busy 3070 x :=
-  busy_object busy_roots (by decide)
+  busy_object busy_objects (by decide)
 
 /-- The runtime allocates the engine and the pair of script slices. -/
 theorem objects (used : arena.used m = 0) :
@@ -172,8 +173,8 @@ theorem pair_place (used : arena.used m = 0)
 theorem allocations (used : arena.used m = 0) :
     StackAllocations permissions live respond old fs r f m := fun vm pair u via => by
   obtain ⟨rfl, rfl, after⟩ := pair_place used via
-  refine ⟨stack_runtime (k := 61) after (by decide) busy_roots, fun main v via => ?_⟩
-  obtain ⟨rfl, last⟩ := stack_place (k := 61) via after (by decide) busy_roots
+  refine ⟨stack_runtime (k := 61) after (by decide) busy_objects, fun main v via => ?_⟩
+  obtain ⟨rfl, last⟩ := stack_place (k := 61) via after (by decide) busy_objects
   exact stack_runtime (k := 3070) last (by decide) busy_main
 
 /-- After the answer to a request for a stack the caches are valid. -/
@@ -198,7 +199,7 @@ theorem stacks_place (used : arena.used m = 0)
       arena.used t.mem = 6070 ∧ writerAssert.Cached permissions arena.heap t.mem := by
   obtain ⟨u, v, via, one, two⟩ := via
   obtain ⟨rfl, rfl, after⟩ := pair_place used via
-  obtain ⟨rfl, next⟩ := stack_place (k := 61) one after (by decide) busy_roots
+  obtain ⟨rfl, next⟩ := stack_place (k := 61) one after (by decide) busy_objects
   obtain ⟨rfl, final⟩ := stack_place (k := 3070) two next (by decide) busy_main
   exact ⟨⟨rfl, rfl, rfl, rfl⟩, final, stack_cached two (by rw [next]; decide)⟩
 

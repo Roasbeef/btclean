@@ -18,6 +18,7 @@ import BtcLean.Impl.ISA.X86.EngineProgramRejoin
 namespace BtcLean.Impl.ISA.X86.NewEngine
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
+open BtcLean.Impl.ISA.Core.Heap (of_framed)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.NewEngine (roots withObject)
 open BtcLean.Impl.ISA.SpendImages
@@ -95,8 +96,8 @@ theorem program_ready (env : Setup p live sp m)
     obtain ⟨_, _, _, _, _, _, _, obj, _⟩ := h
     exact obj
   have span := (second.access.lookup 0 (by omega)).2.2.1
-  have back : Returns p s (Searched (some (nativeWords r ver program.length))
-      (BuildWitness.frame sp) 161 sp vm s) := by
+  have back : Returns p s (Searched live (some (nativeWords r ver program.length))
+      (BuildWitness.frame sp) 161 sp vm pair s) := by
     obtain ⟨pc, top, bp, thread, seg, low₀, high₀, dest, self, _, none, _, ptr, length, cap,
       _⟩ := call
     have object : UserSpan p.writable vm 440 := data.engine.2.1
@@ -115,7 +116,7 @@ theorem program_ready (env : Setup p live sp m)
         (data.engine.apart build.2.2.1) env.flag (env.after data.kept).disabled
         (data.engine.apart env.protectedFlag)
         (free _ _ env.protectedFlag env.separate).clear.witness
-    exact ⟨before, t, run, ret, last, pc', rsp, rbp, g, fs', l, h, nil, mid, keep, mem⟩
+    exact ⟨before, t, run, ret, last, pc', rsp, rbp, g, fs', l, h, nil, mid, of_framed keep, mem⟩
   obtain ⟨t, run, ready⟩ := call.readied (hash := false) path data back (allocated mainCall)
     (allocated altCall) env src (.native free engine.clear array.clear)
   exact ⟨vm, pair, main, alt, t, engine.clear, array.clear, run, ready⟩
@@ -162,6 +163,6 @@ theorem returns_program (env : Setup p live sp m)
       rw [BitVec.toNat_add] at zero
       change ((r 0).toNat + 2) % 2 ^ 64 = 0 at zero
       omega)
-  exact ⟨vm, pair, main, alt, out, before, path.append tail, ret, last, ok⟩
+  exact ⟨vm, pair, main, alt, out, before, before, path.append tail, .inl rfl, ret, last, ok⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine

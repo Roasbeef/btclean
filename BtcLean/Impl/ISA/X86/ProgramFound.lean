@@ -41,7 +41,7 @@ private theorem bounds {n : Nat} (low : 4 ≤ n) (high : n ≤ 42) :
   omega
 
 /-- What the parser found. -/
-private theorem parts (found : Script.witnessProgram? bytes = some (ver, program)) :
+theorem parts (found : Script.witnessProgram? bytes = some (ver, program)) :
     ∃ op size, bytes = op :: size :: program ∧ 4 ≤ bytes.length ∧ bytes.length ≤ 42 ∧
       size.toNat + 2 = bytes.length ∧
       (op = 0 ∧ ver = 0 ∨ (81 ≤ op.toNat ∧ op.toNat ≤ 96) ∧ ver = op.toNat - 80) := by

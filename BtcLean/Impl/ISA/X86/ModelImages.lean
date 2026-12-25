@@ -48,6 +48,7 @@ def engine : List (Word × Array (BitVec 8)) :=
     (btcdAMD64IsWitnessProgramBase, btcdAMD64IsWitnessProgram),
     (btcdAMD64ExtractWitnessProgramInfoBase, btcdAMD64ExtractWitnessProgramInfo),
     (btcdAMD64FinalOpcodeDataBase, btcdAMD64FinalOpcodeData),
+    (btcdAMD64CanonicalDataPushBase, btcdAMD64CanonicalDataPush),
     (btcdAMD64FetchInputPrevOutBase, btcdAMD64FetchInputPrevOut)]
 
 /-- The code of opcodeCheckMultiSig that opcodeCheckSig does not use. -/
