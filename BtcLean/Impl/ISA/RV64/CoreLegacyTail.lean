@@ -80,7 +80,7 @@ theorem Tail.count (h : Tail sp tx gp tp i base bytes off t) (env : Env p sp bas
 /-- A 32-bit field is stored in a local and written. -/
 theorem Tail.copy (h : Tail sp tx gp tp i base bytes off t) (env : Env p sp base)
     (run : CheckedArrives p t (fun u =>
-      Call .write sp u.regs (storeLE 4 t.mem (sp + o) (signed w)) (sp + mainAt) back u ∧
+      Call .write sp u.regs (storeLE 4 t.mem (sp + o) w) (sp + mainAt) back u ∧
       Rest sp tx gp tp i u.regs ∧ u.regs 11 = sp + o ∧ u.regs 12 = 4#64))
     {x : UInt32} (val : w.truncate 32 = x.toBitVec) (fits : bytes.length + 4 < 2 ^ 64)
     (even : (here + back).toNat % 2 = 0)
@@ -93,13 +93,15 @@ theorem Tail.copy (h : Tail sp tx gp tp i base bytes off t) (env : Env p sp base
     (far : ∀ q ∈ quiet, ∀ i : Fin 4, q.2 ≤ (o + BitVec.ofNat 64 i.val - q.1).toNat := by decide) :
     Served p (library p) post t := by
   obtain ⟨u, path, call, live, r11, r12⟩ := run
-  have temps : Changes (spots sp [(o, 4)]) t.mem (storeLE 4 t.mem (sp + o) (signed w)) :=
+  have temps : Changes (spots sp [(o, 4)]) t.mem (storeLE 4 t.mem (sp + o) w) :=
     spotStore (r := (o, 4)) (by simp) (by simp) _ _
-  have total : Changes (spots sp hot) base (storeLE 4 t.mem (sp + o) (signed w)) :=
+  have total : Changes (spots sp hot) base (storeLE 4 t.mem (sp + o) w) :=
     h.mem.trans (spotStore (r := (128#64, 48)) (by simp [hot]) room _ _)
   exact .code path (serveWrite call (env.within total (by decide)) even r11 r12
     (h.data.changes temps (clearSpot sp mainAt 104 gap))
-    (SerializerWord.read32 (v := x) ((stored_field ..).trans val)) (env.load o 4 span)
+    (SerializerWord.read32 (v := x) (by
+      rw [Btcd.RiscV.readLE_store32]
+      simpa using val)) (env.load o 4 span)
     (clearSpot sp o 4 far) fits fun v pt grown => next v (.served total live pt grown))
 
 end BtcLean.Impl.ISA.RV64.CoreLegacy
