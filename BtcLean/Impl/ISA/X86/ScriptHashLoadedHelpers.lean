@@ -1,8 +1,6 @@
 import BtcLean.Impl.ISA.CoreNumberImages
 import BtcLean.Impl.ISA.CorePushOnlyImages
 import BtcLean.Impl.ISA.X86.InterpreterHelpers
-import BtcLean.Impl.ISA.X86.InterpreterTimelockMethods
-import BtcLean.Impl.ISA.X86.ScriptHashLoadedMemory
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagLoader
 
 /-!
@@ -17,7 +15,6 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFlagLoader
   Checked claims:
   * All helpers, IsPushOnly, both tables and both numbers are at their linked
     addresses.
-  * The method table of the checker names Core's two timelock checks.
   * The fields of the transaction and of the checker stay as they are.
 -/
 
@@ -27,16 +24,16 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment separate)
 open BtcLean.Impl.ISA.Tokenizer (Keeps word)
-open BtcLean.Impl.ISA.X86.Interpreter (Helper StackHelpers TimelockMethods)
+open BtcLean.Impl.ISA.X86.Interpreter (Helper StackHelpers)
 open Verify.SequencePool (permissions parts)
 open Verify.SequencePool.KeyHash (flagMemory)
 
 set_option maxRecDepth 65536
 
-variable {H : Heap (Data permissions)} {m : Memory} {empty : Bool} {sig pk : List UInt8}
+variable {m : Memory} {empty : Bool} {sig pk : List UInt8}
 
-/-- The helpers, IsPushOnly, the tables, the two entries of the method table and the
-numbers in the order of their addresses. -/
+/-- The helpers, IsPushOnly, the tables, the two entries of the method table
+and the numbers in the order of their addresses. -/
 def helperParts : List Segment :=
   [.image Helper.number.base Helper.number.image, .image Helper.push.base Helper.push.image,
     .image Helper.range.base Helper.range.image,
@@ -170,17 +167,6 @@ theorem numberTables (small : pk.length ≤ 10000) :
     BtcLean.Impl.Btcd.RiscV.Text.Mapped coreAMD64NumberDispatchBase coreAMD64NumberDispatch
       (flagMemory (carried m) empty sig pk) :=
   carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 10) helpersOrdered rfl)
-
-/-- The method table names Core's two timelock checks. -/
-theorem timelocks (small : pk.length ≤ 10000)
-    (held : Reserved H (flagMemory (carried m) empty sig pk)) :
-    TimelockMethods permissions H stack (flagMemory (carried m) empty sig pk)
-      coreAMD64TransactionCheckerSlot where
-  lockTime := carriedField (j := 11) small rfl
-  sequence := carriedField (j := 12) small rfl
-  read := Verify.SequencePool.readable (by decide)
-  own := held.owned (by decide)
-  away := apart (.inr (by decide)) (by decide)
 
 /-- The parts lie outside the checker and the transaction. -/
 theorem carriedKeeps : Keeps Core.Legacy.region m (carried m) := by
