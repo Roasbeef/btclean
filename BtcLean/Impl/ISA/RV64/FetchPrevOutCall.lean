@@ -33,6 +33,8 @@ structure Asked (m : Memory) (sp q idx row : Word) (heap : Memory) : Prop where
   frame : Framed m heap sp 168
   /-- The return link and the number of inputs. -/
   saved : readLE heap sp 8 = readLE m sp 8 ∧ readLE heap (sp + 96) 8 = readLE m (sp + 96) 8
+  /-- The return link of the caller. -/
+  outer : readLE heap (sp + 128) 8 = readLE m (sp + 128) 8
   /-- The table. -/
   table : readLE heap (sp + 120) 8 = q
   /-- The offset of the entry. -/
@@ -156,7 +158,7 @@ theorem calls {q tx idx n rows row itab obj method : Word}
   have late {off k : Nat} (h : 96 ≤ off ∨ off + k ≤ 8) (small : off + k ≤ 168) :
       readLE out (sp + word off) k = readLE (storeLE 8 mem (sp + 104) method) (sp + word off) k :=
     again.1 _ _ (slots (a := 8) (by omega) ⟨by decide, small⟩)
-  have keep {off : Nat} (h : off = 0 ∨ off = 96 ∨ off = 112 ∨ off = 120 ∨ off = 160) :
+  have keep {off : Nat} (h : off = 0 ∨ off = 96 ∨ off = 112 ∨ off = 120 ∨ off = 128 ∨ off = 160) :
       readLE out (sp + word off) 8 = readLE (storeLE 8 (storeLE 8 m (sp + 120) q) (sp + 112)
         (idx <<< 3)) (sp + word off) 8 := by
     refine (late (by omega) (by omega)).trans (Eq.trans ?_ (old (by omega) (by omega)))
@@ -172,7 +174,7 @@ theorem calls {q tx idx n rows row itab obj method : Word}
   rv_block code
   simp only [here', objR, methodR]
   refine ⟨get (by decide) (by decide), get (by decide) (by decide), ?_⟩
-  have plain {off : Nat} (h : off = 0 ∨ off = 96) :
+  have plain {off : Nat} (h : off = 0 ∨ off = 96 ∨ off = 128) :
       readLE (storeLE 8 (storeLE 8 m (sp + 120) q) (sp + 112) (idx <<< 3)) (sp + word off) 8 =
         readLE m (sp + word off) 8 :=
     ((show DisjointRead _ _ _ _ from slots (a := 112) (k := 8) (b := off) (l := 8) (by omega)
@@ -180,10 +182,11 @@ theorem calls {q tx idx n rows row itab obj method : Word}
       ((show DisjointRead _ _ _ _ from slots (a := 120) (k := 8) (b := off) (l := 8) (by omega)
         ⟨by decide, by omega⟩).read_store _ _)
   have zero : sp + word 0 = sp := BitVec.add_zero sp
-  refine ⟨_, .refl, rfl, rfl, here', r27v.trans r27, rfl, done, ⟨?_, ?_⟩, ?_, ?_, fun j lt => ?_⟩
+  refine ⟨_, .refl, rfl, rfl, here', r27v.trans r27, rfl, done, ⟨?_, ?_⟩, ?_, ?_, ?_, fun j lt => ?_⟩
   · have same := (keep (off := 0) (by decide)).trans (plain (by decide))
     rwa [zero] at same
   · exact (keep (off := 96) (by decide)).trans (plain (by decide))
+  · exact (keep (off := 128) (by decide)).trans (plain (by decide))
   · refine (keep (off := 120) (by decide)).trans ?_
     change readLE _ (sp + 120) 8 = _
     simp (disch := decide) only [DisjointRead.read_field, Scan.read_eight]

@@ -31,6 +31,8 @@ structure Spilled (m : Memory) (r : Nat → Word) (sp n : Word) (heap : Memory) 
   frame : Framed m heap sp 168
   /-- The return link. -/
   link : readLE heap sp 8 = r 1
+  /-- The return link of the caller. -/
+  outer : readLE heap (sp + 128) 8 = readLE m (sp + 128) 8
   /-- The number of inputs. -/
   count : readLE heap (sp + 96) 8 = n
   /-- The transaction. -/
@@ -107,10 +109,14 @@ theorem asks {n : Word}
   refine ⟨source, ?_⟩
   rv_block live
   iterate 5 store_next mapped safe write aligned
-  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, written, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, written, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine (congrArg (readLE _ · 8) zero).trans ?_
     simp (disch := decide) only [DisjointRead.read_field]
     rw [← zero, Scan.read_eight]
+  · have past (m : Memory) (v : Word) :
+        readLE (storeLE 8 m sp v) (sp + 128) 8 = readLE m (sp + 128) 8 := by
+      simpa using DisjointRead.read_field m sp 0 128 v 8 8 (by decide)
+    simp (disch := decide) only [DisjointRead.read_field, past]
   all_goals simp (disch := decide) only [DisjointRead.read_field, Scan.read_eight]
 
 end BtcLean.Impl.ISA.RV64.FetchPrevOut
