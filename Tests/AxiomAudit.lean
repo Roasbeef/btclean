@@ -19497,5 +19497,17 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Example.spending_body
 #assert_axioms BtcLean.Impl.ISA.RV64.Example.runs_scriptHash
 #assert_axioms BtcLean.Impl.ISA.RV64.Example.script_tools
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTapLeaf.computeTapleafHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTapBranch.computeTapbranchHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTapRoot.computeTaprootMerkleRoot
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTapTweak.computeTapTweakHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTapCheck.checkTapTweak
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTap.tapLibrary_covers
+#assert_axioms BtcLean.Impl.ISA.Core.ControlBytes.verdict
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.verifyRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.ifRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.toAltRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.fromAltRuns
+#assert_axioms BtcLean.Impl.ISA.X86.CheckSchnorr.checkSchnorrSignature
 
 end Tests.AxiomAudit
