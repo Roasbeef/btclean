@@ -5,11 +5,11 @@ import BtcLean.Impl.ISA.X86.ScriptHashLoadedMemory
   # The helpers of the opcode handlers in the concrete memory
 
   The loader of the P2PKH proofs does not hold the functions that only the
-  numeric opcodes and CHECKMULTISIG call. The caller supplies them under
-  the loader's own segments.
+  numeric opcodes, CHECKMULTISIG, SHA1 and the timelock opcodes call. The
+  caller supplies them under the loader's own segments.
 
   Checked claims:
-  * All three helpers are at their linked addresses.
+  * All helpers are at their linked addresses.
   * The fields of the transaction and of the checker stay as they are.
 -/
 
@@ -26,12 +26,17 @@ set_option maxRecDepth 65536
 
 variable {m : Memory} {empty : Bool} {sig pk : List UInt8}
 
-/-- The three helpers in the order of their addresses. -/
+/-- The helpers in the order of their addresses. -/
 def helperParts : List Segment :=
   [.image Helper.number.base Helper.number.image, .image Helper.push.base Helper.push.image,
-    .image Helper.range.base Helper.range.image]
+    .image Helper.range.base Helper.range.image,
+    .image Helper.lockTime.base Helper.lockTime.image,
+    .image Helper.sequence.base Helper.sequence.image,
+    .image Helper.sha1Construct.base Helper.sha1Construct.image,
+    .image Helper.sha1Write.base Helper.sha1Write.image,
+    .image Helper.sha1Finalize.base Helper.sha1Finalize.image]
 
-/-- The caller's memory with the three helpers. -/
+/-- The caller's memory with the helpers. -/
 def carried (m : Memory) : Memory := Segment.loadWith m helperParts
 
 /-- They do not overlap. -/
@@ -44,6 +49,11 @@ private theorem carriedMapped (k : Helper) :
   · exact Segment.mappedWith (i := 0) helpersOrdered rfl
   · exact Segment.mappedWith (i := 1) helpersOrdered rfl
   · exact Segment.mappedWith (i := 2) helpersOrdered rfl
+  · exact Segment.mappedWith (i := 3) helpersOrdered rfl
+  · exact Segment.mappedWith (i := 4) helpersOrdered rfl
+  · exact Segment.mappedWith (i := 5) helpersOrdered rfl
+  · exact Segment.mappedWith (i := 6) helpersOrdered rfl
+  · exact Segment.mappedWith (i := 7) helpersOrdered rfl
 
 /-- The segment does not touch a helper. -/
 private def misses (s : Segment) : Bool :=

@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.CoreOpcodeImages
+import BtcLean.Impl.ISA.CoreSha1Images
+import BtcLean.Impl.ISA.CoreTimelockImages
 import BtcLean.Impl.ISA.X86.InterpreterLinked
 
 /-!
@@ -6,7 +8,8 @@ import BtcLean.Impl.ISA.X86.InterpreterLinked
 
   The numeric opcodes read a stack element as a number. Several handlers
   push a copy of a byte vector, or check a stack index. The compiler made
-  one function of each.
+  one function of each. SHA1 calls the three functions of its class, and the
+  timelock opcodes call two methods of the signature checker.
 
   Checked claims:
   * The helpers stay mapped during the work of a handler, because writable
@@ -29,18 +32,38 @@ inductive Helper where
   | push
   /-- The check of an index into the stack. -/
   | range
+  /-- GenericTransactionSignatureChecker::CheckLockTime. -/
+  | lockTime
+  /-- GenericTransactionSignatureChecker::CheckSequence. -/
+  | sequence
+  /-- CSHA1::CSHA1. -/
+  | sha1Construct
+  /-- CSHA1::Write. -/
+  | sha1Write
+  /-- CSHA1::Finalize. -/
+  | sha1Finalize
 
 /-- The linked address of a helper. -/
 def Helper.base : Helper → Word
   | .number => coreAMD64ReadNumberBase
   | .push => coreAMD64StackPushBase
   | .range => coreAMD64StackRangeBase
+  | .lockTime => coreAMD64CheckLockTimeBase
+  | .sequence => coreAMD64CheckSequenceBase
+  | .sha1Construct => coreAMD64Sha1CtorBase
+  | .sha1Write => coreAMD64Sha1WriteBase
+  | .sha1Finalize => coreAMD64Sha1FinalizeBase
 
 /-- Its machine code. -/
 def Helper.image : Helper → Array (BitVec 8)
   | .number => coreAMD64ReadNumber
   | .push => coreAMD64StackPush
   | .range => coreAMD64StackRange
+  | .lockTime => coreAMD64CheckLockTime
+  | .sequence => coreAMD64CheckSequence
+  | .sha1Construct => coreAMD64Sha1Ctor
+  | .sha1Write => coreAMD64Sha1Write
+  | .sha1Finalize => coreAMD64Sha1Finalize
 
 /-- All helpers are mapped and executable. -/
 def StackHelpers (p : Permissions) (m : Memory) : Prop :=

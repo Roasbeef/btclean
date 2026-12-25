@@ -143,6 +143,7 @@ import BtcLean.Impl.ISA.CoreSignatureImages
 import BtcLean.Impl.ISA.CoreCompactImages
 import BtcLean.Impl.ISA.CoreWriterImages
 import BtcLean.Impl.ISA.CoreStackImages
+import BtcLean.Impl.ISA.CoreTimelockImages
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.Region
@@ -6677,6 +6678,8 @@ import BtcLean.Impl.ISA.Core.ShaPadding
 import BtcLean.Impl.ISA.Core.ShaChaining
 import BtcLean.Impl.ISA.Core.ShaBuffer
 import BtcLean.Impl.ISA.Core.ShaWrite
+import BtcLean.Impl.ISA.Core.ShortHash
+import BtcLean.Impl.ISA.Core.ShortHashState
 import BtcLean.Impl.ISA.Core.LegacyVersion
 import BtcLean.Impl.ISA.Core.ShaAppend
 import BtcLean.Impl.ISA.Core.ShaExtend
@@ -7221,6 +7224,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessZeroRun
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroReadback
 import BtcLean.Impl.ISA.InputAccess
 import BtcLean.Impl.ISA.CoreHeap
+import BtcLean.Impl.ISA.CoreSha1Images
 import BtcLean.Impl.ISA.CoreAccess
 import BtcLean.Impl.ISA.Core.ScriptRange
 import BtcLean.Impl.ISA.Core.Area
@@ -7545,6 +7549,7 @@ import BtcLean.Impl.ISA.Changes
 import BtcLean.Impl.ISA.X86.Served
 import BtcLean.Impl.ISA.X86.CoreShaLibrary
 import BtcLean.Impl.ISA.X86.CoreShaService
+import BtcLean.Impl.ISA.X86.CoreShortHashLibrary
 import BtcLean.Impl.ISA.X86.CoreShaEntry
 import BtcLean.Impl.ISA.X86.CoreShaBack
 import BtcLean.Impl.ISA.StackBlock
@@ -8909,7 +8914,6 @@ import BtcLean.Impl.ISA.TaprootVerifier
 import BtcLean.Impl.ISA.TaprootWitness
 import BtcLean.Impl.ISA.X86.CheckSigSpendingLater
 import BtcLean.Impl.ISA.X86.CompareLibrary
-import BtcLean.Impl.ISA.X86.CoreRipemdLibrary
 import BtcLean.Impl.ISA.X86.ErrorCalls
 import BtcLean.Impl.ISA.X86.InterpreterAnswer
 import BtcLean.Impl.ISA.X86.InterpreterAnswerCode
@@ -8956,9 +8960,15 @@ import BtcLean.Impl.ISA.X86.InterpreterGrowMoved
 import BtcLean.Impl.ISA.X86.InterpreterGrowStack
 import BtcLean.Impl.ISA.X86.InterpreterGrowStart
 import BtcLean.Impl.ISA.X86.InterpreterHash
+import BtcLean.Impl.ISA.X86.InterpreterHash160
+import BtcLean.Impl.ISA.X86.InterpreterHash256
+import BtcLean.Impl.ISA.X86.InterpreterHash256Code
 import BtcLean.Impl.ISA.X86.InterpreterHashCall
+import BtcLean.Impl.ISA.X86.InterpreterHashClearCode
 import BtcLean.Impl.ISA.X86.InterpreterHashCode
+import BtcLean.Impl.ISA.X86.InterpreterHashKind
 import BtcLean.Impl.ISA.X86.InterpreterHashPushCode
+import BtcLean.Impl.ISA.X86.InterpreterHashRuns
 import BtcLean.Impl.ISA.X86.InterpreterItem
 import BtcLean.Impl.ISA.X86.InterpreterLinked
 import BtcLean.Impl.ISA.X86.InterpreterLoop
@@ -8978,6 +8988,8 @@ import BtcLean.Impl.ISA.X86.InterpreterRows
 import BtcLean.Impl.ISA.X86.InterpreterServices
 import BtcLean.Impl.ISA.X86.InterpreterShort
 import BtcLean.Impl.ISA.X86.InterpreterShortCode
+import BtcLean.Impl.ISA.X86.InterpreterSingleHash
+import BtcLean.Impl.ISA.X86.InterpreterSingleHashCode
 import BtcLean.Impl.ISA.X86.InterpreterSite
 import BtcLean.Impl.ISA.X86.InterpreterSpend
 import BtcLean.Impl.ISA.X86.InterpreterStage

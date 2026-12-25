@@ -23,12 +23,12 @@ structure Outside (p : Permissions) (H : Heap (Data p)) (lib : Library)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) : Prop where
   /-- The allocator. -/
   heap : lib.Covers (heapLibrary H)
-  /-- The SHA-256 compression function. -/
+  /-- The SHA-256 functions. -/
   sha : lib.Covers (CoreSha.library p)
   /-- The curve functions. -/
   secp : lib.Covers (secpLibrary p encode pair)
-  /-- The RIPEMD-160 compression function. -/
-  ripemd : lib.Covers (CoreRipemd.library p)
+  /-- The RIPEMD-160 and SHA-1 functions. -/
+  ripemd : lib.Covers (CoreShortHash.library p)
   /-- The comparison of two byte ranges. -/
   compare : lib.Covers (compareLibrary p)
   /-- The test for a script that only pushes data. -/

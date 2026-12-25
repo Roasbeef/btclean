@@ -1,6 +1,5 @@
-import BtcLean.Impl.ISA.X86.CoreRipemdLibrary
-import BtcLean.Impl.ISA.X86.CoreShaService
 import BtcLean.Impl.ISA.X86.InterpreterHashCode
+import BtcLean.Impl.ISA.X86.RepStosq
 
 /-!
   # The two digests of HASH160 on x86-64
@@ -9,7 +8,7 @@ import BtcLean.Impl.ISA.X86.InterpreterHashCode
   with another.
 
   Checked claims:
-  * The machine steps between the six calls.
+  * The machine steps around the six calls.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -39,7 +38,7 @@ theorem digestStart (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (df : (r dfSlot).getLsbD 0 = false) :
     CheckedArrives p ⟨evalEntry + 9523, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes (spots sp [(1488#64, 104)]) m heap ∧
-      Calling sp fs (put r 3 (sp + 1488#64)) heap CoreSha.Service.construct.base
+      Calling sp fs (put r 3 (sp + 1488#64)) heap Hasher.sha256.construct
         (evalEntry + 9555) t ∧
       t.regs 7 = sp + 1488#64) := by
   have full := linked
@@ -68,7 +67,7 @@ theorem digestWrite (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (at_ : r 13 = head) (source : UserSpan p.readable head 24)
     (begin_ : readLE m head 8 = a) (end_ : readLE m (head + 8#64) 8 = a + word n) :
     CheckedArrives p ⟨evalEntry + 9555, r, f, m, fs⟩ (fun t =>
-      Calling sp fs r m CoreSha.Service.write.base (evalEntry + 9574) t ∧
+      Calling sp fs r m Hasher.sha256.write (evalEntry + 9574) t ∧
       t.regs 7 = r 3 ∧ t.regs 6 = a ∧ t.regs 2 = word n) := by
   have ex := (linked.piece .digest).2
   replace linked := (linked.piece .digest).1
@@ -85,7 +84,7 @@ theorem digestFinalize (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (first : readLE m (sp + 960#64) 8 = b)
     (last : readLE m (sp + 968#64) 8 = b + 20#64) :
     CheckedArrives p ⟨evalEntry + 9574, r, f, m, fs⟩ (fun t =>
-      Calling sp fs (put (put r 13 b) 14 (sp + 1712#64)) m CoreSha.Service.finalize.base
+      Calling sp fs (put (put r 13 b) 14 (sp + 1712#64)) m Hasher.sha256.finalize
         (evalEntry + 9616) t ∧ t.regs 7 = r 3 ∧ t.regs 6 = sp + 1712#64) := by
   have ex := (linked.piece .digest).2
   replace linked := (linked.piece .digest).1
@@ -101,7 +100,7 @@ theorem digestFinalize (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp
 theorem digestRipemd (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) :
     CheckedArrives p ⟨evalEntry + 9616, r, f, m, fs⟩ (fun t =>
-      Calling sp fs (put r 3 (sp + 1280#64)) m CoreRipemd.Service.construct.base
+      Calling sp fs (put r 3 (sp + 1280#64)) m (Hasher.short .ripemd160).construct
         (evalEntry + 9631) t ∧ t.regs 7 = sp + 1280#64) := by
   have ex := (linked.piece .digest).2
   replace linked := (linked.piece .digest).1
@@ -114,8 +113,8 @@ theorem digestRipemd (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
 /-- The digest goes to the second context. -/
 theorem digestFeed (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp) (top : r 4 = sp) :
     CheckedArrives p ⟨evalEntry + 9631, r, f, m, fs⟩ (fun t =>
-      Calling sp fs r m CoreRipemd.Service.write.base (evalEntry + 9647) t ∧
-      t.regs 7 = r 3 ∧ t.regs 6 = r 14 ∧ t.regs 2 = 32) := by
+      Calling sp fs r m (Hasher.short .ripemd160).write (evalEntry + 9647) t ∧
+      t.regs 7 = r 3 ∧ t.regs 6 = r 14 ∧ t.regs 2 = word 32) := by
   have ex := (linked.piece .digest).2
   replace linked := (linked.piece .digest).1
   simp only [Piece.image] at linked ex
@@ -127,7 +126,7 @@ theorem digestFeed (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp) (t
 /-- The final hash goes to the block of the result. -/
 theorem digestLast (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp) (top : r 4 = sp) :
     CheckedArrives p ⟨evalEntry + 9647, r, f, m, fs⟩ (fun t =>
-      Calling sp fs r m CoreRipemd.Service.finalize.base (evalEntry + 9658) t ∧
+      Calling sp fs r m (Hasher.short .ripemd160).finalize (evalEntry + 9658) t ∧
       t.regs 7 = r 0 ∧ t.regs 6 = r 13) := by
   have ex := (linked.piece .digest).2
   replace linked := (linked.piece .digest).1
@@ -136,5 +135,16 @@ theorem digestLast (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp) (t
   x86_steps 1 linked ex room [top]
   refine ⟨by dsimp only; decide, _, .refl, ⟨by dsimp only; decide, rfl, by rw [linkSlot_eq]; rfl,
     by rw [linkSlot_eq]; rfl, by simp [calleeSaved, put_apply]⟩, rfl, rfl⟩
+
+/-- The handler goes on with the release of the top element. -/
+theorem digestDone (linked : Linked p m) :
+    CheckedArrives p ⟨evalEntry + 9658, r, f, m, fs⟩ (fun t =>
+      t.pc = evalEntry + 2843 ∧ t.fsBase = fs ∧ t.regs = r ∧ t.mem = m) := by
+  have ex := (linked.piece .digest).2
+  replace linked := (linked.piece .digest).1
+  simp only [Piece.image] at linked ex
+  rw [show evalEntry + 9658 = Piece.digest.base + 135 by decide]
+  x86_block linked
+  exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.X86.Interpreter
