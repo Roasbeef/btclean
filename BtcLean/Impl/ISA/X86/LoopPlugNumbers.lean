@@ -21,8 +21,8 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 variable {j : Job} {lib : Library} {f : Fees}
 
 private theorem known (image : ∀ I m, j.extra I m → LoopImage j.p I m)
-    (r : Runtime j.p lib j.H f) {t : Word × Array (BitVec 8)} (mem : t ∈ loopTexts) :
-    Arithmetic.Known j lib f.stack t.1 t.2 := fun _ _ given =>
+    (r : Runtime j.p lib j.H f) {base : Word} {code : Array (BitVec 8)}
+    (mem : (base, code) ∈ loopTexts) : Arithmetic.Known j lib f.stack base code := fun _ _ given =>
   have h := image _ _ given.extra
   ⟨h.text mem, h.pop r, h.push r⟩
 
@@ -43,7 +43,7 @@ def numberSites : List (Nat × Word) :=
 theorem numbers_plug (image : ∀ I m, j.extra I m → LoopImage j.p I m)
     (r : Runtime j.p lib j.H f) (P : Prices j f) (op : UInt8) (fn : Word)
     (site : (op.toNat, fn) ∈ numberSites) : Handles j lib fn opcodeArgs op := by
-  have k {t : Word × Array (BitVec 8)} := known (t := t) image r
+  have k {base : Word} {code : Array (BitVec 8)} := known (base := base) (code := code) image r
   have one := pays P (n := 1) (by decide)
   have two := pays P (n := 2) (by decide)
   have three := pays P (n := 3) (by decide)

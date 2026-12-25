@@ -72,8 +72,8 @@ theorem checks_plug (image : ∀ I m, j.extra I m → LoopImage j.p I m)
       j.ctx.checker.checkSequence = ctx.checkSequence := by
     rw [checker]
     exact ⟨rfl, rfl⟩
-  have time {t : Word × Array (BitVec 8)} (mem : t ∈ loopTexts) :
-      Timelock.Known j lib f.stack ctx t.1 t.2 := fun _ _ given =>
+  have time {base : Word} {code : Array (BitVec 8)} (mem : (base, code) ∈ loopTexts) :
+      Timelock.Known j lib f.stack ctx base code := fun _ _ given =>
     have h := image _ _ given.extra
     ⟨h.text mem, h.number r, (spend _ _ given.extra).time times⟩
   simp only [checkSites, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at site

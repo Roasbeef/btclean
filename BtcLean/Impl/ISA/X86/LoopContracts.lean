@@ -124,8 +124,8 @@ theorem LoopImage.error (h : LoopImage p I m) (r : Runtime p lib H f) :
 
 /-- The functions for OP_IF and OP_NOTIF. -/
 theorem LoopImage.opens (h : LoopImage p I m) (r : Runtime p lib H f)
-    {t : Word × Array (BitVec 8)} (mem : t ∈ loopTexts) :
-    OpIf.Known p lib H f.stack I m t.1 t.2 where
+    {base : Word} {code : Array (BitVec 8)} (mem : (base, code) ∈ loopTexts) :
+    OpIf.Known p lib H f.stack I m base code where
   self := h.text mem
   pop := h.text (by simp [loopTexts])
   bool := h.text (by simp [loopTexts])
