@@ -105,7 +105,7 @@ private theorem transaction (laid : Laid c cur) :
   exact given_high (by decide) (by decide) (by decide) (by decide)
 
 /-- The engine of the example meets the assumptions of the opcode. -/
-theorem desk_env (laid : Laid c cur) (text : cur.text = 0x40020000) :
+theorem desk_env (laid : Laid c cur) (text : cur.text = 0x40020000) (kind : c.witness = false) :
     Env access (hashes unlocking script) silent Given c cur 0 flags script
       (called unlocking script c cur flags) := by
   have word_at {k : Nat} (few : k < 61) := engine_word (base := mem unlocking script) (tx := tx)
@@ -153,7 +153,10 @@ theorem desk_env (laid : Laid c cur) (text : cur.text = 0x40020000) :
       exact BitVec.zero_and)
     even := by rw [laid.main, spot_nat (by omega)]
     tap := word_at (k := 53) (by decide)
-    legacy := word_at (k := 49) (by decide)
+    mode := by
+      unfold ISA.Multisig.Mode
+      rw [kind]
+      exact word_at (k := 49) (by decide)
     cache := word_at (k := 11) (by decide)
     index := word_at (k := 9) (by decide)
     header := ⟨word_at (k := 36) (by decide), word_at (k := 38) (by decide)⟩
@@ -248,9 +251,10 @@ private theorem final_length (script : List UInt8) (sigs : List (List UInt8)) :
 theorem multisig_small {code : List UInt8} {m : Memory} (one : unlocking.length ≤ 10000)
     (two : script.length ≤ 10000)
     (same : Spend.TxRead.body m (c.vm + 8) = Spend.TxRead.body (mem unlocking script) tx)
-    (small : code.length ≤ 10000) (short : ∀ x ∈ c.sigs, x.bytes.length ≤ 520)
+    (kind : c.witness = false) (small : code.length ≤ 10000)
+    (short : ∀ x ∈ c.sigs, x.bytes.length ≤ 520)
     (counts : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length) :
-    Multisig.multisigCost arena.strict (hashes unlocking script) silent c code m ≤ 2 ^ 20 := by
+    Multisig.multisigCost arena.strict (hashes unlocking script) silent 0 c code m ≤ 2 ^ 20 := by
   have ins : Spend.TxRead.count m (c.vm + 8 + 8) = 1 := by
     have := congrArg (fun b => b.inputs.val.length) same
     have eq := count_ins one two
@@ -266,12 +270,15 @@ theorem multisig_small {code : List UInt8} {m : Memory} (one : unlocking.length 
     exact short x (List.mem_reverse.mp at_)
   rw [List.length_map, List.length_reverse] at removal
   have final : (Multisig.finalCode c code).length ≤ code.length := by
-    rw [Multisig.finalCode, Script.multisigScriptCode, ite_eq_left rfl]
+    have base : c.version = .base := by
+      rw [Call.version, kind]
+      rfl
+    rw [Multisig.finalCode, base, Script.multisigScriptCode, ite_eq_left rfl]
     exact final_length _ _
-  have pass : Multisig.passCost arena.strict (hashes unlocking script) silent c
+  have pass : Multisig.passCost arena.strict (hashes unlocking script) silent 0 c
       (Multisig.finalCode c code).length m ≤ 12000 := by
-    simp only [Multisig.passCost, Legacy.callCost, Clone.cost, ins, outs, charge_eq, hashes,
-      Digest.linked, silent]
+    simp only [Multisig.passCost, Multisig.digestCost, kind, Bool.false_eq_true, ite_false,
+      Legacy.callCost, Clone.cost, ins, outs, charge_eq, hashes, Digest.linked, silent]
     omega
   have passes := Nat.mul_le_mul counts.1 pass
   unfold Multisig.multisigCost
@@ -304,7 +311,7 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
       (BtcLean.Impl.ISA.Multisig.Scene.cursor 0x40020000 cap sep) flags
     Served access (library arena) (Multisig.Answered access arena.strict Given desk 0x10000 c start
       (Spend.multisigAnswer flags ctx .base (script.drop sep) dummy sigs keys)
-      (Multisig.multisigCost arena.strict (hashes unlocking script) silent c (script.drop sep)
+      (Multisig.multisigCost arena.strict (hashes unlocking script) silent 0 c (script.drop sep)
         start)) ⟨btcdRV64OpCheckMultiSigBase, callRegs back, start⟩ := by
   intro outer c start
   have laid : Laid c (BtcLean.Impl.ISA.Multisig.Scene.cursor 0x40020000 cap sep) :=
@@ -317,9 +324,9 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
   have counts' : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length := by
     rw [few, many]
     exact counts
-  have cost : Multisig.multisigCost arena.strict (hashes unlocking script) silent c
+  have cost : Multisig.multisigCost arena.strict (hashes unlocking script) silent 0 c
       (script.drop sep) start ≤ 2 ^ 20 :=
-    multisig_small one two own.2.2.2 ((List.length_drop ▸ Nat.sub_le _ _).trans two)
+    multisig_small one two own.2.2.2 rfl ((List.length_drop ▸ Nat.sub_le _ _).trans two)
       (fun x mem => short _ (.tail _ (List.mem_append_left _
         (signatures ▸ List.mem_map_of_mem mem)))) counts'
   have base : c.vm.toNat = 0x11000000 := rfl
@@ -365,13 +372,13 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
   rw [responds] at services
   have out := Multisig.checkMultiSig_run (ctx := ctx) (index := 0)
     (s := ⟨btcdRV64OpCheckMultiSigBase, callRegs back, start⟩) paused
-    (desk_env one two (flags := flags) laid rfl) frame rfl rfl rfl rfl rfl
+    (desk_env one two (flags := flags) laid rfl rfl) frame rfl rfl rfl rfl rfl
     (by rw [few]; exact count) (by rw [many]; exact needed)
     ⟨body.trans own.2.2.2.symm, first, by
       have eq := congrArg (fun b => b.inputs.val.length) own.2.2.2
       have one_ := count_ins one two
       simp only [Spend.TxRead.body, Spend.TxRead.table_length] at eq
-      exact (eq.trans one_).symm ▸ Nat.one_pos⟩ parses
+      exact (eq.trans one_).symm ▸ Nat.one_pos⟩ (fun no => nomatch no) parses
     (cost.trans ((by decide : 2 ^ 20 ≤ 0x800000).trans (called_room one two)))
     services.1.calls services.1.covers
   rw [signatures, publics] at out

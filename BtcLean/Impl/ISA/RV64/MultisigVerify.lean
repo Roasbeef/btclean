@@ -1,11 +1,12 @@
 import BtcLean.Impl.ISA.LegacyImages
 import BtcLean.Impl.ISA.RV64.MultisigKept
+import BtcLean.Impl.ISA.SegwitImages
 
 /-!
   # The signature check of the RV64 OP_CHECKMULTISIG opcode
 
-  For a good signature and a good key the walk computes the legacy signature
-  hash and calls the ECDSA check. A true verdict moves on to the next
+  For a good signature and a good key the walk computes the signature hash of
+  its script version and calls the ECDSA check. A true verdict moves on to the next
   signature. The walk moves on to the next key in every case.
 
   Checked claims:
@@ -81,6 +82,55 @@ theorem askDigest {idx hash : Word} (seat : Seat p sp vm m) (stack : r 2 = sp)
   piece_run [a72, e72, s84, kept.source, kept.length, kept.room]
   subst eq
   exact ⟨_, .refl, rfl, rfl, stack, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- In a version-zero witness program the walk asks for the BIP143 hash. -/
+theorem askWitness {idx hash hashes amount : Word} (seat : Seat p sp vm m) (stack : r 2 = sp)
+    (kept : Kept sp vm src len cap keys sigs n k i left more j m) (good : r 10 &&& 0xff = 1)
+    (program : readLE m (vm + 392) 8 ≠ 0) (version : readLE m (vm + 384) 8 = 0)
+    (e96 : readLE m (vm + 96) 8 = hashes) (present : hashes ≠ 0)
+    (e72 : readLE m (vm + 72) 8 = idx) (e416 : readLE m (vm + 416) 8 = amount)
+    (s84 : readLE m (sp + 84) 4 = hash) :
+    CheckedArrives p ⟨btcdRV64OpCheckMultiSigBase + 1954, r, m⟩ (fun t =>
+      t.pc = btcdRV64WitnessSignatureHashBase ∧
+        t.regs 1 = btcdRV64OpCheckMultiSigBase + 2080 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
+        (t.regs 10 = src ∧ t.regs 11 = len ∧ t.regs 12 = cap ∧ t.regs 13 = hashes ∧
+          t.regs 14 = hash ∧ t.regs 15 = vm + 8 ∧ t.regs 16 = idx ∧ t.regs 17 = amount) ∧
+        t.mem = m) := by
+  have a392 : DataAccess p.readable (vm + 392) 8 :=
+    Spend.rvSlot seat.engine seat.lined (by decide) (by decide) (by decide)
+  have a384 : DataAccess p.readable (vm + 384) 8 :=
+    Spend.rvSlot seat.engine seat.lined (by decide) (by decide) (by decide)
+  have a96 : DataAccess p.readable (vm + 96) 8 :=
+    Spend.rvSlot seat.engine seat.lined (by decide) (by decide) (by decide)
+  have a72 : DataAccess p.readable (vm + 72) 8 :=
+    Spend.rvSlot seat.engine seat.lined (by decide) (by decide) (by decide)
+  have a416 : DataAccess p.readable (vm + 416) 8 :=
+    Spend.rvSlot seat.engine seat.lined (by decide) (by decide) (by decide)
+  enter_piece 1954 156
+  rw [ite_eq_left (by simp [show r 10 &&& 255#64 = 1#64 from good])]
+  rv_block mapped
+  piece_run [kept.engine, a392]
+  rw [ite_eq_right (by simpa using program)]
+  rv_block mapped
+  piece_run [kept.engine, a384, version]
+  rw [ite_eq_right (by decide)]
+  rv_block mapped
+  piece_run [a96, e96]
+  rw [ite_eq_left (by simpa using present)]
+  rv_block mapped
+  piece_run [a72, e72, a416, e416, s84, kept.source, kept.length, kept.room]
+  subst eq
+  exact ⟨_, .refl, rfl, rfl, stack, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
+
+/-- The BIP143 hash comes without an error. -/
+theorem passWitness (seat : Seat p sp vm m) (stack : r 2 = sp) (nil : r 13 = 0) :
+    CheckedArrives p ⟨btcdRV64OpCheckMultiSigBase + 2080, r, m⟩ (fun t =>
+      t.pc = btcdRV64OpCheckMultiSigBase + 2110 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
+        t.regs 10 = r 10 ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12 ∧ t.mem = m) := by
+  enter_piece 2080 30
+  rw [ite_eq_left (by simpa using nil)]
+  subst eq
+  exact ⟨_, .refl, rfl, stack, rfl, rfl, rfl, rfl, rfl⟩
 
 set_option maxHeartbeats 400000 in
 -- One block holds the 22 stores of the record.

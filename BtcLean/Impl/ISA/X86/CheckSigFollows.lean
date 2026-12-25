@@ -30,12 +30,13 @@ open BtcLean.Script (ScriptError SpendContext)
 open BtcLean.Script.Interpreter (checkSig encodeBool scriptCode)
 
 variable {j : Job} {v : Visit} {m heap : Memory} {lib : Library} {ctx : SpendContext}
-  {d fee shaFee checkFee askFee index cost : Nat} {key sig : Item} {items rest : List Item}
+  {d fee shaFee checkFee askFee wireFee index cost : Nat} {key sig : Item} {items rest : List Item}
   {op : UInt8} {s t : State} {bit : Bool}
 
 /-- The run of the opcode with two items on the stack. -/
 theorem visit_run (given : Given j v s.mem)
-    (needs : CheckNeeds j lib d fee shaFee checkFee askFee ctx index) (bare : ¬Bare v.op)
+    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index)
+    (base : j.ctx.sigVersion = .base) (bare : ¬Bare v.op)
     (stack : s.regs 4 = v.a.sp) (self : s.regs 6 = j.pl.vm)
     (o : Opened j v 40 btcdAMD64OpcodeCheckSigBase btcdAMD64OpcodeCheckSig s (key :: sig :: rest))
     (room : OpCheckSig.opcodeCost j.H fee shaFee checkFee askFee (entryArgs j key sig)
@@ -84,7 +85,7 @@ theorem visit_run (given : Given j v s.mem)
             j.ctx.flags j.ctx.script sig.bytes key.bytes index ∧
           Spend.TxRead.body heap (j.pl.vm + 8) = ctx.tx.body := by
     rw [stack]
-    exact fun heap eff => visit_given given needs bare (o.stack.2.2.2 key (.head _))
+    exact fun heap eff => visit_given given needs base bare (o.stack.2.2.2 key (.head _))
       (o.stack.2.2.2 sig (.tail _ (.head _))) eff
   have run := OpCheckSig.opcode_run (p := j.p) (H := j.H) (lib := lib) (I := v.I) (start := s.mem)
     (s := s) (depth := j.need) (d := d) (fee := fee) (shaFee := shaFee) (checkFee := checkFee)
@@ -98,8 +99,8 @@ theorem visit_run (given : Given j v s.mem)
 
 /-- btcd's opcodeCheckSig follows the Script rule for OP_CHECKSIG. The fee of
 the loop covers a call with any operands. -/
-theorem checkSig_follows (needs : CheckNeeds j lib d fee shaFee checkFee askFee ctx index)
-    (bare : ¬Bare op) (short : j.H.charge 24 ≤ j.fee)
+theorem checkSig_follows (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index)
+    (base : j.ctx.sigVersion = .base) (bare : ¬Bare op) (short : j.H.charge 24 ≤ j.fee)
     (price : ∀ (v : Visit) m (key sig : Item), j.extra v.I m → sig.bytes.length ≤ 520 →
       OpCheckSig.opcodeCost j.H fee shaFee checkFee askFee (entryArgs j key sig) (cursor j v)
         j.ctx.script sig.bytes m ≤ j.fee) :
@@ -133,15 +134,15 @@ theorem checkSig_follows (needs : CheckNeeds j lib d fee shaFee checkFee askFee 
   | [_], o => exact refuse (by simp) (checkSig_short o.bytes (by simp))
   | key :: sig :: rest, o =>
   have cost := price v s.mem key sig given.extra (o.stack.2.2.2 sig (.tail _ (.head _))).2.2.1
-  have run := visit_run given needs (name ▸ bare) stack self o cost
+  have run := visit_run given needs base (name ▸ bare) stack self o cost
   have code : scriptCode j.ctx v.st =
       j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter)) := by
     unfold scriptCode
     cases v.st.codeSeparator <;> rfl
   have rule := Spend.checkSig_answer j.ctx v.st (ctx := ctx) (key := key.bytes)
     (signature := sig.bytes) (rest := rest.map Item.bytes) needs.checker
-    (by rw [needs.base]; decide) (by rw [o.bytes]; simp)
-  rw [needs.base, code] at rule
+    (by rw [base]; decide) (by rw [o.bytes]; simp)
+  rw [base, code] at rule
   rw [rule]
   refine run.mono fun t ⟨back, done, eff⟩ => ⟨back, ?_⟩
   generalize Spend.checkSigAnswer j.ctx.flags ctx .base

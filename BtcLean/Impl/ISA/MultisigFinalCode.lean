@@ -5,8 +5,8 @@ import BtcLean.Impl.ISA.Spend.MultisigScript
 /-!
   # The script code and the counts of btcd's opcodeCheckMultiSig
 
-  The opcode reads the two counts from the stack and removes every signature
-  from the script code before it starts the walk.
+  The opcode reads the two counts from the stack. In a legacy script it removes
+  every signature from the script code before it starts the walk.
 
   Checked claims:
   * With this script code the walk of the opcode is the one of the Script rule.
@@ -28,15 +28,16 @@ theorem count_word {bytes : List UInt8} {n : Nat} (value : decode bytes = n) :
   rw [value]
   exact BitVec.ofInt_natCast _ _
 
-/-- The script code after the removal of all signatures. -/
+/-- The script code of the walk. In a legacy script all signatures are removed
+from it. -/
 def finalCode (c : Call) (code : List UInt8) : List UInt8 :=
-  multisigScriptCode .base code (c.sigs.map Item.bytes)
+  multisigScriptCode c.version code (c.sigs.map Item.bytes)
 
 /-- The walk of the opcode is the walk of the Script rule. The walk does not
 read the script in its context. -/
 theorem answerFrom_start (counts : c.sigs.length ≤ c.keys.length) :
     answerFrom c flags ctx script (finalCode c code) 0 0 =
-      multisigWalk flags ctx .base code (c.sigs.map Item.bytes) (c.keys.map Item.bytes) := by
+      multisigWalk flags ctx c.version code (c.sigs.map Item.bytes) (c.keys.map Item.bytes) := by
   unfold answerFrom multisigWalk finalCode
   rw [List.drop_zero, List.drop_zero, Spend.resume_enough (by simpa using counts), List.map_reverse,
     List.map_reverse]

@@ -1,15 +1,16 @@
 import BtcLean.Impl.ISA.X86.MultisigFinish
 import BtcLean.Impl.ISA.X86.MultisigLoop
 import BtcLean.Impl.ISA.X86.MultisigOpen
-import BtcLean.Impl.ISA.X86.MultisigRemove
+import BtcLean.Impl.ISA.X86.MultisigTrim
 
 /-!
   # btcd's x86-64 opcodeCheckMultiSig from its entry to its return
 
   The number of keys and signatures, their bytes, the script code, the
   transaction, the input and all addresses are arbitrary. The script is a
-  legacy script, so this covers bare scripts and P2SH. Contracts take the place
-  of the Go runtime, the double hash and the two secp256k1 functions.
+  legacy script or a version-zero witness program, so this covers bare scripts,
+  P2SH and P2WSH. Contracts take the place of the Go runtime, the double hash
+  and the two secp256k1 functions.
 
   Checked claims:
   * Every run returns. If the Script rule for OP_CHECKMULTISIG answers true or
@@ -33,16 +34,17 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script.ScriptNum (decode)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp : Word}
-  {depth index fee hashFee checkFee cost more : Nat} {c : Call} {cur : Cursor}
+  {depth index fee hashFee checkFee wireFee cost more : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script : List UInt8} {start first : Memory}
   {answer : Except ScriptError Bool} {s t : State}
 
 /-- What one call takes from the heap at most. -/
-def multisigCost (H : GoHeap) (fee hashFee checkFee : Nat) (c : Call) (code : List UInt8)
-    (start : Memory) : Nat :=
+def multisigCost (H : GoHeap) (fee hashFee checkFee wireFee : Nat) (c : Call)
+    (code : List UInt8) (start : Memory) : Nat :=
   H.charge (24 * c.keys.length) + H.charge (8 * c.sigs.length) + c.sigs.length * H.charge 32 +
     H.charge 24 + removalCost H code (c.sigs.reverse.map Item.bytes) +
-    c.keys.length * passCost H fee hashFee checkFee c (finalCode c code).length start + H.charge 1
+    c.keys.length * passCost H fee hashFee checkFee wireFee c (finalCode c code).length start +
+      H.charge 1
 
 /-- The opcode has pushed its answer, or it has returned a script error. -/
 def Answered (p : Permissions) (H : GoHeap) (I : Word → Prop) (sp : Word) (depth : Nat)
@@ -63,13 +65,18 @@ theorem Paused.run (h : Paused p H I sp depth c start first (c.below + c.items.l
     (run : Runs here (sp + word 592) c.thread s) (at_ : s.regs 6 = c.vm)
     (total : decode c.total.bytes = c.keys.length ∧ c.total.bytes.length ≤ 4)
     (need : decode c.need.bytes = c.sigs.length ∧ c.need.bytes.length ≤ 4)
-    (signs : Signs ctx c index start) (parses : Spend.Parses (script.drop cur.sep))
+    (signs : Signs ctx c index start)
+    (segwit : c.witness = true → (∃ d, 8 + (600 + d) ≤ depth ∧
+      SegwitGiven p lib H d wireFee I ctx c.vm start) ∧
+        ¬WitnessScriptCode.KeyHash (script.drop cur.sep))
+    (parses : Spend.Parses (script.drop cur.sep))
     (cached : writerAssert.Cached p H first)
-    (room : multisigCost H fee hashFee checkFee c (script.drop cur.sep) start ≤ H.room first) :
+    (room : multisigCost H fee hashFee checkFee wireFee c (script.drop cur.sep) start ≤
+      H.room first) :
     Served p lib (Answered p H I sp depth c start first
-      (multisigAnswer flags ctx .base (script.drop cur.sep) c.dummy.bytes (c.sigs.map Item.bytes)
-        (c.keys.map Item.bytes))
-      (multisigCost H fee hashFee checkFee c (script.drop cur.sep) start)) s := by
+      (multisigAnswer flags ctx c.version (script.drop cur.sep) c.dummy.bytes
+        (c.sigs.map Item.bytes) (c.keys.map Item.bytes))
+      (multisigCost H fee hashFee checkFee wireFee c (script.drop cur.sep) start)) s := by
   have counts := env.counts.2
   have size := c.items_length
   unfold multisigCost at room ⊢
@@ -88,42 +95,41 @@ theorem Paused.run (h : Paused p H I sp depth c start first (c.below + c.items.l
   refine (filed.next all env needs canonical (by omega)).bind fun t popped => ?_
   by_cases bad : (flags.nullDummy && !c.dummy.bytes.isEmpty) = true
   · rw [ite_eq_left bad] at popped
-    obtain ⟨err, fails⟩ : ∃ err, multisigAnswer flags ctx .base (script.drop cur.sep)
+    obtain ⟨err, fails⟩ : ∃ err, multisigAnswer flags ctx c.version (script.drop cur.sep)
         c.dummy.bytes (c.sigs.map Item.bytes) (c.keys.map Item.bytes) = .error err := by
       unfold multisigAnswer
-      cases multisigWalk flags ctx .base (script.drop cur.sep) (c.sigs.map Item.bytes)
+      cases multisigWalk flags ctx c.version (script.drop cur.sep) (c.sigs.map Item.bytes)
         (c.keys.map Item.bytes) with
       | error err => exact ⟨err, rfl⟩
       | ok bit => exact ⟨_, ite_eq_left bad⟩
     rw [fails]
     exact .done (popped.weaken (by omega))
   rw [ite_eq_right bad] at popped
-  have answer : multisigAnswer flags ctx .base (script.drop cur.sep) c.dummy.bytes
+  have answer : multisigAnswer flags ctx c.version (script.drop cur.sep) c.dummy.bytes
       (c.sigs.map Item.bytes) (c.keys.map Item.bytes) =
         answerFrom c flags ctx script (finalCode c (script.drop cur.sep)) 0 0 := by
     rw [answerFrom_start counts]
     unfold multisigAnswer
-    cases multisigWalk flags ctx .base (script.drop cur.sep) (c.sigs.map Item.bytes)
+    cases multisigWalk flags ctx c.version (script.drop cur.sep) (c.sigs.map Item.bytes)
       (c.keys.map Item.bytes) with
     | error err => rfl
     | ok bit => exact ite_eq_right bad
   rw [answer]
-  refine Served.block (popped.load env needs) fun t removing => ?_
-  have final : (c.sigs.reverse.map Item.bytes).foldl
-      (fun code sig => findAndDelete code (pushEncoding sig)) (script.drop cur.sep) =
-        finalCode c (script.drop cur.sep) := by
-    rw [List.map_reverse]
-    rfl
-  have clean := parses_removed parses (rest := c.sigs.reverse.map Item.bytes) fun x mem => by
-    obtain ⟨sig, one, rfl⟩ := List.mem_map.mp mem
-    exact (env.items sig (List.mem_cons_of_mem _ (List.mem_append_left _
-      (List.mem_reverse.mp one)))).2.2.1
-  rw [final] at clean
-  refine (removing.finish (rest := c.sigs.reverse) env needs all rfl (Nat.zero_le _)
-    (by omega)).bind fun t removed => ?_
-  rw [final] at removed
-  refine Served.block (removed.next needs.code needs.user) fun t ⟨src, cap, head⟩ => ?_
-  refine (head.walk (ctx := ctx) env needs canonical all signs clean cached (Nat.sub_zero _)
+  refine (popped.trim env needs all (by omega)).bind fun t ⟨src, cap, trimmed⟩ => ?_
+  have clean : Spend.Parses (finalCode c (script.drop cur.sep)) := by
+    unfold finalCode BtcLean.Script.multisigScriptCode
+    split
+    · exact parses_removed parses fun x mem => by
+        obtain ⟨sig, one, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp mem)
+        exact (env.items sig (List.mem_cons_of_mem _ (List.mem_append_left _ one))).2.2.1
+    exact parses
+  refine Served.block (trimmed.next needs.code needs.user) fun t head => ?_
+  refine (head.walk (ctx := ctx) env needs canonical all signs (fun kind => by
+      have same : finalCode c (script.drop cur.sep) = script.drop cur.sep := by
+        unfold finalCode Call.version
+        rw [kind]
+        rfl
+      exact same ▸ segwit kind) clean cached (Nat.sub_zero _)
     (by dsimp only; omega)).bind fun t out => ?_
   rcases out with ⟨left, done, same⟩ | ⟨failed, err, same⟩
   · rw [same]
