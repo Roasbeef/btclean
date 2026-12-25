@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.OpcodeRule
+import BtcLean.Impl.ISA.X86.InterpreterExecHeld
 import BtcLean.Impl.ISA.X86.InterpreterLayout
 
 /-!
@@ -7,6 +8,7 @@ import BtcLean.Impl.ISA.X86.InterpreterLayout
   `Between` relates the memory of EvalScript to the state of the reference
   interpreter. It covers every part of that state: both stacks, the open
   conditionals, the opcode count, the position and the last code separator.
+  For a tapscript it also covers the execution data of the caller.
 
   Checked claims:
   * `EvalCall.during_closed`: the variable for the first false conditional
@@ -55,6 +57,8 @@ structure Between {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (base 
   altItems : stackItems L.altRows = s.altStack
   /-- The last separator is in the script. -/
   within : separatorByte s ≤ E.code.length
+  /-- The execution data of a tapscript. -/
+  held : E.version = 3#64 → ExecHeld start m E.exec E.single s
 
 variable {p : Permissions} {H : Heap (Data p)} {S : Word × Nat} {base start m : Memory}
   {E : EvalCall} {mine : List (Word × Nat)} {k j : Nat} {s : ExecState} {L : Layout}

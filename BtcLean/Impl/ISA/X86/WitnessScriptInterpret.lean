@@ -154,6 +154,8 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
       Apart (C.sp + 18446744073709483984#64, 67616) r ∧ Apart (C.sp + 64#64, 24) r :=
     ⟨(fixed.apart r mem).mono (slots (os := evalSlots) (by decide) _ (by simp [spots, evalSlots])),
       (fixed.apart r mem).mono (slots (os := evalSlots) (by decide) _ (by simp [spots, evalSlots]))⟩
+  have size : (C.eval t.regs (stackBlocks out cap rows)).execSize = 40 :=
+    ite_eq_right (by change C.version ≠ 3#64; rw [old]; decide)
   refine .code path (runs (E := C.eval t.regs (stackBlocks out cap rows)) (exec := C.exec)
     (mine := mine) (k := k)
     { ses := fixed.ses
@@ -186,7 +188,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      small := input.script.small } rfl rfl rfl rfl same
+      small := input.script.small.trans (EvalCall.limit_ge _) } rfl rfl rfl rfl same
     { pc := pcT
       top := topT.trans (by
         change _ = C.sp + 18446744073709549744#64 + 1848#64
@@ -216,14 +218,20 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
         rw [low]
         exact calleeFrame
       plain := world.plain
-      old := .inr old
-      execInside := fixed.inside _ execIn
+      versions := .inr (.inl old)
+      execInside := by
+        rw [size]
+        exact fixed.inside _ execIn
       execApart := by
-        rw [range_eq]
+        rw [range_eq, size]
         exact (apart _ execIn).1
-      execVec := (apart _ execIn).2.symm
+      execVec := by
+        rw [size]
+        exact (apart _ execIn).2.symm
       cursor := rfl
-      blocks := fun _ mem => mem
+      blocks := by
+        rw [size]
+        exact fun _ mem => mem
       stack := h1.stack
       short := short
       work := h1.state.work } fun v new cap1 rows1 done => ?_)

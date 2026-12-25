@@ -8,6 +8,11 @@ import BtcLean.Impl.ISA.X86.StackFrame
 
   The script and its object are the caller's. The script stack and the
   status word lie on the shared stack, above the frame of EvalScript.
+
+  Checked claims:
+  * `EvalFixed.fits`: no version of the call has a script of more than 32768
+    bytes.
+  * `EvalFixed.short`: before tapscript the limit is 10000 bytes.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -60,6 +65,18 @@ structure EvalFixed (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : W
   /-- Its contents. -/
   bytes : ShaReply.argument start E.data (word E.code.length) = E.code
   /-- A longer script is not run. -/
-  small : E.code.length ≤ 10000
+  small : E.code.length ≤ E.limit
+
+variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
+  {base start : Memory} {fs : Word} {E : EvalCall}
+
+/-- The script fits in a block of storage. -/
+theorem EvalFixed.fits (h : EvalFixed p H lib S base start fs E) : E.code.length ≤ 32768 :=
+  h.small.trans E.limit_le
+
+/-- Before tapscript the script is shorter. -/
+theorem EvalFixed.short (h : EvalFixed p H lib S base start fs E) (old : E.version ≠ 3#64) :
+    E.code.length ≤ 10000 :=
+  EvalCall.limit_old old ▸ h.small
 
 end BtcLean.Impl.ISA.X86.Interpreter

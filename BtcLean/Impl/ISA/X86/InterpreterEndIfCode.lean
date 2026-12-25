@@ -42,7 +42,7 @@ theorem endOpen (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
       readLE (storeLE 4 m (sp + 96#64) w) (vec + BitVec.ofNat 64 o) 8 =
         readLE m (vec + BitVec.ofNat 64 o) 8)
     (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi)
-    (depth : readLE m (sp + 96#64) 4 = word c.size) (size : c.size = n + 1) (few : n ≤ 10000)
+    (depth : readLE m (sp + 96#64) 4 = word c.size) (size : c.size = n + 1) (few : n ≤ 32768)
     (closed : readLE m (sp + 112#64) 4 = closedWord c)
     (inside : ∀ k, c.firstFalse = some k → k ≤ n) :
     CheckedArrives p ⟨evalEntry + 7103, r, f, m, fs⟩ (fun t =>

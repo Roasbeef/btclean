@@ -1,0 +1,81 @@
+import BtcLean.Impl.ISA.X86.CheckSigHashFrame
+import BtcLean.Impl.ISA.X86.InterpreterSpend
+import BtcLean.Script.Spend.SpendContext
+
+/-!
+  # What the timelock opcodes need from the checker on x86-64
+
+  CheckLockTime and CheckSequence read the checker object, the header of the
+  transaction and the sequence number of the input. The other parts of a
+  spend depend on the signature version, but these do not.
+
+  Checked claims:
+  * `EvalSpend.timelock`: the arguments for an ECDSA signature version
+    contain these objects.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Interpreter
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.X86.CheckSig
+open BtcLean.Script (SigVersion SpendContext)
+
+/-- The checker at `checker` with its method table at `table` and the
+transaction at `tx`. The input index is the one of `ctx`. -/
+structure TimelockArgs (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
+    (checker table tx : Word) (ctx : SpendContext) : Prop where
+  /-- The checker belongs to the caller. -/
+  object : StackBlock.Foreign (Held p H base) (0#64, S.2) S.1 checker 40
+  /-- Its method table. -/
+  method : readLE base checker 8 = table
+  /-- Its transaction. -/
+  txAt : readLE base (checker + 8#64) 8 = tx
+  /-- Its input index. -/
+  index : readLE base (checker + 20#64) 4 = word ctx.index
+  /-- The index is small. -/
+  small : ctx.index < 2 ^ 15
+  /-- It names an input. -/
+  valid : ctx.index < ctx.tx.body.inputs.val.length
+  /-- The transaction belongs to the caller. -/
+  header : StackBlock.Foreign (Held p H base) (0#64, S.2) S.1 tx 56
+  /-- The version. -/
+  version : (readLE base (tx + 48#64) 4).truncate 32 = ctx.tx.body.version.toBitVec
+  /-- The lock time. -/
+  lockTime : (readLE base (tx + 52#64) 4).truncate 32 = ctx.tx.body.lockTime.toBitVec
+  /-- The sequence number of the input belongs to the caller. -/
+  row : StackBlock.Foreign (Held p H base) (0#64, S.2) S.1
+    (readLE base tx 8 + word (104 * ctx.index) + 72#64) 4
+  /-- Its value. -/
+  sequence : ∀ input, ctx.input = some input →
+    (readLE base (readLE base tx 8 + word (104 * ctx.index) + 72#64) 4).truncate 32 =
+      input.sequence.toBitVec
+  /-- The two methods are Core's. -/
+  methods : TimelockMethods p H S base table
+
+variable {p : Permissions} {H : Heap (Data p)} {S : Word × Nat} {base : Memory} {E : EvalCall}
+  {table tx cache : Word} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
+
+/-- The arguments of a spend with an ECDSA signature. -/
+theorem EvalSpend.timelock (h : EvalSpend p H S base E table tx cache ctx flags version) :
+    TimelockArgs p H S base E.checker table tx ctx := by
+  have object := h.spend.object
+  have body := h.spend.transaction
+  have valid := h.spend.valid
+  have count := body.inputCount
+  obtain ⟨input, found⟩ : ∃ input, ctx.input = some input :=
+    ⟨_, List.getElem?_eq_getElem valid⟩
+  have row := body.input ctx.index input found
+  refine ⟨⟨⟨object.read.1, fun i lt => ⟨object.read.2 i lt, object.own i lt⟩⟩, ?_⟩, object.method,
+    object.tx, object.index, by omega, valid, body.header, body.version, body.lockTime,
+    row.record.field 72 4 (by decide), fun input' found' => ?_, h.timelocks⟩
+  · have := object.away.reads
+    change StackBlock.Away (0#64, S.2) S.1 E.checker 40
+    unfold StackBlock.Away
+    rwa [BitVec.add_zero]
+  · cases found.symm.trans found'
+    exact row.sequence
+
+end BtcLean.Impl.ISA.X86.Interpreter

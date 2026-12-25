@@ -70,17 +70,18 @@ def check (c : Timelock) (ctx : SpendContext) : Int → Bool :=
 
 /-- The reference runs this rule. -/
 theorem execute_eq (c : Timelock) (d : Context) (ctx : SpendContext) (data : List UInt8)
-    (next : Nat) (s : ExecState) (checker : d.checker = ctx.signatureChecker none none) :
+    (next : Nat) (s : ExecState) (lockTime : d.checker.checkLockTime = ctx.checkLockTime)
+    (sequence : d.checker.checkSequence = ctx.checkSequence) :
     Script.Interpreter.execute d data next (Opcode.ofByte c.byte) s =
       c.rule d.flags (c.check ctx) s := by
   cases c
   · change Script.Interpreter.checkLockTimeVerify d s = _
     unfold Script.Interpreter.checkLockTimeVerify
-    rw [checker]
+    rw [lockTime]
     rfl
   · change Script.Interpreter.checkSequenceVerify d s = _
     unfold Script.Interpreter.checkSequenceVerify
-    rw [checker]
+    rw [sequence]
     rfl
 
 /-- Its check has the answer for the fields of the transaction. -/
@@ -98,8 +99,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {fs old out table tx cache back : Word} {E : EvalCall}
   {g : Nat → Word} {mine os : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
   {rows : List StackRow} {u : State} {post : State → Prop} {ctx : SpendContext}
-  {flags : Script.Flags}
-  {version : Script.SigVersion} {v : Int} {bit : Bool} {c : Timelock}
+  {v : Int} {bit : Bool} {c : Timelock}
 
 /-- The loop continues after the opcode. -/
 private theorem passed (h : Stage H S base start E mine k m n old room last out cap rows [])
@@ -110,10 +110,9 @@ private theorem passed (h : Stage H S base start E mine k m n old room last out 
   exact next u _ _ _ _ _ _ ⟨pc, top, frame, script, tls, df⟩ rfl (same.symm ▸ h)
 
 /-- The first two words of the checker's method table lead to its methods. -/
-private theorem methodEntry (spend : EvalSpend p H S base E table tx cache ctx flags version)
+private theorem methodEntry (entries : TimelockMethods p H S base table)
     (work : HeapWork H S base m mine k) (c : Timelock) :
     UserSpan p.readable (table + c.place) 8 ∧ readLE m (table + c.place) 8 = c.method.base := by
-  have entries := spend.timelocks
   cases c
   · exact ⟨entries.read.head 8 (by decide), (work.read (entries.own.head 8 (by decide))
       (entries.away.mono_right (Part.head (by decide : 8 ≤ 16))).reads).trans entries.lockTime⟩
@@ -135,7 +134,7 @@ private theorem slot_clear {o : Word} {i : Nat} (gap : ∀ z ∈ os, SlotsApart 
 interpreter. -/
 private theorem methodCall (helpers : StackHelpers p base)
     (fixed : EvalFixed p H lib S base start fs E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (args : TimelockArgs p H S base E.checker table tx ctx)
     (h : Stage H S base start E mine k m n old room last out cap rows [])
     (call : Calling E.sp fs g m c.method.base back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (r7 : u.regs 7 = E.checker) (r6 : u.regs 6 = E.sp + c.slot)
@@ -146,7 +145,7 @@ private theorem methodCall (helpers : StackHelpers p base)
     Served p lib post u := by
   have room' := fixed.frame.room fixed.ses (by decide)
   obtain ⟨input, found⟩ : ∃ input, ctx.input = some input :=
-    ⟨_, List.getElem?_eq_getElem spend.spend.valid⟩
+    ⟨_, List.getElem?_eq_getElem args.valid⟩
   have linkKeep := link_changes call
   have stage := h.changes fixed linkKeep (by decide) (by decide)
   have slotFit : (c.slot + BitVec.ofNat 64 65760).toNat + 8 ≤ 65760 + 1856 + 0 := by
@@ -155,7 +154,7 @@ private theorem methodCall (helpers : StackHelpers p base)
     cases c <;> decide
   have number' : readLE u.mem (E.sp + c.slot) 8 = BitVec.ofInt 64 v :=
     (linkKeep.read (slot_clear linkApart)).trans number
-  obtain ⟨reads, one, two, three⟩ := timelockReads fixed spend stage.work found
+  obtain ⟨reads, one, two, three⟩ := timelockReads fixed args stage.work found
     (room'.load c.slot 8 slotFit) number' pos high
   have callApart : ∀ z ∈ timelockSlots, SlotsApart z (c.slot, 8) := by cases c <;> decide
   have four : Clear (spots E.sp timelockSlots) (E.sp + c.slot) 8 := slot_clear callApart
@@ -176,7 +175,7 @@ private theorem methodCall (helpers : StackHelpers p base)
 /-- The handler after the call that reads the number. -/
 private theorem timelockAsk (helpers : StackHelpers p base)
     (fixed : EvalFixed p H lib S base start fs E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (args : TimelockArgs p H S base E.checker table tx ctx)
     (h : Stage H S base start E mine k u.mem n old room last out cap rows [])
     (site : EvalSite fs E (evalEntry + BitVec.ofNat 64 c.read) u)
     (hold : u.regs 3 = E.sp + c.slot)
@@ -191,19 +190,18 @@ private theorem timelockAsk (helpers : StackHelpers p base)
   have linked := fixed.linked.work fixed.ses h.work
   have room' := fixed.frame.room fixed.ses (by decide)
   have write := err_write fixed
-  have object := spend.spend.object
+  obtain ⟨objRead, objOwn, objAway⟩ := held_range args.object
   have cell (o : Word) (i : Nat) (w : Word) (mem : (o, i, w) ∈ E.cells) :
       readLE u.mem (E.sp + o) i = w := h.cells _ mem
   have signed : (BitVec.ofInt 64 v).toInt = v := by
     rw [BitVec.toInt_ofInt, Int.bmod_eq_of_le (by omega) (by omega)]
   have tableAt : readLE u.mem E.checker 8 = table :=
-    (h.work.read (object.own.head 8 (by decide))
-      (object.away.mono_right (Part.head (by decide : 8 ≤ 40))).reads).trans
-      object.method
-  have entry := methodEntry spend h.work c
+    (h.work.read (objOwn.head 8 (by decide))
+      (objAway.mono_right (Part.head (by decide : 8 ≤ 40))).reads).trans args.method
+  have entry := methodEntry args.methods h.work c
   obtain ⟨-, t, path, state⟩ := site.arrives (timelockMethod (c := c) (v := v) linked room'
     site.top site.frame hold number signed (cell 72#64 8 E.checker (by simp [EvalCall.cells]))
-    (object.read.head 8 (by decide)) tableAt entry.1 entry.2
+    (objRead.head 8 (by decide)) tableAt entry.1 entry.2
     (cell 152#64 8 E.err (by simp [EvalCall.cells]))
     (cell 320#64 8 E.altFirst (by simp [EvalCall.cells]))
     (cell 328#64 8 E.altLast (by simp [EvalCall.cells])) fixed.errSome write)
@@ -219,7 +217,7 @@ private theorem timelockAsk (helpers : StackHelpers p base)
   rw [ite_eq_right ign] at state
   obtain ⟨call, r7, r6⟩ := state
   -- the call of the method
-  refine methodCall helpers fixed spend h call df (by cases c <;> decide) r7 r6 number (by omega)
+  refine methodCall helpers fixed args h call df (by cases c <;> decide) r7 r6 number (by omega)
     high fun w back answer whole => ?_
   have site' : EvalSite fs E (evalEntry + BitVec.ofNat 64 c.answered) w :=
     ⟨back.pc, back.top, (back.kept 5 (by decide)).trans site.frame,
@@ -249,7 +247,7 @@ theorem timelockRuns (c : Timelock) : StackRuns 0 c.byte := by
   have fixed := around.fixed
   have place : target c.byte = evalEntry + BitVec.ofNat 64 c.entry := by cases c <;> decide
   have site : EvalSite fs E (evalEntry + BitVec.ofNat 64 c.entry) u := place ▸ at_.site
-  rw [c.execute_eq d ctx data next s around.checker] at numbers done
+  rw [c.execute_eq d ctx data next s around.lockTime around.sequence] at numbers done
   have linked := fixed.linked.work fixed.ses h.work
   have room' := fixed.frame.room fixed.ses (by decide)
   have readVec : UserSpan p.readable E.vec 24 :=
@@ -263,7 +261,7 @@ theorem timelockRuns (c : Timelock) : StackRuns 0 c.byte := by
   have alt := cell 320#64 8 E.altFirst (by simp [EvalCall.cells])
   have altEnd := cell 328#64 8 E.altLast (by simp [EvalCall.cells])
   have flag : c.enabled E.flags = c.on d.flags := by
-    rw [around.spend.flagsArg, c.enabled_argument]
+    rw [around.flagsArg, c.enabled_argument]
   have few := at_.few
   unfold Timelock.rule at numbers done
   cases on : c.on d.flags
@@ -300,7 +298,7 @@ theorem timelockRuns (c : Timelock) : StackRuns 0 c.byte := by
       r1 (by decide) (by simpa using number) fun w back value _ stage => ?_
     have kept {j : Nat} (mem : j ∈ calleeSaved) (other : j ≠ 3) : w.regs j = u.regs j :=
       (back.kept j mem).trans (by simp [put_apply, other])
-    refine timelockAsk around.services.helpers fixed around.spend stage
+    refine timelockAsk around.services.helpers fixed around.timelock stage
       ⟨back.pc, back.top, (kept (by decide) (by decide)).trans site.frame,
         (kept (by decide) (by decide)).trans site.script, back.tls, back.direction⟩
       ((back.kept 3 (by decide)).trans (by simp [put_apply])) value (by omega) (by omega)

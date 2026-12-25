@@ -28,7 +28,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {g : Nat → Word} {u : State} {post : State → Prop}
 
 /-- The end of the alternative stack moves back over the top element. -/
-theorem Between.altPopped (fixed : EvalFixed p H lib S base start fs E)
+theorem Between.altPopped (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
     (h : Between H S base start E mine k m s L) (rows : L.altRows = front ++ [row]) :
     Between H S base start E (row.blocks ++ mine) k
         (storeLE 8 m (E.sp + 328#64) (nextPlace L.altOut front))
@@ -87,13 +87,13 @@ theorem Between.altPopped (fixed : EvalFixed p H lib S base start fs E)
     rw [blocks]
     simp only [stackBlocks, List.mem_append] at mem ⊢
     tauto
-  exact ⟨h.withAlt fixed keeps (fun r mem => .inl mem) (by decide) fit new
+  exact ⟨h.withAlt fixed exec keeps (fun r mem => .inl mem) (by decide) fit new
       (fun r mem => h.altShort r (by rw [rows]; exact List.mem_append_left _ mem)) rfl
       ((fixed.frame.changes h.stage.work keep fit).perm order)
       ⟨news, later, fun b mem => all b (List.mem_append_right _ mem)⟩, news, later, all⟩
 
 /-- The sized delete of a block that belongs to nobody. -/
-theorem Between.release (fixed : EvalFixed p H lib S base start fs E)
+theorem Between.release (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
     (h : Between H S base start E ((a, n) :: mine) k m s L)
     (trail : HeapTrail H E.ranges start m news) (listed : ∀ b ∈ L.blocks ++ L.altBlocks, b ∈ news)
     (named : (a, n) ∈ news) (call : Calling E.sp fs g m (HeapService.delete).base back u)
@@ -105,7 +105,7 @@ theorem Between.release (fixed : EvalFixed p H lib S base start fs E)
   have fit : ∀ o ∈ [((18446744073709551608#64 : Word), 8)],
     (o.1 + 65760#64).toNat + o.2 ≤ 67616 := by decide
   have owned := fixed.frame.owned h.stage.work fit
-  replace h := h.quiet fixed keep (by decide) fit
+  replace h := h.quiet fixed exec keep (by decide) fit
   replace trail := trail.changes keep owned fun q mem =>
     ⟨E.range, by simp [EvalCall.ranges], E.slots fit q mem⟩
   have order : (L.blocks ++ (L.altBlocks ++ (a, n) :: mine)).Perm
@@ -132,7 +132,7 @@ theorem Between.release (fixed : EvalFixed p H lib S base start fs E)
         (s := (320#64, 24)) (by decide))⟩)
     (List.forall_mem_cons.mpr ⟨fun b mem => apart b (side b mem), List.forall_mem_singleton.mpr
       fun b mem => ((work.away b (List.mem_cons_of_mem _ (side b mem))).mono_right below).symm⟩)
-  refine next v site (h.withAlt (os := [(18446744073709547512#64, 4096)]) fixed keep2 ?_
+  refine next v site (h.withAlt (os := [(18446744073709547512#64, 4096)]) fixed exec keep2 ?_
     (by decide) low alt h.altShort h.altItems work2 ⟨news, trail2, listed⟩)
   exact List.forall_mem_cons.mpr ⟨.inr ⟨_, by simp, .refl⟩,
     List.forall_mem_singleton.mpr (.inl (List.mem_singleton_self _))⟩

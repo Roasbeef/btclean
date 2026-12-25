@@ -208,7 +208,7 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
       exact (next.at_ z).failed v r s' L' hold failed status between.fewer
     | ok s1 =>
       simp only [stepped] at next numbers
-      obtain ⟨b1, b2, b3, b4⟩ := step_bounds old counted.count stepped
+      obtain ⟨b1, b2, b3, b4⟩ := step_bounds counted.count stepped
       have := counted.open_
       have := counted.position
       exact (ih (E.at_ z) (pos + t.byteSize) s1 (around.at_ z) (exec.at_ z)
