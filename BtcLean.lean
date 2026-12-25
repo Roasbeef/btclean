@@ -9691,3 +9691,8 @@ import BtcLean.Impl.ISA.RV64.SchnorrHashStage
 import BtcLean.Impl.ISA.RV64.SpendKey
 import BtcLean.Impl.ISA.RV64.SpendRuntime
 import BtcLean.Impl.ISA.RV64.SpendShared
+import BtcLean.Impl.ISA.RV64.ProgramEnter
+import BtcLean.Impl.ISA.RV64.ProgramEntered
+import BtcLean.Impl.ISA.RV64.ScriptHashAtSign
+import BtcLean.Impl.ISA.RV64.ScriptHashFresh
+import BtcLean.Impl.ISA.RV64.ScriptHashKeyHashReach
