@@ -21,6 +21,7 @@ namespace BtcLean.Impl.ISA
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Handler (Ground Items Stage)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
+open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {I J : Word → Prop}
@@ -59,6 +60,16 @@ structure Stock (p : Permissions) (H : GoHeap) (a : StackArea) (I J : Word → P
   rows : Span J c.main (24 * 1000)
 
 variable {c : Call} {x : Item} {front rest items : List Item}
+
+/-- The slot of an operand still holds its slice. -/
+theorem Operand.now {main g : Word} {d : Nat} (row : Operand p I main start d x)
+    (f : GoFrame p H a g I start m) :
+    SliceAt m (StackPush.slot main d) x.ptr (word x.bytes.length) (word x.cap) := by
+  obtain ⟨one, two, three⟩ := row.slice
+  have own := row.slot.mono fun _ h => h.2
+  exact ⟨(f.read (own.field 0 8 (by decide))).trans one,
+    (f.read (own.field 8 8 (by decide))).trans two,
+    (f.read (own.field 16 8 (by decide))).trans three⟩
 
 /-- An item of the stack is an operand. -/
 theorem Stock.operand (h : Stock p H a I J c start (front ++ x :: rest)) :

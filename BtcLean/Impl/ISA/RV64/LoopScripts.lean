@@ -27,9 +27,12 @@ set_option maxRecDepth 100000
 
 variable {j : Job} {lib : Library} {S : Scripts} {link : Word}
 
-/-- The needs do not depend on the current script. -/
-theorem TurnNeeds.at_ (N : TurnNeeds j lib S) (i : Nat) : TurnNeeds (Job.at_ j S i) lib S :=
-  ⟨N.code, N.loop, N.clear, N.box, N.deep, N.few, N.version, N.entry, N.parsed, N.base⟩
+/-- A later script does not need more. -/
+theorem TurnNeeds.at_ (N : TurnNeeds j lib S) {i : Nat} (le : j.pl.index ≤ i) :
+    TurnNeeds (Job.at_ j S i) lib S :=
+  ⟨N.code, N.loop, N.clear, N.box, N.deep, N.few, N.version,
+    fun I m extra n lt more => N.entry I m extra n lt (Nat.lt_of_le_of_lt le more),
+    fun n lt more => N.parsed n lt (Nat.lt_of_le_of_lt le more), N.base⟩
 
 /-- The Script rule from a place in the script with the number `i` to the end of
 the list. -/
@@ -57,6 +60,8 @@ structure Finished (j : Job) (S : Scripts) (i : Nat) (w : Turn) (link : Word) (l
   top : w'.st.stack = stack
   /-- The number of the last script. -/
   last : n < j.pl.count
+  /-- It is not before the first one. -/
+  later : i ≤ n
   /-- No conditional is open. -/
   closed : w'.st.conditions = []
   /-- The stack and the goroutine are the same. -/
@@ -69,10 +74,13 @@ structure Finished (j : Job) (S : Scripts) (i : Nat) (w : Turn) (link : Word) (l
   spent : ∃ cost, GoSpent j.H w.a.sp (stretchWords (Job.at_ j S i) w) cost s.mem m
 
 /-- The loop runs the scripts of the list from any place on. -/
-theorem scripts_run {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (Job.at_ j S i) lib)
-    (T : TurnNeeds j lib S) (mark : ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0)
+theorem scripts_run {left : Nat}
+    (N : ∀ i < j.pl.count, j.pl.index ≤ i → StepNeeds (Job.at_ j S i) lib)
+    (T : TurnNeeds j lib S)
     (solid : ∀ i, i + 1 < j.pl.count → (S i).1 = [] → (S (i + 1)).1 ≠ [])
     (keep : j.H.charge 24 ≤ left) {i : Nat} {w : Turn} {s : State} (lt : i < j.pl.count)
+    (from_ : j.pl.index ≤ i)
+    (mark : (∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0) ∨ 2 ≤ i)
     (inside : w.pos < (S i).1.length) (top : 40 ≤ w.a.top)
     (rich : budget S j.fee (j.H.charge 24) (i + 1) j.pl.count + left ≤ w.spare)
     (h : Round (Job.at_ j S i) w link s) (plain : readLE s.mem (j.pl.vm + 392) 8 = 0) :
@@ -84,7 +92,7 @@ theorem scripts_run {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (Job.at_ j S
   | _ d ih =>
   subst left'
   have ready : Ready ((Job.at_ j S i).under 256) w s.mem := h.ready
-  refine (rounds (N i lt) T.loop top (by change j.H.charge 24 ≤ w.spare; omega) inside h).bind
+  refine (rounds (N i lt from_) T.loop top (by change j.H.charge 24 ≤ w.spare; omega) inside h).bind
     fun t out => ?_
   rcases out with ⟨e, bad, broke⟩ | ⟨w1, steps, there⟩
   · exact .done (.inl ⟨e, by rw [restResult]; exact bad ▸ rfl, broke⟩)
@@ -103,7 +111,7 @@ theorem scripts_run {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (Job.at_ j S
   rw [← sameG] at g1
   by_cases closed : w1.st.conditions = []
   swap
-  · refine (open_breaks (T.at_ i) ready1 top closed
+  · refine (open_breaks (T.at_ from_) ready1 top closed
       (by rw [sameS]; change j.H.charge 24 ≤ _; omega) sp1 g1 five keeps
       hold).mono fun t broke => .inl ⟨.unbalancedConditional, ?_, ?_⟩
     · rw [restResult]
@@ -120,17 +128,16 @@ theorem scripts_run {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (Job.at_ j S
     change (match run (Job.at_ j S i).ctx (List.drop w.pos (Job.at_ j S i).ctx.script) w.st with
         | .error e => _ | .ok st => _) = _
     rw [result]
-  refine (forward (T.at_ i) ready1 top closed ?_ (.inl plain1)
+  refine (forward (T.at_ from_) ready1 top closed ?_ (.inl plain1)
     (spare := fun n => budget S j.fee (j.H.charge 24) (n + 1) j.pl.count + left)
     (by rw [sameS]; change j.H.charge 24 ≤ _; omega) ?_ sp1 g1 five keeps hold).bind
     fun t out => ?_
-  · have none : readLE m (j.pl.vm + 82) 1 = 0 := mark _ _ ready1.extra
-    change Stepping.Default i (readLE m (j.pl.vm + 82) 1) (readLE m (j.pl.vm + 392) 8)
-    rw [none, plain1]
+  · change Stepping.Default i (readLE m (j.pl.vm + 82) 1) (readLE m (j.pl.vm + 392) 8)
+    rw [plain1]
     unfold Stepping.Default
     rcases i with _ | _ | _ | i
-    · exact .inl ⟨rfl, rfl⟩
-    · exact .inr (.inl ⟨rfl, rfl, rfl⟩)
+    · exact .inl ⟨rfl, (mark.resolve_right (by decide)) _ _ ready1.extra⟩
+    · exact .inr (.inl ⟨rfl, (mark.resolve_right (by decide)) _ _ ready1.extra, rfl⟩)
     · exact .inr (.inr (.inl ⟨rfl, .inl rfl⟩))
     · exact .inr (.inr (.inr (by omega)))
   · intro n small more
@@ -149,7 +156,7 @@ theorem scripts_run {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (Job.at_ j S
     split <;> omega
   rcases out with ⟨more, round, spent⟩ | ⟨done, ended⟩
   swap
-  · refine .done (.inr ⟨w1.st.stack, ?_, i, w1, m, ended, rfl, lt, closed, ⟨sameA, sameG⟩,
+  · refine .done (.inr ⟨w1.st.stack, ?_, i, w1, m, ended, rfl, lt, le_rfl, closed, ⟨sameA, sameG⟩,
       by omega, plain1, _, loop_stretch went.spent⟩)
     rw [whole, scripts_nil done]
     rfl
@@ -164,7 +171,9 @@ theorem scripts_run {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (Job.at_ j S
     exact this.trans plain1
   refine (ih _ (by omega) (w := w1.start (fun _ => False) w1.st.stack 0
       (budget S j.fee (j.H.charge 24) (nextIndex S (i + 1) j.pl.count + 1) j.pl.count + left))
-    more (by change 0 < _; exact List.length_pos_iff.mpr some) top le_rfl round plain2 rfl).mono
+    more (by omega) (mark.imp_right (by omega)) (by
+      change 0 < _
+      exact List.length_pos_iff.mpr some) top le_rfl round plain2 rfl).mono
     fun u out => ?_
   rw [restResult_start more, ← whole] at out
   rcases out with ⟨e, bad, pc2, sp2, g2, err, cost', broke⟩ | ⟨stack, good, n, w2, m2, F⟩
@@ -172,6 +181,7 @@ theorem scripts_run {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (Job.at_ j S
       went.spent_trans (w' := w1) (wide.trans broke)⟩
   · obtain ⟨cost', spent2⟩ := F.spent
     exact .inr ⟨stack, good, n, w2, m2, { F with
+      later := Nat.le_of_lt (Nat.lt_of_lt_of_le grows F.later)
       same := ⟨F.same.1.trans sameA, F.same.2.trans sameG⟩
       spent := ⟨_, went.spent_trans (w' := w1) (wide.trans spent2)⟩ }⟩
 

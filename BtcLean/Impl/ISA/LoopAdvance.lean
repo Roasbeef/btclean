@@ -190,10 +190,13 @@ theorem Ready.advance_kept (h : Ready j w m)
     · exact field_apart fits 128 24 376 8 (by decide) (by decide) _ hit
     · exact h.holds.clear (j.pl.vm + 128, 40) (.head _) _ (by simp [cells]) _ wide
 
-/-- After the stores of the default case the loop is ready for the script with
-the number `i`. -/
-theorem Ready.advance {i cap spare : Nat} {text : Word} {script : List UInt8}
-    (h : Ready j w m) (spent : GoSpent j.H w.a.sp (advanceWords j.pl) cost m heap)
+/-- After stores to the words of the default case the loop is ready for the
+script with the number `i`. The set `J` has bytes of new objects that become
+inputs. -/
+theorem Ready.advance_new {i cap spare : Nat} {text : Word} {script : List UInt8}
+    {J : Word → Prop} (h : Ready j w m)
+    (spent : GoSpent j.H w.a.sp (advanceWords j.pl) cost m heap)
+    (fresh : ∀ x, J x → j.H.live heap x ∧ ¬j.H.live m x)
     (closed : w.st.conditions = []) (base : j.ctx.sigVersion = .base)
     (entry : ScriptAt j.p w.I m j.pl.table i text cap script)
     (index : readLE heap (j.pl.vm + 152) 8 = word i ∧ i < j.pl.count)
@@ -205,21 +208,21 @@ theorem Ready.advance {i cap spare : Nat} {text : Word} {script : List UInt8}
     (mode : j.pl.tap = 0 ∧ (readLE m (j.pl.vm + 392) 8 = 0 ∨
       ∀ t ∈ Token.readAll script, Bare t.opcode))
     (enough : script.length * j.fee + spare ≤ j.H.room heap) :
-    Ready (j.goto i text cap script) (w.start (fun _ => False) w.st.stack 0 spare) heap := by
+    Ready (j.goto i text cap script) (w.start J w.st.stack 0 spare) heap := by
   have turn := advance_turn spent
   have wide := turn_spent (w := w) turn
   obtain ⟨record, fields⟩ := h.turn_kept turn
   obtain ⟨stack, scripts⟩ := h.advance_kept spent
   have same := (h.stretch wide).1
   have e := h.holds.engine
-  have grow : ∀ x, w.I x → (w.I x ∨ False) ∧ heap x = m x := fun x mem => ⟨.inl mem, same x mem⟩
+  have grow : ∀ x, w.I x → (w.I x ∨ J x) ∧ heap x = m x := fun x mem => ⟨.inl mem, same x mem⟩
   have part {off n : Nat} (add k : Nat) (kept : ∀ x, Hits (j.pl.vm + word off, n) x → heap x = m x)
       (fits : off + n ≤ 440) (inner : add + k ≤ n) :
       readLE heap (j.pl.vm + word (off + add)) k = readLE m (j.pl.vm + word (off + add)) k := by
     have := read_part kept (e.read.field off n fits).1 inner
     rwa [BitVec.add_assoc, word, ← BitVec.ofNat_add] at this
   have version : ({ j.ctx with script := script } : Context).sigVersion = .base := base
-  refine h.next wide nofun ⟨rfl, rfl, rfl⟩ ?_ ?_ ?_ ?_
+  refine h.next wide fresh ⟨rfl, rfl, rfl⟩ ?_ ?_ ?_ ?_
   · rw [version]
     nofun
   · rw [version]
@@ -256,5 +259,23 @@ theorem Ready.advance {i cap spare : Nat} {text : Word} {script : List UInt8}
       rw [base]
       trivial
     enough := enough }
+
+/-- After the stores of the default case the loop is ready for the script with
+the number `i`. -/
+theorem Ready.advance {i cap spare : Nat} {text : Word} {script : List UInt8}
+    (h : Ready j w m) (spent : GoSpent j.H w.a.sp (advanceWords j.pl) cost m heap)
+    (closed : w.st.conditions = []) (base : j.ctx.sigVersion = .base)
+    (entry : ScriptAt j.p w.I m j.pl.table i text cap script)
+    (index : readLE heap (j.pl.vm + 152) 8 = word i ∧ i < j.pl.count)
+    (zeros : readLE heap (j.pl.vm + 328) 8 = 0 ∧ readLE heap (j.pl.vm + 376) 8 = 0 ∧
+      readLE heap (j.pl.vm + 168) 8 = 0)
+    (token : TokenAt j.pl.vm text script.length cap 0 heap ∧
+      readLE heap (j.pl.vm + 208) 4 = 0xffffffff)
+    (parsed : Spend.Parses script)
+    (mode : j.pl.tap = 0 ∧ (readLE m (j.pl.vm + 392) 8 = 0 ∨
+      ∀ t ∈ Token.readAll script, Bare t.opcode))
+    (enough : script.length * j.fee + spare ≤ j.H.room heap) :
+    Ready (j.goto i text cap script) (w.start (fun _ => False) w.st.stack 0 spare) heap :=
+  h.advance_new spent nofun closed base entry index zeros token parsed mode enough
 
 end BtcLean.Impl.ISA.Loop
