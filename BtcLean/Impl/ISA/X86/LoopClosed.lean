@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.LoopAltstack
 import BtcLean.Impl.ISA.LoopEngineArea
+import BtcLean.Impl.ISA.LoopSpared
 import BtcLean.Impl.ISA.X86.LoopBoard
 import BtcLean.Impl.ISA.X86.LoopStage
 
@@ -98,7 +99,7 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Ready.closed (h : Ready (j.under 256) w m)
   obtain ⟨record, -⟩ := h.turn_kept (advance_turn wide)
   have fits := e.read.1
   have rest : ∀ x, Hits (j.pl.vm + 176, 112) x → heap x = m x := by
-    refine h.kept_apart spent (.inl (by simp [stillWords])) fun r mem => ?_
+    refine h.kept_apart spent (.inl (.tail _ (.head _))) fun r mem => ?_
     simp only [altWords, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
     · exact field_apart fits 176 112 328 8 (by decide) (by decide)
@@ -166,7 +167,7 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Ready.closed (h : Ready (j.under 256) w m)
   · revert q
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     decide
-  · refine rest x ((Part.at_ (s := (j.pl.vm + 176, 112)) 88 24 (by decide)) x ?_)
+  · refine rest x ((Part.at_ (s := (j.pl.vm + 176, 112)) 88 24 (show 88 + 24 ≤ 112 by decide)) x ?_)
     rwa [show ((j.pl.vm + 176, 112) : Word × Nat).1 + 88 = j.pl.vm + 264 by
       rw [BitVec.add_assoc]; rfl]
 

@@ -155,6 +155,7 @@ theorem advances (code : ClearCode j.p lib j.H d w.I s.mem) (tables : Opcodes j.
   refine Served.block (tail (S := S) (n := j.pl.index + 1) code.step tables user frame2 (by omega)
     b2.kept (e2.forget (by simp)) run2 self2 (by omega) canonical fun i le lt =>
     entry i (by omega) lt) fun t3 T => .done ?_
-  exact ⟨T.run, T.reply, T.stays, T.holding hold, wide.trans (switch_advance (second.trans T.spent)), T.index, T.zeros, T.token⟩
+  exact ⟨T.run, T.reply, T.stays, T.holding hold,
+    wide.trans (switch_advance (second.trans T.spent)), T.index, T.zeros, T.token⟩
 
 end BtcLean.Impl.ISA.X86.Loop

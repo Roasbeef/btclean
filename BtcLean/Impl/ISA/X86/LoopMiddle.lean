@@ -45,6 +45,8 @@ structure Middle (j : Job) (w : Turn) (back : Word) (o : Nat → Word) (q : Word
   /-- The saved stack. -/
   saved : Saved j.p w.I heap j.pl.vm q items
 
+set_option maxRecDepth 65536
+
 variable {j : Job} {lib : Library} {w : Turn} {m heap out : Memory} {link back q : Word}
   {o : Nat → Word} {items rest : List Item} {x : Item} {v v' : View} {cost more d off : Nat}
   {s u : State} {p : Permissions} {H : GoHeap} {sp g vm : Word} {depth : Nat}
@@ -93,6 +95,7 @@ theorem went (h : Middle j w back o q items v cost m heap)
   · exact ((h.ready.stretch (turn_spent (w := w) spent)).1 x mem).trans (h.steady.1 x mem).symm
   have at_ (k : Nat) : j.pl.vm + 264 + word k = j.pl.vm + word (264 + k) := by
     rw [word, word, BitVec.ofNat_add, ← BitVec.add_assoc]
+    rfl
   rw [at_]
   interval_cases i
   · exact (e.holds (264, 8, v'.saved.1) (by simp)).trans

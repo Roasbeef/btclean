@@ -100,6 +100,8 @@ theorem judges (N : TurnNeeds j lib d S)
           Middle j w (btcdAMD64ExecuteLoopBase + word 31) (outer s.mem (w.a.sp - word 248)) q items
             v (2 * j.H.charge 24) s.mem t.mem)) s := by
   have big : j.need + 256 ≤ w.a.depth := h.area.1
+  have held : PayToHash.Tail.Held turnLayout j.pl.vm (stepSaved j.pl.vm
+      (btcdAMD64ExecuteLoopBase + word 31) (outer s.mem (w.a.sp - word 248))) := held_turn
   have enough : 2 * j.H.charge 24 ≤ j.H.room s.mem := by
     have : _ + w.spare ≤ j.H.room s.mem := h.enough
     omega
@@ -110,6 +112,7 @@ theorem judges (N : TurnNeeds j lib d S)
   have e0 : Engine j.p w.I j.ctx j.pl s.mem := h.holds.engine
   refine (clears_alt clear h N.deep top closed (by omega) run self keeps).bind
     fun t ⟨run1, k1, spent1, none1⟩ => ?_
+  change Served j.p lib _ t
   obtain ⟨its, K⟩ := h.closed closed marked (N.version _ _ h.extra) plain N.base.2 top spent1 none1
   have wide1 : GoSpent j.H w.a.sp (advanceWords j.pl) (j.H.charge 24) s.mem t.mem :=
     spent1.wider (fun q mem => by
@@ -141,7 +144,7 @@ theorem judges (N : TurnNeeds j lib d S)
     table := inside.holds (288, 8, j.pl.main) (by simp)
     count := by
       rw [place]
-      exact inside.holds (296, 8, word its.length) (by simp)
+      exact inside.holds (296, 8, word its.length) (by simp [viewOf])
     limit := by
       rw [show j.pl.vm + 288 + 16 = j.pl.vm + 304 by rw [BitVec.add_assoc]; rfl]
       exact inside.holds (304, 8, word 1003) (by simp)
@@ -156,15 +159,16 @@ theorem judges (N : TurnNeeds j lib d S)
     (inside.owned e0.write ⟨e0.lined.1, e0.lined.2.1⟩) holds
     (fun x mem => item_kept (K.stack.2.2.2 x mem) fun x mem => ⟨mem, (same1 x mem).symm⟩)
     (by have := K.few; omega) (by omega)).bind fun u ⟨back, judged, effect⟩ => ?_
+  change Served j.p lib _ u
   have ⟨effect, b3⟩ := wide2.rebase.settle at2 (by omega) effect (fun q mem => ?_) (fun q mem => ?_)
-    (held_turn.away (by decide)) (held_turn.under (by decide))
+    (held.away (by decide)) (held.under (by decide))
   · have at_ := at2.back back
     let n := (readLE u.mem (j.pl.vm + 296) 8).toNat
     have value : readLE u.mem (j.pl.vm + 296) 8 = word n := by
       rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     have e3 := e2.resized (n := 16) (F := ({viewOf t.mem j.pl.vm its.length with
         ordinal := 0, counted := 0, index := 2, items := n} : View).fields j.pl.main) b2.kept
-      (by simpa only [ScriptStack.ranges, place] using effect) value (held_turn.under (by decide))
+      (by simpa only [ScriptStack.ranges, place] using effect) value (held.under (by decide))
       rfl rfl
     have M2 := M1.went b3 e3 rfl
     rw [show j.H.charge 24 + 0 + (0 + j.H.charge 24) = 2 * j.H.charge 24 by omega] at M2
@@ -177,7 +181,8 @@ theorem judges (N : TurnNeeds j lib d S)
         dsimp only [n]
         rw [eq, word, BitVec.toNat_ofNat, List.length_tail]
         omega
-      exact .done (.inr ⟨yes, at_, zero, _, ⟨K.list.1, count, K.limit.trans limit⟩,
+      exact .done (.inr ⟨yes, at_, zero, {viewOf t.mem j.pl.vm its.length with
+        ordinal := 0, counted := 0, index := 2, items := n}, ⟨K.list.1, count, K.limit.trans limit⟩,
         ⟨rfl, rfl, rfl⟩, small, M2⟩)
     · rw [← K.eq] at no
       exact (M2.breaks N.toTurnCode top canonical hold rfl (.inl rfl) at_ bad).mono

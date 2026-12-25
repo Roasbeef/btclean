@@ -18,7 +18,6 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Segwit (Fields)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.X86.Loop (StackNeeds)
 
 set_option maxRecDepth 32768
 
@@ -27,7 +26,8 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {L : Layout} {l : Fields
   {s : State} {v : View}
 
 /-- Step replaces the main stack by the saved one, without its top item. -/
-theorem restore_run (F : Held L vm l) (image : Image p I start) (needs : StackNeeds p lib H d I start)
+theorem restore_run (F : Held L vm l) (image : Image p I start)
+    (needs : StackNeeds p lib H d I start)
     (b : Stage p H L (engineWrites vm main) sp g depth I start first l cost m)
     (e : Engine p H ⟨sp, depth, L.top⟩ I m vm main (v.fields main))
     (deep : 320 ≤ depth ∧ 184 + d ≤ depth)
@@ -63,6 +63,7 @@ theorem restore_run (F : Held L vm l) (image : Image p I start) (needs : StackNe
       far := ⟨engine _ (.tail _ (.tail _ (.tail _ (.head _)))), table⟩ }
     (field% inside 296 8 (word v.items)) (by omega) (by omega) (by omega)).bind
     fun u ⟨back, count, copies, effect⟩ => ?_
+  change Served p lib _ u
   have same := ((b.rebase.turn (b.kept.entered at_ (by omega))).far copy fun r mem => by
     rcases List.mem_append.mp mem with mem | mem
     · exact engine r mem

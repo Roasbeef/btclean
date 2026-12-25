@@ -13,11 +13,11 @@ import BtcLean.Impl.ISA.X86.PayToHashSetRun
 
 namespace BtcLean.Impl.ISA.X86.PayToHash
 
-open BtcLean.Impl.Btcd.RiscV (Word readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.X86.Loop (StackNeeds drop_none)
+open BtcLean.Impl.ISA.X86.Loop (drop_none)
 
 set_option maxRecDepth 32768
 
@@ -61,6 +61,7 @@ theorem set_none (enter : GoEnter p H depth 40 Set.here btcdAMD64SetStack I star
   have more := hidden.grown.room
   refine (drop_none (at_.enter b.kept.frame drop inner tall (by decide)) drop needs le_rfl t3
     (by omega)).bind fun u ⟨back, effect⟩ => ?_
+  change Served p lib _ u
   have k2 := b.kept.called at_ (by omega) effect (of_decide_eq_true rfl) (by decide)
   have count2 : readLE u.mem (vm + 296) 8 = word 0 :=
     (k2.word (.owned now.items.count)).trans ((k.word (.owned h.items.count)).trans count)

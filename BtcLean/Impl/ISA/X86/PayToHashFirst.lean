@@ -129,7 +129,7 @@ theorem save_run (image : Image p I start) (calls : Calls p lib H d fee)
   have user := image.user
   have code := image.code (here, btcdAMD64EngineStep) (by simp [texts])
   refine (copy_run held_links image calls b e deep run few index table heap).bind
-    fun t ⟨run, r2, copy, b, e, fresh, ⟨new, -⟩, copies⟩ => ?_
+    fun t ⟨run, r2, copy, b, e, fresh, ⟨new, _⟩, copies⟩ => ?_
   change Served p lib _ t
   have ⟨place, now⟩ := b.far list apart
   have c : Stage p H layout (movedWords vm) sp g depth I start t.mem (links sp vm bp ra) 0 t.mem :=

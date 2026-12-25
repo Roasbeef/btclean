@@ -32,7 +32,7 @@ structure HashNeeds (j : Job) (lib : Library) (d fee : Nat) : Prop where
   /-- The calls that the proof does not follow. -/
   calls : PayToHash.Calls j.p lib j.H d fee
   /-- The stack for Step. -/
-  deep : 208 + d ≤ j.need
+  deep : 272 + d ≤ j.need ∧ 312 ≤ j.need
 
 variable {j : Job} {lib : Library} {w : Turn} {d e fee : Nat} {link : Word} {S : Scripts}
   {s : State} {H : GoHeap} {sp : Word} {cost : Nat} {m heap : Memory}
@@ -98,14 +98,17 @@ theorem saves (N : TurnNeeds j lib d S) (C : HashNeeds j lib e fee)
   have e0 : Engine j.p w.I j.ctx j.pl s.mem := h.holds.engine
   refine (clears_alt clear h N.deep top closed (by omega) run self keeps).bind
     fun t ⟨run1, k1, spent1, none1⟩ => ?_
+  change Served j.p lib _ t
   obtain ⟨items, K⟩ := h.closed closed marked (N.version _ _ h.extra) plain N.base.2 top spent1
     none1
   have size : w.st.stack.length = items.length := by rw [K.eq, List.length_map]
   rw [size] at enough ⊢
   have room1 := spent1.grown.room
-  refine (PayToHash.copy_run held_turn image C.calls ⟨k1, .refl⟩ K.engine (by omega) run1 K.few
-    (K.list.2.2.trans (by rw [first]; rfl)) (.owned K.engine.table) (by omega)).bind
+  refine (PayToHash.Tail.copy_run held_turn image C.calls ⟨k1, .refl⟩ K.engine (by omega) run1 K.few
+    (K.list.2.2.trans (by rw [first]; rfl)) (.owned K.engine.table)
+    (by change 0 + j.H.charge (24 * items.length) ≤ _; omega)).bind
     fun u ⟨run2, self2, q, b2, e2, own2, ⟨new, even⟩, copies⟩ => ?_
+  change Served j.p lib _ u
   have wide1 : GoSpent j.H w.a.sp (advanceWords j.pl) (j.H.charge 24) s.mem t.mem :=
     spent1.wider (fun q mem => by
       simp only [altWords, List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -125,8 +128,9 @@ theorem saves (N : TurnNeeds j lib d S) (C : HashNeeds j lib e fee)
       · exact eq (viewOf t.mem j.pl.vm items.length).list (by simp) (by simp)
       · exact eq (viewOf t.mem j.pl.vm items.length).count (by simp) (by simp)
       · exact eq (viewOf t.mem j.pl.vm items.length).limit (by simp) (by simp)
-      · exact eq (word items.length) (by simp) (by simp)
-  have wide2 := wide1.trans second
+      · exact eq (word (viewOf t.mem j.pl.vm items.length).items) (by simp) (by simp)
+  have wide2 : GoSpent j.H w.a.sp (advanceWords j.pl)
+      (j.H.charge 24 + (0 + j.H.charge (24 * items.length))) s.mem u.mem := wide1.trans second
   obtain ⟨same2, frame2⟩ := h.stretch (turn_spent (advance_turn wide2))
   have same1 := (h.stretch (turn_spent (advance_turn wide1))).1
   have board := e2.board e0.write (n := 1) (k := j.pl.count) (table := j.pl.table) rfl
@@ -136,6 +140,8 @@ theorem saves (N : TurnNeeds j lib d S) (C : HashNeeds j lib e fee)
     fun i _ lt => list i lt) fun v T => ?_
   rw [show nextIndex S 1 j.pl.count = 1 from ite_eq_right fun yes => some yes.2] at T
   have total := wide2.trans (switch_advance T.spent)
+  rw [show j.H.charge 24 + (0 + j.H.charge (24 * items.length)) + 0 =
+    j.H.charge 24 + j.H.charge (24 * items.length) by omega] at total
   have live : ∀ x, Hits (q, 24 * items.length) x → j.H.live u.mem x ∧ ¬j.H.live s.mem x := by
     intro x hit
     obtain ⟨o, lt, rfl⟩ := hit.offset
@@ -152,15 +158,15 @@ theorem saves (N : TurnNeeds j lib d S) (C : HashNeeds j lib e fee)
   -- The copy is in the memory, and the rest of Step keeps it.
   have made : Saved j.p (fun x => w.I x ∨ Hits (q, 24 * items.length) x) u.mem j.pl.vm q items := {
     first := e2.holds (264, 8, q) (by simp)
-    cap := e2.holds (280, 8, word items.length) (by simp)
+    cap := e2.holds (280, 8, word items.length) (by simp [viewOf])
     stack := by
-      refine ⟨e2.holds (272, 8, word items.length) (by simp), K.few,
+      refine ⟨e2.holds (272, 8, word items.length) (by simp [viewOf]), K.few,
         K.stack.2.2.1.copied fun k lt x mem => ?_, fun x mem => item_kept (K.stack.2.2.2 x mem)
           fun x mem => ⟨.inl mem, (same2 x mem).trans (same1 x mem).symm⟩⟩
       obtain ⟨one, two, three⟩ := copies k lt
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl
-      · rw [one, BitVec.add_zero]
+      · exact one.trans (congrArg (readLE t.mem · 8) (BitVec.add_zero _).symm)
       · exact two
       · exact three
     rows := ⟨own2.read.1, fun i lt => ⟨own2.read.2 i lt, .inr (hits_offset lt)⟩⟩
