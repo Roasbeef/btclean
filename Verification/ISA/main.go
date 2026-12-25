@@ -213,11 +213,9 @@ var savedSymbols = []image{
 	{growSlice, "GrowSlice"},
 }
 
-// OP_CHECKSIGADD pops a script number between the public key and the signature.
+// OP_CHECKSIGADD counts the valid signatures of a tapscript.
 var sigAddSymbols = []image{
 	{script + "opcodeCheckSigAdd", "OpcodeCheckSigAdd"},
-	{script + "(*stack).PopInt", "PopInt"},
-	{script + "MakeScriptNum", "MakeScriptNum"},
 }
 
 // lookup returns the Lean suffix for a symbol in one of the tables above.
@@ -1547,11 +1545,11 @@ namespace BtcLean.Impl.ISA.SpendImages
 namespace BtcLean.Impl.ISA.SpendImages
 `)
 	sigAdd.WriteString(`/-!
-  # Linked btcd helpers for OP_CHECKSIGADD
+  # Linked btcd OP_CHECKSIGADD
 
-  Verification/ISA extracts the opcode, PopInt and MakeScriptNum from
-  the two pinned btcd binaries. The images identify call targets and
-  bytes. They make no claim about the behavior of these functions.
+  Verification/ISA extracts opcodeCheckSigAdd from the two pinned btcd
+  binaries. The images identify its address and bytes. They make no
+  claim about its behavior.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages

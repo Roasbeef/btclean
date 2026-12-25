@@ -1,6 +1,5 @@
-import BtcLean.Impl.ISA.RV64.JoinWindow
 import BtcLean.Impl.ISA.RV64.OpTapscriptFrame
-import BtcLean.Impl.ISA.RV64.TapscriptClear
+import BtcLean.Impl.ISA.RV64.RecordLoops
 import BtcLean.Impl.ISA.TapscriptEngine
 import BtcLean.Impl.ISA.TapscriptGiven
 
@@ -29,15 +28,9 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link x : Word} {depth cost n : Nat}
+variable {p : Permissions} {H : GoHeap} {sp g link x : Word} {depth cost n : Nat}
   {I : Word → Prop} {start first : Memory} {s : State} {q : Operands} {l : Fields}
-  {sig key : List UInt8} {R : Nat → State → Prop}
-
-/-- A loop of four rounds. -/
-theorem fourRounds (step : ∀ t n, n < 4 → R n t → CheckedArrives p t (R (n + 1))) (h : R 0 s) :
-    Served p lib (R 4) s :=
-  .block (step s 0 (by decide) h) fun t h => .block (step t 1 (by decide) h) fun t h =>
-    .block (step t 2 (by decide) h) fun t h => .block (step t 3 (by decide) h) fun _ h => .done h
+  {sig key : List UInt8}
 
 /-- In tapscript the opcode starts the loop that clears the record. -/
 theorem select (code : Linked p I start opText)
@@ -110,21 +103,13 @@ theorem clear (code : Linked p I start opText) (small : n < 4)
     CheckedArrives p s (Clearing p H sp g depth I start first q link sig key cost (n + 1)) := by
   interval_cases n
   · clear_round h code 432 440 448 456 464 472 480 488
-    dsimp only
-    rw [ite_eq_left (by simp only [word]; bv_decide)]
-    decide
+    loop_on
   · clear_round h code 496 504 512 520 528 536 544 552
-    dsimp only
-    rw [ite_eq_left (by simp only [word]; bv_decide)]
-    decide
+    loop_on
   · clear_round h code 560 568 576 584 592 600 608 616
-    dsimp only
-    rw [ite_eq_left (by simp only [word]; bv_decide)]
-    decide
+    loop_on
   clear_round h code 624 632 640 648 656 664 672 680
-  dsimp only
-  rw [ite_eq_right (by simp only [word]; bv_decide)]
-  decide
+  loop_out
 
 /-- The opcode reaches the tapscript case. -/
 theorem route (code : Linked p I start opText)

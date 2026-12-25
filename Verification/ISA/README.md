@@ -2985,9 +2985,7 @@ RV64 trampoline. `Step` saves the stack of a P2SH unlocking script with
 the first function and restores it with the second.
 
 [SigAddImages](../../BtcLean/Impl/ISA/SigAddImages.lean) records
-`opcodeCheckSigAdd`, `(*stack).PopInt` and `MakeScriptNum` on both btcd
-targets. The opcode pops a script number between the public key and the
-signature.
+`opcodeCheckSigAdd` on both btcd targets.
 
 [StackImages](../../BtcLean/Impl/ISA/StackImages.lean) records the
 linked `(*stack).DupN` bodies on both btcd targets. The RV64 body

@@ -56,8 +56,8 @@ theorem refuse (code : Linked p I start opText)
     (test : Tested q sig false s.regs)
     (engine : Tapscript (fun x => p.readable x ∧ I x) start q.vm x) (line : q.vm.toNat % 8 = 0)
     (short : sig.length < 2 ^ 64) (signed : sig ≠ []) :
-    CheckedArrives p s (Raises p H sp g depth I start first (kept q link sig) cost
-      (checkSig + 2138)) := by
+    CheckedArrives p s (Raises 1104 opArea p H sp g depth I start first (kept q link sig) cost
+      1024 (checkSig + 2138)) := by
   obtain ⟨bit, size, vm⟩ := test
   have seat := h.locals
   refine from_pc h.pc ?_
@@ -94,7 +94,7 @@ theorem refuse (code : Linked p I start opText)
 theorem leaveRefusal (code : Linked p I start opText)
     (h : InOp p H sp g depth I start first (checkSig + 2138) (kept q link sig) cost s)
     (even : link &&& ~~~1 = link) :
-    CheckedArrives p s fun t => Fails sp g link t ∧ t.mem = s.mem := by
+    CheckedArrives p s fun t => Fails 1056 sp g link t ∧ t.mem = s.mem := by
   refine from_pc h.pc ?_
   have text := code.now h.locals.frame
   have ex := code.1

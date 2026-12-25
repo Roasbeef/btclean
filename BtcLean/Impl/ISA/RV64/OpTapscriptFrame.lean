@@ -60,4 +60,9 @@ abbrev held (q : Operands) (link : Word) (sig key : List UInt8) : Fields :=
 def Loaded (q : Operands) (sig : List UInt8) (r : Nat → Word) : Prop :=
   r 10 = q.sig ∧ r 11 = word sig.length ∧ r 12 = q.sigCap ∧ r 16 = q.vm
 
+/-- The registers hold the arguments of the constructor. -/
+def Passes (q : Operands) (key sig : List UInt8) (r : Nat → Word) : Prop :=
+  r 10 = q.key ∧ r 11 = word key.length ∧ r 12 = q.keyCap ∧ r 13 = q.sig ∧
+    r 14 = word sig.length ∧ r 15 = q.sigCap ∧ r 16 = q.vm
+
 end BtcLean.Impl.ISA.RV64.OpTapscript

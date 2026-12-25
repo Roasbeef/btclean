@@ -165,28 +165,12 @@ theorem choose (code : Linked p I start opText)
   rw [ite_eq_left nil, ite_eq_right nil]
   exact ⟨_, .refl, ⟨by dsimp only; decide, h.stack, h.thread, seat⟩, ⟨a0, a1, a2, a6⟩, five⟩
 
-/-- The opcode calls the conversion of the error in its frame and expects it back
-at `b`. -/
-def Raises (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : Word → Prop)
-    (start first : Memory) (l : Fields) (cost : Nat) (b : Word) (t : State) : Prop :=
-  InOp p H sp g depth I start first btcdRV64ConvTTrampolineBase l cost t ∧ t.regs 1 = b ∧
-    t.regs 10 = btcdRV64ScriptErrorTypeBase ∧ t.regs 11 = sp + word 1024
-
-/-- One store to the error value in the frame. -/
-macro "error_step " h:ident seat:ident text:ident ex:ident code:ident o:num : tactic =>
-  `(tactic|
-    (rv_window $text $ex
-     simp only [($h).stack]
-     refine Taproot.put $seat $code $o 8 (of_decide_eq_true rfl) (by decide) (by decide)
-       (fun _ => Scan.read_eight _ _ _) fun _ $seat $text => ?_
-     have $seat := ($seat).forget fun _ mem => List.mem_cons_of_mem _ mem))
-
 /-- The opcode builds one of the three errors. -/
 theorem raise (code : Linked p I start opText) {k : Nat × Nat}
     (place : k ∈ [(442, 474), (622, 654), (544, 588)])
     (h : InOp p H sp g depth I start first (checkSig + word k.1) (held q link sig key) cost s) :
-    CheckedArrives p s (Raises p H sp g depth I start first (held q link sig key) cost
-      (checkSig + word k.2)) := by
+    CheckedArrives p s (Raises 1104 opArea p H sp g depth I start first (held q link sig key) cost
+      1024 (checkSig + word k.2)) := by
   have seat := h.locals
   refine from_pc h.pc ?_
   have text := code.now seat.frame
@@ -203,15 +187,11 @@ theorem raise (code : Linked p I start opText) {k : Nat × Nat}
     exact ⟨_, .refl, ⟨by change _ + _ = _; decide, h.stack, h.thread, seat⟩,
       by change _ + _ = _; decide, by change _ + _ = _; decide, rfl⟩
 
-/-- The opcode has returned an error to its caller. -/
-def Fails (sp g link : Word) (t : State) : Prop :=
-  t.pc = link ∧ t.regs 2 = sp + word 1056 ∧ t.regs 27 = g ∧ t.regs 10 ≠ 0
-
 /-- The error of the budget leaves the opcode. -/
 theorem leaveBudget (code : Linked p I start opText)
     (h : InOp p H sp g depth I start first (checkSig + 474) (held q link sig key) cost s)
     (even : link &&& ~~~1 = link) :
-    CheckedArrives p s fun t => Fails sp g link t ∧ t.mem = s.mem := by
+    CheckedArrives p s fun t => Fails 1056 sp g link t ∧ t.mem = s.mem := by
   refine from_pc h.pc ?_
   have text := code.now h.locals.frame
   have ex := code.1
@@ -229,7 +209,7 @@ theorem leaveBudget (code : Linked p I start opText)
 theorem leaveKey (code : Linked p I start opText) {k : Nat} (place : k ∈ [588, 654])
     (h : InOp p H sp g depth I start first (checkSig + word k) (held q link sig key) cost s)
     (even : link &&& ~~~1 = link) :
-    CheckedArrives p s fun t => Fails sp g link t ∧ t.mem = s.mem := by
+    CheckedArrives p s fun t => Fails 1056 sp g link t ∧ t.mem = s.mem := by
   refine from_pc h.pc ?_
   have text := code.now h.locals.frame
   have ex := code.1

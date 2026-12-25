@@ -35,7 +35,8 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link x : Word}
   {annex : Option (List UInt8)} {ext : ScriptPathExtension}
 
 /-- The rules for the key and the signature check, after the charge. -/
-private theorem keyRun (tools : OpTools p lib H (depth - 480) I start e fee most)
+private theorem keyRun (tools : CallTools p lib H (depth - 480) I start e fee most)
+    (code : Linked p I start opText)
     (h : InOp p H sp g depth I start first (checkSig + 512) (held q link sig key) 0 s)
     (loaded : Loaded q sig s.regs)
     (keys : SliceReg (fun x => p.readable x ∧ I x) start q.key (word key.length) q.keyCap key)
@@ -43,13 +44,12 @@ private theorem keyRun (tools : OpTools p lib H (depth - 480) I start e fee most
     (full : key.length = 32 → q.key ≠ 0)
     (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most)
     (even : link &&& ~~~1 = link) (deep : 8 ≤ e ∧ e + 568 ≤ depth)
-    (room : opCost H fee ext annex ≤ H.room first) (enough : sig = [] ∨ 50 ≤ w.toInt) :
+    (room : checkCost H fee ext annex ≤ H.room first) (enough : sig = [] ∨ 50 ≤ w.toInt) :
     Served p lib (Answered p H sp g depth I start first q link sig
       (tapscriptCheck w.toInt (discourages start q.vm) (accepts ctx annex key sig (some ext)) sig
-        key) (opCost H fee ext annex)) s := by
-  have code := tools.code
-  have small : 0 + H.charge 24 ≤ opCost H fee ext annex := by
-    unfold opCost
+        key) (checkCost H fee ext annex)) s := by
+  have small : 0 + H.charge 24 ≤ checkCost H fee ext annex := by
+    unfold checkCost
     omega
   unfold tapscriptCheck
   rw [ite_eq_right fun no => absurd (enough.resolve_left no.1) (by omega)]
@@ -77,32 +77,32 @@ private theorem keyRun (tools : OpTools p lib H (depth - 480) I start e fee most
     exact .done ⟨loaded.2.2.2, (hu.forget (l' := kept q link sig) (by simp)).weaken
       (Nat.zero_le _)⟩
   rw [ite_eq_right empty] at hu ⊢
-  simpa using checkRun tools hu loaded five keys sigs full check empty even deep (by omega)
+  simpa using checkRun tools code hu loaded five keys sigs full check empty even deep (by omega)
 
 /-- Every run from the end of the pops reaches the answer of the BIP342 rule. The
 budget `w` is the validation weight that is left for the input. -/
 theorem tapscriptRun
     (h : InOp p H sp g depth I s.mem s.mem (checkSig + 108) (held q link sig key) 0 s)
-    (loaded : Loaded q sig s.regs) (tools : OpTools p lib H (depth - 480) I s.mem e fee most)
+    (loaded : Loaded q sig s.regs) (tools : CallTools p lib H (depth - 480) I s.mem e fee most)
+    (code : Linked p I s.mem opText)
     (keys : SliceReg (fun x => p.readable x ∧ I x) s.mem q.key (word key.length) q.keyCap key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) s.mem q.sig (word sig.length) q.sigCap sig)
     (full : key.length = 32 → q.key ≠ 0)
     (check : TapscriptCheck p I s.mem q.vm x ctx annex ext key sig most)
     (budget : Budget p H ⟨sp, depth, 1104⟩ I s.mem x w) (line : x.toNat % 8 = 0)
     (even : link &&& ~~~1 = link) (deep : 8 ≤ e ∧ e + 568 ≤ depth)
-    (room : opCost H fee ext annex ≤ H.room s.mem) :
+    (room : checkCost H fee ext annex ≤ H.room s.mem) :
     Served p lib (fun t =>
       Answered p H sp g depth I s.mem (charged s.mem x w sig) q link sig
         (tapscriptCheck w.toInt (discourages s.mem q.vm) (accepts ctx annex key sig (some ext)) sig
-          key) (opCost H fee ext annex) t ∧
+          key) (checkCost H fee ext annex) t ∧
       (sig = [] ∨ 50 ≤ w.toInt →
         Budget p H ⟨sp, depth, 1104⟩ I t.mem x (remaining w sig))) s := by
-  have code := tools.code
   have aligned := check.engine.2.2.2.1
   have short : sig.length < 2 ^ 64 := lt_of_le_of_lt sigs.room q.sigCap.isLt
   refine Served.mono (post := Answered p H sp g depth I s.mem (charged s.mem x w sig) q link sig
     (tapscriptCheck w.toInt (discourages s.mem q.vm) (accepts ctx annex key sig (some ext)) sig key)
-    (opCost H fee ext annex)) ?_ fun t done => ⟨done, fun enough =>
+    (checkCost H fee ext annex)) ?_ fun t done => ⟨done, fun enough =>
       (budget.charged enough).now done.locals
         (by change ∀ r ∈ opArea, r.1 + r.2 ≤ 1104; decide)⟩
   refine RV64.Served.block (select code h loaded check.select aligned)
@@ -113,7 +113,7 @@ theorem tapscriptRun
   unfold charged
   by_cases empty : sig = []
   · rw [ite_eq_left empty] at hv ⊢
-    exact keyRun tools hv loaded keys sigs full check even deep room (.inl empty)
+    exact keyRun tools code hv loaded keys sigs full check even deep room (.inl empty)
   rw [ite_eq_right empty] at hv ⊢
   have left : H.room (tallied s.mem x (w - 50)) = H.room s.mem :=
     (H.view s.mem _ (budget.spare s.mem (w - 50))).2
@@ -123,13 +123,13 @@ theorem tapscriptRun
     unfold tapscriptCheck
     rw [ite_eq_left ⟨empty, small⟩]
     refine RV64.Served.block (raise code (k := (442, 474)) (by simp) hy) fun z hz => ?_
-    have price : 0 + H.charge 24 ≤ opCost H fee ext annex := by
-      unfold opCost
+    have price : 0 + H.charge 24 ≤ checkCost H fee ext annex := by
+      unfold checkCost
       omega
     exact (failRun tools hz (by decide) (of_decide_eq_true rfl) (by simp)
       (fun t ht => leaveBudget code ht even) (by omega) (by omega)).mono
         fun _ done => done.weaken price
   rw [ite_eq_right small] at hy
-  exact keyRun tools hy loaded keys sigs full check even deep (by omega) (.inr (by omega))
+  exact keyRun tools code hy loaded keys sigs full check even deep (by omega) (.inr (by omega))
 
 end BtcLean.Impl.ISA.RV64.OpTapscript
