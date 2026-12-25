@@ -85,10 +85,10 @@ theorem heads (h : Kept p H layout sp g depth I start first [(144, 8, src), (136
   · have : i = 0 ∨ i = 1 := by
       simp at hi
       omega
-    rcases this with rfl | rfl <;> decide
+    rcases this with rfl | rfl <;> rfl
   go_step text run [r0]
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
-    ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, own, held, rfl,
+    ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, own, held, r0,
     ⟨rfl, rfl, rfl⟩, by change _ + _ = _; decide⟩
 
 /-- The function asks memmove to append the program. -/
@@ -151,16 +151,15 @@ theorem tails (h : Kept p H layout sp g depth I start first [(136, 8, link)] cos
   have text := code.now h.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  have place : (25 : Word) + (sp + word 88) + -2 = sp + word 111 := by
+  have place : (25 : Word) + (sp + word 88 + -2) = sp + word 111 := by
     rw [word, word]
     bv_decide
-  have whole : sp + word 144 - sp = 144 := by
-    rw [word]
-    bv_decide
+  have whole : sp + 144 - sp = 144 := by bv_decide
   have inside : sp + word 88 - sp = 88 := by
     rw [word]
     bv_decide
-  go_step text run [r0, r3, place]
+  have value : (-21368 : BitVec 16).zeroExtend 64 = (0xac88 : Word) := by decide
+  go_step text run [r0, r3, place, value]
   have next : sp + word 111 = sp + word 88 + word out.length := by
     rw [size, BitVec.add_assoc]
     rfl
@@ -169,7 +168,7 @@ theorem tails (h : Kept p H layout sp g depth I start first [(136, 8, link)] cos
       have : i = 0 ∨ i = 1 := by
         simp at hi
         omega
-      rcases this with rfl | rfl <;> decide) (by omega)
+      rcases this with rfl | rfl <;> rfl) (by omega)
   rw [← next] at held
   have k := (h.save (w := 0xac88) 111 2 (of_decide_eq_true rfl) (by decide) rfl).forget
     (l' := [(136, 8, link)]) fun _ => .tail _
