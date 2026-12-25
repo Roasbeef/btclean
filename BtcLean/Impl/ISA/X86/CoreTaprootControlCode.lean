@@ -51,7 +51,7 @@ theorem controlFits (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
     CheckedArrives p ⟨programEntry + 1402, r, f, m, fs⟩ (fun t =>
       t.pc = programEntry + 1613 ∧ t.fsBase = fs ∧ t.regs 1 = ptr ∧ t.regs 2 = word (24 * n) ∧
       t.regs 12 = row ∧ (∀ j, j ≠ 0 → j ≠ 1 → j ≠ 2 → j ≠ 12 → t.regs j = r j) ∧
-      Changes (spots sp [(24#64, 8)]) m t.mem) := by
+      Changes (spots sp [(24#64, 8)]) m t.mem ∧ readLE t.mem (sp + 24#64) 8 = 0) := by
   have whole := linked
   have ex := (linkedPiece linked .size).2
   replace linked := (linkedPiece linked .size).1
@@ -83,7 +83,8 @@ theorem controlFits (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
   have yes : (!BitVec.zeroExtend 64 0#32 == 0#64) = false := by decide
   x86_steps 2 linked ex room [frame, rest, yes, Bool.false_eq_true, ↓reduceIte]
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, rfl, rfl,
-    fun j zero one two last => by simp [put_apply, zero, one, two, last], by spot_changes⟩
+    fun j zero one two last => by simp [put_apply, zero, one, two, last], by spot_changes,
+    by rw [StackReads.eight]; rfl⟩
 
 /-- The two tests accept only the lengths 33, 65 and so on up to 4129. -/
 private theorem tests (small : len < 2 ^ 32)

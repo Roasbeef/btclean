@@ -30,16 +30,17 @@ def commitSlots : List (Word × Nat) :=
 
 /-- The state between two calls. `row` is the header of the control block and
 `first` is the memory before the check. -/
-structure Stage (C : ProgramCall) (fs src row pc : Word) (first : Memory) (u : State) : Prop where
+structure Stage (C : ProgramCall) (fs vec src row pc : Word) (first : Memory) (u : State) :
+    Prop where
   /-- The registers. -/
-  site : Site C fs src pc u
+  site : Site C fs vec src pc u
   /-- The control block. -/
   last : u.regs 12 = row
   /-- The changes since the start. -/
   keep : Changes (spots C.sp commitSlots) first u.mem
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start m heap : Memory} {fs src row pc back sp : Word} {C : ProgramCall}
+  {base start m heap : Memory} {fs vec src row pc back sp : Word} {C : ProgramCall}
   {mine os : List (Word × Nat)} {k n : Nat} {u v : State} {g : Nat → Word} {o : Word}
 
 /-- The changed slots lie in the stack block of the function. -/
@@ -89,15 +90,16 @@ theorem callBack {t : State} (call : Calling sp fs g m pc back t)
     site.direction⟩
 
 /-- The next point after a call. -/
-theorem Stage.after {here : Word} (h : Stage C fs src row here m u)
+theorem Stage.after {here : Word} (h : Stage C fs vec src row here m u)
     (site : CallSite C.sp fs u.regs back v) (keep : Changes (spots C.sp os) u.mem v.mem)
     (inside : ∀ q ∈ os, ∃ r ∈ commitSlots, (q.1 - r.1).toNat + q.2 ≤ r.2) :
-    Stage C fs src row back m v := by
+    Stage C fs vec src row back m v := by
   obtain ⟨pcV, topV, kept, tlsV, dfV⟩ := site
   rw [calleeSaved_all] at kept
-  obtain ⟨-, k5, k12, k13, k14, k15⟩ := kept
+  obtain ⟨k3, k5, k12, k13, k14, k15⟩ := kept
   exact ⟨⟨⟨pcV, tlsV, dfV, topV, k5.trans h.site.site.frame⟩, k13.trans h.site.status,
-    k14.trans h.site.items, (congrArg (·.truncate 8) k15).trans h.site.bare⟩, k12.trans h.last,
+    k14.trans h.site.items, (congrArg (·.truncate 8) k15).trans h.site.bare,
+    k3.trans h.site.witness⟩, k12.trans h.last,
     h.keep.trans (StackBlock.spots_cover keep inside)⟩
 
 end BtcLean.Impl.ISA.X86.CoreTaproot

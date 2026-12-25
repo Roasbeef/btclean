@@ -46,7 +46,7 @@ theorem save (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
     (few : n ≤ 2048) :
     CheckedArrives p ⟨programEntry, r, f, m, fs⟩ (fun t =>
       t.pc = programEntry + 183 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 720#64 ∧
-      t.regs 0 = word (24 * n) ∧
+      t.regs 0 = word (24 * n) ∧ t.regs 3 = r 7 ∧
       t.regs 7 = ((r 6).truncate 32).zeroExtend 64 ∧ t.regs 9 = r 9 ∧ t.regs 12 = word n ∧
       t.regs 13 = r 9 ∧ t.regs 14 = src ∧ t.regs 15 = (nested.truncate 32).zeroExtend 64 ∧
       Changes (spots sp [(0#64, 736)]) m t.mem ∧
@@ -66,7 +66,7 @@ theorem save (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
   x86_steps 22 linked ex room [top, StackReads.foreign away, canary, arg, StackReads.foreign a0,
     StackReads.foreign a8, first, last, Counts.distance, count] 183
   refine ⟨by dsimp only; decide, _, .refl, by dsimp only, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-    rfl, rfl, rfl, by dsimp only; spot_changes, ?_⟩
+    rfl, rfl, rfl, rfl, by dsimp only; spot_changes, ?_⟩
   simp only [Cells, programCells, execCells, List.cons_append, List.nil_append,
     List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
   stack_reads [away]

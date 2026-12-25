@@ -49,7 +49,7 @@ theorem begin (world : ProgramSetting p H lib S base u.mem fs C)
     (size : C.hash.length = 32)
     (next : ∀ v, ProgramSite C fs (if C.flags &&& 131072#64 = 0#64 then programEntry + 449
         else programEntry + 1328) v →
-      Kind C src rows.length v →
+      Kind C vec src rows.length v →
       FrameState H S base u.mem programShape C.sp C.rest mine k v.mem
         (startCells C rows.length) [] → Served p lib post v) :
     Served p lib post u := by
@@ -71,7 +71,7 @@ theorem begin (world : ProgramSetting p H lib S base u.mem fs C)
   simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte] at top saved witness program flags checker err
   dsimp only at *
   subst pc tls witness
-  obtain ⟨-, t, path, pcT, tlsT, topT, frameT, r0, r7, r9, -, r13, r14, r15, keep, cells⟩ :=
+  obtain ⟨-, t, path, pcT, tlsT, topT, frameT, r0, r3, r7, r9, -, r13, r14, r15, keep, cells⟩ :=
     save (f := f) (fs := fsV) linked fixed.room top fixed.ses.tls (fixed.frame.guard fixed.ses)
       canary link rfl input.read away first last (by omega)
   have h1 := state.changes (rs := []) (os := [(0#64, 736)]) fixed keep (by simp) (by decide) cells
@@ -105,11 +105,12 @@ theorem begin (world : ProgramSetting p H lib S base u.mem fs C)
       (regs 9 (by decide) (by decide)).trans (r9.trans err),
       (regs 13 (by decide) (by decide)).trans (r13.trans err),
       (regs 14 (by decide) (by decide)).trans r14,
-      (congrArg (·.truncate 8) (regs 15 (by decide) (by decide))).trans low⟩ h2)
+      (congrArg (·.truncate 8) (regs 15 (by decide) (by decide))).trans low,
+      (regs 3 (by decide) (by decide)).trans r3⟩ h2)
 
 /-- A witness without items is an error. -/
 theorem emptyWitness (world : ProgramSetting p H lib S base start fs C)
-    (site : ProgramSite C fs (programEntry + 1328) u) (kind : Kind C src 0 u)
+    (site : ProgramSite C fs (programEntry + 1328) u) (kind : Kind C vec src 0 u)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem (startCells C 0) [])
     (next : ∀ v, ProgramDone p H S base start fs C mine k 0 38 v → Served p lib post v) :
     Served p lib post u := by

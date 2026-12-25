@@ -26,10 +26,10 @@ def markCells (C : ProgramCall) (n : Nat) : List (Word × Nat × Word) :=
 /-- The state while the annex is hashed. R12 has the address of the last
 item. -/
 structure Hashing (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base start : Memory)
-    (fs src : Word) (C : ProgramCall) (mine : List (Word × Nat)) (k n : Nat) (pc : Word)
+    (fs vec src : Word) (C : ProgramCall) (mine : List (Word × Nat)) (k n : Nat) (pc : Word)
     (bytes : List UInt8) (u : State) : Prop where
   /-- The registers. -/
-  site : Site C fs src pc u
+  site : Site C fs vec src pc u
   /-- The last item. -/
   last : u.regs 12 = src + word (24 * n)
   /-- The hash context. -/
