@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.ParsedNumber
 import BtcLean.Impl.ISA.RV64.HandlerBox
 import BtcLean.Impl.ISA.RV64.HandlerCall
 import BtcLean.Impl.ISA.RV64.NumberReadCode
@@ -27,29 +28,10 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script
 
-/-- What the number parser returns for an item: a number and nil, or an error. -/
-def Parsed (limit : Nat) (bytes : List UInt8) (value err : Word) : Prop :=
-  match ScriptNum.read false limit bytes with
-  | some n => value = BitVec.ofInt 64 n ∧ err = 0
-  | none => err ≠ 0
-
 namespace NumberRead
 
 variable {p : Permissions} {m : Memory} {r : Nat → Word} {sp : Word} {bytes : List UInt8}
   {k i : Nat}
-
-/-- An item within the limit. -/
-theorem parsed_some (few : bytes.length ≤ k) {value err : Word}
-    (h : value = BitVec.ofInt 64 (ScriptNum.decode bytes) ∧ err = 0) :
-    Parsed k bytes value err := by
-  unfold Parsed ScriptNum.read
-  simpa [Nat.not_lt.mpr few] using h
-
-/-- An item above the limit. -/
-theorem parsed_none (long : k < bytes.length) {value err : Word} (h : err ≠ 0) :
-    Parsed k bytes value err := by
-  unfold Parsed ScriptNum.read
-  simpa [long] using h
 
 /-- The bytes of the item in a memory. -/
 def Shown (p : Permissions) (m : Memory) (data : Word) (bytes : List UInt8) : Prop :=
@@ -108,7 +90,7 @@ theorem collect {data ra : Word} (image : Mapped btcdRV64MakeScriptNumBase btcdR
 
 end NumberRead
 
-open NumberRead
+open NumberRead ParsedNumber
 
 variable {G : Ground} {lib : Library} {out : State → Prop} {s : State} {x : Item} {d limit : Nat}
 
