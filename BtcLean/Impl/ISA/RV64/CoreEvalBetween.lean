@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Spend.OpcodeRule
 import BtcLean.Impl.ISA.RV64.CoreEvalLayout
+import BtcLean.Impl.ISA.Spend.OpcodeRule
 
 /-!
   # The state of any script between two opcodes on RV64
@@ -15,11 +15,12 @@ import BtcLean.Impl.ISA.RV64.CoreEvalLayout
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Spend (separatorByte)
 open BtcLean.Script (ExecState ConditionStack)
+open CoreSpend
 
 /-- The local variables of the call `E` that belong to the reference state
 `s` and to the layout `L`. The fields of `E` for these variables do not
