@@ -118,7 +118,7 @@ theorem next_steps {sp vm : Word} {cost : Nat} {H : GoHeap}
     simp only [nextWords, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
     · exact away _ (.head _)
-    · exact Nat.le_trans (show 88 ≤ 112 by decide) (away (vm + 176, 112) (by simp [stepWords]))⟩
+    · exact away _ (by simp [stepWords])⟩
 
 /-- A stored position as an unsigned word. -/
 theorem cursor_word {a : Word} {n : Nat} (small : n < 2 ^ 31)

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopList
 import BtcLean.Impl.ISA.RV64.LoopInstall
 
 /-!
@@ -20,14 +21,6 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 100000
-
-/-- The scripts of the engine: the bytes, the address and the capacity of each
-one. -/
-abbrev Scripts := Nat → List UInt8 × Word × Nat
-
-/-- The script that comes next if the index is `n`. One empty script is
-skipped. -/
-def nextIndex (S : Scripts) (n k : Nat) : Nat := if n < k ∧ (S n).1 = [] then n + 1 else n
 
 /-- Step returned nil at the end of a script. The engine goes on with the script
 `i`, or it is done. -/
@@ -166,7 +159,8 @@ theorem tail (h : Frames p H a g I vm m) (self : r 5 = vm)
   have e := entry n le_rfl more
   obtain ⟨⟨_, r1, m1⟩, path, pc1, sp1, g1, self1, width1, mem1⟩ := Stepping.skips
     (len := (S n).1.length) h.step.2.2 h.step.1 self h.engine.1 h.engine.2.1 h.engine.2.2
-    index count (by omega) more list (e.record.1.mono fun _ s => s.1) e.lined e.record.2.2.1 (by have := e.size; omega)
+    index count (by omega) more list (e.record.1.mono fun _ s => s.1) e.lined
+    e.record.2.2.1 (by have := e.size; omega)
   dsimp only at pc1 sp1 g1 self1 width1 mem1
   subst pc1
   by_cases none : (S n).1 = []
