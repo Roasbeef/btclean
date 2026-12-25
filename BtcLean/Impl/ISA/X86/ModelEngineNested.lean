@@ -28,10 +28,10 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk redeem program : List 
   {items : List (List UInt8)} {flags : Script.Flags} {f : Flags} {coins : List Coin} {tx : Tx}
   {coin : Coin} {amount : Word} {given : Given}
 
-/-- All user addresses are readable, so whole blocks are. -/
+/-- The readable addresses form whole blocks. -/
 theorem user_blocks : Execute.Blocks permissions := fun x y same low => by
-  change x.toNat < 2 ^ 47 at low
-  change y.toNat < 2 ^ 47
+  change 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 at low
+  change 0x1000 ≤ y.toNat ∧ y.toNat < 2 ^ 47
   omega
 
 /-- The example memory with a witness has the deeper stack for a P2SH spend. -/

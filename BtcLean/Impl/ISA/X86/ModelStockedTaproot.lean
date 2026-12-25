@@ -112,7 +112,7 @@ theorem taproot_budget (witness : List (List UInt8)) :
 /-- What NewEngine relies on contains the cached hashes and the spent output. -/
 theorem relied_around : Around ledge (Seen permissions (Lasting Relied old)) := fun x lo hi => by
   rw [show ledge.toNat = 0x700000000000 from rfl] at lo hi
-  exact ⟨show x.toNat < 2 ^ 47 by omega, relied_high (by omega)⟩
+  exact ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega, relied_high (by omega)⟩
 
 /-- The memory meets the premises about the caller of a Taproot spend. -/
 theorem stocked_given (l : Fits ctx.tx.body i input [] (versionOneScript key))
@@ -141,7 +141,7 @@ theorem stocked_given (l : Fits ctx.tx.body i input [] (versionOneScript key))
     refine ⟨o, by rw [index]; exact coin, KeyFixture.spent_at (script := 0x9000) r
       (by rw [right]; exact coined_installed r) relied_around ?_ (fun j lt => ?_) ?_⟩
     · rw [right]
-      exact (Low.held (a := 0x9000) (.inl (by change 0x9000 + _ ≤ _; omega))).mono
+      exact (Low.held (a := 0x9000) (.inl ⟨by decide, by change 0x9000 + _ ≤ _; omega⟩)).mono
         fun _ h => ⟨h.1, lasting_relied h.2⟩
     · simp only [right] at lt ⊢
       have at_ : ((0x9000 : Word) + word j).toNat = 0x9000 + j := by

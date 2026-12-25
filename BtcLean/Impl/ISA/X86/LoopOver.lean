@@ -60,6 +60,13 @@ theorem Over.congr (h : Over j w link ex good m t) (eq : good ↔ same) :
     Over j w link ex same m t :=
   ⟨h.run, h.verdict.trans eq, h.spent⟩
 
+/-- The same with more ranges. -/
+theorem Over.widen (h : Over j w link ex good m t) {more : List (Word × Nat)}
+    (sub : ∀ r ∈ ex, r ∈ more) : Over j w link more good m t := by
+  obtain ⟨cost, spent⟩ := h.spent
+  exact ⟨h.run, h.verdict, cost, spent.wider (fun _ mem => (List.mem_append.mp mem).elim
+    (fun mem => List.mem_append_left _ (sub _ mem)) (List.mem_append_right _)) le_rfl⟩
+
 /-- The same with the changes before. -/
 theorem Over.after (h : Over j w link ex good heap t)
     (first : GoSpent j.H w.a.sp (ex ++ stretchWords j w) cost m heap) :

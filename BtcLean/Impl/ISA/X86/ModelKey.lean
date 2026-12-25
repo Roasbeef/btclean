@@ -141,18 +141,18 @@ theorem keyEntry (l : Fits ctx.tx.body i input bytes pk)
         switch_live le_rfl (by decide), busy_arena (by decide) ?_ (by decide),
         called ▸ box_runtime (by rw [called]; decide), fun u w v via path call => ?_⟩
       · exact {
-          read := interval (by decide) fun x _ hi =>
+          read := interval (by decide) fun x lo hi =>
             have low := hi.trans_le (show (dupBase (child old)).toNat + 148 ≤ 2 ^ 47 by decide)
-            ⟨low, low⟩
+            ⟨low, Nat.le_trans (by decide) lo, low⟩
           write := interval (by decide) fun x lo hi =>
             have low := hi.trans_le (show (dupBase (child old)).toNat + 148 ≤ 2 ^ 47 by decide)
             ⟨low, (show 0x4000000 ≤ (dupBase (child old)).toNat by decide).trans lo, low⟩
           outside := fun a n alive away => live_apart alive away (by decide) (by decide)
           engine := apart (by decide) (by decide) (.inr (by decide))
           array := apart (by decide) (by decide) (.inr (by decide))
-          items := interval (by decide) fun x _ hi =>
+          items := interval (by decide) fun x lo hi =>
             have low := hi.trans_le (show (spot 61).toNat + 24 * 1003 ≤ 2 ^ 47 by decide)
-            ⟨low, low⟩ }
+            ⟨low, Nat.le_trans (by decide) lo, low⟩ }
       · rw [spot_nat (by decide)]
         omega
       obtain ⟨more, less, cached⟩ := converted via (by rw [called]; decide)

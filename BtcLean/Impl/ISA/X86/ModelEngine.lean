@@ -74,8 +74,9 @@ theorem kept_frame (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
     change 2 ^ 46 ≤ x.toNat at lo
     change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
     omega
-  guard := ⟨by decide, interval (by decide) fun x _ hi =>
-      hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide), held⟩
+  guard := ⟨by decide, interval (by decide) fun x lo hi =>
+      ⟨Nat.le_trans (by decide) lo,
+        hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide)⟩, held⟩
   bound := by
     rw [guard]
     change 0 + depth ≤ (old + 144).toNat
@@ -95,7 +96,8 @@ theorem kept_owned (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
     (inputs : ∀ x, I x → Beside m x) (low : 0x4000000 ≤ a.toNat)
     (high : a.toNat + n ≤ 0x4000000 + 8 * 6070) :
     GoOwned permissions arena.heap (seat depth) I a n m where
-  read := interval (by omega) fun x _ up => show x.toNat < 2 ^ 47 by omega
+  read := interval (by omega) fun x lo up =>
+    show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega
   write := interval (by omega) fun x down up =>
     ⟨show 0x4000000 ≤ x.toNat by omega, show x.toNat < 2 ^ 47 by omega⟩
   safe := interval (by omega) fun x down up => seat_safe used (fun mine => by
@@ -125,7 +127,8 @@ theorem start_used (l : Fits body i input sig pk) :
     word_loaded l (v := 0) (field_mem (by simp [fields]))]
   exact Nat.min_eq_right (Nat.zero_le _)
 
-private theorem script_kept (fits : a.toNat + n ≤ 0xf9bc40) : Span (Lasting live old) a n :=
+private theorem script_kept (fits : 0x1000 ≤ a.toNat ∧ a.toNat + n ≤ 0xf9bc40) :
+    Span (Lasting live old) a n :=
   (Low.held (.inl fits)).mono fun _ h => h.2
 
 /-- The first byte of a record of the opcode table lies below the arena. -/
@@ -188,8 +191,10 @@ theorem engine_caller (l : Fits ctx.tx.body i input sig pk) (index : ctx.index =
     array := fun vm pair t via => (c.apart vm pair t via).2
     allocations := c.allocations
     inputs := fun _ mem => mem
-    scripts := ⟨script_kept (by have := l.sigSmall; change 0xc000 + _ ≤ _; omega),
-      script_kept (by have := l.pkSmall; change 0x9000 + _ ≤ _; omega)⟩
+    scripts := ⟨script_kept ⟨show 0x1000 ≤ (0xc000 : Word).toNat by decide, by
+        have := l.sigSmall; change 0xc000 + _ ≤ _; omega⟩,
+      script_kept ⟨show 0x1000 ≤ (0x9000 : Word).toNat by decide, by
+        have := l.pkSmall; change 0x9000 + _ ≤ _; omega⟩⟩
     spans := spans
     lined := aligned
     sized := sized

@@ -133,8 +133,9 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
   exact {
     engine := by
       rw [vm]
-      exact interval (by decide) fun x _ hi =>
-        hi.trans (show (Multisig.Scene.spot 0).toNat + 440 < 2 ^ 47 by decide)
+      exact interval (by decide) fun x lo hi =>
+        ⟨Nat.le_trans (by decide) lo,
+          hi.trans (show (Multisig.Scene.spot 0).toNat + 440 < 2 ^ 47 by decide)⟩
     fixed := by
       rw [vm]
       refine ⟨?_, ?_, ?_⟩ <;>
@@ -172,9 +173,9 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
       rw [BitVec.add_assoc]
       exact word_at (k := 57) (by decide)
     code := by
-      have low : Low 0x9000 pk.length := .inl (by
+      have low : Low 0x9000 pk.length := .inl ⟨by decide, by
         change 0x9000 + pk.length ≤ _
-        omega)
+        omega⟩
       rw [text]
       refine ⟨(fixed low).mono fun _ h => ⟨h.1, given_lasting h.2⟩, fun j lt => ?_⟩
       rw [called_same ((fixed low).2 j lt).2]

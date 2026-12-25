@@ -80,15 +80,15 @@ theorem callRun (user : Canonical p)
   refine Taproot.put user seat code 0 8 (of_decide_eq_true rfl) (by decide)
     (fun _ => Scan.read_eight _ _ _) fun m0 seat text => ?_
   x86_block text
-  simp only [zeroAdd, addZero, run.stack]
+  simp only [zeroAdd, run.stack]
   refine Taproot.put user seat code 8 8 (of_decide_eq_true rfl) (by decide)
     (fun _ => Scan.read_eight _ _ _) fun m1 seat text => ?_
   x86_block text
-  simp only [zeroAdd, addZero, run.stack]
+  simp only [zeroAdd, run.stack]
   refine Taproot.put user seat code 16 8 (of_decide_eq_true rfl) (by decide)
     (fun _ => Scan.read_eight _ _ _) fun m2 seat text => ?_
   x86_block text
-  simp only [zeroAdd, addZero, run.stack]
+  simp only [zeroAdd, run.stack]
   refine Taproot.put user seat code 24 8 (of_decide_eq_true rfl) (by decide)
     (fun _ => Scan.read_eight _ _ _) fun m3 seat text => ?_
   x86_block text

@@ -198,7 +198,7 @@ def stockedEntry (l : Fits body i input sig pk) (r : Room ledge items) :
 theorem stocked_above (few : items.flatten.length ≤ 2 ^ 40) :
     Above ledge items (Seen permissions (Lasting Relied old)) := fun x lo hi => by
   rw [show ledge.toNat = 0x700000000000 from rfl] at lo hi
-  exact ⟨show x.toNat < 2 ^ 47 by omega, relied_high lo⟩
+  exact ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega, relied_high lo⟩
 
 /-- NewEngine finds the length of the witness. -/
 theorem stocked_length (l : Fits body i input sig pk) (r : Room ledge items) :

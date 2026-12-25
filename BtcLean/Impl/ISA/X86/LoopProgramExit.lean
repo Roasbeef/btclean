@@ -65,7 +65,7 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
   refine ((rows ▸ Y).starts N Q.tools Q.prices (limit ▸ A.free) names A.input deep.2 (by omega) top
     canonical hold).bind fun t out => ?_
   change Served j.p lib _ t
-  rcases out with ⟨none, broke⟩ | ⟨J, new, more, text, room, script, rest, starts, B⟩
+  rcases out with ⟨none, broke⟩ | ⟨J, new, text, room, script, rest, starts, B⟩
   · exact .done (rows ▸ broke.congr
       (iff_of_false id fun ⟨_, script, stack, starts, _⟩ => none script stack starts))
   have some : readLE s.mem (j.pl.vm + 392) 8 ≠ 0 := by
@@ -79,8 +79,11 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
     have := A.input.few
     simp only [List.length_map, sent, List.length_reverse] at *
     omega
-  refine (WitnessTurn.begins N B small index count few starts.2.2.1 closed mode top hold
-    (spare := 2 * j.H.charge 24) (by omega)).bind fun q ⟨spent, goes⟩ => ?_
+  refine (WitnessTurn.begins N.toTurnCode B small index count few starts.2.2.1 closed
+    (ver := .witnessV0) (c := j.ctx.checker) (weight := 0) (steady := j.steady)
+    (fun _ => mode) (fun _ _ => id) nofun trivial (j.steady _ _ _ _ h.extra fun x mem =>
+      ⟨.inl mem, B.between.steady.1 x mem⟩) top hold (spare := 2 * j.H.charge 24)
+    (by omega)).bind fun q ⟨spent, frame, goes⟩ => ?_
   change Served j.p lib _ q
   have left := spent.grown.room
   rw [rows] at spent goes
@@ -89,9 +92,14 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
     rcases before with ⟨_, two, rfl⟩ | ⟨_, three, _⟩
     · exact .inl ⟨two, marked⟩
     · exact .inr three
-  refine (goes.exits h A.free.extra spent (fun _ => Q.steps new text room script
-    B.started.entry.lined starts.2.1) N.toTurnCode Q.check kind N.version top canonical le_rfl
-    (by omega) mode).mono fun u L => L.congr
+  obtain ⟨kept, -, -, fields⟩ := h.spread A.free.extra spent
+  have L := goes.exits h spent frame (fun _ _ => id) (fun _ => Q.steps new text room script
+    B.entry.lined starts.2.1) N.toTurnCode Q.check kind N.version top canonical le_rfl
+    (by omega) fun out one two => rules_clean h.holds.engine
+      (fun x mem => (one x (.inl mem)).trans (kept x mem))
+      (fun x mem => (two x mem).trans (fields x mem)) mode
+  rw [show tapWords j.pl.tap .witnessV0 = [] from rfl, List.append_nil] at L
+  refine L.mono fun u L => (L.congr (clean_last (segwit j.ctx) script _)).congr
       ⟨fun clean => ⟨yes, script, _, starts, clean⟩, fun ⟨_, script', stack', starts', clean⟩ => ?_⟩
   obtain ⟨rfl, rfl⟩ := starts.unique starts'
   exact clean

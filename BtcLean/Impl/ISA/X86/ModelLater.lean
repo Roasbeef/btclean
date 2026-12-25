@@ -87,7 +87,7 @@ theorem Dawning.at_version {k : Nat} (d : Dawning E flags k text cap) :
 theorem Wired.later (e : Wired E (laden body i input pk items sig) i sig.length pk.length mark
       amount) (l : Fits body i input sig pk) (r : Room ledge items)
     (few : items.flatten.length ≤ 2 ^ 40) (found : E 49 = prog ∧ E 50 = word program.length)
-    (place : prog ≠ 0 ∧ prog.toNat + program.length ≤ 0xf000) :
+    (place : 0x1000 ≤ prog.toNat ∧ prog.toNat + program.length ≤ 0xf000) :
     LaterInput permissions (spot 0) i prog program n ledge items.length items.length granted
       (ground (Model.versioned E n) (laden body i input pk items sig)) where
   input := by
@@ -97,7 +97,7 @@ theorem Wired.later (e : Wired E (laden body i input pk items sig) i sig.length 
     rwa [WitnessFixture.things_length] at this
   fields := ⟨(ground_word (k := 49) (by decide)).trans found.1,
     (ground_word (k := 50) (by decide)).trans found.2, ground_word (k := 48) (by decide)⟩
-  program := ⟨place.1, (Low.stored (.inl (by omega))).mono
+  program := ⟨fun zero => absurd (zero ▸ place.1) (by decide), (Low.stored (.inl (by omega))).mono
     fun _ h => ⟨h.1, stored_granted h.2⟩⟩
 
 /-- The bound for the heap of one opcode. -/

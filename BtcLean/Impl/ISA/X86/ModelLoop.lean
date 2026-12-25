@@ -50,7 +50,8 @@ theorem listed (l : Fits body i input sig pk) (k : Nat) (lt : k < 2) :
       (pair sig pk k).2.1 (pair sig pk k).2.2 (pair sig pk k).1 := by
   have one := l.sigSmall
   have two := l.pkSmall
-  have text {a : Word} {bytes : List UInt8} (low : a.toNat + bytes.length ≤ 0xf000)
+  have text {a : Word} {bytes : List UInt8}
+      (low : 0x1000 ≤ a.toNat ∧ a.toNat + bytes.length ≤ 0xf000)
       (contents : ∀ j (hj : j < bytes.length), Spend.TxFixture.memory body i input sig pk segments
         (a + word j) = bytes[j].toBitVec) :
       Span (Multisig.Seen permissions granted) a bytes.length ∧
@@ -75,14 +76,14 @@ theorem listed (l : Fits body i input sig pk) (k : Nat) (lt : k < 2) :
       record := ⟨record 0 lt, board_word (k := 55) (by decide), board_word (k := 56) (by decide),
         board_word (k := 57) (by decide)⟩
       size := ⟨le_rfl, by change sig.length < _; omega, by change sig.length < _; omega⟩
-      code := text (a := 0xc000) (bytes := sig) (by change 0xc000 + _ ≤ _; omega)
+      code := text (a := 0xc000) (bytes := sig) ⟨by decide, by change 0xc000 + _ ≤ _; omega⟩
         (Spend.SplitFixture.unlockingWith l.front) }
   exact {
     lined := by decide
     record := ⟨record 1 lt, board_word (k := 58) (by decide), board_word (k := 59) (by decide),
       board_word (k := 60) (by decide)⟩
     size := ⟨le_rfl, by change pk.length < _; omega, by change pk.length < _; omega⟩
-    code := text (a := 0x9000) (bytes := pk) (by change 0x9000 + _ ≤ _; omega)
+    code := text (a := 0x9000) (bytes := pk) ⟨by decide, by change 0x9000 + _ ≤ _; omega⟩
       (Spend.SplitFixture.lockingWith l.front) }
 
 /-- The engine of the example holds the transaction. -/

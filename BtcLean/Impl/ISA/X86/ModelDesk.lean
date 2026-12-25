@@ -94,9 +94,10 @@ words. -/
 theorem given_high (low : 0x4000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x11110000)
     (one : a.toNat + n ≤ 0x11000128 ∨ 0x11000130 ≤ a.toNat)
     (two : a.toNat + n ≤ 0x11000178 ∨ 0x11000180 ≤ a.toNat) : Span (Seen permissions given) a n :=
-  interval (by omega) fun x lo hi => ⟨show x.toNat < 2 ^ 47 by omega, by omega, fun mine => by
-    have := records mine
-    omega, by omega, by omega⟩
+  interval (by omega) fun x lo hi =>
+    ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega, by omega, fun mine => by
+      have := records mine
+      omega, by omega, by omega⟩
 
 /-- What the runtime leaves alone at the call. -/
 theorem called_safe (used : arena.used m = taken) (free : ¬arena.Record x)
@@ -137,8 +138,9 @@ theorem desk_frame {I : Word → Prop} {first : Memory} (used : arena.used m = t
     change 2 ^ 46 ≤ x.toNat at lo
     change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
     omega
-  guard := ⟨by decide, interval (by decide) fun x _ hi =>
-    hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide), guard⟩
+  guard := ⟨by decide, interval (by decide) fun x lo hi =>
+    ⟨Nat.le_trans (by decide) lo,
+      hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide)⟩, guard⟩
   bound := by
     rw [bound]
     change 0 + depth ≤ 0x5ffffffffed0
@@ -152,7 +154,8 @@ theorem desk_owned (used : arena.used m = taken) (small : depth ≤ 2 ^ 40)
     (low : 0x4000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x11110000)
     (free : ∀ x, given x → n ≤ (x - a).toNat) :
     GoOwned permissions arena.heap ⟨desk, depth, 48⟩ given a n m where
-  read := interval (by omega) fun x _ up => show x.toNat < 2 ^ 47 by omega
+  read := interval (by omega) fun x lo up =>
+    show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega
   write := interval (by omega) fun x down up =>
     ⟨show 0x4000000 ≤ x.toNat by omega, show x.toNat < 2 ^ 47 by omega⟩
   safe := interval (by omega) fun x down up => called_safe used (fun mine => by

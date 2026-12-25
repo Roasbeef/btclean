@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.KeyPathWitness
-import BtcLean.Impl.ISA.TaprootSpent
+import BtcLean.Impl.ISA.TapscriptGiven
 import BtcLean.Impl.ISA.X86.KeyPathGiven
 import BtcLean.Impl.ISA.X86.LoopSpend
 
@@ -22,15 +22,14 @@ open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Spend
-open BtcLean.Impl.ISA.Taproot (Hashed SpentAt given_all)
+open BtcLean.Impl.ISA.Taproot (engineArgs)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Loop (SpendGiven)
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Taproot (annex? stripAnnex)
 
-variable {p : Permissions} {vm prog wit cap prevs count at_ : Word} {ctx : SpendContext}
+variable {p : Permissions} {vm prog wit cap : Word} {ctx : SpendContext}
   {key sig : List UInt8} {items : List Item} {room most : Nat} {I : Word → Prop} {m : Memory}
-  {out : TxOut}
 
 /-- The engine and the objects that it refers to hold a key spend. -/
 theorem key_given (spend : SpendGiven p ctx vm I m)
@@ -42,13 +41,8 @@ theorem key_given (spend : SpendGiven p ctx vm I m)
     (null : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0) (short : sig.length ≤ most)
     (annex : ∀ a, annex? (items.map Item.bytes).reverse = some a →
       (Script.Sighash.serializeScriptCode a).length ≤ most)
-    (cached : Hashed (Seen p I) m (readLE m (vm + 96) 8) ctx.tx.body ctx.spentOutputs)
-    (spent : ctx.spentOutputs.length = TxRead.count m (vm + 16))
-    (table : readLE m (vm + 104) 8 = prevs ∧ readLE m (vm + 112) 8 = count)
-    (inside : ctx.index < count.toNat ∧ count.toNat < 2 ^ 63) (even : prevs.toNat % 8 = 0)
-    (cell : Span (Seen p I) (prevs + word (8 * ctx.index)) 8)
-    (entry : readLE m (prevs + word (8 * ctx.index)) 8 = at_)
-    (prev : SpentAt (Seen p I) m at_ out most) (own : ctx.spentOutputs[ctx.index]? = some out) :
+    (all : ∀ kind, Taproot.Given p I m (engineArgs m vm kind) kind ctx.index ctx.spentOutputs
+      most) :
     KeyGiven p vm ctx prog wit key sig items room most I m := by
   have place : vm + 8 + 8 = vm + 16 := by rw [BitVec.add_assoc]; rfl
   have sigAt := input.witness.first shape
@@ -59,7 +53,7 @@ theorem key_given (spend : SpendGiven p ctx vm I m)
       rw [names.2.1, names.2.2.1, names.2.2.2]
       exact slice_held input.bytes.1 input.bytes.2 (size ▸ large)
     sigAt := ⟨sigAt.size, sigAt.room, sigAt.span, sigAt.bytes⟩
-    short := ⟨by have := prev.short; omega, short⟩
+    short := ⟨by have := (all 0).most; omega, short⟩
     full := fun _ => by
       change readLE m (vm + 392) 8 ≠ 0
       rw [names.2.1]
@@ -76,11 +70,6 @@ theorem key_given (spend : SpendGiven p ctx vm I m)
       rw [place]
       exact input.witness.last input.slice input.few null
     annex := annex
-    given := fun kind _ _ => ?_ }⟩
-  have all := given_all (tx := vm + 8) (hashes := readLE m (vm + 96) 8) kind spend.tx spend.lined
-    spend.sized (by rw [place]; exact spend.index.2) (by rw [place]; exact spent)
-    (spend.body ▸ cached) inside even cell entry prev own
-  rw [← spend.index.1, ← table.1, ← table.2] at all
-  exact all
+    given := fun kind _ _ => all kind }⟩
 
 end BtcLean.Impl.ISA.X86.WitnessKeyPath

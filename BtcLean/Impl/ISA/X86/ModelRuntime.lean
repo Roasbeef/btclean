@@ -68,11 +68,12 @@ def Busy (k : Nat) (x : Word) : Prop :=
 theorem usable : Services.Usable permissions arena := by
   refine ⟨fun x mine => ?_, fun x low high => ?_⟩
   · have := records mine
-    change x.toNat < 2 ^ 47
+    change 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
     omega
   change 0x4000000 ≤ x.toNat at low
   change x.toNat < 0x4000000 + 8 * 2 ^ 42 at high
-  exact ⟨show x.toNat < 2 ^ 47 by omega, show _ ∧ x.toNat < 2 ^ 47 from ⟨low, by omega⟩⟩
+  exact ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega,
+    show _ ∧ x.toNat < 2 ^ 47 from ⟨low, by omega⟩⟩
 
 /-- The next object. -/
 theorem fresh (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42)
