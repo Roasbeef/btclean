@@ -74,16 +74,14 @@ private theorem equal_call (run : TextAccess p verify btcdRV64VerifyWitnessProgr
   subst eq
   exact ⟨_, .refl, rfl, rfl, stack, rfl, congrArg (· + _) stack, rfl, rfl, rfl⟩
 
-/-- After the hash the function asks whether the digest is the program. -/
-theorem compares (run : TextAccess p verify btcdRV64VerifyWitnessProgram.size)
+/-- The function copies the digest twice. -/
+private theorem two_copies (run : TextAccess p verify btcdRV64VerifyWitnessProgram.size)
     (image : Mapped verify btcdRV64VerifyWitnessProgram m) (stack : r 2 = f)
-    (read : Span p.readable f 432) (write : Span p.writable f 432) (align : f.toNat % 8 = 0)
-    (saved : readLE m (f + 392) 8 = vm) (known : Known p m vm prog 32)
-    (away : DisjointRead f 432 vm 440) :
+    (read : Span p.readable f 432) (write : Span p.writable f 432) :
     CheckedArrives p ⟨verify + word 418, r, m⟩ fun t =>
-      t.pc = btcdRV64MemEqualTrampolineBase ∧ t.regs 1 = verify + word 612 ∧ t.regs 2 = f ∧
-        t.regs 27 = r 27 ∧ t.regs 10 = f + word 114 ∧ t.regs 11 = prog ∧ t.regs 12 = 32 ∧
-        Changes [(f + word 8, 328)] m t.mem ∧
+      t.pc = verify + word 584 ∧ t.regs 2 = f ∧ t.regs 27 = r 27 ∧
+        Mapped verify btcdRV64VerifyWitnessProgram t.mem ∧
+        Changes [(f + word 304, 32), (f + word 114, 32)] m t.mem ∧
         ∀ i < 32, t.mem (f + word 114 + word i) = m (f + word 8 + word i) := by
   refine (first_copy run image stack).next fun ⟨_, r1, m1⟩ ⟨pc1, dst, src, stop, sp1, g1,
     mem1⟩ => ?_
@@ -122,33 +120,57 @@ theorem compares (run : TextAccess p verify btcdRV64VerifyWitnessProgram.size)
   rw [← mem4] at copy4
   have image4 := frame_code (o := 114) (l := 32) run write (by decide)
     (copy_changes copy4 ⟨_, .head _, 0, (BitVec.add_zero _).symm, le_rfl⟩) image2
-  have at_ (o l : Nat) (low : 8 ≤ o) (high : o + l ≤ 336) :
-      ∃ r ∈ [(f + word 8, 328)], ∃ off, f + word o = r.1 + BitVec.ofNat 64 off ∧ off + l ≤ r.2 := by
-    refine ⟨_, .head _, o - 8, ?_, by dsimp only; omega⟩
-    dsimp only
-    rw [BitVec.add_assoc, word, word, ← BitVec.ofNat_add]
-    congr 2
-    omega
-  have whole : Changes [(f + word 8, 328)] m1 m4 :=
-    (copy_changes copy2 (at_ 304 32 (by decide) (by decide))).trans
-      (copy_changes copy4 (at_ 114 32 (by decide) (by decide)))
-  have engine (off : Nat) (fits : off + 8 ≤ 440) :
-      readLE m4 (vm + word off) 8 = readLE m1 (vm + word off) 8 :=
-    whole.read (.single ((away.storeField 8 328 (by decide)).field off 8 fits))
-  have home : readLE m4 (f + word 392) 8 = readLE m1 (f + word 392) 8 :=
-    whole.read (.single (frame_apart (size := 432) write.1 (by decide) (by decide)
+  have one : Changes [(f + word 304, 32), (f + word 114, 32)] m1 m3 :=
+    copy_changes copy2 ⟨(f + word 304, 32), List.mem_cons_self, 0, (BitVec.add_zero _).symm,
+      Nat.le_refl _⟩
+  have two : Changes [(f + word 304, 32), (f + word 114, 32)] m3 m4 :=
+    copy_changes copy4 ⟨(f + word 114, 32), List.mem_cons_of_mem _ List.mem_cons_self, 0,
+      (BitVec.add_zero _).symm, Nat.le_refl _⟩
+  exact ⟨_, .refl, rfl, (same4 2 (by decide) (by decide) (by decide)).trans sp3,
+    (same4 27 (by decide) (by decide) (by decide)).trans (g3.trans
+      ((same2 27 (by decide) (by decide) (by decide)).trans g1)), image4, one.trans two,
+    fun i lt => (copy4.2 i lt).trans (copy2.2 i lt)⟩
+
+/-- After the hash the function asks whether the digest is the program. -/
+theorem compares (run : TextAccess p verify btcdRV64VerifyWitnessProgram.size)
+    (image : Mapped verify btcdRV64VerifyWitnessProgram m) (stack : r 2 = f)
+    (read : Span p.readable f 432) (write : Span p.writable f 432) (align : f.toNat % 8 = 0)
+    (saved : readLE m (f + 392) 8 = vm) (known : Known p m vm prog 32)
+    (away : DisjointRead f 432 (vm + 384) 32) :
+    CheckedArrives p ⟨verify + word 418, r, m⟩ fun t =>
+      t.pc = btcdRV64MemEqualTrampolineBase ∧ t.regs 1 = verify + word 612 ∧ t.regs 2 = f ∧
+        t.regs 27 = r 27 ∧ t.regs 10 = f + word 114 ∧ t.regs 11 = prog ∧ t.regs 12 = 32 ∧
+        Changes [(f + word 304, 32), (f + word 114, 32)] m t.mem ∧
+        ∀ i < 32, t.mem (f + word 114 + word i) = m (f + word 8 + word i) := by
+  refine (two_copies run image stack read write).next
+    fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, image4, whole, copied⟩ => ?_
+  dsimp only at pc4 sp4 g4 image4 whole copied
+  subst pc4
+  have clear {b : Word} {n : Nat} (one : DisjointRead (f + word 304) 32 b n)
+      (two : DisjointRead (f + word 114) 32 b n) :
+      Clear [(f + word 304, 32), (f + word 114, 32)] b n := fun r mem => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl
+    · exact one
+    · exact two
+  have engine (off : Nat) (fits : off + 8 ≤ 32) :
+      readLE m4 (vm + word (384 + off)) 8 = readLE m (vm + word (384 + off)) 8 := by
+    have at_ : vm + word (384 + off) = vm + 384 + word off := by
+      rw [word, BitVec.ofNat_add, ← BitVec.add_assoc]
+      rfl
+    rw [at_]
+    exact whole.read (clear ((away.storeField 304 32 (by decide)).field off 8 fits)
+      ((away.storeField 114 32 (by decide)).field off 8 fits))
+  have home : readLE m4 (f + word 392) 8 = readLE m (f + word 392) 8 :=
+    whole.read (clear (frame_apart (size := 432) write.1 (by decide) (by decide)
+      (.inl (by decide))) (frame_apart (size := 432) write.1 (by decide) (by decide)
       (.inl (by decide))))
-  refine (equal_call run image4 ((same4 2 (by decide) (by decide) (by decide)).trans sp3) read align
-    (home.trans saved) ⟨known.1, known.2.1, (engine 392 (by decide)).trans known.2.2.1,
-      known.2.2.2.1, (engine 400 (by decide)).trans known.2.2.2.2.1,
-      (engine 384 (by decide)).trans known.2.2.2.2.2⟩).next
-    fun t ⟨pc, link, sp, g, a10, a11, a12, mem⟩ => ⟨_, .refl, pc, link, sp, ?_, a10, a11, a12, ?_,
-      fun i lt => ?_⟩
-  · exact g.trans ((same4 27 (by decide) (by decide) (by decide)).trans (g3.trans
-      ((same2 27 (by decide) (by decide) (by decide)).trans g1)))
-  · rw [mem]
-    exact whole
-  · rw [mem, copy4.2 i lt, copy2.2 i lt]
+  refine (equal_call run image4 sp4 read align (home.trans saved) ⟨known.1, known.2.1,
+    (engine 8 (by decide)).trans known.2.2.1, known.2.2.2.1,
+    (engine 16 (by decide)).trans known.2.2.2.2.1,
+    (engine 0 (by decide)).trans known.2.2.2.2.2⟩).next
+    fun t ⟨pc, link, sp, g, a10, a11, a12, mem⟩ => ⟨_, .refl, pc, link, sp, g.trans g4, a10, a11,
+      a12, mem ▸ whole, fun i lt => mem ▸ copied i lt⟩
 
 /-- The answer of the comparison decides between an error and the next step. -/
 theorem matched (run : TextAccess p verify btcdRV64VerifyWitnessProgram.size)
