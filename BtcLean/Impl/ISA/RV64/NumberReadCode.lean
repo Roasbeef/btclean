@@ -32,7 +32,7 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word} {sp data : Word}
 set_option hygiene false in
 /-- Start a block at the given offset of MakeScriptNum. The numbers are the start
 and the length of the region that the block decodes. -/
-macro "number_piece " start:num len:num : tactic => `(tactic| (
+macro "read_piece " start:num len:num : tactic => `(tactic| (
   refine region_enter (isa_region btcdRV64MakeScriptNum $start $len).property image
     run (by decide) rfl fun site eq mapped ex => ?_))
 
@@ -52,7 +52,7 @@ theorem openNumber {n k : Nat} (image : Mapped btcdRV64MakeScriptNumBase btcdRV6
           t.regs 11 = word n) ∧
         t.mem = puts m sp [(0, 8, r 1), (0, 8, r 1), (56, 8, r 10)]) := by
   rw [show btcdRV64MakeScriptNumBase = btcdRV64MakeScriptNumBase + BitVec.ofNat 64 0 from rfl]
-  number_piece 0 314
+  read_piece 0 314
   rv_block mapped
   refine ⟨guard, ?_⟩
   rw [stack, ite_eq_left (by exact decide_eq_true room)]
@@ -93,7 +93,7 @@ theorem tooLong (image : Mapped btcdRV64MakeScriptNumBase btcdRV64MakeScriptNum 
         t.mem = puts m sp [(24, 8, 19), (32, 8, text), (40, 8, 53)]) := by
   refine ⟨?_, ?_⟩
   rotate_left
-  · number_piece 222 34
+  · read_piece 222 34
     rv_block mapped
     frame_run mapped ex read write align [stack]
     subst eq
@@ -126,7 +126,7 @@ theorem round {i n : Nat} {b acc : Word}
         t.regs 6 = acc ||| b <<< (8 * i) ∧ t.mem = m) := by
   have down : CheckedArrives p ⟨btcdRV64MakeScriptNumBase + 314, r, m⟩ (fun t =>
       t = ⟨btcdRV64MakeScriptNumBase + 276, r, m⟩) := by
-    number_piece 314 4
+    read_piece 314 4
     rv_block mapped
     rw [len, idx, ite_eq_left (by interval_cases n <;> interval_cases i <;> decide)]
     subst eq
@@ -135,7 +135,7 @@ theorem round {i n : Nat} {b acc : Word}
   suffices h : CheckedArrives p ⟨btcdRV64MakeScriptNumBase + 276, r, m⟩ _ by
     obtain ⟨t, more, done⟩ := h
     exact ⟨t, path.trans more, done⟩
-  number_piece 276 38
+  read_piece 276 38
   rv_block mapped 38
   simp only [at_, idx, byte, sum]
   refine ⟨byte_access allow, _, .refl, ?_⟩

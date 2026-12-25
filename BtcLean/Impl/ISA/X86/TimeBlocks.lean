@@ -71,7 +71,7 @@ theorem masked {k : Nat} (small : k < 2 ^ 64) :
 
 set_option hygiene false in
 /-- Start a block. -/
-macro "time_block" : tactic => `(tactic| (
+macro (name := timeBlock) "x86_time_block" : tactic => `(tactic| (
   have ex := code.1
   have text := code.now h.frame
   dsimp only at text ex
@@ -79,7 +79,7 @@ macro "time_block" : tactic => `(tactic| (
 
 set_option hygiene false in
 /-- Return from the function. The link is at offset 72. -/
-macro "time_return" : tactic => `(tactic| (
+macro (name := timeReturn) "x86_time_return" : tactic => `(tactic| (
   go_step text run [ret]
   first
   | exact ⟨h.get user 64 8 (by decide), h.get user 72 8 (by decide), canonical,
@@ -96,7 +96,7 @@ macro "time_return" : tactic => `(tactic| (
 set_option hygiene false in
 /-- Write an error to the frame and call for its conversion. The arguments are
 the error code, the length of the message and the offset of the return. -/
-macro "time_error " code:num len:num exit:num : tactic => `(tactic| (
+macro (name := timeError) "x86_time_error " code:num len:num exit:num : tactic => `(tactic| (
   go_step text run []
   go_put user code h text 40 8 $code rfl
   go_step text run []
@@ -111,9 +111,9 @@ macro "time_error " code:num len:num exit:num : tactic => `(tactic| (
 
 set_option hygiene false in
 /-- Open the frame and test the bit of the script flag. -/
-macro "time_opens " bit:num : tactic => `(tactic| (
+macro (name := timeOpens) "x86_time_opens " bit:num : tactic => `(tactic| (
   intro sp g link vm flags depth first s h run engine read fixed eq
-  time_block
+  x86_time_block
   go_open user code h text run 72 64 [(72, 8, link)]
   rw [engine, read_half, (h.frame.read fixed).trans eq]
   refine ⟨read, by dsimp only; split <;> decide, _, .refl, h,
@@ -123,19 +123,19 @@ macro "time_opens " bit:num : tactic => `(tactic| (
 
 set_option hygiene false in
 /-- Return nil without the flag. -/
-macro "time_skip" : tactic => `(tactic| (
+macro (name := timeSkip) "x86_time_skip" : tactic => `(tactic| (
   intro sp g link depth cost first s l h home canonical run quiet
   have ret : readLE s.mem (sp + 72#64) 8 = link := h.holds (72, 8, link) home
-  time_block
+  x86_time_block
   go_step text run []
   rw [ite_eq_left ((bit_clear _ 2 (by decide)).mpr quiet)]
-  time_return))
+  x86_time_return))
 
 set_option hygiene false in
 /-- Keep the engine in the frame. -/
-macro "time_keep" : tactic => `(tactic| (
+macro (name := timeKeep) "x86_time_keep" : tactic => `(tactic| (
   intro sp g link vm depth cost first s h run engine
-  time_block
+  x86_time_block
   go_step text 35 run [engine]
   go_put user code h text 112 8 vm rfl
   exact ⟨by dsimp only; decide, _, .refl, h,
@@ -143,17 +143,17 @@ macro "time_keep" : tactic => `(tactic| (
 
 set_option hygiene false in
 /-- The error of an empty stack. -/
-macro "time_empty" : tactic => `(tactic| (
+macro (name := timeEmpty) "x86_time_empty" : tactic => `(tactic| (
   intro sp g link vm depth cost first s h deep run engine read count
-  time_block
+  x86_time_block
   go_step text run [engine, count]
   refine ⟨read, ?_⟩
   rw [ite_eq_left (by decide)]
-  time_error 28 31 138))
+  x86_time_error 28 31 138))
 
 set_option hygiene false in
 /-- Load the top item and call the number parser. -/
-macro "time_peek" : tactic => `(tactic| (
+macro (name := timePeek) "x86_time_peek" : tactic => `(tactic| (
   intro sp g link vm main ptr len cap n depth cost first s h deep run engine read table count few
     row item lax
   have deep' : UserSpan p.readable (vm + 296) 8 := by
@@ -162,7 +162,7 @@ macro "time_peek" : tactic => `(tactic| (
   have lax' : UserSpan p.readable (vm + 312) 1 := by
     simpa [BitVec.add_assoc, word] using read.field 24 1 (by decide)
   have part (off : Nat) (fits : off + 8 ≤ 24) := row.field off 8 fits
-  time_block
+  x86_time_block
   go_step text run [engine, count]
   refine ⟨deep', ?_⟩
   rw [ite_eq_right (by
@@ -187,34 +187,34 @@ macro "time_peek" : tactic => `(tactic| (
 
 set_option hygiene false in
 /-- Return the error of the parser. -/
-macro "time_bad" : tactic => `(tactic| (
+macro (name := timeBad) "x86_time_bad" : tactic => `(tactic| (
   intro sp g link depth cost first s l h home canonical run bad
   have ret : readLE s.mem (sp + 72#64) 8 = link := h.holds (72, 8, link) home
-  time_block
+  x86_time_block
   go_step text run []
   rw [ite_eq_left (by simpa using bad)]
-  time_return))
+  x86_time_return))
 
 set_option hygiene false in
 /-- The error of a negative number, from the test of the parser's error. The
 arguments are the length of the message and the offset of the return. -/
-macro "time_negative " len:num exit:num : tactic => `(tactic| (
+macro (name := timeNegative) "x86_time_negative " len:num exit:num : tactic => `(tactic| (
   intro sp g link vm depth cost first s n h deep run fine value small low
-  time_block
+  x86_time_block
   go_step text run [fine]
   rw [ite_eq_right (by decide)]
   go_step text run [value]
   rw [ite_eq_left (by
     rw [BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
     simpa using low)]
-  time_error 56 $len $exit))
+  x86_time_error 56 $len $exit))
 
 set_option hygiene false in
 /-- Return the error that comes back to an offset. Some of these blocks load the
 engine again. -/
-macro "time_back" : tactic => `(tactic| (
+macro (name := timeBack) "x86_time_back" : tactic => `(tactic| (
   have ret : readLE s.mem (sp + 72#64) 8 = link := h.holds (72, 8, link) home
-  time_block
+  x86_time_block
   go_step text run [ret]
   try refine ⟨h.get user 112 8 (by decide), ?_⟩
   try go_step text run [ret]
