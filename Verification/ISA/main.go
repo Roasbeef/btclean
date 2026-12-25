@@ -1897,7 +1897,7 @@ namespace BtcLean.Impl.ISA.EvalImages
   a stack index is a function of its own.
 -/
 
-namespace BtcLean.Impl.ISA.SpendImages
+namespace BtcLean.Impl.ISA.EvalImages
 `)
 	coreWitness.WriteString(`/-!
   # Core's execution of witness programs
