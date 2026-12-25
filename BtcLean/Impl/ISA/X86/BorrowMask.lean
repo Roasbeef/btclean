@@ -35,7 +35,8 @@ theorem sbb_forms :
     decodeExact [0x48, 0x19, 0x3f] = none ∧
     decodeExact [0x48, 0x19] = none ∧
     decodeExact [0x48, 0xf7, 0xd0] = some (.notReg 0) ∧
-    decodeExact [0xf7, 0xd0] = some (.not32 0) ∧
+    decodeExact [0xf7, 0xd6] = some (.not32 6) ∧
+    decodeExact [0xf7, 0xd0] = none ∧
     decodeExact [0x48, 0xf7, 0x10] = none := by decide +kernel
 
 /-- A register minus itself with the borrow is a mask. No memory is used, and

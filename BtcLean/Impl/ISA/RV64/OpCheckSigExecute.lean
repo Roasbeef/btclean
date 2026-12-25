@@ -99,7 +99,7 @@ theorem execute_served
   obtain ⟨step, w, path, at_, keyItem, earlier, locked⟩ :=
     ready.keyCheckSig ⟨fields, sep⟩ lock success env engineImages image second code dispatch table
       clear clearPair free frame array away (by omega)
-  obtain ⟨here, close⟩ := after u step w via path at_
+  obtain ⟨here, close⟩ := after u step w via path at_ locked
   have arrived := at_.2.2
   have call := at_.2.1
   have sigItem := (items.top).keep earlier (by omega) arrived.kept

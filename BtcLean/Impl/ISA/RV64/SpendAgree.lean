@@ -143,28 +143,28 @@ theorem services : ScriptHash.Services access (Responds respond) arena.strict
     (code_linked (unlocking := []) (locking := []) (by decide) (by decide)
       (List.mem_append_left _ mem)).1) le_rfl
 
-private theorem budget {vm arr data cap : Word} {slices : SigParse.Args} {heap : Memory}
+/-- One signature check takes at most 64 KiB from the heap. -/
+theorem check_budget {c : OpCheckSig.Call} {script item : List UInt8} {heap : Memory}
     (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
-    (left : sig.data.length ≤ 520) (right : redeem.data.length ≤ 520)
-    (same : Spend.TxRead.body heap (vm + 8) = Spend.TxRead.body (mem unlocking locking) tx) :
+    (left : item.length ≤ 520) (right : script.length ≤ 526)
+    (same : Spend.TxRead.body heap (c.vm + 8) = Spend.TxRead.body (mem unlocking locking) tx) :
     OpCheckSig.checkCost arena.strict (hashes unlocking locking) silent silent
-      (checkArea old 0x10000) (redeemCall thread vm arr data cap slices 0) redeem.data sig.data
-      heap + arena.strict.charge 1 ≤ 0x10000 := by
-  have ins : Spend.TxRead.count heap (vm + 8 + 8) = 1 := by
+      (checkArea old 0x10000) c script item heap + arena.strict.charge 1 ≤ 0x10000 := by
+  have ins : Spend.TxRead.count heap (c.vm + 8 + 8) = 1 := by
     have := congrArg (fun b => b.inputs.val.length) same
     have eq := count_ins one two
     simp only [Spend.TxRead.body, Spend.TxRead.table_length] at this
     exact this.trans eq
-  have outs : Spend.TxRead.count heap (vm + 8 + 32) = 1 := by
+  have outs : Spend.TxRead.count heap (c.vm + 8 + 32) = 1 := by
     have := congrArg (fun b => b.outputs.val.length) same
     have eq := count_outs one two
     simp only [Spend.TxRead.body, Spend.TxRead.table_length] at this
     exact this.trans eq
   have push := Script.pushEncoding_length_le left
-  have rest := Script.findAndDelete_length_le redeem.data (Script.pushEncoding sig.data)
+  have rest := Script.findAndDelete_length_le script (Script.pushEncoding item)
   have charge (n : Nat) : arena.strict.charge n = 8 * ((n + 7) / 8) := rfl
   simp only [OpCheckSig.checkCost, SigParse.parseCost, BaseVerify.callCost, Removal.callCost,
-    Legacy.callCost, Clone.cost, OpCheckSig.Call.verify, redeemCall, ins, outs, charge, hashes,
+    Legacy.callCost, Clone.cost, OpCheckSig.Call.verify, ins, outs, charge, hashes,
     Digest.linked, silent]
   omega
 
@@ -238,8 +238,8 @@ theorem entry {tokens : List Script.Token} {need : Nat} {other : Tx} {coins : Li
     later := fun vm pair main alt s ret => by
       obtain ⟨ready, left⟩ := world one two seq.parses ret
       exact ⟨ready, room.trans left, fun arr data cap heap slices same =>
-        budget one two (seq.bounds _ (by simp [member])).2 (seq.bounds _ (by simp)).2
-          (same.trans body)⟩ }
+        check_budget one two (seq.bounds _ (by simp [member])).2
+          ((seq.bounds _ (by simp)).2.trans (by decide)) (same.trans body)⟩ }
 
 /-- The transaction of the concrete memory. It has no witness. -/
 def spending (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000) : Tx :=

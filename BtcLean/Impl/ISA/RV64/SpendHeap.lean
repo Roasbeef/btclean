@@ -133,7 +133,8 @@ private theorem granted {f : Nat → BitVec 8} {two three : Word} (h : Stage K r
     change _ ≤ arena.strict.room (arena.take s.mem n f)
     omega
 
-private theorem respond_plan {u : State} (eq : plan arena s = (n, u))
+/-- The reply for a known plan. -/
+theorem respond_plan {u : State} (eq : plan arena s = (n, u))
     (left : arena.strict.charge n ≤ arena.strict.room s.mem) : respond s = some u := by
   rw [respond, eq, ite_eq_left left]
 

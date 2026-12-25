@@ -105,9 +105,7 @@ theorem plan_box (pc : s.pc = btcdRV64ConvTBase) (high : A.floor ≤ (s.regs 2).
     rw [GoBump.top, word, BitVec.toNat_ofNat]
     have := Nat.mod_le (A.low + 8 * A.used s.mem) (2 ^ 64)
     omega
-  rw [plan_boxed pc]
-  dsimp only
-  rw [near]
+  rw [plan_boxed pc, near]
   simp only [word, Nat.zero_add, Nat.sub_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero]
 
 /-- The plan of growslice. -/

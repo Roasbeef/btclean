@@ -94,23 +94,31 @@ theorem arena_clear (inside : Within q k) : NewEngine.Clear old q k :=
   ⟨arena_frame inside (by decide) (by decide), arena_frame inside (by decide) (by decide),
     arena_frame inside (by decide) (by decide)⟩
 
-/-- All four objects are in use when NewEngine returns. -/
-theorem returned (ret : ReturnedHash access Live respond old vm pair main alt r m script
-      len cap s) :
+/-- All four objects are in use after the last allocation of NewEngine. -/
+theorem placed {last : State} (via : ViaStacks access Live respond old vm pair main alt r m s)
+    (path : CheckedTrace access s last) :
     Within vm 440 ∧ Within pair 48 ∧ Within main (24 * 1003) ∧
-      Stage (withObject (roots Live vm pair) main (24 * 1003)) 0x7f0000 s.mem := by
-  obtain ⟨before, ⟨u, v, objects, first, second⟩, -, last, -⟩ := ret
+      Stage (withObject (roots Live vm pair) main (24 * 1003)) 0x7f0000 last.mem := by
+  obtain ⟨u, v, objects, first, second⟩ := via
   obtain ⟨one, two, stage⟩ := pair_within start objects
   obtain ⟨three, next⟩ := stack_stage stage stack_high first (by decide)
     (by change 8 * ((24 * 1003 + 7) / 8) ≤ _; decide)
   obtain ⟨-, done⟩ := stack_stage next stack_high second (by decide)
     (by change 8 * ((24 * 1000 + 7) / 8) ≤ 0x800000 - 488 - 8 * ((24 * 1003 + 7) / 8); decide)
-  have final := done.run (.tail .refl last)
+  have final := done.run path
   exact ⟨one, two, three, fun x k => final.live x (.inl k), fun x k => final.user x (.inl k),
     le_trans (by change _ ≤ 0x800000 - 488 - 8 * ((24 * 1003 + 7) / 8) - 8 * ((24 * 1000 + 7) / 8)
                  decide) final.room⟩
 
 end
+
+/-- A live range outside the frame of NewEngine is an input. -/
+theorem outer_input (span : Span Live b n) (gap : DisjointRead old 296 b n) : Span Input b n :=
+  ⟨span.1, fun i hi => (span.2 i hi).resolve_right fun inner => by
+    have := gap i hi
+    have := (b + BitVec.ofNat 64 i).isLt
+    simp only [old, BitVec.toNat_sub, BitVec.reduceAdd, BitVec.reduceToNat] at *
+    omega⟩
 
 /-- An object of the arena in use belongs to the routine. -/
 theorem owned {K : Word → Prop} {room : Nat} (stage : Stage K room m) (inside : Within q n)
@@ -138,8 +146,8 @@ theorem world (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000
       len cap s) :
     World access arena.strict (fun x => Input x ∨ Inner pair 48 x) s.mem old thread vm pair main
       0x10000 ∧ 0x7f0000 ≤ arena.strict.room s.mem := by
-  obtain ⟨vmIn, pairIn, mainIn, stage⟩ := returned (started one two) ret
-  obtain ⟨-, -, -, -, ⟨-, -, -, -, -, -, -, items, -, data⟩, -⟩ := ret
+  obtain ⟨_, allocated, -, last, ⟨-, -, -, -, -, -, -, items, -, data⟩, -⟩ := ret
+  obtain ⟨vmIn, pairIn, mainIn, stage⟩ := placed (started one two) allocated (.tail .refl last)
   have vmPair : DisjointRead vm 440 pair 48 := by
     intro i hi
     by_contra! hit
@@ -166,12 +174,7 @@ theorem world (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000
       write := writable (by decide) (by decide)
       aligned := by decide
       outside := fun a n span gap => by
-        refine off_frame ⟨span.1, fun i hi => (span.2 i hi).resolve_right fun inner => ?_⟩
-          (by decide) (by decide)
-        have := gap i hi
-        have := (a + BitVec.ofNat 64 i).isLt
-        simp only [old, BitVec.toNat_sub, BitVec.reduceAdd, BitVec.reduceToNat] at *
-        omega
+        exact off_frame (outer_input span gap) (by decide) (by decide)
       engine := arena_frame vmIn (by decide) (by decide)
       item := fun i hi => arena_frame mainIn (n := 136) (by decide) (by decide) i (by omega) }
     array := arena_frame mainIn (by decide) (by decide)
