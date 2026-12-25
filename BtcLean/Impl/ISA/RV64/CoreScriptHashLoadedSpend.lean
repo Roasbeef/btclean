@@ -112,7 +112,7 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin} (small : pk.length ≤ 1
       Core.Legacy.transaction 0 ctx flags := by
   have keep : Tokenizer.Keeps Core.Legacy.region (Core.Legacy.image ctx.tx.body ctx.index coin)
       (memory (Core.Legacy.image ctx.tx.body ctx.index coin) empty sig pk) :=
-    Core.Legacy.Loader.keeps (available small)
+    Core.LongUnlock.keeps (Core.Legacy.Loader.keeps (available small))
   have fields := (Core.Legacy.fields (coin := coin) limits (List.getElem?_eq_getElem valid) keep).1
   exact {
     spend := {

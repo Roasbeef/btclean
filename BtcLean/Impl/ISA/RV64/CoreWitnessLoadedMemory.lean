@@ -63,7 +63,8 @@ theorem free (small : pk.length ≤ 10000) (low : 0x3600000 ≤ x.toNat) :
   have page : ¬(x - 0x2000).toNat < 4096 := by
     rw [BitVec.toNat_sub, show (0x2000 : Word).toNat = 0x2000 from rfl]
     omega
-  refine (ite_eq_right page).trans (Segment.outsideWith fun s mem => ?_)
+  refine (Core.LongUnlock.kept ⟨by omega, by omega, by omega⟩).trans
+    ((ite_eq_right page).trans (Segment.outsideWith fun s mem => ?_))
   have := of_decide_eq_true (List.all_eq_true.mp (partsBelow small) s mem)
   rw [BitVec.toNat_sub]
   omega
@@ -83,7 +84,7 @@ theorem witnessedKeeps (small : pk.length ≤ 10000) (limits : WitnessLimits ite
     Keeps Core.Legacy.region (Core.Legacy.image body i coin)
       (memory (witnessed body i coin items) empty sig pk) := by
   intro a inside
-  refine (Core.Legacy.Loader.keeps (available small) a inside).trans
+  refine (Core.LongUnlock.keeps (Core.Legacy.Loader.keeps (available small)) a inside).trans
     (Segment.outsideWith fun s mem => ?_)
   have := dataPlace limits s mem
   unfold Core.Legacy.region at inside

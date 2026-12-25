@@ -109,7 +109,7 @@ theorem Stage.grow (fixed : EvalFixed p H lib S base start fs E)
     (call : Calling E.sp fs g m growEntry back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (dst : u.regs 7 = E.vec)
     (pos : u.regs 6 = out + word (24 * rows.length)) (src : u.regs 2 = item)
-    (full : rows.length = cap) (few : rows.length ≤ 1024) (short : bytes.length ≤ 520)
+    (full : rows.length = cap) (few : rows.length ≤ 1152) (short : bytes.length ≤ 520)
     (next : Inserted p H lib post S base start fs E mine temp k n old room last out cap rows bytes
       g back u.mem) : Served p lib post u := by
   have eq : E.sp - 112#64 + 112#64 = E.sp := BitVec.sub_add_cancel _ _

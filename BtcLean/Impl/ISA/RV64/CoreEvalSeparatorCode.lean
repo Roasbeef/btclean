@@ -83,7 +83,7 @@ theorem separatorTest (linked : Linked p m) (room : Room p 65776 1744 0 sp)
 theorem separatorSkipped (linked : Linked p m)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 806, r, m⟩ (fun t =>
       t.pc = evalEntry + 484 ∧ (∀ j ∈ evalKept, t.regs j = r j) ∧ t.regs 25 = r 25 ∧
@@ -114,7 +114,7 @@ opcode. -/
 theorem separatorStore (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
     (cursor : readLE m (sp + 208#64) 8 = cur) (execAt : readLE m (sp + 80#64) 8 = exec)
     (index : r 23 = word i) (write : DataAccess p.writable (exec + 36#64) 4)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :

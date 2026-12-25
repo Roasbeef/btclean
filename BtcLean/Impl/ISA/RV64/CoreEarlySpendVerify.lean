@@ -18,7 +18,7 @@ import BtcLean.Impl.ISA.Spend.EarlySpend
     of any version.
   * `verifyEarly`: so it has for every spend that does not follow the Taproot
     rules.
-  * The proof covers a P2WSH spend if its witness has at most 1001 items. The
+  * The proof covers a P2WSH spend if its witness has at most 1101 items. The
     only other spends left out are those for which the reference stops at a
     number that is too long.
 -/
@@ -45,10 +45,10 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {pair : Nat → Nat → Vector UInt8 64} {program redeem : List UInt8} {rest : List (List UInt8)}
 
 /-- The unlocking script runs like the reference. -/
-private theorem unlockRuns (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items ≠
-      .error (.script .invalidNumber)) :
-    Runnable .base flags ctx (403 * R.sigCode.length) R.sigCode [] :=
-  runnable_all everyRuns fun bad => numbers (verify_firstError bad)
+private theorem unlockRuns (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
+      .error (.script .invalidNumber) → Throws p H lib S base) :
+    Runnable (Throws p H lib S base) .base flags ctx (403 * R.sigCode.length) R.sigCode [] :=
+  runnable_all fun bad => numbers (verify_firstError bad)
 
 /-- It leaves at most 1000 elements. -/
 private theorem unlockBound {sig : List UInt8} (stack : List (List UInt8))
@@ -66,8 +66,8 @@ theorem verifyProgram (services : Services p H lib S base encode pair)
     (some : Script.witnessProgram? R.lockCode = some (version, program))
     (early : version ≠ 0 → Free flags version program false)
     (reach : WitnessReach flags ctx R.sigCode R.lockCode R.items)
-    (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items ≠
-      .error (.script .invalidNumber))
+    (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
+      .error (.script .invalidNumber) → Throws p H lib S base)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
@@ -91,8 +91,8 @@ theorem verifyNestedProgram (services : Services p H lib S base encode pair)
       .ok (redeem :: rest))
     (some : Script.witnessProgram? redeem = some (version, program))
     (reach : WitnessReach flags ctx R.sigCode R.lockCode R.items)
-    (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items ≠
-      .error (.script .invalidNumber))
+    (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
+      .error (.script .invalidNumber) → Throws p H lib S base)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
@@ -108,7 +108,7 @@ theorem verifyNestedProgram (services : Services p H lib S base encode pair)
 
 /-- The storage requests that suffice for every spend before Taproot. -/
 def earlyRequests (sig lock : List UInt8) (witness : List (List UInt8)) : Nat :=
-  max (legacyRequests 402 sig lock) (programRequests sig witness)
+  max (legacyRequests sig lock) (programRequests sig witness)
 
 /-- VerifyScript has the result of the reference rule for every spend before
 Taproot. -/
@@ -120,8 +120,8 @@ theorem verifyEarly (services : Services p H lib S base encode pair)
     (entry : VerifyEntry p H S base R mine (k + earlyRequests R.sigCode R.lockCode R.items) u)
     (early : flags.witness = true → ¬TaprootLock flags R.lockCode)
     (reach : WitnessReach flags ctx R.sigCode R.lockCode R.items)
-    (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items ≠
-      .error (.script .invalidNumber))
+    (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
+      .error (.script .invalidNumber) → Throws p H lib S base)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
@@ -141,7 +141,7 @@ theorem verifyEarly (services : Services p H lib S base encode pair)
   · obtain ⟨on, yes, redeem, rest, version, program, legacy, some⟩ := nested
     exact verifyNestedProgram services fixed code spend witness (needs on) on larger yes legacy
       some reach numbers next
-  exact verifyLegacy services fixed spend needs everyRuns
+  exact verifyLegacy services fixed spend needs
     (entryFewer entry (le_max_left _ _))
     (fun on => Option.eq_none_iff_forall_ne_some.mpr fun found some => native ⟨on, _, _, some⟩)
     (fun on yes redeem rest legacy => Option.eq_none_iff_forall_ne_some.mpr fun found some =>

@@ -63,7 +63,7 @@ theorem executeEnter (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
     (seen : GuardSeen p m (C.sp - BitVec.ofNat 64 67520) (67520 + 176) C.cell C.guard)
     (r10 : r 10 = src) (r11 : r 11 = word n) (r12 : r 12 = C.script) (r13 : r 13 = C.flags)
     (r14 : r 14 = C.version) (r15 : r 15 = C.checker) (r16 : r 16 = C.exec) (r17 : r 17 = C.err)
-    (few : n ≤ 2048) (old : (C.version == 3#64) = false) :
+    (few : n ≤ 2304) (old : (C.version == 3#64) = false) :
     CheckedArrives p ⟨executeEntry, r, m⟩ fun t =>
       Changes (spots C.sp enterSlots) m t.mem ∧
       Cells t.mem C.sp ((32#64, 8, 0) :: (40#64, 8, 0) :: (48#64, 8, 0) :: C.cells) ∧

@@ -28,7 +28,7 @@ set_option maxRecDepth 65536
 def unaryBytes : List UInt8 := [0x8b, 0x8c, 0x8f, 0x90, 0x91, 0x92]
 
 /-- They share one handler. -/
-private theorem unaryMeaning {op : UInt8} (is : op ∈ unaryBytes) (c : Context) (data : List UInt8)
+theorem unaryMeaning {op : UInt8} (is : op ∈ unaryBytes) (c : Context) (data : List UInt8)
     (next : Nat) (s : ExecState) : Script.Interpreter.execute c data next (Opcode.ofByte op) s =
       unary (unaryValue op.toNat) s ∧ handlerPlace op.toNat = 2456 := by
   simp only [unaryBytes, List.mem_cons, List.not_mem_nil, or_false] at is

@@ -206,7 +206,7 @@ private theorem pullFill (fixed : EvalFixed p H lib S base start cell E)
 theorem fromAltPush (fixed : EvalFixed p H lib S base start cell E)
     (i : SideItem H start E side item ptr c bytes)
     (h : Stage H S base start E (side ++ mine) (k + 2) u.mem n old room last out cap rows [])
-    (few : rows.length ≤ 1000) (site : PullSite E (evalEntry + 3174) (nextPlace out rows) u)
+    (few : rows.length ≤ 1100) (site : PullSite E (evalEntry + 3174) (nextPlace out rows) u)
     (from_ : u.regs 8 = item) (stop : u.regs 14 = out + word (24 * cap))
     (short : bytes.length ≤ 520)
     (next : Pulled p H lib post S base start E (side ++ mine) k n (bytes :: stackItems rows)) :

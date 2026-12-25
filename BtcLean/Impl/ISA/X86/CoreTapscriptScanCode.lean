@@ -261,7 +261,7 @@ theorem scanFound (linked : Linked p m) (room : StackRoom p 67632 176 0 sp) (top
 /-- The stack may have at most 1000 elements. -/
 theorem scanSize {out : Word} (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
     (frame : r 5 = sp + 144#64) (first : readLE m (sp + 16#64) 8 = out)
-    (last : readLE m (sp + 40#64) 8 = out + word (24 * n)) (few : n ≤ 2048)
+    (last : readLE m (sp + 40#64) 8 = out + word (24 * n)) (few : n ≤ 2304)
     (status : readLE m (sp + 24#64) 8 = err) (some : err ≠ 0) (own : UserSpan p.writable err 4) :
     CheckedArrives p ⟨executeEntry + 695, r, f, m, fs⟩ (fun t =>
       t.fsBase = fs ∧ if n ≤ 1000 then

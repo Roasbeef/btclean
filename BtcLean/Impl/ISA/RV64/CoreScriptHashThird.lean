@@ -236,7 +236,8 @@ theorem runRedeemWith (services : Services p H lib S base encode pair)
       out cap rows out' cap' rows' (heldBlocks dst code.length))
     (held : HeldScript u.mem R dst code)
     (site : VerifySite (R.ran out' rows'.length cap') (verifyEntry + 1392) u)
-    (runs : Runnable .base flags ctx need code (stackItems rows)) (few : rows.length ≤ 1000)
+    (runs : Runnable (Throws p H lib S base) .base flags ctx need code (stackItems rows))
+    (few : rows.length ≤ 1000)
     (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 code
       (stackItems rows) = .ok stack → topTrue stack = true →
       RedeemEnds p H lib S base start R code stack last rest)

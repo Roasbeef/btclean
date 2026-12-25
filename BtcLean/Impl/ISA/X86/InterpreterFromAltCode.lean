@@ -67,7 +67,7 @@ the main stack. -/
 theorem fromAltEnter (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (frame : r 5 = sp + 1840#64) (alt : readLE m (sp + 320#64) 8 = altLo)
     (altEnd : readLE m (sp + 328#64) 8 = head + 24#64) (at_ : head = altLo + word (24 * count))
-    (small : count ≤ 2047) (vecAt : readLE m (sp + 160#64) 8 = vec)
+    (small : count ≤ 2303) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (read : UserSpan p.readable vec 24) (last : readLE m (vec + 8#64) 8 = place) :
     CheckedArrives p ⟨evalEntry + 4480, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 4534 ∧ t.fsBase = fs ∧ (∀ j ∉ fromAltRegs, t.regs j = r j) ∧
@@ -115,7 +115,7 @@ theorem fromAltGrown (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
 element is released if there is one. -/
 theorem fromAltPop (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (altEnd : r 1 = head + 24#64)
-    (alt : r 15 = altLo) (at_ : head = altLo + word (24 * count)) (small : count ≤ 2047)
+    (alt : r 15 = altLo) (at_ : head = altLo + word (24 * count)) (small : count ≤ 2303)
     (source : UserSpan p.readable head 24)
     (away : Apart (sp - BitVec.ofNat 64 65760, 67616) (head, 24))
     (begin_ : readLE m head 8 = a) (stop : readLE m (head + 16#64) 8 = a + word n) :

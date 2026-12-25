@@ -55,7 +55,7 @@ theorem ExecuteSetting.errWrite (world : ExecuteSetting p H lib S base start C) 
     (world.fixed.inside _ (by simp [ExecuteCall.rest]))).2⟩
 
 /-- The end of the elements is their start only for an empty stack. -/
-theorem end_start (few : rows.length ≤ 2048) :
+theorem end_start (few : rows.length ≤ 2304) :
     (out + word (24 * rows.length) = out) ↔ rows = [] := by
   rw [← List.length_eq_zero_iff]
   constructor
@@ -79,7 +79,7 @@ theorem executeVerdict (world : ExecuteSetting p H lib S base start C)
       (spendStatus (leftRule result)) v → Served p lib post v) : Served p lib post u := by
   have fixed := world.fixed
   have linked := world.linked.work fixed.ses h.state.work
-  have few : rows.length ≤ 2048 := h.stack.fits.trans h.stack.small
+  have few : rows.length ≤ 2304 := h.stack.fits.trans h.stack.small
   have last := h.stack.last
   rw [BitVec.add_assoc, show (32#64 : Word) + 8#64 = 40#64 by decide] at last
   have own := world.errWrite

@@ -41,7 +41,7 @@ theorem agree_legacy (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (at_ : VerifyInput R coins i tx input coin)
-    (entry : VerifyEntry p H S base R mine (k + legacyRequests 402 R.sigCode R.lockCode) u)
+    (entry : VerifyEntry p H S base R mine (k + legacyRequests R.sigCode R.lockCode) u)
     (legacy : LegacySpend flags coins i tx input coin)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
@@ -52,6 +52,7 @@ theorem agree_legacy (services : Services p H lib S base encode pair)
   rw [← at_.lock] at plain inner numbers
   rw [← at_.sig] at inner numbers
   rw [← at_.items] at numbers
-  exact verifyLegacy services fixed spend needs everyRuns entry plain inner numbers next
+  exact verifyLegacy services fixed spend needs entry plain inner
+    (fun bad => absurd bad numbers) next
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

@@ -58,7 +58,7 @@ theorem programEnter (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     (read : Span p.readable vec 16) (even : vec.toNat % 8 = 0)
     (away : Btcd.RiscV.DisjointRead (C.sp - BitVec.ofNat 64 67696) (67696 + 800) vec 16)
     (first : readLE m vec 8 = src) (last : readLE m (vec + 8#64) 8 = src + word (24 * n))
-    (few : n ≤ 2048) (ratio : readLE m thirdAt 8 = third)
+    (few : n ≤ 2304) (ratio : readLE m thirdAt 8 = third)
     (ratioRead : DataAccess p.readable thirdAt 8)
     (ratioGap : Btcd.RiscV.DisjointRead (C.sp - BitVec.ofNat 64 67696) (67696 + 800) thirdAt 8) :
     CheckedArrives p ⟨programEntry, r, m⟩ fun t =>

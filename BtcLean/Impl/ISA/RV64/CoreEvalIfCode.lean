@@ -102,7 +102,7 @@ theorem ifClosed (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 
 
 /-- The new conditional is counted. -/
 theorem ifCounted (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
-    (start : r 13 = out) (ended : r 26 = out + word (24 * count)) (small : count ≤ 2048)
+    (start : r 13 = out) (ended : r 26 = out + word (24 * count)) (small : count ≤ 2304)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
     (depth : readLE m (sp + 96#64) 8 = word n) (few : n < 32768) :

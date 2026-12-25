@@ -87,7 +87,7 @@ theorem Between.altGrow (fixed : EvalFixed p H lib S base start cell E) (exec : 
     (call : Calling E.sp g m growEntry back u) (evenBack : back.toNat % 2 = 0)
     (dst : u.regs 10 = E.sp + 336#64) (pos : u.regs 11 = nextPlace L.altOut L.altRows)
     (src : u.regs 12 = nextPlace L.out front) (full : L.altRows.length = L.altCap)
-    (few : L.altRows.length ≤ 1000)
+    (few : L.altRows.length ≤ 1100)
     (next : ∀ v array a, CallSite E.sp g back v →
       Between H S base start E mine k v.mem { s with altStack := row.bytes :: s.altStack }
         { L with altOut := array, altCap := grown L.altRows.length,

@@ -80,7 +80,7 @@ private theorem checkFinish (fixed : EvalFixed p H lib S base start cell E)
 private theorem checkRemove (answers : Answers p H S base)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap
-      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1000)
+      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1100)
     (site : EvalSite E (evalEntry + 7360) u) (r20 : u.regs 20 = third)
     (answer : readLE u.mem (E.sp + 202#64) 1 = if bit then 1#64 else 0#64)
     (named : op = 0xac ∨ op = 0xad) (opcode : readLE u.mem (E.sp + 204#64) 4 = word op)
@@ -198,7 +198,7 @@ theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (within : E.separator ≤ E.code.length)
     (h : Stage H S base start E mine (k + 23) u.mem n old room last out cap
-      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1000)
+      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1100)
     (site : EvalSite E (evalEntry + 2240) u) (named : op = 0xac ∨ op = 0xad)
     (opcode : readLE u.mem (E.sp + 204#64) 4 = word op)
     (good : ∀ bit, Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes =

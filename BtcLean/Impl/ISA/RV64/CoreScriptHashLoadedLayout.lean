@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Core.LegacyLoader
+import BtcLean.Impl.ISA.Core.LongUnlock
 import BtcLean.Impl.ISA.CoreNumberTables
 import BtcLean.Impl.ISA.CoreSignatureImages
 import BtcLean.Impl.ISA.RV64.Access
@@ -71,7 +71,7 @@ def permissions : Permissions where
     omega
 
 /-- The one byte of the vector for true. -/
-def truthByte : Word := 0x13000
+def truthByte : Word := 0x12ff0
 
 /-- The constants and the initialized objects of Core. -/
 def objects : List Segment :=
@@ -113,18 +113,19 @@ def parts (empty : Bool) (pk : List UInt8) : List Segment :=
 /-- The position of a linked address in the list. -/
 def imageIndex (a : Word) : Nat := (parts true []).findIdx fun seg => seg.start == a
 
-/-- The memory at the entry. The page at 0x2000 holds the unlocking script. -/
+/-- The memory at the entry. The page at 0x2000 holds the object of the
+unlocking script and 0x13000 its bytes. -/
 def memory (m : Memory) (empty : Bool) (sig pk : List UInt8) : Memory :=
-  Core.Legacy.Loader.memory m (parts empty pk) sig
+  Core.LongUnlock.install (Core.Legacy.Loader.memory m (parts empty pk) []) sig
 
 variable {empty : Bool} {pk : List UInt8}
 
-private theorem placed : Segment.ordered 0x13000 images = true := by decide +kernel
+private theorem placed : Segment.ordered 0x12ff0 images = true := by decide +kernel
 
 /-- The parts are sorted and do not overlap. -/
 theorem ordered (small : pk.length ≤ 10000) : Segment.ordered 0 (parts empty pk) = true := by
   have step := placed
-  change Segment.ordered 0x13000 (_ :: _) = true at step
+  change Segment.ordered 0x12ff0 (_ :: _) = true at step
   simp only [parts, List.cons_append, List.nil_append, Segment.ordered, Segment.field,
     Segment.image, List.size_toArray, List.length_map, Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, ⟨by decide, ?_⟩, ?_⟩

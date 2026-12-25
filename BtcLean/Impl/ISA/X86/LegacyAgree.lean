@@ -52,6 +52,7 @@ theorem agree_legacy (services : Services p H lib S base encode pair)
   rw [← at_.lock] at plain inner numbers
   rw [← at_.sig] at inner numbers
   rw [← at_.items] at numbers
-  exact verifyLegacy services fixed spend needs entry plain inner numbers next
+  exact verifyLegacy services fixed spend needs entry plain inner
+    (fun bad => absurd bad numbers) next
 
 end BtcLean.Impl.ISA.X86.ScriptHash

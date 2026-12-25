@@ -43,7 +43,7 @@ theorem save (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
     (arg : readLE m (sp + 736#64) 4 = nested) (items : UserSpan p.readable (r 7) 16)
     (itemsAway : DisjointRead (sp - BitVec.ofNat 64 67808) (67808 + 744) (r 7) 16)
     (first : readLE m (r 7) 8 = src) (last : readLE m (r 7 + 8#64) 8 = src + word (24 * n))
-    (few : n ≤ 2048) :
+    (few : n ≤ 2304) :
     CheckedArrives p ⟨programEntry, r, f, m, fs⟩ (fun t =>
       t.pc = programEntry + 183 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 720#64 ∧
       t.regs 0 = word (24 * n) ∧ t.regs 3 = r 7 ∧

@@ -66,7 +66,7 @@ theorem resizeRegs_all (h : Regs (resizeRegs g sp vec last cell) r) : r 2 = sp �
 theorem resizeEnter (linked : Linked p m) (room : Room p 4096 96 0 sp)
     (top : r 2 = sp + 96#64) (kept : ∀ j ∈ CoreSha.saved, r j = g j) (link : r 1 = back)
     (seen : GuardSeen p m (sp - BitVec.ofNat 64 4096) (4096 + 96) cell guard)
-    (obj : r 10 = vec) (count : r 11 = word n) (small : n ≤ 1000)
+    (obj : r 10 = vec) (count : r 11 = word n) (small : n ≤ 1100)
     (access : Span p.readable vec 16) (even : vec.toNat % 8 = 0)
     (gap : DisjointRead (sp - BitVec.ofNat 64 4096) (4096 + 96) vec 16)
     (first : readLE m vec 8 = out)
