@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.CoreNumberTables
 import BtcLean.Impl.ISA.CoreSignatureImages
 import BtcLean.Impl.ISA.CoreTaprootImages
 import BtcLean.Impl.ISA.CoreTapscriptImages
+import BtcLean.Impl.ISA.CoreThrowImages
 import BtcLean.Impl.ISA.RV64.Access
 import BtcLean.Impl.ISA.RV64.CoreCode
 import BtcLean.Impl.ISA.RV64.CoreEvalCode
@@ -74,12 +75,17 @@ def codes : List (Word × Array (BitVec 8)) :=
     (coreRV64SecpXOnlyTweakCheckBase, coreRV64SecpXOnlyTweakCheck),
     (coreRV64SecpSchnorrVerifyBase, coreRV64SecpSchnorrVerify), eval .guardAcquire]
 
+/-- Two linked functions of std::string that only a C++ exception reaches. The
+loader leaves them to the caller. -/
+def throwCodes : List (Word × Array (BitVec 8)) :=
+  [(coreRV64StringDisposeBase, coreRV64StringDispose), (coreRV64StringNewBase, coreRV64StringNew)]
+
 /-- The code can be executed. The images, the scripts, the transaction and
 the witness can be read. The stack with the status word and one TiB of address
 space for the storage functions can be read and written. -/
 def permissions : Permissions where
   executable x := 0x60000 ≤ x.toNat ∧ x.toNat < 0x1000000 ∧
-    ∃ c ∈ codes, c.1.toNat ≤ x.toNat ∧ x.toNat < c.1.toNat + c.2.size
+    ∃ c ∈ codes ++ throwCodes, c.1.toNat ≤ x.toNat ∧ x.toNat < c.1.toNat + c.2.size
   readable x := x.toNat < 0x1000000 ∨ (0x2400000 ≤ x.toNat ∧ x.toNat < 0x4000000) ∨
     0x80000000 ≤ x.toNat ∧ x.toNat < 0x10080000000
   writable x := (0x17470 ≤ x.toNat ∧ x.toNat < 0x282d4) ∨

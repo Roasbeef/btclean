@@ -59,7 +59,14 @@ theorem executable (listed : (a, code) ∈ codes)
     (ok : a.toNat % 2 = 0 ∧ 0x60000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x1000000) :
     TextAccess permissions a code.size :=
   ⟨ok.1, interval (by omega) fun _ lo hi =>
-    ⟨ok.2.1.trans lo, hi.trans_le ok.2.2, _, listed, lo, hi⟩⟩
+    ⟨ok.2.1.trans lo, hi.trans_le ok.2.2, _, List.mem_append_left _ listed, lo, hi⟩⟩
+
+/-- So can the two functions behind an exception. -/
+theorem throwExecutable (listed : (a, code) ∈ throwCodes)
+    (ok : a.toNat % 2 = 0 ∧ 0x60000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x1000000) :
+    TextAccess permissions a code.size :=
+  ⟨ok.1, interval (by omega) fun _ lo hi =>
+    ⟨ok.2.1.trans lo, hi.trans_le ok.2.2, _, List.mem_append_right _ listed, lo, hi⟩⟩
 
 /-- A listed word has its value. -/
 theorem field (small : pk.length ≤ 10000) (listed : (parts empty pk)[j]? = some (.field a v))
