@@ -11666,9 +11666,6 @@ import BtcLean.Impl.ISA.RV64.WitnessLinked
 import BtcLean.Impl.ISA.X86.CallsDeeper
 import BtcLean.Impl.ISA.X86.SegwitLinked
 import BtcLean.Impl.ISA.X86.WireLinked
-import BtcLean.Impl.ISA.X86.CompareEntry
-import BtcLean.Impl.ISA.RV64.CoreScriptHashContract
-import BtcLean.Impl.ISA.X86.LoopPushNumber
 import BtcLean.Impl.ISA.KeyFixture
 import BtcLean.Impl.ISA.KeyPathWitness
 import BtcLean.Impl.ISA.LoopKeyRule
