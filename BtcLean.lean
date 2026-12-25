@@ -12154,3 +12154,4 @@ import BtcLean.Impl.ISA.X86.ModelFetcher
 import BtcLean.Impl.ISA.X86.ModelStockedTaproot
 import BtcLean.Impl.ISA.X86.TapPathEmpty
 import BtcLean.Impl.ISA.X86.TapPathEmptySpends
+import BtcLean.Impl.ISA.RV64.EngineSpendAgrees

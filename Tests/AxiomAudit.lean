@@ -19811,6 +19811,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.refuses_cut_input
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.refuses_cut_output
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.decides
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.caller
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.program_caller
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.supplies
