@@ -44,11 +44,11 @@ structure Closed (j : Job) (w : Turn) (heap : Memory) (v : View) (items : List I
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {vm main : Word} {I : Word → Prop}
   {m heap : Memory} {cost n i cap room : Nat} {j : Job} {w : Turn} {v : View}
-  {table wit prog mark : Word} {items : List Item} {program : List UInt8}
+  {table wit prog mark number : Word} {items : List Item} {program : List UInt8}
 
 /-- The fields of the engine at the end of the script. The main stack has `k`
 items. -/
-def viewOf (j : Job) (heap : Memory) (mark prog : Word) (i cap length k : Nat) : View where
+def viewOf (j : Job) (heap : Memory) (mark number prog : Word) (i cap length k : Nat) : View where
   flags := Spend.flagWord j.ctx.flags
   inputs := readLE heap (j.pl.vm + word 16) 8
   size := (readLE heap (j.pl.vm + word 24) 8).toNat
@@ -61,18 +61,32 @@ def viewOf (j : Job) (heap : Memory) (mark prog : Word) (i cap length k : Nat) :
   ordinal := readLE heap (j.pl.vm + word 160) 8
   counted := readLE heap (j.pl.vm + word 376) 8
   items := k
+  number := number
   data := prog
   length := length
   room := readLE heap (j.pl.vm + word 408) 8
+
+/-- The engine holds a program of `size` bytes with the version `number`, and the list of
+scripts has the capacity `cap`. -/
+def Names (vm prog : Word) (size : Nat) (number : Word) (cap : Nat) (m : Memory) : Prop :=
+  readLE m (vm + 392) 8 = prog ∧ readLE m (vm + 400) 8 = word size ∧
+    readLE m (vm + 384) 8 = number ∧ readLE m (vm + 144) 8 = word cap
+
+/-- The version is zero in this structure. -/
+theorem _root_.BtcLean.Impl.ISA.Loop.ProgramAt.names
+    (A : ProgramAt j w i prog program wit items room cap m) :
+    Names j.pl.vm prog program.length 0 cap m :=
+  ⟨A.fields.1, A.fields.2.1, A.fields.2.2, A.free.header⟩
 
 /-- The end of a script of a spend with a witness program, after Step has cleared the
 altstack. -/
 theorem programs (h : Ready (j.under 256) w m)
     (version : readLE m (j.pl.vm + 80) 2 = 0) (marked : readLE m (j.pl.vm + 82) 1 = mark)
-    (A : ProgramAt j w i prog program wit items room cap m) (tap : j.pl.tap = 0)
+    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I m)
+    (P : Names j.pl.vm prog program.length number cap m) (tap : j.pl.tap = 0)
     (top : 64 ≤ w.a.top) (spent : GoSpent j.H w.a.sp (altWords j.pl) cost m heap)
     (none : readLE heap (j.pl.vm + 328) 8 = 0) :
-    ∃ its, Closed j w heap (viewOf j heap mark prog i cap program.length its.length) its := by
+    ∃ its, Closed j w heap (viewOf j heap mark number prog i cap program.length its.length) its := by
   have big : j.need + 256 ≤ w.a.depth := h.area.1
   have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
   obtain ⟨same, list, fields⟩ : (∀ x, w.I x → heap x = m x) ∧
@@ -102,23 +116,23 @@ theorem programs (h : Ready (j.under 256) w m)
     omega
   have whole (x : Word) : word x.toNat = x := by
     rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  have holds : Segwit.Holds heap j.pl.vm ((viewOf j heap mark prog i cap program.length
+  have holds : Segwit.Holds heap j.pl.vm ((viewOf j heap mark number prog i cap program.length
       its.length).fields j.pl.main) := by
     simp only [Segwit.Holds, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
       and_true]
     exact ⟨(fixed low 0 4 (by decide)).trans
         ((congrArg (readLE m · 4) (BitVec.add_zero j.pl.vm)).trans e.flags), rfl, (whole _).symm,
-      (fixed low 72 8 (by decide)).trans A.input.index.2.1,
+      (fixed low 72 8 (by decide)).trans V.index.2.1,
       (fixed low 80 2 (by decide)).trans version, (fixed low 82 1 (by decide)).trans marked,
       (part (off := 128) 0 8 list (by decide) (by decide)).trans e.scripts.1,
       (part (off := 128) 8 8 list (by decide) (by decide)).trans e.scripts.2,
-      (part (off := 128) 16 8 list (by decide) (by decide)).trans A.free.header,
+      (part (off := 128) 16 8 list (by decide) (by decide)).trans P.2.2.2,
       (part (off := 128) 24 8 list (by decide) (by decide)).trans e.index.1, rfl,
       (fixed (b := 288) (n := 8) (.tail _ (.head _)) 0 8 (by decide)).trans e.main.1, st.1,
       (fixed (b := 304) (n := 24) (.tail _ (.tail _ (.head _))) 0 8 (by decide)).trans e.main.2,
-      none, rfl, (part (off := 384) 0 8 fields (by decide) (by decide)).trans A.fields.2.2,
-      (part (off := 384) 8 8 fields (by decide) (by decide)).trans A.fields.1,
-      (part (off := 384) 16 8 fields (by decide) (by decide)).trans A.fields.2.1, rfl,
+      none, rfl, (part (off := 384) 0 8 fields (by decide) (by decide)).trans P.2.2.1,
+      (part (off := 384) 8 8 fields (by decide) (by decide)).trans P.1,
+      (part (off := 384) 16 8 fields (by decide) (by decide)).trans P.2.1, rfl,
       (part (off := 384) 40 8 fields (by decide) (by decide)).trans (e.tap.trans tap)⟩
   have source : Source j.p j.H w.a m j.pl.vm 440 :=
     ⟨e.read, h.holds.engine_safe h.frame, h.holds.engine_off h.frame⟩

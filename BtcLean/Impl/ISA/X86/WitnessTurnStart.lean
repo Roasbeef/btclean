@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.LoopRestore
 import BtcLean.Impl.ISA.X86.WitnessStartRun
-import BtcLean.Impl.ISA.X86.WitnessTurnJudge
+import BtcLean.Impl.ISA.X86.WitnessTurnAsked
 
 /-!
   # Step calls verifyWitnessProgram on x86-64
@@ -18,7 +18,6 @@ open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64 (Span)
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
-open BtcLean.Impl.ISA.Spend (TxRead.count TxRead.entry)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Loop
@@ -42,11 +41,11 @@ def View.setup (v : View) : Setup where
   room := v.room
 
 /-- They are fields of the engine after the check of the output script. -/
-theorem View.sets (zeros : v.ordinal = 0 ∧ v.counted = 0) (main : Word) :
+theorem View.sets (zeros : v.ordinal = 0 ∧ v.counted = 0 ∧ v.number = 0) (main : Word) :
     ∀ q ∈ v.setup.fields main, q ∈ v.fields main := by
-  obtain ⟨one, two⟩ := zeros
+  obtain ⟨one, two, three⟩ := zeros
   unfold View.fields
-  rw [one, two]
+  rw [one, two, three]
   iterate 15
     refine List.forall_mem_cons.mpr ⟨by simp only [setup, List.mem_cons, true_or, or_true], ?_⟩
   exact fun _ mem => absurd mem List.not_mem_nil
@@ -69,24 +68,22 @@ structure Begun (j : Job) (w : Turn) (v : View) (o : Nat → Word) (J : Word →
     t.mem j.pl.vm j.pl.main (({ v.setup with
       list := new, count := 3, limit := 4, items := rest.length } : Setup).fields j.pl.main)
 
-/-- From the return of CheckErrorCondition to the script of the program. -/
-theorem starts (N : TurnNeeds j lib d S)
+/-- From the entry of verifyWitnessProgram to the script of the program. The version is
+zero. -/
+theorem Asked.starts {m0 : Memory}
+    (Y : Asked j w v wit items.length room o cost m m0 u) (N : TurnNeeds j lib d S)
     (W : ∀ I m, j.extra I m → Tools j.p lib j.H f fee e turn I m) (Q : Prices j.H pay copy)
-    (M : Between j w (btcdAMD64ExecuteLoopBase + word 31) o cost m u.mem) (start : s.mem = m)
-    (E : PayToHash.Engine j.p j.H ⟨w.a.sp - word 248, w.a.depth - 248, turnLayout.top⟩ w.I u.mem
-      j.pl.vm j.pl.main (v.fields j.pl.main)) (two : j.pl.count = 2)
-    (list : v.list = j.pl.table ∧ v.count = 2 ∧ v.limit = 2)
-    (zeros : v.ordinal = 0 ∧ v.counted = 0) (small : v.items ≤ 1000)
-    (names : v.data = prog ∧ v.length = program.length ∧ v.input = i ∧ v.size < 2 ^ 64)
-    (A : ProgramAt j w i prog program wit items room 2 m)
+    (start : s.mem = m) (two : j.pl.count = 2) (limit : v.limit = 2)
+    (names : v.data = prog ∧ v.length = program.length ∧ v.number = 0)
+    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I m)
     (deep : 744 + f ≤ j.need ∧ 392 + e ≤ j.need)
-    (rich : startCost j.H pay copy ≤ j.H.room u.mem) (top : 64 ≤ w.a.top)
-    (canonical : link.toNat < 2 ^ 47) (hold : Holding link j.pl.vm w.a.sp m)
-    (run : Runs (step + word 1095) (w.a.sp - word 248) w.g u) (r0 : u.regs 0 = 0) :
+    (rich : startCost j.H pay copy ≤ j.H.room m0) (top : 64 ≤ w.a.top)
+    (canonical : link.toNat < 2 ^ 47) (hold : Holding link j.pl.vm w.a.sp m) :
     Served j.p lib (fun t =>
       ((∀ script stack, ¬Starts program (sent items) script stack) ∧ Broke j w link s t) ∨
       ∃ J new text room script rest, Starts program (sent items) script (rest.map Item.bytes) ∧
         Begun j w v o J new text room script rest (cost + startCost j.H pay copy) m t) u := by
+  obtain ⟨at1, ⟨t0, t3, t1, t7⟩, M, E, listed, count, index, ordinal, counted, small⟩ := Y
   have h := M.ready
   have big : j.need + 256 ≤ w.a.depth := h.area.1
   have held : PayToHash.Tail.Held turnLayout j.pl.vm (stepSaved j.pl.vm
@@ -94,32 +91,13 @@ theorem starts (N : TurnNeeds j lib d S)
   have code := N.code _ _ h.extra
   have tools := W _ _ h.extra
   have user := tools.image.user
+  obtain ⟨data, length, version⟩ := names
   obtain ⟨same, -⟩ := M.steady
-  have T1 := A.input.steady fun x mem => ⟨mem, same x mem⟩
-  obtain ⟨data, length, rfl, wide⟩ := names
-  have eight : j.pl.vm + 8 + 8 = j.pl.vm + 16 := by rw [BitVec.add_assoc]; rfl
-  have base : readLE u.mem (j.pl.vm + 16) 8 = v.inputs := field% E 16 8 v.inputs
-  have size : TxRead.count u.mem (j.pl.vm + 16) = v.size := by
-    have h : readLE u.mem (j.pl.vm + 24) 8 = word v.size := field% E 24 8 (word v.size)
-    rw [TxRead.count, show j.pl.vm + 16 + 8 = j.pl.vm + 24 by rw [BitVec.add_assoc]; rfl, h, word,
-      BitVec.toNat_ofNat, Nat.mod_eq_of_lt wide]
-  have lt := T1.index.2.2
-  have ins := T1.tx.ins
-  have record := T1.tx.input v.input (by rwa [eight])
-  rw [eight] at ins record
-  rw [size] at lt ins
-  rw [base] at ins
-  have few := ins.1
-  -- The call.
-  refine .block (asks_start held M.kept E code.step user (by omega) run r0 ⟨lt, by omega⟩
-    ⟨(ins.field (8 * v.input) 8 (by omega)).mono fun _ s => s.1,
-      by rw [TxRead.entry, base]⟩
-    ⟨(record.field 64 24 (by decide)).mono fun _ s => s.1, T1.slice⟩)
-    fun t ⟨at1, t0, t3, t1, t7⟩ => ?_
+  have T1 := V.steady fun x mem => ⟨mem, same x mem⟩
   have inner : 8 + (w.a.depth - 256) ≤ w.a.depth - 248 := by omega
   have tall : 40 ≤ 8 + turnLayout.top := by decide
   have hidden := at1.hidden M.kept.frame (by omega)
-  have E1 := (E.forget (View.sets zeros j.pl.main)).enter M.kept at1 inner tall
+  have E1 := (E.forget (View.sets ⟨ordinal, counted, version⟩ j.pl.main)).enter M.kept at1 inner tall
   have entries := N.entry _ _ h.extra
   have low : j.pl.table.toNat < 2 ^ 47 := by
     have input := (entries 0 (by omega)).record.1.2 0 (by decide)
@@ -127,11 +105,11 @@ theorem starts (N : TurnNeeds j lib d S)
       simp only [word, Nat.mul_zero, BitVec.add_zero]] at input
     exact user _ (.inl input.1)
   have inside := M.kept.entered at1 (by omega)
-  have G : Given j.p w.I t.mem wit v.setup program items := {
-    list := ⟨list.2.2, list.2.1⟩
+  have G : Given j.p w.I u.mem wit v.setup program items := {
+    list := ⟨limit, count⟩
     old := by
       change Span _ v.list 48
-      rw [list.1]
+      rw [listed]
       exact list_inputs low (entries 0 (by omega)) (entries 1 (by omega))
     some' := by
       change v.data ≠ 0
@@ -142,8 +120,8 @@ theorem starts (N : TurnNeeds j lib d S)
       change Span _ v.data _ ∧ Stored v.data _ _
       rw [data]
       exact ⟨T1.bytes.1, fun k lt => (inside.frame.same _ (T1.bytes.1.2 k lt).2).trans
-        (A.input.bytes.2 k lt)⟩
-    witness := A.input.witness.kept fun x mem => ⟨mem, inside.frame.same x mem⟩
+        (V.bytes.2 k lt)⟩
+    witness := V.witness.kept fun x mem => ⟨mem, inside.frame.same x mem⟩
     few := ⟨T1.few, small⟩ }
   have room1 := hidden.grown.room
   refine (start_run (at1.enter M.kept.frame tools.code inner tall (by decide)) tools Q G E1

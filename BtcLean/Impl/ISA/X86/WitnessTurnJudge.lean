@@ -31,7 +31,7 @@ set_option maxRecDepth 65536
 
 variable {j : Job} {lib : Library} {w : Turn} {heap m : Memory} {link : Word} {d i cap room : Nat}
   {S : Scripts} {s : State} {v : View} {p : Permissions} {H : GoHeap} {a : StackArea}
-  {I : Word → Prop} {vm main g : Word} {start : Memory} {wit prog : Word}
+  {I : Word → Prop} {vm main g : Word} {start : Memory} {wit prog number : Word}
   {items its : List Item} {program : List UInt8} {E : Segwit.Fields}
 
 /-- The main stack of the engine as the object of a stack method. -/
@@ -74,11 +74,11 @@ theorem known_check (e : PayToHash.Engine p H a I m vm main (v.fields main))
     exact clean
 
 /-- The state of Step after the output script passed the check. -/
-def Passed (j : Job) (w : Turn) (prog : Word) (i cap length : Nat) (s t : State) : Prop :=
+def Passed (j : Job) (w : Turn) (number prog : Word) (i cap length : Nat) (s t : State) : Prop :=
   Runs (step + word 1095) (w.a.sp - word 248) w.g t ∧ t.regs 0 = 0 ∧
     ∃ v : View, (v.list = j.pl.table ∧ v.count = 2 ∧ v.limit = cap) ∧
       (v.index = 2 ∧ v.ordinal = 0 ∧ v.counted = 0 ∧ v.mark = 0) ∧ v.items ≤ 1000 ∧
-      (v.data = prog ∧ v.length = length ∧ v.input = i ∧ v.size < 2 ^ 64) ∧
+      (v.data = prog ∧ v.length = length ∧ v.input = i ∧ v.size < 2 ^ 64 ∧ v.number = number) ∧
       PayToHash.Engine j.p j.H ⟨w.a.sp - word 248, w.a.depth - 248, turnLayout.top⟩ w.I t.mem
         j.pl.vm j.pl.main (v.fields j.pl.main) ∧
       Between j w (btcdAMD64ExecuteLoopBase + word 31) (outer s.mem (w.a.sp - word 248))
@@ -90,7 +90,8 @@ theorem judges (N : TurnNeeds j lib d S)
     (h : Ready (j.under 256) w s.mem) (top : 64 ≤ w.a.top) (closed : w.st.conditions = [])
     (second : j.pl.index = 1 ∧ j.pl.count = 2)
     (marked : readLE s.mem (j.pl.vm + 82) 1 = 0)
-    (A : ProgramAt j w i prog program wit items room cap s.mem)
+    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I s.mem)
+    (P : Names j.pl.vm prog program.length number cap s.mem)
     (canonical : link.toNat < 2 ^ 47) (deep : 232 + d ≤ j.need ∧ 296 ≤ j.need)
     (rich : 2 * j.H.charge 24 ≤ w.spare)
     (run : Runs (btcdAMD64EngineStepBase + word 412) (w.a.sp - word 248) w.g s)
@@ -99,7 +100,7 @@ theorem judges (N : TurnNeeds j lib d S)
     (hold : Holding link j.pl.vm w.a.sp s.mem) :
     Served j.p lib (fun t =>
       (¬TopTrue false w.st.stack ∧ Broke j w link s t) ∨
-      (TopTrue false w.st.stack ∧ Passed j w prog i cap program.length s t)) s := by
+      (TopTrue false w.st.stack ∧ Passed j w number prog i cap program.length s t)) s := by
   have big : j.need + 256 ≤ w.a.depth := h.area.1
   have held : PayToHash.Tail.Held turnLayout j.pl.vm (stepSaved j.pl.vm
       (btcdAMD64ExecuteLoopBase + word 31) (outer s.mem (w.a.sp - word 248))) := held_turn
@@ -114,7 +115,7 @@ theorem judges (N : TurnNeeds j lib d S)
   refine (clears_alt clear h N.deep top closed (by omega) run self keeps).bind
     fun t ⟨run1, k1, spent1, none1⟩ => ?_
   change Served j.p lib _ t
-  obtain ⟨its, K⟩ := programs h (N.version _ _ h.extra) marked A N.base.2 top spent1 none1
+  obtain ⟨its, K⟩ := programs h (N.version _ _ h.extra) marked V P N.base.2 top spent1 none1
   have wide1 : GoSpent j.H w.a.sp (advanceWords j.pl) (j.H.charge 24) s.mem t.mem :=
     spent1.wider (fun q mem => by
       simp only [altWords, List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -123,7 +124,7 @@ theorem judges (N : TurnNeeds j lib d S)
   have M0 : Between j w (btcdAMD64ExecuteLoopBase + word 31) (outer s.mem (w.a.sp - word 248))
       (j.H.charge 24) s.mem t.mem := ⟨h, k1, advance_turn wide1⟩
   refine Served.block (asks_check held_turn ⟨k1, .refl⟩ K.engine (fun _ mem => mem)
-    code.step user (by omega) run1 second.1 rfl A.input.some.1)
+    code.step user (by omega) run1 second.1 rfl V.some.1)
     fun t2 ⟨m2, b2, e2, at2, r0, r3⟩ => ?_
   have inner : 8 + (w.a.depth - 256) ≤ w.a.depth - 248 := by omega
   have tall : 24 ≤ 8 + turnLayout.top := by decide
@@ -162,7 +163,7 @@ theorem judges (N : TurnNeeds j lib d S)
     let k := (readLE u.mem (j.pl.vm + 296) 8).toNat
     have value : readLE u.mem (j.pl.vm + 296) 8 = word k := by
       rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-    let last : View := {viewOf j t.mem 0 prog i cap program.length its.length with
+    let last : View := {viewOf j t.mem 0 number prog i cap program.length its.length with
       ordinal := 0, counted := 0, index := 2, items := k}
     have e3 := e2.resized (n := 16) (F := last.fields j.pl.main) b2.kept
       (by simpa only [ScriptStack.ranges, place] using effect) value (held.under (by decide))
@@ -179,7 +180,7 @@ theorem judges (N : TurnNeeds j lib d S)
         rw [eq, word, BitVec.toNat_ofNat, List.length_tail]
         omega
       exact .done (.inr ⟨yes, at_, zero, last, ⟨rfl, second.2, rfl⟩, ⟨rfl, rfl, rfl, rfl⟩, small,
-        ⟨rfl, rfl, rfl, BitVec.isLt _⟩, e3, M2⟩)
+        ⟨rfl, rfl, rfl, BitVec.isLt _, rfl⟩, e3, M2⟩)
     · rw [← K.eq] at no
       exact (M2.breaks N.toTurnCode top canonical hold rfl (.inl rfl) at_ bad).mono
         fun t broke => .inl ⟨no, broke⟩

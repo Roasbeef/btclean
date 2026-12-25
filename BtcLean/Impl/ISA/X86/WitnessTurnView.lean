@@ -41,6 +41,8 @@ structure View where
   counted : Word
   /-- The number of items on the main stack. -/
   items : Nat
+  /-- The version of the witness program. -/
+  number : Word
   /-- The first byte of the witness program. -/
   data : Word
   /-- Its size. -/
@@ -48,13 +50,13 @@ structure View where
   /-- The capacity of its slice. -/
   room : Word
 
-/-- The entries of the list. The altstack is empty, the version of the program is
-zero, and there is no Taproot context. The array of the main stack is `main`. -/
+/-- The entries of the list. The altstack is empty, and there is no Taproot
+context. The array of the main stack is `main`. -/
 abbrev View.fields (v : View) (main : Word) : Fields :=
   [(0, 4, v.flags), (16, 8, v.inputs), (24, 8, word v.size), (72, 8, word v.input), (80, 2, 0),
     (82, 1, v.mark), (128, 8, v.list), (136, 8, word v.count), (144, 8, word v.limit),
     (152, 8, word v.index), (160, 8, v.ordinal), (288, 8, main), (296, 8, word v.items),
-    (304, 8, word 1003), (328, 8, 0), (376, 8, v.counted), (384, 8, 0), (392, 8, v.data),
+    (304, 8, word 1003), (328, 8, 0), (376, 8, v.counted), (384, 8, v.number), (392, 8, v.data),
     (400, 8, word v.length), (408, 8, v.room), (424, 8, 0)]
 
 end BtcLean.Impl.ISA.X86.WitnessTurn
