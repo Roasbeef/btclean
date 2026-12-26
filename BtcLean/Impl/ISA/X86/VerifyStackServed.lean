@@ -90,10 +90,8 @@ theorem served_pubKey (flags : Script.Flags) (limits : Spend.TxLimits tx.body)
   obtain ⟨lib, heap, sha, secp⟩ := CheckSig.slotLibrary_covers (p := permissions)
     (encode := encode) (pair := pair) (blank := u.mem) (arena := arena) arenaData (by decide)
     (by decide) (by decide)
-  have room : (slotHeap (Data permissions) u.mem arena arenaData).room u.mem 21 := by
-    change 21 ≤ (SlotHeap.free u.mem arena u.mem).card
-    rw [SlotHeap.free_blank]
-    decide
+  have room : (slotHeap (Data permissions) u.mem arena arenaData).room u.mem 21 :=
+    SlotHeap.room_blank (by decide)
   exact ⟨p, capacity, next, t, s, c, z, u, lib, run,
     run.served limits selected seq lock amount heap sha secp faithful
       (arenaReserved u.mem) room, back⟩

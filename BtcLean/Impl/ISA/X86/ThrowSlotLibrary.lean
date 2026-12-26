@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open SlotReply (respond moved moved_changes moved_read)
 
-variable {p : Permissions} {arena : Word} {blank : Memory} {s : State}
+variable {p : Permissions} {arena : Word} {blank : Memory} {s : State} {w : Nat}
 
 /-- The state in which a handler starts. -/
 private def land (s : State) (pad : Word) (g : Nat → Word) (m : Memory) : State :=
@@ -36,9 +36,9 @@ private theorem land_raised {H : Heap (Data p)} (pad : Word) (g : Nat → Word) 
   rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 /-- Every admitted call of a function of the runtime has a reply. -/
-theorem throwLibrary_replies (own : ∀ i < 2 ^ 26, Data p (arena + word i))
+theorem throwLibrary_replies (own : ∀ i < 2 ^ w, Data p (arena + word i))
     (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47)
+    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
     (h : (throwLibrary (slotHeap (Data p) blank arena own) (Flight.free _)).ready s) :
     ∃ t, (throwLibrary (slotHeap (Data p) blank arena own) (Flight.free _)).reply s t := by
   obtain ⟨k, pc, -, needs⟩ := h

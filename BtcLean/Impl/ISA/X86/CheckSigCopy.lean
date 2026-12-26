@@ -114,14 +114,15 @@ theorem copyCode (cover : lib.Covers (heapLibrary H)) (linked : Linked p s.mem)
       exact ⟨(Heap.Keeps.changes kept1 fun q mem => work.owned (slots _ (by decide) q mem)).owned
         own clear, (kept1.argument (value.symm ▸ clear)).trans bytes⟩
     refine call.storage cover room (by decide) (path.direction.trans df) (by decide)
-      ⟨by rw [len, value]; omega, by rwa [len, value], k, work1.room⟩ ?_
+      ⟨by rw [len, value]; omega, by rw [len, value]; exact small.trans (by decide), k,
+        by rw [len, value]; exact (work1.small small).room⟩ ?_
     rintro ⟨pc2, r2, f2, m2, tls2⟩ site2 grant
     simp only [HeapService.effect, len, value, call.scratch] at grant
     obtain ⟨rfl, top2, live2, rfl, df2⟩ := site2
     dsimp only at top2 live2 df2 grant
     have low : ∀ q ∈ [(sp + 18446744073709547512#64, 4096)], Part q S :=
       slots_part (os := [(18446744073709547512#64, 4096)]) inside (by decide)
-    have work2 := work1.grant grant low (by omega)
+    have work2 := (work1.small small).grant grant low (by omega)
     have linked2 := linked1.keeps grant.keeps
       (room.spots (os := [(18446744073709547512#64, 4096)]) (by decide))
     have mine2 := work2.usable _ List.mem_cons_self

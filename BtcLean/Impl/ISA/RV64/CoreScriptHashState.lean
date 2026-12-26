@@ -123,6 +123,25 @@ private theorem above_gap (above : Above vals) :
   obtain rfl := List.mem_singleton.mp mem
   exact (above z mem').1
 
+/-- A new block from operator new. A large request uses up several units of
+the room. -/
+theorem VerifyState.createLarge
+    (h : VerifyState H S base start R mine (k + units n) u.mem vals blocks)
+    (fixed : VerifyFixed p H lib S base start R) (above : Above vals)
+    (call : Calling R.sp g m (HeapService.new).base back u)
+    (even : back.toNat % 2 = 0) (count : u.regs 10 = word n) (pos : 0 < n) (limit : n ≤ largeLimit)
+    (next : ∀ v, CallSite R.sp g back v →
+      H.Grant (spots R.sp scratchSlots) u.mem v.mem n (v.regs 10) →
+      VerifyState H S base start R mine k v.mem vals ((v.regs 10, n) :: blocks) →
+      Served p lib post v) : Served p lib post u := by
+  obtain ⟨names, trail, listed⟩ := h.trail
+  refine createGrantedLarge fixed.ses fixed.frame (by decide) call even h.work trail
+    (scratch R) count pos limit fun v site grant work trail' => ?_
+  refine next v site grant ⟨h.kept (rs := []) (os := scratchSlots) fixed grant.keeps (by simp)
+    (above_gap above) (fun o mem => (above o mem).2), work, _, trail', ?_⟩
+  exact List.forall_mem_cons.mpr ⟨List.mem_cons_self, fun b mem =>
+    List.mem_cons_of_mem _ (listed b mem)⟩
+
 /-- A new block from operator new. -/
 theorem VerifyState.create (h : VerifyState H S base start R mine (k + 1) u.mem vals blocks)
     (fixed : VerifyFixed p H lib S base start R) (above : Above vals)
@@ -131,14 +150,9 @@ theorem VerifyState.create (h : VerifyState H S base start R mine (k + 1) u.mem 
     (next : ∀ v, CallSite R.sp g back v →
       H.Grant (spots R.sp scratchSlots) u.mem v.mem n (v.regs 10) →
       VerifyState H S base start R mine k v.mem vals ((v.regs 10, n) :: blocks) →
-      Served p lib post v) : Served p lib post u := by
-  obtain ⟨names, trail, listed⟩ := h.trail
-  refine createGranted fixed.ses fixed.frame (by decide) call even h.work trail
-    (scratch R) count pos limit fun v site grant work trail' => ?_
-  refine next v site grant ⟨h.kept (rs := []) (os := scratchSlots) fixed grant.keeps (by simp)
-    (above_gap above) (fun o mem => (above o mem).2), work, _, trail', ?_⟩
-  exact List.forall_mem_cons.mpr ⟨List.mem_cons_self, fun b mem =>
-    List.mem_cons_of_mem _ (listed b mem)⟩
+      Served p lib post v) : Served p lib post u :=
+  VerifyState.createLarge (by rw [units_one limit]; exact h) fixed above call even count pos
+    (limit.trans (by decide)) next
 
 /-- A block goes back with operator delete. -/
 theorem VerifyState.destroy

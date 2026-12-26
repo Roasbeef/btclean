@@ -68,9 +68,9 @@ theorem throwSpendLibrary_covers
       spending (cover s one).1 (throwing two)⟩
 
 /-- With the slot allocator one library covers all contracts. -/
-theorem slotThrowLibrary_covers {blank : Btcd.RiscV.Memory} {arena : Word}
-    (own : ∀ i < 2 ^ 26, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47) :
+theorem slotThrowLibrary_covers {blank : Btcd.RiscV.Memory} {arena : Word} {w : Nat}
+    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) :
     ∃ F : Flight (slotHeap (Data p) blank arena own), ∃ lib : Library,
       lib.Covers (throwLibrary _ F) ∧ lib.Covers (heapLibrary (slotHeap (Data p) blank arena own)) ∧
       lib.Covers (CoreSha.library p) ∧ lib.Covers (secpLibrary p encode pair) ∧

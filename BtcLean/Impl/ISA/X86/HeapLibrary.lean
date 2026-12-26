@@ -30,7 +30,8 @@ open CoreSha (Back)
 def Data (p : Permissions) (x : Word) : Prop :=
   x.toNat < 2 ^ 47 ∧ p.readable x ∧ p.writable x
 
-/-- The size of the largest request. -/
+/-- The size of the largest request that counts as one, and of the largest
+result of `realloc`. -/
 def heapLimit : Nat := 57344
 
 /-- The stack that a storage function may use. -/
@@ -41,8 +42,8 @@ variable {p : Permissions}
 /-- The further conditions of each function. RDI is the first argument,
 RSI the second and RDX the third. -/
 def HeapService.needs (H : Heap (Data p)) (s : State) : HeapService → Prop
-  | .malloc | .new => 0 < (s.regs 7).toNat ∧ (s.regs 7).toNat ≤ heapLimit ∧
-      ∃ k, H.room s.mem (k + 1)
+  | .malloc | .new => 0 < (s.regs 7).toNat ∧ (s.regs 7).toNat ≤ largeLimit ∧
+      ∃ k, H.room s.mem (k + units (s.regs 7).toNat)
   | .realloc => 0 < (s.regs 6).toNat ∧ (s.regs 6).toNat ≤ heapLimit ∧
       (∃ k, H.room s.mem (k + 1)) ∧ ∃ n, H.block s.mem (s.regs 7) n
   | .free => ∃ n, H.block s.mem (s.regs 7) n

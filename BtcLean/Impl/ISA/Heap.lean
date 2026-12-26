@@ -25,7 +25,8 @@ structure Heap (ok : Word → Prop) where
   taken : Memory → Word → Prop
   /-- A live block at this address with this size. -/
   block : Memory → Word → Nat → Prop
-  /-- At least this many further requests succeed. -/
+  /-- At least this many further requests succeed. A large request counts as
+  several, as in `units`. -/
   room : Memory → Nat → Prop
   /-- A number of requests includes every smaller number. -/
   room_less : ∀ m k, room m (k + 1) → room m k

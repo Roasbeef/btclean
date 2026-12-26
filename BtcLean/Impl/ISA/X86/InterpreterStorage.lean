@@ -33,17 +33,18 @@ private theorem low : callRange E.sp = (E.sp + 18446744073709547512#64, 4096) :=
 private theorem low_gap : ∀ o ∈ [((18446744073709547512#64 : Word), 4096)], ∀ z ∈ stageSlots,
     SlotsApart o z := by decide
 
-/-- A request from the body. -/
-theorem Stage.create (fixed : EvalFixed p H lib S base start fs E)
-    (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows temp)
+/-- A request from the body. A large request uses up several units of the
+room. -/
+theorem Stage.createLarge (fixed : EvalFixed p H lib S base start fs E)
+    (h : Stage H S base start E mine (k + units j) u.mem n old room last out cap rows temp)
     (call : Calling E.sp fs g m (HeapService.new).base back u) (df : u.directionFlag = false)
-    (user : back.toNat < 2 ^ 47) (count : u.regs 7 = word j) (pos : 0 < j) (limit : j ≤ heapLimit)
+    (user : back.toNat < 2 ^ 47) (count : u.regs 7 = word j) (pos : 0 < j) (limit : j ≤ largeLimit)
     (next : ∀ v, CallSite E.sp fs g back v → v.regs 0 ≠ 0 →
       H.Keeps [callRange E.sp] u.mem v.mem →
       Stage H S base start E mine k v.mem n old room last out cap rows ((v.regs 0, j) :: temp) →
       Served p lib post v) : Served p lib post u := by
   obtain ⟨news, trail, own⟩ := h.trail
-  refine createBlock fixed.ses fixed.frame (by decide) (by decide) call df user h.work trail
+  refine createBlockLarge fixed.ses fixed.frame (by decide) (by decide) call df user h.work trail
     ⟨E.range, List.mem_cons_self, E.slot _ _ (by decide)⟩ count pos limit
     fun v site some keep work trail => next v site some keep ?_
   have away := h.away (fixed.frame.slot 18446744073709547512#64 4096 (by decide))
@@ -61,6 +62,18 @@ theorem Stage.create (fixed : EvalFixed p H lib S base start fs E)
     · exact .inr (own b (.inr (.inl mem)))
     · exact .inl mem
     · exact .inr (own b (.inr (.inr mem)))
+
+/-- A request from the body. -/
+theorem Stage.create (fixed : EvalFixed p H lib S base start fs E)
+    (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows temp)
+    (call : Calling E.sp fs g m (HeapService.new).base back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (count : u.regs 7 = word j) (pos : 0 < j) (limit : j ≤ heapLimit)
+    (next : ∀ v, CallSite E.sp fs g back v → v.regs 0 ≠ 0 →
+      H.Keeps [callRange E.sp] u.mem v.mem →
+      Stage H S base start E mine k v.mem n old room last out cap rows ((v.regs 0, j) :: temp) →
+      Served p lib post v) : Served p lib post u :=
+  Stage.createLarge fixed (by rw [units_one limit]; exact h) call df user count pos
+    (limit.trans (by decide)) next
 
 /-- The sized delete from the body. -/
 theorem Stage.destroy (fixed : EvalFixed p H lib S base start fs E)

@@ -82,7 +82,7 @@ theorem describes (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
     ∃ heap rep, (slotHeap ok blank arena own).Grant ((obj, 16) :: rs) m heap (n + 25) rep ∧
       ErrorText (slotHeap ok blank arena own) heap obj rep n := by
   obtain ⟨mid, rep, grant⟩ := grants (n := n + 25) (rs := (obj, 16) :: rs) even low fit
-    (by omega) (by omega) room
+    (by omega) (by unfold largeLimit; omega) (units_one (n := n + 25) (by omega) ▸ room)
   have apart : Apart (rep, n + 25) (obj + 8#64, 8) :=
     Apart.of_reads (r := (obj + 8#64, 8)) (grant.apart (mine.field 8 8 (by decide)))
   have live := grant.owned

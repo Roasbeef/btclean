@@ -49,12 +49,12 @@ def Judged (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input
     readLE v.mem 0x28100 4 = spendStatus (verifyScript flags (inputSpend coins i tx)
       input.scriptSig.code.val coin.output.scriptPubKey.code.val (tx.inputWitness i))
 
-/-- The storage functions use the 64 MiB from here. The program has nothing
+/-- The storage functions use the 128 MiB from here. The program has nothing
 in this range. -/
 def arena : Word := 0x80000000
 
 /-- The program can read and write every byte of the arena. -/
-theorem arenaData (j : Nat) (lt : j < 2 ^ 26) : Data permissions (arena + word j) := by
+theorem arenaData (j : Nat) (lt : j < 2 ^ 27) : Data permissions (arena + word j) := by
   have at_ : (arena + word j).toNat = 0x80000000 + j := by
     rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, show arena.toNat = 0x80000000 from rfl]
     omega
@@ -79,8 +79,7 @@ theorem outside (m : Memory) (encode : Point → Vector UInt8 64)
   obtain ⟨lib, functions⟩ := outside_exists m arenaData (by decide) (by decide) (by decide)
     encode pair
   refine ⟨_, lib, functions, arenaReserved m, fun k few => ?_⟩
-  change k ≤ (SlotHeap.free m arena m).card
-  rwa [SlotHeap.free_blank]
+  exact SlotHeap.room_blank few
 
 /-- P2SH around P2PK, with any allocator that does not hand out the caller's
 memory. -/
