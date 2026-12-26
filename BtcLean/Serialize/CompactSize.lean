@@ -164,9 +164,10 @@ Encoding `n` and appending arbitrary trailing bytes always decodes back to
 theorem decode_encode (n : UInt64) (xs : List UInt8) : decode (encode n ++ xs) = some (n, xs) := by
   unfold encode
   split_ifs with h1 h2 h3
-  · have hb : n.toUInt8 < (0xFD : UInt8) := by bv_decide
-    have hv : n.toUInt8.toUInt64 = n := by
+  · have hv : n.toUInt8.toUInt64 = n := by
       narrow_widen (show n < 2 ^ 8 from UInt64.lt_trans h1 (by decide))
+    have hb : n.toUInt8 < (0xFD : UInt8) := by
+      rw [← UInt8.toUInt64_lt, hv]; exact h1
     simp [decode, hb, hv]
   · rw [List.cons_append, decode_FD]
     exact decodeFixedWidth_encodeFixedWidth 2 253 n
@@ -194,7 +195,10 @@ theorem encode_head (n : UInt64) :
     ∃ b t, encode n = b :: t ∧ (n ≠ 0 → b ≠ 0) := by
   unfold encode
   split_ifs with h1 h2 h3
-  · exact ⟨n.toUInt8, [], rfl, fun hn => by bv_decide⟩
+  · refine ⟨n.toUInt8, [], rfl, fun hn h => hn ?_⟩
+    have hv : n.toUInt8.toUInt64 = n := by
+      narrow_widen (show n < 2 ^ 8 from UInt64.lt_trans h1 (by decide))
+    rw [← hv, h]; rfl
   · exact ⟨0xFD, encodeFixedWidth 2 n, rfl, fun _ => by decide⟩
   · exact ⟨0xFE, encodeFixedWidth 4 n, rfl, fun _ => by decide⟩
   · exact ⟨0xFF, encodeFixedWidth 8 n, rfl, fun _ => by decide⟩
