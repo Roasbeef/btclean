@@ -89,9 +89,11 @@ theorem fetched_paid {m : Memory} {q : Word} {J : Word → Prop}
     refine Spend.TxRead.readSlice ptr (len.trans (by rw [wide34]; rfl)) (by omega) fun j lt => ?_
     refine (same _ ((script_spans none_short (keyLock_short size)).2.2 j lt)).trans ?_
     exact locking_byte none_short (keyLock_short size) lt
-  rw [Paid, entry, count, ptr]
+  have room : readLE m (fetcher + 24) 8 = 34 :=
+    (reads _ 8 (by decide) (by decide)).trans (fetcher_word size short small (i := 7) (by decide))
+  rw [Paid, entry, count, ptr, room]
   refine ⟨by decide, by decide, even, cell, by decide, by decide, more (by decide) (by decide),
-    more (by decide) (by decide), by decide, ?_⟩
+    more (by decide) (by decide), by decide, ?_, by decide⟩
   obtain ⟨value, ⟨⟨code, fits⟩⟩⟩ := coin
   obtain rfl : code = keyLock key := pays
   unfold Spend.TxRead.output Spend.TxRead.script

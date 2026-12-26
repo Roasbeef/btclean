@@ -27,7 +27,7 @@ abbrev layout : Layout := ⟨120, 56⟩
 
 /-- The words that the routine saves. -/
 abbrev saved (w : Port) (tx b link : Word) : Fields :=
-  [(176, 8, 8), (168, 8, 8), (160, 8, b), (144, 8, w.digest), (136, 8, w.tab), (128, 8, tx),
+  [(176, 8, 8), (168, 8, 8), (160, 8, b), (144, 8, w.sink), (136, 8, w.tab), (128, 8, tx),
     (120, 8, link)]
 
 /-- The words that the routine keeps after the version. The byte at the offset
@@ -41,8 +41,8 @@ structure Args (w : Port) (b tx : Word) (s : State) : Prop where
   body : s.regs 0 = tx
   /-- The method table. -/
   tab : s.regs 3 = w.tab
-  /-- The digest. -/
-  digest : s.regs 1 = w.digest
+  /-- The object behind the writer. -/
+  sink : s.regs 1 = w.sink
   /-- The encoding without witness data. -/
   mode : s.regs 6 = 1
   /-- The buffer. -/
@@ -52,7 +52,8 @@ structure Args (w : Port) (b tx : Word) (s : State) : Prop where
   /-- Its capacity. -/
   cap : s.regs 10 = 8
 
-variable {p : Permissions} {H : GoHeap} {w : Port} {sp g b tx link : Word} {depth cost n : Nat}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {w : Port} {sp g b tx link : Word}
+  {depth d cost n : Nat}
   {I : Word → Prop} {start first : Memory} {msg : List UInt8} {s : State}
 
 /-- The routine opens its frame. -/
@@ -103,7 +104,7 @@ theorem save
   go_step text run [r8]
   go_put user code k text 160 8 b rfl
   go_step text run [r1]
-  go_put user code k text 144 8 (w.digest) rfl
+  go_put user code k text 144 8 (w.sink) rfl
   go_step text run [r3]
   go_put user code k text 136 8 (w.tab) rfl
   go_step text run [r10]
@@ -115,17 +116,18 @@ theorem save
     ⟨r0, r3, r1, r6, r8, r9, r10⟩, h.turn k⟩
 
 /-- The routine stores the version in the buffer and passes it to the
-digest. -/
+Write method. -/
 theorem version {v : UInt32}
     (h : Bench p H layout w sp g depth I start first ((156, 4, 1) :: saved w tx b link) cost msg
       s.mem)
     (code : Linked p I start (here, btcdAMD64TxEncodeBody)) (user : Canonical p)
+    (serves : w.Serves p lib H d I start)
     (deep : 8 ≤ depth) (run : Runs (here + 114) sp g s) (own : (b, 8) ∈ w.owns)
     (args : Args w b tx s) (whole : Tx p I start tx)
     (value : (readLE start tx 4).truncate 32 = v.toBitVec) :
     CheckedArrives p s fun u => ∃ m,
       Bench p H layout w sp g depth I start first ((156, 4, 1) :: saved w tx b link) cost msg m ∧
-      Enters btcdAMD64ShaWriteBase (here + 139) sp g m u ∧ u.regs 0 = w.digest ∧
+      Enters w.kind.entry (here + 139) sp g m u ∧ u.regs 0 = w.sink ∧
       u.regs 3 = b ∧ u.regs 1 = 4 ∧ u.regs 7 = 8 ∧ Stored b (Codec.encode v) m := by
   obtain ⟨r0, r3, r1, r6, r8, r9, r10⟩ := args
   have ex := code.1
@@ -140,8 +142,8 @@ theorem version {v : UInt32}
   refine h.fill user k code own stored_nil (Codec.encode v)
     (encodeBitVecLE_length 4 _) (add_zero_word b).symm (number32 (by simpa using value))
     (by decide) (by decide) fun q h k text stored => ?_
-  go_step text run [r1, r3, r8, r10, (h.method user).2]
-  exact ⟨(h.method user).1, k.below user deep, by dsimp only; decide, _, .refl, _, h,
+  go_step text run [r1, r3, r8, r10, (h.method user serves).2]
+  exact ⟨(h.method user serves).1, k.below user deep, w.kind.entry_low, _, .refl, _, h,
     ⟨⟨rfl, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl, rfl, rfl, stored⟩
 
 /-- The routine writes the number of inputs. It writes no witness marker. -/
@@ -172,7 +174,7 @@ theorem inputCount
   go_step text run []
   go_forget k (held w tx b link)
   have len := whole.input_count user k.frame
-  go_step text run [known% k 128 8 tx, known% k 136 8 (w.tab), known% k 144 8 (w.digest),
+  go_step text run [known% k 128 8 tx, known% k 136 8 (w.tab), known% k 144 8 (w.sink),
     known% k 160 8 b, known% k 168 8 8, known% k 176 8 8, len.2]
   exact ⟨k.get user 128 8 (by decide), len.1, k.get user 136 8 (by decide),
     k.get user 144 8 (by decide), k.get user 152 4 (by decide), k.get user 160 8 (by decide),

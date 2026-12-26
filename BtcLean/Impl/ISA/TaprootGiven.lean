@@ -62,7 +62,8 @@ structure Given (p : Permissions) (I : Word → Prop) (m : Memory) (v : Args) (k
     Span (fun x => p.readable x ∧ I x) (readLE m (readLE m (slot v i) 8 + 8) 8)
       (TxRead.count m (readLE m (slot v i) 8 + 8)) ∧
     400 + TxRead.count m (readLE m (slot v i) 8 + 8) ≤ most ∧
-    outs[i]? = some (TxRead.output m (readLE m (slot v i) 8))
+    outs[i]? = some (TxRead.output m (readLE m (slot v i) 8)) ∧
+    TxRead.count m (readLE m (slot v i) 8 + 8) ≤ (readLE m (readLE m (slot v i) 8 + 24) 8).toNat
   /-- The script of the output that SINGLE commits to has a sufficient capacity. -/
   single : isSingle kind = true → i < TxRead.count m (v.tx + 32) →
     TxRead.count m (TxRead.entry m (v.tx + 32) i + 8) < 2 ^ 59 ∧
@@ -151,7 +152,7 @@ theorem Given.kept (h : Given p I m v kind i outs most) (same : ∀ x, I x → h
       rw [body]
       exact ⟨full, more span, (bytes span).trans a⟩
     prev := fun any => by
-      obtain ⟨lt, few, even, cell, full, align, span, lock, short, out⟩ := h.prev any
+      obtain ⟨lt, few, even, cell, full, align, span, lock, short, out, cap⟩ := h.prev any
       have ptr := read cell
       have script : readLE heap (readLE m (slot v i) 8 + 8) 8 =
           readLE m (readLE m (slot v i) 8 + 8) 8 := read (span.field 8 8 (by decide))
@@ -160,9 +161,10 @@ theorem Given.kept (h : Given p I m v kind i outs most) (same : ∀ x, I x → h
         unfold TxRead.count
         rw [BitVec.add_assoc]
         exact congrArg BitVec.toNat (read (span.field 16 8 (by decide)))
-      rw [ptr, script, size]
+      rw [ptr, script, size, show readLE heap (readLE m (slot v i) 8 + 24) 8 = _ from
+        read (span.field 24 8 (by decide))]
       exact ⟨lt, few, even, more cell, full, align, more span, more lock, short,
-        out.trans (congrArg some (TxRead.output_kept both span lock).symm)⟩
+        out.trans (congrArg some (TxRead.output_kept both span lock).symm), cap⟩
     single := fun one lt => by
       rw [numOut] at lt
       rw [outs' i lt]

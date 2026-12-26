@@ -9,10 +9,10 @@ import BtcLean.Impl.ISA.X86.WirePool
 /-!
   # The deferred functions of btcd's serializer on x86-64
 
-  BtcEncode, WriteVarBytes and WriteTxOut defer a call that offers their
-  buffer to the pool. Each deferred function reads the channel and the slice
-  from its closure, which lies in the frame of its caller. The three functions
-  differ only in the distance to the channel operation.
+  BtcEncode, WriteVarBytes, WriteTxOut and WriteOutPoint defer a call that
+  offers their buffer to the pool. Each deferred function reads the channel and
+  the slice from its closure, which lies in the frame of its caller. The four
+  functions differ only in the distance to the channel operation.
 
   Checked claims:
   * Every run from the entry gives the buffer back and changes no other byte
@@ -121,6 +121,14 @@ theorem send_output : Sends btcdAMD64WriteTxOutDeferBase btcdAMD64WriteTxOutDefe
 
 /-- The deferred function of WriteTxOut returns. -/
 theorem leave_output : Leaves btcdAMD64WriteTxOutDeferBase btcdAMD64WriteTxOutDefer := by
+  defer_leave
+
+/-- The deferred function of WriteOutPoint calls the channel operation. -/
+theorem send_outpoint : Sends btcdAMD64WriteOutPointDeferBase btcdAMD64WriteOutPointDefer := by
+  defer_send
+
+/-- The deferred function of WriteOutPoint returns. -/
+theorem leave_outpoint : Leaves btcdAMD64WriteOutPointDeferBase btcdAMD64WriteOutPointDefer := by
   defer_leave
 
 end Defer

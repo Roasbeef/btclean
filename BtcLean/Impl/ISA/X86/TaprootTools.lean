@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.X86.BufferCalls
+import BtcLean.Impl.ISA.X86.BufferRuns
 import BtcLean.Impl.ISA.X86.GoType
 import BtcLean.Impl.ISA.X86.ShaCalls
 import BtcLean.Impl.ISA.X86.WireRuns
@@ -71,6 +72,8 @@ structure Tools (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat) (I 
   sha : ShaCalls p lib H e fee
   /-- Every run of a wire writer appends the bytes of its argument. -/
   wire : WireRuns p lib H e fee I start
+  /-- Every run of a wire writer for a buffer appends the bytes of its argument. -/
+  writers : BufferRuns p lib H e most fee I start
   /-- The stack has room for a direct callee and its return address. -/
   deep : 8 + e ≤ depth
 

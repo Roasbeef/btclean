@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.SliceArg
+import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.TapTag
 import BtcLean.Impl.ISA.X86.BufferCalls
 

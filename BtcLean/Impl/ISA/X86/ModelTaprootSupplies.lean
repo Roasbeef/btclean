@@ -82,8 +82,10 @@ theorem tap_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : 
   have runtime := (Services.loop_services (p := permissions) usable 16).guarded
   have buffer := (Services.buffer_services (depth := costs.stack) (most := most) usable
     small price large).guarded
+  have scripts := (Services.script_services (depth := costs.stack) (most := most) usable
+    small price).guarded
   have annex := (Services.annex_services (depth := costs.stack) (most := most) usable
-    small price large).guarded
+    large).guarded
   have schnorr := (Services.schnorr_services (p := permissions) (A := arena)
     (depth := costs.stack) (most := most) (fee := most)).guarded
   have opcodes := ((loop_image_root l).steady fun _ h =>
@@ -104,6 +106,7 @@ theorem tap_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : 
         sha := runtime.sums.deeper le_rfl large
         wire := (Services.wire_services (p := permissions) (A := arena) (depth := costs.stack)
           (fee := most)).guarded.runs
+        writers := scripts.runs
         deep := by decide }
       texts := by
         simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]

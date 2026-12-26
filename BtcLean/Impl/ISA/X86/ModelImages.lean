@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.SigAddImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.StackOpcodeImages
 import BtcLean.Impl.ISA.TaprootImages
+import BtcLean.Impl.ISA.WireImages
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.OpCheckSigImage
 import BtcLean.Impl.ISA.Spend.TxInstalled
@@ -158,11 +159,17 @@ def tapscript : List (Word × Array (BitVec 8)) :=
     (btcdAMD64ScriptPathWithAnnexBase, btcdAMD64ScriptPathWithAnnex),
     (btcdAMD64ScriptPathWithVersionBase, btcdAMD64ScriptPathWithVersion)]
 
+/-- The functions that WriteVarBytes, WriteTxOut and WriteOutPoint defer. -/
+def deferred : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64WriteVarBytesDeferBase, btcdAMD64WriteVarBytesDefer),
+    (btcdAMD64WriteTxOutDeferBase, btcdAMD64WriteTxOutDefer),
+    (btcdAMD64WriteOutPointDeferBase, btcdAMD64WriteOutPointDefer)]
+
 /-- All code. -/
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
     engine ++ multisig ++ hashing ++ others ++ native ++ keySpend ++ scriptPath ++
-    tapscript
+    tapscript ++ deferred
 
 /-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=
@@ -207,10 +214,15 @@ def pathConstants : List (Word × Array (BitVec 8)) :=
     (btcdAMD64ErrTweakRangeBase, btcdAMD64ErrTweakRange),
     (btcdAMD64ErrTweakInfinityBase, btcdAMD64ErrTweakInfinity)]
 
+/-- The entries for an int32 in the jump tables of encoding/binary. -/
+def integers : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64BinarySizeInt32Base, btcdAMD64BinarySizeInt32),
+    (btcdAMD64BinaryFastInt32Base, btcdAMD64BinaryFastInt32)]
+
 /-- All constants. -/
 def data : List (Word × Array (BitVec 8)) :=
   OpCheckSig.tables ++ HashDriver.constants ++ Wire.tagTables ++ constants ++ descriptors ++
-    keyConstants ++ pathConstants
+    keyConstants ++ pathConstants ++ integers
 
 /-- The address of the goroutine. -/
 def thread : Word := 0xf000

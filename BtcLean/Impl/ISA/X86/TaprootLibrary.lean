@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.AnnexCalls
 import BtcLean.Impl.ISA.X86.BufferCalls
+import BtcLean.Impl.ISA.X86.BufferScripts
 import BtcLean.Impl.ISA.X86.ErrorCalls
 import BtcLean.Impl.ISA.X86.LoopLibrary
 import BtcLean.Impl.ISA.X86.SchnorrCalls
@@ -97,34 +98,6 @@ theorem buffer_services (u : Usable p A) (bound : most < 2 ^ 62)
     unfold taprootReply
     dsimp only
     rw [e.run.pc, actual, ite_eq_right (by decide), ite_eq_left rfl]
-  number I start first ptr cap msg s e _ _ own _ _ _ _ few room _ _ _ := by
-    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own
-      (input := ShaReply.argument s.mem (s.regs 8) 4) (by simpa [ShaReply.argument] using few) room
-      _ (fun _ _ _ => back e) ?_ fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
-    unfold taprootReply
-    dsimp only
-    rw [e.run.pc]
-    iterate 2 rw [ite_eq_right (by decide)]
-    rw [ite_eq_left rfl]
-  outpoint I start first ptr cap msg s e _ _ own _ _ few room _ _ _ := by
-    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own
-      (input := ShaReply.argument s.mem (s.regs 6) 36) (by simpa [ShaReply.argument] using few) room
-      _ (fun _ _ _ => back e) ?_ fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
-    unfold taprootReply
-    dsimp only
-    rw [e.run.pc]
-    iterate 3 rw [ite_eq_right (by decide)]
-    rw [ite_eq_left rfl]
-  output I start first ptr cap msg s e itab image own _ _ few room _ _ _ _ _ := by
-    refine append u bound price (by unfold Late; decide) e.run.pc
-      (fun one => absurd one (no_digest itab image))
-      own few room _ (fun _ _ _ => back e) ?_
-      fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
-    unfold taprootReply
-    dsimp only
-    rw [e.run.pc]
-    iterate 4 rw [ite_eq_right (by decide)]
-    rw [ite_eq_left rfl]
   tagged I start input s e tag _ _ _ _ _ _ _ size _ _ actual _ room := by
     have text : holding s.mem (s.regs 7) = input := by rw [holding, size, actual]
     obtain ⟨-, read, write, free, live, digest, effect⟩ := digest_spec (s := s) (sp := s.regs 4)
@@ -139,11 +112,11 @@ theorem buffer_services (u : Usable p A) (bound : most < 2 ^ 62)
     iterate 6 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
 
-/-- The library serves the closure for the annex. -/
-theorem annex_services (u : Usable p A) (bound : most < 2 ^ 62)
-    (price : A.heap.charge most ≤ fee) (enough : 32 ≤ fee) :
-    AnnexCalls p (loopLibrary A) A.heap depth most fee where
-  varBytes I start first ptr cap msg input s e itab image own few _ _ _ _ _ actual room := by
+/-- The library serves the four writers. -/
+theorem script_services (u : Usable p A) (bound : most < 2 ^ 62)
+    (price : A.heap.charge most ≤ fee) :
+    BufferScripts p (loopLibrary A) A.heap depth most fee where
+  script I start first ptr cap msg input s e itab image own few _ _ _ _ _ actual room := by
     refine append u bound price (by unfold Late; decide) e.run.pc
       (fun one => absurd one (no_digest itab image))
       own few room _ (fun _ _ _ => back e) ?_
@@ -153,6 +126,38 @@ theorem annex_services (u : Usable p A) (bound : most < 2 ^ 62)
     rw [e.run.pc, actual]
     iterate 5 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
+  output I start first ptr cap msg s e itab image own _ _ few room _ _ _ _ _ := by
+    refine append u bound price (by unfold Late; decide) e.run.pc
+      (fun one => absurd one (no_digest itab image))
+      own few room _ (fun _ _ _ => back e) ?_
+      fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
+    unfold taprootReply
+    dsimp only
+    rw [e.run.pc]
+    iterate 4 rw [ite_eq_right (by decide)]
+    rw [ite_eq_left rfl]
+  outpoint I start first ptr cap msg s e _ _ own _ _ few room _ _ _ := by
+    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own
+      (input := ShaReply.argument s.mem (s.regs 6) 36) (by simpa [ShaReply.argument] using few) room
+      _ (fun _ _ _ => back e) ?_ fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
+    unfold taprootReply
+    dsimp only
+    rw [e.run.pc]
+    iterate 3 rw [ite_eq_right (by decide)]
+    rw [ite_eq_left rfl]
+  number I start first ptr cap msg s e _ _ own _ _ _ _ few room _ _ _ := by
+    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own
+      (input := ShaReply.argument s.mem (s.regs 8) 4) (by simpa [ShaReply.argument] using few) room
+      _ (fun _ _ _ => back e) ?_ fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
+    unfold taprootReply
+    dsimp only
+    rw [e.run.pc]
+    iterate 2 rw [ite_eq_right (by decide)]
+    rw [ite_eq_left rfl]
+
+/-- The library serves the closure for the annex. -/
+theorem annex_services (u : Usable p A) (enough : 32 ≤ fee) :
+    AnnexCalls p (loopLibrary A) A.heap depth most fee where
   hash I start input s e _ _ _ _ actual room := by
     obtain ⟨some', read, write, free, live, digest, effect⟩ := digest_spec (s := s) (sp := s.regs 4)
       (rs := [(s.regs 4 + 8, 24)]) u (Sha256.sha256_length input) (enough.trans room)

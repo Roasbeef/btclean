@@ -3082,13 +3082,14 @@ serves both the legacy and the version-zero digest.
 Replay with `lake build BtcLean.Impl.ISA.SegwitImages`.
 
 [WireImages](../../BtcLean/Impl/ISA/WireImages.lean) binds the deferred
-functions of `WriteVarBytes` and `WriteTxOut` in both btcd executables.
-Each one offers the eight-byte buffer of its writer to the channel
-`binarySerializer`. The writers themselves are in `SegwitImages`, and the
-functions that they call are in `LegacySerializerImages`. Core needs no
-new image. Replay with `lake build BtcLean.Impl.ISA.WireImages`.
+functions of `WriteVarBytes`, `WriteTxOut` and `WriteOutPoint` in both btcd
+executables. Each one offers the eight-byte buffer of its writer to the
+channel `binarySerializer`. The first two writers are in `SegwitImages`,
+`WriteOutPoint` is in `TaprootImages`, and the functions that they call are in
+`LegacySerializerImages`. Core needs no new image.
+Replay with `lake build BtcLean.Impl.ISA.WireImages`.
 
-Both writers are proved from entry to return, in
+`WriteVarBytes` and `WriteTxOut` are proved from entry to return, in
 [RV64/WireLinked](../../BtcLean/Impl/ISA/RV64/WireLinked.lean) and
 [X86/WireLinked](../../BtcLean/Impl/ISA/X86/WireLinked.lean). They get
 their buffer from the pool or from the allocator, append the serialization
@@ -3096,8 +3097,14 @@ of their argument to the SHA-256 digest and give the buffer back. The
 BIP143 hash and the BIP341 hash for SINGLE take these facts through
 `WireRuns`. A caller still assumes contracts for the Go runtime and for the
 SHA-256 digest. `SegwitHash.Tools.linked` puts the linked writers into the
-BIP143 hash. The annex of a Taproot input goes to a `bytes.Buffer`, and that
-call of `WriteVarBytes` is still a contract.
+BIP143 hash.
+
+The BIP341 hash collects its message in a `bytes.Buffer`. On x86-64,
+[X86/BufferLinked](../../BtcLean/Impl/ISA/X86/BufferLinked.lean) proves the same
+two writers, `WriteOutPoint` and `binary.Write` for this buffer. The Taproot
+theorems take these facts through `BufferRuns`. The methods `Write` and
+`WriteByte` of the buffer are still contracts. On RV64 all calls with the buffer
+are contracts.
 
 [FinalDataImages](../../BtcLean/Impl/ISA/FinalDataImages.lean) binds
 `finalOpcodeData`, which returns the redeem script of a P2SH input to
@@ -3111,14 +3118,15 @@ image.
 Replay with `lake build BtcLean.Impl.ISA.FinalDataImages`.
 
 [TaprootImages](../../BtcLean/Impl/ISA/TaprootImages.lean) binds
-`calcTaprootSignatureHashRaw`, its digest extensions, the key and
-script path verifiers, the leaf commitment check and the functions
-at the Schnorr boundary in both btcd executables. It also binds the
-buffer methods, HashB, type descriptors, tag and static errors that the BIP341
-sighash uses. For the script path it binds the parser of the control block, the
-byte and interface comparisons, the tags of the three tree hashes and the two
-static errors of the key tweak. These bytes identify call targets.
-They make no claim about a digest or a signature verdict.
+`calcTaprootSignatureHashRaw`, its digest extensions, the key and script path
+verifiers, the leaf commitment check and the functions at the Schnorr boundary
+in both btcd executables. It also binds the buffer methods, HashB, type
+descriptors, tag and static errors that the BIP341 sighash uses. On x86-64 it
+binds the two entries for an `int32` in the jump tables of `encoding/binary`.
+For the script path it binds the parser of the control block, the byte and
+interface comparisons, the tags of the three tree hashes and the two static
+errors of the key tweak. These bytes identify call targets. They make no claim
+about a digest or a signature verdict.
 Replay with `lake build BtcLean.Impl.ISA.TaprootImages`.
 
 [CoreTaprootImages](../../BtcLean/Impl/ISA/CoreTaprootImages.lean) binds

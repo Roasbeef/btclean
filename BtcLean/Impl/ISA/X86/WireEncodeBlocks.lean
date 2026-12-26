@@ -23,22 +23,22 @@ abbrev here : Word := btcdAMD64TxEncodeBase
 abbrev layout : Layout := ⟨160, 32⟩
 
 /-- The arguments that the routine saves. -/
-abbrev saved (tx tab digest link : Word) : Fields :=
-  [(176, 8, tab), (184, 8, digest), (196, 4, 1), (168, 8, tx), (160, 8, link)]
+abbrev saved (tx tab sink link : Word) : Fields :=
+  [(176, 8, tab), (184, 8, sink), (196, 4, 1), (168, 8, tx), (160, 8, link)]
 
 /-- The arguments of the routine. The encoding is the one without witness
 data. -/
-structure Args (tx tab digest : Word) (s : State) : Prop where
+structure Args (tx tab sink : Word) (s : State) : Prop where
   /-- The transaction. -/
   body : s.regs 0 = tx
   /-- The method table. -/
   tab : s.regs 3 = tab
-  /-- The digest. -/
-  digest : s.regs 1 = digest
+  /-- The object behind the writer. -/
+  sink : s.regs 1 = sink
   /-- The encoding without witness data. -/
   mode : s.regs 6 = 1
 
-variable {p : Permissions} {H : GoHeap} {sp g b tx tab digest link : Word} {depth : Nat}
+variable {p : Permissions} {H : GoHeap} {sp g b tx tab sink link : Word} {depth : Nat}
   {I : Word → Prop} {start : Memory} {s : State}
 
 /-- The instruction names the channel by its distance. -/
@@ -55,9 +55,9 @@ theorem hit_test {x : Word} (some' : x.truncate 8 ≠ 0#8) :
 /-- The routine saves its arguments. -/
 theorem enter (h : Kept p H layout sp g depth I start s.mem [(160, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64TxEncode)) (user : Canonical p)
-    (run : Runs here (sp + word 160) g s) (args : Args tx tab digest s) :
+    (run : Runs here (sp + word 160) g s) (args : Args tx tab sink s) :
     CheckedArrives p s fun u => Runs (here + 74) sp g u ∧
-      Kept p H layout sp g depth I start s.mem (saved tx tab digest link) 0 u.mem := by
+      Kept p H layout sp g depth I start s.mem (saved tx tab sink link) 0 u.mem := by
   obtain ⟨r0, r3, r1, r6⟩ := args
   have ex := code.1
   have k := h
@@ -74,19 +74,19 @@ theorem enter (h : Kept p H layout sp g depth I start s.mem [(160, 8, link)] 0 s
   refine Kept.put user k code 196 4 (x := 1) (of_decide_eq_true rfl) (by decide)
     (fun q => read_half_word 1 _ q) fun _ k text => ?_
   go_step text run [r1]
-  go_put user code k text 184 8 digest rfl
+  go_put user code k text 184 8 sink rfl
   go_step text run [r3]
   go_put user code k text 176 8 tab rfl
   exact ⟨by dsimp only; decide, _, .refl, ⟨rfl, rfl, run.thread, run.low, run.high⟩, k⟩
 
 /-- The routine asks the pool for a buffer. The header of the slice goes to the
 offset 120. -/
-theorem ask (h : Kept p H layout sp g depth I start s.mem (saved tx tab digest link) 0 s.mem)
+theorem ask (h : Kept p H layout sp g depth I start s.mem (saved tx tab sink link) 0 s.mem)
     (code : Linked p I start (here, btcdAMD64TxEncode)) (user : Canonical p) (deep : 8 ≤ depth)
     (run : Runs (here + 74) sp g s)
     (cell : Span (fun x => p.readable x ∧ I x) btcdAMD64BinarySerializer 8) :
     CheckedArrives p s fun u => ∃ m,
-      Kept p H layout sp g depth I start s.mem (saved tx tab digest link) 0 m ∧
+      Kept p H layout sp g depth I start s.mem (saved tx tab sink link) 0 m ∧
       Enters btcdAMD64SelectRecvBase (here + 120) sp g m u ∧ u.regs 0 = sp + word 120 ∧
       u.regs 3 = readLE start btcdAMD64BinarySerializer 8 := by
   have ex := code.1
@@ -112,7 +112,7 @@ theorem ask (h : Kept p H layout sp g depth I start s.mem (saved tx tab digest l
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl⟩
 
 /-- The pool had no buffer, so the routine allocates one. -/
-theorem miss (h : Kept p H layout sp g depth I start s.mem (saved tx tab digest link) 0 s.mem)
+theorem miss (h : Kept p H layout sp g depth I start s.mem (saved tx tab sink link) 0 s.mem)
     (code : Linked p I start (here, btcdAMD64TxEncode)) (user : Canonical p) (deep : 8 ≤ depth)
     (run : Runs (here + 120) sp g s) (none : (s.regs 0).truncate 8 = 0#8) :
     CheckedArrives p s fun u => Enters btcdAMD64MakeSliceBase (here + 159) sp g s.mem u ∧
@@ -130,7 +130,7 @@ theorem miss (h : Kept p H layout sp g depth I start s.mem (saved tx tab digest 
     show here + 2475168#64 = btcdAMD64ByteTypeBase by decide, rfl, rfl⟩
 
 /-- The routine uses the new slice. -/
-theorem made (h : Kept p H layout sp g depth I start s.mem (saved tx tab digest link) 0 s.mem)
+theorem made (h : Kept p H layout sp g depth I start s.mem (saved tx tab sink link) 0 s.mem)
     (code : Linked p I start (here, btcdAMD64TxEncode)) (run : Runs (here + 159) sp g s) :
     CheckedArrives p s fun u => Runs (here + 168) sp g u ∧ u.regs 2 = s.regs 0 ∧ u.regs 11 = 8 ∧
       u.mem = s.mem := by
@@ -144,7 +144,7 @@ theorem made (h : Kept p H layout sp g depth I start s.mem (saved tx tab digest 
     rfl, rfl⟩
 
 /-- The routine uses the slice from the pool. -/
-theorem hit (h : Kept p H layout sp g depth I start s.mem (saved tx tab digest link) 0 s.mem)
+theorem hit (h : Kept p H layout sp g depth I start s.mem (saved tx tab sink link) 0 s.mem)
     (code : Linked p I start (here, btcdAMD64TxEncode)) (user : Canonical p)
     (run : Runs (here + 120) sp g s) (some' : (s.regs 0).truncate 8 ≠ 0#8)
     (cap : readLE s.mem (sp + word 136) 8 = 8) :
@@ -164,16 +164,16 @@ theorem hit (h : Kept p H layout sp g depth I start s.mem (saved tx tab digest l
 
 /-- The words of the frame while the body runs. The closure of the deferred
 function starts at the offset 80. -/
-abbrev armed (sp chan b tx tab digest link : Word) : Fields :=
+abbrev armed (sp chan b tx tab sink link : Word) : Fields :=
   [(144, 8, sp + word 80), (96, 8, b), (112, 8, 8), (104, 8, 8), (88, 8, chan),
-    (80, 8, btcdAMD64TxEncodeDeferBase)] ++ saved tx tab digest link
+    (80, 8, btcdAMD64TxEncodeDeferBase)] ++ saved tx tab sink link
 
 /-- The routine stores the slice in its frame. -/
-theorem store (h : Kept p H layout sp g depth I start s.mem (saved tx tab digest link) 0 s.mem)
+theorem store (h : Kept p H layout sp g depth I start s.mem (saved tx tab sink link) 0 s.mem)
     (code : Linked p I start (here, btcdAMD64TxEncode)) (user : Canonical p)
     (run : Runs (here + 168) sp g s) (r2 : s.regs 2 = b) (r11 : s.regs 11 = 8) :
     CheckedArrives p s fun u => Runs (here + 203) sp g u ∧ u.regs 2 = b ∧ u.regs 11 = 8 ∧
-      Kept p H layout sp g depth I start s.mem (saved tx tab digest link) 0 u.mem := by
+      Kept p H layout sp g depth I start s.mem (saved tx tab sink link) 0 u.mem := by
   have ex := code.1
   have k := h
   have text := code.now k.frame
@@ -191,13 +191,13 @@ theorem store (h : Kept p H layout sp g depth I start s.mem (saved tx tab digest
     r11, k⟩
 
 /-- The routine defers the return of the buffer and calls the body. -/
-theorem arm (h : Kept p H layout sp g depth I start s.mem (saved tx tab digest link) 0 s.mem)
+theorem arm (h : Kept p H layout sp g depth I start s.mem (saved tx tab sink link) 0 s.mem)
     (code : Linked p I start (here, btcdAMD64TxEncode)) (user : Canonical p)
     (run : Runs (here + 203) sp g s) (r2 : s.regs 2 = b) (r11 : s.regs 11 = 8)
     (cell : Span (fun x => p.readable x ∧ I x) btcdAMD64BinarySerializer 8) :
     CheckedArrives p s fun u => Runs (here + 264) sp g u ∧ u.regs 2 = b ∧ u.regs 11 = 8 ∧
       Kept p H layout sp g depth I start s.mem (armed sp
-        (readLE start btcdAMD64BinarySerializer 8) b tx tab digest link) 0 u.mem := by
+        (readLE start btcdAMD64BinarySerializer 8) b tx tab sink link) 0 u.mem := by
   have ex := code.1
   have k := h
   have text := code.now k.frame
@@ -226,7 +226,7 @@ theorem arm (h : Kept p H layout sp g depth I start s.mem (saved tx tab digest l
 
 /-- The routine calls the body with its own arguments and the buffer. -/
 theorem body {w : Port} {chan : Word}
-    (h : Kept p H layout sp g depth I start s.mem (armed sp chan b tx w.tab w.digest link) 0 s.mem)
+    (h : Kept p H layout sp g depth I start s.mem (armed sp chan b tx w.tab w.sink link) 0 s.mem)
     (code : Linked p I start (here, btcdAMD64TxEncode)) (user : Canonical p) (deep : 8 ≤ depth)
     (run : Runs (here + 264) sp g s) (r2 : s.regs 2 = b) (r11 : s.regs 11 = 8) :
     CheckedArrives p s fun u => Enters btcdAMD64TxEncodeBodyBase (here + 319) sp g s.mem u ∧
@@ -236,7 +236,7 @@ theorem body {w : Port} {chan : Word}
   have text := code.now k.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  go_step text run [known% k 168 8 tx, known% k 176 8 (w.tab), known% k 184 8 (w.digest),
+  go_step text run [known% k 168 8 tx, known% k 176 8 (w.tab), known% k 184 8 (w.sink),
     known% k 196 4 1, r2, r11]
   exact ⟨k.get user 168 8 (by decide), k.get user 176 8 (by decide), k.get user 184 8 (by decide),
     k.get user 192 4 (by decide), k.get user 196 4 (by decide), k.below user deep,
@@ -245,13 +245,13 @@ theorem body {w : Port} {chan : Word}
     ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
 
 /-- The routine keeps the results of the body and runs the deferred function. -/
-theorem settle {chan tab digest : Word} (user : Canonical p)
-    (h : Kept p H layout sp g depth I start s.mem (armed sp chan b tx tab digest link) 0 s.mem)
+theorem settle {chan tab sink : Word} (user : Canonical p)
+    (h : Kept p H layout sp g depth I start s.mem (armed sp chan b tx tab sink link) 0 s.mem)
     (code : Linked p I start (here, btcdAMD64TxEncode)) (deep : 8 ≤ depth)
     (run : Runs (here + 319) sp g s) (ok : s.regs 0 = 0) :
     CheckedArrives p s fun u => ∃ m,
       Kept p H layout sp g depth I start s.mem
-        ((64, 8, 0) :: armed sp chan b tx tab digest link) 0 m ∧
+        ((64, 8, 0) :: armed sp chan b tx tab sink link) 0 m ∧
       Enters btcdAMD64TxEncodeDeferBase (here + 348) sp g m u ∧ u.regs 2 = sp + word 80 := by
   have ex := code.1
   have k := h
