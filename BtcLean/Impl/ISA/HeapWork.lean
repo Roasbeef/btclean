@@ -135,9 +135,14 @@ theorem HeapWork.own_block (h : HeapWork H S base m mine k) {b : Word × Nat} (m
   have own := Heap.block_owned old 0 pos
   exact h.fresh b mem _ (hits_offset (h.usable b mem).2) own
 
+/-- A small request needs one more unit of the room. -/
+theorem HeapWork.small (h : HeapWork H S base m mine (k + 1)) (le : n ≤ 57344) :
+    HeapWork H S base m mine (k + units n) := by
+  rwa [units_one le]
+
 /-- A request adds its block. -/
-theorem HeapWork.grant (h : HeapWork H S base m mine (k + 1)) (g : H.Grant rs m heap n a)
-    (inside : ∀ r ∈ rs, Part r S) (pos : 0 < n) :
+theorem HeapWork.grant (h : HeapWork H S base m mine (k + units n))
+    (g : H.Grant rs m heap n a) (inside : ∀ r ∈ rs, Part r S) (pos : 0 < n) :
     HeapWork H S base heap ((a, n) :: mine) k := by
   have free x (hit : Hits (a, n) x) : ¬H.taken m x := by
     obtain ⟨i, lt, rfl⟩ := hit.offset

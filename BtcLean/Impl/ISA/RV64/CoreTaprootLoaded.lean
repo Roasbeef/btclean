@@ -127,8 +127,7 @@ theorem outsideTaproot (m : Memory) (encode : Point → Vector UInt8 64)
   obtain ⟨F, lib, raise, functions, cover⟩ := outside_taproot_every m arenaData (by decide)
     (by decide) (by decide) encode pair
   refine ⟨_, F, lib, raise, functions, cover, arenaReserved m, fun k few => ?_⟩
-  change k ≤ (SlotHeap.free m arena m).card
-  rwa [SlotHeap.free_blank]
+  exact SlotHeap.room_blank few
 
 /-- For every P2TR spend there are outside functions that meet their
 contracts, and with them the call returns the judgment. -/

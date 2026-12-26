@@ -49,7 +49,7 @@ theorem arenaData (j : Nat) (lt : j < 2 ^ 26) : Data permissions (arena + word j
   have loc : (arena + word j).toNat = 0x80000000 + j := by
     rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, show arena.toNat = 0x80000000 from rfl]
     omega
-  refine ⟨by omega, ?_, .inr ?_⟩
+  refine ⟨by omega, .inl ?_, .inr (.inl ?_)⟩
   · change (arena + word j).toNat < 0x90000000
     omega
   omega
@@ -90,10 +90,8 @@ theorem served_pubKey (flags : Script.Flags) (limits : Spend.TxLimits tx.body)
   obtain ⟨lib, heap, sha, secp⟩ := CheckSig.slotLibrary_covers (p := permissions)
     (encode := encode) (pair := pair) (blank := u.mem) (arena := arena) arenaData (by decide)
     (by decide) (by decide)
-  have room : (slotHeap (Data permissions) u.mem arena arenaData).room u.mem 21 := by
-    change 21 ≤ (SlotHeap.free u.mem arena u.mem).card
-    rw [SlotHeap.free_blank]
-    decide
+  have room : (slotHeap (Data permissions) u.mem arena arenaData).room u.mem 21 :=
+    SlotHeap.room_blank (by decide)
   exact ⟨p, capacity, next, t, s, c, z, u, lib, run,
     run.served limits selected seq lock amount heap sha secp faithful
       (arenaReserved u.mem) room, back⟩

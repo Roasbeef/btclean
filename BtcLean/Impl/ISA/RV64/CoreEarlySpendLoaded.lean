@@ -83,8 +83,8 @@ theorem exists_beforeTaproot (spent : LoadedInput coins i tx input coin)
     (by decide) pointBytes pairBytes
   refine ⟨_, F, lib, raise, functions, served_beforeTaproot_every functions raise
     faithful_example (arenaReserved _) ?_ spent needs early few⟩
-  change _ ≤ (SlotHeap.free start arena start).card
-  rw [SlotHeap.free_blank, show SlotHeap.slots 41 = 2 ^ 25 from rfl]
+  refine SlotHeap.room_blank ?_
+  rw [show SlotHeap.slots 42 = 2 ^ 25 from rfl]
   have := spent.small
   have := spent.short
   have : CoreWitness.scriptLength (tx.inputWitness i) ≤ 32736 := by

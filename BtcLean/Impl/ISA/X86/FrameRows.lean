@@ -193,6 +193,25 @@ theorem RowCopy.call (h : RowCopy H S base start A sp rest mine k m vals new row
     RowCopy H S base start A sp rest mine k u.mem vals new rows done extra :=
   h.frame fixed few (callChanges call) fixed.link (h.state.call fixed above call).cells
 
+/-- The block of the next vector is requested. A large request uses up several
+units of the room. -/
+theorem RowCopy.createLarge
+    (h : RowCopy H S base start A sp rest mine (k + units n) m vals new rows done [])
+    (fixed : FrameFixed p H lib S base fs A sp rest) (above : Clearance A vals)
+    (few : rows.length ≤ 2304) (call : Calling sp fs g m (HeapService.new).base back u)
+    (df : u.directionFlag = false) (user : back.toNat < 2 ^ 47) (count : u.regs 7 = word n)
+    (pos : 0 < n) (limit : n ≤ largeLimit)
+    (next : ∀ v, CallSite sp fs g back v → v.regs 0 ≠ 0 →
+      RowCopy H S base start A sp rest mine k v.mem vals new rows done [(v.regs 0, n)] →
+      Served p lib post v) : Served p lib post u := by
+  have h1 := h.call fixed above few call
+  refine h1.state.createLarge fixed above call df user count pos limit
+    fun v site some keep state => ?_
+  refine next v site some ⟨state.perm ?_, h1.kept (rs := []) (os := callSlots) fixed (by simp)
+    few keep (by simp) fixed.calls, h.same⟩
+  simpa [copyBlocks] using (List.perm_append_singleton (v.regs 0, n)
+    ((new, 24 * rows.length) :: rowBlocks done)).symm
+
 /-- The block of the next vector is requested. -/
 theorem RowCopy.create
     (h : RowCopy H S base start A sp rest mine (k + 1) m vals new rows done [])
@@ -202,13 +221,9 @@ theorem RowCopy.create
     (pos : 0 < n) (limit : n ≤ heapLimit)
     (next : ∀ v, CallSite sp fs g back v → v.regs 0 ≠ 0 →
       RowCopy H S base start A sp rest mine k v.mem vals new rows done [(v.regs 0, n)] →
-      Served p lib post v) : Served p lib post u := by
-  have h1 := h.call fixed above few call
-  refine h1.state.create fixed above call df user count pos limit fun v site some keep state => ?_
-  refine next v site some ⟨state.perm ?_, h1.kept (rs := []) (os := callSlots) fixed (by simp)
-    few keep (by simp) fixed.calls, h.same⟩
-  simpa [copyBlocks] using (List.perm_append_singleton (v.regs 0, n)
-    ((new, 24 * rows.length) :: rowBlocks done)).symm
+      Served p lib post v) : Served p lib post u :=
+  RowCopy.createLarge (by rw [units_one limit]; exact h) fixed above few call df user count pos
+    (limit.trans (by decide)) next
 
 /-- The bytes of the next vector are copied. -/
 theorem RowCopy.move (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)

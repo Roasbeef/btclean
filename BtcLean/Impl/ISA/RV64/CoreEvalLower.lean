@@ -70,18 +70,19 @@ structure Callee (S : Word × Nat) (E : EvalCall) (inner c : Word) (d : Nat) : P
 theorem Callee.low {inner c : Word} {d : Nat} (h : Callee S E inner c d) :
     Part (callRange inner) S := h.frame.slot _ _ (by simp)
 
-/-- A request from such a function. -/
-theorem Stage.askBelow {inner c : Word} {d : Nat} (callee : Callee S E inner c d)
+/-- A request from such a function. A large request uses up several units of
+the room. -/
+theorem Stage.askBelowLarge {inner c : Word} {d : Nat} (callee : Callee S E inner c d)
     (fixed : EvalFixed p H lib S base start cell E)
-    (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows temp)
+    (h : Stage H S base start E mine (k + units j) u.mem n old room last out cap rows temp)
     (call : Calling inner g m (HeapService.new).base back u)
-    (even : back.toNat % 2 = 0) (count : u.regs 10 = word j) (pos : 0 < j) (limit : j ≤ heapLimit)
+    (even : back.toNat % 2 = 0) (count : u.regs 10 = word j) (pos : 0 < j) (limit : j ≤ largeLimit)
     (next : ∀ v, CallSite inner g back v →
       H.Grant [callRange inner] u.mem v.mem j (v.regs 10) →
       Stage H S base start E mine k v.mem n old room last out cap rows ((v.regs 10, j) :: temp) →
       Served p lib post v) : Served p lib post u := by
   obtain ⟨news, trail, own⟩ := h.trail
-  refine createGranted fixed.ses callee.frame (by simp) call even h.work trail
+  refine createGrantedLarge fixed.ses callee.frame (by simp) call even h.work trail
     ⟨E.range, List.mem_cons_self, callee.range ▸ E.slot _ _ callee.fit⟩ count pos limit
     fun v site effect work trail => next v site effect ?_
   have keep := effect.keeps
@@ -102,6 +103,19 @@ theorem Stage.askBelow {inner c : Word} {d : Nat} (callee : Callee S E inner c d
     · exact .inr (own b (.inr (.inl mem)))
     · exact .inl mem
     · exact .inr (own b (.inr (.inr mem)))
+
+/-- A request from such a function. -/
+theorem Stage.askBelow {inner c : Word} {d : Nat} (callee : Callee S E inner c d)
+    (fixed : EvalFixed p H lib S base start cell E)
+    (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows temp)
+    (call : Calling inner g m (HeapService.new).base back u)
+    (even : back.toNat % 2 = 0) (count : u.regs 10 = word j) (pos : 0 < j) (limit : j ≤ heapLimit)
+    (next : ∀ v, CallSite inner g back v →
+      H.Grant [callRange inner] u.mem v.mem j (v.regs 10) →
+      Stage H S base start E mine k v.mem n old room last out cap rows ((v.regs 10, j) :: temp) →
+      Served p lib post v) : Served p lib post u :=
+  Stage.askBelowLarge callee fixed (by rw [units_one limit]; exact h) call even count pos
+    (limit.trans (by decide)) next
 
 /-- memmove from such a function fills a new block. -/
 theorem Stage.copyBelow {inner c : Word} {d : Nat} (callee : Callee S E inner c d)
@@ -127,6 +141,26 @@ theorem Stage.copyBelow {inner c : Word} {d : Nat} (callee : Callee S E inner c 
         (by simpa only [callee.range, spots, List.map_cons, List.map_nil] using keep)
         (List.forall_mem_singleton.mpr callee.state) (List.forall_mem_singleton.mpr callee.fit))
 
+/-- A request while the frame of the handler holds vectors. A large request
+uses up several units of the room. -/
+theorem Loaded.askBelowLarge {inner c : Word} {d : Nat} {vs : List Spare}
+    (callee : Callee S E inner c d) (fixed : EvalFixed p H lib S base start cell E)
+    (h : Loaded H S base start E mine (k + units j) u.mem n old room last out cap rows vs temp)
+    (call : Calling inner g m (HeapService.new).base back u)
+    (even : back.toNat % 2 = 0) (count : u.regs 10 = word j) (pos : 0 < j) (limit : j ≤ largeLimit)
+    (next : ∀ v, CallSite inner g back v → v.regs 10 ≠ 0 →
+      H.Keeps [callRange inner] u.mem v.mem →
+      Loaded H S base start E mine k v.mem n old room last out cap rows vs
+        ((v.regs 10, j) :: temp) → Served p lib post v) : Served p lib post u := by
+  refine h.stage.askBelowLarge callee fixed call even count pos limit fun v site effect stage =>
+    next v site effect.nonzero effect.keeps (h.step (os := [(c, 4096)]) fixed stage ?_ rfl
+      (List.forall_mem_singleton.mpr fun z own => ?_) (List.forall_mem_singleton.mpr callee.fit))
+  · have keep := effect.keeps
+    rw [callee.range] at keep
+    exact keep
+  · obtain ⟨v, own', rfl⟩ := List.mem_map.mp own
+    exact callee.spare _ (h.slots v own')
+
 /-- A request while the frame of the handler holds vectors. -/
 theorem Loaded.askBelow {inner c : Word} {d : Nat} {vs : List Spare}
     (callee : Callee S E inner c d) (fixed : EvalFixed p H lib S base start cell E)
@@ -136,15 +170,9 @@ theorem Loaded.askBelow {inner c : Word} {d : Nat} {vs : List Spare}
     (next : ∀ v, CallSite inner g back v → v.regs 10 ≠ 0 →
       H.Keeps [callRange inner] u.mem v.mem →
       Loaded H S base start E mine k v.mem n old room last out cap rows vs
-        ((v.regs 10, j) :: temp) → Served p lib post v) : Served p lib post u := by
-  refine h.stage.askBelow callee fixed call even count pos limit fun v site effect stage =>
-    next v site effect.nonzero effect.keeps (h.step (os := [(c, 4096)]) fixed stage ?_ rfl
-      (List.forall_mem_singleton.mpr fun z own => ?_) (List.forall_mem_singleton.mpr callee.fit))
-  · have keep := effect.keeps
-    rw [callee.range] at keep
-    exact keep
-  · obtain ⟨v, own', rfl⟩ := List.mem_map.mp own
-    exact callee.spare _ (h.slots v own')
+        ((v.regs 10, j) :: temp) → Served p lib post v) : Served p lib post u :=
+  Loaded.askBelowLarge callee fixed (by rw [units_one limit]; exact h) call even count pos
+    (limit.trans (by decide)) next
 
 /-- The copy of the contents to a new block. -/
 theorem Loaded.moveBelow {inner c : Word} {d : Nat} {vs : List Spare}
@@ -177,6 +205,18 @@ theorem lower_callee (fixed : EvalFixed p H lib S base start cell E) :
     Callee S E (lowerSp E) 18446744073709547408#64 112 :=
   ⟨lower_frame fixed, lower_range, by decide, by decide, by decide⟩
 
+/-- A request from the push function. A large request uses up several units of
+the room. -/
+theorem Stage.askLowerLarge (fixed : EvalFixed p H lib S base start cell E)
+    (h : Stage H S base start E mine (k + units j) u.mem n old room last out cap rows temp)
+    (call : Calling (lowerSp E) g m (HeapService.new).base back u)
+    (even : back.toNat % 2 = 0) (count : u.regs 10 = word j) (pos : 0 < j) (limit : j ≤ largeLimit)
+    (next : ∀ v, CallSite (lowerSp E) g back v →
+      H.Grant [callRange (lowerSp E)] u.mem v.mem j (v.regs 10) →
+      Stage H S base start E mine k v.mem n old room last out cap rows ((v.regs 10, j) :: temp) →
+      Served p lib post v) : Served p lib post u :=
+  h.askBelowLarge (lower_callee fixed) fixed call even count pos limit next
+
 /-- A request from the push function. -/
 theorem Stage.askLower (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows temp)
@@ -186,7 +226,8 @@ theorem Stage.askLower (fixed : EvalFixed p H lib S base start cell E)
       H.Grant [callRange (lowerSp E)] u.mem v.mem j (v.regs 10) →
       Stage H S base start E mine k v.mem n old room last out cap rows ((v.regs 10, j) :: temp) →
       Served p lib post v) : Served p lib post u :=
-  h.askBelow (lower_callee fixed) fixed call even count pos limit next
+  Stage.askLowerLarge fixed (by rw [units_one limit]; exact h) call even count pos
+    (limit.trans (by decide)) next
 
 /-- memmove from the push function fills a new block. -/
 theorem Stage.copyLower (fixed : EvalFixed p H lib S base start cell E)

@@ -54,7 +54,7 @@ private theorem valuesAt (h : ShaCall sig hash signature key array ptr address f
   have fixed : Span (fun x => ¬permissions.writable x) a code.size := by
     apply interval (by omega)
     intro x lo hi
-    simp only [permissions]
+    simp only [permissions, InArena, arenaStart, arenaSize]
     omega
   obtain ⟨_, _, _, _, _, _, _, copy, run, _, req, _, _, mem, _, ready, _⟩ := h.prior
   obtain ⟨_, lock, _, entry, _, kept, _⟩ := copy

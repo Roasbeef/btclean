@@ -93,12 +93,13 @@ private theorem below_range : callRange (E.sp + 18446744073709551520#64) =
     (E.sp + 18446744073709547416#64, 4096) := by
   simp only [callRange, BitVec.add_assoc, BitVec.reduceAdd]
 
-/-- A request adds a block without an owner. -/
-theorem Loaded.createBelow (fixed : EvalFixed p H lib S base start fs E)
-    (h : Loaded H S base start E mine (k + 1) u.mem n old room last out cap rows vs more)
+/-- A request adds a block without an owner. A large request uses up several
+units of the room. -/
+theorem Loaded.createBelowLarge (fixed : EvalFixed p H lib S base start fs E)
+    (h : Loaded H S base start E mine (k + units j) u.mem n old room last out cap rows vs more)
     (call : Calling (E.sp + 18446744073709551520#64) fs g m (HeapService.new).base back u)
     (df : u.directionFlag = false) (user : back.toNat < 2 ^ 47) (count : u.regs 7 = word j)
-    (pos : 0 < j) (limit : j ≤ heapLimit)
+    (pos : 0 < j) (limit : j ≤ largeLimit)
     (next : ∀ v, CallSite (E.sp + 18446744073709551520#64) fs g back v → v.regs 0 ≠ 0 →
       H.Keeps [(E.sp + 18446744073709547416#64, 4096)] u.mem v.mem →
       Loaded H S base start E mine k v.mem n old room last out cap rows vs
@@ -106,8 +107,8 @@ theorem Loaded.createBelow (fixed : EvalFixed p H lib S base start fs E)
   obtain ⟨news, trail, own⟩ := h.stage.trail
   have scratch : ∃ r ∈ E.ranges, Part (callRange (E.sp + 18446744073709551520#64)) r :=
     ⟨E.range, List.mem_cons_self, below_range (E := E) ▸ E.slot _ _ (by decide)⟩
-  refine createBlock fixed.ses (below_frame fixed) (by decide) (by decide) call df user h.stage.work
-    trail scratch count pos limit fun v site some keep work trail => ?_
+  refine createBlockLarge fixed.ses (below_frame fixed) (by decide) (by decide) call df user
+    h.stage.work trail scratch count pos limit fun v site some keep work trail => ?_
   rw [below_range] at keep
   have wide : H.Keeps (spots E.sp lowSlots) u.mem v.mem := keep.parts
     (List.forall_mem_singleton.mpr ⟨_, List.mem_cons_self, .head (by decide)⟩)
@@ -130,6 +131,19 @@ theorem Loaded.createBelow (fixed : EvalFixed p H lib S base start fs E)
     · exact .inr (own b (.inr (.inl mem)))
     · exact .inl mem
     · exact .inr (own b (.inr (.inr mem)))
+
+/-- A request adds a block without an owner. -/
+theorem Loaded.createBelow (fixed : EvalFixed p H lib S base start fs E)
+    (h : Loaded H S base start E mine (k + 1) u.mem n old room last out cap rows vs more)
+    (call : Calling (E.sp + 18446744073709551520#64) fs g m (HeapService.new).base back u)
+    (df : u.directionFlag = false) (user : back.toNat < 2 ^ 47) (count : u.regs 7 = word j)
+    (pos : 0 < j) (limit : j ≤ heapLimit)
+    (next : ∀ v, CallSite (E.sp + 18446744073709551520#64) fs g back v → v.regs 0 ≠ 0 →
+      H.Keeps [(E.sp + 18446744073709547416#64, 4096)] u.mem v.mem →
+      Loaded H S base start E mine k v.mem n old room last out cap rows vs
+        ((v.regs 0, j) :: more) → Served p lib post v) : Served p lib post u :=
+  Loaded.createBelowLarge fixed (by rw [units_one limit]; exact h) call df user count pos
+    (limit.trans (by decide)) next
 
 /-- memmove fills such a block. -/
 theorem Loaded.copyBelow (fixed : EvalFixed p H lib S base start fs E)
