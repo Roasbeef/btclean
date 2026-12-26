@@ -174,7 +174,7 @@ The rung 2 theorems are `newEngine_execute_any` and
 `newEngine_execute_any_scriptCheck` in
 [`Engine/Loop/ExecWitnessTop.lean`](Verification/Btcd/Txscript/Engine/Loop/ExecWitnessTop.lean).
 They are checked by `lake build GoProof`, with an axiom audit that admits only
-Lean's three standard axioms and the `bv_decide` certificates of the codecs.
+Lean's three standard axioms and `bv_decide` certificates.
 
 What they assume, in short (the full list, hypothesis by hypothesis, is in
 [The Go-source statement](Verification/Btcd/README.md#the-go-source-statement)):
