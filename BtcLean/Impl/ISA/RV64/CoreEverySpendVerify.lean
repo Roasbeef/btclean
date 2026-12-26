@@ -64,7 +64,8 @@ theorem verifyTaproot (services : Services p H lib S base encode pair)
       have runs : CoreTaproot.Runs p H lib S base R.cell program (X86.Eval.Consensus.argument flags)
           P.this R.witness (tapscriptNeed 402 32768 + rows.length)
           (Script.verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) :=
-        fun {_ _ _ _ _} => CoreTaproot.runs_taproot services.sha tap.order tap.cover services.faithful
+        fun {_ _ _ _ _} => CoreTaproot.runs_taproot services.sha tap.order tap.cover
+        services.faithful
          tap.spend tap.tools tap.linked witness.input size
         (CoreTaproot.leafRuns_every services tap.cover tap.spend (tap.same ▸ spend.timelock)
           (witness.items ▸ leaf))
