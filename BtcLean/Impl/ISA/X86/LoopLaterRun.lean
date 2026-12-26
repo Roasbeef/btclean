@@ -50,7 +50,7 @@ theorem later_leaves {ctx : Script.Context} {pk : List UInt8}
 program of a later version. The witness is arbitrary. -/
 theorem execute_later_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (two : pl.count = 2) (tap : pl.tap = 0)
+    (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003)
     (P : ProgramPrices p H flags ctx pl S base need f 0 False)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F) (none : (S 0).1 = [])
     (found : witnessProgram? (S 1).1 = some (n, program))
@@ -76,7 +76,7 @@ theorem execute_later_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib 
     · exact later_parses found U.1
   obtain ⟨c, copy⟩ := copy_bound H
   have N := program_turns (hashed := False) (flags := flags) (ctx := ctx) (F := F) (mark := 0) r two
-    tap deep parsed
+    tap rows deep parsed
   have Q := exit_needs (hashed := False) (mark := 0) (F := F) (script := (S 1).1)
     (pl' := { pl with index := 1 }) r calls P more copy rfl (.inl ⟨rfl, two, rfl⟩)
   have first := h.ready
@@ -109,7 +109,7 @@ spends the coin `coin`. The witness is arbitrary. -/
 theorem execute_later_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : TxIn} {coin : Coin}
     (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (two : pl.count = 2) (tap : pl.tap = 0)
+    (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003)
     (P : ProgramPrices p H flags ⟨coins.map Coin.output, k, tx⟩ pl S base need f 0 False)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -126,7 +126,7 @@ theorem execute_later_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : T
     Served p lib (Returned (programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
       (need + 248) 0 False) w link (scriptCheck flags coins k tx = true) s) s := by
   rw [propext (scriptCheck_iff ordered selected spent left right)]
-  exact execute_later_spend r calls wires sums two tap P more none found U active fresh top rich A h
-    (tx.inputWitness k)
+  exact execute_later_spend r calls wires sums two tap rows P more none found U active fresh top
+    rich A h (tx.inputWitness k)
 
 end BtcLean.Impl.ISA.X86.Loop

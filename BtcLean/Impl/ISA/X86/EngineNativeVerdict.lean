@@ -117,23 +117,24 @@ theorem EngineBase.native_runs
     have size : pk.length = program.length + 2 := congrArg List.length shape
     omega
   have A := h.program_given (spare := spare) (ra := ra) (cap := r 1 + -2)
-    (j := (programJob p H flags ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩
-      (given [] pk at_.script at_.cap r) F (need + 248)).script
+    (j := (programJob p H flags ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0,
+      1003⟩ (given [] pk at_.script at_.cap r) F (need + 248)).script
         (given [] pk at_.script at_.cap r) 1) w long small ret arrival wide text read
     ⟨away, by omega⟩ ⟨rfl, rfl⟩ ⟨rfl, rfl, rfl⟩
     (program_headless (H := H) (flags := flags) (fee := F) (need := need + 248))
   have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
     (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given [] pk at_.script at_.cap r) (headless vm J) heap)
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given [] pk at_.script at_.cap r) (headless vm J)
+        heap)
     found ret arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
     g.deep
     (by have := h.short.2; have := Nat.mul_le_mul_right F this; omega)
     (h.witness_facts g.image more w (fun _ => hashes) ret arrival wide
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ rfl rfl rfl)
     (steady := fun _ _ _ _ h same => h.thin same)
   refine (execute_native_accepts (base := base) (F := F) (need := need) (c := c)
-    (S := given [] pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
-    (w := opening a r vm pair J spare) g.runtime more.calls more.wires more.sums rfl rfl ?_
+    (S := given [] pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
+    (w := opening a r vm pair J spare) g.runtime more.calls more.wires more.sums rfl rfl rfl ?_
     g.more copy ordered selected spent left.symm right.symm w.same rfl found active ⟨rfl, rfl⟩
     h.area.2 rich A ready).mono fun t done => h.judged done.run done.verdict
   refine fun version pl' script _ at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl

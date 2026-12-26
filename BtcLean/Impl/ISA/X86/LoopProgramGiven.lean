@@ -52,14 +52,14 @@ theorem _root_.BtcLean.Impl.ISA.Loop.ProgramAt.given
 theorem ProgramGiven.went (A : ProgramGiven j lib w i prog program wit items room cap f copy m)
     (h : Ready (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
     ProgramGiven j lib w' i prog program wit items room cap f copy heap :=
-  ⟨A.held.went h went, A.small, fun many => (A.deep many).went h went⟩
+  ⟨A.held.went h.toPrimed went, A.small, fun many => (A.deep many).went h went⟩
 
 /-- They survive stores to the unused part of the stack. -/
 theorem ProgramGiven.off (A : ProgramGiven j lib w i prog program wit items room 2 f copy m)
     (two : j.pl.count = 2) (h : Ready (j.under need) w m)
     (away : ∀ x, w.a.Off x → heap x = m x) :
     ProgramGiven j lib w i prog program wit items room 2 f copy heap :=
-  ⟨A.held.off two h away, A.small, fun many => { A.deep many with
+  ⟨A.held.off two h.toPrimed away, A.small, fun many => { A.deep many with
     input := (A.deep many).input.steady fun x mem =>
       ⟨mem, away x (h.frame.off x mem.1)⟩ }⟩
 

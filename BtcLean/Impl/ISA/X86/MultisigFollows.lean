@@ -54,12 +54,16 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
   have base1 := visit_base given ecdsa bare
   have size := stock.few
   rw [← Call.full_length (c := entryCall j v m)] at size
-  have small : rest.length < 1003 := by dsimp only at size; omega
-  have rows := given.holds.owned (j.pl.main, 24 * 1003) (List.mem_of_getElem? (i := 5) rfl)
+  have small : rest.length < j.pl.rows := by
+    have := ((entryCall j v m).full total need dummy ks sg rest).items_length
+    dsimp only at size this
+    omega
+  have bound : j.pl.rows < 2 ^ 31 := engine.short
+  have rows := given.holds.owned (j.pl.main, 24 * j.pl.rows) (List.mem_of_getElem? (i := 5) rfl)
   have clear {b : Word} {n : Nat} (own : Span v.I b n) :
       DisjointRead (StackPush.slot j.pl.main rest.length) 24 b n :=
     ((Apart.of_reads (r := (b, n)) (fun i lt => rows.apart _ (own.2 i lt) :
-      DisjointRead j.pl.main (24 * 1003) b n)).mono (Handler.slot_part small)).reads
+      DisjointRead j.pl.main (24 * j.pl.rows) b n)).mono (Handler.slot_part small bound)).reads
   exact {
     engine := base1.engine
     fixed := base1.fixed
@@ -89,7 +93,7 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl | rfl
       · exact ((Apart.of_reads (r := (j.pl.vm, 440)) given.holds.rows_engine).mono
-          (Handler.slot_part small)).reads
+          (Handler.slot_part small bound)).reads
       · exact clear (known.image.opcode (btcdAMD64OpCheckMultiSigBase, btcdAMD64OpCheckMultiSig)
           (by simp [texts])).2.1
       · exact clear (known.image.opcodes.barrier.mono fun _ s => s.2)
@@ -99,7 +103,7 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
     counts := ⟨by rw [List.length_reverse]; exact counts.1, by
       rw [List.length_reverse, List.length_reverse]; exact counts.2⟩
     ops := by rw [List.length_reverse]; exact ops
-    height := size }
+    height := ⟨size, bound⟩ }
 
 /-- A refusal is an error of the rule. -/
 theorem visit_refused (stack : s.regs 4 = v.a.sp)
@@ -152,7 +156,7 @@ theorem checkMultiSig_follows
   have area : 592 ≤ j.need := by omega
   have top : v.a.sp - word 592 + word 592 = v.a.sp := BitVec.sub_add_cancel _ _
   have run : Runs here (v.a.sp - word 592 + word 592) v.g s := top.symm ▸ entered.run
-  have stock := visit_stock given area o.stack o.few
+  have stock := visit_stock given area o.stack ((Nat.le_add_right _ _).trans o.few)
   have entry := visit_entry given area stack thread o.enter o.stack
   have base1 := visit_base given needs.ecdsa (name ▸ bare)
   have linked := needs_linked (depth := j.need - 592) large.calls large.image (by omega)

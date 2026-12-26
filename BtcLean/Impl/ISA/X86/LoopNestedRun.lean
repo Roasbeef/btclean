@@ -41,7 +41,8 @@ def nestedBudget (H : GoHeap) (F c : Nat) : Nat :=
 inside P2SH. -/
 theorem execute_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (two : pl.count = 2) (tap : pl.tap = 0) (P : ProgramPrices p H flags ctx pl S base need f 1)
+    (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003) (P : ProgramPrices p H flags ctx
+      pl S base need f 1)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) (push : (S 0).1 = pushEncoding redeem)
     (lock : isPayToScriptHash (S 1).1 = true) (found : witnessProgram? redeem = some (0, program))
@@ -75,7 +76,7 @@ theorem execute_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib
     · exact Spend.parses_of_scriptHash lock
   have N := redeem_needs (extra := (programJob p H flags ctx pl S F (need + 248) 1).extra)
     (steady := (programJob p H flags ctx pl S F (need + 248) 1).steady)
-    (fun _ _ h => ⟨h.whole.inputs, h.whole.image⟩) r calls.scripts user two tap lined
+    (fun _ _ h => ⟨h.whole.inputs, h.whole.image⟩) r calls.scripts user two tap rows lined
     (fun pl' script => P .base pl' script nofun) more copy parsed size lock
   have E := program_ends (i := i) (room := room) (prog := prog) (wit := wit) (items := items) N
     (fun _ _ _ _ => program_needs r calls wires sums user P trivial more copy rfl
@@ -101,7 +102,7 @@ spends the coin `coin`. -/
 theorem execute_nested_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : TxIn} {coin : Coin}
     (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (two : pl.count = 2) (tap : pl.tap = 0)
+    (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003)
     (P : ProgramPrices p H flags ⟨coins.map Coin.output, k, tx⟩ pl S base need f 1)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
@@ -120,7 +121,7 @@ theorem execute_nested_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : 
       (need + 248) 1).script S 0) w link s) :
     Served p lib (Returned (programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
       (need + 248) 1) w link (scriptCheck flags coins k tx = true) s) s := by
-  have done := execute_nested_spend r calls wires sums two tap P more copy push lock found p2sh
+  have done := execute_nested_spend r calls wires sums two tap rows P more copy push lock found p2sh
     active fresh top rich A h
   have same : scriptCheck flags coins k tx = true ↔
       verifyScript flags ⟨coins.map Coin.output, k, tx⟩ (S 0).1 (S 1).1

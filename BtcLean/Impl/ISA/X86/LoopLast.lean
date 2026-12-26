@@ -60,9 +60,9 @@ theorem last_runs (N : StepNeeds j lib d) (T : TurnCode j lib e)
   obtain ⟨run1, self, keeps, hold, ready1, pos1, cost, went⟩ := there
   obtain ⟨sameA, sameG, sameS⟩ := went.same
   have program : readLE t.mem (j.pl.vm + 392) 8 = readLE s.mem (j.pl.vm + 392) 8 :=
-    went.rest_read ready (o := 384) (k := 48) 392 8 (by simp [restWords, word]) (by decide)
+    went.rest_read ready.toPrimed (o := 384) (k := 48) 392 8 (by simp [restWords, word]) (by decide)
   have first := (ready.stretch (loop_stretch went.spent)).1
-  have fields := went.rest ready (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
+  have fields := went.rest ready.toPrimed (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
   rw [← sameA] at top run1 keeps hold
   rw [← sameG] at run1
   have enough : _ + w1.spare ≤ j.H.room t.mem := ready1.enough

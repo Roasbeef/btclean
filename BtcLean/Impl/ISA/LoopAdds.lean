@@ -33,6 +33,14 @@ def Roomy (pl : Place) (st : ExecState) (op : UInt8) : Prop :=
   st.stack.length + st.altStack.length + adds op ≤ pl.rows ∧
     (st.stack = [] ∨ st.altStack.length < 1000)
 
+/-- A push of data, of -1 or of a number up to 16 needs one row. -/
+theorem adds_push {op : UInt8} (low : op.toNat ≤ 96) (used : op ≠ 0x50) : adds op = 1 :=
+  ite_eq_left ⟨low, used⟩
+
+/-- A data push needs one row. -/
+theorem adds_data {op : UInt8} (small : op.toNat ≤ 78) : adds op = 1 :=
+  adds_push (by omega) (by rintro rfl; revert small; decide)
+
 /-- An opcode needs at most three rows. -/
 theorem adds_le (op : UInt8) : adds op ≤ 3 := by
   unfold adds

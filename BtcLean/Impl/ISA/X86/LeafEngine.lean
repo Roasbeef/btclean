@@ -119,7 +119,7 @@ theorem LeafSupplies.spends
     rw [done.top, h.top]
     bv_omega
   refine ⟨vm, pair, main, alt, q, s, ret, ?_⟩
-  let pl : Place := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩
+  let pl : Place := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩
   let S : Scripts := NewEngine.given [] (versionOneScript key) at_.script at_.cap r
   let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
   let annex := annex? (items.map Item.bytes).reverse
@@ -171,7 +171,7 @@ theorem LeafSupplies.spends
           omega⟩ } }
   have run := execute_leaf_spend (base := base) (F := F) (need := need) (link := ra) (pl := pl)
     (S := S) (ctx := ctx) (items := items) (flags := flags) (call := call) g.runtime g.grows
-    g.zero rfl rfl
+    g.zero rfl rfl rfl
     (fun obj new text size => g.leafPrice _ rfl rfl (fun J heap h => h.1.inputs.spend.body.symm) rfl
       le_rfl le_rfl)
     (g.price _ rfl rfl (fun J heap h => h.inputs.spend.body.symm) h.short.2 le_rfl le_rfl)

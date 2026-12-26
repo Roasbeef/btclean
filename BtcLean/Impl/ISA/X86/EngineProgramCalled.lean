@@ -124,8 +124,8 @@ theorem EngineBase.program_called {extra : (Word → Prop) → Memory → Prop}
     (checker : SignatureChecker)
     (deep : need + 256 ≤ a.depth) (rich : pk.length * fee + spare ≤ H.room s.mem)
     (facts : extra (taken vm pair J) s.mem) :
-    Called ⟨p, H, ⟨flags, .base, checker, pk⟩, ⟨vm, main, alt, pair, 2, 1, r 0, (r 1).toNat, 0⟩,
-      extra, steady, fee, need⟩ (opening a r vm pair J spare) ra (invoke s ra) :=
+    Called ⟨p, H, ⟨flags, .base, checker, pk⟩, ⟨vm, main, alt, pair, 2, 1, r 0, (r 1).toNat, 0,
+      1003⟩, extra, steady, fee, need⟩ (opening a r vm pair J spare) ra (invoke s ra) :=
   h.called (k := 1) ret arrival wide checker rfl deep rich facts (.inr (program_bare found))
 
 end BtcLean.Impl.ISA.X86.NewEngine

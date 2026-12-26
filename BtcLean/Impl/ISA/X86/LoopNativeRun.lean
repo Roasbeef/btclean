@@ -32,7 +32,8 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Scri
 version-zero witness program. -/
 theorem execute_native_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (two : pl.count = 2) (tap : pl.tap = 0) (P : ProgramPrices p H flags ctx pl S base need f)
+    (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003) (P : ProgramPrices p H flags ctx
+      pl S base need f)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) (none : (S 0).1 = [])
     (found : witnessProgram? (S 1).1 = some (0, program)) (active : flags.witness = true)
@@ -63,7 +64,7 @@ theorem execute_native_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib
         exact Spend.parses_of_run run
   refine (execute_native (j := programJob p H flags ctx pl S F (need + 248)) (d := f.stack)
     (k := f.stack) two (program_steps r wires sums user P more nofun nofun rfl ?_ ⟨?_, ?_⟩)
-    (program_turns r two tap deep parsed)
+    (program_turns r two tap rows deep parsed)
     (program_needs r calls wires sums user P trivial more copy rfl (.inl ⟨rfl, two, rfl⟩))
     (fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts])) found A program_headless fresh
     top rich h).mono fun t done => ⟨done.run, done.verdict.trans ?_, done.spent⟩
@@ -83,7 +84,7 @@ spends the coin `coin`. -/
 theorem execute_native_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : TxIn} {coin : Coin}
     (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (two : pl.count = 2) (tap : pl.tap = 0)
+    (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003)
     (P : ProgramPrices p H flags ⟨coins.map Coin.output, k, tx⟩ pl S base need f)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
@@ -101,8 +102,8 @@ theorem execute_native_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : 
       (need + 248)).script S 1) w link s) :
     Served p lib (Returned (programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
       (need + 248)) w link (scriptCheck flags coins k tx = true) s) s := by
-  have done := execute_native_spend r calls wires sums two tap P more copy none found active fresh
-    top rich A h
+  have done := execute_native_spend r calls wires sums two tap rows P more copy none found active
+    fresh top rich A h
   have same : scriptCheck flags coins k tx = true ↔
       verifyScript flags ⟨coins.map Coin.output, k, tx⟩ (S 0).1 (S 1).1
         (items.map Item.bytes).reverse = .ok () := by

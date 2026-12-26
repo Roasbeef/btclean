@@ -113,11 +113,11 @@ theorem Halted.stage {heap : Memory} (h : Halted j w link ex items m t) (top : 6
     obtain ⟨i, lt, rfl⟩ := hit.offset
     exact away _ (own.off.2 i lt)
   have depth : GoOwned j.p j.H w.a w.I (j.pl.vm + 296) 8 t.mem := old.depth.after spent.grown
-  have rows : GoOwned j.p j.H w.a w.I j.pl.main (24 * 1003) t.mem := old.rows.after spent.grown
+  have rows : GoOwned j.p j.H w.a w.I j.pl.main (24 * j.pl.rows) t.mem := old.rows.after spent.grown
   refine ⟨frame1, same1, grown1, old.rebase frame1 same1 (spent.grown.trans grown1),
     stacked_kept h.held (fun x mem => ⟨mem, away x (frame.off x mem)⟩)
       (read_first (off_ depth) (e.read.field 296 8 (by decide)).1 le_rfl) (off_ rows)
-      (show j.pl.main.toNat + 24 * 1003 ≤ 2 ^ 64 by have := rows.read.1; omega)⟩
+      (show j.pl.main.toNat + 24 * j.pl.rows ≤ 2 ^ 64 by have := rows.read.1; omega)⟩
 
 /-- The check of the final stack, seen from the loop. It changes nothing but the words of the
 loop, so the premises on the engine may use every other byte in use. -/
@@ -132,7 +132,7 @@ theorem Halted.judges {u : State} (h : Halted j w link ex items m t)
     (writes : Changes [(w.a.sp, 8)] t.mem u.mem) :
     Served j.p lib (fun q => Runs (btcdAMD64ExecuteLoopBase + word 56) (w.a.sp + 8) w.g q ∧
       (q.regs 0 = 0 ↔ TopTrue clean (items.map Item.bytes)) ∧
-      GoSpent j.H w.a.sp [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003), (w.a.sp + 8, 16)]
+      GoSpent j.H w.a.sp [(j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows), (w.a.sp + 8, 16)]
         (j.H.charge 24) u.mem q.mem) u := by
   obtain ⟨frame1, same1, grown1, stage, st⟩ := h.stage top writes
   have small := h.few
@@ -223,7 +223,7 @@ theorem Halted.leaves (h : Halted j w link ex items m t) (N : TurnCode j lib d)
     fun q ⟨run2, verdict, spent2⟩ => ?_
   have stage := ready.holds.stage ready.frame
   have depth : GoOwned j.p j.H w.a w.I (j.pl.vm + 296) 8 t.mem := stage.depth.after turn.grown
-  have rows : GoOwned j.p j.H w.a w.I j.pl.main (24 * 1003) t.mem :=
+  have rows : GoOwned j.p j.H w.a w.I j.pl.main (24 * j.pl.rows) t.mem :=
     stage.rows.after turn.grown
   have more : GoSpent j.H w.a.sp (endWords w.a.sp j.pl) (j.H.charge 24) u.mem q.mem := by
     refine ⟨spent2.grown, fun x safe out => spent2.kept x safe fun r mem => ?_⟩

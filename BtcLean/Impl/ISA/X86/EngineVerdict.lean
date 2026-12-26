@@ -171,15 +171,15 @@ theorem EngineCaller.redeems
   refine ⟨vm, pair, main, alt, s, ret, ?_⟩
   have ready := h.called (k := if sig = [] then 1 else 0) (fee := F) (need := need + 248)
     (extra := RedeemInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r))
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given sig pk at_.script at_.cap r))
     (steady := fun _ _ _ _ h same => h.steady same) (spare := spare) ret.done arrival
     (fun _ h => h)
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) rfl g.deep ?_
     ⟨h.facts g.image ret.done arrival (fun _ h => h) _ rfl rfl rfl,
       image.steady (h.carry ret.done fun _ h => h)⟩ (.inl rfl)
   · refine (execute_scriptHash_spend (base := base) (F := F) (need := need) (c := c)
-      (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
-      (w := opening a r vm pair I spare) g.runtime grows rfl rfl ?_ g.more copy ordered selected
+      (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
+      (w := opening a r vm pair I spare) g.runtime grows rfl rfl rfl ?_ g.more copy ordered selected
       spent left right h.short.1 push lock active legacy ⟨rfl, rfl⟩ h.area.2 rich
       ((given_first at_.script at_.cap r).symm ▸ ready) ?_ ?_).mono fun t done => ?_
     · refine fun pl' script at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl le_rfl
@@ -220,14 +220,15 @@ theorem EngineCaller.spends
   refine ⟨vm, pair, main, alt, s, ret, ?_⟩
   have ready := h.called (k := if sig = [] then 1 else 0) (fee := F) (need := need + 248)
     (extra := SpendInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r))
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given sig pk at_.script at_.cap r))
     (steady := fun _ _ _ _ h same => h.steady same) (spare := spare) ret.done arrival
     (fun _ h => h)
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) rfl g.deep ?_
     (h.facts g.image ret.done arrival (fun _ h => h) _ rfl rfl rfl) (.inl rfl)
   · refine (execute_bare_spend (base := base) (F := F) (need := need)
-      (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
-      (w := opening a r vm pair I spare) g.runtime rfl rfl (fun k lt => ?_) g.more (fun k lt => ?_)
+      (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
+      (w := opening a r vm pair I spare) g.runtime rfl rfl rfl (fun k lt => ?_) g.more (fun k lt =>
+        ?_)
       (fun one => some'.resolve_left (not_not_intro one)) h.short ordered selected
       spent left right bare ⟨rfl, rfl⟩ h.area.2 ?_
       ((given_first at_.script at_.cap r).symm ▸ ready) ?_).mono fun t done => ?_

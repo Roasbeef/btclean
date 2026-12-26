@@ -114,7 +114,7 @@ theorem program_ends (N : RedeemNeeds j lib d e k fee c S)
     refine (program_runs (j := j.relist new 3 2 x.ptr x.cap x.bytes)
       (w := w.start (Hits (new, 72)) (rest.map Item.bytes) 0 (programBudget j pay copy))
       (N.redeem new x.ptr x.cap x.bytes more.lined short valid)
-      ⟨⟨T.code, T.loop, T.clear, T.error, T.deep⟩, T.version, T.base⟩ (Q _ _ _ _)
+      ⟨⟨T.code, T.loop, T.clear, T.error, T.deep⟩, T.version, T.base, T.rows⟩ (Q _ _ _ _)
       ⟨⟨kept.1, kept.2.1, spares⟩, small, fun big => ?_⟩ round (List.length_pos_iff.mpr filled)
       top canonical le_rfl).mono fun u L => Over.redeemed (j := j.script S 1)
         (ex := [(j.pl.vm + 288, 24)]) L more.free spent

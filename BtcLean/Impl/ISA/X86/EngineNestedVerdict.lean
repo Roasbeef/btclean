@@ -63,23 +63,23 @@ theorem EngineBase.nested_runs
     (enough : 10000 * F + spare ≤ H.room s.mem) :
     Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   have A := h.nested_at (spare := spare) (ra := ra)
-    (j := (programJob p H flags ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩
-      (given sig pk at_.script at_.cap r) F (need + 248) 1).script
+    (j := (programJob p H flags ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0,
+      1003⟩ (given sig pk at_.script at_.cap r) F (need + 248) 1).script
         (given sig pk at_.script at_.cap r) 0) w long small ret arrival wide only found ⟨rfl, rfl⟩
     ⟨rfl, rfl, rfl⟩ (program_headless (H := H) (flags := flags) (fee := F)
       (need := need + 248) (mark := 1))
   have ready := h.nested_called (fee := F) (need := need + 248) (spare := spare)
     (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r) (headless vm J) heap
-        1) only found ret arrival wide
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given sig pk at_.script at_.cap r) (headless vm J)
+        heap 1) only found ret arrival wide
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
     (by have := h.short.1; have := Nat.mul_le_mul_right F this; omega)
     (h.witness_facts g.image more w (fun _ => hashes) ret arrival wide
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ rfl rfl rfl)
     (steady := fun _ _ _ _ h same => h.thin same)
   refine (execute_nested_accepts (base := base) (F := F) (need := need) (c := c)
-    (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
-    (w := opening a r vm pair J spare) g.runtime more.calls more.wires more.sums rfl rfl ?_
+    (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
+    (w := opening a r vm pair J spare) g.runtime more.calls more.wires more.sums rfl rfl rfl ?_
     g.more copy ordered selected spent left.symm right.symm w.same only lock
     found (h.witness active).1 active ⟨rfl, rfl⟩ h.area.2 rich A ready).mono fun t done =>
       h.judged done.run done.verdict

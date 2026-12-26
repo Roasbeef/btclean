@@ -72,7 +72,7 @@ theorem Given.tap_pushed (given : Given j v m) (tap : j.ctx.sigVersion = .tapscr
   have rows := given.holds.owned _ (cell 5 (r := (j.pl.main, 24 * j.pl.rows)) (by decide) rfl)
   have budget := given.holds.owned _ (cell 9 (r := (j.pl.tap + 60, 4)) (by decide) rfl)
   have top := given.area.2
-  have wide : j.pl.rows < 2 ^ 31 := given.holds.engine.wide.2
+  have wide : j.pl.rows < 2 ^ 31 := given.holds.engine.short
   have clear : Apart (j.pl.tap + 60, 4) (j.pl.main, 24 * j.pl.rows) := by
     have one : (cells j.pl v.conds v.room j.ctx.sigVersion)[9]? = some (j.pl.tap + 60, 4) := by
       rw [tap]

@@ -55,8 +55,8 @@ theorem input_over (N : RedeemNeeds j lib d e k fee c S) (E : Ending j lib S ex 
   obtain ⟨sameA, sameG, sameS⟩ := went.same
   have facts1 := E.went facts ready went
   have limit1 : readLE t.mem (j.pl.vm + 144) 8 = 2 :=
-    (went.rest_read ready (o := 128) (k := 32) 144 8 (by simp [restWords, word]) (by decide)).trans
-      limit
+    (went.rest_read ready.toPrimed (o := 128) (k := 32) 144 8 (by simp [restWords, word]) (by
+      decide)).trans limit
   have small : w1.st.stack.length ≤ 1000 := le_trans (Nat.le_add_right _ _) ready1.small
   have copy := N.copy _ small
   rw [← sameA] at top run1 keeps hold
@@ -84,7 +84,7 @@ theorem input_over (N : RedeemNeeds j lib d e k fee c S) (E : Ending j lib S ex 
     ⟨rfl, by rw [← eq]; rfl⟩ le_rfl round facts2 (by rwa [← eq]) limit2 fun _ => saved).mono
     fun v L => ?_
   refine Over.back (Over.placed (j := j.script S 0) (w1 := w1) (L.congr ?_)
-    ⟨rfl, rfl, rfl, rfl, rfl⟩ ⟨rfl, rfl, rfl, rfl⟩ (turn_spent (advance_turn spent))) went
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ ⟨rfl, rfl, rfl, rfl⟩ (turn_spent (advance_turn spent))) went
   rw [← eq]
   exact Iff.rfl
 
