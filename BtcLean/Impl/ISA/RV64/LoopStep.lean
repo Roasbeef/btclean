@@ -297,7 +297,7 @@ theorem step_opcode (N : StepNeeds j lib) (h : Primed (j.under 256) w m)
   dsimp only at pc1 sp1 g1 yes keeps first done slice
   subst pc1
   obtain ⟨there, token⟩ := h.fetch (k := 256) rfl (by decide) lt read first done slice .refl
-    roomy
+  replace there : Fetched j (w.fetched j 256 t) mid := ⟨there, roomy⟩
   have code1 := N.code _ _ there.extra
   have e1 : Engine j.p w.I j.ctx j.pl mid := there.holds.engine
   have fr1 : GoFrame j.p j.H (w.a.callee 256 (w.a.depth - 256) 48) w.g w.I mid mid := there.frame

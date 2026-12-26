@@ -23,8 +23,8 @@ variable {A : Ask} {lib : Library} {q : ListSite} {J : Word → Prop} {script : 
   {t : State}
 
 /-- The stack has its first depth until the call. -/
-private theorem depth_kept (H : Seated A lib e depth fee)
-    (R : Relisted A q J cost rest.length script arr capacity text size t) :
+theorem Relisted.depth_kept (R : Relisted A q J cost rest.length script arr capacity text size t)
+    (H : Seated A lib e depth fee) :
     readLE t.mem (A.G.vm + 296) 8 = readLE A.G.start (A.G.vm + 296) 8 := by
   have S := H.stage
   refine Taproot.read_kept (P := fun x => A.G.H.Safe (A.f + word 384) A.G.start x ∧
@@ -45,7 +45,7 @@ theorem Relisted.stacks (R : Relisted A q J cost rest.length script arr capacity
     (rich : A.G.H.charge 24 ≤ A.G.H.room t.mem) :
     Served A.G.p lib (Restacked A J (cost + A.G.H.charge 24) script arr capacity text size rest
       q.done) t := by
-  have old := depth_kept H R
+  have old := R.depth_kept H
   obtain ⟨k, few, now⟩ := H.before
   obtain ⟨_, r, m⟩ := t
   obtain ⟨pc, ret, stack, thread, ⟨a10, a11, a12⟩, P, -, L⟩ := R
