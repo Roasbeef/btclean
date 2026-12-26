@@ -82,9 +82,9 @@ def tapSpendLibrary (p : Permissions) (H : Heap (Data p)) (encode : Point → Ve
 
 /-- With the slot allocator this library is one for every spend, Taproot
 included. -/
-private theorem tapSpendLibrary_covers {p : Permissions} (blank : Memory) {arena : Word}
-    (own : ∀ i < 2 ^ 26, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47)
+private theorem tapSpendLibrary_covers {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
+    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     Outside p (slotHeap (Data p) blank arena own)
         (tapSpendLibrary p (slotHeap (Data p) blank arena own) encode pair) encode pair ∧
@@ -117,9 +117,9 @@ private theorem tapSpendLibrary_covers {p : Permissions} (blank : Memory) {arena
 
 /-- With the slot allocator there is a library for every spend, Taproot
 included. -/
-theorem outside_taproot {p : Permissions} (blank : Memory) {arena : Word}
-    (own : ∀ i < 2 ^ 26, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47)
+theorem outside_taproot {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
+    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     ∃ lib, Outside p (slotHeap (Data p) blank arena own) lib encode pair ∧
       lib.Covers (XOnly.library p encode) :=
@@ -158,9 +158,9 @@ private theorem tapSpend_entry (ready : (tapSpendLibrary p H encode pair).ready 
     cases k <;> decide
 
 /-- The exception runtime can join this library. -/
-theorem outside_taproot_every {p : Permissions} (blank : Memory) {arena : Word}
-    (own : ∀ i < 2 ^ 26, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47)
+theorem outside_taproot_every {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
+    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     ∃ F : Flight (slotHeap (Data p) blank arena own), ∃ lib : Library,
       lib.Covers (throwLibrary _ F) ∧
