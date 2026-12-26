@@ -66,11 +66,11 @@ theorem runs_active (services : Services p H lib S base encode pair)
   rw [spend.items.symm] at throws
   rw [main.flagsArg, ← tap.same, ← spend.count, ← spend.items]
   rw [← tap.same] at timelock
-  by_cases key : (stripAnnex (rows.map StackRow.bytes)).length ≤ 1
-  · exact runs_more (runs_taproot (runs_keySpend services.sha tap.cover services.faithful
-      tap.spend spend.input size on key)) (Nat.zero_le _)
-  · exact runs_taproot (runs_tapscript services.sha services.compare tap.cover services.faithful
-      tap.spend tap.tools tap.linked spend.input size on (by omega)
+  rcases Nat.lt_or_ge (stripAnnex (rows.map StackRow.bytes)).length 2 with key | key
+  · exact fun {_ _ _ _ _} => runs_more (runs_taproot (runs_keySpend services.sha tap.cover
+      services.faithful tap.spend spend.input size on (Nat.le_of_lt_succ key))) (Nat.zero_le _)
+  · exact fun {_ _ _ _ _} => runs_taproot (runs_tapscript services.sha services.compare tap.cover
+      services.faithful tap.spend tap.tools tap.linked spend.input size on key
       fun _ _ _ shape holds _ _ _ _ setting _ flags' checker ready =>
         fun {_ _ _ _ _ _ _} => tapscriptFrom services tap.cover tap.spend timelock setting flags'
           checker ready fun bad => throws fun numbers => numbers _ _ _ shape holds bad)
