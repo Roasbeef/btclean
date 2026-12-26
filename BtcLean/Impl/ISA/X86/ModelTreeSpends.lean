@@ -67,7 +67,7 @@ theorem tree_tools (l : Fits body i input [] pk) (r : Room ledge items) (small :
     tags := fun k => by
       cases k <;> exact ⟨tap_constants l r (by simp [data, pathConstants, TapTag.x86]),
         tap_constants l r (by simp [data, pathConstants, TapTag.x86])⟩
-    calls := (Services.tree_services usable small (by omega) bytes.1).guarded
+    calls := (Services.tree_services usable small bytes.1).guarded
     copies := signing.copies
     compares := signing.compares
     keys := (Services.schnorr_services (p := permissions) (A := arena)).guarded

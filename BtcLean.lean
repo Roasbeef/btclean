@@ -12233,3 +12233,16 @@ import BtcLean.Impl.ISA.X86.WireWrap
 import BtcLean.Impl.ISA.X86.WireWrapBorrow
 import BtcLean.Impl.ISA.X86.WireWrapCode
 import BtcLean.Impl.ISA.X86.WireWrapRun
+import BtcLean.Impl.ISA.TagImages
+import BtcLean.Impl.ISA.TagMap
+import BtcLean.Impl.ISA.X86.HashSet
+import BtcLean.Impl.ISA.X86.ModelTagHash
+import BtcLean.Impl.ISA.X86.ModelTags
+import BtcLean.Impl.ISA.X86.TagHashAbsorb
+import BtcLean.Impl.ISA.X86.TagHashCode
+import BtcLean.Impl.ISA.X86.TagHashNeeds
+import BtcLean.Impl.ISA.X86.TagHashRun
+import BtcLean.Impl.ISA.X86.TagHashRuns
+import BtcLean.Impl.ISA.X86.TagHashState
+import BtcLean.Impl.ISA.X86.TagLookup
+import BtcLean.Impl.ISA.X86.TagRuns

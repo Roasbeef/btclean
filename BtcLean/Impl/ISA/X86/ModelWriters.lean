@@ -25,7 +25,7 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {pk : List UInt8} {items : Lis
 
 /-- The example memory holds the linked writers, and its library serves their calls. -/
 theorem writers_loaded (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 62)
-    (large : 32 ≤ most) (price : arena.heap.charge most ≤ most) :
+    (price : arena.heap.charge most ≤ most) :
     Wire.BufferLoans permissions (Services.loopLibrary arena) heap costs.stack most most Stored
       (minted body i input pk items outs amount) := by
   have calls := (Services.loop_services (p := permissions) usable 16).guarded.signing Stored
@@ -52,14 +52,14 @@ theorem writers_loaded (l : Fits body i input [] pk) (r : Room ledge items) (sma
     method := tap_texts l r (by simp [code, keySpend])
     table := tap_constants l r (by simp [data, keyConstants])
     calls := (Services.buffer_services (depth := costs.stack) (most := most) usable
-      small price large).guarded.toBufferWrites }
+      small price).guarded.toBufferWrites }
 
 /-- So the linked code gives the facts that the Taproot code needs. -/
 theorem writers_run (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 62)
-    (large : 32 ≤ most) (price : arena.heap.charge most ≤ most) :
+    (price : arena.heap.charge most ≤ most) :
     BufferRuns permissions (Services.loopLibrary arena) heap 432 most (8 + 4 * most) Stored
       (minted body i input pk items outs amount) :=
-  (writers_loaded l r small large price).runs (by decide) le_rfl le_rfl (by
+  (writers_loaded l r small price).runs (by decide) le_rfl le_rfl (by
     change 8 * ((4 + 7) / 8) + _ ≤ _
     omega) (by omega)
 

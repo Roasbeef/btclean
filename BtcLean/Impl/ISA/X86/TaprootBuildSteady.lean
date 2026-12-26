@@ -26,6 +26,8 @@ theorem BuildTools.steady {p : Permissions} {lib : Library} {H : GoHeap}
       types := fun k => (h.verify.hash.types k).steady same
       wire := h.verify.hash.wire.widen (fun x mem => (same x mem).1) fun x mem => (same x mem).2
       writers := h.verify.hash.writers.widen (fun x mem => (same x mem).1) fun x mem =>
+        (same x mem).2
+      tagged := h.verify.hash.tagged.widen (fun x mem => (same x mem).1) fun x mem =>
         (same x mem).2 }
     texts := fun t mem => (h.verify.texts t mem).steady same
     table := h.verify.table.steady same

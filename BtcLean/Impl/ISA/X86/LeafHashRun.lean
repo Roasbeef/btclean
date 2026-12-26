@@ -7,7 +7,8 @@ import BtcLean.Impl.ISA.X86.TreeSteps
   # The leaf hash of btcd on x86-64
 
   This module joins the blocks of tapLeafHash with the calls between them. The
-  library serves the allocator, the two writers and the tagged hash.
+  library serves the allocator and one method of the buffer. The writer and
+  TaggedHash run from their linked code.
 
   Checked claims:
   * The function writes the BIP341 leaf hash of the leaf version and the script
@@ -116,13 +117,13 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls lea
   have hu := hu.relax (l' := [(80, 8, o), (120, 8, link)]) (by simp) (Nat.le_refl _)
     (Nat.le_refl _)
   refine Served.block (leafMessage user text (tools.tags .leaf).1 hu push buffer)
-    fun t ⟨ht, buffer, t0, t3, t1, t7, t6, t8⟩ => ?_
+    fun t ⟨ht, buffer, t0, t3, t1, t7, t6, _⟩ => ?_
   have own : GoOwned p H ⟨S - word 128, D - 128, 192⟩ J ptr cap.toNat t.mem :=
     { buffer.data with apart := buffer.data.apart }
   have ready : InLeaf p H (S - word 128) g (D - 128) J s.mem s.mem
       (Calls btcdAMD64TaggedHashBase (leaf + 261) (S - word 128) g) _ _ t :=
     ⟨ht.run, ht.seat.locals⟩
-  refine ready.tagged tools .leaf reach (msg := N) t0 ⟨t3, t1⟩ t7 ⟨t6, t8⟩ (off := 88) (by decide)
+  refine ready.tagged tools .leaf reach (msg := N) t0 ⟨t3, t1⟩ t7 t6 (off := 88)
     (by decide) (by decide) (.head _) (.tail _ (.tail _ (.head _))) (.tail _ (.head _))
     buffer.holds.fits own buffer.holds.fits buffer.holds.bytes size (of_decide_eq_true rfl)
     (by decide) (by change 0 + H.charge 40 + fee + fee + fee ≤ _; omega)

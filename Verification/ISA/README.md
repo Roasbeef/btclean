@@ -3129,6 +3129,20 @@ errors of the key tweak. These bytes identify call targets. They make no claim
 about a digest or a signature verdict.
 Replay with `lake build BtcLean.Impl.ISA.TaprootImages`.
 
+[TagImages](../../BtcLean/Impl/ISA/TagImages.lean) binds the callees of
+`chainhash.TaggedHash` that no other proof uses: the runtime lookup
+`mapaccess2_faststr` and `Hash.SetBytes`. It also binds the descriptor of the
+map type and records the addresses of `precomputedTags` and of the zero value
+of the runtime. Core needs no new image.
+Replay with `lake build BtcLean.Impl.ISA.TagImages`.
+
+On x86-64, [X86/TagHashRuns](../../BtcLean/Impl/ISA/X86/TagHashRuns.lean) proves
+`TaggedHash` from entry to return. The Taproot theorems take this fact through
+`TagRuns`. Package initialization fills `precomputedTags`, and that code is
+outside the proof. So the caller assumes that each value in the map is the
+SHA-256 digest of its key. The lookup itself, the SHA-256 digest and the
+allocator are contracts. On RV64 the whole call is a contract.
+
 [CoreTaprootImages](../../BtcLean/Impl/ISA/CoreTaprootImages.lean) binds
 `SignatureHashSchnorr`, `CheckSchnorrSignature`, `VerifySchnorrSignature`,
 the `XOnlyPubKey` methods and the leaf, branch and root hashes in both

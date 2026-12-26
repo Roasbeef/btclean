@@ -4,9 +4,9 @@ import BtcLean.Impl.ISA.X86.TreeCalls
 /-!
   # The library also serves a Taproot script path on x86-64
 
-  The proof about the commitment of a script path assumes contracts for the
-  tagged hash with three tags, for an empty slice, for the order of two hashes,
-  for the tweak of a key and for the comparison of two errors.
+  The proof about the commitment of a script path assumes contracts for an empty
+  slice, for the order of two hashes, for the tweak of a key and for the
+  comparison of two errors.
 
   Checked claims:
   * The library that meets all contracts of the script loop also meets these
@@ -18,7 +18,7 @@ namespace BtcLean.Impl.ISA.X86.Services
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
-open BtcLean.Impl.ISA.Taproot (TapTag tweaked)
+open BtcLean.Impl.ISA.Taproot (tweaked)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Secp256k1 (bytesOfNat_length)
 
@@ -27,10 +27,6 @@ variable {p : Permissions} {A : GoBump writerAssert} {I : Word → Prop} {start 
 
 private theorem back (e : GoEnter p A.heap depth top base code I start s) {m : Memory} :
     Back s (ret s a b c m) := ⟨rfl, rfl, rfl, e.run.low, e.run.high⟩
-
-/-- The library knows each tag by the address of its text. -/
-private theorem tag_name (k : TapTag) : tagName k.x86.2.1 = k.name := by
-  cases k <;> decide
 
 private theorem low_bit {x : Bool} : bit x &&& 0xff = if x then 1 else 0 := by cases x <;> rfl
 
@@ -77,21 +73,9 @@ private theorem tweak_spec {key hash : List UInt8}
       exact ⟨_, .head _, 32, by dsimp only; rw [BitVec.add_assoc]; rfl, by dsimp only; omega⟩
 
 /-- The library serves the calls of the commitment check. -/
-theorem tree_services (u : Usable p A) (bound : most < 2 ^ 62) (enough : 32 ≤ fee)
+theorem tree_services (u : Usable p A) (bound : most < 2 ^ 62)
     (type : Span p.readable btcdAMD64ByteTypeBase btcdAMD64ByteType.size) :
     TreeCalls p (loopLibrary A) A.heap depth most fee where
-  tagged k I start input s e tag _ _ _ _ _ _ _ size _ _ actual _ room := by
-    have text : holding s.mem (s.regs 7) = input := by rw [holding, size, actual]
-    obtain ⟨-, read, write, free, live, digest, effect⟩ := digest_spec (s := s) (sp := s.regs 4)
-      (rs := [(s.regs 4 + 8, 48)]) u (Secp256k1.taggedHash_length k.name input)
-      (enough.trans room)
-    refine taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
-      (t := digestAt A s _) ?_ ⟨back e, read, write, free, live, digest, effect.weaken enough⟩
-    unfold taprootReply
-    dsimp only
-    rw [e.run.pc, text, tag, tag_name]
-    iterate 6 rw [ite_eq_right (by decide)]
-    rw [ite_eq_left rfl]
   make I start n s e at_ image zero cap few room := by
     have services := ((loop_services u depth).signing (fun _ => False) fun _ => 0).slices
     obtain ⟨ready, some', all⟩ := services .byte 0 n I start s e at_ image type zero cap

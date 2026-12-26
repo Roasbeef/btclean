@@ -81,7 +81,7 @@ theorem tap_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : 
       (minted body i input pk items outs amount) costs.stack most most := by
   have runtime := (Services.loop_services (p := permissions) usable 16).guarded
   have buffer := (Services.buffer_services (depth := costs.stack) (most := most) usable
-    small price large).guarded
+    small price).guarded
   have scripts := (Services.script_services (depth := costs.stack) (most := most) usable
     small price).guarded
   have annex := (Services.annex_services (depth := costs.stack) (most := most) usable
@@ -107,6 +107,7 @@ theorem tap_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : 
         wire := (Services.wire_services (p := permissions) (A := arena) (depth := costs.stack)
           (fee := most)).guarded.runs
         writers := scripts.runs
+        tagged := (Services.tag_services (most := most) usable large).guarded
         deep := by decide }
       texts := by
         simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
