@@ -66,6 +66,7 @@ theorem runs_active (services : Services p H lib S base encode pair)
   rw [spend.items.symm] at short numbers
   rw [main.flagsArg, ← tap.same, ← spend.count, ← spend.items]
   rw [← tap.same] at timelock
+  intro C mine k u post
   by_cases key : (stripAnnex (rows.map StackRow.bytes)).length ≤ 1
   · exact runs_more (runs_taproot (runs_keySpend services.sha tap.cover services.faithful
       tap.spend spend.input size on key)) (Nat.zero_le _)
