@@ -104,8 +104,7 @@ theorem follows (N : LoopNeeds j lib S V E spend index scripts mark depth cost i
     box := fun v m extra => LoopImage.box (G := ground j v m) (N.given _ _ extra).image N.calls
     runs := runs
     deep := by change 104 ≤ j.need; omega
-    few := few
-    sums := N.sums }
+    few := few }
 
 /-- The premises of Step for a script of at most 10000 bytes. -/
 theorem steps (N : LoopNeeds j lib S V E spend index scripts mark depth cost inner e sum)

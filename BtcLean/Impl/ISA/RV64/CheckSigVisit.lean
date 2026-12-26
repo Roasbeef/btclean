@@ -302,7 +302,7 @@ theorem visit_operands (given : Given j v m) (needs : CheckNeeds j lib S V E ctx
     · exact held.apart_low off (by dsimp only; omega) (by dsimp only; omega)
     exact gap
   have small : rest.length + 2 ≤ j.pl.rows := few
-  have wide := engine.wide.2
+  have wide := engine.short
   have opcode : (btcdRV64OpcodeCheckSigBase, btcdRV64OpcodeCheckSig) ∈
       Multisig.texts ++ OpCheckSig.texts := List.mem_append_right _ (.head _)
   have pop : (btcdRV64NipNBase, btcdRV64NipN) ∈ Multisig.texts ++ OpCheckSig.texts :=
@@ -326,7 +326,7 @@ theorem visit_operands (given : Given j v m) (needs : CheckNeeds j lib S V E ctx
         given.frame.held.off_callee (k := 1056) (d := v.a.depth - 1056) (n := 1104) away
           (by omega) (by have := given.area.2; omega)) (by dsimp only; omega)
       (by dsimp only; omega)⟩
-    bound := ⟨small, engine.wide.2⟩
+    bound := ⟨small, engine.short⟩
     header := ⟨(congrArg (readLE m · 8) (BitVec.add_zero _)).trans engine.main.1, by
       have := loaded.1
       rwa [show j.pl.vm + 288 + 8 = j.pl.vm + 296 by rw [BitVec.add_assoc]; rfl], by

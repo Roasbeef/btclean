@@ -48,7 +48,7 @@ theorem Relisted.stacks (R : Relisted A q J cost rest.length script arr capacity
   have old := depth_kept H R
   obtain ⟨k, few, now⟩ := H.before
   obtain ⟨_, r, m⟩ := t
-  obtain ⟨pc, ret, stack, thread, ⟨a10, a11, a12⟩, P, L⟩ := R
+  obtain ⟨pc, ret, stack, thread, ⟨a10, a11, a12⟩, P, -, L⟩ := R
   dsimp only at pc ret stack thread a10 a11 a12 P L old rich
   subst pc
   have code := H.code J m P.same
@@ -70,6 +70,6 @@ theorem Relisted.stacks (R : Relisted A q J cost rest.length script arr capacity
   simp only [or_false, List.append_nil] at Q
   have keep' : ∀ x, A.G.I x ∨ J x → (A.G.I x ∨ J x) ∧ u.mem x = m x :=
     fun x mem => ⟨mem, (keep x mem).2⟩
-  exact ⟨⟨T.pc, T.stack, T.thread, Q⟩, P.fresh, L.kept keep', T.count, W.rows.copied T.placed⟩
+  exact ⟨⟨⟨T.pc, T.stack, T.thread, Q⟩, T.count, W.rows.copied T.placed⟩, P.fresh, L.kept keep'⟩
 
 end BtcLean.Impl.ISA.RV64.WitnessStart

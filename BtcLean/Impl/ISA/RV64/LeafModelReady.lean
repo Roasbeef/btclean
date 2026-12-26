@@ -180,7 +180,7 @@ private theorem engine_ready (l : P.Fits) : Engine permissions leafGranted
     fixed := fixed_granted
     flags := (congrArg (readLE _ · 4) (BitVec.add_zero _).symm).trans
       (leaf_fixed l (Spend.flagWord P.flags) 0 4 _ rfl (flag_low P.flags) (by decide) (by decide))
-    wide := show 1003 ≤ 1003 ∧ 1003 < 2 ^ 31 by decide
+    wide := show 1003 ≤ 1003 ∧ 1003 + 1000 < 2 ^ 31 by decide
     main := ⟨leaf_word l (k := 36) (by decide), leaf_word l (k := 38) (by decide)⟩
     alt := ⟨leaf_word l (k := 40) (by decide), leaf_word l (k := 42) (by decide)⟩
     lax := ⟨leaf_fixed l 0 312 1 0 rfl (by decide) (by decide) (by decide),

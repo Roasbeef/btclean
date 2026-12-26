@@ -79,14 +79,15 @@ theorem Chosen.taps (C : Chosen A (tapSite rest.length) J 0 script text size t)
     have code := S.site.code H.code
     have T := known.now fields S.site.phase (fun _ h => h) H.stage.frame.held
     obtain ⟨_, r, m⟩ := v
-    obtain ⟨⟨pc, stack, thread, P⟩, -, -, count, -⟩ := S
+    obtain ⟨⟨⟨pc, stack, thread, P⟩, count, -⟩, -, -⟩ := S
     dsimp only at pc stack thread P count code T
     subst pc
     have b := P.body (qs := []) nofun
     exact tapCall code.self.2.2 code.self.1 b.low.1 b.low.2.2 H.stage.read H.stage.lined.1 stack
       (P.words (392, A.G.vm) (by simp [Ask.words, WitnessStart.kept])) T.1 T.2.1 T.2.2 count
       (by omega)
-  exact S.ends H call even pay items few (by omega) (fun w short W => good w K arr capacity short
+  exact S.ends H.toSettled call even pay items
+    (few.trans ((by decide : 1000 ≤ 1003).trans H.stage.wide.1)) (by omega) (fun w short W => good w K arr capacity short
     { W with leaves := W.leaves.raise (fun _ h => h) (by omega) })
     fun w long leaves some_ => bad w long (leaves.raise (fun _ h => h) (by omega)) some_
 

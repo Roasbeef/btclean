@@ -83,8 +83,7 @@ theorem LoopNeeds.leafed
       LoopImage.box (G := ground j v m) (N.given _ _ extra.1).image N.calls
     runs := runs
     deep := by change 104 ≤ j.need; omega
-    few := few
-    sums := N.sums }
+    few := few }
 
 /-- Execute returns nil exactly if `verifyScript` accepts the input. -/
 theorem LoopNeeds.tapped

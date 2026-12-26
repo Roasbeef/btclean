@@ -262,8 +262,6 @@ structure StepNeeds (j : Job) (lib : Library) : Prop where
   deep : 104 ≤ j.need
   /-- The number of scripts is a signed number. -/
   few : j.pl.count < 2 ^ 63
-  /-- Step adds the sizes of the two stacks as signed numbers of 32 bits. -/
-  sums : j.pl.rows + 1000 < 2 ^ 31
 
 /-- Step returned an error. The memory changed only where the loop may write. -/
 def Rejects (j : Job) (w : Turn) (s t : State) : Prop :=
@@ -399,7 +397,7 @@ theorem step_opcode (N : StepNeeds j lib) (h : Primed (j.under 256) w m)
       exact ⟨a0.trans keeps3.1, (away 248 (by decide)).trans keeps3.2.1,
         (away 264 (by decide)).trans keeps3.2.2⟩
     · refine Served.block (exceeds code3.step.2.2 code3.step.1 sp3' nil area3 lined keeps3.2.2
-        e3.read e3.lined.1 depth depth' (by omega) (by have := N.sums; omega))
+        e3.read e3.lined.1 depth depth' (by omega) (by have := e3.wide.2; omega))
         fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, mem4⟩ => ?_
       dsimp only at pc4 sp4 g4 mem4
       subst pc4 mem4

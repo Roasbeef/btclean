@@ -83,7 +83,7 @@ theorem pushed_after (given : Given j v m) (deep : 1056 ≤ v.a.depth)
   have depth := own 1 (r := (j.pl.vm + 296, 8)) rfl
   have rows := own 5 (r := (j.pl.main, 24 * j.pl.rows)) rfl
   have writes := Handler.write_changes (vm := j.pl.vm) (main := j.pl.main) (m := heap) (ptr := ptr)
-    (len := word bit.toNat) (cap := word bit.toNat) small wide.2
+    (len := word bit.toNat) (cap := word bit.toNat) small given.holds.engine.short
   dsimp only at outer mem
   rw [← mem] at writes
   have top := given.area.2
@@ -143,7 +143,7 @@ theorem visit_room (given : Given j v m)
   have engine := given.holds.engine
   have rows := given.holds.owned (j.pl.main, 24 * j.pl.rows) (List.mem_of_getElem? (i := 5) rfl)
   have small : rest.length + 2 ≤ j.pl.rows := few
-  have wide : j.pl.rows < 2 ^ 31 := engine.wide.2
+  have wide : j.pl.rows < 2 ^ 31 := engine.short
   have read {off n : Nat} (apart : off + n ≤ 296 ∨ 304 ≤ off) (fits : off + n ≤ 440) :
       readLE (lowered j m rest.length) (j.pl.vm + word off) n = readLE m (j.pl.vm + word off) n :=
     (Segwit.gap_disjoint (b := 296) (k := 8) (by omega) (by omega) (by omega)).read_store _ _
@@ -155,7 +155,7 @@ theorem visit_room (given : Given j v m)
         rw [show j.pl.vm + 288 + 16 = j.pl.vm + 304 by rw [BitVec.add_assoc]; rfl]
         exact (read (off := 304) (n := 8) (by decide) (by decide)).trans engine.main.2⟩
     space := by change _ < j.pl.rows; omega
-    wide := engine.wide.2
+    wide := engine.short
     engine := ⟨engine.write, known.apart⟩
     slot := ⟨rows.write.field (24 * rest.length) 24 (by dsimp only; omega), by
         have := engine.lined.2.1
@@ -166,7 +166,7 @@ theorem visit_room (given : Given j v m)
         omega,
       ((Apart.of_reads (r := (btcdRV64Barrier, 4)) (fun i lt =>
         rows.apart _ (known.barrier.1.2 i lt).2 : DisjointRead j.pl.main (24 * j.pl.rows)
-          btcdRV64Barrier 4)).mono (Handler.slot_part (by omega) given.holds.engine.wide.2)).reads⟩
+          btcdRV64Barrier 4)).mono (Handler.slot_part (by omega) given.holds.engine.short)).reads⟩
     barrier := by decide }
 
 /-- The row of the signature and the type descriptor of true are inputs of the

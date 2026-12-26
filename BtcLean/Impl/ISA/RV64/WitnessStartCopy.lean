@@ -115,7 +115,7 @@ theorem copies_main (S : Stage (G.later J m) ⟨f, d, 432⟩ m) (deep : 40 ≤ d
     (barrier : Span (G.later J m).I btcdRV64Barrier 4 ∧ DataAccess G.p.readable btcdRV64Barrier 4 ∧
       readLE m btcdRV64Barrier 4 = 0)
     (count : readLE m (G.vm + 296) 8 = word rest.length) (rows : Rows m G.main rest)
-    (few : rest.length ≤ 1000) (rich : G.H.charge (24 * rest.length) ≤ G.H.room m)
+    (few : rest.length ≤ G.rows) (rich : G.H.charge (24 * rest.length) ≤ G.H.room m)
     (from_ : r 1 = verify + 1580) (stack : r 2 = f) (thread : r 27 = G.g)
     (self : r 10 = G.vm + 288)
     (next : ∀ u, Copied G J f d (kept link vm wit n room) rest m u → Served G.p lib post u) :

@@ -177,8 +177,8 @@ theorem Passing.taps (h : Passing j w back link n (turnWords j.pl) cost m heap)
   have words := A.words
   rw [length_] at words
   let B : Ask := { verifyAsk (j.tapped o) w v.mem prog key wit items room cap with total := total }
-  have H' : WitnessStart.Seated B lib small depth fee' := ⟨H.code, H.stage, H.deep, H.engine,
-    H.witness, H.few, H.before, H.list, H.records, H.space, H.mine, H.apart⟩
+  have H' : WitnessStart.Seated B lib small depth fee' := ⟨⟨H.code, H.deep, H.witness⟩, H.stage,
+    H.engine, H.few, H.before, H.list, H.records, H.space, H.mine, H.apart⟩
   have C := H'.chosen (t := v) rfl A.pc A.stack A.thread words
     ⟨bytes.1.mono fun x s => ⟨s.1, (sub x s.2).1⟩, fun i lt =>
       (inputs_ _ (sub _ (bytes.1.2 i lt).2).1).trans (bytes.2 i lt)⟩ ⟨fits, limit⟩ T.small
@@ -241,7 +241,7 @@ theorem Passing.taps (h : Passing j w back link n (turnWords j.pl) cost m heap)
     unfold Ask.tapPrice
     change j.H.charge 96 + j.H.charge 24 + copy + j.H.charge 24 ≤ _
     omega
-  · obtain ⟨pc, sp, g, nil, J, new, D⟩ := P2.started S2 (by omega) St
+  · obtain ⟨pc, sp, g, nil, J, new, D⟩ := P2.started S2 (by omega) slim_ St
     refine .done ⟨pc, sp, g, o, finish St.leaves.2.2.2, .inr ⟨nil, ?_, J,
       arr, text, size, rest, bytes_, fun x mem hit => ?_, D⟩⟩
     swap

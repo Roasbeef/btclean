@@ -142,7 +142,7 @@ theorem visit_limits (given : Given j v m) (even : link &&& ~~~1 = link)
   ops := given.holds.count.2
   height := by
     have := given.holds.engine.wide
-    exact ⟨by change 3 ≤ j.pl.rows; omega, this⟩
+    exact ⟨by change 3 ≤ j.pl.rows; omega, this.1, given.holds.engine.short⟩
 
 /-- The opcode has not done anything yet. -/
 theorem visit_entry (given : Given j v m) (deep : 600 ≤ v.a.depth)

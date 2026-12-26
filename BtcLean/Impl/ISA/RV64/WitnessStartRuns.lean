@@ -27,7 +27,7 @@ variable {A : Ask} {lib : Library} {e depth fee turn copy off cost : Nat} {t : S
 
 /-- An error block gives the answer that there is no script. -/
 private theorem refuses {J : Word → Prop} (H : Asked A lib e depth fee turn copy)
-    (S : A.At J A.own 0 A.words off t) (at_ : off ∈ [310, 620, 862, 914, 968, 1622])
+    (S : A.At J A.own 0 A.words off t) (at_ : off ∈ [310, 620, 862, 914, 968, 1622, 1508])
     (no : ∀ script stack, ¬A.Opens script stack) :
     Served A.G.p lib (Answer A (A.price turn copy)) t := by
   have rich := H.rich
@@ -47,7 +47,7 @@ private theorem key_runs (H : Asked A lib e depth fee turn copy)
     refine C.finishes (front := []) H (.inl rfl) rfl rfl (show A.items.length ≤ 1000 by omega)
       le_rfl
       (fun v K arr capacity short W => .done (.inr ⟨K, _, arr, capacity, _, _, _,
-        (Ask.starts_key size).mpr ⟨two, rfl, rfl, short⟩, W⟩))
+        (show A.items.length ≤ 1000 by omega), (Ask.starts_key size).mpr ⟨two, rfl, rfl, short⟩, W⟩))
       fun v ⟨x, mem, long⟩ leaves bad => .done (.inl ⟨bad, leaves, fun script stack starts => ?_⟩)
     exact absurd (((Ask.starts_key size).mp starts).2.2.2 x mem) (Nat.not_le.mpr long)
   have few := H.few
@@ -98,7 +98,7 @@ private theorem hash_runs (H : Asked A lib e depth fee turn copy)
       refine C.finishes (front := [x]) H (.inr rfl) items rfl (Nat.le_of_not_lt big)
         (Nat.le_add_left _ _)
         (fun v K arr capacity all W => .done (done _ (.inr ⟨K, _, arr, capacity, _, _, _,
-          (Ask.starts_hash size items).mpr ⟨hash, short, parses, rfl, rfl, all⟩, W⟩)))
+          Nat.le_of_not_lt big, (Ask.starts_hash size items).mpr ⟨hash, short, parses, rfl, rfl, all⟩, W⟩)))
         fun v ⟨y, mem, long⟩ leaves bad => .done (done _ (.inl ⟨bad, leaves,
           fun script stack starts => ?_⟩))
       exact absurd (((Ask.starts_hash size items).mp starts).2.2.2.2.2 y mem) (Nat.not_le.mpr long)

@@ -78,7 +78,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Service} {spend
 theorem Supplies.needs (h : Supplies p lib H S V E spend.tx.body depth cost inner e sum fee need)
     (given : LoopGiven p S V E spend index pl scripts mark K m)
     (engine : Span p.readable pl.vm 440 ∧ Span p.writable pl.vm 440) (tap : pl.tap = 0)
-    (list : pl.count < 2 ^ 61 ∧ pl.table.toNat % 8 = 0) (sums : pl.rows + 1000 < 2 ^ 31)
+    (list : pl.count < 2 ^ 61 ∧ pl.table.toNat % 8 = 0)
     (sizes : ∀ i < pl.count, (scripts i).1.length ≤ 10000 ∧ Spend.Parses (scripts i).1) :
     LoopNeeds (startJob p H flags spend pl scripts K m fee need) lib S V E spend index scripts
       mark depth cost inner e sum := by
@@ -111,7 +111,6 @@ theorem Supplies.needs (h : Supplies p lib H S V E spend.tx.body depth cost inne
     fees := h.fees
     deep := ⟨d1, d2⟩
     list := list
-    sums := sums
     sizes := sizes }
 
 end BtcLean.Impl.ISA.RV64.Loop

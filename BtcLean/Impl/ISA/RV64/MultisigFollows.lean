@@ -94,7 +94,7 @@ theorem Pushed.after (given : Given j v m)
     exact (own 5 (r := (j.pl.main, 24 * j.pl.rows)) rfl).clear (fresh y new).2
   obtain ⟨spent, stacked⟩ := stage.push (slots := 0) (n := 0) loaded small seen off
   have writes := Handler.write_changes (vm := j.pl.vm) (main := j.pl.main) (m := heap) (ptr := ptr)
-    (len := word bit.toNat) (cap := word bit.toNat) small given.holds.engine.wide.2
+    (len := word bit.toNat) (cap := word bit.toNat) small given.holds.engine.short
   have size : (encodeBool bit).length = bit.toNat := by cases bit <;> rfl
   subst eq
   dsimp only at spent stacked
@@ -140,7 +140,7 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
   have clear {b : Word} {n : Nat} (own : Span v.I b n) :
       DisjointRead (StackPush.slot j.pl.main rest.length) 24 b n :=
     ((Apart.of_reads (r := (b, n)) (fun i lt => rows.apart _ (own.2 i lt) :
-      DisjointRead j.pl.main (24 * j.pl.rows) b n)).mono (Handler.slot_part small given.holds.engine.wide.2)).reads
+      DisjointRead j.pl.main (24 * j.pl.rows) b n)).mono (Handler.slot_part small given.holds.engine.short)).reads
   have operand : ∀ i x, (fullCall j v m link total need dummy ks sg rest).items[i]? = some x →
       Operand j.p (kept j v m) j.pl.main m (rest.length + i) x := fun _ _ at_ => stock.full at_
   exact {

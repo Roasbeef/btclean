@@ -108,7 +108,7 @@ private theorem engine_ready (l : b.scene.Fits) :
     fixed := fixed_granted
     flags := (congrArg (readLE _ · 4) (BitVec.add_zero _).symm).trans
       (memory_fixed (Spend.flagWord b.flags) 0 4 _ rfl (flag_low b.flags) (by decide) (by decide))
-    wide := show 1003 ≤ 1003 ∧ 1003 < 2 ^ 31 by decide
+    wide := show 1003 ≤ 1003 ∧ 1003 + 1000 < 2 ^ 31 by decide
     main := ⟨memory_word (k := 36) (by decide), memory_word (k := 38) (by decide)⟩
     alt := ⟨memory_word (k := 40) (by decide), memory_word (k := 42) (by decide)⟩
     lax := ⟨memory_fixed 0 312 1 0 rfl (by decide) (by decide) (by decide),

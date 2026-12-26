@@ -249,7 +249,7 @@ theorem Passing.leaves {price : Nat} {t : State}
 theorem Passing.started {total price size : Nat} {K : Word → Prop} {script : List UInt8}
     {arr text : Word} {capacity : Nat} {rest : List Item} {t : State}
     (h : Passing j w back link n (turnWords j.pl) cost m heap) (S : Spare j w cap m)
-    (deep : 640 ≤ w.a.depth)
+    (deep : 640 ≤ w.a.depth) (few : rest.length ≤ 1000)
     (S' : WitnessStart.Started
       { verifyAsk j w heap prog program wit items room cap with total := total } K price script arr
       capacity text size rest t) :
@@ -279,8 +279,8 @@ theorem Passing.started {total price size : Nat} {K : Word → Prop} {script : L
       rw [word, BitVec.ofNat_add, ← BitVec.add_assoc] at away
       exact Nat.not_lt.mpr away
     · exact Nat.not_lt.mpr (L.away.2 i lt _ (.head _))
-  · exact ⟨main.1, (main.2.1.trans (by decide)).trans h.ready.holds.engine.wide.1, main.2.2⟩
-  · exact main.2.1
+  · exact main
+  · exact few
   · rintro x ⟨new, away⟩
     rcases fresh x new with free | ⟨q, one, hit⟩
     · have used := h.frames.frame.used
@@ -331,10 +331,10 @@ theorem Passing.verifies {r : Nat → Word}
   have few1 := V.few
   have A := h.asked S listed N V.toWitnessHeld P version count few top rich
   refine (A.runs few1 ret (stack.trans at_.symm) thread args).mono fun t out => ?_
-  rcases out with ⟨some, L, none⟩ | ⟨K, script, arr, capacity, text, size, rest, opens, S'⟩
+  rcases out with ⟨some, L, none⟩ | ⟨K, script, arr, capacity, text, size, rest, small, opens, S'⟩
   · obtain ⟨pc, sp, g, done⟩ := h.leaves S (by omega) L
     exact ⟨pc, sp, g, .inl ⟨some, none, done⟩⟩
-  obtain ⟨pc, sp, g, nil, J, _, V'⟩ := h.started S (by omega) S'
+  obtain ⟨pc, sp, g, nil, J, _, V'⟩ := h.started S (by omega) small S'
   exact ⟨pc, sp, g, .inr ⟨nil, J, arr, text, size, script, rest, opens, V'⟩⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

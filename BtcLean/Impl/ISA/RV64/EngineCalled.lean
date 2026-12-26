@@ -264,7 +264,7 @@ private theorem engine_ready
     write := arrival.engine.write
     fixed := arrival.fixed
     flags := flagged
-    wide := show 1003 ≤ 1003 ∧ 1003 < 2 ^ 31 by decide
+    wide := show 1003 ≤ 1003 ∧ 1003 + 1000 < 2 ^ 31 by decide
     main := ⟨start 288 one.1, (move 288 16 304 8 (by decide)).symm.trans one.2.2⟩
     alt := ⟨start 320 two.1, (move 320 16 336 8 (by decide)).symm.trans two.2.2⟩
     lax := ⟨lax, lax'⟩

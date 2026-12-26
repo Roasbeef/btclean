@@ -67,8 +67,7 @@ theorem needs
       (given sig pk at_.script at_.cap r) (taken vm pair K) s.mem fee need) lib S V E ctx i
         (given sig pk at_.script at_.cap r) (bif hash then 1 else 0) depth cost inner e sum :=
   G.needs (h.inside ret arrival wide) ⟨arrival.engine.read, arrival.engine.write⟩ rfl
-    ⟨show 2 < 2 ^ 61 by decide, ret.lined.2.1⟩
-    (show 1003 + 1000 < 2 ^ 31 by decide) fun k _ => h.given_good k
+    ⟨show 2 < 2 ^ 61 by decide, ret.lined.2.1⟩ fun k _ => h.given_good k
 
 /-- The return of Execute. -/
 theorem judged {j : Job} {K : Turn} {ok : Bool} {u t : State}

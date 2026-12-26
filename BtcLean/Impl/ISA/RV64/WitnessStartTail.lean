@@ -60,7 +60,8 @@ theorem Chosen.finishes (C : Chosen A q J cost script text size t)
     (counted H which items less) (C.site.phase.room (by omega))
     fun u arr capacity K _ R => ?_
   refine (R.stacks H.toSeated even items few (R.phase.room (by omega))).bind fun v S => ?_
-  refine S.ends H.toSeated (S.calls H which) H.even (H.copies _ (by omega)) items few (by omega)
+  refine S.ends H.toSettled (S.toStocked.calls H.toSettled which (H.now S.site.phase fun _ h => h).1) H.even (H.copies _ (by omega)) items
+    (few.trans ((by decide : 1000 ≤ 1003).trans H.stage.wide.1)) (by omega)
     (fun w short W => good w K arr capacity short
       { W with leaves := W.leaves.raise (fun _ h => h) ?_ })
     fun w long leaves some_ => bad w long (leaves.raise (fun _ h => h) ?_) some_ <;>

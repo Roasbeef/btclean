@@ -87,7 +87,7 @@ theorem Primed.moved (h : Primed j w m) (E : Extra j w ex m)
     (clear : ∀ x, J x → ∀ r, r ∈ stillWords j.pl.vm ∨ r ∈ restCells j.pl w.conds w.room →
       ¬Hits r x)
     (closed : w.st.conditions = [])
-    (wide : 1003 ≤ rows ∧ rows < 2 ^ 31) (lined : main.toNat % 8 = 0)
+    (wide : 1003 ≤ rows ∧ rows + 1000 < 2 ^ 31) (lined : main.toNat % 8 = 0)
     (own : GoOwned j.p j.H w.a (fun x => w.I x ∨ J x) main (24 * rows) heap)
     (away : ∀ q, q ∈ stillWords j.pl.vm ∨ q ∈ restCells j.pl w.conds w.room →
       Apart q (main, 24 * rows))

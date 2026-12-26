@@ -199,7 +199,7 @@ theorem dispatch_depth (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   have engine := given.holds.engine
   have few := given.small.1
   change v.st.stack.length + v.st.altStack.length + adds v.op ≤ j.pl.rows at few
-  have large : 1003 ≤ j.pl.rows ∧ j.pl.rows < 2 ^ 31 := engine.wide
+  have large : 1003 ≤ j.pl.rows ∧ j.pl.rows < 2 ^ 31 := ⟨engine.wide.1, engine.short⟩
   obtain ⟨items, eq, stack, _⟩ := given.items
   have count : readLE m (j.pl.vm + 296) 8 = word v.st.stack.length := by
     rw [eq, List.length_map]
