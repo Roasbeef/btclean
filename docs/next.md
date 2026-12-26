@@ -2,7 +2,7 @@
 
 [Code tour](code-tour.md) · [Wiki index](../wiki/) · [Verification ladder](../wiki/verification-ladder.md) · [ISA models](../wiki/isa-models.md) · [ARM64 design note](arm64.md)
 
-## ISA handoff, December 25, 2026 (UTC)
+## ISA handoff, December 26, 2026 (UTC)
 
 **btcd agrees with Script for every kind of spend, on RV64 and on x86-64.**
 This covers P2PK, P2PKH, bare multisig, P2SH, P2WPKH, P2WSH, both of these
@@ -22,8 +22,8 @@ below.
 | --- | --- | --- |
 | btcd RV64 | [`EngineCaller.agrees`](../BtcLean/Impl/ISA/RV64/EngineSpendAgrees.lean) | Scripts that parse, have at most 10,000 bytes and are not both empty. The other spends have [their](../BtcLean/Impl/ISA/RV64/EngineRefusesLong.lean) [own](../BtcLean/Impl/ISA/RV64/EngineRefusesParse.lean) [theorems](../BtcLean/Impl/ISA/RV64/EngineResult.lean). |
 | btcd x86-64 | [`EngineCaller.agrees`, `ScriptCaller.agrees`](../BtcLean/Impl/ISA/X86/EngineAgrees.lean) | `ScriptCaller.agrees` covers all pairs of scripts, also the ones that do not parse. A P2WSH script starts with at most 1,000 items on its stack. |
-| Core RV64 | [`agree_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) | WITNESS implies P2SH. At most 1,101 witness items. |
-| Core x86-64 | [`agree_every`](../BtcLean/Impl/ISA/X86/EverySpendVerify.lean) | The same. A tapscript has at most 10,000 bytes. |
+| Core RV64 | [`agree_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) | WITNESS implies P2SH. At most 2,304 witness items of at most 32,768 bytes each. Before Taproot at most 1,101 items; [`accept_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) covers every valid spend without this bound. |
+| Core x86-64 | [`agree_every`](../BtcLean/Impl/ISA/X86/EverySpendVerify.lean) | The same. |
 
 Further limits on btcd:
 
@@ -59,10 +59,9 @@ contradiction between them. For RV64 see
 [`every_example`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
 Taproot with witness items of at most 10,000 bytes, and for x86-64
 [`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean).
-There is no such state yet for Core's `agree_every`.
-[`exists_beforeTaproot`](../BtcLean/Impl/ISA/RV64/CoreEarlySpendLoaded.lean) and
-[`exists_taproot`](../BtcLean/Impl/ISA/RV64/CoreTaprootLoaded.lean) give one on
-RV64 for the theorems on each of the two parts.
+For Core on RV64 see
+[`exists_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendLoaded.lean). There is no
+such state yet for `agree_every` on x86-64.
 
 **No person has reviewed these proofs yet.** The pull requests 67 to 70 show as
 merged only because a push to their base branch contained their commits.
@@ -71,10 +70,9 @@ merged only because a push to their base branch contained their commits.
 
 1. On Core, ask for the prepared hashes only if the spend reads them.
 2. On btcd RV64, lift the limit of 1,000 witness items, as on x86-64.
-3. On Core x86-64, remove the limit of 10,000 bytes for a tapscript.
-4. One concrete state for Core's `agree_every` on each architecture.
-5. The checker with the signature cache in Core, and the nil hashes in btcd.
-6. One theorem that states the agreement of all four binaries on the same spend.
+3. One concrete state for Core's `agree_every` on x86-64.
+4. The checker with the signature cache in Core, and the nil hashes in btcd.
+5. One theorem that states the agreement of all four binaries on the same spend.
 
 ## ISA proofs up to December 24, 2026 (UTC)
 

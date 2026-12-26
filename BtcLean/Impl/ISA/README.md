@@ -6141,6 +6141,9 @@ the transaction hashes that the caller must have prepared.
   most 1,000 items on its stack.
 * [RV64.CoreScriptHash.agree_every](RV64/CoreEverySpendVerify.lean) gives the
   return value and the status word of Core's VerifyScript on RV64. The witness
-  has at most 1101 items and the WITNESS flag comes with the P2SH flag.
+  has at most 2304 items of at most 32,768 bytes each, and at most 1101 items
+  if the spend is not a Taproot spend. The WITNESS flag comes with the P2SH flag.
+  [exists_every](RV64/CoreEverySpendLoaded.lean) is one concrete state that
+  meets all premises.
 * [X86.ScriptHash.agree_every](X86/EverySpendVerify.lean) is the same statement
-  on x86-64. A tapscript has at most 10,000 bytes there.
+  on x86-64.
