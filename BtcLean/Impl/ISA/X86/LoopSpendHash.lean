@@ -20,30 +20,32 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script
 
 variable {j : Job} {lib : Library} {w : Turn} {link : Word} {s : State}
-  {d e k fee c spare : Nat} {S : Scripts} {F : (Word → Prop) → Memory → Prop}
+  {d e k fee c spare : Nat} {S : Scripts} {F : Word → (Word → Prop) → Memory → Prop}
+  {ex : List (Word × Nat)}
   {Good : List (List UInt8) → Prop} {Rule : List UInt8 → List (List UInt8) → Prop}
 
 /-- A new engine for a P2SH input starts with an empty stack. Execute returns nil if and only
 if the rule for the input script, the output script and the redeem script holds. -/
 theorem execute_redeemed (N : RedeemNeeds j lib d e k fee c S)
-    (E : Ending j lib S spare F Good Rule)
+    (E : Ending j lib S ex spare F Good Rule) (spared : Spared j ex)
     (own : ∀ I m, j.extra I m → Linked j.p I m (btcdAMD64ExecuteBase, btcdAMD64Execute))
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (top : 64 ≤ w.a.top)
     (rich : 543 * j.fee + spare + j.H.charge 96 + 4 * j.H.charge 24 + c ≤ w.spare)
-    (h : Called (j.script S (nextIndex S 0 2)) w link s) (facts : F w.I s.mem)
+    (h : Called (j.script S (nextIndex S 0 2)) w link s) (facts : F w.g w.I s.mem)
     (leaves : ∀ stack, evalList j.ctx [(S 0).1] [] = .ok stack → Good stack)
     (limit : readLE s.mem (j.pl.vm + 144) 8 = 2) :
     Served j.p lib (Returned j w link
       (RedeemedBy Rule j.ctx (S 1).1 (evalList j.ctx [(S 0).1] [])) s) s := by
   have first := h.ready
   refine (execute_over (j := j.script S (nextIndex S 0 2)) (N.turn.script _).toTurnCode own
-    N.turn.version top h fun u round away => ?_).mono
+    N.turn.version top h spared fun u round away => ?_).mono
     fun t done => ⟨done.run, done.verdict, done.spent⟩
   have keep (q : Word × Nat) (mem : q ∈ stillWords j.pl.vm) : ∀ x, Hits q x → u.mem x = s.mem x :=
     area_still first.holds away q mem
   have fits := first.holds.engine.read
   have inputs : ∀ x, w.I x → u.mem x = s.mem x := fun x mem => away x (first.frame.off x mem)
-  have facts1 : F w.I u.mem := E.steady fits.1 _ _ _ _ facts (fun x mem => ⟨mem, inputs x mem⟩)
+  have facts1 : F w.g w.I u.mem := E.steady fits.1 _ _ _ _ _ facts
+    (fun x mem => ⟨mem, inputs x mem⟩)
     (fields_same fits.1 (first.holds.engine.fixed (j.pl.vm + 416, 8) (by
       change _ ∈ fixedWords j.pl.vm
       simp [fixedWords])) inputs keep)
@@ -80,7 +82,7 @@ theorem execute_redeem (N : RedeemNeeds j lib d e k fee c S)
     (plain : readLE s.mem (j.pl.vm + 392) 8 = 0) (limit : readLE s.mem (j.pl.vm + 144) 8 = 2) :
     Served j.p lib (Returned j w link
       (Redeemed j.ctx (S 1).1 (evalList j.ctx [(S 0).1] [])) s) s :=
-  (execute_redeemed N (plain_ends N) own fresh top (by omega) h plain (fun _ _ => trivial)
+  (execute_redeemed N (plain_ends N) .none own fresh top (by omega) h plain (fun _ _ => trivial)
     limit).mono fun _ done =>
       ⟨done.run, done.verdict.trans (redeemedBy_alone _), done.spent⟩
 

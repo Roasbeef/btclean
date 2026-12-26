@@ -22,7 +22,7 @@ space for one more. -/
 structure TapAt (j : Job) (w : Turn) (i : Nat) (prog : Word) (key : List UInt8)
     (wit : Word) (items : List Item) (room cap : Nat) (m : Memory) : Prop where
   /-- The witness and the bytes of the key. -/
-  input : WitnessInput j.p j.pl.vm i prog key wit items room w.I m
+  input : WitnessHeld j.p j.pl.vm i prog key wit items room w.I m
   /-- The fields of the engine. -/
   fields : readLE m (j.pl.vm + 392) 8 = prog ∧ readLE m (j.pl.vm + 384) 8 = 1
   /-- The list of scripts. -/
@@ -33,7 +33,7 @@ variable {j : Job} {w w' : Turn} {m heap : Memory} {cost i room cap need : Nat}
 
 /-- The facts survive the run of a script. -/
 theorem TapAt.went (A : TapAt j w i prog key wit items room cap m)
-    (h : Ready (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
+    (h : Primed (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
     TapAt j w' i prog key wit items room cap heap := by
   have same : ∀ x, w.I x → w'.I x ∧ heap x = m x := fun x mem =>
     ⟨(went.inputs x).mpr (.inl mem), (h.stretch (loop_stretch went.spent)).1 x mem⟩
@@ -53,7 +53,7 @@ theorem TapAt.went (A : TapAt j w i prog key wit items room cap m)
 
 /-- Stores to the stack area keep them too. -/
 theorem TapAt.off (A : TapAt j w i prog key wit items room 2 m) (two : j.pl.count = 2)
-    (h : Ready (j.under need) w m) (away : ∀ x, w.a.Off x → heap x = m x) :
+    (h : Primed (j.under need) w m) (away : ∀ x, w.a.Off x → heap x = m x) :
     TapAt j w i prog key wit items room 2 heap := by
   have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
   have still (q : Word × Nat) (mem : q ∈ stillWords j.pl.vm) := area_still h.holds away q mem

@@ -3,13 +3,14 @@ import BtcLean.Impl.ISA.X86.LoopLast
 import BtcLean.Impl.ISA.X86.WitnessTurnBegins
 
 /-!
-  # From the start of the witness script to the return of btcd's loop on x86-64
+  # From the start of the last script to the return of btcd's loop on x86-64
 
-  The loop runs the witness script, or skips it if it is empty. Then it asks for exactly
-  one true item.
+  The last script is a witness script or a tapscript. The loop runs it, or skips it if it
+  is empty. Then it asks for exactly one true item.
 
   Checked claims:
-  * The loop returns nil if and only if the rule for the witness script accepts.
+  * The loop returns nil if and only if the rule for the last script accepts.
+  * The final check of a spend with a version-zero program asks for exactly one true item.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Loop
@@ -26,7 +27,10 @@ set_option maxRecDepth 65536
 
 variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link new text : Word}
   {s t : State} {d e cost room spare : Nat} {script : List UInt8} {rest : List Item}
-  {J : Word → Prop} {ex : List (Word × Nat)}
+  {J : Word → Prop} {ex : List (Word × Nat)} {ver : Script.SigVersion}
+  {c : Script.SignatureChecker} {weight : Int} {extra : (Word → Prop) → Memory → Prop}
+  {steady : ∀ (I J : Word → Prop) (m heap : Memory), extra I m →
+    (∀ x, I x → J x ∧ heap x = m x) → extra J heap}
 
 /-- The final check of a spend with a version-zero program. -/
 theorem rules_clean {I : Word → Prop} (h : Engine j.p I j.ctx j.pl m)
@@ -49,83 +53,80 @@ theorem rules_clean {I : Word → Prop} (h : Engine j.p I j.ctx j.pl m)
   cases j.ctx.flags
   decide +revert +kernel
 
-/-- The loop runs the witness script, which is the last one of the list, and returns. -/
-theorem last_exits (N : StepNeeds j lib d) (T : TurnCode j lib e)
-    (C : ∀ I m, j.extra I m → FinalCheck.CheckCode j.p lib j.H e I m)
-    (last : j.pl.count = j.pl.index + 1) (few : j.pl.count < 2 ^ 61)
-    (kind : (j.pl.index = 2 ∧ ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0) ∨
-      3 ≤ j.pl.index)
-    (version : ∀ I m, j.extra I m → readLE m (j.pl.vm + 80) 2 = 0) (top : 64 ≤ w.a.top)
-    (canonical : link.toNat < 2 ^ 47) (rich : 2 * j.H.charge 24 ≤ w.spare)
-    (lt : w.pos < j.ctx.script.length)
-    (mode : j.pl.tap = 0 ∧ readLE s.mem (j.pl.vm + 392) 8 ≠ 0 ∧
-      readLE s.mem (j.pl.vm + 384) 8 = 0) (h : Round j w link s) :
-    Served j.p lib (Over j w link []
-      (Clean ((run j.ctx (j.ctx.script.drop w.pos) w.st).map (·.stack))) s.mem) s := by
-  refine (last_runs (clean := true) N T C last few (kind.imp_left fun two => ⟨two.1, .inr two.2⟩)
-    version top canonical rich lt (fun _ _ _ e program number same fields => rules_clean e same
-      fields ⟨mode.1, by rw [program]; exact mode.2.1, number.trans mode.2.2⟩) h).mono
-    fun t L => L.congr ?_
-  cases run j.ctx (j.ctx.script.drop w.pos) w.st with
-  | error e => exact ⟨nofun, False.elim⟩
-  | ok st => exact ⟨fun ⟨_, eq, good⟩ => Except.ok.inj eq ▸ good, fun good => ⟨_, rfl, good⟩⟩
+/-- The rule for a list with one script, as a run of that script. -/
+theorem clean_last (ctx : Script.Context) (script : List UInt8) (stack : List (List UInt8)) :
+    Clean ((run { ctx with script := script } script (.initial stack 0)).map (·.stack)) ↔
+      Clean (evalList ctx [script] stack) := by
+  rw [evalList]
+  cases run { ctx with script := script } script (.initial stack 0) <;> exact Iff.rfl
 
-/-- The loop runs the witness script and returns the verdict of the rule. The memory was
-`m` at the end of the script before. -/
+/-- The loop runs the last script of the list and returns the verdict of the rule. The memory
+was `m` at the end of the script before. The list of changes has the two fields of the record
+of the script path. -/
 theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Goes.exits
-    (h : Goes j w link ex J new text room script rest spare m t) (ready : Ready (j.under 256) w m)
-    (free : Extra j w ex m) (spent : GoSpent j.H w.a.sp (ex ++ turnWords j.pl) cost m t.mem)
-    (N : script ≠ [] → StepNeeds (j.witness new text room script) lib d) (T : TurnCode j lib e)
-    (C : ∀ I m, j.extra I m → FinalCheck.CheckCode j.p lib j.H e I m)
+    (h : Goes j (j.last ver c extra steady new text room script) w
+      (w.start J (rest.map Item.bytes) weight spare) link ex script rest m t)
+    (ready : Ready (j.under 256) w m)
+    (spent : GoSpent j.H w.a.sp (ex ++ turnWords j.pl) cost m t.mem)
+    (frame : GoFrame j.p j.H w.a w.g (fun x => w.I x ∨ J x) heap t.mem)
+    (weaker : ∀ I m, extra I m → j.extra I m)
+    (N : script ≠ [] → StepNeeds (j.last ver c extra steady new text room script) lib d)
+    (T : TurnCode j lib e) (C : ∀ I m, j.extra I m → FinalCheck.CheckCode j.p lib j.H e I m)
     (kind : (j.pl.count = 2 ∧ ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0) ∨
       j.pl.count = 3)
     (version : ∀ I m, j.extra I m → readLE m (j.pl.vm + 80) 2 = 0) (top : 64 ≤ w.a.top)
     (canonical : link.toNat < 2 ^ 47) (keep : 2 * j.H.charge 24 ≤ spare)
     (left : j.H.charge 24 ≤ j.H.room t.mem)
-    (mode : j.pl.tap = 0 ∧ readLE m (j.pl.vm + 392) 8 ≠ 0 ∧ readLE m (j.pl.vm + 384) 8 = 0) :
-    Served j.p lib (Over j w link ex
-      (Clean (evalList (segwit j.ctx) [script] (rest.map Item.bytes))) m) t := by
-  have before : GoSpent j.H w.a.sp (ex ++ stretchWords j w) cost m t.mem :=
-    spent.wider (fun _ mem => (List.mem_append.mp mem).elim (List.mem_append_left _)
+    (rules : ∀ out, (∀ x, w.I x ∨ J x → out x = t.mem x) →
+      (∀ x, Hits (j.pl.vm + 384, 48) x → out x = t.mem x) →
+      FinalCheck.Rules j.p j.pl.vm out true true) :
+    Served j.p lib (Over j w link (ex ++ tapWords j.pl.tap ver)
+      (Clean ((run { j.ctx with script := script, sigVersion := ver, checker := c } script
+        (.initial (rest.map Item.bytes) weight)).map (·.stack))) m) t := by
+  have before : GoSpent j.H w.a.sp ((ex ++ tapWords j.pl.tap ver) ++ stretchWords j w) cost m
+      t.mem :=
+    spent.wider (fun _ mem => (List.mem_append.mp mem).elim
+      (fun mem => List.mem_append_left _ (List.mem_append_left _ mem))
       fun mem => List.mem_append_right _ (turn_stretch mem)) le_rfl
-  have others := (ready.spread free spent).2.2.2
+  have frame1 := frame.rebase
   rcases h with ⟨none, halted⟩ | ⟨some, round⟩
-  · refine (halted.leaves (clean := true) T C top ?_ canonical left fun heap one two =>
-      rules_clean ready.holds.engine (fun x mem => (one x mem).trans (halted.kept.1 x mem))
-        (fun x mem => (two x mem).trans (others x mem)) mode).mono fun u L => L.over.congr ?_
+  · refine (halted.leaves (clean := true) T C top ?_ canonical left fun out one two =>
+      rules out (fun x mem => one x (frame1.safe x mem) (frame1.off x mem)) two).mono fun u L => ?_
     · have := T.deep
       have : j.need + 256 ≤ w.a.depth := ready.area.1
       omega
-    rw [none, evalList, Script.Interpreter.run_nil]
+    refine (L.over.congr ?_).widen fun q mem => List.mem_append_left _ mem
+    rw [none, Script.Interpreter.run_nil]
     exact Iff.rfl
-  have part (off : Nat) (fits : off + 8 ≤ 48) :
-      readLE t.mem (j.pl.vm + (384 + word off)) 8 = readLE m (j.pl.vm + (384 + word off)) 8 := by
-    rw [← BitVec.add_assoc]
-    exact read_part others (ready.holds.engine.read.field 384 48 (by decide)).1 fits
-  refine (last_exits (j := j.witness new text room script)
-    (w := w.start J (rest.map Item.bytes) 0 spare) (N some)
-    ⟨T.code, T.loop, T.clear, T.error, T.deep⟩ C rfl
-    (by change j.pl.count + 1 < 2 ^ 61; omega)
-    (kind.imp_right fun three => Nat.le_of_eq three.symm) version top canonical keep
-    (List.length_pos_iff.mpr some)
-    ⟨mode.1, fun none => mode.2.1 ((part 8 (by decide)).symm.trans none),
-      (part 0 (by decide)).trans mode.2.2⟩ round).mono fun u L => ?_
+  have small : j.pl.count ≤ 3 := by omega
+  refine (last_runs (clean := true) (j := j.last ver c extra steady new text room script)
+    (w := w.start J (rest.map Item.bytes) weight spare) (N some)
+    ⟨fun I m h => T.code I m (weaker I m h), fun I m h => T.loop I m (weaker I m h),
+      fun I m h => T.clear I m (weaker I m h), fun I m h => T.error I m (weaker I m h), T.deep⟩
+    (fun I m h => C I m (weaker I m h)) rfl (by change j.pl.count + 1 < 2 ^ 61; omega)
+    (kind.imp (fun two => ⟨two.1, .inr fun I m h => two.2 I m (weaker I m h)⟩)
+      fun three => Nat.le_of_eq three.symm)
+    (fun I m h => version I m (weaker I m h)) top canonical keep
+    (List.length_pos_iff.mpr some) rules round).mono fun u L => ?_
   obtain ⟨more, then_⟩ := L.spent
-  have wide : GoSpent j.H w.a.sp (ex ++ wholeWords j w) more t.mem u.mem :=
-    GoSpent.wider then_ (fun q one => List.mem_append_right _ <| by
+  have wide : GoSpent j.H w.a.sp ((ex ++ tapWords j.pl.tap ver) ++ wholeWords j w) more t.mem
+      u.mem :=
+    GoSpent.wider then_ (fun q one => by
       rcases List.mem_cons.mp one with rfl | one
-      · exact .head _
-      refine .tail _ ((List.mem_append.mp one).elim (List.mem_append_left _) fun one =>
-        List.mem_append_right _ ?_)
-      exact (cells_next (j := j) (ctx := (j.witness new text room script).ctx)
-        ⟨rfl, rfl, rfl⟩ one).resolve_right nofun) le_rfl
+      · exact List.mem_append_right _ (.head _)
+      rcases List.mem_append.mp one with one | one
+      · exact List.mem_append_right _ (.tail _ (List.mem_append_left _ one))
+      exact (cells_next (j := j) (ctx := (j.last ver c extra steady new text room script).ctx)
+        ⟨rfl, rfl, rfl⟩ one).elim
+          (fun one => List.mem_append_right _ (.tail _ (List.mem_append_right _ one)))
+          fun one => List.mem_append_left _ (List.mem_append_right _ one)) le_rfl
   refine Over.after ⟨L.run, L.verdict.trans ?_, _, wide⟩ before
-  rw [evalList]
-  change Clean ((run (j.witness new text room script).ctx (script.drop 0) _).map _) ↔ _
+  change (∃ st, run { j.ctx with script := script, sigVersion := ver, checker := c }
+    (script.drop 0) (.initial (rest.map Item.bytes) weight) = .ok st ∧ _) ↔ _
   rw [List.drop_zero]
-  change Clean ((run { segwit j.ctx with script := script } script
-    (.initial (rest.map Item.bytes) 0)).map _) ↔ _
-  cases run { segwit j.ctx with script := script } script (.initial (rest.map Item.bytes) 0) <;>
-    exact Iff.rfl
+  cases run { j.ctx with script := script, sigVersion := ver, checker := c } script
+    (.initial (rest.map Item.bytes) weight) with
+  | error e => exact ⟨nofun, False.elim⟩
+  | ok st => exact ⟨fun ⟨_, eq, good⟩ => Except.ok.inj eq ▸ good, fun good => ⟨_, rfl, good⟩⟩
 
 end BtcLean.Impl.ISA.X86.Loop

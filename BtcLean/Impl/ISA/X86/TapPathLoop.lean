@@ -155,7 +155,7 @@ theorem execute_tap {ctx : SpendContext} (two : j.pl.count = 2)
     rw [fresh.2, found, key_length G.size]
     decide
   refine (execute_over (j := j.script S 1) (N.script 1).toTurnCode own N.version top h
-    fun u round away => (tap_runs (j := j.script S 1) E (N.script 1) C code
+    .none fun u round away => (tap_runs (j := j.script S 1) E (N.script 1) C code
       (TapGiven.area (j := j.script S 1) G first away) round inside top ⟨rfl, two⟩ mark
       (by decide) deep rich).mono fun t L =>
         L.congr ?_).mono fun t done => ⟨done.run, done.verdict, done.spent⟩

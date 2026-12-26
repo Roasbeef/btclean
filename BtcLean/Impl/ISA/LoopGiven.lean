@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopAdds
 import BtcLean.Impl.ISA.LoopVisit
 import BtcLean.Impl.ISA.Spend.Parse
 import BtcLean.Script.Interpreter.Step
@@ -41,8 +42,8 @@ structure Given (j : Job) (v : Visit) (m : Memory) : Prop where
   area : j.need ≤ v.a.depth ∧ v.a.top = 48
   /-- The memory holds the state of the rule. -/
   holds : Holds j.p j.H v.a v.I j.ctx j.pl v.conds v.room v.st m
-  /-- The two stacks are within the limit of the rule. -/
-  small : v.st.stack.length + v.st.altStack.length ≤ 1000
+  /-- The arrays of the two stacks have room for the opcode. -/
+  small : Roomy j.pl v.st v.op
   /-- The pushed bytes. -/
   data : v.data.At j.p v.I m
   /-- Only a data push has pushed bytes. -/

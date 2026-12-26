@@ -87,8 +87,8 @@ theorem if_marks (h : Given j v m) (kind : Opcode.ofByte v.op = .opIf neg)
 
 /-- The removal of an item leaves the inputs and the words of the loop alone. -/
 theorem if_quiet {cost : Nat} (h : Given j v m)
-    (spent : GoSpent j.H v.a.sp [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)] cost m
-      heap) :
+    (spent : GoSpent j.H v.a.sp [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)] cost
+      m heap) :
     Calm j.p j.H v.a v.I v.I j.pl.vm m heap := by
   have wide : GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion)
       cost m heap := spent.wider (fun r one => by

@@ -235,8 +235,8 @@ theorem transaction (l : Fits body i input sig pk) :
     exact ⟨up h1, up h2, up h3, fun j lt => up (h4 j lt), fun j lt => up (h5 j lt),
       fun j lt => up (h6 j lt), fun j lt => up (h7 j lt)⟩
   · refine interval (by decide) fun x lo hi => ⟨?_, .inr ?_⟩
-    · change x.toNat < 2 ^ 47
-      exact hi.trans (by decide)
+    · change 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
+      exact ⟨Nat.le_trans (by decide) lo, hi.trans (by decide)⟩
     have at_ : (spot 0 + 8).toNat = 0x4000008 := by decide
     rw [at_] at lo hi
     rw [BitVec.toNat_sub, at_]
@@ -260,8 +260,8 @@ theorem opened (l : Fits body i input bytes (payToScriptHashScript digest))
   have pkFit : (0x9000 : Word).toNat + (payToScriptHashScript digest).length ≤ 0xc000 := by
     rw [long]
     decide
-  have sigLow : Low 0xc000 bytes.length := .inl (by omega)
-  have pkLow : Low 0x9000 (payToScriptHashScript digest).length := .inl (by omega)
+  have sigLow : Low 0xc000 bytes.length := .inl ⟨by decide, by omega⟩
+  have pkLow : Low 0x9000 (payToScriptHashScript digest).length := .inl ⟨by decide, by omega⟩
   have first {a : Word} {n : Nat} (low : a.toNat + n ≤ 0x4000000) (j : Nat) (lt : j < n) :
       start body i input bytes (payToScriptHashScript digest) (a + word j) =
         Spend.TxFixture.memory body i input bytes (payToScriptHashScript digest) segments
@@ -299,9 +299,9 @@ theorem opened (l : Fits body i input bytes (payToScriptHashScript digest))
     list := by
       have at_ : (spot 55).toNat = 0x40001b8 := by decide
       change Span _ (spot 55) 48 ∧ Span _ (spot 55) 48
-      refine ⟨interval (by decide) fun x _ hi => ?_, interval (by decide) fun x lo hi => .inr ?_⟩
-      · change x.toNat < 2 ^ 47
-        exact hi.trans (by decide)
+      refine ⟨interval (by decide) fun x lo hi => ?_, interval (by decide) fun x lo hi => .inr ?_⟩
+      · change 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
+        exact ⟨Nat.le_trans (by decide) lo, hi.trans (by decide)⟩
       change (spot 55).toNat ≤ _ at lo
       change _ < (spot 55).toNat + _ at hi
       omega

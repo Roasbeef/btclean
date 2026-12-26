@@ -45,7 +45,9 @@ structure Engine (p : Permissions) (I : Word → Prop) (ctx : Context) (pl : Pla
   /-- The script flags. -/
   flags : readLE m pl.vm 4 = Spend.flagWord ctx.flags
   /-- The array and the capacity of the main stack. -/
-  main : readLE m (pl.vm + 288) 8 = pl.main ∧ readLE m (pl.vm + 304) 8 = word 1003
+  main : readLE m (pl.vm + 288) 8 = pl.main ∧ readLE m (pl.vm + 304) 8 = word pl.rows
+  /-- The main stack has at least the rows that btcd gives it at first. -/
+  wide : 1003 ≤ pl.rows ∧ pl.rows < 2 ^ 31
   /-- The array and the capacity of the altstack. -/
   alt : readLE m (pl.vm + 320) 8 = pl.alt ∧ readLE m (pl.vm + 336) 8 = word 1000
   /-- Numbers need not have their minimal encoding. -/

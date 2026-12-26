@@ -26,6 +26,21 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link vm main : Wor
   {depth d fee e turn cost total off next : Nat} {I : Word → Prop} {start first : Memory}
   {s : State} {v : Setup} {items : List Item} {program : List UInt8} {l : Fields}
 
+/-- The function returned an error, and the program starts no script. -/
+def Refusal (p : Permissions) (H : GoHeap) (sp g link : Word) (depth : Nat) (I : Word → Prop)
+    (start : Memory) (vm main : Word) (v : Setup) (program : List UInt8) (items : List Item)
+    (cost : Nat) (first : Memory) (t : State) : Prop :=
+  Runs link (sp + word 392) g t ∧
+    Stage p H layout (v.writes vm main) sp g depth I start first [(384, 8, link)] cost t.mem ∧
+    t.regs 0 ≠ 0 ∧ ∀ script stack, ¬Starts program (sent items) script stack
+
+/-- This is an outcome of the function. -/
+theorem Refusal.returned {t : State}
+    (h : Refusal p H sp g link depth I start vm main v program items total first t)
+    (le : total ≤ cost) :
+    Returned p H sp g link depth I start vm main v program items cost first t :=
+  ⟨h.1, h.2.1.weaken le, .inl h.2.2⟩
+
 /-- An error return for a program that starts no script. -/
 theorem refused (T : Tools p lib H d fee e turn I start)
     (fills : Fills here btcdAMD64VerifyWitnessProgram layout off next 352) (ends : Ends next)
@@ -35,11 +50,11 @@ theorem refused (T : Tools p lib H d fee e turn I start)
     (known : (384, 8, link) ∈ l) (run : Runs (here + word off) sp g s)
     (rich : H.charge 24 ≤ H.room s.mem) (most : cost + H.charge 24 ≤ total)
     (no : ∀ script stack, ¬Starts program (sent items) script stack) :
-    Served p lib (Returned p H sp g link depth I start vm main v program items total first) s :=
+    Served p lib (Refusal p H sp g link depth I start vm main v program items total first) s :=
   fails T.code T.error T.image.user fills ends even canonical deep
     (b.kept.forget (l' := [(384, 8, link)]) fun q one => by rwa [List.mem_singleton.mp one])
     run (by omega) fun t run bad k =>
-      .done ⟨run, (b.turn k).weaken (by omega), .inl ⟨bad, no⟩⟩
+      .done ⟨run, (b.turn k).weaken (by omega), bad, no⟩
 
 /-- The script does not parse. The function returns the error. -/
 theorem declines

@@ -120,7 +120,7 @@ theorem key_runs (T : Tools p lib H d fee e turn I start)
   have own3 := own1.after k3.effect.grown
   refine (delivers (.inl rfl) T.image T.code T.calls T.error T.needs (front := []) (rest := items)
     (script := Script.payToPubKeyHashScript program) (room := 32) (K := Hits (text, 32))
-    total E3 deep canonical run nil (G.kept ?_)
+    total E3 deep canonical run nil (G.kept ?_) (by omega)
     ((F.after k1.effect.grown).after k3.effect.grown) rfl rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_).mono
       fun y ⟨run, b, out⟩ => ⟨run, ?_, delivered ?_ ?_ out⟩
   · exact fun y mem => (total.kept.frame.same y mem).trans (b.kept.frame.same y mem).symm

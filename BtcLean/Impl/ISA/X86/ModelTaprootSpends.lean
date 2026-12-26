@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopTaprootCases
 import BtcLean.Impl.ISA.X86.KeyPathEngine
 import BtcLean.Impl.ISA.X86.ModelTaprootSupplies
 
@@ -53,29 +54,10 @@ theorem key_supplies (l : Fits body i input [] pk) (r : Room ledge items) :
   least := by decide
 
 /-- One item is not longer than the witness. -/
-private theorem item_length {x : List UInt8} (mem : x ∈ items) :
+theorem item_length {x : List UInt8} (mem : x ∈ items) :
     x.length ≤ items.flatten.length := by
   rw [List.length_flatten]
   exact List.le_sum_of_mem (List.mem_map_of_mem mem)
-
-private theorem annex_mem {x : List UInt8} (found : annex? items = some x) : x ∈ items := by
-  unfold annex? at found
-  split at found
-  · split at found
-    · rename_i last
-      split at found
-      · obtain rfl := Option.some.inj found
-        exact List.mem_of_getLast? last
-      cases found
-    cases found
-  cases found
-
-private theorem sig_mem (shape : stripAnnex items = [sig]) : sig ∈ items := by
-  unfold stripAnnex at shape
-  split at shape
-  · exact (List.dropLast_subset _) (by rw [shape]; exact List.mem_singleton_self _)
-  rw [shape]
-  exact List.mem_singleton_self _
 
 /-- What the check takes at most from the heap. -/
 private theorem budget (l : List Multisig.Item) :
@@ -122,8 +104,10 @@ theorem engine_key_example (bounds : Spend.TxLimits tx.body)
   have lengths : sig.length ≤ limit ∧ ∀ x, annex? (tx.inputWitness i) = some x →
       (Script.Sighash.serializeScriptCode x).length ≤ limit := by
     unfold limit
-    refine ⟨(item_length (sig_mem shape)).trans (by omega), fun x found => ?_⟩
-    have := item_length (annex_mem found)
+    refine ⟨?_, fun x found => ?_⟩
+    · have := item_length (Loop.stripped_mem (by rw [shape]; exact List.mem_singleton_self sig))
+      omega
+    have := item_length (Loop.annex_mem found)
     have := Services.code_length x
     omega
   have h := minted_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)

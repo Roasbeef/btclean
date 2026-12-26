@@ -79,7 +79,7 @@ variable {body : TxBody} {i n : Nat} {input : TxIn} {sig pk : List UInt8} {a x :
   {items : List (List UInt8)} {E : Nat → Word} {low m : Memory}
 
 /-- These bytes are inputs of the loop. -/
-theorem stored_granted (h : Stored x) : granted x :=
+theorem stored_settled (h : Stored x) : settled x :=
   h.elim (fun h => .inl (.inl h)) fun h => .inr (.inl h)
 
 /-- The engine and the stack do not change them. -/
@@ -100,9 +100,9 @@ theorem laden_same (r : Room ledge items) (few : x.toNat < 0x700000000000)
 
 /-- The linked program is still there. -/
 theorem rooted_native (r : Room ledge items) (h : Rooted x) :
-    granted x ∧ ground E (laden body i input pk items sig) x = start body i input sig pk x := by
+    settled x ∧ ground E (laden body i input pk items sig) x = start body i input sig pk x := by
   have here : Stored x := .inl ⟨h.2.1.trans (by decide), h.2.2⟩
-  refine ⟨stored_granted here, (stored_same here).trans (laden_same r ?_ (.inr ?_))⟩
+  refine ⟨stored_settled here, (stored_same here).trans (laden_same r ?_ (.inr ?_))⟩
   · have := h.2.1
     omega
   exact Nat.le_trans (by decide) h.1
@@ -110,11 +110,11 @@ theorem rooted_native (r : Room ledge items) (h : Rooted x) :
 /-- The scripts are still there. -/
 theorem script_native (r : Room ledge items) (base : 0x4058 ≤ a.toNat)
     (top : a.toNat + n ≤ 0xf000) :
-    Span (Seen permissions granted) a n ∧ ∀ j < n,
+    Span (Seen permissions settled) a n ∧ ∀ j < n,
       ground E (laden body i input pk items sig) (a + word j) =
         Spend.TxFixture.memory body i input sig pk segments (a + word j) := by
   have here := Low.stored (a := a) (n := n) (.inl (by omega))
-  refine ⟨here.mono fun _ h => ⟨h.1, stored_granted h.2⟩, fun j lt => ?_⟩
+  refine ⟨here.mono fun _ h => ⟨h.1, stored_settled h.2⟩, fun j lt => ?_⟩
   have at_ : (a + BitVec.ofNat 64 j).toNat = a.toNat + j := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
@@ -169,7 +169,7 @@ transaction. -/
 theorem engine_body (head : ∀ k < 8, E (k + 1) = readLE low (0x2000 + BitVec.ofNat 64 (8 * k)) 8)
     (spans : Spans (Seen permissions Stored) low 0x2000) (sized : Sized low 0x2000)
     (lined : Aligned low 0x2000) :
-    Spans (Seen permissions granted) (ground E low) (spot 0 + 8) ∧
+    Spans (Seen permissions settled) (ground E low) (spot 0 + 8) ∧
       Sized (ground E low) (spot 0 + 8) ∧ Aligned (ground E low) (spot 0 + 8) ∧
       Spend.TxRead.body (ground E low) (spot 0 + 8) = Spend.TxRead.body low 0x2000 ∧
       count (ground E low) (spot 0 + 16) = count low (0x2000 + 8) ∧
@@ -191,7 +191,7 @@ theorem engine_body (head : ∀ k < 8, E (k + 1) = readLE low (0x2000 + BitVec.o
   have size : count (ground E low) (spot 0 + 16) = count low (0x2000 + 8) :=
     congrArg BitVec.toNat
       ((moved 2).trans (Spans.keep same (spans.header.field 16 8 (by decide))))
-  refine ⟨moved.spans (RV64.Legacy.spans_mono (fun _ h => ⟨h.1, stored_granted h.2⟩)
+  refine ⟨moved.spans (RV64.Legacy.spans_mono (fun _ h => ⟨h.1, stored_settled h.2⟩)
       (spans.kept same)) ?_, moved.sized (sized.kept same spans),
     moved.aligned (RV64.Legacy.aligned_after same spans lined) (by decide),
     moved.body.trans (spans.body same), size, fun j lt => ?_⟩

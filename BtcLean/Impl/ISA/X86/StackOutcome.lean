@@ -56,7 +56,7 @@ theorem StackOutcome.after
       heap) : StackAfter j v m a err heap := by
   have top := g.area.2
   have cells : ∀ q ∈ ranges (j.pl.vm + 288) j.pl.main 1003 ++ [(v.a.sp + 8, n)],
-      ∃ r ∈ Handler.spots j.pl.vm j.pl.main (v.a.sp + 8) n, Inside q r := fun q mem => by
+      ∃ r ∈ Handler.spots j.pl.vm j.pl.main j.pl.rows (v.a.sp + 8) n, Inside q r := fun q mem => by
     rw [ranges, count_slot] at mem
     refine ⟨q, ?_, .refl q⟩
     simp only [Handler.spots, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,

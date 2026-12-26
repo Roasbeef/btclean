@@ -85,7 +85,12 @@ private theorem row_at (some_ : 0 < n) (x y : Word) (back : x = -24 + y) :
   subst back
   rw [Nat.add_sub_cancel, word, word, BitVec.ofNat_add, BitVec.ofNat_mul]
   generalize BitVec.ofNat 64 j = z
-  bv_decide
+  -- The solver of `bv_decide` takes too long for the product by 24.
+  rw [BitVec.shiftLeft_eq_mul_twoPow, BitVec.shiftLeft_eq_mul_twoPow,
+    show BitVec.twoPow 64 1 = 2 by decide, show BitVec.twoPow 64 3 = 8 by decide,
+    show (0#64 : Word) = 0 from rfl, show BitVec.ofNat 64 1 = 1 from rfl,
+    show BitVec.ofNat 64 24 = 24 from rfl]
+  ring
 
 /-- The function subtracts one from the number of items. -/
 private theorem word_pred (some_ : 0 < n) : 0 + (word n + (0 + -1)) = word (n - 1) := by

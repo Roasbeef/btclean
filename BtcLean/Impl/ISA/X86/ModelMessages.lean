@@ -97,7 +97,7 @@ theorem message_runtime (fixed : ∀ x, protect x → Fixed x) (sp bp g fs : Wor
       refine interval (by rw [joinAt_nat]; omega) fun x lo hi => ?_
       rw [joinAt_nat] at lo hi
       refine ⟨⟨by omega, ?_⟩, fun mine => (join_place few hi lo).1 (fixed x mine)⟩
-      change x.toNat < 2 ^ 47
+      change 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
       omega
     refine ⟨_, rfl, ?_⟩
     rw [join_reply pc]
@@ -148,7 +148,7 @@ theorem message_runtime (fixed : ∀ x, protect x → Fixed x) (sp bp g fs : Wor
     have object : Span (fun x => Next.ErrorReadable permissions x ∧ ¬protect x)
         (arena.top s.mem + word free) 24 := by
       refine interval (by omega) fun x lo hi => ⟨⟨by omega, ?_⟩, fun mine => ?_⟩
-      · change x.toNat < 2 ^ 47
+      · change 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
         omega
       · have := (fixed x mine).1
         omega
@@ -216,7 +216,7 @@ theorem box_anywhere (fixed : ∀ x, protect x → Fixed x) :
   have object : Span (fun x => (x.toNat < 2 ^ 47 ∧ permissions.readable x) ∧ ¬protect x)
       (arena.top s.mem + word free) 24 := by
     refine interval (by omega) fun x lo hi => ⟨⟨by omega, ?_⟩, fun mine => ?_⟩
-    · change x.toNat < 2 ^ 47
+    · change 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
       omega
     · have := (fixed x mine).1
       omega

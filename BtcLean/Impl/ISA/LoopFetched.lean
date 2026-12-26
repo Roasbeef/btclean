@@ -31,8 +31,8 @@ structure Fetched (j : Job) (v : Visit) (m : Memory) : Prop where
   area : j.need ≤ v.a.depth ∧ v.a.top = 48
   /-- The memory holds the state of the rule. -/
   holds : Holds j.p j.H v.a v.I j.ctx j.pl v.conds v.room v.st m
-  /-- The two stacks are within the limit of the rule. -/
-  small : v.st.stack.length + v.st.altStack.length ≤ 1000
+  /-- The arrays of the two stacks have room for the opcode. -/
+  small : Roomy j.pl v.st v.op
   /-- The slice of the pushed bytes. -/
   data : Span (Seen j.p v.I) v.data.ptr v.data.bytes.length ∧
     ∀ i (h : i < v.data.bytes.length), m (v.data.ptr + word i) = v.data.bytes[i].toBitVec

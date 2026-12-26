@@ -42,20 +42,26 @@ def RunsProgram (ctx : Context) (program : List UInt8) (witness : List (List UIn
 variable {j : Job} {m heap : Memory} {prog wit : Word} {program redeem : List UInt8}
   {items : List Item} {i room : Nat} {ctx : Context} {witness rest : List (List UInt8)}
 
+/-- The words of the engine for the program are among its last fields. -/
+theorem Programs.kept {vm : Word} {size : Nat} (h : Programs vm prog size m)
+    (fits : vm.toNat + 440 ≤ 2 ^ 64) (last : ∀ x, Hits (vm + 384, 48) x → heap x = m x) :
+    Programs vm prog size heap := by
+  have base : (vm + 384).toNat + 48 ≤ 2 ^ 64 := by
+    rw [BitVec.toNat_add, show (384 : Word).toNat = 384 by decide]
+    omega
+  have at_ (off : Nat) (inner : off + 8 ≤ 48) :
+      readLE heap (vm + (384 + word off)) 8 = readLE m (vm + (384 + word off)) 8 := by
+    rw [← BitVec.add_assoc]
+    exact read_part last base inner
+  exact ⟨(at_ 8 (by decide)).trans h.1, (at_ 16 (by decide)).trans h.2.1,
+    (at_ 0 (by decide)).trans h.2.2⟩
+
 /-- These facts need only the inputs and the last fields of the engine. -/
 theorem Asks.steady {I J : Word → Prop} (h : Asks j i prog program wit items room I m)
     (fits : j.pl.vm.toNat + 440 ≤ 2 ^ 64) (same : ∀ x, I x → J x ∧ heap x = m x)
     (last : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x) :
-    Asks j i prog program wit items room J heap := by
-  have base : (j.pl.vm + 384).toNat + 48 ≤ 2 ^ 64 := by
-    rw [BitVec.toNat_add, show (384 : Word).toNat = 384 by decide]
-    omega
-  have at_ (off : Nat) (inner : off + 8 ≤ 48) :
-      readLE heap (j.pl.vm + (384 + word off)) 8 = readLE m (j.pl.vm + (384 + word off)) 8 := by
-    rw [← BitVec.add_assoc]
-    exact read_part last base inner
-  exact ⟨h.1.steady same, (at_ 8 (by decide)).trans h.2.1, (at_ 16 (by decide)).trans h.2.2.1,
-    (at_ 0 (by decide)).trans h.2.2.2⟩
+    Asks j i prog program wit items room J heap :=
+  ⟨h.1.steady same, h.2.kept fits last⟩
 
 /-- A redeem script that meets the rule parses. -/
 theorem runsProgram_parses (h : RunsProgram ctx program witness redeem rest) :

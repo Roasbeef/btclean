@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.LoopWitnessInput
+import BtcLean.Impl.ISA.LoopWitnessHeld
 import BtcLean.Impl.ISA.X86.LoopSpend
 
 /-!
@@ -13,7 +13,7 @@ import BtcLean.Impl.ISA.X86.LoopSpend
 namespace BtcLean.Impl.ISA.X86.WitnessTap
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.Loop (WitnessInput)
+open BtcLean.Impl.ISA.Loop (WitnessHeld)
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -28,7 +28,7 @@ structure TapOpened (p : Permissions) (ctx : SpendContext) (flags : Script.Flags
   /-- The transaction. -/
   spend : SpendGiven p ctx vm I m
   /-- The witness and the bytes of the program. -/
-  input : WitnessInput p vm ctx.index prog key wit items room I m
+  input : WitnessHeld p vm ctx.index prog key wit items room I m
   /-- The fields of the engine for the program, with the version one. -/
   names : readLE m (vm + 384) 8 = 1 ∧ readLE m (vm + 392) 8 = prog ∧
     readLE m (vm + 400) 8 = word key.length ∧ readLE m (vm + 408) 8 = cap
