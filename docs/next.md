@@ -276,6 +276,12 @@ whole file needs more memory than the checkout had. `LoopObjects.of` has
 taken over four steps of `PushReady.pushDataEffects`, so the audit now
 names both.
 
+**What ran on the merge that adds the four general theorems (`4d1aaf5b1`).** The
+full library build, the test modules with every axiom assertion, the module
+audit, the linter on `BtcLean` and `Tests`, and the comparison of the Lean images
+with the four pinned binaries. The result of the path audit is in the commit
+message of the next change to this page.
+
 **What did not run on any of these commits.** GoProof, the btcd replay,
 the negative controls and plain `lake test` are open on all three. The default
 `lake test` run downloads fixtures from mempool.space and
