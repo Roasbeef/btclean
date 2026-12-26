@@ -112,16 +112,12 @@ theorem Engine.enter (e : Engine p H ⟨sp, depth, L.top⟩ I m vm main E)
 /-- Steps that write only the engine keep an item of the stack. -/
 theorem ItemAt.past {slot ptr : Word} {bytes : List UInt8}
     (h : ItemAt p H ⟨sp, depth, L.top⟩ vm first slot ptr room bytes)
-    (b' : Stage p H L [(vm, 440)] sp g depth I start first l cost m)
-    (one : DisjointRead vm 440 slot 24) (two : DisjointRead vm 440 ptr bytes.length) :
+    (b' : Stage p H L (movedWords vm) sp g depth I start first l cost m)
+    (one : Clear (movedWords vm) slot 24) (two : Clear (movedWords vm) ptr bytes.length) :
     ItemAt p H ⟨sp, depth, L.top⟩ vm m slot ptr room bytes := by
   refine h.after b'.effect (fun r mem => ?_) fun r mem => ?_
-  · rcases List.mem_cons.mp mem with rfl | mem
-    · exact one
-    exact b'.kept.clear h.place r mem
-  rcases List.mem_cons.mp mem with rfl | mem
-  · exact two
-  exact b'.kept.clear h.source r mem
+  · exact (List.mem_append.mp mem).elim (one r) (b'.kept.clear h.place r)
+  exact (List.mem_append.mp mem).elim (two r) (b'.kept.clear h.source r)
 
 /-- The return of a callee that changes parts of the records. -/
 theorem _root_.BtcLean.Impl.ISA.X86.Stage.settle {qs : List (Word × Nat)} {more : Nat}

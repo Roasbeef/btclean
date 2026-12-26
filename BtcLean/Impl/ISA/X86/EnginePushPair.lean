@@ -105,7 +105,7 @@ theorem requestScriptsHash {i count : Nat} (env : Setup p live sp m)
     (first : ParseInput p live m sp (r 14) e.script e.cap sig)
     (second : ParseInput p live m sp (r 14) (r 0) (r 1) pk)
     (size : r 3 = word pk.length) (hash : Script.isPayToScriptHash pk = true)
-    (bound : sig.length ≤ 10000) (valid : Script.isPushOnly sig = true) :
+    (bound : sig.length < 2 ^ 31) (valid : Script.isPushOnly sig = true) :
     ∃ vm t, ViaObject p live respond sp (r 14) fs (btcdAMD64NewEngineBase + 261)
       btcdAMD64EngineTypeBase btcdAMD64EngineType 440 vm ⟨btcdAMD64NewEngineBase, r, f, m, fs⟩ t ∧
       AtMarkedPair p live sp fs vm m r e.script (word sig.length) e.cap t := by

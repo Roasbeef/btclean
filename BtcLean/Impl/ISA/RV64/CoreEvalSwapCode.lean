@@ -37,7 +37,7 @@ variable {p : Permissions} {m : Memory} {E : EvalCall} {out head : Word}
 
 /-- OP_SWAP finds too few elements. -/
 theorem swapFew : FewCode 3904 1 := by
-  few_code 1 swapSlice swapCode swapFailSlice swapFailCode 2794808
+  rv_few_code 1 swapSlice swapCode swapFailSlice swapFailCode 2794808
 
 /-- OP_SWAP exchanges the top two headers. -/
 theorem swapMove {a0 a1 a2 b0 b1 b2 : Word}

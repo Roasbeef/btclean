@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.Core.Storage
-import BtcLean.Impl.ISA.Slices
 import BtcLean.Impl.ISA.RV64.CoreStorage
+import BtcLean.Impl.ISA.Slices
 
 /-!
   # A script object in memory on RV64

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.GoSpentFrame
 import BtcLean.Impl.ISA.LoopLanded
 
 /-!
@@ -18,9 +19,12 @@ namespace BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- The words that a stretch of the loop may change, besides new objects. -/
+/-- The words that a stretch of the loop may change, besides new objects. A
+stretch can run more than one script, so all words of the engine that belong to
+the loop are in this list. -/
 def stretchWords (j : Job) (w : Turn) : List (Word × Nat) :=
-  loopWords w.a.sp j.pl.vm ++ cells j.pl w.conds w.room j.ctx.sigVersion
+  ((w.a.sp + word 8, 8) :: stillWords j.pl.vm) ++
+    cells j.pl w.conds w.room j.ctx.sigVersion
 
 variable {j : Job} {w w' : Turn} {cost more off n : Nat} {m heap out : Memory}
 
@@ -48,11 +52,25 @@ theorem Ready.stretch_word (h : Ready j w m)
     · exact ((h.holds.still r mem).frame h.frame high).flip
   · exact ((h.holds.owned r mem).frame h.frame high).flip
 
+/-- One opcode changes only words of a stretch. -/
+theorem loop_stretch {H : GoHeap} {sp : Word}
+    (h : GoSpent H sp (loopWords w.a.sp j.pl.vm ++ cells j.pl w.conds w.room j.ctx.sigVersion)
+      cost m heap) : GoSpent H sp (stretchWords j w) cost m heap := by
+  refine h.mono fun r mem => ?_
+  rcases List.mem_append.mp mem with mem | mem
+  · simp only [loopWords, List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl
+    · exact ⟨(w.a.sp + word 8, 8), .head _, 0, (BitVec.add_zero _).symm, le_rfl⟩
+    · exact ⟨(j.pl.vm + 128, 40), .tail _ (.head _), 32, by rw [BitVec.add_assoc]; rfl,
+        show 32 + 8 ≤ 40 by decide⟩
+    · exact ⟨(j.pl.vm + 176, 112), .tail _ (.tail _ (.head _)), 0, (BitVec.add_zero _).symm,
+        show 0 + 88 ≤ 112 by decide⟩
+  · exact ⟨r, List.mem_append_right _ mem, 0, (BitVec.add_zero _).symm, by omega⟩
+
 /-- The changes after a stretch belong to the longer stretch. -/
 theorem Went.spent_trans (h : Went j w w' cost m heap)
     (l : GoSpent j.H w'.a.sp (stretchWords j w') more heap out) :
     GoSpent j.H w.a.sp (stretchWords j w) (cost + more) m out :=
-  (h.trans (w'' := w') ⟨l, ⟨rfl, rfl, rfl⟩, fun _ => ⟨.inl, fun h => h.elim id And.left⟩,
-    .inl ⟨rfl, rfl⟩⟩).spent
+  h.joined (loop_stretch h.spent) (by rw [h.same.1]; exact fun _ => id) l
 
 end BtcLean.Impl.ISA.Loop

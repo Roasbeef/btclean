@@ -54,7 +54,7 @@ private def failSlice : Slice := ⟨14148, failCode, by decide +kernel, _, by de
 
 /-- OP_2DUP finds fewer than two elements. -/
 theorem twoDupFew : FewCode 4226 1 := by
-  few_code 1 beginSlice beginCode failSlice failCode 2794486
+  rv_few_code 1 beginSlice beginCode failSlice failCode 2794486
 
 private theorem aEnter : SaveEnter 7634 7670 25 384#64 [(20, third)] := by
   save_enter bodySlice bodyCode 6 stubSlice stubCode 384 4
@@ -65,7 +65,7 @@ private theorem aTaken : ∀ p, TakenCode p (evalEntry + 7670#64) := by
 private theorem aHold : SaveHold 7670 7712 12606 25 384#64 [(20, third)]
     (fun n => [(25, word n), (20, third)])
     (fun a n b => [(15, b), (11, a), (14, 1#64), (25, word n), (20, third)]) := by
-  save_hold bodySlice bodyCode 44 2 2
+  rv_save_hold bodySlice bodyCode 44 2 2
 
 private theorem aByte : ByteSite 12606 7714
     (fun a n b => [(15, b), (11, a), (14, 1#64), (25, word n), (20, third)])
@@ -97,7 +97,7 @@ private theorem bTaken : ∀ p, TakenCode p (evalEntry + 7774#64) := by
 private theorem bHold : SaveHold 7774 7812 12684 25 408#64 [(20, third)]
     (fun n => [(8, word n), (20, third)])
     (fun a n b => [(15, b), (11, a), (14, 1#64), (8, word n), (20, third)]) := by
-  save_hold bodySlice bodyCode 148 2 2
+  rv_save_hold bodySlice bodyCode 148 2 2
 
 private theorem bByte : ByteSite 12684 7814
     (fun a n b => [(15, b), (11, a), (14, 1#64), (8, word n), (20, third)])

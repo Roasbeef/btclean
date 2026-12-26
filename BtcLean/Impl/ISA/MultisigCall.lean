@@ -1,10 +1,12 @@
 import BtcLean.Impl.ISA.MultisigItem
+import BtcLean.Script.Interpreter.SigVersion
 
 /-!
   # The operands of one call of btcd's opcodeCheckMultiSig
 
   From the top of the stack the opcode finds the number of keys, the keys, the
-  number of signatures, the signatures and one extra item.
+  number of signatures, the signatures and one extra item. The script is a
+  legacy script or the script of a version-zero witness program.
 
   Checked claims:
   * The position of each operand on the stack.
@@ -14,6 +16,7 @@ import BtcLean.Impl.ISA.MultisigItem
 namespace BtcLean.Impl.ISA.Multisig
 
 open BtcLean.Impl.Btcd.RiscV (Word)
+open BtcLean.Script (SigVersion)
 
 /-- The addresses and the operands of one call. -/
 structure Call where
@@ -31,6 +34,8 @@ structure Call where
   below : Nat
   /-- The number of operations that the script has counted so far. -/
   ops : Nat
+  /-- The script belongs to a version-zero witness program. -/
+  witness : Bool
   /-- The extra item. -/
   dummy : Item
   /-- The signatures. The last one is nearest to the top. -/
@@ -41,6 +46,14 @@ structure Call where
   keys : List Item
   /-- The number of keys. -/
   total : Item
+
+/-- The rules for the signature hash. -/
+def Call.version (c : Call) : SigVersion := if c.witness then .witnessV0 else .base
+
+/-- The rules allow ECDSA signatures. -/
+theorem Call.ecdsa (c : Call) : c.version ≠ .tapscript := by
+  unfold version
+  split <;> decide
 
 /-- The operands from the bottom to the top. -/
 def Call.items (c : Call) : List Item :=

@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.X86.InterpreterMultiCleanCode
 import BtcLean.Impl.ISA.X86.InterpreterMultiCopy
 import BtcLean.Impl.ISA.X86.InterpreterMultiDrop
 import BtcLean.Impl.ISA.X86.InterpreterMultiWalk
-import BtcLean.Impl.ISA.X86.InterpreterMultiCleanCode
 
 /-!
   # The middle of CHECKMULTISIG on x86-64

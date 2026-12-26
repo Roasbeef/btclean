@@ -152,10 +152,12 @@ private theorem finish_run {o : State} (line : Line p H S 40 msg o.mem)
     · exact r104.trans g104
     · exact r112.trans g112
     exact r120.trans g120
-  refine (defer_run (S := T) (l := 88) desk.toLine wpc (by rw [w1]; decide) w2
-    (by rw [w27, v27]) pool (by omega) (fun q mem => code q (by
-      simp only [encodeTexts, List.mem_append]
-      exact .inl (.inr mem))) cell.2 w26 ⟨by decide, by decide, by decide⟩ closure mine
+  have deferred : ∀ t ∈ deferTexts, Linked p S.I S.start t := fun q mem => code q (by
+    simp only [encodeTexts, List.mem_append]
+    exact .inl (.inr mem))
+  refine (defer_run (S := T) (l := 88) Defer.send_encode Defer.leave_encode (by decide)
+    desk.toLine wpc (by rw [w1]; decide) w2 (by rw [w27, v27]) pool (by omega)
+    (deferred _ (.head _)) deferred cell.2 w26 ⟨by decide, by decide, by decide⟩ closure mine
     desk.lined).bind fun x ⟨xpc, x2, x27, gift⟩ => ?_
   have none : ∀ x, S.I x → Outside [] x := fun _ _ r no => absurd no List.not_mem_nil
   have frame := desk.frame.given gift mine mine.apart none

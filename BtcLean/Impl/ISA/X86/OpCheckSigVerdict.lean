@@ -16,7 +16,6 @@ namespace BtcLean.Impl.ISA.X86.OpCheckSig
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
-open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (CheckSigReturned DerError TopItem verdictItem)
@@ -30,7 +29,7 @@ variable {p : Permissions} {H : GoHeap} {live : Word → Prop} {old fs vm pair m
 the loop. -/
 theorem Pushed.top (h : Pushed p H bit slot m heap) (user : Canonical p)
     (around : Shared H depth live old vm pair main m) :
-    ∃ buf cap, SliceAt heap slot buf (word (verdictItem bit).length) cap ∧
+    ∃ buf cap, RV64.NewEngine.SliceAt heap slot buf (word (verdictItem bit).length) cap ∧
       TopItem p (fun _ => True) old vm buf (verdictItem bit) heap := by
   cases bit with
   | false =>
@@ -58,7 +57,8 @@ theorem returned_done (user : Canonical p) (around : Shared H depth live old vm 
     (held : StackArea.Held p H (area old depth)) (objects : Separate live old vm pair main)
     (room : d < 1003) (sp : s.regs 4 = child old - 72)
     (link : readLE s.mem (s.regs 4) 8 = btcdAMD64DispatchOpcodeBase + 2543)
-    (header : SliceAt s.mem (vm + 288) main (word (d + 2)) (word 1003)) (segment : t.fsBase = fs)
+    (header : RV64.NewEngine.SliceAt s.mem (vm + 288) main (word (d + 2)) (word 1003))
+    (segment : t.fsBase = fs)
     (back : Back s t) (done : Returned p H vm main d flags sig answer s t)
     (effect : GoEffect p writerAssert H (child old - 72) (late old vm main d) cost s.mem t.mem) :
     CheckSigReturned p live old fs vm main (s.regs 14) d flags sig answer s.mem t := by
@@ -76,7 +76,7 @@ theorem returned_done (user : Canonical p) (around : Shared H depth live old vm 
   | ok bit =>
     obtain ⟨nil, -, count, pushed⟩ := done
     refine ⟨nil, ?_, pushed.top user around⟩
-    simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at header ⊢
+    simp only [RV64.NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at header ⊢
     exact ⟨(engine 288 8 (by decide)).trans header.1, count,
       (engine 304 8 (by decide)).trans header.2.2⟩
 

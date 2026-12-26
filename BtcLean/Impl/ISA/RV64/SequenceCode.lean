@@ -91,7 +91,7 @@ theorem back340
     (read : Span p.readable f 120) (align : f.toNat % 8 = 0) :
     Leaves p f 72 link (· ≠ 0) ⟨btcdRV64OpCheckSequenceVerifyBase + word 340, r, m⟩ := by
   subst home
-  number_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 340 68
+  numeric_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 340 68
   rv_block mapped
   time_return
 
@@ -104,7 +104,7 @@ theorem back386
     (read : Span p.readable f 120) (align : f.toNat % 8 = 0) :
     Leaves p f 72 link (· ≠ 0) ⟨btcdRV64OpCheckSequenceVerifyBase + word 386, r, m⟩ := by
   subst home
-  number_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 386 22
+  numeric_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 386 22
   time_return
 
 /-- Return the error that comes back to the offset 444. -/
@@ -116,7 +116,7 @@ theorem back444
     (read : Span p.readable f 120) (align : f.toNat % 8 = 0) :
     Leaves p f 72 link (· ≠ 0) ⟨btcdRV64OpCheckSequenceVerifyBase + word 444, r, m⟩ := by
   subst home
-  number_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 444 20
+  numeric_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 444 20
   time_return
 
 /-- Return the error that comes back to the offset 498. -/
@@ -128,7 +128,7 @@ theorem back498
     (read : Span p.readable f 120) (align : f.toNat % 8 = 0) :
     Leaves p f 72 link (· ≠ 0) ⟨btcdRV64OpCheckSequenceVerifyBase + word 498, r, m⟩ := by
   subst home
-  number_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 498 20
+  numeric_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 498 20
   time_return
 
 /-- Return the error that comes back to the offset 566. -/
@@ -140,7 +140,7 @@ theorem back566
     (read : Span p.readable f 120) (align : f.toNat % 8 = 0) :
     Leaves p f 72 link (· ≠ 0) ⟨btcdRV64OpCheckSequenceVerifyBase + word 566, r, m⟩ := by
   subst home
-  number_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 566 20
+  numeric_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 566 20
   time_return
 
 /-- Return nil for a number that turns off the check. -/
@@ -152,7 +152,7 @@ theorem early
     (read : Span p.readable f 120) (align : f.toNat % 8 = 0) :
     Leaves p f 72 link (· = 0) ⟨btcdRV64OpCheckSequenceVerifyBase + word 518, r, m⟩ := by
   subst home
-  number_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 518 14
+  numeric_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 518 14
   time_return
 
 /-- Return nil after the check. -/
@@ -164,7 +164,7 @@ theorem nil
     (read : Span p.readable f 120) (align : f.toNat % 8 = 0) :
     Leaves p f 72 link (· = 0) ⟨btcdRV64OpCheckSequenceVerifyBase + word 296, r, m⟩ := by
   subst home
-  number_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 296 112
+  numeric_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 296 112
   rv_block mapped
   time_return
 
@@ -190,7 +190,7 @@ theorem masked {k : Nat} (small : k < 2 ^ 64) (mask : Nat) (low : mask < 2 ^ 63)
 
 set_option hygiene false in
 /-- End the comparison of two numbers of the same type. -/
-macro "sequence_order" : tactic => `(tactic| (
+macro (name := sequenceOrder) "sequence_order" : tactic => `(tactic| (
   simp only [decide_eq_true_eq]
   split
   all_goals
@@ -224,7 +224,7 @@ theorem order
   have ten : r 10 = word k := by rw [value, word, BitVec.ofInt_natCast]
   rw [Int.toNat_natCast]
   replace small : k < 2 ^ 39 := by omega
-  number_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 182 114
+  numeric_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 182 114
   rw [fine, ite_eq_right (by decide)]
   rv_block mapped
   rw [ten, toInt_word (by omega), ite_eq_right (by simp)]
@@ -325,7 +325,7 @@ theorem code
   negative := by
     intro r m f n image stack fine value small low read write align
     refine .after ?_
-    number_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 182 8
+    numeric_piece btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase 182 8
     rw [fine, ite_eq_right (by decide)]
     rv_block mapped
     rw [value, toInt_small (by omega), ite_eq_left (by simpa using low)]

@@ -74,6 +74,40 @@ theorem Holding.stretch (k : Holding link j.pl.vm w.a.sp m) (h : Ready (j.under 
   exact ⟨one.trans k.1, (h.stretch_word (off := 32) (n := 8) spent (.inr (by decide))
     (by omega)).trans k.2⟩
 
+/-- Step returned an error to the loop, and the loop returns it. -/
+theorem breaks {r : Nat → Word} (loop : Linked j.p w.I heap (btcdRV64ExecuteLoopBase,
+      btcdRV64ExecuteLoop)) (f : GoFrame j.p j.H w.a w.g w.I heap heap) (top : 40 ≤ w.a.top)
+    (kept : Holding link j.pl.vm w.a.sp heap) (stack : r 2 = w.a.sp) (thread : r 27 = w.g)
+    (bad : r 11 ≠ 0) :
+    CheckedArrives j.p ⟨btcdRV64ExecuteLoopBase + word 40, r, heap⟩ fun t =>
+      t.pc = link &&& ~~~1 ∧ t.regs 2 = w.a.sp + 24 ∧ t.regs 27 = w.g ∧ t.regs 10 ≠ 0 ∧
+        t.mem = heap := by
+  have slot : DataAccess j.p.readable w.a.sp 8 := by
+    have := f.load (off := 0) (by omega) rfl
+    rwa [show w.a.sp + word 0 = w.a.sp from BitVec.add_zero _] at this
+  obtain ⟨t, path, pc, sp, g, res, mem⟩ := Rounds.stops loop.2.2 loop.1 stack bad slot kept.1
+  exact ⟨t, path, pc, sp, g.trans thread, by rw [res]; exact bad, mem⟩
+
+/-- Step returned nil and is not done, so the loop calls it again. -/
+theorem enters {r : Nat → Word} (loop : Linked j.p w.I m (btcdRV64ExecuteLoopBase,
+      btcdRV64ExecuteLoop)) (ready : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
+    (kept : Holding link j.pl.vm w.a.sp m) (stack : r 2 = w.a.sp) (thread : r 27 = w.g)
+    (more : r 10 = 0) (good : r 11 = 0) :
+    CheckedArrives j.p ⟨btcdRV64ExecuteLoopBase + word 40, r, m⟩ fun t =>
+      Round j w link t ∧ t.mem = m := by
+  obtain ⟨⟨_, r1, m1⟩, path, pc1, sp1, g1, mem1⟩ := Rounds.again loop.2.2 loop.1 more good
+  dsimp only at pc1 sp1 g1 mem1
+  subst pc1 mem1
+  have whole := ready.frame.held.base ready.frame.held.read
+  have area : Span j.p.readable w.a.sp 40 :=
+    ⟨by have := whole.1; omega, fun i hi => whole.2 i (by omega)⟩
+  obtain ⟨⟨_, r2, m2⟩, path', pc2, link2, sp2, g2, self2, mem2⟩ := Rounds.calls loop.2.2 loop.1
+    (sp1.trans stack) area ready.frame.aligned kept.2
+  dsimp only at pc2 link2 sp2 g2 self2 mem2
+  subst pc2 mem2
+  exact ⟨_, path.trans path', ⟨rfl, link2, sp2, g2.trans (g1.trans thread), self2, ready, kept⟩,
+    rfl⟩
+
 /-- The loop runs a script from any place to its end, or it returns an error. -/
 theorem rounds (N : StepNeeds j lib)
     (own : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteLoopBase, btcdRV64ExecuteLoop))
@@ -103,27 +137,20 @@ theorem rounds (N : StepNeeds j lib)
   · dsimp only at pc1 sp1 g1 err spent
     rw [back, even] at pc1
     subst pc1
+    replace spent := loop_stretch spent
     obtain ⟨same, frame1⟩ := ready.stretch spent
     have code1 := own _ _ (j.steady _ _ _ m1 ready.extra fun x mem => ⟨mem, same x mem⟩)
-    have hold1 := kept.stretch ready top spent
-    have slot : DataAccess j.p.readable w.a.sp 8 := by
-      have := frame1.load (off := 0) (by omega) rfl
-      rwa [show w.a.sp + word 0 = w.a.sp from BitVec.add_zero _] at this
-    refine Served.block (Rounds.stops code1.2.2 code1.1 sp1 err slot hold1.1)
-      fun ⟨_, r2, m2⟩ ⟨pc2, sp2, g2, res, mem2⟩ => .done (.inl ⟨e, ?_, pc2, sp2, g2.trans g1, ?_,
-        cost, ?_⟩)
+    refine Served.block (breaks code1 frame1 top (kept.stretch ready top spent) sp1 g1 err)
+      fun t ⟨pc2, sp2, g2, res, mem2⟩ => .done (.inl ⟨e, ?_, pc2, sp2, g2, res, cost, ?_⟩)
     · rw [split, Script.Interpreter.run_cons_of_read _ read, cursor.1, bad]
-    · rw [res]
-      exact err
-    · dsimp only at mem2 ⊢
-      rw [mem2]
+    · rw [mem2]
       exact spent
   · dsimp only at pc1 sp1 g1 five keeps ready1 went
     subst pc1
     have code1 := (N.code _ _ ready1.extra).step
     have loop1 := own _ _ ready1.extra
     have e1 : Engine j.p w1.I j.ctx j.pl m1 := ready1.holds.engine
-    have hold1 := kept.stretch ready top went.spent
+    have hold1 := kept.stretch ready top (loop_stretch went.spent)
     obtain ⟨sameA, sameG, sameS⟩ := went.same
     have frame1 : GoFrame j.p j.H w.a w1.g w1.I m1 m1 := sameA ▸ ready1.frame
     have low1 := frame1.callee (k := 256) (d := w.a.depth - 256) (top := 272)
@@ -153,28 +180,19 @@ theorem rounds (N : StepNeeds j lib)
       dsimp only at pc3 sp3 g3 more3 good3 mem3
       rw [back, even] at pc3
       subst pc3 mem3
-      refine Served.block (Rounds.again loop1.2.2 loop1.1 more3 good3)
-        fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, mem4⟩ => ?_
-      dsimp only at pc4 sp4 g4 mem4
-      subst pc4 mem4
-      have sp4' : r4 2 = w.a.sp := sp4.trans (sp3.trans (BitVec.sub_add_cancel _ _))
-      have whole := frame1.held.base frame1.held.read
-      have area : Span j.p.readable w.a.sp 40 :=
-        ⟨by have := whole.1; omega, fun i hi => whole.2 i (by omega)⟩
-      refine Served.block (Rounds.calls loop1.2.2 loop1.1 sp4' area frame1.aligned hold1.2)
-        fun ⟨_, r5, m5⟩ ⟨pc5, link5, sp5, g5, self5, mem5⟩ => ?_
-      dsimp only at pc5 link5 sp5 g5 self5 mem5
-      subst pc5 mem5
+      refine Served.block (enters (link := link) loop1 ready1 (by rw [sameA]; exact top)
+        (by rw [sameA]; exact hold1) (by rw [sp3, sameA]; exact BitVec.sub_add_cancel _ _)
+        (g3.trans (g2.trans (g1.trans sameG.symm))) more3 good3) fun u ⟨round, mem4⟩ => ?_
       refine (ih (j.ctx.script.length - w1.pos) (by omega) (w := w1) (by rw [sameA]; exact top)
-        (by rw [sameS]; exact spare) lt1 ⟨rfl, link5, sp5.trans (by rw [sameA]),
-          g5.trans (g4.trans (g3.trans (g2.trans (g1.trans sameG.symm)))), self5, ready1,
-          by rw [sameA]; exact hold1⟩ rfl).mono fun u out => ?_
+        (by rw [sameS]; exact spare) lt1 round rfl).mono fun t out => ?_
       rcases out with ⟨e, bad, pc6, sp6, g6, err, cost, spent⟩ | ⟨w2, path, there⟩
-      · refine .inl ⟨e, ?_, pc6, by rw [sp6, sameA], g6.trans sameG, err, _,
+      · rw [mem4] at spent
+        refine .inl ⟨e, ?_, pc6, by rw [sp6, sameA], g6.trans sameG, err, _,
           went.spent_trans (w' := w1) spent⟩
         rw [split, Script.Interpreter.run_cons_of_read _ read, cursor.1, good, suffix]
         exact bad
       · obtain ⟨pc6, sp6, g6, five6, keeps6, hold6, ready6, pos6, cost, went6⟩ := there
+        rw [mem4] at went6
         rw [sameA] at sp6 keeps6 hold6
         exact .inr ⟨w2, .head next path, pc6, sp6, g6.trans sameG, five6, keeps6, hold6, ready6,
           pos6, _, went.trans went6⟩

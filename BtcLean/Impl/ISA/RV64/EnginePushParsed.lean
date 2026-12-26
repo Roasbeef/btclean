@@ -58,7 +58,7 @@ theorem parseScriptsHash {i count : Nat} (env : Setup p live sp m)
   obtain ⟨vm, t, path, marked⟩ :=
     requestScriptsHash env e clean push active stack runtime.1
       (fun ptr u call => (engine ptr u call).2.1)
-      free image scanner first second size hash bound valid
+      free image scanner first second size hash (bound.trans_lt (by decide)) valid
   obtain ⟨pair, u, secondPath, loop⟩ := marked.toLoop env (runtime.2 vm t path)
   have both : ViaPair p live respond sp vm pair r m u := ⟨t, path, secondPath⟩
   obtain ⟨v, trace, done⟩ := loop.parseMarked env free (engine vm t path) (array vm pair u both)

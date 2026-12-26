@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {I : Word → Prop}
   {sp keys sigs src rec : Word} {depth cap : Nat} {c : Call} {cur : SigParse.Cursor}
-  {index e cost more n i j : Nat} {flags : Script.Flags} {ctx : SpendContext}
+  {index e cost more wireFee n i j : Nat} {flags : Script.Flags} {ctx : SpendContext}
   {script code : List UInt8} {start : Memory} {recs : List Word} {key sig : Item} {s : State}
 
 /-- One pass of the walk. -/
@@ -29,14 +29,17 @@ theorem Head.pass
     (at_ : Head p H I sp depth c flags start keys sigs recs src cap code cost i j s)
     (env : Env p S V I c cur index flags script start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) (turn : Turn c recs i j rec key sig)
-    (signs : Signs ctx c index start) (codeParses : Spend.Parses code)
-    (room : cost + passCost H S V c code.length start ≤ H.room start)
+    (signs : Signs ctx c index start)
+    (segwit : c.witness = true → (∃ d, 576 + d ≤ depth ∧
+      SegwitGiven p lib H d wireFee I ctx c.vm start) ∧ ¬WitnessScriptCode.KeyHash code)
+    (codeParses : Spend.Parses code)
+    (room : cost + passCost H S V wireFee c code.length start ≤ H.room start)
     (moves : Moves p lib) (alloc : Allocates p lib H)
     (make : Creates p lib H) (copies : Clone.Copies p lib H) (hashes : Digest.Hashes p lib H S)
     (boxes : Boxes p lib H) (parses : Ecdsa.Parses p lib H V)
     (verifies : Ecdsa.Verifies p lib H V) :
     Served p lib (Passed p H I sp depth c flags ctx start keys sigs recs src cap script code
-      (cost + passCost H S V c code.length start) i j) s := by
+      (cost + passCost H S V wireFee c code.length start) i j) s := by
   refine .block (at_.load env frame turn) fun t loaded => ?_
   by_cases none : sig.bytes = []
   · exact (loaded.empty env frame turn none).mono fun u ⟨next, head, same⟩ =>
@@ -47,9 +50,9 @@ theorem Head.pass
   have finish : ∀ v, Parsed p H I sp depth c flags ctx start keys sigs recs src cap script code
       (cost + (H.charge 24 + V.fee)) i j key sig method v →
       Served p lib (Passed p H I sp depth c flags ctx start keys sigs recs src cap script code
-        (cost + passCost H S V c code.length start) i j) v := fun v parsed => by
+        (cost + passCost H S V wireFee c code.length start) i j) v := fun v parsed => by
     rcases parsed with ⟨fine, asking⟩ | ⟨next, head, same⟩ | ⟨failed, err⟩
-    · exact (asking.judge env frame turn last fine signs codeParses
+    · exact (asking.judge env frame turn last fine signs segwit codeParses
         (by unfold passCost; omega) room moves alloc make copies hashes parses verifies).mono
         fun w moved => .inl moved
     · exact .done (.inl ⟨next, head.raise (by unfold passCost; omega), same⟩)
@@ -118,15 +121,18 @@ theorem Head.walk
     (at_ : Head p H I sp depth c flags start keys sigs recs src cap code cost i j s)
     (env : Env p S V I c cur index flags script start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) (all : recs.length = c.sigs.length)
-    (signs : Signs ctx c index start) (codeParses : Spend.Parses code)
+    (signs : Signs ctx c index start)
+    (segwit : c.witness = true → (∃ d, 576 + d ≤ depth ∧
+      SegwitGiven p lib H d wireFee I ctx c.vm start) ∧ ¬WitnessScriptCode.KeyHash code)
+    (codeParses : Spend.Parses code)
     (left : c.keys.length - j = n)
-    (room : cost + n * passCost H S V c code.length start ≤ H.room start)
+    (room : cost + n * passCost H S V wireFee c code.length start ≤ H.room start)
     (moves : Moves p lib) (alloc : Allocates p lib H)
     (make : Creates p lib H) (copies : Clone.Copies p lib H) (hashes : Digest.Hashes p lib H S)
     (boxes : Boxes p lib H) (parses : Ecdsa.Parses p lib H V)
     (verifies : Ecdsa.Verifies p lib H V) :
     Served p lib (Walkout p H I sp depth c flags ctx start keys sigs recs src cap script code
-      (cost + n * passCost H S V c code.length start) i j) s := by
+      (cost + n * passCost H S V wireFee c code.length start) i j) s := by
   induction n generalizing i j cost s with
   | zero =>
     have := at_.limit
@@ -140,15 +146,16 @@ theorem Head.walk
       ⟨List.getElem?_eq_getElem _, List.getElem?_eq_getElem _, List.getElem?_eq_getElem _,
         by omega⟩
     rw [Nat.succ_mul] at room ⊢
-    refine (at_.pass env frame turn signs codeParses (by omega) moves alloc make copies hashes boxes
-      parses verifies).bind fun t passed => ?_
+    refine (at_.pass env frame turn signs segwit codeParses (by omega) moves alloc make copies
+      hashes boxes parses verifies).bind fun t passed => ?_
     rcases passed with ⟨next, head, same⟩ | ⟨failed, err⟩
     · have rest := ih head (by omega) (by omega)
       unfold Walkout at rest ⊢
       rw [same]
-      rwa [show cost + (n * passCost H S V c code.length start +
-        passCost H S V c code.length start) = cost + passCost H S V c code.length start +
-          n * passCost H S V c code.length start by omega]
+      rwa [show cost + (n * passCost H S V wireFee c code.length start +
+        passCost H S V wireFee c code.length start) =
+          cost + passCost H S V wireFee c code.length start +
+            n * passCost H S V wireFee c code.length start by omega]
     exact .done (.inr ⟨failed.raise (by omega), err⟩)
 
 end BtcLean.Impl.ISA.RV64.Multisig

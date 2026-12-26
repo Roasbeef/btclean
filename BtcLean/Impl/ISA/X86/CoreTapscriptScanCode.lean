@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.CoreTapscriptImages
 import BtcLean.Impl.ISA.Core.Storage
+import BtcLean.Impl.ISA.CoreTapscriptImages
 import BtcLean.Impl.ISA.TokenizerImages
 import BtcLean.Impl.ISA.X86.CoreTapscriptPieces
 import BtcLean.Impl.ISA.X86.WitnessScriptLeaveCode

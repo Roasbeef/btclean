@@ -108,7 +108,7 @@ theorem enter (env : Env routine p sp m) (top : r 2 = sp + 208#64)
     [top, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
   simp (disch := decide) only [skip guarded]
   refine ⟨⟨round, guarded.1⟩, ?_⟩
-  iterate 6 rv_put env code ex here coreRV64ComputeTapbranchHash with
+  iterate 6 rv_tap_put env code ex here coreRV64ComputeTapbranchHash with
     [top, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
   refine Env.put env code (by decide) fun _ => ?_
   refine ⟨_, .refl, rfl, rfl, shape, saved_all.mpr ?_, rfl, rfl, rfl, rfl⟩

@@ -65,7 +65,7 @@ private def cSmallSlice : Slice := ⟨12890, cSmallCode, by decide +kernel, _, b
 
 /-- OP_3DUP finds too few elements. -/
 theorem threeDupFew : FewCode 4168 2 := by
-  few_code 2 beginSlice beginCode failSlice failCode 2794544
+  rv_few_code 2 beginSlice beginCode failSlice failCode 2794544
 
 /-- OP_3DUP finds the address of the first element that it copies. -/
 theorem threeDupStart : CopyStart 4168 6564 3 := by
@@ -80,7 +80,7 @@ private theorem aTaken : ∀ p, TakenCode p (evalEntry + 6604#64) := by
 private theorem aHold : SaveHold 6604 6646 12586 25 432#64 [(20, third)]
     (fun n => [(25, word n), (20, third)])
     (fun a n b => [(15, b), (11, a), (14, 1#64), (25, word n), (20, third)]) := by
-  save_hold bodySlice bodyCode 48 2 2
+  rv_save_hold bodySlice bodyCode 48 2 2
 
 private theorem aByte : ByteSite 12586 6648
     (fun a n b => [(15, b), (11, a), (14, 1#64), (25, word n), (20, third)])
@@ -113,7 +113,7 @@ private theorem bTaken : ∀ p, TakenCode p (evalEntry + 9326#64) := by
 private theorem bHold : SaveHold 9326 9364 12642 25 456#64 [(20, third)]
     (fun n => [(25, word n), (20, third)])
     (fun a n b => [(15, b), (11, a), (14, 1#64), (25, word n), (20, third)]) := by
-  save_hold nextSlice nextCode 44 1 2
+  rv_save_hold nextSlice nextCode 44 1 2
 
 private theorem bByte : ByteSite 12642 9366
     (fun a n b => [(15, b), (11, a), (14, 1#64), (25, word n), (20, third)])
@@ -146,7 +146,7 @@ private theorem cTaken : ∀ p, TakenCode p (evalEntry + 9426#64) := by
 private theorem cHold : SaveHold 9426 9460 12890 25 480#64 [(20, third)]
     (fun n => [(8, word n), (20, third)])
     (fun a n b => [(15, b), (11, a), (14, 1#64), (8, word n), (20, third)]) := by
-  save_hold nextSlice nextCode 144 1 2
+  rv_save_hold nextSlice nextCode 144 1 2
 
 private theorem cByte : ByteSite 12890 9462
     (fun a n b => [(15, b), (11, a), (14, 1#64), (8, word n), (20, third)])

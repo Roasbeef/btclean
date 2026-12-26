@@ -73,7 +73,8 @@ stack and the slot of the result. -/
 abbrev written (vm main : Word) (n : Nat) : List (Word × Nat) :=
   [(vm + 296, 8), (main + word (24 * n), 24)]
 
-/-- Every run that knows its answer pushes it and returns nil. -/
+/-- Every run that knows its answer pushes it and returns nil. Only the answer false for a
+signature that is not empty reads the mode of the script and the flags. -/
 theorem push_run
     (b : Stage p H layout (written q.vm main n) sp g depth I start first (saved q link sig) cost
       s.mem)
@@ -86,8 +87,8 @@ theorem push_run
     (canonical : link.toNat < 2 ^ 47)
     (items : Items p H ⟨sp, depth, layout.top⟩ I s.mem q.vm main n cap)
     (count : readLE s.mem (q.vm + 296) 8 = word n)
-    (untapped : UserSpan p.readable (q.vm + 424) 8 ∧ readLE s.mem (q.vm + 424) 8 = 0)
-    (flagsAt : UserSpan p.readable q.vm 4 ∧ readLE s.mem q.vm 4 = flagWord flags)
+    (untapped : bit = false → UserSpan p.readable (q.vm + 424) 8 ∧ readLE s.mem (q.vm + 424) 8 = 0)
+    (flagsAt : bit = false → UserSpan p.readable q.vm 4 ∧ readLE s.mem q.vm 4 = flagWord flags)
     (room : cost + H.charge 1 ≤ H.room first) :
     Served p lib (fun u => Runs link (sp + word 1064) g u ∧ u.regs 0 = 0 ∧ u.regs 3 = 0 ∧
       Stage p H layout (written q.vm main n) sp g depth I start first [] (cost + H.charge 1)
@@ -101,7 +102,7 @@ theorem push_run
   rcases site with tested | ⟨run, -, rfl⟩
   · cases bit with
     | false =>
-      refine .block (falsity b.kept code tested untapped flagsAt)
+      refine .block (falsity b.kept code tested (untapped rfl) (flagsAt rfl))
         fun t ⟨run, t0, t1, t9, same⟩ => ?_
       rw [← same] at b items count
       refine .block (append b known code user canonical tables run t0 t1 t9 items count mine)

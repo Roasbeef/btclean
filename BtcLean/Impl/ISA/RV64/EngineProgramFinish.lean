@@ -129,7 +129,7 @@ theorem ReadyWith.finishProgram
   subst pc
   have image := (env.after data.kept).engine
   have saved := data.saved
-  obtain ⟨⟨pc, args, mem⟩, go, dest, link, top', tg, itab, _, same⟩ :=
+  obtain ⟨⟨pc, args, mem⟩, go, dest, link, top', tg, itab, _, same, -⟩ :=
     callFetch image.1 image.2.1 data.engine.1.2.1 data.engine.2.2.1 env.read env.aligned top ptr
       (by rw [data.bytes.read 392 8 (by decide)]; exact program)
       (fun zero => cache (saved.hashCache.symm.trans zero)) (saved.itab.trans fetcher) saved.fetcher
@@ -164,6 +164,6 @@ theorem ReadyWith.finishProgram
   refine ⟨last', t, trace, ret, stop, pc, sp'.trans stack.symm,
     g'.trans (tls.trans (tg.trans thread)), dst, now.engine.1.1, nil, nil', first, second, ?_⟩
   rw [mem]
-  exact now.written (withoutOutputs_framed _ _) now.bytes.withoutOutputs
+  exact now.written (withOutputs_framed _ _ _ _ _) (now.bytes.withOutputs _ _ _)
 
 end BtcLean.Impl.ISA.RV64.NewEngine

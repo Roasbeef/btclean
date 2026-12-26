@@ -15,18 +15,20 @@ namespace BtcLean.Impl.ISA.X86.PayToHash.Tail
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
+open BtcLean.Impl.ISA.Segwit (Fields)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {H : GoHeap} {sp g vm main bp ra data len room : Word}
+variable {p : Permissions} {H : GoHeap} {L : Layout} {l : Fields}
+  {sp g vm main data len room : Word}
   {rs : List (Word × Nat)}
   {depth cost i n : Nat} {I : Word → Prop} {start first : Memory} {s : State} {v : View}
 
 /-- After SetStack, Step goes on with the engine. -/
-theorem resume (b : Stage p H layout rs sp g depth I start first
-      (links sp vm bp ra) cost s.mem)
+theorem resume (F : Held L vm l) (b : Stage p H L rs sp g depth I start first
+      l cost s.mem)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
     (run : Runs (here + 997) sp g s) :
     CheckedArrives p s fun u => Runs (here + 1220) sp g u ∧ u.regs 2 = vm ∧ u.mem = s.mem := by
@@ -35,28 +37,28 @@ theorem resume (b : Stage p H layout rs sp g depth I start first
   have text := code.now k.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  go_step text 1220 run [known% k 256 8 (vm)]
-  refine ⟨k.get user 256 8 (by decide), ?_⟩
+  go_step text 1220 run [F.engine k]
+  refine ⟨k.get user 256 8 F.top, ?_⟩
   exact ⟨by dsimp only; decide, _, .refl, ⟨by dsimp only; decide, run.stack, run.thread, run.low,
     run.high⟩, rfl, rfl⟩
 
 /-- Step loads the slice of the script that the index names. -/
-theorem select (b : Stage p H layout rs sp g depth I start first
-      (links sp vm bp ra) cost s.mem)
-    (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
-    (mine : (vm, 440) ∈ rs)
+theorem select (b : Stage p H L rs sp g depth I start first
+      l cost s.mem)
+    (e : Engine p H ⟨sp, depth, L.top⟩ I s.mem vm main (v.fields main))
+    (mine : ∀ r ∈ movedWords vm, r ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
     (run : Runs (here + 1220) sp g s) (r2 : s.regs 2 = vm)
     (index : v.index = word i) (count : v.count = word n) (more : i < n) (small : n < 2 ^ 31)
-    (slot : Source p H ⟨sp, depth, layout.top⟩ s.mem (v.list + word (24 * i)) 24)
+    (slot : Source p H ⟨sp, depth, L.top⟩ s.mem (v.list + word (24 * i)) 24)
     (header : SliceAt s.mem (v.list + word (24 * i)) data len room)
-    (apart : DisjointRead vm 440 (v.list + word (24 * i)) 24) (some' : len ≠ 0) :
+    (apart : Clear (movedWords vm) (v.list + word (24 * i)) 24) (some' : len ≠ 0) :
     CheckedArrives p s fun u => Runs (here + 1478) sp g u ∧
       (u.regs 2 = 0 ∧ u.regs 0 = 0 ∧ u.regs 1 = 0 ∧ u.regs 8 = data ∧ u.regs 9 = len ∧
         u.regs 6 = room) ∧
-      Stage p H layout rs sp g depth I start first (links sp vm bp ra)
+      Stage p H L rs sp g depth I start first l
         cost u.mem ∧
-      Engine p H ⟨sp, depth, layout.top⟩ I u.mem vm main
+      Engine p H ⟨sp, depth, L.top⟩ I u.mem vm main
         (({ v with separator := 0 } : View).fields main) := by
   have ex := code.1
   have k := b.kept
@@ -90,7 +92,7 @@ theorem select (b : Stage p H layout rs sp g depth I start first
   refine e.write user mine b code 168 8 (({ v with separator := 0 } : View).fields main) rfl rfl
     (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   have spared (off : Nat) (le : off + 8 ≤ 24) := eq ▸
-    ((apart.storeField 168 8 (by decide)).field off 8 le).read_store s.mem 0
+    ((apart _ (.tail _ (.head _))).field off 8 le).read_store s.mem 0
   have header : SliceAt m (v.list + word (24 * i)) data len room :=
     ⟨by simpa using (spared 0 (by decide)).trans (by simpa using header.1),
       (spared 8 (by decide)).trans header.2.1, (spared 16 (by decide)).trans header.2.2⟩
@@ -112,17 +114,17 @@ theorem select (b : Stage p H layout rs sp g depth I start first
     run.high⟩, ⟨rfl, rfl, rfl, ptr, rfl, rfl⟩, b, e⟩
 
 /-- The index is the length of the list, so Step is done. -/
-theorem last (b : Stage p H layout rs sp g depth I start first
-      (links sp vm bp ra) cost s.mem)
-    (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
-    (mine : (vm, 440) ∈ rs)
+theorem last (b : Stage p H L rs sp g depth I start first
+      l cost s.mem)
+    (e : Engine p H ⟨sp, depth, L.top⟩ I s.mem vm main (v.fields main))
+    (mine : ∀ r ∈ movedWords vm, r ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
     (run : Runs (here + 1220) sp g s) (r2 : s.regs 2 = vm)
     (index : v.index = word n) (count : v.count = word n) (small : n < 2 ^ 31) :
     CheckedArrives p s fun u => Runs (here + 1667) sp g u ∧
-      Stage p H layout rs sp g depth I start first (links sp vm bp ra)
+      Stage p H L rs sp g depth I start first l
         cost u.mem ∧
-      Engine p H ⟨sp, depth, layout.top⟩ I u.mem vm main
+      Engine p H ⟨sp, depth, L.top⟩ I u.mem vm main
         (({ v with separator := 0 } : View).fields main) := by
   have ex := code.1
   have k := b.kept

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.InterpreterTapscript
 import BtcLean.Impl.ISA.X86.InterpreterTapSigAddRuns
+import BtcLean.Impl.ISA.X86.InterpreterTapscript
 
 /-!
   # The signature opcodes of a tapscript on x86-64

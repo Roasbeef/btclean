@@ -73,7 +73,8 @@ theorem restoreCall (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m
     (read : Span p.readable vm 440) (write : Span p.writable vm 440) (align : vm.toNat % 8 = 0)
     (list : Span p.writable arr 72) (listAligned : arr.toNat % 8 = 0)
     (flag : DataAccess p.readable btcdRV64Barrier 4) (off : readLE m btcdRV64Barrier 4 = 0)
-    (away : DisjointRead vm 440 btcdRV64Barrier 4 ∧ DisjointRead arr 72 btcdRV64Barrier 4)
+    (away : DisjointRead (vm + 128) 24 btcdRV64Barrier 4 ∧
+      DisjointRead arr 72 btcdRV64Barrier 4)
     (apart : DisjointRead vm 440 sp 296 ∧ DisjointRead arr 72 sp 296 ∧
       DisjointRead arr 72 vm 440)
     (top : r 2 = sp) (reply : r 10 = arr ∧ r 11 = 3 ∧ r 12 = more)
@@ -103,7 +104,14 @@ theorem restoreCall (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m
   have i4 := i3.afterStore 8 len (safeList.storeField 56 8 (by decide))
   have i5 := i4.afterStore 8 cap (safeList.storeField 64 8 (by decide))
   have i6 := i5.afterStore 8 data (safeList.storeField 48 8 (by decide))
-  have quiet1 := kept1 144 (by decide) m more away1 off
+  have list1 {x : Word} (off : Nat) (low : 128 ≤ off) (high : off + 8 ≤ 152) (m' : Memory)
+      (v : Word) (old : readLE m' btcdRV64Barrier 4 = x) :
+      readLE (storeLE 8 m' (vm + BitVec.ofNat 64 off) v) btcdRV64Barrier 4 = x := by
+    have gap := away1.storeField (off - 128) 8 (by omega)
+    rw [BitVec.add_assoc, show (128 : Word) = BitVec.ofNat 64 128 from rfl, ← BitVec.ofNat_add,
+      Nat.add_sub_cancel' low] at gap
+    exact (gap.read_store _ _).trans old
+  have quiet1 := list1 144 (by decide) (by decide) m more off
   have spill (o : Word) (x : Word) (fits : o.toNat + 8 ≤ 296) (old : readLE m (sp + o) 8 = x) :
       readLE (storeLE 8 (storeLE 8 (storeLE 8 m (vm + 144#64) more) (vm + 128#64) arr)
         (vm + 136#64) 3) (sp + o) 8 = x := by
@@ -117,7 +125,7 @@ theorem restoreCall (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m
   have quiet : readLE (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 m (vm + 144#64) more)
       (vm + 128#64) arr) (vm + 136#64) 3) (arr + 56#64) len) (arr + 64#64) cap) btcdRV64Barrier 4 =
       0 := kept2 64 (by decide) _ _ away2 (kept2 56 (by decide) _ _ away2
-        (kept1 136 (by decide) _ _ away1 (kept1 128 (by decide) _ _ away1 quiet1)))
+        (list1 136 (by decide) (by decide) _ _ (list1 128 (by decide) (by decide) _ _ quiet1)))
   simp only [BitVec.ofNat_eq_ofNat] at saved redeem quiet1
   rv_window mapped ex
   simp only [top, BitVec.ofNat_eq_ofNat, saved, a12, store64]

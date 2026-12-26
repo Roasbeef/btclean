@@ -123,7 +123,8 @@ private theorem size_in :
     input_word one two (by decide)]
   exact Nat.mod_eq_of_lt (by omega)
 
-private theorem size_out : count (mem unlocking locking wit) (0x40000300 + 8) = locking.length := by
+/-- The length of the locking script in the output record. -/
+theorem size_out : count (mem unlocking locking wit) (0x40000300 + 8) = locking.length := by
   rw [count, show (0x40000300 + 8 + 8 : Word) = 0x40000300 + BitVec.ofNat 64 (8 * 2) by decide,
     output_word one two (by decide)]
   exact Nat.mod_eq_of_lt (by omega)
@@ -181,14 +182,14 @@ private theorem lookup_last {l : List (Word × Array (BitVec 8))} {t : Word × A
   rw [skip]
 
 omit one two in
-/-- Other hashes change only their own 96 bytes. -/
-theorem mem_stamp {sums : List UInt8} (full : sums.length = 96)
-    (away : x.toNat < 0x40000500 ∨ 0x40000560 ≤ x.toNat) :
+/-- Other hashes change only their own 256 bytes. -/
+theorem mem_stamp {sums : List UInt8} (full : sums.length ≤ 256)
+    (away : x.toNat < 0x40000500 ∨ 0x40000600 ≤ x.toNat) :
     mem unlocking locking (wit.stamp sums full) x = mem unlocking locking wit x := by
-  have out {l : List UInt8} (size : l.length = 96) :
+  have out {l : List UInt8} (size : l.length ≤ 256) :
       Pinned.within x (0x40000500, octets l) = false := by
     refine decide_eq_false fun hit => ?_
-    rw [octets_size, size] at hit
+    rw [octets_size] at hit
     simp only [BitVec.reduceToNat] at hit
     omega
   have cut (w : Wit) : pieces unlocking locking w =
@@ -201,10 +202,10 @@ theorem mem_stamp {sums : List UInt8} (full : sums.length = 96)
   rfl
 
 /-- The transaction does not depend on the cached hashes. -/
-theorem body_stamp {sums : List UInt8} (full : sums.length = 96) :
+theorem body_stamp {sums : List UInt8} (full : sums.length ≤ 256) :
     Spend.TxRead.body (mem unlocking locking (wit.stamp sums full)) tx =
       Spend.TxRead.body (mem unlocking locking wit) tx := by
-  refine Spend.TxRead.Spans.body (P := fun x => x.toNat < 0x40000500 ∨ 0x40000560 ≤ x.toNat)
+  refine Spend.TxRead.Spans.body (P := fun x => x.toNat < 0x40000500 ∨ 0x40000600 ≤ x.toNat)
     (fun x away => mem_stamp full away) (spans_of one two ?_ ?_)
   · intro a n lo hi
     refine ⟨by omega, fun i lt => .inl ?_⟩

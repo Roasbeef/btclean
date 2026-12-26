@@ -96,7 +96,8 @@ theorem rounds (N : StepNeeds j lib d)
   refine (step_opcode N at_ spare lt read parses).bind fun s1 out => ?_
   rcases out with ⟨e, bad, ⟨run1, err⟩, cost, spent⟩ |
     ⟨w1, good, pos1, run1, zero, keeps, ready1, went⟩
-  · rw [back] at run1
+  · replace spent := loop_stretch spent
+    rw [back] at run1
     obtain ⟨same, frame1⟩ := ready.stretch spent
     have code1 := own _ _ (j.steady _ _ _ s1.mem ready.extra fun x mem => ⟨mem, same x mem⟩)
     have hold1 := kept.stretch ready top spent
@@ -117,7 +118,7 @@ theorem rounds (N : StepNeeds j lib d)
     have code1 := (N.code _ _ ready1.extra).step
     have loop1 := own _ _ ready1.extra
     have e1 : Engine j.p w1.I j.ctx j.pl s1.mem := ready1.holds.engine
-    have hold1 := kept.stretch ready top went.spent
+    have hold1 := kept.stretch ready top (loop_stretch went.spent)
     obtain ⟨sameA, sameG, sameS⟩ := went.same
     have frame1 : GoFrame j.p j.H w.a w1.g w1.I s1.mem s1.mem := sameA ▸ ready1.frame
     have low1 := frame1.callee (k := 248) (d := w.a.depth - 248) (top := 264) (by omega)

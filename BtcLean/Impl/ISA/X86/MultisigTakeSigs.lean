@@ -24,8 +24,9 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
   {sp g vm link keys sigs ptr rec : Word} {depth : Nat} {c : Call} {cur : Cursor}
-  {index i n k d ops cost len cap fee hashFee checkFee : Nat} {flags : Script.Flags}
+  {index i n k d ops cost left len cap fee hashFee checkFee : Nat} {flags : Script.Flags}
   {script : List UInt8} {start first : Memory} {s : State} {w : Nat → Word} {recs : List Word}
+  {x : Item}
 
 /-- The words of the frame during one pass. -/
 abbrev passingWords (vm link keys sigs : Word) (n k i : Nat) : Segwit.Fields :=
@@ -170,23 +171,22 @@ theorem Paused.fileSig (h : Paused p H I sp depth c start first d ops cost
     row_writes eq1 eq2 eq3, row_slice eq1 eq2 eq3, e4, eq4⟩
 
 /-- One pass of the loop. -/
-theorem Filing.pass (at_ : Filing p H I sp depth c flags start first keys sigs cost recs s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) (lt : recs.length < c.sigs.length)
+theorem Filing.pass
+    (at_ : Filing p H I sp depth c flags start first keys sigs cost (left + 1) recs s)
+    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (limit : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length) (lt : recs.length < c.sigs.length)
+    (order : c.sigs.reverse[recs.length]? = some x)
+    (item : ISA.Multisig.Operand p I c.main start left x)
     (room : cost + (recs.length + 1) * H.charge 32 ≤ H.room first) :
-    Served p lib (fun t => ∃ rec, Filing p H I sp depth c flags start first keys sigs cost
+    Served p lib (fun t => ∃ rec, Filing p H I sp depth c flags start first keys sigs cost left
       (recs ++ [rec]) t) s := by
   obtain ⟨run, regs, paused, tables, placed, young⟩ := at_
-  obtain ⟨x, order, item⟩ := sig_item lt
-  have limit := env.counts
   have user := needs.user
   -- The opcode asks for the next signature.
   refine .block (takeSig paused.begin needs.code user needs.deep run regs lt (by omega))
     fun t ⟨m, k, enters, t0, t3⟩ => ?_
   have ⟨h, e⟩ := paused.finish k
   have tables := tables_far tables paused.lower e far_frame
-  rw [show c.below + (1 + (c.sigs.length - recs.length)) =
-    c.below + (1 + (c.sigs.length - (recs.length + 1))) + 1 by omega] at h
   -- nipN returns it.
   refine .block (h.nip env needs enters (of_decide_eq_true rfl) t0 t3 item (of_decide_eq_true rfl))
     fun u ⟨⟨run, u0, u3, u1, u7⟩, h2, e2⟩ => ?_
@@ -253,23 +253,47 @@ theorem Filing.pass (at_ : Filing p H I sp depth c flags start first keys sigs c
   · exact young rec mem
   exact List.mem_singleton.mp mem ▸ young'
 
-/-- The loop takes all signatures. -/
-theorem Filing.finish (at_ : Filing p H I sp depth c flags start first keys sigs cost recs s)
+/-- The loop takes the next `n` signatures. -/
+theorem Filing.more
+    (at_ : Filing p H I sp depth c flags start first keys sigs cost (left + n) recs s)
+    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (limit : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length)
+    (enough : recs.length + n ≤ c.sigs.length)
+    (ready : ∀ j < n, ∃ x, c.sigs.reverse[recs.length + j]? = some x ∧
+      ISA.Multisig.Operand p I c.main start (left + (n - (j + 1))) x)
+    (room : cost + c.sigs.length * H.charge 32 ≤ H.room first) :
+    Served p lib (fun t => ∃ all, all.length = recs.length + n ∧
+      Filing p H I sp depth c flags start first keys sigs cost left all t) s := by
+  induction n generalizing recs s with
+  | zero => exact .done ⟨recs, rfl, at_⟩
+  | succ n ih =>
+    obtain ⟨x, order, item⟩ := ready 0 (Nat.succ_pos n)
+    have pays : (recs.length + 1) * H.charge 32 ≤ c.sigs.length * H.charge 32 :=
+      Nat.mul_le_mul_right _ (by omega)
+    refine (at_.pass env needs limit (by omega) order item (by omega)).bind
+      fun t ⟨rec, next⟩ => ?_
+    have size : (recs ++ [rec]).length = recs.length + 1 := by simp
+    refine (ih next (by omega) fun j lt => ?_).mono fun u ⟨all, many, done⟩ =>
+      ⟨all, by omega, done⟩
+    obtain ⟨y, order, item⟩ := ready (j + 1) (by omega)
+    rw [show recs.length + (j + 1) = (recs ++ [rec]).length + j by omega] at order
+    rw [show n + 1 - (j + 1 + 1) = n - (j + 1) by omega] at item
+    exact ⟨y, order, item⟩
+
+/-- The loop takes all signatures of a full stack. -/
+theorem Filing.finish
+    (at_ : Filing p H I sp depth c flags start first keys sigs cost (c.below + 1 + c.sigs.length)
+      [] s)
     (env : Env p I c cur index flags script start)
     (needs : Needs p lib H depth fee hashFee checkFee I start)
     (room : cost + c.sigs.length * H.charge 32 ≤ H.room first) :
     Served p lib (fun t => ∃ all, all.length = c.sigs.length ∧
-      Filing p H I sp depth c flags start first keys sigs cost all t) s := by
-  have le := at_.tables.few
-  obtain ⟨left, rest⟩ : ∃ left, left + recs.length = c.sigs.length :=
-    ⟨c.sigs.length - recs.length, by omega⟩
-  induction left generalizing recs s with
-  | zero => exact .done ⟨recs, by omega, at_⟩
-  | succ left ih =>
-    have enough : (recs.length + 1) * H.charge 32 ≤ c.sigs.length * H.charge 32 :=
-      Nat.mul_le_mul_right _ (by omega)
-    refine (at_.pass env needs (by omega) (by omega)).bind fun t ⟨rec, next⟩ => ?_
-    have size : (recs ++ [rec]).length = recs.length + 1 := by simp
-    exact ih next (by omega) (by omega)
+      Filing p H I sp depth c flags start first keys sigs cost (c.below + 1) all t) s := by
+  refine (at_.more env.toBase needs env.counts (by simp) (fun j lt => ?_) room).mono
+    fun u ⟨all, many, done⟩ => ⟨all, by simpa using many, done⟩
+  obtain ⟨x, order, item⟩ := sig_item (c := c) lt
+  refine ⟨x, by simpa using order, ?_⟩
+  rw [Nat.add_assoc]
+  exact env.operand item
 
 end BtcLean.Impl.ISA.X86.Multisig

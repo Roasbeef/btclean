@@ -69,16 +69,9 @@ theorem spent_frame (f : GoFrame p H a g I m m) (size : 48 ≤ k) (deep : k ≤ 
 
 /-- The stores of Step are stores to the words of the loop. -/
 theorem outside_loop {vm x : Word} {sp : Word} (away : Outside (loopWords sp vm ++ rs) x) :
-    Outside (stepWords sp vm) x ∧ Outside rs x := by
-  refine ⟨?_, fun r mem => away r (List.mem_append_right _ mem)⟩
-  have own (r : Word × Nat) (mem : r ∈ loopWords sp vm) := away r (List.mem_append_left _ mem)
-  intro r mem
-  simp only [stepWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl
-  · exact own _ (.head _)
-  · refine Nat.le_of_not_lt fun hit => ?_
-    exact absurd (index_hits hit) (Nat.not_lt.mpr (own (vm + 128, 40) (.tail _ (.head _))))
-  · exact own _ (.tail _ (.tail _ (.head _)))
+    Outside (stepWords sp vm) x ∧ Outside rs x :=
+  ⟨fun r mem => away r (List.mem_append_left _ mem),
+    fun r mem => away r (List.mem_append_right _ mem)⟩
 
 /-- The state that a function leaves, as its caller sees it. -/
 theorem Holds.raised {b : StackArea} {ctx : Script.Context} {pl : Place} {conds conds' : Word}

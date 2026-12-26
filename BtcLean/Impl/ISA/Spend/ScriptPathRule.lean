@@ -1,142 +1,67 @@
-import BtcLean.Impl.ISA.Spend.TaprootRule
-import BtcLean.Impl.ISA.Spend.WitnessItems
-import BtcLean.Impl.ISA.X86.ScriptHashResult
+import BtcLean.Impl.ISA.SchnorrRule
+import BtcLean.Impl.ISA.TaprootPath
+import BtcLean.Script.Taproot.ScriptPath
 
 /-!
-  # The rule for a Taproot script path in terms of one script run
+  # The commitment rule of a Taproot script path, as btcd checks it
 
-  VerifyWitnessProgram checks the control block and the commitment, and it
-  runs a tapscript. Before EvalScript a tapscript is scanned for OP_SUCCESS.
-  An OP_SUCCESS succeeds at once, and a truncated push fails. A script that
-  parses goes on to the limit of 1000 stack items and then to the rule of
-  version 0. This module writes the reference rule in this form.
+  btcd parses the control block and lifts the internal key first. Then it
+  compares the output key and its parity with the tweaked internal key. Script
+  has one verdict for all of this.
 
   Checked claims:
-  * `tapRule_eq`, `path_eq`, `tapscript_eq`: the rules are the reference functions
-    `executeWitnessScript` for tapscripts and `verifyTaproot` for a script path.
-  * `badOpcode_status`, `stackSize_status`: Core's status words for the new failures are the
-    reference codes.
-  * `versionsBit`, `successBit`: the two flags for unknown leaves and for OP_SUCCESS are policy
-    flags.
+  * A control block with a wrong length or a wrong internal key is not a
+    commitment.
+  * For a control block of `n` nodes the rule is one equation about the tweaked
+    key.
 -/
 
-namespace BtcLean.Impl.ISA.Spend
+namespace BtcLean.Impl.ISA.Taproot
 
-open BtcLean.Impl.ISA.X86 (Eval.Consensus.argument)
-open BtcLean.Impl.ISA.X86.ScriptHash (spendStatus)
-open BtcLean.Script (OpSuccessScan ScriptError SpendContext SpendError executeWitnessScript
-  tapleafHash tapscriptLeafVersion verifyTaproot witnessSerializedSize)
-open BtcLean.Script.Taproot (ControlBlock annex? stripAnnex verifyScriptPath)
+open BtcLean.Script.Taproot
+open BtcLean.Secp256k1
 
-/-- The verdict for a tapscript `code` with the stack `items`, for which the
-script has `result`. -/
-def tapRule (code : List UInt8) (items : List (List UInt8))
-    (result : Except ScriptError (List (List UInt8))) : Except SpendError Unit :=
-  match OpSuccessScan.scan code with
-  | .found => .ok ()
-  | .malformed => .error (.script .badOpcode)
-  | .exhausted =>
-    if 1000 < items.length then .error (.script .stackSize) else itemsRule items result
+variable {program control script : List UInt8} {n : Nat}
 
-/-- This is the reference rule for tapscripts. -/
-theorem tapRule_eq {flags : Script.Flags} {checker : Script.SignatureChecker} {weight : Int}
-    {code : List UInt8} {items : List (List UInt8)} :
-    executeWitnessScript flags .tapscript checker weight code items =
-      tapRule code items (Script.eval flags .tapscript checker weight code items) := by
-  unfold executeWitnessScript tapRule itemsRule
-  cases OpSuccessScan.scan code with
-  | found => rfl
-  | malformed => simp
-  | exhausted =>
-    simp only [reduceCtorEq, and_false, ↓reduceIte, true_and]
-    split
-    · rfl
-    · split
-      · rfl
-      · cases Script.eval flags .tapscript checker weight code items with
-        | error e => rfl
-        | ok stack =>
-          match stack with
-          | [] => rfl
-          | [top] => rfl
-          | _ :: _ :: _ => rfl
-
-/-- Core stores 15 for a truncated push. -/
-theorem badOpcode_status : spendStatus (.error (.script .badOpcode) : Except SpendError Unit) =
-    15#64 := by decide
-
-/-- Core stores 7 for too many stack items. -/
-theorem stackSize_status : spendStatus (.error (.script .stackSize) : Except SpendError Unit) =
-    7#64 := by decide
-
-/-- BIP341 for the control block and the script. `run` is the result of the
-tapscript. -/
-def pathRule (program control script : List UInt8) (run : Except SpendError Unit) :
-    Except SpendError Unit :=
-  match ControlBlock.parse control with
-  | none => .error .taprootWrongControlSize
+/-- A commitment has a control block that parses, with an internal key that
+lifts to a point. -/
+theorem commits_parses (h : verifyScriptPath program control script = true) :
+    ∃ cb, ControlBlock.parse control = some cb ∧ Schnorr.keyParses cb.internalKey = true := by
+  unfold verifyScriptPath at h
+  split_ifs at h
+  cases block : ControlBlock.parse control with
+  | none => simp [block] at h
   | some cb =>
-    if !verifyScriptPath program control script then .error .witnessProgramMismatch
-    else if cb.leafVersion = tapscriptLeafVersion then run
-    else .ok ()
+    refine ⟨cb, rfl, ?_⟩
+    simp only [block] at h
+    by_contra bad
+    have none_ : tweakPubKey cb.internalKey (cb.merkleRoot script) = none := by
+      unfold tweakPubKey parseXOnly
+      unfold Schnorr.keyParses at bad
+      by_cases size : cb.internalKey.length = 32
+      · cases lift : liftX (natOfBytes cb.internalKey) with
+        | none => simp [size]
+        | some P => simp [size, lift] at bad
+      · simp [size]
+    simp [none_] at h
 
-/-- The commitment holds for a leaf with the tapscript version. -/
-def Tapscript (program control script : List UInt8) : Prop :=
-  (∃ cb, ControlBlock.parse control = some cb ∧ cb.leafVersion = tapscriptLeafVersion) ∧
-    verifyScriptPath program control script = true
+/-- The rule for a control block with `n` nodes. -/
+theorem commits_iff (size : control.length = 33 + 32 * n) (small : n ≤ 128)
+    (wide : program.length = 32) :
+    verifyScriptPath program control script = true ↔
+      tweakPubKey ((control.drop 1).take 32)
+        (merkleRootOfPath (tapLeafHash (control.headD 0 &&& 0xfe) script)
+          (proofNodes (control.drop 33) n)) =
+        some (control.headD 0 &&& 1 == 1, program) := by
+  unfold verifyScriptPath ControlBlock.merkleRoot
+  rw [ite_eq_left wide, parse_block size small]
+  dsimp only
+  cases tweakPubKey ((control.drop 1).take 32) (merkleRootOfPath
+      (tapLeafHash (control.headD 0 &&& 0xfe) script) (proofNodes (control.drop 33) n)) with
+  | none => simp
+  | some out =>
+    obtain ⟨odd, q⟩ := out
+    simp only [Bool.and_eq_true, beq_iff_eq, Option.some.injEq, Prod.mk.injEq]
+    exact and_comm
 
-variable {ctx : SpendContext} {flags : Script.Flags} {witness items : List (List UInt8)}
-  {program script control : List UInt8}
-
-/-- The reference rule for a script path. -/
-theorem path_eq (shape : stripAnnex witness = items ++ [script, control]) :
-    verifyTaproot flags ctx witness program = pathRule program control script
-      (executeWitnessScript flags .tapscript (ctx.signatureChecker (annex? witness)
-        (some (tapleafHash tapscriptLeafVersion script))) (witnessSerializedSize witness + 50)
-        script items.reverse) := by
-  unfold verifyTaproot pathRule
-  rw [shape]
-  simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
-    List.cons_append]
-  cases ControlBlock.parse control with
-  | none => rfl
-  | some cb =>
-    dsimp only
-    split_ifs with _ version
-    · rfl
-    · rw [version]
-    · rfl
-
-/-- The tapscript `script` run on the stack `items` in the reference. -/
-def tapEval (flags : Script.Flags) (ctx : SpendContext) (witness : List (List UInt8))
-    (script : List UInt8) (items : List (List UInt8)) :
-    Except ScriptError (List (List UInt8)) :=
-  Script.eval flags .tapscript (ctx.signatureChecker (annex? witness)
-    (some (tapleafHash tapscriptLeafVersion script))) (witnessSerializedSize witness + 50) script
-    items
-
-/-- The reference rule when the commitment holds for a tapscript. -/
-theorem tapscript_eq (shape : stripAnnex witness = items ++ [script, control])
-    (holds : Tapscript program control script) :
-    verifyTaproot flags ctx witness program =
-      tapRule script items.reverse (tapEval flags ctx witness script items.reverse) := by
-  rw [path_eq shape, tapRule_eq]
-  obtain ⟨⟨cb, parsed, version⟩, valid⟩ := holds
-  simp only [pathRule, parsed, valid, version, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-  rfl
-
-/-- The flag for unknown leaf versions is a policy flag. -/
-theorem versionsBit : Eval.Consensus.argument flags &&& 262144#64 = 0 := by
-  have mask := (coreFlagWord_masks flags).2.2.2.2.2.2.2
-  rw [Eval.Consensus.argument]
-  generalize coreFlagWord flags = w at *
-  bv_decide
-
-/-- The flag that discourages OP_SUCCESS is a policy flag. -/
-theorem successBit : Eval.Consensus.argument flags &&& 524288#64 = 0 := by
-  have mask := (coreFlagWord_masks flags).2.2.2.2.2.2.2
-  rw [Eval.Consensus.argument]
-  generalize coreFlagWord flags = w at *
-  bv_decide
-
-end BtcLean.Impl.ISA.Spend
+end BtcLean.Impl.ISA.Taproot

@@ -83,7 +83,8 @@ theorem keyPushes (w : World p H I m old g vm pair main depth)
   have after := two.after
   rw [tail] at after
   refine next t3 ⟨after, two.world, one.frame.trans two.frame,
-    by simpa using one.grown.trans two.grown, ?_, two.saved, buf, icap, slot, mine, readable, fun i hi =>
+    by simpa using one.grown.trans two.grown, ?_, two.saved, buf, icap, slot, mine, readable, fun i
+      hi =>
       (two.frame.same _ (mine.2 i hi)).trans (view i hi)⟩
   refine (one.engine.trans fun off k fits a b c => ?_).trans two.engine
   rw [mem2]

@@ -74,7 +74,7 @@ theorem EqualReturns.advanceFramedWith {arg : Word} (run : EqualReturns y result
   obtain ⟨_, _, _, _, success⟩ := ret
   have engine := (returnedFrame success).engine
   have access := StepAccess.ofParseInput env images image ctx engine stackClear clear
-  have space := PushSpace.ofReturned success env image ctx away
+  have space := PushSpace.ofReturned (.of success) env image ctx away
   obtain ⟨_, _, _, _, _, _, _, value⟩ := done.result.returned
   rw [ite_eq_left hit] at value
   have more : 24 < (Script.payToPubKeyHashScript h).length := by rw [keyHashLength size]; decide

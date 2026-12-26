@@ -114,7 +114,7 @@ private theorem ifDupTaken : ∀ p, TakenCode p (evalEntry + 2780#64) 16 := by
 private theorem ifDupHold : SaveHold 2780 2826 12836 20 600#64 []
     (fun n => [(8, word n), (20, word n)])
     (fun a n b => [(16, b), (11, a), (8, word n), (20, word n), (15, 1#64)]) 16 := by
-  save_hold bodySlice bodyCode 58 2 2
+  rv_save_hold bodySlice bodyCode 58 2 2
 
 /-- The copy of at most one byte. The end of the contents is stored before the
 byte. -/

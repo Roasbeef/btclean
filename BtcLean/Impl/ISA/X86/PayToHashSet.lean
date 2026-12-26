@@ -136,7 +136,7 @@ theorem load (h : Kept p H layout sp g depth I start first l cost s.mem)
   rw [ite_eq_left (by simpa using fits free items.small)]
   refine ⟨by dsimp only; decide, _, .refl, ⟨by dsimp only; decide, run.stack, run.thread, run.low,
     run.high⟩, ⟨r0, r1, r2, r6⟩, ⟨rfl, rfl, rfl, ?_, ?_⟩, rfl⟩ <;>
-    simp [put, BitVec.add_assoc]
+    simp [put]
 
 /-- The second half of a pass appends the header to the stack. -/
 theorem append {ptr len room k : Word}

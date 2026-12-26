@@ -73,7 +73,7 @@ theorem Holds.still_moved (h : Holds p H a I ctx pl conds room st m)
 /-- The state after one more conditional, in the old array or in a new one. -/
 theorem Holds.opened (h : Holds p H a I ctx pl conds room st m)
     (calm : Calm p H b I K pl.vm m heap)
-    (keep : ∀ i q, (cells pl conds room ctx.sigVersion)[i]? = some q → i ∉ [1, 3, 7] →
+    (keep : ∀ i q, (cells pl conds room ctx.sigVersion)[i]? = some q → i ∉ [1, 3, 5, 7] →
       ∀ x, Hits q x → heap x = m x)
     (owned : ∀ r ∈ cells pl array size ctx.sigVersion, GoOwned p H b K r.1 r.2 heap)
     (apart : (cells pl array size ctx.sigVersion).Pairwise Apart)
@@ -91,7 +91,7 @@ theorem Holds.opened (h : Holds p H a I ctx pl conds room st m)
       (at_ : (cells pl conds room ctx.sigVersion)[i]? = some q) : q.1.toNat + q.2 ≤ 2 ^ 64 :=
     (h.owned q (List.mem_of_getElem? at_)).read.1
   have word8 {i : Nat} {b : Word} (at_ : (cells pl conds room ctx.sigVersion)[i]? = some (b, 8))
-      (ne : i ∉ [1, 3, 7]) : readLE heap b 8 = readLE m b 8 :=
+      (ne : i ∉ [1, 3, 5, 7]) : readLE heap b 8 = readLE m b 8 :=
     read_first (keep i _ at_ ne) (fits at_) le_rfl
   have same := calm.1
   obtain ⟨items, eq, old⟩ := h.altStack
@@ -119,7 +119,7 @@ theorem Holds.opened (h : Holds p H a I ctx pl conds room st m)
 the main stack and of the open conditionals. -/
 theorem Given.opened (h : Given j v m)
     (spent : GoSpent j.H v.a.sp (slots v.a.sp :: [(j.pl.vm + 296, 8), (j.pl.vm + 352, 24),
-      (v.conds, 8 * v.room)]) j.fee m heap)
+      (j.pl.main, 24 * 1003), (v.conds, 8 * v.room)]) j.fee m heap)
     (stack : ∃ items, rest = items.map Item.bytes ∧
       Stacked j.p v.I heap (j.pl.vm + 296) j.pl.main 1003 items)
     (place : (array = v.conds ∧ size = v.room) ∨
@@ -131,13 +131,15 @@ theorem Given.opened (h : Given j v m)
     (line : array.toNat % 8 = 0) (few : v.st.conditions.length + 1 ≤ size)
     (small : size < 2 ^ 60) (words : Conds heap array (c :: v.st.conditions)) :
     After j v m (.ok { v.st with stack := rest, conditions := c :: v.st.conditions }) 0 heap := by
-  have listed : ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.vm + 352, 24), (v.conds, 8 * v.room)],
-      ∃ k ∈ [1, 3, 7], (cells j.pl v.conds v.room j.ctx.sigVersion)[k]? = some r := by
+  have listed : ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.vm + 352, 24), (j.pl.main, 24 * 1003),
+      (v.conds, 8 * v.room)],
+      ∃ k ∈ [1, 3, 5, 7], (cells j.pl v.conds v.room j.ctx.sigVersion)[k]? = some r := by
     intro r mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl
+    rcases mem with rfl | rfl | rfl | rfl
     · exact ⟨1, by simp, rfl⟩
     · exact ⟨3, by simp, rfl⟩
+    · exact ⟨5, by simp, rfl⟩
     · exact ⟨7, by simp, rfl⟩
   have wide : GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion)
       j.fee m heap := spent.wider (fun r mem => by
@@ -153,8 +155,8 @@ theorem Given.opened (h : Given j v m)
   rw [none]
   refine h.holds.opened ⟨fun x mem => ⟨mem, (h.holds.inputs (J := v.I) h.frame top wide x mem).2⟩,
     fun r mem => ⟨(h.holds.still r mem).after spent.grown, h.holds.quiet h.frame top wide r mem⟩⟩
-    (fun i q at_ ne => (h.holds.others h.frame top spent [1, 3, 7] listed at_ ne).1) ?_ ?_ ?_ stack
-    record line few small words
+    (fun i q at_ ne => (h.holds.others h.frame top spent [1, 3, 5, 7] listed at_ ne).1) ?_ ?_ ?_
+    stack record line few small words
   · rcases place with ⟨rfl, rfl⟩ | ⟨_, own⟩
     · exact old
     · intro r mem

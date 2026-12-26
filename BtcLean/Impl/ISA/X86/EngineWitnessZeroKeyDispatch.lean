@@ -43,8 +43,8 @@ theorem Duplicated.dispatchZeroKey
   obtain ⟨_, _, _, _, success⟩ := built
   obtain ⟨_, _, _, _, _, ready, first, top, copy, fixed, reset⟩ := id path
   obtain ⟨_, v, call⟩ :=
-    PushReady.hash160 (r := registers flags i (Script.payToPubKeyHashScript hash))
-      (capacity := word 25) (count := 1) ready success (DigestLayout.setupIn ok)
+    PushReady.hash160 (capacity := word 25) (count := 1) ready (.of success)
+      (DigestLayout.setupIn ok)
       (DigestLayout.executeCodeIn ok) (DigestLayout.parserIn ok) second
       (DigestLayout.dispatchCodeIn ok) stackClear clear outside short (by decide)
       (by decide) Dup.frame rfl

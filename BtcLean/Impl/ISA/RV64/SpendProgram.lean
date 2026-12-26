@@ -34,7 +34,8 @@ private theorem witness_sub : ∀ t ∈ OpCheckSig.witnessTexts, t ∈ Digest.co
 private theorem driver_sub : ∀ t ∈ HashDriver.constants, t ∈ Digest.constantParts ++ data :=
   fun _ mem => List.mem_append_left _ (List.mem_append_left _ mem)
 
-private theorem type_sub (k : GoType) : (k.base, k.image) ∈ Digest.constantParts ++ data := by
+/-- Each type descriptor of the hash lies in the memory. -/
+theorem type_sub (k : GoType) : (k.base, k.image) ∈ Digest.constantParts ++ data := by
   cases k
   case digest => exact List.mem_append_left _ (List.mem_append_left _ (List.mem_cons_self ..))
   all_goals simp only [GoType.base, GoType.image]; pick_image
@@ -104,7 +105,7 @@ theorem witness_tools : OpCheckSig.WitnessTools access (Responds respond) arena.
     ⟨h.1, h.2.1.mono fun _ input => ⟨trivial, input⟩, h.2.2⟩
   makes := responds ▸ Runtime.makes usable
   sha := responds ▸ (Runtime.sha usable le_rfl).toShaCalls
-  wire := responds ▸ Runtime.wire
+  wire := WireCalls.runs (responds ▸ Runtime.wire)
   given := {
     verifies := responds ▸ Runtime.verifies
     code := wide one two (by pick_image)

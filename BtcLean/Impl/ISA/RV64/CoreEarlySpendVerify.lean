@@ -45,13 +45,13 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {pair : Nat → Nat → Vector UInt8 64} {program redeem : List UInt8} {rest : List (List UInt8)}
 
 /-- The unlocking script runs like the reference. -/
-private theorem unlockRuns (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
+theorem unlockRuns (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
       .error (.script .invalidNumber) → Throws p H lib S base) :
     Runnable (Throws p H lib S base) .base flags ctx (403 * R.sigCode.length) R.sigCode [] :=
   runnable_all fun bad => numbers (verify_firstError bad)
 
 /-- It leaves at most 1000 elements. -/
-private theorem unlockBound {sig : List UInt8} (stack : List (List UInt8))
+theorem unlockBound {sig : List UInt8} (stack : List (List UInt8))
     (ran : Script.eval flags .base (ctx.signatureChecker none none) 0 sig [] = .ok stack) :
     stack.length ≤ 1000 := Script.Interpreter.eval_stackCount_le (by simp) ran
 

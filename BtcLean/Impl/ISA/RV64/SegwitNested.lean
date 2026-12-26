@@ -98,11 +98,13 @@ theorem Stage.nested (h : Stage' a l cost size msg s)
       frame.held.high frame.held.read (off := 152) (by decide : 152 + 24 ≤ 224),
       spanJ.mono fun _ => .inr⟩
   have serial := SegwitOutput.serializes (depth := depth - 104) (i := i)
-    (fun t mem => (env.output t mem).widen (J := J) frame) env.wire (by omega) captured
+    (fun t mem => (env.output t mem).widen (J := J) frame)
+    (env.wire.widen (fun _ => .inl) fun x mem => frame.same x mem) (by omega) captured
     ((congrArg (readLE s.mem · 8) (BitVec.add_assoc sp 152 8)).trans (h.seat.holds _ txAt))
     ((congrArg (readLE s.mem · 8) (BitVec.add_assoc sp 152 16)).trans
       ((h.seat.holds _ indexAt).trans env.index.1)) spans lined (by rwa [countAt])
-    (by rw [rowAt, lenAt]; exact short)
+    (by rw [rowAt, lenAt]; exact short) ((env.full.kept same env.tx).lock i
+      (by rwa [countAt]))
   rw [rowAt, bytes] at serial
   have even : btcdRV64WitnessSingleOutputFuncBase &&& ~~~1 =
       btcdRV64WitnessSingleOutputFuncBase := by decide

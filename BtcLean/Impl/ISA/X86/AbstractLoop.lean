@@ -9,7 +9,9 @@ import BtcLean.Impl.ISA.X86.StackEntry
   code 20.
 
   Checked claims:
-  * The call does what the Script rule says, also for an empty stack.
+  * With any opcode record and any error code, the call removes a true item and
+    fails for a false item or an empty stack.
+  * For OP_VERIFY this is what the Script rule says.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Loop
@@ -27,14 +29,16 @@ def verifyArgs (code : Word) : Args := fun vm op _ r => r 0 = op ∧ r 3 = vm �
 
 variable {j : Job} {lib : Library} {d : Nat}
 
-/-- abstractVerify does what the rule of OP_VERIFY says. -/
-theorem verify_runs (code : ∀ (v : Visit) m, j.extra v.I m → VerifyNeeds j.p lib j.H d v.I m)
-    (named : ∀ (v : Visit) m, j.extra v.I m → Named j.p v.I m (record btcdAMD64OpcodesBase 105))
+/-- abstractVerify removes a true item, for every opcode record and every error
+code. -/
+theorem verify_stack {op : UInt8} {value : Word}
+    (code : ∀ (v : Visit) m, j.extra v.I m → VerifyNeeds j.p lib j.H d v.I m)
+    (named : ∀ (v : Visit) m, j.extra v.I m → Named j.p v.I m (record btcdAMD64OpcodesBase op))
     (deep : 256 + d ≤ j.need ∧ 320 ≤ j.need)
     (fee : ∀ (v : Visit) m, j.extra v.I m → j.H.charge ((readLE m
-      (record btcdAMD64OpcodesBase 105 + 16) 8).toNat + 7) + j.H.charge 24 ≤ j.fee) :
-    Handles j lib btcdAMD64AbstractVerifyBase (verifyArgs 20) 105 := by
-  refine StackRuns.runs (rule := verifyRule) (fun v s eq e => ?_) (verify_rule _)
+      (record btcdAMD64OpcodesBase op + 16) 8).toNat + 7) + j.H.charge 24 ≤ j.fee) :
+    StackRuns j lib btcdAMD64AbstractVerifyBase (verifyArgs value) op verifyRule := by
+  intro v s eq e
   have extra := e.given.extra
   obtain ⟨items, o⟩ := e.opened (n := 24) (code v _ extra).code (by decide)
   have ⟨r0, r3, r1⟩ := e.args
@@ -61,5 +65,14 @@ theorem verify_runs (code : ∀ (v : Visit) m, j.extra v.I m → VerifyNeeds j.p
     rw [verified, ite_eq_right value, out.1]
     change btcdAMD64ErrorITabBase ≠ 0
     decide
+
+/-- abstractVerify does what the rule of OP_VERIFY says. -/
+theorem verify_runs (code : ∀ (v : Visit) m, j.extra v.I m → VerifyNeeds j.p lib j.H d v.I m)
+    (named : ∀ (v : Visit) m, j.extra v.I m → Named j.p v.I m (record btcdAMD64OpcodesBase 105))
+    (deep : 256 + d ≤ j.need ∧ 320 ≤ j.need)
+    (fee : ∀ (v : Visit) m, j.extra v.I m → j.H.charge ((readLE m
+      (record btcdAMD64OpcodesBase 105 + 16) 8).toNat + 7) + j.H.charge 24 ≤ j.fee) :
+    Handles j lib btcdAMD64AbstractVerifyBase (verifyArgs 20) 105 :=
+  (verify_stack code named deep fee).runs (verify_rule _)
 
 end BtcLean.Impl.ISA.X86.Loop

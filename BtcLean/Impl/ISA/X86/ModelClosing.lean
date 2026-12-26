@@ -20,12 +20,12 @@ open BtcLean.Impl.ISA.Spend.TxRead (body)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute
 open BtcLean.Impl.ISA.X86.NewEngine
-open BtcLean.Impl.ISA.X86.OpCheckSig (Returned Pushed area cursor late opcodeCost operands)
+open BtcLean.Impl.ISA.X86.OpCheckSig (Returned Pushed area late opcodeCost operands)
 open BtcLean.Impl.ISA.X86.SigParse (Args)
 
-variable {k d depth n cost : Nat} {a x fs ra bp g : Word} {m start heap : Memory} {tx : TxBody}
-  {q : Args} {r : Nat → Word} {script sig : List UInt8} {s t v : State} {flags : Script.Flags}
-  {bit : Bool}
+variable {k d depth n cost : Nat} {x fs ra bp g : Word} {m start heap : Memory} {tx : TxBody}
+  {q : Args} {cur : RV64.SigParse.Cursor} {script sig : List UInt8} {s t v : State}
+  {flags : Script.Flags} {bit : Bool}
 
 private theorem charge_le (n : Nat) : arena.heap.charge n ≤ n + 7 := by
   change 8 * ((n + 7) / 8) ≤ _
@@ -34,15 +34,15 @@ private theorem charge_le (n : Nat) : arena.heap.charge n ≤ n + 7 := by
 /-- One signature check takes less than 32 MiB. -/
 theorem cost_small (same : body m (q.vm + 8) = tx) (limits : Spend.TxLimits tx)
     (small : script.length ≤ 10000) (short : sig.length ≤ 520) :
-    opcodeCost arena.heap 0 32 0 0 q (cursor a r) script sig m ≤ 2 ^ 25 := by
+    opcodeCost arena.heap 0 32 0 0 q cur script sig m ≤ 2 ^ 25 := by
   have ins := congrArg (fun b : TxBody => b.inputs.val.length) same
   have outs := congrArg (fun b : TxBody => b.outputs.val.length) same
   simp only [Spend.TxRead.body_inputs, Spend.TxRead.body_outputs] at ins outs
   have few := limits.inputs
   have some' := limits.outputs
   have push := pushEncoding_length_le short
-  have deleted := BaseVerify.deleted_length (script.drop (cursor a r).sep) sig
-  have dropped : (script.drop (cursor a r).sep).length ≤ script.length := by
+  have deleted := BaseVerify.deleted_length (script.drop cur.sep) sig
+  have dropped : (script.drop cur.sep).length ≤ script.length := by
     rw [List.length_drop]
     omega
   simp only [opcodeCost, OpCheckSig.checkCost, SigParse.parseCost, BaseVerify.charge,
@@ -51,8 +51,8 @@ theorem cost_small (same : body m (q.vm + 8) = tx) (limits : Spend.TxLimits tx)
   have c1 := c 24
   have c2 := c 1
   have c3 := c (Script.pushEncoding sig).length
-  have c4 := c (script.drop (cursor a r).sep).length
-  have c5 := c (Script.findAndDelete (script.drop (cursor a r).sep)
+  have c4 := c (script.drop cur.sep).length
+  have c5 := c (Script.findAndDelete (script.drop cur.sep)
     (Script.pushEncoding sig)).length
   have c6 := c (8 * tx.inputs.val.length)
   have c7 := c (8 * tx.outputs.val.length)

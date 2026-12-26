@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.X86.InterpreterRegrown
 import BtcLean.Impl.ISA.X86.InterpreterPushFit
 import BtcLean.Impl.ISA.X86.InterpreterPushGrowCode
+import BtcLean.Impl.ISA.X86.InterpreterRegrown
 
 /-!
   # A push onto any script stack on x86-64

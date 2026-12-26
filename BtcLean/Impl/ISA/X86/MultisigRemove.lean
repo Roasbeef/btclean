@@ -7,10 +7,9 @@ import BtcLean.Impl.ISA.X86.RemovalRun
   # The signatures leave the script code in btcd's opcodeCheckMultiSig on x86-64
 
   Checked claims:
-  * The opcode starts with the script after the last executed
-    OP_CODESEPARATOR.
   * One pass of the loop removes the pushes of one signature.
-  * After the loop the script code is the one of the Script rule.
+  * After the loop the script code is the one of the Script rule for a legacy
+    script.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Multisig
@@ -23,7 +22,7 @@ open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
 open BtcLean.Impl.ISA.RV64.SigParse (Cursor)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
-open BtcLean.Impl.ISA.Tokenizer (guarded_offset word word_signed word_sub)
+open BtcLean.Impl.ISA.Tokenizer (word word_signed)
 
 set_option maxRecDepth 32768
 
@@ -32,76 +31,6 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
   {index i n k len cap size room cost fee hashFee checkFee : Nat} {flags : Script.Flags}
   {script code : List UInt8} {start first : Memory} {s : State} {w : Nat → Word}
   {recs : List Word} {x : Item}
-
-/-- The opcode takes the script code from the engine. -/
-theorem loadScript (h : Paused p H I sp depth c start first n k cost (poppedWords c keys sigs)
-      s.mem)
-    (env : Env p I c cur index flags script start)
-    (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
-    (run : Runs (here + 1804) sp c.thread s) (at_ : s.regs 0 = c.vm) :
-    CheckedArrives p s fun u => (Runs (here + 1976) sp c.thread u ∧ u.regs 0 = c.vm ∧
-        u.regs 1 = word 0) ∧ u.regs 2 = cur.src ∧ u.regs 10 = word (script.length - cur.sep) ∧
-        u.regs 9 = word (cur.cap - cur.sep) ∧ u.mem = s.mem := by
-  have ex := code.1
-  have text := code.now h.frame
-  dsimp only at text ex
-  have fits := env.fits
-  have inside := fits.inside
-  have cut := fits.cut
-  have room := fits.room
-  have f0 := env.load user h.frame (off := 128) (k := 8) (by decide)
-  have f1 := env.load user h.frame (off := 136) (k := 8) (by decide)
-  have f2 := env.load user h.frame (off := 152) (k := 8) (by decide)
-  have f3 := env.load user h.frame (off := 168) (k := 8) (by decide)
-  have f4 := env.load user h.frame (off := 392) (k := 8) (by decide)
-  have w0 : readLE s.mem (c.vm + 128) 8 = cur.table := f0.2.trans env.scripts.1
-  have w1 : readLE s.mem (c.vm + 136) 8 = word cur.count := f1.2.trans env.scripts.2
-  have w2 : readLE s.mem (c.vm + 152) 8 = word cur.index := f2.2.trans env.place.1
-  have w3 : readLE s.mem (c.vm + 168) 8 = word cur.sep := f3.2.trans env.place.2
-  have w4 : readLE s.mem (c.vm + 392) 8 = 0 := f4.2.trans env.legacy.1
-  obtain ⟨span, one, two, three⟩ := env.record
-  have row : (word cur.index + word cur.index <<< 1) <<< 3 = word cur.index * 24 := by
-    generalize word cur.index = i
-    bv_decide
-  have step (k : Word) : cur.record + k = cur.table + (word cur.index * 24 + k) :=
-    BitVec.add_assoc _ _ _
-  have entry (off : Nat) (small : off + 8 ≤ 24) :
-      UserSpan p.readable (cur.record + BitVec.ofNat 64 off) 8 ∧
-        readLE s.mem (cur.record + BitVec.ofNat 64 off) 8 =
-          readLE start (cur.record + BitVec.ofNat 64 off) 8 :=
-    ⟨user.read ((span.mono fun _ h => h.1).field off 8 small),
-      h.frame.read ((span.mono fun _ h => h.2).field off 8 small)⟩
-  have e1 := entry 0 (by decide)
-  rw [show cur.record + BitVec.ofNat 64 0 = cur.table + word cur.index * 24 from
-    BitVec.add_zero _] at e1
-  have e2 := entry 8 (by decide)
-  have e3 := entry 16 (by decide)
-  have g1 : readLE s.mem (cur.table + word cur.index * 24) 8 = cur.text := e1.2.trans one
-  have g2 : readLE s.mem (cur.table + (word cur.index * 24 + 8)) 8 = word script.length :=
-    step 8 ▸ e2.2.trans two
-  have g3 : readLE s.mem (cur.table + (word cur.index * 24 + 16)) 8 = word cur.cap :=
-    step 16 ▸ e3.2.trans three
-  refine from_pc run.pc ?_
-  go_step text run [at_, w1, w2]
-  refine ⟨f1.1, f2.1, ?_⟩
-  rw [ite_eq_right (above_words inside.1 inside.2)]
-  go_step text run [at_, w0, w3, row, g1, g2, g3]
-  refine ⟨f0.1, step 8 ▸ e2.1, f3.1, e1.1, step 16 ▸ e3.1, ?_⟩
-  rw [ite_eq_right (not_above_words cut (by omega))]
-  go_step text run [at_, w4]
-  refine ⟨f4.1, ?_⟩
-  rw [ite_eq_left (by decide)]
-  go_step text 1976 run []
-  refine ⟨by dsimp only; decide, _, .refl,
-    ⟨⟨rfl, run.stack, run.thread, run.low, run.high⟩, at_, rfl⟩, ?_, word_sub cut,
-    word_sub (cut.trans room.1), rfl⟩
-  change ((-(word cur.cap - word cur.sep)).sshiftRight 63 &&& word cur.sep) + cur.text = cur.src
-  rw [word_sub (cut.trans room.1), BitVec.and_comm, guarded_offset _ (by omega), Cursor.src]
-  by_cases full : cur.sep = cur.cap
-  · rw [ite_eq_left (by omega), ite_eq_left full]
-    exact BitVec.zero_add _
-  rw [ite_eq_right (by omega), ite_eq_right full]
-  exact BitVec.add_comm _ _
 
 /-- The offset of a cell in the way the code computes it. -/
 theorem scaled (i : Nat) : word i <<< 3 = word (8 * i) := by
@@ -181,44 +110,6 @@ theorem nextRemoval (h : Kept p H layout sp g depth I start first
   go_step text 1976 run [known% h 240 8 (word i), known% h 632 8 vm, word_succ]
   exact ⟨h.get user 240 8 (by decide), h.get user 632 8 (by decide), by dsimp only; decide, _,
     .refl, ⟨⟨rfl, run.stack, run.thread, run.low, run.high⟩, rfl, rfl⟩, rfl, rfl, rfl, rfl⟩
-
-/-- The opcode computes the script code. -/
-theorem Popped.load
-    (at_ : Popped p H I sp depth c flags start first keys sigs cost recs s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) :
-    CheckedArrives p s (Removing p H I sp depth c flags start first keys sigs recs cost 0
-      (script.drop cur.sep)) := by
-  obtain ⟨run, self, paused, tables, young⟩ := at_
-  refine arrives_mono (loadScript paused env needs.code needs.user run self)
-    fun t ⟨⟨run, t0, t1⟩, t2, t10, t9, same⟩ => ?_
-  have f := paused.frame
-  have fits := env.fits
-  have small := env.small
-  have cut := fits.cut
-  have cap := fits.room
-  have rest : (script.drop cur.sep).length = script.length - cur.sep := List.length_drop
-  refine ⟨run, ⟨t0, t1⟩, ⟨cur.src, cur.cap - cur.sep, t2, rest ▸ t10, t9, same ▸ ?_⟩,
-    same ▸ paused, same ▸ tables, young⟩
-  have slice : Span (fun x => p.readable x ∧ I x) cur.src (script.length - cur.sep) ∧
-      Stored cur.src (script.drop cur.sep) s.mem := by
-    unfold Cursor.src
-    by_cases full : cur.sep = cur.cap
-    · have none : script.length - cur.sep = 0 := by omega
-      rw [ite_eq_left full]
-      refine ⟨by rw [none]; exact ⟨cur.text.isLt.le, fun j no => absurd no (Nat.not_lt_zero _)⟩,
-        fun j no => ?_⟩
-      omega
-    rw [ite_eq_right full]
-    have inner := env.code.1.field cur.sep (script.length - cur.sep) (by omega)
-    refine ⟨inner, fun j hj => ?_⟩
-    rw [rest] at hj
-    refine (f.same _ (inner.2 j hj).2).trans ?_
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-    exact (env.code.2 _ (by omega)).trans (by simp)
-  refine ⟨rest ▸ seen_source f slice.1, slice.2, fun rec one => ?_, by omega, by omega⟩
-  rw [rest]
-  exact fun j hj => (tables.blocks rec one).own.apart _ (slice.1.2 j hj).2
 
 /-- One pass of the loop. -/
 theorem Removing.pass

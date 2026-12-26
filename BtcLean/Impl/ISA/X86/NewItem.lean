@@ -67,6 +67,12 @@ theorem NewItem.after (h : NewItem p H x first m)
   exact ⟨J, fun y mine => ⟨e.grown.live y (new y mine).1, (new y mine).2⟩,
     Loop.item_kept at_ fun y mine => ⟨mine, b.spares e (new y mine).1 (new y mine).2⟩⟩
 
+/-- The bytes of the item were already new before some earlier steps. -/
+theorem NewItem.before (h : NewItem p H x m heap) (grown : H.Grown cost first m) :
+    NewItem p H x first heap := by
+  obtain ⟨J, new, at_⟩ := h
+  exact ⟨J, fun y mine => ⟨(new y mine).1, fun old => (new y mine).2 (grown.live y old)⟩, at_⟩
+
 /-- An item without bytes. -/
 theorem NewItem.empty (m heap : Memory) : NewItem p H ⟨0, 0, []⟩ m heap :=
   ⟨fun _ => False, nofun, ⟨by simp, nofun⟩, nofun, by simp, by simp, by simp⟩

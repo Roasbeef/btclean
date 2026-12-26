@@ -28,7 +28,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
   {a : StackArea} {r : Nat → Word} {f : Flags} {post : State → Prop}
 
 /-- An unchanged word of the engine. -/
-theorem Env.load (env : Env p I c cur index flags script start) (user : Canonical p)
+theorem Base.load (env : Base p I c start) (user : Canonical p)
     (f : GoFrame p H a c.thread I start m)
     (part : off + k ≤ 296 ∨ 304 ≤ off ∧ off + k ≤ 376 ∨ 384 ≤ off ∧ off + k ≤ 440) :
     UserSpan p.readable (c.vm + BitVec.ofNat 64 off) k ∧
@@ -45,7 +45,7 @@ theorem Env.load (env : Env p I c cur index flags script start) (user : Canonica
 /-- The opcode opens its frame and asks for the number of keys. -/
 theorem begin (h : Kept p H layout sp c.thread depth I start first [(592, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
-    (env : Env p I c cur index flags script start) (deep : 8 ≤ depth)
+    (env : Base p I c start) (deep : 8 ≤ depth)
     (run : Runs here (sp + word 592) c.thread s) (at_ : s.regs 6 = c.vm) :
     CheckedArrives p s fun u => ∃ m, Kept p H layout sp c.thread depth I start first
         [(336, 8, c.vm + 288), (632, 8, c.vm), (592, 8, link)] 0 m ∧
@@ -56,7 +56,7 @@ theorem begin (h : Kept p H layout sp c.thread depth I start first [(592, 8, lin
   refine from_pc run.pc ?_
   go_deep user code h text run 592 584 464 [(592, 8, link)]
   have tap := env.load user h.frame (off := 424) (k := 8) (by decide)
-  simp only [at_, show readLE _ (c.vm + 424) 8 = 0 from tap.2.trans env.legacy.2]
+  simp only [at_, show readLE _ (c.vm + 424) 8 = 0 from tap.2.trans env.tap]
   refine ⟨tap.1, ?_⟩
   rw [ite_eq_right (by decide)]
   go_step text run [at_]

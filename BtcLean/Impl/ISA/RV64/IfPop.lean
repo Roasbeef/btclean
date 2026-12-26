@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopIfMode
 import BtcLean.Impl.ISA.RV64.IfPopCode
 
 /-!
@@ -18,6 +19,7 @@ namespace BtcLean.Impl.ISA.RV64
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.Handler
+open BtcLean.Impl.ISA.Loop (IfMarks IfWide)
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -34,24 +36,14 @@ structure IfCode (G : Ground) (lib : Library) : Prop where
   /-- The conversion of an error. -/
   box : BoxCode G lib
 
-/-- How the engine tells popIfBool whether the argument must be minimal. -/
-def Marks (vm : Word) (heap : Memory) : Bool → Prop
-  | true => readLE heap (vm + 392) 8 ≠ 0 ∧ readLE heap (vm + 384) 8 = 1
-  | false => readLE heap vm 4 &&& 16384 = 0 ∧
-      (readLE heap (vm + 392) 8 = 0 ∨ readLE heap (vm + 384) 8 = 0)
-
-/-- An argument that a tapscript rejects. -/
-def Wide (strict : Bool) (bytes : List UInt8) : Prop :=
-  strict = true ∧ bytes ≠ [] ∧ bytes ≠ [1]
-
 /-- What popIfBool returns: the value of the top item, or an error. The other
 items stay on the stack. -/
 def Chosen (G : Ground) (strict : Bool) (items : List Item) (value err : Word) (heap : Memory) :
     Prop :=
   match items with
   | [] => err ≠ 0
-  | x :: rest => (Wide strict x.bytes ∧ err ≠ 0) ∨
-      (¬Wide strict x.bytes ∧ value = (if castToBool x.bytes then 1 else 0) ∧ err = 0 ∧
+  | x :: rest => (IfWide strict x.bytes ∧ err ≠ 0) ∨
+      (¬IfWide strict x.bytes ∧ value = (if castToBool x.bytes then 1 else 0) ∧ err = 0 ∧
         Items G rest heap)
 
 variable {G : Ground} {lib : Library} {out : State → Prop} {s : State} {items : List Item}
@@ -62,7 +54,7 @@ open IfPop BoolPop
 /-- popIfBool takes the argument of a conditional off the main stack. -/
 theorem popIfBool (code : IfCode G lib) (c : Calls G d btcdRV64PopIfBoolBase s) (deep : 208 ≤ d)
     (st : Items G items s.mem) (few : items.length ≤ 1000) (self : s.regs 10 = G.vm)
-    (mode : ∀ heap, GoSpent G.H (s.regs 2) [] 0 s.mem heap → Marks G.vm heap strict)
+    (mode : ∀ heap, GoSpent G.H (s.regs 2) [] 0 s.mem heap → IfMarks G.vm heap strict)
     (room : G.H.charge 24 ≤ G.H.room s.mem)
     (k : ∀ t, Back s t → GoSpent G.H (s.regs 2) [(G.vm + 296, 8)] (G.H.charge 24) s.mem t.mem →
       Chosen G strict items (t.regs 10) (t.regs 11) t.mem → Served G.p lib out t) :
@@ -178,7 +170,7 @@ theorem popIfBool (code : IfCode G lib) (c : Calls G d btcdRV64PopIfBoolBase s) 
         have allow := (span.2 0 lt).1
         rw [show x.ptr + BitVec.ofNat 64 0 = x.ptr from BitVec.add_zero _] at here allow
         exact ⟨byte_access allow, byte_word here⟩
-      by_cases bad : Wide true x.bytes
+      by_cases bad : IfWide true x.bytes
       · have arrives : ∃ next, (next = 146 ∨ next = 208) ∧
             CheckedArrives G.p ⟨btcdRV64PopIfBoolBase + 82, r2, m2⟩ fun t =>
               t.pc = btcdRV64ConvTTrampolineBase ∧

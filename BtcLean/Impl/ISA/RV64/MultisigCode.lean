@@ -3,8 +3,9 @@ import BtcLean.Impl.ISA.RV64.MultisigSeat
 /-!
   # The script code of the RV64 OP_CHECKMULTISIG opcode
 
-  For a legacy script the opcode takes the current script after the last
-  executed OP_CODESEPARATOR. Then it removes every signature from it.
+  The opcode takes the current script after the last executed OP_CODESEPARATOR.
+  From a legacy script it removes every signature. In a version-zero witness
+  program it goes on with this script code.
 
   Checked claims:
   * Each straight run of these instructions ends at the stated address, with
@@ -26,21 +27,20 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word} {sp vm : Word}
 
 /-- The script code of the opcode: the current script after the last executed
 OP_CODESEPARATOR. -/
-theorem loadScript {tab scripts idx count text size cap sep : Word} (seat : Seat p sp vm m)
-    (stack : r 2 = sp) (engine : r 10 = vm) (s288 : readLE m (sp + 288) 8 = tab)
+theorem loadScript {scripts idx count text size cap sep : Word} (seat : Seat p sp vm m)
+    (stack : r 2 = sp) (engine : r 10 = vm)
     (e136 : readLE m (vm + 136) 8 = count) (e152 : readLE m (vm + 152) 8 = idx)
     (e128 : readLE m (vm + 128) 8 = scripts) (e168 : readLE m (vm + 168) 8 = sep)
-    (e392 : readLE m (vm + 392) 8 = 0) (inside : idx.toNat < count.toNat) {row : Word}
+    (inside : idx.toNat < count.toNat) {row : Word}
     (at_ : scripts + 24 * idx = row) (span : Span p.readable row 24) (align : row.toNat % 8 = 0)
     (t0 : readLE m row 8 = text) (t8 : readLE m (row + 8) 8 = size)
     (t16 : readLE m (row + 16) 8 = cap) (part : sep.toNat ≤ size.toNat) :
     CheckedArrives p ⟨btcdRV64OpCheckMultiSigBase + 1278, r, m⟩ (fun t =>
-      t.pc = btcdRV64OpCheckMultiSigBase + 1418 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
+      t.pc = btcdRV64OpCheckMultiSigBase + 1344 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
         t.regs 5 = text + (sep &&& (sep - cap).sshiftRight 63) ∧ t.regs 6 = size - sep ∧
-        t.regs 8 = cap - sep ∧ t.regs 9 = tab ∧ t.regs 10 = vm ∧ t.regs 11 = 0 ∧ t.regs 7 = 24 ∧
-        t.regs 16 = tab ∧ t.mem = m) := by
+        t.regs 8 = cap - sep ∧ t.regs 10 = vm ∧ t.regs 7 = 24 ∧ t.mem = m) := by
   have shift (c : Word) : scripts + (24 * idx + c) = row + c := by rw [← at_, BitVec.add_assoc]
-  enter_piece 1278 100
+  enter_piece 1278 70
   piece_run [engine, e136, e152]
   refine ⟨Spend.rvSlot seat.engine seat.lined (by decide) (by decide) (by decide),
     Spend.rvSlot seat.engine seat.lined (by decide) (by decide) (by decide), ?_⟩
@@ -51,16 +51,49 @@ theorem loadScript {tab scripts idx count text size cap sep : Word} (seat : Seat
     Spend.rvSlot span align (by decide) (by decide) (by decide),
     Spend.rvSlot seat.engine seat.lined (by decide) (by decide) (by decide), ?_⟩
   rw [ite_eq_right (by simpa using part)]
-  rv_block mapped
-  piece_run [engine, at_, shift, t0, t16, e392]
-  refine ⟨Spend.rvSlot span align (by decide) (by decide) (by decide),
+  rv_block mapped 66
+  piece_run [engine, at_, shift, t0, t16]
+  subst eq
+  exact ⟨Spend.rvSlot span align (by decide) (by decide) (by decide),
     slot_first 8 span align (by decide) (by decide),
-    Spend.rvSlot seat.engine seat.lined (by decide) (by decide) (by decide), ?_⟩
+    _, .refl, rfl, stack, rfl, rfl, rfl, rfl, engine, rfl, rfl⟩
+
+/-- In a legacy script the opcode goes on with the first signature. -/
+theorem startRemoval {tab : Word} (seat : Seat p sp vm m) (stack : r 2 = sp) (engine : r 10 = vm)
+    (s288 : readLE m (sp + 288) 8 = tab) (e392 : readLE m (vm + 392) 8 = 0) :
+    CheckedArrives p ⟨btcdRV64OpCheckMultiSigBase + 1344, r, m⟩ (fun t =>
+      t.pc = btcdRV64OpCheckMultiSigBase + 1418 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
+        t.regs 5 = r 5 ∧ t.regs 6 = r 6 ∧ t.regs 8 = r 8 ∧ t.regs 9 = tab ∧ t.regs 10 = vm ∧
+        t.regs 11 = 0 ∧ t.regs 7 = r 7 ∧ t.regs 16 = tab ∧ t.mem = m) := by
+  enter_piece 1344 34
+  piece_run [engine, e392]
+  refine ⟨Spend.rvSlot seat.engine seat.lined (by decide) (by decide) (by decide), ?_⟩
   rw [ite_eq_left (by decide)]
   rv_block mapped
   piece_run [s288]
   subst eq
   exact ⟨_, .refl, rfl, stack, rfl, rfl, rfl, rfl, rfl, engine, rfl, rfl, rfl, rfl⟩
+
+/-- In a version-zero witness program the opcode goes on with the walk. -/
+theorem skipRemoval {tab k : Word} (seat : Seat p sp vm m) (stack : r 2 = sp) (engine : r 10 = vm)
+    (s288 : readLE m (sp + 288) 8 = tab) (s128 : readLE m (sp + 128) 8 = k)
+    (e392 : readLE m (vm + 392) 8 ≠ 0) (e384 : readLE m (vm + 384) 8 = 0) :
+    CheckedArrives p ⟨btcdRV64OpCheckMultiSigBase + 1344, r, m⟩ (fun t =>
+      t.pc = btcdRV64OpCheckMultiSigBase + 1544 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
+        t.regs 5 = r 5 ∧ t.regs 6 = r 6 ∧ t.regs 7 = r 7 ∧ t.regs 8 = r 8 ∧
+        t.regs 10 = vm ∧ t.regs 12 = k ∧ t.regs 16 = tab ∧ t.mem = m) := by
+  enter_piece 1344 34
+  piece_run [engine]
+  refine ⟨Spend.rvSlot seat.engine seat.lined (by decide) (by decide) (by decide), ?_⟩
+  rw [ite_eq_right (by simpa using e392)]
+  rv_block mapped
+  piece_run [engine, e384]
+  refine ⟨Spend.rvSlot seat.engine seat.lined (by decide) (by decide) (by decide), ?_⟩
+  rw [ite_eq_right (by decide)]
+  rv_block mapped
+  piece_run [s288, s128]
+  subst eq
+  exact ⟨_, .refl, rfl, stack, rfl, rfl, rfl, rfl, rfl, engine, rfl, rfl, rfl⟩
 
 /-- The opcode calls removeSignature for the next signature. -/
 theorem askRemoval {i k rec sig len cap : Word} (seat : Seat p sp vm m) (stack : r 2 = sp)

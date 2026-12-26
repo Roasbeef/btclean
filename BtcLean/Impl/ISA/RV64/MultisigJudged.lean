@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.MultisigSigns
+import BtcLean.Impl.ISA.RV64.MultisigHashed
 import BtcLean.Impl.ISA.RV64.MultisigJudge
 
 /-!
@@ -13,17 +13,15 @@ import BtcLean.Impl.ISA.RV64.MultisigJudge
 namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Script (SpendContext)
-open BtcLean.Script.Sighash (legacyBody)
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Multisig (Item Call Turn Signs)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
-open BtcLean.Impl.ISA.Spend.TxRead (count)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {I : Word → Prop}
   {sp keys sigs src rec : Word} {depth cap : Nat} {c : Call} {cur : SigParse.Cursor}
-  {index e cost more i j : Nat} {flags : Script.Flags} {ctx : SpendContext}
+  {index e cost more wireFee i j : Nat} {flags : Script.Flags} {ctx : SpendContext}
   {script code : List UInt8} {start : Memory} {recs : List Word} {key sig : Item} {s : State}
   {method : UInt8}
 
@@ -34,8 +32,11 @@ theorem Asking.judge
     (env : Env p S V I c cur index flags script start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) (turn : Turn c recs i j rec key sig)
     (last : sig.bytes.getLast? = some method) (fine : Spend.derFault flags sig.bytes = none)
-    (signs : Signs ctx c index start) (codeParses : Spend.Parses code)
-    (total : cost + (V.fee + Legacy.callCost H S code.length start (c.vm + 8) + V.fee) ≤ more)
+    (signs : Signs ctx c index start)
+    (segwit : c.witness = true → (∃ d, 576 + d ≤ depth ∧
+      SegwitGiven p lib H d wireFee I ctx c.vm start) ∧ ¬WitnessScriptCode.KeyHash code)
+    (codeParses : Spend.Parses code)
+    (total : cost + (V.fee + digestCost H S wireFee c code.length start + V.fee) ≤ more)
     (room : more ≤ H.room start) (moves : Moves p lib) (alloc : Allocates p lib H)
     (make : Creates p lib H) (copies : Clone.Copies p lib H) (hashes : Digest.Hashes p lib H S)
     (parses : Ecdsa.Parses p lib H V) (verifies : Ecdsa.Verifies p lib H V) :
@@ -73,23 +74,14 @@ theorem Asking.judge
     exact turn.unmatched (.inr fine) (Spend.checkEcdsa_unparsed (.inl ok))
   | true =>
     rw [ok] at bit
-    have version : readLE m3 (c.vm + 392) 8 = 0 := (h3.paused.frame.read
-      (by simpa [BitVec.add_assoc] using env.fixed.2.2.field 8 8 (by decide))).trans env.legacy
-    have idx : readLE m3 (c.vm + 72) 8 = word index :=
-      (h3.paused.frame.read (env.fixed.1.field 72 8 (by decide))).trans env.index
-    refine .block (askDigest (r := r3) seat sp3 kept bit version idx kind3)
-      fun u ⟨pc4, link4, sp4, g4, b0, b1, b2, b3, b4, b5, mem4⟩ => ?_
-    rw [← mem4] at h3
-    refine (digest_run env frame h3 rfl pc4 link4 sp4 (g4.trans g3) ⟨b0, b1, b2⟩ b3 b4 b5
-      codeParses signs.2.2 (by omega) moves alloc make copies hashes).bind
-      fun v ⟨⟨⟨pc5, sp5, g5⟩, h5, spent5⟩, size, stored, source⟩ => ?_
+    refine (Walked.digest (s := ⟨btcdRV64OpCheckMultiSigBase + 1954, r3, m3⟩) h3 env frame signs
+      segwit codeParses rfl sp3 g3 bit kind3 (by omega) moves alloc make copies hashes).bind
+      fun v ⟨⟨pc5, sp5, g5⟩, h5, size, stored, source⟩ => ?_
     change Served p lib _ _
     refine (h5.verify env frame turn pc5 sp5 g5 size stored source (by omega) verifies).mono
       fun w head => ⟨_, head.raise (by omega), ?_⟩
-    have check := Spend.checkEcdsa_legacy (ctx := ctx) (code := code) (key := key.bytes) last
-    rw [signs.1, signs.2.1] at check
-    rw [← check]
-    cases good : ctx.checkEcdsa sig.bytes key.bytes code .base with
+    rw [← Spend.checkEcdsa_message c.ecdsa last]
+    cases good : ctx.checkEcdsa sig.bytes key.bytes code c.version with
     | true => exact turn.matched (.inr fine) good
     | false => exact turn.unmatched (.inr fine) good
 

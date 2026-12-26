@@ -28,6 +28,7 @@ def call (thread back outer : Word) (below ops : Nat) (dummy need total : List U
   main := spot 488
   below := below
   ops := ops
+  witness := false
   dummy := item 0 dummy
   sigs := sigs.mapIdx fun i => item (i + 1)
   need := item (sigs.length + 1) need

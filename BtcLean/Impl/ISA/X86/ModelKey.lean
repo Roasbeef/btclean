@@ -38,26 +38,42 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {bytes pk : List UInt8} {flags
 theorem fixed {a : Word} {n : Nat} (low : Low a n) :
     Span (Fixed permissions live old) a n := low.held
 
-/-- The linked program of the opcode. -/
-theorem image (l : Fits body i input bytes pk) :
-    Image permissions (Lasting live old) (start body i input bytes pk) where
+/-- A range between the scripts and the table of inputs. -/
+private theorem root {a : Word} {n : Nat} (low : Low a n)
+    (place : 0xf000 ≤ a.toNat ∧ a.toNat + n ≤ 0x1000000) :
+    Span (fun x => permissions.readable x ∧ Rooted x) a n := low.root place.1 place.2
+
+/-- The linked program of the opcode. The inputs are only the bytes of the linked program. -/
+theorem image_root (l : Fits body i input bytes pk) :
+    Image permissions Rooted (start body i input bytes pk) where
   user := Model.user
-  code t mem := linked l (t := t) (by simp only [code, List.mem_append, mem, true_or])
-  driver t mem := linked l (t := t) (by simp only [code, List.mem_append, mem, true_or, or_true])
-  writers t mem := linked l (t := t) (by simp only [code, List.mem_append, mem, true_or, or_true])
-  lenders t mem := linked l (t := t) (by simp only [code, List.mem_append, mem, true_or, or_true])
-  tags t mem := linked l (t := t) (by simp only [code, List.mem_append, mem, true_or, or_true])
-  data t mem := constant l (t := t) (by simp only [data, List.mem_append, mem, true_or])
-  types t mem := constant l (t := t) (by simp only [data, List.mem_append, mem, true_or, or_true])
-  orders t mem := constant l (t := t) (by simp only [data, List.mem_append, mem, true_or, or_true])
+  code t mem := linked_root l (t := t) (by simp only [code, List.mem_append, mem, true_or])
+  driver t mem := linked_root l (t := t) (by
+    simp only [code, List.mem_append, mem, true_or, or_true])
+  writers t mem := linked_root l (t := t) (by
+    simp only [code, List.mem_append, mem, true_or, or_true])
+  lenders t mem := linked_root l (t := t) (by
+    simp only [code, List.mem_append, mem, true_or, or_true])
+  tags t mem := linked_root l (t := t) (by
+    simp only [code, List.mem_append, mem, true_or, or_true])
+  data t mem := constant_root l (t := t) (by simp only [data, List.mem_append, mem, true_or])
+  types t mem := constant_root l (t := t) (by
+    simp only [data, List.mem_append, mem, true_or, or_true])
+  orders t mem := constant_root l (t := t) (by
+    simp only [data, List.mem_append, mem, true_or, or_true])
   opcodes := {
-    slot := fixed (by unfold Low; decide)
-    records := fixed (by unfold Low; decide)
-    hits := fixed (by unfold Low; decide)
-    barrier := fixed (by unfold Low; decide)
+    slot := root (by unfold Low; decide) (by decide)
+    records := root (by unfold Low; decide) (by decide)
+    hits := root (by unfold Low; decide) (by decide)
+    barrier := root (by unfold Low; decide) (by decide)
     live := tables l
     off := read_zero (word_loaded l (field_mem (by simp [fields]))) }
-  cell := fixed (by unfold Low; decide)
+  cell := root (by unfold Low; decide) (by decide)
+
+/-- The linked program of the opcode. -/
+theorem image (l : Fits body i input bytes pk) :
+    Image permissions (Lasting live old) (start body i input bytes pk) :=
+  (image_root l).steady fun _ h => ⟨rooted_lasting h, rfl⟩
 
 /-- The example meets all assumptions about btcd's engine for key scripts. -/
 theorem keyEntry (l : Fits ctx.tx.body i input bytes pk)
@@ -141,10 +157,11 @@ theorem keyEntry (l : Fits ctx.tx.body i input bytes pk)
         omega
       obtain ⟨more, less, cached⟩ := converted via (by rw [called]; decide)
       rw [← frozen_used path, called] at more less
-      have small := cost_small (a := spot 55) (r := registers flags i pk) (q := OpCheckSig.operands
-        (registers flags i pk) (spot 0) (entry l).script (entry l).cap (pushWidth prior) sig
-          key) (script := pk) ((OpCheckSig.call_body call success spans).trans same) l.bounds
-        l.pkSmall (unlock.bounds sig (by simp)).2
+      have small := cost_small (cur := OpCheckSig.cursor (spot 55) (registers flags i pk))
+        (q := OpCheckSig.operands (registers flags i pk) (spot 0) (entry l).script (entry l).cap
+          (pushWidth prior) sig key) (script := pk)
+        ((OpCheckSig.call_body call success spans).trans same) l.bounds l.pkSmall
+        (unlock.bounds sig (by simp)).2
       refine ⟨⟨shared (by decide) more, cached_frozen path cached, small.trans ?_⟩,
         fun t bit answer done pushed effect => closes (by omega) more ?_ pushed effect⟩
       · change _ ≤ 8 * (2 ^ 42 - arena.used v.mem)

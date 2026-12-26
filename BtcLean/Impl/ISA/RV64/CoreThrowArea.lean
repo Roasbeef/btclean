@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.HeapTrail
-import BtcLean.Impl.ISA.RangeOffsets
 import BtcLean.Impl.ISA.RV64.CoreStackFrame
+import BtcLean.Impl.ISA.RangeOffsets
 import BtcLean.Impl.ISA.X86.Slots
 
 /-!

@@ -32,22 +32,41 @@ variable {p : Permissions} {live : Word → Prop} {m : Memory} {r : Nat → Word
 def programStacks (vm pair len : Word) (r : Nat → Word) (main alt ver ptr n k : Word) : Memory :=
   BuildWitness.stored (stacksModel vm pair len r main alt) vm ver ptr n k
 
-/-- The engine that the constructor returns for a witness program with an empty
-unlocking script. -/
-def programEngine (m : Memory) (vm pair : Word) (r : Nat → Word) (main alt ver ptr n k : Word) :
+/-- The engine for a witness program with an empty unlocking script, before the
+lookup of the spent output. -/
+def programModel (m : Memory) (vm pair : Word) (r : Nat → Word) (main alt ver ptr n k : Word) :
     Memory :=
-  withoutOutputs (storeLE 8 (txCopy m (tokenizer (programStacks vm pair 0 r main alt ver ptr n k)
-    vm (r 10) (r 11) (r 12)) vm (r 13)) (vm + 72) (r 14)) vm
+  storeLE 8 (txCopy m (tokenizer (programStacks vm pair 0 r main alt ver ptr n k)
+    vm (r 10) (r 11) (r 12)) vm (r 13)) (vm + 72) (r 14)
+
+/-- The model holds the program. -/
+theorem programModel_program (m : Memory) (vm pair : Word) (r : Nat → Word)
+    (main alt ver ptr n k : Word) :
+    readLE (programModel m vm pair r main alt ver ptr n k) (vm + 392) 8 = ptr := by
+  simp (disch := decide) only [programModel, txCopy, List.foldl_cons,
+    List.foldl_nil, tokenizer, tokenFields, programStacks, BuildWitness.stored,
+    DisjointRead.read_field, Scan.read_eight]
+
+/-- The engine that the constructor returns when the lookup answers with the
+slice `q`, `len`, `cap`. -/
+def programEngineWith (m : Memory) (vm pair : Word) (r : Nat → Word)
+    (main alt ver ptr n k q len cap : Word) : Memory :=
+  withOutputs (programModel m vm pair r main alt ver ptr n k) vm q len cap
+
+/-- The engine that the constructor returns without a fetcher. -/
+abbrev programEngine (m : Memory) (vm pair : Word) (r : Nat → Word)
+    (main alt ver ptr n k : Word) : Memory :=
+  programEngineWith m vm pair r main alt ver ptr n k 0 0 0
 
 /-- The model of the returned engine holds the program. -/
 theorem programEngine_program (m : Memory) (vm pair : Word) (r : Nat → Word)
-    (main alt ver ptr n k : Word) :
-    readLE (programEngine m vm pair r main alt ver ptr n k) (vm + 384) 8 = ver ∧
-    readLE (programEngine m vm pair r main alt ver ptr n k) (vm + 392) 8 = ptr ∧
-    readLE (programEngine m vm pair r main alt ver ptr n k) (vm + 400) 8 = n ∧
-    readLE (programEngine m vm pair r main alt ver ptr n k) (vm + 408) 8 = k := by
-  simp (disch := decide) only [programEngine, withoutOutputs, txCopy, List.foldl_cons,
-    List.foldl_nil, tokenizer, tokenFields, programStacks, BuildWitness.stored,
+    (main alt ver ptr n k q len cap : Word) :
+    readLE (programEngineWith m vm pair r main alt ver ptr n k q len cap) (vm + 384) 8 = ver ∧
+    readLE (programEngineWith m vm pair r main alt ver ptr n k q len cap) (vm + 392) 8 = ptr ∧
+    readLE (programEngineWith m vm pair r main alt ver ptr n k q len cap) (vm + 400) 8 = n ∧
+    readLE (programEngineWith m vm pair r main alt ver ptr n k q len cap) (vm + 408) 8 = k := by
+  simp (disch := decide) only [programEngineWith, withOutputs, programModel, txCopy,
+    List.foldl_cons, List.foldl_nil, tokenizer, tokenFields, programStacks, BuildWitness.stored,
     DisjointRead.read_field, Scan.read_eight, and_self]
 
 private theorem nonzero {n : Nat} (low : 0 < n) (high : n < 2 ^ 64) : word n ≠ 0 := by
@@ -57,9 +76,9 @@ private theorem nonzero {n : Nat} (low : 0 < n) (high : n < 2 ^ 64) : word n ≠
   change n = 0 at this
   omega
 
-/-- On a native witness program the constructor returns the engine that holds
-the program, and a nil error. -/
-theorem returns_program (env : Setup p live sp m)
+/-- On a native witness program the constructor reaches the test before the
+lookup. The transaction and the index are in the first two registers. -/
+theorem reaches_program (env : Setup p live sp m)
     (e : Spend.Entry (DataAccess p.readable) m sp (r 13) (r 14) i count 0)
     (clean : ((r 15).truncate 32).zeroExtend 64 &&& 32 = 0)
     (push : ((r 15).truncate 32).zeroExtend 64 &&& 1024 = 0)
@@ -81,14 +100,11 @@ theorem returns_program (env : Setup p live sp m)
     (witness : ((r 15).truncate 32).zeroExtend 64 &&& 4096 ≠ 0)
     (p2sh : ((r 15).truncate 32).zeroExtend 64 &&& 1 ≠ 0)
     (observed : e.WitnessFields live n) (helper : BuildWitness.NativeImage p live m sp)
-    (fetch : Loaded live sp m btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut
-      (TextAccess p btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut.size))
-    (present : r 10 ≠ 0) (cache : r 17 ≠ 0) (fetcher : r 9 = 0)
-    (src : Transaction p live sp (r 13)) (even : r 1 &&& ~~~1 = r 1) :
-    ∃ vm pair main alt before t, ViaStacks p live respond sp vm pair main alt r m before ∧
-      (∃ n, BtcLean.Impl.ISA.RV64.fetch before = some (.jalr 0 1 0, n)) ∧ CheckedStep p before t ∧
-      SuccessWith (programEngine m vm pair r main alt (word ver) (r 10 + 2) (word program.length)
-        (r 12 + -2)) p live sp vm pair m r e.script 0 e.cap main alt t := by
+    (present : r 10 ≠ 0) (src : Transaction p live sp (r 13)) :
+    ∃ vm pair main alt t, ViaStacks p live respond sp vm pair main alt r m t ∧
+      ReadyWith (programModel m vm pair r main alt (word ver) (r 10 + 2) (word program.length)
+        (r 12 + -2)) p live sp vm pair m r e.script 0 e.cap main alt t ∧
+      t.regs 10 = r 13 ∧ t.regs 11 = r 14 := by
   have fits := Program.size found
   obtain ⟨vm, pair, u, objects, atMain⟩ :=
     parseUnlessHash (sig := []) env e (.inr (by rw [size]; exact nonzero (by omega) (by omega)))
@@ -126,36 +142,77 @@ theorem returns_program (env : Setup p live sp m)
     simp (disch := decide) only [now.bytes.read, BuildWitness.stored, DisjointRead.read_field]
     exact (stacksModel_headers vm pair 0 r main alt).2.1
   obtain ⟨u, init, copy⟩ := start.initialize (start.select index env) env
-  obtain ⟨v, stores, ready⟩ := copy.finish env src
+  obtain ⟨v, stores, ready, args⟩ := copy.finishArgs env src
   simp only at ready
+  exact ⟨vm, pair, main, alt, v, through.append (init.trans stores), ready, args⟩
+
+/-- The program pointer in the engine is not nil. -/
+theorem programModel_some (second : ParseInput p live m sp (r 27) (r 10) (r 12) pk)
+    (long : 2 < pk.length) (vm pair main alt ver n k : Word) :
+    readLE (programModel m vm pair r main alt ver (r 10 + 2) n k) (vm + 392) 8 ≠ 0 := by
+  rw [programModel_program]
+  have span := (second.access.lookup 0 (by omega)).2.2.1.1
+  intro zero
+  have h := congrArg BitVec.toNat zero
+  rw [BitVec.toNat_add, show (2 : Word).toNat = 2 from rfl] at h
+  change _ = 0 at h
+  omega
+
+/-- The frame of the lookup lies in memory that the constructor may use. -/
+theorem lookup_spans (second : ParseInput p live m sp (r 27) (r 10) (r 12) pk)
+    (env : Setup p live sp m) : Span p.readable (lookup sp) 168 ∧
+      Span p.writable (lookup sp) 168 ∧ sp.toNat = (child sp).toNat + 224 := by
   have layout := second.access.layout
-  have nonnull : r 10 + 2 ≠ 0 := by
-    have span := (second.access.lookup 0 (by omega)).2.2.1.1
-    intro zero
-    have h := congrArg BitVec.toNat zero
-    rw [BitVec.toNat_add, show (2 : Word).toNat = 2 from rfl] at h
-    change _ = 0 at h
-    omega
-  have held := programEngine_program m vm pair r main alt (word ver) (r 10 + 2)
-    (word program.length) (r 12 + -2)
-  have stays : readLE (storeLE 8 (txCopy m (tokenizer (programStacks vm pair 0 r main alt
-      (word ver) (r 10 + 2) (word program.length) (r 12 + -2)) vm (r 10) (r 11) (r 12)) vm (r 13))
-      (vm + 72) (r 14)) (vm + 392) 8 ≠ 0 := by
-    have h := held.2.1
-    simp (disch := decide) only [programEngine, withoutOutputs, DisjointRead.read_field] at h
-    simp (disch := decide) only [DisjointRead.read_field]
-    rw [h]
-    exact nonnull
-  have low : sp.toNat = (child sp).toNat + 224 := by
-    have := layout.read.1
-    conv_lhs => rw [← child_top sp]
-    rw [BitVec.toNat_add, show (224 : Word).toNat = 224 from rfl]
-    omega
-  obtain ⟨before, out, tail, ret, last, ok⟩ := ready.finishProgram stays cache fetcher env free
-    clear pairClear fetch (lookup_region layout.read env.read)
-    (lookup_region layout.write env.write)
-    guard image.guard image.apart (by have := image.room; omega) stack even
-  exact ⟨vm, pair, main, alt, before, out, through.append (init.trans (stores.trans tail)),
+  refine ⟨lookup_region layout.read env.read, lookup_region layout.write env.write, ?_⟩
+  have := layout.read.1
+  conv_lhs => rw [← child_top sp]
+  rw [BitVec.toNat_add, show (224 : Word).toNat = 224 from rfl]
+  omega
+
+/-- On a native witness program the constructor returns the engine that holds
+the program, and a nil error. -/
+theorem returns_program (env : Setup p live sp m)
+    (e : Spend.Entry (DataAccess p.readable) m sp (r 13) (r 14) i count 0)
+    (clean : ((r 15).truncate 32).zeroExtend 64 &&& 32 = 0)
+    (push : ((r 15).truncate 32).zeroExtend 64 &&& 1024 = 0)
+    (plain : Script.isPayToScriptHash pk = false)
+    (found : Script.witnessProgram? pk = some (ver, program))
+    (stack : r 2 = sp + 200)
+    (guard : DataAccess p.readable (r 27 + 16) 8)
+    (room : (readLE m (r 27 + 16) 8).toNat < (sp + 128).toNat)
+    (runtime : Objects p live respond sp r m)
+    (apart : ∀ vm pair t, ViaPair p live respond sp vm pair r m t →
+      Clear sp vm 440 ∧ Clear sp pair 48)
+    (free : StackClear live sp)
+    (image : ParserImage p live m sp (r 27))
+    (first : ParseInput p live m sp (r 27) e.script e.cap [])
+    (second : ParseInput p live m sp (r 27) (r 10) (r 12) pk)
+    (size : r 11 = word pk.length)
+    (support : StackSetup p live sp m) (allocations : StackAllocations p live respond sp r m)
+    (minimal : ((r 15).truncate 32).zeroExtend 64 &&& 256 = 0)
+    (witness : ((r 15).truncate 32).zeroExtend 64 &&& 4096 ≠ 0)
+    (p2sh : ((r 15).truncate 32).zeroExtend 64 &&& 1 ≠ 0)
+    (observed : e.WitnessFields live n) (helper : BuildWitness.NativeImage p live m sp)
+    (fetch : Loaded live sp m btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut
+      (TextAccess p btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut.size))
+    (present : r 10 ≠ 0) (cache : r 17 ≠ 0) (fetcher : r 9 = 0)
+    (src : Transaction p live sp (r 13)) (even : r 1 &&& ~~~1 = r 1) :
+    ∃ vm pair main alt before t, ViaStacks p live respond sp vm pair main alt r m before ∧
+      (∃ n, BtcLean.Impl.ISA.RV64.fetch before = some (.jalr 0 1 0, n)) ∧ CheckedStep p before t ∧
+      SuccessWith (programEngine m vm pair r main alt (word ver) (r 10 + 2) (word program.length)
+        (r 12 + -2)) p live sp vm pair m r e.script 0 e.cap main alt t := by
+  have fits := Program.size found
+  obtain ⟨vm, pair, main, alt, u, path, ready, -⟩ := reaches_program env e clean push plain found
+    stack guard room runtime apart free image first second size support allocations minimal witness
+    p2sh observed helper present src
+  obtain ⟨_, _, objects, -, -⟩ := id path
+  obtain ⟨clear, pairClear⟩ := apart vm pair _ objects
+  obtain ⟨read, write, low⟩ := lookup_spans second env
+  obtain ⟨before, out, tail, ret, last, ok⟩ := ready.finishProgram
+    (programModel_some second (by omega) _ _ _ _ _ _ _) cache fetcher env free
+    clear pairClear fetch read write guard image.guard image.apart
+    (by have := image.room; omega) stack even
+  exact ⟨vm, pair, main, alt, before, out, path.append tail,
     ret, last, ok⟩
 
 end BtcLean.Impl.ISA.RV64.NewEngine

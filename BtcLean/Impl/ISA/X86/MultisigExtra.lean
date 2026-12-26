@@ -164,7 +164,8 @@ theorem Env.flags_now {m : Memory} {a : StackArea} (env : Env p I c cur index fl
   exact ⟨word.1, word.2.trans env.flags⟩
 
 /-- From the end of the second loop to the script code. -/
-theorem Filing.next (at_ : Filing p H I sp depth c flags start first keys sigs cost recs s)
+theorem Filing.next
+    (at_ : Filing p H I sp depth c flags start first keys sigs cost (c.below + 1) recs s)
     (all : recs.length = c.sigs.length) (env : Env p I c cur index flags script start)
     (needs : Needs p lib H depth fee hashFee checkFee I start) (canonical : c.back.toNat < 2 ^ 47)
     (room : cost + c.sigs.length * H.charge 32 + H.charge 24 ≤ H.room first) :
@@ -181,10 +182,9 @@ theorem Filing.next (at_ : Filing p H I sp depth c flags start first keys sigs c
     fun t ⟨m, k, enters, t0, t3⟩ => ?_
   have ⟨h, e⟩ := paused.finish k
   have tables := tables_far tables paused.lower e far_frame
-  rw [show c.below + (1 + (c.sigs.length - c.sigs.length)) = c.below + 0 + 1 by omega] at h
   -- nipN returns the extra item.
-  refine .block (h.nip env needs enters (of_decide_eq_true rfl) t0 t3 c.item_dummy
-    (of_decide_eq_true rfl)) fun u ⟨⟨run, _, u3, _, u7⟩, h, e⟩ => ?_
+  refine .block (h.nip env.toBase needs enters (of_decide_eq_true rfl) t0 t3
+    (env.operand c.item_dummy) (of_decide_eq_true rfl)) fun u ⟨⟨run, _, u3, _, u7⟩, h, e⟩ => ?_
   have tables := tables_far tables ‹Paused p H I sp depth c start first _ _ _ _ m›.lower e
     (far_pop (by decide))
   have flagsAt := env.flags_now user h.frame

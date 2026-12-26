@@ -27,7 +27,7 @@ open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
-  {depth d index fee shaFee checkFee askFee : Nat} {c : Call} {cur : Cursor}
+  {depth d index fee shaFee checkFee askFee wireFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script : List UInt8} {start : Memory} {s : State}
 
 /-- The argument slots of the caller, seen from the frame of the opcode. -/
@@ -60,16 +60,19 @@ theorem checkMultiSig_run
     (count : readLE s.mem (c.vm + 376) 8 = word c.ops)
     (total : decode c.total.bytes = c.keys.length ∧ c.total.bytes.length ≤ 4)
     (need : decode c.need.bytes = c.sigs.length ∧ c.need.bytes.length ≤ 4)
-    (signs : Signs ctx c index start) (parses : Spend.Parses (script.drop cur.sep))
+    (signs : Signs ctx c index start)
+    (segwit : c.witness = true → SegwitGiven p lib H d wireFee I ctx c.vm start ∧
+      ¬WitnessScriptCode.KeyHash (script.drop cur.sep))
+    (parses : Spend.Parses (script.drop cur.sep))
     (cached : writerAssert.Cached p H s.mem)
-    (room : multisigCost H fee (DoubleHash.cost H shaFee) checkFee c (script.drop cur.sep) start ≤
-      H.room s.mem) :
+    (room : multisigCost H fee (DoubleHash.cost H shaFee) checkFee wireFee c
+      (script.drop cur.sep) start ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧
-      Returned p H c (multisigAnswer flags ctx .base (script.drop cur.sep) c.dummy.bytes
+      Returned p H c (multisigAnswer flags ctx c.version (script.drop cur.sep) c.dummy.bytes
         (c.sigs.map Item.bytes) (c.keys.map Item.bytes)) s t ∧
       GoEffect p writerAssert H (s.regs 4) (written c ++ [(s.regs 4 + 8, 40)])
-        (multisigCost H fee (DoubleHash.cost H shaFee) checkFee c (script.drop cur.sep) start)
-        s.mem t.mem) s := by
+        (multisigCost H fee (DoubleHash.cost H shaFee) checkFee wireFee c (script.drop cur.sep)
+          start) s.mem t.mem) s := by
   obtain ⟨D, rfl⟩ : ∃ D, depth = 592 + D := ⟨depth - 592, by omega⟩
   obtain ⟨sp, down, run, b, close⟩ := Stage.place (L := layout) (d := D) (rs := written c) enter
     le_rfl (by decide)
@@ -82,10 +85,11 @@ theorem checkMultiSig_run
       [(592, 8, c.back)] s.mem :=
     ⟨⟨b.kept, .refl⟩, fun q mem => (lent q mem).callee (k := 592) enter.frame le_rfl
       (show 640 ≤ 592 + 48 by decide), items, count⟩
-  refine (h.run env (needs_linked calls image (by omega)) canonical run at_ total need signs parses
-    cached room).mono fun t out => ?_
+  refine (h.run env (needs_linked calls image (by omega)) canonical run at_ total need signs
+    (fun kind => ⟨⟨d, by omega, (segwit kind).1⟩, (segwit kind).2⟩) parses cached
+    room).mono fun t out => ?_
   revert out
-  cases multisigAnswer flags ctx .base (script.drop cur.sep) c.dummy.bytes
+  cases multisigAnswer flags ctx c.version (script.drop cur.sep) c.dummy.bytes
       (c.sigs.map Item.bytes) (c.keys.map Item.bytes) with
   | error err =>
     intro out

@@ -79,7 +79,7 @@ theorem back268
     (read : Span p.readable f 120) (align : f.toNat % 8 = 0) :
     Leaves p f 72 link (· ≠ 0) ⟨btcdRV64OpCheckLockTimeVerifyBase + word 268, r, m⟩ := by
   subst home
-  number_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 268 184
+  numeric_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 268 184
   rw [stack]
   refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
   rv_block mapped
@@ -96,7 +96,7 @@ theorem back316
     (read : Span p.readable f 120) (align : f.toNat % 8 = 0) :
     Leaves p f 72 link (· ≠ 0) ⟨btcdRV64OpCheckLockTimeVerifyBase + word 316, r, m⟩ := by
   subst home
-  number_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 316 136
+  numeric_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 316 136
   rw [stack]
   refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
   rw [ite_eq_left (by subst eq; decide)]
@@ -112,7 +112,7 @@ theorem back404
     (read : Span p.readable f 120) (align : f.toNat % 8 = 0) :
     Leaves p f 72 link (· ≠ 0) ⟨btcdRV64OpCheckLockTimeVerifyBase + word 404, r, m⟩ := by
   subst home
-  number_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 404 20
+  numeric_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 404 20
   time_return
 
 /-- Return the error that comes back to the offset 486. -/
@@ -124,7 +124,7 @@ theorem back486
     (read : Span p.readable f 120) (align : f.toNat % 8 = 0) :
     Leaves p f 72 link (· ≠ 0) ⟨btcdRV64OpCheckLockTimeVerifyBase + word 486, r, m⟩ := by
   subst home
-  number_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 486 20
+  numeric_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 486 20
   time_return
 
 /-- Return nil. -/
@@ -136,12 +136,12 @@ theorem nil
     (read : Span p.readable f 120) (align : f.toNat % 8 = 0) :
     Leaves p f 72 link (· = 0) ⟨btcdRV64OpCheckLockTimeVerifyBase + word 424, r, m⟩ := by
   subst home
-  number_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 424 14
+  numeric_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 424 14
   time_return
 
 set_option hygiene false in
 /-- End the comparison of two numbers of the same type. -/
-macro "lock_order" : tactic => `(tactic| (
+macro (name := lockOrder) "lock_order" : tactic => `(tactic| (
   simp only [decide_eq_true_eq]
   split
   all_goals
@@ -171,7 +171,7 @@ theorem order
           (if n ≤ lock then word 224 else word 232) else word 282)) := by
   have ten : (r 10).toInt = n := by rw [value, toInt_small (by omega)]
   have six : (word lock).toInt = lock := toInt_word (by have := words.lock.2.2; omega)
-  number_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 182 42
+  numeric_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 182 42
   rw [fine, ite_eq_right (by decide)]
   rv_block mapped
   rw [ten, ite_eq_right (by simpa using high)]
@@ -222,7 +222,7 @@ theorem tail
       t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.mem = m ∧ t.pc = btcdRV64OpCheckLockTimeVerifyBase +
         (if sequence = 0xffffffff then word 370 else word 424)) := by
   subst five
-  number_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 224 146
+  numeric_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 224 146
   rv_block mapped
   rv_block mapped
   refine ⟨words.count.1, words.index.1, ?_⟩
@@ -265,7 +265,7 @@ theorem code
   negative := by
     intro r m f n image stack fine value small low read write align
     refine .after ?_
-    number_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 182 8
+    numeric_piece btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 182 8
     rw [fine, ite_eq_right (by decide)]
     rv_block mapped
     rw [value, toInt_small (by omega), ite_eq_left (by simpa using low)]

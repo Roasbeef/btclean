@@ -37,7 +37,7 @@ variable {p : Permissions} {m : Memory} {E : EvalCall} {out head : Word}
 
 /-- OP_ROT finds too few elements. -/
 theorem rotFew : FewCode 3960 2 := by
-  few_code 2 rotSlice rotCode rotFailSlice rotFailCode 2794752
+  rv_few_code 2 rotSlice rotCode rotFailSlice rotFailCode 2794752
 
 /-- OP_ROT moves the third header to the top. -/
 theorem rotMove {a0 a1 a2 b0 b1 b2 c0 c1 c2 : Word}

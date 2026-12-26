@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.CoreEvalCount
+import BtcLean.Impl.ISA.RV64.CoreEvalOverPushCode
 import BtcLean.Impl.ISA.RV64.CoreEvalSave
 import BtcLean.Impl.ISA.RV64.CoreEvalShuffle
-import BtcLean.Impl.ISA.RV64.CoreEvalOverPushCode
 
 /-!
   # OP_OVER on RV64

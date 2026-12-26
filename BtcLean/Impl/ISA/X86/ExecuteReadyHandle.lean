@@ -145,7 +145,7 @@ theorem Ready.handle (h : Ready p H I k c t) (call : DirectCall byte dest link)
   refine ⟨parsed, arrives_mono run fun v at_ => ?_⟩
   obtain ⟨frame, grown, world⟩ := h.world.stepped at_.kept h.script
   exact ⟨world, script_after h.script (kept_wide at_.kept), { at_ with kept := fun _ _ _ _ => rfl },
-    frame, grown, at_.engine, at_.previous⟩
+    frame, grown, at_.engine, at_.previous, h.world.cached at_.kept⟩
 
 /-- The premises after the routine. -/
 theorem Entered.world_after (h : Entered p H I k c dest link before v) (room : d < 1003)
@@ -185,7 +185,7 @@ theorem Entered.done (h : Entered p H I k c dest link before v) (call : DirectCa
   have first := h.since.mono (least := d) low le_rfl
   have second : Since p H I k cost d v.mem t.mem :=
     ⟨h.world.frame.lifted effect.grown inputs, effect.grown,
-      fun off n fits _ gap _ => kept.engine off n fits gap, slots⟩
+      fun off n fits _ gap _ => kept.engine off n fits gap, slots, effect.cached⟩
   simpa using first.trans second
 
 /-- The routine returned an error, and Execute returns it. -/

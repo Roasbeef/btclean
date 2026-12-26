@@ -50,7 +50,7 @@ private def byteSlice : Slice := ⟨14052, byteCode, by decide +kernel, _, by de
 
 /-- OP_OVER finds too few elements. -/
 theorem overFew : FewCode 4786 1 := by
-  few_code 1 beginSlice beginCode failSlice failCode 2793926
+  rv_few_code 1 beginSlice beginCode failSlice failCode 2793926
 
 /-- OP_OVER finds the address of the first element that it copies. -/
 theorem overStart : CopyStart 4786 5804 2 := by
@@ -75,7 +75,7 @@ private theorem aTaken : ∀ p, TakenCode p (evalEntry + 5850#64) := by
 private theorem aHold : SaveHold 5850 5896 12770 25 672#64 [(20, third)]
     (fun n => [(25, word n), (20, third)])
     (fun a n b => [(15, b), (11, a), (12, 1#64), (14, word n), (20, third)]) := by
-  save_hold bodySlice bodyCode 54 2 2
+  rv_save_hold bodySlice bodyCode 54 2 2
 
 /-- The end of the contents is stored, and the code compares the end of the
 stack with the end of its block. -/

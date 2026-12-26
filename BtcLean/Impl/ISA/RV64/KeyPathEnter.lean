@@ -6,12 +6,13 @@ import BtcLean.Impl.ISA.RV64.ScriptProgramVerify
 
   For version one and a program of 32 bytes the function first computes the
   serialized size of the witness. A spend by the output key does not use this
-  size.
+  size. A tapscript gets its signature budget from it.
 
   Checked claims:
-  * With the Taproot rule on and a witness of one or two items, every run
+  * With the Taproot rule on and a witness that is not empty, every run
     reaches the loop over the items.
-  * The loop ends after the last item.
+  * The loop ends after the last item. X6 then has the size of the count, of all
+    items and of their lengths.
   * The function then asks for a new object for the Taproot data of the engine.
 -/
 
@@ -30,14 +31,58 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {S sp g link vm wit cap prog : Word}
   {D depth n : Nat} {I : Word → Prop} {start first m : Memory} {s : State} {l : Fields}
-  {r : Nat → Word}
+  {r : Nat → Word} {x : Word}
+
+/-- The number of bytes of the CompactSize encoding of a number. -/
+def prefixWord (x : Word) : Word :=
+  if x.toNat < 253 then 1 else if x.toNat < 2 ^ 16 then 3 else if x.toNat < 2 ^ 32 then 5 else 9
+
+private theorem limits : (253 : Word).toNat = 253 ∧
+    (BitVec.signExtend 64 (BitVec.truncate 32 (65536 + -1 : Word))).toNat = 65535 ∧
+    ((-1 : Word) >>> 32).toNat = 4294967295 := by decide
+
+private theorem prefix_one {x : Word} (one : ¬decide ((253 : Word).toNat ≤ x.toNat) = true) :
+    1 = prefixWord x := by
+  rw [decide_eq_true_iff, limits.1] at one
+  rw [prefixWord, ite_eq_left (by omega)]
+
+private theorem prefix_three {x : Word} (one : decide ((253 : Word).toNat ≤ x.toNat) = true)
+    (two : ¬decide ((BitVec.signExtend 64 (BitVec.truncate 32 (65536 + -1 : Word))).toNat <
+      x.toNat) = true) : 3 = prefixWord x := by
+  rw [decide_eq_true_iff, limits.1] at one
+  rw [decide_eq_true_iff, limits.2.1] at two
+  rw [prefixWord, ite_eq_right (by omega), ite_eq_left (by omega)]
+
+private theorem prefix_five {x : Word} (one : decide ((253 : Word).toNat ≤ x.toNat) = true)
+    (two : decide ((BitVec.signExtend 64 (BitVec.truncate 32 (65536 + -1 : Word))).toNat <
+      x.toNat) = true) (three : ¬decide (((-1 : Word) >>> 32).toNat < x.toNat) = true) :
+    5 = prefixWord x := by
+  rw [decide_eq_true_iff, limits.1] at one
+  rw [decide_eq_true_iff, limits.2.1] at two
+  rw [decide_eq_true_iff, limits.2.2] at three
+  rw [prefixWord, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]
+
+private theorem prefix_nine {x : Word} (one : decide ((253 : Word).toNat ≤ x.toNat) = true)
+    (two : decide ((BitVec.signExtend 64 (BitVec.truncate 32 (65536 + -1 : Word))).toNat <
+      x.toNat) = true) (three : decide (((-1 : Word) >>> 32).toNat < x.toNat) = true) :
+    9 = prefixWord x := by
+  rw [decide_eq_true_iff, limits.1] at one
+  rw [decide_eq_true_iff, limits.2.1] at two
+  rw [decide_eq_true_iff, limits.2.2] at three
+  rw [prefixWord, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
+
+/-- The size of the first `n` items with their lengths. -/
+def rowsWeight (m : Memory) (wit : Word) : Nat → Word
+  | 0 => 0
+  | j + 1 => rowsWeight m wit j + (prefixWord (readLE m (wit + word (24 * j) + 8) 8) +
+      readLE m (wit + word (24 * j) + 8) 8)
 
 /-- The function enters its frame and reaches the loop over the witness. -/
 theorem keyEnter (code : Linked p I start (verify, btcdRV64VerifyWitnessProgram))
     (h : GoLocals writerAssert p H ⟨S, D, 40⟩ g I start start [(8, 32)] [] 0 s.mem)
     (deep : 384 ≤ D) (pc : s.pc = verify) (stack : s.regs 2 = S) (thread : s.regs 27 = g)
     (ret : s.regs 1 = link) (engine : s.regs 10 = vm) (list : s.regs 11 = wit)
-    (count : s.regs 12 = word n) (few : 0 < n ∧ n ≤ 2) (more : s.regs 13 = cap)
+    (count : s.regs 12 = word n) (few : 0 < n ∧ n < 2 ^ 60) (more : s.regs 13 = cap)
     (read : Span p.readable vm 440) (align : vm.toNat % 8 = 0) (input : Span I vm 440)
     (program : readLE start (vm + 392) 8 = prog ∧ readLE start (vm + 400) 8 = 32)
     (some_ : prog ≠ 0) (version : readLE start (vm + 384) 8 = 1)
@@ -45,7 +90,8 @@ theorem keyEnter (code : Linked p I start (verify, btcdRV64VerifyWitnessProgram)
     CheckedArrives p s fun u =>
       InVerify p H (S - word 384) g (D - 384) I start start (verify + 1852)
         (entered link vm wit (word n) cap) 0 u ∧
-        u.regs 5 = 253 ∧ u.regs 8 = 0 ∧ u.regs 11 = wit ∧ u.regs 12 = word n := by
+        u.regs 5 = 253 ∧ u.regs 8 = 0 ∧ u.regs 11 = wit ∧ u.regs 12 = word n ∧
+        u.regs 6 = prefixWord (word n) := by
   refine from_pc pc ?_
   have frame := h.frame
   have text := code.now frame
@@ -134,14 +180,26 @@ theorem keyEnter (code : Linked p I start (verify, btcdRV64VerifyWitnessProgram)
   rv_window text ex
   rw [ite_eq_right (by simpa [Btcd.RiscV.put_apply, count] using full)]
   rv_window text ex
-  simp only [count]
-  rw [ite_eq_right (by
-    simp only [decide_eq_true_eq, number]
-    simp
-    omega)]
-  rv_window text ex
-  rv_until text ex 1852
-  exact ⟨_, .refl, ⟨rfl, rfl, thread, seat⟩, rfl, rfl, list, count⟩
+  split
+  · rv_window text ex
+    split
+    · rv_window text ex
+      split
+      · rv_until text ex 1852
+        exact ⟨_, .refl, ⟨rfl, rfl, thread, seat⟩, rfl, rfl, list, count,
+        (prefix_nine ‹_› ‹_› ‹_›).trans (congrArg prefixWord count)⟩
+      · rv_window text ex
+        rv_until text ex 1852
+        exact ⟨_, .refl, ⟨rfl, rfl, thread, seat⟩, rfl, rfl, list, count,
+        (prefix_five ‹_› ‹_› ‹_›).trans (congrArg prefixWord count)⟩
+    · rv_window text ex
+      rv_until text ex 1852
+      exact ⟨_, .refl, ⟨rfl, rfl, thread, seat⟩, rfl, rfl, list, count,
+        (prefix_three ‹_› ‹_›).trans (congrArg prefixWord count)⟩
+  · rv_window text ex
+    rv_until text ex 1852
+    exact ⟨_, .refl, ⟨rfl, rfl, thread, seat⟩, rfl, rfl, list, count,
+        (prefix_one ‹_›).trans (congrArg prefixWord count)⟩
 
 /-- A small number is not negative as a signed word. -/
 private theorem signed {k : Nat} (small : k < 2 ^ 63) : (word k).toInt = k := by
@@ -150,41 +208,47 @@ private theorem signed {k : Nat} (small : k < 2 ^ 63) : (word k).toInt = k := by
     omega
   rw [BitVec.toInt_eq_toNat_of_lt (by rw [value]; omega), value]
 
-/-- The loop reads the length of every item. Its sum is not used here. -/
+/-- The loop adds up the lengths of the items and the sizes of these lengths. -/
 theorem lengthsLoop (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
     (ex : TextAccess p verify btcdRV64VerifyWitnessProgram.size)
-    (list : Span p.readable wit (24 * n)) (aligned : wit.toNat % 8 = 0) (few : n ≤ 1000) :
+    (list : Span p.readable wit (24 * n)) (aligned : wit.toNat % 8 = 0) (few : n < 2 ^ 60) :
     ∀ (left j : Nat) (r : Nat → Word), j + left = n → r 5 = 253 → r 8 = word j →
-      r 11 = wit + word (24 * j) → r 12 = word n →
+      r 11 = wit + word (24 * j) → r 12 = word n → r 6 = x + rowsWeight m wit j →
       CheckedArrives p ⟨verify + 1852, r, m⟩ fun t =>
-        t.pc = verify + 1904 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.mem = m := by
+        t.pc = verify + 1904 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.mem = m ∧
+          t.regs 6 = x + rowsWeight m wit n := by
   intro left
   induction left with
   | zero =>
-    intro j r total a5 a8 a11 a12
+    intro j r total a5 a8 a11 a12 a6
     obtain rfl : j = n := by omega
     rv_window mapped ex
     simp only [a8, a12]
     rw [ite_eq_left (by simp)]
-    exact ⟨_, .refl, rfl, rfl, rfl, rfl⟩
+    exact ⟨_, .refl, rfl, rfl, rfl, rfl, a6⟩
   | succ left ih =>
-    intro j r total a5 a8 a11 a12
+    intro j r total a5 a8 a11 a12 a6
     have access : DataAccess p.readable (wit + word (24 * j) + 8) 8 := by
       refine Spend.rvSlot (n := 8) (list.field (24 * j) 24 (by omega)) ?_ (by decide) (by decide)
         (by decide)
       rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
     have more (q : Nat → Word) (q2 : q 2 = r 2) (q27 : q 27 = r 27) (q5 : q 5 = 253)
-        (q8 : q 8 = word j + 1) (q11 : q 11 = wit + (word (24 * j) + 24)) (q12 : q 12 = word n) :
+        (q8 : q 8 = word j + 1) (q11 : q 11 = wit + (word (24 * j) + 24)) (q12 : q 12 = word n)
+        (k : Word) (hk : k = prefixWord (readLE m (wit + word (24 * j) + 8) 8))
+        (q6 : q 6 = k + (r 6 + readLE m (wit + word (24 * j) + 8) 8)) :
         CheckedArrives p ⟨verify + 1852, q, m⟩ fun t =>
-          t.pc = verify + 1904 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.mem = m := by
+          t.pc = verify + 1904 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.mem = m ∧
+            t.regs 6 = x + rowsWeight m wit n := by
       rw [← q2, ← q27]
-      refine ih (j + 1) q (by omega) q5 ?_ ?_ q12
+      refine ih (j + 1) q (by omega) q5 ?_ ?_ q12 (by
+        rw [q6, hk, a6, rowsWeight]
+        ac_rfl)
       · rw [q8, word, word, BitVec.ofNat_add]
         rfl
       · rw [q11, word, word, show 24 * (j + 1) = 24 * j + 24 by omega, BitVec.ofNat_add]
         rfl
-    simp only [BitVec.ofNat_eq_ofNat] at access
+    simp only [BitVec.ofNat_eq_ofNat] at access more
     rv_window mapped ex
     simp only [a8, a12]
     rw [ite_eq_right (by
@@ -194,7 +258,7 @@ theorem lengthsLoop (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
     rv_window mapped ex
     simp only [a11, BitVec.ofNat_eq_ofNat, a5]
     refine ⟨access, ?_⟩
-    generalize readLE m (wit + word (24 * j) + 8#64) 8 = size
+    generalize readLE m (wit + word (24 * j) + 8#64) 8 = size at more ⊢
     split
     · rv_window mapped ex
       split
@@ -202,23 +266,24 @@ theorem lengthsLoop (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
         split
         · rv_window mapped ex
           rv_until mapped ex 1852
-          exact more _ rfl rfl a5 (congrArg (· + 1) a8) rfl a12
+          exact more _ rfl rfl a5 (congrArg (· + 1) a8) rfl a12 _ (prefix_nine ‹_› ‹_› ‹_›) rfl
         · rv_window mapped ex
           rv_until mapped ex 1852
-          exact more _ rfl rfl a5 (congrArg (· + 1) a8) rfl a12
+          exact more _ rfl rfl a5 (congrArg (· + 1) a8) rfl a12 _ (prefix_five ‹_› ‹_› ‹_›) rfl
       · rv_window mapped ex
         rv_until mapped ex 1852
-        exact more _ rfl rfl a5 (congrArg (· + 1) a8) rfl a12
+        exact more _ rfl rfl a5 (congrArg (· + 1) a8) rfl a12 _ (prefix_three ‹_› ‹_›) rfl
     · rv_window mapped ex
       rv_until mapped ex 1852
-      exact more _ rfl rfl a5 (congrArg (· + 1) a8) rfl a12
+      exact more _ rfl rfl a5 (congrArg (· + 1) a8) rfl a12 _ (prefix_one ‹_›) rfl
 
 /-- The function saves the size and asks for the Taproot data of the engine. -/
 theorem keyObject (code : Linked p I start (verify, btcdRV64VerifyWitnessProgram))
     (h : InVerify p H sp g depth I start first (verify + 1904) l 0 s)
     (avoid : Avoid l [(148, 4)] 424) :
     CheckedArrives p s fun u =>
-      InVerify p H sp g depth I start first btcdRV64NewObjectTrampolineBase l 0 u ∧
+      InVerify p H sp g depth I start first btcdRV64NewObjectTrampolineBase
+          ((148, 4, s.regs 6 + 50 &&& 0xffffffff) :: l) 0 u ∧
         u.regs 1 = verify + 1922 ∧ u.regs 10 = GoType.context.base := by
   refine from_pc h.pc ?_
   have text := code.now h.locals.frame
@@ -230,7 +295,7 @@ theorem keyObject (code : Linked p I start (verify, btcdRV64VerifyWitnessProgram
     fun m0 seat text => ?_
   rv_window text ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, h.stack, h.thread,
-    seat.forget fun q mem => List.mem_cons_of_mem _ mem⟩, by change _ + _ = _; decide,
+    seat⟩, by change _ + _ = _; decide,
     by change _ + _ = _; decide⟩
 
 end BtcLean.Impl.ISA.RV64.WitnessKeyPath

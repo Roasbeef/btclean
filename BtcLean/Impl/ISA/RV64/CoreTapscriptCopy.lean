@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.CoreProgramCopy
-import BtcLean.Impl.ISA.RV64.CoreTapscriptCopyCode
 import BtcLean.Impl.ISA.RV64.CoreTaprootCommit
 import BtcLean.Impl.ISA.RV64.CoreTaprootLeaf
+import BtcLean.Impl.ISA.RV64.CoreTapscriptCopyCode
 
 /-!
   # The copy of a tapscript inside RV64 VerifyWitnessProgram

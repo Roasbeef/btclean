@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.InterpreterEntry
 import BtcLean.Impl.ISA.X86.InterpreterBetween
+import BtcLean.Impl.ISA.X86.InterpreterEntry
 
 /-!
   # The state at the first token

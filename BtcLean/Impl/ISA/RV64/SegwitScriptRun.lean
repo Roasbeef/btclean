@@ -78,7 +78,8 @@ private theorem Stage.varBytes (h : Stage' (here + 770) l cost size msg s)
   obtain ⟨source, apart⟩ := h.input env.script.1 env.script.2
   rw [x13] at u13
   rw [x14, env.size.1] at u14
-  refine (env.wire.script I start msg raw u ⟨upc, by rw [um]; exact env.varBytes.now frame,
+  refine (env.wire.script I start msg raw u (fun _ => id) (fun _ _ => rfl)
+    ⟨upc, by rw [um]; exact env.varBytes.now frame,
     by rw [u1]; decide, by rw [u2, u27, um]; exact frame.enter env.deep (by decide : 56 ≤ 224)⟩
     (by rw [u10, um]; exact h.seat.table)
     (by rw [u2, u11, um]; exact h.seat.sink.enter frame env.deep (by decide : 56 ≤ 224))
@@ -91,7 +92,7 @@ private theorem Stage.varBytes (h : Stage' (here + 770) l cost size msg s)
     (by
       have := h.seat.effect.grown.room
       rw [um]
-      omega)).run fun t ⟨⟨tpc, t2, t27⟩, _, stream, effect⟩ => next t ?_
+      omega)).bind fun t ⟨⟨tpc, t2, t27⟩, _, stream, effect⟩ => next t ?_
   rw [u2, u11, um] at effect
   rw [u11] at stream
   refine h.move effect ?_ (h.seat.sent effect stream (by decide) avoid)

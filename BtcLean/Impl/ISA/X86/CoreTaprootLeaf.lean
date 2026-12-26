@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.CoreTaprootHashing
 import BtcLean.Impl.ISA.X86.CoreTaprootData
+import BtcLean.Impl.ISA.X86.CoreTaprootHashing
 
 /-!
   # The state before the run of a tapscript on x86-64

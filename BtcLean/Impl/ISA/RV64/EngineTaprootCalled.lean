@@ -1,0 +1,280 @@
+import BtcLean.Impl.ISA.RV64.EngineTaprootMemory
+import BtcLean.Impl.ISA.RV64.LoopTapAnswers
+import BtcLean.Impl.ISA.RV64.LoopTapInput
+import BtcLean.Impl.ISA.RV64.LoopTapWhole
+
+/-!
+  # Taproot spends from NewEngine to the verdict on RV64
+
+  NewEngine returned an engine with a Taproot output key. The caller then calls Execute.
+
+  Checked claims:
+  * `judges_taproot`: Execute returns nil if and only if the Script rule accepts the spend.
+    The theorem covers the key path and the script path, with every tapscript, control block
+    and hash type. The witness is arbitrary up to 1000 items.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.NewEngine
+
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Loop
+open BtcLean.Impl.ISA.Multisig (Item)
+open BtcLean.Impl.ISA.RV64.Digest (Service)
+open BtcLean.Impl.ISA.RV64.Execute (invoke)
+open BtcLean.Impl.ISA.RV64.Loop
+open BtcLean.Impl.ISA.RV64.WitnessKeyPath (keyCost)
+open BtcLean.Impl.ISA.RV64.WitnessTree (treeCost)
+open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Script
+open BtcLean.Script.Taproot (annex? stripAnnex)
+open BtcLean.Serialize
+
+variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State}
+  {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
+  {space i need fee spare depth cost inner big e e' sum deep call most more price : Nat}
+  {m : Memory} {r : Nat → Word} {old ra vm pair main alt n row method out q wit : Word}
+  {sig pk key : List UInt8} {lib : Library} {flags : Script.Flags} {s : State}
+  {items : List Item} {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin} {ok : Prop}
+  {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i tx.body.inputs.val.length
+    sig.length}
+
+/-- The inputs of verifyWitnessProgram are inputs of Execute, and the word at offset 432 of the
+engine is not one of them. -/
+private theorem core_apart {K : Word → Prop} {x : Word}
+    (apart : ∀ x, K x → 440 ≤ (x - vm).toNat) (mem : K x ∨ Hits (vm, 128) x) :
+    ¬Hits (vm + 432, 8) x := by
+  intro hit
+  rcases mem with one | two
+  · have := apart x one
+    dsimp only [Hits] at hit
+    bv_omega
+  · dsimp only [Hits] at hit two
+    bv_omega
+
+namespace EngineCaller
+
+/-- verifyWitnessProgram decides the spend, and Execute returns this decision. -/
+private theorem finish {S' : Scripts} {pl : Place} {K : Word → Prop} {start : Memory} {count : Nat}
+    {inner' e'' : Nat}
+    (h : EngineCaller p live I respond rest S V E H a (10000 * fee + spare) m r old (pk := pk) at_
+      flags ⟨coins.map Coin.output, i, tx⟩)
+    (N : LoopNeeds (startJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S' K start fee need) lib
+      S V E ⟨coins.map Coin.output, i, tx⟩ i S' 0 depth cost inner' e'' sum)
+    (two : pl.count = 2 ∧ pl.index = 0) (scripts : (S' 1).1 = 0x51 :: 0x20 :: key)
+    (size : key.length = 32) (active : flags.witness = true ∧ flags.taproot = true)
+    (D : Decides (Job.at_ (startJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S' K start fee
+      need) S' 1) lib (opening a (r 27) vm pair (withCell r q I) spare) i wit count space price ok
+        s.mem)
+    (rule : verifyTaproot flags ⟨coins.map Coin.output, i, tx⟩ (tx.inputWitness i) key = .ok () ↔
+      ok)
+    (called : Called (Job.at_ (startJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S' K start fee
+      need) S' 1) (opening a (r 27) vm pair (withCell r q I) spare) ra (invoke s ra)) :
+    Served p lib (Loop.Returned (startJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S' K start fee
+      need) (opening a (r 27) vm pair (withCell r q I) spare) ra
+        (verifyScript flags ⟨coins.map Coin.output, i, tx⟩ [] (0x51 :: 0x20 :: key)
+          (tx.inputWitness i) = .ok ()) (invoke s ra)) (invoke s ra) :=
+  execute_decided (s := invoke s ra) two.1 (by change pl.index ≤ 1; omega) (N.listed (by
+    change 1 < pl.count; omega)) N.turns.toEndNeeds N.checked N.entered
+    (fun I m extra => (N.given I m extra).marked.2) N.rules.2 scripts size
+    ⟨N.rules.1, active⟩ D rule ⟨rfl, rfl⟩ h.area.2 called
+
+/-- Execute agrees with the full Script check on every engine with a Taproot output key. This
+covers the key path and the script path. -/
+theorem judges_taproot
+    (h : EngineCaller p live I respond rest S V E H a (10000 * fee + spare) m r old (pk := pk) at_
+      flags ⟨coins.map Coin.output, i, tx⟩)
+    (G : Supplies p lib H S V E tx.body depth cost inner e' sum fee need)
+    (P : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e' sum
+      inner need deep big)
+    (A : TaprootCaller p lib live I respond H a (10000 * fee + spare) m r old at_.script
+      (word sig.length) at_.cap n row method out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee
+      need big spare e call most more)
+    (stack : need + 256 ≤ a.depth) (inside : (r 14).toNat < n.toNat)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : sig = input.scriptSig.code.val) (right : pk = coin.output.scriptPubKey.code.val)
+    (none' : sig = []) (found : witnessProgram? pk = some (1, key)) (size : key.length = 32)
+    (active : flags.witness = true ∧ flags.taproot = true)
+    (ret : Built false (words (word 1) (r 10 + 2) (word key.length) (r 12 + -2)) rest p live
+      respond old vm pair main alt r m at_.script (word sig.length) at_.cap s)
+    (own : Built false (words (word 1) (r 10 + 2) (word key.length) (r 12 + -2))
+      (SourcedAt p live respond old m r n row method out q) p live respond old vm pair main alt r m
+      at_.script (word sig.length) at_.cap s)
+    (tab : Tabled p live old r n out vm q s.mem) :
+    Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  obtain ⟨arrival, enough⟩ := A.later _ _ _ _ _ _ _ own tab
+  have wide : ∀ x, I x → withCell r q I x := fun _ => .inl
+  have N := h.needs G ret arrival wide
+  have W := h.program_needs (fee := fee) P ret arrival wide
+  have room := G.deep.2.2.2.2
+  have tight := A.stack
+  have base := G.deep.1
+  have depths : e + 904 ≤ 384 + (a.depth - 640) := by omega
+  have M (heap : Memory) := A.memory h P inside found ret arrival tab (heap := heap)
+  have M0 := M s.mem (fun _ _ => rfl) fun _ _ => rfl
+  have shape : pk = 0x51 :: 0x20 :: key := by
+    have := (later_shape found (by decide)).1
+    rw [size] at this
+    exact this
+  have called := h.called ret arrival (ra := ra) (fee := fee) (spare := spare) (k := 1)
+    (by rw [none']; rfl) stack
+    (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
+    (.inr (later_bare found (by decide))) wide
+  have sub (x : Word) (mem : coreInputs r vm q I x) :
+      taken vm pair (withCell r q I) x ∧ ¬Hits (vm + 432, 8) x :=
+    ⟨mem.imp_right fun hit => .inr ⟨(vm, 128), .head _, hit⟩,
+      core_apart arrival.engine.apart mem⟩
+  have guard (x : Word) (hit : Hits (r 27 + 16, 8) x) : 440 ≤ (x - vm).toNat := by
+    obtain ⟨j, lt, rfl⟩ := hit.offset
+    exact arrival.engine.apart _ (.inl (A.bound.2 j lt))
+  have many : word (items.map Item.bytes).reverse.length = word items.length := by
+    rw [List.length_reverse, List.length_map]
+  have rich := A.rich
+  have same : tx.inputWitness i = (items.map Item.bytes).reverse := P.same
+  have verdict : (scriptCheck flags coins i tx = true) = (verifyScript flags
+      ⟨coins.map Coin.output, i, tx⟩ [] (0x51 :: 0x20 :: key) (tx.inputWitness i) = .ok ()) :=
+    propext (scriptCheck_iff (first := []) (second := 0x51 :: 0x20 :: key) ordered selected spent
+      (none' ▸ left) (shape ▸ right))
+  -- The three cases in which verifyWitnessProgram decides.
+  have decided {price : Nat} {ok : Prop}
+      (answer : ∀ (w' : Turn) (m' heap : Memory) (link : Word) (cost : Nat) (r' : Nat → Word),
+        w'.a = a → w'.g = r 27 → (∀ x, taken vm pair (withCell r q I) x → w'.I x) →
+        Passing (Job.at_ (startJob p H flags ⟨coins.map Coin.output, i, tx⟩
+          (spot vm pair main alt at_.script at_.cap) (given sig pk at_.script at_.cap r)
+            (taken vm pair (withCell r q I)) s.mem fee need) (given sig pk at_.script at_.cap r) 1)
+          w' (btcdRV64ExecuteLoopBase + word 40) link 2
+            (turnWords (spot vm pair main alt at_.script at_.cap)) cost m' heap →
+        TaprootMemory p I (coreInputs r vm q I) m heap vm wit space items key flags
+          ⟨coins.map Coin.output, i, tx⟩ most →
+        r' 1 = btcdRV64EngineStepBase + word 768 → r' 2 = w'.a.sp - word 256 → r' 27 = w'.g →
+        (r' 10 = vm ∧ r' 11 = wit ∧ r' 12 = word (items.map Item.bytes).reverse.length ∧
+          r' 13 = word space) →
+        price ≤ H.room heap →
+        Served p lib (Answer (Job.at_ (startJob p H flags ⟨coins.map Coin.output, i, tx⟩
+          (spot vm pair main alt at_.script at_.cap) (given sig pk at_.script at_.cap r)
+            (taken vm pair (withCell r q I)) s.mem fee need) (given sig pk at_.script at_.cap r) 1)
+          w' price ok heap) ⟨btcdRV64VerifyWitnessProgramBase, r', heap⟩)
+      (rule : verifyTaproot flags ⟨coins.map Coin.output, i, tx⟩ (items.map Item.bytes).reverse
+        key = .ok () ↔ ok) (cheap : 3 * H.charge 24 + price ≤ spare) :
+      Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+    have run := h.finish (price := price) (ok := ok) N ⟨rfl, rfl⟩ shape size active {
+      input := h.witness_slice P ret arrival wide
+      found := M0.found
+      table := ret.lined.2.1
+      deep := by change 640 ≤ a.depth; omega
+      answer := fun w' m' heap link cost r' sa sg more pass one two_ ret' st th args left' =>
+        answer w' m' heap link cost r' sa sg more pass (M heap one two_) ret'
+          (by rw [sa]; exact st) (th.trans sg.symm)
+          ⟨args.1, args.2.1, args.2.2.1.trans many.symm, args.2.2.2⟩ left'
+      rich := cheap } (by rw [same]; exact rule) called
+    rw [← verdict] at run
+    exact run.mono fun _ done => h.judged ⟨rfl, rfl⟩ done
+  unfold taprootBudget at rich
+  have inputs {w' : Turn} (more : ∀ x, taken vm pair (withCell r q I) x → w'.I x) (x : Word)
+      (mem : coreInputs r vm q I x) : w'.I x ∧ ¬Hits (vm + 432, 8) x :=
+    ⟨more x (sub x mem).1, (sub x mem).2⟩
+  match split : (stripAnnex (items.map Item.bytes).reverse).reverse with
+  | [] =>
+    rw [split] at rich
+    have dry := stripped_nil (List.reverse_eq_nil_iff.mp split)
+    refine decided (price := H.charge 24) (ok := False)
+      (fun w' m' heap link cost r' sa sg more pass M ret' st th args left' => ?_)
+      (by rw [dry]; exact iff_false_intro verifyTaproot_nil) (by dsimp only at rich; omega)
+    have none_ : items = [] := by simpa using dry
+    have width : readLE heap (vm + 400) 8 = word 32 := by
+      have := M.output.size
+      rwa [BitVec.add_assoc, size] at this
+    exact pass.vacant (prog := readLE heap (vm + 392) 8) (room := space)
+      (N.turns.toEndNeeds.at_ (Nat.zero_le _)) (by rw [sa]; omega) (by rw [sa]; exact h.area.2)
+      W.code ⟨arrival.engine.read, M.aligned, rfl, M.found, width, M.version⟩
+      ⟨by
+        change readLE heap vm 4 &&& 65536 ≠ 0
+        rw [M.flagged]
+        have on := active.2
+        revert on
+        generalize flags = f
+        cases f
+        decide +revert +kernel, M.plain.2⟩ left' ret' st th
+      ⟨args.1, args.2.1, by rw [args.2.2.1, none_]; rfl, args.2.2.2⟩
+  | [one] =>
+    rw [split] at rich
+    dsimp only at rich
+    have alone : stripAnnex (items.map Item.bytes).reverse = [one] := by
+      rw [← List.reverse_reverse (stripAnnex _), split]
+      rfl
+    refine decided (fun w' m' heap link cost r' sa sg more pass M ret' st th args left' =>
+      pass.keyed (by rw [sa]; omega) (by rw [sa]; exact h.area.2)
+        (by rw [sa]; exact M.keyed P A size active.2 alone (by omega)) (inputs more)
+        (by rw [sg]; exact guard) (A.cached heap (le_trans ?_ left')) left' ret' st th
+        ⟨args.1, args.2.1, args.2.2.1⟩) (by rw [Spend.verifyTaproot_keyPath alone]) rich
+    change H.charge 24 ≤ keyCost H call _
+    unfold keyCost Taproot.spendCost
+    omega
+  | control :: script :: inner_ =>
+    rw [split] at rich
+    dsimp only at rich
+    cases early : Spend.earlyVerdict key control script with
+    | some ok =>
+      refine decided (fun w' m' heap link cost r' sa sg more pass M ret' st th args left' =>
+        pass.early (by rw [sa]; omega) (by rw [sa]; exact h.area.2)
+          (by rw [sa, sg]; exact M.treed P A size active.2 split (by omega)) (inputs more)
+          (by rw [sg]; exact guard) (A.cached heap (le_trans ?_ left')) early left' ret' st th
+          ⟨args.1, args.2.1, args.2.2.1⟩) (Spend.earlyVerdict_rule split early)
+        (by
+          change 3 * H.charge 24 + treeCost H call more control ≤ spare
+          unfold leafPrice at rich
+          omega)
+      change H.charge 24 ≤ treeCost H call _ control
+      unfold treeCost WitnessTree.earlyCost WitnessTree.checkCost
+      omega
+    | none =>
+      obtain ⟨x, here, eq⟩ := script_item split
+      have leaf := A.base h inside ret arrival tab
+      have within {J : Word → Prop} {heap : Memory} (extra : ∀ x, taken vm pair (withCell r q I) x →
+          J x ∧ heap x = s.mem x) (x : Word) (mem : I x) : J x ∧ heap x = m x :=
+        ⟨(extra x (.inl (wide x mem))).1, (extra x (.inl (wide x mem))).2.trans
+          (h.same ret x mem)⟩
+      have input := h.program_input P ret arrival (k := 1) (d := 2) (program := key) (by decide)
+        (by decide) (by omega) (by change pk.drop 2 = key; rw [shape]; rfl) wide
+      have list := arrival.list.read
+      refine (N.tapped_accepts (w := opening a (r 27) vm pair (withCell r q I) spare)
+        (s := invoke s ra) W (key := key) (control := control) (script := script)
+        (inputs := inner_) (I := coreInputs r vm q I) (prog := r 10 + 2) (wit := wit)
+        (room := space) (deep' := e + 568) (below := e + 88) (e' := e) (fee := call)
+        (most := most) (more := more) {
+          base := fun J heap extra => leaf.steady fun x mem => extra x (sub x mem).1
+          calls := fun J heap extra => ⟨A.build.carry (fun x mem => (within extra x mem).1)
+            (fun x mem => (within extra x mem).2) (by omega), fun t mem => (A.texts t mem).move
+              (fun x mem => (within extra x mem).1) fun x mem => (within extra x mem).2⟩
+          null := A.null
+          cached := fun ext heap le => A.cached heap (le_trans (Nat.le_add_left ..) le)
+          stack := ⟨A.stack.1, le_rfl,
+            (Nat.le_of_eq (Nat.add_left_comm 1280 e 568)).trans A.stack.2⟩
+          price := A.price
+          fees := eq ▸ A.fees x here } {
+          at_ := ⟨input, ⟨ret.fields.program 1, ret.fields.program 0⟩,
+            (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans
+              ret.fields.list.1.2.2,
+            ⟨ret.lined.2.1, list.1⟩,
+            ⟨list.1, fun k lt => ⟨list.2 k lt, .inr (.inl (hits_offset (a := pair) (n := 48) lt))⟩⟩,
+            .inl ⟨rfl, rfl⟩, fun _ mem => absurd mem List.not_mem_nil⟩
+          asked := fun heap one two_ => (M heap one two_).treed P A size active.2 split depths
+          sub := sub
+          guard := guard
+          early := early
+          parsed := early_parses early
+          base := fun J heap extra => leaf.steady fun x mem => extra x (sub x mem).1
+          null := A.null
+          short := fun l found => by
+            obtain ⟨y, mem, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp
+              (List.mem_of_getLast? ((Script.Taproot.annex?_eq_some_iff _ l).mp found).2.1))
+            have := A.short.2 y mem
+            omega
+          weight := A.small.2
+          rich := rich } ⟨rfl, rfl, none'⟩ shape active ⟨rfl, rfl⟩ h.area.2 called ordered selected
+        spent left right P.same).mono fun _ done => h.judged ⟨rfl, rfl⟩ done
+
+end EngineCaller
+
+end BtcLean.Impl.ISA.RV64.NewEngine
