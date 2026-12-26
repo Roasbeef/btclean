@@ -164,8 +164,8 @@ theorem FrameState.callee {given : List (Word × Nat)}
   · exact ⟨A.range sp, List.mem_append_left _ List.mem_cons_self, A.slots fit r mem⟩
 
 /-- The state after a request that returned the block at `data`. -/
-private theorem FrameState.granted
-    (h : FrameState H S base start A sp rest mine (k + 1) u.mem vals blocks)
+private theorem FrameState.granted {k' : Nat}
+    (h : FrameState H S base start A sp rest mine k' u.mem vals blocks)
     (fixed : FrameFixed p H lib S base cell A sp rest) (above : Clearance A vals)
     (grant : H.Grant [callRange sp] u.mem m n data)
     (work : HeapWork H S base m ((data, n) :: (blocks ++ mine)) k)
@@ -177,6 +177,23 @@ private theorem FrameState.granted
     work, _, trail, List.forall_mem_cons.mpr ⟨List.mem_cons_self, fun b mem =>
       List.mem_cons_of_mem _ (listed b mem)⟩⟩
 
+/-- A new block from operator new. A large request uses up several units of
+the room. -/
+theorem FrameState.createLarge
+    (h : FrameState H S base start A sp rest mine (k + units n) u.mem vals blocks)
+    (fixed : FrameFixed p H lib S base cell A sp rest) (above : Clearance A vals)
+    (call : Calling sp g m (HeapService.new).base back u)
+    (even : back.toNat % 2 = 0) (count : u.regs 10 = word n) (pos : 0 < n) (limit : n ≤ largeLimit)
+    (next : ∀ v, CallSite sp g back v → v.regs 10 ≠ 0 → (v.regs 10).toNat % 16 = 0 →
+      H.Keeps (spots sp callSlots) u.mem v.mem →
+      FrameState H S base start A sp rest mine k v.mem vals ((v.regs 10, n) :: blocks) →
+      Served p lib post v) : Served p lib post u := by
+  obtain ⟨names, trail, listed⟩ := h.trail
+  refine createGrantedLarge fixed.ses fixed.frame (fixed.calls _ (List.mem_singleton_self _)) call
+    even h.work trail fixed.scratch count pos limit fun v site grant work trail' => ?_
+  exact next v site grant.nonzero grant.aligned grant.keeps
+    (h.granted fixed above grant work ⟨_, trail', listed⟩)
+
 /-- A new block from operator new. -/
 theorem FrameState.create (h : FrameState H S base start A sp rest mine (k + 1) u.mem vals blocks)
     (fixed : FrameFixed p H lib S base cell A sp rest) (above : Clearance A vals)
@@ -185,12 +202,9 @@ theorem FrameState.create (h : FrameState H S base start A sp rest mine (k + 1) 
     (next : ∀ v, CallSite sp g back v → v.regs 10 ≠ 0 → (v.regs 10).toNat % 16 = 0 →
       H.Keeps (spots sp callSlots) u.mem v.mem →
       FrameState H S base start A sp rest mine k v.mem vals ((v.regs 10, n) :: blocks) →
-      Served p lib post v) : Served p lib post u := by
-  obtain ⟨names, trail, listed⟩ := h.trail
-  refine createGranted fixed.ses fixed.frame (fixed.calls _ (List.mem_singleton_self _)) call
-    even h.work trail fixed.scratch count pos limit fun v site grant work trail' => ?_
-  exact next v site grant.nonzero grant.aligned grant.keeps
-    (h.granted fixed above grant work ⟨_, trail', listed⟩)
+      Served p lib post v) : Served p lib post u :=
+  FrameState.createLarge (by rw [units_one limit]; exact h) fixed above call even count pos
+    (limit.trans (by decide)) next
 
 /-- A new block from malloc. -/
 theorem FrameState.request

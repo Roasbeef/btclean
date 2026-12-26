@@ -17,12 +17,12 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open SlotReply (respond moved moved_changes moved_read)
 
-variable {p : Permissions} {arena : Word} {blank : Memory} {s : State}
+variable {p : Permissions} {arena : Word} {blank : Memory} {s : State} {w : Nat}
 
 /-- Every admitted call of a storage function has a reply. -/
-theorem slotLibrary_replies (own : ∀ i < 2 ^ 26, Data p (arena + word i))
+theorem slotLibrary_replies (own : ∀ i < 2 ^ w, Data p (arena + word i))
     (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47)
+    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
     (h : (heapLibrary (slotHeap (Data p) blank arena own)).ready s) :
     ∃ t, (heapLibrary (slotHeap (Data p) blank arena own)).reply s t := by
   obtain ⟨k, pc, -, needs⟩ := h
@@ -47,8 +47,8 @@ theorem slotLibrary_replies (own : ∀ i < 2 ^ 26, Data p (arena + word i))
     obtain ⟨heap, a, grant⟩ := SlotHeap.grants even low fit pos small room
     exact ⟨a, heap, grant⟩
   | realloc =>
-    obtain ⟨pos, small, -, n, block⟩ := needs
-    obtain ⟨heap, a, grant⟩ := SlotHeap.regrants even low fit pos small block
+    obtain ⟨pos, small, ⟨k, room⟩, n, block⟩ := needs
+    obtain ⟨heap, a, grant⟩ := SlotHeap.regrants even low fit pos small block room
     exact ⟨a, heap, fun n' other => unique block other ▸ grant⟩
   | free =>
     obtain ⟨n, block⟩ := needs

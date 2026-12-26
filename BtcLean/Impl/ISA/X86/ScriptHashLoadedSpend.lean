@@ -55,7 +55,7 @@ theorem foreign (held : Reserved H m) (lo : 0x2a000 ≤ a.toNat) (hi : a.toNat +
   · have at_ : (a + BitVec.ofNat 64 j).toNat = a.toNat + j := by
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
-    refine ⟨⟨by omega, ?_⟩, held _ (by omega)⟩
+    refine ⟨⟨by omega, .inl ?_⟩, held _ (by omega)⟩
     change (a + BitVec.ofNat 64 j).toNat < 0x90000000
     omega
   unfold StackBlock.Away
