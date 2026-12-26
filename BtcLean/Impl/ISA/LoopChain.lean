@@ -52,7 +52,7 @@ theorem StackAfter.raise (h : Given (j.under k) v m) (size : 48 ≤ k)
   have top := h.area.2
   have f := h.frame
   obtain ⟨spent, result⟩ := done
-  refine ⟨spent_raise (j := j) h size writes spent, ?_⟩
+  refine ⟨spent_raise (j := j) h.toPoised size writes spent, ?_⟩
   have live : j.H.live out = j.H.live m := (j.H.view m out fun x mine =>
     area_writes f.held (by omega) (by omega) writes x (f.held.records x mine)).1
   cases res with

@@ -61,7 +61,7 @@ theorem _root_.BtcLean.Impl.ISA.Handler.Stage.rebase (h : Stage (ground j v m) v
     exact this.trans lax
 
 /-- The same after the opcode is counted, also if the number is too large. -/
-theorem Fetched.stage (h : Fetched j v m) :
+theorem Decoded.stage (h : Decoded j v m) :
     GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) 0 m
         (countStore j v m) ∧
       (∀ x, v.I x → countStore j v m x = m x) ∧

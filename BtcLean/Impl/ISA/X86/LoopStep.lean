@@ -141,7 +141,7 @@ theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtCall j w s)
     rw [mem2]
     exact .store (off := 0) (.head _) (by decide) (BitVec.add_zero _).symm _ _
   obtain ⟨there, token⟩ := ready.fetch (k := 256) rfl (by decide) lt read first done slice second
-    roomy
+  replace there : Fetched j (w.fetched j 256 t) c.mem := ⟨there, roomy⟩
   have total : GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 s.mem c.mem := by
     have := (next_steps first).trans (second.wider (qs := stepWords w.a.sp j.pl.vm)
       (by simp [stepWords]) le_rfl)
