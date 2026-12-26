@@ -153,11 +153,11 @@ theorem byte (h : On (Calls btcdAMD64BufferWriteByteBase b sp g) l cost size msg
   have frame := h.seat.locals.frame
   have deep := env.deep
   obtain ⟨ptr, cap, buffer⟩ := h.seat.buffer
-  refine (env.buffer.byte I start start ptr cap msg s (h.run.enter frame
-      (env.texts (_, btcdAMD64BufferWriteByte) (by simp [texts])) deep (by omega)) ?_ ?_
-      (h.room left)).run fun t ⟨ret, err, reply, effect⟩ => next t err ?_
+  refine (env.buffer.byte I start ptr cap msg s (fun _ mem => mem) (fun _ _ => rfl) (h.run.enter
+      frame (env.texts (_, btcdAMD64BufferWriteByte) (by simp [texts])) deep (by omega)) ?_ ?_
+      (h.room left)).bind fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [arg]
-    exact h.run.buffer frame deep (by omega) buffer
+    exact (h.run.buffer frame deep (by omega) buffer).held
   · have := h.short
     omega
   rw [arg, show UInt8.ofBitVec (BitVec.truncate 8 (s.regs 3)) = c by rw [value]] at reply
@@ -182,12 +182,12 @@ theorem write (h : On (Calls btcdAMD64BufferWriteBase b sp g) l cost size msg s)
   have frame := h.seat.locals.frame
   have deep := env.deep
   obtain ⟨ptr, cap, buffer⟩ := h.seat.buffer
-  refine (env.buffer.write I start start ptr cap msg input s (h.run.enter frame
-      (env.texts (_, btcdAMD64BufferWrite) (by simp [texts])) deep (by omega)) ?_ ?_
-      (h.room left) len enough ?_ ?_ (by rw [at_, len]; exact bytes)).run
+  refine (env.buffer.write I start ptr cap msg input s (fun _ mem => mem) (fun _ _ => rfl)
+      (h.run.enter frame (env.texts (_, btcdAMD64BufferWrite) (by simp [texts])) deep (by omega))
+      ?_ ?_ (h.room left) len enough ?_ ?_ (by rw [at_, len]; exact bytes)).bind
     fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [arg]
-    exact h.run.buffer frame deep (by omega) buffer
+    exact (h.run.buffer frame deep (by omega) buffer).held
   · have := h.short
     omega
   · rw [at_]

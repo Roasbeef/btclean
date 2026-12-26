@@ -1,11 +1,11 @@
 import BtcLean.Impl.ISA.GoHeapGuarded
 import BtcLean.Impl.ISA.X86.AnnexCalls
-import BtcLean.Impl.ISA.X86.BufferCalls
 import BtcLean.Impl.ISA.X86.BufferScripts
 import BtcLean.Impl.ISA.X86.ErrorCalls
 import BtcLean.Impl.ISA.X86.SchnorrCalls
 import BtcLean.Impl.ISA.X86.TagLookup
 import BtcLean.Impl.ISA.X86.TagRuns
+import BtcLean.Impl.ISA.X86.WriteRuns
 
 /-!
   # The calls of a Taproot spend and the guarded view of the heap on x86-64
@@ -44,15 +44,19 @@ private theorem buffer (b : GoBuffer p G a I first o ptr cap msg m) :
 private theorem slice (h : SliceArg p G a m ptr len cap bytes) :
     SliceArg p H a m ptr len cap bytes := ⟨h.size, h.room, guarded_source ▸ h.source, h.bytes⟩
 
-/-- The buffer serves its calls for the guarded view. -/
-theorem BufferCalls.guarded (h : BufferCalls p lib H d most fee) :
-    BufferCalls p lib G d most fee where
-  byte I start first ptr cap msg s e own few room :=
-    weaken (h.byte I start first ptr cap msg s (unguard e) (buffer own) few
-      (room.trans guarded_le)) fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
-  write I start first ptr cap msg input s e own few room size fits source clear actual :=
-    weaken (h.write I start first ptr cap msg input s (unguard e) (buffer own) few
-      (room.trans guarded_le) size fits (guarded_source ▸ source) clear actual)
+private theorem held (b : HeldBuffer p G a I o ptr cap msg m) :
+    HeldBuffer p H a I o ptr cap msg m :=
+  ⟨b.head.unguard, b.data.unguard, b.aligned, b.apart, b.nil, b.holds⟩
+
+/-- The facts about the methods of the buffer hold for the guarded view. -/
+theorem WriteRuns.guarded (h : WriteRuns p lib H d most fee I m) :
+    WriteRuns p lib G d most fee I m where
+  byte J start ptr cap msg s sub same e own few room :=
+    (h.byte J start ptr cap msg s sub same (unguard e) (held own) few
+      (room.trans guarded_le)).mono fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
+  write J start ptr cap msg input s sub same e own few room size fits source clear actual :=
+    (h.write J start ptr cap msg input s sub same (unguard e) (held own) few
+      (room.trans guarded_le) size fits (guarded_source ▸ source) clear actual).mono
       fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
 
 /-- The facts about TaggedHash hold for the guarded view. -/

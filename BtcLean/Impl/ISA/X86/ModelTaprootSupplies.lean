@@ -80,8 +80,8 @@ theorem tap_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : 
     BuildTools permissions (Services.loopLibrary arena) heap (costs.stack + 8) Stored
       (minted body i input pk items outs amount) costs.stack most most := by
   have runtime := (Services.loop_services (p := permissions) usable 16).guarded
-  have buffer := (Services.buffer_services (depth := costs.stack) (most := most) usable
-    small price).guarded
+  have buffer := (Services.buffer_services (depth := costs.stack) (most := most) (I := Stored)
+    (start := minted body i input pk items outs amount) usable small price).guarded
   have scripts := (Services.script_services (depth := costs.stack) (most := most) usable
     small price).guarded
   have annex := (Services.annex_services (depth := costs.stack) (most := most) usable

@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.ConditionalImages
 import BtcLean.Impl.ISA.FinalDataImages
+import BtcLean.Impl.ISA.GrowImages
 import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.MultisigImages
@@ -171,11 +172,18 @@ def tagging : List (Word × Array (BitVec 8)) :=
   [(btcdAMD64HashSetBytesBase, btcdAMD64HashSetBytes),
     (btcdAMD64MapAccess2FastStrBase, btcdAMD64MapAccess2FastStr)]
 
+/-- The code of the callees of Write and WriteByte that nothing else uses. -/
+def growing : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64BufferGrowBase, btcdAMD64BufferGrow),
+    (btcdAMD64BufferGrowSliceBase, btcdAMD64BufferGrowSlice),
+    (btcdAMD64BufferGrowSliceDeferBase, btcdAMD64BufferGrowSliceDefer),
+    (btcdAMD64MemClearBase, btcdAMD64MemClear), (btcdAMD64GoRecoverBase, btcdAMD64GoRecover)]
+
 /-- All code. -/
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
     engine ++ multisig ++ hashing ++ others ++ native ++ keySpend ++ scriptPath ++
-    tapscript ++ deferred ++ tagging
+    tapscript ++ deferred ++ tagging ++ growing
 
 /-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=

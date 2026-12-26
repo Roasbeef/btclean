@@ -3102,9 +3102,23 @@ BIP143 hash.
 The BIP341 hash collects its message in a `bytes.Buffer`. On x86-64,
 [X86/BufferLinked](../../BtcLean/Impl/ISA/X86/BufferLinked.lean) proves the same
 two writers, `WriteOutPoint` and `binary.Write` for this buffer. The Taproot
-theorems take these facts through `BufferRuns`. The methods `Write` and
-`WriteByte` of the buffer are still contracts. On RV64 all calls with the buffer
+theorems take these facts through `BufferRuns`. On RV64 all calls with the buffer
 are contracts.
+
+[GrowImages](../../BtcLean/Impl/ISA/GrowImages.lean) binds the code that makes a
+`bytes.Buffer` larger: `grow`, `growSlice` and the function that it defers. It
+also binds two runtime functions that they call, `memclrNoHeapPointers` and
+`gorecover`. Core needs no new image.
+Replay with `lake build BtcLean.Impl.ISA.GrowImages`.
+
+On x86-64, [X86/WriteLinked](../../BtcLean/Impl/ISA/X86/WriteLinked.lean) proves
+the methods `Write` and `WriteByte` of the buffer from entry to return, together
+with the growth of the slice. The writers above and the Taproot theorems take
+this fact through `WriteRuns`. `makeslice`, `growslice`, `memmove`,
+`memclrNoHeapPointers` and `gorecover` are contracts. The contract for
+`growslice` covers an append to a nil slice, and the new array has at most
+`2 * n + 8192` bytes for a request of `n` bytes. The proof assumes that the
+write barrier is off and that no allocation panics.
 
 [FinalDataImages](../../BtcLean/Impl/ISA/FinalDataImages.lean) binds
 `finalOpcodeData`, which returns the redeem script of a P2SH input to

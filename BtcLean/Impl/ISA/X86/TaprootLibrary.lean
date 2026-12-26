@@ -1,11 +1,11 @@
 import BtcLean.Impl.ISA.X86.AnnexCalls
-import BtcLean.Impl.ISA.X86.BufferCalls
 import BtcLean.Impl.ISA.X86.BufferScripts
 import BtcLean.Impl.ISA.X86.ErrorCalls
 import BtcLean.Impl.ISA.X86.LoopLibrary
 import BtcLean.Impl.ISA.X86.SchnorrCalls
 import BtcLean.Impl.ISA.X86.TagLookup
 import BtcLean.Impl.ISA.X86.TagRuns
+import BtcLean.Impl.ISA.X86.WriteRuns
 
 /-!
   # The library also serves a Taproot spend on x86-64
@@ -52,8 +52,8 @@ theorem taproot_own (late : Late base) (pc : s.pc = base)
   obtain ⟨grow, join, buffer, move, make⟩ := late
   unfold loopReply programReply
   rw [ite_eq_right fun both => grow both.1, ite_eq_right join,
-    ite_eq_right fun both => grow both.1, ite_eq_right buffer, ite_eq_right move,
-    ite_eq_right fun both => make both.1,
+    ite_eq_right fun both => grow both.1, ite_eq_right fun both => grow both.1,
+    ite_eq_right buffer, ite_eq_right move, ite_eq_right fun both => make both.1,
     ite_eq_right fun both => (sink both.2).1 both.1,
     ite_eq_right fun both => (sink both.2).2 both.1]
 
@@ -69,7 +69,7 @@ private theorem no_digest (table : s.regs 0 = btcdAMD64WriterITabBase)
 private theorem append (u : Usable p A) (bound : most < 2 ^ 62) (price : A.heap.charge most ≤ fee)
     (late : Late base) (pc : s.pc = base)
     (sink : ToDigest s → base ≠ btcdAMD64WriteVarBytesBase ∧ base ≠ btcdAMD64WriteTxOutBase)
-    (own : GoBuffer p A.heap ⟨s.regs 4, d, top⟩ I first o ptr cap msg s.mem)
+    (own : HeldBuffer p A.heap ⟨s.regs 4, d, top⟩ I o ptr cap msg s.mem)
     (few : msg.length + input.length ≤ most) (room : fee ≤ A.heap.room s.mem)
     (rs : List (Word × Nat)) (ends : ∀ x y m, Back s (ret s x y 0 m))
     (eq : taprootReply A s = some (ret s a 0 0 (enlarge A s.mem o input)))
@@ -87,17 +87,17 @@ private theorem append (u : Usable p A) (bound : most < 2 ^ 62) (price : A.heap.
 /-- The library appends to a buffer. -/
 theorem buffer_services (u : Usable p A) (bound : most < 2 ^ 62)
     (price : A.heap.charge most ≤ fee) :
-    BufferCalls p (loopLibrary A) A.heap depth most fee where
-  byte I start first ptr cap msg s e own few room := by
-    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own
+    WriteRuns p (loopLibrary A) A.heap depth most fee I start where
+  byte J m ptr cap msg s _ _ e own few room := by
+    refine (append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own
       (input := [UInt8.ofBitVec ((s.regs 3).truncate 8)]) few room _ (fun _ _ _ => back e) ?_
-      fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
+      fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩).run fun _ h => .done h
     unfold taprootReply
     rw [e.run.pc, ite_eq_left rfl]
-  write I start first ptr cap msg input s e own few room size _ _ _ actual := by
-    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own few
-      room _
-      (a := s.regs 1) (fun _ _ _ => back e) ?_ fun t h grow effect => ⟨h.1, h.2.2, grow, effect⟩
+  write J m ptr cap msg input s _ _ e own few room size _ _ _ actual := by
+    refine (append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own few
+      room _ (a := s.regs 1) (fun _ _ _ => back e) ?_
+      fun t h grow effect => ⟨h.1, h.2.2, grow, effect⟩).run fun _ h => .done h
     unfold taprootReply
     dsimp only
     rw [e.run.pc, actual, ite_eq_right (by decide), ite_eq_left rfl]
@@ -169,7 +169,7 @@ theorem script_services (u : Usable p A) (bound : most < 2 ^ 62)
   script I start first ptr cap msg input s e itab image own few _ _ _ _ _ actual room := by
     refine append u bound price (by unfold Late; decide) e.run.pc
       (fun one => absurd one (no_digest itab image))
-      own few room _ (fun _ _ _ => back e) ?_
+      own.held few room _ (fun _ _ _ => back e) ?_
       fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
     unfold taprootReply
     dsimp only
@@ -179,7 +179,7 @@ theorem script_services (u : Usable p A) (bound : most < 2 ^ 62)
   output I start first ptr cap msg s e itab image own _ _ few room _ _ _ _ _ := by
     refine append u bound price (by unfold Late; decide) e.run.pc
       (fun one => absurd one (no_digest itab image))
-      own few room _ (fun _ _ _ => back e) ?_
+      own.held few room _ (fun _ _ _ => back e) ?_
       fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
     unfold taprootReply
     dsimp only
@@ -187,7 +187,7 @@ theorem script_services (u : Usable p A) (bound : most < 2 ^ 62)
     iterate 4 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
   outpoint I start first ptr cap msg s e _ _ own _ _ few room _ _ _ := by
-    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own
+    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own.held
       (input := ShaReply.argument s.mem (s.regs 6) 36) (by simpa [ShaReply.argument] using few) room
       _ (fun _ _ _ => back e) ?_ fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
     unfold taprootReply
@@ -196,7 +196,7 @@ theorem script_services (u : Usable p A) (bound : most < 2 ^ 62)
     iterate 3 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
   number I start first ptr cap msg s e _ _ own _ _ _ _ few room _ _ _ := by
-    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own
+    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own.held
       (input := ShaReply.argument s.mem (s.regs 8) 4) (by simpa [ShaReply.argument] using few) room
       _ (fun _ _ _ => back e) ?_ fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
     unfold taprootReply

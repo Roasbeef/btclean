@@ -67,11 +67,12 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls lea
   -- The leaf version.
   obtain ⟨ptr, cap, buffer⟩ := hu.seat.buffer
   have frame := hu.seat.locals.frame
-  refine (tools.base.buffer.byte J s.mem s.mem ptr cap [] u (hu.run.enter frame
-    (tools.base.texts (_, btcdAMD64BufferWriteByte) (by simp [texts])) reach (by decide))
-    (by rw [u0]; exact hu.run.buffer frame reach (by decide) buffer)
+  refine (tools.base.buffer.byte J s.mem ptr cap [] u (fun _ => id) (fun _ _ => rfl)
+    (hu.run.enter frame (tools.base.texts (_, btcdAMD64BufferWriteByte) (by simp [texts])) reach
+      (by decide))
+    (by rw [u0]; exact (hu.run.buffer frame reach (by decide) buffer).held)
     (by rw [List.length_nil]; omega) (hu.room (fee := fee)
-      (by change 0 + H.charge 40 + fee ≤ _; omega))).run fun t ⟨ret, _, reply, effect⟩ => ?_
+      (by change 0 + H.charge 40 + fee ≤ _; omega))).bind fun t ⟨ret, _, reply, effect⟩ => ?_
   rw [u0] at reply effect
   have ht := hu.back push buffer ret reply effect (of_decide_eq_true rfl) (by decide) (by decide)
     (Nat.le_refl _)
@@ -82,7 +83,7 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls lea
     bv_decide
   rw [byte] at ht
   -- The script with its length.
-  refine .block (leafScript user text ht push) fun t ⟨ht, t0, t3, t1, t7, t6, t8⟩ => ?_
+  refine Served.block (leafScript user text ht push) fun t ⟨ht, t0, t3, t1, t7, t6, t8⟩ => ?_
   obtain ⟨ptr, cap, buffer⟩ := ht.seat.buffer
   have frame := ht.seat.locals.frame
   have length := script.length

@@ -35,11 +35,13 @@ def ToDigest (s : State) : Prop := readLE s.mem (s.regs 0 + 24) 8 = writerAssert
 
 instance {s : State} : Decidable (ToDigest s) := inferInstanceAs (Decidable (_ = _))
 
-/-- The replies that only a witness program needs. They are three calls that move the bytes
-of a P2PKH script, an array of three bytes, the two wire writers of the BIP143 hash, and the
-calls of a Taproot spend. -/
+/-- The replies that only a witness program needs. They are a new array of bytes for the growth
+of a buffer, three calls that move the bytes of a P2PKH script, an array of three bytes, the
+two wire writers of the BIP143 hash, and the calls of a Taproot spend. -/
 def programReply (A : GoBump writerAssert) (s : State) : Option State :=
-  if s.pc = btcdAMD64GrowSliceBase ∧ s.regs 6 = btcdAMD64ByteTypeBase then
+  if s.pc = btcdAMD64GrowSliceBase ∧ s.regs 6 = btcdAMD64ByteTypeBase ∧ s.regs 1 = 0 then
+    some (ret s (A.top s.mem) (s.regs 3) (s.regs 3) (A.take s.mem (s.regs 3).toNat fun _ => 0))
+  else if s.pc = btcdAMD64GrowSliceBase ∧ s.regs 6 = btcdAMD64ByteTypeBase then
     some (ret s (A.top s.mem) 23 24 (A.take s.mem 24 fun i => s.mem (s.regs 0 + word i)))
   else if s.pc = btcdAMD64GrowSliceBufBase then
     some (ret s (s.regs 8) 25 32 (LegacyBuffer.move s.mem (s.regs 8) (s.regs 0) 23))
@@ -90,7 +92,8 @@ theorem no_loop (pc : s.pc = base) (far : Quiet base)
   have output : s.pc ≠ btcdAMD64WriteTxOutBase := fun eq => rest (by simp [taprootEntries, eq])
   unfold loopReply programReply
   rw [ite_eq_right fun both => grow both.1, ite_eq_right join,
-    ite_eq_right fun both => grow both.1, ite_eq_right buffer, ite_eq_right move,
+    ite_eq_right fun both => grow both.1, ite_eq_right fun both => grow both.1,
+    ite_eq_right buffer, ite_eq_right move,
     ite_eq_right fun both => type both.1 both.2, ite_eq_right fun both => script both.1,
     ite_eq_right fun both => output both.1, no_taproot rest]
 

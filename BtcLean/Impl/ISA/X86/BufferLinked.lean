@@ -11,8 +11,8 @@ import BtcLean.Impl.ISA.X86.VarBytesRun
   # The linked writers for a buffer on x86-64
 
   WriteVarBytes, WriteTxOut, WriteOutPoint and binary.Write run as machine code.
-  Only the Write method of the buffer, the pool of buffers and the allocator belong
-  to the library.
+  Only the pool of buffers and the allocator belong to the library. The fact about
+  the Write method of the buffer is a premise, which its linked code gives.
 
   Checked claims:
   * The linked code gives the facts that the Taproot code needs.
@@ -48,8 +48,8 @@ structure BufferLoans (p : Permissions) (lib : Library) (H : GoHeap) (d most fee
   method : Linked p I start (btcdAMD64BufferWriteBase, btcdAMD64BufferWrite)
   /-- The method table of the buffer. -/
   table : Constant p I start (btcdAMD64WriterITabBase, btcdAMD64WriterITab)
-  /-- The calls of the Write method. -/
-  calls : BufferWrites p lib H d most fee
+  /-- Every run of the Write method appends its input. -/
+  calls : WriteRuns p lib H d most fee I start
 
 private theorem linked_more {t : Word × Array (BitVec 8)} (h : Linked p K first t)
     (sub : ∀ x, K x → I x) (same : ∀ x, K x → m x = first x) : Linked p I m t :=
@@ -77,7 +77,7 @@ theorem BufferLoans.widen (h : BufferLoans p lib H d most fee K first) (sub : �
     constant_more h.signed.2.2 sub same⟩
   method := linked_more h.method sub same
   table := constant_more h.table sub same
-  calls := h.calls
+  calls := h.calls.widen sub same
 
 /-- A caller may count the ranges that a call reads among the inputs. -/
 private theorem reads {J : Word → Prop} {start past : Memory} {o ptr cap base : Word}

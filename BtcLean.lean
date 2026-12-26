@@ -8731,7 +8731,6 @@ import BtcLean.Impl.ISA.TaprootPicks
 import BtcLean.Impl.ISA.TokenSliceRoom
 import BtcLean.Impl.ISA.X86.AnnexCalls
 import BtcLean.Impl.ISA.X86.BufferBytes
-import BtcLean.Impl.ISA.X86.BufferCalls
 import BtcLean.Impl.ISA.X86.GoCalls
 import BtcLean.Impl.ISA.X86.ObjectStore
 import BtcLean.Impl.ISA.X86.SchnorrCalls
@@ -12221,7 +12220,6 @@ import BtcLean.Impl.ISA.GoRenew
 import BtcLean.Impl.ISA.X86.BufferLinked
 import BtcLean.Impl.ISA.X86.BufferRuns
 import BtcLean.Impl.ISA.X86.BufferScripts
-import BtcLean.Impl.ISA.X86.BufferWrites
 import BtcLean.Impl.ISA.X86.ModelWriters
 import BtcLean.Impl.ISA.X86.OutPointRun
 import BtcLean.Impl.ISA.X86.WireHolds
@@ -12246,3 +12244,21 @@ import BtcLean.Impl.ISA.X86.TagHashRuns
 import BtcLean.Impl.ISA.X86.TagHashState
 import BtcLean.Impl.ISA.X86.TagLookup
 import BtcLean.Impl.ISA.X86.TagRuns
+import BtcLean.Impl.ISA.GrowImages
+import BtcLean.Impl.ISA.HeldBuffer
+import BtcLean.Impl.ISA.X86.BufferHead
+import BtcLean.Impl.ISA.X86.GrowCalls
+import BtcLean.Impl.ISA.X86.GrowCode
+import BtcLean.Impl.ISA.X86.GrowLibrary
+import BtcLean.Impl.ISA.X86.GrowNeeds
+import BtcLean.Impl.ISA.X86.GrowRun
+import BtcLean.Impl.ISA.X86.GrowSliceCode
+import BtcLean.Impl.ISA.X86.GrowSliceDefer
+import BtcLean.Impl.ISA.X86.GrowSliceRun
+import BtcLean.Impl.ISA.X86.ModelBuffer
+import BtcLean.Impl.ISA.X86.WriteByteCode
+import BtcLean.Impl.ISA.X86.WriteByteRun
+import BtcLean.Impl.ISA.X86.WriteCode
+import BtcLean.Impl.ISA.X86.WriteLinked
+import BtcLean.Impl.ISA.X86.WriteRun
+import BtcLean.Impl.ISA.X86.WriteRuns

@@ -1,4 +1,5 @@
-import BtcLean.Impl.ISA.GoBuffer
+import BtcLean.Impl.ISA.GrowImages
+import BtcLean.Impl.ISA.HeldBuffer
 import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.LibraryOver
 import BtcLean.Impl.ISA.SchnorrRule
@@ -68,7 +69,7 @@ def taprootEntries : List Word :=
     btcdAMD64TaggedHashBase, btcdAMD64HashBBase, btcdAMD64SchnorrParsePubKeyBase,
     btcdAMD64SchnorrSignatureParseBase, btcdAMD64SchnorrVerifyBase, btcdAMD64BytesCompareBase,
     btcdAMD64InterfaceEqualBase, btcdAMD64TaprootOutputKeyFromTweakBase,
-    btcdAMD64MapAccess2FastStrBase]
+    btcdAMD64MapAccess2FastStrBase, btcdAMD64MemClearBase, btcdAMD64GoRecoverBase]
 
 /-- The replies. -/
 def taprootReply (A : GoBump writerAssert) (s : State) : Option State :=
@@ -105,9 +106,12 @@ def taprootReply (A : GoBump writerAssert) (s : State) : Option State :=
     some (tweakAt s (tweaked (arg 0 3) (ShaReply.argument s.mem (s.regs 4 + 8) 32)))
   else if s.pc = btcdAMD64MapAccess2FastStrBase then
     some (tagAt s (readLE s.mem (s.regs 3 + 16) 8) (arg 1 7))
+  else if s.pc = btcdAMD64MemClearBase then
+    some (ret s 0 0 0 (LegacyBuffer.clear s.mem (s.regs 0) (s.regs 3)))
+  else if s.pc = btcdAMD64GoRecoverBase then some (ret s 0 0 0 s.mem)
   else none
 
-variable {p : Permissions} {A : GoBump writerAssert} {I : Word → Prop} {first m : Memory}
+variable {p : Permissions} {A : GoBump writerAssert} {I : Word → Prop} {m : Memory}
   {s : State} {a : StackArea} {o ptr cap : Word} {msg input : List UInt8}
   {rs : List (Word × Nat)} {fee : Nat}
 
@@ -129,7 +133,7 @@ private theorem miss {x : Memory} {v : Word} {i j : Nat} (one : i + 8 ≤ j ∨ 
   omega
 
 /-- An append changes only the buffer and free memory. -/
-theorem enlarge_spec (u : Usable p A) (b : GoBuffer p A.heap a I first o ptr cap msg m)
+theorem enlarge_spec (u : Usable p A) (b : HeldBuffer p A.heap a I o ptr cap msg m)
     (small : msg.length + input.length < 2 ^ 62)
     (room : A.heap.charge (msg.length + input.length) ≤ A.heap.room m) :
     Appends p A.heap o ptr cap (msg ++ input) m (enlarge A m o input) ∧
