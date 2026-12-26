@@ -138,9 +138,8 @@ theorem Primed.fetch (h : Primed (j.under k) w m) (even : k % 8 = 0) (large : 48
     (done : Published m mid (j.pl.vm + 176) j.pl.text slot table hits flag j.ctx.script w.pos
       j.pl.cap t rest)
     (slice : SliceHeader mid (j.pl.vm + 176) j.pl.text w.pos j.pl.cap t)
-    (second : GoSpent j.H w.a.sp [(w.a.sp + word 8, 8)] 0 mid heap)
-    (roomy : Roomy j.pl w.st t.opcode) :
-    Fetched j (w.fetched j k t) heap ∧
+    (second : GoSpent j.H w.a.sp [(w.a.sp + word 8, 8)] 0 mid heap) :
+    Decoded j (w.fetched j k t) heap ∧
       TokenAt j.pl.vm j.pl.text j.ctx.script.length j.pl.cap (w.pos + t.byteSize) heap := by
   have spent : GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 m heap := by
     have := (next_steps first).trans (second.wider (qs := stepWords w.a.sp j.pl.vm)
@@ -203,7 +202,6 @@ theorem Primed.fetch (h : Primed (j.under k) w m) (even : k % 8 = 0) (large : 48
     area := ⟨by change j.need ≤ w.a.depth - k; omega, rfl⟩
     holds := holds.seen (fun r mem => (holds.owned r mem).callee frame (by omega) (by omega))
       fun r mem => (holds.still r mem).callee frame (by omega) (by omega)
-    small := roomy
     data := by
       by_cases none : t.data = []
       · refine ⟨?_, fun i lt => ?_⟩
