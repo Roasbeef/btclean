@@ -49,7 +49,7 @@ def TapReady (m : Memory) (sp : Word) (annex : Option (List UInt8)) (script : Li
     (weight : Nat) : Prop :=
   TapData m sp annex script ∧ readLE m (sp + 585#64) 1 = 0 ∧ readLE m (sp + 626#64) 1 = 1 ∧
     readLE m (sp + 632#64) 8 = word weight + 50#64 ∧ readLE m (sp + 672#64) 1 = 0 ∧
-    weight < 2 ^ 32
+    weight < 2 ^ 62
 
 variable {ok : Word → Prop} {H : Heap ok} {m heap : Memory} {sp : Word}
   {annex : Option (List UInt8)} {script : List UInt8} {rs : List (Word × Nat)}

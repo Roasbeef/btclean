@@ -214,7 +214,7 @@ theorem runTap (world : ExecuteSetting p H lib S base start fs C)
       bytes := scriptIn.script.bytes
       sized := (Nat.add_le_add_right scriptIn.script.small 29).trans_lt (by decide)
       small := by
-        change C.code.length ≤ (if C.version = 3#64 then 32768 else 10000)
+        change C.code.length ≤ (if C.version = 3#64 then 4000000 else 10000)
         simp only [version, ↓reduceIte]
         exact scriptIn.script.small }
   have entry : EvalEntry p H S base fsV (C.tapEval t.regs (stackBlocks out cap rows) E₀.single)
@@ -277,7 +277,8 @@ theorem runTap (world : ExecuteSetting p H lib S base start fs C)
   refine .code path (evalTapscriptEvery
     (E := C.tapEval t.regs (stackBlocks out cap rows) E₀.single) (k := k) (mine := mine)
     (rows := rows) (exec := C.exec) (out := out) (cap := cap) around tap
-    objectsT entry tappedT nonneg bounded (few.trans (by decide)) numbers
+    objectsT (by rwa [wide_zero (few.trans (by decide))]) tappedT nonneg bounded
+    (few.trans (by decide)) numbers
     fun v new cap1 rows1 done => ?_)
   obtain ⟨names', trail', listed'⟩ := done.trail
   have fits : executeShape.Fits (cellSlots C.cells) := cells_clear.fits

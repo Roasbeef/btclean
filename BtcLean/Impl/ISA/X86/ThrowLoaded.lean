@@ -133,6 +133,6 @@ theorem throwing_exists (m : Memory) (empty : Bool) (sig : List UInt8)
   refine ⟨_, F, lib, throwing raise small (arenaReserved _),
     services ⟨heap, sha, secp, ripemd, compare⟩ faithful_example (arenaReserved _) small,
     fun k few => ?_⟩
-  exact SlotHeap.room_blank few
+  exact SlotHeap.room_blank (few.trans (by decide))
 
 end BtcLean.Impl.ISA.X86.ScriptHash.Loaded

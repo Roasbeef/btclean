@@ -19985,5 +19985,20 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_every
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_every
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.accept_every
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.outside_taproot
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.outside_taproot_every
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.outsideEvery
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.served_every
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_every
+#assert_axioms BtcLean.Impl.ISA.Heap.Grant.regrant
+#assert_axioms BtcLean.Impl.ISA.units_le
+#assert_axioms BtcLean.Impl.ISA.units_mono
+#assert_axioms BtcLean.Impl.ISA.Core.growth_share
+#assert_axioms BtcLean.Impl.ISA.Core.growth_wide
+#assert_axioms BtcLean.Impl.ISA.Core.stackUnits_items
+#assert_axioms BtcLean.Impl.ISA.Core.witnessUnits_short
+#assert_axioms BtcLean.Impl.ISA.Spend.longPushes_token
+#assert_axioms BtcLean.Tx.witnessSize_le
+#assert_axioms BtcLean.Impl.ISA.Spend.WitnessFits.of_weight
 
 end Tests.AxiomAudit

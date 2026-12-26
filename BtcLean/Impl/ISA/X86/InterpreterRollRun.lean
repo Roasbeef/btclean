@@ -137,16 +137,16 @@ theorem rollErase (fixed : EvalFixed p H lib S base init fs E)
       { siteV with mem := rfl } z0 z1 dfV
 
 /-- OP_ROLL. -/
-theorem rollRuns : StackRuns 3 0x7a := by
-  refine StackRuns.pickOrRoll (roll := true) (by decide) (fun _ _ _ _ => rfl) ?_
+theorem rollRuns : StackGrows 3 0x7a := by
+  refine StackGrows.pickOrRoll (roll := true) (by decide) (fun _ _ _ _ => rfl) ?_
   intro p H lib S base start fs E mine k n old room last out cap front tail row u post fixed h site
     ready cell few done
   have short := h.stage.short row (by simp)
   refine (SaveSite.of (pickFirst (Nat.succ_pos tail.length)) pickFirstGot
     (pickFirstHold (Nat.succ_pos _)) pickFirstBack rollFirstFinish (fun _ _ _ _ => rfl)
-    (fun _ _ _ _ => rfl) (by decide) (by decide)) (k := k + 2) fixed h rfl (Nat.zero_le _)
+    (fun _ _ _ _ => rfl) (by decide) (by decide)) fixed h rfl (Nat.zero_le _)
     (by simp) site ready cell fun v t h site at_ => ?_
   refine rollErase fixed h site at_.1 at_.2 fun v h site r13 => ?_
-  exact pickPushed fixed h short (by simp; omega) site r13 done
+  exact pickPushed fixed (h.ready (by simp; omega)) short (by simp; omega) site r13 done
 
 end BtcLean.Impl.ISA.X86.Interpreter

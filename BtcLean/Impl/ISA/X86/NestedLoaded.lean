@@ -58,7 +58,7 @@ theorem served_nestedKeyHash (functions : Outside permissions H lib encode pair)
     (faithful : Faithful encode pair)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem)
     (room : H.room (witnessCaller flags f i tx input coin).mem
-      (0 + scriptRequests 168 3 (tokens.length + 1)))
+      (0 + scriptRequests (23 * 5 + witnessUnits (tx.inputWitness i) + 50) 3 (tokens.length + 1)))
     (spent : NestedOutput coins i tx input coin tokens redeem hash program)
     (size : program.length = 20) (p2sh : flags.p2sh = true) (on : flags.witness = true) :
     Served permissions lib (Judged flags coins i tx input coin)
@@ -75,7 +75,7 @@ theorem served_nestedPubKey (functions : Outside permissions H lib encode pair)
     (faithful : Faithful encode pair)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem)
     (room : H.room (witnessCaller flags f i tx input coin).mem
-      (0 + scriptRequests 99 3 (tokens.length + 1)))
+      (0 + scriptRequests (23 * 2 + witnessUnits (tx.inputWitness i) + 50) 3 (tokens.length + 1)))
     (spent : NestedOutput coins i tx input coin tokens redeem hash program)
     (size : program.length = 32) (supplied : tx.inputWitness i = [signature, script])
     (lock : KeyScript script key) (p2sh : flags.p2sh = true) (on : flags.witness = true) :
@@ -93,7 +93,7 @@ theorem served_nestedScriptKeyHash (functions : Outside permissions H lib encode
     (faithful : Faithful encode pair)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem)
     (room : H.room (witnessCaller flags f i tx input coin).mem
-      (0 + scriptRequests 169 3 (tokens.length + 1)))
+      (0 + scriptRequests (23 * 5 + witnessUnits (tx.inputWitness i) + 50) 3 (tokens.length + 1)))
     (spent : NestedOutput coins i tx input coin tokens redeem hash program)
     (size : program.length = 32) (width : inner.length = 20)
     (supplied : tx.inputWitness i = [signature, pubkey, payToPubKeyHashScript inner])
@@ -119,7 +119,11 @@ theorem exists_nestedKeyHash (spent : NestedOutput coins i tx input coin tokens 
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags f i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_nestedKeyHash functions faithful_example held
-    (room _ (by have := spent.few; unfold scriptRequests runRequests; omega)) spent size p2sh on⟩
+    (room _ (by
+      have := spent.few
+      have := spent.witness.units
+      unfold scriptRequests runRequests
+      omega)) spent size p2sh on⟩
 
 /-- The same for P2WSH around P2PK. -/
 theorem exists_nestedPubKey (spent : NestedOutput coins i tx input coin tokens redeem hash
@@ -134,6 +138,7 @@ theorem exists_nestedPubKey (spent : NestedOutput coins i tx input coin tokens r
   exact ⟨H, lib, functions, served_nestedPubKey functions faithful_example held
     (room _ (by
       have := spent.few
+      have := spent.witness.units
       unfold scriptRequests runRequests
       omega)) spent size supplied lock
     p2sh on⟩
@@ -152,6 +157,7 @@ theorem exists_nestedScriptKeyHash (spent : NestedOutput coins i tx input coin t
   exact ⟨H, lib, functions, served_nestedScriptKeyHash functions faithful_example held
     (room _ (by
       have := spent.few
+      have := spent.witness.units
       unfold scriptRequests runRequests
       omega)) spent size width supplied
     p2sh on⟩

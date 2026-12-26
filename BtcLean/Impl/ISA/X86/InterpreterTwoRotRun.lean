@@ -60,8 +60,8 @@ theorem twoRotFreeLow : FreeSite 608#64 (fun _ => 21806) 638 (fun _ _ _ => True)
   FreeSite.of twoRotFirstFree twoRotFirstFreed (by decide)
 
 /-- OP_2ROT. -/
-theorem twoRotRuns : StackRuns 6 0x71 := by
-  refine StackRuns.shuffle .twoRot 6 twoRotFew twoRotExit (by decide) rfl (fun _ _ _ _ => rfl)
+theorem twoRotRuns : StackGrows 6 0x71 := by
+  refine StackGrows.shuffle .twoRot 6 twoRotFew twoRotExit (by decide) rfl (fun _ _ _ _ => rfl)
     (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -76,6 +76,8 @@ theorem twoRotRuns : StackRuns 6 0x71 := by
   | [a, b, c, d, e, x], _ => ?_
   have result := done (stackItems (front ++ [c, d, e, x, a, b]))
     (by simp [stackItems, Script.Interpreter.shuffle])
+  replace h := h.less (k := k + (2 + share (front ++ [a, b, c, d, e, x]).length)
+    + (2 + share (front ++ [a, b, c, d, e, x]).length) + 2) (by unfold wide; omega)
   have shortA := h.short a (by simp)
   have shortB := h.short b (by simp)
   refine twoRotSaveLow (tail := [b, c, d, e, x]) fixed h.loaded rfl (by simp) (by simp) site
@@ -85,9 +87,9 @@ theorem twoRotRuns : StackRuns 6 0x71 := by
     fun v z h site r0 => ?_
   refine twoRotErase (front := front) fixed (by simpa using h) site r0.1 r0.2.1 r0.2.2
     fun v h site r14 => ?_
-  refine twoRotPushLow fixed h (List.mem_cons_of_mem _ List.mem_cons_self) shortA (by simp; omega)
-    site r14 fun v out cap y h site r14 => ?_
-  refine twoRotPushTop fixed h List.mem_cons_self shortB (by simp; omega) site r14
+  refine twoRotPushLow fixed (h.ready (by simp)) (List.mem_cons_of_mem _ List.mem_cons_self) shortA
+    (by simp; omega) site r14 fun v out cap y h site r14 => ?_
+  refine twoRotPushTop fixed (h.ready (by simp)) List.mem_cons_self shortB (by simp; omega) site r14
     fun v out cap z h site r3 => ?_
   refine twoRotFreeTop fixed h shortB site r3 fun v h site => ?_
   refine twoRotFreeLow fixed h shortA site trivial fun v h site => ?_

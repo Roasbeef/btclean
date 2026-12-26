@@ -53,7 +53,7 @@ theorem walkHead (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (keyAt : r 15 = -word b) (flagsAt : readLE m (sp + 104#64) 4 = Eval.Consensus.argument flags)
     (errAt : readLE m (sp + 152#64) 8 = err)
     (pos : 0 < a) (le : a ≤ count) (few : a < 64) (pos' : 0 < b) (le' : b ≤ count)
-    (small : count < 2 ^ 20) :
+    (small : count < 2 ^ 24) :
     CheckedArrives p ⟨evalEntry + 16840, r, f, m, fs⟩ (fun t =>
       Calling sp fs (put (put r 13 (out + word (24 * (count - a)))) 3
         (out + word (24 * (count - b)))) m sigRule (evalEntry + 17185) t ∧

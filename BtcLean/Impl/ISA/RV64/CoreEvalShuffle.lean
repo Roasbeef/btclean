@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalStackOpcode
   elements. If one is missing, it writes the status 17 and leaves the loop.
 
   Checked claims:
-  * `StackRuns.shuffle`: a handler agrees with the reference if it does so
+  * `StackGrows.shuffle`: a handler agrees with the reference if it does so
     with enough elements and its test for a missing element is right.
   * `Recounted.checking`: a handler that has counted the elements itself
     goes on to the size check.
@@ -59,7 +59,7 @@ theorem Stage.tops (fixed : EvalFixed p H lib S base start cell E)
 /-- A handler that rearranges the stack agrees with the reference if it
 does so with enough elements. It may call the helpers of the interpreter and
 read the opcode in the frame. -/
-theorem StackRuns.shuffle (o : Opcode) (need : Nat) (enter : FewCode pc (need - 1))
+theorem StackGrows.shuffle (o : Opcode) (need : Nat) (enter : FewCode pc (need - 1))
     (pos : 0 < need) (place : target op = evalEntry + BitVec.ofNat 64 pc)
     (same : ∀ c data next s, Script.Interpreter.execute c data next (Opcode.ofByte op) s =
       Script.Interpreter.applyShuffle o s)
@@ -71,12 +71,13 @@ theorem StackRuns.shuffle (o : Opcode) (need : Nat) (enter : FewCode pc (need - 
       {front mid : List StackRow} {u : State} {post : State → Prop},
       StackHelpers p base → readLE u.mem (E.sp + 204#64) 4 = word op.toNat →
       EvalFixed p H lib S base start cell E →
-      Stage H S base start E mine (k + cost) u.mem n old room last out cap (front ++ mid) [] →
+      Stage H S base start E mine (k + (cost + wide (front ++ mid).length)) u.mem n old room last
+        out cap (front ++ mid) [] →
       EvalSite E (evalEntry + BitVec.ofNat 64 pc) u → mid.length = need →
-      front.length + need ≤ 1100 →
+      front.length + need ≤ 4000000 →
       (∀ result, Script.Interpreter.shuffle o (stackItems (front ++ mid)) = some result →
         Checking p H lib post S base start E mine k n result) → Served p lib post u) :
-    StackRuns cost op := by
+    StackGrows cost op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ _ done
   have fixed := around.fixed

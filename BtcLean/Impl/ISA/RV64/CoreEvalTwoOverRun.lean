@@ -24,8 +24,8 @@ open CoreSpend
 set_option maxRecDepth 65536
 
 /-- OP_2OVER. -/
-theorem twoOverRuns : StackRuns 6 0x70 := by
-  refine StackRuns.shuffle .twoOver 4 (pc := 4902) twoOverFew (by decide)
+theorem twoOverRuns : StackGrows 6 0x70 := by
+  refine StackGrows.shuffle .twoOver 4 (pc := 4902) twoOverFew (by decide)
     (by decide +kernel) (fun _ _ _ _ => rfl) (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -38,6 +38,8 @@ theorem twoOverRuns : StackRuns 6 0x70 := by
   | [a, b, c, d], _ => ?_
   have result := done (stackItems (front ++ [a, b, c, d, a, b]))
     (by simp [stackItems, Script.Interpreter.shuffle])
+  replace h := h.less (k := k + (2 + share (front ++ [a, b, c, d]).length)
+    + (2 + share (front ++ [a, b, c, d]).length) + 2) (by unfold wide; omega)
   have shortA := h.short a (by simp)
   have shortB := h.short b (by simp)
   have size_ : (front ++ [a, b, c, d]).length = front.length + 4 := by simp
@@ -53,10 +55,10 @@ theorem twoOverRuns : StackRuns 6 0x70 := by
   simp only [headerAfter] at site
   refine h.save (slot := 528#64) fixed (.row (row := b) (front.length + 1) (by simp)) shortB
     (by decide) (by simp [Spare.header]) (twoOverSaveB rfl size_ shortB site) fun v t site h _ => ?_
-  refine h.push (slot := 504#64) fixed (by simp) shortA (by simp; omega) spillSize
+  refine (h.ready (by simp)).push (slot := 504#64) fixed (by simp) shortA (by simp; omega) spillSize
     (twoOverPushA shortA (h.vecs ⟨504#64, s, a.bytes⟩ (by simp)).null room_ readVec evenVec site)
     fun v out cap _ site h => ?_
-  refine h.push (slot := 528#64) fixed (by simp) shortB (by simp; omega) spillSize
+  refine (h.ready (by simp)).push (slot := 528#64) fixed (by simp) shortB (by simp; omega) spillSize
     (twoOverPushB shortB (h.vecs ⟨528#64, t, b.bytes⟩ (by simp)).null room_ readVec evenVec site)
     fun v out cap _ site h => ?_
   refine twoOverFreeB.free .here (by decide) (by simp [saved]) fixed h shortB site

@@ -11,8 +11,8 @@ import BtcLean.Impl.ISA.X86.InterpreterResume
   to the payload and the main stack.
 
   Checked claims:
-  * `StackRuns.opcode`: the simpler fact about such an opcode is enough for
-    the loop.
+  * `StackGrows.opcode`, `StackRuns.opcode`: the simpler fact about such an
+    opcode is enough for the loop.
   * `EcdsaStackRuns.opcode`: the same for an opcode with an ECDSA check, in
     a call before tapscript.
 -/
@@ -48,8 +48,8 @@ structure AtStack {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (base 
   within : E.separator ≤ E.code.length
   /-- The payload is short. -/
   short : data.length ≤ 520
-  /-- The stack passed the last size check. -/
-  few : rows.length ≤ 1100
+  /-- The stack passed the last size check, or this is the first opcode. -/
+  few : rows.length ≤ 4000000
   /-- The opcode count passed its check. -/
   counted : s.opCount ≤ 201
   /-- The registers that hold for the whole loop. -/
@@ -85,7 +85,24 @@ def StackRuns (cost : Nat) (op : UInt8) : Prop :=
     StackHandled p H lib post S base start fs E mine k
       (Script.Interpreter.execute c data next (Opcode.ofByte op) s) → Served p lib post u
 
-/-- The same for an opcode that needs the objects behind an ECDSA check. The
+/-- The same for an opcode that may push more than it pops. If the block of
+the stack is full, then the new block uses up room by its size. Every other
+opcode that pushes has popped an element before. -/
+def StackGrows (cost : Nat) (op : UInt8) : Prop :=
+  ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
+    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
+    {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+    {mine : List (Word × Nat)} {k : Nat} {old : Word} {room : Nat} {data : List UInt8}
+    {out : Word} {cap : Nat} {rows : List StackRow} {next : Nat} {s : ExecState} {u : State}
+    {post : State → Prop},
+    EvalAround p H lib S base start fs E table tx cache ctx c encode pair →
+    AtStack H S base start fs E mine (k + (cost + wide rows.length)) op old room data out cap rows s
+      u →
+    Script.Interpreter.execute c data next (Opcode.ofByte op) s ≠ .error .invalidNumber →
+    StackHandled p H lib post S base start fs E mine k
+      (Script.Interpreter.execute c data next (Opcode.ofByte op) s) → Served p lib post u
+
+/-- `StackRuns` for an opcode that needs the objects behind an ECDSA check. The
 call has a signature version before tapscript. -/
 def EcdsaStackRuns (cost : Nat) (op : UInt8) : Prop :=
   ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
@@ -107,6 +124,11 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {pair : Nat → Nat → Vector UInt8 64} {mine : List (Word × Nat)} {k j n room cap cost : Nat}
   {last : List UInt8} {rows : List StackRow} {s : ExecState} {L : Layout} {op : UInt8}
   {stack : List (List UInt8)} {post : State → Prop} {data : List UInt8} {next : Nat} {u : State}
+
+/-- Less room is enough for a handler that needs less. -/
+theorem AtStack.less {i : Nat} (h : AtStack H S base start fs E mine i op old room data out cap rows
+    s u) (le : k ≤ i) : AtStack H S base start fs E mine k op old room data out cap rows s u :=
+  { h with stage := h.stage.less le }
 
 /-- The loop passes the state on to a proof about the main stack and takes
 the new state back. The proof may use a fact `known` about the result. -/
@@ -164,20 +186,29 @@ theorem from_stack {known : Except ScriptError ExecState → Prop}
 
 /-- A proof about the main stack is enough for the loop. The signature
 opcodes also change the signature budget of a tapscript. -/
-theorem StackRuns.opcode (plain : ¬Special (Opcode.ofByte op)) (runs : StackRuns cost op)
+theorem StackGrows.opcode (plain : ¬Special (Opcode.ofByte op)) (runs : StackGrows cost op)
     (unsigned : ¬Spend.Signing (Opcode.ofByte op) := by exact id) : OpcodeRuns cost op := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k data next s L u post
     around at_ numbers done
   exact from_stack (known := (· ≠ .error .invalidNumber)) plain (absurd · unsigned) around at_ runs
     numbers done
 
+/-- An opcode that does not grow the stack needs no room for this. -/
+theorem StackRuns.grows (runs : StackRuns cost op) : StackGrows cost op :=
+  fun around at_ => runs around (at_.less (by omega))
+
+/-- So its proof is enough for the loop. -/
+theorem StackRuns.opcode (plain : ¬Special (Opcode.ofByte op)) (runs : StackRuns cost op)
+    (unsigned : ¬Spend.Signing (Opcode.ofByte op) := by exact id) : OpcodeRuns cost op :=
+  StackGrows.opcode plain (StackRuns.grows runs) unsigned
+
 /-- The same for an opcode with an ECDSA check. -/
 theorem EcdsaStackRuns.opcode (plain : ¬Special (Opcode.ofByte op))
     (runs : EcdsaStackRuns cost op) : EcdsaRuns cost op := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine old around k data next s L
     u post at_ numbers done
-  exact from_stack (known := (· ≠ .error .invalidNumber)) plain (fun _ => old) around at_
-    (runs old) numbers done
+  exact from_stack (known := (· ≠ .error .invalidNumber)) plain (fun _ => old) around
+    (at_.less (k := k + cost) (by omega)) (runs old) numbers done
 
 /-- A proof for every version holds before tapscript. -/
 theorem StackRuns.ecdsa (runs : StackRuns cost op) : EcdsaStackRuns cost op :=

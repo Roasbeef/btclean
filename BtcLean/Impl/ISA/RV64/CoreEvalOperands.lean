@@ -27,7 +27,7 @@ variable {p : Permissions} {m : Memory} {E : EvalCall} {out head : Word} {r : Na
   {count : Nat}
 
 /-- The arithmetic of a stack with two operands. -/
-theorem two_operands (at_ : head = out + word (24 * count)) (small : count ≤ 2046) :
+theorem two_operands (at_ : head = out + word (24 * count)) (small : count ≤ 8000000) :
     head + 48#64 = out + word (24 * (count + 2)) ∧
       word (24 * (count + 2)) + out = head + 48#64 ∧
       (word (24 * (count + 2))).sshiftRight 3 * third = word (count + 2) ∧
@@ -57,7 +57,7 @@ theorem equalFound (linked : Linked p m) (hold : EvalHold E r) (one : r 8 = 1)
     (read : Span p.readable E.vec 24) (even : E.vec.toNat % 8 = 0)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
     (first : readLE m E.vec 8 = out) (last : readLE m (E.vec + 8#64) 8 = head + 48#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2046) :
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000000) :
     CheckedArrives p ⟨evalEntry + 1994, r, m⟩ fun t => t.pc = evalEntry + 6162 ∧ t.mem = m ∧
       EvalHold E t.regs ∧ t.regs 8 = 1 ∧ t.regs 20 = third ∧ t.regs 25 = out ∧
       t.regs 26 = head + 48#64 ∧ t.regs 15 = word (24 * (count + 2)) := by
@@ -79,7 +79,7 @@ theorem checkFound (linked : Linked p m) (hold : EvalHold E r)
     (read : Span p.readable E.vec 24) (even : E.vec.toNat % 8 = 0)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
     (first : readLE m E.vec 8 = out) (last : readLE m (E.vec + 8#64) 8 = head + 48#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2046) :
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000000) :
     CheckedArrives p ⟨evalEntry + 2240, r, m⟩ fun t => t.pc = evalEntry + 7310 ∧ t.mem = m ∧
       EvalHold E t.regs ∧ t.regs 20 = third ∧ t.regs 6 = out ∧
       t.regs 15 = word (24 * (count + 2)) := by

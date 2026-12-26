@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.StackGrowth
 import BtcLean.Impl.ISA.RV64.EvalLimit
 import BtcLean.Impl.ISA.X86.CountTests
 import BtcLean.Impl.ISA.X86.HeapCall
@@ -20,6 +21,7 @@ import BtcLean.Impl.ISA.X86.Slots
 namespace BtcLean.Impl.ISA.X86.Interpreter
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
+open BtcLean.Impl.ISA.Core (grown)
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
@@ -32,9 +34,6 @@ variable {p : Permissions} {m : Memory} {r g : Nat → Word} {f : Flags}
 
 /-- The linked entry of the growing insertion. -/
 abbrev growEntry : Word := coreAMD64StackCopyBase
-
-/-- The number of elements that the new block can hold. -/
-def grown (n : Nat) : Nat := max 1 (2 * n)
 
 /-- The callee-saved registers after the first request. R14 is the place
 of the new element, first as a distance, and R15 is the new block. -/
@@ -59,7 +58,7 @@ theorem growEnter (linked : Linked p m) (room : StackRoom p 4104 112 0 sp)
     (access : UserSpan p.readable vec 16)
     (gap : DisjointRead (sp - BitVec.ofNat 64 4104) 4216 vec 16)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * n))
-    (small : n ≤ 1152) :
+    (small : n ≤ 4000256) :
     CheckedArrives p ⟨growEntry + 0, r, f, m, fs⟩ (fun t => ∃ heap,
       Calling sp fs (growing out vec (word (24 * n)) (g 15) n) heap (HeapService.new).base
         (growEntry + 540) t ∧ t.regs 7 = word (24 * grown n) ∧
@@ -99,7 +98,7 @@ theorem growEnter (linked : Linked p m) (room : StackRoom p 4104 112 0 sp)
   have low (x : Word) : BitVec.zeroExtend 64 (BitVec.truncate (8 * 1) (x &&& ~~~255#64 ||| 0#64)) =
       0#64 := by
     bv_decide
-  have fits : ∀ k ≤ 2304, 0 < k → (decide ((word k).toNat < (384307168202282325#64).toNat) ||
+  have fits : ∀ k ≤ 8000512, 0 < k → (decide ((word k).toNat < (384307168202282325#64).toNat) ||
       word k == 384307168202282325#64) = true ∧ (word k == 0#64) = false := by
     intro k le pos
     have v := Counts.value (n := k) (by omega)

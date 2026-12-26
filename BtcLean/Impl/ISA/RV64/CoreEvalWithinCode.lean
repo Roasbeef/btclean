@@ -70,7 +70,7 @@ theorem withinShort (linked : Linked p m) (room : Room p 65776 1744 0 sp)
   exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply], rfl, rfl, rfl, rfl⟩
 
 /-- The element count from the size in bytes. -/
-theorem bytes_count (small : count ≤ 100000) :
+theorem bytes_count (small : count ≤ 10000000) :
     (word (24 * count)).sshiftRight 3 * third = word count := by
   simpa using elements 0 small
 
@@ -84,7 +84,7 @@ theorem index_back (count back : Nat) {x : Word} (same : word back + x = 0) :
 theorem withinEnter (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 2000)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 8000000)
     (minimal : readLE m (sp + 104#64) 8 = 0)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 2978, r, m⟩ (fun t => t.pc = coreRV64ReadNumberBase ∧
@@ -99,7 +99,7 @@ theorem withinEnter (linked : Linked p m) (room : Room p 65776 1744 0 sp)
   refine enterSlice firstSlice firstCode 0 linked rfl (by decide) fun code ex => ?_
   rv_steps 3 code ex room [top, vecAt, first, last, at_, ratio, X86.Counts.distance,
     X86.Counts.value (n := 24 * (count + 3)) (by omega), show (48#64 : Word).toNat = 48 from rfl,
-    more, bytes_count (show count + 3 ≤ 100000 by omega),
+    more, bytes_count (show count + 3 ≤ 10000000 by omega),
     index_back count 3 (x := 18446744073709551613#64) (by decide),
     X86.Counts.value (n := count) (by omega), X86.Counts.value (n := count + 3) (by omega),
     show ¬count + 3 ≤ count by omega]
@@ -114,7 +114,7 @@ theorem withinEnter (linked : Linked p m) (room : Room p 65776 1744 0 sp)
 theorem withinSecond (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 2000)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 8000000)
     (minimal : readLE m (sp + 104#64) 8 = 0) (ratio : r 20 = third) :
     CheckedArrives p ⟨evalEntry + 8120, r, m⟩ (fun t => t.pc = coreRV64ReadNumberBase ∧
       t.regs 1 = evalEntry + 8316 ∧ t.regs 10 = sp + 272#64 ∧
@@ -125,7 +125,7 @@ theorem withinSecond (linked : Linked p m) (room : Room p 65776 1744 0 sp)
   have whole := linked
   refine enterSlice readsSlice readsCode 18 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, vecAt, first, last, ratio, X86.Counts.distance,
-    bytes_count (show count + 3 ≤ 100000 by omega),
+    bytes_count (show count + 3 ≤ 10000000 by omega),
     index_back (count + 1) 2 (x := 18446744073709551614#64) (by decide),
     X86.Counts.value (n := count + 1) (by omega), X86.Counts.value (n := count + 3) (by omega),
     show count + 1 < count + 3 by omega]
@@ -141,7 +141,7 @@ theorem withinThird (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000511)
     (minimal : readLE m (sp + 104#64) 8 = 0) :
     CheckedArrives p ⟨evalEntry + 8316, r, m⟩ (fun t => t.pc = coreRV64ReadNumberBase ∧
       t.regs 1 = evalEntry + 8346 ∧ t.regs 10 = sp + 280#64 ∧ t.regs 11 = head ∧

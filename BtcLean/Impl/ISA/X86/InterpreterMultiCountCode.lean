@@ -89,7 +89,7 @@ theorem enter (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (versionAt : readLE m (sp + 168#64) 4 = version) (legacy : version = 0 ∨ version = 1)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * count))
-    (small : count < 2 ^ 20) (minimal : readLE m (sp + 67#64) 1 = 0)
+    (small : count < 2 ^ 24) (minimal : readLE m (sp + 67#64) 1 = 0)
     (out_ : Exits p m sp err alt altEnd) :
     CheckedArrives p ⟨evalEntry + 3502, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes (spots sp [(56#64, 8)]) m heap ∧

@@ -45,17 +45,14 @@ theorem OpcodeRunIf.whole (runs : OpcodeRun p H lib S base start E c mine cost o
     OpcodeRunIf long p H lib S base start E c mine cost op := by
   intro k data next s L u post at_ _ done
   by_cases bad : handle c op data next s = .error .invalidNumber
-  · exact throws at_ bad (bad ▸ done)
+  · exact throws (at_.less (by omega)) bad (bad ▸ done)
   · exact runs at_ bad done
 
 /-- A handler may make fewer requests than allowed. -/
 theorem OpcodeThrows.more (throws : OpcodeThrows p H lib S base start E c mine cost op)
     (le : cost ≤ cost') : OpcodeThrows p H lib S base start E c mine cost' op := by
   intro k data next s L u post at_ bad done
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le le
-  refine throws (k := k) { at_ with between := Between.fewer (j := j) ?_ } bad done
-  rw [Nat.add_assoc]
-  exact at_.between
+  exact throws (at_.less (by omega)) bad done
 
 /-- A proof about the main stack is enough. -/
 theorem StackThrows.opcode (throws : StackThrows op) (plain : ¬Special (Opcode.ofByte op))

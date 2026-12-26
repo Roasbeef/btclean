@@ -47,7 +47,7 @@ private theorem dummyFlag (flags : Script.Flags) :
 theorem dummyEnter (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (flagsAt : readLE m (sp + 104#64) 4 = Eval.Consensus.argument flags) (first : r 0 = out)
-    (end_ : r 6 = out + word (24 * count)) (some : 0 < count) (small : count < 2 ^ 20) :
+    (end_ : r 6 = out + word (24 * count)) (some : 0 < count) (small : count < 2 ^ 24) :
     CheckedArrives p ⟨evalEntry + 16509, r, f, m, fs⟩ (fun t =>
       if flags.nullDummy then
         Calling sp fs (put r 15 (word (24 * count))) m coreAMD64StackRangeBase

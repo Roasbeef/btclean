@@ -29,7 +29,7 @@ structure ByteVector (m : Memory) (a ptr : Word) (cap : Nat) (bytes : List UInt8
   /-- The contents fit in the block. -/
   fits : bytes.length ≤ cap
   /-- The block is not larger than one request. -/
-  small : cap ≤ 32768
+  small : cap ≤ 4000000
   /-- Only a vector without a block has a null pointer. -/
   null : cap = 0 ↔ ptr = 0
   /-- The contents. -/

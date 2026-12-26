@@ -46,11 +46,11 @@ private theorem dupRelease (fixed : EvalFixed p H lib S base start fs E)
 
 /-- The copy goes to a full stack. -/
 private theorem dupGrow (fixed : EvalFixed p H lib S base start fs E)
-    (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows
-      (scriptBlocks t bytes.length))
+    (h : Stage H S base start E mine (k + 1 + units (24 * grown rows.length)) u.mem n old room last
+      out cap rows (scriptBlocks t bytes.length))
     (vector : ByteVector u.mem (E.sp + 736#64) t bytes.length bytes)
     (site : DupSite fs E (nextPlace out rows) (out + word (24 * cap)) bytes.length u)
-    (full : rows.length = cap) (few : rows.length ≤ 1152) (short : bytes.length ≤ 520)
+    (full : rows.length = cap) (few : rows.length ≤ 4000256) (short : bytes.length ≤ 520)
     (next : Going p H lib post S base start fs E mine k n (bytes :: stackItems rows)) :
     Served p lib post u := by
   have linked := fixed.linked.work fixed.ses h.work
@@ -347,18 +347,20 @@ private theorem dupPlace (fixed : EvalFixed p H lib S base start fs E)
 
 /-- The DUP handler from its first instruction to the end of the opcode. -/
 theorem dupOpcode (fixed : EvalFixed p H lib S base start fs E)
-    (h : Stage H S base start E mine (k + 3) u.mem n old room last out cap (rows ++ [row]) [])
-    (few : (rows ++ [row]).length ≤ 1152) (site : EvalSite fs E (evalEntry + 6656) u)
+    (h : Stage H S base start E mine (k + 1 + growth (rows ++ [row]).length cap + 1) u.mem n old
+      room last out cap (rows ++ [row]) [])
+    (few : (rows ++ [row]).length ≤ 4000256) (site : EvalSite fs E (evalEntry + 6656) u)
     (next : Going p H lib post S base start fs E mine k n
       (row.bytes :: stackItems (rows ++ [row]))) : Served p lib post u := by
   have short := h.short row (by simp)
   refine dupCopy fixed h site fun v t siteV vector stage => ?_
   by_cases full : (rows ++ [row]).length = cap
-  · exact dupGrow fixed stage vector siteV full few short next
+  · rw [growth_full full.ge] at stage
+    exact dupGrow fixed stage vector siteV full few short next
   have some := lt_of_le_of_ne stage.stack.fits full
   by_cases none : row.bytes.length = 0
-  · exact dupNothing fixed (stage.fewer (j := 2)) vector siteV some none next
+  · exact dupNothing fixed stage.fewer.fewer vector siteV some none next
   · rw [blocks_some none] at stage
-    exact dupPlace fixed (stage.fewer (j := 1)) vector siteV some none short next
+    exact dupPlace fixed stage.fewer vector siteV some none short next
 
 end BtcLean.Impl.ISA.X86.Interpreter

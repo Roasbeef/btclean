@@ -57,13 +57,13 @@ theorem Stage.slotRead (fixed : EvalFixed p H lib S base start cell E)
 theorem Stage.headersMoved (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine k m n old room last out cap rows
       ((array, 24 * cap') :: (scriptBlocks a c ++ temp)))
-    (some : rows.length < cap') (small : cap' ≤ 2304)
+    (some : rows.length < cap') (small : cap' ≤ 8000512)
     (move : Relocated m heap out array rows.length)
     (first : readLE m (array + word (24 * rows.length)) 8 = a)
     (end_ : readLE m (array + word (24 * rows.length) + 8#64) 8 = a + word bytes.length)
     (stop : readLE m (array + word (24 * rows.length) + 16#64) 8 = a + word c)
     (data : ShaReply.argument m a (word bytes.length) = bytes) (fits : bytes.length ≤ c)
-    (large : c ≤ 32768) (null : c = 0 ↔ a = 0) :
+    (large : c ≤ 4000000) (null : c = 0 ↔ a = 0) :
     Changes [(array, 24 * cap')] m heap ∧ RowsAt heap array (rows ++ [⟨a, c, bytes⟩]) ∧
       Stage H S base start E mine k heap n old room last out cap rows
         ((array, 24 * cap') :: (scriptBlocks a c ++ temp)) := by
@@ -102,7 +102,7 @@ theorem Stage.rehoused (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine j m n old room last out cap rows
       ((array, 24 * cap') :: (scriptBlocks a c ++ temp)))
     (headers : RowsAt m array (rows ++ [⟨a, c, bytes⟩])) (some : rows.length < cap')
-    (small : cap' ≤ 2304) (evenA : array.toNat % 8 = 0) (nonnull : array ≠ 0)
+    (small : cap' ≤ 8000512) (evenA : array.toNat % 8 = 0) (nonnull : array ≠ 0)
     (short : bytes.length ≤ 520)
     (keep : H.Keeps ((E.vec, 24) :: (scriptBlocks out (24 * cap) ++ spots E.sp os)) m heap)
     (gap : ∀ o ∈ os, ∀ z ∈ stageSlots, SlotsApart o z)

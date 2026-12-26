@@ -75,7 +75,7 @@ theorem tapOpen {script : Word} (linked : Linked p m) (room : Room p 67696 800 0
     (hold : Regs (C.committing vec src c script control) r)
     (read : Span p.readable script 16) (even : script.toNat % 8 = 0) (away : Far C.sp script 16)
     (first : readLE m script 8 = a) (last : readLE m (script + 8#64) 8 = a + word l)
-    (small : l ≤ 32768) :
+    (small : l ≤ 4000000) :
     CheckedArrives p ⟨programEntry + 1542, r, m⟩ fun t =>
       Changes (spots C.sp tapSlot) m t.mem ∧ Regs (C.fetching vec src c a l) t.regs ∧
       if l ≤ 28 then t.pc = programEntry + 1630
@@ -124,7 +124,7 @@ theorem tapInline (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
 /-- A longer script goes into the block from malloc. -/
 theorem tapGranted (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     (hold : Regs (C.fetching vec src c a l) r) (some : r 10 ≠ 0) (large : 28 < l)
-    (small : l ≤ 32768) :
+    (small : l ≤ 4000000) :
     CheckedArrives p ⟨programEntry + 1590, r, m⟩ fun t => t.pc = programEntry + 1612 ∧
       Regs (C.filling vec src c (a + word l)) t.regs ∧ t.regs 14 = a ∧ t.regs 15 = r 10 ∧
       Changes (spots C.sp tapSlot) m t.mem ∧
@@ -150,7 +150,7 @@ theorem tapGranted (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
 /-- One byte is copied. -/
 private theorem tapByte (linked : Linked p m)
     (hold : Regs (C.filling vec src c (a + word l)) r) (r14 : r 14 = a + word i)
-    (r15 : r 15 = q + word i) (small : l ≤ 32768) (lt : i < l)
+    (r15 : r 15 = q + word i) (small : l ≤ 4000000) (lt : i < l)
     (read : Span p.readable (a + word i) 1) (write : Span p.writable (q + word i) 1) :
     CheckedArrives p ⟨programEntry + 1612, r, m⟩ fun t =>
       t.pc = programEntry + 1612 ∧ Regs (C.filling vec src c (a + word l)) t.regs ∧
@@ -183,7 +183,7 @@ private theorem byte_low (heap : Memory) (a : Word) :
 
 /-- The loop reaches its end with a complete copy. -/
 theorem tapLoop (linked : Linked p m) (hold : Regs (C.filling vec src c (a + word l)) r)
-    (r14 : r 14 = a) (r15 : r 15 = q) (small : l ≤ 32768)
+    (r14 : r 14 = a) (r15 : r 15 = q) (small : l ≤ 4000000)
     (read : Span p.readable a l) (write : Span p.writable q l) (apart : DisjointRead q l a l) :
     CheckedArrives p ⟨programEntry + 1612, r, m⟩ fun t =>
       t.pc = programEntry + 1634 ∧ Regs (C.running vec src c) t.regs ∧

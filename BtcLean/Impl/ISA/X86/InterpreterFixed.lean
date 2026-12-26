@@ -7,7 +7,7 @@ import BtcLean.Impl.ISA.X86.InterpreterCaller
   So the bound on the length holds from the first opcode on.
 
   Checked claims:
-  * `EvalFixed.fits`: no version of the call has a script of more than 32768
+  * `EvalFixed.fits`: no version of the call has a script of more than 4000000
     bytes.
   * `EvalFixed.short`: before tapscript the limit is 10000 bytes.
 -/
@@ -29,7 +29,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs : Word} {E : EvalCall}
 
 /-- The script fits in a block of storage. -/
-theorem EvalFixed.fits (h : EvalFixed p H lib S base start fs E) : E.code.length ≤ 32768 :=
+theorem EvalFixed.fits (h : EvalFixed p H lib S base start fs E) : E.code.length ≤ 4000000 :=
   h.small.trans E.limit_le
 
 /-- Before tapscript the script is shorter. -/

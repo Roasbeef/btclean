@@ -90,9 +90,9 @@ private theorem ranges_part {g : Nat → Word} : ∀ r ∈
 /-- The call with the state of VerifyWitnessProgram around it, for any proof
 of the callee. -/
 theorem callAround (world : ProgramSetting p H lib S base start fs C)
-    (small : code.length ≤ 32768) (user : back.toNat < 2 ^ 47)
+    (small : code.length ≤ 4000000) (user : back.toNat < 2 ^ 47)
     (script : HeapScript u.mem (C.sp + 112#64) data cap code)
-    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + rows.length + 1)
+    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + stackUnits rows)
       u.mem C.cells (scriptBlocks data cap))
     (pc : u.pc = executeEntry) (tls : u.fsBase = fs) (df : u.directionFlag = false)
     (top : u.regs 4 = C.sp + 18446744073709551592#64) (itemsArg : u.regs 7 = src)
@@ -104,7 +104,7 @@ theorem callAround (world : ProgramSetting p H lib S base start fs C)
       (18446744073709551600#64, 8, C.sp + 528#64), (18446744073709551608#64, 8, C.err)])
     (callee : ExecuteSetting p H lib S base u.mem fs (C.execute u.regs back data code version) →
       ExecuteEntry p H S base fs (C.execute u.regs back data code version) src rows
-        (scriptBlocks data cap ++ mine) (k + cost + rows.length + 1) u →
+        (scriptBlocks data cap ++ mine) (k + cost + stackUnits rows) u →
       (∀ v, ExecuteDone p H S base u.mem fs (C.execute u.regs back data code version)
         (scriptBlocks data cap ++ mine) k value status v → Served p lib post v) →
       Served p lib post u)
@@ -180,7 +180,7 @@ theorem callAround (world : ProgramSetting p H lib S base start fs C)
   simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
     and_true] at pushed
   have entry : ExecuteEntry p H S base fs (C.execute u.regs back data code version) src rows
-      (scriptBlocks data cap ++ mine) (k + cost + rows.length + 1) u := by
+      (scriptBlocks data cap ++ mine) (k + cost + stackUnits rows) u := by
     refine ⟨pc, ?_, tls, df, fun _ _ => rfl, ?_, itemsArg, countArg, scriptArg, ?_, ?_, checkerArg,
       ?_, ?_, h.work⟩
     · rw [top, ProgramCall.execute, BitVec.add_assoc]
@@ -219,9 +219,9 @@ theorem callAround (world : ProgramSetting p H lib S base start fs C)
 theorem runWitness (world : ProgramSetting p H lib S base start fs C)
     (runs : ItemsFit items → EvalRuns p H lib S base fs C.flags C.checker 1 code items cost result)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
-    (small : code.length ≤ 32768) (user : back.toNat < 2 ^ 47)
+    (small : code.length ≤ 4000000) (user : back.toNat < 2 ^ 47)
     (script : HeapScript u.mem (C.sp + 112#64) data cap code)
-    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + rows.length + 1)
+    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + stackUnits rows)
       u.mem C.cells (scriptBlocks data cap))
     (pc : u.pc = executeEntry) (tls : u.fsBase = fs) (df : u.directionFlag = false)
     (top : u.regs 4 = C.sp + 18446744073709551592#64) (itemsArg : u.regs 7 = src)

@@ -13,9 +13,8 @@ import BtcLean.Impl.ISA.X86.EarlySpendAgree
   * `agree_every`: VerifyScript returns the judgment of `scriptCheck` for every spend.
   * `accept_every`: it accepts every spend that `scriptCheck` accepts.
 
-  Limits: a witness has at most 2304 items of at most 32,768 bytes each. In `agree_every` the
-  witness of a spend before Taproot has at most 1101 items. A valid P2WSH witness has fewer, so
-  `accept_every` does not need this.
+  Limits: a witness has at most 4,000,000 items of at most 4,000,000 bytes each. By
+  `WitnessFits.of_weight` this holds for every transaction in a block within the weight limit.
 -/
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash
@@ -23,8 +22,7 @@ namespace BtcLean.Impl.ISA.X86.ScriptHash
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (EarlySpend TapNumbers TaprootLock WitnessReach inputSpend
-  verifyScript_valid)
+open BtcLean.Impl.ISA.Spend (RunsZero TapNumbers TaprootLock inputSpend verifyScript_valid)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Script (SpendContext scriptCheck verifyScript)
@@ -33,25 +31,30 @@ open BtcLean.Serialize
 
 /-- The storage requests that suffice for a Taproot spend. -/
 def taprootRequests (sig : List UInt8) (witness : List (List UInt8)) : Nat :=
-  runRequests (CoreTaproot.requests witness.length + 1) (23 * 2) 1000 (403 * sig.length)
+  runRequests (CoreTaproot.requests witness + 1) (23 * 2) 1000 (403 * sig.length)
 
-/-- The storage requests that suffice for every spend. -/
-def everyRequests (sig lock : List UInt8) (witness : List (List UInt8)) : Nat :=
-  max (earlyRequests sig lock witness) (taprootRequests sig witness)
+/-- The storage requests that suffice for every spend. A spend before Taproot
+does not ask for the ones of a tapscript. -/
+noncomputable def everyRequests (flags : Script.Flags) (sig lock : List UInt8)
+    (witness : List (List UInt8)) : Nat :=
+  open Classical in
+  if flags.witness = true ∧ TaprootLock flags lock then taprootRequests sig witness
+  else earlyRequests sig lock witness
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {fs table tx cache image src : Word} {R : VerifyCall} {rows : List StackRow}
   {mine : List (Word × Nat)} {k i : Nat} {u : State} {post : State → Prop}
   {ctx : SpendContext} {flags : Script.Flags} {encode : Point → Vector UInt8 64}
-  {pair : Nat → Nat → Vector UInt8 64} {program : List UInt8} {P : SchnorrPlaces}
-  {input : TxIn} {out : TxOut} {coins : List Coin} {tx' : Tx} {coin : Coin}
+  {pair : Nat → Nat → Vector UInt8 64} {program : List UInt8} {zero : Prop}
+  {input : TxIn} {coins : List Coin} {tx' : Tx} {coin : Coin}
 
 /-- VerifyScript has the result of the reference rule for a Taproot output. -/
 theorem verifyTaproot (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (witness : Witness.WitnessSpend p H S base R table tx cache src rows ctx)
-    (tap : CoreTaproot.Supplies p H lib S base encode R.checker P ctx input out)
+    (witness : Witness.WitnessSpend p H S base R table tx cache src rows ctx zero)
+    (tap : R.items ≠ [] → ∃ P input out,
+      CoreTaproot.Supplies p H lib S base encode R.checker P ctx input out)
     (p2sh : flags.p2sh = true) (on : flags.witness = true) (active : flags.taproot = true)
     (entry : VerifyEntry p H S base fs R mine (k + taprootRequests R.sigCode R.items) u)
     (some : Script.witnessProgram? R.lockCode = some (1, program)) (size : program.length = 32)
@@ -62,63 +65,53 @@ theorem verifyTaproot (services : Services p H lib S base encode pair)
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
-  verifyNative (need := CoreTaproot.requests R.items.length) services fixed code spend p2sh on
+  verifyNative (need := CoreTaproot.requests R.items) services fixed code spend p2sh on
     entry (unlockRuns numbers) unlockBound le_rfl some
-    (fun _ => CoreTaproot.runs_active services spend witness tap size active leaf) next
+    (fun _ => by
+      rcases eq_or_ne R.items [] with empty | empty
+      · obtain rfl : rows = [] := List.map_eq_nil_iff.mp (witness.items.trans empty)
+        have runs : CoreTaproot.Runs p H lib S base fs program (Eval.Consensus.argument flags)
+            R.checker R.witness 0 (Script.verifyWitnessProgram flags ctx [] 1 program false) :=
+          CoreTaproot.runs_empty witness.input size
+        rw [← empty, ← spend.flagsArg] at runs
+        exact fun {_ _ _ _ _} => Witness.runs_more (Witness.runs_taproot runs) (Nat.zero_le _)
+      · obtain ⟨P, input, out, tap⟩ := tap empty
+        exact CoreTaproot.runs_active services spend witness tap size active leaf) next
 
-/-- The two theorems below, given that the proof covers the witness. -/
-private theorem verifyEvery (throws : Throws p H lib S base)
+/-- Bitcoin Core on x86-64 agrees with the Script rule for every spend. The premise `tap` is
+only about Taproot outputs with a witness that is not empty. -/
+theorem agree_every (throws : Throws p H lib S base)
     (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx') flags)
     (witness : Witness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx')) (needs : flags.witness = true → flags.p2sh = true)
+      (inputSpend coins i tx') (RunsZero flags (inputSpend coins i tx') R.sigCode R.lockCode))
+    (needs : flags.witness = true → flags.p2sh = true)
     (at_ : VerifyInput R coins i tx' input coin)
     (entry : VerifyEntry p H S base fs R mine
-      (k + everyRequests R.sigCode R.lockCode R.items) u)
-    (reach : ¬(flags.witness = true ∧ TaprootLock flags coin.output.scriptPubKey.code.val) →
-      WitnessReach flags (inputSpend coins i tx') R.sigCode R.lockCode R.items)
+      (k + everyRequests flags R.sigCode R.lockCode R.items) u)
     (tap : ∀ program, flags.witness = true ∧ flags.taproot = true → program.length = 32 →
       Script.witnessProgram? coin.output.scriptPubKey.code.val = some (1, program) →
+      tx'.inputWitness i ≠ [] →
         ∃ P input out, CoreTaproot.Supplies p H lib S base encode R.checker P
           (inputSpend coins i tx') input out)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx' then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx') R.sigCode R.lockCode R.items))
         v → Served p lib post v) : Served p lib post u := by
-  rw [← at_.value] at next
-  by_cases lock : flags.witness = true ∧ TaprootLock flags coin.output.scriptPubKey.code.val
+  unfold everyRequests at entry
+  rw [at_.lock] at entry
+  split_ifs at entry with lock
   · obtain ⟨on, active, program, size, some⟩ := lock
-    obtain ⟨P, input', out, supplies⟩ := tap program ⟨on, active⟩ size some
+    have supplies := tap program ⟨on, active⟩ size some
     rw [← at_.lock] at some
+    rw [← at_.items] at supplies
+    rw [← at_.value] at next
     exact verifyTaproot services fixed code spend witness supplies (needs on) on active
-      (entryFewer entry (le_max_right _ _)) some size (fun _ => throws) (fun _ => throws) next
-  · exact verifyEarly services fixed code spend witness needs (entryFewer entry (le_max_left _ _))
-      (fun on active => lock ⟨on, at_.lock ▸ active⟩) (reach lock) (fun _ => throws) next
-
-/-- Bitcoin Core on x86-64 agrees with the Script rule for every spend. The premise `few` is
-only about spends before Taproot, and the premise `tap` only about Taproot outputs. -/
-theorem agree_every (throws : Throws p H lib S base)
-    (services : Services p H lib S base encode pair)
-    (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
-    (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx') flags)
-    (witness : Witness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx')) (needs : flags.witness = true → flags.p2sh = true)
-    (at_ : VerifyInput R coins i tx' input coin)
-    (entry : VerifyEntry p H S base fs R mine
-      (k + everyRequests R.sigCode R.lockCode R.items) u)
-    (few : ¬(flags.witness = true ∧ TaprootLock flags coin.output.scriptPubKey.code.val) →
-      (tx'.inputWitness i).length ≤ 1101)
-    (tap : ∀ program, flags.witness = true ∧ flags.taproot = true → program.length = 32 →
-      Script.witnessProgram? coin.output.scriptPubKey.code.val = some (1, program) →
-        ∃ P input out, CoreTaproot.Supplies p H lib S base encode R.checker P
-          (inputSpend coins i tx') input out)
-    (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
-        (if scriptCheck flags coins i tx' then 1 else 0)
-        (spendStatus (verifyScript flags (inputSpend coins i tx') R.sigCode R.lockCode R.items))
-        v → Served p lib post v) : Served p lib post u :=
-  verifyEvery throws services fixed code spend witness needs at_ entry
-    (fun early _ _ _ _ => at_.items ▸ few early) tap next
+      entry some size (fun _ => throws) (fun _ => throws) next
+  · rw [← at_.lock] at entry
+    exact agree_beforeTaproot_every throws services fixed code spend witness needs at_
+      entry (fun on active => lock ⟨on, active⟩) next
 
 /-- Bitcoin Core on x86-64 accepts every valid spend. -/
 theorem accept_every (throws : Throws p H lib S base)
@@ -126,22 +119,22 @@ theorem accept_every (throws : Throws p H lib S base)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx') flags)
     (witness : Witness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx')) (needs : flags.witness = true → flags.p2sh = true)
+      (inputSpend coins i tx') (RunsZero flags (inputSpend coins i tx') R.sigCode R.lockCode))
+    (needs : flags.witness = true → flags.p2sh = true)
     (at_ : VerifyInput R coins i tx' input coin)
     (entry : VerifyEntry p H S base fs R mine
-      (k + everyRequests R.sigCode R.lockCode R.items) u)
+      (k + everyRequests flags R.sigCode R.lockCode R.items) u)
     (tap : ∀ program, flags.witness = true ∧ flags.taproot = true → program.length = 32 →
       Script.witnessProgram? coin.output.scriptPubKey.code.val = some (1, program) →
+      tx'.inputWitness i ≠ [] →
         ∃ P input out, CoreTaproot.Supplies p H lib S base encode R.checker P
           (inputSpend coins i tx') input out)
     (valid : scriptCheck flags coins i tx' = true)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k 1 0 v → Served p lib post v) :
     Served p lib post u := by
-  have fine := verifyScript_valid at_.ordered at_.selected at_.spent valid
-  refine verifyEvery throws services fixed code spend witness needs at_ entry
-    (fun early => ?_) tap fun v done => next v ?_
-  · rw [at_.sig, at_.lock, at_.items]
-    exact (EarlySpend.valid needs (fun on active => early ⟨on, active⟩) fine).reach
-  · rwa [at_.sig, at_.lock, at_.items, fine, valid, ite_eq_left rfl] at done
+  refine agree_every throws services fixed code spend witness needs at_ entry tap fun v done =>
+    next v ?_
+  rwa [at_.sig, at_.lock, at_.items, verifyScript_valid at_.ordered at_.selected at_.spent valid,
+    valid, ite_eq_left rfl] at done
 
 end BtcLean.Impl.ISA.X86.ScriptHash

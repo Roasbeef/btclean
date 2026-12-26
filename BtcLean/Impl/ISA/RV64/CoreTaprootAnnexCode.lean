@@ -126,7 +126,7 @@ theorem annexWrite (linked : Linked p m) (hold : Regs (C.annexing vec src c row)
     (read : Span p.readable row 16) (even : row.toNat % 8 = 0)
     (away : DisjointRead (C.sp - BitVec.ofNat 64 67696) (67696 + 800) row 16)
     (first : readLE m row 8 = a) (last : readLE m (row + 8#64) 8 = a + word l)
-    (small : l ≤ 32768) :
+    (small : l ≤ 4000000) :
     CheckedArrives p ⟨programEntry + 1120, r, m⟩ fun t =>
       Regs (C.annexing vec src c row) t.regs ∧ t.mem = m ∧
       if l = 0 then t.pc = programEntry + 1140

@@ -100,7 +100,7 @@ theorem frame_parts (keep : Changes ((place, 24) :: spots sp os) m heap)
 
 /-- The function has all parts of an insertion. -/
 theorem middleCode (ses : Session p H lib S base fs) (frame : StackFrame S 4104 112 sp)
-    (inside : Part (vec, 24) S) (le : i ≤ n) (small : n ≤ 1152) (short : len ≤ 520)
+    (inside : Part (vec, 24) S) (le : i ≤ n) (small : n ≤ 4000256) (short : len ≤ 520)
     (user : back.toNat < 2 ^ 47) :
     InsertCode p (Linked p) (middlePlan out vec item guard back g i n len) fs sp vec out item ptr
       guard back g 112 i n len := by
@@ -195,12 +195,13 @@ variable {start m0 : Memory} {old t slot : Word} {E : EvalCall} {mine : List (Wo
 
 /-- A call puts a copy of one of the vectors at place `i` of a full stack. -/
 theorem Loaded.middle (fixed : EvalFixed p H lib S base start fs E)
-    (h : Loaded H S base start E mine (k + 2) u.mem n' old room last out cap rows vs [])
+    (h : Loaded H S base start E mine (k + 1 + units (24 * grown rows.length)) u.mem n' old room
+      last out cap rows vs [])
     (mem : ⟨slot, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520)
     (call : Calling E.sp fs g m0 growEntry back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (dst : u.regs 7 = E.vec)
     (pos : u.regs 6 = out + word (24 * i)) (src : u.regs 2 = E.sp + slot)
-    (full : rows.length = cap) (few : rows.length ≤ 1152) (le : i ≤ rows.length)
+    (full : rows.length = cap) (few : rows.length ≤ 4000256) (le : i ≤ rows.length)
     (next : ∀ v out' cap' a, CallSite E.sp fs g back v →
       Loaded H S base start E mine k v.mem n' old room last out' cap'
         (insertRow rows i ⟨a, bytes.length, bytes⟩) vs [] → Served p lib post v) :

@@ -25,7 +25,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (TapNumbers)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked Spending
 open BtcLean.Impl.ISA.X86.Interpreter (EvalCall Services Throws TimelockArgs
-  tapscriptNeed)
+  tapscriptNeed tapscriptNeed_mono)
 open BtcLean.Impl.ISA.X86.ScriptHash (VerifyCall VerifySpend)
 open BtcLean.Impl.ISA.X86.Witness (ProgramRuns WitnessSpend runs_more runs_taproot)
 open BtcLean.Script (SpendContext verifyWitnessProgram)
@@ -37,6 +37,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {fs table tx cache src : Word} {R : VerifyCall} {rows : List StackRow} {ctx : SpendContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {program : List UInt8} {P : SchnorrPlaces} {input : TxIn} {out : TxOut}
+  {zero : Prop}
 
 /-- The arguments of the timelock opcodes. -/
 theorem _root_.BtcLean.Impl.ISA.X86.ScriptHash.VerifySpend.timelock
@@ -48,23 +49,24 @@ theorem _root_.BtcLean.Impl.ISA.X86.ScriptHash.VerifySpend.timelock
       cursor := 0 }
   exact (h.eval (E := E) rfl rfl rfl).timelock
 
-/-- The storage requests that suffice for a Taproot witness of `count` items. -/
-def requests (count : Nat) : Nat := tapscriptNeed 5 32768 + count
+/-- The storage requests that suffice for a Taproot witness. -/
+def requests (witness : List (List UInt8)) : Nat :=
+  tapscriptNeed 5 (longest witness) + witnessUnits witness
 
 /-- VerifyWitnessProgram has the verdict of the reference rule for every Taproot spend. If the
 reference run of a tapscript stops at a number that is too long, the library needs the C++
 exception runtime. -/
 theorem runs_active (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
-    (spend : WitnessSpend p H S base R table tx cache src rows ctx)
+    (spend : WitnessSpend p H S base R table tx cache src rows ctx zero)
     (tap : Supplies p H lib S base encode R.checker P ctx input out)
     (size : program.length = 32) (on : flags.taproot = true)
     (throws : ¬TapNumbers flags ctx R.items program → Throws p H lib S base) :
     ProgramRuns p H lib S base fs 1 false program R.flags R.checker R.witness
-      (requests R.items.length) (verifyWitnessProgram flags ctx R.items 1 program false) := by
+      (requests R.items) (verifyWitnessProgram flags ctx R.items 1 program false) := by
   have timelock := main.timelock
   rw [spend.items.symm] at throws
-  rw [main.flagsArg, ← tap.same, ← spend.count, ← spend.items]
+  rw [main.flagsArg, ← tap.same, ← spend.items, requests, ← stackUnits_items]
   rw [← tap.same] at timelock
   rcases Nat.lt_or_ge (stripAnnex (rows.map StackRow.bytes)).length 2 with key | key
   · exact fun {_ _ _ _ _} => runs_more (runs_taproot (runs_keySpend services.sha tap.cover
@@ -72,7 +74,8 @@ theorem runs_active (services : Services p H lib S base encode pair)
   · exact fun {_ _ _ _ _} => runs_taproot (runs_tapscript services.sha services.compare tap.cover
       services.faithful tap.spend tap.tools tap.linked spend.input size on key
       fun _ _ _ shape holds _ _ _ _ setting _ flags' checker ready =>
-        fun {_ _ _ _ _ _ _} => tapscriptFrom services tap.cover tap.spend timelock setting flags'
-          checker ready fun bad => throws fun numbers => numbers _ _ _ shape holds bad)
+        fun {_ _ _ _ _ _ _} => CoreTapscript.EvalFrom.raise (tapscriptFrom services tap.cover
+          tap.spend timelock setting flags' checker ready fun bad => throws fun numbers =>
+            numbers _ _ _ shape holds bad) (tapscriptNeed_mono (Spend.leaf_longest shape)))
 
 end BtcLean.Impl.ISA.X86.CoreTaproot

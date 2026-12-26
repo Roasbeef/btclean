@@ -14,15 +14,13 @@ and then Execute, and it sees two nil errors exactly if
 
 **Bitcoin Core agrees with Script on both architectures for every kind of
 spend, Taproot included.** VerifyScript returns the judgment of `scriptCheck`
-and stores the code of the reference error. The premises about the prepared
-transaction hashes are stricter than what Core's own caller guarantees, see
-below.
+and stores the code of the reference error.
 
 | Binary | Theorem | Limits |
 | --- | --- | --- |
 | btcd RV64 | [`EngineCaller.agrees`](../BtcLean/Impl/ISA/RV64/EngineSpendAgrees.lean) | Scripts that parse, have at most 10,000 bytes and are not both empty. The other spends have [their](../BtcLean/Impl/ISA/RV64/EngineRefusesLong.lean) [own](../BtcLean/Impl/ISA/RV64/EngineRefusesParse.lean) [theorems](../BtcLean/Impl/ISA/RV64/EngineResult.lean). |
 | btcd x86-64 | [`EngineCaller.agrees`, `ScriptCaller.agrees`](../BtcLean/Impl/ISA/X86/EngineAgrees.lean) | `ScriptCaller.agrees` covers all pairs of scripts, also the ones that do not parse. A P2WSH script starts with at most 1,000 items on its stack. |
-| Core RV64 | [`agree_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) | WITNESS implies P2SH. At most 2,304 witness items of at most 32,768 bytes each. Before Taproot at most 1,101 items; [`accept_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) covers every valid spend without this bound. |
+| Core RV64 | [`agree_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) | WITNESS implies P2SH. At most 4,000,000 witness items of at most 4,000,000 bytes each, which [every witness in a block](../BtcLean/Impl/ISA/Spend/WitnessWeight.lean) meets. |
 | Core x86-64 | [`agree_every`](../BtcLean/Impl/ISA/X86/EverySpendVerify.lean) | The same. |
 
 Further limits on btcd:
@@ -42,37 +40,34 @@ Further limits on btcd:
 
 Further limits on Core:
 
-* Every spend needs a `PrecomputedTransactionData` with the BIP143 hashes, and
-  a Taproot output needs its BIP341 hashes. Core prepares each part only if
-  some input of the transaction can use it. So the general theorem does not yet
-  apply to a transaction in which every input is P2PKH, or in which every
-  input is Taproot.
+* The caller passes the BIP143 hashes if a version 0 program runs, and the
+  BIP341 hashes for a Taproot output. Both are needed only if the witness of the
+  input is not empty. Core prepares them in these cases.
 * The checker is `TransactionSignatureChecker`. Block validation in bitcoind
   uses the subclass with a signature cache, which is not covered.
 * The local static variables of EvalScript and VerifyScript are initialised.
 * The allocator, the C++ exception runtime, the hash functions and secp256k1
-  are contracts. The allocator can serve about 13 million more requests, also
-  for a small spend.
+  are contracts. The allocator can serve about 403 requests for each byte of
+  the scripts and of the longest witness item, and more for a large witness.
 
 **One concrete state meets all premises for btcd.** This rules out a
 contradiction between them. For RV64 see
 [`every_example`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
 Taproot with witness items of at most 10,000 bytes, and for x86-64
 [`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean).
-For Core on RV64 see
-[`exists_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendLoaded.lean). There is no
-such state yet for `agree_every` on x86-64.
+For Core's `agree_every` see `exists_every` on
+[RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendLoaded.lean) and on
+[x86-64](../BtcLean/Impl/ISA/X86/EverySpendLoaded.lean). Both cover every spend
+with at most 2,304 witness items of at most 32,736 bytes each.
 
 **No person has reviewed these proofs yet.** The pull requests 67 to 70 show as
 merged only because a push to their base branch contained their commits.
 
 ### Next steps
 
-1. On Core, ask for the prepared hashes only if the spend reads them.
-2. On btcd RV64, lift the limit of 1,000 witness items, as on x86-64.
-3. One concrete state for Core's `agree_every` on x86-64.
-4. The checker with the signature cache in Core, and the nil hashes in btcd.
-5. One theorem that states the agreement of all four binaries on the same spend.
+1. On btcd RV64, lift the limit of 1,000 witness items, as on x86-64.
+2. The checker with the signature cache in Core, and the nil hashes in btcd.
+3. One theorem that states the agreement of all four binaries on the same spend.
 
 ## ISA proofs up to December 24, 2026 (UTC)
 

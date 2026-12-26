@@ -23,7 +23,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.Spend (Budgeted Counted)
+open BtcLean.Impl.ISA.Spend (Budgeted Counted longPushes longPushes_short)
 open BtcLean.Script (Context ExecState ScriptError SigVersion SpendContext)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend
@@ -41,9 +41,10 @@ number that is too long only if `long` holds. -/
 theorem evalCall {P : UInt8 → Prop} {cost : UInt8 → Nat} {c : Context}
     (runs : ∀ z op, P op → OpcodeRunIf long p H lib S base u.mem (E.at_ z) c mine (cost op) op)
     (around : EvalAround p H lib S base u.mem cell E table tx cache ctx c encode pair)
-    (entry : EvalEntry p H S base E exec out cap rows mine (j + k) u)
+    (entry : EvalEntry p H S base E exec out cap rows mine
+      (j + k + longPushes E.code.length + wide rows.length) u)
     (tap : E.version = 3#64 → TapEntry u.mem E weight ∧ 0 ≤ weight ∧ weight < 2 ^ 63)
-    (covered : Budgeted P cost k E.code) (few : rows.length ≤ 1100)
+    (covered : Budgeted P cost k E.code) (few : rows.length ≤ 4000000)
     (numbers : Script.eval c.flags c.sigVersion c.checker weight E.code (stackItems rows) =
       .error .invalidNumber → long)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem E mine j
@@ -57,7 +58,7 @@ theorem evalCall {P : UInt8 → Prop} {cost : UInt8 → Nat} {c : Context}
       rw [empty, Script.Interpreter.eval_nil]
     refine evalEmpty fixed entry services empty fun v done => next v out cap rows ?_
     rw [accepts]
-    exact { done with work := done.work.fewer }
+    exact { done with work := done.work.fewer.fewer.fewer }
   have short : (c.sigVersion.isPreTapscript && decide (10000 < E.code.length)) = false := by
     cases old : c.sigVersion.isPreTapscript with
     | false => rfl
@@ -80,14 +81,17 @@ theorem evalCall {P : UInt8 → Prop} {cost : UInt8 → Nat} {c : Context}
         exact (tap is).1.err, at_ ▸ entry.execEven⟩
   have counted : Counted 0 (.initial (stackItems rows) weight) :=
     ⟨Nat.zero_le _, le_rfl, le_rfl, by
-      change (stackItems rows).length + 0 ≤ 1100
+      change (stackItems rows).length + 0 ≤ 4000000
       rw [stackItems_length]
-      exact few⟩
+      exact few, Nat.zero_le _⟩
   refine entry.reaches fixed services empty (weight := weight) (fun is => (tap is).1)
     fun t site h => ?_
   exact (loopRuns covered E 0 _ runs around data rfl (Nat.zero_le _)
     (entry.cursor.trans (by simp [word])) counted (fun is => (tap is).2)
-    (fun bad => numbers (by rw [bad]; rfl)) (ended fixed next)).1 empty t _ site h
+    (fun bad => numbers (by rw [bad]; rfl)) (ended fixed next)).1 empty t _ site
+      (by change Between _ _ _ _ _ _
+            (j + k + longPushes E.code.length + wide (stackItems rows).length) _ _ _
+          rwa [stackItems_length])
 
 /-- Before tapscript the proofs of the opcodes can use the facts about the
 whole call. The script may also have too many bytes. -/
@@ -100,8 +104,8 @@ theorem evalEcdsa {P : UInt8 → Prop} {cost : UInt8 → Nat}
     (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem cell E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
-    (entry : EvalEntry p H S base E exec out cap rows mine (j + k) u)
-    (covered : Budgeted P cost k E.code) (few : rows.length ≤ 1100)
+    (entry : EvalEntry p H S base E exec out cap rows mine (j + (k + wide rows.length)) u)
+    (covered : Budgeted P cost k E.code) (few : rows.length ≤ 4000000)
     (numbers : Script.eval flags version (ctx.signatureChecker none none) weight E.code
       (stackItems rows) = .error .invalidNumber → long)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem E mine j
@@ -119,7 +123,8 @@ theorem evalEcdsa {P : UInt8 → Prop} {cost : UInt8 → Nat}
   have around : EvalAround p H lib S base u.mem cell E table tx cache ctx
       ⟨flags, version, ctx.signatureChecker none none, E.code⟩ encode pair :=
     .of_spend services { caller with small } spend rfl rfl
-  exact evalCall (fun z op mem => runs z op mem old (around.at_ z)) around entry
+  exact evalCall (fun z op mem => runs z op mem old (around.at_ z)) around
+    (by rwa [longPushes_short ((not_lt.mp large).trans (by decide)), Nat.add_zero, Nat.add_assoc])
     (fun is => absurd is spend.notTap) covered few numbers next
 
 /-- Before tapscript a general proof for each opcode is enough. The script
@@ -129,8 +134,8 @@ theorem evalScript {P : UInt8 → Prop} {cost : UInt8 → Nat}
     (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem cell E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
-    (entry : EvalEntry p H S base E exec out cap rows mine (j + k) u)
-    (covered : Budgeted P cost k E.code) (few : rows.length ≤ 1100)
+    (entry : EvalEntry p H S base E exec out cap rows mine (j + (k + wide rows.length)) u)
+    (covered : Budgeted P cost k E.code) (few : rows.length ≤ 4000000)
     (numbers : Script.eval flags version (ctx.signatureChecker none none) weight E.code
       (stackItems rows) ≠ .error .invalidNumber)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem E mine j

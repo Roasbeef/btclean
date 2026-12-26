@@ -16,16 +16,16 @@ import BtcLean.Impl.ISA.RV64.CoreTaprootLoaded
     conditions of `agree_every` can be met together, for every spend that fits
     in the memory.
 
-  Limits: the witness of a spend before Taproot has at most 1101 items. The
-  memory has room for the sizes in `LoadedInput` and `SpentLimits`.
+  Limit: the memory has room for the sizes in `LoadedInput` and `SpentLimits`.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
 
+open BtcLean.Impl.ISA.Core (longest_le)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
 open BtcLean.Impl.ISA.Core.TaprootLoader (SpentLimits)
 open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput rowsOf_bytes)
-open BtcLean.Impl.ISA.Spend (TaprootLock inputSpend)
+open BtcLean.Impl.ISA.Spend (inputSpend longPushes)
 open BtcLean.Secp256k1 (Point)
 open CoreEval (tapscriptNeed)
 open CoreSpend (Data throwLibrary)
@@ -42,12 +42,10 @@ theorem served_every (raise : lib.Covers (throwLibrary H F))
     (cover : lib.Covers (XOnly.library permissions encode)) (faithful : Faithful encode pair)
     (held : Reserved H (tapCaller flags coins i tx input coin).mem)
     (room : H.room (tapCaller flags coins i tx input coin).mem
-      (0 + everyRequests input.scriptSig.code.val coin.output.scriptPubKey.code.val
+      (0 + everyRequests flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)))
     (spent : LoadedInput coins i tx input coin) (outputs : SpentLimits (coins.map Coin.output))
-    (needs : flags.witness = true → flags.p2sh = true)
-    (few : ¬(flags.witness = true ∧ TaprootLock flags coin.output.scriptPubKey.code.val) →
-      (tx.inputWitness i).length ≤ 1101) :
+    (needs : flags.witness = true → flags.p2sh = true) :
     Served permissions lib (Judged flags coins i tx input coin)
       (tapCaller flags coins i tx input coin) := by
   have h := revealedPrepared (ctx := inputSpend coins i tx) (coin := coin)
@@ -64,12 +62,12 @@ theorem served_every (raise : lib.Covers (throwLibrary H F))
     (witnessCode spent.small)
     (suppliedMain spent.small (suppliedSpending (ctx := inputSpend coins i tx) spent.small
       spent.limits spent.valid spent.amount spent.paid h keep held) held)
-    { spend := suppliedSpending (ctx := inputSpend coins i tx) spent.small spent.limits
-        spent.valid spent.amount spent.paid h keep held
+    { spend := fun _ _ => suppliedSpending (ctx := inputSpend coins i tx) spent.small
+        spent.limits spent.valid spent.amount spent.paid h keep held
       input := suppliedInput held h spent.witness
       items := rowsOf_bytes } needs
-    ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (suppliedEntry held room) few
-    (fun _ _ _ _ => ⟨tapPlaces (inputSpend coins i tx), input, coin.output,
+    ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (suppliedEntry held room)
+    (fun _ _ _ _ _ => ⟨tapPlaces (inputSpend coins i tx), input, coin.output,
       { order := functions.order
         cover := cover
         same := rfl
@@ -83,9 +81,7 @@ theorem served_every (raise : lib.Covers (throwLibrary H F))
 with them the call returns the judgment. -/
 theorem exists_every (spent : LoadedInput coins i tx input coin)
     (outputs : SpentLimits (coins.map Coin.output))
-    (needs : flags.witness = true → flags.p2sh = true)
-    (few : ¬(flags.witness = true ∧ TaprootLock flags coin.output.scriptPubKey.code.val) →
-      (tx.inputWitness i).length ≤ 1101) :
+    (needs : flags.witness = true → flags.p2sh = true) :
     ∃ (H : Heap (Data permissions)) (F : Flight H) (lib : Library),
       lib.Covers (throwLibrary H F) ∧ Outside permissions H lib pointBytes pairBytes ∧
       lib.Covers (XOnly.library permissions pointBytes) ∧
@@ -94,8 +90,10 @@ theorem exists_every (spent : LoadedInput coins i tx input coin)
   obtain ⟨H, F, lib, raise, functions, cover, held, room⟩ :=
     outsideTaproot (tapCaller flags coins i tx input coin).mem pointBytes pairBytes
   refine ⟨H, F, lib, raise, functions, cover, served_every raise functions cover faithful_example
-    held (room _ ?_) spent outputs needs few⟩
+    held (room _ ?_) spent outputs needs⟩
   have count := spent.witness.count
+  have most := longest_le spent.witness.each
+  have copies := spent.witness.units
   have small := spent.small
   have short := spent.short
   have last : scriptLength (tx.inputWitness i) ≤ 32736 := by
@@ -103,8 +101,12 @@ theorem exists_every (spent : LoadedInput coins i tx input coin)
     cases found : (tx.inputWitness i).getLast? with
     | none => exact Nat.zero_le _
     | some item => exact spent.witness.each item (List.mem_of_getLast? found)
-  unfold everyRequests earlyRequests legacyRequests programRequests taprootRequests scriptRequests
-    tapscriptNeed CoreWitness.requests
-  omega
+  unfold everyRequests
+  split_ifs
+  · unfold taprootRequests scriptRequests tapscriptNeed longPushes
+    omega
+  · unfold earlyRequests legacyRequests programRequests scriptRequests CoreWitness.requests
+      Core.wide Core.share
+    omega
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.StackUnits
 import BtcLean.Impl.ISA.Core.RowsInput
 import BtcLean.Impl.ISA.X86.FrameRows
 import BtcLean.Impl.ISA.X86.InterpreterDupCopy
@@ -52,8 +53,8 @@ private theorem step (a : Word) (n : Nat) :
 
 /-- The bytes are there. The header is closed and the loop goes on. -/
 private theorem rowClose (fixed : ExecuteFixed p H lib S base fs C) (linked : Linked p base)
-    (more : done.length < rows.length) (few : rows.length ≤ 2304)
-    (small : rows[done.length].bytes.length ≤ 32768)
+    (more : done.length < rows.length) (few : rows.length ≤ 8000512)
+    (small : rows[done.length].bytes.length ≤ 4000000)
     (h : ExecuteCopy H S base start C mine k u.mem new (nextHeader new done).1 rows done
       (scriptBlocks q rows[done.length].bytes.length))
     (site : RowSite C fs (src + word (24 * done.length)) (src + word (24 * rows.length))
@@ -121,7 +122,7 @@ private theorem rowClose (fixed : ExecuteFixed p H lib S base fs C) (linked : Li
 /-- The next header can be written. -/
 private theorem headerWrite (fixed : ExecuteFixed p H lib S base fs C)
     (h : ExecuteCopy H S base start C mine k m new dst rows done extra)
-    (more : done.length < rows.length) (few : rows.length ≤ 2304) :
+    (more : done.length < rows.length) (few : rows.length ≤ 8000512) :
     UserSpan p.writable (nextHeader new done).1 24 :=
   fixed.ses.writable h.state.work (r := nextHeader new done)
     ⟨_, List.mem_cons_of_mem _ (List.mem_append_left _ List.mem_cons_self),
@@ -130,7 +131,8 @@ private theorem headerWrite (fixed : ExecuteFixed p H lib S base fs C)
 /-- One turn of the loop copies the next item. -/
 theorem copyRow (fixed : ExecuteFixed p H lib S base fs C) (linked : Linked p base)
     (input : RowsInput H p.readable S base src rows) (more : done.length < rows.length)
-    (h : ExecuteCopy H S base start C mine (k + 1) u.mem new (nextHeader new done).1 rows done [])
+    (h : ExecuteCopy H S base start C mine (k + units rows[done.length].bytes.length) u.mem new
+      (nextHeader new done).1 rows done [])
     (site : RowSite C fs (src + word (24 * done.length)) (src + word (24 * rows.length))
       (executeEntry + 278) u)
     (next : ∀ v row, v.regs 0 = new + word (24 * (done.length + 1)) →
@@ -138,7 +140,7 @@ theorem copyRow (fixed : ExecuteFixed p H lib S base fs C) (linked : Linked p ba
         (executeEntry + (if done.length + 1 = rows.length then 320 else 278)) v →
       ExecuteCopy H S base start C mine k v.mem new (new + word (24 * (done.length + 1))) rows
         (done ++ [row]) [] → Served p lib post v) : Served p lib post u := by
-  have few := input.few
+  have few : rows.length ≤ 8000512 := input.few.trans (by decide)
   have source := input.now h.state.work more
   have small := source.small
   have write := headerWrite fixed h more few
@@ -181,8 +183,8 @@ theorem copyRow (fixed : ExecuteFixed p H lib S base fs C) (linked : Linked p ba
     obtain ⟨heap, call, keep, count⟩ := rest
     have h1 := h.store fixed copying_clear more few keep (List.forall_mem_singleton.mpr
       (.inl .refl))
-    refine h1.create fixed copying_clear few call dfT (by decide) count (Nat.pos_of_ne_zero none)
-      (small.trans (by decide)) fun v site some h2 => ?_
+    refine h1.createLarge fixed copying_clear few call dfT (by decide) count
+      (Nat.pos_of_ne_zero none) (small.trans (by decide)) fun v site some h2 => ?_
     have source := input.now h2.state.work more
     have write := headerWrite fixed h2 more few
     have code := linked.work fixed.ses h2.state.work
@@ -257,8 +259,8 @@ theorem copyRow (fixed : ExecuteFixed p H lib S base fs C) (linked : Linked p ba
 theorem copyRows (fixed : ExecuteFixed p H lib S base fs C) (linked : Linked p base)
     (input : RowsInput H p.readable S base src rows) (count : done.length + left = rows.length)
     (more : 0 < left)
-    (h : ExecuteCopy H S base start C mine (k + left) u.mem new (nextHeader new done).1 rows done
-      [])
+    (h : ExecuteCopy H S base start C mine (k + rowUnits (rows.drop done.length)) u.mem new
+      (nextHeader new done).1 rows done [])
     (site : RowSite C fs (src + word (24 * done.length)) (src + word (24 * rows.length))
       (executeEntry + 278) u)
     (next : ∀ v copies, v.regs 0 = new + word (24 * rows.length) →
@@ -269,14 +271,16 @@ theorem copyRows (fixed : ExecuteFixed p H lib S base fs C) (linked : Linked p b
   induction left generalizing done u with
   | zero => omega
   | succ left hyp =>
-    refine copyRow fixed linked input (by omega) h site fun v row r0 site h => ?_
+    rw [rowUnits_drop (by omega), ← Nat.add_assoc] at h
+    refine copyRow fixed linked input (by omega) h site fun v row r0 site h1 => ?_
     by_cases last : done.length + 1 = rows.length
     · obtain rfl : left = 0 := by omega
-      simp only [last, ↓reduceIte] at r0 site h
-      exact next v (done ++ [row]) r0 site (by simp [last]) h
+      simp only [last, ↓reduceIte] at r0 site h1
+      exact next v (done ++ [row]) r0 site (by simp [last])
+        ⟨h1.state.fewer, h1.copied, h1.same⟩
     · simp only [last, ↓reduceIte] at site
       have more : (done ++ [row]).length = done.length + 1 := by simp
-      exact hyp (done := done ++ [row]) (by omega) (by omega) (by rw [nextHeader, more]; exact h)
+      exact hyp (done := done ++ [row]) (by omega) (by omega) (by rw [nextHeader, more]; exact h1)
         (by rw [more]; exact site)
 
 end BtcLean.Impl.ISA.X86.Witness

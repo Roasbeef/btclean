@@ -35,7 +35,7 @@ theorem firstFalse_le (size : bits.length = n + 1) :
 
 /-- The position of the first false conditional fits in the low half of a
 register. -/
-theorem closedWord_low (few : bits.length ≤ 32768) :
+theorem closedWord_low (few : bits.length ≤ 4000000) :
     BitVec.zeroExtend 64 (BitVec.truncate 32 (closedWord (.ofList bits))) =
       closedWord (.ofList bits) := by
   rw [closedWord]

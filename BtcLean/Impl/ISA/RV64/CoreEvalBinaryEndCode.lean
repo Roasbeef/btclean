@@ -58,7 +58,7 @@ private theorem own_test :
 theorem binaryCount (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 8000512)
     (ratio : r 20 = third) (code : readLE m (sp + 204#64) 4 = word op) (byte : op < 256)
     (other : op ≠ 0x9d) (alt : readLE m (sp + 336#64) 8 = altLo)
     (altEnd : readLE m (sp + 344#64) 8 = altHi) :
@@ -70,7 +70,7 @@ theorem binaryCount (linked : Linked p m) (room : Room p 65776 1744 0 sp)
   have whole := linked
   refine enterSlice verdictSlice verdictCode 0 linked rfl (by decide) fun code' ex => ?_
   rv_steps 2 code' ex room [top, vecAt, first, last, ratio, code, test,
-    elements out (show count ≤ 100000 by omega)]
+    elements out (show count ≤ 10000000 by omega)]
   refine enterSlice leaveSlice leaveCode 0 whole rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, alt, altEnd]
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, ratio, rfl, rfl⟩
@@ -80,7 +80,7 @@ theorem verifyOne (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000511)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (code : readLE m (sp + 204#64) 4 = 157#64)
     (begin_ : readLE m head 8 = a) (end_ : readLE m (head + 8#64) 8 = a + word 1)
@@ -114,7 +114,7 @@ theorem verifyZero (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000511)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (code : readLE m (sp + 204#64) 4 = 157#64)
     (begin_ : readLE m head 8 = a) (end_ : readLE m (head + 8#64) 8 = a)
@@ -140,7 +140,7 @@ theorem verifyZero (linked : Linked p m) (room : Room p 65776 1744 0 sp)
 theorem verifyBack (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 8000512)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : r 20 = third) :
     CheckedArrives p ⟨evalEntry + 6442, r, m⟩ (Counted r altHi altLo count m) := by
@@ -151,7 +151,7 @@ theorem verifyBack (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : 
   rv_steps 1 code ex room []
   refine enterSlice recountSlice recountCode 0 whole rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, vecAt, first, last, alt, altEnd, ratio,
-    elements out (show count ≤ 100000 by omega)]
+    elements out (show count ≤ 10000000 by omega)]
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, ratio, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.CoreEval

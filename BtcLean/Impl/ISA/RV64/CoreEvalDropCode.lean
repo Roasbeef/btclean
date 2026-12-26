@@ -70,7 +70,7 @@ theorem dropNothing (linked : Linked p m) (room : Room p 65776 1744 0 sp)
 theorem dropFirst (linked : Linked p m) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (writeVec : Span p.writable vec 24) (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000511)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
@@ -100,21 +100,21 @@ theorem dropFirst (linked : Linked p m) (vecAt : r 9 = vec) (read : Span p.reada
 
 /-- The elements that are left are counted. -/
 theorem dropCounted (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
-    (from_ : r 13 = out) (ended : r 15 = out + word (24 * count)) (small : count ≤ 2304)
+    (from_ : r 13 = out) (ended : r 15 = out + word (24 * count)) (small : count ≤ 8000512)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 2682, r, m⟩ (Counted r altHi altLo count m) := by
   have at_ : dropSlice.base + 2796072#64 = thirdAt := by decide
   refine enterSlice dropSlice dropCode 42 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, from_, ended, alt, altEnd, at_, ratio,
-    elements out (show count ≤ 100000 by omega)]
+    elements out (show count ≤ 10000000 by omega)]
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl, rfl⟩
 
 /-- After a release both ends of the stack are read again. -/
 theorem dropBack (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 8000512)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 2678, r, m⟩ (Counted r altHi altLo count m) := by
@@ -123,7 +123,7 @@ theorem dropBack (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 
   have at_ : dropSlice.base + 2796072#64 = thirdAt := by decide
   refine enterSlice dropSlice dropCode 38 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, vecAt, first, last, alt, altEnd, at_, ratio,
-    elements out (show count ≤ 100000 by omega)]
+    elements out (show count ≤ 10000000 by omega)]
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.CoreEval

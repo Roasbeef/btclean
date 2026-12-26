@@ -50,10 +50,10 @@ theorem agree_witnessKeyHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (witness : CoreWitness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx)) (p2sh : flags.p2sh = true) (on : flags.witness = true)
+      (inputSpend coins i tx) True) (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine
-      (k + scriptRequests 124 (24 * 2) n (24 * n)) u)
+      (k + scriptRequests (24 * 5 + witnessUnits (tx.inputWitness i) + 1) (24 * 2) n (24 * n)) u)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionZeroScript program)
     (size : program.length = 20)
@@ -62,25 +62,27 @@ theorem agree_witnessKeyHash (services : Services p H lib S base encode pair)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   rw [← at_.value] at next
+  rw [← at_.items] at entry
   exact verifyNative services fixed code spend p2sh on entry
     (runnable_simple (at_.sig ▸ simple)) (simpleBound (at_.sig ▸ simple) few) few
     (at_.lock.trans pk ▸ witnessProgram_versionZero (by omega) (by omega))
-    (fun _ => CoreWitness.runs_keyHash services spend witness size) next
+    (fun _ => CoreWitness.runs_keyHash services spend witness trivial size) next
 
 /-- Bitcoin Core on RV64 agrees with the Script rule for every P2WSH output
-and every witness of at most 1101 items, if all opcodes of the script with
+and every witness, if all opcodes of the script with
 the committed hash have a proof. -/
 theorem agree_witnessScriptHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (witness : CoreWitness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx)) (p2sh : flags.p2sh = true) (on : flags.witness = true)
+      (inputSpend coins i tx) True) (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine
-      (k + scriptRequests (need + (tx.inputWitness i).length + 2) (24 * 2) n (24 * n)) u)
+      (k + scriptRequests (need + wide (tx.inputWitness i).length +
+        witnessUnits (tx.inputWitness i) + 1) (24 * 2) n (24 * n)) u)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionZeroScript program)
-    (size : program.length = 32) (count : (tx.inputWitness i).length ≤ 1101)
+    (size : program.length = 32)
     (known : CoreWitness.ScriptRuns (Throws p H lib S base) flags (inputSpend coins i tx)
       (tx.inputWitness i) program need)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
@@ -88,11 +90,11 @@ theorem agree_witnessScriptHash (services : Services p H lib S base encode pair)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   rw [← at_.value] at next
-  rw [← at_.items] at entry count known
+  rw [← at_.items] at entry known
   exact verifyNative services fixed code spend p2sh on entry
     (runnable_simple (at_.sig ▸ simple)) (simpleBound (at_.sig ▸ simple) few) few
     (at_.lock.trans pk ▸ witnessProgram_versionZero (by omega) (by omega))
-    (fun _ => CoreWitness.runs_scriptHash services spend witness size count known) next
+    (fun _ => CoreWitness.runs_scriptHash services spend witness trivial size known) next
 
 /-- Bitcoin Core on RV64 agrees with the Script rule for a version 0
 program that has neither 20 nor 32 bytes. -/
@@ -100,7 +102,7 @@ theorem agree_witnessWrongSize (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (witness : CoreWitness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx)) (p2sh : flags.p2sh = true) (on : flags.witness = true)
+      (inputSpend coins i tx) True) (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine
       (k + scriptRequests 1 (24 * 2) n (24 * n)) u)
@@ -124,10 +126,10 @@ theorem agree_witnessPubKey (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (witness : CoreWitness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx)) (p2sh : flags.p2sh = true) (on : flags.witness = true)
+      (inputSpend coins i tx) True) (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine
-      (k + scriptRequests 52 (24 * 2) n (24 * n)) u)
+      (k + scriptRequests (24 * 2 + witnessUnits (tx.inputWitness i) + 1) (24 * 2) n (24 * n)) u)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionZeroScript program)
     (size : program.length = 32) (supplied : tx.inputWitness i = [signature, script])
@@ -137,7 +139,8 @@ theorem agree_witnessPubKey (services : Services p H lib S base encode pair)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
   agree_witnessScriptHash (need := 24 * 2) services fixed code spend witness p2sh on at_
-    (by rwa [supplied]) simple few pk size (by simp [supplied])
+    (by rwa [show wide (tx.inputWitness i).length = 0 by rw [supplied]; exact wide_zero (by simp),
+      Nat.add_zero]) simple few pk size
     (.simple fun code last _ => by
       rw [supplied] at last
       obtain rfl : script = code := Option.some.inj last
@@ -148,10 +151,10 @@ theorem agree_witnessScriptKeyHash (services : Services p H lib S base encode pa
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (witness : CoreWitness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx)) (p2sh : flags.p2sh = true) (on : flags.witness = true)
+      (inputSpend coins i tx) True) (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine
-      (k + scriptRequests 125 (24 * 2) n (24 * n)) u)
+      (k + scriptRequests (24 * 5 + witnessUnits (tx.inputWitness i) + 1) (24 * 2) n (24 * n)) u)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionZeroScript program)
     (size : program.length = 32) (width : inner.length = 20)
@@ -161,7 +164,8 @@ theorem agree_witnessScriptKeyHash (services : Services p H lib S base encode pa
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
   agree_witnessScriptHash (need := 24 * 5) services fixed code spend witness p2sh on at_
-    (by rwa [supplied]) simple few pk size (by simp [supplied])
+    (by rwa [show wide (tx.inputWitness i).length = 0 by rw [supplied]; exact wide_zero (by simp),
+      Nat.add_zero]) simple few pk size
     (.simple fun code last _ => by
       rw [supplied] at last
       obtain rfl : payToPubKeyHashScript inner = code := Option.some.inj last

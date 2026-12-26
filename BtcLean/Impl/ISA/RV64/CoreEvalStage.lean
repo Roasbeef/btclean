@@ -93,6 +93,12 @@ theorem Stage.fewer (h : Stage H S base start E mine (k + j) m n old room last o
     Stage H S base start E mine k m n old room last out cap rows temp :=
   { h with work := h.work.fewer }
 
+/-- The same for any smaller number. -/
+theorem Stage.less {i : Nat} (h : Stage H S base start E mine i m n old room last out cap rows temp)
+    (le : k ≤ i) : Stage H S base start E mine k m n old room last out cap rows temp := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le le
+  exact h.fewer
+
 /-- The slots of the state are part of the shared stack. -/
 theorem stageSlots_fit : ∀ o ∈ stageSlots, (o.1 + 65776#64).toNat + o.2 ≤ 67520 := by
   decide

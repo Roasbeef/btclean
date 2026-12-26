@@ -132,7 +132,7 @@ private theorem scriptStatus (world : ProgramSetting p H lib S base start C)
 
 /-- The size field of the script as the frame has it. -/
 theorem fieldAt (script : HeapScript m (C.sp + 152#64) data cap bytes)
-    (small : bytes.length ≤ 32768) :
+    (small : bytes.length ≤ 4000000) :
     readLE m (C.sp + 180#64) 4 = word (sizeField cap bytes.length) ∧
       sizeField cap bytes.length < 2 ^ 31 := by
   constructor
@@ -190,7 +190,7 @@ theorem programRelease (world : ProgramSetting p H lib S base start C)
 theorem programReturn (world : ProgramSetting p H lib S base start C)
     (pc : u.pc = programEntry + 838) (hold : Regs C.live u.regs)
     (result : u.regs 10 = value)
-    (script : HeapScript u.mem (C.sp + 152#64) data cap bytes) (small : bytes.length ≤ 32768)
+    (script : HeapScript u.mem (C.sp + 152#64) data cap bytes) (small : bytes.length ≤ 4000000)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.cells
       (scriptBlocks data cap))
     (code : readLE u.mem C.err 4 = status)

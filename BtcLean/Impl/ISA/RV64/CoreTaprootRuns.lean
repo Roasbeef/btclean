@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreTapscriptLoop
+import BtcLean.Impl.ISA.Spend.LongestLeaf
 import BtcLean.Impl.ISA.Spend.TapNumbers
 
 /-!
@@ -21,7 +22,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreTaproot
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Impl.ISA.Spend (TapNumbers Tapscript tapEval)
+open BtcLean.Impl.ISA.Spend (TapNumbers Tapscript leaf_longest tapEval)
 open BtcLean.Impl.ISA.X86.Eval.Consensus (argument)
 open BtcLean.Script (SpendContext SpendError verifyWitnessProgram witnessSerializedSize)
 open BtcLean.Script.Taproot (annex? stripAnnex)
@@ -62,10 +63,12 @@ theorem leafRuns_every (services : Services p H lib S base encode pair)
     (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
     (timelock : TimelockArgs p H S base P.this table tx ctx)
     (throws : ¬TapNumbers flags ctx (rows.map StackRow.bytes) program → Throws p H lib S base) :
-    LeafRuns p H lib S base cell P.this flags ctx rows program (tapscriptNeed 402 32768) :=
+    LeafRuns p H lib S base cell P.this flags ctx rows program
+      (tapscriptNeed 402 (longest (rows.map StackRow.bytes))) :=
   fun _ _ _ shape holds _ _ _ _ setting _ _ flags' checker ready =>
-    tapscriptFrom services cover spend timelock setting flags' checker ready
-      fun bad => throws fun numbers => numbers _ _ _ shape holds bad
+    EvalFrom.raise (tapscriptFrom services cover spend timelock setting flags' checker ready
+      fun bad => throws fun numbers => numbers _ _ _ shape holds bad)
+        (tapscriptNeed_mono (leaf_longest shape))
 
 /-- The general script loop runs every tapscript that the witness reveals, if
 the reference run of none of them stops at a number that is too long. -/
@@ -73,7 +76,8 @@ theorem leafRuns_loop (services : Services p H lib S base encode pair)
     (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
     (timelock : TimelockArgs p H S base P.this table tx ctx)
     (numbers : TapNumbers flags ctx (rows.map StackRow.bytes) program) :
-    LeafRuns p H lib S base cell P.this flags ctx rows program (tapscriptNeed 402 32768) :=
+    LeafRuns p H lib S base cell P.this flags ctx rows program
+      (tapscriptNeed 402 (longest (rows.map StackRow.bytes))) :=
   leafRuns_every services cover spend timelock fun bad => absurd numbers bad
 
 /-- A result with fewer requests is one with more. -/
@@ -94,7 +98,7 @@ theorem runs_taproot (sha : lib.Covers (CoreSha.library p))
     (tools : Committing p H S base) (tap : TapLinked p H S base)
     (items : WitnessInput p H S base vec src rows) (size : program.length = 32)
     (leaf : LeafRuns p H lib S base cell P.this flags ctx rows program cost) :
-    Runs p H lib S base cell program (argument flags) P.this vec (cost + rows.length)
+    Runs p H lib S base cell program (argument flags) P.this vec (cost + stackUnits rows)
       (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) := by
   cases on : flags.taproot with
   | false => exact Runs.more (runs_withoutFlag sha items size on) (Nat.zero_le _)

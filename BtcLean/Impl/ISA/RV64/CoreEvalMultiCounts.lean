@@ -20,7 +20,7 @@ open CoreSpend
 variable {n k : Nat}
 
 /-- The exact division by 24. -/
-theorem quotient (small : n ≤ 100000) : (word (24 * n)).sshiftRight 3 * third = word n := by
+theorem quotient (small : n ≤ 10000000) : (word (24 * n)).sshiftRight 3 * third = word n := by
   have := elements 0 (count := n) small
   rwa [show (0 : Word) + (word (24 * n) + -0) = word (24 * n) by simp] at this
 

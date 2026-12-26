@@ -83,7 +83,7 @@ theorem separatorTest (linked : Linked p m) (room : Room p 65776 1744 0 sp)
 theorem separatorSkipped (linked : Linked p m)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 8000512)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 806, r, m⟩ (fun t =>
       t.pc = evalEntry + 484 ∧ (∀ j ∈ evalKept, t.regs j = r j) ∧ t.regs 25 = r 25 ∧
@@ -96,7 +96,7 @@ theorem separatorSkipped (linked : Linked p m)
   have r0 := first_access read even 8 (by decide) (by decide)
   have at_ : Piece.loop.base + 2798476#64 = thirdAt := by decide
   rv_steps 1 linked ex linked [vecAt, first, last, at_, ratio,
-    elements out (show count ≤ 100000 by omega)] 248
+    elements out (show count ≤ 10000000 by omega)] 248
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The entry of the jump table loads the two pointers first. -/
@@ -114,7 +114,7 @@ opcode. -/
 theorem separatorStore (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 8000512)
     (cursor : readLE m (sp + 208#64) 8 = cur) (execAt : readLE m (sp + 80#64) 8 = exec)
     (index : r 23 = word i) (write : DataAccess p.writable (exec + 36#64) 4)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
@@ -127,7 +127,7 @@ theorem separatorStore (linked : Linked p m) (room : Room p 65776 1744 0 sp)
   have r0 := first_access read even 8 (by decide) (by decide)
   have at_ : storeSlice.base + 2793524#64 = thirdAt := by decide
   rv_steps 3 code ex room [top, vecAt, first, last, cursor, execAt, index, at_, ratio,
-    elements out (show count ≤ 100000 by omega)]
+    elements out (show count ≤ 10000000 by omega)]
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.CoreEval

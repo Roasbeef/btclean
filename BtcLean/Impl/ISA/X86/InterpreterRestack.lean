@@ -31,7 +31,7 @@ structure RowHeld (m : Memory) (row : StackRow) : Prop where
   /-- The contents fit in the block. -/
   fits : row.bytes.length ≤ row.cap
   /-- The block is not larger than one request. -/
-  small : row.cap ≤ 32768
+  small : row.cap ≤ 4000000
   /-- Only an element without a block has a null pointer. -/
   null : row.cap = 0 ↔ row.ptr = 0
   /-- The contents. -/

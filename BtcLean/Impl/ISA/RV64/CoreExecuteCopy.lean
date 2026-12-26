@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.StackUnits
 import BtcLean.Impl.ISA.HeapPoke
 import BtcLean.Impl.ISA.RV64.CoreEvalPopped
 import BtcLean.Impl.ISA.RV64.CoreExecuteRowCode
@@ -67,7 +68,7 @@ theorem nextRow (a : Word) (n : Nat) :
 /-- The next header can be written. -/
 private theorem headerWrite (fixed : ExecuteFixed p H lib S base C)
     (h : ExecuteCopy H S base start C mine k m new rows done extra)
-    (more : done.length < rows.length) (few : rows.length ≤ 2304) :
+    (more : done.length < rows.length) (few : rows.length ≤ 8000512) :
     Span p.writable (nextHeader new done).1 24 :=
   fixed.ses.writable h.state.work (r := nextHeader new done)
     ⟨_, List.mem_cons_of_mem _ (List.mem_append_left _ List.mem_cons_self),
@@ -75,8 +76,8 @@ private theorem headerWrite (fixed : ExecuteFixed p H lib S base C)
 
 /-- The bytes are there. The header is closed and the loop goes on. -/
 private theorem rowClose (fixed : ExecuteFixed p H lib S base C) (linked : Linked p base)
-    (more : done.length < rows.length) (few : rows.length ≤ 2304)
-    (small : rows[done.length].bytes.length ≤ 32768) (newEven : new.toNat % 8 = 0)
+    (more : done.length < rows.length) (few : rows.length ≤ 8000512)
+    (small : rows[done.length].bytes.length ≤ 4000000) (newEven : new.toNat % 8 = 0)
     (h : ExecuteCopy H S base start C mine k u.mem new rows done
       (scriptBlocks q rows[done.length].bytes.length)) {at_ : Nat}
     (site : VerifySite (C.turn src new rows.length done.length) (executeEntry + BitVec.ofNat 64 at_)
@@ -133,13 +134,14 @@ private theorem rowClose (fixed : ExecuteFixed p H lib S base C) (linked : Linke
 theorem copyRow (fixed : ExecuteFixed p H lib S base C) (linked : Linked p base)
     (input : RowsInput H p.readable S base src rows) (newEven : new.toNat % 8 = 0)
     (more : done.length < rows.length)
-    (h : ExecuteCopy H S base start C mine (k + 1) u.mem new rows done [])
+    (h : ExecuteCopy H S base start C mine (k + units rows[done.length].bytes.length) u.mem new
+      rows done [])
     (site : VerifySite (C.turn src new rows.length done.length) (executeEntry + 180) u)
     (next : ∀ v row, VerifySite (C.turn src new rows.length (done.length + 1))
         (executeEntry + (if done.length + 1 = rows.length then 222 else 180)) v →
       ExecuteCopy H S base start C mine k v.mem new rows (done ++ [row]) [] →
       Served p lib post v) : Served p lib post u := by
-  have few := input.few
+  have few := input.few.trans (show 4000000 ≤ 8000512 by decide)
   have source := input.now h.state.work more
   have small := source.small
   have write := headerWrite fixed h more few
@@ -168,9 +170,9 @@ theorem copyRow (fixed : ExecuteFixed p H lib S base C) (linked : Linked p base)
     obtain ⟨pcT, link, count⟩ := rest
     have h1 := h.store fixed opened_clear more few keep (List.forall_mem_singleton.mpr
       (.inl .refl))
-    refine h1.create fixed opened_clear few ⟨pcT, rfl, link, (copyingRegs regs).1, fun _ _ => rfl⟩
-      (by decide) count (Nat.pos_of_ne_zero none) (small.trans (by decide)) fun v site some _ h2 =>
-        ?_
+    refine h1.createLarge fixed opened_clear few ⟨pcT, rfl, link, (copyingRegs regs).1,
+      fun _ _ => rfl⟩ (by decide) count (Nat.pos_of_ne_zero none) (small.trans (by decide))
+      fun v site some _ h2 => ?_
     have source := input.now h2.state.work more
     have write := headerWrite fixed h2 more few
     have code := linked.work fixed.ses h2.state.work
@@ -222,7 +224,8 @@ theorem copyRow (fixed : ExecuteFixed p H lib S base C) (linked : Linked p base)
 theorem copyRows (fixed : ExecuteFixed p H lib S base C) (linked : Linked p base)
     (input : RowsInput H p.readable S base src rows) (newEven : new.toNat % 8 = 0)
     (count : done.length + left = rows.length) (more : 0 < left)
-    (h : ExecuteCopy H S base start C mine (k + left) u.mem new rows done [])
+    (h : ExecuteCopy H S base start C mine (k + rowUnits (rows.drop done.length)) u.mem new rows
+      done [])
     (site : VerifySite (C.turn src new rows.length done.length) (executeEntry + 180) u)
     (next : ∀ v copies, VerifySite (C.turn src new rows.length rows.length) (executeEntry + 222) v →
       copies.length = rows.length → ExecuteCopy H S base start C mine k v.mem new rows copies [] →
@@ -230,13 +233,15 @@ theorem copyRows (fixed : ExecuteFixed p H lib S base C) (linked : Linked p base
   induction left generalizing done u with
   | zero => omega
   | succ left hyp =>
-    refine copyRow fixed linked input newEven (by omega) h site fun v row site h => ?_
+    rw [rowUnits_drop (by omega), ← Nat.add_assoc] at h
+    refine copyRow fixed linked input newEven (by omega) h site fun v row site h1 => ?_
     by_cases last : done.length + 1 = rows.length
     · obtain rfl : left = 0 := by omega
       simp only [last, ↓reduceIte] at site
-      exact next v (done ++ [row]) site (by simp [last]) h
+      exact next v (done ++ [row]) site (by simp [last]) ⟨h1.state.fewer, h1.copied, h1.same⟩
     · simp only [last, ↓reduceIte] at site
       have more : (done ++ [row]).length = done.length + 1 := by simp
-      exact hyp (done := done ++ [row]) (by omega) (by omega) h (by rw [more]; exact site)
+      exact hyp (done := done ++ [row]) (by omega) (by omega) (by rwa [more])
+        (by rw [more]; exact site)
 
 end BtcLean.Impl.ISA.RV64.CoreWitness

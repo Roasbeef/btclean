@@ -78,7 +78,7 @@ outer block of the copy is requested. -/
 theorem firstPassed (linked : Linked p m) (room : Room p 68496 720 0 R.sp)
     (hold : Regs R.main r) (value : r 10 = 1) (on : R.flags &&& 1#64 = 1)
     (first : readLE m (R.sp + 56#64) 8 = out)
-    (last : readLE m (R.sp + 64#64) 8 = out + word (24 * n)) (small : n ≤ 2304) :
+    (last : readLE m (R.sp + 64#64) 8 = out + word (24 * n)) (small : n ≤ 8000512) :
     CheckedArrives p ⟨verifyEntry + 224, r, m⟩ fun t =>
       Regs (R.main ++ [(22, out), (27, out + word (24 * n))]) t.regs ∧
       Changes (spots R.sp [(0#64, 16)]) m t.mem ∧

@@ -21,14 +21,14 @@ open Witness (Linked programEntry)
 set_option maxRecDepth 65536
 
 private def copyRaw := isa_region coreAMD64VerifyWitnessProgram 2282 164
-private def moveRaw := isa_region coreAMD64VerifyWitnessProgram 2446 92
+private def moveRaw := isa_region coreAMD64VerifyWitnessProgram 2446 113
 private def weightRaw := isa_region coreAMD64VerifyWitnessProgram 2559 92
 private def callRaw := isa_region coreAMD64VerifyWitnessProgram 2651 109
 
 /-- The copy of the script. -/
 def copyCode := copyRaw.val
 
-/-- The move of the copy to its object, and the test of the item count. -/
+/-- The move of the copy to its object, and the size of the item count. -/
 def moveCode := moveRaw.val
 
 /-- The loop over the witness items. -/
@@ -41,7 +41,7 @@ def callCode := callRaw.val
 inductive RunPiece where
   /-- The copy of the script. -/
   | copy
-  /-- The move of the copy to its object, and the test of the item count. -/
+  /-- The move of the copy to its object, and the size of the item count. -/
   | move
   /-- The loop over the witness items. -/
   | weight

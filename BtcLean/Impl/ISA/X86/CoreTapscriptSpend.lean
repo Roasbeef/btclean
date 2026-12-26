@@ -80,7 +80,7 @@ theorem runs_tapscript (sha : lib.Covers (CoreSha.library p))
           (C.execute v.regs (programEntry + 2718) data row.bytes 3) (stackItems (rows.take n))
           cost (tapEval flags ctx (rows.map StackRow.bytes) row.bytes (stackItems (rows.take n)))) :
     Runs p H lib S base fs program (Eval.Consensus.argument flags) P.this vec
-      (cost + rows.length)
+      (cost + stackUnits rows)
       (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) := by
   intro C mine k u post hash flags' checker setting entry next
   subst hash
@@ -90,13 +90,11 @@ theorem runs_tapscript (sha : lib.Covers (CoreSha.library p))
   refine scriptSpend sha order cover rep setting spend tools size input'.items flags' two site kind
     h (fun v done => next v { done with work := done.work.fewer })
     fun n row last shape scriptAt controlAt holds v leafAt => ?_
-  obtain ⟨lt, -⟩ := List.getElem?_eq_some_iff.mp controlAt
-  rw [show k + (cost + rows.length) = k + (rows.length - (n + 2)) + cost + n + 1 + 1 by omega]
-    at leafAt
-  refine tapscriptRun setting tap (by rw [flags']; exact successBit) input' scriptAt leafAt
+  refine tapscriptRun setting tap (by rw [flags']; exact successBit) input' scriptAt
+    (leafAt.room scriptAt)
     (fun v data ready => leaf n row last shape holds C _ v data setting rfl flags' checker ready)
     fun w done => next w ?_
   rw [tapscript_eq shape holds]
-  exact { done with work := done.work.fewer }
+  exact done
 
 end BtcLean.Impl.ISA.X86.CoreTaproot
