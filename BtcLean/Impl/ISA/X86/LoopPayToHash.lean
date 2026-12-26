@@ -19,7 +19,8 @@ open BtcLean.Script.Interpreter (run)
 set_option maxRecDepth 65536
 
 variable {j : Job} {lib : Library} {w : Turn} {link : Word} {s : State}
-  {d e k fee c spare : Nat} {S : Scripts} {F : (Word → Prop) → Memory → Prop}
+  {d e k fee c spare : Nat} {S : Scripts} {F : Word → (Word → Prop) → Memory → Prop}
+  {ex : List (Word × Nat)}
   {Good : List (List UInt8) → Prop} {Rule : List UInt8 → List (List UInt8) → Prop}
 
 /-- An output script for P2SH has 23 bytes. -/
@@ -28,14 +29,14 @@ theorem RedeemNeeds.size (N : RedeemNeeds j lib d e k fee c S) : (S 1).1.length 
   rw [eq, List.length_cons, List.length_cons, length]
 
 /-- From the input script the engine follows the rule for a P2SH input. -/
-theorem input_over (N : RedeemNeeds j lib d e k fee c S) (E : Ending j lib S spare F Good Rule)
+theorem input_over (N : RedeemNeeds j lib d e k fee c S) (E : Ending j lib S ex spare F Good Rule)
     (top : 64 ≤ w.a.top) (canonical : link.toNat < 2 ^ 47)
     (rich : 543 * j.fee + spare + j.H.charge 96 + 4 * j.H.charge 24 + c ≤ w.spare)
-    (lt : w.pos < (S 0).1.length) (h : Round (j.script S 0) w link s) (facts : F w.I s.mem)
+    (lt : w.pos < (S 0).1.length) (h : Round (j.script S 0) w link s) (facts : F w.g w.I s.mem)
     (leaves : ∀ stack, stackOf (run { j.ctx with script := (S 0).1 } ((S 0).1.drop w.pos) w.st) =
       .ok stack → Good stack)
     (limit : readLE s.mem (j.pl.vm + 144) 8 = 2) :
-    Served j.p lib (Over (j.script S 0) w link [] (RedeemedBy Rule j.ctx (S 1).1 (stackOf
+    Served j.p lib (Over (j.script S 0) w link ex (RedeemedBy Rule j.ctx (S 1).1 (stackOf
       (run { j.ctx with script := (S 0).1 } ((S 0).1.drop w.pos) w.st))) s.mem) s := by
   have T := N.turn.script 0
   have size := N.size
@@ -63,7 +64,7 @@ theorem input_over (N : RedeemNeeds j lib d e k fee c S) (E : Ending j lib S spa
   have hash : HashNeeds (j.script S 0) lib e fee := ⟨N.hash.image, N.hash.calls, N.hash.deep⟩
   refine (saves T hash ready1 top closed rfl
     (show 1 < j.pl.count by rw [N.two]; decide) (List.length_pos_iff.mp (by omega))
-    (N.mark _ _ ready1.extra) ((E.quiet _ _ facts1).imp_right And.left)
+    (N.mark _ _ ready1.extra) ((E.quiet _ _ _ facts1).imp_right And.left)
     (spare := 520 * j.fee + spare + j.H.charge 96 + 3 * j.H.charge 24) (by
       rw [sameS, size]
       change 23 * j.fee + (520 * j.fee + spare + j.H.charge 96 + 3 * j.H.charge 24) +

@@ -38,15 +38,16 @@ variable {j : Job} {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {fl
 /-- The redeem script leaves the program, and the program decides. -/
 theorem later_ends (N : RedeemNeeds j lib d e k fee c S)
     (Q : ∀ table text cap script,
-      ProgramNeeds (j.relist table 3 2 text cap script) lib d k fees h pays turn pay copy)
+      ExitNeeds (j.relist table 3 2 text cap script) lib d fees h pays turn pay copy)
     (found : witnessProgram? redeem = some (n, program))
     (U : Unstarted j.ctx.flags n program true) :
-    Ending j lib S (laterBudget j.H) (LaterInput j.p j.pl.vm i prog program n wit count room)
+    Ending j lib S [] (laterBudget j.H)
+      (fun _ => LaterInput j.p j.pl.vm i prog program n wit count room)
       (fun stack => stack = [redeem])
       (fun x _ => x = redeem ∧ castToBool program = true) where
-  steady fits _ _ _ _ facts same last := facts.steady fits same fun x hit =>
+  steady fits _ _ _ _ _ facts same last := facts.steady fits same fun x hit =>
     last x (Part.head (a := j.pl.vm + 384) (k := 32) (n := 48) (by decide) _ hit)
-  quiet _ _ _ := .inr ⟨scriptHash_bare N.lock, fun stack eq x mem => by
+  quiet _ _ _ _ := .inr ⟨scriptHash_bare N.lock, fun stack eq x mem => by
     rw [eq] at mem
     exact List.mem_singleton.mp mem ▸ later_bare found U.1⟩
   parses _ _ h := h.1 ▸ later_parses found U.1
@@ -78,7 +79,7 @@ theorem later_ends (N : RedeemNeeds j lib d e k fee c S)
         rw [same]
         exact later_leaves found U.1) round (List.length_pos_iff.mpr filled) top
       (.inr ⟨rfl, rfl, rfl⟩) N.mark canonical le_rfl).mono
-      fun u L => Over.redeemed (j := j.script S 1) (stack := []) ⟨L.run, L.verdict.trans
+      fun u L => Over.redeemed (j := j.script S 1) (ex := []) (stack := []) ⟨L.run, L.verdict.trans
         ⟨fun yes => ⟨same, yes⟩, fun yes => yes.2⟩, L.spent.imp fun _ spent =>
           spent.wider (fun _ mem => List.mem_append_right _ mem) le_rfl⟩ more.free spent
 
@@ -89,8 +90,8 @@ def laterNestedBudget (H : GoHeap) (F c : Nat) : Nat :=
 /-- btcd's Execute agrees with the Script rule on every spend of a witness program of a later
 version inside P2SH. The witness is arbitrary. -/
 theorem execute_later_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
-    (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (two : pl.count = 2) (tap : pl.tap = 0) (P : ProgramPrices p H flags ctx pl S base need f 1)
+    (two : pl.count = 2) (tap : pl.tap = 0)
+    (P : ProgramPrices p H flags ctx pl S base need f 1 False)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) (push : (S 0).1 = pushEncoding redeem)
     (lock : isPayToScriptHash (S 1).1 = true) (found : witnessProgram? redeem = some (n, program))
@@ -99,12 +100,13 @@ theorem execute_later_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls
     (rich : laterNestedBudget H F c ≤ w.spare)
     (A : LaterInput p pl.vm i prog program n wit count room w.I s.mem)
     (full : readLE s.mem (pl.vm + 144) 8 = 2)
-    (h : Called ((programJob p H flags ctx pl S F (need + 248) 1).script S 0) w link s)
+    (h : Called ((programJob p H flags ctx pl S F (need + 248) 1 False).script S 0) w link s)
     (witness : List (List UInt8)) :
-    Served p lib (Returned (programJob p H flags ctx pl S F (need + 248) 1) w link
+    Served p lib (Returned (programJob p H flags ctx pl S F (need + 248) 1 False) w link
       (verifyScript flags ctx (S 0).1 (S 1).1 witness = .ok ()) s) s := by
   have U : Unstarted flags n program true := ⟨later, fun _ _ => nofun⟩
-  have facts : ProgramInputs p ctx pl S w.I s.mem 1 := h.ready.extra
+  have facts : ProgramInputs p ctx pl S w.I s.mem 1 False :=
+    ProgramInputs.whole h.ready.extra
   have user := facts.image.user
   have lined : pl.table.toNat % 8 = 0 := (facts.inputs.entry 0 (by omega)).lined
   have short : redeem.length ≤ 42 := (Spend.witnessProgram_shape found).1
@@ -123,16 +125,16 @@ theorem execute_later_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls
     · rw [push]
       exact Spend.parses_of_isPushOnly (push_only small)
     · exact Spend.parses_of_scriptHash lock
-  have N := redeem_needs (extra := (programJob p H flags ctx pl S F (need + 248) 1).extra)
-    (steady := (programJob p H flags ctx pl S F (need + 248) 1).steady)
-    (fun _ _ h => ⟨h.inputs, h.image⟩) r calls.scripts user two tap lined
+  have N := redeem_needs (extra := (programJob p H flags ctx pl S F (need + 248) 1 False).extra)
+    (steady := (programJob p H flags ctx pl S F (need + 248) 1 False).steady)
+    (fun _ _ h => ⟨h.whole.inputs, h.whole.image⟩) r calls.scripts user two tap lined
     (fun pl' script => P .base pl' script nofun) more copy parsed size lock
   have E := later_ends (i := i) (room := room) (prog := prog) (wit := wit) (count := count) N
-    (fun _ _ _ _ => program_needs r calls wires sums user P more copy rfl (.inr ⟨rfl, rfl, rfl⟩))
+    (fun _ _ _ _ => exit_needs r calls P more copy rfl (.inr ⟨rfl, rfl, rfl⟩))
     found U
   rw [← start] at h
-  refine (execute_redeemed (j := programJob p H flags ctx pl S F (need + 248) 1) N E
-    (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) fresh top ?_ h A
+  refine (execute_redeemed (j := programJob p H flags ctx pl S F (need + 248) 1 False) N E .none
+    (fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts])) fresh top ?_ h A
     (fun stack eq => ?_) full).mono
     fun t done => ⟨done.run, done.verdict.trans ?_, done.spent⟩
   · exact rich
@@ -146,9 +148,8 @@ theorem execute_later_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls
 spends the coin `coin`. The witness is arbitrary. -/
 theorem execute_later_nested_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : TxIn}
     {coin : Coin} (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
-    (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
     (two : pl.count = 2) (tap : pl.tap = 0)
-    (P : ProgramPrices p H flags ⟨coins.map Coin.output, k, tx⟩ pl S base need f 1)
+    (P : ProgramPrices p H flags ⟨coins.map Coin.output, k, tx⟩ pl S base need f 1 False)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -163,11 +164,11 @@ theorem execute_later_nested_accepts {coins : List Coin} {tx : Tx} {k : Nat} {in
     (A : LaterInput p pl.vm i prog program n wit count room w.I s.mem)
     (full : readLE s.mem (pl.vm + 144) 8 = 2)
     (h : Called ((programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
-      (need + 248) 1).script S 0) w link s) :
+      (need + 248) 1 False).script S 0) w link s) :
     Served p lib (Returned (programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
-      (need + 248) 1) w link (scriptCheck flags coins k tx = true) s) s := by
+      (need + 248) 1 False) w link (scriptCheck flags coins k tx = true) s) s := by
   rw [propext (scriptCheck_iff ordered selected spent left right)]
-  exact execute_later_nested_spend r calls wires sums two tap P more copy push lock found later p2sh
+  exact execute_later_nested_spend r calls two tap P more copy push lock found later p2sh
     active fresh top rich A full h (tx.inputWitness k)
 
 end BtcLean.Impl.ISA.X86.Loop

@@ -42,14 +42,14 @@ theorem leaf_steps (r : Runtime p lib H f) (user : Canonical p) (zero : ¬p.read
       F (need + 248)).script S 1) obj ctx witness most new text size script) lib f.stack :=
   tap_steps (j := leafJob ((leafRun p lib H f.stack call extra most flags ctx (annex? witness) pl S
       base need).script S 1) obj ctx witness most new text size script)
-    (fun _ _ h => h.1.inputs.image) (fun _ _ h => h.1.inputs.spend) r user P {
+    (fun _ _ h => h.1.whole.inputs.image) (fun _ _ h => h.1.whole.inputs.spend) r user P {
       tap := rfl
       checker := rfl
-      image := fun _ _ h => h.1.inputs.image.signing
-      add := fun _ _ h => h.1.add
-      pop := fun _ _ h => h.1.inputs.image.pop r
-      push := fun _ _ h => h.1.inputs.image.push r
-      tools := fun _ _ h => h.1.tools
+      image := fun _ _ h => h.1.whole.inputs.image.signing
+      add := fun _ _ h => h.1.whole.add
+      pop := fun _ _ h => h.1.whole.inputs.image.pop r
+      push := fun _ _ h => h.1.whole.inputs.image.push r
+      tools := fun _ _ h => h.1.whole.tools
       signs := fun _ _ h => h.2.2
       makes := (r.signing (fun _ => False) fun _ => 0).makes
       deep := by
@@ -66,13 +66,13 @@ theorem leaf_needs (r : Runtime p lib H f) (grows : PayToHash.Grows p lib H f.st
     LeafNeeds ((leafRun p lib H f.stack call extra most flags ctx annex pl S F
       (need + 248)).script S 1) lib f.stack f.stack (8 + f.stack) f.stack call f.hash most
       extra where
-  code _ _ h := h.code
-  build _ _ h := h.tools.build
-  tree _ _ h := h.tree
-  leaf _ _ h := h.leaf
-  image _ _ h := h.toTapInputs.image
-  error _ _ h := h.inputs.image.error r
-  stack _ _ h := h.inputs.image.stack r
+  code _ _ h := h.whole.code
+  build _ _ h := h.whole.tools.build
+  tree _ _ h := h.whole.tree
+  leaf _ _ h := h.whole.leaf
+  image _ _ h := h.whole.toTapInputs.image
+  error _ _ h := h.whole.inputs.image.error r
+  stack _ _ h := h.whole.inputs.image.stack r
   calls := {
     makes := (r.signing (fun _ => False) fun _ => 0).makes
     slices := (r.signing (fun _ => False) fun _ => 0).slices

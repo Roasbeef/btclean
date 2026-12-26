@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.EngineArguments
+import BtcLean.Impl.ISA.X86.EngineProgramGiven
 import BtcLean.Impl.ISA.X86.LeafEngineSupplies
 import BtcLean.Impl.ISA.X86.LeafExecute
 import BtcLean.Impl.ISA.X86.SignReturned
@@ -77,6 +77,9 @@ theorem LeafSupplies.spends
       (Script.Sighash.serializeScriptCode script).length + 1 ≤ most)
     (weight : witnessSerializedSize (items.map Item.bytes).reverse + 50 < 2 ^ 31)
     (rich : engineBudget H F call extra control inputs.length script.length ≤ spare)
+    (crowd : 1000 < inputs.length → ∃ copy,
+      LongSupplies p lib H fee.stack (inputs.length + 1) copy ∧
+        engineBudget H F call extra control inputs.length script.length + copy ≤ spare)
     (selected : tx.body.inputs.val[i]? = some input) (coined : coins[i]? = some coin)
     (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
     (right : coin.output.scriptPubKey.code.val = versionOneScript key)
@@ -88,11 +91,17 @@ theorem LeafSupplies.spends
   obtain ⟨arrival, room⟩ := h.later vm pair main alt q s ret
   have done := (fetched_done ret).1
   have wide : ∀ x, I x → withCell r q I x := fun _ => .inl
-  have same := h.carry done wide
-  have opened := h.opened ret arrival
-  have base_ := h.base ret opened same g.items
+  have cover := headless_covers arrival (EngineBase.separate done) fun _ => id
+  have thin : ∀ x, headless vm (taken vm pair (withCell r q I)) x →
+      taken vm pair (withCell r q I) x ∧ s.mem x = s.mem x := fun _ mem => ⟨mem.1, rfl⟩
+  have above : Covers vm pair I (headless vm (taken vm pair (withCell r q I))) :=
+    { cover with old := fun x mem => cover.old x (wide x mem) }
+  have same : ∀ x, I x → headless vm (taken vm pair (withCell r q I)) x ∧ s.mem x = m x :=
+    fun x mem => ⟨above.old x mem, h.same done x mem⟩
+  have opened := h.opened ret arrival above
+  have base_ := h.base ret opened same (fun x hit => cover.old x (.inr hit)) g.items
   have given : TreeGiven p vm i (r 0 + 2) wit key control script inputs items wcap most
-      (taken vm pair (withCell r q I)) s.mem := {
+      (headless vm (taken vm pair (withCell r q I))) s.mem := {
     input := opened.input
     names := ⟨opened.names.2.1, opened.names.2.2.1, opened.names.1⟩
     large := by
@@ -115,8 +124,8 @@ theorem LeafSupplies.spends
   let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
   let annex := annex? (items.map Item.bytes).reverse
   have facts : LeafInputs p lib H fee.stack call extra most ctx annex pl S
-      (taken vm pair (withCell r q I)) s.mem := {
-    inputs := h.facts g.image done arrival wide _ rfl rfl rfl
+      (headless vm (taken vm pair (withCell r q I))) s.mem := {
+    inputs := h.facts_in g.image done arrival above _ rfl rfl rfl
     image := g.between.steady same
     code := g.code.steady same
     tools := ⟨g.tools.build.steady same, fun t mem => (g.tools.texts t mem).steady same⟩
@@ -125,22 +134,41 @@ theorem LeafSupplies.spends
     add := g.add.steady same
     base := base_ }
   have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
-    (extra := LeafInputs p lib H fee.stack call extra most ctx annex pl S)
-    (steady := fun _ _ _ _ h same => h.steady same) (witnessProgram_versionOne h.program) done
+    (extra := fun J heap => LeafInputs p lib H fee.stack call extra most ctx annex pl S
+      (headless vm J) heap)
+    (steady := (leafRun p lib H fee.stack call extra most flags ctx annex pl S F
+      (need + 248)).steady) (witnessProgram_versionOne h.program) done
     arrival wide (SpendContext.signatureChecker ctx none none) g.deep
     (by rw [key_length h.program]; exact room) facts
   have still := h.call_off (ra := ra) arrival top
   have spend : LeafSpend ((leafRun p lib H fee.stack call extra most flags ctx annex pl S F
-      (need + 248)).script S 1) (opening a r vm pair (withCell r q I) spare) ctx i (r 0 + 2) wit key
-      control script inputs items wcap call most extra (invoke s ra).mem := {
-    tree := given.kept (fun x mem => ⟨mem, still x (arrival.taking.off x mem)⟩) fun off one =>
-      h.spares arrival top off 8 (by omega)
-    base := fun _ _ h => h.base
+      (need + 248)).script S 1) lib (opening a r vm pair (withCell r q I) spare) ctx i (r 0 + 2) wit
+      key control script inputs items wcap call most extra fee.stack (invoke s ra).mem := {
+    tree := (given.kept thin fun _ _ => rfl).kept
+      (fun x mem => ⟨mem, still x (arrival.taking.off x mem)⟩) fun off one =>
+        h.spares arrival top off 8 (by omega)
+    base := fun _ _ h => h.whole.base
     early := early
     parsed := early_parses early
     weight := weight
     space := h.list_full done arrival rfl ⟨rfl, rfl, rfl⟩
-    rich := rich }
+    rich := rich
+    crowd := fun many => by
+      obtain ⟨copy, ⟨grows, rate, price, copies⟩, enough⟩ := crowd many
+      exact {
+        extra := leaf_headless (flags := flags) (fee := F) (need := need + 248)
+        guard := guard_headless arrival
+        records := ⟨arrival.list.read.1, fun j lt => ⟨arrival.list.read.2 j lt,
+          cover.list _ (hits_offset (a := pair) (n := 48) lt)⟩⟩
+        tree := given.kept (fun x mem => ⟨mem, still x (arrival.taking.off x mem.1)⟩) fun off one =>
+          h.spares arrival top off 8 (by omega)
+        grows := grows
+        price := ⟨rate, price, by
+          unfold engineBudget at enough
+          rw [Nat.add_sub_cancel] at copies
+          change F + 4 * H.charge 24 + tapCost H call extra control inputs.length +
+            3 * inputs.length * rate ≤ spare
+          omega⟩ } }
   have run := execute_leaf_spend (base := base) (F := F) (need := need) (link := ra) (pl := pl)
     (S := S) (ctx := ctx) (items := items) (flags := flags) (call := call) g.runtime g.grows
     g.zero rfl rfl

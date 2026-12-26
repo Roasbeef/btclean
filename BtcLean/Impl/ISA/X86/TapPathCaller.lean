@@ -57,8 +57,8 @@ structure TapCaller (p : Permissions) (live I : Word → Prop) (respond : State 
     (word items.length) (word wcap)
   /-- The items of the witness. The last one is the first one here. -/
   held : Witnessed p I m wit items
-  /-- They fit the main stack. -/
-  few : items.length ≤ 1000
+  /-- btcd reads at most 4,000,000 items from the network. -/
+  small : items.length < 2 ^ 29
   /-- The caller passes the cached hashes. -/
   hashes : r 10 ≠ 0
   /-- For every returned engine, the heap and the stack are ready for Execute. -/

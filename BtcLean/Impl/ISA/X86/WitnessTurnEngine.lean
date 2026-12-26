@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.LoopAltstack
 import BtcLean.Impl.ISA.LoopEngineArea
-import BtcLean.Impl.ISA.LoopProgram
+import BtcLean.Impl.ISA.LoopProgramHeld
 import BtcLean.Impl.ISA.LoopSpared
 import BtcLean.Impl.ISA.X86.LoopBoard
 import BtcLean.Impl.ISA.X86.LoopNextCode
@@ -73,8 +73,8 @@ def Names (vm prog : Word) (size : Nat) (number : Word) (cap : Nat) (m : Memory)
     readLE m (vm + 384) 8 = number ∧ readLE m (vm + 144) 8 = word cap
 
 /-- The version is zero in this structure. -/
-theorem _root_.BtcLean.Impl.ISA.Loop.ProgramAt.names
-    (A : ProgramAt j w i prog program wit items room cap m) :
+theorem _root_.BtcLean.Impl.ISA.Loop.ProgramHeld.names
+    (A : ProgramHeld j w i prog program wit items room cap m) :
     Names j.pl.vm prog program.length 0 cap m :=
   ⟨A.fields.1, A.fields.2.1, A.fields.2.2, A.free.header⟩
 

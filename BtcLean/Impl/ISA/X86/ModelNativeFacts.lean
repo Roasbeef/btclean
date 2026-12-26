@@ -48,7 +48,7 @@ theorem native_program {j : Job} (l : Fits body i input [] pk) (r : Room ledge i
   have long : pk.length = program.length + 2 := by rw [shape]; rfl
   have e := native_wired (base := laden body i input pk items) (flags := flags) (i := i)
     (n := pk.length) (amount := amount)
-  have code := (e.listed (sig := []) l r 1 (by decide)).code
+  have code := (e.filed (sig := []) l r 1 (by decide)).code
   change Span _ 0x9000 pk.length ∧ ∀ k (h : k < pk.length),
     nativeBoard body i input pk items flags amount (0x9000 + word k) = pk[k].toBitVec at code
   refine e.engine (sig := []) ⟨rfl, rfl, congrArg word (by omega)⟩
