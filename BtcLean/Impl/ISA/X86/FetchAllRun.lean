@@ -82,7 +82,7 @@ def AtFetch (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : Word
     (loopFields link itab obj (readLE start (tx + 16) 8) (readLE start (tx + 8) 8) q) cost s ∧
     LoopRegs q (readLE start (tx + 8) 8) (readLE start (tx + 16) 8) k s ∧
     GoLocals.Fresh p H ⟨sp, depth, 168⟩ I first s.mem [(q, 8 * outs.length)] ∧
-    SpentRows (Apart p H ⟨sp, depth, 168⟩ q (8 * outs.length) s.mem) s.mem q outs most k
+    SpentRows (Apart p H ⟨sp, depth, 168⟩ I first q (8 * outs.length) s.mem) s.mem q outs most k
 
 /-- One turn of the loop. -/
 theorem fetchTurn (given : Given p lib H I start e fee most tx itab obj method answer outs)
@@ -123,10 +123,11 @@ theorem fetchTurn (given : Given p lib H I start e fee most tx itab obj method a
   have after := next.locals.frame
   have object' : GoOwned p H ⟨sp, depth, 168⟩ I q (8 * outs.length) t.mem :=
     object.after ht.locals.effect.grown
-  have one : OutputAt (Apart p H ⟨sp, depth, 168⟩ q (8 * outs.length) v.mem) v.mem (u.regs 0)
-      outs[k] most := by
+  have grown := (h.follow ht).locals.effect.grown
+  have one : OutputAt (Apart p H ⟨sp, depth, 168⟩ I first q (8 * outs.length) v.mem) v.mem
+      (u.regs 0) outs[k] most := by
     rw [same] at after ⊢
-    exact record.kept fun x mem => ⟨mem.apart frame after object', rfl⟩
+    exact record.kept fun x mem => ⟨mem.apart frame after object' grown, rfl⟩
   have rows := rows_after rows h.locals.frame object hv.locals.effect
     (by change ∀ r ∈ fetchArea, r.1 + r.2 ≤ 168; decide)
   have own' : GoLocals.Fresh p H ⟨sp, depth, 168⟩ I first v.mem [(q, 8 * outs.length)] :=

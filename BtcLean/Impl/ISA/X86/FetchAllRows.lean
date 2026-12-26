@@ -21,10 +21,15 @@ open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize
 
+/-- The byte is an input, or no object used it in the memory `first`. -/
+def Unowned (H : GoHeap) (I : Word → Prop) (first : Memory) (x : Word) : Prop :=
+  I x ∨ ¬H.live first x
+
 /-- The function may read this byte, and it lies outside the table of `n` bytes
-at `q`. -/
-def Apart (p : Permissions) (H : GoHeap) (a : StackArea) (q : Word) (n : Nat) (m : Memory)
-    (x : Word) : Prop := Lent p H a m x ∧ n ≤ (x - q).toNat
+at `q`. It is an input, or a callee took it from the heap after `first`. -/
+def Apart (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Prop) (first : Memory)
+    (q : Word) (n : Nat) (m : Memory) (x : Word) : Prop :=
+  Lent p H a m x ∧ n ≤ (x - q).toNat ∧ Unowned H I first x
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {g q at_ row : Word} {n k most cost : Nat}
   {I : Word → Prop} {start first m heap : Memory} {rs : List (Nat × Nat)} {out : TxOut}
@@ -63,22 +68,22 @@ theorem pointAt_same {b : Word} (same : ∀ j, j < 36 → heap (b + word j) = m 
 
 /-- A returned record is outside the frame and the table. -/
 theorem Handed.apart {x : Word} (h : Handed p H I m heap x) (f : GoFrame p H a g I start m)
-    (f' : GoFrame p H a g I start heap) (own : GoOwned p H a I q n m) :
-    Apart p H a q n heap x := by
+    (f' : GoFrame p H a g I start heap) (own : GoOwned p H a I q n m)
+    (grown : H.Grown cost first m) : Apart p H a I first q n heap x := by
   rcases h.from_ with mem | ⟨free, used⟩
-  · exact ⟨.input f' h.read mem, own.apart x mem⟩
-  refine ⟨.fresh f h.read free used, ?_⟩
+  · exact ⟨.input f' h.read mem, own.apart x mem, .inl mem⟩
+  refine ⟨.fresh f h.read free used, ?_, .inr fun old => free (grown.live x old)⟩
   by_contra! inside
   have busy := (own.safe.2 _ inside).live
   rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at busy
   exact free busy
 
 /-- A block that changes only the frame keeps the filled part. -/
-theorem rows_after (h : SpentRows (Apart p H a q (8 * outs.length) m) m q outs most k)
+theorem rows_after (h : SpentRows (Apart p H a I first q (8 * outs.length) m) m q outs most k)
     (f : GoFrame p H a g I start m) (own : GoOwned p H a I q (8 * outs.length) m)
     (e : GoEffect p writerAssert H a.sp (GoLocals.parts a rs) cost m heap)
     (inner : ∀ r ∈ rs, r.1 + r.2 ≤ a.top) :
-    SpentRows (Apart p H a q (8 * outs.length) heap) heap q outs most k := by
+    SpentRows (Apart p H a I first q (8 * outs.length) heap) heap q outs most k := by
   refine h.kept (fun x mem => ?_) fun j lt _ => ?_
   · obtain ⟨lent, same⟩ := mem.1.after f e inner
     exact ⟨⟨lent, mem.2⟩, same⟩
@@ -86,17 +91,17 @@ theorem rows_after (h : SpentRows (Apart p H a q (8 * outs.length) m) m q outs m
     ((own.parts f inner).field (8 * j) 8 (by omega))
 
 /-- The store of a returned record fills the next entry. -/
-theorem rows_store (h : SpentRows (Apart p H a q (8 * outs.length) m) m q outs most k)
+theorem rows_store (h : SpentRows (Apart p H a I first q (8 * outs.length) m) m q outs most k)
     (own : GoOwned p H a I q (8 * outs.length) m) (lt : k < outs.length)
-    (one : OutputAt (Apart p H a q (8 * outs.length) m) m at_ outs[k] most) :
-    SpentRows (Apart p H a q (8 * outs.length) (storeLE 8 m (q + word (8 * k)) at_))
+    (one : OutputAt (Apart p H a I first q (8 * outs.length) m) m at_ outs[k] most) :
+    SpentRows (Apart p H a I first q (8 * outs.length) (storeLE 8 m (q + word (8 * k)) at_))
       (storeLE 8 m (q + word (8 * k)) at_) q outs most (k + 1) := by
   have writes : Changes [(q, 8 * outs.length)] m (storeLE 8 m (q + word (8 * k)) at_) :=
     .store (List.mem_singleton_self _) (by omega) rfl _ _
-  have keep (x : Word) (mem : Apart p H a q (8 * outs.length) m x) :
-      Apart p H a q (8 * outs.length) (storeLE 8 m (q + word (8 * k)) at_) x ∧
+  have keep (x : Word) (mem : Apart p H a I first q (8 * outs.length) m x) :
+      Apart p H a I first q (8 * outs.length) (storeLE 8 m (q + word (8 * k)) at_) x ∧
         storeLE 8 m (q + word (8 * k)) at_ x = m x := by
-    obtain ⟨lent, same⟩ := mem.1.beside own writes mem.2
+    obtain ⟨lent, same⟩ := mem.1.beside own writes mem.2.1
     exact ⟨⟨lent, mem.2⟩, same⟩
   have small := own.read.1
   refine (h.kept keep fun j lt' early => ?_).next fun _ => ?_

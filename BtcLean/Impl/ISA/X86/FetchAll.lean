@@ -42,8 +42,9 @@ structure Fetched (p : Permissions) (H : GoHeap) (S g link : Word) (D : Nat) (I 
   own : GoLocals.Fresh p H ⟨S, D, 24⟩ I s.mem t.mem [(t.regs 0, 8 * outs.length)]
   /-- The length and the capacity of the table. -/
   size : t.regs 3 = word outs.length ∧ t.regs 1 = word outs.length
-  /-- The table holds the outputs. -/
-  rows : SpentTable (Lent p H ⟨S, D, 24⟩ t.mem) t.mem (t.regs 0) outs most
+  /-- The table holds the outputs. No object that the caller had before the call lies there. -/
+  rows : SpentTable (fun x => Lent p H ⟨S, D, 24⟩ t.mem x ∧ Unowned H I s.mem x) t.mem (t.regs 0)
+    outs most
   /-- The function changes only its spill slots and the heap. -/
   effect : GoEffect p writerAssert H S [(S, 24)] cost s.mem t.mem
 
@@ -102,8 +103,8 @@ theorem fetchRun (given : Given p lib H I s.mem e fee most tx itab obj method an
     rw [w0, same]
     exact ⟨object, free⟩
   rw [w0, same]
-  refine rows.table (Nat.le_refl _) (fun x mem => mem.1.higher (a := ⟨S, D, 24⟩) (k := 144) frame
-    (by change 144 ≤ D; omega)) ⟨object.read.1, fun i hi => ⟨object.read.2 i hi,
-      object.safe.2 i hi, object.off.2 i hi⟩⟩
+  refine rows.table (Nat.le_refl _) (fun x mem => ⟨mem.1.higher (a := ⟨S, D, 24⟩) (k := 144) frame
+    (by change 144 ≤ D; omega), mem.2.2⟩) ⟨object.read.1, fun i hi => ⟨⟨object.read.2 i hi,
+      object.safe.2 i hi, object.off.2 i hi⟩, .inr (free i hi)⟩⟩
 
 end BtcLean.Impl.ISA.X86.FetchAll
