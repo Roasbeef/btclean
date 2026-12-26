@@ -60,7 +60,8 @@ theorem nil_run (h : ReturnsNil off)
 /-- A block that calls PushInt and returns nil. -/
 theorem number_run (code : PushCode (ground j v m) lib) (h : Dispatches j.p v.I m)
     (deep : 120 ≤ j.need) (fee : j.H.charge 9 ≤ j.fee) (small : n.natAbs < 2 ^ 63)
-    (given : Given (j.under 104) v m) (sp : r 2 = v.a.sp - word 104) (g : r 27 = v.g)
+    (given : Given (j.under 104) v m) (one : adds v.op = 1) (sp : r 2 = v.a.sp - word 104)
+    (g : r 27 = v.g)
     (call : CheckedArrives j.p ⟨btcdRV64DispatchOpcodeBase + word off, r, m⟩ fun t =>
       t.pc = btcdRV64PushIntBase ∧ t.regs 1 = btcdRV64DispatchOpcodeBase + word back ∧
         t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = j.pl.vm + 288 ∧
@@ -73,6 +74,7 @@ theorem number_run (code : PushCode (ground j v m) lib) (h : Dispatches j.p v.I 
       ⟨btcdRV64DispatchOpcodeBase + word off, r, m⟩ := by
   have b := open_frame given
   obtain ⟨items, eq, stack, few⟩ := given.items
+  change items.length + adds v.op ≤ j.pl.rows at few
   refine .block call fun ⟨_, r1, m1⟩ ⟨pc1, link1, sp1, g1, self1, arg1, mem1⟩ => ?_
   dsimp only at pc1 link1 sp1 g1 self1 arg1 mem1
   subst pc1 mem1
@@ -81,7 +83,7 @@ theorem number_run (code : PushCode (ground j v m) lib) (h : Dispatches j.p v.I 
   refine pushInt (G := ground j v m1) (d := j.need) code
     ⟨rfl, by dsimp only; rw [link1]; exact even, g1.trans g,
       by dsimp only; rw [sp1, sp]; exact stage⟩
-    deep stack (by omega) self1 arg1 small room fun t back spent push => ?_
+    deep stack (by change _ < j.pl.rows; omega) self1 arg1 small room fun t back spent push => ?_
   obtain ⟨pc2, sp2, g2⟩ := back
   dsimp only at pc2 sp2 g2 spent push
   rw [sp1, sp] at spent
@@ -137,7 +139,7 @@ theorem dispatch_negative (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   have self := (regs.same (by rw [op]; decide) (by rw [op]; decide)).1
   have engine : Span j.p.readable j.pl.vm 440 := given.holds.engine.read
   refine number_run (n := -1) (back := 424) (code _ _ given.extra) h deep fee (by decide) given
-    sp g ?_ (by decide) (by decide +kernel) (number_rule _ (by rw [op]; decide)) rfl
+    (by rw [op]; rfl) sp g ?_ (by decide) (by decide +kernel) (number_rule _ (by rw [op]; decide)) rfl
   refine region_enter (isa_region btcdRV64DispatchOpcode 410 14).property h.code.2.2
     h.code.1 (by decide) rfl fun site eq mapped ex => ?_
   rv_block mapped
@@ -165,7 +167,9 @@ theorem dispatch_small (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     rw [all 5 (by decide), settled, table.2]
     rfl
   refine number_run (n := (v.op.toNat : Int) - 0x50) (back := 482) (code _ _ given.extra) h deep
-    fee (by omega) given sp g ?_ (by decide) (by decide +kernel) (number_rule _ ?_) rfl
+    fee (by omega) given
+    (ite_eq_left ⟨high, fun e => by rw [e] at low; exact absurd low (by decide)⟩) sp g ?_
+    (by decide) (by decide +kernel) (number_rule _ ?_) rfl
   · refine region_enter (isa_region btcdRV64DispatchOpcode 462 20).property h.code.2.2
       h.code.1 (by decide) rfl fun site eq mapped ex => ?_
     rv_block mapped
@@ -193,7 +197,9 @@ theorem dispatch_depth (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   have h := known _ _ given.extra
   have self := (regs.same (by rw [op]; decide) (by rw [op]; decide)).1
   have engine := given.holds.engine
-  have few := given.small
+  have few := given.small.1
+  change v.st.stack.length + v.st.altStack.length + adds v.op ≤ j.pl.rows at few
+  have large : 1003 ≤ j.pl.rows ∧ j.pl.rows < 2 ^ 31 := engine.wide
   obtain ⟨items, eq, stack, _⟩ := given.items
   have count : readLE m (j.pl.vm + 296) 8 = word v.st.stack.length := by
     rw [eq, List.length_map]
@@ -201,7 +207,8 @@ theorem dispatch_depth (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   have a296 : DataAccess j.p.readable (j.pl.vm + 296) 8 :=
     Spend.rvSlot engine.read engine.lined.1 (by decide) (by decide) (by decide)
   refine number_run (n := v.st.stack.length) (back := 1258) (code _ _ given.extra) h deep
-    fee (by omega) given sp g ?_ (by decide) (by decide +kernel) (op ▸ depth_rule _) rfl
+    fee (by omega) given (by rw [op]; rfl) sp g ?_ (by decide) (by decide +kernel)
+    (op ▸ depth_rule _) rfl
   refine region_enter (isa_region btcdRV64DispatchOpcode 1240 18).property h.code.2.2
     h.code.1 (by decide) rfl fun site eq mapped ex => ?_
   rv_block mapped

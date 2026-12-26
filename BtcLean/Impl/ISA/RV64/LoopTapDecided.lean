@@ -48,10 +48,10 @@ def Answer (j : Job) (w : Turn) (price : Nat) (ok : Prop) (heap : Memory) (t : S
 /-- A change of the pointer to the Taproot data keeps the main stack. -/
 theorem Passing.main_over {rs : List (Word × Nat)} (h : Passing j w back link n rs cost m heap)
     (s : GoSpent j.H w.a.sp [(j.pl.vm + 424, 8)] more heap out)
-    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 items) :
-    Stacked j.p w.I out (j.pl.vm + 296) j.pl.main 1003 items := by
+    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items) :
+    Stacked j.p w.I out (j.pl.vm + 296) j.pl.main j.pl.rows items := by
   have fits := h.ready.holds.engine.read.1
-  have main_ : (j.pl.main, 24 * 1003) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
+  have main_ : (j.pl.main, 24 * j.pl.rows) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
     List.mem_of_getElem? (i := 5) rfl
   have last : (j.pl.vm + 424, 8) ∈ stillWords j.pl.vm := by simp [stillWords]
   have kept (q : Word × Nat) (own : GoOwned j.p j.H w.a w.I q.1 q.2 m)
@@ -61,7 +61,7 @@ theorem Passing.main_over {rs : List (Word × Nat)} (h : Passing j w back link n
     refine s.kept _ ((own.after h.spent.grown).safe.2 i lt) fun r one => ?_
     obtain rfl := List.mem_singleton.mp one
     exact Nat.le_of_not_lt (away _ hit)
-  have rows := kept (j.pl.main, 24 * 1003) (h.ready.late_own _ (.tail _ (.tail _ (.head _))))
+  have rows := kept (j.pl.main, 24 * j.pl.rows) (h.ready.late_own _ (.tail _ (.tail _ (.head _))))
     (h.ready.holds.clear _ last _ main_).symm
   have head := kept (j.pl.vm + 296, 8) (h.ready.late_own _ (.tail _ (.head _)))
     (field_apart fits 296 8 424 8 (by decide) (by decide))

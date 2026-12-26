@@ -52,7 +52,7 @@ theorem program_input {hash : Bool} {g : Fin 4 → Word}
     (lt : k < 2) (later : 0 < d) (some' : 0 < program.length)
     (part : (given sig pk at_.script at_.cap r k).1.drop d = program)
     (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
-    WitnessInput p vm i ((given sig pk at_.script at_.cap r k).2.1 + word d) program wit items space
+    WitnessHeld p vm i ((given sig pk at_.script at_.cap r k).2.1 + word d) program wit items space
       (taken vm pair K) s.mem := by
   obtain ⟨tx, lined, index, slice⟩ := h.witness_slice A ret arrival wide
   obtain ⟨span, text⟩ := (h.listed ret arrival k lt wide).code
@@ -60,8 +60,8 @@ theorem program_input {hash : Bool} {g : Fin 4 → Word}
   have length := congrArg List.length part
   rw [List.length_drop] at length
   refine ⟨tx, lined, index, slice, A.witness.kept fun x mem =>
-    ⟨.inl (wide x mem), h.same ret x mem⟩,
-    A.few, ⟨?_, fun j lt => ?_⟩, fun nil => ?_, by omega⟩
+    ⟨.inl (wide x mem), h.same ret x mem⟩, A.few,
+    ⟨?_, fun j lt => ?_⟩, fun nil => ?_, by omega⟩
   · rw [← length]
     exact span.field d _ (by omega)
   · rw [word, word, BitVec.add_assoc, ← BitVec.ofNat_add]
@@ -81,7 +81,7 @@ theorem judges_native
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
-    (present : r 17 ≠ 0) (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
+    (slim : items.length ≤ 1001) (present : r 17 ≠ 0) (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -100,7 +100,7 @@ theorem judges_native
     ⟨h.called ret arrival (by rw [none']; rfl) stack
         (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
         (.inr (program_bare found)), ⟨rfl, rfl, none'⟩, ⟨rfl, rfl⟩,
-      ⟨input, ⟨ret.fields.program 1, ret.fields.program 2, ret.fields.program 0⟩,
+      ⟨⟨input, slim⟩, ⟨ret.fields.program 1, ret.fields.program 2, ret.fields.program 0⟩,
         (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans
           ret.fields.list.1.2.2,
         ⟨ret.lined.2.1, list.1⟩,
@@ -121,7 +121,7 @@ theorem judges_nested
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
-    (present : r 17 ≠ 0) (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
+    (slim : items.length ≤ 1001) (present : r 17 ≠ 0) (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -145,7 +145,7 @@ theorem judges_nested
     ⟨h.called (k := 0) ret arrival (ite_eq_right filled).symm stack
         (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
         (.inr (nested_bare only found)), ⟨rfl, rfl⟩, ⟨rfl, rfl⟩,
-      ⟨input, ⟨ret.fields.program 1, ret.fields.program 2, ret.fields.program 0⟩⟩,
+      ⟨⟨input, slim⟩, ⟨ret.fields.program 1, ret.fields.program 2, ret.fields.program 0⟩⟩,
       (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans
         ret.fields.list.1.2.2,
       ⟨list.1, fun k lt => ⟨list.2 k lt, .inr (.inl (hits_offset (a := pair) (n := 48) lt))⟩⟩,

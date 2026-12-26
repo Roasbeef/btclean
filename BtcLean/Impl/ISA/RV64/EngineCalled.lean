@@ -38,7 +38,7 @@ def given (sig pk : List UInt8) (script cap : Word) (r : Nat → Word) : Scripts
 
 /-- The new engine with its three arrays. -/
 def spot (vm pair main alt script cap : Word) : Place :=
-  ⟨vm, main, alt, pair, 2, 0, script, cap.toNat, 0⟩
+  ⟨vm, main, alt, pair, 2, 0, script, cap.toNat, 0, 1003⟩
 
 /-- The start of the first script that is not empty. -/
 def opening (a : StackArea) (g vm pair : Word) (I : Word → Prop) (spare : Nat) : Turn :=
@@ -264,6 +264,7 @@ private theorem engine_ready
     write := arrival.engine.write
     fixed := arrival.fixed
     flags := flagged
+    wide := show 1003 ≤ 1003 ∧ 1003 < 2 ^ 31 by decide
     main := ⟨start 288 one.1, (move 288 16 304 8 (by decide)).symm.trans one.2.2⟩
     alt := ⟨start 320 two.1, (move 320 16 336 8 (by decide)).symm.trans two.2.2⟩
     lax := ⟨lax, lax'⟩
@@ -290,15 +291,15 @@ private theorem holds_first
   have move (o x c : Word) (n : Nat) (eq : o + x = c) :
       readLE s.mem (vm + o + x) n = readLE s.mem (vm + c) n := by rw [BitVec.add_assoc, eq]
   exact {
-    owned := arrival.cells apart rfl rfl rfl
-    apart := Arrival.cells_apart apart rfl rfl rfl
+    owned := arrival.cells apart rfl rfl rfl rfl
+    apart := Arrival.cells_apart apart rfl rfl rfl rfl
     «still» := arrival.still apart
-    clear := Arrival.still_clear apart rfl rfl rfl
+    clear := Arrival.still_clear apart rfl rfl rfl rfl
     engine := h.engine_ready ret arrival wide first
     stack := ⟨[], rfl, (move 288 8 296 8 (by decide)).symm.trans one.2.1,
-      by decide, trivial, by simp⟩
+      Nat.zero_le _, trivial, by simp⟩
     altStack := ⟨[], rfl, (move 320 8 328 8 (by decide)).symm.trans two.2.1,
-      by decide, trivial, by simp⟩
+      Nat.zero_le _, trivial, by simp⟩
     record := ⟨c0, c1, c2⟩
     conditions := ⟨by decide, le_rfl, by decide, trivial⟩
     count := ⟨count, by decide⟩

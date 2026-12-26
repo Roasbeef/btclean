@@ -108,6 +108,7 @@ private theorem engine_ready (l : b.scene.Fits) :
     fixed := fixed_granted
     flags := (congrArg (readLE _ · 4) (BitVec.add_zero _).symm).trans
       (memory_fixed (Spend.flagWord b.flags) 0 4 _ rfl (flag_low b.flags) (by decide) (by decide))
+    wide := show 1003 ≤ 1003 ∧ 1003 < 2 ^ 31 by decide
     main := ⟨memory_word (k := 36) (by decide), memory_word (k := 38) (by decide)⟩
     alt := ⟨memory_word (k := 40) (by decide), memory_word (k := 42) (by decide)⟩
     lax := ⟨memory_fixed 0 312 1 0 rfl (by decide) (by decide) (by decide),
@@ -158,8 +159,8 @@ private theorem holds_first (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
       rcases two with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact split (by decide) (by decide) (by decide)
   engine := engine_ready l
-  stack := ⟨[], rfl, memory_word (k := 37) (by decide), by decide, trivial, by simp⟩
-  altStack := ⟨[], rfl, memory_word (k := 41) (by decide), by decide, trivial, by simp⟩
+  stack := ⟨[], rfl, memory_word (k := 37) (by decide), Nat.zero_le _, trivial, by simp⟩
+  altStack := ⟨[], rfl, memory_word (k := 41) (by decide), Nat.zero_le _, trivial, by simp⟩
   record := ⟨memory_word (k := 44) (by decide), memory_word (k := 45) (by decide),
     memory_word (k := 46) (by decide)⟩
   conditions := ⟨by decide, le_rfl, by decide, trivial⟩

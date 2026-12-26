@@ -57,7 +57,7 @@ theorem LoopFees.shorter {H : GoHeap} {len less fee : Nat} (h : LoopFees H len c
 
 /-- The fixed values without a goroutine. -/
 def idle (j : Job) (I : Word → Prop) (m : Memory) : Handler.Ground :=
-  ⟨j.p, j.H, 0, I, m, j.pl.vm, j.pl.main⟩
+  ⟨j.p, j.H, 0, I, m, j.pl.vm, j.pl.main, j.pl.rows⟩
 
 namespace LoopNeeds
 
@@ -104,7 +104,8 @@ theorem follows (N : LoopNeeds j lib S V E spend index scripts mark depth cost i
     box := fun v m extra => LoopImage.box (G := ground j v m) (N.given _ _ extra).image N.calls
     runs := runs
     deep := by change 104 ≤ j.need; omega
-    few := few }
+    few := few
+    sums := N.sums }
 
 /-- The premises of Step for a script of at most 10000 bytes. -/
 theorem steps (N : LoopNeeds j lib S V E spend index scripts mark depth cost inner e sum)

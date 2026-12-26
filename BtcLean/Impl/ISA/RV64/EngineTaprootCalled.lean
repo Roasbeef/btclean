@@ -90,7 +90,7 @@ theorem judges_taproot
     (A : TaprootCaller p lib live I respond H a (10000 * fee + spare) m r old at_.script
       (word sig.length) at_.cap n row method out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee
       need big spare e call most more)
-    (stack : need + 256 ≤ a.depth) (inside : (r 14).toNat < n.toNat)
+    (slim : items.length ≤ 1001) (stack : need + 256 ≤ a.depth) (inside : (r 14).toNat < n.toNat)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : sig = input.scriptSig.code.val) (right : pk = coin.output.scriptPubKey.code.val)
@@ -230,6 +230,13 @@ theorem judges_taproot
       omega
     | none =>
       obtain ⟨x, here, eq⟩ := script_item split
+      have thin : inner_.length ≤ 1000 := by
+        have one := congrArg List.length split
+        have two : (stripAnnex (items.map Item.bytes).reverse).length ≤ items.length := by
+          unfold stripAnnex
+          split <;> simp
+        simp only [List.length_reverse, List.length_cons] at one
+        omega
       have leaf := A.base h inside ret arrival tab
       have within {J : Word → Prop} {heap : Memory} (extra : ∀ x, taken vm pair (withCell r q I) x →
           J x ∧ heap x = s.mem x) (x : Word) (mem : I x) : J x ∧ heap x = m x :=
@@ -272,7 +279,7 @@ theorem judges_taproot
             have := A.short.2 y mem
             omega
           weight := A.small.2
-          rich := rich } ⟨rfl, rfl, none'⟩ shape active ⟨rfl, rfl⟩ h.area.2 called ordered selected
+          rich := rich } ⟨rfl, rfl, none'⟩ shape thin active ⟨rfl, rfl⟩ h.area.2 called ordered selected
         spent left right P.same).mono fun _ done => h.judged ⟨rfl, rfl⟩ done
 
 end EngineCaller

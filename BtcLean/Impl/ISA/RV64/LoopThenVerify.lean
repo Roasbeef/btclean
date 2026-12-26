@@ -106,8 +106,14 @@ theorem thenVerify_run
     exact StackAfter.paid (j := j.under 48) fail part.1
   | ok out =>
   have good : StackAfter _ v m (.ok out) (r2 10) m2 := eq ▸ done2
+  have fewer := shorter eq
+  have roomy : Roomy j.pl { v.st with stack := out } v.op := by
+    refine ⟨?_, given.small.2.imp_left fun none => ?_⟩
+    · exact (Nat.add_le_add_right (Nat.add_le_add_right fewer _) _).trans given.small.1
+    rw [none] at fewer
+    exact List.eq_nil_of_length_eq_zero (Nat.le_zero.mp fewer)
   obtain ⟨nil, J, given2, up2⟩ := StackAfter.chain (j := j.under 48) (one := one) (two := two)
-    given good split ((Nat.add_le_add_right (shorter eq) _).trans given.small)
+    given good split roomy
   refine Served.block (shape.verify text2 sp2 nil read align)
     fun ⟨_, r3, m3⟩ ⟨pc3, back3, sp3, g3, a10, a11, a12, mem3⟩ => ?_
   dsimp only at pc3 back3 sp3 g3 a10 a11 a12 mem3

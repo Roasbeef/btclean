@@ -56,8 +56,8 @@ structure ProgramCaller (p : Permissions) (lib : Library) (H : GoHeap) (V E : Se
   slice : SliceAt m (Spend.TxRead.entry m (r 13 + 8) i + 64) wit (word items.length) (word space)
   /-- The items of the witness. -/
   witness : Witnessed p I m wit items
-  /-- They fit the stack. -/
-  few : items.length ≤ 1000
+  /-- btcd reads at most 4,000,000 items from the network. -/
+  few : items.length < 2 ^ 29
   /-- It is the witness of the Script rule. -/
   same : ctx.tx.inputWitness i = (items.map Item.bytes).reverse
 

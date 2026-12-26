@@ -83,7 +83,7 @@ theorem tests (N : EndNeeds j lib S) (C : ∀ v m, j.extra v.I m → CheckCode (
           (j.H.charge 24 + (j.H.charge 24 + j.H.charge 24)) m t.mem ∧
         (∀ x, Hits (j.pl.vm + 128, 24) x → t.mem x = m x) ∧
         ∃ its : List Item, its.map Item.bytes = w.st.stack.tail ∧ its.length ≤ 1000 ∧
-          Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 its))
+          Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows its))
       ⟨btcdRV64EngineStepBase + word 272, r, m⟩ := by
   have enough : j.H.charge 24 + (j.H.charge 24 + j.H.charge 24) ≤ j.H.room m := by
     have : _ + w.spare ≤ j.H.room m := h.enough

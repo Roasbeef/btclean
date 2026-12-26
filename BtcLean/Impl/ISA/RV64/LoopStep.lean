@@ -50,7 +50,7 @@ theorem arrives {p : Permissions} {s : State} {mid out : State → Prop}
   exact ⟨u, path.trans more, done⟩
 
 /-- Step reads the next opcode. -/
-theorem fetches (h : Ready (j.under 256) w m) (deep : 360 ≤ w.a.depth)
+theorem fetches (h : Primed (j.under 256) w m) (deep : 360 ≤ w.a.depth)
     (few : j.pl.count < 2 ^ 63) (code : ∀ I m, j.extra I m → StepCode j.p I m)
     (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest))
@@ -262,6 +262,8 @@ structure StepNeeds (j : Job) (lib : Library) : Prop where
   deep : 104 ≤ j.need
   /-- The number of scripts is a signed number. -/
   few : j.pl.count < 2 ^ 63
+  /-- Step adds the sizes of the two stacks as signed numbers of 32 bits. -/
+  sums : j.pl.rows + 1000 < 2 ^ 31
 
 /-- Step returned an error. The memory changed only where the loop may write. -/
 def Rejects (j : Job) (w : Turn) (s t : State) : Prop :=
@@ -276,9 +278,10 @@ def Stepped (j : Job) (w w' : Turn) (s t : State) : Prop :=
     Ready (j.under 256) w' t.mem ∧ Went (j.under 256) w w' j.fee s.mem t.mem
 
 open Stepping in
-/-- Before the end of the script Step does one step of the Script rule. -/
-theorem step_opcode (N : StepNeeds j lib) (h : Ready (j.under 256) w m)
-    (spare : j.H.charge 24 ≤ w.spare) (lt : w.pos < j.ctx.script.length)
+/-- Before the end of the script Step does one step of the Script rule, if the arrays have room
+for the opcode. -/
+theorem step_opcode (N : StepNeeds j lib) (h : Primed (j.under 256) w m)
+    (roomy : Roomy j.pl w.st t.opcode) (spare : j.H.charge 24 ≤ w.spare) (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest))
     (left : Spend.Parses rest) (stack : r 2 = w.a.sp) (thread : r 27 = w.g)
     (self : r 10 = j.pl.vm) :
@@ -296,6 +299,7 @@ theorem step_opcode (N : StepNeeds j lib) (h : Ready (j.under 256) w m)
   dsimp only at pc1 sp1 g1 yes keeps first done slice
   subst pc1
   obtain ⟨there, token⟩ := h.fetch (k := 256) rfl (by decide) lt read first done slice .refl
+    roomy
   have code1 := N.code _ _ there.extra
   have e1 : Engine j.p w.I j.ctx j.pl mid := there.holds.engine
   have fr1 : GoFrame j.p j.H (w.a.callee 256 (w.a.depth - 256) 48) w.g w.I mid mid := there.frame
@@ -395,7 +399,7 @@ theorem step_opcode (N : StepNeeds j lib) (h : Ready (j.under 256) w m)
       exact ⟨a0.trans keeps3.1, (away 248 (by decide)).trans keeps3.2.1,
         (away 264 (by decide)).trans keeps3.2.2⟩
     · refine Served.block (exceeds code3.step.2.2 code3.step.1 sp3' nil area3 lined keeps3.2.2
-        e3.read e3.lined.1 depth depth' (by omega) (by omega))
+        e3.read e3.lined.1 depth depth' (by omega) (by have := N.sums; omega))
         fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, mem4⟩ => ?_
       dsimp only at pc4 sp4 g4 mem4
       subst pc4 mem4

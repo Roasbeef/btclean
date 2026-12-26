@@ -31,8 +31,8 @@ structure Seated (A : Ask) (lib : Library) (e depth fee : Nat) : Prop where
   engine : Span A.G.p.writable A.G.vm 440
   /-- The witness. -/
   witness : Witnessed A.G.p A.G.I A.G.start A.wit A.items
-  /-- The main stack has room for its items. -/
-  few : A.items.length ≤ 1000
+  /-- btcd reads at most 4,000,000 items from the network. -/
+  few : A.items.length < 2 ^ 29
   /-- The number of items that are on it now. -/
   before : ∃ k ≤ 1000, readLE A.G.start (A.G.vm + 296) 8 = word k
   /-- The list of scripts. -/

@@ -47,6 +47,8 @@ structure LoopNeeds (j : Job) (lib : Library) (S V E : Service) (spend : SpendCo
   deep : 1240 ≤ j.need ∧ 480 + depth ≤ j.need
   /-- The list of scripts. -/
   list : j.pl.count < 2 ^ 61 ∧ j.pl.table.toNat % 8 = 0
+  /-- Step adds the sizes of the two stacks as signed numbers of 32 bits. -/
+  sums : j.pl.rows + 1000 < 2 ^ 31
   /-- btcd has parsed each script, and none is too long. -/
   sizes : ∀ i < j.pl.count, (scripts i).1.length ≤ 10000 ∧ Spend.Parses (scripts i).1
 

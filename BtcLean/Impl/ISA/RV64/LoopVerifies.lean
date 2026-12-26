@@ -80,7 +80,7 @@ theorem spareRows_pair {pl : Place} : (spareRows pl cap).Pairwise Apart := by
 theorem Passing.seated (h : Passing j w back link n rs cost m heap) (S : Spare j w cap m)
     (listed : ∀ x, Hits (j.pl.vm + 128, 24) x → heap x = m x)
     (N : VerifyNeeds j lib e depth fee turn copy)
-    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I heap)
+    (V : WitnessHeld j.p j.pl.vm i prog program wit items room w.I heap)
     (count : readLE heap (j.pl.vm + 296) 8 = word k) (few : k ≤ 1000) (top : 48 ≤ w.a.top) :
     Seated (verifyAsk j w heap prog program wit items room cap) lib e depth fee := by
   have deep : j.need + 256 ≤ w.a.depth := h.ready.area.1
@@ -98,11 +98,11 @@ theorem Passing.seated (h : Passing j w back link n rs cost m heap) (S : Spare j
   have last : (j.pl.vm + 384, 32) ∈ stillWords j.pl.vm := .tail _ (.tail _ (.head _))
   have depth_ : (j.pl.vm + 296, 8) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
     List.mem_of_getElem? (i := 1) rfl
-  have main_ : (j.pl.main, 24 * 1003) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
+  have main_ : (j.pl.main, 24 * j.pl.rows) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
     List.mem_of_getElem? (i := 5) rfl
   have part : Part (j.pl.vm + 128, 24) (j.pl.vm + 128, 40) := Part.head (by decide)
   have others {r : Word × Nat} (mem : r ∈ home (ground j ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w.I,
-      w.conds, w.room⟩ heap)) : r = (j.pl.vm + 296, 8) ∨ r = (j.pl.main, 24 * 1003) := by
+      w.conds, w.room⟩ heap)) : r = (j.pl.vm + 296, 8) ∨ r = (j.pl.main, 24 * j.pl.rows) := by
     simpa [home, ground] using mem
   exact {
     code := fun J m' same => by
@@ -117,7 +117,7 @@ theorem Passing.seated (h : Passing j w back link n rs cost m heap) (S : Spare j
       omega
     engine := E.write
     witness := V.witness
-    few := V.few
+    few := V.small
     before := ⟨k, few, count⟩
     list := by
       have at_ (o : Nat) (fits : o + 8 ≤ 24) :
@@ -157,7 +157,7 @@ theorem Passing.seated (h : Passing j w back link n rs cost m heap) (S : Spare j
 theorem Passing.asked (h : Passing j w back link n rs cost m heap) (S : Spare j w cap m)
     (listed : ∀ x, Hits (j.pl.vm + 128, 24) x → heap x = m x)
     (N : VerifyNeeds j lib e depth fee turn copy)
-    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I heap)
+    (V : WitnessHeld j.p j.pl.vm i prog program wit items room w.I heap)
     (P : Programs j.pl.vm prog program.length m) (version : readLE heap (j.pl.vm + 80) 2 = 0)
     (count : readLE heap (j.pl.vm + 296) 8 = word k) (few : k ≤ 1000) (top : 48 ≤ w.a.top)
     (rich : verifyPrice j.H turn copy ≤ j.H.room heap) :
@@ -177,11 +177,11 @@ theorem Passing.asked (h : Passing j w back link n rs cost m heap) (S : Spare j 
   have last : (j.pl.vm + 384, 32) ∈ stillWords j.pl.vm := .tail _ (.tail _ (.head _))
   have depth_ : (j.pl.vm + 296, 8) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
     List.mem_of_getElem? (i := 1) rfl
-  have main_ : (j.pl.main, 24 * 1003) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
+  have main_ : (j.pl.main, 24 * j.pl.rows) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
     List.mem_of_getElem? (i := 5) rfl
   have part : Part (j.pl.vm + 128, 24) (j.pl.vm + 128, 40) := Part.head (by decide)
   have others {r : Word × Nat} (mem : r ∈ home (ground j ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w.I,
-      w.conds, w.room⟩ heap)) : r = (j.pl.vm + 296, 8) ∨ r = (j.pl.main, 24 * 1003) := by
+      w.conds, w.room⟩ heap)) : r = (j.pl.vm + 296, 8) ∨ r = (j.pl.main, 24 * j.pl.rows) := by
     simpa [home, ground] using mem
   exact {
     toSeated := h.seated S listed N V count few top
@@ -279,7 +279,7 @@ theorem Passing.started {total price size : Nat} {K : Word → Prop} {script : L
       rw [word, BitVec.ofNat_add, ← BitVec.add_assoc] at away
       exact Nat.not_lt.mpr away
     · exact Nat.not_lt.mpr (L.away.2 i lt _ (.head _))
-  · exact ⟨main.1, by have := main.2.1; omega, main.2.2⟩
+  · exact ⟨main.1, (main.2.1.trans (by decide)).trans h.ready.holds.engine.wide.1, main.2.2⟩
   · exact main.2.1
   · rintro x ⟨new, away⟩
     rcases fresh x new with free | ⟨q, one, hit⟩
@@ -328,8 +328,9 @@ theorem Passing.verifies {r : Nat → Word}
   have need := N.deep
   have at_ : w.a.sp - word 640 + word 384 = w.a.sp - word 256 :=
     congrArg StackArea.sp (verify_area (w := w) (by omega))
-  have A := h.asked S listed N V P version count few top rich
-  refine (A.runs ret (stack.trans at_.symm) thread args).mono fun t out => ?_
+  have few1 := V.few
+  have A := h.asked S listed N V.toWitnessHeld P version count few top rich
+  refine (A.runs few1 ret (stack.trans at_.symm) thread args).mono fun t out => ?_
   rcases out with ⟨some, L, none⟩ | ⟨K, script, arr, capacity, text, size, rest, opens, S'⟩
   · obtain ⟨pc, sp, g, done⟩ := h.leaves S (by omega) L
     exact ⟨pc, sp, g, .inl ⟨some, none, done⟩⟩

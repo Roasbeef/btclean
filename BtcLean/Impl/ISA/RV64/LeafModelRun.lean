@@ -52,7 +52,8 @@ theorem leaf_steps (l : P.Fits) (s : P.Spends spend) :
       (N.image _ _ extra) (loop_library (depth := 0x1000))
     runs := runs
     deep := by change 104 ≤ 0x2000; decide
-    few := (by decide : 3 < 2 ^ 63) }
+    few := (by decide : 3 < 2 ^ 63)
+    sums := (by decide : 1003 + 1000 < 2 ^ 31) }
 
 /-- The loop calls Step for the first opcode of the leaf script. -/
 theorem leaf_round (l : P.Fits) (parses : Spend.Parses P.script)

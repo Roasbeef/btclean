@@ -111,7 +111,8 @@ theorem scripts_run {left : Nat}
   dsimp only at result
   rw [run_nil] at result
   have plain1 : readLE m (j.pl.vm + 392) 8 = 0 :=
-    (went.rest_read ready (o := 384) (k := 48) 392 8 (by simp [restWords, word]) (by decide)).trans
+    (went.rest_read ready.toPrimed (o := 384) (k := 48) 392 8 (by simp [restWords, word])
+      (by decide)).trans
       plain
   rw [← sameA] at top sp1 keeps hold
   rw [← sameG] at g1

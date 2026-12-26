@@ -78,6 +78,10 @@ theorem Restacked.gets (R : Restacked A J cost script arr capacity text size res
   · have := C.main _ _ S.depth 0 8 (by decide)
     rw [show (A.G.later J m).vm + 296 + word 0 = A.G.vm + 296 from BitVec.add_zero _] at this
     exact this.trans count
-  · exact rows.kept fun o l inner => C.main _ _ S.rows o l (by omega)
+  · exact rows.kept fun o l inner => C.main _ _ S.rows o l (by
+      have wide := S.wide.1
+      change 1003 ≤ A.G.rows at wide
+      change _ ≤ 24 * A.G.rows
+      omega)
 
 end BtcLean.Impl.ISA.RV64.WitnessStart

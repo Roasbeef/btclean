@@ -259,7 +259,7 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
     ⟨⟨owned.1.1, owned.1.2.1, owned.1.2.2.mono fun _ no yes => no (.inl yes)⟩, owned.2⟩
   have inner : 24 * d + 24 ≤ 24 * 1003 := by omega
   have ops := OpCheckSig.operands (c := redeemCall g vm arr data cap slices ctx.index witness)
-    (a := checkArea old depth) (sig := sig) (key := key) call back0 rfl rfl given good around
+    (a := checkArea old depth) (sig := sig) (key := key) rfl call back0 rfl rfl given good around
     ⟨(nip.after kept0).1, nip.2.1⟩ stack bound (by omega)
     (owned.apart (images.guard.1.mono fun _ h => .inl h.live)) itemsIn
     ⟨slotAt (by omega) keyItem, slotAt (by omega) sigItem⟩
@@ -274,7 +274,8 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
   have space : OpCheckSig.Room p main (redeemCall g vm arr data cap slices ctx.index witness) d
       (storeLE 8 h.mem (vm + 296) (word d)) := {
     header := topHeader
-    space := by omega
+    space := show d < 1003 by omega
+    wide := show 1003 < 2 ^ 31 by decide
     engine := ⟨w2.engine.write, owned.apart setup.protectedFlag⟩
     slot := ⟨w2.items.write.field (24 * d) 24 inner, by
       have := w2.items.read.1

@@ -42,7 +42,7 @@ theorem pops_run (code : NumberCode G.p base img n first value exits)
     (entry : s.pc = btcdRV64StackPopIntBase ∧ s.regs 1 = base + word (first + 12 * got.length) ∧
       s.regs 2 = f ∧ s.regs 27 = G.g ∧ s.regs 10 = G.vm + 288)
     (b : Body G f d (24 + 8 * n) 0 (home G) m cost l s.mem) (kept : Kept G n link got l)
-    (st : Items G items s.mem) (bound : got.length + items.length ≤ 1000)
+    (st : Items G items s.mem) (bound : got.length + items.length ≤ G.rows)
     (small : ∀ i ∈ got, i.natAbs < 2 ^ 31)
     (room : (rem + 1) * G.H.charge 24 + G.H.charge 9 ≤ G.H.room s.mem)
     (k : ∀ t : State, t.pc = link → t.regs 2 = f + word (24 + 8 * n) → t.regs 27 = G.g →
@@ -198,6 +198,7 @@ theorem numbers_run {j : Job} {op : UInt8} {rule : List (List UInt8) →
   obtain ⟨text, needs⟩ := known v m given
   have ready := code text.1
   obtain ⟨items, eq, st, bound⟩ := given.items
+  replace bound := Nat.le_of_add_right_le bound
   have e := given.stage
   have area := given.area
   have enough := given.enough
@@ -247,7 +248,8 @@ theorem numbers_run {j : Job} {op : UInt8} {rule : List (List UInt8) →
     omega
   refine pops_run (G := ground j v m) (n := n) (got := []) (m := m) ready
     (by exact text) needs few le_rfl even (n - 1) count
-    ⟨pc0, back0, sp0, g0.trans thread, self0⟩ b0 kept st0 (by simpa using bound)
+    ⟨pc0, back0, sp0, g0.trans thread, self0⟩ b0 kept st0
+    (by rwa [List.length_nil, Nat.zero_add])
     (List.forall_mem_nil _) ?_ fun t pc sp g spent answer => .done ⟨⟨pc, ?_, ?_⟩, ?_⟩
   · have := b0.spent.grown.room
     change (n - 1 + 1) * j.H.charge 24 + j.H.charge 9 ≤ j.H.room m0

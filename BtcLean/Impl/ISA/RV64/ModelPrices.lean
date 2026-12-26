@@ -183,6 +183,7 @@ theorem loop_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
   fees := fees
   deep := by change 1240 ≤ 0x2000 ∧ 480 + 0x1000 ≤ 0x2000; decide
   list := by change 2 < 2 ^ 61 ∧ (spot 55).toNat % 8 = 0; decide
+  sums := show 1003 + 1000 < 2 ^ 31 by decide
   sizes i lt := by
     change i < 2 at lt
     have : i = 0 ∨ i = 1 := by omega

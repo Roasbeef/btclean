@@ -41,7 +41,8 @@ private theorem depth_kept (H : Seated A lib e depth fee)
 theorem Relisted.stacks (R : Relisted A q J cost rest.length script arr capacity text size t)
     (H : Seated A lib e depth fee)
     (even : verify + word q.done &&& ~~~1 = verify + word q.done)
-    (items : A.items = front ++ rest) (rich : A.G.H.charge 24 ≤ A.G.H.room t.mem) :
+    (items : A.items = front ++ rest) (some_ : rest.length ≤ 1000)
+    (rich : A.G.H.charge 24 ≤ A.G.H.room t.mem) :
     Served A.G.p lib (Restacked A J (cost + A.G.H.charge 24) script arr capacity text size rest
       q.done) t := by
   have old := depth_kept H R
@@ -55,10 +56,6 @@ theorem Relisted.stacks (R : Relisted A q J cost rest.length script arr capacity
     fun x mem => ⟨.inl mem, P.same x mem⟩)
   rw [items] at W
   have W := W.below
-  have some_ : rest.length ≤ 1000 := by
-    have := H.few
-    rw [items, List.length_append] at this
-    omega
   have b := P.body (qs := home A.G) fun _ mem => mem
   refine (SavedStack.setStack_any (G := A.G.later J m) (a := ⟨A.f, A.d, 432⟩) (k := k)
     b.stage code.redeem.refill (by have := H.deep.1; dsimp only; omega) (by dsimp only; decide)

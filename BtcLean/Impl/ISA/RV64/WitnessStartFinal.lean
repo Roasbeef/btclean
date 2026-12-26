@@ -24,17 +24,13 @@ variable {A : Ask} {lib : Library} {q : ListSite} {J : Word → Prop} {script : 
 theorem Restacked.ends (R : Restacked A J cost script arr capacity text size rest q.done t)
     (H : Seated A lib e depth fee) (call : CheckedArrives A.G.p t (Asks A t))
     (even : A.link &&& ~~~1 = A.link) (pay : A.G.H.charge (24 * rest.length) ≤ copy)
-    (items : A.items = front ++ rest) (rich : cost + copy + A.G.H.charge 24 ≤ A.G.H.room A.G.start)
+    (items : A.items = front ++ rest) (few : rest.length ≤ 1000) (rich : cost + copy + A.G.H.charge 24 ≤ A.G.H.room A.G.start)
     (good : ∀ u, (∀ x ∈ rest, x.bytes.length ≤ 520) →
       Started A J (cost + copy) script arr capacity text size rest u → Served A.G.p lib post u)
     (bad : ∀ u, (∃ x ∈ rest, 520 < x.bytes.length) →
       Leaving A.G A.f A.rs (cost + copy + A.G.H.charge 24) A.link u → u.regs 10 ≠ 0 →
         Served A.G.p lib post u) :
     Served A.G.p lib post t := by
-  have few : rest.length ≤ 1000 := by
-    have := H.few
-    rw [items, List.length_append] at this
-    omega
   refine R.gets H call few pay (R.site.phase.room (by omega)) fun u S len read lined rows => ?_
   have code := S.site.code H.code
   obtain ⟨_, r, m⟩ := u
