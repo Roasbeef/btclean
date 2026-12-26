@@ -4,10 +4,10 @@
 
 ## ISA handoff, December 25, 2026 (UTC)
 
-**btcd agrees with Script on RV64 for every kind of spend, and on x86-64 for
-every kind that does not run a tapscript.** This covers P2PK, P2PKH, bare
-multisig, P2SH, P2WPKH, P2WSH, both of these inside P2SH, the Taproot key path,
-the Taproot script path and witness programs of later versions. The scripts can
+**btcd agrees with Script for every kind of spend, on RV64 and on x86-64.**
+This covers P2PK, P2PKH, bare multisig, P2SH, P2WPKH, P2WSH, both of these
+inside P2SH, the Taproot key path, the Taproot script path and witness programs
+of later versions. The scripts can
 be any scripts. The theorems speak about the whole caller: it calls NewEngine
 and then Execute, and it sees two nil errors exactly if
 `BtcLean.Script.scriptCheck` accepts. The limits are listed below.
@@ -21,20 +21,19 @@ below.
 | Binary | Theorem | Limits |
 | --- | --- | --- |
 | btcd RV64 | [`EngineCaller.agrees`](../BtcLean/Impl/ISA/RV64/EngineSpendAgrees.lean) | Scripts that parse, have at most 10,000 bytes and are not both empty. The other spends have [their](../BtcLean/Impl/ISA/RV64/EngineRefusesLong.lean) [own](../BtcLean/Impl/ISA/RV64/EngineRefusesParse.lean) [theorems](../BtcLean/Impl/ISA/RV64/EngineResult.lean). |
-| btcd x86-64 | [`EngineCaller.agrees`, `ScriptCaller.agrees`](../BtcLean/Impl/ISA/X86/EngineAgrees.lean) | `ScriptCaller.agrees` covers all pairs of scripts, also the ones that do not parse. A Taproot spend that runs a tapscript is excluded. |
+| btcd x86-64 | [`EngineCaller.agrees`, `ScriptCaller.agrees`](../BtcLean/Impl/ISA/X86/EngineAgrees.lean) | `ScriptCaller.agrees` covers all pairs of scripts, also the ones that do not parse. A P2WSH script starts with at most 1,000 items on its stack. |
 | Core RV64 | [`agree_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) | WITNESS implies P2SH. At most 1,101 witness items. |
-| Core x86-64 | [`agree_every`](../BtcLean/Impl/ISA/X86/EverySpendVerify.lean) | The same. A tapscript has at most 10,000 bytes, and its run must not stop at a number that is too long. |
+| Core x86-64 | [`agree_every`](../BtcLean/Impl/ISA/X86/EverySpendVerify.lean) | The same. A tapscript has at most 10,000 bytes. |
 
 Further limits on btcd:
 
 * WITNESS comes with P2SH, and no policy flag is set.
-* The witness has at most 1,000 items, and the items and the signature budget
-  stay below 2^31.
-* On RV64 the caller passes the cached transaction hashes if a witness program
+* On RV64 the witness has at most 1,000 items, and the items and the signature
+  budget stay below 2^31.
+* The caller passes the cached transaction hashes if a witness program
   runs, and for version 0 they are the hashes of the transaction. btcd itself
   passes nil if no input of the transaction has a witness. A witness program in
-  such a transaction is outside the theorem. On x86-64 the theorem still asks
-  for these hashes whenever WITNESS is set.
+  such a transaction is outside the theorem.
 * For a Taproot output the caller passes a source of the spent outputs. A nil
   source is allowed for every other output.
 * There is no signature cache.
@@ -71,11 +70,8 @@ merged only because a push to their base branch contained their commits.
 ### Next steps
 
 1. On Core, ask for the prepared hashes only if the spend reads them.
-2. On btcd x86-64, do the same, and join the tapscript loop to Execute. RV64
-   does this in
-   [`judges_taproot`](../BtcLean/Impl/ISA/RV64/EngineTaprootCalled.lean).
-3. On Core x86-64, remove the condition on numbers that are too long from
-   tapscripts, and the limit of 10,000 bytes. RV64 has neither.
+2. On btcd RV64, lift the limit of 1,000 witness items, as on x86-64.
+3. On Core x86-64, remove the limit of 10,000 bytes for a tapscript.
 4. One concrete state for Core's `agree_every` on each architecture.
 5. The checker with the signature cache in Core, and the nil hashes in btcd.
 6. One theorem that states the agreement of all four binaries on the same spend.
