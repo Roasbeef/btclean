@@ -100,21 +100,26 @@ theorem spent_word (f : GoFrame p H a g I m m) (size : 48 ≤ k) (deep : k ≤ a
       base, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
     omega
 
-/-- The tokenizer call and executeOpcode as a stretch of Step, for every result. -/
-theorem After.stretch (h : Primed (j.under k) w m) (large : 48 ≤ k)
+/-- The tokenizer call and a call that writes the words `rs` as a stretch of Step. -/
+theorem spent_stretch (h : Primed (j.under k) w m) (large : 48 ≤ k)
     (first : GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 m mid)
-    (done : After j (w.fetched j k t) mid res err out) :
-    GoSpent j.H w.a.sp (loopWords w.a.sp j.pl.vm ++ cells j.pl w.conds w.room j.ctx.sigVersion)
-      j.fee m out := by
+    (done : GoSpent j.H (w.a.sp - word k) (slots (w.a.sp - word k) :: rs) cost mid out) :
+    GoSpent j.H w.a.sp (loopWords w.a.sp j.pl.vm ++ rs) cost m out := by
   have deep : j.need + k ≤ w.a.depth := h.area.1
   have top : 16 ≤ w.a.top := h.area.2
   obtain ⟨_, _, frame, _⟩ := h.holds.between h.frame top first
-  have up : GoSpent j.H w.a.sp (cells j.pl w.conds w.room j.ctx.sigVersion) j.fee mid out :=
-    spent_up frame large (by omega) done.1
+  have up : GoSpent j.H w.a.sp rs cost mid out := spent_up frame large (by omega) done
   refine ⟨?_, fun x safe away => ?_⟩
   · have := first.grown.trans up.grown
     rwa [Nat.zero_add] at this
   · obtain ⟨one, two⟩ := outside_loop away
     exact (up.kept x (safe.grown first.grown) two).trans (first.kept x safe one)
+
+/-- The tokenizer call and executeOpcode as a stretch of Step, for every result. -/
+theorem After.stretch (h : Primed (j.under k) w m) (large : 48 ≤ k)
+    (first : GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 m mid)
+    (done : After j (w.fetched j k t) mid res err out) :
+    GoSpent j.H w.a.sp (loopWords w.a.sp j.pl.vm ++ cells j.pl w.conds w.room j.ctx.sigVersion)
+      j.fee m out := spent_stretch h large first done.1
 
 end BtcLean.Impl.ISA.Loop

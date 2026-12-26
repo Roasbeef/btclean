@@ -111,7 +111,8 @@ theorem pushSpot (h : AtBlock j v off s) (quiet : Quiet j.p v.I s.mem) {items : 
 private theorem data_table : ∀ i : Fin 79, leaf (UInt8.ofNat i) = (if i.val = 0 then 61 else 236) ∧
     Opcode.ofByte (UInt8.ofNat i) = .pushData := by decide +kernel
 
-private theorem data_opcode (small : op.toNat ≤ 78) :
+/-- A data push has the block of OP_0 or the block for the pushed bytes. -/
+theorem data_opcode (small : op.toNat ≤ 78) :
     leaf op = (if op.toNat = 0 then 61 else 236) ∧ Opcode.ofByte op = .pushData := by
   have := data_table ⟨op.toNat, by omega⟩
   rwa [UInt8.ofNat_toNat] at this

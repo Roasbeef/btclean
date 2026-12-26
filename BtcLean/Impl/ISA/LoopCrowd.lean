@@ -32,12 +32,12 @@ private theorem shuffle_grows {op : Opcode} {xs ys : List (List UInt8)} (kind : 
   cases op <;> try cases kind
   all_goals
     unfold shuffle at ok
-    split at ok <;> first | (cases ok; done) | simp_all
-  all_goals
-    subst ok
-    first
+    split at ok
+  all_goals first | (cases ok; done) | obtain rfl := Option.some.inj ok
+  all_goals first
+    | contradiction
     | (simp only [List.length_cons]; omega)
-    | (split <;> simp)
+    | (split <;> simp only [List.length_cons] <;> omega)
 
 /-- An opcode that can add an item removes none. -/
 theorem crowded_execute {ctx : Context} {data : List UInt8} {next : Nat} {op : UInt8}

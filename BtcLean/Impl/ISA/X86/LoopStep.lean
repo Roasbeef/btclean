@@ -1,7 +1,6 @@
-import BtcLean.Impl.ISA.LoopStepped
 import BtcLean.Impl.ISA.X86.LoopEvery
 import BtcLean.Impl.ISA.X86.LoopExecute
-import BtcLean.Impl.ISA.X86.LoopFetch
+import BtcLean.Impl.ISA.X86.LoopStepCall
 
 /-!
   # One opcode in btcd's Step on x86-64
@@ -118,77 +117,20 @@ theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtCall j w s)
   have top : 16 ≤ w.a.top := ready.area.2
   have ⟨tall, tall'⟩ := N.deep
   have user := h.user
-  refine .block (fetches h (by omega) N.few N.code lt read)
-    fun q ⟨run1, yes, keeps, first, done, slice⟩ => ?_
-  obtain ⟨_, _, frame1, holds1⟩ := ready.holds.between ready.frame top (next_steps first)
-  have extra1 : j.extra w.I q.mem := j.steady _ _ _ _ ready.extra fun x mem => ⟨mem,
-    (ready.holds.between ready.frame top (next_steps first)).1 x mem⟩
-  have code1 := N.code _ _ extra1
-  have e1 : Engine j.p w.I j.ctx j.pl q.mem := holds1.engine
-  have low1 := frame1.callee (k := 248) (d := w.a.depth - 248) (top := 264) (by omega) (by omega)
-    rfl
-  have area1 : UserSpan j.p.readable (w.a.sp - word 248) 264 :=
-    user.read (low1.held.base low1.held.read)
-  have hole : UserSpan j.p.writable (w.a.sp - word 248 - 8) 8 := by
-    rw [under]
-    exact user.write (frame1.held.low (k := 256) (n := 8) frame1.held.write (by omega) (by omega))
-  refine .block (passes code1.step.2.2 code1.step.1 user run1 yes area1 keeps.2.2 e1.read hole)
-    fun c ⟨enters, a0, a3, a1, a7, a6⟩ => ?_
-  have mem2 : c.mem = storeLE 8 q.mem (w.a.sp - word 256) (btcdAMD64EngineStepBase + word 331) := by
-    rw [enters.2, under]
-  have second : GoSpent j.H w.a.sp [(w.a.sp + word 8, 8)] 0 q.mem c.mem := by
-    refine .below (k := 256) (n := 8) frame1 ?_ (by omega) (by decide)
-    rw [mem2]
-    exact .store (off := 0) (.head _) (by decide) (BitVec.add_zero _).symm _ _
-  obtain ⟨there, token⟩ := ready.fetch (k := 256) rfl (by decide) lt read first done slice second
-  replace there : Fetched j (w.fetched j 256 t) c.mem := ⟨there, roomy⟩
-  have total : GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 s.mem c.mem := by
-    have := (next_steps first).trans (second.wider (qs := stepWords w.a.sp j.pl.vm)
-      (by simp [stepWords]) le_rfl)
-    simpa using this
+  refine .block (step_calls N.code tall N.few h lt read) fun c r => ?_
+  have there := r.entry.decoded
+  have token := r.token
+  have total := r.spent
   obtain ⟨_, _, frame2, holds2⟩ := ready.holds.between ready.frame top total
-  have field (off : Nat) : j.pl.vm + 176 + BitVec.ofNat 64 off =
-      j.pl.vm + BitVec.ofNat 64 (176 + off) :=
-    (BitVec.add_assoc _ _ _).trans (congrArg _ (BitVec.ofNat_add 176 off).symm)
-  have opcode : readLE q.mem (j.pl.vm + 216) 8 = record btcdAMD64OpcodesBase t.opcode :=
-    (congrArg (readLE q.mem · 8) (field 40)).symm.trans done.2.2.2.2.1
-  have ptr := (congrArg (readLE q.mem · 8) (field 48)).symm.trans slice.1
-  have size := (congrArg (readLE q.mem · 8) (field 56)).symm.trans slice.2.1
-  have cap : readLE q.mem (j.pl.vm + 240) 8 =
-      word (Tokenizer.sliceCapacity w.pos j.pl.cap t.opcode).toNat := by
-    refine ((congrArg (readLE q.mem · 8) (field 64)).symm.trans slice.2.2).trans ?_
-    rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  have at_ : AtExecute j (w.fetched j 256 t) c := {
-    run := by
-      have := enters.1
-      rwa [under] at this
-    canonical := by
-      change (readLE c.mem (w.a.sp - word 256) 8).toNat < _
-      rw [mem2, Scan.read_eight]
-      decide
-    user := user
-    args := ⟨a0, a3.trans opcode, a1.trans ptr, a7.trans size, a6.trans cap⟩
-    fetched := there }
-  refine (N.runs _ _ at_).bind fun o ⟨back, after⟩ => ?_
-  have run3 := enters.back back
+  refine (N.runs _ _ ⟨r.entry, roomy⟩).bind fun o ⟨back, after⟩ => ?_
+  obtain ⟨run3, keeps3⟩ := r.returns h back after.1 holds2.cells_off
   have extra3 : j.extra w.I o.mem := j.steady _ _ _ o.mem there.extra fun x mem =>
     ⟨mem, (there.holds.inputs (J := w.I) there.frame there.area.2.ge after.1 x mem).2⟩
   have code3 := N.code _ _ extra3
-  have kept (off : Nat) (low : 40 ≤ off) (high : off + 8 ≤ 264) :
-      readLE o.mem (w.a.sp - word 248 + word off) 8 =
-        readLE q.mem (w.a.sp - word 248 + word off) 8 := by
-    rw [over]
-    refine (spent_word frame2 (k := 256) (by decide) (by omega) after.1 holds2.cells_off
-      (.inr (by omega)) (by omega)).trans ?_
-    rw [mem2]
-    refine DisjointRead.read_store ?_ _ _
-    have := Segwit.gap_disjoint (sp := w.a.sp - word 256) (b := 0) (k := 8) (c := 8 + off)
-      (n := 8) (by omega) (by omega) (by omega)
-    rwa [show w.a.sp - word 256 + word 0 = w.a.sp - word 256 from BitVec.add_zero _] at this
-  have keeps3 : Keeps (readLE s.mem w.a.sp 8) j.pl.vm w.a.sp o.mem :=
-    ⟨(kept 248 (by decide) (by decide)).trans keeps.1,
-      (kept 232 (by decide) (by decide)).trans keeps.2.1,
-      (kept 256 (by decide) (by decide)).trans keeps.2.2⟩
+  have area1 : UserSpan j.p.readable (w.a.sp - word 248) 264 := by
+    have low := frame2.callee (k := 248) (d := w.a.depth - 248) (top := 264) (by omega) (by omega)
+      rfl
+    exact user.read (low.held.base low.held.read)
   have home : w.a.sp - word 248 + word 256 = w.a.sp + 8 := by
     rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]
     rfl
@@ -207,7 +149,7 @@ theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtCall j w s)
       exact moved
   | ok new =>
     rw [res] at after
-    obtain ⟨nil, J, conds, room, land⟩ := after.landed ready (by decide) total there token
+    obtain ⟨nil, J, conds, room, land⟩ := after.landed ready (by decide) total ⟨there, roomy⟩ token
     have e3 := land.holds.engine
     obtain ⟨items, main, depth, few, _⟩ := land.holds.stack
     obtain ⟨others, alt, depth', few', _⟩ := land.holds.altStack

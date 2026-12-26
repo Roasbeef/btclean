@@ -200,7 +200,7 @@ theorem Decoded.framed (h : Decoded j v m) (deep : k ≤ v.a.depth)
   · exact away _ (.head _)
 
 /-- An opcode in a branch that does not run is only counted. -/
-theorem Fetched.skipped (h : Fetched j v m) (few : countWith j.ctx v.op v.st.opCount ≤ 201)
+theorem Decoded.skipped (h : Decoded j v m) (few : countWith j.ctx v.op v.st.opCount ≤ 201)
     (short : v.data.bytes.length ≤ 520) (on : (Opcode.ofByte v.op).isDisabled = false)
     (idle : v.st.conditions.all id = false) (other : (Opcode.ofByte v.op).isConditional = false) :
     After j v m (fetchRule j.ctx v) 0 (countStore j v m) := by

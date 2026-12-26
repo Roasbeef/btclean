@@ -27,10 +27,10 @@ theorem dispatch_verify (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     (run : Handles j lib btcdAMD64AbstractVerifyBase (verifyArgs 20) 105) :
     Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs 105 := by
   have back : (btcdAMD64DispatchOpcodeBase + word 885).toNat < 2 ^ 47 := by decide
-  refine dispatch_call known (off := 866) (by decide +kernel) back (fun v s same here image => ?_)
-    (fun sp g s runs _ => ⟨by rw [runs.pc]; exact back, s, .refl, 885, 0, by decide +kernel,
-      runs, rfl, rfl⟩) run
-  have code := (known _ _ here.given.extra).code.1
+  refine dispatch_call (off := 866) (back := 885) known ⟨by decide +kernel, back,
+    fun v s same here code => ?_, fun sp g s runs _ => ⟨by rw [runs.pc]; exact back, s, .refl, 885,
+      0, by decide +kernel, runs, rfl, rfl⟩⟩ run
+  obtain ⟨code, _, image⟩ := code
   have link := here.link
   have args := here.args
   rw [same] at args
