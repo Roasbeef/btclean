@@ -97,10 +97,10 @@ theorem Given.altHolds (g : Given j v m) (st : Alts j v alts m) :
 
 /-- Changes of the main stack spare the altstack. -/
 theorem Given.besideAlt (g : Given j v m) :
-    Beside (j.pl.vm + 288) j.pl.main 1003 (j.pl.vm + 320) j.pl.alt 1000 := by
+    Beside (j.pl.vm + 288) j.pl.main j.pl.rows (j.pl.vm + 320) j.pl.alt 1000 := by
   have count : j.pl.vm + 288 + 8 = j.pl.vm + 296 := BitVec.add_assoc _ _ _
   have count' : j.pl.vm + 320 + 8 = j.pl.vm + 328 := BitVec.add_assoc _ _ _
-  have rows := g.holds.owned (j.pl.main, 24 * 1003) (by simp [cells, openWords])
+  have rows := g.holds.owned (j.pl.main, 24 * j.pl.rows) (by simp [cells, openWords])
   constructor <;> intro r mem <;>
     simp only [ranges, count, List.mem_cons, List.not_mem_nil, or_false] at mem <;>
     rcases mem with rfl | rfl
@@ -113,7 +113,7 @@ theorem Given.besideAlt (g : Given j v m) :
 
 /-- Changes of the altstack spare the main stack. -/
 theorem Given.besideMain (g : Given j v m) :
-    Beside (j.pl.vm + 320) j.pl.alt 1000 (j.pl.vm + 288) j.pl.main 1003 := by
+    Beside (j.pl.vm + 320) j.pl.alt 1000 (j.pl.vm + 288) j.pl.main j.pl.rows := by
   have count : j.pl.vm + 288 + 8 = j.pl.vm + 296 := BitVec.add_assoc _ _ _
   have count' : j.pl.vm + 320 + 8 = j.pl.vm + 328 := BitVec.add_assoc _ _ _
   have rows := g.holds.owned (j.pl.alt, 24 * 1000) (by simp [cells, openWords])
@@ -129,8 +129,8 @@ theorem Given.besideMain (g : Given j v m) :
 
 /-- The ranges of the two stacks as cells of the loop. -/
 theorem listed_both (v : Visit) :
-    ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003), (j.pl.vm + 328, 8), (j.pl.alt, 24 * 1000)],
-      ∃ k ∈ [1, 5, 2, 6], (cells j.pl v.conds v.room j.ctx.sigVersion)[k]? = some r := by
+    ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows), (j.pl.vm + 328, 8), (j.pl.alt, 24 *
+      1000)], ∃ k ∈ [1, 5, 2, 6], (cells j.pl v.conds v.room j.ctx.sigVersion)[k]? = some r := by
   intro r mem
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl
@@ -141,9 +141,9 @@ theorem listed_both (v : Visit) :
 
 /-- Changes of the two stacks in terms of the cells of the loop. -/
 theorem spent_both {n : Nat}
-    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main 1003 ++
+    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main j.pl.rows ++
       ranges (j.pl.vm + 320) j.pl.alt 1000 ++ [(v.a.sp + 8, n)]) cost m heap) (fits : n ≤ 40) :
-    GoSpent j.H v.a.sp (slots v.a.sp :: [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003),
+    GoSpent j.H v.a.sp (slots v.a.sp :: [(j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows),
       (j.pl.vm + 328, 8), (j.pl.alt, 24 * 1000)]) cost m heap := by
   refine spent.mono fun q mem => ?_
   rw [ranges, ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 from BitVec.add_assoc _ _ _,
@@ -175,10 +175,10 @@ theorem Given.moveBoth {st : ExecState} {ys zs : List Item} {n : Nat} (g : Given
     (main : Items (ground j v m) items m) (alt : Alts j v alts m)
     (same : st = { v.st with stack := ys.map Item.bytes, altStack := zs.map Item.bytes })
     (sub : ∀ y, y ∈ ys ∨ y ∈ zs → y ∈ items ∨ y ∈ alts)
-    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main 1003 ++
+    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main j.pl.rows ++
       ranges (j.pl.vm + 320) j.pl.alt 1000 ++ [(v.a.sp + 8, n)]) cost m heap)
     (fits : n ≤ 40) (fee : cost ≤ j.fee) (nil : err = 0)
-    (one : ScriptStack.Holds heap (j.pl.vm + 288) j.pl.main 1003 ys)
+    (one : ScriptStack.Holds heap (j.pl.vm + 288) j.pl.main j.pl.rows ys)
     (two : ScriptStack.Holds heap (j.pl.vm + 320) j.pl.alt 1000 zs) :
     After j v m (.ok st) err heap := by
   have top := g.area.2.ge
@@ -217,8 +217,8 @@ theorem Given.toAlt {n : Nat} (g : Given j v m) (op : v.op = 107)
     (main : Items (ground j v m) items m) (alt : Alts j v alts m)
     (bytes : v.st.stack = items.map Item.bytes) (bytes' : v.st.altStack = alts.map Item.bytes)
     (fits : n ≤ 40) (fee : cost ≤ j.fee)
-    (run : Passed j.H v.a.sp (j.pl.vm + 288) j.pl.main 1003 (j.pl.vm + 320) j.pl.alt 1000 n cost m
-      err heap items alts) :
+    (run : Passed j.H v.a.sp (j.pl.vm + 288) j.pl.main j.pl.rows (j.pl.vm + 320) j.pl.alt 1000 n
+      cost m err heap items alts) :
     After j v m (opcodeRule j.ctx v.op v.data.bytes v.next v.st) err heap := by
   have ⟨spent, out⟩ := run
   rw [(g.executed (by rw [op]; decide)).2, op, (alt_rules _ _ _ _).1, bytes]
@@ -235,11 +235,11 @@ theorem Given.fromAlt {n : Nat} (g : Given j v m) (op : v.op = 108)
     (main : Items (ground j v m) items m) (alt : Alts j v alts m)
     (bytes : v.st.stack = items.map Item.bytes) (bytes' : v.st.altStack = alts.map Item.bytes)
     (fits : n ≤ 40) (fee : cost ≤ j.fee)
-    (run : Passed j.H v.a.sp (j.pl.vm + 320) j.pl.alt 1000 (j.pl.vm + 288) j.pl.main 1003 n cost m
-      err heap alts items) :
+    (run : Passed j.H v.a.sp (j.pl.vm + 320) j.pl.alt 1000 (j.pl.vm + 288) j.pl.main j.pl.rows n
+      cost m err heap alts items) :
     After j v m (opcodeRule j.ctx v.op v.data.bytes v.next v.st) err heap := by
   have ⟨spent, out⟩ := run
-  have spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main 1003 ++
+  have spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main j.pl.rows ++
       ranges (j.pl.vm + 320) j.pl.alt 1000 ++ [(v.a.sp + 8, n)]) cost m heap :=
     spent.mono fun q mem => ⟨q, by simp only [List.mem_append] at mem ⊢; tauto, .refl q⟩
   rw [(g.executed (by rw [op]; decide)).2, op, (alt_rules _ _ _ _).2, bytes']

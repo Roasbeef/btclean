@@ -100,7 +100,7 @@ variable {G : Ground} {d top n cost : Nat} {items : List Item}
 /-- The main stack of the engine as the object of a stack method. -/
 theorem _root_.BtcLean.Impl.ISA.Handler.Stage.owned (e : Stage G a m)
     (write : Span G.p.writable G.vm 440) (deep : d ≤ a.depth) (fits : top ≤ a.top) :
-    Owned G.p G.H ⟨a.sp, d, top⟩ G.I (G.vm + 288) G.main 1003 m := by
+    Owned G.p G.H ⟨a.sp, d, top⟩ G.I (G.vm + 288) G.main G.rows m := by
   have limit : Span G.I (G.vm + 288 + 16) 8 := by
     rw [show G.vm + 288 + 16 = G.vm + 304 by bv_decide]
     simpa using e.fixed.2.field 0 8 (by decide)
@@ -110,11 +110,11 @@ theorem _root_.BtcLean.Impl.ISA.Handler.Stage.owned (e : Stage G a m)
     (e.depth.enter e.frame deep fits) (e.rows.enter e.frame deep fits) e.apart
     ⟨by
       have := e.lined.1
-      bv_omega, e.lined.2⟩ (by decide)
+      bv_omega, e.lined.2⟩ e.wide.2
 
 /-- The items of the engine as the records of a stack method. -/
 theorem _root_.BtcLean.Impl.ISA.Handler.Stage.holds (e : Stage G a m) {items : List Multisig.Item}
-    (st : Items G items m) : Holds m (G.vm + 288) G.main 1003 items := by
+    (st : Items G items m) : Holds m (G.vm + 288) G.main G.rows items := by
   have limit : Span G.I (G.vm + 304) 8 := by simpa using e.fixed.2.field 0 8 (by decide)
   refine .ofStacked st (show G.vm + 296 = G.vm + 288 + 8 by bv_decide)
     ((e.frame.read e.fixed.1).trans e.header.1) ?_
@@ -124,8 +124,8 @@ theorem _root_.BtcLean.Impl.ISA.Handler.Stage.holds (e : Stage G a m) {items : L
 /-- The stack of the engine after a method that kept or copied some of its
 items. -/
 theorem _root_.BtcLean.Impl.ISA.Handler.Stage.moved (e : Stage G a m) (st : Items G items m)
-    (sub : ∀ y ∈ ys, y ∈ items) (holds : Holds heap (G.vm + 288) G.main 1003 ys)
-    (spent : GoSpent G.H a.sp (ranges (G.vm + 288) G.main 1003 ++ [(a.sp + 8, n)]) cost m heap)
+    (sub : ∀ y ∈ ys, y ∈ items) (holds : Holds heap (G.vm + 288) G.main G.rows ys)
+    (spent : GoSpent G.H a.sp (ranges (G.vm + 288) G.main G.rows ++ [(a.sp + 8, n)]) cost m heap)
     (fits : 8 + n ≤ a.top) : Items G ys heap := by
   have same : ∀ x, G.I x → heap x = m x := e.still (o := 8) (n := n) (cost := cost)
     (spent.wider (fun r mem => by

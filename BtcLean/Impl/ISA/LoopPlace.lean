@@ -22,7 +22,7 @@ open BtcLean.Script (SigVersion)
 structure Place where
   /-- The engine. -/
   vm : Word
-  /-- The array of the main stack, with 1003 rows. -/
+  /-- The array of the main stack. -/
   main : Word
   /-- The array of the altstack, with 1000 rows. -/
   alt : Word
@@ -38,6 +38,9 @@ structure Place where
   cap : Nat
   /-- The record of the script path in a tapscript. -/
   tap : Word
+  /-- The rows of the main stack. The array has 1003 rows at first. btcd moves the
+  stack to a larger array when a witness has more items. -/
+  rows : Nat := 1003
 
 /-- The words of the engine that never change after its construction. The word at
 416 is the amount of the spent output, which the hash of a witness script signs. -/
@@ -67,7 +70,7 @@ def tapWords (tap : Word) : SigVersion → List (Word × Nat)
 /-- Everything that an opcode may change apart from its stack and the heap. The
 array of open conditionals starts at `conds` and has `room` words. -/
 def cells (pl : Place) (conds : Word) (room : Nat) (version : SigVersion) : List (Word × Nat) :=
-  openWords pl.vm ++ [(pl.main, 24 * 1003), (pl.alt, 24 * 1000), (conds, 8 * room)] ++
+  openWords pl.vm ++ [(pl.main, 24 * pl.rows), (pl.alt, 24 * 1000), (conds, 8 * room)] ++
     tapWords pl.tap version
 
 /-- The argument slots above the stack pointer at the entry of a function. An

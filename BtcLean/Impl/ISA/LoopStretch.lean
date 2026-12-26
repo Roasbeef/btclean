@@ -29,7 +29,7 @@ def stretchWords (j : Job) (w : Turn) : List (Word × Nat) :=
 variable {j : Job} {w w' : Turn} {cost more off n : Nat} {m heap out : Memory}
 
 /-- A stretch keeps the inputs and the frame. -/
-theorem Ready.stretch (h : Ready j w m) (s : GoSpent j.H w.a.sp (stretchWords j w) cost m heap) :
+theorem Primed.stretch (h : Primed j w m) (s : GoSpent j.H w.a.sp (stretchWords j w) cost m heap) :
     (∀ x, w.I x → heap x = m x) ∧ GoFrame j.p j.H w.a w.g w.I heap heap := by
   have top : 16 ≤ w.a.top := h.area.2
   have spare : ∀ x, w.I x → Outside (stretchWords j w) x := fun x mem r one => by
@@ -41,7 +41,7 @@ theorem Ready.stretch (h : Ready j w m) (s : GoSpent j.H w.a.sp (stretchWords j 
   exact ⟨fun x mem => s.kept x (h.frame.safe x mem) (spare x mem), (s.frame h.frame spare).rebase⟩
 
 /-- It keeps the words of the caller, except for the argument slot of Step. -/
-theorem Ready.stretch_word (h : Ready j w m)
+theorem Primed.stretch_word (h : Primed j w m)
     (s : GoSpent j.H w.a.sp (stretchWords j w) cost m heap) (place : off + n ≤ 8 ∨ 16 ≤ off)
     (high : off + n ≤ w.a.top) : readLE heap (w.a.sp + word off) n =
       readLE m (w.a.sp + word off) n := by

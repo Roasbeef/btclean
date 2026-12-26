@@ -48,8 +48,8 @@ theorem _root_.BtcLean.Impl.ISA.Handler.Stage.rebase (h : Stage (ground j v m) v
     Taproot.read_kept same (s.field o k fits)
   obtain ⟨one, two⟩ : Span v.I (j.pl.vm + 288) 8 ∧ Span v.I (j.pl.vm + 304) 24 := h.fixed
   obtain ⟨main, cap, lax⟩ := h.header
-  refine ⟨f, h.lined, h.read, h.fixed, ⟨?_, ?_, ?_⟩, h.depth.after grown, h.rows.after grown,
-    h.apart⟩
+  refine ⟨f, h.lined, h.read, h.fixed, ⟨?_, ?_, ?_⟩, h.wide, h.depth.after grown,
+    h.rows.after grown, h.apart⟩
   · have := keep (o := 0) (k := 8) one (by decide)
     rw [show j.pl.vm + 288 + word 0 = j.pl.vm + 288 from BitVec.add_zero _] at this
     exact this.trans main

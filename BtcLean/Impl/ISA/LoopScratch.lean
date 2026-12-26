@@ -28,7 +28,7 @@ variable {j : Job} {w : Turn} {k off n cost : Nat} {m mid heap out : Memory}
   {res : Except ScriptError ExecState}
 
 /-- Step's own stores keep the state between two opcodes. -/
-theorem Ready.scratch (h : Ready j w m) (deep : k ≤ w.a.depth)
+theorem Primed.scratch (h : Primed j w m) (deep : k ≤ w.a.depth)
     (writes : Changes [(w.a.sp - word k, k), (w.a.sp + word 8, 8)] m heap) :
     GoFrame j.p j.H w.a w.g w.I heap heap ∧
       Holds j.p j.H w.a w.I j.ctx j.pl w.conds w.room w.st heap ∧
@@ -49,7 +49,7 @@ theorem Ready.scratch (h : Ready j w m) (deep : k ≤ w.a.depth)
     j.steady _ _ _ _ h.extra fun x mem => ⟨mem, same x (f.off x mem)⟩⟩
 
 /-- Step's own stores and the changes of the tokenizer. -/
-theorem Ready.tokenized (h : Ready j w m) (deep : k ≤ w.a.depth)
+theorem Primed.tokenized (h : Primed j w m) (deep : k ≤ w.a.depth)
     (writes : Changes ((w.a.sp - word k, k) :: nextWords w.a.sp j.pl.vm) m heap) :
     GoSpent j.H w.a.sp (nextWords w.a.sp j.pl.vm) 0 m heap := by
   have f := h.frame
@@ -101,7 +101,7 @@ theorem spent_word (f : GoFrame p H a g I m m) (size : 48 ≤ k) (deep : k ≤ a
     omega
 
 /-- The tokenizer call and executeOpcode as a stretch of Step, for every result. -/
-theorem After.stretch (h : Ready (j.under k) w m) (large : 48 ≤ k)
+theorem After.stretch (h : Primed (j.under k) w m) (large : 48 ≤ k)
     (first : GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 m mid)
     (done : After j (w.fetched j k t) mid res err out) :
     GoSpent j.H w.a.sp (loopWords w.a.sp j.pl.vm ++ cells j.pl w.conds w.room j.ctx.sigVersion)

@@ -23,7 +23,7 @@ def restWords (vm : Word) : List (Word × Nat) := [(vm + 128, 32), (vm + 264, 24
 variable {j : Job} {w w' : Turn} {m heap : Memory} {cost : Nat}
 
 /-- The run of a script keeps them. -/
-theorem Went.rest (went : Went j w w' cost m heap) (h : Ready j w m) :
+theorem Went.rest (went : Went j w w' cost m heap) (h : Primed j w m) :
     ∀ q ∈ restWords j.pl.vm, ∀ x, Hits q x → heap x = m x := by
   have fits := h.holds.engine.read.1
   have top : 16 ≤ w.a.top := h.area.2
@@ -69,7 +69,7 @@ theorem Went.rest (went : Went j w w' cost m heap) (h : Ready j w m) :
     · exact h.fields_apart (h.holds.owned r one) fun q mem => h.holds.clear q mem r one
 
 /-- A field in one of these words. -/
-theorem Went.rest_read (went : Went j w w' cost m heap) (h : Ready j w m) {o k : Nat} (off n : Nat)
+theorem Went.rest_read (went : Went j w w' cost m heap) (h : Primed j w m) {o k : Nat} (off n : Nat)
     (mem : (j.pl.vm + word o, k) ∈ restWords j.pl.vm)
     (inner : o ≤ off ∧ off + n ≤ o + k ∧ o + k ≤ 440) :
     readLE heap (j.pl.vm + word off) n = readLE m (j.pl.vm + word off) n := by

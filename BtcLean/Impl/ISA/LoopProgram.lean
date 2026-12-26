@@ -42,7 +42,7 @@ theorem ProgramHeld.at_most (A : ProgramHeld j w i prog program wit items room c
 
 /-- The facts survive the run of a script. -/
 theorem ProgramAt.went (A : ProgramAt j w i prog program wit items room cap m)
-    (h : Ready (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
+    (h : Primed (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
     ProgramAt j w' i prog program wit items room cap heap :=
   (A.held.went h went).at_most A.input.few
 

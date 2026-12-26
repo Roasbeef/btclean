@@ -63,7 +63,7 @@ theorem LaterInput.steady (h : LaterInput p vm i prog program n wit count room I
 
 /-- The facts survive the run of a script. -/
 theorem LaterInput.went (A : LaterInput j.p j.pl.vm i prog program n wit count room w.I m)
-    (h : Ready (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
+    (h : Primed (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
     LaterInput j.p j.pl.vm i prog program n wit count room w'.I heap := by
   have last (off : Nat) (inner : 384 ≤ off ∧ off + 8 ≤ 384 + 48 ∧ 384 + 48 ≤ 440) :
       readLE heap (j.pl.vm + word off) 8 = readLE m (j.pl.vm + word off) 8 :=
