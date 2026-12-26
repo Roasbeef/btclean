@@ -15,8 +15,8 @@ open BtcLean.Impl.Btcd.RiscV (Word)
 structure Row (w : Port) (b row : Word) (s : State) : Prop where
   /-- The method table. -/
   tab : s.regs 0 = w.tab
-  /-- The digest. -/
-  digest : s.regs 3 = w.digest
+  /-- The object behind the writer. -/
+  sink : s.regs 3 = w.sink
   /-- The record. -/
   ptr : s.regs 6 = row
   /-- The buffer. -/

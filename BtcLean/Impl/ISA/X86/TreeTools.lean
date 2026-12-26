@@ -1,4 +1,3 @@
-import BtcLean.Impl.ISA.X86.AnnexCalls
 import BtcLean.Impl.ISA.X86.ErrorCalls
 import BtcLean.Impl.ISA.X86.GoCompares
 import BtcLean.Impl.ISA.X86.GoCopies
@@ -68,8 +67,6 @@ structure TreeTools (p : Permissions) (lib : Library) (H : GoHeap) (I : Word →
   tags : ∀ k : TapTag, Constant p I start k.x86.1 ∧ Constant p I start k.x86.2
   /-- The tagged hash, the comparisons and the key tweak. -/
   calls : TreeCalls p lib H e most fee
-  /-- The writer of a slice with its length. -/
-  bytes : AnnexCalls p lib H e most fee
   /-- The byte move. -/
   copies : Copies p lib H
   /-- The comparison of bytes. -/

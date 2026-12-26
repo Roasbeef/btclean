@@ -193,7 +193,8 @@ theorem seen {a : Word} {n : Nat} (lo : 0x30000000 ≤ a.toNat)
   (high_input lo hi).mono fun _ input => ⟨trivial, input⟩
 
 /-- The entry of the signed input in the table at `q` describes the output
-`coin`. The table has `n` entries. -/
+`coin`, and the slice of its script has the capacity for the script. The table has `n`
+entries. -/
 def Paid (J : Word → Prop) (m : Memory) (q n : Word) (coin : TxOut) : Prop :=
   0 < n.toNat ∧ n.toNat < 2 ^ 63 ∧ q.toNat % 8 = 0 ∧ Span (fun x => access.readable x ∧ J x) q 8 ∧
     readLE m q 8 ≠ 0 ∧ (readLE m q 8).toNat % 8 = 0 ∧
@@ -201,7 +202,8 @@ def Paid (J : Word → Prop) (m : Memory) (q n : Word) (coin : TxOut) : Prop :=
     Span (fun x => access.readable x ∧ J x) (readLE m (readLE m q 8 + 8) 8)
       (Spend.TxRead.count m (readLE m q 8 + 8)) ∧
     400 + Spend.TxRead.count m (readLE m q 8 + 8) ≤ 600 ∧
-    coin = Spend.TxRead.output m (readLE m q 8)
+    coin = Spend.TxRead.output m (readLE m q 8) ∧
+    Spend.TxRead.count m (readLE m q 8 + 8) ≤ (readLE m (readLE m q 8 + 24) 8).toNat
 
 /-- The arguments of verifyTaprootKeySpend describe the spend, for every memory
 that holds these parts. -/
@@ -290,12 +292,13 @@ private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {
         outputs := fun _ _ => ⟨by change (0x40000500 : Word) ≠ 0; decide,
           seen (a := 0x40000500 + 160) (by decide) (by decide), outputs⟩
         prev := fun yes => by
-          obtain ⟨some_, few, even, cell, full, lined, record, lock, short, eq⟩ :=
+          obtain ⟨some_, few, even, cell, full, lined, record, lock, short, eq, roomy⟩ :=
             known kind rest found yes
           have at_ : Taproot.slot (Taproot.spendArgs kind (askedWith m (keyRegs flags itab obj)
               0x40000400 q n)) 0 = q := BitVec.add_zero q
           rw [at_]
-          exact ⟨some_, few, even, cell, full, lined, record, lock, short, congrArg some eq⟩
+          exact ⟨some_, few, even, cell, full, lined, record, lock, short, congrArg some eq,
+            roomy⟩
         single := fun _ _ => by
           change Spend.TxRead.count _ (Spend.TxRead.entry _ (tx + 32) 0 + 8) < _ ∧
             Spend.TxRead.count _ (Spend.TxRead.entry _ (tx + 32) 0 + 8) ≤

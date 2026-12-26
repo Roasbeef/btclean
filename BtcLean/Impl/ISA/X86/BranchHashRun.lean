@@ -79,12 +79,12 @@ theorem branchPair (tools : TreeTools p lib H I start e fee most) (reach : 8 + e
     rw [← both, ShaReply.argument, List.length_ofFn]
     rfl
   refine .block (branchMessage user code (tools.tags .branch).1 ht.restart push)
-    fun u ⟨hu, u0, len, u7, u6, u8⟩ => ?_
+    fun u ⟨hu, u0, len, u7, u6, _⟩ => ?_
   have ⟨own, same⟩ := ht.keeps hu own (by decide)
   have both := (same 64 (by decide) (by decide)).trans both
   have hu := ht.resume hu
-  refine hu.tagged tools .branch reach (msg := left ++ right) u0 len u7 ⟨u6, u8⟩
-    (off := 176) (by decide) (by decide) (by decide) (.head _)
+  refine hu.tagged tools .branch reach (msg := left ++ right) u0 len u7 u6
+    (off := 176) (by decide) (by decide) (.head _)
     (by rw [size]; exact .tail _ (.tail _ (.head _)))
     (.tail _ (.head _)) (by rw [size]; decide) (own _ (.head _)).1 (by rw [size])
     (by rw [size]; exact both) (by rw [size]; exact short) (of_decide_eq_true rfl) (by decide)

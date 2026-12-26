@@ -26,8 +26,8 @@ abbrev inputs (w : Port) (tx b link table : Word) (n : Nat) : Fields :=
 abbrev outputs (w : Port) (tx b link table : Word) (n : Nat) : Fields :=
   (88, 8, word n) :: (96, 8, table) :: held w tx b link
 
-variable {p : Permissions} {H : GoHeap} {w : Port} {sp g b tx table link : Word}
-  {depth cost n j : Nat} {I : Word → Prop} {start first : Memory} {msg : List UInt8} {s : State}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {w : Port} {sp g b tx table link : Word}
+  {depth d cost n j : Nat} {I : Word → Prop} {start first : Memory} {msg : List UInt8} {s : State}
 
 /-- With the number of inputs written, the routine starts the input loop. -/
 theorem inputStart
@@ -84,7 +84,7 @@ theorem inputCall
   have entry : readLE _ (table + word (8 * j)) 8 = readLE start (table + word (8 * j)) 8 :=
     k.frame.read (row.mono fun _ h => h.2)
   go_step text run [r0, r2, r11, entry_offset, entry, known% k 128 8 tx, known% k 136 8 (w.tab),
-    known% k 144 8 (w.digest), known% k 160 8 b, known% k 168 8 8, known% k 176 8 8]
+    known% k 144 8 (w.sink), known% k 160 8 b, known% k 168 8 8, known% k 176 8 8]
   exact ⟨user.read (row.mono fun _ h => h.1), head.1, k.get user 136 8 (by decide),
     k.get user 144 8 (by decide), k.get user 152 4 (by decide), k.get user 160 8 (by decide),
     k.get user 168 8 (by decide), k.get user 176 8 (by decide), k.below user deep,
@@ -133,7 +133,7 @@ theorem outputCount
   refine from_pc run.pc ?_
   go_step text run [r0, r12]
   rw [ite_eq_left (done n)]
-  go_step text run [r2, len.2, known% k 136 8 (w.tab), known% k 144 8 (w.digest),
+  go_step text run [r2, len.2, known% k 136 8 (w.tab), known% k 144 8 (w.sink),
     known% k 160 8 b, known% k 168 8 8, known% k 176 8 8]
   exact ⟨len.1, k.get user 136 8 (by decide), k.get user 144 8 (by decide),
     k.get user 152 4 (by decide), k.get user 160 8 (by decide), k.get user 168 8 (by decide),
@@ -197,7 +197,7 @@ theorem outputCall
   have entry : readLE _ (table + word (8 * j)) 8 = readLE start (table + word (8 * j)) 8 :=
     k.frame.read (row.mono fun _ h => h.2)
   go_step text run [r0, r2, r11, entry_offset, entry, known% k 128 8 tx, known% k 136 8 (w.tab),
-    known% k 144 8 (w.digest), known% k 160 8 b, known% k 168 8 8, known% k 176 8 8]
+    known% k 144 8 (w.sink), known% k 160 8 b, known% k 168 8 8, known% k 176 8 8]
   exact ⟨user.read (row.mono fun _ h => h.1), head.1, k.get user 136 8 (by decide),
     k.get user 144 8 (by decide), k.get user 152 4 (by decide), k.get user 160 8 (by decide),
     k.get user 168 8 (by decide), k.get user 176 8 (by decide), k.below user deep,
@@ -229,16 +229,17 @@ theorem outputNext
     h.forget fun _ mem => .tail _ mem⟩
 
 /-- After the last output the routine stores the lock time in the buffer and
-passes it to the digest. -/
+passes it to the Write method. -/
 theorem lockTime {v : UInt32}
     (h : Bench p H layout w sp g depth I start first (outputs w tx b link table n) cost msg s.mem)
     (code : Linked p I start (here, btcdAMD64TxEncodeBody)) (user : Canonical p)
+    (serves : w.Serves p lib H d I start)
     (deep : 8 ≤ depth) (run : Runs (here + 611) sp g s) (loop : Loop tx table n n s)
     (own : (b, 8) ∈ w.owns) (whole : Tx p I start tx)
     (value : (readLE start (tx + 56) 4).truncate 32 = v.toBitVec) :
     CheckedArrives p s fun u => ∃ m,
       Bench p H layout w sp g depth I start first (held w tx b link) cost msg m ∧
-      Enters btcdAMD64ShaWriteBase (here + 771) sp g m u ∧ u.regs 0 = w.digest ∧
+      Enters w.kind.entry (here + 771) sp g m u ∧ u.regs 0 = w.sink ∧
       u.regs 3 = b ∧ u.regs 1 = 4 ∧ u.regs 7 = 8 ∧ Stored b (Codec.encode v) m := by
   obtain ⟨r2, r11, r12, r0⟩ := loop
   have ex := code.1
@@ -259,13 +260,13 @@ theorem lockTime {v : UInt32}
     .tail _ (.tail _ mem)) code own stored_nil (Codec.encode v) (encodeBitVecLE_length 4 _)
     (add_zero_word b).symm (number32 (by simpa using value)) (by decide) (by decide)
     fun q h k text stored => ?_
-  go_step text run [known% k 136 8 (w.tab), known% k 144 8 (w.digest), known% k 176 8 8,
-    (h.method user).2]
-  exact ⟨k.get user 136 8 (by decide), (h.method user).1, k.get user 144 8 (by decide),
-    k.get user 176 8 (by decide), k.below user deep, by dsimp only; decide, _, .refl, _, h,
+  go_step text run [known% k 136 8 (w.tab), known% k 144 8 (w.sink), known% k 176 8 8,
+    (h.method user serves).2]
+  exact ⟨k.get user 136 8 (by decide), (h.method user serves).1, k.get user 144 8 (by decide),
+    k.get user 176 8 (by decide), k.below user deep, w.kind.entry_low, _, .refl, _, h,
     ⟨⟨rfl, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl, rfl, rfl, stored⟩
 
-/-- The routine returns what the digest answered. -/
+/-- The routine returns what the Write method answered. -/
 theorem leave (h : Bench p H layout w sp g depth I start first (held w tx b link) cost msg s.mem)
     (code : Linked p I start (here, btcdAMD64TxEncodeBody)) (user : Canonical p)
     (canonical : link.toNat < 2 ^ 47) (run : Runs (here + 771) sp g s) (r3 : s.regs 3 = 0) :

@@ -37,12 +37,6 @@ private theorem slice (h : SliceArg p G a m ptr len cap bytes) :
 /-- The library serves the calls of the commitment check for the guarded view. -/
 theorem TreeCalls.guarded (h : TreeCalls p lib H d most fee) :
     TreeCalls p lib G d most fee where
-  tagged k I start input s e tag len cap image one one' even list size fits source actual few
-      room :=
-    weaken (h.tagged k I start input s (unguard e) tag len cap image one one' even
-      (guarded_source ▸ list) size fits (guarded_source ▸ source) actual few
-      (room.trans guarded_le)) fun _ ⟨r1, r2, r3, r4, r5, r6, r7⟩ =>
-        ⟨r1, r2, r3, r4, r5, r6, r7.guarded⟩
   make I start n s e type image zero cap few room :=
     weaken (h.make I start n s (unguard e) type image zero cap few (room.trans guarded_le))
       fun _ ⟨r1, r2, r3, r4, r5, r6⟩ => ⟨r1, r2, r3, r4, r5, r6.guarded⟩

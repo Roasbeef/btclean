@@ -37,11 +37,13 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {w : Port} {sp g b tx li
 /-- One round of the output loop appends the next output. -/
 theorem output_step {j : Nat}
     (at_ : AtOutput p H w sp g (216 + d) I start first tx b link msg j s)
-    (needs : Needs p lib H d fee I start) (whole : Tx p I start tx) (own : (b, 8) ∈ w.owns)
+    (needs : Needs p lib H d fee I start) (plain : w.kind = .digest) (whole : Tx p I start tx)
+    (own : (b, 8) ∈ w.owns)
     (lt : j < TxRead.count start (tx + 32)) (short : msg.length < 2 ^ 59) :
     Served p lib (AtOutput p H w sp g (216 + d) I start first tx b link msg (j + 1)) s := by
   obtain ⟨run, loop, bench⟩ := at_
   have user := needs.user
+  have fee := Sink.free plain
   have code := needs.code (btcdAMD64TxEncodeBodyBase, btcdAMD64TxEncodeBody) (by simp [texts])
   have writer := needs.code (btcdAMD64WriteTxOutBufBase, btcdAMD64WriteTxOutBuf) (by simp [texts])
   have some' : 8 ≤ 216 + d := by omega
@@ -55,33 +57,39 @@ theorem output_step {j : Nat}
   rw [item] at lock
   have width : (TxRead.output start (TxRead.entry start (tx + 32) j)).scriptPubKey.code.val.length =
       TxRead.count start (TxRead.entry start (tx + 32) j + 8) := List.length_ofFn
-  have prior := SerializerSize.outputs_prefix (body := TxRead.body start tx) (n := j)
+  have prior := SerializerSize.outputs_prefix (body := TxRead.body start tx) (n := j + 1)
   have total := whole.short
+  have joined : msg ++ SerializerOutputs.bytes (TxRead.body start tx) j ++
+      Codec.encode (TxRead.output start (TxRead.entry start (tx + 32) j)) =
+        msg ++ SerializerOutputs.bytes (TxRead.body start tx) (j + 1) := by
+    rw [List.append_assoc, ← item, ← SerializerOutputs.step active]
   refine Served.block (outputCall bench code user some' run loop lt whole.outputs whole
     (whole.spans.outs.field (8 * j) 8 (by omega))) fun t ⟨m, h, at_, args⟩ => ?_
-  refine (output_run (at_.enter h.kept.frame writer calls (by decide) (by decide)) needs
-    le_rfl (h.lend at_ calls (by decide)) own args (whole.spans.output j lt)
-    (whole.spans.lock j lt) (whole.full.lock j lt) (by
+  refine (output_run (at_.enter h.kept.frame writer calls (by decide) (by decide)) needs.codes
+    (needs.serves plain) le_rfl (h.lend at_ calls (by decide)) own args (whole.spans.output j lt)
+    (whole.spans.lock j lt) (whole.full.lock j lt)
+    (Sink.wide plain (by
+      refine (congrArg List.length joined).trans_lt ?_
       rw [List.length_append]
-      change _ + TxRead.count start (TxRead.entry start (tx + 32) j + 8) + 17 < _
-      omega)).bind fun u wrote => ?_
-  have h := h.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)
+      omega)) (show TxRead.count start (TxRead.entry start (tx + 32) j + 8) < _ by omega)
+    (by omega)).bind fun u wrote => ?_
+  have h := (h.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)).weaken
+    (more := 0) (by omega)
   refine Served.block (outputNext h code user (at_.back wrote.1) wrote.2.1)
     fun v ⟨run, loop, h⟩ => .done ⟨run, loop, ?_⟩
-  rwa [List.append_assoc, show TxRead.output start (readLE start
-    (readLE start (tx + 32) 8 + word (8 * j)) 8) = _ from item.symm,
-    ← SerializerOutputs.step active] at h
+  exact joined ▸ h
 
 /-- From any position the loop writes all remaining outputs. -/
 theorem outputs_run {j : Nat} {s : State}
     (at_ : AtOutput p H w sp g (216 + d) I start first tx b link msg j s)
-    (needs : Needs p lib H d fee I start) (whole : Tx p I start tx) (own : (b, 8) ∈ w.owns)
+    (needs : Needs p lib H d fee I start) (plain : w.kind = .digest) (whole : Tx p I start tx)
+    (own : (b, 8) ∈ w.owns)
     (le : j ≤ TxRead.count start (tx + 32)) (short : msg.length < 2 ^ 59) :
     Served p lib (AtOutput p H w sp g (216 + d) I start first tx b link msg
       (TxRead.count start (tx + 32))) s := by
   by_cases lt : j < TxRead.count start (tx + 32)
-  · exact (output_step at_ needs whole own lt short).bind fun t again =>
-      outputs_run again needs whole own lt short
+  · exact (output_step at_ needs plain whole own lt short).bind fun t again =>
+      outputs_run again needs plain whole own lt short
   obtain rfl : j = TxRead.count start (tx + 32) := by omega
   exact .done at_
 termination_by TxRead.count start (tx + 32) - j

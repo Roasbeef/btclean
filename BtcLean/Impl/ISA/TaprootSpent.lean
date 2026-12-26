@@ -36,6 +36,8 @@ structure SpentAt (P : Word → Prop) (m : Memory) (at_ : Word) (out : TxOut) (m
   script : Span P (readLE m (at_ + 8) 8) (TxRead.count m (at_ + 8))
   /-- The script is not too long. -/
   short : 400 + TxRead.count m (at_ + 8) ≤ most
+  /-- The capacity of the slice covers it. -/
+  room : TxRead.count m (at_ + 8) ≤ (readLE m (at_ + 24) 8).toNat
   /-- The record holds the output. -/
   held : TxRead.output m at_ = out
 
@@ -51,11 +53,14 @@ theorem SpentAt.kept (h : SpentAt P m at_ out most) (same : ∀ x, P x → Q x �
     have := TxRead.Spans.keep byte (h.record.field 16 8 (by decide))
     rw [TxRead.count, TxRead.count, BitVec.add_assoc]
     exact congrArg BitVec.toNat this
-  refine ⟨h.some, h.lined, h.record.mono fun x mem => (same x mem).1, ?_, ?_, ?_⟩
+  refine ⟨h.some, h.lined, h.record.mono fun x mem => (same x mem).1, ?_, ?_, ?_, ?_⟩
   · rw [ptr, count]
     exact h.script.mono fun x mem => (same x mem).1
   · rw [count]
     exact h.short
+  · rw [count, show readLE heap (at_ + 24) 8 = _ from
+      TxRead.Spans.keep byte (h.record.field 24 8 (by decide))]
+    exact h.room
   · exact (TxRead.output_kept byte h.record h.script).trans h.held
 
 /-- The arguments of the signature hash for every hash type. -/
@@ -82,7 +87,7 @@ theorem given_all {p : Permissions} {I : Word → Prop} {tx hashes prevs count :
   prev _ := by
     rw [slot, entry]
     refine ⟨table.1, table.2, ?_, cell, prev.some, prev.lined, prev.record, prev.script, prev.short,
-      own.trans (congrArg some prev.held.symm)⟩
+      own.trans (congrArg some prev.held.symm), prev.room⟩
     change (prevs + word (8 * i)).toNat % 8 = 0
     rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
     omega

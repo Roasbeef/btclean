@@ -183,7 +183,7 @@ theorem tagged
     (tools : TreeTools p lib H I start e fee most) (tag : TapTag) (deep : 8 + e ≤ depth)
     (text : s.regs 0 = tag.x86.2.1)
     (len : s.regs 3 = word tag.size ∧ s.regs 1 = word tag.size) (list : s.regs 7 = sp + word off)
-    (one : s.regs 6 = 1 ∧ s.regs 8 = 1) (line : off % 8 = 0) (away : 48 ≤ off)
+    (one : s.regs 6 = 1) (away : 48 ≤ off)
     (inside : off + 24 ≤ top) (a0 : (off, 8, ptr) ∈ l) (a1 : (off + 8, 8, word msg.length) ∈ l)
     (a2 : (off + 16, 8, cap) ∈ l) (room : msg.length ≤ cap.toNat)
     (own : GoOwned p H ⟨sp, depth, top⟩ I ptr N s.mem) (fits : msg.length ≤ N)
@@ -211,24 +211,19 @@ theorem tagged
     have cut {P : Word → Prop} (h : Span P ptr N) : Span P ptr msg.length :=
       ⟨by have := h.1; omega, fun i hi => h.2 i (by omega)⟩
     exact ⟨cut own.read, cut own.safe, cut own.off⟩
-  have align : (sp + word off).toNat % 8 = 0 := by
-    have := frame.aligned
-    dsimp only at this
-    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
-    omega
-  refine (tools.calls.tagged tag I start msg s (h.run.enter frame
-    (tools.base.texts (btcdAMD64TaggedHashBase, btcdAMD64TaggedHash) (by simp [texts])) deep
-      (by omega)) text len.1 len.2 ((tools.tags tag).2.now frame) one.1 one.2
-    (by rw [list]; exact align) ?_
-    (by rw [list]; exact b1) (by rw [list, b2]; exact room) ?_ (by rw [list, b0]; exact bytes)
-    short (by have := grown.room; omega)).run
-    fun t ⟨back, read, write, free, live, hash, effect⟩ => ?_
+  refine Served.bind (tools.base.tagged I start tag.name msg s (fun _ => id) (fun _ _ => rfl)
+    (h.run.enter frame (tools.base.texts (btcdAMD64TaggedHashBase, btcdAMD64TaggedHash)
+      (by simp [texts])) deep (by omega)) (.of_text (tools.tags tag).2 tag.texts_eq.2
+        (by cases tag <;> rfl) (by cases tag <;> decide) text len one
+      ⟨?_, by rw [list]; exact b1, by rw [list, b2]; exact room, ?_,
+        by rw [list, b0]; exact bytes⟩) short (by have := grown.room; omega))
+    fun t ⟨back, new, hash, effect⟩ => ?_
   · rw [list]
     exact h.run.slot (k := 48) frame deep away inside
   · rw [list, b0]
     exact h.run.source frame deep (by omega) source
   exact next t (h.reply (by omega) back effect avoid within (by omega))
-    (.fresh frame read write free live) (fun i hi was => free i hi (grown.live _ was)) hash
+    (new.owned frame) (fun i hi was => new.free i hi (grown.live _ was)) hash
 
 end ReadyIn
 

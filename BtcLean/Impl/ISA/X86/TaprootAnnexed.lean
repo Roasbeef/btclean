@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.BufferNew
 import BtcLean.Impl.ISA.X86.AnnexCalls
 import BtcLean.Impl.ISA.X86.BufferBytes
+import BtcLean.Impl.ISA.X86.BufferRuns
 import BtcLean.Impl.ISA.X86.ExecuteEntry
 
 /-!

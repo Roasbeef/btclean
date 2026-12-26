@@ -94,6 +94,8 @@ theorem BuildTools.carry (h : BuildTools p lib H depth I m e fee most) (sub : âˆ
         constants := fun t mem => held (h.verify.hash.constants t mem) sub same
         types := fun k => held (h.verify.hash.types k) sub same
         wire := h.verify.hash.wire.widen sub same
+        writers := h.verify.hash.writers.widen sub same
+        tagged := h.verify.hash.tagged.widen sub same
         deep := deep }
       texts := fun t mem => moved (h.verify.texts t mem) sub same
       table := held h.verify.table sub same

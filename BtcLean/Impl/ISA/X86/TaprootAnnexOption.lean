@@ -39,7 +39,8 @@ theorem annexOption (user : Canonical p) (code : Linked p I start (annexed scrip
     (hash : Linked p I start (btcdAMD64HashBBase, btcdAMD64HashB))
     (table : Constant p I start (btcdAMD64WriterITabBase, btcdAMD64WriterITab))
     (type : Constant p I start (GoType.buffer.base, GoType.buffer.image))
-    (makes : GoType.Makes p lib H e) (calls : AnnexCalls p lib H e most fee) (deep : 16 ≤ e)
+    (makes : GoType.Makes p lib H e) (writes : BufferRuns p lib H e most fee I start)
+    (calls : AnnexCalls p lib H e most fee) (deep : 16 ≤ e)
     (span : Span (fun x => p.readable x ∧ I x) c 32)
     (entry : readLE start c 8 = (annexed script).1) (srcAt : readLE start (c + 8) 8 = src)
     (size : readLE start (c + 16) 8 = word annex.length)
@@ -89,11 +90,13 @@ theorem annexOption (user : Canonical p) (code : Linked p I start (annexed scrip
     obtain ⟨ptr, cap, buffer⟩ := ht.seat.buffer
     have source : Source p H ⟨S - word 96, D - 96, 112⟩ t.mem src annex.length :=
       .input frame' (data.mono fun _ h => h.1) (data.mono fun _ h => h.2)
-    refine (calls.varBytes I s.mem s.mem ptr cap [] annex t (ht.run.enter (slots := 56) frame'
+    refine (writes.script I s.mem s.mem ptr cap [] annex _ t (fun _ => id)
+      (fun x mem => frame.same x mem)
+      (ht.run.enter (slots := 56) frame'
       (now writer) (by omega) (by decide)) t0
       ((show Constant p I s.mem _ from ⟨table.1, table.2.1, table.now frame⟩).now frame')
-      ?_ ?_ t1 t6 (by rw [t8]; exact room) ?_ ?_ ?_ (ht.room (fee := fee)
-        (by change 0 + H.charge 40 + fee ≤ _; omega))).run fun u ⟨ret, _, reply, effect⟩ => ?_
+      ht.seat.locals.effect.grown ?_ ?_ t1 t6 (by rw [t8]; exact room) ?_ ?_ ?_
+      (ht.room (fee := fee) (by change 0 + H.charge 40 + fee ≤ _; omega))).bind fun u ⟨ret, _, reply, effect⟩ => ?_
     · rw [t3]
       exact ht.run.buffer frame' (by omega) (by decide) buffer
     · rw [List.length_nil, Nat.zero_add]
@@ -109,7 +112,7 @@ theorem annexOption (user : Canonical p) (code : Linked p I start (annexed scrip
     have hu := ht.back (by omega) buffer ret reply effect (of_decide_eq_true rfl)
       (by decide) (by decide) (Nat.le_refl _)
     rw [List.nil_append, Nat.zero_add (Script.Sighash.serializeScriptCode annex).length] at hu
-    refine .block (annexBytes user hu (now code) (by omega)) fun t ⟨ht, t0⟩ => ?_
+    refine Served.block (annexBytes user hu (now code) (by omega)) fun t ⟨ht, t0⟩ => ?_
     refine .block (ht.bytes user (now bytes) (by omega) t0)
       fun u ⟨hu, ptr, cap, buffer, u0, u3, u1⟩ => ?_
     refine .block (annexHash user hu (now code) (by omega)) fun t ⟨ht, t0, t3, t1, tm⟩ => ?_

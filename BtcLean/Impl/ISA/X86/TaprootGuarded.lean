@@ -1,8 +1,11 @@
 import BtcLean.Impl.ISA.GoHeapGuarded
 import BtcLean.Impl.ISA.X86.AnnexCalls
 import BtcLean.Impl.ISA.X86.BufferCalls
+import BtcLean.Impl.ISA.X86.BufferScripts
 import BtcLean.Impl.ISA.X86.ErrorCalls
 import BtcLean.Impl.ISA.X86.SchnorrCalls
+import BtcLean.Impl.ISA.X86.TagLookup
+import BtcLean.Impl.ISA.X86.TagRuns
 
 /-!
   # The calls of a Taproot spend and the guarded view of the heap on x86-64
@@ -51,6 +54,34 @@ theorem BufferCalls.guarded (h : BufferCalls p lib H d most fee) :
     weaken (h.write I start first ptr cap msg input s (unguard e) (buffer own) few
       (room.trans guarded_le) size fits (guarded_source ▸ source) clear actual)
       fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
+
+/-- The facts about TaggedHash hold for the guarded view. -/
+theorem TagRuns.guarded (h : TagRuns p lib H d most fee I m) : TagRuns p lib G d most fee I m :=
+  fun J start tag input s sub same e args few room =>
+    (h J start tag input s sub same (unguard e)
+      (by simpa only [TagHash.Args, TagHash.Message, guarded_source] using args) few
+      (room.trans guarded_le)).mono fun _ ⟨back, new, out, effect⟩ =>
+        ⟨back, ⟨new.read, new.write, new.free, new.live⟩, out, effect.guarded⟩
+
+/-- The lookup of a tag works for the guarded view. -/
+theorem Looks.guarded (h : Looks p lib H d) : Looks p lib G d :=
+  fun I start key s e type image table zero size few source actual =>
+    weaken (h I start key s (unguard e) type image table zero size few (guarded_source ▸ source)
+      actual) fun _ ⟨back, span, found, effect⟩ => ⟨back, span, found, effect.guarded⟩
+
+/-- The library serves the four writers for the guarded view. -/
+theorem BufferScripts.guarded (h : BufferScripts p lib H d most fee) :
+    BufferScripts p lib G d most fee where
+  script I start first ptr cap msg input s e tab image own few pver size fits source clear actual
+      room :=
+    weaken (h.script I start first ptr cap msg input s (unguard e) tab image (buffer own) few pver
+      size fits (guarded_source ▸ source) clear actual (room.trans guarded_le))
+      fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
+  output I start first ptr cap msg s e tab image own pver version few room even source clear script
+      apart :=
+    weaken (h.output I start first ptr cap msg s (unguard e) tab image (buffer own) pver version
+      few (room.trans guarded_le) even (guarded_source ▸ source) clear (guarded_source ▸ script)
+      apart) fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
   number I start first ptr cap msg s e tab image own order bytes zero type few room even source
       clear :=
     weaken (h.number I start first ptr cap msg s (unguard e) tab image (buffer own) order bytes zero
@@ -60,25 +91,10 @@ theorem BufferCalls.guarded (h : BufferCalls p lib H d most fee) :
     weaken (h.outpoint I start first ptr cap msg s (unguard e) tab image (buffer own) pver version
       few (room.trans guarded_le) even (guarded_source ▸ source) clear)
       fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
-  output I start first ptr cap msg s e tab image own pver version few room even source clear script
-      apart :=
-    weaken (h.output I start first ptr cap msg s (unguard e) tab image (buffer own) pver version
-      few (room.trans guarded_le) even (guarded_source ▸ source) clear (guarded_source ▸ script)
-      apart) fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
-  tagged I start input s e tag size cap text one full even list len fits source actual few room :=
-    weaken (h.tagged I start input s (unguard e) tag size cap text one full even
-      (guarded_source ▸ list) len fits (guarded_source ▸ source) actual few
-      (room.trans guarded_le)) fun _ ⟨r1, r2, r3, r4, r5, r6, r7⟩ =>
-        ⟨r1, r2, r3, r4, r5, r6, r7.guarded⟩
 
-/-- So do the calls of the annex closure. -/
+/-- So does the call of the annex closure. -/
 theorem AnnexCalls.guarded (h : AnnexCalls p lib H d most fee) :
     AnnexCalls p lib G d most fee where
-  varBytes I start first ptr cap msg input s e tab image own few pver size fits source clear actual
-      room :=
-    weaken (h.varBytes I start first ptr cap msg input s (unguard e) tab image (buffer own) few pver
-      size fits (guarded_source ▸ source) clear actual (room.trans guarded_le))
-      fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
   hash I start input s e few size fits source actual room :=
     weaken (h.hash I start input s (unguard e) few size fits (guarded_source ▸ source) actual
       (room.trans guarded_le)) fun _ ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10⟩ =>

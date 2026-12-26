@@ -214,7 +214,7 @@ theorem spent_at {out : TxOut} {most : Nat} (r : Room base items)
   have count : Spend.TxRead.count m (record base + 8) = out.scriptPubKey.code.val.length := by
     rw [Spend.TxRead.count, size, word, BitVec.toNat_ofNat]
     omega
-  refine ⟨fun zero => ?_, ?_, range r around (by omega) (by omega), ?_, ?_, ?_⟩
+  refine ⟨fun zero => ?_, ?_, range r around (by omega) (by omega), ?_, ?_, ?_, ?_⟩
   · rw [zero] at at_
     have : (0 : Word).toNat = 0 := rfl
     have := r.2.1
@@ -225,6 +225,9 @@ theorem spent_at {out : TxOut} {most : Nat} (r : Room base items)
     exact text
   · rw [count]
     exact short
+  · rw [count, show readLE m (record base + 24) 8 = word out.scriptPubKey.code.val.length from
+      record_at there 3 (by decide), word, BitVec.toNat_ofNat]
+    omega
   have read : (Spend.TxRead.script m (record base + 8)).code.val = out.scriptPubKey.code.val := by
     change ShaReply.argument m _ _ = _
     rw [ptr, size]

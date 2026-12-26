@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.LibraryOver
 import BtcLean.Impl.ISA.SchnorrRule
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.Spend.BodySpan
+import BtcLean.Impl.ISA.TagImages
 import BtcLean.Impl.ISA.TapTag
 import BtcLean.Impl.ISA.X86.GoServicesCalls
 
@@ -13,8 +14,8 @@ import BtcLean.Impl.ISA.X86.GoServicesCalls
   The signature hash of BIP341 goes to a `bytes.Buffer`, and the BIP340 package
   parses and verifies. This module adds simple functions with these entry points
   to the model of the Go runtime. An append always moves the buffer to a new
-  slice. The tagged hash knows its tag by the address of the text. A script path
-  also compares two hashes, tweaks a key and compares two errors.
+  slice. A script path also compares two hashes, tweaks a key and compares two
+  errors. TaggedHash also looks up its tag.
 
   Checked claims:
   * An append leaves the buffer with the old and the new bytes, and it changes
@@ -28,9 +29,8 @@ namespace BtcLean.Impl.ISA.X86.Services
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
-open BtcLean.Impl.ISA.Taproot (TapTag tweaked)
+open BtcLean.Impl.ISA.Taproot (tweaked)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Secp256k1 (taggedHash)
 
 /-- The contents of the buffer at `o`. -/
 def holding (m : Memory) (o : Word) : List UInt8 :=
@@ -47,17 +47,19 @@ def enlarge (A : GoBump writerAssert) (m : Memory) (o : Word) (input : List UInt
 def digestAt (A : GoBump writerAssert) (s : State) (digest : List UInt8) : State :=
   ret s (A.top s.mem) 32 32 (A.take s.mem 32 fun i => (digest.getD i 0).toBitVec)
 
-/-- The tag with its text at `a`. -/
-def tagName (a : Word) : String :=
-  if a = TapTag.leaf.x86.2.1 then TapTag.leaf.name
-  else if a = TapTag.branch.x86.2.1 then TapTag.branch.name
-  else if a = TapTag.tweak.x86.2.1 then TapTag.tweak.name
-  else "TapSighash"
-
 /-- The reply with a tweaked key. The key goes to the stack of the caller. -/
 def tweakAt (s : State) : Option (Bool × List UInt8) → State
   | none => ret s 0 1 0 s.mem
   | some (odd, out) => ret s (bit odd) 0 0 (writeList s.mem (s.regs 4 + word 40) out)
+
+/-- The value for a key in a table of tag hashes with one group, or zeros. -/
+def tagAt (s : State) (group : Word) (key : List UInt8) : State :=
+  let found := (List.range 8).find? fun j => (s.mem (group + word j)).toNat < 0x80 ∧
+    ShaReply.argument s.mem (readLE s.mem (group + word (8 + 48 * j)) 8)
+      (readLE s.mem (group + word (8 + 48 * j + 8)) 8) = key
+  match found with
+  | some j => ret s (group + word (8 + 48 * j + 16)) 1 0 s.mem
+  | none => ret s btcdAMD64ZeroValue 0 0 s.mem
 
 /-- The entry points with a reply. The two wire writers also write to a digest. -/
 def taprootEntries : List Word :=
@@ -65,7 +67,8 @@ def taprootEntries : List Word :=
     btcdAMD64WriteOutPointBase, btcdAMD64WriteTxOutBase, btcdAMD64WriteVarBytesBase,
     btcdAMD64TaggedHashBase, btcdAMD64HashBBase, btcdAMD64SchnorrParsePubKeyBase,
     btcdAMD64SchnorrSignatureParseBase, btcdAMD64SchnorrVerifyBase, btcdAMD64BytesCompareBase,
-    btcdAMD64InterfaceEqualBase, btcdAMD64TaprootOutputKeyFromTweakBase]
+    btcdAMD64InterfaceEqualBase, btcdAMD64TaprootOutputKeyFromTweakBase,
+    btcdAMD64MapAccess2FastStrBase]
 
 /-- The replies. -/
 def taprootReply (A : GoBump writerAssert) (s : State) : Option State :=
@@ -85,7 +88,8 @@ def taprootReply (A : GoBump writerAssert) (s : State) : Option State :=
     some (ret s 0 0 0 (enlarge A s.mem (s.regs 3)
       (Script.Sighash.serializeScriptCode (arg 7 6))))
   else if s.pc = btcdAMD64TaggedHashBase then
-    some (digestAt A s (taggedHash (tagName (s.regs 0)) (holding s.mem (s.regs 7))))
+    let tag := Sha256.sha256 (arg 0 3)
+    some (digestAt A s (Sha256.sha256 (tag ++ tag ++ holding s.mem (s.regs 7))))
   else if s.pc = btcdAMD64HashBBase then some (digestAt A s (Sha256.sha256 (arg 0 3)))
   else if s.pc = btcdAMD64SchnorrParsePubKeyBase then
     some (ret s 0 (bit (!Schnorr.keyParses (arg 0 3))) 0 s.mem)
@@ -99,6 +103,8 @@ def taprootReply (A : GoBump writerAssert) (s : State) : Option State :=
     some (ret s (bit (s.regs 3 = s.regs 1)) 0 0 s.mem)
   else if s.pc = btcdAMD64TaprootOutputKeyFromTweakBase then
     some (tweakAt s (tweaked (arg 0 3) (ShaReply.argument s.mem (s.regs 4 + 8) 32)))
+  else if s.pc = btcdAMD64MapAccess2FastStrBase then
+    some (tagAt s (readLE s.mem (s.regs 3 + 16) 8) (arg 1 7))
   else none
 
 variable {p : Permissions} {A : GoBump writerAssert} {I : Word → Prop} {first m : Memory}
