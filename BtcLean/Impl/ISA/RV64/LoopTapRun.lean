@@ -73,7 +73,8 @@ theorem tap_runs (K : StepNeeds j lib) (N : EndNeeds j lib S)
   unfold tapBudget at rich1
   rw [← sameA] at top sp1 keeps hold
   rw [← sameG] at g1
-  refine (tap_exits N C Q steps T1.at_.input rfl T1.at_.fields T1.at_.free ready1 old done top
+  refine (tap_exits N C Q steps ⟨T1.at_.input, T1.few⟩ rfl T1.at_.fields T1.at_.free ready1 old done
+    top
     closed
     last tap kind T1.asked T1.sub T1.guard T1.early T1.parsed T1.base T1.null T1.short T1.weight
     rich1 sp1 g1 five keeps hold).mono fun u L => ?_
@@ -130,7 +131,7 @@ theorem execute_tap (two : j.pl.count = 2) (first : j.pl.index ≤ 1)
   have asked := T.asked s.mem (fun _ _ => rfl) fun _ _ => rfl
   have few : inputs.length ≤ 1000 := by
     obtain ⟨front, rest, eq, bytes⟩ := tap_rest asked.split rfl
-    have := T.at_.input.few
+    have := T.few
     rw [← bytes, List.length_map]
     rw [eq, List.length_append] at this
     omega
@@ -146,7 +147,6 @@ theorem execute_tap (two : j.pl.count = 2) (first : j.pl.index ≤ 1)
   change TapRule _ spend _ inputs script st.stack ↔ _
   rw [eq]
   exact (tapscript_rule (ctx := ⟨flags, .base, checker, 0x51 :: 0x20 :: key⟩) asked.split T.early
-    few
     asked.size segwit taproot).symm
 
 end BtcLean.Impl.ISA.RV64.Loop

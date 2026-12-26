@@ -59,9 +59,9 @@ theorem program_input {hash : Bool} {g : Fin 4 → Word}
   have short := (h.given_good k).1
   have length := congrArg List.length part
   rw [List.length_drop] at length
-  refine ⟨tx, lined, index, slice, A.witness.kept fun x mem =>
+  refine ⟨⟨tx, lined, index, slice, A.witness.kept fun x mem =>
     ⟨.inl (wide x mem), h.same ret x mem⟩,
-    A.few, ⟨?_, fun j lt => ?_⟩, fun nil => ?_, by omega⟩
+    (by have := A.few; omega), ⟨?_, fun j lt => ?_⟩, fun nil => ?_, by omega⟩, A.few⟩
   · rw [← length]
     exact span.field d _ (by omega)
   · rw [word, word, BitVec.add_assoc, ← BitVec.ofNat_add]

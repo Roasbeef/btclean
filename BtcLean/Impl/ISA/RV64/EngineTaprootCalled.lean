@@ -253,12 +253,13 @@ theorem judges_taproot
             (Nat.le_of_eq (Nat.add_left_comm 1280 e 568)).trans A.stack.2⟩
           price := A.price
           fees := eq ▸ A.fees x here } {
-          at_ := ⟨input, ⟨ret.fields.program 1, ret.fields.program 0⟩,
+          at_ := ⟨input.toWitnessHeld, ⟨ret.fields.program 1, ret.fields.program 0⟩,
             (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans
               ret.fields.list.1.2.2,
             ⟨ret.lined.2.1, list.1⟩,
             ⟨list.1, fun k lt => ⟨list.2 k lt, .inr (.inl (hits_offset (a := pair) (n := 48) lt))⟩⟩,
             .inl ⟨rfl, rfl⟩, fun _ mem => absurd mem List.not_mem_nil⟩
+          few := input.few
           asked := fun heap one two_ => (M heap one two_).treed P A size active.2 split depths
           sub := sub
           guard := guard
