@@ -48,7 +48,8 @@ theorem TapGiven.went
   have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
   refine G.kept (fun x mem =>
     ⟨(went.inputs x).mpr (.inl mem), (h.stretch (loop_stretch went.spent)).1 x mem⟩)
-    fun off one => went.rest_read h (o := 384) (k := 48) off 8 (by simp [restWords, word]) ?_
+    fun off one => went.rest_read h.toPrimed (o := 384) (k := 48) off 8 (by simp [restWords, word])
+      ?_
   omega
 
 /-- They survive stores to the stack area. -/

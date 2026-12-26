@@ -107,8 +107,8 @@ theorem plain_ends (N : RedeemNeeds j lib d e k fee c S) :
       (List.length_pos_iff.mpr some) (fun _ same fields =>
         rules_base round.step.ready.holds.engine same fields N.turn.base.2 (.inl still)) round).mono
       fun u L => ?_
-    refine Over.placed (j := j.script S 1) (w1 := w) (L.congr ?_) ⟨rfl, rfl, rfl, rfl, rfl⟩
-      ⟨rfl, rfl, rfl, rfl⟩ (turn_spent spent)
+    refine Over.placed (j := j.script S 1) (w1 := w) (L.congr ?_)
+      ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ ⟨rfl, rfl, rfl, rfl⟩ (turn_spent spent)
     unfold RunsAlone
     rw [single_script]
     change (∃ st, run { j.ctx with script := x.bytes } x.bytes (.initial (rest.map Item.bytes) 0) =
@@ -196,15 +196,15 @@ theorem redeem_over (N : RedeemNeeds j lib d e k fee c S) (E : Ending j lib S ex
   obtain ⟨sameA, sameG, sameS⟩ := went.same
   have facts1 := E.went facts ready went
   have limit1 : readLE t.mem (j.pl.vm + 144) 8 = 2 :=
-    (went.rest_read ready (o := 128) (k := 32) 144 8 (by simp [restWords, word]) (by decide)).trans
-      limit
+    (went.rest_read ready.toPrimed (o := 128) (k := 32) 144 8 (by simp [restWords, word]) (by
+      decide)).trans limit
   have full : items ≠ [] := by
     rintro rfl
     obtain ⟨e, bad⟩ := scriptHash_empty N.lock N.turn.base.1
     change evalList j.ctx [(S 1).1] [] = _ at rule
     rw [bad] at rule
     cases rule
-  have saved1 := Saved.went (j := (j.script S 1).under 256) (saved full) went ready
+  have saved1 := Saved.went (j := (j.script S 1).under 256) (saved full) went ready.toPrimed
   rw [← sameA] at top run1 keeps hold
   rw [← sameG] at run1
   refine (judges T N.check ready1 top closed ⟨rfl, N.two⟩ (N.mark _ _ ready1.extra) limit1

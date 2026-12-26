@@ -160,7 +160,8 @@ theorem later_example {coins : List Coin} {tx : Tx} {coin : Coin}
     (prog := 0x9002) (wit := ledge) (count := (tx.inputWitness i).length)
     (room := (tx.inputWitness i).length)
     (Services.loop_services usable 0).guarded (Services.program_services usable 0).guarded
-    Services.wire_services.guarded (Services.loop_services usable 0).guarded.sums rfl rfl ?_ dear
+    Services.wire_services.guarded (Services.loop_services usable 0).guarded.sums rfl rfl rfl ?_
+      dear
     ordered selected spent left.symm right.symm rfl found U active ⟨rfl, rfl⟩ (by decide) rich
     ?_ called).mono fun t done => ?_
   · refine fun version pl' script ecdsa vm small =>
@@ -239,7 +240,7 @@ theorem later_nested_example {coins : List Coin} {tx : Tx} {coin : Coin}
     (i := i) (prog := 0xc003) (wit := ledge) (count := (tx.inputWitness i).length)
     (room := (tx.inputWitness i).length)
     (Services.loop_services usable 0).guarded (Services.program_services usable 0).guarded
-    rfl rfl ?_ dear copy ordered selected spent left.symm right.symm rfl lock found later p2sh
+    rfl rfl rfl ?_ dear copy ordered selected spent left.symm right.symm rfl lock found later p2sh
     active ⟨rfl, rfl⟩ (by decide) (rich toll) ?_ ?_ called).mono fun t done => ?_
   · refine fun version pl' script ecdsa vm small =>
       prices rfl rfl bounds (fun I m h => ?_) small le_rfl le_rfl

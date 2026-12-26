@@ -93,7 +93,9 @@ theorem rounds (N : StepNeeds j lib d)
     have := ready.area.1
     change j.need + 256 ≤ _ at this
     omega
-  refine (step_opcode N at_ spare lt read parses).bind fun s1 out => ?_
+  refine (step_opcode N at_.call
+    (.of_small _ at_.ready.holds.engine.wide.1 at_.ready.small) spare lt read parses).bind fun s1
+      out => ?_
   rcases out with ⟨e, bad, ⟨run1, err⟩, cost, spent⟩ |
     ⟨w1, good, pos1, run1, zero, keeps, ready1, went⟩
   · replace spent := loop_stretch spent

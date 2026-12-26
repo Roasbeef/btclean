@@ -117,7 +117,7 @@ theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Goes.exits
       rcases List.mem_append.mp one with one | one
       · exact List.mem_append_right _ (.tail _ (List.mem_append_left _ one))
       exact (cells_next (j := j) (ctx := (j.last ver c extra steady new text room script).ctx)
-        ⟨rfl, rfl, rfl⟩ one).elim
+        ⟨rfl, rfl, rfl, rfl⟩ one).elim
           (fun one => List.mem_append_right _ (.tail _ (List.mem_append_right _ one)))
           fun one => List.mem_append_left _ (List.mem_append_right _ one)) le_rfl
   refine Over.after ⟨L.run, L.verdict.trans ?_, _, wide⟩ before

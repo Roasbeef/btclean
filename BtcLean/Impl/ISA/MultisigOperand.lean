@@ -20,7 +20,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 structure Operand (p : Permissions) (I : Word → Prop) (main : Word) (start : Memory) (d : Nat)
     (x : Item) : Prop where
   /-- The bound for the rows of the main stack. -/
-  few : d + 1 ≤ 2 ^ 31
+  few : d + 1 < 2 ^ 31
   /-- The slot of the item. -/
   slot : Span (Seen p I) (StackPush.slot main d) 24
   /-- The slot holds the slice of the item. -/

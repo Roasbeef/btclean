@@ -103,7 +103,8 @@ def Stepped (j : Job) (w w' : Turn) (s t : State) : Prop :=
 
 open Stepping in
 /-- Before the end of the script Step does one step of the Script rule. -/
-theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtStep j w s)
+theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtCall j w s)
+    (roomy : Roomy j.pl w.st t.opcode)
     (spare : j.H.charge 24 ≤ w.spare) (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest))
     (left : Spend.Parses rest) :
@@ -112,7 +113,7 @@ theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtStep j w s)
           Rejects j w s u) ∨
         ∃ w', Script.Interpreter.step j.ctx t (w.pos + t.byteSize) w.st = .ok w'.st ∧
           w'.pos = w.pos + t.byteSize ∧ Stepped j w w' s u) s := by
-  have ready := h.ready
+  have ready := h.primed
   have deep : j.need + 256 ≤ w.a.depth := ready.area.1
   have top : 16 ≤ w.a.top := ready.area.2
   have ⟨tall, tall'⟩ := N.deep
@@ -140,6 +141,7 @@ theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtStep j w s)
     rw [mem2]
     exact .store (off := 0) (.head _) (by decide) (BitVec.add_zero _).symm _ _
   obtain ⟨there, token⟩ := ready.fetch (k := 256) rfl (by decide) lt read first done slice second
+    roomy
   have total : GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 s.mem c.mem := by
     have := (next_steps first).trans (second.wider (qs := stepWords w.a.sp j.pl.vm)
       (by simp [stepWords]) le_rfl)
@@ -231,7 +233,10 @@ theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtStep j w s)
           (by omega)).frame low3 (off := off) (l := 8) inner).flip.read_store _ _
       exact ⟨(away 248 (by decide)).trans keeps3.1, (away 232 (by decide)).trans keeps3.2.1,
         (away 256 (by decide)).trans keeps3.2.2⟩
-    · refine Served.block (exceeds code3.step.2.2 code3.step.1 user run3 nil area1 keeps3.2.2
+    · have bound := e3.wide.2
+      have limit : others.length ≤ 1000 := few'
+      have rows : items.length ≤ j.pl.rows := few
+      refine Served.block (exceeds code3.step.2.2 code3.step.1 user run3 nil area1 keeps3.2.2
         e3.read depth depth' (by omega) (by omega)) fun x ⟨run4, mem4⟩ => ?_
       have enough : (j.ctx.script.length - w.pos) * j.fee + w.spare ≤ j.H.room s.mem :=
         ready.enough

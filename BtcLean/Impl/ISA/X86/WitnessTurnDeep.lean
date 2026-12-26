@@ -150,6 +150,6 @@ theorem Asked.refuses (Y : Asked j w v v.setup.rows wit items.length room o cost
   · exact .tail _ (List.mem_append_left _ mem)
   refine .tail _ (List.mem_append_right _ (.tail _ (turn_words ?_)))
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with (rfl | rfl | rfl | rfl | rfl) | rfl <;> simp [turnWords]
+  rcases mem with (rfl | rfl | rfl | rfl | rfl) | rfl <;> simp [turnWords, M.rows]
 
 end BtcLean.Impl.ISA.X86.WitnessTurn

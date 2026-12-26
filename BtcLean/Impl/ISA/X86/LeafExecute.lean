@@ -35,7 +35,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Scri
 /-- btcd's Execute agrees with the Script rule on every spend of a Taproot output by a
 tapscript. -/
 theorem execute_leaf_spend (r : Runtime p lib H f) (grows : PayToHash.Grows p lib H f.stack)
-    (zero : ¬p.readable 0) (two : pl.count = 2) (tap : pl.tap = 0)
+    (zero : ¬p.readable 0) (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003)
     (P : ∀ obj new text size, Prices (leafJob ((leafRun p lib H f.stack call extra most flags ctx
       (annex? (items.map Item.bytes).reverse) pl S base need).script S 1) obj ctx
       (items.map Item.bytes).reverse most new text size script) f)
@@ -78,7 +78,8 @@ theorem execute_leaf_spend (r : Runtime p lib H f) (grows : PayToHash.Grows p li
       version := fun _ _ h => h.whole.inputs.spend.version
       entry := fun _ _ h => h.whole.inputs.entry
       parsed := ?_
-      base := ⟨rfl, tap⟩ }
+      base := ⟨rfl, tap⟩
+      rows := rows }
     (fun _ _ h => h.whole.inputs.image.final r)
     (leaf_needs r grows zero P1.cached le ⟨by omega, by omega⟩)
     (fun obj new text size _ => leaf_steps r user zero (P obj new text size) check more (by omega)

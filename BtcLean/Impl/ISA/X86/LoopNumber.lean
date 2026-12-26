@@ -44,9 +44,9 @@ private theorem count_place (vm : Word) : vm + 288 + 8 = vm + 296 := BitVec.add_
 /-- A new item on the main stack is an answer of the rule. -/
 theorem _root_.BtcLean.Impl.ISA.X86.PushOutcome.answer {m heap : Memory} {bytes : List UInt8}
     {k cost : Nat} (g : Given j v m) (st : Items (ground j v m) items m)
-    (h : PushOutcome j.p j.H (j.pl.vm + 288) j.pl.main 1003 items bytes m heap)
-    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main 1003 ++ [(v.a.sp + 8, k)]) cost
-      m heap) (fits : k ≤ 40) :
+    (h : PushOutcome j.p j.H (j.pl.vm + 288) j.pl.main j.pl.rows items bytes m heap)
+    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main j.pl.rows ++ [(v.a.sp + 8, k)])
+      cost m heap) (fits : k ≤ 40) :
     Answer (ground j v m) m (.ok (bytes :: items.map Item.bytes)) 0 heap := by
   obtain ⟨x, rfl, ⟨J, new, at_⟩, holds⟩ := h
   have top := g.area.2
@@ -66,7 +66,7 @@ theorem _root_.BtcLean.Impl.ISA.X86.PushOutcome.answer {m heap : Memory} {bytes 
 theorem number_runs (e : Entered j v btcdAMD64PushIntBase (numberArgs n) s)
     (code : PushCode j.p lib j.H d v.I s.mem) (deep : 120 + d ≤ j.need)
     (fee : j.H.charge 9 ≤ j.fee) (small : n.natAbs < 2 ^ 63)
-    (rule : Pushes j.ctx v.op v.st.stack n) :
+    (rule : Pushes j.ctx v.op v.st.stack n) (one : adds v.op = 1) :
     Served j.p lib (fun t => Back s t ∧
       After j v s.mem (opcodeRule j.ctx v.op v.data.bytes v.next v.st) 0 t.mem) s := by
   obtain ⟨items, o⟩ := e.opened (n := 16) code.push (by decide)
@@ -108,7 +108,7 @@ private theorem sites : ∀ back ∈ [453, 485, 1212],
 theorem number_block (code : ∀ I m, j.extra I m → PushCode j.p lib j.H d I m)
     (known : ∀ I m, j.extra I m → Dispatches j.p I m) (deep : 120 + d ≤ j.need)
     (fee : j.H.charge 9 ≤ j.fee) (small : n.natAbs < 2 ^ 63)
-    (rule : Pushes j.ctx v.op v.st.stack n) (h : AtBlock (j.under 8) v off s)
+    (rule : Pushes j.ctx v.op v.st.stack n) (one : adds v.op = 1) (h : AtBlock (j.under 8) v off s)
     (last : back ∈ [453, 485, 1212]) (go : CheckedArrives j.p s fun t =>
       Enters btcdAMD64PushIntBase (btcdAMD64DispatchOpcodeBase + word back) (v.a.sp - word 104) v.g
         s.mem t ∧ numberArgs n j.pl.vm 0 v.data t.regs) :
@@ -119,7 +119,7 @@ theorem number_block (code : ∀ I m, j.extra I m → PushCode j.p lib j.H d I m
   refine .block go fun t ⟨enters, pass⟩ => ?_
   have served := call_here (lib := lib) (j := j)
     (args := numberArgs n) (err := fun _ => 0) given h.user enters site.1 pass
-    fun entered => number_runs entered (code _ _ entered.given.extra) deep fee small rule
+    fun entered => number_runs entered (code _ _ entered.given.extra) deep fee small rule one
   refine served.bind fun u ⟨runs, done⟩ => ?_
   have later := kept_code (k := 112) known given done
   exact Served.block (clears last runs later.code) fun w at_ =>
@@ -146,7 +146,7 @@ theorem dispatch_negative (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs 79 := by
   refine dispatch_inline (j := j.under 8) known (off := 432) (by decide +kernel) fun v s op h => ?_
   refine number_block (j := j) (n := -1) (back := 453) code known deep fee (by decide)
-    (pushes_number _ _ (by rw [op]; decide)) h (by decide) ?_
+    (pushes_number _ _ (by rw [op]; decide)) (op ▸ by decide) h (by decide) ?_
   have vm : s.regs 0 = j.pl.vm := h.args.1
   have eng := h.engine
   have link := h.link
@@ -178,7 +178,9 @@ theorem dispatch_small (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   refine dispatch_inline (j := j.under 8) known at_ fun v s op h => ?_
   subst op
   refine number_block (j := j) (n := (v.op.toNat : Int) - 0x50) (back := 485) code known deep fee
-    (by omega) (pushes_number _ _ ?_) h (by decide) ?_
+    (by omega) (pushes_number _ _ ?_) (adds_push high fun eq => by
+      rw [eq] at low
+      exact absurd low (by decide)) h (by decide) ?_
   · simp only [Opcode.ofByte]
     rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
       ite_eq_left (by omega)]
@@ -204,7 +206,7 @@ private theorem low_half (m : Memory) (a : Word) :
 private theorem depth_place (a : Word) : 0 + (0 + (a + (0 + (296 + (0 + 0))))) = a + 296 := by
   simp only [zero_add_word, add_zero_word]
 
-private theorem low_count_word {m : Memory} {a : Word} {k : Nat} (few : k ≤ 1000)
+private theorem low_count_word {m : Memory} {a : Word} {k : Nat} (few : k < 2 ^ 31)
     (count : readLE m (a + 296) 8 = word k) :
     ((readLE m (0 + (0 + (a + (0 + (296 + (0 + 0)))))) 4).truncate 32).signExtend 64 = word k := by
   rw [depth_place, low_half, count]
@@ -216,9 +218,13 @@ theorem dispatch_depth (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     (deep : 120 + d ≤ j.need) (fee : j.H.charge 9 ≤ j.fee) :
     Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs 116 := by
   refine dispatch_inline (j := j.under 8) known (off := 1185) (by decide +kernel) fun v s op h => ?_
-  have few : v.st.stack.length ≤ 1000 := by have := h.given.small; omega
+  have few : v.st.stack.length < 2 ^ 31 := by
+    have one := h.given.small.1
+    have two : j.pl.rows < 2 ^ 31 := h.given.holds.engine.short
+    change _ ≤ j.pl.rows at one
+    omega
   refine number_block (j := j) (n := v.st.stack.length) (back := 1212) code known deep fee
-    (by omega) (op ▸ pushes_depth _ _) h (by decide) ?_
+    (by omega) (op ▸ pushes_depth _ _) (op ▸ by decide) h (by decide) ?_
   have vm : s.regs 0 = j.pl.vm := h.args.1
   have eng := h.engine
   have link := h.link

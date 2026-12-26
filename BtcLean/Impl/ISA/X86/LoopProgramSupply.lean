@@ -123,8 +123,8 @@ theorem program_needs (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.st
         omega⟩
 
 /-- The loop has what it needs for the change from the input script to the output script. -/
-theorem program_turns (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
-    (deep : 2200 + f.stack ≤ need) (parsed : ∀ k < 2, Spend.Parses (S k).1) :
+theorem program_turns (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0) (rows :
+    pl.rows = 1003) (deep : 2200 + f.stack ≤ need) (parsed : ∀ k < 2, Spend.Parses (S k).1) :
     TurnNeeds (programJob p H flags ctx pl S F (need + 248) mark hashed) lib f.stack S where
   code _ _ h := h.whole.inputs.image.step
   loop _ _ h := h.whole.inputs.image.text (by simp [loopTexts])
@@ -136,5 +136,6 @@ theorem program_turns (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap
   entry _ _ h := h.whole.inputs.entry
   parsed := two ▸ parsed
   base := ⟨rfl, tap⟩
+  rows := rows
 
 end BtcLean.Impl.ISA.X86.Loop

@@ -78,7 +78,7 @@ theorem TapCaller.spends
     bv_omega
   refine ⟨vm, pair, main, alt, q, s, ret, ?_⟩
   have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
-    (extra := TapInputs p ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩
+    (extra := TapInputs p ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩
       (NewEngine.given [] (versionOneScript key) at_.script at_.cap r))
     (steady := fun _ _ _ _ h same => h.steady same) (witnessProgram_versionOne h.program) done
     arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
@@ -88,8 +88,8 @@ theorem TapCaller.spends
   refine (execute_tap_accepts (base := base) (F := F) (need := need) (tall := tall)
     (prog := r 0 + 2) (wit := wit) (room := wcap)
     (S := NewEngine.given [] (versionOneScript key) at_.script at_.cap r)
-    (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
-    (w := opening a r vm pair (withCell r q I) spare) g.runtime rfl rfl ?_ g.more h.active.1
+    (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
+    (w := opening a r vm pair (withCell r q I) spare) g.runtime rfl rfl rfl ?_ g.more h.active.1
     h.active.2 ordered selected coined left.symm right.symm witness rfl rfl ⟨rfl, rfl⟩ h.area.2
     deep rich ?_ rule ready).mono fun t back => h.judged back.run back.verdict
   · exact g.price _ rfl rfl (fun J heap h => h.inputs.spend.body.symm) h.short.2 le_rfl le_rfl

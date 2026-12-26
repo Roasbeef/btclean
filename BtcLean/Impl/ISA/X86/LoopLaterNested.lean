@@ -73,7 +73,7 @@ theorem later_ends (N : RedeemNeeds j lib d e k fee c S)
     exact (later_runs (j := j.relist new 3 2 x.ptr x.cap x.bytes) (nested := true)
       (w := w.start (Hits (new, 72)) [] 0 (laterBudget j.H))
       (N.redeem new x.ptr x.cap x.bytes more.lined small valid)
-      ⟨⟨T.code, T.loop, T.clear, T.error, T.deep⟩, T.version, T.base⟩ R.check R.tools
+      ⟨⟨T.code, T.loop, T.clear, T.error, T.deep⟩, T.version, T.base, T.rows⟩ R.check R.tools
       ⟨R.deep.1, by have := R.deep.2.1; omega⟩ kept U ⟨few, high⟩ (by
         change (Interpreter.run { j.ctx with script := x.bytes } (x.bytes.drop 0) _).map _ = _
         rw [same]
@@ -90,7 +90,7 @@ def laterNestedBudget (H : GoHeap) (F c : Nat) : Nat :=
 /-- btcd's Execute agrees with the Script rule on every spend of a witness program of a later
 version inside P2SH. The witness is arbitrary. -/
 theorem execute_later_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
-    (two : pl.count = 2) (tap : pl.tap = 0)
+    (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003)
     (P : ProgramPrices p H flags ctx pl S base need f 1 False)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) (push : (S 0).1 = pushEncoding redeem)
@@ -127,7 +127,7 @@ theorem execute_later_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls
     · exact Spend.parses_of_scriptHash lock
   have N := redeem_needs (extra := (programJob p H flags ctx pl S F (need + 248) 1 False).extra)
     (steady := (programJob p H flags ctx pl S F (need + 248) 1 False).steady)
-    (fun _ _ h => ⟨h.whole.inputs, h.whole.image⟩) r calls.scripts user two tap lined
+    (fun _ _ h => ⟨h.whole.inputs, h.whole.image⟩) r calls.scripts user two tap rows lined
     (fun pl' script => P .base pl' script nofun) more copy parsed size lock
   have E := later_ends (i := i) (room := room) (prog := prog) (wit := wit) (count := count) N
     (fun _ _ _ _ => exit_needs r calls P more copy rfl (.inr ⟨rfl, rfl, rfl⟩))
@@ -148,7 +148,7 @@ theorem execute_later_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls
 spends the coin `coin`. The witness is arbitrary. -/
 theorem execute_later_nested_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : TxIn}
     {coin : Coin} (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
-    (two : pl.count = 2) (tap : pl.tap = 0)
+    (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003)
     (P : ProgramPrices p H flags ⟨coins.map Coin.output, k, tx⟩ pl S base need f 1 False)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
@@ -168,7 +168,7 @@ theorem execute_later_nested_accepts {coins : List Coin} {tx : Tx} {k : Nat} {in
     Served p lib (Returned (programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
       (need + 248) 1 False) w link (scriptCheck flags coins k tx = true) s) s := by
   rw [propext (scriptCheck_iff ordered selected spent left right)]
-  exact execute_later_nested_spend r calls two tap P more copy push lock found later p2sh
+  exact execute_later_nested_spend r calls two tap rows P more copy push lock found later p2sh
     active fresh top rich A full h (tx.inputWitness k)
 
 end BtcLean.Impl.ISA.X86.Loop

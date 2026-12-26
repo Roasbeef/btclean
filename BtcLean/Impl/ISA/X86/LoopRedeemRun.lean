@@ -34,7 +34,8 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Scri
 data. The input script has only pushes, as btcd demands before it runs a P2SH
 input. -/
 theorem execute_scriptHash_spend (r : Runtime p lib H f)
-    (grows : PayToHash.Grows p lib H f.stack) (two : pl.count = 2) (tap : pl.tap = 0)
+    (grows : PayToHash.Grows p lib H f.stack) (two : pl.count = 2) (tap : pl.tap = 0) (rows :
+      pl.rows = 1003)
     (P : ∀ (pl' : Place) script, pl'.vm = pl.vm → script.length ≤ 10000 →
       Prices ((redeemJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S base need).next
         ⟨flags, .base, SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none,
@@ -65,8 +66,9 @@ theorem execute_scriptHash_spend (r : Runtime p lib H f)
     rcases this with rfl | rfl
     · exact Spend.parses_of_isPushOnly push
     · exact Spend.parses_of_scriptHash lock
-  exact execute_scriptHash (redeem_needs (fun _ _ h => h) r grows facts.image.user two tap lined P
-    more copy parsed size lock) (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) fresh top
+  exact execute_scriptHash (redeem_needs (fun _ _ h => h) r grows facts.image.user two tap rows
+    lined P more copy parsed size lock) (fun _ _ h => h.inputs.image.text (by simp [loopTexts]))
+      fresh top
     rich h plain limit rfl ordered selected spent left right size push active legacy
 
 end BtcLean.Impl.ISA.X86.Loop

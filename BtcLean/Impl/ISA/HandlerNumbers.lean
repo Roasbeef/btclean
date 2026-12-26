@@ -184,8 +184,9 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Holds.stage {p : Permissions} {H : GoHeap} 
   have e := h.engine
   have own (i : Nat) {r : Word × Nat} (eq : (cells pl conds room ctx.sigVersion)[i]? = some r) :
       GoOwned p H a I r.1 r.2 m := h.owned r (List.mem_of_getElem? eq)
-  refine ⟨f, ⟨e.lined.1, e.lined.2.1⟩, e.read, ⟨?_, ?_⟩, ⟨e.main.1, e.main.2, e.lax.1⟩, e.wide,
-    own 1 (r := (pl.vm + 296, 8)) rfl, own 5 (r := (pl.main, 24 * pl.rows)) rfl, ?_⟩
+  refine ⟨f, ⟨e.lined.1, e.lined.2.1⟩, e.read, ⟨?_, ?_⟩, ⟨e.main.1, e.main.2, e.lax.1⟩,
+    ⟨e.wide.1, e.short⟩, own 1 (r := (pl.vm + 296, 8)) rfl,
+    own 5 (r := (pl.main, 24 * pl.rows)) rfl, ?_⟩
   · exact e.fixed (pl.vm + 288, 8) (by simp [fixedWords])
   · exact e.fixed (pl.vm + 304, 24) (by simp [fixedWords])
   exact Apart.reads (n := 8) (List.pairwise_iff_getElem.mp h.apart 1 5
