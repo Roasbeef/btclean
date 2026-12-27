@@ -87,7 +87,8 @@ theorem PushCondition.observe
       engine.1.2.1 engine.2.2.1 (separate clear).1 receiver last dest state.plain state.clean count
   rw [thread] at arg
   obtain ⟨_, v, run, _, ret, result⟩ :=
-    arg.stackTop (fits.trans (by decide)) pop.1 pop.2.1 pop.2.2.2 nip.1 nip.2.1 nip.2.2.2 write read align
+    arg.stackTop (fits.trans (by decide)) pop.1 pop.2.1 pop.2.2.2 nip.1 nip.2.1 nip.2.2.2 write read
+    align
       ctx.access.guard (separate (free _ _ ctx.guard ctx.apart)).1 room
       engine.1.2.1 engine.2.2.1 engine.2.1
       (items.1.2.1.field (24 * d) 24 (by omega)) slot.2.1

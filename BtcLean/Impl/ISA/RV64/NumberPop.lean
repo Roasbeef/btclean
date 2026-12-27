@@ -68,7 +68,8 @@ theorem nipSome (code : Linked G.p G.I G.start (btcdRV64NipNBase, btcdRV64NipN))
     dsimp only
     omega
   have done := OpCheckSig.returns_arrive (Execute.nipTop (r := r) (m := m) (sp := f)
-    (vm := G.vm + 288) (main := G.main) (d := rest.length) (by have := e.wide.2; omega) (code.now fr) code.1
+    (vm := G.vm + 288) (main := G.main) (d := rest.length) (by have := e.wide.2; omega)
+    (code.now fr) code.1
     (Deletion.codeApart write' code.1.2) write' align ⟨align, read'⟩ eq
     (by rw [thread]; exact ⟨fr.guard.1, fr.guard.2.1⟩)
     (by

@@ -95,7 +95,7 @@ theorem later_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
       ⟨dawned l parses (.inr (later_bare found U.1)) (by decide) (by decide) ?_, ⟨rfl, rfl, none⟩,
         ⟨rfl, rfl⟩, later_input l rfl ⟨(by decide : (0x9002 : Word) ≠ 0), by
           change 0x9002 + _ ≤ _
-          omega⟩, le_rfl, ?_⟩
+          omega⟩, (by decide : 48 ≤ 136), ?_⟩
       ordered (body ▸ l.selected) spent rfl pk found U active
   · have := Nat.mul_le_mul_right fee l.pk
     change c.pk.length * fee + rest ≤ _
@@ -140,7 +140,7 @@ theorem later_nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.
         ⟨rfl, rfl⟩, later_input l rfl ⟨(by decide : (0xc003 : Word) ≠ 0), by
           change 0xc003 + _ ≤ _
           omega⟩,
-        memory_word (k := 18) (by decide), list_seen, le_rfl, fun n le => ?_, ?_⟩
+        memory_word (k := 18) (by decide), list_seen, (by decide : 48 ≤ 136), fun n le => ?_, ?_⟩
       ordered (body ▸ l.selected) spent rfl pk push lock found ⟨later, fun _ _ => nofun⟩ p2sh active
   · have := Nat.mul_le_mul_right fee l.sig
     change c.sig.length * fee + rest ≤ _

@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Execute (Around LoopEnv World base dispatchBase)
 open BtcLean.Impl.ISA.RV64.NewEngine
 open BtcLean.Impl.ISA.RV64.Runtime
-open BtcLean.Impl.ISA.RV64.ScriptHash (Inner byte_of_read at_byte)
+open BtcLean.Impl.ISA.RV64.ScriptHash (Inner at_byte)
 
 variable {unlocking locking : List UInt8} {wit : Wit} {q b x vm pair main alt script len cap : Word}
   {n k : Nat} {r : Nat → Word} {m model : Memory} {s u : State}
@@ -211,7 +211,7 @@ theorem world_with {J : Word → Prop} {room : Nat} (one : unlocking.length ≤ 
     exact propext or_right_comm
   rw [same] at wide
   have kept (x : Word) (input : Input x) : s.mem x = mem unlocking locking wit x :=
-    byte_of_read (data.kept x 1 ⟨by have := x.isLt; omega, fun j hj => by
+    ScriptHash.byte_of_read (data.kept x 1 ⟨by have := x.isLt; omega, fun j hj => by
       obtain rfl : j = 0 := by omega
       exact (BitVec.add_zero x).symm ▸ Or.inl input⟩ (at_byte (input.off (by decide) (by decide))))
   refine ⟨wide, {

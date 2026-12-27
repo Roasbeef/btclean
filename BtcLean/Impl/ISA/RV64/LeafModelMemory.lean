@@ -22,6 +22,8 @@ structure Path.Fits (P : Path) : Prop where
   scene : P.scene.Fits
   /-- The scene has the witness of the spend. -/
   items : P.scene.items = P.items
+  /-- The witness has at most 1,000 items, and the last two are not for the stack. -/
+  count : P.args.length + 2 ≤ 1000
   /-- The items are short enough for the stack. -/
   args : ∀ x ∈ P.args, x.length ≤ 520
   /-- The leaf script is short enough for the heap budget of the example. -/
@@ -32,12 +34,6 @@ structure Path.Fits (P : Path) : Prop where
   budget : P.budget < 2 ^ 31
 
 variable {P : Path} {seg : Segment} {x a : Word} {k n : Nat}
-
-/-- The witness has at most 1000 items, and the last two are not for the stack. -/
-theorem Path.Fits.count (l : P.Fits) : P.args.length + 2 ≤ 1000 := by
-  have := l.scene.items
-  rw [l.items, Path.items, List.length_append, List.length_cons, List.length_cons] at this
-  omega
 
 /-- The parts have ascending addresses. -/
 private theorem ordered (l : P.Fits) : Segment.ordered 0x4000000 P.parts = true := by

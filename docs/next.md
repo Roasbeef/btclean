@@ -26,12 +26,19 @@ and stores the code of the reference error.
 Further limits on btcd:
 
 * WITNESS comes with P2SH, and no policy flag is set.
-* On RV64 the witness has at most 1,000 items, and the items and the signature
-  budget stay below 2^31.
-* The caller passes the cached transaction hashes if a witness program
-  runs, and for version 0 they are the hashes of the transaction. btcd itself
-  passes nil if no input of the transaction has a witness. A witness program in
-  such a transaction is outside the theorem.
+* If the witness has more than 1,000 items, then the runtime must be able to
+  move the table of the main stack, and the heap must have room for it. The
+  items and the signature budget stay below 2^31.
+* `EngineCaller.agrees` asks for the cached transaction hashes if a witness
+  program runs, and for version 0 they are the hashes of the transaction. btcd
+  itself passes nil if no input of the transaction has a witness. NewEngine then
+  computes the hashes. On RV64
+  [`EngineCaller.agrees_late`](../BtcLean/Impl/ISA/RV64/EngineLateAgrees.lean)
+  covers this caller. It asks for scripts that parse and are not both empty, a
+  source that finds every spent output, and an empty witness for a Taproot
+  output. On x86-64 `EngineCaller.agrees` also covers a caller that passes nil.
+  A Taproot output can have a witness there, but its outpoint must not be the
+  null outpoint.
 * For a Taproot output the caller passes a source of the spent outputs. A nil
   source is allowed for every other output.
 * There is no signature cache.
@@ -53,7 +60,9 @@ Further limits on Core:
 **One concrete state meets all premises for btcd.** This rules out a
 contradiction between them. For RV64 see
 [`every_example`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
-Taproot with witness items of at most 10,000 bytes, and for x86-64
+Taproot with witness items of at most 10,000 bytes, and
+[`late_spend`](../BtcLean/Impl/ISA/RV64/ModelLateVerdict.lean) for a caller that
+passes nil for the hashes. For x86-64 see
 [`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean).
 For Core's `agree_every` see `exists_every` on
 [RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendLoaded.lean) and on
@@ -76,8 +85,9 @@ merged only because a push to their base branch contained their commits.
 
 ### Next steps
 
-1. On btcd RV64, lift the limit of 1,000 witness items, as on x86-64.
-2. The checker with the signature cache in Core, and the nil hashes in btcd.
+1. The checker with the signature cache in Core.
+2. On btcd RV64, allow a witness for a Taproot output without cached hashes, as
+   on x86-64.
 
 ## ISA proofs up to December 24, 2026 (UTC)
 

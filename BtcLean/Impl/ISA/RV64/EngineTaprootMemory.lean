@@ -111,9 +111,10 @@ theorem memory
   have core (x : Word) (mem : coreInputs r vm q I x) : taken vm pair (withCell r q I) x :=
     mem.imp_right fun hit => .inr ⟨(vm, 128), .head _, hit⟩
   have same (x : Word) (mem : coreInputs r vm q I x) : heap x = s.mem x := one x (core x mem)
-  have old_ (x : Word) (mem : I x) : coreInputs r vm q I x ∧ heap x = m x :=
-    ⟨.inl (.inl mem), (same x (.inl (.inl mem))).trans (h.same ret x mem)⟩
   have base := A.base h inside ret arrival tab
+  have ret := h.rested ret
+  have old_ (x : Word) (mem : I x) : coreInputs r vm q I x ∧ heap x = m x :=
+    ⟨.inl (.inl mem), (same x (.inl (.inl mem))).trans (ret.same x mem)⟩
   have now := base.steady (J := coreInputs r vm q I) fun x mem => ⟨mem, same x mem⟩
   have read := arrival.engine.read
   have low (off k : Nat) (fits : off + k ≤ 128) :
@@ -187,8 +188,8 @@ theorem memory
     flagged := by
       have eq := low 0 4 (by decide)
       rw [show vm + word 0 = vm from BitVec.add_zero vm] at eq
-      have flag := fields.flags
-      rw [show vm + 0 = vm from BitVec.add_zero vm, h.mask] at flag
+      have flag := ret.flagged
+      rw [h.mask] at flag
       exact eq.trans flag
     plain := ⟨(low 80 2 (by decide)).trans fields.zeros.1, (low 82 1 (by decide)).trans fields.mark⟩
     aligned := ret.lined.1 }

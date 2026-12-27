@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.HeldBuffer
 import BtcLean.Impl.ISA.RV64.AnnexCalls
 import BtcLean.Impl.ISA.RV64.BufferCalls
 import BtcLean.Impl.ISA.RV64.GoRuntimeCalls
@@ -51,7 +52,7 @@ private theorem header_read (m : Memory) (o ptr n : Word) :
 
 /-- The library appends to a buffer. -/
 theorem extends_ (u : Usable p A) (eq : plan A s = extend A s o input)
-    (b : GoBuffer p A.strict ⟨s.regs 2, depth, top⟩ I first o ptr cap msg s.mem)
+    (b : HeldBuffer p A.strict ⟨s.regs 2, depth, top⟩ I o ptr cap msg s.mem)
     (fits : msg.length + input.length ≤ most) (small : most < 2 ^ 62)
     (enough : A.strict.charge most ≤ fee) (room : fee ≤ A.strict.room s.mem)
     (mem : (o, 40) ∈ rs)
@@ -122,18 +123,19 @@ private theorem other (held : Mapped btcdRV64WriterITabBase btcdRV64WriterITab m
     each _ (by decide : 6 < 8), each _ (by decide : 7 < 8), each _ (by decide : 0 < 8)]
   decide
 
-private theorem argument_length {a n : Word} : (ShaReply.argument m a n).length = n.toNat :=
+/-- The length of a slice in memory. -/
+theorem argument_length {a n : Word} : (ShaReply.argument m a n).length = n.toNat :=
   List.length_ofFn
 
 /-- The list of ranges that such a call may change. -/
-private theorem listed {o ptr : Word} {n k : Nat} {c : Word} :
+theorem listed {o ptr : Word} {n k : Nat} {c : Word} :
     (o, 40) ∈ [(o, 40), (ptr, n), (c, k)] := .head _
 
 /-- The library serves the calls that use the buffer of the signature hash. -/
 theorem collects (u : Usable p A) (small : most < 2 ^ 62) (enough : A.strict.charge most ≤ fee)
     (digest : A.strict.charge 32 ≤ fee) : BufferCalls p (library A) A.strict depth most fee where
   byte I start first ptr cap msg s e b fits room := by
-    refine extends_ u ?_ b (by simpa using fits) small enough room listed
+    refine extends_ u ?_ b.held (by simpa using fits) small enough room listed
       fun heap a g => ⟨⟨rfl, rfl, rfl⟩, rfl, a, g⟩
     unfold plan
     dsimp only
@@ -141,23 +143,24 @@ theorem collects (u : Usable p A) (small : most < 2 ^ 62) (enough : A.strict.cha
     iterate 19 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
   write I start first ptr cap msg input s e b fits room _ _ _ _ actual := by
-    refine extends_ u ?_ b fits small enough room listed fun heap a g =>
+    refine extends_ u ?_ b.held fits small enough room listed fun heap a g =>
       ⟨⟨rfl, rfl, rfl⟩, rfl, a, g⟩
     unfold plan
     dsimp only
     rw [e.pc]
     iterate 20 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl, actual]
-  number I start first ptr cap msg s e _ _ b _ _ _ _ fits room _ _ _ := by
-    refine extends_ u ?_ b (by rw [argument_length]; exact fits) small enough room listed
+  number I start first ptr cap msg s e _ _ b _ _ _ type fits room _ _ _ := by
+    refine extends_ u ?_ b.held (by rw [argument_length]; exact fits) small enough room listed
       fun heap a g => ⟨⟨rfl, rfl, rfl⟩, rfl, a, g⟩
     unfold plan
     dsimp only
     rw [e.pc]
     iterate 21 rw [ite_eq_right (by decide)]
-    rw [ite_eq_left rfl]
+    rw [ite_eq_left rfl, ite_eq_right]
+    rcases type with ⟨type, -⟩ | ⟨type, -⟩ <;> rw [type] <;> decide
   outpoint I start first ptr cap msg s e _ _ b _ _ fits room _ _ _ := by
-    refine extends_ u ?_ b (by rw [argument_length]; exact fits) small enough room listed
+    refine extends_ u ?_ b.held (by rw [argument_length]; exact fits) small enough room listed
       fun heap a g => ⟨⟨rfl, rfl, rfl⟩, rfl, a, g⟩
     unfold plan
     dsimp only
@@ -165,7 +168,7 @@ theorem collects (u : Usable p A) (small : most < 2 ^ 62) (enough : A.strict.cha
     iterate 22 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
   output I start first ptr cap msg s e table held b _ _ fits room _ _ _ _ _ := by
-    refine extends_ u ?_ b fits small enough room listed fun heap a g =>
+    refine extends_ u ?_ b.held fits small enough room listed fun heap a g =>
       ⟨⟨rfl, rfl, rfl⟩, rfl, a, g⟩
     unfold plan
     dsimp only
@@ -197,7 +200,7 @@ theorem collects (u : Usable p A) (small : most < 2 ^ 62) (enough : A.strict.cha
 theorem annexes (u : Usable p A) (small : most < 2 ^ 62) (enough : A.strict.charge most ≤ fee)
     (digest : A.strict.charge 32 ≤ fee) : AnnexCalls p (library A) A.strict depth most fee where
   varBytes I start first ptr cap msg input s e table held b fits _ _ _ _ _ actual room := by
-    refine extends_ u ?_ b fits small enough room listed fun heap a g =>
+    refine extends_ u ?_ b.held fits small enough room listed fun heap a g =>
       ⟨⟨rfl, rfl, rfl⟩, rfl, a, g⟩
     unfold plan
     dsimp only

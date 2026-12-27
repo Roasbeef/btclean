@@ -86,7 +86,7 @@ theorem input_call (l : c.Fits) (some' : c.sig = [] → c.pk ≠ [])
   plain := memory_word (k := 49) (by decide)
   cap := memory_word (k := 18) (by decide)
   records := list_seen
-  top := le_rfl
+  top := (by decide : 48 ≤ 136)
   copy n le := by
     change arena.strict.charge (24 * n) ≤ 24000
     rw [charge_eq]

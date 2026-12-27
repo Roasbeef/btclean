@@ -128,7 +128,7 @@ theorem tests (N : EndNeeds j lib S) (C : ∀ v m, j.extra v.I m → CheckCode (
     have := read_part listed (e.read.field 128 24 (by decide)).1 (off := 8) (k := 8) (by decide)
     rw [BitVec.add_assoc] at this
     exact this.trans e.scripts.2
-  refine (M.asks C (by omega) tap scripts ⟨le_rfl, by have := N.few; omega⟩ st few
+  refine (M.asks C (by omega) tap scripts ⟨le_rfl, by have := N.few; omega⟩ st
     (by
       have := M.spent.grown.room
       omega) link2 (by decide) sp2 (g2.trans g1) self2 last2).bind

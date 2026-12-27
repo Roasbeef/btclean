@@ -19791,11 +19791,16 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.witness_needs
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.native_example
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.nested_example
-#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.program_needs
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.ProgramCaller.program_needs
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.witness_slice
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.program_input
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.judges_native
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.judges_nested
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.ProgramCaller.long_call
+#assert_axioms BtcLean.Impl.ISA.RV64.Loop.LoopNeeds.native_accepts
+#assert_axioms BtcLean.Impl.ISA.RV64.Loop.LoopNeeds.nested_accepts
+#assert_axioms BtcLean.Impl.ISA.RV64.Runtime.grows_rows
+#assert_axioms BtcLean.Impl.ISA.RV64.Runtime.row_price
 #assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.finishes
 #assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.refuses_native
 #assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.refuses_unexpected

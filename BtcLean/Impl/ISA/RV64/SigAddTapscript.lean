@@ -52,7 +52,8 @@ theorem count_run (M : TapscriptNeeds j lib spend annex leaf depth e fee most)
     (code : PushCode (ground j v m) lib) (text : Linked j.p v.I m addText) (given : Given j v m)
     {key num sig : Item} {rest : List Item} {r : Nat → Word} {pc : Word} {s1 : State}
     (even : r 1 &&& ~~~1 = r 1) (stack : r 2 = v.a.sp) (thread : r 27 = v.g)
-    (loaded : Items (ground j v m) (key :: num :: sig :: rest) m) (few : rest.length + 3 ≤ j.pl.rows)
+    (loaded : Items (ground j v m) (key :: num :: sig :: rest) m)
+    (few : rest.length + 3 ≤ j.pl.rows)
     (eq : v.st.stack = key.bytes :: num.bytes :: sig.bytes :: rest.map Item.bytes)
     (count : readNumber num.bytes = .ok n)
     (h : Pops (ground j v m) v.a.depth ⟨pc, r, m⟩ key sig rest n s1) :

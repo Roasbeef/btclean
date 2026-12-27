@@ -125,8 +125,9 @@ theorem outputs_given : GivesOutputs permissions live respond root
 theorem lookup_input (l : c.Fits) : LookupInput permissions live root c.start
     (fetching c flags amount link) (word c.body.inputs.val.length) 0x1000000 0x4000 fetchBase := by
   let e := entry l flags amount link (purse := Scene.purse) (object := Scene.record)
+    (cache := Scene.cache)
   have w := entry_witness l (flags := flags) (amount := amount) (link := link)
-    (purse := Scene.purse) (object := Scene.record)
+    (purse := Scene.purse) (object := Scene.record) (cache := Scene.cache)
   have few := l.bounds.inputs
   have valid := (List.getElem?_eq_some_iff.mp l.selected).choose
   have size : (word c.body.inputs.val.length).toNat = c.body.inputs.val.length := by
