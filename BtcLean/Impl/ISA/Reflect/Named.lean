@@ -57,7 +57,8 @@ theorem den_reversed_name (opens : t.opens n = true) (room : n < capacity) (pos 
   congr 1
   exact BitVec.eq_of_getLsbD_eq fun i hi => by simp [hi]
 
-private theorem nth_map {α β : Type} (d : β) (f : α → β) : ∀ {l : List α} {i : Nat} {x : α},
+/-- An element of a mapped list. -/
+theorem nth_map {α β : Type} (d : β) (f : α → β) : ∀ {l : List α} {i : Nat} {x : α},
     l[i]? = some x → nth d i (l.map f) = f x
   | [], i, _, h => by simp at h
   | b :: rest, 0, _, h => by
@@ -69,7 +70,8 @@ private theorem nth_names (lt : k < count) :
     nth (.const 0) k (names first count) = .name (first + k) :=
   nth_map _ _ (by simp [lt])
 
-private theorem length_nth {α : Type} (d : α) : ∀ {l : List α} {i : Nat},
+/-- An element after the end of a list. -/
+theorem length_nth {α : Type} (d : α) : ∀ {l : List α} {i : Nat},
     l.length ≤ i → nth d i l = d
   | [], i, _ => by cases i <;> rfl
   | _ :: rest, i + 1, h => length_nth d (l := rest) (by simpa using h)

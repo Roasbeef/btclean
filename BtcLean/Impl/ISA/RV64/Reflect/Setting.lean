@@ -149,6 +149,16 @@ theorem branch {taken : Bool} {pc width : Nat} {op : Instruction} (fits : G.Fits
   exact .code (.single ⟨align, op, width, fetched, part, allowed, moved⟩)
     (.done ⟨⟨rfl, held.regs, held.cells⟩, fun _ _ => rfl⟩)
 
+/-- A branch continues with a recorded state at the selected target. -/
+theorem branch_to {taken : Bool} {pc width : Nat} {op : Instruction} (fits : G.Fits A p lib u)
+    (held : s.Holds G.table A G.shapes u) (at_ : s.pc = pc)
+    (dec : G.code.fetch pc = some (op, width)) (even : pc % 2 = 0)
+    (cond : condition u.regs op = some taken) (next : G.target pc taken = s'.pc)
+    (fit : s.fitsData s' = true) : Served p lib (G.After A p u s') u :=
+  (branch fits held at_ dec even cond).mono fun _ ⟨last, frame⟩ =>
+    have ⟨regs, cells⟩ := Snapshot.fitsData_holds fit last.regs last.cells
+    ⟨⟨last.pc.trans (by rw [← next]), regs, cells⟩, frame⟩
+
 end Setting
 
 end BtcLean.Impl.ISA.RV64.Reflect

@@ -157,6 +157,14 @@ def same : Value → Value → Bool
   | addr p i, addr q j => p.beq q && i.beq j
   | _, _ => false
 
+/-- Addresses that compare equal are equal. -/
+theorem eq_of_same (h : same a b = true) : a = b := by
+  unfold same at h
+  split at h
+  · rw [Bool.and_eq_true] at h
+    rw [Nat.eq_of_beq_eq_true h.1, Nat.eq_of_beq_eq_true h.2]
+  · contradiction
+
 /-- Registers with the same address are equal. -/
 theorem same_eq (h : same a b = true) (ha : a.Holds t A x) (hb : b.Holds t A y) : x = y := by
   unfold same at h

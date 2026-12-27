@@ -7,7 +7,8 @@ import Lean.Elab.Command
   The command `reflect_run` executes a list of phases with compiled code. It
   collects the named words, and then adds the table, the recorded states and a
   theorem for each stretch to the environment. The kernel checks each theorem
-  by computation. A wrong table or state makes the command fail.
+  by computation. A wrong table or state makes the command fail. The table and the
+states are irreducible, because their size makes the elaborator slow.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Reflect
@@ -117,6 +118,7 @@ elab "reflect_run " code:ident shapes:ident entry:ident inputs:num start:ident p
     addDecl <| .defnDecl {
       name := space ++ n, levelParams := [], type := type
       value := value, hints := .abbrev, safety := .safe }
+    unless n == `setting do setIrreducibleAttribute (space ++ n)
   define `table (mkConst ``Table) (toExpr t)
   define `setting (mkConst ``Setting) (mkApp4 (mkConst ``Setting.mk) (mkConst (space ++ `table))
     (mkConst shapesName) (mkConst codeName) (mkConst entryName))

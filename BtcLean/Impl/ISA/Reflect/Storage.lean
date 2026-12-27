@@ -103,6 +103,14 @@ private theorem fitsRow_nth : ∀ {c d : List Cell} (_ : fitsRow c d = true) (j 
       | succ j => exact fitsRow_nth h j
     · contradiction
 
+/-- Weaker cells of one range. -/
+theorem fitsRow_holds {c d : List Cell} (h : fitsRow c d = true) (j : Nat) {w : Word}
+    (held : (nth unknown j c).Holds t A w) : (nth unknown j d).Holds t A w := by
+  rcases fitsRow_nth h j with fit | top
+  · exact Cell.fits_holds fit held
+  · rw [top]
+    trivial
+
 private theorem fits_nth : ∀ {c d : Cells} (_ : fits c d = true) (i : Nat),
     fitsRow (nth [] i c) (nth [] i d) = true
   | _, [], _, i => by cases i <;> (unfold nth fitsRow; rfl)

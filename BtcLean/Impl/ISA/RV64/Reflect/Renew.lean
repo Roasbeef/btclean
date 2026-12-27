@@ -41,7 +41,7 @@ def Setting.renews (G : Setting) (shift : List Nat) (news : List Expr) (skip : N
 /-- The state after the body fits the head for the new words and addresses. The caller
 describes the contents of the range that changes in each iteration. -/
 theorem Setting.renews_holds {G : Setting} (h : G.renews shift news skip last next = true)
-    (held : last.Holds G.table A G.shapes u)
+    (regs : last.Registers G.table A u.regs) (cells : last.cells.Holds G.table A G.shapes u.mem)
     (new : ∀ s, G.shapes[skip]? = some s → ∀ j, 8 * j < s.size →
       (nth Cells.unknown j (nth [] skip next.cells)).Holds G.table
         (A.renew G.table shift news fresh)
@@ -54,7 +54,7 @@ theorem Setting.renews_holds {G : Setting} (h : G.renews shift news skip last ne
   have first := Nat.eq_of_beq_eq_true first
   split at fit
   · rename_i s pulled
-    obtain ⟨regs, cells⟩ := Snapshot.fitsData_holds fit held
+    obtain ⟨regs, cells⟩ := Snapshot.fitsData_holds fit regs cells
     unfold Snapshot.pull at pulled
     split at pulled
     · rename_i r c regs' cells'
