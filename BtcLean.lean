@@ -12993,6 +12993,8 @@ import BtcLean.Impl.ISA.RV64.Chain.SealedRun
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.PointersAt
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Cut
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Grown
+import BtcLean.Impl.ISA.RV64.Chain.EntrySet.JoinFrame
+import BtcLean.Impl.ISA.RV64.Chain.EntrySet.JoinSite
 import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Frame
 import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Cover
 import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.EntryLinked
@@ -13006,8 +13008,10 @@ import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Regs
 import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Site
 import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Wrote
 import BtcLean.Impl.ISA.RV64.Chain.AddToBlockIndex
+import BtcLean.Impl.ISA.RV64.Chain.EntryInsert
 import BtcLean.Impl.ISA.RV64.Chain.HeaderIndex
 import BtcLean.Impl.ISA.RV64.Chain.HeaderIndexAt
+import BtcLean.Impl.ISA.RV64.Chain.TreeNext
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.LogCall
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.LogLibrary
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.LogSite
