@@ -67,7 +67,8 @@ theorem leads_receivedCandidates (calls : ReceivedCalls p lib H K c) (cover : Ti
   have object : Owned p.readable p.writable 8 (u 2 + 160#64, 24) := by region
   have code' := code.chain .receivedBlock
   rv_run code'
-  refine leads_handed (calls.lists (s := u 2 + 160#64) ⟨by change (2938280#64 : Word).toNat % 2 = 0; decide, callee, used_part used low⟩
+  refine leads_handed (calls.lists (s := u 2 + 160#64)
+      ⟨by change (2938280#64 : Word).toNat % 2 = 0; decide, callee, used_part used low⟩
       object (used_part used list) apart (by rv_fact) (by rv_fact) site.value
       (room.imp fun k all => room_fewer (n := 1) all))
     keep fun q heap q2 saves _ out same => ?_
@@ -164,7 +165,8 @@ theorem leads_receivedCandidates (calls : ReceivedCalls p lib H K c) (cover : Ti
     · exact old r mem
     · exact (unused.apart vector').symm
   have after : SelectionAt p H (u 2 - 4272#64, 4672) K W fin := by
-    refine chosen.across (.release released) (List.forall_mem_singleton.mpr (Nat.le_of_ble_eq_true rfl))
+    refine chosen.across (.release released)
+      (List.forall_mem_singleton.mpr (Nat.le_of_ble_eq_true rfl))
       (List.forall_mem_singleton.mpr new)
       (List.forall_mem_singleton.mpr (.inl (by region)))
   exact next z fin W after (answer.imp_right fun ⟨under, more⟩ => ⟨under, more.since listed⟩) big
