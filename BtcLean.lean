@@ -12257,3 +12257,4 @@ import BtcLean.Impl.ISA.X86.WitnessStartDeepFinishes
 import BtcLean.Impl.ISA.X86.WitnessStartDeepRun
 import BtcLean.Impl.ISA.X86.WitnessStartParsed
 import BtcLean.Impl.ISA.X86.WitnessTurnDeep
+import BtcLean.Impl.ISA.SignatureCacheImages
