@@ -114,7 +114,7 @@ simproc_decl readNumber (number _ _ _) := fun e => do
   return .continue
 
 /-- Prove that the listed registers have the same values in two files. -/
-elab "x_keeps" : tactic => withMainContext do
+elab (name := xKeepsTactic) "x_keeps" : tactic => withMainContext do
   let goal ← getMainGoal
   let type := (← instantiateMVars (← goal.getType)).consumeMData
   let_expr Keeps l q r := type | throwError "expected a list of kept registers"
@@ -175,7 +175,7 @@ simproc_decl subCounter (BitVec.ofNat 64 _ - _) := fun e => do
                     #[x, mkNatLit k, mkNatLit c, truth]) }
 
 /-- Simplify the obligations of a stretch and the state behind it. -/
-macro "x_simp" : tactic => `(tactic|
+macro (name := xSimpTactic) "x_simp" : tactic => `(tactic|
   simp (config :=
     { decide := true, maxSteps := 1000000, implicitDefEqProofs := false }) only [
     Stretch.owes, Allowed, Reaches, Modifies, Vector, Pushes,
@@ -347,7 +347,7 @@ macro_rules
     return out
 
 /-- Settle a condition of a function theorem at a call. -/
-macro "x_side" : tactic => `(tactic|
+macro (name := xSideTactic) "x_side" : tactic => `(tactic|
   (try simp only [↓readPut, readKnown, readMemory, Forward, narrow_wide]) <;> first
     | with_reducible assumption
     | region
@@ -357,14 +357,14 @@ macro "x_side" : tactic => `(tactic|
     | skip)
 
 /-- Close a return. What remains is the claim about the result. -/
-macro "x_return" : tactic => `(tactic|
+macro (name := xReturnTactic) "x_return" : tactic => `(tactic|
   (refine leads_back (by first | with_reducible rfl | x_side)
     (by simp only [↓readPut, readKnown, addLiterals, subLiteral, BitVec.add_assoc, BitVec.add_zero])
     (by x_keeps) (by x_side) (by first | with_reducible assumption | region) ?_
    try simp only [↓readPut, readKnown]))
 
 /-- Settle a fact about the registers or the memory at the head of a loop. -/
-macro "x_fact" : tactic => `(tactic| first
+macro (name := xFactTactic) "x_fact" : tactic => `(tactic| first
   | with_reducible assumption
   | x_keeps
   | region

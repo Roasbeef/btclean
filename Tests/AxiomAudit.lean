@@ -20001,5 +20001,27 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Tx.witnessSize_le
 #assert_axioms BtcLean.Impl.ISA.Spend.WitnessFits.of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_every_four
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.decode_unique
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.leads_stretch
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.leads_loaded
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.leads_after
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.leads_tail
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.leads_cleared
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.leads_copied
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_blockSubsidy
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintToArith
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintCompare
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintEqual
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintShl
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintShr
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintMulWord
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintBits
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_setCompact
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_setCompact_plain
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkProofOfWork
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_hashToBig
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_copy
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_move
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_clear
 
 end Tests.AxiomAudit

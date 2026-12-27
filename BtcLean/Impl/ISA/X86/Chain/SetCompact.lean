@@ -1,4 +1,5 @@
 import BtcLean.Consensus.Pow.Compact
+import BtcLean.Impl.ISA.X86.Chain.SetCompactFrame
 import BtcLean.Impl.ISA.X86.Chain.UintShl
 
 /-!
@@ -23,7 +24,7 @@ open BtcLean.Consensus.Pow (setCompact compactNegative compactOverflow compactSi
 open Wide
 
 variable {p : Permissions} {lib : Library} {fs a : Word} {m heap : Memory} {r u : Nat → Word}
-  {f g : Flags} {rs : List (Word × Nat)} {Q : Memory → Prop} {bits : UInt32} {k n : Nat}
+  {f g : Flags} {bits : UInt32} {k n : Nat}
 
 private theorem size_lt (bits : UInt32) : compactSize bits < 256 := by
   have := bits.toBitVec.isLt
@@ -95,42 +96,10 @@ local macro "halves" : tactic => `(tactic|
     BitVec.reduceSetWidth, load_first_32 (k := 8) (by decide) (by decide),
     load_part_32 (k := 8) (s := 32) (by decide) (by decide) (by decide)])
 
-/-- The frame of the function after the prologue. -/
-private structure Frame (fs : Word) (r : Nat → Word) (m : Memory) (u : Nat → Word)
-    (heap : Memory) : Prop where
-  u3 : u 3 = r 7
-  u4 : u 4 = r 4 - 136#64
-  forward : Forward u
-  s15 : readLE heap (r 4 - 8#64) 8 = r 15
-  s14 : readLE heap (r 4 - 16#64) 8 = r 14
-  s13 : readLE heap (r 4 - 24#64) 8 = r 13
-  s12 : readLE heap (r 4 - 32#64) 8 = r 12
-  s5 : readLE heap (r 4 - 40#64) 8 = r 5
-  s3 : readLE heap (r 4 - 48#64) 8 = r 3
-  sg : readLE heap (r 4 - 64#64) 8 = readLE m (fs + 40#64) 8
-
-set_option maxRecDepth 65536 in
-/-- The epilogue. -/
-private theorem leave (host : Host p lib fs) (link : Canonical (readLE m (r 4) 8))
-    (stack : Owned (reads p) (writes p) 16 (r 4 - 200#64, 200)) (top : Shown (reads p) 8 (r 4, 8))
-    (code : Linked p CoreUintAMD64.image heap) (frame : Frame fs r m u heap)
-    (guarded : readLE heap (fs + 40#64) 8 = readLE m (fs + 40#64) 8)
-    (linked : readLE heap (r 4) 8 = readLE m (r 4) 8) (changes : Changes rs m heap) (ok : Q heap) :
-    Leads p lib ⟨coreAMD64SetCompactBase + 309#64, u, g, heap, fs⟩
-      (Returned saved ⟨coreAMD64SetCompactBase, r, f, m, fs⟩ rs
-        fun q heap => q 0 = r 7 ∧ Q heap) := by
-  obtain ⟨guard, guardFixed, keep, _, _⟩ := host
-  obtain ⟨u3, u4, forward, s15, s14, s13, s12, s5, s3, sg⟩ := frame
-  have code' := code .setCompact
-  x_run code'
-  x_run code'
-  x_return
-  exact ⟨trivial, ok⟩
-
 /-- The state after the number was written. -/
 private structure Decoded (fs : Word) (r : Nat → Word) (m : Memory) (bits : UInt32)
     (u : Nat → Word) (heap : Memory) : Prop where
-  frame : Frame fs r m u heap
+  frame : SetCompactFrame fs r m u heap
   u5 : u 5 = bits.toBitVec.setWidth 64
   u12 : u 12 = r 2
   u13 : u 13 = BitVec.ofNat 64 (compactWord bits)
@@ -244,15 +213,15 @@ include host link stack top num neg over gaps code
 
 set_option maxRecDepth 65536 in
 /-- The store of the overflow flag. -/
-private theorem finish (frame : Frame fs r m u heap) (u15 : u 15 = r 1)
+private theorem finish (frame : SetCompactFrame fs r m u heap) (u15 : u 15 = r 1)
     (u0 : (u 0).setWidth 8 = (flag (compactOverflow bits)).setWidth 8)
     (sign : readLE heap (r 2) 1 = flag (compactNegative bits))
     (changes : Changes (touched r) m heap) (value : number heap (r 7) 32 = setCompact bits) :
     Leads p lib ⟨coreAMD64SetCompactBase + 306#64, u, g, heap, fs⟩
       (Returned saved ⟨coreAMD64SetCompactBase, r, f, m, fs⟩ (touched r) fun q heap =>
         q 0 = r 7 ∧ Flagged r bits heap) := by
-  have leave := fun u g heap => @leave p lib fs m heap r u f g (touched r) (Flagged r bits)
-    host link stack top
+  have leave := fun u g heap =>
+    @leave_setCompact p lib fs m heap r u f g (touched r) (Flagged r bits) host link stack top
   obtain ⟨guard, guardFixed, keep, _, _⟩ := host
   obtain ⟨u3, u4, forward, s15, s14, s13, s12, s5, s3, sg⟩ := frame
   have code' := code .setCompact
@@ -266,7 +235,7 @@ private theorem finish (frame : Frame fs r m u heap) (u15 : u 15 = r 1)
 
 set_option maxRecDepth 65536 in
 /-- The size of a nonzero word decides about the overflow. -/
-private theorem limits (frame : Frame fs r m u heap) (u15 : u 15 = r 1)
+private theorem limits (frame : SetCompactFrame fs r m u heap) (u15 : u 15 = r 1)
     (u13 : u 13 = BitVec.ofNat 64 (compactWord bits))
     (u14 : u 14 = BitVec.ofNat 64 (compactSize bits))
     (word : compactWord bits ≠ 0) (few : compactSize bits ≤ 34)
@@ -412,7 +381,8 @@ theorem leads_setCompact_plain (host : Host p lib fs) (code : Linked p CoreUintA
       (Returned saved ⟨coreAMD64SetCompactBase, r, f, m, fs⟩
         [(r 7, 32), (r 4 - 200#64, 200)] fun q heap =>
           q 0 = r 7 ∧ number heap (r 7) 32 = setCompact bits) := by
-  have leave := fun u g heap => @leave p lib fs m heap r u f g [(r 7, 32), (r 4 - 200#64, 200)]
+  have leave := fun u g heap =>
+    @leave_setCompact p lib fs m heap r u f g [(r 7, 32), (r 4 - 200#64, 200)]
     (fun heap => number heap (r 7) 32 = setCompact bits) host link stack top
   refine decode host df stack num gap code arg (fun u g heap code d u2 => ?_)
     fun u g heap code d => ?_

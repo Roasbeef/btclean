@@ -106,7 +106,7 @@ elab "xgo_run" joins:(ppSpace num)* : tactic => do
   throwError "the run does not end"
 
 /-- Settle a condition of a function theorem at a call. -/
-macro "xgo_side" : tactic => `(tactic|
+macro (name := xgoSideTactic) "xgo_side" : tactic => `(tactic|
   (try simp only [↓readPut, readKnown, readMemory, subLiteral, addLiterals, BitVec.add_assoc,
       BitVec.add_zero, Forward]) <;> first
     | with_reducible assumption
@@ -209,7 +209,7 @@ elab "xgo_call " spec:term " with " q:ident heap:ident pat:rcasesPat : tactic =>
 
 /-- Close a return. The hypothesis `made` lists the new ranges. What remains
 is the claim about the result. -/
-elab "xgo_return" : tactic => do
+elab (name := xgoReturnTactic) "xgo_return" : tactic => do
   let id := mkIdent
   evalTactic (← `(tactic|
     (refine leads_leave $(id `now) (by region)
@@ -225,7 +225,7 @@ def barrierEntries : List (Nat × Name) :=
     (0x490240, ``Runtime.barrier4)]
 
 /-- Prove that the listed registers have their values where the paths meet. -/
-macro "xgo_values" : tactic => `(tactic|
+macro (name := xgoValuesTactic) "xgo_values" : tactic => `(tactic|
   (beta_reduce
    repeat' apply And.intro
    all_goals first

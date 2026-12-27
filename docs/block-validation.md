@@ -29,6 +29,22 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 
 Everything else below is open.
 
+### Proved on x86-64
+
+| Function | Binary | Theorem |
+| --- | --- | --- |
+| `GetBlockSubsidy` | Core x86-64 | [`leads_blockSubsidy`](../BtcLean/Impl/ISA/X86/Chain/BlockSubsidy.lean) |
+| `base_uint::CompareTo` | Core x86-64 | [`leads_uintCompare`](../BtcLean/Impl/ISA/X86/Chain/UintCompare.lean) |
+| `UintToArith256` | Core x86-64 | [`leads_uintToArith`](../BtcLean/Impl/ISA/X86/Chain/UintToArith.lean) |
+| `base_uint::EqualTo` | Core x86-64 | [`leads_uintEqual`](../BtcLean/Impl/ISA/X86/Chain/UintEqual.lean) |
+| `base_uint::operator<<=` | Core x86-64 | [`leads_uintShl`](../BtcLean/Impl/ISA/X86/Chain/UintShl.lean) |
+| `base_uint::operator>>=` | Core x86-64 | [`leads_uintShr`](../BtcLean/Impl/ISA/X86/Chain/UintShr.lean) |
+| `base_uint::operator*=` (word) | Core x86-64 | [`leads_uintMulWord`](../BtcLean/Impl/ISA/X86/Chain/UintMulWord.lean) |
+| `base_uint::bits` | Core x86-64 | [`leads_uintBits`](../BtcLean/Impl/ISA/X86/Chain/UintBits.lean) |
+| `arith_uint256::SetCompact` | Core x86-64 | [`leads_setCompact`](../BtcLean/Impl/ISA/X86/Chain/SetCompact.lean) |
+| `CheckProofOfWork` | Core x86-64 | [`leads_checkProofOfWork`](../BtcLean/Impl/ISA/X86/Chain/CheckProofOfWork.lean) |
+| `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
+
 ## The rule
 
 [`BlockConnects`](../BtcLean/Consensus/ConnectBlock.lean) is the rule for one
@@ -322,6 +338,12 @@ and `17 + 2 * i`.
 `x_run` leaves a separate goal for each condition that the processor checks, for
 example a divisor that is not zero. It also stops when the model gives the
 sign flag of an addition only without signed overflow (`Plain`).
+
+`x_call` looks up the numbers in the result of the called function. If the
+context has `number m a 32 = v` and no store since then has touched the number,
+the result talks about `v`. `simp only [readNumber]` does the same in a goal.
+[`CheckProofOfWork`](../BtcLean/Impl/ISA/X86/Chain/CheckProofOfWork.lean) is an
+example with seven calls.
 
 [`UintToArith`](../BtcLean/Impl/ISA/X86/Chain/UintToArith.lean) is an example
 with vector stores and a loop, and
