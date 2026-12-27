@@ -31,6 +31,7 @@ import BtcLean.Crypto.Secp256k1.SchnorrSign
 import BtcLean.Crypto.Secp256k1.PubKeyRoundTrip
 import BtcLean.Crypto.Secp256k1.DerEncode
 import BtcLean.Impl.ISA.RV64.CoreSecp.Normalize
+import BtcLean.Impl.ISA.RV64.CoreSecp.NormalizeServed
 import BtcLean.Impl.ISA.RV64.CoreSecp.ParseCompact
 import BtcLean.Impl.ISA.RV64.CoreSecp.PubkeyParse
 import BtcLean.Impl.ISA.RV64.Tape.Registers
@@ -41,6 +42,7 @@ import BtcLean.Impl.ISA.Tape.Bounded
 import BtcLean.Impl.ISA.Tape.Unknown
 import BtcLean.Impl.ISA.RV64.CoreSecp.Bytes
 import BtcLean.Impl.ISA.RV64.CoreSecp.Code
+import BtcLean.Impl.ISA.RV64.CoreSecp.CompactServed
 import BtcLean.Impl.ISA.RV64.CoreSecp.FieldMultiply
 import BtcLean.Impl.ISA.RV64.CoreSecp.FieldNormalize
 import BtcLean.Impl.ISA.RV64.CoreSecp.FieldSqrt
@@ -51,6 +53,7 @@ import BtcLean.Impl.ISA.RV64.CoreSecp.GejAddRatio
 import BtcLean.Impl.ISA.RV64.CoreSecp.GejDouble
 import BtcLean.Impl.ISA.RV64.CoreSecp.Memcpy
 import BtcLean.Impl.ISA.RV64.CoreSecp.ScalarArithmetic
+import BtcLean.Impl.ISA.RV64.CoreSecp.Served
 import BtcLean.Impl.ISA.RV64.CoreSecp.Storage
 import BtcLean.Impl.ISA.RV64.CoreSecp.XOnlyParse
 import BtcLean.Impl.ISA.RV64.Tape.Function
@@ -66,6 +69,7 @@ import BtcLean.Impl.ISA.RV64.Tape.Serves
 import BtcLean.Impl.ISA.RV64.Tape.Step
 import BtcLean.Impl.ISA.RV64.Tape.View
 import BtcLean.Impl.ISA.Secp.Bytes
+import BtcLean.Impl.ISA.Secp.Encoding
 import BtcLean.Impl.ISA.Secp.Field
 import BtcLean.Impl.ISA.Secp.Group
 import BtcLean.Impl.ISA.Secp.GroupCalls

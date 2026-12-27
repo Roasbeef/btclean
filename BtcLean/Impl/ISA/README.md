@@ -6365,6 +6365,15 @@ statement about the linked code, and no contract has been removed.
   [Normalize](RV64/CoreSecp/Normalize.lean). They also assume a contract for
   `memcpy`.
 
+For the compact parser and the normalization there is also the statement that
+the spend theorems assume: from every legal call the linked code returns the
+reply of the library contract, with the signature representation `secpSig`
+([CompactServed](RV64/CoreSecp/CompactServed.lean) and
+[NormalizeServed](RV64/CoreSecp/NormalizeServed.lean)). These statements
+assume contracts for `memcpy` and `memset`, the code and constants of the
+functions in memory, and for the compact parser a result object that can be
+read. The spend theorems do not use these statements yet.
+
 The method runs the code on symbolic words ([Tape](Tape/)) and checks the
 resulting equations and bounds ([Secp](Secp/)).
 [reflected.go](../../../Verification/ISA/reflected.go) compares the bytes of

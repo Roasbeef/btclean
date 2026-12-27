@@ -20200,6 +20200,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.ecdsaSignatureParseCompact_parses
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.ecdsaSignatureNormalize_normalizes
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.ecPubkeyParse_parses
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.compact_served
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.normalize_served
+#assert_axioms BtcLean.Impl.ISA.Secp.argument_secpSig
 #assert_axioms BtcLean.Impl.ISA.Secp.publicKey_parseSec1
 
 end Tests.AxiomAudit
