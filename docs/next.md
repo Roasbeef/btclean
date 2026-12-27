@@ -436,6 +436,19 @@ architectures, definitions with an underscore and generated stage names. The
 successor commit renames them. There the full build, the module audit, both
 linters and the changed block of the path audit ran again.
 
+**What ran on the ninth round, which adds btcd's block connection and coins,
+the header chain, block parsing and the newer hash proofs (`d56bc905c`).** The
+full library build and all test modules (19,138 jobs). All 16,887 library modules
+are imported by the build. The module audit and the linter on `Tests`. The
+comparison of the Lean images with the four pinned binaries, the SpendCheck,
+EngineCheck, CoreSpendCheck, CoreCheck and BarrierCheck replays, the original
+btcd replay, both sets of negative controls and all nine parts of the path audit.
+The linter on `BtcLean` found 18 items: tactics of one name in both
+architectures, two names with an underscore and unused premises. The successor
+`b7bc139b0` fixes them. There the full build, the module audit, the linter and
+the changed block of the path audit ran again. The module audit now needs about
+16 GB of memory.
+
 **What did not run.** GoProof and SailCheck have not run since `e1e706f1`. Plain
 `lake test` downloads fixtures from mempool.space and blockstream.info, which
 the checkout could not reach. Human review is open.
