@@ -1,58 +1,47 @@
-import BtcLean.Impl.ISA.Core.CacheOperands
-import BtcLean.Impl.ISA.RV64.CoreCheckerBase
+import BtcLean.Impl.ISA.RV64.EcdsaEntry
 
 /-!
-  # A call of the caching ECDSA verifier on RV64
+  # The interface of the RV64 ECDSA verification
 
-  The checker calls the verifier of its class with the key, the digest and the
-  signature. The caller does not see the entries of the signature cache.
+  btcd verifies a signature with one call into its secp256k1 package. The
+  instructions of that package stay outside the proof. This module states the
+  condition of one call and its result, at arbitrary addresses.
 
   Checked claims:
-  * The registers and the memory at the call give the three operands.
+  * The interface names the bytes that the call may read, must leave alone and
+    may write.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.CoreSpend
+namespace BtcLean.Impl.ISA.RV64.Ecdsa
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State)
+open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
-open BtcLean.Script (SignatureCache)
-open BtcLean.Secp256k1 (Ecdsa.verifyEncoded)
-open Core (CacheSeat keyBytes vectorBytes keyBytes_eq vectorBytes_eq)
-open ShaReply (argument)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.RV64.Deletion (Stored)
+open BtcLean.Impl.ISA.RV64.Digest (Service)
 
-/-- The state `t` is a call by the checker with its frame at `sp`. -/
-structure EcdsaCall (p : Permissions) (H : Heap (Data p)) (place : Word) (cache : SignatureCache)
-    (S : Word × Nat) (base : Memory) (cell sp checker a : Word) (mine : List (Word × Nat)) (k : Nat)
-    (key digest body : List UInt8) (t : State) : Prop where
-  /-- The program. -/
-  ses : ∃ lib, Session p H lib S base cell
-  /-- The context of libsecp256k1. -/
-  held : SecpHeld p H S base
-  /-- The code is mapped. -/
-  code : ∀ c : CacheCode, Mapped c.base c.code base ∧ TextAccess p c.base c.code.size
-  /-- The operands in the frame of the checker. -/
-  operands : VerifierOperands p H S base sp a mine k key digest body t.mem
-  /-- The two fields that the class adds are not on the stack. -/
-  object : Apart S (checker + 40#64, 16)
-  /-- The conditions of the verifier. -/
-  request : CacheVerifyEcdsa.Request p (cacheSp sp) cell t (.salts place) cache checker
-    (sp + 8#64) a (sp + 64#64) (sp + 32#64) digest key body
+/-- The state after the return. -/
+structure Reply (H : GoHeap) (V : Service) (c : Call) (key der msg : List UInt8) (m : Memory)
+    (t : State) : Prop where
+  /-- Execution is at the return link. -/
+  pc : t.pc = c.back
+  /-- The stack pointer is unchanged. -/
+  stack : t.regs 2 = c.sp
+  /-- The goroutine register is unchanged. -/
+  thread : t.regs 27 = c.thread
+  /-- The low byte of the result register is the verdict. -/
+  bit : t.regs 10 &&& 0xff =
+    if Secp256k1.Ecdsa.verifyEncoded false key der msg then 1 else 0
+  /-- At most the fee was taken from the heap. -/
+  grown : H.Grown V.fee m t.mem
+  /-- Safe bytes outside the argument slots are unchanged. The caller's link
+  slot is such a byte. -/
+  kept : ∀ x, H.Safe c.sp m x → 72 ≤ (x - (c.sp + 8)).toNat → t.mem x = m x
 
-/-- The verdict on the signature that this call names. -/
-def ecdsaVerdict (t : State) : Bool :=
-  Ecdsa.verifyEncoded false (keyBytes t.mem (t.regs 12)) (vectorBytes t.mem (t.regs 11))
-    (argument t.mem (t.regs 13) 32#64)
+/-- The library runs every admitted call to such a return. -/
+def Verifies (p : Permissions) (lib : Library) (H : GoHeap) (V : Service) : Prop :=
+  ∀ (c : Call) (key der msg : List UInt8) (s : State), Entry p H V c key der msg s →
+    Served p lib (Reply H V c key der msg s.mem) s
 
-variable {p : Permissions} {H : Heap (Data p)} {S : Word × Nat} {base : Memory}
-  {cell sp checker a place : Word} {mine : List (Word × Nat)} {k : Nat}
-  {key digest body : List UInt8} {t : State} {cache : SignatureCache}
-
-/-- It is the verdict on the operands. -/
-theorem EcdsaCall.verdict
-    (c : EcdsaCall p H place cache S base cell sp checker a mine k key digest body t) :
-    ecdsaVerdict t = Ecdsa.verifyEncoded false key body digest := by
-  have r := c.request
-  rw [ecdsaVerdict, r.keyArg, r.vecArg, r.hashArg, keyBytes_eq c.operands.shape r.keyBytes,
-    vectorBytes_eq r.first r.last r.sigBytes, r.hashBytes]
-
-end BtcLean.Impl.ISA.RV64.CoreSpend
+end BtcLean.Impl.ISA.RV64.Ecdsa

@@ -7349,6 +7349,7 @@ import BtcLean.Impl.ISA.RV64.Replay
 import BtcLean.Impl.ISA.X86.Replay
 import BtcLean.Impl.ISA.RV64.Trampoline
 import BtcLean.Impl.ISA.RV64.Finality
+import BtcLean.Impl.ISA.RV64.CoreEcdsaCall
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.RV64.Scan
