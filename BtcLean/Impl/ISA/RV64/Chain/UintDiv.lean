@@ -262,6 +262,63 @@ private theorem add {s : Word} {start : Memory} (regs : Regs cell r s u)
         (by rv_fact) low (by omega) (by region) rest' added (by omega)
 
 end Add
+
+/-- Adding the negated number subtracts. -/
+private theorem difference {a b : Nat} (le : b ≤ a) (fits : a < 256 ^ 32) :
+    (a + (2 ^ 256 - 1 - b + 1) % 2 ^ 256) % 2 ^ 256 = a - b := by
+  rw [show 256 ^ 32 = 2 ^ 256 by norm_num] at fits
+  omega
+
+section Subtract
+include host stack code
+
+set_option maxRecDepth 65536 in
+/-- The subtraction of the divisor at `r 2 - 200` from the dividend at `r 2 - 168`. -/
+private theorem subtract {s : Word} (regs : Regs cell r s u) (u11 : u 11 = r 2 - 168#64)
+    (le : number heap (r 2 - 200#64) 32 ≤ number heap (r 2 - 168#64) 32)
+    (more : ∀ u next, Linked p CoreUintRV64.image next → Regs cell r s u →
+      Changes [(r 2 - 168#64, 64)] heap next →
+      number next (r 2 - 168#64) 32 =
+        number heap (r 2 - 168#64) 32 - number heap (r 2 - 200#64) 32 →
+      Leads p lib ⟨coreRV64UintDivBase + 320#64, u, next⟩ post) :
+    Leads p lib ⟨coreRV64UintDivBase + 234#64, u, heap⟩ post := by
+  have negate := fun u heap => @increment p lib cell m r u heap 0 post host stack
+  have sum := fun u heap => @add p lib cell m r u heap 0 0 post host stack
+  obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover⟩ := host
+  obtain ⟨u2, u8, u9, u18, u19, u20, u21, u22, u23, u24, u25, u26, kept⟩ := regs
+  have code' := code .uintDiv
+  rv_run code' 256
+  iterate 3
+    rv_run code'
+    rw [ite_eq_right (by simp)]
+  rv_run code'
+  rv_run code' 276
+  suffices rest : ∀ u mid, Linked p CoreUintRV64.image mid → Regs cell r s u →
+      u 11 = r 2 - 168#64 → u 13 = r 2 - 136#64 → u 15 = r 2 - 136#64 →
+      Changes [(r 2 - 136#64, 32)] heap mid →
+      number mid (r 2 - 136#64) 32 + number heap (r 2 - 200#64) 32 + 1 = 2 ^ 256 →
+      Leads p lib ⟨coreRV64UintDivBase + 276#64, u, mid⟩ post from
+    rest _ _ code (by constructor <;> rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by region)
+      (number_not (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact))
+  clear code code'
+  intro u mid code regs u11 u13 u15 changes flipped
+  refine negate u mid (start := mid) (t := 2 ^ 256 - 1 - number heap (r 2 - 200#64) 32) code regs
+    u11 u13 (by rv_fact) (by decide) Changes.refl (by omega) ?_
+  clear code regs u11 u13 u15
+  intro u neg code regs u11 u13 flips value
+  have dividend : number neg (r 2 - 168#64) 32 = number heap (r 2 - 168#64) 32 :=
+    (number_changes flips (by region)).trans (number_changes changes (by region))
+  obtain ⟨u2, u8, u9, u18, u19, u20, u21, u22, u23, u24, u25, u26, kept⟩ := regs
+  have code' := code .uintDiv
+  rv_run code' 294
+  refine sum _ neg code (start := neg) (by constructor <;> rv_fact) (by rv_fact) (by rv_fact)
+    (by rv_fact) (by decide) (by decide) Changes.refl (fun _ _ _ => rfl) (by simp [Added, total])
+    fun u last code regs adds result => more u last code regs (by region) ?_
+  rw [result, dividend, value]
+  have fits := number_lt heap (r 2 - 168#64) 32
+  exact difference le fits
+
+end Subtract
 end
 
 end BtcLean.Impl.ISA.RV64.Chain

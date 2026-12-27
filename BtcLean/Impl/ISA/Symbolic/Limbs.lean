@@ -14,6 +14,8 @@ import BtcLean.Impl.ISA.Symbolic.Words
   * `carry_step`: one step of an addition or a multiplication with carry.
   * `or_bit`: setting a bit that is not set adds its weight.
   * `limb_changes`: changes elsewhere keep every word.
+  * `number_quads`: a 256-bit number from its four 64-bit words.
+  * `number_not`: what flipping all bits does to a 256-bit number.
 -/
 
 namespace BtcLean.Impl.ISA.Symbolic
@@ -102,5 +104,34 @@ theorem or_bit {x t : Nat} (h : x / 2 ^ t % 2 = 0) : x ||| 2 ^ t = x + 2 ^ t := 
   have small : x % 2 ^ t + 2 ^ t < 2 ^ (t + 1) := by rw [pow_succ]; omega
   rw [e, Nat.two_pow_add_eq_or_of_lt (by omega), Nat.or_assoc, Nat.or_two_pow_eq_add_of_lt low,
     ← Nat.two_pow_add_eq_or_of_lt small, ← Nat.two_pow_add_eq_or_of_lt (by omega), Nat.add_assoc]
+
+/-- A 256-bit number from its four 64-bit words. -/
+theorem number_quads (m : Memory) (a : Word) :
+    number m a 32 = (readLE m a 8).toNat + 2 ^ 64 * ((readLE m (a + 8#64) 8).toNat +
+      2 ^ 64 * ((readLE m (a + 16#64) 8).toNat + 2 ^ 64 * (readLE m (a + 24#64) 8).toNat)) := by
+  rw [show 32 = 8 + (8 + (8 + 8)) from rfl, number_split, number_split, number_split,
+    BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc]
+  simp only [readLE_toNat _ _ (le_refl 8)]
+  rfl
+
+private theorem toNat_not (x : Word) :
+    (x ^^^ 18446744073709551615#64).toNat + x.toNat = 2 ^ 64 - 1 := by
+  have := x.isLt
+  rw [show 18446744073709551615#64 = BitVec.allOnes 64 from rfl, BitVec.xor_allOnes,
+    BitVec.toNat_not]
+  omega
+
+/-- A number and the number with all bits flipped add up to all ones. -/
+theorem number_not {b : Word} (one : readLE heap b 8 = readLE m a 8 ^^^ 18446744073709551615#64)
+    (two : readLE heap (b + 8#64) 8 = readLE m (a + 8#64) 8 ^^^ 18446744073709551615#64)
+    (three : readLE heap (b + 16#64) 8 = readLE m (a + 16#64) 8 ^^^ 18446744073709551615#64)
+    (four : readLE heap (b + 24#64) 8 = readLE m (a + 24#64) 8 ^^^ 18446744073709551615#64) :
+    number heap b 32 + number m a 32 + 1 = 2 ^ 256 := by
+  rw [number_quads, number_quads, one, two, three, four]
+  have h1 := toNat_not (readLE m a 8)
+  have h2 := toNat_not (readLE m (a + 8#64) 8)
+  have h3 := toNat_not (readLE m (a + 16#64) 8)
+  have h4 := toNat_not (readLE m (a + 24#64) 8)
+  omega
 
 end BtcLean.Impl.ISA.Symbolic
