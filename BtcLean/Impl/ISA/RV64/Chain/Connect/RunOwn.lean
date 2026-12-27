@@ -42,13 +42,21 @@ abbrev RunOwn.dataBlock (o : RunOwn) : Word × Nat := (o.data, 296 * o.count)
 /-- The block of the vector of heights. -/
 abbrev RunOwn.heightBlock (o : RunOwn) : Word × Nat := (o.heights, 4 * o.room)
 
+/-- The blocks apart from that of the heights. -/
+def RunOwn.others (o : RunOwn) : List (Word × Nat) :=
+  o.undoBlock :: o.dataBlock :: (undoOwn o.rows ++ o.spent.flatten)
+
 /-- All blocks. A block that the function does not need has the size zero. -/
-def RunOwn.ranges (o : RunOwn) : List (Word × Nat) :=
-  o.heightBlock :: o.undoBlock :: o.dataBlock :: (undoOwn o.rows ++ o.spent.flatten)
+def RunOwn.ranges (o : RunOwn) : List (Word × Nat) := o.heightBlock :: o.others
 
 /-- The blocks in the list. -/
 theorem RunOwn.mem_ranges {o : RunOwn} {g : Word × Nat} : g ∈ o.ranges ↔ g = o.heightBlock ∨
     g = o.undoBlock ∨ g = o.dataBlock ∨ g ∈ undoOwn o.rows ∨ g ∈ o.spent.flatten := by
-  simp only [RunOwn.ranges, List.mem_cons, List.mem_append]
+  simp only [RunOwn.ranges, RunOwn.others, List.mem_cons, List.mem_append]
+
+/-- The blocks in the list without the heights. -/
+theorem RunOwn.mem_others {o : RunOwn} {g : Word × Nat} : g ∈ o.others ↔ g = o.undoBlock ∨
+    g = o.dataBlock ∨ g ∈ undoOwn o.rows ∨ g ∈ o.spent.flatten := by
+  simp only [RunOwn.others, List.mem_cons, List.mem_append]
 
 end BtcLean.Impl.ISA.RV64.Chain

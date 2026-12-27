@@ -44,6 +44,10 @@ def connectVaried (r : Nat → Word) : List (Word × Nat) :=
   [(r 2 - 3104#64, 8), (r 2 - 3072#64, 8), (r 2 - 2992#64, 8), (r 2 - 2224#64, 24),
     (r 2 - 2176#64, 24)]
 
+/-- The numbers among them. -/
+abbrev connectNumbers (r : Nat → Word) : List (Word × Nat) :=
+  [(r 2 - 3104#64, 8), (r 2 - 3072#64, 8), (r 2 - 2992#64, 8)]
+
 /-- The parts of the stack that a call in the loop may use. -/
 def connectScratch (r : Nat → Word) : List (Word × Nat) :=
   [(r 2 - 1051696#64, 1048592), (r 2 - 3088#64, 16), (r 2 - 3064#64, 8), (r 2 - 2928#64, 704),

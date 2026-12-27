@@ -921,6 +921,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.RunFault
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunRefused
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunHead
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunInputs
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RunHeights
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant

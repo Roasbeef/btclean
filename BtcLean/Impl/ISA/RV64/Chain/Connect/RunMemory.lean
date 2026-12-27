@@ -12,6 +12,7 @@ as the caches for scripts, and with its own blocks. The memory was `m` when the 
 
 Checked claims:
 
+* `RunMemory.change`: the memory after a step that may move the vector of heights.
 * `RunMemory.step`, `RunMemory.beside`: the memory after a step that may change the view, and after
   one that leaves it alone.
 * `RunMemory.frame`: the parts of the frame that the loop needs keep their bytes during a call.
@@ -69,40 +70,88 @@ structure RunMemory (V : CoinView p H) (r : Nat → Word) (K F : List (Word × N
   /-- The vector of heights. -/
   heights : HeightVector p H (r 2 - 2176#64) o.heights o.room len heap
 
-/-- The memory after a step that leaves the headers of the two vectors alone. -/
-theorem RunMemory.step (h : RunMemory V r K F m coins spent F' o len heap)
-    (step : Through H (V.room (r 14)) F' T k heap out) (same : Frozen p heap out)
+/-- The ranges of the view and of the function after a step that may move the first block `g` of the
+function to `g'`. -/
+private theorem handing_changed {S G gone : List (Word × Nat)} {g g' : Word × Nat} {v : Word}
+    (h : HandingOver V S v coins F m spent F' (g :: G) heap)
+    (step : Through H (V.room v) (F' ++ gone) T k heap out) (old : ∀ x ∈ gone, x = g)
+    (same : Frozen p heap out) (grown : Spread H heap F' F'') (view : V.holds v coins' F'' out)
+    (parts : ∀ q ∈ T, ∃ s ∈ S, Part q s) (mine : ∀ x ∈ g :: G, H.Owned heap x.1 x.2)
+    (place : g' = g ∨ Unused H heap g' ∧ ∀ f ∈ F'', Apart f g') :
+    HandingOver V S v coins' F m (spent + k) F'' (g' :: G) out where
+  taken := h.taken
+  off := h.off
+  step := by
+    refine h.step.join (F' := F' ++ g :: G) (T := S) (step.view (fun f mem => ⟨f, ?_, .refl⟩)
+      fun q mem => ?_) h.grown fun q mem => .inl ⟨q, List.mem_append_right _ mem, .refl⟩
+    · rcases List.mem_append.mp mem with mem | mem
+      · exact List.mem_append_left _ mem
+      · exact List.mem_append_right _ (old f mem ▸ .head _)
+    · obtain ⟨s, inside, part⟩ := parts q mem
+      exact ⟨s, List.mem_append_right _ inside, part⟩
+  same := h.same.trans same
+  grown := by
+    intro x own out
+    have now := outside_iff.mp (h.grown x own out)
+    have own' := h.step.used x own out
+    have next := outside_iff.mp (grown x own' (outside_iff.mpr fun f mem =>
+      now f (List.mem_append_left _ mem)))
+    refine outside_iff.mpr fun f mem => ?_
+    rcases List.mem_append.mp mem with mem | mem
+    · exact next f mem
+    · rcases List.mem_cons.mp mem with rfl | mem
+      · rcases place with rfl | ⟨new, _⟩
+        · exact now _ (List.mem_append_right _ (.head _))
+        · exact fun hit => new x hit own'
+      · exact now f (List.mem_append_right _ (.tail _ mem))
+  view := view
+  gap := fun x mem f inside => by
+    have before (x : Word × Nat) (mem : x ∈ g :: G) : Apart f x :=
+      grown.apart (a := x.1) (n := x.2) (mine x mem) (h.gap x mem) f inside
+    rcases List.mem_cons.mp mem with rfl | mem
+    · rcases place with rfl | ⟨_, off⟩
+      · exact before _ (.head _)
+      · exact off f inside
+    · exact before x (.tail _ mem)
+
+/-- The memory after a step that leaves the header of the undo data alone. The step may have
+returned the block of the heights, and the vector of heights has the length `n` now. -/
+theorem RunMemory.change {gone : List (Word × Nat)} {b : Word} {room n : Nat}
+    (h : RunMemory V r K F m coins spent F' o len heap)
+    (step : Through H (V.room (r 14)) (F' ++ gone) T k heap out)
+    (old : ∀ x ∈ gone, x = o.heightBlock) (same : Frozen p heap out)
     (grown : Spread H heap F' F'') (view : V.holds (r 14) coins' F'' out)
     (parts : ∀ q ∈ T, ∃ s ∈ connectStack r :: K, Part q s)
-    (heads : ∀ q ∈ T, Apart q (r 2 - 2224#64, 24) ∧ Apart q (r 2 - 2176#64, 24)) :
-    RunMemory V r K F m coins' (spent + k) F'' o len out := by
-  have clear : ∀ g ∈ o.ranges, ∀ q ∈ F' ++ T, Apart q g := fun g mem q hit => by
+    (heads : ∀ q ∈ T, Apart q (r 2 - 2224#64, 24))
+    (heights : HeightVector p H (r 2 - 2176#64) b room n out)
+    (place : (b, 4 * room) = o.heightBlock ∨
+      Unused H heap (b, 4 * room) ∧ ∀ f ∈ F'', Apart f (b, 4 * room)) :
+    RunMemory V r K F m coins' (spent + k) F'' { o with heights := b, room := room } n out := by
+  obtain ⟨apart, gaps⟩ := List.pairwise_cons.mp h.gaps
+  have clear : ∀ g ∈ o.others, ∀ q ∈ (F' ++ gone) ++ T, Apart q g := fun g mem q hit => by
     rcases List.mem_append.mp hit with hit | hit
-    · exact h.over.gap g mem q hit
+    · rcases List.mem_append.mp hit with hit | hit
+      · exact h.over.gap g (.tail _ mem) q hit
+      · exact old q hit ▸ apart g mem
     · obtain ⟨s, from_, part⟩ := parts q hit
-      exact (h.over.away s from_ g (List.mem_append_right _ mem)).symm.mono part
+      exact (h.over.away s from_ g (List.mem_append_right _ (.tail _ mem))).symm.mono part
   have own : H.Owned heap (connectStack r).1 (connectStack r).2 := h.over.mine _ (.head _)
   have undoPart : Part (r 2 - 2224#64, 24) (connectStack r) :=
     connectKept_part (r 2 - 2224#64, 24) (by simp [connectVaried])
-  have heightPart : Part (r 2 - 2176#64, 24) (connectStack r) :=
-    connectKept_part (r 2 - 2176#64, 24) (by simp [connectVaried])
-  have away (f : Word × Nat) (mem : f ∈ F') : Apart f (connectStack r) :=
-    h.over.away _ (.head _) f (List.mem_append_left _ mem)
-  have used (g : Word × Nat) (mem : g ∈ o.ranges) : H.Owned out g.1 g.2 :=
-    step.owned (h.mine g mem) fun f hit => clear g mem f (List.mem_append_left _ hit)
-  have lives {a : Word} {n : Nat} (mem : (a, n) ∈ o.ranges) (some : 0 < n) (nonzero : a ≠ 0#64)
+  have used (g : Word × Nat) (mem : g ∈ o.others) : H.Owned out g.1 g.2 :=
+    step.owned (h.mine g (.tail _ mem)) fun f hit => clear g mem f (List.mem_append_left _ hit)
+  have lives {a : Word} {n : Nat} (mem : (a, n) ∈ o.others) (some : 0 < n) (nonzero : a ≠ 0#64)
       (live : H.block heap a n) : H.block out a n :=
     step.blocks a n some nonzero live (outside_apart (a := a) (n := n) (fun f hit =>
       clear _ mem f (List.mem_append_left _ hit)) (by rwa [Hits, BitVec.sub_self]))
-  have heightMem : o.heightBlock ∈ o.ranges := .head _
-  have undoMem : o.undoBlock ∈ o.ranges := .tail _ (.head _)
-  have dataMem : o.dataBlock ∈ o.ranges := .tail _ (.tail _ (.head _))
+  have undoMem : o.undoBlock ∈ o.others := .head _
+  have dataMem : o.dataBlock ∈ o.others := .tail _ (.head _)
   have head : Copy heap out (r 2 - 2224#64) (r 2 - 2224#64) 24 :=
-    step.copy (taken_part own undoPart) (List.forall_mem_append.mpr
-      ⟨fun f mem => (away f mem).mono_right undoPart, fun q mem => (heads q mem).1⟩)
-  have line : Copy heap out (r 2 - 2176#64) (r 2 - 2176#64) 24 :=
-    step.copy (taken_part own heightPart) (List.forall_mem_append.mpr
-      ⟨fun f mem => (away f mem).mono_right heightPart, fun q mem => (heads q mem).2⟩)
+    step.copy (taken_part own undoPart) (List.forall_mem_append.mpr ⟨fun f mem => by
+      rcases List.mem_append.mp mem with mem | mem
+      · exact (h.over.away _ (.head _) f (List.mem_append_left _ mem)).mono_right undoPart
+      · exact (h.over.away _ (.head _) f (List.mem_append_right _ (old f mem ▸
+          .head _))).mono_right undoPart, heads⟩)
   have rowPart : Part (o.undo, 24 * o.rows.length) o.undoBlock :=
     .head (Nat.mul_le_mul_left _ h.undoFit)
   have dataPart : Part (o.data, 296 * o.spent.length) o.dataBlock :=
@@ -115,26 +164,53 @@ theorem RunMemory.step (h : RunMemory V r K F m coins spent F' o len heap)
   have undoLast := h.undoLast
   have undoEdge := h.undoEdge
   have some := h.some
-  refine ⟨?_, used, h.gaps, h.some, h.undoOwn, fun more => ⟨(h.undoLive more).1, lives undoMem
-    (by omega) (h.undoLive more).1 (h.undoLive more).2⟩, by rv_fact, by rv_fact, by rv_fact,
-    h.undoFit, ?_, h.dataOwn, ⟨h.dataLive.1, lives dataMem (by omega) h.dataLive.1 h.dataLive.2⟩,
-    h.dataFit, ?_, ?_, ?_⟩
-  · have := h.over.move (B := []) step same (by rwa [List.append_nil]) view (fun q mem => by
-      obtain ⟨s, from_, part⟩ := parts q mem
-      exact ⟨s, List.mem_append_right _ from_, part⟩) h.mine (by simp)
-    rwa [List.append_nil] at this
-  · exact h.undo.through step (taken_part (h.mine _ undoMem) rowPart)
+  refine ⟨handing_changed h.over step old same grown view parts h.mine place, ?_, ?_, h.some,
+    h.undoOwn, fun more => ⟨(h.undoLive more).1, lives undoMem (by omega) (h.undoLive more).1
+      (h.undoLive more).2⟩, by rv_fact, by rv_fact, by rv_fact, h.undoFit, ?_, h.dataOwn,
+    ⟨h.dataLive.1, lives dataMem (Nat.mul_pos (by decide) h.some) h.dataLive.1 h.dataLive.2⟩,
+    h.dataFit, ?_, ?_, heights⟩
+  · exact List.forall_mem_cons.mpr ⟨heights.block, used⟩
+  · refine List.pairwise_cons.mpr ⟨fun g mem => ?_, gaps⟩
+    rcases place with eq | ⟨new, _⟩
+    · exact (show RunOwn.heightBlock { o with heights := b, room := room } = _ from eq) ▸
+        apart g mem
+    · exact new.apart (h.mine g (.tail _ mem))
+  · exact h.undo.through step (taken_part (h.mine _ (.tail _ undoMem)) rowPart)
       (fun q mem => (clear _ undoMem q mem).mono_right rowPart) fun g mem =>
-        clear g (RunOwn.mem_ranges.mpr (.inr (.inr (.inr (.inl mem)))))
-  · exact h.data.through step (taken_part (h.mine _ dataMem) dataPart)
+        clear g (RunOwn.mem_others.mpr (.inr (.inr (.inl mem))))
+  · exact h.data.through step (taken_part (h.mine _ (.tail _ dataMem)) dataPart)
       (fun q mem => (clear _ dataMem q mem).mono_right dataPart) fun g mem =>
-        clear g (RunOwn.mem_ranges.mpr (.inr (.inr (.inr (.inr mem)))))
-  · exact fun i lt => (step.copy (taken_part (h.mine _ dataMem) freshPart) (fun q mem =>
+        clear g (RunOwn.mem_others.mpr (.inr (.inr (.inr mem))))
+  · exact fun i lt => (step.copy (taken_part (h.mine _ (.tail _ dataMem)) freshPart) (fun q mem =>
       (clear _ dataMem q mem).mono_right freshPart) i lt).trans (h.fresh i lt)
-  · obtain ⟨object, taken, first, last, edge, fit, small, array, live, gap⟩ := h.heights
-    exact ⟨object, step.owned taken fun f hit => (away f hit).mono_right heightPart, by rv_fact,
-      by rv_fact, by rv_fact, fit, small, array, live.imp id fun ⟨pos, nonzero, live⟩ =>
-        ⟨pos, nonzero, lives heightMem (by omega) nonzero live⟩, gap⟩
+
+/-- The memory after a step that leaves the headers of the two vectors alone. -/
+theorem RunMemory.step (h : RunMemory V r K F m coins spent F' o len heap)
+    (step : Through H (V.room (r 14)) F' T k heap out) (same : Frozen p heap out)
+    (grown : Spread H heap F' F'') (view : V.holds (r 14) coins' F'' out)
+    (parts : ∀ q ∈ T, ∃ s ∈ connectStack r :: K, Part q s)
+    (heads : ∀ q ∈ T, Apart q (r 2 - 2224#64, 24) ∧ Apart q (r 2 - 2176#64, 24)) :
+    RunMemory V r K F m coins' (spent + k) F'' o len out := by
+  have clear : ∀ q ∈ F' ++ T, Apart q o.heightBlock := fun q hit => by
+    rcases List.mem_append.mp hit with hit | hit
+    · exact h.over.gap _ (.head _) q hit
+    · obtain ⟨s, from_, part⟩ := parts q hit
+      exact (h.over.away s from_ _ (List.mem_append_right _ (.head _))).symm.mono part
+  have heightPart : Part (r 2 - 2176#64, 24) (connectStack r) :=
+    connectKept_part (r 2 - 2176#64, 24) (by simp [connectVaried])
+  have away (f : Word × Nat) (mem : f ∈ F') : Apart f (connectStack r) :=
+    h.over.away _ (.head _) f (List.mem_append_left _ mem)
+  refine h.change (gone := []) (by rwa [List.append_nil]) (by simp) same grown view parts
+    (fun q mem => (heads q mem).1) ?_ (.inl rfl)
+  obtain ⟨object, taken, first, last, edge, fit, small, array, live, gap⟩ := h.heights
+  have line : Copy heap out (r 2 - 2176#64) (r 2 - 2176#64) 24 :=
+    step.copy taken (List.forall_mem_append.mpr
+      ⟨fun f mem => (away f mem).mono_right heightPart, fun q mem => (heads q mem).2⟩)
+  exact ⟨object, step.owned taken fun f hit => (away f hit).mono_right heightPart, by rv_fact,
+    by rv_fact, by rv_fact, fit, small, array, live.imp id fun ⟨pos, nonzero, live⟩ =>
+      ⟨pos, nonzero, step.blocks _ _ (by omega) nonzero live (outside_apart (fun f hit =>
+        clear f (List.mem_append_left _ hit)) (by
+          rw [Hits, BitVec.sub_self]; exact Nat.mul_pos (by decide) pos))⟩, gap⟩
 
 /-- A step that leaves the view alone. -/
 theorem RunMemory.beside (h : RunMemory V r K F m coins spent F' o len heap)

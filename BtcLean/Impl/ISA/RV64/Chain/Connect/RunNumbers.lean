@@ -28,9 +28,9 @@ structure RunNumbers (r : Nat → Word) (i cost fees : Nat) (heap : Memory) : Pr
 
 /-- The numbers after a step that keeps their part of the frame. -/
 theorem RunNumbers.copied (h : RunNumbers r i cost fees heap)
-    (frame : ∀ q ∈ connectVaried r, Copy heap out q.1 q.1 q.2) : RunNumbers r i cost fees out :=
-  ⟨(read_copied (frame (r 2 - 3104#64, 8) (by simp [connectVaried]))).trans h.index,
-    (read_copied (frame (r 2 - 3072#64, 8) (by simp [connectVaried]))).trans h.cost,
-    (read_copied (frame (r 2 - 2992#64, 8) (by simp [connectVaried]))).trans h.fees⟩
+    (frame : ∀ q ∈ connectNumbers r, Copy heap out q.1 q.1 q.2) : RunNumbers r i cost fees out := by
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at frame
+  exact ⟨(read_copied frame.1).trans h.index, (read_copied frame.2.1).trans h.cost,
+    (read_copied frame.2.2).trans h.fees⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

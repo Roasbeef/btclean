@@ -7,7 +7,9 @@ import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.RefusedState
 The loop has five checks. After a failure the function goes to the code that writes the verdict and
 a line of the log.
 
-Checked claims: none, this module has definitions only.
+Checked claims:
+
+* `txState_part`: the state object of the transaction is in the frame.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -39,6 +41,12 @@ def RunFault.offset : RunFault → Nat
 
 /-- The state object of the transaction in the frame. -/
 abbrev txState (r : Nat → Word) : Word := r 2 - 496#64
+
+/-- The object is in the stack. -/
+theorem txState_part {r : Nat → Word} :
+    Part (txState r, 72) (r 2 - 1051696#64, 1051696) := by
+  unfold txState
+  region
 
 /-- What the code for the rejection finds in the state object of the transaction. After a check with
 a state object there is a reason. The ranges `G` of `ConnectBlock` were in use before that check, so

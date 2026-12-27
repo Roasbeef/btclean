@@ -16,6 +16,7 @@ Checked claims:
 * `RunState.call`: the state after a call that may change the view.
 * `RunState.stores`: the state after stores to the scratch parts of the stack.
 * `RunState.count`: the state after a store of a new index, cost or fee.
+* `RunState.resize`: the state after a call that may move the vector of heights.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -51,6 +52,11 @@ theorem RunState.turn (h : RunState V lib cell r C K F m a i cost fees coins spe
     RunState V lib cell r C K F m a' i cost fees coins spent F' o len w heap :=
   ⟨regs, h.saved, h.numbers, h.memory⟩
 
+/-- A larger number of requests. -/
+theorem RunState.less (h : RunState V lib cell r C K F m a i cost fees coins spent F' o len u heap)
+    (le : spent ≤ k) : RunState V lib cell r C K F m a i cost fees coins k F' o len u heap :=
+  ⟨h.regs, h.saved, h.numbers, { h.memory with over := h.memory.over.less le }⟩
+
 /-- The state after a call. -/
 theorem RunState.call (h : RunState V lib cell r C K F m a i cost fees coins spent F' o len u heap)
     (off : ∀ q ∈ K, Apart q (connectStack r))
@@ -62,7 +68,8 @@ theorem RunState.call (h : RunState V lib cell r C K F m a i cost fees coins spe
   have away := scratch_apart off parts
   have frame := h.memory.frame step away
   refine ⟨h.regs.after kept, h.saved.copied same fun q mem => frame q (List.mem_append_left _ mem),
-    h.numbers.copied fun q mem => frame q (List.mem_append_right _ mem),
+    h.numbers.copied fun q mem => frame q (List.mem_append_right _ (List.mem_of_mem_take
+      (i := 3) mem)),
     h.memory.step step same grown view (scratch_inside parts) fun q mem => ⟨?_, ?_⟩⟩
   · exact away q mem (r 2 - 2224#64, 24) (by simp [connectVaried])
   · exact away q mem (r 2 - 2176#64, 24) (by simp [connectVaried])
@@ -96,12 +103,11 @@ theorem RunState.stores
 /-- The state after stores of new numbers. -/
 theorem RunState.count
     (h : RunState V lib cell r C K F m a i cost fees coins spent F' o len u heap)
-    (stores : Changes [(r 2 - 3104#64, 8), (r 2 - 3072#64, 8), (r 2 - 2992#64, 8)] heap out)
+    (stores : Changes (connectNumbers r) heap out)
     (same : Frozen p heap out) (regs : RunRegs r a' i' w)
     (numbers : RunNumbers r i' cost' fees' out) :
     RunState V lib cell r C K F m a' i' cost' fees' coins spent F' o len w out := by
-  have parts : ∀ q ∈ [(r 2 - 3104#64, 8), (r 2 - 3072#64, 8), (r 2 - 2992#64, 8)],
-      q ∈ connectVaried r := by simp [connectVaried]
+  have parts : ∀ q ∈ connectNumbers r, q ∈ connectVaried r := by simp [connectVaried]
   have own : H.Owned heap (connectStack r).1 (connectStack r).2 :=
     h.memory.over.mine _ (.head _)
   have step : Since H [] _ 0 heap out := .changes stores fun q mem =>
@@ -111,5 +117,59 @@ theorem RunState.count
   · exact changes_copy stores fun t hit => connectVaried_apart t (parts t hit) q mem
   · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨⟨by region, by region⟩, ⟨by region, by region⟩, by region, by region⟩
+
+/-- The state after a call that may move the vector of heights to the block `b`. -/
+theorem RunState.resize {gone : List (Word × Nat)} {b : Word} {room n : Nat}
+    (h : RunState V lib cell r C K F m a i cost fees coins spent F' o len u heap)
+    (step : Since H gone T k heap out) (old : ∀ g ∈ gone, g = o.heightBlock ∧ 0 < g.2)
+    (same : Frozen p heap out)
+    (parts : ∀ q ∈ T, q = (r 2 - 2176#64, 24) ∨ ∃ z ∈ connectScratch r, Part q z)
+    (heights : HeightVector p H (r 2 - 2176#64) b room n out)
+    (place : (b, 4 * room) = o.heightBlock ∨ Unused H heap (b, 4 * room))
+    (kept : Keeps runKept w u) :
+    RunState V lib cell r C K F m a i cost fees coins (spent + k) F'
+      { o with heights := b, room := room } n w out := by
+  have within : ∀ q ∈ T, Part q (connectStack r) := fun q mem => by
+    rcases parts q mem with rfl | ⟨z, scratch, part⟩
+    · exact connectKept_part _ (by simp [connectVaried])
+    · exact part.trans (connectScratch_part z scratch)
+  have stackMem : connectStack r ∈ connectStack r :: K := .head _
+  have clear : ∀ q ∈ gone ++ T, ∀ f ∈ F', Apart q f := fun q mem f inside => by
+    rcases List.mem_append.mp mem with mem | mem
+    · exact (old q mem).1 ▸ (h.memory.over.gap _ (.head _) f inside).symm
+    · exact ((h.memory.over.away _ stackMem f (List.mem_append_left _ inside)).mono_right
+        (within q mem)).symm
+  have some : ∀ g ∈ gone, 0 < g.2 := fun g mem => (old g mem).2
+  have through : Through H (V.room (r 14)) (F' ++ gone) T k heap out :=
+    step.through (fun g mem => ⟨g, List.mem_append_right _ mem, .refl⟩) some
+      (V.room_after h.memory.over.view step same some clear)
+  have frame (q : Word × Nat) (part : Part q (connectStack r))
+      (off : ∀ z ∈ T, Apart z q) : Copy heap out q.1 q.1 q.2 := by
+    refine through.copy (taken_part (h.memory.over.mine _ stackMem) part) fun z mem => ?_
+    rcases List.mem_append.mp mem with mem | mem
+    · rcases List.mem_append.mp mem with mem | mem
+      · exact (h.memory.over.away _ stackMem z (List.mem_append_left _ mem)).mono_right part
+      · exact (h.memory.over.away _ stackMem z (List.mem_append_right _
+          ((old z mem).1 ▸ .head _))).mono_right part
+    · exact off z mem
+  refine ⟨h.regs.after kept, h.saved.copied same fun q mem => ?_, h.numbers.copied fun q mem => ?_,
+    h.memory.change through (fun g mem => (old g mem).1) same .refl
+      (V.after h.memory.over.view step same some clear) (fun q mem => ⟨_, stackMem, within q mem⟩)
+      (fun q mem => ?_) heights (place.imp_right fun new => ⟨new, fun f mem =>
+        (new.apart (V.taken h.memory.over.view f mem)).symm⟩)⟩
+  · refine frame q (connectKept_part q (List.mem_append_left _ mem)) fun z inside => ?_
+    rcases parts z inside with rfl | ⟨y, scratch, part⟩
+    · exact connectVaried_apart _ (by simp [connectVaried]) q mem
+    · exact (connectScratch_apart y scratch q (List.mem_append_left _ mem)).mono part
+  · have varied : q ∈ connectVaried r := List.mem_of_mem_take (i := 3) mem
+    refine frame q (connectKept_part q (List.mem_append_right _ varied)) fun z inside => ?_
+    rcases parts z inside with rfl | ⟨y, scratch, part⟩
+    · revert q
+      rv_each ⟨fun _ => by region, fun _ => by region, fun _ => by region⟩
+    · exact (connectScratch_apart y scratch q (List.mem_append_right _ varied)).mono part
+  · rcases parts q mem with rfl | ⟨y, scratch, part⟩
+    · region
+    · exact (connectScratch_apart y scratch _ (List.mem_append_right _ (by
+        simp [connectVaried]))).mono part
 
 end BtcLean.Impl.ISA.RV64.Chain
