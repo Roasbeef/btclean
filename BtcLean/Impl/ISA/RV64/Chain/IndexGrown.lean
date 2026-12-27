@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.RV64.Chain.IndexRenewed
   Checked claims:
   * `EntryAt.sealed`, `BranchAt.sealed`, `PointersAt.sealed`: entries and sets do not need the
     right to write into the new entry.
+  * `Frozen.sealed`: a step that leaves the new entry alone keeps its read-only bytes.
+  * `HeaderIndex.grown_name`, `HeaderIndex.grown_has`: the headers in the new index.
   * `HeaderIndexAt.grown`: the index holds with the new entry. Other memory in use is apart from
     the new index, too.
 -/
@@ -73,6 +75,22 @@ variable {p : Permissions} {H : Heap (Data p)} {I : HeaderIndex} {c z b y : Word
   {ks : List Word} {x : BlockHeader} {q : Word × Nat} {gone W : List (Word × Nat)}
   {m out : Memory}
 
+/-- A step that leaves the sealed ranges alone keeps all bytes that the program may not write
+under the narrower rights. -/
+theorem _root_.BtcLean.Impl.ISA.RV64.Wide.Frozen.sealed {S T : List (Word × Nat)}
+    {heap : Memory} (same : Frozen p m heap) (step : Since H [] T d m heap)
+    (used : ∀ s ∈ S, H.Owned m s.1 s.2) (gap : ∀ s ∈ S, ∀ t ∈ T, Apart t s) :
+    Frozen (p.sealed S) m heap := by
+  intro a write
+  by_cases own : p.writable a
+  · have inside : ∃ s ∈ S, Hits s a := by
+      by_contra none
+      exact write ⟨own, outside_iff.mpr fun s mem hit => none ⟨s, mem, hit⟩⟩
+    obtain ⟨s, mem, hit⟩ := inside
+    refine (step.keeps a ((used s mem).hit hit) ?_).1
+    exact outside_iff.mpr fun t inside other => gap s mem t (by simpa using inside) a other hit
+  · exact same a own
+
 /-- The block hashes in the new index. -/
 theorem HeaderIndex.grown_name {rest : Branch} {best : Word} {t : Shape} {key : Word → Word} :
     (I.grown z x rest best b n ks t key).name = Function.update I.name z x.hash := by
@@ -81,6 +99,20 @@ theorem HeaderIndex.grown_name {rest : Branch} {best : Word} {t : Shape} {key : 
   · subst same
     simp [HeaderIndex.name, HeaderIndex.grown]
   · simp [HeaderIndex.name, HeaderIndex.grown, same]
+
+/-- The new index has the new header and the headers of the old index. -/
+theorem HeaderIndex.grown_has {rest : Branch} {best : Word} {t : Shape} {key : Word → Word}
+    {k : Hash256} (perm : ks.Perm (z :: I.nodes)) (other : z ∉ I.nodes) :
+    (I.grown z x rest best b n ks t key).Has k ↔ k = x.hash ∨ I.Has k := by
+  have same : (z :: I.nodes).map (Function.update I.name z x.hash) =
+      x.hash :: I.nodes.map I.name := by
+    rw [List.map_cons, Function.update_self]
+    refine congrArg _ (List.map_congr_left fun w mem => Function.update_of_ne ?_ _ _)
+    rintro rfl
+    exact other mem
+  rw [HeaderIndex.Has, HeaderIndex.grown_name, HeaderIndex.Has]
+  change k ∈ ks.map _ ↔ _
+  rw [(perm.map _).mem_iff, same, List.mem_cons]
 
 /-- The sealed bytes are in the node. -/
 private theorem seal_part (_ : Owned p.readable p.writable 16 (z, 200)) :

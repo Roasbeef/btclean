@@ -30,7 +30,8 @@ abbrev wholeOf (r : Nat → Word) : Word × Nat := (r 4 - 17448#64, 17456)
 
 /-- What the caller provides. RDI is the `ChainstateManager` at `c`, RSI the header `x`, RDX
 the state and RCX the place for the entry or null. The parameters `P` of the network are at
-`a`, and `genesis` is the hash of the first block. The allocator has room for `cost` requests. -/
+`a`, and `genesis` is the hash of the first block. The allocator has room for `cost` requests.
+The index may use the rights `q`, so that some entries are read-only for the index alone. -/
 structure Site (p q : Permissions) (lib : Library) (H : Heap (UserData p)) (P : HeaderChainParams)
     (genesis : Hash256) (I : HeaderIndex) (x : BlockHeader) (fs a c : Word) (cost : Nat)
     (r : Nat → Word) (m : Memory) : Prop where
@@ -86,35 +87,46 @@ theorem Site.less {few : Nat} (site : Site p q lib H P genesis I x fs a c cost r
     room := site.room.imp fun k all => room_fewer (n := cost - few) (by
       rwa [Nat.add_assoc, Nat.add_sub_cancel' le]) }
 
-/-- The facts hold at a later time. The index may have changed, and it may need other rights.
-The returned blocks were apart from the other places. -/
-theorem Site.later (site : Site p q lib H P genesis I x fs a c (d + cost) r m)
+/-- The facts hold at a later time. The index may have changed, and blocks of the caller that
+are apart from the arguments may have been returned. -/
+theorem Site.after (site : Site p q lib H P genesis I x fs a c (d + cost) r m)
     (step : Since H gone R d m heap) (same : Frozen (user p) m heap)
-    (off : ∀ g ∈ gone, Apart g (wholeOf r) ∧ Apart g (r 2, 72) ∧ (r 1 ≠ 0#64 → Apart g (r 1, 8)))
+    (clear : ∀ s ∈ gone, Apart (wholeOf r) s ∧ Apart (r 2, 72) s ∧
+      (r 1 ≠ 0#64 → Apart (r 1, 8) s))
     (back : readLE heap (r 4) 8 = readLE m (r 4) 8) (state : FreshState (user p) H (r 2) heap)
     (index : HeaderIndexAt q' H c J heap) (known : J.Has genesis)
-    (gap : ∀ q ∈ J.parts c, Apart (wholeOf r) q ∧ Apart (r 2, 72) q ∧
-      (r 1 ≠ 0#64 → Apart (r 1, 8) q)) :
+    (gap : ∀ s ∈ J.parts c, Apart (wholeOf r) s ∧ Apart (r 2, 72) s ∧
+      (r 1 ≠ 0#64 → Apart (r 1, 8) s)) :
     Site p q' lib H P genesis J x fs a c cost r heap := by
   have first := site.first
-  have used {b : Word} {k : Nat} (own : H.Owned m b k) (off : ∀ g ∈ gone, Apart g (b, k)) :
-      H.Owned heap b k := fun i lt => step.used _ (own i lt) (outside_iff.mpr fun g inside hit =>
-        off g inside _ hit (hits_offset lt))
+  have used {b : Word} {k : Nat} (own : H.Owned m b k) (off : ∀ s ∈ gone, Apart (b, k) s) :
+      H.Owned heap b k := fun i lt => step.used _ (own i lt) (outside_iff.mpr fun s mem hit =>
+        off s mem _ (hits_offset lt) hit)
   refine { site with
     code := site.code.frozen same
     link := back ▸ site.link
-    stackTaken := used site.stackTaken fun g mem => (off g mem).1
+    stackTaken := used site.stackTaken fun s mem => (clear s mem).1
     header := site.header.frozen same
     manager := site.manager.frozen same
     firstValue := Spells.copied site.firstValue (by
       rw [genesis.length_val]
       exact fixed_copy same first.2)
     state := state
-    place := fun some => ⟨(site.place some).1, used (site.place some).2.1 fun g mem =>
-      (off g mem).2.2 some, (site.place some).2.2⟩
+    place := fun some => ⟨(site.place some).1, used (site.place some).2.1 fun s mem =>
+      (clear s mem).2.2 some, (site.place some).2.2⟩
     index := index
     indexGap := gap
     known := known
     room := site.room.imp fun k all => step.room _ (by rwa [Nat.add_assoc, Nat.add_comm cost d]) }
+
+/-- The facts hold at a later time. The index may have changed. -/
+theorem Site.later (site : Site p q lib H P genesis I x fs a c (d + cost) r m)
+    (step : Since H [] R d m heap) (same : Frozen (user p) m heap)
+    (back : readLE heap (r 4) 8 = readLE m (r 4) 8) (state : FreshState (user p) H (r 2) heap)
+    (index : HeaderIndexAt q' H c J heap) (known : J.Has genesis)
+    (gap : ∀ s ∈ J.parts c, Apart (wholeOf r) s ∧ Apart (r 2, 72) s ∧
+      (r 1 ≠ 0#64 → Apart (r 1, 8) s)) :
+    Site p q' lib H P genesis J x fs a c cost r heap :=
+  site.after step same (by simp) back state index known gap
 
 end BtcLean.Impl.ISA.X86.Chain.AcceptHeader

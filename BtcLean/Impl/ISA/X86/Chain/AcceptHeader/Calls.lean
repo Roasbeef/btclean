@@ -11,7 +11,8 @@ import BtcLean.Impl.ISA.X86.Chain.StringDispose
 
   Checked claims:
   * `Inside.ask`, `Inside.tell`: a question to the log and a message.
-  * `Inside.tellNamed`, `Inside.tellTwo`, `Inside.tellThree`: the messages with strings.
+  * `Inside.tellNamed`, `Inside.tellOne`, `Inside.tellTwo`, `Inside.tellThree`: the messages
+    with strings.
   * `Inside.printable`: the log can print a string.
   * `Inside.print`, `Inside.hashText`: a call that builds a string.
   * `Inside.drop`: a call that returns the block of a string.
@@ -192,6 +193,25 @@ theorem Inside.tellNamed (h : Inside p H fs x R d ts r m heap)
   · rwa [w4, show r 4 - 272#64 + 16#64 = r 4 - 256#64 by bv_omega]
   · rwa [w4, show r 4 - 272#64 + 24#64 = r 4 - 248#64 by bv_omega]
   · rwa [w4, show r 4 - 272#64 + 32#64 = r 4 - 240#64 by bv_omega, two]
+
+/-- The last message, with one string. -/
+theorem Inside.tellOne (h : Inside p H fs x R d ts r m heap)
+    (site : Site p q lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (push : Changes [deep r] heap old)
+    (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (few : d + 4 ≤ cost)
+    (mem : t ∈ ts) (small : t.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b) (names : Names w)
+    (w4 : w 4 = r 4 - 272#64) (format : readLE old (r 4 - 256#64) 8 = 0xc36a23#64)
+    (one : readLE old (r 4 - 248#64) 8 = b) :
+    Leads p lib ⟨base .one, w, g, old, fs⟩
+      (Handed H ⟨base .one, w, g, old, fs⟩ [deep r] fun _ out =>
+        (Frozen (user p) old out → Inside p H fs x R (d + 4) ts r m out) ∧
+          Copy heap out (r 2) (r 2) 72 ∧ Copy heap out (r 4 - 232#64) (r 4 - 232#64) 64) := by
+  have stack := site.stack
+  have print := (h.pushed site all push).1.printable site mem small at_
+  refine h.tell site cover all push link df few (by rw [w4]; region) (by rw [w4]; region)
+    (by rw [w4]; region) .one rfl ⟨names, by rw [w4]; region, ?_, ?_⟩
+  · rwa [w4, show r 4 - 272#64 + 16#64 = r 4 - 256#64 by bv_omega]
+  · rwa [w4, show r 4 - 272#64 + 24#64 = r 4 - 248#64 by bv_omega, one]
 
 /-- A message with two strings. -/
 theorem Inside.tellTwo {b' : Word} {s : Text} (h : Inside p H fs x R d ts r m heap)

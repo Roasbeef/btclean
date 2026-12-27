@@ -48,8 +48,8 @@ theorem refuse_marks (marked : Marked p H fs c I x (R ++ markParts I c) d r m he
         (Marred p H fs c I R (d + 20) r m)) := by
   obtain ⟨now, ⟨t, key, index, origin⟩, fresh⟩ := marked
   have clear := site.marked_gap (key := key) origin
-  have site' := (site.less (few := d + 20) few).later now.texts.step now.same (by simp)
-    now.frame.link fresh index site.known clear
+  have site' := (site.less (few := d + 20) few).later now.texts.step now.same now.frame.link
+    fresh index site.known clear
   refine from_there (refuse_branch (R := [stackOf r, (r 2, 72)]) now.restart site' cover (by simp)
     (by simp) fresh (by omega) regs) ?_
   intro v g out refused
