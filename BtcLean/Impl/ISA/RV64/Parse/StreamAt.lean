@@ -82,6 +82,11 @@ theorem StreamAt.copied (h : StreamAt p H a b size bs m) (object : Copy m heap a
   refine ⟨h.place, one, two, pos, fit, by rv_fact, by rv_fact, by rv_fact, ?_⟩
   exact bytes.copied (copy_slice data fit) (le_refl _)
 
+/-- The rest of the stream is not longer than the block. -/
+theorem StreamAt.short (h : StreamAt p H a b size bs m) : bs.length ≤ streamLimit := by
+  obtain ⟨pos, fit, _⟩ := h.left
+  exact Nat.le_trans (by omega) h.place.small
+
 /-- The same for a step that is bounded by a list of ranges. -/
 theorem StreamAt.since (h : StreamAt p H a b size bs m) (step : Since H [] S k m heap)
     (one : ∀ q ∈ S, Apart q (a, 32)) (two : ∀ q ∈ S, Apart q (b, size)) :
