@@ -148,8 +148,6 @@ theorem leads_cacheConnectEach (rt : Runtime G) (errors : ErrorLibrary G)
     (types : BtcdTypes S₀) (types' : MerkleTypes S₀) (rows : Pointers G S₀ (BoxAt G S₀) d txs)
     (at_bs : ∀ i < txs.length, bs[i]? = some (S₀.data (d + BitVec.ofNat 64 (8 * i))))
     (small : ∀ tx ∈ txs, Bounded tx) (few : txs.length < 2 ^ 31) (low : height < 2 ^ 31)
-    (level : Within S₀.I (u 11 + 64#64, 4))
-    (value : readLE S₀.start (u 11 + 64#64) 4 = BitVec.ofNat 64 height)
     (db : Shown G.p.readable 8 (u 10, 8)) (block : Shown G.p.readable 8 (u 11, 104))
     (link : (u 1).toNat % 2 = 0) (thread : u 27 = G.thread)
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551552#64, 64))
@@ -172,6 +170,10 @@ theorem leads_cacheConnectEach (rt : Runtime G) (errors : ErrorLibrary G)
       (∀ s ∈ zs, Away s (boxCells bs ++ vs)) →
       CoinsAt G S W heap (u 10 + 24#64) ms es f t n → IdsAt G S heap bs vs txs →
       SpentAt G S heap (u 12) zs coins (room + ((txs.drop i).flatMap spentBy).length) →
+      Held G (u 2) heap (u 11 + 64#64, 4) →
+      readLE heap (u 11 + 64#64) 4 = BitVec.ofNat 64 height →
+      (∀ s ∈ cacheConnectHolds (u 2) (u 10) ++ (ms ++ es ++ zs ++ (boxCells bs ++ vs)),
+        Apart s (u 11 + 64#64, 4)) →
       CacheConnectSlots u txs.length heap →
       q 2 = u 2 + 18446744073709551552#64 → q 27 = G.thread → q 5 = BitVec.ofNat 64 i →
       q 10 = d + BitVec.ofNat 64 (8 * i) → q 11 = BitVec.ofNat 64 txs.length →
@@ -184,7 +186,7 @@ theorem leads_cacheConnectEach (rt : Runtime G) (errors : ErrorLibrary G)
   induction j with
   | zero =>
     intro i S ext q heap ms es vs f t n coins eq code cache now far maps spentApart table' ids
-      spent ⟨back, count, saved, savedBlock, header⟩ top thread' at5 at10 at11
+      spent _ _ _ ⟨back, count, saved, savedBlock, header⟩ top thread' at5 at10 at11
     obtain rfl : i = txs.length := by omega
     delta cacheConnectHolds at *
     obtain ⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩ := code
@@ -223,7 +225,7 @@ theorem leads_cacheConnectEach (rt : Runtime G) (errors : ErrorLibrary G)
       exact maps s mem
   | succ j ih =>
     intro i S ext q heap ms es vs f t n coins eq code cache now far maps spentApart table' ids
-      spent ⟨back, count, saved, savedBlock, header⟩ top thread' at5 at10 at11
+      spent word value clear₀ ⟨back, count, saved, savedBlock, header⟩ top thread' at5 at10 at11
     delta cacheConnectHolds at *
     have code' := code
     obtain ⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, coinsCode⟩ := code
@@ -256,8 +258,11 @@ theorem leads_cacheConnectEach (rt : Runtime G) (errors : ErrorLibrary G)
       rw [← at_mid]; simp only [readMemory]
     have level' : BitVec.signExtend 64 (BitVec.setWidth 32 (readLE mid (u 11 + 64#64) 4)) =
         BitVec.ofNat 64 height := by
-      rw [read_still (start := S.start) (I := S.I) sameMid (ext.within level) .refl,
-        ext.read level, value]
+      have : readLE mid (u 11 + 64#64) 4 = readLE heap (u 11 + 64#64) 4 :=
+        read_agree fun x hit => stores x (outside_iff.mpr fun q one other => by
+          obtain rfl := List.mem_singleton.mp one
+          exact clear₀ _ (List.mem_append_left _ List.mem_cons_self) x other hit)
+      rw [this, value]
       exact signed_height low
     have loaded : readLE mid a 8 = S.data a := read_still sameMid own (by region)
     have keep₀ (s r' : Word × Nat)
@@ -420,6 +425,7 @@ theorem leads_cacheConnectEach (rt : Runtime G) (errors : ErrorLibrary G)
         have lasting : ∀ s ∈ ws, Lasting G heap' s := fun s h =>
           (fr_ws s h).lasting mid_world (fun _ mem => nomatch mem)
         have first_live := now.live
+        have done_live := now.live
         have after := now.less
           (w' := [(u 2 + 18446744073709551552#64, 64), (u 2 + 8#64, 24), (u 10 + 88#64, 8)])
           (l' := [(u 2 + 18446744073709551552#64, 64), (u 2 + 8#64, 24), (u 10 + 88#64, 8)])
@@ -448,6 +454,39 @@ theorem leads_cacheConnectEach (rt : Runtime G) (errors : ErrorLibrary G)
             · exact (ws_away v' one s mem).symm
             · exact (away₁ v' (List.mem_append_right _ one) s (List.mem_append_left _ mem)).symm
         have onward := all0.keep (K := ws) lasting inner inner clear
+        have word' : Held G (u 2) heap' (u 11 + 64#64, 4) := word.grown done_live
+        have value' : readLE heap' (u 11 + 64#64) 4 = BitVec.ofNat 64 height :=
+          (read_agree fun x hit => now.kept x (word x hit) (outside_iff.mpr fun q one other =>
+            clear₀ q one x other hit)).trans value
+        have clear' : ∀ s ∈ [(u 2 + 18446744073709551552#64, 64), (u 2 + 8#64, 24),
+            (u 10 + 88#64, 8)] ++ (ms' ++ es' ++ zs ++ (boxCells bs ++ vs')),
+            Apart s (u 11 + 64#64, 4) := by
+          have live x (hit : Hits (u 11 + 64#64, 4) x) : G.heap.live mid x :=
+            mid_live x (word x hit).live
+          have old (s : Word × Nat)
+              (mem : s ∈ ms ++ es ++ zs ++ (boxCells bs ++ vs)) :
+              Apart s (u 11 + 64#64, 4) := clear₀ s (List.mem_append_right _ mem)
+          have made (s : Word × Nat) (l : List (Word × Nat)) (new : Fresh G mid heap' l s)
+              (sub : l ⊆ ms ++ es ++ zs ++ (boxCells bs ++ vs)) :
+              Apart s (u 11 + 64#64, 4) :=
+            (fresh_apart new live fun o h x one two => old o (sub h) x two one).symm
+          have inner (l : List (Word × Nat)) (h : l ⊆ ms ++ es ++ zs) :
+              l ⊆ ms ++ es ++ zs ++ (boxCells bs ++ vs) :=
+            List.subset_append_of_subset_left _ h
+          intro s mem
+          rcases List.mem_append.mp mem with mem | mem
+          · exact clear₀ s (List.mem_append_left _ mem)
+          rcases List.mem_append.mp mem with mem | mem
+          swap
+          · exact made s _ (fr_boxes s mem) (List.subset_append_right _ _)
+          rcases List.mem_append.mp mem with mem | mem
+          swap
+          · exact made s _ (fr_zs s mem) (inner _ (List.subset_append_right _ _))
+          rcases List.mem_append.mp mem with mem | mem
+          · exact made s _ (fr_ms s mem) (inner _
+              (List.subset_append_of_subset_left _ (List.subset_append_left _ _)))
+          · exact made s _ (fr_es s mem) (inner _
+              (List.subset_append_of_subset_left _ (List.subset_append_right _ _)))
         have ext' : Extends S (S.keep heap' ws) := extends_keep still
         refine Leads.mono (ih (i + 1) (S.keep heap' ws) (ext.trans ext') _ heap' ms' es' vs' f'
           (t₁.putAll ⟨height, decide txs[i].Coinbase⟩ txs[i].body.creates)
@@ -455,7 +494,8 @@ theorem leads_cacheConnectEach (rt : Runtime G) (errors : ErrorLibrary G)
           (by omega) ⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, coinsCode⟩ cache onward
           (fun s mem => pool'.away s (List.mem_append_left _ mem))
           (fun s mem => away₁ s (List.mem_append_left _ mem)) zsBoxes table₁ ids₁ spent₁
-          ⟨back', count', cacheSlot, blockSlot, headerSlot⟩ ?r2 ?r27 ?r5 ?r10 ?r11)
+          word' value' clear' ⟨back', count', cacheSlot, blockSlot, headerSlot⟩
+          ?r2 ?r27 ?r5 ?r10 ?r11)
           fun state done => ?_
         case r2 => simp only [↓readPut]
         case r27 => simp only [↓readPut]
@@ -525,7 +565,8 @@ theorem leads_cacheConnectEach (rt : Runtime G) (errors : ErrorLibrary G)
     all_goals go_side
 
 set_option maxRecDepth 65536 in
-/-- The cache is at X10, the btcutil.Block is at X11 and X12 is the header of the spent coins. -/
+/-- The cache is at X10, the btcutil.Block is at X11 and X12 is the header of the spent coins.
+The function reads the height of the block from memory, so the caller may have set it. -/
 theorem leads_cacheConnectAll {B : BtcLean.Block} (rt : Runtime G) (errors : ErrorLibrary G)
     (tokens : TokenLibrary G) (blocks : BlockLibrary G) (msg : MessageLibrary G)
     (lib : MapSliceLibrary G W D) (fetch : FetchLibrary G W E base cost)
@@ -537,7 +578,7 @@ theorem leads_cacheConnectAll {B : BtcLean.Block} (rt : Runtime G) (errors : Err
     (types : BtcdTypes S) (types' : MerkleTypes S) (code : CoinCode G.p m)
     (cache : Linked G.p BtcdCacheRV64.image m)
     (ready : Ready G S r m [(r 2 + 8#64, 24), (r 10 + 88#64, 8)]
-      (ms ++ es ++ zs ++ (boxCells bs ++ vs)) (max D E + 376)
+      ((r 11 + 64#64, 4) :: (ms ++ es ++ zs ++ (boxCells bs ++ vs))) (max D E + 376)
       (cacheTxsCost G W cost B.txs.val n))
     (able : ∀ s ∈ ms ++ es ++ zs ++ (boxCells bs ++ vs), Able G S s)
     (far : ∀ s ∈ ms ++ es, Away s (zs ++ (boxCells bs ++ vs)))
@@ -545,8 +586,9 @@ theorem leads_cacheConnectAll {B : BtcLean.Block} (rt : Runtime G) (errors : Err
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 24))
     (total : Owned G.p.readable G.p.writable 8 (r 10 + 88#64, 8))
     (db : Shown G.p.readable 8 (r 10, 8))
-    (block : BlockBoxAt G S (r 11) B) (level : Within S.I (r 11 + 64#64, 4))
-    (value : readLE S.start (r 11 + 64#64) 4 = BitVec.ofNat 64 height) (low : height < 2 ^ 31)
+    (block : BlockBoxAt G S (r 11) B)
+    (word : ∀ s ∈ ms ++ es ++ zs ++ (boxCells bs ++ vs), Apart s (r 11 + 64#64, 4))
+    (value : readLE m (r 11 + 64#64) 4 = BitVec.ofNat 64 height) (low : height < 2 ^ 31)
     (coins' : CoinsAt G S W m (r 10 + 24#64) ms es f t n)
     (ids : IdsAt G S m bs vs B.txs.val)
     (at_bs : ∀ i < B.txs.val.length,
@@ -559,9 +601,14 @@ theorem leads_cacheConnectAll {B : BtcLean.Block} (rt : Runtime G) (errors : Err
         (cacheTxsCost G W cost B.txs.val n)
         (CacheConnectedAll G S W base m (r 10) (r 12) height t (cacheTxsSize B.txs.val n) room
           B.txs.val bs B.txs.val ms es zs vs coins)) := by
-  have pool := ready.pool (l := []) (hs := ms ++ es ++ zs ++ (boxCells bs ++ vs)) able
-    (fun _ _ _ mem => nomatch mem) (n := 64) (by omega) rfl
-  have ready' := ready.known (l := []) (hs := ms ++ es ++ zs ++ (boxCells bs ++ vs))
+  have pool := ready.pool (l := [(r 11 + 64#64, 4)]) (hs := ms ++ es ++ zs ++ (boxCells bs ++ vs))
+    able (fun s mem q one => by
+      obtain rfl := List.mem_singleton.mp one
+      exact word s mem) (n := 64) (by omega) rfl
+  have heldWord := ready.shown _ (List.mem_cons_self ..)
+  have framed := ready.frame (n := 64) (by omega)
+  have ready' := ready.known (l := [(r 11 + 64#64, 4)])
+    (hs := ms ++ es ++ zs ++ (boxCells bs ++ vs))
   have apart : Away (r 2 + 8#64, 24) [(r 10 + 88#64, 8)] := fun q one =>
     ready'.separate.1 q (List.mem_append_left _ one)
   clear ready able
@@ -591,8 +638,39 @@ theorem leads_cacheConnectAll {B : BtcLean.Block} (rt : Runtime G) (errors : Err
       (r 10 + 88#64, 8)] ++ (ms ++ es ++ zs ++ (boxCells bs ++ vs)))
       ([(r 2 + 18446744073709551552#64, 64), (r 2 + 8#64, 24), (r 10 + 88#64, 8)] ++
         (ms ++ es ++ zs ++ (boxCells bs ++ vs))) := fun s mem => ⟨s, mem, .refl⟩
-  have restart := all.keep (K := []) (fun _ mem => nomatch mem) inner inner
+  have use : Covered ([(r 2 + 18446744073709551552#64, 64), (r 2 + 8#64, 24),
+      (r 10 + 88#64, 8)] ++ (ms ++ es ++ zs ++ (boxCells bs ++ vs)))
+      ([(r 2 + 18446744073709551552#64, 64), (r 2 + 8#64, 24), (r 10 + 88#64, 8),
+        (r 11 + 64#64, 4)] ++ (ms ++ es ++ zs ++ (boxCells bs ++ vs))) := fun s mem => by
+    refine ⟨s, ?_, .refl⟩
+    rcases List.mem_append.mp mem with mem | mem
+    · exact List.mem_append_left _ (List.mem_append_left [(r 11 + 64#64, 4)] mem)
+    · exact List.mem_append_right _ mem
+  have restart := all.keep (K := []) (fun _ mem => nomatch mem) inner use
     (fun _ _ _ mem => nomatch mem)
+  have wordFrame : Apart (r 2 + 18446744073709551552#64, 64) (r 11 + 64#64, 4) :=
+      fun x one two => by
+    refine framed (r 11 + 64#64, 4) (List.mem_append_right _ (List.mem_append_left _
+      List.mem_cons_self)) x ?_ two
+    simpa only [subLiteral] using one
+  have wordApart : ∀ s ∈ [(r 2 + 8#64, 24), (r 10 + 88#64, 8)] ++
+      (ms ++ es ++ zs ++ (boxCells bs ++ vs)), Apart s (r 11 + 64#64, 4) := fun s mem => by
+    rcases List.mem_append.mp mem with mem | mem
+    · rcases List.mem_cons.mp mem with rfl | mem
+      · exact ready'.separate.1 _ (List.mem_append_right _ List.mem_cons_self)
+      obtain rfl := List.mem_singleton.mp mem
+      exact ready'.separate.2.1 _ (List.mem_append_right _ List.mem_cons_self)
+    · exact word s mem
+  have value' : readLE last (r 11 + 64#64) 4 = BitVec.ofNat 64 height :=
+    (read_agree fun x hit => now.kept x (heldWord x hit) (outside_iff.mpr fun q one other =>
+      wordApart q one x other hit)).trans value
+  have clear : ∀ s ∈ cacheConnectHolds (r 2) (r 10) ++ (ms ++ es ++ zs ++ (boxCells bs ++ vs)),
+      Apart s (r 11 + 64#64, 4) := fun s mem => by
+    rcases List.mem_append.mp mem with mem | mem
+    · rcases List.mem_cons.mp mem with rfl | mem
+      · exact wordFrame
+      · exact wordApart s (List.mem_append_left _ mem)
+    · exact word s mem
   have still' := now.world.still
   have away0 : Away (r 2 + 18446744073709551552#64, 64)
       [(r 2 + 8#64, 24), (r 10 + 88#64, 8)] := fun q one => by
@@ -600,15 +678,16 @@ theorem leads_cacheConnectAll {B : BtcLean.Block} (rt : Runtime G) (errors : Err
   have fill := leads_cacheConnectEach (u := r) (d := S.data (r 11 + 72#64)) (S₀ := S) (W := W)
     (base := base) (room := room) (zs := zs) (bs := bs) (txs := B.txs.val) (height := height) rt
     errors tokens blocks msg lib fetch table deeper outType spentType type byte gl types types'
-    rows at_bs small few low level value db shown link thread frame args total away0 apart
+    rows at_bs small few low db shown link thread frame args total away0 apart
     B.txs.val.length 0 (S.keep last []) (extends_keep still')
   refine Leads.mono (fill _ last ms es vs f t n coins (by omega)
-    ⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩ cache restart pool.away far far'
+    ⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩ cache restart
+    (fun s mem q one => pool.away s mem q (List.mem_append_left [(r 11 + 64#64, 4)] one)) far far'
     ((extends_keep still').coins (coins'.same lib.toCoinMapRules
       (fun s mem => same s (by simp [mem])) fun s mem => same s (by simp [mem])))
     ((extends_keep still').ids (ids.same fun s mem => same s (List.mem_append_right _ mem)))
     ((extends_keep still').spentAt (spent.same fun s mem => same s (by simp [mem])))
-    ?slots ?q2 ?q27 ?q5 ?q10 ?q11) fun state done => ?_
+    (heldWord.grown now.live) value' clear ?slots ?q2 ?q27 ?q5 ?q10 ?q11) fun state done => ?_
   case slots => exact slots
   case q2 => simp only [↓readPut]
   case q27 => simp only [↓readPut]
