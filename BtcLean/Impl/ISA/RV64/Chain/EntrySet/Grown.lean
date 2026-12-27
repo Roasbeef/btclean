@@ -6,6 +6,7 @@ import BtcLean.Impl.ISA.RV64.Chain.SetGrow
   # A new address in the set of changed entries on RV64
 
   Checked claims:
+  * `NodesAt.grown`: the memory with the new node holds the nodes of the larger tree.
   * `PointersAt.grown`: the memory with the new node holds the set with the new address. Only
     the stack and the nodes of the set have changed.
 -/
@@ -33,17 +34,17 @@ private theorem link_node {q : Word × Nat} (mem : q ∈ (s, l) :: (a :: h :: t.
 
 /-- The set with the new node `a` for the address `k`. The two functions of the library use
 `l` bytes of the stack. -/
-theorem PointersAt.grown (set : PointersAt p H h t key heap) (order : t.list = xs ++ ys)
-    (low : ∀ x ∈ xs, (key x).toNat < k.toNat) (high : ∀ x ∈ ys, k.toNat < (key x).toNat)
+theorem NodesAt.grown (set : NodesAt p H h t key heap) (order : t.list = xs ++ ys)
     (grant : H.Grant [(s, l)] heap out 40 a) (stores : Changes [(a + 32#64, 8)] out mid)
     (value : readLE mid (a + 32#64) 8 = k)
     (linked : Changes ((s, l) :: (a :: h :: t.list).map links) mid fin)
     (counted : Changes [(h + 32#64, 8)] fin e) (tree : SetHeader fin h t')
     (order' : t'.list = xs ++ a :: ys) (stack : H.Owned heap s l)
     (gap : ∀ q ∈ setParts h t.list, Apart (s, l) q) (wide : 40 < l := by decide) :
-    PointersAt p H h t' (Function.update key a k) e ∧
+    NodesAt p H h t' (Function.update key a k) e ∧
       Since H [] ((s, l) :: setParts h t.list) 1 heap e ∧
-        Extended H heap t key k t' (Function.update key a k) := by
+        Extended H heap t key k t' (Function.update key a k) ∧
+          ∀ y ∈ t.list, Function.update key a k y = key y := by
   have since : Since H [] [(s, l)] 1 heap out := .grant grant
   have all : Changes ((a, 40) :: (s, l) :: setParts h t.list) out e := by
     refine ((stores.parts fun q mem => ?_).trans (linked.parts fun q mem => ?_)).trans
@@ -108,7 +109,7 @@ theorem PointersAt.grown (set : PointersAt p H h t key heap) (order : t.list = x
         (by decide))) _ _
   have mine : Function.update key a k a = k := Function.update_self ..
   have blocks := (Heap.same all taken).2.1
-  refine ⟨⟨set.object, total.owned set.taken, tree.copied ?_ ?_, ?_, ?_, ?_, ?_, ?_⟩, total, ?_⟩
+  refine ⟨⟨set.object, total.owned set.taken, tree.copied ?_ ?_, ?_, ?_, ?_, ?_⟩, total, ?_, other⟩
   · exact changes_copy counted (by
       simpa using (show Apart (h + 32#64, 8) (h, 32) by region))
   · exact fun y inside => links y (.head (by decide)) (nodeHead y ((mem y).mp inside))
@@ -150,28 +151,47 @@ theorem PointersAt.grown (set : PointersAt p H h t key heap) (order : t.list = x
         simpa using ((old _ own).mono (slice a)).mono_right (slice y))
       rw [other y inside, ← set.holds y inside]
       rv_fact
-  · have before := set.sorted
-    rw [order] at before
-    obtain ⟨one, two, cross⟩ := List.pairwise_append.mp before
-    rw [order']
-    refine List.pairwise_append.mpr ⟨?_, List.pairwise_cons.mpr ⟨fun y inside => ?_, ?_⟩, ?_⟩
-    · exact one.imp_of_mem fun {a b} left right less => by
-        rwa [other a (inXs a left), other b (inXs b right)]
-    · rw [mine, other y (inYs y inside)]
-      exact high y inside
-    · exact two.imp_of_mem fun {a b} left right less => by
-        rwa [other a (inYs a left), other b (inYs b right)]
-    · intro y first z second
-      rw [other y (inXs y first)]
-      rcases List.mem_cons.mp second with rfl | second
-      · rw [mine]
-        exact low y first
-      · rw [other z (inYs z second)]
-        exact cross y first z second
   · refine ⟨?_, a, by rw [order, order']; exact List.perm_middle, fresh⟩
     rw [order, order', List.map_append, List.map_cons, mine,
       List.map_congr_left fun y inside => other y (inXs y inside),
       List.map_congr_left fun y inside => other y (inYs y inside), List.map_append]
     exact List.perm_middle
+
+/-- The set stays in order if the new address is between the addresses in `xs` and in `ys`. -/
+theorem PointersAt.grown (set : PointersAt p H h t key heap) (order : t.list = xs ++ ys)
+    (low : ∀ x ∈ xs, (key x).toNat < k.toNat) (high : ∀ x ∈ ys, k.toNat < (key x).toNat)
+    (grant : H.Grant [(s, l)] heap out 40 a) (stores : Changes [(a + 32#64, 8)] out mid)
+    (value : readLE mid (a + 32#64) 8 = k)
+    (linked : Changes ((s, l) :: (a :: h :: t.list).map links) mid fin)
+    (counted : Changes [(h + 32#64, 8)] fin e) (tree : SetHeader fin h t')
+    (order' : t'.list = xs ++ a :: ys) (stack : H.Owned heap s l)
+    (gap : ∀ q ∈ setParts h t.list, Apart (s, l) q) (wide : 40 < l := by decide) :
+    PointersAt p H h t' (Function.update key a k) e ∧
+      Since H [] ((s, l) :: setParts h t.list) 1 heap e ∧
+        Extended H heap t key k t' (Function.update key a k) := by
+  obtain ⟨nodes, total, perm, other⟩ := set.toNodesAt.grown order grant stores value linked
+    counted tree order' stack gap wide
+  refine ⟨⟨nodes, ?_⟩, total, perm⟩
+  have mine : Function.update key a k a = k := Function.update_self ..
+  have inXs (y : Word) (inside : y ∈ xs) : y ∈ t.list := by simp [order, inside]
+  have inYs (y : Word) (inside : y ∈ ys) : y ∈ t.list := by simp [order, inside]
+  have before := set.sorted
+  rw [order] at before
+  obtain ⟨one, two, cross⟩ := List.pairwise_append.mp before
+  rw [order']
+  refine List.pairwise_append.mpr ⟨?_, List.pairwise_cons.mpr ⟨fun y inside => ?_, ?_⟩, ?_⟩
+  · exact one.imp_of_mem fun {a b} left right less => by
+      rwa [other a (inXs a left), other b (inXs b right)]
+  · rw [mine, other y (inYs y inside)]
+    exact high y inside
+  · exact two.imp_of_mem fun {a b} left right less => by
+      rwa [other a (inYs a left), other b (inYs b right)]
+  · intro y first z second
+    rw [other y (inXs y first)]
+    rcases List.mem_cons.mp second with rfl | second
+    · rw [mine]
+      exact low y first
+    · rw [other z (inYs z second)]
+      exact cross y first z second
 
 end BtcLean.Impl.ISA.RV64.Chain
