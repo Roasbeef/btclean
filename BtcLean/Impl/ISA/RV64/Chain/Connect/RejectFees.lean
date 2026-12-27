@@ -6,8 +6,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.RunState
 # `ConnectBlock` rejects a block where the fees are out of range
 
 The check is in the loop, while the state object of the transaction is in scope. The function writes
-a line into the log, records the rejection `bad-txns-accumulated-fee-outofrange`, returns the strings of the
-object and leaves.
+a line into the log, records the rejection `bad-txns-accumulated-fee-outofrange`, returns the
+strings of the object and leaves.
 
 Checked claims:
 
