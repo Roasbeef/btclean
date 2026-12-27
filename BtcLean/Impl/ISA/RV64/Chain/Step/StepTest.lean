@@ -120,9 +120,10 @@ private theorem test_call (entry : StepEntry p lib H W K A fits cell c r m k V R
   have two' : readLE heap (u 13 + 8#64) 8 = w := by
     rw [u13]
     rv_fact
-  refine leads_handed (entry.calls.connects (x := v) (y := w) ready u10 u11 u12 u14 u15 reason last known
-    prev sound small (by rw [u13]; region) (used_part own.1 part) (fun s mem => ?_)
-      (by rw [u13]; exact one) two' ?_) state.here.saved.1.keep fun q out q2 saves keeps ⟨i', V', R', E', step⟩ same => ?_
+  refine leads_handed (entry.calls.connects (x := v) (y := w) ready u10 u11 u12 u14 u15 reason
+    last known prev sound small (by rw [u13]; region) (used_part own.1 part) (fun s mem => ?_)
+      (by rw [u13]; exact one) two' ?_) state.here.saved.1.keep fun q out q2 saves keeps
+        ⟨i', V', R', E', step⟩ same => ?_
   · rw [callee_stack u2] at mem
     exact (own.2 s mem).mono_right part
   · exact pair.imp (fun h => ⟨h.1, h.2.1⟩) fun h => ⟨h.1, h.2.1, h.2.2.2.1⟩
