@@ -15,6 +15,7 @@ import BtcLean.Impl.ISA.RV64.SigCacheTapChecks
     such cache.
   * It needs 136 bytes of stack more than the cache and the verifier, and two
     fees of the cache.
+  * Hence a caller of the Taproot verifiers may hold any such cache.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.SigCache
@@ -164,5 +165,13 @@ theorem tapChecks_held (moves : Moves p lib) (calls : SchnorrCalls p lib H e mos
     obtain ⟨whole, forCache, xonly, part⟩ := facts nonzero
     exact schnorr_run check code verify calls frame cached (by omega) pc even held nonzero moves
       (cache.move nonzero) record forCache xonly part short digest full room
+
+/-- A caller of the Taproot verifiers may hold any cache that finds only checks
+that pass, and it may hold none. -/
+theorem TapCache.held {start : Memory} {sc : Word} (moves : Moves p lib)
+    (calls : SchnorrCalls p lib H e most fee)
+    (cache : Allowed p (Held p lib H dc feeC) I start sc) :
+    TapCache p lib H (136 + dc + e) most (feeC + fee + feeC) I start sc :=
+  ⟨_, tapChecks_held moves calls, cache⟩
 
 end BtcLean.Impl.ISA.RV64.SigCache
