@@ -20017,5 +20017,12 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.agrees_late
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.late_example
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.late_spend
+#assert_axioms BtcLean.Impl.ISA.X86.Model.engine_agrees_late
+#assert_axioms BtcLean.Impl.ISA.X86.Model.stocked_late
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.method_run
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.checkSignature_held
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.checkHeldRun
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.checks_held
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.tapChecks_held
 
 end Tests.AxiomAudit

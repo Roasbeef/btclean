@@ -12548,3 +12548,10 @@ import BtcLean.Impl.ISA.Spend.MessageSizes
 import BtcLean.Impl.ISA.X86.ModelEngineLate
 import BtcLean.Impl.ISA.X86.ModelLateHashes
 import BtcLean.Impl.ISA.X86.ModelLateServices
+import BtcLean.Impl.ISA.SigCacheImages
+import BtcLean.Impl.ISA.X86.SigCacheCheck
+import BtcLean.Impl.ISA.X86.SigCacheChecks
+import BtcLean.Impl.ISA.X86.SigCacheContract
+import BtcLean.Impl.ISA.X86.SigCacheDispatch
+import BtcLean.Impl.ISA.X86.SigCacheRun
+import BtcLean.Impl.ISA.X86.SigCacheSchnorr
