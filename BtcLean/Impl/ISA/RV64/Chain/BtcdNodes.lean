@@ -163,7 +163,8 @@ theorem leads_reorganizeNodes (rt : Runtime G) (lib : IndexLibrary G V)
   · have lasting (s : Word × Nat) (mem : s ∈ [(v + 8#64, 24), (p, 8 * cap)]) :
         s ∈ ks ++ hs ∧ Lasting G heap₁ s :=
       ⟨List.mem_append_left _ (spots s mem).1, (spots s mem).2.grown walk₁.state.now.live⟩
-    have view₁ := view.same (all₁ _ (lasting _ (.head _)).1) (all₁ _ (lasting _ (.tail _ (.head _))).1)
+    have view₁ := view.same (all₁ _ (lasting _ (.head _)).1)
+      (all₁ _ (lasting _ (.tail _ (.head _))).1)
     refine ((leads_nodesFork code views fr walk₁ lasting array view₁ chain).frozen
       G.keep).bind fun ⟨_, q₂, heap₂⟩ both => ?_
     obtain ⟨⟨c', fork', rfl, at₅, at₁₀, walk₂, same₂, empty₂⟩, frozen⟩ := both

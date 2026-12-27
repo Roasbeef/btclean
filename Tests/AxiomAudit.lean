@@ -20179,6 +20179,12 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewFork
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewContains
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewSetTip
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_indexSetStatus
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_attach
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_detach
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_markInvalid
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_reorganizeNodes
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_reorganizeNodes
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.genesis_headers
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_headerChoice
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_acceptFirst

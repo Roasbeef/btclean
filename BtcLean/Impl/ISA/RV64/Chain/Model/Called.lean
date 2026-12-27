@@ -52,6 +52,8 @@ structure Called (S : Given) (r : Nat → Word) (m : Memory) (l : List (BitVec 8
   view : Linked simple.p BtcdViewRV64.image m
   /-- The locks. -/
   lock : Linked simple.p BtcdLockRV64.image m
+  /-- The choice of the best chain. -/
+  best : Linked simple.p BtcdBestRV64.image m
   /-- The type descriptors. -/
   types : BtcdTypes S
   /-- The types of the arguments of a log line. -/
@@ -66,6 +68,10 @@ structure Called (S : Given) (r : Nat → Word) (m : Memory) (l : List (BitVec 8
   pointer : Constant S btcdRV64NodePointerTypeBase btcdRV64NodePointerType
   /-- The type of the closure in `flushToDB`. -/
   closure : Constant S btcdRV64FlushClosureTypeBase btcdRV64FlushClosureType
+  /-- The type of a list. -/
+  list : Constant S btcdRV64ListTypeBase btcdRV64ListType
+  /-- The type of a list element. -/
+  element : Constant S btcdRV64ElementTypeBase btcdRV64ElementType
   /-- The entry for the method `Update` of a database. -/
   update : Constant S updateMethod.1 updateMethod.2
   /-- The tables of methods. -/
