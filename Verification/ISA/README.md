@@ -3170,6 +3170,11 @@ allocator are contracts. On RV64 the whole call is a contract.
 the fact through `HashBRuns`. The allocator and `sha256.Sum256` are contracts.
 On RV64 the whole call is a contract.
 
+[X86/ModelTaprootTools](../../BtcLean/Impl/ISA/X86/ModelTaprootTools.lean) shows
+that one example memory meets the premises about the signature check. There the
+linked code of the wire writers, of `bytes.Buffer`, of `TaggedHash` and of
+`HashB` runs. The library of the example has no reply for these functions.
+
 [CoreTaprootImages](../../BtcLean/Impl/ISA/CoreTaprootImages.lean) binds
 `SignatureHashSchnorr`, `CheckSchnorrSignature`, `VerifySchnorrSignature`,
 the `XOnlyPubKey` methods and the leaf, branch and root hashes in both

@@ -1,5 +1,8 @@
+import BtcLean.Impl.ISA.HeldBuffer
+import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.Spend.BodySpan
-import BtcLean.Impl.ISA.X86.BufferScripts
+import BtcLean.Impl.ISA.X86.GoEnter
+import BtcLean.Script.Sighash.Common
 
 /-!
   # What the Taproot code needs from the writers on x86-64
@@ -7,10 +10,9 @@ import BtcLean.Impl.ISA.X86.BufferScripts
   The signature hash, the leaf hash and the hash of the annex call WriteVarBytes,
   WriteTxOut, WriteOutPoint and binary.Write for a bytes.Buffer. This module states what a caller
   needs to know about these calls, in every frame whose inputs contain the linked code.
-  The library may serve the calls, or their machine code may run.
 
   Checked claims:
-  * A library that serves the calls gives these facts.
+  * The facts stay valid for a caller with more inputs.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -129,25 +131,5 @@ theorem BufferRuns.widen (h : BufferRuns p lib H depth most fee K code) (sub : â
   number J start ptr cap msg s sub' same' :=
     h.number J start ptr cap msg s (fun x mem => sub' x (sub x mem))
       fun x mem => (same' x (sub x mem)).trans (same x mem)
-
-/-- A library that serves the calls. -/
-theorem BufferScripts.runs (h : BufferScripts p lib H depth most fee) :
-    BufferRuns p lib H depth most fee K code where
-  script I start ptr cap msg input s _ _ enter tab table own short pver size room source
-      clear bytes money :=
-    (h.script I start ptr cap msg input s enter tab table own short pver size room source
-      clear bytes money).run fun _ h => .done h
-  output I start ptr cap msg s _ _ enter tab table own pver version short money even row
-      clear script apart _ :=
-    (h.output I start ptr cap msg s enter tab table own pver version short money even row
-      clear script apart).run fun _ h => .done h
-  outpoint I start ptr cap msg s _ _ enter tab table own pver version short money even row
-      clear :=
-    (h.outpoint I start ptr cap msg s enter tab table own pver version short money even row
-      clear).run fun _ h => .done h
-  number I start ptr cap msg s _ _ enter tab table own order method zero type short money
-      even value clear :=
-    (h.number I start ptr cap msg s enter tab table own order method zero type short money
-      even value clear).run fun _ h => .done h
 
 end BtcLean.Impl.ISA.X86

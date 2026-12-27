@@ -55,7 +55,7 @@ def programReply (A : GoBump writerAssert) (s : State) : Option State :=
   else if s.pc = btcdAMD64WriteTxOutBase ∧ ToDigest s then
     some (ret s 0 0 0 (ShaStream.extend s.mem (s.regs 3)
       (Serialize.Codec.encode (Spend.TxRead.output s.mem (s.regs 6)))))
-  else taprootReply A s
+  else taprootReply s
 
 /-- The replies for a longer array of words and for the join of four strings.
 The joined string has unspecified bytes, so the model stores zeros. -/
@@ -79,7 +79,8 @@ variable {p : Permissions} {A : GoBump writerAssert} {I : Word → Prop} {start 
 def Quiet (base : Word) : Prop :=
   base ≠ btcdAMD64GrowSliceBase ∧ base ≠ btcdAMD64ConcatString4Base ∧
     base ≠ btcdAMD64GrowSliceBufBase ∧ base ≠ btcdAMD64MoveSliceNoScanBase ∧
-      base ∉ taprootEntries
+      base ≠ btcdAMD64WriteVarBytesBase ∧ base ≠ btcdAMD64WriteTxOutBase ∧
+        base ∉ taprootEntries
 
 /-- The model of the hash opcodes serves these calls. The type of a new object is
 not the array of three bytes. -/
@@ -87,9 +88,7 @@ theorem no_loop (pc : s.pc = base) (far : Quiet base)
     (type : base = btcdAMD64NewObjectBase → s.regs 0 ≠ btcdAMD64Bytes3TypeBase) :
     loopReply A s = none := by
   subst pc
-  obtain ⟨grow, join, buffer, move, rest⟩ := far
-  have script : s.pc ≠ btcdAMD64WriteVarBytesBase := fun eq => rest (by simp [taprootEntries, eq])
-  have output : s.pc ≠ btcdAMD64WriteTxOutBase := fun eq => rest (by simp [taprootEntries, eq])
+  obtain ⟨grow, join, buffer, move, script, output, rest⟩ := far
   unfold loopReply programReply
   rw [ite_eq_right fun both => grow both.1, ite_eq_right join,
     ite_eq_right fun both => grow both.1, ite_eq_right fun both => grow both.1,

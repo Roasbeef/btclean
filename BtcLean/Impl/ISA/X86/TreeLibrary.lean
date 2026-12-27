@@ -85,29 +85,29 @@ theorem tree_services (u : Usable p A) (bound : most < 2 ^ 62)
     rw [show GoElement.byte.width * n = n from Nat.one_mul n] at fresh effect
     exact ⟨back, fresh.1, fresh.2, fresh.3, fresh.4, effect⟩
   compare I start a b s e one two _ _ := by
-    refine taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
+    refine taproot_own (by unfold Late; decide) e.run.pc
       (t := ret s (bit (!Script.Taproot.bytesLe a b)) 0 0 s.mem) ?_
       ⟨back e, positive, .refl⟩
     unfold taprootReply
     dsimp only
     rw [e.run.pc, one.bytes, two.bytes]
-    iterate 11 rw [ite_eq_right (by decide)]
+    iterate 3 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
   tweak I start key hash s e slice actual _ _ _ := by
-    refine taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
+    refine taproot_own (by unfold Late; decide) e.run.pc
       (t := tweakAt s (tweaked key hash)) ?_ (tweak_spec e)
     unfold taprootReply
     dsimp only
     rw [e.run.pc, slice.bytes, actual]
-    iterate 13 rw [ite_eq_right (by decide)]
+    iterate 5 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
   errors I start s e _ _ := by
-    refine taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
+    refine taproot_own (by unfold Late; decide) e.run.pc
       (t := ret s (bit (s.regs 3 = s.regs 1)) 0 0 s.mem) ?_ ⟨back e, ?_, .refl⟩
     · unfold taprootReply
       dsimp only
       rw [e.run.pc]
-      iterate 12 rw [ite_eq_right (by decide)]
+      iterate 4 rw [ite_eq_right (by decide)]
       rw [ite_eq_left rfl]
     · refine low_bit.trans ?_
       simp only [decide_eq_true_eq]

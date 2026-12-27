@@ -38,26 +38,26 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {pk key control script : List 
   {f : Flags} {coins : List Coin} {tx : Tx} {coin : Coin} {annex : Option (List UInt8)}
   {ext : Script.Sighash.ScriptPathExtension}
 
-/-- The longest message of a library call, and the heap that one call takes at most. -/
-private def limit : Nat := 2 ^ 24
+/-- The longest message. -/
+private def limit : Nat := 2 ^ 22
 
-private theorem limit_charge : arena.heap.charge limit ≤ limit := by
-  change 8 * ((limit + 7) / 8) ≤ limit
-  decide
+/-- The bound for the heap of one opcode with its error. -/
+private def ration : Nat := 2 ^ 31 + 128
 
 /-- The code and the library calls of the signature opcodes. -/
 private theorem call_tools (l : Fits body i input [] pk) (r : Room ledge items) :
     CallTools permissions (Services.loopLibrary arena) heap (8 + costs.stack) Stored
-      (minted body i input pk items outs amount) costs.stack limit limit where
-  build := tap_tools l r (by decide) (by decide) limit_charge
+      (minted body i input pk items outs amount) costs.stack (fare limit) limit where
+  build := tap_tools l r (by decide)
   texts := by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> apply tap_texts l r <;>
       simp [code, OpCheckSig.texts, tapscript, Taproot.annexed]
 
-/-- One signature check takes at most 1 GiB. -/
-private theorem check_small : Taproot.checkCost heap limit ext annex + heap.charge 1 ≤ 2 ^ 30 ∧
-    addCost heap limit ext annex ≤ 2 ^ 30 := by
+/-- One signature check takes at most 2 GiB. -/
+private theorem check_small :
+    Taproot.checkCost heap (fare limit) ext annex + heap.charge 1 ≤ 2 ^ 31 ∧
+      addCost heap (fare limit) ext annex ≤ 2 ^ 31 := by
   have c1 := charge_le 1
   have c9 := charge_le 9
   have c24 := charge_le 24
@@ -66,25 +66,28 @@ private theorem check_small : Taproot.checkCost heap limit ext annex + heap.char
   have c64 := charge_le 64
   have c120 := charge_le 120
   have c160 := charge_le 160
+  have value : fare limit = 67141668 := by decide
   have few : (leafChoices 0 0 ext annex).length ≤ 2 := by
     unfold leafChoices annexChoice
     split <;> simp
-  have cost : annexCost heap limit * (leafChoices 0 0 ext annex).length ≤
-      annexCost heap limit * 2 := Nat.mul_le_mul_left _ few
+  have cost : annexCost heap (fare limit) * (leafChoices 0 0 ext annex).length ≤
+      annexCost heap (fare limit) * 2 := Nat.mul_le_mul_left _ few
   unfold addCost Taproot.checkCost buildCost parseCost scriptCost totalCost bodyCost
   unfold annexCost at cost ⊢
-  unfold limit at *
+  generalize fare limit = most at *
+  generalize heap.charge 1 = a, heap.charge 9 = b, heap.charge 24 = c, heap.charge 32 = d,
+    heap.charge 40 = e, heap.charge 64 = f, heap.charge 120 = g, heap.charge 160 = h at *
   omega
 
 /-- The linked program and the library of the example meet the premises about Execute. -/
 theorem leaf_supplies (l : Fits body i input [] pk) (r : Room ledge items)
     (short : script.length ≤ 10000) :
-    LeafSupplies permissions (Services.loopLibrary arena) heap (seat 2720) costs Stored
-      (minted body i input pk items outs amount) body (2 ^ 30) dues 2216 limit 166 limit annex
-      script where
-  toTapSupplies := tap_supplies l r
-  build := tap_tools l r (by decide) (by decide) limit_charge
-  tree := tree_tools l r (by decide) (by decide) limit_charge
+    LeafSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
+      (minted body i input pk items outs amount) body (2 ^ 31) ration 2880 (fare limit) 166
+      limit annex script where
+  toTapSupplies := tap_supplies l r (by decide)
+  build := tap_tools l r (by decide)
+  tree := tree_tools l r (by decide)
   scan := tap_texts l r (by simp [code, scriptPath])
   pay n few := by
     have := charge_le n
@@ -93,19 +96,21 @@ theorem leaf_supplies (l : Fits body i input [] pk) (r : Room ledge items)
   least := by decide
   tools := call_tools l r
   add := tap_texts l r (by simp [code, others])
-  grows := (Services.redeem_services usable 16).guarded
+  grows := (Services.redeem_services usable costs.stack).guarded
   zero := by
     change ¬(0x1000 ≤ (0 : Word).toNat ∧ _)
     simp
-  wide := le_rfl
+  wide := by decide
   items := by decide
   leafPrice j perms heapAt whole same deep rich :=
-    prices_at 16 heapAt perms l.bounds whole (by rw [same]; exact short) deep rich
+    prices_at costs.stack heapAt perms l.bounds whole (by rw [same]; exact short) deep
+      ((by decide : 2 ^ 30 ≤ 2 ^ 31).trans rich)
   check _ := check_small
 
 /-- What a tapscript takes at most from the heap. -/
 private theorem budget (short : script.length ≤ 10000) (few : inputs.length ≤ 1000) :
-    engineBudget heap dues limit 166 control inputs.length script.length ≤ 20000 * dues := by
+    engineBudget heap ration (fare limit) 166 control inputs.length script.length ≤
+      10100 * ration := by
   have c24 := charge_le 24
   have c32 := charge_le 32
   have c40 := charge_le 40
@@ -113,20 +118,21 @@ private theorem budget (short : script.length ≤ 10000) (few : inputs.length �
   have c72 := charge_le 72
   have c96 := charge_le 96
   have cn := charge_le (24 * inputs.length)
-  have size : script.length * dues ≤ 10000 * dues := Nat.mul_le_mul_right _ short
-  have pair : Taproot.pairCost heap limit ≤ limit + 71 := by
+  have size : script.length * ration ≤ 10000 * ration := Nat.mul_le_mul_right _ short
+  have pair : Taproot.pairCost heap (fare limit) ≤ fare limit + 71 := by
     unfold Taproot.pairCost
     omega
-  have nodes : min 128 ((control.length - 33) / 32) * Taproot.pairCost heap limit ≤
-      128 * (limit + 71) := Nat.mul_le_mul (Nat.min_le_left _ _) pair
+  have nodes : min 128 ((control.length - 33) / 32) * Taproot.pairCost heap (fare limit) ≤
+      128 * (fare limit + 71) := Nat.mul_le_mul (Nat.min_le_left _ _) pair
   unfold engineBudget tapCost earlyCost checkCost Taproot.commitCost Taproot.rootCost
     Taproot.leafCost Taproot.keyCost WitnessStart.listCost
-  generalize min 128 ((control.length - 33) / 32) * Taproot.pairCost heap limit = total at *
-  generalize Taproot.pairCost heap limit = one at *
-  have d : dues = 2 ^ 30 + 128 := rfl
-  have m : limit = 2 ^ 24 := rfl
-  generalize script.length * dues = body at *
-  generalize dues = D, limit = M at *
+  generalize min 128 ((control.length - 33) / 32) * Taproot.pairCost heap (fare limit) =
+    total at *
+  generalize Taproot.pairCost heap (fare limit) = one at *
+  have d : ration = 2 ^ 31 + 128 := rfl
+  have m : fare limit = 67141668 := by decide
+  generalize script.length * ration = body at *
+  generalize ration = D, fare limit = M at *
   generalize heap.charge 24 = a, heap.charge 32 = b, heap.charge 40 = c, heap.charge 64 = e,
     heap.charge 72 = g, heap.charge (24 * inputs.length) = h at *
   omega
@@ -151,7 +157,7 @@ private theorem size_small (few : items.length ≤ 1000) :
 
 /-- From NewEngine's entry to Execute's return, btcd agrees with the full Script check on every
 spend by a tapscript that fits in the example. The witness can have an annex, up to 1,000 items
-and up to 16,000,000 bytes, and the script up to 10,000 bytes. No assumption about the machine is
+and up to 4,000,000 bytes, and the script up to 10,000 bytes. No assumption about the machine is
 left. -/
 theorem engine_leaf_example (bounds : Spend.TxLimits tx.body)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -161,7 +167,7 @@ theorem engine_leaf_example (bounds : Spend.TxLimits tx.body)
     (paired : flags.p2sh = true) (active : flags.witness = true ∧ flags.taproot = true)
     (split : (stripAnnex (tx.inputWitness i)).reverse = control :: script :: inputs)
     (early : earlyVerdict key control script = none) (short : script.length ≤ 10000)
-    (few : (tx.inputWitness i).length ≤ 1000 ∧ (tx.inputWitness i).flatten.length ≤ 16000000) :
+    (few : (tx.inputWitness i).length ≤ 1000 ∧ (tx.inputWitness i).flatten.length ≤ 4000000) :
     TapChecks tx.body i input (versionOneScript key) (tx.inputWitness i) (coins.map Coin.output)
       coin.output.value.toBitVec flags f (scriptCheck flags coins i tx) := by
   have long := Loop.key_length size
@@ -181,9 +187,9 @@ theorem engine_leaf_example (bounds : Spend.TxLimits tx.body)
     simp only [List.length_reverse, List.length_cons] at parts
     omega
   have h := minted_signed (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
-    (most := limit) (depth := 2720) (room := 34 * dues + 20000 * dues) l small rfl rfl paired active
-    size annexed (by simpa using ordered) (by simp [spent]) right (by decide) (by decide)
-    (by decide)
+    (most := limit) (depth := 3384) (room := 34 * ration + 10100 * ration) l small rfl rfl
+    paired active size annexed (by simpa using ordered) (by simp [spent]) right (by decide)
+    (by decide) (by decide)
   obtain ⟨vm, pair, main, alt, q, s, ret, run⟩ :=
     (leaf_supplies l (ledge_room small.1 small.2) short).spends h
       (by rw [things_bytes]; exact split) early ⟨by omega, by decide, by

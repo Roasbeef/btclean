@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.WitnessFixture (Room)
 set_option maxRecDepth 65536
 
 variable {body : TxBody} {i : Nat} {input : TxIn} {pk : List UInt8} {items : List (List UInt8)}
-  {outs : List TxOut} {amount : Word} {most : Nat}
+  {outs : List TxOut} {amount : Word} {most depth fee : Nat}
 
 private theorem tagged_sub : ∀ t ∈ TagHash.codes, t ∈ code := by
   unfold TagHash.codes
@@ -34,7 +34,7 @@ private theorem tagged_sub : ∀ t ∈ TagHash.codes, t ∈ code := by
 /-- The example memory holds the linked TaggedHash and a table of tag hashes, and its library
 serves the calls. -/
 theorem tags_loaded (l : Fits body i input [] pk) (r : Room ledge items) (large : 32 ≤ most) :
-    TagHash.Needs permissions (Services.loopLibrary arena) heap costs.stack most Stored
+    TagHash.Needs permissions (Services.loopLibrary arena) heap 16 most Stored
       (minted body i input pk items outs amount) := by
   have runtime := (Services.loop_services (p := permissions) usable 16).guarded
   have calls := runtime.signing Stored (minted body i input pk items outs amount)
@@ -64,9 +64,9 @@ theorem tags_loaded (l : Fits body i input [] pk) (r : Room ledge items) (large 
 
 /-- So the linked code gives the facts that the Taproot code needs. -/
 theorem tags_run (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 60)
-    (large : 32 ≤ most) :
-    TagRuns permissions (Services.loopLibrary arena) heap 392 most (most + 32) Stored
+    (deep : 392 ≤ depth) (price : 64 ≤ fee) :
+    TagRuns permissions (Services.loopLibrary arena) heap depth most fee Stored
       (minted body i input pk items outs amount) :=
-  (tags_loaded l r large).runs (by decide) le_rfl le_rfl (by omega)
+  (tags_loaded l r le_rfl).runs (by omega) deep price (by omega)
 
 end BtcLean.Impl.ISA.X86.Model

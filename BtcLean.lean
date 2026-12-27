@@ -12218,7 +12218,6 @@ import BtcLean.Impl.ISA.X86.ModelLeafSpends
 import BtcLean.Impl.ISA.GoRenew
 import BtcLean.Impl.ISA.X86.BufferLinked
 import BtcLean.Impl.ISA.X86.BufferRuns
-import BtcLean.Impl.ISA.X86.BufferScripts
 import BtcLean.Impl.ISA.X86.ModelWriters
 import BtcLean.Impl.ISA.X86.OutPointRun
 import BtcLean.Impl.ISA.X86.WireHolds
@@ -12268,3 +12267,4 @@ import BtcLean.Impl.ISA.X86.HashBCode
 import BtcLean.Impl.ISA.X86.HashBRun
 import BtcLean.Impl.ISA.X86.HashBRuns
 import BtcLean.Impl.ISA.X86.ModelHashB
+import BtcLean.Impl.ISA.X86.ModelTaprootTools

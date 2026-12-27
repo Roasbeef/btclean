@@ -82,10 +82,10 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
   have small : (tx.inputWitness i).flatten.length ≤ 2 ^ 40 := by omega
   have r := ledge_room many small
   have h := witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
-    (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 2720)
+    (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 3384)
     (n := 10000 * levy + (10546 * levy + 100000)) (given := given) l r rfl first.2 second.2 paired
     rfl (by decide) (by unfold levy; decide)
-  obtain ⟨g, more⟩ := witness_supplies_at (given := given) 16 l r
+  obtain ⟨g, more⟩ := witness_supplies_at (given := given) costs.stack l r
   refine h.agrees g more (script_errors l r) (spend_services l r)
     (fun _ => ⟨stocked_arguments l r small rfl rfl (UInt64.ofBitVec_toBitVec _),
       stocked_fetching l r (by decide) (by unfold levy; decide)⟩)
@@ -97,9 +97,9 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
       some coin.output := by simp [spent]
   have worth : (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec =
       coin.output.value.toBitVec := by simp [SpendContext.amount, spent]
-  refine ⟨_, _, _, _, _, _, _, message, 166, message,
+  refine ⟨_, _, _, _, _, _, _, fare message, 166, message,
     stocked_fetches l r (by decide) (by unfold levy; decide), stocked_taproot l r, ?_,
-    (taproot_budget _).trans (by unfold message levy; decide)⟩
+    (taproot_budget _).trans (by unfold fare message levy; decide)⟩
   rw [worth]
   refine stocked_given (ctx := ⟨coins.map Coin.output, i, tx⟩) l r (fun x mem => ?_) rfl coin'
     right size early

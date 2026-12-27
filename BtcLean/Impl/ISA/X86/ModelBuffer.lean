@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.WitnessFixture (Room)
 set_option maxRecDepth 65536
 
 variable {body : TxBody} {i : Nat} {input : TxIn} {pk : List UInt8} {items : List (List UInt8)}
-  {outs : List TxOut} {amount : Word} {most : Nat}
+  {outs : List TxOut} {amount : Word} {most depth fee : Nat}
 
 private theorem grown_sub : ∀ t ∈ BufferGrow.texts, t ∈ code := by
   unfold BufferGrow.texts
@@ -32,7 +32,7 @@ private theorem grown_sub : ∀ t ∈ BufferGrow.texts, t ∈ code := by
 
 /-- The example memory holds the code that grows a buffer, and its library serves the calls. -/
 theorem growth_loaded (l : Fits body i input [] pk) (r : Room ledge items) :
-    BufferGrow.Needs permissions (Services.loopLibrary arena) heap costs.stack Stored
+    BufferGrow.Needs permissions (Services.loopLibrary arena) heap 16 Stored
       (minted body i input pk items outs amount) := by
   have calls := (Services.loop_services (p := permissions) usable 16).guarded.signing Stored
     (minted body i input pk items outs amount)
@@ -52,11 +52,12 @@ theorem growth_loaded (l : Fits body i input [] pk) (r : Room ledge items) :
     copies := calls.copies }
 
 /-- So the linked code of Write and WriteByte gives the facts that their callers need. -/
-theorem writes_run (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 58) :
-    WriteRuns permissions (Services.loopLibrary arena) heap 304 most (4 * most + 8199) Stored
+theorem writes_run (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 58)
+    (deep : 304 ≤ depth) (price : 4 * most + 8199 ≤ fee) :
+    WriteRuns permissions (Services.loopLibrary arena) heap depth most fee Stored
       (minted body i input pk items outs amount) :=
   (growth_loaded l r).runs (tap_texts l r (by simp [code, keySpend]))
-    (tap_texts l r (by simp [code, keySpend])) (by decide) small fun k le => by
+    (tap_texts l r (by simp [code, keySpend])) deep small fun k le => by
       have := charge_le k
       unfold rounded at le
       omega

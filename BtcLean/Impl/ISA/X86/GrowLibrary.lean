@@ -49,24 +49,24 @@ theorem grow_services (u : Usable p A) : GrowsBytes p (loopLibrary A) A.heap dep
 /-- The library clears an array. -/
 theorem clear_services : Clears p (loopLibrary A) A.heap := by
   intro I start s e _ _
-  refine taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
+  refine taproot_own (by unfold Late; decide) e.run.pc
     (t := ret s 0 0 0 (LegacyBuffer.clear s.mem (s.regs 0) (s.regs 3))) ?_
     ⟨back e, .framed (LegacyBuffer.clear_frame _ _ _) (.head _)⟩
   unfold taprootReply
   dsimp only
   rw [e.run.pc]
-  iterate 15 rw [ite_eq_right (by decide)]
+  iterate 7 rw [ite_eq_right (by decide)]
   rw [ite_eq_left rfl]
 
 /-- The library reports no panic. -/
 theorem recover_services : Recovers p (loopLibrary A) A.heap depth := by
   intro I start s e
-  refine taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
+  refine taproot_own (by unfold Late; decide) e.run.pc
     (t := ret s 0 0 0 s.mem) ?_ ⟨back e, rfl, .refl⟩
   unfold taprootReply
   dsimp only
   rw [e.run.pc]
-  iterate 16 rw [ite_eq_right (by decide)]
+  iterate 8 rw [ite_eq_right (by decide)]
   rw [ite_eq_left rfl]
 
 end Services

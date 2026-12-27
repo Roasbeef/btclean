@@ -42,8 +42,8 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {pk key : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {ctx : SpendContext} {amount : Word}
   {one : List TxOut × Word} {x : Word} {o : TxOut}
 
-/-- The longest message of a library call, and the heap that one call takes at most. -/
-def message : Nat := 2 ^ 32
+/-- The longest message. -/
+def message : Nat := 2 ^ 31 + 64
 
 /-- The inputs of the example for Taproot are inputs of the larger example. -/
 theorem stored_relied (h : Stored x) : Lasting Relied old x := by
@@ -57,17 +57,19 @@ theorem stored_relied (h : Stored x) : Lasting Relied old x := by
 /-- The linked program and the library of the example meet the premises about Execute on a Taproot
 output. -/
 theorem stocked_taproot (l : Fits body i input [] pk) (r : Room ledge items) :
-    TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 2720) costs
-      (Lasting Relied old) (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2216
-      message 166 message := by
-  have tree : TreeSupplies permissions (Services.loopLibrary arena) heap (seat 2720) costs Stored
-      (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2216 message 166 message :=
+    TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
+      (Lasting Relied old) (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880
+      (fare message) 166 message := by
+  have tree : TreeSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
+      (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880 (fare message)
+      166 message :=
     tree_supplies l r
   have spend : Linked permissions Stored (stocked body i input [] pk items (some one))
       (spend, btcdAMD64VerifyTaprootKeySpend) :=
     tap_texts l r (by simp [code, keySpend])
-  have both : TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 2720) costs Stored
-      (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2216 message 166 message :=
+  have both : TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
+      (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880 (fare message)
+      166 message :=
     ⟨{ tree.toTapSupplies with
       spend := spend
       tools := tree.build
@@ -76,7 +78,7 @@ theorem stocked_taproot (l : Fits body i input [] pk) (r : Room ledge items) :
 
 /-- What the check of the witness takes at most from the heap. -/
 theorem taproot_budget (witness : List (List UInt8)) :
-    taprootBudget heap (2 ^ 30) message 166 witness ≤ 170 * message := by
+    taprootBudget heap (2 ^ 30) (fare message) 166 witness ≤ 170 * fare message := by
   have c1 := charge_le 1
   have c24 := charge_le 24
   have c32 := charge_le 32
@@ -85,26 +87,26 @@ theorem taproot_budget (witness : List (List UInt8)) :
   have c72 := charge_le 72
   have c120 := charge_le 120
   have c160 := charge_le 160
-  have large : 2 ^ 30 + 100000 ≤ message := by decide
+  have large : 2 ^ 30 + 100000 ≤ fare message := by decide
   have few : (annexChoice 0 (annex? witness)).length ≤ 1 := by
     unfold annexChoice
     split <;> simp
-  have cost : annexCost heap message * (annexChoice 0 (annex? witness)).length ≤
-      annexCost heap message := (Nat.mul_le_mul_left _ few).trans (Nat.mul_one _).le
-  have pair : pairCost heap message ≤ message + 71 := by
+  have cost : annexCost heap (fare message) * (annexChoice 0 (annex? witness)).length ≤
+      annexCost heap (fare message) := (Nat.mul_le_mul_left _ few).trans (Nat.mul_one _).le
+  have pair : pairCost heap (fare message) ≤ fare message + 71 := by
     unfold pairCost
     omega
   have nodes : min 128 ((((stripAnnex witness).getLast?.getD []).length - 33) / 32) *
-      pairCost heap message ≤ 128 * pairCost heap message :=
+      pairCost heap (fare message) ≤ 128 * pairCost heap (fare message) :=
     Nat.mul_le_mul_right _ (Nat.min_le_left _ _)
   unfold taprootBudget WitnessTap.tapBudget treeCost earlyCost checkCost commitCost rootCost
     leafCost keyCost
   unfold WitnessKeyPath.keyCost spendCost buildCost parseCost verifyCost totalCost bodyCost
   unfold annexCost at cost ⊢
   generalize min 128 ((((stripAnnex witness).getLast?.getD []).length - 33) / 32) *
-    pairCost heap message = total at *
-  generalize pairCost heap message = half at *
-  generalize message = most at *
+    pairCost heap (fare message) = total at *
+  generalize pairCost heap (fare message) = half at *
+  generalize fare message = most at *
   generalize heap.charge 24 = a, heap.charge 32 = b, heap.charge 40 = c, heap.charge 64 = d,
     heap.charge 72 = e, heap.charge 120 = f, heap.charge 160 = g, heap.charge 1 = h at *
   omega

@@ -1,11 +1,7 @@
 import BtcLean.Impl.ISA.GoHeapGuarded
-import BtcLean.Impl.ISA.X86.BufferScripts
 import BtcLean.Impl.ISA.X86.ErrorCalls
-import BtcLean.Impl.ISA.X86.HashBRuns
 import BtcLean.Impl.ISA.X86.SchnorrCalls
 import BtcLean.Impl.ISA.X86.TagLookup
-import BtcLean.Impl.ISA.X86.TagRuns
-import BtcLean.Impl.ISA.X86.WriteRuns
 
 /-!
   # The calls of a Taproot spend and the guarded view of the heap on x86-64
@@ -14,8 +10,8 @@ import BtcLean.Impl.ISA.X86.WriteRuns
   assertion is valid. The contracts of the library do not depend on that.
 
   Checked claims:
-  * The contracts of the buffer, of the annex closure, of the BIP340 package and
-    of the boxed error hold for the guarded view of the heap.
+  * The contracts of the lookup of a tag, of the BIP340 package and of the boxed
+    error hold for the guarded view of the heap.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -25,8 +21,8 @@ open BtcLean.Impl.ISA.GoHeap
 open BtcLean.Impl.ISA.RV64 (Permissions)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {start m : Memory}
-  {s : State} {d fee most slots : Nat} {base o ptr cap len : Word} {a : StackArea}
-  {code : Array (BitVec 8)} {result post : State → Prop} {msg bytes : List UInt8}
+  {s : State} {d fee most slots : Nat} {base ptr cap len : Word} {a : StackArea}
+  {code : Array (BitVec 8)} {result post : State → Prop} {bytes : List UInt8}
 
 /-- The guarded view of the heap. -/
 local notation "G" => GoHeap.guarded H writerAssert p
@@ -40,67 +36,13 @@ private theorem unguard (e : GoEnter p G d slots base code I start s) :
 private theorem slice (h : SliceArg p G a m ptr len cap bytes) :
     SliceArg p H a m ptr len cap bytes := ⟨h.size, h.room, guarded_source ▸ h.source, h.bytes⟩
 
-private theorem held (b : HeldBuffer p G a I o ptr cap msg m) :
-    HeldBuffer p H a I o ptr cap msg m :=
-  ⟨b.head.unguard, b.data.unguard, b.aligned, b.apart, b.nil, b.holds⟩
-
-/-- The facts about the methods of the buffer hold for the guarded view. -/
-theorem WriteRuns.guarded (h : WriteRuns p lib H d most fee I m) :
-    WriteRuns p lib G d most fee I m where
-  byte J start ptr cap msg s sub same e own few room :=
-    (h.byte J start ptr cap msg s sub same (unguard e) (held own) few
-      (room.trans guarded_le)).mono fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
-  write J start ptr cap msg input s sub same e own few room size fits source clear actual :=
-    (h.write J start ptr cap msg input s sub same (unguard e) (held own) few
-      (room.trans guarded_le) size fits (guarded_source ▸ source) clear actual).mono
-      fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
-
-/-- The facts about TaggedHash hold for the guarded view. -/
-theorem TagRuns.guarded (h : TagRuns p lib H d most fee I m) : TagRuns p lib G d most fee I m :=
-  fun J start tag input s sub same e args few room =>
-    (h J start tag input s sub same (unguard e)
-      (by simpa only [TagHash.Args, TagHash.Message, guarded_source] using args) few
-      (room.trans guarded_le)).mono fun _ ⟨back, new, out, effect⟩ =>
-        ⟨back, ⟨new.read, new.write, new.free, new.live⟩, out, effect.guarded⟩
-
 /-- The lookup of a tag works for the guarded view. -/
 theorem Looks.guarded (h : Looks p lib H d) : Looks p lib G d :=
   fun I start key s e type image table zero size few source actual =>
     weaken (h I start key s (unguard e) type image table zero size few (guarded_source ▸ source)
       actual) fun _ ⟨back, span, found, effect⟩ => ⟨back, span, found, effect.guarded⟩
 
-/-- The library serves the four writers for the guarded view. -/
-theorem BufferScripts.guarded (h : BufferScripts p lib H d most fee) :
-    BufferScripts p lib G d most fee where
-  script I start ptr cap msg input s e tab image own few pver size fits source clear actual
-      room :=
-    weaken (h.script I start ptr cap msg input s (unguard e) tab image (held own) few pver
-      size fits (guarded_source ▸ source) clear actual (room.trans guarded_le))
-      fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
-  output I start ptr cap msg s e tab image own pver version few room even source clear script
-      apart :=
-    weaken (h.output I start ptr cap msg s (unguard e) tab image (held own) pver version
-      few (room.trans guarded_le) even (guarded_source ▸ source) clear (guarded_source ▸ script)
-      apart) fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
-  number I start ptr cap msg s e tab image own order bytes zero type few room even source
-      clear :=
-    weaken (h.number I start ptr cap msg s (unguard e) tab image (held own) order bytes zero
-      type few (room.trans guarded_le) even (guarded_source ▸ source) clear)
-      fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
-  outpoint I start ptr cap msg s e tab image own pver version few room even source clear :=
-    weaken (h.outpoint I start ptr cap msg s (unguard e) tab image (held own) pver version
-      few (room.trans guarded_le) even (guarded_source ▸ source) clear)
-      fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
-
-/-- So do the facts about HashB. -/
-theorem HashBRuns.guarded (h : HashBRuns p lib H d most fee I m) :
-    HashBRuns p lib G d most fee I m :=
-  fun J start input s sub same e few size fits source actual room =>
-    (h J start input s sub same (unguard e) few size fits (guarded_source ▸ source) actual
-      (room.trans guarded_le)).mono fun _ ⟨back, new, len, cap, out, effect⟩ =>
-        ⟨back, ⟨new.read, new.write, new.free, new.live⟩, len, cap, out, effect.guarded⟩
-
-/-- So does the BIP340 package. -/
+/-- So do the calls of the BIP340 package. -/
 theorem SchnorrCalls.guarded (h : SchnorrCalls p lib H d most fee) :
     SchnorrCalls p lib G d most fee where
   key I start key s e arg few full room :=
