@@ -54,8 +54,8 @@ theorem HashSink.silent (sink : HashSink p r q h 4312 m)
 theorem Hashing.next (s : Hashing p lib fs v h r l m message left heap)
     (sink : HashSink p r q h 4312 m)
     (changes : Changes [(r 4 - 4312#64, 4248), (h, 104)] heap out)
-    (keep : Frozen (user p) heap out) (prior : ∃ done, done ++ more = message ∧ Buffered out h done) :
-    Hashing p lib fs v h r l m message more out := by
+    (keep : Frozen (user p) heap out) (prior : ∃ done, done ++ more = message ∧ Buffered out h done)
+    : Hashing p lib fs v h r l m message more out := by
   have ⟨env, frame, _, since⟩ := s
   have ⟨link, df, stack, stream, target, object, one, two, three⟩ := sink
   have two : Apart (r 4 - 4312#64, 4320) (h, 104) := two
@@ -143,16 +143,16 @@ theorem Hashing.compact (sink : HashSink p r q h 4312 m) (short : message.length
   have changed := s.changes
   have place : HashSink p u (u 7) h 4168 heap := by
     refine ⟨link, df, ?_, ?_, ?_, object, ?_, ?_, ?_⟩
-    · show Owned (reads p) (writes p) 16 (u 4 - 4168#64, 4176)
+    · change Owned (reads p) (writes p) 16 (u 4 - 4168#64, 4176)
       rw [u4]
       x_side
     · rwa [u7]
     · rw [u7]
       x_fact
-    · show Apart (u 4 - 4168#64, 4176) (u 7 + 8#64, 8)
+    · change Apart (u 4 - 4168#64, 4176) (u 7 + 8#64, 8)
       rw [u4, u7]
       region
-    · show Apart (u 4 - 4168#64, 4176) (h, 104)
+    · change Apart (u 4 - 4168#64, 4176) (h, 104)
       rw [u4]
       region
     · rwa [u7]
