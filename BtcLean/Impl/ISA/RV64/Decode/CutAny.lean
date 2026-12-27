@@ -47,6 +47,18 @@ theorem TxState.over (h : TxState G S r A f rate spare k W m s bs) (sub : Inside
 theorem TxState.pairs (h : TxState G S r A f rate spare k W m s bs) : W.Pairwise Apart :=
   (List.pairwise_append.mp (List.pairwise_append.mp h.own.pairs).2.1).2.1
 
+/-- The same behind one more range. -/
+theorem TxState.over_cons {q : Word × Nat} (h : TxState G S r A f rate spare k (q :: V) m s bs)
+    (sub : Inside W V) (pairs : W.Pairwise Apart) :
+    TxState G S r A f rate spare k (q :: W) m s bs := by
+  refine h.over (fun u mem x hit => ?_) (List.pairwise_cons.mpr ⟨fun u mem x one two => ?_, pairs⟩)
+  · rcases List.mem_cons.mp mem with rfl | mem
+    · exact ⟨u, .head _, hit⟩
+    · obtain ⟨v, one, two⟩ := sub u mem x hit
+      exact ⟨v, .tail _ one, two⟩
+  · obtain ⟨v, other, hit⟩ := sub u mem x two
+    exact (List.pairwise_cons.mp h.pairs).1 v other x one hit
+
 /-- The memory only changes at `z` as far as the ranges `W` are concerned. -/
 def Except (W : List (Word × Nat)) (z : Word × Nat) (m heap : Memory) : Prop :=
   ∀ q ∈ W, ∀ x, Hits q x → ¬ Hits z x → heap x = m x

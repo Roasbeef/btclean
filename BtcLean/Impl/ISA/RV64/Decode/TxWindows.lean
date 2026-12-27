@@ -39,11 +39,23 @@ code_window txOutputStart := (BtcdDecodeRV64.image .txDecode) 1570 232
 /-- One step of the loop over the outputs. -/
 code_window txOutputStep := (BtcdDecodeRV64.image .txDecode) 1802 254
 
+/-- The step to the next witness. -/
+code_window txStackNext := (BtcdDecodeRV64.image .txDecode) 2986 22
+
+/-- The count of the items of a witness and their array. -/
+code_window txStackStart := (BtcdDecodeRV64.image .txDecode) 3004 242
+
 /-- One step of the loop over the items of a witness. -/
 code_window txItemStep := (BtcdDecodeRV64.image .txDecode) 3246 136
 
+/-- The return with an error about the size of a witness. -/
+code_window txStackShort := (BtcdDecodeRV64.image .txDecode) 3540 12
+
 /-- The error about too many witness items. -/
 code_window txErrorItems := (BtcdDecodeRV64.image .txDecode) 3552 168
+
+/-- The return with an error about the count of witness items. -/
+code_window txStackReturn := (BtcdDecodeRV64.image .txDecode) 3720 12
 
 /-- The return with an error about a witness item. -/
 code_window txItemReturn := (BtcdDecodeRV64.image .txDecode) 3800 12
