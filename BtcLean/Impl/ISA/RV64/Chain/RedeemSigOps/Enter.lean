@@ -49,7 +49,7 @@ theorem redeemEnter {stop s : Word} (site : RedeemSite p H r lock sig m)
     (place : Placed (r 11) s sig.length m) (stop_ : stop = s + BitVec.ofNat 64 sig.length) :
     Leads p lib ⟨coreRV64RedeemSigOpCountBase + 48#64, u, heap⟩
       (RedeemWalk p lib H cell r sig m stop sig) := by
-  obtain ⟨link, stack, high, taken, lockAt, sigAt, small, room⟩ := site
+  obtain ⟨link, stack, taken, lockAt, sigAt, small, room⟩ := site
   have limit : sig.length < 2 ^ 28 + 1 := Nat.lt_succ_of_le small
   have before := changes_frozen (p := p) old (by simpa using stack.write)
   have textNow := text.frozen before

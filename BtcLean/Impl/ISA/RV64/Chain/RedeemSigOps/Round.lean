@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.MallocCalls
 import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Next
 import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Site
+import BtcLean.Impl.ISA.RV64.Chain.ScriptPlace
 import BtcLean.Impl.ISA.RV64.Chain.TokenWalk.Call
 
 /-!
@@ -61,7 +62,7 @@ theorem redeemCall {stop : Word} (cover : lib.Covers (heapLibrary H))
         coreRV64RedeemSigOpCountBase + 110#64 ∧ w 12 = r 2 - 156#64 ∧ RedeemRegs cell r q ∧
         RedeemSaved p lib cell r out ∧ TokenStep p H (r 2 - 4368#64, 4368) (r 2 - 152#64)
           (r 2 - 144#64) stop sig m rest w heap ⟨w 1, q, out⟩) := by
-  obtain ⟨link, stack, high, taken, lockAt, sigAt, small, room⟩ := site
+  obtain ⟨link, stack, taken, lockAt, sigAt, small, room⟩ := site
   obtain ⟨u2, u8, u9, u18, u19, u20, u21, u22, kept⟩ := regs
   have code' := saved.code .redeemSigOpCount
   rv_run code' 110
@@ -85,20 +86,6 @@ theorem redeemCall {stop : Word} (cover : lib.Covers (heapLibrary H))
   · rv_fact
   · constructor <;> (try dsimp only) <;> rv_fact
   all_goals region
-
-/-- The object at `a` gives the number `n` of bytes and their address `s`. -/
-def Placed (a s : Word) (n : Nat) (m : Memory) : Prop :=
-  (readLE m (a + 28#64) 4 = BitVec.ofNat 64 n ∧ n ≤ 28 ∧ a = s) ∨
-    readLE m (a + 28#64) 4 = BitVec.ofNat 64 (n + 29) ∧ readLE m a 8 = s
-
-/-- The object is never written. -/
-theorem Placed.kept {a : Word} {n : Nat} (h : Placed a s n m) (object : Given p 8 (a, 32))
-    (same : Frozen p m heap) : Placed a s n heap := by
-  have size := object.field same 28 4 (by decide)
-  have first := object.first same 8 (by decide)
-  rw [word] at size
-  unfold Placed at h ⊢
-  rwa [size, first]
 
 set_option maxRecDepth 65536 in
 /-- One round of the loop. -/

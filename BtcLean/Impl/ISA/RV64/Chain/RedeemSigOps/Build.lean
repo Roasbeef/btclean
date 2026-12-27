@@ -42,7 +42,7 @@ theorem redeemPlace (cover : lib.Covers (heapLibrary H)) (site : RedeemSite p H 
     Leads p lib ⟨coreRV64RedeemSigOpCountBase + 136#64, u, heap⟩
       (Reached (coreRV64RedeemSigOpCountBase + 194#64) fun q out => ∃ d, q 15 = d ∧
         RedeemPlace p lib H cell r m (spent + data.length) data b c d q out) := by
-  obtain ⟨link, stack, high, taken, lockAt, sigAt, small, room⟩ := site
+  obtain ⟨link, stack, taken, lockAt, sigAt, small, room⟩ := site
   have limit : data.length < 2 ^ 28 + 1 := Nat.lt_succ_of_le (short.trans small)
   have first := held.vector.first
   have last := held.vector.last
@@ -69,7 +69,8 @@ theorem redeemPlace (cover : lib.Covers (heapLibrary H)) (site : RedeemSite p H 
         (r 2 - 120#64, 32) by region) (by omega)
       rwa [BitVec.add_zero] at this
     have wrap : (r 2 - 120#64).toNat + data.length < 2 ^ 64 := by
-      rw [BitVec.toNat_sub, BitVec.toNat_ofNat]
+      have room := stack.read.1
+      rw [BitVec.toNat_sub, BitVec.toNat_ofNat] at room ⊢
       omega
     constructor
     case saved => exact saved

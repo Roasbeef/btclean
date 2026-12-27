@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.CopyBytes
 import BtcLean.Impl.ISA.RV64.Chain.ReadToken
+import BtcLean.Impl.ISA.RV64.Chain.ScriptSizes
 import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Regs
 import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Saved
 
@@ -28,20 +29,6 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {r u : Nat → Word}
   {ptr b cell d s : Word} {c : Nat} {lock sig rest data : List UInt8} {m mid heap : Memory}
-
-/-- The end of the bytes in front tells whether there are any. -/
-theorem walk_empty (room : ptr.toNat + rest.length < 2 ^ 64) :
-    (ptr + BitVec.ofNat 64 rest.length).toNat ≤ ptr.toNat ↔ rest = [] := by
-  rw [BitVec.toNat_add, BitVec.toNat_ofNat, ← List.length_eq_zero_iff]
-  omega
-
-/-- The size of contents in a block. -/
-theorem size_word {n : Nat} (small : n < 2 ^ 31) :
-    BitVec.signExtend 64 (BitVec.setWidth 32
-      (BitVec.ofNat 64 (n + 29) + 18446744073709551587#64)) = BitVec.ofNat 64 n := by
-  rw [BitVec.ofNat_add, BitVec.add_assoc,
-    show BitVec.ofNat 64 29 + 18446744073709551587#64 = 0#64 by decide, BitVec.add_zero]
-  exact sext_word small
 
 /-- The next place in the loop: the end of the script or the next token. -/
 def RedeemNext (cell stop : Word) (r : Nat → Word) (rest : List UInt8) (heap : Memory)

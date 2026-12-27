@@ -46,7 +46,7 @@ theorem redeemStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
       isPayToScriptHash lock = true ∧ Reached (coreRV64RedeemSigOpCountBase + 48#64) (fun u heap =>
         u 2 = r 2 - 160#64 ∧ u 8 = r 11 ∧ u 22 = cell ∧ Keeps [3, 4, 24, 25, 26, 27] u r ∧
         RedeemSaved p lib cell r heap ∧ Changes [(r 2 - 4368#64, 4368)] m heap) t := by
-  obtain ⟨link, stack, high, taken, lockAt, sigAt, small, room⟩ := site
+  obtain ⟨link, stack, taken, lockAt, sigAt, small, room⟩ := site
   obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _⟩ := id host
   have code' := code .redeemSigOpCount
   rv_run code'

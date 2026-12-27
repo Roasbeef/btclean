@@ -23,8 +23,6 @@ structure RedeemSite (p : Permissions) (H : Heap (Data p)) (r : Nat → Word)
   link : (r 1).toNat % 2 = 0
   /-- The stack of the function and of the functions that it calls. -/
   stack : Owned p.readable p.writable 16 (r 2 - 4368#64, 4368)
-  /-- The stack does not wrap around the address space. -/
-  high : 4368 ≤ (r 2).toNat
   /-- The stack is in use. -/
   taken : H.Owned m (r 2 - 4368#64) 4368
   /-- The script of the spent output. -/

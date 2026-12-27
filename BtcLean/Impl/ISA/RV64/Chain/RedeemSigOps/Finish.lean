@@ -37,7 +37,7 @@ theorem redeemReturn {n : Nat} (site : RedeemSite p H r lock sig m)
     (u2 : u 2 = r 2 - 160#64) (u8 : u 8 = sx (word n)) (u22 : u 22 = cell)
     (kept : Keeps [3, 4, 24, 25, 26, 27] u r) :
     Leads p lib ⟨coreRV64RedeemSigOpCountBase + 266#64, u, heap⟩ (RedeemBack H r lock sig m) := by
-  obtain ⟨link, stack, high, taken, lockAt, sigAt, small, room⟩ := site
+  obtain ⟨link, stack, taken, lockAt, sigAt, small, room⟩ := site
   obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _⟩ := id saved.host
   have code' := saved.code .redeemSigOpCount
   obtain ⟨_, _, _, s1, s8, s9, s18, s19, s20, s21, s22, s23, sg⟩ := id saved

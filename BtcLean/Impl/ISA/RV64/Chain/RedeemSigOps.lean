@@ -40,10 +40,7 @@ theorem leads_redeemSigOpCount (host : Host p lib cell m)
   · exact .done done
   dsimp only at at_ u2 u8 u22 kept saved old
   subst at_
-  obtain ⟨s, text, place⟩ : ∃ s, BytesAt p s sig m ∧ Placed (r 11) s sig.length m := by
-    obtain ⟨s, stored, text⟩ := site.sigAt.stored
-    refine ⟨s, text, ?_⟩
-    exact stored
+  obtain ⟨s, text, place⟩ := site.sigAt.place
   refine (redeemEnter site saved old u2 u8 u22 kept text place rfl).bind fun t now =>
     (redeemLoop cover site place rfl now).bind ?_
   rintro ⟨pc, w, out⟩ (failed | ⟨at_, w11, regs, saved, data, ptr, b, c, walk⟩)

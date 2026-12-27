@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ReadToken.Done
 import BtcLean.Impl.ISA.RV64.Chain.ReadToken.Fill
 import BtcLean.Impl.ISA.RV64.Chain.ReadToken.Regs
 import BtcLean.Impl.ISA.RV64.Chain.ReadToken.Saved
+import BtcLean.Impl.ISA.RV64.Chain.ScriptSizes
 import BtcLean.Impl.ISA.RV64.Chain.SinceAfter
 
 /-!
@@ -32,22 +33,6 @@ def ReadFilled (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Wor
     ∃ d e gone, ByteVector p H (r 13) data d e out ∧
       Since H gone (readRanges r b c) data.length m out ∧ (∀ g ∈ gone, g = (b, c) ∧ 0 < c) ∧
       ((d = b ∧ e = c) ∨ Unused H m (d, e))
-
-/-- A small number survives a round trip through 32 bits. -/
-theorem sext_word {n : Nat} (small : n < 2 ^ 31) :
-    BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 n)) = BitVec.ofNat 64 n := by
-  rw [show BitVec.setWidth 32 (BitVec.ofNat 64 n) = BitVec.ofNat 32 n by
-    apply BitVec.eq_of_toNat_eq
-    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-    omega]
-  exact signed_small small
-
-/-- Only an empty range ends at its start. -/
-theorem ends_apart {n : Nat} (some : 0 < n) (small : n < 2 ^ 64) :
-    ¬b + BitVec.ofNat 64 n = b := fun eq => by
-  have := offsets_ne (b := b) some small
-  rw [BitVec.add_zero] at this
-  exact this eq.symm
 
 set_option maxRecDepth 65536 in
 /-- The data fit the block of the vector. -/
