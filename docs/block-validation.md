@@ -342,6 +342,7 @@ state the same as on RV64.
 | `CScript::IsPushOnly` | Core x86-64 | [`leads_isPushOnly`](../BtcLean/Impl/ISA/X86/Chain/PushOnly.lean) |
 | `CScript::IsWitnessProgram` | Core x86-64 | [`leads_isWitnessProgram`](../BtcLean/Impl/ISA/X86/Chain/WitnessProgram.lean) |
 | `WitnessSigOps` | Core x86-64 | [`leads_witnessSigOps`](../BtcLean/Impl/ISA/X86/Chain/WitnessSigOps.lean) |
+| `CountWitnessSigOps` | Core x86-64 | [`leads_countWitnessSigOps`](../BtcLean/Impl/ISA/X86/Chain/InputSigOps.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 | `CompactToBig` | btcd x86-64 | [`leads_compactToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdCompactToBig.lean) |
 | `checkProofOfWork` | btcd x86-64 | [`leads_checkPow`](../BtcLean/Impl/ISA/X86/Chain/BtcdCheckPow.lean) |
