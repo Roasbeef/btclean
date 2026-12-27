@@ -133,8 +133,8 @@ theorem leads_periodAdvance (libs : PeriodLibs G S V W t o g g') (facts : Period
     obtain ⟨now, pool, same, -⟩ := now.put pool apart
       (m' := storeLE 1 heap₂ (q₂ 10) (BitVec.ofNat 64 u)) (by region)
     refine .done ⟨_, _, insert_card, rfl, e, cap, run'.next (now.cheaper (by omega)) pool
-      (rule _ u same (by simp only [readMemory]; interval_cases u <;> rfl) (by omega)) (fun s mem => ?_)
-      (block.valid state.symm valid) ⟨jumps, votes, header, index, work, time⟩ ?_ ?_ ?_ ?_ ?_ ?_
+      (rule _ u same (by simp only [readMemory]; interval_cases u <;> rfl) (by omega))
+      (fun s mem => ?_) (block.valid state.symm valid) ⟨jumps, votes, header, index, work, time⟩ ?_ ?_ ?_ ?_ ?_ ?_
       ?_ ?_, ?_, ?_, ?_, ?_, ?_⟩
     case refine_1 => exact ((fresh' s mem).last (pool.held s mem)).trace fresh
     all_goals dsimp only

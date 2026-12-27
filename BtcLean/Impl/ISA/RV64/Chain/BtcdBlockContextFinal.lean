@@ -15,7 +15,8 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
-variable {G : Program} {S : Given} {c : SanityCall} {a : Word} {e height time : Nat}
+variable {G : Program} {S : Given} {D : DeploymentView} {old : List (Word × Nat)}
+  {c : SanityCall} {a : Word} {e height time : Nat}
 
 set_option maxRecDepth 65536 in
 /-- The first `i` transactions are final. The function goes on at `0x2f5bca` if the others
@@ -26,7 +27,7 @@ theorem leads_contextFinal {post : Btcd.RiscV.State → Prop} (libs : BlockConte
     (few : c.txs.length < 2 ^ 63) (short : ∀ tx ∈ c.txs, tx.strippedSize < 2 ^ 31)
     (pay : ∀ tx ∈ c.txs, idCost G tx + 2 * G.fee ≤ e) (low : height < 2 ^ 31)
     (soon : time < 2 ^ 62) {i : Nat} (le : i ≤ c.txs.length) {more : List (Word × Nat)}
-    {r : Nat → Word} {m : Memory} (st : BlockContextState G S c more e r m)
+    {r : Nat → Word} {m : Memory} (st : BlockContextState G S D old c more e r m)
     (len : readLE m (c.sp + 96#64) 8 = BitVec.ofNat 64 c.txs.length)
     (level : readLE m (c.sp + 64#64) 4 = BitVec.ofNat 64 height)
     (wall : readLE m (c.sp + 72#64) 8 = 0#64)
@@ -35,14 +36,14 @@ theorem leads_contextFinal {post : Btcd.RiscV.State → Prop} (libs : BlockConte
     (at10 : r 10 = a + BitVec.ofNat 64 (8 * i)) (at11 : r 11 = BitVec.ofNat 64 c.txs.length)
     (before : ∀ tx ∈ c.txs.take i, FinalAt tx height time)
     (bad : (¬∀ tx ∈ c.txs, FinalAt tx height time) → ∀ q heap,
-      ContextError G c 0x2f5b7a#64 q heap → Leads G.p G.lib ⟨0x2f5b7a#64, q, heap⟩ post)
+      ContextError G D old c 0x2f5b7a#64 q heap → Leads G.p G.lib ⟨0x2f5b7a#64, q, heap⟩ post)
     (good : (∀ tx ∈ c.txs, FinalAt tx height time) → ∀ q heap,
-      BlockContextState G S c more e q heap →
+      BlockContextState G S D old c more e q heap →
       readLE heap (c.sp + 64#64) 4 = BitVec.ofNat 64 height → q 5 = BitVec.ofNat 64 height →
       Leads G.p G.lib ⟨0x2f5bca#64, q, heap⟩ post) :
     Leads G.p G.lib ⟨0x2f5b5a#64, r, m⟩ post := by
   have st' := st
-  obtain ⟨now, boxes, ⟨jumps, work, header, context, points, time_, code, witness, merkle, sizes⟩,
+  obtain ⟨now, stock, ⟨jumps, work, header, context, points, time_, code, witness, merkle, sizes⟩,
     top, thread, back, chain, self, node, msg⟩ := st
   have frame := room.frame
   have still := now.world.still
@@ -60,7 +61,7 @@ theorem leads_contextFinal {post : Btcd.RiscV.State → Prop} (libs : BlockConte
   have paid := pay _ (List.getElem_mem lt)
   generalize at_p : a + BitVec.ofNat 64 (8 * i) = p at *
   go_run
-  go_boxes leads_isFinalized (tx := c.txs[i]) (height := height) (time := time) code
+  go_stock leads_isFinalized (tx := c.txs[i]) (height := height) (time := time) code
     with q heap ⟨flag, value, final⟩
   go_run
   cases flag with

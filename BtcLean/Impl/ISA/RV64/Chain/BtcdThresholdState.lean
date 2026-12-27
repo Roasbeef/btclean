@@ -91,7 +91,8 @@ theorem leads_thresholdState (libs : PeriodLibs G S V W t o g g') (code : VoteCo
       (Returned G ⟨btcdRV64ThresholdStateBase, r, m⟩
         ([(r 2 + 8#64, 40), (i + 40#64, 4)] ++ old) cost fun q heap =>
           q 10 = BitVec.ofNat 64 (stateCode (F.state period threshold l)) ∧ q 11 = 0#64 ∧
-          readLE heap (i + 40#64) 4 = 0#64 ∧ ∃ ms c', StatesAt G W T F period threshold heap p ms c' ∧
+          readLE heap (i + 40#64) 4 = 0#64 ∧
+          ∃ ms c', StatesAt G W T F period threshold heap p ms c' ∧
             c'.keys.card ≤ c.keys.card + l.length / period ∧ ∀ s ∈ ms, Fresh G m heap old s) := by
   rw [periodCost] at cheap
   refine (leads_periodStart libs code call ready (by omega) states able apart spill).bind

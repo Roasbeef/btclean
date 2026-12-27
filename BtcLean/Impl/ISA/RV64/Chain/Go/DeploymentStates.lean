@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.ChainAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.Deployment
+import BtcLean.Impl.ISA.RV64.Chain.Go.DeploymentView
 import BtcLean.Impl.ISA.RV64.Chain.Go.PoolCall
 
 /-!
@@ -7,8 +8,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.PoolCall
 
   `checkConnectBlock` asks `deploymentState` about three deployments, and about one of them
   again for each transaction. The function keeps its answers in maps and takes the lock of the
-  block index. The structure of this file is an assumption about it. It says what stays true
-  between two calls.
+  block index. The structure of this file says what stays true between two calls. The theorem
+  `deploymentStates` proves it from the code.
 
   Checked claims:
   * `leads_askDeployment`: a call of the function. Other ranges stay as they are.
@@ -20,15 +21,6 @@ open BtcLean.Consensus
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
-
-/-- How the function stores its answers. -/
-structure DeploymentView where
-  /-- The maps and the lock lie in the ranges `ds`. -/
-  holds : (m : Memory) → (ds : List (Word × Nat)) → Prop
-  /-- One call takes at most this much from the heap. -/
-  cost : Nat
-  /-- One call needs at most this much of the stack. -/
-  deep : Nat
 
 /-- For the chain at this address, the deployment `id` is active in the block after the headers
 `l` exactly if `active id l` holds. The block index has to know these headers, see `known`. -/

@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.PeriodSite
+import BtcLean.Impl.ISA.RV64.Chain.StatesAt
 import BtcLean.Impl.ISA.RV64.Chain.StepLibs
 import BtcLean.Impl.ISA.RV64.Chain.VoteSite
 import BtcLean.Impl.ISA.RV64.Chain.Go.CheckerAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.ForkAt
-import BtcLean.Impl.ISA.RV64.Chain.Go.StateLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Go.WindowAt
 
 /-!
@@ -18,16 +18,6 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 open BtcLean.Consensus Go BlockRules
-
-/-- The map at `p` has the ranges `ms` and right states for the blocks with the keys of `c`. -/
-structure StatesAt (G : Program) (W : StateView) (T : Hash256 → List BlockHeader) (F : SoftFork)
-    (period threshold : Nat) (m : Memory) (p : Word) (ms : List (Word × Nat))
-    (c : Finmap fun _ : List (BitVec 8) => Nat) : Prop where
-  /-- The map. -/
-  map : W.holds m p ms c
-  /-- Each entry is for a block of the index. The number is the state behind this block. -/
-  valid : ∀ b s, c.lookup b = some s → ∃ H, b = hashKey H ∧ T H ≠ [] ∧
-    s = stateCode (deploymentState (F.checker period threshold) F.speedy (T H))
 
 /-- The chain `l` ends at the node in X11. The interface value in X12 and X13 asks for the fork
 `F` on the chain at `b`. The word at X14 points to the map with the states `c`. -/

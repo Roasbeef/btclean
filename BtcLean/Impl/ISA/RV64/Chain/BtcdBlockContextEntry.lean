@@ -15,12 +15,12 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
 variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {bs : List Word}
-  {hs : List (Word × Nat)} {cost : Nat} {b : BtcLean.Block}
+  {hs ds : List (Word × Nat)} {cost : Nat} {b : BtcLean.Block} {D : DeploymentView}
 
 /-- The run that a call with these registers and this memory starts. -/
 def contextCall (r : Nat → Word) (m : Memory) (bs : List Word) (txs : List Tx)
-    (hs : List (Word × Nat)) (cost : Nat) : SanityCall where
-  A := ⟨r 2, [(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs, cost, m⟩
+    (hs ds : List (Word × Nat)) (cost : Nat) : SanityCall where
+  A := ⟨r 2, [(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs ++ ds, cost, m⟩
   r := r
   sp := r 2 + 18446744073709551408#64
   bs := bs
@@ -43,28 +43,32 @@ private theorem low_bit (w : Word) :
 set_option maxRecDepth 65536 in
 /-- The function calls the check of the header at `0x2f5ac6`. -/
 theorem leads_contextEntry {post : Btcd.RiscV.State → Prop} (code : BlockContextCode G m)
-    (ready : Ready G S r m ([(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs) hs
-      (G.deep + 808 + 208) cost)
+    (ready : Ready G S r m ([(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs)
+      (hs ++ ds) (max D.deep (G.deep + 808) + 208) cost)
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 32)) (box : BlockBoxAt G S (r 11) b)
-    (caches : List.Forall₂ (Caches G m hs) bs b.txs.val)
-    (next : BlockContextRoom G (contextCall r m bs b.txs.val hs cost) → ∀ q heap,
-      BlockContextState G S (contextCall r m bs b.txs.val hs cost) [] cost q heap →
+    (caches : List.Forall₂ (Caches G m hs) bs b.txs.val) (holds : D.holds m ds)
+    (same : ∀ {m m' ds}, D.holds m ds → (∀ s ∈ ds, Same s m m') → D.holds m' ds)
+    (able : ∀ s ∈ ds, Able G S s) (far : ∀ s ∈ ds, Away s hs)
+    (next : BlockContextRoom G (contextCall r m bs b.txs.val hs ds cost) → ∀ q heap,
+      BlockContextState G S D ds (contextCall r m bs b.txs.val hs ds cost) [] cost q heap →
       readLE heap (r 10 + 240#64) 8 = readLE m (r 10 + 240#64) 8 →
       readLE heap (r 10 + 248#64) 8 = readLE m (r 10 + 248#64) 8 →
-      readLE heap ((contextCall r m bs b.txs.val hs cost).sp + 240#64) 4 &&& 1#64 = r 13 &&& 1#64 →
+      readLE heap ((contextCall r m bs b.txs.val hs ds cost).sp + 240#64) 4 &&& 1#64 = r 13 &&& 1#64 →
       HeaderCall S r q →
       Leads G.p G.lib ⟨0x2f5ac6#64, q, heap⟩ post) :
     Leads G.p G.lib ⟨btcdRV64BlockContextBase, r, m⟩ post := by
   obtain ⟨jumps, work, header, context, points, time, code, witness, merkle, sizes⟩ := code
-  have entered := ready.enter_boxes (d := G.deep + 808) (n := 208) caches (by omega) (by decide) rfl
+  have entered := ready.enter_stock (d := max D.deep (G.deep + 808)) (n := 208) caches holds same able far
+    (by omega) (by decide) rfl
   have apart' : Apart (r 2 + 8#64, 32) (r 10 + 240#64, 16) := ready.separate.1 _ (.head _)
+  clear same
   go_start 208
   simp only [subLiteral] at entered
   have fa : Away (r 2 + 18446744073709551408#64, 208)
       [(r 2 + 8#64, 32), (r 10 + 240#64, 16)] := fun s mem =>
     away s (List.mem_append_left _ (List.mem_append_left (boxCells bs) mem))
   clear now away
-  obtain ⟨now, boxes⟩ := entered
+  obtain ⟨now, stock⟩ := entered
   replace skirts := now.skirts
   have shown := box.shown
   have own := box.own
@@ -81,7 +85,7 @@ theorem leads_contextEntry {post : Btcd.RiscV.State → Prop} (code : BlockConte
   · exact fa _ (.tail _ (.head _))
   · exact apart'
   · go_state
-  · exact boxes_stores boxes now (by region) (by region)
+  · exact stock.stores now (by region) (by region)
   all_goals first | tx_fact | (simp only [readMemory]; exact low_bit _)
 
 end BtcLean.Impl.ISA.RV64.Chain
