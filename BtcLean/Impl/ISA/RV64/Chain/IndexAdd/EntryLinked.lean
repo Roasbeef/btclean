@@ -1,0 +1,60 @@
+import BtcLean.Impl.ISA.RV64.Chain.BlockIndex
+import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.EntryRun
+import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Fields
+
+/-!
+  # The state of `AddToBlockIndex` once the entry has its links on RV64
+
+  Checked claims:
+  * `EntryLinked.step`: the state survives a step that keeps these fields.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Chain
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
+open CoreSpend (Data)
+open Wide
+
+/-- The new entry has its hash, its height and the links to the branch `rest`. -/
+structure EntryLinked (p : Permissions) (lib : Library) (H : Heap (Data p)) (M b : Word) (n : Nat)
+    (ks : List Word) (name : Word → Hash256) (t : Shape) (x : BlockHeader) (rest : Branch)
+    (cell : Word) (r : Nat → Word) (m : Memory) (z c : Word) (n' : Nat) (ks' : List Word)
+    (gone : List (Word × Nat)) (d : Nat) (heap : Memory) : Prop extends
+    EntryRun p lib H M b n ks name t x cell r m z c n' ks' gone d heap where
+  /-- The fields of the header. -/
+  fields : EntryFields z x heap
+  /-- The entry points to the block hash of its node. -/
+  named : readLE heap (z + 40#64) 8 = z + 8#64
+  /-- The previous entry. -/
+  previous : readLE heap (z + 48#64) 8 = rest.tip
+  /-- The entry further back, if there is one. -/
+  skip : readLE heap (z + 56#64) 8 = 0#64 ∨
+    readLE heap (z + 56#64) 8 = (rest.below (skipHeight rest.length)).tip
+  /-- The height. -/
+  height : readLE heap (z + 64#64) 4 = BitVec.ofNat 64 rest.length
+  /-- The stack has the address of the entry. -/
+  saved : readLE heap (r 2 - 320#64) 8 = z + 40#64
+
+variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {M b best cell z c : Word}
+  {n n' d e : Nat} {ks ks' : List Word} {name : Word → Hash256} {t : Shape} {key : Word → Word}
+  {x : BlockHeader} {rest : Branch} {r : Nat → Word} {m heap fin : Memory}
+  {gone S : List (Word × Nat)}
+
+/-- The state survives a step that keeps these fields. -/
+theorem EntryLinked.step
+    (run : EntryLinked p lib H M b n ks name t x rest cell r m z c n' ks' gone d heap)
+    (site : IndexSite p lib H M b n ks name t key x rest best cell r m)
+    (step : Since H [] S e heap fin) (same : Frozen p heap fin)
+    (inside : ∀ s ∈ S, ∃ q ∈ lateParts M z t r, Part s q)
+    (links : Copy heap fin (z + 40#64) (z + 40#64) 28)
+    (one : Copy heap fin (z + 112#64) (z + 112#64) 16)
+    (two : Copy heap fin (z + 132#64) (z + 132#64) 48)
+    (top : Copy heap fin (r 2 - 320#64) (r 2 - 320#64) 8) :
+    EntryLinked p lib H M b n ks name t x rest cell r m z c n' ks' gone (d + e) fin := by
+  obtain ⟨run, fields, named, previous, skip, height, saved⟩ := run
+  exact ⟨run.step site step same inside, fields.copied one two, by rv_fact, by rv_fact,
+    by rwa [show readLE fin (z + 56#64) 8 = readLE heap (z + 56#64) 8 by rv_fact],
+    by rv_fact, by rv_fact⟩
+
+end BtcLean.Impl.ISA.RV64.Chain

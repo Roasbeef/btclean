@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.RowAt
   Checked claims:
   * `TableAt.since`, `TableAt.stepped`: the table survives a step that changes other
     memory in use or the state of the growth policy.
+  * `TableAt.linked`: the same if the step also changes the index entries in the nodes.
   * `TableAt.few`: the number of buckets has a bound.
   * `TableAt.replaced`: the parts of the table stay apart with another array.
   * `TableAt.front`: the pointers of the list belong to the object and the nodes.
@@ -29,6 +30,10 @@ def bucketOf (n : Nat) (k : Hash256) : Nat := (hashCode k).toNat % n
 the nodes `ks`. -/
 def tableParts (h b : Word) (n : Nat) (ks : List Word) : List (Word × Nat) :=
   (h, 48) :: (b, 8 * n) :: ks.map fun x => (x, 200)
+
+/-- The bytes of the table that the program changes when it adds nodes. -/
+def linkParts (h b : Word) (n : Nat) (ks : List Word) : List (Word × Nat) :=
+  (h, 48) :: (b, 8 * n) :: ks.map fun x => (x, 8)
 
 /-- The table at `h`. The nodes `ks` hold the block hashes `name`. -/
 structure TableAt (p : Permissions) {ok : Word → Prop} (H : Heap ok) (h b : Word) (n : Nat)
@@ -125,28 +130,30 @@ theorem TableAt.replaced (table : TableAt p H h b n ks name m) {c : Word} {k : N
   · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem)
 
 /-- The table survives a step that changes other memory in use or the state of the growth
-policy, the last word of the object. -/
-theorem TableAt.stepped {S : List (Word × Nat)} {c : Nat} {heap : Memory}
+policy, the last word of the object. The step may change the index entries in the nodes. -/
+theorem TableAt.linked {S : List (Word × Nat)} {c : Nat} {heap : Memory}
     (table : TableAt p H h b n ks name m) (step : Since H [] S c m heap) (same : Frozen p m heap)
     (host : ¬p.readable 0#64)
-    (gap : ∀ s ∈ S, Part s (h + 40#64, 8) ∨ ∀ q ∈ tableParts h b n ks, Apart s q) :
+    (gap : ∀ s ∈ S, Part s (h + 40#64, 8) ∨ ∀ q ∈ linkParts h b n ks, Apart s q) :
     TableAt p H h b n ks name heap := by
   have first := (List.pairwise_cons.mp table.apart).1
   have state : Part (h + 40#64, 8) (h, 48) := by region
-  have copy (q : Word × Nat) (mem : q ∈ (b, 8 * n) :: ks.map fun x => (x, 200)) :
-      Copy m heap q.1 q.1 q.2 :=
-    step.copy (table.used q (List.mem_cons_of_mem _ mem)) fun s inside => by
-      rcases gap s inside with part | gap
-      · exact (first q mem).mono (part.trans state)
-      · exact gap q (List.mem_cons_of_mem _ mem)
   have object : Copy m heap h h 40 :=
     step.copy (used_part table.taken (show Part (h, 40) (h, 56) by region)) fun s inside => by
       rcases gap s inside with part | gap
       · exact Apart.mono (show Apart (h + 40#64, 8) (h, 40) by region) part
-      · exact (gap (h, 48) (by simp [tableParts])).mono_right (by region)
-  have array : Copy m heap b b (8 * n) := copy (b, 8 * n) (.head _)
-  have node (x : Word) (mem : x ∈ ks) : Copy m heap x x 200 :=
-    copy (x, 200) (by simp [mem])
+      · exact (gap (h, 48) (.head _)).mono_right (by region)
+  have array : Copy m heap b b (8 * n) :=
+    step.copy (table.used (b, 8 * n) (.tail _ (.head _))) fun s inside => by
+      rcases gap s inside with part | gap
+      · exact (first (b, 8 * n) (.head _)).mono (part.trans state)
+      · exact gap (b, 8 * n) (.tail _ (.head _))
+  have node (x : Word) (mem : x ∈ ks) : Copy m heap x x 8 :=
+    step.copy (used_part (table.live x mem) (show Part (x, 8) (x, 200) by region))
+      fun s inside => by
+        rcases gap s inside with part | gap
+        · exact ((first (x, 200) (by simp [mem])).mono (part.trans state)).mono_right (by region)
+        · exact gap (x, 8) (by simp [linkParts, mem])
   have nonzero {a : Word} {k : Nat} (own : Owned p.readable p.writable 8 (a, k))
       (pos : 0 < k) : a ≠ 0#64 := by
     rintro rfl
@@ -165,11 +172,25 @@ theorem TableAt.stepped {S : List (Word × Nat)} {c : Nat} {heap : Memory}
       rw [show readLE heap (h + 24#64) 8 = readLE m (h + 24#64) 8 by rv_fact]; exact table.size
     factor := by
       rw [show readLE heap (h + 32#64) 4 = readLE m (h + 32#64) 4 by rv_fact]; exact table.factor
-    row := table.row.copied ?_ (fun x mem => copy_head (node x mem) (by decide)) array
+    row := table.row.copied ?_ node array
       fun x _ => Nat.mod_lt _ table.some
     nodes := fun x mem => (table.nodes x mem).frozen same
     live := fun x mem => step.owned (table.live x mem) }
   exact copy_slice (o := 16) object (by decide)
+
+/-- The table survives a step that changes memory outside the table or the state of the growth
+policy. -/
+theorem TableAt.stepped {S : List (Word × Nat)} {c : Nat} {heap : Memory}
+    (table : TableAt p H h b n ks name m) (step : Since H [] S c m heap) (same : Frozen p m heap)
+    (host : ¬p.readable 0#64)
+    (gap : ∀ s ∈ S, Part s (h + 40#64, 8) ∨ ∀ q ∈ tableParts h b n ks, Apart s q) :
+    TableAt p H h b n ks name heap := by
+  refine table.linked step same host fun s mem => (gap s mem).imp_right fun gap q inside => ?_
+  simp only [linkParts, List.mem_cons, List.mem_map] at inside
+  rcases inside with rfl | rfl | ⟨x, inside, rfl⟩
+  · exact gap _ (.head _)
+  · exact gap _ (.tail _ (.head _))
+  · exact (gap (x, 200) (by simp [tableParts, inside])).mono_right (by region)
 
 /-- The table survives a step that changes other memory in use. -/
 theorem TableAt.since {S : List (Word × Nat)} {c : Nat} {heap : Memory}
