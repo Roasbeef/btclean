@@ -14142,6 +14142,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyBlank
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyCached
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyCalls
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyCheck
+import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyDrop
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyEnd
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyEntry
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyFails
