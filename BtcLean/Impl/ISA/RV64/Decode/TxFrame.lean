@@ -56,12 +56,13 @@ structure TxFrame (G : Program) (r : Nat → Word) (f : Word) (heap : Memory) : 
 variable {G : Program} {r : Nat → Word} {f : Word} {m heap : Memory}
 
 /-- Calls and stores to other places keep the arguments. -/
-theorem TxFrame.same (h : TxFrame G r f m) (frozen : Frozen G.p m heap)
+theorem TxFrame.same (h : TxFrame G r f m) (code : Linked G.p BtcdDecodeRV64.image heap)
+    (jumps : Linked G.p BtcdJumpsRV64.image heap)
     (one : Same (r 2 + 18446744073709551136#64, 8) m heap)
     (two : Same (r 2 + 18446744073709551608#64, 8) m heap)
     (three : Same (r 2 + 8#64, 64) m heap) : TxFrame G r f heap where
-  code := h.code.frozen frozen
-  jumps := h.jumps.frozen frozen
+  code := code
+  jumps := jumps
   back := (one.read (by region)).trans h.back
   flag := (two.read (by region)).trans h.flag
   tx := (three.read (by region)).trans h.tx

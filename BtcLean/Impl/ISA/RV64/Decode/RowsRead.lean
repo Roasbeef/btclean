@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.Decode.RecordOut
   Checked claims:
 
   * `elem_owned`: the program may write each element of an array.
+  * `zeros_same`: stores to other places keep zeros.
   * `RowsRead.same`: stores to other places keep the records.
   * `RowsRead.snoc`: one more record.
 -/
@@ -36,6 +37,10 @@ theorem elem_owned {read write : Word → Prop} {n j : Nat}
   dsimp only
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mul_assoc]
   omega
+
+/-- Stores to other places keep zeros. -/
+theorem zeros_same {a : Word} {n : Nat} (h : Zeros m a n) (same : Same (a, n) m heap) :
+    Zeros heap a n := fun i lt => (same.byte lt).trans (h i lt)
 
 /-- The array at `A` has the records `xs`, and the array at `P` has their addresses.
 The script of record `j` is at `ps j`, inside the ranges `K`. -/
