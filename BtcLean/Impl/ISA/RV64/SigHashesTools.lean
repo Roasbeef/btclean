@@ -215,6 +215,18 @@ theorem digest {src : Word} {input : List UInt8}
   rw [hu.stack, um] at effect
   exact next t hash effect ht
 
+/-- A part of a linked routine is a linked routine. The comparison drops the
+bytes before the part only once, so it is fast for a long routine. -/
+theorem Linked.slice {base : Word} {code sub : Array (BitVec 8)}
+    (h : Linked p I start (base, code)) (off : Nat)
+    (same : (code.toList.drop off).take sub.size = sub.toList) (even : off % 2 = 0 := by decide)
+    (fits : off + sub.size ≤ code.size := by decide) :
+    Linked p I start (base + word off, sub) := by
+  refine h.part off even fits fun i lt => ?_
+  have byte := congrArg (·[i]?) same
+  simp only [List.getElem?_take_of_lt lt, List.getElem?_drop, Array.getElem?_toList] at byte
+  rw [getElem!_def, getElem!_def, byte]
+
 /-- A word of the buffer's header can be read. -/
 theorem header {o ptr cap : Word} {msg : List UInt8} (h : GoBuffer p H A I first o ptr cap msg m)
     (off : Nat) (fits : off + 8 ≤ 40) (even : off % 8 = 0) :

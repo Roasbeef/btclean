@@ -305,7 +305,7 @@ theorem prevsReturn (code : Linked p I start (prevs, btcdRV64HashPrevOuts))
       GoLocals writerAssert p H ⟨sp, depth, 224⟩ g I start start prevsArea [] cost u.mem := by
   exact copyHash h code even (b1 := prevs + 278) (a2 := prevs + 350) (b2 := prevs + 360)
     (a3 := prevs + 432) (i := 72) (by steer 278)
-    (code.part 278 (by decide) (by decide) (by decide +kernel)) (by steer 360)
-    (code.part 360 (by decide) (by decide) (by decide +kernel)) (by leave)
+    (Linked.slice code 278 (by decide +kernel)) (by steer 360)
+    (Linked.slice code 360 (by decide +kernel)) (by leave)
 
 end BtcLean.Impl.ISA.RV64.SigHashes

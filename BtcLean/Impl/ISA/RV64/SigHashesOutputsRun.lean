@@ -157,7 +157,7 @@ theorem outputsRun (tools : Tools p lib H I s.mem e fee most) (pc : s.pc = outs)
   have size : (TxRead.body s.mem tx).outputs.val.length = TxRead.count s.mem (tx + 32) :=
     TxRead.table_length
   refine .block (outsEnter text base (by omega) pc rfl rfl rfl arg) fun t ⟨ht, t5, t6⟩ => ?_
-  refine .block (ht.wiped (text.part 38 (by decide) (by decide) (by decide +kernel)) t5 t6
+  refine .block (ht.wiped (Linked.slice text 38 (by decide +kernel)) t5 t6
     (of_decide_eq_true rfl) (by decide) (by decide)) fun u ⟨hu, _⟩ => ?_
   refine .block (outsAsk text hu) fun t ⟨ht, t1, t10⟩ => ?_
   refine allocate ht (tools.texts _ (by simp [texts])) (tools.texts _ (by simp [texts]))

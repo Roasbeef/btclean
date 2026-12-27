@@ -249,7 +249,7 @@ theorem locksReturn (code : Linked p I start (locks, btcdRV64HashInputScripts))
       GoLocals writerAssert p H ⟨sp, depth, 192⟩ g I start start locksArea [] cost u.mem := by
   exact copyHash h code even (b1 := locks + 244) (a2 := locks + 316) (b2 := locks + 326)
     (a3 := locks + 398) (i := 64) (by steer 244)
-    (code.part 244 (by decide) (by decide) (by decide +kernel)) (by steer 326)
-    (code.part 326 (by decide) (by decide) (by decide +kernel)) (by leave)
+    (Linked.slice code 244 (by decide +kernel)) (by steer 326)
+    (Linked.slice code 326 (by decide +kernel)) (by leave)
 
 end BtcLean.Impl.ISA.RV64.SigHashes

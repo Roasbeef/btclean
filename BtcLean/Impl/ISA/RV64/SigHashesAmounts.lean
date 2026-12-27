@@ -249,7 +249,7 @@ theorem amtsReturn (code : Linked p I start (amts, btcdRV64HashInputAmounts))
       GoLocals writerAssert p H ⟨sp, depth, 200⟩ g I start start amtsArea [] cost u.mem := by
   exact copyHash h code even (b1 := amts + 260) (a2 := amts + 332) (b2 := amts + 342)
     (a3 := amts + 414) (i := 64) (by steer 260)
-    (code.part 260 (by decide) (by decide) (by decide +kernel)) (by steer 342)
-    (code.part 342 (by decide) (by decide) (by decide +kernel)) (by leave)
+    (Linked.slice code 260 (by decide +kernel)) (by steer 342)
+    (Linked.slice code 342 (by decide +kernel)) (by leave)
 
 end BtcLean.Impl.ISA.RV64.SigHashes

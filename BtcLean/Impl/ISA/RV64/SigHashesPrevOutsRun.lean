@@ -176,7 +176,7 @@ theorem prevsRun (tools : Tools p lib H I s.mem e fee most) (pc : s.pc = prevs)
     rw [List.length_map]
     exact TxRead.table_length (read := TxRead.input)
   refine .block (prevsEnter text base (by omega) pc rfl rfl rfl) fun t ⟨ht, t5, t6, t10⟩ => ?_
-  refine .block (ht.wiped (text.part 40 (by decide) (by decide) (by decide +kernel)) t5 t6
+  refine .block (ht.wiped (Linked.slice text 40 (by decide +kernel)) t5 t6
     (of_decide_eq_true rfl) (by decide) (by decide)) fun u ⟨hu, same⟩ => ?_
   refine .block (prevsLoad text hu (((same 10 (by decide)).trans t10).trans arg) whole)
     fun t ⟨ht, t5, t6, t8, t7⟩ => ?_

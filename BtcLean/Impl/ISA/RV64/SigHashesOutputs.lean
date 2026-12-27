@@ -221,7 +221,7 @@ theorem outsReturn (code : Linked p I start (outs, btcdRV64HashOutputs))
       GoLocals writerAssert p H ⟨sp, depth, 176⟩ g I start start outsArea [] cost u.mem := by
   exact copyHash h code even (b1 := outs + 210) (a2 := outs + 282) (b2 := outs + 292)
     (a3 := outs + 364) (i := 64) (by steer 210)
-    (code.part 210 (by decide) (by decide) (by decide +kernel)) (by steer 292)
-    (code.part 292 (by decide) (by decide) (by decide +kernel)) (by leave)
+    (Linked.slice code 210 (by decide +kernel)) (by steer 292)
+    (Linked.slice code 292 (by decide +kernel)) (by leave)
 
 end BtcLean.Impl.ISA.RV64.SigHashes

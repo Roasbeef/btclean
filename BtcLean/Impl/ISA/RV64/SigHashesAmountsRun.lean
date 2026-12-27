@@ -152,7 +152,7 @@ theorem amountsRun (tools : Tools p lib H I s.mem e fee most) (pc : s.pc = amts)
       s.mem := ⟨frame, .refl, List.forall_mem_nil _, List.forall_mem_nil _, cached⟩
   refine .block (amtsEnter text base (by omega) pc rfl rfl rfl r10 r11 r12)
     fun t ⟨ht, t5, t6⟩ => ?_
-  refine .block (ht.wiped (text.part 54 (by decide) (by decide) (by decide +kernel)) t5 t6
+  refine .block (ht.wiped (Linked.slice text 54 (by decide +kernel)) t5 t6
     (of_decide_eq_true rfl) (by decide) (by decide)) fun u ⟨hu, _⟩ => ?_
   refine .block (amtsAsk text hu) fun t ⟨ht, t1, t10⟩ => ?_
   refine allocate ht (tools.texts _ (by simp [texts])) (tools.texts _ (by simp [texts]))

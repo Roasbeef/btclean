@@ -282,7 +282,7 @@ theorem seqsReturn (code : Linked p I start (seqs, btcdRV64HashSequence))
       GoLocals writerAssert p H ⟨sp, depth, 216⟩ g I start start seqsArea [] cost u.mem := by
   exact copyHash h code even (b1 := seqs + 260) (a2 := seqs + 332) (b2 := seqs + 342)
     (a3 := seqs + 414) (i := 72) (by steer 260)
-    (code.part 260 (by decide) (by decide) (by decide +kernel)) (by steer 342)
-    (code.part 342 (by decide) (by decide) (by decide +kernel)) (by leave)
+    (Linked.slice code 260 (by decide +kernel)) (by steer 342)
+    (Linked.slice code 342 (by decide +kernel)) (by leave)
 
 end BtcLean.Impl.ISA.RV64.SigHashes
