@@ -178,8 +178,12 @@ theorem connectBest {total : Nat} (tools : EarlyTools B lib m)
   obtain ⟨u2, -, -, -, -⟩ := id regs
   have code' := connectBests_loaded (now.state.saved.code .connectBlock)
   rv_run code' 634
-  exact finish _ (by
-    clear u2 q8
-    rv_keeps)
+  rv_run code' 634
+  rv_run code' 634
+  rv_run code' 634
+  refine name_regs fun w regs' => finish w ?_
+  subst regs'
+  clear u2 q8
+  rv_keeps
 
 end BtcLean.Impl.ISA.RV64.Chain
