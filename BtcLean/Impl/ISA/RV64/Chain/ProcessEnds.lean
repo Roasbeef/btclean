@@ -49,11 +49,11 @@ theorem ProcessStop.ends (a : ProcessExit) (at_ : o.pc = a.start)
   ⟨a, S, [], H.entry, H.old, ks, s, t, W, c', ms, os, f, T', k, P', at_, .nil, .refl, h, out⟩
 
 /-- A later part of the function can end it. -/
-theorem ProcessEnds.trans (next : HoldNext G H H'.entry H'.old)
-    (inputs : NewInputs G H.entry.mem S S' N) (same : H'.b = H.b ∧ H'.i = H.i ∧ H'.v = H.v ∧
-      H'.sp = H.sp) (live : ∀ x, G.heap.live H.entry.mem x → G.heap.live H'.entry.mem x)
-    (few : i ≤ c.count)
-    (h : ProcessEnds G V C O S' H' times { c with count := i } depth back x fl T P B behind o) :
+theorem ProcessEnds.trans
+    (h : ProcessEnds G V C O S' H' times { c with count := i } depth back x fl T P B behind o)
+    (next : HoldNext G H H'.entry H'.old) (inputs : NewInputs G H.entry.mem S S' N)
+    (same : H'.b = H.b ∧ H'.i = H.i ∧ H'.v = H.v ∧ H'.sp = H.sp)
+    (live : ∀ x, G.heap.live H.entry.mem x → G.heap.live H'.entry.mem x) (few : i ≤ c.count) :
     ProcessEnds G V C O S H times c depth back x fl T P B behind o := by
   obtain ⟨a, S₂, N', A, old, ks, s', t', W', c', ms', os', f', T', k', P', at_, inputs', next',
     stop, out⟩ := h

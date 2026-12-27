@@ -21,6 +21,7 @@ variable {G : Program} {V : IndexView} {C : CoinView} {O : OrphanView} {S : Give
   {c : CoinState} {depth e k cost : Nat} {back x fl p d g w : Word} {B : BtcLean.Block} {j : Nat}
   {bxs : List Word} {f : List (BitVec 8) → Word} {T : Hash256 → List BlockHeader} {P : Orphans}
   {q : Nat → Word} {m : Memory} {Z : SetView} {times : Nat → Prop} {bs : List BtcLean.Block}
+  {behind : List BtcLean.Block → Prop}
 
 /-- A 32-bit load keeps the lowest flag. -/
 private theorem flag_low (a : Word) :
@@ -38,7 +39,7 @@ theorem leads_processAccept
     (spill : Owned G.p.readable G.p.writable 8 (H.sp + 296#64, 24))
     (lock : Owned G.p.readable G.p.writable 4 (H.b + 124#64, 24))
     (parent : KnownAt G C S s.status c.stored (f (hashKey (firstHash C)))
-      (f (hashKey B.header.prevBlockHash)) bs)
+      (f (hashKey B.header.prevBlockHash)) bs) (here : behind bs)
     (context : ContextGiven G C S H.b (f (hashKey B.header.prevBlockHash)) (C.after bs).headers
       0#64 0#64 (fun _ _ => true) (· = .none))
     (block : NewBlock G C S c.stored x bxs B)
@@ -51,9 +52,8 @@ theorem leads_processAccept
     (cheap : ∀ j ≤ c.count + 2 * B.size,
       joinCost G V C B c.count k s.dirty.card bs c.chain j ≤ cost)
     (le : cost + 2 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2ea1c6#64, q, m⟩ (ProcessEnds G V C O S H times c depth back x fl T P B
-      fun bs => KnownAt G C S s.status c.stored (f (hashKey (firstHash C)))
-        (f (hashKey B.header.prevBlockHash)) bs) := by
+    Leads G.p G.lib ⟨0x2ea1c6#64, q, m⟩
+      (ProcessEnds G V C O S H times c depth back x fl T P B behind) := by
   have lib := libs.best.index
   have coins := libs.best.coins
   have parts := process_parts h.code.block
@@ -87,7 +87,7 @@ theorem leads_processAccept
     · rfl
     · rfl
     · simp only [readMemory]
-      exact .refused (i := c.count) le_rfl parent verdict block.body reason
+      exact .refused (i := c.count) le_rfl here verdict block.body reason
   · simp only [↓readPut]
     have inputs : NewInputs G H.entry.mem S (S.keep heap N) N :=
       .keep taken.inputs fun r mem => run.now.newer (taken.news r mem)
@@ -102,7 +102,7 @@ theorem leads_processAccept
       refine ⟨.done, _, N, _, _, _, s', t', W', c', ms', os, f', T', k', P, at_, inputs, next,
         stop.less (Nat.zero_le _), ?_⟩
       rw [one, two]
-      exact .joined parent verdict taken.passes taken.stored taken.head taken.heads taken.chain
+      exact .joined here verdict taken.passes taken.stored taken.head taken.heads taken.chain
         (.inl rfl)
     · go_run
       go_run 12
@@ -113,7 +113,7 @@ theorem leads_processAccept
       · rfl
       · rfl
       · simp only [readMemory]
-        exact .joined parent verdict taken.passes taken.stored taken.head taken.heads taken.chain
+        exact .joined here verdict taken.passes taken.stored taken.head taken.heads taken.chain
           (.inr ⟨rfl, bad⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain
