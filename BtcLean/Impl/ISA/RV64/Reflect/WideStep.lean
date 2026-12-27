@@ -275,4 +275,19 @@ theorem shiftStep_holds {op : Wide.Extra} (held : s.Holds t A shapes u)
       exact signed_word _
     · contradiction
 
+/-- One instruction of the first machine. It has the left shift of a word too. -/
+def baseStep (t : Table) (shapes : List Shape) (op : Instruction) (width : Nat) (s : Snapshot) :
+    Result Snapshot := match op with
+  | .sllw d a b => shiftStep t (.sllw d a b) width s
+  | op => wideStep t shapes op width s
+
+/-- A successful step describes the machine step. -/
+theorem baseStep_holds (ready : t.Ready) (layout : Layout A p shapes)
+    (held : s.Holds t A shapes u) (h : baseStep t shapes op width s = .ok s') :
+    Allowed p u.regs op ∧ s'.Holds t A shapes (execute op width u) := by
+  unfold baseStep at h
+  split at h
+  · exact ⟨trivial, (shiftStep_holds (p := p) held h).2⟩
+  · exact wideStep_holds ready layout held h
+
 end BtcLean.Impl.ISA.RV64.Reflect

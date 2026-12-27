@@ -23,7 +23,7 @@ open Wide (Frozen)
 def wideAdvance (t : Table) (shapes : List Shape) (c : CodeNumeral) (s : Snapshot) :
     Result Snapshot := match (s.pc % 2).beq 0 with
   | true => match c.fetch s.pc with
-    | some (op, width) => wideStep t shapes op width s
+    | some (op, width) => baseStep t shapes op width s
     | none => match c.fetchExtra s.pc with
       | some (op, width) => shiftStep t op width s
       | none => .fail 17
@@ -57,7 +57,7 @@ private theorem wideAdvance_holds (ready : t.Ready) (layout : Layout A p shapes)
       rwa [← BitVec.ofNat_add, show c.base + (s.pc - c.base) = s.pc by omega, ← held.pc] at part
     split at h
     · rename_i op width dec
-      obtain ⟨allowed, next⟩ := wideStep_holds ready layout held h
+      obtain ⟨allowed, next⟩ := baseStep_holds ready layout held h
       obtain ⟨fetched, low, high⟩ := CodeNumeral.fetch_holds loaded.mapped dec u.regs
       rw [← held.pc] at fetched
       exact ⟨_, .inl ⟨align, op, width, fetched, part low high, allowed, rfl⟩, next⟩
