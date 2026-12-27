@@ -58,7 +58,8 @@ theorem leads_nodeHeader (code : Linked G.p BtcdDeploymentAMD64.image m)
   xgo_run
   have previous : Symbolic.Bytes S.start (readLE S.start (r 0) 8 + 16#64) y.hash.bytes :=
     chain.2.1.1.hash.bytes (fun _ _ => rfl)
-  have root : Symbolic.Bytes S.start (r 0 + 80#64) h.merkleRoot.bytes := chain.1.root.bytes (fun _ _ => rfl)
+  have root : Symbolic.Bytes S.start (r 0 + 80#64) h.merkleRoot.bytes :=
+    chain.1.root.bytes (fun _ _ => rfl)
   xgo_return
   constructor
   all_goals simp only [readMemory, BitVec.add_assoc, addLiterals]

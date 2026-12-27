@@ -56,8 +56,8 @@ theorem leads_starterKept (libs : VoteLibs G S V) (code : VoteCode G m)
           q 3 = 0#64 ∧ readLE heap (i + 40#64) 4 = 0#64) := by
   have more := extends_keep (rs := [(r 3, 104)]) ready.world.still
   refine leads_starterStarted (libs.more more) code (voteSite_more libs.lib site more)
-    (timer.more more) (ready.keep (K := [(r 3, 104)]) (List.forall_mem_singleton.mpr last) ?_) spill free
-    (made.header shown) known low
+    (timer.more more) (ready.keep (K := [(r 3, 104)]) (List.forall_mem_singleton.mpr last) ?_)
+    spill free (made.header shown) known low
   simp only [List.forall_mem_cons]
   exact ⟨away, apart, List.forall_mem_nil _⟩
 

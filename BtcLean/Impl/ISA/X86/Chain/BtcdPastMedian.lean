@@ -106,7 +106,8 @@ theorem leads_pastMedian (libs : VoteLibs G S V) (code : VoteCode G m)
       rw [live_same (m := heap) now.able (by region)]
       exact live
   case call.chain =>
-    refine ⟨(extends_more still (now.stores (by region)).world.still (fun s mem => ⟨s, mem, fun _ hit => hit⟩)
+    refine ⟨(extends_more still (now.stores (by region)).world.still
+      (fun s mem => ⟨s, mem, fun _ hit => hit⟩)
       ?_).chain chain, (ite_eq_right (List.cons_ne_nil _ _)).symm⟩
     simp only [List.forall_mem_cons]
     exact ⟨by region, by region, by region, List.forall_mem_nil _⟩
