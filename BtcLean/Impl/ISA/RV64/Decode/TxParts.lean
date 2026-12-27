@@ -36,6 +36,19 @@ def TxParts (b : Word) (c : UInt64) (bs : List UInt8) (ins : List TxIn) (outs : 
 variable {bs t r r' rest : List UInt8} {n c : UInt64} {b : Word} {v lock : UInt32} {tx : Tx}
   {ins : List TxIn} {outs : CountedList TxOut} {wits : List WitnessStack}
 
+/-- The count and the flag have one result. -/
+theorem Flagged.same {b' : Word} {c' : UInt64} (h : Flagged n bs b c r) (h' : Flagged n bs b' c' r') :
+    b = b' ∧ c = c' ∧ r = r' := by
+  rcases h with ⟨some, rfl, rfl, rfl⟩ | ⟨none, rfl, t, rfl, count⟩ <;>
+    rcases h' with ⟨some', rfl, rfl, rfl⟩ | ⟨none', rfl, t', eq, count'⟩
+  · exact ⟨rfl, rfl, rfl⟩
+  · exact absurd none' some
+  · exact absurd none some'
+  · cases eq
+    rw [count] at count'
+    cases count'
+    exact ⟨rfl, rfl, rfl⟩
+
 /-- A vector is its count and its records. -/
 theorem counted_yes {α : Type} [Codec α] {xs : List α} (count : CompactSize.decode bs = some (n, r))
     (items : decodeElems n.toNat r = some (xs, rest)) : ∃ ys : CountedList α, ys.val = xs ∧
