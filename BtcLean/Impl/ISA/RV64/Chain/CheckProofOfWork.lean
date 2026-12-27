@@ -44,7 +44,7 @@ private theorem compared (neg : compactNegative bits = false) (some : setCompact
   rw [PowParams.checkProofOfWork, this]
 
 /-- The end of the function. -/
-macro "leave" code:ident : tactic =>
+local macro "leave" code:ident : tactic =>
   `(tactic| (rv_run $code; rv_run $code; rv_return))
 
 set_option maxRecDepth 65536 in

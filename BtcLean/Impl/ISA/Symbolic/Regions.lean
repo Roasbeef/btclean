@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.Ranges
-import BtcLean.Impl.ISA.RV64.Access
+import BtcLean.Impl.ISA.Symbolic.Shown
 
 /-!
   # Memory regions with permissions
@@ -20,13 +20,6 @@ namespace BtcLean.Impl.ISA.Symbolic
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Span DataAccess)
-
-/-- The program may read these bytes, and the start is a multiple of `al`. -/
-structure Shown (read : Word → Prop) (al : Nat) (r : Word × Nat) : Prop where
-  /-- The start of the region is aligned. -/
-  aligned : r.1.toNat % al = 0
-  /-- The bytes can be read. -/
-  read : Span read r.1 r.2
 
 /-- The program may read and write these bytes. -/
 structure Owned (read write : Word → Prop) (al : Nat) (r : Word × Nat) : Prop extends

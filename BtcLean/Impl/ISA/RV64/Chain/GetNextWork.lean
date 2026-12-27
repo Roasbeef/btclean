@@ -61,13 +61,6 @@ private theorem finish {target : Option UInt32} {bits : UInt32} (host : Host p l
   rv_return
   exact ⟨bits, value, rfl⟩
 
-/-- The walk ends at the start of a period or at another target. -/
-private theorem walk_stops {height : Nat} {older : List BlockHeader}
-    (stop : height % params.interval = 0 ∨ last.bits ≠ params.powLimitCompact) :
-    params.minDifficultyWalk height last older = some last.bits := by
-  have : ¬(height % params.interval ≠ 0 ∧ last.bits = params.powLimitCompact) := by tauto
-  cases older <;> rw [PowParams.minDifficultyWalk, ite_eq_right this]
-
 set_option maxRecDepth 65536 in
 /-- The tests of one round of the walk. -/
 private theorem round {f : Word × BlockHeader} (host : Host p lib cell m)
@@ -156,18 +149,6 @@ private theorem walk {f : Word × BlockHeader} (host : Host p lib cell m)
     refine leads_branch (fun none => absurd none live) fun _ => ?_
     refine ih chain.2 ?_ (by rv_fact; rfl) (by rv_fact) (by rv_fact) (by rv_fact)
     constructor <;> rv_fact
-
-/-- The comparison of the new time with two spacings after the last block. -/
-private theorem late_iff {gap : Nat} (small : gap < 2 ^ 60) (x y : UInt32) :
-    (BitVec.ofNat 64 gap <<< 1 + x.toBitVec.setWidth 64).toInt < (y.toBitVec.setWidth 64).toInt ↔
-      x.toNat + gap * 2 < y.toNat := by
-  have := x.toNat_lt
-  have := y.toNat_lt
-  have wide (z : UInt32) : z.toBitVec.setWidth 64 = BitVec.ofNat 64 z.toNat :=
-    BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_setWidth, UInt32.toNat_toBitVec, BitVec.toNat_ofNat])
-  rw [shift_left, wide, wide, ← BitVec.ofNat_add,
-    toInt_small (by omega), toInt_small (by omega)]
-  omega
 
 set_option maxRecDepth 65536 in
 /-- Inside a period the target stays, or the function walks back. -/
