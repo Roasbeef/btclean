@@ -69,12 +69,14 @@ structure ScriptSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat �
 /-- The facts survive a step that keeps the slots. -/
 theorem ScriptSaved.copied (h : ScriptSaved p lib cell r flags mid) (same : Frozen p mid heap)
     (place : Copy mid heap (r 2 - 736#64) (r 2 - 736#64) 8)
-    (low : Copy mid heap (r 2 - 720#64) (r 2 - 720#64) 80)
+    (full : Copy mid heap (r 2 - 720#64) (r 2 - 720#64) 8)
+    (state : Copy mid heap (r 2 - 704#64) (r 2 - 704#64) 8)
+    (mask : Copy mid heap (r 2 - 644#64) (r 2 - 644#64) 4)
     (top : Copy mid heap (r 2 - 120#64) (r 2 - 120#64) 120) :
     ScriptSaved p lib cell r flags heap := by
   have guard := fixed_copy same h.host.guardFixed
-  obtain ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg, slot, full, state,
-    mask, host, code⟩ := h
+  obtain ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg, slot, whole, object,
+    flagged, host, code⟩ := h
   have host := host.frozen same
   have code := code.frozen same
   constructor <;> rv_fact

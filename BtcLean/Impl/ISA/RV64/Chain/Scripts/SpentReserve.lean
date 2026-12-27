@@ -77,6 +77,8 @@ theorem leads_spentReserve (site : ScriptSite (lib := lib) V K r flags tx utxos 
         (changes_copy changed (List.forall_mem_singleton.mpr (by region)))
         (changes_copy changed (List.forall_mem_singleton.mpr (by region)))
         (changes_copy changed (List.forall_mem_singleton.mpr (by region)))
+        (changes_copy changed (List.forall_mem_singleton.mpr (by region)))
+        (changes_copy changed (List.forall_mem_singleton.mpr (by region)))
   have saved1 : ∀ next, Frozen p mid next → Changes [(r 2 - 632#64, 24)] mid next →
       ScriptSaved p lib cell r flags next := fun next _ changed => saved1' mid saved next changed
   have code := saved.code .checkInputScripts
@@ -156,7 +158,9 @@ theorem leads_spentReserve (site : ScriptSite (lib := lib) V K r flags tx utxos 
   have atFin : ScriptSaved p lib cell r flags fin :=
     (saved1 next midNext stores).copied same2
       (outside (r 2 - 736#64) 8 (by region) (by region))
-      (outside (r 2 - 720#64) 80 (by region) (by region))
+      (outside (r 2 - 720#64) 8 (by region) (by region))
+      (outside (r 2 - 704#64) 8 (by region) (by region))
+      (outside (r 2 - 644#64) 4 (by region) (by region))
       (outside (r 2 - 120#64) 120 (by region) (by region))
   have later : ∀ last, Changes [(r 2 - 632#64, 24)] fin last →
       ScriptSaved p lib cell r flags last ∧ Frozen p m last := fun last written =>

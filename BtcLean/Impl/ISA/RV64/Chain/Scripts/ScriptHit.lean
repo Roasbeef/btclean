@@ -135,7 +135,8 @@ theorem leads_scriptHit (site : ScriptSite (lib := lib) V K r flags tx utxos coi
       region
     have saved' : ScriptSaved p lib cell r flags heap := by
       refine saved.copied (changes_frozen written own) (changes_copy written ?_)
-        (changes_copy written ?_) (changes_copy written ?_) <;>
+        (changes_copy written ?_) (changes_copy written ?_) (changes_copy written ?_)
+        (changes_copy written ?_) <;>
         simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
           and_true] <;>
         exact ⟨by region, by region⟩

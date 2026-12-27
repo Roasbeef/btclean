@@ -108,6 +108,10 @@ theorem leads_scriptKey (site : ScriptSite (lib := lib) V K r flags tx utxos coi
       ⟨by region, List.forall_mem_singleton.mpr (by region)⟩))
     (changes_copy stores (List.forall_mem_cons.mpr
       ⟨by region, List.forall_mem_singleton.mpr (by region)⟩))
+    (changes_copy stores (List.forall_mem_cons.mpr
+      ⟨by region, List.forall_mem_singleton.mpr (by region)⟩))
+    (changes_copy stores (List.forall_mem_cons.mpr
+      ⟨by region, List.forall_mem_singleton.mpr (by region)⟩))
   have maskMid := saved.mask
   have framed : Frozen p m mid := changes_frozen (p := p) changes
     (List.forall_mem_singleton.mpr (span_at (x := r 2) (At.sub rfl) (At.sub rfl) rfl stack.write))
@@ -163,7 +167,8 @@ theorem leads_scriptKey (site : ScriptSite (lib := lib) V K r flags tx utxos coi
   refine saved.copied (frozen_inside later (by
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
       exact ⟨by region, by region, by region⟩) stack.write)
-    (changes_copy later ?_) (changes_copy later ?_) (changes_copy later ?_) <;>
+    (changes_copy later ?_) (changes_copy later ?_) (changes_copy later ?_)
+    (changes_copy later ?_) (changes_copy later ?_) <;>
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] <;>
     exact ⟨by region, by region, by region⟩
 

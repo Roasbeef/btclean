@@ -150,6 +150,8 @@ private theorem leads_probe (site : ScriptSite (lib := lib) V K r flags tx utxos
         (changes_copy later (List.forall_mem_singleton.mpr (by region)))
         (changes_copy later (List.forall_mem_singleton.mpr (by region)))
         (changes_copy later (List.forall_mem_singleton.mpr (by region)))
+        (changes_copy later (List.forall_mem_singleton.mpr (by region)))
+        (changes_copy later (List.forall_mem_singleton.mpr (by region)))
     have text' : Spells (r 2 - 608#64) key heap :=
       spells_across text later long (by region)
     by_cases hit : q 10 = 0#64
@@ -258,7 +260,8 @@ theorem leads_scriptLookup (site : ScriptSite (lib := lib) V K r flags tx utxos 
     refine saved.copied (frozen_inside stores (by
         simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
         exact ⟨by region, by region⟩) stack.write)
-      (changes_copy stores ?_) (changes_copy stores ?_) (changes_copy stores ?_) <;>
+      (changes_copy stores ?_) (changes_copy stores ?_) (changes_copy stores ?_)
+      (changes_copy stores ?_) (changes_copy stores ?_) <;>
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] <;>
       exact ⟨by region, by region⟩
   have text' : Spells (r 2 - 608#64) key next :=

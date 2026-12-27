@@ -1313,6 +1313,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Scripts.ScriptLookup
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.ScriptReturn
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.ScriptHit
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.SpentReserve
+import BtcLean.Impl.ISA.RV64.Chain.Scripts.SpentPrepare
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant
