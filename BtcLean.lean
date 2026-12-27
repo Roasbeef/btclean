@@ -928,6 +928,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.CellRegs
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunReads
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunLocks
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunDrop
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RunCost
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RunTest
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant
