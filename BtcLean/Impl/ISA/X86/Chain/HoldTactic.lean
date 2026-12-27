@@ -30,19 +30,26 @@ open BtcLean.Impl.ISA.RV64.Go (clearNamed lastFact meetItem Scratch)
 open BtcLean.Impl.ISA.Symbolic
 open Wide Go
 
-/-- List the facts about the state in the hypothesis `run`. -/
-elab (name := holdFactsTactic) "hold_facts" : tactic => do
+/-- List the facts about the state in the hypothesis `run`. The registers R14 and XMM15 keep
+their values in a write barrier, so their old facts stay useful there. -/
+private def listFacts (barrier : Bool) : TacticM Unit := do
   let id := mkIdent
-  clearNamed [`still, `skirts, `top, `apart, `thread, `low_zero, `high_zero, `forward]
+  clearNamed [`still, `skirts, `top, `apart, `forward]
   evalTactic (← `(tactic|
     (have $(id `still) := ($(id `run)).now.world.still
      have $(id `skirts) := ($(id `run)).now.skirts
      have $(id `apart) := ($(id `run)).apart
      have $(id `top) := ($(id `run)).regs.top
-     have $(id `thread) := ($(id `run)).regs.thread
-     have $(id `low_zero) := ($(id `run)).regs.low
-     have $(id `high_zero) := ($(id `run)).regs.high
      have $(id `forward) := ($(id `run)).regs.forward)))
+  unless barrier do
+    clearNamed [`thread, `low_zero, `high_zero]
+    evalTactic (← `(tactic|
+      (have $(id `thread) := ($(id `run)).regs.thread
+       have $(id `low_zero) := ($(id `run)).regs.low
+       have $(id `high_zero) := ($(id `run)).regs.high)))
+
+/-- List the facts about the state in the hypothesis `run`. -/
+elab (name := holdFactsTactic) "hold_facts" : tactic => listFacts false
 
 /-- Prove that the function has written its own ranges only. The hypothesis `cover` lists
 parts of these ranges. -/
@@ -128,8 +135,8 @@ private partial def runHoldSide (stop : Nat) : TacticM Unit := do
          intro q g heap kept own spot $run:ident $(id `spares) frozen
          x_transport frozen
          try simp only [↓readPut, readKnown, readMemory]
-         have aside := HoldCore.aside ($run).toHoldRun spot
-         hold_facts)))
+         have aside := HoldCore.aside ($run).toHoldRun spot)))
+      listFacts true
       runHoldSide stop
     else
       let some _ ← runStretch [stop] | throwError "no image has the address {at_}"
