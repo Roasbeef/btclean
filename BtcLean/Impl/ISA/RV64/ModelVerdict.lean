@@ -124,6 +124,15 @@ theorem long_budget (l : c.Fits) : witnessBudget arena.strict fee 24000 +
   generalize rest = most at cheap ⊢
   omega
 
+/-- It is large enough for a tapscript that starts with more than 1,000 items. -/
+theorem taproot_long (l : c.Fits) (short : ∀ x ∈ c.items, x.length ≤ 10000) :
+    TaprootLong permissions (library arena) arena.strict (c.things c.items.length) fee 0x2000 24000
+      rest longest 160 := fun _ => ⟨0, 128, long_things l, by
+  rw [things_bytes]
+  refine le_trans (Nat.add_le_add_left ?_ _) (taproot_budget short)
+  rw [things_length]
+  exact Nat.mul_le_mul_right 128 (Nat.mul_le_mul_left 3 l.items)⟩
+
 /-- A spend that needs neither a witness nor a hash: the input of a P2SH output is not push-only,
 or a script ends inside a push, or both scripts are empty. The caller can pass any pointer to
 cached hashes. -/
@@ -240,11 +249,8 @@ theorem asked_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
       respond arena.strict (seat 0x3000) (10000 * fee + rest) c.start
       (passing c flags ctx.amount.toBitVec link purse object) root 0xc000 (word c.sig.length)
       (word c.sig.length) n row method out ctx (c.things c.items.length) 32 inner fee 0x2000 24000
-      rest below call most more ∧ (1000 < (c.things c.items.length).length →
-        ∃ d rate, LongSupplies permissions (library arena) arena.strict 0x2000 d rate
-          (c.things c.items.length).length ∧ taprootBudget arena.strict fee call more 24000
-            ((c.things c.items.length).map Multisig.Item.bytes).reverse +
-              3 * (c.things c.items.length).length * rate ≤ rest))
+      rest below call most more ∧ TaprootLong permissions (library arena) arena.strict
+        (c.things c.items.length) fee 0x2000 24000 rest call more)
     (leads : ∀ s t, answers s t → Leads permissions respond methods s t) :
     Agrees permissions (library arena) respond methods
       (passing c flags ctx.amount.toBitVec link purse object) c.start root
@@ -308,11 +314,7 @@ theorem every_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
   exact asked_example l paired even body ordered spent pk witness rfl (sourcing_placed l) le_rfl
     (fun _ _ => .inl) (.inr ⟨source_given l, fun _ _ => .inr⟩)
     (fun on => ⟨by decide, taproot_caller l rfl outs.symm paid pk many (short on) (by decide)
-      (by decide), fun _ => ⟨0, 128, long_things l, by
-        rw [things_bytes]
-        refine le_trans (Nat.add_le_add_left ?_ _) (taproot_budget (short on))
-        rw [things_length]
-        exact Nat.mul_le_mul_right 128 (Nat.mul_le_mul_left 3 l.items)⟩⟩)
+      (by decide), taproot_long l (short on)⟩)
     fun _ _ given_ => given_.elim .of_rest (.of_sourced (by decide))
 
 /-- The scene for input `i` of the transaction `tx`, which spends the output of `coin`. The

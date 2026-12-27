@@ -8,8 +8,9 @@ import BtcLean.Impl.ISA.RV64.ModelTreeCode
   Checked claims:
   * The heap of the example is large enough for every Taproot spend whose witness items have at
     most 10,000 bytes, with and without an annex.
-  * The example meets every premise about the caller of NewEngine for a Taproot output, for key
-    paths and script paths.
+  * `taproot_checks`: the example has the code and the services that check a Taproot output, for
+    key paths and script paths.
+  * `taproot_caller`: it meets every premise about a caller that passes the hashes.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Model
@@ -93,15 +94,9 @@ theorem taproot_budget (short : ∀ x ∈ witness, x.length ≤ 10000) :
     simp only [charge_eq, longest, rest, fee] at path steps ⊢
     omega
 
-/-- The example meets every premise about the caller for a Taproot output. -/
-theorem taproot_caller (l : c.Fits) (index : ctx.index = c.index)
-    (outs : ctx.spentOutputs = c.outs) (paid : c.outs[c.index]? = some coin)
-    (pk : c.pk = coin.scriptPubKey.code.val) (many : c.outs.length = c.body.inputs.val.length)
-    (short : ∀ x ∈ c.items, x.length ≤ 10000) (small : depth ≤ 2 ^ 40)
-    (room : k ≤ 8 * (2 ^ 42 - (6081 + 2 ^ 15))) :
-    TaprootCaller permissions (library arena) live given respond arena.strict (seat depth) k
-      c.start (fetching c flags ctx.amount.toBitVec link) root 0xc000 (word c.sig.length)
-      (word c.sig.length) (word c.body.inputs.val.length) 0x4000 fetchBase Scene.record ctx
+/-- The code and the services of the example check every Taproot output. -/
+theorem taproot_checks (l : c.Fits) (short : ∀ x ∈ c.items, x.length ≤ 10000) :
+    TaprootTools permissions (library arena) arena.strict given c.start thread
       (c.things c.items.length) 32 inner fee 0x2000 24000 rest 0x1000 longest longest 160 := by
   obtain ⟨charge, block, fits⟩ := longest_fee
   have bytes := things_bytes (c := c)
@@ -110,7 +105,6 @@ theorem taproot_caller (l : c.Fits) (index : ctx.index = c.index)
     refine short _ ?_
     rw [← bytes]
     exact List.mem_reverse.mpr (List.mem_map_of_mem mem)
-  have wide := l.pk
   exact {
     spends := linked l (by find_symbol code)
     build := taproot_tools l le_rfl charge block fits
@@ -133,13 +127,6 @@ theorem taproot_caller (l : c.Fits) (index : ctx.index = c.index)
       exact this.trans_le room)
     null := fun h => h rfl
     bound := Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)
-    present := by
-      change (0x9000 : Word) ≠ 0
-      decide
-    given := fun q new kind => by
-      rw [index, outs]
-      exact table_given l paid pk many
-        ⟨by decide, by change _ ≤ 2 ^ 23; omega⟩ new
     short := ⟨by decide, fun x mem => by
       have one := CompactSize.encode_length_le (UInt64.ofNat x.bytes.length)
       have two := item x mem
@@ -155,7 +142,28 @@ theorem taproot_caller (l : c.Fits) (index : ctx.index = c.index)
     fees := fun x mem => fees_short (item x mem)
     rich := by
       rw [bytes]
-      exact (Nat.le_add_right ..).trans (taproot_budget short)
+      exact (Nat.le_add_right ..).trans (taproot_budget short) }
+
+/-- The example meets every premise about the caller for a Taproot output. -/
+theorem taproot_caller (l : c.Fits) (index : ctx.index = c.index)
+    (outs : ctx.spentOutputs = c.outs) (paid : c.outs[c.index]? = some coin)
+    (pk : c.pk = coin.scriptPubKey.code.val) (many : c.outs.length = c.body.inputs.val.length)
+    (short : ∀ x ∈ c.items, x.length ≤ 10000) (small : depth ≤ 2 ^ 40)
+    (room : k ≤ 8 * (2 ^ 42 - (6081 + 2 ^ 15))) :
+    TaprootCaller permissions (library arena) live given respond arena.strict (seat depth) k
+      c.start (fetching c flags ctx.amount.toBitVec link) root 0xc000 (word c.sig.length)
+      (word c.sig.length) (word c.body.inputs.val.length) 0x4000 fetchBase Scene.record ctx
+      (c.things c.items.length) 32 inner fee 0x2000 24000 rest 0x1000 longest longest 160 := by
+  have wide := l.pk
+  exact {
+    taproot_checks l short with
+    present := by
+      change (0x9000 : Word) ≠ 0
+      decide
+    given := fun q new kind => by
+      rw [index, outs]
+      exact table_given l paid pk many
+        ⟨by decide, by change _ ≤ 2 ^ 23; omega⟩ new
     later := fun _ _ _ _ _ _ _ ret _ => by
       obtain ⟨arrival, enough⟩ := sourced_arrival l small ret
       exact ⟨arrival, room.trans enough⟩ }
