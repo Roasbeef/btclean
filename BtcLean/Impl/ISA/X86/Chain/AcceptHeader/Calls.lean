@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.X86.Chain.StringDispose
 
   Checked claims:
   * `Inside.ask`, `Inside.tell`: a question to the log and a message.
+  * `Inside.tellNamed`, `Inside.tellTwo`, `Inside.tellThree`: the messages with strings.
+  * `Inside.printable`: the log can print a string.
   * `Inside.print`, `Inside.hashText`: a call that builds a string.
   * `Inside.drop`: a call that returns the block of a string.
 -/
@@ -22,7 +24,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen)
 open BtcLean.Impl.ISA.RV64.Chain (HeaderIndex Maker Since Text changes_frozen copy_trans taken_part)
-open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (LogCall acceptCost)
+open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (LogCall Printable acceptCost)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
@@ -160,6 +162,82 @@ theorem Inside.hashText (shown : Shown (reads p) 1 (w 6, 32)) :
 end
 
 end
+
+/-- The log can print a string. -/
+theorem Inside.printable (h : Inside p H fs x R d ts r m heap)
+    (site : Site p lib H P genesis I x fs a c r m) (mem : t ∈ ts)
+    (small : t.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b) : Printable (user p) H b heap := by
+  have own := (site.slot (h.slots t mem)).1
+  subst at_
+  exact ⟨own.toShown, _, _, small, h.texts.live t mem⟩
+
+/-- A message with the name of the function and one string. -/
+theorem Inside.tellNamed (h : Inside p H fs x R d ts r m heap)
+    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (push : Changes [deep r] heap old)
+    (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (few : d + 4 ≤ acceptCost I)
+    (mem : t ∈ ts) (small : t.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b) (names : Names w)
+    (w4 : w 4 = r 4 - 272#64)
+    (format : readLE old (r 4 - 256#64) 8 = 0xc13ab8#64 ∨
+      readLE old (r 4 - 256#64) 8 = 0xc13c28#64)
+    (one : readLE old (r 4 - 248#64) 8 = 0xc16ad1#64) (two : readLE old (r 4 - 240#64) 8 = b) :
+    Leads p lib ⟨base .named, w, g, old, fs⟩
+      (Handed H ⟨base .named, w, g, old, fs⟩ [deep r] fun _ out =>
+        (Frozen (user p) old out → Inside p H fs x R (d + 4) ts r m out) ∧
+          Copy heap out (r 2) (r 2) 72 ∧ Copy heap out (r 4 - 232#64) (r 4 - 232#64) 64) := by
+  have stack := site.stack
+  have print := (h.pushed site all push).1.printable site mem small at_
+  refine h.tell site cover all push link df few (by rw [w4]; region) (by rw [w4]; region)
+    (by rw [w4]; region) .named rfl ⟨names, by rw [w4]; region, ?_, ?_, ?_⟩
+  · rwa [w4, show r 4 - 272#64 + 16#64 = r 4 - 256#64 by bv_omega]
+  · rwa [w4, show r 4 - 272#64 + 24#64 = r 4 - 248#64 by bv_omega]
+  · rwa [w4, show r 4 - 272#64 + 32#64 = r 4 - 240#64 by bv_omega, two]
+
+/-- A message with two strings. -/
+theorem Inside.tellTwo {b' : Word} {s : Text} (h : Inside p H fs x R d ts r m heap)
+    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (push : Changes [deep r] heap old)
+    (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (few : d + 4 ≤ acceptCost I)
+    (mem : t ∈ ts) (mem' : s ∈ ts) (small : t.size + 1 ≤ 2 ^ 20) (small' : s.size + 1 ≤ 2 ^ 20)
+    (at_ : t.at_ = b) (at' : s.at_ = b') (names : Names w) (w4 : w 4 = r 4 - 272#64)
+    (format : readLE old (r 4 - 256#64) 8 = 0xc13b08#64 ∨
+      readLE old (r 4 - 256#64) 8 = 0xc13b30#64)
+    (one : readLE old (r 4 - 248#64) 8 = b) (two : readLE old (r 4 - 240#64) 8 = b') :
+    Leads p lib ⟨base .two, w, g, old, fs⟩
+      (Handed H ⟨base .two, w, g, old, fs⟩ [deep r] fun _ out =>
+        (Frozen (user p) old out → Inside p H fs x R (d + 4) ts r m out) ∧
+          Copy heap out (r 2) (r 2) 72 ∧ Copy heap out (r 4 - 232#64) (r 4 - 232#64) 64) := by
+  have stack := site.stack
+  have now := (h.pushed site all push).1
+  have print := now.printable site mem small at_
+  have print' := now.printable site mem' small' at'
+  refine h.tell site cover all push link df few (by rw [w4]; region) (by rw [w4]; region)
+    (by rw [w4]; region) .two rfl ⟨names, by rw [w4]; region, ?_, ?_, ?_⟩
+  · rwa [w4, show r 4 - 272#64 + 16#64 = r 4 - 256#64 by bv_omega]
+  · rwa [w4, show r 4 - 272#64 + 24#64 = r 4 - 248#64 by bv_omega, one]
+  · rwa [w4, show r 4 - 272#64 + 32#64 = r 4 - 240#64 by bv_omega, two]
+
+/-- A message with the name of the function and two strings. -/
+theorem Inside.tellThree {b' : Word} {s : Text} (h : Inside p H fs x R d ts r m heap)
+    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (push : Changes [deep r] heap old)
+    (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (few : d + 4 ≤ acceptCost I)
+    (mem : t ∈ ts) (mem' : s ∈ ts) (small : t.size + 1 ≤ 2 ^ 20) (small' : s.size + 1 ≤ 2 ^ 20)
+    (at_ : t.at_ = b) (at' : s.at_ = b') (names : Names w) (w4 : w 4 = r 4 - 256#64)
+    (format : w 9 = 0xc13ad8#64 ∨ w 9 = 0xc13b58#64)
+    (one : readLE old (r 4 - 248#64) 8 = b) (two : readLE old (r 4 - 240#64) 8 = b') :
+    Leads p lib ⟨base .three, w, g, old, fs⟩
+      (Handed H ⟨base .three, w, g, old, fs⟩ [deep r] fun _ out =>
+        (Frozen (user p) old out → Inside p H fs x R (d + 4) ts r m out) ∧
+          Copy heap out (r 2) (r 2) 72 ∧ Copy heap out (r 4 - 232#64) (r 4 - 232#64) 64) := by
+  have stack := site.stack
+  have now := (h.pushed site all push).1
+  have print := now.printable site mem small at_
+  have print' := now.printable site mem' small' at'
+  refine h.tell site cover all push link df few (by rw [w4]; region) (by rw [w4]; region)
+    (by rw [w4]; region) .three rfl ⟨names, format, by rw [w4]; region, ?_, ?_⟩
+  · rwa [w4, show r 4 - 256#64 + 8#64 = r 4 - 248#64 by bv_omega, one]
+  · rwa [w4, show r 4 - 256#64 + 16#64 = r 4 - 240#64 by bv_omega, two]
 
 /-- A call that returns the block of the string at `b`. -/
 theorem Inside.drop (h : Inside p H fs x R d (us ++ t :: vs) r m heap)

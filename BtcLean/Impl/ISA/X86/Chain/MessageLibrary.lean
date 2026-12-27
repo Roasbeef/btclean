@@ -2,10 +2,11 @@ import BtcLean.Impl.ISA.RV64.Chain.MessageLibrary
 import BtcLean.Impl.ISA.X86.Chain.FormatLibrary
 
 /-!
-  # The message for a bad transaction in Core on x86-64
+  # The messages that Core prints on x86-64
 
   If a transaction fails, `CheckBlock` prints its hash and the reason of the transaction into
   the message. It calls `uint256::ToString` and `tinyformat::format` for two strings.
+  `CheckWitnessMalleation` prints its own name with `tinyformat::format` for one array.
   These functions stay outside the proof, as on RV64. The contracts promise a string and
   say nothing about its text, because validation never reads it.
 
@@ -29,9 +30,11 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {m : Memory}
 abbrev makerBase : Maker → Word
   | .hash => 0x838a50#64
   | .pair => 0x194bf0#64
+  | .named => 0x42ce80#64
 
 /-- The arguments behind the place of the result. The first function takes the address of a
-hash. The second one takes the format of `CheckBlock` and two strings. -/
+hash. The second one takes the format of `CheckBlock` and two strings. The third one takes one of
+the three formats of `CheckWitnessMalleation` and the name of this function. -/
 def MakerArguments (p : Permissions) (H : Heap (UserData p)) (r : Nat → Word) (m : Memory) :
     Maker → Prop
   | .hash => Shown (reads p) 1 (r 6, 32)
@@ -40,6 +43,10 @@ def MakerArguments (p : Permissions) (H : Heap (UserData p)) (r : Nat → Word) 
       (Shown (reads p) 8 (r 2, 32) ∧
         ∃ n bs, n + 1 ≤ 57344 ∧ StringAt (user p) H (r 2) n bs m) ∧
       Shown (reads p) 8 (r 1, 32) ∧ ∃ n bs, n + 1 ≤ 57344 ∧ StringAt (user p) H (r 1) n bs m
+  | .named => (r 6 = 0xc12530#64 ∨ r 6 = 0xc12560#64 ∨ r 6 = 0xc12588#64) ∧
+      Literals p coreAMD64CommitmentFormatsBase coreAMD64CommitmentFormats m ∧
+      r 2 = coreAMD64CommitmentTextsBase ∧
+      Literals p coreAMD64CommitmentTextsBase coreAMD64CommitmentTexts m
 
 /-- A call. RDI is the place of the new string. -/
 structure MakerSite (p : Permissions) (H : Heap (UserData p)) (c : Maker) (r : Nat → Word)

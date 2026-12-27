@@ -17,6 +17,10 @@ import BtcLean.Impl.ISA.X86.Chain.Objects
     that builds a string and a step that returns one.
   * `Inside.state`, `Inside.locals`: a step below the frame keeps the state and the local
     variables.
+  * `Inside.fresh`: a fresh state is still fresh if its bytes are the same.
+  * `Inside.widen`, `Inside.less`: the facts allow more changes and more requests.
+  * `Inside.stored`, `Inside.placed`: the store of a local variable and the store of the result
+    for the caller.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain.AcceptHeader
@@ -25,8 +29,8 @@ open BtcLean.Consensus
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen)
-open BtcLean.Impl.ISA.RV64.Chain (HeaderIndex Since Spells StringAt Text Texts Unused
-  taken_part)
+open BtcLean.Impl.ISA.RV64.Chain (FreshState HeaderIndex Since Spells StringAt Text Texts Unused
+  changes_frozen taken_part)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
 
@@ -175,5 +179,60 @@ theorem Inside.locals (h : Inside p H fs x R d ts r m heap)
     (new : ∀ q ∈ gone, Unused H m q) (gap : ∀ q ∈ S, Apart q (r 4 - 232#64, 64)) :
     Copy heap out (r 4 - 232#64) (r 4 - 232#64) 64 :=
   h.keep site step new (by region) gap
+
+/-- The state is still fresh if its bytes are the same. -/
+theorem Inside.fresh (h : Inside p H fs x R d ts r m out)
+    (site : Site p lib H P genesis I x fs a c r m) (fresh : FreshState (user p) H (r 2) heap)
+    (copy : Copy heap out (r 2) (r 2) 72) : FreshState (user p) H (r 2) out := by
+  obtain ⟨object, _, mode, reason, message⟩ := fresh
+  exact ⟨object, h.texts.step.owned site.state.taken, by x_fact, by x_fact, by x_fact⟩
+
+/-- More memory may change. -/
+theorem Inside.widen (h : Inside p H fs x R d ts r m heap)
+    (inside : ∀ q ∈ R, ∃ s ∈ S, Part q s) : Inside p H fs x S d ts r m heap :=
+  ⟨h.frame, h.same, h.hash, { h.texts with step := h.texts.step.parts inside }, h.slots⟩
+
+/-- A larger number of requests. -/
+theorem Inside.less (h : Inside p H fs x R d ts r m heap) (le : d ≤ e) :
+    Inside p H fs x R e ts r m heap :=
+  ⟨h.frame, h.same, h.hash, { h.texts with step := h.texts.step.less le }, h.slots⟩
+
+/-- Stores of local variables. -/
+theorem Inside.stored (h : Inside p H fs x R d ts r m heap)
+    (site : Site p lib H P genesis I x fs a c r m) (all : stackOf r ∈ R)
+    (stores : Changes [(r 4 - 232#64, 64)] heap out) :
+    Frozen (user p) heap out ∧ Inside p H fs x R d ts r m out ∧ Copy heap out (r 2) (r 2) 72 := by
+  have stack := site.stack
+  have part : Part (r 4 - 232#64, 64) (stackOf r) := by region
+  have same : Frozen (user p) heap out := changes_frozen stores (by simpa using by region)
+  have step : Since H [] [(r 4 - 232#64, 64)] 0 heap out := .changes stores (by
+    simpa using taken_part (h.texts.step.owned site.stackTaken) (by region))
+  have gap := site.stateGap.mono (part.trans (.head (by decide)))
+  refine ⟨same, h.step site step same (by simp) (by simpa using ⟨by region, by region⟩)
+    (h.texts.quiet step (List.forall_mem_singleton.mpr ⟨_, all, part⟩) fun t mem =>
+      List.forall_mem_singleton.mpr ?_) h.slots, h.state site step (by simp) (by simpa using part)⟩
+  rcases h.slots t mem with eq | eq | eq | eq <;> rw [eq]
+  · region
+  · region
+  · exact gap.mono_right (by region)
+  · exact gap.mono_right (by region)
+
+/-- The store of the result for the caller. -/
+theorem Inside.placed (h : Inside p H fs x R d [] r m heap)
+    (site : Site p lib H P genesis I x fs a c r m) (some : r 1 ≠ 0#64) (mem : (r 1, 8) ∈ R)
+    (stores : Changes [(r 1, 8)] heap out) :
+    Frozen (user p) heap out ∧ Inside p H fs x R d [] r m out ∧ Copy heap out (r 2) (r 2) 72 ∧
+      Copy heap out (r 4 - 232#64) (r 4 - 232#64) 64 := by
+  obtain ⟨own, taken, stackGap, stateGap⟩ := site.place some
+  have stack := site.stack
+  have same : Frozen (user p) heap out := changes_frozen stores (by simpa using by region)
+  have step : Since H [] [(r 1, 8)] 0 heap out := .changes stores (by
+    simpa using h.texts.step.owned taken)
+  have back := stackGap.symm
+  refine ⟨same, h.step site step same (by simp) (by
+    simpa using ⟨back.mono_right (by region), back.mono_right (by region)⟩)
+    (h.texts.quiet step (List.forall_mem_singleton.mpr ⟨_, mem, .refl⟩) (by simp)) h.slots,
+    step.copy (h.texts.step.owned site.state.taken) (by simpa using stateGap.symm),
+    h.locals site step (by simp) (by simpa using back.mono_right (by region))⟩
 
 end BtcLean.Impl.ISA.X86.Chain.AcceptHeader

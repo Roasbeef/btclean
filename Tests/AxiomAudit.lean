@@ -20047,6 +20047,16 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.index_lookup
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.index_node
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_addToBlockIndex
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.makerLibrary_live
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.logLibrary_live
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_start
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.reject_known
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.reject_work
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.reject_missing
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.reject_failed
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.reject_branch
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.leave
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_known
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calculateNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getBlockProof

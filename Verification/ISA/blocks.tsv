@@ -108,6 +108,8 @@ CoreDataAMD64	coreAMD64	IndexReasons	-	0xc16dea	52
 CoreDataAMD64	coreAMD64	DuplicateText	-	0xc168e5	10
 CoreDataAMD64	coreAMD64	EmptyText	-	0xdae27c	1
 CoreDataAMD64	coreAMD64	TransactionFormat	-	0xc14fb0	41
+CoreDataAMD64	coreAMD64	CommitmentFormats	-	0xc12530	123
+CoreDataAMD64	coreAMD64	CommitmentTexts	-	0xc16a20	90
 BtcdJumpsRV64	btcdRV64	NewObjectJump	runtime.newobject-tramp1	-	-
 BtcdJumpsRV64	btcdRV64	MakeSliceJump	runtime.makeslice-tramp1	-	-
 BtcdJumpsRV64	btcdRV64	MemmoveJump	runtime.memmove-tramp1	-	-
