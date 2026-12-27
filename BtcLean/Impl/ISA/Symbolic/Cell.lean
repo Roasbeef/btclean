@@ -109,7 +109,7 @@ theorem read_half (m : Memory) (a : Word) {k : Nat} (lt : k < 8) (align : k % 4 
     readLE m (a + BitVec.ofNat 64 k) 4 = (pick (Nat.ble 4 k) (readLE m a 8)).setWidth 64 := by
   have cases : k = 0 ∨ k = 4 := by omega
   rcases cases with rfl | rfl <;>
-    simp only [readLE, pick, side, BitVec.add_zero, BitVec.add_assoc, BitVec.reduceAdd,
+    simp only [readLE, pick, BitVec.add_zero, BitVec.add_assoc, BitVec.reduceAdd,
       BitVec.ofNat_eq_ofNat] <;> bv_decide
 
 /-- A load of one byte. -/
@@ -117,8 +117,8 @@ theorem read_byte (m : Memory) (a : Word) {k : Nat} (lt : k < 8) :
     readLE m (a + BitVec.ofNat 64 k) 1 =
       (pick (Nat.ble 4 k) (readLE m a 8) >>> (8 * (k % 4)) &&& 0xff).setWidth 64 := by
   interval_cases k <;>
-    simp only [readLE, pick, side, BitVec.add_zero, BitVec.add_assoc, BitVec.reduceAdd,
-      BitVec.ofNat_eq_ofNat, Nat.reduceMod, Nat.reduceMul] <;> bv_decide
+    simp only [readLE, pick, BitVec.add_zero, BitVec.ofNat_eq_ofNat, Nat.reduceMod,
+      Nat.reduceMul] <;> bv_decide
 
 /-- A store of 4 bytes. -/
 theorem store_half (m : Memory) (a v : Word) {k : Nat} (lt : k < 8) (align : k % 4 = 0) :
