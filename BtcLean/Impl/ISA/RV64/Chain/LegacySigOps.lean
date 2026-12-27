@@ -37,7 +37,12 @@ private theorem addSum (n k : Nat) : sx (sx (word n) + sx (word k)) = sx (word (
   rw [BitVec.ofNat_add]
   generalize BitVec.ofNat 64 n = x
   generalize BitVec.ofNat 64 k = y
-  bv_decide
+  have back (z : BitVec 32) : (z.signExtend 64).setWidth 32 = z := by
+    ext i lt
+    rw [BitVec.getElem_setWidth, BitVec.getLsbD_eq_getElem (by omega), BitVec.getElem_signExtend,
+      dite_eq_left lt]
+  simp only [BitVec.truncate_eq_setWidth]
+  rw [BitVec.setWidth_add _ _ (by decide), back, back, BitVec.setWidth_add _ _ (by decide)]
 
 /-- The frame of the function while it counts. The registers `u` and the
 memory `heap` are the current ones, and `r` and `m` those of the entry. -/
