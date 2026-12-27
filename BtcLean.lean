@@ -588,6 +588,10 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.RehashNodes.Relinked
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.RehashNodes.Release
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.RehashNodes.Rebuilt
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.RehashNodes
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.Reserve
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.InsertNode.Site
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.InsertNode.Open
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.InsertNode.Grow
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame

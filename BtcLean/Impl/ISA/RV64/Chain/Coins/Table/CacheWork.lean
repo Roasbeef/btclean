@@ -14,6 +14,7 @@ Checked claims:
 * `CacheAt.work_object`, `CacheAt.work_node`, `CacheAt.work_cell`, `CacheAt.work_outer`: the
   other words of the object, the contents of the entries, the other cells and the large blocks
   are apart from these ranges.
+* `CacheAt.work_inside`: these ranges are parts of the cache.
 * `CacheAt.zone`: the links do not overlap with a new array.
 * `CacheAt.named`: the address of a node determines its outpoint.
 -/
@@ -31,16 +32,6 @@ variable {p : Permissions} {H : Heap (Data p)} {v b : Word} {s : CacheShape} {e 
 /-- The pointer of the first entry, the idle memory of the pool and the links. -/
 def workOf (v : Word) (s : CacheShape) : List (Word × Nat) :=
   (v + 408#64, 8) :: (poolIdle s.pool s.free s.rest s.links ++ s.entries.map fun e => (e.node, 8))
-
-/-- The object is apart from the other ranges. -/
-theorem CacheAt.object_off (h : CacheAt p H v s m) : ∀ f ∈ poolParts s.pool s.links s.chunks ++
-    (s.large ++ s.entries.flatMap Entry.blocks), Apart (v, 456) f :=
-  (List.pairwise_cons.mp h.apart).1
-
-/-- The pool is apart from the object. -/
-theorem CacheAt.pool_off (h : CacheAt p H v s m) :
-    ∀ f ∈ poolParts s.pool s.links s.chunks, Apart (v, 456) f :=
-  fun f mem => h.object_off f (List.mem_append_left _ mem)
 
 /-- An entry is a cell. -/
 theorem CacheShape.entry_cell (mem : e ∈ s.entries) : e.range ∈ s.cells := by
@@ -136,6 +127,31 @@ theorem CacheAt.work_taken (h : CacheAt p H v s m) : ∀ w ∈ workOf v s, H.Own
   · exact taken_part h.taken (part_slice (o := 408) (by omega))
   · exact (h.pooled.idle mem).1
   · exact taken_part (h.entries e mem).taken (.head (by omega))
+
+/-- The cells of the pool are parts of the cache. -/
+theorem CacheAt.cell_inside (h : CacheAt p H v s m) (mem : c ∈ s.rest :: (s.free ++ s.cells)) :
+    ∃ f ∈ s.ranges v, Part c f := by
+  obtain ⟨f, inside, piece⟩ := h.pooled.inside c mem
+  refine ⟨f, .tail _ (List.mem_append_left _ ?_), piece.part⟩
+  exact .tail _ (List.mem_append_right _ inside)
+
+/-- The ranges that change are parts of the cache. -/
+theorem CacheAt.work_inside (h : CacheAt p H v s m) :
+    ∀ w ∈ workOf v s, ∃ f ∈ s.ranges v, Part w f := by
+  intro w mem
+  simp only [workOf, List.mem_cons, List.mem_append, List.mem_map] at mem
+  rcases mem with rfl | mem | ⟨e, mem, rfl⟩
+  · exact ⟨_, .head _, part_slice (o := 408) (by omega)⟩
+  · rw [poolIdle, ← List.cons_append, List.mem_append] at mem
+    rcases mem with mem | mem
+    · refine ⟨w, .tail _ (List.mem_append_left _ ?_), .refl⟩
+      simp only [poolParts, List.mem_cons, List.mem_append] at mem ⊢
+      tauto
+    · refine h.cell_inside ?_
+      simp only [List.mem_cons, List.mem_append] at mem ⊢
+      tauto
+  · obtain ⟨f, inside, part⟩ := h.cell_inside (CacheShape.range_mem mem)
+    exact ⟨f, inside, Part.trans (.head (by omega)) part⟩
 
 /-- New memory for the table. It was idle memory of the pool, or it was not in use. -/
 def Origin (H : Heap (Data p)) (s : CacheShape) (m : Memory) (q : Word × Nat) : Prop :=
