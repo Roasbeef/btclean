@@ -57,7 +57,7 @@ structure RejectedState (p : Permissions) (H : Heap (Data p)) (a code : Word) (m
   /-- The reason and the message are strings. Their blocks were not in use in
   the memory `m0`. -/
   texts : ∃ n k bs cs, StringAt p H (a + 8#64) n bs m ∧ StringAt p H (a + 40#64) k cs m ∧
-    ∀ q ∈ bs ++ cs, Unused H m0 q
+    (∀ q ∈ bs, Unused H m0 q) ∧ (∀ q ∈ cs, Unused H m0 q) ∧ ∀ q ∈ cs, ∀ r ∈ bs, Apart q r
 
 /-- The memory of the function's frame. -/
 structure InvalidSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
@@ -392,10 +392,10 @@ theorem invalidStart (c : InvalidCopy) (host : Host p lib cell m)
   obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes⟩ := host'
   have ne : r 12 ≠ r 10 + 8#64 := fun eq => apart (r 12) (by
     rw [Hits, eq, BitVec.sub_self]
-    show 0 < 32
+    change 0 < 32
     decide) (by
     rw [Hits, BitVec.sub_self]
-    show 0 < 32
+    change 0 < 32
     decide)
   have next : r 10 + 8#64 + 16#64 = r 10 + 24#64 := by
     rw [BitVec.add_assoc]
@@ -573,7 +573,8 @@ theorem invalidEnd {m1 : Memory} (c : InvalidCopy) (cover : lib.Covers (heapLibr
       (string.since second (takenMid.field 8 32 (by decide)) ?_).since last
         (takenOut.field 8 32 (by decide)) (by simpa using by region),
       text.since last (takenOut.field 40 32 (by decide)) (by simpa using by region),
-      fun q mem => ?_⟩
+      fun q mem => (new q mem).since first, fun q mem => (fresh q mem).since total,
+      fun q one b two => (fresh q one).apart (string.used b two).2⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left,
         forall_eq_or_imp, forall_eq]
       exact ⟨.inl (by region), .inr .refl⟩
@@ -581,9 +582,6 @@ theorem invalidEnd {m1 : Memory} (c : InvalidCopy) (cover : lib.Covers (heapLibr
         forall_eq]
       exact .inl (.inl (by region))
     · simpa using ⟨by region, by region⟩
-    · rcases List.mem_append.mp mem with mem | mem
-      · exact (new q mem).since first
-      · exact (fresh q mem).since total
   have one := code .blockInvalid
   have two := code .txInvalid
   cases c

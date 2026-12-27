@@ -119,6 +119,13 @@ theorem StringAt.since (h : StringAt p H a n bs m) (step : Since H [] S c m heap
   · exact .inr ⟨cap, eq, fit, small, by rv_fact, nonzero, mine,
       step.blocks d _ (by omega) nonzero live (by simp), off⟩
 
+/-- The block of a string is in use and not empty. -/
+theorem StringAt.used (h : StringAt p H a n bs m) :
+    ∀ q ∈ bs, 0 < q.2 ∧ H.Owned m q.1 q.2 := by
+  obtain ⟨_, d, _, ⟨rfl, _⟩ | ⟨cap, rfl, _, _, _, _, _, live, _⟩⟩ := h
+  · simp
+  · simpa using Heap.block_owned live
+
 /-- A text on the heap is not inside the object. -/
 theorem heap_outside {cap : Nat} (off : Apart (d, cap + 1) (a, 32)) : d ≠ a + 16#64 := by
   rintro rfl
@@ -126,7 +133,7 @@ theorem heap_outside {cap : Nat} (off : Apart (d, cap + 1) (a, 32)) : d ≠ a + 
   · rw [Hits, BitVec.sub_self]
     exact Nat.succ_pos _
   · rw [Hits, BitVec.add_comm, BitVec.add_sub_cancel]
-    show 16 < 32
+    change 16 < 32
     decide
 
 end BtcLean.Impl.ISA.RV64.Chain

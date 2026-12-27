@@ -348,10 +348,10 @@ theorem assignStart (host : Host p lib cell m) (code : Linked p CoreBlockRV64.im
   obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes⟩ := host'
   have ne : r 10 ≠ r 11 := fun eq => apart (r 10) (by
     rw [Hits, BitVec.sub_self]
-    show 0 < 32
+    change 0 < 32
     decide) (by
     rw [Hits, eq, BitVec.sub_self]
-    show 0 < 32
+    change 0 < 32
     decide)
   have code' := code .stringAssign
   rv_run code' 68 168
