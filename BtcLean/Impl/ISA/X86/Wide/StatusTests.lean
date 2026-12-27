@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.X86.Wide.Status
   * After a subtraction or comparison the codes are the unsigned and signed
     comparisons of the operands.
   * After an addition the codes are the carry, a sum of zero and the sign of
-    the sum. The sign needs a sum without signed overflow.
+    the sum.
   * After a bit operation the codes compare the result with zero.
 -/
 
@@ -18,32 +18,17 @@ namespace BtcLean.Impl.ISA.X86.Wide
 
 variable {n : Nat} {x y r : BitVec n} {c : Bool} {f : Status}
 
-private theorem Status.easy (f : Status) :
+private theorem Status.tests (f : Status) :
     f.record.test 2 = some f.carry ∧ f.record.test 3 = some (!f.carry) ∧
     f.record.test 4 = some f.zero ∧ f.record.test 5 = some (!f.zero) ∧
     f.record.test 6 = some (f.carry || f.zero) ∧
-    f.record.test 7 = some (!(f.carry || f.zero)) := by
-  obtain ⟨c, z, s, o⟩ := f
-  cases c <;> cases z <;> cases s <;> cases o <;> decide
-
-private theorem Status.signs (f : Status) (real : f.zero = true → f.sign = false)
-    (plain : f.overflow = false ∧ (f.zero = true → f.carry = false) ∨
-      f.overflow = true ∧ f.zero = false ∧ f.carry = f.sign) :
+    f.record.test 7 = some (!(f.carry || f.zero)) ∧
     f.record.test 8 = some f.sign ∧ f.record.test 9 = some (!f.sign) ∧
     f.record.test 12 = some (f.sign != f.overflow) ∧
     f.record.test 13 = some (f.sign == f.overflow) ∧
     f.record.test 14 = some (f.zero || f.sign != f.overflow) ∧
     f.record.test 15 = some (!(f.zero || f.sign != f.overflow)) := by
   obtain ⟨c, z, s, o⟩ := f
-  revert real plain
-  cases c <;> cases z <;> cases s <;> cases o <;> decide
-
-private theorem Status.open (f : Status) (real : f.zero = true → f.sign = false)
-    (odd : f.zero = true ∧ (f.carry = true ∨ f.overflow = true) ∨
-      f.overflow = true ∧ f.carry ≠ f.sign) :
-    f.record.test 8 = none ∧ f.record.test 9 = none := by
-  obtain ⟨c, z, s, o⟩ := f
-  revert real odd
   cases c <;> cases z <;> cases s <;> cases o <;> decide
 
 private theorem near {d p : Int} (low : -p ≤ d) (high : d < p) :
@@ -113,14 +98,7 @@ theorem minus_tests (x y : BitVec n) :
   have r3 := toInt_near (x - y) BitVec.toInt_sub (by omega) (by omega)
   rw [← hp] at r3
   clear * - flags pos x1 x2 x3 x4 y1 y2 y3 y4 r1 r2 r3
-  obtain ⟨h2, h3, h4, h5, h6, h7⟩ := (difference x y false).easy
-  obtain ⟨h8, h9, h12, h13, h14, h15⟩ := (difference x y false).signs (by
-    rw [flags]
-    simp only [decide_eq_true_eq, decide_eq_false_iff_not]
-    omega) (by
-    rw [flags]
-    simp only [decide_eq_true_eq, decide_eq_false_iff_not, decide_eq_decide]
-    omega)
+  obtain ⟨h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, h14, h15⟩ := (difference x y false).tests
   simp only [minus, ← BitVec.toNat_inj, ne_eq]
   rw [h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, h14, h15, flags]
   simp only [Option.some.injEq, ← decide_not, ← Bool.decide_or, bne, beq_eq_decide,
@@ -138,24 +116,12 @@ theorem bits_tests (r : BitVec n) :
     (bits r).test 14 = some (decide (r.toInt ≤ 0)) ∧
     (bits r).test 15 = some (decide (0 < r.toInt)) := by
   have zero : r = 0 ↔ r.toInt = 0 := by rw [← BitVec.toInt_inj]; simp
-  obtain ⟨h2, h3, h4, h5, h6, h7⟩ := (logical r).easy
-  obtain ⟨h8, h9, h12, h13, h14, h15⟩ := (logical r).signs (by
-    simp only [logical, beq_iff_eq, decide_eq_false_iff_not, zero]
-    omega) (.inl ⟨rfl, fun _ => rfl⟩)
+  obtain ⟨h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, h14, h15⟩ := (logical r).tests
   simp only [bits, zero, ne_eq]
   rw [h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, h14, h15]
   simp only [logical, Option.some.injEq, ← decide_not, ← Bool.decide_or, bne, beq_eq_decide, zero,
     decide_eq_decide, true_and, Bool.false_or, Bool.not_false, decide_eq_false_iff_not]
   omega
-
-/-- The sum of `x` and `y` keeps its sign: there is no signed overflow, and a
-sum of zero has no carry. -/
-def Plain (x y : BitVec n) : Prop :=
-  (x + y).toInt = x.toInt + y.toInt ∧ (x + y = 0 → x.toNat + y.toNat < 2 ^ n)
-
-/-- A decision for `Plain`. -/
-instance instDecidablePlain (x y : BitVec n) : Decidable (Plain x y) :=
-  inferInstanceAs (Decidable (_ ∧ _))
 
 /-- The carry and the zero flag after an addition with carry. -/
 theorem plus_carry_tests (x y : BitVec n) (c : Bool) :
@@ -163,7 +129,7 @@ theorem plus_carry_tests (x y : BitVec n) (c : Bool) :
     (plus x y c).test 3 = some (decide (x.toNat + y.toNat + c.toNat < 2 ^ n)) ∧
     (plus x y c).test 4 = some (decide (x + y + BitVec.ofNat n c.toNat = 0)) ∧
     (plus x y c).test 5 = some (decide (x + y + BitVec.ofNat n c.toNat ≠ 0)) := by
-  obtain ⟨h2, h3, h4, h5, _, _⟩ := (sum x y c).easy
+  obtain ⟨h2, h3, h4, h5, _⟩ := (sum x y c).tests
   simp only [plus]
   rw [h2, h3, h4, h5]
   simp only [sum, ← decide_not, beq_eq_decide, not_le, ne_eq, and_self]
@@ -174,40 +140,17 @@ theorem plus_tests (x y : BitVec n) :
     (plus x y false).test 3 = some (decide (x.toNat + y.toNat < 2 ^ n)) ∧
     (plus x y false).test 4 = some (decide (x + y = 0)) ∧
     (plus x y false).test 5 = some (decide (x + y ≠ 0)) ∧
-    (plus x y false).test 8 = (if Plain x y then some (decide ((x + y).toInt < 0)) else none) ∧
-    (plus x y false).test 9 = (if Plain x y then some (decide (0 ≤ (x + y).toInt)) else none) := by
+    (plus x y false).test 8 = some (decide ((x + y).toInt < 0)) ∧
+    (plus x y false).test 9 = some (decide (0 ≤ (x + y).toInt)) := by
   obtain ⟨h2, h3, h4, h5⟩ := plus_carry_tests x y false
+  obtain ⟨_, _, _, _, _, _, h8, h9, _⟩ := (sum x y false).tests
   simp only [Bool.toNat_false, Nat.add_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero]
     at h2 h3 h4 h5
   refine ⟨h2, h3, h4, h5, ?_⟩
-  have zero : x + y = 0#n ↔ (x + y).toInt = 0 := by rw [← BitVec.toInt_inj]; simp
-  obtain ⟨p, hp, hp', pos, x1, x2, x4, x3⟩ := facts x
-  obtain ⟨_, rfl, _, _, y1, y2, y4, y3⟩ := facts y
-  rw [← hp] at y1 y2 y3 y4
-  obtain ⟨_, rfl, _, _, r1, r2, r4, r5⟩ := facts (x + y)
-  rw [← hp] at r1 r2 r4 r5
-  have r3 := toInt_near (x + y) (BitVec.toInt_add x y) (by omega) (by omega)
-  rw [← hp] at r3
-  have flags : sum x y false = ⟨decide (2 ^ n ≤ x.toNat + y.toNat), decide ((x + y).toInt = 0),
-      decide ((x + y).toInt < 0), decide ((x + y).toInt ≠ x.toInt + y.toInt)⟩ := by
-    simp only [sum, Bool.toNat_false, BitVec.ofNat_eq_ofNat, BitVec.add_zero, Nat.add_zero,
-      Int.add_zero, ne_eq, decide_not, bne, Int.cast_ofNat_Int, beq_eq_decide, zero]
-  have real : (sum x y false).zero = true → (sum x y false).sign = false := by
-    rw [flags]
-    simp only [decide_eq_true_eq, decide_eq_false_iff_not]
-    omega
-  simp only [plus, Plain, BitVec.ofNat_eq_ofNat, zero]
-  split
-  · obtain ⟨h8, h9, _⟩ := (sum x y false).signs real (by
-      rw [flags]
-      simp only [decide_eq_true_eq, decide_eq_false_iff_not, decide_eq_decide]
-      omega)
-    rw [h8, h9, flags]
-    simp only [← decide_not, not_lt, and_self]
-  · refine (sum x y false).open real ?_
-    rw [flags]
-    simp only [decide_eq_true_eq, ne_eq, decide_eq_decide]
-    omega
+  simp only [plus]
+  rw [h8, h9]
+  simp only [sum, Bool.toNat_false, BitVec.ofNat_eq_ofNat, BitVec.add_zero, ← decide_not, not_lt,
+    and_self]
 
 /-- The carry and the zero flag after a subtraction with borrow. -/
 theorem borrow_tests (x y : BitVec n) (c : Bool) :
@@ -215,7 +158,7 @@ theorem borrow_tests (x y : BitVec n) (c : Bool) :
     (borrow x y c).test 3 = some (decide (y.toNat + c.toNat ≤ x.toNat)) ∧
     (borrow x y c).test 4 = some (decide (x - y - BitVec.ofNat n c.toNat = 0)) ∧
     (borrow x y c).test 5 = some (decide (x - y - BitVec.ofNat n c.toNat ≠ 0)) := by
-  obtain ⟨h2, h3, h4, h5, _, _⟩ := (difference x y c).easy
+  obtain ⟨h2, h3, h4, h5, _⟩ := (difference x y c).tests
   simp only [borrow]
   rw [h2, h3, h4, h5]
   simp only [difference, ← decide_not, beq_eq_decide, not_lt, ne_eq, and_self]

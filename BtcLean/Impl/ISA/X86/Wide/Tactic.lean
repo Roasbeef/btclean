@@ -265,6 +265,12 @@ partial def settle (goal : MVarId) (mem : Expr) : TacticM (List MVarId) := goal.
     let rest ← settle right.mvarId! mem
     let first ← settle left.mvarId! mem
     return rest ++ first
+  | Or a b =>
+    if ← withReducible goal.assumptionCore then return []
+    let right ← mkFreshExprSyntheticOpaqueMVar b
+    unless ← withReducible right.mvarId!.assumptionCore do return [goal]
+    goal.assign (mkApp3 (mkConst ``Or.inr) a b right)
+    return []
   | _ =>
     if let some proof ← proveRegion type then
       goal.assign proof
@@ -376,6 +382,7 @@ macro (name := xSideTactic) "x_side" : tactic => `(tactic|
     | decide
     | with_reducible rfl
     | (simp only [canonical_literal, Nat.reducePow, Nat.reduceLT]; done)
+    | (simp only [subLiteral, readNumber]; with_reducible assumption)
     | skip)
 
 /-- Close a return. What remains is the claim about the result. -/
@@ -416,6 +423,22 @@ macro_rules
      try simp only [readNumber] at out
      x_transport frozen
      try simp only [↓readPut, readKnown, readMemory]
+     revert out
+     rintro $out:rcasesPat))
+
+/-- Jump to a function with the given theorem instead of a call. The names are
+those of the last registers, the last memory and the result. -/
+syntax "x_tail " term " with " ident ident rcasesPat : tactic
+
+macro_rules
+  | `(tactic| x_tail $spec with $q $heap $out) => `(tactic|
+    (refine leads_tail (by apply $spec <;> x_side) (by x_side) (by x_fact) (by x_keeps)
+       (fun _ changes => ?_) ?_
+     · try simp only [↓readPut, addLiterals, subLiteral, BitVec.add_assoc, BitVec.add_zero]
+         at changes
+       region
+     intro $q $heap changes out
+     try simp only [↓readPut, addLiterals, subLiteral, BitVec.add_assoc, BitVec.add_zero] at out
      revert out
      rintro $out:rcasesPat))
 

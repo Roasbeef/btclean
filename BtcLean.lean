@@ -198,10 +198,14 @@ import BtcLean.Impl.ISA.X86.Wide.DecodeLocal
 import BtcLean.Impl.ISA.X86.Wide.Tactic
 import BtcLean.Impl.ISA.X86.Chain.BlockSubsidy
 import BtcLean.Impl.ISA.X86.Chain.BtcdHashToBig
+import BtcLean.Impl.ISA.X86.Chain.CalculateNextWork
 import BtcLean.Impl.ISA.X86.Chain.CheckProofOfWork
 import BtcLean.Impl.ISA.X86.Chain.Constant
+import BtcLean.Impl.ISA.X86.Chain.GetAncestor
 import BtcLean.Impl.ISA.X86.Chain.GetCompact
+import BtcLean.Impl.ISA.X86.Chain.GetNextWork
 import BtcLean.Impl.ISA.X86.Chain.Numbers
+import BtcLean.Impl.ISA.X86.Chain.Objects
 import BtcLean.Impl.ISA.X86.Chain.SetCompact
 import BtcLean.Impl.ISA.X86.Chain.UintBits
 import BtcLean.Impl.ISA.X86.Chain.UintCompare
@@ -217,6 +221,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.RV64.Chain.BlockSubsidy
 import BtcLean.Impl.ISA.RV64.Chain.CheckProofOfWork
+import BtcLean.Impl.ISA.RV64.Chain.Period
 import BtcLean.Impl.ISA.RV64.Chain.SetCompact
 import BtcLean.Impl.ISA.RV64.Chain.SetCompact.Frame
 import BtcLean.Impl.ISA.RV64.Chain.UintBits

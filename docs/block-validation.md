@@ -51,6 +51,9 @@ Everything else below is open.
 | `arith_uint256::SetCompact` | Core x86-64 | [`leads_setCompact`](../BtcLean/Impl/ISA/X86/Chain/SetCompact.lean) |
 | `arith_uint256::GetCompact` | Core x86-64 | [`leads_getCompact`](../BtcLean/Impl/ISA/X86/Chain/GetCompact.lean) |
 | `CheckProofOfWork` | Core x86-64 | [`leads_checkProofOfWork`](../BtcLean/Impl/ISA/X86/Chain/CheckProofOfWork.lean) |
+| `CBlockIndex::GetAncestor` | Core x86-64 | [`leads_getAncestor`](../BtcLean/Impl/ISA/X86/Chain/GetAncestor.lean) |
+| `CalculateNextWorkRequired` | Core x86-64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/X86/Chain/CalculateNextWork.lean) |
+| `GetNextWorkRequired` | Core x86-64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/X86/Chain/GetNextWork.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 
 ## The rule
@@ -343,9 +346,14 @@ and `17 + 2 * i`.
 |  | `x_copied heap changes copy` after `rep movsq` |
 | `leads_branch` | the same name in `X86.Wide` |
 
+The predicates of `RV64.Chain` that describe objects in memory, such as `BranchAt`
+and `PowParamsAt`, hold on x86-64 too. Write them with `user p`, the permissions
+restricted to canonical addresses.
+[`GetNextWork`](../BtcLean/Impl/ISA/X86/Chain/GetNextWork.lean) is an example.
+`x_tail` follows a jump into another function.
+
 `x_run` leaves a separate goal for each condition that the processor checks, for
-example a divisor that is not zero. It also stops when the model gives the
-sign flag of an addition only without signed overflow (`Plain`).
+example a divisor that is not zero.
 
 `x_call` looks up the numbers in the result of the called function. If the
 context has `number m a 32 = v` and no store since then has touched the number,

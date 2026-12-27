@@ -19,6 +19,7 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.Chain (flag)
 open BtcLean.Impl.ISA.RV64.Wide (Keeps)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Consensus.Pow (setCompact compactNegative compactOverflow compactSize compactWord)
@@ -144,9 +145,6 @@ private theorem decode {post : State → Prop} (host : Host p lib fs) (df : Forw
     rw [setCompact, ite_eq_left (by omega)]
     refine lone ?_ few ?_ ?_ ?_ ?_ <;> halves
     rw [narrow_ofNat, wide_small few]
-
-/-- A flag as the compiler stores it. -/
-def flag (b : Bool) : Word := if b then 1#64 else 0#64
 
 private theorem flag_byte (b : Bool) : ((flag b).setWidth 8).setWidth 64 = flag b := by
   cases b <;> rfl

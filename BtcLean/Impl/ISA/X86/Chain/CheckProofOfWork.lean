@@ -20,6 +20,7 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.Chain (flag flag_zero)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Consensus BtcLean.Consensus.Pow
 open Wide
@@ -43,11 +44,6 @@ private theorem compared (neg : compactNegative bits = false) (some : setCompact
     rw [PowParams.deriveTarget, ite_eq_right]
     simp [neg, some, over, le]
   rw [PowParams.checkProofOfWork, this]
-
-private theorem flag_zero {b : Bool} : flag b = 0#64 ↔ b = false := by cases b <;> decide
-
-private theorem flag_test {b : Bool} : (flag b).setWidth 8 = 0#8 ↔ b = false := by
-  cases b <;> decide
 
 /-- The end of the function. -/
 macro "leave" code:ident : tactic =>

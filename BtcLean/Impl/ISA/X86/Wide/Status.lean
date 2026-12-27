@@ -6,9 +6,7 @@ import Mathlib.Tactic.IntervalCases
 
   `Status` has the carry, zero, sign and overflow flags. The definitions of
   `sum` and `difference` are those of the manual. The machine keeps its flags
-  in the type `Flags` of the first model. `record` stores a status there. Two
-  combinations have no place in that type. Then the sign and the overflow are
-  left open, and an instruction that reads them does not run.
+  in the type `Flags` of the first model. `record` stores a status there.
 
   Checked claims:
   * `record_sound`: a condition that can be read from a recorded status has
@@ -48,39 +46,21 @@ def Status.holds (f : Status) : Nat → Bool
   | 14 => f.zero || f.sign != f.overflow
   | _ => !(f.zero || f.sign != f.overflow)
 
-/-- The flags with the same conditions. -/
-def Status.record (f : Status) : Flags :=
-  match f.zero, f.carry, f.sign, f.overflow with
-  | true, false, _, false => .logic true 0
-  | true, c, _, _ => .tested c (some true)
-  | false, false, false, false => .logic true 1
-  | false, false, true, false => .logic true (-1)
-  | false, true, false, false => .compare true 0 (-1)
-  | false, true, true, false => .compare true 0 1
-  | false, false, false, true => .compare true (1 <<< 63) 1
-  | false, true, true, true => .compare true ((1 <<< 63) - 1) (-1)
-  | false, c, _, true => .tested c (some false)
+/-- The flags in the state of the machine. -/
+def Status.record (f : Status) : Flags := .full f.carry f.zero f.sign f.overflow
 
-/-- A recorded condition is the one of the status. A result of zero has no
-sign. -/
-theorem Status.record_sound (f : Status) (real : f.zero = true → f.sign = false) (cc : Nat)
-    {b : Bool} (h : f.record.test cc = some b) : f.holds cc = b := by
+/-- A condition of the recorded flags is the one of the status. -/
+theorem Status.record_sound (f : Status) (cc : Nat) {b : Bool}
+    (h : f.record.test cc = some b) : f.holds cc = b := by
   obtain ⟨c, z, s, o⟩ := f
   by_cases small : cc < 16
   · interval_cases cc <;> cases c <;> cases z <;> cases s <;> cases o <;>
-      first
-        | exact absurd (real rfl) (by decide)
-        | (revert h; revert b; decide)
+      (revert h; revert b; decide)
   · exfalso
     revert h
-    simp only [Flags.test, Option.bind_eq_bind]
+    simp only [Status.record, Flags.test, Option.bind_eq_bind, Option.bind_some]
     split <;> first | omega | skip
-    split
-    · simp only [Option.bind_some]
-      split <;> first | omega | exact fun no => nomatch no
-    · simp only [Option.bind_some]
-      split <;> first | omega | exact fun no => nomatch no
-    · exact fun no => nomatch no
+    split <;> first | omega | exact fun no => nomatch no
 
 variable {n : Nat}
 

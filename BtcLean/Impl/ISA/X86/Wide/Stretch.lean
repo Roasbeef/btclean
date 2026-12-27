@@ -48,8 +48,8 @@ def front (bytes : List (BitVec 8)) : Option (Instruction × Nat) :=
   | none => none
 
 /-- Read the stretch at the offset `off`, where `bytes` are the bytes from
-there on. It also ends in front of the offsets `joins`. The fuel bounds the
-number of instructions. -/
+there on. It also ends in front of the offsets `joins` and at a jump to another
+function. The fuel bounds the number of instructions. -/
 def stretch (code : List (BitVec 8)) (joins : List Nat) :
     Nat → Nat → List (BitVec 8) → Option Stretch
   | 0, _, _ => none
@@ -60,7 +60,7 @@ def stretch (code : List (BitVec 8)) (joins : List Nat) :
       match op.after off len with
       | none => some (.last op len)
       | some dest =>
-        if joins.contains dest then some (.last op len)
+        if joins.contains dest || dest != off + len && code.length.ble dest then some (.last op len)
         else (stretch code joins fuel dest
           (if dest = off + len then bytes.drop len else code.drop dest)).map (.next op len)
 
