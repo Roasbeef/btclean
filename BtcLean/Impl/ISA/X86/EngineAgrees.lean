@@ -26,7 +26,9 @@ import BtcLean.Impl.ISA.X86.EngineTaproot
     the spend: a P2WSH script starts with at most 1,000 items on its stack.
   * The caller can pass the hashes of the transaction, or it can pass nil. btcd's block validation
     passes nil for a transaction without witness data. If an input of such a transaction spends a
-    witness program, then NewEngine computes the hashes.
+    witness program, then NewEngine computes the hashes. This includes Taproot spends. They have
+    one more condition, which every transaction meets that is no coinbase transaction: the
+    outpoint of the signed input is not the null outpoint.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -59,21 +61,27 @@ def Agrees (p : Permissions) (lib : Library) (live protect I : Word → Prop)
 
 /-- Where the engine gets the hashes of the transaction for a witness program of the version `ver`.
 The caller passes them, and it passes nil or a fetcher. Or the caller passes nil for the hashes and
-a fetcher that knows all spent outputs. NewEngine then computes the hashes. In this second case a
-Taproot output must have an empty witness. btcd passes the hashes of every transaction with witness
-data, so its block validation meets this condition. -/
+a fetcher that knows all spent outputs. NewEngine then computes the hashes. -/
 def Hashing (p : Permissions) (lib : Library) (live I : Word → Prop)
     (respond : State → Option State) (H : GoHeap) (a : StackArea) (room : Nat) (m : Memory)
     (r : Nat → Word) (f : Flags) (old fs : Word) (hash : Bool) (script len cap : Word)
-    (flags : Script.Flags) (ctx : SpendContext) (pk : List UInt8) (items : List Item)
-    (ver : Nat) : Prop :=
+    (ctx : SpendContext) (ver : Nat) : Prop :=
   (HashArguments p I m r ctx ver ∧
       Fetching p live I respond H a room m r f old fs hash script len cap) ∨
-    (flags.taproot = true → ∀ key, key.length = 32 → pk = Spend.versionOneScript key →
-        items = []) ∧
-      ∃ e cost most method answer,
-        HashesLate p lib live I respond H a room m r f old fs ctx.spentOutputs e cost most method
-          answer
+    ∃ e cost most method answer,
+      HashesLate p lib live I respond H a room m r f old fs ctx.spentOutputs e cost most method
+        answer
+
+/-- What a spend of the Taproot output with the key `key` needs besides. A caller that passes the
+hashes also passes a fetcher. If NewEngine computes the hashes, then only a spend with a witness
+needs more. -/
+def TaprootGiven (p : Permissions) (lib : Library) (live I : Word → Prop)
+    (respond : State → Option State) (H : GoHeap) (a : StackArea) (fee : Fees) (room : Nat)
+    (m : Memory) (r : Nat → Word) (f : Flags) (old fs script cap : Word) (ctx : SpendContext)
+    (items : List Item) (key : List UInt8) (base F need spare : Nat) : Prop :=
+  (r 10 ≠ 0 → TaprootSpend p lib live I respond H a fee room m r f old fs script cap ctx items key
+      base F need spare) ∧
+    (r 10 = 0 → items ≠ [] → TaprootLate p lib H a fee I m ctx items key base F need spare)
 
 variable {p : Permissions} {live protect I : Word → Prop} {respond : State → Option State}
   {H : GoHeap} {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra wit : Word}
@@ -85,7 +93,7 @@ variable {p : Permissions} {live protect I : Word → Prop} {respond : State →
 
 /-- For two good scripts, btcd accepts a spend if and only if the full Script check does. The
 caller passes nil or a fetcher for spent outputs. For a Taproot output it passes a fetcher. If the
-caller passes no hashes, then it also passes a fetcher. -/
+caller passes no hashes, then it also passes a fetcher for every witness program. -/
 theorem EngineCaller.agrees
     (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩)
@@ -96,11 +104,11 @@ theorem EngineCaller.agrees
       WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
     (hashes : flags.witness = true → ∀ ver, Finds sig pk ver →
       Hashing p lib live I respond H a (10000 * F + spare) m r f old fs
-        (flags.p2sh && isPayToScriptHash pk) at_.script (word sig.length) at_.cap flags
-        ⟨coins.map Coin.output, i, tx⟩ pk items ver)
+        (flags.p2sh && isPayToScriptHash pk) at_.script (word sig.length) at_.cap
+        ⟨coins.map Coin.output, i, tx⟩ ver)
     (tap : ∀ key, flags.witness = true ∧ flags.taproot = true → sig = [] → key.length = 32 →
-      pk = Spend.versionOneScript key → r 10 ≠ 0 →
-        TaprootSpend p lib live I respond H a fee (10000 * F + spare) m r f old fs at_.script
+      pk = Spend.versionOneScript key →
+        TaprootGiven p lib live I respond H a fee (10000 * F + spare) m r f old fs at_.script
           at_.cap ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
     (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
@@ -185,15 +193,16 @@ theorem EngineCaller.agrees
       have args := w on
       have present := services.present fun none => by rw [none] at found; cases found
       rcases hashes on ver (.inl ⟨rfl, program, found⟩) with
-        ⟨cached, fetch⟩ | ⟨empty, e, cost, most, method, answer, late⟩
+        ⟨cached, fetch⟩ | ⟨e, cost, most, method, answer, late⟩
       swap
-      · exact .inr (.inr (.inr (.inr (.inr (h.native_late late empty g more args copy long short.1
-          rich ordered selected spent left right found on present)))))
+      · exact .inr (.inr (.inr (.inr (.inr (h.native_late late (fun rule key size is =>
+          (tap key ⟨on, rule⟩ rfl size is).2 late.nil) g more args copy long short.1 rich ordered
+          selected spent left right found on present)))))
       by_cases taproot : flags.taproot = true ∧ ver = 1 ∧ program.length = 32
       · obtain ⟨rule, rfl, size⟩ := taproot
         obtain rfl := versionOne_shape found size
         obtain ⟨vm, pair, main, alt, s, w', ret, run⟩ := h.toEngineBase.taproot_spends ⟨on, rule⟩
-          size present cached.present (tap program ⟨on, rule⟩ rfl size rfl cached.present)
+          size present cached.present ((tap program ⟨on, rule⟩ rfl size rfl).1 cached.present)
           (by omega) args selected spent ordered left right
         exact .inl ⟨_, vm, pair, main, alt, s, _, ret, run⟩
       rw [program_ordinary found, Bool.and_false] at fetch
@@ -221,7 +230,7 @@ theorem EngineCaller.agrees
       obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
       have args := w on
       rcases hashes on ver (.inr ⟨lock, _, program, only, found⟩) with
-        ⟨cached, fetch⟩ | ⟨-, e, cost, most, method, answer, late⟩
+        ⟨cached, fetch⟩ | ⟨e, cost, most, method, answer, late⟩
       swap
       · exact .inr (.inr (.inr (.inr (.inr (h.wrapped_late late g more services args copy long
           short.2 rich ordered selected spent left right only lock found on)))))
@@ -259,11 +268,11 @@ theorem ScriptCaller.agrees
         WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room) ∧
       (flags.witness = true → ∀ ver, Finds sig pk ver →
         Hashing p lib live I respond H a (10000 * F + spare) m r f old fs
-          (flags.p2sh && isPayToScriptHash pk) at_.script (word sig.length) at_.cap flags
-          ⟨coins.map Coin.output, i, tx⟩ pk items ver) ∧
+          (flags.p2sh && isPayToScriptHash pk) at_.script (word sig.length) at_.cap
+          ⟨coins.map Coin.output, i, tx⟩ ver) ∧
       ∀ key, flags.witness = true ∧ flags.taproot = true → sig = [] → key.length = 32 →
-        pk = Spend.versionOneScript key → r 10 ≠ 0 →
-          TaprootSpend p lib live I respond H a fee (10000 * F + spare) m r f old fs at_.script
+        pk = Spend.versionOneScript key →
+          TaprootGiven p lib live I respond H a fee (10000 * F + spare) m r f old fs at_.script
             at_.cap ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)

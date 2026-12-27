@@ -92,12 +92,13 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
   refine h.agrees g more (script_errors l r) (spend_services l r)
     (fun _ => stocked_arguments l r small rfl rfl (UInt64.ofBitVec_toBitVec _))
     (fun _ ver _ => .inl ⟨stocked_hashes r small ver,
-      stocked_fetching l r (by decide) (by decide)⟩) (fun key on nil size eq _ => ?_)
+      stocked_fetching l r (by decide) (by decide)⟩) (fun key on nil size eq => ?_)
     (fun n few => (charged _).trans (by omega))
     (fun more => absurd few' (Nat.not_le.mpr more)) ⟨.few few', .few few'⟩ nested_reserve
     ordered selected spent left right
   subst nil eq
   obtain ⟨rfl, leaf⟩ := fetcher key on size rfl
+  refine ⟨fun _ => ?_, fun nil => absurd nil (show WitnessFixture.cache ledge ≠ 0 by decide)⟩
   have coin' : (⟨coins.map Coin.output, i, tx⟩ : SpendContext).spentOutputs[i]? =
       some coin.output := by simp [spent]
   have worth : (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec =

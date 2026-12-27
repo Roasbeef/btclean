@@ -27,11 +27,12 @@ engine `vm`. -/
 def OpensLate (hash : Bool) (p : Permissions) (lib : Library) (live I : Word → Prop)
     (respond : State → Option State) (H : GoHeap) (a : StackArea) (room : Nat)
     (sp fs vm pair main alt : Word) (r : Nat → Word) (f : Flags) (m : Memory)
-    (script len cap : Word) (g : ProgramWords) (outs : List TxOut) (body : TxBody) : Prop :=
+    (script len cap : Word) (g : ProgramWords) (outs : List TxOut) (most : Nat) (body : TxBody) :
+    Prop :=
   ∃ s w, ViaStacks p live respond sp fs vm pair main alt r f m s ∧ Rest p respond s w ∧
     w.pc = btcdAMD64NewEngineBase + 2063 ∧
-    Served p lib (fun t => ∃ q x, ReturnedLate p H a I room hash vm pair main alt r m script len cap
-      g outs body q x t) w
+    Served p lib (fun t => ∃ q x J, ReturnedLate p H a I J room hash vm pair main alt r m script len
+      cap g outs most body q x t) w
 
 variable {p : Permissions} {lib : Library} {live I : Word → Prop} {respond : State → Option State}
   {H : GoHeap} {a : StackArea} {room : Nat} {m : Memory} {r : Nat → Word} {f : Flags}
@@ -49,7 +50,7 @@ theorem EngineBase.program_late
     (present : r 0 ≠ 0) :
     ∃ vm pair main alt, OpensLate false p lib live I respond H a room old fs vm pair main alt r f m
       at_.script (word ([] : List UInt8).length) at_.cap (nativeWords r ver program.length) outs
-      ctx.tx.body := by
+      most ctx.tx.body := by
   obtain ⟨clean, push, minimal, on, p2sh⟩ := h.bits
   obtain ⟨both, observed, code⟩ := h.witness active
   have apart (vm pair : Word) (t : State) (via : ViaPair p live respond old fs vm pair r f m t) :
@@ -77,7 +78,7 @@ theorem EngineBase.nested_late
     (answers : PushRuntime p live respond old fs r f m (at_.script + 1) redeem.length) :
     ∃ vm pair main alt c, OpensLate true p lib live I respond H a room old fs vm pair main alt r f m
       at_.script (word sig.length) at_.cap (nestedWords at_.script c ver program.length) outs
-      ctx.tx.body := by
+      most ctx.tx.body := by
   obtain ⟨clean, push, minimal, on, p2sh⟩ := h.bits
   obtain ⟨both, observed, code⟩ := h.witness active
   obtain ⟨-, shape, tokens, pushes⟩ := nested_shape found

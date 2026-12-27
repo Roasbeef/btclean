@@ -14,7 +14,8 @@ import BtcLean.Impl.ISA.X86.LoopArrivalGrown
     engine and a nil error. The engine points to new hashes and to a new table
     with all spent outputs.
   * The hashes are valid for the version 0 rules if a spent output is no Taproot
-    output.
+    output. They are valid for the Taproot rules if an input with a regular
+    outpoint spends a Taproot output.
   * The heap and the stack are then ready for Execute.
 -/
 
@@ -40,22 +41,32 @@ variable {p : Permissions} {lib : Library} {live I : Word → Prop} {respond : S
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
 
 /-- NewEngine has returned to its caller with the engine `vm`, and the hashes at `x` are its own.
-The heap and the stack are ready for Execute. -/
-structure ReturnedLate (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Prop)
+The heap and the stack are ready for Execute, whose inputs are in `J`. -/
+structure ReturnedLate (p : Permissions) (H : GoHeap) (a : StackArea) (I J : Word → Prop)
     (room : Nat) (hash : Bool) (vm pair main alt : Word) (r : Nat → Word) (m : Memory)
-    (script len cap : Word) (g : ProgramWords) (outs : List TxOut) (body : TxBody) (q x : Word)
-    (t : State) : Prop where
+    (script len cap : Word) (g : ProgramWords) (outs : List TxOut) (most : Nat) (body : TxBody)
+    (q x : Word) (t : State) : Prop where
   /-- The state for the caller. -/
   rested : Rested hash I vm pair main alt r x m script len cap t (some g) (q, word outs.length)
-  /-- The object with the hashes is one more input of Execute. -/
-  arrival : Arrival p H a (r 14) (fun y => I y ∨ Hits (x, 256) y) vm pair main alt t.mem
+  /-- The heap and the stack. -/
+  arrival : Arrival p H a (r 14) J vm pair main alt t.mem
+  /-- The older inputs are inputs of Execute. -/
+  wide : ∀ y, I y → J y
   /-- The heap that is left. -/
   left : room ≤ H.room t.mem
   /-- The pointer to the hashes is not nil. -/
-  some : x ≠ 0
+  present : x ≠ 0
   /-- The hashes for version 0. -/
   hashes : ∀ out ∈ outs, ¬TapScript out.scriptPubKey.code.val →
-    CachedHashes (Seen p fun y => I y ∨ Hits (x, 256) y) t.mem x body
+    CachedHashes (Seen p J) t.mem x body
+  /-- The hashes for Taproot. -/
+  taproot : ∀ (j : Nat) (input : TxIn) (out : TxOut), body.inputs.val[j]? = some input →
+    outs[j]? = some out → TapScript out.scriptPubKey.code.val → ¬NullPoint input.prevout →
+      ISA.Taproot.Hashed (Seen p J) t.mem x body outs
+  /-- The table of the spent outputs is aligned. -/
+  lined : q.toNat % 8 = 0
+  /-- It holds all outputs. -/
+  rows : SpentTable (Seen p J) t.mem q outs most
 
 /-- From its test for a witness program, NewEngine computes the hashes and returns to its caller. -/
 theorem EngineBase.returns_late
@@ -65,8 +76,8 @@ theorem EngineBase.returns_late
     (path : ViaStacks p live respond old fs vm pair main alt r f m s) (rest : Rest p respond s w)
     (ready : ReadyToLook (helped (some g) (closed hash m vm pair script len cap r main alt) vm)
       p live old fs vm pair m r script len cap main alt w) (program : g.ptr ≠ 0) :
-    Served p lib (fun t => ∃ q x, ReturnedLate p H a I room hash vm pair main alt r m script len cap
-      g outs ctx.tx.body q x t) w := by
+    Served p lib (fun t => ∃ q x J, ReturnedLate p H a I J room hash vm pair main alt r m script len
+      cap g outs most ctx.tx.body q x t) w := by
   obtain ⟨arrival, enough⟩ := L.later _ _ _ _ _ _ path rest
   obtain ⟨⟨pc, top, base, thread, -, low, high, self, items, others, data⟩, tx, -⟩ := ready
   have same := h.same data.kept
@@ -118,7 +129,8 @@ theorem EngineBase.returns_late
     simp (disch := decide) only [helped, Option.elim_some, RV64.BuildWitness.stored,
       Scan.read_eight]
   refine (lateRun (L.supplies.now same) start (by omega) self tx (names ▸ program)
-    (link ▸ h.link.1) (by rw [count]; omega)).mono fun t ⟨q, x, D⟩ => ⟨q, x, ?_⟩
+    (link ▸ h.link.1) (by rw [count]; omega)).mono fun t ⟨q, x, D⟩ =>
+    ⟨q, x, fun y => I y ∨ Loaned p H (old + 8) (a.depth - 136) I w.mem t.mem y, ?_⟩
   rw [body, count] at D
   -- the same changes, seen from the caller
   have total : GoEffect p writerAssert H a.sp [(vm + word 96, 32)]
@@ -136,7 +148,14 @@ theorem EngineBase.returns_late
     omega
   obtain ⟨object, free⟩ := D.own _ (List.mem_singleton_self _)
   have new : New p H x 256 w.mem t.mem := .of_owned object free
-  have after := arrival.grow total (fun y mem => away y (arrival.engine.apart y mem)) new
+  have after := arrival.lend total (fun y mem => away y (arrival.engine.apart y mem))
+    (J := Loaned p H (old + 8) (a.depth - 136) I w.mem t.mem) (fun y mem => mem.1.safe.live)
+    fun y mem => mem.2
+  have lent : ∀ y, p.readable y ∧ Hits (x, 256) y →
+      Seen p (fun y => I y ∨ Loaned p H (old + 8) (a.depth - 136) I w.mem t.mem y) y :=
+    fun y ⟨read, hit⟩ => by
+      obtain ⟨i, lt, rfl⟩ := hit.offset
+      exact ⟨read, .inr ⟨⟨read, object.safe.2 i lt, object.off.2 i lt⟩, .inr (free i lt)⟩⟩
   have pairs (off : Nat) (fits : off + 8 ≤ 48) :
       readLE t.mem (pair + word off) 8 = readLE w.mem (pair + word off) 8 :=
     total.read (arrival.list.safe.field off 8 fits) fun q mem i lt => by
@@ -147,7 +166,10 @@ theorem EngineBase.returns_late
       rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc] at this
   refine ⟨⟨D.run.pc.trans link.symm, ?_, D.run.thread, ⟨D.run.low, D.run.high⟩, D.engine, D.success,
     separate, ⟨data.engine.2.2.1, data.array.2.2.1, items.2.2.1, others.2.2.1⟩, ?_, ?_, ?_,
-    fun y mem => ?_⟩, after, ?_, new.ne_nil (by decide), fun out mem kind => ?_⟩
+    fun y mem => ?_⟩, after, fun _ => .inl, ?_, new.ne_nil (by decide),
+    fun out mem kind => (D.old out mem kind).now lent fun _ _ => rfl,
+    fun j input out at_ one kind real => (D.new j input out at_ one kind real).kept fun y mem =>
+      ⟨lent y mem, rfl⟩, D.lined, D.rows.kept fun y mem => ⟨⟨mem.1.read, .inr mem⟩, rfl⟩⟩
   · rw [D.run.stack, h.top]
     simp only [word]
     bv_omega
@@ -168,6 +190,5 @@ theorem EngineBase.returns_late
   · exact (total.kept y (F.safe y mem) (away y (arrival.engine.apart y mem))).trans (same y mem)
   · have := total.grown.room
     omega
-  · exact (D.old out mem kind).now (fun y seen => ⟨seen.1, .inr seen.2⟩) fun _ _ => rfl
 
 end BtcLean.Impl.ISA.X86.NewEngine

@@ -12270,3 +12270,6 @@ import BtcLean.Impl.ISA.X86.ModelHashB
 import BtcLean.Impl.ISA.X86.ModelTaprootTools
 import BtcLean.Impl.ISA.InterfaceImages
 import BtcLean.Impl.ISA.X86.InterfaceEqual
+import BtcLean.Impl.ISA.X86.EngineLateTaproot
+import BtcLean.Impl.ISA.X86.SignInputs
+import BtcLean.Impl.ISA.X86.TapReturned
