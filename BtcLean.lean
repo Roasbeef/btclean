@@ -993,6 +993,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.BlockCount
 import BtcLean.Impl.ISA.RV64.Chain.Connect.ConnectStart
 import BtcLean.Impl.ISA.RV64.Chain.Connect.ScriptSizes
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RuleFits
+import BtcLean.Impl.ISA.RV64.Chain.Connect.LoopSite
+import BtcLean.Impl.ISA.RV64.Chain.Connect.ConnectLoop
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant
