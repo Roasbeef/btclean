@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.HeapQuiet
 import BtcLean.Impl.ISA.X86.CheckSigBody
 import BtcLean.Impl.ISA.X86.CheckSigCheckerVector
 
@@ -10,7 +11,7 @@ import BtcLean.Impl.ISA.X86.CheckSigCheckerVector
   Checked claims:
   * The digest function receives the script object of the caller and the
     hash type byte.
-  * The verifier receives the key, the digest and the shorter signature.
+  * The verification receives the key, the digest and the shorter signature.
   * The two calls are stated conditions.
 -/
 
@@ -48,20 +49,46 @@ def DigestCall (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : Sta
       HeapWork H S base v.mem (b :: mine) k → Served p lib post v) →
     Served p lib post u
 
-/-- The condition on the verifier call. It may use the stack below the
-frame of the checker. -/
+/-- The checker after the digest call. -/
+structure Digested (H : Heap (Data p)) (S : Word × Nat) (base : Memory) (k : Nat)
+    (fs sp checker a : Word) (mine : List (Word × Nat)) (key digest body : List UInt8) (u : State) :
+    Prop where
+  /-- The digest function has returned. -/
+  pc : u.pc = checkRule + 393
+  /-- The thread base. -/
+  tls : u.fsBase = fs
+  /-- The direction flag is clear. -/
+  direction : u.directionFlag = false
+  /-- Two arguments of the digest function are still on the stack. -/
+  top : u.regs 4 = sp - 16#64
+  /-- RBP is the frame pointer. -/
+  bp : u.regs 5 = sp + 208#64
+  /-- RBX is the checker. -/
+  this : u.regs 3 = checker
+  /-- R12 is the digest. -/
+  digestAt : u.regs 12 = sp + 48#64
+  /-- R13 is the vector. -/
+  vecAt : u.regs 13 = sp + 16#64
+  /-- R15 is the key. -/
+  keyAt : u.regs 15 = sp + 80#64
+  /-- The bytes of the key. -/
+  keyBytes : ShaReply.argument u.mem (sp + 80#64) (word key.length) = key
+  /-- The bytes of the digest. -/
+  dig : ShaReply.argument u.mem (sp + 48#64) 32 = digest
+  /-- The vector with the signature. -/
+  vec : Shortened sp a body u.mem
+  /-- The storage in use. The copy of the signature is a block. -/
+  work : HeapWork H S base u.mem ((a, body.length + 1) :: mine) k
+
+/-- The condition on the verification. It may use the stack below the frame of
+the checker and bytes that no caller relies on. -/
 def VerifyCall (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State → Prop)
-    (S : Word × Nat) (base : Memory) (k : Nat) (fs sp : Word) (mine : List (Word × Nat))
+    (S : Word × Nat) (base : Memory) (k : Nat) (fs sp checker : Word) (mine : List (Word × Nat))
     (key digest body : List UInt8) (ok : Bool) : Prop :=
-  ∀ u m a (q : Nat → Word), Calling sp fs q m coreAMD64PubKeyVerifyBase (checkRule + 432) u →
-    u.directionFlag = false → u.regs 7 = sp + 80#64 → u.regs 6 = sp + 48#64 →
-    u.regs 2 = sp + 16#64 → ShaReply.argument u.mem (sp + 80#64) (word key.length) = key →
-    ShaReply.argument u.mem (sp + 48#64) 32 = digest → Shortened sp a body u.mem →
-    HeapWork H S base u.mem ((a, body.length + 1) :: mine) k →
-    (∀ v, CallSite sp fs q (checkRule + 432) v →
+  ∀ u a, Digested H S base k fs sp checker a mine key digest body u →
+    (∀ v, CallSite sp fs u.regs (checkRule + 432) v →
       (v.regs 0).truncate 8 = (if ok then (1 : BitVec 8) else 0) →
-      H.Keeps [(sp - 61440#64, 61440)] u.mem v.mem →
-      HeapWork H S base v.mem ((a, body.length + 1) :: mine) k → Served p lib post v) →
+      H.Quiet [(sp - 61440#64, 61440)] u.mem v.mem → Served p lib post v) →
     Served p lib post u
 
 /-- The condition of a caller on the return of the checker. -/
@@ -165,7 +192,7 @@ theorem judge (ses : Session p H lib S base fs) (frame : StackFrame S 61440 224 
     (code_ : ∀ m, H.Keeps [checkRange sp] start m → HeapScript m script data cap code)
     (hash : DigestCall p H lib post S base k need fs sp script tx index (checker + 24#64) version
       cache mine data cap code last digest)
-    (verify : VerifyCall p H lib post S base k fs sp mine key digest body ok)
+    (verify : VerifyCall p H lib post S base k fs sp checker mine key digest body ok)
     (next : Judged p H lib post S base start k fs sp back g mine ok) : Served p lib post u := by
   have room := frame.room ses (by decide)
   obtain ⟨pc0, r0, f0, m0, fs0⟩ := u
@@ -201,43 +228,28 @@ theorem judge (ses : Session p H lib S base fs) (frame : StackFrame S 61440 224 
   obtain ⟨h2, vec2⟩ := h1.step (os := [(18446744073709490176#64, 61440), (48#64, 32)]) frame small
     short vec1 (by rw [below_eq] at keep2; exact keep2) work2
     (by simp only [List.forall_mem_cons]; exact ⟨by decide, by decide, by simp⟩)
-  have table2 : readLE u2.mem checker 8 = table := by
-    have := (object.field h2.work 0 8 (by decide))
-    rw [show checker + BitVec.ofNat 64 0 = checker from BitVec.add_zero checker] at this
-    exact this.trans object.method
-  have entry2 := (h2.work.read object.entryOwn object.entryAway.reads).trans object.entry
-  have linked2 := ses.code h2.work
-  obtain ⟨pc2, r2, f2, m2, fs2⟩ := u2
-  obtain ⟨rfl, top2, kept2, tls2, df2⟩ := site2
-  dsimp only at *
-  subst tls2
-  have same (j : Nat) (mem : j ∈ calleeSaved) (no : j ≠ 12) (no2 : j ≠ 13) : r2 j = r0 j := by
-    rw [kept2 j mem, put_apply, ite_eq_right no2, put_apply, ite_eq_right no]
-  obtain ⟨-, u3, path3, call3, e7, e6, e2⟩ := askVerify (f := f2) (fs := fs2) linked2 room top2
-    ((same 3 (by simp [calleeSaved]) (by decide) (by decide)).trans r3)
-    (kept2 12 (by simp [calleeSaved])) (kept2 13 (by simp [calleeSaved]))
-    ((same 15 (by simp [calleeSaved]) (by decide) (by decide)).trans
-      (kept 15 (by simp [calleeSaved]))) table2
-    (by simpa using object.read.field 0 8 (by norm_num)) entry2 object.entryRead
-  have link3 : Changes (spots sp [(18446744073709551608#64, 8)]) m2 u3.mem :=
-    call3.changes .refl ⟨_, List.mem_cons_self, by decide⟩
-  obtain ⟨h3, vec3⟩ := h2.touch frame small short vec2 link3
-    (List.forall_mem_singleton.mpr (by decide))
-  have digest3 := (link3.argument (len := 32)
-    (StackBlock.clearSpot sp 48#64 32 (by decide))).trans digest2
-  refine .code path3 (verify u3 _ _ _ call3 (path3.direction.trans df2) e7 e6 e2 h3.key digest3
-    vec3 h3.work fun u4 site4 bit4 keep4 work4 => ?_)
-  obtain ⟨h4, vec4⟩ := h3.step (os := [(18446744073709490176#64, 61440)]) frame small
-    short vec3 (by rw [below_eq] at keep4; exact keep4) work4
+  have same (j : Nat) (mem : j ∈ calleeSaved) (no : j ≠ 12) (no2 : j ≠ 13) :
+      u2.regs j = r0 j := by
+    rw [site2.kept j mem, put_apply, ite_eq_right no2, put_apply, ite_eq_right no]
+  have bp2 : u2.regs 5 = sp + 208#64 :=
+    (same 5 (by simp [calleeSaved]) (by decide) (by decide)).trans (kept 5 (by simp [calleeSaved]))
+  refine verify u2 a ⟨site2.pc, site2.tls, site2.direction, site2.top, bp2,
+    (same 3 (by simp [calleeSaved]) (by decide) (by decide)).trans r3,
+    site2.kept 12 (by simp [calleeSaved]), site2.kept 13 (by simp [calleeSaved]),
+    (same 15 (by simp [calleeSaved]) (by decide) (by decide)).trans
+      (kept 15 (by simp [calleeSaved])), h2.key, digest2, vec2, h2.work⟩
+    fun u4 site4 bit4 keep4 => ?_
+  have work4 := h2.work.quiet keep4 fun r mem => List.mem_singleton.mp mem ▸
+    (Part.head (by decide : 61440 ≤ 61440 + 224)).trans frame.inside
+  obtain ⟨h4, vec4⟩ := h2.step (os := [(18446744073709490176#64, 61440)]) frame small
+    short vec2 (by have := keep4.keeps; rw [below_eq] at this; exact this) work4
     (List.forall_mem_singleton.mpr (by decide))
   have linked4 := ses.code h4.work
   obtain ⟨pc4, r4, f4, m4, fs4⟩ := u4
   obtain ⟨rfl, top4, kept4, tls4, df4⟩ := site4
   dsimp only at *
   subst tls4
-  have bp4 : r4 5 = sp + 208#64 := (kept4 5 (by simp [calleeSaved])).trans
-    ((same 5 (by simp [calleeSaved]) (by decide) (by decide)).trans
-      (kept 5 (by simp [calleeSaved])))
+  have bp4 : r4 5 = sp + 208#64 := (kept4 5 (by simp [calleeSaved])).trans bp2
   obtain ⟨-, u5, path5, heap5, q5, call5, bp5, keep5, b7, b6, verdict5⟩ := dropCopy (f := f4)
     (fs := fs4) linked4 room top4 bp4 vec4.first vec4.stop vec4.some
   have link5 : Changes (spots sp [(18446744073709551608#64, 24)]) m4 u5.mem :=

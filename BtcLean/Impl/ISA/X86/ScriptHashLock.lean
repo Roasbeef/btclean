@@ -23,14 +23,14 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
-open BtcLean.Script (SpendContext verifyScript)
+open BtcLean.Script (CheckContext verifyScriptBy)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {fs out out' table tx cache obj data ret x : Word} {R : VerifyCall}
   {mine temp : List (Word × Nat)} {k cap cap' need cost : Nat} {rows rows' : List StackRow}
-  {vals : List (Word × Nat × Word)} {u : State} {post : State → Prop} {ctx : SpendContext}
+  {vals : List (Word × Nat × Word)} {u : State} {post : State → Prop} {ctx : CheckContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {code : List UInt8}
 
@@ -68,24 +68,25 @@ theorem mainSlots_eq : cellSlots (mainCells R) = mainSlots := by
 /-- From the second call to the test for a witness program. -/
 theorem runLock (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start fs R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (slots : cellSlots vals = mainSlots) (own : ∀ v ∈ (56#64, 8, R.lock) :: R.cells, v ∈ vals)
     (runs : Runnable (Throws p H lib S base) .base flags ctx cost R.lockCode (stackItems rows))
-    (first : Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
+    (first : Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0 R.sigCode [] =
       .ok (stackItems rows))
     (h : VerifyStage H S base start R mine (k + need + cost) u.mem vals out cap rows out' cap'
       rows' [])
     (site : VerifySite fs R (verifyEntry + 408) u)
     (few : rows.length ≤ 1000)
-    (reached : ∀ v out cap rows1, Script.eval flags .base (ctx.signatureChecker none none) 0
+    (reached : ∀ v out cap rows1, Script.eval flags .base
+      (ctx.spendChecker.signatureChecker none none) 0
         R.lockCode (stackItems rows) = .ok (stackItems rows1) →
       topTrue (stackItems rows1) = true →
       VerifyStage H S base start R mine (k + need) v.mem vals out cap rows1 out' cap' rows' [] →
       RunSite fs R (verifyEntry + 950) v → v.regs 13 = out →
       v.regs 3 = out + word (24 * rows1.length) → Served p lib post v)
     (next : ∀ v, VerifyDone p H S base start fs R mine k
-        (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
-        (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
+        (spendValue (verifyScriptBy flags ctx R.sigCode R.lockCode R.items))
+        (spendStatus (verifyScriptBy flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   have room := fixed.frame.room fixed.ses (by decide)
   have exits : ∀ v ∈ R.exits, v ∈ vals := fun v mem => own v (by simp [VerifyCall.cells, mem])
@@ -114,7 +115,8 @@ theorem runLock (services : Services p H lib S base encode pair)
   subst pcV tlsV
   obtain ⟨b0, b1, -⟩ := h2.stackBounds
   have linked := fixed.linked.work fixed.ses h2.work
-  generalize second : Script.eval flags .base (ctx.signatureChecker Option.none Option.none) 0
+  generalize second : Script.eval flags .base (ctx.spendChecker.signatureChecker Option.none
+    Option.none) 0
     R.lockCode (stackItems rows) = result at *
   cases result with
   | error e =>

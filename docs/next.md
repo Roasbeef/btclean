@@ -51,12 +51,23 @@ Further limits on Core:
 * The caller passes the BIP143 hashes if a version 0 program runs, and the
   BIP341 hashes for a Taproot output. Both are needed only if the witness of the
   input is not empty. Core prepares them in these cases.
-* The checker is `TransactionSignatureChecker`. Block validation in bitcoind
-  uses the subclass with a signature cache, which is not covered.
+* The checker is `TransactionSignatureChecker` or its subclass with a signature
+  cache, which bitcoind uses to validate blocks. The proofs run the code of the
+  subclass and of the hash that names an entry. The table lookup
+  `SignatureCache::Get` is a contract: it finds exactly the entries that the
+  cache holds. The checker adds no new entries, as when bitcoind connects a
+  block. The run that also stores entries is not covered.
 * The local static variables of EvalScript and VerifyScript are initialised.
 * The allocator, the C++ exception runtime, the hash functions and secp256k1
   are contracts. The allocator can serve about 403 requests for each byte of
   the scripts and of the longest witness item, and more for a large witness.
+
+**A signature cache in Core does not change the verdict.** `agree_every` gives
+the verdict for the entries that the cache holds, whatever they are.
+`agree_every_honest` ([RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendHonest.lean),
+[x86-64](../BtcLean/Impl/ISA/X86/EverySpendHonest.lean)) concludes that the
+verdict is the one of `scriptCheck` if every entry comes from a valid signature,
+unless two inputs of the SHA-256 hash that names the entries collide.
 
 **One concrete state meets all premises for btcd.** This rules out a
 contradiction between them. For RV64 see
@@ -71,6 +82,8 @@ For Core's `agree_every` see `exists_every` on
 [RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendLoaded.lean) and on
 [x86-64](../BtcLean/Impl/ISA/X86/EverySpendLoaded.lean). Both cover every spend
 with at most 2,304 witness items of at most 32,736 bytes each.
+`exists_every_cached` in the same files does this for a checker with any
+signature cache.
 
 **One theorem joins all four binaries.**
 [`agree_every_four`](../BtcLean/Impl/ISA/Spend/EveryFour.lean) takes one spend
@@ -90,7 +103,7 @@ merged only because a push to their base branch contained their commits.
 
 1. One theorem on btcd RV64 for callers with and without cached hashes, as on
    x86-64.
-2. The signature caches of btcd and Core.
+2. The signature cache of btcd, and the code of `SignatureCache::Get` in Core.
 
 ## ISA proofs up to December 24, 2026 (UTC)
 

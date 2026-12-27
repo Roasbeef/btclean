@@ -354,6 +354,19 @@ var coreTaprootSymbols = []image{
 	{"secp256k1_xonly_pubkey_tweak_add_check", "SecpXOnlyTweakCheck"},
 }
 
+// Block validation gives EvalScript a checker with a cache of the signatures
+// which were already checked. Its two verification methods derive an entry from
+// a salted SHA-256 state, look it up and call the plain method when it is new.
+var coreCacheSymbols = []image{
+	{cachingChecker + "20VerifyECDSASignatureERKSt6vectorIhSaIhEERK7CPubKeyRK7uint256", "CachingVerifyECDSASignature"},
+	{cachingChecker + "22VerifySchnorrSignatureE4SpanIKhERK11XOnlyPubKeyRK7uint256", "CachingVerifySchnorrSignature"},
+	{"_ZNK14SignatureCache17ComputeEntryECDSAER7uint256RKS0_RKSt6vectorIhSaIhEERK7CPubKey", "ComputeEntryECDSA"},
+	{"_ZNK14SignatureCache19ComputeEntrySchnorrER7uint256RKS0_4SpanIKhERK11XOnlyPubKey", "ComputeEntrySchnorr"},
+	{"_ZN14SignatureCache3GetERK7uint256b", "SignatureCacheGet"},
+	{"_ZN14SignatureCache3SetERK7uint256", "SignatureCacheSet"},
+	{cachingCheckerVTable, "CachingCheckerVTable"},
+}
+
 // Each tagged hash starts from a copy of a HashWriter in BSS. A static
 // constructor fills it with the state after the two tag digests.
 var coreHashers = []image{
@@ -874,7 +887,7 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 			return nil, fmt.Errorf("%s: expected %d bytes", s.Name, want)
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
-	case transactionCheckerVTable:
+	case transactionCheckerVTable, cachingCheckerVTable:
 		if s.Size != 80 {
 			return nil, fmt.Errorf("%s: expected ten vtable words", s.Name)
 		}
@@ -967,7 +980,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, sigAdd, coreTaproot, coreScript, coreOpcode, opcodes, handler, coreWitness, coreSha1, coreTimelock, coreTapscript, conditional, writers, tags, growth, amounts, hashes, interfaces, finals, sigCache *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, sigAdd, coreTaproot, coreScript, coreOpcode, opcodes, handler, coreWitness, coreSha1, coreTimelock, coreTapscript, conditional, writers, tags, growth, amounts, hashes, interfaces, finals, sigCache, coreCache *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -1468,6 +1481,10 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 			dst, suffix = coreTaproot, name
 			break
 		}
+		if name, ok := lookup(coreCacheSymbols, symbol); ok {
+			dst, suffix = coreCache, name
+			break
+		}
 		if name, ok := lookup(coreHashers, symbol); ok {
 			fmt.Fprintf(coreTaproot, "\n/-- Linked address of the %d-byte %s in BSS. -/\n", s.Size, symbol)
 			fmt.Fprintf(coreTaproot, "def %s%s : BitVec 64 := %#x\n", t.name, name, s.Value)
@@ -1614,7 +1631,7 @@ func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string)
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, sigAdd, coreTaproot, coreScript, coreOpcode, opcodes, handler, coreWitness, coreSha1, coreTimelock, coreTapscript, conditional, writers, tags, growth, amounts, hashes, interfaces, finals, sigCache *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, sigAdd, coreTaproot, coreScript, coreOpcode, opcodes, handler, coreWitness, coreSha1, coreTimelock, coreTapscript, conditional, writers, tags, growth, amounts, hashes, interfaces, finals, sigCache, coreCache *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -1629,7 +1646,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		if t.machine == elf.EM_X86_64 {
 			names = append(names, verify+".cold", eval+".cold")
 		}
-		for _, table := range [][]image{coreTaprootSymbols, coreHashers} {
+		for _, table := range [][]image{coreTaprootSymbols, coreHashers, coreCacheSymbols} {
 			for _, entry := range table {
 				names = append(names, entry.symbol)
 			}
@@ -1775,8 +1792,12 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			log.Fatalf("%s: unexpected concrete error type in txscript.Error table", path)
 		}
 		if name == transactionCheckerVTable {
-			t.checkerRelocations(relocs, coreSignature, s, t.symbol(table, checkECDSASignature),
-				t.symbol(table, coreVerifyECDSASignature))
+			t.checkerRelocations(relocs, coreSignature, "TransactionChecker", s,
+				t.symbol(table, checkECDSASignature), t.symbol(table, coreVerifyECDSASignature))
+		}
+		if name == cachingCheckerVTable {
+			t.checkerRelocations(relocs, coreCache, "CachingChecker", s,
+				t.symbol(table, checkECDSASignature), t.symbol(table, coreCacheSymbols[0].symbol))
 		}
 		if name == coreSecpContext {
 			illegal := t.symbol(table, "secp256k1_default_illegal_callback_fn")
@@ -1806,7 +1827,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, sigAdd, coreTaproot, coreScript, coreOpcode, opcodes, handler, coreWitness, coreSha1, coreTimelock, coreTapscript, conditional, writers, tags, growth, amounts, hashes, interfaces, finals, sigCache, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, sigAdd, coreTaproot, coreScript, coreOpcode, opcodes, handler, coreWitness, coreSha1, coreTimelock, coreTapscript, conditional, writers, tags, growth, amounts, hashes, interfaces, finals, sigCache, coreCache, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -1819,7 +1840,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, sigAdd, coreTaproot, coreScript, coreOpcode, opcodes, handler, coreWitness, coreSha1, coreTimelock, coreTapscript, conditional, writers, tags, growth, amounts, hashes, interfaces, finals, sigCache bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, sigAdd, coreTaproot, coreScript, coreOpcode, opcodes, handler, coreWitness, coreSha1, coreTimelock, coreTapscript, conditional, writers, tags, growth, amounts, hashes, interfaces, finals, sigCache, coreCache bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -2246,6 +2267,16 @@ namespace BtcLean.Impl.ISA.EvalImages
 
 namespace BtcLean.Impl.ISA.EvalImages
 `)
+	coreCache.WriteString(`/-!
+  # Core's transaction checker with a signature cache
+
+  CScriptCheck, which checks one input of a block, gives VerifyScript a
+  CachingTransactionSignatureChecker. This class overrides the two methods
+  which verify a signature.
+-/
+
+namespace BtcLean.Impl.ISA.EvalImages
+`)
 	coreTimelock.WriteString(`/-!
   # The timelock checks of Core's transaction checker
 
@@ -2277,7 +2308,7 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &segwit, &taproot, &saved, &multisig, &program, &sigAdd, &coreTaproot, &coreScript, &coreOpcode, &opcodes, &handler, &coreWitness, &coreSha1, &coreTimelock, &coreTapscript, &conditional, &writers, &tags, &growth, &amounts, &hashes, &interfaces, &finals, &sigCache)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &segwit, &taproot, &saved, &multisig, &program, &sigAdd, &coreTaproot, &coreScript, &coreOpcode, &opcodes, &handler, &coreWitness, &coreSha1, &coreTimelock, &coreTapscript, &conditional, &writers, &tags, &growth, &amounts, &hashes, &interfaces, &finals, &sigCache, &coreCache)
 	}
 	if err := checkWrittenImages(flag.Arg(0)); err != nil {
 		log.Fatal(err)
@@ -2314,6 +2345,7 @@ set_option maxRecDepth 65536
 	hash.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreSha1.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreTapscript.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
+	coreCache.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreTimelock.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreStack.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreCompact.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
@@ -2337,6 +2369,7 @@ set_option maxRecDepth 65536
 		"../../BtcLean/Impl/ISA/CoreSha1Images.lean":         coreSha1.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreTimelockImages.lean":     coreTimelock.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreTapscriptImages.lean":    coreTapscript.Bytes(),
+		"../../BtcLean/Impl/ISA/SignatureCacheImages.lean":   coreCache.Bytes(),
 		"../../BtcLean/Impl/ISA/EvalImages.lean":             interpreter.Bytes(),
 		"../../BtcLean/Impl/ISA/PushOnlyImages.lean":         pushOnly.Bytes(),
 		"../../BtcLean/Impl/ISA/WitnessImages.lean":          witness.Bytes(),

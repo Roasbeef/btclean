@@ -46,7 +46,7 @@ def simpleEffect (check : List UInt8 → List UInt8 → Except ScriptError Bool)
 /-- The number of nonpush opcodes after a simple opcode. -/
 def nextCount (op : UInt8) (count : Nat) : Nat := if op.toNat ≤ 0x4e then count else count + 1
 
-variable {c : Context} {ctx : SpendContext} {t : Token} {n count position : Nat} {weight : Int}
+variable {c : Context} {sc : SpendChecker} {t : Token} {n count position : Nat} {weight : Int}
   {stack : List (List UInt8)}
 
 /-- Without a code separator the script code is the whole script. -/
@@ -56,11 +56,11 @@ theorem scriptCode_simple : scriptCode c (simpleState stack count position weigh
 theorem step_simple (simple : SimpleOpcode t.opcode) (few : stack.length < 1000)
     (counted : count ≤ 201)
     (old : c.sigVersion.isPreTapscript = true)
-    (checker : c.checker = ctx.signatureChecker none none) :
+    (checker : c.checker = sc.signatureChecker none none) :
     step c t n (simpleState stack count position weight) =
       if 520 < t.data.length then .error .pushSize
       else if 201 < nextCount t.opcode count then .error .opCount
-      else (simpleEffect (checkSigAnswer c.flags ctx c.sigVersion c.script) t.opcode t.data
+      else (simpleEffect (checkSigAnswerBy c.flags sc c.sigVersion c.script) t.opcode t.data
         stack).map fun rows =>
           simpleState rows (nextCount t.opcode count) (position + 1) weight := by
   by_cases long : 520 < t.data.length
@@ -113,10 +113,10 @@ theorem step_simple (simple : SimpleOpcode t.opcode) (few : stack.length < 1000)
     match stack with
     | [] | [_] => rfl
     | key :: signature :: rest =>
-      rw [checkSig_answer c _ checker ecdsa rfl, scriptCode_simple]
+      rw [checkSig_answerBy c _ checker ecdsa rfl, scriptCode_simple]
       change _ = Except.map _
-        ((checkSigAnswer c.flags ctx c.sigVersion c.script signature key).map _)
-      cases checkSigAnswer c.flags ctx c.sigVersion c.script signature key with
+        ((checkSigAnswerBy c.flags sc c.sigVersion c.script signature key).map _)
+      cases checkSigAnswerBy c.flags sc c.sigVersion c.script signature key with
       | error e => rfl
       | ok bit => exact sized (by simp only [List.length_cons] at few ⊢; omega)
 
@@ -164,19 +164,19 @@ theorem run_simple {op : UInt8} {tail after : List UInt8}
     (read : Token.read op tail = some (t, after)) (simple : SimpleOpcode op)
     (few : stack.length < 1000) (counted : count ≤ 201)
     (old : c.sigVersion.isPreTapscript = true)
-    (checker : c.checker = ctx.signatureChecker none none) :
+    (checker : c.checker = sc.signatureChecker none none) :
     run c (op :: tail) (simpleState stack count position weight) =
       if 520 < t.data.length then .error .pushSize
       else if 201 < nextCount op count then .error .opCount
-      else (simpleEffect (checkSigAnswer c.flags ctx c.sigVersion c.script) op t.data stack).bind
+      else (simpleEffect (checkSigAnswerBy c.flags sc c.sigVersion c.script) op t.data stack).bind
         fun rows => run c after
           (simpleState rows (nextCount op count) (position + 1) weight) := by
   have same : t.opcode = op := (Token.read_consumes read).1
-  rw [run_cons_of_read _ read, step_simple (ctx := ctx) (same.symm ▸ simple) few counted old
+  rw [run_cons_of_read _ read, step_simple (sc := sc) (same.symm ▸ simple) few counted old
     checker, same]
   split_ifs
   · rfl
   · rfl
-  · cases simpleEffect (checkSigAnswer c.flags ctx c.sigVersion c.script) op t.data stack <;> rfl
+  · cases simpleEffect (checkSigAnswerBy c.flags sc c.sigVersion c.script) op t.data stack <;> rfl
 
 end BtcLean.Impl.ISA.Spend

@@ -29,7 +29,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (Budgeted SimpleOpcode SimpleScript)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (Opcode ScriptError SigVersion SpendContext)
+open BtcLean.Script (Opcode ScriptError SigVersion CheckContext)
 open BtcLean.Secp256k1 (Point)
 
 set_option maxRecDepth 65536
@@ -118,11 +118,11 @@ theorem equalVerifyRuns : StackRuns 1 0x88 := by
       exact done
 
 /-- Only a bad DER signature stops a signature check. -/
-theorem check_error {flags : Script.Flags} {ctx : SpendContext} {version : SigVersion}
+theorem check_error {flags : Script.Flags} {ctx : CheckContext} {version : SigVersion}
     {code signature key : List UInt8} {e : ScriptError}
-    (failed : Spend.checkSigAnswer flags ctx version code signature key = .error e) :
+    (failed : Spend.checkSigAnswerBy flags ctx version code signature key = .error e) :
     e = .sigDer := by
-  unfold Spend.checkSigAnswer Script.Interpreter.checkSignatureEncoding at failed
+  unfold Spend.checkSigAnswerBy Script.Interpreter.checkSignatureEncoding at failed
   split at failed
   · cases failed
     rfl
@@ -152,10 +152,10 @@ theorem checkSigRuns : EcdsaStackRuns 22 0xac := by
     have code : Script.Interpreter.scriptCode c s = E.scriptCode := by
       rw [EvalCall.scriptCode, around.code, at_.separator]
       rfl
-    rw [Spend.checkSig_answer c s (around.checker before) ecdsa stack.symm, code] at done
+    rw [Spend.checkSig_answerBy c s (around.checker before) ecdsa stack.symm, code] at done
     refine checkOpcode around.services.sha around.services.secp around.services.faithful
       around.services.answers around.fixed (around.spend before) at_.within h site at_.opcode ?_
-    cases answer : Spend.checkSigAnswer c.flags ctx c.sigVersion E.scriptCode second.bytes
+    cases answer : Spend.checkSigAnswerBy c.flags ctx c.sigVersion E.scriptCode second.bytes
         row.bytes with
     | ok bit =>
       rw [answer] at done
@@ -182,19 +182,20 @@ theorem simpleRuns (simple : SimpleOpcode op) : EcdsaRuns 22 op := by
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base : Memory} {fs exec out table tx cache : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k cap tokens : Nat} {rows : List StackRow} {u : State}
-  {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
+  {post : State → Prop} {ctx : CheckContext} {flags : Script.Flags} {version : SigVersion}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {weight : Int}
 
 /-- EvalScript has the result of the reference interpreter on every script of
 these opcodes. -/
 theorem evalSimple (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem fs E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base fs E exec out cap rows mine
       (k + (23 * tokens + wide rows.length)) u)
     (simple : SimpleScript tokens E.code) (few : rows.length ≤ 4000000)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine k
-      (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
+      (Script.eval flags version (ctx.spendChecker.signatureChecker none none) weight E.code
+        (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=
   evalScript (fun _ => simpleRuns) services caller spend entry simple.budgeted few
     (Spend.eval_ne_invalidNumber (by rcases spend.ecdsa with eq | eq <;> rw [eq] <;> rfl)
