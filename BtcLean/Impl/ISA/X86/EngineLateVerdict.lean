@@ -66,9 +66,9 @@ theorem OpensLate.judged
 theorem Supplies.cached {ctx : SpendContext}
     (g : Supplies p lib H a fee I m ctx.tx.body base F need) (flags : Script.Flags) (heap : Memory)
     (room : base ≤ H.room heap) : writerAssert.Cached p H heap :=
-  (g.price ⟨p, H, ⟨flags, .base, ctx.signatureChecker none none, []⟩, ⟨0, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩,
-    fun _ _ => False, fun _ _ _ _ no _ => no, base, need⟩ rfl rfl (fun _ _ no => no.elim)
-    (Nat.zero_le _) le_rfl le_rfl).cached heap room
+  (g.price ⟨p, H, ⟨flags, .base, ctx.signatureChecker none none, []⟩,
+    ⟨0, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩, fun _ _ => False, fun _ _ _ _ no _ => no, base, need⟩ rfl rfl
+    (fun _ _ no => no.elim) (Nat.zero_le _) le_rfl le_rfl).cached heap room
 
 /-- A version 0 program is no Taproot output. -/
 private theorem no_tap (found : witnessProgram? pk = some (0, program)) : ¬TapScript pk := by

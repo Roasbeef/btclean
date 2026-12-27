@@ -129,8 +129,8 @@ theorem EngineBase.native_runs
     found ret arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
     g.deep
     (by have := h.short.2; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ rfl rfl
-      rfl fun _ => hashes)
+    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ rfl
+      rfl rfl fun _ => hashes)
     (steady := fun _ _ _ _ h same => h.thin same)
   refine (execute_native_accepts (base := base) (F := F) (need := need) (c := c)
     (S := given [] pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)

@@ -71,8 +71,8 @@ theorem EngineBase.nested_runs
         heap 1) only found ret arrival wide
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
     (by have := h.short.1; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ rfl rfl
-      rfl fun _ => hashes)
+    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ rfl
+      rfl rfl fun _ => hashes)
     (steady := fun _ _ _ _ h same => h.thin same)
   refine (execute_nested_accepts (base := base) (F := F) (need := need) (c := c)
     (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)

@@ -92,8 +92,8 @@ theorem EngineBase.later_runs
     found ret arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
     g.deep
     (by have := h.short.2; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ rfl rfl
-      rfl False.elim)
+    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ rfl
+      rfl rfl False.elim)
     (steady := fun _ _ _ _ h same => h.thin same)
   have starts : Unstarted flags ver program false := ⟨later, fun one size _ =>
     Bool.eq_false_iff.mpr fun on => other ⟨on, one, size⟩⟩
@@ -137,8 +137,8 @@ theorem EngineBase.later_nested_runs
         heap 1 False) only found ret arrival wide
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
     (by have := h.short.1; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ rfl rfl
-      rfl False.elim)
+    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ rfl
+      rfl rfl False.elim)
     (steady := fun _ _ _ _ h same => h.thin same)
   obtain ⟨input, full⟩ := h.later_at (ra := ra) w ret arrival wide text read some'
   refine (execute_later_nested_accepts (base := base) (F := F) (need := need) (c := c)
