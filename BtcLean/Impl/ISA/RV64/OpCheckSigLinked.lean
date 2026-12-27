@@ -54,7 +54,7 @@ theorem checkSig_linked (plain : c.witness = false) (entry : Entry a.sp c sig.le
       (checkSigAnswer flags ctx .base (script.drop c.cur.sep) sig key)
       (checkCost H S V E a c (script.drop c.cur.sep) sig s.mem) s.mem) s :=
   checkSig_run plain entry env slots frame code tx index valid room calls.moves calls.slices
-    calls.hash (Clone.copies calls.tables) (calls.hashes covers) calls.verifies calls.parses
+    calls.hash (Clone.copies calls.tables) (calls.hashes covers) calls.checks calls.parses
     calls.boxes calls.target calls.classifies
 
 end BtcLean.Impl.ISA.RV64.OpCheckSig

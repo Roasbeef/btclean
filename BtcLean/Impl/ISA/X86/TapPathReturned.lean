@@ -33,6 +33,7 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {wcap : Nat} {key : List UInt8} {i count : Nat}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
   {flags : Script.Flags} {ctx : SpendContext} {s : State} {K : Word → Prop}
+  {sc : Word}
 
 /-- The state after a return with a lookup. The table is a new object, and the entry of the
 signed input holds the answer of the fetcher. -/
@@ -47,7 +48,7 @@ theorem fetched_done {script cap : Word} {g : ProgramWords}
 /-- NewEngine returns an engine that holds the program and the spent output. -/
 theorem TapCaller.returns
     (h : TapCaller p live I respond H a room m r f old fs ra n rows row itab obj method out wit
-      items wcap key at_ flags ctx) :
+      items wcap key at_ flags ctx sc) :
     ∃ vm pair main alt q s, ReturnedFetched p live respond old fs vm pair main alt r f m at_.script
       at_.cap (nativeWords r 1 key.length) n row obj method out q s := by
   obtain ⟨clean, push, minimal, on, p2sh⟩ := h.bits
@@ -74,11 +75,11 @@ theorem cell_eq (index : r 6 = word i) : cell r q = q + word (8 * i) := by
 input. -/
 theorem TapCaller.returned
     (h : TapCaller p live I respond H a room m r f old fs ra n rows row itab obj method out wit
-      items wcap key at_ flags ctx)
+      items wcap key at_ flags ctx sc)
     (ret : ReturnedFetched p live respond old fs vm pair main alt r f m at_.script at_.cap
       (nativeWords r 1 key.length) n row obj method out q s) :
     TapReturned p live I (withCell r q I) respond H a room m r f old fs ra wit items wcap key at_
-      flags ctx vm pair main alt (r 10) (q, n) s where
+      flags ctx vm pair main alt (r 10) (q, n) s sc where
   toEngineBase := h.toEngineBase
   active := h.active
   program := h.program
@@ -94,8 +95,8 @@ theorem TapCaller.returned
 /-- Every returned engine holds the spend. -/
 theorem TapReturned.opened {J : Word → Prop} {x : Word} {o : Word × Word}
     (h : TapReturned p live I J respond H a room m r f old fs ra wit items wcap key at_ flags ctx vm
-      pair main alt x o s) (cover : Covers vm pair I K) :
-    TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap K s.mem := by
+      pair main alt x o s sc) (cover : Covers vm pair I K) :
+    TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap K s.mem sc := by
   have ret := h.rested
   obtain ⟨⟨text, read⟩, some'⟩ := h.native_text (witnessProgram_versionOne h.program)
   refine ⟨h.spending_in ret h.arrival cover,

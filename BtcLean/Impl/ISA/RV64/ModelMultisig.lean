@@ -105,7 +105,8 @@ private theorem transaction (laid : Laid c cur) :
   exact given_high (by decide) (by decide) (by decide) (by decide)
 
 /-- The engine of the example meets the assumptions of the opcode. -/
-theorem desk_env (laid : Laid c cur) (text : cur.text = 0x40020000) (kind : c.witness = false) :
+theorem desk_env (laid : Laid c cur) (three : c.rows = 1003) (text : cur.text = 0x40020000)
+    (kind : c.witness = false) :
     Env access (hashes unlocking script .none) silent Given c cur 0 flags script
       (called unlocking script c cur flags) := by
   have word_at {k : Nat} (few : k < 61) := engine_word
@@ -159,9 +160,11 @@ theorem desk_env (laid : Laid c cur) (text : cur.text = 0x40020000) (kind : c.wi
       unfold ISA.Multisig.Mode
       rw [kind]
       exact word_at (k := 49) (by decide)
-    cache := word_at (k := 11) (by decide)
+    cache := .none silent.bare <| word_at (k := 11) (by decide)
     index := word_at (k := 9) (by decide)
-    header := ⟨word_at (k := 36) (by decide), word_at (k := 38) (by decide)⟩
+    header := ⟨word_at (k := 36) (by decide), by
+      rw [three]
+      exact word_at (k := 38) (by decide)⟩
     scripts := ⟨word_at (k := 16) (by decide), word_at (k := 17) (by decide)⟩
     place := ⟨word_at (k := 19) (by decide), word_at (k := 21) (by decide)⟩
     record := by
@@ -372,12 +375,13 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
     small := by omega
     counts := counts'
     ops := by rw [few]; exact budget
-    height := laid.height }
+    height := ⟨laid.height.trans (show 1000 ≤ 1003 by decide), show 1003 ≤ 1003 ∧ 1003 < 2 ^ 31
+    by decide⟩ }
   have services := services (unlocking := unlocking) (locking := script) (wit := .none)
   rw [responds] at services
   have out := Multisig.checkMultiSig_run (ctx := ctx) (index := 0)
     (s := ⟨btcdRV64OpCheckMultiSigBase, callRegs back, start⟩) paused
-    (desk_env one two (flags := flags) laid rfl rfl) frame rfl rfl rfl rfl rfl
+    (desk_env one two (flags := flags) laid rfl rfl rfl) frame rfl rfl rfl rfl rfl
     (by rw [few]; exact count) (by rw [many]; exact needed)
     ⟨body.trans own.2.2.2.symm, first, by
       have eq := congrArg (fun b => b.inputs.val.length) own.2.2.2

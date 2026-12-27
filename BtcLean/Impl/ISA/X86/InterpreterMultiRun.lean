@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.Spend (afterKeys afterSigs)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (Context ExecState Opcode SpendContext)
+open BtcLean.Script (Context ExecState Opcode CheckContext)
 open BtcLean.Script.Interpreter (encodeBool)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
@@ -35,7 +35,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs old out table tx cache : Word} {E : EvalCall}
   {mine temp : List (Word × Nat)} {k n keys sigs room outCap : Nat} {last : List UInt8}
   {rows : List StackRow} {q : Nat → Word} {u t : State} {post : State → Prop} {v : Int}
-  {ctx : SpendContext} {c : Context} {s : ExecState} {verify : Bool}
+  {ctx : CheckContext} {c : Context} {s : ExecState} {verify : Bool}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- The rule of the reference after the counts is the one of the handler. -/

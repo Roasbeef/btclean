@@ -20,6 +20,7 @@ open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize
+open BtcLean.Impl.ISA.Wire (Integer Port)
 
 set_option maxRecDepth 32768
 
@@ -109,8 +110,9 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {w : Port} {n : Integer}
   {depth : Nat} {I : Word → Prop} {start : Memory} {msg : List UInt8} {s : State}
 
 /-- Every run of the method for one of the integers stores its bytes and returns. -/
-theorem put_run (enter : GoEnter p H depth 24 n.put.1 n.put.2 I start s) (user : Canonical p)
-    (code : Linked p I start n.put) (deep : 8 ≤ depth)
+theorem put_run (enter : GoEnter p H depth 24 (Integer.put n).1 (Integer.put n).2 I start s)
+    (user : Canonical p)
+    (code : Linked p I start (Integer.put n)) (deep : 8 ≤ depth)
     (desk : Desk p H ⟨s.regs 4, depth, 24⟩ I w msg s.mem) (own : (b, n.width) ∈ w.owns)
     (receiver : s.regs 0 ≠ 0) (r3 : s.regs 3 = b) (r1 : s.regs 1 = word n.width)
     (value : (s.regs 6).setWidth (8 * n.width) = v.setWidth (8 * n.width)) :
@@ -126,7 +128,7 @@ theorem put_run (enter : GoEnter p H depth 24 n.put.1 n.put.2 I start s) (user :
     · exact Put.store bench code user enter.canonical run own receiver r3 r1 value
     · exact Put.store bench code user enter.canonical run own receiver r3 r1 value
     exact Put.store64 bench code user enter.canonical run own receiver r3 r1
-      (by simpa [Integer.width] using value)
+      (by simpa [Wire.Integer.width] using value)
   exact Served.block block fun t ⟨run, stored, h⟩ =>
     .done ⟨(close h run).1, stored, (close h run).2⟩
 

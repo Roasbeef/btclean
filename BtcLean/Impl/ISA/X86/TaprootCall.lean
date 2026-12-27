@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.SchnorrAsk
 import BtcLean.Impl.ISA.X86.SchnorrCheck
+import BtcLean.Impl.ISA.X86.SigCacheTapCache
 import BtcLean.Impl.ISA.X86.TaprootHash
 import BtcLean.Impl.ISA.X86.TaprootVerifyEntry
 
@@ -14,7 +15,9 @@ import BtcLean.Impl.ISA.X86.TaprootVerifyEntry
   Checked claims:
   * A closure that holds an annex serves the signature hash.
   * The call of the signature hash returns the hash of the reference.
-  * The call of checkSignature returns the BIP340 verdict.
+  * The call of checkSignature returns the BIP340 verdict, for any contract of
+    checkSignature with the signature caches that it allows, and so with no
+    cache.
   * The calls keep the known words of the frame outside the argument slots.
 -/
 
@@ -149,17 +152,27 @@ theorem ReadyIn.hashed (tools : Tools p lib H (depth - 192) I start e fee most)
     exact ⟨d, t0, t3, t1, t7, t6, mine.higher (k := 8) frame (by dsimp only; omega), free, bytes⟩
   exact id
 
-/-- A routine calls checkSignature with a record at offset `off` of its
-frame. -/
-theorem ReadyIn.checked (tools : VerifierTools p lib H low I start e fee most)
+/-- A routine calls checkSignature with a record at offset `off` of its frame
+and a signature cache that `C` allows, for a contract of checkSignature with
+the caches that `C` allows. With a cache memmove is linked, the record holds
+the signature for the cache, whose first 64 bytes are the signature, and the
+key has 32 bytes. -/
+theorem ReadyIn.checkedBy {C : (Word → Prop) → Memory → Word → Prop} {base : Nat}
+    (tools : VerifierTools p lib H low I start e fee most)
+    {sc : Word} (checks : SigCache.TapChecks p lib H base most fee C)
     (h : ReadyIn top area p H sp g depth I start first
       (Calls btcdAMD64CheckSignatureBase b sp g) l cost s)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
-    (cache : s.regs 0 = 0) (at_ : s.regs 3 = sp + word off)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc)
+    (cache : C (Among I [(sp + word off, 104), (d, 32)]) s.mem (s.regs 0))
+    (move : s.regs 0 ≠ 0 → Linked p I start (btcdAMD64MemmoveBase, btcdAMD64Memmove))
+    (whole : s.regs 0 ≠ 0 → ∃ whole, SliceAt
+      (fun x => p.readable x ∧ Among I [(sp + word off, 104), (d, 32)] x) s.mem
+      (sp + word off + 56) whole ∧ key.length = 32 ∧ whole.take 64 = sig)
+    (at_ : s.regs 3 = sp + word off)
     (holds : ∀ f ∈ checkFields off start c d, f ∈ l)
     (own : GoOwned p H ⟨sp, depth, top⟩ I d 32 s.mem)
     (bytes : ShaReply.argument s.mem d 32 = hash) (size : hash.length = 32)
-    (deep : e + 128 ≤ depth) (line : off % 8 = 0) (fits : off + 104 ≤ top)
+    (deep : base ≤ depth) (line : off % 8 = 0) (fits : off + 104 ≤ top)
     (short : key.length ≤ most ∧ sig.length ≤ most) (room : cost + fee ≤ H.room first) :
     Served p lib (fun t => ReadyIn top area p H sp g depth I start first (Runs b sp g) l
         (cost + fee) t ∧
@@ -180,14 +193,63 @@ theorem ReadyIn.checked (tools : VerifierTools p lib H low I start e fee most)
   have keyPtr : readLE s.mem (sp + word off + 8) 8 = readLE start c 8 := by
     rw [BitVec.add_assoc, show word off + 8 = word (off + 8) from (BitVec.ofNat_add _ _).symm]
     exact h.locals.holds (off + 8, 8, _) (holds _ (.tail _ (.head _)))
-  refine .bind (checkRun (D := depth) tools.hash.user (wide (tools.texts _ (by simp)))
-    (wide (tools.texts _ (by simp))) (wide (tools.texts _ (by simp))) tools.schnorr
-    inner h.locals.cached deep h.run cache (by rw [at_]; exact fields) short size
+  refine .bind (checks tools.hash.user _ sp g b s key sig hash depth
+    (wide (tools.texts _ (by simp))) (wide (tools.texts _ (by simp)))
+    (wide (tools.texts _ (by simp))) inner deep h.locals.cached h.run cache
+    (by rw [at_]; exact fields) (fun nonzero => ⟨wide (move nonzero), by
+      rw [at_]; exact whole nonzero⟩) short size
     (by rw [at_, keyPtr]; exact record.full)
     (by have := h.locals.effect.grown.room; omega))
     fun u ⟨ret, bit, more⟩ => .done ⟨⟨ret, ?_⟩, bit⟩
   exact h.locals.step (os := []) (rs := []) more (fun _ no => by cases no)
     (fun f mem => ⟨h.locals.inside f mem, fun _ no => by cases no⟩) (List.forall_mem_nil _)
     (List.forall_mem_nil _)
+
+/-- A routine calls checkSignature with its signature cache `sc` and a record at
+offset `off` of its frame. The verifier holds the cache, and CheckSignature
+meets its contract for that cache. -/
+theorem ReadyIn.checkedWith {base : Nat} {sc : Word}
+    (tools : VerifierTools p lib H low I start e fee most)
+    (h : ReadyIn top area p H sp g depth I start first
+      (Calls btcdAMD64CheckSignatureBase b sp g) l cost s)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc)
+    (cache : SigCache.TapCache p lib H base most fee I start sc)
+    (arg : s.regs 0 = sc) (at_ : s.regs 3 = sp + word off)
+    (holds : ∀ f ∈ checkFields off start c d ++ wholeFields off start c, f ∈ l)
+    (own : GoOwned p H ⟨sp, depth, top⟩ I d 32 s.mem)
+    (bytes : ShaReply.argument s.mem d 32 = hash) (size : hash.length = 32)
+    (deep : base ≤ depth) (line : off % 8 = 0) (fits : off + 104 ≤ top)
+    (short : key.length ≤ most ∧ sig.length ≤ most) (room : cost + fee ≤ H.room first) :
+    Served p lib (fun t => ReadyIn top area p H sp g depth I start first (Runs b sp g) l
+        (cost + fee) t ∧
+      t.regs 0 &&& 0xff = (if Secp256k1.Schnorr.verify key hash sig then 1 else 0)) s := by
+  obtain ⟨C, checks, allowed⟩ := cache
+  have frame := h.locals.frame
+  refine h.checkedBy tools checks record
+    (by rw [arg]; exact allowed.lasts _ _ (fun _ => .inl) frame.same)
+    (fun nonzero => allowed.move (arg ▸ nonzero)) (fun nonzero => ?_) at_
+    (fun f mem => holds f (List.mem_append_left _ mem)) own bytes size deep line fits short room
+  obtain ⟨long, whole, slice, part⟩ := record.whole (arg ▸ nonzero)
+  exact ⟨whole, wholeFields_slice frame
+    (fun f mem => h.locals.holds f (holds f (List.mem_append_right _ mem))) slice, long, part⟩
+
+/-- A routine calls checkSignature with a record at offset `off` of its frame
+and no signature cache. -/
+theorem ReadyIn.checked (tools : VerifierTools p lib H low I start e fee most)
+    (h : ReadyIn top area p H sp g depth I start first
+      (Calls btcdAMD64CheckSignatureBase b sp g) l cost s)
+    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
+    (cache : s.regs 0 = 0) (at_ : s.regs 3 = sp + word off)
+    (holds : ∀ f ∈ checkFields off start c d, f ∈ l)
+    (own : GoOwned p H ⟨sp, depth, top⟩ I d 32 s.mem)
+    (bytes : ShaReply.argument s.mem d 32 = hash) (size : hash.length = 32)
+    (deep : e + 128 ≤ depth) (line : off % 8 = 0) (fits : off + 104 ≤ top)
+    (short : key.length ≤ most ∧ sig.length ≤ most) (room : cost + fee ≤ H.room first) :
+    Served p lib (fun t => ReadyIn top area p H sp g depth I start first (Runs b sp g) l
+        (cost + fee) t ∧
+      t.regs 0 &&& 0xff = (if Secp256k1.Schnorr.verify key hash sig then 1 else 0)) s :=
+  h.checkedBy tools (SigCache.tapChecks_nil tools.schnorr) record cache
+    (fun nonzero => absurd cache nonzero) (fun nonzero => absurd cache nonzero) at_ holds own
+    bytes size deep line fits short room
 
 end BtcLean.Impl.ISA.X86.Taproot

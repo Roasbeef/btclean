@@ -44,7 +44,7 @@ abbrev fullCall (j : Job) (v : Visit) (m : Memory) (link : Word) (total need dum
 
 /-- The cells that the opcode changes. -/
 def written (pl : Place) : List (Word × Nat) :=
-  [(pl.vm + 296, 8), (pl.vm + 376, 8), (pl.main, 24 * 1003)]
+  [(pl.vm + 296, 8), (pl.vm + 376, 8), (pl.main, 24 * pl.rows)]
 
 /-- After an error the loop only needs the bound on the changes. -/
 theorem Failed.after {c : Call} {err : ScriptError} (given : Given j v m)
@@ -54,9 +54,9 @@ theorem Failed.after {c : Call} {err : ScriptError} (given : Given j v m)
   have link := h.outer
   rw [show v.a.sp - word 600 + 600 = v.a.sp from BitVec.sub_add_cancel _ _, thread] at link
   have spent := spared_spent given.frame.held given.area.2 h.frame.same link h.grown
-  exact ⟨counted_spent (spent.wider (fun r one => by
+  exact .fails (counted_spent (spent.wider (fun r one => by
     simp only [counters, List.mem_cons, List.not_mem_nil, or_false] at one ⊢
-    tauto) le_rfl) le, h.some⟩
+    tauto) le_rfl) le) h.some
 
 /-- After a success the memory holds the new state. -/
 theorem Pushed.after (given : Given j v m)
@@ -75,9 +75,10 @@ theorem Pushed.after (given : Given j v m)
       ((fullCall j v m link total need dummy ks sg rest).items.reverse ++ rest) := by
     rw [Call.full_items]
     exact ⟨stock.stage, stock.loaded, stock.few, stock.wide, stock.rows⟩
-  have small : rest.length < 1003 := by
+  have small : rest.length < j.pl.rows := by
     have := stock1.few
-    rw [List.length_append] at this
+    rw [List.length_append, List.length_reverse, Call.items_length] at this
+    change _ + _ ≤ j.pl.rows at this
     omega
   have stage := stock1.now paused.frame paused.grown
   have loaded := stock1.below paused.frame paused.items
@@ -85,15 +86,15 @@ theorem Pushed.after (given : Given j v m)
   have own (i : Nat) {r : Word × Nat}
       (eq : (cells j.pl v.conds v.room j.ctx.sigVersion)[i]? = some r) :=
     given.holds.owned r (List.mem_of_getElem? eq)
-  have off : ∀ y, J y → Outside [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)] y := by
+  have off : ∀ y, J y → Outside [(j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)] y := by
     intro y new r one
     simp only [List.mem_cons, List.not_mem_nil, or_false] at one
     rcases one with rfl | rfl
     · exact (own 1 (r := (j.pl.vm + 296, 8)) rfl).clear (fresh y new).2
-    exact (own 5 (r := (j.pl.main, 24 * 1003)) rfl).clear (fresh y new).2
+    exact (own 5 (r := (j.pl.main, 24 * j.pl.rows)) rfl).clear (fresh y new).2
   obtain ⟨spent, stacked⟩ := stage.push (slots := 0) (n := 0) loaded small seen off
   have writes := Handler.write_changes (vm := j.pl.vm) (main := j.pl.main) (m := heap) (ptr := ptr)
-    (len := word bit.toNat) (cap := word bit.toNat) small
+    (len := word bit.toNat) (cap := word bit.toNat) small given.holds.engine.short
   have size : (encodeBool bit).length = bit.toNat := by cases bit <;> rfl
   subst eq
   dsimp only at spent stacked
@@ -131,15 +132,16 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
   have wide := input_kept given
   have each : ∀ x, Seen j.p v.I x → Seen j.p (kept j v m) x := fun x s => ⟨s.1, wide x s.2⟩
   have base1 := visit_base (link := link) given ecdsa known
-  have small : rest.length < 1003 := by
+  have small : rest.length < j.pl.rows := by
     have := stock.few
     simp only [List.length_cons, List.length_append] at this
     omega
-  have rows := given.holds.owned (j.pl.main, 24 * 1003) (List.mem_of_getElem? (i := 5) rfl)
+  have rows := given.holds.owned (j.pl.main, 24 * j.pl.rows) (List.mem_of_getElem? (i := 5) rfl)
   have clear {b : Word} {n : Nat} (own : Span v.I b n) :
       DisjointRead (StackPush.slot j.pl.main rest.length) 24 b n :=
     ((Apart.of_reads (r := (b, n)) (fun i lt => rows.apart _ (own.2 i lt) :
-      DisjointRead j.pl.main (24 * 1003) b n)).mono (Handler.slot_part small)).reads
+      DisjointRead j.pl.main (24 * j.pl.rows) b n)).mono
+      (Handler.slot_part small given.holds.engine.short)).reads
   have operand : ∀ i x, (fullCall j v m link total need dummy ks sg rest).items[i]? = some x →
       Operand j.p (kept j v m) j.pl.main m (rest.length + i) x := fun _ _ at_ => stock.full at_
   exact {
@@ -155,7 +157,7 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
     text := base1.text
     flags := engine.flags
     mode := visit_mode (link := link) given ecdsa bare
-    cache := known.cache
+    cache := known.cache.now (fun x s => wide x s.2) fun _ _ => rfl
     index := known.index.1
     scripts := engine.scripts
     place := ⟨engine.index.1, given.holds.separator.1⟩
@@ -202,6 +204,7 @@ theorem checkMultiSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (
   rintro v ⟨_, r, m⟩ name ⟨rfl, even, stack, thread, ⟨-, -, -, -, self⟩, given⟩
   dsimp only at even stack thread self given ⊢
   obtain ⟨items, eq, loaded, few⟩ := given.items
+  replace few := Nat.le_of_add_right_le few
   have known1 := known _ _ given.extra
   have area : 600 ≤ v.a.depth := by have := given.area.1; omega
   have top : v.a.sp - word 600 + 600 = v.a.sp := BitVec.sub_add_cancel _ _
@@ -250,8 +253,11 @@ theorem checkMultiSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (
       rw [List.length_reverse, List.length_reverse]; exact less⟩
     ops := by rw [List.length_reverse]; exact count
     height := by
+      have wide := given.holds.engine.wide
       rw [Call.items_length, List.length_reverse, List.length_reverse]
-      dsimp only
+      change rest.length + (sg.length + ks.length + 3) ≤ j.pl.rows ∧
+        1003 ≤ j.pl.rows ∧ j.pl.rows < 2 ^ 31
+      change _ ≤ j.pl.rows at size
       omega }
   have cost := price _ m (fullCall j v m (r 1) total need dummy ks sg rest)
     (v.st.codeSeparator.elim 0 (·.byteAfter)) given.extra rfl frame.counts.1 frame.counts.2

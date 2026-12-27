@@ -40,7 +40,7 @@ def Scene.board (c : Scene) (flags : Script.Flags) (amount : Word) : Board where
   amount := amount
 
 /-- The heap that is left after the first script. -/
-def rest : Nat := 21000 * fee
+def rest : Nat := 4100000 * fee
 
 /-- The engine starts at the first script that is not empty. -/
 theorem first_next (late : b.late = b.scene.sig.isEmpty) : b.first = nextIndex b.pair 0 2 := by
@@ -79,14 +79,14 @@ theorem input_call (l : c.Fits) (some' : c.sig = [] → c.pk ≠ [])
       · exact parses.2
     have := Nat.mul_le_mul_right fee (first_short (b := c.board flags amount) l)
     unfold rest
-    have : fee = 2 ^ 30 := rfl
+    have : fee = 2 ^ 32 := rfl
     omega
   list := ⟨rfl, rfl, some'⟩
   fresh := ⟨rfl, rfl⟩
   plain := memory_word (k := 49) (by decide)
   cap := memory_word (k := 18) (by decide)
   records := list_seen
-  top := le_rfl
+  top := (by decide : 48 ≤ 136)
   copy n le := by
     change arena.strict.charge (24 * n) ≤ 24000
     rw [charge_eq]
@@ -97,7 +97,7 @@ theorem input_call (l : c.Fits) (some' : c.sig = [] → c.pk ≠ [])
       (arena.strict.charge 24 + (arena.strict.charge 24 + arena.strict.charge 24) + fee +
         arena.strict.charge 96 + arena.strict.charge 24)) + arena.strict.charge 24 + 24000 ≤ rest
     simp only [charge_eq, rest]
-    have : fee = 2 ^ 30 := rfl
+    have : fee = 2 ^ 32 := rfl
     omega
 
 /-- On the example Execute agrees with the full Script check for every legacy or

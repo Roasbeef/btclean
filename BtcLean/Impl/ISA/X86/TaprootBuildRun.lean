@@ -46,12 +46,13 @@ def buildCost (H : GoHeap) (fee : Nat) : Nat := parseCost H fee + H.charge 160
 
 /-- The result of the constructor. A record lies in a new object. -/
 def Built (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Prop) (start : Memory)
-    (r w : Nat → Word) (key sig : List UInt8) (annex : Option (List UInt8)) (t : State) : Prop :=
+    (r w : Nat → Word) (key sig : List UInt8) (annex : Option (List UInt8)) (t : State)
+    (sc : Word := 0) : Prop :=
   match parsed key sig with
   | some (kind, body) => t.regs 3 = 0 ∧ GoOwned p H a I (t.regs 0) 160 t.mem ∧
       (∀ j, j < 160 → ¬H.live start (t.regs 0 + word j)) ∧
-      VerifierAt (fun x => p.readable x ∧ Among I [(t.regs 0, 160)] x) t.mem (t.regs 0)
-        (argsOf kind r w) key body annex
+      VerifierWith (fun x => p.readable x ∧ Among I [(t.regs 0, 160)] x) t.mem (t.regs 0)
+        (argsOf kind r w) key body annex sc
   | none => t.regs 3 ≠ 0
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g link ptr len cap o : Word}
@@ -64,9 +65,11 @@ theorem built_record {m first : Memory} (fill : Filled o 160 first (built kind p
     (keys : SliceReg (fun x => p.readable x ∧ I x) start (r 0) (r 3) (r 1) key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) start ptr 64 cap body)
     (more : AnnexReg (fun x => p.readable x ∧ I x) start (w 4) (w 5) (w 6) annex)
-    (full : key.length = 32 → r 0 ≠ 0) (cache : r 11 = 0) :
-    VerifierAt (fun x => p.readable x ∧ Among I [(o, 160)] x) m o (argsOf kind r w) key body
-      annex := by
+    (full : key.length = 32 → r 0 ≠ 0)
+    (whole : r 11 ≠ 0 → key.length = 32 ∧ ∃ w, SliceReg (fun x => p.readable x ∧ I x) start
+      (r 7) (r 6) (r 8) w ∧ w.take 64 = body) :
+    VerifierWith (fun x => p.readable x ∧ Among I [(o, 160)] x) m o (argsOf kind r w) key body
+      annex (r 11) := by
   have same : ∀ x, (p.readable x ∧ I x) → m x = start x := fun x h => frame x h.2
   have sub : ∀ x, (p.readable x ∧ I x) → p.readable x ∧ Among I [(o, 160)] x :=
     fun x h => ⟨h.1, .inl h.2⟩
@@ -89,7 +92,11 @@ theorem built_record {m first : Memory} (fill : Filled o 160 first (built kind p
     type := (fill.holds (72, 4, _) (by field_mem)).trans (by
       simp only [typeWord, argsOf, UInt8.toBitVec_toUInt32]
       bv_decide)
-    cache := (get 80 _ (by field_mem)).trans cache
+    cache := get 80 _ (by field_mem)
+    whole := fun nonzero => by
+      obtain ⟨size, w, slice, part⟩ := whole nonzero
+      exact ⟨size, w, (slice.kept same sub).at_ (get 24 _ (by field_mem))
+        (shift 24 8 _ (by field_mem)) (shift 24 16 _ (by field_mem)), part⟩
     hashes := get 88 _ (by field_mem)
     tx := get 96 _ (by field_mem)
     index := get 104 _ (by field_mem)
@@ -105,17 +112,17 @@ theorem built_record {m first : Memory} (fill : Filled o 160 first (built kind p
     count := get 144 _ (by field_mem) }
 
 /-- newTaprootSigVerifier returns the record of a verifier or an error. -/
-theorem buildRun (tools : BuildTools p lib H depth I s.mem e fee most)
+theorem buildRunWith (tools : BuildTools p lib H depth I s.mem e fee most)
     (keys : SliceReg (fun x => p.readable x ∧ I x) s.mem (s.regs 0) (s.regs 3) (s.regs 1) key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) s.mem (s.regs 7) (s.regs 6) (s.regs 8) sig)
     (stack : Holds s.mem S (stacked w))
     (more : AnnexReg (fun x => p.readable x ∧ I x) s.mem (w 4) (w 5) (w 6) annex)
     (short : key.length ≤ most ∧ sig.length ≤ most) (full : key.length = 32 → s.regs 0 ≠ 0)
-    (cache : s.regs 11 = 0) (call : Calls build link S g s)
+    (call : Calls build link S g s)
     (frame : GoFrame p H ⟨S, D, 128⟩ g I s.mem s.mem) (cached : writerAssert.Cached p H s.mem)
     (deep : e + 176 ≤ D) (room : buildCost H fee ≤ H.room s.mem) :
     Served p lib (fun t => Runs link S g t ∧
-      Built p H ⟨S, D, 128⟩ I s.mem s.regs w key sig annex t ∧
+      Built p H ⟨S, D, 128⟩ I s.mem s.regs w key sig annex t (s.regs 11) ∧
       GoEffect p writerAssert H S [(S + 56, 72)] (buildCost H fee) s.mem t.mem) s := by
   unfold buildCost at room ⊢
   have user := tools.parse.user
@@ -183,9 +190,26 @@ theorem buildRun (tools : BuildTools p lib H depth I s.mem e fee most)
       refine ⟨x3, ?_, fun j hj => (own _ (.head _)).2 j hj, ?_⟩
       · exact GoOwned.higher (k := 96) (a := ⟨S, D, 128⟩) mine frame (by dsimp only; omega)
       exact built_record fill locals.frame.same mine.read (align rfl) keys (sigs.take 64 le) more
-        full cache
+        full fun _ => ⟨parsed_full result, sig, sigs, rfl⟩
     refine done (cost := 0 + parseCost H fee + H.charge 160) (by omega) ?_
     exact (hw.locals.object own fill.writes).forget (List.forall_mem_nil _)
+
+/-- newTaprootSigVerifier returns the record of a verifier or an error. The caller passes no
+signature cache. -/
+theorem buildRun (tools : BuildTools p lib H depth I s.mem e fee most)
+    (keys : SliceReg (fun x => p.readable x ∧ I x) s.mem (s.regs 0) (s.regs 3) (s.regs 1) key)
+    (sigs : SliceReg (fun x => p.readable x ∧ I x) s.mem (s.regs 7) (s.regs 6) (s.regs 8) sig)
+    (stack : Holds s.mem S (stacked w))
+    (more : AnnexReg (fun x => p.readable x ∧ I x) s.mem (w 4) (w 5) (w 6) annex)
+    (short : key.length ≤ most ∧ sig.length ≤ most) (full : key.length = 32 → s.regs 0 ≠ 0)
+    (cache : s.regs 11 = 0) (call : Calls build link S g s)
+    (frame : GoFrame p H ⟨S, D, 128⟩ g I s.mem s.mem) (cached : writerAssert.Cached p H s.mem)
+    (deep : e + 176 ≤ D) (room : buildCost H fee ≤ H.room s.mem) :
+    Served p lib (fun t => Runs link S g t ∧
+      Built p H ⟨S, D, 128⟩ I s.mem s.regs w key sig annex t ∧
+      GoEffect p writerAssert H S [(S + 56, 72)] (buildCost H fee) s.mem t.mem) s :=
+  (buildRunWith tools keys sigs stack more short full call frame cached deep room).mono
+    fun t ⟨back, built, effect⟩ => ⟨back, by rw [cache] at built; exact built, effect⟩
 
 /-- The tools of the verify method also work with more inputs. -/
 theorem VerifierTools.widen {A : StackArea} {J : Word → Prop} {m : Memory}

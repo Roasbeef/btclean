@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.OutsideCalls
+import BtcLean.Impl.ISA.RV64.Chain.Shape.Shape
 
 /-!
   # Red-black trees in memory
@@ -19,13 +20,6 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
-
-/-- A tree of nodes. -/
-inductive Shape where
-  /-- No node. -/
-  | leaf
-  /-- The color, the left subtree, the address of the node and the right subtree. -/
-  | node (red : Bool) (left : Shape) (at_ : Word) (right : Shape)
 
 namespace Shape
 
@@ -128,6 +122,12 @@ structure SetHeader (m : Memory) (h : Word) (t : Shape) : Prop where
   balanced : ∃ n, t.Balanced n
 
 variable {m heap : Memory} {t : Shape} {a q h : Word}
+
+/-- A tree at the null address has no nodes. -/
+theorem Planted.empty (h : Planted m t 0#64 q) : t = .leaf := by
+  cases t with
+  | leaf => rfl
+  | node => exact absurd h.1.symm h.2.1
 
 /-- No node is at address zero. -/
 theorem Planted.nonzero (tree : Planted m t a q) : ∀ x ∈ t.list, x ≠ 0#64 := by

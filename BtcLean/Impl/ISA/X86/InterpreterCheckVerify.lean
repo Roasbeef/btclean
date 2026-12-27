@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 open BtcLean.Secp256k1 (Point)
 open Core.SecpParse (Faithful)
 
@@ -26,7 +26,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs old out table tx cache : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
   {rows : List StackRow} {row second : StackRow} {u : State} {post : State → Prop}
-  {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
+  {ctx : CheckContext} {flags : Script.Flags} {version : SigVersion}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- What follows CHECKSIGVERIFY for each reference answer. -/
@@ -43,17 +43,17 @@ opcode. -/
 theorem checkVerifyOpcode (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (answers : Answers p H S base) (fixed : EvalFixed p H lib S base start fs E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (within : E.separator ≤ E.code.length)
     (h : Stage H S base start E mine (k + 22) u.mem n old room last out cap
       (rows ++ [second] ++ [row]) [])
     (site : EvalSite fs E (evalEntry + 3420) u)
     (opcode : readLE u.mem (E.sp + 180#64) 4 = word 0xad)
     (next : Verified p H lib post S base start fs E mine k n (stackItems rows)
-      (Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes)) :
+      (Spend.checkSigAnswerBy flags ctx version E.scriptCode second.bytes row.bytes)) :
     Served p lib post u := by
   refine checkOperands sha secp faithful answers fixed spend within h site opcode ?_
-  cases answer : Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes with
+  cases answer : Spend.checkSigAnswerBy flags ctx version E.scriptCode second.bytes row.bytes with
   | error e =>
     rw [answer] at next
     exact next

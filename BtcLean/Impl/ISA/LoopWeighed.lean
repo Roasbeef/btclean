@@ -24,9 +24,9 @@ open BtcLean.Script (SigVersion)
 /-- The cells that a signature opcode changes in a tapscript: the depth and the
 rows of the main stack, and the budget. -/
 def weighedCells (pl : Place) : List (Word × Nat) :=
-  [(pl.vm + 296, 8), (pl.main, 24 * 1003), (pl.tap + 60, 4)]
+  [(pl.vm + 296, 8), (pl.main, 24 * pl.rows), (pl.tap + 60, 4)]
 
-variable {j : Job} {v : Visit} {m heap : Memory} {err : Word} {cost : Nat} {weight : Int}
+variable {j : Job} {v : Visit} {m heap : Memory} {err : Word} {cost more : Nat} {weight : Int}
 
 /-- The numbers of these cells. -/
 private theorem listed (pl : Place) (conds : Word) (room : Nat) :
@@ -41,8 +41,8 @@ private theorem listed (pl : Place) (conds : Word) (room : Nat) :
 /-- The change of such an opcode is within the bound of the loop. -/
 theorem weighed_spent (version : j.ctx.sigVersion = .tapscript)
     (spent : GoSpent j.H v.a.sp (slots v.a.sp :: weighedCells j.pl) cost m heap)
-    (fee : cost ≤ j.fee) :
-    GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) j.fee m
+    (fee : cost ≤ more) :
+    GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) more m
       heap := by
   refine spent.wider (fun r mem => ?_) fee
   rcases List.mem_cons.mp mem with rfl | mem
@@ -54,20 +54,21 @@ theorem weighed_spent (version : j.ctx.sigVersion = .tapscript)
 /-- A new main stack and a new budget give the new state of the rule. -/
 theorem Given.weighed (g : Given j v m) (version : j.ctx.sigVersion = .tapscript)
     (spent : GoSpent j.H v.a.sp (slots v.a.sp :: weighedCells j.pl) cost m heap)
-    (fee : cost ≤ j.fee) (nil : err = 0) {J : Word → Prop} {items : List Item}
+    (fee : cost + j.hoard weight v.room ≤ j.fee + j.hoard v.st.validationWeight v.room)
+    (nil : err = 0) {J : Word → Prop} {items : List Item}
     (fresh : ∀ x, J x → j.H.live heap x ∧ ¬j.H.live m x)
-    (stack : Stacked j.p (fun x => v.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main 1003 items)
+    (stack : Stacked j.p (fun x => v.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main j.pl.rows items)
     (left : readLE heap (j.pl.tap + 60) 4 = (BitVec.ofInt 32 weight).zeroExtend 64)
     (range : 0 ≤ weight ∧ weight < 2 ^ 31) :
     After j v m (.ok { v.st with stack := items.map Item.bytes, validationWeight := weight })
       err heap := by
-  have wide := weighed_spent version spent fee
+  have wide := weighed_spent (v := v) version spent le_rfl
   have top : 48 ≤ v.a.top := g.area.2.ge
   have marks : ∀ r ∈ weighedCells j.pl, ∃ k ∈ [1, 5, 9],
       (cells j.pl v.conds v.room j.ctx.sigVersion)[k]? = some r := by
     rw [version]
     exact listed _ _ _
-  refine ⟨wide, nil, J, v.conds, v.room, fresh, .inl ⟨rfl, rfl⟩, ?_⟩
+  refine ⟨_, wide, nil, J, v.conds, v.room, fee, fresh, .inl ⟨rfl, rfl⟩, ?_⟩
   refine g.holds.rebuild [1, 5, 9]
     (g.holds.calm g.frame top wide fun x new => (fresh x new).2)
     (fun i q at_ ne => (g.holds.others g.frame top spent [1, 5, 9] marks at_ ne).1)

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.LoopVisit
-import BtcLean.Impl.ISA.Spend.Parse
+import BtcLean.Impl.ISA.LoopAdds
+import BtcLean.Impl.ISA.LoopPoised
 import BtcLean.Script.Interpreter.Step
 
 /-!
@@ -33,60 +33,66 @@ def opcodeRule (ctx : Context) (op : UInt8) (data : List UInt8) (next : Nat) (st
   else conditional ctx (Opcode.ofByte op) false st
 
 /-- What holds at the entry of an opcode function. -/
-structure Given (j : Job) (v : Visit) (m : Memory) : Prop where
-  /-- The stack area, the goroutine and the inputs. The area ends after the
-  return link and the five argument slots. -/
-  frame : GoFrame j.p j.H v.a v.g v.I m m
-  /-- The size of the area. -/
-  area : j.need ≤ v.a.depth ∧ v.a.top = 48
-  /-- The memory holds the state of the rule. -/
-  holds : Holds j.p j.H v.a v.I j.ctx j.pl v.conds v.room v.st m
-  /-- The two stacks are within the limit of the rule. -/
-  small : v.st.stack.length + v.st.altStack.length ≤ 1000
-  /-- The pushed bytes. -/
-  data : v.data.At j.p v.I m
-  /-- Only a data push has pushed bytes. -/
-  plain : v.op = 0 ∨ 78 < v.op.toNat → v.data.bytes = []
-  /-- The position after the opcode, as the tokenizer keeps it. -/
-  next : readLE m (j.pl.vm + 204) 4 = word v.next ∧ v.next ≤ j.ctx.script.length
-  /-- The number of opcodes before this one. -/
-  position : readLE m (j.pl.vm + 208) 4 = word v.st.opcodePosition ∧
-    v.st.opcodePosition < v.next
-  /-- Every opcode opens at most one conditional. -/
-  nested : v.st.conditions.length ≤ v.st.opcodePosition
-  /-- The script after the last executed OP_CODESEPARATOR parses. -/
-  parses : Spend.Parses (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter)))
-  /-- The script after that OP_CODESEPARATOR contains the running opcode. -/
-  running : ∃ t ∈ Script.Token.readAll
-    (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))), t.opcode = v.op
-  /-- The rules of the current script. -/
-  mode : Mode m j.pl v.op j.ctx.sigVersion
-  /-- btcd has rejected the disabled opcodes before. -/
-  enabled : (Opcode.ofByte v.op).isDisabled = false
-  /-- The branch runs, or the opcode is conditional. -/
-  reached : v.st.conditions.all id = true ∨ (Opcode.ofByte v.op).isConditional = true
-  /-- The other premises of the opcode proofs. -/
-  extra : j.extra v.I m
-  /-- There is enough heap for one opcode. -/
-  enough : j.fee ≤ j.H.room m
+structure Given (j : Job) (v : Visit) (m : Memory) : Prop extends Poised j v m where
+  /-- The arrays of the two stacks have room for the opcode. -/
+  small : Roomy j.pl v.st v.op
 
 /-- The memory after an opcode function. The word `err` is the type word of the
 error that it returns, and nil is zero. After a success the memory holds the
 new state of the rule. The set `J` has new bytes that nothing writes again, for
 example the bytes of a new stack item. The array of the open conditionals is the
 old one or a new object. After an error only the bound on the changes
-matters. -/
+matters.
+
+The opcode takes at most `j.fee` from the heap, and also what the reserve is
+lower after it. -/
 def After (j : Job) (v : Visit) (m : Memory) (out : Except ScriptError ExecState) (err : Word)
     (heap : Memory) : Prop :=
-  GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) j.fee m heap ∧
+  ∃ cost, GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) cost m
+      heap ∧
     match out with
     | .ok st => err = 0 ∧ ∃ (J : Word → Prop) (conds : Word) (room : Nat),
+        cost + j.hoard st.validationWeight room ≤ j.fee + j.hoard v.st.validationWeight v.room ∧
         (∀ x, J x → j.H.live heap x ∧ ¬j.H.live m x) ∧
         ((conds = v.conds ∧ room = v.room) ∨ ∀ i < 8 * room, ¬j.H.live m (conds + word i)) ∧
         Holds j.p j.H v.a (fun x => v.I x ∨ J x) j.ctx j.pl conds room st heap
-    | .error _ => err ≠ 0
+    | .error _ => err ≠ 0 ∧ cost ≤ j.fee + j.hoard v.st.validationWeight v.room
 
-variable {j : Job} {v : Visit} {m : Memory}
+variable {j : Job} {v : Visit} {m heap : Memory} {err : Word} {e : ScriptError} {st : ExecState}
+  {out : Except ScriptError ExecState}
+
+/-- An opcode takes at most the fee and the whole reserve. -/
+theorem After.spent (h : After j v m out err heap) :
+    GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion)
+      (j.fee + j.hoard v.st.validationWeight v.room) m heap := by
+  obtain ⟨cost, spent, done⟩ := h
+  refine spent.wider (fun _ mem => mem) ?_
+  cases out with
+  | ok st =>
+    obtain ⟨-, _, _, _, le, -⟩ := done
+    exact (Nat.le_add_right _ _).trans le
+  | error e => exact done.2
+
+/-- After an error the returned value is not nil. -/
+theorem After.bad (h : After j v m (.error e) err heap) : err ≠ 0 := by
+  obtain ⟨_, _, bad, _⟩ := h
+  exact bad
+
+/-- The result of an opcode that takes at most the fee, with the same array of open conditionals
+and the same signature budget. -/
+theorem After.fine {J : Word → Prop}
+    (spent : GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion)
+      j.fee m heap) (nil : err = 0) (fresh : ∀ x, J x → j.H.live heap x ∧ ¬j.H.live m x)
+    (weight : st.validationWeight = v.st.validationWeight)
+    (holds : Holds j.p j.H v.a (fun x => v.I x ∨ J x) j.ctx j.pl v.conds v.room st heap) :
+    After j v m (.ok st) err heap :=
+  ⟨_, spent, nil, J, _, _, by rw [weight], fresh, .inl ⟨rfl, rfl⟩, holds⟩
+
+/-- The result of an opcode that fails and takes at most the fee. -/
+theorem After.fails
+    (spent : GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion)
+      j.fee m heap) (bad : err ≠ 0) : After j v m (.error e) err heap :=
+  ⟨_, spent, bad, Nat.le_add_right _ _⟩
 
 /-- An opcode that is not conditional runs only in a branch that runs. -/
 theorem Given.executed (h : Given j v m) (op : (Opcode.ofByte v.op).isConditional = false) :

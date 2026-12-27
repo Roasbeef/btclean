@@ -1,4 +1,3 @@
-import BtcLean.Impl.ISA.X86.WireNumber
 import BtcLean.Impl.ISA.X86.WriteCode
 
 /-!
@@ -12,6 +11,7 @@ import BtcLean.Impl.ISA.X86.WriteCode
 namespace BtcLean.Impl.ISA.X86.BufferWrite
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
+open BtcLean.Impl.ISA.BufferGrow (fields header header_at header_inside stored)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 open BtcLean.Impl.ISA.Segwit (Fields Holds)
@@ -82,24 +82,9 @@ theorem _root_.BtcLean.Impl.ISA.X86.Handles.copy (copies : Copies p lib H)
 
 variable {link : Word} {d top fee room : Nat} {msg input : List UInt8} {cap : Word} {s : State}
 
-/-- The fields and the bytes of a buffer. -/
-theorem _root_.BtcLean.Impl.ISA.X86.BufferGrow.header_at
-    (fields : Holds m o (BufferGrow.header ptr msg.length room)) (bytes : Stored ptr msg m)
-    (fits : msg.length ≤ room) (small : room < 2 ^ 62) : BufferAt m o ptr (word room) msg := by
-  have width : (word room).toNat = room := Nat.mod_eq_of_lt (by omega)
-  have first := fields (0, 8, ptr) (.head _)
-  exact {
-    base := by simpa [word] using first
-    size := fields (8, 8, word msg.length) (by simp [BufferGrow.header])
-    room := fields (16, 8, word room) (by simp [BufferGrow.header])
-    unread := fields (24, 8, 0) (by simp [BufferGrow.header])
-    fits := by rwa [width]
-    small := by rwa [width]
-    bytes := Wire.stored_argument bytes (by omega) }
-
 /-- The method copies the input and returns. -/
 theorem ends (b : Handles p H layout [(o, 40)] sp g depth I start s.mem [(40, 8, link)] 0 o 40
-      (BufferGrow.header ptr (msg.length + input.length) room) s.mem)
+      (header ptr (msg.length + input.length) room) s.mem)
     (code : Linked p I start (here, btcdAMD64BufferWrite))
     (move : Linked p I start (btcdAMD64MemmoveBase, btcdAMD64Memmove)) (user : Canonical p)
     (memmove : Copies p lib H) (deep : 8 ≤ depth) (canonical : link.toNat < 2 ^ 47)
@@ -112,7 +97,7 @@ theorem ends (b : Handles p H layout [(o, 40)] sp g depth I start s.mem [(40, 8,
     (bytes : Stored src input s.mem) (clear : Clear [(o, 40), (ptr, room)] src input.length) :
     Served p lib (fun t => Runs link (sp + word 48) g t ∧
       Handles p H layout [(o, 40), (ptr, room)] sp g depth I start s.mem [(40, 8, link)] 0 o 40
-        (BufferGrow.header ptr (msg.length + input.length) room) t.mem ∧
+        (header ptr (msg.length + input.length) room) t.mem ∧
       Stored ptr (msg ++ input) t.mem ∧ t.regs 0 = word input.length ∧ t.regs 3 = 0 ∧
       t.regs 1 = 0) s := by
   refine Served.block (copies b code user deep run r0 r3 r1 r2 fits small)
@@ -189,14 +174,12 @@ theorem write_run (enter : GoEnter p H depth 40 here btcdAMD64BufferWrite I star
   have same : word cap.toNat = cap := by simp [word]
   have b1 : Handles p H layout [(o, 40)] sp (s.regs 14) (248 + d) I start s.mem
       [(40, 8, readLE s.mem (s.regs 4) 8)] 0 o 40
-      (BufferGrow.header ptr msg.length cap.toNat) s.mem :=
+      (header ptr msg.length cap.toNat) s.mem :=
     { stage := ⟨b.kept, .refl⟩
       own := own
       mine := .head _
-      holds := by
-        simpa [BufferGrow.header, Holds, word, same] using
-          And.intro held.holds.base ⟨held.holds.size, held.holds.room, held.holds.unread⟩
-      inside := by simp [BufferGrow.header] }
+      holds := fields held
+      inside := header_inside }
   have few : input.length < 2 ^ 62 := by omega
   refine Served.block (opens b1 code user (by omega) run r0 r3 r1 fits wide few)
     fun u ⟨m, next⟩ => ?_
@@ -206,7 +189,7 @@ theorem write_run (enter : GoEnter p H depth 40 here btcdAMD64BufferWrite I star
     simpa [word] using (Source.owned data).part 0 msg.length (by omega)
   have away : Clear [(o, 40)] ptr msg.length := .single fun i hi => held.apart i (by omega)
   have clear1 : Clear [(o, 40)] src input.length := .single (clear _ (.head _))
-  have old := BufferGrow.stored held
+  have old := stored held
   rcases next with ⟨fits, run, mem, b2, u0, u3, u1, u2⟩ | ⟨short, b2, at_, u0, u3⟩
   · -- The input fits behind the old bytes.
     rw [← mem] at b2
@@ -221,7 +204,7 @@ theorem write_run (enter : GoEnter p H depth 40 here btcdAMD64BufferWrite I star
     refine ⟨back, t0, t3, t1, ⟨ptr, cap, ?_, .inl ⟨rfl, rfl⟩⟩, effect.weaken (by omega)⟩
     rw [← List.length_append] at b3 fits
     rw [← same]
-    exact BufferGrow.header_at b3.holds held' fits wide
+    exact header_at b3.holds held' fits wide
   -- The method grow replaces the slice.
   have deep' : 8 ≤ 248 + d := by omega
   have frame := b2.stage.kept.frame
@@ -234,7 +217,7 @@ theorem write_run (enter : GoEnter p H depth 40 here btcdAMD64BufferWrite I star
       nil := held.nil
       holds := by
         rw [← same]
-        exact BufferGrow.header_at now.holds
+        exact header_at now.holds
           (fun i hi => (now.stage.same part away i hi).trans (old i hi)) fits wide }
   refine (BufferGrow.grow_run (d := d) (top := top) (fee := fee) (at_.enter frame
     (needs.texts _ (by simp [BufferGrow.texts])) (d := 240 + d) (by omega) (by decide) (by decide))
@@ -252,7 +235,7 @@ theorem write_run (enter : GoEnter p H depth 40 here btcdAMD64BufferWrite I star
       own := b2.own.after e.grown
       mine := .head _
       holds := fields
-      inside := by simp [BufferGrow.header] }
+      inside := header_inside }
   refine Served.block (grown b3 code user (at_.back back) t0)
     fun v ⟨mem, run, v0, v3, v1, v2⟩ => ?_
   rw [← mem] at b3 copy own' stage
@@ -278,7 +261,7 @@ theorem write_run (enter : GoEnter p H depth 40 here btcdAMD64BufferWrite I star
   have width : (word new).toNat = new := Nat.mod_eq_of_lt (by omega)
   refine ⟨back, z0, z3, z1, ⟨q, word new, ?_, .inr ?_⟩, effect.weaken (by omega)⟩
   · rw [← List.length_append] at b4 fits'
-    exact BufferGrow.header_at b4.holds held' fits' wide'
+    exact header_at b4.holds held' fits' wide'
   rw [width]
   exact ⟨final.read, final.write, total.free, fun i hi => (final.safe.2 i hi).live⟩
 

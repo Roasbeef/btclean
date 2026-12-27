@@ -63,10 +63,16 @@ theorem LoopNeeds.leafed
         (N.given I m extra.1).checks.texts _ (List.mem_append_left _ (.head _))⟩
     leaf := fun I m extra => extra.2
     calls := fun I m extra => T.calls I m extra.1
+    cache := fun I m extra => T.cache I m extra.1
     null := T.null
     cached := T.cached
     deep := by
       change _ ∧ _ ∧ 1056 + deep' ≤ j.need - 176 - 48
+      omega
+    empty := by
+      have number := T.fees.number
+      have byte := T.fees.message 1 (by decide)
+      change j.H.charge 24 + j.H.charge 1 ≤ inner ∧ 2 * j.H.charge 24 + j.H.charge 9 ≤ inner
       omega
     price := T.price }
   have runs := execute_every (M.tapscript L)
@@ -94,7 +100,7 @@ theorem LoopNeeds.tapped
     (P : TapSpend (Job.at_ j scripts 1) lib w spend I index prog key wit items inputs control script
       room 2 below e' fee most more big s.mem)
     (list : j.pl.count = 2 ∧ j.pl.index = 0 ∧ (scripts 0).1 = [])
-    (output : (scripts 1).1 = 0x51 :: 0x20 :: key)
+    (output : (scripts 1).1 = 0x51 :: 0x20 :: key) (slim : inputs.length ≤ 1000)
     (rules : j.ctx.flags.witness = true ∧ j.ctx.flags.taproot = true)
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (top : 48 ≤ w.a.top)
     (h : Called (Job.at_ j scripts 1) w link s) :
@@ -105,8 +111,8 @@ theorem LoopNeeds.tapped
   rw [none, output]
   exact execute_tap two (by omega) (N.listed (by rw [two]; decide)) N.turns.toEndNeeds N.checked
     (W.verify N) (fun _ _ _ _ _ => N.leafed T (by omega)) N.entered
-    (fun I m extra => (N.given I m extra).marked.2) N.rules.2 output ⟨N.rules.1, rules⟩ P fresh
-    top h
+    (fun I m extra => (N.given I m extra).marked.2) N.rules.2 output ⟨N.rules.1, rules⟩ P slim
+    fresh top h
 
 /-- Execute returns nil exactly if the consensus rule accepts the input `index` of the
 transaction, which spends the coin `coin`. -/
@@ -119,7 +125,7 @@ theorem LoopNeeds.tapped_accepts {coins : List Coin} {tx : Tx} {input : TxIn} {c
     (P : TapSpend (Job.at_ j scripts 1) lib w ⟨coins.map Coin.output, index, tx⟩ I index prog key
       wit items inputs control script room 2 below e' fee most more big s.mem)
     (list : j.pl.count = 2 ∧ j.pl.index = 0 ∧ (scripts 0).1 = [])
-    (output : (scripts 1).1 = 0x51 :: 0x20 :: key)
+    (output : (scripts 1).1 = 0x51 :: 0x20 :: key) (slim : inputs.length ≤ 1000)
     (rules : j.ctx.flags.witness = true ∧ j.ctx.flags.taproot = true)
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (top : 48 ≤ w.a.top)
     (h : Called (Job.at_ j scripts 1) w link s)
@@ -129,7 +135,7 @@ theorem LoopNeeds.tapped_accepts {coins : List Coin} {tx : Tx} {input : TxIn} {c
     (pk : (scripts 1).1 = coin.output.scriptPubKey.code.val)
     (witness : tx.inputWitness index = (items.map Item.bytes).reverse) :
     Served j.p lib (Returned j w link (scriptCheck j.ctx.flags coins index tx = true) s) s := by
-  have done := N.tapped W T P list output rules fresh top h
+  have done := N.tapped W T P list output slim rules fresh top h
   have same : scriptCheck j.ctx.flags coins index tx = true ↔
       verifyScript j.ctx.flags ⟨coins.map Coin.output, index, tx⟩ (scripts 0).1 (scripts 1).1
         (items.map Item.bytes).reverse = .ok () := by

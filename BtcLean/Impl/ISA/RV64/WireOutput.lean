@@ -63,17 +63,18 @@ private theorem fields (m : Memory) (sp : Word) (r : Nat → Word) :
 
 /-- Every run from the entry appends the output record. -/
 theorem output_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTxOutBufBase s)
-    (calls : ShaWrites p lib H e fee) (deep : e + 184 ≤ S.depth)
-    (code : ∀ t ∈ texts, Linked p S.I S.start t) (ptr : s.regs 14 = row)
+    (serves : S.Serves p lib H e) (deep : e + 184 ≤ S.depth)
+    (code : ∀ t ∈ bodies, Linked p S.I S.start t) (ptr : s.regs 14 = row)
     (buffer : s.regs 15 = S.b) (len : s.regs 16 = 8) (cap : s.regs 17 = 8)
     (record : Span (fun x => p.readable x ∧ S.I x) row 32) (lined : row.toNat % 8 = 0)
     (script : Span (fun x => p.readable x ∧ S.I x) (readLE S.start (row + 8) 8)
       (TxRead.count S.start (row + 8)))
     (full : TxRead.count S.start (row + 8) ≤ (readLE S.start (row + 24) 8).toNat)
-    (short : msg.length + TxRead.count S.start (row + 8) + 17 < 2 ^ 61) :
-    Served p lib (Wrote p H S 56 0 (msg ++ Codec.encode (TxRead.output S.start row)) s) s := by
-  have own := code (btcdRV64WriteTxOutBufBase, btcdRV64WriteTxOutBuf) (by simp [texts])
-  have sha := code (btcdRV64ShaWriteBase, btcdRV64ShaWrite) (by simp [texts])
+    (short : S.kind.Fits (msg ++ Codec.encode (TxRead.output S.start row)).length)
+    (cash : 4 * S.kind.fee ≤ H.room s.mem) :
+    Served p lib (Wrote p H S 56 (4 * S.kind.fee) (msg ++ Codec.encode (TxRead.output S.start row))
+      s) s := by
+  have own := code (btcdRV64WriteTxOutBufBase, btcdRV64WriteTxOutBuf) (by simp [bodies, texts])
   have o := pen.opening (k := 80) (n := 56) asks own.1 (by omega) (by omega) rfl le_rfl
   have loaded {m : Memory} {c : Nat} {out : List UInt8}
       (h : Desk p H (S.push 80) 80 56 (s.regs 1) s.mem c out m) := own.now h.pen.frame
@@ -112,23 +113,31 @@ theorem output_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTx
     exact amountBytes_frame _ _
   have stay {off : Nat} (fits : off + 8 ≤ 144) := desk.pen.buffer framed (off := off) (w := 8) fits
   have desk := desk.fill framed
-  have method := desk.pen.method
+  have method := desk.pen.method serves
   have call := outputAmountCall (r := v.regs) (loaded desk) own.1
     (by rw [v10, u10, t10, asks.table]; exact method.1)
-    (by rw [v10, u10, t10, asks.table]; exact method.2)
+    (by rw [v10, u10, t10, asks.table]; exact method.2) (S.push 80).site
   refine Served.block (from_pc vpc call) fun w ⟨wpc, w1, w2, w27, _, w10, w11, w12, w13, wm⟩ => ?_
   have form : ShaReply.argument v.mem S.b 8 = Codec.encode (TxRead.output S.start row).value :=
     SerializerWord.read64 (by rw [vm]; exact amountBytes_read _ _ _)
   have eight : (Codec.encode (TxRead.output S.start row).value).length = 8 :=
     encodeBitVecLE_length 8 _
+  have joined : msg ++ Codec.encode (TxRead.output S.start row).value ++
+      CompactSize.encode (UInt64.ofNat (TxRead.slice S.start (row + 8)).length) ++
+        TxRead.slice S.start (row + 8) = msg ++ Codec.encode (TxRead.output S.start row) := by
+    rw [SerializerOutputs.fields]
+    simp only [List.append_assoc]
+    rfl
   have src := desk.pen.source (l := 8) le_rfl
-  refine desk.write (cap := 8) (input := Codec.encode (TxRead.output S.start row).value) calls
-    (by change _ ≤ S.depth - 80; omega) (by decide) sha wpc (by rw [w1]; decide)
+  refine desk.write (cap := 8) (input := Codec.encode (TxRead.output S.start row).value) serves
+    (by change _ ≤ S.depth - 80; omega) (by decide) wpc (by rw [w1]; decide)
     (w2.trans (v2.trans u2)) (by rw [w27, v27, u27, t27, asks.thread]; rfl)
     (by rw [w10, v11, u11, t11, asks.digest]; rfl) (by rw [w11, v15, u15, t15, buffer])
     (by rw [w12, v16, u16, t16, len, eight]; rfl) (by rw [w13, v17, u17, t17, cap]; rfl)
     (by omega) wm (by rw [eight]; exact src.1) (by rw [eight]; exact src.2)
-    (by rw [eight]; exact form) (by omega) fun x xpc x2 x27 x11 _ effect after => ?_
+    (by rw [eight]; exact form)
+    (short.le (by rw [← joined]; simp only [List.length_append]; omega))
+    (by change 0 + S.kind.fee ≤ _; omega) fun x xpc x2 x27 x11 effect after => ?_
   have keep {off : Nat} (high : 40 ≤ off) (fits : off + 8 ≤ 144) :=
     (desk.hold effect (off := off) (w := 8) (by omega) fits).trans
       (stay fits)
@@ -155,27 +164,25 @@ theorem output_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTx
     rw [TxRead.count, shift, word, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   refine (bytes_run (S := S.push 80) (msg := msg ++ Codec.encode (TxRead.output S.start row).value)
     (input := TxRead.slice S.start (row + 8)) (by rw [ym]; exact desk.pen.less (by decide))
-    ⟨ypc, by rw [y1]; decide, y2, y27.trans x27, y10.trans k88, y11.trans k96⟩ calls
+    ⟨ypc, by rw [y1]; decide, y2, y27.trans x27, y10.trans k88, y11.trans k96⟩ serves
     (by change _ ≤ S.depth - 80; omega) code y13 (by rw [y14, size, amount]; rfl)
     (by rw [y15, size]; exact full) (y16.trans k120) (y17.trans k128) (y8.trans k136)
     (by rw [size]; exact script.mono fun _ h => h.1)
     (by rw [size]; exact script.mono fun _ h => h.2)
     (by rw [size, amount, ← shift]; rfl)
-    (by rw [size, List.length_append, eight]; omega)).bind fun z wrote => ?_
+    (by rw [size]; exact BitVec.isLt _) (by rw [joined]; exact short) (by
+      rw [ym]
+      exact desk.room (by change 0 + S.kind.fee + 3 * S.kind.fee ≤ _; omega))).bind
+    fun z wrote => ?_
   have desk := desk.nest wrote ym (by decide)
   have ret := outputReturn (r := z.regs) (s.regs 1) (loaded desk) own.1
     (by rw [wrote.back.2.1]; exact desk.access) (by rw [wrote.back.2.1]; exact desk.link) asks.even
   refine Served.block (from_pc (wrote.back.1.trans y1) ret) fun q ⟨qpc, q2, q27, q10, _, qm⟩ =>
     .done ?_
-  have joined : msg ++ Codec.encode (TxRead.output S.start row).value ++
-      CompactSize.encode (UInt64.ofNat (TxRead.slice S.start (row + 8)).length) ++
-        TxRead.slice S.start (row + 8) = msg ++ Codec.encode (TxRead.output S.start row) := by
-    rw [SerializerOutputs.fields]
-    simp only [List.append_assoc]
-    rfl
   rw [joined] at desk
-  refine Desk.finish pen (by rw [qm]; exact desk) (by omega) ⟨qpc, ?_, q27.trans wrote.back.2.2⟩
-    (q10.trans wrote.ok)
+  refine (Desk.finish pen (by rw [qm]; exact desk) (by omega)
+    ⟨qpc, ?_, q27.trans wrote.back.2.2⟩ (q10.trans wrote.ok)).weaken
+    (by change 0 + S.kind.fee + 3 * S.kind.fee ≤ _; omega)
   rw [q2, wrote.back.2.1]
   exact (S.pop 80).symm
 

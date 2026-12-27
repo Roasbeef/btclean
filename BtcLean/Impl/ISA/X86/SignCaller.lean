@@ -28,9 +28,9 @@ structure SignCaller (p : Permissions) (live I : Word → Prop) (respond : State
     (old fs ra n rows row itab obj method out wit : Word) (items : List Item) (wcap most : Nat)
     (key : List UInt8) {i count : Nat}
     (at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length)
-    (flags : Script.Flags) (ctx : SpendContext) : Prop extends
+    (flags : Script.Flags) (ctx : SpendContext) (sc : Word := 0) : Prop extends
     TapCaller p live I respond H a room m r f old fs ra n rows row itab obj method out wit items
-      wcap key at_ flags ctx where
+      wcap key at_ flags ctx sc where
   /-- The services accept the length of the annex. -/
   annex : ∀ x, annex? (items.map Item.bytes).reverse = some x →
     (Script.Sighash.serializeScriptCode x).length ≤ most

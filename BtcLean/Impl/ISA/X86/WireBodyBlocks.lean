@@ -16,6 +16,7 @@ open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize
+open BtcLean.Impl.ISA.Wire (Port)
 
 set_option maxRecDepth 32768
 

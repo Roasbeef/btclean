@@ -177,14 +177,17 @@ theorem kindRun (code : Linked p I s.mem (btcdRV64VerifySigCheckBase, btcdRV64Ve
   exact ((locals.forget (List.forall_mem_nil _)).higher (k := 80) (a := ⟨s.regs 2, D, 0⟩)
     (area := []) (l := []) frame (by dsimp only; omega)).effect
 
-/-- Without a cache checkSignature passes the record on. -/
-theorem checkEnter (code : Linked p I start (btcdRV64CheckSignatureBase, btcdRV64CheckSignature))
-    (h : GoLocals writerAssert p H ⟨S, D, 0⟩ g I start start [] [] 0 s.mem) (deep : 24 ≤ D)
+/-- Without a cache checkSignature passes the record on. The frame may track any
+type assertion caches. -/
+theorem checkEntered {C : GoAssert}
+    (code : Linked p I start (btcdRV64CheckSignatureBase, btcdRV64CheckSignature))
+    (h : GoLocals C p H ⟨S, D, 0⟩ g I start start [] [] 0 s.mem) (deep : 24 ≤ D)
     (pc : s.pc = btcdRV64CheckSignatureBase) (stack : s.regs 2 = S) (thread : s.regs 27 = g)
     (ret : s.regs 1 = link) (cache : s.regs 10 = 0) (arg : s.regs 11 = c) :
     CheckedArrives p s fun u =>
-      ReadyIn 24 [(0, 24)] p H (S - word 24) g (D - 24) I start start btcdRV64VerifySigCheckBase
-        [(0, 8, link)] 0 u ∧ u.regs 1 = btcdRV64CheckSignatureBase + 54 ∧ u.regs 10 = c := by
+      (u.pc = btcdRV64VerifySigCheckBase ∧ u.regs 2 = S - word 24 ∧ u.regs 27 = g ∧
+        GoLocals C p H ⟨S - word 24, D - 24, 24⟩ g I start start [(0, 24)] [(0, 8, link)] 0
+          u.mem) ∧ u.regs 1 = btcdRV64CheckSignatureBase + 54 ∧ u.regs 10 = c := by
   refine from_pc pc ?_
   have frame := h.frame
   have text := code.now frame
@@ -192,12 +195,12 @@ theorem checkEnter (code : Linked p I start (btcdRV64CheckSignatureBase, btcdRV6
   have bound := frame.bound
   have guard := frame.guard
   dsimp only at bound text ex
-  have seat : GoLocals writerAssert p H ⟨S - word 24, D - 24, 24⟩ g I start start [(0, 24)] [] 0
+  have seat : GoLocals C p H ⟨S - word 24, D - 24, 24⟩ g I start start [(0, 24)] [] 0
       s.mem := h.deeper (k := 24) deep rfl
   have base : S + -24 = S - word 24 := (BitVec.sub_eq_add_neg _ _).symm
   have linkAt {pc w : Word} {r : Nat → Word} {m : Memory} {post : State → Prop}
-      (h : GoLocals writerAssert p H ⟨S - word 24, D - 24, 24⟩ g I start start [(0, 24)] [] 0 m)
-      (run : ∀ q, GoLocals writerAssert p H ⟨S - word 24, D - 24, 24⟩ g I start start [(0, 24)]
+      (h : GoLocals C p H ⟨S - word 24, D - 24, 24⟩ g I start start [(0, 24)] [] 0 m)
+      (run : ∀ q, GoLocals C p H ⟨S - word 24, D - 24, 24⟩ g I start start [(0, 24)]
         [(0, 8, w)] 0 q → Text.Mapped btcdRV64CheckSignatureBase btcdRV64CheckSignature q →
           CheckedArrives p ⟨pc, r, q⟩ post) :
       DataAccess p.writable (S - word 24) 8 ∧
@@ -220,6 +223,18 @@ theorem checkEnter (code : Linked p I start (btcdRV64CheckSignatureBase, btcdRV6
   rw [cache, ite_eq_left (by decide)]
   rv_window text ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, thread, seat⟩, by change _ + _ = _; decide, arg⟩
+
+/-- Without a cache checkSignature passes the record on. -/
+theorem checkEnter (code : Linked p I start (btcdRV64CheckSignatureBase, btcdRV64CheckSignature))
+    (h : GoLocals writerAssert p H ⟨S, D, 0⟩ g I start start [] [] 0 s.mem) (deep : 24 ≤ D)
+    (pc : s.pc = btcdRV64CheckSignatureBase) (stack : s.regs 2 = S) (thread : s.regs 27 = g)
+    (ret : s.regs 1 = link) (cache : s.regs 10 = 0) (arg : s.regs 11 = c) :
+    CheckedArrives p s fun u =>
+      ReadyIn 24 [(0, 24)] p H (S - word 24) g (D - 24) I start start btcdRV64VerifySigCheckBase
+        [(0, 8, link)] 0 u ∧ u.regs 1 = btcdRV64CheckSignatureBase + 54 ∧ u.regs 10 = c :=
+  have ⟨u, path, ⟨pc, stack, thread, locals⟩, more⟩ :=
+    checkEntered code h deep pc stack thread ret cache arg
+  ⟨u, path, ⟨pc, stack, thread, locals⟩, more⟩
 
 /-- checkSignature returns the verdict of verifySigCheck. -/
 theorem checkLeave (code : Linked p I start (btcdRV64CheckSignatureBase, btcdRV64CheckSignature))

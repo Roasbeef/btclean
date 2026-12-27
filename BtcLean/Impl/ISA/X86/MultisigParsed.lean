@@ -29,7 +29,8 @@ open BtcLean.Impl.ISA.X86.SigParse (keyEncoding_run signatureEncoding_run)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp ret rec : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp ret rec : Word}
   {depth i j index cost more off fee hashFee checkFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script : List UInt8} {start first m : Memory}
   {t : Taken} {key sig : Item} {s u : State} {method : UInt8} {l : Segwit.Fields}
@@ -54,8 +55,8 @@ theorem pass_hold : ∀ q ∈ passWords c t i j, q ∈ holdWords c t i j key sig
 
 /-- The check of the encoding of a key accepts every key. -/
 theorem key_checked (h : Walked p H I sp depth c flags start first t cost l m)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (enters : Enters btcdAMD64CheckPubKeyEncodingBase ret sp c.thread m u)
     (canonical : ret.toNat < 2 ^ 47) (self : u.regs 0 = c.vm)
     (size : u.regs 1 = word key.bytes.length)
@@ -76,7 +77,7 @@ theorem key_checked (h : Walked p H I sp depth c flags start first t cost l m)
 
 /-- The way back to the head of the walk after a pair that does not match. -/
 theorem Walked.skip (h : Walked p H I sp depth c flags start first t cost l s.mem)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (turn : Turn c t.recs i j rec key sig) (sub : ∀ q ∈ passWords c t i j, q ∈ l)
     (run : Runs (here + word off) sp c.thread s) (place : off ∈ [2815, 2967, 3549])
     (same : answerFrom c flags ctx script t.code i j =
@@ -91,8 +92,8 @@ theorem Walked.skip (h : Walked p H I sp depth c flags start first t cost l s.me
 
 /-- The pass over an empty signature. -/
 theorem Loaded.empty (at_ : Loaded p H I sp depth c flags start first t cost i j rec key sig s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (turn : Turn c t.recs i j rec key sig) (none : sig.bytes = []) :
     Served p lib (Moved p H I sp depth c flags ctx start first t script cost i j) s := by
   obtain ⟨run, regs, r7, r2, r9, ⟨r10, r0, r6⟩, h⟩ := at_
@@ -109,7 +110,7 @@ theorem Loaded.empty (at_ : Loaded p H I sp depth c flags start first t cost i j
 /-- An earlier pass has parsed the signature. -/
 theorem Holding.known
     (at_ : Holding p H I sp depth c flags start first t cost i j rec key sig method s)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (turn : Turn c t.recs i j rec key sig) (ne : readLE s.mem (rec + 25) 1 ≠ 0) :
     CheckedArrives p s (Parsed p H I sp depth c flags ctx start first t script cost i j key sig
       method) := by

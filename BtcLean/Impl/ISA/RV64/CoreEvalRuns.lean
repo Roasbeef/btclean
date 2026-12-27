@@ -15,7 +15,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (SimpleScript)
-open BtcLean.Script (SigVersion SpendContext ScriptError)
+open BtcLean.Script (SigVersion CheckContext ScriptError)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend hiding Linked
 
@@ -34,7 +34,7 @@ def EvalRuns (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × 
       Served p lib post v) → Served p lib post u
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
-  {cell checker table tx cache : Word} {ctx : SpendContext} {flags : Script.Flags}
+  {cell checker table tx cache : Word} {ctx : CheckContext} {flags : Script.Flags}
   {version : SigVersion} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {code : List UInt8} {items : List (List UInt8)}
   {tokens : Nat}
@@ -53,11 +53,12 @@ theorem EvalRuns.more {larger cost : Nat} {result : Except ScriptError (List (Li
 /-- A simple script has the result of the reference interpreter. -/
 theorem evalRuns_simple (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = X86.Eval.Consensus.argument flags →
-      E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
+      E.version = versionWord version → EvalSpend p H lib S base E table tx cache ctx flags version)
     (simple : SimpleScript tokens code) (few : items.length ≤ 4000000) (weight : Int) :
     EvalRuns p H lib S base cell (X86.Eval.Consensus.argument flags) checker (versionWord version)
       code items (24 * tokens + wide items.length)
-      (Script.eval flags version (ctx.signatureChecker none none) weight code items) := by
+      (Script.eval flags version (ctx.spendChecker.signatureChecker none none) weight code items) :=
+        by
   intro E exec out cap rows mine k u post fixed same flags' checker' version' items' entry next
   subst same items'
   exact evalSimple services fixed (spend E checker' flags' version')

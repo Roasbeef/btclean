@@ -1,4 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Frame
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Fault
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.FaultRegs
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Refusing
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.FaultKnown
 
 /-!
   # The rejections of CheckBlock in Core on RV64
@@ -21,42 +25,12 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m heap : Memory}
   {r u : Nat → Word} {cell : Word}
 
-/-- The rejections. -/
-inductive Fault where
-  /-- The block has no transaction or is too large. -/
-  | size
-  /-- The first transaction is not a coinbase. -/
-  | missing
-  /-- A later transaction is a coinbase. -/
-  | multiple
-  /-- There are too many signature operations. -/
-  | counts
-
 /-- The address of the code. -/
 abbrev Fault.base : Fault → Word
   | .size => coreRV64CheckBlockBase + 118#64
   | .missing => coreRV64CheckBlockBase + 574#64
   | .multiple => coreRV64CheckBlockBase + 510#64
   | .counts => coreRV64CheckBlockBase + 960#64
-
-/-- The registers of a rejection. -/
-structure FaultRegs (cell : Word) (r u : Nat → Word) : Prop where
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 368#64
-  /-- The reason. -/
-  u8 : u 8 = r 2 - 224#64
-  /-- The address of the guard. -/
-  u20 : u 20 = cell
-  /-- The message. -/
-  u22 : u 22 = r 2 - 192#64
-  /-- The result false. -/
-  u24 : u 24 = 0#64
-  /-- Registers that the function never touches. -/
-  kept : Keeps [3, 4] u r
-
-/-- The ranges of a rejection. -/
-abbrev desk (r : Nat → Word) : List (Word × Nat) :=
-  [(r 11, 72), (r 2 - 224#64, 32), (r 2 - 192#64, 32), below (r 2 - 368#64)]
 
 /-- The places of the reject paths. -/
 theorem places (stack : Owned p.readable p.writable 16 (r 2 - 16752#64, 16752))
@@ -78,41 +52,6 @@ theorem places (stack : Owned p.readable p.writable 16 (r 2 - 16752#64, 16752))
       | region
       | exact stateTaken
       | exact taken_part taken (by region)
-
-/-- What a rejection starts with. The state has no verdict yet. -/
-structure Refusing (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
-    (r u : Nat → Word) (m : Memory) : Prop where
-  /-- The guard and the library. -/
-  host : Host p lib cell m
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image m
-  /-- The functions of the library. -/
-  cover : CheckCover p lib H
-  /-- The places. -/
-  places : Desk p H (desk r) (r 2 - 368#64) (r 11) (r 2 - 224#64) (r 2 - 192#64) m
-  /-- The state. -/
-  fresh : FreshState p H (r 11) m
-  /-- The texts. -/
-  texts : Constant p coreRV64BlockTextsBase coreRV64BlockTexts m
-  /-- There is room for four requests. -/
-  room : ∃ k, H.room m (k + 4)
-  /-- The registers. -/
-  regs : Regs cell r u
-
-/-- The state records the rejection and the strings of the function still exist. -/
-structure FaultKnown (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
-    (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop where
-  /-- The registers. -/
-  regs : FaultRegs cell r u
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image heap
-  /-- Read-only bytes are the same. -/
-  later : Later p m heap
-  /-- The state and the strings. -/
-  record : ∃ x y : Text, x.at_ = r 2 - 224#64 ∧ y.at_ = r 2 - 192#64 ∧
-    Recorded p H (desk r) (r 11) 1#64 4 [y, x] m heap
 
 set_option hygiene false in
 /-- The two constructor calls. The arguments are the offsets and the lengths of the texts. -/

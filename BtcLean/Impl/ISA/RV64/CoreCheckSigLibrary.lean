@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.CoreConfined
 import BtcLean.Impl.ISA.LibraryJoin
 import BtcLean.Impl.ISA.RV64.CoreSecpLibrary
 import BtcLean.Impl.ISA.RV64.CoreShaLibrary
@@ -86,5 +87,12 @@ theorem checkSigLibrary_covers
       exact ⟨t, fun _ => reply, fun _ => shared one two reply⟩
     · obtain ⟨t, reply⟩ := CoreSha.library_replies two
       exact ⟨t, fun other => absurd other one, fun _ => reply⟩
+
+/-- Each call has a reply that changes only writable bytes, if the storage
+functions have such replies. -/
+theorem checkSigLibrary_confined (heap : (heapLibrary H).Confined p.Keeps) :
+    (checkSigLibrary p H encode pair).Confined p.Keeps :=
+  (heap.join sha_confined fun _ _ => shared).join secp_confined fun _ _ one two =>
+    absurd two (one.elim heap_secp sha_secp)
 
 end BtcLean.Impl.ISA.RV64.CoreSpend

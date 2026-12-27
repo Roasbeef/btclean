@@ -58,12 +58,14 @@ def programReply (A : GoBump writerAssert) (s : State) : Option State :=
   else taprootReply s
 
 /-- The replies for a longer array of words and for the join of four strings.
-The joined string has unspecified bytes, so the model stores zeros. -/
+The longer array has a quarter more words and one more. The joined string has
+unspecified bytes, so the model stores zeros. -/
 def loopReply (A : GoBump writerAssert) (s : State) : Option State :=
   if s.pc = btcdAMD64GrowSliceBase ∧ s.regs 6 = btcdAMD64IntTypeBase then
     let words := (s.regs 1).toNat + 1
-    some (ret s (A.top s.mem) (word words) (word words)
-      (A.take s.mem (8 * words) fun i => s.mem (s.regs 0 + word i)))
+    let cap := words + (s.regs 1).toNat / 4
+    some (ret s (A.top s.mem) (word words) (word cap)
+      (A.take s.mem (8 * cap) fun i => s.mem (s.regs 0 + word i)))
   else if s.pc = btcdAMD64ConcatString4Base then
     some (ret s (A.top s.mem) 0 0 (A.take s.mem (fourSize s.regs) fun _ => 0))
   else programReply A s
@@ -209,11 +211,12 @@ private theorem grows (u : Usable p A) : GrowsWords p (loopLibrary A) A.heap dep
   have count : (s.regs 1).toNat = n := by
     rw [size, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   obtain ⟨lined, read, write, free, live, bytes, effect⟩ := A.take_spec (C := writerAssert)
-    (p := p) (m := s.mem) (n := 8 * (n + 1)) (sp := s.regs 4) (rs := [(s.regs 4 + 8, 40)]) u.1 u.2
-    (room (n + 1) (by omega)) fun i => s.mem (s.regs 0 + word i)
-  refine Library.over_own (t := ret s (A.top s.mem) (word (n + 1)) (word (n + 1))
-    (A.take s.mem (8 * (n + 1)) fun i => s.mem (s.regs 0 + word i))) ?_
-    ⟨back e, rfl, n + 1, rfl, ⟨⟨le_rfl, by omega⟩, lined, read, write, free, live,
+    (p := p) (m := s.mem) (n := 8 * (n + 1 + n / 4)) (sp := s.regs 4)
+    (rs := [(s.regs 4 + 8, 40)]) u.1 u.2 ((Nat.le_add_left _ _).trans
+      (room _ (by omega) (by omega) (by omega))) fun i => s.mem (s.regs 0 + word i)
+  refine Library.over_own (t := ret s (A.top s.mem) (word (n + 1)) (word (n + 1 + n / 4))
+    (A.take s.mem (8 * (n + 1 + n / 4)) fun i => s.mem (s.regs 0 + word i))) ?_
+    ⟨back e, rfl, _, rfl, ⟨⟨by omega, by omega⟩, by omega, lined, read, write, free, live,
       fun i lt => bytes i (by omega), effect.grown⟩, effect⟩
   unfold loopReply
   dsimp only

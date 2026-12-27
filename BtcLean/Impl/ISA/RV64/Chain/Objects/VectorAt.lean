@@ -29,7 +29,7 @@ structure VectorAt (p : Permissions) (row : Word → α → Memory → Prop) (st
     b.toNat + step * xs.length < 2 ^ 63 ∧ Rows p row step b xs m
 
 /-- A vector survives changes of writable bytes. -/
-theorem VectorAt.frozen [Steady p row] (h : VectorAt p row step a xs m)
+theorem VectorAt.frozen [Fact (Steady p row)] (h : VectorAt p row step a xs m)
     (keep : Frozen p m heap) : VectorAt p row step a xs heap := by
   obtain ⟨b, first, last, room, rows⟩ := h.rows
   exact ⟨h.header, b, (h.header.first keep 8 (by decide)).trans first,

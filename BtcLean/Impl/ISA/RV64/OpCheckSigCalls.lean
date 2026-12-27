@@ -39,8 +39,8 @@ structure Calls (p : Permissions) (lib : Library) (H : GoHeap) (S V E : Service)
   cached : ∀ m : Memory, 0 < H.room m → writerAssert.Cached p H m
   /-- The parsers for signatures and public keys. -/
   parses : Ecdsa.Parses p lib H V
-  /-- The check of an ECDSA signature. -/
-  verifies : Ecdsa.Verifies p lib H V
+  /-- The check of an ECDSA signature by CheckSignature. -/
+  checks : SigCache.Checks p lib H V
   /-- The runtime converts a script error to an interface. -/
   boxes : Boxes p lib H
   /-- The runtime allocates the target of errors.As. -/

@@ -32,8 +32,8 @@ variable {j : Job} {lib : Library} {op : UInt8} {base : Word} {code : Array (Bit
 theorem opens_runs (blocks : Blocks base code neg join next) (kind : Opcode.ofByte op = .opIf neg)
     (known : ∀ I m, j.extra I m → Known j.p lib j.H d I m base code)
     (deep : 320 + d ≤ j.need ∧ 384 ≤ j.need)
-    (fee : ∀ k ≤ 2 * j.ctx.script.length + 1024,
-      j.H.charge 24 + j.H.charge (8 * k) ≤ j.fee) :
+    (cost : j.H.charge 24 ≤ j.fee)
+    (fee : PaysGrowth j.H j.ctx.script.length j.growth j.fee) :
     Handles j lib base opcodeArgs op := by
   rintro v s rfl e
   have g := e.given
@@ -85,18 +85,15 @@ theorem opens_runs (blocks : Blocks base code neg join next) (kind : Opcode.ofBy
     obtain ⟨run1, same, self, new⟩ := way
     rw [← same] at b1
     refine (ends (c := false) g k blocks (depth := j.need - 80) (by omega) (by omega) canonical b1
-      o.bytes seen run1 self (new.trans ?_) fun n le => ?_).mono fun t ⟨run2, zero, after⟩ =>
-        back run2 zero (if_skipped kind runs) after
-    · unfold condWord
-      rw [runs]
-      rfl
-    have := fee n le
-    omega
+      o.bytes seen run1 self (new.trans ?_) (Nat.zero_le _) cost fee).mono
+        fun t ⟨run2, zero, after⟩ => back run2 zero (if_skipped kind runs) after
+    unfold condWord
+    rw [runs]
+    rfl
   | true =>
     rw [runs, ite_eq_left rfl] at way
     obtain ⟨at1, r0⟩ := way
     have some' : 8 ≤ j.need - 80 := by omega
-    have cost := fee 0 (by omega)
     have room := o.room
     have ⟨owned1, holds1⟩ := b1.object at1 (d := j.need - 88) (top := 16) (by omega) (by decide)
     have hidden := at1.hidden b1.stage.kept.frame some'
@@ -133,7 +130,7 @@ theorem opens_runs (blocks : Blocks base code neg join next) (kind : Opcode.ofBy
           After j v s.mem (opcodeRule j.ctx v.op v.data.bytes v.next v.st) (t.regs 0) t.mem) t := by
       have b2 := (next (ys := [])).1
       refine Served.block (blocks.refuses k.self user canonical b2.kept run2 bad)
-        fun z ⟨run3, same, err⟩ => .done (back ?_ err rule ⟨?_, bad⟩)
+        fun z ⟨run3, same, err⟩ => .done (back ?_ err rule (.fails ?_ bad))
       · rwa [show word 88 = word 80 + 8 by decide, ← BitVec.add_assoc, BitVec.sub_add_cancel]
           at run3
       rw [same]
@@ -150,29 +147,27 @@ theorem opens_runs (blocks : Blocks base code neg join next) (kind : Opcode.ofBy
       rw [← same] at b2
       refine (ends (c := if neg then !castToBool x.bytes else castToBool x.bytes) g k blocks
         (depth := j.need - 80) (by omega) (by omega) canonical b2 rfl
-        (fun y mem => seen y (.tail _ mem)) run3 self (new.trans ?_) fun n le => ?_).mono
-          fun t ⟨run4, zero, after⟩ => back run4 zero (if_taken kind runs o.bytes
+        (fun y mem => seen y (.tail _ mem)) run3 self (new.trans ?_) (by omega) cost
+          fee).mono fun t ⟨run4, zero, after⟩ => back run4 zero (if_taken kind runs o.bytes
             fun no => fine ⟨decide_eq_true no.1, no.2⟩) after
-      · unfold condWord
-        rw [runs]
-        rfl
-      have := fee n le
-      omega
+      unfold condWord
+      rw [runs]
+      rfl
 
 /-- opcodeIf does what the Script rule says for OP_IF. -/
 theorem opcodeIf_runs
     (known : ∀ I m, j.extra I m → Known j.p lib j.H d I m btcdAMD64OpIfBase btcdAMD64OpIf)
-    (deep : 320 + d ≤ j.need ∧ 384 ≤ j.need) (fee : ∀ k ≤ 2 * j.ctx.script.length + 1024,
-      j.H.charge 24 + j.H.charge (8 * k) ≤ j.fee) :
+    (deep : 320 + d ≤ j.need ∧ 384 ≤ j.need) (cost : j.H.charge 24 ≤ j.fee)
+    (fee : PaysGrowth j.H j.ctx.script.length j.growth j.fee) :
     Handles j lib btcdAMD64OpIfBase opcodeArgs 99 :=
-  opens_runs if_code (by decide) known deep fee
+  opens_runs if_code (by decide) known deep cost fee
 
 /-- opcodeNotIf does what the Script rule says for OP_NOTIF. -/
 theorem opcodeNotIf_runs
     (known : ∀ I m, j.extra I m → Known j.p lib j.H d I m btcdAMD64OpNotIfBase btcdAMD64OpNotIf)
-    (deep : 320 + d ≤ j.need ∧ 384 ≤ j.need) (fee : ∀ k ≤ 2 * j.ctx.script.length + 1024,
-      j.H.charge 24 + j.H.charge (8 * k) ≤ j.fee) :
+    (deep : 320 + d ≤ j.need ∧ 384 ≤ j.need) (cost : j.H.charge 24 ≤ j.fee)
+    (fee : PaysGrowth j.H j.ctx.script.length j.growth j.fee) :
     Handles j lib btcdAMD64OpNotIfBase opcodeArgs 100 :=
-  opens_runs not_code (by decide) known deep fee
+  opens_runs not_code (by decide) known deep cost fee
 
 end BtcLean.Impl.ISA.X86.OpIf

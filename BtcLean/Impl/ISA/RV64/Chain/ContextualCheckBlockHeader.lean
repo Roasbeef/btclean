@@ -73,7 +73,7 @@ private abbrev Checked (p : Permissions) (H : Heap (Data p)) (P : HeaderChainPar
   Handed H ⟨coreRV64ContextualCheckBlockHeaderBase, r, m⟩ [(r 11, 72), (r 2 - 17248#64, 17248)]
     fun q heap => Since H [] [(r 11, 72), (r 2 - 17248#64, 17248)] 10 m heap ∧
       ContextOutcome P shows (last :: rest.headers) x (FreshState p H (r 11) heap)
-        (fun code => RejectedState p H (r 11) code m heap) (q 10)
+        (fun code => RejectedState p H (r 11) code m heap ∧ ShortState (r 11) heap) (q 10)
 
 /-- The function returns false. -/
 private theorem reject (site : Site p H P a x last rest r m)
@@ -86,7 +86,7 @@ private theorem reject (site : Site p H P a x last rest r m)
     Leads p lib ⟨coreRV64ContextualCheckBlockHeaderBase + n, u, heap⟩
       (Checked p H P x last rest shows r m) := by
   refine run.bind ?_
-  rintro ⟨_, v, out⟩ ⟨rfl, frame, v8, since, rejected⟩
+  rintro ⟨_, v, out⟩ ⟨rfl, frame, v8, since, rejected, short⟩
   have stack := site.stack
   have step : Since H [] [(r 2 - 17248#64, 17248)] 0 m heap :=
     .changes changed (by simpa using site.stackTaken)
@@ -98,7 +98,7 @@ private theorem reject (site : Site p H P a x last rest r m)
   refine leave frame stack v8 fun q q10 top kept => ?_
   refine handed_back site.link rfl top kept all.keeps ⟨all, ?_⟩
   rw [q10]
-  exact why _ _ (rejected.before step)
+  exact why _ _ ⟨rejected.before step, short⟩
 
 /-- The function returns true. -/
 private theorem accept (site : Site p H P a x last rest r m)
@@ -125,7 +125,8 @@ theorem leads_contextualCheckBlockHeader (host : Host p lib cell m) (code : Head
         [(r 11, 72), (r 2 - 17248#64, 17248)] fun q heap =>
           Since H [] [(r 11, 72), (r 2 - 17248#64, 17248)] 10 m heap ∧
             ContextOutcome P shows (last :: rest.headers) x (FreshState p H (r 11) heap)
-              (fun code => RejectedState p H (r 11) code m heap) (q 10)) := by
+              (fun code => RejectedState p H (r 11) code m heap ∧ ShortState (r 11) heap)
+              (q 10)) := by
   have rules := contextRules_iff P last x rest.headers
   rw [show rest.headers.length = rest.length from List.length_map _] at rules
   have left {heap : Memory} (changed : Changes [(r 2 - 17248#64, 17248)] m heap) :

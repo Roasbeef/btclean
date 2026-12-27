@@ -34,7 +34,7 @@ theorem turn_stretch {r : Word × Nat} (mem : r ∈ turnWords j.pl) : r ∈ stre
     simp [stretchWords, stillWords, cells, openWords]
 
 /-- What survives changes between two scripts and changes of other ranges. -/
-theorem Ready.spread (h : Ready j w m) (E : Extra j w ex m)
+theorem Primed.spread (h : Primed j w m) (E : Extra j w ex m)
     (s : GoSpent j.H w.a.sp (ex ++ turnWords j.pl) cost m heap) :
     (∀ x, w.I x → heap x = m x) ∧ GoFrame j.p j.H w.a w.g w.I heap heap ∧
       (∀ x, Hits (j.pl.vm + 352, 24) x → heap x = m x) ∧

@@ -24,7 +24,7 @@ theorem spareRows_full {pl : Place} (two : pl.count = 2) : spareRows pl 2 = [] :
 /-- Stores to the stack area keep the facts on the witness program. -/
 theorem ProgramHeld.off {need : Nat}
     (A : ProgramHeld j w i prog program wit items room 2 m) (two : j.pl.count = 2)
-    (h : Ready (j.under need) w m) (away : ∀ x, w.a.Off x → heap x = m x) :
+    (h : Primed (j.under need) w m) (away : ∀ x, w.a.Off x → heap x = m x) :
     ProgramHeld j w i prog program wit items room 2 heap := by
   have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
   have still (q : Word × Nat) (mem : q ∈ stillWords j.pl.vm) := area_still h.holds away q mem
@@ -50,7 +50,7 @@ theorem ProgramHeld.off {need : Nat}
 /-- They also keep the bound for the number of items. -/
 theorem ProgramAt.off {need : Nat}
     (A : ProgramAt j w i prog program wit items room 2 m) (two : j.pl.count = 2)
-    (h : Ready (j.under need) w m) (away : ∀ x, w.a.Off x → heap x = m x) :
+    (h : Primed (j.under need) w m) (away : ∀ x, w.a.Off x → heap x = m x) :
     ProgramAt j w i prog program wit items room 2 heap :=
   (A.held.off two h away).at_most A.input.few
 

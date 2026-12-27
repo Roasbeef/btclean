@@ -11,6 +11,14 @@ import BtcLean.Impl.ISA.RV64.WideInstruction
   Division follows the RISC-V rules for a zero divisor and for overflow. An
   atomic addition runs on one hart without interference.
 
+  LR.W puts the address of its reservation into register slot 64 and sets slot
+  65. SC.W has a step only while the reservation for its address is there. Then
+  it stores and clears slot 65. A real hart may fail this SC.W without a
+  reason, and the model leaves that case out. The Go compiler emits the two
+  instructions only in a short loop without other memory accesses. Such a loop
+  starts again after a failure, and the RISC-V specification guarantees that it
+  ends.
+
   Checked claims:
   * Every run of the first machine is a run of the wide machine.
   * A run leaves every byte outside the writable region unchanged. `Frozen`
@@ -37,7 +45,12 @@ def quotient {n : Nat} (signed : Bool) (x y : BitVec n) : BitVec n :=
 def remainder {n : Nat} (signed : Bool) (x y : BitVec n) : BitVec n :=
   if y = 0 then x else if signed then x.srem y else x.umod y
 
-/-- Execute one added instruction of `width` bytes. -/
+/-- The quotient of two doubles, rounded to the nearest double. No proof uses its value. -/
+def ratio (x y : Word) : Word :=
+  ((Float.ofBits ⟨x⟩) / (Float.ofBits ⟨y⟩)).toBits.toBitVec
+
+/-- Execute one added instruction of `width` bytes. A single fills the upper half of its
+register with ones. -/
 def execute (op : Extra) (width : Nat) (s : State) : State :=
   let next := s.pc + BitVec.ofNat 64 width
   let r := reg s.regs
@@ -62,10 +75,25 @@ def execute (op : Extra) (width : Nat) (s : State) : State :=
     let old := low (readLE s.mem (r a) 4)
     { s with
       pc := next, regs := put s.regs d old, mem := storeLE 4 s.mem (r a) (old + r b) }
+  | .lrw d a =>
+    { s with
+      pc := next, regs := put (put (put s.regs d (low (readLE s.mem (r a) 4))) 64 (r a)) 65 1 }
+  | .scw d a b =>
+    { s with
+      pc := next, regs := put (put s.regs d 0) 65 0, mem := storeLE 4 s.mem (r a) (r b) }
   | .fld d a v =>
     { s with pc := next, regs := put s.regs (double d) (readLE s.mem (r a + v) 8) }
   | .fsd a b v =>
     { s with pc := next, mem := storeLE 8 s.mem (r a + v) (s.regs (double b)) }
+  | .flw d a v =>
+    { s with
+      pc := next
+      regs := put s.regs (double d) (readLE s.mem (r a + v) 4 ||| 0xffffffff00000000) }
+  | .fsw a b v =>
+    { s with pc := next, mem := storeLE 4 s.mem (r a + v) (s.regs (double b)) }
+  | .fdivd d a b =>
+    { s with
+      pc := next, regs := put s.regs (double d) (ratio (s.regs (double a)) (s.regs (double b))) }
 
 /-- The special cases of division on 32-bit operands. -/
 theorem division_edges :
@@ -75,11 +103,16 @@ theorem division_edges :
     remainder true (0x80000000 : BitVec 32) (-1) = 0 ∧
     quotient true (-7 : BitVec 32) 2 = -3 ∧ remainder true (-7 : BitVec 32) 2 = -1 := by decide
 
-/-- The memory operands of an added instruction are permitted and aligned. -/
+/-- The memory operands of an added instruction are permitted and aligned. SC.W
+also needs the reservation of LR.W for the same address. -/
 def Allowed (p : Permissions) (regs : Nat → Word) : Extra → Prop
   | .amoaddw _ a _ => DataAccess p.readable (reg regs a) 4 ∧ DataAccess p.writable (reg regs a) 4
+  | .lrw _ a => DataAccess p.readable (reg regs a) 4
+  | .scw _ a _ => regs 65 = 1 ∧ regs 64 = reg regs a ∧ DataAccess p.writable (reg regs a) 4
   | .fld _ a v => DataAccess p.readable (reg regs a + v) 8
   | .fsd a _ v => DataAccess p.writable (reg regs a + v) 8
+  | .flw _ a v => DataAccess p.readable (reg regs a + v) 4
+  | .fsw a _ v => DataAccess p.writable (reg regs a + v) 4
   | _ => True
 
 /-- Fetch an added instruction from memory. -/
@@ -126,7 +159,9 @@ theorem Allowed.frame {op : Extra} (n : Nat) (h : Allowed p s.regs op) (out : ¬
     (execute op n s).mem x = s.mem x := by
   cases op
   case amoaddw => exact h.2.2.store_outside out _ _
+  case scw => exact h.2.2.2.store_outside out _ _
   case fsd => exact h.2.store_outside out _ _
+  case fsw => exact h.2.store_outside out _ _
   all_goals rfl
 
 /-- A step preserves every byte that is not writable. -/

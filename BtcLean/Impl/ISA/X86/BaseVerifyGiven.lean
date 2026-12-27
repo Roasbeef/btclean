@@ -26,10 +26,11 @@ open BtcLean.Impl.ISA.Spend.TxRead (count Spans Sized)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The record at `ptr` describes the check of the signature `sig` under the
-key `key` for the script code `code` and the input `index`. The engine has no
-signature cache. -/
+key `key` for the script code `code` and the input `index`. The signature
+cache of the engine is one that `C` allows. -/
 structure Given (p : Permissions) (H : GoHeap) (a : StackArea) (m : Memory) (ptr : Word)
-    (c : Call) (code sig key : List UInt8) (method : UInt8) (index : Nat) : Prop where
+    (c : Call) (code sig key : List UInt8) (method : UInt8) (index : Nat) (C : Word → Prop) :
+    Prop where
   /-- The record. -/
   source : Source p H a m ptr 112
   /-- Its fields. -/
@@ -56,18 +57,21 @@ structure Given (p : Permissions) (H : GoHeap) (a : StackArea) (m : Memory) (ptr
   indexAt : Source p H a m (c.vm + 72) 8 ∧ readLE m (c.vm + 72) 8 = word index
   /-- The signed input exists. -/
   valid : index < count m (c.vm + 8 + 8)
-  /-- The engine has no signature cache. -/
-  cache : Source p H a m (c.vm + 88) 8 ∧ readLE m (c.vm + 88) 8 = 0
+  /-- The signature cache of the engine is one that `C` allows. -/
+  cache : Source p H a m (c.vm + 88) 8 ∧ C (readLE m (c.vm + 88) 8)
+  /-- With a cache the key does not have 32 bytes, as no parsed ECDSA key has. -/
+  parsed : readLE m (c.vm + 88) 8 ≠ 0 → key.length ≠ 32
   /-- The type assertion of the hash call has its cached answer. -/
   cached : writerAssert.Cached p H m
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {m start : Memory} {ptr g : Word}
   {c : Call} {code sig key : List UInt8} {method : UInt8} {index k d top : Nat} {I : Word → Prop}
+  {C : Word → Prop}
 
 /-- The inputs of a routine are inputs below its frame. -/
-theorem Given.within (h : Given p H a m ptr c code sig key method index)
+theorem Given.within (h : Given p H a m ptr c code sig key method index C)
     (f : GoFrame p H a g I start m) (deep : k + d ≤ a.depth) (fits : top ≤ k + a.top) :
-    Given p H (a.callee k d top) m ptr c code sig key method index :=
+    Given p H (a.callee k d top) m ptr c code sig key method index C :=
   have reads {x : Word} (r : Reads p H a m x) : Reads p H (a.callee k d top) m x :=
     r.callee f.held deep fits
   { h with
@@ -82,9 +86,9 @@ theorem Given.within (h : Given p H a m ptr c code sig key method index)
 
 /-- The steps of a routine keep its inputs. -/
 theorem Given.after {L : Layout} {sp : Word} {depth cost : Nat} {l : Segwit.Fields}
-    {heap : Memory} (h : Given p H ⟨sp, depth, L.top⟩ m ptr c code sig key method index)
+    {heap : Memory} (h : Given p H ⟨sp, depth, L.top⟩ m ptr c code sig key method index C)
     (k : Kept p H L sp g depth I start m l cost heap) :
-    Given p H ⟨sp, depth, L.top⟩ heap ptr c code sig key method index := by
+    Given p H ⟨sp, depth, L.top⟩ heap ptr c code sig key method index C := by
   have bytes {src : Word} {bytes : List UInt8}
       (h : Source p H ⟨sp, depth, L.top⟩ m src bytes.length ∧ Stored src bytes m) :
       Source p H ⟨sp, depth, L.top⟩ heap src bytes.length ∧ Stored src bytes heap :=
@@ -122,7 +126,15 @@ theorem Given.after {L : Layout} {sp : Word} {depth cost : Nat} {l : Segwit.Fiel
       simp only [Spend.TxRead.body_inputs] at eq
       rw [eq]
       exact h.valid
-    cache := value h.cache
+    cache := by
+      have same := k.load h.cache.1 0 8 (by decide)
+      rw [BitVec.add_zero] at same
+      exact ⟨k.source h.cache.1, same ▸ h.cache.2⟩
+    parsed := by
+      have same := k.load h.cache.1 0 8 (by decide)
+      rw [BitVec.add_zero] at same
+      rw [same]
+      exact h.parsed
     cached := k.effect.cached h.cached }
 
 end BtcLean.Impl.ISA.X86.BaseVerify

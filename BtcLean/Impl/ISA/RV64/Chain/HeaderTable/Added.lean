@@ -44,7 +44,7 @@ theorem TableAt.linkOwned (table : TableAt p H h b n ks name m) (live : H.block 
   · exact used_part table.taken (show Part (h + 16#64, 16) (h, 56) by region)
   · exact table.used (b, 8 * n) (by simp [tableParts])
   · exact used_part (H.inside _ _ _ live) (show Part (x, 8) (x, 200) by region)
-  · exact used_part (H.inside _ _ _ (table.live y mem)) (show Part (y, 8) (y, 200) by region)
+  · exact used_part (table.live y mem) (show Part (y, 8) (y, 200) by region)
 
 /-- The table with the new node. -/
 theorem TableAt.added (table : TableAt p H h b n ks name m)
@@ -117,7 +117,7 @@ theorem TableAt.added (table : TableAt p H h b n ks name m)
         given_sealed (by region) (covers (y + 8#64, 32) (by simp [nodeSeal])) .refl
       have tail : Given (p.sealed S) 8 (y + 192#64, 8) :=
         given_sealed (by region) (covers (y + 192#64, 8) (by simp [nodeSeal])) .refl
-      refine ⟨(show Owned p.readable p.writable 8 (y, 8) by region).sealed fun s mem =>
+      refine ⟨own.toShown, (show Owned p.readable p.writable 8 (y, 8) by region).sealed fun s mem =>
         Apart.mono (show Apart (y + 8#64, 192) (y, 8) by region) (inside s mem), hash, ?_, tail, ?_⟩
       · exact fun i lt => (hash' i ((name y).length_val ▸ lt)).trans (key i lt)
       · exact (read_copied tail').trans code
@@ -144,8 +144,8 @@ theorem TableAt.added (table : TableAt p H h b n ks name m)
       nodes := fun y mem => name y (into y mem)
       live := fun y mem => by
         rcases List.mem_cons.mp (into y mem) with rfl | mem
-        · exact block ▸ live
-        · exact block ▸ table.live y mem
+        · exact fun i lt => taken ▸ H.inside _ _ _ live i lt
+        · exact fun i lt => taken ▸ table.live y mem i lt
       apart := by
         have all : (tableParts h b n (x :: ks)).Pairwise Apart := by
           have old := table.apart

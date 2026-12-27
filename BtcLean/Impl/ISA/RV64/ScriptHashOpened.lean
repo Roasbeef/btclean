@@ -58,7 +58,7 @@ structure Opened (p : Permissions) (H : GoHeap) (I : Word → Prop) (S V E : Ser
   /-- The engine is at its first script, with an empty alternate stack. -/
   fields : PushFields m vm 0
   /-- The main stack is empty. -/
-  header : SliceAt m (vm + 288) main (word 0) 1003
+  header : NewEngine.SliceAt m (vm + 288) main (word 0) 1003
   /-- The script version is zero. -/
   version : readLE m (vm + 80) 2 = 0
   /-- There is no debug callback. -/
@@ -76,8 +76,8 @@ structure Opened (p : Permissions) (H : GoHeap) (I : Word → Prop) (S V E : Ser
   /-- The list can be read and is aligned. -/
   list : Span I pair 48 ∧ Span p.readable pair 48 ∧ pair.toNat % 8 = 0
   /-- Its second entry is the locking script. -/
-  entry : SliceAt m (pair + 24) data (word ([0xa9, 0x14] ++ digest ++ [0x87]).length) cap
+  entry : NewEngine.SliceAt m (pair + 24) data (word ([0xa9, 0x14] ++ digest ++ [0x87]).length) cap
   /-- The fields that OP_CHECKSIG reads, and the transaction. -/
-  inputs : SignInputs p I old vm txs flags ctx m m
+  inputs : SignInputs p V I old vm txs flags ctx m m
 
 end BtcLean.Impl.ISA.RV64.ScriptHash

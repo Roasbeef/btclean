@@ -23,14 +23,14 @@ open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Core.WitnessLoader (Prepared WitnessLimits cacheAt checkerAt prepared
   rowPlace rowsAt rowsOf rowsOf_length vectorAt)
 open BtcLean.Impl.ISA.Tokenizer (Keeps word)
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 open Verify.SequencePool (permissions imageIndex readable)
 
 set_option maxRecDepth 65536
 
 variable {H : Heap (Data permissions)} {lib : Library} {m : Memory} {flags : Script.Flags}
   {f : Flags} {empty : Bool} {sig pk : List UInt8} {items : List (List UInt8)} {k : Nat}
-  {ctx : SpendContext} {coin : Coin} {version : SigVersion}
+  {ctx : CheckContext} {coin : Coin} {version : SigVersion}
 
 /-- The registers of the caller. RDX names the witness and R8 the checker. -/
 def witnessRegisters (flags : Script.Flags) (i : Nat) : Word :=
@@ -48,7 +48,7 @@ def witnessCall (flags : Script.Flags) (sig pk : List UInt8) (items : List (List
     g := witnessRegisters flags, witness := vectorAt, checker := checkerAt }
 
 /-- The memory of the caller for one input. -/
-abbrev witnessMemory (ctx : SpendContext) (coin : Coin) (items : List (List UInt8)) (empty : Bool)
+abbrev witnessMemory (ctx : CheckContext) (coin : Coin) (items : List (List UInt8)) (empty : Bool)
     (sig pk : List UInt8) : Memory :=
   memory (carried (witnessed ctx.tx.body ctx.index coin items)) empty sig pk
 
@@ -68,7 +68,7 @@ theorem witnessInput (held : Reserved H (witnessMemory ctx coin items empty sig 
   have h := preparedCall (coin := coin) (empty := empty) (sig := sig) small limits index
   have count := limits.count
   have size := rowsOf_length (items := items)
-  have start : rowsAt.toNat = 0x3610000 := rfl
+  have start : rowsAt.toNat = 0x30000000 := rfl
   have place := rowPlace limits
   exact {
     read := readable (a := vectorAt) (by decide)
@@ -92,8 +92,9 @@ theorem spending (small : pk.length ≤ 10000)
     (limits : Spend.TxLimits ctx.tx.body) (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (amount : coin.output.value.toBitVec.toNat < 2 ^ 63) (paid : ctx.amount = coin.output.value)
     (witness : WitnessLimits items)
-    (held : Reserved H (witnessMemory ctx coin items empty sig pk)) :
-    CheckSig.Spending permissions H stack (witnessMemory ctx coin items empty sig pk) checkerAt
+    (held : Reserved H (witnessMemory ctx coin items empty sig pk))
+    (plain : ctx.cache = none := by rfl) :
+    CheckSig.Spending permissions H lib stack (witnessMemory ctx coin items empty sig pk) checkerAt
       coreAMD64TransactionCheckerSlot Core.Legacy.transaction cacheAt ctx version := by
   have entry := (Verify.SequencePool.KeyHash.flagMemory.entry (sig := [])
     (carried (witnessed ctx.tx.body ctx.index coin items)) empty .none (by decide) small).keep
@@ -105,6 +106,8 @@ theorem spending (small : pk.length ≤ 10000)
     omega
   have h := preparedCall (coin := coin) (empty := empty) (sig := sig) small witness index
   exact {
+    kind := .generic plain (field
+      (j := imageIndex (coreAMD64TransactionCheckerSlot + 48)) small rfl (by decide))
     object := {
       read := readable (a := checkerAt) (by decide)
       own := held.owned (a := checkerAt) (by decide)
@@ -116,9 +119,7 @@ theorem spending (small : pk.length ≤ 10000)
       cache := h.cache
       entryRead := readable (by decide)
       entryOwn := held.owned (by decide)
-      entryAway := apart (.inr (by decide)) (by decide)
-      entry := field (j := imageIndex (coreAMD64TransactionCheckerSlot + 48)) small rfl
-        (by decide) }
+      entryAway := apart (.inr (by decide)) (by decide) }
     transaction := Core.Legacy.Object.loaded (Core.Legacy.kept limits keep) limits
       fun a n lo hi => foreign held (by omega) (by omega)
     valid := valid

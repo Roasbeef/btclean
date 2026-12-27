@@ -18,47 +18,105 @@ and stores the code of the reference error.
 
 | Binary | Theorem | Limits |
 | --- | --- | --- |
-| btcd RV64 | [`EngineCaller.agrees`](../BtcLean/Impl/ISA/RV64/EngineSpendAgrees.lean) | Scripts that parse, have at most 10,000 bytes and are not both empty. The other spends have [their](../BtcLean/Impl/ISA/RV64/EngineRefusesLong.lean) [own](../BtcLean/Impl/ISA/RV64/EngineRefusesParse.lean) [theorems](../BtcLean/Impl/ISA/RV64/EngineResult.lean). |
-| btcd x86-64 | [`EngineCaller.agrees`, `ScriptCaller.agrees`](../BtcLean/Impl/ISA/X86/EngineAgrees.lean) | `ScriptCaller.agrees` covers all pairs of scripts, also the ones that do not parse. A P2WSH script starts with at most 1,000 items on its stack. |
+| btcd RV64 | [`EngineCaller.agrees_hashing`](../BtcLean/Impl/ISA/RV64/EngineLateAgrees.lean) | Scripts that parse, have at most 10,000 bytes and are not both empty. The other spends have [their](../BtcLean/Impl/ISA/RV64/EngineRefusesLong.lean) [own](../BtcLean/Impl/ISA/RV64/EngineRefusesParse.lean) [theorems](../BtcLean/Impl/ISA/RV64/EngineResult.lean). |
+| btcd x86-64 | [`EngineCaller.agrees`, `EngineCaller.agreesBy`, `ScriptCaller.agrees`](../BtcLean/Impl/ISA/X86/EngineAgrees.lean) | `ScriptCaller.agrees` covers all pairs of scripts, also the ones that do not parse. `EngineCaller.agreesBy` allows a signature cache. |
 | Core RV64 | [`agree_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) | WITNESS implies P2SH. At most 4,000,000 witness items of at most 4,000,000 bytes each, which [every witness in a block](../BtcLean/Impl/ISA/Spend/WitnessWeight.lean) meets. |
 | Core x86-64 | [`agree_every`](../BtcLean/Impl/ISA/X86/EverySpendVerify.lean) | The same. |
 
 Further limits on btcd:
 
 * WITNESS comes with P2SH, and no policy flag is set.
-* On RV64 the witness has at most 1,000 items, and the items and the signature
-  budget stay below 2^31.
-* The caller passes the cached transaction hashes if a witness program
-  runs, and for version 0 they are the hashes of the transaction. btcd itself
-  passes nil if no input of the transaction has a witness. A witness program in
-  such a transaction is outside the theorem.
+* If the witness has more than 1,000 items, then the runtime must be able to
+  move the table of the main stack, and the heap must have room for it. The
+  items and the signature budget stay below 2^31.
+* If the caller passes cached transaction hashes, then for version 0 they are
+  the hashes of the transaction. btcd passes nil if no input of the transaction
+  has a witness. NewEngine then computes the hashes itself, from the source of
+  the spent outputs. The theorems in the table cover both callers. For a Taproot
+  spend with a witness and a caller that passes nil, the signed input must not
+  have the null outpoint, which only a coinbase input has. On RV64
+  [`EngineCaller.agrees`](../BtcLean/Impl/ISA/RV64/EngineSpendAgrees.lean) says
+  more for a caller that passes the hashes: one library of answers is enough for
+  the whole run of NewEngine.
 * For a Taproot output the caller passes a source of the spent outputs. A nil
   source is allowed for every other output.
-* There is no signature cache.
+* On RV64 the engine may hold a signature cache from `NewSigCache`. The code of
+  its two methods runs, and the lock, the Go map and the atomic addition are
+  contracts. The [concrete memory](../BtcLean/Impl/ISA/RV64/ModelKeeper.lean) may
+  hold such a cache.
+* On x86-64 the caller may pass a signature cache that is nil or that finds only
+  checks that pass, for every kind of spend
+  ([`EngineCaller.agreesHeld`](../BtcLean/Impl/ISA/X86/SigCacheAgrees.lean)). The
+  methods of the cache are contracts, and no concrete memory has a cache yet.
 * The Go runtime, the hash functions and the secp256k1 package are contracts.
-  The proofs do not run their code.
+  The proofs do not run their code. On both machines the proofs do run
+  the functions that btcd uses to build its messages: `newTxSigHashes`, the
+  methods of `bytes.Buffer`, the writers in `wire`, `TaggedHash` and `HashB`.
+  On RV64 btcd's code for SHA-256, SHA-1, RIPEMD-160 and
+  [Hash160](../BtcLean/Impl/ISA/RV64/GoHash160/Hash.lean) is proved to compute
+  these hashes. The proofs of the engine do not use that yet.
 
 Further limits on Core:
 
 * The caller passes the BIP143 hashes if a version 0 program runs, and the
   BIP341 hashes for a Taproot output. Both are needed only if the witness of the
   input is not empty. Core prepares them in these cases.
-* The checker is `TransactionSignatureChecker`. Block validation in bitcoind
-  uses the subclass with a signature cache, which is not covered.
+* The checker is `TransactionSignatureChecker` or its subclass with a signature
+  cache, which bitcoind uses to validate blocks. `agree_every` runs the code of
+  the subclass and of the hash that names an entry. `agree_every_linked` also
+  runs the code of the cache: the lookup, the storing of new entries, the moves
+  of old entries and the ageing. One thread runs. The lock functions of the C
+  library are contracts, and so are the two atomic operations of libatomic on
+  RV64. The table has fewer than 2^31 entries.
 * The local static variables of EvalScript and VerifyScript are initialised.
-* The allocator, the C++ exception runtime, the hash functions and secp256k1
-  are contracts. The allocator can serve about 403 requests for each byte of
-  the scripts and of the longest witness item, and more for a large witness.
+* The allocator, the C++ exception runtime and secp256k1 are contracts. On
+  x86-64 the hash functions are contracts too. On RV64
+  [`served_hashed`](../BtcLean/Impl/ISA/RV64/CoreEverySpendHashed.lean) proves
+  them from the linked code. The allocator can serve about 403 requests for
+  each byte of the scripts and of the longest witness item, and more for a
+  large witness.
+
+**A signature cache in Core does not change the verdict.** `agree_every` gives
+the verdict for the entries that the cache holds, whatever they are.
+`agree_every_honest` ([RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendHonest.lean),
+[x86-64](../BtcLean/Impl/ISA/X86/EverySpendHonest.lean)) concludes that the
+verdict is the one of `scriptCheck` for a cache whose entries come from valid
+signatures. A given log lists the hashed inputs of these signatures. The one
+condition is that no signature check of this spend has the digest of another
+input in the log, or the digest zero, which marks an unused place.
+
+`agree_every_linked`
+([RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendLinked.lean),
+[x86-64](../BtcLean/Impl/ISA/X86/EverySpendLinked.lean)) assumes nothing about
+the lookup. The cache is the real object with its table in memory, and the
+checker may store new entries or not. If every entry of the table comes from a
+valid signature in the log, VerifyScript returns the verdict of `scriptCheck`.
+At the end every entry still comes from a valid signature, in the log or in
+this run, so the next spend can start from there. The condition about digests is
+the one above, with the signatures of this run added to the log. A new cache has
+an empty table and meets the condition about the entries.
 
 **One concrete state meets all premises for btcd.** This rules out a
 contradiction between them. For RV64 see
 [`every_example`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
-Taproot with witness items of at most 10,000 bytes, and for x86-64
-[`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean).
+Taproot with witness items of at most 10,000 bytes, and
+[`hashing_spend`](../BtcLean/Impl/ISA/RV64/ModelLateVerdict.lean) for a caller
+that passes the hashes or nil. For x86-64 see
+[`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean) and
+[`engine_agrees_late`](../BtcLean/Impl/ISA/X86/ModelEngineLate.lean), the second
+for a transaction with one input and no cached hashes.
 For Core's `agree_every` see `exists_every` on
 [RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendLoaded.lean) and on
 [x86-64](../BtcLean/Impl/ISA/X86/EverySpendLoaded.lean). Both cover every spend
-with at most 2,304 witness items of at most 32,736 bytes each.
+in a block within the weight limit if no script has more than 10,000 bytes
+([LoadedBlock](../BtcLean/Impl/ISA/Core/LoadedBlock.lean)).
+`exists_every_cached` in the same files does this for a checker with any
+signature cache. For `agree_every_linked` see `exists_every_linked` and
+`exists_every_fresh` on
+[RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendLinkedLoaded.lean) and on
+[x86-64](../BtcLean/Impl/ISA/X86/EverySpendLinkedLoaded.lean). The table has
+524,288 entries, which take 16 MiB. The condition about digests remains a
+premise there, because it is a property of SHA-256.
 
 **One theorem joins all four binaries.**
 [`agree_every_four`](../BtcLean/Impl/ISA/Spend/EveryFour.lean) takes one spend
@@ -67,7 +125,7 @@ this spend, and all four give the verdict of `scriptCheck` there. No condition o
 a machine state remains.
 [`SpendInRange`](../BtcLean/Impl/ISA/Spend/SpendInRange.lean) lists the bounds:
 both scripts are complete and have at most 10,000 bytes, and the witness has at
-most 1,000 items of at most 10,000 bytes each and one MiB in total. The Go
+most 2,000 items of at most 10,000 bytes each and one MiB in total. The Go
 runtime, Core's storage functions, the hash functions and secp256k1 are concrete
 libraries that follow their contracts.
 
@@ -76,9 +134,9 @@ merged only because a push to their base branch contained their commits.
 
 ### Next steps
 
-1. On btcd RV64, lift the limit of 1,000 witness items, as on x86-64.
-2. The checker with the signature cache in Core, and the nil hashes in btcd.
-3. The rest of block validation. The [map](block-validation.md) lists each
+1. The code of btcd's signature cache on x86-64 and a concrete memory with a
+   cache, as on RV64. The proofs there take its methods as contracts.
+2. The rest of block validation. The [map](block-validation.md) lists each
    function with its rule and describes the tactics.
 
 ## ISA proofs up to December 24, 2026 (UTC)
@@ -293,11 +351,39 @@ message of the next change to this page.
 library build, the test modules with every axiom assertion, the module audit and
 the linter on `BtcLean` and `Tests`.
 
-**What did not run on any of these commits.** GoProof, the btcd replay,
-the negative controls and plain `lake test` are open on all three. The default
-`lake test` run downloads fixtures from mempool.space and
-blockstream.info, which the checkout could not reach. The model replays
-have not run since `e1e706f1`. Human review is open.
+**What ran on the third round, which adds btcd's callers without cached hashes
+and long witnesses on both machines (`0d2e9426c`).** The full library build and
+all test modules (14,952 jobs), the module audit and the linter on `BtcLean` and
+`Tests`. The comparison of the Lean images with the four pinned binaries, the
+SpendCheck, EngineCheck, CoreSpendCheck, CoreCheck and BarrierCheck replays, the
+original btcd replay and both sets of negative controls. All nine parts of the
+path audit.
+
+**What ran on the fourth round, which adds the signature caches (`ae638a2ab`).**
+The full library build and all test modules (15,030 jobs), the module audit and
+the linter on `BtcLean` and `Tests`. The comparison of the Lean images with the
+four pinned binaries, the SpendCheck, EngineCheck, CoreSpendCheck, CoreCheck and
+BarrierCheck replays, the original btcd replay and both sets of negative
+controls. All nine parts of the path audit.
+
+**What ran on the fifth and sixth round, which add Core's signature cache code,
+btcd's concrete cache memory on RV64 and the hash functions (`6b4614a09`).** The
+full library build and all test modules (15,512 jobs). The comparison of the
+Lean images with the four pinned binaries, the SpendCheck, EngineCheck,
+CoreSpendCheck, CoreCheck and BarrierCheck replays, the original btcd replay and
+both sets of negative controls. All nine parts of the path audit. The audit now
+names `obligationsBy` and `taproot_spendsBy`, because the x86-64 theorems use
+these general lemmas and no longer the special cases `obligations` and
+`taproot_spends`. `serializerVersionCall` on RV64 now holds for any writer, so
+the audit asks its caller for the address of the SHA-256 writer. The two
+affected blocks of the audit, the module audit and the linter on `BtcLean` and
+`Tests` ran again on the successor commit. It adds the audit rule for code names
+that Lean read as variables, opens one namespace and renames three tactics. The
+changed modules and everything that imports them were built again there.
+
+**What did not run.** GoProof and SailCheck have not run since `e1e706f1`. Plain
+`lake test` downloads fixtures from mempool.space and blockstream.info, which
+the checkout could not reach. Human review is open.
 
 `lake exe module-audit` links about 10,000 objects. The interpreter runs
 the same check without the link step:

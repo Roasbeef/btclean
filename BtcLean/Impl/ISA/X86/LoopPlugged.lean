@@ -104,7 +104,32 @@ theorem obligations_of (image : ∀ I m, j.extra I m → LoopImage j.p I m)
     · exact checkMultiSigVerify_runs forms many
 
 /-- Every obligation of the loop holds for a legacy script and for the script of a version-zero
-witness program. -/
+witness program, with the signature cache `sc`. For the inputs `I` and the memory `m` of each
+opcode `C I m` allows it, and CheckSignature meets its contract for the caches that `C I m`
+allows. -/
+theorem obligationsBy {C : (Word → Prop) → Memory → Word → Prop} {sc : Word}
+    (image : ∀ I m, j.extra I m → LoopImage j.p I m)
+    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark sc)
+    (r : Runtime j.p lib j.H f)
+    (user : Canonical j.p) (P : Prices j f) (ecdsa : j.ctx.sigVersion ≠ .tapscript)
+    (witness : j.ctx.sigVersion = .witnessV0 → WitnessNeeds j lib f ctx)
+    (checker : j.ctx.checker = ctx.signatureChecker none none)
+    (list : j.pl.count < 2 ^ 63 ∧ (j.pl.table + word (24 * j.pl.index)).toNat % 8 = 0)
+    (more : ∀ n ≤ 29, j.fee + (j.H.charge n + j.H.charge 24) ≤ F)
+    (allowed : ∀ I m, j.extra I m → C I m sc)
+    (checks : ∀ I m, j.extra I m → Ecdsa.Needs j.p lib j.H f.stack f.check I m →
+      SigCache.Checks j.p lib j.H (120 + f.stack) f.check I m (C I m)) :
+    Obligations ((j.pay F).under 56) lib f.stack :=
+  have needs := checks_needBy image spend r user P ecdsa witness checker list allowed checks
+  obligations_of image r user P more
+    (checks_plugBy (j := (j.pay F).under 56) image spend r user
+      (P.raise ((Nat.le_add_right _ _).trans (more 0 (by decide)))) ecdsa
+      (fun kind => (witness kind).raise) checker list allowed checks)
+    (checkSig_plug needs P (by unfold Bare; decide))
+    (checkMultiSig_plug needs P (by unfold Bare; decide))
+
+/-- Every obligation of the loop holds for a legacy script and for the script of a version-zero
+witness program, with no signature cache. -/
 theorem obligations (image : ∀ I m, j.extra I m → LoopImage j.p I m)
     (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark)
     (r : Runtime j.p lib j.H f)
@@ -114,12 +139,7 @@ theorem obligations (image : ∀ I m, j.extra I m → LoopImage j.p I m)
     (list : j.pl.count < 2 ^ 63 ∧ (j.pl.table + word (24 * j.pl.index)).toNat % 8 = 0)
     (more : ∀ n ≤ 29, j.fee + (j.H.charge n + j.H.charge 24) ≤ F) :
     Obligations ((j.pay F).under 56) lib f.stack :=
-  have needs := checks_need image spend r user P ecdsa witness checker list
-  obligations_of image r user P more
-    (checks_plug (j := (j.pay F).under 56) image spend r user
-      (P.raise ((Nat.le_add_right _ _).trans (more 0 (by decide)))) ecdsa
-      (fun kind => (witness kind).raise) checker list)
-    (checkSig_plug needs P (by unfold Bare; decide))
-    (checkMultiSig_plug needs P (by unfold Bare; decide))
+  obligationsBy (C := fun _ _ sc => sc = 0) image spend r user P ecdsa witness checker list more
+    (fun _ _ _ => rfl) fun I m _ => (r.signing I m).checks
 
 end BtcLean.Impl.ISA.X86.Loop

@@ -58,17 +58,13 @@ private theorem stack_blocks : ∀ e ∈ stackSites, leaf (UInt8.ofNat e.1) = e.
 
 variable {j : Job} {lib : Library} {op : UInt8} {off n : Nat} {fn : Word}
 
-/-- The dispatcher does what the Script rule says for an opcode of the first
-table if the function of the opcode does. -/
-theorem dispatch_opcode (known : ∀ I m, j.extra I m → Dispatches j.p I m)
-    (site : (op.toNat, off, fn) ∈ opcodeSites) (run : Runs j lib fn opcodeArgs op) :
-    Runs (j.under 104) lib btcdRV64DispatchOpcodeBase dispatchArgs op := by
+/-- The block of an opcode of the first table calls its function and returns after it. -/
+theorem opcode_site (site : (op.toNat, off, fn) ∈ opcodeSites) :
+    CallBlock j op off (off + 16) fn opcodeArgs ∧ Resumes (off + 16) := by
   obtain ⟨at_, call, leave, still⟩ := opcode_blocks _ site
   rw [UInt8.ofNat_toNat] at at_ still
   dsimp only at at_ call leave
-  refine dispatch_call (back := off + 16) (err := (· 10)) known at_ leave.1
-    (fun data r m image ex engine ⟨q, args, regs⟩ => ?_)
-    (fun r m image ex read => leave_run leave.2 image ex read) run
+  refine ⟨⟨at_, leave.1, fun data r m image ex engine ⟨q, args, regs⟩ => ?_⟩, leave⟩
   have same {k : Nat} (far : 8 < k) : r k = q k := by
     rw [regs k (by omega), settled, lookup_quiet still (.inr far), Option.getD_none]
   obtain ⟨t, path, pc, link, sp, g, t10, t11, t12, t13, t14, mem⟩ := opcode_run call image ex
@@ -78,20 +74,32 @@ theorem dispatch_opcode (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     t13.trans ((same (by decide)).trans cap), t14.trans ((same (by decide)).trans vm)⟩, mem⟩
 
 /-- The same for the second table. The method only gets the main stack. -/
-theorem dispatch_stack (known : ∀ I m, j.extra I m → Dispatches j.p I m)
-    (site : (op.toNat, n, off, fn) ∈ stackSites) (run : Runs j lib fn (stackArgs n) op) :
-    Runs (j.under 104) lib btcdRV64DispatchOpcodeBase dispatchArgs op := by
+theorem stack_site (site : (op.toNat, n, off, fn) ∈ stackSites) :
+    CallBlock j op off (off + 14) fn (stackArgs n) ∧ Resumes (off + 14) := by
   obtain ⟨at_, call, leave, still⟩ := stack_blocks _ site
   rw [UInt8.ofNat_toNat] at at_ still
   dsimp only at at_ call leave
-  refine dispatch_call (back := off + 14) (err := (· 10)) known at_ leave.1
-    (fun data r m image ex engine ⟨q, args, regs⟩ => ?_)
-    (fun r m image ex read => leave_run leave.2 image ex read) run
+  refine ⟨⟨at_, leave.1, fun data r m image ex engine ⟨q, args, regs⟩ => ?_⟩, leave⟩
   have same {k : Nat} (far : 8 < k) : r k = q k := by
     rw [regs k (by omega), settled, lookup_quiet still (.inr far), Option.getD_none]
   have self : r 10 = j.pl.vm := (same (by decide)).trans args.1
   obtain ⟨t, path, pc, link, sp, g, t10, t11, mem⟩ := stack_run (r := r) call image ex
     (by rw [self]; simpa using engine.2 0 (by decide))
   exact ⟨t, path, pc, link, sp, g, ⟨t10.trans (by rw [self]), t11⟩, mem⟩
+
+/-- The dispatcher does what the Script rule says for an opcode of the first
+table if the function of the opcode does. -/
+theorem dispatch_opcode (known : ∀ I m, j.extra I m → Dispatches j.p I m)
+    (site : (op.toNat, off, fn) ∈ opcodeSites) (run : Runs j lib fn opcodeArgs op) :
+    Runs (j.under 104) lib btcdRV64DispatchOpcodeBase dispatchArgs op :=
+  dispatch_call (err := (· 10)) known (opcode_site site).1
+    (fun _ _ image ex read => leave_run (opcode_site (j := j) site).2.2 image ex read) run
+
+/-- The same for the second table. -/
+theorem dispatch_stack (known : ∀ I m, j.extra I m → Dispatches j.p I m)
+    (site : (op.toNat, n, off, fn) ∈ stackSites) (run : Runs j lib fn (stackArgs n) op) :
+    Runs (j.under 104) lib btcdRV64DispatchOpcodeBase dispatchArgs op :=
+  dispatch_call (err := (· 10)) known (stack_site site).1
+    (fun _ _ image ex read => leave_run (stack_site (j := j) site).2.2 image ex read) run
 
 end BtcLean.Impl.ISA.RV64.Loop

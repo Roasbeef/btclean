@@ -33,7 +33,7 @@ variable {key control script : List UInt8} {flags : Script.Flags}
 
 /-- The heap has enough room for a script path. -/
 theorem tree_room (short : control.length ≤ 520) :
-    arena.strict.charge 9 + arena.strict.charge 24 + treeCost arena.strict 600 600 control ≤
+    arena.strict.charge 9 + arena.strict.charge 24 + treeCost arena.strict toll 600 control ≤
       0x7f0000 := by
   have few : (control.length - 33) / 32 ≤ 15 := by omega
   unfold treeCost earlyCost checkCost
@@ -95,7 +95,7 @@ theorem taprootTree {coin : TxOut} (size : key.length = 32) (short : script.leng
     (small : ∀ a ∈ some control, a.length ≤ 520) (plain : annex? [script, control] = none)
     (rules : flags.p2sh = true ∧ flags.witness = true ∧ flags.taproot = true)
     (yes : Script.castToBool key = true) :
-    TreeFetched access Live Input respond arena.strict 0x10000 0x10000 0x1000 600 600 600
+    TreeFetched access Live Input respond arena.strict 0x10000 0x10000 0x1000 toll 600 600
       (fetchMem key short small coin) (keyRegs flags fetcherTable fetcher) old 0x10000 0x40000400
       1 0x40000100 0x40000200 fetchBase fetcher (arguments none_short (keyLock_short size)) flags
       (keyItems script (some control)) [] key control script := by

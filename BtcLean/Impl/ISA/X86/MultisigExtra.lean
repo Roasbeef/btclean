@@ -25,7 +25,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {C : Word → Prop}
   {sp g vm link keys sigs value : Word} {depth : Nat} {c : Call} {cur : Cursor}
   {index n k len cost fee hashFee checkFee : Nat} {flags : Script.Flags}
   {script : List UInt8} {start first : Memory} {s : State} {w : Nat → Word} {recs : List Word}
@@ -156,7 +156,7 @@ theorem leaveDummy (h : Kept p H layout sp g depth I start first
     rfl, rfl, run.thread, run.low, run.high⟩
 
 /-- The flags are still in the engine. -/
-theorem Env.flags_now {m : Memory} {a : StackArea} (env : Env p I c cur index flags script start)
+theorem Env.flags_now {m : Memory} {a : StackArea} (env : Env p I c cur index flags script start C)
     (user : Canonical p) (f : GoFrame p H a c.thread I start m) :
     UserSpan p.readable c.vm 4 ∧ readLE m c.vm 4 = Spend.flagWord flags := by
   have word := env.load user f (off := 0) (k := 4) (by decide)
@@ -166,8 +166,8 @@ theorem Env.flags_now {m : Memory} {a : StackArea} (env : Env p I c cur index fl
 /-- From the end of the second loop to the script code. -/
 theorem Filing.next
     (at_ : Filing p H I sp depth c flags start first keys sigs cost (c.below + 1) recs s)
-    (all : recs.length = c.sigs.length) (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) (canonical : c.back.toNat < 2 ^ 47)
+    (all : recs.length = c.sigs.length) (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C) (canonical : c.back.toNat < 2 ^ 47)
     (room : cost + c.sigs.length * H.charge 32 + H.charge 24 ≤ H.room first) :
     Served p lib (fun t => if flags.nullDummy && !c.dummy.bytes.isEmpty then
         Failed p H I sp depth c start first (cost + c.sigs.length * H.charge 32 + H.charge 24) t

@@ -50,7 +50,7 @@ theorem arrives {p : Permissions} {s : State} {mid out : State → Prop}
   exact ⟨u, path.trans more, done⟩
 
 /-- Step reads the next opcode. -/
-theorem fetches (h : Ready (j.under 256) w m) (deep : 360 ≤ w.a.depth)
+theorem fetches (h : Primed (j.under 256) w m) (deep : 360 ≤ w.a.depth)
     (few : j.pl.count < 2 ^ 63) (code : ∀ I m, j.extra I m → StepCode j.p I m)
     (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest))
@@ -273,43 +273,36 @@ def Rejects (j : Job) (w : Turn) (s t : State) : Prop :=
 def Stepped (j : Job) (w w' : Turn) (s t : State) : Prop :=
   t.pc = btcdRV64EngineStepBase + word 250 ∧ t.regs 2 = w.a.sp - word 256 ∧
     t.regs 27 = w.g ∧ t.regs 5 = j.pl.vm ∧ Keeps (s.regs 1) j.pl.vm w.a.sp t.mem ∧
-    Ready (j.under 256) w' t.mem ∧ Went (j.under 256) w w' j.fee s.mem t.mem
+    Ready (j.under 256) w' t.mem ∧ ∃ cost, Went (j.under 256) w w' cost s.mem t.mem
 
 open Stepping in
-/-- Before the end of the script Step does one step of the Script rule. -/
-theorem step_opcode (N : StepNeeds j lib) (h : Ready (j.under 256) w m)
-    (spare : j.H.charge 24 ≤ w.spare) (lt : w.pos < j.ctx.script.length)
+/-- Step reads the next opcode and calls executeOpcode, for stacks of any size. -/
+theorem step_calls (code : ∀ I m, j.extra I m → StepCode j.p I m) (tall : 104 ≤ j.need)
+    (few : j.pl.count < 2 ^ 63) (h : Primed (j.under 256) w m) (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest))
-    (left : Spend.Parses rest) (stack : r 2 = w.a.sp) (thread : r 27 = w.g)
-    (self : r 10 = j.pl.vm) :
-    Served j.p lib (fun s =>
-        (∃ e, step j.ctx t (w.pos + t.byteSize) w.st = .error e ∧
-          Rejects j w ⟨btcdRV64EngineStepBase, r, m⟩ s) ∨
-        ∃ w', step j.ctx t (w.pos + t.byteSize) w.st = .ok w'.st ∧
-          w'.pos = w.pos + t.byteSize ∧ Stepped j w w' ⟨btcdRV64EngineStepBase, r, m⟩ s)
-      ⟨btcdRV64EngineStepBase, r, m⟩ := by
+    (stack : r 2 = w.a.sp) (thread : r 27 = w.g) (self : r 10 = j.pl.vm) :
+    CheckedArrives j.p ⟨btcdRV64EngineStepBase, r, m⟩ fun s =>
+      Decodes j (w.fetched j 256 t) s ∧ s.regs 1 = btcdRV64EngineStepBase + word 214 ∧
+        Keeps (r 1) j.pl.vm w.a.sp s.mem ∧
+        GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 m s.mem ∧
+        TokenAt j.pl.vm j.pl.text j.ctx.script.length j.pl.cap (w.pos + t.byteSize) s.mem := by
   have deep : j.need + 256 ≤ w.a.depth := h.area.1
   have top : 16 ≤ w.a.top := h.area.2
-  have tall := N.deep
-  refine .block (fetches h (by omega) N.few N.code lt read stack thread self)
+  refine arrives (fetches h (by omega) few code lt read stack thread self)
     fun ⟨_, r1, mid⟩ ⟨pc1, sp1, g1, yes, keeps, first, done, slice⟩ => ?_
   dsimp only at pc1 sp1 g1 yes keeps first done slice
   subst pc1
   obtain ⟨there, token⟩ := h.fetch (k := 256) rfl (by decide) lt read first done slice .refl
-  have code1 := N.code _ _ there.extra
+  have code1 := code _ _ there.extra
   have e1 : Engine j.p w.I j.ctx j.pl mid := there.holds.engine
-  have fr1 : GoFrame j.p j.H (w.a.callee 256 (w.a.depth - 256) 48) w.g w.I mid mid := there.frame
-  obtain ⟨_, _, frame1, holds1⟩ := h.holds.between h.frame top (next_steps first)
+  obtain ⟨_, _, frame1, _⟩ := h.holds.between h.frame top (next_steps first)
   have low1 := frame1.callee (k := 256) (d := w.a.depth - 256) (top := 272) (by omega) (by omega)
     rfl
   have area1 : Span j.p.readable (w.a.sp - word 256) 272 := low1.held.base low1.held.read
-  have lined := low1.aligned
-  refine .block (passes code1.step.2.2 code1.step.1 sp1 yes area1 lined keeps.2.2 e1.read
-    e1.lined.1) fun ⟨_, r2, m2⟩ ⟨pc2, link2, sp2, g2, a10, a11, a12, a13, a14, mem2⟩ => ?_
+  obtain ⟨⟨_, r2, m2⟩, path, pc2, link2, sp2, g2, a10, a11, a12, a13, a14, mem2⟩ :=
+    passes code1.step.2.2 code1.step.1 sp1 yes area1 low1.aligned keeps.2.2 e1.read e1.lined.1
   dsimp only at pc2 link2 sp2 g2 a10 a11 a12 a13 a14 mem2
   subst pc2 mem2
-  have even : btcdRV64EngineStepBase + word 214 &&& ~~~1 = btcdRV64EngineStepBase + word 214 := by
-    decide
   have field (off : Nat) : j.pl.vm + 176 + BitVec.ofNat 64 off =
       j.pl.vm + BitVec.ofNat 64 (176 + off) :=
     (BitVec.add_assoc _ _ _).trans (congrArg _ (BitVec.ofNat_add 176 off).symm)
@@ -321,49 +314,84 @@ theorem step_opcode (N : StepNeeds j lib) (h : Ready (j.under 256) w m)
       word (Tokenizer.sliceCapacity w.pos j.pl.cap t.opcode).toNat := by
     refine ((congrArg (readLE m2 · 8) (field 64)).symm.trans slice.2.2).trans ?_
     rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  refine (N.runs (w.fetched j 256 t) ⟨_, r2, m2⟩ {
+  exact ⟨_, path, {
     pc := rfl
-    even := by dsimp only; rw [link2, even]
+    even := by dsimp only; rw [link2]; decide
     stack := sp2
     thread := g2.trans g1
     args := ⟨a10, a11.trans opcode, a12.trans ptr, a13.trans size, a14.trans cap⟩
-    fetched := there }).bind fun ⟨_, r3, out⟩ ⟨⟨pc3, sp3, g3⟩, after⟩ => ?_
+    decoded := there }, link2, keeps, next_steps first, token⟩
+
+/-- The words in the frame of Step survive a call. -/
+theorem Keeps.call {rs : List (Word × Nat)} {cost : Nat} {mid out : Memory} {I : Word → Prop}
+    (f : GoFrame j.p j.H w.a w.g I mid mid) (deep : 256 ≤ w.a.depth) (top : 16 ≤ w.a.top)
+    (keeps : Keeps link vm w.a.sp mid)
+    (done : GoSpent j.H (w.a.sp - word 256) (slots (w.a.sp - word 256) :: rs) cost mid out)
+    (clear : ∀ x, ¬w.a.Off x → Outside rs x) : Keeps link vm w.a.sp out := by
+  have kept (off : Nat) (place : off + 8 ≤ 8 ∨ 48 ≤ off) (high : off + 8 ≤ 256 + w.a.top) :
+      readLE out (w.a.sp - word 256 + word off) 8 = readLE mid (w.a.sp - word 256 + word off) 8 :=
+    spent_word f (by decide) deep done clear place high
+  have k0 := kept 0 (.inl le_rfl) (by omega)
+  rw [show w.a.sp - word 256 + word 0 = w.a.sp - word 256 from BitVec.add_zero _] at k0
+  exact ⟨k0.trans keeps.1, (kept 248 (.inr (by decide)) (by omega)).trans keeps.2.1,
+    (kept 264 (.inr (by decide)) (by omega)).trans keeps.2.2⟩
+
+open Stepping in
+/-- Before the end of the script Step does one step of the Script rule, if the arrays have room
+for the opcode. -/
+theorem step_opcode (N : StepNeeds j lib) (h : Primed (j.under 256) w m)
+    (roomy : Roomy j.pl w.st t.opcode) (spare : j.H.charge 24 ≤ w.spare)
+    (lt : w.pos < j.ctx.script.length)
+    (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest))
+    (left : Spend.Parses rest) (stack : r 2 = w.a.sp) (thread : r 27 = w.g)
+    (self : r 10 = j.pl.vm) :
+    Served j.p lib (fun s =>
+        (∃ e, step j.ctx t (w.pos + t.byteSize) w.st = .error e ∧
+          Rejects j w ⟨btcdRV64EngineStepBase, r, m⟩ s) ∨
+        ∃ w', step j.ctx t (w.pos + t.byteSize) w.st = .ok w'.st ∧
+          w'.pos = w.pos + t.byteSize ∧ Stepped j w w' ⟨btcdRV64EngineStepBase, r, m⟩ s)
+      ⟨btcdRV64EngineStepBase, r, m⟩ := by
+  have deep : j.need + 256 ≤ w.a.depth := h.area.1
+  have top : 16 ≤ w.a.top := h.area.2
+  refine .block (step_calls N.code N.deep N.few h lt read stack thread self)
+    fun s ⟨entry, link2, keeps, first, token⟩ => ?_
+  have there : Fetched j (w.fetched j 256 t) s.mem := ⟨entry.decoded, roomy⟩
+  obtain ⟨_, _, frame1, holds1⟩ := h.holds.between h.frame top first
+  refine (N.runs (w.fetched j 256 t) s ⟨entry.pc, entry.even, entry.stack, entry.thread,
+    entry.args, there⟩).bind fun ⟨_, r3, out⟩ ⟨⟨pc3, sp3, g3⟩, after⟩ => ?_
   dsimp only at pc3 sp3 g3 after
   rw [link2] at pc3
   subst pc3
   have extra3 : j.extra w.I out := j.steady _ _ _ out there.extra fun x mem =>
-    ⟨mem, (there.holds.inputs (J := w.I) there.frame there.area.2.ge after.1 x mem).2⟩
+    ⟨mem, (there.holds.inputs (J := w.I) there.frame there.area.2.ge after.spent x mem).2⟩
   have code3 := N.code _ _ extra3
-  have kept (off : Nat) (place : off + 8 ≤ 8 ∨ 48 ≤ off) (high : off + 8 ≤ 256 + w.a.top) :
-      readLE out (w.a.sp - word 256 + word off) 8 = readLE m2 (w.a.sp - word 256 + word off) 8 :=
-    spent_word frame1 (by decide) (by omega) after.1 holds1.cells_off place high
-  have zero : w.a.sp - word 256 + word 0 = w.a.sp - word 256 := BitVec.add_zero _
-  have k0 := kept 0 (.inl le_rfl) (by omega)
-  rw [zero] at k0
-  have keeps3 : Keeps (r 1) j.pl.vm w.a.sp out := ⟨k0.trans keeps.1,
-    (kept 248 (.inr (by decide)) (by omega)).trans keeps.2.1,
-    (kept 264 (.inr (by decide)) (by omega)).trans keeps.2.2⟩
-  have sp3' : r3 2 = w.a.sp - word 256 := sp3.trans sp2
-  have g3' : r3 27 = w.g := g3.trans (g2.trans g1)
+  have keeps3 := keeps.call frame1 (by omega) top after.spent holds1.cells_off
+  have low1 := frame1.callee (k := 256) (d := w.a.depth - 256) (top := 272) (by omega) (by omega)
+    rfl
+  have area1 : Span j.p.readable (w.a.sp - word 256) 272 := low1.held.base low1.held.read
+  have lined := low1.aligned
+  have sp3' : r3 2 = w.a.sp - word 256 := sp3.trans entry.stack
+  have g3' : r3 27 = w.g := g3.trans entry.thread
   have slot : DataAccess j.p.readable (w.a.sp - word 256) 8 :=
     slot_first 8 area1 lined (by decide) (by decide)
-  have moved := after.stretch h (by decide) (next_steps first)
+  have moved := after.stretch h (by decide) first
   cases res : fetchRule j.ctx (w.fetched j 256 t) with
   | error e =>
     rw [res] at after
-    refine Served.block (stops code3.step.2.2 code3.step.1 sp3' after.2 slot keeps3.1)
+    refine Served.block (stops code3.step.2.2 code3.step.1 sp3' after.bad slot keeps3.1)
       fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, bad, mem4⟩ =>
-        .done (.inl ⟨e, step_error res, ⟨pc4, ?_, ?_, ?_⟩, j.fee, ?_⟩)
+        .done (.inl ⟨e, step_error res, ⟨pc4, ?_, ?_, ?_⟩,
+          j.fee + j.hoard w.st.validationWeight w.room, ?_⟩)
     · exact sp4.trans (BitVec.sub_add_cancel _ _)
     · exact g4.trans g3'
     · rw [bad]
-      exact after.2
+      exact after.bad
     · dsimp only at mem4 ⊢
       rw [mem4]
       exact moved
   | ok new =>
     rw [res] at after
-    obtain ⟨nil, J, conds, room, land⟩ := after.landed h (by decide) (next_steps first) there token
+    obtain ⟨nil, J, conds, room, _, land⟩ := after.landed h (by decide) first there token
     have e3 := land.holds.engine
     obtain ⟨items, main, depth, few, _⟩ := land.holds.stack
     obtain ⟨others, alt, depth', few', _⟩ := land.holds.altStack
@@ -384,18 +412,18 @@ theorem step_opcode (N : StepNeeds j lib) (h : Ready (j.under 256) w m)
           (.store (off := 0) (.head _) (by decide) (BitVec.add_zero _).symm _ _)
       obtain ⟨ready, went⟩ := land.ready h lt read left res (by omega) store
       refine .done (.inr ⟨_, step_ok res (by omega), rfl, rfl, sp4, g4.trans g3', five, ?_, ready,
-        went⟩)
+        _, went⟩)
       have away (off : Nat) (inner : off + 8 ≤ 272) :
           readLE (storeLE 8 out (j.pl.vm + 160) x) (w.a.sp - word 256 + word off) 8 =
             readLE out (w.a.sp - word 256 + word off) 8 :=
         ((own.callee land.frame (k := 256) (d := w.a.depth - 256) (top := 272) (by omega)
           (by omega)).frame low3 (off := off) (l := 8) inner).flip.read_store _ _
       have a0 := away 0 (by decide)
-      rw [zero] at a0
+      rw [show w.a.sp - word 256 + word 0 = w.a.sp - word 256 from BitVec.add_zero _] at a0
       exact ⟨a0.trans keeps3.1, (away 248 (by decide)).trans keeps3.2.1,
         (away 264 (by decide)).trans keeps3.2.2⟩
     · refine Served.block (exceeds code3.step.2.2 code3.step.1 sp3' nil area3 lined keeps3.2.2
-        e3.read e3.lined.1 depth depth' (by omega) (by omega))
+        e3.read e3.lined.1 depth depth' (by omega) (by have := e3.wide.2; omega))
         fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, mem4⟩ => ?_
       dsimp only at pc4 sp4 g4 mem4
       subst pc4 mem4
@@ -403,7 +431,8 @@ theorem step_opcode (N : StepNeeds j lib) (h : Ready (j.under 256) w m)
         op := 0, data := ⟨0, 0, []⟩, next := 0, st := new, a := w.a, g := w.g
         I := fun x => w.I x ∨ J x, conds := conds, room := room }
       have extra4 : j.extra v.I m4 := j.steady _ _ _ _ extra3 fun x mem => ⟨.inl mem, rfl⟩
-      have enough : (j.ctx.script.length - w.pos) * j.fee + w.spare ≤ j.H.room m := h.enough
+      have enough : (j.ctx.script.length - w.pos) * j.fee +
+        j.hoard w.st.validationWeight w.room + w.spare ≤ j.H.room m := h.enough
       have one : j.fee ≤ (j.ctx.script.length - w.pos) * j.fee :=
         Nat.le_mul_of_pos_left _ (by omega)
       have used := moved.grown.room

@@ -33,7 +33,7 @@ namespace Multisig
 /-- The fixed values of one call, as the methods of the stack see them. -/
 abbrev Call.ground (c : Call) (p : Permissions) (H : GoHeap) (I : Word → Prop) (start : Memory) :
     Ground :=
-  ⟨p, H, c.thread, I, start, c.vm, c.main⟩
+  ⟨p, H, c.thread, I, start, c.vm, c.main, c.rows⟩
 
 /-- The items of the main stack at the entry, with the top item first. The set
 `I` has the inputs of the script loop, and `J` has the larger set of the
@@ -44,12 +44,12 @@ structure Stock (p : Permissions) (H : GoHeap) (a : StackArea) (I J : Word → P
   stage : Stage (c.ground p H I start) a start
   /-- The items. -/
   loaded : Items (c.ground p H I start) items start
-  /-- The limit of the main stack. -/
-  few : items.length ≤ 1000
+  /-- The array has room for the items. -/
+  few : items.length ≤ c.rows
   /-- The opcode treats all inputs of the loop as inputs. -/
   wide : ∀ x, I x → J x
   /-- It treats the rows as inputs too. -/
-  rows : Span J c.main (24 * 1000)
+  rows : Span J c.main (24 * c.rows)
 
 variable {c : Call} {x : Item} {front rest items : List Item}
 
@@ -68,8 +68,10 @@ theorem Stock.operand (h : Stock p H a I J c start (front ++ x :: rest)) :
     Operand p J c.main start rest.length x := by
   have few := h.few
   simp only [List.length_append, List.length_cons] at few
+  have wide : c.rows < 2 ^ 31 := h.stage.wide.2
   have span := h.rows.field (24 * rest.length) 24 (by omega)
-  have read := h.stage.rows.read.field (24 * rest.length) 24 (by omega)
+  have read := h.stage.rows.read.field (24 * rest.length) 24
+    (by change _ ≤ 24 * c.rows; omega)
   have at_ := h.loaded.2.2.2 x (List.mem_append_right _ (.head _))
   exact ⟨by omega, ⟨span.1, fun i hi => ⟨read.2 i hi, span.2 i hi⟩⟩, h.loaded.2.2.1.row,
     ⟨at_.1.mono fun _ seen => ⟨seen.1, h.wide _ seen.2⟩, at_.2⟩⟩
@@ -88,7 +90,8 @@ theorem Stock.below (h : Stock p H a I J c start (front ++ rest))
     Items (c.ground p H I start) rest m := by
   have few := h.few
   rw [List.length_append] at few
-  refine ⟨depth, by omega, h.loaded.2.2.1.below.kept fun off n inner => ?_, fun y mem => ?_⟩
+  refine ⟨depth, by change _ ≤ c.rows; omega, h.loaded.2.2.1.below.kept fun off n inner => ?_, fun y
+    mem => ?_⟩
   · exact f.read (h.rows.field off n (by omega))
   exact Loop.item_kept (h.loaded.2.2.2 y (List.mem_append_right _ mem)) fun z own =>
     ⟨own, f.same z (h.wide z own)⟩

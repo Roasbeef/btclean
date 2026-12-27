@@ -53,12 +53,12 @@ structure Refilled (j : Job) (w : Turn) (back link q : Word) (x : Item) (rest : 
   /-- The header of the redeem script. -/
   entry : SliceAt t.mem (arr + word 48) x.ptr (word x.bytes.length) (word x.cap)
   /-- The main stack. -/
-  held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 rest
+  held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows rest
 
 /-- The words of the main stack are apart from the header of the list. -/
 theorem Middle.list_kept {items : List Item} {out : Memory} {more : Nat}
     (M : Middle j w back link q items cost m heap)
-    (up : GoSpent j.H w.a.sp [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)] more heap out) :
+    (up : GoSpent j.H w.a.sp [(j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)] more heap out) :
     ∀ y, Hits (j.pl.vm + 128, 24) y → out y = heap y := by
   intro y hit
   have own := (M.ready.late_own (j.pl.vm + 128, 24) (.head _)).after M.spent.grown
@@ -72,13 +72,13 @@ theorem Middle.list_kept {items : List Item} {out : Memory} {more : Nat}
   · exact field_apart M.ready.holds.engine.read.1 128 24 296 8 (by decide) (by decide) _ hit inside
   · have wide : Hits (j.pl.vm + 128, 40) y :=
       Part.head (a := j.pl.vm + 128) (k := 24) (n := 40) (by decide) _ hit
-    exact M.ready.holds.clear (j.pl.vm + 128, 40) (.head _) (j.pl.main, 24 * 1003)
+    exact M.ready.holds.clear (j.pl.vm + 128, 40) (.head _) (j.pl.main, 24 * j.pl.rows)
       (List.mem_of_getElem? (i := 5) rfl) _ wide inside
 
 /-- They are apart from an array that was free at the end of the output script. -/
 theorem Middle.array_kept {items : List Item} {out : Memory} {more size o n : Nat}
     (M : Middle j w back link q items cost m heap)
-    (up : GoSpent j.H w.a.sp [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)] more heap out)
+    (up : GoSpent j.H w.a.sp [(j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)] more heap out)
     (array : GoOwned j.p j.H w.a w.I arr size heap) (fresh : ∀ i < size, ¬j.H.live m (arr + word i))
     (inner : o + n ≤ size) : readLE out (arr + word o) n = readLE heap (arr + word o) n :=
   up.read (array.safe.field o n inner) fun p one =>
@@ -129,14 +129,15 @@ theorem Longer.refills {t0 : State} (h : Longer j w back link q x rest cost m he
   dsimp only at pc1 sp1 g1 spent1 count1 placed
   subst pc1
   have inner : GoSpent j.H (w.a.sp - word 256)
-      (slots (w.a.sp - word 256) :: [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)]) (j.H.charge 24)
+      (slots (w.a.sp - word 256) :: [(j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)])
+      (j.H.charge 24)
       m1 m2 := GoSpent.mono spent1 fun p mem => by
     simp only [spots, List.mem_cons, List.not_mem_nil, or_false] at mem
     have zero (y : Word) : y = y + word 0 := (BitVec.add_zero y).symm
     rcases mem with rfl | rfl | rfl
     · exact ⟨_, .head _, 0, zero _, show 0 + 24 ≤ 40 by decide⟩
     · exact ⟨_, .tail _ (.head _), 0, zero _, le_rfl⟩
-    · exact ⟨_, .tail _ (.tail _ (.head _)), 0, zero _, by simp⟩
+    · exact ⟨_, .tail _ (.tail _ (.head _)), 0, zero _, (Nat.zero_add _).le⟩
   have M2 := M.called inner fun p mem => .tail _ mem
   have up := spent_up M.frames.frame (by decide) M.frames.area.1 inner
   have listed := M.list_kept up
@@ -158,7 +159,8 @@ theorem Longer.refills {t0 : State} (h : Longer j w back link q x rest cost m he
     rw [BitVec.add_assoc] at this
     exact this.trans list.2.2
   · obtain ⟨_, _, rows, items⟩ := M.saved.stack
-    exact ⟨count1, by omega, rows.2.copied placed,
+    exact ⟨count1, (by omega : rest.length ≤ 1003).trans M.ready.holds.engine.wide.1, rows.2.copied
+      placed,
       fun y mem => item_kept (items y (.tail _ mem)) fun z one => ⟨one, same2 z one⟩⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

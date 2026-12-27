@@ -1,4 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.GrowHashes
+import BtcLean.Impl.ISA.RV64.Chain.MerkleFrame.RootSite
+import BtcLean.Impl.ISA.RV64.Chain.MerkleFrame.Row
+import BtcLean.Impl.ISA.RV64.Chain.MerkleFrame.Level
+import BtcLean.Impl.ISA.RV64.Chain.MerkleFrame.RootSaved
 
 /-!
   # The state of Core's merkle computation on RV64
@@ -23,94 +27,6 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell v b a : Word} {n cap k : Nat}
   {m mid heap out : Memory} {r u : Nat → Word} {xs ys : List Hash256}
-
-/-- What the caller provides. The vector at `v` holds `n` hashes in a block for
-`cap` hashes at `b`. The register A2 is null or leads to the byte for the
-flag. -/
-structure RootSite (p : Permissions) (H : Heap (Data p)) (v b : Word) (n cap : Nat)
-    (r : Nat → Word) (m : Memory) : Prop where
-  /-- The return address is even. -/
-  link : (r 1).toNat % 2 = 0
-  /-- The stack of the function and of the functions that it calls. -/
-  stack : Owned p.readable p.writable 16 (r 2 - 4320#64, 4320)
-  /-- The vector object. -/
-  vector : Owned p.readable p.writable 8 (v, 24)
-  /-- The place of the result. -/
-  result : Owned p.readable p.writable 1 (r 10, 32)
-  /-- The place of the flag. -/
-  flag : r 12 = 0#64 ∨ Owned p.readable p.writable 1 (r 12, 1) ∧ H.Owned m (r 12) 1 ∧
-    Apart (r 2 - 4320#64, 4320) (r 12, 1) ∧ Apart (v, 24) (r 12, 1) ∧ Apart (r 10, 32) (r 12, 1) ∧
-    Apart (b, 32 * cap) (r 12, 1)
-  /-- The stack is in use. -/
-  stackTaken : H.Owned m (r 2 - 4320#64) 4320
-  /-- So is the object. -/
-  vectorTaken : H.Owned m v 24
-  /-- So is the place of the result. -/
-  resultTaken : H.Owned m (r 10) 32
-  /-- The ranges are apart. -/
-  one : Apart (r 2 - 4320#64, 4320) (v, 24)
-  /-- The same for the block. -/
-  two : Apart (r 2 - 4320#64, 4320) (b, 32 * cap)
-  /-- The same for the object and the block. -/
-  three : Apart (v, 24) (b, 32 * cap)
-  /-- The same for the result. -/
-  four : Apart (r 2 - 4320#64, 4320) (r 10, 32)
-  /-- See above. -/
-  five : Apart (v, 24) (r 10, 32)
-  /-- See above. -/
-  six : Apart (b, 32 * cap) (r 10, 32)
-  /-- A block for twice as many hashes is not too large. -/
-  small : 64 * n ≤ largeLimit
-  /-- The function gets the vector. -/
-  r11 : r 11 = v
-
-/-- The vector at `v` holds the hashes `xs` in a block for `cap` hashes at
-`b`. -/
-structure Row (p : Permissions) (H : Heap (Data p)) (v b : Word) (cap : Nat) (xs : List Hash256)
-    (m : Memory) : Prop where
-  /-- The first field. -/
-  first : readLE m v 8 = b
-  /-- The second field. -/
-  last : readLE m (v + 8#64) 8 = b + BitVec.ofNat 64 (32 * xs.length)
-  /-- The third field. -/
-  full : readLE m (v + 16#64) 8 = b + BitVec.ofNat 64 (32 * cap)
-  /-- The program may use the block. -/
-  own : Owned p.readable p.writable 16 (b, 32 * cap)
-  /-- It does not wrap around the address space. -/
-  wrap : b.toNat + 32 * cap < 2 ^ 64
-  /-- Room for hashes means that there is a block. -/
-  live : 0 < cap → b ≠ 0#64 ∧ H.block m b (32 * cap)
-  /-- The hashes fit the block. -/
-  fit : xs.length ≤ cap
-  /-- The hashes. -/
-  row : Hashes b xs m
-
-/-- The vector holds the level `xs`. At the start it held `n` hashes in the
-block at `b`, and the memory was `m`. -/
-structure Level (p : Permissions) (H : Heap (Data p)) (v b : Word) (n cap : Nat) (r : Nat → Word)
-    (m : Memory) (c : Word) (size : Nat) (xs : List Hash256) (heap : Memory) : Prop where
-  /-- The vector. -/
-  row : Row p H v c size xs heap
-  /-- A byte of the block that was in use at the start belongs to the first
-  block. -/
-  from_ : ∀ x, Hits (c, 32 * size) x → H.taken m x → Hits (b, 32 * cap) x
-  /-- The stack is in use. -/
-  stack : H.Owned heap (r 2 - 4320#64) 4320
-  /-- So is the object. -/
-  vector : H.Owned heap v 24
-  /-- Other bytes in use have their old values. -/
-  keeps : H.Keeps [(v, 24), (b, 32 * cap), (r 2 - 4320#64, 4320)] m heap
-  /-- Other blocks are live. -/
-  blocks : ∀ a k, H.block m a k → a ≠ b → H.block heap a k
-  /-- The function takes at most one block of twice the size. -/
-  room : ∀ k, H.room m (k + units (64 * n)) → H.room heap k
-  /-- An odd level has place for one more hash, or the vector has not grown yet. -/
-  spare : xs.length % 2 = 1 → xs.length < size ∨
-    xs.length = n ∧ c = b ∧ ∀ k, H.room m k → H.room heap k
-  /-- There are not too many hashes. -/
-  short : 32 * xs.length ≤ largeLimit
-  /-- A vector without a block has not grown. -/
-  same : size = 0 → c = b ∧ cap = 0
 
 /-- The block of a level is apart from every other range that was in use. -/
 theorem Level.apart {c : Word} {size : Nat} (h : Level p H v b n cap r m c size xs heap)
@@ -258,40 +174,6 @@ theorem Level.quiet {c : Word} {size : Nat} (h : Level p H v b n cap r m c size 
   · rw [← h.row.full]
     rv_fact
   · simpa using offRow.mono_right (.head (by have := h.row.fit; omega))
-
-/-- The memory of the function's frame. -/
-structure RootSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
-    (heap : Memory) : Prop where
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image heap
-  /-- The return address. -/
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  /-- The caller's register 8. -/
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  /-- The caller's register 9. -/
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  /-- The caller's register 18. -/
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  /-- The caller's register 19. -/
-  s19 : readLE heap (r 2 - 40#64) 8 = r 19
-  /-- The caller's register 20. -/
-  s20 : readLE heap (r 2 - 48#64) 8 = r 20
-  /-- The caller's register 21. -/
-  s21 : readLE heap (r 2 - 56#64) 8 = r 21
-  /-- The caller's register 22. -/
-  s22 : readLE heap (r 2 - 64#64) 8 = r 22
-  /-- The caller's register 23. -/
-  s23 : readLE heap (r 2 - 72#64) 8 = r 23
-  /-- The caller's register 24. -/
-  s24 : readLE heap (r 2 - 80#64) 8 = r 24
-  /-- The caller's register 25. -/
-  s25 : readLE heap (r 2 - 88#64) 8 = r 25
-  /-- The caller's register 26. -/
-  s26 : readLE heap (r 2 - 96#64) 8 = r 26
-  /-- The copy of the guard. -/
-  sg : readLE heap (r 2 - 104#64) 8 = readLE heap cell 8
 
 /-- The frame survives a call that keeps its bytes. -/
 theorem RootSaved.copied (h : RootSaved p lib cell r mid) (host : Host p lib cell heap)

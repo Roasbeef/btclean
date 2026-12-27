@@ -78,10 +78,10 @@ input, and Lean rechecks it on each build.
    [x86-64](BtcLean/Impl/ISA/X86/EngineAgrees.lean) and for Core on
    [RV64](BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) and
    [x86-64](BtcLean/Impl/ISA/X86/EverySpendVerify.lean). The Core
-   theorems cover every witness that fits in a block. The btcd theorems
-   have smaller size limits, and they ask for cached transaction hashes
-   in one case where btcd passes none. The [handoff](docs/next.md) lists
-   all conditions.
+   theorems cover every witness that fits in a block, also with the
+   signature cache that Core uses to validate blocks and with the machine
+   code of that cache. The btcd theorems have smaller size limits. The
+   [handoff](docs/next.md) lists all conditions.
    Separately, transcription proofs check Core algorithms such as the
    merkle root against the specification. Differential testing compares
    a pinned Core build and Lean through the same kernel C interface.
@@ -467,6 +467,7 @@ For project-defined classes, instances live with the target type when that
 type belongs to this project, or with the class when the type comes from a
 dependency. The checker selects a single type argument and rejects cases
 where it cannot determine an owner; it needs no per-instance allowlist.
+It also rejects a theorem in which the name of binary code is a variable.
 `lake test` decodes the full SegWit activation block,
 fetching it from a block explorer on first run and caching it locally (it is
 public chain data, so it is not committed). See `CONTRIBUTING.md` for the

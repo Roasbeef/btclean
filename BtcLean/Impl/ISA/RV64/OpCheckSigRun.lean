@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.RV64.OpCheckSigFail
 import BtcLean.Impl.ISA.RV64.OpCheckSigJudge
 import BtcLean.Impl.ISA.RV64.OpCheckSigVerify
 import BtcLean.Impl.ISA.Spend.CheckSigRule
+import BtcLean.Impl.ISA.X86.SigCacheKeys
 
 /-!
   # The answer of the RV64 CHECKSIG opcode for any script code
@@ -105,7 +106,7 @@ theorem checkSig_by (entry : Entry a.sp c sig.length s)
       t.regs 13 = 0 →
       SigParse.Object c.witness c.vm c.slices c.cur key.length sig.length script.length method
         (a.sp + Tokenizer.word 432) t.mem →
-      cost ≤ H.room t.mem →
+      cost ≤ H.room t.mem → key.length ≠ 32 →
       Served p lib (Verdict p H S V E a c flags script sig key
         (ctx.checkEcdsa sig key (Script.ecdsaScriptCode version (script.drop c.cur.sep) sig)
           version) (parseCost H V + cost) s.mem) t)
@@ -160,7 +161,7 @@ theorem checkSig_by (entry : Entry a.sp c sig.length s)
       have issue := judged.issue
       rw [kind] at issue
       exact (verify t method last judged.paused keeps pc judged.stack judged.thread issue.1 object
-        (by omega)).mono fun u done => done.raise (by omega)
+        (by omega) (Spend.keyParses_length (by simp_all))).mono fun u done => done.raise (by omega)
 
 /-- Every run from the end of the pops reaches the answer of the Script rule
 for one ECDSA signature check. The script code is the script after the last
@@ -175,15 +176,15 @@ theorem checkSig_run (plain : c.witness = false) (entry : Entry a.sp c sig.lengt
     (room : checkCost H S V E a c (script.drop c.cur.sep) sig s.mem ≤ H.room s.mem)
     (moves : Moves p lib) (alloc : Allocates p lib H) (make : Creates p lib H)
     (copies : Clone.Copies p lib H) (hashes : Digest.Hashes p lib H S)
-    (verifies : Ecdsa.Verifies p lib H V) (parses : Ecdsa.Parses p lib H V)
+    (checks : SigCache.Checks p lib H V) (parses : Ecdsa.Parses p lib H V)
     (boxes : Boxes p lib H) (target : MakesTarget p lib H) (classifies : Classifies p lib H E) :
     Served p lib (Answered p H S V E a c flags script sig key
       (checkSigAnswer flags ctx .base (script.drop c.cur.sep) sig key)
       (checkCost H S V E a c (script.drop c.cur.sep) sig s.mem) s.mem) s := by
   refine checkSig_by (K := fun _ => True) entry env slots frame
     (fun run => run.mono fun _ done => ⟨done, trivial⟩)
-    (fun t method last paused _ pc stack thread nil object left => ?_) room boxes parses target
-    classifies
+    (fun t method last paused _ pc stack thread nil object left parsed => ?_) room boxes parses
+    target classifies
   obtain ⟨body, ins, cost⟩ := env.tx_after
     (size := (Script.findAndDelete (script.drop c.cur.sep) (Script.pushEncoding sig)).length)
     paused.step
@@ -191,9 +192,9 @@ theorem checkSig_run (plain : c.witness = false) (entry : Entry a.sp c sig.lengt
       BaseVerify.callCost H S V (c.verify a.sp) (script.drop c.cur.sep) sig s.mem :=
     congrArg (Removal.callCost H (script.drop c.cur.sep) sig + · + V.fee) cost
   rw [plain] at object
-  refine (paused.verify frame pc stack thread nil object code (by rw [ins]; exact valid)
+  refine (paused.verify frame pc stack thread nil object parsed code (by rw [ins]; exact valid)
     (by rw [cost]; exact left) moves alloc make copies hashes
-    verifies).mono fun u ⟨upc, usp, ug, ulen, uvm, bit, last'⟩ => ?_
+    checks).mono fun u ⟨upc, usp, ug, ulen, uvm, bit, last'⟩ => ?_
   have body : Spend.TxRead.body t.mem ((c.verify a.sp).vm + 8) = ctx.tx.body := body.trans tx
   have index : (c.verify a.sp).index = ctx.index := index
   have verdict := bit.trans (BaseVerify.verdict_checkEcdsa (key := key) last body index)

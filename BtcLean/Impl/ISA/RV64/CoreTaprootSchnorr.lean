@@ -1,4 +1,3 @@
-import BtcLean.Impl.ISA.Core.Bip341.Move
 import BtcLean.Impl.ISA.RV64.CheckSchnorrMain
 import BtcLean.Impl.ISA.RV64.CoreProgramExit
 import BtcLean.Impl.ISA.RV64.CoreTaprootPlaces
@@ -24,7 +23,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE DisjointRead)
 open BtcLean.Impl.ISA.Core (SchnorrPlaces SchnorrOperands outputCache)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (CheckContext)
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Serialize
 open Core.Bip341 (ExecData)
@@ -42,14 +41,14 @@ def checkSp (C : ProgramCall) : Word := C.sp + 18446744073709551408#64
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {C : ProgramCall} {P : SchnorrPlaces}
   {mine : List (Word × Nat)} {k : Nat} {vals : List (Word × Nat × Word)} {u : State}
-  {post : State → Prop} {ctx : SpendContext} {input : TxIn} {out : TxOut}
+  {post : State → Prop} {ctx : CheckContext} {input : TxIn} {out : TxOut}
   {annex : Option (List UInt8)}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- The stack block of the check. -/
 theorem range_eq :
     (checkSp C + CheckSchnorr.block.1, CheckSchnorr.block.2) =
-      (C.sp + 18446744073709502112#64, 49504) := by
+      (C.sp + 18446744073709502000#64, 49616) := by
   rw [checkSp, BitVec.add_assoc]
   rfl
 
@@ -80,20 +79,21 @@ structure Asked (C : ProgramCall) (P : SchnorrPlaces) (u : State) : Prop where
 
 /-- The call meets the conditions of CheckSchnorrSignature. -/
 private theorem request (world : ProgramSetting p H lib S base start C)
-    (spend : Spending p H S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
+    (spend : Spending p H lib S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem vals [])
     (asked : Asked C P u)
     (sigRead : Span p.readable P.sig P.len.toNat) (sigAway : Apart S (P.sig, P.len.toNat))
+    (sigOwn : H.Owned u.mem P.sig P.len.toNat)
     (given : ExecData p.readable CheckSchnorr.block (checkSp C) u.mem P.exec ctx.index
       ctx.tx.body annex none) :
-    CheckSchnorr.Request p (checkSp C) C.cell u P ctx input out annex none := by
+    CheckSchnorr.Request p lib (checkSp C) C.cell u P ctx input out annex none := by
   have fixed := world.fixed
   have room := fixed.room
   have ses := fixed.ses
   obtain ⟨this, keyAt, execAt, errAt⟩ := at_
-  have blockFit : programShape.Fits [(18446744073709502112#64, 49504)] := by decide
-  have blockIn : (C.sp + 18446744073709502112#64, 49504) ∈
-      spots C.sp [(18446744073709502112#64, 49504)] := by simp [spots]
+  have blockFit : programShape.Fits [(18446744073709502000#64, 49616)] := by decide
+  have blockIn : (C.sp + 18446744073709502000#64, 49616) ∈
+      spots C.sp [(18446744073709502000#64, 49616)] := by simp [spots]
   have part : Part (checkSp C + CheckSchnorr.block.1, CheckSchnorr.block.2) S := by
     rw [range_eq]
     exact fixed.stacked blockFit _ blockIn
@@ -111,6 +111,18 @@ private theorem request (world : ProgramSetting p H lib S base start C)
       Clear (outputCache P.exec) a n := by
     rw [cache]
     exact Clear.apart (r := (a, n)) fun q mem => away.mono (fixed.stacked cacheFit q mem)
+  have output : ∀ r ∈ outputCache P.exec, Part r S := fun r mem =>
+    fixed.stacked cacheFit r (cache ▸ mem)
+  have use {a : Word} {n : Nat} (own : HeldRange p H S base a n) : H.Owned u.mem a n :=
+    fun i lt => work.old ((own.1.2 i lt).2)
+  have both {a : Word} {n : Nat} (away : Apart S (a, n)) (own : H.Owned u.mem a n) :
+      Clear P.spare a n := fun q mem =>
+    (List.mem_append.mp mem).elim (cacheClear away q) (spend.idleMiss own q)
+  have kind : CheckSchnorr.Class p lib (checkSp C) C.cell u.mem P ctx.cache :=
+    spend.classAt ses.write work part ses.guard rfl rfl rfl output
+  have execOwn : H.Owned u.mem (C.sp + 552#64) 121 :=
+    work.owned (r := (C.sp + 552#64, 121)) ⟨S, List.mem_cons_self,
+      fixed.stacked (os := [(552#64, 121)]) (by decide) _ (by simp [spots])⟩
   have own : (C.err, 4) ∈ C.rest := by simp [ProgramCall.rest]
   have errGap {os : List (Word × Nat)} (fit : programShape.Fits os) :
       ∀ q ∈ spots C.sp os, Apart q (C.err, 4) := fun q mem =>
@@ -155,7 +167,6 @@ private theorem request (world : ProgramSetting p H lib S base start C)
       present := spend.present
       entry := go.range _ _ spend.verifyEntry
       entryEven := spend.verifyEven
-      method := (go.read spend.verifyEntry).trans spend.verify
       signature := ⟨sigRead, (sigAway.mono part).reads⟩
       key := by
         rw [keyAt]
@@ -170,7 +181,8 @@ private theorem request (world : ProgramSetting p H lib S base start C)
       given
       cacheTable := ⟨cacheClear ((HeldRange.apart spend.checker).mono_right (.head (by decide))),
         cacheClear (HeldRange.apart spend.verifyEntry)⟩
-      cacheSignature := cacheClear sigAway }
+      cacheSignature := both sigAway sigOwn }
+    kind
     tagArea := go.range _ _ spend.tagArea
     tag := spend.tag.moved (go.argument spend.tagArea)
     thirteen := go.range _ _ spend.constants.thirteen
@@ -180,10 +192,13 @@ private theorem request (world : ProgramSetting p H lib S base start C)
     cacheWrite := by
       rw [execAt, BitVec.add_assoc]
       exact room.own _ _ (by decide)
-    cacheGuard := ⟨cacheClear ses.away, cacheClear ses.slotAway⟩
-    cacheContext := ⟨cacheClear (HeldRange.apart spend.table),
-      cacheClear (HeldRange.apart spend.slot),
-      cacheClear (HeldRange.apart spend.context)⟩
+    idle := spend.idleAt work part
+    idleExec := execAt ▸ spend.idleMiss execOwn
+    cacheGuard := ⟨both ses.away fun i lt => work.old (ses.guard i lt),
+      both ses.slotAway fun i lt => work.old (ses.slotOwned i lt)⟩
+    cacheContext := ⟨both (HeldRange.apart spend.table) (use spend.table),
+      both (HeldRange.apart spend.slot) (use spend.slot),
+      both (HeldRange.apart spend.context) (use spend.context)⟩
     errArea := fun _ => by
       rw [errAt, execAt]
       refine ⟨⟨world.errEven, span_part ses.write (fixed.inside _ own) ses.gap⟩, ?_,
@@ -197,16 +212,17 @@ private theorem request (world : ProgramSetting p H lib S base start C)
 /-- The slots that the check may change: its stack block and the output
 cache. -/
 def checkSlots : List (Word × Nat) :=
-  [(18446744073709502112#64, 49504), (640#64, 32), (672#64, 1)]
+  [(18446744073709502000#64, 49616), (640#64, 32), (672#64, 1)]
 
 /-- The call returns the verdict of the reference. -/
 theorem schnorrCall (sha : lib.Covers (CoreSha.library p))
     (cover : lib.Covers (XOnly.library p encode)) (rep : Faithful encode pair)
     (world : ProgramSetting p H lib S base start C)
-    (spend : Spending p H S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
+    (spend : Spending p H lib S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem vals [])
     (asked : Asked C P u)
     (sigRead : Span p.readable P.sig P.len.toNat) (sigAway : Apart S (P.sig, P.len.toNat))
+    (sigOwn : H.Owned u.mem P.sig P.len.toNat)
     (given : ExecData p.readable CheckSchnorr.block (checkSp C) u.mem P.exec ctx.index
       ctx.tx.body annex none)
     (next : ∀ v, v.pc = programEntry + 1054 → v.regs 2 = C.sp →
@@ -215,9 +231,9 @@ theorem schnorrCall (sha : lib.Covers (CoreSha.library p))
         C.hash →
       v.regs 10 = (if verdict.isOk then 1 else 0) →
       (∀ e, verdict = .error e → readLE v.mem C.err 4 = Core.SchnorrVerdict.number e) →
-      Changes ([(C.err, 4)] ++ spots C.sp checkSlots) u.mem v.mem → Served p lib post v) :
+      H.Quiet ([(C.err, 4)] ++ spots C.sp checkSlots) u.mem v.mem → Served p lib post v) :
     Served p lib post u := by
-  have r := request world spend at_ size h asked sigRead sigAway given
+  have r := request world spend at_ size h asked sigRead sigAway sigOwn given
   obtain ⟨_, trail, -⟩ := h.trail
   have key := world.program.now trail
   refine (CheckSchnorr.checkSchnorrSignature sha cover rep r).bind fun v reply => ?_
@@ -226,10 +242,10 @@ theorem schnorrCall (sha : lib.Covers (CoreSha.library p))
   obtain ⟨pc, top, kept, result, stored, -, mem⟩ := reply
   rw [show argument u.mem P.key 32#64 = C.hash from data] at result stored mem
   refine next v (pc.trans asked.link) (top.trans asked.top) kept _ rfl result
-    (fun e eq => ?_) (mem.parts fun q mem => ?_)
+    (fun e eq => ?_) (spend.kind.hidden.quiet (mem.parts fun q mem => ?_) fun q mem => ?_)
   · exact at_.err ▸ stored e eq (at_.err ▸ world.errSome)
-  · simp only [List.mem_append] at mem
-    rcases mem with (mem | mem) | mem
+  · simp only [SchnorrPlaces.spare, List.mem_append] at mem
+    rcases mem with (mem | mem | mem) | mem
     · refine ⟨(C.err, 4), by simp, ?_⟩
       unfold Core.SchnorrVerdict.report at mem
       split at mem
@@ -238,13 +254,19 @@ theorem schnorrCall (sha : lib.Covers (CoreSha.library p))
         · simp at mem
         · rw [List.mem_singleton.mp mem, at_.err]
           exact .refl
-    · refine ⟨q, List.mem_append_right _ ?_, .refl⟩
+    · refine ⟨q, List.mem_append_left _ (List.mem_append_right _ ?_), .refl⟩
       rw [at_.exec] at mem
       simp only [outputCache, BitVec.add_assoc] at mem
       simp only [spots, checkSlots, List.map_cons]
       exact List.mem_cons_of_mem _ mem
-    · refine ⟨q, List.mem_append_right _ ?_, .refl⟩
+    · exact ⟨q, List.mem_append_right _ mem, .refl⟩
+    · refine ⟨q, List.mem_append_left _ (List.mem_append_right _ ?_), .refl⟩
       rw [List.mem_singleton.mp mem, range_eq]
       exact List.mem_cons_self
+  · refine h.work.owned ⟨S, List.mem_cons_self, ?_⟩
+    rcases List.mem_append.mp mem with mem | mem
+    · rw [List.mem_singleton.mp mem]
+      exact world.fixed.inside _ (by simp [ProgramCall.rest])
+    · exact world.fixed.stacked (os := checkSlots) (by decide) q mem
 
 end BtcLean.Impl.ISA.RV64.CoreTaproot

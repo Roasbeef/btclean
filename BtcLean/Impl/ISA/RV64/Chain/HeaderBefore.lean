@@ -18,10 +18,10 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
-open CoreSpend (Data)
 open Wide
 
-variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {h b cell : Word} {n : Nat}
+variable {p : Permissions} {lib : Library} {ok : Word → Prop} {H : Heap ok}
+  {h b cell : Word} {n : Nat}
   {ks xs ys before mine after : List Word} {name : Word → Hash256} {k : Hash256} {y : Word}
   {m heap : Memory} {r u : Nat → Word}
 

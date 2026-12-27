@@ -1,4 +1,11 @@
 import BtcLean.Impl.ISA.RV64.Chain.StringAssign
+import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidCopy
+import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.FreshState
+import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.RejectedState
+import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidSaved
+import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidRegs
+import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidStored
+import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidSite
 
 /-!
   # Recording a rejection in Core on RV64
@@ -22,42 +29,10 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m mid heap : Memory}
   {r u : Nat → Word} {cell a b d : Word} {n k : Nat} {bs : List (Word × Nat)} {s : Word × Nat}
 
-/-- The two copies of the function. -/
-inductive InvalidCopy where
-  /-- The copy for blocks. -/
-  | block
-  /-- The copy for transactions. -/
-  | tx
-
 /-- The linked address of a copy. -/
 def InvalidCopy.base : InvalidCopy → Word
   | .block => coreRV64BlockInvalidBase
   | .tx => coreRV64TxInvalidBase
-
-/-- The state object at `a` has no verdict yet and two empty texts. -/
-structure FreshState (p : Permissions) (H : Heap (Data p)) (a : Word) (m : Memory) : Prop where
-  /-- The program may use the object. -/
-  object : Owned p.readable p.writable 8 (a, 72)
-  /-- It is in use. -/
-  taken : H.Owned m a 72
-  /-- The mode is valid. -/
-  mode : readLE m a 4 = 0#64
-  /-- The reason is empty. -/
-  reason : readLE m (a + 8#64) 8 = a + 24#64
-  /-- The message is empty. -/
-  message : readLE m (a + 40#64) 8 = a + 56#64
-
-/-- The state object at `a` has the mode invalid and the result code `code`. -/
-structure RejectedState (p : Permissions) (H : Heap (Data p)) (a code : Word) (m0 m : Memory) :
-    Prop where
-  /-- The mode is invalid. -/
-  mode : readLE m a 4 = 1#64
-  /-- The result code. -/
-  result : readLE m (a + 4#64) 4 = code
-  /-- The reason and the message are strings. Their blocks were not in use in
-  the memory `m0`. -/
-  texts : ∃ n k bs cs, StringAt p H (a + 8#64) n bs m ∧ StringAt p H (a + 40#64) k cs m ∧
-    (∀ q ∈ bs, Unused H m0 q) ∧ (∀ q ∈ cs, Unused H m0 q) ∧ ∀ q ∈ cs, ∀ r ∈ bs, Apart q r
 
 /-- The reason and the message in the state at `a` are short enough for one request each. -/
 def ShortState (a : Word) (m : Memory) : Prop :=
@@ -76,34 +51,6 @@ theorem short_state {a : Word} {n k : Nat} {bs cs : List (Word × Nat)} {m : Mem
   · rw [show a + 48#64 = a + (40#64 + 8#64) from rfl, second, toNat_small (by omega)]
     exact small.2
 
-/-- The memory of the function's frame. -/
-structure InvalidSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
-    (heap : Memory) : Prop where
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image heap
-  /-- The return address. -/
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  /-- The caller's register 8. -/
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  /-- The caller's register 9. -/
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  /-- The caller's register 18. -/
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  /-- The caller's register 19. -/
-  s19 : readLE heap (r 2 - 40#64) 8 = r 19
-  /-- The caller's register 20. -/
-  s20 : readLE heap (r 2 - 48#64) 8 = r 20
-  /-- The caller's register 21. -/
-  s21 : readLE heap (r 2 - 56#64) 8 = r 21
-  /-- The caller's register 22. -/
-  s22 : readLE heap (r 2 - 64#64) 8 = r 22
-  /-- The caller's register 23. -/
-  s23 : readLE heap (r 2 - 72#64) 8 = r 23
-  /-- The copy of the guard. -/
-  sg : readLE heap (r 2 - 88#64) 8 = readLE heap cell 8
-
 /-- The frame survives a call that keeps its bytes. -/
 theorem InvalidSaved.copied (h : InvalidSaved p lib cell r mid) (host : Host p lib cell heap)
     (code : Linked p CoreBlockRV64.image heap)
@@ -111,58 +58,6 @@ theorem InvalidSaved.copied (h : InvalidSaved p lib cell r mid) (host : Host p l
     (guard : Copy mid heap cell cell 8) : InvalidSaved p lib cell r heap := by
   obtain ⟨_, _, s1, s8, s9, s18, s19, s20, s21, s22, s23, sg⟩ := h
   constructor <;> rv_fact
-
-/-- The registers while the function copies the reason of `n` bytes. -/
-structure InvalidRegs (cell : Word) (n : Nat) (r u : Nat → Word) : Prop where
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 96#64
-  /-- The state. -/
-  u8 : u 8 = r 10
-  /-- The reason. -/
-  u9 : u 9 = r 12
-  /-- The length of the reason. -/
-  u19 : u 19 = BitVec.ofNat 64 n
-  /-- The message. -/
-  u20 : u 20 = r 13
-  /-- The pointer to the guard. -/
-  u21 : u 21 = cell
-  /-- Registers that the function never touches. -/
-  kept : Keeps [3, 4, 24, 25, 26, 27] u r
-
-/-- The place for the reason is chosen, and the text may be stored. -/
-structure InvalidStored (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
-    (n : Nat) (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop where
-  /-- The frame. -/
-  saved : InvalidSaved p lib cell r heap
-  /-- The registers. -/
-  regs : InvalidRegs cell n r u
-  /-- The place and the changes so far. -/
-  place : ∃ d, u 18 = d ∧ Storing p H (r 10 + 8#64) (r 2 - 4272#64, 4272) n 1 d m heap
-
-/-- What the caller provides. A0 is the state, A1 the result code, A2 the
-reason and A3 the message. -/
-structure InvalidSite (p : Permissions) (H : Heap (Data p)) (n k : Nat) (r : Nat → Word)
-    (m : Memory) : Prop where
-  /-- The return address is even. -/
-  link : (r 1).toNat % 2 = 0
-  /-- The stack of the function and of the functions that it calls. -/
-  stack : Owned p.readable p.writable 16 (r 2 - 4272#64, 4272)
-  /-- The stack is in use. -/
-  stackTaken : H.Owned m (r 2 - 4272#64) 4272
-  /-- The state. -/
-  state : FreshState p H (r 10) m
-  /-- The state is not on the stack. -/
-  gap : Apart (r 2 - 4272#64, 4272) (r 10, 72)
-  /-- The reason. -/
-  reason : Source p H (r 10 + 8#64) (r 12) (r 2 - 4272#64, 4272) n m
-  /-- The message. -/
-  message : Source p H (r 10 + 40#64) (r 13) (r 2 - 4272#64, 4272) k m
-  /-- The reason is not inside the state. -/
-  reasonGap : Apart (r 10, 72) (r 12, 32)
-  /-- The message is not inside the state. -/
-  messageGap : Apart (r 10, 72) (r 13, 32)
-  /-- There is room for two blocks. -/
-  room : ∃ j, H.room m (j + 2)
 
 set_option maxRecDepth 65536 in
 /-- The length and the zero byte of the reason. -/

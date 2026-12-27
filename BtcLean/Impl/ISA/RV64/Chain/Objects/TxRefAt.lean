@@ -31,7 +31,7 @@ theorem TxRefAt.frozen {tx : Tx} (h : TxRefAt p a tx m) (keep : Frozen p m heap)
   obtain ⟨b, ptr, tx⟩ := h.target
   exact ⟨h.record, b, (h.record.first keep 8 (by decide)).trans ptr, tx.frozen keep⟩
 
-instance steadyTxRef : Steady p (TxRefAt p) := ⟨TxRefAt.frozen⟩
+instance steadyTxRef : Fact (Steady p (TxRefAt p)) := ⟨TxRefAt.frozen⟩
 
 /-- The transactions of a block. -/
 abbrev TxsAt (p : Permissions) : Word → List Tx → Memory → Prop := VectorAt p (TxRefAt p) 16

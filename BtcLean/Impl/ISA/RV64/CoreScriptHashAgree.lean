@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreScriptHashVerify
 import BtcLean.Impl.ISA.Spend.LegacyRules
+import BtcLean.Script.Spend.CachedSpend
 
 /-!
   # P2SH on Bitcoin Core for RV64
@@ -20,11 +21,11 @@ namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
 open CoreSpend hiding Linked
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Impl.ISA.Spend (SimpleScript DataPushes KeyScript payToScriptHashScript inputSpend
+open BtcLean.Impl.ISA.Spend (SimpleScript DataPushes KeyScript payToScriptHashScript
   eval_simple_length)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
 open CoreEval
-open BtcLean.Script (Token scriptCheck verifyScript payToPubKeyHashScript)
+open BtcLean.Script (Token cachedCheck inputCheck verifyScriptBy payToPubKeyHashScript)
 open BtcLean.Secp256k1 (Point)
 
 /-- The call checks input `i` of a transaction. -/
@@ -43,7 +44,8 @@ structure VerifyInput (R : VerifyCall) (coins : List Coin) (i : Nat) (tx : Tx) (
   /-- The witness. -/
   items : R.items = tx.inputWitness i
 
-variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
+variable {seen : Option Script.SignatureCache} {p : Permissions} {H : Heap (Data p)} {lib : Library}
+  {S : Word × Nat} {base : Memory}
   {table cache image : Word} {R : VerifyCall} {mine : List (Word × Nat)} {k n first need : Nat}
   {u : State} {post : State → Prop} {flags : Script.Flags}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
@@ -52,30 +54,33 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The return value is the judgment of the input. -/
 theorem VerifyInput.value (at_ : VerifyInput R coins i tx input coin) :
-    spendValue (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items) =
-      if scriptCheck flags coins i tx then 1 else 0 := by
-  rw [Script.scriptCheck_eq flags at_.ordered at_.selected at_.spent, at_.sig, at_.lock, at_.items]
-  cases verifyScript flags (inputSpend coins i tx) input.scriptSig.code.val
+    spendValue (verifyScriptBy flags (inputCheck seen coins i tx) R.sigCode R.lockCode R.items) =
+      if cachedCheck seen flags coins i tx then 1 else 0 := by
+  rw [Script.cachedCheck_eq at_.ordered at_.selected at_.spent, at_.sig, at_.lock, at_.items]
+  cases verifyScriptBy flags (inputCheck seen coins i tx) input.scriptSig.code.val
     coin.output.scriptPubKey.code.val (tx.inputWitness i) <;> rfl
 
 /-- Bitcoin Core on RV64 agrees with the Script rule for every P2SH spend
 whose unlocking script and redeem script have only opcodes with a proof. -/
 theorem agree_scriptHashAny (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R)
-    (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
+    (spend : VerifySpend p H lib S base R table image cache (inputCheck seen coins i tx) flags)
     (p2sh : flags.p2sh = true) (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine (k + spendRequests first n need) u)
     (pk : coin.output.scriptPubKey.code.val = payToScriptHashScript hash)
     (size : hash.length = 20)
-    (runs : Runnable (Throws p H lib S base) .base flags (inputSpend coins i tx) first
+    (runs : Runnable (Throws p H lib S base) .base flags (inputCheck seen coins i tx) first
       input.scriptSig.code.val [])
-    (bound : ∀ stack, Script.eval flags .base ((inputSpend coins i tx).signatureChecker none none)
+    (bound : ∀ stack, Script.eval flags .base ((inputCheck seen coins i
+      tx).spendChecker.signatureChecker
+      none none)
       0 input.scriptSig.code.val [] = .ok stack → stack.length ≤ n) (few : n ≤ 1000)
-    (redeems : RedeemRuns (Throws p H lib S base) flags (inputSpend coins i tx)
+    (redeems : RedeemRuns (Throws p H lib S base) flags (inputCheck seen coins i tx)
       input.scriptSig.code.val coin.output.scriptPubKey.code.val need)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
-        (if scriptCheck flags coins i tx then 1 else 0)
-        (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
+        (if cachedCheck seen flags coins i tx then 1 else 0)
+        (spendStatus (verifyScriptBy flags (inputCheck seen coins i tx) R.sigCode R.lockCode
+          R.items)) v →
       Served p lib post v) : Served p lib post u := by
   rw [← at_.value] at next
   rw [← at_.sig] at runs bound redeems
@@ -91,7 +96,7 @@ def verifyRequests (n tokens : Nat) : Nat := spendRequests (24 * n) n (24 * toke
 script is simple. -/
 theorem agree_scriptHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R)
-    (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
+    (spend : VerifySpend p H lib S base R table image cache (inputCheck seen coins i tx) flags)
     (p2sh : flags.p2sh = true) (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine (k + verifyRequests (tokens.length + 1) n) u)
     (unlock : DataPushes input.scriptSig.code.val (tokens ++ [redeem]))
@@ -101,8 +106,9 @@ theorem agree_scriptHash (services : Services p H lib S base encode pair)
     (few : tokens.length + 1 ≤ 1000)
     (plain : Script.witnessProgram? redeem.data = none)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
-        (if scriptCheck flags coins i tx then 1 else 0)
-        (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
+        (if cachedCheck seen flags coins i tx then 1 else 0)
+        (spendStatus (verifyScriptBy flags (inputCheck seen coins i tx) R.sigCode R.lockCode
+          R.items)) v →
       Served p lib post v) : Served p lib post u := by
   have many := unlock.simple
   rw [List.length_append, List.length_singleton] at many
@@ -110,7 +116,9 @@ theorem agree_scriptHash (services : Services p H lib S base encode pair)
     (fun stack done => ?_) few ?_ next
   · simpa using eval_simple_length many (by simpa using few) done
   · intro code rest legacy
-    have first := unlock.eval_of_fits flags ((inputSpend coins i tx).signatureChecker none none)
+    have first := unlock.eval_of_fits flags ((inputCheck seen coins i
+      tx).spendChecker.signatureChecker
+      none none)
       small (by simp; omega)
     rw [List.map_append, List.reverse_append] at first
     unfold Script.verifyLegacyStacks at legacy
@@ -128,15 +136,16 @@ theorem agree_scriptHash (services : Services p H lib S base encode pair)
 script, a key push followed by OP_CHECKSIG. -/
 theorem agree_scriptHashPubKey (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R)
-    (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
+    (spend : VerifySpend p H lib S base R table image cache (inputCheck seen coins i tx) flags)
     (p2sh : flags.p2sh = true) (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine (k + verifyRequests 2 2) u)
     (unlock : DataPushes input.scriptSig.code.val [signature, redeem])
     (pk : coin.output.scriptPubKey.code.val = payToScriptHashScript hash)
     (size : hash.length = 20) (lock : KeyScript redeem.data key)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
-        (if scriptCheck flags coins i tx then 1 else 0)
-        (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
+        (if cachedCheck seen flags coins i tx then 1 else 0)
+        (spendStatus (verifyScriptBy flags (inputCheck seen coins i tx) R.sigCode R.lockCode
+          R.items)) v →
       Served p lib post v) : Served p lib post u :=
   agree_scriptHash (tokens := [signature]) services fixed spend p2sh at_ entry unlock
     (unlock.fits (by simp)) pk size lock.simple (by simp) lock.noTemplates.1 next
@@ -145,7 +154,7 @@ theorem agree_scriptHashPubKey (services : Services p H lib S base encode pair)
 the redeem script. -/
 theorem agree_scriptHashKeyHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R)
-    (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
+    (spend : VerifySpend p H lib S base R table image cache (inputCheck seen coins i tx) flags)
     (p2sh : flags.p2sh = true) (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine (k + verifyRequests 3 5) u)
     (unlock : DataPushes input.scriptSig.code.val [signature, key, redeem])
@@ -153,8 +162,9 @@ theorem agree_scriptHashKeyHash (services : Services p H lib S base encode pair)
     (size : hash.length = 20) (lock : redeem.data = payToPubKeyHashScript inner)
     (width : inner.length = 20)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
-        (if scriptCheck flags coins i tx then 1 else 0)
-        (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
+        (if cachedCheck seen flags coins i tx then 1 else 0)
+        (spendStatus (verifyScriptBy flags (inputCheck seen coins i tx) R.sigCode R.lockCode
+          R.items)) v →
       Served p lib post v) : Served p lib post u :=
   agree_scriptHash (tokens := [signature, key]) services fixed spend p2sh at_ entry unlock
     (unlock.fits (by simp)) pk size

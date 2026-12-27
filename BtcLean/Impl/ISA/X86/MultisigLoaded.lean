@@ -40,13 +40,13 @@ structure Loaded (p : Permissions) (H : GoHeap) (I : Word → Prop) (sp : Word) 
   /-- The memory. -/
   memory : Walked p H I sp depth c flags start first t cost (passWords c t i j) s.mem
 
-variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {sp rec : Word}
+variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {C : Word → Prop} {sp rec : Word}
   {depth : Nat} {c : Call} {cur : Cursor} {index i j cost : Nat} {flags : Script.Flags}
   {script : List UInt8} {start first : Memory} {t : Taken} {key sig : Item} {s : State}
 
 /-- From the head of the walk to the loaded pair. -/
 theorem Head.load (at_ : Head p H I sp depth c flags start first t cost i j s)
-    (env : Env p I c cur index flags script start)
+    (env : Env p I c cur index flags script start C)
     (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
     (turn : Turn c t.recs i j rec key sig) :
     CheckedArrives p s (Loaded p H I sp depth c flags start first t cost i j rec key sig) := by

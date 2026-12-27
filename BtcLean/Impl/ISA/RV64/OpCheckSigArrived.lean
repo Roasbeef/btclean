@@ -27,7 +27,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Service} {a : S
   {m first : Memory} {step w : State}
 
 /-- The dispatcher has called the opcode with both operands on the main stack. -/
-theorem operands
+theorem operands (three : c.rows = 1003)
     (call : HandlerCall 172 btcdRV64OpcodeCheckSigBase (btcdRV64DispatchOpcodeBase + 2760)
       (dispatchBase old) c.vm c.thread w)
     (at_ : HandlerFrame p live first old c.vm main ra c.thread data index bytes pos cap (d + 2)
@@ -43,9 +43,9 @@ theorem operands
     (room : 136 < a.depth)
     (guard : DisjointRead c.vm 440 (c.thread + 16) 8)
     (items : Span (a.Input p H (storeLE 8 w.mem (c.vm + 296) (word d))) main (24 * 1003))
-    (slices : SliceAt w.mem (StackPush.slot main (d + 1)) c.slices.key (word key.length)
+    (slices : NewEngine.SliceAt w.mem (StackPush.slot main (d + 1)) c.slices.key (word key.length)
         (word c.slices.keyCap) ∧
-      SliceAt w.mem (StackPush.slot main d) c.slices.sig (word sig.length)
+      NewEngine.SliceAt w.mem (StackPush.slot main d) c.slices.sig (word sig.length)
         (word c.slices.sigCap)) :
     Operands p (a.sp - word 136) main c key.length sig.length d w := by
   have held := frame.place.held
@@ -97,8 +97,8 @@ theorem operands
         omega⟩
     engine := ⟨lined.2.2, stack.engine, stack.update.field 296 8 (by decide),
       held.apart_low (env.engine.mono fun _ h => h.away) deep (by omega)⟩
-    bound := bound
-    header := at_.header
+    bound := by omega
+    header := three ▸ at_.header
     slices := slices
     slots := fun j _ hi => ⟨(slot j hi).1.mono fun _ h => h.read, by
       have := stack.first
@@ -122,7 +122,7 @@ variable {ctx : SpendContext} {capacity : Word} {e fee : Nat}
 
 /-- Every run from the call of the opcode performs one ECDSA signature check of
 the Script rule on the main stack. -/
-theorem step_served (plain : c.witness = false)
+theorem step_served (plain : c.witness = false) (three : c.rows = 1003)
     (call : HandlerCall 172 btcdRV64OpcodeCheckSigBase (btcdRV64DispatchOpcodeBase + 2760)
       (dispatchBase old) c.vm c.thread w)
     (at_ : HandlerFrame p live first old c.vm main ra c.thread data index bytes pos
@@ -138,9 +138,9 @@ theorem step_served (plain : c.witness = false)
     (deep : 136 < a.depth ∧ e ≤ a.depth)
     (guard : DisjointRead c.vm 440 (c.thread + 16) 8)
     (items : Span (a.Input p H (storeLE 8 w.mem (c.vm + 296) (word d))) main (24 * 1003))
-    (slices : SliceAt w.mem (StackPush.slot main (d + 1)) c.slices.key (word key.length)
+    (slices : NewEngine.SliceAt w.mem (StackPush.slot main (d + 1)) c.slices.key (word key.length)
         (word c.slices.keyCap) ∧
-      SliceAt w.mem (StackPush.slot main d) c.slices.sig (word sig.length)
+      NewEngine.SliceAt w.mem (StackPush.slot main d) c.slices.sig (word sig.length)
         (word c.slices.sigCap))
     (barrier : btcdRV64Barrier.toNat % 4 = 0 ∧ DisjointRead c.vm 440 btcdRV64Barrier 4 ∧
       DisjointRead main (24 * 1003) btcdRV64Barrier 4)
@@ -173,7 +173,7 @@ theorem step_served (plain : c.witness = false)
       (checkCost H S V E a c (script.drop c.cur.sep) sig
         (storeLE 8 w.mem (c.vm + 296) (word d)) + H.charge 1)
       (storeLE 8 w.mem (c.vm + 296) (word d))) w := by
-  have ops := operands call at_ link outer env frame shared nip stack bound deep.1 guard items
+  have ops := operands three call at_ link outer env frame shared nip stack bound deep.1 guard items
     slices
   have inner : 24 * d + 24 ≤ 24 * 1003 := by omega
   have slot : (StackPush.slot main d).toNat % 8 = 0 := by
@@ -186,10 +186,12 @@ theorem step_served (plain : c.witness = false)
           readLE (storeLE 8 w.mem (c.vm + 296) (word d)) (c.vm + off) 8 =
             readLE w.mem (c.vm + off) 8 := DisjointRead.read_field _ _ _ _ _ _ _ gap
       have old := at_.header
-      simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd, BitVec.ofNat_eq_ofNat] at old ⊢
+      simp only [NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd,
+        BitVec.ofNat_eq_ofNat] at old ⊢
       exact ⟨(read 288 (by decide)).trans old.1, Scan.read_eight _ _ _,
-        (read 304 (by decide)).trans old.2.2⟩
+        (read 304 (by decide)).trans (three ▸ old.2.2)⟩
     space := by omega
+    wide := by omega
     engine := ⟨stack.update, barrier.2.1⟩
     slot := ⟨stack.items.field (24 * d) 24 inner, slot,
       barrier.2.2.storeField (24 * d) 24 inner⟩
@@ -204,11 +206,11 @@ theorem step_served (plain : c.witness = false)
     have pushed : Pushed p H a c main d bit _ _ t := returned
     have callers := pushed.callers shared (outer.trans at_.links.1.symm) stack clear
       array owned apart
-    have header : SliceAt t.mem (c.vm + 288) main (word (d + 1)) 1003 := by
+    have header : NewEngine.SliceAt t.mem (c.vm + 288) main (word (d + 1)) 1003 := by
       obtain ⟨heap, ptr, step, eq, -⟩ := pushed.pushed
       have kept := depth.after env.engine step
       rw [eq]
-      exact (StackPush.fields (slots := 1003) kept.header
+      exact (StackPush.fields (slots := 1003) (three ▸ kept.header)
         ((stack.away.flip).storeField (24 * d) 24 inner) _ _ _).1
     obtain ⟨u, path, same, after⟩ := at_.back (pushed.pc.trans link)
       (pushed.stack.trans shared.place) pushed.thread pushed.nil callers header setup image parse

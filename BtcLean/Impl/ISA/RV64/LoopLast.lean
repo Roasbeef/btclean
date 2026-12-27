@@ -16,6 +16,7 @@ import BtcLean.Impl.ISA.RV64.LoopRuns
 namespace BtcLean.Impl.ISA.RV64.Loop
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Script (Token)
 open BtcLean.Script.Interpreter (run)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Handler (ground)
@@ -28,19 +29,18 @@ variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link : Word} {S
   {s : State}
 
 /-- The policy flag for a clean stack is off. -/
-theorem flags_clean (e : Engine j.p w.I j.ctx j.pl m) (same : ∀ x, w.I x → heap x = m x) :
-    readLE heap j.pl.vm 4 &&& 32 = 0 := by
+theorem flags_clean (e : Engine j.p w.I j.ctx j.pl m)
+    (first : ∀ x, Hits (j.pl.vm, 128) x → heap x = m x) : readLE heap j.pl.vm 4 &&& 32 = 0 := by
   have flags : readLE heap j.pl.vm 4 = readLE m j.pl.vm 4 :=
-    read_first (n := 128) (fun x hit => by
-      obtain ⟨o, lt, rfl⟩ := hit.offset
-      exact same _ ((e.fixed (j.pl.vm, 128) (.head _)).2 o lt))
-      (by have := e.read.1; omega) (by decide)
+    read_first (n := 128) first (by have := e.read.1; omega) (by decide)
   rw [flags, e.flags]
   cases j.ctx.flags
   decide +revert +kernel
 
-/-- The final check of a spend with a version-zero program. -/
-theorem rules_clean (e : Engine j.p w.I j.ctx j.pl m) (same : ∀ x, w.I x → heap x = m x)
+/-- The final check of a spend with a version-zero program, if the first fields of the engine have
+not changed. -/
+theorem rules_first (e : Engine j.p w.I j.ctx j.pl m)
+    (first : ∀ x, Hits (j.pl.vm, 128) x → heap x = m x)
     (fields : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x)
     (mode : j.pl.tap = 0 ∧ readLE m (j.pl.vm + 392) 8 ≠ 0 ∧ readLE m (j.pl.vm + 384) 8 = 0) :
     FinalCheck.Rules j.p j.pl.vm 1 heap true := by
@@ -48,11 +48,21 @@ theorem rules_clean (e : Engine j.p w.I j.ctx j.pl m) (same : ∀ x, w.I x → h
       readLE heap (j.pl.vm + (384 + word off)) 8 = readLE m (j.pl.vm + (384 + word off)) 8 := by
     rw [← BitVec.add_assoc]
     exact read_part fields (e.read.field 384 48 (by decide)).1 fits
-  refine ⟨rfl, flags_clean e same, fun none => mode.2.1 ((part 8 (by decide)).symm.trans none),
+  refine ⟨rfl, flags_clean e first, fun none => mode.2.1 ((part 8 (by decide)).symm.trans none),
     .inl ⟨(part 40 (by decide)).trans (e.tap.trans mode.1), (part 0 (by decide)).trans mode.2.2⟩⟩
 
-/-- The loop runs the witness script, which is the last one of the list, and returns. -/
-theorem last_exits (N : StepNeeds j lib) (T : EndNeeds j lib S)
+/-- The final check of a spend with a version-zero program. -/
+theorem rules_clean (e : Engine j.p w.I j.ctx j.pl m) (same : ∀ x, w.I x → heap x = m x)
+    (fields : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x)
+    (mode : j.pl.tap = 0 ∧ readLE m (j.pl.vm + 392) 8 ≠ 0 ∧ readLE m (j.pl.vm + 384) 8 = 0) :
+    FinalCheck.Rules j.p j.pl.vm 1 heap true :=
+  rules_first e (fun x hit => by
+    obtain ⟨o, lt, rfl⟩ := hit.offset
+    exact same _ ((e.fixed (j.pl.vm, 128) (.head _)).2 o lt)) fields mode
+
+/-- The loop runs the witness script, which is the last one of the list, and returns. The stack has
+any size, and the tables of the two stacks have room for the next opcode. -/
+theorem last_exits_from (N : StepNeeds j lib) (T : EndNeeds j lib S)
     (C : ∀ v m, j.extra v.I m → CheckCode (ground j v m) lib) (top : 48 ≤ w.a.top)
     (last : j.pl.count = j.pl.index + 1)
     (kind : (j.pl.index = 2 ∧ ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0) ∨
@@ -60,11 +70,13 @@ theorem last_exits (N : StepNeeds j lib) (T : EndNeeds j lib S)
     (inside : w.pos < j.ctx.script.length) (keep : 3 * j.H.charge 24 ≤ w.spare)
     (rules : ∀ heap, (∀ x, w.I x → heap x = s.mem x) →
       (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = s.mem x) →
-        FinalCheck.Rules j.p j.pl.vm 1 heap true) (h : Round j w link s) :
+        FinalCheck.Rules j.p j.pl.vm 1 heap true) (h : AtCall j w link s)
+    (roomy : ∀ t rest, Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) =
+      some (t, rest) → Roomy j.pl w.st t.opcode) :
     Served j.p lib (Exited j w link
       (Clean ((run j.ctx (j.ctx.script.drop w.pos) w.st).map (·.stack))) s.mem) s := by
-  have ready : Ready (j.under 256) w s.mem := h.ready
-  refine (runs N T (by omega) (by omega) inside h).bind fun t out => ?_
+  have ready : Primed (j.under 256) w s.mem := h.primed
+  refine (runs_from N T (by omega) (by omega) inside h roomy).bind fun t out => ?_
   rcases out with ⟨e, bad, broke⟩ | ⟨w1, result, closed, there⟩
   · refine .done (broke.exits ?_)
     rw [bad]
@@ -109,5 +121,21 @@ theorem last_exits (N : StepNeeds j lib) (T : EndNeeds j lib S)
     went.spent_trans (w' := w1) (turn_spent then_)⟩
   rw [result]
   exact L.verdict
+
+/-- The loop runs the witness script, which is the last one of the list, and returns. The items
+are within the limit. -/
+theorem last_exits (N : StepNeeds j lib) (T : EndNeeds j lib S)
+    (C : ∀ v m, j.extra v.I m → CheckCode (ground j v m) lib) (top : 48 ≤ w.a.top)
+    (last : j.pl.count = j.pl.index + 1)
+    (kind : (j.pl.index = 2 ∧ ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0) ∨
+      3 ≤ j.pl.index)
+    (inside : w.pos < j.ctx.script.length) (keep : 3 * j.H.charge 24 ≤ w.spare)
+    (rules : ∀ heap, (∀ x, w.I x → heap x = s.mem x) →
+      (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = s.mem x) →
+        FinalCheck.Rules j.p j.pl.vm 1 heap true) (h : Round j w link s) :
+    Served j.p lib (Exited j w link
+      (Clean ((run j.ctx (j.ctx.script.drop w.pos) w.st).map (·.stack))) s.mem) s :=
+  last_exits_from N T C top last kind inside keep rules h.call fun t _ _ =>
+    .of_small t.opcode h.ready.holds.engine.wide.1 h.ready.small
 
 end BtcLean.Impl.ISA.RV64.Loop

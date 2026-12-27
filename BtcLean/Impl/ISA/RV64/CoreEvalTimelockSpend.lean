@@ -20,13 +20,13 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (CheckContext)
 open CoreSpend
 open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {cell sp table tx cache num a obj rows back guard : Word} {E : EvalCall}
-  {mine : List (Word × Nat)} {k n i : Nat} {ctx : SpendContext}
+  {mine : List (Word × Nat)} {k n i : Nat} {ctx : CheckContext}
   {input : TxIn} {v : Int} {r : Nat → Word}
   {vers lock sequence : BitVec 32}
 

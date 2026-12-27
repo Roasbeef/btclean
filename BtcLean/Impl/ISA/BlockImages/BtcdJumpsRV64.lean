@@ -187,6 +187,48 @@ def btcdRV64BigCmpJumpBase : BitVec 64 := 0x2da6a0
 def btcdRV64BigCmpJump : Array (BitVec 8) := #[
     0x97, 0xcf, 0xe3, 0xff, 0x67, 0x80, 0x8f, 0x6c]
 
+/-- Linked address of runtime.memequal-tramp1. -/
+def btcdRV64MemequalJumpBase : BitVec 64 := 0x223cf0
+
+/-- Bytes of runtime.memequal-tramp1 in increasing address order. -/
+def btcdRV64MemequalJump : Array (BitVec 8) := #[
+    0x97, 0xff, 0xde, 0xff, 0x67, 0x80, 0x0f, 0x88]
+
+/-- Linked address of runtime.rand-tramp1. -/
+def btcdRV64RandJumpBase : BitVec 64 := 0x2db7a0
+
+/-- Bytes of runtime.rand-tramp1 in increasing address order. -/
+def btcdRV64RandJump : Array (BitVec 8) := #[
+    0x97, 0x1f, 0xda, 0xff, 0x67, 0x80, 0x8f, 0x23]
+
+/-- Linked address of runtime.mapaccess2-tramp1. -/
+def btcdRV64MapFindJumpBase : BitVec 64 := 0x286ae0
+
+/-- Bytes of runtime.mapaccess2-tramp1 in increasing address order. -/
+def btcdRV64MapFindJump : Array (BitVec 8) := #[
+    0x97, 0x7f, 0xd9, 0xff, 0x67, 0x80, 0x0f, 0x8b]
+
+/-- Linked address of runtime.mapassign-tramp1. -/
+def btcdRV64MapInsertJumpBase : BitVec 64 := 0x24f868
+
+/-- Bytes of runtime.mapassign-tramp1 in increasing address order. -/
+def btcdRV64MapInsertJump : Array (BitVec 8) := #[
+    0x97, 0xef, 0xdc, 0xff, 0x67, 0x80, 0x8f, 0xda]
+
+/-- Linked address of runtime.growslice-tramp1. -/
+def btcdRV64GrowSliceJumpBase : BitVec 64 := 0x281058
+
+/-- Bytes of runtime.growslice-tramp1 in increasing address order. -/
+def btcdRV64GrowSliceJump : Array (BitVec 8) := #[
+    0x97, 0xdf, 0xdf, 0xff, 0x67, 0x80, 0x0f, 0x0d]
+
+/-- Linked address of runtime.gcWriteBarrier3-tramp1. -/
+def btcdRV64Barrier3JumpBase : BitVec 64 := 0x285ab8
+
+/-- Bytes of runtime.gcWriteBarrier3-tramp1 in increasing address order. -/
+def btcdRV64Barrier3Jump : Array (BitVec 8) := #[
+    0x97, 0xcf, 0xdf, 0xff, 0x67, 0x80, 0x8f, 0x09]
+
 /-- The functions of BtcdJumpsRV64. -/
 inductive BtcdJumpsRV64 where
   /-- See `btcdRV64NewObjectJump`. -/
@@ -239,6 +281,18 @@ inductive BtcdJumpsRV64 where
   | bigMulJump
   /-- See `btcdRV64BigCmpJump`. -/
   | bigCmpJump
+  /-- See `btcdRV64MemequalJump`. -/
+  | memequalJump
+  /-- See `btcdRV64RandJump`. -/
+  | randJump
+  /-- See `btcdRV64MapFindJump`. -/
+  | mapFindJump
+  /-- See `btcdRV64MapInsertJump`. -/
+  | mapInsertJump
+  /-- See `btcdRV64GrowSliceJump`. -/
+  | growSliceJump
+  /-- See `btcdRV64Barrier3Jump`. -/
+  | barrier3Jump
 
 /-- The image of each function. -/
 def BtcdJumpsRV64.image : BtcdJumpsRV64 → CodeImage
@@ -267,5 +321,11 @@ def BtcdJumpsRV64.image : BtcdJumpsRV64 → CodeImage
   | .bigDivJump => ⟨btcdRV64BigDivJumpBase, btcdRV64BigDivJump⟩
   | .bigMulJump => ⟨btcdRV64BigMulJumpBase, btcdRV64BigMulJump⟩
   | .bigCmpJump => ⟨btcdRV64BigCmpJumpBase, btcdRV64BigCmpJump⟩
+  | .memequalJump => ⟨btcdRV64MemequalJumpBase, btcdRV64MemequalJump⟩
+  | .randJump => ⟨btcdRV64RandJumpBase, btcdRV64RandJump⟩
+  | .mapFindJump => ⟨btcdRV64MapFindJumpBase, btcdRV64MapFindJump⟩
+  | .mapInsertJump => ⟨btcdRV64MapInsertJumpBase, btcdRV64MapInsertJump⟩
+  | .growSliceJump => ⟨btcdRV64GrowSliceJumpBase, btcdRV64GrowSliceJump⟩
+  | .barrier3Jump => ⟨btcdRV64Barrier3JumpBase, btcdRV64Barrier3Jump⟩
 
 end BtcLean.Impl.ISA.BlockImages

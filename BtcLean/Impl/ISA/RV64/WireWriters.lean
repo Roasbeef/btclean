@@ -25,18 +25,16 @@ def writerTexts : List (Word × Array (BitVec 8)) :=
 
 /-- The code is loaded, and the library serves the calls with `d` bytes of
 stack. -/
-structure Writers (p : Permissions) (lib : Library) (H : GoHeap) (d fee : Nat) (I : Word → Prop)
+structure Writers (p : Permissions) (lib : Library) (H : GoHeap) (d : Nat) (I : Word → Prop)
     (start : Memory) : Prop where
   /-- The code of the writers and of their deferred functions. -/
   writers : ∀ t ∈ writerTexts, Linked p I start t
   /-- The code of the routines that they call. -/
-  code : ∀ t ∈ texts, Linked p I start t
+  code : ∀ t ∈ bodies, Linked p I start t
   /-- The code that gets a buffer. -/
   borrow : ∀ t ∈ borrowTexts, Linked p I start t
   /-- The code that gives the buffer back. -/
   defer : ∀ t ∈ deferTexts, Linked p I start t
-  /-- The methods of the digest. -/
-  calls : ShaWrites p lib H d fee
   /-- The pool of buffers. -/
   pool : Pool p lib H d
   /-- The descriptor of the element type. -/

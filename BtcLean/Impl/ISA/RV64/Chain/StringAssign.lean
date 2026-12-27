@@ -1,5 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.RowWords
 import BtcLean.Impl.ISA.RV64.Chain.StringStore
+import BtcLean.Impl.ISA.RV64.Chain.StringAssign.Source
+import BtcLean.Impl.ISA.RV64.Chain.StringAssign.AssignSaved
+import BtcLean.Impl.ISA.RV64.Chain.StringAssign.AssignRegs
+import BtcLean.Impl.ISA.RV64.Chain.StringAssign.AssignStored
 
 /-!
   # Assigning a string in Core on RV64
@@ -23,33 +27,6 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m mid heap : Memory}
   {r u : Nat → Word} {cell a b d : Word} {n : Nat} {bs : List (Word × Nat)} {s : Word × Nat}
-
-/-- The string at `b` is the source of an assignment to the string at `a`. The
-function uses the stack `s`. -/
-structure Source (p : Permissions) (H : Heap (Data p)) (a b : Word) (s : Word × Nat) (n : Nat)
-    (m : Memory) : Prop where
-  /-- The new string. -/
-  object : Owned p.readable p.writable 8 (a, 32)
-  /-- It is in use. -/
-  taken : H.Owned m a 32
-  /-- It is not on the stack of the function. -/
-  gap : Apart s (a, 32)
-  /-- It is empty and has its place inside the object. -/
-  empty : readLE m a 8 = a + 16#64
-  /-- The source. -/
-  source : Owned p.readable p.writable 8 (b, 32)
-  /-- The source is in use. -/
-  sourceTaken : H.Owned m b 32
-  /-- The source is not on the stack of the function. -/
-  sourceGap : Apart s (b, 32)
-  /-- The two objects are apart. -/
-  apart : Apart (a, 32) (b, 32)
-  /-- The source is a string. -/
-  string : ∃ bs, StringAt p H b n bs m ∧ ∀ q ∈ bs, Apart s q ∧ Apart (a, 32) q
-  /-- It is not too long. -/
-  small : n + 1 ≤ 57344
-  /-- There is room for a block. -/
-  room : ∃ k, H.room m (k + 1)
 
 /-- The text of the source. -/
 theorem Source.text (h : Source p H a b s n m) : ∃ e, readLE m b 8 = e ∧
@@ -84,32 +61,6 @@ theorem Source.part {t : Word × Nat} (h : Source p H a b s n m) (part : Part t 
     string := h.string.imp fun _ ⟨string, away⟩ =>
       ⟨string, fun q mem => ⟨(away q mem).1.mono part, (away q mem).2⟩⟩ }
 
-/-- The memory of the function's frame. -/
-structure AssignSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
-    (heap : Memory) : Prop where
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image heap
-  /-- The return address. -/
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  /-- The caller's register 8. -/
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  /-- The caller's register 9. -/
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  /-- The caller's register 18. -/
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  /-- The caller's register 19. -/
-  s19 : readLE heap (r 2 - 40#64) 8 = r 19
-  /-- The caller's register 20. -/
-  s20 : readLE heap (r 2 - 48#64) 8 = r 20
-  /-- The caller's register 21. -/
-  s21 : readLE heap (r 2 - 56#64) 8 = r 21
-  /-- The caller's register 22. -/
-  s22 : readLE heap (r 2 - 64#64) 8 = r 22
-  /-- The copy of the guard. -/
-  sg : readLE heap (r 2 - 72#64) 8 = readLE heap cell 8
-
 /-- The frame survives a call that keeps its bytes. -/
 theorem AssignSaved.copied (h : AssignSaved p lib cell r mid) (host : Host p lib cell heap)
     (code : Linked p CoreBlockRV64.image heap)
@@ -117,31 +68,6 @@ theorem AssignSaved.copied (h : AssignSaved p lib cell r mid) (host : Host p lib
     (guard : Copy mid heap cell cell 8) : AssignSaved p lib cell r heap := by
   obtain ⟨_, _, s1, s8, s9, s18, s19, s20, s21, s22, sg⟩ := h
   constructor <;> rv_fact
-
-/-- The registers after the prologue. -/
-structure AssignRegs (cell : Word) (n : Nat) (r u : Nat → Word) : Prop where
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 80#64
-  /-- The new string. -/
-  u8 : u 8 = r 10
-  /-- The source. -/
-  u9 : u 9 = r 11
-  /-- The length. -/
-  u19 : u 19 = BitVec.ofNat 64 n
-  /-- The pointer to the guard. -/
-  u20 : u 20 = cell
-  /-- Registers that the function never touches. -/
-  kept : Keeps [3, 4, 23, 24, 25, 26, 27] u r
-
-/-- The place for the text is chosen, and the text may be stored. -/
-structure AssignStored (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word) (n : Nat)
-    (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop where
-  /-- The frame. -/
-  saved : AssignSaved p lib cell r heap
-  /-- The registers. -/
-  regs : AssignRegs cell n r u
-  /-- The place and the changes so far. -/
-  place : ∃ d, u 18 = d ∧ Storing p H (r 10) (r 2 - 4176#64, 4176) n 1 d m heap
 
 /-- What the caller of the assignment provides. -/
 structure AssignSite (p : Permissions) (H : Heap (Data p)) (n : Nat) (r : Nat → Word)

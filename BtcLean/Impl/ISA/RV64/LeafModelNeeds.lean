@@ -31,7 +31,7 @@ open BtcLean.Script.Sighash (ScriptPathExtension)
 variable {P : Path} {spend : SpendContext} {I : Word → Prop} {m : Memory}
 
 /-- What one service of the signature check takes from the heap at most. -/
-def service : Nat := 0x10000
+def service : Nat := Runtime.fare 20000
 
 /-- The premises of the opcodes for the leaf script. -/
 noncomputable abbrev Path.core (P : Path) (spend : SpendContext) : Job :=
@@ -56,7 +56,8 @@ private theorem leaf_price (ext : ScriptPathExtension) (annex : Option (List UIn
     cases annex <;> simp [Taproot.leafChoices, Taproot.annexChoice]
   have cost := Nat.mul_le_mul_left (Taproot.annexCost arena.strict service) few
   simp only [checkCost, Taproot.buildCost, Taproot.parseCost, Taproot.scriptCost,
-    Taproot.totalCost, Taproot.annexCost, Taproot.bodyCost, charge_eq, service, inner] at cost ⊢
+    Taproot.totalCost, Taproot.annexCost, Taproot.bodyCost, charge_eq, service, Runtime.fare,
+    inner] at cost ⊢
   omega
 
 /-- The premises that all scripts share. -/
@@ -94,25 +95,30 @@ theorem leaf_signatures (l : P.Fits) (s : P.Spends spend) :
     have sub := fun x h => (scene_now (I := I) (m := m) l extra x h).1
     have same := fun x h => (scene_now (I := I) (m := m) l extra x h).2
     have tools := leaf_tools l.scene (depth := 0x1000) (fee := service) (most := 20000) le_rfl
-      (by decide) (by decide) (by decide)
+      le_rfl (by decide)
     exact ⟨tools.build.carry sub same (by decide), fun t mem =>
       WitnessVerify.linkedMore (tools.texts t mem) sub same⟩
+  cache I m extra := .none Runtime.schnorr (by
+    have h := (leaf_based l s).fields.field 16 8 (by decide)
+    rw [BitVec.add_assoc, show (72 : Word) + word 16 = 88 by decide] at h
+    exact (Taproot.read_kept (fun x mem => (extra x mem.2).2) h).trans (leaf_nocache l))
   null := fun h => h rfl
-  cached ext m room := GoBump.strict_cached usable.1 (by
-    have : 0 < checkCost arena.strict service ext P.annex := by
-      unfold checkCost
-      have : 0 < arena.strict.charge 24 := by decide
-      omega
+  cached m room := GoBump.strict_cached usable.1 (by
+    have : 0 < arena.strict.charge 24 := by decide
     exact this.trans_le room)
   deep := by
     change 8 ≤ 0x1000 ∧ 0x1000 + 568 ≤ 0x1400 ∧ 1056 + 0x1400 ≤ 0x2000 - 176 - 48
     decide
+  empty := by
+    change arena.strict.charge 24 + arena.strict.charge 1 ≤ inner ∧
+      2 * arena.strict.charge 24 + arena.strict.charge 9 ≤ inner
+    decide
   price ext := by
     have price := leaf_price ext P.annex
     have less : arena.strict.charge 1 ≤ arena.strict.charge 9 := by decide
-    change checkCost arena.strict service ext P.annex + arena.strict.charge 1 ≤ inner ∧
+    change checkCost arena.strict service ext P.annex + arena.strict.charge 1 ≤ inner + 0 ∧
       arena.strict.charge 24 + checkCost arena.strict service ext P.annex +
-        arena.strict.charge 9 ≤ inner
+        arena.strict.charge 9 ≤ inner + 0
     omega
 
 /-- Each opcode of the leaf script does what the Script rule says. -/
