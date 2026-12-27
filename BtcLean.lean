@@ -613,6 +613,12 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.RemoveNode
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.EraseNode
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheRenew
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheSwap
+import BtcLean.Impl.ISA.RV64.Chain.Coins.CoinBase
+import BtcLean.Impl.ISA.RV64.Chain.Coins.GetCoin
+import BtcLean.Impl.ISA.RV64.Chain.Coins.ViewStep
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheAllocated
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheCoins
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheHolds
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame
