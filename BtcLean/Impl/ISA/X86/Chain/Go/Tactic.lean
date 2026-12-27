@@ -225,7 +225,8 @@ elab (name := xgoReturnTactic) "xgo_return" : tactic => do
 /-- The entries of the buffer of the write barrier. -/
 def barrierEntries : List (Nat × Name) :=
   [(0x4901e0, ``Runtime.barrier1), (0x490200, ``Runtime.barrier2),
-    (0x490240, ``Runtime.barrier4)]
+    (0x490220, ``Runtime.barrier3), (0x490240, ``Runtime.barrier4),
+    (0x490260, ``Runtime.barrier5)]
 
 /-- Prove that the listed registers have their values where the paths meet. -/
 macro (name := xgoValuesTactic) "xgo_values" : tactic => `(tactic|
