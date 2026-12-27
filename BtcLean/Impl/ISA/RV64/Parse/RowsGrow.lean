@@ -22,6 +22,11 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind v a b 
   {m heap m1 m2 m3 out : Memory} {S T gone : List (Word × Nat)}
   {r : Nat → Word} {α : Type} [Codec α] {L : Layout α} {xs : List α}
 
+/-- The request may use more of the stack. -/
+theorem grant_parts (g : H.Grant S heap m1 n e) (inside : ∀ q ∈ S, ∃ t ∈ T, Part q t) :
+    H.Grant T heap m1 n e :=
+  { g with kept := fun x own gap => (g.keeps.parts inside x own gap).1 }
+
 /-- A new block of the allocator. -/
 theorem RowBlock.granted (half : ∀ x, p.writable x → x.toNat + 1 < 2 ^ 63)
     (since : Since H [] S c m heap) (grant : H.Grant T heap m1 n e) (pos : 0 < n) :
