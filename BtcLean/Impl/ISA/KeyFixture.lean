@@ -201,7 +201,8 @@ theorem spent_at {out : TxOut} {most : Nat} (r : Room base items)
     (text : Span P script out.scriptPubKey.code.val.length)
     (bytes : ∀ j (h : j < out.scriptPubKey.code.val.length),
       m (script + word j) = out.scriptPubKey.code.val[j].toBitVec)
-    (short : 400 + out.scriptPubKey.code.val.length ≤ most) (legal : most < 2 ^ 63 := by decide) :
+    (short : 400 + out.scriptPubKey.code.val.length ≤ most)
+    (legal : most < 2 ^ 63 ∨ out.scriptPubKey.code.val.length < 2 ^ 63 := by left; decide) :
     SpentAt P m (record base) out most := by
   have at_ := (places r).2.2
   have small := out.scriptPubKey.code.property

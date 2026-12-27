@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreEverySpendLoaded
-import BtcLean.Impl.ISA.RV64.ModelVerdict
+import BtcLean.Impl.ISA.RV64.ModelImplemented
 import BtcLean.Impl.ISA.Spend.SpendInRange
 import BtcLean.Impl.ISA.X86.EverySpendLoaded
 import BtcLean.Impl.ISA.X86.ModelEngineAgrees
@@ -17,8 +17,9 @@ import BtcLean.Impl.ISA.X86.ModelEngineAgrees
     `scriptCheck` accepts, and VerifyScript of Core returns the same judgment. No condition on a
     machine state remains.
 
-  The Go runtime, the storage functions of Core, the hash functions and secp256k1 are concrete
-  libraries that follow their contracts. Their own machine code is not run. `SpendInRange` lists
+  The Go runtime, the storage functions of Core and secp256k1 are concrete libraries that follow
+  their contracts. Their own machine code is not run. The hash functions of btcd on RV64 are the
+  linked ones, and the other three binaries take them from such a library. `SpendInRange` lists
   the bounds on the spend.
 -/
 
@@ -34,14 +35,15 @@ variable {flags : Script.Flags} {coins : List Coin} {i : Nat} {tx : Tx} {input :
   {coin : Coin}
 
 /-- btcd on RV64 runs NewEngine and Execute on the spend and gives the verdict `ok`. The caller
-gets control back at `link`. -/
+gets control back at `link`. The hash functions are the linked code. -/
 def BtcdRV64 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
     (coin : Coin) (link : Word) (ok : Bool) : Prop :=
   let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
   let scene := RV64.Model.spending tx i input coin coins
-  RV64.NewEngine.Agrees RV64.Model.permissions (RV64.Runtime.library RV64.Model.arena)
-    RV64.Model.respond [RV64.Runtime.fetchBase]
-    (RV64.Model.fetching scene flags ctx.amount.toBitVec link) scene.start RV64.Model.root ok
+  RV64.NewEngine.Implements RV64.Model.permissions
+    (RV64.Runtime.runtime RV64.Model.permissions RV64.Model.arena) RV64.Model.respond
+    [RV64.Runtime.fetchBase] (RV64.Model.fetching scene flags ctx.amount.toBitVec link)
+    scene.start RV64.Model.root ok
 
 /-- btcd on x86-64 runs NewEngine and Execute on the spend and gives the verdict `ok`. -/
 def BtcdX86 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
@@ -90,8 +92,8 @@ theorem agree_every_four (h : SpendInRange coins i tx input coin)
       BtcdX86 flags coins i tx input coin f (scriptCheck flags coins i tx) ∧
       CoreRV64 flags coins i tx input coin ∧ CoreX86 flags coins i tx input coin g := by
   have total := h.total
-  refine ⟨RV64.Model.every_spend h.limits h.selected h.spent h.ordered h.unlocking.1 h.locking.1
-      h.fits paired even,
+  refine ⟨RV64.Model.hashing_code true h.limits h.selected h.spent h.ordered h.unlocking.1
+      h.locking.1 h.fits (nomatch ·) paired even,
     X86.Model.engine_agrees_example h.limits h.ordered h.selected h.spent rfl rfl h.unlocking
       h.locking paired (h.few.trans (by decide)) (by omega) fun _ _ _ _ =>
         ⟨rfl, fun _ _ _ split _ => ⟨h.tapscript split, by omega⟩⟩,

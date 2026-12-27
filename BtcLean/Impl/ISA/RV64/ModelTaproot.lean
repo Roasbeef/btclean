@@ -107,7 +107,7 @@ theorem taproot_checks (l : c.Fits) :
       exact this.trans_le room)
     cache := signer_tap l
     null := fun h => h rfl
-    bound := Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)
+    bound := guard_held
     short := ⟨by decide, fun x mem => by
       have one := CompactSize.encode_length_le (UInt64.ofNat x.bytes.length)
       have two := item x mem

@@ -1,7 +1,13 @@
 import BtcLean.Impl.ISA.AmountImages
+import BtcLean.Impl.ISA.BlockImages.GoRipemd160RV64
+import BtcLean.Impl.ISA.BlockImages.GoSha1RV64
+import BtcLean.Impl.ISA.BlockImages.GoSha256RV64
 import BtcLean.Impl.ISA.FinalDataImages
 import BtcLean.Impl.ISA.GrowImages
 import BtcLean.Impl.ISA.InterfaceImages
+import BtcLean.Impl.ISA.RV64.GoRipemd160.BlockData
+import BtcLean.Impl.ISA.RV64.GoSha1.BlockCode
+import BtcLean.Impl.ISA.RV64.GoSha256.BlockData
 import BtcLean.Impl.ISA.RV64.LoopImage
 import BtcLean.Impl.ISA.RV64.SigHashesEnter
 import BtcLean.Impl.ISA.RV64.SpendMemory
@@ -16,9 +22,10 @@ import BtcLean.Impl.ISA.WireImages
 
   The theorems about btcd's engine and its script loop assume that the linked
   code and constants are loaded. This module puts all of them into one
-  address-ordered list. The write barrier is off, the processor has no vector
-  unit, and the stack bound of the goroutine is zero. The memory also holds the
-  table of tag hashes that the start of the process built.
+  address-ordered list. The hash functions are among them, with their tables of
+  constants. The write barrier and the FIPS mode are off, and the processor has no
+  vector unit. The memory also holds the table of tag hashes that the start of the
+  process built.
 
   Checked claims:
   * The images do not overlap, and they fit below the example transaction.
@@ -27,8 +34,17 @@ import BtcLean.Impl.ISA.WireImages
 namespace BtcLean.Impl.ISA.RV64.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word)
+open BtcLean.Impl.ISA.BlockImages (btcdRV64Sha256CheckSumBase btcdRV64Sha256CheckSum
+  btcdRV64FipsRecordBase btcdRV64FipsRecord btcdRV64FipsGetBase btcdRV64FipsGet
+  btcdRV64FipsSetBase btcdRV64FipsSet btcdRV64Sha256ResetJumpBase btcdRV64Sha256ResetJump
+  btcdRV64Sha256WriteJumpBase btcdRV64Sha256WriteJump btcdRV64Sha256SumJumpBase
+  btcdRV64Sha256SumJump btcdRV64FipsMoveJumpBase btcdRV64FipsMoveJump btcdRV64FipsGrowJumpBase
+  btcdRV64FipsGrowJump btcdRV64Sha1WriteBase btcdRV64Sha1Write btcdRV64Sha1CheckSumBase
+  btcdRV64Sha1CheckSum btcdRV64SigStandardBase btcdRV64SigStandard btcdRV64Ripemd160WriteBase
+  btcdRV64Ripemd160Write btcdRV64Ripemd160SumBase btcdRV64Ripemd160Sum)
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 open BtcLean.Impl.ISA.RV64.Execute (vectorFlag)
+open BtcLean.Impl.ISA.RV64.Reflect (CodeNumeral)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 
 set_option maxRecDepth 65536
@@ -239,7 +255,21 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64MapAssignTrampolineBase, btcdRV64MapAssignTrampoline),
     (btcdRV64MapAssignBase, btcdRV64MapAssign),
     (btcdRV64BarrierMoveTrampolineBase, btcdRV64BarrierMoveTrampoline),
-    (btcdRV64BarrierMoveBase, btcdRV64BarrierMove)]
+    (btcdRV64BarrierMoveBase, btcdRV64BarrierMove),
+    (btcdRV64Sha256CheckSumBase, btcdRV64Sha256CheckSum),
+    (btcdRV64FipsRecordBase, btcdRV64FipsRecord),
+    (btcdRV64FipsGetBase, btcdRV64FipsGet),
+    (btcdRV64FipsSetBase, btcdRV64FipsSet),
+    (btcdRV64Sha256ResetJumpBase, btcdRV64Sha256ResetJump),
+    (btcdRV64Sha256WriteJumpBase, btcdRV64Sha256WriteJump),
+    (btcdRV64Sha256SumJumpBase, btcdRV64Sha256SumJump),
+    (btcdRV64FipsMoveJumpBase, btcdRV64FipsMoveJump),
+    (btcdRV64FipsGrowJumpBase, btcdRV64FipsGrowJump),
+    (btcdRV64Sha1WriteBase, btcdRV64Sha1Write),
+    (btcdRV64Sha1CheckSumBase, btcdRV64Sha1CheckSum),
+    (btcdRV64SigStandardBase, btcdRV64SigStandard),
+    (btcdRV64Ripemd160WriteBase, btcdRV64Ripemd160Write),
+    (btcdRV64Ripemd160SumBase, btcdRV64Ripemd160Sum)]
 
 /-- The type descriptors and the other constants. -/
 def data : List (Word × Array (BitVec 8)) :=
@@ -288,19 +318,33 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64ErrorStringPointerTypeBase, btcdRV64ErrorStringPointerType),
     (Runtime.tagTable, Runtime.tagHeader), (Runtime.tagGroup, Runtime.tagEntries)]
 
-/-- The address of the goroutine. -/
-def thread : Word := 0xf000
+/-- The address of the goroutine. Its stack bound is the last word below the stack. -/
+def thread : Word := 0x7fffffffffffe8
 
 /-- The address of the counter of the allocator. -/
 def counter : Word := 0xfe0000
 
-/-- The words and tables that the linker or the program start fills in. The allocator has
-given away nothing. -/
+/-- The code of a block function. -/
+def numeral (c : CodeNumeral) : Segment := ⟨BitVec.ofNat 64 c.base, c.size, fun j => c.bytes[j]!⟩
+
+/-- The 64 round constants of SHA-256. -/
+def rounds : Segment :=
+  ⟨GoSha256.constants.1, 256, fun j =>
+    (BtcLean.Sha256.roundConstants[j / 4]!.toBitVec >>> (8 * (j % 4))).truncate 8⟩
+
+/-- The four tables of RIPEMD-160. -/
+def orders : Segment :=
+  ⟨GoRipemd160.tables.1, 2560, fun j =>
+    (BitVec.ofNat 64 (Reflect.nth 0 (j / 8) GoRipemd160.tableEntries) >>> (8 * (j % 8))).truncate 8⟩
+
+/-- The words and tables that the linker or the program start fills in, and the three
+block functions. The allocator has given away nothing. -/
 def fields : List Segment :=
-  [.field (thread + 16) 0, .field counter 0, .table btcdRV64OpcodesBase btcdRV64Opcodes,
+  [.field counter 0, .table btcdRV64OpcodesBase btcdRV64Opcodes,
     .field btcdRV64Slot btcdRV64OpcodesBase, .field btcdRV64BinarySerializer 0,
     .field btcdRV64Barrier 0, .image vectorFlag #[0],
-    .field btcdRV64PrecomputedTags Runtime.tagTable]
+    .field btcdRV64PrecomputedTags Runtime.tagTable, numeral GoSha256.blockCode,
+    numeral GoSha1.blockCode, numeral GoRipemd160.blockCode, rounds, orders, .image 0xa9b7d3 #[0]]
 
 /-- One linked symbol. -/
 def symbol (t : Word × Array (BitVec 8)) : Segment := .image t.1 t.2

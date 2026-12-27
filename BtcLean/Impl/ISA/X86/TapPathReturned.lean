@@ -103,6 +103,7 @@ theorem TapReturned.opened {J : Word → Prop} {x : Word} {o : Word × Word}
     h.witness_held_in h.slice h.held h.small ret h.arrival cover text read some', ret.words,
     h.program, ?_, ?_, ?_⟩
   · have fits := h.locking.fits
+    have limit := h.locking.limit
     rw [key_length h.program] at fits
     have : (r 1 + -2).toNat = (r 1).toNat - 2 := by
       bv_omega

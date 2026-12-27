@@ -48,12 +48,11 @@ theorem implement (run : Leads p (library (hashing p A.strict) p A) s post)
     (prog : HashProgram q s.mem) (loose : p.Looser q)
     (grants : ∀ x, q.writable x ↔ p.writable x ∨ A.Record x) (u : Usable p A) (marks : A.marks) :
     Leads p (runtime p A) s post := by
-  have small {t v : State} (path : Frozen p t.mem v.mem) : Frozen q t.mem v.mem :=
-    fun x no => path x fun write => no (loose.write x write)
   have all : Frozen q s.mem s.mem → Leads p (runtime p A) s post := by
     refine run (fun t => Frozen q s.mem t.mem → Leads p (runtime p A) t post)
       (fun _ h _ => .done h)
-      (fun _ _ path next same => Served.code path (next (same.trans (small (Trace.frozen path)))))
+      (fun _ _ path next same =>
+        Served.code path (next (same.trans ((Trace.frozen path).looser loose))))
       fun t ready _ next same => ?_
     rcases ready with ⟨none, ask⟩ | ⟨some', n, v, eq, fits⟩
     · refine (leads_hashing (prog.frozen same) loose grants u marks ask).bind fun v reply => ?_
@@ -65,5 +64,14 @@ theorem implement (run : Leads p (library (hashing p A.strict) p A) s post)
       exact next w ⟨fun none => absurd none some', fun _ => reply⟩
         (same.trans (runtime_frozen grants fits'.2))
   exact all .refl
+
+/-- No answer of the library damages the code. -/
+theorem library_contained (grants : ∀ x, q.writable x ↔ p.writable x ∨ A.Record x) :
+    Contained q (library (hashing p A.strict) p A) := by
+  rintro s t (⟨none, -⟩ | ⟨some', -⟩) reply
+  · exact fun x no => (reply.1 none).fixed x (fun write => no ((grants x).mpr (.inl write)))
+      fun mine => no ((grants x).mpr (.inr mine))
+  · obtain ⟨n, -, fits⟩ := reply.2 some'
+    exact runtime_frozen grants fits.2
 
 end BtcLean.Impl.ISA.RV64.HashMachine

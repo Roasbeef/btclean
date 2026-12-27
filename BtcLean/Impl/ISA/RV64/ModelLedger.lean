@@ -32,7 +32,8 @@ def Scene.finder : Word := Scene.ledger + 32
 theorem ledger_word (l : c.Fits) (few : k < 5 + 4 * c.known.length) :
     readLE c.start (Scene.ledger + word (8 * k)) 8 = c.book k :=
   Spend.TxFixture.slotAt k few fun j hj _ =>
-    witness_at l (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))) j hj
+    witness_at l
+      (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))) j hj
 
 /-- The method table names the method. -/
 theorem ledger_method (l : c.Fits) :

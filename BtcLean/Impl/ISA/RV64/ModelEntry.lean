@@ -94,7 +94,7 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
   exact {
     top := rfl
     link := even
-    guard := Low.read (a := thread + 16) (by unfold Low; decide) (by decide)
+    guard := guard_read
     mask := by
       change ((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32 = _
       simp

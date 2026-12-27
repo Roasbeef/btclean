@@ -156,7 +156,7 @@ theorem early_example (l : c.Fits) (even : link &&& ~~~1 = link) (body : tx.body
   have used := start_used l
   have setup := engine_setup l
   have guard : DataAccess permissions.readable (thread + 16) 8 :=
-    Low.read (by unfold Low; decide) (by decide)
+    guard_read
   have room : (readLE c.start (thread + 16) 8).toNat < (root + 128).toNat := by
     rw [start_guard l]
     decide
@@ -229,7 +229,8 @@ theorem early_example (l : c.Fits) (even : link &&& ~~~1 = link) (body : tx.body
         rfl) rfl guard room box.1 box.2.2.2 table.1 table.2.2.2
       (stacked (fun _ => readable_high) (by decide) (by decide)) even
       ⟨by decide, stacked (fun _ => readable_high) (by decide) (by decide)⟩ (protect := live)
-      setup.engine.2.2.1 table.2.2.1 (interval (by decide) fun _ low _ => .inr (.inr low))
+      setup.engine.2.2.1 table.2.2.1 (interval (by decide) fun _ low _ =>
+        .inr (.inr (.inr low)))
       (box_runtime fun _ => live_calm)
     exact Leads.rejected run at_ reply ret
   exact absurd early (by simp only [bad, left, right, empty, not_true, or_self, not_false_eq_true])

@@ -43,7 +43,7 @@ def Within (J : Word → Prop) (m : Memory) : Prop :=
 /-- An input lies below the free part of the arena, behind the gap, or above the stack. -/
 private theorem Within.place (h : Within J m) (used : 6070 ≤ arena.used m) (mem : J x) :
     (x.toNat < 0x4000000 + 8 * arena.used m ∨
-      0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x70000000001010 ∨ 0xe0000000000000 ≤ x.toNat) ∧
+      0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x80000000000000 ∨ 0xe0000000000000 ≤ x.toNat) ∧
         ¬arena.Record x := by
   rcases h.2 x mem with (low | high) | next
   · exact ⟨.inl (by omega), low.2⟩
@@ -66,13 +66,15 @@ private theorem frame_at (l : c.Fits) (small : depth ≤ 2 ^ 40) (used : 6070 �
     change 0x4000000 + 8 * (7 * 2 ^ 49 - 2 ^ 23) + 0x1000 ≤ x.toNat
     omega
   guard := ⟨by decide, readable_from (by decide) (by decide),
-    (Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)).mono within.1⟩
+    guard_held.mono within.1⟩
   bound := by
-    rw [(Spend.TxRead.Spans.keep same (Low.held (by unfold Low; decide))).trans
-      (word_loaded l (v := 0) (field_mem (by simp [fields])))]
-    change 0 + depth ≤ old.toNat
+    rw [(Spend.TxRead.Spans.keep same guard_held).trans (start_guard l)]
+    change 0x80000000001000 + depth ≤ old.toNat
     rw [show old.toNat = 0xc0000000000000 from rfl]
     omega
+  mark _ := by
+    rw [(Spend.TxRead.Spans.keep same guard_held).trans (start_guard l)]
+    exact guard_mark
   off x mem := seat_off small (by have := (within.place used mem).1; omega)
   same _ _ := rfl
   safe x mem := safe_at few (within.place used mem).2 (by have := (within.place used mem).1; omega)

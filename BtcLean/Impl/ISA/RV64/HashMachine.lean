@@ -167,7 +167,8 @@ theorem leads_single (prog : HashProgram p s.mem) (marks : A.marks)
       total := by omega
       apart := three ab ac bc
       spare := three sa sb ab })).mono fun t done => ?_
-    obtain ⟨back, fixed, stamp⟩ := stored (n := 600) (k := 32) (l := 48) f marks (by omega) (by decide)
+    obtain ⟨back, fixed, stamp⟩ := stored (n := 600) (k := 32) (l := 48) f marks (by omega)
+      (by decide)
       (by omega) (by decide) (by decide)
       { done with changes := done.changes.mono (by simp) }
     rw [count] at stamp
@@ -195,7 +196,8 @@ theorem leads_single (prog : HashProgram p s.mem) (marks : A.marks)
       total := by omega
       apart := three ab ac bc
       spare := three sa sb ab })).mono fun t done => ?_
-    obtain ⟨back, fixed, stamp⟩ := stored (n := 464) (k := 32) (l := 48) f marks (by omega) (by decide)
+    obtain ⟨back, fixed, stamp⟩ := stored (n := 464) (k := 32) (l := 48) f marks (by omega)
+      (by decide)
       (by omega) (by decide) (by decide)
       { done with changes := done.changes.mono (by simp) }
     rw [count] at stamp
@@ -224,7 +226,8 @@ theorem leads_single (prog : HashProgram p s.mem) (marks : A.marks)
       total := by omega
       apart := four ab ac ad bc bd guard_flag
       spare := four sa sb mark ab ad bd })).mono fun t done => ?_
-    obtain ⟨back, fixed, stamp⟩ := stored (k := 32) (l := 48) f marks (by omega) (by decide)
+    obtain ⟨back, fixed, stamp⟩ := stored (k := 32) (l := 48) f marks (by omega)
+      (by decide)
       (by omega) (by decide) (by decide) done
     rw [count] at stamp
     exact {

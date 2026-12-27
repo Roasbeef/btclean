@@ -219,7 +219,8 @@ theorem stocked_given (l : Fits ctx.tx.body i input [] (versionOneScript key))
   output := by
     have long := l.pkSmall
     refine ⟨o, by rw [index]; exact coin, KeyFixture.spent_at (script := 0x9000) r
-      (by rw [right]; exact coined_installed r) relied_around ?_ (fun j lt => ?_) ?_⟩
+      (by rw [right]; exact coined_installed r) relied_around ?_ (fun j lt => ?_) ?_
+      (.inr (by rw [right, Loop.key_length size]; decide))⟩
     · rw [right]
       exact (Low.held (a := 0x9000) (.inl ⟨by decide, by change 0x9000 + _ ≤ _; omega⟩)).mono
         fun _ h => ⟨h.1, lasting_relied h.2⟩

@@ -12501,6 +12501,10 @@ import BtcLean.Impl.ISA.RV64.CoreSha256.TransformCall
 import BtcLean.Impl.ISA.RV64.CoreSha256.TransformCode
 import BtcLean.Impl.ISA.RV64.GoSha256.BlockCode
 import BtcLean.Impl.ISA.RV64.GoSha256.BlockRun
+import BtcLean.Impl.ISA.RV64.EngineImplemented
+import BtcLean.Impl.ISA.RV64.ModelHashes
+import BtcLean.Impl.ISA.RV64.ModelImplemented
+import BtcLean.Impl.ISA.RV64.WideLooser
 import BtcLean.Impl.ISA.RV64.HashImplemented
 import BtcLean.Impl.ISA.RV64.HashMachine
 import BtcLean.Impl.ISA.RV64.HashProgram

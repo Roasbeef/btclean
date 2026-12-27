@@ -120,7 +120,8 @@ theorem hash_supplies (l : c.Fits) (s : c.Spends) :
       slot := ⟨high_given (by decide) (by decide), ledger_method l, by decide⟩
       fetches := by
         have run := Runtime.finds (own := hashing permissions arena.strict) (A := arena)
-          (depth := 0x1000) (fee := lateFee) (most := lateBytes) (whole l) (outs := c.outs) (obj := Scene.finder)
+          (depth := 0x1000) (fee := lateFee) (most := lateBytes) (whole l) (outs := c.outs)
+          (obj := Scene.finder)
           ⟨high_given (by decide) (by decide), ledger_tx l⟩ (by rw [body]; exact s.every)
           fun k lt => ledger_output l (s.all l) lt (by decide)
         rw [body] at run

@@ -37,7 +37,7 @@ def Scene.record : Word := 0xe0000010008020
 theorem coin_word (l : c.Fits) (few : k < 8) :
     readLE c.start (Scene.purse + word (8 * k)) 8 = c.coin k :=
   Spend.TxFixture.slotAt k few fun j hj _ =>
-    witness_at l (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))) j hj
+    witness_at l (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))) j hj
 
 /-- The output script of a scene. -/
 theorem locking_text (l : c.Fits) (j : Nat) (lt : j < c.pk.length) :

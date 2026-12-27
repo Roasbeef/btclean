@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.GoHash160.Program
 import BtcLean.Impl.ISA.RV64.GoSha1.Program
+import BtcLean.Impl.ISA.RV64.WideLooser
 
 /-!
   # The code of btcd's hash functions in the RV64 program
@@ -15,16 +16,6 @@ namespace BtcLean.Impl.ISA.RV64
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
-
-/-- Under `q` the program may run and read the same bytes as under `p`, or fewer, and it may
-write the same bytes or more. -/
-structure Permissions.Looser (p q : Permissions) : Prop where
-  /-- The bytes that can run. -/
-  run : ∀ x, q.executable x → p.executable x
-  /-- The bytes that can be read. -/
-  read : ∀ x, q.readable x → p.readable x
-  /-- The bytes that can be written. -/
-  write : ∀ x, p.writable x → q.writable x
 
 /-- The code and the data of all hash functions in memory. -/
 structure HashProgram (p : Permissions) (m : Memory) : Prop where
