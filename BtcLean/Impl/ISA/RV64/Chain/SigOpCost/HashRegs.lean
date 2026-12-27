@@ -36,7 +36,8 @@ theorem add_counts (n k : Nat) : BitVec.signExtend 64 (BitVec.setWidth 32
   bv_decide
 
 /-- The room that the function needs for one input. -/
-def hashRoom (V : CoinView p H) (sig : List UInt8) (_ : Coin) (_ : List (List UInt8)) : Nat :=
+def hashRoom {missing haveCoin : Word} (V : ViewModel missing haveCoin p H) (sig : List UInt8)
+    (_ : Coin) (_ : List (List UInt8)) : Nat :=
   V.cost + 2 * sig.length
 
 /-- The count of one input. -/

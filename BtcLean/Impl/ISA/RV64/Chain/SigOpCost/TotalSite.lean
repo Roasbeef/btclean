@@ -23,12 +23,13 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
   {F F' : List (Word × Nat)} {i n spent cost : Nat} {m heap : Memory} {flags : Flags}
 
 /-- The room that the function needs for the witness count of one input. -/
-def inputRoom (V : CoinView p H) (sig : List UInt8) (coin : Coin)
-    (witness : List (List UInt8)) : Nat :=
+def inputRoom {missing haveCoin : Word} (V : ViewModel missing haveCoin p H) (sig : List UInt8)
+    (coin : Coin) (witness : List (List UInt8)) : Nat :=
   V.cost + inputCost coin.output.scriptPubKey.code.val sig witness
 
 /-- The room that the function needs for a transaction. -/
-def totalRoom (V : CoinView p H) (coins : List Coin) (tx : Tx) : Nat :=
+def totalRoom {missing haveCoin : Word} (V : ViewModel missing haveCoin p H) (coins : List Coin)
+    (tx : Tx) : Nat :=
   tx.sumOverInputs (hashRoom V) coins + tx.sumOverInputs (inputRoom V) coins
 
 /-- The witness count of one input. -/
