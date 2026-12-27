@@ -72,17 +72,24 @@ theorem cleared_byte {k : Nat} (h : ∀ i < k, readLE m (a + BitVec.ofNat 64 (8 
   rw [← byte]
   simp
 
+/-- Equal parts consist of equal bytes. -/
+theorem copied_parts {heap : Memory} {b : Word} {w k : Nat} (pos : 0 < w) (le : w ≤ 8)
+    (h : ∀ i < k, readLE heap (a + BitVec.ofNat 64 (w * i)) w =
+      readLE m (b + BitVec.ofNat 64 (w * i)) w) :
+    ∀ j < w * k, heap (a + word j) = m (b + word j) := by
+  intro j lt
+  have split (c : Word) : c + word j = c + BitVec.ofNat 64 (w * (j / w)) + word (j % w) := by
+    rw [word, word, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.div_add_mod]
+  have low : j % w < w := Nat.mod_lt _ pos
+  rw [split, split, ← readLE_byte heap _ le low, ← readLE_byte m _ le low,
+    h _ ((Nat.div_lt_iff_lt_mul pos).2 (Nat.mul_comm w k ▸ lt))]
+
 /-- Equal words consist of equal bytes. -/
 theorem copied_bytes {heap : Memory} {b : Word} {k : Nat}
     (h : ∀ i < k, readLE heap (a + BitVec.ofNat 64 (8 * i)) 8 =
       readLE m (b + BitVec.ofNat 64 (8 * i)) 8) :
-    ∀ j < 8 * k, heap (a + word j) = m (b + word j) := by
-  intro j lt
-  have split (c : Word) : c + word j = c + BitVec.ofNat 64 (8 * (j / 8)) + word (j % 8) := by
-    rw [word, word, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.div_add_mod]
-  have low : j % 8 < 8 := Nat.mod_lt _ (by decide)
-  rw [split, split, ← readLE_byte heap _ (w := 8) (by decide) low,
-    ← readLE_byte m _ (w := 8) (by decide) low, h _ (by omega)]
+    ∀ j < 8 * k, heap (a + word j) = m (b + word j) :=
+  copied_parts (by decide) (Nat.le_refl 8) h
 
 /-- The same for the lists of the bytes. -/
 theorem copied_words {heap : Memory} {b : Word} {k : Nat}
@@ -113,6 +120,20 @@ theorem copied_twenty {heap : Memory} {b : Word}
   · have := part (o := 12) (i := j - 12) last (by decide) (by omega)
     rwa [Nat.add_sub_cancel' high] at this
 
+/-- The number of bytes in the buffer. The code computes it with 32 bits. -/
+theorem rest_wide {n : Nat} (small : n < 2 ^ 63) :
+    BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 n) &&& 63#32) =
+      BitVec.ofNat 64 (n % 64) := by
+  rw [← GoDigest.rest_word n small]
+  bv_decide
+
+/-- The same as a natural number. -/
+theorem rest_low {n : Nat} (small : n < 2 ^ 63) :
+    (BitVec.setWidth 32 (BitVec.ofNat 64 n) &&& 63#32).toNat = n % 64 := by
+  have := congrArg BitVec.toNat (rest_wide small)
+  rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat] at this
+  omega
+
 /-- The size of the padding in front of the length, as the Go code computes it. -/
 theorem pad_count {n : Nat} (small : n < 2 ^ 63) :
     (if (BitVec.setWidth 32 (BitVec.ofNat 64 n) &&& 63#32).toNat < 56 then
@@ -120,16 +141,8 @@ theorem pad_count {n : Nat} (small : n < 2 ^ 63) :
         18446744073709551560#64)
     else -(BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 n) &&& 63#32) +
       18446744073709551496#64)) = BitVec.ofNat 64 (GoDigest.padSize n) := by
-  have rest : BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 n) &&& 63#32) =
-      BitVec.ofNat 64 (n % 64) := by
-    rw [← GoDigest.rest_word n small]
-    bv_decide
-  have low : (BitVec.setWidth 32 (BitVec.ofNat 64 n) &&& 63#32).toNat = n % 64 := by
-    have := congrArg BitVec.toNat rest
-    rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat] at this
-    omega
   have lt : n % 64 < 64 := Nat.mod_lt _ (by decide)
-  rw [rest, low, GoDigest.padSize]
+  rw [rest_wide small, rest_low small, GoDigest.padSize]
   split <;> bv_omega
 
 /-- The buffer has some free bytes. -/
