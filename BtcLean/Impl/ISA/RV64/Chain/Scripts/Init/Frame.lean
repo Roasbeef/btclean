@@ -99,6 +99,8 @@ structure InitFrame (p : Permissions) (lib : Library) (H : Heap (Data p)) (r : N
   object : TxAt p (r 11) tx m
   /-- Its sizes. -/
   fit : TxFit tx
+  /-- The outputs are ready. -/
+  ready : readLE m (r 10 + 288#64) 1 = 1#64
   /-- The vector in the object starts at `b`. -/
   first : readLE m (r 10 + 264#64) 8 = b
   /-- It has one record of 40 bytes for each input. -/
@@ -124,7 +126,7 @@ theorem InitFrame.records (h : InitFrame p lib H r cell b tx coins outs m) :
   rwa [List.length_map, List.length_map] at this
 
 /-- The changes of the computation change writable bytes only. -/
-theorem InitFrame.frozen (h : InitFrame p lib H r cell b tx coins outs m)
+theorem InitFrame.fixed (h : InitFrame p lib H r cell b tx coins outs m)
     (changes : Changes (initWork r) m heap) : Frozen p m heap := by
   refine Frozen.changes changes fun g own => ?_
   have stack := h.stack
@@ -147,7 +149,7 @@ theorem InitFrame.apart (h : InitFrame p lib H r cell b tx coins outs m) :
 theorem InitFrame.across (h : InitFrame p lib H r cell b tx coins outs m)
     (changes : Changes (initWork r) m heap) :
     InitFrame p lib H r cell b tx coins outs heap := by
-  have frozen := h.frozen changes
+  have frozen := h.fixed changes
   obtain ⟨sd, so, do_⟩ := h.apart
   have own : ∀ g ∈ initWork r, H.Owned m g.1 g.2 := by
     intro g mem
@@ -180,11 +182,22 @@ theorem InitFrame.across (h : InitFrame p lib H r cell b tx coins outs m)
     · refine Apart.reads (r := (r 10 + BitVec.ofNat 64 (264 + o), 8)) (Apart.symm ?_)
       exact Apart.behind _ (by rw [toNat_small (by omega)]; omega)
         (by rw [toNat_small (by omega)]; omega)
+  have ready : readLE heap (r 10 + 288#64) 1 = readLE m (r 10 + 288#64) 1 := by
+    refine changes.read fun g mem => ?_
+    have byte : Part (r 10 + BitVec.ofNat 64 288, 1) (r 10, 296) := part_slice (by omega)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl
+    · exact ((sd.mono
+        (show Part (r 2 - 4416#64, 4320) (r 2 - 65536#64, 65536) by region)).mono_right byte).reads
+    · refine Apart.reads (r := (r 10 + BitVec.ofNat 64 288, 1)) (Apart.symm ?_)
+      exact Apart.behind _ (by rw [toNat_small (by omega)]; omega)
+        (by rw [toNat_small (by omega)]; omega)
   refine ⟨h.host.frozen frozen, h.codes.frozen frozen, h.hasher.frozen frozen, h.cover,
-    h.inverses.frozen frozen, h.stack, fun i lt => (Heap.same changes own).1.symm ▸ h.stackTaken i lt, h.data,
+    h.inverses.frozen frozen, h.stack,
+    fun i lt => (Heap.same changes own).1.symm ▸ h.stackTaken i lt, h.data,
     fun i lt => (Heap.same changes own).1.symm ▸ h.dataTaken i lt, h.object.frozen frozen, h.fit,
-    (header 0 (by omega)).trans h.first, (header 8 (by omega)).trans h.last, h.count, outputs,
-    h.scripts, fun j lt => ?_, h.gaps⟩
+    ready.trans h.ready, (header 0 (by omega)).trans h.first, (header 8 (by omega)).trans h.last,
+    h.count, outputs, h.scripts, fun j lt => ?_, h.gaps⟩
   refine (changes.read fun g mem => ?_).trans (h.amounts j lt)
   have count : 40 * outs.length ≤ largeLimit := h.outputs.small
   have records := h.records
