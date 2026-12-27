@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Connect.BlockFit
 import BtcLean.Impl.ISA.RV64.Chain.Connect.ConnectStart
 import BtcLean.Impl.ISA.RV64.Chain.Connect.LoopSite
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunLoop
@@ -101,18 +102,6 @@ def AfterLoop (_ : ConnectSite B K r pow s b e rest n c t F m) (lib : Library) (
         (blockSigOpCost (coreSigOpCost (mainContext s b).flags) spent b.txs.val)
         (blockFees spent b.txs.val) (s.utxos.applyTxsCore s.height b.txs.val) after spent.tail
         out.regs out.mem
-
-/-- The facts about the transactions that the proof takes from the state in front of the block. The
-loop has the room `left`. -/
-structure BlockFit (V : CoinView p H) (K : ScriptCaches p H) (s : ChainState) (b : BtcLean.Block)
-    (left after : Nat) : Prop where
-  /-- The set has no coin with the outpoint of a coinbase input. -/
-  null : s.utxos.lookup OutPoint.null = none
-  /-- The room for the coinbase and the conditions for the other transactions. -/
-  steps : ∀ tx txs, b.txs.val = tx :: txs → ∃ next,
-    totalRoom V [] tx + updateRoom V tx + next ≤ left ∧
-      StepsFit V K (mainContext s b) after next
-        (s.utxos.applyCore (tx.blockProvenance s.height) tx.body) txs
 
 /-- The function reaches the end of the loop exactly if the rules in front of the coinbase amount
 hold. -/
