@@ -314,6 +314,7 @@ import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Impl.ISA.BlockImages.CoreCoinsRV64
 import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
+import BtcLean.Impl.ISA.BlockImages.CoreParseRV64
 import BtcLean.Impl.ISA.BlockImages.CoreUintAMD64
 import BtcLean.Impl.ISA.BlockImages.CoreHeaderAMD64
 import BtcLean.Impl.ISA.BlockImages.CoreBlockAMD64
