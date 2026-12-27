@@ -1,10 +1,10 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.CoinMapDelete
+import BtcLean.Impl.ISA.BlockImages.BtcdCacheRV64
 import BtcLean.Impl.ISA.RV64.Chain.Go.CoinMap
+import BtcLean.Impl.ISA.RV64.Chain.Go.CoinMapDelete
 import BtcLean.Impl.ISA.RV64.Chain.Go.MapSlice
 import BtcLean.Impl.ISA.RV64.Chain.Go.PlaceMap
 import BtcLean.Impl.ISA.RV64.Chain.Model.Assoc
 import BtcLean.Impl.ISA.RV64.Chain.Model.IndexMaps
-import BtcLean.Impl.ISA.BlockImages.BtcdCacheRV64
 
 /-!
   # The maps of btcd's coins in the simple program

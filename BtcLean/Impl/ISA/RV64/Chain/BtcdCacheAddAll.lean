@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheAdd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCoinAddLoop
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockInputs
-import BtcLean.Impl.ISA.RV64.Chain.SanityMore
 import BtcLean.Impl.ISA.RV64.Chain.Go.BoxInputs
 import BtcLean.Impl.ISA.RV64.Chain.Go.Resume
+import BtcLean.Impl.ISA.RV64.Chain.SanityMore
 
 /-!
   # Adding all outputs of a transaction to btcd's coin cache on RV64
