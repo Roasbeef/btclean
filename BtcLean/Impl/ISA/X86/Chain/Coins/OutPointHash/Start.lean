@@ -13,7 +13,6 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.RV64.Chain (add_swap xor_swap)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
@@ -40,7 +39,6 @@ theorem outPointStart (host : Host p lib fs) (code : Linked p CoreCoinsAMD64.ima
     by x_fact, by region, by x_fact⟩
   all_goals
     x_mix
-    try simp only [start_words, BitVec.add_assoc, BitVec.xor_assoc, BitVec.add_comm, add_swap,
-      BitVec.xor_comm, xor_swap]
+    try simp only [start_words, BitVec.xor_assoc, BitVec.add_comm]
 
 end BtcLean.Impl.ISA.X86.Chain
