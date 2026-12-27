@@ -39,9 +39,22 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `BlockWitnessMerkleRoot` | Core RV64 | [`leads_witnessMerkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/WitnessLeaves.lean) |
 | `ValidationState::Invalid` | Core RV64 | [`leads_invalid`](../BtcLean/Impl/ISA/RV64/Chain/StateInvalid.lean) |
 | `CheckMerkleRoot` | Core RV64 | [`leads_checkMerkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/CheckMerkleRoot.lean) |
+| `std::set<COutPoint>::insert` | Core RV64 | [`leads_setInsert`](../BtcLean/Impl/ISA/RV64/Chain/SetInsert.lean) |
+| `_Rb_tree<COutPoint>::_M_erase` | Core RV64 | [`leads_setErase`](../BtcLean/Impl/ISA/RV64/Chain/SetErase.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
 
 Everything else below is open.
+
+These library functions are contracts in the theorems above. Their code is not
+proved here:
+
+* the hash code `SHA256D64`,
+* `memcpy`, `memmove`, `memset`, `memcmp`, `strlen` and `__clzdi2`
+  ([`OutsideCalls.lean`](../BtcLean/Impl/ISA/RV64/Chain/OutsideCalls.lean)),
+* `operator new` and `operator delete`,
+* the red-black tree functions `_Rb_tree_decrement` and
+  `_Rb_tree_insert_and_rebalance` of the C++ library
+  ([`TreeLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/TreeLibrary.lean)).
 
 ## The rule
 
