@@ -12689,3 +12689,11 @@ import BtcLean.Impl.ISA.RV64.CoreVerifyBytes
 import BtcLean.Impl.ISA.X86.CheckSigVerifyBytes
 import BtcLean.Impl.ISA.X86.SigCacheKeys
 import BtcLean.Impl.ISA.X86.SigCacheTapChecks
+import BtcLean.Impl.ISA.RV64.SigCacheCheck
+import BtcLean.Impl.ISA.RV64.SigCacheChecks
+import BtcLean.Impl.ISA.RV64.SigCacheContract
+import BtcLean.Impl.ISA.RV64.SigCacheDispatch
+import BtcLean.Impl.ISA.RV64.SigCacheLoop
+import BtcLean.Impl.ISA.RV64.SigCacheRecord
+import BtcLean.Impl.ISA.RV64.SigCacheRun
+import BtcLean.Impl.ISA.RV64.SigCacheTapChecks
