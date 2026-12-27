@@ -80,7 +80,7 @@ private theorem outputLoop (link : (r 1).toNat % 2 = 0)
     (stack : Owned p.readable p.writable 8 (r 2 - 304#64, 304)) {x : TxOut} {xs : List TxOut}
     {u : Nat → Word} {heap : Memory} (frame : Counting p lib cell r m acc u heap)
     (rows : Rows p (OutputAt p) 40 b (x :: xs) heap)
-    (room : b.toNat + 40 * (x :: xs).length < 2 ^ 64)
+    (room : b.toNat + 40 * (x :: xs).length < 2 ^ 63)
     (u8 : u 8 = b) (u18 : u 18 = b + BitVec.ofNat 64 (40 * (x :: xs).length)) :
     Leads p lib ⟨coreRV64LegacySigOpCountBase + 80#64, u, heap⟩
       (Counted r m (acc + outputCount (x :: xs))) := by
@@ -157,7 +157,7 @@ private theorem inputLoop (link : (r 1).toNat % 2 = 0)
     (frame : Counting p lib cell r m acc u heap)
     (vector : VectorAt p (OutputAt p) 40 (a + 24#64) ys heap) (u19 : u 19 = a)
     (rows : Rows p (InputAt p) 104 b (x :: xs) heap)
-    (room : b.toNat + 104 * (x :: xs).length < 2 ^ 64)
+    (room : b.toNat + 104 * (x :: xs).length < 2 ^ 63)
     (u8 : u 8 = b) (u18 : u 18 = b + BitVec.ofNat 64 (104 * (x :: xs).length)) :
     Leads p lib ⟨coreRV64LegacySigOpCountBase + 44#64, u, heap⟩
       (Counted r m (acc + inputCount (x :: xs) + outputCount ys)) := by

@@ -119,19 +119,19 @@ theorem Rows.frozen [Steady p row] (h : Rows p row step a xs m) (keep : Frozen p
   | cons x xs ih => exact ⟨Steady.keep h.1 keep, ih h.2⟩
 
 /-- Behind the first of several records the end is not reached. -/
-theorem more_rows (pos : 0 < step) (room : a.toNat + step * (n + 2) < 2 ^ 64) :
+theorem more_rows (pos : 0 < step) (room : a.toNat + step * (n + 2) < 2 ^ 63) :
     a + BitVec.ofNat 64 (step * (n + 2)) ≠ a + BitVec.ofNat 64 step := by
   intro eq
   have eq := congrArg BitVec.toNat eq
   have : step * (n + 2) = step * n + step + step := by rw [Nat.mul_add]; omega
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at eq
   rw [Nat.mod_eq_of_lt (by omega : step * (n + 2) < 2 ^ 64),
-    Nat.mod_eq_of_lt (by omega : step < 2 ^ 64), Nat.mod_eq_of_lt room,
+    Nat.mod_eq_of_lt (by omega : step < 2 ^ 64), Nat.mod_eq_of_lt (by omega),
     Nat.mod_eq_of_lt (by omega)] at eq
   omega
 
 /-- In front of a record the end is not reached. -/
-theorem some_rows (pos : 0 < step) (room : a.toNat + step * (n + 1) < 2 ^ 64) :
+theorem some_rows (pos : 0 < step) (room : a.toNat + step * (n + 1) < 2 ^ 63) :
     a + BitVec.ofNat 64 (step * (n + 1)) ≠ a := by
   intro eq
   have eq := congrArg BitVec.toNat eq
@@ -145,20 +145,21 @@ theorem next_rows : a + BitVec.ofNat 64 (step * (n + 1)) =
   rw [← BitVec.ofNat_add, Nat.mul_succ, Nat.add_comm]
 
 /-- The remaining records fit. -/
-theorem next_room (room : a.toNat + step * (n + 1) < 2 ^ 64) :
-    (a + BitVec.ofNat 64 step).toNat + step * n < 2 ^ 64 := by
+theorem next_room (room : a.toNat + step * (n + 1) < 2 ^ 63) :
+    (a + BitVec.ofNat 64 step).toNat + step * n < 2 ^ 63 := by
   rw [Nat.mul_succ] at room
   rw [BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
-/-- A vector: the header with its start and its end, and the records. -/
+/-- A vector: the header with its start and its end, and the records. They lie in
+the lower half of the addresses, as everything in a user process does. -/
 structure VectorAt (p : Permissions) (row : Word → α → Memory → Prop) (step : Nat) (a : Word)
     (xs : List α) (m : Memory) : Prop where
   /-- The header. -/
   header : Given p 8 (a, 24)
   /-- The records. -/
   rows : ∃ b, readLE m a 8 = b ∧ readLE m (a + 8#64) 8 = b + BitVec.ofNat 64 (step * xs.length) ∧
-    b.toNat + step * xs.length < 2 ^ 64 ∧ Rows p row step b xs m
+    b.toNat + step * xs.length < 2 ^ 63 ∧ Rows p row step b xs m
 
 /-- A vector survives changes of writable bytes. -/
 theorem VectorAt.frozen [Steady p row] (h : VectorAt p row step a xs m)

@@ -198,7 +198,7 @@ private theorem null_iff {x : TxIn} (h : InputAt p b x m) :
     exact ⟨rfl, rfl⟩
 
 /-- The end is one record behind the start only if there is one record. -/
-private theorem one_row {n : Nat} (room : b.toNat + 104 * n < 2 ^ 64)
+private theorem one_row {n : Nat} (room : b.toNat + 104 * n < 2 ^ 63)
     (eq : b + (BitVec.ofNat 64 (104 * n) + 18446744073709551512#64) = b) : n = 1 := by
   have eq : BitVec.ofNat 64 (104 * n) = 104#64 := by
     generalize BitVec.ofNat 64 (104 * n) = x at eq
