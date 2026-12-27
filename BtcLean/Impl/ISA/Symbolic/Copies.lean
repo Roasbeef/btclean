@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Symbolic.Number
+import BtcLean.Impl.ISA.Symbolic.Words
 
 /-!
   # Copied and cleared ranges
@@ -91,6 +92,26 @@ theorem clip_four (m : Memory) (a : Word) :
   rw [← readLE_toNat m a (by decide)] at this
   rw [BitVec.toNat_setWidth, BitVec.toNat_setWidth]
   omega
+
+/-- A loaded word of 32 bits is below 2^32. -/
+theorem four_lt (m : Memory) (a : Word) : (readLE m a 4).toNat < 2 ^ 32 := by
+  rw [readLE_toNat _ _ (by decide)]
+  exact number_lt m a 4
+
+/-- A loaded word is zero if its extension by the sign is. -/
+theorem signed_four_zero (m : Memory) (a : Word) :
+    ((readLE m a 4).setWidth 32).signExtend 64 = 0#64 ↔ (readLE m a 4).toNat = 0 := by
+  have small := four_lt m a
+  have low : ((readLE m a 4).setWidth 32).toNat = (readLE m a 4).toNat := by
+    rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt small]
+  constructor
+  · intro h
+    have := toNat_signed ((readLE m a 4).setWidth 32)
+    rw [h, low, BitVec.toNat_ofNat] at this
+    split_ifs at this <;> omega
+  · intro h
+    rw [BitVec.eq_of_toNat_eq (y := 0#32) (low.trans h)]
+    rfl
 
 /-- The literal checks for a read of a copied range at the distance `d`. -/
 def copied (o o' : Word) (w n d : Nat) : Bool :=

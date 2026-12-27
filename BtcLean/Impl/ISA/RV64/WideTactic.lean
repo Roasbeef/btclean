@@ -315,7 +315,7 @@ macro_rules
 /-- Close a return. What remains is the claim about the result. -/
 macro "rv_return" : tactic => `(tactic|
   (refine leads_back (by assumption) rfl (by simp only [↓readPut, readKnown]) (by rv_keeps)
-    (by region) ?_
+    (by first | with_reducible assumption | region) ?_
    try simp only [↓readPut, readKnown]))
 
 /-- Settle a condition of a function theorem at a call. -/
@@ -355,6 +355,7 @@ macro_rules
      try simp only [↓readPut] at top $changes:ident out
      rv_transport frozen
      simp only [↓readPut, readKnown]
-     obtain $out := out))
+     revert out
+     rintro $out:rcasesPat))
 
 end BtcLean.Impl.ISA.RV64.Wide
