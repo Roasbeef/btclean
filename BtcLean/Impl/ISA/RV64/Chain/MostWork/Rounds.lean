@@ -32,7 +32,7 @@ def RoundsEnd (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word
   ∃ W c, Selecting p lib H cell K V r m W c fin ∧ SelectRegs K r v ∧ Selected K V W (v 22)
 
 /-- The first node of a set is not the header. -/
-private theorem head_other {h : Word} {l : List Word} (nodup : (h :: l).Nodup) (some : l ≠ []) :
+theorem head_other {h : Word} {l : List Word} (nodup : (h :: l).Nodup) (some : l ≠ []) :
     l.headD h ≠ h := by
   cases l with
   | nil => exact absurd rfl some
