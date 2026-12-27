@@ -12252,6 +12252,16 @@ import BtcLean.Impl.ISA.RV64.MethodRoam
 import BtcLean.Impl.ISA.RV64.MethodRow
 import BtcLean.Impl.ISA.RV64.MethodDupGrowBlocks
 import BtcLean.Impl.ISA.RV64.MethodDupGrow
+import BtcLean.Impl.ISA.LoopCrammedTable
+import BtcLean.Impl.ISA.RV64.LoopDecodes
+import BtcLean.Impl.ISA.RV64.LoopExecuteNeeds
+import BtcLean.Impl.ISA.RV64.LoopPressed
+import BtcLean.Impl.ISA.RV64.LoopPresses
+import BtcLean.Impl.ISA.RV64.LoopPressedBlock
+import BtcLean.Impl.ISA.RV64.LoopPressedData
+import BtcLean.Impl.ISA.RV64.LoopPressedEvery
+import BtcLean.Impl.ISA.RV64.LoopPressedExecute
+import BtcLean.Impl.ISA.RV64.LoopPressedStep
 import BtcLean.Impl.ISA.RV64.MethodOverGrowBlocks
 import BtcLean.Impl.ISA.RV64.MethodOverGrow
 import BtcLean.Impl.ISA.RV64.MethodTuckGrowBlocks

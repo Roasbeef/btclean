@@ -17,32 +17,33 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g vm old : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g vm link old : Word}
   {depth rows d bulk : Nat} {I : Word → Prop} {start first : Memory} {xs : List Item}
   {x : Item} {s : State}
 
-/-- The dispatcher after a push that found too many items. -/
+/-- The dispatcher after a push that found too many items. It still has the link of its caller. -/
 def Pushed (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : Word → Prop)
-    (start first : Memory) (vm old : Word) (rows bulk : Nat) (m : Memory) : Prop :=
-  ∃ qs main slots l cost ys, cost ≤ bulk ∧ 1000 < ys.length ∧
-    Roaming p H layout qs sp g depth I start first (vm + 288) old rows main slots l cost ys m
+    (start first : Memory) (vm link old : Word) (rows bulk : Nat) (m : Memory) : Prop :=
+  ∃ qs main slots cost ys, cost ≤ bulk ∧ 1000 < ys.length ∧
+    Roaming p H layout qs sp g depth I start first (vm + 288) old rows main slots (saves vm link)
+      cost ys m
 
 /-- A data push on a stack with more items than the limit. -/
 theorem bytes_crowded (needs : GrowNeeds p lib H d I start)
     (code : Linked p I start (here, btcdRV64DispatchOpcode)) (deep : d ≤ depth)
     (b : Roaming p H layout [] sp g depth I start first (vm + 288) old rows old rows
-      [(112, 8, vm)] 0 xs s.mem)
+      (saves vm link) 0 xs s.mem)
     (header : GoOwned p H ⟨sp, depth, layout.top⟩ I (vm + 288) 24 first)
     (run : Runs (here + 242) sp g s) (at_ : s.regs 10 = vm) (r : Bytes x s.regs)
     (many : 1000 < xs.length) (large : 1003 ≤ rows ∧ rows < 2 ^ 30)
     (price : ∀ k ≤ 2 * rows, H.charge (24 * k) ≤ bulk) (room : bulk ≤ H.room first) :
     Served p lib (fun t => Runs (here + 392) sp g t ∧
-      Pushed p H sp g depth I start first vm old rows bulk t.mem) s := by
+      Pushed p H sp g depth I start first vm link old rows bulk t.mem) s := by
   by_cases fits : xs.length < rows
   · refine .block (bytes_fits b.stage code run at_ r fits (by omega))
       fun u ⟨run, row, r, same⟩ => ?_
     exact .block (bytes_appends (same ▸ b.stage) code needs.quiet run row r fits)
-      fun t ⟨run, b⟩ => .done ⟨run, [], old, rows, _, 0, _, Nat.zero_le _,
+      fun t ⟨run, b⟩ => .done ⟨run, [], old, rows, 0, _, Nat.zero_le _,
         by rw [List.length_cons]; omega, b, nofun⟩
   have full : xs.length = rows := by have := b.stage.holds.room; omega
   refine .block (bytes_asks b.stage code run at_ r full (by omega))
@@ -57,7 +58,7 @@ theorem bytes_crowded (needs : GrowNeeds p lib H d I start)
   have moved := grown.roams (qs := []) nofun header large.2 c e words
   have size := grown.size
   refine .block (bytes_appends moved.stage code needs.quiet run (full ▸ row) r (by omega))
-    fun z ⟨run, b⟩ => .done ⟨run, _, _, _, _, _, _, ?_, by rw [List.length_cons]; omega, b,
+    fun z ⟨run, b⟩ => .done ⟨run, _, _, _, _, _, ?_, by rw [List.length_cons]; omega, b,
       moved.free⟩
   have := price cap size.2
   omega
@@ -66,17 +67,17 @@ theorem bytes_crowded (needs : GrowNeeds p lib H d I start)
 theorem empty_crowded (needs : GrowNeeds p lib H d I start)
     (code : Linked p I start (here, btcdRV64DispatchOpcode)) (deep : d ≤ depth)
     (b : Roaming p H layout [] sp g depth I start first (vm + 288) old rows old rows
-      [(112, 8, vm)] 0 xs s.mem)
+      (saves vm link) 0 xs s.mem)
     (header : GoOwned p H ⟨sp, depth, layout.top⟩ I (vm + 288) 24 first)
     (run : Runs (here + 100) sp g s) (at_ : s.regs 10 = vm)
     (many : 1000 < xs.length) (large : 1003 ≤ rows ∧ rows < 2 ^ 30)
     (price : ∀ k ≤ 2 * rows, H.charge (24 * k) ≤ bulk) (room : bulk ≤ H.room first) :
     Served p lib (fun t => Runs (here + 232) sp g t ∧
-      Pushed p H sp g depth I start first vm old rows bulk t.mem) s := by
+      Pushed p H sp g depth I start first vm link old rows bulk t.mem) s := by
   by_cases fits : xs.length < rows
   · refine .block (empty_fits b.stage code run at_ fits (by omega)) fun u ⟨run, row, same⟩ => ?_
     exact .block (empty_appends (same ▸ b.stage) code needs.quiet run row fits)
-      fun t ⟨run, b⟩ => .done ⟨run, [], old, rows, _, 0, _, Nat.zero_le _,
+      fun t ⟨run, b⟩ => .done ⟨run, [], old, rows, 0, _, Nat.zero_le _,
         by rw [List.length_cons]; omega, b, nofun⟩
   have full : xs.length = rows := by have := b.stage.holds.room; omega
   refine .block (empty_asks b.stage code run at_ full (by omega))
@@ -91,7 +92,7 @@ theorem empty_crowded (needs : GrowNeeds p lib H d I start)
   have moved := grown.roams (qs := []) nofun header large.2 c e words
   have size := grown.size
   refine .block (empty_appends moved.stage code needs.quiet run (full ▸ row) (by omega))
-    fun z ⟨run, b⟩ => .done ⟨run, _, _, _, _, _, _, ?_, by rw [List.length_cons]; omega, b,
+    fun z ⟨run, b⟩ => .done ⟨run, _, _, _, _, _, ?_, by rw [List.length_cons]; omega, b,
       moved.free⟩
   have := price cap size.2
   omega

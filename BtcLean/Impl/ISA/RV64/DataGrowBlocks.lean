@@ -34,13 +34,17 @@ abbrev layout : Layout := ⟨104, 40⟩
 /-- The start of its code. -/
 abbrev here : Word := btcdRV64DispatchOpcodeBase
 
-variable {p : Permissions} {H : GoHeap} {sp g vm main new : Word}
+variable {p : Permissions} {H : GoHeap} {sp g vm main new link : Word}
   {depth slots cost cap : Nat} {I : Word → Prop} {start first : Memory} {rs : List (Word × Nat)}
   {l : Segwit.Fields} {xs : List Item} {x : Item} {s : State}
 
-/-- The words of the frame: the engine and the record of the pushed bytes. -/
-abbrev spilled (vm : Word) (x : Item) : Segwit.Fields :=
-  [(136, 8, word x.bytes.length), (144, 8, word x.cap), (128, 8, x.ptr), (112, 8, vm)]
+/-- The words of the frame: the engine and the link of the caller. -/
+abbrev saves (vm link : Word) : Segwit.Fields := [(112, 8, vm), (0, 8, link)]
+
+/-- These words and the record of the pushed bytes. -/
+abbrev spilled (vm link : Word) (x : Item) : Segwit.Fields :=
+  [(136, 8, word x.bytes.length), (144, 8, word x.cap), (128, 8, x.ptr), (112, 8, vm),
+    (0, 8, link)]
 
 /-- The registers before the stores of OP_0: the engine, the table and the new depth. -/
 def EmptyRow (vm main : Word) (n : Nat) (r : Nat → Word) : Prop :=
@@ -77,13 +81,13 @@ theorem bytes_fits
 
 /-- With a full table a data push asks growslice for a longer one. -/
 theorem bytes_asks
-    (b : StackStage p H layout rs sp g depth I start first (vm + 288) main slots [(112, 8, vm)]
+    (b : StackStage p H layout rs sp g depth I start first (vm + 288) main slots (saves vm link)
       cost xs s.mem)
     (code : Linked p I start (here, btcdRV64DispatchOpcode)) (run : Runs (here + 242) sp g s)
     (at_ : s.regs 10 = vm) (r : Bytes x s.regs) (full : xs.length = slots)
     (small : slots < 2 ^ 31) :
     CheckedArrives p s fun u => ∃ m,
-      Kept p H layout sp g depth I start s.mem (spilled vm x) 0 m ∧
+      Kept p H layout sp g depth I start s.mem (spilled vm link x) 0 m ∧
       Enters btcdRV64GrowSliceTrampolineBase (here + 286) sp g m u ∧ u.regs 10 = main ∧
       (u.regs 11 = word (slots + 1) ∧ u.regs 12 = word slots ∧ u.regs 13 = 1) ∧
       u.regs 14 = btcdRV64ByteSliceTypeBase := by
@@ -115,7 +119,8 @@ theorem bytes_asks
     show here + 1872704#64 = btcdRV64ByteSliceTypeBase by decide⟩
 
 /-- After the call a data push stores the new table in the header and loads the record again. -/
-theorem bytes_renews (b : Stage p H layout rs sp g depth I start first (spilled vm x) cost s.mem)
+theorem bytes_renews
+    (b : Stage p H layout rs sp g depth I start first (spilled vm link x) cost s.mem)
     (code : Linked p I start (here, btcdRV64DispatchOpcode)) (quiet : Quiet p I start)
     (run : Runs (here + 286) sp g s) (r10 : s.regs 10 = new) (r11 : s.regs 11 = word (slots + 1))
     (r12 : s.regs 12 = word cap)
@@ -123,7 +128,7 @@ theorem bytes_renews (b : Stage p H layout rs sp g depth I start first (spilled 
     (lined : (vm + 288).toNat % 8 = 0) (mine : (vm + 288, 24) ∈ rs) :
     CheckedArrives p s fun u => Runs (here + 334) sp g u ∧ EmptyRow vm new slots u.regs ∧
       Bytes x u.regs ∧
-      Stage p H layout rs sp g depth I start first [(112, 8, vm)] cost u.mem ∧
+      Stage p H layout rs sp g depth I start first (saves vm link) cost u.mem ∧
       GoSpent H sp [(vm + 288, 24)] 0 s.mem u.mem ∧
       readLE u.mem (vm + 288) 8 = new ∧ readLE u.mem (vm + 288 + 16) 8 = word cap ∧
         readLE u.mem (vm + 288 + 8) 8 = readLE s.mem (vm + 288 + 8) 8 := by
@@ -231,14 +236,14 @@ theorem empty_asks
 
 /-- After the call OP_0 stores the new table in the header. -/
 theorem empty_renews
-    (b : Stage p H layout rs sp g depth I start first [(112, 8, vm)] cost s.mem)
+    (b : Stage p H layout rs sp g depth I start first (saves vm link) cost s.mem)
     (code : Linked p I start (here, btcdRV64DispatchOpcode)) (quiet : Quiet p I start)
     (run : Runs (here + 136) sp g s) (r10 : s.regs 10 = new) (r11 : s.regs 11 = word (slots + 1))
     (r12 : s.regs 12 = word cap)
     (header : GoOwned p H ⟨sp, depth, layout.top⟩ I (vm + 288) 24 s.mem)
     (lined : (vm + 288).toNat % 8 = 0) (mine : (vm + 288, 24) ∈ rs) :
     CheckedArrives p s fun u => Runs (here + 178) sp g u ∧ EmptyRow vm new slots u.regs ∧
-      Stage p H layout rs sp g depth I start first [(112, 8, vm)] cost u.mem ∧
+      Stage p H layout rs sp g depth I start first (saves vm link) cost u.mem ∧
       GoSpent H sp [(vm + 288, 24)] 0 s.mem u.mem ∧
       readLE u.mem (vm + 288) 8 = new ∧ readLE u.mem (vm + 288 + 16) 8 = word cap ∧
         readLE u.mem (vm + 288 + 8) 8 = readLE s.mem (vm + 288 + 8) 8 := by
