@@ -79,7 +79,7 @@ private theorem leads_giveNumber (rt : Runtime G) (msg : MessageLibrary G) (type
   have shown : Shown G.p.readable 1 (r 2 + 18446744073709551551#64, 9) := by region
   go_call (fun ready : Ready G S _ _ _ [(r 2 + 18446744073709551551#64, 9)] _ _ =>
     leads_addData (d := d) rt msg types jumps code length some few plain
-      (ready.fewer part)) with q heap ⟨same, d', built⟩
+      (ready.smaller part)) with q heap ⟨same, d', built⟩
   · exact shown_front shown (by omega)
   go_run
   go_return

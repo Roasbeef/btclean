@@ -13,7 +13,7 @@ open Go
 
 /-- What the first word of the error says. The verdict about the header is a code or
 nothing. `rule` stands for the other rules, and `kept` is true after an accepted block. -/
-inductive ContextOutcome (verdict : Option Nat → Prop) (fast : Bool) (rule kept : Prop)
+inductive BlockContextOutcome (verdict : Option Nat → Prop) (fast : Bool) (rule kept : Prop)
     (error : Word) : Prop
   /-- The header breaks a rule. -/
   | header (code : Nat) (bad : verdict (some code)) (table : error = ruleErrorTable)

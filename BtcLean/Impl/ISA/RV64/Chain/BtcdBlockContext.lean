@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.Chain.BlockContextOutcome
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockContextBody
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockContextEntry
-import BtcLean.Impl.ISA.RV64.Chain.ContextOutcome
 
 /-!
   # btcd's checkBlockContext on RV64
@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ContextOutcome
   answers about two deployments are an assumption, see `Deployment`.
 
   Checked claims:
-  * `leads_blockContext`: the function returns an answer that `ContextOutcome` allows. The
+  * `leads_blockContext`: the function returns an answer that `BlockContextOutcome` allows. The
     rules behind the header are `BodyContext`, and `bodyContext_iff` connects them with the
     consensus model.
 -/
@@ -29,7 +29,7 @@ variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {bs : List Wo
 
 /-- This pays for the check of a block with these transactions. -/
 def contextCost (G : Program) (txs : List Tx) : Nat :=
-  50 * G.fee + 1264 + (4 * G.fee + 176 + (bodyCost G txs + 0))
+  50 * G.fee + 1264 + (4 * G.fee + 176 + (contextBodyCost G txs + 0))
 
 set_option maxRecDepth 65536 in
 /-- checkBlockContext gets the chain, a block, the last block of the chain and the flags. The
@@ -57,7 +57,7 @@ theorem leads_blockContext (libs : BlockContextLibs G S) (code : BlockContextCod
     Leads G.p G.lib ⟨btcdRV64BlockContextBase, r, m⟩
       (Returned G ⟨btcdRV64BlockContextBase, r, m⟩
         ([(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs) (contextCost G b.txs.val)
-          fun q heap => ContextOutcome
+          fun q heap => BlockContextOutcome
             (ContextVerdict P fast false (.onTop (h' :: l) b.header)
               (good (l.length + 1) b.header.hash) last) fast
             (BodyContext b (l.length + 1)
@@ -79,7 +79,7 @@ theorem leads_blockContext (libs : BlockContextLibs G S) (code : BlockContextCod
   obtain ⟨at10, at11, at12, at13, at14, at15, at16⟩ := regs
   suffices goal : Leads G.p G.lib ⟨0x2f5ac6#64, q, heap⟩
       (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩ c.A.writes c.A.cost
-          fun q heap => ContextOutcome
+          fun q heap => BlockContextOutcome
             (ContextVerdict P fast false (.onTop (h' :: l) b.header)
               (good (l.length + 1) b.header.hash) last) fast
             (BodyContext b (l.length + 1)

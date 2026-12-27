@@ -41,7 +41,7 @@ theorem sanityCost_le {txs : List Tx} (few : txs.length ≤ 50) (scripts : scrip
       omega
   have total : sets.total txs.length = 56 * txs.length := rfl
   obtain ⟨each, hash, count, ids⟩ := costs
-  rw [sanityCost, bodyCost, calcCost, rootCost, moveRoom, hash, count, ids, total, fee]
+  rw [sanityCost, bodyCost, calcCost, storeCost, moveRoom, hash, count, ids, total, fee]
   omega
 
 /-- checkBlockSanity returns in this program. So its theorem says something. -/

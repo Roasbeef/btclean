@@ -21,7 +21,7 @@ open BtcLean.Consensus.Pow
 open Go Wide
 
 /-- An integer up to 2^256 is small. -/
-theorem bigBytes_length {a v : Nat} (small : v ≤ 2 ^ 256) :
+theorem bigBytes_small {a v : Nat} (small : v ≤ 2 ^ 256) :
     (bigBytes a v).length ≤ 0x100000 := by
   have few : Nat.size v ≤ 257 := (Nat.size_le_size small).trans_eq Nat.size_pow
   simp only [bigBytes, List.length_append, sliceBytes, le_length, digits]
@@ -34,7 +34,7 @@ theorem runs_bigToCompact (v : Nat) (small : v ≤ 2 ^ 256) :
       Leads G.p G.lib ⟨btcdRV64BigToCompactBase, r, m⟩
         (Returned G ⟨btcdRV64BigToCompactBase, r, m⟩ [(r 2 + 8#64, 8)] (4 * G.fee + 1088)
           fun q _ => bitsOf (q 10) = getCompact v) := by
-  obtain ⟨S, r, m, args, call⟩ := exists_call (bigBytes 0x0f001000 v) (bigBytes_length small)
+  obtain ⟨S, r, m, args, call⟩ := exists_call (bigBytes 0x0f001000 v) (bigBytes_small small)
     (fun _ => 0x0f001000#64) (spill := 8) (depth := 120) (calls := 5) (by decide) (by decide)
     (by decide)
   have one : r 10 = 0x0f001000#64 := args 10 (by decide) (by decide) (by decide)

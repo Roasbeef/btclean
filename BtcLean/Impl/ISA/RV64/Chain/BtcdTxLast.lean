@@ -44,7 +44,7 @@ theorem leads_txLast {post : Btcd.RiscV.State → Prop} {A : Activation}
   refine leads_txCoinbase lib gl frame slot outer outer' msg at_ some st at5
     (fun yes q heap at5 st => ?_) fun no q heap at5 st => ?_
   · rw [ite_eq_left yes] at bad good
-    obtain ⟨x, one, null⟩ := (coinbase_iff tx).mp yes
+    obtain ⟨x, one, null⟩ := (coinbase_slots tx).mp yes
     have rows := at_.inputs
     have ins : tx.body.inputs.val = [x.input] := by rw [← slots_inputs, one]; rfl
     rw [one] at rows len

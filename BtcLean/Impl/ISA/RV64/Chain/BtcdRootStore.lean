@@ -22,7 +22,7 @@ open Wide Go BlockRules
 open BtcLean.Serialize (Codec)
 
 /-- The cost of the merkle root. The array of the roots has room for `cap` roots. -/
-def rootCost (G : Program) (cap : Nat) (txs : List Tx) : Nat :=
+def storeCost (G : Program) (cap : Nat) (txs : List Tx) : Nat :=
   moveRoom G cap + (2 * idsCost G txs + 124 * G.fee)
 
 set_option maxRecDepth 65536 in
@@ -33,7 +33,7 @@ theorem leads_storeRoot {G : Program} {S : Given} {r : Nat → Word} {m : Memory
     (jumps : Linked G.p BtcdJumpsRV64.image m) (code : Linked G.p BtcdMerkleRV64.image m)
     (sizes : Linked G.p BtcdSizesRV64.image m)
     (ready : Ready G S r m ([(r 10, 32), (d, 32 * cap), (r 2 + 8#64, 72)] ++ boxCells bs) hs
-      (G.deep + 352) (rootCost G cap txs))
+      (G.deep + 352) (storeCost G cap txs))
     (store : Owned G.p.readable G.p.writable 8 (r 10, 32))
     (array : Owned G.p.readable G.p.writable 8 (d, 32 * cap))
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 72))
@@ -45,7 +45,7 @@ theorem leads_storeRoot {G : Program} {S : Given} {r : Nat → Word} {m : Memory
     (short : ∀ tx ∈ txs, tx.strippedSize < 2 ^ 31 ∧ (Codec.encode tx).length < 2 ^ 32)
     (caches : List.Forall₂ (Caches G m hs) bs txs) :
     Leads G.p G.lib ⟨btcdRV64MerkleStoreBase, r, m⟩ (Returned G ⟨btcdRV64MerkleStoreBase, r, m⟩
-      ([(r 10, 32), (d, 32 * cap), (r 2 + 8#64, 72)] ++ boxCells bs) (rootCost G cap txs)
+      ([(r 10, 32), (d, 32 * cap), (r 2 + 8#64, 72)] ++ boxCells bs) (storeCost G cap txs)
       fun _ heap => ∃ new, NewCaches G m hs bs txs new heap ∧
         Symbolic.Bytes heap (r 2 + 8#64) (Merkle.root (leaves witness txs)).bytes) := by
   have entered := ready.enter_boxes (d := G.deep + 264) (n := 88) caches (by omega) (by decide) rfl
@@ -70,7 +70,7 @@ theorem leads_storeRoot {G : Program} {S : Given} {r : Nat → Word} {m : Memory
   have changes' : Changes [(r 2 + 18446744073709551528#64, 88), (r 10, 32), (d, 32 * cap),
       (r 2 + 8#64, 72)] m heap := by region
   let c : RootCall := ⟨⟨r 2, [(r 10, 32), (d, 32 * cap), (r 2 + 8#64, 72)] ++ boxCells bs,
-    rootCost G cap txs, m⟩, r 2 + 18446744073709551528#64, r 1, r 10, r 11, witness, bs, txs, hs⟩
+    storeCost G cap txs, m⟩, r 2 + 18446744073709551528#64, r 1, r 10, r 11, witness, bs, txs, hs⟩
   have args' : r 2 + 18446744073709551528#64 + 96#64 = r 2 + 8#64 := by
     simp only [addLiterals, BitVec.add_assoc]
   have fix : RootRoom G S c := by
@@ -89,7 +89,7 @@ theorem leads_storeRoot {G : Program} {S : Given} {r : Nat → Word} {m : Memory
     all_goals dsimp only [c]
     · rw [args']
       exact now.less (by region) (by region) (by region) le_rfl (by
-        rw [rootCost, List.length_nil]
+        rw [storeCost, List.length_nil]
         omega)
     · rw [args']
       exact boxes.less (by region)

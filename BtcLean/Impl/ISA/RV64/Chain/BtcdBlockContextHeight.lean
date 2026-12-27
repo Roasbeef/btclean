@@ -60,7 +60,7 @@ theorem leads_contextHeight {post : Btcd.RiscV.State → Prop} (libs : BlockCont
   have two := versions.two
   have small := versions.small.1
   generalize ptr : readLE S.start (c.r 10 + 48#64) 8 = a at *
-  obtain ⟨first, single, -⟩ := (coinbase_iff tx).mp base
+  obtain ⟨first, single, -⟩ := (coinbase_slots tx).mp base
   have input : tx.body.inputs.val = [first.input] := by rw [← slots_inputs, single]; rfl
   have items := box.txs
   rw [txs] at items

@@ -15,6 +15,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.NodeAt
   Checked claims:
   * `ChainAt.drop`: following the parents gives the chain without its last
     blocks.
+  * `back_add`: the steps along the parents add up.
   * `ChainAt.nil_iff`: only the nil pointer has an empty chain.
 -/
 
@@ -66,6 +67,16 @@ theorem ChainAt.nil_iff (h : ChainAt G S a l) : a = 0#64 ↔ l = [] := by
   cases l with
   | nil => exact ⟨fun _ => rfl, fun _ => h⟩
   | cons head rest => exact ⟨fun nil => absurd nil h.1.some, fun no => by cases no⟩
+
+/-- Two walks along the parents make one walk. -/
+theorem back_add (a : Word) (j k : Nat) : back S a (j + k) = back S (back S a j) k := by
+  induction j generalizing a with
+  | zero => rw [Nat.zero_add, back]
+  | succ j ih => rw [Nat.add_right_comm, back, back, ih]
+
+/-- One more step along the parents. -/
+theorem back_next (a : Word) (k : Nat) : readLE S.start (back S a k) 8 = back S a (k + 1) := by
+  rw [back_add, back, back]
 
 /-- The height of the skip is below the height of the node. -/
 theorem skipHeight_lt {n : Nat} (pos : 0 < n) : skipHeight n < n := by

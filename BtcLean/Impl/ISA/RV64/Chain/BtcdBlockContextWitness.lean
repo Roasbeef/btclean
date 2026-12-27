@@ -75,7 +75,7 @@ theorem leads_contextWitness (libs : BlockContextLibs G S)
               (b.WitnessMalleationChecked segwit height →
                 ∃ more', NewCaches G heap (c.hs ++ more) c.bs c.txs more' new)) := by
     rw [same] at ready caches ⊢
-    exact leads_checkWitness libs.witness parts ready (by rw [top]; region) (at10 ▸ box)
+    exact leads_validateWitness libs.witness parts ready (by rw [top]; region) (at10 ▸ box)
       (at10 ▸ at_bs) size caches txs base null on
   by_cases good : b.WitnessMalleationChecked segwit height
   swap

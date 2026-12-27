@@ -108,7 +108,7 @@ theorem calcCost_le {txs : List Tx} (few : txs.length ≤ 100)
         List.sum_cons, List.length_cons]
       omega
   have fee : simple.fee = 0x10000 := rfl
-  rw [calcCost, rootCost, moveRoom, ids, fee]
+  rw [calcCost, storeCost, moveRoom, ids, fee]
   omega
 
 /-- CalcMerkleRoot returns the merkle root in this program, for each such list. So its theorem

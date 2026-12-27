@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTables
 import BtcLean.Impl.ISA.RV64.Chain.BuilderTypes
 import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
-import BtcLean.Impl.ISA.RV64.Chain.Go.Logger
+import BtcLean.Impl.ISA.RV64.Chain.Go.Inputs
 import BtcLean.Impl.ISA.RV64.Chain.Go.OpcodeRecords
 import BtcLean.Impl.ISA.RV64.Chain.LogTypes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Extend
@@ -78,18 +78,7 @@ theorem Extend.opcodes (more : Extend S S') (h : OpcodeRecords G S) : OpcodeReco
 /-- The logger stays in memory. -/
 theorem Extend.logger (more : Extend S S') {v t o f : Word} (h : Logger G S v t o f) :
     Logger G S' v t o f :=
-  have own : Within S.I (v, 8) := fun x hit => h.own x ((show Part (v, 8) (v, 16) by region) x hit)
-  have own₂ : Within S.I (v + 8#64, 8) :=
-    fun x hit => h.own x ((show Part (v + 8#64, 8) (v, 16) by region) x hit)
-  { shown := h.shown
-    own := more.extends.within h.own
-    table := (more.extends.read own).trans h.table
-    object := (more.extends.read own₂).trans h.object
-    shown' := h.shown'
-    own' := more.extends.within h.own'
-    method := (more.extends.read h.own').trans h.method
-    even := h.even
-    debugf := h.debugf }
+  more.extends.logger h
 
 /-- The types of the arguments of a log line stay in memory. -/
 theorem LogTypes.extend (h : LogTypes S) (more : Extend S S') : LogTypes S' where

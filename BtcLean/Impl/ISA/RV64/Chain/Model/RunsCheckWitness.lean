@@ -28,7 +28,7 @@ theorem witnessCost_le {txs : List Tx} (few : txs.length ≤ 50)
     | cons tx txs ih =>
       simp only [idsCost, idCost, List.map_cons, List.sum_cons, List.length_cons, fee] at ih ⊢
       omega
-  rw [witnessCost, calcCost, rootCost, moveRoom, ids, fee]
+  rw [witnessCost, calcCost, storeCost, moveRoom, ids, fee]
   omega
 
 /-- ValidateWitnessCommitment returns in this program. So its theorem says something. -/
@@ -54,7 +54,7 @@ theorem runs_checkWitness (b : BtcLean.Block) {tx : Tx} {rest : List Tx}
   have box := call.box
   have links := call.links
   rw [← one] at box links
-  exact ⟨simple, S, r, S.start, bs, box, leads_checkWitness call.witnessLibs call.witnessCode
+  exact ⟨simple, S, r, S.start, bs, box, leads_validateWitness call.witnessLibs call.witnessCode
     call.ready call.args box links (by omega) call.caches txs base call.null active⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

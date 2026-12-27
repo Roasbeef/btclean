@@ -30,13 +30,13 @@ def chainPart (a : Nat) (l : List BlockHeader) (P : HeaderChainParams) : List (B
     (objectBytes (a + 256 * l.length) P.pow ++ le 112 0))
 
 /-- The offset of the BlockChain. -/
-def chainOffset (l : List BlockHeader) (p : PowParams) : Nat :=
+def behindChain (l : List BlockHeader) (p : PowParams) : Nat :=
   256 * l.length + (200 + 8 * digits p.powLimit)
 
 /-- The number of the bytes. -/
 theorem chainPart_length (few : l.length ≤ 4000) :
-    (chainPart a l P).length = chainOffset l P.pow + 240 := by
-  simp only [chainPart, chainOffset, List.length_append, paramsBytes_length, objectBytes_length,
+    (chainPart a l P).length = behindChain l P.pow + 240 := by
+  simp only [chainPart, behindChain, List.length_append, paramsBytes_length, objectBytes_length,
     le_length, chainBytes_length (show l.length ≤ 4096 by omega)]
   omega
 
@@ -46,7 +46,7 @@ theorem Holds.chainPart (at_ : Holds S a (chainPart a (h' :: l) P)) (even : a % 
     (small : P.version.bip34Height < 2 ^ 31 ∧ P.version.bip66Height < 2 ^ 31 ∧
       P.version.bip65Height < 2 ^ 31) :
     CtxAt simple S nodeTable (BitVec.ofNat 64 (a + 256 * l.length)) (h' :: l) ∧
-      ∃ o : Word, o = BitVec.ofNat 64 (a + chainOffset (h' :: l) P.pow) ∧
+      ∃ o : Word, o = BitVec.ofNat 64 (a + behindChain (h' :: l) P.pow) ∧
         NetworkAt simple S o P.pow ∧
         VersionsAt S (readLE S.start (o + 48#64) 8) P.version ∧
         Shown simple.p.readable 8 (o + 8#64, 8) ∧ Within S.I (o + 8#64, 8) ∧
@@ -61,15 +61,15 @@ theorem Holds.chainPart (at_ : Holds S a (chainPart a (h' :: l) P)) (even : a % 
   have object := at_.right.right.left
   simp only [chainBytes_length few', paramsBytes_length] at params object
   rw [tip, ite_eq_right (by cases ·), List.length_cons, Nat.add_sub_cancel] at chain
-  rw [Nat.add_assoc a, ← chainOffset] at object
-  have offset : chainOffset (h' :: l) P.pow =
+  rw [Nat.add_assoc a, ← behindChain] at object
+  have offset : behindChain (h' :: l) P.pow =
       256 * (l.length + 1) + (200 + 8 * digits P.pow.powLimit) := rfl
   rw [List.length_cons] at params object
   have net := object.object (serve := fun pc => (table.lookup pc).getD id)
     (by omega) (by omega) usable.small usable.some
     (params.params (by omega) usable.limit usable.small usable.long usable.some)
   have link := object.right.left.number (by decide) (by omega)
-  have zeros : Holds S (a + chainOffset (h' :: l) P.pow)
+  have zeros : Holds S (a + behindChain (h' :: l) P.pow)
       (le 8 0 ++ (le 8 0 ++ le 32 0)) := object.left
   have none := zeros.right.left
   rw [le_length] at link none
@@ -119,7 +119,7 @@ theorem runs_blockContext (P : HeaderChainParams) (usable : Usable P.pow)
       Leads G.p G.lib ⟨btcdRV64BlockContextBase, r, m⟩
         (Returned G ⟨btcdRV64BlockContextBase, r, m⟩
           ([(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs) (contextCost G b.txs.val)
-            fun q heap => ContextOutcome
+            fun q heap => BlockContextOutcome
               (ContextVerdict P fast false (.onTop (h' :: l) b.header) true (· = .none)) fast
               (BodyContext b (l.length + 1)
                 (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
@@ -135,7 +135,7 @@ theorem runs_blockContext (P : HeaderChainParams) (usable : Usable P.pow)
   have cheap : contextCost simple b.txs.val ≤ 0x8000000 := by
     have := witnessCost_le count sum
     have fee : simple.fee = 0x10000 := rfl
-    rw [contextCost, bodyCost, fee]
+    rw [contextCost, contextBodyCost, fee]
     omega
   generalize start : restAt 0 b = a at fits
   have even : a % 8 = 0 := start ▸ restAt_even 0 b
@@ -144,7 +144,7 @@ theorem runs_blockContext (P : HeaderChainParams) (usable : Usable P.pow)
     omega
   have length := chainPart_length (a := a) (P := P) few'
   obtain ⟨S, r, bs, args, call⟩ := exists_boxed b 0 (by decide) (chainPart a (h' :: l) P)
-    (by omega) fits (fun k => if k = 10 then BitVec.ofNat 64 (a + chainOffset (h' :: l) P.pow) else
+    (by omega) fits (fun k => if k = 10 then BitVec.ofNat 64 (a + behindChain (h' :: l) P.pow) else
       if k = 11 then 0x0f001000#64 else if k = 12 then BitVec.ofNat 64 (a + 256 * l.length) else
         flagWord fast) (spill := 32) (depth := 808 + 208) (by decide) (by decide) cheap
   have get (i : Nat) (lt : 10 ≤ i) (le : i ≤ 13) := args i (by omega) (by omega) (by omega)
@@ -167,7 +167,7 @@ theorem runs_blockContext (P : HeaderChainParams) (usable : Usable P.pow)
     rw [start, length, r10, ← Nat.add_assoc, BitVec.ofNat_add]
   have ready := call.behind 16 (by decide)
   have zero := call.zero
-  have words := call.words (by rw [start, length, chainOffset]; omega) 16 (by decide)
+  have words := call.words (by rw [start, length, behindChain]; omega) 16 (by decide)
   rw [eq] at ready zero words
   have clear (x : Word) (sub : ∀ y, Hits (x, 8) y → Hits (r 10 + 240#64, 0x1000) y) :
       readLE S.start x 8 = 0#64 :=

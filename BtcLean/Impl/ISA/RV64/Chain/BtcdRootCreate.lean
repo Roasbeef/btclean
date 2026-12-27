@@ -41,7 +41,7 @@ theorem leads_rootMethod {d : Word} (rt : Runtime G) (msg : MessageLibrary G)
     (ret : r 1 = 0x2e93f0#64) (top : r 2 = u 2 + 18446744073709551464#64)
     (thread : r 27 = G.thread) (self : r 10 = u 2 + 18446744073709551584#64) (list : r 11 = a)
     (len : r 12 = BitVec.ofNat 64 txs.length) (flag : r 14 = if witness then 1#64 else 0#64)
-    (small : cap ≤ 311) (enough : rootCost G cap txs ≤ k)
+    (small : cap ≤ 311) (enough : storeCost G cap txs ≤ k)
     (items : Pointers G S (BoxAt G S) a txs)
     (at_bs : ∀ i < txs.length, bs[i]? = some (S.data (a + BitVec.ofNat 64 (8 * i))))
     (pos : 0 < txs.length) (few : txs.length < 2 ^ 62)
@@ -55,7 +55,7 @@ theorem leads_rootMethod {d : Word} (rt : Runtime G) (msg : MessageLibrary G)
     simp only [addLiterals, BitVec.add_assoc]
   have caches : List.Forall₂ (Caches G m (hs ++ [])) bs txs := boxes.caches
   refine leads_boxCall (ws := [(r 10, 32), (d, 32 * cap), (r 2 + 8#64, 72)]) (d := G.deep + 352)
-    (cost := rootCost G cap txs) (out := fun _ _ heap => Symbolic.Bytes heap (r 2 + 8#64)
+    (cost := storeCost G cap txs) (out := fun _ _ heap => Symbolic.Bytes heap (r 2 + 8#64)
       (Merkle.root (leaves witness txs)).bytes) now boxes (fun ready => ?_) .refl (by region)
     (by rw [ret]; decide) top thread le_rfl ?_ ?_ ?_ enough ?_
   · exact leads_storeRoot rt msg types types' jumps code sizes ready (by rw [self]; region) array
@@ -80,7 +80,7 @@ theorem leads_rootCreate (rt : Runtime G) (msg : MessageLibrary G) (types : Btcd
     (link : (u 1).toNat % 2 = 0) (thread' : u 27 = G.thread)
     (top : r 2 = u 2 + 18446744073709551464#64) (thread : r 27 = G.thread)
     (type : r 10 = 0x4e33c0#64) (none : r 11 = 0#64) (size : r 12 = BitVec.ofNat 64 cap)
-    (small : cap ≤ 311) (enough : G.fee + 2 * (32 * cap) + rootCost G cap txs ≤ k)
+    (small : cap ≤ 311) (enough : G.fee + 2 * (32 * cap) + storeCost G cap txs ≤ k)
     (list : readLE m (u 2 + 40#64) 8 = a)
     (len : readLE m (u 2 + 48#64) 8 = BitVec.ofNat 64 txs.length)
     (flag : readLE m (u 2 + 64#64) 1 = if witness then 1#64 else 0#64)
