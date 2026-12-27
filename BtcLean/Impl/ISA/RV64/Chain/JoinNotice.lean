@@ -84,7 +84,8 @@ theorem leads_joinNotice (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
   go_run
   rw [ite_eq_left bound]
   go_run
-  hold_call (run.scratch lib coins ?_ ?_ ?_).free lib coins locks (p := H.b + 124#64) ?_ ?_ ?_ (by omega) ?_ lock ?_ ?_ with [q₁, heap] freed
+  hold_call (run.scratch lib coins ?_ ?_ ?_).free lib coins locks (p := H.b + 124#64) ?_ ?_ ?_
+    (by omega) ?_ lock ?_ ?_ with [q₁, heap] freed
   · exact taken.same (by region)
   go_run
   hold_call (run.scratch lib coins ?_ ?_ ?_).notice lib coins save coinCode deep' ?_ ?_ ?_ ?_ ?_ ?_
