@@ -105,6 +105,7 @@ theorem runs_compactToBig (x : Word) :
       (by decide) (by decide) (by decide)
   exact ⟨G, r, m, args 10 (by decide) (by decide) (by decide),
     leads_compactToBig rt big jumps work type word { ready with
-      shown := fun _ mem => by cases mem } spill⟩
+      shown := fun _ mem => by cases mem
+      separate := ⟨away_nil, trivial⟩ } spill⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

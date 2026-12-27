@@ -39,6 +39,10 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `blockNode.RelativeAncestorCtx`, `Ancestor` | btcd RV64 | [`leads_nodeRelative`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNode.lean) |
 | `CalcPastMedianTime` | btcd RV64 | [`leads_medianTime`](../BtcLean/Impl/ISA/RV64/Chain/BtcdMedianTime.lean) |
 | `assertNoTimeWarp` | btcd RV64 | [`leads_noTimeWarp`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTimeWarp.lean) |
+| `BigToCompact` | btcd RV64 | [`leads_bigToCompact`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBigToCompact.lean) |
+| `CalcWork` | btcd RV64 | [`leads_calcWork`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCalcWork.lean) |
+| `findPrevTestNetDifficulty` | btcd RV64 | [`leads_testNetDifficulty`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTestNetDifficulty.lean) |
+| `calcNextRequiredDifficulty` | btcd RV64 | [`leads_nextDifficulty`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNextDifficulty.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |
@@ -340,4 +344,7 @@ that owns one. The model stores a set as a linked list.
 the binary, its constants and any input in the first memory of this program, and
 shows that a caller has prepared a call. `runs_hashToBig` applies the theorem
 about HashToBig there. A new function should get such a corollary, too: it fails
-if a premise of the theorem cannot hold.
+if a premise of the theorem cannot hold. `exists_call` in
+[`ExistsCall`](../BtcLean/Impl/ISA/RV64/Chain/Model/ExistsCall.lean) is the short
+way to it. [`RunsDifficulty`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsDifficulty.lean)
+is an example with a chain of up to 4000 blocks and the parameters of a network.

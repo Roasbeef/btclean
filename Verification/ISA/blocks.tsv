@@ -134,6 +134,13 @@ BtcdHeaderRV64	btcdRV64	BlockNodeType	-	0x55d080	48
 BtcdHeaderRV64	btcdRV64	MedianTimeTable	-	0x5d9970	48
 BtcdHeaderRV64	btcdRV64	BlockNodeTable	-	0x5db848	64
 BtcdHeaderRV64	btcdRV64	ChainTable	-	0x5dc268	72
+BtcdContextRV64	btcdRV64	ChainParams	github.com/btcsuite/btcd/blockchain.(*BlockChain).ChainParams	-	-
+BtcdContextRV64	btcdRV64	ChainInterval	github.com/btcsuite/btcd/blockchain.(*BlockChain).BlocksPerRetarget	-	-
+BtcdContextRV64	btcdRV64	ChainMinTimespan	github.com/btcsuite/btcd/blockchain.(*BlockChain).MinRetargetTimespan	-	-
+BtcdContextRV64	btcdRV64	ChainMaxTimespan	github.com/btcsuite/btcd/blockchain.(*BlockChain).MaxRetargetTimespan	-	-
+BtcdContextRV64	btcdRV64	OneValueType	-	0x4aab60	48
+BtcdContextRV64	btcdRV64	TwoValuesType	-	0x4aac20	48
+BtcdContextRV64	btcdRV64	ThreeValuesType	-	0x4aad40	48
 BtcdTimeRV64	btcdRV64	TimeAfter	time.Time.After	-	-
 BtcdTimeRV64	btcdRV64	TimeBefore	time.Time.Before	-	-
 BtcdTimeRV64	btcdRV64	TimeEqual	time.Time.Equal	-	-

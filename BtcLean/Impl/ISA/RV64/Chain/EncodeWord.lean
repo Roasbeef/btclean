@@ -7,9 +7,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Limbs
   Checked claims:
   * `limb_word`: a number below `2 ^ 64` is the first word of its slice.
   * `left_amount` and `right_amount`: the amounts of the shifts.
-  * `raw_small` and `raw_large`: the first mantissa of BigToCompact.
+  * `raw_small`, `raw_large` and `raw_shift`: the first mantissa of BigToCompact.
   * `top_bit`: the test of the sign bit of the mantissa.
-  * `pack_low` and `pack_high`: the last word is the encoding of `getCompact`.
+  * `pack_zero`, `pack_low` and `pack_high`: the last word is the encoding of `getCompact`.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -57,6 +57,13 @@ theorem raw_large {t : Nat} (many : ¬byteLength t ≤ 3) :
     t / 2 ^ (8 * (byteLength t - 3)) = rawMantissa t := by
   rw [rawMantissa, ite_eq_right many, show 256 = 2 ^ 8 from rfl, ← pow_mul]
 
+/-- The same for the shift of a big integer. -/
+theorem raw_shift {z : Int} (pos : 0 ≤ z) (many : ¬byteLength z.toNat ≤ 3) :
+    (z / 2 ^ (8 * (byteLength z.toNat - 3))).natAbs = rawMantissa z.toNat := by
+  obtain ⟨t, rfl⟩ := Int.eq_ofNat_of_zero_le pos
+  rw [← raw_large many, Int.toNat_natCast, show (2 : Int) = (2 : Nat) from rfl, ← Nat.cast_pow,
+    ← Int.natCast_ediv, Int.natAbs_natCast]
+
 /-- The mantissa of a number that is not zero is not zero. -/
 theorem raw_ne_zero {t : Nat} (some : t ≠ 0) : rawMantissa t ≠ 0 := by
   by_cases few : byteLength t ≤ 3
@@ -90,6 +97,13 @@ private theorem pack_eq (s : Nat) {w : Nat} (small : w < 2 ^ 24) :
   rw [eq, Nat.mod_eq_of_lt (show w < 2 ^ 64 by omega), Nat.mod_eq_of_lt (show w < 2 ^ 32 by omega),
     ← Nat.shiftLeft_add_eq_or_of_lt small, Nat.shiftLeft_eq]
   omega
+
+/-- The encoding of zero. -/
+theorem pack_zero : bitsOf 0#64 = getCompact 0 := by
+  have raw : rawMantissa 0 = 0 := by
+    rw [rawMantissa, byteLength_zero, ite_eq_left (by decide), Nat.zero_mul]
+  rw [getCompact, encodedSize, encodedMantissa, raw, byteLength_zero, Bool.false_and]
+  rfl
 
 /-- The encoding of a number whose mantissa has no sign bit. -/
 theorem pack_low {t : Nat} (low : rawMantissa t < 2 ^ 23) :
