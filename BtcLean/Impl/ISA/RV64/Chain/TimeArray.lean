@@ -146,6 +146,19 @@ theorem median_slots {xs : List Nat} (sorted : Sorted w lo hi) (perm : (slots w 
 def Times (m : Memory) (b : Word) (w : Nat → Nat) (lo hi : Nat) : Prop :=
   ∀ j, lo ≤ j → j < hi → readLE m (b + BitVec.ofNat 64 (8 * j)) 8 = BitVec.ofNat 64 (w j)
 
+/-- The array at `b` of eleven places before the round for the element `i`. The
+part in front of this element is sorted and the whole is a permutation of the
+times `xs`. -/
+structure Round (b : Word) (xs : List Nat) (lo i : Nat) (w : Nat → Nat) (m : Memory) : Prop where
+  /-- The elements. -/
+  times : Times m b w lo 11
+  /-- The sorted part. -/
+  sorted : Sorted w lo i
+  /-- Nothing is lost. -/
+  perm : (slots w lo 11).Perm xs
+  /-- A time has 32 bits. -/
+  small : ∀ j, w j < 2 ^ 32
+
 /-- A store writes one element. -/
 theorem Times.store (t : Times m b w lo hi) (small : hi < 2 ^ 32) (lt : h < hi) :
     Times (storeLE 8 m (b + BitVec.ofNat 64 (8 * h)) (BitVec.ofNat 64 v)) b
@@ -171,6 +184,15 @@ theorem Times.fill (small : hi < 2 ^ 32) (lt : lo < hi)
     rw [read_eight, ite_eq_left rfl]
   · rw [read_miss (apart_of At.add At.add (by bv_omega) (by bv_omega)), t j (by omega) less,
       ite_eq_right eq]
+
+/-- A store in front of the array makes it longer. -/
+theorem Times.push (t : Times m b w (h + 1) hi) (small : hi < 2 ^ 32) (lt : h < hi) :
+    Times (storeLE 8 m (b + BitVec.ofNat 64 (8 * h)) (BitVec.ofNat 64 (w h))) b w h hi := by
+  intro j le less
+  by_cases eq : j = h
+  · subst eq
+    rw [read_eight]
+  · rw [read_miss (apart_of At.add At.add (by bv_omega) (by bv_omega)), t j (by omega) less]
 
 /-- Exchanging the first two elements is a round. -/
 theorem closed_one : (fun j => if j = lo then v else if j = lo + 1 then w lo else w j) =

@@ -24,6 +24,9 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `base_uint::bits` | Core RV64 | [`leads_uintBits`](../BtcLean/Impl/ISA/RV64/Chain/UintBits.lean) |
 | `arith_uint256::SetCompact` | Core RV64 | [`leads_setCompact`](../BtcLean/Impl/ISA/RV64/Chain/SetCompact.lean) |
 | `CheckProofOfWork` | Core RV64 | [`leads_checkProofOfWork`](../BtcLean/Impl/ISA/RV64/Chain/CheckProofOfWork.lean) |
+| `CBlockIndex::GetAncestor` | Core RV64 | [`leads_getAncestor`](../BtcLean/Impl/ISA/RV64/Chain/GetAncestor.lean) |
+| `CBlockIndex::GetMedianTimePast` | Core RV64 | [`leads_medianTimePast`](../BtcLean/Impl/ISA/RV64/Chain/MedianTimePast.lean) |
+| `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
 
 Everything else below is open.

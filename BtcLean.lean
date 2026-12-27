@@ -232,6 +232,9 @@ import BtcLean.Impl.ISA.RV64.Chain.GetAncestor
 import BtcLean.Impl.ISA.RV64.Chain.MoveLibrary
 import BtcLean.Impl.ISA.RV64.Chain.SortTimes
 import BtcLean.Impl.ISA.RV64.Chain.TimeArray
+import BtcLean.Impl.ISA.RV64.Chain.TimeMove
+import BtcLean.Impl.ISA.RV64.Chain.MedianSort
+import BtcLean.Impl.ISA.RV64.Chain.MedianTimePast
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame
