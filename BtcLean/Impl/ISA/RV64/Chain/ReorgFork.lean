@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ReorgPath
   Checked claims:
   * `ForkAt.unique`: two chains have one fork.
   * `chain_above` and `ForkAt.above_tip`: the nodes above the fork.
-  * `climb_nodup`: a list of nodes has each node once.
+  * `climb_nodup`, `length_climb` and `mem_climb`: a list of nodes has each node once.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -64,6 +64,10 @@ theorem climb_nodup (chain : ChainAt G S a l) {k : Nat} (le : k ≤ l.length) :
   · exact absurd same (chain.differ lt (by omega))
   · exact eq
   · exact absurd same.symm (chain.differ lt (by omega))
+
+/-- The number of nodes in the list. -/
+theorem length_climb (S : Given) (a : Word) (k : Nat) : (climb S a k).length = k := by
+  simp [climb]
 
 /-- A node of the list. -/
 theorem mem_climb {k : Nat} {b : Word} : b ∈ climb S a k ↔ ∃ j < k, back S a j = b := by
