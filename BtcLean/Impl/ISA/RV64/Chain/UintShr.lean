@@ -103,7 +103,7 @@ private theorem next (few : k < 2 ^ 27) (lt : i < 8) (out : Collected r v k t (i
 omit link stack held in
 set_option maxRecDepth 65536 in
 /-- The lower half of a word. -/
-private theorem low (bits : t < 32) (small : j < 8)
+private theorem low (_few : k < 2 ^ 27) (bits : t < 32) (small : j < 8)
     (held : Held cell r m v k t (j + k) u heap) (u16 : u 16 = (v (j + k)).signExtend 64)
     (dst : ∀ l < 8, l ≠ j → readLE heap (r 10 + BitVec.ofNat 64 (4 * l)) 4 =
       (rightPart v k t (j + k + 1) l).setWidth 64)
@@ -146,7 +146,8 @@ private theorem both (few : k < 2 ^ 27) (bits : t < 32) (small : j + k + 1 < 8)
       Leads p lib ⟨coreRV64UintShrBase + 146#64, u, heap⟩ (Shifted r m v k t)) :
     Leads p lib ⟨coreRV64UintShrBase + 112#64, u, heap⟩ (Shifted r m v k t) := by
   have next : j + 1 + k = j + k + 1 := by omega
-  have low := fun u heap code => @low p lib cell m r v k t (j + 1) u heap host num gap code bits (by omega)
+  have low := fun u heap code => @low p lib cell m r v k t (j + 1) u heap host num gap code few bits
+    (by omega)
   rw [next] at low
   obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover⟩ := host
   obtain ⟨u2, u6, u10, u11, u12, u13, u14, u15, u18, u19, kept, s1, s8, s9, s18, s19, sg,
@@ -195,7 +196,7 @@ private theorem turn (few : k < 2 ^ 27) (bits : t < 32) (lt : i < 8)
       Collected r v k t (i + 1) heap →
       Leads p lib ⟨coreRV64UintShrBase + 146#64, u, heap⟩ (Shifted r m v k t)) :
     Leads p lib ⟨coreRV64UintShrBase + 158#64, u, heap⟩ (Shifted r m v k t) := by
-  have low := fun j u heap code => @low p lib cell m r v k t j u heap host num gap code bits
+  have low := fun j u heap code => @low p lib cell m r v k t j u heap host num gap code few bits
   have both := fun j u heap code => @both p lib cell m r v k t j u heap host num gap code few bits
   obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover⟩ := host
   obtain ⟨u2, u6, u10, u11, u12, u13, u14, u15, u18, u19, kept, s1, s8, s9, s18, s19, sg,

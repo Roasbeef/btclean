@@ -54,15 +54,17 @@ private theorem loop (host : Host p lib cell m)
         (BitVec.ofNat 64 (c + limb m (r 10) i * b))) (r 10)) (i + 1) +
           (c + limb m (r 10) i * b) / 2 ^ 32 * 2 ^ (32 * (i + 1)) =
         total (limb m (r 10)) (i + 1) * b := by
-      rw [total, total, total_store _ _ _ (by omega) le_rfl, limb_store _ _ _ (by omega) (by omega),
-        ite_eq_left rfl, toNat_small (by omega), Nat.add_mul, ← done]
+      rw [total, total, total_store _ _ _ (by omega) le_rfl,
+        limb_store _ _ _ (by omega) (by omega), ite_eq_left rfl, toNat_small (by omega),
+        Nat.add_mul, ← done]
       have pow : 2 ^ (32 * (i + 1)) = 2 ^ 32 * 2 ^ (32 * i) := by rw [← pow_add]; congr 1; omega
       have split := Nat.div_add_mod (c + limb m (r 10) i * b) (2 ^ 32)
       rw [pow]
       generalize (c + limb m (r 10) i * b) / 2 ^ 32 = up at *
       generalize (c + limb m (r 10) i * b) % 2 ^ 32 = low at *
-      have right : total (limb heap (r 10)) i + c * 2 ^ (32 * i) + limb m (r 10) i * 2 ^ (32 * i) * b
-          = total (limb heap (r 10)) i + (c + limb m (r 10) i * b) * 2 ^ (32 * i) := by ring
+      have right : total (limb heap (r 10)) i + c * 2 ^ (32 * i) +
+          limb m (r 10) i * 2 ^ (32 * i) * b =
+          total (limb heap (r 10)) i + (c + limb m (r 10) i * b) * 2 ^ (32 * i) := by ring
       rw [right, ← split]
       ring
     by_cases last : i = 7

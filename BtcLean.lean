@@ -198,6 +198,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.RV64.Chain.BlockSubsidy
 import BtcLean.Impl.ISA.RV64.Chain.CheckProofOfWork
 import BtcLean.Impl.ISA.RV64.Chain.SetCompact
+import BtcLean.Impl.ISA.RV64.Chain.UintBits
 import BtcLean.Impl.ISA.RV64.Chain.UintCompare
 import BtcLean.Impl.ISA.RV64.Chain.UintToArith
 import BtcLean.Impl.ISA.RV64.Chain.UintEqual

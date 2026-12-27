@@ -347,4 +347,43 @@ theorem gap_shift_not (h : k + 1 < 2 ^ 29) :
     BitVec.neg_add,
     BitVec.sub_eq_add_neg, BitVec.add_assoc]
 
+/-- Counting down in 32 bits. -/
+theorem count_down (h : a < 2 ^ 31) :
+    ((BitVec.ofNat 64 (a + 1) + 18446744073709551615#64).setWidth 32).signExtend 64 =
+      BitVec.ofNat 64 a := by
+  rw [← sub_literal _ (b := 1) rfl, gap_ge (by omega), Nat.add_sub_cancel, narrow_ofNat,
+    signed_small h]
+
+/-- 32 times a small number in 32 bits. -/
+theorem shift_five (h : a < 2 ^ 26) :
+    ((BitVec.ofNat 32 a) <<< 5).signExtend 64 = BitVec.ofNat 64 (32 * a) := by
+  rw [← signed_small (by omega)]
+  congr 1
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_shiftLeft, toNat_small32 (by omega), toNat_small32 (by omega), Nat.shiftLeft_eq]
+  omega
+
+/-- The test of one bit of a 32-bit integer. -/
+theorem bit_zero (x : BitVec 32) (k : Nat) :
+    (x >>> k).signExtend 64 &&& 1#64 = 0#64 ↔ x.toNat / 2 ^ k % 2 = 0 := by
+  have bit : ((x >>> k).signExtend 64 &&& 1#64).toNat = x.toNat / 2 ^ k % 2 := by
+    rw [BitVec.toNat_and, toNat_signed, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+    refine (Nat.and_one_is_mod _).trans ?_
+    split_ifs <;> omega
+  rw [← BitVec.toNat_inj, bit]
+  rfl
+
+/-- The test of the highest bit of a 32-bit integer. -/
+theorem sign_zero (x : BitVec 32) : (x >>> 31).signExtend 64 = 0#64 ↔ x.toNat < 2 ^ 31 := by
+  have := x.isLt
+  rw [← BitVec.toNat_inj, toNat_signed, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+  change _ = 0 ↔ _
+  split_ifs <;> omega
+
+/-- The test of a 32-bit integer for zero. -/
+theorem signed_zero (h : a < 2 ^ 32) : (BitVec.ofNat 32 a).signExtend 64 = 0#64 ↔ a = 0 := by
+  rw [← BitVec.toNat_inj, toNat_signed, toNat_small32 h]
+  change _ = 0 ↔ _
+  split_ifs <;> omega
+
 end BtcLean.Impl.ISA.Symbolic
