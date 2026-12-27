@@ -62,7 +62,7 @@ theorem leads_verifyLoops (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
   dsimp only at here₁ head run slots rows frozen
   rv_transport frozen
   subst here₁
-  refine ((leads_verifyTurn lib coins jumps parts site slots run branch head).frozen G.keep).bind ?_
+  refine ((leads_verifyTurn lib coins parts site slots run branch head).frozen G.keep).bind ?_
   clear run slots head
   rintro ⟨at₂, q₂, heap₂⟩ ⟨⟨here₂, head, run, slots, loop, one₂, two₂⟩, frozen⟩
   dsimp only at here₂ head run slots loop one₂ two₂ frozen
@@ -71,7 +71,8 @@ theorem leads_verifyLoops (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
   have old := rows.same le_rfl one₂ two₂ (fun _ _ _ one => one) (fun _ _ one => one)
   refine ((leads_attachLoop (s := { s with coins := cs₁ }) (T := T) (N := N) rt lib coins undo
     types jumps parts code locks states deep deep' site (more₁.stored ▸ up) start
-    (more₁.ahead.trans settled) known valid size (by omega) view₁ slots loop old run head (by omega)).frozen G.keep).bind ?_
+    (more₁.ahead.trans settled) known valid size (by omega) view₁ slots loop old run head
+      (by omega)).frozen G.keep).bind ?_
   clear run slots head loop old rows
   rintro ⟨at₃, q₃, heap₃⟩ ⟨⟨here₃, head, pass, s₃, c₃, turn⟩ |
     ⟨here₃, j, v, B, here, at_, pass, fail, x, w, s₃, c₃, e₃, le₃, stop⟩, frozen⟩

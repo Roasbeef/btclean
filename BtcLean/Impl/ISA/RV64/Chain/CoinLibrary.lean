@@ -1,11 +1,11 @@
 import BtcLean.Impl.ISA.RV64.Chain.BlockPasses
 import BtcLean.Impl.ISA.RV64.Chain.BtcdLock
 import BtcLean.Impl.ISA.RV64.Chain.Go.BestSite
-import BtcLean.Impl.ISA.RV64.Chain.Go.BlockAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.Coins
 import BtcLean.Impl.ISA.RV64.Chain.Go.Database
 import BtcLean.Impl.ISA.RV64.Chain.Go.Freeze
 import BtcLean.Impl.ISA.RV64.Chain.Go.IndexLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Go.Slice
 import BtcLean.Impl.ISA.RV64.Chain.Go.Verdict
 import BtcLean.Impl.ISA.RV64.Chain.Go.ViewIn
 
@@ -42,9 +42,6 @@ structure CoinLibrary (G : Program) (V : IndexView) (C : CoinView) (b : Word) : 
     (∀ x B n, c'.blocks x B n → c.blocks x B n) → (∀ x B, c'.spent x B → c.spent x B) →
     (c'.view = c.view ∧ c'.inputs = c.inputs ∨ c'.view = none ∧ c'.inputs = none) →
     c'.ahead = c.ahead → c'.count = c.count → C.holds S m b cs c'
-  /-- The pointer to the wire.MsgBlock and the block do not change. -/
-  block : ∀ {S m cs c x B n}, C.holds S m b cs c → c.blocks x B n →
-    Shown G.p.readable 8 (x, 8) ∧ Within S.I (x, 8) ∧ BlockAt G S (S.data x) B
   /-- Only the ranges of an empty map matter. -/
   empty_same : ∀ {m m' d hs}, C.empty m d hs → (∀ s ∈ hs, Same s m m') → C.empty m' d hs
   /-- A UtxoViewpoint with an empty map shows the coins of the cache. Its hash is that of

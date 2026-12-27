@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdVerifyJudge
 
   Checked claims:
   * `Passing.push`: one more block passes.
-  * `leads_attachStep`: one iteration of the loop.
+  * `leads_verifyAttachStep`: one iteration of the loop.
   * `leads_attachLoop`: the loop ends at the end of the list, or at the first block that the
     function checkConnectBlock refuses.
 -/
@@ -45,7 +45,7 @@ theorem Passing.push (h : Passing C xs F k) (at_ : xs[k]? = some B)
     exact yes
 
 /-- One iteration loads a block and checks it, if it is not known to be valid. -/
-theorem leads_attachStep (rt : Runtime G) (lib : IndexLibrary G V)
+theorem leads_verifyAttachStep (rt : Runtime G) (lib : IndexLibrary G V)
     (coins : CoinLibrary G V C H.b) (undo : UndoLibrary G V C H.b g) (types : SwitchTypes S)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (parts : Linked G.p VerifyPart.image m)
     (code : Linked G.p C.code m) (locks : Linked G.p BtcdLockRV64.image m)
@@ -121,7 +121,7 @@ theorem leads_attachStep (rt : Runtime G) (lib : IndexLibrary G V)
       · dsimp only
         omega
       · rw [take_reverse at_]
-    · refine (leads_verifyRefuse (T := T) lib coins jumps parts code deep' site slots cells own₄ run
+    · refine (leads_verifyRefuse (T := T) lib coins parts code deep' site slots cells own₄ run
         (more.stored ▸ block) start (.inr ⟨rfl, rfl, rfl⟩) (more.ahead.trans settled) view status
         (same ▸ bit) yes (by dsimp only; omega) (by omega)).mono ?_
       rintro ⟨at₃, q₃, heap₃⟩ ⟨here₃, error, cs₃, j₃, le₃, run, slots, cells⟩
@@ -194,8 +194,8 @@ private theorem leads_attachFrom (rt : Runtime G) (lib : IndexLibrary G V)
     have here : J.ws[k]? = some J.ws[k] := List.getElem?_eq_getElem lt
     have at_ : xs[k]? = some xs[k] := List.getElem?_eq_getElem lt'
     rw [Nat.succ_mul] at cheap ⊢
-    refine ((leads_attachStep rt lib coins undo types jumps parts code locks states deep deep' site
-      turn head here at_ (up.2 k _ _ here at_) (start _ (List.getElem_mem lt')) settled
+    refine ((leads_verifyAttachStep rt lib coins undo types jumps parts code locks states deep deep'
+      site turn head here at_ (up.2 k _ _ here at_) (start _ (List.getElem_mem lt')) settled
       (known _ (List.getElem_mem lt)) up.nodup (valid k _ _ here at_) size fits
       (by omega)).frozen G.keep).bind ?_
     clear turn head

@@ -10,9 +10,11 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldRun
 
   Checked claims:
   * `HoldRun.perm`: the order of the ranges does not matter.
+  * `HoldRun.cover`: the function can split its ranges.
   * `HoldRun.enter`: a callee has its own frame. It leaves the other ranges of the caller
     alone.
-  * `HoldRun.leave`: behind the return, the caller owns the new objects of the callee.
+  * `HoldState.leave`, `HoldRun.leave`: behind the return, the caller owns the new objects of the
+    callee.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -53,6 +55,30 @@ theorem HoldRun.perm (run : HoldRun G V C S H f n s t l W c depth e q m) (perm :
       run.fresh, run.site, run.off, run.apart.perm wide.symm fun h => h.symm,
       fun r one u at_ => run.clear r one u (wide.subset at_), run.quiet, run.top, run.thread,
       run.index⟩, run.coins⟩
+
+/-- The function can replace its ranges by parts of them. -/
+theorem HoldRun.cover (run : HoldRun G V C S H f n s t l W c depth e q m) (sub : Covered f' f)
+    (apart : f'.Pairwise Apart) : HoldRun G V C S H f' n s t l W c depth e q m := by
+  have whole : Covered (holdRanges H.i H.v f') (holdRanges H.i H.v f) := fun r mem => by
+    rcases mem_ranges.mp mem with mem | mem
+    · exact ⟨r, mem_ranges.mpr (.inl mem), .refl⟩
+    · obtain ⟨u, one, part⟩ := sub r mem
+      exact ⟨u, mem_ranges.mpr (.inr one), part⟩
+  have wide : Covered (holdRanges H.i H.v f' ++ H.kept) (holdRanges H.i H.v f ++ H.kept) :=
+    fun r mem => by
+      rcases List.mem_append.mp mem with mem | mem
+      · obtain ⟨u, one, part⟩ := whole r mem
+        exact ⟨u, List.mem_append_left _ one, part⟩
+      · exact ⟨r, List.mem_append_right _ mem, .refl⟩
+  obtain ⟨one, two, three, -⟩ := run.fixed sub
+  have a₁ := List.pairwise_cons.mp run.apart
+  have a₂ := List.pairwise_cons.mp a₁.2
+  refine ⟨⟨run.now.less whole wide (fun r mem => ⟨r, mem, .refl⟩) le_rfl le_rfl,
+    run.pool.less wide, run.fresh, run.site, run.off, ?_, fun r mem =>
+      away_parts (run.clear r mem) whole, run.quiet, run.top, run.thread, run.index⟩, run.coins⟩
+  exact List.pairwise_cons.mpr ⟨List.forall_mem_cons.mpr ⟨a₁.1 _ (.head _),
+    List.forall_mem_cons.mpr ⟨a₁.1 _ (.tail _ (.head _)), one⟩⟩, List.pairwise_cons.mpr
+      ⟨List.forall_mem_cons.mpr ⟨a₂.1 _ (.head _), two⟩, List.pairwise_cons.mpr ⟨three, apart⟩⟩⟩
 
 /-- The callee can write its frame of `k` bytes and the ranges `a` of its caller. -/
 theorem HoldRun.enter (run : HoldRun G V C S H f n s t l W c depth e q m)
@@ -136,13 +162,13 @@ theorem HoldRun.enter (run : HoldRun G V C S H f n s t l W c depth e q m)
         · exact far r mem u at_
       · exact away_parts (run.clear r mem) whole u at_
 
-/-- The caller goes on with the new objects `g` of the callee. -/
-theorem HoldRun.leave (was : HoldRun G V C S H f n s t l W c depth e q m)
-    (run : HoldRun G V C S (H.inner sp b m) f' n' s' t' l' W' c' d e' q' m')
+/-- The caller goes on with the new objects `g` of the callee. Nothing is said about coins. -/
+theorem HoldState.leave (was : HoldState G V S H f n s t l W depth e q m)
+    (run : HoldState G V S (H.inner sp b m) f' n' s' t' l' W' d e' q' m')
     (use : ∀ r ∈ a, r ∈ f') (cover : ∀ r ∈ f, ∀ x, Hits r x → ∃ u ∈ a ++ b, Hits u x)
     (sub : g.Sublist f') (news : ∀ r ∈ g, r ∈ n') (away : ∀ r ∈ g, Away r a)
     (top : q'' 2 = H.sp) (thread : q'' 27 = G.thread) :
-    HoldRun G V C S H (g ++ f) n' s' t' l' W' c' depth e' q'' m' := by
+    HoldState G V S H (g ++ f) n' s' t' l' W' depth e' q'' m' := by
   have mem_f {r : Word × Nat} (mem : r ∈ f) {x : Word} (hit : Hits r x) :
       ∃ u ∈ holdRanges H.i H.v f' ++ (b ++ H.kept), Hits u x := by
     obtain ⟨u, one, other⟩ := cover r mem x hit
@@ -191,9 +217,9 @@ theorem HoldRun.leave (was : HoldRun G V C S H f n s t l W c depth e q m)
   have run₃ := List.pairwise_cons.mp run₂.2
   have join {r : Word × Nat} (one : Away r f') (two : Away r f) : Away r (g ++ f) := fun u mem =>
     (List.mem_append.mp mem).elim (fun mem => one u (sub.subset mem)) (two u)
-  refine ⟨⟨was.now.lift run.now able held, ⟨run.pool.able, fun r mem x hit => ?_, run.pool.mine,
+  refine ⟨was.now.lift run.now able held, ⟨run.pool.able, fun r mem x hit => ?_, run.pool.mine,
     fun r mem => apart (run.pool.away r mem)⟩, run.fresh, run.site, run.off, ?_, fun r mem => ?_,
-    fun r mem x hit => ?_, top, thread, run.index⟩, run.coins⟩
+    fun r mem x hit => ?_, top, thread, run.index⟩
   · have safe := run.pool.held r mem x hit
     exact ⟨safe.live, safe.user, (run.index.off r mem x hit).imp_right was.now.stack.high.trans⟩
   · refine List.pairwise_cons.mpr ⟨List.forall_mem_cons.mpr ⟨was₁.1 _ (.head _),
@@ -213,5 +239,14 @@ theorem HoldRun.leave (was : HoldRun G V C S H f n s t l W c depth e q m)
       fun at_ => join (fun u at_ => clear u (mem_ranges.mpr (.inr at_)))
         (fun u at_ => was.clear r mem u (mem_ranges.mpr (.inr at_))) u at_
   · exact (run.quiet r (List.mem_append_right _ mem) x hit).trans (was.quiet r mem x hit)
+
+/-- The caller goes on with the new objects `g` of the callee and with the coins. -/
+theorem HoldRun.leave (was : HoldRun G V C S H f n s t l W c depth e q m)
+    (run : HoldRun G V C S (H.inner sp b m) f' n' s' t' l' W' c' d e' q' m')
+    (use : ∀ r ∈ a, r ∈ f') (cover : ∀ r ∈ f, ∀ x, Hits r x → ∃ u ∈ a ++ b, Hits u x)
+    (sub : g.Sublist f') (news : ∀ r ∈ g, r ∈ n') (away : ∀ r ∈ g, Away r a)
+    (top : q'' 2 = H.sp) (thread : q'' 27 = G.thread) :
+    HoldRun G V C S H (g ++ f) n' s' t' l' W' c' depth e' q'' m' :=
+  ⟨was.toHoldState.leave run.toHoldState use cover sub news away top thread, run.coins⟩
 
 end BtcLean.Impl.ISA.RV64.Chain
