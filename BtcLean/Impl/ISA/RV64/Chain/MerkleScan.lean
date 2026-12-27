@@ -144,7 +144,7 @@ theorem scanStep {i : Nat} (cover : lib.Covers (compareLibrary p))
     (offRow.mono below).mono_right (part_slice (by omega))
   rw [BitVec.ofNat_add] at right offRight
   rv_run code' 272
-  rv_call (leads_compare (n := 32) (al := 1) (be := 1) cover) with q out changes _
+  rv_call (leads_equalBytes (n := 32) (al := 1) (be := 1) cover) with q out changes _
   rename_i answer
   have hashes := equal_hashes (level.row.row (2 * i) (by omega)) (level.row.row (2 * i + 1) lt)
   rw [word, word, show 32 * (2 * i) = 64 * i by omega,

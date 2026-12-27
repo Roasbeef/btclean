@@ -1,0 +1,128 @@
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Bucket
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.NodeAt
+import BtcLean.Impl.ISA.RV64.Chain.Since
+
+/-!
+  # The hash table of all headers in memory
+
+  The table consists of an object of 56 bytes, an array with one word for each
+  bucket and the nodes. Every node is a block of 200 bytes. A table without any
+  node uses a word of the object as its only bucket.
+
+  Checked claims:
+  * `TableAt.since`: the table survives a step that changes other memory in use.
+  * `TableAt.front`: the pointers of the list belong to the object and the nodes.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Chain
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Symbolic
+open CoreSpend (Data)
+open Wide
+
+/-- The number of the bucket for a block hash. -/
+def bucketOf (n : Nat) (k : Hash256) : Nat := (hashCode k).toNat % n
+
+/-- The memory of a table with the object at `h`, the array at `b` for `n` buckets and
+the nodes `ks`. -/
+def tableParts (h b : Word) (n : Nat) (ks : List Word) : List (Word × Nat) :=
+  (h, 48) :: (b, 8 * n) :: ks.map fun x => (x, 200)
+
+/-- The table at `h`. The nodes `ks` hold the block hashes `name`. -/
+structure TableAt (p : Permissions) (H : Heap (Data p)) (h b : Word) (n : Nat) (ks : List Word)
+    (name : Word → Hash256) (m : Memory) : Prop where
+  /-- The program may use the object. -/
+  object : Owned p.readable p.writable 8 (h, 56)
+  /-- The object is in use. -/
+  taken : H.Owned m h 56
+  /-- The program may use the array. -/
+  array : Owned p.readable p.writable 8 (b, 8 * n)
+  /-- The array is a block or part of the object. -/
+  held : b = h + 48#64 ∧ n = 1 ∨ H.block m b (8 * n)
+  /-- The address of the array. -/
+  start : readLE m h 8 = b
+  /-- The number of buckets. -/
+  count : readLE m (h + 8#64) 8 = BitVec.ofNat 64 n
+  /-- There is a bucket. -/
+  some : 0 < n
+  /-- The number of buckets has a bound. -/
+  few : n ≤ 2 ^ 23
+  /-- The number of nodes. -/
+  size : readLE m (h + 24#64) 8 = BitVec.ofNat 64 ks.length
+  /-- The number of nodes has a bound. -/
+  small : ks.length < 2 ^ 23
+  /-- The list of the nodes. -/
+  chain : Chained m (h + 16#64) ks
+  /-- The buckets. -/
+  buckets : ∀ i < n, Bucket m b (h + 16#64) (fun x => bucketOf n (name x)) ks i
+  /-- The nodes. -/
+  nodes : ∀ x ∈ ks, NodeAt p x (name x) m
+  /-- Each node is a block. -/
+  live : ∀ x ∈ ks, H.block m x 200
+  /-- The parts do not overlap. -/
+  apart : (tableParts h b n ks).Pairwise Apart
+  /-- The block hashes are different. -/
+  distinct : (ks.map name).Nodup
+
+variable {p : Permissions} {H : Heap (Data p)} {h b : Word} {n : Nat} {ks xs ys : List Word}
+  {name : Word → Hash256} {m : Memory}
+
+/-- The word that leads to the nodes `ys` belongs to the object or to a node. -/
+theorem TableAt.front (table : TableAt p H h b n ks name m) (order : ks = xs ++ ys) :
+    Owned p.readable p.writable 8 (xs.getLastD (h + 16#64), 8) ∧
+      ∃ q ∈ tableParts h b n ks, Part (xs.getLastD (h + 16#64), 8) q := by
+  have object := table.object
+  rcases List.eq_nil_or_concat xs with rfl | ⟨zs, z, rfl⟩
+  · exact ⟨by rw [List.getLastD_nil]; region, (h, 48), .head _, by rw [List.getLastD_nil]; region⟩
+  · have mem : z ∈ ks := by simp [order]
+    have same : (zs.concat z).getLastD (h + 16#64) = z := by simp
+    rw [same]
+    exact ⟨(table.nodes z mem).next, (z, 200), by simp [tableParts, mem], by region⟩
+
+/-- Every part of the table is in use. -/
+theorem TableAt.used (table : TableAt p H h b n ks name m) :
+    ∀ q ∈ tableParts h b n ks, H.Owned m q.1 q.2 := by
+  intro q mem
+  simp only [tableParts, List.mem_cons, List.mem_map] at mem
+  rcases mem with rfl | rfl | ⟨x, mem, rfl⟩
+  · exact taken_part table.taken (by region)
+  · rcases table.held with ⟨rfl, rfl⟩ | live
+    · exact taken_part table.taken (show Part (h + 48#64, 8) (h, 56) by region)
+    · exact H.inside _ _ _ live
+  · exact H.inside _ _ _ (table.live x mem)
+
+/-- The table survives a step that changes other memory in use. -/
+theorem TableAt.since {S : List (Word × Nat)} {c : Nat} {heap : Memory}
+    (table : TableAt p H h b n ks name m) (step : Since H [] S c m heap) (same : Frozen p m heap)
+    (host : ¬p.readable 0#64) (gap : ∀ s ∈ S, ∀ q ∈ tableParts h b n ks, Apart s q) :
+    TableAt p H h b n ks name heap := by
+  have copy (q : Word × Nat) (mem : q ∈ tableParts h b n ks) : Copy m heap q.1 q.1 q.2 :=
+    step.copy (table.used q mem) fun s inside => gap s inside q mem
+  have object : Copy m heap h h 48 := copy (h, 48) (by simp [tableParts])
+  have array : Copy m heap b b (8 * n) := copy (b, 8 * n) (by simp [tableParts])
+  have node (x : Word) (mem : x ∈ ks) : Copy m heap x x 200 :=
+    copy (x, 200) (by simp [tableParts, mem])
+  have nonzero {a : Word} {k : Nat} (own : Owned p.readable p.writable 8 (a, k))
+      (pos : 0 < k) : a ≠ 0#64 := by
+    rintro rfl
+    exact host (own.read.2 0 pos)
+  refine { table with
+    taken := step.owned table.taken
+    held := table.held.imp_right fun live => step.blocks _ _ ?_ ?_ live (by simp)
+    start := by rw [show readLE heap h 8 = readLE m h 8 by rv_fact]; exact table.start
+    count := by
+      rw [show readLE heap (h + 8#64) 8 = readLE m (h + 8#64) 8 by rv_fact]; exact table.count
+    size := by
+      rw [show readLE heap (h + 24#64) 8 = readLE m (h + 24#64) 8 by rv_fact]; exact table.size
+    chain := table.chain.copied ?_ fun x mem => copy_head (node x mem) (by decide)
+    buckets := fun i lt => (table.buckets i lt).copied (copy_slice array (by omega))
+    nodes := fun x mem => (table.nodes x mem).frozen same
+    live := fun x mem => step.blocks _ _ (by decide) ?_ (table.live x mem) (by simp) }
+  · have := table.some
+    omega
+  · exact nonzero table.array (by have := table.some; omega)
+  · exact copy_slice (o := 16) object (by decide)
+  · exact nonzero (table.nodes x mem).next (by decide)
+
+end BtcLean.Impl.ISA.RV64.Chain

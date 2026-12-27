@@ -28,7 +28,7 @@ private theorem and_small {a b : Nat} (one : a < 2 ^ 31) (two : b < 2 ^ 31) :
     toNat_small (lt_of_le_of_lt Nat.and_le_left (by omega))]
 
 /-- Counting down in 32 bits. The code adds the negative number `c`. -/
-private theorem less {a : Nat} (b c : Nat) (sum : b + c = 2 ^ 64) (le : b ≤ a)
+theorem less {a : Nat} (b c : Nat) (sum : b + c = 2 ^ 64) (le : b ≤ a)
     (small : a < 2 ^ 31) :
     ((BitVec.ofNat 64 a + BitVec.ofNat 64 c).setWidth 32).signExtend 64 =
       BitVec.ofNat 64 (a - b) := by
@@ -38,7 +38,8 @@ private theorem less {a : Nat} (b c : Nat) (sum : b + c = 2 ^ 64) (le : b ≤ a)
     omega
   rw [this, narrow_ofNat, signed_small (by omega)]
 
-private theorem parity {a : Nat} (small : a < 2 ^ 31) :
+/-- The lowest bit tells whether a height is even. -/
+theorem parity {a : Nat} (small : a < 2 ^ 31) :
     BitVec.ofNat 64 a &&& 1#64 = 0#64 ↔ a % 2 = 0 := by
   rw [show 1#64 = BitVec.ofNat 64 1 from rfl, and_small small (by decide),
     ofNat_same (lt_of_le_of_lt Nat.and_le_right (by decide)) (by decide), Nat.and_one_is_mod]
@@ -53,14 +54,14 @@ private theorem clear {a : Nat} (small : a < 2 ^ 31) :
     rw [less 1 18446744073709551615 rfl (by omega) small, and_small small (by omega)]
     rfl
 
-/-- The computation for an even height. -/
-private theorem even_skip {n : Nat} (even : n % 2 = 0) (some : 2 ≤ n) (small : n < 2 ^ 31) :
+/-- The height behind the second pointer of an entry with an even height. -/
+theorem even_skip {n : Nat} (even : n % 2 = 0) (some : 2 ≤ n) (small : n < 2 ^ 31) :
     BitVec.ofNat 64 (n - 1) &&& BitVec.ofNat 64 n = BitVec.ofNat 64 (skipHeight n) := by
   rw [skipHeight, ite_eq_right (by omega), ite_eq_right (by omega), lowClear, BitVec.and_comm,
     and_small small (by omega)]
 
-/-- The computation for an odd height. -/
-private theorem odd_skip {n : Nat} (odd : n % 2 = 1) (some : 3 ≤ n) (small : n < 2 ^ 31) :
+/-- The height behind the second pointer of an entry with an odd height. -/
+theorem odd_skip {n : Nat} (odd : n % 2 = 1) (some : 3 ≤ n) (small : n < 2 ^ 31) :
     ((((BitVec.ofNat 64 (n - 2) &&& BitVec.ofNat 64 (n - 1)) &&&
       (((BitVec.ofNat 64 (n - 2) &&& BitVec.ofNat 64 (n - 1)) +
         18446744073709551615#64).setWidth 32).signExtend 64) + 1#64).setWidth 32).signExtend 64 =

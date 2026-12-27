@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.IsCoinBase
+import BtcLean.Impl.ISA.RV64.Chain.NullPoint
 import BtcLean.Impl.ISA.RV64.Chain.Reached
 
 /-!
@@ -25,7 +25,7 @@ variable {p : Permissions} {lib : Library} {a b next out stop : Word} {m : Memor
 
 /-- The coinbase test on the records in memory. -/
 theorem coinbase_iff {tx : Tx} (rows : Rows p (InputAt p) 104 b tx.body.inputs.val m) :
-    tx.Coinbase ↔ tx.body.inputs.val.length = 1 ∧ NullAt m b := by
+    tx.Coinbase ↔ tx.body.inputs.val.length = 1 ∧ NullPoint m b := by
   unfold Tx.Coinbase
   split
   · rename_i x eq

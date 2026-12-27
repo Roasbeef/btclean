@@ -164,29 +164,30 @@ structure Recorded (p : Permissions) (H : Heap (Data p)) (R : List (Word × Nat)
   /-- The strings of the state come first. -/
   texts : ∃ u v : Text, u.at_ = st + 8#64 ∧ v.at_ = st + 40#64 ∧ Texts p H R c (v :: u :: ts) m1 m
 
-/-- The call of `ValidationState::Invalid`. -/
-theorem Desk.invalid (copy : InvalidCopy) (desk : Desk p H R sp st a b m1)
-    (h : Texts p H R c [y, x] m1 m) (x1 : x.at_ = a) (y1 : y.at_ = b)
+/-- The call of `ValidationState::Invalid`. Other strings may exist. -/
+theorem Desk.invalidAmong (copy : InvalidCopy) (desk : Desk p H R sp st a b m1)
+    (h : Texts p H R c ts m1 m) (x1 : x.at_ = a) (y1 : y.at_ = b) (inX : x ∈ ts) (inY : y ∈ ts)
+    (away : ∀ t ∈ ts, Apart (st, 72) (t.at_, 32) ∧ Apart (below sp) (t.at_, 32))
     (small : x.size + 1 ≤ 57344 ∧ y.size + 1 ≤ 57344) (fresh : FreshState p H st m)
     (host : Host p lib cell m) (linked : Linked p CoreBlockRV64.image m)
     (heaps : lib.Covers (heapLibrary H)) (room : ∃ j, H.room m (j + 2))
     (w1 : (w 1).toNat % 2 = 0) (w2 : w 2 = sp) (w10 : w 10 = st) (w11 : w 11 = code)
     (w12 : w 12 = a) (w13 : w 13 = b) (few : code.toNat < 2 ^ 32) :
     Leads p lib ⟨copy.base, w, m⟩ (Handed H ⟨copy.base, w, m⟩ [(st, 72), below sp] fun q heap =>
-      q 10 = 0#64 ∧ Since H [] [(st, 72), below sp] 2 m heap ∧
-      Recorded p H R st code (c + 2) [y, x] m1 heap) := by
+      q 10 = 0#64 ∧ (Since H [] [(st, 72), below sp] 2 m heap ∧ ShortState st heap) ∧
+      Recorded p H R st code (c + 2) ts m1 heap) := by
   obtain ⟨object, taken, mode, reason, message⟩ := fresh
   have room' : ∃ j, H.room m (j + 1) := room.elim fun j all => ⟨j + 1, all⟩
   have eight : Part (st + 8#64, 32) (st, 72) := by region
   have forty : Part (st + 40#64, 32) (st, 72) := by region
   have one : Source p H (st + 8#64) a (below sp) x.size m := by
-    have := h.source (t := x) (a := st + 8#64) (s := below sp) (by simp) (by region)
+    have := h.source (t := x) (a := st + 8#64) (s := below sp) inX (by region)
       (desk.stateTaken.field 8 32 (by decide)) desk.stackTaken (desk.stateGap.mono_right eight)
       (by rw [reason, BitVec.add_assoc]; rfl) (x1 ▸ desk.one) (x1 ▸ desk.oneGap)
       (x1 ▸ desk.stateOne.mono eight) small.1 room'
     rwa [x1] at this
   have two : Source p H (st + 40#64) b (below sp) y.size m := by
-    have := h.source (t := y) (a := st + 40#64) (s := below sp) (by simp) (by region)
+    have := h.source (t := y) (a := st + 40#64) (s := below sp) inY (by region)
       (desk.stateTaken.field 40 32 (by decide)) desk.stackTaken (desk.stateGap.mono_right forty)
       (by rw [message, BitVec.add_assoc]; rfl) (y1 ▸ desk.two) (y1 ▸ desk.twoGap)
       (y1 ▸ desk.stateTwo.mono forty) small.2 room'
@@ -202,16 +203,31 @@ theorem Desk.invalid (copy : InvalidCopy) (desk : Desk p H R sp st a b m1)
     · exact desk.stateOne
     · exact desk.stateTwo
   refine (leads_invalid copy host linked heaps site (w11 ▸ few)).mono ?_
-  rintro t ⟨back, _, q10, step, rejected⟩
+  rintro t ⟨back, _, q10, ⟨step, short⟩, rejected⟩
   rw [w2, w10] at step
+  rw [w10] at short
   rw [w10, w11] at rejected
   obtain ⟨u, v, u1, v1, texts⟩ := h.record step
     (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
       exact ⟨desk.stateIn, desk.stackIn⟩)
-    (by simpa [x1, y1] using ⟨⟨desk.stateTwo, desk.twoGap⟩, desk.stateOne, desk.oneGap⟩)
-    rejected desk.stateTaken (by simpa [x1, y1] using ⟨desk.stateTwo, desk.stateOne⟩)
-  exact ⟨back, step.keeps, q10, step, rejected.mode, rejected.result, u, v, u1, v1, texts⟩
+    (fun t mem => by simpa using away t mem) rejected desk.stateTaken fun t mem => (away t mem).1
+  exact ⟨back, step.keeps, q10, ⟨step, short⟩, rejected.mode, rejected.result, u, v, u1, v1, texts⟩
+
+/-- The call of `ValidationState::Invalid` with the two strings of a reject path. -/
+theorem Desk.invalid (copy : InvalidCopy) (desk : Desk p H R sp st a b m1)
+    (h : Texts p H R c [y, x] m1 m) (x1 : x.at_ = a) (y1 : y.at_ = b)
+    (small : x.size + 1 ≤ 57344 ∧ y.size + 1 ≤ 57344) (fresh : FreshState p H st m)
+    (host : Host p lib cell m) (linked : Linked p CoreBlockRV64.image m)
+    (heaps : lib.Covers (heapLibrary H)) (room : ∃ j, H.room m (j + 2))
+    (w1 : (w 1).toNat % 2 = 0) (w2 : w 2 = sp) (w10 : w 10 = st) (w11 : w 11 = code)
+    (w12 : w 12 = a) (w13 : w 13 = b) (few : code.toNat < 2 ^ 32) :
+    Leads p lib ⟨copy.base, w, m⟩ (Handed H ⟨copy.base, w, m⟩ [(st, 72), below sp] fun q heap =>
+      q 10 = 0#64 ∧ (Since H [] [(st, 72), below sp] 2 m heap ∧ ShortState st heap) ∧
+      Recorded p H R st code (c + 2) [y, x] m1 heap) :=
+  desk.invalidAmong copy h x1 y1 (by simp) (by simp)
+    (by simpa [x1, y1] using ⟨⟨desk.stateTwo, desk.twoGap⟩, desk.stateOne, desk.oneGap⟩) small
+    fresh host linked heaps room w1 w2 w10 w11 w12 w13 few
 
 /-- A step that returns the block of a string on the stack. -/
 theorem Recorded.pop {us vs : List Text} (desk : Desk p H R sp st a b m1)
@@ -238,6 +254,24 @@ theorem Recorded.pop {us vs : List Text} (desk : Desk p H R sp st a b m1)
     · rwa [u1]
     · exact gap t mem)
   exact this
+
+/-- The strings of the state are still short afterwards. -/
+theorem Recorded.short {us vs : List Text} (desk : Desk p H R sp st a b m1)
+    (h : Recorded p H R st code c (us ++ x :: vs) m1 m)
+    (step : Since H x.blocks [below sp] 0 m heap) (short : ShortState st m) :
+    ShortState st heap := by
+  obtain ⟨_, _, u, v, _, _, texts⟩ := h
+  obtain ⟨one, two⟩ := short
+  have copy : Copy m heap st st 72 := fun _ lt =>
+    step.keeps.byte (texts.step.owned desk.stateTaken) (fun q mem => by
+      rcases List.mem_append.mp mem with mem | mem
+      · exact ((texts.new x (by simp) q mem).apart desk.stateTaken).reads
+      · rw [List.mem_singleton] at mem
+        exact mem ▸ desk.stateGap.reads) lt
+  unfold ShortState
+  rw [show readLE heap (st + 16#64) 8 = readLE m (st + 16#64) 8 by rv_fact,
+    show readLE heap (st + 48#64) 8 = readLE m (st + 48#64) 8 by rv_fact]
+  exact ⟨one, two⟩
 
 /-- The call of `_M_dispose`. -/
 theorem Texts.dispose (h : Texts p H R c ts m1 m) (mem : x ∈ ts) (x1 : x.at_ = a)
