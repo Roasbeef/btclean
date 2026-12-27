@@ -64,7 +64,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
     (at_ : StoreAt m s d cap n roots) (fit : roots.length ≤ cap)
     (enough : 2 * G.fee * joins l roots +
       moveCost G cap (carry l roots y).length ≤ k)
-    (result : ∀ q heap d' cap', Moved G start heap d cap (carry l roots y).length d' cap' →
+    (result : ∀ q heap d' cap', RootsMoved G start heap d cap (carry l roots y).length d' cap' →
       StoreAt heap s d' cap' (n + 1) (carry l roots y) → out q heap) :
     Leads G.p G.lib ⟨0x2ea86e#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
   subst digits
@@ -79,7 +79,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
       (value : Symbolic.Bytes m (u 2 + 18446744073709551575#64) y.bytes)
       (at_ : StoreAt m s d cap n roots) (fit : roots.length ≤ cap)
       (enough : moveCost G cap (roots.length + 1) ≤ k)
-      (result : ∀ q heap d' cap', Moved G start heap d cap (roots.length + 1) d' cap' →
+      (result : ∀ q heap d' cap', RootsMoved G start heap d cap (roots.length + 1) d' cap' →
         StoreAt heap s d' cap' (n + 1) (y :: roots) → out q heap) :
       Leads G.p G.lib ⟨0x2ea86e#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
     have whole := room
@@ -186,7 +186,7 @@ theorem leads_merkleAdd {r : Nat → Word} (rt : Runtime G) (msg : MessageLibrar
     (enough : 2 * G.fee * joins n roots + moveCost G cap (carry n roots y).length ≤ k) :
     Leads G.p G.lib ⟨btcdRV64MerkleAddBase, r, m⟩ (Returned G ⟨btcdRV64MerkleAddBase, r, m⟩
       [(r 10, 32), (d, 32 * cap), (r 2 + 8#64, 40)] k fun _ heap => ∃ d' cap',
-        Moved G m heap d cap (carry n roots y).length d' cap' ∧
+        RootsMoved G m heap d cap (carry n roots y).length d' cap' ∧
           StoreAt heap (r 10) d' cap' (n + 1) (carry n roots y)) := by
   obtain ⟨data, len, size, leaves, roots'⟩ := at_
   go_start 160

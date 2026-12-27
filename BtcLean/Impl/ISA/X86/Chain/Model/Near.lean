@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.ParamsAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.ChainAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.NetworkAt
 import BtcLean.Impl.ISA.X86.Chain.Model.Program
 
 /-!
@@ -11,15 +12,16 @@ import BtcLean.Impl.ISA.X86.Chain.Model.Program
 
   Checked claims:
   * `near_shown`: an input can be read.
-  * `near_text`, `near_big`, `near_params`, `near_node` and `near_chain`: so can a
-    byte string, a big integer, the parameters of a network, a node and a chain.
+  * `near_text`, `near_big`, `near_params`, `near_network`, `near_node` and
+    `near_chain`: so can a byte string, a big integer, the parameters of a network, a
+    node and a chain.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.RV64.Chain.Model (access)
-open BtcLean.Impl.ISA.RV64.Go (Given Text BigAt ParamsAt NodeAt ChainAt)
+open BtcLean.Impl.ISA.RV64.Go (Given Text BigAt NetworkAt ParamsAt NodeAt ChainAt)
 open BtcLean.Impl.ISA.Symbolic
 open BtcLean.Consensus
 open Go Wide
@@ -80,10 +82,34 @@ theorem near_node (near : Near S) (low : Low (a, 120))
   time := h.time
   root := near_text near h.root
 
+/-- The parameters of the difficulty can be read. The object may have other fields that
+change. -/
+theorem near_network {k : Nat} (near : ∀ x, S.I x → x.toNat < k)
+    (h : NetworkAt (RV64.Chain.Model.program other) S a p) (small : k ≤ 2 ^ 46 := by decide) :
+    NetworkAt (program serve).base S a p where
+  shown := Low.shown (fun x hit => by
+    have first := near (a + 48#64) (h.field _ (by
+      change (a + 48#64 - (a + 48#64)).toNat < 8
+      simp))
+    have fits : a.toNat + 128 ≤ 2 ^ 64 := h.shown.2.1
+    have hit : (x - a).toNat < 128 := hit
+    change x.toNat < 2 ^ 47
+    bv_omega) h.shown
+  field := h.field
+  own := h.own
+  params :=
+    near_params (fun x own => lt_of_lt_of_le (near x own) (small.trans (by decide))) h.params
+  least := h.least
+  most := h.most
+  interval := h.interval
+  some := h.some
+  few := h.few
+
 /-- A chain can be read. -/
-theorem near_chain (near : ∀ x, S.I x → x.toNat < 0x10000000)
-    (h : ChainAt (RV64.Chain.Model.program other) S a l) : ChainAt (program serve).base S a l := by
-  have wide : Near S := fun x own => (near x own).trans (by decide)
+theorem near_chain {k : Nat} (near : ∀ x, S.I x → x.toNat < k)
+    (h : ChainAt (RV64.Chain.Model.program other) S a l) (small : k ≤ 2 ^ 46 := by decide) :
+    ChainAt (program serve).base S a l := by
+  have wide : Near S := fun x own => lt_of_lt_of_le (near x own) (small.trans (by decide))
   induction l generalizing a with
   | nil => exact h
   | cons h l ih =>

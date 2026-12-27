@@ -55,7 +55,7 @@ theorem leads_sanityUnique {post : State → Prop} (rt : Runtime G)
     obtain ⟨one_slot, two_slot⟩ := slots_
     xgo_run
     rw [ite_eq_left le_rfl]
-    exact good unique more _ _ m (by sanity_state) ⟨by xtx_fact, by xtx_fact⟩ (by xtx_fact)
+    exact good unique more _ _ m (by xsanity_state) ⟨by xtx_fact, by xtx_fact⟩ (by xtx_fact)
   have paid : hashCost G (c.txs.drop i) = idCost G c.txs[i] + hashCost G (c.txs.drop (i + 1)) := by
     rw [List.drop_eq_getElem_cons lt, hashCost, List.map_cons, List.sum_cons, ← hashCost]
   rw [paid, Nat.add_assoc] at state

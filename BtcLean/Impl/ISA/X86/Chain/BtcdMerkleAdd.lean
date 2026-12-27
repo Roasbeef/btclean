@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.StoreAt
+import BtcLean.Impl.ISA.X86.Chain.AddState
 import BtcLean.Impl.ISA.X86.Chain.BtcdMerkleBranches
 import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
 import BtcLean.Impl.ISA.X86.Chain.Go.Width
@@ -23,77 +24,9 @@ open BtcLean.Impl.ISA.RV64.Chain (Roots StoreAt slot_part slot_owned slot_apart 
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
-/-- The storage of the method `add`: its frame, the store, the array of the
-roots and the place of its arguments. The method was entered with the registers `u` and
-the memory `start`. -/
-structure AddRoom (G : Program) (u : Nat → Word) (start : Memory) (s d : Word) (cap : Nat) :
-    Prop where
-  /-- The frame. -/
-  frame : Owned (reads G.p) (writes G.p) 8 (u 4 + 18446744073709551464#64, 152)
-  /-- It is on the stack. -/
-  below : (u 4 + 18446744073709551464#64).toNat + 8 ≤ G.top
-  /-- The return address. -/
-  top : Shown (reads G.p) 8 (u 4, 8)
-  /-- It is canonical. -/
-  link : Canonical (readLE start (u 4) 8)
-  /-- The goroutine. -/
-  thread : u 14 = G.thread
-  /-- The zero register. -/
-  zero : u 46 = 0#64 ∧ u 47 = 0#64
-  /-- The store. -/
-  store : Owned (reads G.p) (writes G.p) 8 (s, 32)
-  /-- The array. -/
-  array : Owned (reads G.p) (writes G.p) 8 (d, 32 * cap)
-  /-- The arguments. -/
-  args : Owned (reads G.p) (writes G.p) 8 (u 4 + 8#64, 40)
-  /-- The frame meets no other range. -/
-  frame_away : Away (u 4 + 18446744073709551464#64, 152)
-    [(s, 32), (d, 32 * cap), (u 4 + 8#64, 40), (u 4, 8)]
-  /-- The store does not. -/
-  store_away : Away (s, 32) [(d, 32 * cap), (u 4 + 8#64, 40), (u 4, 8)]
-  /-- The array does not. -/
-  array_away : Away (d, 32 * cap) [(u 4 + 8#64, 40), (u 4, 8)]
-  /-- The array is small. -/
-  few : cap ≤ 1000
-
 variable {G : Program} {S : Given} {u r : Nat → Word} {start m : Memory} {s d : Word}
   {cap n k cost : Nat} {roots : List Hash256} {y : Hash256} {writes_ new : List (Word × Nat)}
   {pc fs : Word} {f g : Flags} {out : (Nat → Word) → Memory → Prop}
-
-/-- The ranges that the method uses. -/
-abbrev storeRanges (a s d : Word) (cap : Nat) : List (Word × Nat) :=
-  [(a + 18446744073709551464#64, 152), (s, 32), (d, 32 * cap), (a + 8#64, 40)]
-
-/-- The state in the middle of the method. -/
-structure AddState (G : Program) (S : Given) (u : Nat → Word) (start : Memory)
-    (writes_ new : List (Word × Nat)) (cost k : Nat) (s d : Word) (cap : Nat)
-    (r : Nat → Word) (m : Memory) : Prop where
-  /-- The storage. -/
-  now : Now G.base S ⟨u 4, writes_, cost, start⟩ (u 4 + 18446744073709551464#64) (G.deep + 112)
-    (storeRanges (u 4) s d cap) ((u 4, 8) :: storeRanges (u 4) s d cap) new k m
-  /-- The function is loaded. -/
-  code : Linked G.p BtcdMerkleAMD64.image m
-  /-- The registers and the saved words. -/
-  mid : Midway G 144 u start r m
-
-/-- Name the facts about a part of the method. -/
-macro (name := addResumeTactic) "add_resume " room:ident st:ident : tactic => do
-  let id := Lean.mkIdent
-  `(tactic|
-    (obtain ⟨$(id `frame), $(id `below), $(id `top), $(id `link), $(id `thread),
-       ⟨$(id `low_zero), $(id `high_zero)⟩, $(id `store), $(id `array), $(id `args), $(id `fa),
-       $(id `sa), $(id `aa), $(id `slim)⟩ := $room
-     obtain ⟨$(id `now), $(id `code), ⟨$(id `top_now), $(id `base_now), $(id `thread_now),
-       $(id `low_now), $(id `high_now), $(id `forward_now), $(id `back), $(id `saved)⟩⟩ := $st
-     unfold storeRanges at $(id `now):ident
-     have $(id `still) := ($(id `now)).world.still
-     have $(id `skirts) := ($(id `now)).skirts
-     try simp only [subLiteral] at $(id `top_now):ident $(id `base_now):ident $(id `saved):ident))
-
-/-- Prove that the state is one in the middle of the method. -/
-macro (name := addStateTactic) "add_state" : tactic => `(tactic|
-  refine ⟨by first | with_reducible assumption | go_state, by with_reducible assumption,
-    by xgo_midway⟩)
 
 set_option maxRecDepth 65536 in
 /-- The end of the method stores the new root behind the others. -/
@@ -152,8 +85,8 @@ theorem leads_addPush (room : AddRoom G u start s d cap)
 
 /-- The array of the store behind the method. It has moved if there was no room
 for `len` roots. -/
-def Moved (G : Program) (start heap : Memory) (d : Word) (cap len : Nat) (d' : Word) (cap' : Nat) :
-    Prop :=
+def RootsMoved (G : Program) (start heap : Memory) (d : Word) (cap len : Nat) (d' : Word)
+    (cap' : Nat) : Prop :=
   (d' = d ∧ cap' = cap ∧ len ≤ cap) ∨ (cap < len ∧ len ≤ cap' ∧ cap' ≤ 1000 ∧
     Fresh G.base start heap [] (d', 32 * cap') ∧
       Owned (reads G.p) (writes G.p) 8 (d', 32 * cap'))
@@ -172,7 +105,7 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
     (value : Symbolic.Bytes m (u 4 + 18446744073709551575#64) y.bytes)
     (at_ : StoreAt m s d cap n roots) (fit : roots.length ≤ cap) (short : roots.length < 64)
     (enough : moveCost G cap (roots.length + 1) ≤ k)
-    (result : ∀ q heap d' cap', Moved G start heap d cap (roots.length + 1) d' cap' →
+    (result : ∀ q heap d' cap', RootsMoved G start heap d cap (roots.length + 1) d' cap' →
       StoreAt heap s d' cap' (n + 1) (y :: roots) → out q heap) :
     Leads G.p G.lib ⟨0x7b6b05#64, r, f, m, fs⟩
       (Returned G ⟨pc, u, g, start, fs⟩ writes_ cost out) := by

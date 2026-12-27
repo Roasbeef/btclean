@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.Freeze
-import BtcLean.Impl.ISA.X86.Chain.Go.Returned
+import BtcLean.Impl.ISA.X86.Chain.Go.Resume
 
 /-!
   # The rest of a run on x86-64
@@ -9,13 +9,12 @@ import BtcLean.Impl.ISA.X86.Chain.Go.Returned
 
   Checked claims:
   * `leave_onward`: a return from the rest of a run is a return of the whole run.
-  * `Returned.still`: a function has not changed its inputs.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Go
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (Given Now World Able)
+open BtcLean.Impl.ISA.RV64.Go (Given Now)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
 
@@ -47,12 +46,5 @@ theorem leave_onward (h : Now G.base S ⟨r 4, rs, cost, m₀⟩ sp depth w l n 
     obtain ⟨q, one, part⟩ := sub s mem
     exact h.mine q one x (part x hit) safe off
   out := result back.out
-
-/-- A function has not changed the inputs that it relied on. -/
-theorem Returned.still (back : Returned G ⟨pc, r, f, m, fs⟩ rs cost out t)
-    (world : World G.base S m) (high : (r 4).toNat ≤ G.top) (able : ∀ s ∈ rs, Able G.base S s) :
-    Still S.I m t.mem := fun x own =>
-  back.kept x ⟨world.live x own, world.plain x own, (world.off x own).imp_right high.trans⟩
-    (outside_iff.mpr fun s mem hit => (able s mem x hit).2.2 own)
 
 end BtcLean.Impl.ISA.X86.Go

@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Leaf
 import BtcLean.Impl.ISA.RV64.Chain.Go.MessageLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
 import BtcLean.Impl.ISA.RV64.Chain.MerkleTypes
-import BtcLean.Impl.ISA.Symbolic.ByteStrings
+import BtcLean.Impl.ISA.RV64.Chain.NumberWords
 
 /-!
   # A data push of btcd's ScriptBuilder on RV64
@@ -26,22 +26,6 @@ open Wide Go
 
 variable {G : Program} {S : Given} {r q : Nat → Word} {m heap : Memory} {d : Word} {n : Nat}
   {bytes : List UInt8}
-
-/-- The bytes behind the first one. -/
-private theorem owned_behind {read write : Word → Prop} {a : Word} {c : Nat}
-    (own : Owned read write 1 (a, c)) (le : n + 1 ≤ c) : Owned read write 1 (a + 1#64, n) := by
-  have near : ((1#64 : Word) - 0).toNat + n ≤ c := by
-    change 1 + n ≤ c
-    omega
-  exact ⟨⟨Nat.mod_one _, span_of .add .base near own.read⟩, span_of .add .base near own.write⟩
-
-/-- The first bytes. -/
-private theorem owned_front {read write : Word → Prop} {a : Word} {c : Nat}
-    (own : Owned read write 1 (a, c)) (le : n ≤ c) : Owned read write 1 (a, n) := by
-  have near : ((0 : Word) - 0).toNat + n ≤ c := by
-    change 0 + n ≤ c
-    omega
-  exact ⟨⟨Nat.mod_one _, span_of .base .base near own.read⟩, span_of .base .base near own.write⟩
 
 set_option maxRecDepth 65536 in
 /-- addData copies the data behind the length. The script lies at `e` now. -/
@@ -91,7 +75,7 @@ private theorem leads_pushCopy {cost : Nat} (rt : Runtime G)
   go_run
   go_return
   refine ⟨trivial, e, fresh.later ((now.stores (by region)).held _ (.head _)) (by region),
-    owned_front array enough, ?_, ?_, ?_,
+    owned_start array enough, ?_, ?_, ?_,
     Symbolic.Bytes.same text (by rw [List.length_cons, length]) (by region)⟩
   all_goals simp only [readMemory]
 
@@ -170,7 +154,7 @@ private theorem leads_pushTail (rt : Runtime G) (msg : MessageLibrary G) (types 
     · exact types.byte.own
     · exact types.byte.read 0 8 1 (by decide)
     · rw [BitVec.ofNat_add]
-    · exact (owned_front array (by decide)).toShown
+    · exact (owned_start array (by decide)).toShown
     rw [Nat.add_comm] at len'
     go_run 1192
     refine leads_pushCopy (c := 1 * cap') (e := v 10) rt jumps code length few (by omega)

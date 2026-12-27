@@ -108,8 +108,8 @@ theorem RootState.locals (fix : RootRoom G S c)
     RootState G S c d cap count roots more e heap := by
   have fa := fix.frame_away
   have sa := fix.store_away
-  obtain ⟨-, -, now, boxes, array, away, small, ⟨data, size, room, leaves, roots'⟩, fit, self', list,
-    len, flag⟩ := st
+  obtain ⟨-, -, now, boxes, array, away, small, ⟨data, size, room, leaves, roots'⟩, fit, self',
+    list, len, flag⟩ := st
   have changes' : Changes (rootRanges (c.u 4) c.s d cap) m heap := by region
   exact ⟨code, sizes, now.stores changes', boxes.stores now.able (by region) changes', array,
     away, small, ⟨by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact, roots'.same (n := 32 * cap)

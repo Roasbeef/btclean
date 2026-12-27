@@ -69,11 +69,11 @@ theorem extends_listed {b : BtcLean.Block} (e : Extends S S') (h : X86.Go.BlockB
 theorem list_block {b : BtcLean.Block} (list : NewTxList G.base S m heap a d bs b.txs.val)
     (still : Still S.I S.start heap) (shown : Shown (reads G.p) 8 (a, 104))
     (own : Within S.I (a, 32)) (msg : X86.Go.BlockAt G S (S.data a) b) :
-    X86.Go.BlockBoxAt G (S.keep heap (listRanges a d b.txs.val.length bs)) a b := by
-  have more : Extends S (S.keep heap (listRanges a d b.txs.val.length bs)) := extends_keep still
+    X86.Go.BlockBoxAt G (S.keep heap (listedRanges a d b.txs.val.length bs)) a b := by
+  have more : Extends S (S.keep heap (listedRanges a d b.txs.val.length bs)) := extends_keep still
   have length : bs.length = b.txs.val.length := list.boxes.boxes.length_eq
   have small := msg.count.small
-  have start : (S.keep heap (listRanges a d b.txs.val.length bs)).data (a + 72#64) = d := list.ptr
+  have start : (S.keep heap (listedRanges a d b.txs.val.length bs)).data (a + 72#64) = d := list.ptr
   refine ⟨shown, more.within (own.part (by region)), keep_within List.mem_cons_self, ?_, ?_, ?_,
     list.flag⟩
   · rw [more.data (own.part (by region))]

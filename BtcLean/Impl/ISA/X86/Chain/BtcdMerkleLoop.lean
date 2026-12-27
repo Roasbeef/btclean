@@ -26,7 +26,7 @@ variable {G : Program} {S : Given} {u r : Nat → Word} {start m : Memory} {s d 
   {pc fs : Word} {f g : Flags} {out : (Nat → Word) → Memory → Prop}
 
 /-- The code looks at one binary digit. -/
-theorem digit_zero {h : Nat} (few : h < 64) (big : n < 2 ^ 63) :
+theorem digit_zero {h : Nat} (few : h < 64) :
     (BitVec.setWidth 32 (BitVec.ofNat 64 n >>> ((BitVec.ofNat 64 h).toNat % 64) &&&
         0#64 - if (BitVec.setWidth 8 (BitVec.ofNat 64 h)).toNat < 64 then 1#64 else 0#64)).getLsbD
       0 = false ↔ n / 2 ^ h % 2 = 0 := by
@@ -55,7 +55,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
     (value : Symbolic.Bytes m (u 4 + 18446744073709551575#64) y.bytes)
     (at_ : StoreAt m s d cap n roots) (fit : roots.length ≤ cap)
     (enough : 2 * G.fee * joins l roots + moveCost G cap (carry l roots y).length ≤ k)
-    (result : ∀ q heap d' cap', Moved G start heap d cap (carry l roots y).length d' cap' →
+    (result : ∀ q heap d' cap', RootsMoved G start heap d cap (carry l roots y).length d' cap' →
       StoreAt heap s d' cap' (n + 1) (carry l roots y) → out q heap) :
     Leads G.p G.lib ⟨0x7b6a7e#64, r, f, m, fs⟩
       (Returned G ⟨pc, u, g, start, fs⟩ writes_ cost out) := by
@@ -69,7 +69,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
       (value : Symbolic.Bytes m (u 4 + 18446744073709551575#64) y.bytes)
       (at_ : StoreAt m s d cap n roots) (fit : roots.length ≤ cap)
       (enough : moveCost G cap (roots.length + 1) ≤ k)
-      (result : ∀ q heap d' cap', Moved G start heap d cap (roots.length + 1) d' cap' →
+      (result : ∀ q heap d' cap', RootsMoved G start heap d cap (roots.length + 1) d' cap' →
         StoreAt heap s d' cap' (n + 1) (y :: roots) → out q heap) :
       Leads G.p G.lib ⟨0x7b6a7e#64, r, f, m, fs⟩
         (Returned G ⟨pc, u, g, start, fs⟩ writes_ cost out) := by
@@ -78,9 +78,9 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
     have leaves := at_.leaves
     have short : roots.length ≤ 63 := filled.few (lt_of_le_of_lt (Nat.div_le_self _ _) big)
     xgo_run
-    rw [ite_eq_left ((digit_zero few big).mpr even)]
-    exact leads_addAppend rt msg types whole (by add_state) own (by xtx_fact) (by xtx_fact) value at_
-      fit (by omega) enough result
+    rw [ite_eq_left ((digit_zero few).mpr even)]
+    exact leads_addAppend rt msg types whole (by add_state) own (by xtx_fact) (by xtx_fact)
+      value at_ fit (by omega) enough result
   induction roots generalizing r f m k y h with
   | nil =>
     refine stop few filled ?_ st own self digit from_ value at_ fit
@@ -110,7 +110,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
     obtain ⟨data, len, size, leaves, first, roots'⟩ := at_
     have flag := rt.flag
     xgo_run
-    rw [ite_eq_right ((digit_zero few big).not.mpr (by omega))]
+    rw [ite_eq_right ((digit_zero few).not.mpr (by omega))]
     rw [List.length_cons] at fit
     xgo_run
     rw [List.length_cons, length_pred]
@@ -176,7 +176,7 @@ theorem leads_merkleAdd {r : Nat → Word} (rt : Runtime G) (msg : MessageLibrar
     Leads G.p G.lib ⟨btcdAMD64MerkleAddBase, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64MerkleAddBase, r, f, m, fs⟩
         [(r 0, 32), (d, 32 * cap), (r 4 + 8#64, 40)] k fun _ heap => ∃ d' cap',
-          Moved G m heap d cap (carry n roots y).length d' cap' ∧
+          RootsMoved G m heap d cap (carry n roots y).length d' cap' ∧
             StoreAt heap (r 0) d' cap' (n + 1) (carry n roots y)) := by
   obtain ⟨data, len, size, leaves, roots'⟩ := at_
   xgo_start 144

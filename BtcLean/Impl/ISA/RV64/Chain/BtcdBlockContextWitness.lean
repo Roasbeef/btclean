@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockRules.BodyContext
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockContextErrors
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockWeight
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCheckWitness
@@ -21,10 +22,6 @@ open BtcLean.Consensus
 open Wide Go BlockRules
 
 variable {G : Program} {S : Given} {c : SanityCall} {e height segwit : Nat} {b : BtcLean.Block}
-
-/-- The rules for the witnesses hold from the height `segwit` on. -/
-def WitnessPart (b : BtcLean.Block) (height segwit : Nat) : Prop :=
-  segwit ≤ height → b.WitnessMalleationChecked segwit height ∧ b.WeightWithinLimit
 
 set_option maxRecDepth 65536 in
 /-- The last part of the function starts at `0x2f5c0e`. -/

@@ -68,7 +68,7 @@ theorem leads_extractWitness (lib : BlockLibrary G) (gl : Globals G S) (magic : 
         xgo_run
         rw [ite_eq_left (by rw [flip_byte, eq]; decide)]
         xgo_run 143
-        exact leads_witnessScan lib magic entered at_ le_rfl (by scan_state) (by xtx_fact)
+        exact leads_witnessScan lib magic entered at_ le_rfl (by xscan_state) (by xtx_fact)
           (by xtx_fact)
       · rw [ite_eq_right zero] at eq
         rw [ite_eq_right fun h => by

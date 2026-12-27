@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.X86.Chain.TxState
   this structure describes.
 
   * `sanity_open` names the facts about the state.
-  * `sanity_state` proves the state behind a stretch of code.
+  * `xsanity_state` proves the state behind a stretch of code.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
@@ -61,19 +61,19 @@ macro (name := sanityOpenTactic) "sanity_open " room:ident st:ident : tactic => 
      try simp only [subLiteral] at $(id `top_now):ident $(id `base_now):ident $(id `saved):ident))
 
 /-- Prove the state of the caches behind a stretch of code. -/
-macro (name := sanityBoxesTactic) "sanity_boxes" : tactic => `(tactic| first
+macro (name := sanityBoxesTactic) "xsanity_boxes" : tactic => `(tactic| first
   | with_reducible assumption
   | (refine RV64.Go.Boxes.stores (by with_reducible assumption)
        (RV64.Go.Now.able (by with_reducible assumption)) ?_ ?_ <;> region))
 
 /-- Prove that the functions are still loaded. -/
-macro (name := sanityCodeTactic) "sanity_code" : tactic => `(tactic| first
+macro (name := sanityCodeTactic) "xsanity_code" : tactic => `(tactic| first
   | with_reducible assumption
   | (constructor <;> with_reducible assumption))
 
 /-- Prove that the state is that of the function between two parts. -/
-macro (name := sanityStateTactic) "sanity_state" : tactic => `(tactic|
-  refine ⟨by first | with_reducible assumption | go_state, by sanity_boxes, by sanity_code,
+macro (name := sanityStateTactic) "xsanity_state" : tactic => `(tactic|
+  refine ⟨by first | with_reducible assumption | go_state, by xsanity_boxes, by xsanity_code,
     by xgo_midway, by xtx_fact, by xtx_fact⟩)
 
 end BtcLean.Impl.ISA.X86.Chain

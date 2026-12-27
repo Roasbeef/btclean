@@ -31,7 +31,7 @@ structure WitnessScan (G : Program) (S : Given) (u : Nat → Word) (start : Memo
   self : readLE heap (u 4 + 18446744073709551600#64) 8 = tx
 
 /-- Prove that the state is that of the function between two parts. -/
-macro (name := scanStateTactic) "scan_state" : tactic => `(tactic|
+macro (name := scanStateTactic) "xscan_state" : tactic => `(tactic|
   refine ⟨by first | with_reducible assumption | go_state, by with_reducible assumption,
     by xgo_midway, by xtx_fact⟩)
 

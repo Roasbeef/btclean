@@ -35,34 +35,34 @@ def RootPut (pc back : Word) : Prop :=
 
 set_option hygiene false in
 /-- Prove one of the four parts. -/
-macro (name := rootPutTactic) "root_put " back:num : tactic => `(tactic| (
+macro (name := rootPutTactic) "xroot_put " back:num : tactic => `(tactic| (
   intro G S c d cap count e roots more m r y f fs post fix st mid shown far value filled big next
   have old := st
   root_open fix st mid
   xgo_run
-  refine leads_rootAdd (back := BitVec.ofNat 64 $back) fix (old.locals fix code sizes (by region)) (by xgo_midway) (by xtx_fact)
-    (by xtx_fact) (by xgo_side) (by xgo_hash value with y.length_val) filled
-    big fun d' cap' q g heap mid st same => ?_
+  refine leads_rootAdd (back := BitVec.ofNat 64 $back) fix (old.locals fix code sizes (by region))
+    (by xgo_midway) (by xtx_fact) (by xtx_fact) (by xgo_side) (by xgo_hash value with y.length_val)
+    filled big fun d' cap' q g heap mid st same => ?_
   exact next d' cap' q g heap mid st (same.trans (by xtx_fact))))
 
 set_option maxRecDepth 65536 in
 /-- The part where the loop asks for ids with witnesses. -/
 theorem leads_rootPut1 : RootPut 0x7b6c58#64 0x7b6c91#64 := by
-  root_put 0x7b6c91
+  xroot_put 0x7b6c91
 
 set_option maxRecDepth 65536 in
 /-- The part where the loop asks for ids. -/
 theorem leads_rootPut2 : RootPut 0x7b6cb5#64 0x7b6cee#64 := by
-  root_put 0x7b6cee
+  xroot_put 0x7b6cee
 
 set_option maxRecDepth 65536 in
 /-- The part where the last id with witnesses counts twice. -/
 theorem leads_rootPut3 : RootPut 0x7b6d25#64 0x7b6d5e#64 := by
-  root_put 0x7b6d5e
+  xroot_put 0x7b6d5e
 
 set_option maxRecDepth 65536 in
 /-- The part where the last id counts twice. -/
 theorem leads_rootPut4 : RootPut 0x7b6d6c#64 0x7b6da5#64 := by
-  root_put 0x7b6da5
+  xroot_put 0x7b6da5
 
 end BtcLean.Impl.ISA.X86.Chain

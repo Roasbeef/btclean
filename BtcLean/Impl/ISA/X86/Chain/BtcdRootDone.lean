@@ -31,7 +31,7 @@ def RootDone (pc : Word) : Prop :=
 
 set_option hygiene false in
 /-- Prove one of the two parts. -/
-macro (name := rootDoneTactic) "root_done" : tactic => `(tactic| (
+macro (name := rootDoneTactic) "xroot_done" : tactic => `(tactic| (
   intro G S c d cap count e h more m r entry fs f g fix st mid store' result
   have link := fix.link
   have ⟨low_zero, high_zero⟩ := fix.zero
@@ -58,11 +58,11 @@ macro (name := rootDoneTactic) "root_done" : tactic => `(tactic| (
 set_option maxRecDepth 65536 in
 /-- The end behind the loop over one transaction. -/
 theorem leads_rootDone1 : RootDone 0x7b6db4#64 := by
-  root_done
+  xroot_done
 
 set_option maxRecDepth 65536 in
 /-- The end behind the loop that joins the last roots. -/
 theorem leads_rootDone2 : RootDone 0x7b6e23#64 := by
-  root_done
+  xroot_done
 
 end BtcLean.Impl.ISA.X86.Chain

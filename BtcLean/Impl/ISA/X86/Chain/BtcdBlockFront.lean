@@ -58,7 +58,7 @@ theorem leads_sanityStart {post : State → Prop} (code : SanityCode G m)
   replace skirts := now.skirts
   xgo_run 67
   exact next ⟨frame, args, below, top, link, thread, ⟨low_zero, high_zero⟩, cells⟩ _ _ _
-    (by sanity_state) (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact)
+    (by xsanity_state) (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact)
 
 set_option maxRecDepth 65536 in
 /-- The function checks the header and the length of the block. -/
@@ -115,7 +115,7 @@ theorem leads_sanityHead {post : State → Prop} {c : SanityCall}
   by_cases empty : b.txs.val = []
   · rw [ite_eq_left (zero.mpr empty)]
     exact reject verdict (fun _ fits => fits.1 empty) (blockError_none (more := more) rt gl room
-      (by sanity_state))
+      (by xsanity_state))
   rw [ite_eq_right (zero.not.mpr empty)]
   xgo_run
   have over {n : Nat} (lt : n < 2 ^ 63) : 1000000 < (BitVec.ofNat 64 n).toInt ↔ 1000000 < n :=
@@ -123,7 +123,7 @@ theorem leads_sanityHead {post : State → Prop} {c : SanityCall}
   by_cases many : 1000000 < b.txs.val.length
   · rw [ite_eq_left ((over lt).mpr many)]
     refine reject verdict (fun _ fits => ?_) (blockError_count (more := more) rt gl room
-      (by sanity_state))
+      (by xsanity_state))
     have := fits.2.1
     simp only [Consensus.witnessScaleFactor, Consensus.maxBlockWeight] at this
     omega
@@ -135,12 +135,12 @@ theorem leads_sanityHead {post : State → Prop} {c : SanityCall}
   by_cases large : 1000000 < b.strippedSize
   · rw [ite_eq_left ((over (by omega)).mpr large)]
     refine reject verdict (fun _ fits => ?_) (blockError_size (more := more) rt gl room
-      (by sanity_state))
+      (by xsanity_state))
     have := fits.2.2
     simp only [Consensus.witnessScaleFactor, Consensus.maxBlockWeight] at this
     omega
   rw [ite_eq_right ((over (by omega)).not.mpr large)]
-  refine next verdict ⟨empty, ?_, ?_⟩ _ _ _ (by sanity_state)
+  refine next verdict ⟨empty, ?_, ?_⟩ _ _ _ (by xsanity_state)
   all_goals
     simp only [Consensus.witnessScaleFactor, Consensus.maxBlockWeight]
     omega

@@ -87,8 +87,8 @@ theorem leads_newTransactions (rt : Runtime G) (types : MerkleTypes S) (code : L
     shown own msg raw b.txs.val [] rfl _ (extends_keep held.world.still) _ _ _ (p 0)
     ⟨merkle, sizes⟩ restart (by xgo_midway)
     ⟨by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact⟩
-    ⟨by xtx_fact, by simp only [↓readPut]; rfl, by xtx_fact, by xtx_fact⟩ array (by region) off (fun _ => ?_)
-    (by simp only [List.length_nil]; exact BitVec.add_zero _)
+    ⟨by xtx_fact, by simp only [↓readPut]; rfl, by xtx_fact, by xtx_fact⟩ array (by region) off
+    (fun _ => ?_) (by simp only [List.length_nil]; exact BitVec.add_zero _)
     (fun j lt => ?_)).mono fun t back => leave_onward held (by region) ?_ back fun out => ?_
   · simp only [↓readPut, txPlace, List.map_nil, List.sum_nil, Nat.add_zero]
     rw [Nat.add_comm, BitVec.ofNat_add]

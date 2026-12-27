@@ -21,7 +21,7 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.Go (Given SetView BigAt Fresh NewTxList Boxes Extends boxCells boxRanges
-  listRanges listRanges_away extends_keep keep_within others_nil)
+  listedRanges listRanges_away extends_keep keep_within others_nil)
 open BtcLean.Impl.ISA.RV64.Chain (SanityVerdict)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
@@ -150,7 +150,7 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
     · obtain ⟨c, two, rfl⟩ := List.mem_map.mp one
       exact ⟨(c, 64), List.mem_append_left _ (List.mem_map_of_mem two), by region⟩
   have aside : ∀ s ∈ sanityRanges (r 4) ++ boxCells bs,
-      Away s (listRanges (r 0) e b.txs.val.length bs) := fun s mem =>
+      Away s (listedRanges (r 0) e b.txs.val.length bs) := fun s mem =>
     (List.mem_append.mp mem).elim (fun one t two x hit other => clear t two s one x other hit)
       (cells s)
   have cover' : Covered ((r 4, 8) :: (sanityRanges (r 4) ++ boxCells bs))
@@ -161,13 +161,13 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
     · obtain ⟨q, one, part⟩ := cover s mem
       exact ⟨q, (List.mem_append.mp one).elim (List.mem_append_left _)
         fun two => List.mem_append_right _ (.tail _ two), part⟩
-  have onward := grown.keep (K := listRanges (r 0) e b.txs.val.length bs)
+  have onward := grown.keep (K := listedRanges (r 0) e b.txs.val.length bs)
     (w' := sanityRanges (r 4) ++ boxCells bs)
     (l' := (r 4, 8) :: (sanityRanges (r 4) ++ boxCells bs))
     (list.lasting now.first (((box.off).lasting (now.held (r 0 + 72#64, 32) (by simp))).part
       (by region))) cover cover' aside
   have still := now.world.still
-  have more : Extends S (S.keep later (listRanges (r 0) e b.txs.val.length bs)) :=
+  have more : Extends S (S.keep later (listedRanges (r 0) e b.txs.val.length bs)) :=
     extends_keep still
   have block := list_block list still box.shown box.own box.msg
   have apart : (boxCells bs).Pairwise Apart := by
@@ -181,7 +181,7 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
     obtain ⟨c, one, rfl⟩ := List.mem_map.mp mem
     exact fun t two x hit => far' (List.mem_map_of_mem one) t two x
       ((show Part (c + 8#64, 24) (c, 64) by region) x hit)
-  have boxes : Boxes G.base (S.keep later (listRanges (r 0) e b.txs.val.length bs))
+  have boxes : Boxes G.base (S.keep later (listedRanges (r 0) e b.txs.val.length bs))
       (listedCall r later bs b.txs.val (bodyCost G V b.txs.val)).A
       (r 4 + 18446744073709551032#64) (sanityRanges (r 4)) bs b.txs.val [] [] later := {
     pool := {
@@ -207,7 +207,7 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
     thread := thread
     zero := ⟨low_zero, high_zero⟩
     cells_away := fun s mem x hit other => cells_far mem (r 4, 8) (.head _) x other hit }
-  have state : SanityState G (S.keep later (listRanges (r 0) e b.txs.val.length bs))
+  have state : SanityState G (S.keep later (listedRanges (r 0) e b.txs.val.length bs))
       (listedCall r later bs b.txs.val (bodyCost G V b.txs.val)) [] (bodyCost G V b.txs.val) q
       later := by
     refine ⟨onward.less (fun s mem => ⟨s, List.mem_append_left _ mem, .refl⟩)
@@ -235,13 +235,13 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
   refine ⟨none, verdict, ⟨fun yes => value.1.1 yes.2, fun no => value.1.2 fun body =>
     no ⟨rfl, body⟩⟩, fun yes => ?_⟩
   obtain ⟨new, fresh, caches⟩ := value.2 yes.2
-  have array : Within (S.keep later (listRanges (r 0) e b.txs.val.length bs)).I
+  have array : Within (S.keep later (listedRanges (r 0) e b.txs.val.length bs)).I
       (e, 8 * b.txs.val.length) := keep_within (List.mem_cons_of_mem _ List.mem_cons_self)
   have later' {s : Word × Nat} (fresh : Fresh G.base m later [] s) :
       Fresh G.base m t.mem [] s := fun x hit =>
     ⟨(fresh x hit).1, (fresh x hit).2.1, back.live x (fresh x hit).2.2.1, (fresh x hit).2.2.2⟩
   exact ⟨e, bs, new, {
-    block := extends_listed (S := S.keep later (listRanges (r 0) e b.txs.val.length bs))
+    block := extends_listed (S := S.keep later (listedRanges (r 0) e b.txs.val.length bs))
       ⟨fun _ own => own, kept⟩ block
     ptr := (read_still kept (keep_within List.mem_cons_self) (by region)).trans list.ptr
     slots := fun i lt => (slot i lt).trans (congrArg some (read_still kept array

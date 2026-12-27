@@ -122,7 +122,8 @@ theorem leads_rootLoop {d : Word} {cap : Nat} {more : List (Word × Nat)} {m : M
   generalize Btcd.RiscV.storeLE 8 m (c.u 4 + 18446744073709551600#64) (BitVec.ofNat 64 i) = m'
     at st mid start ⊢
   clear old now boxes array away small at_ fit self list len flag top_now base_now thread_now
-    low_now high_now forward_now back saved still skirts code sizes frame below top thread store args fa sa
+    low_now high_now forward_now back saved still skirts code sizes frame below top thread store
+    args fa sa
   have tail (y : Hash256) (d' : Word) (cap' : Nat) (more' : List (Word × Nat)) (q : Nat → Word)
       (g : Flags) (heap : Memory) (eq : leaf c.witness i c.txs[i] = y)
       (mid : Midway G 88 c.u c.start q heap) (st : RootState G S c d' cap' (i + 1)

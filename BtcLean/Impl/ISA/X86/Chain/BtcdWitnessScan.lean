@@ -94,7 +94,7 @@ theorem leads_witnessScan (lib : BlockLibrary G) (magic : WitnessMagic G S)
     refine leads_branch (fun few => ?_) fun long => ?_
     · xgo_run 143
       rw [commitment_none fun h => by omega, Option.none_or]
-      exact ih lt.le (by scan_state) (by xtx_fact) (by xtx_fact)
+      exact ih lt.le (by xscan_state) (by xtx_fact) (by xtx_fact)
     · xgo_run
       rw [int, ite_eq_left (by omega)]
       have six : (o.scriptPubKey.code.val.take 6).length = 6 := by
@@ -135,6 +135,6 @@ theorem leads_witnessScan (lib : BlockLibrary G) (magic : WitnessMagic G S)
         xgo_run
         rw [ite_eq_left (by rw [eq])]
         xgo_run 143
-        exact ih lt.le (by scan_state) (by xtx_fact) (by xtx_fact)
+        exact ih lt.le (by xscan_state) (by xtx_fact) (by xtx_fact)
 
 end BtcLean.Impl.ISA.X86.Chain

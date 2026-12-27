@@ -85,8 +85,7 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
           coinbaseHeightPrefix (l.length + 1) <+: b.firstScriptSig) ∧
         WitnessPart b (l.length + 1) segwit := by
     rw [same]
-    exact ⟨fun ⟨one, two, three, four⟩ => ⟨one, two, fun at_ => ⟨three at_, four at_⟩⟩,
-      fun ⟨one, two, both⟩ => ⟨one, two, fun at_ => (both at_).1, fun at_ => (both at_).2⟩⟩
+    exact bodyContext_parts
   have few := box.count.small
   have bound := count_le_size b
   have fail (no : ¬BodyContext b (l.length + 1) time v.bip34Height segwit) {q : Nat → Word}
