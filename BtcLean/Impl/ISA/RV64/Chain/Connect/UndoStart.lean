@@ -107,7 +107,8 @@ theorem undoStart (tools : EarlyTools B lib m) (some : 0 < b.txs.val.length)
     omega
   rw [add_sub_cancel_word, pointers_count small, rows_less some small, toNat_small (by omega),
     ite_eq_left (by omega)]
-  refine leads_pause (known := fun mid => Changes [(r 2 - 2192#64, 8), (r 2 - 2176#64, 24)] heap mid ∧
+  refine leads_pause (known := fun mid =>
+      Changes [(r 2 - 2192#64, 8), (r 2 - 2176#64, 24)] heap mid ∧
       readLE mid (r 2 - 2192#64) 8 = dataEnd D b.txs.val.length ∧
         readLE mid (r 2 - 2176#64) 8 = 0#64 ∧ readLE mid (r 2 - 2168#64) 8 = 0#64 ∧
           readLE mid (r 2 - 2160#64) 8 = 0#64 ∧ readLE mid (r 11 + 80#64) 8 = v)

@@ -75,17 +75,21 @@ theorem frameWords_calls {C : ConnectContext} {q : Word × Nat}
 abbrev frameBlocks (D U : Word) (count : Nat) : List (Word × Nat) :=
   [(D, 296 * count), (U, 24 * (count - 1))]
 
-/-- The registers and the memory after the request. The transactions start at `v`, and the block
-for the undo data starts at `U`. -/
+/-- The two blocks after the request. The block for the undo data starts at `U`. -/
+def UndoHeld (p : Permissions) (H : Heap (Data p)) (D U : Word) (count : Nat) (heap : Memory) :
+    Prop :=
+  DataReady p H D count heap ∧ Apart (D, 296 * count) (U, 24 * (count - 1)) ∧
+    Owned p.readable p.writable 8 (U, 24 * (count - 1)) ∧
+      (1 < count → U ≠ 0#64 ∧ H.block heap U (24 * (count - 1)))
+
+/-- The registers and the memory after the request. The transactions start at `v`. -/
 def UndoOpen (p : Permissions) (H : Heap (Data p)) (r : Nat → Word) (D U v : Word) (count : Nat)
     (q : Nat → Word) (heap : Memory) : Prop :=
   (readLE heap (r 11 + 80#64) 8 = v ∧ q 14 = v ∧ q 11 = v + BitVec.ofNat 64 (16 * count)) ∧
-    DataReady p H D count heap ∧ Apart (D, 296 * count) (U, 24 * (count - 1)) ∧
-      Owned p.readable p.writable 8 (U, 24 * (count - 1)) ∧
-        (1 < count → U ≠ 0#64 ∧ H.block heap U (24 * (count - 1)))
+    UndoHeld p H D U count heap
 
 /-- The function is at the start of the loop and has both blocks. -/
-def UndoAt (site : ConnectSite B K r pow s b e rest n c t F m) (lib : Library) (cell : Word)
+def UndoReady (site : ConnectSite B K r pow s b e rest n c t F m) (lib : Library) (cell : Word)
     (o : Word) (spent : Nat) (D U v : Word) : State → Prop :=
   FrameAt site lib cell o spent (frameBlocks D U b.txs.val.length)
     (undoWords (mainContext s b) c D b.txs.val.length U) (UndoOpen p H r D U v b.txs.val.length)
@@ -101,7 +105,7 @@ theorem undoTest (some : 0 < b.txs.val.length) (many : 296 * b.txs.val.length �
       1 < b.txs.val.length ∧ FrameAt site lib cell 4334#64 spent [(D, 296 * b.txs.val.length)]
         (emptyWords (mainContext s b) c D b.txs.val.length)
         (fun q heap => q 16 = 0#64 ∧ UndoSized p H r D v b.txs.val.length q heap) out ∨
-      UndoAt site lib cell 1748#64 spent D 0#64 v out := by
+      UndoReady site lib cell 1748#64 spent D 0#64 v out := by
   obtain ⟨-, ⟨regs, idle⟩, words, ⟨⟨u12, u15⟩, ⟨five, u14, u11⟩, ready⟩, F', now⟩ := now
   dsimp only at regs idle words u12 u15 five u14 u11 ready now
   have stack := site.stack
@@ -153,7 +157,7 @@ theorem undoAsk (tools : EarlyTools B lib m) (all : ∃ k, V.room (r 14) m (k + 
         (fun q heap => q 16 = 0#64 ∧ UndoSized p H r D v b.txs.val.length q heap)
       ⟨coreRV64ConnectBlockBase + 4334#64, u, heap⟩) :
     Leads p lib ⟨coreRV64ConnectBlockBase + 4334#64, u, heap⟩ fun out => ∃ U,
-      UndoAt site lib cell 1748#64 (spent + units (24 * (b.txs.val.length - 1))) D U v out := by
+      UndoReady site lib cell 1748#64 (spent + units (24 * (b.txs.val.length - 1))) D U v out := by
   obtain ⟨-, ⟨regs, idle⟩, words, ⟨u16, ⟨u12, u15⟩, ⟨five, -, -⟩, ready⟩, F', now⟩ := now
   dsimp only at regs idle words u12 u15 u16 five ready now
   have stack := site.stack
