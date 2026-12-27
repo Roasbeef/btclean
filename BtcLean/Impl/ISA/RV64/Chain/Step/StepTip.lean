@@ -31,7 +31,7 @@ abbrev FailNext (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : NodeR
     (x y t : Word) (bs : Branch) (a n bound : Nat) (b : Word) (cap : Nat) (xs : List Word)
     (e : Word) (post : State → Prop) : Prop :=
   ∀ q out S', StepFrame p lib H W K A cell r m V R ts x y t bound b cap xs S' q out →
-    S'.stage = ⟨k, true⟩ → S'.mode = 1#64 → S'.code ≠ 5#64 →
+    S'.Open k → S'.mode = 1#64 → S'.code ≠ 5#64 →
       Advanced K bs fits V a n (some e) S'.view →
         Leads p lib ⟨coreRV64ActivateStepBase + 700#64, q, out⟩ post
 
@@ -58,7 +58,7 @@ private theorem tip_rest (path : StepPath p K A m V bs a) (at_ : bs.path[n]? = s
 private theorem tip_prune (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
     (path : StepPath p K A m V bs a) (at_ : bs.path[n]? = some e)
     (frame : StepFrame p lib H W K A cell r m V R ts x y t bound b cap xs S u heap)
-    (stage : S.stage = ⟨k, true⟩) (valid : S.mode = 0#64 ∧ S.code = 0#64) {X : ChainView}
+    (stage : S.Open k) (valid : S.mode = 0#64 ∧ S.code = 0#64) {X : ChainView}
     (advanced : Advanced K bs fits V a n none X) (fit : fits X.active e)
     (active : S.view.active = X.active ++ [e]) (alike : Alike K X S.view)
     (regs : RoundRegs r b z g l u heap) (u1 : u 1 = coreRV64ActivateStepBase + 602#64)
@@ -164,7 +164,7 @@ tip has more work than the old one. -/
 theorem leads_stepTip (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
     (path : StepPath p K A m V bs a) (at_ : bs.path[n]? = some e) (old : t ∈ K.known)
     (frame : StepFrame p lib H W K A cell r m V R ts x y t bound b cap xs S u heap)
-    (stage : S.stage = ⟨k, true⟩) (tested : Tested K bs fits V a n e (u 18) S)
+    (stage : S.Open k) (tested : Tested K bs fits V a n e (u 18) S)
     (regs : RoundRegs r b z g l u heap)
     (failed : FailNext p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap xs e post)
     (more : ∀ q out S', Climbing p lib H W K A fits cell r m k V R ts x y t bs a (n + 1) bound b cap

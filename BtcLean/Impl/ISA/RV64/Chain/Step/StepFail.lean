@@ -53,7 +53,7 @@ set_option maxRecDepth 65536 in
 theorem leads_stepFail (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
     (room : ∃ j, H.room m (j + total)) (enough : bound + c ≤ total)
     (frame : StepFrame p lib H W K A cell r m V R ts x y t bound b cap xs S u heap)
-    (stage : S.stage = ⟨k, true⟩) (mode : S.mode = 1#64) (code : S.code ≠ 5#64)
+    (stage : S.Open k) (mode : S.mode = 1#64) (code : S.code ≠ 5#64)
     (some : 0 < xs.length) (known : ∀ e ∈ xs, e ∈ K.known)
     (next : ∀ q out S', StepEnd p lib H W K A cell r m k V R ts x y t (bound + c) b cap xs S' q
       out → Calm K S.view S'.view → S'.flag = 1#64 →
@@ -80,6 +80,7 @@ theorem leads_stepFail (entry : StepEntry p lib H W K A fits cell c r m k V R ts
   refine fail_call entry room enough { frame with regs := ⟨by rv_fact, by rv_fact, by rv_fact,
     by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ } (by rv_fact; rfl) (by rv_fact)
       (by rv_fact) (known e (List.mem_of_getElem? item)) fun q out S' frame same calm => ?_
-  exact leads_stepWipe entry frame (same.trans stage) fun q out done => next q out _ done calm rfl
+  exact leads_stepWipe entry frame (stage.calm same calm.1) fun q out done =>
+    next q out _ done calm rfl
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -20,6 +20,10 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)}
 
+/-- The 32 bytes at `a` are the hash of the entry `e`. -/
+def HashIs (T : TipPlace) (e a : Word) (m : Memory) : Prop :=
+  ∀ j < 4, readLE m (a + BitVec.ofNat 64 (8 * j)) 8 = T.hash e j
+
 /-- The chain `ys` with the last entry `e` is the active chain with one more block or without its
 last block. -/
 def NextChain (K : ChainPlace) (V : ChainView) (ys : List Word) (e : Word) : Prop :=
@@ -91,6 +95,11 @@ structure TipCalls (p : Permissions) (lib : Library) (H : Heap (Data p)) (C : Ti
   drops : ∀ {f h i V R r m}, TipReady p H C K m0 c f i V R [] r m → f.held = some h →
     0 < h.refs → r 10 = h.control →
       TipDoes p lib H C K c { f with held := h.drop } i V R [] 897296#64 r m (Again [])
+  /-- `GetBlockHash` returns the hash of an entry. The caller has loaded the pointer to it. -/
+  names : ∀ {f e i V R r m a}, TipReady p H C K m0 c f i V R [(a, 32)] r m → e ∈ K.known →
+    Owned p.readable p.writable 8 (a, 32) → r 10 = a → r 11 = readLE m e 8 →
+      TipDoes p lib H C K c f i V R [(a, 32)] 2894134#64 r m fun _ E heap =>
+        E = [(a, 32)] ∧ HashIs T e a heap
   /-- `SetTip` makes the chain of the coins the active chain. -/
   settles : ∀ {f i V R r m e}, TipReady p H C K m0 c f i V R [] r m → NextChain K V f.coins e →
     r 10 = K.state + 88#64 → r 11 = e →

@@ -27,7 +27,7 @@ abbrev FailExit (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : NodeR
     (r : Nat → Word) (m : Memory) (k : Nat) (V : ChainView) (R ts : List (Word × Nat))
     (x y t : Word) (bs : Branch) (a bound : Nat) (post : State → Prop) : Prop :=
   ∀ q out S b cap xs n e, StepFrame p lib H W K A cell r m V R ts x y t bound b cap xs S q out →
-    S.stage = ⟨k, true⟩ → S.mode = 1#64 → S.code ≠ 5#64 →
+    S.Open k → S.mode = 1#64 → S.code ≠ 5#64 →
       Advanced K bs fits V a n (some e) S.view → 0 < xs.length → (∀ d ∈ xs, d ∈ K.known) →
         Leads p lib ⟨coreRV64ActivateStepBase + 700#64, q, out⟩ post
 

@@ -69,8 +69,8 @@ theorem leads_stepFirst (entry : StepEntry p lib H W K A fits cell c r m k V R t
     by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩, fixed, ⟨z, vars⟩,
       ⟨by region, used_part (here'.run.own (slotPart r) (by simp)).1 object, first, end',
         by rv_fact, Nat.le_refl 0, by decide, empty, .inl ⟨rfl, rfl⟩, nothing, fun i e item => ?_⟩,
-          blocks, cost, steady⟩, stage, valid, .start (active.trans path.common.same)
-            path.common.right alike⟩
+          blocks, cost, steady⟩, ⟨0, stage, Nat.zero_le _⟩, valid,
+            .start (active.trans path.common.same) path.common.right alike⟩
   simp at item
 
 end BtcLean.Impl.ISA.RV64.Chain

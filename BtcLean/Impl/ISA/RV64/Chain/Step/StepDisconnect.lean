@@ -35,7 +35,7 @@ structure Undoing (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : Nod
   /-- The variables. The program knows whether it has disconnected a block. -/
   vars : ∃ z, StepVars r z heap
   /-- The node has the pool. -/
-  stage : S.stage = ⟨k, true⟩
+  stage : S.stage = ⟨k, true, 0⟩
   /-- The verdict is that of a valid block. -/
   valid : S.mode = 0#64 ∧ S.code = 0#64
   /-- The flag for a failed block has not changed. -/

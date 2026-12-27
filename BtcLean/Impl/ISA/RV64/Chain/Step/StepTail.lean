@@ -184,7 +184,8 @@ private theorem end_updates (entry : StepEntry p lib H W K A fits cell c r m k V
               (i := 1144#64) entry room (Nat.le_of_add_right_le enough) state
                 (fun q out S'' state calm' flag' => warn q out S'' state
                   ⟨calm'.1.trans calm.1, calm.2.trans calm'.2⟩ (flag'.trans flag)) (.inr rfl)
-    rw [state.stage] at ready ⊢
+    refine state.stage.elim fun z stage => ?_
+    rw [stage.1] at ready ⊢
     exact entry.calls.refills ready (by rv_fact) (by rv_fact) (by rv_fact)
 
 set_option maxRecDepth 65536 in
@@ -252,7 +253,7 @@ private theorem end_return {out : (Nat → Word) → Memory → Prop}
 private theorem end_close {out : (Nat → Word) → Memory → Prop}
     (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
     (room : ∃ j, H.room m (j + total)) (enough : S.cost + c ≤ total)
-    (here : StepHere p lib H W K A cell r m V R ts x y S heap) (stage : S.stage = ⟨k, true⟩)
+    (here : StepHere p lib H W K A cell r m V R ts x y S heap) (stage : S.Open k)
     (blocks : S.blocks = []) (valid : S.mode = 0#64 ∧ S.code = 0#64)
     (u1 : u 1 = coreRV64ActivateStepBase + 266#64) (u2 : u 2 = r 2 - 432#64)
     (u10 : u 10 = A.pool) (kept : Keeps [3, 4] u r) (u18 : u 18 = 1#64)
@@ -261,7 +262,9 @@ private theorem end_close {out : (Nat → Word) → Memory → Prop}
     Leads p lib ⟨3597922#64, u, heap⟩
       (Handed H ⟨coreRV64ActivateStepBase, r, m⟩ (stepRanges r K A V R ts) out) := by
   have ready := here.bare (c := c) u2 (by rw [u1]; decide) entry.stack (room_less room enough)
-  rw [stage] at ready
+  obtain ⟨z, stage, _⟩ := stage
+  have news : z = S.stage.news := by rw [stage]
+  rw [stage, news] at ready
   refine leads_handed (entry.calls.closes ready u10) here.saved.1.keep
     fun q fin q2 saves keeps ⟨i, V', R', E', step⟩ same => ?_
   obtain ⟨saved, calm, result⟩ := here.done entry.pool blocks valid u2 step same

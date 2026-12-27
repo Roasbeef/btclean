@@ -349,7 +349,7 @@ set_option maxRecDepth 65536 in
 /-- The program sets the flag of the caller. -/
 private theorem wipe_flag (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
     (frame : StepFrame p lib H W K A cell r m V R ts x y t bound b cap xs S u heap)
-    (stage : S.stage = ⟨k, true⟩) (place : WipePlace p H r A.verdict bs cs heap)
+    (stage : S.Open k) (place : WipePlace p H r A.verdict bs cs heap)
     (texts : S.texts = bs ++ cs) (off : ∀ q ∈ bs, ∀ s ∈ cs, Apart q s)
     {w : Nat → Word} (regs : WipeRegs K A r t w)
     (wiped : Wiped p H r A.verdict bs cs heap 0 0 mid)
@@ -406,7 +406,7 @@ private theorem wipe_flag (entry : StepEntry p lib H W K A fits cell c r m k V R
 /-- After a failed block the program clears the verdict and sets the flag of the caller. -/
 theorem leads_stepWipe (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
     (frame : StepFrame p lib H W K A cell r m V R ts x y t bound b cap xs S u heap)
-    (stage : S.stage = ⟨k, true⟩)
+    (stage : S.Open k)
     (next : ∀ q out, StepEnd p lib H W K A cell r m k V R ts x y t bound b cap xs
       { S with mode := 0#64, code := 0#64, flag := 1#64 } q out →
         Leads p lib ⟨coreRV64ActivateStepBase + 810#64, q, out⟩ post) :

@@ -57,7 +57,7 @@ private theorem start_apart (entry : StepEntry p lib H W K A fits cell c r m k V
 
 /-- The node and the ranges at the start. -/
 private theorem start_run (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y) :
-    NodeRun p H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V R
+    NodeRun p H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false, 0⟩ V R
       (verdictParts A.verdict ts) (startOwn r) [] 0 m := by
   have whole := entry.node.owned _ (.head _)
   have below := entry.node.below
@@ -94,7 +94,7 @@ private structure Keyed (p : Permissions) (lib : Library) (H : Heap (Data p)) (W
   /-- The saved registers. -/
   saved : SelectSaved p lib cell r heap
   /-- The node. -/
-  run : NodeRun p H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V' R'
+  run : NodeRun p H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false, 0⟩ V' R'
     (verdictParts A.verdict ts) (startOwn r) [] c heap
   /-- The chain selection has not changed. -/
   calm : Calm K V V'
@@ -133,9 +133,9 @@ private theorem pool_cover {A : List (Word × Nat)} (one : (r 2 - 304#64, 40) �
 /-- The program lends the place of the key. -/
 private theorem key_lend {R' : List (Word × Nat)} {V' : ChainView} {heap : Memory} {n : Nat}
     (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
-    (run : NodeRun p H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V' R'
+    (run : NodeRun p H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false, 0⟩ V' R'
       (verdictParts A.verdict ts) (startOwn r) [] n heap) :
-    NodeRun p H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V' R' [keyPart r]
+    NodeRun p H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false, 0⟩ V' R' [keyPart r]
       (verdictParts A.verdict ts ++ keyOwn r) (verdictParts A.verdict ts) n heap := by
   have inside : Part (keyPart r) (poolPart r) := by region
   have pool : poolPart r ∈ verdictParts A.verdict ts ++ startOwn r :=
@@ -155,9 +155,9 @@ private theorem key_lend {R' : List (Word × Nat)} {V' : ChainView} {heap : Memo
 /-- It gets the place back. -/
 private theorem key_back {R' : List (Word × Nat)} {V' : ChainView} {heap : Memory} {n : Nat}
     (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
-    (run : NodeRun p H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V' R' [keyPart r]
+    (run : NodeRun p H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false, 0⟩ V' R' [keyPart r]
       (verdictParts A.verdict ts ++ keyOwn r) (verdictParts A.verdict ts) n heap) :
-    NodeRun p H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V' R'
+    NodeRun p H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false, 0⟩ V' R'
       (verdictParts A.verdict ts) (startOwn r) [] n heap := by
   have mine (q : Word × Nat) (mem : q ∈ keyOwn r) :
       q ∈ [keyPart r] ++ (verdictParts A.verdict ts ++ keyOwn r) :=
@@ -185,7 +185,7 @@ private theorem key_call {w : Nat → Word} {fin : Memory}
   have stack := entry.stack
   have lent := key_lend entry run
   have same := callee_stack w2
-  have ready : CallReady p H W K m c 1048576 ⟨k, false⟩ V R [(w 10, 16)] w fin := by
+  have ready : CallReady p H W K m c 1048576 ⟨k, false, 0⟩ V R [(w 10, 16)] w fin := by
     rw [w10]
     exact ⟨lent.later, by rw [w1]; decide, same ▸ by region, same ▸ lent.node, same ▸ lent.extra,
       lent.left (k := c) (room.imp fun j all => by rwa [Nat.zero_add])⟩
@@ -298,7 +298,7 @@ private theorem open_rest {u : Nat → Word} {heap : Memory} {V' : ChainView}
     (here : Keyed p lib H W K A cell c r m k V R ts x y V' R' heap)
     (next : ∀ q out, StepRegs K A r t q → q 8 = u 8 →
       StepHere p lib H W K A cell r m V R ts x y
-        ⟨⟨k, true⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c, readLE m (r 14) 1⟩ out →
+        ⟨⟨k, true, 0⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c, readLE m (r 14) 1⟩ out →
       StepVars r 0#64 out →
         Leads p lib ⟨coreRV64ActivateStepBase + 154#64, q, out⟩ post) :
     Leads p lib ⟨coreRV64ActivateStepBase + 120#64, u, heap⟩ post := by
@@ -377,7 +377,7 @@ theorem leads_stepPool {u : Nat → Word} {heap : Memory}
     (opened : Opened p lib cell r m heap) (room : ∃ j, H.room m (j + c))
     (next : ∀ q out V' R', StepRegs K A r t q → q 8 = u 10 → Calm K V V' →
       StepHere p lib H W K A cell r m V R ts x y
-        ⟨⟨k, true⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c, readLE m (r 14) 1⟩ out →
+        ⟨⟨k, true, 0⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c, readLE m (r 14) 1⟩ out →
       StepVars r 0#64 out →
         Leads p lib ⟨coreRV64ActivateStepBase + 154#64, q, out⟩ post) :
     Leads p lib ⟨coreRV64ActivateStepBase + 86#64, u, heap⟩ post :=
