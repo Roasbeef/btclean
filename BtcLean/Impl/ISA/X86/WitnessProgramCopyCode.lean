@@ -33,7 +33,7 @@ theorem lastItem (linked : Linked p m) (room : StackRoom p 67808 744 0 sp) (top 
     (frame : r 5 = sp + 720#64) (count : r 12 = word n) (some : n ≠ 0) (few : n < 2 ^ 32)
     (end_ : r 14 + (r 0 + 18446744073709551592#64) = item) (read : UserSpan p.readable item 16)
     (first : readLE m item 8 = a) (last : readLE m (item + 8#64) 8 = a + word l)
-    (small : l ≤ 32768) :
+    (small : l ≤ 4000000) :
     CheckedArrives p ⟨programEntry + 368, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes (spots sp [(32#64, 8), (144#64, 32)]) m heap ∧
       if l ≤ 28 then t.pc = programEntry + 1024 ∧ t.fsBase = fs ∧ t.regs 1 = word l ∧
@@ -77,7 +77,7 @@ theorem lastItem (linked : Linked p m) (room : StackRoom p 67808 744 0 sp) (top 
 /-- The block for a long script is there. -/
 theorem itemGranted (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
     (frame : r 5 = sp + 720#64) (some : r 0 ≠ 0) (at_ : r 0 = q)
-    (size : readLE m (sp + 32#64) 8 = word l) (small : l ≤ 32768) :
+    (size : readLE m (sp + 32#64) 8 = word l) (small : l ≤ 4000000) :
     CheckedArrives p ⟨programEntry + 643, r, f, m, fs⟩ (fun t =>
       t.pc = programEntry + 684 ∧ t.fsBase = fs ∧ t.regs 1 = word (l + 29) ∧
       (∀ j, j ≠ 1 → j ≠ 2 → t.regs j = r j) ∧ Changes (spots sp [(144#64, 12)]) m t.mem ∧
@@ -119,7 +119,7 @@ theorem itemInline (linked : Linked p m) (frame : r 5 = sp + 720#64) :
 
 /-- The size is stored and the byte loop starts. -/
 theorem itemStart (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
-    (frame : r 5 = sp + 720#64) (stop : r 3 = a + word l) (from_ : r 15 = a) (small : l ≤ 32768)
+    (frame : r 5 = sp + 720#64) (stop : r 3 = a + word l) (from_ : r 15 = a) (small : l ≤ 4000000)
     (cell : readLE m (sp + 56#64) 8 = keep) :
     CheckedArrives p ⟨programEntry + 684, r, f, m, fs⟩ (fun t =>
       t.pc = (if l = 0 then programEntry + 765 else programEntry + 720) ∧ t.fsBase = fs ∧
@@ -147,7 +147,7 @@ theorem itemStart (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
 
 /-- One byte is copied. -/
 theorem itemByte (linked : Linked p m) (from_ : r 15 = a) (into : r 0 = q) (at_ : r 2 = word i)
-    (size : r 6 = word l) (small : l ≤ 32768) (lt : i < l)
+    (size : r 6 = word l) (small : l ≤ 4000000) (lt : i < l)
     (read : UserSpan p.readable (a + word i) 1) (write : UserSpan p.writable (q + word i) 1) :
     CheckedArrives p ⟨programEntry + 720, r, f, m, fs⟩ (fun t =>
       t.pc = (if i + 1 = l then programEntry + 737 else programEntry + 720) ∧ t.fsBase = fs ∧
@@ -203,7 +203,7 @@ private abbrev CopyKept (r : Nat → Word) (t : State) : Prop :=
 
 /-- From a nonempty script the loop reaches its end with a complete copy. -/
 private theorem itemLoop (linked : Linked p m) (from_ : r 15 = a) (into : r 0 = q) (r2 : r 2 = 0)
-    (size : r 6 = word l) (small : l ≤ 32768) (pos : l ≠ 0) (read : UserSpan p.readable a l)
+    (size : r 6 = word l) (small : l ≤ 4000000) (pos : l ≠ 0) (read : UserSpan p.readable a l)
     (write : UserSpan p.writable q l) (apart : Apart (q, l) (a, l)) :
     CheckedArrives p ⟨programEntry + 720, r, f, m, fs⟩ (fun t =>
       t.pc = programEntry + 737 ∧ t.fsBase = fs ∧ ByteCopy m t.mem q a l l ∧ CopyKept r t) := by
@@ -241,7 +241,7 @@ private theorem itemLoop (linked : Linked p m) (from_ : r 15 = a) (into : r 0 = 
 /-- The size is stored and all bytes are copied. -/
 theorem itemFill (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
     (frame : r 5 = sp + 720#64) (stop : r 3 = a + word l) (from_ : r 15 = a) (into : r 0 = q)
-    (small : l ≤ 32768) (cell : readLE m (sp + 56#64) 8 = keep)
+    (small : l ≤ 4000000) (cell : readLE m (sp + 56#64) 8 = keep)
     (inline : readLE m (sp + 140#64) 4 = 0) (read : UserSpan p.readable a l)
     (write : UserSpan p.writable q l) (apart : Apart (q, l) (a, l))
     (away : Apart (q, l) (sp + 56#64, 8)) (away' : Apart (q, l) (sp + 140#64, 4)) :

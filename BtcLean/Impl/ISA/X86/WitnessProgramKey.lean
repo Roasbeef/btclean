@@ -242,7 +242,8 @@ private theorem runKey (world : ProgramSetting p H lib S base start fs C)
       items cost result)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
     (two : rows.length = 2)
-    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + 3) u.mem C.building [])
+    (h : FrameState H S base start programShape C.sp C.rest mine
+      (k + cost + stackUnits rows) u.mem C.building [])
     (script : HeapScript u.mem (C.sp + 112#64) (C.sp + 112#64) 0 [])
     (site : ProgramSite C fs (programEntry + 1080) u) (status : u.regs 13 = C.err)
     (items_ : u.regs 14 = src)
@@ -280,7 +281,7 @@ private theorem runKey (world : ProgramSetting p H lib S base start fs C)
     script.after keep (.single away.reads) (.single (away.mono_right (.head fit)).reads)
   refine .code path (runWitness (back := programEntry + 1315) world (fun _ => runs) input same
     (by omega) (by decide) script1
-    (by rw [two]; exact h1) pcT tlsT (path.direction.trans df) topT (r7.trans items_)
+    h1 pcT tlsT (path.direction.trans df) topT (r7.trans items_)
     (by rw [two]; exact r6) r2 r1 r8 r9 (by simpa only [Cells, List.forall_mem_cons] using pushed)
     fun v site value code script h => ?_)
   have kept' := calleeSaved_all.mp site.kept
@@ -301,7 +302,7 @@ theorem programKeyHash (world : ProgramSetting p H lib S base u.mem fs C)
     (runs : items.length = 2 → EvalRuns p H lib S base fs C.flags C.checker 1
       (payToWitnessKeyHashScript C.hash) items cost result)
     (input : WitnessInput p H S base vec src rows) (same : stackItems rows = items)
-    (entry : ProgramEntry p H S base fs C vec mine (k + cost + 3) u)
+    (entry : ProgramEntry p H S base fs C vec mine (k + cost + stackUnits rows) u)
     (next : ∀ v, ProgramDone p H S base u.mem fs C mine k (spendValue (keyRule items result))
       (spendStatus (keyRule items result)) v → Served p lib post v) :
     Served p lib post u := by
@@ -329,6 +330,7 @@ theorem programKeyHash (world : ProgramSetting p H lib S base u.mem fs C)
   · rw [ite_eq_right two] at rest
     rw [keyRule, ite_eq_right (by omega)] at next
     exact programFail world rest (path.direction.trans df) top frame (by decide)
-      (h.fewer (j := cost + 3) |>.forget fun v mem => List.mem_cons_of_mem _ mem) next
+      (FrameState.fewer (j := cost + stackUnits rows) (by rwa [← Nat.add_assoc]) |>.forget
+        fun v mem => List.mem_cons_of_mem _ mem) next
 
 end BtcLean.Impl.ISA.X86.Witness

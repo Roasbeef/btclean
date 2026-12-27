@@ -75,8 +75,8 @@ private theorem ifDupReload {p : Permissions} {E : EvalCall} {ptr : Word} {len :
     by simp [Regs, put_apply]⟩
 
 /-- OP_IFDUP. -/
-theorem ifDupRuns : StackRuns 3 0x73 := by
-  refine StackRuns.shuffle .ifDup 1 (pc := 2708) ifDupFew (by decide) (by decide +kernel)
+theorem ifDupRuns : StackGrows 3 0x73 := by
+  refine StackGrows.shuffle .ifDup 1 (pc := 2708) ifDupFew (by decide) (by decide +kernel)
     (fun _ _ _ _ => rfl) (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -84,6 +84,8 @@ theorem ifDupRuns : StackRuns 3 0x73 := by
     h site size few done
   match mid, size with
   | [row], _ => ?_
+  replace h := h.less (k := k + (2 + share (front ++ [row]).length) + 1)
+    (by unfold wide; omega)
   have short := h.short row (by simp)
   have result := done (if castToBool row.bytes then row.bytes :: stackItems (front ++ [row])
     else stackItems (front ++ [row])) (by
@@ -116,7 +118,7 @@ theorem ifDupRuns : StackRuns 3 0x73 := by
   by_cases yes : castToBool row.bytes
   · simp only [yes, ↓reduceIte] at test
     obtain ⟨pc, link, dst, src⟩ := test
-    refine h.pushCall helpers fixed List.mem_cons_self short (by simp; omega)
+    refine (h.ready (by simp)).pushCall helpers fixed List.mem_cons_self short (by simp; omega)
       ⟨pc, rfl, link, hold.all.1, fun _ _ => rfl⟩ (by decide) dst src
       fun z out' cap' a siteZ h2 => ?_
     have vec2 := h2.vecs _ List.mem_cons_self
@@ -126,6 +128,6 @@ theorem ifDupRuns : StackRuns 3 0x73 := by
     refine .code pathX (freed x 0 _ _ _ siteX (memX.symm ▸ h2) ?_)
     simp [stackItems, yes]
   · simp only [yes, Bool.false_eq_true, ↓reduceIte] at test
-    exact freed w 2 _ _ _ ⟨⟨test.1, hold⟩, test.2⟩ h (by simp [yes])
+    exact freed w _ _ _ _ ⟨⟨test.1, hold⟩, test.2⟩ h (by simp [yes])
 
 end BtcLean.Impl.ISA.RV64.CoreEval

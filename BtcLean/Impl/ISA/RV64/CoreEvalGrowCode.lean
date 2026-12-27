@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.StackGrowth
 import BtcLean.Impl.ISA.RV64.CoreCalling
 import BtcLean.Impl.ISA.RV64.CoreEvalLoopCode
 import BtcLean.Impl.ISA.RV64.CoreGuard
@@ -24,6 +25,7 @@ import BtcLean.Impl.ISA.X86.Slots
 namespace BtcLean.Impl.ISA.RV64.CoreEval
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put_apply DisjointRead)
+open BtcLean.Impl.ISA.Core (grown)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)
@@ -38,9 +40,6 @@ variable {p : Permissions} {m : Memory} {r g : Nat → Word}
 
 /-- The linked entry of the growing insertion. -/
 abbrev growEntry : Word := coreRV64StackCopyBase
-
-/-- The number of elements that the new block can hold. -/
-def grown (n : Nat) : Nat := max 1 (2 * n)
 
 /-- The registers that hold local variables of the function. -/
 def growLive (sp vec out cell : Word) (n : Nat) (g : Nat → Word) : List (Nat × Word) :=
@@ -69,6 +68,26 @@ theorem tripled (k : Nat) :
   simp only [BitVec.toNat_shiftLeft, BitVec.toNat_add, word, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
   omega
 
+/-- The code divides the size of `k` headers by eight and by three. -/
+theorem headerNumber {k : Nat} (small : k < 2 ^ 32) :
+    ((word (24 * k) >>> 3 * spanThird) <<< 3) >>> 3 = word k := by
+  have e : word (24 * k) >>> 3 = word k * 3#64 := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_ushiftRight, BitVec.toNat_mul, word, BitVec.toNat_ofNat,
+      Nat.shiftRight_eq_div_pow]
+    rw [Nat.mod_eq_of_lt (by omega : k < 2 ^ 64), Nat.mod_eq_of_lt (by omega : 24 * k < 2 ^ 64)]
+    omega
+  have t : (3#64 * spanThird) * 8#64 = 8#64 := by decide
+  have s : (word k * 3#64 * spanThird) <<< 3 = word k * 8#64 := by
+    rw [BitVec.shiftLeft_eq_mul_twoPow, BitVec.mul_assoc, BitVec.mul_assoc, ← BitVec.mul_assoc 3#64]
+    exact congrArg _ t
+  rw [e, s]
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_ushiftRight, BitVec.toNat_mul, word, BitVec.toNat_ofNat,
+    Nat.shiftRight_eq_div_pow]
+  rw [Nat.mod_eq_of_lt (by omega : k < 2 ^ 64)]
+  omega
+
 /-- The prologue counts the elements and requests the new block. -/
 theorem growEnter (linked : Linked p m) (room : Room p 4096 112 0 sp)
     (top : r 2 = sp + 112#64) (kept : ∀ j ∈ saved, r j = g j) (link : r 1 = back)
@@ -77,7 +96,7 @@ theorem growEnter (linked : Linked p m) (room : Room p 4096 112 0 sp)
     (access : Span p.readable vec 24) (even : vec.toNat % 8 = 0)
     (gap : DisjointRead (sp - BitVec.ofNat 64 4096) (4096 + 112) vec 16)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * n))
-    (small : n ≤ 1152)
+    (small : n ≤ 4000256)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
     (ratioGap : DisjointRead (sp - BitVec.ofNat 64 4096) (4096 + 112) thirdAt 8)
     (limit : readLE m mostAt 8 = most) (limitRead : DataAccess p.readable mostAt 8)
@@ -102,7 +121,7 @@ theorem growEnter (linked : Linked p m) (room : Room p 4096 112 0 sp)
   have at3 : coreRV64StackCopyBase + 3119706#64 = mostAt := by decide
   rw [saved_all] at kept
   rv_steps 14 linked ex room [top, dst, pos, src, link, first, last, at1, at2, at3, ratio, limit,
-    elements out (show n ≤ 100000 by omega), seen.slot, seen.value,
+    elements out (show n ≤ 10000000 by omega), seen.slot, seen.value,
     StackReads.foreign seen.slotGap, StackReads.foreign seen.gap, StackReads.foreign ratioGap,
     StackReads.foreign limitGap, StackReads.foreign g8, StackReads.foreign g0]
   have huge : (word n == most) = false := by
@@ -112,7 +131,7 @@ theorem growEnter (linked : Linked p m) (room : Room p 4096 112 0 sp)
     simp
     omega
   have old := X86.Counts.value (n := n) (by omega)
-  have limits : ∀ k ≤ 2304, 0 < k → (word k).toNat ≤ most.toNat ∧ (word k == 0#64) = false := by
+  have limits : ∀ k ≤ 8000512, 0 < k → (word k).toNat ≤ most.toNat ∧ (word k == 0#64) = false := by
     intro k le pos
     have v := X86.Counts.value (n := k) (by omega)
     constructor

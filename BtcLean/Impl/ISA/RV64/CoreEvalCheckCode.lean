@@ -31,7 +31,7 @@ def checkSlots : List (Word × Nat) := [(0#64, 16), (202#64, 1)]
 theorem checkEnter (linked : Linked p m) (room : Room p 65776 1744 0 E.sp) (hold : EvalHold E r)
     (cells : Cells m E.sp E.cells) (r20 : r 20 = third) (r6 : r 6 = out)
     (r15 : r 15 = word (24 * (count + 2)))
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2046) :
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000000) :
     CheckedArrives p ⟨evalEntry + 7310, r, m⟩ fun t =>
       Changes (spots E.sp checkSlots) m t.mem ∧ EvalHold E t.regs ∧ t.regs 20 = third ∧
       t.pc = helperEntry ∧ t.regs 1 = evalEntry + 7352 ∧ t.regs 10 = head ∧

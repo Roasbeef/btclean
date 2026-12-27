@@ -55,7 +55,7 @@ private theorem middleBelow (linked : Linked p m) (top : r 4 = sp)
     (kept : ∀ j ∈ calleeSaved, r j = middle out vec place array i n j) (block : r 1 = a)
     (size : r 2 = word len) (write : UserSpan p.writable (place + 8#64) 8)
     (fill : UserSpan p.writable array (24 * i)) (read : UserSpan p.readable out (24 * i))
-    (apart : DisjointRead array (24 * i) out (24 * i)) (small : i ≤ 1152) :
+    (apart : DisjointRead array (24 * i) out (24 * i)) (small : i ≤ 4000256) :
     CheckedArrives p ⟨growEntry + 280, r, f, m, fs⟩ (fun t =>
       t.pc = growEntry + 349 ∧ t.regs 4 = sp ∧ t.fsBase = fs ∧
       (∀ j ∈ calleeSaved, t.regs j = middle out vec (array + word (24 * i)) array i n j) ∧
@@ -113,7 +113,7 @@ private theorem middleAbove (linked : Linked p m) (top : r 4 = sp) (le : i ≤ n
     (fill : UserSpan p.writable (array + word (24 * (i + 1))) (24 * (n - i)))
     (read : UserSpan p.readable (out + word (24 * i)) (24 * (n - i)))
     (apart : DisjointRead (array + word (24 * (i + 1))) (24 * (n - i)) (out + word (24 * i))
-      (24 * (n - i))) (small : n ≤ 1152) :
+      (24 * (n - i))) (small : n ≤ 4000256) :
     CheckedArrives p ⟨growEntry + 349, r, f, m, fs⟩ (fun t =>
       t.pc = growEntry + 413 ∧ t.regs 4 = sp ∧ t.fsBase = fs ∧
       (∀ j ∈ calleeSaved, t.regs j = middleFreed out vec array i n j) ∧
@@ -226,7 +226,7 @@ theorem middleMove (linked : Linked p m) (room : StackRoom p 4104 112 0 sp) (top
     (block : r 1 = a) (size : r 2 = word len) (le : i ≤ n)
     (write : UserSpan p.writable (array + word (24 * i) + 8#64) 8)
     (fill : UserSpan p.writable array (24 * (n + 1))) (read : UserSpan p.readable out (24 * n))
-    (apart : DisjointRead array (24 * (n + 1)) out (24 * n)) (small : n ≤ 1152)
+    (apart : DisjointRead array (24 * (n + 1)) out (24 * n)) (small : n ≤ 4000256)
     (null : n = 0 ↔ out = 0) (access : UserSpan p.readable (vec + 16#64) 8)
     (gap : DisjointRead array (24 * (n + 1)) (vec + 16#64) 8)
     (stop : readLE m (vec + 16#64) 8 = out + word (24 * n)) :

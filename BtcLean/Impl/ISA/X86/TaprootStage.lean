@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.TaprootReady
 import BtcLean.Impl.ISA.TaprootSeat
+import BtcLean.Impl.ISA.X86.TaprootReady
 
 /-!
   # The btcd BIP341 signature hash between two calls on x86-64

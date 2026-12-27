@@ -37,9 +37,9 @@ theorem runTapscript (world : ProgramSetting p H lib S base start fs C) (tap : T
     (policy : C.flags &&& 524288#64 = 0)
     (runs : EvalFrom p H lib S base u.mem fs (C.execute u.regs back data code 3) items cost result)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
-    (small : code.length ≤ 10000) (user : back.toNat < 2 ^ 47)
+    (small : code.length ≤ 4000000) (user : back.toNat < 2 ^ 47)
     (script : HeapScript u.mem (C.sp + 112#64) data cap code)
-    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + rows.length + 1)
+    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + stackUnits rows)
       u.mem C.cells (scriptBlocks data cap))
     (pc : u.pc = executeEntry) (tls : u.fsBase = fs) (df : u.directionFlag = false)
     (top : u.regs 4 = C.sp + 18446744073709551592#64) (itemsArg : u.regs 7 = src)
@@ -59,7 +59,7 @@ theorem runTapscript (world : ProgramSetting p H lib S base start fs C) (tap : T
   have gap : Apart (C.sp + 528#64, 121) (C.err, 4) :=
     (world.fixed.apart _ errIn).mono
       (programShape.slots (os := [(528#64, 121)]) (by decide) _ (by simp [spots]))
-  exact callAround (version := 3) world (small.trans (by decide)) user script h pc tls df top
+  exact callAround (version := 3) world small user script h pc tls df top
     itemsArg countArg scriptArg flagsArg versionArg (by decide) checkerArg pushed
     (fun world' entry next => tapScript world' tap rfl policy gap runs input same entry next) next
 

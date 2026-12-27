@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Heap
+import BtcLean.Impl.ISA.HeapUnits
 
 /-!
   # The answer to a request for heap storage
@@ -33,7 +34,7 @@ structure Heap.Grant {ok : Word → Prop} (H : Heap ok) (rs : List (Word × Nat)
   live : H.block heap a n
   /-- The other blocks stay live. -/
   blocks : ∀ b k, H.block m b k → H.block heap b k
-  /-- The request uses up one of the remaining requests. -/
-  room : ∀ k, H.room m (k + 1) → H.room heap k
+  /-- The request uses up a part of the counted room, by its size. -/
+  room : ∀ k, H.room m (k + units n) → H.room heap k
 
 end BtcLean.Impl.ISA

@@ -25,7 +25,7 @@ structure RowNow (can : Word → Prop) (m : Memory) (a : Word) (row : StackRow) 
   /-- The end of the bytes. -/
   last : readLE m (a + 8#64) 8 = row.ptr + word row.bytes.length
   /-- There are not too many. -/
-  small : row.bytes.length ≤ 32768
+  small : row.bytes.length ≤ 4000000
   /-- The bytes can be read. -/
   source : UserSpan can row.ptr row.bytes.length
   /-- They are the contents of the item. -/

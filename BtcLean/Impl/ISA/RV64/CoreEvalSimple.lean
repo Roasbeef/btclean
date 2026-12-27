@@ -30,12 +30,12 @@ variable {op : UInt8} {cost cost' : Nat}
 /-- All opcodes of the single-key templates. -/
 theorem simpleRuns (simple : SimpleOpcode op) : EcdsaRuns 23 op := by
   rcases simple with push | named
-  · refine OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode ?_ (pushRuns push) ?_)
+  · refine OpcodeRuns.ecdsa (OpcodeRuns.more (StackGrows.opcode ?_ (pushRuns push) ?_)
       (by decide)) <;>
       (rw [Script.Interpreter.Opcode.ofByte_of_le push]; exact id)
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at named
     rcases named with rfl | rfl | rfl | rfl | rfl
-    · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id dupRuns) (by decide))
+    · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackGrows.opcode id dupRuns) (by decide))
     · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id hashRuns) (by decide))
     · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id equalRuns) (by decide))
     · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id equalVerifyRuns) (by decide))
@@ -60,8 +60,9 @@ these opcodes. -/
 theorem evalSimple (services : Services p H lib S base encode pair)
     (fixed : EvalCaller p H lib S base u.mem cell E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
-    (entry : EvalEntry p H S base E exec out cap rows mine (k + 24 * tokens) u)
-    (simple : SimpleScript tokens E.code) (few : rows.length ≤ 1100)
+    (entry : EvalEntry p H S base E exec out cap rows mine
+      (k + (24 * tokens + wide rows.length)) u)
+    (simple : SimpleScript tokens E.code) (few : rows.length ≤ 4000000)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem E mine k
       (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=

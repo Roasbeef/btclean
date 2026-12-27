@@ -52,7 +52,7 @@ theorem Checking.counted (fixed : EvalFixed p H lib S base start cell E)
     refine enterPiece .count 0 linked (by decide) fun code ex => ?_
     simp only [Piece.image] at code ex
     rv_steps 1 code ex room' [r2, r9, r20, first, ended, alt, altEnd,
-      X86.Counts.span, elements out (show rows.length ≤ 100000 by omega)]
+      X86.Counts.span, elements out (show rows.length ≤ 10000000 by omega)]
     exact ⟨_, .refl, rfl, ⟨by dsimp only; decide, hold.keep (by simp [evalKept, put_apply])⟩, rfl,
       rfl, r20, rfl⟩
   obtain ⟨t, path, rfl, siteT, r25, r26, r20', r12⟩ := run

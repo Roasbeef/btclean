@@ -110,11 +110,12 @@ theorem Between.topOwned (h : Between H S base start E mine k m s L)
 /-- The growing insertion adds the top element of the main stack to the
 alternative stack. -/
 theorem Between.altGrow (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
-    (h : Between H S base start E mine (k + 2) u.mem s L) (rows : L.rows = front ++ [row])
+    (h : Between H S base start E mine (k + 1 + units (24 * grown L.altRows.length)) u.mem s L)
+    (rows : L.rows = front ++ [row])
     (call : Calling E.sp fs g m growEntry back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (dst : u.regs 7 = E.sp + 320#64)
     (pos : u.regs 6 = nextPlace L.altOut L.altRows) (src : u.regs 2 = nextPlace L.out front)
-    (full : L.altRows.length = L.altCap) (few : L.altRows.length ≤ 1152)
+    (full : L.altRows.length = L.altCap) (few : L.altRows.length ≤ 4000256)
     (next : ∀ v array a, CallSite E.sp fs g back v →
       Between H S base start E mine k v.mem { s with altStack := row.bytes :: s.altStack }
         { L with altOut := array, altCap := grown L.altRows.length,

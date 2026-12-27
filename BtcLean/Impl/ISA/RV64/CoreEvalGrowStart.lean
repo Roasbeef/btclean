@@ -60,7 +60,8 @@ theorem growStart (ses : Session p H lib S base cell) (linked : Linked p base)
     (ratio : StaticWord p H S base thirdAt 8 third) (limit : StaticWord p H S base mostAt 8 most)
     (frame : StackFrame S 4096 112 sp)
     (h : GrowCall p H S cell sp g m back vec out cap rows item ptr c bytes u)
-    (work : HeapWork H S base u.mem (stackBlocks out cap rows ++ mine) (k + 2))
+    (work : HeapWork H S base u.mem (stackBlocks out cap rows ++ mine)
+      (k + 1 + units (24 * grown rows.length)))
     (next : ∀ v, v.pc = growEntry + 446 → GrowHold sp vec out cell rows.length g v.regs →
       v.regs 23 = word (24 * rows.length) → v.regs 24 = item →
       v.regs 10 ≠ 0 → (v.regs 10).toNat % 8 = 0 →
@@ -70,8 +71,8 @@ theorem growStart (ses : Session p H lib S base cell) (linked : Linked p base)
       Slots v.mem sp (growSaved g (readLE base cell 8) back) → Served p lib post v) :
     Served p lib post u := by
   have room := frame.room ses
-  have count : rows.length ≤ 1152 := h.full.trans_le h.small
-  have some : 0 < grown rows.length ∧ grown rows.length ≤ 2304 := by unfold grown; omega
+  have count : rows.length ≤ 4000256 := h.full.trans_le h.small
+  have some : 0 < grown rows.length ∧ grown rows.length ≤ 8000512 := by unfold grown; omega
   have code := linked.work ses work
   have read : Span p.readable vec 24 := span_part ses.read h.inside ⟨_, ses.last⟩
   have away {a : Word} {v : Word} (word : StaticWord p H S base a 8 v) :
@@ -94,9 +95,9 @@ theorem growStart (ses : Session p H lib S base cell) (linked : Linked p base)
   have entry : (⟨growEntry + 0, u.regs, u.mem⟩ : State) = u := by
     rw [show growEntry + 0 = u.pc from (BitVec.add_zero _).trans h.call.pc.symm]
   rw [entry] at path
-  refine .code path (createGranted ses frame (by decide)
+  refine .code path (createGrantedLarge ses frame (by decide)
     ⟨pc, rfl, link, hold.all.1, fun _ _ => rfl⟩ (by decide) work1 trail1 growRange_low arg
-    (by omega) (by unfold heapLimit; omega) fun v site effect work2 trail2 => ?_)
+    (by omega) (by unfold largeLimit; omega) fun v site effect work2 trail2 => ?_)
   have own := grow_slots frame work1 8#64 104 (by decide) (callRange_far _ _ (by decide))
   exact next v site.pc (hold.returned site) ((site.kept 23 (by simp [saved])).trans r23)
     ((site.kept 24 (by simp [saved])).trans r24) effect.nonzero

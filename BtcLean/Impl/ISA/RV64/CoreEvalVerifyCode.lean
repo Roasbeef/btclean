@@ -154,7 +154,7 @@ theorem verifyTest (linked : Linked p m)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (few : count ≤ 2303)
+    (at_ : head = out + word (24 * count)) (few : count ≤ 8000511)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (begin_ : readLE m head 8 = data)
     (end_ : readLE m (head + 8#64) 8 = data + word bytes.length) (small : bytes.length ≤ 520)
@@ -225,7 +225,7 @@ theorem verifyDrop (linked : Linked p m)
 
 /-- The elements that are left are counted. -/
 theorem verifyCounted (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
-    (from_ : r 16 = out) (ended : r 15 = out + word (24 * count)) (small : count ≤ 2304)
+    (from_ : r 16 = out) (ended : r 15 = out + word (24 * count)) (small : count ≤ 8000512)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 4410, r, m⟩ (Counted r altHi altLo count m) := by
@@ -234,14 +234,14 @@ theorem verifyCounted (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top
   rv_steps 1 code ex room [from_, ended]
   refine enterSlice restSlice restCode 0 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, alt, altEnd, at_, ratio,
-    elements out (show count ≤ 100000 by omega)]
+    elements out (show count ≤ 10000000 by omega)]
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl, rfl⟩
 
 /-- After a release both ends of the stack are read again. -/
 theorem verifyRemoved (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 8000512)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 4404, r, m⟩ (Counted r altHi altLo count m) := by
@@ -252,7 +252,7 @@ theorem verifyRemoved (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top
   rv_steps 1 code ex room [vecAt, first, last]
   refine enterSlice restSlice restCode 0 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, alt, altEnd, at_, ratio,
-    elements out (show count ≤ 100000 by omega)]
+    elements out (show count ≤ 10000000 by omega)]
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.CoreEval

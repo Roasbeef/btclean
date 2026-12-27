@@ -234,6 +234,25 @@ private theorem FrameFixed.scratch (fixed : FrameFixed p H lib S base fs A sp re
   ⟨A.range sp, List.mem_cons_self, A.slots fixed.calls _ (by simp [spots, callSlots,
     callRange])⟩
 
+/-- A new block from operator new. A large request uses up several units of
+the room. -/
+theorem FrameState.createLarge
+    (h : FrameState H S base start A sp rest mine (k + units n) u.mem vals blocks)
+    (fixed : FrameFixed p H lib S base fs A sp rest) (above : Clearance A vals)
+    (call : Calling sp fs g m (HeapService.new).base back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (count : u.regs 7 = word n) (pos : 0 < n) (limit : n ≤ largeLimit)
+    (next : ∀ v, CallSite sp fs g back v → v.regs 0 ≠ 0 →
+      H.Keeps (spots sp callSlots) u.mem v.mem →
+      FrameState H S base start A sp rest mine k v.mem vals ((v.regs 0, n) :: blocks) →
+      Served p lib post v) : Served p lib post u := by
+  obtain ⟨names, trail, listed⟩ := h.trail
+  refine createBlockLarge fixed.ses fixed.frame (fixed.usable.low _ (List.mem_singleton_self _))
+    fixed.usable.small call df user h.work trail fixed.scratch count pos limit
+    fun v site some keep work trail' => ?_
+  exact next v site some keep ⟨h.kept (rs := []) (os := callSlots) fixed keep (by simp) above.gap
+    above.fits, work, _, trail', List.forall_mem_cons.mpr ⟨List.mem_cons_self, fun b mem =>
+      List.mem_cons_of_mem _ (listed b mem)⟩⟩
+
 /-- A new block from operator new. -/
 theorem FrameState.create (h : FrameState H S base start A sp rest mine (k + 1) u.mem vals blocks)
     (fixed : FrameFixed p H lib S base fs A sp rest) (above : Clearance A vals)
@@ -242,14 +261,9 @@ theorem FrameState.create (h : FrameState H S base start A sp rest mine (k + 1) 
     (next : ∀ v, CallSite sp fs g back v → v.regs 0 ≠ 0 →
       H.Keeps (spots sp callSlots) u.mem v.mem →
       FrameState H S base start A sp rest mine k v.mem vals ((v.regs 0, n) :: blocks) →
-      Served p lib post v) : Served p lib post u := by
-  obtain ⟨names, trail, listed⟩ := h.trail
-  refine createBlock fixed.ses fixed.frame (fixed.usable.low _ (List.mem_singleton_self _))
-    fixed.usable.small call df user h.work trail fixed.scratch count pos limit
-    fun v site some keep work trail' => ?_
-  exact next v site some keep ⟨h.kept (rs := []) (os := callSlots) fixed keep (by simp) above.gap
-    above.fits, work, _, trail', List.forall_mem_cons.mpr ⟨List.mem_cons_self, fun b mem =>
-      List.mem_cons_of_mem _ (listed b mem)⟩⟩
+      Served p lib post v) : Served p lib post u :=
+  FrameState.createLarge (by rw [units_one limit]; exact h) fixed above call df user count pos
+    (limit.trans (by decide)) next
 
 /-- A block goes back with operator delete. -/
 theorem FrameState.destroy

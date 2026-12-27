@@ -104,7 +104,7 @@ private theorem sigAddOperands {table tx cache : Word} {pair : Nat → Nat → V
     (weight : 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (h : Stage H S base start E mine k u.mem n old room last out cap
       (front ++ [sig] ++ [num] ++ [key]) [])
-    (site : EvalSite E (evalEntry + 2572) u) (few : front.length ≤ 1097)
+    (site : EvalSite E (evalEntry + 2572) u) (few : front.length ≤ 3999997)
     (number : Script.ScriptNum.read false 4 num.bytes = some v₀)
     (next : ∀ v returned, v.pc = evalEntry + 5724 → EvalHold E v.regs → v.regs 20 = third →
       v.regs 10 = (if returned then 1 else 0) →
@@ -194,12 +194,12 @@ push of the sum, or the failure. -/
 private theorem sigAddAfter {returned : Bool} {v₀ : Int} {code : Nat} {v : State}
     {post : State → Prop}
     (numeric : Numeric p H S base) (fixed : EvalFixed p H lib S base start cell E)
-    (h : Stage H S base start E mine (k + 5) v.mem n old room last out cap
-      (front ++ [sig] ++ [num] ++ [key]) [])
+    (h : Stage H S base start E mine (k + (5 + wide (front ++ [sig] ++ [num] ++ [key]).length))
+      v.mem n old room last out cap (front ++ [sig] ++ [num] ++ [key]) [])
     (pcV : v.pc = evalEntry + 5724) (hold : EvalHold E v.regs) (r20 : v.regs 20 = third)
     (answer : v.regs 10 = if returned then 1 else 0)
     (numAt : readLE v.mem (E.sp + 288#64) 8 = BitVec.ofInt 64 v₀) (small : v₀.natAbs < 2 ^ 31)
-    (few : front.length ≤ 1097)
+    (few : front.length ≤ 3999997)
     (good : returned = true → ∃ bit : Bool,
       readLE v.mem (E.sp + 203#64) 1 = (if bit then 1#64 else 0#64) ∧
       Checking p H lib post S base start E mine k n
@@ -220,7 +220,7 @@ private theorem sigAddAfter {returned : Bool} {v₀ : Int} {code : Nat} {v : Sta
     simp only [Bool.false_eq_true, ↓reduceIte] at rest
     have same : tr.mem = v.mem := rest.2.2.2.2.2
     exact failing tr v.regs n old room last out cap _ hold (same.symm ▸ rest) (same.symm ▸ status)
-      (same.symm ▸ h.fewer (j := 5))
+      (same.symm ▸ h.fewer)
   obtain ⟨bit, bitAt, checking⟩ := good rfl
   simp only [↓reduceIte] at rest
   obtain ⟨pcT, linkT, x10, holdT, r20T, same⟩ := rest
@@ -261,8 +261,9 @@ private theorem sigAddAfter {returned : Bool} {v₀ : Int} {code : Nat} {v : Sta
   obtain ⟨y, path, g, call, to_, from_, push⟩ := sigAddSerialize
     (fixed.linked.work fixed.ses stage3.work) room' hold3 (regs3 (20, third) (by simp))
     ((quiet 203#64 1 (by decide)).trans bitAt) ((quiet 288#64 8 (by decide)).trans numAt)
-  refine .code path ((call.mem.symm ▸ stage3).pushNumber numeric fixed (by decide) (by decide)
-    (by decide) call (by decide) to_ (from_.trans (sum_word bit v₀)) ?_ (by omega) push
+  refine .code path ((call.mem.symm ▸ stage3.readyNumber (by simp; omega)).pushNumber numeric fixed
+    (by decide) (by decide) (by decide) call (by decide) to_ (from_.trans (sum_word bit v₀)) ?_
+    (by omega) push
     fun w out' cap' row pcW fin sameRow _ stageW => ?_)
   · cases bit <;> simp <;> omega
   · refine Checking.counted fixed stageW ⟨pcW, fin.1⟩ fin.2 ?_

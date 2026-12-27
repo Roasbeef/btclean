@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.X86.InterpreterInsertCode
 namespace BtcLean.Impl.ISA.X86.Interpreter
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
+open BtcLean.Impl.ISA.Core (grown)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
@@ -54,7 +55,7 @@ theorem appendEnter (helpers : StackHelpers p m) (room : StackRoom p 4104 112 0 
     (dst : r 7 = vec) (src : r 6 = item) (access : UserSpan p.readable vec 24)
     (gap : DisjointRead (sp - BitVec.ofNat 64 4104) 4216 vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * n))
-    (stop : readLE m (vec + 16#64) 8 = out + word (24 * n)) (small : n ≤ 1152) :
+    (stop : readLE m (vec + 16#64) 8 = out + word (24 * n)) (small : n ≤ 4000256) :
     CheckedArrives p ⟨coreAMD64StackPushBase, r, f, m, fs⟩ (fun t => ∃ heap,
       Calling sp fs (append out vec item (word (24 * n)) (g 15) n) heap (HeapService.new).base
         (coreAMD64StackPushBase + 563) t ∧ t.regs 7 = word (24 * grown n) ∧
@@ -92,7 +93,7 @@ theorem appendEnter (helpers : StackHelpers p m) (room : StackRoom p 4104 112 0 
       simp [this, none]
   have old := Counts.value (n := n) (by omega)
   have one : BitVec.zeroExtend 64 (BitVec.truncate 32 1#64) = 1#64 := by decide
-  have fits : ∀ k ≤ 2304, 0 < k → (decide ((word k).toNat < (384307168202282325#64).toNat) ||
+  have fits : ∀ k ≤ 8000512, 0 < k → (decide ((word k).toNat < (384307168202282325#64).toNat) ||
       word k == 384307168202282325#64) = true ∧ (word k == 0#64) = false := by
     intro k le pos
     have v := Counts.value (n := k) (by omega)

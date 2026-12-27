@@ -26,8 +26,9 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The push handler from its first instruction to the size check. -/
 theorem Stage.pushed (fixed : EvalFixed p H lib S base start cell E)
-    (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows [])
-    (few : rows.length ≤ 1100) (site : EvalSite E (evalEntry + 1164) u)
+    (h : Stage H S base start E mine (k + 1 + growth rows.length cap) u.mem n old room last out cap
+      rows [])
+    (few : rows.length ≤ 4000000) (site : EvalSite E (evalEntry + 1164) u)
     (short : last.length ≤ 520) (run : E.closed = 18446744073709551615#64)
     (next : Checking p H lib post S base start E mine k n (last :: stackItems rows)) :
     Served p lib post u := by
@@ -42,7 +43,7 @@ theorem Stage.pushed (fixed : EvalFixed p H lib S base start cell E)
     (by simpa using check.2.2.2.2) stackItems_snoc stage
 
 /-- A push of data. -/
-theorem pushRuns (push : op.toNat ≤ 0x4e) : StackRuns 2 op := by
+theorem pushRuns (push : op.toNat ≤ 0x4e) : StackGrows 2 op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ _ done
   rw [Script.Interpreter.Opcode.ofByte_of_le push] at done
@@ -51,6 +52,8 @@ theorem pushRuns (push : op.toNat ≤ 0x4e) : StackRuns 2 op := by
   have place : target op = evalEntry + 1164 := by
     rw [target, handlerPlace_push push]
     rfl
-  exact at_.stage.pushed around.fixed at_.few (place ▸ at_.site) at_.short at_.run done
+  exact Stage.pushed around.fixed
+    (at_.stage.less (by have := growth_wide rows.length cap; omega)) at_.few (place ▸ at_.site)
+    at_.short at_.run done
 
 end BtcLean.Impl.ISA.RV64.CoreEval

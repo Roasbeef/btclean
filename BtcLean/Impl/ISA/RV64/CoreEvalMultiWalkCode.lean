@@ -78,7 +78,7 @@ theorem walkHead (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
     (sigAt : readLE m (E.sp + 136#64) 8 = word a)
     (flagsAt : readLE m (E.sp + 56#64) 8 = E.flags)
     (pos : 0 < a) (le : a ≤ count) (few : a < 64) (pos' : 0 < b) (le' : b ≤ count)
-    (small : count ≤ 2304) :
+    (small : count ≤ 8000512) :
     CheckedArrives p ⟨evalEntry + 10738, r, m⟩ (fun t => Regs (walkLive E b) t.regs ∧
       t.regs 26 = out + word (24 * (count - a)) ∧ t.regs 8 = E.flags ∧ t.pc = sigRule ∧
       t.regs 1 = evalEntry + 10834 ∧ t.regs 10 = out + word (24 * (count - a)) ∧
@@ -90,7 +90,7 @@ theorem walkHead (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
   obtain ⟨r2, r3, r4, r9, r18, r19, r20, r21, r22, r23, r24, r25, r27⟩ := walkLive_all hold
   rw [show evalEntry + 10738 = Part.body.base + 350 by decide]
   rv_steps 4 linked ex room [r2, r14, r15, r19, r20, r25, sigAt, flagsAt,
-    quotient (show count ≤ 100000 by omega), negative few, fromEnd le, fromEnd' le',
+    quotient (show count ≤ 10000000 by omega), negative few, fromEnd le, fromEnd' le',
     inRange pos le (by omega), inRange' pos' le' (by omega), headerOffset]
   refine ⟨_, .refl, ?_, ?_, by simp [put_apply], by dsimp only [sigRule]; decide,
     show Part.body.base + 446#64 = _ by decide, ?_, by simp [put_apply], by simp [put_apply], ?_⟩

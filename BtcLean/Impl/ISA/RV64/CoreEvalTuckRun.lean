@@ -69,8 +69,9 @@ private theorem tuckGrown (linked : Linked p m) (hold : EvalHold E r)
 /-- The insertion with room and without. -/
 theorem tuckInsert (helpers : StackHelpers p base)
     (fixed : EvalFixed p H lib S base start cell E)
-    (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap (front ++ [x, y])
-      [⟨720#64, t, bytes⟩] []) (short : bytes.length ≤ 520) (few : front.length + 2 ≤ 1152)
+    (h : Loaded H S base start E mine (k + 1 + growth (front ++ [x, y]).length cap) u.mem n old room
+      last out cap (front ++ [x, y]) [⟨720#64, t, bytes⟩] [])
+    (short : bytes.length ≤ 520) (few : front.length + 2 ≤ 4000256)
     (site : TuckCopied E u)
     (next : TuckDone p H lib post S base start E mine k n old room last front x y t bytes) :
     Served p lib post u := by
@@ -92,6 +93,7 @@ theorem tuckInsert (helpers : StackHelpers p base)
   rw [last_, stop] at pc
   by_cases full : front.length + 2 = cap
   · rw [ite_eq_left (by rw [full])] at pc
+    rw [growth_full (len.trans full).ge] at h
     obtain ⟨pcU, r, m⟩ := u
     dsimp only at *
     subst pc
@@ -114,7 +116,7 @@ theorem tuckInsert (helpers : StackHelpers p base)
         at this
       exact fun eq => by simp [eq] at this
     rw [ite_eq_right differ] at pc
-    exact tuckRoom helpers fixed (h.fewer (k := k + 1) (j := 1)) short (by omega) hold pc rfl r8
+    exact tuckRoom helpers fixed (h.less (k := k + 1) (by omega)) short (by omega) hold pc rfl r8
       r26 (r25.trans top) next
 
 private theorem tuckFree : FreeEnter (fun E _ _ => Reach E 3864 [(20, third)]) 3884 3884 720#64
@@ -122,8 +124,8 @@ private theorem tuckFree : FreeEnter (fun E _ _ => Reach E 3864 [(20, third)]) 3
   free_read freeSlice freeCode 0 1 2
 
 /-- OP_TUCK. -/
-theorem tuckRuns : StackRuns 3 0x7d := by
-  refine StackRuns.shuffle .tuck 2 (pc := 3512) tuckFew (by decide)
+theorem tuckRuns : StackGrows 3 0x7d := by
+  refine StackGrows.shuffle .tuck 2 (pc := 3512) tuckFew (by decide)
     (by decide +kernel) (fun _ _ _ _ => rfl) (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -134,6 +136,8 @@ theorem tuckRuns : StackRuns 3 0x7d := by
   | [a, b], _ => ?_
   have result := done (stackItems (front ++ [b, a, b]))
     (by simp [stackItems, Script.Interpreter.shuffle])
+  replace h := h.less (k := k + (2 + share (front ++ [a, b]).length) + 1)
+    (by unfold wide; omega)
   have shortB := h.short b (by simp)
   have size_ : (front ++ [a, b]).length = front.length + 1 + 1 := by simp
   obtain ⟨v, path, same, site⟩ := tuckStart size_ (by omega) (h.body fixed) site
@@ -141,7 +145,7 @@ theorem tuckRuns : StackRuns 3 0x7d := by
   rw [← same] at h
   refine h.loaded.save (slot := 720#64) fixed (.row (row := b) (front.length + 1) (by simp)) shortB
     (by decide) (by simp) (tuckSave rfl size_ shortB site) fun v t site h _ => ?_
-  refine tuckInsert helpers fixed h shortB (by simp at few; omega) site
+  refine tuckInsert helpers fixed (h.ready (by simp)) shortB (by simp at few; omega) site
     fun v out cap x site h => ?_
   refine tuckFree.free FreeBack.here (by decide) (by simp [saved]) fixed h shortB site
     fun v site h => ?_

@@ -50,7 +50,7 @@ structure ExecuteSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   /-- The flag for minimal pushes is off. -/
   plain : C.flags &&& 64#64 = 0
   /-- The script. -/
-  input : ScriptInput p H start (executeShape.range C.sp :: C.rest) C.script C.data C.code 32768
+  input : ScriptInput p H start (executeShape.range C.sp :: C.rest) C.script C.data C.code 4000000
   /-- Before tapscript the call may change 40 bytes of the execution data. -/
   sized : C.version ≠ 3#64 → C.execSize = 40
 

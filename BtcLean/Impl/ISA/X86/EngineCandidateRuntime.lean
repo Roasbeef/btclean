@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.EngineCandidateImage
 import BtcLean.Impl.ISA.Spend.CandidateStorage
+import BtcLean.Impl.ISA.X86.EngineCandidateImage
 
 /-!
   # The scanner and constructor runtime on x86-64
@@ -55,7 +55,7 @@ theorem responses {data cap : Word} {sig : List UInt8} :
       rw [reply, ite_eq_right (by rw [pc]; decide), Malformed.reply,
         ite_eq_right (by rw [pc]; decide), ite_eq_left pc]
       exact ⟨_, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, keep⟩, made⟩
-    · intro pc _ _ _ _ _ ptr len storage value
+    · intro pc _ _ _ _ _ ptr len storage _ value
       obtain ⟨keep, boxed⟩ := convert readable storage value
       have low : (s.regs 4).toNat < 0x4000000 := by rw [stack]; decide
       rw [reply, ite_eq_left pc]

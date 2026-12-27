@@ -54,7 +54,7 @@ theorem read_operand {bytes : List UInt8}
     exact_mod_cast small
 
 /-- The unary arithmetic opcodes. -/
-theorem unaryRuns {op : UInt8} (is : op ∈ unaryBytes) : StackRuns 5 op := by
+theorem unaryRuns {op : UInt8} (is : op ∈ unaryBytes) : StackGrows 5 op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ numbers done
   have fixed := around.fixed
@@ -80,7 +80,7 @@ theorem unaryRuns {op : UInt8} (is : op ∈ unaryBytes) : StackRuns 5 op := by
       fixed.vecEven h.stack.first (h.stack.last.trans (by simp)) hold.all.2.2.2.2.2.1
       (h.cells (336#64, 8, E.altFirst) (by simp [EvalCall.cells]))
       (h.cells (344#64, 8, E.altLast) (by simp [EvalCall.cells])) fixed.errSome (err_write fixed)
-    exact .code path (Failing.next (j := 5) done fixed h hold failed (by decide))
+    exact .code path (Failing.next (j := _) done fixed h hold failed (by decide))
   have items : s.stack = row.bytes :: stackItems front := by rw [← at_.items, stackItems_snoc]
   rw [items] at done numbers
   obtain ⟨v, read, ok, small⟩ := read_operand (bytes := row.bytes)
@@ -117,16 +117,17 @@ theorem unaryRuns {op : UInt8} (is : op ∈ unaryBytes) : StackRuns 5 op := by
   subst pcW
   have finish : ∀ x : State, x.pc = evalEntry + 5288 → EvalHold E x.regs →
       readLE x.mem (E.sp + 240#64) 8 = BitVec.ofInt 64 (unaryValue op.toNat v) →
-      Stage H S base start E mine (k + 5) x.mem s.opCount old room data out cap front [] →
+      Stage H S base start E mine (k + (5 + wide (front ++ [row]).length)) x.mem s.opCount old room
+        data out cap front [] →
       Served p lib post x := by
     rintro ⟨pc, q, m3⟩ pcX hold value stage
     dsimp only at *
     subst pcX
     obtain ⟨y, path2, g, call, to_, from_, push⟩ := unaryStore
       (fixed.linked.work fixed.ses stage.work) room' hold value
-    exact .code path2 ((call.mem.symm ▸ stage).pushNumber around.services.numeric fixed
-      (by decide) (by decide) (by decide) call (by decide) to_ from_ (unaryValue_small _ small)
-      (by omega) push
+    exact .code path2 ((call.mem.symm ▸ stage.readyNumber (by simp; omega)).pushNumber
+      around.services.numeric fixed (by decide) (by decide) (by decide) call (by decide) to_ from_
+      (unaryValue_small _ small) (by omega) push
       fun w out' cap' row pc hold same _ stage => done.pushed fixed ⟨pc, hold⟩ same stage)
   refine stage.cutTop (vals := []) (back := evalEntry + 5288) fixed hold (by simp [Regs])
     (by decide) (by simp) ?_

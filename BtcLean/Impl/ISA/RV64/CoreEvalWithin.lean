@@ -43,7 +43,7 @@ private theorem withinRead {encode : Point → Vector UInt8 64} {pair : Nat → 
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine k u.mem n old room last out cap
       (front ++ [value] ++ [lower] ++ [upper]) [])
-    (site : EvalSite E (evalEntry + 2978) u) (few : front.length ≤ 1097)
+    (site : EvalSite E (evalEntry + 2978) u) (few : front.length ≤ 3999997)
     (readX : ScriptNum.read false 4 value.bytes = some x)
     (readL : ScriptNum.read false 4 lower.bytes = some low)
     (readH : ScriptNum.read false 4 upper.bytes = some high)
@@ -135,14 +135,15 @@ private theorem factor_kept {f g : Nat → Word} (kept : ∀ j ∈ withinKept, f
 private theorem withinAnswered (answers : Answers p H S base)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap front [])
-    (few : front.length ≤ 1100) (site : EvalSite E (evalEntry + 8478) u)
+    (few : front.length ≤ 4000000) (free : front.length < cap)
+    (site : EvalSite E (evalEntry + 8478) u)
     (regs : Regs (factorBit bit) u.regs) (r8 : u.regs 8 = nextPlace out front)
     (next : Checking p H lib post S base start E mine k n (encodeBool bit :: stackItems front)) :
     Served p lib post u := by
   obtain ⟨ptr, static⟩ := answers bit
   have source := h.answerItem fixed static (answer_even bit)
   have size := answer_length bit
-  refine h.append (os := []) (spill := []) fixed source
+  refine (h.spacious free).append (os := []) (spill := []) fixed source
     (by rw [size]; cases bit <;> decide) (few.trans (by decide)) ⟨by simp, by simp⟩
     (withinAppend size site.hold few ?_ site.pc (fixed.frame.room fixed.ses)
       (span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩) fixed.vecEven)
@@ -157,12 +158,16 @@ private theorem withinPushed (answers : Answers p H S base)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap
       (front ++ [value] ++ [lower] ++ [upper]) [])
-    (site : EvalSite E (evalEntry + 8362) u) (few : front.length ≤ 1097)
+    (site : EvalSite E (evalEntry + 8362) u) (few : front.length ≤ 3999997)
     (regs : Regs (factorBit bit) u.regs)
     (next : Checking p H lib post S base start E mine k n (encodeBool bit :: stackItems front)) :
     Served p lib post u := by
   have readVec := span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩
   have writeVec := span_part fixed.ses.write fixed.inside fixed.ses.gap
+  have free : front.length < cap := by
+    have := h.stack.fits
+    simp only [List.length_append, List.length_singleton] at this
+    omega
   -- the value is removed
   have third_ : ∀ v : State, v.pc = evalEntry + 8442 → EvalHold E v.regs →
       Regs (factorBit bit) v.regs → v.regs 13 = out →
@@ -177,7 +182,7 @@ private theorem withinPushed (answers : Answers p H S base)
       (withinPopValue (fixed.linked.work fixed.ses stage.work) hold.all.2.2.2.1 writeVec
         fixed.vecEven r13 (r15.trans (place_after _ _)) rfl fewer source
         (place_even h.even front) (stage.topVec fixed) header.first header.stop)
-      (fun t there hold regs _ stage => withinAnswered answers fixed stage (by omega)
+      (fun t there hold regs _ stage => withinAnswered answers fixed stage (by omega) free
         ⟨there.1, hold⟩ regs there.2 next) ?_
     rintro ⟨pc, q, m⟩ pcX hold regs _ stage
     dsimp only at *
@@ -186,8 +191,8 @@ private theorem withinPushed (answers : Answers p H S base)
       (fixed.linked.work fixed.ses stage.work) hold.all.2.2.2.1 readVec fixed.vecEven
       stage.stack.last
     have both := factor_kept kept hold regs
-    exact .code path (withinAnswered answers fixed (same ▸ stage) (by omega) ⟨pc, both.1⟩ both.2
-      r8 next)
+    exact .code path (withinAnswered answers fixed (same ▸ stage) (by omega) free ⟨pc, both.1⟩
+      both.2 r8 next)
   -- the lower bound is removed
   have second : ∀ v : State, v.pc = evalEntry + 8404 → EvalHold E v.regs →
       Regs (factorBit bit) v.regs → v.regs 13 = out →

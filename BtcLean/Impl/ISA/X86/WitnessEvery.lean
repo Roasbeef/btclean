@@ -12,8 +12,6 @@ import BtcLean.Impl.ISA.X86.WitnessVerdict
   * `runs_zero`: VerifyWitnessProgram has the verdict and the error of the
     reference for every version 0 program of any size and every witness,
     unless the reference stops at a number that is too long.
-  * For a program of 32 bytes the witness has at most 1101 items. Its script
-    may have any length.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Witness
@@ -32,15 +30,15 @@ open BtcLean.Secp256k1 (Point)
 def scriptLength (witness : List (List UInt8)) : Nat := (witness.getLast?.getD []).length
 
 /-- The storage requests that suffice for a version 0 program. Every opcode
-needs at most 402 of them. -/
+needs at most 402 of them, and more if the stack does not fit in one block. -/
 def requests (witness : List (List UInt8)) : Nat :=
-  403 * scriptLength witness + witness.length + 118
+  403 * scriptLength witness + wide witness.length + witnessUnits witness + 118
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {fs table tx cache src flagsWord checker vec : Word} {R : VerifyCall} {rows : List StackRow}
   {need larger version : Nat} {flags : Script.Flags} {ctx : SpendContext}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {program : List UInt8}
-  {wrapped : Bool} {verdict : Except SpendError Unit}
+  {wrapped : Bool} {verdict : Except SpendError Unit} {zero : Prop}
 
 /-- A larger bound on the storage requests is also a bound. -/
 theorem runs_more
@@ -58,17 +56,16 @@ theorem runs_more
 version 0 program. -/
 theorem runs_zero (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
-    (spend : WitnessSpend p H S base R table tx cache src rows ctx)
-    (few : program.length = 32 → R.items.length ≤ 1101)
+    (spend : WitnessSpend p H S base R table tx cache src rows ctx zero) (runs : zero)
     (numbers : verifyWitnessProgram flags ctx R.items 0 program wrapped =
       .error (.script .invalidNumber) → Throws p H lib S base) :
     ProgramRuns p H lib S base fs 0 wrapped program R.flags R.checker R.witness (requests R.items)
       (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
   by_cases key : program.length = 20
-  · exact runs_more (runs_keyHash services main spend key) (by unfold requests; omega)
+  · exact runs_more (runs_keyHash services main spend runs key) (by unfold requests; omega)
   by_cases script : program.length = 32
   · refine runs_more (runs_scriptHash (need := 403 * scriptLength R.items) services main spend
-      script (few script) fun init code items same => ?_) (by unfold requests; omega)
+      runs script fun init code items same => ?_) (by unfold requests; omega)
     have length : scriptLength R.items = code.length := by
       rw [items, scriptLength, List.getLast?_append, List.getLast?_singleton]
       rfl

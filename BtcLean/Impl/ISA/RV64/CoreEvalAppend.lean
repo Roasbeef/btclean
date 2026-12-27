@@ -287,18 +287,28 @@ private theorem appendFill {r : Nat → Word} (fixed : EvalFixed p H lib S base 
       (scriptBlocks b bytes.length ++ temp) := by rwa [blocks_some pos]
   exact .code pathY (appendDone fixed h3 some short null keepY written dataW trail2 fin next)
 
+/-- After an opcode has popped an element there is room for a new one in the
+same block. -/
+theorem Stage.spacious (h : Stage H S base start E mine (k + 2) m n old room last out cap rows temp)
+    (free : rows.length < cap) :
+    Stage H S base start E mine (k + 1 + growth rows.length cap) m n old room last out cap rows
+      temp :=
+  h.less (by rw [growth_free free])
+
 /-- One element is added to the script stack. -/
 theorem Stage.append (fixed : EvalFixed p H lib S base start cell E)
-    (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows temp)
+    (h : Stage H S base start E mine (k + 1 + growth rows.length cap) u.mem n old room last out cap
+      rows temp)
     (source : Item p H S E u.mem out cap item t c bytes) (short : bytes.length ≤ 520)
-    (few : rows.length ≤ 1152) (slots : SpillSlots E item os spill)
+    (few : rows.length ≤ 4000256) (slots : SpillSlots E item os spill)
     (code : AppendCode p E out cap rows.length item t bytes.length u ask copied grew os spill one
       two three Fin)
     (next : Appended p H lib post Fin S base start E mine temp os k n old room last out cap rows
       bytes u.mem) : Served p lib post u := by
   have reads := And.intro source.source.first source.source.last
   by_cases some : rows.length < cap
-  · have ranges := h.appendRoom fixed some source
+  · rw [growth_free some] at h
+    have ranges := h.appendRoom fixed some source
     obtain ⟨mem, part, -⟩ := nextPlace_inside h some
     have low : Part (callRange E.sp) S := fixed.frame.slot _ _ (by decide)
     have fit : ∀ o ∈ os, (o.1 + 65776#64).toNat + o.2 ≤ 67520 := fun o mem => (slots.1 o mem).2.1
@@ -316,7 +326,7 @@ theorem Stage.append (fixed : EvalFixed p H lib S base start cell E)
     · rw [ite_eq_left none] at rest
       have blocks : scriptBlocks 0 bytes.length = [] := ite_eq_left none
       have := appendFill (b := 0) (r := z.regs) (m := z.mem) (k := k) fixed
-        (by rw [blocks]; exact h1.fewer) source some short slots code (by simp [none])
+        (by rw [blocks]; exact h1.less (by omega)) source some short slots code (by simp [none])
         (by rw [blocks]; exact trail1) cells hold regs rest.2 next
       rwa [← rest.1] at this
     rw [ite_eq_right none] at rest
@@ -350,6 +360,7 @@ theorem Stage.append (fixed : EvalFixed p H lib S base start cell E)
       code.full full (h.appending fixed reads)
     refine .code path ?_
     rw [← mem] at h source
+    rw [growth_full full.ge] at h
     refine Stage.grow fixed h source ⟨pc, rfl, link, hold.all.1, fun _ _ => rfl⟩ code.even.2.2 x10
       x11 x12 full few short fun v array a site keep h1 => ?_
     have keep' : H.Keeps (appendRanges E out cap os) u.mem v.mem :=

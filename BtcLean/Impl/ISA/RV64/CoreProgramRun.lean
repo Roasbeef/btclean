@@ -93,15 +93,15 @@ private theorem ranges_part {g : Nat → Word} : ∀ r ∈
 /-- The call with the state of VerifyWitnessProgram around it, for any proof
 of the callee. -/
 theorem callAround (world : ProgramSetting p H lib S base start C)
-    (small : code.length ≤ 32768) (even : back.toNat % 2 = 0)
+    (small : code.length ≤ 4000000) (even : back.toNat % 2 = 0)
     (script : HeapScript u.mem (C.sp + 152#64) data cap code)
-    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + rows.length + 1)
+    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + stackUnits rows)
       u.mem C.cells (scriptBlocks data cap))
     (args : ExecuteArgs C src rows.length back version u) (hold : Regs vals u.regs)
     (own : ∀ v ∈ vals, v.1 ∈ CoreSha.saved ∨ v = (2, C.sp)) (top : u.regs 2 = C.sp)
     (callee : ExecuteSetting p H lib S base u.mem (C.execute u.regs back data code version) →
       ExecuteEntry p H S base (C.execute u.regs back data code version) src rows
-        (scriptBlocks data cap ++ mine) (k + cost + rows.length + 1) u →
+        (scriptBlocks data cap ++ mine) (k + cost + stackUnits rows) u →
       (∀ v, ExecuteDone p H S base u.mem (C.execute u.regs back data code version)
         (scriptBlocks data cap ++ mine) k value status v → Served p lib post v) →
       Served p lib post u)
@@ -168,7 +168,7 @@ theorem callAround (world : ProgramSetting p H lib S base start C)
         obtain ⟨q, own, part⟩ := ranges_part r mem
         exact (dataGap q own).mono part⟩
   have entry : ExecuteEntry p H S base (C.execute u.regs back data code version) src rows
-      (scriptBlocks data cap ++ mine) (k + cost + rows.length + 1) u :=
+      (scriptBlocks data cap ++ mine) (k + cost + stackUnits rows) u :=
     ⟨args.pc, args.link, top.trans at0, fun _ _ => rfl, args.items, args.count, args.script,
       args.flags, args.version, args.checker, args.exec, args.err, h.work⟩
   refine callee world' entry fun v done => ?_
@@ -192,9 +192,9 @@ theorem runWitness (world : ProgramSetting p H lib S base start C)
     (runs : ItemsFit items →
       EvalRuns p H lib S base C.cell C.flags C.checker 1 code items cost result)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
-    (small : code.length ≤ 32768) (even : back.toNat % 2 = 0)
+    (small : code.length ≤ 4000000) (even : back.toNat % 2 = 0)
     (script : HeapScript u.mem (C.sp + 152#64) data cap code)
-    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + rows.length + 1)
+    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + stackUnits rows)
       u.mem C.cells (scriptBlocks data cap))
     (args : ExecuteArgs C src rows.length back 1 u) (hold : Regs vals u.regs)
     (own : ∀ v ∈ vals, v.1 ∈ CoreSha.saved ∨ v = (2, C.sp)) (top : u.regs 2 = C.sp)

@@ -87,21 +87,21 @@ private theorem moveRuns (listed : op ∈ moveBytes) : OpcodeRuns 9 op := by
     rfl | rfl | rfl | rfl
   · exact OpcodeRuns.more (StackRuns.opcode id verifyRuns) (by decide)
   · exact OpcodeRuns.more (StackRuns.opcode id twoDropRuns) (by decide)
-  · exact OpcodeRuns.more (StackRuns.opcode id twoDupRuns) (by decide)
-  · exact StackRuns.opcode id threeDupRuns
-  · exact OpcodeRuns.more (StackRuns.opcode id twoOverRuns) (by decide)
-  · exact OpcodeRuns.more (StackRuns.opcode id twoRotRuns) (by decide)
-  · exact OpcodeRuns.more (StackRuns.opcode id twoSwapRuns) (by decide)
-  · exact OpcodeRuns.more (StackRuns.opcode id ifDupRuns) (by decide)
+  · exact OpcodeRuns.more (StackGrows.opcode id twoDupRuns) (by decide)
+  · exact StackGrows.opcode id threeDupRuns
+  · exact OpcodeRuns.more (StackGrows.opcode id twoOverRuns) (by decide)
+  · exact OpcodeRuns.more (StackGrows.opcode id twoRotRuns) (by decide)
+  · exact OpcodeRuns.more (StackGrows.opcode id twoSwapRuns) (by decide)
+  · exact OpcodeRuns.more (StackGrows.opcode id ifDupRuns) (by decide)
   · exact OpcodeRuns.more (StackRuns.opcode id dropRuns) (by decide)
-  · exact OpcodeRuns.more (StackRuns.opcode id dupRuns) (by decide)
-  · exact OpcodeRuns.more (StackRuns.opcode id nipRuns) (by decide)
-  · exact OpcodeRuns.more (StackRuns.opcode id overRuns) (by decide)
-  · exact OpcodeRuns.more (StackRuns.opcode id pickRuns) (by decide)
-  · exact OpcodeRuns.more (StackRuns.opcode id rollRuns) (by decide)
-  · exact OpcodeRuns.more (StackRuns.opcode id rotRuns) (by decide)
-  · exact OpcodeRuns.more (StackRuns.opcode id swapRuns) (by decide)
-  · exact OpcodeRuns.more (StackRuns.opcode id tuckRuns) (by decide)
+  · exact OpcodeRuns.more (StackGrows.opcode id dupRuns) (by decide)
+  · exact OpcodeRuns.more (StackGrows.opcode id nipRuns) (by decide)
+  · exact OpcodeRuns.more (StackGrows.opcode id overRuns) (by decide)
+  · exact OpcodeRuns.more (StackGrows.opcode id pickRuns) (by decide)
+  · exact OpcodeRuns.more (StackGrows.opcode id rollRuns) (by decide)
+  · exact OpcodeRuns.more (StackGrows.opcode id rotRuns) (by decide)
+  · exact OpcodeRuns.more (StackGrows.opcode id swapRuns) (by decide)
+  · exact OpcodeRuns.more (StackGrows.opcode id tuckRuns) (by decide)
 
 private theorem ownRuns (listed : op ∈ ownBytes) : OpcodeRuns 402 op := by
   simp only [ownBytes, List.mem_cons, List.not_mem_nil, or_false] at listed
@@ -133,7 +133,7 @@ theorem commonRuns (other : op ∉ signingOpcodes) : OpcodeRuns 402 op := by
   have plain := push_plain op.toNat
   rw [UInt8.ofNat_toNat] at group plain
   rcases group.resolve_left other with push | number | data | move | own | none | none | none | off
-  · exact @OpcodeRuns.more _ 402 _ (StackRuns.opcode (plain push).1 (pushRuns push) (plain push).2)
+  · exact @OpcodeRuns.more _ 402 _ (StackGrows.opcode (plain push).1 (pushRuns push) (plain push).2)
       (by decide)
   · exact @OpcodeRuns.more _ 402 _ (arithmeticRuns number) (by decide)
   · exact @OpcodeRuns.more _ 402 _ (dataRuns data) (by decide)

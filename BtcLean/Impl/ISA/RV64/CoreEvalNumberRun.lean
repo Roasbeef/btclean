@@ -44,7 +44,7 @@ private theorem smallMeaning : ∀ n < 256, 0x4f ≤ n → n ≤ 0x60 → n ≠ 
 
 /-- OP_1NEGATE and OP_1 to OP_16. -/
 theorem smallRuns {op : UInt8} (low : 0x4f ≤ op.toNat) (high : op.toNat ≤ 0x60)
-    (ne : op.toNat ≠ 0x50) : StackRuns 5 op := by
+    (ne : op.toNat ≠ 0x50) : StackGrows 5 op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ _ done
   have fixed := around.fixed
@@ -64,12 +64,12 @@ theorem smallRuns {op : UInt8} (low : 0x4f ≤ op.toNat) (high : op.toNat ≤ 0x
   subst pcE
   obtain ⟨t, path, g, call, slot, value, push⟩ := smallEnter low high
     (fixed.linked.work fixed.ses h.work) (fixed.frame.room fixed.ses) hold copy
-  exact .code path ((call.mem.symm ▸ h).pushNumber around.services.numeric fixed (by decide)
-    (by decide) (by decide) call (by decide) slot value (by omega) few push
+  exact .code path ((call.mem.symm ▸ h.readyNumber (by omega)).pushNumber around.services.numeric
+    fixed (by decide) (by decide) (by decide) call (by decide) slot value (by omega) few push
     fun w out' cap' row pc hold same _ stage => done.pushed fixed ⟨pc, hold⟩ same stage)
 
 /-- OP_DEPTH. -/
-theorem depthRuns : StackRuns 5 0x74 := by
+theorem depthRuns : StackGrows 5 0x74 := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ _ done
   have fixed := around.fixed
@@ -90,9 +90,10 @@ theorem depthRuns : StackRuns 5 0x74 := by
   obtain ⟨t, path, g, call, slot, value, push⟩ := depthEnter
     (fixed.linked.work fixed.ses h.work) room' hold readVec fixed.vecEven h.stack.first
     h.stack.last (by omega) (fixed.third.now h.work) fixed.third.read
-  refine .code path ((call.mem.symm ▸ h).pushNumber around.services.numeric fixed (by decide)
-    (by decide) (by decide) call (by decide) slot (value.trans (BitVec.ofInt_natCast 64 _).symm)
-    (by omega) few push fun w out' cap' row pc fin same _ stage => ?_)
+  refine .code path ((call.mem.symm ▸ h.readyNumber (by omega)).pushNumber around.services.numeric
+    fixed (by decide) (by decide) (by decide) call (by decide) slot
+    (value.trans (BitVec.ofInt_natCast 64 _).symm) (by omega) few push
+    fun w out' cap' row pc fin same _ stage => ?_)
   obtain ⟨pcW, q, m'⟩ := w
   obtain ⟨hold, ratio⟩ := fin
   dsimp only at *
@@ -105,7 +106,7 @@ theorem depthRuns : StackRuns 5 0x74 := by
   exact done
 
 /-- OP_SIZE. -/
-theorem sizeRuns : StackRuns 5 0x82 := by
+theorem sizeRuns : StackGrows 5 0x82 := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ _ done
   have fixed := around.fixed
@@ -128,7 +129,7 @@ theorem sizeRuns : StackRuns 5 0x82 := by
       fixed.vecEven h.stack.first (h.stack.last.trans (by simp)) hold.all.2.2.2.2.2.1
       (h.cells (336#64, 8, E.altFirst) (by simp [EvalCall.cells]))
       (h.cells (344#64, 8, E.altLast) (by simp [EvalCall.cells])) fixed.errSome (err_write fixed)
-    exact .code path (Failing.next (j := 5) done fixed h hold failed (by decide))
+    exact .code path (Failing.next (j := _) done fixed h hold failed (by decide))
   have items : s.stack = row.bytes :: stackItems front := by rw [← at_.items, stackItems_snoc]
   rw [items] at done
   replace done : Checking p H lib post S base start E mine k s.opCount
@@ -139,9 +140,9 @@ theorem sizeRuns : StackRuns 5 0x82 := by
   obtain ⟨t, path, g, call, slot, value, push⟩ := sizeEnter linked room' hold readVec
     fixed.vecEven h.stack.first ended rfl small source (place_even h.even front) header.first
     header.last
-  exact .code path ((call.mem.symm ▸ h).pushNumber around.services.numeric fixed (by decide)
-    (by decide) (by decide) call (by decide) slot (value.trans (BitVec.ofInt_natCast 64 _).symm)
-    (by omega) few push
+  exact .code path ((call.mem.symm ▸ h.readyNumber (by omega)).pushNumber around.services.numeric
+    fixed (by decide) (by decide) (by decide) call (by decide) slot
+    (value.trans (BitVec.ofInt_natCast 64 _).symm) (by omega) few push
     fun w out' cap' row pc hold same _ stage => done.pushed fixed ⟨pc, hold⟩ same stage)
 
 end BtcLean.Impl.ISA.RV64.CoreEval

@@ -37,7 +37,7 @@ set_option maxRecDepth 65536
 variable {op : UInt8} {cost cost' : Nat}
 
 /-- A push of data. -/
-theorem pushRuns (push : op.toNat ≤ 0x4e) : StackRuns 2 op := by
+theorem pushRuns (push : op.toNat ≤ 0x4e) : StackGrows 2 op := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ _ done
   rw [Script.Interpreter.Opcode.ofByte_of_le push] at done
@@ -47,10 +47,12 @@ theorem pushRuns (push : op.toNat ≤ 0x4e) : StackRuns 2 op := by
     rw [target, handlerPlace_push push]
     rfl
   have few := at_.few
-  exact pushOpcode around.fixed at_.stage (by omega) (place ▸ at_.site) at_.short at_.run done
+  exact pushOpcode around.fixed
+    (at_.stage.less (by have := growth_wide rows.length cap; omega)) (by omega) (place ▸ at_.site)
+    at_.short at_.run done
 
 /-- OP_DUP. -/
-theorem dupRuns : StackRuns 3 0x76 := by
+theorem dupRuns : StackGrows 3 0x76 := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ _ done
   have h := at_.stage
@@ -63,7 +65,9 @@ theorem dupRuns : StackRuns 3 0x76 := by
   rcases List.eq_nil_or_concat' rows with rfl | ⟨front, row, rfl⟩
   · exact missingOne (o := 6656) around.fixed h (by decide) site done
   · rw [stackItems_snoc] at done
-    refine dupOpcode around.fixed h (by omega) site ?_
+    refine dupOpcode around.fixed
+      (h.less (k := k + 1 + growth (front ++ [row]).length cap + 1)
+        (by have := growth_wide (front ++ [row]).length cap; omega)) (by omega) site ?_
     rw [stackItems_snoc]
     exact Checking.going around.fixed done
 
@@ -164,12 +168,12 @@ theorem checkSigRuns : EcdsaStackRuns 22 0xac := by
 /-- All opcodes of the single-key templates. -/
 theorem simpleRuns (simple : SimpleOpcode op) : EcdsaRuns 22 op := by
   rcases simple with push | named
-  · refine OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode ?_ (pushRuns push) ?_)
+  · refine OpcodeRuns.ecdsa (OpcodeRuns.more (StackGrows.opcode ?_ (pushRuns push) ?_)
       (by decide)) <;>
       (rw [Script.Interpreter.Opcode.ofByte_of_le push]; exact id)
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at named
     rcases named with rfl | rfl | rfl | rfl | rfl
-    · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id dupRuns) (by decide))
+    · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackGrows.opcode id dupRuns) (by decide))
     · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id hashRuns) (by decide))
     · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id equalRuns) (by decide))
     · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id equalVerifyRuns) (by decide))
@@ -186,8 +190,9 @@ these opcodes. -/
 theorem evalSimple (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
-    (entry : EvalEntry p H S base fs E exec out cap rows mine (k + 23 * tokens) u)
-    (simple : SimpleScript tokens E.code) (few : rows.length ≤ 1100)
+    (entry : EvalEntry p H S base fs E exec out cap rows mine
+      (k + (23 * tokens + wide rows.length)) u)
+    (simple : SimpleScript tokens E.code) (few : rows.length ≤ 4000000)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine k
       (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=

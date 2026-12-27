@@ -103,44 +103,48 @@ theorem agree_nestedKeyHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (witness : Witness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx)) (p2sh : flags.p2sh = true) (on : flags.witness = true)
+      (inputSpend coins i tx) True) (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : NestedInput R coins i tx input coin tokens redeem hash program)
     (entry : VerifyEntry p H S base fs R mine
-      (k + scriptRequests 168 3 (tokens.length + 1)) u) (size : program.length = 20)
+      (k + scriptRequests (23 * 5 + witnessUnits (tx.inputWitness i) + 50) 3 (tokens.length + 1)) u)
+    (size : program.length = 20)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
-      Served p lib post v) : Served p lib post u :=
-  agree_nested (need := 118) services fixed code spend p2sh on at_ entry (by omega) (by omega)
-    (Witness.runs_keyHash services spend witness size) next
+      Served p lib post v) : Served p lib post u := by
+  rw [← at_.items] at entry
+  exact agree_nested services fixed code spend p2sh on at_ entry (by omega) (by omega)
+    (Witness.runs_keyHash services spend witness trivial size) next
 
-/-- P2WSH inside P2SH. The witness has at most 1101 items, and all opcodes of
-the script with the committed hash have a proof. -/
+/-- P2WSH inside P2SH. The witness is arbitrary, but all opcodes of the script
+with the committed hash have a proof. -/
 theorem agree_nestedScriptHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (witness : Witness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx)) (p2sh : flags.p2sh = true) (on : flags.witness = true)
+      (inputSpend coins i tx) True) (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : NestedInput R coins i tx input coin tokens redeem hash program)
     (entry : VerifyEntry p H S base fs R mine
-      (k + scriptRequests (need + (tx.inputWitness i).length + 1 + 50) 3 (tokens.length + 1)) u)
-    (size : program.length = 32) (count : (tx.inputWitness i).length ≤ 1101)
+      (k + scriptRequests
+        (need + wide (tx.inputWitness i).length + witnessUnits (tx.inputWitness i) + 50) 3
+        (tokens.length + 1)) u)
+    (size : program.length = 32)
     (known : Witness.ScriptRuns (Throws p H lib S base) flags (inputSpend coins i tx)
       (tx.inputWitness i) program need)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
-  rw [← at_.items] at entry count known
+  rw [← at_.items] at entry known
   exact agree_nested services fixed code spend p2sh on at_ entry (by omega) (by omega)
-    (Witness.runs_scriptHash services spend witness size count known) next
+    (Witness.runs_scriptHash services spend witness trivial size known) next
 
 /-- A nested version 0 program that has neither 20 nor 32 bytes. -/
 theorem agree_nestedWrongSize (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (witness : Witness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx)) (p2sh : flags.p2sh = true) (on : flags.witness = true)
+      (inputSpend coins i tx) True) (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : NestedInput R coins i tx input coin tokens redeem hash program)
     (entry : VerifyEntry p H S base fs R mine
       (k + scriptRequests 50 3 (tokens.length + 1)) u)
@@ -159,17 +163,19 @@ theorem agree_nestedPubKey (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (witness : Witness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx)) (p2sh : flags.p2sh = true) (on : flags.witness = true)
+      (inputSpend coins i tx) True) (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : NestedInput R coins i tx input coin tokens redeem hash program)
     (entry : VerifyEntry p H S base fs R mine
-      (k + scriptRequests 99 3 (tokens.length + 1)) u) (size : program.length = 32)
+      (k + scriptRequests (23 * 2 + witnessUnits (tx.inputWitness i) + 50) 3 (tokens.length + 1)) u)
+    (size : program.length = 32)
     (supplied : tx.inputWitness i = [signature, script]) (lock : KeyScript script key)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
   agree_nestedScriptHash (need := 23 * 2) services fixed code spend witness p2sh on at_
-    (by rwa [supplied]) size (by simp [supplied])
+    (by rwa [show wide (tx.inputWitness i).length = 0 by rw [supplied]; exact wide_zero (by simp),
+      Nat.add_zero]) size
     (.simple fun code last _ => by
       rw [supplied] at last
       obtain rfl : script = code := Option.some.inj last
@@ -181,10 +187,11 @@ theorem agree_nestedScriptKeyHash (services : Services p H lib S base encode pai
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (witness : Witness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx)) (p2sh : flags.p2sh = true) (on : flags.witness = true)
+      (inputSpend coins i tx) True) (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : NestedInput R coins i tx input coin tokens redeem hash program)
     (entry : VerifyEntry p H S base fs R mine
-      (k + scriptRequests 169 3 (tokens.length + 1)) u) (size : program.length = 32)
+      (k + scriptRequests (23 * 5 + witnessUnits (tx.inputWitness i) + 50) 3 (tokens.length + 1)) u)
+    (size : program.length = 32)
     (supplied : tx.inputWitness i = [signature, pubkey, payToPubKeyHashScript inner])
     (innerWidth : inner.length = 20)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
@@ -192,7 +199,8 @@ theorem agree_nestedScriptKeyHash (services : Services p H lib S base encode pai
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
   agree_nestedScriptHash (need := 23 * 5) services fixed code spend witness p2sh on at_
-    (by rwa [supplied]) size (by simp [supplied])
+    (by rwa [show wide (tx.inputWitness i).length = 0 by rw [supplied]; exact wide_zero (by simp),
+      Nat.add_zero]) size
     (.simple fun code last _ => by
       rw [supplied] at last
       obtain rfl : payToPubKeyHashScript inner = code := Option.some.inj last

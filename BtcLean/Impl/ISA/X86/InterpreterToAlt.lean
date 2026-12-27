@@ -74,7 +74,7 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
     | [] => .error .invalidStackOperation
     | x :: rest => .ok { s with stack := rest, altStack := x :: s.altStack }) at done
   have fixed := around.fixed
-  have h := at_.between
+  have h := at_.between.less (k := k + 2) (by omega)
   have linked := fixed.linked.work fixed.ses h.stage.work
   have room := fixed.frame.room fixed.ses (by decide)
   have read : UserSpan p.readable E.vec 24 :=
@@ -86,8 +86,8 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
     cell 328#64 8 _ (by simp [EvalCall.cells, EvalCall.during, nextPlace])
   have altStop := cell 336#64 8 (L.altOut + word (24 * L.altCap))
     (by simp [EvalCall.cells, EvalCall.during])
-  have small : L.altRows.length ≤ 1100 := by
-    have := at_.few
+  have small : L.altRows.length ≤ 1000 := by
+    have := at_.side
     rw [← h.altItems, stackItems_length] at this
     omega
   have site := at_.site
@@ -135,8 +135,10 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
     subst pcQ tlsQ
     obtain ⟨-, v, path2, call, dst, pos, src⟩ := toAltFull (f := e) (fs := fsU) linkedT room topT
       frameT r3 r13 (altStop.trans (by rw [nextPlace, full]))
-    refine .code path2 ((h.quiet fixed at_.exec (link_changes call) (by decide) (by decide)).altGrow
-      (mine := mine) fixed at_.exec rows call (path2.direction.trans dfT) (by decide) dst pos src
+    have one : units (24 * grown L.altRows.length) = 1 := units_one (by unfold grown; omega)
+    have quiet := h.quiet fixed at_.exec (link_changes call) (by decide) (by decide)
+    refine .code path2 (Between.altGrow (k := k) (mine := mine) fixed at_.exec
+      (by rw [one]; exact quiet) rows call (path2.direction.trans dfT) (by decide) dst pos src
       full (by omega) fun w array a siteW between => ?_)
     have linkedW := fixed.linked.work fixed.ses between.stage.work
     have kept := calleeSaved_all.mp siteW.kept
