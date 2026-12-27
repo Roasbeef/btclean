@@ -256,6 +256,7 @@ The contracts for x86-64 have the same names and are in
 | `std::string(const std::string&)` | Core x86-64 | [`leads_stringCopy`](../BtcLean/Impl/ISA/X86/Chain/StringCopy.lean) |
 | `CheckBlock` | Core x86-64 | [`leads_checkBlock`](../BtcLean/Impl/ISA/X86/Chain/CheckBlock.lean) |
 | `CheckWitnessMalleation` | Core x86-64 | [`leads_checkWitness`](../BtcLean/Impl/ISA/X86/Chain/CheckWitness.lean) |
+| `ContextualCheckBlock` | Core x86-64 | [`leads_contextualCheckBlock`](../BtcLean/Impl/ISA/X86/Chain/ContextualCheckBlock.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 
 ## The rule
