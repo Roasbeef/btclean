@@ -21,6 +21,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Runtime
     the address `x`. Only the listed registers keep their values.
   * `go_copy` runs a copy loop.
   * `go_return` closes a return.
+  * `go_state` proves `Now` for a theorem about the rest of a function.
 
   The hypotheses `now`, `still`, `spares` and `skirts` describe the current
   memory. The tactics replace them at each call.
@@ -312,6 +313,12 @@ elab "go_call " spec:term " with " q:ident heap:ident pat:rcasesPat : tactic => 
      obtain $pat := out
      go_new)))
   setGoals (open_ ++ (← getGoals) ++ others)
+
+/-- Prove `Now` for the current memory with shorter lists. This passes the state
+to a theorem about the rest of the function. -/
+macro "go_state" : tactic => `(tactic|
+  (refine Now.less (Now.stores (by with_reducible assumption) ?_) ?_ ?_ ?_ le_rfl (by omega) <;>
+    region))
 
 /-- The registers of a copy loop: source, target, end and the byte. -/
 def copyRegisters : Stretch → Option (Nat × Nat × Nat × Nat)

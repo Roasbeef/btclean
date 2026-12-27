@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.Symbolic.Solve
 
   Checked claims:
   * An integer keeps its value if its two ranges are unchanged.
+  * A new sign byte negates the integer.
   * The length and the sign byte determine whether it is negative, zero or
     positive.
 -/
@@ -42,6 +43,17 @@ theorem Big.same (h : Big m a d len cap z) (one : Same (a, 32) m heap)
   size := (one.read (by region)).trans h.size
   room := (one.read (by region)).trans h.room
   limbs := h.limbs.same two
+
+/-- A new sign byte negates the integer. -/
+theorem Big.neg (h : Big m a d len cap z)
+    (sign : readLE heap a 1 = if -z < 0 then 1#64 else 0#64)
+    (one : Same (a + 8#64, 24) m heap) (two : Same (d, 8 * cap) m heap) :
+    Big heap a d len cap (-z) where
+  sign := sign
+  ptr := (one.read (by region)).trans h.ptr
+  size := (one.read (by region)).trans h.size
+  room := (one.read (by region)).trans h.room
+  limbs := by rw [Int.natAbs_neg]; exact h.limbs.same two
 
 /-- Zero has no words. -/
 theorem Big.zero_iff (h : Big m a d len cap z) : len = 0 ↔ z = 0 := by

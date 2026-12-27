@@ -116,6 +116,11 @@ theorem Now.grow (was : Now G S A sp depth w l n k m) (now : Now G S A sp depth 
     made := List.forall_mem_cons.mpr ⟨fun x hit => ⟨(fresh x hit).1, (fresh x hit).2.1,
       (fresh x hit).2.2.1, fun live => absurd live (free x hit)⟩, now.made⟩ }
 
+/-- An empty range joins all lists. Go code has nil slices of this kind. -/
+theorem Now.empty (h : Now G S A sp depth w l n k m) (a : Word) :
+    Now G S A sp depth ((a, 0) :: w) ((a, 0) :: l) ((a, 0) :: n) k m :=
+  .grow (old := []) h h (fun _ hit => absurd hit (Nat.not_lt_zero _)) fun _ mem => by cases mem
+
 /-- A range that a call may have taken from the storage of the caller joins
 the first two lists. -/
 theorem Now.join (was : Now G S A sp depth w l n k m) (now : Now G S A sp depth w' l' n' k' m')

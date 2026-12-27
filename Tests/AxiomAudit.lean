@@ -20008,8 +20008,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Go.leads_go
 #assert_axioms BtcLean.Impl.ISA.RV64.Go.leads_copyLoop
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_hashToBig
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.compactBig_range
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_compactToBig
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_library
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_start
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_hashToBig
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_compactToBig
 
 end Tests.AxiomAudit

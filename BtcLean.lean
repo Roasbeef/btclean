@@ -200,7 +200,10 @@ import BtcLean.Impl.ISA.RV64.Chain.UintCompare
 import BtcLean.Impl.ISA.RV64.Chain.UintToArith
 import BtcLean.Impl.ISA.RV64.Chain.UintEqual
 import BtcLean.Impl.ISA.RV64.Chain.UintShl
+import BtcLean.Impl.ISA.RV64.Chain.BtcdCompactToBig
 import BtcLean.Impl.ISA.RV64.Chain.BtcdHashToBig
+import BtcLean.Impl.ISA.RV64.Chain.CompactValue
+import BtcLean.Impl.ISA.RV64.Chain.CompactWord
 import BtcLean.Impl.ISA.RV64.Chain.Go.Activation
 import BtcLean.Impl.ISA.RV64.Chain.Go.Big
 import BtcLean.Impl.ISA.RV64.Chain.Go.BigLibrary

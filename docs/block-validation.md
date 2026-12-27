@@ -18,6 +18,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `base_uint::CompareTo` | Core RV64 | [`leads_uintCompare`](../BtcLean/Impl/ISA/RV64/Chain/UintCompare.lean) |
 | `UintToArith256` | Core RV64 | [`leads_uintToArith`](../BtcLean/Impl/ISA/RV64/Chain/UintToArith.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
+| `CompactToBig` | btcd RV64 | [`leads_compactToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCompactToBig.lean) |
 
 Everything else below is open.
 
@@ -264,6 +265,7 @@ the result as `Fresh G m heap [] range`.
 | `go_meet x [5, 10] with q heap` | joins the two sides of a write barrier at the address `x`, keeping registers 5 and 10 |
 | `go_copy heap` | runs one of the compiler's loops that copy a hash |
 | `go_return` | closes a return and leaves the claim about the result |
+| `go_state` | passes the current state to a theorem about the rest of the function |
 | `region` | also proves `Same range m heap`, that a range is unchanged |
 
 The runtime functions are the fields of
