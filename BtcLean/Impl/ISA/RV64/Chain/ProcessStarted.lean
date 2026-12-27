@@ -31,6 +31,8 @@ structure ProcessStarted (G : Program) (V : IndexView) (C : CoinView) (S : Given
   inputs : NewInputs G H.entry.mem S S' N
   /-- The return of the rest is the return of the function. -/
   next : HoldNext G H H'.entry H'.old
+  /-- Bytes in use stay in use. -/
+  live : ∀ a, G.heap.live H.entry.mem a → G.heap.live H'.entry.mem a
   /-- The BlockChain, its index, its view and the stack pointer are the same. -/
   same : H'.b = H.b ∧ H'.i = H.i ∧ H'.v = H.v ∧ H'.sp = H.sp
   /-- The memory at the start of the next part. -/

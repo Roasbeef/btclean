@@ -80,7 +80,8 @@ theorem leads_processStart (libs : ProcessLibs G V C O b g w)
     Leads G.p G.lib ⟨btcdRV64BlockProcessBase, u, m⟩ fun o => o.pc = 0x2ea04a#64 ∧
       ∃ S' N H' e, cost - 2 * G.fee ≤ e ∧
         ProcessStarted G V C S (processOpen u m cost b i v x sp ks s.ranges) s t W c depth e (u 1)
-          x (BitVec.setWidth 64 (BitVec.setWidth 32 (u 12))) B j ks S' N H' o.regs o.mem := by
+          x (BitVec.setWidth 64 (BitVec.setWidth 32 (u 12))) B j ks S' N H' o.regs o.mem ∧
+        ProcessCode G C O o.mem := by
   have lib := libs.best.index
   have coins' := libs.best.coins
   have rt := libs.best.rt
@@ -155,6 +156,7 @@ theorem leads_processStart (libs : ProcessLibs G V C O b g w)
     · exact box.msg.header
     obtain ⟨write, at_ptr, bytes⟩ := got
     have quiet := run.quiet
+    have live := run.now.live
     have apart₁ : ([(i + 24#64, 24), (i + 56#64, 8), (v, 32)] ++ (q₂ 10, 32) ::
         (x + 8#64, 64) :: processFrame (processOpen u m cost b i v x sp ks s.ranges)).Pairwise
           Apart := run.apart
@@ -181,11 +183,12 @@ theorem leads_processStart (libs : ProcessLibs G V C O b g w)
       { (processOpen u m cost b i v x sp ks s.ranges).rest heap₂ (cost - 2 * G.fee)
           ((x + 8#64, 64) :: processFrame (processOpen u m cost b i v x sp ks s.ranges)) ks
           s.ranges with old := [(x + 8#64, 64)] ++ (ks ++ s.ranges) },
-      cost - 2 * G.fee, le_rfl, ?_⟩
+      cost - 2 * G.fee, le_rfl, ?_, code⟩
     dsimp only
     exact
       { inputs := .keep more made
         next := next.older origin
+        live := live
         same := ⟨rfl, rfl, rfl, rfl⟩
         base := rfl
         run := run.older [(x + 8#64, 64)]
@@ -218,11 +221,12 @@ theorem leads_processStart (libs : ProcessLibs G V C O b g w)
     have front : Same (x + 8#64, 48) m heap₂ := by region
     have back₂ : Same (x + 64#64, 8) m heap₂ := by region
     refine .done ⟨rfl, S, [], { processOpen u m cost b i v x sp ks s.ranges with base := heap₂ },
-      cost, Nat.sub_le _ _, ?_⟩
+      cost, Nat.sub_le _ _, ?_, code⟩
     dsimp only
     exact
       { inputs := .nil
         next := HoldNext.refl (G := G) (H := processOpen u m cost b i v x sp ks s.ranges)
+        live := fun _ => id
         same := ⟨rfl, rfl, rfl, rfl⟩
         base := rfl
         run := run.rebase
