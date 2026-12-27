@@ -252,8 +252,8 @@ theorem stocked_posted (l : Fits body i input sig pk) (r : Room ledge items) :
       simpa using (here low).2 0 (by decide)
   exact ⟨spans, ⟨full, by rw [same]; exact l.bounds.short⟩, lined, same, row⟩
 
-/-- The witness of the example has at most 1,000 items. -/
-theorem stocked_few (r : Room ledge items) : (things ledge items items.length).length ≤ 1000 := by
+/-- The witness of the example has at most 2,000 items. -/
+theorem stocked_few (r : Room ledge items) : (things ledge items items.length).length ≤ 2000 := by
   rw [WitnessFixture.things_length]
   exact r.2.2.1
 
