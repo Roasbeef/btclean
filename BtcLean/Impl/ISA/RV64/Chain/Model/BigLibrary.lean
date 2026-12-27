@@ -60,9 +60,12 @@ theorem leads_giveNat (at_ : serve pc = giveNat v)
     exact grows.returned rfl rfl ⟨digits w, digits w, rfl, rfl, take_fresh room,
       take_owned 8 rfl room, give_limbs (by omega) (by omega)⟩
 
-private theorem pow_le_bytes {s n : Nat} (le : s ≤ 8 * n) : 2 ^ s ≤ 256 ^ n := by
-  rw [show 256 = 2 ^ 8 from rfl, ← pow_mul]
-  exact Nat.pow_le_pow_right (by decide) le
+private theorem shifted_lt {v s k n : Nat} (small : v < 2 ^ (64 * k)) (le : s ≤ 8 * n) :
+    v * 2 ^ s < 256 ^ (8 * k + n) := by
+  rw [show 256 ^ (8 * k + n) = 2 ^ (64 * k + 8 * n) by
+    rw [show 256 = 2 ^ 8 from rfl, ← pow_mul]; congr 1; omega, pow_add]
+  exact Nat.mul_lt_mul_of_lt_of_le small (Nat.pow_le_pow_right (by decide) le)
+    (Nat.two_pow_pos _)
 
 /-- The simple library meets the contracts of `math/big`. -/
 theorem bigLibrary (bytes : serve 0x11bf30#64 = setBytes) (left : serve 0x119ce8#64 = lsh) :
@@ -76,10 +79,6 @@ theorem bigLibrary (bytes : serve 0x11bf30#64 = setBytes) (left : serve 0x119ce8
     refine leads_giveNat left ready (n := 8 * len + 512) (by omega) ?_ ?_
     · dsimp only
       rw [src, size', size, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), limbs.value]
-    · have := limbs.lt
-      rw [Nat.pow_add, show 256 ^ (8 * len) = 2 ^ (64 * len) by
-        rw [show 256 = 2 ^ 8 from rfl, ← pow_mul]; congr 1; omega]
-      exact Nat.mul_lt_mul_of_lt_of_le this (pow_le_bytes shift)
-        (Nat.pow_pos (by decide))
+    · exact shifted_lt limbs.lt shift
 
 end BtcLean.Impl.ISA.RV64.Chain.Model
