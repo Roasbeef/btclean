@@ -54,6 +54,11 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Go.Returned.gave (h : Returned G s rs cost 
     live := fun x live _ => h.live x live
     kept := fun x safe off _ => h.kept x safe off }
 
+/-- What a function gives away, it may also write. -/
+theorem Gave.narrow {ws : List (Word × Nat)} (h : Gave G s ws gs cost out t)
+    (sub : ∀ x, Outside rs x → Outside gs x → Outside ws x) : Gave G s rs gs cost out t :=
+  { h with kept := fun x safe one two => h.kept x safe (sub x one two) two }
+
 /-- Without such ranges the function is an ordinary one. -/
 theorem Gave.returned (h : Gave G s rs [] cost out t) : Returned G s rs cost out t :=
   { h with

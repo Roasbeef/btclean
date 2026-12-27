@@ -35,7 +35,8 @@ private theorem leads_putFound (pools : ScriptPools G pool) (gl : PoolGlobals G 
       [(r 2 + 18446744073709551536#64, 80), (r 2 + 8#64, 8), (c.box, 24), (c.data, c.size)]
       [(r 2 + 18446744073709551536#64, 80), (r 2 + 8#64, 8), (c.box, 24), (c.data, c.size)] []
       (2 * G.fee) heap)
-    (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 8)) (chunk : ChunkAt G heap c i) (off : ∀ s ∈ c.ranges, Off G s)
+    (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 8)) (chunk : ChunkAt G heap c i)
+    (off : ∀ s ∈ c.ranges, Off G s)
     (u1 : u 1 = 2738504#64) (u2 : u 2 = r 2 + 18446744073709551536#64) (u27 : u 27 = G.thread)
     (u10 : u 10 = readLE S.start (pool i) 8) (u11 : u 11 = r 2 + 18446744073709551608#64)
     (back : readLE heap (r 2 + 18446744073709551536#64) 8 = r 1)
@@ -127,7 +128,8 @@ theorem leads_putChunk (pools : ScriptPools G pool) (gl : PoolGlobals G S pool)
   simp only [Chunk.ranges] at ready off ⊢
   go_start 80
   interval_cases i <;>
-    (simp only [chunkSize, Nat.reduceMul, BitVec.reduceAdd, BitVec.add_zero] at len at' size0 size1 size2 size3
+    (simp only [chunkSize, Nat.reduceMul, BitVec.reduceAdd,
+       BitVec.add_zero] at len at' size0 size1 size2 size3
      go_run
      refine leads_putFound pools gl code ready (now.stores (by region))
        spill (chunk.same (by region)) off ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> rv_fact)
