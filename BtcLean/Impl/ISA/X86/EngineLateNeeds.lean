@@ -82,7 +82,9 @@ theorem wider (h : HashSupplies p lib H I start e fee most tx itab obj method an
   tools := { h.tools.tools with
     texts := fun t mem => linked_wider (h.tools.tools.texts t mem) same
     constants := fun t mem => constant_wider (h.tools.tools.constants t mem) same
-    writers := h.tools.tools.writers.widen (fun _ => .inl) same }
+    writers := h.tools.tools.writers.widen (fun _ => .inl) same
+    sums := h.tools.tools.sums.widen (fun _ => .inl) same
+    amounts := h.tools.tools.amounts.widen (fun _ => .inl) same }
   code := linked_wider h.tools.code same
   compares := ⟨linked_wider h.tools.compares.entry same, linked_wider h.tools.compares.body same⟩
   type := constant_wider h.tools.type same
