@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Parse.Held
 import BtcLean.Impl.ISA.RV64.Parse.HashWord
 import BtcLean.Impl.ISA.RV64.Parse.TxMid
 import BtcLean.Impl.ISA.RV64.Parse.TxPlan
@@ -17,12 +18,6 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Serialize
 open CoreSpend (Data)
 open Chain Wide
-
-/-- Continue with some facts about the registers and the memory only. -/
-theorem leads_held {p : Permissions} {lib : Library} {pc : Word} {r : Nat → Word} {m : Memory}
-    {post : State → Prop} {known : (Nat → Word) → Memory → Prop} (h : known r m)
-    (k : ∀ w heap, known w heap → Leads p lib ⟨pc, w, heap⟩ post) :
-    Leads p lib ⟨pc, r, m⟩ post := k r m h
 
 /-- The function has read the version, and the two vectors on its stack are
 empty. -/
