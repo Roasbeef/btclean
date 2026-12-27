@@ -210,6 +210,12 @@ import BtcLean.Impl.ISA.RV64.Chain.LengthOutputs
 import BtcLean.Impl.ISA.RV64.Chain.LengthWitness
 import BtcLean.Impl.ISA.RV64.Chain.TransactionSize
 import BtcLean.Impl.ISA.RV64.Chain.TransactionLength
+import BtcLean.Impl.ISA.RV64.Chain.Reached
+import BtcLean.Impl.ISA.RV64.Chain.RowWords
+import BtcLean.Impl.ISA.RV64.Chain.Slices
+import BtcLean.Impl.ISA.RV64.Chain.OutsideCalls
+import BtcLean.Impl.ISA.RV64.Chain.HashPairs
+import BtcLean.Impl.ISA.RV64.Chain.GrowHashes
 import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Number
