@@ -98,7 +98,7 @@ theorem taproot_caller (l : c.Fits) (index : ctx.index = c.index)
     (outs : ctx.spentOutputs = c.outs) (paid : c.outs[c.index]? = some coin)
     (pk : c.pk = coin.scriptPubKey.code.val) (many : c.outs.length = c.body.inputs.val.length)
     (short : ∀ x ∈ c.items, x.length ≤ 10000) (small : depth ≤ 2 ^ 40)
-    (room : k ≤ 8 * (2 ^ 42 - (6081 + 2 ^ 15))) :
+    (room : k ≤ 8 * (7 * 2 ^ 40 - 2 ^ 23 - (6081 + 2 ^ 15))) :
     TaprootCaller permissions (library arena) live given respond arena.strict (seat depth) k
       c.start (fetching c flags ctx.amount.toBitVec link) root 0xc000 (word c.sig.length)
       (word c.sig.length) (word c.body.inputs.val.length) 0x4000 fetchBase Scene.record ctx

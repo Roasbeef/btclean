@@ -154,7 +154,8 @@ theorem hash_supplies (l : c.Fits) (s : c.Spends) :
 /-- What fetchPrevOuts and newTxSigHashes take from the heap at most. -/
 theorem late_cost (l : c.Fits) (s : c.Spends) :
     lateCost arena.strict lateFee c.outs.length
-      (Spend.TxRead.count c.start (0x2000 + 32)) + (10000 * fee + rest) ≤ 8 * (2 ^ 42 - 6081) := by
+      (Spend.TxRead.count c.start (0x2000 + 32)) + (10000 * fee + rest) ≤
+    8 * (7 * 2 ^ 40 - 2 ^ 23 - 6081) := by
   have few : c.outs.length ≤ 2 ^ 15 := s.every.trans_le l.bounds.inputs
   have outs : Spend.TxRead.count c.start (0x2000 + 32) = c.body.outputs.val.length := by
     rw [← Spend.TxRead.body_outputs, (transaction l).2.2.2.1]

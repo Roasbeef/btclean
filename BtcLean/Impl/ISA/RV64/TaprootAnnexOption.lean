@@ -156,7 +156,8 @@ theorem annexOption (code : Linked p I start (annexed script))
     have quiet' : Quiet p I s.mem :=
       ⟨quiet.1, (frame.read (quiet.1.mono fun _ h => h.2)).trans quiet.2⟩
     refine Served.block (annexReturn hu (now code) (by field_mem) (by field_mem) even
-      (own.after grown) chosen.holds.aligned apart quiet' u10 u11 u12) fun w ⟨wpc, w2, w27, fill⟩ => .done ?_
+      (own.after grown) chosen.holds.aligned apart quiet' u10 u11 u12)
+      fun w ⟨wpc, w2, w27, fill⟩ => .done ?_
     have done : GoLocals writerAssert p H ⟨S, D, 24⟩ (s.regs 27) I s.mem s.mem [(8, 16)] [] _
         u.mem := (locals.forget (List.forall_mem_nil _)).higher (k := 88) (a := ⟨S, D, 24⟩)
       (area := [(8, 16)]) (l := []) small (by dsimp only; omega)

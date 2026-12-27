@@ -264,7 +264,7 @@ theorem asked_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
   have h := caller (ctx := ctx) (amount := ctx.amount.toBitVec) (purse := purse)
     (object := object) (n := 10000 * fee + rest) (depth := 0x3000) (k := k) l left right paired
     even rfl rfl witness (by decide) (by omega)
-    ((show _ ≤ 8 * (2 ^ 42 - (6081 + 2 ^ 15)) by decide).trans (by omega)) place
+    ((show _ ≤ 8 * (7 * 2 ^ 40 - 2 ^ 23 - (6081 + 2 ^ 15)) by decide).trans (by omega)) place
   exact h.agrees (engine_tools l weaker) (supplies l rfl) (program_caller l witness)
     (fun _ _ => ⟨0, 128, long_things l, long_budget l⟩)
     (hash_caller (ctx := ctx) l rfl)
