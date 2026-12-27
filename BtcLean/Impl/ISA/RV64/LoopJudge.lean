@@ -137,7 +137,7 @@ theorem judges (N : TurnNeeds j lib S)
     have := read_part listed (e.read.field 128 24 (by decide)).1 (off := 8) (k := 8) (by decide)
     rw [BitVec.add_assoc] at this
     exact this.trans (e.scripts.2.trans (congrArg word second.2))
-  refine (M.toPassing.asks C (by have := N.deep; omega) N.base.2 scripts ⟨le_rfl, by decide⟩ st few
+  refine (M.toPassing.asks C (by have := N.deep; omega) N.base.2 scripts ⟨le_rfl, by decide⟩ st
     (by
       have := M.spent.grown.room
       omega) link2 (by decide) sp2 g2 self2 last2).bind

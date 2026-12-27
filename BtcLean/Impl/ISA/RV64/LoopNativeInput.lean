@@ -12,7 +12,8 @@ import BtcLean.Impl.ISA.RV64.LoopWitnessNeeds
 
   This module puts the proofs of all opcodes, of the loop and of verifyWitnessProgram
   together. The result covers every output with a version-zero witness program and every
-  witness of at most 1000 items.
+  witness. If the witness has more than 1,001 items, then the runtime must be able to move the
+  table of the main stack.
 
   Checked claims:
   * Execute returns nil if and only if `verifyScript` accepts the input.
