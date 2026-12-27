@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.SetGrow
   and stores the fields. The message is empty.
 
   Checked claims:
-  * `Desk.inline`: afterwards both strings exist.
+  * `Desk.inline`, `Desk.inlineAny`: afterwards both strings exist.
   * `Desk.short`: the same for a reason that fits into the object.
 -/
 
@@ -56,22 +56,24 @@ theorem Desk.block {S T : List (Word × Nat)} (desk : Desk p H R sp st a b m1)
   exact ⟨granted_own grant, new.apart desk.oneTaken, new.apart desk.twoTaken,
     new.apart desk.stackTaken⟩
 
-/-- The reason has a block. -/
-theorem Desk.inline (desk : Desk p H R sp st a b m1) (h : Texts p H R c [] m1 m0)
-    (fresh : FreshState p H st m0) (early : Changes [(a, 32)] m0 m)
-    (grant : H.Grant [(sp - 4096#64, 4096)] m mid (n + 1) d) (small : n + 1 ≤ 57344)
+/-- The reason has a block. The request may change any part of the stack below the
+function. -/
+theorem Desk.inlineAny {T : List (Word × Nat)} (desk : Desk p H R sp st a b m1)
+    (h : Texts p H R c [] m1 m0) (fresh : FreshState p H st m0)
+    (early : Changes [(a, 32), (b, 32), below sp] m0 m) (grant : H.Grant T m mid (n + 1) d)
+    (low : ∀ q ∈ T, Part q (below sp)) (small : n + 1 ≤ 57344)
     (stores : Changes [(a, 32), (b, 32), (d, n + 1), below sp] mid heap)
     (ptr : readLE heap a 8 = d) (size : readLE heap (a + 8#64) 8 = BitVec.ofNat 64 n)
     (room : readLE heap (a + 16#64) 8 = BitVec.ofNat 64 n)
     (ptr' : readLE heap b 8 = b + 16#64) (size' : readLE heap (b + 8#64) 8 = 0#64) :
     Ready p H R st a b (c + 1) n m1 heap := by
   have taken := h.step.owned desk.oneTaken
-  have first : Since H [] [(a, 32), (b, 32), below sp] 0 m0 m :=
-    (Since.changes early (by simpa using taken)).parts (by simp [Part.refl])
-  have part : Part (sp - 4096#64, 4096) (below sp) := by region
+  have places : ∀ q ∈ [(a, 32), (b, 32), below sp], H.Owned m0 q.1 q.2 := by
+    simpa using ⟨taken, h.step.owned desk.twoTaken, h.step.owned desk.stackTaken⟩
+  have first : Since H [] [(a, 32), (b, 32), below sp] 0 m0 m := .changes early places
   have next : Since H [] [(a, 32), (b, 32), below sp] 1 m0 mid :=
-    (first.trans (.grant grant) (by simp) (by simpa using .inl (.inr (.inr part)))).less (by
-      rw [units_one small])
+    (first.trans (.grant grant) (by simp) fun q mem =>
+      .inl ⟨_, by simp, low q mem⟩).less (by rw [units_one small])
   have new : Unused H m0 (d, n + 1) := (unused_grant grant).since first
   have mine := H.inside mid d (n + 1) grant.live
   have own : ∀ q ∈ [(a, 32), (b, 32), (d, n + 1), below sp], H.Owned mid q.1 q.2 := by
@@ -88,17 +90,29 @@ theorem Desk.inline (desk : Desk p H R sp st a b m1) (h : Texts p H R c [] m1 m0
   · rw [(Heap.same stores own).2.1]
     exact grant.live
 
+/-- The reason has a block. -/
+theorem Desk.inline (desk : Desk p H R sp st a b m1) (h : Texts p H R c [] m1 m0)
+    (fresh : FreshState p H st m0) (early : Changes [(a, 32)] m0 m)
+    (grant : H.Grant [(sp - 4096#64, 4096)] m mid (n + 1) d) (small : n + 1 ≤ 57344)
+    (stores : Changes [(a, 32), (b, 32), (d, n + 1), below sp] mid heap)
+    (ptr : readLE heap a 8 = d) (size : readLE heap (a + 8#64) 8 = BitVec.ofNat 64 n)
+    (room : readLE heap (a + 16#64) 8 = BitVec.ofNat 64 n)
+    (ptr' : readLE heap b 8 = b + 16#64) (size' : readLE heap (b + 8#64) 8 = 0#64) :
+    Ready p H R st a b (c + 1) n m1 heap :=
+  desk.inlineAny h fresh (by region) grant (by
+    simp only [List.mem_singleton, forall_eq]
+    region) small stores ptr size room ptr' size'
+
 /-- The reason has no block. -/
 theorem Desk.short (desk : Desk p H R sp st a b m1) (h : Texts p H R c [] m1 m)
     (fresh : FreshState p H st m) (small : n ≤ 15)
-    (stores : Changes [(a, 32), (b, 32)] m heap)
+    (stores : Changes [(a, 32), (b, 32), below sp] m heap)
     (ptr : readLE heap a 8 = a + 16#64) (size : readLE heap (a + 8#64) 8 = BitVec.ofNat 64 n)
     (ptr' : readLE heap b 8 = b + 16#64) (size' : readLE heap (b + 8#64) 8 = 0#64) :
     Ready p H R st a b c n m1 heap := by
   have step : Since H [] [(a, 32), (b, 32), below sp] 0 m heap :=
-    (Since.changes stores (by
-      simpa using ⟨h.step.owned desk.oneTaken, h.step.owned desk.twoTaken⟩)).parts
-      (by simp [Part.refl])
+    .changes stores (by simpa using ⟨h.step.owned desk.oneTaken, h.step.owned desk.twoTaken,
+      h.step.owned desk.stackTaken⟩)
   exact built desk h fresh step ⟨size, _, ptr, .inl ⟨rfl, small, rfl⟩⟩ (by simp) ptr' size'
 
 end BtcLean.Impl.ISA.RV64.Chain
