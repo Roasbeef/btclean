@@ -12245,3 +12245,10 @@ import BtcLean.Impl.ISA.RV64.WitnessStartLongStarted
 import BtcLean.Impl.ISA.RV64.WitnessStartRestocked
 import BtcLean.Impl.ISA.RV64.WitnessStartSettled
 import BtcLean.Impl.ISA.RV64.WitnessStartStocked
+import BtcLean.Impl.ISA.StackWides
+import BtcLean.Impl.ISA.RV64.MethodGrow
+import BtcLean.Impl.ISA.RV64.MethodGrowNeeds
+import BtcLean.Impl.ISA.RV64.MethodRoam
+import BtcLean.Impl.ISA.RV64.MethodRow
+import BtcLean.Impl.ISA.RV64.MethodDupGrowBlocks
+import BtcLean.Impl.ISA.RV64.MethodDupGrow
