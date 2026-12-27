@@ -57,12 +57,15 @@ structure TxFaultDone (p : Permissions) (lib : Library) (H : Heap (Data p)) (cel
   step : Since H [] (txDesk c r) 3 m heap
   /-- The state is rejected. -/
   rejected : RejectedState p H (r 11) 1#64 m heap
+  /-- Its strings are short. -/
+  short : ShortState (r 11) heap
 
 set_option hygiene false in
 /-- The return of the strings. The arguments are the offset of the short text of the reason,
 and the offsets of the code between the two returns and of the last code. -/
 macro "tx_drop " s:num h:num t:num : tactic => `(tactic|
-  (obtain ⟨⟨u2, u18, u19, kept⟩, u8, mark, u10, host, code, later, x, y, x1, y1, none, now⟩ := known
+  (obtain ⟨⟨u2, u18, u19, kept⟩, u8, mark, u10, host, code, later, short, x, y, x1, y1,
+     none, now⟩ := known
    have code' := code .checkTransaction
    have host' := host
    obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes⟩ := host'
@@ -71,7 +74,8 @@ macro "tx_drop " s:num h:num t:num : tactic => `(tactic|
    have half := now.pop (us := []) desk (Texts.nothing none _) (by
      simpa [x1] using desk.oneGap)
    have after (fin : Memory) (step : Since H x.blocks [below (r 2 - 272#64)] 0 heap fin) :=
-     (half.pop (us := []) desk step (by simp)).finish
+     And.intro (half.pop (us := []) desk step (by simp)).finish
+       (half.short (us := []) desk step short)
    have stack := desk.stack
    rw [show r 2 - 272#64 - 4272#64 = r 2 - 4544#64 by rw [BitVec.sub_sub]; rfl] at stack
    have ptrY : readLE heap (r 2 - 120#64) 8 = r 2 - 104#64 := by
@@ -92,9 +96,9 @@ macro "tx_drop " s:num h:num t:num : tactic => `(tactic|
      rw [at_] at ptr one
      rv_run code' $h $t
      rv_run code' $h $t
-     obtain ⟨step, rejected⟩ := after _ (Texts.nothing none _)
+     obtain ⟨⟨step, rejected⟩, short⟩ := after _ (Texts.nothing none _)
      refine .done ⟨rfl, ⟨by rv_fact, by rv_fact, by rv_fact, by dsimp only; rv_keeps⟩, by rv_fact,
-       host, code, later, step, rejected⟩
+       host, code, later, step, rejected, short⟩
    · rw [x1, low] at ne size
      rw [at_] at ptr one
      rv_run code' $h $t
@@ -103,13 +107,13 @@ macro "tx_drop " s:num h:num t:num : tactic => `(tactic|
      rv_run code' $t
      rv_heap (Texts.delete (sp := r 2 - 272#64) (x := x) some live small heaps desk.stack)
        with q out same keeps step
-     obtain ⟨step, rejected⟩ := after _ step
+     obtain ⟨⟨step, rejected⟩, short⟩ := after _ step
      first
        | refine .done ⟨rfl, ?_⟩
        | (rv_run code' $t
           refine .done ⟨rfl, ?_⟩)
      exact ⟨⟨by rv_fact, by rv_fact, by rv_fact, by dsimp only; rv_keeps⟩, by rv_fact,
-       by assumption, by assumption, by assumption, step, rejected⟩))
+       by assumption, by assumption, by assumption, step, rejected, short⟩))
 
 set_option maxRecDepth 65536 in
 /-- The return of the strings before the function makes the set. -/

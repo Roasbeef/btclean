@@ -72,11 +72,10 @@ structure IndexSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (M b :
   chain : BranchAt p rest m
   /-- The height fits a signed number of 32 bits. -/
   small : rest.length < 2 ^ 31
-  /-- The table has the previous header, or the branch is empty. -/
-  parent : x.prevBlockHash ∉ ks.map name ∧ rest = [] ∨
-    ∃ y ∈ ks, name y = x.prevBlockHash ∧ rest.tip = y + 40#64 ∧ rest ≠ []
-  /-- The header is not its own predecessor. -/
-  proper : x.hash ≠ x.prevBlockHash
+  /-- If the header is new, then the table has the previous header, or the branch is empty. -/
+  parent : x.hash ∉ ks.map name →
+    x.hash ≠ x.prevBlockHash ∧ x.prevBlockHash ∉ ks.map name ∧ rest = [] ∨
+      ∃ y ∈ ks, name y = x.prevBlockHash ∧ rest.tip = y + 40#64 ∧ rest ≠ []
   /-- The first argument is the block manager. -/
   r10 : r 10 = M
   /-- The allocator can grant the node, a larger array and a node of the set. -/

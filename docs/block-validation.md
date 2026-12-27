@@ -36,6 +36,15 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `GetScriptOp` with a data vector | Core RV64 | [`leads_readToken`](../BtcLean/Impl/ISA/RV64/Chain/ReadToken.lean) |
 | `CScript::GetSigOpCount(const CScript&)` | Core RV64 | [`leads_redeemSigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/RedeemSigOps.lean) |
 | `CScript::IsPushOnly` | Core RV64 | [`leads_isPushOnly`](../BtcLean/Impl/ISA/RV64/Chain/PushOnly.lean) |
+| `CScript::IsWitnessProgram` | Core RV64 | [`leads_isWitnessProgram`](../BtcLean/Impl/ISA/RV64/Chain/WitnessProgram.lean) |
+| `WitnessSigOps` | Core RV64 | [`leads_witnessSigOps`](../BtcLean/Impl/ISA/RV64/Chain/WitnessSigOps.lean) |
+| `CountWitnessSigOps` | Core RV64 | [`leads_countWitnessSigOps`](../BtcLean/Impl/ISA/RV64/Chain/InputSigOps.lean) |
+| `GetP2SHSigOpCount`, given the coin lookup | Core RV64 | [`leads_getP2SHSigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOpCost/Hash.lean) |
+| `GetTransactionSigOpCost`, given the coin lookup | Core RV64 | [`leads_getTransactionSigOpCost`](../BtcLean/Impl/ISA/RV64/Chain/SigOpCost.lean) |
+| `CCoinsViewCache::AccessCoin`, given `FetchCoin` | Core RV64 | [`accessesCoins`](../BtcLean/Impl/ISA/RV64/Chain/Coins/AccessProof.lean) |
+| `CCoinsViewCache::HaveInputs`, given `FetchCoin` | Core RV64 | [`leads_haveInputs`](../BtcLean/Impl/ISA/RV64/Chain/Coins/HaveInputs.lean) |
+| `Consensus::CheckTxInputs` up to the reason of a rejection, given `FetchCoin` | Core RV64 | [`leads_checkTxInputs`](../BtcLean/Impl/ISA/RV64/Chain/CheckInputs.lean) |
+| `AddCoins`, over the call that adds one coin (`AddCoin`) | Core RV64 | [`leads_addCoins`](../BtcLean/Impl/ISA/RV64/Chain/Coins/AddCoins.lean.lean) |
 | `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `GetBlockProof` | Core RV64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/RV64/Chain/GetBlockProof.lean) |
@@ -53,11 +62,15 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CScript::GetSigOpCount` | Core RV64 | [`leads_sigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOps.lean) |
 | `GetLegacySigOpCount` | Core RV64 | [`leads_legacySigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/LegacySigOps.lean) |
 | `CTransaction::IsCoinBase` | Core RV64 | [`leads_isCoinBase`](../BtcLean/Impl/ISA/RV64/Chain/IsCoinBase.lean) |
+| `IsFinalTx` | Core RV64 | [`leads_isFinalTx`](../BtcLean/Impl/ISA/RV64/Chain/IsFinalTx.lean) |
 | `ComputeMerkleRoot` | Core RV64 | [`leads_merkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/MerkleStore.lean) |
 | `BlockMerkleRoot` | Core RV64 | [`leads_blockMerkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/BlockLeaves.lean) |
 | `BlockWitnessMerkleRoot` | Core RV64 | [`leads_witnessMerkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/WitnessLeaves.lean) |
 | `ValidationState::Invalid` | Core RV64 | [`leads_invalid`](../BtcLean/Impl/ISA/RV64/Chain/StateInvalid.lean) |
 | `CheckMerkleRoot` | Core RV64 | [`leads_checkMerkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/CheckMerkleRoot.lean) |
+| `CheckTransaction` | Core RV64 | [`leads_checkTransaction`](../BtcLean/Impl/ISA/RV64/Chain/CheckTransaction.lean) |
+| `CheckBlock` | Core RV64 | [`leads_checkBlock`](../BtcLean/Impl/ISA/RV64/Chain/CheckBlock.lean) |
+| `CheckWitnessMalleation` | Core RV64 | [`leads_checkWitness`](../BtcLean/Impl/ISA/RV64/Chain/CheckWitness.lean) |
 | `std::set<COutPoint>::insert` | Core RV64 | [`leads_setInsert`](../BtcLean/Impl/ISA/RV64/Chain/SetInsert.lean) |
 | `_Rb_tree<COutPoint>::_M_erase` | Core RV64 | [`leads_setErase`](../BtcLean/Impl/ISA/RV64/Chain/SetErase.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
@@ -116,7 +129,30 @@ proved here:
 * the clock `NodeClock::now`
   ([`ClockLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/ClockLibrary.lean)),
 * `tfm::format`, which prints the version in the reason of a rejection
-  ([`FormatLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/FormatLibrary.lean)).
+  ([`FormatLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/FormatLibrary.lean)),
+* `uint256::ToString` and `tfm::format` for two strings, which print the message
+  for a bad transaction in a block
+  ([`MessageLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/MessageLibrary.lean)).
+
+A theorem with contracts says nothing if the contracts, the code and the memory of
+the caller cannot hold together. For Core on RV64,
+[`CoreModel`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel) rules this out:
+
+* [`coreLibrary`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/Library.lean) is one library
+  that meets all these contracts, and every admitted call has a reply,
+* [`first`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/Images.lean) is one memory with
+  all pinned functions and constants, and with further ranges for the arguments,
+* [`exists_checkBlock`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/RunsCheckBlock.lean)
+  shows that all assumptions of `leads_checkBlock` hold at once for every block of at
+  most 4,000,000 bytes, and `runs_checkBlock` is the theorem without assumptions
+  about contracts.
+
+A new function needs such a corollary too. Add its arguments as ranges behind the
+binary, as [`BlockMemory.lean`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/BlockMemory.lean)
+does.
+
+The contracts for x86-64 have the same names and are in
+[`X86/Chain`](../BtcLean/Impl/ISA/X86/Chain/ClockLibrary.lean).
 
 ### Proved on x86-64
 
@@ -142,6 +178,20 @@ proved here:
 | `CBlockIndexWorkComparator` | Core x86-64 | [`leads_workCompare`](../BtcLean/Impl/ISA/X86/Chain/WorkCompare.lean) |
 | `CBlockIndex::BuildSkip` | Core x86-64 | [`leads_buildSkip`](../BtcLean/Impl/ISA/X86/Chain/BuildSkip.lean) |
 | `CBlockHeader::GetHash` | Core x86-64 | [`leads_blockHash`](../BtcLean/Impl/ISA/X86/Chain/BlockHash.lean) |
+| `CheckBlockHeader` | Core x86-64 | [`leads_checkBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/CheckBlockHeader.lean) |
+| `std::sort` for block times | Core x86-64 | [`leads_sortBlockTimes`](../BtcLean/Impl/ISA/X86/Chain/SortBlockTimes.lean) |
+| `ContextualCheckBlockHeader` | Core x86-64 | [`leads_contextualCheckBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/ContextualCheckBlockHeader.lean) |
+| `find` in the table of all headers | Core x86-64 | [`leads_headerFind`](../BtcLean/Impl/ISA/X86/Chain/HeaderFind.lean) |
+| `_M_rehash` of this table | Core x86-64 | [`leads_headerRehash`](../BtcLean/Impl/ISA/X86/Chain/HeaderRehash.lean) |
+| `_M_insert_unique_node` of this table | Core x86-64 | [`leads_headerInsert`](../BtcLean/Impl/ISA/X86/Chain/HeaderInsert.lean) |
+| `_M_get_insert_unique_pos` of `std::set<CBlockIndex*>` | Core x86-64 | [`leads_entryPlace`](../BtcLean/Impl/ISA/X86/Chain/EntryPlace.lean) |
+| `std::set<CBlockIndex*>::insert` | Core x86-64 | [`leads_entryInsert`](../BtcLean/Impl/ISA/X86/Chain/EntryInsert.lean) |
+| `_Rb_tree_increment` | Core x86-64 | [`leads_treeNext`](../BtcLean/Impl/ISA/X86/Chain/TreeNext.lean) |
+| `BlockManager::AddToBlockIndex` | Core x86-64 | [`leads_addToBlockIndex`](../BtcLean/Impl/ISA/X86/Chain/AddToBlockIndex.lean) |
+| `ValidationState::Invalid` | Core x86-64 | [`leads_invalid`](../BtcLean/Impl/ISA/X86/Chain/StateInvalid.lean) |
+| `std::string(const char*)` | Core x86-64 | [`leads_stringOf`](../BtcLean/Impl/ISA/X86/Chain/StringOf.lean) |
+| `std::string::_M_assign` | Core x86-64 | [`leads_assign`](../BtcLean/Impl/ISA/X86/Chain/StringAssign.lean) |
+| `std::string::_M_dispose` | Core x86-64 | [`leads_dispose`](../BtcLean/Impl/ISA/X86/Chain/StringDispose.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 
 ## The rule
@@ -527,6 +577,27 @@ context has `number m a 32 = v` and no store since then has touched the number,
 the result talks about `v`. `simp only [readNumber]` does the same in a goal.
 [`CheckProofOfWork`](../BtcLean/Impl/ISA/X86/Chain/CheckProofOfWork.lean) is an
 example with seven calls.
+
+A function that builds strings or vectors calls the allocator. Its result is
+`Handed H` instead of `Returned saved`, and `x_heap theorem with q heap same keeps out`
+calls it, where `H` is the allocator. The return address belongs to the stack in
+use, so ask for `H.Owned` with eight bytes more than the stack.
+[`Reject`](../BtcLean/Impl/ISA/X86/Chain/Reject.lean) has the calls of a path that
+rejects a block or a transaction: build the reason and the message, copy both
+into the state and return their blocks.
+[`Literals`](../BtcLean/Impl/ISA/X86/Chain/Literals.lean) turns read-only bytes
+into the texts for the constructor, and
+[`CheckBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/CheckBlockHeader.lean) uses all
+of it.
+
+A long function with several rejections is easier in parts.
+[`Reached`](../BtcLean/Impl/ISA/X86/Chain/Reached.lean) names the end of a part, and
+`Leads.bind` joins two parts. The files in
+[`ContextHeader`](../BtcLean/Impl/ISA/X86/Chain/ContextHeader/Desk.lean) are the
+example: one theorem for each check, one for each rejection, and
+[`ContextualCheckBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/ContextualCheckBlockHeader.lean)
+joins them. `leads_invalid` takes the reason first and the message second. If the
+code built them in the other order, turn the list of strings with `reorder`.
 
 [`UintToArith`](../BtcLean/Impl/ISA/X86/Chain/UintToArith.lean) is an example
 with vector stores and a loop, and

@@ -22,12 +22,12 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {M cell z : Word} {t : Shape}
   {key : Word → Word} {r u : Nat → Word} {heap : Memory}
 
-/-- The set has the address `k` in addition. -/
+/-- The set has the address `k` in addition. The program did not use a new node in `m`. -/
 def Joined (p : Permissions) (H : Heap (Data p)) (h : Word) (t : Shape) (key : Word → Word)
-    (k : Word) (out : Memory) : Prop :=
+    (k : Word) (m out : Memory) : Prop :=
   ∃ t' key', PointersAt p H h t' key' out ∧
     (k ∈ t.list.map key ∧ t' = t ∧ key' = key ∨
-      k ∉ t.list.map key ∧ (t'.list.map key').Perm (k :: t.list.map key))
+      k ∉ t.list.map key ∧ Extended H m t key k t' key')
 
 /-- What the last part of the function changes. -/
 abbrev joinParts (M : Word) (t : Shape) (r : Nat → Word) : List (Word × Nat) :=
@@ -38,7 +38,7 @@ def LastRegs (cell z : Word) (r u : Nat → Word) : Prop :=
   u 2 = r 2 - 320#64 ∧ u 20 = cell ∧ u 21 = z + 40#64 ∧ Keeps [3, 4, 26, 27] u r
 
 /-- The place is still free if the nodes keep their bytes. -/
-private theorem Place.copied {h k y : Word} {xs ys : List Word} {m : Memory}
+theorem Place.copied {h k y : Word} {xs ys : List Word} {m : Memory}
     (place : Place t h key k y xs ys m) (nodes : ∀ x ∈ t.list, Copy m heap x x 40) :
     Place t h key k y xs ys heap := by
   obtain ⟨order, low, high, free⟩ := place
@@ -51,7 +51,7 @@ private theorem Place.copied {h k y : Word} {xs ys : List Word} {m : Memory}
     exact .inr (.inr ⟨last, by rv_fact⟩)
 
 /-- So is the side. -/
-private theorem side_copied {h y flag : Word} {xs ys : List Word} {m : Memory}
+theorem side_copied {h y flag : Word} {xs ys : List Word} {m : Memory}
     (side : Side t h y flag xs ys m) (order : t.list = xs ++ ys)
     (nodes : ∀ x ∈ t.list, Copy m heap x x 40) : Side t h y flag xs ys heap := by
   rcases side with ⟨one, empty | ⟨first, free⟩⟩ | ⟨zero, last, free⟩
@@ -62,7 +62,7 @@ private theorem side_copied {h y flag : Word} {xs ys : List Word} {m : Memory}
     exact .inr ⟨zero, last, by rv_fact⟩
 
 /-- The tree functions may change the links of the new node, too. -/
-private theorem movable_cons {a : Word} {s : Word × Nat} {bs : List Word} (rest : Movable p s bs)
+theorem movable_cons {a : Word} {s : Word × Nat} {bs : List Word} (rest : Movable p s bs)
     (own : Owned p.readable p.writable 8 (a, 32)) (gap : Apart s (a, 32))
     (apart : ∀ b ∈ bs, Apart (a, 32) (b, 32)) : Movable p s (a :: bs) :=
   ⟨List.forall_mem_cons.mpr ⟨own, rest.own⟩, List.forall_mem_cons.mpr ⟨gap, rest.gap⟩,
@@ -83,7 +83,7 @@ private theorem join_node {k y : Word} {xs ys : List Word} (host : Host p lib ce
     Leads p lib ⟨coreRV64AddToBlockIndexBase + 618#64, u, heap⟩
       (Reached (coreRV64AddToBlockIndexBase + 100#64) fun v out =>
         (∃ t' key', PointersAt p H (M + 128#64) t' key' out ∧
-          (t'.list.map key').Perm (k :: t.list.map key)) ∧
+          Extended H heap t key k t' key') ∧
           Since H [] (joinParts M t r) 1 heap out ∧ Frozen p heap out ∧
             v 2 = r 2 - 320#64 ∧ v 20 = cell ∧ v 21 = k ∧ Keeps [3, 4, 26, 27] v r) := by
   have keep := host.keep
@@ -159,8 +159,8 @@ theorem index_set (frame : IndexFrame p lib cell r heap) (cover : IndexCover p l
     (room : ∃ k, H.room heap (k + 1)) :
     Leads p lib ⟨coreRV64AddToBlockIndexBase + 590#64, u, heap⟩
       (Reached (coreRV64AddToBlockIndexBase + 100#64) fun v out =>
-        Joined p H (M + 128#64) t key (z + 40#64) out ∧ Since H [] (joinParts M t r) 1 heap out ∧
-          Frozen p heap out ∧ LastRegs cell z r v) := by
+        Joined p H (M + 128#64) t key (z + 40#64) heap out ∧
+          Since H [] (joinParts M t r) 1 heap out ∧ Frozen p heap out ∧ LastRegs cell z r v) := by
   obtain ⟨u2, u18, u19, u20, u21, u22, kept⟩ := regs
   have ⟨host, code, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := frame
   have keep := host.keep
@@ -212,14 +212,14 @@ theorem index_set (frame : IndexFrame p lib cell r heap) (cover : IndexCover p l
         (kept : Keeps [3, 4, 26, 27] w r) :
         Leads p lib ⟨coreRV64AddToBlockIndexBase + 618#64, w, e⟩
           (Reached (coreRV64AddToBlockIndexBase + 100#64) fun v out =>
-            Joined p H (M + 128#64) t key (z + 40#64) out ∧
+            Joined p H (M + 128#64) t key (z + 40#64) heap out ∧
               Since H [] (joinParts M t r) 1 heap out ∧ Frozen p heap out ∧
                 LastRegs cell z r v) := by
       obtain ⟨k, room⟩ := room
       refine (join_node host code cover stack (first.owned stackTaken) set2 gap place w2 w8
         (w9.symm ▸ side) w18 w19 w20 w21 kept ⟨k, first.room _ room⟩).mono
           fun s ⟨at_, ⟨t', key', joined, perm⟩, since, same', regs⟩ =>
-            ⟨at_, ⟨t', key', joined, .inr ⟨new, perm⟩⟩, ?_, same.trans same', regs⟩
+            ⟨at_, ⟨t', key', joined, .inr ⟨new, perm.since first⟩⟩, ?_, same.trans same', regs⟩
       exact ((first.parts (List.forall_mem_singleton.mpr ⟨_, .head _, .refl⟩)).trans since (by simp)
         fun q mem => .inl ⟨q, mem, .refl⟩).less (by decide)
     have member (inside : q 11 ∈ t.list) (flag : Word)
@@ -228,7 +228,7 @@ theorem index_set (frame : IndexFrame p lib cell r heap) (cover : IndexCover p l
         Leads p lib ⟨coreRV64AddToBlockIndexBase + 672#64, Btcd.RiscV.put (Btcd.RiscV.put
           (Btcd.RiscV.put q 19 (M + 128#64)) 9 1#64) 8 (q 11), e⟩
           (Reached (coreRV64AddToBlockIndexBase + 100#64) fun v out =>
-            Joined p H (M + 128#64) t key (z + 40#64) out ∧
+            Joined p H (M + 128#64) t key (z + 40#64) heap out ∧
               Since H [] (joinParts M t r) 1 heap out ∧ Frozen p heap out ∧
                 LastRegs cell z r v) := by
       have other : M + 128#64 ≠ q 11 := apart_ne ((List.pairwise_cons.mp set2.apart).1 (q 11, 40)

@@ -20,7 +20,7 @@ open Wide Go BlockRules
 open BtcLean.Serialize (Codec)
 
 /-- The cost of the function CalcMerkleRoot. -/
-def calcCost (G : Program) (txs : List Tx) : Nat := G.fee + 2 * (32 * 311) + rootCost G 0 txs
+def calcCost (G : Program) (txs : List Tx) : Nat := G.fee + 2 * (32 * 311) + storeCost G 0 txs
 
 set_option maxRecDepth 65536 in
 /-- The function CalcMerkleRoot returns the merkle root. -/
@@ -74,7 +74,7 @@ theorem leads_calcMerkleRoot {G : Program} {S : Given} {r : Nat → Word} {m : M
   intro q cap top thread digits small
   simp only [↓readPut] at top thread
   go_run 202
-  have cheaper : rootCost G cap txs ≤ rootCost G 0 txs :=
+  have cheaper : storeCost G cap txs ≤ storeCost G 0 txs :=
     Nat.add_le_add_right (Nat.mul_le_mul_right _ (by omega)) _
   exact leads_rootCreate rt msg types types' ⟨jumps, code, sizes, now.stores (by region),
     boxes.stores now.able (by region) (by region), frame, args, by simp only [readMemory]⟩ link

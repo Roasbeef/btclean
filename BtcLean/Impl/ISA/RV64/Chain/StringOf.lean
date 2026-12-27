@@ -1,6 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.RowWords
 import BtcLean.Impl.ISA.RV64.Chain.StringStore
 import BtcLean.Impl.ISA.RV64.Chain.TextLength
+import BtcLean.Impl.ISA.RV64.Chain.StringOf.TextSite
+import BtcLean.Impl.ISA.RV64.Chain.StringOf.TextSaved
+import BtcLean.Impl.ISA.RV64.Chain.StringOf.TextRegs
 
 /-!
   # Building a string from a text constant in Core on RV64
@@ -23,50 +26,6 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m mid heap : Memory}
   {r u : Nat → Word} {cell d : Word} {n : Nat} {bs : List (Word × Nat)}
 
-/-- What the caller of the constructor provides. -/
-structure TextSite (p : Permissions) (H : Heap (Data p)) (n : Nat) (r : Nat → Word) (m : Memory) :
-    Prop where
-  /-- The return address is even. -/
-  link : (r 1).toNat % 2 = 0
-  /-- The stack of the function and of the functions that it calls. -/
-  stack : Owned p.readable p.writable 16 (r 2 - 4160#64, 4160)
-  /-- The place for the string. -/
-  object : Owned p.readable p.writable 8 (r 10, 32)
-  /-- The stack is in use. -/
-  stackTaken : H.Owned m (r 2 - 4160#64) 4160
-  /-- So is the place for the string. -/
-  taken : H.Owned m (r 10) 32
-  /-- The place is not on the stack. -/
-  gap : Apart (r 2 - 4160#64, 4160) (r 10, 32)
-  /-- The text. -/
-  text : TextAt p (r 11) n m
-  /-- It is not too long. -/
-  small : n + 1 ≤ largeLimit
-  /-- There is room for a block. -/
-  room : ∃ k, H.room m (k + units (n + 1))
-
-/-- The memory of the function's frame. -/
-structure TextSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
-    (heap : Memory) : Prop where
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image heap
-  /-- The return address. -/
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  /-- The caller's register 8. -/
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  /-- The caller's register 9. -/
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  /-- The caller's register 18. -/
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  /-- The caller's register 19. -/
-  s19 : readLE heap (r 2 - 40#64) 8 = r 19
-  /-- The caller's register 20. -/
-  s20 : readLE heap (r 2 - 48#64) 8 = r 20
-  /-- The copy of the guard. -/
-  sg : readLE heap (r 2 - 56#64) 8 = readLE heap cell 8
-
 /-- The frame survives a call that keeps its bytes. -/
 theorem TextSaved.copied (h : TextSaved p lib cell r mid) (host : Host p lib cell heap)
     (code : Linked p CoreBlockRV64.image heap)
@@ -74,19 +33,6 @@ theorem TextSaved.copied (h : TextSaved p lib cell r mid) (host : Host p lib cel
     (guard : Copy mid heap cell cell 8) : TextSaved p lib cell r heap := by
   obtain ⟨_, _, s1, s8, s9, s18, s19, s20, sg⟩ := h
   constructor <;> rv_fact
-
-/-- The registers after the prologue. -/
-structure TextRegs (cell : Word) (r u : Nat → Word) : Prop where
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 64#64
-  /-- The string. -/
-  u9 : u 9 = r 10
-  /-- The text. -/
-  u19 : u 19 = r 11
-  /-- The pointer to the guard. -/
-  u20 : u 20 = cell
-  /-- Registers that the function never touches. -/
-  kept : Keeps [3, 4, 21, 22, 23, 24, 25, 26, 27] u r
 
 /-- The place for the text is chosen, and the text may be stored. -/
 structure TextStored (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word) (n : Nat)

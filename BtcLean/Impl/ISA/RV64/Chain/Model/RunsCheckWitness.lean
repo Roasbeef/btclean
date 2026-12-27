@@ -28,7 +28,7 @@ theorem witnessCost_le {txs : List Tx} (few : txs.length ≤ 50)
     | cons tx txs ih =>
       simp only [idsCost, idCost, List.map_cons, List.sum_cons, List.length_cons, fee] at ih ⊢
       omega
-  rw [witnessCost, calcCost, rootCost, moveRoom, ids, fee]
+  rw [witnessCost, calcCost, storeCost, moveRoom, ids, fee]
   omega
 
 /-- ValidateWitnessCommitment returns in this program. So its theorem says something. -/
