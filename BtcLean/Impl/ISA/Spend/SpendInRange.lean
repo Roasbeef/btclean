@@ -42,7 +42,7 @@ structure SpendInRange (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn) (c
   /-- All spent outputs. -/
   outputs : SpentLimits (coins.map Coin.output)
   /-- The number of witness items. -/
-  few : (tx.inputWitness i).length ≤ 1000
+  few : (tx.inputWitness i).length ≤ 2000
   /-- The size of one item. -/
   each : ∀ item ∈ tx.inputWitness i, item.length ≤ 10000
   /-- The size of all items. -/
