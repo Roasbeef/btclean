@@ -35,7 +35,7 @@ open BtcLean.Script (SignatureChecker SpendContext isPayToScriptHash isPushOnly 
 variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
   {i count : Nat} {sig pk : List UInt8} {flags : Script.Flags} {ctx : SpendContext} {s : State}
-  {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
+  {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length} {sc : Word}
 
 /-- The two scripts as NewEngine gets them. -/
 def given (sig pk : List UInt8) (script cap : Word) (r : Nat → Word) : Scripts := fun k =>
@@ -60,7 +60,7 @@ private theorem word_nil {l : List UInt8} (small : l.length ≤ 10000) :
 /-- The bits of the flags argument that NewEngine tests. The flags for a clean
 stack, a push-only input script and minimal data are policy rules, and they are
 off. -/
-theorem bits (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx) :
+theorem bits (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc) :
     (((r 8).truncate 32).zeroExtend 64).getLsbD 5 = false ∧
       (((r 8).truncate 32).zeroExtend 64).getLsbD 10 = false ∧
       (((r 8).truncate 32).zeroExtend 64).getLsbD 8 = false ∧
@@ -75,7 +75,7 @@ theorem bits (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ f
 witness and no witness program, also not in the last push of a P2SH input, and
 the calls for the redeem script need a deeper stack. -/
 theorem returns
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
     (some' : sig ≠ [] ∨ pk ≠ [])
     (hash : (flags.p2sh && isPayToScriptHash pk) = true → isPushOnly sig = true ∧
       (flags.witness = true → witnessProgram? (FinalData.last sig).data = none ∧
@@ -142,7 +142,7 @@ theorem returns
         h.allocations code.build code.test h.source
       exact ⟨vm, pair, main, alt, s, ret.built⟩
 
-variable (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+variable (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
   {hash : Bool} {g : Option ProgramWords} {o : Word × Word} {x : Word}
 include h
 
@@ -199,7 +199,7 @@ theorem listed (ret : Rested hash I vm pair main alt r x m at_.script
 theorem spending_in {K : Word → Prop} (ret : Rested hash I vm pair main alt r x m
       at_.script (word sig.length) at_.cap s g o)
     (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (cover : Covers vm pair I K) :
-    SpendGiven p ctx vm K s.mem (bif hash then 1 else 0) := by
+    SpendGiven p ctx vm K s.mem (bif hash then 1 else 0) sc := by
   obtain ⟨-, index, cache, tx⟩ := ret.arguments
   have byte (x : Word) (seen : Seen p I x) : s.mem x = m x := ret.same x seen.2
   have moved : Spend.TxRead.SameHeader s.mem (r 7) (vm + 8) := fun k => by
@@ -232,7 +232,7 @@ theorem spending_in {K : Word → Prop} (ret : Rested hash I vm pair main alt r 
     index := ⟨index.trans (at_.index.trans (by rw [h.body.2])), ?_⟩
     version := ret.zeros.1
     mark := ret.marker
-    cache := cache.trans h.nocache }
+    cache := cache.trans h.cache }
   have count' : Spend.TxRead.count s.mem (vm + 16) = count := by
     have one : readLE s.mem (vm + 8 + 16) 8 = readLE s.mem (r 7 + 16) 8 := moved 2
     have two : readLE s.mem (r 7 + 16) 8 = readLE m (r 7 + 16) 8 :=
@@ -249,7 +249,7 @@ theorem spending_in {K : Word → Prop} (ret : Rested hash I vm pair main alt r 
 theorem spending (ret : Rested hash I vm pair main alt r x m at_.script
     (word sig.length) at_.cap s g o) (arrival : Arrival p H a (r 14) J vm pair main alt s.mem)
     (wide : ∀ x, I x → J x) :
-    SpendGiven p ctx vm (taken vm pair J) s.mem (bif hash then 1 else 0) :=
+    SpendGiven p ctx vm (taken vm pair J) s.mem (bif hash then 1 else 0) sc :=
   h.spending_in ret arrival (taken_covers wide)
 
 /-- The engine is at the start of the first script that is not empty. -/

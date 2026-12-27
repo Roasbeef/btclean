@@ -29,6 +29,7 @@ open BtcLean.Script (SpendContext)
 
 variable {j : Job} {v : Visit} {m : Memory} {lib : Library} {ctx : SpendContext}
   {d fee shaFee checkFee askFee wireFee index : Nat} {items : List Item} {s : State}
+  {C : Word → Prop}
 
 /-- The stack area of the call. -/
 abbrev callArea (j : Job) (v : Visit) : StackArea := ⟨v.a.sp, j.need, 48⟩
@@ -142,7 +143,7 @@ theorem visit_entry (given : Given j v s.mem) (deep : 592 ≤ j.need)
 
 /-- The code of the callees that pop items. -/
 theorem visit_pops
-    (known : CheckGiven j.p lib j.H d fee shaFee checkFee askFee ctx j.pl.vm index v.I m) :
+    (known : CheckGiven j.p lib j.H d fee shaFee checkFee askFee ctx j.pl.vm index v.I m C) :
     PopCode j.p lib j.H d v.I m :=
   ⟨known.stack, known.image.opcode _ (by simp [texts]), known.image.opcode _ (by simp [texts])⟩
 

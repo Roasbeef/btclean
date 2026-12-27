@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.Segwit (Fields)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I J : Word → Prop} {sp : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I J C : Word → Prop} {sp : Word}
   {depth d n m fee parseFee hashFee checkFee : Nat} {c : Call} {start : Memory}
   {total need : Item} {ks tail items : List Item} {s : State}
 
@@ -49,7 +49,7 @@ theorem Refused.asks {cost : Nat} {keys sigs : List Item} {t : State}
 allowed number of keys and has `ks` below it. -/
 theorem Paused.takes
     (h : Paused p H J sp depth c start start items.length c.ops 0 [(592, 8, c.back)] s.mem)
-    (env : Base p J c start) (needs : Needs p lib H depth parseFee hashFee checkFee J start)
+    (env : Base p J c start) (needs : Needs p lib H depth parseFee hashFee checkFee J start C)
     (stock : Stock p H ⟨sp, depth, layout.top⟩ I J c start items)
     (eq : items = c.total :: (ks ++ tail)) (one : ISA.Multisig.Reads c.total c.keys.length)
     (few : c.keys.length ≤ 20) (count : c.ops + c.keys.length ≤ 201)
@@ -73,7 +73,7 @@ theorem Paused.takes
 
 variable
   (h : Paused p H J sp depth c start start items.length c.ops 0 [(592, 8, c.back)] s.mem)
-  (env : Base p J c start) (needs : Needs p lib H depth parseFee hashFee checkFee J start)
+  (env : Base p J c start) (needs : Needs p lib H depth parseFee hashFee checkFee J start C)
   (stock : Stock p H ⟨sp, depth, layout.top⟩ I J c start items)
   (write : Span p.writable c.vm 440) (code : PopCode p lib H d I start)
   (text : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (canonical : c.back.toNat < 2 ^ 47)

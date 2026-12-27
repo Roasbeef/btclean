@@ -37,9 +37,9 @@ structure TapCaller (p : Permissions) (live I : Word → Prop) (respond : State 
     (old fs ra n rows row itab obj method out wit : Word) (items : List Item) (wcap : Nat)
     (key : List UInt8) {i count : Nat}
     (at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length)
-    (flags : Script.Flags) (ctx : SpendContext) : Prop extends
+    (flags : Script.Flags) (ctx : SpendContext) (sc : Word := 0) : Prop extends
     EngineBase p live I respond a m r f old fs ra (sig := []) (pk := versionOneScript key) at_ flags
-      ctx where
+      ctx sc where
   /-- The rules of SegWit and Taproot are active. -/
   active : flags.witness = true ∧ flags.taproot = true
   /-- The program has 32 bytes. -/

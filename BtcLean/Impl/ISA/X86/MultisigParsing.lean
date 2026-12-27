@@ -26,7 +26,8 @@ open BtcLean.Impl.ISA.X86.SigParse (signatureEncoding_run)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp rec : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp rec : Word}
   {depth i j index cost fee hashFee checkFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script : List UInt8} {start first m : Memory}
   {t : Taken} {key sig : Item} {s u : State} {method : UInt8} {kind : BitVec 32} {ok : Bool}
@@ -39,8 +40,8 @@ private theorem low_byte {x : Word} (bit : x.truncate 8 = (if ok then 1 else 0 :
 /-- The check of the encoding of a new signature. -/
 theorem sig_checked
     (h : Walked p H I sp depth c flags start first t cost (markWords c t i j key sig kind rec) m)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (turn : Turn c t.recs i j rec key sig)
     (enters : Enters btcdAMD64CheckSignatureEncodingBase (here + 2758) sp c.thread m u)
     (args : u.regs 0 = c.vm ∧ u.regs 3 = sig.ptr ∧ u.regs 1 = word (sig.bytes.length - 1))
@@ -81,8 +82,8 @@ theorem sig_checked
 /-- The parser reads a new signature. -/
 theorem sig_parsed
     (h : Walked p H I sp depth c flags start first t cost (markWords c t i j key sig kind rec) m)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (turn : Turn c t.recs i j rec key sig)
     (enters : Enters btcdAMD64ECDSASignatureParsesBase (here + 2796) sp c.thread m u)
     (args : u.regs 0 = sig.ptr ∧ u.regs 3 = word (sig.bytes.length - 1) ∧
@@ -110,8 +111,8 @@ theorem sig_parsed
 /-- No earlier pass has parsed the signature. -/
 theorem Holding.parse
     (at_ : Holding p H I sp depth c flags start first t cost i j rec key sig method s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) (canonical : c.back.toNat < 2 ^ 47)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C) (canonical : c.back.toNat < 2 ^ 47)
     (turn : Turn c t.recs i j rec key sig) (ne : sig.bytes ≠ [])
     (zero : readLE s.mem (rec + 25) 1 = 0) (room : cost + (H.charge 24 + fee) ≤ H.room first) :
     Served p lib (Parsed p H I sp depth c flags ctx start first t script

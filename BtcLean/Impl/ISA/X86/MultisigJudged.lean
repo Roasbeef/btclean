@@ -25,7 +25,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp rec : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp rec : Word}
   {depth i j index cost fee hashFee checkFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script msg : List UInt8} {start first m : Memory}
   {t : Taken} {key sig : Item} {s u : State} {method : UInt8} {kind : BitVec 32}
@@ -33,8 +34,8 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp 
 /-- The parser reads the key. -/
 theorem key_parsed
     (h : Walked p H I sp depth c flags start first t cost (holdWords c t i j key sig kind) m)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (turn : Turn c t.recs i j rec key sig)
     (enters : Enters btcdAMD64ECDSAPubKeyParsesBase (here + 2963) sp c.thread m u)
     (args : u.regs 0 = key.ptr ∧ u.regs 3 = word key.bytes.length ∧ u.regs 1 = word key.cap)
@@ -66,8 +67,8 @@ def Digested (p : Permissions) (H : GoHeap) (sp : Word) (depth : Nat) (ptr : Wor
 theorem digested
     (h : Walked p H I sp depth c flags start first t cost
       (holdWords c t i j key sig (Legacy.kindOf method)) m)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (parses : Spend.Parses t.code) (cached : writerAssert.Cached p H first)
     (valid : index < Spend.TxRead.count start (c.vm + 8 + 8))
     (enters : Enters btcdAMD64CalcSignatureHashBase (here + 3217) sp c.thread m u)

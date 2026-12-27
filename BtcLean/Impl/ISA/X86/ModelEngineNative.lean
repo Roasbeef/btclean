@@ -136,7 +136,8 @@ theorem engine_native_example (bounds : Spend.TxLimits tx.body)
     (stocked_arguments l r few rfl rfl (UInt64.ofBitVec_toBitVec _)) (stocked_hashes r few 0)
     (witness_fetch r) copy_cheap (fun _ => long_witness (stocked_few r)) rich ordered selected
     spent left right found active
-    (by change (0x9000 : Word) ≠ 0; decide)
+    (by change (0x9000 : Word) ≠ 0; decide) (C := fun _ _ x => x = 0) (held := fun _ _ _ => rfl)
+    (checks := fun K heap _ => (g.runtime.signing K heap).checks)
   obtain ⟨⟨rfl, rfl, rfl, rfl⟩, -⟩ :=
     built_place (stocked_used l r) ret fun _ => relied_busy
   exact ⟨s, _, ret, run⟩
