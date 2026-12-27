@@ -95,3 +95,5 @@ GoRipemd160RV64	btcdRV64	Ripemd160Single	github.com/btcsuite/btcd/txscript/v2/in
 GoRipemd160RV64	btcdRV64	Ripemd160Write	golang.org/x/crypto/ripemd160.(*digest).Write	-	-
 GoRipemd160RV64	btcdRV64	Ripemd160Sum	golang.org/x/crypto/ripemd160.(*digest).Sum	-	-
 GoRipemd160RV64	btcdRV64	RipemdMoveJump	runtime.memmove-tramp1	-	-
+GoHash160RV64	btcdRV64	Hash160Single	github.com/btcsuite/btcd/txscript/v2/internal/scriptcrypto.Hash160	-	-
+GoHash160RV64	btcdRV64	Sha256SingleJump	crypto/sha256.Sum256-tramp0	-	-
