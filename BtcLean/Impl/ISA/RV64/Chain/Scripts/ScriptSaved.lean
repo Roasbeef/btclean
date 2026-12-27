@@ -9,7 +9,7 @@ The function saves 13 registers and the guard. It keeps four arguments in the fr
 
 Checked claims:
 
-* `ScriptSaved.copied`: the facts survive a step that keeps both ends of the frame.
+* `ScriptSaved.copied`: the facts survive a step that keeps the slots.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -66,13 +66,14 @@ structure ScriptSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat �
   /-- The code of the function. -/
   code : Linked p CoreConnectRV64.image heap
 
-/-- The facts survive a step that keeps both ends of the frame. -/
+/-- The facts survive a step that keeps the slots. -/
 theorem ScriptSaved.copied (h : ScriptSaved p lib cell r flags mid) (same : Frozen p mid heap)
-    (low : Copy mid heap (r 2 - 752#64) (r 2 - 752#64) 112)
+    (place : Copy mid heap (r 2 - 736#64) (r 2 - 736#64) 8)
+    (low : Copy mid heap (r 2 - 720#64) (r 2 - 720#64) 80)
     (top : Copy mid heap (r 2 - 120#64) (r 2 - 120#64) 120) :
     ScriptSaved p lib cell r flags heap := by
   have guard := fixed_copy same h.host.guardFixed
-  obtain ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg, place, full, state,
+  obtain ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg, slot, full, state,
     mask, host, code⟩ := h
   have host := host.frozen same
   have code := code.frozen same

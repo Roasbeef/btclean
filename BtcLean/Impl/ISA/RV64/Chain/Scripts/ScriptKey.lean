@@ -47,7 +47,8 @@ private theorem spells_flags {a : Word}
   intro j hj
   simp [hj, show 8 * i + j < 64 by omega, show 8 * i + j < 32 by omega]
 
-private theorem frozen_inside {heap : Memory} {rs : List (Word × Nat)} {s : Word × Nat}
+/-- Changes inside a range that can be written keep what cannot be written. -/
+theorem frozen_inside {heap : Memory} {rs : List (Word × Nat)} {s : Word × Nat}
     (changes : Changes rs m heap) (part : ∀ q ∈ rs, Part q s) (own : Span p.writable s.1 s.2) :
     Frozen p m heap := fun x fixed => changes x fun q mem => Nat.not_lt.mp fun hit => by
   obtain ⟨i, lt, rfl⟩ := Hits.offset (r := s) (part q mem x hit)
@@ -57,6 +58,7 @@ private theorem frozen_inside {heap : Memory} {rs : List (Word × Nat)} {s : Wor
 def AtKey (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word) (flags : Flags)
     (key : List UInt8) (m : Memory) (out : State) : Prop :=
   out.pc = coreRV64CheckInputScriptsBase + 258#64 ∧ ScriptRegs r out.regs ∧
+    out.regs 8 = r 2 - 608#64 ∧
     Changes [(r 2 - 4848#64, 4848)] m out.mem ∧ ScriptSaved p lib cell r flags out.mem ∧
       Spells (r 2 - 608#64) key out.mem
 
@@ -100,6 +102,8 @@ theorem leads_scriptKey (site : ScriptSite (lib := lib) V K r flags tx utxos coi
     span_at (x := r 2) (At.sub rfl) (At.sub rfl) rfl stack.write
   have saved := saved.copied (changes_frozen (p := p) stores
     (List.forall_mem_cons.mpr ⟨zeros, List.forall_mem_singleton.mpr own⟩))
+    (changes_copy stores (List.forall_mem_cons.mpr
+      ⟨by region, List.forall_mem_singleton.mpr (by region)⟩))
     (changes_copy stores (List.forall_mem_cons.mpr
       ⟨by region, List.forall_mem_singleton.mpr (by region)⟩))
     (changes_copy stores (List.forall_mem_cons.mpr
@@ -154,11 +158,12 @@ theorem leads_scriptKey (site : ScriptSite (lib := lib) V K r flags tx utxos coi
       rw [BitVec.sub_eq_add_neg]; rfl]
     exact digest
   have total : Changes [(r 2 - 4848#64, 4848)] m heap3 := by region
-  refine .done ⟨rfl, regs.after (w := q3) (by rv_keeps), total, ?_, result⟩
+  have frame : q3 8 = r 2 - 608#64 := by rv_fact
+  refine .done ⟨rfl, regs.after (w := q3) (by rv_keeps), frame, total, ?_, result⟩
   refine saved.copied (frozen_inside later (by
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
       exact ⟨by region, by region, by region⟩) stack.write)
-    (changes_copy later ?_) (changes_copy later ?_) <;>
+    (changes_copy later ?_) (changes_copy later ?_) (changes_copy later ?_) <;>
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] <;>
     exact ⟨by region, by region, by region⟩
 
