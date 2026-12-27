@@ -231,7 +231,15 @@ theorem shift_three (a : Nat) : BitVec.ofNat 64 a <<< 3 = BitVec.ofNat 64 (8 * a
   rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
 
-/-- The number of elements as a shift of the size. -/
+/-- The number of times as a shift of the size. -/
+theorem eighth {n : Nat} (small : n < 2 ^ 32) :
+    (BitVec.ofNat 64 (8 * n)).sshiftRight 3 = BitVec.ofNat 64 n := by
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_sshiftRight, toInt_small (by omega), toInt_small (by omega),
+    Int.shiftRight_eq_div_pow]
+  omega
+
+/-- Half of the number of elements. -/
 theorem half_count (small : n < 2 ^ 32) :
     (BitVec.ofNat 64 n >>> 63 + BitVec.ofNat 64 n).sshiftRight 1 = BitVec.ofNat 64 (n / 2) := by
   have zero : BitVec.ofNat 64 n >>> 63 = 0#64 := by

@@ -60,14 +60,6 @@ private abbrev Rest (p : Permissions) (lib : Library) (cell : Word) (r : Nat →
     u 20 = BitVec.ofNat 64 (8 * (11 - lo)) →
     Leads p lib ⟨coreRV64GetMedianTimePastBase + 74#64, u, heap⟩ post
 
-/-- The number of times as a shift of the size. -/
-theorem eighth {n : Nat} (small : n < 2 ^ 32) :
-    (BitVec.ofNat 64 (8 * n)).sshiftRight 3 = BitVec.ofNat 64 n := by
-  apply BitVec.eq_of_toInt_eq
-  rw [BitVec.toInt_sshiftRight, toInt_small (by omega), toInt_small (by omega),
-    Int.shiftRight_eq_div_pow]
-  omega
-
 set_option maxRecDepth 65536 in
 /-- The function stores the time for the index `j`. -/
 private theorem step {post : State → Prop} {j : Nat} {e : Word × BlockHeader} {rest : Branch}
