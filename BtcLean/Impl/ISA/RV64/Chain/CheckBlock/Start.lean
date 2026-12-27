@@ -36,7 +36,7 @@ structure Halted (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : W
   kept : Keeps [3, 4] u r
   /-- Read-only bytes are the same. -/
   later : Later p m heap
-  /-- Only the merkle flag, the state, the stack and new blocks have changed. -/
+  /-- Only the state, the stack and new blocks have changed. -/
   step : Since H [] (ranges r) c m heap
 
 set_option maxRecDepth 65536 in
@@ -58,7 +58,7 @@ theorem start (site : Site p H params b r m) (host : Host p lib cell m) (code : 
   have stateGap := site.stateGap
   have flagGap := site.flagGap
   have flagState := site.flagState
-  have ⟨given, unsigned⟩ := site.unsigned
+  have ⟨⟨netShown, netFixed⟩, unsigned⟩ := site.unsigned
   have flagOwn := site.passed.own
   have linked := code.text
   have code' := linked .checkBlock
@@ -97,11 +97,11 @@ theorem start (site : Site p H params b r m) (host : Host p lib cell m) (code : 
     rv_heap (leads_checkBlockHeader (cell := cell) host code cover (place _ ?_ ?_ ?_ ?_ ?_)
       (inner.left (c := 0) (by simpa using room))) with q out same keeps ⟨step, judged⟩
     rw [show r 2 + 18446744073709551248#64 - 4720#64 = r 2 - 5088#64 by bv_omega] at step
-    have total := (inner.parts (T := ranges r) (by simpa using .inr (.inr .refl))).trans step
+    have total := (inner.parts (T := ranges r) (by simpa using .inr .refl)).trans step
       (by simp) fun q mem => .inl (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
         rcases mem with rfl | rfl
-        · exact ⟨_, .tail _ (.head _), .refl⟩
+        · exact ⟨_, .head _, .refl⟩
         · exact ⟨(r 2 - 16752#64, 16752), by simp, by region⟩)
     rw [Nat.zero_add] at total
     have saved := saved.copied host code.text (step.copy (inner.owned (taken_part stackTaken
@@ -110,7 +110,7 @@ theorem start (site : Site p H params b r m) (host : Host p lib cell m) (code : 
     split at judged
     · rename_i good
       obtain ⟨q10, fresh⟩ := judged
-      have net := fixed_copy later given.2
+      have net := fixed_copy later netFixed
       rv_run code'
       rv_run code' 78
       refine next _ out ⟨saved, ?_, later, total, fresh⟩ ?_ ?_ good
@@ -126,21 +126,62 @@ theorem start (site : Site p H params b r m) (host : Host p lib cell m) (code : 
       refine bad _ out ⟨saved, ?_, ?_, ?_, later, total⟩ ?_ wrong.1 wrong.2 (rejected.before inner)
       case refine_3 => rv_keeps
       all_goals rv_fact
-  · refine known _ fin ⟨saved, ?_, ?_, ?_, later, inner.parts (by simpa using .inr (.inr .refl))⟩
+  · refine known _ fin ⟨saved, ?_, ?_, ?_, later, inner.parts (by simpa using .inr .refl)⟩
       fresh ?_
     case refine_3 => rv_keeps
     all_goals rv_fact
 
+/-- The ranges that the first two checks change. -/
+abbrev early (r : Nat → Word) : List (Word × Nat) := (r 10 + 106#64, 1) :: ranges r
+
+/-- The site is the same after steps of the function that keep the flags valid. -/
+theorem Site.after {S : List (Word × Nat)} (site : Site p H params b r m) (later : Later p m heap)
+    (step : Since H [] S c m heap) (fresh : FreshState p H (r 11) heap)
+    (one : readLE heap (r 10 + 104#64) 1 ≠ 0#64 → Passed params b)
+    (two : readLE heap (r 10 + 106#64) 1 ≠ 0#64 → b.MerkleChecked) :
+    Site p H params b r heap :=
+  { site with
+    stackTaken := step.owned site.stackTaken
+    header := site.header.frozen later
+    txs := site.txs.frozen later
+    passed := ⟨site.passed.own, step.owned site.passed.taken, one⟩
+    rooted := ⟨site.rooted.own, step.owned site.rooted.taken, two⟩
+    params := site.params.frozen later
+    unsigned := ⟨site.unsigned.1, by
+      have same := fixed_copy later site.unsigned.1.2
+      have := site.unsigned.2
+      rv_fact⟩
+    state := fresh
+    headerTexts := site.headerTexts.frozen later
+    rootTexts := site.rootTexts.frozen later
+    txTexts := site.txTexts.frozen later
+    texts := site.texts.frozen later
+    inverses := site.inverses.frozen later
+    money := site.money.frozen later }
+
+/-- The flags keep their values while the function changes its ranges. -/
+theorem Site.flags (site : Site p H params b r m) (step : Since H [] (ranges r) c m heap) :
+    readLE heap (r 10 + 104#64) 1 = readLE m (r 10 + 104#64) 1 ∧
+      readLE heap (r 10 + 106#64) 1 = readLE m (r 10 + 106#64) 1 := by
+  have flagGap := site.flagGap
+  have flagState := site.flagState
+  have one := step.copy site.passed.taken (by simpa using ⟨by region, by region⟩)
+  have two := step.copy site.rooted.taken (by simpa using ⟨by region, by region⟩)
+  exact ⟨by rv_fact, by rv_fact⟩
+
 set_option maxRecDepth 65536 in
-/-- The check of the merkle root, if the caller wants it. -/
+/-- The check of the merkle root, if the caller wants it. The next checks start with the memory
+that it leaves. -/
 theorem rooted (site : Site p H params b r m) (cover : CheckCover p lib H)
     (stage : Stage p lib H cell c r m u heap) (wish : Wish r u) (u24 : u 24 = 0#64)
     (room : ∃ k, H.room m (k + (c + (rootCost b.txs.val.length + 4))))
     (bad : ∀ u heap, Halted p lib H cell (c + (rootCost b.txs.val.length + 4)) r m u heap →
       u 24 = 0#64 → r 14 ≠ 0#64 → ¬b.MerkleChecked → RejectedState p H (r 11) 5#64 m heap →
       Leads p lib ⟨coreRV64CheckBlockBase + 216#64, u, heap⟩ post)
-    (next : ∀ u heap, Stage p lib H cell (c + (rootCost b.txs.val.length + 4)) r m u heap →
-      Wish r u → u 24 = 0#64 → (r 14 = 0#64 ∨ b.MerkleChecked) →
+    (next : ∀ u heap, Site p H params b r heap → Later p m heap →
+      Since H [] (early r) (c + (rootCost b.txs.val.length + 4)) m heap →
+      Stage p lib H cell 0 r heap u heap → Wish r u → u 24 = 0#64 →
+      (r 14 = 0#64 ∨ b.MerkleChecked) →
       Leads p lib ⟨coreRV64CheckBlockBase + 82#64, u, heap⟩ post) :
     Leads p lib ⟨coreRV64CheckBlockBase + 78#64, u, heap⟩ post := by
   have stack := site.stack
@@ -148,7 +189,7 @@ theorem rooted (site : Site p H params b r m) (cover : CheckCover p lib H)
   have stateGap := site.stateGap
   have flagGap := site.flagGap
   have flagState := site.flagState
-  have whole := stage
+  have flags := site.flags stage.step
   obtain ⟨saved, ⟨u2, u9, u20, kept⟩, later, first, fresh⟩ := stage
   obtain ⟨u8, u18, u19⟩ := wish
   have code := saved.code
@@ -156,10 +197,20 @@ theorem rooted (site : Site p H params b r m) (cover : CheckCover p lib H)
   have host := saved.host
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   rv_run code' 82 560
-  refine leads_branch (fun want => ?_) fun none => ?_
+  refine leads_branch (fun none => ?_) fun want => ?_
+  · have base := first.less (d := c + (rootCost b.txs.val.length + 4)) (Nat.le_add_right ..)
+    refine next _ heap (site.after later first fresh (flags.1 ▸ site.passed.value)
+      (flags.2 ▸ site.rooted.value)) later
+      (base.parts fun q mem => ⟨q, List.mem_cons_of_mem _ mem, .refl⟩)
+      ⟨saved, ?_, .refl, .refl, fresh⟩ ?_ ?_ (.inl (by rv_fact))
+    · constructor
+      case kept => rv_keeps
+      all_goals rv_fact
+    · constructor <;> rv_fact
+    · rv_fact
   · have flagOwn := site.rooted.own
-    have flag : Flag p H (r 10 + 106#64) b.MerkleChecked heap := by
-      sorry
+    have flag : Flag p H (r 10 + 106#64) b.MerkleChecked heap :=
+      ⟨flagOwn, first.owned site.rooted.taken, flags.2 ▸ site.rooted.value⟩
     have header := site.header.frozen later
     have txs := site.txs.frozen later
     have texts := site.rootTexts.frozen later
@@ -176,18 +227,44 @@ theorem rooted (site : Site p H params b r m) (cover : CheckCover p lib H)
       · region
       · exact fresh
       · region
-    clear site
     rv_run code'
     rv_heap (leads_checkMerkleRoot (cell := cell) host code cover (place _ ?_ ?_ ?_ ?_)
       (first.left room)) with q out same keeps judged
-    trace_state
-    sorry
-  · have base := whole.less (d := c + (rootCost b.txs.val.length + 4)) (by omega)
-    refine next _ heap ⟨saved, ?_, later, base.step, fresh⟩ ?_ ?_ (.inl (by rv_fact))
-    · constructor
-      case kept => rv_keeps
+    have still := fixed_copy old guardFixed
+    have frame := site.stackTaken
+    have own := first.owned (taken_part frame (show Part (r 2 - 120#64, 120) _ by region))
+    rcases judged with ⟨good, q10, step⟩ | ⟨wrong, q10, step, rejected⟩
+    · have saved := saved.copied host code (step.copy own (by simpa using ⟨by region, by region⟩))
+        still
+      have fresh := fresh.since step (by
+        simpa using ⟨(flagState.mono_right (by region)).symm, stateGap.mono (by region)⟩)
+      have copy := step.copy (first.owned site.passed.taken)
+        (by simpa using ⟨by region, by region⟩)
+      rv_run code' 82
+      have total : Since H [] (early r) (c + (rootCost b.txs.val.length + 4)) m out :=
+        (first.parts fun q mem => ⟨q, List.mem_cons_of_mem _ mem, .refl⟩).trans step (by simp)
+          (by
+            simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
+              or_false, forall_eq_or_imp, forall_eq]
+            exact ⟨.inl ⟨(r 10 + 106#64, 1), by simp, .refl⟩,
+              .inl ⟨(r 2 - 16752#64, 16752), by simp, by region⟩⟩)
+      have passed : readLE out (r 10 + 104#64) 1 = readLE m (r 10 + 104#64) 1 :=
+        .trans (by rv_fact) flags.1
+      refine next _ out (site.after later total fresh (passed ▸ site.passed.value) fun _ => good)
+        later total ⟨saved, ?_, .refl, .refl, fresh⟩ ?_ ?_ (.inr good)
+      · constructor
+        case kept => rv_keeps
+        all_goals rv_fact
+      · constructor <;> rv_fact
+      · rv_fact
+    · have saved := saved.copied host code (step.copy own
+        (by simpa using ⟨(stateGap.mono (by region)).symm, by region⟩)) still
+      rv_run code'
+      rv_run code' 216
+      refine bad _ out ⟨saved, ?_, ?_, ?_, later, first.trans step (by simp) ?_⟩ ?_ (by rv_fact)
+        wrong (rejected.before first)
+      case refine_3 => rv_keeps
+      case refine_4 => simpa using ⟨.inl (.inl .refl), .inl (.inr (by region))⟩
       all_goals rv_fact
-    · constructor <;> rv_fact
-    · rv_fact
 
 end BtcLean.Impl.ISA.RV64.Chain.CheckBlock

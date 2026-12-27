@@ -258,7 +258,7 @@ theorem advanced {last : Word} (site : Site p H params b r m) (cover : SetCover 
   have all := ((step1.parts (T := [(r 2 - 4496#64, 4496)]) (by simpa using by region)).trans step2
     (by simp) (by simpa using .inl (by region))).trans step3 (by simp)
     (by simpa using .inl (by region))
-  have total := step.trans all (by simp) (by simpa using .inl (.inr (.inr (by region))))
+  have total := step.trans all (by simp) (by simpa using .inl (.inr (by region)))
   refine next w out (by assumption) ⟨⟨?_, ?_, by assumption, total, fresh.since all (by
     simpa using by region)⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · constructor <;> rv_fact

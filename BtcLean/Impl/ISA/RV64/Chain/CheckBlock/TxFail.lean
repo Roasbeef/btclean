@@ -157,7 +157,7 @@ theorem Site.wide (site : Site p H params b r m) :
     rfl
   constructor
   case stackIn => exact ⟨(r 2 - 16752#64, 16752), by simp, by rw [low]; region⟩
-  case stateIn => exact ⟨_, .tail _ (.head _), .refl⟩
+  case stateIn => exact ⟨_, .head _, .refl⟩
   case oneIn => exact ⟨(r 2 - 16752#64, 16752), by simp, by region⟩
   case twoIn => exact ⟨(r 2 - 16752#64, 16752), by simp, by region⟩
   all_goals

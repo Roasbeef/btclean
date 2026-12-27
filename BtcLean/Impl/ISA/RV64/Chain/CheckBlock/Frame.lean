@@ -155,9 +155,9 @@ theorem exit {v : Word} {post : State → Prop}
   · rv_fact
   · rv_keeps
 
-/-- The ranges that change until the function accepts or rejects. -/
+/-- The ranges that change outside the check of the merkle root and the final store. -/
 abbrev ranges (r : Nat → Word) : List (Word × Nat) :=
-  [(r 10 + 106#64, 1), (r 11, 72), (r 2 - 16752#64, 16752)]
+  [(r 11, 72), (r 2 - 16752#64, 16752)]
 
 /-- What holds at every place of the function. The changes of the frame cost `c` requests. -/
 structure Stage (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
@@ -168,7 +168,7 @@ structure Stage (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Wo
   regs : Regs cell r u
   /-- Read-only bytes are the same. -/
   later : Later p m heap
-  /-- Only the merkle flag, the state, the stack and new blocks have changed. -/
+  /-- Only the state, the stack and new blocks have changed. -/
   step : Since H [] (ranges r) c m heap
   /-- The state has no verdict yet. -/
   fresh : FreshState p H (r 11) heap
