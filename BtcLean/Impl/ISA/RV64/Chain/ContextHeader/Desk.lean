@@ -38,6 +38,15 @@ abbrev Refused (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Wor
   Frame p lib cell r v heap ∧ v 8 = 0#64 ∧ Since H [] (places r) 10 m heap ∧
     RejectedState p H (r 11) code m heap
 
+/-- A store of four bytes. -/
+theorem stores (a : Word) {v : Word} : Changes [(a, 4)] m (storeLE 4 m a v) := by region
+
+/-- A small number is read back. -/
+theorem stored (a : Word) {v : Word} (small : (v.setWidth 32).setWidth 64 = v) :
+    readLE (storeLE 4 m a v) a 4 = v := by
+  rv_fact
+  rw [BitVec.ushiftRight_zero, small]
+
 /-- The registers behind the calls of a rejection. -/
 abbrev Rest (cell : Word) (r w : Nat → Word) : Prop :=
   w 2 = r 2 - 864#64 ∧ w 23 = cell ∧ Keeps [3, 4, 26, 27] w r
