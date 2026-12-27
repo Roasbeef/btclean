@@ -88,7 +88,8 @@ theorem entries_between {i j : Nat} (le : i ≤ j) (small : j < 2 ^ 60) :
   bv_decide
 
 /-- One less. -/
-private theorem word_pred : BitVec.ofNat 64 (n + 1) + 18446744073709551615#64 = BitVec.ofNat 64 n := by
+private theorem word_pred :
+    BitVec.ofNat 64 (n + 1) + 18446744073709551615#64 = BitVec.ofNat 64 n := by
   rw [BitVec.ofNat_add, BitVec.add_assoc]
   exact BitVec.add_zero _
 
@@ -97,6 +98,10 @@ private theorem word_eight : BitVec.ofNat 64 n <<< 3 = BitVec.ofNat 64 (8 * n) :
   rw [BitVec.ofNat_mul]
   generalize BitVec.ofNat 64 n = w
   bv_decide
+
+/-- The size of the array without its first new entry. -/
+private theorem rest_size {v w : Word} : v <<< 3 + (a + (w + 8#64)) - (a + w) +
+    18446744073709551608#64 = BitVec.ofNat 64 8 * v := by bv_decide
 
 /-- Twice a number. -/
 private theorem word_two : BitVec.ofNat 64 n <<< 1 = BitVec.ofNat 64 (2 * n) := by
@@ -214,11 +219,10 @@ private theorem grow_there (site : GrowSite p H c a cap n xs r m)
         (a + BitVec.ofNat 64 (8 * xs.length)) + 18446744073709551608#64 =
           BitVec.ofNat 64 (8 * n) := by
       rw [BitVec.ofNat_mul (x := 8) (y := n)]
-      generalize BitVec.ofNat 64 n = v
-      generalize BitVec.ofNat 64 (8 * xs.length) = w
-      bv_decide
+      exact rest_size
     rw [size, ← BitVec.add_assoc a]
-    refine leads_pause (known := fun e => Changes [(a + BitVec.ofNat 64 (8 * xs.length), 8)] heap e ∧
+    refine leads_pause (known := fun e =>
+      Changes [(a + BitVec.ofNat 64 (8 * xs.length), 8)] heap e ∧
       readLE e (a + BitVec.ofNat 64 (8 * xs.length)) 8 = 0#64 ∧ Later p heap e ∧
       Linked p CoreActiveRV64.image e) ⟨by region, by rv_fact; rfl, by assumption, by assumption⟩ ?_
     rintro mid ⟨stores, null, start, code⟩
@@ -286,8 +290,9 @@ private theorem grow_renewed {b : Word} (site : GrowSite p H c a cap n xs r m)
   have total := ((since.parts (T := [(c, 24), (r 2 - 4192#64, 4192)]) (List.forall_mem_singleton.mpr
     ⟨_, .tail _ (.head _), .refl⟩)).after step (List.forall_mem_singleton.mpr
       (.inl ⟨_, .head _, .refl⟩)))
-  refine grow_exit link stack saved ⟨u2, u9, u18, by rv_keeps⟩ ⟨b, xs.length + max xs.length (n + 1),
-    ⟨object, step.owned here, first, ?_, edge, ?_, small, ⟨⟨?_, own.read⟩, own.write⟩,
+  refine grow_exit link stack saved ⟨u2, u9, u18, by rv_keeps⟩ ⟨b,
+    xs.length + max xs.length (n + 1), ⟨object, step.owned here, first, ?_, edge, ?_, small,
+      ⟨⟨?_, own.read⟩, own.write⟩,
       .inr ⟨by omega, nonzero, step.blocks _ _ ?_ nonzero live (by simp)⟩, gap.symm,
       entries.copied (changes_copy stores (List.forall_mem_singleton.mpr (gap.symm.mono_right
         (.head ?_))))⟩, .inr fresh, total⟩
@@ -659,11 +664,13 @@ theorem leads_chainGrow (host : Host p lib cell m) (code : Linked p CoreActiveRV
   refine leads_branch (fun space => ?_) fun full => ?_
   · exact grow_there site step saved (by omega) ⟨by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩
       (by rv_fact) (by rv_fact)
-  · refine grow_moved cover moves site step saved room ⟨by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩
+  · refine grow_moved cover moves site step saved room
+      ⟨by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩
       (by rv_fact) ?_ (by rv_fact) (by rv_fact; rfl) ?_ (by rv_fact)
     · refine Eq.trans (by rv_fact; rfl : _ = 1152921504606846975#64 - BitVec.ofNat 64 xs.length) ?_
       rw [show 1152921504606846975#64 = BitVec.ofNat 64 (2 ^ 60 - 1 - xs.length + xs.length) by
         rw [Nat.sub_add_cancel (by omega)]; rfl, BitVec.ofNat_add, BitVec.add_sub_cancel]
-    · exact Eq.trans (by rv_fact : _ = a + BitVec.ofNat 64 (8 * xs.length) - a) (by rw [BitVec.add_comm, BitVec.add_sub_cancel])
+    · exact Eq.trans (by rv_fact : _ = a + BitVec.ofNat 64 (8 * xs.length) - a)
+        (add_sub_cancel_word _ _)
 
 end BtcLean.Impl.ISA.RV64.Chain

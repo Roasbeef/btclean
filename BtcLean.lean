@@ -13807,6 +13807,7 @@ import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Grown
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.JoinFrame
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.JoinSite
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.NodesAt
+import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Removed
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Shrunk
 import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Frame
 import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Cover
@@ -14150,6 +14151,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tips.TipClear
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipCover
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipErase
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipInsert
+import BtcLean.Impl.ISA.RV64.Chain.Tips.TipJoined
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipPlace
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipRange
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipSearch
@@ -14178,6 +14180,16 @@ import BtcLean.Impl.ISA.RV64.Chain.Active.ChainAt
 import BtcLean.Impl.ISA.RV64.Chain.Active.ChainGrow
 import BtcLean.Impl.ISA.RV64.Chain.Active.EntryVector
 import BtcLean.Impl.ISA.RV64.Chain.Active.FindFork
+import BtcLean.Impl.ISA.RV64.Chain.Active.BranchPath
+import BtcLean.Impl.ISA.RV64.Chain.Active.SetTip
+import BtcLean.Impl.ISA.RV64.Chain.Active.ActiveTip
+import BtcLean.Impl.ISA.RV64.Chain.Active.MainLock
+import BtcLean.Impl.ISA.RV64.Chain.Active.MutexLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Active.PruneTips
+import BtcLean.Impl.ISA.RV64.Chain.Active.ActiveState
+import BtcLean.Impl.ISA.RV64.Chain.Active.ActiveSite
+import BtcLean.Impl.ISA.RV64.Chain.Active.AddedTip
+import BtcLean.Impl.ISA.RV64.Chain.Active.TryAddTip
 import BtcLean.Impl.ISA.Core.CompactPieces
 import BtcLean.Impl.ISA.Core.ShaDigest
 import BtcLean.Impl.ISA.Core.ShaPieces

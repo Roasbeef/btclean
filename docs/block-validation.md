@@ -76,6 +76,12 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `insert` of this set | Core RV64 | [`leads_tipInsert`](../BtcLean/Impl/ISA/RV64/Chain/Tips/TipInsert.lean) |
 | `erase` of this set | Core RV64 | [`leads_tipErase`](../BtcLean/Impl/ISA/RV64/Chain/Tips/TipErase.lean) |
 | `Chainstate::FindMostWorkChain`, for a node with all candidate blocks | Core RV64 | [`leads_findMostWork`](../BtcLean/Impl/ISA/RV64/Chain/MostWork/FindMostWork.lean) |
+| `CChain::FindFork`, for a chain with a block | Core RV64 | [`leads_findFork`](../BtcLean/Impl/ISA/RV64/Chain/Active/FindFork.lean) |
+| `_M_default_append` of `vector<CBlockIndex*>` | Core RV64 | [`leads_chainGrow`](../BtcLean/Impl/ISA/RV64/Chain/Active/ChainGrow.lean) |
+| `CChain::SetTip` | Core RV64 | [`leads_setTip`](../BtcLean/Impl/ISA/RV64/Chain/Active/SetTip.lean) |
+| `Chainstate::PruneBlockIndexCandidates` | Core RV64 | [`leads_pruneTips`](../BtcLean/Impl/ISA/RV64/Chain/Active/PruneTips.lean) |
+| `ChainstateManager::ActiveChainstate`, given the lock functions | Core RV64 | [`leads_activeState`](../BtcLean/Impl/ISA/RV64/Chain/Active/ActiveState.lean) |
+| `Chainstate::TryAddBlockIndexCandidate`, for the active chain state | Core RV64 | [`leads_tryAddTip`](../BtcLean/Impl/ISA/RV64/Chain/Active/TryAddTip.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
 | `DataStream::read` | Core RV64 | [`leads_streamRead`](../BtcLean/Impl/ISA/RV64/Parse/StreamRead.lean) |
 | `ReadCompactSize` | Core RV64 | [`leads_readCompact`](../BtcLean/Impl/ISA/RV64/Parse/ReadCompact.lean) |
@@ -205,6 +211,13 @@ and it marks only entries of this kind
 ([`Narrowed`](../BtcLean/Impl/ISA/RV64/Chain/MostWork/Narrowed.lean)). The theorem assumes
 that the node has stored the blocks of all candidates, so it does not cover the path for a
 missing block, which only a node with pruned blocks takes.
+
+The next functions move the active chain to the chosen entry. `leads_setTip` replaces the active
+chain by the path to a new entry, for every fork between the two. `leads_tryAddTip` adds an entry
+to the candidates exactly if it does not come before the tip, and `leads_pruneTips` removes exactly
+the candidates that come before the tip. The lock functions of the thread library are a contract
+for a thread that already holds `cs_main`
+([`mutexLibrary`](../BtcLean/Impl/ISA/RV64/Chain/Active/MutexLibrary.lean)).
 
 A theorem with contracts says nothing if the contracts, the code and the memory of
 the caller cannot hold together. For Core on RV64,

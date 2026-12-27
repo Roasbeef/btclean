@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Since
   * `EntryVector.chain`: the vector is the active chain in the sense of `ChainAt`.
   * `EntryVector.past`: the vector survives a step that keeps its bytes and its block.
   * `EntryVector.extended`: the vector with new null entries in the old block.
+  * `EntryVector.set`, `EntryVector.cut`: the vector after a store to an entry, and after a store of
+    an earlier end.
   * `entries_grown`: old entries followed by zeros are the entries of a longer vector.
 -/
 
@@ -30,6 +32,23 @@ theorem Since.loose {ok : Word → Prop} {H : Heap ok}
     Since H gone S c m heap :=
   ⟨h.keeps, fun x own _ => h.used x own (by simp [Outside]), fun a k pos nonzero live _ =>
     h.blocks a k pos nonzero live (by simp), h.room⟩
+
+/-- A later step that returns no block. It may also change the ranges that count as returned. -/
+theorem Since.again {ok : Word → Prop} {H : Heap ok} {gone S T : List (Word × Nat)} {c d : Nat}
+    {m mid heap : Memory} (h : Since H gone S c m mid) (k : Since H [] T d mid heap)
+    (inside : ∀ q ∈ T, (∃ r ∈ gone ++ S, Part q r) ∨ Unused H m q) :
+    Since H gone S (c + d) m heap := by
+  refine ⟨fun x own gap => ?_, fun x own gap => k.used x (h.used x own gap) (by simp [Outside]),
+    fun a j pos nonzero live ne =>
+      k.blocks a j pos nonzero (h.blocks a j pos nonzero live ne) (by simp), fun j all => ?_⟩
+  · have first := h.keeps x own gap
+    have second := k.keeps x first.2 (outside_iff.mpr fun q mem hit => ?_)
+    · exact ⟨second.1.trans first.1, second.2⟩
+    rcases inside q mem with ⟨r, mem, part⟩ | new
+    · exact outside_iff.mp gap r mem (part x hit)
+    · exact new x hit own
+  · refine k.room j (h.room _ ?_)
+    rwa [Nat.add_assoc, Nat.add_comm d]
 
 /-- The program may use the start of a range. -/
 theorem owned_front {read write : Word → Prop} {al : Nat} (h : Owned read write al (a, n))
@@ -184,6 +203,59 @@ theorem EntryVector.extended {T : Word × Nat} (h : EntryVector p H c a cap xs m
   · rwa [List.length_append, List.length_replicate]
   · rintro ⟨pos, nonzero, live⟩
     exact ⟨pos, nonzero, step.blocks _ _ (by omega) nonzero live (by simp)⟩
+
+/-- The vector after a store to one of its entries. -/
+theorem EntryVector.set {e : Word} (h : EntryVector p H c a cap xs m) (lt : k < xs.length)
+    (stores : Changes [(a + BitVec.ofNat 64 (8 * k), 8)] m heap)
+    (value : readLE heap (a + BitVec.ofNat 64 (8 * k)) 8 = e) :
+    EntryVector p H c a cap (xs.set k e) heap ∧ Since H [] [(a, 8 * cap)] 0 m heap := by
+  have block := h.block
+  obtain ⟨own, taken, first, last, edge, fit, small, array, live, gap, items⟩ := h
+  have inside : Part (a + BitVec.ofNat 64 (8 * k), 8) (a, 8 * cap) := part_slice (by omega)
+  have step : Since H [] [(a, 8 * cap)] 0 m heap :=
+    .changes (stores.parts (List.forall_mem_singleton.mpr ⟨_, .head _, inside⟩))
+      (List.forall_mem_singleton.mpr block)
+  have object : Copy m heap c c 24 :=
+    changes_copy stores (List.forall_mem_singleton.mpr (gap.symm.mono inside))
+  refine ⟨⟨own, step.owned taken, by rv_fact, ?_, by rv_fact, ?_, small, array, live.imp id ?_, gap,
+    fun i x item => ?_⟩, step⟩
+  · rw [List.length_set]
+    rv_fact
+  · rwa [List.length_set]
+  · rintro ⟨pos, nonzero, live⟩
+    exact ⟨pos, nonzero, step.blocks _ _ (by omega) nonzero live (by simp)⟩
+  · rw [List.getElem?_set] at item
+    split_ifs at item with same
+    · subst same
+      exact value.trans (Option.some.inj item)
+    · have inside' : i < xs.length := (List.getElem?_eq_some_iff.mp item).1
+      refine (read_copied (changes_copy stores (List.forall_mem_singleton.mpr ?_))).trans
+        (items i x item)
+      unfold largeLimit at small
+      rcases Nat.lt_or_gt_of_ne same with less | more
+      · exact (slice_apart (by omega) (by omega)).symm
+      · exact slice_apart (by omega) (by omega)
+
+/-- The vector after a store of an earlier end. -/
+theorem EntryVector.cut (h : EntryVector p H c a cap xs m) (le : k ≤ xs.length)
+    (stores : Changes [(c + 8#64, 8)] m heap)
+    (value : readLE heap (c + 8#64) 8 = a + BitVec.ofNat 64 (8 * k)) :
+    EntryVector p H c a cap (xs.take k) heap ∧ Since H [] [(c, 24)] 0 m heap := by
+  obtain ⟨own, taken, first, last, edge, fit, small, array, live, gap, items⟩ := h
+  have field : Part (c + 8#64, 8) (c, 24) := by region
+  have step : Since H [] [(c, 24)] 0 m heap :=
+    .changes (stores.parts (List.forall_mem_singleton.mpr ⟨_, .head _, field⟩))
+      (List.forall_mem_singleton.mpr taken)
+  have front : Copy m heap c c 8 := changes_copy stores (List.forall_mem_singleton.mpr (by region))
+  have back : Copy m heap (c + 16#64) (c + 16#64) 8 :=
+    changes_copy stores (List.forall_mem_singleton.mpr (by region))
+  have block : Copy m heap a a (8 * cap) :=
+    changes_copy stores (List.forall_mem_singleton.mpr (gap.mono field))
+  have size : (xs.take k).length = k := by rw [List.length_take, Nat.min_eq_left le]
+  refine ⟨⟨own, step.owned taken, by rv_fact, by rw [size, value], by rv_fact, by omega, small,
+    array, live.imp id ?_, gap, (items.take k).copied (copy_head block (by omega))⟩, step⟩
+  rintro ⟨pos, nonzero, live⟩
+  exact ⟨pos, nonzero, step.blocks _ _ (by omega) nonzero live (by simp)⟩
 
 /-- Zeros in front of zeros. -/
 theorem zeros_front (first : readLE m a 8 = 0#64) (rest : Zeros m (a + 8#64) (8 * n)) :

@@ -6291,3 +6291,20 @@ proofs are in [RV64/Chain/Tips](RV64/Chain/Tips) and
 The theorem assumes that the node has stored the blocks of all candidates. A node
 that deletes old blocks can take another path of the program, which is not proved
 yet.
+
+The functions that move the active chain are in
+[RV64/Chain/Active](RV64/Chain/Active). ActivateBestChainStep, ConnectTip and
+DisconnectTip are not proved yet, but the functions for the chain itself are.
+
+* [leads_findFork](RV64/Chain/Active/FindFork.lean) finds the last block that a
+  branch and the active chain have in common.
+* [leads_setTip](RV64/Chain/Active/SetTip.lean) makes the array of the active
+  chain the path to a new tip. The program may need a larger block of memory
+  ([leads_chainGrow](RV64/Chain/Active/ChainGrow.lean)).
+* [leads_tryAddTip](RV64/Chain/Active/TryAddTip.lean) adds an entry to the
+  candidates, unless it comes before the tip.
+  [leads_pruneTips](RV64/Chain/Active/PruneTips.lean) removes the candidates that
+  come before the tip, and it keeps all others.
+* [leads_activeState](RV64/Chain/Active/ActiveState.lean) takes the lock
+  `cs_main` and reads the pointer to the active chain state. The contract of the
+  lock functions is for a thread that already holds the lock.
