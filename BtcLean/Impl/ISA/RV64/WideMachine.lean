@@ -49,6 +49,9 @@ def remainder {n : Nat} (signed : Bool) (x y : BitVec n) : BitVec n :=
 def ratio (x y : Word) : Word :=
   ((Float.ofBits ⟨x⟩) / (Float.ofBits ⟨y⟩)).toBits.toBitVec
 
+/-- A signed integer as a double. No proof uses its value. -/
+def toDouble (x : Word) : Word := (Float.ofInt x.toInt).toBits.toBitVec
+
 /-- Execute one added instruction of `width` bytes. A single fills the upper half of its
 register with ones. -/
 def execute (op : Extra) (width : Nat) (s : State) : State :=
@@ -94,6 +97,9 @@ def execute (op : Extra) (width : Nat) (s : State) : State :=
   | .fdivd d a b =>
     { s with
       pc := next, regs := put s.regs (double d) (ratio (s.regs (double a)) (s.regs (double b))) }
+  | .fcvtdl d a =>
+    { s with pc := next, regs := put s.regs (double d) (toDouble (r a)) }
+  | .fmvxd d a => set d (s.regs (double a))
 
 /-- The special cases of division on 32-bit operands. -/
 theorem division_edges :

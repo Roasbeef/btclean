@@ -148,7 +148,7 @@ theorem rehashStart (site : CacheRehashSite p lib H v s n cell r m) :
       refine step.copy (taken_part cache.taken front)
         (List.forall_mem_cons.mpr ⟨?_, fun w mem => ?_⟩)
       · exact (objectOff.mono low).mono_right front
-      · exact ((cache.pooled.idle mem).2.2 _ cache.pool_off).symm.mono_right front
+      · exact (cache.idle_off mem).2.symm.mono_right (table_slice (o := 408) (by omega))
     have chain := row.chain.copied words list
     refine ⟨?_, fun x xs eq => ?_⟩
     · cases eq : s.nodes with
@@ -172,7 +172,8 @@ theorem rehashStart (site : CacheRehashSite p lib H v s n cell r m) :
       (.inl ⟨_, .tail _ (.head _), .refl⟩)) rfl fun _ _ => rfl
   rw [Nat.add_zero] at third
   have holds := holds.through site.cache.pooled store (List.forall_mem_singleton.mpr
-    (.inr (.inr ⟨work, fun f mem => (site.cache.pool_off f mem).mono front⟩)))
+    (.inr (.inr ⟨work, fun f mem => (site.cache.pool_off f mem).mono
+      (table_slice (o := 408) (by omega))⟩)))
   have kept := frame.kept
   refine reached ⟨⟨b, ⟨third.setting, by rv_fact, by rv_keeps, third.saved, third.guarded,
     third.since⟩, holds, by simp, .nil none fun i lt => ?_, fun x xs eq => ?_, by simp, ?_, ?_, ?_,

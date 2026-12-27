@@ -10,8 +10,9 @@ import BtcLean.Impl.Btcd.RiscV.Instruction
   stay as they are.
 
   A floating-point register is a slot of 64 bits behind the 32 integer
-  registers. Moves between memory and these slots are modeled, and the division
-  of two doubles, which Core uses for its log lines.
+  registers. Moves between memory and these slots are modeled. So are the
+  conversion of an integer to a double, the division of two doubles and the move of
+  a double to an integer register. Core and btcd use them for their log lines.
 
   Checked claims:
   * The encodings of the linked binaries decode to the listed operations.
@@ -45,6 +46,8 @@ inductive Extra where
   | flw (rd rs : Nat) (imm : Word)
   | fsw (rs rt : Nat) (imm : Word)
   | fdivd (rd rs rt : Nat)
+  | fcvtdl (rd rs : Nat)
+  | fmvxd (rd rs : Nat)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 private def bits (w lo n : Nat) : Nat := (w / 2^lo) % 2^n
@@ -54,7 +57,7 @@ private def sx (n v : Nat) : Word := (BitVec.ofNat n v).signExtend 64
 /-- Decode the added 32-bit encodings. AMOADD.W has both ordering bits set, LR.W
 only the acquire bit and SC.W only the release bit, as the Go compiler emits
 them. The division of doubles takes its rounding mode from the control register,
-which has the default mode. -/
+which has the default mode, or names this mode itself. -/
 def decode32 (w : Nat) : Option Extra :=
   let rd := bits w 7 5
   let a := bits w 15 5
@@ -82,6 +85,9 @@ def decode32 (w : Nat) : Option Extra :=
   | 0x07, 2, _ => some (.flw rd a imm)
   | 0x27, 2, _ => some (.fsw a b (sx 12 (bits w 25 7 * 32 + bits w 7 5)))
   | 0x53, 7, 13 => some (.fdivd rd a b)
+  | 0x53, 0, 13 => some (.fdivd rd a b)
+  | 0x53, 0, 105 => if b = 2 then some (.fcvtdl rd a) else none
+  | 0x53, 0, 113 => if b = 0 then some (.fmvxd rd a) else none
   | _, _, _ => none
 
 /-- Decode the compressed loads and stores of a floating-point double. -/
@@ -137,12 +143,21 @@ theorem decode_doubles :
     decode16 0x2188 = some (.fld 10 11 0) ∧ decode16 0xa188 = some (.fsd 11 10 0) ∧
     decode16 0x2422 = some (.fld 8 2 8) ∧ decode16 0xa422 = some (.fsd 2 8 8) := by decide
 
-/-- The moves of a single and the division of doubles. A fixed rounding mode and
+/-- The moves of a single and the division of doubles. Other rounding modes and
 the division of singles stay outside the decoder. -/
 theorem decode_singles :
     decode32 0x5dc7a787 = some (.flw 15 15 1500) ∧
     decode32 0x0cf12c27 = some (.fsw 2 15 216) ∧
     decode32 0x1a857553 = some (.fdivd 10 10 8) ∧
-    decode32 0x1a850553 = none ∧ decode32 0x18857553 = none := by decide
+    decode32 0x1a851553 = none ∧ decode32 0x18857553 = none := by decide
+
+/-- The way of a ratio of two integers to an integer register. The conversions of
+32-bit and of unsigned integers stay outside the decoder. -/
+theorem decode_ratio :
+    decode32 0xd2228053 = some (.fcvtdl 0 5) ∧
+    decode32 0x1a008053 = some (.fdivd 0 1 0) ∧
+    decode32 0xe2000553 = some (.fmvxd 10 0) ∧
+    decode32 0xd2028053 = none ∧ decode32 0xd2328053 = none ∧
+    decode32 0xe2001553 = none := by decide
 
 end BtcLean.Impl.ISA.RV64.Wide

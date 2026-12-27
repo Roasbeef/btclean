@@ -36,12 +36,14 @@ private theorem field_word (low : n < 2 ^ 32) :
     BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 n)) = BitVec.ofNat 64 n := by
   rw [narrow_ofNat, wide_small low]
 
-private theorem less_one (y : BitVec 32) :
+/-- One less than a word of 32 bits. -/
+theorem less_one (y : BitVec 32) :
     BitVec.setWidth 32 (BitVec.setWidth 64 y + 18446744073709551615#64) = y - 1#32 := by
   rw [BitVec.setWidth_add _ _ (by decide), narrow_wide, BitVec.sub_eq_add_neg]
   rfl
 
-private theorem less_one_of (low : n < 2 ^ 32) :
+/-- The code subtracts one with LEA. -/
+theorem less_one_of (low : n < 2 ^ 32) :
     BitVec.setWidth 32 (BitVec.ofNat 64 n + 18446744073709551615#64) =
       BitVec.ofNat 32 n - 1#32 := by
   rw [← wide_small low, less_one]
@@ -60,7 +62,7 @@ private theorem lowest_word (low : n < 2 ^ 31) :
     toNat_small32 (by omega)]
 
 /-- The code computes the height of the ancestor. -/
-private theorem skip_bits (low : n < 2 ^ 31) :
+theorem skip_bits (low : n < 2 ^ 31) :
     (BitVec.ofNat 32 n - 1#32 &&& BitVec.ofNat 32 n) - 1#32 &&&
       (BitVec.ofNat 32 n - 1#32 &&& BitVec.ofNat 32 n) = BitVec.ofNat 32 (skipHeight n) := by
   have le : n &&& (n - 1) ≤ n := Nat.and_le_left

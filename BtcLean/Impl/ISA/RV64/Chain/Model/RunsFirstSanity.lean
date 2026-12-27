@@ -149,13 +149,6 @@ theorem firstCost_le {txs : List Tx} (few : txs.length ≤ 50) (scripts : script
   rw [firstCost, fee]
   omega
 
-/-- The end of the inputs. -/
-theorem restAt_end (limit : Nat) (b : BtcLean.Block) (more : List (BitVec 8)) :
-    restAt limit b + more.length = 0x0f001000 + (boxedInput limit b more).length := by
-  simp only [restAt, rawsAt, msgAt, linksAt, boxedInput, blockBox, List.length_append,
-    boxLinks_length, le_length, sliceBytes_length]
-  omega
-
 /-- checkBlockSanity returns in this program for a block from the network. So its theorem
 says something. -/
 theorem runs_firstSanity (b : BtcLean.Block) (limit : Nat) (less : limit < 2 ^ 256) (flags : Word)
@@ -174,7 +167,7 @@ theorem runs_firstSanity (b : BtcLean.Block) (limit : Nat) (less : limit < 2 ^ 2
   generalize start : restAt limit (bare b) = e at small
   have even : e % 8 = 0 := start ▸ restAt_even limit (bare b)
   have stop : e + (newBytes e b).length = 0x0f001000 +
-      (boxedInput limit (bare b) (newBytes e b)).length := start ▸ restAt_end ..
+      (boxedInput limit (bare b) (newBytes e b)).length := start ▸ boxedInput_length ..
   have pos : 0 < e := by
     rw [← start, restAt, rawsAt, msgAt, linksAt]
     omega

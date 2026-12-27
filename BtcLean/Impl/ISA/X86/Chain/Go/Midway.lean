@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.X86.Chain.Go.Tactic
   * `xgo_resume n` starts the proof of a later part of a function with a frame
     of `n` bytes. The hypotheses are `ready`, `now` and `mid`.
     It adds that the objects that the function has allocated meet neither the
-    frame nor the ranges of the caller.
+    frame nor the ranges of the caller, if `now` lists them one by one.
   * `xgo_midway` proves `Midway` at the end of the part before.
 
   Checked claims:
@@ -90,8 +90,8 @@ elab "xgo_resume " n:num : tactic => do
   let id := mkIdent
   let n := Syntax.mkNumLit (toString (n.getNat + 8))
   let some now ← lastFact ``Now | throwError "no hypothesis `Now`"
-  let some news ← withMainContext (listItems
-    (← instantiateMVars now.type).consumeMData.getAppArgs[7]!) | throwError "unknown new objects"
+  let news := (← withMainContext (listItems
+    (← instantiateMVars now.type).consumeMData.getAppArgs[7]!)).getD []
   evalTactic (← `(tactic|
     (have $(id `skirts) := ($(id `now)).skirts
      have $(id `away) := Ready.frame $ready (n := $n) (by omega)

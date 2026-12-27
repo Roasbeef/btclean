@@ -32,12 +32,14 @@ private theorem arena_address {i : Nat} (lt : i < 2 ^ 46) :
   rw [BitVec.toNat_add, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
 
-private theorem arena_data : ∀ i < 2 ^ 46, Data access (arena + word i) := fun i lt => by
+/-- The program may use the arena. -/
+theorem arena_data : ∀ i < 2 ^ 46, Data access (arena + word i) := fun i lt => by
   have at_ := arena_address lt
-  refine ⟨fun zero => ?_, ?_⟩
+  have low : (arena + word i).toNat < 2 ^ 47 := by omega
+  refine ⟨⟨low, fun zero => ?_⟩, low, ?_⟩
   · rw [zero] at at_
     exact absurd at_ (by change 0 ≠ _; omega)
-  · change 2 ^ 31 ≤ (arena + word i).toNat ∧ (arena + word i).toNat < 2 ^ 47
+  · change 2 ^ 31 ≤ (arena + word i).toNat
     omega
 
 /-- The allocator of a program that may use the arena. The memory `blank` has no block. -/

@@ -159,12 +159,12 @@ structure Finished (H : Heap (Data p)) (S : Word × Nat) (R F : Word) (n : Nat) 
   room : ∀ k, H.room m (k + units (64 * n) + units (32 * n)) → H.room heap k
 
 /-- The state after the return of the block. -/
-theorem Fresh.finish {v : Word} (h : Fresh p H S c n m heap)
+theorem Fresh.finish {v : Word} {j : Nat} (h : Fresh p H S c n m heap)
     (at_ : Places p H S (q 10) (q 12) m) (one : Part (q 2 - 4320#64, 4320) S)
     (two : Part (v, 24) S) (keeps : H.Keeps (rootRanges v c n q) heap out)
     (done : Rooted p H v c n n q heap xs d size out)
-    (gone : 0 < size → H.Release [(a, 4096)] out fin d (32 * size))
-    (none : size = 0 → fin = out) (part : Part (a, 4096) S) :
+    (gone : 0 < size → H.Release [(a, j)] out fin d (32 * size))
+    (none : size = 0 → fin = out) (part : Part (a, j) S) :
     Finished H S (q 10) (q 12) n xs m fin := by
   have used (x : Word) (own : H.taken m x) : H.taken heap x := by
     by_cases mine : Hits S x

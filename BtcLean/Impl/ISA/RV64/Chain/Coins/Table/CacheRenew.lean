@@ -54,9 +54,10 @@ theorem CacheShape.ranges_split :
   exact (List.Perm.cons _ (move _ _)).trans (move [(v, 456)] _)
 
 /-- Such a range is a range of a change of the entry. -/
-theorem RenewRange.edit (range : RenewRange v s x q) : EditRange v s x q := by
+theorem RenewRange.edit (h : CacheAt p H v s m) (range : RenewRange v s x q) :
+    EditRange v s x q := by
   rcases range with off | here | here | here | here | here
-  · exact .outside off
+  · exact .outside h off
   · exact .inl (.inl (here.trans (by region)))
   · exact .inl (.inl (here.trans (by region)))
   · exact .inr (.inr (.inr here))
@@ -69,7 +70,7 @@ theorem CacheAt.renew_word (h : CacheAt p H v s m) (range : RenewRange v s x q)
     Apart q (v + BitVec.ofNat 64 o, k) := by
   have whole : Part (v + BitVec.ofNat 64 o, k) (v, 456) := part_slice (by omega)
   have node (d : Entry) (mem : d ∈ s.entries) : Apart d.range (v + BitVec.ofNat 64 o, k) :=
-    (h.pooled.off (CacheShape.range_mem mem) h.pool_off).symm.mono_right whole
+    (h.cell_off (CacheShape.range_mem mem)).symm.mono_right whole
   rcases range with off | here | here | here | here | ⟨d, mem, here⟩
   · exact (off _ (.head _)).mono_right whole
   · exact (slice_apart (a := v) (o := o) (k := k) (q := 432) (j := 8) (by omega)
@@ -91,8 +92,8 @@ theorem CacheAt.renew_array (h : CacheAt p H v s m) (range : RenewRange v s x q)
     rcases h.array_case with eq | mem | mem
     · rw [eq]
       region
-    · exact (h.pooled.off (CacheShape.cell_mem (CacheShape.lone_cell
-        (List.mem_append_left _ mem))) h.pool_off).mono part
+    · exact (h.cell_off (CacheShape.cell_mem (CacheShape.lone_cell
+        (List.mem_append_left _ mem)))).mono part
     · exact (h.object_off _ (List.mem_append_right _ (List.mem_append_left _ mem))).mono part
   rcases range with off | here | here | here | here | ⟨d, mem, here⟩
   · exact h.array_off off
@@ -106,7 +107,7 @@ theorem CacheAt.renew_array (h : CacheAt p H v s m) (range : RenewRange v s x q)
 theorem CacheAt.renew_link (h : CacheAt p H v s m) (range : RenewRange v s x q)
     (at_ : x ∈ s.entries) (mem : e ∈ s.entries) : Apart q (e.node, 8) := by
   have whole : Part (e.node, 8) e.range := .head (by omega)
-  have object := (h.pooled.off (CacheShape.range_mem mem) h.pool_off).mono_right whole
+  have object := (h.cell_off (CacheShape.range_mem mem)).mono_right whole
   have node (d : Entry) (inside : d ∈ s.entries) {o k : Nat} (low : 8 ≤ o) (fit : o + k ≤ 120)
       (here : Part q (d.node + BitVec.ofNat 64 o, k)) : Apart q (e.node, 8) := by
     by_cases eq : d.node = e.node
@@ -127,7 +128,7 @@ theorem CacheAt.renew_link (h : CacheAt p H v s m) (range : RenewRange v s x q)
 theorem CacheAt.renew_key (h : CacheAt p H v s m) (range : RenewRange v s x q)
     (at_ : x ∈ s.entries) : Apart q (x.node + 8#64, 40) := by
   have whole : Part (x.node + 8#64, 40) x.range := part_slice (o := 8) (by omega)
-  have object := (h.pooled.off (CacheShape.range_mem at_) h.pool_off).mono_right whole
+  have object := (h.cell_off (CacheShape.range_mem at_)).mono_right whole
   rcases range with off | here | here | here | here | ⟨d, inside, here⟩
   · exact (h.node_off at_ off).mono_right whole
   · exact object.mono (here.trans (part_slice (o := 432) (by omega)))
@@ -144,11 +145,11 @@ theorem CacheAt.renew_key (h : CacheAt p H v s m) (range : RenewRange v s x q)
 theorem CacheAt.renew_pool (h : CacheAt p H v s m) (range : RenewRange v s x q)
     (at_ : x ∈ s.entries) :
     (∃ c ∈ s.cells, Part q c) ∨ ∀ f ∈ poolParts s.pool s.links s.chunks, Apart q f := by
-  have object {o k : Nat} (fit : o + k ≤ 456) (here : Part q (v + BitVec.ofNat 64 o, k)) :
+  have object {o k : Nat} (fit : 256 ≤ o ∧ o + k ≤ 456) (here : Part q (v + BitVec.ofNat 64 o, k)) :
       ∀ f ∈ poolParts s.pool s.links s.chunks, Apart q f := fun f mem =>
-    (h.pool_off f mem).mono (here.trans (part_slice fit))
+    (h.pool_off f mem).mono (here.trans (table_slice fit))
   rcases range with off | here | here | here | here | ⟨d, mem, here⟩
-  · exact .inr fun f mem => off f (.tail _ (List.mem_append_left _ mem))
+  · exact .inr (h.off_pool off)
   · exact .inr (object (o := 432) (by omega) here)
   · exact .inr (object (o := 448) (by omega) here)
   · exact .inl ⟨_, CacheShape.entry_cell at_, here.trans (part_slice (o := 64) (by omega))⟩
@@ -177,10 +178,11 @@ theorem CacheAt.renewed (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: 
     (ringed : ∀ q, q ∈ ring ↔ ∃ e ∈ xs ++ y :: ys, (e.dirty = true ∨ e.fresh = true) ∧
       q = e.node + 8#64) : CacheAt p H v (s.renewed (xs ++ y :: ys) ring) heap := by
   have at_ : x ∈ s.entries := order ▸ by simp
-  have edit : ∀ q ∈ T, EditRange v s x q := fun q mem => (range q mem).edit
+  have edit : ∀ q ∈ T, EditRange v s x q := fun q mem => (range q mem).edit h
   have both : ∀ q ∈ F ++ T, RenewRange v s x q :=
     List.forall_mem_append.mpr ⟨fun q mem => .inl (left q mem), range⟩
-  have word (o k : Nat) (fit : o + k ≤ 296 ∨ 312 ≤ o ∧ o + k ≤ 392) :=
+  have word (o k : Nat) 
+      (fit : o + k ≤ 56 ∨ 256 ≤ o ∧ o + k ≤ 296 ∨ 312 ≤ o ∧ o + k ≤ 392) :=
     read_copied (h.edit_word step left edit at_ fit)
   have high (o k : Nat) (low : 392 ≤ o) (fit : o + k ≤ 432) :
       Copy m heap (v + BitVec.ofNat 64 o) (v + BitVec.ofNat 64 o) k :=
@@ -212,6 +214,7 @@ theorem CacheAt.renewed (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: 
       k0 := (word 368 8 (by omega)).trans h.k0
       k1 := (word 376 8 (by omega)).trans h.k1
       pool := (word 384 8 (by omega)).trans h.pool
+      place := h.place
       array := (read_copied (high 392 8 (by omega) (by omega))).trans h.array
       count := (read_copied (high 400 8 (by omega) (by omega))).trans h.count
       size := (read_copied (high 416 8 (by omega) (by omega))).trans (length ▸ h.size)
@@ -262,8 +265,7 @@ theorem CacheAt.renewed (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: 
       ringed := ringed
       pooled := by
         rw [cells]
-        exact h.pooled.through step
-          (fun q mem f at_ => left q mem f (.tail _ (List.mem_append_left _ at_)))
+        exact h.pooled.through step (fun q mem => h.off_pool (left q mem))
           fun q mem => h.renew_pool (range q mem) at_
       apart := by
         have all := h.apart

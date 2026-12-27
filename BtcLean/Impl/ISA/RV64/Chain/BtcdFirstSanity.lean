@@ -138,10 +138,10 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
       exact ⟨(c, 64), List.mem_append_left _ (List.mem_map_of_mem two), by region⟩
   have aside : ∀ s ∈ [(r 2 + 18446744073709551040#64, 576),
       (r 2 + 18446744073709551040#64 + 584#64, 40)] ++ boxCells bs,
-      Away s (listRanges (r 10) e b.txs.val.length bs) := fun s mem =>
+      Away s (listedRanges (r 10) e b.txs.val.length bs) := fun s mem =>
     (List.mem_append.mp mem).elim (fun one t two x hit other => clear t two s one x other hit)
       (cells s)
-  have onward := grown.keep (K := listRanges (r 10) e b.txs.val.length bs)
+  have onward := grown.keep (K := listedRanges (r 10) e b.txs.val.length bs)
     (w' := [(r 2 + 18446744073709551040#64, 576),
       (r 2 + 18446744073709551040#64 + 584#64, 40)] ++ boxCells bs)
     (l' := [(r 2 + 18446744073709551040#64, 576),
@@ -149,7 +149,7 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
     (list.lasting now.first (((box.off).lasting (now.held (r 10 + 72#64, 32) (by simp))).part
       (by region))) cover cover aside
   have still := now.world.still
-  have more : Extends S (S.keep later (listRanges (r 10) e b.txs.val.length bs)) :=
+  have more : Extends S (S.keep later (listedRanges (r 10) e b.txs.val.length bs)) :=
     extends_keep still
   have block := list.block still box.shown box.own box.msg
   have apart : (boxCells bs).Pairwise Apart := by
@@ -159,7 +159,7 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
   have inner {s : Word × Nat} (mem : s ∈ boxCells bs) :
       s ∈ [(r 2 + 18446744073709551040#64, 576),
         (r 2 + 18446744073709551040#64 + 584#64, 40)] ++ boxCells bs := List.mem_append_right _ mem
-  have boxes : Boxes G (S.keep later (listRanges (r 10) e b.txs.val.length bs))
+  have boxes : Boxes G (S.keep later (listedRanges (r 10) e b.txs.val.length bs))
       (listedCall r later bs b.txs.val (bodyCost G V b.txs.val)).A
       (r 2 + 18446744073709551040#64) [(r 2 + 18446744073709551040#64, 576),
         (r 2 + 18446744073709551040#64 + 584#64, 40)] bs b.txs.val [] [] later := {
@@ -181,7 +181,7 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
     ⟨frame, args', by
       change r 2 = r 2 + 18446744073709551040#64 + 576#64
       simp only [BitVec.add_assoc, addLiterals, BitVec.add_zero], rfl, link, thread'⟩
-  have state : SanityState G (S.keep later (listRanges (r 10) e b.txs.val.length bs))
+  have state : SanityState G (S.keep later (listedRanges (r 10) e b.txs.val.length bs))
       (listedCall r later bs b.txs.val (bodyCost G V b.txs.val)) [] (bodyCost G V b.txs.val) q
       later := by
     refine ⟨onward.less (fun s mem => ⟨s, List.mem_append_left _ mem, .refl⟩)
@@ -208,12 +208,12 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
   refine ⟨none, verdict, ⟨fun yes => value.1.1 yes.2, fun no => value.1.2 fun body =>
     no ⟨rfl, body⟩⟩, fun yes => ?_⟩
   obtain ⟨new, fresh, caches⟩ := value.2 yes.2
-  have array : Within (S.keep later (listRanges (r 10) e b.txs.val.length bs)).I
+  have array : Within (S.keep later (listedRanges (r 10) e b.txs.val.length bs)).I
       (e, 8 * b.txs.val.length) := keep_within (List.mem_cons_of_mem _ List.mem_cons_self)
   have later' {s : Word × Nat} (fresh : Fresh G m later [] s) : Fresh G m t.mem [] s := fun x hit =>
     ⟨(fresh x hit).1, (fresh x hit).2.1, back.live x (fresh x hit).2.2.1, (fresh x hit).2.2.2⟩
   exact ⟨e, bs, new, {
-    block := Extends.listed (S := S.keep later (listRanges (r 10) e b.txs.val.length bs))
+    block := Extends.listed (S := S.keep later (listedRanges (r 10) e b.txs.val.length bs))
       ⟨fun _ own => own, kept⟩ block
     ptr := (read_still kept (keep_within List.mem_cons_self) (by region)).trans list.ptr
     slots := fun i lt => (slot i lt).trans (congrArg some (read_still kept array

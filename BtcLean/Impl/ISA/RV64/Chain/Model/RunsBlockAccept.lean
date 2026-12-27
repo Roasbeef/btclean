@@ -112,7 +112,7 @@ theorem runs_blockAccept (D : Ledger) (B : BtcLean.Block) (place : D.place = 0x0
       (S.data (0x0f001000#64 + 72#64)).toNat B.txs.val.length B.header.hash)
     joinPage_length (by decide)
   have low : restAt 0 B < 2 ^ 63 := by
-    have := restAt_length 0 B (joinParams D B)
+    have := boxedInput_length 0 B (joinParams D B)
     omega
   obtain ⟨message, cells, txs, slice, complete, hash⟩ := page.joinBox S
     ⟨BitVec.isLt _, BitVec.isLt _, by omega⟩

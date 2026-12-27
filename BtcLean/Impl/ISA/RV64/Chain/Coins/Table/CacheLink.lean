@@ -56,7 +56,7 @@ theorem CacheAt.array_cell (h : CacheAt p H v s m)
     CacheShape.cell_mem (List.mem_append_right _ mem)
   rcases h.array_case with eq | at_ | at_
   · rw [eq]
-    exact (h.pooled.off cell h.pool_off).mono (part_slice (o := 440) (by omega))
+    exact (h.cell_off cell).mono (part_slice (o := 440) (by omega))
   · exact (List.pairwise_append.mp h.cells_apart).2.2 _ at_ q mem
   · exact h.pooled.off cell fun f inside =>
       h.large_off at_ f (.tail _ (List.mem_append_left _ inside))
@@ -92,7 +92,7 @@ theorem CacheAt.link_zone (h : CacheAt p H v s m)
   have head (d : Entry) : Part (d.node, 8) d.range := .head (by omega)
   have cell (d : Entry) (mem : d.range ∈ s.entries.map Entry.range ++ s.extra) :
       Apart (v, 456) d.range :=
-    h.pooled.off (CacheShape.cell_mem (List.mem_append_right _ mem)) h.pool_off
+    h.cell_off (CacheShape.cell_mem (List.mem_append_right _ mem))
   have all (y : Word) (mem : y ∈ e.node :: s.nodes) : ∃ d : Entry, d.node = y ∧
       d.range ∈ s.entries.map Entry.range ++ s.extra ∧
       Owned p.readable p.writable 8 (d.node, 120) := by
@@ -160,11 +160,11 @@ theorem CacheAt.link_pool (h : CacheAt p H v s m) (lone : e.range ∈ s.extra) :
     ∀ q ∈ linkWork v s e, (∃ c ∈ s.cells, Part q c) ∨
       ∀ f ∈ poolParts s.pool s.links s.chunks, Apart q f := by
   simp only [linkWork, List.forall_mem_cons, List.mem_map]
-  refine ⟨.inr fun f mem => (h.pool_off f mem).mono (part_slice (o := 408) (by omega)),
+  refine ⟨.inr fun f mem => (h.pool_off f mem).mono (table_slice (o := 408) (by omega)),
     .inl ⟨_, CacheShape.lone_cell (List.mem_append_right _ lone), .head (by omega)⟩, ?_, ?_⟩
   · rcases h.array_case with eq | mem | mem
     · rw [eq]
-      exact .inr fun f mem => (h.pool_off f mem).mono (part_slice (o := 440) (by omega))
+      exact .inr fun f mem => (h.pool_off f mem).mono (table_slice (o := 440) (by omega))
     · exact .inl ⟨_, CacheShape.lone_cell (List.mem_append_left _ mem), .refl⟩
     · exact .inr fun f inside => h.large_off mem f (.tail _ (List.mem_append_left _ inside))
   · rintro q ⟨d, mem, rfl⟩
@@ -176,8 +176,8 @@ theorem CacheAt.link_body (h : CacheAt p H v s m) (lone : e.range ∈ s.extra) :
   have body : Part (e.node + 8#64, 112) e.range := part_slice (o := 8) (by omega)
   simp only [linkWork, List.forall_mem_cons, List.mem_map]
   refine ⟨?_, by region, (h.array_cell (List.mem_append_right _ lone)).mono_right body, ?_⟩
-  · exact ((h.pooled.off (CacheShape.cell_mem (CacheShape.lone_cell
-      (List.mem_append_right _ lone))) h.pool_off).mono
+  · exact ((h.cell_off (CacheShape.cell_mem (CacheShape.lone_cell
+      (List.mem_append_right _ lone)))).mono
         (part_slice (o := 408) (by omega))).mono_right body
   · rintro q ⟨d, mem, rfl⟩
     exact ((h.new_apart lone mem).symm.mono (.head (by omega))).mono_right body
@@ -197,10 +197,10 @@ theorem CacheAt.link_words (h : CacheAt p H v s m) (lone : e.range ∈ s.extra)
   · rcases part with part | part
     · exact Apart.mono_right (by region) part
     · exact Apart.mono_right (by region) part
-  · exact ((h.pooled.off (CacheShape.cell_mem (CacheShape.lone_cell
-      (List.mem_append_right _ lone))) h.pool_off).symm.mono (.head (by omega))).mono_right whole
+  · exact ((h.cell_off (CacheShape.cell_mem (CacheShape.lone_cell
+      (List.mem_append_right _ lone)))).symm.mono (.head (by omega))).mono_right whole
   · rintro q ⟨d, mem, rfl⟩
-    exact ((h.pooled.off (CacheShape.range_mem mem) h.pool_off).symm.mono
+    exact ((h.cell_off (CacheShape.range_mem mem)).symm.mono
       (.head (by omega))).mono_right whole
 
 end BtcLean.Impl.ISA.RV64.Chain

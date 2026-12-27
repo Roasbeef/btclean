@@ -40,6 +40,20 @@ theorem Ready.inputs (ready : Ready G S r m rs l depth cost) (own : ∀ s ∈ l'
       · exact old.1 s (List.mem_append_left _ mem) x hit other
       · exact (able r (.head _) x hit).2.2 (own s mem x other) }
 
+/-- A result in AL stays the same when the caller moves it as a word of 32
+bits. -/
+theorem low_byte (x : Word) : ((x.setWidth 32).setWidth 64).setWidth 8 = x.setWidth 8 := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_setWidth]
+  omega
+
+/-- The same when the caller negates it. -/
+theorem flip_byte (x : Word) :
+    (((x.setWidth 32) ^^^ 1#32).setWidth 64).setWidth 8 = x.setWidth 8 ^^^ 1#8 := by
+  have one : (1#32).setWidth 64 = 1#64 := by decide
+  have one' : (1#64).setWidth 8 = 1#8 := by decide
+  rw [BitVec.setWidth_xor, BitVec.setWidth_xor, low_byte, one, one']
+
 /-- `memequal` compares two byte strings of the same length. -/
 theorem BlockLibrary.texts (lib : BlockLibrary G) (x y : List UInt8)
     (ready : Ready G S r m [] [] G.deep 0) (size : r 1 = BitVec.ofNat 64 x.length)

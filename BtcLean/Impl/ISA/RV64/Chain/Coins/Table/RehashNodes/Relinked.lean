@@ -117,22 +117,21 @@ theorem Relinking.release_off (site : CacheRehashSite p lib H v s n cell r m)
     · exact (origin.apart (pooled.cell (CacheShape.cell_mem cell)).2 fun w at_ =>
         ((pooled.idle at_).2.1 c cell).symm).symm.mono part
     · rcases List.mem_cons.mp at_ with rfl | at_
-      · exact ((pooled.off (CacheShape.cell_mem cell) site.cache.pool_off).mono
-          front).symm.mono part
+      · exact ((site.cache.cell_off (CacheShape.cell_mem cell)).mono front).symm.mono part
       · obtain ⟨e, member, rfl⟩ := List.mem_map.mp at_
         exact ((site.cache.lone_apart lone member).mono part).mono_right (head e)
   · refine ⟨((site.pool_off _ (.head _)).mono frame).symm.mono part, array.mono part,
       fun y at_ => ?_⟩
     rcases List.mem_cons.mp at_ with rfl | at_
-    · exact ((site.cache.pool_off _ (.head _)).mono front).symm.mono part
+    · exact ((site.cache.pool_off _ (.head _)).mono
+        (table_slice (o := 408) (by omega))).symm.mono part
     · obtain ⟨e, member, rfl⟩ := List.mem_map.mp at_
       exact ((pooled.beside (CacheShape.range_mem member) _ (.head _)).mono part).mono_right
         (head e)
   · have inside : q ∈ s.ranges v :=
       .tail _ (List.mem_append_right _ (List.mem_append_left _ mem))
-    have outer : ∀ f ∈ poolParts s.pool s.links s.chunks, Apart q f := fun f at_ => by
-      have apart := (List.pairwise_append.mp (List.pairwise_cons.mp site.cache.apart).2).2.2
-      exact (apart f at_ q (List.mem_append_left _ mem)).symm
+    have outer : ∀ f ∈ poolParts s.pool s.links s.chunks, Apart q f := fun f at_ =>
+      site.cache.large_off mem f (.tail _ (List.mem_append_left _ at_))
     have taken : H.Owned m q.1 q.2 := by
       have := site.cache.array_taken
       unfold CacheShape.large at mem

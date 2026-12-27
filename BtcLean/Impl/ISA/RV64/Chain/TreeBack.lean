@@ -46,7 +46,7 @@ private abbrev Ends (p : Permissions) (lib : Library) (m : Memory) (r : Nat → 
   ∀ v, v 10 = z → Keeps calm v r → Leads p lib ⟨r 1 &&& 18446744073709551614#64, v, m⟩ post
 
 /-- The last node of a tree is the last one of its right part. -/
-private theorem last_node {l r : List Word} (last : r.getLast? = some x) :
+theorem last_node {l r : List Word} (last : r.getLast? = some x) :
     (l ++ a :: r).getLast? = some x := by
   rw [List.getLast?_append, List.getLast?_cons, last]
   rfl
@@ -75,7 +75,7 @@ private theorem descend (code : Linked p CoreTreeRV64.image m) (tree : Planted m
           (by rv_keeps) fun z last => ends z (last_node last)
 
 /-- The parent of a node is in the tree, or it is the node above the tree. -/
-private theorem Planted.parent (tree : Planted m t a q) :
+theorem Planted.parent (tree : Planted m t a q) :
     ∀ y ∈ t.list, readLE m (y + 8#64) 8 ∈ q :: t.list := by
   induction t generalizing a q with
   | leaf => simp [Shape.list]
@@ -93,7 +93,7 @@ private theorem Planted.parent (tree : Planted m t a q) :
       tauto
 
 /-- The parent of the root is the node above the tree. -/
-private theorem Planted.top (tree : Planted m t a q) (real : a ≠ 0#64) :
+theorem Planted.top (tree : Planted m t a q) (real : a ≠ 0#64) :
     readLE m (a + 8#64) 8 = q := by
   cases t with
   | leaf => exact absurd tree real
@@ -102,7 +102,7 @@ private theorem Planted.top (tree : Planted m t a q) (real : a ≠ 0#64) :
     exact parent
 
 /-- The number in a black root is not zero. -/
-private theorem Planted.dark (tree : Planted m t a q) (real : a ≠ 0#64)
+theorem Planted.dark (tree : Planted m t a q) (real : a ≠ 0#64)
     (black : t.isRed = false) : readLE m a 4 = 1#64 := by
   cases t with
   | leaf => exact absurd tree real
@@ -112,7 +112,7 @@ private theorem Planted.dark (tree : Planted m t a q) (real : a ≠ 0#64)
     rfl
 
 /-- A node below the root is not two steps above itself. -/
-private theorem Planted.above (tree : Planted m t a q) (nodup : (q :: t.list).Nodup) :
+theorem Planted.above (tree : Planted m t a q) (nodup : (q :: t.list).Nodup) :
     ∀ y ∈ t.list, y ≠ a → readLE m (readLE m (y + 8#64) 8 + 8#64) 8 ≠ y := by
   induction t generalizing a q with
   | leaf => simp [Shape.list]
@@ -143,7 +143,7 @@ private theorem Planted.above (tree : Planted m t a q) (nodup : (q :: t.list).No
     · exact side right apartRight nodupRight outRight (hr right) y mem
 
 /-- The three places of a node in a tree. -/
-private theorem places {l r : List Word} (split : l ++ a :: r = xs ++ y :: ys) :
+theorem Shape.spots {l r : List Word} (split : l ++ a :: r = xs ++ y :: ys) :
     y = a ∧ xs = l ∨ (∃ zs, r = zs ++ y :: ys ∧ xs = l ++ a :: zs) ∨
       ∃ zs, l = xs ++ y :: zs := by
   rcases List.append_eq_append_iff.mp split with ⟨zs, rfl, eq⟩ | ⟨zs, rfl, eq⟩
@@ -186,7 +186,7 @@ private theorem walk (code : Linked p CoreTreeRV64.image m) (tree : Planted m t 
       have shownRight (y : Word) (mem : y ∈ r'.list) := shown y (by simp [Shape.list, mem])
       rw [Shape.list, List.nodup_append, List.nodup_cons] at nodup
       obtain ⟨nodupLeft, ⟨outRight, nodupRight⟩, disjoint⟩ := nodup
-      rcases places split with ⟨rfl, rfl⟩ | ⟨zs, eq, rfl⟩ | ⟨zs, eq⟩
+      rcases Shape.spots split with ⟨rfl, rfl⟩ | ⟨zs, eq, rfl⟩ | ⟨zs, eq⟩
       · rv_run code' 18 28
         refine leads_branch (fun none => ?_) fun more => ?_
         · rv_run code' 28

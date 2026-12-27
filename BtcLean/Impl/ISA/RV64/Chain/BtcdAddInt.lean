@@ -24,37 +24,6 @@ open Wide Go
 variable {G : Program} {S : Given} {r q : Nat → Word} {m heap : Memory} {d : Word} {n : Nat}
   {bytes : List UInt8}
 
-/-- The first bytes. -/
-private theorem shown_front {read : Word → Prop} {a : Word} {c : Nat}
-    (own : Shown read 1 (a, c)) (le : n ≤ c) : Shown read 1 (a, n) := by
-  have near : ((0 : Word) - 0).toNat + n ≤ c := by
-    change 0 + n ≤ c
-    omega
-  exact ⟨Nat.mod_one _, span_of .base .base near own.read⟩
-
-/-- One stored byte. -/
-private theorem byte_stored {a w : Word} {x : UInt8} (eq : w.setWidth 8 = x.toBitVec) :
-    Symbolic.Bytes (Btcd.RiscV.storeLE 1 m a w) a [x] := by
-  intro i lt
-  obtain rfl : i = 0 := Nat.lt_one_iff.mp lt
-  rw [BitVec.add_zero, Btcd.RiscV.storeLE, BitVec.sub_self]
-  exact (ite_eq_left (by decide)).trans eq
-
-/-- One loaded byte. -/
-private theorem byte_loaded {a : Word} {x : UInt8} (eq : readLE m a 1 = BitVec.ofNat 64 x.toNat) :
-    Symbolic.Bytes m a [x] := by
-  intro i lt
-  obtain rfl : i = 0 := Nat.lt_one_iff.mp lt
-  rw [BitVec.add_zero]
-  rw [Btcd.RiscV.readByte] at eq
-  have := congrArg BitVec.toNat eq
-  have small := (m a).isLt
-  have small' := x.toNat_lt
-  apply BitVec.eq_of_toNat_eq
-  simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat] at this
-  change (m a).toNat = x.toNat
-  omega
-
 set_option maxRecDepth 65536 in
 /-- AddInt64 gives the bytes to AddData. -/
 private theorem leads_giveNumber (rt : Runtime G) (msg : MessageLibrary G) (types : MerkleTypes S)
@@ -105,19 +74,6 @@ local macro "swap_literal" : tactic => `(tactic|
 local macro "front_same" : tactic => `(tactic| first
   | region
   | exact fun x hit => absurd hit (Nat.not_lt_zero _))
-
-private theorem or_byte {x : UInt8} (low : x.toNat < 128) :
-    (BitVec.ofNat 64 x.toNat ||| 18446744073709551488#64).setWidth 8 = (x + 128).toBitVec := by
-  have all : ∀ i : Fin 256, (i : Nat) < 128 →
-      (BitVec.ofNat 64 i ||| 18446744073709551488#64).setWidth 8 = BitVec.ofNat 8 i + 128#8 := by
-    decide +kernel
-  exact (all ⟨x.toNat, x.toNat_lt⟩ low).trans (by simp)
-
-private theorem high_bit (x : UInt8) : BitVec.ofNat 64 x.toNat &&& 128#64 = 0#64 ↔
-    x.toNat < 128 := by
-  have all : ∀ i : Fin 256, BitVec.ofNat 64 i &&& 128#64 = 0#64 ↔ (i : Nat) < 128 := by
-    decide +kernel
-  exact all ⟨x.toNat, x.toNat_lt⟩
 
 set_option maxRecDepth 65536 in
 /-- AddInt64 writes the sign. The magnitude has the bytes `low` and `last`. -/
@@ -211,20 +167,6 @@ private theorem leads_numberSign (rt : Runtime G) (msg : MessageLibrary G) (type
         · exact Symbolic.Bytes.same (n := 1) (byte_loaded tail) rfl (by region)
         · exact byte_stored (by decide)
 
-private theorem low_byte (x : Nat) :
-    (BitVec.ofNat 64 x).setWidth 8 = (UInt8.ofNat (x % 256)).toBitVec := by
-  apply BitVec.eq_of_toNat_eq
-  simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-  change _ = (UInt8.ofNat (x % 256)).toNat
-  rw [UInt8.toNat_ofNat']
-  omega
-
-private theorem next_byte {x : Nat} (lt : x < 2 ^ 64) :
-    BitVec.ofNat 64 x >>> 8 = BitVec.ofNat 64 (x / 256) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
-  omega
-
 set_option maxRecDepth 65536 in
 /-- AddInt64 has written the bytes of the magnitude. -/
 private theorem leads_numberEnd (rt : Runtime G) (msg : MessageLibrary G) (types : MerkleTypes S)
@@ -305,50 +247,12 @@ private theorem leads_numberLoop (rt : Runtime G) (msg : MessageLibrary G) (type
       swap_literal
       go_run 470
       refine ih (by number_state) longer (by omega) quotient
-        steps (by simp only [↓readPut, next_byte (big.trans (by decide))])
+        steps (by simp only [↓readPut, next_byte_word (big.trans (by decide))])
         (by simp only [↓readPut]) (by simp only [↓readPut]) (by simp only [↓readPut])
         (by simp only [↓readPut])
         (Symbolic.Bytes.append (Symbolic.Bytes.same front length (by front_same)) ?_)
       simp only [length, BitVec.add_assoc, addLiterals, BitVec.add_zero]
-      exact byte_stored (low_byte rest)
-
-private theorem minus_one {v : Int} (bound : -2 ^ 31 ≤ v) (bound' : v < 2 ^ 31) :
-    BitVec.ofInt 64 v + 1#64 = 0#64 ↔ v = -1 := by
-  rw [← BitVec.toNat_inj, BitVec.toNat_add, BitVec.toNat_ofInt]
-  simp only [BitVec.toNat_ofNat]
-  omega
-
-private theorem has_opcode {v : Int} (bound : -2 ^ 31 ≤ v) (bound' : v < 2 ^ 31) :
-    (BitVec.ofInt 64 v + 18446744073709551615#64).toNat ≤ 15 ↔ 1 ≤ v ∧ v ≤ 16 := by
-  rw [BitVec.toNat_add, BitVec.toNat_ofInt]
-  simp only [BitVec.toNat_ofNat]
-  omega
-
-private theorem opcode_byte {v : Int} (small : v = -1 ∨ (1 ≤ v ∧ v ≤ 16)) :
-    (BitVec.ofInt 64 v + 80#64).setWidth 8 = (UInt8.ofNat (v + 80).toNat).toBitVec := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_ofInt]
-  change _ = (UInt8.ofNat _).toNat
-  rw [UInt8.toNat_ofNat']
-  simp only [BitVec.toNat_ofNat]
-  omega
-
-private theorem magnitude_word {v : Int} (bound : -2 ^ 31 ≤ v) (bound' : v < 2 ^ 31) :
-    (if 0 ≤ v then BitVec.ofInt 64 v else 0#64 - BitVec.ofInt 64 v) =
-      BitVec.ofNat 64 v.natAbs := by
-  apply BitVec.eq_of_toNat_eq
-  split
-  · rw [BitVec.toNat_ofInt, BitVec.toNat_ofNat]
-    omega
-  · rw [BitVec.toNat_sub, BitVec.toNat_ofInt, BitVec.toNat_ofNat]
-    simp only [BitVec.toNat_ofNat]
-    omega
-
-/-- The first byte of the array. -/
-private theorem owned_first {read write : Word → Prop} {a : Word}
-    (own : Owned read write 1 (a, 5)) : Owned read write 1 (a, 1) := by
-  have near : ((0 : Word) - 0).toNat + 1 ≤ 5 := by decide
-  exact ⟨⟨Nat.mod_one _, span_of .base .base near own.read⟩, span_of .base .base near own.write⟩
+      exact byte_stored (low_byte_word rest)
 
 set_option maxRecDepth 65536 in
 /-- AddInt64 gets the builder and a number of 32 bits. -/

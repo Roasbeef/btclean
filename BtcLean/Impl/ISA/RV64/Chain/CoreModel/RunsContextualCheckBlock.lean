@@ -51,6 +51,7 @@ private theorem model_site (small : b.size ≤ 4000000) (few : xs.length ≤ 800
     (three : P.scriptFlags.segwitHeight < 2 ^ 31) (fit : Fits (contextParts P xs b)) :
     ContextBlock.Site access (coreHeap (first (contextParts P xs b))) P (BitVec.ofNat 64 paramsAt)
       (branchOf xs) b (contextRegs (branchOf xs).tip) (first (contextParts P xs b)) := by
+  have placed := extra_placed fit
   have flagAt : (BitVec.ofNat 64 blockAt + 105#64).toNat = 2147483649 := by decide
   have state : stateAt.toNat = 4294967296 := by decide
   have bound : high = 2147483648 := by decide
@@ -59,8 +60,6 @@ private theorem model_site (small : b.size ≤ 4000000) (few : xs.length ≤ 800
     owned_high (by rw [top]) (by rw [top, bound]; decide) (by rw [top]; decide)
   have taken : (coreHeap (first (contextParts P xs b))).Owned (first (contextParts P xs b))
       (stackAt - 17488#64) 17488 := arena_owned (by rw [top]; decide)
-  have flag := block_flag (P := CheckWitness.Committed b) fit (o := 1) (by decide)
-  rw [← flags_at 1 (by decide)] at flag
   have gap1 : Apart (stackAt - 17488#64, 17488) (BitVec.ofNat 64 blockAt + 105#64, 1) :=
     far_apart (by omega) (by omega) (by omega)
   have gap2 : Apart (stateAt, 72) (BitVec.ofNat 64 blockAt + 105#64, 1) :=
@@ -72,16 +71,16 @@ private theorem model_site (small : b.size ≤ 4000000) (few : xs.length ≤ 800
     link := rfl
     stack := stack
     stackTaken := taken
-    header := block_header fit
-    txs := block_txs small fit
-    flag := flag
+    header := block_header placed
+    txs := block_txs small placed
+    flag := block_flag placed (o := 1) (by decide)
     flagGap := gap1
-    manager := context_manager small few one two three
+    manager := context_manager placed one two three
     tip := rfl
-    branch := context_branch small few
+    branch := context_branch placed few
     low := by rw [branchOf_length]; omega
     first := fun none => genesis (by rw [← branchOf_headers (xs := xs), none]; rfl)
-    state := block_state fit
+    state := block_state placed
     stateGap := gap3
     flagState := gap2
     finality := constant (t := (coreRV64FinalityTextsBase, coreRV64FinalityTexts)) fit 7 rfl
