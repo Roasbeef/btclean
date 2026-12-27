@@ -41,8 +41,6 @@ structure PeriodSite where
   chain : List BlockHeader
   /-- The number of its periods. -/
   count : Nat
-  /-- The map has at most this many states. -/
-  limit : Nat
   /-- The run takes at most this much from the heap. -/
   cost : Nat
   /-- The ranges of the map at the start. -/
