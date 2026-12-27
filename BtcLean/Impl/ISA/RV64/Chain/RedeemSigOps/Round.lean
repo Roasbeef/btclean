@@ -61,7 +61,7 @@ theorem redeemCall {stop : Word} (cover : lib.Covers (heapLibrary H))
         coreRV64RedeemSigOpCountBase + 110#64 ∧ w 12 = r 2 - 156#64 ∧ RedeemRegs cell r q ∧
         RedeemSaved p lib cell r out ∧ TokenStep p H (r 2 - 4368#64, 4368) (r 2 - 152#64)
           (r 2 - 144#64) stop sig m rest w heap ⟨w 1, q, out⟩) := by
-  obtain ⟨link, stack, taken, lockAt, sigAt, small, room⟩ := site
+  obtain ⟨link, stack, high, taken, lockAt, sigAt, small, room⟩ := site
   obtain ⟨u2, u8, u9, u18, u19, u20, u21, u22, kept⟩ := regs
   have code' := saved.code .redeemSigOpCount
   rv_run code' 110

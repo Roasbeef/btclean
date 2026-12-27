@@ -311,6 +311,11 @@ import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Start
 import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Next
 import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Round
 import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Enter
+import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Place
+import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Build
+import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Count
+import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Finish
+import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame
