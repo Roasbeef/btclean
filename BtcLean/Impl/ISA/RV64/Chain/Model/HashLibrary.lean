@@ -12,7 +12,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.TxUnique
   * `bytesAt_eq` and `txAt_eq`: bytes and transactions in memory have the values
     that the function reads.
   * `header_eq`: a header in memory has the value that the function reads.
-  * `leads_putHash`: such a function leads to the hash of its message.
+  * `leads_putText` and `leads_putHash`: a function that writes a text or the hash
+    of a message leads to it.
   * `hashLibrary`: the simple library meets the contracts of the hash
     functions.
 -/
@@ -62,10 +63,14 @@ noncomputable def messageAt (m : Memory) (c : Word) : List UInt8 :=
   else if code = 0x2b0b88#64 then Codec.encode (txAt m p)
   else Codec.encode (headerAt m p)
 
-/-- A function that writes the hash of a message behind the stack pointer. -/
-noncomputable def putHash (message : State → List UInt8) (s : State) : State :=
-  ⟨s.regs 1, s.regs, fun x => ((Sha256.sha256d (message s))[
+/-- A function that writes a text behind the stack pointer. -/
+def putText (text : State → List UInt8) (s : State) : State :=
+  ⟨s.regs 1, s.regs, fun x => ((text s)[
     (x - (s.regs 2 + 8#64)).toNat]?.map UInt8.toBitVec).getD (s.mem x)⟩
+
+/-- A function that writes the hash of a message behind the stack pointer. -/
+def putHash (message : State → List UInt8) : State → State :=
+  putText fun s => Sha256.sha256d (message s)
 
 /-- `DoubleHashRaw` writes the hash of the message of the closure at X10. -/
 noncomputable def doubleHash : State → State := putHash fun s => messageAt s.mem (s.regs 10)
@@ -119,28 +124,38 @@ theorem txAt_eq {tx : Tx} (at_ : TxAt G S a tx) (still : Still S.I S.start m) :
 variable {serve : Word → State → State} {pc : Word} {r : Nat → Word} {k depth : Nat}
   {l : List (Word × Nat)} {message : State → List UInt8} {bytes : List UInt8}
 
+/-- A function that writes a text. -/
+theorem leads_putText (at_ : serve pc = putText message)
+    (ready : Ready (program serve) S r m [(r 2 + 8#64, k)] l depth 0x10000)
+    (room : bytes.length ≤ k) (small : bytes.length < 2 ^ 64)
+    (eq : message ⟨pc, r, m⟩ = bytes) :
+    Leads (program serve).p (program serve).lib ⟨pc, r, m⟩
+      (Returned (program serve) ⟨pc, r, m⟩ [(r 2 + 8#64, k)] 0x10000 fun _ heap =>
+        Symbolic.Bytes heap (r 2 + 8#64) bytes) := by
+  have grows : Grows (r 2) [(r 2 + 8#64, k)] 0x10000 m (putText message ⟨pc, r, m⟩).mem := by
+    refine (Grows.stores (serve := serve) (S := S) (w := [(r 2 + 8#64, k)]) (fun x off => ?_)
+      ready.able fun _ mem => mem).le (Nat.zero_le _)
+    have far : k ≤ (x - (r 2 + 8#64)).toNat := by
+      by_contra! near
+      exact outside_iff.mp off _ (.head _) near
+    simp only [putText, eq]
+    rw [List.getElem?_eq_none (by omega), Option.map_none, Option.getD_none]
+  refine leads_serve at_ grows.frozen (grows.returned rfl rfl fun i lt => ?_)
+  have at_ : r 2 + 8#64 + BitVec.ofNat 64 i - (r 2 + 8#64) = BitVec.ofNat 64 i := by
+    rw [BitVec.add_comm (r 2 + 8#64), BitVec.add_sub_cancel]
+  simp only [putText, eq, at_]
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), List.getElem?_eq_getElem lt,
+    Option.map_some, Option.getD_some]
+
 /-- A function that writes a hash. -/
 theorem leads_putHash (at_ : serve pc = putHash message)
     (ready : Ready (program serve) S r m [(r 2 + 8#64, k)] l depth 0x10000) (room : 32 ≤ k)
     (eq : message ⟨pc, r, m⟩ = bytes) :
     Leads (program serve).p (program serve).lib ⟨pc, r, m⟩
       (Returned (program serve) ⟨pc, r, m⟩ [(r 2 + 8#64, k)] 0x10000 fun _ heap =>
-        Symbolic.Bytes heap (r 2 + 8#64) (Sha256.sha256d bytes)) := by
-  have size := Sha256.sha256d_length bytes
-  have grows : Grows (r 2) [(r 2 + 8#64, k)] 0x10000 m (putHash message ⟨pc, r, m⟩).mem := by
-    refine (Grows.stores (serve := serve) (S := S) (w := [(r 2 + 8#64, k)]) (fun x off => ?_)
-      ready.able fun _ mem => mem).le (Nat.zero_le _)
-    have far : k ≤ (x - (r 2 + 8#64)).toNat := by
-      by_contra! near
-      exact outside_iff.mp off _ (.head _) near
-    simp only [putHash, eq]
-    rw [List.getElem?_eq_none (by omega), Option.map_none, Option.getD_none]
-  refine leads_serve at_ grows.frozen (grows.returned rfl rfl fun i lt => ?_)
-  have at_ : r 2 + 8#64 + BitVec.ofNat 64 i - (r 2 + 8#64) = BitVec.ofNat 64 i := by
-    rw [BitVec.add_comm (r 2 + 8#64), BitVec.add_sub_cancel]
-  simp only [putHash, eq, at_]
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), List.getElem?_eq_getElem lt,
-    Option.map_some, Option.getD_some]
+        Symbolic.Bytes heap (r 2 + 8#64) (Sha256.sha256d bytes)) :=
+  leads_putText at_ ready ((Sha256.sha256d_length bytes).trans_le room)
+    ((Sha256.sha256d_length bytes).trans_lt (by decide)) (congrArg Sha256.sha256d eq)
 
 /-- The simple library meets the contracts of the hash functions. -/
 theorem hashLibrary (at_ : serve 0x299510#64 = doubleHash) :

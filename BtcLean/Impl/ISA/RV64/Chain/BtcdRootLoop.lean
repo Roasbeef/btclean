@@ -151,8 +151,8 @@ theorem leads_rootLoop {d : Word} {cap : Nat} {more : List (Word × Nat)} {m : M
       replace st := st.locals fix jumps code sizes changes
       go_run
       refine leads_rootAdd (y := 0) (e := idsCost G (c.txs.drop (0 + 1)) + e) fix
-        (st.cheaper (by omega)) (by tx_fact) (by tx_fact) (by simp only [↓readPut]; decide) (by tx_fact) ?_ filled
-        (by decide) ?_
+        (st.cheaper (by omega)) (by tx_fact) (by tx_fact) (by simp only [↓readPut]; decide)
+        (by tx_fact) ?_ filled (by decide) ?_
       · exact zero_bytes zeros
       intro d' cap' q heap top thread st same
       have code := st.code

@@ -77,7 +77,7 @@ theorem leads_sanityLater {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary
         (fun h => bad fun all => h fun tx mem => all tx (.tail _ mem))
         (fun h => good (List.forall_mem_cons.mpr ⟨no, h⟩))
       · simpa only [↓readPut] using tail
-      · simp only [↓readPut, at7, BitVec.ofNat_add]
+      · simp only [↓readPut, BitVec.ofNat_add]
     clear ih tail
     generalize ptr : r 5 = d at *
     go_run

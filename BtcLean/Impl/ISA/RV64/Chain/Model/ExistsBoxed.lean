@@ -153,7 +153,17 @@ theorem exists_boxed (b : BtcLean.Block) (limit : Nat) (less : limit < 2 ^ 256)
       extend.globals (globals_loaded small'), ⟨show 0x5c73a2 % 1 = 0 by decide,
       show 0x5c73a2 + 256 ≤ 2 ^ 64 by decide, fun _ _ => trivial⟩,
       extend.opcodes (opcodes_loaded small')⟩
+  have witness : WitnessLibs simple S :=
+    ⟨simple_runtime, simple_blockLibrary, simple_messageLibrary, simple_digestLibrary,
+      simple_sortLibrary, (libs 0).gl, WitnessMagic.extend (magic_loaded small') extend,
+      (libs 0).types, (libs 0).types', Constant.extend (hashBytesType_constant small') extend,
+      (libs 0).lengths⟩
+  have null : ¬S.I 0#64 := by
+    rw [← shape]
+    exact fun own => own.elim null_free fun part => absurd part.1 (by decide)
   refine ⟨S, _, boxList n, fun k one two thread => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, libs,
+    ⟨(jumps_linked small').frozen frozen, (witness_linked small').frozen frozen,
+      (merkle_linked small').frozen frozen, (sizes_linked small').frozen frozen⟩, witness, null,
     ready, ⟨⟨show 0x28000008 % 8 = 0 by decide, show 0x28000008 + spill ≤ 2 ^ 64 by omega,
       fun _ _ => trivial⟩, show 0x28000008 + spill ≤ 2 ^ 64 by omega, fun i lt => ?_⟩,
     ⟨first.shown (by decide) (by omega), first.within (by omega), ?_, ?_, ?_, ?_, flag⟩, ?_, ?_,

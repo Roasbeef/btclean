@@ -207,7 +207,8 @@ theorem box_at {S : Given} (part : ∀ x, BoxPart n x → S.I x) (few : n ≤ 0x
   have slice : BitVec.ofNat 64 (0x1a000000 + 64 * i) + 40#64 =
       BitVec.ofNat 64 (0x1a000000 + (64 * i + 40)) := (BitVec.ofNat_add ..).symm
   refine ⟨⟨⟨?_, ?_, fun _ _ => trivial⟩, ⟨⟨?_, ?_, fun _ _ => trivial⟩, ?_, fun j lt => ?_⟩,
-    fun x hit => part x ?_, fun x hit => part x ?_, ?_, .inr ⟨_, ?_, ?_, ?_, ?_, le_rfl, by omega⟩⟩, ?_⟩
+    fun x hit => part x ?_, fun x hit => part x ?_, ?_,
+    .inr ⟨_, ?_, ?_, ?_, ?_, le_rfl, by omega⟩⟩, ?_⟩
   · dsimp only; rw [at_]; omega
   · dsimp only; rw [at_]; omega
   · dsimp only; rw [cells, BitVec.toNat_ofNat]; omega
