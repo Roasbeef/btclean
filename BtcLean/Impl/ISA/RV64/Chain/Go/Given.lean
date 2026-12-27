@@ -8,16 +8,18 @@ import BtcLean.Impl.ISA.Symbolic.Spares
   as globals and the headers of the chain. There can be any number of them,
   so they are a set and not a list.
 
-  Four predicates describe a range for a Go function:
+  Five predicates describe a range for a Go function:
 
   * `Held`: every call that is made at a stack pointer leaves the range alone
     unless it says otherwise.
   * `Able`: a write to the range damages no record and no input.
   * `Fresh`: the range was allocated between two memories.
   * `Scratch`: the program may write the range, but nobody relies on it.
+  * `Unseen`: the range was not both writable and in use.
 
   Checked claims:
   * All of them hold for the parts of a range.
+  * A new object is not at the address zero.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -50,6 +52,11 @@ it. The buffer of the write barrier is of this kind. -/
 def Scratch (G : Program) (m : Memory) (r : Word × Nat) : Prop :=
   ∀ x, Hits r x → G.p.writable x ∧ ¬G.heap.records x ∧ ¬G.heap.live m x
 
+/-- The range was not both writable and in use. The runtime returns such ranges
+when a value can lie in a constant table or in a new object. -/
+def Unseen (G : Program) (m : Memory) (r : Word × Nat) : Prop :=
+  ∀ x, Hits r x → G.p.writable x → ¬G.heap.live m x
+
 variable {G : Program} {S : Given} {m m' : Memory} {sp : Word} {r s : Word × Nat}
   {old : List (Word × Nat)}
 
@@ -63,6 +70,13 @@ theorem Able.part (h : Able G S s) (part : Part r s) : Able G S r := fun x hit =
 /-- A part of a new range. -/
 theorem Fresh.part (h : Fresh G m m' old s) (part : Part r s) : Fresh G m m' old r :=
   fun x hit => h x (part x hit)
+
+/-- A new object is not at the address zero. -/
+theorem Fresh.ne_zero {a : Word} {n : Nat} (h : Fresh G m m' [] (a, n)) (some : 0 < n) :
+    a ≠ 0#64 := by
+  rintro rfl
+  obtain ⟨_, mem, _⟩ := (h 0#64 (by simpa [Hits] using some)).2.2.2 (G.heap.nil m)
+  cases mem
 
 /-- A deeper call leaves the same range alone. -/
 theorem Held.deeper {a : Word} (h : Held G sp m r) (le : a.toNat ≤ sp.toNat) : Held G a m r :=

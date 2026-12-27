@@ -35,4 +35,27 @@ theorem Constant.read (h : Constant S a bytes) (off n v : Nat)
   rw [read_image h.mapped (Nat.le_of_ble_eq_true fits) off n (Nat.le_of_ble_eq_true bound),
     ← Nat.eq_of_beq_eq_true eq, imageWord, BitVec.ofNat_toNat, BitVec.setWidth_eq]
 
+/-- Equal bytes inside a constant are a constant, too. -/
+theorem Constant.part (h : Constant S a bytes) (off : Nat) {piece : Array (BitVec 8)}
+    (few : (Nat.ble bytes.size (2 ^ 64) && Nat.ble (off + piece.size) bytes.size) = true)
+    (same : bytes.extract off (off + piece.size) = piece) :
+    Constant S (a + BitVec.ofNat 64 off) piece := by
+  simp only [Bool.and_eq_true] at few
+  have small := Nat.le_of_ble_eq_true few.1
+  have fits := Nat.le_of_ble_eq_true few.2
+  have moved {j : Nat} : a + BitVec.ofNat 64 off + BitVec.ofNat 64 j =
+      a + BitVec.ofNat 64 (off + j) := by
+    rw [BitVec.add_assoc, BitVec.ofNat_add]
+  constructor
+  · intro x hit
+    refine h.own x ?_
+    change (x - (a + BitVec.ofNat 64 off)).toNat < piece.size at hit
+    change (x - a).toNat < bytes.size
+    bv_omega
+  · intro j lt
+    rw [moved, h.mapped (off + j) (by omega)]
+    have : piece[j]! = (bytes.extract off (off + piece.size))[j]! := by rw [same]
+    rw [this, getElem!_def, getElem!_def, Array.getElem?_extract]
+    rw [ite_eq_left (by omega)]
+
 end BtcLean.Impl.ISA.RV64.Go

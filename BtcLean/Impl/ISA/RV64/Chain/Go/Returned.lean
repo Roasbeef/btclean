@@ -35,4 +35,10 @@ structure Returned (G : Program) (s : State) (rs : List (Word × Nat)) (cost : N
   /-- The result. -/
   out : out t.regs t.mem
 
+/-- A return with a weaker result. -/
+theorem Returned.imp {G : Program} {s t : State} {rs : List (Word × Nat)} {cost : Nat}
+    {out out' : (Nat → Word) → Memory → Prop} (h : Returned G s rs cost out t)
+    (next : ∀ q heap, out q heap → out' q heap) : Returned G s rs cost out' t :=
+  ⟨h.at_, h.top, h.thread, h.live, h.room, h.tidy, h.kept, next _ _ h.out⟩
+
 end BtcLean.Impl.ISA.RV64.Go
