@@ -5,9 +5,7 @@ import BtcLean.Impl.ISA.RV64.LoopWidens
 /-!
   # A version-zero program and a witness of any size in btcd's loop on RV64
 
-  Checked claims:
-  * These facts survive the run of a script and the call of the loop.
-  * A witness with at most 1,001 items has them.
+  Checked claim: these facts survive the run of a script and the call of the loop.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Loop
@@ -29,13 +27,6 @@ structure ProgramGiven (j : Job) (lib : Library) (w : Turn) (i : Nat) (prog : Wo
 
 variable {j : Job} {lib : Library} {w w' : Turn} {m heap : Memory} {prog wit : Word}
   {cost i room cap need e depth fee more : Nat} {program : List UInt8} {items : List Item}
-
-/-- A witness that fits in the table of the main stack. -/
-theorem ProgramGiven.of_table
-    (A : ProgramAt j w i prog program wit items room cap m) :
-    ProgramGiven j lib w i prog program wit items room cap e depth fee more m where
-  held := A.held
-  long many := absurd A.input.few (Nat.not_le.mpr many)
 
 /-- The facts survive the run of a script. -/
 theorem ProgramGiven.went
