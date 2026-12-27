@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.X86.Chain.StateInvalid.Record
   Checked claims:
   * `leads_invalid`: both copies turn a fresh state into a state with the mode
     `1` and the given result code. The strings on the stack still exist.
+  * `leads_invalidAmong`: other strings on the stack do not matter.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
@@ -25,7 +26,7 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {m0 m1 old m heap : Memory}
   {r u w : Nat → Word} {f g : Flags} {fs sp st a b code : Word} {c : Nat}
-  {R qs : List (Word × Nat)} {x y : Text} {out : Memory → Prop}
+  {R qs : List (Word × Nat)} {x y : Text} {ts : List Text} {out : Memory → Prop}
 
 /-- The address after both strings are written. -/
 private def close : InvalidCopy → Word
@@ -61,26 +62,30 @@ private theorem closing {copy : InvalidCopy} (host : Host p lib fs)
 
 set_option maxRecDepth 65536 in
 /-- `ValidationState::Invalid` records a rejection and returns false. The call
-with the arguments `st`, `code`, `a` and `b` stores the return address below `sp`. -/
-theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
+with the arguments `st`, `code`, `a` and `b` stores the return address below `sp`. Other
+strings may exist. -/
+theorem leads_invalidAmong (copy : InvalidCopy) (host : Host p lib fs)
     (linked : Linked p CoreBlockAMD64.image m) (heaps : lib.Covers (heapLibrary (native H)))
     (link : Canonical (readLE m (w 4) 8)) (df : Forward w) (w4 : w 4 = sp - 8#64)
     (push : Changes [(sp - 8#64, 8)] old m) (desk : Desk (user p) H R sp st a b m1)
-    (deep : Deep p H R sp st a b m1) (h : Texts (user p) H R c [y, x] m1 old) (x1 : x.at_ = a)
-    (y1 : y.at_ = b) (small : x.size + 1 ≤ 57344 ∧ y.size + 1 ≤ 57344)
+    (deep : Deep p H R sp st a b m1) (h : Texts (user p) H R c ts m1 old) (x1 : x.at_ = a)
+    (y1 : y.at_ = b) (inX : x ∈ ts) (inY : y ∈ ts)
+    (away : ∀ t ∈ ts, Apart (st, 72) (t.at_, 32) ∧ Apart (sp - 4288#64, 4288) (t.at_, 32))
+    (small : x.size + 1 ≤ 57344 ∧ y.size + 1 ≤ 57344)
     (fresh : FreshState (user p) H st old) (room : ∃ j, H.room old (j + 2)) (w7 : w 7 = st)
     (w6 : w 6 = code) (w2 : w 2 = a) (w1 : w 1 = b) (few : code.toNat < 2 ^ 32) :
     Leads p lib ⟨base copy, w, f, m, fs⟩
       (Handed H ⟨base copy, w, f, m, fs⟩ [(st, 72), (sp - 4288#64, 4288)] fun q heap =>
         q 0 = 0#64 ∧ Since H [] [(st, 72), (sp - 4288#64, 4288)] 2 old heap ∧
-        Settled H R st code (c + 2) [y, x] m1 heap) := by
+        Settled H R st code (c + 2) ts m1 heap) := by
   subst w7 w6 w2 w1
   obtain rfl : sp = w 4 + 8#64 := by rw [w4, BitVec.sub_add_cancel]
   clear w4
   have finished := fun u v (u1 : u.at_ = w 7 + 8#64) (v1 : v.at_ = w 7 + 40#64)
     (sizes : u.size = x.size ∧ v.size = y.size) mid fin
-    (record : Recording (user p) H R (w 7) (w 6) (c + 2) [v, u, y, x] m1 mid) =>
-    settled (m := fin) desk record x1 y1 u1 v1 (by rwa [sizes.1, sizes.2])
+    (record : Recording (user p) H R (w 7) (w 6) (c + 2) (v :: u :: ts) m1 mid) =>
+    settled_among (m := fin) desk.stateTaken desk.stateIn record (fun t mem => (away t mem).1)
+      u1 v1 (by rwa [sizes.1, sizes.2])
   obtain ⟨_, _, _, one, oneTaken, _, two, twoTaken, _, state, stateTaken, stateIn, _, _, _, slots,
     stateOne, stateTwo⟩ := desk
   replace one : Owned (reads p) (writes p) 8 (w 2, 32) := one
@@ -97,11 +102,11 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
     refine (Since.changes push ?_).parts ?_
     · simpa using taken_part (h.step.owned stackTaken) (by region)
     · simpa using .inr (by region)
-  have texts : Texts (user p) H R c [y, x] m1 m := by
+  have texts : Texts (user p) H R c ts m1 m := by
     refine h.quiet before ?_ ?_
     · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
       exact ⟨stateIn, stackIn⟩
-    · simpa [x1, y1] using ⟨⟨stateTwo, twoGap⟩, stateOne, oneGap⟩
+    · simpa using away
   have grow : ∀ {T : List (Word × Nat)} {d e mid fin},
       Since H [] [(w 7, 72), (w 4 + 8#64 - 4288#64, 4288)] d m mid → Since H [] T e mid fin →
       (∀ q ∈ T, ∃ r ∈ [(w 7, 72), (w 4 + 8#64 - 4288#64, 4288)], Part q r) →
@@ -110,7 +115,7 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
   have begun : ∀ mid, Changes [(w 7 + 4#64, 4), (w 4 + 8#64 - 4288#64, 4288)] m mid →
       readLE mid (w 7 + 4#64) 4 = w 6 →
       Since H [] [(w 7, 72), (w 4 + 8#64 - 4288#64, 4288)] 0 m mid ∧
-      Recording (user p) H R (w 7) (w 6) c [y, x] m1 mid ∧
+      Recording (user p) H R (w 7) (w 6) c ts m1 mid ∧
       readLE mid (w 7 + 8#64) 8 = w 7 + 8#64 + 16#64 ∧
       readLE mid (w 7 + 40#64) 8 = w 7 + 40#64 + 16#64 := by
     intro mid stores result
@@ -122,7 +127,7 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
     refine ⟨total, ⟨by x_fact, result, texts.quiet total ?_ ?_⟩, ?_, ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
       exact ⟨stateIn, stackIn⟩
-    · simpa [x1, y1] using ⟨⟨stateTwo, twoGap⟩, stateOne, oneGap⟩
+    · simpa using away
     · x_fact
     · x_fact
   have room0 : ∃ j, H.room m (j + 2) := before.left (by simpa using room)
@@ -142,12 +147,12 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
   have last : ∀ u v u' g mid, Frame copy p fs w m u' mid →
       Since H [] [(w 7, 72), (w 4 + 8#64 - 4288#64, 4288)] 2 m mid → u.at_ = w 7 + 8#64 →
       v.at_ = w 7 + 40#64 → u.size = x.size ∧ v.size = y.size →
-      Recording (user p) H R (w 7) (w 6) (c + 2) [v, u, y, x] m1 mid →
+      Recording (user p) H R (w 7) (w 6) (c + 2) (v :: u :: ts) m1 mid →
       Leads p lib ⟨base copy + close copy, u', g, mid, fs⟩
         (Handed H ⟨base copy, w, f, m, fs⟩ [(w 7, 72), (w 4 + 8#64 - 4288#64, 4288)]
           fun q heap => q 0 = 0#64 ∧
             Since H [] [(w 7, 72), (w 4 + 8#64 - 4288#64, 4288)] 2 old heap ∧
-            Settled H R (w 7) (w 6) (c + 2) [y, x] m1 heap) := by
+            Settled H R (w 7) (w 6) (c + 2) ts m1 heap) := by
     intro u v u' g mid frame since u1 v1 sizes record
     refine closing host frame link deep top state (by rw [place]; exact stateGap) record.mode
       fun fin stores now => ?_
@@ -167,7 +172,7 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
       fun ⟨stores, result⟩ => ?_
     obtain ⟨since, record, empty, empty'⟩ := begun _ stores result
     have source := record.texts.source (t := x) (a := w 7 + 8#64)
-      (s := (w 4 + 8#64 - 4288#64, 4288)) (by simp) (by region)
+      (s := (w 4 + 8#64 - 4288#64, 4288)) inX (by region)
       (stateTaken.field 8 32 (by decide)) stackTaken (stateGap.mono_right eight) empty
       (x1 ▸ one) (x1 ▸ oneGap) (x1 ▸ stateOne.mono eight)
       small.1 (since.left (room0.imp fun j all => room_fewer (n := 1) (by simpa using all)))
@@ -187,7 +192,7 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
       replace record := written record wide string new stateTaken
         (stateTaken.field 8 32 (by decide)) (by region) stateGap
         (stateIn.imp fun r two => ⟨two.1, eight.trans two.2⟩) stackIn
-        (by simpa [x1, y1] using ⟨⟨stateTwo.mono eight, twoGap⟩, stateOne.mono eight, oneGap⟩)
+        fun t mem => ⟨(away t mem).1.mono eight, (away t mem).2⟩
       have copy := step.copy ((since.owned (texts.step.owned stateTaken)).field 40 8 (by decide))
         (by simpa using ⟨by region, by region⟩)
       have empty : readLE mid (w 7 + 40#64) 8 = w 7 + 40#64 + 16#64 := by x_fact
@@ -196,10 +201,10 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
       simp only [size] at u4
       replace u15 := u15 rfl
       have code' := code .blockInvalid
-      have offs : ∀ t ∈ [(⟨w 7 + 8#64, x.size, bs⟩ : Text), y, x],
-          Apart (w 7 + 40#64, 32) (t.at_, 32) ∧ Apart (w 4 + 8#64 - 4288#64, 4288) (t.at_, 32) := by
-        simpa [x1, y1] using ⟨⟨by region, stateGap.mono_right eight⟩,
-          ⟨stateTwo.mono forty, twoGap⟩, stateOne.mono forty, oneGap⟩
+      have offs : ∀ t ∈ (⟨w 7 + 8#64, x.size, bs⟩ : Text) :: ts,
+          Apart (w 7 + 40#64, 32) (t.at_, 32) ∧ Apart (w 4 + 8#64 - 4288#64, 4288) (t.at_, 32) :=
+        List.forall_mem_cons.mpr ⟨⟨by dsimp only; region, stateGap.mono_right eight⟩,
+          fun t mem => ⟨(away t mem).1.mono forty, (away t mem).2⟩⟩
       have pushed := fun out stores => still (heap := out) record stores stackTaken stateGap stackIn
         fun t mem => (offs t mem).2
       x_run code'
@@ -211,7 +216,7 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
       have w1' := y1.symm
       x_heap (leads_written (sp := w 4 + 8#64) (x := y) (d := w 7 + 40#64)
         (record := pushed _ stores) (low := by simp only [↓readPut]; region)
-        (mem := by simp) (taken := stateTaken.field 40 32 (by decide))
+        (mem := .tail _ inY) (taken := stateTaken.field 40 32 (by decide))
         (inside := stateIn.imp fun r two => ⟨two.1, forty.trans two.2⟩)
         (empty := by x_fact) (source := y1 ▸ two)
         (small := small.2) (room := moved.left (d := 1) (by simpa using room0)))
@@ -234,11 +239,10 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
     obtain ⟨since, record, empty, empty'⟩ := begun _ stores result
     have x1' := x1.symm
     x_heap (leads_written (sp := w 4 + 8#64) (x := x) (d := w 7 + 8#64) (record := record)
-      (low := by simp only [↓readPut]; region) (mem := by simp)
+      (low := by simp only [↓readPut]; region) (mem := inX)
       (taken := stateTaken.field 8 32 (by decide))
       (inside := stateIn.imp fun r two => ⟨two.1, eight.trans two.2⟩) (source := x1 ▸ one)
-      (offs := by
-        simpa [x1, y1] using ⟨⟨stateTwo.mono eight, twoGap⟩, stateOne.mono eight, oneGap⟩)
+      (offs := fun t mem => ⟨(away t mem).1.mono eight, (away t mem).2⟩)
       (small := small.1) (empty := by x_fact)
       (room := since.left (room0.imp fun j all => room_fewer (n := 1) (by simpa using all))))
       with q out same keeps ⟨step, u, u1, us, record⟩
@@ -252,12 +256,12 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
     have code' := linked .txInvalid
     x_run code'
     refine leads_branch (fun yes => absurd yes ne'.symm) fun _ => ?_
-    have offs : ∀ t ∈ [u, y, x], Apart (w 7 + 40#64, 32) (t.at_, 32) ∧
-        Apart (w 4 + 8#64 - 4288#64, 4288) (t.at_, 32) := by
-      simpa [x1, y1, u1] using ⟨⟨by region, stateGap.mono_right eight⟩,
-        ⟨stateTwo.mono forty, twoGap⟩, stateOne.mono forty, oneGap⟩
+    have offs : ∀ t ∈ u :: ts, Apart (w 7 + 40#64, 32) (t.at_, 32) ∧
+        Apart (w 4 + 8#64 - 4288#64, 4288) (t.at_, 32) :=
+      List.forall_mem_cons.mpr ⟨by rw [u1]; exact ⟨by region, stateGap.mono_right eight⟩,
+        fun t mem => ⟨(away t mem).1.mono forty, (away t mem).2⟩⟩
     have source := record.texts.source (t := y) (a := w 7 + 40#64)
-      (s := (w 4 + 8#64 - 4288#64, 4288)) (by simp) (by region)
+      (s := (w 4 + 8#64 - 4288#64, 4288)) (.tail _ inY) (by region)
       (stateTaken.field 40 32 (by decide)) stackTaken (stateGap.mono_right forty) empty'
       (y1 ▸ two) (y1 ▸ twoGap) (y1 ▸ stateTwo.mono forty) small.2
       (all.left (d := 1) (by simpa using room0))
@@ -278,5 +282,22 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
           (by region) stateGap (stateIn.imp fun r two => ⟨two.1, forty.trans two.2⟩) stackIn offs)
     · x_frame
     all_goals first | exact fun eq => InvalidCopy.noConfusion eq | (intro _; x_fact)
+
+/-- The same with the two strings of a reject path. -/
+theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
+    (linked : Linked p CoreBlockAMD64.image m) (heaps : lib.Covers (heapLibrary (native H)))
+    (link : Canonical (readLE m (w 4) 8)) (df : Forward w) (w4 : w 4 = sp - 8#64)
+    (push : Changes [(sp - 8#64, 8)] old m) (desk : Desk (user p) H R sp st a b m1)
+    (deep : Deep p H R sp st a b m1) (h : Texts (user p) H R c [y, x] m1 old) (x1 : x.at_ = a)
+    (y1 : y.at_ = b) (small : x.size + 1 ≤ 57344 ∧ y.size + 1 ≤ 57344)
+    (fresh : FreshState (user p) H st old) (room : ∃ j, H.room old (j + 2)) (w7 : w 7 = st)
+    (w6 : w 6 = code) (w2 : w 2 = a) (w1 : w 1 = b) (few : code.toNat < 2 ^ 32) :
+    Leads p lib ⟨base copy, w, f, m, fs⟩
+      (Handed H ⟨base copy, w, f, m, fs⟩ [(st, 72), (sp - 4288#64, 4288)] fun q heap =>
+        q 0 = 0#64 ∧ Since H [] [(st, 72), (sp - 4288#64, 4288)] 2 old heap ∧
+        Settled H R st code (c + 2) [y, x] m1 heap) :=
+  leads_invalidAmong copy host linked heaps link df w4 push desk deep h x1 y1 (by simp) (by simp)
+    (by simpa [x1, y1] using ⟨⟨desk.stateTwo, deep.two⟩, desk.stateOne, deep.one⟩) small fresh room
+    w7 w6 w2 w1 few
 
 end BtcLean.Impl.ISA.X86.Chain
