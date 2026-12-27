@@ -18,6 +18,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Texts
   * `Inside.quiet`, `Inside.push`, `Inside.pop`: a step that leaves the strings alone, a step
     that builds a string and a step that returns one.
   * `Inside.args`: stores of arguments and small objects.
+  * `Inside.placed`: the store of the result for the caller.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.AcceptHeader
@@ -223,5 +224,21 @@ theorem Inside.args (h : Inside p lib H cell x R d ts r m heap)
   · region
   · exact (site.stateGap.mono (show Part (spare r) (stackOf r) by region)).mono_right (by region)
   · exact (site.stateGap.mono (show Part (spare r) (stackOf r) by region)).mono_right (by region)
+
+/-- The store of the result for the caller. -/
+theorem Inside.placed (h : Inside p lib H cell x R d [] r m heap)
+    (site : Site p lib H P genesis I x cell a c r m) (some : r 13 ≠ 0#64) (mem : (r 13, 8) ∈ R)
+    (stores : Changes [(r 13, 8)] heap out) :
+    Frozen p heap out ∧ Inside p lib H cell x R d [] r m out ∧ Copy heap out (r 12) (r 12) 72 := by
+  obtain ⟨own, taken, stackGap, stateGap⟩ := site.place some
+  have stack := site.stack
+  have same : Frozen p heap out := changes_frozen stores (by simpa using by region)
+  have step : Since H [] [(r 13, 8)] 0 heap out := .changes stores (by
+    simpa using h.texts.step.owned taken)
+  have back := stackGap.symm
+  refine ⟨same, h.step site step same (by simp) (by
+    simpa using ⟨back.mono_right (by region), back.mono_right (by region)⟩)
+    (h.texts.quiet step (List.forall_mem_singleton.mpr ⟨_, mem, .refl⟩) (by simp)) h.slots, ?_⟩
+  exact step.copy (h.texts.step.owned site.state.taken) (by simpa using stateGap.symm)
 
 end BtcLean.Impl.ISA.RV64.Chain.AcceptHeader

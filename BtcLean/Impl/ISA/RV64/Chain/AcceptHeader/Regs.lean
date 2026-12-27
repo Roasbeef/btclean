@@ -2,6 +2,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Host
 
 /-!
   # The registers of `AcceptBlockHeader` in Core on RV64
+
+  Checked claims:
+  * `status_flags`: the sign of a loaded status does not change its lower flags.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.AcceptHeader
@@ -30,5 +33,18 @@ structure Regs (cell c : Word) (r u : Nat → Word) : Prop where
   u24 : u 24 = cell
   /-- Registers that the function never touches. -/
   kept : Keeps [3, 4] u r
+
+/-- The load of a status extends its sign. The lower flags stay the same. -/
+theorem status_flags (v : Word) {f : Nat} (small : f < 2 ^ 32) :
+    BitVec.signExtend 64 (v.setWidth 32) &&& BitVec.ofNat 64 f = v &&& BitVec.ofNat 64 f := by
+  ext i hi
+  simp only [BitVec.getElem_and, BitVec.getElem_signExtend, BitVec.getElem_setWidth]
+  by_cases lt : i < 32
+  · simp [lt, BitVec.getLsbD_eq_getElem hi]
+  · have none : f.testBit i = false :=
+      Nat.testBit_lt_two_pow (small.trans_le (Nat.pow_le_pow_right (by decide) (by omega)))
+    have whole : f % 18446744073709551616 = f :=
+      Nat.mod_eq_of_lt (small.trans (by decide : 2 ^ 32 < 18446744073709551616))
+    simp [BitVec.getElem_eq_testBit_toNat, whole, none]
 
 end BtcLean.Impl.ISA.RV64.Chain.AcceptHeader

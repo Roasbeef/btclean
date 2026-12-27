@@ -12812,6 +12812,8 @@ import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Start
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Calls
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Invalid
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Refused
+import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.AskLog
+import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Known
 import BtcLean.Impl.ISA.SigHashesElems
 import BtcLean.Impl.ISA.SpentKind
 import BtcLean.Impl.ISA.SpentRows

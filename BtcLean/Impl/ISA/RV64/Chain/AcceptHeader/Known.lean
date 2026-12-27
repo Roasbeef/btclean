@@ -83,13 +83,45 @@ def Accepted (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
     (r 13 ≠ 0#64 → readLE heap (r 13) 8 = z)
 
 set_option maxRecDepth 65536 in
+/-- The status decides. -/
+private theorem known_status (now : Inside p lib H cell x R d [] r m heap)
+    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
+    (few : d + 20 ≤ acceptCost I) (regs : Regs cell c r u) (mem : y ∈ I.nodes)
+    (u19 : u 19 = y) (value : readLE heap (y + 128#64) 4 = readLE m (y + 128#64) 4)
+    (given : r 13 ≠ 0#64 → readLE heap (r 13) 8 = y + 40#64) :
+    Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 138#64, u, heap⟩
+      (Reached (coreRV64AcceptBlockHeaderBase + 152#64) fun v out =>
+        readLE m (y + 128#64) 4 &&& 96#64 = 0#64 ∧
+            Accepted p lib H cell R (d + 20) r (y + 40#64) m v out ∨
+          readLE m (y + 128#64) 4 &&& 96#64 ≠ 0#64 ∧
+            Refused p lib H cell R (d + 20) r 3#64 m v out) := by
+  have ⟨u2, u8, u9, u18, u21, u22, u23, u24, kept⟩ := regs
+  have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := now.frame.host
+  have own := site.index.status y mem
+  have flags : ∀ v : Word, BitVec.signExtend 64 (v.setWidth 32) &&& 96#64 = v &&& 96#64 :=
+    fun v => status_flags v (by decide)
+  have code' := now.frame.code.index .acceptBlockHeader
+  rv_run code'
+  rw [flags]
+  refine leads_branch (fun good => ?_) fun bad => ?_
+  · rv_run code' 152
+    refine reached (.inl ⟨good, ⟨by rv_fact, by rv_fact, by rv_keeps, by rv_fact⟩, now.frame,
+      now.same, now.texts.step.less (by omega), given⟩)
+  · refine (known_failed now site cover all verdict fresh few
+      ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+        by rv_fact, by rv_keeps⟩).mono ?_
+    rintro s ⟨pc, done⟩
+    exact ⟨pc, .inr ⟨bad, done⟩⟩
+
+set_option maxRecDepth 65536 in
 /-- The function returns the entry of a known header, unless its block has failed. -/
 theorem accept_known (now : Inside p lib H cell x R d [] r m heap)
     (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (place : r 13 ≠ 0#64 → (r 13, 8) ∈ R)
     (fresh : FreshState p H (r 12) heap)
     (few : d + 20 ≤ acceptCost I) (regs : Regs cell c r u) (mem : y ∈ I.nodes)
-    (u19 : u 19 = y) (status : Copy m heap y y 200) :
+    (u19 : u 19 = y) (node : Copy m heap y y 200) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 126#64, u, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 152#64) fun v out =>
         readLE m (y + 128#64) 4 &&& 96#64 = 0#64 ∧
@@ -97,16 +129,23 @@ theorem accept_known (now : Inside p lib H cell x R d [] r m heap)
           readLE m (y + 128#64) 4 &&& 96#64 ≠ 0#64 ∧
             Refused p lib H cell R (d + 20) r 3#64 m v out) := by
   have ⟨u2, u8, u9, u18, u21, u22, u23, u24, kept⟩ := regs
-  have stack := site.stack
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := now.frame.host
   have own := site.index.status y mem
   have value : readLE heap (y + 128#64) 4 = readLE m (y + 128#64) 4 := by rv_fact
   have code' := now.frame.code.index .acceptBlockHeader
   rv_run code' 138
   refine leads_branch (fun none => ?_) fun some => ?_
-  · rv_run code'
-    trace_state
-    sorry
-  · sorry
+  · exact known_status now site cover all verdict fresh few regs mem u19 value
+      fun some => absurd none some
+  · obtain ⟨own', _, _, _⟩ := site.place some
+    have gap := (site.indexGap (y, 200) (I.table_part (by simp [tableParts, mem]))).2.2 some
+    rv_run code' 138
+    refine leads_pause (known := fun out => Changes [(r 13, 8)] heap out ∧
+      readLE out (r 13) 8 = y + 40#64) ⟨by region, by rv_fact⟩ ?_
+    rintro out ⟨stores, given⟩
+    obtain ⟨_, now, stay⟩ := now.placed site some (place some) stores
+    exact known_status now site cover all verdict (now.fresh site fresh stay) few
+      ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+        by rv_fact, by rv_keeps⟩ mem (by rv_fact) (by rv_fact) fun _ => given
 
 end BtcLean.Impl.ISA.RV64.Chain.AcceptHeader
