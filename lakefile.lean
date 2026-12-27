@@ -85,6 +85,7 @@ lean_exe tests where
   root := `TestsMain
 lean_exe «module-audit» where
   root := `ModuleAuditMain
+  needs := #[`@/BtcLean, `@/LeanScript]
   supportInterpreter := true
 lean_exe bench where
   root := `BenchMain
