@@ -237,8 +237,15 @@ import BtcLean.Impl.ISA.X86.Chain.Hasher
 import BtcLean.Impl.ISA.X86.Chain.HeaderBefore
 import BtcLean.Impl.ISA.X86.Chain.HeaderFind
 import BtcLean.Impl.ISA.X86.Chain.HeaderTable.BeforeSite
+import BtcLean.Impl.ISA.X86.Chain.HeaderTable.GrowFrame
+import BtcLean.Impl.ISA.X86.Chain.HeaderTable.GrowSite
 import BtcLean.Impl.ISA.X86.Chain.HeaderTable.HashPair
+import BtcLean.Impl.ISA.X86.Chain.HeaderTable.MoveRegisters
+import BtcLean.Impl.ISA.X86.Chain.HeaderTable.Moving
 import BtcLean.Impl.ISA.X86.Chain.HeaderTable.Probing
+import BtcLean.Impl.ISA.X86.Chain.HeaderTable.RehashSite
+import BtcLean.Impl.ISA.X86.Chain.HeaderMove
+import BtcLean.Impl.ISA.X86.Chain.HeaderRehash
 import BtcLean.Impl.ISA.X86.Chain.Literals
 import BtcLean.Impl.ISA.X86.Chain.MedianSort
 import BtcLean.Impl.ISA.X86.Chain.MedianTimePast

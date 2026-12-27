@@ -20036,6 +20036,8 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_contextualCheckBlockHeader
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_headerBefore
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_headerFind
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_headerMove
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_headerRehash
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calculateNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getBlockProof
