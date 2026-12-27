@@ -481,9 +481,11 @@ show that the conditions of each function can hold at once.
 (1098, 1226), `maybeAcceptBlock` (600, 869), `maybeAcceptBlockHeader` (2098,
 2740) and `disconnectBlock` (1066, 1319).
 
-The part for headers is proved on RV64. If the header chain in memory is a valid
-one with the most work, then `maybeAcceptBlockHeader` keeps it so
-([`leads_headerChoice`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderChoice.lean)).
+The part for headers is proved on RV64 and on x86-64. If the header chain in memory
+is a valid one with the most work, then `maybeAcceptBlockHeader` keeps it so
+(`leads_headerChoice` for
+[RV64](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderChoice.lean) and
+[x86-64](../BtcLean/Impl/ISA/X86/Chain/BtcdHeaderChoice.lean)).
 The theorem has these conditions:
 
 * No other known header has the hash of the new one.
@@ -495,7 +497,9 @@ The theorem has these conditions:
   [`Database`](../BtcLean/Impl/ISA/RV64/Chain/Go/Database.lean),
   [`Logger`](../BtcLean/Impl/ISA/RV64/Chain/Go/Logger.lean)).
 
-[`runs_headerChoice`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsHeaderChoice.lean)
+`runs_headerChoice` for
+[RV64](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsHeaderChoice.lean) and
+[x86-64](../BtcLean/Impl/ISA/X86/Chain/Model/RunsHeaderChoice.lean)
 shows that these conditions can hold at once. It starts with a chain that only has
 the genesis block, for any network such as the main one, and takes any other header.
 
@@ -804,3 +808,15 @@ as `Fresh G.base m heap [] range`.
 `xgo_run` also runs loops with a fixed number of rounds.
 [`BtcdHashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) is a short
 example with such a loop, two calls and a write barrier.
+
+[`X86/Chain/Model`](../BtcLean/Impl/ISA/X86/Chain/Model/Library.lean) is the simple
+program for this machine. It has the functions that the header theorems need. For
+another function of the library, write its body as a function from states to states,
+add it to `table` in `Library.lean` and prove its contract. The code and the constants
+of the binary are in `families` and `constants` in
+[`Images`](../BtcLean/Impl/ISA/X86/Chain/Model/Images.lean). `exists_call` in
+[`ExistsCall`](../BtcLean/Impl/ISA/X86/Chain/Model/ExistsCall.lean) puts them and any
+input into one memory, as
+[`RunsHeaderChoice`](../BtcLean/Impl/ISA/X86/Chain/Model/RunsHeaderChoice.lean) does.
+All inputs and all of the heap lie below `2^47` here, because the theorems assume
+canonical addresses.

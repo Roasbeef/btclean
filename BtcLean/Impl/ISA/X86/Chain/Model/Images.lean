@@ -213,7 +213,7 @@ theorem code_linked (small : bytes.size ≤ 0x100000) :
   context k := family small (i := 2) rfl (List.mem_map_of_mem (by cases k <;> simp [context]))
   points k := family small (i := 3) rfl (List.mem_map_of_mem (by cases k <;> simp [points]))
   time k := family small (i := 4) rfl (List.mem_map_of_mem (by cases k <;> simp [time]))
-  accept k := family small (i := 5) rfl (List.mem_map_of_mem (by cases k <;> simp [accept]))
+  accept k := family small (i := 5) rfl (List.mem_map_of_mem (by cases k; simp [accept]))
   index k := family small (i := 6) rfl (List.mem_map_of_mem (by cases k <;> simp [index]))
   view k := family small (i := 7) rfl (List.mem_map_of_mem (by cases k <;> simp [view]))
   lock k := family small (i := 8) rfl (List.mem_map_of_mem (by cases k <;> simp [lock]))

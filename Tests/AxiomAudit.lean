@@ -20203,6 +20203,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_acceptHeader
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.NodeOutcome.choice
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_headerChoice
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.exists_library
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.code_linked
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.exists_call
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.genesis_headers
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.runs_headerChoice
 
 /-! ## Block validation of btcd on RV64 -/
 

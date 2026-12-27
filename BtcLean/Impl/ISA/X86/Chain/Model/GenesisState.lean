@@ -44,8 +44,8 @@ theorem genesis_headers (page : PageFields ⟨fun _ => True, m⟩ b a P.genesis.
     (chain : ChainAt simple.base S a [P.genesis]) (status : Within S.I (a + 112#64, 1))
     (start : S.start = m) (own : Within S.I (b + 304#64, 8)) (tree : HeaderTree P (genesisTree P))
     (low : b.toNat + 432 ≤ 0x10000000) (even : b.toNat % 8 = 0) (high : 0x0f001000 ≤ b.toNat) :
-    HeadersAt simple.base indexMaps P S m (b + 256#64) (b + 320#64) (genesisStore m b) (genesisTree P)
-      P.genesis.hash := by
+    HeadersAt simple.base indexMaps P S m (b + 256#64) (b + 320#64) (genesisStore m b)
+      (genesisTree P) P.genesis.hash := by
   have value (H : Hash256) : valueIn m [b + 368#64] (hashKey H) =
       if H = P.genesis.hash then a else 0#64 := by
     have key : keyAt m (b + 368#64) 32 = hashKey P.genesis.hash := page.key
@@ -121,7 +121,8 @@ theorem genesis_headers (page : PageFields ⟨fun _ => True, m⟩ b a P.genesis.
       rw [eq] at this
       simp at this
   · exact tree
-  · change ViewIn simple.base S m _ (b + 424#64) (valueIn m [b + 368#64] (hashKey P.genesis.hash)) 1 _
+  · change ViewIn simple.base S m _ (b + 424#64)
+      (valueIn m [b + 368#64] (hashKey P.genesis.hash)) 1 _
     rw [known, self]
     refine ⟨chain, ?_, ?_, ?_, le_rfl, fun k lt => ?_⟩
     · simp only [BitVec.add_assoc, BitVec.reduceAdd]
