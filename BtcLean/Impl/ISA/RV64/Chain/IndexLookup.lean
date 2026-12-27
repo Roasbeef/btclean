@@ -59,8 +59,8 @@ theorem index_lookup (site : IndexSite p lib H M b n ks name t key x rest best c
             s.regs 22 = BitVec.ofNat 64 (bucketOf n x.hash) ∧ s.regs 23 = hashCode x.hash ∧
             Spells (r 2 - 296#64) x.hash.bytes s.mem) := by
   obtain ⟨host, code, header, uint, hasher, cover, link, stack, stackTaken, table, more, set,
-    setGap, slot, slotTaken, slotValue, bestWork, slotGap, gap, head, chain, small, parent, proper,
-    r10, room⟩ := site
+    setGap, slot, slotTaken, slotValue, bestWork, slotGap, gap, head, chain, small, parent, r10,
+    room⟩ := site
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := host
   have code' := code .addToBlockIndex
   rv_run code'

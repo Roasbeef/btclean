@@ -25,8 +25,8 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {M b best cell z 
 
 /-- The program can read the entry of the previous block. -/
 theorem IndexSite.tipShown (site : IndexSite p lib H M b n ks name t key x rest best cell r m)
-    (some : rest ≠ []) : Shown p.readable 8 (rest.tip, 152) := by
-  rcases site.parent with ⟨_, none⟩ | ⟨y, mem, _, tip, _⟩
+    (new : x.hash ∉ ks.map name) (some : rest ≠ []) : Shown p.readable 8 (rest.tip, 152) := by
+  rcases site.parent new with ⟨_, _, none⟩ | ⟨y, mem, _, tip, _⟩
   · exact absurd none some
   · have shown := (site.table.nodes y mem).shown
     rw [tip]
@@ -79,6 +79,7 @@ private theorem copy_total {y : Word} {h : BlockHeader}
 set_option maxRecDepth 65536 in
 /-- The function writes the latest time of the branch and copies the work below the entry. -/
 theorem index_total (site : IndexSite p lib H M b n ks name t key x rest best cell r m)
+    (new : x.hash ∉ ks.map name)
     (run : EntryLinked p lib H M b n ks name t x rest cell r m z c n' ks' gone d heap)
     (status : readLE heap (z + 128#64) 4 = 0#64) (regs : LateRegs cell M z r u) :
     Leads p lib ⟨coreRV64AddToBlockIndexBase + 390#64, u, heap⟩
@@ -113,7 +114,7 @@ theorem index_total (site : IndexSite p lib H M b n ks name t key x rest best ce
     exact reached ⟨run, by rv_fact, ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
       by rv_fact, by rv_keeps⟩, by rv_fact, zero⟩
   · have some : y ≠ 0#64 := chain.live host (List.cons_ne_nil _ _)
-    have shown : Shown p.readable 8 (y, 152) := site.tipShown (List.cons_ne_nil _ _)
+    have shown : Shown p.readable 8 (y, 152) := site.tipShown new (List.cons_ne_nil _ _)
     rw [show Branch.tip ((y, h) :: rest) = y from rfl] at previous
     rv_run code' 432
     rw [ite_eq_right some]
