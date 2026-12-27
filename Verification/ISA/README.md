@@ -2961,7 +2961,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 779
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 801
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 Four further Lean files hold addresses and bytes that no generator
@@ -3200,6 +3200,15 @@ these functions call. The four tagged hashers live in BSS, so the module
 records only their addresses. A proof must assume or derive the state
 that the static constructors leave there.
 Replay with `lake build BtcLean.Impl.ISA.CoreTaprootImages`.
+
+[SignatureCacheImages](../../BtcLean/Impl/ISA/SignatureCacheImages.lean) binds
+the class `CachingTransactionSignatureChecker`, which bitcoind uses to validate
+blocks, in both Core executables. It holds the two methods that verify a
+signature, the two functions that hash an entry of the cache,
+`SignatureCache::Get`, `SignatureCache::Set` and the method table with its
+relocations. The proofs run the methods and the two hash functions. `Get` is a
+call to a contract, and `Set` is not called when the checker stores no entries.
+Replay with `lake build BtcLean.Impl.ISA.SignatureCacheImages`.
 
 [LegacyCheckImages](../../BtcLean/Impl/ISA/LegacyCheckImages.lean)
 binds `verifySigCheck` and `scriptcrypto.ECDSAVerify` in both btcd

@@ -22,12 +22,12 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readByte readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {fs sp obj back vecSig ptrSig vecKey ptrKey checker table tx index cache : Word} {k need : Nat}
-  {post : State → Prop} {version : SigVersion} {sig key code : List UInt8} {ctx : SpendContext}
+  {post : State → Prop} {version : SigVersion} {sig key code : List UInt8} {ctx : CheckContext}
 
 /-- CheckECDSASignature answers the reference check for the script object
 at `obj`. Its body has the stack pointer `sp`. -/
@@ -43,8 +43,9 @@ theorem checkerAt (ses : Session p H lib S base fs) (frame : StackFrame S 61440 
         (versionWord version) cache (scriptBlocks data cap) data cap code last digest.bytes)
     (verify : ∀ body last digest data cap, sig = body ++ [last] → Spend.HasKeyShape key →
       ctx.ecdsaSighash code version last.toUInt32 = some digest →
-      VerifyCall p H lib post S base k fs sp (scriptBlocks data cap) key digest.bytes body
-        (Secp256k1.Ecdsa.verifyEncoded false key body digest.bytes))
+      VerifyCall p H lib post S base k fs sp checker (scriptBlocks data cap) key digest.bytes body
+        (ctx.knowsEcdsa digest.bytes key body ||
+          Secp256k1.Ecdsa.verifyEncoded false key body digest.bytes))
     {u : State} {m : Memory} {data : Word} {cap : Nat} {q : Nat → Word}
     (call : Calling (sp + 224#64) fs q m checkRule back u) (df : u.directionFlag = false)
     (a7 : u.regs 7 = checker) (a6 : u.regs 6 = vecSig) (a2 : u.regs 2 = vecKey)
@@ -166,7 +167,8 @@ theorem checkerAt (ses : Session p H lib S base fs) (frame : StackFrame S 61440 
     exact judge ses frame h3 vec3 small short object site3 eight user scripts
       (hash body last digest data cap split shape sighash)
       (verify body last digest data cap split shape sighash)
-      (judged _ (by rw [split]; exact Spend.checkEcdsa_snoc sighash))
+      (judged _ (by
+        rw [split, Spend.checkEcdsa_snoc shape sighash]))
 
 /-- CheckECDSASignature meets the condition of EvalChecksig. Its body has
 the stack pointer `sp`. -/
@@ -184,8 +186,9 @@ theorem checkerCall (ses : Session p H lib (stackRange (sp + 224#64)) base fs)
         last digest.bytes)
     (verify : ∀ body last digest data cap, sig = body ++ [last] → Spend.HasKeyShape key →
       ctx.ecdsaSighash code version last.toUInt32 = some digest →
-      VerifyCall p H lib post (stackRange (sp + 224#64)) base k fs sp (scriptBlocks data cap) key
-        digest.bytes body (Secp256k1.Ecdsa.verifyEncoded false key body digest.bytes)) :
+      VerifyCall p H lib post (stackRange (sp + 224#64)) base k fs sp checker
+        (scriptBlocks data cap) key digest.bytes body (ctx.knowsEcdsa digest.bytes key body ||
+          Secp256k1.Ecdsa.verifyEncoded false key body digest.bytes)) :
     CheckerCall p H lib post base k (need + 1) fs (sp + 224#64) vecSig vecKey checker checkRule
       version code (ctx.checkEcdsa sig key code version) := by
   intro u m data cap q call df a7 a6 a2 a1 a8 work script next
@@ -194,8 +197,7 @@ theorem checkerCall (ses : Session p H lib (stackRange (sp + 224#64)) base fs)
     exact congrArg (sp + ·) (by decide)
   refine checkerAt ses (outer.callee rfl (by decide) (by decide) (by decide)) sigVec sigSmall keyVec
     object ecdsa (outer.slot 48 32 (by decide)) ?_ (by decide) hash verify call df a7 a6 a2 a1 a8
-      work
-    script fun v site bit keep work => next v site bit (keep.parts fun r mem =>
+    work script fun v site bit keep work => next v site bit (keep.parts fun r mem =>
       ⟨_, List.mem_cons_self, ?_⟩) work
   · refine apart_under (a := sp - BitVec.ofNat 64 61440) (k := 61664) ?_ (by decide) (by decide)
     rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]

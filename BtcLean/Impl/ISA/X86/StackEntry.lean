@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.HandlerNumbers
-import BtcLean.Impl.ISA.X86.LoopOpcode
-import BtcLean.Impl.ISA.X86.GoEnter
 import BtcLean.Impl.ISA.ScriptStackEngine
+import BtcLean.Impl.ISA.X86.GoEnter
+import BtcLean.Impl.ISA.X86.LoopOpcode
 
 /-!
   # The main stack at the entry of an opcode function on x86-64

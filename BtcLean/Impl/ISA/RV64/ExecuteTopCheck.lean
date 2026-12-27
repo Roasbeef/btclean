@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.ExecuteTopData
 import BtcLean.Impl.ISA.RV64.ExecutePushObserve
 import BtcLean.Impl.ISA.RV64.ExecutePushVerdict
+import BtcLean.Impl.ISA.RV64.ExecuteTopData
 
 /-!
   # The final stack check of btcd's engine on RV64

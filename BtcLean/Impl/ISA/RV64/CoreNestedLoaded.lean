@@ -66,7 +66,7 @@ theorem served_nestedKeyHash (functions : Outside permissions H lib encode pair)
     (witnessFixed functions spent.toLoadedInput held) (witnessCode spent.small)
     (witnessMain spent.toLoadedInput held) (witnessSpend spent.toLoadedInput held) p2sh on
     (nestedScripts spent) (witnessEntry held room) size
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top, done.value, done.status⟩)
 
 /-- P2WSH around P2PK inside P2SH. -/
 theorem served_nestedPubKey (functions : Outside permissions H lib encode pair)
@@ -83,7 +83,7 @@ theorem served_nestedPubKey (functions : Outside permissions H lib encode pair)
     (witnessFixed functions spent.toLoadedInput held) (witnessCode spent.small)
     (witnessMain spent.toLoadedInput held) (witnessSpend spent.toLoadedInput held) p2sh on
     (nestedScripts spent) (witnessEntry held room) size supplied lock
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top, done.value, done.status⟩)
 
 /-- P2WSH around P2PKH inside P2SH. -/
 theorem served_nestedScriptKeyHash (functions : Outside permissions H lib encode pair)
@@ -101,7 +101,7 @@ theorem served_nestedScriptKeyHash (functions : Outside permissions H lib encode
     (witnessFixed functions spent.toLoadedInput held) (witnessCode spent.small)
     (witnessMain spent.toLoadedInput held) (witnessSpend spent.toLoadedInput held) p2sh on
     (nestedScripts spent) (witnessEntry held room) size supplied width
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top, done.value, done.status⟩)
 
 /-- For every P2WPKH spend inside P2SH there are outside functions that meet
 their contracts, and with them the call returns the judgment. -/

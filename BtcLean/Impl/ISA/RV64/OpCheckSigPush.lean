@@ -1,14 +1,14 @@
+import BtcLean.Impl.ISA.RV64.ExecuteEmptyStore
+import BtcLean.Impl.ISA.RV64.ExecuteProofObject
+import BtcLean.Impl.ISA.RV64.ExecuteSigLeave
+import BtcLean.Impl.ISA.RV64.ExecuteSigStore
+import BtcLean.Impl.ISA.RV64.GoSlot
+import BtcLean.Impl.ISA.RV64.GoType
+import BtcLean.Impl.ISA.RV64.OpCheckSigPops
 import BtcLean.Impl.ISA.RV64.OpCheckSigPushed
 import BtcLean.Impl.ISA.RV64.OpCheckSigRoom
-import BtcLean.Impl.ISA.RV64.OpCheckSigVerdict
 import BtcLean.Impl.ISA.RV64.OpCheckSigTest
-import BtcLean.Impl.ISA.RV64.OpCheckSigPops
-import BtcLean.Impl.ISA.RV64.ExecuteEmptyStore
-import BtcLean.Impl.ISA.RV64.ExecuteSigStore
-import BtcLean.Impl.ISA.RV64.ExecuteSigLeave
-import BtcLean.Impl.ISA.RV64.ExecuteProofObject
-import BtcLean.Impl.ISA.RV64.GoType
-import BtcLean.Impl.ISA.RV64.GoSlot
+import BtcLean.Impl.ISA.RV64.OpCheckSigVerdict
 
 /-!
   # The RV64 CHECKSIG opcode pushes its verdict

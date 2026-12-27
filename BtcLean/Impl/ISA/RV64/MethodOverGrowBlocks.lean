@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.MethodOverBlocks
 import BtcLean.Impl.ISA.RV64.MethodGrow
+import BtcLean.Impl.ISA.RV64.MethodOverBlocks
 import BtcLean.Impl.ISA.RV64.MethodRow
 
 /-!

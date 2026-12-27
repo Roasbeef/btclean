@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.ExecuteEmptyResult
 import BtcLean.Impl.ISA.RV64.ExecuteProofBranch
 import BtcLean.Impl.ISA.RV64.ExecuteSigDecision
-import BtcLean.Impl.ISA.RV64.ExecuteEmptyResult
 
 /-!
   # The RV64 CHECKSIG opcode tests the result byte

@@ -32,7 +32,7 @@ open BtcLean.Impl.ISA.X86.Interpreter (EvalCall EvalDone EvalAround EvalEntry Ev
   evalTapscriptEvery Throws)
 open BtcLean.Impl.ISA.X86.ScriptHash (ScriptInput spendValue spendStatus)
 open BtcLean.Impl.ISA.X86.Witness
-open BtcLean.Script (Context ScriptError SpendContext)
+open BtcLean.Script (Context ScriptError CheckContext)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
 
@@ -41,7 +41,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs out : Word} {C : ExecuteCall} {g : Nat → Word}
   {mine blocks : List (Word × Nat)} {k cap : Nat} {rows : List StackRow} {u : State}
-  {post : State → Prop} {table tx cache : Word} {ctx : SpendContext} {c : Context}
+  {post : State → Prop} {table tx cache : Word} {ctx : CheckContext} {c : Context}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {P : SchnorrPlaces} {input : TxIn} {output : TxOut} {annex : Option (List UInt8)}
   {leaf : Hash256} {weight : Int} {E₀ : EvalCall} {items : List (List UInt8)}

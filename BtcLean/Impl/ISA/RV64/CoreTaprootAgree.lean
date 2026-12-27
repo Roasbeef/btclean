@@ -26,17 +26,18 @@ namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Impl.ISA.Spend (SimpleScript TapNumbers inputSpend versionOneScript
+open BtcLean.Impl.ISA.Spend (SimpleScript TapNumbers versionOneScript
   eval_simple_length witnessProgram_versionOne)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendStatus)
-open BtcLean.Script (SpendError scriptCheck verifyScript)
+open BtcLean.Script (SpendError cachedCheck inputCheck verifyScriptBy)
 open BtcLean.Secp256k1 (Point)
 open CoreEval
 open CoreSpend hiding Linked
 open CoreTaproot (Committing LeafRuns Runs leafRuns_every leafRuns_loop)
 open CoreTapscript (TapLinked)
 
-variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
+variable {seen : Option Script.SignatureCache} {p : Permissions} {H : Heap (Data p)} {lib : Library}
+  {S : Word × Nat} {base : Memory}
   {table cache image src cell checker vec word : Word} {R : VerifyCall} {rows : List StackRow}
   {mine : List (Word × Nat)} {k n need cost : Nat} {u : State} {post : State → Prop}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
@@ -72,8 +73,8 @@ the witness reveals has its run from the call of EvalScript. -/
 theorem agree_taproot (services : Services p H lib S base encode pair)
     (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
-    (main : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
-    (spend : CoreTaproot.Spending p H S base P (inputSpend coins i tx) input out)
+    (main : VerifySpend p H lib S base R table image cache (inputCheck seen coins i tx) flags)
+    (spend : CoreTaproot.Spending p H lib S base P (inputCheck seen coins i tx) input out)
     (this : P.this = R.checker) (tools : Committing p H S base) (tap : TapLinked p H S base)
     (items : CoreWitness.WitnessInput p H S base R.witness src rows)
     (bytes : rows.map StackRow.bytes = R.items)
@@ -84,10 +85,12 @@ theorem agree_taproot (services : Services p H lib S base encode pair)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionOneScript program)
     (size : program.length = 32)
-    (leaf : LeafRuns p H lib S base R.cell P.this flags (inputSpend coins i tx) rows program cost)
+    (leaf : LeafRuns p H lib S base R.cell P.this flags (inputCheck seen coins i tx) rows
+      program cost)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
-        (if scriptCheck flags coins i tx then 1 else 0)
-        (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
+        (if cachedCheck seen flags coins i tx then 1 else 0)
+        (spendStatus (verifyScriptBy flags (inputCheck seen coins i tx) R.sigCode R.lockCode
+          R.items)) v →
       Served p lib post v) : Served p lib post u := by
   rw [← at_.value] at next
   refine verifyNative services fixed code main p2sh on entry
@@ -102,8 +105,8 @@ theorem agree_taproot (services : Services p H lib S base encode pair)
     exact fun {_ _ _ _ _} => Runs.native runs
 
 /-- The checker and the transaction as the timelock opcodes read them. -/
-theorem VerifySpend.timelock {ctx : Script.SpendContext} {tx : Word}
-    (h : VerifySpend p H S base R table tx cache ctx flags) :
+theorem VerifySpend.timelock {ctx : Script.CheckContext} {tx : Word}
+    (h : VerifySpend p H lib S base R table tx cache ctx flags) :
     TimelockArgs p H S base R.checker table tx ctx :=
   let E : EvalCall := {
     sp := 0
@@ -129,8 +132,8 @@ theorem agree_taproot_every (throws : Throws p H lib S base)
     (services : Services p H lib S base encode pair)
     (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
-    (main : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
-    (spend : CoreTaproot.Spending p H S base P (inputSpend coins i tx) input out)
+    (main : VerifySpend p H lib S base R table image cache (inputCheck seen coins i tx) flags)
+    (spend : CoreTaproot.Spending p H lib S base P (inputCheck seen coins i tx) input out)
     (this : P.this = R.checker) (tools : Committing p H S base) (tap : TapLinked p H S base)
     (items : CoreWitness.WitnessInput p H S base R.witness src rows)
     (bytes : rows.map StackRow.bytes = R.items)
@@ -142,8 +145,9 @@ theorem agree_taproot_every (throws : Throws p H lib S base)
     (pk : coin.output.scriptPubKey.code.val = versionOneScript program)
     (size : program.length = 32)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
-        (if scriptCheck flags coins i tx then 1 else 0)
-        (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
+        (if cachedCheck seen flags coins i tx then 1 else 0)
+        (spendStatus (verifyScriptBy flags (inputCheck seen coins i tx) R.sigCode R.lockCode
+          R.items)) v →
       Served p lib post v) : Served p lib post u :=
   agree_taproot services order cover fixed code main spend this tools tap items bytes p2sh on at_
     entry simple few pk size (bytes ▸ leafRuns_every services cover spend
@@ -155,8 +159,8 @@ witness may reveal makes no number too long. -/
 theorem agree_taproot_loop (services : Services p H lib S base encode pair)
     (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
-    (main : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
-    (spend : CoreTaproot.Spending p H S base P (inputSpend coins i tx) input out)
+    (main : VerifySpend p H lib S base R table image cache (inputCheck seen coins i tx) flags)
+    (spend : CoreTaproot.Spending p H lib S base P (inputCheck seen coins i tx) input out)
     (this : P.this = R.checker) (tools : Committing p H S base) (tap : TapLinked p H S base)
     (items : CoreWitness.WitnessInput p H S base R.witness src rows)
     (bytes : rows.map StackRow.bytes = R.items)
@@ -167,10 +171,11 @@ theorem agree_taproot_loop (services : Services p H lib S base encode pair)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionOneScript program)
     (size : program.length = 32)
-    (numbers : TapNumbers flags (inputSpend coins i tx) R.items program)
+    (numbers : TapNumbers flags (inputCheck seen coins i tx) R.items program)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
-        (if scriptCheck flags coins i tx then 1 else 0)
-        (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
+        (if cachedCheck seen flags coins i tx then 1 else 0)
+        (spendStatus (verifyScriptBy flags (inputCheck seen coins i tx) R.sigCode R.lockCode
+          R.items)) v →
       Served p lib post v) : Served p lib post u :=
   agree_taproot services order cover fixed code main spend this tools tap items bytes p2sh on at_
     entry simple few pk size (bytes ▸ leafRuns_loop services cover spend

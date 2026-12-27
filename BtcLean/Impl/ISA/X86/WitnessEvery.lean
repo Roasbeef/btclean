@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.Spend (program_numbers)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Impl.ISA.X86.ScriptHash (VerifyCall VerifySpend)
-open BtcLean.Script (SpendContext SpendError verifyWitnessProgram)
+open BtcLean.Script (CheckContext SpendError verifyWitnessProgramBy)
 open BtcLean.Secp256k1 (Point)
 
 /-- The length of the script in a P2WSH witness, which is its last item. -/
@@ -36,7 +36,7 @@ def requests (witness : List (List UInt8)) : Nat :=
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {fs table tx cache src flagsWord checker vec : Word} {R : VerifyCall} {rows : List StackRow}
-  {need larger version : Nat} {flags : Script.Flags} {ctx : SpendContext}
+  {need larger version : Nat} {flags : Script.Flags} {ctx : CheckContext}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {program : List UInt8}
   {wrapped : Bool} {verdict : Except SpendError Unit} {zero : Prop}
 
@@ -55,12 +55,12 @@ theorem runs_more
 /-- VerifyWitnessProgram has the verdict of the reference rule for every
 version 0 program. -/
 theorem runs_zero (services : Services p H lib S base encode pair)
-    (main : VerifySpend p H S base R table tx cache ctx flags)
-    (spend : WitnessSpend p H S base R table tx cache src rows ctx zero) (runs : zero)
-    (numbers : verifyWitnessProgram flags ctx R.items 0 program wrapped =
+    (main : VerifySpend p H lib S base R table tx cache ctx flags)
+    (spend : WitnessSpend p H lib S base R table tx cache src rows ctx zero) (runs : zero)
+    (numbers : verifyWitnessProgramBy flags ctx R.items 0 program wrapped =
       .error (.script .invalidNumber) → Throws p H lib S base) :
     ProgramRuns p H lib S base fs 0 wrapped program R.flags R.checker R.witness (requests R.items)
-      (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
+      (verifyWitnessProgramBy flags ctx R.items 0 program wrapped) := by
   by_cases key : program.length = 20
   · exact runs_more (runs_keyHash services main spend runs key) (by unfold requests; omega)
   by_cases script : program.length = 32

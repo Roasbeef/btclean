@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.RV64.LongSupplies
 import BtcLean.Impl.ISA.RV64.LoopCrossNeeds
 import BtcLean.Impl.ISA.RV64.LoopInput
-import BtcLean.Impl.ISA.RV64.LoopNative
 import BtcLean.Impl.ISA.RV64.LoopLongCall
+import BtcLean.Impl.ISA.RV64.LoopNative
 import BtcLean.Impl.ISA.RV64.LoopNativeCall
 import BtcLean.Impl.ISA.RV64.LoopPressing
 import BtcLean.Impl.ISA.RV64.LoopWitnessNeeds

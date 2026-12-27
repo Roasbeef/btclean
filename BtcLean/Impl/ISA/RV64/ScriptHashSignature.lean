@@ -5,8 +5,8 @@ import BtcLean.Impl.ISA.RV64.OpCheckSigArrived
 import BtcLean.Impl.ISA.RV64.OpCheckSigEngine
 import BtcLean.Impl.ISA.RV64.OpCheckSigOpened
 import BtcLean.Impl.ISA.RV64.ScriptHashShared
-import BtcLean.Impl.ISA.RV64.ScriptHashSigned
 import BtcLean.Impl.ISA.RV64.ScriptHashSignInputs
+import BtcLean.Impl.ISA.RV64.ScriptHashSigned
 
 /-!
   # OP_CHECKSIG in a redeem script on RV64

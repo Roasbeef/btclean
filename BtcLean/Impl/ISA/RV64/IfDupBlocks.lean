@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.StackOpcodeImages
 import BtcLean.Impl.ISA.RV64.MethodAppend
+import BtcLean.Impl.ISA.StackOpcodeImages
 
 /-!
   # The blocks of OP_IFDUP on RV64

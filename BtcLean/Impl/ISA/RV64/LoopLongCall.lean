@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.LoopWitnessItems
-import BtcLean.Impl.ISA.RV64.LoopFreed
 import BtcLean.Impl.ISA.RV64.LongSupplies
+import BtcLean.Impl.ISA.RV64.LoopFreed
 
 /-!
   # What Execute needs for a long witness on RV64

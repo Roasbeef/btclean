@@ -126,7 +126,9 @@ theorem Calls.needs (calls : Calls p lib H d fee shaFee checkFee askFee I start)
         slices := ⟨d, by omega, calls.slices⟩
         deep := by omega } }⟩
     digest := ⟨696 + d, by omega, calls.legacy image⟩
-    check := ⟨d, by omega, {
+    user := image.user
+    dispatch := image.code _ (by simp [texts])
+    check := ⟨120 + d, by omega, SigCache.checks_nil {
       user := image.user
       dispatch := image.code _ (by simp [texts])
       check := image.code _ (by simp [texts])

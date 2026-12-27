@@ -109,8 +109,8 @@ theorem ledger_output (l : c.Fits) (all : c.known = c.outs) (lt : k < c.outs.len
       (readLE c.start (Scene.finder + 8 + word (32 * k) + 24) 8).toNat := by
     rw [size, cap, word, BitVec.toNat_ofNat]
     omega
-  refine ⟨⟨fun zero => ?_, by omega, high_given (by omega) (by omega), ?_, by omega, room, ?_⟩,
-    room⟩
+  refine ⟨⟨fun zero => ?_, by omega, high_given (by omega) (by omega), ?_, by omega,
+    room, ?_⟩, room⟩
   · rw [zero] at place
     exact absurd place (by rw [show (0 : Word).toNat = 0 from rfl]; omega)
   · rw [ptr, size]

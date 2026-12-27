@@ -1,7 +1,7 @@
-import BtcLean.Impl.ISA.Ranges
-import BtcLean.Impl.ISA.StackWides
 import BtcLean.Impl.ISA.RV64.GrowRows
 import BtcLean.Impl.ISA.RV64.MethodStack
+import BtcLean.Impl.ISA.Ranges
+import BtcLean.Impl.ISA.StackWides
 
 /-!
   # A full table in btcd's stack methods on RV64

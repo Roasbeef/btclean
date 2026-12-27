@@ -2,8 +2,8 @@ import BtcLean.Impl.ISA.LoopBody
 import BtcLean.Impl.ISA.LoopOnStack
 import BtcLean.Impl.ISA.X86.LoopNop
 import BtcLean.Impl.ISA.X86.NipBlocks
-import BtcLean.Impl.ISA.X86.StackMethod
 import BtcLean.Impl.ISA.X86.SliceCopy
+import BtcLean.Impl.ISA.X86.StackMethod
 
 /-!
   # The data pushes on x86-64

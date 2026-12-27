@@ -62,13 +62,14 @@ theorem foreign (held : Reserved H m) (lo : 0x2a000 ≤ a.toNat) (hi : a.toNat +
   exact separate (by decide) (by omega) (.inl (le_trans (by decide) lo))
 
 /-- The checker and the transaction. -/
-theorem spend {ctx : Script.SpendContext} {coin : Coin}
+theorem spend {ctx : Script.CheckContext} {coin : Coin}
     (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.tx.body)
     (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (amount : coin.output.value.toBitVec.toNat < 2 ^ 63)
     (held : Reserved H
-      (memory (carried (Core.Legacy.image ctx.tx.body ctx.index coin)) empty sig pk)) :
-    VerifySpend permissions H stack
+      (memory (carried (Core.Legacy.image ctx.tx.body ctx.index coin)) empty sig pk))
+    (plain : ctx.cache = none := by rfl) :
+    VerifySpend permissions H lib stack
       (memory (carried (Core.Legacy.image ctx.tx.body ctx.index coin)) empty sig pk)
       (call flags sig pk items) coreAMD64TransactionCheckerSlot Core.Legacy.transaction 0 ctx
       flags := by
@@ -79,6 +80,8 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin}
   have fields := (Core.Legacy.fields (coin := coin) limits (List.getElem?_eq_getElem valid) keep).1
   exact {
     spend := {
+      kind := .generic plain (field
+        (j := imageIndex (coreAMD64TransactionCheckerSlot + 48)) small rfl (by decide))
       object := {
         read := readable (a := 0x4800) (by decide)
         own := held.owned (a := 0x4800) (by decide)
@@ -92,9 +95,7 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin}
         cache := fields.cache
         entryRead := readable (by decide)
         entryOwn := held.owned (by decide)
-        entryAway := apart (.inr (by decide)) (by decide)
-        entry := field (j := imageIndex (coreAMD64TransactionCheckerSlot + 48)) small rfl
-          (by decide) }
+        entryAway := apart (.inr (by decide)) (by decide) }
       transaction := Core.Legacy.Object.loaded (Core.Legacy.kept limits keep) limits
         fun a n lo hi => foreign held (by omega) (by omega)
       valid := valid

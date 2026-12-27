@@ -37,5 +37,8 @@ structure SchnorrPlaces where
   coin : Word
   /-- The script of the spent output. -/
   script : Word
+  /-- The ranges that a lookup in the signature cache may change. A checker
+  without a cache has none. -/
+  idle : List (Word × Nat) := []
 
 end BtcLean.Impl.ISA.Core

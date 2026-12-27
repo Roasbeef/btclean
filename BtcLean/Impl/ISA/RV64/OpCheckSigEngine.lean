@@ -1,10 +1,10 @@
-import BtcLean.Impl.ISA.RV64.OpCheckSigDepths
-import BtcLean.Impl.ISA.RV64.OpCheckSigReady
-import BtcLean.Impl.ISA.RV64.OpCheckSigOpened
-import BtcLean.Impl.ISA.RV64.OpCheckSigAround
-import BtcLean.Impl.ISA.RV64.OpCheckSigArrived
 import BtcLean.Impl.ISA.RV64.ExecuteCheckOpened
 import BtcLean.Impl.ISA.RV64.ExecuteCheckSigStep
+import BtcLean.Impl.ISA.RV64.OpCheckSigAround
+import BtcLean.Impl.ISA.RV64.OpCheckSigArrived
+import BtcLean.Impl.ISA.RV64.OpCheckSigDepths
+import BtcLean.Impl.ISA.RV64.OpCheckSigOpened
+import BtcLean.Impl.ISA.RV64.OpCheckSigReady
 import BtcLean.Impl.ISA.Spend.PushOpcodes
 import BtcLean.Impl.ISA.TokenSliceRoom
 

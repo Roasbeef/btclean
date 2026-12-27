@@ -29,27 +29,28 @@ open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus flagMasks nestedRul
   verify_nested legacyStacks_top scriptHash_empty nested_canonical)
 open CoreEval
 open CoreSpend hiding Linked
-open BtcLean.Script (SpendContext eval verifyScript verifyLegacyStacks verifyWitnessProgram
+open BtcLean.Script (CheckContext eval verifyScriptBy verifyLegacyStacks verifyWitnessProgramBy
   pushEncoding)
 open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {start : Memory} {table tx cache : Word} {R : VerifyCall} {mine : List (Word × Nat)}
-  {k n need unlock version : Nat} {u : State} {post : State → Prop} {ctx : SpendContext}
+  {k n need unlock version : Nat} {u : State} {post : State → Prop} {ctx : CheckContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {hash program redeem : List UInt8} {rest : List (List UInt8)}
 
 /-- A redeem script that is a witness program ends with the rule for it. -/
 theorem nestedEnds (fixed : VerifyFixed p H lib S base start R)
-    (code : CoreWitness.Linked p base) (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (code : CoreWitness.Linked p base)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (on : flags.witness = true)
     (some : Script.witnessProgram? redeem = some (version, program))
     (runs : R.sigCode = pushEncoding redeem →
       CoreWitness.ProgramRuns p H lib S base R.cell version true program R.flags R.checker
-        R.witness need (verifyWitnessProgram flags ctx R.items version program true))
-    (first : eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
+        R.witness need (verifyWitnessProgramBy flags ctx R.items version program true))
+    (first : eval flags .base (ctx.spendChecker.signatureChecker none none) 0 R.sigCode [] =
       .ok (redeem :: rest)) {stack : List (List UInt8)}
-    (third : eval flags .base (ctx.signatureChecker none none) 0 redeem rest =
+    (third : eval flags .base (ctx.spendChecker.signatureChecker none none) 0 redeem rest =
       .ok stack) :
     RedeemEnds p H lib S base start R redeem stack
       (nestedRule flags ctx R.items version R.sigCode redeem program) (need + 3) := by
@@ -74,23 +75,25 @@ theorem nestedEnds (fixed : VerifyFixed p H lib S base start R)
 verdict is the one for the program needs the run of VerifyWitnessProgram. -/
 theorem verifyNested (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
-    (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (on : flags.witness = true)
     (entry : VerifyEntry p H S base R mine (k + scriptRequests (need + 52) (24 * 3) n unlock) u)
     (sig : Runnable (Throws p H lib S base) .base flags ctx unlock R.sigCode [])
-    (bound : ∀ stack, eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
+    (bound : ∀ stack, eval flags .base (ctx.spendChecker.signatureChecker none none) 0 R.sigCode []
+      =
       .ok stack → stack.length ≤ n) (few : n ≤ 1000)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
-    (top : ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) R.sigCode
+    (top : ∀ code rest, verifyLegacyStacks flags (ctx.spendChecker.signatureChecker none none)
+      R.sigCode
       R.lockCode = .ok (code :: rest) → code = redeem)
     (some : Script.witnessProgram? redeem = some (version, program))
-    (runs : verifyScript flags ctx R.sigCode R.lockCode R.items =
-        verifyWitnessProgram flags ctx R.items version program true →
+    (runs : verifyScriptBy flags ctx R.sigCode R.lockCode R.items =
+        verifyWitnessProgramBy flags ctx R.items version program true →
       CoreWitness.ProgramRuns p H lib S base R.cell version true program R.flags R.checker
-        R.witness need (verifyWitnessProgram flags ctx R.items version program true))
+        R.witness need (verifyWitnessProgramBy flags ctx R.items version program true))
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
-        (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
-        (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
+        (spendValue (verifyScriptBy flags ctx R.sigCode R.lockCode R.items))
+        (spendStatus (verifyScriptBy flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   have bare : Script.witnessProgram? R.lockCode = none :=
     lock ▸ Script.witnessProgram?_scriptHashScript hash
