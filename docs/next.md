@@ -287,6 +287,10 @@ audit, the linter on `BtcLean` and `Tests`, and the comparison of the Lean image
 with the four pinned binaries. The result of the path audit is in the commit
 message of the next change to this page.
 
+**What ran on the commit that adds `agree_every_four` (`ca174f30b`).** The full
+library build, the test modules with every axiom assertion, the module audit and
+the linter on `BtcLean` and `Tests`.
+
 **What did not run on any of these commits.** GoProof, the btcd replay,
 the negative controls and plain `lake test` are open on all three. The default
 `lake test` run downloads fixtures from mempool.space and
