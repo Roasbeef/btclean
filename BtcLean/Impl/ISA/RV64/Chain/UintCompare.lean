@@ -48,7 +48,7 @@ private theorem scan (host : Host p lib cell m)
           12 ↦ cell, 13 ↦ x, 14 ↦ y, 15 ↦ a + BitVec.ofNat 64 (4 * i)], heap⟩
       (Returned ⟨coreRV64UintCompareBase, r, m⟩ [(r 2 - 32#64, 32)] fun q _ =>
         q 10 = order (number m a 32) (number m b 32)) := by
-  obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep⟩ := host
+  obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _⟩ := host
   have code := code .uintCompare
   subst made
   have small (c : Word) : ∀ j < 8, limb m c j < 2 ^ 32 := fun j _ => limb_lt m c j
@@ -99,7 +99,7 @@ theorem leads_uintCompare (host : Host p lib cell m) (code : Linked p CoreUintRV
         q 10 = order (number m (r 10) 32) (number m (r 11) 32)) := by
   have scan := fun x y => scan (lib := lib) host link stack one two first second 7 (by decide) x y
     (fun j h h' => by omega) _ rfl
-  obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep⟩ := host
+  obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _⟩ := host
   have code := code .uintCompare
   rv_run code 28
   rv_show 10 13 14

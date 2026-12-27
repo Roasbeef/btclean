@@ -154,9 +154,10 @@ macro_rules
 def side (type : Expr) : MetaM (Option Expr) := do
   let goal ← mkFreshExprMVar type
   try
-    let code ← `(tactic| region_side)
+    let code ← `(tactic| (first | region_side | fail))
     let (rest, _) ← Lean.Elab.runTactic goal.mvarId! code
-    if rest.isEmpty then return some (← instantiateMVars goal) else return none
+    let proof ← instantiateMVars goal
+    if rest.isEmpty && !proof.hasSorry then return some proof else return none
   catch _ => return none
 
 private def sameBase (a b : Address) : MetaM Bool := do
@@ -351,6 +352,57 @@ def insideProof (r s : Region) : MetaM (Option (Bool × Expr)) := do
   let goal := leExpr (← mkAppM ``HAdd.hAdd #[← distExpr r.start.off s.start.off, r.size]) s.size
   return (← side goal).map (false, ·)
 
+/-- The byte load behind a value that was stored as one byte. -/
+private def byteSource? (v : Expr) : Option (Expr × Expr × Option Expr) :=
+  let load (v : Expr) : Option (Expr × Expr) :=
+    match_expr v with
+    | readLE m b k => if k == mkNatLit 1 || k.nat? == some 1 then some (m, b) else none
+    | _ => none
+  match_expr v with
+  | BitVec.setWidth _ _ y =>
+    match_expr y with
+    | BitVec.setWidth _ _ z =>
+      match_expr z with
+      | HShiftRight.hShiftRight _ _ _ _ x _ =>
+        (load x).map fun (m, b) => (m, b, some (mkApp2 (mkConst ``clip_byte) m b))
+      | _ => none
+    | _ => none
+  | _ => (load v).map fun (m, b) => (m, b, none)
+
+mutual
+
+/-- A read that covers several stores of single bytes. Its value is known if
+the bytes were loaded from neighboring addresses. -/
+partial def gatherBytes (facts : Facts) (m a n : Expr) (size : Nat) :
+    MetaM (Option (Expr × Expr)) := do
+  let mut state : Option (Expr × Address × Expr) := none
+  for i in [0:size] do
+    let step := mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 64) (mkNatLit i)
+    let at_ ← mkAppM ``HAdd.hAdd #[a, step]
+    let some (v, h) ← resolve facts m at_ (mkNatLit 1) | return none
+    let some (older, b, clip?) := byteSource? v | return none
+    let h ← match clip? with
+      | some clip => mkEqTrans h clip
+      | none => pure h
+    let byte ← splitAddress b
+    let (older', first, all) := state.getD
+      (older, byte, mkApp4 (mkConst ``copy_zero) older m a b)
+    unless older' == older do return none
+    unless ← sameBase first byte do return none
+    let args := #[older, m, a, first.whole, b, first.base, first.off, byte.off, mkNatLit i, all, h,
+      first.proof, byte.proof]
+    let next ← if let (some u, some u') := (first.lit, byte.lit) then
+        unless (u + i) % 2 ^ 64 = u' do return none
+        pure (mkAppN (mkConst ``copy_next_at) (args.push truth))
+      else
+        let some eq ← side (← mkEq byte.off (← mkAppM ``HAdd.hAdd #[first.off, step]))
+          | return none
+        pure (mkAppN (mkConst ``copy_next) (args.push eq))
+    state := some (older, first, next)
+  let some (older, first, all) := state | return none
+  return some (mkApp3 (mkConst ``readLE) older first.whole n,
+    mkAppN (mkConst ``read_copied) #[older, m, a, first.whole, n, all])
+
 /-- The value of a read if a store or a hypothesis determines it. It may also
 be a read of an older memory. -/
 partial def resolve (facts : Facts) (m a n : Expr) : MetaM (Option (Expr × Expr)) := do
@@ -369,11 +421,24 @@ partial def resolve (facts : Facts) (m a n : Expr) : MetaM (Option (Expr × Expr
     if let some h ← proveApart facts range target then
       return some (← step (mkAppN (mkConst ``read_miss) #[a, b, n, w, h, older, v]) older)
     unless ← sameBase target.start range.start do return none
-    let (some o, some o', some n', some w') :=
-      (target.start.lit, range.start.lit, target.lit, range.lit) | return none
+    let some n' := target.lit | return none
+    let some w' := range.lit | return none
+    if w' < n' && n' ≤ 8 then return ← gatherBytes facts m a n n'
+    let (some o, some o') := (target.start.lit, range.start.lit)
+      | if a == b && n' = w' && w' ≤ 8 then
+          let t := mkNatLit (8 * w')
+          let shifted ← mkAppM ``HShiftRight.hShiftRight #[v, mkNatLit 0]
+          return some (mkApp3 (mkConst ``BitVec.setWidth) t (mkNatLit 64)
+              (mkApp3 (mkConst ``BitVec.setWidth) (mkNatLit 64) t shifted),
+            mkAppN (mkConst ``read_own) #[n, t, older, a, v, truth, truth])
+        else return none
     unless dist o o' + n' ≤ w' && w' ≤ 8 do return none
     if a == b && n' = w' then
       if w' = 8 then return some (v, mkApp3 (mkConst ``read_eight) older a v)
+    if dist o o' = 0 && n' = 8 && w' = 8 then
+      return some (v, mkAppN (mkConst ``read_same) #[m, target.start.base, target.start.off,
+        range.start.off, a, b, v, n, target.start.proof, range.start.proof, truth,
+        mkApp3 (mkConst ``read_eight) older b v])
     let s := 8 * dist o o'
     let t := 8 * n'
     let h := mkAppN (mkConst ``read_within) #[target.start.base, target.start.off,
@@ -415,8 +480,12 @@ partial def resolve (facts : Facts) (m a n : Expr) : MetaM (Option (Expr × Expr
       if heap == m && k == n then
         if b.whole == a then return some (v, h)
         if b.lit.isSome && b.lit == target.start.lit then
-          if ← sameBase b target.start then return some (v, h)
+          if ← sameBase b target.start then
+            return some (v, mkAppN (mkConst ``read_same) #[m, b.base, target.start.off, b.off, a,
+              b.whole, v, n, target.start.proof, b.proof, truth, h])
     return none
+
+end
 
 /-- Evaluate a read of a chain of stores and calls. -/
 simproc_decl readMemory (readLE _ _ _) := fun e => do

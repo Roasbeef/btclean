@@ -62,6 +62,28 @@ simproc_decl subLiterals ((_ - _ : BitVec 64)) := fun e => do
   let_expr HSub.hSub _ _ _ _ a b := e | return .continue
   literals ``sub_literals (fun a b => (a + (2 ^ 64 - b % 2 ^ 64)) % 2 ^ 64) a b
 
+/-- Subtracting a literal is adding its negative. -/
+theorem sub_literal (x : BitVec 64) {b c : Nat} (h : Nat.beq ((b + c) % 2 ^ 64) 0 = true) :
+    x - BitVec.ofNat 64 b = x + BitVec.ofNat 64 c := by
+  have := Nat.eq_of_beq_eq_true h
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
+  omega
+
+open Lean Meta in
+/-- Write the subtraction of a literal as an addition. -/
+simproc_decl subLiteral ((_ - _ : BitVec 64)) := fun e => do
+  let_expr HSub.hSub _ _ _ _ x b := e | return .continue
+  if x.isAppOf ``BitVec.ofNat then return .continue
+  let_expr BitVec.ofNat n b := b | return .continue
+  let (some 64, some k) := (← getNatValue? n, ← getNatValue? b) | return .continue
+  let c := (2 ^ 64 - k % 2 ^ 64) % 2 ^ 64
+  let truth := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
+  let expr ← mkAppM ``HAdd.hAdd #[x, mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 64) (mkNatLit c)]
+  return .visit { expr
+                  proof? := some (mkAppN (mkConst ``sub_literal)
+                    #[x, mkNatLit k, mkNatLit c, truth]) }
+
 /-- Clearing the lowest bit of an even address changes nothing. -/
 theorem even_target (x : BitVec 64) (even : x.toNat % 2 = 0) :
     x &&& 18446744073709551614#64 = x := by

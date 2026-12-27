@@ -10,11 +10,12 @@ import BtcLean.Impl.ISA.Symbolic.Number
   * A read of a copied range gives the bytes of its source.
   * A read of a cleared range gives zero.
   * A copied number keeps its value.
+  * A word whose bytes were copied one by one is the word of the source.
 -/
 
 namespace BtcLean.Impl.ISA.Symbolic
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE readByte)
 
 /-- The `n` bytes at `dst` in `heap` are those at `src` in `m`. -/
 def Copy (m heap : Memory) (dst src : Word) (n : Nat) : Prop :=
@@ -44,6 +45,52 @@ theorem read_copy (h : Copy m heap dst src n) (ha : At x o a) (hb : At x o' dst)
   refine read_bytes fun i lt => ?_
   rw [shift ha hb i, h _ (by omega), BitVec.add_assoc, BitVec.ofNat_add, BitVec.ofNat_toNat,
     BitVec.setWidth_eq]
+
+/-- The bytes of a copy that was made one by one. -/
+theorem copy_zero : Copy m heap dst src 0 := fun _ no => absurd no (Nat.not_lt_zero _)
+
+/-- The distance `u'` is `i` more than `u`. -/
+def later (u u' : Word) (i : Nat) : Bool := Nat.beq ((u.toNat + i) % 2 ^ 64) u'.toNat
+
+/-- One more byte. The source addresses are given relative to the same base. -/
+theorem copy_next {b y u u' : Word} {i : Nat} (h : Copy m heap dst src i)
+    (read : readLE heap (dst + BitVec.ofNat 64 i) 1 = readLE m b 1) (hs : At y u src)
+    (hb : At y u' b) (step : u' = u + BitVec.ofNat 64 i) : Copy m heap dst src (i + 1) := by
+  intro j lt
+  rcases Nat.lt_succ_iff_lt_or_eq.mp lt with lt | rfl
+  · exact h j lt
+  · rw [show src + BitVec.ofNat 64 j = b by
+      rw [show b = y + u' from hb, show src = y + u from hs, step, BitVec.add_assoc]]
+    rw [readByte, readByte] at read
+    have low (x : BitVec 8) : (x.zeroExtend 64).setWidth 8 = x := by simp
+    rw [← low (heap _), read, low]
+
+/-- The same at literal distances. -/
+theorem copy_next_at {b y u u' : Word} {i : Nat} (h : Copy m heap dst src i)
+    (read : readLE heap (dst + BitVec.ofNat 64 i) 1 = readLE m b 1) (hs : At y u src)
+    (hb : At y u' b) (step : later u u' i = true) : Copy m heap dst src (i + 1) := by
+  refine copy_next h read hs hb (BitVec.eq_of_toNat_eq ?_)
+  rw [← Nat.eq_of_beq_eq_true step, BitVec.toNat_add, BitVec.toNat_ofNat]
+  omega
+
+/-- A word whose bytes were copied. -/
+theorem read_copied (h : Copy m heap dst src n) : readLE heap dst n = readLE m src n :=
+  read_bytes h
+
+/-- A byte that was stored after loading it. -/
+theorem clip_byte (m : Memory) (a : Word) :
+    ((readLE m a 1 >>> 0).setWidth 8).setWidth 64 = readLE m a 1 := by
+  rw [readByte, BitVec.ushiftRight_zero]
+  simp
+
+/-- A loaded word of 32 bits has no higher bits. -/
+theorem clip_four (m : Memory) (a : Word) :
+    ((readLE m a 4).setWidth 32).setWidth 64 = readLE m a 4 := by
+  apply BitVec.eq_of_toNat_eq
+  have := number_lt m a 4
+  rw [← readLE_toNat m a (by decide)] at this
+  rw [BitVec.toNat_setWidth, BitVec.toNat_setWidth]
+  omega
 
 /-- The literal checks for a read of a copied range at the distance `d`. -/
 def copied (o o' : Word) (w n d : Nat) : Bool :=

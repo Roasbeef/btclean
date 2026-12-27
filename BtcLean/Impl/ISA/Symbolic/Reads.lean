@@ -42,6 +42,12 @@ theorem clear_cons (h : Apart r (a, n)) (k : Clear rs a n) : Clear (r :: rs) a n
   · exact h.reads
   · exact k q mem
 
+/-- The same read at an address that is written in another way. -/
+theorem read_same (ha : At x o a) (hb : At x o' b) (same : Nat.beq o.toNat o'.toNat = true)
+    (h : readLE m b n = v) : readLE m a n = v := by
+  rw [show a = x + o from ha, BitVec.eq_of_toNat_eq (Nat.eq_of_beq_eq_true same),
+    ← show b = x + o' from hb, h]
+
 /-- The bits of a loaded word. -/
 theorem readLE_bit (m : Memory) (a : Word) (small : w ≤ 8) (i : Nat) :
     (readLE m a w).getLsbD i = (decide (i < 8 * w) && (m (a + word (i / 8))).getLsbD (i % 8)) := by
@@ -96,6 +102,14 @@ theorem read_within (ha : At x o a) (hb : At x o' b) (h : within o o' n w s t = 
 /-- A whole word. -/
 theorem read_eight (m : Memory) (a v : Word) : readLE (storeLE 8 m a v) a 8 = v :=
   (read_within (s := 0) (t := 64) .base .base (by decide) m v).trans (by simp)
+
+/-- A read of a store's own bytes. -/
+theorem read_own (m : Memory) (a v : Word) (h : Nat.ble n 8 = true)
+    (bits : Nat.beq (8 * n) t = true) :
+    readLE (storeLE n m a v) a n = ((v >>> 0).setWidth t).setWidth 64 := by
+  refine read_within (s := 0) .base .base ?_ m v
+  simp only [within, inside, BitVec.sub_self, bits, h, Bool.and_true, Bool.and_eq_true]
+  exact ⟨Nat.ble_eq_true_of_le (by simp), rfl⟩
 
 /-- Four bytes. -/
 theorem read_four (m : Memory) (a v : Word) :

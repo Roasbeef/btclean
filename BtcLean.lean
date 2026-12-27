@@ -193,9 +193,11 @@ import BtcLean.Impl.ISA.RV64.WideBlock
 import BtcLean.Impl.ISA.RV64.WideTactic
 import BtcLean.Impl.ISA.RV64.WideLoaded
 import BtcLean.Impl.ISA.RV64.WideCall
+import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.RV64.Chain.BlockSubsidy
 import BtcLean.Impl.ISA.RV64.Chain.UintCompare
+import BtcLean.Impl.ISA.RV64.Chain.UintToArith
 import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Number
