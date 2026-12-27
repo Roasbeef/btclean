@@ -71,7 +71,7 @@ theorem leads_bestOther (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLib
   clear run
   rintro ⟨at₁, q₁, heap₁⟩ ⟨⟨less, back⟩ | ⟨more, here, run⟩, frozen⟩
   · refine .done (back.imp fun q heap ⟨r₁₀, r₁₁, after⟩ => ⟨s, t, W, c, after, ?_, rfl, rfl,
-      fun _ _ _ => id, settled, room, .inl r₁₁, .inl rfl, .refl⟩)
+      fun _ _ _ => id, settled, room, .inl r₁₁, .inl rfl, .refl, id⟩)
     exact choice.stay known (headers ▸ less)
   · dsimp only at here run frozen
     rv_transport frozen

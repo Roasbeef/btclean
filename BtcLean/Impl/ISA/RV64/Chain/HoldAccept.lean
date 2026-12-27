@@ -43,7 +43,7 @@ theorem HoldRun.accept
       (∀ r ∈ os, Same r m heap) → Spares f rs m heap → Frozen G.p m heap →
       Leads G.p G.lib ⟨q 1, q', heap⟩ post)
     (taken : ∀ N s' t' c' W' g' T' ms' j' q' heap,
-      BlockTaken G V C S m (z :: (ws ++ s.ranges)) H.b H.i H.v x c T B bs N s' t' c' W' g' T' ms'
+      BlockTaken G V C S m (z :: (ws ++ s.ranges)) H.b H.i H.v x c j T B bs N s' t' c' W' g' T' ms'
         j' q' heap →
       LockAt heap (H.b + 124#64) 1#64 0xc0000000#64 0#64 →
       HoldRun G V C (S.keep heap N) (H.rest heap (e - k) f (ms' ++ os) s'.ranges) f [] s' t'

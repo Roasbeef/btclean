@@ -56,7 +56,8 @@ theorem leads_joinRest (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
     Leads G.p G.lib ⟨0x2d9c62#64, q, m⟩ fun o => o.pc = back' ∧ o.regs 2 = H.sp + 136#64 ∧
       o.regs 27 = G.thread ∧ LockAt o.mem (H.b + 124#64) 1#64 0xc0000000#64 0#64 ∧
       ∃ s' t' W' c' q', HoldRun G V C S H (joinFrame H) n s' t' (C.after c'.chain).headers W' c'
-        depth 0 q' o.mem ∧ BlockSettled G C S a k s s' t' W W' c c' (B :: bs) o.regs := by
+        depth 0 q' o.mem ∧ BlockSettled G C S a k s s' t' W W' c c' (B :: bs) o.regs ∧
+        s'.dirty = ∅ ∧ c'.count ≤ chosenCount C c.count (B :: bs) c.chain + B.size := by
   unfold joinRestCost at cheap
   rw [List.headD_cons] at cheap
   obtain ⟨rt, big, blocks, lib, coins, undo, save, works, complete, limit⟩ := id libs
@@ -74,7 +75,7 @@ theorem leads_joinRest (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
   go_run
   hold_call (run.scratch lib coins ?_ ?_ ?_).best libs given ?_ ?_ ?_ (by omega) (by omega) split
     ?_ ?_ ?_ ?_ ?_ choice known settled block few few' shown own shown' previous ?_
-    with [s', t', W', c', q₂, heap] ⟨out, count⟩
+    with [s', t', W', c', q₂, heap] ⟨out, count, clean⟩
   · rw [Finset.card_empty]
     omega
   replace taken : LockAt heap (H.b + 124#64) 1#64 0xc0000000#64 0#64 := taken.same (by region)
@@ -104,11 +105,13 @@ theorem leads_joinRest (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
     exact .done ⟨rfl, rfl, run.thread, taken, { s' with coins := cs }, t', W',
       { c' with count := j }, q₃, run.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩) (Nat.zero_le _),
       ⟨out.choice, out.status, out.stored, out.blocks, out.settled, .inl (by go_side), out.chain,
-        out.marked⟩⟩
+        out.marked⟩, clean trivial, by
+        dsimp only
+        omega⟩
   · go_run
     rw [even_target _ even]
     exact .done ⟨rfl, rfl, run.thread, taken, s', t', W', c', q₂,
       run.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩) (Nat.zero_le _),
-      { out with answer := .inr ⟨by go_side, refuted⟩ }⟩
+      { out with answer := .inr ⟨by go_side, refuted⟩ }, clean trivial, by omega⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

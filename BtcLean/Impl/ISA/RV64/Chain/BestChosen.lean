@@ -46,6 +46,8 @@ structure BestChosen (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m
   chain : c'.chain = c.chain ∨ c'.chain = bs
   /-- Only nodes of the new chain have a new status. It was `W₀` before. -/
   marked : Marked S (u 11) bs.length W₀ W
+  /-- No node is left to save, if none was at the start. -/
+  clean : s.dirty = ∅ → s'.dirty = ∅
 
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {m heap : Memory}
   {old : List (Word × Nat)} {u q : Nat → Word} {i v g t : Word} {s : BestStore} {c : CoinState}
@@ -69,7 +71,7 @@ theorem BestExtended.chosen (choice : ChainChoice G C S s.status c.stored g W (u
   · exact ⟨{ s with marks := hs, dirty := ∅, coins := cs }, _, _,
       { c with view := none, inputs := none, count := n }, after, choice.refuse_top known no, rfl,
       rfl, fun _ _ _ => id, settled, le.trans most, .inr ⟨r₁₀, r₁₁, 0, B, rfl, no⟩, .inl rfl,
-      withFlag_marked ⟨0, Nat.zero_le _, rfl⟩ (by decide)⟩
+      withFlag_marked ⟨0, Nat.zero_le _, rfl⟩ (by decide), fun _ => rfl⟩
   · have yes : C.accepts (C.after c.chain) B := accept.elim (choice.checked _ _ _ known) id
     obtain ⟨p, k, hs, cs, n, -, r₁₀, r₁₁, le, after⟩ | ⟨no, -⟩ := result
     · exact ⟨⟨p, k, s.status, ∅, hs, cs⟩, _, _, { c with
@@ -78,7 +80,8 @@ theorem BestExtended.chosen (choice : ChainChoice G C S s.status c.stored g W (u
           view := none
           inputs := none
           count := n }, after, choice.extend known yes, rfl, rfl, fun _ _ _ => id, rfl,
-        le.trans most, .inl r₁₁, .inr rfl, withFlag_marked ⟨0, Nat.zero_le _, rfl⟩ (by decide)⟩
+        le.trans most, .inl r₁₁, .inr rfl, withFlag_marked ⟨0, Nat.zero_le _, rfl⟩ (by decide),
+        fun _ => rfl⟩
     · exact absurd (complete _ _ yes) no
 
 /-- The result for another chain with more work. -/
@@ -105,14 +108,14 @@ theorem BestSwitched.chosen (choice : ChainChoice G C S s.status c.stored g W (u
   · exact ⟨{ s with marks := hs, dirty := ∅, coins := cs }, _, _,
       { c with view := none, inputs := none }, after, choice.invalid known (by omega) bad, rfl, rfl,
       fun _ _ _ => id, settled, few, .inl r₁₁, .inl rfl, raise_marked (climb_sub (by omega))
-        (by decide)⟩
+        (by decide), fun _ => rfl⟩
   · rw [whole] at after chain
     rw [← below] at pass
     exact ⟨s', u 11, raise W (climb S (u 11) (bs.length + 1 - j)) 2#64, c',
       by rw [chain]; exact after,
       by rw [chain]; exact choice.switch known short pass valid more, status, stored,
       loaded, fits, count, .inl r₁₁, .inr chain, raise_marked (climb_sub (Nat.sub_le _ _))
-        (by decide)⟩
+        (by decide), fun _ => dirty⟩
   · rw [← below] at pass no
     have next := choice.refuse known short here block pass no
     have bad : Refuted C bs := by
@@ -122,7 +125,7 @@ theorem BestSwitched.chosen (choice : ChainChoice G C S s.status c.stored g W (u
       exact ⟨_, B, at_, no⟩
     exact ⟨s', _, _, c', loaded.chain ▸ after, loaded.chain ▸ next, status, loaded.stored,
       loaded.blocks, loaded.ahead.trans settled, count, .inr ⟨r₁₀, r₁₁, bad⟩, .inl loaded.chain,
-      refuse_marked (by omega) here⟩
+      refuse_marked (by omega) here, fun _ => dirty⟩
   · refine absurd (complete _ _ (pass k B ?_ block)) no
     have := (List.getElem?_eq_some_iff.mp block).1
     rwa [List.length_reverse, List.length_take_of_le short] at this

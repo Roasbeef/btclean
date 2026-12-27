@@ -81,7 +81,7 @@ theorem ProcessState.accept
         os f T k P q' heap → Leads G.p G.lib ⟨q 1, q', heap⟩ post)
     (taken : ∀ N s' t' c' W' f' T' ms' k' q' heap,
       BlockTaken G V C S m ((x + 8#64, 64) :: ((boxCells bxs ++ hs ++ ms) ++ s.ranges)) H.b H.i H.v
-        x c T B bs N s' t' c' W' f' T' ms' k' q' heap →
+        x c k T B bs N s' t' c' W' f' T' ms' k' q' heap →
       HoldNext G H (H.rest heap (e - cost) (processFrame H) (ms' ++ os) s'.ranges).entry
         ((ms' ++ os) ++ s'.ranges) → readLE heap (H.sp + 136#64) 8 = p →
       ProcessStop G V C O (S.keep heap N)
