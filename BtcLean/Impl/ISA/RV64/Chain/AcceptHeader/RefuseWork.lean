@@ -29,7 +29,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainP
 set_option maxRecDepth 65536 in
 /-- The strings are in the state. The function stores the mode of the state. -/
 private theorem reject_mode (now : Inside p lib H cell x R d [t, s, z, y] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R)
     (record : Recording p H R (r 12) code d [t, s, z, y] m heap) (y1 : y.at_ = r 2 - 184#64)
     (z1 : z.at_ = r 2 - 152#64) (s1 : s.at_ = r 12 + 8#64) (t1 : t.at_ = r 12 + 40#64)
@@ -67,7 +67,7 @@ private theorem reject_mode (now : Inside p lib H cell x R d [t, s, z, y] r m he
 set_option maxRecDepth 65536 in
 /-- The function stores the code and copies the two strings into the state. -/
 theorem reject_work (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (few : d + 4 ≤ cost) (regs : Rejecting cell r w) (w19 : w 19 = r 2 - 152#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 242#64, w, heap⟩
@@ -145,7 +145,7 @@ theorem reject_work (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The caller did not see enough work. The function rejects the header without a new entry. -/
 theorem refuse_work (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (few : d + 20 ≤ cost) (regs : Regs cell c r u) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 212#64, u, heap⟩

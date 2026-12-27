@@ -94,7 +94,7 @@ local macro "tell_two " now:ident site:ident cover:ident all:ident fresh:ident r
 set_option maxRecDepth 65536 in
 /-- The previous header is not in the index. -/
 theorem tell_missing (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (fresh : FreshState p H (r 12) heap) (few : d + 12 ≤ cost)
     (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64) (u25 : u 25 = r 11 + 4#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1452#64, u, heap⟩
@@ -106,7 +106,7 @@ theorem tell_missing (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The previous block failed. -/
 theorem tell_failed (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (fresh : FreshState p H (r 12) heap) (few : d + 12 ≤ cost)
     (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64) (u25 : u 25 = r 11 + 4#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1334#64, u, heap⟩
@@ -118,7 +118,7 @@ theorem tell_failed (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- A block before the previous block failed. -/
 theorem tell_branch (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (fresh : FreshState p H (r 12) heap) (few : d + 12 ≤ cost)
     (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64) (u25 : u 25 = r 11 + 4#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1676#64, u, heap⟩
