@@ -172,7 +172,7 @@ theorem sigAdd_refuses (old : j.ctx.sigVersion ≠ .tapscript)
       rw [← op, (g.executed (by rw [op]; decide)).2, op]
       exact ite_eq_left old
     rw [bad]
-    refine ⟨?_, by dsimp only; rw [err]; decide⟩
+    refine .fails ?_ (by dsimp only; rw [err]; decide)
     rw [mem]
     refine (k.over g.frame (show 1016 ≤ v.a.depth by omega)).wider (fun r mem => by
       obtain rfl := List.mem_singleton.mp mem

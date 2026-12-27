@@ -39,7 +39,7 @@ structure TapOpened (p : Permissions) (lib : Library) (H : GoHeap) (I : Word →
   /-- The code between the scripts. -/
   tools : Tools p I m
   /-- The code of OP_1. -/
-  push : PushCode ⟨p, H, g, I, m, vm, main⟩ lib
+  push : PushCode ⟨p, H, g, I, m, vm, main, 1003⟩ lib
   /-- verifyWitnessProgram. -/
   program : Linked p I m (verify, btcdRV64VerifyWitnessProgram)
   /-- The locking script. -/

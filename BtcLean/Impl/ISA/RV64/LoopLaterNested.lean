@@ -67,7 +67,7 @@ theorem later_ends (T : TurnNeeds j lib scripts) (P : HashNeeds j lib scripts)
     (lock : isPayToScriptHash (scripts 1).1 = true)
     (found : witnessProgram? redeem = some (n, program))
     (U : Unstarted j.ctx.flags n program true) :
-    Ending j lib scripts (laterBudget j.H)
+    Ending j lib scripts (laterBudget j.H) []
       (LaterInput j.p j.pl.vm i prog program n wit count room) (fun stack => stack = [redeem])
       (fun x _ => x = redeem ∧ castToBool program = true) where
   steady fits _ _ _ _ facts same last := facts.steady fits same fun x hit =>
@@ -76,7 +76,7 @@ theorem later_ends (T : TurnNeeds j lib scripts) (P : HashNeeds j lib scripts)
     rw [eq] at mem
     exact List.mem_singleton.mp mem ▸ later_bare found U.1⟩
   parses _ _ h := h.1 ▸ later_parses found U.1
-  exits {w link x rest m t} stack small top facts more := by
+  exits {w link x rest m t} stack small top facts _ more := by
     obtain ⟨same, none_⟩ := List.cons.inj stack
     obtain rfl := List.map_eq_nil_iff.mp none_
     obtain ⟨shape, few, _, high⟩ := later_shape found U.1
@@ -113,7 +113,7 @@ theorem later_ends (T : TurnNeeds j lib scripts) (P : HashNeeds j lib scripts)
         have := P.marked I m extra
         exact fun zero => absurd (this.symm.trans zero) (by decide)⟩) (fun _ => rfl) le_rfl
     exact done.mono fun u D => Over.redeemed (j := Job.at_ j scripts 1) (x := x) (stack := [])
-      (D.wider (fun q one => List.mem_append_right _ one)
+      (ex := []) (D.wider (fun q one => List.mem_append_right _ one)
         ⟨fun yes => ⟨same, yes⟩, fun yes => yes.2⟩) free turn_
 
 /-- Execute returns nil exactly if `verifyScript` accepts the input. -/
@@ -148,7 +148,7 @@ theorem LoopNeeds.later_nested
     (later_ends N.turns P first (fun _ _ lined small => N.redeemed lined small)
       (N.accepts_code own) (by omega) lock found U)
     N.turns P (fun stack eq => (Except.ok.inj (leaves.symm.trans eq)).symm) N.entered first h.top
-    called h.fresh h.program h.cap h.records h.copy h.rich).mono fun t done => ?_
+    called h.fresh h.program (.inl rfl) h.cap h.records h.copy h.rich).mono fun t done => ?_
   refine ⟨done.pc, done.stack, done.thread, done.verdict.trans ?_, done.spent⟩
   rw [leaves, push, later_nested_rule found U lock p2sh active j.ctx.script, ← checker]
   change Accepted _ ∧ redeem = redeem ∧ _ ↔ _

@@ -102,12 +102,12 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (pc : s.pc = leaf
   have u10 := (regs 10 (by decide)).trans t10
   have u11 := (regs 11 (by decide)).trans t11
   have u1 := (regs 1 (by decide)).trans t1
-  refine (tools.base.buffer.byte J s.mem s.mem ptr cap [] u
+  refine (tools.base.buffer.byte J s.mem ptr cap [] u (fun _ => id) (fun _ _ => rfl)
     (hu.enter (high := 24) (tools.base.texts _ (by simp [texts])) (by omega) (by decide) u1
       (by decide)) ?_ (by rw [List.length_nil]; omega) (hu.room (fee := fee)
-        (by change 0 + H.charge 40 + fee ≤ _; omega))).run fun t ⟨ret, _, reply, effect⟩ => ?_
+        (by change 0 + H.charge 40 + fee ≤ _; omega))).bind fun t ⟨ret, _, reply, effect⟩ => ?_
   · rw [u10, hu.stack]
-    exact buffer.enter hu.seat.locals.frame (by dsimp only; omega) (by dsimp only; decide)
+    exact (buffer.enter hu.seat.locals.frame (by dsimp only; omega) (by dsimp only; decide)).held
   rw [u10] at reply effect
   have ht := hu.back buffer ret u1 reply effect (of_decide_eq_true rfl) (by decide) (by decide)
     (Nat.le_refl _)
@@ -118,21 +118,22 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (pc : s.pc = leaf
     bv_decide
   rw [byte] at ht
   -- The script with its length.
-  refine .block (leafScript text ht) fun t ⟨ht, t1, t10, t11, t12, t13, t14, t15⟩ => ?_
+  refine Served.block (leafScript text ht) fun t ⟨ht, t1, t10, t11, t12, t13, t14, t15⟩ => ?_
   obtain ⟨ptr, cap, buffer⟩ := ht.seat.buffer
   have frame := ht.seat.locals.frame
   have length := script.length
   have source : Source p H ⟨s.regs 2 - word 120, D - 120, 192⟩ t.mem (s.regs 11) code.length :=
     .input frame (data.mono fun _ h => h.1) (data.mono fun _ h => h.2)
-  refine (tools.bytes.varBytes J s.mem s.mem ptr cap [v] code t (ht.enter (high := 56)
+  refine (tools.base.writers.script J s.mem ptr cap [v] code t (fun _ => id) (fun _ _ => rfl)
+    (ht.enter (high := 56)
     (tools.texts (btcdRV64WriteVarBytesBase, btcdRV64WriteVarBytes) (by simp [treeTexts]))
     (by omega) (by decide) t1 (by decide)) t10
     ((tools.base.constants (btcdRV64WriterITabBase, btcdRV64WriterITab)
       (by simp [constants])).now frame) ?_ ?_ t12 (t14.trans script.size)
     (by rw [t15]; exact script.room) ?_ ?_ ?_ (ht.room (fee := fee)
-      (by change 0 + H.charge 40 + fee + fee ≤ _; omega))).run fun u ⟨ret, _, reply, effect⟩ => ?_
+      (by change 0 + H.charge 40 + fee + fee ≤ _; omega))).bind fun u ⟨ret, _, reply, effect⟩ => ?_
   · rw [t11, ht.stack]
-    exact buffer.enter frame (by dsimp only; omega) (by dsimp only; decide)
+    exact (buffer.enter frame (by dsimp only; omega) (by dsimp only; decide)).held
   · rw [List.length_singleton]
     omega
   · rw [t13, ht.stack]
@@ -153,8 +154,8 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (pc : s.pc = leaf
   obtain ⟨ptr, cap, buffer⟩ := hu.seat.buffer
   have hu := hu.relax (l' := [(88, 8, o), (0, 8, s.regs 1)]) (by simp) (Nat.le_refl _)
     (Nat.le_refl _)
-  refine .block (leafMessage text (tools.tags .leaf).1 hu buffer)
-    fun t ⟨ht, buffer, t1, t10, t11, t12, t13, t14, t15⟩ => ?_
+  refine Served.block (leafMessage text (tools.tags .leaf).1 hu buffer)
+    fun t ⟨ht, buffer, t1, t10, t11, t12, t13, t14, _⟩ => ?_
   have frame := ht.seat.locals.frame
   have stack := ht.stack
   have a0 : readLE t.mem (s.regs 2 - word 120 + 96) 8 = ptr := ht.know (96, 8, _) (by simp)
@@ -165,13 +166,16 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (pc : s.pc = leaf
     rw [BitVec.add_assoc]
     exact ht.know (112, 8, _) (by simp)
   have fits := buffer.holds.fits
-  refine (tools.calls.tagged .leaf J s.mem N t (ht.enter (high := 56)
-    (tools.base.texts (btcdRV64TaggedHashBase, btcdRV64TaggedHash) (by simp [texts])) (by omega)
-      (by decide) t1 (by decide)) t10 t11 t12 ((tools.tags .leaf).2.now frame) t14 t15
-    (by rw [t13]; exact (ht.get (q := 96) (k := 8) (by decide)).1) ?_ (by rw [t13]; exact a1)
-    (by rw [t13, a2]; exact fits) ?_ (by rw [t13, a0]; exact buffer.holds.bytes) size
-    (ht.room (fee := fee) (by change 0 + H.charge 40 + fee + fee + fee ≤ _; omega))).run
-    fun u ⟨ret, read, write, free, live, hash, effect⟩ => ?_
+  refine Served.bind (tools.base.tagged J s.mem Taproot.TapTag.leaf.name N t (fun _ => id)
+    (fun _ _ => rfl) (ht.enter (high := 56)
+      (tools.base.texts (btcdRV64TaggedHashBase, btcdRV64TaggedHash) (by simp [texts])) (by omega)
+      (by decide) t1 (by decide)) (.of_text (tools.tags .leaf).2 (TapTag.texts_eq .leaf).1 rfl
+        (by decide) t10 ⟨t11, t12⟩ t14
+        (by rw [t13]; exact (ht.get (q := 96) (k := 8) (by decide)).1)
+        ⟨?_, by rw [t13]; exact a1, by rw [t13, a2]; exact fits, ?_,
+          by rw [t13, a0]; exact buffer.holds.bytes⟩) size
+    (ht.room (fee := fee) (by change 0 + H.charge 40 + fee + fee + fee ≤ _; omega)))
+    fun u ⟨ret, new, hash, effect⟩ => ?_
   · rw [stack, t13]
     exact .slot frame (by dsimp only; omega) (by decide) (by decide : 96 + 24 ≤ 192)
   · rw [stack, t13, a0]
@@ -187,7 +191,7 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (pc : s.pc = leaf
       (ht.seat.locals.step (os := []) (rs := [(8, 48)]) effect (fun _ no => by cases no)
         (of_decide_eq_true rfl) (by decide)
         (by change ∀ r ∈ [(8, 48)], r.1 + r.2 ≤ 192; decide)).forget (by simp)⟩
-  refine .block (leafFinish text hu even (.fresh frame read write free live))
+  refine Served.block (leafFinish text hu even (new.owned frame))
     fun w ⟨wpc, w2, w27, bytes, locals⟩ => .done ⟨⟨wpc, ?_, w27⟩, ?_, ?_⟩
   · exact w2.trans (BitVec.sub_add_cancel _ _)
   · rw [show s.regs 2 + 8 = s.regs 2 - word 120 + 128 by

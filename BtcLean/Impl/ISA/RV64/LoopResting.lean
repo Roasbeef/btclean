@@ -57,9 +57,7 @@ structure Resting (j : Job) (w : Turn) (link : Word) (items : List Item) (t : St
   index : ∃ i k, readLE t.mem (j.pl.vm + 152) 8 = word i ∧
     readLE t.mem (j.pl.vm + 136) 8 = word k ∧ k ≤ i ∧ i < 2 ^ 62
   /-- The main stack. -/
-  held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 items
-  /-- It is within the limit. -/
-  few : items.length ≤ 1000
+  held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows items
 
 variable {j : Job} {lib : Library} {w : Turn} {t : State} {link : Word} {clean : Bool}
 
@@ -75,7 +73,7 @@ theorem Resting.leaves {items : List Item} (h : Resting j w link items t)
     Served j.p lib
       (Over j w link [(j.pl.vm + 296, 8)] (TopTrue clean (items.map Item.bytes)) t.mem) t := by
   obtain ⟨pc, r, m1⟩ := t
-  obtain ⟨pc, stack, thread, ⟨done, good⟩, hold, extra, stage, still, amount, index, st, small⟩ := h
+  obtain ⟨pc, stack, thread, ⟨done, good⟩, hold, extra, stage, still, amount, index, st⟩ := h
   dsimp only at pc stack thread done good hold extra stage still index room rules st
   subst pc
   have frame : GoFrame j.p j.H w.a w.g w.I m1 m1 := stage.frame
@@ -95,7 +93,7 @@ theorem Resting.leaves {items : List Item} (h : Resting j w link items t)
     rw [sp1]
     exact stage.enter le_rfl top
   have list := still (j.pl.vm + 128, 40) (.head _)
-  refine checkErrorCondition (clean := clean) (C v m1 extra) calls deep st small self1
+  refine checkErrorCondition (clean := clean) (C v m1 extra) calls deep st st.2.1 self1
     (fun heap one => ?_) room fun ⟨_, r2, m2⟩ ⟨pc2, sp2, g2⟩ spent2 judged => ?_
   · dsimp only at one last1 ⊢
     rw [sp1] at one

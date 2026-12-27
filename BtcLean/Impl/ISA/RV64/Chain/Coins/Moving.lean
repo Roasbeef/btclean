@@ -113,8 +113,9 @@ theorem HandingOver.beside (h : HandingOver V S v coins F m spent F' G heap)
     rcases List.mem_append.mp mem with mem | mem
     · exact h.gap s mem f inside
     · exact h.away s mem f (List.mem_append_left _ inside)
-  refine h.move (step.beside (V.room_after h.view step same clear)) same (fun x own' out =>
-    outside_iff.mpr fun f mem hit => ?_) (V.after h.view step same clear) parts mine
+  refine h.move (step.beside (V.room_after h.view step same (by simp) clear)) same
+    (fun x own' out => outside_iff.mpr fun f mem hit => ?_)
+    (V.after h.view step same (by simp) clear) parts mine
       fun b mem f inside => ((new b mem).apart (a := f.1) (n := f.2) (own f inside)).symm
   rcases List.mem_append.mp mem with mem | mem
   · exact outside_iff.mp out f mem hit

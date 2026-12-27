@@ -122,9 +122,10 @@ macro (name := pickImage) "pick_image" : tactic => `(tactic| first
   | (apply List.mem_append_right; delta code; pick_entry; done)
   | (apply List.mem_append_right; delta data; pick_entry; done)
   | (apply List.mem_append_left
-     simp only [Digest.constantParts, HashDriver.constants, Wire.tagTables, Digest.codeParts,
+     simp only [Digest.constantParts, HashDriver.constants, Wire.closureTables, Wire.tagTables,
+         Digest.codeParts,
         HashDriver.texts, Wire.closureTexts, Wire.encodeTexts, Wire.tagTexts,
-        Wire.borrowTexts, Wire.deferTexts, Wire.texts, Wire.fastTexts,
+        Wire.borrowTexts, Wire.deferTexts, Wire.texts,
         List.cons_append, List.nil_append]
      pick_entry
      done))

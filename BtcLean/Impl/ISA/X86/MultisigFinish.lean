@@ -23,7 +23,8 @@ open BtcLean.Impl.ISA.Segwit (Fields)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp ptr size : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp ptr size : Word}
   {depth index cost fee hashFee checkFee left : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {script : List UInt8} {start first : Memory} {t : Taken} {l : Fields}
   {s : State}
@@ -35,8 +36,8 @@ abbrev pushes (c : Call) : List (Word × Nat) :=
 /-- The main stack as the append needs it. -/
 theorem Paused.slots
     (h : Paused p H I sp depth c start first c.below (c.ops + c.keys.length) cost l s.mem)
-    (env : Env p I c cur index flags script start) :
-    OpCheckSig.Items p H ⟨sp, depth, layout.top⟩ (Others I c) s.mem c.vm c.main c.below 1003 := by
+    (env : Env p I c cur index flags script start C) :
+    OpCheckSig.Items p H ⟨sp, depth, layout.top⟩ (Others I c) s.mem c.vm c.main c.below c.rows := by
   have f := h.frame
   have size := c.items_length
   have height := env.height
@@ -54,7 +55,7 @@ theorem Paused.slots
     count := (h.lent _ (.head _)).narrow fun _ mem => mem.1
     limit := ⟨source limit (by decide), (f.read limit).trans env.header.2⟩
     room := by omega
-    small := by decide
+    small := height.2
     slot := {
       read := row.mono fun _ h => h.1
       write := env.target
@@ -66,8 +67,8 @@ theorem Paused.slots
 /-- The item is ready. The opcode stores it and returns. -/
 theorem Paused.push
     (h : Paused p H I sp depth c start first c.below (c.ops + c.keys.length) cost l s.mem)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) (canonical : c.back.toNat < 2 ^ 47)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C) (canonical : c.back.toNat < 2 ^ 47)
     (known : (592, 8, c.back) ∈ l) (run : Runs (here + 3815) sp c.thread s)
     (r0 : s.regs 0 = c.vm) (r1 : s.regs 1 = size) (r2 : s.regs 2 = ptr) :
     CheckedArrives p s fun u =>
@@ -100,8 +101,8 @@ theorem Paused.push
 
 /-- From the end of the walk to the return. -/
 theorem Finished.push (at_ : Finished p H I sp depth c flags start first t cost left s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) (canonical : c.back.toNat < 2 ^ 47)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C) (canonical : c.back.toNat < 2 ^ 47)
     (room : cost + H.charge 1 ≤ H.room first) :
     Served p lib (Pushed p H I sp depth c start first (left == 0) (cost + H.charge 1)) s := by
   obtain ⟨run, engine, rest, few, h⟩ := at_

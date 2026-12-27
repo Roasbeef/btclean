@@ -29,7 +29,7 @@ def RootDone (pc : Word) : Prop :=
 
 set_option hygiene false in
 /-- Prove one of the two parts. -/
-macro "root_done" : tactic => `(tactic| (
+macro (name := rootDoneTactic) "root_done" : tactic => `(tactic| (
   intro G S c d cap count e cost h more writes m start r u entry fix st top thread store call base
     back link thread'
   have frame := fix.frame

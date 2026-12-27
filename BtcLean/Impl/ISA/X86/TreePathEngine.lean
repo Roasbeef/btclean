@@ -39,14 +39,16 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {inputs : List (List UInt8)} {i count : Nat}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
   {flags : Script.Flags} {lib : Library} {fee : Fees} {coins : List Coin} {tx : Tx}
-  {input : TxIn} {coin : Coin} {ok : Bool}
+  {input : TxIn} {coin : Coin} {ok : Bool} {sc : Word}
+  {C : (Word → Prop) → Memory → Word → Prop}
 
 /-- For every spend by a script path of Taproot that ends before its script runs, Execute agrees
-with the full Script check on every engine that NewEngine returns. -/
-theorem TreeSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word}
+with the full Script check on every engine that NewEngine returns. The caller passes the
+signature cache `sc`, and CheckSignature meets its contract for the caches that `C` allows. -/
+theorem TreeSupplies.agreesBy {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word}
     {s : State} (g : TreeSupplies p lib H a fee I m tx.body base F need call extra most)
     (h : TapReturned p live I J respond H a (34 * F + spare) m r f old fs ra wit items wcap key at_
-      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s)
+      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s sc)
     (split : (stripAnnex (items.map Item.bytes).reverse).reverse = control :: script :: inputs)
     (early : earlyVerdict key control script = some ok)
     (short : script.length < 2 ^ 31 ∧ 64 ≤ most ∧
@@ -55,15 +57,19 @@ theorem TreeSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {o :
     (selected : tx.body.inputs.val[i]? = some input) (coined : coins[i]? = some coin)
     (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
     (right : coin.output.scriptPubKey.code.val = versionOneScript key)
-    (witness : tx.inputWitness i = (items.map Item.bytes).reverse) :
+    (witness : tx.inputWitness i = (items.map Item.bytes).reverse)
+    (held : ∀ K heap, (∀ x, I x → K x ∧ heap x = m x) → C K heap sc)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H fee.stack fee.check K heap →
+      SigCache.Checks p lib H (120 + fee.stack) fee.check K heap (C K heap)) :
     Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   have least := g.least
   have ⟨deep, cached⟩ := WitnessTap.TapSupplies.bounds (ctx := ⟨coins.map Coin.output, i, tx⟩)
     g.toTapSupplies flags
   have same := h.rested.carry h.wide
   have opened := h.opened (taken_covers h.wide)
-  refine h.agrees (tall := need) (V := ok = true) g.toTapSupplies ?_ (earlyVerdict_rule split early)
-    (by omega) rich selected coined ordered left right witness
+  refine h.agreesBy (tall := need) (V := ok = true) g.toTapSupplies ?_
+    (earlyVerdict_rule split early) (by omega) rich selected coined ordered left right witness held
+    checks
   have given : TreeGiven p vm i (r 0 + 2) wit key control script inputs items wcap most
       (Loop.taken vm pair J) s.mem := {
     input := opened.input
@@ -81,6 +87,26 @@ theorem TreeSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {o :
     short := short }
   exact given.decides early (g.code.steady same) (g.build.steady same) (g.tree.steady same)
     (g.leaf.steady same) cached (by omega)
+
+/-- For every spend by a script path of Taproot that ends before its script runs, Execute agrees
+with the full Script check on every engine that NewEngine returns. -/
+theorem TreeSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word}
+    {s : State} (g : TreeSupplies p lib H a fee I m tx.body base F need call extra most)
+    (h : TapReturned p live I J respond H a (34 * F + spare) m r f old fs ra wit items wcap key at_
+      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s)
+    (split : (stripAnnex (items.map Item.bytes).reverse).reverse = control :: script :: inputs)
+    (early : earlyVerdict key control script = some ok)
+    (short : script.length < 2 ^ 31 ∧ 64 ≤ most ∧
+      (Script.Sighash.serializeScriptCode script).length + 1 ≤ most)
+    (rich : tapBudget H base (treeCost H call extra control) ≤ spare)
+    (selected : tx.body.inputs.val[i]? = some input) (coined : coins[i]? = some coin)
+    (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
+    (right : coin.output.scriptPubKey.code.val = versionOneScript key)
+    (witness : tx.inputWitness i = (items.map Item.bytes).reverse) :
+    Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) :=
+  g.agreesBy h split early short rich selected coined ordered left right witness
+    (C := fun _ _ x => x = 0) (fun _ _ _ => rfl)
+    fun K heap _ => (g.toTapSupplies.runtime.signing K heap).checks
 
 /-- For every spend by a script path of Taproot that ends before its script runs, NewEngine
 returns an engine, and Execute agrees with the full Script check. -/

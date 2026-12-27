@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.Spend.SpendStatus
 import BtcLean.Impl.ISA.X86.EvalConsensusMask
-import BtcLean.Script.Spend.VerifyScript
+import BtcLean.Script.Spend.CheckContext
 
 /-!
   # The result of a script hash spend in machine form
@@ -15,7 +15,7 @@ import BtcLean.Script.Spend.VerifyScript
 namespace BtcLean.Impl.ISA.X86.ScriptHash
 
 open BtcLean.Impl.Btcd.RiscV (Word)
-open BtcLean.Script (SpendContext SpendError castToBool)
+open BtcLean.Script (SpendChecker SpendError castToBool)
 
 variable {α : Type} {flags : Script.Flags}
 
@@ -44,17 +44,17 @@ def witnessRule (flags : Script.Flags) (witness : List (List UInt8)) : Except Sp
 
 /-- The verdict once the redeem script is known. The rest of the stack is
 `rest`. -/
-def redeemRule (flags : Script.Flags) (ctx : SpendContext) (witness : List (List UInt8))
+def redeemRule (flags : Script.Flags) (sc : SpendChecker) (witness : List (List UInt8))
     (code : List UInt8) (rest : List (List UInt8)) : Except SpendError Unit :=
-  match Script.eval flags .base (ctx.signatureChecker none none) 0 code rest with
+  match Script.eval flags .base (sc.signatureChecker none none) 0 code rest with
   | .error e => .error (.script e)
   | .ok stack => if topTrue stack then witnessRule flags witness else .error .evalFalse
 
 /-- The rule for a script hash. The stack after the unlocking script has the
 redeem script `code` on top of `rest`. -/
-def hashRule (flags : Script.Flags) (ctx : SpendContext) (witness : List (List UInt8))
+def hashRule (flags : Script.Flags) (sc : SpendChecker) (witness : List (List UInt8))
     (sig code : List UInt8) (rest : List (List UInt8)) : Except SpendError Unit :=
-  if Script.isPushOnly sig then redeemRule flags ctx witness code rest else .error .sigPushOnly
+  if Script.isPushOnly sig then redeemRule flags sc witness code rest else .error .sigPushOnly
 
 /-- The three masks that VerifyScript tests for a script hash, and one that
 EvalScript tests. -/

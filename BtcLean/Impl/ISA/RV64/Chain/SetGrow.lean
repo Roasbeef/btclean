@@ -174,8 +174,8 @@ theorem Side.copied {b : Word} (side : Side t h y b xs ys heap) (split : Split t
     exact .inr ⟨b0, last, by rv_fact⟩
 
 /-- The links of the nodes leave the outpoint of the node `z` alone. -/
-theorem links_clear {s : Word} {q : Word × Nat} {z : Word} {ns : List Word}
-    (mem : q ∈ (s, 4096) :: List.map links (x :: h :: ns)) (gap : Apart (s, 4096) (z, 72))
+theorem links_clear {s : Word} {w : Nat} {q : Word × Nat} {z : Word} {ns : List Word}
+    (mem : q ∈ (s, w) :: List.map links (x :: h :: ns)) (gap : Apart (s, w) (z, 72))
     (new : z = x ∨ Apart (x, 72) (z, 72)) (head : Apart (h, 40) (z, 72))
     (rest : ∀ y ∈ ns, z = y ∨ Apart (y, 72) (z, 72)) : Apart q (z + 32#64, 36) := by
   have slice : Part (z + 32#64, 36) (z, 72) :=
@@ -193,18 +193,18 @@ theorem links_clear {s : Word} {q : Word × Nat} {z : Word} {ns : List Word}
     · exact (rest.mono (Part.head (by decide))).mono_right slice
 
 /-- The memory with the new node holds the set with the new outpoint. -/
-theorem set_grown {s : Word} {out e : Memory} (set : SetAt p H h t key m1 heap)
+theorem set_grown {s : Word} {w : Nat} {out e : Memory} (set : SetAt p H h t key m1 heap)
     (split : Split t key k xs [] ys) (strict : ∀ y ∈ xs, keyOf (key y) < keyOf k)
-    (grant : H.Grant [(s, 4096)] heap out 72 x) (stores : Changes [(x + 32#64, 36)] out mid)
+    (grant : H.Grant [(s, w)] heap out 72 x) (stores : Changes [(x + 32#64, 36)] out mid)
     (copied : Holds (x + 32#64) k mid)
-    (linked : Changes ((s, 4096) :: List.map links (x :: h :: t.list)) mid fin)
+    (linked : Changes ((s, w) :: List.map links (x :: h :: t.list)) mid fin)
     (counted : Changes [(h + 32#64, 8)] fin e) (tree : SetHeader fin h t')
-    (order : t'.list = xs ++ x :: ys) (stack : H.Owned m1 s 4096) (stackNow : H.Owned heap s 4096)
+    (order : t'.list = xs ++ x :: ys) (stack : H.Owned m1 s w) (stackNow : H.Owned heap s w)
     (mine : H.Owned heap h 40) (before : ∀ b, Unused H heap b → Unused H m1 b) :
     Inserted p H h t key k m1 e ∧
-      Since H [] (t.list.map (·, 72) ++ [(h, 40), (s, 4096)]) 1 heap e := by
-  have since : Since H [] [(s, 4096)] 1 heap out := .grant grant
-  have all : Changes ((x, 72) :: (t.list.map (·, 72) ++ [(h, 40), (s, 4096)])) out e := by
+      Since H [] (t.list.map (·, 72) ++ [(h, 40), (s, w)]) 1 heap e := by
+  have since : Since H [] [(s, w)] 1 heap out := .grant grant
+  have all : Changes ((x, 72) :: (t.list.map (·, 72) ++ [(h, 40), (s, w)])) out e := by
     refine ((stores.parts fun q mem => ?_).trans (linked.parts fun q mem => ?_)).trans
       (counted.parts fun q mem => ?_)
     · obtain rfl := List.mem_singleton.mp mem
@@ -217,7 +217,7 @@ theorem set_grown {s : Word} {out e : Memory} (set : SetAt p H h t key m1 heap)
       · exact ⟨(y, 72), by simp [mem], .head (by decide)⟩
     · obtain rfl := List.mem_singleton.mp mem
       exact ⟨(h, 40), by simp, .at_ (s := (h, 40)) 32#64 8 (Nat.le_of_ble_eq_true rfl)⟩
-  have taken : ∀ q ∈ (x, 72) :: (t.list.map (·, 72) ++ [(h, 40), (s, 4096)]),
+  have taken : ∀ q ∈ (x, 72) :: (t.list.map (·, 72) ++ [(h, 40), (s, w)]),
       H.Owned out q.1 q.2 := by
     intro q mem
     simp only [List.mem_cons, List.mem_append, List.mem_map, List.not_mem_nil, or_false] at mem
@@ -226,7 +226,7 @@ theorem set_grown {s : Word} {out e : Memory} (set : SetAt p H h t key m1 heap)
     · exact since.owned (H.inside _ _ _ (set.live y mem))
     · exact since.owned mine
     · exact since.owned stackNow
-  have total : Since H [] (t.list.map (·, 72) ++ [(h, 40), (s, 4096)]) 1 heap e :=
+  have total : Since H [] (t.list.map (·, 72) ++ [(h, 40), (s, w)]) 1 heap e :=
     (since.parts fun q mem => ⟨q, by simp_all, .refl⟩).trans (.changes all taken) (by simp)
       fun q mem => (List.mem_cons.mp mem).elim (fun same => .inr (same ▸ unused_grant grant))
         fun mem => .inl ⟨q, mem, .refl⟩
@@ -235,12 +235,12 @@ theorem set_grown {s : Word} {out e : Memory} (set : SetAt p H h t key m1 heap)
   have old (y : Word) (mem : y ∈ t.list) : Apart (x, 72) (y, 72) :=
     fresh.apart (H.inside heap y 72 (set.live y mem))
   have headGap : Apart (h, 40) (x, 72) := (fresh.apart mine).symm
-  have stackGap : Apart (s, 4096) (x, 72) := (fresh.apart stackNow).symm
+  have stackGap : Apart (s, w) (x, 72) := (fresh.apart stackNow).symm
   have last (z : Word) (head : Apart (h, 40) (z, 72)) : Apart (h + 32#64, 8) (z, 72) :=
     head.mono (.at_ (s := (h, 40)) 32#64 8 (Nat.le_of_ble_eq_true rfl))
   have slice (z : Word) : Part (z + 32#64, 36) (z, 72) :=
     .at_ (s := (z, 72)) 32#64 36 (Nat.le_of_ble_eq_true rfl)
-  have values (z : Word) (gap : Apart (s, 4096) (z, 72))
+  have values (z : Word) (gap : Apart (s, w) (z, 72))
       (new : z = x ∨ Apart (x, 72) (z, 72)) (head : Apart (h, 40) (z, 72))
       (rest : ∀ y ∈ t.list, z = y ∨ Apart (y, 72) (z, 72)) :
       Copy mid e (z + 32#64) (z + 32#64) 36 := fun i lt =>

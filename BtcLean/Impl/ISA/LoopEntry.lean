@@ -25,8 +25,8 @@ def outerWords (j : Job) (w : Turn) : List (Word × Nat) :=
   stillWords j.pl.vm ++ cells j.pl w.conds w.room j.ctx.sigVersion
 
 /-- Stores to the stack area keep the state of the loop. -/
-theorem Ready.area_kept (h : Ready j w m) (same : ∀ x, w.a.Off x → heap x = m x) :
-    Ready j w heap := by
+theorem Primed.area_kept (h : Primed j w m) (same : ∀ x, w.a.Off x → heap x = m x) :
+    Primed j w heap := by
   have keep (off n k : Nat) (mem : (j.pl.vm + word off, n) ∈ stillWords j.pl.vm) (add : Nat)
       (fits : add + k ≤ n) (le : off + n ≤ 440) :
       readLE heap (j.pl.vm + word (off + add)) k = readLE m (j.pl.vm + word (off + add)) k := by
@@ -39,7 +39,6 @@ theorem Ready.area_kept (h : Ready j w m) (same : ∀ x, w.a.Off x → heap x = 
     frame := area_frame h.frame same
     area := h.area
     holds := h.holds.area h.frame same
-    small := h.small
     token := ⟨⟨(token 0 8 (by decide)).trans h.token.1.1,
       (token 8 8 (by decide)).trans h.token.1.2.1, (token 16 8 (by decide)).trans h.token.1.2.2.1,
       (token 28 4 (by decide)).trans h.token.1.2.2.2.1,
@@ -65,9 +64,14 @@ theorem Ready.area_kept (h : Ready j w m) (same : ∀ x, w.a.Off x → heap x = 
     extra := j.steady _ _ _ _ h.extra fun x mem => ⟨mem, same x (h.frame.off x mem)⟩
     enough := le_trans h.enough (area_grown h.frame.held same).room }
 
+/-- The same with the limit of the rule. -/
+theorem Ready.area_kept (h : Ready j w m) (same : ∀ x, w.a.Off x → heap x = m x) :
+    Ready j w heap :=
+  ⟨h.toPrimed.area_kept same, h.small⟩
+
 /-- The changes `rs` as the caller sees them, for ranges `qs` that cover them. The stack pointer of
 the caller is `k` bytes higher, and the stores to the frames between the two lie below it. -/
-theorem Ready.outer_any {rs qs : List (Word × Nat)} (h : Ready j w m) (top : k < w.a.top)
+theorem Primed.outer_any {rs qs : List (Word × Nat)} (h : Primed j w m) (top : k < w.a.top)
     (writes : Changes [(w.a.sp, k)] m heap) (s : GoSpent j.H w.a.sp rs cost heap out)
     (rest : ∀ r ∈ rs, r ∈ qs ∨ Inside r (w.a.sp, k)) :
     GoSpent j.H (w.a.sp + word k) qs cost m out := by
@@ -97,13 +101,13 @@ theorem Ready.outer_any {rs qs : List (Word × Nat)} (h : Ready j w m) (top : k 
     exact far
 
 /-- The same for the words that the loop may change. -/
-theorem Ready.outer_all {rs : List (Word × Nat)} (h : Ready j w m) (top : k < w.a.top)
+theorem Primed.outer_all {rs : List (Word × Nat)} (h : Primed j w m) (top : k < w.a.top)
     (writes : Changes [(w.a.sp, k)] m heap) (s : GoSpent j.H w.a.sp rs cost heap out)
     (rest : ∀ r ∈ rs, r ∈ outerWords j w ∨ Inside r (w.a.sp, k)) :
     GoSpent j.H (w.a.sp + word k) (outerWords j w) cost m out := h.outer_any top writes s rest
 
 /-- The same for the words that the loop changes. -/
-theorem Ready.outer (h : Ready j w m) (low : 16 ≤ k) (top : k < w.a.top)
+theorem Primed.outer (h : Primed j w m) (low : 16 ≤ k) (top : k < w.a.top)
     (writes : Changes [(w.a.sp, k)] m heap)
     (s : GoSpent j.H w.a.sp (stretchWords j w) cost heap out) :
     GoSpent j.H (w.a.sp + word k) (outerWords j w) cost m out :=

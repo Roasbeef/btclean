@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.SignatureCacheImages
 import BtcLean.Impl.ISA.X86.CheckSchnorrFrame
 import BtcLean.Impl.ISA.X86.SchnorrHashFrame
 import BtcLean.Impl.ISA.X86.XOnlyCtor
@@ -15,7 +16,8 @@ import BtcLean.Impl.ISA.X86.XOnlyVerifyBlocks
   * A zero hash type in a signature of 65 bytes leads to the exit for the
     hash type error.
   * The virtual call takes the direct path when the table names the
-    function of the class itself.
+    function of the class itself. Otherwise it calls the function that the
+    table names.
 -/
 
 namespace BtcLean.Impl.ISA.X86.CheckSchnorr
@@ -95,7 +97,7 @@ theorem defaultSite (text : Text p m) :
 are on the stack. -/
 theorem hashSite (text : Text p m) (room : Room p sp) (top : r 4 = sp) (thisAt : r 3 = this)
     (checker : UserSpan p.readable this 40)
-    (away : DisjointRead (sp - BitVec.ofNat 64 49272) 49448 this 40)
+    (away : DisjointRead (sp - BitVec.ofNat 64 49384) 49560 this 40)
     (txAt : readLE m (this + 8#64) 8 = tx) (dataAt : readLE m (this + 32#64) 8 = data)
     (present : data ≠ 0) :
     CheckedArrives p ⟨here + 195, r, f, m, fs⟩ (fun t => ∃ heap,
@@ -111,9 +113,9 @@ theorem hashSite (text : Text p m) (room : Room p sp) (top : r 4 = sp) (thisAt :
   have c16 : UserSpan p.readable (this + 16#64) 4 := checker.field 16 4 (by decide)
   have c20 : UserSpan p.readable (this + 20#64) 4 := checker.field 20 4 (by decide)
   have c32 : UserSpan p.readable (this + 32#64) 8 := checker.field 32 8 (by decide)
-  have a8 : DisjointRead (sp - BitVec.ofNat 64 49272) 49448 (this + 8#64) 8 :=
+  have a8 : DisjointRead (sp - BitVec.ofNat 64 49384) 49560 (this + 8#64) 8 :=
     away.field 8 8 (by decide)
-  have a20 : DisjointRead (sp - BitVec.ofNat 64 49272) 49448 (this + 20#64) 4 :=
+  have a20 : DisjointRead (sp - BitVec.ofNat 64 49384) 49560 (this + 20#64) 4 :=
     away.field 20 4 (by decide)
   x86_walk code ex room [top, thisAt, c8, c16, c20, c32, true_and, txAt, dataAt,
     StackReads.foreign a8, StackReads.foreign a20]
@@ -172,6 +174,39 @@ theorem verifySite (text : Text p m) (room : Room p sp) (top : r 4 = sp - 16)
   · dsimp only; decide
   · rw [linkSlot_eq]; rfl
   · simp [calleeSaved, put_apply]
+
+/-- A class with its own verifier is called through the virtual table. -/
+theorem cachedSite (text : Text p m) (room : Room p sp) (top : r 4 = sp - 16)
+    (good : (r 0).truncate 8 = 1#8) (thisAt : r 3 = this) (keyAt : r 14 = sp + 16#64)
+    (hash : readLE m (sp + 8#64) 8 = sp + 48#64)
+    (checker : UserSpan p.readable this 8) (first : readLE m this 8 = table)
+    (entry : UserSpan p.readable (table + 56#64) 8)
+    (method : readLE m (table + 56#64) 8 = coreAMD64CachingVerifySchnorrSignatureBase) :
+    CheckedArrives p ⟨here + 255, r, f, m, fs⟩ (fun t =>
+      Calling sp fs r m coreAMD64CachingVerifySchnorrSignatureBase (here + 467) t ∧
+      t.regs 7 = this ∧ t.regs 6 = r 5 ∧ t.regs 2 = 64 ∧ t.regs 1 = sp + 16#64 ∧
+      t.regs 8 = sp + 48#64) := by
+  obtain ⟨code, ex⟩ := text
+  x86_steps 1 code ex room [top]
+  rw [good]
+  simp (config := { decide := true }) only [↓reduceIte]
+  x86_steps 1 code ex room [top, thisAt, first, checker, hash, entry, method, true_and]
+  have other : (!coreAMD64CachingVerifySchnorrSignatureBase == here + 18446744073709543376#64) =
+      true := by decide
+  rw [other]
+  simp only [↓reduceIte]
+  x86_walk code ex room [top, keyAt, thisAt, hash, method, first]
+  refine ⟨by dsimp only; decide, _, .refl, ⟨rfl, rfl, by rw [linkSlot_eq], ?_, ?_⟩, rfl, rfl, rfl,
+    rfl, rfl⟩
+  · rw [linkSlot_eq]; rfl
+  · simp [calleeSaved, put_apply]
+
+/-- Its answer goes to the same place as the one of the method of the key. -/
+theorem joinSite (text : Text p m) :
+    CheckedArrives p ⟨here + 467, r, f, m, fs⟩ (fun t => t = ⟨here + 308, r, f, m, fs⟩) := by
+  obtain ⟨code, ex⟩ := text
+  x86_block code 308
+  exact ⟨by dsimp only; decide, _, .refl, rfl⟩
 
 /-- The number of the error at each failing site. -/
 def reason (off : Word) : Word := if off = 101 then 44 else if off = 344 then 45 else 46

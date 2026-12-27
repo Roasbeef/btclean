@@ -31,14 +31,14 @@ def RejectedEmpty (p : Permissions) (live : Word → Prop) (respond : State → 
 
 variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra : Word} {i room : Nat}
-  {flags : Script.Flags} {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin}
+  {flags : Script.Flags} {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin} {sc : Word}
 
 /-- NewEngine refuses a spend with two empty scripts, and so does the Script rule. -/
 theorem EngineCaller.refuses_empty
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i tx.body.inputs.val.length
       ([] : List UInt8).length}
     (h : EngineCaller p live I respond H a room m r f old fs ra (sig := []) (pk := []) at_ flags
-      ⟨coins.map Coin.output, i, tx⟩)
+      ⟨coins.map Coin.output, i, tx⟩ sc)
     (box : Loaded live old m btcdAMD64ConvTBase btcdAMD64ConvT
       (UserSpan p.executable btcdAMD64ConvTBase btcdAMD64ConvT.size))
     (table : Loaded live old m btcdAMD64ErrorITabBase btcdAMD64ErrorITab

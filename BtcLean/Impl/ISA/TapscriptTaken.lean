@@ -23,28 +23,29 @@ open BtcLean.Script.Sighash (ScriptPathExtension)
 
 /-- The opcode has the result of the constructor at `b`. The word `err` is the
 type of the error. The arguments of the signature hash come from the memory
-`start`. -/
+`start`. The signature cache is `sc`, and the default is no cache. -/
 def Taken (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Prop) (start : Memory)
     (b vm : Word) (key sig : List UInt8) (annex : Option (List UInt8)) (ext : ScriptPathExtension)
-    (err : Word) (m : Memory) : Prop :=
+    (err : Word) (m : Memory) (sc : Word := 0) : Prop :=
   if key.length = 32 then
     match parsed key sig with
     | some (kind, body) => err = 0 ∧ ∃ o, GoOwned p H a I o 160 m ∧
         TapscriptAt (fun x => p.readable x ∧ Among I [(o, 160)] x) m b vm o
-          (engineArgs start vm kind) key body annex ext
+          (engineArgs start vm kind) key body annex ext sc
     | none => err ≠ 0
   else err = 0 ∧ readLE m b 1 = 4
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {I : Word → Prop} {start heap m m0 : Memory}
-  {b vm err sp g : Word} {key sig body : List UInt8} {annex : Option (List UInt8)} {kind : UInt8}
+  {b vm err sp g sc : Word} {key sig body : List UInt8} {annex : Option (List UInt8)} {kind : UInt8}
   {ext : ScriptPathExtension} {depth top low src c : Nat} {copies : List (Nat × Nat)}
+  {writerAssert : GoAssert}
 
 /-- The result in the frame of the opcode. -/
 theorem Made.taken
-    (made : Made p H ⟨a.sp, a.depth, low⟩ I heap b vm key sig annex ext err m)
+    (made : Made p H ⟨a.sp, a.depth, low⟩ I heap b vm key sig annex ext err m sc)
     (f : GoFrame p H a g I start heap)
     (args : ∀ kind, engineArgs heap vm kind = engineArgs start vm kind) :
-    Taken p H a I start b vm key sig annex ext err m := by
+    Taken p H a I start b vm key sig annex ext err m sc := by
   unfold Made at made
   unfold Taken
   by_cases size : key.length = 32
@@ -61,7 +62,7 @@ theorem Made.taken
 
 /-- The constructor fails exactly for a key of 32 bytes and a signature with a
 wrong encoding. -/
-theorem Taken.fine (h : Taken p H a I start b vm key sig annex ext err m) :
+theorem Taken.fine (h : Taken p H a I start b vm key sig annex ext err m sc) :
     err = 0 ↔ ¬(key.length = 32 ∧ parsed key sig = none) := by
   unfold Taken at h
   by_cases size : key.length = 32
@@ -84,7 +85,7 @@ theorem lentSpan (f : GoFrame p H ⟨sp, depth, top⟩ g I start m) (inside : c 
 
 /-- The verify method gets a copy of the record of a tapscript verifier. -/
 theorem Taken.lend (h : Taken p H ⟨sp, depth, top⟩ I start (sp + word src) vm key sig annex ext
-      err m0)
+      err m0 sc)
     (size : key.length = 32) (result : parsed key sig = some (kind, body))
     (before : GoFrame p H ⟨sp, depth, top⟩ g I start m0)
     (f : GoFrame p H ⟨sp, depth, top⟩ g I start m)
@@ -95,8 +96,8 @@ theorem Taken.lend (h : Taken p H ⟨sp, depth, top⟩ I start (sp + word src) v
       readLE m (sp + word c) 1 = 3 ∧
       RecordLeaf (fun x => p.readable x ∧ Among I [(sp + word c, 288), (o, 160)] x) m
         (sp + word c) annex ext ∧
-      VerifierAt (fun x => p.readable x ∧ Among I [(sp + word c, 288), (o, 160)] x) m
-        (sp + word c + 120) (engineArgs start vm kind) key body annex := by
+      VerifierWith (fun x => p.readable x ∧ Among I [(sp + word c, 288), (o, 160)] x) m
+        (sp + word c + 120) (engineArgs start vm kind) key body annex sc := by
   unfold Taken at h
   rw [ite_eq_left size, result] at h
   obtain ⟨-, o, own, record⟩ := h
@@ -129,7 +130,7 @@ theorem Taken.lend (h : Taken p H ⟨sp, depth, top⟩ I start (sp + word src) v
 
 /-- The verify method gets a copy of the record for a key of an unknown type. -/
 theorem Taken.lendUnknown (h : Taken p H ⟨sp, depth, top⟩ I start (sp + word src) vm key sig annex
-      ext err m0) (size : key.length ≠ 32)
+      ext err m0 sc) (size : key.length ≠ 32)
     (f : GoFrame p H ⟨sp, depth, top⟩ g I start m) (fits : low ≤ c ∧ c + 288 ≤ top)
     (words : ∀ i < 36, readLE m (sp + word (c + 8 * i)) 8 = readLE m0 (sp + word (src + 8 * i)) 8) :
     GoFrame p H ⟨sp, depth, low⟩ g (Among I [(sp + word c, 288)]) m m ∧

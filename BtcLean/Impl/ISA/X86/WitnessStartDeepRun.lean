@@ -5,9 +5,10 @@ import BtcLean.Impl.ISA.X86.WitnessStartParsed
 /-!
   # verifyWitnessProgram with more than 1,000 witness items on x86-64
 
-  Checked claim: `start_deep`: if a version-zero program starts no script, then btcd's
-  verifyWitnessProgram returns an error, for every witness with more than 1,000 items. Before it
-  finds the error it may put the items on the main stack, in a new and longer table.
+  Checked claim: `start_deep`: btcd's verifyWitnessProgram returns for every version-zero program
+  and every witness with more than 1,000 items. If the program starts a script, it returns nil, and
+  this script and its stack are in the engine, maybe in a new and longer table. Otherwise it returns
+  an error.
 -/
 
 namespace BtcLean.Impl.ISA.X86.WitnessStart
@@ -45,11 +46,11 @@ theorem opened_deep (T : Tools p lib H d fee e turn I start)
     (run : Runs (here + word 102) sp g s)
     (regs : s.regs 0 = vm ∧ s.regs 2 = v.data ∧ s.regs 6 = word v.size ∧ s.regs 3 = wit ∧
       s.regs 1 = word items.length)
-    (rich : pay + deepCost H rate (items.length - 1) ≤ H.room first)
-    (none : ∀ script stack, ¬Starts program (sent items) script stack) :
+    (rich : pay + deepCost H rate (items.length - 1) ≤ H.room first) :
     Served p lib (fun t => Runs link (sp + word 392) g t ∧
       Stage p H layout (v.deepWrites vm main) sp g depth I start first [(384, 8, link)]
-        (pay + deepCost H rate (items.length - 1)) t.mem ∧ t.regs 0 ≠ 0) s := by
+        (pay + deepCost H rate (items.length - 1)) t.mem ∧
+      Deepened p H I vm main v program items first t) s := by
   have most := message 0 (by decide)
   have wide := G.size
   have few := G.few.1
@@ -59,41 +60,48 @@ theorem opened_deep (T : Tools p lib H d fee e turn I start)
   have ends {t : State} (no : Refusal p H sp g link depth I start vm main v program items pay
       first t) : Runs link (sp + word 392) g t ∧
         Stage p H layout (v.deepWrites vm main) sp g depth I start first [(384, 8, link)]
-          (pay + deepCost H rate (items.length - 1)) t.mem ∧ t.regs 0 ≠ 0 :=
-    ⟨no.1, (no.2.1.widen fun _ => .tail _).weaken (by omega), no.2.2.1⟩
+          (pay + deepCost H rate (items.length - 1)) t.mem ∧
+        Deepened p H I vm main v program items first t :=
+    ⟨no.1, (no.2.1.widen fun _ => .tail _).weaken (by omega), .inl no.2.2⟩
   by_cases key : program.length = 20
   · refine .block (miscounts ⟨run, b.kept, regs⟩ T.code (wide.1.trans key) (by omega) (by omega))
       fun t ⟨run, same⟩ => ?_
     rw [← same] at b left
     exact (refused T count_fills count_ends (by decide) canonical (by omega) b found run
-      (by omega) (by omega) none).mono fun _ => ends
+      (by omega) (by omega) fun _ _ starts => by
+        have := ((starts_key key).mp starts).1
+        omega).mono fun _ => ends
   by_cases hash : program.length = 32
   · refine (hash_opens T message G b E F deep canonical run regs hash (by omega)).bind
       fun t out => ?_
     change Served p lib _ t
     rcases out with no | ⟨x, rest, h⟩
     · exact .done (ends no)
-    obtain ⟨same, -⟩ := h.starts hash
+    obtain ⟨same, only⟩ := h.starts hash
     have size : items.length - 1 = rest.length := by rw [h.split]; rfl
     rw [size] at rich ⊢
     have b1 := h.stage
     have left1 := b1.effect.grown.room
     have G1 := h.given
+    obtain ⟨span, stored, fits, limit⟩ := G1.witness.bytes x (by rw [h.split]; exact .head _)
     refine (deep_finishes T.image T.code T.calls T.error T.needs grows price b1.rebase h.engine
       (header.after b1.effect.grown) (by omega) canonical h.run h.nil G1.some' G1.space G1.lined
-      h.free G1.old G1.witness (front := [x]) h.split rfl (by omega) G1.few.2 (by omega)).mono
+      h.free G1.old G1.witness (front := [x]) h.split rfl (by omega) G1.few.2 span stored
+      ⟨fits, limit, by have := h.short; omega⟩ (by omega)).mono
       fun u ⟨run, b2, out⟩ => ⟨run, ((b1.widen fun _ => .tail _).join b2).weaken (by omega), ?_⟩
-    rcases out with ⟨_, all⟩ | ⟨bad, _⟩
-    · exact absurd (same all) (none _ _)
-    · exact bad
+    rcases out with ⟨bad, x, mem, long⟩ | ⟨nil, all, new, limit, table, cap, S⟩
+    · exact .inl ⟨bad, fun script stack starts =>
+        absurd (only script stack starts x mem) (Nat.not_le.mpr long)⟩
+    · exact .inr ⟨nil, new, limit, _, _, _, rest, table, cap, same all, by rw [h.split]; rfl,
+        S.before b1.effect.grown⟩
   refine .block (missizes ⟨run, b.kept, regs⟩ T.code (by omega) (by omega) (by omega))
     fun t ⟨run, same⟩ => ?_
   rw [← same] at b left
   exact (refused T size_fills size_ends (by decide) canonical (by omega) b found run
-    (by omega) (by omega) none).mono fun _ => ends
+    (by omega) (by omega) fun _ _ => starts_other key hash).mono fun _ => ends
 
-/-- Every run of the function with more than 1,000 items on a version-zero program that starts
-no script. The header of the stack is no input. -/
+/-- Every run of the function with more than 1,000 items on a version-zero program. The header of
+the stack is no input. -/
 theorem start_deep
     (enter : GoEnter p H depth 40 here btcdAMD64VerifyWitnessProgram I start s)
     (T : Tools p lib H d fee e turn I start)
@@ -105,11 +113,11 @@ theorem start_deep
     (header : GoOwned p H ⟨s.regs 4, depth, 40⟩ I (vm + 288) 24 s.mem)
     (deep : 744 + d ≤ depth ∧ 392 + e ≤ depth)
     (regs : s.regs 0 = vm ∧ s.regs 3 = wit ∧ s.regs 1 = word items.length ∧ s.regs 7 = cap)
-    (rich : pay + deepCost H rate (items.length - 1) ≤ H.room s.mem)
-    (none : ∀ script stack, ¬Starts program (sent items) script stack) :
+    (rich : pay + deepCost H rate (items.length - 1) ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧
       GoEffect p writerAssert H (s.regs 4) (v.deepWrites vm main ++ [(s.regs 4 + 8, 32)])
-        (pay + deepCost H rate (items.length - 1)) s.mem t.mem ∧ t.regs 0 ≠ 0) s := by
+        (pay + deepCost H rate (items.length - 1)) s.mem t.mem ∧
+      Deepened p H I vm main v program items s.mem t) s := by
   have user := T.image.user
   obtain ⟨r0, r3, r1, r7⟩ := regs
   have upper : layout.top ≤ 384 + 40 := by decide
@@ -128,7 +136,7 @@ theorem start_deep
   refine .block (opens b.kept E T.code user run r0 r3 r1 r7 G.some') fun t ⟨run, k, regs⟩ => ?_
   refine (opened_deep T message grows price (G.kept fun y mem =>
     (k.frame.same y mem).trans (enter.frame.same y mem).symm) many (Stage.turn ⟨b.kept, .refl⟩ k)
-    (E.kept k) (F.after k.effect.grown) header (by omega) enter.canonical run regs rich none).mono
+    (E.kept k) (F.after k.effect.grown) header (by omega) enter.canonical run regs rich).mono
       fun y ⟨run, b, out⟩ => ?_
   have ⟨back, effect⟩ := close b run
   exact ⟨back, effect, out⟩

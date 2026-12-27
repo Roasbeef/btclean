@@ -47,7 +47,8 @@ theorem tap_runs (K : StepNeeds j lib) (N : EndNeeds j lib S)
     (steps : ∀ o arr text size, arr.toNat % 8 = 0 →
       StepNeeds (j.leaf o spend (items.map Item.bytes).reverse most arr text size script) lib)
     (T : TapSpend j lib w spend I i prog key wit items inputs control script room cap below e_ fee
-      most more copy s.mem) (h : Round j w link s) (old : j.ctx.sigVersion ≠ .tapscript)
+      most more copy s.mem) (slim : inputs.length ≤ 1000) (h : Round j w link s)
+    (old : j.ctx.sigVersion ≠ .tapscript)
     (inside : w.pos < j.ctx.script.length) (top : 48 ≤ w.a.top)
     (last : j.pl.count = j.pl.index + 1) (tap : j.pl.tap = 0)
     (kind : j.pl.index = 1 ∧ ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0) :
@@ -73,8 +74,7 @@ theorem tap_runs (K : StepNeeds j lib) (N : EndNeeds j lib S)
   unfold tapBudget at rich1
   rw [← sameA] at top sp1 keeps hold
   rw [← sameG] at g1
-  refine (tap_exits N C Q steps ⟨T1.at_.input, T1.few⟩ rfl T1.at_.fields T1.at_.free ready1 old done
-    top
+  refine (tap_exits N C Q steps T1.at_.input rfl slim T1.at_.fields T1.at_.free ready1 old done top
     closed
     last tap kind T1.asked T1.sub T1.guard T1.early T1.parsed T1.base T1.null T1.short T1.weight
     rich1 sp1 g1 five keeps hold).mono fun u L => ?_
@@ -94,7 +94,7 @@ theorem execute_tap (two : j.pl.count = 2) (first : j.pl.index ≤ 1)
     (output : (S 1).1 = 0x51 :: 0x20 :: key)
     (rules : j.ctx.sigVersion = .base ∧ j.ctx.flags.witness = true ∧ j.ctx.flags.taproot = true)
     (T : TapSpend (Job.at_ j S 1) lib w spend I i prog key wit items inputs control script room 2
-      below e_ fee most more copy s.mem)
+      below e_ fee most more copy s.mem) (slim : inputs.length ≤ 1000)
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (top : 48 ≤ w.a.top)
     (h : Called (Job.at_ j S 1) w link s) :
     Served j.p lib (Returned j w link (verifyScript j.ctx.flags spend [] (0x51 :: 0x20 :: key)
@@ -114,12 +114,12 @@ theorem execute_tap (two : j.pl.count = 2) (first : j.pl.index ≤ 1)
       (area_still (pl := (Job.at_ j S 1).pl) ready.holds away)
   have T' : TapSpend (Job.at_ j S 1) lib w spend I i prog key wit items inputs control script room 2
       below e_ fee most more copy u.mem := { T with
-    at_ := T.at_.off two ready away
+    at_ := T.at_.off two ready.toPrimed away
     asked := fun out one two_ => T.asked out
       (fun x mem => (one x mem).trans (away x (ready.frame.off x mem)))
       fun x hit => (two_ x hit).trans (fields x hit) }
   refine (tap_runs (j := Job.at_ j S 1) N (E.at_ first) C
-    ⟨Q.code, Q.deep, Q.cached, Q.turns, Q.copies⟩ steps T' round (by
+    ⟨Q.code, Q.deep, Q.cached, Q.turns, Q.copies⟩ steps T' slim round (by
       change j.ctx.sigVersion ≠ _
       rw [rules.1]
       decide) inside top two tap ⟨rfl, mark⟩).bind fun t L => ?_
@@ -129,12 +129,6 @@ theorem execute_tap (two : j.pl.count = 2) (first : j.pl.index ≤ 1)
       ⟨done.pc, done.stack, done.thread, done.verdict.trans ?_, done.spent⟩
   rw [fresh.1, fresh.2]
   have asked := T.asked s.mem (fun _ _ => rfl) fun _ _ => rfl
-  have few : inputs.length ≤ 1000 := by
-    obtain ⟨front, rest, eq, bytes⟩ := tap_rest asked.split rfl
-    have := T.few
-    rw [← bytes, List.length_map]
-    rw [eq, List.length_append] at this
-    omega
   obtain ⟨⟨flags, version, checker, old⟩, base⟩ : ∃ c, j.ctx = c := ⟨_, rfl⟩
   rw [base] at rules
   obtain ⟨rfl, segwit, taproot⟩ : version = .base ∧ _ := rules

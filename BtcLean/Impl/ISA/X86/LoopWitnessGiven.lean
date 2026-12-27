@@ -33,7 +33,7 @@ structure WitnessGiven (p : Permissions) (ctx : SpendContext) (vm : Word) (I : W
   /-- They belong to the transaction. -/
   hashes : CachedHashes (Seen p I) m (readLE m (vm + 96) 8) ctx.tx.body
 
-variable {p : Permissions} {ctx : SpendContext} {vm mark : Word} {I J : Word → Prop}
+variable {p : Permissions} {ctx : SpendContext} {vm mark sc : Word} {I J : Word → Prop}
   {m heap : Memory} {lib : Library} {H : GoHeap} {f : Fees}
 
 /-- The facts depend only on the inputs, and more inputs do no harm. -/
@@ -50,7 +50,7 @@ theorem WitnessGiven.steady (h : WitnessGiven p ctx vm I m)
 
 /-- What the signature opcodes need in a witness program. -/
 theorem WitnessGiven.segwit (h : WitnessGiven p ctx vm I m) (code : WitnessImage p I m)
-    (spend : SpendGiven p ctx vm I m mark) (r : Runtime p lib H f) (user : Canonical p)
+    (spend : SpendGiven p ctx vm I m mark sc) (r : Runtime p lib H f) (user : Canonical p)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire) :
     SegwitGiven p lib H f.stack f.wire I ctx vm m where
   tools := {

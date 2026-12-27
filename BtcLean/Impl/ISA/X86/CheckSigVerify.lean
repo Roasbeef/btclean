@@ -1,7 +1,7 @@
-import BtcLean.Impl.ISA.X86.CheckSigCheckerVerdict
 import BtcLean.Impl.ISA.X86.CheckSigLaxDer
 import BtcLean.Impl.ISA.X86.CheckSigSecpHeld
 import BtcLean.Impl.ISA.X86.CheckSigVerifyBlocks
+import BtcLean.Impl.ISA.X86.CheckSigVerifyJob
 
 /-!
   # x86-64 CPubKey::Verify at any stack address
@@ -24,12 +24,9 @@ open Core.SecpParse
 open StackBlock (spots)
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {S : Word × Nat}
-  {base start m heap : Memory} {sp fs back guard a : Word} {g q : Nat → Word} {u : State}
+  {base start m heap : Memory} {sp fs back guard K D V a : Word} {g q : Nat → Word} {u : State}
   {post : State → Prop} {encode : Point → Vector UInt8 64} {sig : Nat → Nat → Vector UInt8 64}
   {key body digest : List UInt8} {rs mine : List (Word × Nat)} {k n : Nat} {ok : Bool}
-
-/-- The frame of the function with the stack below it. -/
-def verifyRange (sp : Word) : Word × Nat := (sp - BitVec.ofNat 64 57344, 57520)
 
 /-- What the memory satisfies while the function runs. -/
 structure VerifyMemory (p : Permissions) (S : Word × Nat) (fs : Word) (start : Memory)
@@ -116,7 +113,7 @@ private theorem verifyDone {site : Word} (h : VerifyMemory p S fs start sp guard
   exact bit
 
 /-- What the caller of the function expects. -/
-private def Verified (p : Permissions) (lib : Library) (post : State → Prop) (start : Memory)
+def VerifyNext (p : Permissions) (lib : Library) (post : State → Prop) (start : Memory)
     (fs sp back : Word) (g : Nat → Word) (ok : Bool) : Prop :=
   ∀ v, CallSite (sp + 176#64) fs g back v →
     (v.regs 0).truncate 8 = (if ok then (1 : BitVec 8) else 0) →
@@ -144,7 +141,7 @@ private theorem verifyLast (cover : lib.Covers (secpLibrary p encode sig))
     (keyObj : ShaReply.argument u.mem sp 64 = (encode point).toList)
     (sigObj : ShaReply.argument u.mem (sp + 64#64) 64 = (sig r (Ecdsa.normalizeS s)).toList)
     (dig : ShaReply.argument u.mem (q 5) 32 = digest)
-    (next : Verified p lib post start fs sp back g (Ecdsa.verifyEncoded false key body digest)) :
+    (next : VerifyNext p lib post start fs sp back g (Ecdsa.verifyEncoded false key body digest)) :
     Served p lib post u := by
   obtain ⟨pc0, r0, f0, m0, fs0⟩ := u
   obtain ⟨pc, top, keep, tls, df⟩ := call
@@ -216,7 +213,7 @@ private theorem verifyMiddle (cover : lib.Covers (secpLibrary p encode sig))
     (keyObj : ShaReply.argument u.mem sp 64 = (encode point).toList)
     (sigObj : ShaReply.argument u.mem (sp + 64#64) 64 = (sig r s).toList)
     (dig : ShaReply.argument u.mem (q 5) 32 = digest)
-    (next : Verified p lib post start fs sp back g (Ecdsa.verifyEncoded false key body digest)) :
+    (next : VerifyNext p lib post start fs sp back g (Ecdsa.verifyEncoded false key body digest)) :
     Served p lib post u := by
   obtain ⟨pc0, r0, f0, m0, fs0⟩ := u
   obtain ⟨pc, top, keep, tls, df⟩ := call
@@ -294,7 +291,7 @@ private theorem verifySecond (cover : lib.Covers (secpLibrary p encode sig))
     {point : Point} (parsed : parseSec1 key = some point)
     (keyObj : ShaReply.argument u.mem sp 64 = (encode point).toList)
     (dig : ShaReply.argument u.mem (q 5) 32 = digest)
-    (next : Verified p lib post start fs sp back g (Ecdsa.verifyEncoded false key body digest)) :
+    (next : VerifyNext p lib post start fs sp back g (Ecdsa.verifyEncoded false key body digest)) :
     Served p lib post u := by
   obtain ⟨pc0, r0, f0, m0, fs0⟩ := u
   obtain ⟨pc, top, keep, tls, df⟩ := call
@@ -390,82 +387,30 @@ private theorem keyTag {tag : UInt8} {rest : List UInt8} (shape : Spend.HasKeySh
       simp at shape
 
 /-- No key with a supported shape is longer than 65 bytes. -/
-private theorem keyShort (shape : Spend.HasKeyShape key) : key.length ≤ 65 := by
+theorem keyShort (shape : Spend.HasKeyShape key) : key.length ≤ 65 := by
   cases key with
   | nil => exact Nat.zero_le _
   | cons tag rest =>
     rw [Spend.HasKeyShape, Spend.keySize] at shape
     split_ifs at shape <;> omega
 
-/-- The verifier of the checker, at any stack address. -/
-theorem verifyCall (ses : Session p H lib S base fs) (held : SecpHeld p H S base)
-    (cover : lib.Covers (secpLibrary p encode sig)) (faithful : Faithful encode sig)
-    (frame : StackFrame S 61440 224 (sp + 176#64)) (shape : Spend.HasKeyShape key)
-    (bound : body.length ≤ 520) :
-    VerifyCall p H lib post S base k fs (sp + 176#64) mine key digest body
-      (Ecdsa.verifyEncoded false key body digest) := by
-  intro u m a q call df a7 a6 a2 keyBytes dig short work next
-  have inner : StackFrame S 57344 176 sp :=
-    frame.callee rfl (by decide) (by decide) (by decide)
+/-- CPubKey::Verify at any stack address. -/
+theorem VerifyJob.served (h : VerifyJob p H lib S base u.mem fs sp back K D V a encode sig key
+      digest body)
+    (work : HeapWork H S base u.mem mine k) (pc : u.pc = coreAMD64PubKeyVerifyBase)
+    (top : u.regs 4 = sp + 168#64) (tls : u.fsBase = fs) (df : u.directionFlag = false)
+    (kept : ∀ j ∈ calleeSaved, u.regs j = q j) (a7 : u.regs 7 = K) (a6 : u.regs 6 = D)
+    (a2 : u.regs 2 = V)
+    (next : VerifyNext p lib post u.mem fs sp back q (Ecdsa.verifyEncoded false key body digest)) :
+    Served p lib post u := by
+  obtain ⟨ses, held, cover, faithful, shape, inner, user, link, keyStack, keyAway, keyBytes,
+    digStack, digAway, dig, vecStack, vecAway, first, last, bound, blockRead, blockAway,
+    contents⟩ := h
   have session := held.session ses work
   have room := session.room inner (by decide)
-  have plus (o : Word) : sp + 176#64 + o = sp + (176#64 + o) := BitVec.add_assoc ..
-  rw [plus] at a7 a6 a2 keyBytes dig
-  simp only [BitVec.reduceAdd] at a7 a6 a2 keyBytes dig
-  obtain ⟨-, first, last, -, contents⟩ := short
-  rw [plus] at first last
-  simp only [BitVec.reduceAdd] at first last
-  have at_ : sp + 176#64 - 8 = sp + 168#64 := by
-    rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]
-    exact congrArg (sp + ·) (by decide)
-  have link := call.link
-  have top := call.top
-  rw [top, at_] at link
-  rw [at_] at top
-  have pc := call.pc
-  have tls := call.tls
-  have kept := call.kept
   have small : key.length ≤ 65 := keyShort shape
-  have keyStack : Part (sp + 256#64, key.length) S := by
-    have := (Part.head (a := sp + 176#64 + 80#64) (n := 65) small).trans
-      (frame.slot 80#64 65 (by decide))
-    rwa [plus] at this
-  have digStack : Part (sp + 224#64, 32) S := by
-    have := frame.slot 48#64 32 (by decide)
-    rwa [plus] at this
-  have vecStack : Part (sp + 192#64, 16) S := by
-    have := frame.slot 16#64 16 (by decide)
-    rwa [plus] at this
-  have above (o : Word) (n : Nat) (one : 57520 ≤ (o + 57344#64).toNat)
-      (two : (o + 57344#64).toNat + n ≤ 2 ^ 64) : Apart (verifyRange sp) (sp + o, n) := by
-    have := Apart.behind (a := sp - 57344#64) (n := n) (k := 57520) (o + 57344#64) one two
-    rw [slot_eq] at this
-    exact this.symm
-  have keyAway : Apart (verifyRange sp) (sp + 256#64, key.length) :=
-    (above _ 65 (by decide) (by decide)).mono_right (.head small)
-  have digAway := above 224#64 32 (by decide) (by decide)
-  have vecAway := above 192#64 16 (by decide) (by decide)
   have done (ok : Bool) (eq : Ecdsa.verifyEncoded false key body digest = ok) :
-      Verified p lib post u.mem fs sp (checkRule + 432) q ok := by
-    intro v site bit change
-    have part : Part (verifyRange sp) (sp + 176#64 - 61440#64, 61440) := by
-      have := Part.at_ (s := (sp + 176#64 - 61440#64, 61440)) 3920#64 57520 (by norm_num)
-      rwa [show (sp + 176#64 - 61440#64, 61440).1 + 3920#64 = sp - BitVec.ofNat 64 57344 by
-        change sp + 176#64 - 61440#64 + 3920#64 = sp - 57344#64
-        simp only [BitVec.sub_eq_add_neg, BitVec.add_assoc]
-        exact congrArg (sp + ·) (by decide)] at this
-    have inS (r) (mem : r ∈ [verifyRange sp]) : Part r S :=
-      List.mem_singleton.mp mem ▸ inner.inside
-    refine next v site (eq ▸ bit) ?_ (work.changes change fun r mem =>
-      ⟨S, List.mem_cons_self, inS r mem⟩)
-    exact (Heap.Keeps.changes change fun r mem => work.owned
-      ⟨S, List.mem_cons_self, inS r mem⟩).parts fun r mem =>
-        ⟨_, List.mem_cons_self, List.mem_singleton.mp mem ▸ part⟩
-  have blockAway : Apart S (a, body.length) :=
-    (work.away _ List.mem_cons_self).symm.mono_right (.head (Nat.le_succ _))
-  have blockRead : UserSpan p.readable a body.length :=
-    ses.readable work (r := (a, body.length))
-      ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, .head (Nat.le_succ _)⟩ (by omega)
+      VerifyNext p lib post u.mem fs sp back q ok := eq ▸ next
   obtain ⟨pc0, r0, f0, m0, fs0⟩ := u
   dsimp only at *
   rw [show (coreAMD64PubKeyVerifyBase : Word) = verifyRule + 0 from (BitVec.add_zero _).symm] at pc
@@ -477,7 +422,7 @@ theorem verifyCall (ses : Session p H lib S base fs) (held : SecpHeld p H S base
   have size : (word (tag :: rest).length).toNat = (tag :: rest).length := by
     rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   have head : readLE m0 (r0 7) 1 = tag.toBitVec.zeroExtend 64 := by
-    have : (ShaReply.argument m0 (sp + 256#64) (word (tag :: rest).length))[0]? = some tag := by
+    have : (ShaReply.argument m0 (K) (word (tag :: rest).length))[0]? = some tag := by
       rw [keyBytes]
       rfl
     rw [a7, ← UInt8.toBitVec_inj.mpr (Option.some.inj ((List.getElem?_eq_getElem (by
@@ -495,7 +440,7 @@ theorem verifyCall (ses : Session p H lib S base fs) (held : SecpHeld p H S base
     exact .refl
   obtain ⟨session1, canary1⟩ := session.changes keep1 fun r mem =>
     (slots r mem).trans (inner.slot 136 32 (by decide))
-  have h1 : VerifyMemory p S fs0 m0 sp (readLE m0 (fs0 + 40#64) 8) (checkRule + 432) q low :=
+  have h1 : VerifyMemory p S fs0 m0 sp (readLE m0 (fs0 + 40#64) 8) back q low :=
     ⟨session1, canary1, saved1, keep1.parts fun r mem =>
       ⟨_, List.mem_cons_self, (slots r mem).trans (slotPart _ _ (by decide))⟩⟩
   obtain ⟨h2, -⟩ := h1.link inner call1
@@ -509,7 +454,7 @@ theorem verifyCall (ses : Session p H lib S base fs) (held : SecpHeld p H S base
     rwa [BitVec.add_zero] at this
   have outside (a : Word) (n : Nat) (away : Apart (verifyRange sp) (a, n)) :
       Clear [verifyRange sp] a n := .single away.reads
-  have keyBytes2 : ShaReply.argument u1.mem (sp + 256#64) (word (tag :: rest).length) =
+  have keyBytes2 : ShaReply.argument u1.mem (K) (word (tag :: rest).length) =
       tag :: rest :=
     (h2.trail.argument (outside _ _ (by rw [size]; exact keyAway))).trans keyBytes
   refine .code path1 (call1.secp (k := .key) cover h2.session.secp room (by decide)
@@ -530,26 +475,23 @@ theorem verifyCall (ses : Session p H lib S base fs) (held : SecpHeld p H S base
     cases parsed : parseSec1 (tag :: rest) with
     | none =>
       rw [result.zero_iff.mpr parsed] at status
-      exact verifyDone h3 inner (by decide) site (.inr ⟨.inl rfl, status, rfl⟩) ⟨rfl, rfl, rfl⟩
+      exact verifyDone h3 inner user site (.inr ⟨.inl rfl, status, rfl⟩) ⟨rfl, rfl, rfl⟩
         (done false (Spend.verifyEncoded_of_failed_parse (.inl (by
           rw [Spend.keyParses, parsed]; rfl))))
     | some point =>
       obtain ⟨rfl, object⟩ := result
       rw [keyOutput, parsed] at object
       rw [keyCode, Spend.keyParses, parsed] at status
-      have firstAway : Apart (verifyRange sp) (sp + 192#64, 8) :=
+      have firstAway : Apart (verifyRange sp) (V, 8) :=
         vecAway.mono_right (.head (by decide))
-      have lastAway : Apart (verifyRange sp) (sp + 200#64, 8) :=
-        above _ _ (by decide) (by decide)
+      have lastAway : Apart (verifyRange sp) (V + 8#64, 8) :=
+        vecAway.mono_right (Part.at_ (s := (V, 16)) 8#64 8 (by decide : (8#64).toNat + 8 ≤ 16))
       have bodyAway : Apart (verifyRange sp) (a, body.length) := blockAway.mono inner.inside
-      have eight : sp + 192#64 + 8#64 = sp + 200#64 := by
-        rw [BitVec.add_assoc]
-        rfl
-      refine verifySecond cover faithful h3 inner (by decide) site status rfl ⟨rfl, rfl, rfl⟩
+      refine verifySecond cover faithful h3 inner user site status rfl ⟨rfl, rfl, rfl⟩
         (by rw [verifyHeld, a6]; exact digStack) (by rw [verifyHeld, a6]; exact digAway)
         (by rw [verifyHeld, a2]; exact vecStack)
         (by rw [verifyHeld, a2]; exact (h3.trail.read (outside _ _ firstAway)).trans first)
-        (by rw [verifyHeld, a2, eight]; exact (h3.trail.read (outside _ _ lastAway)).trans last)
+        (by rw [verifyHeld, a2]; exact (h3.trail.read (outside _ _ lastAway)).trans last)
         bound blockRead blockAway ?_ parsed object ?_ (done _ rfl)
       · exact fun j hj => (h3.trail.byte (outside _ _ bodyAway) hj).trans
           (byteField contents j hj)

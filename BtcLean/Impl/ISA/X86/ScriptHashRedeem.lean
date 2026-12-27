@@ -16,26 +16,27 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
-open BtcLean.Script (SpendContext SpendError)
+open BtcLean.Script (CheckContext SpendError)
 open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs out out' table tx cache : Word} {R : VerifyCall}
   {mine : List (Word × Nat)} {k cap cap' cost : Nat} {rows init : List StackRow}
-  {row : StackRow} {u : State} {post : State → Prop} {ctx : SpendContext}
+  {row : StackRow} {u : State} {post : State → Prop} {ctx : CheckContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {last : Except SpendError Unit} {need : Nat}
 
 /-- From the push-only test to the return, for any end after a true top. -/
 theorem runHashWith (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start fs R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (h : VerifyStage H S base start R mine (k + need + cost + 1) u.mem (testCells R) out
       cap rows out' cap' (init ++ [row]) []) (site : RunSite fs R (verifyEntry + 2104) u)
     (runs : Script.isPushOnly R.sigCode = true →
       Runnable (Throws p H lib S base) .base flags ctx cost row.bytes (stackItems init))
     (few : init.length ≤ 1000)
-    (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 row.bytes
+    (ends : ∀ stack, Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0
+      row.bytes
       (stackItems init) = .ok stack → topTrue stack = true →
       RedeemEnds p H lib S base start fs R row.bytes stack last need)
     (next : ∀ v, VerifyDone p H S base start fs R mine k
@@ -65,7 +66,7 @@ theorem runHashWith (services : Services p H lib S base encode pair)
 witness program. -/
 theorem runHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start fs R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (h : VerifyStage H S base start R mine (k + cost + 1) u.mem (testCells R) out cap rows
       out' cap' (init ++ [row]) []) (site : RunSite fs R (verifyEntry + 2104) u)
     (runs : Script.isPushOnly R.sigCode = true →

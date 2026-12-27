@@ -123,7 +123,7 @@ end
 variable {p : Permissions} {lib : Library} {H : GoHeap}
   {depth d fee fee' index wireFee checkFee cost : Nat} {I : Word → Prop} {start : Memory}
   {s : State} {ptr : Word} {method : UInt8} {code sig key : List UInt8} {c : Call} {w : Bool}
-  {bit : BitVec 8} {ctx : SpendContext}
+  {bit : BitVec 8} {ctx : SpendContext} {C : Word → Prop}
 
 /-- A run of the method is a run of the selected method in a smaller stack
 area. -/
@@ -164,9 +164,9 @@ private theorem dispatch_run
 the legacy signature hash. -/
 theorem sigVerify_run (enter : GoEnter p H depth 16 here btcdAMD64SigVerifierVerify I start s)
     (text : Linked p I start (here, btcdAMD64SigVerifierVerify))
-    (needs : Needs p lib H d fee fee' I start) (deep : 192 + d ≤ depth) (at_ : s.regs 0 = ptr)
+    (needs : Needs p lib H d fee fee' I start C) (deep : 192 + d ≤ depth) (at_ : s.regs 0 = ptr)
     (source : Source p H ⟨s.regs 4, depth, 16⟩ s.mem ptr 1) (tag : readLE s.mem ptr 1 = 1)
-    (given : Given p H ⟨s.regs 4, depth, 16⟩ s.mem (ptr + 8) c code sig key method index)
+    (given : Given p H ⟨s.regs 4, depth, 16⟩ s.mem (ptr + 8) c code sig key method index C)
     (room : charge H fee fee' c code sig s.mem ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧
       (t.regs 0).truncate 8 =
@@ -203,10 +203,10 @@ ECDSA verdict over the BIP143 signature hash. -/
 theorem sigVerify_witness
     (enter : GoEnter p H depth 16 here btcdAMD64SigVerifierVerify I start s)
     (text : Linked p I start (here, btcdAMD64SigVerifierVerify))
-    (needs : SegwitVerify.Needs p lib H d wireFee checkFee I start) (deep : 208 + d ≤ depth)
+    (needs : SegwitVerify.Needs p lib H d wireFee checkFee I start C) (deep : 208 + d ≤ depth)
     (at_ : s.regs 0 = ptr) (source : Source p H ⟨s.regs 4, depth, 16⟩ s.mem ptr 1)
     (tag : readLE s.mem ptr 1 = 2)
-    (given : Given p H ⟨s.regs 4, depth, 16⟩ s.mem (ptr + 8) c code sig key method index)
+    (given : Given p H ⟨s.regs 4, depth, 16⟩ s.mem (ptr + 8) c code sig key method index C)
     (engine : WitnessInputs p H ⟨s.regs 4, depth, 16⟩ s.mem c.vm ctx)
     (tx : Spend.TxRead.body s.mem (c.vm + 8) = ctx.tx.body)
     (other : ¬WitnessScriptCode.KeyHash code)

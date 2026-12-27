@@ -1,17 +1,16 @@
-import BtcLean.Impl.ISA.X86.LoopHeadless
 import BtcLean.Impl.ISA.X86.WitnessStartDeepRun
-import BtcLean.Impl.ISA.X86.WitnessTurnStart
+import BtcLean.Impl.ISA.X86.WitnessTurnHeaped
 
 /-!
-  # Step refuses a witness with more than 1,000 items on x86-64
+  # Step calls verifyWitnessProgram with more than 1,000 witness items on x86-64
 
   The table of the main stack has 1,003 rows. If verifyWitnessProgram puts more items on this
   stack, then it writes the header of the stack, which is an input for all other steps of the
-  loop. If the program starts no script, then the loop ends here with an error, so no other step
-  needs this header.
+  loop.
 
-  Checked claim: `Asked.refuses`: for more than 1,000 witness items and a program that starts no
-  script, the loop returns an error.
+  Checked claim: `Asked.deepens`: for more than 1,000 witness items, Step comes to the place where
+  all cases of the end of a script meet, if the program starts a script. Else the loop returns an
+  error.
 -/
 
 namespace BtcLean.Impl.ISA.X86.WitnessTurn
@@ -47,9 +46,10 @@ structure Deep (j : Job) (lib : Library) (w : Turn) (i : Nat) (prog : Word) (pro
   input : WitnessHeld j.p j.pl.vm i prog program wit items room (headless j.pl.vm w.I) m
   /-- The runtime can move the table of the stack. -/
   grows : GrowsRows j.p lib j.H f
-  /-- The heap for the longer table and for the copy of the stack. -/
-  price : ∃ rate, RowPrice j.H rate ∧
-    3 * (items.length - 1) * rate + j.H.charge (24 * (items.length - 1)) ≤ copy
+  /-- The heap for the longer table and for the copy of the stack. The first opcode can move the
+  table once more. -/
+  price : ∃ rate, RowPrice j.H rate ∧ 3 * (items.length - 1) * rate +
+    j.H.charge (24 * (items.length - 1)) + (4 * (items.length - 1) + 2007) * rate ≤ copy
 
 /-- These facts survive the run of a script. -/
 theorem Deep.went (D : Deep j lib w i prog program wit items room f copy m)
@@ -65,20 +65,28 @@ theorem Deep.went (D : Deep j lib w i prog program wit items room f copy m)
     input := D.input.steady fun x mem =>
       ⟨more x mem, (h.stretch (loop_stretch went.spent)).1 x mem.1⟩ }
 
-/-- From the entry of verifyWitnessProgram to the error of the loop. The version is zero. -/
-theorem Asked.refuses (Y : Asked j w v v.setup.rows wit items.length room o cost m m0 u)
+/-- From the entry of verifyWitnessProgram to the script of the program, or to the error of the
+loop. The version is zero. -/
+theorem Asked.deepens (Y : Asked j w v v.setup.rows wit items.length room o cost m m0 u)
     (N : EndNeeds j lib d) (W : ∀ I m, j.extra I m → Tools j.p lib j.H f fee e turn I m)
     (Q : Prices j.H pay copy) (space : Spare j w v.limit m)
     (names : v.data = prog ∧ v.length = program.length ∧ v.number = 0)
     (D : Deep j lib w i prog program wit items room f copy m) (many : 1000 < items.length)
     (deep : 744 + f ≤ j.need ∧ 392 + e ≤ j.need)
     (rich : startCost j.H pay copy ≤ j.H.room m0) (top : 64 ≤ w.a.top)
-    (canonical : link.toNat < 2 ^ 47) (hold : Holding link j.pl.vm w.a.sp m)
-    (none : ∀ script stack, ¬Starts program (sent items) script stack) :
-    Served j.p lib (Over j w link ((j.pl.vm + 288, 24) :: v.setup.rows) False m) u := by
+    (canonical : link.toNat < 2 ^ 47) (hold : Holding link j.pl.vm w.a.sp m) :
+    Served j.p lib (fun t =>
+      ((∀ script stack, ¬Starts program (sent items) script stack) ∧
+        Over j w link ((j.pl.vm + 288, 24) :: v.setup.rows) False m t) ∨
+      ∃ new limit text size script rest table cap rate more,
+        Starts program (sent items) script (rest.map Item.bytes) ∧
+        items.length = rest.length + 1 ∧ RowPrice j.H rate ∧
+        more + (4 * rest.length + 2007) * rate ≤ cost + startCost j.H pay copy ∧
+        Heaped j w v o new limit text size script rest table cap more m t) u := by
   have h := Y.between.ready
   have big : j.need + 256 ≤ w.a.depth := h.area.1
   have sub : ∀ x, headless j.pl.vm w.I x → w.I x := fun _ => And.left
+  have paid := Y.between.spent.grown
   have G := Y.given (fun x mem => (Y.between.kept.entered Y.enters (by omega)).frame.same x mem.1)
     ⟨names.1, names.2.1⟩ space D.records D.input
   obtain ⟨at1, ⟨t0, t3, t1, t7⟩, M, E, ⟨_, _, _, ordinal, counted, _⟩, _⟩ := Y
@@ -118,8 +126,7 @@ theorem Asked.refuses (Y : Asked j w v v.setup.rows wit items.length room o cost
       exact E0.table
   refine (start_deep (at1.enter K.frame tools.code inner tall (by decide)) tools Q.message D.grows
     price G many E1 (F.enter K at1 inner tall) own1 (by omega) ⟨t0, t3, t1, t7⟩
-    (by unfold deepCost; unfold startCost at rich; omega) none).bind
-      fun y ⟨back, effect, bad⟩ => ?_
+    (by unfold deepCost; unfold startCost at rich; omega)).bind fun y ⟨back, effect, out⟩ => ?_
   change Served j.p lib _ y
   have ⟨_, b⟩ := Stage.settle (rs := v.setup.deepWrites j.pl.vm j.pl.main) ⟨K, .refl⟩ at1
     (by omega) effect (fun q mem => ⟨q, mem, .refl q⟩) mine (held.away (by decide))
@@ -130,26 +137,44 @@ theorem Asked.refuses (Y : Asked j w v v.setup.rows wit items.length room o cost
     fun x mem r one => (mine r one).apart x mem
   have same2 : ∀ x, headless j.pl.vm w.I x → y.mem x = m x := fun x mem =>
     ((second.frame thin away).same x mem).trans (same x mem.1)
-  have slot : readLE y.mem (w.a.sp + word 32) 8 = link := by
-    refine Eq.trans ?_ ((M.slot (off := 32) (by decide) (by omega)).trans hold.1)
-    rw [show w.a.sp + word 32 = w.a.sp - word 248 + word 280 by simp only [word]; bv_omega]
-    exact (b.kept.holds (280, 8, o 2) (by simp)).trans (K.holds (280, 8, o 2) (by simp)).symm
-  refine (returns_error (w := w) N.toTurnCode extra
-    (j.steady _ _ _ _ extra fun x mem => ⟨mem, same2 x mem⟩) b.kept frame.held top canonical
-    slot (.inr rfl) (at1.back back) bad).mono fun t ⟨run, r0, mem⟩ =>
-      ⟨run, iff_of_false r0 id, ?_⟩
-  rw [mem]
-  refine ⟨_, (M.wide.wider (fun r mem => ?_) le_rfl).trans
-    (second.wider (fun r mem => ?_) le_rfl)⟩
-  · rcases List.mem_append.mp mem with mem | mem
+  have total := (M.spent.wider (qs := v.setup.rows ++ (j.pl.vm + 288, 24) :: turnWords j.pl)
+    (fun r mem => (List.mem_append.mp mem).elim (List.mem_append_left _) fun mem =>
+      List.mem_append_right _ (.tail _ mem)) le_rfl).trans
+    (second.wider (fun r mem => ?_) le_rfl)
+  swap
+  · rcases List.mem_cons.mp mem with rfl | mem
+    · exact List.mem_append_right _ (.head _)
+    rcases List.mem_append.mp mem with mem | mem
+    · exact List.mem_append_left _ mem
+    refine List.mem_append_right _ (.tail _ (show r ∈ turnWords j.pl from ?_))
+    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with (rfl | rfl | rfl | rfl | rfl) | rfl <;> simp [turnWords, M.rows]
+  rcases out with ⟨bad, none⟩ | ⟨nil, new, limit, text, size, script, rest, table, cap, starts, one,
+    S⟩
+  · have slot : readLE y.mem (w.a.sp + word 32) 8 = link := by
+      refine Eq.trans ?_ ((M.slot (off := 32) (by decide) (by omega)).trans hold.1)
+      rw [show w.a.sp + word 32 = w.a.sp - word 248 + word 280 by simp only [word]; bv_omega]
+      exact (b.kept.holds (280, 8, o 2) (by simp)).trans (K.holds (280, 8, o 2) (by simp)).symm
+    refine (returns_error (w := w) N.toTurnCode extra
+      (j.steady _ _ _ _ extra fun x mem => ⟨mem, same2 x mem⟩) b.kept frame.held top canonical
+      slot (.inr rfl) (at1.back back) bad).mono fun t ⟨run, r0, mem⟩ =>
+        .inl ⟨none, run, iff_of_false r0 id, ?_⟩
+    rw [mem]
+    refine ⟨_, total.wider (fun r mem => ?_) le_rfl⟩
+    rcases List.mem_append.mp mem with mem | mem
     · exact .tail _ (List.mem_append_left _ mem)
-    · exact .tail _ (List.mem_append_right _ (.tail _ mem))
-  rcases List.mem_cons.mp mem with rfl | mem
-  · exact .head _
-  rcases List.mem_append.mp mem with mem | mem
-  · exact .tail _ (List.mem_append_left _ mem)
-  refine .tail _ (List.mem_append_right _ (.tail _ (turn_words ?_)))
-  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with (rfl | rfl | rfl | rfl | rfl) | rfl <;> simp [turnWords]
+    rcases List.mem_cons.mp mem with rfl | mem
+    · exact .head _
+    · exact .tail _ (List.mem_append_right _ (.tail _ (turn_words mem)))
+  refine .block (passes held b.kept (N.code _ _ extra).step tools.image.user (at1.back back) nil)
+    fun z ⟨run, self, mem⟩ => .done (.inr ⟨new, limit, text, size, script, rest, table, cap, rate,
+      _, starts, one, price, ?_, run, self, ?_, by rw [mem]; exact total, ?_⟩)
+  · rw [one, Nat.add_sub_cancel] at copies ⊢
+    unfold deepCost startCost
+    omega
+  · rw [mem]
+    exact b.kept
+  · rw [mem]
+    exact (S.before hidden.grown).before paid
 
 end BtcLean.Impl.ISA.X86.WitnessTurn

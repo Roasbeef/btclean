@@ -53,13 +53,13 @@ theorem Paused.verify (paused : Paused p H S V E a c flags script sig key spent 
     (stack : s.regs 2 = a.sp) (thread : s.regs 27 = c.thread) (nil : s.regs 13 = 0)
     (object : Object false c.vm c.slices c.cur key.length sig.length script.length method
       (a.sp + word 432) s.mem)
-    (parses : Spend.Parses (script.drop c.cur.sep))
+    (parsed : key.length ≠ 32) (parses : Spend.Parses (script.drop c.cur.sep))
     (valid : c.index < count s.mem (c.vm + 8 + 8))
     (room : BaseVerify.callCost H S V (c.verify a.sp) (script.drop c.cur.sep) sig s.mem ≤
       H.room s.mem)
     (moves : Moves p lib) (alloc : Allocates p lib H) (make : Creates p lib H)
     (copies : Clone.Copies p lib H) (hashes : Digest.Hashes p lib H S)
-    (verifies : Ecdsa.Verifies p lib H V) :
+    (checks : SigCache.Checks p lib H V) :
     Served p lib (fun t => t.pc = btcdRV64OpcodeCheckSigBase + 2054 ∧ t.regs 2 = a.sp ∧
       t.regs 27 = c.thread ∧ t.regs 11 = word sig.length ∧ t.regs 16 = c.vm ∧
       t.regs 10 &&& 0xff = BaseVerify.verdict key sig.dropLast
@@ -146,10 +146,10 @@ theorem Paused.verify (paused : Paused p H S V E a c flags script sig key spent 
     rw [BitVec.toNat_sub, base, BitVec.toNat_add, BitVec.toNat_add, word, BitVec.toNat_ofNat,
       BitVec.toNat_ofNat]
     omega)
-  refine (BaseVerify.verify_run entry (mine.env.verify frame there) frame.verify parses
+  refine (BaseVerify.verify_run entry (mine.env.verify frame there parsed) frame.verify parses
     (by rw [show (c.verify a.sp).vm = c.vm from rfl, ins]; exact valid)
     (by rw [cost]; exact room.trans (by have := own.grown.room; omega))
-    moves alloc make copies hashes verifies).bind fun w answer => ?_
+    moves alloc make copies hashes checks).bind fun w answer => ?_
   have inner : (a.callee 184 (240 + S.depth + V.depth) 176).Step H
       (BaseVerify.callCost H S V (c.verify a.sp) (script.drop c.cur.sep) sig s.mem)
       u.mem w.mem := by

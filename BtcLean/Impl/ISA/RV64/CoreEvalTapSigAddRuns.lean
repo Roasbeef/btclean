@@ -28,7 +28,7 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)
 open CoreSpend
-open BtcLean.Script (Context ExecState Opcode SpendContext)
+open BtcLean.Script (Context ExecState Opcode CheckContext)
 open BtcLean.Script.Interpreter (checkSignature readNumber)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
@@ -39,7 +39,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {cell old out : Word} {E : EvalCall} {mine : List (Word × Nat)}
   {k n room cap : Nat} {last : List UInt8} {rows : List StackRow}
 variable {c : Context} {s : ExecState} {front : List StackRow} {sig num key : StackRow}
-variable {P : SchnorrPlaces} {ctx : SpendContext} {input : TxIn} {output : TxOut}
+variable {P : SchnorrPlaces} {ctx : CheckContext} {input : TxIn} {output : TxOut}
   {annex : Option (List UInt8)} {leaf : Hash256} {encode : Point → Vector UInt8 64}
 
 /-- A stack with three elements or fewer. -/
@@ -177,7 +177,8 @@ private theorem sigAddOperands {table tx cache : Word} {pair : Nat → Nat → V
     y14 y15 y16 y17 errAt outAt fun z returned siteZ al keepZ errs oks heldZ stageZ => ?_
   exact next z returned siteZ.pc (holdC.back siteZ)
     ((siteZ.kept 20 (by simp [saved])).trans (r20C.trans ((regsW (20, third) (by simp)))))
-    al ((tap_frame fixed exec tap3 (by decide) (by decide) (by decide) keepZ).trans slotT)
+    al
+    ((tap_frame fixed exec tap3 (by decide) (by decide) (by decide) stage.work keepZ).trans slotT)
     errs oks heldZ stageZ
 
 /-- The sum as a word. -/

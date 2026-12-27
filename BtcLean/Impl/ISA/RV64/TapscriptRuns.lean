@@ -42,16 +42,17 @@ theorem TapscriptNeeds.raise
   texts := M.texts
   leaf := M.leaf
   calls := M.calls
+  cache := M.cache
   null := M.null
   cached := M.cached
   deep := by
     have deep := M.deep
     change _ ∧ _ ∧ 1056 + room ≤ j.need - 48 at deep
     omega
-  price := fun ext => by
-    have price := M.price ext
-    change _ ≤ inner ∧ _ ≤ inner at price
-    exact ⟨price.1.trans le, price.2.trans le⟩
+  empty := ⟨M.empty.1.trans le, M.empty.2.trans le⟩
+  price := fun ext =>
+    ⟨(M.price ext).1.trans (Nat.add_le_add_right le _),
+      (M.price ext).2.trans (Nat.add_le_add_right le _)⟩
 
 /-- The code for the push of the answer. -/
 theorem OpcodeNeeds.bytes (N : OpcodeNeeds j lib spend depth cost inner)

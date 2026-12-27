@@ -66,8 +66,9 @@ theorem if_dup_runs (deep : 128 ≤ j.need) (fee : j.H.charge 24 ≤ j.fee)
   obtain ⟨items, o⟩ := e.opened (n := 40) text (by decide)
   have room := o.room
   have few := o.few
-  suffices Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main 40
-      (j.H.charge 24) s.mem (t.regs 10) t.mem (ifDuped items)) s by
+  have one : adds v.op = 1 := by rw [op]; rfl
+  suffices Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main j.pl.rows
+      40 (j.H.charge 24) s.mem (t.regs 10) t.mem (ifDuped items)) s by
     refine this.mono fun t ⟨back, out⟩ => ⟨back, ?_⟩
     rw [e.stack] at out
     refine g.moved o.stack ?_ (fun ys => if_duped_mem) le_rfl fee out
@@ -90,7 +91,7 @@ theorem if_dup_runs (deep : 128 ≤ j.need) (fee : j.H.charge 24 ≤ j.fee)
     exact (by decide : TokenizerImages.btcdRV64ErrorITabBase ≠ 0)
   | cons x rest =>
     refine .block (IfDup.reads b text run rfl e.args.2.2.2.2) fun u ⟨k, run, r, r9⟩ => ?_
-    have next := b.turn k
+    have next := (b.turn k).forget (l' := [(0, 8, _)]) fun q mem => List.mem_cons_of_mem _ mem
     have ⟨read, view, _⟩ := item_kept (heap := u.mem) (J := v.I) (o.stack.2.2.2 x (.head _))
       fun x mine => ⟨mine, k.frame.same x mine⟩
     have short := (o.stack.2.2.2 x (.head _)).2.2.1

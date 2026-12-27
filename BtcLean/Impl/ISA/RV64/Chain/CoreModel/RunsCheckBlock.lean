@@ -25,14 +25,6 @@ open Wide
 
 variable {blank : Memory}
 
-/-- The library of the model. Its clock shows zero. -/
-abbrev modelLibrary (blank : Memory) : Library := coreLibrary (coreHeap blank) (· = 0)
-
-/-- It meets each contract. -/
-theorem model_covers (k : Part) :
-    (modelLibrary blank).Covers (k.library (coreHeap blank) (· = 0)) :=
-  coreLibrary_covers (shows := (· = 0)) (now := 0) arena_allocator rfl (by decide) k
-
 /-- The registers of the call. -/
 def callRegs (work root : Word) : Nat → Word
   | 2 => stackAt
@@ -54,18 +46,6 @@ theorem model_checkBlock : CheckBlock.Cover access (modelLibrary blank) (coreHea
   hasher := model_covers .sha
   makers := model_covers .makers
 
-private theorem apart {a b : Word} {n k : Nat} (first : a.toNat + n ≤ 2 ^ 63)
-    (second : b.toNat + k ≤ 2 ^ 63) (gap : a.toNat + n ≤ b.toNat ∨ b.toNat + k ≤ a.toNat) :
-    Apart (a, n) (b, k) := by
-  intro y one two
-  have one : (y - a).toNat < n := one
-  have two : (y - b).toNat < k := two
-  bv_omega
-
-private theorem flags_at (o : Nat) (lt : o < 8) :
-    BitVec.ofNat 64 blockAt + BitVec.ofNat 64 (104 + o) = BitVec.ofNat 64 (high + o) := by
-  interval_cases o <;> decide
-
 private theorem stack_at : (stackAt - 16752#64).toNat = 8589917840 := by decide
 
 private theorem model_site {x : PowParams} {b : BtcLean.Block} (work root : Word)
@@ -85,29 +65,29 @@ private theorem model_site {x : PowParams} {b : BtcLean.Block} (work root : Word
     owned_high (by rw [top]) (by rw [top, bound]; decide) (by rw [top]; decide)
   have taken : (coreHeap (first (blockParts x b))).Owned (first (blockParts x b))
       (stackAt - 16752#64) 16752 := arena_owned (by rw [top]; decide)
-  have passed := block_flag (x := x) (P := CheckBlock.Passed x b) small (o := 0) (by decide)
-  have rooted := block_flag (x := x) (P := b.MerkleChecked) small (o := 2) (by decide)
+  have passed := block_flag (P := CheckBlock.Passed x b) fit (o := 0) (by decide)
+  have rooted := block_flag (P := b.MerkleChecked) fit (o := 2) (by decide)
   rw [← flags_at 0 (by decide)] at passed
   rw [← flags_at 2 (by decide)] at rooted
   have gap1 : Apart (stackAt - 16752#64, 16752) (BitVec.ofNat 64 blockAt + 104#64, 3) :=
-    apart (by omega) (by omega) (by omega)
+    far_apart (by omega) (by omega) (by omega)
   have gap2 : Apart (stateAt, 72) (BitVec.ofNat 64 blockAt + 104#64, 3) :=
-    apart (by omega) (by omega) (by omega)
+    far_apart (by omega) (by omega) (by omega)
   have gap3 : Apart (stackAt - 16752#64, 16752) (stateAt, 72) :=
-    apart (by omega) (by omega) (by omega)
+    far_apart (by omega) (by omega) (by omega)
   exact {
     link := rfl
     stack := stack
     stackTaken := taken
-    header := block_header small
-    txs := block_txs small
+    header := block_header fit
+    txs := block_txs small fit
     passed := passed
     rooted := rooted
     flagGap := gap1
     flagState := gap2
     params := params
     unsigned := unsigned
-    state := block_state small
+    state := block_state fit
     stateGap := gap3
     headerTexts := constant (t := (coreRV64HeaderTextsBase, coreRV64HeaderTexts)) fit 10 rfl
     rootTexts := constant (t := (coreRV64RootTextsBase, coreRV64RootTexts)) fit 4 rfl

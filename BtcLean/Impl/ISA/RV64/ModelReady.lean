@@ -108,6 +108,7 @@ private theorem engine_ready (l : b.scene.Fits) :
     fixed := fixed_granted
     flags := (congrArg (readLE _ · 4) (BitVec.add_zero _).symm).trans
       (memory_fixed (Spend.flagWord b.flags) 0 4 _ rfl (flag_low b.flags) (by decide) (by decide))
+    wide := show 1003 ≤ 1003 ∧ 1003 + 1000 < 2 ^ 31 by decide
     main := ⟨memory_word (k := 36) (by decide), memory_word (k := 38) (by decide)⟩
     alt := ⟨memory_word (k := 40) (by decide), memory_word (k := 42) (by decide)⟩
     lax := ⟨memory_fixed 0 312 1 0 rfl (by decide) (by decide) (by decide),
@@ -158,8 +159,8 @@ private theorem holds_first (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
       rcases two with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact split (by decide) (by decide) (by decide)
   engine := engine_ready l
-  stack := ⟨[], rfl, memory_word (k := 37) (by decide), by decide, trivial, by simp⟩
-  altStack := ⟨[], rfl, memory_word (k := 41) (by decide), by decide, trivial, by simp⟩
+  stack := ⟨[], rfl, memory_word (k := 37) (by decide), Nat.zero_le _, trivial, by simp⟩
+  altStack := ⟨[], rfl, memory_word (k := 41) (by decide), Nat.zero_le _, trivial, by simp⟩
   record := ⟨memory_word (k := 44) (by decide), memory_word (k := 45) (by decide),
     memory_word (k := 46) (by decide)⟩
   conditions := ⟨by decide, le_rfl, by decide, trivial⟩
@@ -172,7 +173,7 @@ opcodes of the first script are pushes if the engine has a witness program. -/
 theorem dawned (l : b.scene.Fits) (parses : Spend.Parses (b.pair b.first).1)
     (mode : b.prog = 0 ∨ ∀ t ∈ Script.Token.readAll (b.pair b.first).1, Bare t.opcode)
     (deep : need + 256 ≤ depth) (small : depth ≤ 2 ^ 40)
-    (rich : (b.pair b.first).1.length * fee + spare ≤ 8 * (2 ^ 42 - 6070)) :
+    (rich : (b.pair b.first).1.length * fee + spare ≤ 8 * (7 * 2 ^ 49 - 2 ^ 23 - 6070)) :
     Called (Job.at_ (b.job ctx fee need) b.pair b.first) (dawn depth spare) link
       (b.state link) where
   pc := rfl
@@ -183,7 +184,7 @@ theorem dawned (l : b.scene.Fits) (parses : Spend.Parses (b.pair b.first).1)
   callback := memory_word (k := 54) (by decide)
   ready := {
     frame := seat_frame l small
-    area := ⟨deep, (by decide : 16 ≤ 48)⟩
+    area := ⟨deep, (by decide : 16 ≤ 136)⟩
     holds := holds_first l small
     small := Nat.zero_le _
     token := ⟨⟨memory_word (k := 22) (by decide), memory_word (k := 23) (by decide),
@@ -205,7 +206,7 @@ theorem dawned (l : b.scene.Fits) (parses : Spend.Parses (b.pair b.first).1)
     extra := fun _ mem => ⟨mem, rfl⟩
     enough := by
       change _ ≤ arena.strict.room b.memory
-      rw [memory_room]
+      rw [memory_room, Job.hoard_other (by change Script.SigVersion.base ≠ _; decide)]
       exact rich }
 
 end BtcLean.Impl.ISA.RV64.Model

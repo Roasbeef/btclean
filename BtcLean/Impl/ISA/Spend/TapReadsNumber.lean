@@ -26,14 +26,14 @@ def PlainChecker (c : SignatureChecker) : Prop :=
   ∀ sig key position, c.checkSchnorr sig key position ≠ .error .invalidNumber
 
 /-- The checker of an input has this property. -/
-theorem signatureChecker_plain {ctx : SpendContext} {annex : Option (List UInt8)}
-    {leaf : Option Hash256} : PlainChecker (ctx.signatureChecker annex leaf) := by
+theorem signatureChecker_plain {sc : SpendChecker} {annex : Option (List UInt8)}
+    {leaf : Option Hash256} : PlainChecker (sc.signatureChecker annex leaf) := by
   intro sig key position
   cases leaf with
-  | none => simp [SpendContext.signatureChecker]
+  | none => simp [SpendChecker.signatureChecker]
   | some leaf =>
-    simp only [SpendContext.signatureChecker]
-    generalize ctx.checkSchnorrSignature annex _ sig key = result
+    simp only [SpendChecker.signatureChecker]
+    generalize sc.checkSchnorr annex _ sig key = result
     cases result with
     | ok _ => simp [Except.mapError]
     | error e => cases e <;> simp [Except.mapError, SpendContext.schnorrScriptError]

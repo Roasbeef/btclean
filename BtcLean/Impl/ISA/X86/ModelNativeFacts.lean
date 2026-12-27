@@ -40,8 +40,9 @@ theorem native_wired : Wired (nativeWord base flags i n amount) base i 0 n false
 
 /-- The engine holds a version-zero program, and its list of two scripts is full. -/
 theorem native_program {j : Job} (l : Fits body i input [] pk) (r : Room ledge items)
-    (few : items.flatten.length ≤ 2 ^ 40) (found : witnessProgram? pk = some (0, program))
-    (perms : j.p = permissions) (place : j.pl = sceneAt 1 0x9000 pk.length) (I : w.I = granted) :
+    (many : items.length ≤ 1000) (few : items.flatten.length ≤ 2 ^ 40)
+    (found : witnessProgram? pk = some (0, program)) (perms : j.p = permissions)
+    (place : j.pl = sceneAt 1 0x9000 pk.length) (I : w.I = granted) :
     ProgramAt j w i 0x9002 program ledge (things ledge items items.length) items.length 2
       (nativeBoard body i input pk items flags amount) := by
   obtain ⟨shape, -, high⟩ := program_shape found
@@ -52,7 +53,7 @@ theorem native_program {j : Job} (l : Fits body i input [] pk) (r : Room ledge i
   change Span _ 0x9000 pk.length ∧ ∀ k (h : k < pk.length),
     nativeBoard body i input pk items flags amount (0x9000 + word k) = pk[k].toBitVec at code
   refine e.engine (sig := []) ⟨rfl, rfl, congrArg word (by omega)⟩
-    (e.witness (sig := []) l r few (by decide) (by omega) ?_) perms place I
+    (e.witness (sig := []) l r many few (by decide) (by omega) ?_) perms place I
   refine ⟨code.1.field 2 program.length (by omega), fun j lt => ?_⟩
   have := code.2 (2 + j) (by omega)
   rw [show (0x9000 : Word) + word (2 + j) = 0x9002 + word j by

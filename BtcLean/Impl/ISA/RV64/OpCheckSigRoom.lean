@@ -16,9 +16,11 @@ open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
 /-- The main stack holds `d` items and has a free slot. -/
 structure Room (p : Permissions) (main : Word) (c : Call) (d : Nat) (m : Memory) : Prop where
   /-- The header of the main stack. -/
-  header : SliceAt m (c.vm + 288) main (word d) 1003
+  header : SliceAt m (c.vm + 288) main (word d) (word c.rows)
   /-- There is a free slot. -/
-  space : d < 1003
+  space : d < c.rows
+  /-- The array is not too large. -/
+  wide : c.rows < 2 ^ 31
   /-- The engine can be written, and the write barrier lies elsewhere. -/
   engine : Span p.writable c.vm 440 ∧ DisjointRead c.vm 440 btcdRV64Barrier 4
   /-- The free slot can be written, it is aligned, and the barrier lies

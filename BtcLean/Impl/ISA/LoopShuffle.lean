@@ -50,11 +50,11 @@ theorem shuffle_rule (ctx : Context) (mem : op ∈ shuffles) : OnStack ctx op (s
 
 /-- A method ran with the engine at `vm`. It has `n` bytes of argument slots.
 It left the items `r`, or returned an error if there are none. -/
-def Shuffled (H : GoHeap) (sp vm main : Word) (n cost : Nat) (m : Memory) (err : Word)
+def Shuffled (H : GoHeap) (sp vm main : Word) (rows n cost : Nat) (m : Memory) (err : Word)
     (heap : Memory) (r : Option (List Item)) : Prop :=
-  GoSpent H sp (ranges (vm + 288) main 1003 ++ [(sp + 8, n)]) cost m heap ∧
+  GoSpent H sp (ranges (vm + 288) main rows ++ [(sp + 8, n)]) cost m heap ∧
     match r with
-    | some ys => err = 0 ∧ ScriptStack.Holds heap (vm + 288) main 1003 ys
+    | some ys => err = 0 ∧ ScriptStack.Holds heap (vm + 288) main rows ys
     | none => err ≠ 0
 
 /-- A method that leaves some of the items of the main stack meets the contract
@@ -63,7 +63,7 @@ theorem Given.moved {out : Except ScriptError (List (List UInt8))} (g : Given j 
     (st : Items (ground j v m) items m)
     (same : out.toOption = r.map (List.map Item.bytes))
     (sub : ∀ ys, r = some ys → ∀ y ∈ ys, y ∈ items) (fits : n ≤ 40) (fee : cost ≤ j.fee)
-    (run : Shuffled j.H v.a.sp j.pl.vm j.pl.main n cost m err heap r) :
+    (run : Shuffled j.H v.a.sp j.pl.vm j.pl.main j.pl.rows n cost m err heap r) :
     StackAfter j v m out err heap := by
   have top := g.area.2
   have ⟨spent, done⟩ := run
@@ -96,7 +96,7 @@ theorem Given.shuffled (g : Given j v m) (eq : v.st.stack = items.map Item.bytes
     (st : Items (ground j v m) items m)
     (same : shuffle (Opcode.ofByte op) (items.map Item.bytes) = r.map (List.map Item.bytes))
     (sub : ∀ ys, r = some ys → ∀ y ∈ ys, y ∈ items) (fits : n ≤ 40) (fee : cost ≤ j.fee)
-    (run : Shuffled j.H v.a.sp j.pl.vm j.pl.main n cost m err heap r) :
+    (run : Shuffled j.H v.a.sp j.pl.vm j.pl.main j.pl.rows n cost m err heap r) :
     StackAfter j v m (shuffleRule op v.data.bytes v.st.stack) err heap := by
   refine g.moved st ?_ sub fits fee run
   rw [eq, shuffleRule, same]

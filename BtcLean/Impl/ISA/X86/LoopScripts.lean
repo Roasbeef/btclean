@@ -29,7 +29,8 @@ variable {j : Job} {lib : Library} {S : Scripts} {link : Word} {d : Nat}
 
 /-- The needs do not depend on the current script. -/
 theorem TurnNeeds.script (N : TurnNeeds j lib d S) (i : Nat) : TurnNeeds (j.script S i) lib d S :=
-  ⟨⟨⟨N.code, N.loop, N.clear, N.error, N.deep⟩, N.version, N.base⟩, N.few, N.entry, N.parsed⟩
+  ⟨⟨⟨N.code, N.loop, N.clear, N.error, N.deep⟩, N.version, N.base, N.rows⟩, N.few, N.entry,
+    N.parsed⟩
 
 /-- The Script rule from a place in the script with the number `i` to the end of
 the list. -/
@@ -86,7 +87,7 @@ theorem scripts_run {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (j.script S 
   subst left'
   have ready : Ready ((j.script S i).under 256) w s.mem := h.step.ready
   refine (rounds (N i lt) T.loop (by omega) (by change j.H.charge 24 ≤ w.spare; omega) canonical
-    inside h).bind
+    inside h.approach).bind
     fun t out => ?_
   rcases out with ⟨e, bad, broke⟩ | ⟨w1, steps, there⟩
   · exact .done (.inl ⟨e, by rw [restResult]; exact bad ▸ rfl, broke⟩)
@@ -96,8 +97,8 @@ theorem scripts_run {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (j.script S 
   dsimp only at result
   rw [run_nil] at result
   have plain1 : readLE t.mem (j.pl.vm + 392) 8 = 0 :=
-    (went.rest_read ready (o := 384) (k := 48) 392 8 (by simp [restWords, word]) (by decide)).trans
-      plain
+    (went.rest_read ready.toPrimed (o := 384) (k := 48) 392 8 (by simp [restWords, word]) (by
+      decide)).trans plain
   rw [← sameA] at top run1 keeps hold
   rw [← sameG] at run1
   by_cases closed : w1.st.conditions = []

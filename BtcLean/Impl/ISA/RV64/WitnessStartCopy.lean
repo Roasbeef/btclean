@@ -46,7 +46,7 @@ theorem top_spent (f : GoFrame p H a g I start m)
 
 /-- The record of the main stack and its rows as inputs of getStack. -/
 private def Stock (G : Ground) (x : Word) : Prop :=
-  G.I x ∨ Hits (G.vm + 296, 8) x ∨ Hits (G.main, 24 * 1003) x
+  G.I x ∨ Hits (G.vm + 296, 8) x ∨ Hits (G.main, 24 * G.rows) x
 
 /-- The frame of getStack. -/
 private theorem stock_frame {G : Ground} (S : Stage G a m) (fits : 16 ≤ a.top) :
@@ -115,7 +115,7 @@ theorem copies_main (S : Stage (G.later J m) ⟨f, d, 432⟩ m) (deep : 40 ≤ d
     (barrier : Span (G.later J m).I btcdRV64Barrier 4 ∧ DataAccess G.p.readable btcdRV64Barrier 4 ∧
       readLE m btcdRV64Barrier 4 = 0)
     (count : readLE m (G.vm + 296) 8 = word rest.length) (rows : Rows m G.main rest)
-    (few : rest.length ≤ 1000) (rich : G.H.charge (24 * rest.length) ≤ G.H.room m)
+    (few : rest.length ≤ G.rows) (rich : G.H.charge (24 * rest.length) ≤ G.H.room m)
     (from_ : r 1 = verify + 1580) (stack : r 2 = f) (thread : r 27 = G.g)
     (self : r 10 = G.vm + 288)
     (next : ∀ u, Copied G J f d (kept link vm wit n room) rest m u → Served G.p lib post u) :
@@ -124,14 +124,16 @@ theorem copies_main (S : Stage (G.later J m) ⟨f, d, 432⟩ m) (deep : 40 ≤ d
   have link' {t : Word × Array (BitVec 8)} (l : Linked G.p (G.later J m).I m t) :
       Linked G.p (Stock (G.later J m)) m t := ⟨l.1, l.2.1.mono fun _ => .inl, l.2.2⟩
   have mainIs : readLE m (G.vm + 288) 8 = G.main := (S.frame.read S.fixed.1).trans S.header.1
-  have part : 24 * rest.length ≤ 24 * 1003 := by omega
+  have wide : 1003 ≤ G.rows ∧ G.rows < 2 ^ 31 := S.wide
+  have part : 24 * rest.length ≤ 24 * G.rows := by omega
   have table : Span G.p.readable G.main (24 * rest.length) := SavedStack.front S.rows.read part
   refine SavedStack.getStack_run (post := post) (data := G.main) (n := rest.length)
     save.alloc sf deep (by dsimp only; decide) (link' save.get) (link' save.jump) (link' save.body)
     ⟨save.desc.1, save.desc.2.1.mono fun _ => .inl, save.desc.2.2⟩
     ⟨barrier.1.mono fun _ => .inl, barrier.2⟩
     ⟨stock_record S, S.read.field 288 24 (by decide), ?_⟩ ⟨mainIs, ?_⟩ (by omega)
-    ⟨⟨table.1, fun i lt => .inr (.inr (hits_offset (by omega)))⟩, table, S.lined.2⟩ stack
+    ⟨⟨table.1, fun i lt => .inr (.inr (hits_offset
+      (show i < 24 * G.rows by omega)))⟩, table, S.lined.2⟩ stack
     thread self (by rw [from_]; decide) rich fun u got => ?_
   · have := S.lined.1
     change G.vm.toNat % 8 = 0 at this

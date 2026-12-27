@@ -38,7 +38,7 @@ def nippedAt (m : Memory) (sp vm ra : Word) (d : Nat) : Memory :=
 
 /-- Removing the top item returns its exact slice and a nil
 error and leaves the preceding items on the stack. -/
-theorem nipTop (bound : d + 1 ≤ 1000)
+theorem nipTop (bound : d + 1 ≤ 2 ^ 31)
     (mapped : Mapped btcdRV64NipNBase btcdRV64NipN m)
     (ex : TextAccess p btcdRV64NipNBase btcdRV64NipN.size)
     (safe : DisjointRead sp 136 btcdRV64NipNBase btcdRV64NipN.size)
@@ -119,7 +119,7 @@ theorem poppedAt_link (d : Nat) (clear : DisjointRead sp 160 vm 24) (m : Memory)
 
 /-- The linked PopBool call at positive depth reaches its
 nested nipN return with the last slice and a nil error. -/
-theorem popTop (bound : d + 1 ≤ 1000)
+theorem popTop (bound : d + 1 ≤ 2 ^ 31)
     (mapped : Mapped btcdRV64PopBoolBase btcdRV64PopBool m)
     (ex : TextAccess p btcdRV64PopBoolBase btcdRV64PopBool.size)
     (safe : DisjointRead sp 160 btcdRV64PopBoolBase btcdRV64PopBool.size)

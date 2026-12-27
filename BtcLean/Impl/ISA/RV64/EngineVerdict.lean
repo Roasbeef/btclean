@@ -33,8 +33,9 @@ def Judged (r : Nat → Word) (old ra : Word) (ok : Bool) (t : State) : Prop :=
 
 variable {p : Permissions} {live I K : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
-  {room i count need fee spare depth cost inner e sum big : Nat} {m : Memory} {r : Nat → Word}
-  {old ra vm pair main alt : Word} {sig pk : List UInt8} {lib : Library} {flags : Script.Flags}
+  {room i count need fee spare depth cost inner e sum big grow sign : Nat} {m : Memory}
+  {r : Nat → Word}
+  {old ra vm pair main alt x : Word} {sig pk : List UInt8} {lib : Library} {flags : Script.Flags}
   {ctx : SpendContext} {s : State} {hash : Bool} {g : Fin 4 → Word} {coins : List Coin} {tx : Tx}
   {input : TxIn} {coin : Coin}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count sig.length}
@@ -60,13 +61,16 @@ theorem given_good
 theorem needs
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
     (G : Supplies p lib H S V E ctx.tx.body depth cost inner e sum fee need)
-    (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
+    (ret : Rested hash g I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
     (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     LoopNeeds (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
-      (given sig pk at_.script at_.cap r) (taken vm pair K) s.mem fee need) lib S V E ctx i
+      (given sig pk at_.script at_.cap r) (headless vm (taken vm pair K)) s.mem fee need grow sign)
+      lib
+        S V E ctx i
         (given sig pk at_.script at_.cap r) (bif hash then 1 else 0) depth cost inner e sum :=
-  G.needs (h.inside ret arrival wide) ⟨arrival.engine.read, arrival.engine.write⟩ rfl
+  G.needs (h.inside ret arrival wide (headless_covers arrival ret.separate wide))
+    ⟨arrival.engine.read, arrival.engine.write⟩ rfl
     ⟨show 2 < 2 ^ 61 by decide, ret.lined.2.1⟩ fun k _ => h.given_good k
 
 /-- The return of Execute. -/
@@ -85,11 +89,11 @@ theorem input_call
     (some' : sig = [] → pk ≠ []) (deep : need + 256 ≤ a.depth)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ big)
     (rich : 10521 * fee + H.charge 96 + 8 * H.charge 24 + big ≤ spare)
-    (ret : Built hash (fun _ => 0) rest p live respond old vm pair main alt r m at_.script
-      (word sig.length) at_.cap s) (arrival : Arrival p H a (r 27) I vm pair main alt s.mem)
+    (ret : Rested hash (fun _ => 0) I vm pair main alt r x m at_.script (word sig.length)
+      at_.cap s) (arrival : Arrival p H a (r 27) I vm pair main alt s.mem)
     (left : 10000 * fee + spare ≤ H.room s.mem) :
     InputCall (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
-        (given sig pk at_.script at_.cap r) (taken vm pair I) s.mem fee need)
+        (given sig pk at_.script at_.cap r) (headless vm (taken vm pair I)) s.mem fee need)
       (given sig pk at_.script at_.cap r) (opening a (r 27) vm pair I spare) ra big
         (invoke s ra) where
   called := h.called ret arrival (given_first at_.script at_.cap r) deep
@@ -132,7 +136,8 @@ theorem judges
       main alt r m at_.script (word sig.length) at_.cap s) :
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨arrival, enough⟩ := h.later _ _ _ _ _ _ _ ret
-  exact ((h.needs G ret arrival).accepts
+  have ret := h.rested ret
+  exact ((h.needs (grow := 0) (sign := 0) G ret arrival).accepts
     (h.input_call some' deep copy rich ret arrival enough) ordered selected spent left right (by
       change (bif flags.p2sh && isPayToScriptHash pk then 1 else 0 : Word) =
         if flags.p2sh && isPayToScriptHash pk then 1 else 0

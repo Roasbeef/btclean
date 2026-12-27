@@ -33,7 +33,8 @@ open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script.ScriptNum (decode)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp : Word}
   {depth index fee hashFee checkFee wireFee cost more : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script : List UInt8} {start first : Memory}
   {answer : Except ScriptError Bool} {s t : State}
@@ -60,8 +61,8 @@ OP_CODESEPARATOR, and it must parse, as btcd's engine checks before it runs a
 script. The memory holds the spending transaction. -/
 theorem Paused.run (h : Paused p H I sp depth c start first (c.below + c.items.length) c.ops 0
       [(592, 8, c.back)] s.mem)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) (canonical : c.back.toNat < 2 ^ 47)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C) (canonical : c.back.toNat < 2 ^ 47)
     (run : Runs here (sp + word 592) c.thread s) (at_ : s.regs 6 = c.vm)
     (total : decode c.total.bytes = c.keys.length ∧ c.total.bytes.length ≤ 4)
     (need : decode c.need.bytes = c.sigs.length ∧ c.need.bytes.length ≤ 4)

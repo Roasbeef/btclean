@@ -98,7 +98,11 @@ theorem thenVerify_run (shape : Canonical j.p → ThenVerifyCode j.p base img fi
   | ok out =>
   have good : StackAfter _ (v.renew v.st.stack J) m (.ok out) (t.regs 0) t.mem := eq ▸ done1
   obtain ⟨nil, K, g2, up2⟩ := StackAfter.chain (j := (j.under 56).pay j.fee) (one := one)
-    (two := two) g1 good split ((Nat.add_le_add_right (shorter eq) _).trans g0.small)
+    (two := two) g1 good split ⟨le_trans (by have := shorter eq; dsimp only [Visit.renew]; omega)
+      g0.small.1, g0.small.2.imp_left fun none => List.length_eq_zero_iff.mp (by
+        have := shorter eq
+        rw [none] at this
+        exact Nat.le_zero.mp this)⟩
   refine Served.block (shape.verify text1.2.2 text1.1 read write run1 nil)
     fun w ⟨at2, w0, w3, w1⟩ => ?_
   refine (nested_call (j := j.pay two) (k := 48) (v := (v.renew v.st.stack J).renew out K)

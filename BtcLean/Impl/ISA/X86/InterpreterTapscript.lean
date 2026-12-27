@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (longPushes)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (Context SpendContext)
+open BtcLean.Script (Context CheckContext)
 open BtcLean.Secp256k1 (Point)
 
 /-- In the call `E`, wherever its reader stands, the handlers of the three
@@ -52,7 +52,7 @@ theorem tapscriptNeed_room (k cost size more : Nat) : k + (tapscriptNeed cost si
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base : Memory} {fs exec out table tx cache : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k cap cost : Nat} {rows : List StackRow} {u : State}
-  {post : State → Prop} {ctx : SpendContext} {c : Context} {encode : Point → Vector UInt8 64}
+  {post : State → Prop} {ctx : CheckContext} {c : Context} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {weight : Int}
 
 /-- EvalScript has the result of the reference interpreter on a tapscript. -/

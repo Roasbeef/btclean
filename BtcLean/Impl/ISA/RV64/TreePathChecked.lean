@@ -112,7 +112,7 @@ theorem checkedRuns {wit cap : Word} {k : Nat}
   have ft := ht.locals.frame.rebase
   have parts := leaf.code I t.mem vm vm (fun _ => id) fun x mem => ht.locals.frame.same x mem
   have tables := parts.tables (data := data) (bytes := script) bytes
-  have run := ScriptHash.parsesRun (G := ⟨p, H, g, I, t.mem, vm, vm⟩) (lib := lib)
+  have run := ScriptHash.parsesRun (G := ⟨p, H, g, I, t.mem, vm, vm, 1003⟩) (lib := lib)
     (post := fun u => u.pc = verify + 2536 ∧ u.regs 2 = sp ∧ u.regs 27 = g ∧
       (u.regs 10 = 0 ↔ Spend.Parses script) ∧
       GoSpent H sp [(sp + word 8, 16)] fee t.mem u.mem) (r := t.regs)

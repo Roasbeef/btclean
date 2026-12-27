@@ -37,7 +37,7 @@ open CheckSig (stackRange Spending Held)
 
 variable {flags : Script.Flags} {pk key signature sig : List UInt8} {m : Memory}
   {s z u : State} {p q a : Word} {items : Items} {capacity next i : Nat} {empty : Bool}
-  {H : Heap (Data permissions)} {body : TxBody} {coin : Coin}
+  {H : Heap (Data permissions)} {lib : Library} {body : TxBody} {coin : Coin}
 
 /-- A range of the caller's memory above the stacks is held by the caller. -/
 theorem foreign {n : Nat} (held : Reserved H m) (lo : 0x2a000 ≤ a.toNat)
@@ -49,7 +49,6 @@ theorem foreign {n : Nat} (held : Reserved H m) (lo : 0x2a000 ≤ a.toNat)
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
     refine ⟨⟨by omega, .inl ?_⟩, held _ (by omega)⟩
-    change (a + BitVec.ofNat 64 j).toNat < 0x90000000
     omega
   unfold StackBlock.Away
   rw [BitVec.add_zero]
@@ -81,8 +80,8 @@ theorem AtCheckSig.spending {ctx : Script.SpendContext}
     (short : sig.length ≤ 3840) (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.tx.body)
     (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (amount : coin.output.value.toBitVec.toNat < 2 ^ 63) (held : Reserved H u.mem) :
-    Spending permissions H (stackRange helperStack) u.mem (registers 8)
-      coreAMD64TransactionCheckerSlot Core.Legacy.transaction 0 ctx .base := by
+    Spending permissions H lib (stackRange helperStack) u.mem (registers 8)
+      coreAMD64TransactionCheckerSlot Core.Legacy.transaction 0 ⟨ctx, none⟩ .base := by
   let supplied : Core.CallerMemory (BitVec 64) :=
     ⟨Core.SequenceWitness.install (Core.Legacy.image ctx.tx.body ctx.index coin) empty⟩
   have keep := call.legacy lock short small
@@ -126,8 +125,9 @@ theorem AtCheckSig.spending {ctx : Script.SpendContext}
       cache := fields.cache
       entryRead := readable (by decide)
       entryOwn := held.owned (by decide)
-      entryAway := stackApart (.inr (by decide)) (by decide)
-      entry := field (j := imageIndex (coreAMD64TransactionCheckerSlot + 48)) rfl (by decide) }
+      entryAway := stackApart (.inr (by decide)) (by decide) }
+    kind := .generic rfl
+      (field (j := imageIndex (coreAMD64TransactionCheckerSlot + 48)) rfl (by decide))
     transaction := Core.Legacy.Object.loaded (Core.Legacy.kept limits keep) limits
       fun a n lo hi => foreign held (by omega) (by omega)
     valid := valid

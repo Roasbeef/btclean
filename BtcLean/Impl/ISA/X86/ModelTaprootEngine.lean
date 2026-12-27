@@ -179,7 +179,7 @@ theorem minted_engine (l : Fits ctx.tx.body i input [] pk) (r : Room ledge items
         high_zero (by decide) (by decide)]
       decide, by decide⟩
     mask := c.mask
-    nocache := rfl
+    cache := rfl
     size := rfl
     unlocking := key_parse (a := 0xc000) c.unlocking r (by decide) (by decide)
     locking := key_parse c.locking r (by change 0x9000 + _ ≤ _; omega)

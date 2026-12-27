@@ -19,8 +19,8 @@ open BtcLean.Script (SpendContext)
 
 set_option maxRecDepth 65536
 
-variable {c : Scene} {flags : Script.Flags} {ctx : SpendContext} {amount link purse object a : Word}
-  {n depth : Nat}
+variable {c : Scene} {flags : Script.Flags} {ctx : SpendContext}
+  {amount link purse object cache a : Word} {n depth : Nat}
 
 /-- Find an entry of the list of symbols. -/
 local macro "find_symbol" l:ident : tactic => `(tactic| (
@@ -51,8 +51,8 @@ theorem engine_setup (l : c.Fits) : Setup permissions live root c.start where
   protectedFlag := Low.live (by unfold Low; decide)
   separate := Low.apart (by unfold Low; decide) (by decide) (by decide)
   disabled := barrier_off l
-  frame := ⟨interval (by decide) fun x lo _ => .inr lo, interval (by decide) fun x lo _ =>
-    .inr (le_trans (by decide) lo)⟩
+  frame := ⟨interval (by decide) fun x lo _ => .inr (.inr lo),
+    interval (by decide) fun x lo _ => .inr (.inr (le_trans (by decide) lo))⟩
   read := stacked (fun _ => readable_high) (by decide) (by decide)
   write := stacked (fun _ h => h) (by decide) (by decide)
   aligned := by decide
@@ -128,7 +128,7 @@ theorem push_code (l : c.Fits) : NewEngine.PushCode permissions live c.start roo
 
 /-- The code and the data for the signature opcodes. -/
 theorem signature_image (l : c.Fits) :
-    SignatureImage permissions c.hashes silent silent given c.start where
+    SignatureImage permissions c.hashes signing silent given c.start where
   texts t mem := linked l (check_texts t mem)
   datas t mem := constant l (check_datas t mem)
   barrier := ⟨(Low.held (by unfold Low; decide)).mono fun _ h => ⟨given_readable h, h⟩,
@@ -142,16 +142,15 @@ theorem signature_image (l : c.Fits) :
     rcases List.mem_cons.mp mem with rfl | rest
     · obtain ⟨held, eq⟩ := hash_image l here
       exact ⟨⟨given_readable held, held⟩, eq⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at rest
-    subst rest
-    exact here.elim
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at rest
+    rcases rest with rfl | rfl <;> exact False.elim here
 
-/-- A range that the caller relies on lies below the arena if it misses the frame of
+/-- A range that the caller relies on lies below the stack if it misses the frame of
 NewEngine. Hence it misses all other frames. -/
 theorem live_apart {b : Word} {k : Nat} (alive : Span live a n) (away : DisjointRead root 296 a n)
-    (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ root.toNat + 296) :
+    (high : 2 ^ 55 ≤ b.toNat) (fits : b.toNat + k ≤ root.toNat + 296) :
     DisjointRead b k a n := by
-  have at_ : root.toNat = 0x5fffffffff60 := by decide
+  have at_ : root.toNat = 0xbfffffffffff60 := by decide
   intro j lt
   have here := alive.2 j lt
   have apart := away j lt
@@ -168,25 +167,25 @@ theorem stack_clear : StackClear live root := fun _ _ alive away =>
     live_apart alive away (by decide) (by decide)⟩
 
 /-- An object of the arena misses all frames. -/
-theorem object_clear (high : 0x4000000 ≤ a.toNat) (low : a.toNat + n ≤ 0x500000000000) :
+theorem object_clear (high : 0x4000000 ≤ a.toNat) (low : a.toNat + n ≤ 0xa0000000000000) :
     NewEngine.Clear root a n := by
-  have one : (child root).toNat = 0x5ffffffffe80 := by decide
-  have two : (Next.frame (child root)).toNat = 0x5ffffffffe18 := by decide
-  have three : root.toNat = 0x5fffffffff60 := by decide
+  have one : (child root).toNat = 0xbffffffffffe80 := by decide
+  have two : (Next.frame (child root)).toNat = 0xbffffffffffe18 := by decide
+  have three : root.toNat = 0xbfffffffffff60 := by decide
   refine ⟨fun j lt => ?_, fun j lt => ?_, fun j lt => ?_⟩ <;>
     · rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
 
 /-- The stack below NewEngine is deep enough for the search in a redeem script. -/
 theorem redeem_stack (l : c.Fits) :
-    RedeemStack permissions live respond c.start (passing c flags amount link purse object) root
-      where
+    RedeemStack permissions live respond c.start (handing cache c flags amount link purse object)
+      root where
   read := stacked (fun _ => readable_high) (by decide) (by decide)
   write := stacked (fun _ h => h) (by decide) (by decide)
   free _ _ alive away := live_apart alive away (by decide) (by decide)
   objects vm pair t via := by
     obtain ⟨rfl, rfl, -⟩ := pair_place (start_used l) via
-    have high : (deepest root).toNat = 0x5ffffffffda8 := by decide
+    have high : (deepest root).toNat = 0xbffffffffffda8 := by decide
     have one : (spot 0).toNat = 0x4000000 := by decide
     have two : (spot 55).toNat = 0x40001b8 := by decide
     refine ⟨fun j lt => ?_, fun j lt => ?_⟩ <;>

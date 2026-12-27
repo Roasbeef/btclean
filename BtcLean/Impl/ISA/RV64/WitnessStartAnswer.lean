@@ -20,11 +20,12 @@ abbrev Ask.Opens (A : Ask) (script : List UInt8) (stack : List (List UInt8)) : P
   Starts A.program A.witness script stack
 
 /-- The answer after a return. Either the function returned an error, and the program
-starts no script. Or it returned nil, and the script and its stack are in place. -/
+starts no script. Or it returned nil, and the script and its stack are in place. Then the stack
+is within the limit. -/
 def Answer (A : Ask) (cost : Nat) (t : State) : Prop :=
   (t.regs 10 ≠ 0 ∧ Leaving A.G A.f A.rs cost A.link t ∧ ∀ script stack, ¬A.Opens script stack) ∨
-    ∃ K script arr capacity text size rest, A.Opens script (rest.map Item.bytes) ∧
-      Started A K cost script arr capacity text size rest t
+    ∃ K script arr capacity text size rest, rest.length ≤ 1000 ∧
+      A.Opens script (rest.map Item.bytes) ∧ Started A K cost script arr capacity text size rest t
 
 variable {A : Ask} {x : Item} {rest : List Item} {script : List UInt8}
   {stack : List (List UInt8)}

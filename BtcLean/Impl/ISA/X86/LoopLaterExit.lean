@@ -111,7 +111,7 @@ theorem later_runs (K : StepNeeds j lib k) (N : EndNeeds j lib d)
   have ready : Ready (j.under 256) w s.mem := h.step.ready
   have some := rich
   unfold laterBudget at some
-  refine (runs_out K N.toTurnCode top (by omega) canonical inside h).bind fun t out => ?_
+  refine (runs_out K N.toTurnCode top (by omega) canonical inside h.approach).bind fun t out => ?_
   change Served j.p lib _ t
   rcases out with ⟨e, bad, _⟩ | ⟨w1, result, closed, there⟩
   · rw [bad] at left
@@ -122,8 +122,8 @@ theorem later_runs (K : StepNeeds j lib k) (N : EndNeeds j lib d)
   rw [← sameA] at top run1 keeps hold
   rw [← sameG] at run1
   rw [← sameS] at rich
-  exact (later_exits N C W deep (A.went ready went) U small (Except.ok.inj left) ready1 top closed
-    before (marked _ _ ready1.extra) canonical rich run1 self keeps hold).mono
+  exact (later_exits N C W deep (A.went ready.toPrimed went) U small (Except.ok.inj left)
+    ready1 top closed before (marked _ _ ready1.extra) canonical rich run1 self keeps hold).mono
       fun u L => L.back went
 
 end BtcLean.Impl.ISA.X86.Loop

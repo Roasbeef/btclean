@@ -33,8 +33,12 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {m heap : Mem
 /-- The allocator in the terms of the contract. The predicates of the RV64 proofs
 speak of the same allocator and of the restricted permissions. -/
 def native (H : Heap (UserData p)) : Heap (Data p) :=
-  { H with usable := fun m x free =>
+  { H with
+    usable := fun m x free =>
       have ⟨one, two⟩ := H.usable m x free
+      ⟨one.1, one.2, two.2⟩
+    lent := fun m a n live i lt =>
+      have ⟨one, two⟩ := H.lent m a n live i lt
       ⟨one.1, one.2, two.2⟩ }
 
 /-- The function entered in `s` has returned. Bytes in use outside the ranges

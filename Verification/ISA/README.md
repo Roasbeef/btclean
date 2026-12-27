@@ -2961,7 +2961,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 779
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 843
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 Four further Lean files hold addresses and bytes that no generator
@@ -3099,19 +3099,25 @@ BIP143 hash and the BIP341 hash for SINGLE take these facts through
 SHA-256 digest. `SegwitHash.Tools.linked` puts the linked writers into the
 BIP143 hash.
 
-The BIP341 hash collects its message in a `bytes.Buffer`. On x86-64,
-[X86/BufferLinked](../../BtcLean/Impl/ISA/X86/BufferLinked.lean) proves the same
+The BIP341 hash collects its message in a `bytes.Buffer`.
+[RV64/BufferLinked](../../BtcLean/Impl/ISA/RV64/BufferLinked.lean) and
+[X86/BufferLinked](../../BtcLean/Impl/ISA/X86/BufferLinked.lean) prove the same
 two writers, `WriteOutPoint` and `binary.Write` for this buffer. The Taproot
 theorems take these facts through `BufferRuns`. The buffer may lie in the heap or
-in the frame of the caller. On RV64 all calls with the buffer are contracts.
+in the frame of the caller.
 
 [AmountImages](../../BtcLean/Impl/ISA/AmountImages.lean) binds what
 `binary.Write` needs for an `int64`: the type descriptor, the method `PutUint64`
 of the little-endian order and, on x86-64, two entries in the jump tables of
 `encoding/binary`. `calcHashInputAmounts` writes each amount this way.
-`AmountRuns` states the fact for x86-64, and X86/BufferLinked proves it. Core
+`AmountRuns` states the fact, and the two BufferLinked modules prove it. Core
 needs no new image.
 Replay with `lake build BtcLean.Impl.ISA.AmountImages`.
+
+[SigHashesImages](../../BtcLean/Impl/ISA/SigHashesImages.lean) binds the type
+descriptor of `TxSigHashes`. `newTxSigHashes` asks the allocator for an object of
+this type if the caller of NewEngine passes no cached hashes. Core needs no new
+image. Replay with `lake build BtcLean.Impl.ISA.SigHashesImages`.
 
 [GrowImages](../../BtcLean/Impl/ISA/GrowImages.lean) binds the code that makes a
 `bytes.Buffer` larger: `grow`, `growSlice` and the function that it defers. It
@@ -3119,9 +3125,10 @@ also binds two runtime functions that they call, `memclrNoHeapPointers` and
 `gorecover`. Core needs no new image.
 Replay with `lake build BtcLean.Impl.ISA.GrowImages`.
 
-On x86-64, [X86/WriteLinked](../../BtcLean/Impl/ISA/X86/WriteLinked.lean) proves
-the methods `Write` and `WriteByte` of the buffer from entry to return, together
-with the growth of the slice. The writers above and the Taproot theorems take
+[RV64/WriteLinked](../../BtcLean/Impl/ISA/RV64/WriteLinked.lean) and
+[X86/WriteLinked](../../BtcLean/Impl/ISA/X86/WriteLinked.lean) prove the methods
+`Write` and `WriteByte` of the buffer from entry to return, together with the
+growth of the slice. The writers above and the Taproot theorems take
 this fact through `WriteRuns`. `makeslice`, `growslice`, `memmove`,
 `memclrNoHeapPointers` and `gorecover` are contracts. The contract for
 `growslice` covers an append to a nil slice, and the new array has at most
@@ -3158,28 +3165,32 @@ map type and records the addresses of `precomputedTags` and of the zero value
 of the runtime. Core needs no new image.
 Replay with `lake build BtcLean.Impl.ISA.TagImages`.
 
-On x86-64, [X86/TagHashRuns](../../BtcLean/Impl/ISA/X86/TagHashRuns.lean) proves
+[RV64/TagHashRuns](../../BtcLean/Impl/ISA/RV64/TagHashRuns.lean) and
+[X86/TagHashRuns](../../BtcLean/Impl/ISA/X86/TagHashRuns.lean) prove
 `TaggedHash` from entry to return. The Taproot theorems take this fact through
 `TagRuns`. Package initialization fills `precomputedTags`, and that code is
 outside the proof. So the caller assumes that each value in the map is the
 SHA-256 digest of its key. The lookup itself, the SHA-256 digest and the
-allocator are contracts. On RV64 the whole call is a contract.
+allocator are contracts.
 
-[X86/HashBRun](../../BtcLean/Impl/ISA/X86/HashBRun.lean) does the same for
+[RV64/HashBRun](../../BtcLean/Impl/ISA/RV64/HashBRun.lean) and
+[X86/HashBRun](../../BtcLean/Impl/ISA/X86/HashBRun.lean) do the same for
 `chainhash.HashB`, which hashes the serialized annex. The Taproot theorems take
 the fact through `HashBRuns`. The allocator and `sha256.Sum256` are contracts.
-On RV64 the whole call is a contract.
 
 [X86/ModelTaprootTools](../../BtcLean/Impl/ISA/X86/ModelTaprootTools.lean) shows
-that one example memory meets the premises about the signature check. There the
-linked code of the wire writers, of `bytes.Buffer`, of `TaggedHash` and of
-`HashB` runs. The library of the example has no reply for these functions.
+that one example memory meets the premises about the signature check. On RV64,
+[RV64/ModelLinked](../../BtcLean/Impl/ISA/RV64/ModelLinked.lean) and
+[RV64/SpendLinked](../../BtcLean/Impl/ISA/RV64/SpendLinked.lean) do so for the
+two example memories. There the linked code of the wire writers, of
+`bytes.Buffer`, of `TaggedHash` and of `HashB` runs. The library of the example
+has no reply for these functions.
 
-[X86/InterfaceEqual](../../BtcLean/Impl/ISA/X86/InterfaceEqual.lean) proves
+[RV64/InterfaceEqual](../../BtcLean/Impl/ISA/RV64/InterfaceEqual.lean) and
+[X86/InterfaceEqual](../../BtcLean/Impl/ISA/X86/InterfaceEqual.lean) prove
 `runtime.ifaceeq` for an error from `errors.New`. The commitment check uses it
 to recognize two errors of the key tweak. The function reads the type descriptor
-and compares two pointers, and it calls no other function. On RV64 the call is a
-contract.
+and compares two pointers, and it calls no other function.
 
 [CoreTaprootImages](../../BtcLean/Impl/ISA/CoreTaprootImages.lean) binds
 `SignatureHashSchnorr`, `CheckSchnorrSignature`, `VerifySchnorrSignature`,
@@ -3189,6 +3200,38 @@ these functions call. The four tagged hashers live in BSS, so the module
 records only their addresses. A proof must assume or derive the state
 that the static constructors leave there.
 Replay with `lake build BtcLean.Impl.ISA.CoreTaprootImages`.
+
+[SignatureCacheImages](../../BtcLean/Impl/ISA/SignatureCacheImages.lean) binds
+the class `CachingTransactionSignatureChecker`, which bitcoind uses to validate
+blocks, in both Core executables. It holds the two methods that verify a
+signature, the two functions that hash an entry of the cache,
+`SignatureCache::Get`, `SignatureCache::Set` and the method table with its
+relocations. It also holds `insert` and `epoch_check` of the cuckoo table. The
+calls to the lock functions of the C library go through the global offset table
+on RV64 and through PLT stubs on x86-64. RV64 also has the PLT stubs of the two
+atomic operations of libatomic. The proofs run all these functions of Core. The
+lock functions and the operations of libatomic are contracts.
+Replay with `lake build BtcLean.Impl.ISA.SignatureCacheImages`.
+
+[SigCacheCallImages](../../BtcLean/Impl/ISA/SigCacheCallImages.lean) binds what
+btcd's own signature cache calls in both btcd executables: the deferred function
+of `Add`, the lock `sync.RWMutex`, the Go map functions and the write barrier for
+an entry. The methods of the cache are in
+[SigCacheImages](../../BtcLean/Impl/ISA/SigCacheImages.lean). Core needs no new
+image. Replay with `lake build BtcLean.Impl.ISA.SigCacheCallImages`.
+
+[RV64/SigCacheMeets](../../BtcLean/Impl/ISA/RV64/SigCacheMeets.lean) proves
+`Exists` and `Add` on RV64 from entry to return, with the comparison of the bytes
+and the deferred release of the lock. So an engine may hold a cache from
+`NewSigCache`, and its verdict stays the same. Other goroutines share the lock and
+the map. `CacheTools` states the contracts for them, and `Atomic` treats the
+atomic addition to the counter of the readers like a call. The lookup may promise
+that a found entry passes its check, because `Add` gives the map only such
+entries. [RV64/ModelKeeper](../../BtcLean/Impl/ISA/RV64/ModelKeeper.lean) puts
+such a cache into the memory of the complete example, where one library meets
+these contracts together with all others. So `every_spend` in
+[RV64/ModelVerdict](../../BtcLean/Impl/ISA/RV64/ModelVerdict.lean) holds for a
+caller that passes this cache and for a caller that passes nil.
 
 [LegacyCheckImages](../../BtcLean/Impl/ISA/LegacyCheckImages.lean)
 binds `verifySigCheck` and `scriptcrypto.ECDSAVerify` in both btcd

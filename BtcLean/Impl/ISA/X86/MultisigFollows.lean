@@ -35,31 +35,37 @@ open BtcLean.Script.Interpreter (checkMultiSig encodeBool scriptCode)
 
 variable {j : Job} {v : Visit} {m : Memory} {lib : Library} {ctx : SpendContext}
   {d fee shaFee checkFee askFee wireFee index cost : Nat} {items ks sg rest : List Item}
-  {total need dummy : Item} {op : UInt8} {s t : State}
+  {total need dummy : Item} {op : UInt8} {s t : State} {C C' : Word → Prop}
+  {F : (Word → Prop) → Memory → Word → Prop}
 
 /-- The operands of a full stack and the facts of the loop are the inputs of the
-opcode. -/
+opcode, with a signature cache that `C` allows. -/
 theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript)
     (bare : ¬Bare v.op)
-    (known : CheckGiven j.p lib j.H d fee shaFee checkFee askFee ctx j.pl.vm index v.I m)
+    (known : CheckGiven j.p lib j.H d fee shaFee checkFee askFee ctx j.pl.vm index v.I m C')
+    (allowed : C (readLE m (j.pl.vm + 88) 8))
     (list : j.pl.count < 2 ^ 63 ∧ (j.pl.table + word (24 * j.pl.index)).toNat % 8 = 0)
     (stock : Stock j.p j.H (frameArea j v) v.I (kept j v m) (entryCall j v m) m
       (total :: (ks ++ need :: (sg ++ dummy :: rest))))
     (counts : ks.length ≤ 20 ∧ sg.length ≤ ks.length) (ops : v.st.opCount + ks.length ≤ 201) :
     Env j.p (kept j v m) ((entryCall j v m).full total need dummy ks sg rest) (cursor j v) index
-      j.ctx.flags j.ctx.script m := by
+      j.ctx.flags j.ctx.script m C := by
   have engine := given.holds.engine
   have each : ∀ x, Seen j.p v.I x → Seen j.p (kept j v m) x := fun x s =>
     ⟨s.1, input_kept given x s.2⟩
   have base1 := visit_base given ecdsa bare
   have size := stock.few
   rw [← Call.full_length (c := entryCall j v m)] at size
-  have small : rest.length < 1003 := by dsimp only at size; omega
-  have rows := given.holds.owned (j.pl.main, 24 * 1003) (List.mem_of_getElem? (i := 5) rfl)
+  have small : rest.length < j.pl.rows := by
+    have := ((entryCall j v m).full total need dummy ks sg rest).items_length
+    dsimp only at size this
+    omega
+  have bound : j.pl.rows < 2 ^ 31 := engine.short
+  have rows := given.holds.owned (j.pl.main, 24 * j.pl.rows) (List.mem_of_getElem? (i := 5) rfl)
   have clear {b : Word} {n : Nat} (own : Span v.I b n) :
       DisjointRead (StackPush.slot j.pl.main rest.length) 24 b n :=
     ((Apart.of_reads (r := (b, n)) (fun i lt => rows.apart _ (own.2 i lt) :
-      DisjointRead j.pl.main (24 * 1003) b n)).mono (Handler.slot_part small)).reads
+      DisjointRead j.pl.main (24 * j.pl.rows) b n)).mono (Handler.slot_part small bound)).reads
   exact {
     engine := base1.engine
     fixed := base1.fixed
@@ -68,7 +74,7 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
     tap := base1.tap
     header := base1.header
     flags := engine.flags
-    cache := known.cache
+    cache := allowed
     index := known.index.1
     scripts := engine.scripts
     place := ⟨engine.index.1, given.holds.separator.1⟩
@@ -89,7 +95,7 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl | rfl
       · exact ((Apart.of_reads (r := (j.pl.vm, 440)) given.holds.rows_engine).mono
-          (Handler.slot_part small)).reads
+          (Handler.slot_part small bound)).reads
       · exact clear (known.image.opcode (btcdAMD64OpCheckMultiSigBase, btcdAMD64OpCheckMultiSig)
           (by simp [texts])).2.1
       · exact clear (known.image.opcodes.barrier.mono fun _ s => s.2)
@@ -99,7 +105,7 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
     counts := ⟨by rw [List.length_reverse]; exact counts.1, by
       rw [List.length_reverse, List.length_reverse]; exact counts.2⟩
     ops := by rw [List.length_reverse]; exact ops
-    height := size }
+    height := ⟨size, bound⟩ }
 
 /-- A refusal is an error of the rule. -/
 theorem visit_refused (stack : s.regs 4 = v.a.sp)
@@ -119,7 +125,7 @@ theorem visit_refused (stack : s.regs 4 = v.a.sp)
   subst down
   refine run.mono fun t failed => ?_
   have ⟨back, eff⟩ := close failed.stage failed.run
-  exact ⟨back, counted_spent (changed_spent eff fun r one => ⟨r, one, .refl _⟩) le_rfl,
+  exact ⟨back, .fails (counted_spent (changed_spent eff fun r one => ⟨r, one, .refl _⟩) le_rfl)
     failed.some⟩
 
 /-- btcd's opcodeCheckMultiSig follows the Script rule for OP_CHECKMULTISIG.
@@ -127,7 +133,7 @@ The fee of the loop covers a call with any operands. A script code that
 contains the running opcode is no P2WPKH program, so `Loop.not_keyHash` gives
 the premise `other`. -/
 theorem checkMultiSig_follows
-    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index) (bare : ¬Bare op)
+    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index F) (bare : ¬Bare op)
     (other : j.ctx.sigVersion = .witnessV0 → ∀ v m, Given j v m → v.op = op →
       ¬WitnessScriptCode.KeyHash
         (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))))
@@ -152,7 +158,7 @@ theorem checkMultiSig_follows
   have area : 592 ≤ j.need := by omega
   have top : v.a.sp - word 592 + word 592 = v.a.sp := BitVec.sub_add_cancel _ _
   have run : Runs here (v.a.sp - word 592 + word 592) v.g s := top.symm ▸ entered.run
-  have stock := visit_stock given area o.stack o.few
+  have stock := visit_stock given area o.stack ((Nat.le_add_right _ _).trans o.few)
   have entry := visit_entry given area stack thread o.enter o.stack
   have base1 := visit_base given needs.ecdsa (name ▸ bare)
   have linked := needs_linked (depth := j.need - 592) large.calls large.image (by omega)
@@ -179,7 +185,8 @@ theorem checkMultiSig_follows
         short given.enough rfl one small count two less lack)
   -- All operands are there.
   rename_i total need dummy ks sg rest
-  have env := visit_env given needs.ecdsa (name ▸ bare) known needs.list stock ⟨small, less⟩ count
+  have env := visit_env given needs.ecdsa (name ▸ bare) known large.cache needs.list stock
+    ⟨small, less⟩ count
   have cost := price _ s.mem ((entryCall j v s.mem).full total need dummy ks sg rest)
     (v.st.codeSeparator.elim 0 (·.byteAfter)) (j.steady _ (kept j v s.mem) _ s.mem given.extra
       fun x mem => ⟨input_kept given x mem, rfl⟩) rfl env.counts.1 env.counts.2
@@ -216,7 +223,7 @@ theorem checkMultiSig_follows
   simp only [List.length_cons, List.length_append] at size
   cases answer with
   | error err =>
-    refine ⟨counted_spent (changed_spent eff fun r one => ?_) cost, done⟩
+    refine .fails (counted_spent (changed_spent eff fun r one => ?_) cost) done
     simp only [written, gaps, List.mem_cons, List.not_mem_nil, or_false] at one
     rcases one with rfl | rfl | rfl
     · exact ⟨_, .tail _ (.tail _ (.head _)), 24 * rest.length, rfl, by dsimp only; omega⟩

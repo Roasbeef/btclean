@@ -18,8 +18,8 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 
 /-- The ranges that a routine on the main stack may change: `n` bytes of
 argument slots, the depth and the rows. -/
-def spots (vm main slots : Word) (n : Nat) : List (Word × Nat) :=
-  [(slots, n), (vm + 296, 8), (main, 24 * 1003)]
+def spots (vm main : Word) (rows : Nat) (slots : Word) (n : Nat) : List (Word × Nat) :=
+  [(slots, n), (vm + 296, 8), (main, 24 * rows)]
 
 /-- What stays the same during an opcode function. -/
 structure Ground where
@@ -37,5 +37,7 @@ structure Ground where
   vm : Word
   /-- The rows of the main stack. -/
   main : Word
+  /-- Their number. -/
+  rows : Nat
 
 end BtcLean.Impl.ISA.Handler

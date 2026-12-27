@@ -118,7 +118,8 @@ macro (name := xgoSideTactic) "xgo_side" : tactic => `(tactic|
     | (simp only [canonical_literal, Nat.reducePow, Nat.reduceLT]; done)
     | skip)
 
-/-- Open the frame of a function and pass the check of the stack bound. -/
+/-- Open the frame of a function and pass the check of the stack bound. A function
+with a very small frame has no check. -/
 elab "xgo_start " n:num : tactic => do
   let some decl ← lastFact ``Ready | throwError "no hypothesis `Ready`"
   let ready := mkIdent decl.userName
@@ -160,7 +161,8 @@ elab "xgo_start " n:num : tactic => do
      first
        | rw [ite_eq_right (Nat.not_le.mpr (Ready.bound $ready (by omega)))]
        | rw [ite_eq_right (Nat.not_le.mpr
-           (Ready.bound_below $ready (n := $n - 136) rfl (by omega)))])))
+           (Ready.bound_below $ready (n := $n - 136) rfl (by omega)))]
+       | skip)))
   splitReady ready type
 
 /-- Settle the conditions of a call. -/
@@ -225,7 +227,8 @@ elab (name := xgoReturnTactic) "xgo_return" : tactic => do
 /-- The entries of the buffer of the write barrier. -/
 def barrierEntries : List (Nat × Name) :=
   [(0x4901e0, ``Runtime.barrier1), (0x490200, ``Runtime.barrier2),
-    (0x490240, ``Runtime.barrier4)]
+    (0x490220, ``Runtime.barrier3), (0x490240, ``Runtime.barrier4),
+    (0x490260, ``Runtime.barrier5)]
 
 /-- Prove that the listed registers have their values where the paths meet. -/
 macro (name := xgoValuesTactic) "xgo_values" : tactic => `(tactic|

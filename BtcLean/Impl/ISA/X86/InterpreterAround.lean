@@ -23,13 +23,13 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (versionCode versionCode_old)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (Context ExecState SpendContext)
+open BtcLean.Script (Context ExecState CheckContext)
 open BtcLean.Secp256k1 (Point)
 
 /-- The facts that hold during the whole call and do not mention its local
 variables. The reference context `c` describes the same call. -/
 structure EvalAround (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base start : Memory) (fs : Word) (E : EvalCall) (table tx cache : Word) (ctx : SpendContext)
+    (base start : Memory) (fs : Word) (E : EvalCall) (table tx cache : Word) (ctx : CheckContext)
     (c : Context) (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     Prop where
   /-- The library functions and the tables. -/
@@ -51,11 +51,11 @@ structure EvalAround (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : 
   /-- Before tapscript the objects behind the ECDSA check are in place, and
   the reference has the same check. -/
   ecdsa : c.sigVersion.isPreTapscript = true →
-    EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion ∧
-      c.checker = ctx.signatureChecker none none
+    EvalSpend p H lib S base E table tx cache ctx c.flags c.sigVersion ∧
+      c.checker = ctx.spendChecker.signatureChecker none none
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start m : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
+  {base start m : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : CheckContext}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {blocks : List (Word × Nat)} {s : ExecState} {L : Layout}
 
@@ -63,19 +63,20 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 theorem EvalAround.spend
     (h : EvalAround p H lib S base start fs E table tx cache ctx c encode pair)
     (old : c.sigVersion.isPreTapscript = true) :
-    EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion := (h.ecdsa old).1
+    EvalSpend p H lib S base E table tx cache ctx c.flags c.sigVersion := (h.ecdsa old).1
 
 /-- The transaction checks of the reference before tapscript. -/
 theorem EvalAround.checker
     (h : EvalAround p H lib S base start fs E table tx cache ctx c encode pair)
-    (old : c.sigVersion.isPreTapscript = true) : c.checker = ctx.signatureChecker none none :=
+    (old : c.sigVersion.isPreTapscript = true) : c.checker = ctx.spendChecker.signatureChecker none
+      none :=
   (h.ecdsa old).2
 
 /-- The facts for a call before tapscript. -/
 theorem EvalAround.of_spend (services : Services p H lib S base encode pair)
     (fixed : EvalFixed p H lib S base start fs E)
-    (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
-    (code : E.code = c.script) (checker : c.checker = ctx.signatureChecker none none) :
+    (spend : EvalSpend p H lib S base E table tx cache ctx c.flags c.sigVersion)
+    (code : E.code = c.script) (checker : c.checker = ctx.spendChecker.signatureChecker none none) :
     EvalAround p H lib S base start fs E table tx cache ctx c encode pair where
   services := services
   fixed := fixed

@@ -66,7 +66,7 @@ theorem legacy_example {coins : List Coin} {tx : Tx} {coin : Coin}
     omega
   have first : nextIndex (pair sig pk) 0 2 = 0 := ite_eq_right fun both => some' both.2
   refine execute_bare_spend (base := price) (need := 2200) (f := fees)
-    (Services.loop_services usable 0).guarded rfl rfl (fun k lt => ?_) (fun n le => ?_)
+    (Services.loop_services usable 0).guarded rfl rfl rfl (fun k lt => ?_) (fun n le => ?_)
     (fun k lt => ?_) (fun none => absurd none some') size ordered selected spent left right bare
     ⟨rfl, rfl⟩ (by decide) ?_ ?_ (board_word (k := 49) (by decide))
   · refine prices rfl rfl bounds (fun I m extra => ?_) ?_ (le_refl 2200) le_rfl

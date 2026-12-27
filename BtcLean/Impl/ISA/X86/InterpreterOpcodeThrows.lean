@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (Special Signing handle)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (Context ExecState Opcode SpendContext)
+open BtcLean.Script (Context ExecState Opcode CheckContext)
 open BtcLean.Secp256k1 (Point)
 
 /-- In the call `E` the handler of the opcode `op` fails like the reference
@@ -36,7 +36,7 @@ def OpcodeThrows (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word
     Handled p H lib post S base start fs E mine k (.error .invalidNumber) → Served p lib post u
 
 variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib : Library} {S : Word × Nat}
-  {base start : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
+  {base start : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : CheckContext}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {mine : List (Word × Nat)} {cost cost' : Nat} {op : UInt8} {long : Prop}
 

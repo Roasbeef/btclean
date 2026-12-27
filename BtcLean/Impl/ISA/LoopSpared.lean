@@ -105,9 +105,9 @@ theorem Holds.engine_spared (h : Holds p H a I ctx pl conds room st m)
 
 /-- The rows of the main stack lie outside the engine. -/
 theorem Holds.rows_engine (h : Holds p H a I ctx pl conds room st m) :
-    DisjointRead pl.main (24 * 1003) pl.vm 440 := by
-  have own := h.owned (pl.main, 24 * 1003) (List.mem_of_getElem? (i := 5) rfl)
-  refine (h.whole (P := fun x => 24 * 1003 ≤ (x - pl.main).toNat) own.apart (fun r mem => ?_)
+    DisjointRead pl.main (24 * pl.rows) pl.vm 440 := by
+  have own := h.owned (pl.main, 24 * pl.rows) (List.mem_of_getElem? (i := 5) rfl)
+  refine (h.whole (P := fun x => 24 * pl.rows ≤ (x - pl.main).toNat) own.apart (fun r mem => ?_)
     fun r mem => ⟨(h.still r mem).read.1, ?_⟩).2
   · obtain ⟨i, lt, eq⟩ := List.getElem_of_mem mem
     have lt5 : i < 5 := lt
@@ -117,12 +117,12 @@ theorem Holds.rows_engine (h : Holds p H a I ctx pl conds room st m) :
     have := h.cell_apart (i := 5) (k := i) (by simp [cells, openWords]) lt1 (by omega)
     rw [eq1] at this
     exact ⟨(h.owned r (open_cell mem)).read.1, this.reads⟩
-  exact (h.clear r mem (pl.main, 24 * 1003) (List.mem_of_getElem? (i := 5) rfl)).symm.reads
+  exact (h.clear r mem (pl.main, 24 * pl.rows) (List.mem_of_getElem? (i := 5) rfl)).symm.reads
 
 /-- The rows of the main stack belong to it too. -/
 theorem Holds.rows_spared (h : Holds p H a I ctx pl conds room st m) :
-    Span (Spared H a (counters pl.vm) m) pl.main (24 * 1003) := by
-  have own := h.owned (pl.main, 24 * 1003) (List.mem_of_getElem? (i := 5) rfl)
+    Span (Spared H a (counters pl.vm) m) pl.main (24 * pl.rows) := by
+  have own := h.owned (pl.main, 24 * pl.rows) (List.mem_of_getElem? (i := 5) rfl)
   have clear (i : Nat) (lt : i < (cells pl conds room ctx.sigVersion).length) (ne : i ≠ 5) :=
     h.cell_apart (i := i) (k := 5) lt (by simp [cells, openWords]) ne
   refine ⟨own.read.1, fun i lt => ⟨own.safe.2 i lt, own.off.2 i lt, fun r mem => ?_⟩⟩

@@ -27,7 +27,7 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig (span_part)
-open BtcLean.Script (Context ExecState SpendContext)
+open BtcLean.Script (Context ExecState CheckContext)
 open BtcLean.Script.Interpreter (checkSignature)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
@@ -38,7 +38,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs old out exec : Word} {E E' : EvalCall}
   {mine : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
   {rows : List StackRow} {row second : StackRow} {single : Option (List UInt8)}
-  {s s' : ExecState} {P : SchnorrPlaces} {ctx : SpendContext} {input : TxIn} {output : TxOut}
+  {s s' : ExecState} {P : SchnorrPlaces} {ctx : CheckContext} {input : TxIn} {output : TxOut}
   {annex : Option (List UInt8)} {leaf : Hash256} {c : Context}
   {encode : Point → Vector UInt8 64}
 
@@ -161,7 +161,8 @@ theorem tapOperands {table tx cache : Word} {pair : Nat → Nat → Vector UInt8
     (by simp) (by simp) (by simp)
     (.inl rfl) (by decide) call (path.direction.trans df) r7 (r6.trans up.symm) r8 r9 a1 a2 a3 a4
     fun v returned siteV al codeV errs oks heldV stageV => ?_)
-  exact next v returned siteV al ((tap_opcode fixed exec tap3 (.inl rfl) codeV).trans code) errs
+  exact next v returned siteV al
+    ((tap_opcode fixed exec tap3 (.inl rfl) stage.work codeV).trans code) errs
     oks heldV stageV
 
 end BtcLean.Impl.ISA.X86.Interpreter

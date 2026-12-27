@@ -36,7 +36,7 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link : Word}
   {depth fee hashFee checkFee askFee index : Nat} {I : Word → Prop} {start : Memory}
   {q : Args} {cur : Cursor} {flags : Script.Flags} {script sig key : List UInt8} {s : State}
-  {ctx : SpendContext}
+  {ctx : SpendContext} {C : Word → Prop}
 
 /-- What one call takes from the heap at most. -/
 def checkCost (H : GoHeap) (fee hashFee checkFee askFee : Nat) (q : Args) (cur : Cursor)
@@ -47,12 +47,13 @@ def checkCost (H : GoHeap) (fee hashFee checkFee askFee : Nat) (q : Args) (cur :
 /-- Every run from the end of the pops reaches the answer of the Script rule
 for one ECDSA signature check. The script code is the script after the last
 executed OP_CODESEPARATOR, and it must parse, as btcd's engine checks before it
-runs a script. The memory holds the spending transaction. -/
+runs a script. The memory holds the spending transaction. The signature cache
+of the engine is one that `C` allows, for the same `C` as in the needs. -/
 theorem checkSig_run (entry : Entry sp g q sig s)
     (h : Kept p H layout sp g depth I start s.mem (popped q link key) 0 s.mem)
-    (needs : Needs p lib H depth fee hashFee checkFee askFee I start)
+    (needs : Needs p lib H depth fee hashFee checkFee askFee I start C)
     (canonical : link.toNat < 2 ^ 47)
-    (given : Given p H ⟨sp, depth, layout.top⟩ s.mem q cur flags script sig key index)
+    (given : Given p H ⟨sp, depth, layout.top⟩ s.mem q cur flags script sig key index C)
     (tx : Spend.TxRead.body s.mem (q.vm + 8) = ctx.tx.body) (at_ : index = ctx.index)
     (room : checkCost H fee hashFee checkFee askFee q cur script sig s.mem ≤ H.room s.mem) :
     Served p lib (Answered p H sp g depth I start s.mem q link flags sig
@@ -62,8 +63,8 @@ theorem checkSig_run (entry : Entry sp g q sig s)
   obtain ⟨_, _, build⟩ := needs.build
   refine checkSig_by (w := false) (version := .base) entry h needs build.constructor canonical
     given.toFacts ⟨given.legacy.1, fun some => absurd given.legacy.2 some, nofun⟩ nofun ?_ room
-  intro t mid taken filled before k mem_ run tag fields room
-  refine checked_by before k mem_ needs run given.toFacts filled tag fields deep
+  intro t mid taken filled keyed before k mem_ run tag fields room
+  refine checked_by before k mem_ needs run given.toFacts filled keyed tag fields deep
     fun u enter _ k1 less u0 source tag lent => ?_
   have same : ∀ x, Reads p H ⟨sp, depth, layout.top⟩ s.mem x → u.mem x = s.mem x :=
     fun _ => k1.byte

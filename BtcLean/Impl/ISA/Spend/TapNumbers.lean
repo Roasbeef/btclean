@@ -10,16 +10,16 @@ import BtcLean.Impl.ISA.Spend.LeafScriptRule
 
 namespace BtcLean.Impl.ISA.Spend
 
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (SpendChecker)
 open BtcLean.Script.Taproot (stripAnnex)
 
 /-- The reference run of the tapscript that the witness reveals does not stop
 at a number that is too long. A witness that reveals no tapscript for the
 program has no such run. -/
-def TapNumbers (flags : Script.Flags) (ctx : SpendContext) (witness : List (List UInt8))
+def TapNumbers (flags : Script.Flags) (sc : SpendChecker) (witness : List (List UInt8))
     (program : List UInt8) : Prop :=
   ∀ items script control, stripAnnex witness = items ++ [script, control] →
     Tapscript program control script →
-    tapEval flags ctx witness script items.reverse ≠ .error .invalidNumber
+    tapEval flags sc witness script items.reverse ≠ .error .invalidNumber
 
 end BtcLean.Impl.ISA.Spend

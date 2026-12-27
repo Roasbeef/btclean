@@ -118,7 +118,7 @@ theorem dispatchLeave (code : Linked p I start dispatchText) {b : Word}
     simp only [h.stack, back]
     exact ⟨get, ⟨even, rfl, h.thread⟩, trivial⟩
 
-variable {e fee most i : Nat} {v : Args} {hashKind : UInt8} {outs : List TxOut}
+variable {e fee most i : Nat} {sc : Word} {v : Args} {hashKind : UInt8} {outs : List TxOut}
   {tx : Tx} {key sig : List UInt8} {annex : Option (List UInt8)} {ext : ScriptPathExtension}
 
 /-- The tools of verifyTapscript also work with more inputs. -/
@@ -172,7 +172,8 @@ theorem dispatchRun (tools : DispatchTools p lib H (D - 480) I s.mem e fee most)
     (tag : Span (fun x => p.readable x ∧ I x) (s.regs 10) 1)
     (kindAt : readLE s.mem (s.regs 10) 1 = 3)
     (leaf : RecordLeaf (fun x => p.readable x ∧ I x) s.mem (s.regs 10) annex ext)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) s.mem (s.regs 10 + 120) v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) s.mem (s.regs 10 + 120) v key sig annex sc)
+    (cache : SigCache.TapCache p lib H e most fee I s.mem sc)
     (given : Given p I s.mem v hashKind i outs most) (body_ : tx.body = TxRead.body s.mem v.tx)
     (long : ∀ a, annex = some a → (Script.Sighash.serializeScriptCode a).length ≤ most)
     (short : key.length ≤ most ∧ sig.length ≤ most) (pc : s.pc = dispatch)
@@ -203,7 +204,7 @@ theorem dispatchRun (tools : DispatchTools p lib H (D - 480) I s.mem e fee most)
       rw [show D - 24 - 456 = D - 480 by omega]
       exact tools.script.now f) (by rw [u10]; exact wide) (by rw [u10]; exact record.kept same)
     (given.kept f.same fun _ => id) (body_.trans (given.tx.body fun x mem => f.same x mem.2).symm)
-    long short hu.pc
+    long (cache.now (fun _ => id) f.same) short hu.pc
     (by
       rw [hu.stack, hu.thread]
       exact (f.enter (d := D - 24) (top := 16) (Nat.le_refl _) (by change 16 ≤ 40; decide)).rebase)

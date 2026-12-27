@@ -10,6 +10,13 @@
 
 namespace BtcLean.Impl.ISA.SpendImages
 
+/-- Linked address of runtime.mapaccess2_faststr-tramp1. -/
+def btcdRV64MapAccess2FastStrTrampolineBase : BitVec 64 := 0x24bc98
+
+/-- File-backed bytes of runtime.mapaccess2_faststr-tramp1 in increasing address order. -/
+def btcdRV64MapAccess2FastStrTrampoline : Array (BitVec 8) := #[
+    0x97, 0x3f, 0xdd, 0xff, 0x67, 0x80, 0x0f, 0x3c]
+
 /-- Linked address of runtime.mapaccess2_faststr. -/
 def btcdRV64MapAccess2FastStrBase : BitVec 64 := 0x1f058
 

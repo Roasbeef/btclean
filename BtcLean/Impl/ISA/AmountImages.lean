@@ -1,9 +1,11 @@
 /-!
-  # Linked btcd code for an int64 in encoding/binary
+  # Linked btcd code and data for the integers of encoding/binary
 
   Verification/ISA extracts these ranges from the two pinned btcd binaries.
   calcHashInputAmounts passes each amount to binary.Write as an int64. On x86-64
-  the two jump tables of encoding/binary select the case of this type.
+  the two jump tables of encoding/binary select the case of this type. On RV64
+  the two switches compare the hash of a type with constants, and two of them on
+  the way to the case of int32 are in memory.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
@@ -33,6 +35,20 @@ def btcdRV64Int64TypeBase : BitVec 64 := 0x4a1b80
 def btcdRV64Int64Type : Array (BitVec 8) := #[
     0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x00, 0x00, 0x43, 0x22, 0x29, 0x66, 0x0f, 0x08, 0x08, 0x06]
+
+/-- Linked address of BinaryLowHash. -/
+def btcdRV64BinaryLowHashBase : BitVec 64 := 0x5d0940
+
+/-- File-backed bytes of BinaryLowHash in increasing address order. -/
+def btcdRV64BinaryLowHash : Array (BitVec 8) := #[
+    0x5d, 0x72, 0xbb, 0x92, 0x00, 0x00, 0x00, 0x00]
+
+/-- Linked address of BinaryHighHash. -/
+def btcdRV64BinaryHighHashBase : BitVec 64 := 0x5d1020
+
+/-- File-backed bytes of BinaryHighHash in increasing address order. -/
+def btcdRV64BinaryHighHash : Array (BitVec 8) := #[
+    0x57, 0xf7, 0xf0, 0x92, 0x00, 0x00, 0x00, 0x00]
 
 /-- Linked address of encoding/binary.(*littleEndian).PutUint64. -/
 def btcdAMD64PutUint64Base : BitVec 64 := 0x5c3a40

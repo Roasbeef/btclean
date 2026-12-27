@@ -31,7 +31,7 @@ theorem Holds.renew (h : Holds p H a I ctx pl conds room st m) (C : List Nat)
       ∀ x, Hits q x → heap x = m x)
     (owned : ∀ r ∈ cells pl conds room ctx.sigVersion, GoOwned p H b K r.1 r.2 heap)
     (stack : (1 ∉ C ∧ 5 ∉ C ∧ new.stack = st.stack) ∨ ∃ items, new.stack = items.map Item.bytes ∧
-      Stacked p K heap (pl.vm + 296) pl.main 1003 items)
+      Stacked p K heap (pl.vm + 296) pl.main pl.rows items)
     (altStack : (2 ∉ C ∧ 6 ∉ C ∧ new.altStack = st.altStack) ∨
       ∃ items, new.altStack = items.map Item.bytes ∧
         Stacked p K heap (pl.vm + 328) pl.alt 1000 items)
@@ -109,7 +109,7 @@ theorem Holds.rebuild (h : Holds p H a I ctx pl conds room st m) (C : List Nat)
       ∀ x, Hits q x → heap x = m x)
     (owned : ∀ r ∈ cells pl conds room ctx.sigVersion, GoOwned p H b K r.1 r.2 heap)
     (stack : (1 ∉ C ∧ 5 ∉ C ∧ new.stack = st.stack) ∨ ∃ items, new.stack = items.map Item.bytes ∧
-      Stacked p K heap (pl.vm + 296) pl.main 1003 items)
+      Stacked p K heap (pl.vm + 296) pl.main pl.rows items)
     (altStack : (2 ∉ C ∧ 6 ∉ C ∧ new.altStack = st.altStack) ∨
       ∃ items, new.altStack = items.map Item.bytes ∧
         Stacked p K heap (pl.vm + 328) pl.alt 1000 items)

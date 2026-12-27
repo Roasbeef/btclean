@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.LibraryJoin
 import BtcLean.Impl.ISA.X86.CheckSigLinkedHelper
+import BtcLean.Impl.ISA.X86.OutsideConfined
 import BtcLean.Impl.ISA.X86.SlotLibrary
 
 /-!
@@ -66,12 +67,19 @@ theorem checkSigLibrary_covers
     Library.join_right (.refl fun _ => secpLibrary_replies) fun _ one two =>
       two.elim (fun heap => heap_secp heap one) fun sha => sha_secp sha one⟩
 
+/-- Each call has a reply that changes only writable bytes, if the storage
+functions have such replies. -/
+theorem checkSigLibrary_confined (heap : (heapLibrary H).Confined (OwnWrites p)) :
+    (checkSigLibrary p H encode pair).Confined (OwnWrites p) :=
+  (heap.join sha_confined fun _ _ one two => absurd two (heap_sha one)).join secp_confined
+    fun _ _ one two => absurd two (one.elim heap_secp sha_secp)
+
 /-- With the slot allocator the library covers all three contracts. The
 conditions on the outside functions can be met together. -/
 theorem slotLibrary_covers {blank : Btcd.RiscV.Memory} {arena : Word} {w : Nat}
-    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0) (low :
+    (own : ∀ i < w, Data p (arena + word i)) (even : arena.toNat % 16 = 0) (low :
       0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) :
+    (fit : arena.toNat + w ≤ 2 ^ 47) :
     ∃ lib : Library, lib.Covers (heapLibrary (slotHeap (Data p) blank arena own)) ∧
       lib.Covers (CoreSha.library p) ∧ lib.Covers (secpLibrary p encode pair) :=
   ⟨_, checkSigLibrary_covers fun _ => slotLibrary_replies own even low fit⟩

@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.Spend (multisigAnswer)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {C : Word → Prop}
   {depth d index fee shaFee checkFee askFee wireFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script : List UInt8} {start : Memory} {s : State}
 
@@ -51,10 +51,10 @@ parse, as btcd's engine checks before it runs a script. The memory holds the
 spending transaction. -/
 theorem checkMultiSig_run
     (enter : GoEnter p H depth 48 here btcdAMD64OpCheckMultiSig I start s)
-    (calls : OpCheckSig.Calls p lib H d fee shaFee checkFee askFee I start)
+    (calls : OpCheckSig.Calls p lib H d fee shaFee checkFee askFee I start C)
     (image : Image p I start) (deep : 1536 + d ≤ depth) (at_ : s.regs 6 = c.vm)
     (thread : s.regs 14 = c.thread) (back : readLE s.mem (s.regs 4) 8 = c.back)
-    (env : Env p I c cur index flags script start)
+    (env : Env p I c cur index flags script start C)
     (lent : ∀ q ∈ gaps c.vm, GoOwned p H ⟨s.regs 4, depth, 48⟩ I q.1 q.2 s.mem)
     (items : readLE s.mem (c.vm + 296) 8 = word (c.below + c.items.length))
     (count : readLE s.mem (c.vm + 376) 8 = word c.ops)

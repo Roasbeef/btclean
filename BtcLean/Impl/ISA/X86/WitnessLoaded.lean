@@ -26,9 +26,9 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput WitnessOutput cacheAt checkerAt rowsAt rowsOf
   rowsOf_bytes vectorAt)
 open BtcLean.Impl.ISA.EvalImages
-open BtcLean.Impl.ISA.Spend (KeyScript inputSpend)
+open BtcLean.Impl.ISA.Spend (KeyScript)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
-open BtcLean.Script (Token payToPubKeyHashScript)
+open BtcLean.Script (Token inputCheck payToPubKeyHashScript)
 open BtcLean.Secp256k1 (Point)
 open Verify.SequencePool (permissions)
 
@@ -52,7 +52,7 @@ theorem witnessFixed (functions : Outside permissions H lib encode pair)
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) := by
   have all := fixed (flags := flags) functions.heap held spent.short spent.small
-  have witness := witnessInput (ctx := inputSpend coins i tx) held spent.small spent.witness
+  have witness := witnessInput (ctx := inputCheck none coins i tx) held spent.small spent.witness
     spent.index
   exact {
     ses := all.ses
@@ -71,7 +71,7 @@ theorem witnessFixed (functions : Outside permissions H lib encode pair)
     witnessClear := ranges_apart (flags := flags) (sig := input.scriptSig.code.val)
       (pk := coin.output.scriptPubKey.code.val) (items := tx.inputWitness i) (a := vectorAt)
       (.inr (by decide)) (by decide)
-    witnessEmpty := (preparedCall (ctx := inputSpend coins i tx) spent.small spent.witness
+    witnessEmpty := (preparedCall (ctx := inputCheck none coins i tx) spent.small spent.witness
       spent.index).empty spent.witness
     static := all.static
     staticRead := all.staticRead
@@ -103,11 +103,11 @@ theorem witnessEntry (spent : LoadedInput coins i tx input coin)
 /-- The checker and the flags. -/
 theorem witnessMain (spent : LoadedInput coins i tx input coin)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem) :
-    VerifySpend permissions H stack (witnessCaller flags f i tx input coin).mem
+    VerifySpend permissions H lib stack (witnessCaller flags f i tx input coin).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) coreAMD64TransactionCheckerSlot Core.Legacy.transaction
-      cacheAt (inputSpend coins i tx) flags where
-  spend := spending (ctx := inputSpend coins i tx) spent.small spent.limits
+      cacheAt (inputCheck none coins i tx) flags where
+  spend := spending (ctx := inputCheck none coins i tx) spent.small spent.limits
     spent.valid spent.amount spent.paid spent.witness held
   entry := field (j := Verify.SequencePool.imageIndex coreAMD64TransactionCheckerSlot)
     spent.small rfl (by decide)
@@ -120,13 +120,13 @@ theorem witnessMain (spent : LoadedInput coins i tx input coin)
 /-- The witness and the data of its signature hash. -/
 theorem witnessSpend {zero : Prop} (spent : LoadedInput coins i tx input coin)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem) :
-    Witness.WitnessSpend permissions H stack (witnessCaller flags f i tx input coin).mem
+    Witness.WitnessSpend permissions H lib stack (witnessCaller flags f i tx input coin).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) coreAMD64TransactionCheckerSlot Core.Legacy.transaction
-      cacheAt rowsAt (rowsOf (tx.inputWitness i)) (inputSpend coins i tx) zero where
-  spend _ _ := spending (ctx := inputSpend coins i tx) spent.small spent.limits
+      cacheAt rowsAt (rowsOf (tx.inputWitness i)) (inputCheck none coins i tx) zero where
+  spend _ _ := spending (ctx := inputCheck none coins i tx) spent.small spent.limits
     spent.valid spent.amount spent.paid spent.witness held
-  input := witnessInput (ctx := inputSpend coins i tx) held spent.small spent.witness
+  input := witnessInput (ctx := inputCheck none coins i tx) held spent.small spent.witness
     spent.index
   items := rowsOf_bytes
 
@@ -147,8 +147,8 @@ theorem served_witnessKeyHash (functions : Outside permissions H lib encode pair
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry spent.toLoadedInput held room) spent.simple
     (few.trans (by decide)) spent.lock size
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
-      done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top,
+      done.value.trans (by split_ifs <;> rfl), done.status⟩)
 
 /-- P2WSH around P2PK. -/
 theorem served_witnessPubKey (functions : Outside permissions H lib encode pair)
@@ -168,8 +168,8 @@ theorem served_witnessPubKey (functions : Outside permissions H lib encode pair)
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry spent.toLoadedInput held room) spent.simple
     (few.trans (by decide)) spent.lock size supplied lock
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
-      done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top,
+      done.value.trans (by split_ifs <;> rfl), done.status⟩)
 
 /-- P2WSH around P2PKH. -/
 theorem served_witnessScriptKeyHash (functions : Outside permissions H lib encode pair)
@@ -190,8 +190,8 @@ theorem served_witnessScriptKeyHash (functions : Outside permissions H lib encod
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry spent.toLoadedInput held room) spent.simple
     (few.trans (by decide)) spent.lock size width supplied
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
-      done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top,
+      done.value.trans (by split_ifs <;> rfl), done.status⟩)
 
 /-- For every P2WPKH spend there are outside functions that meet their
 contracts, and with them the call returns the judgment. -/

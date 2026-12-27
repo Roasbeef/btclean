@@ -68,7 +68,7 @@ theorem callRdx_forms :
     decodeExact [0xff, 0xd1] = some .callRcx ∧
     decodeExact [0x41, 0xff, 0xd3] = some (.callReg 11) ∧
     decodeExact [0xff, 0x10] = some .callTable ∧
-    decodeExact [0xff, 0xd3] = none ∧ decodeExact [0xff, 0xd0] = none ∧
+    decodeExact [0xff, 0xd3] = none ∧ decodeExact [0xff, 0xd0] = some (.callReg 0) ∧
     decodeExact [0xff] = none ∧ decodeExact [0xff, 0xd2, 0] = none ∧
     decodeExact [0x66, 0xff, 0xd2] = none ∧ decodeExact [0x64, 0xff, 0xd2] = none ∧
     decodeExact [0x48, 0xff, 0xd2] = none ∧

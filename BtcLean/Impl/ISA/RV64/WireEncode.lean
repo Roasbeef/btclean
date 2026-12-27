@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteWireDeferReturn
 import BtcLean.Impl.ISA.RV64.WireBody
 import BtcLean.Impl.ISA.RV64.WireBorrow
 import BtcLean.Impl.ISA.RV64.WireDefer
+import BtcLean.Impl.ISA.RV64.WireRestore
 import BtcLean.Impl.ISA.RV64.WireSent
 
 /-!
@@ -72,8 +73,8 @@ private theorem result_fields (x y : Word) :
 /-- From the serialization on, a run writes the transaction, gives the buffer
 back and returns. The state `o` is the one at the entry. -/
 private theorem finish_run {o : State} (line : Line p H S 40 msg o.mem)
-    (even : o.regs 1 &&& ~~~1 = o.regs 1) (calls : ShaWrites p lib H e fee)
-    (pool : Pool p lib H e) (deep : e + 456 ≤ S.depth)
+    (even : o.regs 1 &&& ~~~1 = o.regs 1) (serves : S.Serves p lib H e)
+    (plain : S.kind = .digest) (pool : Pool p lib H e) (deep : e + 456 ≤ S.depth)
     (code : ∀ t ∈ encodeTexts, Linked p S.I S.start t)
     (cell : Span p.readable btcdRV64BinarySerializer 8 ∧ Span S.I btcdRV64BinarySerializer 8)
     (whole : Tx p S tx) (short : msg.length < 2 ^ 59)
@@ -84,14 +85,14 @@ private theorem finish_run {o : State} (line : Line p H S 40 msg o.mem)
     Served p lib (Sent p H S 32 (H.charge 8) (msg ++ Codec.encode (TxRead.body S.start tx)) o)
       s := by
   have own := code (btcdRV64TxEncodeBase, btcdRV64TxEncode) (by simp [encodeTexts, borrowTexts])
-  let T : Spot := { S.push 160 with b := b }
+  let T : Spot := (S.push 160).take b
   have low := line.push (k := 160) (n := 200) (by omega) rfl (by decide)
   obtain ⟨write, read, align⟩ := bench.area
   have pen : Pen p H T 200 msg s.mem := {
     toLine := ⟨bench.frame, bench.table, bench.sink⟩
     buf := .fresh low.frame grant.2.1 grant.2.2.1 grant.2.2.2.1 grant.2.2.2.2
     lined := grant.1 rfl
-    gap := low.sink.miss grant.2.2.2.1 }
+    gap := fun r mem => (low.sink.owned r (Spot.still plain _ _ ▸ mem)).miss grant.2.2.2.1 }
   have slot : DataAccess p.readable btcdRV64BinarySerializer 8 := ⟨by decide, cell.1⟩
   have arm := serializerArm (r := s.regs) (sp := T.sp) (own.now bench.frame) own.1
     (codeAway (by simpa using write.field 0 160 (by decide)) own.1.2)
@@ -120,8 +121,9 @@ private theorem finish_run {o : State} (line : Line p H S 40 msg o.mem)
   have inner : Tx p T tx := ⟨whole.spans, whole.lined, whole.full, whole.short⟩
   have deep' : e + 296 ≤ T.depth := by change _ ≤ S.depth - 160; omega
   refine (body_run (S := T) (by rw [um]; exact desk.pen.less (by decide)) upc
-    (by rw [u1]; decide) u2 (by rw [u27, t27, thread]; rfl) calls deep'
-    (fun q mem => code q (List.mem_append_right _ mem)) inner (u10.trans a168) (u11.trans a176)
+    (by rw [u1]; decide) u2 (by rw [u27, t27, thread]; rfl) serves plain deep'
+    (fun q mem => code q (List.mem_append_right _ (List.mem_of_mem_tail mem))) inner
+    (u10.trans a168) (u11.trans a176)
     (u12.trans a184) (u13.trans a192) (u14.trans a196) (u15.trans t5) (u16.trans t16)
     (u17.trans t6) short).bind fun v wrote => ?_
   have keep {off : Nat} (high : 64 ≤ off) (fits : off + 8 ≤ 200) :=
@@ -159,42 +161,25 @@ private theorem finish_run {o : State} (line : Line p H S 40 msg o.mem)
     desk.toLine wpc (by rw [w1]; decide) w2 (by rw [w27, v27]) pool (by omega)
     (deferred _ (.head _)) deferred cell.2 w26 ⟨by decide, by decide, by decide⟩ closure mine
     desk.lined).bind fun x ⟨xpc, x2, x27, gift⟩ => ?_
-  have none : ∀ x, S.I x → Outside [] x := fun _ _ r no => absurd no List.not_mem_nil
-  have frame := desk.frame.given gift mine mine.apart none
-  have kept {off : Nat} (fits : off + 8 ≤ 200) :
-      readLE x.mem (T.sp + word off) 8 = readLE w.mem (T.sp + word off) 8 :=
-    gift.read (desk.frame.slot fits) (mine.frame desk.frame fits).flip fun r no =>
-      absurd no List.not_mem_nil
-  have link := kept (off := 0) (by decide)
-  rw [show T.sp + word 0 = T.sp from BitVec.add_zero _] at link
-  have back := wireDeferReturn (r := x.regs) (o.regs 1) (own.now frame) own.1
-    (by simpa using read.field 0 160 (by decide)) align x2 (link.trans desk.link) even
+  have last := bench.restore grant desk.toBench gift
+  have back := wireDeferReturn (r := x.regs) (o.regs 1) (own.now last.frame) own.1
+    (by simpa using read.field 0 160 (by decide)) align x2 last.link even
   refine Served.block (from_pc (xpc.trans w1) back) fun y
     ⟨ypc, y2, y27, y10, _, ym⟩ => .done ?_
-  have own : GoEffect p writerAssert H T.sp ((T.b, 8) :: (S.d, 120) :: ([] ++ zone T.sp 160 32))
-      0 s.mem w.mem := (desk.effect.weaken (by omega)).mono fun r mem => ⟨r, by
-    simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false, false_or] at mem ⊢
-    tauto, .refl r⟩
-  have all := (bench.effect.absorb grant.2.2.2.1 own).release grant.2.2.2.1
-    (gift.mono fun r no => absurd no List.not_mem_nil)
-  refine ⟨⟨ypc, ?_, ?_⟩, ?_, ?_, ?_⟩
+  refine (Bench.finish line (by rw [ym]; exact last) (by omega) ⟨ypc, ?_, ?_⟩ ?_).weaken (by omega)
   · rw [y2]
     exact (S.pop 160).symm
   · rw [y27, x27]
     rfl
-  · rw [y10]
-    exact (kept (off := 72) (by decide)).trans (r72.trans ok)
-  · rw [ym]
-    exact GoSink.stream_same desk.sink.stream fun i hi =>
-      gift.kept _ (desk.sink.safe.2 i hi) (desk.gap i hi) fun r no => absurd no List.not_mem_nil
-  rw [ym]
-  exact lift_zone (os := []) line.frame all (by omega)
+  rw [y10]
+  exact (desk.stay gift (off := 72) (by decide)).trans (r72.trans ok)
 
 /-- Every run of BtcEncode from its entry appends the stripped serialization of
 the transaction to the digest and returns nil. -/
 theorem encode_run (line : Line p H S 40 msg s.mem) (pc : s.pc = btcdRV64TxEncodeBase)
     (even : s.regs 1 &&& ~~~1 = s.regs 1) (stack : s.regs 2 = S.sp) (thread : s.regs 27 = S.g)
-    (calls : ShaWrites p lib H e fee) (pool : Pool p lib H e) (deep : e + 456 ≤ S.depth)
+    (serves : S.Serves p lib H e) (plain : S.kind = .digest) (pool : Pool p lib H e)
+    (deep : e + 456 ≤ S.depth)
     (code : ∀ t ∈ encodeTexts, Linked p S.I S.start t)
     (byte : Constant p S.I S.start (btcdRV64ByteTypeBase, btcdRV64ByteType))
     (cell : Span p.readable btcdRV64BinarySerializer 8 ∧ Span S.I btcdRV64BinarySerializer 8)
@@ -207,7 +192,7 @@ theorem encode_run (line : Line p H S 40 msg s.mem) (pc : s.pc = btcdRV64TxEncod
       simp only [encodeTexts, List.mem_append]
       exact .inl (.inl mem))) byte cell body table digest protocol mode room
     fun _ _ tpc t2 t27 t5 t6 t16 grant args bench =>
-      finish_run line even calls pool deep code cell whole short tpc t2 t27 t5 t6 t16 grant args
-        bench
+      finish_run line even serves plain pool deep code cell whole short tpc t2 t27 t5 t6 t16 grant
+        args bench
 
 end BtcLean.Impl.ISA.RV64.Wire

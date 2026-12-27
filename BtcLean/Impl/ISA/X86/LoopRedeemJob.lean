@@ -36,30 +36,35 @@ theorem PayToHash.Image.steady {p : Permissions} {I J : Word → Prop} {m heap :
 namespace Loop
 
 /-- The fixed facts about the memory of one P2SH spend with the input script and
-the output script in `S`. -/
+the output script in `S`. The engine holds the signature cache `sc`, which `C`
+allows. -/
 structure RedeemInputs (p : Permissions) (ctx : SpendContext) (pl : Place) (S : Scripts)
-    (I : Word → Prop) (m : Memory) : Prop where
+    (I : Word → Prop) (m : Memory) (sc : Word := 0)
+    (C : (Word → Prop) → Memory → Word → Prop := fun _ _ sc => sc = 0) : Prop where
   /-- The program, the transaction and the scripts. -/
-  inputs : SpendInputs p ctx pl S I m 1
+  inputs : SpendInputs p ctx pl S I m 1 sc C
   /-- The code and the constants for the P2SH case of Step. -/
   image : PayToHash.Image p I m
 
 /-- The facts depend only on the inputs, and more inputs do no harm. -/
 theorem RedeemInputs.steady {p : Permissions} {ctx : SpendContext} {pl : Place} {S : Scripts}
-    {I J : Word → Prop} {m heap : Memory} (h : RedeemInputs p ctx pl S I m)
-    (same : ∀ x, I x → J x ∧ heap x = m x) : RedeemInputs p ctx pl S J heap where
+    {I J : Word → Prop} {m heap : Memory} {sc : Word} {C : (Word → Prop) → Memory → Word → Prop}
+    (h : RedeemInputs p ctx pl S I m sc C)
+    (same : ∀ x, I x → J x ∧ heap x = m x) : RedeemInputs p ctx pl S J heap sc C where
   inputs := h.inputs.steady same
   image := h.image.steady same
 
 /-- The run of a P2SH spend `ctx` with the script flags `flags`. One opcode may
-take `fee` bytes from the heap, and it needs `need` bytes of the stack. -/
+take `fee` bytes from the heap, and it needs `need` bytes of the stack. The engine
+holds the signature cache `sc`, which `C` allows. -/
 def redeemJob (p : Permissions) (H : GoHeap) (flags : Script.Flags) (ctx : SpendContext)
-    (pl : Place) (S : Scripts) (fee need : Nat) : Job where
+    (pl : Place) (S : Scripts) (fee need : Nat) (sc : Word := 0)
+    (C : (Word → Prop) → Memory → Word → Prop := fun _ _ sc => sc = 0) : Job where
   p := p
   H := H
   ctx := ⟨flags, .base, ctx.signatureChecker none none, []⟩
   pl := pl
-  extra := RedeemInputs p ctx pl S
+  extra I m := RedeemInputs p ctx pl S I m sc C
   steady _ _ _ _ h same := h.steady same
   fee := fee
   need := need

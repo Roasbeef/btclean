@@ -19,5 +19,7 @@ structure EndNeeds (j : Job) (lib : Library) (d : Nat) : Prop extends TurnCode j
   version : ∀ I m, j.extra I m → readLE m (j.pl.vm + 80) 2 = 0
   /-- The script runs under the legacy rules. -/
   base : j.ctx.sigVersion = .base ∧ j.pl.tap = 0
+  /-- The main stack still has its first array. -/
+  rows : j.pl.rows = 1003
 
 end BtcLean.Impl.ISA.X86.Loop

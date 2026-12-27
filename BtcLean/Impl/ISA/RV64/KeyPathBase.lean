@@ -8,7 +8,8 @@ import BtcLean.Impl.ISA.Spend.TaprootKeyRule
   A caller runs NewEngine and then Execute. This record lists what the proof
   assumes about the arguments, the linked code, the Go runtime, the hash
   functions and the BIP340 package. The caller passes the cached hashes of the
-  transaction and no signature cache. It may pass a fetcher for spent outputs.
+  transaction. It may pass a signature cache that the check allows and a fetcher
+  for spent outputs.
 
   Checked claims:
   * The module contains no theorem.

@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.WitnessItems
+import BtcLean.Script.Spend.CheckContext
 
 /-!
   # What the verdict of a P2WSH program tells about its script
@@ -17,14 +18,14 @@ namespace BtcLean.Impl.ISA.Spend
 
 open BtcLean.Script
 
-variable {flags : Script.Flags} {ctx : SpendContext} {program code : List UInt8}
+variable {flags : Script.Flags} {sc : SpendChecker} {program code : List UInt8}
   {witness init : List (List UInt8)} {wrapped : Bool}
 
 /-- The verdict in terms of the last item, the script. -/
 theorem program_split (size : program.length = 32) (items : witness = init ++ [code]) :
-    verifyWitnessProgram flags ctx witness 0 program wrapped =
+    verifyWitnessProgramBy flags sc witness 0 program wrapped =
       if Sha256.sha256 code = program then itemsRule init.reverse
-        (Script.eval flags .witnessV0 (ctx.signatureChecker none none) 0 code init.reverse)
+        (Script.eval flags .witnessV0 (sc.signatureChecker none none) 0 code init.reverse)
       else .error .witnessProgramMismatch := by
   rw [scriptRule_eq size, items, List.reverse_append, List.reverse_singleton, List.singleton_append,
     scriptRule, witnessResult]
@@ -33,9 +34,9 @@ theorem program_split (size : program.length = 32) (items : witness = init ++ [c
 long, if the verdict is not this error. -/
 theorem program_numbers (size : program.length = 32) (items : witness = init ++ [code])
     (same : Sha256.sha256 code = program) (fit : ItemsFit init)
-    (numbers : verifyWitnessProgram flags ctx witness 0 program wrapped ≠
+    (numbers : verifyWitnessProgramBy flags sc witness 0 program wrapped ≠
       .error (.script .invalidNumber)) :
-    Script.eval flags .witnessV0 (ctx.signatureChecker none none) 0 code init.reverse ≠
+    Script.eval flags .witnessV0 (sc.signatureChecker none none) 0 code init.reverse ≠
       .error .invalidNumber := by
   intro bad
   refine numbers ?_

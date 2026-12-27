@@ -147,8 +147,8 @@ theorem lastPop (w : World p H I m old g vm pair main depth) (tools : Tools p I 
   rw [thread2] at req
   have slotGap : DisjointRead vm 440 (StackPush.slot main d) 24 := by
     simpa [StackPush.slot, word] using apart.field (24 * d) 24 fd
-  obtain ⟨before, u, path, -, step, reply⟩ := req.stackTop (bytes := item) h.bound
-    (image tools.pop) tools.pop.1
+  obtain ⟨before, u, path, -, step, reply⟩ := req.stackTop (bytes := item)
+    (h.bound.trans (by decide)) (image tools.pop) tools.pop.1
     (away tools.pop.2.1) (image tools.nip) tools.nip.1 (away tools.nip.2.1) frameWrite frameRead
     f.aligned guard (away f.guard.2.2) room1 w.engine.read align w.engine.write
     (by simpa [StackPush.slot, word] using w.items.read.field (24 * d) 24 fd)

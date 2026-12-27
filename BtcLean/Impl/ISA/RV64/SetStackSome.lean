@@ -31,7 +31,7 @@ structure Restocked (G : Ground) (a : StackArea) (q link : Word) (n : Nat) (t : 
   /-- The goroutine. -/
   thread : t.regs 27 = G.g
   /-- The changes. -/
-  spent : GoSpent G.H a.sp (spots G.vm G.main (a.sp + word 8) 24) (G.H.charge 24) G.start
+  spent : GoSpent G.H a.sp (spots G.vm G.main G.rows (a.sp + word 8) 24) (G.H.charge 24) G.start
     t.mem
   /-- The new depth. -/
   count : readLE t.mem (G.vm + 296) 8 = word n
@@ -50,6 +50,7 @@ theorem setStack_some (h : Stage G a G.start) (code : RefillCode G.p lib G.H G.I
       Span G.p.readable q (24 * n) ∧ q.toNat % 8 = 0) :
     CheckedArrives G.p ⟨btcdRV64SetStackBase, r, G.start⟩ (Restocked G a q link n) := by
   have f := h.frame
+  have wide := h.wide
   have down : a.sp - word 304 + 304 = a.sp := BitVec.sub_add_cancel _ _
   have low := f.held.deep
   have base : (a.sp - word 304).toNat = a.sp.toNat - 304 := StackArea.below_nat (by omega)
@@ -67,7 +68,7 @@ theorem setStack_some (h : Stage G a G.start) (code : RefillCode G.p lib G.H G.I
     rw [at_]
     exact fun i lt => h.depth.apart _ (span.2 i lt)
   have rows {b : Word} {k : Nat} (span : Span G.I b k) : DisjointRead G.main (24 * n) b k := by
-    have h : DisjointRead G.main (24 * 1003) b k := fun i lt => h.rows.apart _ (span.2 i lt)
+    have h : DisjointRead G.main (24 * G.rows) b k := fun i lt => h.rows.apart _ (span.2 i lt)
     simpa using h.storeField 0 (24 * n) (by omega)
   have recordEven : (G.vm + 288).toNat % 8 = 0 := by
     have := h.lined.1
@@ -85,7 +86,7 @@ theorem setStack_some (h : Stage G a G.start) (code : RefillCode G.p lib G.H G.I
     rw [BitVec.toNat_add]
     change (G.vm.toNat + 296) % 2 ^ 64 % 8 = 0
     omega
-  have headers : 24 * k ≤ 24 * 1003 := by omega
+  have headers : 24 * k ≤ 24 * G.rows := by omega
   have site : Site G.p (a.sp - word 304) (G.vm + 288) G.main (r 27) k := by
     rw [thread]
     exact ⟨code.drop.1, ⟨below208 (off code.drop.2.1), length code.drop.2.1⟩, code.nip.1,
@@ -93,12 +94,12 @@ theorem setStack_some (h : Stage G a G.start) (code : RefillCode G.p lib G.H G.I
       front read (by decide), lined, ⟨⟨f.guard.1, f.guard.2.1⟩, below208 (off f.guard.2.2),
         length f.guard.2.2⟩, ⟨record, recordEven, lengthWrite⟩, below208 recordOff,
       ⟨front h.rows.read headers, h.lined.2⟩, below208 (front h.rows.off headers)⟩
-  have cap : readLE G.start (G.vm + 288 + 16) 8 = word 1003 := by
+  have cap : readLE G.start (G.vm + 288 + 16) 8 = word G.rows := by
     rw [show G.vm + 288 + 16 = G.vm + 304 from BitVec.add_assoc _ _ _]
     exact h.header.2.1
   obtain ⟨t, path, pc, sp, g, new, rest, placed, outer⟩ :=
     setStack_run (w := a.sp - word 304) (k := k) (n := n) (q := G.main) (data := q)
-    (cap := word 1003) code.set.2.2 code.set.1 site code.drop.2.2 code.nip.2.2
+    (cap := word G.rows) code.set.2.2 code.set.1 site code.drop.2.2 code.nip.2.2
     (below (off code.set.2.1)) (below (off code.drop.2.1)) (below (off code.nip.2.1))
     (stack.trans down.symm) arg src size write read (by rw [thread]; exact below (off f.guard.2.2))
     (by
@@ -106,7 +107,8 @@ theorem setStack_some (h : Stage G a G.start) (code : RefillCode G.p lib G.H G.I
       have := f.bound
       have := a.sp.isLt
       change _ < (a.sp.toNat - 304 + 128) % 2 ^ 64
-      omega) (by rw [ret]; exact even) some_ old (by omega) (few.trans (by decide))
+      omega) (by rw [ret]; exact even) some_ old (by omega)
+    (by rw [word, BitVec.toNat_ofNat]; omega)
     ⟨h.header.1, by rw [at_]; exact count, cap⟩ (below recordOff) code.barrier.1
     code.barrier.2.2 source.2.1 source.2.2 (front h.rows.write (by omega))
     ⟨rows code.set.2.1, length code.set.2.1⟩

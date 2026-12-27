@@ -22,8 +22,8 @@ the first one here. -/
 structure WitnessInput (p : Permissions) (vm : Word) (i : Nat) (prog : Word)
     (program : List UInt8) (wit : Word) (items : List Item) (room : Nat) (I : Word → Prop)
     (m : Memory) : Prop extends WitnessHeld p vm i prog program wit items room I m where
-  /-- They fit the main stack. -/
-  few : items.length ≤ 1000
+  /-- They fit the main stack, if the last one is a script. -/
+  few : items.length ≤ 1001
 
 variable {p : Permissions} {vm prog wit : Word} {i room : Nat} {program : List UInt8}
   {items : List Item} {I J : Word → Prop} {m heap : Memory}

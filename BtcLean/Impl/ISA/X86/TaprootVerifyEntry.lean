@@ -40,7 +40,7 @@ abbrev kept (link c : Word) : Fields := [(256, 8, c), (248, 8, link)]
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g c link o ptr len cap w w' : Word}
   {D depth cost top k : Nat} {I : Word → Prop} {start first m : Memory} {s : State} {v : Args}
   {l : Fields} {key sig : List UInt8} {annex : Option (List UInt8)} {area : List (Nat × Nat)}
-  {code : Array (BitVec 8)} {base : Word} {post : State → Prop}
+  {code : Array (BitVec 8)} {base : Word} {post : State → Prop} {sc : Word}
 
 /-- The state of the method with one control state. -/
 abbrev InMethod := ReadyIn 264 methodArea
@@ -50,7 +50,7 @@ theorem methodEnter (user : Canonical p)
     (code : Linked p I start (method, btcdAMD64TaprootSigVerifierVerify))
     (h : GoLocals writerAssert p H ⟨S, D, 8⟩ g I start start [(0, 8)] [] 0 s.mem)
     (deep : 264 ≤ D) (call : Calls method link S g s) (arg : s.regs 0 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InMethod p H (S - word 256) g (D - 256) I start start
         (Runs (if readLE start (c + 112) 8 = 0 then method + 43 else method + 54)
@@ -107,7 +107,7 @@ private theorem half_type (v : Args) :
 /-- The method can load the arguments of the signature hash. -/
 private theorem loads {m : Memory} {a : StackArea} (user : Canonical p)
     (f : GoFrame p H a g I start m)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     (UserSpan p.readable (c + 88) 8 ∧ UserSpan p.readable (c + 72) 4 ∧
       UserSpan p.readable (c + 96) 8 ∧ UserSpan p.readable (c + 104) 8 ∧
       UserSpan p.readable (c + 136) 8 ∧ UserSpan p.readable (c + 144) 8 ∧
@@ -133,7 +133,7 @@ theorem methodPlain (user : Canonical p)
     (h : InMethod p H sp g depth I start start (Runs (method + 43) sp g) (kept link c) cost s)
     (code : Linked p I start (method, btcdAMD64TaprootSigVerifierVerify)) (arg : s.regs 0 = c)
     (deep : 8 ≤ depth)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InMethod p H sp g depth I start start (Calls here (method + 261) sp g)
         (passing 0 0 link c) cost u ∧ Passes v u.regs := by
@@ -172,7 +172,7 @@ theorem methodAsk (user : Canonical p)
     (h : InMethod p H sp g depth I start start (Runs (method + 54) sp g) (kept link c) cost s)
     (code : Linked p I start (method, btcdAMD64TaprootSigVerifierVerify)) (arg : s.regs 0 = c)
     (deep : 8 ≤ depth) (at_ : s.regs 2 = readLE start (c + 112) 8)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InMethod p H sp g depth I start start (Calls btcdAMD64NewObjectBase (method + 92) sp g)
         (asking link c (readLE start (c + 112) 8) (readLE start (c + 120) 8)
@@ -213,7 +213,7 @@ theorem methodFill (user : Canonical p)
     (code : Linked p I start (method, btcdAMD64TaprootSigVerifierVerify)) (arg : s.regs 0 = o)
     (own : GoLocals.Fresh p H ⟨sp, depth, 264⟩ I start s.mem [(o, 32)]) (deep : 8 ≤ depth)
     (quiet : Quiet p I start)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InMethod p H sp g depth I start start (Calls here (method + 261) sp g)
         ((8, 8, 1) :: (0, 8, sp + 104) :: (104, 8, o) :: kept link c) cost u ∧

@@ -113,9 +113,10 @@ theorem Runtime.guarded (h : Runtime p lib H f) :
       fun _ r => ⟨r.1, r.2.guarded⟩
   grows n I start s e h1 h2 h3 h4 h5 h6 h7 source room :=
     weaken (h.grows n I start s (unguard e) h1 h2 h3 h4 h5 h6 h7 (guarded_source ▸ source)
-      fun k le => (room k le).trans guarded_le) fun _ ⟨r1, r2, cap, r3, r4, r5⟩ =>
-        ⟨r1, r2, cap, r3, ⟨r4.size, r4.lined, r4.read, r4.write, r4.free, r4.live, r4.copied,
-          ⟨r4.grown.live, guarded_drop r4.grown.room r5.cached⟩⟩, r5.guarded⟩
+      fun k more wide le => (room k more wide le).trans guarded_le)
+      fun _ ⟨r1, r2, cap, r3, r4, r5⟩ =>
+        ⟨r1, r2, cap, r3, ⟨r4.size, r4.wide, r4.lined, r4.read, r4.write, r4.free, r4.live,
+          r4.copied, ⟨r4.grown.live, guarded_drop r4.grown.room r5.cached⟩⟩, r5.guarded⟩
   hashes := {
     create := fun I start s e h1 h2 room =>
       weaken (h.hashes.create I start s (unguard e) h1 h2 (room.trans guarded_le)) fun _ => made

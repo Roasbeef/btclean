@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.GoAssert
   describes a simple allocator that gives such a view. It hands out words from
   one arena and never takes them back. Its records are one counter, the cells of
   a type assertion with two sites, their common cache and one method table.
+  Behind the arena there may be a gap for objects that several goroutines share.
 -/
 
 namespace BtcLean.Impl.ISA
@@ -32,6 +33,8 @@ structure GoBump (C : GoAssert) where
   low : Nat
   /-- The number of words in the arena. -/
   size : Nat
+  /-- The number of bytes behind the arena that no routine relies on. -/
+  gap : Nat := 0
   /-- The lowest address of the stack. -/
   floor : Nat
   /-- The assertion has these two sites. -/
@@ -43,8 +46,8 @@ structure GoBump (C : GoAssert) where
   order : first.toNat + 8 < last.toNat ∧ last.toNat + 8 < slot.toNat ∧
     slot.toNat + 8 < cache.toNat ∧
     cache.toNat + 24 < table.toNat ∧ table.toNat + 32 ≤ low
-  /-- The arena lies below the stack. -/
-  stop : low + 8 * size ≤ floor ∧ floor < 2 ^ 64
+  /-- The arena and the gap lie below the stack. -/
+  stop : low + 8 * size + gap ≤ floor ∧ floor < 2 ^ 64
 
 namespace GoBump
 
@@ -61,11 +64,11 @@ def Record (A : GoBump C) (x : Word) : Prop :=
 /-- The number of words in use. -/
 def used (A : GoBump C) (m : Memory) : Nat := min A.size (readLE m A.slot 8).toNat
 
-/-- The view of the allocator. Everything outside the free part of the arena is
-in use. -/
+/-- The view of the allocator. Everything outside the free part of the arena and
+the gap is in use. -/
 def heap (A : GoBump C) : GoHeap where
   records := A.Record
-  live m x := x.toNat < A.low + 8 * A.used m ∨ A.low + 8 * A.size ≤ x.toNat
+  live m x := x.toNat < A.low + 8 * A.used m ∨ A.low + 8 * A.size + A.gap ≤ x.toNat
   room m := 8 * (A.size - A.used m)
   charge n := 8 * ((n + 7) / 8)
   floor := A.floor

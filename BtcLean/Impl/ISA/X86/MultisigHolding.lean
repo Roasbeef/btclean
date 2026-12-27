@@ -42,25 +42,25 @@ structure Holding (p : Permissions) (H : GoHeap) (I : Word → Prop) (sp : Word)
   memory : Walked p H I sp depth c flags start first t cost
     (holdWords c t i j key sig (Legacy.kindOf method)) s.mem
 
-variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {sp rec : Word}
+variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {C : Word → Prop} {sp rec : Word}
   {depth : Nat} {c : Call} {cur : Cursor} {index i j cost : Nat} {flags : Script.Flags}
   {script : List UInt8} {start first : Memory} {t : Taken} {key sig : Item} {s : State}
   {method : UInt8}
 
 /-- A key of the call is an item of the stack. -/
-theorem Env.key_at (env : Env p I c cur index flags script start)
+theorem Env.key_at (env : Env p I c cur index flags script start C)
     (turn : Turn c t.recs i j rec key sig) : key.At p I start :=
   env.items key (List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_cons_of_mem _
     (List.mem_append_left _ turn.key_mem))))
 
 /-- A signature of the call is an item of the stack. -/
-theorem Env.sig_at (env : Env p I c cur index flags script start)
+theorem Env.sig_at (env : Env p I c cur index flags script start C)
     (turn : Turn c t.recs i j rec key sig) : sig.At p I start :=
   env.items sig (List.mem_cons_of_mem _ (List.mem_append_left _ turn.sig_mem))
 
 /-- From the loaded pair to the end of the test. -/
 theorem Loaded.hold (at_ : Loaded p H I sp depth c flags start first t cost i j rec key sig s)
-    (env : Env p I c cur index flags script start)
+    (env : Env p I c cur index flags script start C)
     (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
     (turn : Turn c t.recs i j rec key sig) (last : sig.bytes.getLast? = some method) :
     CheckedArrives p s (Holding p H I sp depth c flags start first t cost i j rec key sig

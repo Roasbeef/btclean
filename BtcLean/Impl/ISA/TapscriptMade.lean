@@ -23,9 +23,11 @@ open BtcLean.Script.Sighash (ScriptPathExtension)
 
 /-- The words at `b` describe a tapscript verifier for the engine at `vm`. The
 Taproot verifier in it is a copy of the object at `o`. The addresses `P` contain
-all inputs of the verifier, but not the words at `b`. -/
+all inputs of the verifier, but not the words at `b`. The signature cache is
+`sc`, and the default is no cache. -/
 structure TapscriptAt (P : Word → Prop) (m : Memory) (b vm o : Word) (v : Args)
-    (key sig : List UInt8) (annex : Option (List UInt8)) (ext : ScriptPathExtension) : Prop where
+    (key sig : List UInt8) (annex : Option (List UInt8)) (ext : ScriptPathExtension)
+    (sc : Word := 0) : Prop where
   /-- The kind of the verifier. -/
   type : readLE m b 1 = 3
   /-- The pointer to the engine. -/
@@ -33,12 +35,12 @@ structure TapscriptAt (P : Word → Prop) (m : Memory) (b vm o : Word) (v : Args
   /-- The engine. -/
   engine : EngineLeaf P m vm annex ext
   /-- The Taproot verifier. -/
-  record : VerifierAt P m o v key sig annex
+  record : VerifierWith P m o v key sig annex sc
   /-- The copy of the Taproot verifier. -/
   words : ∀ i < 20, readLE m (b + 120 + word (8 * i)) 8 = readLE m (o + word (8 * i)) 8
 
-variable {P Q : Word → Prop} {m heap : Memory} {b c vm o : Word} {v : Args} {key sig : List UInt8}
-  {annex : Option (List UInt8)} {ext : ScriptPathExtension}
+variable {P Q : Word → Prop} {m heap : Memory} {b c vm o sc : Word} {v : Args}
+  {key sig : List UInt8} {annex : Option (List UInt8)} {ext : ScriptPathExtension}
 
 /-- Two equal words have equal low bytes. -/
 theorem same_byte {a a' : Word} (h : readLE heap a' 8 = readLE m a 8) :
@@ -49,12 +51,12 @@ theorem same_byte {a a' : Word} (h : readLE heap a' 8 = readLE m a 8) :
   rw [low, low, h]
 
 /-- A copy of the words is a receiver of the verify method. -/
-theorem TapscriptAt.copy (h : TapscriptAt P m c vm o v key sig annex ext)
+theorem TapscriptAt.copy (h : TapscriptAt P m c vm o v key sig annex ext sc)
     (same : ∀ y, P y → heap y = m y) (sub : ∀ y, P y → Q y) (span : Span Q b 288)
     (aligned : b.toNat % 8 = 0)
     (words : ∀ i < 36, readLE heap (b + word (8 * i)) 8 = readLE m (c + word (8 * i)) 8) :
     readLE heap b 1 = 3 ∧ RecordLeaf Q heap b annex ext ∧
-      VerifierAt Q heap (b + 120) v key sig annex := by
+      VerifierWith Q heap (b + 120) v key sig annex sc := by
   have first : readLE heap b 8 = readLE m c 8 := by
     have := words 0 (by decide)
     rwa [show b + word (8 * 0) = b from BitVec.add_zero _,
@@ -75,16 +77,17 @@ theorem TapscriptAt.copy (h : TapscriptAt P m c vm o v key sig annex ext)
 
 /-- The result of newBaseTapscriptSigVerifier at `b`. The word `err` is the type
 of the error. A key of 32 bytes needs a valid signature encoding. Every other
-key has an unknown type. -/
+key has an unknown type. The signature cache is `sc`, and the default is no
+cache. -/
 def Made (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Prop) (start : Memory)
     (b vm : Word) (key sig : List UInt8) (annex : Option (List UInt8)) (ext : ScriptPathExtension)
-    (err : Word) (m : Memory) : Prop :=
+    (err : Word) (m : Memory) (sc : Word := 0) : Prop :=
   if key.length = 32 then
     match parsed key sig with
     | some (kind, body) => err = 0 ∧ ∃ o, GoOwned p H a I o 160 m ∧
         (∀ j, j < 160 → ¬H.live start (o + word j)) ∧
         TapscriptAt (fun x => p.readable x ∧ Among I [(o, 160)] x) m b vm o
-          (engineArgs start vm kind) key body annex ext
+          (engineArgs start vm kind) key body annex ext sc
     | none => err ≠ 0
   else err = 0 ∧ readLE m b 1 = 4
 

@@ -139,7 +139,7 @@ theorem Ready.tapped (h : Ready j w m) (old : j.ctx.sigVersion ≠ .tapscript)
         exact H.apart
       still := fun r mem => (H.still r mem).after grown
       clear := fun r mem q two => H.clear r mem q (cells_ ▸ two)
-      engine := e.next (pl' := (j.tapped o).pl) same ⟨rfl, rfl, rfl⟩ rfl
+      engine := e.next (pl' := (j.tapped o).pl) same ⟨rfl, rfl, rfl, rfl⟩ rfl
         ⟨(field 128 8 (by decide) (by decide)).trans e.scripts.1,
           (field 136 8 (by decide) (by decide)).trans e.scripts.2⟩
         ⟨(field 152 8 (by decide) (by decide)).trans e.index.1, e.index.2⟩
@@ -182,9 +182,11 @@ theorem Ready.tapped (h : Ready j w m) (old : j.ctx.sigVersion ≠ .tapscript)
       cases mem
     extra := j.steady _ _ _ _ h.extra same
     enough := by
-      have one : (j.ctx.script.length - w.pos) * j.fee + w.spare ≤ j.H.room m := h.enough
+      have one : (j.ctx.script.length - w.pos) * j.fee + j.hoard w.st.validationWeight w.room +
+        w.spare ≤ j.H.room m := h.enough
       have two := grown.room
-      change (j.ctx.script.length - w.pos) * j.fee + w.spare ≤ j.H.room (Loop.tapped j.pl.vm o m)
+      change (j.ctx.script.length - w.pos) * j.fee + j.hoard w.st.validationWeight w.room +
+        w.spare ≤ j.H.room (Loop.tapped j.pl.vm o m)
       omega }
 
 /-- The room for one more script stays. -/

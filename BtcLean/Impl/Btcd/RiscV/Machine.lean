@@ -118,6 +118,9 @@ def execute (op : Instruction) (width : Nat) (s : State) : State :=
   | .srliw d a n => set d ((((r a).truncate 32) >>> n).signExtend 64)
   | .sraiw d a n => set d ((((r a).truncate 32).sshiftRight n).signExtend 64)
   | .sll d a b => set d (r a <<< ((r b) &&& 63).toNat)
+  | .sllw d a b => set d ((((r a).truncate 32) <<< ((r b) &&& 31).toNat).signExtend 64)
+  | .sraw d a b =>
+    set d ((((r a).truncate 32).sshiftRight ((r b) &&& 31).toNat).signExtend 64)
   | .srl d a b => set d (r a >>> ((r b) &&& 63).toNat)
   | .sra d a b => set d ((r a).sshiftRight ((r b) &&& 63).toNat)
   -- One hart observes the acquired RAM value. No supported instruction can
@@ -145,6 +148,18 @@ theorem mulw_sign (s : State) (x : s.regs 18 = 0x140000000) (y : s.regs 15 = 2) 
   change ((s.regs 18 * s.regs 15).truncate 32).signExtend 64 = _
   rw [x, y]
   decide
+
+/-- A word shift uses five bits of the count and extends the sign of its result. -/
+theorem word_shifts (s : State) (x : s.regs 11 = 0x180000001) (y : s.regs 15 = 63) :
+    (execute (.sllw 11 11 15) 4 s).regs 11 = 0xffffffff80000000 ∧
+      (execute (.sraw 11 11 15) 4 s).regs 11 = 0xffffffffffffffff := by
+  constructor
+  · change ((((s.regs 11).truncate 32) <<< ((s.regs 15) &&& 31).toNat).signExtend 64) = _
+    rw [x, y]
+    decide
+  · change ((((s.regs 11).truncate 32).sshiftRight ((s.regs 15) &&& 31).toNat).signExtend 64) = _
+    rw [x, y]
+    decide
 
 /-- Fetch instruction parcels at the PC and take one architectural step. -/
 def step (s : State) : Option State :=

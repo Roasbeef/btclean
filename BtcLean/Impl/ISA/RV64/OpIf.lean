@@ -35,8 +35,8 @@ theorem opens_runs (blocks : Code base code neg) (kind : Opcode.ofByte op = .opI
     (known : ∀ v m, j.extra v.I m → Known (ground j v m) lib base code)
     (even : base + BitVec.ofNat 64 82 &&& ~~~1 = base + BitVec.ofNat 64 82 ∧
       base + BitVec.ofNat 64 148 &&& ~~~1 = base + BitVec.ofNat 64 148) (deep : 296 ≤ j.need)
-    (fee : ∀ k ≤ 2 * j.ctx.script.length + 1024,
-      j.H.charge 24 + j.H.charge (8 * k) ≤ j.fee) :
+    (cost : j.H.charge 24 ≤ j.fee)
+    (fee : PaysGrowth j.H j.ctx.script.length j.growth j.fee) :
     Runs j lib base opcodeArgs op := by
   rintro v ⟨at_, r, m⟩ rfl ⟨pc, ret, sp, g, ⟨_, _, _, _, self⟩, h⟩
   dsimp only at pc ret sp g self h ⊢
@@ -106,13 +106,11 @@ theorem opens_runs (blocks : Code base code neg) (kind : Opcode.ofByte op = .opI
     dsimp only at pc1 sp1 g1 self1 new1 mem1
     subst pc1 mem1
     refine (ends (c := false) (rest := v.st.stack) h k blocks deep' b0 stack0 eq (sp1.trans sp0)
-      (g1.trans (g0.trans g)) self1 (new1.trans ?_) ret even.2 fun n le => ?_).mono
+      (g1.trans (g0.trans g)) self1 (new1.trans ?_) ret even.2 (Nat.zero_le _) cost fee).mono
         fun t at_ => done t (if_skipped kind runs) at_
-    · unfold condWord
-      rw [runs]
-      rfl
-    · have := fee n le
-      omega
+    unfold condWord
+    rw [runs]
+    rfl
   | true =>
     have which : ∃ outer : List Bool, outer.length < 2 ^ 59 ∧
         (readLE m0 (j.pl.vm + 360) 8 = 0 ∨
@@ -138,13 +136,8 @@ theorem opens_runs (blocks : Code base code neg) (kind : Opcode.ofByte op = .opI
     have calls : Calls (ground j v m) 208 btcdRV64PopIfBoolBase ⟨btcdRV64PopIfBoolBase, r1, m1⟩ :=
       ⟨rfl, by dsimp only; rw [link1]; exact even.1, g1.trans (g0.trans g), by
         dsimp only; rw [sp1, sp0]; exact b0.stage.enter le_rfl (by dsimp only; omega)⟩
-    have cost := fee 0 (by omega)
-    have few : items.length ≤ 1000 := by
-      have := h.small
-      rw [eq, List.length_map] at this
-      omega
     refine popIfBool (strict := decide (j.ctx.sigVersion = .tapscript)) k.pop calls le_rfl stack0
-      few self1 (fun heap spent => ?_) ?_ fun ⟨_, r2, m2⟩ ⟨pc2, sp2, g2⟩ spent chosen => ?_
+      stack0.2.1 self1 (fun heap spent => ?_) ?_ fun ⟨_, r2, m2⟩ ⟨pc2, sp2, g2⟩ spent chosen => ?_
     · dsimp only at spent
       rw [sp1, sp0] at spent
       have b' := b0.step (o := 0) (n := 0) (spent.wider (by simp) le_rfl) rfl (by decide)
@@ -179,7 +172,7 @@ theorem opens_runs (blocks : Code base code neg) (kind : Opcode.ofByte op = .opI
         ⟨sp3, bad, load, saved⟩) fun t ⟨pc, sp4, g4, err, mem⟩ =>
           .done ⟨⟨pc.trans ret, sp4.trans (back.trans sp.symm), (g4.trans g3).trans g.symm⟩, ?_⟩
       rw [rule, err, mem]
-      exact b2.failed (le_trans (Nat.le_add_right _ _) cost) bad
+      exact b2.failed cost bad
     cases items with
     | nil => exact refuse chosen (if_empty kind runs eq)
     | cons x rest =>
@@ -192,7 +185,8 @@ theorem opens_runs (blocks : Code base code neg) (kind : Opcode.ofByte op = .opI
       subst pc4 mem4
       refine (ends (c := if neg then !castToBool x.bytes else castToBool x.bytes)
         (rest := rest.map Item.bytes) h k blocks deep' b2 stack2 rfl sp4 (g4.trans g3) self4
-          (new4.trans ?_) ret even.2 fee).mono fun t at_ => done t (if_taken kind runs eq
+          (new4.trans ?_) ret even.2 le_rfl cost fee).mono fun t at_ => done t
+          (if_taken kind runs eq
             fun no => fine ⟨decide_eq_true no.1, no.2⟩) at_
       unfold condWord
       rw [runs]
@@ -201,17 +195,17 @@ theorem opens_runs (blocks : Code base code neg) (kind : Opcode.ofByte op = .opI
 /-- opcodeIf does what the Script rule says for OP_IF. -/
 theorem opcodeIf_runs
     (known : ∀ v m, j.extra v.I m → Known (ground j v m) lib btcdRV64OpIfBase btcdRV64OpIf)
-    (deep : 296 ≤ j.need) (fee : ∀ k ≤ 2 * j.ctx.script.length + 1024,
-      j.H.charge 24 + j.H.charge (8 * k) ≤ j.fee) :
+    (deep : 296 ≤ j.need) (cost : j.H.charge 24 ≤ j.fee)
+    (fee : PaysGrowth j.H j.ctx.script.length j.growth j.fee) :
     Runs j lib btcdRV64OpIfBase opcodeArgs 99 :=
-  opens_runs opIf_code (by decide) known (by decide) deep fee
+  opens_runs opIf_code (by decide) known (by decide) deep cost fee
 
 /-- opcodeNotIf does what the Script rule says for OP_NOTIF. -/
 theorem opcodeNotIf_runs (known : ∀ v m, j.extra v.I m →
       Known (ground j v m) lib btcdRV64OpNotIfBase btcdRV64OpNotIf)
-    (deep : 296 ≤ j.need) (fee : ∀ k ≤ 2 * j.ctx.script.length + 1024,
-      j.H.charge 24 + j.H.charge (8 * k) ≤ j.fee) :
+    (deep : 296 ≤ j.need) (cost : j.H.charge 24 ≤ j.fee)
+    (fee : PaysGrowth j.H j.ctx.script.length j.growth j.fee) :
     Runs j lib btcdRV64OpNotIfBase opcodeArgs 100 :=
-  opens_runs opNotIf_code (by decide) known (by decide) deep fee
+  opens_runs opNotIf_code (by decide) known (by decide) deep cost fee
 
 end BtcLean.Impl.ISA.RV64.OpIf

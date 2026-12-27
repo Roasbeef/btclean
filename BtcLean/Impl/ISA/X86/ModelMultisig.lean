@@ -111,7 +111,7 @@ private theorem transaction (l : Fits body i input sig pk) (laid : Laid c cur) :
 /-- The engine of the example meets the assumptions of the opcode. -/
 theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.text = 0x9000)
     (cap : pk.length ≤ cur.cap ∧ cur.cap < 2 ^ 63) (cut : cur.sep ≤ pk.length)
-    (own : c.thread = thread) (kind : c.witness = false)
+    (own : c.thread = thread) (kind : c.witness = false) (rows : c.rows = 1003)
     (counts : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length)
     (ops : c.ops + c.keys.length ≤ 201) :
     Env permissions given c cur i flags pk (called body i input sig pk c cur flags) := by
@@ -160,7 +160,7 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
     tap := word_at (k := 53) (by decide)
     cache := word_at (k := 11) (by decide)
     index := word_at (k := 9) (by decide)
-    header := ⟨word_at (k := 36) (by decide), word_at (k := 38) (by decide)⟩
+    header := ⟨word_at (k := 36) (by decide), rows ▸ word_at (k := 38) (by decide)⟩
     scripts := ⟨word_at (k := 16) (by decide), word_at (k := 17) (by decide)⟩
     place := ⟨word_at (k := 19) (by decide), word_at (k := 21) (by decide)⟩
     record := by
@@ -228,7 +228,7 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
     small := by omega
     counts := counts
     ops := ops
-    height := height }
+    height := by rw [rows]; omega }
 
 /-- The linked program of the example. -/
 theorem desk_image (l : Fits body i input sig pk) :
@@ -395,7 +395,7 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
   have publics : c.keys.map Item.bytes = keys := Multisig.Scene.call_keys
   have many : c.sigs.length = sigs.length := by rw [← signatures, List.length_map]
   have few : c.keys.length = keys.length := by rw [← publics, List.length_map]
-  have env := desk_env (flags := flags) l laid rfl wide cut rfl rfl
+  have env := desk_env (flags := flags) l laid rfl wide cut rfl rfl rfl
     (by rw [few, many]; exact counts)
     (by rw [few]; exact budget)
   have tx := transaction (flags := flags) l laid

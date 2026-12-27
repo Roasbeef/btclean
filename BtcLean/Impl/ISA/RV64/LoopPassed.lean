@@ -64,7 +64,7 @@ theorem asks (h : Passing j w back link n rs cost m heap)
     (C : ∀ v m, j.extra v.I m → CheckCode (ground j v m) lib) (deep : 464 ≤ w.a.depth)
     (tap : j.pl.tap = 0) (count : readLE heap (j.pl.vm + 136) 8 = word k)
     (le : k ≤ n ∧ n < 2 ^ 62)
-    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 items) (few : items.length ≤ 1000)
+    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items)
     (room : j.H.charge 24 + j.H.charge 24 ≤ j.H.room heap) (from_ : r 1 = ret)
     (even : ret &&& ~~~1 = ret) (stack : r 2 = w.a.sp - word 256) (thread : r 27 = w.g)
     (self : r 10 = j.pl.vm) (last : r 11 = 0) :
@@ -72,7 +72,7 @@ theorem asks (h : Passing j w back link n rs cost m heap)
       GoSpent j.H (w.a.sp - word 256) (slots (w.a.sp - word 256) :: [(j.pl.vm + 296, 8)])
         (j.H.charge 24 + j.H.charge 24) heap t.mem ∧
       ((TopTrue false (items.map Item.bytes) ∧ t.regs 10 = 0 ∧
-        Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 items.tail) ∨
+        Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows items.tail) ∨
         (¬TopTrue false (items.map Item.bytes) ∧ t.regs 10 ≠ 0)))
       ⟨btcdRV64CheckErrorConditionBase, r, heap⟩ := by
   let v : Visit := ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w.I, w.conds, w.room⟩
@@ -85,7 +85,7 @@ theorem asks (h : Passing j w back link n rs cost m heap)
       (by have := h.frames.area.2; omega) rfl
   have e : Engine j.p w.I j.ctx j.pl m := h.ready.holds.engine
   have still := (h.ready.holds.still (j.pl.vm + 128, 40) (.head _)).after h.spent.grown
-  refine checkErrorCondition (clean := false) (C v heap h.extra) calls (by omega) st few self
+  refine checkErrorCondition (clean := false) (C v heap h.extra) calls (by omega) st st.2.1 self
     (fun out one => ?_) room fun ⟨_, r3, m3⟩ ⟨pc3, sp3, g3⟩ spent3 judged => ?_
   · dsimp only at one last ⊢
     rw [stack] at one

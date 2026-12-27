@@ -26,7 +26,7 @@ open BtcLean.Script.Sighash (ScriptPathExtension)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {H : GoHeap} {S sp g link vm o x y : Word} {D depth cost : Nat}
+variable {p : Permissions} {H : GoHeap} {S sp g link vm o x y sc : Word} {D depth cost : Nat}
   {I : Word → Prop} {start first : Memory} {s : State} {l : Fields}
   {annex : Option (List UInt8)} {ext : ScriptPathExtension}
 
@@ -137,8 +137,8 @@ structure MakerPasses (m : Memory) (vm : Word) (r r' : Nat → Word) : Prop wher
   prevs : r' 8 = readLE m (vm + 104) 8
   /-- Their number. -/
   count : r' 9 = readLE m (vm + 112) 8
-  /-- There is no signature cache. -/
-  cache : r' 19 = 0
+  /-- The signature cache. -/
+  cache : r' 19 = readLE m (vm + 88) 8
   /-- The cached hashes. -/
   hashes : r' 20 = readLE m (vm + 96) 8
   /-- The slice of the annex. -/
@@ -149,7 +149,8 @@ structure MakerPasses (m : Memory) (vm : Word) (r r' : Nat → Word) : Prop wher
 the Taproot verifier. -/
 theorem makerCall (code : Linked p I start makerText)
     (h : InMaker p H sp g depth I start first (maker + 134) (early link x y) cost s)
-    (engine : EngineAt (fun x => p.readable x ∧ I x) start vm annex ext) (arg : s.regs 16 = vm) :
+    (engine : EngineAt (fun x => p.readable x ∧ I x) start vm annex ext sc)
+    (arg : s.regs 16 = vm) :
     CheckedArrives p s fun u =>
       InMaker p H sp g depth I start first build (late link vm) cost u ∧
         u.regs 1 = maker + 186 ∧ MakerPasses start vm s.regs u.regs := by
@@ -158,7 +159,7 @@ theorem makerCall (code : Linked p I start makerText)
   have ex := code.1
   have seat := h.locals
   dsimp only at text ex
-  obtain ⟨block, cache, leaf⟩ := engine
+  obtain ⟨block, -, leaf⟩ := engine
   have align := leaf.2.1
   have context : LeafContext _ start (engineContext start vm) annex ext := leaf.2.2
   obtain ⟨x', known⟩ : ∃ x', x' = engineContext start vm := ⟨_, rfl⟩
@@ -191,7 +192,7 @@ theorem makerCall (code : Linked p I start makerText)
     show readLE m0 (vm + 104) 8 = _ from f.read (part 104 (by decide) rfl).2,
     show readLE m0 (vm + 112) 8 = _ from f.read (part 112 (by decide) rfl).2,
     show readLE m0 (vm + 120) 8 = _ from f.read (part 120 (by decide) rfl).2,
-    show readLE m0 (vm + 88) 8 = 0 from (f.read (part 88 (by decide) rfl).2).trans cache,
+    show readLE m0 (vm + 88) 8 = _ from f.read (part 88 (by decide) rfl).2,
     show readLE m0 (vm + 96) 8 = _ from f.read (part 96 (by decide) rfl).2,
     show readLE m0 (vm + 424) 8 = x' from (f.read (leaf.1.mono fun _ h => h.2)).trans known.symm,
     show readLE m0 x' 8 = _ from f.read head.2,

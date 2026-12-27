@@ -19,10 +19,12 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext witnessSerializedSize)
 open BtcLean.Script.Taproot (annex?)
 
-/-- The heap for a tapscript of the length `size` and for the steps around it. -/
-def tapBudget (j : Job) (fee more copy size : Nat) (control : List UInt8) : Nat :=
-  size * j.fee + 3 * j.H.charge 24 + (3 * j.H.charge 24 + leafPrice j.H fee more control +
-    (WitnessKeyHash.payCost j.H + (j.H.charge 96 + j.H.charge 24 + copy + j.H.charge 24)))
+/-- The heap for a tapscript of the length `size` with the signature budget `weight`, and for the
+steps around it. -/
+def tapBudget (j : Job) (fee more copy size weight : Nat) (control : List UInt8) : Nat :=
+  size * j.fee + j.reserve size weight + 3 * j.H.charge 24 + (3 * j.H.charge 24 +
+    leafPrice j.H fee more control + (WitnessKeyHash.payCost j.H + (j.H.charge 96 +
+      j.H.charge 24 + copy + j.H.charge 24)))
 
 /-- The engine and the transaction hold a spend of the output key `key` by a tapscript. The
 witness has the items for the script, the script, the control block and maybe an annex. The
@@ -34,8 +36,6 @@ structure TapSpend (j : Job) (lib : Library) (w : Turn) (spend : SpendContext) (
     (room cap below e fee most more copy : Nat) (m : Memory) : Prop where
   /-- The output key, the witness and the space for one more script. -/
   at_ : TapAt j w i prog key wit items room cap m
-  /-- The items fit the main stack. -/
-  few : items.length ≤ 1000
   /-- What verifyWitnessProgram needs. -/
   asked : ∀ heap, (∀ x, w.I x → heap x = m x) →
     (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x) →
@@ -59,7 +59,8 @@ structure TapSpend (j : Job) (lib : Library) (w : Turn) (spend : SpendContext) (
   /-- The budget is a positive 32-bit number. -/
   weight : witnessSerializedSize (items.map Item.bytes).reverse + 50 < 2 ^ 31
   /-- The heap. -/
-  rich : tapBudget j fee more copy script.length control ≤ w.spare
+  rich : tapBudget j fee more copy script.length
+    (witnessSerializedSize (items.map Item.bytes).reverse + 50) control ≤ w.spare
 
 variable {j : Job} {lib : Library} {w w' : Turn} {spend : SpendContext} {I : Word → Prop}
   {prog wit : Word} {key control script : List UInt8} {items : List Item}
@@ -74,11 +75,11 @@ theorem TapSpend.went
     TapSpend j lib w' spend I i prog key wit items inputs control script room cap below e fee
       most more copy heap := by
   have kept := (h.stretch (loop_stretch went.spent)).1
-  have fields := went.rest h (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
+  have fields := went.rest h.toPrimed (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
   have more_ : ∀ x, w.I x → w'.I x := fun x mem => (went.inputs x).mpr (.inl mem)
   obtain ⟨sameA, sameG, sameS⟩ := went.same
   exact { T with
-    at_ := T.at_.went h went
+    at_ := T.at_.went h.toPrimed went
     asked := fun out one two => by
       rw [sameA, sameG]
       exact T.asked out (fun x mem => (one x (more_ x mem)).trans (kept x mem))

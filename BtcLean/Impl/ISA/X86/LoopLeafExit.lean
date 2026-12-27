@@ -62,9 +62,11 @@ theorem rules_leaf {I : Word → Prop} (h : Engine j.p I j.ctx j.pl m) (user : C
   · rw [tap]
     exact user.read (object.field 64 1 (by decide))
 
-/-- The heap for a tapscript of `size` bytes with `count` items, and for the steps around it. -/
-def leafBudget (j : Job) (fee more : Nat) (control : List UInt8) (count size : Nat) : Nat :=
-  size * j.fee + j.fee + 4 * j.H.charge 24 + tapCost j.H fee more control count
+/-- The heap for a tapscript of `size` bytes with `count` items and the budget `weight`, and for
+the steps around it. -/
+def leafBudget (j : Job) (fee more : Nat) (control : List UInt8) (count size weight : Nat) : Nat :=
+  size * j.fee + j.reserve size weight + j.fee + 4 * j.H.charge 24 +
+    tapCost j.H fee more control count
 
 /-- From the end of the output script to the return of the loop. -/
 theorem leaf_exits (N : EndNeeds j lib d)
@@ -84,7 +86,8 @@ theorem leaf_exits (N : EndNeeds j lib d)
     (second : j.pl.index = 1 ∧ j.pl.count = 2)
     (mark : ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0)
     (canonical : link.toNat < 2 ^ 47) (deep : 232 + d ≤ j.need ∧ 296 ≤ j.need)
-    (rich : leafBudget j fee more control inputs.length script.length ≤ w.spare)
+    (rich : leafBudget j fee more control inputs.length script.length
+      (witnessSerializedSize (items.map Item.bytes).reverse + 50) ≤ w.spare)
     (run : Runs (btcdAMD64EngineStepBase + word 412) (w.a.sp - word 248) w.g s)
     (self : s.regs 0 = j.pl.vm)
     (keeps : Keeps (btcdAMD64ExecuteLoopBase + word 31) j.pl.vm w.a.sp s.mem)
@@ -152,7 +155,13 @@ theorem leaf_exits (N : EndNeeds j lib d)
     (fun _ _ => And.left) (R.owned h old) (R.record (fun _ => .inr) weight _)
     ⟨all, base.fixed, R.signs base fun _ => id⟩ top (hold.tapped h top)
     (spare := 2 * j.H.charge 24) (by
-      change _ + (script.length * j.fee + _) ≤ j.H.room _
+      have : Job.hoard _ _ _ ≤ _ := (leafJob j obj spend (items.map Item.bytes).reverse most new
+        text size script).hoard_reserve
+          (weight := witnessSerializedSize (items.map Item.bytes).reverse + 50) (n := w.room)
+      change _ + (script.length * j.fee + (leafJob j obj spend (items.map Item.bytes).reverse most
+        new text size script).hoard ((witnessSerializedSize (items.map Item.bytes).reverse + 50 :
+          Nat) : Int) w.room + _) ≤ j.H.room _
+      change _ ≤ j.reserve script.length _ at this
       omega)).bind fun q ⟨spent, frame, goes⟩ => ?_
   change Served j.p lib _ q
   have left : j.H.room (Loop.tapped j.pl.vm obj s.mem) ≤ j.H.room q.mem +

@@ -70,8 +70,8 @@ theorem Object.loaded (h : Installed m (parts body i coin)) (limits : Spend.TxLi
   obtain ⟨size, bound⟩ := lockingFits limits
   have pool : (0x3000000 : Word).toNat = 0x3000000 := rfl
   have idx : j < (locking body).length := by simpa [locking] using hj
-  have fits := (dataRange h (RV64.EngineWitness.Segment.listed (i := 15) rfl) (by omega) size
-    idx).1
+  have fits := (dataRange h (RV64.EngineWitness.Segment.listed (i := 15) rfl) (by omega)
+    (by omega) idx).1
   rw [show (locking body)[j] = body.outputs.val[j].scriptPubKey.code.val by
     simp [locking]] at fits
   have room := (reserve_spec body.outputs.val[j].scriptPubKey.code.val.length).1

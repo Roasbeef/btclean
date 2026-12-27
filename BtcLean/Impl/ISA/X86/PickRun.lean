@@ -35,8 +35,9 @@ theorem pick_runs (deep : 328 + d ≤ j.need ∧ 392 ≤ j.need) (fee : 2 * j.H.
   obtain ⟨items, o⟩ := e.opened (n := 40) text (by decide)
   have room := o.room
   have few := o.few
-  suffices Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 4) j.pl.vm j.pl.main 40
-      (2 * j.H.charge 24) s.mem (t.regs 0) t.mem (picked false items)) s by
+  have wide : j.pl.rows < 2 ^ 31 := g.holds.engine.short
+  suffices Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 4) j.pl.vm j.pl.main j.pl.rows
+      40 (2 * j.H.charge 24) s.mem (t.regs 0) t.mem (picked false items)) s by
     refine this.mono fun t ⟨back, out⟩ => ⟨back, ?_⟩
     rw [e.run.stack] at out
     refine g.moved o.stack ?_ (fun ys => picked_mem) le_rfl fee out

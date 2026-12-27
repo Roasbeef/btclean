@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.X86.FrameMove
 import BtcLean.Impl.ISA.X86.TaprootBuildRun
 import BtcLean.Impl.ISA.X86.Tapscript
-import BtcLean.Impl.ISA.SignatureImages
 
 /-!
   # The verify method of btcd's signature verifier for tapscript on x86-64
@@ -134,6 +134,7 @@ theorem dispatchLeave (user : Canonical p) (code : Linked p I start dispatchText
 
 variable {e fee most i : Nat} {v : Args} {hashKind : UInt8} {outs : List TxOut}
   {tx : Tx} {key sig : List UInt8} {annex : Option (List UInt8)} {ext : ScriptPathExtension}
+  {sc : Word}
 
 /-- The tools of verifyTapscript also work with more inputs. -/
 theorem ScriptTools.widen {A : StackArea} {J : Word → Prop} {m : Memory}
@@ -186,7 +187,8 @@ theorem dispatchRun (tools : DispatchTools p lib H (D - 496) I s.mem e fee most)
     (tag : Span (fun x => p.readable x ∧ I x) (s.regs 0) 1)
     (kindAt : readLE s.mem (s.regs 0) 1 = 3)
     (leaf : RecordLeaf (fun x => p.readable x ∧ I x) s.mem (s.regs 0) annex ext)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) s.mem (s.regs 0 + 120) v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) s.mem (s.regs 0 + 120) v key sig annex sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I s.mem sc)
     (given : Given p I s.mem v hashKind i outs most) (body_ : tx.body = TxRead.body s.mem v.tx)
     (long : ∀ a, annex = some a → (Script.Sighash.serializeScriptCode a).length ≤ most)
     (short : key.length ≤ most ∧ sig.length ≤ most) (call : Calls dispatch link S g s)
@@ -216,6 +218,7 @@ theorem dispatchRun (tools : DispatchTools p lib H (D - 496) I s.mem e fee most)
   refine (scriptRun (D := D - 32) (e := e) (fee := fee) (most := most) (ext := ext) (tools := by
       rw [show D - 32 - 464 = D - 496 by omega]
       exact tools.script.now f) (by rw [u0]; exact wide) (by rw [u0]; exact record.kept same)
+    (cache.now (fun _ => id) f.same)
     (given.kept f.same fun _ => id) (body_.trans (given.tx.body fun x mem => f.same x mem.2).symm)
     long short hu.run
     (f.enter (d := D - 32) (top := 8) (Nat.le_refl _) (by change 8 ≤ 40; decide)).rebase

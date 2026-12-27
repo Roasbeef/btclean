@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.Tokenizer (word word_signed)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {C : Word → Prop}
   {sp g vm link keys sigs src rec ptr : Word} {depth : Nat} {c : Call} {cur : Cursor}
   {index i n k len cap size room cost fee hashFee checkFee : Nat} {flags : Script.Flags}
   {script code : List UInt8} {start first : Memory} {s : State} {w : Nat → Word}
@@ -114,8 +114,8 @@ theorem nextRemoval (h : Kept p H layout sp g depth I start first
 /-- One pass of the loop. -/
 theorem Removing.pass
     (at_ : Removing p H I sp depth c flags start first keys sigs recs cost i code s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (all : recs.length = c.sigs.length) (order : c.sigs.reverse[i]? = some x)
     (room : cost + Removal.charge H code x.bytes ≤ H.room first) :
     Served p lib (Removing p H I sp depth c flags start first keys sigs recs
@@ -198,8 +198,8 @@ def removalCost (H : GoHeap) (code : List UInt8) : List (List UInt8) → Nat
 /-- The loop removes all signatures. -/
 theorem Removing.finish {rest : List Item}
     (at_ : Removing p H I sp depth c flags start first keys sigs recs cost i code s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (all : recs.length = c.sigs.length) (left : c.sigs.reverse.drop i = rest)
     (within : i ≤ c.sigs.length)
     (room : cost + removalCost H code (rest.map Item.bytes) ≤ H.room first) :

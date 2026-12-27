@@ -113,7 +113,7 @@ theorem judges (N : TurnNeeds j lib d S)
   refine (clears_alt clear h N.deep top closed (by omega) run self keeps).bind
     fun t ⟨run1, k1, spent1, none1⟩ => ?_
   change Served j.p lib _ t
-  obtain ⟨its, K⟩ := h.closed closed marked (N.version _ _ h.extra) N.base.2 top spent1 none1
+  obtain ⟨its, K⟩ := h.closed closed marked (N.version _ _ h.extra) N.base.2 N.rows top spent1 none1
   have wide1 : GoSpent j.H w.a.sp (advanceWords j.pl) (j.H.charge 24) s.mem t.mem :=
     spent1.wider (fun q mem => by
       simp only [altWords, List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -122,7 +122,7 @@ theorem judges (N : TurnNeeds j lib d S)
   have M0 : Middle j w (btcdAMD64ExecuteLoopBase + word 31) (outer s.mem (w.a.sp - word 248)) q
       items (viewOf t.mem j.pl.vm its.length) (j.H.charge 24) s.mem t.mem :=
     ⟨h, k1, K.engine, advance_turn wide1, saved.kept (fun x mem => ⟨mem, same1 x mem⟩) K.saved
-      e0.read.1⟩
+      e0.read.1, N.rows⟩
   refine Served.block (PayToHash.Tail.judge held_turn ⟨k1, .refl⟩ K.engine (fun _ mem => mem)
     code.step user (by omega) run1 (K.list.2.2.trans (by rw [second.1]; rfl)))
     fun t2 ⟨m2, b2, e2, at2, r0, r3⟩ => ?_

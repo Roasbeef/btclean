@@ -139,7 +139,7 @@ theorem short (text : Linked G.p G.I G.start (btcdRV64OpcodeCheckSigBase, btcdRV
       rfl (by omega)
   | cons x rest =>
     obtain rfl : rest = [] := List.eq_nil_of_length_eq_zero (by simpa using few)
-    refine .block (nipSome nip call0 le_rfl st0 (by simp) ten0 zero0)
+    refine .block (nipSome nip call0 le_rfl st0 st0.2.1 ten0 zero0)
       fun ⟨_, r2, m2⟩ ⟨⟨pc2, sp2, g2⟩, _, _, _, fine2, spent, count⟩ => ?_
     dsimp only at pc2 sp2 g2 fine2 spent count
     rw [link0] at pc2

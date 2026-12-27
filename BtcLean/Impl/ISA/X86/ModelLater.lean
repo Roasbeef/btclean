@@ -86,12 +86,13 @@ theorem Dawning.at_version {k : Nat} (d : Dawning E flags k text cap) :
 /-- The engine holds the program of the version `n` and the witness of the input. -/
 theorem Wired.later (e : Wired E (laden body i input pk items sig) i sig.length pk.length mark
       amount) (l : Fits body i input sig pk) (r : Room ledge items)
-    (few : items.flatten.length ≤ 2 ^ 40) (found : E 49 = prog ∧ E 50 = word program.length)
+    (many : items.length ≤ 1000) (few : items.flatten.length ≤ 2 ^ 40)
+    (found : E 49 = prog ∧ E 50 = word program.length)
     (place : 0x1000 ≤ prog.toNat ∧ prog.toNat + program.length ≤ 0xf000) :
     LaterInput permissions (spot 0) i prog program n ledge items.length items.length granted
       (ground (Model.versioned E n) (laden body i input pk items sig)) where
   input := by
-    have := ((e.at_version (n := n)).witness l r few (prog := 1) (program := []) (by decide)
+    have := ((e.at_version (n := n)).witness l r many few (prog := 1) (program := []) (by decide)
       (by decide) ⟨⟨by decide, fun j lt => absurd lt (Nat.not_lt_zero j)⟩,
         fun j lt => absurd lt (Nat.not_lt_zero j)⟩).sliced
     rwa [WitnessFixture.things_length] at this
@@ -129,7 +130,7 @@ theorem later_example {coins : List Coin} {tx : Tx} {coin : Coin}
   obtain ⟨shape, -, -, high⟩ := later_shape found U.1
   have long : pk.length = program.length + 2 := by rw [shape]; rfl
   have l := fits_of bounds selected left (Nat.zero_le _) (by omega : pk.length ≤ 10000)
-  have r := ledge_room many few
+  have r := ledge_room (many.trans (by decide)) few
   have c24 := heap_charge 24
   have rich : laterBudget heap ≤ reserve := by
     unfold reserve laterBudget
@@ -137,7 +138,8 @@ theorem later_example {coins : List Coin} {tx : Tx} {coin : Coin}
   have old := native_wired (base := laden tx.body i input pk (tx.inputWitness i))
     (flags := flags) (i := i) (n := pk.length)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec)
-  have given := old.later (sig := []) (n := n) (prog := 0x9002) (program := program) l r few
+  have given := old.later (sig := []) (n := n) (prog := 0x9002) (program := program) l r
+    many few
     ⟨rfl, congrArg word (by omega)⟩ ⟨by decide, by change 0x9002 + _ ≤ _; omega⟩
   have e := old.at_version (n := n)
   have facts := e.facts (ctx := ⟨coins.map Coin.output, i, tx⟩) (sig := [])
@@ -160,7 +162,8 @@ theorem later_example {coins : List Coin} {tx : Tx} {coin : Coin}
     (prog := 0x9002) (wit := ledge) (count := (tx.inputWitness i).length)
     (room := (tx.inputWitness i).length)
     (Services.loop_services usable 0).guarded (Services.program_services usable 0).guarded
-    Services.wire_services.guarded (Services.loop_services usable 0).guarded.sums rfl rfl ?_ dear
+    Services.wire_services.guarded (Services.loop_services usable 0).guarded.sums rfl rfl rfl ?_
+      dear
     ordered selected spent left.symm right.symm rfl found U active ⟨rfl, rfl⟩ (by decide) rich
     ?_ called).mono fun t done => ?_
   · refine fun version pl' script ecdsa vm small =>
@@ -199,7 +202,7 @@ theorem later_nested_example {coins : List Coin} {tx : Tx} {coin : Coin}
     rw [eq, List.length_cons, List.length_cons, length]
     decide
   have l := fits_of bounds selected left (by omega) short
-  have r := ledge_room many few
+  have r := ledge_room (many.trans (by decide)) few
   have c24 := heap_charge 24
   have c96 := heap_charge 96
   have copy : ∀ n ≤ 1000, heap.charge (24 * n) ≤ 30000 := fun n few => by
@@ -212,7 +215,7 @@ theorem later_nested_example {coins : List Coin} {tx : Tx} {coin : Coin}
     (pushEncoding redeem)) (flags := flags) (i := i) (left := (pushEncoding redeem).length)
     (right := pk.length)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec)
-  have given := old.later (n := n) (prog := 0xc003) (program := program) l r few
+  have given := old.later (n := n) (prog := 0xc003) (program := program) l r many few
     ⟨rfl, congrArg word (by omega)⟩ ⟨by decide, by change 0xc003 + _ ≤ _; omega⟩
   have e := old.at_version (n := n)
   have facts := e.facts (ctx := ⟨coins.map Coin.output, i, tx⟩)
@@ -239,7 +242,7 @@ theorem later_nested_example {coins : List Coin} {tx : Tx} {coin : Coin}
     (i := i) (prog := 0xc003) (wit := ledge) (count := (tx.inputWitness i).length)
     (room := (tx.inputWitness i).length)
     (Services.loop_services usable 0).guarded (Services.program_services usable 0).guarded
-    rfl rfl ?_ dear copy ordered selected spent left.symm right.symm rfl lock found later p2sh
+    rfl rfl rfl ?_ dear copy ordered selected spent left.symm right.symm rfl lock found later p2sh
     active ⟨rfl, rfl⟩ (by decide) (rich toll) ?_ ?_ called).mono fun t done => ?_
   · refine fun version pl' script ecdsa vm small =>
       prices rfl rfl bounds (fun I m h => ?_) small le_rfl le_rfl

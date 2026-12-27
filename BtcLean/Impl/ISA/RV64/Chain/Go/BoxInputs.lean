@@ -7,7 +7,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.BlockCoins
 
   Checked claims:
   * `keep_keep`: a run can add inputs in two steps.
-  * `Extends.box`, `Extends.blockBox`: a transaction and a block of btcutil stay in memory.
+  * `Extends.blockBox`: a block of btcutil stays in memory.
   * `Extends.blockCoins`: so do the coins of a view and the ids of the transactions.
 -/
 
@@ -27,19 +27,6 @@ theorem keep_keep : (S.keep m N).keep heap N' = S.keep heap (N ++ N') := by
   congr 1
   funext x
   simp only [List.mem_append, or_and_right, exists_or, or_assoc]
-
-/-- A transaction of btcutil stays in memory. -/
-theorem Extends.box (e : Extends S S') (h : BoxAt G S b tx) : BoxAt G S' b tx where
-  shown := h.shown
-  cells := h.cells
-  own := e.within h.own
-  own' := e.within h.own'
-  msg := by
-    rw [e.read h.own]
-    exact e.tx h.msg
-  raw := by
-    rw [e.read (h.own'.part (by region)), e.read (h.own'.part (by region))]
-    exact h.raw.imp_right fun ⟨cap, raw⟩ => ⟨cap, e.raw (h.own'.part (by region)) raw⟩
 
 /-- A block of btcutil stays in memory. -/
 theorem Extends.blockBox (e : Extends S S') (h : BlockBoxAt G S b B) : BlockBoxAt G S' b B where

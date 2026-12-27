@@ -89,6 +89,10 @@ theorem commitNone {good : Prop} (tools : TreeTools p lib H I start e fee most) 
     (by simp [treeConstants])
   have infinity := tools.constants (btcdRV64ErrTweakInfinityBase, btcdRV64ErrTweakInfinity)
     (by simp [treeConstants])
+  have table := tools.constants (btcdRV64ErrorStringITabBase, btcdRV64ErrorStringITab)
+    (by simp [treeConstants])
+  have type := tools.constants (btcdRV64ErrorStringPointerTypeBase,
+    btcdRV64ErrorStringPointerType) (by simp [treeConstants])
   have hop := hopErrors (tools.texts _ (by simp [treeTexts]))
   have equal := tools.texts (btcdRV64InterfaceEqualBase, btcdRV64InterfaceEqual)
     (by simp [treeTexts])
@@ -109,9 +113,9 @@ theorem commitNone {good : Prop} (tools : TreeTools p lib H I start e fee most) 
     · refine .block (infinityCall code infinity ht tag) fun u ⟨hu, u1, u10⟩ => ?_
       refine hu.hop hop fun v hv regs vm => ?_
       have v1 := (regs 1 (by decide)).trans u1
-      refine (tools.calls.errors I start v (hv.enter equal v1 (by decide) deep (by decide))
-        (range.now hv.locals.frame) ((regs 10 (by decide)).trans (u10.trans
-          (error_tag range hv.locals.frame (.inl rfl)).1.2.symm))).run fun w ⟨back, _, effect⟩ => ?_
+      refine .block (InterfaceEqual.equal_run (hv.enter equal v1 (by decide) deep (by decide))
+        equal tools.deep table type ((regs 10 (by decide)).trans u10))
+        fun w ⟨back, _, effect⟩ => ?_
       have hw := hv.reply v1 back effect (of_decide_eq_true rfl) (by decide) (by decide)
       refine .block (infinityReply code hw) fun x hx => ?_
       rcases hx with hx | ⟨hx, x11⟩
@@ -123,9 +127,9 @@ theorem commitNone {good : Prop} (tools : TreeTools p lib H I start e fee most) 
   · refine .block (rangeCall code range h tag) fun u ⟨hu, u1, u10⟩ => ?_
     refine hu.hop hop fun v hv regs vm => ?_
     have v1 := (regs 1 (by decide)).trans u1
-    refine (tools.calls.errors I start v (hv.enter equal v1 (by decide) deep (by decide))
-      (range.now hv.locals.frame) ((regs 10 (by decide)).trans (u10.trans
-        (error_tag range hv.locals.frame (.inl rfl)).1.2.symm))).run fun w ⟨back, _, effect⟩ => ?_
+    refine .block (InterfaceEqual.equal_run (hv.enter equal v1 (by decide) deep (by decide))
+      equal tools.deep table type ((regs 10 (by decide)).trans u10))
+      fun w ⟨back, _, effect⟩ => ?_
     have hw := hv.reply v1 back effect (of_decide_eq_true rfl) (by decide) (by decide)
     refine .block (rangeReply code hw) fun x hx => ?_
     rcases hx with hx | ⟨hx, x11⟩

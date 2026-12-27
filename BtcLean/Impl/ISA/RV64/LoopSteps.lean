@@ -51,28 +51,31 @@ theorem entry_lined {table : Word} (h : table.toNat % 8 = 0) (i : Nat) :
   omega
 
 /-- A smaller script needs a smaller budget. -/
-theorem LoopFees.shorter {H : GoHeap} {len less fee : Nat} (h : LoopFees H len cost inner fee)
-    (le : less ≤ len) : LoopFees H less cost inner fee :=
-  ⟨h.number, h.hash, h.message, fun k small => h.conditions k (by omega), h.verify⟩
+theorem LoopFees.shorter {H : GoHeap} {len less fee grow : Nat}
+    (h : LoopFees H len 0 cost inner fee) (le : less ≤ len) : LoopFees H less grow cost inner fee :=
+  ⟨h.number, h.hash, h.message, fun n k few more wide small =>
+    (h.conditions n k (few.trans le) more wide small).trans (by omega), h.verify⟩
 
 /-- The fixed values without a goroutine. -/
 def idle (j : Job) (I : Word → Prop) (m : Memory) : Handler.Ground :=
-  ⟨j.p, j.H, 0, I, m, j.pl.vm, j.pl.main⟩
+  ⟨j.p, j.H, 0, I, m, j.pl.vm, j.pl.main, j.pl.rows⟩
 
 namespace LoopNeeds
 
 /-- The premises of Step for a script of at most 10000 bytes under the legacy rules or
-under the rules of SegWit. -/
+under the rules of SegWit. The main stack can be in any table. -/
 theorem follows (N : LoopNeeds j lib S V E spend index scripts mark depth cost inner e sum)
     {version : SigVersion} (ecdsa : version ≠ .tapscript)
     (W : version = .witnessV0 → ProgramNeeds (j.core.plain inner) lib V E spend e sum)
-    {table text : Word} {count i cap : Nat} {script : List UInt8} (small : script.length ≤ 10000)
-    (few : count < 2 ^ 63) (lined : table.toNat % 8 = 0) :
+    {table text main : Word} {count i cap rows : Nat} {script : List UInt8}
+    (small : script.length ≤ 10000) (few : count < 2 ^ 63) (lined : table.toNat % 8 = 0) :
     StepNeeds (j.next { j.ctx with script := script, sigVersion := version }
-      { j.pl with table := table, count := count, index := i, text := text, cap := cap }) lib := by
+      { j.pl with table := table, count := count, index := i, text := text, cap := cap,
+                  main := main, rows := rows }) lib := by
   have deep := N.deep
   let job : Job := j.next { j.ctx with script := script, sigVersion := version }
-    { j.pl with table := table, count := count, index := i, text := text, cap := cap }
+    { j.pl with table := table, count := count, index := i, text := text, cap := cap, main := main,
+                rows := rows }
   let k : Job := job.core
   have checker : j.ctx.checker = spend.signatureChecker none none := N.signatures.checker
   have M : OpcodeNeeds k lib spend depth cost inner := {
@@ -101,7 +104,7 @@ theorem follows (N : LoopNeeds j lib S V E spend index scripts mark depth cost i
   rw [same] at runs
   exact {
     code := fun I m extra => LoopImage.step (G := idle j I m) (N.given I m extra).image
-    box := fun v m extra => LoopImage.box (G := ground j v m) (N.given _ _ extra).image N.calls
+    box := fun v m extra => LoopImage.box (G := ground job v m) (N.given _ _ extra).image N.calls
     runs := runs
     deep := by change 104 ≤ j.need; omega
     few := few }

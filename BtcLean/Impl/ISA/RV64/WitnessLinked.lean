@@ -20,7 +20,7 @@ namespace BtcLean.Impl.ISA.RV64.OpCheckSig
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
-open BtcLean.Impl.ISA.RV64.WitnessVerify (EcdsaGiven)
+open BtcLean.Impl.ISA.RV64.WitnessVerify (EcdsaCode)
 open BtcLean.Impl.ISA.SpendImages
 
 /-- The writers use the same library calls as the legacy signature hash. -/
@@ -31,12 +31,11 @@ theorem Calls.writers {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Se
     (defer : ∀ t ∈ Wire.deferTexts, Linked p I m t)
     (byte : Constant p I m (btcdRV64ByteTypeBase, btcdRV64ByteType))
     (cell : Span (fun x => p.readable x ∧ I x) btcdRV64BinarySerializer 8) :
-    Wire.Writers p lib H d cost I m where
+    Wire.Writers p lib H d I m where
   writers := own
-  code := code
+  code t mem := code t (List.mem_of_mem_tail mem)
   borrow := borrow
   defer := defer
-  calls := calls.sha
   pool := calls.pool
   byte := byte
   cell := cell
@@ -44,18 +43,21 @@ theorem Calls.writers {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Se
 /-- The segwit verifier runs with the linked code of the writers. The callees of
 the writers need `d` bytes of stack. -/
 theorem WitnessServices.linked {p : Permissions} {lib : Library} {H : GoHeap} {V : Service}
-    {I : Word → Prop} {d e cost fee : Nat} {m : Memory} (needs : Wire.Writers p lib H d cost I m)
+    {I : Word → Prop} {d e cost fee : Nat} {m : Memory} (needs : Wire.Writers p lib H d I m)
+    (calls : ShaWrites p lib H d cost)
+    (write : Linked p I m (btcdRV64ShaWriteBase, btcdRV64ShaWrite))
     (code : ∀ t ∈ witnessTexts, Linked p I m t)
     (types : ∀ k : GoType, Constant p I m (k.base, k.image))
     (tables : ∀ t ∈ HashDriver.constants, Constant p I m t) (makes : GoType.Makes p lib H d)
-    (given : EcdsaGiven p lib I H V m) (deep : d + 344 ≤ e) (fees : cost ≤ fee)
-    (price : H.charge 8 ≤ fee) : WitnessServices p lib H V I e fee m where
+    (checks : SigCache.Checks p lib H V) (given : EcdsaCode p I V m) (deep : d + 344 ≤ e)
+    (fees : cost ≤ fee) (price : H.charge 8 ≤ fee) : WitnessServices p lib H V I e fee m where
   texts := code
   types := types
   tables := tables
   makes := makes.deeper (by omega)
-  sha := needs.calls.toShaCalls.deeper (by omega) fees
-  wire := needs.runs deep price
+  sha := calls.toShaCalls.deeper (by omega) fees
+  wire := needs.runs calls write deep price
+  checks := checks
   given := given
 
 end BtcLean.Impl.ISA.RV64.OpCheckSig

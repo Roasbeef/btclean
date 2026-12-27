@@ -94,7 +94,7 @@ theorem hashPop (bound : d + 1 ≤ 1000) (start : HashCall (sp + 248) vm g s)
   have goroutine := tg.trans thread
   refine ⟨_, path, rfl, addr, ptr, zero, ?_⟩
   obtain ⟨before, t, run, ret, last, dest, back, gs, out, result⟩ :=
-    nipTop (r := a) bound (path.mapped nip nipEx.2) nipEx nipSafe
+    nipTop (r := a) (bound.trans (by decide)) (path.mapped nip nipEx.2) nipEx nipSafe
       (by simpa using write.field 0 136 (by decide)) aligned link top
       (by rw [goroutine]; exact guard) (by rw [goroutine, saved _ _ guardSafe]; exact room)
       read align update data first (by simpa using apart.storeField 0 136 (by decide))

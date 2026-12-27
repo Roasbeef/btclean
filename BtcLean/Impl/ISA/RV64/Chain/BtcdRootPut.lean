@@ -32,7 +32,7 @@ def RootPut (pc back : Word) : Prop :=
 
 set_option hygiene false in
 /-- Prove one of the four parts. -/
-macro "root_put" : tactic => `(tactic| (
+macro (name := rootPutTactic) "root_put" : tactic => `(tactic| (
   intro G S c d cap count e roots more m r y post fix st top thread shown away value filled big next
   have frame := fix.frame
   have args := fix.args

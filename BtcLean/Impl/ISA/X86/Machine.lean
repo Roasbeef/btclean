@@ -164,6 +164,20 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .storeImmWord (.mem f b i k v) val =>
     some { fall with mem := storeLE 2 s.mem (addressOf s f b i k v) (val.zeroExtend 64) }
   | .storeImmWord .. => none
+  | .lockByte conj (.mem f b i k v) r =>
+    let addr := addressOf s f b i k v
+    let old := readLE s.mem addr 1
+    let val := if conj then old &&& s.regs r else old ||| s.regs r
+    some { discarded with mem := storeLE 1 s.mem addr val }
+  | .addImmByte (.mem f b i k v) imm =>
+    let addr := addressOf s f b i k v
+    some { discarded with
+      mem := storeLE 1 s.mem addr (readLE s.mem addr 1 + imm.zeroExtend 64) }
+  | .borStore wide (.mem f b i k v) r =>
+    let addr := addressOf s f b i k v
+    let width := if wide then 8 else 4
+    some { discarded with mem := storeLE width s.mem addr (readLE s.mem addr width ||| s.regs r) }
+  | .lockByte .. | .addImmByte .. | .borStore .. => none
   | .pushRbx disp =>
     let value := readLE s.mem (s.regs 3 + disp) 8
     some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) value }
@@ -293,6 +307,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .btReg base index =>
     let bit := (s.regs index).toNat % 64
     some { fall with flags := .tested ((s.regs base).getLsbD bit) s.flags.zero }
+  | .btReg32 base index =>
+    let bit := (s.regs index).toNat % 32
+    some { fall with flags := .tested ((s.regs base).getLsbD bit) s.flags.zero }
   | .cmova32 d r => do
     -- A false 32-bit CMOV keeps the low 32 bits and clears the upper half.
     let val := if ← s.flags.test 7 then s.regs r else s.regs d
@@ -338,6 +355,15 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     let result := s.regs d <<< k
     let flags := if k = 0 then s.flags else Flags.shift result
     some { fall with regs := put s.regs d result, flags := flags }
+  | .shl32Cl d =>
+    let k := (s.regs 1).toNat % 32
+    let result := resize false (resize false (s.regs d) <<< k)
+    let flags := if k = 0 then s.flags else Flags.shift result
+    some { fall with regs := put s.regs d result, flags := flags }
+  | .rolCl d =>
+    -- The rotation leaves the upper bytes of the register. Its carry is not tracked.
+    let low := ((s.regs d).truncate 8).rotateLeft ((s.regs 1).toNat % 8)
+    some { discarded with regs := put s.regs d ((s.regs d &&& -256) ||| low.zeroExtend 64) }
   | .shrCl d =>
     let k := (s.regs 1).toNat % 64
     let result := s.regs d >>> k
@@ -436,6 +462,15 @@ example : let s : State := ⟨0, fun _ => 0x18001, .unknown, fun _ => 0xff, 0⟩
       t.map (fun u => readLE u.mem 0 4) = some 0xff8001ff ∧
       ((t.bind (execute (.cmpWord addr 1) 4)).bind fun u => u.flags.test 12) = some true ∧
       ((t.bind (execute (.cmpWord addr 1) 4)).bind fun u => u.flags.test 2) = some false := by
+  decide +kernel
+
+-- A locked AND changes one byte. A rotation of -2 in DL clears the selected bit.
+example : let s : State := ⟨0, fun i => if i = 1 then 11 else 0x1fe, .unknown, fun _ => 0xff, 0⟩
+    let t := execute (.rolCl 2) 2 s
+    let u := t.bind (execute (.lockByte true (.mem false none none 0 1) 2) 4)
+    t.map (·.regs 2) = some 0x1f7 ∧ u.map (fun u => readLE u.mem 0 4) = some 0xfffff7ff ∧
+      (execute (.shl32Cl 1) 2 s).map (·.regs 1) = some 0x5800 ∧
+      (execute (.btReg32 2 1) 3 s).bind (fun u => u.flags.test 2) = some false := by
   decide +kernel
 
 -- A 32-bit ADD can carry even when its 64-bit counterpart would fit.

@@ -29,7 +29,7 @@ structure Verified (j : Job) (w : Turn) (back link : Word) (n capacity cost : Na
   /-- Its last entry. -/
   entry : ScriptAt j.p (fun x => w.I x ∨ J x) heap arr j.pl.count text cap script
   /-- The main stack. -/
-  stack : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 rest
+  stack : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows rest
   /-- It is within the limit. -/
   few : rest.length ≤ 1000
   /-- The new inputs lie outside of the stack of the loop. -/

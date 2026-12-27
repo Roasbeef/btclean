@@ -8,10 +8,7 @@ import BtcLean.Impl.ISA.RV64.BaseVerifyRecord
   # The return of the RV64 base verifier
 
   The method returns the ECDSA verdict in the low byte of one register. This
-  module states that return and names the addresses of the ECDSA call.
-
-  Checked claims:
-  * The area of the ECDSA call lies inside the area of the method.
+  module states that return.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.BaseVerify
@@ -51,18 +48,5 @@ structure Answer (H : GoHeap) (S V : Service) (c : Call) (bit : Word) (spent : N
   step : (c.area S V).Step H spent m t.mem
   /-- The slot of the caller's own link is unchanged. -/
   link : ∀ i < 8, t.mem (c.sp + word (160 + i)) = m (c.sp + word (160 + i))
-
-/-- The addresses of the ECDSA call. -/
-def Call.ecdsa (c : Call) : Ecdsa.Call :=
-  ⟨c.sp - word 104, c.thread, btcdRV64VerifySigCheckBase + 106⟩
-
-/-- The area of the ECDSA call lies inside the area of the call. -/
-theorem Call.ecdsa_fits (c : Call) (S V : Service) :
-    104 + V.depth ≤ (c.area S V).depth ∧ 80 ≤ 104 + (c.area S V).top := by
-  constructor
-  · change 104 + V.depth ≤ 240 + S.depth + V.depth
-    omega
-  change 80 ≤ 104 + 176
-  decide
 
 end BtcLean.Impl.ISA.RV64.BaseVerify

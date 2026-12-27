@@ -73,7 +73,7 @@ theorem closure_run {mode : UInt32}
     have := (at_.hidden bench.kept.frame some').grown.room
     change H.charge 4 + 0 ≤ _
     omega
-  rw [Integer.encode_word (x := mode) rfl ((congrArg (BitVec.truncate 32)
+  rw [Wire.Integer.encode_word (x := mode) rfl ((congrArg (BitVec.truncate 32)
     (inner.holds (52, 4, _) (by field_mem))).trans (by simp))] at wrote
   have bench := bench.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)
   refine Served.block (Closure.leave (bench.forget (l' := [(64, 8, _)])

@@ -46,6 +46,6 @@ theorem link_spent {p : RV64.Permissions} {H : GoHeap} {a : StackArea} {g : Word
 theorem After.link {j : Job} {v : Visit} {m heap : Memory} {out : Except ScriptError ExecState}
     {err : Word} (h : Given j v m) (done : After j v m out err heap) :
     readLE heap v.a.sp 8 = readLE m v.a.sp 8 :=
-  link_spent h.frame h.area.2 h.holds.owned done.1
+  link_spent h.frame h.area.2 h.holds.owned done.spent
 
 end BtcLean.Impl.ISA.Loop

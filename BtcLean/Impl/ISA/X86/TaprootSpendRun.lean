@@ -30,7 +30,8 @@ def spendArgs (kind : UInt8) (r w : Nat → Word) : Args :=
   ⟨r 11, kind.toUInt32, r 9, r 10, w 0, w 1⟩
 
 /-- The registers, the stack words and the memory describe one key spend. -/
-structure KeySpend (p : Permissions) (I : Word → Prop) (m : Memory) (r w : Nat → Word)
+structure KeySpend (p : Permissions) (lib : Library) (H : GoHeap) (e fee : Nat)
+    (I : Word → Prop) (m : Memory) (r w : Nat → Word)
     (ctx : SpendContext) (witness : List (List UInt8)) (key sig : List UInt8) (most : Nat) :
     Prop where
   /-- The witness program. -/
@@ -41,8 +42,8 @@ structure KeySpend (p : Permissions) (I : Word → Prop) (m : Memory) (r w : Nat
   short : key.length ≤ most ∧ sig.length ≤ most
   /-- A program of 32 bytes is not at address zero. -/
   full : key.length = 32 → r 0 ≠ 0
-  /-- There is no signature cache. -/
-  cache : w 3 = 0
+  /-- CheckSignature returns the BIP340 verdict with the signature cache. -/
+  cache : SigCache.TapCache p lib H (e + 128) most fee I m (w 3)
   /-- The transaction. -/
   tx : TxRead.Spans (fun x => p.readable x ∧ I x) m (r 9)
   /-- The index names an input. -/
@@ -80,7 +81,7 @@ private abbrev Reached (p : Permissions) (H : GoHeap) (S g link : Word) (D : Nat
 /-- The function finds the annex and reaches the constructor. -/
 private theorem reach (user : Canonical p)
     (code : Linked p I s.mem (spend, btcdAMD64VerifyTaprootKeySpend))
-    (args : KeySpend p I s.mem s.regs w ctx witness key sig most)
+    (args : KeySpend p lib H e fee I s.mem s.regs w ctx witness key sig most)
     (h : GoLocals writerAssert p H ⟨S, D, 104⟩ g I s.mem s.mem [(32, 72)] (handed w) 0 s.mem)
     (deep : 176 ≤ D) (call : Calls spend link S g s)
     (next : ∀ u, Reached p H S g link D I s.mem s.regs w (annex? witness) u →
@@ -126,7 +127,7 @@ private theorem part_zero (n : Nat) (a : StackArea) :
 signature. -/
 theorem spendRun (tools : BuildTools p lib H (D - 616) I s.mem e fee most)
     (code : Linked p I s.mem (spend, btcdAMD64VerifyTaprootKeySpend))
-    (args : KeySpend p I s.mem s.regs w ctx witness key sig most)
+    (args : KeySpend p lib H e fee I s.mem s.regs w ctx witness key sig most)
     (stack : Holds s.mem S (handed w)) (call : Calls spend link S g s)
     (frame : GoFrame p H ⟨S, D, 104⟩ g I s.mem s.mem) (cached : writerAssert.Cached p H s.mem)
     (deep : 16 ≤ e ∧ e + 720 ≤ D) (room : spendCost H fee (annex? witness) ≤ H.room s.mem) :
@@ -160,12 +161,12 @@ theorem spendRun (tools : BuildTools p lib H (D - 616) I s.mem e fee most)
     split
     · exact fun h => ⟨h.1, h.2.kept same fun _ => id⟩
     exact id
-  refine (buildRun (D := D - 168) (key := key) (sig := sig) (w := pushes s.regs w ptr len cap)
+  refine (buildRunWith (D := D - 168) (key := key) (sig := sig) (w := pushes s.regs w ptr len cap)
     (tools.now f)
     (by rw [k 0, k 3, k 1]; exact args.keyAt.kept same fun _ => id)
     (by rw [k 7, k 6, k 8]; exact args.sigAt.kept same fun _ => id)
     (fun f mem => ht.locals.holds f (List.mem_append_left _ mem)) more args.short
-    (by rw [k 0]; exact args.full) (by rw [t11]; exact args.cache) ht.run
+    (by rw [k 0]; exact args.full) ht.run
     (f.enter (d := D - 168) (top := 128) (Nat.le_refl _) (by change 128 ≤ 272; decide)).rebase
     ht.locals.cached (by omega)
     (by have := ht.locals.effect.grown.room; omega)).bind fun u ⟨back, built, effect⟩ => ?_
@@ -212,7 +213,8 @@ theorem spendRun (tools : BuildTools p lib H (D - 616) I s.mem e fee most)
       (e := e) (fee := fee) (most := most) (tools := by
         rw [show D - 168 - 448 = D - 616 by omega]
         exact (tools.widen next).verify)
-      (by rw [v0]; exact record.kept fun x h => pushed.same x h.2) given
+      (by rw [v0]; exact record.kept fun x h => pushed.same x h.2)
+      (by rw [t11]; exact args.cache.now (fun _ => .inl) next.same) given
       (args.body.trans (args.tx.body fun x mem => next.same x mem.2).symm)
       args.annex ⟨args.short.1, by
         obtain ⟨rfl, -⟩ := parsed_body result

@@ -50,7 +50,7 @@ structure KeyAsked (p : Permissions) (lib : Library) (H : GoHeap) (I : Word → 
   /-- The witness has a signature and maybe an annex. -/
   shape : witness.length = 1 ∨ witness.length = 2 ∧ ∃ a, annex? witness = some a
   /-- The signature, the key and the transaction. -/
-  args : KeySpend p I m (passed m vm wit) ctx witness key sig most
+  args : KeySpend p lib H e fee I m (passed m vm wit) ctx witness key sig most
   /-- The transaction input has this witness. -/
   table : readLE m (TxRead.entry m (vm + 8 + 8) ctx.index + 64) 8 = wit
 

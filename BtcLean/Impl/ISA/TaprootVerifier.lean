@@ -27,23 +27,28 @@ open BtcLean.Impl.ISA.RV64 (Span)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize
 
-/-- The record at `c` of a verifier without a signature cache. -/
-structure VerifierAt (P : Word → Prop) (m : Memory) (c : Word) (v : Args) (key sig : List UInt8)
-    (annex : Option (List UInt8)) : Prop where
+/-- The record at `c` of a verifier whose signature cache is `sc`. With a cache
+the key has 32 bytes, and the record also holds the signature with its hash
+type, whose first 64 bytes are the signature. -/
+structure VerifierWith (P : Word → Prop) (m : Memory) (c : Word) (v : Args)
+    (key sig : List UInt8) (annex : Option (List UInt8)) (sc : Word) : Prop where
   /-- The record is aligned. -/
   aligned : c.toNat % 8 = 0
   /-- The record lies in permitted memory. -/
   span : Span P c 160
   /-- A key of 32 bytes is not at address zero. -/
   full : key.length = 32 → readLE m c 8 ≠ 0
+  /-- With a cache the key has 32 bytes, and the signature with its hash type
+  starts with the signature. -/
+  whole : sc ≠ 0 → key.length = 32 ∧ ∃ w, SliceAt P m (c + 24) w ∧ w.take 64 = sig
   /-- The public key. -/
   key : SliceAt P m c key
   /-- The signature without its hash type. -/
   sig : SliceAt P m (c + 48) sig
   /-- The hash type. -/
   type : readLE m (c + 72) 4 = typeWord v
-  /-- There is no signature cache. -/
-  cache : readLE m (c + 80) 8 = 0
+  /-- The signature cache. -/
+  cache : readLE m (c + 80) 8 = sc
   /-- The cached hashes. -/
   hashes : readLE m (c + 88) 8 = v.hashes
   /-- The transaction. -/
@@ -59,12 +64,17 @@ structure VerifierAt (P : Word → Prop) (m : Memory) (c : Word) (v : Args) (key
   /-- The length of that table. -/
   count : readLE m (c + 144) 8 = v.count
 
-variable {P : Word → Prop} {m heap : Memory} {c : Word} {v : Args} {key sig : List UInt8}
+/-- The record at `c` of a verifier without a signature cache. -/
+abbrev VerifierAt (P : Word → Prop) (m : Memory) (c : Word) (v : Args) (key sig : List UInt8)
+    (annex : Option (List UInt8)) : Prop :=
+  VerifierWith P m c v key sig annex 0
+
+variable {P : Word → Prop} {m heap : Memory} {c sc : Word} {v : Args} {key sig : List UInt8}
   {annex : Option (List UInt8)}
 
 /-- The record stays valid if its bytes and those of its slices do. -/
-theorem VerifierAt.kept (h : VerifierAt P m c v key sig annex) (same : ∀ x, P x → heap x = m x) :
-    VerifierAt P heap c v key sig annex := by
+theorem VerifierWith.kept (h : VerifierWith P m c v key sig annex sc)
+    (same : ∀ x, P x → heap x = m x) : VerifierWith P heap c v key sig annex sc := by
   have part (off k : Nat) (fits : off + k ≤ 160) :
       readLE heap (c + word off) k = readLE m (c + word off) k :=
     read_kept same (h.span.field off k fits)
@@ -80,6 +90,9 @@ theorem VerifierAt.kept (h : VerifierAt P m c v key sig annex) (same : ∀ x, P 
     sig := h.sig.kept same (h.span.field 48 24 (by decide))
     type := (part 72 4 (by decide)).trans h.type
     cache := (part 80 8 (by decide)).trans h.cache
+    whole := fun nonzero =>
+      let ⟨size, w, at_, part⟩ := h.whole nonzero
+      ⟨size, w, at_.kept same (h.span.field 24 24 (by decide)), part⟩
     hashes := (part 88 8 (by decide)).trans h.hashes
     tx := (part 96 8 (by decide)).trans h.tx
     index := (part 104 8 (by decide)).trans h.index

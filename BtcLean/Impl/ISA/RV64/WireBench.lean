@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.ShaWrites
+import BtcLean.Impl.ISA.GoRenew
 import BtcLean.Impl.ISA.RV64.WireLine
 
 /-!
@@ -6,14 +6,15 @@ import BtcLean.Impl.ISA.RV64.WireLine
 
   A routine runs a few instructions, calls another function and goes on. This
   module follows one frame from the prologue to the return. The routine may
-  own some objects in addition to the digest, such as a buffer.
+  own some objects in addition to the one behind the writer, such as a buffer
+  for integers.
 
   Checked claims:
   * Stores to the frame, stores to an owned object and calls keep the facts of
     the frame.
   * A stack slot keeps its value over every call that does not spill there.
-  * After the return the caller sees a change only in the digest, the owned
-    objects and the spill slots.
+  * After the return the caller sees a change only behind the writer, in the
+    owned objects and in the spill slots.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Wire
@@ -30,8 +31,12 @@ structure Bench (p : Permissions) (H : GoHeap) (S : Spot) (k n : Nat) (os : List
     extends Line p H S (k + 8 + n) msg m where
   /-- The owned objects. -/
   extra : ∀ o ∈ os, GoOwned p H (S.area (k + 8 + n)) S.I o.1 o.2 m
+  /-- They do not meet the ranges behind the writer. -/
+  clear : ∀ o ∈ os, ∀ r ∈ S.port.parts m, DisjointRead o.1 o.2 r.1 r.2
   /-- The changes since the entry. -/
-  effect : GoEffect p writerAssert H S.sp ((S.d, 120) :: (os ++ zone S.sp k n)) cost first m
+  effect : GoEffect p writerAssert H S.sp (S.port.parts first ++ os ++ zone S.sp k n) cost first m
+  /-- What the writer took since the entry. -/
+  took : S.port.Took p H msg first m
   /-- The saved return link. -/
   link : readLE m S.sp 8 = link
 
@@ -89,11 +94,14 @@ private theorem zone_apart (h : Line p H S (k + 8 + n) msg m) :
   · exact h.frame.held.off_base off (by change k ≤ k + 8 + n; omega)
   exact h.frame.held.off_high off (off := k + 8) (by change k + 8 + n ≤ k + 8 + n; omega)
 
-/-- The facts after stores to the frame. -/
+/-- The facts after stores to the frame. The ranges behind the writer stay in
+place. -/
 theorem Line.stores (h : Line p H S (k + 8 + n) msg m) (writes : Changes (zone S.sp k n) m heap) :
-    Line p H S (k + 8 + n) msg heap ∧ GoEffect p writerAssert H S.sp (zone S.sp k n) 0 m heap :=
+    Line p H S (k + 8 + n) msg heap ∧ GoEffect p writerAssert H S.sp (zone S.sp k n) 0 m heap ∧
+      S.port.parts heap = S.port.parts m ∧ S.port.Took p H msg m heap :=
   have e := own h writes
-  ⟨h.after e (zone_apart h) (h.sink.after e (own_spare h h.sink.toGoOwned)).stream, e⟩
+  have ⟨_, same, took⟩ := h.sink.after e fun r mem => own_spare h (h.sink.owned r mem)
+  ⟨h.after e (zone_apart h) took, e, same, took⟩
 
 /-- The frame of a callee lies below the slots of its caller. -/
 theorem Line.far {top off w : Nat} (h : Line p H S top msg m) (low : j ≤ k + off)
@@ -114,20 +122,21 @@ theorem Line.far {top off w : Nat} (h : Line p H S top msg m) (low : j ≤ k + o
 /-- The facts after the prologue. -/
 theorem Bench.start (h : Line p H S (k + 8 + n) msg first)
     (extra : ∀ o ∈ os, GoOwned p H (S.area (k + 8 + n)) S.I o.1 o.2 first)
+    (clear : ∀ o ∈ os, ∀ r ∈ S.port.parts first, DisjointRead o.1 o.2 r.1 r.2)
     (writes : Changes (zone S.sp k n) first m) (saved : readLE m S.sp 8 = link) :
     Bench p H S k n os link first 0 msg m :=
-  have ⟨line, e⟩ := h.stores writes
-  ⟨line, fun o one => (extra o one).after e.grown,
-    e.mono fun r mem => ⟨r, .tail _ (List.mem_append_right _ mem), .refl r⟩, saved⟩
+  have ⟨line, e, same, took⟩ := h.stores writes
+  ⟨line, fun o one => (extra o one).after e.grown, by rw [same]; exact clear,
+    e.mono fun r mem => ⟨r, List.mem_append_right _ mem, .refl r⟩, took, saved⟩
 
 /-- Stores to the frame keep the facts. -/
 theorem Bench.store (h : Bench p H S k n os link first cost msg m)
     (writes : Changes (zone S.sp k n) m heap) (saved : readLE heap S.sp 8 = readLE m S.sp 8) :
     Bench p H S k n os link first cost msg heap :=
-  have ⟨line, e⟩ := h.stores writes
-  ⟨line, fun o one => (h.extra o one).after e.grown,
-    h.effect.trans (e.mono fun r mem => ⟨r, .tail _ (List.mem_append_right _ mem), .refl r⟩),
-    saved.trans h.link⟩
+  have ⟨line, e, same, took⟩ := h.stores writes
+  ⟨line, fun o one => (h.extra o one).after e.grown, by rw [same]; exact h.clear,
+    h.effect.trans (e.mono fun r mem => ⟨r, List.mem_append_right _ mem, .refl r⟩),
+    h.took.trans took h.effect.grown e.grown, saved.trans h.link⟩
 
 /-- A stack slot does not meet an owned object. -/
 theorem Bench.object (h : Bench p H S k n os link first cost msg m) {o : Word × Nat}
@@ -137,35 +146,40 @@ theorem Bench.object (h : Bench p H S k n os link first cost msg m) {o : Word ×
 /-- A stack slot keeps its value over a call that does not spill there. -/
 theorem Bench.slot (h : Bench p H S k n os link first cost msg m)
     (e : GoEffect p writerAssert H S.sp rs more m heap) {off w : Nat} (fits : off + w ≤ k + 8 + n)
-    (away : ∀ r ∈ rs, r = (S.d, 120) ∨ r ∈ os ∨
+    (away : ∀ r ∈ rs, r ∈ S.port.parts m ∨ r ∈ os ∨
       ∃ l, r.1 = S.sp + word l ∧ (l + r.2 ≤ off ∨ off + w ≤ l) ∧ l + r.2 ≤ k + 8 + n) :
     readLE heap (S.sp + word off) w = readLE m (S.sp + word off) w := by
   refine e.read (h.frame.slot fits) fun r mem => ?_
-  rcases away r mem with rfl | one | ⟨l, base, gap, inner⟩
-  · exact (h.sink.frame h.frame fits).flip
+  rcases away r mem with part | one | ⟨l, base, gap, inner⟩
+  · exact ((h.sink.owned r part).frame h.frame fits).flip
   · exact (h.object one fits).flip
   rw [base]
   exact h.frame.clear gap fits inner
 
-/-- A call that writes the digest, the owned objects and spill slots keeps the
-facts. -/
+/-- A call that writes the ranges behind the writer, the owned objects and spill
+slots keeps the facts. -/
 theorem Bench.step (h : Bench p H S k n os link first cost msg m)
     (e : GoEffect p writerAssert H S.sp rs more m heap)
-    (inside : ∀ r ∈ rs, r = (S.d, 120) ∨ r ∈ os ∨ S.Local k r)
-    (stream : ShaStream.At heap S.d out) :
+    (inside : ∀ r ∈ rs, r ∈ S.port.parts m ∨ r ∈ os ∨ S.Local k r)
+    (took : S.port.Took p H out m heap) :
     Bench p H S k n os link first (cost + more) out heap := by
   have line : Line p H S (k + 8 + n) out heap := h.toLine.after e (fun r mem x one => by
-    rcases inside r mem with rfl | owned | ⟨l, base, _, fits⟩
-    · exact h.sink.apart x one
+    rcases inside r mem with part | owned | ⟨l, base, _, fits⟩
+    · exact (h.sink.owned r part).apart x one
     · exact (h.extra r owned).apart x one
     rw [base]
-    exact h.frame.spare (by change l + r.2 ≤ k + 8 + n; omega) x one) stream
-  refine ⟨line, fun o one => (h.extra o one).after e.grown, h.effect.trans (e.mono fun r mem => ?_),
-    ?_⟩
-  · rcases inside r mem with rfl | owned | ⟨l, base, _, fits⟩
-    · exact ⟨_, .head _, .refl _⟩
-    · exact ⟨r, .tail _ (List.mem_append_left _ owned), .refl r⟩
-    exact ⟨_, .tail _ (List.mem_append_right _ (.head _)), l, base, fits⟩
+    exact h.frame.spare (by change l + r.2 ≤ k + 8 + n; omega) x one) took
+  refine ⟨line, fun o one => (h.extra o one).after e.grown, fun o one r mem => ?_,
+    h.effect.renew e fun r mem => ?_, h.took.trans took h.effect.grown e.grown, ?_⟩
+  · rcases took.fresh r mem with old | free
+    · exact h.clear o one r old
+    exact ((h.extra o one).miss free).flip
+  · rcases inside r mem with part | owned | ⟨l, base, _, fits⟩
+    · rcases h.took.fresh r part with old | free
+      · exact .inl ⟨r, List.mem_append_left _ (List.mem_append_left _ old), .refl r⟩
+      exact .inr free
+    · exact .inl ⟨r, List.mem_append_left _ (List.mem_append_right _ owned), .refl r⟩
+    exact .inl ⟨_, List.mem_append_right _ (.head _), l, base, fits⟩
   have eq := h.slot e (off := 0) (w := 8) (by omega) fun r mem =>
     (inside r mem).imp_right (.imp_right fun ⟨l, base, high, fits⟩ =>
       ⟨l, base, .inr (by omega), by omega⟩)
@@ -176,38 +190,33 @@ theorem Bench.step (h : Bench p H S k n os link first cost msg m)
 theorem Bench.quiet (h : Bench p H S k n os link first cost msg m)
     (e : GoEffect p writerAssert H S.sp rs more m heap) (inside : ∀ r ∈ rs, S.Local k r) :
     Bench p H S k n os link first (cost + more) msg heap := by
-  refine h.step e (fun r mem => .inr (.inr (inside r mem))) (h.sink.after e fun r mem => ?_).stream
+  refine h.step e (fun r mem => .inr (.inr (inside r mem)))
+    (h.sink.after e fun q part r mem => ?_).2.2
   obtain ⟨l, base, _, fits⟩ := inside r mem
   rw [base]
-  exact h.sink.frame h.frame (by change l + r.2 ≤ k + 8 + n; omega)
+  exact (h.sink.owned q part).frame h.frame (by change l + r.2 ≤ k + 8 + n; omega)
+
+private theorem marked (h : Bench p H S k n os link first cost msg m) {o : Word × Nat}
+    (one : o ∈ os) (writes : Changes [o] m heap) : GoEffect p writerAssert H S.sp [o] 0 m heap :=
+  (h.extra o one).own (.head _) writes
+
+/-- Stores to an owned object keep the slots of the frame. -/
+theorem Bench.keep (h : Bench p H S k n os link first cost msg m) {o : Word × Nat} (one : o ∈ os)
+    (writes : Changes [o] m heap) {off w : Nat} (fits : off + w ≤ k + 8 + n) :
+    readLE heap (S.sp + word off) w = readLE m (S.sp + word off) w :=
+  h.slot (marked h one writes) fits fun _ mem => .inr (.inl (List.mem_singleton.mp mem ▸ one))
 
 /-- Stores to an owned object keep the facts. -/
-theorem Bench.fill (h : Bench p H S k n os link first cost msg m) {o : Word × Nat} (one : o ∈ os)
-    (gap : DisjointRead o.1 o.2 S.d 120) (writes : Framed m heap o.1 o.2) :
-    Bench p H S k n os link first cost msg heap :=
-  h.step ((h.extra o one).own (.head _) (.framed writes (List.mem_singleton_self _)))
-    (fun _ mem => .inr (.inl (List.mem_singleton.mp mem ▸ one))) (h.sink.stream.after writes gap)
+theorem Bench.mark (h : Bench p H S k n os link first cost msg m) {o : Word × Nat} (one : o ∈ os)
+    (writes : Changes [o] m heap) : Bench p H S k n os link first cost msg heap := by
+  have e := marked h one writes
+  exact h.step e (fun _ mem => .inr (.inl (List.mem_singleton.mp mem ▸ one)))
+    (h.sink.after e fun r part => .single (h.clear o one r part)).2.2
 
-/-- Stores to an object that was free at the entry are not visible. -/
-theorem Bench.fresh (h : Bench p H S k n os link first cost msg m) {o : Word} {l : Nat}
-    (object : GoOwned p H (S.area (k + 8 + n)) S.I o l m) (gap : DisjointRead o l S.d 120)
-    (free : ∀ i, i < l → ¬H.live first (o + word i)) (writes : Changes [(o, l)] m heap) :
-    Bench p H S k n os link first cost msg heap := by
-  have e : GoEffect p writerAssert H S.sp [(o, l)] 0 m heap := object.own (.head _) writes
-  have line : Line p H S (k + 8 + n) msg heap := h.toLine.after e
-    (fun r mem x one => by
-      obtain rfl := List.mem_singleton.mp mem
-      exact object.apart x one)
-    (h.sink.after e fun r mem => by
-      obtain rfl := List.mem_singleton.mp mem
-      exact gap).stream
-  refine ⟨line, fun q one => (h.extra q one).after e.grown, h.effect.fresh free writes, ?_⟩
-  have eq : readLE heap (S.sp + word 0) 8 = readLE m (S.sp + word 0) 8 :=
-    e.read (h.frame.slot (by change 0 + 8 ≤ k + 8 + n; omega)) fun r mem => by
-      obtain rfl := List.mem_singleton.mp mem
-      exact (object.frame h.frame (by change 0 + 8 ≤ k + 8 + n; omega)).flip
-  rw [show S.sp + word 0 = S.sp from BitVec.add_zero _] at eq
-  exact eq.trans h.link
+/-- The same for a list of stores in one range. -/
+theorem Bench.fill (h : Bench p H S k n os link first cost msg m) {o : Word × Nat} (one : o ∈ os)
+    (writes : Framed m heap o.1 o.2) : Bench p H S k n os link first cost msg heap :=
+  h.mark one (.framed writes (List.mem_singleton_self _))
 
 /-- A part of the frame above the spill area of a callee is an object for it. -/
 theorem Line.part {top d up off l : Nat} (h : Line p H S top msg m) (deep : d ≤ S.depth)
@@ -244,19 +253,18 @@ theorem Bench.area (h : Bench p H S k n os link first cost msg m) :
   rw [show (S.area (k + 8 + n)).sp + word 0 = S.sp from BitVec.add_zero _] at w r
   exact ⟨w, r, frame.aligned⟩
 
-/-- The caller of a routine sees changes only in the digest, the owned objects
-and its spill slots. -/
+/-- The caller of a routine sees changes only in the objects and in the spill
+slots of the routine. -/
 theorem lift_zone {top : Nat} {T : Spot} (whole : GoFrame p H (T.area top) T.g T.I T.start first)
-    (h : GoEffect p writerAssert H (T.push k).sp ((T.d, 120) :: (os ++ zone (T.push k).sp k n)) cost
-      first m) (deep : k ≤ T.depth) :
-    GoEffect p writerAssert H T.sp ((T.d, 120) :: (os ++ [(T.sp + 8, n)])) cost first m := by
+    (h : GoEffect p writerAssert H (T.push k).sp (os ++ zone (T.push k).sp k n) cost first m)
+    (deep : k ≤ T.depth) :
+    GoEffect p writerAssert H T.sp (os ++ [(T.sp + 8, n)]) cost first m := by
   refine whole.lift deep h fun r mem => ?_
   simp only [zone, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | owned | rfl | rfl
-  · exact .inr ⟨_, .head _, .refl _⟩
-  · exact .inr ⟨_, .tail _ (List.mem_append_left _ owned), .refl _⟩
+  rcases mem with owned | rfl | rfl
+  · exact .inr ⟨_, List.mem_append_left _ owned, .refl _⟩
   · exact .inl (.refl _)
-  refine .inr ⟨_, .tail _ (List.mem_append_right _ (.head _)), 0, ?_, by dsimp only; omega⟩
+  refine .inr ⟨_, List.mem_append_right _ (.head _), 0, ?_, by dsimp only; omega⟩
   dsimp only
   rw [word, BitVec.ofNat_add, ← BitVec.add_assoc, ← word, ← Spot.pop]
   exact (BitVec.add_zero _).symm
@@ -266,41 +274,78 @@ theorem Bench.weaken (h : Bench p H S k n os link first cost msg m) (le : cost �
     Bench p H S k n os link first more msg m :=
   { h with effect := h.effect.weaken le }
 
-/-- The routine calls the digest's Write method on a slice. -/
-theorem Bench.write (h : Bench p H S k n os link first cost msg m) {e fee cap : Nat} {src : Word}
-    (calls : ShaWrites p lib H e fee) (deep : e ≤ S.depth) (space : 40 ≤ k)
-    (code : Linked p S.I S.start (btcdRV64ShaWriteBase, btcdRV64ShaWrite))
-    (pc : u.pc = btcdRV64ShaWriteBase) (even : u.regs 1 &&& ~~~1 = u.regs 1)
-    (stack : u.regs 2 = S.sp) (thread : u.regs 27 = S.g) (digest : u.regs 10 = S.d)
+/-- The heap still has room. -/
+theorem Bench.room (h : Bench p H S k n os link first cost msg m)
+    (enough : cost + more ≤ H.room first) : more ≤ H.room m := by
+  have := h.effect.grown.room
+  omega
+
+/-- The routine calls the Write method on a slice. -/
+theorem Bench.write (h : Bench p H S k n os link first cost msg m) {e cap : Nat} {src : Word}
+    (serves : S.Serves p lib H e) (deep : e ≤ S.depth) (space : 40 ≤ k)
+    (pc : u.pc = S.entry) (even : u.regs 1 &&& ~~~1 = u.regs 1)
+    (stack : u.regs 2 = S.sp) (thread : u.regs 27 = S.g) (object : u.regs 10 = S.d)
     (ptr : u.regs 11 = src) (len : u.regs 12 = word input.length)
     (room : (u.regs 13).toNat = cap) (enough : input.length ≤ cap) (mem : u.mem = m)
     (source : Source p H (S.area (k + 8 + n)) m src input.length)
-    (apart : DisjointRead S.d 120 src input.length)
+    (apart : Clear (S.port.parts m) src input.length)
     (bytes : ShaReply.argument m src (word input.length) = input)
-    (short : msg.length + input.length < 2 ^ 61)
+    (short : S.kind.Fits (msg.length + input.length)) (cash : cost + S.kind.fee ≤ H.room first)
     (next : ∀ t, t.pc = u.regs 1 → t.regs 2 = S.sp → t.regs 27 = S.g → t.regs 11 = 0 →
-      t.regs 12 = 0 → GoEffect p writerAssert H S.sp [(S.d, 120), (S.sp + 8, 32)] 0 m t.mem →
-      Bench p H S k n os link first cost (msg ++ input) t.mem → Served p lib post t) :
-    Served p lib post u := by
+      GoEffect p writerAssert H S.sp (S.port.parts m ++ [(S.sp + 8, 32)]) S.kind.fee m t.mem →
+      Bench p H S k n os link first (cost + S.kind.fee) (msg ++ input) t.mem →
+      Served p lib post t) : Served p lib post u := by
   subst mem
-  have enter := h.frame.enter (d := e) (top := 40) deep (by change 40 ≤ k + 8 + n; omega)
-  have sink := h.sink.enter h.frame (k := e) (top := 40) deep (by change 40 ≤ k + 8 + n; omega)
-  have answers := calls.write S.I S.start msg input u
-    ⟨pc, code.now h.frame, even, by rw [stack, thread]; exact enter⟩
-    (by rw [stack, digest]; exact sink) short len (by omega)
-    (by
-      rw [stack, ptr]
-      exact source.enter h.frame deep (by change 40 ≤ k + 8 + n; omega))
-    (by rw [digest, ptr]; exact .single apart) (by rw [ptr, len]; exact bytes)
-  refine .call answers.1 answers.2.1 fun t reply => ?_
-  obtain ⟨⟨tpc, t2, t27⟩, stream, effect⟩ := answers.2.2 t reply
-  obtain ⟨t11, t12⟩ := calls.silent u t pc reply
-  rw [stack] at t2 effect
-  rw [digest] at stream effect
-  refine next t tpc t2 (t27.trans thread) t11 t12 effect (h.step effect (fun r mem => ?_) stream)
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl
-  · exact .inl rfl
+  have fits : 40 ≤ k + 8 + n := by omega
+  have enter := h.frame.enter (d := e) (top := 40) deep fits
+  have sink := h.sink.enter h.frame (d := e) (top := 40) deep fits
+  have read := source.enter h.frame deep fits
+  have paid := h.room cash
+  -- Both methods promise the same result.
+  have done : Served p lib (fun t => Back u t ∧ t.regs 11 = 0 ∧
+      S.port.Took p H (msg ++ input) u.mem t.mem ∧ GoEffect p writerAssert H S.sp
+        (S.port.parts u.mem ++ [(S.sp + 8, 32)]) S.kind.fee u.mem t.mem) u := by
+    clear next h
+    obtain ⟨sp, depth, g, tab, d, b, _ | ⟨fee, most⟩, I, start⟩ := S
+    · obtain ⟨sha, fee, calls⟩ := serves
+      dsimp only at stack object
+      have answers := calls.write I start msg input u
+        ⟨pc, sha.now enter, even, by rw [stack, thread]; exact enter⟩
+        (by rw [stack, object]; exact sink) short len (by omega)
+        (by rw [stack, ptr]; exact read) (by rw [object, ptr]; exact apart)
+        (by rw [ptr, len]; exact bytes)
+      refine .call answers.1 answers.2.1 fun t reply => .done ?_
+      obtain ⟨back, stream, e⟩ := answers.2.2 t reply
+      rw [object, stack] at e
+      rw [object] at stream
+      exact ⟨back, (calls.silent u t pc reply).1, stream, e⟩
+    obtain ⟨text, -, calls⟩ := serves
+    dsimp only at stack object
+    obtain ⟨base, size, holds⟩ := sink
+    have first : readLE u.mem d 8 = base := holds.holds.base
+    have last : readLE u.mem (d + 16) 8 = size := holds.holds.room
+    have parts : [(d, 40), (readLE u.mem d 8, (readLE u.mem (d + 16) 8).toNat)] =
+        [(d, 40), (base, size.toNat)] := by rw [first, last]
+    change Clear [(d, 40), (readLE u.mem d 8, (readLE u.mem (d + 16) 8).toNat)] _ _ at apart
+    refine (calls.write I start base size msg input u (fun _ mem => mem) (fun _ _ => rfl)
+      ⟨pc, text.now enter, even, by rw [stack, thread]; exact enter⟩
+      (by rw [stack, object]; exact holds) short paid len (by omega)
+      (by rw [stack, ptr]; exact read) (by rw [object, ptr, ← parts]; exact apart)
+      (by rw [ptr, len]; exact bytes)).mono fun t ⟨back, ok, took, e⟩ => ?_
+    rw [object] at took
+    rw [object, stack] at e
+    refine ⟨back, ok, ?_, ?_⟩
+    · change Appends p H d (readLE u.mem d 8) (readLE u.mem (d + 16) 8) _ _ _
+      rwa [first, last]
+    change GoEffect p writerAssert H sp ([(d, 40), (readLE u.mem d 8,
+      (readLE u.mem (d + 16) 8).toNat)] ++ [(sp + 8, 32)]) fee u.mem t.mem
+    rw [parts]
+    exact e
+  refine done.bind fun t ⟨⟨tpc, t2, t27⟩, ok, took, e⟩ => ?_
+  refine next t tpc (t2.trans stack) (t27.trans thread) ok e (h.step e (fun r mem => ?_) took)
+  rcases List.mem_append.mp mem with part | mem
+  · exact .inl part
+  obtain rfl := List.mem_singleton.mp mem
   exact .inr (.inr ⟨8, rfl, le_rfl, by dsimp only; omega⟩)
 
 end BtcLean.Impl.ISA.RV64.Wire

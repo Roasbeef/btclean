@@ -109,13 +109,15 @@ theorem wrapperBack (f : GoFrame p H ⟨sp, D, 24⟩ g I start s.mem)
 theorem wrapperRun (env : Segwit.Env p lib H (D - 24 - 176 - 432) I s.mem e fee v raw i)
     (hashed : Segwit.Hashed s.mem v)
     (code : Linked p I s.mem (wrapper, btcdRV64SigVerifierVerify))
-    (texts : ∀ t ∈ segwitTexts, Linked p I s.mem t) (given : EcdsaGiven p lib I H V s.mem)
+    (texts : ∀ t ∈ segwitTexts, Linked p I s.mem t) (checks : SigCache.Checks p lib H V)
+    (given : EcdsaCode p I V s.mem)
+    (cache : SigCache.Allowed p V.allows I s.mem (readLE s.mem (vm + 88) 8))
     (frame : GoFrame p H ⟨s.regs 2, D, 0⟩ (s.regs 27) I s.mem s.mem)
     (cached : writerAssert.Cached p H s.mem) (deep : 632 ≤ D ∧ V.depth + 304 ≤ D)
     (pc : s.pc = wrapper) (even : s.regs 1 &&& ~~~1 = s.regs 1)
     (tag : (p.readable (s.regs 10) ∧ I (s.regs 10)) ∧ s.mem (s.regs 10) = 2)
     (object : WitnessObject (fun x => p.readable x ∧ I x) s.mem (s.regs 10 + 8) vm v key der)
-    (short : key.length ≤ 520 ∧ der.length < 520)
+    (parsed : key.length ≠ 32) (short : key.length ≤ 520 ∧ der.length < 520)
     (room : segwitCost H V fee ≤ H.room s.mem) :
     Served p lib (Replied H (segwitCost H V fee)
       (Secp256k1.Ecdsa.verifyEncoded false key der (SegwitHash.digest s.mem v raw i)) s) s := by
@@ -139,12 +141,16 @@ theorem wrapperRun (env : Segwit.Env p lib H (D - 24 - 176 - 432) I s.mem e fee 
   have digest : SegwitHash.digest t.mem v raw i = SegwitHash.digest s.mem v raw i := by
     unfold SegwitHash.digest
     rw [env.body inner]
-  refine (segwitRun (D := D - 24) (I := fun x => I x ∨ I x) (env.widen inner)
+  refine (segwitRun (D := D - 24) (I := fun x => I x ∨ I x) (vm := vm) (env.widen inner)
     (env.hashed inner hashed) (fun x mem => linkedMore (texts x mem) sub inner.same)
-    (given.now sub inner.same) both ht.locals.cached (by omega) ht.pc (by rw [t1]; decide)
+    checks (given.now sub inner.same)
+    (by
+      rw [show readLE t.mem (vm + 88) 8 = _ from
+        inner.read ((object.engineSpan.field 88 8 (by decide)).mono fun _ h => h.2)]
+      exact cache.now sub inner.same) both ht.locals.cached (by omega) ht.pc (by rw [t1]; decide)
     (by
       rw [t10]
-      exact (object.kept fun x h => inner.same x h.2).mono fun _ h => ⟨h.1, .inl h.2⟩) short
+      exact (object.kept fun x h => inner.same x h.2).mono fun _ h => ⟨h.1, .inl h.2⟩) parsed short
     (by have := effect.grown.room; omega)).bind fun u reply => ?_
   rw [digest] at reply
   have low := whole.held.deep

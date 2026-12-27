@@ -26,18 +26,18 @@ open BtcLean.Script (SpendContext)
 /-- The premises of both signature opcodes for the inputs `I` with the values of
 `m`. The engine is at `vm`, and the opcodes check the input `index`. The
 library calls get `d` bytes of stack and take at most the four fees from the
-heap. -/
+heap. The signature cache of the engine is one that `C` allows. -/
 structure CheckGiven (p : Permissions) (lib : Library) (H : GoHeap)
     (d fee shaFee checkFee askFee : Nat) (ctx : SpendContext) (vm : Word) (index : Nat)
-    (I : Word → Prop) (m : Memory) : Prop where
+    (I : Word → Prop) (m : Memory) (C : Word → Prop := (· = 0)) : Prop where
   /-- The code and the constants. -/
   image : Multisig.Image p I m
   /-- The calls that remain. -/
-  calls : OpCheckSig.Calls p lib H d fee shaFee checkFee askFee I m
+  calls : OpCheckSig.Calls p lib H d fee shaFee checkFee askFee I m C
   /-- The removal of an item from the stack. -/
   stack : StackNeeds p lib H d I m
-  /-- The signature cache is nil. -/
-  cache : readLE m (vm + 88) 8 = 0
+  /-- The signature cache is one that `C` allows. -/
+  cache : C (readLE m (vm + 88) 8)
   /-- The signed input. -/
   index : readLE m (vm + 72) 8 = word index ∧ ctx.index = index ∧
     index < Spend.TxRead.count m (vm + 8 + 8)

@@ -44,7 +44,7 @@ theorem checkSigVerifyRuns : EcdsaStackRuns 22 0xad := by
     rw [Spend.checkSigVerify_answer c s (around.checker before) ecdsa stack.symm, code] at done
     refine checkVerifyOpcode around.services.sha around.services.secp around.services.faithful
       around.services.answers around.fixed (around.spend before) at_.within h site at_.opcode ?_
-    cases answer : Spend.checkSigAnswer c.flags ctx c.sigVersion E.scriptCode second.bytes
+    cases answer : Spend.checkSigAnswerBy c.flags ctx c.sigVersion E.scriptCode second.bytes
         row.bytes with
     | ok bit =>
       rw [answer] at done

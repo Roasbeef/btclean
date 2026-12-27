@@ -62,7 +62,7 @@ theorem TagMethod.emit (call : TagMethod baseMem method prior k) :
   have code := held.ready.pool.binaryWrite
   obtain ⟨_, _, tab, receiver, _⟩ := held.slots
   obtain ⟨t, send, addr, link, top, g, obj, ptr, len, cap, mem⟩ :=
-    wireTagSend code.1 code.2.1 sp
+    wireTagSend (entry := btcdRV64ShaWriteBase) code.1 code.2.1 sp
       ⟨by decide, readable (by decide)⟩ ⟨by decide, readable (by decide)⟩
       ⟨by decide, readable (by decide)⟩
       (by rw [tab]; exact ⟨by decide, readable (by decide)⟩)

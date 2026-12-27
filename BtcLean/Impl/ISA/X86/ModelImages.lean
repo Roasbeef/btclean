@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.PushOnlyImages
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.SigAddImages
+import BtcLean.Impl.ISA.SigHashesImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.StackOpcodeImages
 import BtcLean.Impl.ISA.TaprootImages
@@ -182,11 +183,21 @@ def growing : List (Word × Array (BitVec 8)) :=
     (btcdAMD64BufferGrowSliceDeferBase, btcdAMD64BufferGrowSliceDefer),
     (btcdAMD64MemClearBase, btcdAMD64MemClear), (btcdAMD64GoRecoverBase, btcdAMD64GoRecover)]
 
+/-- The code that computes the hashes of the transaction if the caller passes none. -/
+def caching : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64FetchPrevOutsBase, btcdAMD64FetchPrevOuts),
+    (btcdAMD64NewTxSigHashesBodyBase, btcdAMD64NewTxSigHashesBody),
+    (btcdAMD64HashOutputsBase, btcdAMD64HashOutputs),
+    (btcdAMD64HashPrevOutsBase, btcdAMD64HashPrevOuts),
+    (btcdAMD64HashSequenceBase, btcdAMD64HashSequence),
+    (btcdAMD64HashInputAmountsBase, btcdAMD64HashInputAmounts),
+    (btcdAMD64HashInputScriptsBase, btcdAMD64HashInputScripts)]
+
 /-- All code. -/
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
     engine ++ multisig ++ hashing ++ others ++ native ++ keySpend ++ scriptPath ++
-    tapscript ++ deferred ++ tagging ++ growing
+    tapscript ++ deferred ++ tagging ++ growing ++ caching
 
 /-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=
@@ -209,7 +220,8 @@ def descriptors : List (Word × Array (BitVec 8)) :=
   [(GoType.options.base, GoType.options.image), (GoType.buffer.base, GoType.buffer.image),
     (GoType.annex.base, GoType.annex.image), (GoType.version.base, GoType.version.image),
     (GoType.verifier.base, GoType.verifier.image), (GoType.eight.base, GoType.eight.image),
-    (GoType.four.base, GoType.four.image), (btcdAMD64Bytes3TypeBase, btcdAMD64Bytes3Type)]
+    (GoType.four.base, GoType.four.image), (btcdAMD64Bytes3TypeBase, btcdAMD64Bytes3Type),
+    (btcdAMD64SigHashesTypeBase, btcdAMD64SigHashesType)]
 
 /-- The constants that only a key spend of a Taproot output needs. -/
 def keyConstants : List (Word × Array (BitVec 8)) :=

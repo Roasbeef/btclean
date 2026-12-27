@@ -15,7 +15,8 @@ import BtcLean.Impl.ISA.X86.TapscriptDispatch
   Checked claims:
   * The constructor leaves its result at the start of the frame.
   * The verify method answers true exactly if the key is of an unknown type or the
-    Schnorr check of Script accepts the signature.
+    Schnorr check of Script accepts the signature, also with a signature cache whose
+    contract the caller gives.
   * The callees keep the known words of the frame.
 -/
 
@@ -43,7 +44,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g a b vm x link : Wo
   {depth depth' cost e fee most top c off size : Nat} {I J : Word → Prop}
   {start first m m0 : Memory} {s : State} {A : StackArea} {sig key : List UInt8}
   {area copies : List (Nat × Nat)} {ctx : SpendContext}
-  {annex : Option (List UInt8)} {ext : ScriptPathExtension} {l : Fields}
+  {annex : Option (List UInt8)} {ext : ScriptPathExtension} {l : Fields} {sc : Word}
 
 namespace CallTools
 
@@ -72,6 +73,16 @@ end CallTools
 /-- The heap that one signature check takes at most. -/
 def checkCost (H : GoHeap) (fee : Nat) (ext : ScriptPathExtension) (annex : Option (List UInt8)) :
     Nat := buildCost H fee + scriptCost H fee ext annex + H.charge 24
+
+/-- What the opcode with the signature `sig` takes from the heap. An empty signature can only give
+an error. -/
+def signCost (H : GoHeap) (fee : Nat) (ext : ScriptPathExtension) (annex : Option (List UInt8))
+    (sig : List UInt8) : Nat := if sig = [] then H.charge 24 else checkCost H fee ext annex
+
+/-- An error costs no more than this. -/
+theorem error_signCost : 0 + H.charge 24 ≤ signCost H fee ext annex sig := by
+  unfold signCost checkCost
+  split <;> omega
 
 /-- An opcode converts an error that it built and returns it. -/
 theorem failCall (tools : CallTools p lib H depth' I start e fee most)
@@ -109,16 +120,17 @@ theorem buildCall (tools : CallTools p lib H (depth - 496) I start e fee most)
     (keys : SliceReg (fun x => p.readable x ∧ I x) start (s.regs 0) (s.regs 3) (s.regs 1) key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) start (s.regs 7) (s.regs 6) (s.regs 8) sig)
     (at_ : s.regs 9 = vm) (full : key.length = 32 → s.regs 0 ≠ 0)
-    (check : TapscriptCheck p I start vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I start vm x ctx annex ext key sig most sc)
     (avoid : Avoid l [(0, 344)] top) (within : Within [(0, 344)] area) (tall : 344 ≤ top)
     (deep : e + 328 ≤ depth) (room : cost + buildCost H fee ≤ H.room first) :
     Served p lib (fun t =>
       ReadyIn top area p H sp g depth I start first (Runs a sp g) l (cost + buildCost H fee) t ∧
       Taken p H ⟨sp, depth, top⟩ I start (sp + word 0) vm key sig annex ext (t.regs 0)
-        t.mem) s := by
+        t.mem sc) s := by
   have f := h.locals.frame
   have same : ∀ y, (p.readable y ∧ I y) → s.mem y = start y := fun y h => f.same y h.2
   refine (makerRun (S := sp) (D := depth) (key := key) (sig := sig) (annex := annex) (ext := ext)
+    (sc := sc)
     (tools.now f).maker (keys.kept same fun _ => id) (sigs.kept same fun _ => id)
     (by rw [at_]; exact check.engine.kept same) check.short full h.run
     (f.enter (d := depth) (top := 344) (Nat.le_refl _) tall).rebase h.locals.cached deep
@@ -129,16 +141,18 @@ theorem buildCall (tools : CallTools p lib H (depth - 496) I start e fee most)
   exact made.taken f (check.engine.args same)
 
 /-- The verify method answers the opcode, which copied the result of the
-constructor from `m0` to the offset `c` of its frame. -/
-theorem verifyCall (tools : CallTools p lib H (depth - 496) I start e fee most)
+constructor from `m0` to the offset `c` of its frame, with the signature cache at
+`sc`. -/
+theorem verifyCallWith (tools : CallTools p lib H (depth - 496) I start e fee most)
     (h : ReadyIn top area p H sp g depth I start first (Calls dispatch a sp g) l cost s)
     (at_ : s.regs 0 = sp + word c)
-    (taken : Taken p H ⟨sp, depth, top⟩ I start (sp + word 0) vm key sig annex ext 0 m0)
+    (taken : Taken p H ⟨sp, depth, top⟩ I start (sp + word 0) vm key sig annex ext 0 m0 sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc)
     (before : GoFrame p H ⟨sp, depth, top⟩ g I start m0)
     (moves : GoEffect p writerAssert H sp (GoLocals.parts ⟨sp, depth, top⟩ copies) 0 m0 s.mem)
     (words : ∀ i < 36, readLE s.mem (sp + word (c + 8 * i)) 8 = readLE m0 (sp + word (0 + 8 * i)) 8)
     (inner : ∀ r ∈ copies, r.1 + r.2 ≤ top) (fits : 8 ≤ c ∧ c + 288 ≤ top) (line : c % 8 = 0)
-    (check : TapscriptCheck p I start vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I start vm x ctx annex ext key sig most sc)
     (avoid : Avoid l [(0, 8)] top) (within : Within [(0, 8)] area)
     (deep : 16 ≤ e ∧ e + 600 ≤ depth) (room : cost + scriptCost H fee ext annex ≤ H.room first) :
     Served p lib (fun t =>
@@ -163,6 +177,7 @@ theorem verifyCall (tools : CallTools p lib H (depth - 496) I start e fee most)
           rw [at_]
           exact ⟨by have := leaf.1.1; omega, fun i hi => leaf.1.2 i (by omega)⟩)
         (by rw [at_]; exact tag) (by rw [at_]; exact leaf) (by rw [at_]; exact copy)
+        (cache.now (fun _ => .inl) f.same)
         (given.kept f.same fun _ => .inl)
         (check.body.trans (given.tx.body fun a mem => f.same a mem.2).symm) check.long
         ⟨check.short.1, by
@@ -190,5 +205,26 @@ theorem verifyCall (tools : CallTools p lib H (depth - 496) I start e fee most)
     fun t ⟨back, bit, effect⟩ =>
       ⟨(h.answered back effect avoid within (by omega)).weaken (by omega),
         bit.trans (ite_eq_right fun no => size no.1).symm⟩
+
+/-- The verify method answers the opcode, which copied the result of the
+constructor from `m0` to the offset `c` of its frame. -/
+theorem verifyCall (tools : CallTools p lib H (depth - 496) I start e fee most)
+    (h : ReadyIn top area p H sp g depth I start first (Calls dispatch a sp g) l cost s)
+    (at_ : s.regs 0 = sp + word c)
+    (taken : Taken p H ⟨sp, depth, top⟩ I start (sp + word 0) vm key sig annex ext 0 m0)
+    (before : GoFrame p H ⟨sp, depth, top⟩ g I start m0)
+    (moves : GoEffect p writerAssert H sp (GoLocals.parts ⟨sp, depth, top⟩ copies) 0 m0 s.mem)
+    (words : ∀ i < 36, readLE s.mem (sp + word (c + 8 * i)) 8 = readLE m0 (sp + word (0 + 8 * i)) 8)
+    (inner : ∀ r ∈ copies, r.1 + r.2 ≤ top) (fits : 8 ≤ c ∧ c + 288 ≤ top) (line : c % 8 = 0)
+    (check : TapscriptCheck p I start vm x ctx annex ext key sig most)
+    (avoid : Avoid l [(0, 8)] top) (within : Within [(0, 8)] area)
+    (deep : 16 ≤ e ∧ e + 600 ≤ depth) (room : cost + scriptCost H fee ext annex ≤ H.room first) :
+    Served p lib (fun t =>
+      ReadyIn top area p H sp g depth I start first (Runs a sp g) l
+        (cost + scriptCost H fee ext annex) t ∧
+      t.regs 0 &&& 0xff =
+        if key.length = 32 ∧ ¬accepts ctx annex key sig (some ext) then 0 else 1) s :=
+  verifyCallWith tools h at_ taken (SigCache.TapCache.none tools.build.verify.schnorr rfl) before
+    moves words inner fits line check avoid within deep room
 
 end BtcLean.Impl.ISA.X86.Taproot

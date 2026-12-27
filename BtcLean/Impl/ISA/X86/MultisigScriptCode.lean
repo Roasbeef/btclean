@@ -25,7 +25,8 @@ open BtcLean.Impl.ISA.Tokenizer (guarded_offset word word_sub)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp keys sigs : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp keys sigs : Word}
   {depth index n k cost fee hashFee checkFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {script : List UInt8} {start first : Memory} {s : State}
   {recs : List Word}
@@ -40,7 +41,7 @@ def Onward (c : Call) (sp : Word) (u : State) : Prop :=
 /-- The opcode takes the script code from the engine. -/
 theorem loadScript (h : Paused p H I sp depth c start first n k cost (poppedWords c keys sigs)
       s.mem)
-    (env : Env p I c cur index flags script start)
+    (env : Env p I c cur index flags script start C)
     (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
     (run : Runs (here + 1804) sp c.thread s) (at_ : s.regs 0 = c.vm) :
     CheckedArrives p s fun u => (Onward c sp u ∧ u.regs 0 = c.vm) ∧ u.regs 2 = cur.src ∧
@@ -131,8 +132,8 @@ theorem loadScript (h : Paused p H I sp depth c start first n k cost (poppedWord
 /-- The opcode computes the script code. -/
 theorem Popped.load
     (at_ : Popped p H I sp depth c flags start first keys sigs cost recs s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) :
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C) :
     CheckedArrives p s fun u => (Onward c sp u ∧ u.regs 0 = c.vm) ∧ u.regs 2 = cur.src ∧
       u.regs 10 = word (script.drop cur.sep).length ∧ u.regs 9 = word (cur.cap - cur.sep) ∧
         Walked p H I sp depth c flags start first

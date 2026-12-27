@@ -99,7 +99,7 @@ theorem dispatch_separator (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   subst pc1
   have code1 := (known _ _ (j.steady _ _ _ m1 given.extra fun x own => ⟨own, by
     rw [mem1]
-    exact ((low.holds.inputs (J := v.I) low.frame low.area.2.ge done.1) x own).2⟩)).code
+    exact ((low.holds.inputs (J := v.I) low.frame low.area.2.ge done.spent) x own).2⟩)).code
   refine .block (nil_run (by decide +kernel) code1.2.2 code1.1)
     fun t ⟨pc2, sp2, g2, nil, mem2⟩ => .done ?_
   exact .lower (by decide +kernel) pc2 (sp2.trans (sp1.trans sp)) (g2.trans (g1.trans g))

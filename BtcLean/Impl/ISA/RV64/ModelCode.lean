@@ -3,7 +3,9 @@ import BtcLean.Impl.ISA.RV64.DoubleHashImage
 import BtcLean.Impl.ISA.RV64.GoRuntimeWitness
 import BtcLean.Impl.ISA.RV64.LoopServices
 import BtcLean.Impl.ISA.RV64.LoopWitnessNeeds
+import BtcLean.Impl.ISA.RV64.ModelLinked
 import BtcLean.Impl.ISA.RV64.ModelMemory
+import BtcLean.Impl.ISA.RV64.SigCacheHeld
 
 /-!
   # The example memory holds the code of btcd's whole script loop on RV64
@@ -89,9 +91,9 @@ theorem type_sub (k : GoType) : (k.base, k.image) ∈ data := by
 
 /-- The code and the constants of the double hash. -/
 theorem images_sub : ∀ t ∈ Digest.images, t ∈ code ++ data := by
-  simp only [Digest.images, Digest.constantParts, HashDriver.constants, Wire.tagTables,
-    GoType.base, GoType.image,
-    HashDriver.texts, Wire.borrowTexts, Wire.deferTexts, Wire.texts, Wire.fastTexts,
+  simp only [Digest.images, Digest.constantParts, HashDriver.constants, Wire.closureTables,
+    Wire.tagTables, GoType.base, GoType.image,
+    HashDriver.texts, Wire.borrowTexts, Wire.deferTexts, Wire.texts, Wire.tagTexts,
     List.cons_append, List.nil_append]
   repeat refine List.forall_mem_cons.mpr ⟨by
     first
@@ -129,7 +131,7 @@ private theorem record_given (op : UInt8) :
 /-- The code of the double hash. -/
 theorem hash_sub : ∀ t ∈ Digest.codeParts, t ∈ code := by
   simp only [Digest.codeParts, HashDriver.texts, Wire.closureTexts, Wire.encodeTexts,
-    Wire.tagTexts, Wire.borrowTexts, Wire.deferTexts, Wire.texts, Wire.fastTexts,
+    Wire.tagTexts, Wire.borrowTexts, Wire.deferTexts, Wire.texts,
     List.cons_append, List.nil_append]
   find_symbols code
 
@@ -207,19 +209,37 @@ theorem hash_covers {pool : Word → BitVec 8} : Digest.Covers permissions arena
 
 /-- A package of cryptographic functions that needs no stack, no heap and no
 image. -/
-def silent : Service := ⟨0, 0, fun _ => False, fun _ => 0⟩
+def silent : Service where
+  depth := 0
+  fee := 0
+  image _ := False
+  bytes _ := 0
+
+/-- What CheckSignature needs. The caller may give it a signature cache, whose two
+methods need 264 bytes of stack. -/
+noncomputable def signing : Service :=
+  SigCache.service permissions (library arena) arena.strict 264 0 { silent with fee := 1 }
+
+/-- It needs 400 bytes of stack below the frames of CheckSignature and verifySigCheck. -/
+theorem signing_needs : signing.depth = 400 ∧ signing.fee = 1 := ⟨rfl, rfl⟩
+
+/-- CheckSignature returns the verdict of the check, with a signature cache and without
+one. -/
+theorem signs : SigCache.Checks permissions (library arena) arena.strict signing :=
+  SigCache.checks_held (Runtime.moves usable) Runtime.verifies fun _ room =>
+    GoBump.strict_cached usable.1 room
 
 /-- The tools of the segwit verifier. -/
 theorem witness_services (l : c.Fits) : OpCheckSig.WitnessServices permissions (library arena)
-    arena.strict silent given 0x1000 32 c.start where
+    arena.strict signing given 0x1000 32 c.start where
   texts t mem := linked l (witness_sub t mem)
   types k := constant l (type_sub k)
   tables t mem := constant l (driver_sub t mem)
   makes := Runtime.makes usable
   sha := (Runtime.sha usable le_rfl).toShaCalls
-  wire := Runtime.wire.runs
+  wire := (linkage l).wires usable (by decide) le_rfl
+  checks := signs
   given := {
-    verifies := Runtime.verifies
     code := linked l (by find_symbol code)
     image := fun _ here => here.elim
     barrier := ⟨readable_from (by decide) (by decide), Low.held (by unfold Low; decide),
@@ -237,7 +257,7 @@ theorem hash_tools (l : c.Fits) : SegwitHash.Tools permissions (library arena) a
   types k := constant l (type_sub k)
   makes := Runtime.makes usable
   sha := (Runtime.sha usable le_rfl).toShaCalls
-  wire := Runtime.wire.runs
+  wire := (linkage l).wires usable (by decide) le_rfl
 
 /-- The tools of payToPubKeyHashScript. -/
 theorem pay_tools (l : c.Fits) : WitnessKeyHash.PayTools permissions (library arena) arena.strict
@@ -265,6 +285,7 @@ theorem pay_tools (l : c.Fits) : WitnessKeyHash.PayTools permissions (library ar
 theorem loop_library {depth : Nat} :
     LoopLibrary permissions (library arena) arena.strict depth 32 :=
   Runtime.loop_services usable le_rfl (Runtime.services (V := silent) (E := silent) (k := 0) usable
-    (by decide) (hash_covers (pool := fun _ => 0)) le_rfl).1.hash
+    (by decide) (hash_covers (pool := fun _ => 0)) le_rfl
+    (SigCache.checks_nil (fun _ _ _ h => h) Runtime.verifies)).1.hash
 
 end BtcLean.Impl.ISA.RV64.Model

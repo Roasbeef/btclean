@@ -21,24 +21,24 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (Budgeted SimpleOpcode SimpleScript)
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend hiding Linked
 
 /-- Every opcode of the script has a proof, and `need` storage requests are
 enough. If the reference stops at a number that is too long, `long` holds and
 the requests are enough for every opcode. -/
-def Runnable (long : Prop) (version : SigVersion) (flags : Script.Flags) (ctx : SpendContext)
+def Runnable (long : Prop) (version : SigVersion) (flags : Script.Flags) (ctx : CheckContext)
     (need : Nat) (code : List UInt8) (stack : List (List UInt8)) : Prop :=
   ∃ (P : UInt8 → Prop) (cost : UInt8 → Nat), (∀ op, P op → EcdsaRuns (cost op) op) ∧
     Budgeted P cost need code ∧
-    (Script.eval flags version (ctx.signatureChecker none none) 0 code stack =
+    (Script.eval flags version (ctx.spendChecker.signatureChecker none none) 0 code stack =
       .error .invalidNumber → long ∧ 403 * code.length ≤ need)
 
 variable {long : Prop} {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base : Memory} {cell exec out table tx cache checker : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k cap need larger n : Nat} {rows : List StackRow} {u : State}
-  {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
+  {post : State → Prop} {ctx : CheckContext} {flags : Script.Flags} {version : SigVersion}
   {code : List UInt8} {stack : List (List UInt8)} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64}
 
@@ -54,7 +54,8 @@ theorem runnable_simple (simple : SimpleScript n code)
 
 /-- Every opcode has a proof, so only the numbers are left to check. -/
 theorem runnable_all
-    (numbers : Script.eval flags version (ctx.signatureChecker none none) 0 code stack =
+    (numbers : Script.eval flags version (ctx.spendChecker.signatureChecker none none) 0 code stack
+      =
       .error .invalidNumber → long) :
     Runnable long version flags ctx (403 * code.length) code stack :=
   ⟨fun _ => True, fun _ => 402, fun op _ => everyRuns op, .uniform (fun _ => trivial) code,
@@ -69,16 +70,17 @@ theorem Runnable.more (runs : Runnable long version flags ctx need code stack)
 /-- EvalScript has the result of the reference interpreter. -/
 theorem evalRunnable (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem cell E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base E exec out cap rows mine
       (k + (need + wide rows.length)) u)
     (runs : Runnable (Throws p H lib S base) version flags ctx need E.code (stackItems rows))
     (few : rows.length ≤ 4000000)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem E mine k
-      (Script.eval flags version (ctx.signatureChecker none none) 0 E.code (stackItems rows))
+      (Script.eval flags version (ctx.spendChecker.signatureChecker none none) 0 E.code
+        (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u := by
   obtain ⟨P, cost, each, covered, numbers⟩ := runs
-  by_cases bad : Script.eval flags version (ctx.signatureChecker none none) 0 E.code
+  by_cases bad : Script.eval flags version (ctx.spendChecker.signatureChecker none none) 0 E.code
       (stackItems rows) = .error .invalidNumber
   · obtain ⟨⟨F, throwing⟩, le⟩ := numbers bad
     refine evalEvery throwing services caller spend
@@ -93,11 +95,11 @@ theorem Runnable.runs
     (runs : Runnable (Throws p H lib S base) version flags ctx need code stack)
     (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = X86.Eval.Consensus.argument flags →
-      E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
+      E.version = versionWord version → EvalSpend p H lib S base E table tx cache ctx flags version)
     (few : stack.length ≤ 4000000) :
     EvalRuns p H lib S base cell (X86.Eval.Consensus.argument flags) checker (versionWord version)
       code stack (need + wide stack.length)
-      (Script.eval flags version (ctx.signatureChecker none none) 0 code stack) := by
+      (Script.eval flags version (ctx.spendChecker.signatureChecker none none) 0 code stack) := by
   intro E exec out cap rows mine k u post caller same flags' checker' version' items entry next
   subst same items
   exact evalRunnable services caller (spend E checker' flags' version')

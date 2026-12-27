@@ -15,9 +15,8 @@ namespace BtcLean.Impl.ISA.X86.CheckSig
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.EvalImages
 
-/-- A checker object of the caller with the standard ECDSA verifier. -/
+/-- A checker object of the caller. Its table names the ECDSA verifier. -/
 structure CheckerObject (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
     (checker table tx index cache : Word) : Prop where
   /-- The object can be read. -/
@@ -42,8 +41,6 @@ structure CheckerObject (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) 
   entryOwn : H.Owned base (table + 48#64) 8
   /-- It is not on the stack. -/
   entryAway : Apart S (table + 48#64, 8)
-  /-- It names the standard verifier. -/
-  entry : readLE base (table + 48#64) 8 = coreAMD64VerifyECDSASignatureBase
 
 variable {p : Permissions} {H : Heap (Data p)} {S : Word × Nat} {base m : Memory}
   {checker table tx index cache : Word} {mine : List (Word × Nat)} {k : Nat}

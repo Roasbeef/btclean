@@ -23,19 +23,21 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 100000
 
 variable {j : Job} {lib : Library} {S : Scripts} {link q : Word} {w : Turn} {s : State}
-  {items : List Item} {spare big : Nat} {F : (Word → Prop) → Memory → Prop}
+  {items : List Item} {spare big : Nat} {ex : List (Word × Nat)}
+  {F : (Word → Prop) → Memory → Prop}
   {Good : List (List UInt8) → Prop} {Rule : List UInt8 → List (List UInt8) → Prop}
 
 /-- From the output script to the exit of the loop. -/
-theorem output_exits (N : StepNeeds (Job.at_ j S 1) lib) (E : Ending j lib S spare F Good Rule)
+theorem output_exits (N : StepNeeds (Job.at_ j S 1) lib) (E : Ending j lib S spare ex F Good Rule)
     (T : TurnNeeds j lib S) (P : HashNeeds j lib S) (first : j.pl.index ≤ 1) (top : 48 ≤ w.a.top)
     (h : Round (Job.at_ j S 1) w link s)
     (fresh : w.st = .initial (items.map Item.bytes) 0 ∧ w.pos = 0)
     (saved : Saved j.p w.I s.mem j.pl.vm q items) (facts : F w.I s.mem)
-    (good : Good (items.map Item.bytes)) (cap : readLE s.mem (j.pl.vm + 144) 8 = 2)
+    (free : Widens j w ex) (good : Good (items.map Item.bytes))
+    (cap : readLE s.mem (j.pl.vm + 144) 8 = 2)
     (records : Span (Seen j.p w.I) j.pl.table 48)
     (rich : 520 * j.fee + spare + hashCost j ≤ w.spare) :
-    Served j.p lib (Exited (Job.at_ j S 1) w link
+    Served j.p lib (Over (Job.at_ j S 1) w link (ex ++ stretchWords (Job.at_ j S 1) w)
       (RedeemsBy Rule j.ctx (S 1).1 (items.map Item.bytes)) s.mem) s := by
   have small : ∀ x ∈ items, x.bytes.length * j.fee ≤ 520 * j.fee := fun x mem =>
     Nat.mul_le_mul_right _ (saved.stack.2.2.2 x mem).2.2.1
@@ -45,10 +47,11 @@ theorem output_exits (N : StepNeeds (Job.at_ j S 1) lib) (E : Ending j lib S spa
     (fun x mem => by have := small x mem; omega)
     (by unfold hashCost at rich; omega)).bind fun t out => ?_
   rcases out with ⟨no, broke⟩ | ⟨x, rest, w2, m, rfl, yes, _, ⟨_, went⟩, closed, more⟩
-  · exact .done (broke.exits no)
+  · exact .done ((broke.exits no).wider (fun _ => List.mem_append_right _) Iff.rfl)
   refine (E.exits good (saved.stack.2.2.2 x (.head _)).2.2.1
-    (by rw [went.same.1]; exact top) (E.went facts h.ready went) more).mono fun u L => ?_
-  have all := L.back went
+    (by rw [went.same.1]; exact top) (E.went facts h.ready went) (free.went went) more).mono
+      fun u L => ?_
+  have all := Over.back L went
   exact ⟨all.pc, all.stack, all.thread, all.verdict.trans ⟨fun last => ⟨yes, last⟩, And.right⟩,
     all.spent⟩
 
@@ -63,14 +66,14 @@ def hashBudget (j : Job) (S : Scripts) (big : Nat) : Nat :=
 
 /-- From the input script to the exit of the loop. -/
 theorem input_exits (N0 : StepNeeds (Job.at_ j S 0) lib) (N : StepNeeds (Job.at_ j S 1) lib)
-    (E : Ending j lib S spare F Good Rule) (T : TurnNeeds j lib S) (P : HashNeeds j lib S)
+    (E : Ending j lib S spare ex F Good Rule) (T : TurnNeeds j lib S) (P : HashNeeds j lib S)
     (left : ∀ stack, evalList j.ctx [(S 0).1] [] = .ok stack → Good stack)
     (first : j.pl.index = 0) (top : 48 ≤ w.a.top)
     (h : Round (Job.at_ j S 0) w link s) (fresh : w.st = .initial [] 0 ∧ w.pos = 0)
-    (some : (S 0).1 ≠ []) (facts : F w.I s.mem)
+    (some : (S 0).1 ≠ []) (facts : F w.I s.mem) (free : Widens j w ex)
     (cap : readLE s.mem (j.pl.vm + 144) 8 = 2) (records : Span (Seen j.p w.I) j.pl.table 48)
     (copy : ∀ n ≤ 1000, j.H.charge (24 * n) ≤ big) (rich : redeemBudget j S spare big ≤ w.spare) :
-    Served j.p lib (Exited (Job.at_ j S 0) w link
+    Served j.p lib (Over (Job.at_ j S 0) w link (ex ++ stretchWords (Job.at_ j S 0) w)
       (RedeemedBy Rule j.ctx (S 1).1 (evalList j.ctx [(S 0).1] [])) s.mem) s := by
   have T0 := T.at_ (i := 0) (by omega)
   have ready : Ready ((Job.at_ j S 0).under 256) w s.mem := h.ready
@@ -85,7 +88,7 @@ theorem input_exits (N0 : StepNeeds (Job.at_ j S 0) lib) (N : StepNeeds (Job.at_
   · have fails : evalList j.ctx [(S 0).1] [] = .error e := by
       rw [evalList]
       exact bad ▸ rfl
-    refine .done (broke.exits ?_)
+    refine .done ((broke.exits ?_).wider (fun _ => List.mem_append_right _) Iff.rfl)
     rw [fails]
     exact id
   have passes : evalList j.ctx [(S 0).1] [] = .ok w1.st.stack := by
@@ -101,7 +104,7 @@ theorem input_exits (N0 : StepNeeds (Job.at_ j S 0) lib) (N : StepNeeds (Job.at_
   have rest_ (o k off n : Nat) (mem : (j.pl.vm + word o, k) ∈ restWords j.pl.vm)
       (inner : o ≤ off ∧ off + n ≤ o + k ∧ o + k ≤ 440) :
       readLE m (j.pl.vm + word off) n = readLE s.mem (j.pl.vm + word off) n :=
-    went.rest_read ready off n mem inner
+    went.rest_read ready.toPrimed off n mem inner
   have facts1 : F w1.I m := E.went facts ready went
   have cap1 := (rest_ 128 32 144 8 (by simp [restWords, word]) (by decide)).trans cap
   have extra : j.extra w1.I m := ready1.extra
@@ -131,11 +134,13 @@ theorem input_exits (N0 : StepNeeds (Job.at_ j S 0) lib) (N : StepNeeds (Job.at_
   refine (output_exits (j := j) (w := w1.start (Hits (q, 24 * items.length))
     (items.map Item.bytes) 0 (520 * j.fee + spare + hashCost j)) N E T P (by omega)
     top round ⟨rfl, rfl⟩ saved facts2
+    ((free.went went).more (fun _ => .inl) rfl)
     (eq ▸ left _ passes) cap2
     (records.mono fun y s => ⟨s.1, .inl ((went.inputs y).mpr (.inl s.2))⟩) le_rfl).mono
     fun u L => ?_
   rw [passes, eq]
-  exact Exited.back (Exited.after (j := Job.at_ j S 0) (w := w1) ⟨L.pc, L.stack, L.thread,
-    L.verdict, L.spent⟩ (turn_spent turn)) went
+  exact Over.back (Over.after (j := Job.at_ j S 0) (w := w1) ⟨L.pc, L.stack, L.thread,
+    L.verdict, L.spent⟩ ((turn_spent turn).wider (fun _ => List.mem_append_right ex) le_rfl)
+      fun _ => id) went
 
 end BtcLean.Impl.ISA.RV64.Loop

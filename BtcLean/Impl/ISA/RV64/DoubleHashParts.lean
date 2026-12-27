@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.SpendImages
 def codeParts : List (Word × Array (BitVec 8)) := HashDriver.texts ++ Wire.closureTexts
 
 /-- The constants that this code reads. -/
-def constantParts : List (Word × Array (BitVec 8)) := HashDriver.constants ++ Wire.tagTables
+def constantParts : List (Word × Array (BitVec 8)) := HashDriver.constants ++ Wire.closureTables
 
 /-- The service covers the machine code of the double hash. A library call may
 use `e` bytes of stack and take `fee` from the heap. -/

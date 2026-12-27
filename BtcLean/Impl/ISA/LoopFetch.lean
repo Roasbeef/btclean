@@ -92,7 +92,7 @@ def Turn.fetched (w : Turn) (j : Job) (k : Nat) (t : Token) : Visit :=
   w.visit k (w.pos + t.byteSize) t (pushed j.pl.text w.pos j.pl.cap t)
 
 /-- Before the end of the script the reference finds an opcode. -/
-theorem Ready.token_read (h : Ready j w m) (lt : w.pos < j.ctx.script.length) :
+theorem Primed.token_read (h : Primed j w m) (lt : w.pos < j.ctx.script.length) :
     ∃ t rest, Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest) ∧
       Spend.Parses rest := h.parsed.read lt
 
@@ -131,7 +131,7 @@ theorem cursor_word {a : Word} {n : Nat} (small : n < 2 ^ 31)
 
 /-- After Next, and after the caller loaded its arguments, the memory meets the
 contract of executeOpcode. The cursor is behind the opcode. -/
-theorem Ready.fetch (h : Ready (j.under k) w m) (even : k % 8 = 0) (large : 48 ≤ k)
+theorem Primed.fetch (h : Primed (j.under k) w m) (even : k % 8 = 0) (large : 48 ≤ k)
     (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest))
     (first : GoSpent j.H w.a.sp (nextWords w.a.sp j.pl.vm) 0 m mid)
@@ -139,7 +139,7 @@ theorem Ready.fetch (h : Ready (j.under k) w m) (even : k % 8 = 0) (large : 48 �
       j.pl.cap t rest)
     (slice : SliceHeader mid (j.pl.vm + 176) j.pl.text w.pos j.pl.cap t)
     (second : GoSpent j.H w.a.sp [(w.a.sp + word 8, 8)] 0 mid heap) :
-    Fetched j (w.fetched j k t) heap ∧
+    Decoded j (w.fetched j k t) heap ∧
       TokenAt j.pl.vm j.pl.text j.ctx.script.length j.pl.cap (w.pos + t.byteSize) heap := by
   have spent : GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 m heap := by
     have := (next_steps first).trans (second.wider (qs := stepWords w.a.sp j.pl.vm)
@@ -202,7 +202,6 @@ theorem Ready.fetch (h : Ready (j.under k) w m) (even : k % 8 = 0) (large : 48 �
     area := ⟨by change j.need ≤ w.a.depth - k; omega, rfl⟩
     holds := holds.seen (fun r mem => (holds.owned r mem).callee frame (by omega) (by omega))
       fun r mem => (holds.still r mem).callee frame (by omega) (by omega)
-    small := h.small
     data := by
       by_cases none : t.data = []
       · refine ⟨?_, fun i lt => ?_⟩
@@ -251,12 +250,14 @@ theorem Ready.fetch (h : Ready (j.under k) w m) (even : k % 8 = 0) (large : 48 �
         have := at_ 8 8 (by decide)
         rwa [show j.pl.vm + 384 + word 8 = j.pl.vm + 392 from place 384 8] at this)
     extra := j.steady _ _ _ _ h.extra fun x mem => ⟨mem, same x mem⟩
-    enough := by
+    rich := by
       have := spent.grown.room
       have left := h.enough
       have one : j.fee ≤ (j.ctx.script.length - w.pos) * j.fee :=
         Nat.le_mul_of_pos_left _ (by omega)
-      change (j.ctx.script.length - w.pos) * j.fee + w.spare ≤ j.H.room m at left
+      change j.fee + j.hoard w.st.validationWeight w.room ≤ j.H.room heap
+      change (j.ctx.script.length - w.pos) * j.fee + j.hoard w.st.validationWeight w.room +
+        w.spare ≤ j.H.room m at left
       omega }
 
 end BtcLean.Impl.ISA.Loop

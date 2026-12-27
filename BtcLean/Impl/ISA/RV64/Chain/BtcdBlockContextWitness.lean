@@ -1,9 +1,7 @@
+import BtcLean.Impl.ISA.BlockRules.BodyContext
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockContextErrors
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockWeight
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCheckWitness
-import BtcLean.Impl.ISA.RV64.Chain.Go.BoxDrop
-import BtcLean.Impl.ISA.RV64.Chain.Go.Deployment
-import BtcLean.Impl.ISA.RV64.Chain.Go.NewCaches
 
 /-!
   # The witness rules in btcd's checkBlockContext on RV64
@@ -20,41 +18,45 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Consensus
 open Wide Go BlockRules
 
-variable {G : Program} {S : Given} {c : SanityCall} {e height segwit : Nat} {b : BtcLean.Block}
+variable {G : Program} {S : Given} {D : DeploymentView} {old : List (Word × Nat)}
+  {c : SanityCall} {e height segwit : Nat} {b : BtcLean.Block}
 
-/-- The rules for the witnesses hold from the height `segwit` on. -/
-def WitnessPart (b : BtcLean.Block) (height segwit : Nat) : Prop :=
-  segwit ≤ height → b.WitnessMalleationChecked segwit height ∧ b.WeightWithinLimit
+/-- The first word of the error tells whether the block meets the rules. After an accepted
+block, the caches are right. The answers about soft forks are always right. -/
+def ContextBodyVerdict (G : Program) (D : DeploymentView) (old : List (Word × Nat))
+    (c : SanityCall) (rule : Prop) (q : Nat → Word) (heap : Memory) : Prop :=
+  Verdict rule (q 10) ∧ (rule → ∃ new, NewCaches G c.A.mem c.hs c.bs c.txs new heap) ∧
+    Answers D G c.A.mem old heap
 
 set_option maxRecDepth 65536 in
 /-- The last part of the function starts at `0x2f5c0e`. -/
 theorem leads_contextWitness (libs : BlockContextLibs G S)
-    (state : Deployment G S (c.r 10) (c.r 12) 3#64 (segwit ≤ height))
+    (state : DeploymentOn G S D (c.r 10) (c.r 12) 3#64 (segwit ≤ height))
     (room : BlockContextRoom G c) (box : BlockBoxAt G S (c.r 11) b) (same : c.txs = b.txs.val)
     (at_bs : ∀ i < b.txs.val.length,
       c.bs[i]? = some (S.data (S.data (c.r 11 + 72#64) + BitVec.ofNat 64 (8 * i))))
     (size : b.size < 2 ^ 31) {tx : Tx} {rest : List Tx} (txs : b.txs.val = tx :: rest)
     (base : tx.Coinbase) (null : ¬S.I 0#64) {more : List (Word × Nat)} {r : Nat → Word}
-    {m : Memory} (st : BlockContextState G S c more (witnessCost G c.txs + 4 * G.fee + e) r m)
+    {m : Memory} (st : BlockContextState G S D old c more
+      (witnessCost G c.txs + (3 * G.fee + D.cost) + e) r m)
     (at10 : r 10 = c.r 10) :
     Leads G.p G.lib ⟨0x2f5c0e#64, r, m⟩ (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩
-      c.A.writes c.A.cost fun q heap => Verdict (WitnessPart b height segwit) (q 10) ∧
-        (WitnessPart b height segwit → ∃ new, NewCaches G c.A.mem c.hs c.bs c.txs new heap)) := by
-  obtain ⟨now, boxes, ⟨jumps, work, header, context, points, time, code, witness, merkle, sizes⟩,
+      c.A.writes c.A.cost (ContextBodyVerdict G D old c (WitnessPart b height segwit))) := by
+  obtain ⟨now, stock, ⟨jumps, work, header, context, points, time, code, witness, merkle, sizes⟩,
     top, thread, back, chain, self, node, msg⟩ := st
   have frame := room.frame
   have args := room.args
   have still := now.world.still
   have skirts := now.skirts
   go_run
-  go_boxes state.state with q heap ⟨fine, active⟩
+  go_ask state with q heap ⟨fine, active⟩
   go_run
   by_cases on : segwit ≤ height
   swap
   · rw [ite_eq_right (active.not.mpr on)]
     go_run
     exact room.leave now (by region) (by tx_fact) (by tx_fact) (by tx_fact)
-      ⟨.yes (fun at_ => absurd at_ on) (by tx_fact), fun _ => ⟨more, boxes.fresh, boxes.caches⟩⟩
+      ⟨.yes (fun at_ => absurd at_ on) (by tx_fact), fun _ => ⟨more, stock.caches⟩, stock.answers⟩
   have part : WitnessPart b height segwit ↔
       b.WitnessMalleationChecked segwit height ∧ b.WeightWithinLimit :=
     ⟨fun rule => rule on, fun both _ => both⟩
@@ -79,31 +81,31 @@ theorem leads_contextWitness (libs : BlockContextLibs G S)
       (at10 ▸ at_bs) size caches txs base null on
   by_cases good : b.WitnessMalleationChecked segwit height
   swap
-  · refine leads_boxDrop (ws := [(u 2 + 8#64, 8)]) (d := G.deep + 504 + 304)
-      (cost := witnessCost G c.txs) (out := fun q _ => q 10 = ruleErrorTable) now boxes
+  · refine leads_stockDrop (ws := [(u 2 + 8#64, 8)]) (d := G.deep + 504 + 304)
+      (cost := witnessCost G c.txs) (out := fun q _ => q 10 = ruleErrorTable) now stock
       (fun ready caches => (check ready caches).mono fun t back => back.imp fun q heap out =>
         out.1.2 good) .refl (by region) (by rw [ret]; decide) top thread (by omega)
       (by rw [top]; region) (by rw [top]; region) (List.pairwise_singleton _ _) (by omega) ?_
     rw [top, ret]
-    intro q heap top thread now still spares bad frozen
+    intro q heap top thread now still spares ⟨stock, bad⟩ frozen
     rv_transport frozen
     go_run
     exact room.leave now (by region) (by tx_fact) (by tx_fact) (by tx_fact)
-      ⟨.no (fun both => good both.1) (by tx_fact), fun both => absurd both.1 good⟩
-  refine leads_boxCall (ws := [(u 2 + 8#64, 8)]) (d := G.deep + 504 + 304)
-    (cost := witnessCost G c.txs) (out := fun _ q _ => q 10 = 0#64) now boxes
-    (fun ready => (check ready boxes.caches).mono fun t back => back.imp fun q heap ⟨yes, new⟩ =>
+      ⟨.no (fun both => good both.1) (by tx_fact), fun both => absurd both.1 good, stock.answers⟩
+  refine leads_stockCall (ws := [(u 2 + 8#64, 8)]) (d := G.deep + 504 + 304)
+    (cost := witnessCost G c.txs) (out := fun _ q _ => q 10 = 0#64) now stock
+    (fun ready caches => (check ready caches).mono fun t back => back.imp fun q heap ⟨yes, new⟩ =>
       (new good).imp fun _ new => ⟨new, yes.1 good⟩) .refl (by region) (by rw [ret]; decide) top
     thread (by omega) (by rw [top]; region) (by rw [top]; region) (List.pairwise_singleton _ _)
     (by omega) ?_
   rw [top, ret]
-  intro new q heap top thread was now still spares ⟨boxes, nil⟩ frozen
+  intro new q heap top thread was now still spares ⟨stock, nil⟩ frozen
   rv_transport frozen
   replace skirts := now.skirts
   have shown := box.shown
   have own := box.own
   go_run
-  go_boxes leads_blockWeight (b := b) with q heap heavy
+  go_stock leads_blockWeight (b := b) with q heap heavy
   · exact box.msg
   go_run
   have weight : b.weight = b.strippedSize * 3 + b.size := rfl
@@ -116,11 +118,11 @@ theorem leads_contextWitness (libs : BlockContextLibs G S)
     have no : ¬b.WeightWithinLimit := fun fits => absurd (limit.mp fits) (not_le.mpr much)
     exact Leads.mono (contextError_weight (more := more ++ new) (e := e) libs room
       (by context_state)) fun s back => back.imp fun q heap bad =>
-        ⟨.no (fun both => no both.2) bad, fun both => absurd both.2 no⟩
+        ⟨.no (fun both => no both.2) bad.1, fun both => absurd both.2 no, bad.2⟩
   rw [ite_eq_right (over.not.mpr much)]
   have fits : b.WeightWithinLimit := limit.mpr (not_lt.mp much)
   go_run
   exact room.leave now (by region) (by tx_fact) (by tx_fact) (by tx_fact)
-    ⟨.yes ⟨good, fits⟩ (by tx_fact), fun _ => ⟨more ++ new, boxes.fresh, boxes.caches⟩⟩
+    ⟨.yes ⟨good, fits⟩ (by tx_fact), fun _ => ⟨more ++ new, stock.caches⟩, stock.answers⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

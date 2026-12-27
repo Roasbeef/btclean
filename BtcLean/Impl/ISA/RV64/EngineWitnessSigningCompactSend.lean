@@ -71,7 +71,7 @@ theorem CompactEntry.send (entry : CompactEntry sp link n s)
   have method := SigningSerial.compact live.linked
   have target := itab.trans tag
   obtain ⟨t, call, dest, ret, sp', g', code, rcvr, data, len, space, endMem⟩ :=
-    compactCall (r := b.regs) (word n) method.1 method.2.1
+    compactCall (entry := btcdRV64ShaWriteBase) (r := b.regs) (word n) method.1 method.2.1
       (by rw [target]; exact ⟨by decide, readable (by decide)⟩) (by rw [target]; exact live.table)
   rw [← atCall] at call
   rw [mem] at same

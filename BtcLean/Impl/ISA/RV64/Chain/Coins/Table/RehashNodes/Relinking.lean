@@ -256,7 +256,7 @@ private theorem Relinking.advance {ks : List Word} (site : CacheRehashSite p lib
       simp only [List.mem_append, List.mem_cons] at member ⊢
       tauto
     · rcases off q inside with cell | ⟨a, at', rfl⟩
-      · exact .inr cell
+      · exact .inr (.inl cell)
       refine .inl ⟨a, old a at', fun eq => ?_, rfl⟩
       subst eq
       rw [List.map_append, List.map_cons, List.nodup_append] at once

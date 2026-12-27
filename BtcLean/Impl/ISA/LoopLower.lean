@@ -72,8 +72,9 @@ theorem Holds.seen {b : StackArea} (h : Holds p H a I ctx pl conds room st m)
     (still : ∀ r ∈ stillWords pl.vm, GoOwned p H b I r.1 r.2 m) :
     Holds p H b I ctx pl conds room st m := { h with owned := owned, still := still }
 
-/-- Stores to the stack area keep the contract. -/
-theorem Given.touch (h : Given j v m) (same : ∀ x, v.a.Off x → heap x = m x) : Given j v heap := by
+/-- Stores to the stack area keep the contract, for stacks of any size. -/
+theorem Poised.touch (h : Poised j v m) (same : ∀ x, v.a.Off x → heap x = m x) :
+    Poised j v heap := by
   have keep (off n k : Nat) (mem : (j.pl.vm + word off, n) ∈ stillWords j.pl.vm) (add : Nat)
       (fits : add + k ≤ n) (le : off + n ≤ 440) :
       readLE heap (j.pl.vm + word (off + add)) k = readLE m (j.pl.vm + word (off + add)) k := by
@@ -85,7 +86,6 @@ theorem Given.touch (h : Given j v m) (same : ∀ x, v.a.Off x → heap x = m x)
     frame := area_frame h.frame same
     area := h.area
     holds := h.holds.area h.frame same
-    small := h.small
     data := item_kept h.data fun x mem => ⟨mem, same x (h.frame.off x mem)⟩
     plain := h.plain
     next := ⟨(keep 176 112 4 tok 28 (by decide) (by decide)).trans h.next.1, h.next.2⟩
@@ -107,15 +107,19 @@ theorem Given.touch (h : Given j v m) (same : ∀ x, v.a.Off x → heap x = m x)
     enabled := h.enabled
     reached := h.reached
     extra := j.steady _ _ _ _ h.extra fun x mem => ⟨mem, same x (h.frame.off x mem)⟩
-    enough := by
+    rich := by
       have room : j.H.room m ≤ j.H.room heap + 0 := (area_grown h.frame.held same).room
-      exact le_trans h.enough room }
+      exact le_trans h.rich room }
+
+/-- Stores to the stack area keep the contract. -/
+theorem Given.touch (h : Given j v m) (same : ∀ x, v.a.Off x → heap x = m x) : Given j v heap :=
+  ⟨h.toPoised.touch same, h.small⟩
 
 /-- The contract at the entry of a function that the caller calls `k` bytes
-lower. In between, the caller may write to its frame and to its argument
-slots. -/
-theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → heap x = m x)
-    (even : k % 8 = 0) : Given j (v.lower k) heap := by
+lower, for stacks of any size. In between, the caller may write to its frame and
+to its argument slots. -/
+theorem Poised.lower (h : Poised (j.under k) v m) (same : ∀ x, v.a.Off x → heap x = m x)
+    (even : k % 8 = 0) : Poised j (v.lower k) heap := by
   have now := h.touch same
   have deep : j.need + k ≤ v.a.depth := h.area.1
   have top := h.area.2
@@ -125,7 +129,6 @@ theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → hea
     holds := now.holds.seen
       (fun r mem => (now.holds.owned r mem).callee now.frame (by omega) (by omega))
       fun r mem => (now.holds.still r mem).callee now.frame (by omega) (by omega)
-    small := now.small
     data := now.data
     plain := now.plain
     next := now.next
@@ -137,7 +140,12 @@ theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → hea
     enabled := now.enabled
     reached := now.reached
     extra := now.extra
-    enough := now.enough }
+    rich := now.rich }
+
+/-- The contract at the entry of such a function. -/
+theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → heap x = m x)
+    (even : k % 8 = 0) : Given j (v.lower k) heap :=
+  ⟨h.toPoised.lower same even, h.small⟩
 
 /-- The frame of `k` bytes and the argument slots belong to the area. -/
 theorem area_writes (held : StackArea.Held p H a) (deep : k ≤ a.depth) (top : 48 ≤ a.top)
@@ -149,29 +157,36 @@ theorem area_writes (held : StackArea.Held p H a) (deep : k ≤ a.depth) (top : 
   · exact held.off_low off deep (by omega)
   · exact held.off_high off (by change 8 + 40 ≤ a.top; omega)
 
+/-- Stores to the frame and to the argument slots can come before a stretch. -/
+theorem spent_before {rs : List (Word × Nat)} {cost : Nat} (f : GoFrame p H a g I m m)
+    (top : 48 ≤ a.top) (deep : k ≤ a.depth)
+    (writes : Changes [(a.sp - word k, k), slots a.sp] m heap)
+    (spent : GoSpent H a.sp (slots a.sp :: rs) cost heap out) :
+    GoSpent H a.sp (slots a.sp :: rs) cost m out := by
+  have floor := f.held.deep
+  have grown := area_grown f.held (area_writes f.held deep top writes)
+  refine ⟨by simpa using grown.trans spent.grown, fun x safe away => ?_⟩
+  refine (spent.kept x (safe.grown grown) away).trans (writes x fun r mem => ?_)
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl
+  · have := x.isLt
+    have := a.sp.isLt
+    dsimp only
+    rw [BitVec.toNat_sub, StackArea.below_nat (by omega)]
+    rcases safe.high with low | high <;> omega
+  · exact away _ (.head _)
+
 /-- A result after stores to the frame and to the argument slots is also a
 result from before these stores. -/
 theorem After.before (h : Given j v m) (deep : k ≤ v.a.depth)
     (writes : Changes [(v.a.sp - word k, k), slots v.a.sp] m heap)
     (done : After j v heap res err out) : After j v m res err out := by
-  have top := h.area.2
   have f := h.frame
-  have floor := f.held.deep
-  have same := area_writes f.held deep (by omega) writes
-  have grown := area_grown f.held same
+  have same := area_writes f.held deep h.area.2.ge writes
   have live : j.H.live heap = j.H.live m := (j.H.view m heap fun x mine =>
     same x (f.held.records x mine)).1
-  obtain ⟨spent, result⟩ := done
-  refine ⟨⟨by simpa using grown.trans spent.grown, fun x safe away => ?_⟩, ?_⟩
-  · refine (spent.kept x (safe.grown grown) away).trans (writes x fun r mem => ?_)
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl
-    · have := x.isLt
-      have := v.a.sp.isLt
-      dsimp only
-      rw [BitVec.toNat_sub, StackArea.below_nat (by omega)]
-      rcases safe.high with low | high <;> omega
-    · exact away _ (.head _)
+  obtain ⟨cost, spent, result⟩ := done
+  refine ⟨cost, spent_before f h.area.2.ge deep writes spent, ?_⟩
   cases res with
   | error e => exact result
   | ok new => rwa [live] at result
@@ -184,7 +199,7 @@ theorem cells_moved {old : Word} {size : Nat} {version : BtcLean.Script.SigVersi
   tauto
 
 /-- The changes of the function are changes that its caller may make. -/
-theorem spent_raise {rs : List (Word × Nat)} {cost : Nat} (h : Given (j.under k) v m)
+theorem spent_raise {rs : List (Word × Nat)} {cost : Nat} (h : Poised (j.under k) v m)
     (size : 48 ≤ k) (writes : Changes [(v.a.sp - word k, k), slots v.a.sp] m out)
     (spent : GoSpent j.H (v.lower k).a.sp (slots (v.lower k).a.sp :: rs) cost out heap) :
     GoSpent j.H v.a.sp (slots v.a.sp :: rs) cost m heap := by
@@ -224,17 +239,17 @@ theorem After.raise (h : Given (j.under k) v m) (size : 48 ≤ k)
   have deep : j.need + k ≤ v.a.depth := h.area.1
   have top := h.area.2
   have f := h.frame
-  obtain ⟨spent, result⟩ := done
-  have all := spent_raise h size writes spent
+  obtain ⟨cost, spent, result⟩ := done
+  have all := spent_raise h.toPoised size writes spent
   have live : j.H.live out = j.H.live m := (j.H.view m out fun x mine =>
     area_writes f.held (by omega) (by omega) writes x (f.held.records x mine)).1
-  refine ⟨all, ?_⟩
+  refine ⟨cost, all, ?_⟩
   cases res with
   | error e => exact result
   | ok new =>
-    obtain ⟨nil, J, conds, room, fresh, place, holds⟩ := result
+    obtain ⟨nil, J, conds, room, less, fresh, place, holds⟩ := result
     rw [live] at fresh place
-    refine ⟨nil, J, conds, room, fresh, place, holds.seen (fun r mem => ?_)
+    refine ⟨nil, J, conds, room, less, fresh, place, holds.seen (fun r mem => ?_)
       fun r mem => owned_joined (h.holds.still r mem) all.grown fun x new => (fresh x new).2⟩
     have old := h.holds.owned
     by_cases mine : r ∈ cells j.pl v.conds v.room j.ctx.sigVersion

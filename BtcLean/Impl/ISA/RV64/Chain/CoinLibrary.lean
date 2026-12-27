@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.BestSite
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.Coins
 import BtcLean.Impl.ISA.RV64.Chain.Go.Database
+import BtcLean.Impl.ISA.RV64.Chain.Go.Freeze
 import BtcLean.Impl.ISA.RV64.Chain.Go.IndexLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Go.Verdict
 import BtcLean.Impl.ISA.RV64.Chain.Go.ViewIn
@@ -117,16 +118,18 @@ structure CoinLibrary (G : Program) (V : IndexView) (C : CoinView) (b : Word) : 
           (¬C.exist (C.after c.chain) B → q 10 ≠ 0#64 ∧ q 10 ≠ ruleErrorTable))
   /-- `connectBlock` saves the block index, appends the block to the best chain and saves
   the new state. The slice with the spent coins has its three words in X13, X14 and
-  X15. -/
+  X15. The ranges `ks` have the status bytes of the changed nodes. -/
   connect : ∀ (S : Given) (r : Nat → Word) (m : Memory) (i v p t d : Word) (cap : Nat)
-      (l : List BlockHeader) (hs cs : List (Word × Nat)) (K : Finset Word) (c : CoinState)
+      (l : List BlockHeader) (ks hs cs : List (Word × Nat)) (K : Finset Word) (c : CoinState)
       (B : BtcLean.Block),
     Ready G S r m [(r 2 + 8#64, 48), (i + 24#64, 24), (i + 56#64, 8), (v, 32)]
-      ((p, 8 * cap) :: (hs ++ cs)) C.deep (C.cost (c.count + B.size)) →
+      (ks ++ (p, 8 * cap) :: (hs ++ cs)) C.deep (C.cost (c.count + B.size)) →
+    (∀ s ∈ (p, 8 * cap) :: (hs ++ cs), Away s ks) → (∀ s ∈ ks, Off G s) →
     (∀ s ∈ (p, 8 * cap) :: (hs ++ cs), Able G S s) → Away (p, 8 * cap) (hs ++ cs) →
     (∀ s ∈ hs, Away s cs) → Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 48) → r 10 = b →
     BestSite G S b i v → LockAt m (i + 24#64) 0#64 0#64 0#64 → readLE m (i + 56#64) 8 = d →
-    V.marks m d hs K → Nodes G S K → readLE m v 4 = 0#64 → ViewIn G S m v p t cap l →
+    V.marks m d hs K → (∀ x ∈ K, (x + 112#64, 1) ∈ ks ∧ ∃ h a, ChainAt G S x (h :: a)) →
+    readLE m v 4 = 0#64 → ViewIn G S m v p t cap l →
     Owned G.p.readable G.p.writable 8 (p, 8 * cap) → l = (C.after c.chain).headers →
     ChainAt G S (r 11) (B.header :: l) → C.holds S m b cs c → c.ahead = some B →
     c.blocks (r 12) B (c.chain.length + 1) → c.spent (r 13, r 14) B →

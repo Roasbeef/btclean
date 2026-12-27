@@ -41,7 +41,7 @@ abbrev savedWords (vm link : Word) (key sig : Item) : List (Nat × Word) :=
 theorem popped (text : Linked G.p G.I G.start (btcdRV64OpcodeCheckSigBase, btcdRV64OpcodeCheckSig))
     (nip : Linked G.p G.I G.start (btcdRV64NipNBase, btcdRV64NipN))
     (c : Calls G d btcdRV64OpcodeCheckSigBase s) (deep : 1192 ≤ d)
-    (st : Items G (key :: sig :: rest) s.mem) (few : rest.length + 2 ≤ 1000)
+    (st : Items G (key :: sig :: rest) s.mem) (few : rest.length + 2 ≤ G.rows)
     (self : s.regs 14 = G.vm) :
     CheckedArrives G.p s (fun t => t.pc = btcdRV64OpcodeCheckSigBase + 108 ∧
       t.regs 2 = s.regs 2 - word 1056 ∧ t.regs 27 = G.g ∧

@@ -29,9 +29,9 @@ def spendArgs (kind : UInt8) (r : Nat → Word) : Args :=
   ⟨r 19, kind.toUInt32, r 16, r 17, r 8, r 9⟩
 
 /-- The registers and the memory describe one key spend. -/
-structure KeySpend (p : Permissions) (I : Word → Prop) (m : Memory) (r : Nat → Word)
-    (ctx : SpendContext) (witness : List (List UInt8)) (key sig : List UInt8) (most : Nat) :
-    Prop where
+structure KeySpend (p : Permissions) (lib : Library) (H : GoHeap) (e fee : Nat)
+    (I : Word → Prop) (m : Memory) (r : Nat → Word) (ctx : SpendContext)
+    (witness : List (List UInt8)) (key sig : List UInt8) (most : Nat) : Prop where
   /-- The witness program. -/
   keyAt : SliceReg (fun x => p.readable x ∧ I x) m (r 10) (r 11) (r 12) key
   /-- The signature with its hash type. -/
@@ -40,8 +40,8 @@ structure KeySpend (p : Permissions) (I : Word → Prop) (m : Memory) (r : Nat �
   short : key.length ≤ most ∧ sig.length ≤ most
   /-- A program of 32 bytes is not at address zero. -/
   full : key.length = 32 → r 10 ≠ 0
-  /-- There is no signature cache. -/
-  cache : r 20 = 0
+  /-- CheckSignature works with the signature cache. -/
+  cache : SigCache.TapCache p lib H e most fee I m (r 20)
   /-- The transaction. -/
   tx : TxRead.Spans (fun x => p.readable x ∧ I x) m (r 16)
   /-- Its parts are aligned. -/
@@ -71,7 +71,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link : Word}
 
 /-- The function finds the annex and reaches the constructor. -/
 private theorem reach (code : Linked p I s.mem (spend, btcdRV64VerifyTaprootKeySpend))
-    (args : KeySpend p I s.mem s.regs ctx witness key sig most)
+    (args : KeySpend p lib H e fee I s.mem s.regs ctx witness key sig most)
     (h : GoLocals writerAssert p H ⟨s.regs 2, D, 112⟩ (s.regs 27) I s.mem s.mem [(8, 104)] [] 0
       s.mem) (deep : 288 ≤ D) (pc : s.pc = spend)
     (next : ∀ u, InSpend p H (s.regs 2 - word 160) (s.regs 27) (D - 160) I s.mem s.mem build
@@ -109,7 +109,7 @@ private theorem reach (code : Linked p I s.mem (spend, btcdRV64VerifyTaprootKeyS
 signature. -/
 theorem spendRun (tools : BuildTools p lib H (D - 600) I s.mem e fee most)
     (code : Linked p I s.mem (spend, btcdRV64VerifyTaprootKeySpend))
-    (args : KeySpend p I s.mem s.regs ctx witness key sig most) (pc : s.pc = spend)
+    (args : KeySpend p lib H e fee I s.mem s.regs ctx witness key sig most) (pc : s.pc = spend)
     (frame : GoFrame p H ⟨s.regs 2, D, 112⟩ (s.regs 27) I s.mem s.mem)
     (cached : writerAssert.Cached p H s.mem) (deep : 8 ≤ e ∧ e + 688 ≤ D)
     (even : s.regs 1 &&& ~~~1 = s.regs 1)
@@ -146,7 +146,7 @@ theorem spendRun (tools : BuildTools p lib H (D - 600) I s.mem e fee most)
   refine (buildRun (D := D - 160) (key := key) (sig := sig) (tools.now f)
     (by rw [k 10, k 11, k 12]; exact args.keyAt.kept same fun _ => id)
     (by rw [k 13, k 14, k 15]; exact args.sigAt.kept same fun _ => id) more args.short
-    (by rw [k 10]; exact args.full) (by rw [t19]; exact args.cache) ht.pc
+    (by rw [k 10]; exact args.full) ht.pc
     (by rw [ht.stack, ht.thread]
         exact (f.enter (d := D - 160) (top := 136) (Nat.le_refl _)
           (by change 136 ≤ 272; decide)).rebase)
@@ -171,7 +171,7 @@ theorem spendRun (tools : BuildTools p lib H (D - 600) I s.mem e fee most)
       fun _ => .inl
     have same : argsOf kind t.regs = spendArgs kind s.regs := by
       rw [argsOf, spendArgs, t20, k 16, k 17, k 8, k 9]
-    rw [same] at record
+    rw [same, t19] at record
     refine RV64.Served.block (spendVerify hu code u11) fun v ⟨hv, v1, v10, vm⟩ => ?_
     have inner : GoFrame p H ⟨s.regs 2 - word 160, D - 160, 16⟩ (s.regs 27)
         (Among I [(u.regs 10, 160)]) u.mem u.mem :=
@@ -190,7 +190,7 @@ theorem spendRun (tools : BuildTools p lib H (D - 600) I s.mem e fee most)
         exact (tools.widen base).verify)
       (by rw [vm, v10]; exact record) (by rw [vm]; exact given)
       (by rw [vm]; exact args.body.trans (args.tx.body fun x mem => base.same x mem.2).symm)
-      args.annex ⟨args.short.1, by
+      args.annex (by rw [vm]; exact args.cache.now (fun _ => .inl) base.same) ⟨args.short.1, by
         obtain ⟨rfl, -⟩ := parsed_body result
         rw [List.length_take]
         have := args.short.2

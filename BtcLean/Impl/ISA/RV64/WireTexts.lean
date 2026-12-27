@@ -15,7 +15,8 @@ namespace BtcLean.Impl.ISA.RV64.Wire
 open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 
-/-- The routines that write the fields of a transaction. -/
+/-- The Write method of the digest and the routines that write the fields of a
+transaction. -/
 def texts : List (Word × Array (BitVec 8)) :=
   [(btcdRV64ShaWriteBase, btcdRV64ShaWrite),
     (btcdRV64WriteVarIntBufBase, btcdRV64WriteVarIntBuf),
@@ -24,5 +25,8 @@ def texts : List (Word × Array (BitVec 8)) :=
     (btcdRV64WriteTxInBufBase, btcdRV64WriteTxInBuf),
     (btcdRV64WriteTxOutBufBase, btcdRV64WriteTxOutBuf),
     (btcdRV64TxEncodeBodyBase, btcdRV64TxEncodeBody)]
+
+/-- The routines without the Write method. -/
+def bodies : List (Word × Array (BitVec 8)) := texts.tail
 
 end BtcLean.Impl.ISA.RV64.Wire

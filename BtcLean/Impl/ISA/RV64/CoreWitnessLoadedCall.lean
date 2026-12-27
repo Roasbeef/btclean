@@ -21,13 +21,14 @@ open BtcLean.Impl.ISA.Core.WitnessLoader (Prepared WitnessLimits cacheAt checker
   rowPlace rowsAt rowsOf rowsOf_length vectorAt)
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.RV64.EngineWitness (interval)
-open BtcLean.Script (SigVersion SpendContext)
-open CoreSpend (Data Spending)
+open BtcLean.Script (SigVersion CheckContext)
+open CoreSpend (Data EcdsaClass Spending)
 
 set_option maxRecDepth 65536
 
-variable {H : Heap (Data permissions)} {m : Memory} {flags : Script.Flags} {empty : Bool}
-  {sig pk : List UInt8} {items : List (List UInt8)} {a : Word} {n : Nat} {ctx : SpendContext}
+variable {H : Heap (Data permissions)} {lib : Library} {m : Memory} {flags : Script.Flags}
+  {empty : Bool} {sig pk : List UInt8} {items : List (List UInt8)} {a table : Word} {n : Nat}
+  {ctx : CheckContext}
   {coin : Coin} {version : SigVersion}
 
 /-- The registers of the caller. A2 names the witness and A4 the checker. -/
@@ -46,12 +47,12 @@ def witnessCall (flags : Script.Flags) (sig pk : List UInt8) (items : List (List
     g := witnessRegisters flags, witness := vectorAt, checker := checkerAt }
 
 /-- The memory of the caller for one input. -/
-abbrev witnessMemory (ctx : SpendContext) (coin : Coin) (items : List (List UInt8)) (empty : Bool)
+abbrev witnessMemory (ctx : CheckContext) (coin : Coin) (items : List (List UInt8)) (empty : Bool)
     (sig pk : List UInt8) : Memory :=
   memory (witnessed ctx.tx.body ctx.index coin items) empty sig pk
 
 /-- The transaction and the witness can be read. -/
-theorem supplied (lo : 0x2400000 ≤ a.toNat) (fit : a.toNat + n ≤ 0x4000000) :
+theorem supplied (lo : 0x2400000 ≤ a.toNat) (fit : a.toNat + n ≤ 0x90000000) :
     Span permissions.readable a n :=
   interval (by omega) fun _ low high => .inr (.inl ⟨by omega, by omega⟩)
 
@@ -65,11 +66,11 @@ theorem preparedCall (small : pk.length ≤ 10000) (limits : WitnessLimits items
 /-- The witness of the input in any memory that has the objects of the
 call. -/
 theorem suppliedInput {i : Nat} {body : TxBody} (held : Reserved H m)
-    (h : Prepared m methods body i coin items) (limits : WitnessLimits items) :
+    (h : Prepared m table body i coin items) (limits : WitnessLimits items) :
     CoreWitness.WitnessInput permissions H stack m vectorAt rowsAt (rowsOf items) := by
   have count := limits.count
   have size := rowsOf_length (items := items)
-  have start : rowsAt.toNat = 0x3610000 := rfl
+  have start : rowsAt.toNat = 0x30000000 := rfl
   have place := rowPlace limits
   exact {
     read := supplied (a := vectorAt) (by decide) (by decide)
@@ -103,13 +104,19 @@ call. -/
 theorem suppliedSpending (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.tx.body)
     (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (amount : coin.output.value.toBitVec.toNat < 2 ^ 63) (paid : ctx.amount = coin.output.value)
-    (h : Prepared (memory m empty sig pk) methods ctx.tx.body ctx.index coin items)
+    (h : Prepared (memory m empty sig pk) table ctx.tx.body ctx.index coin items)
     (keep : Tokenizer.Keeps Core.Legacy.region (Core.Legacy.image ctx.tx.body ctx.index coin)
       (memory m empty sig pk))
-    (held : Reserved H (memory m empty sig pk)) :
-    Spending permissions H stack (memory m empty sig pk) checkerAt methods
+    (held : Reserved H (memory m empty sig pk))
+    (place : 0x282d4 ≤ table.toNat ∧ table.toNat + 64 ≤ 0x1000000 ∧ table.toNat % 8 = 0)
+    (kind : EcdsaClass permissions H lib stack (memory m empty sig pk) checkerAt table ctx.cache) :
+    Spending permissions H lib stack (memory m empty sig pk) checkerAt table
       Core.Legacy.transaction cacheAt ctx version := by
+  have entry : (table + 48#64).toNat = table.toNat + 48 := by
+    rw [BitVec.toNat_add, show (48#64).toNat = 48 from rfl]
+    omega
   exact {
+    kind := kind
     object := {
       read := supplied (a := checkerAt) (by decide) (by decide)
       even := by decide
@@ -120,11 +127,9 @@ theorem suppliedSpending (small : pk.length ≤ 10000) (limits : Spend.TxLimits 
       index := h.index
       amount := by rwa [h.value]
       cache := h.cache
-      entryRead := access (by decide) (by decide)
-      entryOwn := held.owned (by decide)
-      entryAway := apart (.inr (by decide)) (by decide)
-      entry := field (j := imageIndex (coreRV64TransactionCheckerVTableBase + 64)) small rfl
-        (by decide) }
+      entryRead := access (by omega) (by omega)
+      entryOwn := held.owned (by omega)
+      entryAway := apart (.inr (by omega)) (by omega) }
     transaction := transaction limits keep held
     valid := valid
     amount := fun _ => h.value.trans (by rw [paid])
@@ -143,11 +148,13 @@ theorem spending (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.tx.b
     (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (amount : coin.output.value.toBitVec.toNat < 2 ^ 63) (paid : ctx.amount = coin.output.value)
     (witness : WitnessLimits items)
-    (held : Reserved H (witnessMemory ctx coin items empty sig pk)) :
-    Spending permissions H stack (witnessMemory ctx coin items empty sig pk) checkerAt methods
+    (held : Reserved H (witnessMemory ctx coin items empty sig pk))
+    (plain : ctx.cache = none := by rfl) :
+    Spending permissions H lib stack (witnessMemory ctx coin items empty sig pk) checkerAt methods
       Core.Legacy.transaction cacheAt ctx version :=
   suppliedSpending small limits valid amount paid
     (preparedCall small witness (by have := limits.inputs; omega)) (witnessedKeeps small witness)
-    held
+    held (by decide) (.generic plain (field
+      (j := imageIndex (coreRV64TransactionCheckerVTableBase + 64)) small rfl (by decide)))
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

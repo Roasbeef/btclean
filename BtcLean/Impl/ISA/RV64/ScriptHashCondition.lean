@@ -163,7 +163,8 @@ theorem conditionPop
     simpa using h.storeField 0 160 (by decide)
   obtain ⟨before, t, run, _, last, back, sp3, g3, mem, value, nil, _⟩ :=
     popFromStack (r := r2) (sp := w) (vm := vm + 288) (d := d) (main := main) (buf := buf)
-      (cap := cap) (bytes := item) bound (kept.mapped popSafe pop) popEx (low popSafe)
+      (cap := cap) (bytes := item) (bound.trans (by decide)) (kept.mapped popSafe pop) popEx
+      (low popSafe)
       (kept.mapped nipSafe nip) nipEx (low nipSafe)
       (by simpa using write.field 0 160 (by decide)) (by simpa using frame.field 0 160 (by decide))
       aligned (sp2.trans sp1) (by omega) (by rw [g2, g1]; exact guard)

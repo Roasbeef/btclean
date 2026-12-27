@@ -71,8 +71,8 @@ theorem Crowded.went
     records := C.records.mono fun x s => ⟨s.1, wide x s.2⟩
     tree := C.tree.kept (fun x mem =>
         ⟨wide x mem, (h.stretch (loop_stretch went.spent)).1 x mem.1⟩)
-      fun off one => went.rest_read h (o := 384) (k := 48) off 8 (by simp [restWords, word])
-        (by omega)
+      fun off one => went.rest_read h.toPrimed (o := 384) (k := 48) off 8 (by simp [restWords,
+        word]) (by omega)
     price := by rw [went.same.2.2]; exact C.price }
 
 /-- They survive stores to the stack area. -/
@@ -190,6 +190,6 @@ theorem Asked.overflows (Y : Asked j w v [] wit items.length room o cost m m0 u)
   rcases mem with rfl | rfl | (rfl | rfl | rfl | rfl | rfl) | rfl
   · exact .head _
   · exact .tail _ (.tail _ (show _ ∈ stretchWords j w by simp [stretchWords, stillWords]))
-  all_goals exact .tail _ (.tail _ (turn_words (by simp [turnWords])))
+  all_goals exact .tail _ (.tail _ (turn_words (by simp [turnWords, M.rows])))
 
 end BtcLean.Impl.ISA.X86.WitnessTurn

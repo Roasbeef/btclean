@@ -153,7 +153,10 @@ theorem Passing.vacant (h : Passing j w back link n (turnWords j.pl) cost m heap
     rich := rich }
   refine (H.runs ret (stack.trans at_.symm) thread args).mono fun t ⟨⟨pc, sp, g, spent⟩, bad⟩ =>
     .inr ⟨id, pc, sp.trans at_, g, bad, ?_⟩
-  rwa [show w.a.sp - word 640 + word 392 = w.a.sp - word 640 + word 384 + word 8 by
+  rw [show w.a.sp - word 640 + word 392 = w.a.sp - word 640 + word 384 + word 8 by
     rw [BitVec.add_assoc]; rfl, at_] at spent
+  refine spent.mono fun q mem => ?_
+  obtain rfl := List.mem_singleton.mp mem
+  exact ⟨_, .head _, 0, (BitVec.add_zero _).symm, show 0 + 32 ≤ 40 by decide⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

@@ -64,7 +64,8 @@ def treeLibrary (p : Permissions) : Library where
 variable {p : Permissions} {lib : Library} {m : Memory} {r : Nat → Word} {f : Flags} {fs : Word}
   {t : Shape} {xs ys : List Word} {h x y : Word}
 
-private theorem entry (link : Canonical (readLE m (r 4) 8)) (df : Forward r)
+/-- The entry of a library function that uses 4096 bytes of the stack. -/
+theorem sysv_entry (link : Canonical (readLE m (r 4) 8)) (df : Forward r)
     (stack : Owned (reads p) (writes p) 16 (r 4 - 4104#64, 4104))
     (top : Shown (reads p) 8 (r 4, 8)) (pc : Word) : SysVEntry p 4096 ⟨pc, r, f, m, fs⟩ := by
   have aligned := stack.aligned
@@ -84,7 +85,7 @@ theorem leads_before (cover : lib.Covers (treeLibrary p)) (link : Canonical (rea
   have step : Stepping p ⟨11578880#64, r, f, m, fs⟩ h t xs ys x :=
     ⟨tree, own, by rw [order, ← node]⟩
   obtain ⟨ready, live, allowed⟩ := cover ⟨11578880#64, r, f, m, fs⟩
-    ⟨entry link df stack top _, .inl ⟨rfl, h, t, xs, ys, x, step⟩⟩
+    ⟨sysv_entry link df stack top _, .inl ⟨rfl, h, t, xs, ys, x, step⟩⟩
   refine .call ready live fun u reply => .done ?_
   obtain ⟨back, before, _⟩ := allowed u reply
   obtain ⟨changes, result⟩ := before rfl
@@ -106,7 +107,7 @@ theorem leads_graft (cover : lib.Covers (treeLibrary p)) (link : Canonical (read
   have step : Grafting p ⟨11579264#64, r, f, m, fs⟩ t xs ys :=
     ⟨tree, own, nonzero, order, place⟩
   obtain ⟨ready, live, allowed⟩ := cover ⟨11579264#64, r, f, m, fs⟩
-    ⟨entry link df stack top _, .inr ⟨rfl, t, xs, ys, step⟩⟩
+    ⟨sysv_entry link df stack top _, .inr ⟨rfl, t, xs, ys, step⟩⟩
   refine .call ready live fun u reply => .done ?_
   obtain ⟨back, _, graft⟩ := allowed u reply
   obtain ⟨changes, result⟩ := graft rfl t xs ys step

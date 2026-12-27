@@ -14,6 +14,7 @@ of entries at 416, the growth policy at 424 and the place for a single bucket at
 Checked claims:
 
 * `CacheAt.through`: the cache survives a step that is apart from its ranges.
+* `CacheAt.beside`: the step may also change the state of the growth policy.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -122,23 +123,62 @@ theorem CacheAt.array_taken (h : CacheAt p H v s m) : H.Owned m s.array (8 * s.c
     simp [CacheShape.cells, CacheShape.small, more, few]
   · exact H.inside _ _ _ live
 
-/-- The cache survives a step that is apart from its ranges. -/
-theorem CacheAt.through (h : CacheAt p H v s m) (step : Through H R F T k m heap)
-    (off : ∀ q ∈ F ++ T, ∀ f ∈ s.ranges v, Apart q f) : CacheAt p H v s heap := by
-  have copy := step.copy h.taken fun q mem => off q mem _ (.head _)
-  have word (o : Nat) (n : Nat) (fit : o + n ≤ 456) :
-      readLE heap (v + BitVec.ofNat 64 o) n = readLE m (v + BitVec.ofNat 64 o) n :=
-    read_copied (copy_slice copy fit)
+/-- The object is apart from the other ranges. -/
+theorem CacheAt.object_off (h : CacheAt p H v s m) : ∀ f ∈ poolParts s.pool s.links s.chunks ++
+    (s.large ++ s.entries.flatMap Entry.blocks), Apart (v, 456) f :=
+  (List.pairwise_cons.mp h.apart).1
+
+/-- The pool is apart from the object. -/
+theorem CacheAt.pool_off (h : CacheAt p H v s m) :
+    ∀ f ∈ poolParts s.pool s.links s.chunks, Apart (v, 456) f :=
+  fun f mem => h.object_off f (List.mem_append_left _ mem)
+
+/-- The words of the object other than the place of a single bucket are apart from the array. -/
+theorem CacheAt.words_off (h : CacheAt p H v s m) : Apart (v, 440) (s.array, 8 * s.count) := by
+  have part : Part (v, 440) (v, 456) := .head (by omega)
+  rcases h.held with ⟨one, at_⟩ | ⟨more, few⟩ | ⟨many, -, -⟩
+  · rw [one, at_]
+    region
+  · refine (h.pooled.off ?_ h.pool_off).mono part
+    simp [CacheShape.cells, CacheShape.small, more, few]
+  · refine (h.object_off _ (List.mem_append_right _ (List.mem_append_left _ ?_))).mono part
+    simp [CacheShape.large, many]
+
+/-- The state of the growth policy is apart from the array. -/
+theorem CacheAt.policy_off (h : CacheAt p H v s m) :
+    Apart (v + 432#64, 8) (s.array, 8 * s.count) :=
+  h.words_off.mono (part_slice (o := 432) (by omega))
+
+/-- The cache survives a step that is apart from its ranges. The step may change the state of the
+growth policy. -/
+theorem CacheAt.beside (h : CacheAt p H v s m) (step : Through H R F T k m heap)
+    (left : ∀ q ∈ F, ∀ f ∈ s.ranges v, Apart q f)
+    (off : ∀ q ∈ T, Part q (v + 432#64, 8) ∨ ∀ f ∈ s.ranges v, Apart q f) :
+    CacheAt p H v s heap := by
+  have policy : Part (v + 432#64, 8) (v, 456) := part_slice (o := 432) (by omega)
+  have both : ∀ q ∈ F ++ T, Part q (v + 432#64, 8) ∨ ∀ f ∈ s.ranges v, Apart q f := fun q mem =>
+    (List.mem_append.mp mem).elim (fun mem => .inr (left q mem)) (off q)
+  have pool (q : Word × Nat) (mem : q ∈ F ++ T) :
+      ∀ f ∈ poolParts s.pool s.links s.chunks, Apart q f := fun f inside =>
+    (both q mem).elim (fun part => (h.pool_off f inside).mono (part.trans policy))
+      fun off => off f (.tail _ (List.mem_append_left _ inside))
+  have word (o : Nat) (n : Nat) (fit : o + n ≤ 432) :
+      readLE heap (v + BitVec.ofNat 64 o) n = readLE m (v + BitVec.ofNat 64 o) n := by
+    have low : Part (v + BitVec.ofNat 64 o, n) (v, 456) := part_slice (by omega)
+    refine read_copied (step.copy (taken_part h.taken low) fun q mem => ?_)
+    rcases both q mem with part | off
+    · exact (slice_apart (by omega) (by omega)).mono part
+    · exact (off _ (.head _)).mono_right low
+  have node_off (e : Entry) (mem : e ∈ s.entries) (q : Word × Nat) (inside : q ∈ F ++ T) :
+      Apart q e.range := h.pooled.off (CacheShape.range_mem mem) (pool q inside)
   have node (e : Entry) (mem : e ∈ s.entries) : Copy m heap e.node e.node 120 :=
-    step.copy (h.entries e mem).taken fun q inside => h.node_off mem (off q inside)
+    step.copy (h.entries e mem).taken fun q inside => node_off e mem q inside
   have array : Copy m heap s.array s.array (8 * s.count) :=
-    step.copy h.array_taken fun q mem => h.array_off (off q mem)
+    step.copy h.array_taken fun q mem => (both q mem).elim h.policy_off.mono h.array_off
   have member (q : Word) (mem : q ∈ s.ring) : Copy m heap (q + 40#64) (q + 40#64) 16 := by
     obtain ⟨e, inside, -, rfl⟩ := (h.ringed q).mp mem
     rw [BitVec.add_assoc]
     exact copy_slice (node e inside) (o := 48) (k := 16) (by omega)
-  have left : ∀ q ∈ F, ∀ f ∈ s.ranges v, Apart q f := fun q mem =>
-    off q (List.mem_append_left _ mem)
   refine { h with
     taken := step.owned h.taken fun f mem => left f mem _ (.head _)
     k0 := (word 368 8 (by omega)).trans h.k0
@@ -152,31 +192,35 @@ theorem CacheAt.through (h : CacheAt p H v s m) (step : Through H R F T k m heap
     row := ?_
     entries := fun e mem => ?_
     ring := ?_
-    pooled := h.pooled.through step
-      (fun q mem f inside => left q mem f (.tail _ (List.mem_append_left _ inside)))
-      fun q mem => .inr fun f inside =>
-        off q (List.mem_append_right _ mem) f (.tail _ (List.mem_append_left _ inside)) }
+    pooled := h.pooled.through step (fun q mem => pool q (List.mem_append_left _ mem))
+      fun q mem => .inr (pool q (List.mem_append_right _ mem)) }
   · refine h.held.imp id (Or.imp id fun ⟨many, live, nonzero⟩ => ⟨many, ?_, nonzero⟩)
     exact step.blocks _ _ (by omega) nonzero live (outside_apart (a := s.array) (n := 8 * s.count)
       (fun q mem => h.array_off (left q mem)) (by
         rw [Hits, BitVec.sub_self]
         exact Nat.mul_pos (by decide) h.some))
   · obtain ⟨slot, row, place⟩ := h.row
-    refine ⟨slot, row.copied (copy_slice copy (o := 408) (k := 8) (by omega)) (fun x mem => ?_)
-      array fun y mem => ?_, place⟩
+    refine ⟨slot, row.copied (step.copy (taken_part h.taken (part_slice (o := 408) (k := 8)
+      (by omega))) fun q mem => ?_) (fun x mem => ?_) array fun y mem => ?_, place⟩
+    · rcases both q mem with part | off
+      · exact Apart.mono (by region) part
+      · exact (off _ (.head _)).mono_right (part_slice (o := 408) (k := 8) (by omega))
     · obtain ⟨e, inside, rfl⟩ := List.mem_map.mp mem
       exact copy_head (node e inside) (by omega)
     · obtain ⟨e, inside, rfl⟩ := List.mem_map.mp mem
       rw [place e inside]
       exact CacheShape.bucket_lt h.some _
   · refine (h.entries e mem).through step (step.owned (h.entries e mem).taken fun f inside =>
-      h.node_off mem (left f inside)) fun b part q inside => ?_
-    have node := h.node_off mem (off q inside)
+      node_off e mem f (List.mem_append_left _ inside)) fun b part q inside => ?_
+    have node := node_off e mem q inside
     simp only [Entry.body, List.mem_cons] at part
     rcases part with rfl | rfl | part
     · exact node.mono_right (by region)
     · exact node.mono_right (by region)
-    · exact CacheShape.block_off mem (off q inside) b part
+    · rcases both q inside with here | off
+      · exact (h.object_off b (List.mem_append_right _ (List.mem_append_right _
+          (List.mem_flatMap.mpr ⟨e, mem, part⟩)))).mono (here.trans policy)
+      · exact CacheShape.block_off mem off b part
   · refine h.ring.same (fun x mem => ?_) fun x mem => ?_
     · rcases List.mem_cons.mp mem with rfl | mem
       · have := word 304 8 (by omega)
@@ -189,5 +233,11 @@ theorem CacheAt.through (h : CacheAt p H v s m) (step : Through H R F T k m heap
       · rw [List.mem_singleton.mp mem]
         have := word 296 8 (by omega)
         simpa only [lastLink, BitVec.add_assoc, addLiterals] using this
+
+/-- The cache survives a step that is apart from its ranges. -/
+theorem CacheAt.through (h : CacheAt p H v s m) (step : Through H R F T k m heap)
+    (off : ∀ q ∈ F ++ T, ∀ f ∈ s.ranges v, Apart q f) : CacheAt p H v s heap :=
+  h.beside step (fun q mem => off q (List.mem_append_left _ mem))
+    fun q mem => .inr (off q (List.mem_append_right _ mem))
 
 end BtcLean.Impl.ISA.RV64.Chain

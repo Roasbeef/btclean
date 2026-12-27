@@ -180,6 +180,7 @@ private theorem engine_ready (l : P.Fits) : Engine permissions leafGranted
     fixed := fixed_granted
     flags := (congrArg (readLE _ · 4) (BitVec.add_zero _).symm).trans
       (leaf_fixed l (Spend.flagWord P.flags) 0 4 _ rfl (flag_low P.flags) (by decide) (by decide))
+    wide := show 1003 ≤ 1003 ∧ 1003 + 1000 < 2 ^ 31 by decide
     main := ⟨leaf_word l (k := 36) (by decide), leaf_word l (k := 38) (by decide)⟩
     alt := ⟨leaf_word l (k := 40) (by decide), leaf_word l (k := 42) (by decide)⟩
     lax := ⟨leaf_fixed l 0 312 1 0 rfl (by decide) (by decide) (by decide),
@@ -215,7 +216,7 @@ private theorem tap_ready (l : P.Fits) : TapHolds permissions leafGranted Path.t
       (.tail _ (.head _)))))))) (j := j) (lt.trans (by decide))).trans (by decide)
 
 /-- The objects without the script. -/
-private def objects : Place := ⟨spot 0, spot 61, spot 3070, spot 6070, 3, 2, 0, 0, Path.tap⟩
+private def objects : Place := ⟨spot 0, spot 61, spot 3070, spot 6070, 3, 2, 0, 0, Path.tap, 1003⟩
 
 /-- The memory holds the first state of the rule for the leaf script. -/
 private theorem holds_leaf (l : P.Fits) (small : depth ≤ 2 ^ 40) :
@@ -261,12 +262,13 @@ private theorem holds_leaf (l : P.Fits) (small : depth ≤ 2 ^ 40) :
       exact leaf_word l (k := 37) (by decide), by
       rw [things_length]
       have := l.count
+      change P.args.length ≤ 1003
       omega, args_rows l, fun x mem => by
       obtain ⟨k, lt, rfl⟩ := mem_item mem
       refine (item_loose l (by rw [items_length]; omega)).short ?_
       rw [arg_item l lt]
       exact l.args _ (List.getElem_mem lt)⟩
-  altStack := ⟨[], rfl, leaf_word l (k := 41) (by decide), by decide, trivial, by simp⟩
+  altStack := ⟨[], rfl, leaf_word l (k := 41) (by decide), Nat.zero_le _, trivial, by simp⟩
   record := ⟨leaf_word l (k := 44) (by decide), leaf_word l (k := 45) (by decide),
     leaf_word l (k := 46) (by decide)⟩
   conditions := ⟨by decide, le_rfl, by decide, trivial⟩
@@ -277,10 +279,10 @@ private theorem holds_leaf (l : P.Fits) (small : depth ≤ 2 ^ 40) :
 /-- The loop can start the leaf script. -/
 theorem leaf_ready (l : P.Fits) (parses : Spend.Parses P.script) (deep : need ≤ depth)
     (small : depth ≤ 2 ^ 40)
-    (rich : P.script.length * fee + spare ≤ 8 * (2 ^ 42 - 6088)) :
+    (rich : P.script.length * fee + spare ≤ 8 * (7 * 2 ^ 49 - 2 ^ 23 - 6088)) :
     Ready (P.job spend fee need) (P.dawn depth spare) P.memory where
   frame := leaf_frame l small
-  area := ⟨deep, (by decide : 16 ≤ 48)⟩
+  area := ⟨deep, (by decide : 16 ≤ 136)⟩
   holds := holds_leaf l small
   small := by
     change P.args.reverse.length + 0 ≤ 1000
@@ -308,7 +310,8 @@ theorem leaf_ready (l : P.Fits) (parses : Spend.Parses P.script) (deep : need �
   extra := fun _ mem => ⟨mem, rfl⟩
   enough := by
     change _ ≤ arena.strict.room P.memory
-    rw [leaf_room]
+    rw [leaf_room, show (P.job spend fee need).hoard _ _ = 0 by
+      simp [Job.hoard, Job.growth, Job.signing, Path.job]]
     exact rich
 
 end BtcLean.Impl.ISA.RV64.Model

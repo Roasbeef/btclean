@@ -106,7 +106,7 @@ theorem taprootBase {other : Tx} {coin : TxOut} {itab obj : Word} (size : key.le
     (tag : ∀ a ∈ annex, a.head? = some Script.Taproot.annexTag)
     (rules : flags.p2sh = true ∧ flags.witness = true ∧ flags.taproot = true)
     (yes : Script.castToBool key = true) :
-    KeyBase access Live Input respond arena.strict 0x10000 0x10000 0x1000 600 600
+    KeyBase access Live Input respond arena.strict 0x10000 0x10000 0x1000 toll 600
       (keyMem key [coin] (keyWit short small extra)) (keyRegs flags itab obj) old 0x10000 0x40000400
       (arguments none_short (keyLock_short size)) flags ⟨[coin], 0, other⟩ (keyItems sig annex)
       key sig := by

@@ -21,7 +21,7 @@ namespace BtcLean.Impl.ISA.X86.CheckSchnorr
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Script (SpendContext SpendError)
+open BtcLean.Script (CheckContext SpendError)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 open BtcLean.Serialize
 open Core (SchnorrPlaces outputCache)
@@ -33,25 +33,28 @@ open StackBlock (Within spots clearSpot spots_cover)
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {lib : Library} {sp top off : Word} {s t : State} {P : SchnorrPlaces}
-  {ctx : SpendContext} {input : TxIn} {out : TxOut} {annex : Option (List UInt8)}
+  {ctx : CheckContext} {input : TxIn} {out : TxOut} {annex : Option (List UInt8)}
   {ext : Option ScriptPathExtension} {m heap : Memory} {g : Nat → Word} {os : List (Word × Nat)}
 
 /-- Every range of the owned part of the block is writable. -/
-theorem Request.own (r : Request p sp s P ctx input out annex ext) (fit : Within owned os) :
+theorem Request.own (r : Request p lib sp s P ctx input out annex ext) (fit : Within owned os) :
     ∀ q ∈ spots sp os, UserSpan p.writable q.1 q.2 := by
   intro q mem
   obtain ⟨o, inside, rfl⟩ := List.mem_map.mp mem
   have := r.room.write.field (o.1 - owned.1).toNat o.2 (fit o inside)
-  rwa [show sp - BitVec.ofNat 64 49272 = sp + owned.1 by
+  rwa [show sp - BitVec.ofNat 64 49384 = sp + owned.1 by
     rw [BitVec.sub_eq_add_neg]; exact congrArg (sp + ·) (by decide),
     StackBlock.rebase owned] at this
 
 /-- All changed ranges are writable. -/
-theorem Request.writable (r : Request p sp s P ctx input out annex ext) :
+theorem Request.writable (r : Request p lib sp s P ctx input out annex ext) :
     ∀ q ∈ writes sp P, UserSpan p.writable q.1 q.2 := by
   intro q mem
   rcases List.mem_append.mp mem with mem | mem
-  · simp only [outputCache, List.mem_cons, List.not_mem_nil, or_false] at mem
+  · rcases List.mem_append.mp mem with mem | mem
+    swap
+    · exact (r.idle q mem).1
+    simp only [outputCache, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
     · simpa using r.cacheWrite.field 0 32 (by decide)
     · have := r.cacheWrite.field 32 1 (by decide)
@@ -62,9 +65,10 @@ private theorem join {rs qs : List (Word × Nat)} {a : Word} {n : Nat} (one : Cl
     (two : Clear qs a n) : Clear (rs ++ qs) a n := fun q mem =>
   (List.mem_append.mp mem).elim (one q) (two q)
 
-/-- The cache lies outside the frame. -/
-theorem Request.cacheSlot (r : Request p sp s P ctx input out annex ext) (o : Word) (n : Nat)
-    (fit : Within block [(o, n)]) : Clear (outputCache P.exec) (sp + o) n := by
+/-- The two caches lie outside the frame. -/
+theorem Request.cacheSlot (r : Request p lib sp s P ctx input out annex ext) (o : Word)
+    (n : Nat) (fit : Within block [(o, n)]) : Clear P.spare (sp + o) n := by
+  refine join ?_ fun q mem => ((r.idle q mem).2.clear fit (sp + o, n) (by simp [spots])).flip
   have away := r.operands.given.area.2.clear fit (sp + o, n) (by simp [spots])
   intro q mem
   simp only [outputCache, List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -73,7 +77,7 @@ theorem Request.cacheSlot (r : Request p sp s P ctx input out annex ext) (o : Wo
   · exact (away.field 120 1 (by decide)).flip
 
 /-- What the function needs until its return. -/
-theorem Request.later (r : Request p sp s P ctx input out annex ext)
+theorem Request.later (r : Request p lib sp s P ctx input out annex ext)
     (keep : Changes (writes sp P) s.mem m) :
     Texts p m ∧ XOnly.Globals p block sp s.fsBase m ∧
       readLE m (s.fsBase + 40#64) 8 = readLE s.mem (s.fsBase + 40#64) 8 := by
@@ -85,15 +89,15 @@ theorem Request.later (r : Request p sp s P ctx input out annex ext)
   exact ⟨r.texts.after keep r.writable, g, same⟩
 
 /-- The saved words lie above all ranges that change after the prologue. -/
-theorem Request.slots (r : Request p sp s P ctx input out annex ext) {guard back : Word}
+theorem Request.slots (r : Request p lib sp s P ctx input out annex ext) {guard back : Word}
     {vals : Nat → Word} (h : Slots m sp (saved vals guard back))
-    (keep : Changes (outputCache P.exec ++ spots sp [(block.1, 49352)]) m heap) :
+    (keep : Changes (P.spare ++ spots sp [(block.1, 49464)]) m heap) :
     Slots heap sp (saved vals guard back) :=
   h.changes (lo := 88) (n := 72) keep
     (join (r.cacheSlot 88 72 (by decide)) (clearSpot sp 88 72 (by decide))) (by simp [saved])
 
 /-- From the epilogue the function returns with the values in place. -/
-private theorem finish (r : Request p sp s P ctx input out annex ext)
+private theorem finish (r : Request p lib sp s P ctx input out annex ext)
     {verdict : Except SpendError Unit} (site : CallSite sp s.fsBase g (here + 116) t)
     (text : Text p t.mem)
     (same : readLE t.mem (s.fsBase + 40#64) 8 = readLE s.mem (s.fsBase + 40#64) 8)
@@ -102,7 +106,7 @@ private theorem finish (r : Request p sp s P ctx input out annex ext)
     (val : (t.regs 0).truncate 8 = if verdict.isOk then 1#8 else 0#8)
     (stored : ∀ e, verdict = .error e → P.err ≠ 0 → readLE t.mem P.err 4 = number e)
     (given : ExecData (user p) block sp t.mem P.exec ctx.index ctx.tx.body annex ext)
-    (whole : Changes (report P.err verdict ++ outputCache P.exec ++
+    (whole : Changes (report P.err verdict ++ P.spare ++
       [(sp + owned.1, owned.2)]) s.mem t.mem) :
     Served p lib (Reply p sp s P ctx annex ext verdict) t := by
   obtain ⟨pc0, r0, f0, m0, fs0⟩ := t
@@ -121,7 +125,8 @@ private theorem finish (r : Request p sp s P ctx input out annex ext)
     exact val
 
 /-- A good signature returns true. -/
-theorem accepted (r : Request p sp s P ctx input out annex ext) (h : Point sp s P g sp 308 t)
+theorem accepted (r : Request p lib sp s P ctx input out annex ext)
+    (h : Point sp s (writes sp P) g sp 308 t)
     (one : (t.regs 0).truncate 8 = 1#8)
     (given : ExecData (user p) block sp t.mem P.exec ctx.index ctx.tx.body annex ext) :
     Served p lib (Reply p sp s P ctx annex ext (.ok ())) t := by
@@ -143,8 +148,8 @@ private theorem load4 (m : Memory) (a w : Word) :
     readLE (storeLE 4 m a w) a 4 = (w.truncate 32).zeroExtend 64 := StackReads.four m a w
 
 /-- A failure stores the number of its error and returns false. -/
-theorem refused {e : SpendError} (r : Request p sp s P ctx input out annex ext)
-    (h : Point sp s P g sp off t) (errAt : g 12 = P.err)
+theorem refused {e : SpendError} (r : Request p lib sp s P ctx input out annex ext)
+    (h : Point sp s (writes sp P) g sp off t) (errAt : g 12 = P.err)
     (which : off = 101 ∨ off = 344 ∨ off = 308)
     (rejected : off = 308 → (t.regs 0).truncate 8 = 0#8) (code : reason off = number e)
     (given : ExecData (user p) block sp t.mem P.exec ctx.index ctx.tx.body annex ext) :

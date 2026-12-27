@@ -106,8 +106,8 @@ theorem leads_addPush (room : AddRoom G (u 2) s d cap)
 
 /-- The array of the store behind the method. It has moved if there was no room
 for `len` roots. -/
-def Moved (G : Program) (start heap : Memory) (d : Word) (cap len : Nat) (d' : Word) (cap' : Nat) :
-    Prop :=
+def RootsMoved (G : Program) (start heap : Memory) (d : Word) (cap len : Nat) (d' : Word)
+    (cap' : Nat) : Prop :=
   (d' = d ∧ cap' = cap ∧ len ≤ cap) ∨ (cap < len ∧ len ≤ cap' ∧ cap' ≤ 1000 ∧
     Fresh G start heap [] (d', 32 * cap') ∧ Owned G.p.readable G.p.writable 8 (d', 32 * cap'))
 
@@ -129,7 +129,7 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
     (value : Symbolic.Bytes m (u 2 + 18446744073709551575#64) y.bytes)
     (at_ : StoreAt m s d cap n roots) (fit : roots.length ≤ cap) (few : roots.length < 64)
     (enough : moveCost G cap (roots.length + 1) ≤ k)
-    (result : ∀ q heap d' cap', Moved G start heap d cap (roots.length + 1) d' cap' →
+    (result : ∀ q heap d' cap', RootsMoved G start heap d cap (roots.length + 1) d' cap' →
       StoreAt heap s d' cap' (n + 1) (y :: roots) → out q heap) :
     Leads G.p G.lib ⟨0x2ea952#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
   have whole := room

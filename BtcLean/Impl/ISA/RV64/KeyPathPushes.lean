@@ -52,7 +52,7 @@ structure KeyPushed (p : Permissions) (H : GoHeap) (I : Word → Prop) (m before
 /-- From the first call of Step the locking script pushes the version and the
 key. -/
 theorem keyPushes (w : World p H I m old g vm pair main depth)
-    (code : PushCode ⟨p, H, g, I, m, vm, main⟩ lib)
+    (code : PushCode ⟨p, H, g, I, m, vm, main, 1003⟩ lib)
     (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440)
     (script : ParseInput p I m old g data cap (0x51 :: 0x20 :: key))

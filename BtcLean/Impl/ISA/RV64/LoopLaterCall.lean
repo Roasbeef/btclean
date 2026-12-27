@@ -45,7 +45,7 @@ theorem Passing.later (h : Passing j w back link k rs cost m heap)
     (A : LaterInput j.p j.pl.vm i prog program n wit count room w.I heap)
     (U : Unstarted j.ctx.flags n program nested) (small : n ≤ 16 ∧ program.length ≤ 40)
     (mark : nested = true → readLE heap (j.pl.vm + 82) 1 ≠ 0)
-    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 [x])
+    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows [x])
     (one : x.bytes = [UInt8.ofNat n]) (rich : j.H.charge 24 ≤ j.H.room heap) :
     LaterAsked (calling j w heap) lib (w.a.sp - word 640) (w.a.depth - 640)
       (btcdRV64EngineStepBase + word 768) prog program n x := by
@@ -102,7 +102,7 @@ theorem Passing.accepts (h : Passing j w back link k (turnWords j.pl) cost m hea
       t.regs 2 = w.a.sp - word 256 ∧ t.regs 27 = w.g ∧ t.regs 10 = 0 ∧
       Passing j w back link k (turnWords j.pl) (cost + j.H.charge 24) m t.mem ∧
       (∀ x, Hits (j.pl.vm + 128, 24) x → t.mem x = heap x) ∧
-      Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 [x])
+      Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows [x])
       ⟨btcdRV64VerifyWitnessProgramBase, r, heap⟩ := by
   have deep' : j.need + 256 ≤ w.a.depth := h.ready.area.1
   have at_ : w.a.sp - word 640 + word 384 = w.a.sp - word 256 :=
@@ -111,7 +111,7 @@ theorem Passing.accepts (h : Passing j w back link k (turnWords j.pl) cost m hea
     rw [← at_, BitVec.add_assoc]
     rfl
   refine (H.runs ret (stack.trans at_.symm) thread args).mono fun t ⟨⟨pc, sp, g, spent⟩, nil⟩ => ?_
-  have held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 [x] :=
+  have held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows [x] :=
     H.stage.same H.stack (by
       rw [show w.a.sp - word 640 + word 392 = w.a.sp - word 640 + word 384 + word 8 by
         rw [BitVec.add_assoc]; rfl] at spent

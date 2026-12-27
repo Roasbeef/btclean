@@ -88,7 +88,7 @@ theorem leads_flushNow (rt : Runtime G) (lib : IndexLibrary G V) (db : Database 
       (LockAt heap (i + 24#64) 0#64 0#64 0#64 ∧ (∀ s ∈ ms, Same s m heap) ∧ ∃ hs' K',
         Pool G S A sp l (ms ++ hs') heap ∧ (∀ s ∈ hs', Fresh G A.mem heap hs s) ∧
         V.marks heap (readLE heap (i + 56#64) 8) hs' K' ∧ (∀ s ∈ ms, Away s hs') ∧
-        (q 10 = 0#64 ∧ K' = ∅ ∨ q 10 ≠ 0#64 ∧ K' = K ∧
+        (q 10 = 0#64 ∧ K' = ∅ ∨ q 10 ≠ 0#64 ∧ K' = K ∧ V.fails ∧
           ∃ x ∈ K, readLE S.start (x + 112#64) 1 &&& 1#64 ≠ 0#64)) →
       Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
     Leads G.p G.lib ⟨btcdRV64IndexFlushBase, r, m'⟩ post := by

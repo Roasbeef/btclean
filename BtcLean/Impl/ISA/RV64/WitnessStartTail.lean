@@ -33,7 +33,7 @@ theorem Leaving.raise {G : Handler.Ground} {f link : Word} {rs qs : List (Word �
     (fun one => one ▸ .head _) fun one => .tail _ (sub r one)) le⟩
 
 /-- The number of the items for the stack is in the frame. -/
-private theorem counted (H : Asked A lib e depth fee turn copy)
+theorem Asked.counted (H : Asked A lib e depth fee turn copy)
     (which : q = keySite ∨ q = hashSite) (items : A.items = front ++ rest)
     (less : front.length = q.less) :
     (q.num, word (rest.length + q.less)) ∈ A.chosen q script text size := by
@@ -45,7 +45,7 @@ private theorem counted (H : Asked A lib e depth fee turn copy)
 /-- The function goes on with a script that parses. -/
 theorem Chosen.finishes (C : Chosen A q J cost script text size t)
     (H : Asked A lib e depth fee turn copy) (which : q = keySite ∨ q = hashSite)
-    (items : A.items = front ++ rest) (less : front.length = q.less)
+    (items : A.items = front ++ rest) (less : front.length = q.less) (few : rest.length ≤ 1000)
     (cheap : cost ≤ payCost A.G.H + turn)
     (good : ∀ u K arr capacity, (∀ x ∈ rest, x.bytes.length ≤ 520) →
       Started A K (A.price turn copy) script arr capacity text size rest u →
@@ -54,15 +54,16 @@ theorem Chosen.finishes (C : Chosen A q J cost script text size t)
       Leaving A.G A.f A.rs (A.price turn copy) A.link u → u.regs 10 ≠ 0 → Served A.G.p lib post u) :
     Served A.G.p lib post t := by
   have rich := H.rich
-  have few := H.few
-  rw [items, List.length_append] at few
   have even : verify + BitVec.ofNat 64 q.done &&& ~~~1 = verify + BitVec.ofNat 64 q.done := by
     rcases which with rfl | rfl <;> decide
   refine C.lists (n := rest.length) H.toSeated (which.imp_right .inl)
-    (counted H which items less) (C.site.phase.room (by omega))
+    (H.counted which items less) (C.site.phase.room (by omega))
     fun u arr capacity K _ R => ?_
-  refine (R.stacks H.toSeated even items (R.phase.room (by omega))).bind fun v S => ?_
-  refine S.ends H.toSeated (S.calls H which) H.even (H.copies _ (by omega)) items (by omega)
+  refine (R.stacks H.toSeated even items few (R.phase.room (by omega))).bind fun v S => ?_
+  refine S.ends H.toSettled
+    (S.toStocked.calls H.toSettled which (H.now S.site.phase fun _ h => h).1) H.even
+    (H.copies _ (by omega)) items
+    (few.trans ((by decide : 1000 ≤ 1003).trans H.stage.wide.1)) (by omega)
     (fun w short W => good w K arr capacity short
       { W with leaves := W.leaves.raise (fun _ h => h) ?_ })
     fun w long leaves some_ => bad w long (leaves.raise (fun _ h => h) ?_) some_ <;>

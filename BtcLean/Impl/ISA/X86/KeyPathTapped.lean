@@ -100,7 +100,7 @@ theorem breaks (h : Tapped j w o cost m u.mem) (N : TurnCode j lib d) (top : 64 
     rfl
   have link1 : readLE u.mem (w.a.sp + 8 + word 24) 8 = link := by
     rw [up]
-    exact (hold.stretch h.ready (by omega) wide).1
+    exact (hold.stretch h.ready.toPrimed (by omega) wide).1
   refine Served.block (declines h.kept code.step user (by decide) (.inr rfl) run bad)
     fun t ⟨run1, r3, mem1⟩ => ?_
   rw [show w.a.sp - word 248 + word 256 = w.a.sp + 8 by

@@ -23,7 +23,7 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {sp g b c link d : Word}
   {depth cost : Nat} {I : Word → Prop} {start first : Memory} {s : State} {v : Args}
-  {l : Fields} {key sig : List UInt8} {annex : Option (List UInt8)}
+  {l : Fields} {key sig : List UInt8} {annex : Option (List UInt8)} {sc : Word}
 
 /-- The words of the record of the check. -/
 abbrev checking (start : Memory) (c d : Word) : Fields :=
@@ -33,16 +33,17 @@ abbrev checking (start : Memory) (c d : Word) : Fields :=
     (184, 8, readLE start (c + 56) 8), (152, 8, readLE start c 8),
     (168, 8, readLE start (c + 16) 8), (160, 8, readLE start (c + 8) 8), (144, 1, 1)]
 
-/-- The method describes the check in its frame. -/
+/-- The method describes the check in its frame and passes the signature cache
+of the verifier. -/
 theorem methodRecord (run : InMethod p H sp g depth I start first (method + 200) (kept link c)
       cost s)
     (code : Linked p I start (method, btcdRV64TaprootSigVerifierVerify))
     (a : s.regs 10 = d ∧ s.regs 11 = 32 ∧ s.regs 12 = 32 ∧ s.regs 13 = 0)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InMethod p H sp g depth I start first btcdRV64CheckSignatureBase
         (checking start c d ++ kept link c) cost u ∧
-        u.regs 1 = method + 352 ∧ u.regs 10 = 0 ∧ u.regs 11 = sp + 144 := by
+        u.regs 1 = method + 352 ∧ u.regs 10 = sc ∧ u.regs 11 = sp + 144 := by
   refine from_pc run.pc ?_
   have text := code.now run.locals.frame
   have ex := code.1
@@ -168,7 +169,7 @@ theorem methodRecord (run : InMethod p H sp g depth I start first (method + 200)
   simp only [run.stack, a]
   refine put seat code 224 8 (of_decide_eq_true rfl) (by decide) (by decide)
     (fun _ => Scan.read_eight _ _ _) fun m25 seat text => ?_
-  have cache : readLE m25 (c + 80) 8 = 0 := (r seat.frame 80 (by decide) rfl).trans record.cache
+  have cache : readLE m25 (c + 80) 8 = sc := (r seat.frame 80 (by decide) rfl).trans record.cache
   rv_window text ex
   simp only [cache]
   exact ⟨(f 80 (by decide) rfl).1, _, .refl, ⟨by dsimp only; decide, run.stack, run.thread, seat⟩,

@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.LoopNestedProgram
 import BtcLean.Impl.ISA.RV64.LoopEnding
 import BtcLean.Impl.ISA.RV64.LoopNative
+import BtcLean.Impl.ISA.RV64.LoopNestedAsks
 import BtcLean.Impl.ISA.RV64.LoopResumed
 
 /-!
@@ -28,21 +28,26 @@ set_option maxRecDepth 100000
 
 variable {j : Job} {lib : Library} {S : Scripts} {w : Turn} {m heap : Memory} {t : State}
   {link prog wit arr : Word} {program redeem : List UInt8} {items : List Item} {x : Item}
-  {good : Prop} {i room e depth fee turn copy cost spare : Nat}
+  {good : Prop} {i room e depth fee turn copy more cost spare : Nat} {ex : List (Word × Nat)}
 
 /-- The new list of scripts was free at the end of the output script, so its last row
 is no change since then. -/
 theorem Over.redeemed {stack : List (List UInt8)}
     (h : Over (Job.redeem j arr x) (w.start (Hits (arr, 72)) stack 0 spare) link
-      (spareRows (Job.redeem j arr x).pl 4 ++ stretchWords j w) good heap t)
+      ((ex ++ spareRows (Job.redeem j arr x).pl 4) ++ stretchWords j w) good heap t)
     (free : ∀ i < 96, ¬j.H.live m (arr + word i))
-    (turn : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap) : Exited j w link good m t := by
+    (turn : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap) :
+    Over j w link (ex ++ stretchWords j w) good m t := by
   obtain ⟨more, spent⟩ := h.spent
   refine ⟨h.pc, h.stack, h.thread, h.verdict, cost + more, turn.grown.trans spent.grown,
     fun y safe away => ?_⟩
   refine (spent.kept y (safe.grown turn.grown) fun r mem => ?_).trans
-    (turn.kept y safe fun r mem => away r (turn_stretch mem))
-  rcases List.mem_append.mp mem with row | mem
+    (turn.kept y safe fun r mem => away r (List.mem_append_right _ (turn_stretch mem)))
+  rcases List.mem_append.mp mem with mem | mem
+  swap
+  · exact away r (List.mem_append_right _ mem)
+  rcases List.mem_append.mp mem with mem | row
+  · exact away r (List.mem_append_left _ mem)
   · rw [redeem_row] at row
     obtain rfl := List.mem_singleton.mp row
     by_contra! inside
@@ -50,7 +55,6 @@ theorem Over.redeemed {stack : List (List UInt8)}
     refine free (72 + i) (by dsimp only at lt; omega) ?_
     rw [word, BitVec.ofNat_add, ← BitVec.add_assoc]
     exact safe.live
-  · exact away r mem
 
 /-- The redeem script leaves the program, and the witness decides. -/
 theorem program_ends (T : TurnNeeds j lib S) (P : HashNeeds j lib S) (first : j.pl.index = 0)
@@ -59,31 +63,41 @@ theorem program_ends (T : TurnNeeds j lib S) (P : HashNeeds j lib S) (first : j.
     (Q : VerifyNeeds j lib e depth fee turn copy)
     (steps : ∀ list x arr text size script, arr.toNat % 8 = 0 → script.length ≤ 10000 →
       StepNeeds ((Job.redeem (Job.at_ j S 1) list x).witness arr text size script) lib)
+    (long : 1001 < items.length → ∃ d rate, (∀ list x,
+      LongNeeds (Job.redeem (Job.at_ j S 1) list x) lib e depth fee d rate) ∧
+        items.length < 2 ^ 28 ∧ longBudget j.fee rate items.length ≤ more)
     (lock : isPayToScriptHash (S 1).1 = true)
     (found : witnessProgram? redeem = some (0, program)) :
-    Ending j lib S (programBudget j turn copy) (Asks j i prog program wit items room)
-      (fun stack => stack = [redeem])
+    Ending j lib S (programBudget j turn copy + more) (headWords j.pl items.length)
+      (Requests j i prog program wit items room) (fun stack => stack = [redeem])
       (RunsProgram j.ctx program (items.map Item.bytes).reverse) where
   steady fits _ _ _ _ facts same last := facts.steady fits same last
   quiet _ _ _ := .inr ⟨scriptHash_bare lock, fun stack eq x mem => by
     rw [eq] at mem
     exact List.mem_singleton.mp mem ▸ program_bare found⟩
   parses _ _ := runsProgram_parses
-  exits {w link x rest m t} same small top facts more := by
+  exits {w link x rest m t} same small top facts wide more_ := by
     replace same : x.bytes = redeem := (List.cons.inj same).1
     have filled : x.bytes ≠ [] := by
       rw [same, (program_shape found).1]
       exact List.cons_ne_nil _ _
-    obtain ⟨ready, ⟨none, _⟩ | ⟨arr, lined, free, _, round, spares, cost, turn_⟩⟩ := more
+    obtain ⟨ready, ⟨none, _⟩ | ⟨arr, lined, free, _, round, spares, cost, turn_⟩⟩ := more_
     · exact absurd none filled
     have T1 := (T.at_ (i := 1) (by omega)).redeem arr x
-    have kept : Asks j i prog program wit items room (fun y => w.I y ∨ Hits (arr, 72) y) t.mem :=
+    have kept : Requests j i prog program wit items room (fun y => w.I y ∨ Hits (arr, 72) y)
+        t.mem :=
       facts.steady ready.holds.engine.read.1 (fun y mem =>
         ⟨.inl mem, (ready.stretch (turn_spent turn_)).1 y mem⟩) (ready.turn_kept turn_).2
     have run := program_runs (j := Job.redeem (Job.at_ j S 1) arr x)
-      (w := w.start (Hits (arr, 72)) (rest.map Item.bytes) 0 (programBudget j turn copy))
+      (w := w.start (Hits (arr, 72)) (rest.map Item.bytes) 0
+        (programBudget j turn copy + more))
       (R arr x lined small) T1.toEndNeeds P.check ⟨Q.code, Q.deep, Q.cached, Q.turns, Q.copies⟩
-      (steps arr x) ⟨kept.1, kept.2, spares⟩ round (List.length_pos_iff.mpr filled) top rfl T.base.2
+      (steps arr x) ⟨⟨kept.1, kept.2.1, spares⟩, fun many => by
+        obtain ⟨d, rate, N, thin, le⟩ := long many
+        have F := (wide.freed many).more (w' := w.start (Hits (arr, 72)) (rest.map Item.bytes) 0
+          (programBudget j turn copy + more)) (fun _ => .inl) rfl
+        exact ⟨d, rate, ⟨N arr x, kept.2.2 many, thin, ⟨F.extra, F.guard⟩⟩, le⟩⟩ round
+      (List.length_pos_iff.mpr filled) top rfl T.base.2
       (.inr ⟨rfl, fun I m extra => by
         have := P.marked I m extra
         exact fun zero => absurd (this.symm.trans zero) (by decide)⟩) le_rfl

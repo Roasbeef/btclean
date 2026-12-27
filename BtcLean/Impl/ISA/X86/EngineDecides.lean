@@ -26,13 +26,13 @@ variable {p : Permissions} {live protect I : Word → Prop} {respond : State →
   {i room : Nat} {sig pk : List UInt8} {flags : Script.Flags} {coins : List Coin} {tx : Tx}
   {input : TxIn} {coin : Coin} {lib : Library} {fee : Fees} {base F need spare c : Nat}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i tx.body.inputs.val.length
-    sig.length}
+    sig.length} {sc : Word}
 
 /-- For a P2SH output, NewEngine refuses every input script that is not push-only,
 and so does the Script rule. -/
 theorem EngineCaller.refuses
     (h : EngineCaller p live I respond H a room m r f old fs ra (pk := pk) at_ flags
-      ⟨coins.map Coin.output, i, tx⟩)
+      ⟨coins.map Coin.output, i, tx⟩ sc)
     (err : PushErrorImage p live protect m old)
     (responses : PushResponses p live protect respond old fs m r f at_.script at_.cap sig)
     (ordered : coins.length = tx.body.inputs.val.length)

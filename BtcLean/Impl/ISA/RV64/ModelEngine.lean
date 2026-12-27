@@ -96,7 +96,7 @@ end Board
 variable {b : Board} {k n o w : Nat} {a x : Word}
 
 /-- What the address is as a number. -/
-theorem spot_nat (few : k ≤ 2 ^ 42) : (spot k).toNat = 0x4000000 + 8 * k := by
+theorem spot_nat (few : k ≤ 7 * 2 ^ 49 - 2 ^ 23) : (spot k).toNat = 0x4000000 + 8 * k := by
   rw [spot, word, BitVec.toNat_ofNat]
   omega
 
@@ -125,9 +125,9 @@ theorem memory_valid : arena.Valid b.memory :=
   GoBump.valid_settle (m := b.laid) (k := 6070) (by decide) fun _ _ => rfl
 
 /-- The rest of the arena is free. -/
-theorem memory_room : arena.strict.room b.memory = 8 * (2 ^ 42 - 6070) := by
+theorem memory_room : arena.strict.room b.memory = 8 * (7 * 2 ^ 49 - 2 ^ 23 - 6070) := by
   rw [GoBump.strict_room memory_valid]
-  change 8 * (2 ^ 42 - arena.used b.memory) = _
+  change 8 * (7 * 2 ^ 49 - 2 ^ 23 - arena.used b.memory) = _
   rw [memory_used]
 
 /-- A part of a word of the engine or of the list. -/

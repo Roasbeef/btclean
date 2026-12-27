@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (Context ExecState Opcode ScriptError ScriptNum.read SpendContext)
+open BtcLean.Script (Context ExecState Opcode ScriptError ScriptNum.read CheckContext)
 open BtcLean.Script.ScriptNum (abs_lt_of_read_eq_some)
 open StackBlock (spots)
 
@@ -63,13 +63,13 @@ def rule (c : Timelock) (flags : Script.Flags) (check : Int → Bool) (s : ExecS
       else .error .unsatisfiedLockTime
 
 /-- The check of the reference. -/
-def check (c : Timelock) (ctx : SpendContext) : Int → Bool :=
+def check (c : Timelock) (ctx : CheckContext) : Int → Bool :=
   match c with
   | lockTime => ctx.checkLockTime
   | sequence => ctx.checkSequence
 
 /-- The reference runs this rule. -/
-theorem execute_eq (c : Timelock) (d : Context) (ctx : SpendContext) (data : List UInt8)
+theorem execute_eq (c : Timelock) (d : Context) (ctx : CheckContext) (data : List UInt8)
     (next : Nat) (s : ExecState) (lockTime : d.checker.checkLockTime = ctx.checkLockTime)
     (sequence : d.checker.checkSequence = ctx.checkSequence) :
     Script.Interpreter.execute d data next (Opcode.ofByte c.byte) s =
@@ -85,7 +85,7 @@ theorem execute_eq (c : Timelock) (d : Context) (ctx : SpendContext) (data : Lis
     rfl
 
 /-- Its check has the answer for the fields of the transaction. -/
-theorem check_eq (c : Timelock) {ctx : SpendContext} {input : TxIn} {v : Int}
+theorem check_eq (c : Timelock) {ctx : CheckContext} {input : TxIn} {v : Int}
     (found : ctx.input = some input) :
     c.check ctx v = c.answer ctx.tx.body.version.toBitVec ctx.tx.body.lockTime.toBitVec
       input.sequence.toBitVec v := by
@@ -98,7 +98,7 @@ end Timelock
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {fs old out table tx cache back : Word} {E : EvalCall}
   {g : Nat → Word} {mine os : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
-  {rows : List StackRow} {u : State} {post : State → Prop} {ctx : SpendContext}
+  {rows : List StackRow} {u : State} {post : State → Prop} {ctx : CheckContext}
   {v : Int} {bit : Bool} {c : Timelock}
 
 /-- The loop continues after the opcode. -/

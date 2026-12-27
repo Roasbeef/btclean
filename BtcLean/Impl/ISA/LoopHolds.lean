@@ -53,7 +53,7 @@ structure Holds (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Pro
   engine : Engine p I ctx pl m
   /-- The main stack. -/
   stack : ∃ items, st.stack = items.map Item.bytes ∧
-    Stacked p I m (pl.vm + 296) pl.main 1003 items
+    Stacked p I m (pl.vm + 296) pl.main pl.rows items
   /-- The altstack. -/
   altStack : ∃ items, st.altStack = items.map Item.bytes ∧
     Stacked p I m (pl.vm + 328) pl.alt 1000 items

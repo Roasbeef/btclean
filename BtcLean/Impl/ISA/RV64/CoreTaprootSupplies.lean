@@ -13,7 +13,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreTaproot
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (CheckContext)
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Serialize
 open CoreSpend hiding Linked
@@ -22,7 +22,7 @@ open CoreTapscript (TapLinked)
 /-- The objects, the code and the libraries of a Taproot spend. -/
 structure Supplies (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
     (base : Memory) (encode : Point → Vector UInt8 64) (checker : Word) (P : SchnorrPlaces)
-    (ctx : SpendContext) (input : TxIn) (out : TxOut) : Prop where
+    (ctx : CheckContext) (input : TxIn) (out : TxOut) : Prop where
   /-- The comparison of two hashes. -/
   order : lib.Covers (Compare.library p)
   /-- The functions for x-only keys and Schnorr signatures. -/
@@ -30,7 +30,7 @@ structure Supplies (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Wo
   /-- The Schnorr check uses the checker of the call. -/
   same : P.this = checker
   /-- The checker and the hashes of the spent outputs. -/
-  spend : Spending p H S base P ctx input out
+  spend : Spending p H lib S base P ctx input out
   /-- The commitment functions and their hash prefixes. -/
   tools : Committing p H S base
   /-- The script reader and the test for OP_SUCCESS. -/

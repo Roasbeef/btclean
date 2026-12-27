@@ -53,6 +53,12 @@ theorem parsed_other (short : sig.length ≠ 64) (long : sig.length ≠ 65) :
 theorem parsed_key (bad : Schnorr.keyParses key = false) : parsed key sig = none := by
   simp [parsed, bad]
 
+/-- A key that parses has 32 bytes. -/
+theorem parsed_full {x : UInt8 × List UInt8} (h : parsed key sig = some x) : key.length = 32 := by
+  by_contra! other
+  rw [parsed_key (by simp [Schnorr.keyParses, other])] at h
+  cases h
+
 /-- The signature without its hash type is the prefix of 64 bytes. -/
 theorem parsed_body {kind : UInt8} {body : List UInt8} (h : parsed key sig = some (kind, body)) :
     body = sig.take 64 ∧ 64 ≤ sig.length := by

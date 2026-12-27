@@ -16,6 +16,7 @@ import BtcLean.Impl.ISA.X86.OpTapscriptRun
     In every other case the opcode returns an error.
   * Apart from the runtime only the length of the stack, the slot of the answer
     and the budget of the input change.
+  * Both claims hold with every signature cache whose contract the caller gives.
 -/
 
 namespace BtcLean.Impl.ISA.X86.OpTapscript
@@ -30,11 +31,11 @@ open BtcLean.Impl.ISA.Taproot (Budget TapscriptCheck accepts discourages remaini
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.OpCheckSig
 open BtcLean.Impl.ISA.X86.SigParse (Args)
-open BtcLean.Impl.ISA.X86.Taproot (CallTools checkCost)
+open BtcLean.Impl.ISA.X86.Taproot (CallTools signCost)
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {vm main sp g link x : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {vm main sp g link x sc : Word}
   {D d e fee most n cap cost : Nat} {I : Word → Prop} {start first m heap : Memory} {q : Args}
   {sig key : List UInt8} {s t : State} {ctx : SpendContext} {annex : Option (List UInt8)}
   {ext : ScriptPathExtension} {w : BitVec 32} {l : Fields} {answer : Option Bool}
@@ -110,20 +111,21 @@ theorem opcode_tap
     (keys : SliceReg (fun x => p.readable x ∧ I x) start q.key (word key.length) q.keyCap key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) start q.sig (word sig.length) q.sigCap sig)
     (full : key.length = 32 → q.key ≠ 0)
-    (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc)
     (tx : Spend.TxRead.Spans (fun x => p.readable x ∧ I x) start (q.vm + 8))
     (tally : GoOwned p H ⟨s.regs 4, 1056 + D, 48⟩ I (x + 60) 4 s.mem)
     (value : readLE s.mem (x + 60) 4 = w.zeroExtend 64) (sign : 0 ≤ w.toInt)
     (far : DisjointRead (x + 60) 4 (q.vm + 288) 24 ∧
       DisjointRead (x + 60) 4 (main + word (24 * n)) 24)
     (cached : writerAssert.Cached p H s.mem)
-    (room : checkCost H fee ext annex + H.charge 1 ≤ H.room s.mem) :
+    (room : signCost H fee ext annex sig + H.charge 1 ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧
       TapReturned p H q.vm main x n (remaining w sig)
         (tapscriptCheck w.toInt (discourages start q.vm) (accepts ctx annex key sig (some ext)) sig
           key) s t ∧
       GoEffect p writerAssert H (s.regs 4) (tapWritten q.vm main x n ++ [(s.regs 4 + 8, 40)])
-        (checkCost H fee ext annex + H.charge 1) s.mem t.mem) s := by
+        (signCost H fee ext annex sig + H.charge 1) s.mem t.mem) s := by
   have user := image.user
   have code := image.code (here, btcdAMD64OpcodeCheckSig) (by simp [texts])
   have nip := image.code (btcdAMD64NipNBase, btcdAMD64NipN) (by simp [texts])
@@ -172,7 +174,8 @@ theorem opcode_tap
   refine (tapscriptRun entry (locals_of b.kept (b.effect.cached cached)) (tools.now frame)
     ((image.now frame fun _ => id).code (here, btcdAMD64OpcodeCheckSig) (by simp [texts]))
     (keys.kept both fun _ => id) (sigs.kept both fun _ => id) full
-    (check.kept tx same fun _ => id) budget link deep.2 (by omega)).bind fun u ⟨done, next⟩ => ?_
+    (check.kept tx same fun _ => id) (cache.now (fun _ => id) same) budget link deep.2
+    (by omega)).bind fun u ⟨done, next⟩ => ?_
   rw [Taproot.discourages_kept check.flags both] at done
   -- The frame after the check.
   have charge := budget.charges (C := writerAssert) (sig := sig)
@@ -199,7 +202,7 @@ theorem opcode_tap
       (item : Placed p H bit (main + word (24 * n)) u.mem v.mem) :
       Back s v ∧ TapReturned p H q.vm main x n (remaining w sig) (some bit) s v ∧
         GoEffect p writerAssert H (s.regs 4) (tapWritten q.vm main x n ++ [(s.regs 4 + 8, 40)])
-          (checkCost H fee ext annex + H.charge 1) s.mem v.mem := by
+          (signCost H fee ext annex sig + H.charge 1) s.mem v.mem := by
     have ⟨back, effect⟩ := close (c.join (after.widen fun r one => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at one
       rcases one with rfl | rfl

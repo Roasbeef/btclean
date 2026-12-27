@@ -52,12 +52,12 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g a b w x : Word}
   {post : State → Prop} {top : Nat} {area : List (Nat × Nat)}
 
 /-- The function stores a word in its frame and continues with its code. -/
-theorem put {pc : Word} {r : Nat → Word} {code : Array (BitVec 8)} {base : Word}
-    (h : GoLocals writerAssert p H ⟨sp, depth, top⟩ g I start first area l cost m)
+theorem put {C : GoAssert} {pc : Word} {r : Nat → Word} {code : Array (BitVec 8)} {base : Word}
+    (h : GoLocals C p H ⟨sp, depth, top⟩ g I start first area l cost m)
     (linked : Linked p I start (base, code)) (off k : Nat) (avoid : Avoid l [(off, k)] top)
     (fits : Within [(off, k)] area) (slot : Slot top (word off) k)
     (value : ∀ q, readLE (storeLE k q (sp + word off) w) (sp + word off) k = x)
-    (run : ∀ q, GoLocals writerAssert p H ⟨sp, depth, top⟩ g I start first area
+    (run : ∀ q, GoLocals C p H ⟨sp, depth, top⟩ g I start first area
       ((off, k, x) :: l) cost q → Mapped base code q → CheckedArrives p ⟨pc, r, q⟩ post)
     (inner : off + k ≤ top := by decide) :
     DataAccess p.writable (sp + word off) k ∧

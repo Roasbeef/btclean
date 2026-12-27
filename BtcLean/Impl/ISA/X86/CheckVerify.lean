@@ -61,9 +61,9 @@ theorem wrapped (w : Wraps base inner code no)
   rw [← stack] at link
   obtain ⟨opens, stops, asks, closes, can, can'⟩ := w
   have some := price _ _ given.extra
-  have pays : fee ≤ j.H.room m := given.enough
+  have pays : fee + j.hoard v.st.validationWeight v.room ≤ j.H.room m := given.rich
   have given1 : Given (j.under 56) v m := { given with
-    enough := le_trans (by change j.fee ≤ fee; omega) given.enough }
+    rich := (Nat.add_le_add_right (by change j.fee ≤ fee; omega) _).trans given.rich }
   have deep1 : j.need + 56 ≤ v.a.depth := given.area.1
   have top : v.a.top = 48 := given.area.2
   have base1 : v.a.sp - word 56 + 56 = v.a.sp := BitVec.sub_add_cancel _ _
@@ -124,16 +124,16 @@ theorem wrapped (w : Wraps base inner code no)
   rw [sp1, saved0] at pc2
   rw [sp1] at sp2
   subst pc2
-  have kept56 := (frame_word c1 owned1 done.1 (o := 56) (.inr (by decide))
+  have kept56 := (frame_word c1 owned1 done.spent (o := 56) (.inr (by decide))
     (by change 56 + 8 ≤ 104; decide) (by decide)).trans saved56
-  have kept64 := (frame_word c1 owned1 done.1 (o := 64) (.inr (by decide))
+  have kept64 := (frame_word c1 owned1 done.spent (o := 64) (.inr (by decide))
     (by change 64 + 8 ≤ 104; decide) (by decide)).trans saved64
-  have kept96 := (frame_word c1 owned1 done.1 (o := 96) (.inr (by decide))
+  have kept96 := (frame_word c1 owned1 done.spent (o := 96) (.inr (by decide))
     (by change 96 + 8 ≤ 104; decide) (by decide)).trans saved96
   have read : UserSpan j.p.readable (v.a.sp - word 56) 104 :=
     user.read (c1.held.base c1.held.read)
   have extra2 := j.steady _ _ _ m2 lower.extra fun x mem =>
-    ⟨mem, (lower.holds.inputs (J := v.I) lower.frame lower.area.2.ge done.1 x mem).2⟩
+    ⟨mem, (lower.holds.inputs (J := v.I) lower.frame lower.area.2.ge done.spent x mem).2⟩
   have text2 := known _ _ extra2
   have thread2 := g2.trans ((still (by decide)).trans thread)
   have leave {q : Nat → Word} {heap : Memory} {t : State}
@@ -152,14 +152,14 @@ theorem wrapped (w : Wraps base inner code no)
   | error e1 =>
     rw [res] at done
     refine .block (stops _ r2 f2 m2 fs2 (v.a.sp - word 56) text2.2.2 text2.1 sp2 read
-      ((congrArg BitVec.toNat kept56).trans_lt link) done.2) fun t gone => .done
+      ((congrArg BitVec.toNat kept56).trans_lt link) done.bad) fun t gone => .done
         ⟨leave gone kept56 thread2 low2 high2, ?_⟩
     rw [gone.2.2.2, gone.2.2.1 0 (by decide) (by decide)]
     exact (After.raise given1 (by decide) writes done).pay (by change j.fee ≤ fee; omega)
   | ok mid =>
     rw [res] at done
     refine .block (asks _ r2 f2 m2 fs2 (v.a.sp - word 56) text2.2.2 text2.1 sp2 read
-      (user.write (c1.held.base c1.held.write)) done.2.1)
+      (user.write (c1.held.base c1.held.write)) (by obtain ⟨_, _, nil, _⟩ := done; exact nil))
       fun ⟨_, r3, f3, m3, fs3⟩ ⟨pc3, sp3, op3, vm3, no3, regs3, mem3⟩ => ?_
     dsimp only at pc3 sp3 op3 vm3 no3 regs3 mem3
     subst pc3
@@ -182,8 +182,8 @@ theorem wrapped (w : Wraps base inner code no)
       rw [mem3]; exact Scan.read_eight _ _ _
     have room1 : j.H.room m ≤ j.H.room (storeLE 8 m1 (v.a.sp - word 56) (here + 62)) + 0 :=
       (area_grown given.frame.held same3).room
-    have room2 : j.H.room (storeLE 8 m1 (v.a.sp - word 56) (here + 62)) ≤ j.H.room m3 + j.fee :=
-      done3.1.grown.room
+    have room2 : j.H.room (storeLE 8 m1 (v.a.sp - word 56) (here + 62)) ≤ j.H.room m3 +
+        (j.fee + j.hoard v.st.validationWeight v.room) := done3.spent.grown.room
     have price3 := price _ _ extra3
     -- abstractVerify.
     have run3 : X86.Runs btcdAMD64AbstractVerifyBase (v.a.sp - word 56) v.g

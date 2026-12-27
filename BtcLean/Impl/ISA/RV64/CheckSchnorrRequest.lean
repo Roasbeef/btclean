@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Core.SchnorrOperands
+import BtcLean.Impl.ISA.RV64.CheckSchnorrClass
 import BtcLean.Impl.ISA.RV64.CheckSchnorrTexts
 import BtcLean.Impl.ISA.RV64.SchnorrHashRequest
 import BtcLean.Impl.ISA.RV64.XOnlyGlobals
@@ -9,29 +10,28 @@ import BtcLean.Impl.ISA.RV64.XOnlyGlobals
   The caller passes the checker, the signature, the key, the signature
   version, the execution data and a pointer for the error.
 
-  The virtual table must name the function of the class itself. A class
-  that overrides it, such as the one with the signature cache, is outside
-  this statement.
+  The virtual table names the function of the generic class or the one of the
+  class with the signature cache.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CheckSchnorr
 
 open BtcLean.Impl.Btcd.RiscV (Word State readLE DisjointRead)
 open BtcLean.Impl.ISA.EvalImages
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (CheckContext)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 open Core.Bip341 (tagPrefix)
 open BtcLean.Serialize
-open Core (SchnorrPlaces SchnorrOperands outputCache)
+open Core (SchnorrPlaces SchnorrOperands)
 open Core.Sha (Buffered)
 open SchnorrHash (tagContext)
 open StackBlock (Away Foreign)
 
 /-- A call for the input that `ctx` verifies. The stack pointer at entry is
 `sp + 208`. -/
-structure Request (p : Permissions) (sp cell : Word) (s : State) (P : SchnorrPlaces)
-    (ctx : SpendContext) (input : TxIn) (out : TxOut) (annex : Option (List UInt8))
-    (ext : Option ScriptPathExtension) : Prop where
+structure Request (p : Permissions) (lib : Library) (sp cell : Word) (s : State)
+    (P : SchnorrPlaces) (ctx : CheckContext) (input : TxIn) (out : TxOut)
+    (annex : Option (List UInt8)) (ext : Option ScriptPathExtension) : Prop where
   /-- Control is at the linked entry. -/
   pc : s.pc = here
   /-- The caller's stack pointer. -/
@@ -62,8 +62,9 @@ structure Request (p : Permissions) (sp cell : Word) (s : State) (P : SchnorrPla
   /-- A7 is the place for the error. -/
   errArg : s.regs 17 = P.err
   /-- The objects of the call. -/
-  operands : SchnorrOperands p.readable block sp s.mem P coreRV64VerifySchnorrSignatureBase
-    ctx input out annex ext
+  operands : SchnorrOperands p.readable block sp s.mem P ctx input out annex ext
+  /-- The class of the checker. -/
+  kind : Class p lib sp cell s.mem P ctx.cache
   /-- The global context for the tag is a caller range. -/
   tagArea : Foreign p.readable block sp tagContext 104
   /-- It has absorbed the prefix of the tag. -/
@@ -78,10 +79,15 @@ structure Request (p : Permissions) (sp cell : Word) (s : State) (P : SchnorrPla
   outputInverse : readLE s.mem coreRV64InverseFiveBase 8 = 14757395258967641293
   /-- The output cache is writable. -/
   cacheWrite : Span p.writable (P.exec + 88#64) 33
-  /-- It overlaps neither the guard nor the global offset table. -/
-  cacheGuard : Clear (outputCache P.exec) cell 8 ∧ Clear (outputCache P.exec) 0xd04a98 8
-  /-- It does not overlap the data for libsecp256k1. -/
-  cacheContext : XOnly.Avoids (outputCache P.exec)
+  /-- The ranges that a lookup may change are writable and lie outside the
+  stack block. -/
+  idle : ∀ r ∈ P.idle, Span p.writable r.1 r.2 ∧ Away block sp r.1 r.2
+  /-- They miss the execution data. -/
+  idleExec : Clear P.idle P.exec 121
+  /-- The two caches overlap neither the guard nor the global offset table. -/
+  cacheGuard : Clear P.spare cell 8 ∧ Clear P.spare 0xd04a98 8
+  /-- They do not overlap the data for libsecp256k1. -/
+  cacheContext : XOnly.Avoids P.spare
   /-- The place for the error is writable, outside the stack and apart from
   the guard and the execution data. -/
   errArea : P.err ≠ 0 → DataAccess p.writable P.err 4 ∧ Away block sp P.err 4 ∧

@@ -240,7 +240,7 @@ theorem binaryMeaning {op : UInt8} (is : op ∈ binaryBytes) (other : op ≠ 0x9
 /-- The common part of the binary opcodes: a missing operand, both operands
 and the push. -/
 private theorem binaryRun {op : UInt8} (is : op ∈ binaryBytes) {table tx cache : Word}
-    {ctx : Script.SpendContext} {c : Context} {encode : Point → Vector UInt8 64}
+    {ctx : Script.CheckContext} {c : Context} {encode : Point → Vector UInt8 64}
     {pair : Nat → Nat → Vector UInt8 64} {data : List UInt8} {s : ExecState}
     (around : EvalAround p H lib S base start cell E table tx cache ctx c encode pair)
     (at_ : AtStack H S base start E mine (k + (5 + wide rows.length)) op old room data out cap rows

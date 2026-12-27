@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Spend.LegacyRules
+import BtcLean.Script.Spend.CachedSpend
 
 /-!
   # Legacy spends
@@ -11,10 +11,11 @@ import BtcLean.Impl.ISA.Spend.LegacyRules
 
 namespace BtcLean.Impl.ISA.Spend
 
-open BtcLean.Script (verifyScript)
+open BtcLean.Script (inputCheck verifyScriptBy)
 
 /-- The input is a legacy spend that the machine theorems cover. -/
-structure LegacySpend (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx)
+structure LegacySpend (seen : Option Script.SignatureCache) (flags : Script.Flags)
+  (coins : List Coin) (i : Nat) (tx : Tx)
     (input : TxIn) (coin : Coin) : Prop where
   /-- Bitcoin Core allows the witness flag only together with the P2SH flag. -/
   needs : flags.witness = true → flags.p2sh = true
@@ -25,11 +26,12 @@ structure LegacySpend (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx :
   inner : flags.witness = true →
     Script.isPayToScriptHash coin.output.scriptPubKey.code.val = true →
     ∀ code rest, Script.verifyLegacyStacks flags
-        ((inputSpend coins i tx).signatureChecker none none) input.scriptSig.code.val
+        ((inputCheck seen coins i tx).spendChecker.signatureChecker none none)
+          input.scriptSig.code.val
         coin.output.scriptPubKey.code.val = .ok (code :: rest) →
       Script.witnessProgram? code = none
   /-- No script reads an invalid number. -/
-  numbers : verifyScript flags (inputSpend coins i tx) input.scriptSig.code.val
+  numbers : verifyScriptBy flags (inputCheck seen coins i tx) input.scriptSig.code.val
     coin.output.scriptPubKey.code.val (tx.inputWitness i) ≠ .error (.script .invalidNumber)
 
 end BtcLean.Impl.ISA.Spend

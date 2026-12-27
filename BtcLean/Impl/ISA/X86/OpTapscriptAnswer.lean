@@ -43,7 +43,7 @@ def Answered (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : Wor
     | some true => Tested sp g q sig 1 t) ∧
   GoLocals writerAssert p H ⟨sp, depth, 1104⟩ g I start first opArea (kept q link sig) cost t.mem
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link x b : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link x b sc : Word}
   {depth cost e fee most : Nat} {I : Word → Prop} {start first : Memory} {s : State}
   {q : SigParse.Args} {sig key : List UInt8} {area : List (Nat × Nat)} {ctx : SpendContext}
   {annex : Option (List UInt8)} {ext : ScriptPathExtension} {l : Fields}
@@ -150,7 +150,8 @@ theorem checkRun (tools : CallTools p lib H (depth - 496) I start e fee most)
     (keys : SliceReg (fun x => p.readable x ∧ I x) start q.key (word key.length) q.keyCap key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) start q.sig (word sig.length) q.sigCap sig)
     (full : key.length = 32 → q.key ≠ 0)
-    (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most) (signed : sig ≠ [])
+    (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc) (signed : sig ≠ [])
     (canonical : link.toNat < 2 ^ 47) (deep : 16 ≤ e ∧ e + 608 ≤ depth)
     (room : cost + checkCost H fee ext annex ≤ H.room first) :
     Served p lib (Answered p H sp g depth I start first q link sig
@@ -170,8 +171,8 @@ theorem checkRun (tools : CallTools p lib H (depth - 496) I start e fee most)
   by_cases fine : v.regs 0 = 0
   · refine (passRun user code hv fine (by omega)).bind fun y ⟨hy, y0, moves, words⟩ => ?_
     rw [fine] at taken
-    refine (verifyCall (c := 424) (copies := copies) tools hy y0 taken hv.locals.frame moves words
-      (by decide) (by decide) (by decide) check (of_decide_eq_true rfl) (by decide)
+    refine (verifyCallWith (c := 424) (copies := copies) tools hy y0 taken cache hv.locals.frame
+      moves words (by decide) (by decide) (by decide) check (of_decide_eq_true rfl) (by decide)
       ⟨deep.1, by omega⟩ (by omega)).bind fun z ⟨hz, bit⟩ => ?_
     have rest {bit : Bool} (at_ : z.regs 0 &&& 0xff = if bit then 1 else 0) :=
       (settle tools code hz at_ check.select short signed canonical (by omega) (by omega)).mono

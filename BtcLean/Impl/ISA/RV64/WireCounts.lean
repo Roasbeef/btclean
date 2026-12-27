@@ -22,13 +22,14 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Wire (Sink)
 open BtcLean.Impl.ISA.RV64.Execute
 open BtcLean.Serialize
 
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S : Spot} {msg : List UInt8}
-  {tx link : Word} {first m : Memory} {e fee : Nat} {s : State}
+  {tx link : Word} {first m : Memory} {e : Nat} {s : State}
 
 /-- Saving the count keeps the frame. -/
 private theorem Hold.save {t : State} {v : Word} (h : Hold p H S link first tx msg s)
@@ -77,10 +78,11 @@ private theorem count_word (base : Word) :
 theorem input_count (hold : Hold p H S link first tx
       (msg ++ Codec.encode (TxRead.body S.start tx).version) s)
     (pc : s.pc = btcdRV64TxEncodeBodyBase + 234) (whole : Tx p S tx)
-    (calls : ShaWrites p lib H e fee) (deep : e + 40 ≤ S.depth)
-    (code : ∀ t ∈ texts, Linked p S.I S.start t) (short : msg.length < 2 ^ 59) :
+    (serves : S.Serves p lib H e) (plain : S.kind = .digest)
+    (deep : e + 40 ≤ S.depth) (code : ∀ t ∈ bodies, Linked p S.I S.start t)
+    (short : msg.length < 2 ^ 59) :
     Served p lib (AtInput p H S link first tx msg 0) s := by
-  have own := code (btcdRV64TxEncodeBodyBase, btcdRV64TxEncodeBody) (by simp [texts])
+  have own := code (btcdRV64TxEncodeBodyBase, btcdRV64TxEncodeBody) (by simp [bodies, texts])
   have loaded {m : Memory} {out : List UInt8} (h : Desk p H S 112 56 link first 0 out m) :=
     own.now h.pen.frame
   obtain ⟨write, read, even⟩ := hold.desk.area
@@ -100,10 +102,15 @@ theorem input_count (hold : Hold p H S link first tx
     encodeBitVecLE_length 4 _
   refine (compact_run (S := S) (by rw [tm]; exact hold.desk.pen.less (by decide))
     ⟨tpc, by rw [t1]; decide, t2, t27.trans hold.thread, t10.trans hold.args.table,
-      t11.trans hold.args.digest⟩ calls deep code t13
+      t11.trans hold.args.digest⟩ serves deep code t13
     (whole.inputs.trans (by decide)) (t14.trans hold.args.buffer)
     (t15.trans hold.args.len) (t16.trans hold.args.cap)
-    (by rw [List.length_append]; omega)).bind fun u wrote => ?_
+    (Sink.wide plain (by
+      have few := CompactSize.encode_length_le (UInt64.ofNat (TxRead.count S.start (tx + 8)))
+      simp only [List.length_append]
+      omega))
+    (by rw [Sink.free plain]; omega)).bind fun u wrote => ?_
+  have wrote := wrote.free plain
   have hold := hold.nest tm wrote
   have go := serializerInputsStart (r := u.regs) (sp := S.sp) (loaded hold.desk) own.1 read even
     hold.stack (codeAway write own.1.2) write wrote.ok (by rw [hold.args.tx]; exact tab.1)
@@ -122,11 +129,12 @@ theorem input_count (hold : Hold p H S link first tx
 theorem output_count {n j : Nat} {table : Word} (loop : Loop p H S link first tx table n j
       (msg ++ SerializerInputs.bytes (TxRead.body S.start tx) (TxRead.count S.start (tx + 8))) s)
     (pc : s.pc = btcdRV64TxEncodeBodyBase + 362) (whole : Tx p S tx)
-    (calls : ShaWrites p lib H e fee) (deep : e + 40 ≤ S.depth)
-    (code : ∀ t ∈ texts, Linked p S.I S.start t) (short : msg.length < 2 ^ 59) :
+    (serves : S.Serves p lib H e) (plain : S.kind = .digest)
+    (deep : e + 40 ≤ S.depth) (code : ∀ t ∈ bodies, Linked p S.I S.start t)
+    (short : msg.length < 2 ^ 59) :
     Served p lib (AtOutput p H S link first tx msg 0) s := by
   have hold := loop.toHold
-  have own := code (btcdRV64TxEncodeBodyBase, btcdRV64TxEncodeBody) (by simp [texts])
+  have own := code (btcdRV64TxEncodeBodyBase, btcdRV64TxEncodeBody) (by simp [bodies, texts])
   have loaded {m : Memory} {out : List UInt8} (h : Desk p H S 112 56 link first 0 out m) :=
     own.now h.pen.frame
   obtain ⟨write, read, even⟩ := hold.desk.area
@@ -147,10 +155,15 @@ theorem output_count {n j : Nat} {table : Word} (loop : Loop p H S link first tx
   have total := whole.short
   refine (compact_run (S := S) (by rw [tm]; exact hold.desk.pen.less (by decide))
     ⟨tpc, by rw [t1]; decide, t2, t27.trans hold.thread, t10.trans hold.args.table,
-      t11.trans hold.args.digest⟩ calls deep code t13
+      t11.trans hold.args.digest⟩ serves deep code t13
     (whole.outputs.trans (by decide)) (t14.trans hold.args.buffer)
     (t15.trans hold.args.len) (t16.trans hold.args.cap)
-    (by rw [List.length_append]; omega)).bind fun u wrote => ?_
+    (Sink.wide plain (by
+      have few := CompactSize.encode_length_le (UInt64.ofNat (TxRead.count S.start (tx + 32)))
+      simp only [List.length_append]
+      omega))
+    (by rw [Sink.free plain]; omega)).bind fun u wrote => ?_
+  have wrote := wrote.free plain
   have hold := hold.nest tm wrote
   have go := serializerOutputsStart (r := u.regs) (sp := S.sp) (loaded hold.desk) own.1 read even
     hold.stack (codeAway write own.1.2) write wrote.ok (by rw [hold.args.tx]; exact tab.1)

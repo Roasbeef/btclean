@@ -43,7 +43,7 @@ theorem reads
     (code : Linked p I start (here, btcdAMD64OpIfDup)) (user : Canonical p)
     (run : Runs here (sp + word 120) g s) (at_ : s.regs 6 = vm) :
     CheckedArrives p s fun u =>
-      Kept p H layout sp g depth I start s.mem [(120, 8, link)] 0 u.mem ∧
+      Kept p H layout sp g depth I start s.mem [(160, 8, vm), (120, 8, link)] 0 u.mem ∧
       Runs (here + 181) sp g u ∧ Loaded vm x u.regs ∧ u.regs 0 = word 0 := by
   subst at_
   have ex := code.1
@@ -55,7 +55,6 @@ theorem reads
   have few := b.holds.room
   go_open user code h text run 120 112 [(120, 8, link)]
   go_put user code h text 160 8 (s.regs 6) rfl
-  replace h := h.forget (l' := [(120, 8, link)]) (by simp)
   replace b := b.turn h
   have count := b.holds.count
   have ⟨_, load8, load0⟩ := b.loads user

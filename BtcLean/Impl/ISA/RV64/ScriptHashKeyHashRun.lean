@@ -44,10 +44,10 @@ theorem keyHashRun (services : Services p lib H S V E e fee e' fee' k) (concats 
     (bound : d + 4 ≤ 1000)
     (images : OpCheckSig.Images p I old S V E (checkArea old depth) g m)
     (depths : OpCheckSig.Depths p H S V E (checkArea old depth))
-    (inputs : SignInputs p I old vm txs flags ctx m m)
+    (inputs : SignInputs p V I old vm txs flags ctx m m)
     (clean : readLE m (vm + word 0) 4 &&& 32 = 0)
-    (sigItem : SliceAt m (q + word (24 * d)) sigPtr (word sig.length) (word sigCap))
-    (keyItem : SliceAt m (q + word (24 * (d + 1))) keyPtr (word key.length) (word keyCap))
+    (sigItem : NewEngine.SliceAt m (q + word (24 * d)) sigPtr (word sig.length) (word sigCap))
+    (keyItem : NewEngine.SliceAt m (q + word (24 * (d + 1))) keyPtr (word key.length) (word keyCap))
     (sigRead : Span I sigPtr sig.length ∧ Span p.readable sigPtr sig.length ∧
       ∀ i (hi : i < sig.length), m (sigPtr + word i) = sig[i].toBitVec)
     (keyRead : Span I keyPtr key.length ∧ Span p.readable keyPtr key.length ∧

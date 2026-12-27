@@ -36,7 +36,7 @@ abbrev kept (link c : Word) : Fields := [(256, 8, c), (0, 8, link)]
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g c link o ptr len cap : Word}
   {D depth cost : Nat} {I : Word → Prop} {start : Memory} {s : State} {v : Args} {l : Fields}
-  {key sig : List UInt8} {annex : Option (List UInt8)}
+  {key sig : List UInt8} {annex : Option (List UInt8)} {sc : Word}
 
 /-- The state of the method at one program counter. -/
 abbrev InMethod := ReadyIn 264 methodArea
@@ -46,7 +46,7 @@ theorem methodEnter (code : Linked p I start (method, btcdRV64TaprootSigVerifier
     (h : GoLocals writerAssert p H ⟨S, D, 16⟩ g I start start [(8, 8)] [] 0 s.mem)
     (deep : 368 ≤ D) (pc : s.pc = method) (stack : s.regs 2 = S) (thread : s.regs 27 = g)
     (ret : s.regs 1 = link) (arg : s.regs 10 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InMethod p H (S - word 248) g (D - 248) I start start
         (if readLE start (c + 112) 8 = 0 then method + 44 else method + 54) (kept link c) 0 u ∧
@@ -106,7 +106,7 @@ private theorem low_type (v : Args) : (typeWord v).truncate 32 = v.hashType.toBi
 
 /-- The method can load the arguments of the signature hash. -/
 private theorem loads {m : Memory} {a : StackArea} (f : GoFrame p H a g I start m)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     (DataAccess p.readable (c + 88) 8 ∧ DataAccess p.readable (c + 72) 4 ∧
       DataAccess p.readable (c + 96) 8 ∧ DataAccess p.readable (c + 104) 8 ∧
       DataAccess p.readable (c + 136) 8 ∧ DataAccess p.readable (c + 144) 8 ∧
@@ -133,7 +133,7 @@ private theorem loads {m : Memory} {a : StackArea} (f : GoFrame p H a g I start 
 /-- Without an annex the method passes no option. -/
 theorem methodPlain (h : InMethod p H sp g depth I start start (method + 44) (kept link c) cost s)
     (code : Linked p I start (method, btcdRV64TaprootSigVerifierVerify)) (arg : s.regs 10 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InMethod p H sp g depth I start start here (kept link c) cost u ∧
         u.regs 1 = method + 200 ∧ Passes v 0 0 u.regs := by
@@ -157,7 +157,7 @@ abbrev asking (link c ptr len cap : Word) : Fields :=
 theorem methodAsk (h : InMethod p H sp g depth I start start (method + 54) (kept link c) cost s)
     (code : Linked p I start (method, btcdRV64TaprootSigVerifierVerify)) (arg : s.regs 10 = c)
     (at_ : s.regs 5 = readLE start (c + 112) 8)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InMethod p H sp g depth I start start btcdRV64NewObjectTrampolineBase
         (asking link c (readLE start (c + 112) 8) (readLE start (c + 120) 8)
@@ -195,7 +195,7 @@ theorem methodFill
     (code : Linked p I start (method, btcdRV64TaprootSigVerifierVerify)) (arg : s.regs 10 = o)
     (own : GoLocals.Fresh p H ⟨sp, depth, 264⟩ I start s.mem [(o, 32)]) (align : o.toNat % 8 = 0)
     (quiet : Quiet p I start)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InMethod p H sp g depth I start start here ((112, 8, o) :: kept link c) cost u ∧
         u.regs 1 = method + 200 ∧ Passes v (sp + 112) 1 u.regs ∧

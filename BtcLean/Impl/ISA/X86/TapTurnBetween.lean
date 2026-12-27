@@ -38,7 +38,7 @@ theorem Between.taken (h : Between j w back o [] cost m heap)
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at mem ⊢
   rcases mem with rfl | (rfl | rfl | rfl | rfl | rfl) | rfl
   · exact .inr rfl
-  all_goals exact .inl (by simp [turnWords])
+  all_goals exact .inl (by simp [turnWords, h.rows])
 
 /-- The facts after the call, for the engine with the pointer `obj`. -/
 theorem Between.tapped (h : Between j w back o [] cost m heap)
@@ -58,7 +58,8 @@ theorem Between.tapped (h : Between j w back o [] cost m heap)
       frame := { f with
         bound := by rw [Taproot.read_kept same f.guard.2.2]; exact f.bound
         same := fun x mem => (f.same x mem).trans (same x mem).symm } }
-    spent := (h.taken b).tapped (tapped_back (h.ready.tap_own (j := j.under 256)) m) read }
+    spent := (h.taken b).tapped (tapped_back (h.ready.tap_own (j := j.under 256)) m) read
+    rows := h.rows }
 
 /-- The code between two scripts does not depend on the pointer. -/
 theorem _root_.BtcLean.Impl.ISA.X86.Loop.TurnCode.tapped {lib : Library} {d : Nat}

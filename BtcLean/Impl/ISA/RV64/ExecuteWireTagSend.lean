@@ -19,7 +19,7 @@ variable {p : Permissions} {m heap : Memory} {r : Nat → Word} {sp : Word}
 
 /-- The writer reloads the size for both bounds, the slice pointer,
 and the two interface words before calling the measured method. -/
-theorem wireTagSend
+theorem wireTagSend {entry : Word}
     (mapped : Mapped btcdRV64BinaryWriteBase btcdRV64BinaryWrite m)
     (ex : TextAccess p btcdRV64BinaryWriteBase btcdRV64BinaryWrite.size)
     (top : r 2 = sp)
@@ -28,14 +28,15 @@ theorem wireTagSend
     (tab : DataAccess p.readable (sp + 216) 8)
     (cell : DataAccess p.readable (readLE m (sp + 216) 8 + 24) 8)
     (recv : DataAccess p.readable (sp + 224) 8)
-    (target : readLE m (readLE m (sp + 216) 8 + 24) 8 = btcdRV64ShaWriteBase) :
+    (target : readLE m (readLE m (sp + 216) 8 + 24) 8 = entry)
+    (site : entry &&& ~~~1 = entry := by decide) :
     CheckedArrives p ⟨btcdRV64BinaryWriteBase + 116, r, m⟩ (fun t =>
-      t.pc = btcdRV64ShaWriteBase ∧ t.regs 1 = btcdRV64BinaryWriteBase + 134 ∧
+      t.pc = entry ∧ t.regs 1 = btcdRV64BinaryWriteBase + 134 ∧
       t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 10 = readLE m (sp + 224) 8 ∧
       t.regs 11 = readLE m (sp + 200) 8 ∧ t.regs 12 = readLE m (sp + 88) 8 ∧
       t.regs 13 = readLE m (sp + 88) 8 ∧ t.mem = m) := by
   rv_block mapped
   simp only [top, target]
-  exact ⟨len, ptr, tab, cell, recv, _, .refl, by repeat' first | constructor | exact top⟩
+  exact ⟨len, ptr, tab, cell, recv, _, .refl, site, by repeat' first | constructor | exact top⟩
 
 end BtcLean.Impl.ISA.RV64.Execute

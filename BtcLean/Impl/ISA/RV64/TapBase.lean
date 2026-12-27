@@ -92,7 +92,7 @@ structure TapBase (p : Permissions) (live I : Word → Prop) (respond : State �
   /-- The code between the scripts. -/
   tools : Tools p I m
   /-- The code of OP_1. -/
-  push : PushCode ⟨p, H, r 27, I, m, 0, 0⟩ (Responds respond)
+  push : PushCode ⟨p, H, r 27, I, m, 0, 0, 1003⟩ (Responds respond)
   /-- verifyWitnessProgram. -/
   program : Linked p I m (verify, btcdRV64VerifyWitnessProgram)
   /-- The services keep the cache of type assertions valid. -/

@@ -275,7 +275,9 @@ theorem Given.settled (g : Given j v m) (version : j.ctx.sigVersion = .tapscript
 theorem Settled.pushed (h : Settled j v m size d l items cost weight m2) (g : Given j v m)
     (version : j.ctx.sigVersion = .tapscript)
     (b : Body (ground j v m) (v.a.sp - word size) d size 40 (home (ground j v m)) m2 c q heap)
-    (push : Pushed (ground j v m) items bytes m2 heap) (fee : cost + c ≤ j.fee) (nil : err = 0) :
+    (push : Pushed (ground j v m) items bytes m2 heap)
+    (fee : cost + c + j.hoard weight v.room ≤ j.fee + j.hoard v.st.validationWeight v.room)
+    (nil : err = 0) :
     After j v m (.ok { v.st with
       stack := bytes :: items.map Item.bytes, validationWeight := weight }) err heap := by
   obtain ⟨J, x, fresh, rfl, stack⟩ := push
@@ -294,7 +296,8 @@ theorem Settled.pushed (h : Settled j v m size d l items cost weight m2) (g : Gi
 /-- An error meets the contract of the loop. -/
 theorem weighed_refused {e : ScriptError} (version : j.ctx.sigVersion = .tapscript)
     (spent : GoSpent j.H v.a.sp (slots v.a.sp :: weighedCells j.pl) cost m heap)
-    (fee : cost ≤ j.fee) (bad : err ≠ 0) : After j v m (.error e) err heap :=
-  ⟨weighed_spent version spent fee, bad⟩
+    (fee : cost ≤ j.fee + j.hoard v.st.validationWeight v.room) (bad : err ≠ 0) :
+    After j v m (.error e) err heap :=
+  ⟨cost, weighed_spent version spent le_rfl, bad, fee⟩
 
 end BtcLean.Impl.ISA.Loop

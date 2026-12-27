@@ -1,12 +1,12 @@
 import BtcLean.Impl.ISA.InSlice
-import BtcLean.Impl.ISA.TaprootMessage
 import BtcLean.Impl.ISA.Spend.SerializerOutputs
+import BtcLean.Impl.ISA.TaprootMessage
 import BtcLean.Impl.ISA.X86.AmountRuns
 import BtcLean.Impl.ISA.X86.BufferRuns
 import BtcLean.Impl.ISA.X86.OutPointRun
 import BtcLean.Impl.ISA.X86.TxOutRun
-import BtcLean.Impl.ISA.X86.WireTag
 import BtcLean.Impl.ISA.X86.VarBytesRun
+import BtcLean.Impl.ISA.X86.WireTag
 
 /-!
   # The linked writers for a buffer on x86-64
@@ -28,6 +28,7 @@ open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize
+open BtcLean.Impl.ISA.Wire (Integer Sink)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {depth d most fee cost : Nat}
   {I K : Word → Prop} {first m : Memory}
@@ -45,7 +46,7 @@ structure BufferLoans (p : Permissions) (lib : Library) (H : GoHeap) (d most fee
   /-- The code and the constants of binary.Write. -/
   tags : Tags p I start
   /-- The constants of binary.Write for an int32. -/
-  signed : Integer.int32.Loaded p I start
+  signed : Integer.Loaded .int32 p I start
   /-- The code of the Write method. -/
   method : Linked p I start (btcdAMD64BufferWriteBase, btcdAMD64BufferWrite)
   /-- The method table of the buffer. -/
@@ -107,12 +108,12 @@ private theorem reads {J : Word → Prop} {start : Memory} {o ptr cap base : Wor
 /-- Every run of binary.Write with one of the integers appends its bytes to the
 buffer. -/
 theorem BufferLoans.integer {n : Integer} {ptr cap : Word} {msg : List UInt8} {s : State}
-    (needs : BufferLoans p lib H d most fee I m) (tables : n.Loaded p I m)
+    (needs : BufferLoans p lib H d most fee I m) (tables : Integer.Loaded n p I m)
     (enter : GoEnter p H depth 56 btcdAMD64BinaryWriteBase btcdAMD64BinaryWrite I m s)
     (tab : s.regs 0 = btcdAMD64WriterITabBase)
     (own : HeldBuffer p H ⟨s.regs 4, depth, 56⟩ I (s.regs 3) ptr cap msg s.mem)
     (order : s.regs 1 = btcdAMD64LittleEndianITabBase) (zero : s.regs 7 = btcdAMD64ZeroBase)
-    (type : s.regs 6 = n.type.1) (short : msg.length + n.width ≤ most)
+    (type : s.regs 6 = (Integer.type n).1) (short : msg.length + n.width ≤ most)
     (money : cost ≤ H.room s.mem)
     (source : Source p H ⟨s.regs 4, depth, 56⟩ s.mem (s.regs 8) n.width) (floor : 432 ≤ depth)
     (deep : 216 + d ≤ depth) (small : H.charge n.width + fee ≤ cost) :
@@ -246,10 +247,10 @@ theorem BufferLoans.runs (needs : BufferLoans p lib H d most fee K first)
 
 /-- The same for an int64. -/
 theorem BufferLoans.amounts (needs : BufferLoans p lib H d most fee K first)
-    (loaded : Integer.int64.Loaded p K first) (deep : 432 ≤ depth ∧ 216 + d ≤ depth)
+    (loaded : Integer.Loaded .int64 p K first) (deep : 432 ≤ depth ∧ 216 + d ≤ depth)
     (price : H.charge 8 + fee ≤ cost) : AmountRuns p lib H depth most cost K first :=
   fun I start ptr cap msg s sub same enter tab own order zero type short money source => by
-    have steady : Integer.int64.Loaded p I start :=
+    have steady : Integer.Loaded .int64 p I start :=
       ⟨linked_more loaded.1 sub same, constant_more loaded.2.1 sub same,
         constant_more loaded.2.2.1 sub same, constant_more loaded.2.2.2 sub same⟩
     exact (needs.widen sub same).integer steady enter tab own order zero type short money source

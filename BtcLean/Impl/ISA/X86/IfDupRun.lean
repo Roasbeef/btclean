@@ -66,8 +66,10 @@ theorem Loop.if_dup_runs (deep : 128 + d ≤ j.need) (fee : j.H.charge 24 ≤ j.
   obtain ⟨items, o⟩ := e.opened (n := 40) text (by decide)
   have room := o.room
   have few := o.few
-  suffices Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 4) j.pl.vm j.pl.main 40
-      (j.H.charge 24) s.mem (t.regs 0) t.mem (ifDuped items)) s by
+  rw [op, show adds 115 = 1 by decide] at few
+  have wide : j.pl.rows < 2 ^ 31 := g.holds.engine.short
+  suffices Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 4) j.pl.vm j.pl.main j.pl.rows
+      40 (j.H.charge 24) s.mem (t.regs 0) t.mem (ifDuped items)) s by
     refine this.mono fun t ⟨back, out⟩ => ⟨back, ?_⟩
     rw [e.run.stack] at out
     refine g.moved o.stack ?_ (fun ys => if_duped_mem) le_rfl fee out
@@ -90,7 +92,7 @@ theorem Loop.if_dup_runs (deep : 128 + d ≤ j.need) (fee : j.H.charge 24 ≤ j.
     exact (by decide : TokenizerImages.btcdAMD64ErrorITabBase ≠ 0)
   | cons x rest =>
     refine .block (IfDup.reads b text user run e.args.2.2.2.2) fun u ⟨k, run, r, r0⟩ => ?_
-    have next := b.turn k
+    have next := (b.turn k).forget fun q mem => List.mem_cons_of_mem _ mem
     have ⟨read, view, _⟩ := item_kept (heap := u.mem) (J := v.I) (o.stack.2.2.2 x (.head _))
       fun x mine => ⟨mine, k.frame.same x mine⟩
     have short := (o.stack.2.2.2 x (.head _)).2.2.1

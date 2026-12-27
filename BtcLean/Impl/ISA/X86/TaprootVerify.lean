@@ -34,6 +34,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g link c d list : 
   {D depth e fee cost i most low price : Nat} {I : Word → Prop} {start : Memory} {s t : State}
   {v : Args} {kind : UInt8} {outs : List TxOut} {cs : Choices} {tx : Tx} {l : Fields}
   {key sig hash : List UInt8} {annex : Option (List UInt8)} {os : List (Word × Nat)}
+  {sc : Word}
 
 /-- The conclusion for the frame of the method. -/
 def Finishes (p : Permissions) (H : GoHeap) (sp g link : Word) (depth : Nat) (I : Word → Prop)
@@ -43,15 +44,18 @@ def Finishes (p : Permissions) (H : GoHeap) (sp g link : Word) (depth : Nat) (I 
 
 /-- The words of the check are known words of the method. -/
 private theorem described :
-    ∀ f ∈ checkFields 136 start c d, f ∈ checking start c d ++ kept link c := by
+    ∀ f ∈ checkFields 136 start c d ++ wholeFields 136 start c,
+      f ∈ checking start c d ++ kept link c := by
   intro f mem
-  simp only [List.cons_append, List.mem_cons, List.not_mem_nil, or_false, Nat.reduceAdd] at mem ⊢
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false,
+    Nat.reduceAdd] at mem ⊢
   tauto
 
 /-- After the signature hash the method checks the signature. -/
 private theorem checkHash (tools : VerifierTools p lib H (depth - 192) I start e fee most)
     (h : InMethod p H sp g depth I start start (Runs (method + 261) sp g) (kept link c) cost s)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc)
     (a : s.regs 0 = d ∧ s.regs 3 = 32 ∧ s.regs 1 = 32 ∧ s.regs 7 = 0)
     (own : GoOwned p H ⟨sp, depth, 264⟩ I d 32 s.mem)
     (bytes : ShaReply.argument s.mem d 32 = hash) (size : hash.length = 32)
@@ -63,7 +67,8 @@ private theorem checkHash (tools : VerifierTools p lib H (depth - 192) I start e
   have code := tools.texts (method, btcdAMD64TaprootSigVerifierVerify) (by simp)
   refine .block (methodRecord user h.restart code (by omega) a record) fun t ⟨ht, t0, t3⟩ => ?_
   have effect := ht.locals.effect
-  refine ((h.resume ht).checked (off := 136) tools record t0 t3 described (own.after effect.grown)
+  refine ((h.resume ht).checkedWith (off := 136) tools record cache t0 t3 described
+    (own.after effect.grown)
     ((effect.argument (len := 32) own.safe (own.parts (rs := methodArea) h.locals.frame
       (of_decide_eq_true rfl))).trans bytes) size deep (by decide) (by decide) short room).bind
     fun u ⟨hu, bit⟩ => ?_
@@ -76,7 +81,8 @@ private theorem checkHash (tools : VerifierTools p lib H (depth - 192) I start e
 private theorem hashed (tools : VerifierTools p lib H (depth - 192) I start e fee most)
     (h : InMethod p H sp g depth I start start (Calls here (method + 261) sp g)
       (passing list (word cs.length) link c) cost s)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc)
     (given : Given p I start v kind i outs most) (body_ : tx.body = TxRead.body start v.tx)
     (own : ∀ r ∈ os, Source p H ⟨s.regs 4, depth - 8, 88⟩ s.mem r.1 r.2)
     (offers : Offers p lib H low price (Among I os) s.mem list cs)
@@ -102,8 +108,8 @@ private theorem hashed (tools : VerifierTools p lib H (depth - 192) I start e fe
     exact (ht.locals.forget fun _ no => by cases no).weaken (by omega)
   | some hash =>
     intro ⟨d, t0, t3, t1, t7, _, mine, _, bytes⟩
-    exact checkHash tools ht record ⟨t0, t3, t1, t7⟩ mine bytes hash.2 (by omega) canonical short
-      room
+    exact checkHash tools ht record cache ⟨t0, t3, t1, t7⟩ mine bytes hash.2 (by omega) canonical
+      short room
 
 /-- The option that the method passes for an annex. -/
 def annexChoice (o : Word) (annex : Option (List UInt8)) : Choices :=
@@ -146,7 +152,8 @@ private theorem withAnnex {annex : List UInt8}
     (tools : VerifierTools p lib H (depth - 192) I start e fee most)
     (h : InMethod p H sp g depth I start start (Runs (method + 54) sp g) (kept link c) 0 s)
     (at_ : s.regs 2 = readLE start (c + 112) 8) (arg : s.regs 0 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig (some annex))
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig (some annex) sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc)
     (given : Given p I start v kind i outs most) (body_ : tx.body = TxRead.body start v.tx)
     (long : (Script.Sighash.serializeScriptCode annex).length ≤ most)
     (small : 16 ≤ e) (deep : e + 296 ≤ depth) (canonical : link.toNat < 2 ^ 47)
@@ -173,8 +180,8 @@ private theorem withAnnex {annex : List UInt8}
     hu.forget fun f mem => by
       simp only [List.mem_cons] at mem ⊢
       tauto
-  refine (hashed (low := e + 96) (cs := [(o, fun x => (some annex, x.2))]) tools base record given
-    body_ (fun r mem => ?_) offers ⟨rfl, rfl⟩ passes (by omega) canonical short (by
+  refine (hashed (low := e + 96) (cs := [(o, fun x => (some annex, x.2))]) tools base record cache
+    given body_ (fun r mem => ?_) offers ⟨rfl, rfl⟩ passes (by omega) canonical short (by
       unfold totalCost at room ⊢
       simp only [List.length_singleton] at room ⊢
       omega)).mono
@@ -188,7 +195,8 @@ private theorem withAnnex {annex : List UInt8}
 /-- The method returns true exactly if the signature verifies over the BIP341
 signature hash. -/
 theorem methodRun (tools : VerifierTools p lib H (D - 448) I s.mem e fee most)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) s.mem (s.regs 0) v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) s.mem (s.regs 0) v key sig annex sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I s.mem sc)
     (given : Given p I s.mem v kind i outs most) (body_ : tx.body = TxRead.body s.mem v.tx)
     (long : ∀ a, annex = some a → (Script.Sighash.serializeScriptCode a).length ≤ most)
     (short : key.length ≤ most ∧ sig.length ≤ most) (call : Calls method link S g s)
@@ -214,7 +222,7 @@ theorem methodRun (tools : VerifierTools p lib H (D - 448) I s.mem e fee most)
       rw [ite_eq_left (record.plain rfl)] at ht
       refine Served.block (methodPlain user ht code t0 (by omega) record) fun u ⟨hu, passes⟩ => ?_
       refine Served.mono (hashed (os := []) (cs := []) (low := 0) (price := annexCost H fee) tools
-        hu record given body_ (fun _ no => by cases no)
+        hu record cache given body_ (fun _ no => by cases no)
         ⟨⟨by decide, fun i hi => absurd hi (Nat.not_lt_zero _)⟩,
           fun j hj => absurd hj (Nat.not_lt_zero _), fun _ no => by cases no⟩
         ⟨rfl, rfl⟩ passes (by omega) call.canonical short (by
@@ -223,7 +231,7 @@ theorem methodRun (tools : VerifierTools p lib H (D - 448) I s.mem e fee most)
     | some annex =>
       have some := record.annex annex rfl
       rw [ite_eq_right some.1] at ht
-      refine withAnnex tools ht t2 t0 record given body_ (long annex rfl) deep.1 (by omega)
+      refine withAnnex tools ht t2 t0 record cache given body_ (long annex rfl) deep.1 (by omega)
         call.canonical short ?_
       simpa only [annexChoice] using room
   · rwa [show S - word 256 + 256 = S from BitVec.sub_add_cancel _ _] at tr

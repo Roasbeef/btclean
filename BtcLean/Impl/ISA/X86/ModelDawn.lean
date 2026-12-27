@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.Spend (flagWord)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Loop
-open BtcLean.Script (SignatureChecker Token)
+open BtcLean.Script (SigVersion SignatureChecker Token)
 
 variable {n cap depth spare fee need : Nat} {script : List UInt8} {flags : Script.Flags}
   {text : Word} {low : Memory} {E : Nat → Word} {H : GoHeap} {f : Flags}
@@ -108,6 +108,7 @@ private theorem engine_ready (d : Dawning E flags n text cap)
     (ground_word (k := 38) (by decide)).trans d.main.2⟩
   alt := ⟨(ground_word (k := 40) (by decide)).trans d.alt.1,
     (ground_word (k := 42) (by decide)).trans d.alt.2⟩
+  wide := ⟨le_rfl, by change 1003 + 1000 < 2 ^ 31; decide⟩
   lax := ⟨ground_read (o := 312) (w := 1) (d.zero 39 (by decide)) (by decide) (by decide)
       (by decide),
     ground_read (o := 344) (w := 1) (d.zero 43 (by decide)) (by decide) (by decide) (by decide)⟩
@@ -166,7 +167,7 @@ private theorem holds_first (d : Dawning E flags n text cap)
       rcases two with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact seat_split (by decide) (by decide) (by decide)
   engine := engine_ready d entry checker
-  stack := ⟨[], rfl, nil d 37 (by decide) (by decide), by decide, trivial, by simp⟩
+  stack := ⟨[], rfl, nil d 37 (by decide) (by decide), Nat.zero_le _, trivial, by simp⟩
   altStack := ⟨[], rfl, nil d 41 (by decide) (by decide), by decide, trivial, by simp⟩
   record := ⟨nil d 44 (by decide) (by decide), nil d 45 (by decide) (by decide),
     nil d 46 (by decide) (by decide)⟩
@@ -190,7 +191,7 @@ theorem entered {extra : (Word → Prop) → Memory → Prop}
     (rich : script.length * fee + spare ≤ H.room (ground E low))
     (facts : extra granted (ground E low)) :
     Called ⟨permissions, H, ⟨flags, .base, checker, script⟩, sceneAt n text script.length, extra,
-      steady, fee, need⟩ (dawn depth spare) 0x400000 (executing f (ground E low)) where
+      steady, fee, need, 0, 0⟩ (dawn depth spare) 0x400000 (executing f (ground E low)) where
   run := ⟨rfl, rfl, rfl, rfl, rfl⟩
   back := ground_back
   canonical := by decide
@@ -219,6 +220,8 @@ theorem entered {extra : (Word → Prop) → Memory → Prop}
     reaches := ⟨[], rfl⟩
     mode := mode
     extra := facts
-    enough := rich }
+    enough := by
+      rw [Job.hoard_other (by change SigVersion.base ≠ _; decide), Nat.add_zero]
+      exact rich }
 
 end BtcLean.Impl.ISA.X86.Model

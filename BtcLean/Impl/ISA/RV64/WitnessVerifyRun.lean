@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.SigCacheChecks
 import BtcLean.Impl.ISA.RV64.WitnessMethod
 
 /-!
@@ -47,14 +48,17 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {V : Service} {sp g c vm
   {D depth e fee i cost : Nat} {I : Word → Prop} {start first : Memory} {s : State}
   {v : Segwit.Args} {key der raw hash : List UInt8} {l : Fields}
 
-/-- The frame holds the record of the check. -/
+/-- The frame holds the record of the check, which names its signature again as the
+one for the cache. -/
 theorem recordAt (run : InSegwit p H sp g depth I start first btcdRV64CheckSignatureBase
       (checked start c d ++ segwitSaved link c) cost s)
     (object : WitnessObject (fun x => p.readable x ∧ I x) start c vm v key der)
     (read : Span p.readable d 32) (small : hash.length = 32)
     (bytes : ShaReply.argument s.mem d 32 = hash) :
     EcdsaRecord (fun x => p.readable x ∧ ((I x ∨ Near (sp + word 72) 104 x) ∨ Near d 32 x))
-      s.mem (sp + 72) key der hash := by
+        s.mem (sp + 72) key der hash ∧
+      SliceAt (fun x => p.readable x ∧ ((I x ∨ Near (sp + word 72) 104 x) ∨ Near d 32 x))
+        s.mem (sp + 72 + 56) der := by
   have both {P Q : Word → Prop} {b : Word} {n : Nat} (h : Span P b n) (k : Span Q b n) :
       Span (fun x => P x ∧ Q x) b n := ⟨h.1, fun i hi => ⟨h.2 i hi, k.2 i hi⟩⟩
   have frame := run.locals.frame
@@ -92,6 +96,8 @@ theorem recordAt (run : InSegwit p H sp g depth I start first btcdRV64CheckSigna
         exact (frame.argument (by rw [len]; exact old.span.mono fun _ h => h.2)).trans old.bytes }
   have first := at_ 0 0 (by field_mem)
   rw [show sp + 72 + word 0 = sp + 72 from BitVec.add_zero _] at first
+  refine ⟨?_, slice (off := 56) (n := 32) (at_ 56 _ (by field_mem)) (at_ 64 _ (by field_mem))
+    (at_ 72 _ (by field_mem)) object.der⟩
   exact {
     aligned := by
       change (sp + word 72).toNat % 8 = 0
@@ -128,12 +134,14 @@ theorem recordAt (run : InSegwit p H sp g depth I start first btcdRV64CheckSigna
 
 /-- From the return of the signature hash to the return of checkSignature. -/
 theorem segwitCheck (texts : ∀ t ∈ segwitTexts, Linked p I start t)
-    (given : EcdsaGiven p lib I H V start)
+    (checks : SigCache.Checks p lib H V) (given : EcdsaCode p I V start)
+    (cache : SigCache.Allowed p V.allows I start (readLE start (vm + 88) 8))
     (run : InSegwit p H sp g depth I start s.mem (segwitMethod + 106) (segwitSaved link c) 0 s)
     (a : s.regs 10 = d ∧ s.regs 11 = 32 ∧ s.regs 12 = 32 ∧ s.regs 13 = 0)
     (own : GoOwned p H ⟨sp, depth, 192⟩ I d 32 s.mem)
     (object : WitnessObject (fun x => p.readable x ∧ I x) start c vm v key der)
-    (deep : V.depth + 104 ≤ depth) (short : key.length ≤ 520 ∧ der.length < 520)
+    (deep : V.depth + 104 ≤ depth) (parsed : key.length ≠ 32)
+    (short : key.length ≤ 520 ∧ der.length < 520)
     (small : hash.length = 32) (bytes : ShaReply.argument s.mem d 32 = hash)
     (room : V.fee ≤ H.room s.mem) :
     Served p lib (fun w => ∃ u, InSegwit p H sp g depth I start s.mem btcdRV64CheckSignatureBase
@@ -170,25 +178,26 @@ theorem segwitCheck (texts : ∀ t ∈ segwitTexts, Linked p I start t)
   dsimp only at all
   rw [base] at all
   have sub : ∀ x, I x → (I x ∨ Near (sp + word 72) 104 x) ∨ Near d 32 x := fun _ h => .inl (.inl h)
-  have record := recordAt hu object own.read small bytes'
-  refine (checkRun (D := depth)
-    (I := fun x => (I x ∨ Near (sp + word 72) 104 x) ∨ Near d 32 x)
+  have ⟨record, again⟩ := recordAt hu object own.read small bytes'
+  refine (checks (fun x => (I x ∨ Near (sp + word 72) 104 x) ∨ Near d 32 x) u key der hash depth
     (linkedMore (texts _ (.tail _ (.head _))) sub frame.same)
     (linkedMore (texts _ (.tail _ (.tail _ (.head _)))) sub frame.same)
-    (given.now sub frame.same) (by rw [hu.stack, hu.thread]; exact all) hu.locals.cached deep hu.pc
-    (by rw [u1]; decide) u10 (by rw [u11]; exact record) short small
+    (given.now sub frame.same) (by rw [hu.stack, hu.thread]; exact all) deep hu.pc
+    (by rw [u1]; decide) (by rw [u10]; exact cache.now sub frame.same) (by rw [u11]; exact record)
+    (by rw [u11]; exact again) parsed short small
     (by have := grown.room; omega)).bind fun w reply => .done ⟨u, hu, u1, reply⟩
 
-/-- Without a signature cache the method returns the ECDSA verdict over the
-BIP143 signature hash. -/
+/-- With any signature cache that the check allows, the method returns the ECDSA
+verdict over the BIP143 signature hash. -/
 theorem segwitRun (env : Segwit.Env p lib H (D - 176 - 432) I s.mem e fee v raw i)
     (hashed : Segwit.Hashed s.mem v) (texts : ∀ t ∈ segwitTexts, Linked p I s.mem t)
-    (given : EcdsaGiven p lib I H V s.mem)
+    (checks : SigCache.Checks p lib H V) (given : EcdsaCode p I V s.mem)
+    (cache : SigCache.Allowed p V.allows I s.mem (readLE s.mem (vm + 88) 8))
     (frame : GoFrame p H ⟨s.regs 2, D, 16⟩ (s.regs 27) I s.mem s.mem)
     (cached : writerAssert.Cached p H s.mem) (deep : 608 ≤ D ∧ V.depth + 280 ≤ D)
     (pc : s.pc = segwitMethod) (even : s.regs 1 &&& ~~~1 = s.regs 1)
     (object : WitnessObject (fun x => p.readable x ∧ I x) s.mem (s.regs 10) vm v key der)
-    (short : key.length ≤ 520 ∧ der.length < 520)
+    (parsed : key.length ≠ 32) (short : key.length ≤ 520 ∧ der.length < 520)
     (room : segwitCost H V fee ≤ H.room s.mem) :
     Served p lib (Verified H (segwitCost H V fee)
       (Secp256k1.Ecdsa.verifyEncoded false key der (SegwitHash.digest s.mem v raw i)) s) s := by
@@ -217,8 +226,8 @@ theorem segwitRun (env : Segwit.Env p lib H (D - 176 - 432) I s.mem e fee v raw 
   have small : (SegwitHash.digest s.mem v raw i).length = 32 := by
     rw [← bytes, ShaReply.argument, List.length_ofFn]
     rfl
-  refine (segwitCheck texts given { at_ with locals := { hu with effect := .refl } }
-    ⟨u10, u11, u12, u13⟩ mine object (by omega) short small bytes (by
+  refine (segwitCheck texts checks given cache { at_ with locals := { hu with effect := .refl } }
+    ⟨u10, u11, u12, u13⟩ mine object (by omega) parsed short small bytes (by
       have := hu.effect.grown.room; omega)).bind fun w ⟨x, hx, x1, reply⟩ => ?_
   have whole : GoFrame p H ⟨x.regs 2, D - 176, 192⟩ (s.regs 27) I s.mem x.mem := by
     rw [hx.stack]

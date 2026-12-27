@@ -61,7 +61,7 @@ theorem callR8_forms :
     decodeExact [0x41, 0xff, 0xd0] = some (.callReg 8) ∧
     decodeExact [0x41, 0xff, 0xd3] = some (.callReg 11) ∧
     decodeExact [0xff, 0xd1] = some .callRcx ∧ decodeExact [0xff, 0xd2] = some (.callReg 2) ∧
-    decodeExact [0xff, 0xd0] = none ∧ decodeExact [0xff, 0xd3] = none ∧
+    decodeExact [0xff, 0xd0] = some (.callReg 0) ∧ decodeExact [0xff, 0xd3] = none ∧
     decodeExact [0x41, 0xff] = none ∧ decodeExact [0x41, 0xff, 0xd0, 0] = none ∧
     decodeExact [0x41, 0xff, 0xd1] = none ∧
     decodeExact [0x41, 0xff, 0xd2] = some (.callReg 10) ∧

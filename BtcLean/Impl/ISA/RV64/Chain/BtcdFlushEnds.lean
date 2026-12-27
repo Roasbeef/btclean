@@ -25,13 +25,13 @@ variable {G : Program} {S : Given} {V : IndexView} {u r : Nat → Word} {m start
   {d : Word} {hs : List (Word × Nat)} {K : Finset Word} {e : Nat}
 
 /-- The result of `flushToDB`. The function returns no error and leaves no new
-node, or it returns an error and keeps all of them. An error needs a node whose
-block is stored. -/
+node, or it returns an error and keeps all of them. An error needs a database that can
+fail and a node whose block is stored. -/
 def Flushed (G : Program) (V : IndexView) (S : Given) (u : Nat → Word) (start : Memory)
     (hs : List (Word × Nat)) (K : Finset Word) (q : Nat → Word) (heap : Memory) : Prop :=
   LockAt heap (u 10 + 24#64) 0#64 0#64 0#64 ∧ ∃ hs' K',
     V.marks heap (readLE heap (u 10 + 56#64) 8) hs' K' ∧ (∀ s ∈ hs', Fresh G start heap hs s) ∧
-      (q 10 = 0#64 ∧ K' = ∅ ∨ q 10 ≠ 0#64 ∧ K' = K ∧
+      (q 10 = 0#64 ∧ K' = ∅ ∨ q 10 ≠ 0#64 ∧ K' = K ∧ V.fails ∧
         ∃ x ∈ K, readLE S.start (x + 112#64) 1 &&& 1#64 ≠ 0#64)
 
 /-- A run of the rest of `flushToDB`. -/
@@ -126,7 +126,7 @@ set_option maxRecDepth 65536 in
 /-- The database has reported an error. -/
 theorem leads_flushFailed (lib : IndexLibrary G V)
     (st : FlushState G V S u start hs d K e r m)
-    (some : readLE m (u 2 + 18446744073709551496#64) 8 ≠ 0#64)
+    (some : readLE m (u 2 + 18446744073709551496#64) 8 ≠ 0#64) (fails : V.fails)
     (data : ∃ x ∈ K, readLE S.start (x + 112#64) 1 &&& 1#64 ≠ 0#64) :
     FlushEnds G V S u start hs K 0x2db942#64 r m := by
   obtain ⟨now, pool, marks, set, taken, back, arg, spot, jumps, locks, code, top, thread, thread',
@@ -137,7 +137,7 @@ theorem leads_flushFailed (lib : IndexLibrary G V)
   go_keep pool leads_writeUnlock locks with q heap free
   go_run
   go_return
-  refine ⟨free, hs, K, ?_, pool.fresh _, .inr ⟨?_, rfl, data⟩⟩
+  refine ⟨free, hs, K, ?_, pool.fresh _, .inr ⟨?_, rfl, fails, data⟩⟩
   · simp only [readMemory]
     exact lib.marks_same marks bytes
   · simpa only [↓readPut, readMemory] using some

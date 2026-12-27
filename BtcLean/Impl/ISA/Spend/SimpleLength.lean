@@ -20,13 +20,13 @@ namespace BtcLean.Impl.ISA.Spend
 
 open BtcLean.Script BtcLean.Script.Interpreter
 
-variable {c : Context} {ctx : SpendContext} {flags : Flags} {code data tail : List UInt8}
+variable {c : Context} {sc : SpendChecker} {flags : Flags} {code data tail : List UInt8}
   {n m : Nat} {stack rows : List (List UInt8)}
 
 /-- A successful run adds at most one element for each token. -/
 private theorem run_length (simple : SimpleScript n code)
     (old : c.sigVersion.isPreTapscript = true)
-    (checker : c.checker = ctx.signatureChecker none none) :
+    (checker : c.checker = sc.signatureChecker none none) :
     ∀ (stack : List (List UInt8)) (count position : Nat) (weight : Int) (s : ExecState),
       count ≤ 201 → stack.length + n ≤ 1000 →
       run c code (simpleState stack count position weight) = .ok s →
@@ -44,9 +44,9 @@ private theorem run_length (simple : SimpleScript n code)
     cases ran
   | token read simple _ ih =>
     intro stack count position weight s counted few ran
-    rw [run_simple (ctx := ctx) read simple (by omega) counted old checker] at ran
+    rw [run_simple (sc := sc) read simple (by omega) counted old checker] at ran
     split_ifs at ran
-    cases effect : simpleEffect (checkSigAnswer c.flags ctx c.sigVersion c.script) _ _ stack with
+    cases effect : simpleEffect (checkSigAnswerBy c.flags sc c.sigVersion c.script) _ _ stack with
     | error e =>
       rw [effect] at ran
       cases ran
@@ -59,12 +59,12 @@ private theorem run_length (simple : SimpleScript n code)
 /-- The stack after a simple script has at most one more element for each
 token. -/
 theorem eval_simple_length (simple : SimpleScript n code) (few : stack.length + n ≤ 1000)
-    (done : eval flags .base (ctx.signatureChecker none none) 0 code stack = .ok rows) :
+    (done : eval flags .base (sc.signatureChecker none none) 0 code stack = .ok rows) :
     rows.length ≤ stack.length + n := by
   unfold eval evalState at done
   split_ifs at done
   · cases done
-  · cases ran : run ⟨flags, .base, ctx.signatureChecker none none, code⟩ code
+  · cases ran : run ⟨flags, .base, sc.signatureChecker none none, code⟩ code
       (ExecState.initial stack 0) with
     | error e =>
       rw [ran] at done
@@ -72,7 +72,7 @@ theorem eval_simple_length (simple : SimpleScript n code) (few : stack.length + 
     | ok s =>
       rw [ran] at done
       cases done
-      exact run_length (ctx := ctx) simple rfl rfl stack 0 0 0 s (by omega) few ran
+      exact run_length (sc := sc) simple rfl rfl stack 0 0 0 s (by omega) few ran
 
 /-- More tokens may be allowed. -/
 theorem SimpleScript.mono (simple : SimpleScript n code) (le : n ≤ m) : SimpleScript m code := by

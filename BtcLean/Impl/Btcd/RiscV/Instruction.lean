@@ -61,6 +61,8 @@ inductive Instruction where
   | jalr (rd rs : Nat) (imm : Word)
   | lrDaq (rd rs : Nat)
   | mulw (rd rs rt : Nat)
+  | sllw (rd rs rt : Nat)
+  | sraw (rd rs rt : Nat)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 private def bits (w lo n : Nat) : Nat := (w / 2^lo) % 2^n
@@ -107,6 +109,8 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
     | 0, 0 => return some (.addw rd a b)
     | 0, 32 => return some (.subw rd a b)
     | 0, 1 => return some (.mulw rd a b)
+    | 1, 0 => return some (.sllw rd a b)
+    | 5, 32 => return some (.sraw rd a b)
     | _, _ => return none
   | 0x33 =>
     match f, bits w 25 7 with
@@ -289,6 +293,13 @@ The adjacent unsupported function codes stay outside the decoder. -/
 theorem decode32_mulw :
     decode32 0x02f9093b = some (.mulw 18 18 15) ∧
     decode32 0x02f9193b = none ∧ decode32 0x04f9093b = none := by decide
+
+/-- Core's signature cache shifts a mark into place and an epoch word down
+by a register. The word form of SRL stays outside the decoder. -/
+theorem decode32_word_register_shifts :
+    decode32 0x00f595bb = some (.sllw 11 11 15) ∧
+    decode32 0x41a7d7bb = some (.sraw 15 15 26) ∧
+    decode32 0x01a7d7bb = none ∧ decode32 0x02f595bb = none := by decide
 
 /-- The disabled-opcode mask uses a register shift and a compressed
 AND with one. A negative compressed immediate sign-extends to 64 bits. -/

@@ -67,6 +67,8 @@ structure Regrown (p : Permissions) (H : GoHeap) (old new : Word) (n cap : Nat)
     (m heap : Memory) : Prop where
   /-- The new array has room for one more word, and its size is bounded. -/
   size : n + 1 ≤ cap ∧ cap ≤ 2 * n + 1024
+  /-- A full array grows by a quarter or more. This is the rule of Go's `nextslicecap`. -/
+  wide : 5 * n ≤ 4 * cap
   /-- It is aligned. -/
   lined : new.toNat % 8 = 0
   /-- It can be read. -/
@@ -85,12 +87,12 @@ structure Regrown (p : Permissions) (H : GoHeap) (old new : Word) (n cap : Nat)
 /-- After the removal of an item the memory still holds the state, with the
 other items on the main stack. -/
 theorem Given.popped (h : Given j v m)
-    (spent : GoSpent j.H v.a.sp [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)] cost m
-      heap) (cheap : cost ≤ j.fee)
+    (spent : GoSpent j.H v.a.sp [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)] cost
+      m heap) (cheap : cost ≤ j.fee)
     (stack : ∃ items, rest = items.map Item.bytes ∧
-      Stacked j.p v.I heap (j.pl.vm + 296) j.pl.main 1003 items) :
+      Stacked j.p v.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items) :
     Holds j.p j.H v.a v.I j.ctx j.pl v.conds v.room { v.st with stack := rest } heap := by
-  have listed : ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)],
+  have listed : ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)],
       ∃ k ∈ [1, 5], (cells j.pl v.conds v.room j.ctx.sigVersion)[k]? = some r := by
     intro r mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -139,9 +141,11 @@ theorem in_record (vm : Word) (k i : Nat) :
 one. -/
 theorem Given.append (h : Given j v m)
     (spent : GoSpent j.H v.a.sp [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.vm + 352, 24),
-      (j.pl.main, 24 * 1003)] cost m mid) (cheap : cost ≤ j.fee)
+      (j.pl.main, 24 * j.pl.rows)] cost m mid)
+    (cheap : cost + j.hoard v.st.validationWeight size ≤
+      j.fee + j.hoard v.st.validationWeight v.room)
     (stack : ∃ items, rest = items.map Item.bytes ∧
-      Stacked j.p v.I mid (j.pl.vm + 296) j.pl.main 1003 items)
+      Stacked j.p v.I mid (j.pl.vm + 296) j.pl.main j.pl.rows items)
     (place : (array = v.conds ∧ size = v.room) ∨
       (∀ i < 8 * size, ¬j.H.live m (array + word i)) ∧
         GoOwned j.p j.H v.a v.I array (8 * size) mid)
@@ -180,12 +184,12 @@ theorem Given.append (h : Given j v m)
     away (Nat.le_of_not_lt fun bad => apart_at apart at_ (k := 3) rfl ne3 x hit bad)
       (Nat.le_of_not_lt fun bad => apart_at apart at_ (k := 7) rfl ne7 x hit bad)
   have total : GoSpent j.H v.a.sp (slots v.a.sp :: [(j.pl.vm + 296, 8), (j.pl.vm + 352, 24),
-      (j.pl.main, 24 * 1003), (v.conds, 8 * v.room)]) j.fee m
+      (j.pl.main, 24 * j.pl.rows), (v.conds, 8 * v.room)]) cost m
         (appended mid j.pl.vm array c v.st.conditions) := by
     have one := (spent.trans (.store own3 (by simp) writes1)).wider
-      (qs := [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.vm + 352, 24), (j.pl.main, 24 * 1003),
+      (qs := [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.vm + 352, 24), (j.pl.main, 24 * j.pl.rows),
         (v.conds, 8 * v.room)])
-      (by simp) (more := j.fee) (by omega)
+      (by simp) (more := cost) (by omega)
     rcases place with ⟨rfl, rfl⟩ | ⟨free, _⟩
     · exact (one.trans (.store (own7.after grown1) (by simp) writes2)).wider (fun _ h => h) le_rfl
     · exact one.fill free writes2
@@ -247,7 +251,7 @@ theorem Given.append (h : Given j v m)
       refine apart_at apart (i := 7) (k := 3) rfl rfl (by decide) _ ?_ bad
       change (array + word o - array).toNat < 8 * size
       omega
-  exact h.opened total ⟨items, eq, stacked_kept ⟨count, le, rows, bytes⟩ same
+  exact h.opened total cheap ⟨items, eq, stacked_kept ⟨count, le, rows, bytes⟩ same
     (read_first (keep (i := 1) rfl (by decide) (by decide)) (cell (i := 1) rfl) le_rfl)
     (keep (i := 5) rfl (by decide) (by decide)) (cell (i := 5) rfl)⟩ place'
     ⟨(inside 352 (by decide) (by decide) (by decide)).trans base, length,
@@ -256,17 +260,17 @@ theorem Given.append (h : Given j v m)
 
 /-- The new word goes to the old array. -/
 theorem Given.extend (h : Given j v m)
-    (spent : GoSpent j.H v.a.sp [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)] cost m
-      mid) (cheap : cost ≤ j.fee)
+    (spent : GoSpent j.H v.a.sp [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)] cost
+      m mid) (cheap : cost ≤ j.fee)
     (stack : ∃ items, rest = items.map Item.bytes ∧
-      Stacked j.p v.I mid (j.pl.vm + 296) j.pl.main 1003 items)
+      Stacked j.p v.I mid (j.pl.vm + 296) j.pl.main j.pl.rows items)
     (few : v.st.conditions.length + 1 ≤ v.room) :
     After j v m (.ok { v.st with stack := rest, conditions := c :: v.st.conditions }) 0
       (appended mid j.pl.vm v.conds c v.st.conditions) := by
   have at_ := h.popped spent cheap stack
   obtain ⟨line, _, small, words⟩ := at_.conditions
-  exact h.append (spent.wider (by simp) le_rfl) cheap stack (.inl ⟨rfl, rfl⟩) at_.record.1
-    at_.record.2.2 line few small words
+  exact h.append (spent.wider (by simp) le_rfl) (Nat.add_le_add_right cheap _) stack
+    (.inl ⟨rfl, rfl⟩) at_.record.1 at_.record.2.2 line few small words
 
 /-- A field with the same bytes at another place. -/
 theorem read_moved {b d : Word} (same : ∀ i < n, heap (b + word i) = m (d + word i)) :
@@ -292,10 +296,11 @@ theorem Conds.moved {conds : Word} {cs : List Bool} (h : Conds m conds cs)
 
 /-- The new word goes to a new array with a copy of the old words. -/
 theorem Given.regrow (h : Given j v m)
-    (spent : GoSpent j.H v.a.sp [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)] cost m
-      mid) (cheap : cost ≤ j.fee)
+    (spent : GoSpent j.H v.a.sp [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)] cost
+      m mid) (cheap : cost ≤ j.fee + j.growth * (size - v.room))
+    (bound : v.room ≤ size ∧ size ≤ 2 * j.ctx.script.length + 1024)
     (stack : ∃ items, rest = items.map Item.bytes ∧
-      Stacked j.p v.I mid (j.pl.vm + 296) j.pl.main 1003 items)
+      Stacked j.p v.I mid (j.pl.vm + 296) j.pl.main j.pl.rows items)
     (own : GoOwned j.p j.H v.a v.I array (8 * size) mid)
     (free : ∀ i < 8 * size, ¬j.H.live m (array + word i))
     (copied : ∀ i < 8 * v.st.conditions.length, mid (array + word i) = m (v.conds + word i))
@@ -327,14 +332,16 @@ theorem Given.regrow (h : Given j v m)
     obtain rfl := List.mem_singleton.mp one
     exact own3.apart x mem⟩
   have total : GoSpent j.H v.a.sp
-      [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.vm + 352, 24), (j.pl.main, 24 * 1003)] cost m
+      [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.vm + 352, 24), (j.pl.main, 24 * j.pl.rows)] cost m
         next :=
     ((spent.wider (by simp) le_rfl).trans (.store own3 (by simp) writes)).wider (fun _ h => h)
       le_rfl
   have cap : readLE next (j.pl.vm + 368) 8 = word size :=
     ((Segwit.gap_disjoint (b := 352) (c := 368) (by decide) (by decide)
       (by decide)).read_store _ _).trans (Scan.read_eight _ _ _)
-  refine h.append total cheap ⟨items, eq, stacked_kept old same
+  refine h.append total (by
+    have := j.hoard_grow (weight := v.st.validationWeight) bound.1 bound.2
+    omega) ⟨items, eq, stacked_kept old same
     (read_first (keep (i := 1) rfl (by decide)) (cell (i := 1) rfl) le_rfl)
     (keep (i := 5) rfl (by decide)) (cell (i := 5) rfl)⟩
     (.inr ⟨free, own.after grown⟩) (Scan.read_eight _ _ _) cap line few small

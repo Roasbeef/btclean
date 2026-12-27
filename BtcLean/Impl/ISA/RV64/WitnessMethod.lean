@@ -141,7 +141,8 @@ theorem segwitRecord (run : InSegwit p H sp g depth I start first (segwitMethod 
     CheckedArrives p s fun u =>
       InSegwit p H sp g depth I start first btcdRV64CheckSignatureBase
         (checked start c d ++ segwitSaved link c) cost u ∧
-        u.regs 1 = segwitMethod + 254 ∧ u.regs 10 = 0 ∧ u.regs 11 = sp + 72 := by
+        u.regs 1 = segwitMethod + 254 ∧ u.regs 10 = readLE start (vm + 88) 8 ∧
+        u.regs 11 = sp + 72 := by
   refine from_pc run.pc ?_
   have text := code.now run.locals.frame
   have ex := code.1
@@ -263,7 +264,7 @@ theorem segwitRecord (run : InSegwit p H sp g depth I start first (segwitMethod 
   refine put seat code 152 8 (of_decide_eq_true rfl) (by decide) (by decide)
     (fun _ => Scan.read_eight _ _ _) fun m24 seat text => ?_
   have r0 : readLE m24 c 8 = vm := (seat.frame.read get0.2).trans object.engine
-  have cache : readLE m24 (vm + 88) 8 = 0 := (seat.frame.read e.2).trans object.cache
+  have cache : readLE m24 (vm + 88) 8 = readLE start (vm + 88) 8 := seat.frame.read e.2
   rv_window text ex
   simp only [r0, cache]
   exact ⟨get0.1, e.1, _, .refl, ⟨by dsimp only; decide, run.stack, run.thread, seat⟩,

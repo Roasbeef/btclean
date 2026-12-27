@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.GoRuntimeAlloc
 import BtcLean.Impl.ISA.RV64.ModelScene
 import BtcLean.Impl.ISA.Spend.BodyWitness
+import BtcLean.Impl.ISA.Spend.WitnessSize
 
 /-!
   # One example memory for btcd's script loop on RV64
@@ -35,8 +36,9 @@ def arena : GoBump writerAssert where
   cache := 0xfe0010
   table := 0xfe0030
   low := 0x4000000
-  size := 2 ^ 42
-  floor := 2 ^ 46
+  size := 7 * 2 ^ 49 - 2 ^ 23
+  gap := 0x1000
+  floor := 2 ^ 55
   cells := rfl
   aligned := by decide
   order := by decide
@@ -83,10 +85,15 @@ structure Scene.Fits (c : Scene) : Prop where
   sig : c.sig.length ≤ 10000
   /-- The output script is within the consensus limit. -/
   pk : c.pk.length ≤ 10000
-  /-- The witness has few items. -/
-  items : c.items.length ≤ 1000
-  /-- They are not too long. -/
-  size : c.items.flatten.length ≤ 2 ^ 40
+  /-- The witness is not larger than a block. -/
+  witness : Spend.WitnessFits c.items
+
+/-- The table has room for the items of the witness. -/
+theorem Scene.Fits.items {c : Scene} (l : c.Fits) : c.items.length ≤ 4000000 := l.witness.count
+
+/-- The pool has room for their bytes. -/
+theorem Scene.Fits.size {c : Scene} (l : c.Fits) : c.items.flatten.length ≤ 4000000 :=
+  l.witness.flatten
 
 variable {P : Word → Prop} {c : Scene} {n k : Nat} {a b x : Word} {seg : Segment}
   {t : Word × Array (BitVec 8)}
@@ -104,9 +111,11 @@ theorem readable_from (pos : 0 < a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
   interval fits fun _ lo _ => readable_pos (Nat.lt_of_lt_of_le pos lo)
 
 /-- What the program reads and never writes: the memory below the arena without address
-zero and the records of the allocator, and the witness. -/
+zero and the records of the allocator, the two fields behind the lock of the signature
+cache, and the witness. -/
 def given (x : Word) : Prop :=
-  (0 < x.toNat ∧ x.toNat < 0x4000000) ∧ ¬arena.Record x ∨ 0x800000000000 ≤ x.toNat
+  (0 < x.toNat ∧ x.toNat < 0x4000000) ∧ ¬arena.Record x ∨
+    0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x70000000001010 ∨ 0xe0000000000000 ≤ x.toNat
 
 /-- The program can read its inputs. -/
 theorem given_readable (h : given x) : permissions.readable x :=
@@ -147,48 +156,67 @@ theorem symbol_low (mem : t ∈ code ++ data) : Low t.1 t.2.size := by
   rw [decide_eq_true_eq] at one
   exact one
 
+/-- The fields behind the lock of the signature cache follow the gap. -/
+theorem fields_at : (Scene.keeper + 24).toNat = 0x70000000001000 := by decide
+
 /-- The parts of the witness do not overlap. -/
 private theorem ordered (l : c.Fits) : Segment.ordered 0x4040 c.witness = true := by
   have := l.items
   have := l.size
   have total := c.sums_length
+  obtain ⟨many, long⟩ := c.known_small
   simp only [Scene.witness, Segment.ordered, Spend.TxFixture.slots, Spend.TxFixture.pool,
-    Segment.image, List.size_toArray, List.length_map, total, Scene.table, Scene.cache,
-    Scene.purse, Scene.store, Bool.and_eq_true, decide_eq_true_eq, BitVec.reduceToNat]
-  exact ⟨by omega, by omega, by omega, by omega, by omega, trivial⟩
+    Segment.image, List.size_toArray, List.length_map, total, Scene.table, Scene.cache, fields_at,
+    Scene.purse, Scene.store, Scene.ledger, Scene.scripts, Bool.and_eq_true, decide_eq_true_eq,
+    BitVec.reduceToNat]
+  exact ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega, by omega, trivial⟩
 
 /-- The bytes of the witness. -/
 theorem witness_at (l : c.Fits) (mem : seg ∈ c.witness) (j : Nat) (lt : j < seg.size) :
     c.start (seg.start + word j) = seg.byte j :=
   Segment.installedWith (ordered l) mem j lt
 
-/-- The witness changes only one slice below the stack. -/
-theorem start_plain (l : c.Fits) (low : x.toNat < 0x800000000000) (away : ¬Slice x.toNat) :
+/-- The witness changes only one slice below the stack and two fields of the signature
+cache. -/
+theorem start_plain (l : c.Fits) (low : x.toNat < 0x70000000001000) (away : ¬Slice x.toNat) :
     c.start x = c.plain x := by
   refine Segment.outsideWith fun part mem => ?_
   have := x.isLt
   unfold Slice at away
   simp only [Scene.witness, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl | rfl
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · change 24 ≤ (x - 0x4040).toNat
     rw [BitVec.toNat_sub, show (0x4040 : Word).toNat = 0x4040 from rfl]
     omega
+  · change 16 ≤ (x - (Scene.keeper + 24)).toNat
+    rw [BitVec.toNat_sub, fields_at]
+    omega
   · have := l.items
     change 8 * (3 * c.items.length) ≤ (x - Scene.table).toNat
-    rw [BitVec.toNat_sub, show Scene.table.toNat = 0x800000000000 from rfl]
+    rw [BitVec.toNat_sub, show Scene.table.toNat = 0xe0000000000000 from rfl]
     omega
   · have total : (c.sums.map UInt8.toBitVec).toArray.size = 256 := by
       rw [List.size_toArray, List.length_map, c.sums_length]
     change (c.sums.map UInt8.toBitVec).toArray.size ≤ (x - Scene.cache).toNat
-    rw [total, BitVec.toNat_sub, show Scene.cache.toNat = 0x800000010000 from rfl]
+    rw [total, BitVec.toNat_sub, show Scene.cache.toNat = 0xe0000010000000 from rfl]
     omega
   · change 8 * 8 ≤ (x - Scene.purse).toNat
-    rw [BitVec.toNat_sub, show Scene.purse.toNat = 0x800000018000 from rfl]
+    rw [BitVec.toNat_sub, show Scene.purse.toNat = 0xe0000010008000 from rfl]
     omega
-  have := l.size
-  change (c.items.flatten.map UInt8.toBitVec).toArray.size ≤ (x - Scene.store).toNat
+  · have := l.size
+    change (c.items.flatten.map UInt8.toBitVec).toArray.size ≤ (x - Scene.store).toNat
+    rw [List.size_toArray, List.length_map, BitVec.toNat_sub,
+      show Scene.store.toNat = 0xe0000010010000 from rfl]
+    omega
+  · have := c.known_small.1
+    change 8 * (5 + 4 * c.known.length) ≤ (x - Scene.ledger).toNat
+    rw [BitVec.toNat_sub, show Scene.ledger.toNat = 0xf0000000000000 from rfl]
+    omega
+  have := c.known_small.2
+  change ((Scene.locks c.known).flatten.map UInt8.toBitVec).toArray.size ≤
+    (x - Scene.scripts).toNat
   rw [List.size_toArray, List.length_map, BitVec.toNat_sub,
-    show Scene.store.toNat = 0x800000020000 from rfl]
+    show Scene.scripts.toNat = 0xf0000001000000 from rfl]
   omega
 
 /-- The memory without the witness holds the transaction and the scripts. -/
@@ -234,8 +262,8 @@ theorem word_loaded (l : c.Fits) {v : Word} (mem : Segment.field a v ∈ segment
     rfl
   exact same ▸ Btcd.RiscV.readLE_store64 c.start a v
 
-/-- The memory between the transaction and the witness is empty. -/
-theorem high_zero (l : c.Fits) (high : 0x4000000 ≤ x.toNat) (low : x.toNat < 0x800000000000) :
+/-- The arena and the gap behind it are empty. -/
+theorem high_zero (l : c.Fits) (high : 0x4000000 ≤ x.toNat) (low : x.toNat < 0x70000000001000) :
     c.start x = 0 := by
   rw [start_plain l low (by unfold Slice; omega), Scene.plain, ite_eq_right (by omega)]
 

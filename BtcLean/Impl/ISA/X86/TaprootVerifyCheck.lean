@@ -7,7 +7,8 @@ import BtcLean.Impl.ISA.X86.TaprootVerifyEntry
   describes the check in a record in its frame and calls checkSignature.
 
   Checked claims:
-  * The record holds the slices of the verifier and of the signature hash.
+  * The record holds the slices of the verifier and of the signature hash, and
+    CheckSignature gets the signature cache of the verifier.
   * The method restores the platform registers.
 -/
 
@@ -25,7 +26,7 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {sp g c link d : Word}
   {depth cost : Nat} {I : Word → Prop} {start first : Memory} {s : State} {v : Args}
-  {l : Fields} {key sig : List UInt8} {annex : Option (List UInt8)}
+  {l : Fields} {key sig : List UInt8} {annex : Option (List UInt8)} {sc : Word}
 
 /-- The words of the record of the check. -/
 abbrev checking (start : Memory) (c d : Word) : Fields :=
@@ -35,15 +36,16 @@ abbrev checking (start : Memory) (c d : Word) : Fields :=
     (176, 8, readLE start (c + 56) 8), (144, 8, readLE start c 8),
     (160, 8, readLE start (c + 16) 8), (152, 8, readLE start (c + 8) 8), (136, 1, 1)]
 
-/-- The method describes the check in its frame. -/
+/-- The method describes the check in its frame and passes the signature cache
+of the verifier. -/
 theorem methodRecord (user : Canonical p)
     (h : InMethod p H sp g depth I start first (Runs (method + 261) sp g) (kept link c) cost s)
     (code : Linked p I start (method, btcdAMD64TaprootSigVerifierVerify)) (deep : 8 ≤ depth)
     (a : s.regs 0 = d ∧ s.regs 3 = 32 ∧ s.regs 1 = 32 ∧ s.regs 7 = 0)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InMethod p H sp g depth I start first (Calls btcdAMD64CheckSignatureBase (method + 479) sp g)
-        (checking start c d ++ kept link c) cost u ∧ u.regs 0 = 0 ∧ u.regs 3 = sp + 136 := by
+        (checking start c d ++ kept link c) cost u ∧ u.regs 0 = sc ∧ u.regs 3 = sp + 136 := by
   have run := h.run
   refine from_pc run.pc ?_
   have text := code.now h.locals.frame
@@ -150,7 +152,7 @@ theorem methodRecord (user : Canonical p)
   simp only [zeroAdd, run.stack, a]
   refine put user seat code 216 8 (of_decide_eq_true rfl) (by decide)
     (fun _ => Scan.read_eight _ _ _) fun m19 seat text => ?_
-  have cache : readLE m19 (c + 80) 8 = 0 := (r seat.frame 80 (by decide)).trans record.cache
+  have cache : readLE m19 (c + 80) 8 = sc := (r seat.frame 80 (by decide)).trans record.cache
   x86_block text
   simp only [zeroAdd, run.stack, cache]
   exact ⟨f 80 (by decide), below user seat.frame deep, by dsimp only; decide, _, .refl,

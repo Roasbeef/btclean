@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.GoEnter
+import BtcLean.Impl.ISA.WirePort
 
 /-!
   # The addresses of one wire writer call on RV64
@@ -12,6 +13,7 @@ namespace BtcLean.Impl.ISA.RV64.Wire
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Wire (Port Sink)
 
 /-- The addresses that one call works with, and its fixed inputs. -/
 structure Spot where
@@ -23,10 +25,12 @@ structure Spot where
   g : Word
   /-- The method table of the writer. -/
   tab : Word
-  /-- The SHA-256 digest behind the writer. -/
+  /-- The object behind the writer. -/
   d : Word
   /-- The buffer. -/
   b : Word
+  /-- The kind of the object. -/
+  kind : Sink
   /-- The bytes that the call only reads. -/
   I : Word → Prop
   /-- A memory that holds the first values of the inputs. -/
@@ -42,8 +46,12 @@ def Spot.push (S : Spot) (k : Nat) : Spot := { S with sp := S.sp - word k, depth
 and `n` spill bytes above the link of its caller. -/
 def zone (sp : Word) (k n : Nat) : List (Word × Nat) := [(sp, k), (sp + word (k + 8), n)]
 
-/-- What a call writes: the digest, the buffer and `n` spill bytes. -/
-def Spot.marks (S : Spot) (n : Nat) : List (Word × Nat) :=
-  [(S.d, 120), (S.b, 8), (S.sp + 8, n)]
+/-- The writer without other objects. -/
+def Spot.port (S : Spot) : Port := .bare S.tab S.d S.kind
+
+/-- What a call in the memory `m` writes: the object behind the writer, the
+buffer and `n` spill bytes. -/
+def Spot.marks (S : Spot) (m : Memory) (n : Nat) : List (Word × Nat) :=
+  S.port.parts m ++ [(S.b, 8), (S.sp + 8, n)]
 
 end BtcLean.Impl.ISA.RV64.Wire

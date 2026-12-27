@@ -54,7 +54,8 @@ theorem Watching.start (taken : H.Owned m S.1 S.2) (off : ∀ f ∈ F, Apart f S
   have clear : ∀ q ∈ [] ++ [Q], ∀ f ∈ F, Apart q f := by
     simpa using fun a n mem => ((off (a, n) mem).mono_right part).symm
   exact ⟨taken, off, (step.parts (T := [S]) (by simpa using part)).beside
-    (V.room_after view step still clear), still, .refl, V.after view step still clear⟩
+    (V.room_after view step still (by simp) clear), still, .refl,
+    V.after view step still (by simp) clear⟩
 
 /-- The stack is apart from the view. -/
 theorem Watching.away (h : Watching V S v coins F m spent F' heap) : ∀ f ∈ F', Apart f S :=
@@ -109,8 +110,8 @@ theorem Watching.release {B : List (Word × Nat)} (h : Watching V S v coins F m 
     · exact (off q mem f inside).symm
     · exact ((h.away f inside).mono_right (parts q mem)).symm
   exact h.absorb fresh (step.through (fun g mem => ⟨g, List.mem_append_right _ mem, .refl⟩) some
-    (V.room_after h.view step same clear)) same (fun x _ out => outside_iff.mpr fun q mem =>
-      outside_iff.mp out q (List.mem_append_left _ mem)) (V.after h.view step same clear) parts
+    (V.room_after h.view step same some clear)) same (fun x _ out => outside_iff.mpr fun q mem =>
+      outside_iff.mp out q (List.mem_append_left _ mem)) (V.after h.view step same some clear) parts
 
 /-- The bytes `Q` of the stack stay when the call uses other bytes. -/
 theorem Watching.copy (h : Watching V S v coins F m spent F' heap)
@@ -127,8 +128,8 @@ theorem Watching.beside (h : Watching V S v coins F m spent F' heap)
     Watching V S v coins F m (spent + k) F' out := by
   have clear : ∀ q ∈ [] ++ T, ∀ f ∈ F', Apart q f := fun q mem f inside =>
     ((h.away f inside).mono_right (parts q (by simpa using mem))).symm
-  exact h.access (step.beside (V.room_after h.view step same clear)) same .refl
-    (V.after h.view step same clear) parts
+  exact h.access (step.beside (V.room_after h.view step same (by simp) clear)) same .refl
+    (V.after h.view step same (by simp) clear) parts
 
 /-- A larger number of requests. -/
 theorem Watching.less (h : Watching V S v coins F m spent F' heap) (le : spent ≤ k) :

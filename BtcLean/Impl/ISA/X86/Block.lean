@@ -54,7 +54,7 @@ private def boundary : Instruction → Bool
   | .pushImm .. | .movqStore .. | .movhps .. | .repStosd => true
   | .repStosq | .repMovsq | .pushFrame .. | .pushRbx .. => true
   | .push .. | .movups .. | .movaps .. | .storeWord .. | .storeByte .. | .storeImmByte ..
-  | .storeImmWord .. => true
+  | .storeImmWord .. | .lockByte .. | .borStore .. | .addImmByte .. => true
   | .setcc _ d | .mov _ d _ | .add _ d _ | .sub _ d _ | .xor _ d _ | .band _ d _
   | .inc _ d | .dec _ d | .neg _ d | .shl d _ | .shr d _ | .sar d _ =>
     match d with

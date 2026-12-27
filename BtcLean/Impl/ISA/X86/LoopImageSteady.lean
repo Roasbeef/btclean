@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Spend.BodyAligned
+import BtcLean.Impl.ISA.SteadyInputs
 import BtcLean.Impl.ISA.X86.LoopImage
 
 /-!
@@ -26,22 +26,6 @@ theorem Linked.steady {t : Word × Array (BitVec 8)} (h : Linked p I m t)
     (same : ∀ x, I x → J x ∧ heap x = m x) : Linked p J heap t :=
   ⟨h.1, h.2.1.mono fun x one => (same x one).1, fun i lt =>
     (same _ (h.2.1.2 i lt)).2.trans (h.2.2 i lt)⟩
-
-/-- A linked constant depends only on the inputs. -/
-theorem _root_.BtcLean.Impl.ISA.Constant.steady {t : Word × Array (BitVec 8)}
-    (h : Constant p I m t) (same : ∀ x, I x → J x ∧ heap x = m x) : Constant p J heap t :=
-  ⟨h.1, h.2.1.mono fun x one => (same x one).1, fun i lt =>
-    (same _ (h.2.1.2 i lt)).2.trans (h.2.2 i lt)⟩
-
-/-- A word of inputs keeps its value. -/
-theorem read_steady {b : Word} {n : Nat} (span : Span (fun x => p.readable x ∧ I x) b n)
-    (same : ∀ x, I x → J x ∧ heap x = m x) : readLE heap b n = readLE m b n :=
-  Spend.TxRead.Spans.keep (fun x (one : p.readable x ∧ I x) => (same x one.2).2) span
-
-/-- Readable inputs stay readable inputs. -/
-theorem span_steady {b : Word} {n : Nat} (span : Span (fun x => p.readable x ∧ I x) b n)
-    (same : ∀ x, I x → J x ∧ heap x = m x) : Span (fun x => p.readable x ∧ J x) b n :=
-  span.mono fun x one => ⟨one.1, (same x one.2).1⟩
 
 /-- The opcode tables depend only on the inputs. -/
 theorem Opcodes.steady (h : Opcodes p I m) (same : ∀ x, I x → J x ∧ heap x = m x) :

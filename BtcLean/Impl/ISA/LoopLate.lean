@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 /-- The words that change after the check of the output script: the header of the
 list of scripts, the depth of the main stack and its rows. -/
 def lateWords (pl : Place) : List (Word × Nat) :=
-  [(pl.vm + 128, 24), (pl.vm + 296, 8), (pl.main, 24 * 1003)]
+  [(pl.vm + 128, 24), (pl.vm + 296, 8), (pl.main, 24 * pl.rows)]
 
 variable {j : Job} {w : Turn} {m heap out : Memory} {cost more : Nat} {rs ex : List (Word × Nat)}
   {q : Word × Nat} {b : Word} {items : List Item}
@@ -36,7 +36,7 @@ theorem late_part {pl : Place} : ∀ r ∈ lateWords pl, ∃ q ∈ turnWords pl,
   rcases mem with rfl | rfl | rfl
   · exact ⟨(pl.vm + 128, 40), .head _, 0, zero _, show 0 + 24 ≤ 40 by decide⟩
   · exact ⟨(pl.vm + 296, 8), by simp [turnWords], 0, zero _, show 0 + 8 ≤ 8 by decide⟩
-  · exact ⟨(pl.main, 24 * 1003), by simp [turnWords], 0, zero _, by simp⟩
+  · exact ⟨(pl.main, 24 * pl.rows), by simp [turnWords], 0, zero _, by simp⟩
 
 /-- These are changes between two scripts. -/
 theorem late_turn {pl : Place} {H : GoHeap} {sp : Word}
@@ -57,7 +57,7 @@ theorem late_spread {pl : Place} {H : GoHeap} {sp : Word}
 
 /-- A part of the engine that is apart from the changes keeps its bytes. The
 first changes are those since the last known state of the loop. -/
-theorem Ready.late_kept (h : Ready j w m) (E : Extra j w ex m)
+theorem Primed.late_kept (h : Primed j w m) (E : Extra j w ex m)
     (first : GoSpent j.H w.a.sp rs cost m heap)
     (s : GoSpent j.H w.a.sp (ex ++ lateWords j.pl) more heap out)
     (mem : q ∈ stillWords j.pl.vm ∨ ∃ i, i ≠ 5 ∧ i < 7 ∧
@@ -91,7 +91,7 @@ theorem Ready.late_kept (h : Ready j w m) (E : Extra j w ex m)
       exact this x big hits
 
 /-- They keep the fields for the witness program. -/
-theorem Ready.late_fields (h : Ready j w m) (E : Extra j w ex m)
+theorem Primed.late_fields (h : Primed j w m) (E : Extra j w ex m)
     (first : GoSpent j.H w.a.sp rs cost m heap)
     (s : GoSpent j.H w.a.sp (ex ++ lateWords j.pl) more heap out) :
     ∀ x, Hits (j.pl.vm + 384, 48) x → out x = heap x := by
@@ -111,7 +111,7 @@ theorem Ready.late_fields (h : Ready j w m) (E : Extra j w ex m)
       (fun q mem => h.holds.clear q mem _ (by simp [cells])) _ hit hits
 
 /-- The changes keep the index of the script and the two cleared words. -/
-theorem Ready.late_words (h : Ready j w m) (E : Extra j w ex m)
+theorem Primed.late_words (h : Primed j w m) (E : Extra j w ex m)
     (first : GoSpent j.H w.a.sp rs cost m heap)
     (s : GoSpent j.H w.a.sp (ex ++ lateWords j.pl) more heap out) :
     readLE out (j.pl.vm + 152) 8 = readLE heap (j.pl.vm + 152) 8 ∧
@@ -129,7 +129,7 @@ theorem Ready.late_words (h : Ready j w m) (E : Extra j w ex m)
       (off := 376) (n := 8) .refl (by decide) (by decide)) (field 376 (by decide)) le_rfl⟩
 
 /-- They also keep the saved stack. -/
-theorem Ready.late (h : Ready j w m) (first : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap)
+theorem Primed.late (h : Primed j w m) (first : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap)
     (s : GoSpent j.H w.a.sp (lateWords j.pl) more heap out)
     (saved : Saved j.p w.I heap j.pl.vm b items) : Saved j.p w.I out j.pl.vm b items := by
   have same : ∀ x, w.I x → out x = heap x := fun x mem =>
@@ -140,7 +140,7 @@ theorem Ready.late (h : Ready j w m) (first : GoSpent j.H w.a.sp (turnWords j.pl
       (n := 24) (.offsets (by simp)) (by decide) (by decide)) h.holds.engine.read.1
 
 /-- Changes that are apart from the slice of the saved stack keep it. -/
-theorem Ready.copy_kept (h : Ready j w m) (spent : GoSpent j.H w.a.sp rs cost m heap)
+theorem Primed.copy_kept (h : Primed j w m) (spent : GoSpent j.H w.a.sp rs cost m heap)
     (away : ∀ r ∈ rs, Apart (j.pl.vm + 264, 24) r) :
     ∀ x, Hits (j.pl.vm + 264, 24) x → heap x = m x := by
   intro x hit

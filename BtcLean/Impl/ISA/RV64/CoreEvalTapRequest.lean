@@ -30,7 +30,7 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.CoreTaproot (moves)
 open CoreSpend
-open BtcLean.Script (Context ExecState SpendContext)
+open BtcLean.Script (Context ExecState CheckContext)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
 
@@ -62,7 +62,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {mine : List (Word × Nat)} {k n room cap count : Nat} {last : List UInt8}
   {rows : List StackRow} {row second : StackRow} {u : State} {r : Nat → Word} {o back : Word}
   {i j : Nat}
-  {P : SchnorrPlaces} {ctx : SpendContext} {input : TxIn} {output : TxOut}
+  {P : SchnorrPlaces} {ctx : CheckContext} {input : TxIn} {output : TxOut}
   {annex : Option (List UInt8)} {leaf : Hash256} {c : Context} {s : ExecState}
   {encode : Point → Vector UInt8 64}
 

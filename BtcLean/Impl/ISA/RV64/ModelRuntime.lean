@@ -29,9 +29,11 @@ stack pointer. -/
 def root : Word := old + (-160)
 
 /-- What the caller of NewEngine relies on: the memory below the arena without the records of
-the allocator, and all memory from the frame of NewEngine on. -/
+the allocator, two fields of the signature cache, and all memory from the frame of NewEngine
+on. -/
 def live (x : Word) : Prop :=
-  x.toNat < 0x4000000 ∧ ¬arena.Record x ∨ root.toNat ≤ x.toNat
+  x.toNat < 0x4000000 ∧ ¬arena.Record x ∨
+    0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x70000000001010 ∨ root.toNat ≤ x.toNat
 
 /-- The place for the value of an error. It misses the 296 bytes from the stack pointer `sp`.
 If these bytes are not near the two areas, it also misses the text at `text`. -/
@@ -59,12 +61,13 @@ variable {s t : State} {m : Memory} {n k : Nat} {x : Word} {protect : Word → P
 theorem given_live (h : given x) : live x := by
   rcases h with low | high
   · exact .inl ⟨low.1.2, low.2⟩
-  refine .inr (le_trans ?_ high)
-  decide
+  have : root.toNat ≤ 0xe0000000000000 := by decide
+  unfold live
+  omega
 
 /-- They lie outside the frame of NewEngine. -/
 theorem given_outside (h : given x) : 296 ≤ (x - root).toNat := by
-  have at_ : root.toNat = 0x5fffffffff60 := by decide
+  have at_ : root.toNat = 0xbfffffffffff60 := by decide
   rw [BitVec.toNat_sub, at_]
   rcases h with low | high <;> omega
 
@@ -95,10 +98,11 @@ theorem valid_frozen (run : CheckedTrace permissions s t) (h : arena.Valid s.mem
 
 /-- The bytes in use when the counter is `k`, apart from the records. -/
 def Busy (k : Nat) (x : Word) : Prop :=
-  (x.toNat < 0x4000000 + 8 * k ∨ 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat) ∧ ¬arena.Record x
+  (x.toNat < 0x4000000 + 8 * k ∨ 0x4000000 + 8 * (7 * 2 ^ 49 - 2 ^ 23) + 0x1000 ≤ x.toNat) ∧
+    ¬arena.Record x
 
 /-- The next object. -/
-theorem fresh (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42)
+theorem fresh (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 7 * 2 ^ 49 - 2 ^ 23)
     (busy : ∀ x, protect x → Busy k x) (f : Nat → BitVec 8) :
     (arena.top m).toNat = 0x4000000 + 8 * k ∧ arena.used (arena.take m n f) = k + (n + 7) / 8 ∧
       Keeps protect m (arena.take m n f) ∧
@@ -107,7 +111,7 @@ theorem fresh (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42)
       (∀ i, i < n → arena.take m n f (arena.top m + word i) = f i) ∧
         arena.Valid (arena.take m n f) := by
   have room : arena.heap.charge n ≤ arena.heap.room m := by
-    change 8 * ((n + 7) / 8) ≤ 8 * (2 ^ 42 - arena.used m)
+    change 8 * ((n + 7) / 8) ≤ 8 * (7 * 2 ^ 49 - 2 ^ 23 - arena.used m)
     omega
   have top : (arena.top m).toNat = 0x4000000 + 8 * k := by
     change (word (0x4000000 + 8 * arena.used m)).toNat = _
@@ -116,7 +120,7 @@ theorem fresh (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42)
   obtain ⟨-, read, write, -, -, bytes, effect⟩ := arena.take_spec (p := permissions) (sp := 0)
     (rs := []) usable.1 usable.2.1 room f
   refine ⟨top, by rw [arena.take_used room, used], fun x mine => ?_, ⟨?_, read, ?_⟩,
-    write, bytes, GoBump.valid_take (by change _ ≤ 2 ^ 42 - arena.used m; omega)⟩
+    write, bytes, GoBump.valid_take (by change _ ≤ 7 * 2 ^ 49 - 2 ^ 23 - arena.used m; omega)⟩
   · obtain ⟨place, free⟩ := busy x mine
     refine effect.kept x ⟨?_, free, .inr (Nat.zero_le _)⟩ (by simp [Outside])
     change x.toNat < 0x4000000 + 8 * arena.used m ∨ _

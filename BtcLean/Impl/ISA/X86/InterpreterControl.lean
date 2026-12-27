@@ -28,7 +28,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (handle separatorByte)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (ConditionStack Context ExecState Opcode ScriptError SpendContext)
+open BtcLean.Script (ConditionStack Context ExecState Opcode ScriptError CheckContext)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
 

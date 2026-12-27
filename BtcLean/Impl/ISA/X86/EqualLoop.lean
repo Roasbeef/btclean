@@ -68,8 +68,8 @@ theorem equal_verify_runs (deep : 320 + d ≤ j.need ∧ 384 ≤ j.need)
   have canonical := o.enter.canonical
   have engine : RV64.Span j.p.readable j.pl.vm 1 := by
     simpa using g.holds.engine.read.field 0 1 (by decide)
-  suffices Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 4) j.pl.vm j.pl.main 40
-      j.fee s.mem (t.regs 0) t.mem (equalVerified items)) s by
+  suffices Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 4) j.pl.vm j.pl.main j.pl.rows
+      40 j.fee s.mem (t.regs 0) t.mem (equalVerified items)) s by
     refine this.mono fun t ⟨back, out⟩ => ⟨back, ?_⟩
     rw [e.run.stack] at out
     refine g.moved o.stack ?_ (fun ys => equal_verified_mem) le_rfl le_rfl out
@@ -94,7 +94,7 @@ theorem equal_verify_runs (deep : 320 + d ≤ j.need ∧ 384 ≤ j.need)
   have stage := (visited []).1
   -- Fewer than two items.
   have short (few : equalVerified items = none) (bad : t.regs 0 ≠ 0) :
-      Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 4) j.pl.vm j.pl.main 40
+      Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 4) j.pl.vm j.pl.main j.pl.rows 40
         j.fee s.mem (t.regs 0) t.mem (equalVerified items)) t := by
     refine .block (EqualVerify.fails (stage.forget (by simp)) text user canonical run bad)
       fun w ⟨run, same, r0⟩ => .done ?_

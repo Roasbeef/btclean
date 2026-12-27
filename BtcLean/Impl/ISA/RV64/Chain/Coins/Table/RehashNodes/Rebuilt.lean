@@ -7,6 +7,8 @@ Checked claims:
 
 * `Relinked.cache`: the cache is complete when the object has the address and the size of the new
   array.
+* `CacheAt.rehash_inside`, `CacheAt.rehash_extra`: the function changes parts of the cache, but no
+  cell that waits for an entry.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -40,17 +42,29 @@ def Rehashed (p : Permissions) (H : Heap (Data p)) (v : Word) (s : CacheShape) (
     Spread H m (s.ranges v) ((s.rehashed n b es free rest links chunks).ranges v)) ∧
   Since H s.large ((r 2 - 4256#64, 4256) :: rehashWork v s) (arrayCost n) m out
 
-/-- A large array is apart from the other parts of the cache. -/
-theorem CacheAt.large_off (h : CacheAt p H v s m) (mem : q ∈ s.large) :
-    ∀ f ∈ (v, 456) :: (poolParts s.pool s.links s.chunks ++ s.entries.flatMap Entry.blocks),
-      Apart q f := by
-  have apart := List.pairwise_append.mp (List.pairwise_cons.mp h.apart).2
-  intro f inside
-  rcases List.mem_cons.mp inside with rfl | inside
-  · exact (h.object_off q (List.mem_append_right _ (List.mem_append_left _ mem))).symm
-  rcases List.mem_append.mp inside with inside | inside
-  · exact (apart.2.2 f inside q (List.mem_append_left _ mem)).symm
-  · exact (List.pairwise_append.mp apart.2.1).2.2 q mem f inside
+/-- The work of the function is inside the cache. -/
+theorem CacheAt.rehash_inside (h : CacheAt p H v s m) :
+    ∀ q ∈ rehashWork v s, ∃ f ∈ s.ranges v, Part q f := by
+  intro q mem
+  simp only [rehashWork, List.mem_append, List.mem_cons] at mem
+  rcases mem with rfl | mem | mem
+  · exact ⟨_, .head _, part_slice (o := 392) (by omega)⟩
+  · exact h.work_inside q mem
+  · exact h.cell_inside (CacheShape.cell_mem (List.mem_append_left _ mem))
+
+/-- The cells that hold no entry are apart from the work of the function. -/
+theorem CacheAt.rehash_extra (h : CacheAt p H v s m) (mem : q ∈ s.extra) :
+    ∀ w ∈ s.large ++ rehashWork v s, Apart w q := by
+  intro w inside
+  have cell : q ∈ s.cells := CacheShape.lone_cell (List.mem_append_right _ mem)
+  simp only [rehashWork, List.mem_append, List.mem_cons] at inside
+  rcases inside with inside | rfl | inside | inside
+  · exact h.pooled.off (CacheShape.cell_mem cell) fun f at_ => h.large_off inside f (.tail _
+      (List.mem_append_left _ at_))
+  · exact (h.pooled.off (CacheShape.cell_mem cell) h.pool_off).mono
+      (part_slice (o := 392) (by omega))
+  · exact h.work_cell (List.mem_append_right _ mem) w inside
+  · exact (List.pairwise_append.mp h.cells_apart).2.2 w inside q (List.mem_append_right _ mem)
 
 /-- The function changes only ranges of the table and the stack. -/
 theorem CacheRehashSite.range (site : CacheRehashSite p lib H v s n cell r m)
@@ -61,7 +75,7 @@ theorem CacheRehashSite.range (site : CacheRehashSite p lib H v s n cell r m)
   · refine .inr (.inr (.inr (.inr fun f mem => site.off f ?_)))
     simp only [CacheShape.ranges, List.mem_cons, List.mem_append] at mem ⊢
     tauto
-  · exact .inl .refl
+  · exact .inl (.head (by omega))
   · exact work_range mem
   · exact .inr (.inr (.inr (.inl ⟨q, List.mem_append_left _ mem, .refl⟩)))
 
@@ -121,8 +135,24 @@ theorem Relinked.cache (site : CacheRehashSite p lib H v s n cell r m)
     (changes_copy changes (List.forall_mem_singleton.mpr ((origin.apart (q := (v, 456)) cache.taken
       fun w mem => ((cache.pooled.idle mem).2.2 _ cache.pool_off).symm).symm.mono front)))
     fun y _ => Nat.mod_lt _ zone.some
-  have word (o k : Nat) (fit : o + k ≤ 392 ∨ 416 ≤ o ∧ o + k ≤ 456) := cache.kept_word step range
-    fit
+  have word (o k : Nat) (fit : o + k ≤ 392) := cache.kept_word step range fit
+  have tail : Copy m out (v + 416#64) (v + 416#64) 16 := by
+    have whole : Part (v + 416#64, 16) (v, 456) := by region
+    refine step.copy (taken_part cache.taken whole) fun q mem => ?_
+    simp only [rehashWork, List.mem_append, List.mem_cons] at mem
+    rcases mem with mem | rfl | rfl | mem | mem
+    · exact (gone q mem _ (.head _)).mono_right whole
+    · exact (site.off _ (.head _)).mono_right whole
+    · region
+    · exact cache.work_object (.inr (.head (by omega))) q mem
+    · exact (cache.pooled.off (CacheShape.cell_mem (List.mem_append_left _ mem))
+        cache.pool_off).symm.mono_right whole
+  have size : readLE out (v + 416#64) 8 = BitVec.ofNat 64 s.entries.length :=
+    (read_copied (copy_head tail (by omega))).trans cache.size
+  have factor : readLE out (v + 424#64) 4 = 1065353216#64 := by
+    have := read_copied (copy_slice tail (o := 8) (k := 4) (by omega))
+    rw [BitVec.add_assoc] at this
+    exact this.trans cache.factor
   have length := order.length_eq
   have blocks : (es.flatMap Entry.blocks).Perm (s.entries.flatMap Entry.blocks) :=
     order.flatMap_right _
@@ -153,8 +183,8 @@ theorem Relinked.cache (site : CacheRehashSite p lib H v s n cell r m)
         pool := (word 384 8 (by omega)).trans cache.pool
         array := array
         count := count
-        size := (word 416 8 (by omega)).trans (cache.size.trans (congrArg _ length.symm))
-        factor := (word 424 4 (by omega)).trans cache.factor
+        size := size.trans (congrArg _ length.symm)
+        factor := factor
         some := by dsimp only [CacheShape.rehashed]; omega
         few := site.few
         less := length ▸ cache.less

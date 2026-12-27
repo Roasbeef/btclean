@@ -24,12 +24,12 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
-open BtcLean.Script (SpendContext verifyScript verifyLegacyStacks)
+open BtcLean.Script (CheckContext verifyScriptBy verifyLegacyStacks)
 open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {fs table tx cache : Word} {R : VerifyCall} {mine : List (Word × Nat)}
-  {k n first cost : Nat} {u : State} {post : State → Prop} {ctx : SpendContext}
+  {k n first cost : Nat} {u : State} {post : State → Prop} {ctx : CheckContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64}
 
@@ -40,7 +40,7 @@ private theorem plainSlots : cellSlots (plainCells R) = mainSlots := by
   rfl
 
 /-- The witness flag is off. -/
-private theorem witnessOff (spend : VerifySpend p H S base R table tx cache ctx flags) :
+private theorem witnessOff (spend : VerifySpend p H lib S base R table tx cache ctx flags) :
     witnessFlag R.flags = 0 ↔ flags.witness = false := by
   obtain ⟨-, on, -⟩ := flagMasks flags
   rw [witnessFlag, spend.flagsArg, on]
@@ -50,19 +50,21 @@ private theorem witnessOff (spend : VerifySpend p H S base R table tx cache ctx 
 neither a witness program nor a script hash under the flags. -/
 theorem verifyBare (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (needs : flags.witness = true → flags.p2sh = true)
     (entry : VerifyEntry p H S base fs R mine (k + runRequests 0 cost n first) u)
     (plain : flags.witness = true → Script.witnessProgram? R.lockCode = none)
     (bare : flags.p2sh = false ∨ Script.isPayToScriptHash R.lockCode = false)
     (runs : Runnable (Throws p H lib S base) .base flags ctx first R.sigCode [])
-    (bound : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
+    (bound : ∀ stack, Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0
+      R.sigCode [] =
       .ok stack → stack.length ≤ n) (few : n ≤ 1000)
-    (locks : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
+    (locks : ∀ stack, Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0
+      R.sigCode [] =
       .ok stack → Runnable (Throws p H lib S base) .base flags ctx cost R.lockCode stack)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
-        (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
-        (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
+        (spendValue (verifyScriptBy flags ctx R.sigCode R.lockCode R.items))
+        (spendStatus (verifyScriptBy flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   obtain ⟨on, -, clean, -⟩ := flagMasks flags
   rw [← spend.flagsArg] at on clean
@@ -142,27 +144,27 @@ theorem entryFewer {j : Nat} (entry : VerifyEntry p H S base fs R mine (k + n) u
 spend. -/
 theorem verifyLegacy (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (needs : flags.witness = true → flags.p2sh = true)
     (entry : VerifyEntry p H S base fs R mine (k + legacyRequests R.sigCode R.lockCode) u)
     (plain : flags.witness = true → Script.witnessProgram? R.lockCode = none)
     (inner : flags.witness = true → Script.isPayToScriptHash R.lockCode = true →
-      ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) R.sigCode
+      ∀ code rest, verifyLegacyStacks flags (ctx.spendChecker.signatureChecker none none) R.sigCode
         R.lockCode = .ok (code :: rest) → Script.witnessProgram? code = none)
-    (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
+    (numbers : verifyScriptBy flags ctx R.sigCode R.lockCode R.items =
       .error (.script .invalidNumber) → Throws p H lib S base)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
-        (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
-        (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
+        (spendValue (verifyScriptBy flags ctx R.sigCode R.lockCode R.items))
+        (spendStatus (verifyScriptBy flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   have runs : Runnable (Throws p H lib S base) .base flags ctx (403 * R.sigCode.length)
       R.sigCode [] :=
     runnable_all fun bad => numbers (verify_firstError bad)
   have bound (stack : List (List UInt8)) (ran : Script.eval flags .base
-      (ctx.signatureChecker Option.none Option.none) 0 R.sigCode [] = .ok stack) :
+      (ctx.spendChecker.signatureChecker Option.none Option.none) 0 R.sigCode [] = .ok stack) :
       stack.length ≤ 1000 := Script.Interpreter.eval_stackCount_le (by simp) ran
   have locks (stack : List (List UInt8)) (ran : Script.eval flags .base
-      (ctx.signatureChecker Option.none Option.none) 0 R.sigCode [] = .ok stack) :
+      (ctx.spendChecker.signatureChecker Option.none Option.none) 0 R.sigCode [] = .ok stack) :
       Runnable (Throws p H lib S base) .base flags ctx (403 * R.lockCode.length) R.lockCode stack :=
     runnable_all fun bad => numbers (verify_secondError ran bad)
   by_cases hash : flags.p2sh = true ∧ Script.isPayToScriptHash R.lockCode = true
@@ -173,11 +175,13 @@ theorem verifyLegacy (services : Services p H lib S base encode pair)
       rw [legacyRequests, spendRequests, runRequests, runRequests, length]
       omega)) lock size runs bound le_rfl (fun code rest legacy => ⟨fun push => ?_,
         fun active => inner active yes code rest legacy⟩) next
-    cases ran : Script.eval flags .base (ctx.signatureChecker Option.none Option.none) 0
+    cases ran : Script.eval flags .base (ctx.spendChecker.signatureChecker Option.none Option.none)
+      0
         R.sigCode [] with
     | error e => simp [verifyLegacyStacks, ran] at legacy
     | ok stack =>
-    cases second : Script.eval flags .base (ctx.signatureChecker Option.none Option.none) 0
+    cases second : Script.eval flags .base (ctx.spendChecker.signatureChecker Option.none
+      Option.none) 0
         R.lockCode stack with
     | error e => simp [verifyLegacyStacks, ran, second] at legacy
     | ok rows =>

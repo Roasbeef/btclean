@@ -45,8 +45,10 @@ theorem Frame.asks {a : StackArea} (frame : Frame H S V e a c cur script) {keys 
   counts := ⟨few, less⟩
   ops := count
   height := by
+    refine ⟨?_, frame.height.2⟩
+    have := frame.height
     rw [Call.items_length]
-    dsimp only
+    change 0 + (sigs.length + keys.length + 3) ≤ c.rows
     omega
 
 /-- The engine is the same. -/

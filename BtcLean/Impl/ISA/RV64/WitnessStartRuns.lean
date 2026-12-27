@@ -7,9 +7,11 @@ import BtcLean.Impl.ISA.RV64.WitnessStartTail
   # verifyWitnessProgram on RV64
 
   Checked claims:
-  * `Asked.runs`: for any version-zero program and any witness the function returns nil
+  * `Asked.runs_any`: for any version-zero program and any witness the function returns nil
     exactly if the program starts a script. Then the script is the last entry of the
-    list, and its stack is the main stack.
+    list, and its stack is the main stack. The case that a script starts with more than 1,000
+    items is a premise of this theorem.
+  * `Asked.runs`: with at most 1,001 items this case does not occur.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.WitnessStart
@@ -21,11 +23,11 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.WitnessKeyHash (payCost)
 
 variable {A : Ask} {lib : Library} {e depth fee turn copy off cost : Nat} {t : State}
-  {r : Nat → Word} {rest : List Item} {x : Item}
+  {r : Nat → Word} {rest : List Item} {x : Item} {post : State → Prop}
 
 /-- An error block gives the answer that there is no script. -/
 private theorem refuses {J : Word → Prop} (H : Asked A lib e depth fee turn copy)
-    (S : A.At J A.own 0 A.words off t) (at_ : off ∈ [310, 620, 862, 914, 968, 1622])
+    (S : A.At J A.own 0 A.words off t) (at_ : off ∈ [310, 620, 862, 914, 968, 1622, 1508])
     (no : ∀ script stack, ¬A.Opens script stack) :
     Served A.G.p lib (Answer A (A.price turn copy)) t := by
   have rich := H.rich
@@ -42,9 +44,11 @@ private theorem key_runs (H : Asked A lib e depth fee turn copy)
     (size : A.program.length = 20) : Served A.G.p lib (Answer A (A.price turn copy)) t := by
   by_cases two : A.items.length = 2
   · refine keyed H S args.1 (args.2.2.trans (by rw [two]; rfl)) size fun u J text C => ?_
-    refine C.finishes (front := []) H (.inl rfl) rfl rfl le_rfl
+    refine C.finishes (front := []) H (.inl rfl) rfl rfl (show A.items.length ≤ 1000 by omega)
+      le_rfl
       (fun v K arr capacity short W => .done (.inr ⟨K, _, arr, capacity, _, _, _,
-        (Ask.starts_key size).mpr ⟨two, rfl, rfl, short⟩, W⟩))
+        (show A.items.length ≤ 1000 by omega), (Ask.starts_key size).mpr ⟨two, rfl, rfl, short⟩,
+        W⟩))
       fun v ⟨x, mem, long⟩ leaves bad => .done (.inl ⟨bad, leaves, fun script stack starts => ?_⟩)
     exact absurd (((Ask.starts_key size).mp starts).2.2.2 x mem) (Nat.not_le.mpr long)
   have few := H.few
@@ -65,7 +69,11 @@ private theorem key_runs (H : Asked A lib e depth fee turn copy)
 private theorem hash_runs (H : Asked A lib e depth fee turn copy)
     (S : A.At (fun _ => False) A.own 0 A.words 52 t)
     (args : t.regs 10 = A.G.vm ∧ t.regs 11 = A.wit ∧ t.regs 12 = word A.items.length)
-    (size : A.program.length = 32) : Served A.G.p lib (Answer A (A.price turn copy)) t := by
+    (size : A.program.length = 32) (done : ∀ u, Answer A (A.price turn copy) u → post u)
+    (many : ∀ u x rest, A.items = x :: rest → 1000 < rest.length →
+      Sha256.sha256 x.bytes = A.program → x.bytes.length ≤ 10000 → Spend.Parses x.bytes →
+      Chosen A hashSite (fun _ => False) turn x.bytes x.ptr x.cap u → Served A.G.p lib post u) :
+    Served A.G.p lib post t := by
   have few := H.few
   have code := S.code H.code
   cases items : A.items with
@@ -79,17 +87,22 @@ private theorem hash_runs (H : Asked A lib e depth fee turn copy)
     rintro ⟨_, r1, m1⟩ ⟨pc, sp, g, mem⟩
     dsimp only at pc sp g mem
     subst m1
-    exact refuses H ⟨pc, sp.trans stack, g.trans thread, P⟩ (by decide) fun script stack =>
-      Ask.starts_empty size items
+    exact (refuses H ⟨pc, sp.trans stack, g.trans thread, P⟩ (by decide) fun script stack =>
+      Ask.starts_empty size items).mono done
   | cons x rest =>
   by_cases short : x.bytes.length ≤ 10000
   · refine hashed H S args size items short (fun u hash parses C => ?_)
-      fun u no leaves bad => .done (.inl ⟨bad, leaves.raise (fun _ => List.mem_append_left _) ?_,
-        fun script stack starts => ?_⟩)
-    · refine C.finishes (front := [x]) H (.inr rfl) items rfl (Nat.le_add_left _ _)
-        (fun v K arr capacity all W => .done (.inr ⟨K, _, arr, capacity, _, _, _,
-          (Ask.starts_hash size items).mpr ⟨hash, short, parses, rfl, rfl, all⟩, W⟩))
-        fun v ⟨y, mem, long⟩ leaves bad => .done (.inl ⟨bad, leaves, fun script stack starts => ?_⟩)
+      fun u no leaves bad => .done (done _ (.inl ⟨bad,
+        leaves.raise (fun _ => List.mem_append_left _) ?_, fun script stack starts => ?_⟩))
+    · by_cases big : 1000 < rest.length
+      · exact many u x rest items big hash short parses C
+      refine C.finishes (front := [x]) H (.inr rfl) items rfl (Nat.le_of_not_lt big)
+        (Nat.le_add_left _ _)
+        (fun v K arr capacity all W => .done (done _ (.inr ⟨K, _, arr, capacity, _, _, _,
+          Nat.le_of_not_lt big, (Ask.starts_hash size items).mpr
+          ⟨hash, short, parses, rfl, rfl, all⟩, W⟩)))
+        fun v ⟨y, mem, long⟩ leaves bad => .done (done _ (.inl ⟨bad, leaves,
+          fun script stack starts => ?_⟩))
       exact absurd (((Ask.starts_hash size items).mp starts).2.2.2.2.2 y mem) (Nat.not_le.mpr long)
     · unfold Ask.price
       omega
@@ -115,14 +128,18 @@ private theorem hash_runs (H : Asked A lib e depth fee turn copy)
   rintro ⟨_, r1, m1⟩ ⟨pc, sp, g, mem⟩
   dsimp only at pc sp g mem
   subst m1
-  exact refuses H ⟨pc, sp.trans stack, g.trans thread, P⟩ (by decide) fun script stack starts =>
-    short ((Ask.starts_hash size items).mp starts).2.1
+  exact (refuses H ⟨pc, sp.trans stack, g.trans thread, P⟩ (by decide) fun script stack starts =>
+    short ((Ask.starts_hash size items).mp starts).2.1).mono done
 
-/-- verifyWitnessProgram for a version-zero program. -/
-theorem Asked.runs (H : Asked A lib e depth fee turn copy)
+/-- verifyWitnessProgram for a version-zero program and for any number of items. -/
+theorem Asked.runs_any (H : Asked A lib e depth fee turn copy)
     (ret : r 1 = A.link) (stack : r 2 = A.f + word 384) (thread : r 27 = A.G.g)
-    (args : r 10 = A.G.vm ∧ r 11 = A.wit ∧ r 12 = word A.items.length ∧ r 13 = word A.room) :
-    Served A.G.p lib (Answer A (A.price turn copy)) ⟨verify, r, A.G.start⟩ := by
+    (args : r 10 = A.G.vm ∧ r 11 = A.wit ∧ r 12 = word A.items.length ∧ r 13 = word A.room)
+    (done : ∀ u, Answer A (A.price turn copy) u → post u)
+    (many : ∀ u x rest, A.items = x :: rest → 1000 < rest.length → A.program.length = 32 →
+      Sha256.sha256 x.bytes = A.program → x.bytes.length ≤ 10000 → Spend.Parses x.bytes →
+      Chosen A hashSite (fun _ => False) turn x.bytes x.ptr x.cap u → Served A.G.p lib post u) :
+    Served A.G.p lib post ⟨verify, r, A.G.start⟩ := by
   have code := H.code (fun _ => False) A.G.start fun _ _ => rfl
   rw [show A.G.later (fun _ => False) A.G.start = A.G by
     simp only [Handler.Ground.later, or_false]] at code
@@ -132,9 +149,10 @@ theorem Asked.runs (H : Asked A lib e depth fee turn copy)
     rw [Ask.words, H.total]
     exact S
   by_cases one : A.program.length = 20
-  · exact key_runs H S ⟨a10, a11, a12⟩ one
+  · exact (key_runs H S ⟨a10, a11, a12⟩ one).mono done
   by_cases two : A.program.length = 32
-  · exact hash_runs H S ⟨a10, a11, a12⟩ two
+  · exact hash_runs H S ⟨a10, a11, a12⟩ two done fun u x rest items big =>
+      many u x rest items big two
   have code := S.code H.code
   obtain ⟨_, r, m⟩ := t
   obtain ⟨pc, stack, thread, P⟩ := S
@@ -144,7 +162,16 @@ theorem Asked.runs (H : Asked A lib e depth fee turn copy)
   rintro ⟨_, r1, m1⟩ ⟨pc, sp, g, mem⟩
   dsimp only at pc sp g mem
   subst m1
-  exact refuses H ⟨pc, sp.trans stack, g.trans thread, P⟩ (by decide) fun script stack =>
-    Ask.starts_other one two
+  exact (refuses H ⟨pc, sp.trans stack, g.trans thread, P⟩ (by decide) fun script stack =>
+    Ask.starts_other one two).mono done
+
+/-- verifyWitnessProgram for a version-zero program and at most 1,001 items. -/
+theorem Asked.runs (H : Asked A lib e depth fee turn copy) (few : A.items.length ≤ 1001)
+    (ret : r 1 = A.link) (stack : r 2 = A.f + word 384) (thread : r 27 = A.G.g)
+    (args : r 10 = A.G.vm ∧ r 11 = A.wit ∧ r 12 = word A.items.length ∧ r 13 = word A.room) :
+    Served A.G.p lib (Answer A (A.price turn copy)) ⟨verify, r, A.G.start⟩ := by
+  refine H.runs_any ret stack thread args (fun _ => id) fun u x rest items big => ?_
+  rw [items, List.length_cons] at few
+  omega
 
 end BtcLean.Impl.ISA.RV64.WitnessStart

@@ -264,9 +264,9 @@ private theorem set_at {own : ∀ i < 2 ^ 46, Data indexAccess (arena + Tokenize
   have place (o : Nat) : BitVec.ofNat 64 a + BitVec.ofNat 64 o = BitVec.ofNat 64 (a + o) :=
     (BitVec.ofNat_add ..).symm
   simp only [Nat.add_assoc, Nat.reduceAdd] at h1 h2 h3
-  refine ⟨object, arenaHeap_owned (by omega), ⟨h.left.number (by decide) (by decide), ?_, ?_, ?_,
+  refine ⟨⟨object, arenaHeap_owned (by omega), ⟨h.left.number (by decide) (by decide), ?_, ?_, ?_,
     rfl, 0, rfl⟩, by simp [Shape.list], by simp [Shape.list], by simp [setParts, Shape.list],
-    by simp [Shape.list], by simp [Shape.list]⟩ <;> rw [place]
+    by simp [Shape.list]⟩, by simp [Shape.list]⟩ <;> rw [place]
   · exact h1.left.number (by decide) (by decide)
   · exact h2.left.number (by decide) (by omega)
   · exact h3.left.number (by decide) (by omega)

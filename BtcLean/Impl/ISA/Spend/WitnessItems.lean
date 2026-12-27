@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.WitnessRules
+import BtcLean.Script.Spend.CheckContext
 
 /-!
   # The rule for version 0 programs in terms of one script run
@@ -9,7 +10,7 @@ import BtcLean.Impl.ISA.Spend.WitnessRules
 
   Checked claims:
   * The three rules are the reference functions `executeWitnessScript` and
-    `verifyWitnessProgram` for version 0.
+    `verifyWitnessProgramBy` for version 0.
 -/
 
 namespace BtcLean.Impl.ISA.Spend
@@ -46,12 +47,12 @@ def scriptRule (hash : List UInt8) (items : List (List UInt8))
     if Sha256.sha256 code = hash then itemsRule items result else .error .witnessProgramMismatch
 
 /-- The result of the script on the witness items below it. -/
-def witnessResult (flags : Script.Flags) (ctx : SpendContext) :
+def witnessResult (flags : Script.Flags) (sc : SpendChecker) :
     List (List UInt8) → Except Script.ScriptError (List (List UInt8))
   | [] => .ok []
-  | code :: rest => Script.eval flags .witnessV0 (ctx.signatureChecker none none) 0 code rest
+  | code :: rest => Script.eval flags .witnessV0 (sc.signatureChecker none none) 0 code rest
 
-variable {flags : Script.Flags} {ctx : SpendContext} {program code : List UInt8}
+variable {flags : Script.Flags} {sc : SpendChecker} {program code : List UInt8}
   {witness items : List (List UInt8)} {wrapped : Bool}
 
 /-- This is the reference rule for version 0. -/
@@ -71,17 +72,17 @@ theorem itemsRule_eq {checker : Script.SignatureChecker} {weight : Int} :
 
 /-- The rule for a program of 20 bytes. -/
 theorem keyRule_eq (size : program.length = 20) :
-    verifyWitnessProgram flags ctx witness 0 program wrapped =
-      keyRule witness.reverse (Script.eval flags .witnessV0 (ctx.signatureChecker none none) 0
+    verifyWitnessProgramBy flags sc witness 0 program wrapped =
+      keyRule witness.reverse (Script.eval flags .witnessV0 (sc.signatureChecker none none) 0
         (payToWitnessKeyHashScript program) witness.reverse) := by
-  rw [verifyWitnessProgram, ite_eq_left rfl, ite_eq_right (by omega), ite_eq_left size, keyRule,
+  rw [verifyWitnessProgramBy, ite_eq_left rfl, ite_eq_right (by omega), ite_eq_left size, keyRule,
     List.length_reverse, itemsRule_eq]
 
 /-- The rule for a program of 32 bytes. -/
 theorem scriptRule_eq (size : program.length = 32) :
-    verifyWitnessProgram flags ctx witness 0 program wrapped =
-      scriptRule program witness.reverse (witnessResult flags ctx witness.reverse) := by
-  rw [verifyWitnessProgram, ite_eq_left rfl, ite_eq_left size]
+    verifyWitnessProgramBy flags sc witness 0 program wrapped =
+      scriptRule program witness.reverse (witnessResult flags sc witness.reverse) := by
+  rw [verifyWitnessProgramBy, ite_eq_left rfl, ite_eq_left size]
   rcases List.eq_nil_or_concat witness with rfl | ⟨init, code, rfl⟩
   · rfl
   · simp only [List.concat_eq_append, List.getLast?_append, List.getLast?_singleton,

@@ -30,6 +30,6 @@ structure Started (A : Ask) (J : Word → Prop) (cost : Nat) (script : List UInt
   /-- The list. -/
   listed : Listed A.G J A.table A.count script arr capacity text size t.mem
   /-- The main stack. -/
-  stack : Stacked A.G.p A.G.I t.mem (A.G.vm + 296) A.G.main 1000 rest
+  stack : Stacked A.G.p A.G.I t.mem (A.G.vm + 296) A.G.main A.G.rows rest
 
 end BtcLean.Impl.ISA.RV64.WitnessStart

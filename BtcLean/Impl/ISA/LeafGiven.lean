@@ -31,8 +31,6 @@ structure LeafGiven (p : Permissions) (I : Word → Prop) (m : Memory) (vm tap :
   /-- The fields of the engine from the index of the input to the slice of the
   spent outputs. -/
   fields : Span (Seen p I) (vm + 72) 56
-  /-- There is no signature cache. -/
-  cache : readLE m (vm + 88) 8 = 0
   /-- The memory holds the transaction of the spend. -/
   body : spend.tx.body = TxRead.body m (vm + 8)
   /-- The arguments of the signature hash, for every hash type. -/
@@ -85,10 +83,6 @@ theorem LeafGiven.steady (h : LeafGiven p I m vm tap spend annex leaf most)
     read_kept both (by simpa using h.slice.field 0 8 (by decide))
   exact {
     fields := more h.fields
-    cache := by
-      have field := read_kept both (h.fields.field 16 8 (by decide))
-      rw [BitVec.add_assoc, show (72 : Word) + word 16 = 88 by decide] at field
-      exact field.trans h.cache
     body := h.body.trans ((h.hash 0).tx.body both).symm
     hash := fun kind => by
       rw [same_args h.fields both]

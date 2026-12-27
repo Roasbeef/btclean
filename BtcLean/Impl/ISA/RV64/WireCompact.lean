@@ -45,13 +45,14 @@ private theorem saved_link (m : Memory) (sp link tab d b : Word) :
 
 /-- Every run from the entry appends the CompactSize encoding of the count. -/
 theorem compact_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteVarIntBufBase s)
-    (calls : ShaWrites p lib H e fee) (deep : e + 40 ≤ S.depth)
-    (code : ∀ t ∈ texts, Linked p S.I S.start t) (count : s.regs 13 = word n) (small : n < 2 ^ 64)
+    (serves : S.Serves p lib H e) (deep : e + 40 ≤ S.depth)
+    (code : ∀ t ∈ bodies, Linked p S.I S.start t) (count : s.regs 13 = word n) (small : n < 2 ^ 64)
     (buffer : s.regs 14 = S.b) (len : s.regs 15 = 8) (cap : s.regs 16 = 8)
-    (short : msg.length + 9 < 2 ^ 61) :
-    Served p lib (Wrote p H S 56 0 (msg ++ CompactSize.encode (UInt64.ofNat n)) s) s := by
-  have own := code (btcdRV64WriteVarIntBufBase, btcdRV64WriteVarIntBuf) (by simp [texts])
-  have sha := code (btcdRV64ShaWriteBase, btcdRV64ShaWrite) (by simp [texts])
+    (short : S.kind.Fits (msg ++ CompactSize.encode (UInt64.ofNat n)).length)
+    (cash : 2 * S.kind.fee ≤ H.room s.mem) :
+    Served p lib (Wrote p H S 56 (2 * S.kind.fee) (msg ++ CompactSize.encode (UInt64.ofNat n)) s)
+      s := by
+  have own := code (btcdRV64WriteVarIntBufBase, btcdRV64WriteVarIntBuf) (by simp [bodies, texts])
   have o := pen.opening (k := 40) (n := 56) asks own.1 (by omega) (by omega) rfl le_rfl
   have value : (s.regs 13).toNat = n := by
     rw [count, word, BitVec.toNat_ofNat]
@@ -74,9 +75,10 @@ theorem compact_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteV
     have desk := desk.fill (heap := u.mem) (by
       rw [um, t14, buffer]
       exact compactBytes_frame _ _)
-    have method := desk.pen.method
+    have method := desk.pen.method serves
     have call := compactCall (r := u.regs) (s.regs 13) (loaded desk) own.1
       (by rw [u10, t10, asks.table]; exact method.1) (by rw [u10, t10, asks.table]; exact method.2)
+      (S.push 40).site
     refine Served.block (from_pc upc call) fun v
       ⟨vpc, v1, v2, v27, _, v10, v11, v12, v13, vm⟩ => ?_
     have form : ShaReply.argument u.mem S.b (compactLength (word n)) =
@@ -89,18 +91,19 @@ theorem compact_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteV
       rw [← form, ShaReply.argument, List.length_ofFn]
       simp
     have src := desk.pen.source (l := (CompactSize.encode (UInt64.ofNat n)).length) (by omega)
-    refine desk.write (cap := 8) (input := CompactSize.encode (UInt64.ofNat n)) calls deep' le_rfl
-      sha vpc (by rw [v1, compactLink]; split <;> decide) (v2.trans (u2.trans t2))
+    refine desk.write (cap := 8) (input := CompactSize.encode (UInt64.ofNat n)) serves deep' le_rfl
+      vpc (by rw [v1, compactLink]; split <;> decide) (v2.trans (u2.trans t2))
       (v27.trans (u27.trans (t27.trans asks.thread)))
       (v10.trans (u11.trans (t11.trans asks.digest)))
       (v11.trans (u14.trans (t14.trans buffer))) (by rw [v12, count, length])
       (by rw [v13, u16, t16, cap]; rfl) (by omega) vm src.1 src.2 (by rw [← length]; exact form)
-      (by omega) fun w wpc w2 w27 w11 _ _ desk => ?_
+      (by rwa [← List.length_append])
+      (by change 0 + S.kind.fee ≤ _; omega) fun w wpc w2 w27 w11 _ desk => ?_
     have ret := compactReturn (r := w.regs) (s.regs 13) (s.regs 1) (loaded desk) own.1
       (by rw [w2]; exact desk.access) (by rw [w2]; exact desk.link) asks.even
     refine Served.block (from_pc (wpc.trans v1) ret) fun x ⟨xpc, x2, x27, x10, _, xm⟩ => .done ?_
-    refine Desk.finish pen (by rw [xm]; exact desk) (by omega) ⟨xpc, ?_, x27.trans w27⟩
-      (x10.trans w11)
+    refine (Desk.finish pen (by rw [xm]; exact desk) (by omega) ⟨xpc, ?_, x27.trans w27⟩
+      (x10.trans w11)).weaken (by change 0 + S.kind.fee ≤ _; omega)
     rw [x2, w2]
     exact (S.pop 40).symm
   have prep := compactStart (r := s.regs) (own.now pen.frame) own.1 (o.safe 88 (by decide))
@@ -111,9 +114,9 @@ theorem compact_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteV
     .start o.pen (by rw [tm]; exact stores _ _ _ _ _ _) (by rw [tm]; exact saved_link ..)
   rcases Nat.lt_or_ge n (2 ^ 32) with small | huge
   case inr =>
-    exact huge_run pen o calls deep code asks.even desk tpc t2 (t27.trans asks.thread)
+    exact huge_run pen o serves deep code asks.even desk tpc t2 (t27.trans asks.thread)
       (t10.trans asks.table) (t11.trans asks.digest) (t13.trans count) huge small
-      (t14.trans buffer) (t15.trans len) (t16.trans cap) short
+      (t14.trans buffer) (t15.trans len) (t16.trans cap) short cash
   have test := compactWideTest (r := t.regs) (loaded desk) own.1 (by rw [t13, value]; omega)
     (by rw [t13, value]; exact small) (t15.trans len)
   refine Served.block (from_pc tpc test) fun x
@@ -129,26 +132,28 @@ theorem compact_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteV
   have desk := desk.fill (heap := u.mem) (by
     rw [um, x14, t14, buffer]
     exact compactFE_frame _ _)
-  have method := desk.pen.method
+  have method := desk.pen.method serves
   have call := compactWideCall (r := u.regs) (loaded desk) own.1
     (by rw [u10, x10, t10, asks.table]; exact method.1)
     (by rw [u10, x10, t10, asks.table]; exact method.2)
+      (S.push 40).site
   refine Served.block (from_pc upc call) fun v
     ⟨vpc, v1, v2, v27, _, v10, v11, v12, v13, vm⟩ => ?_
   have length := compactWide_length (n := n) (by omega) small
   have src := desk.pen.source (l := (CompactSize.encode (UInt64.ofNat n)).length) (by omega)
-  refine desk.write (cap := 8) (input := CompactSize.encode (UInt64.ofNat n)) calls deep' le_rfl
-    sha vpc (by rw [v1]; decide) (v2.trans (u2.trans (x2.trans t2)))
+  refine desk.write (cap := 8) (input := CompactSize.encode (UInt64.ofNat n)) serves deep' le_rfl
+    vpc (by rw [v1]; decide) (v2.trans (u2.trans (x2.trans t2)))
     (v27.trans (u27.trans (x27.trans (t27.trans asks.thread))))
     (v10.trans (u11.trans (x11.trans (t11.trans asks.digest))))
     (v11.trans (u14.trans (x14.trans (t14.trans buffer)))) (by rw [v12, length]; rfl)
     (by rw [v13, u16, x16, t16, cap]; rfl) (by omega) vm src.1 src.2 (by rw [length]; exact form)
-    (by omega) fun w wpc w2 w27 w11 _ _ desk => ?_
+    (by rwa [← List.length_append])
+    (by change 0 + S.kind.fee ≤ _; omega) fun w wpc w2 w27 w11 _ desk => ?_
   have ret := compactWideReturn (r := w.regs) (s.regs 1) (loaded desk) own.1
     (by rw [w2]; exact desk.access) (by rw [w2]; exact desk.link) asks.even
   refine Served.block (from_pc (wpc.trans v1) ret) fun y ⟨ypc, y2, y27, y10, _, ym⟩ => .done ?_
-  refine Desk.finish pen (by rw [ym]; exact desk) (by omega) ⟨ypc, ?_, y27.trans w27⟩
-    (y10.trans w11)
+  refine (Desk.finish pen (by rw [ym]; exact desk) (by omega) ⟨ypc, ?_, y27.trans w27⟩
+    (y10.trans w11)).weaken (by change 0 + S.kind.fee ≤ _; omega)
   rw [y2, w2]
   exact (S.pop 40).symm
 

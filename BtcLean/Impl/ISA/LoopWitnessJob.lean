@@ -44,18 +44,17 @@ def Job.last (j : Job) (v : Script.SigVersion) (c : Script.SignatureChecker)
 /-- The loop is ready for the last script. The main stack has the given items. The set `J`
 has the new inputs, and none of them is in a word that the loop owns. The record of the
 script path is at the pointer of the engine. -/
-theorem Ready.last {v : Script.SigVersion} {c : Script.SignatureChecker} {weight : Int}
+theorem Primed.last {v : Script.SigVersion} {c : Script.SignatureChecker} {weight : Int}
     {extra : (Word → Prop) → Memory → Prop}
     {steady : ∀ (I J : Word → Prop) (m heap : Memory), extra I m →
       (∀ x, I x → J x ∧ heap x = m x) → extra J heap}
-    (h : Ready j w m) (E : Extra j w ex m)
+    (h : Primed j w m) (E : Extra j w ex m)
     (spent : GoSpent j.H w.a.sp (ex ++ turnWords j.pl) cost m heap)
     (frame : GoFrame j.p j.H w.a w.g (fun x => w.I x ∨ J x) heap heap)
     (clear : ∀ x, J x → ∀ r, r ∈ stillWords j.pl.vm ∨
       r ∈ cells j.pl w.conds w.room j.ctx.sigVersion → ¬Hits r x)
     (closed : w.st.conditions = [])
-    (stack : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 items)
-    (small : items.length ≤ 1000)
+    (stack : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items)
     (scripts : readLE heap (j.pl.vm + 128) 8 = table ∧
       readLE heap (j.pl.vm + 136) 8 = word (j.pl.count + 1))
     (entry : ScriptAt j.p (fun x => w.I x ∨ J x) heap table j.pl.count text cap script)
@@ -71,8 +70,9 @@ theorem Ready.last {v : Script.SigVersion} {c : Script.SignatureChecker} {weight
     (record : TapHolds j.p (fun x => w.I x ∨ J x) j.pl.tap
       (.initial (items.map Item.bytes) weight) heap v)
     (mode : ∀ op, Mode m j.pl op v) (more : extra (fun x => w.I x ∨ J x) heap)
-    (enough : script.length * j.fee + spare ≤ j.H.room heap) :
-    Ready (j.last v c extra steady table text cap script)
+    (enough : script.length * j.fee + (j.last v c extra steady table text cap script).hoard
+      weight w.room + spare ≤ j.H.room heap) :
+    Primed (j.last v c extra steady table text cap script)
       (w.start J (items.map Item.bytes) weight spare) heap := by
   obtain ⟨same, _, slice, fields⟩ := h.spread E spent
   have e := h.holds.engine
@@ -86,7 +86,7 @@ theorem Ready.last {v : Script.SigVersion} {c : Script.SignatureChecker} {weight
     part (off := 384) (n := 48) 8 8 fields (by decide) (by decide)
   have number : readLE heap (j.pl.vm + 384) 8 = readLE m (j.pl.vm + 384) 8 :=
     part (off := 384) (n := 48) 0 8 fields (by decide) (by decide)
-  have wide : Stacked j.p (fun x => w.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main 1003 items :=
+  have wide : Stacked j.p (fun x => w.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main j.pl.rows items :=
     ⟨stack.1, stack.2.1, stack.2.2.1, fun y mem => item_kept (stack.2.2.2 y mem)
       fun _ one => ⟨.inl one, rfl⟩⟩
   have late : ∀ op, Mode heap j.pl op v := fun op => by
@@ -102,20 +102,17 @@ theorem Ready.last {v : Script.SigVersion} {c : Script.SignatureChecker} {weight
       bv_omega
   have old := h.holds.record
   rw [closed] at old
-  have R : Ready (j.next { j.ctx with script := script, sigVersion := v, checker := c }
+  have R : Primed (j.next { j.ctx with script := script, sigVersion := v, checker := c }
       { j.pl with table := table, count := j.pl.count + 1, index := j.pl.count, text := text,
                   cap := cap }) (w.start J (items.map Item.bytes) weight spare) heap := by
-    refine h.renew spent.grown same frame clear ⟨rfl, rfl, rfl⟩ tap pair
+    refine h.renew spent.grown same frame clear ⟨rfl, rfl, rfl, rfl⟩ tap pair
       ⟨(part (off := 352) (n := 24) 0 8 slice (by decide) (by decide)).trans old.1,
         (part (off := 352) (n := 24) 8 8 slice (by decide) (by decide)).trans old.2.1,
         (part (off := 352) (n := 24) 16 8 slice (by decide) (by decide)).trans old.2.2⟩ ?_
     exact {
-      engine := e.next grow ⟨rfl, rfl, rfl⟩ rfl scripts ⟨index, Nat.lt_succ_self _⟩ entry
+      engine := e.next grow ⟨rfl, rfl, rfl, rfl⟩ rfl scripts ⟨index, Nat.lt_succ_self _⟩ entry
         ((part (off := 384) (n := 48) 40 8 fields (by decide) (by decide)).trans e.tap)
       stack := ⟨items, rfl, wide⟩
-      small := by
-        change (items.map Item.bytes).length ≤ 1000
-        rwa [List.length_map]
       altStack := zeros.1
       count := zeros.2.1
       separator := zeros.2.2
@@ -131,14 +128,13 @@ theorem Ready.last {v : Script.SigVersion} {c : Script.SignatureChecker} {weight
 
 /-- The loop is ready for the witness script. The main stack has the given items. The
 set `J` has the new inputs, and none of them is in a word that the loop owns. -/
-theorem Ready.program (h : Ready j w m) (E : Extra j w ex m)
+theorem Primed.program (h : Primed j w m) (E : Extra j w ex m)
     (spent : GoSpent j.H w.a.sp (ex ++ turnWords j.pl) cost m heap)
     (frame : GoFrame j.p j.H w.a w.g (fun x => w.I x ∨ J x) heap heap)
     (clear : ∀ x, J x → ∀ r, r ∈ stillWords j.pl.vm ∨
       r ∈ cells j.pl w.conds w.room j.ctx.sigVersion → ¬Hits r x)
     (closed : w.st.conditions = [])
-    (stack : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 items)
-    (small : items.length ≤ 1000)
+    (stack : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items)
     (scripts : readLE heap (j.pl.vm + 128) 8 = table ∧
       readLE heap (j.pl.vm + 136) 8 = word (j.pl.count + 1))
     (entry : ScriptAt j.p (fun x => w.I x ∨ J x) heap table j.pl.count text cap script)
@@ -150,11 +146,12 @@ theorem Ready.program (h : Ready j w m) (E : Extra j w ex m)
     (parsed : Spend.Parses script)
     (mode : j.pl.tap = 0 ∧ readLE m (j.pl.vm + 392) 8 ≠ 0 ∧ readLE m (j.pl.vm + 384) 8 = 0)
     (enough : script.length * j.fee + spare ≤ j.H.room heap) :
-    Ready (j.witness table text cap script) (w.start J (items.map Item.bytes) 0 spare) heap := by
+    Primed (j.witness table text cap script) (w.start J (items.map Item.bytes) 0 spare) heap := by
   have R := h.last (v := .witnessV0) (c := j.ctx.checker) (weight := 0) (extra := j.extra)
-    (steady := j.steady) (spare := spare) E spent frame clear closed stack small scripts entry index
+    (steady := j.steady) (spare := spare) E spent frame clear closed stack scripts entry index
     zeros token parsed nofun trivial (fun _ => mode)
-    (j.steady _ _ _ _ h.extra fun x mem => ⟨.inl mem, (h.spread E spent).1 x mem⟩) enough
+    (j.steady _ _ _ _ h.extra fun x mem => ⟨.inl mem, (h.spread E spent).1 x mem⟩)
+    (by rwa [Job.hoard_other (by change Script.SigVersion.witnessV0 ≠ _; decide)])
   exact R
 
 end BtcLean.Impl.ISA.Loop

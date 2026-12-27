@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.LoopGiven
 import BtcLean.Impl.ISA.LoopChange
+import BtcLean.Impl.ISA.LoopGiven
 import BtcLean.Impl.ISA.LoopKept
 
 /-!
@@ -26,7 +26,7 @@ open BtcLean.Script (Context ExecState SigVersion)
 
 variable {p : Permissions} {H : GoHeap} {a b : StackArea} {conds array : Word}
   {I K : Word → Prop} {ctx : Context} {pl : Place} {room size : Nat} {st : ExecState}
-  {m heap : Memory} {rest : List (List UInt8)} {c : Bool} {j : Job} {v : Visit}
+  {m heap : Memory} {rest : List (List UInt8)} {c : Bool} {j : Job} {v : Visit} {cost : Nat}
 
 /-- The array of the open conditionals is the cell with number 7. -/
 theorem cells_set (pl : Place) (conds array : Word) (room size : Nat) (version : SigVersion) :
@@ -79,7 +79,7 @@ theorem Holds.opened (h : Holds p H a I ctx pl conds room st m)
     (apart : (cells pl array size ctx.sigVersion).Pairwise Apart)
     (clear : ∀ r ∈ stillWords pl.vm, ∀ q ∈ cells pl array size ctx.sigVersion, Apart r q)
     (stack : ∃ items, rest = items.map Item.bytes ∧
-      Stacked p K heap (pl.vm + 296) pl.main 1003 items)
+      Stacked p K heap (pl.vm + 296) pl.main pl.rows items)
     (record : readLE heap (pl.vm + 352) 8 = array ∧
       readLE heap (pl.vm + 360) 8 = word (st.conditions.length + 1) ∧
         readLE heap (pl.vm + 368) 8 = word size)
@@ -119,9 +119,11 @@ theorem Holds.opened (h : Holds p H a I ctx pl conds room st m)
 the main stack and of the open conditionals. -/
 theorem Given.opened (h : Given j v m)
     (spent : GoSpent j.H v.a.sp (slots v.a.sp :: [(j.pl.vm + 296, 8), (j.pl.vm + 352, 24),
-      (j.pl.main, 24 * 1003), (v.conds, 8 * v.room)]) j.fee m heap)
+      (j.pl.main, 24 * j.pl.rows), (v.conds, 8 * v.room)]) cost m heap)
+    (cheap : cost + j.hoard v.st.validationWeight size ≤
+      j.fee + j.hoard v.st.validationWeight v.room)
     (stack : ∃ items, rest = items.map Item.bytes ∧
-      Stacked j.p v.I heap (j.pl.vm + 296) j.pl.main 1003 items)
+      Stacked j.p v.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items)
     (place : (array = v.conds ∧ size = v.room) ∨
       (∀ i < 8 * size, ¬j.H.live m (array + word i)) ∧
         GoOwned j.p j.H v.a v.I array (8 * size) heap)
@@ -131,7 +133,7 @@ theorem Given.opened (h : Given j v m)
     (line : array.toNat % 8 = 0) (few : v.st.conditions.length + 1 ≤ size)
     (small : size < 2 ^ 60) (words : Conds heap array (c :: v.st.conditions)) :
     After j v m (.ok { v.st with stack := rest, conditions := c :: v.st.conditions }) 0 heap := by
-  have listed : ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.vm + 352, 24), (j.pl.main, 24 * 1003),
+  have listed : ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.vm + 352, 24), (j.pl.main, 24 * j.pl.rows),
       (v.conds, 8 * v.room)],
       ∃ k ∈ [1, 3, 5, 7], (cells j.pl v.conds v.room j.ctx.sigVersion)[k]? = some r := by
     intro r mem
@@ -142,7 +144,7 @@ theorem Given.opened (h : Given j v m)
     · exact ⟨5, by simp, rfl⟩
     · exact ⟨7, by simp, rfl⟩
   have wide : GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion)
-      j.fee m heap := spent.wider (fun r mem => by
+      cost m heap := spent.wider (fun r mem => by
     rcases List.mem_cons.mp mem with rfl | mem
     · exact .head _
     · obtain ⟨k, _, eq⟩ := listed r mem
@@ -151,7 +153,8 @@ theorem Given.opened (h : Given j v m)
   have old : ∀ r ∈ cells j.pl v.conds v.room j.ctx.sigVersion,
       GoOwned j.p j.H v.a v.I r.1 r.2 heap := fun r mem => (h.holds.owned r mem).after spent.grown
   have none : (fun x => v.I x ∨ False) = v.I := funext fun _ => or_false _
-  refine ⟨wide, rfl, fun _ => False, array, size, fun _ h => h.elim, place.imp id And.left, ?_⟩
+  refine ⟨_, wide, rfl, fun _ => False, array, size, cheap, fun _ h => h.elim,
+    place.imp id And.left, ?_⟩
   rw [none]
   refine h.holds.opened ⟨fun x mem => ⟨mem, (h.holds.inputs (J := v.I) h.frame top wide x mem).2⟩,
     fun r mem => ⟨(h.holds.still r mem).after spent.grown, h.holds.quiet h.frame top wide r mem⟩⟩

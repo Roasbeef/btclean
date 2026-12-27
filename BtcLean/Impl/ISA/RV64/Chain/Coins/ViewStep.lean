@@ -1,0 +1,62 @@
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Through
+
+/-!
+# A step of a view with the ranges before and after
+
+A function of a coin view may take new memory for the view and return other memory. Its step has
+the ranges `F` before and the ranges `F'` after.
+
+Checked claims:
+
+* `ViewStep.trans`: two steps in a row are a step.
+* `ViewStep.beside`: a step that leaves the view alone is a step of the view.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Chain
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Symbolic
+open CoreSpend (Data)
+open Wide
+
+/-- A step of a view with the room `R`. The view had the ranges `F` and has the ranges `F'` now.
+The step has also changed the ranges `S`. -/
+structure ViewStep (p : Permissions) (H : Heap (Data p)) (R : Memory → Nat → Prop)
+    (F S : List (Word × Nat)) (c : Nat) (m : Memory) (F' : List (Word × Nat))
+    (heap : Memory) : Prop where
+  /-- What has changed. -/
+  through : Through H R F S c m heap
+  /-- New ranges of the view were not in use. -/
+  spread : Spread H m F F'
+  /-- Bytes that the program cannot write have their old values. -/
+  frozen : Frozen p m heap
+
+variable {p : Permissions} {H : Heap (Data p)} {R : Memory → Nat → Prop}
+  {F F' F'' S T : List (Word × Nat)} {c d n : Nat} {a : Word} {m mid heap : Memory}
+
+/-- Nothing has happened. -/
+theorem ViewStep.refl : ViewStep p H R F S 0 m F m :=
+  ⟨⟨.refl, fun _ own _ => own, fun _ _ _ _ live _ => live, fun _ all => all⟩, .refl, .refl⟩
+
+/-- Two steps in a row. -/
+theorem ViewStep.trans (h : ViewStep p H R F S c m F' mid) (k : ViewStep p H R F' T d mid F'' heap)
+    (inside : ∀ q ∈ T, (∃ r ∈ F ++ S, Part q r) ∨ Unused H m q) :
+    ViewStep p H R F S (c + d) m F'' heap :=
+  ⟨h.through.join k.through h.spread inside, h.spread.trans h.through k.spread,
+    h.frozen.trans k.frozen⟩
+
+/-- A step that leaves the view alone. -/
+theorem ViewStep.beside (step : Since H [] S c m heap) (same : Frozen p m heap)
+    (room : ∀ k, R m (k + c) → R heap k) : ViewStep p H R F S c m F heap :=
+  ⟨step.beside room, .refl, same⟩
+
+/-- A range in use that is apart from the view and from the other changes keeps its bytes. -/
+theorem ViewStep.copy (h : ViewStep p H R F S c m F' heap) (own : H.Owned m a n)
+    (off : ∀ q ∈ F ++ S, Apart q (a, n)) : Copy m heap a a n := h.through.copy own off
+
+/-- It stays in use and is apart from the new ranges. -/
+theorem ViewStep.stays (h : ViewStep p H R F S c m F' heap) (own : H.Owned m a n)
+    (off : ∀ f ∈ F, Apart f (a, n)) : H.Owned heap a n ∧ ∀ f ∈ F', Apart f (a, n) :=
+  ⟨h.through.owned own off, h.spread.apart own off⟩
+
+end BtcLean.Impl.ISA.RV64.Chain

@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Spend (Tapscript pathRule)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
-open BtcLean.Script (SpendContext SpendError tapscriptLeafVersion)
+open BtcLean.Script (CheckContext SpendError tapscriptLeafVersion)
 open BtcLean.Script.Taproot
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Serialize
@@ -41,7 +41,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {vec src value status : Word} {C : ProgramCall} {P : SchnorrPlaces}
   {mine : List (Word × Nat)} {k n : Nat} {rows : List StackRow} {script control : StackRow}
   {u : State} {post : State → Prop} {annex : Option (List UInt8)}
-  {ctx : SpendContext} {input : TxIn} {out : TxOut} {run : Except SpendError Unit}
+  {ctx : CheckContext} {input : TxIn} {out : TxOut} {run : Except SpendError Unit}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- The variables at the exit fit in the frame. -/
@@ -78,7 +78,7 @@ It returns the result unless it has to run the tapscript. -/
 theorem scriptPath (sha : lib.Covers (CoreSha.library p))
     (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
     (rep : Faithful encode pair) (world : ProgramSetting p H lib S base start C)
-    (spend : Spending p H S base P ctx input out) (tools : Committing p H S base)
+    (spend : Spending p H lib S base P ctx input out) (tools : Committing p H S base)
     (size : C.hash.length = 32) (items : RowsInput H p.readable S base src rows)
     (scriptAt : rows[n]? = some script) (controlAt : rows[n + 1]? = some control)
     (plain : C.flags &&& 262144#64 = 0)

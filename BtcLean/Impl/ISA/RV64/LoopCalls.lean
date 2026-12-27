@@ -36,8 +36,8 @@ variable {j : Job} {lib : Library}
 theorem dispatch_verify (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     (run : Runs j lib btcdRV64AbstractVerifyBase (verifyArgs 20) 105) :
     Runs (j.under 104) lib btcdRV64DispatchOpcodeBase dispatchArgs 105 := by
-  refine dispatch_call (off := 858) (back := 868) (err := (· 10)) known (by decide +kernel)
-    (by decide) (fun data r m image ex _ ⟨q, ⟨vm, rec, _⟩, regs⟩ => ?_)
+  refine dispatch_call (off := 858) (back := 868) (err := (· 10)) known
+    ⟨by decide +kernel, by decide, fun data r m image ex _ ⟨q, ⟨vm, rec, _⟩, regs⟩ => ?_⟩
     (fun r m image ex read => leave_run (by decide +kernel) image ex read) run
   have vm' : r 10 = j.pl.vm := (regs 10 (by decide)).trans (Eq.trans (by
     rw [settled, show (landing 105).2.lookup 10 = none by decide +kernel]; rfl) vm)
@@ -55,8 +55,8 @@ theorem dispatch_verify (known : ∀ I m, j.extra I m → Dispatches j.p I m)
 theorem dispatch_nip (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     (run : Leaves j lib btcdRV64NipNBase (stackArgs 1) 119 (· 13)) :
     Runs (j.under 104) lib btcdRV64DispatchOpcodeBase dispatchArgs 119 := by
-  refine dispatch_call (off := 1312) (back := 1326) (err := (· 13)) known (by decide +kernel)
-    (by decide) (fun data r m image ex engine ⟨q, ⟨vm, _⟩, regs⟩ => ?_)
+  refine dispatch_call (off := 1312) (back := 1326) (err := (· 13)) known
+    ⟨by decide +kernel, by decide, fun data r m image ex engine ⟨q, ⟨vm, _⟩, regs⟩ => ?_⟩
     (fun r m image ex read => ?_) run
   · have vm' : r 10 = j.pl.vm := (regs 10 (by decide)).trans (Eq.trans (by
       rw [settled, show (landing 119).2.lookup 10 = none by decide +kernel]; rfl) vm)
@@ -72,13 +72,9 @@ theorem dispatch_nip (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     rv_block mapped
     exact ⟨read, trivial⟩
 
-/-- The dispatcher meets the rule of OP_TUCK if Tuck does. -/
-theorem dispatch_tuck (known : ∀ I m, j.extra I m → Dispatches j.p I m)
-    (run : Runs j lib btcdRV64TuckBase tuckArgs 125) :
-    Runs (j.under 104) lib btcdRV64DispatchOpcodeBase dispatchArgs 125 := by
-  refine dispatch_call (off := 1504) (back := 1516) (err := (· 10)) known (by decide +kernel)
-    (by decide) (fun data r m image ex engine ⟨q, ⟨vm, _⟩, regs⟩ => ?_)
-    (fun r m image ex read => leave_run (by decide +kernel) image ex read) run
+/-- The block of OP_TUCK calls Tuck. -/
+theorem tuck_site : CallBlock j 125 1504 1516 btcdRV64TuckBase tuckArgs := by
+  refine ⟨by decide +kernel, by decide, fun data r m image ex engine ⟨q, ⟨vm, _⟩, regs⟩ => ?_⟩
   have vm' : r 10 = j.pl.vm := (regs 10 (by decide)).trans (Eq.trans (by
     rw [settled, show (landing 125).2.lookup 10 = none by decide +kernel]; rfl) vm)
   refine region_enter (isa_region btcdRV64DispatchOpcode 1504 12).property image ex (by decide)
@@ -88,5 +84,15 @@ theorem dispatch_tuck (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   refine ⟨by simpa using byte_access (engine.2 0 (by decide)), ?_⟩
   subst eq
   exact ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The dispatcher returns after the call of Tuck. -/
+theorem tuck_resumes : Resumes 1516 := by decide +kernel
+
+/-- The dispatcher meets the rule of OP_TUCK if Tuck does. -/
+theorem dispatch_tuck (known : ∀ I m, j.extra I m → Dispatches j.p I m)
+    (run : Runs j lib btcdRV64TuckBase tuckArgs 125) :
+    Runs (j.under 104) lib btcdRV64DispatchOpcodeBase dispatchArgs 125 :=
+  dispatch_call (err := (· 10)) known tuck_site
+    (fun _ _ image ex read => leave_run tuck_resumes.2 image ex read) run
 
 end BtcLean.Impl.ISA.RV64.Loop

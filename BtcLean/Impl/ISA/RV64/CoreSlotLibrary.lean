@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreHeapLibrary
+import BtcLean.Impl.ISA.RV64.Unwritten
 import BtcLean.Impl.ISA.SlotHeapReplies
 
 /-!
@@ -49,16 +50,19 @@ private theorem moved_copied :
     change moved _ _ _ _ _ = _
     rw [moved, at_, value, ite_eq_left lt]
 
-/-- Every admitted call of a storage function has a reply. -/
-theorem slotLibrary_replies (own : ∀ i < 2 ^ w, Data p (arena + word i))
+/-- Every admitted call of a storage function has a reply that changes only
+writable bytes. -/
+theorem slotLibrary_confined (own : ∀ i < w, Data p (arena + word i))
     (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
+    (fit : arena.toNat + w ≤ 2 ^ 47)
     (h : (heapLibrary (slotHeap (Data p) blank arena own)).ready s) :
-    ∃ t, (heapLibrary (slotHeap (Data p) blank arena own)).reply s t := by
+    ∃ t, (heapLibrary (slotHeap (Data p) blank arena own)).reply s t ∧
+      p.Unwritten s.mem t.mem := by
   obtain ⟨k, pc, -, needs⟩ := h
-  suffices ∃ a m, k.effect (slotHeap (Data p) blank arena own) s (respond s a m) by
-    obtain ⟨a, m, effect⟩ := this
-    refine ⟨respond s a m, respond_back a m, fun j at_ => ?_⟩
+  suffices ∃ a m, k.effect (slotHeap (Data p) blank arena own) s (respond s a m) ∧
+      p.Unwritten s.mem m by
+    obtain ⟨a, m, effect, still⟩ := this
+    refine ⟨respond s a m, ⟨respond_back a m, fun j at_ => ?_⟩, still⟩
     obtain rfl := HeapService.base_inj (pc.symm.trans at_)
     exact effect
   have unique {b : Word} {n n' : Nat} (one : (slotHeap (Data p) blank arena own).block s.mem b n)
@@ -67,22 +71,36 @@ theorem slotLibrary_replies (own : ∀ i < 2 ^ w, Data p (arena + word i))
     obtain ⟨j, lt', eq', -, size'⟩ := two
     obtain rfl := SlotHeap.slot_inj fit lt lt' (eq.symm.trans eq')
     exact size.symm.trans size'
+  have inside {heap : Memory} (still : ∀ x, ¬Data p x → heap x = s.mem x) :
+      p.Unwritten s.mem heap := fun x no => still x fun own => no own.2
+  have copied (needs : Copying p s) : p.Unwritten s.mem
+      (moved s.mem (s.regs 10) (s.regs 11) (s.regs 12).toNat) := fun x no =>
+    ite_eq_right fun lt => no (needs.2.1.hit lt)
   cases k with
   | malloc | new =>
     obtain ⟨pos, small, k, room⟩ := needs
-    obtain ⟨heap, a, grant⟩ := SlotHeap.grants even low fit pos small room
-    exact ⟨a, heap, grant⟩
+    obtain ⟨heap, a, grant, still⟩ := SlotHeap.grants even low fit pos small room
+    exact ⟨a, heap, grant, inside still⟩
   | realloc =>
     obtain ⟨pos, small, ⟨k, room⟩, n, block⟩ := needs
-    obtain ⟨heap, a, grant⟩ := SlotHeap.regrants even low fit pos small block room
-    exact ⟨a, heap, fun n' other => unique block other ▸ grant⟩
+    obtain ⟨heap, a, grant, still⟩ := SlotHeap.regrants even low fit pos small block room
+    exact ⟨a, heap, fun n' other => unique block other ▸ grant, inside still⟩
   | free =>
     obtain ⟨n, block⟩ := needs
-    obtain ⟨heap, release⟩ := SlotHeap.releases block
-    exact ⟨0, heap, fun n' other => unique block other ▸ release⟩
+    obtain ⟨heap, release, still⟩ := SlotHeap.releases block
+    exact ⟨0, heap, fun n' other => unique block other ▸ release, inside still⟩
   | delete =>
-    obtain ⟨heap, release⟩ := SlotHeap.releases needs
-    exact ⟨0, heap, release⟩
-  | move | copy => exact ⟨_, _, moved_copied⟩
+    obtain ⟨heap, release, still⟩ := SlotHeap.releases needs
+    exact ⟨0, heap, release, inside still⟩
+  | move => exact ⟨_, _, moved_copied, copied needs⟩
+  | copy => exact ⟨_, _, moved_copied, copied needs.1⟩
+
+/-- Every admitted call of a storage function has a reply. -/
+theorem slotLibrary_replies (own : ∀ i < w, Data p (arena + word i))
+    (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
+    (fit : arena.toNat + w ≤ 2 ^ 47)
+    (h : (heapLibrary (slotHeap (Data p) blank arena own)).ready s) :
+    ∃ t, (heapLibrary (slotHeap (Data p) blank arena own)).reply s t :=
+  (slotLibrary_confined own even low fit h).imp fun _ => And.left
 
 end BtcLean.Impl.ISA.RV64.CoreSpend

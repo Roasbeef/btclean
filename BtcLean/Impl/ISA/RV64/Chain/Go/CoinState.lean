@@ -29,8 +29,7 @@ structure CoinState where
   spent : Word × Word → BtcLean.Block → Prop
   /-- The UtxoViewpoint at the address shows the coins behind these blocks. -/
   view : Option (Word × List BtcLean.Block)
-  /-- The view has an entry for each coin from outside the block that this block
-  spends. -/
+  /-- The view has looked up each coin from outside the block that this block spends. -/
   inputs : Option BtcLean.Block
   /-- The cache has the coins behind this block already, but the block is not part of
   the best chain yet. -/

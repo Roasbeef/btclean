@@ -62,7 +62,8 @@ def Asking (p : Permissions) (H : GoHeap) (I : Word → Prop) (sp : Word) (depth
     Walked p H I sp depth c flags start first t cost
       (holdWords c t i j key sig (Legacy.kindOf method)) u.mem
 
-variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {sp : Word} {a : StackArea}
+variable {p : Permissions} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp : Word} {a : StackArea}
   {depth index i j cost more k n : Nat} {c : Call} {cur : Cursor} {flags : Script.Flags}
   {ctx : SpendContext} {script : List UInt8} {start first m : Memory} {t : Taken} {x : Item}
   {s : State} {l : Segwit.Fields}
@@ -86,7 +87,7 @@ theorem Walked.fail (h : Walked p H I sp depth c flags start first t cost l s.me
 
 /-- A part of the engine that the opcode does not write is an input of its
 callees. -/
-theorem Env.source (env : Env p I c cur index flags script start)
+theorem Env.source (env : Env p I c cur index flags script start C)
     (f : GoFrame p H a c.thread I start m)
     (part : k + n ≤ 296 ∨ 304 ≤ k ∧ k + n ≤ 376 ∨ 384 ≤ k ∧ k + n ≤ 440) :
     Source p H a m (c.vm + BitVec.ofNat 64 k) n := by
@@ -117,7 +118,7 @@ theorem item_dropped (f : GoFrame p H a c.thread I start m) (at_ : x.At p I star
   exact bytes i (by omega)
 
 /-- The transaction still has its first bytes. -/
-theorem Env.tx_now (env : Env p I c cur index flags script start)
+theorem Env.tx_now (env : Env p I c cur index flags script start C)
     (f : GoFrame p H a c.thread I start m) :
     Spans (Reads p H a m) m (c.vm + 8) ∧ Sized m (c.vm + 8) ∧
       body m (c.vm + 8) = body start (c.vm + 8) ∧

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Spend.CheckSigBy
 import BtcLean.Impl.ISA.X86.CheckSigAsk
 import BtcLean.Impl.ISA.X86.CheckSigCopy
 import BtcLean.Impl.ISA.X86.CheckSigEnter
@@ -27,7 +28,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readByte readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 open BtcLean.Script.Interpreter (checkSignatureEncoding)
 open StackBlock (spots)
 
@@ -75,14 +76,14 @@ theorem entered_saved (m : Memory) (sp fs : Word) (r : Nat → Word) :
 
 /-- EvalChecksig returns the reference answer for every script code. The
 blocks of its callers stay live. -/
-theorem evalChecksigLive {ctx : SpendContext} (cover : lib.Covers (heapLibrary H))
+theorem evalChecksigLive {ctx : CheckContext} (cover : lib.Covers (heapLibrary H))
     (r : Request p H u (k + need + 20) sp vecSig ptrSig vecKey ptrKey start checker table target
       err out flags version sig key code)
     (check : CheckerCall p H lib post u.mem k need u.fsBase sp vecSig vecKey checker target version
       (Script.ecdsaScriptCode version code sig)
       (ctx.checkEcdsa sig key (Script.ecdsaScriptCode version code sig) version))
     (next : ∀ v, Answered H sp u.fsBase err out (readLE u.mem (sp + 184#64) 8) u.regs k u.mem
-      (Spend.checkSigAnswer flags ctx version code sig key) v →
+      (Spend.checkSigAnswerBy flags ctx version code sig key) v →
       (∀ b n, 0 < n → H.block u.mem b n → H.block v.mem b n) →
       (∀ x, H.taken u.mem x → H.taken v.mem x) → Served p lib post v) :
     Served p lib post u := by
@@ -217,7 +218,7 @@ theorem evalChecksigLive {ctx : SpendContext} (cover : lib.Covers (heapLibrary H
     · have status : readLE v.mem err 4 = readLE u.mem err 4 :=
         (work.read (fun i lt => (Heap.same_store r.outOwn).1 ▸ r.errOwn i lt) r.errAway.reads).trans
           (storeLE_changes.read (.single r.outErr.reads))
-      rw [status, Spend.checkSigAnswer, good]
+      rw [status, Spend.checkSigAnswerBy, good]
       exact ⟨rfl, fun ok eq => ⟨by simpa [Except.map] using eq, rfl⟩,
         fun _ eq => by simp [Except.map] at eq⟩
   · have ses4 := ses.poke (x := 23) r.errOwn r.errWrite
@@ -241,18 +242,18 @@ theorem evalChecksigLive {ctx : SpendContext} (cover : lib.Covers (heapLibrary H
         rw [work.read (fun i lt => (Heap.same_store r.errOwn).1 ▸ r.errOwn i lt) r.errAway.reads,
           StackReads.four]
         rfl
-      rw [status, Spend.checkSigAnswer, bad]
+      rw [status, Spend.checkSigAnswerBy, bad]
       exact ⟨rfl, fun ok eq => by simp [Except.map] at eq, fun _ _ => rfl⟩
 
 /-- EvalChecksig returns the reference answer for every script code. -/
-theorem evalChecksig {ctx : SpendContext} (cover : lib.Covers (heapLibrary H))
+theorem evalChecksig {ctx : CheckContext} (cover : lib.Covers (heapLibrary H))
     (r : Request p H u (k + need + 20) sp vecSig ptrSig vecKey ptrKey start checker table target
       err out flags version sig key code)
     (check : CheckerCall p H lib post u.mem k need u.fsBase sp vecSig vecKey checker target version
       (Script.ecdsaScriptCode version code sig)
       (ctx.checkEcdsa sig key (Script.ecdsaScriptCode version code sig) version))
     (next : ∀ v, Answered H sp u.fsBase err out (readLE u.mem (sp + 184#64) 8) u.regs k u.mem
-      (Spend.checkSigAnswer flags ctx version code sig key) v → Served p lib post v) :
+      (Spend.checkSigAnswerBy flags ctx version code sig key) v → Served p lib post v) :
     Served p lib post u :=
   evalChecksigLive cover r check fun v answered _ _ => next v answered
 
