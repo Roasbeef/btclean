@@ -15,6 +15,7 @@ open BtcLean.Consensus
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.Go (Able BlockCoins ChainAt CoinMapView Fresh Given Separate
   same_trans)
+open BtcLean.Impl.ISA.RV64.Chain (SequenceLockAt)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
@@ -40,11 +41,11 @@ set_option maxRecDepth 65536 in
 /-- The chain is at RAX, the block at RBX, the transaction at RCX, and the view at RDI. RSI is
 false, because the transaction is in a block. -/
 theorem leads_calcLock (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : SequenceInputs G S)
-    (states : DeploymentStates G S D (r 0) active) (code : SequenceCode G.p m)
-    (ready : Ready G S r m [(r 4 + 8#64, 40)] ([(r 7, 8)] ++ (hs ++ ds)) (depth + 224)
+    (states : DeploymentStates G S D (r 0) active) (code : SequenceCode G m)
+    (ready : Ready G S r m [(r 4 + 8#64, 40)] ([(r 7, 8)] ++ (hs ++ ds)) (depth + 232)
       (lockCost G D tx))
     (deep : D.deep ≤ depth) (deep' : G.deep + 72 ≤ depth)
-    (able : ∀ s ∈ hs ++ ds, Able G.base S s) (apart : ∀ s ∈ hs ++ ds, Away s [(r 7, 8)])
+    (able : ∀ s ∈ hs ++ ds, Able G.base S s) (apart : ∀ s ∈ hs ++ ds, Away s [(r 4, 8), (r 7, 8)])
     (far : ∀ s ∈ ds, Away s hs)
     (args : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 40))
     (view : Shown (reads G.p) 8 (r 7, 8)) (map : readLE m (r 7) 8 = p)
@@ -63,7 +64,7 @@ theorem leads_calcLock (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
   have thread_ := ready.thread
   have rt := lib.rt
   have own' := node.1.own
-  have shown' := node.1.shown
+  have shown' : Shown (reads G.p) 8 (r 3, 120) := node.1.shown
   have type : Within S.I (0xa30460#64, 48) := gl.lock.own
   have size : readLE S.start 0xa30460#64 8 = 16#64 := gl.lock.read 0 8 16 (by decide)
   clear ready able apart
@@ -77,42 +78,37 @@ theorem leads_calcLock (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
   xgo_run
   have was := pool
   have able := now.able
-  xgo_keep pool rt.newObject _ _ _ _ _ 16 8 with v heap ⟨fresh, obj, zeros⟩
+  xgo_keep pool rt.newObject S _ _ _ _ 16 8 with v heap ⟨fresh, obj, zeros⟩
   replace pool := pool.cons_stores was able (by region) fresh
   clear was able
   xgo_run
   obtain ⟨coinPool, statePool⟩ := pool.split
   refine leads_askDeployment (ds := ds) (ks := hs) (hl := l) states now statePool coinPool far
     (states.same holds fun s mem => bytes s (List.mem_append_right _ mem)) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?rest
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?rest
   case rest =>
     xgo_next q last ⟨coinPool, same, ⟨ds', holds', statePool, far', more'⟩, error, on⟩
-    have clear : Away (v 0, 16) [(r 4 + 18446744073709551384#64, 232), (r 4 + 8#64, 40),
-      (r 7, 8)] := by region
+    have off : Away (v 0, 16) [(r 4 + 18446744073709551384#64, 232), (r 4 + 8#64, 40),
+      (r 4, 8), (r 7, 8)] := by region
     obtain ⟨clear', clear'', -⟩ := id away
     simp only [List.cons_append, List.nil_append] at clear' clear''
     have old := now.news (.head _)
-    have saved : LockSaved r (v 0) p last := by
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
+    have held : LockSaved r (v 0) p last := by
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
     have lock : SequenceLockAt last (v 0) (-1, -1) := by
       refine ⟨?_, ?_⟩ <;> simp only [readMemory]
       all_goals decide
-    have three : ((q 0 &&& 255#64) + 18446744073709551613#64).toNat < 1 ↔ active 2#64 l := by
-      rw [← on, ← BitVec.toNat_inj, BitVec.toNat_add, BitVec.toNat_and]
-      have : (q 0).toNat &&& (255#64).toNat ≤ 255 := Nat.and_le_right
-      simp only [BitVec.toNat_ofNat] at this ⊢
-      omega
-    xgo_run 0x86
+    xgo_run 164
     refine leads_lockBody (k := tx.body.inputs.val.length * (3 * G.fee + 176)) (hs := hs)
-      (ks := ds') (on := active 2#64 l) lib sort gl deep' le_rfl frame args obj clear away view link
-      thread_ node more one two many pos known low
+      (ks := ds') (on := active 2#64 l) lib sort gl deep' le_rfl ready' (by omega) args obj off view
+      node more one two many pos known low
       ⟨⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, connect⟩, header⟩,
         now.cheaper (by omega), coinPool.join statePool,
-        coins.same lib.maps fun s mem => ?_⟩ saved lock ?_ ?_ ?_ ?_
-      fun v last' state lock' same' at10 error' => ?_
-    case refine_6 =>
+        coins.same lib.maps fun s mem => ?_⟩ held lock (by xgo_midway) ?_ ?_
+      fun v last' state lock' same' at0 error' => ?_
+    case refine_4 =>
       obtain ⟨-, now, pool, coins⟩ := state
-      refine ⟨error', at10 ▸ lock', at10 ▸ obj, at10 ▸ now.news (.head _), coins, ?_, ds',
+      refine ⟨error', at0 ▸ lock', at0 ▸ obj, at0 ▸ now.news (.head _), coins, ?_, ds',
         states.same holds' ?_, ?_⟩
       · exact fun s mem => same_trans (same_trans (bytes s (List.mem_append_left _ mem))
           (same s mem)) (same' s (List.mem_append_left _ mem))
@@ -120,7 +116,7 @@ theorem leads_calcLock (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
       · exact fun s mem => (more' s mem).last (pool.held s (List.mem_append_right _ mem))
     · exact same_trans (bytes s (List.mem_append_left _ mem)) (same s mem)
     all_goals simp only [↓readPut]
-    simp only [three]
+    simp only [blend_read_8, on]
   case refine_2 =>
     simp only [↓readPut]
     exact node.2.1
