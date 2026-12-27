@@ -42,8 +42,8 @@ theorem TxError.verdict {at_ : Word} (h : TxError G S r m cost at_) {accept : Pr
 /-- The same for the state between two parts. -/
 theorem TxState.verdict {at_ : Word} (h : TxError G S r m cost at_) {accept : Prop}
     (wrong : ¬accept) {tx self : Word} {q : Nat → Word} {heap : Memory}
-    (st : TxState G S ⟨r 2, [(r 2 + 8#64, 8)], cost, m⟩ (r 2 + 18446744073709551032#64) tx self (r 1)
-      (3 * G.fee) q heap) :
+    (st : TxState G S ⟨r 2, [(r 2 + 8#64, 8)], cost, m⟩ (r 2 + 18446744073709551032#64) tx self
+      (r 1) (3 * G.fee) q heap) :
     Leads G.p G.lib ⟨at_, q, heap⟩
       (Returned G ⟨btcdRV64TxSanityBase, r, m⟩ [(r 2 + 8#64, 8)] cost fun q _ =>
         Verdict accept (q 10)) := by
@@ -89,8 +89,8 @@ theorem leads_txSanity (rt : Runtime G) (gl : Globals G S) (lib : BlockLibrary G
   go_run
   refine leads_branch (fun zero => ?_) fun some' => ?_
   · rw [none outsLt] at zero
-    refine TxError.verdict (txError_noOutputs rt gl frame link thread) (fun ok => ok.2.1 ?_) jumps code
-      (by go_state) ?_ ?_ ?_
+    refine TxError.verdict (txError_noOutputs rt gl frame link thread) (fun ok => ok.2.1 ?_) jumps
+      code (by go_state) ?_ ?_ ?_
     case refine_4 => rwa [← List.length_eq_zero_iff]
     all_goals tx_fact
   go_run

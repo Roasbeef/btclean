@@ -29,7 +29,7 @@ structure SetLibrary (G : Program) (V : SetView) : Prop where
     V.holds t m' p ms K c
   /-- The compiler sets up a small map without the runtime. The header at `p`
   has a pointer to an empty group at `d`. Its second word is any number. -/
-  empty : ∀ {t k g m p d}, (t, k, g) ∈ setTypes → readLE m p 8 = 0#64 →
+  empty : ∀ {t k g m p d}, (t, k, g) ∈ setTypes → Apart (p, 48) (d, g) → readLE m p 8 = 0#64 →
     readLE m (p + 16#64) 8 = d → Zeros m (p + 24#64) 24 →
     readLE m d 8 = 0x8080808080808080#64 → Zeros m (d + 8#64) (g - 8) →
     V.holds t m p [(p, 48), (d, g)] ∅ 0

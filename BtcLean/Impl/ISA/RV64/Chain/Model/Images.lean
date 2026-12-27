@@ -1,7 +1,9 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdSanityRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdSizesRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdWorkRV64
+import BtcLean.Impl.ISA.RV64.Chain.Go.Globals
 import BtcLean.Impl.ISA.RV64.Chain.Model.Start
 
 /-!
@@ -14,13 +16,13 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Start
   Checked claims:
   * `images_fit`: these ranges do not overlap.
   * `jumps_linked`, `work_linked`, `header_linked`, `sizes_linked`,
-    `bigIntType_constant` and `wordType_constant`: the memory has the code and
-    the constants.
+    `sanity_linked`, `bigIntType_constant`, `wordType_constant` and `globals`: the
+    memory has the code and the constants.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
 
-open BtcLean.Impl.Btcd.RiscV (Word)
+open BtcLean.Impl.Btcd.RiscV (Word State)
 open BtcLean.Impl.ISA.BlockImages
 open Go Wide
 
@@ -32,7 +34,8 @@ def jumps : List BtcdJumpsRV64 := [
   .newObjectJump, .makeSliceJump, .memmoveJump, .convTJump, .convT32Jump, .convT64Jump,
   .convTSliceJump, .barrier1Jump, .barrier2Jump, .barrier4Jump, .barrierMoveJump, .sprintfJump,
   .sortJump, .timeAfterJump, .timeBeforeJump, .timeEqualJump, .timeAddJump, .natSetBytesJump,
-  .natLshJump, .bigBytesJump, .bigRshJump, .bigAddJump, .bigDivJump, .bigMulJump, .bigCmpJump]
+  .natLshJump, .bigBytesJump, .bigRshJump, .bigAddJump, .bigDivJump, .bigMulJump, .bigCmpJump,
+  .memequalJump, .randJump, .mapFindJump, .mapInsertJump]
 
 /-- The functions of BtcdWorkRV64. -/
 def work : List BtcdWorkRV64 := [
@@ -48,18 +51,27 @@ def header : List BtcdHeaderRV64 := [
 def sizes : List BtcdSizesRV64 := [
   .txBaseSize, .txSize, .blockBaseSize, .blockSize, .blockWeight]
 
+/-- The functions of BtcdSanityRV64. -/
+def sanity : List BtcdSanityRV64 := [.txSanity, .blockSanity]
+
 /-- All functions. -/
 def codes : List CodeImage :=
   jumps.map BtcdJumpsRV64.image ++ (work.map BtcdWorkRV64.image ++
-    (header.map BtcdHeaderRV64.image ++ sizes.map BtcdSizesRV64.image))
+    (header.map BtcdHeaderRV64.image ++ (sizes.map BtcdSizesRV64.image ++
+      sanity.map BtcdSanityRV64.image)))
+
+/-- The variable `zeroHash`. -/
+def zeroHash : Word × Array (BitVec 8) := (0xa9bf00#64, (List.replicate 32 0#8).toArray)
 
 /-- All ranges of the memory. -/
 def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
   codes.map (fun i => (i.base, i.bytes)) ++
     [(btcdRV64BigIntTypeBase, btcdRV64BigIntType), (btcdRV64WordTypeBase, btcdRV64WordType),
-      guard, (input, bytes)]
+      guard, (btcdRV64RuleErrorTypeBase, btcdRV64RuleErrorType),
+      (btcdRV64LimitsBase, btcdRV64Limits), (btcdRV64ScriptLimitsBase, btcdRV64ScriptLimits),
+      zeroHash, (input, bytes)]
 
-variable {bytes : Array (BitVec 8)}
+variable {serve : Word → State → State} {bytes : Array (BitVec 8)}
 
 private theorem sizes_eq : Pinned.sizes (parts bytes) =
     Pinned.sizes ((parts #[]).dropLast) ++ [(input.toNat, bytes.size)] := by
@@ -115,7 +127,15 @@ theorem header_linked (small : bytes.size ≤ 0x100000) :
 theorem sizes_linked (small : bytes.size ≤ 0x100000) :
     Linked access BtcdSizesRV64.image (first (parts bytes)) := fun k =>
   loaded small (List.mem_append_right _ (List.mem_append_right _
-    (List.mem_append_right _ (List.mem_map_of_mem (by cases k <;> simp [sizes])))))
+    (List.mem_append_right _ (List.mem_append_left _
+      (List.mem_map_of_mem (by cases k <;> simp [sizes]))))))
+
+/-- The functions of BtcdSanityRV64 are loaded. -/
+theorem sanity_linked (small : bytes.size ≤ 0x100000) :
+    Linked access BtcdSanityRV64.image (first (parts bytes)) := fun k =>
+  loaded small (List.mem_append_right _ (List.mem_append_right _
+    (List.mem_append_right _ (List.mem_append_right _
+      (List.mem_map_of_mem (by cases k <;> simp [sanity]))))))
 
 /-- The type of `big.Int` is loaded. -/
 theorem bigIntType_constant (small : bytes.size ≤ 0x100000) :
@@ -131,10 +151,28 @@ theorem wordType_constant (small : bytes.size ≤ 0x100000) :
 theorem guard_mem : guard ∈ parts bytes :=
   List.mem_append_right _ (.tail _ (.tail _ (.head _)))
 
+/-- The constants of the block checks are in memory. -/
+theorem globals (small : bytes.size ≤ 0x100000) :
+    Globals (program serve) (given (parts bytes)) where
+  ruleError := start_constant (t := (btcdRV64RuleErrorTypeBase, btcdRV64RuleErrorType))
+    (images_fit small) (List.mem_append_right _ (by simp))
+  limits := start_constant (t := (btcdRV64LimitsBase, btcdRV64Limits))
+    (images_fit small) (List.mem_append_right _ (by simp))
+  limitsShown := ⟨by decide, by decide, fun _ _ => trivial⟩
+  scripts := start_constant (t := (btcdRV64ScriptLimitsBase, btcdRV64ScriptLimits))
+    (images_fit small) (List.mem_append_right _ (by simp))
+  scriptsShown := ⟨by decide, by decide, fun _ _ => trivial⟩
+  zeroHash := by
+    have zero := start_constant (t := zeroHash) (images_fit small)
+      (List.mem_append_right _ (by simp))
+    refine ⟨⟨by decide, by decide, fun _ _ => trivial⟩, zero.own, fun j lt => ?_⟩
+    have lt : j < 32 := by simpa using lt
+    have := zero.mapped j lt
+    interval_cases j <;> exact this
+
 /-- So are the inputs. -/
 theorem input_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) input bytes :=
-  start_constant (images_fit small)
-    (List.mem_append_right _ (.tail _ (.tail _ (.tail _ (.head _)))))
+  start_constant (t := (input, bytes)) (images_fit small) (List.mem_append_right _ (by simp))
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

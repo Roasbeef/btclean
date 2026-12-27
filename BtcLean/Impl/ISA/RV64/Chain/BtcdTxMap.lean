@@ -70,7 +70,8 @@ theorem leads_txMap {post : Btcd.RiscV.State → Prop} {A : Activation}
   go_run 1002
   refine next _ _ (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) ?_ (by tx_state)
   clear jumps code next still
-  refine sets.empty (k := 36) (g := 328) (d := sp + 64#64) (by decide) ?_ ?_ ?_ ?_ ?_
+  refine sets.empty (k := 36) (g := 328) (d := sp + 64#64) (by decide) (by region) ?_ ?_ ?_
+    ?_ ?_
   · simp only [readMemory]
   · simp only [BitVec.add_assoc, addLiterals, readMemory]
   · refine zeros_of_words (n := 3) rfl fun i lt => ?_
