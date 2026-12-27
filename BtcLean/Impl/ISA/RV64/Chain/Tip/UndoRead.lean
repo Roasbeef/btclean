@@ -20,7 +20,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H} {
   {i : Stage} {V : ChainView} {R ts us : List (Word × Nat)} {xs : List Word} {post : State → Prop}
 
 /-- The program has the block at `s` and `k` references to it. -/
-abbrev undoHeld (e s : Word) (k : Nat) : Option HeldBlock := some ⟨e, s + 56#64, s, k⟩
+abbrev undoHeld (e s : Word) (k : Nat) : Option TipBlock := some ⟨e, s + 56#64, s, k⟩
 
 /-- The coin view in the frame shows the coins after the chain `ys`. -/
 abbrev undoLayer (r : Nat → Word) (ys : List Word) : Option CoinLayer :=

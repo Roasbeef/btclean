@@ -58,7 +58,7 @@ theorem leads_undoCall (entry : UndoEntry p lib H C K T cell c most m0 r m i V R
     (off : ∀ f' q E heap, out f' q E heap → E.Pairwise Apart)
     (next : ∀ f' q E heap, UndoRegs K w cell r e s g q → UndoMore q u →
       UndoState p lib H C K T cell r m i V R ts us f' W (as ++ (E ++ bs)) (n + c) heap →
-        out f' q E heap → Settled H (as ++ bs) mid heap →
+        out f' q E heap → RangesKept H (as ++ bs) mid heap →
           Leads p lib ⟨ret, q, heap⟩ post) :
     Leads p lib ⟨pc, u, mid⟩ post := by
   subst u1
@@ -85,7 +85,7 @@ theorem leads_undoBare (entry : UndoEntry p lib H C K T cell c most m0 r m i V R
       TipDoes p lib H C K c f' i V' R' [] pc u mid (Again [] good))
     (next : ∀ q heap, UndoRegs K w cell r e s g q → UndoMore q u →
       UndoState p lib H C K T cell r m i V R ts us f' W own (n + c) heap → good q →
-        Settled H own mid heap →
+        RangesKept H own mid heap →
           Leads p lib ⟨ret, q, heap⟩ post) :
     Leads p lib ⟨pc, u, mid⟩ post := by
   subst u1

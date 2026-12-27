@@ -16,7 +16,7 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H}
-  {B : List HeldBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
+  {B : List TipBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
   {fits : List Word → Word → Prop} {lang cell x y d e s mode code : Word} {c k z n : Nat}
   {m0 m mid heap : Memory} {r u : Nat → Word} {i : Stage} {V W : ChainView}
   {R ts us own : List (Word × Nat)} {f : TipPhase} {post : State → Prop}
@@ -59,7 +59,8 @@ private theorem blank_second
   have live := blank_live live nonzero (state.1.owned (b := (s, 168)) (.head _)) step
   have state := state.stored step (List.forall_mem_singleton.mpr ⟨by region, _, .head _, .refl⟩)
   have ⟨_, later⟩ := state.base entry.ready.later
-  refine leads_blankHash (ret := coreRV64ConnectTipBase + 1396#64) state later block live nonzero deep
+  refine leads_blankHash (ret := coreRV64ConnectTipBase + 1396#64) state later block live nonzero
+    deep
     (by rv_fact) (by rv_fact; rfl) (by decide) (.inl (by rv_fact)) (by rv_fact) (by rv_fact)
       fun q heap q2 saves state later live copy copy' copy2 => ?_
   have front := front.copied copy
@@ -92,7 +93,8 @@ private theorem blank_third
   rv_run code'
   rw [ite_eq_right off'.symm]
   rv_run code'
-  refine leads_blankHash (ret := coreRV64ConnectTipBase + 1418#64) state later block live nonzero deep
+  refine leads_blankHash (ret := coreRV64ConnectTipBase + 1418#64) state later block live nonzero
+    deep
     (by rv_fact) (by rv_fact; rfl) (by decide) (.inr (by rv_fact)) (by rv_fact) (by rv_fact)
       fun q heap q2 saves state later live copy copy' _ => ?_
   have front := front.copied copy
@@ -125,7 +127,7 @@ theorem leads_applyBlank
     (entry : ApplyEntry p lib H C B K T fits lang cell c m0 r m k z V R ts x y d e)
     (state : ApplyState p lib H C K T cell r m V R ts ⟨k, true, z⟩ 0#64 0#64 ts
       ⟨V.active, none, none, []⟩ V (applyParts r) c mid) (later : Later p m0 mid)
-    (regs : EarlyRegs K T cell r e u) (null : x = 0#64)
+    (regs : ApplyEarly K T cell r e u) (null : x = 0#64)
     (next : ∀ q heap s, LoadRegs K T cell r e s q → BlankBlock p s heap → s ≠ 0#64 →
       ApplyState p lib H C K T cell r m V R ts ⟨k, true, z⟩ 0#64 0#64 ts
         ⟨V.active, none, none, []⟩ V ((s, 168) :: applyParts r) (c + units 168) heap →

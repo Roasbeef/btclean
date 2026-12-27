@@ -16,13 +16,13 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H}
-  {B : List HeldBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
+  {B : List TipBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
   {fits : List Word → Word → Prop} {lang cell x y d e a b t g E mode code : Word}
   {c k z n cap : Nat} {m0 m mid heap : Memory} {r u : Nat → Word} {i : Stage} {V W : ChainView}
-  {R ts us own : List (Word × Nat)} {f : TipPhase} {xs : List HeldBlock} {post : State → Prop}
+  {R ts us own : List (Word × Nat)} {f : TipPhase} {xs : List TipBlock} {post : State → Prop}
 
 /-- The registers at the end of the function. The result is `g`. -/
-def LastRegs (cell : Word) (r : Nat → Word) (g : Word) (u : Nat → Word) : Prop :=
+def ApplyLast (cell : Word) (r : Nat → Word) (g : Word) (u : Nat → Word) : Prop :=
   u 2 = r 2 - 1760#64 ∧ u 9 = g ∧ u 25 = cell ∧ Keeps [3, 4] u r
 
 set_option maxRecDepth 65536 in
@@ -34,7 +34,7 @@ theorem leads_pushFill
     (later : Later p m0 mid) (regs : ApplyRegs K T cell r e b t u) (u9 : u 9 = g)
     (trace : TraceAt p H T.trace a cap xs mid) (real : b ≠ 0#64)
     (place : E = a + BitVec.ofNat 64 (24 * xs.length))
-    (next : ∀ q heap, LastRegs cell r g q → q 15 = E + 24#64 →
+    (next : ∀ q heap, ApplyLast cell r g q → q 15 = E + 24#64 →
       q 18 = a + BitVec.ofNat 64 (24 * cap) → q 23 = T.trace →
         EntryVector p H T.trace a (3 * cap) (recordWords (xs ++ [⟨e, b, t, 1⟩])) heap →
           ApplyState p lib H (B xs) K T cell r m V R ts i mode code us f W
@@ -71,12 +71,12 @@ theorem leads_pushRoom
     (entry : ApplyEntry p lib H C B K T fits lang cell c m0 r m k z V R ts x y d e)
     (state : ApplyState p lib H (B xs) K T cell r m V R ts i mode code us f W
       (traceParts T.trace a cap ++ own) n mid)
-    (later : Later p m0 mid) (regs : LastRegs cell r g u)
+    (later : Later p m0 mid) (regs : ApplyLast cell r g u)
     (trace : EntryVector p H T.trace a (3 * cap) (recordWords (xs ++ [⟨e, b, t, 1⟩])) mid)
     (space : xs.length + 2 ≤ cap) (place : E = a + BitVec.ofNat 64 (24 * xs.length))
     (u15 : u 15 = E + 24#64) (u18 : u 18 = a + BitVec.ofNat 64 (24 * cap)) (u23 : u 23 = T.trace)
     (held : f.held = some ⟨e, b, t, 1⟩)
-    (next : ∀ q heap, LastRegs cell r g q → ApplyState p lib H C K T cell r m V R ts
+    (next : ∀ q heap, ApplyLast cell r g q → ApplyState p lib H C K T cell r m V R ts
       { i with news := i.news + 1 } mode code us { f with held := none } W own n heap →
         Leads p lib ⟨coreRV64ConnectTipBase + 1096#64, q, heap⟩ post) :
     Leads p lib ⟨coreRV64ConnectTipBase + 2310#64, u, mid⟩ post := by
@@ -85,7 +85,7 @@ theorem leads_pushRoom
   have object := trace.object
   have small := trace.small
   unfold largeLimit at small
-  have size : (xs ++ [(⟨e, b, t, 1⟩ : HeldBlock)]).length = xs.length + 1 := by simp
+  have size : (xs ++ [(⟨e, b, t, 1⟩ : TipBlock)]).length = xs.length + 1 := by simp
   have after : E + 24#64 = a + BitVec.ofNat 64 (24 * (xs.length + 1)) := by
     rw [place, BitVec.add_assoc, ← BitVec.ofNat_add]
     rfl

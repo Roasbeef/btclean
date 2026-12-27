@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Tip.CoinLayer
-import BtcLean.Impl.ISA.RV64.Chain.Tip.HeldBlock
+import BtcLean.Impl.ISA.RV64.Chain.Tip.TipBlock
 
 /-!
   # The phases of a change of the tip in Core
@@ -17,7 +17,7 @@ structure TipPhase where
   /-- The view on top of the set of coins. -/
   layer : Option CoinLayer
   /-- The block in hand. -/
-  held : Option HeldBlock
+  held : Option TipBlock
   /-- The transactions that a list of the program keeps in memory. -/
   spare : List Word
 

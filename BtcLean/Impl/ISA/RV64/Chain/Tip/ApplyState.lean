@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyEntry
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyFrame
-import BtcLean.Impl.ISA.RV64.Chain.Tip.Settled
+import BtcLean.Impl.ISA.RV64.Chain.Tip.RangesKept
 import BtcLean.Impl.ISA.RV64.Chain.Tip.TipState
 
 /-!
@@ -23,7 +23,7 @@ open CoreSha (saved)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H}
-  {B : List HeldBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
+  {B : List TipBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
   {fits : List Word → Word → Prop} {lang cell x y d e ret pc mode code : Word}
   {c k z n j : Nat} {m0 m mid heap : Memory} {r u q : Nat → Word} {i : Stage}
   {V W : ChainView} {R ts us own rest as X S : List (Word × Nat)} {f f' : TipPhase}
@@ -93,7 +93,7 @@ theorem leads_applyCall
     (off : ∀ f' q E heap, out f' q E heap → E.Pairwise Apart)
     (next : ∀ f' q E heap, q 2 = r 2 - 1760#64 → Keeps saved q u → out f' q E heap →
       ApplyState p lib H C K T cell r m V R ts i mode code us f' W (E ++ rest) (n + c) heap →
-        Settled H rest mid heap → Host p lib cell heap → Later p m0 heap →
+        RangesKept H rest mid heap → Host p lib cell heap → Later p m0 heap →
           Leads p lib ⟨ret, q, heap⟩ post) :
     Leads p lib ⟨pc, u, mid⟩ post := by
   subst u1
@@ -119,7 +119,7 @@ theorem leads_applyBare
       TipDoes p lib H C K c f' i V' R' [] pc u mid (Again [] good))
     (next : ∀ q heap, q 2 = r 2 - 1760#64 → Keeps saved q u → good q →
       ApplyState p lib H C K T cell r m V R ts i mode code us f' W own (n + c) heap →
-        Settled H own mid heap → Host p lib cell heap → Later p m0 heap →
+        RangesKept H own mid heap → Host p lib cell heap → Later p m0 heap →
           Leads p lib ⟨ret, q, heap⟩ post) :
     Leads p lib ⟨pc, u, mid⟩ post := by
   refine leads_applyCall entry (X := []) state (.refl _) u2 u1 link enough call
@@ -143,7 +143,7 @@ theorem leads_applyJudge
     (next : ∀ f' q E us' mode' code' heap, q 2 = r 2 - 1760#64 → Keeps saved q u →
       found f' q E mode' code' heap →
         ApplyState p lib H C K T cell r m V R ts i mode' code' us' f' W (E ++ rest) (n + c) heap →
-          Settled H rest mid heap → Host p lib cell heap → Later p m0 heap →
+          RangesKept H rest mid heap → Host p lib cell heap → Later p m0 heap →
             Leads p lib ⟨ret, q, heap⟩ post) :
     Leads p lib ⟨pc, u, mid⟩ post := by
   subst u1

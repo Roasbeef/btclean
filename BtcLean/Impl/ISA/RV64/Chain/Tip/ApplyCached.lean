@@ -16,7 +16,7 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H}
-  {B : List HeldBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
+  {B : List TipBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
   {fits : List Word → Word → Prop} {lang cell x y d e mode code : Word} {c k z n : Nat}
   {m0 m mid heap : Memory} {r u : Nat → Word} {i : Stage} {V W : ChainView}
   {R ts us own : List (Word × Nat)} {f : TipPhase} {post : State → Prop}
@@ -48,7 +48,7 @@ theorem leads_applyCached
     (entry : ApplyEntry p lib H C B K T fits lang cell c m0 r m k z V R ts x y d e)
     (state : ApplyState p lib H C K T cell r m V R ts ⟨k, true, z⟩ 0#64 0#64 ts
       ⟨V.active, none, none, []⟩ V (applyParts r) c mid) (later : Later p m0 mid)
-    (regs : EarlyRegs K T cell r e u) (some : x ≠ 0#64)
+    (regs : ApplyEarly K T cell r e u) (some : x ≠ 0#64)
     (next : HeldNext p lib H C K T cell c r m k z V R ts e post) :
     Leads p lib ⟨coreRV64ConnectTipBase + 122#64, u, mid⟩ post := by
   have room : applyRoom c z = units 168 + units (48 * (z + 1)) + 40 * c := rfl
@@ -64,7 +64,7 @@ theorem leads_applyCached
   refine leads_applyBare entry (ret := coreRV64ConnectTipBase + 138#64) state (by rv_fact)
     (by rv_fact; rfl) (by decide) (by omega) (fun _ _ _ ready => entry.calls.log ready)
       fun q heap q2 saves q10 state _ _ later => ?_
-  replace regs : EarlyRegs K T cell r T.most q := by early_regs
+  replace regs : ApplyEarly K T cell r T.most q := by apply_early
   have ⟨u2, u8, u9, u20, u21, u23, u24, u25, kept⟩ := regs
   have code' := (entry.act.frozen later) .connectTip
   rv_run code'
@@ -72,7 +72,7 @@ theorem leads_applyCached
     (by rv_fact; rfl) (by decide) (by omega) (fun _ _ _ ready =>
       entry.calls.quiet ready (by rv_fact) (by rv_fact) (by rv_fact))
         fun q heap q2 saves q10 state _ _ later => ?_
-  replace regs : EarlyRegs K T cell r T.most q := by early_regs
+  replace regs : ApplyEarly K T cell r T.most q := by apply_early
   have ⟨u2, u8, u9, u20, u21, u23, u24, u25, kept⟩ := regs
   have ⟨first, second⟩ := state.pair entry
   have code' := (entry.act.frozen later) .connectTip

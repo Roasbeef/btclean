@@ -19,10 +19,10 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C C' : TipRest H}
-  {B : List HeldBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
+  {B : List TipBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
   {fits : List Word → Word → Prop} {lang cell x y d e a b mode code : Word}
   {c k z n s cap : Nat} {m0 m mid heap : Memory} {r : Nat → Word} {i : Stage} {V W : ChainView}
-  {R ts us own S : List (Word × Nat)} {f : TipPhase} {xs : List HeldBlock} {h : HeldBlock}
+  {R ts us own S : List (Word × Nat)} {f : TipPhase} {xs : List TipBlock} {h : TipBlock}
 
 /-- The program takes the list of connected blocks from the node. -/
 theorem ApplyState.lend
@@ -57,7 +57,7 @@ theorem ApplyState.grant
     (inside : ∀ q ∈ S, Part q (applyDeep r)) :
     ApplyState p lib H C K T cell r m V R ts i mode code us f W ((a, s) :: own) (n + units s)
         heap ∧
-      Settled H own mid heap := by
+      RangesKept H own mid heap := by
   obtain ⟨tip, reason⟩ := state
   have next := tip.grant step same inside
   obtain ⟨_, _, _, run⟩ := tip
@@ -72,7 +72,7 @@ theorem ApplyState.release
     (step : H.Release S mid heap a s) (some : 0 < s) (same : Frozen p mid heap)
     (inside : ∀ q ∈ S, Part q (applyDeep r)) :
     ApplyState p lib H C K T cell r m V R ts i mode code us f W own n heap ∧
-      Settled H own mid heap := by
+      RangesKept H own mid heap := by
   obtain ⟨⟨V', R', calm, run⟩, reason⟩ := state
   have some : ∀ q ∈ [(a, s)], 0 < q.2 := List.forall_mem_singleton.mpr some
   have settled := run.still (as := []) (X := [(a, s)]) (bs := own ++ verdictParts T.verdict us)

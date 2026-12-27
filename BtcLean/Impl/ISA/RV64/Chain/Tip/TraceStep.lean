@@ -19,7 +19,7 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {H : Heap (Data p)} {a b E x y z : Word} {cap : Nat}
-  {xs : List HeldBlock} {vs ws : List Word} {h : HeldBlock} {m heap : Memory}
+  {xs : List TipBlock} {vs ws : List Word} {h : TipBlock} {m heap : Memory}
 
 /-- Two runs of words that follow each other are one run. -/
 theorem entries_append (one : EntriesAt a vs m)

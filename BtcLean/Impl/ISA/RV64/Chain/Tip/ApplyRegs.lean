@@ -41,18 +41,18 @@ theorem ApplyMore.of (saves : Keeps saved q u) : ApplyMore q u :=
   ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩
 
 /-- The registers before the program has the block. -/
-def EarlyRegs (K : ChainPlace) (T : TipPlace) (cell : Word) (r : Nat → Word) (e : Word)
+def ApplyEarly (K : ChainPlace) (T : TipPlace) (cell : Word) (r : Nat → Word) (e : Word)
     (u : Nat → Word) : Prop :=
   u 2 = r 2 - 1760#64 ∧ u 8 = K.state ∧ u 9 = r 13 ∧ u 20 = e ∧ u 21 = T.verdict ∧
     u 23 = T.trace ∧ u 24 = T.pool ∧ u 25 = cell ∧ Keeps [3, 4] u r
 
-/-- Prove `EarlyRegs` for the registers after some instructions. -/
-macro (name := earlyRegsTactic) "early_regs" : tactic => `(tactic| exact ⟨by rv_fact, by rv_fact,
+/-- Prove `ApplyEarly` for the registers after some instructions. -/
+macro (name := applyEarlyTactic) "apply_early" : tactic => `(tactic| exact ⟨by rv_fact, by rv_fact,
   by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩)
 
 /-- A call keeps them. -/
-theorem EarlyRegs.kept (h : EarlyRegs K T cell r e u) (top : q 2 = r 2 - 1760#64)
-    (saves : Keeps saved q u) : EarlyRegs K T cell r e q := by
+theorem ApplyEarly.kept (h : ApplyEarly K T cell r e u) (top : q 2 = r 2 - 1760#64)
+    (saves : Keeps saved q u) : ApplyEarly K T cell r e q := by
   obtain ⟨u2, u8, u9, u20, u21, u23, u24, u25, kept⟩ := h
   exact ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
     by rv_fact, by rv_keeps⟩

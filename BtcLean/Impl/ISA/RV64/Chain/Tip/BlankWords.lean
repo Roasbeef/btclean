@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Tip.BlankBlock
-import BtcLean.Impl.ISA.RV64.Chain.Tip.Settled
+import BtcLean.Impl.ISA.RV64.Chain.Tip.RangesKept
 
 /-!
   # The words of a new block

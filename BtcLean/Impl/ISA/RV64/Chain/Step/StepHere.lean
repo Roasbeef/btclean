@@ -49,13 +49,6 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {W : NodeRest H} 
 theorem step_deep : ∃ s ∈ stepRanges r K A V R ts, Part (stepStack r) s :=
   ⟨_, .head _, .head (by decide)⟩
 
-/-- A part of a range has the same bytes if the range has them. -/
-theorem copy_part {q s : Word × Nat} (copy : Copy mid heap s.1 s.1 s.2) (part : Part q s) :
-    Copy mid heap q.1 q.1 q.2 := fun i lt => by
-  obtain ⟨j, less, same⟩ := (part _ (hits_offset lt)).offset
-  have := copy j less
-  rwa [show s.1 + BitVec.ofNat 64 j = q.1 + BitVec.ofNat 64 i from same] at this
-
 /-- The saved registers are above the texts. -/
 private theorem frame_part : Part (r 2 - 120#64, 120) (highPart r) := by region
 
