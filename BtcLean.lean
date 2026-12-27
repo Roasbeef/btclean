@@ -464,6 +464,7 @@ import BtcLean.Impl.ISA.RV64.Chain.SetAdd
 import BtcLean.Impl.ISA.RV64.Chain.SetInsert
 import BtcLean.Impl.ISA.RV64.Chain.EraseFrame
 import BtcLean.Impl.ISA.RV64.Chain.EraseNodes
+import BtcLean.Impl.ISA.RV64.Chain.HeaderInsert
 import BtcLean.Impl.ISA.RV64.Chain.SetErase
 import BtcLean.Impl.ISA.RV64.Chain.InlineReason
 import BtcLean.Impl.ISA.RV64.Chain.TxFrame

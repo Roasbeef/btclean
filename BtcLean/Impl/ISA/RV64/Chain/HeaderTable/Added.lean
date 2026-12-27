@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Sealed
   # A new node in the header table on RV64
 
   Checked claims:
+  * `TableAt.linkOwned`: the insertion only changes memory in use.
   * `TableAt.added`: the table with the links of the new node and the new number
     of nodes is a table again. From then on the program does not write the
     block hash and the hash code of the node.
@@ -33,6 +34,17 @@ theorem NodeAt.sealed {k : Hash256} (node : NodeAt p x k m) (gap : ∀ s ∈ S, 
 /-- What the insertion may change. -/
 abbrev linkRanges (h b : Word) (n : Nat) (ks : List Word) (x : Word) : List (Word × Nat) :=
   (h + 16#64, 16) :: (b, 8 * n) :: (x, 8) :: ks.map fun y => (y, 8)
+
+/-- These ranges are in use. -/
+theorem TableAt.linkOwned (table : TableAt p H h b n ks name m) (live : H.block m x 200) :
+    ∀ q ∈ linkRanges h b n ks x, H.Owned m q.1 q.2 := by
+  intro q mem
+  simp only [linkRanges, List.mem_cons, List.mem_map] at mem
+  rcases mem with rfl | rfl | rfl | ⟨y, mem, rfl⟩
+  · exact used_part table.taken (show Part (h + 16#64, 16) (h, 56) by region)
+  · exact table.used (b, 8 * n) (by simp [tableParts])
+  · exact used_part (H.inside _ _ _ live) (show Part (x, 8) (x, 200) by region)
+  · exact used_part (H.inside _ _ _ (table.live y mem)) (show Part (y, 8) (y, 200) by region)
 
 /-- The table with the new node. -/
 theorem TableAt.added (table : TableAt p H h b n ks name m)
@@ -65,15 +77,7 @@ theorem TableAt.added (table : TableAt p H h b n ks name m)
     · exact (table.nodes y mem).next.write
   have same : Frozen p m heap := changes_frozen changes write
   have pos := table.some
-  have used : ∀ q ∈ linkRanges h b n ks x, H.Owned m q.1 q.2 := by
-    intro q mem
-    simp only [linkRanges, List.mem_cons, List.mem_map] at mem
-    rcases mem with rfl | rfl | rfl | ⟨y, mem, rfl⟩
-    · exact used_part table.taken (show Part (h + 16#64, 16) (h, 56) by region)
-    · exact table.used (b, 8 * n) (by simp [tableParts])
-    · exact used_part (H.inside _ _ _ live) (show Part (x, 8) (x, 200) by region)
-    · exact used_part (H.inside _ _ _ (table.live y mem)) (show Part (y, 8) (y, 200) by region)
-  obtain ⟨taken, block, _⟩ := Heap.same changes used
+  obtain ⟨taken, block, _⟩ := Heap.same changes (table.linkOwned live)
   have still {a : Word} {k : Nat} (one : Apart (h + 16#64, 16) (a, k))
       (two : Apart (b, 8 * n) (a, k)) (three : Apart (x, 8) (a, k))
       (four : ∀ y ∈ ks, Apart (y, 8) (a, k)) : Copy m heap a a k := by

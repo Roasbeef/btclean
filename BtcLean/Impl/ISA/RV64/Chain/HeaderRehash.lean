@@ -263,7 +263,8 @@ private abbrev Enlarged (p : Permissions) (H : Heap (Data p)) (h b : Word) (n : 
   ∃ c ks', ks'.Perm ks ∧ TableAt p H h c n' ks' name out ∧ Unused H m (c, 8 * n') ∧
     Since H (oldArray h b n) (rehashRanges h ks r) (units (8 * n')) m out
 
-private theorem old_apart (table : TableAt p H h b n ks name m) {q : Word × Nat}
+/-- The returned array is apart from the object. -/
+theorem old_apart (table : TableAt p H h b n ks name m) {q : Word × Nat}
     (mem : q ∈ oldArray h b n) : q = (b, 8 * n) ∧ Apart (h, 56) q := by
   unfold oldArray at mem
   split at mem
