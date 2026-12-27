@@ -64,6 +64,23 @@ theorem settled {u v : Text} (desk : Desk (user p) H R sp st a b m1)
     (now : readLE m st 4 = 1#64) : Settled H R st code c [y, x] m1 m :=
   ⟨desk.recorded h x1 y1 u1 v1 stores now, h.short u1 v1 small stores⟩
 
+/-- The same with other strings on the stack. -/
+theorem settled_among {u v : Text} (taken : H.Owned m1 st 72) (inside : ∃ r ∈ R, Part (st, 72) r)
+    (h : Recording (user p) H R st code c (v :: u :: ts) m1 old)
+    (away : ∀ t ∈ ts, Apart (st, 72) (t.at_, 32)) (u1 : u.at_ = st + 8#64)
+    (v1 : v.at_ = st + 40#64) (small : u.size + 1 ≤ 57344 ∧ v.size + 1 ≤ 57344)
+    (stores : Changes [(st, 4)] old m) (now : readLE m st 4 = 1#64) :
+    Settled H R st code c ts m1 m := by
+  have result := h.result
+  have low : Part (st, 4) (st, 72) := by region
+  have step : Since H [] [(st, 4)] 0 old m :=
+    .changes stores (by simpa using (h.texts.step.owned taken).head 4 (by decide))
+  refine ⟨⟨now, by x_fact, u, v, u1, v1, h.texts.quiet step ?_ ?_⟩, h.short u1 v1 small stores⟩
+  · obtain ⟨r, mem, part⟩ := inside
+    simpa using ⟨r.1, r.2, mem, low.trans part⟩
+  · simpa [u1, v1] using ⟨(by region : Apart (st, 4) (st + 40#64, 32)),
+      (by region : Apart (st, 4) (st + 8#64, 32)), fun t mem => (away t mem).mono low⟩
+
 /-- A string goes back. -/
 theorem Settled.pop {us vs : List Text} (h : Settled H R st code c (us ++ x :: vs) m1 old)
     (desk : Desk (user p) H R sp st a b m1) (step : Since H x.blocks [below sp] 0 old m)

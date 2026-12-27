@@ -254,7 +254,15 @@ binary, as [`BlockMemory.lean`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/BlockMe
 does.
 
 The contracts for x86-64 have the same names and are in
-[`X86/Chain`](../BtcLean/Impl/ISA/X86/Chain/ClockLibrary.lean).
+[`X86/Chain`](../BtcLean/Impl/ISA/X86/Chain/ClockLibrary.lean). Their model is
+[`X86/Chain/CoreModel`](../BtcLean/Impl/ISA/X86/Chain/CoreModel). It has its own
+[library](../BtcLean/Impl/ISA/X86/Chain/CoreModel/Library.lean) and its own
+[memory](../BtcLean/Impl/ISA/X86/Chain/CoreModel/Images.lean) with the pinned functions and
+constants of this binary, and it takes the allocator, the blocks and the chains from the model
+for RV64. [`runs_checkBlock`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsCheckBlock.lean),
+[`runs_checkWitness`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsCheckWitness.lean) and
+[`runs_contextualCheckBlock`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsContextualCheckBlock.lean)
+state the same as on RV64.
 
 ### Proved on x86-64
 
@@ -296,6 +304,31 @@ The contracts for x86-64 have the same names and are in
 | `std::string(const char*)` | Core x86-64 | [`leads_stringOf`](../BtcLean/Impl/ISA/X86/Chain/StringOf.lean) |
 | `std::string::_M_assign` | Core x86-64 | [`leads_assign`](../BtcLean/Impl/ISA/X86/Chain/StringAssign.lean) |
 | `std::string::_M_dispose` | Core x86-64 | [`leads_dispose`](../BtcLean/Impl/ISA/X86/Chain/StringDispose.lean) |
+| `CScript::GetSigOpCount` | Core x86-64 | [`leads_sigOpCount`](../BtcLean/Impl/ISA/X86/Chain/SigOps.lean) |
+| `GetLegacySigOpCount` | Core x86-64 | [`leads_legacySigOpCount`](../BtcLean/Impl/ISA/X86/Chain/LegacySigOps.lean) |
+| `CTransaction::IsCoinBase` | Core x86-64 | [`leads_isCoinBase`](../BtcLean/Impl/ISA/X86/Chain/IsCoinBase.lean) |
+| `IsFinalTx` | Core x86-64 | [`leads_isFinalTx`](../BtcLean/Impl/ISA/X86/Chain/IsFinalTx.lean) |
+| `SerializeTransaction` with a size counter | Core x86-64 | [`leads_transactionLength`](../BtcLean/Impl/ISA/X86/Chain/TransactionLength.lean) |
+| `std::set<COutPoint>::insert` | Core x86-64 | [`leads_setInsert`](../BtcLean/Impl/ISA/X86/Chain/SetInsert.lean) |
+| `_Rb_tree<COutPoint>::_M_erase` | Core x86-64 | [`leads_setErase`](../BtcLean/Impl/ISA/X86/Chain/SetErase.lean) |
+| `CheckTransaction` | Core x86-64 | [`leads_checkTransaction`](../BtcLean/Impl/ISA/X86/Chain/CheckTransaction.lean) |
+| `ComputeMerkleRoot` | Core x86-64 | [`leads_computeMerkleRoot`](../BtcLean/Impl/ISA/X86/Chain/MerkleStore.lean) |
+| `BlockMerkleRoot` | Core x86-64 | [`leads_txRoot`](../BtcLean/Impl/ISA/X86/Chain/BlockLeaves.lean) |
+| `BlockWitnessMerkleRoot` | Core x86-64 | [`leads_wtxRoot`](../BtcLean/Impl/ISA/X86/Chain/WitnessLeaves.lean) |
+| `CheckMerkleRoot` | Core x86-64 | [`leads_checkMerkleRoot`](../BtcLean/Impl/ISA/X86/Chain/CheckMerkleRoot.lean) |
+| `std::string(const std::string&)` | Core x86-64 | [`leads_stringCopy`](../BtcLean/Impl/ISA/X86/Chain/StringCopy.lean) |
+| `CheckBlock` | Core x86-64 | [`leads_checkBlock`](../BtcLean/Impl/ISA/X86/Chain/CheckBlock.lean) |
+| `CheckWitnessMalleation` | Core x86-64 | [`leads_checkWitness`](../BtcLean/Impl/ISA/X86/Chain/CheckWitness.lean) |
+| `ContextualCheckBlock` | Core x86-64 | [`leads_contextualCheckBlock`](../BtcLean/Impl/ISA/X86/Chain/ContextualCheckBlock.lean) |
+| `CalculateSequenceLocks` | Core x86-64 | [`leads_calculateSequenceLocks`](../BtcLean/Impl/ISA/X86/Chain/CalculateSequenceLocks.lean) |
+| `SequenceLocks` | Core x86-64 | [`leads_sequenceLocks`](../BtcLean/Impl/ISA/X86/Chain/SequenceLocks.lean) |
+| `CScript::IsPayToScriptHash` | Core x86-64 | [`leads_isPayToScriptHash`](../BtcLean/Impl/ISA/X86/Chain/PayToScriptHash.lean) |
+| `GetScriptOp` with a data vector | Core x86-64 | [`leads_readToken`](../BtcLean/Impl/ISA/X86/Chain/ReadToken.lean) |
+| `CScript::GetSigOpCount(const CScript&)` | Core x86-64 | [`leads_redeemSigOpCount`](../BtcLean/Impl/ISA/X86/Chain/RedeemSigOps.lean) |
+| `CScript::IsPushOnly` | Core x86-64 | [`leads_isPushOnly`](../BtcLean/Impl/ISA/X86/Chain/PushOnly.lean) |
+| `CScript::IsWitnessProgram` | Core x86-64 | [`leads_isWitnessProgram`](../BtcLean/Impl/ISA/X86/Chain/WitnessProgram.lean) |
+| `WitnessSigOps` | Core x86-64 | [`leads_witnessSigOps`](../BtcLean/Impl/ISA/X86/Chain/WitnessSigOps.lean) |
+| `CountWitnessSigOps` | Core x86-64 | [`leads_countWitnessSigOps`](../BtcLean/Impl/ISA/X86/Chain/InputSigOps.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 
 ## The rule

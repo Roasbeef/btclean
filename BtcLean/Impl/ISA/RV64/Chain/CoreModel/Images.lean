@@ -21,7 +21,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ValueOut
   * `constant`, `duplicate_constant`: so are the constants.
   * `host`: and the guard.
   * `given_low`, `owned_high`: the rights of the program to the ranges of a caller.
-  * `extra_mapped`: the further ranges have their bytes.
+  * `extra_placed`: the further ranges have their bytes.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.CoreModel
@@ -34,11 +34,12 @@ open Wide
 /-- The first address of the writable memory. -/
 abbrev high : Nat := 2 ^ 31
 
-/-- The rights of the program. The code lies below the constants and the arguments. -/
+/-- The rights of the program. The code lies below the constants and the arguments. An address
+has at most 47 bits, so x86-64 may use the same rights. -/
 def access : Permissions where
-  readable x := x ≠ 0
-  writable x := high ≤ x.toNat ∧ x.toNat < 2 ^ 47
-  executable x := x.toNat < 2 ^ 24
+  readable x := x.toNat < 2 ^ 47 ∧ x ≠ 0
+  writable x := x.toNat < 2 ^ 47 ∧ high ≤ x.toNat
+  executable x := x.toNat < 2 ^ 47 ∧ x.toNat < 2 ^ 24
   protectedCode x low := by
     have : (2 : Nat) ^ 24 ≤ high := by decide
     omega
@@ -109,6 +110,10 @@ def binary : List (Word × Array (BitVec 8)) :=
 def first (extra : List (Word × Array (BitVec 8))) : Memory :=
   Pinned.lookup (binary ++ extra) fun _ => 0
 
+/-- The memory has the bytes of all these ranges. -/
+def Placed (parts : List (Word × Array (BitVec 8))) (m : Memory) : Prop :=
+  ∀ t ∈ parts, Text.Mapped t.1 t.2 m
+
 /-- The further ranges do not overlap, and they lie behind the binary. -/
 structure Fits (extra : List (Word × Array (BitVec 8))) : Prop where
   /-- They do not overlap. -/
@@ -142,12 +147,14 @@ theorem given_low {a : Word} {n al : Nat} (aligned : a.toNat % al = 0) (some : 0
     have hit : (x - a).toNat < n := hit
     have small : high < 2 ^ 63 := by decide
     bv_omega
-  refine ⟨⟨aligned, by dsimp only; omega, fun i lt zero => ?_⟩, fun x hit own => ?_⟩
+  refine ⟨⟨aligned, by dsimp only; omega, fun i lt => ⟨?_, fun zero => ?_⟩⟩, fun x hit own => ?_⟩
+  · have := at_ (hits_offset lt)
+    exact this.2.trans_le (low.trans (by decide))
   · have := at_ (hits_offset lt)
     rw [zero] at this
     exact absurd this.1 (Nat.not_le.mpr some)
   · have := at_ hit
-    have := own.1
+    have := own.2
     omega
 
 /-- Memory in the writable part belongs to the program. -/
@@ -156,13 +163,15 @@ theorem owned_high {a : Word} {n al : Nat} (aligned : a.toNat % al = 0) (above :
   have at_ (i : Nat) (lt : i < n) : (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
-  refine ⟨⟨aligned, by dsimp only; omega, fun i lt zero => ?_⟩, by dsimp only; omega,
+  refine ⟨⟨aligned, by dsimp only; omega, fun i lt => ⟨?_, fun zero => ?_⟩⟩, by dsimp only; omega,
     fun i lt => ?_⟩
+  · rw [at_ i lt]
+    omega
   · have := at_ i lt
     rw [zero] at this
     have some : 0 < high := by decide
     exact absurd this (by change 0 ≠ _; omega)
-  · change high ≤ (a + BitVec.ofNat 64 i).toNat ∧ (a + BitVec.ofNat 64 i).toNat < 2 ^ 47
+  · change (a + BitVec.ofNat 64 i).toNat < 2 ^ 47 ∧ high ≤ (a + BitVec.ofNat 64 i).toNat
     rw [at_ i lt]
     omega
 
@@ -178,7 +187,7 @@ private theorem loaded (fit : Fits extra) {i : CodeImage} (mem : i ∈ codes) :
   have fits := (binary_fits.2 _ (List.mem_map_of_mem own)).2
   dsimp only at fits
   refine ⟨mapped fit own, text_fits i mem, by omega, fun j lt => ?_⟩
-  change (i.base + BitVec.ofNat 64 j).toNat < 2 ^ 24
+  change (i.base + BitVec.ofNat 64 j).toNat < 2 ^ 47 ∧ (i.base + BitVec.ofNat 64 j).toNat < 2 ^ 24
   rw [BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
@@ -253,11 +262,10 @@ theorem host {lib : Library} {extra : List (Word × Array (BitVec 8))} (fit : Fi
     guardFixed := cell.given.fixed
     keep := keep
     bytes := bytes
-    null := fun some => some rfl }
+    null := fun some => some.2 rfl }
 
-/-- A further range has its bytes. -/
-theorem extra_mapped (fit : Fits extra) (mem : t ∈ extra) :
-    Text.Mapped t.1 t.2 (first extra) := by
+/-- The further ranges have their bytes. -/
+theorem extra_placed (fit : Fits extra) : Placed extra (first extra) := fun t mem => by
   have := (fit.behind t mem).2
   exact Pinned.mapped fit.separate (List.mem_append_right _ mem) (by omega)
 

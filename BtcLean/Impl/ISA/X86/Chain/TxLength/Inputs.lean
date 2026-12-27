@@ -36,7 +36,7 @@ def InputDone (b w' last fs : Word) (x : TxIn) (u : Nat → Word) (heap : Memory
   t.regs 1 = b + 104#64 ∧ t.regs 0 = w' + BitVec.ofNat 64 (inputSize x)
 
 /-- The three ways to add the size of an input. -/
-private theorem input_sum (x : TxIn) (small : x.scriptSig.code.val.length < 2 ^ 31) (w : Word) :
+theorem input_sum (x : TxIn) (small : x.scriptSig.code.val.length < 2 ^ 31) (w : Word) :
     (x.scriptSig.code.val.length = 0 → w + 41#64 = w + BitVec.ofNat 64 (inputSize x)) ∧
     (x.scriptSig.code.val.length ≤ 252 →
       w + (37#64 + (BitVec.ofNat 64 x.scriptSig.code.val.length + 4#64)) =
