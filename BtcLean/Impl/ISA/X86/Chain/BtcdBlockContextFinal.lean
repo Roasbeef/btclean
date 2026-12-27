@@ -23,13 +23,6 @@ open Wide Go BlockRules
 variable {G : Program} {S : Given} {c : SanityCall} {a : Word} {e height time : Nat} {f : Flags}
   {fs : Word}
 
-/-- A small number in the low half of a register. -/
-theorem half_same {n : Nat} (small : n < 2 ^ 31) :
-    BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 n)) = BitVec.ofNat 64 n := by
-  apply BitVec.eq_of_toNat_eq
-  simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-  omega
-
 set_option maxRecDepth 65536 in
 /-- The function looks at one transaction. -/
 private theorem leads_finalStep {post : State → Prop} (libs : BlockContextLibs G S)
@@ -57,7 +50,7 @@ private theorem leads_finalStep {post : State → Prop} (libs : BlockContextLibs
   xgo_run
   xgo_boxes leads_isFinalized (tx := c.txs[i]) (height := height) (time := time) code
     with q heap ⟨flag, value, final⟩
-  · exact half_same low
+  · rw [narrow_ofNat, wide_small (by omega)]
   xgo_run
   cases flag with
   | false =>
@@ -72,7 +65,7 @@ private theorem leads_finalStep {post : State → Prop} (libs : BlockContextLibs
     xgo_run 320
     refine next (final.mp rfl) _ _ _ ⟨by context_state, by xtx_fact, by xtx_fact, by xtx_fact,
       by xtx_fact, by xtx_fact, by xtx_fact, ?_, ?_, by xtx_fact⟩
-    · simp only [↓readPut, half_same low]
+    · simp only [↓readPut, narrow_ofNat, wide_small (show height < 2 ^ 32 by omega)]
     · simp only [↓readPut, BitVec.ofNat_add]
 
 /-- The first `i` transactions are final. The function goes on at `0x7c4358` if the others

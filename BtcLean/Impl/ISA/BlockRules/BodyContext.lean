@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.BlockRules.Sizes
 
   Checked claims:
   * `finalAt_iff`: the rule for one lock time is `isLockTimeSatisfied`.
+  * `bodyContext_parts`: the rules in the order in which btcd checks them.
   * `bodyContext_iff`: with the heights of a network, the rules are those of the consensus
     model.
 -/
@@ -52,6 +53,19 @@ structure BodyContext (b : BtcLean.Block) (height time bip34 segwit : Nat) : Pro
   /-- The weight is within the limit. -/
   weight : segwit ≤ height → b.WeightWithinLimit
 
+/-- The rules for the witnesses hold from the height `segwit` on. -/
+def WitnessPart (b : BtcLean.Block) (height segwit : Nat) : Prop :=
+  segwit ≤ height → b.WitnessMalleationChecked segwit height ∧ b.WeightWithinLimit
+
+/-- btcd checks the rules in this order. -/
+theorem bodyContext_parts {height time bip34 segwit : Nat} :
+    BodyContext b height time bip34 segwit ↔
+      (∀ tx ∈ b.txs.val, FinalAt tx height time) ∧
+        (bip34 ≤ height → coinbaseHeightPrefix height <+: b.firstScriptSig) ∧
+          WitnessPart b height segwit :=
+  ⟨fun ⟨one, two, three, four⟩ => ⟨one, two, fun at_ => ⟨three at_, four at_⟩⟩,
+    fun ⟨one, two, both⟩ => ⟨one, two, fun at_ => (both at_).1, fun at_ => (both at_).2⟩⟩
+
 /-- The rules are those of the consensus model. -/
 theorem bodyContext_iff (p : ChainParams) (height : Nat) (previous : List BlockHeader)
     (b : BtcLean.Block) {segwit : Nat} :
@@ -64,7 +78,6 @@ theorem bodyContext_iff (p : ChainParams) (height : Nat) (previous : List BlockH
     rw [lockTimeCutoff_eq_timeFor]
     exact forall₂_congr fun tx _ => finalAt_iff
   rw [final]
-  exact ⟨fun ⟨one, two, three, four⟩ => ⟨one, two, fun at_ => ⟨three at_, four at_⟩⟩,
-    fun ⟨one, two, both⟩ => ⟨one, two, fun at_ => (both at_).1, fun at_ => (both at_).2⟩⟩
+  exact bodyContext_parts
 
 end BtcLean.Impl.ISA.BlockRules
