@@ -84,11 +84,15 @@ local macro "next_value " k:num width:term:max : tactic => `(tactic| (
       stored (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact)
       (by tx_fact) (by tx_fact) (by decide) (by tx_fact)
       (by tx_fact) (by tx_fact) (by simp only [readMemory]) small roomy big here (by omega) ?_ ?_
-      (kind ▸ rfl) ?_
+      ?_ rfl (kind ▸ rfl) ?_
     · have := field.isLt
       omega
     · simp only [List.length_cons]
       omega
+    · intro any fits
+      rw [cut_after (by omega) (by omega), BitVec.ofNat_add (off + 1), ← BitVec.add_assoc]
+      refine congrArg (· + BitVec.ofNat 64 $k) ?_
+      exact Eq.trans (b := p) (by tx_fact) (by rw [← spot, BitVec.ofNat_add])
     · exact read_field $k (kind ▸ by decide) (kind ▸ rfl) at_))
 
 set_option maxRecDepth 65536 in
@@ -103,7 +107,7 @@ theorem leads_nextField1 : NextField 18446744073709551615#64 0x4c := by
     rw [List.length_cons] at pos
     rw [ite_eq_right (by rw [List.length_cons]; omega),
       cut_after (by omega) (by omega), BitVec.add_comm _ d]
-    generalize d + (BitVec.ofNat 64 off + 1#64) = p at near ⊢
+    generalize spot : d + (BitVec.ofNat 64 off + 1#64) = p at near ⊢
     have one := near.byte
     have own : Within S.I (p, 1) := near.own.part (.head (by simp))
     have shown : Shown G.p.readable 1 (p, 1) := (near.left (xs := [a])).shown
@@ -131,7 +135,7 @@ theorem leads_nextField2 : NextField 18446744073709551614#64 0x4d := by
     rw [ite_eq_right (by rw [List.length_cons, List.length_cons]; omega),
       cut_after (by rw [List.length_cons, List.length_cons] at pos; omega) (by omega),
       BitVec.add_comm _ d]
-    generalize d + (BitVec.ofNat 64 off + 1#64) = p at near ⊢
+    generalize spot : d + (BitVec.ofNat 64 off + 1#64) = p at near ⊢
     have one := near.byte
     have two := near.behind.byte
     have own : Within S.I (p, 2) := near.own.part (.head (by simp))
@@ -168,7 +172,7 @@ theorem leads_nextField4 : NextField 18446744073709551612#64 0x4e := by
     simp only [List.length_cons] at pos
     rw [ite_eq_right (by simp only [List.length_cons]; omega), cut_after (by omega) (by omega),
       BitVec.add_comm _ d]
-    generalize d + (BitVec.ofNat 64 off + 1#64) = p at near ⊢
+    generalize spot : d + (BitVec.ofNat 64 off + 1#64) = p at near ⊢
     have one := near.byte
     have two := near.behind.byte
     have three := near.behind.behind.byte
