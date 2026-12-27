@@ -343,6 +343,17 @@ import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Finish
 import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Start
 import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Calls
 import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Direct
+import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Hash
+import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Regs
+import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Next
+import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Enter
+import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Round
+import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Build
+import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Held
+import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Nested
+import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Two
+import BtcLean.Impl.ISA.RV64.Chain.InputSigOps.Clean
+import BtcLean.Impl.ISA.RV64.Chain.InputSigOps
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame
