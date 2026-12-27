@@ -23,7 +23,7 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m mid heap : Memory}
-  {r u q : Nat → Word} {cell n : Word} {c d : Nat} {S : List (Word × Nat)}
+  {r u q : Nat → Word} {cell n n' : Word} {c d : Nat} {S : List (Word × Nat)}
 
 /-- The frame survives a call that keeps its bytes. -/
 theorem Saved.copied (h : Saved p lib cell r mid) (host : Host p lib cell heap)
@@ -80,8 +80,8 @@ theorem Stage.moved (stage : Stage p lib H cell n c r m u heap)
     (stateGap : Apart (r 2 - 17488#64, 17488) (r 11, 72)) (step : Since H [] S d heap mid)
     (inside : ∀ q ∈ S, Part q (r 2 - 17488#64, 17368)) (later : Later p heap mid)
     (host : Host p lib cell mid) (code : Linked p CoreBlockRV64.image mid)
-    (regs : Regs cell n r q) :
-    Stage p lib H cell n (c + d) r m q mid := by
+    (regs : Regs cell n' r q) :
+    Stage p lib H cell n' (c + d) r m q mid := by
   have whole (q : Word × Nat) (mem : q ∈ S) : Part q (r 2 - 17488#64, 17488) :=
     (inside q mem).trans (by region)
   have old := stage.saved.host
