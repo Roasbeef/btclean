@@ -270,6 +270,12 @@ import BtcLean.Impl.ISA.RV64.Chain.StringOf
 import BtcLean.Impl.ISA.RV64.Chain.StringAssign
 import BtcLean.Impl.ISA.RV64.Chain.StringDispose
 import BtcLean.Impl.ISA.RV64.Chain.StateInvalid
+import BtcLean.Impl.ISA.RV64.Chain.Texts
+import BtcLean.Impl.ISA.RV64.Chain.Reject
+import BtcLean.Impl.ISA.RV64.Chain.RootFrame
+import BtcLean.Impl.ISA.RV64.Chain.RootKnown
+import BtcLean.Impl.ISA.RV64.Chain.RootReject
+import BtcLean.Impl.ISA.RV64.Chain.CheckMerkleRoot
 import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Limbs

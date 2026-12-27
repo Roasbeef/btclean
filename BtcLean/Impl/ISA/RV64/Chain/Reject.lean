@@ -70,6 +70,15 @@ structure Desk (p : Permissions) (H : Heap (Data p)) (R : List (Word × Nat)) (s
   /-- The message is apart from the state. -/
   stateTwo : Apart (st, 72) (b, 32)
 
+/-- The places are still in use after other steps. -/
+theorem Desk.since {S : List (Word × Nat)} (h : Desk p H R sp st a b m1)
+    (step : Since H [] S c m1 m) : Desk p H R sp st a b m :=
+  { h with
+    stackTaken := step.owned h.stackTaken
+    oneTaken := step.owned h.oneTaken
+    twoTaken := step.owned h.twoTaken
+    stateTaken := step.owned h.stateTaken }
+
 /-- The stack for the called functions. -/
 abbrev below (sp : Word) : Word × Nat := (sp - 4272#64, 4272)
 
@@ -231,16 +240,17 @@ theorem Recorded.pop {us vs : List Text} (desk : Desk p H R sp st a b m1)
   exact this
 
 /-- The call of `_M_dispose`. -/
-theorem Texts.dispose (h : Texts p H R c ts m1 m) (mem : x ∈ ts)
+theorem Texts.dispose (h : Texts p H R c ts m1 m) (mem : x ∈ ts) (x1 : x.at_ = a)
     (host : Host p lib cell m) (linked : Linked p CoreBlockRV64.image m)
     (heaps : lib.Covers (heapLibrary H))
     (stack : Owned p.readable p.writable 16 (sp - 4272#64, 4272))
     (stackTaken : H.Owned m1 (sp - 4272#64) 4272)
-    (own : Owned p.readable p.writable 8 (x.at_, 32)) (gap : Apart (below sp) (x.at_, 32))
-    (w1 : (w 1).toNat % 2 = 0) (w2 : w 2 = sp) (w10 : w 10 = x.at_) :
+    (own : Owned p.readable p.writable 8 (a, 32)) (gap : Apart (below sp) (a, 32))
+    (w1 : (w 1).toNat % 2 = 0) (w2 : w 2 = sp) (w10 : w 10 = a) :
     Leads p lib ⟨coreRV64StringDisposeBase, w, m⟩
       (Handed H ⟨coreRV64StringDisposeBase, w, m⟩ (x.blocks ++ [below sp]) fun _ heap =>
         Since H x.blocks [below sp] 0 m heap) := by
+  subst x1
   have part : Part (sp - 4128#64, 4128) (below sp) := by region
   have inner := taken_part (h.step.owned stackTaken) part
   refine (leads_dispose (n := x.size) (bs := x.blocks) host linked heaps w1 ?_ ?_ ?_ ?_ ?_).mono ?_
@@ -258,6 +268,34 @@ theorem Texts.dispose (h : Texts p H R c ts m1 m) (mem : x ∈ ts)
     have step := step.parts (T := [below sp]) (by simpa using part)
     exact ⟨back, step.keeps, step⟩
 
+/-- The call of `operator delete` for the block of a string. -/
+theorem Texts.delete {d : Word} {cap : Nat}
+    (one : x.blocks = [(d, cap + 1)]) (live : H.block m d (cap + 1)) (small : cap + 1 < 2 ^ 64)
+    (heaps : lib.Covers (heapLibrary H))
+    (stack : Owned p.readable p.writable 16 (sp - 4272#64, 4272))
+    (w1 : (w 1).toNat % 2 = 0) (w2 : w 2 = sp) (w10 : w 10 = d)
+    (w11 : w 11 = BitVec.ofNat 64 cap + 1#64) :
+    Leads p lib ⟨8745470#64, w, m⟩ (Handed H ⟨8745470#64, w, m⟩ (x.blocks ++ [below sp])
+      fun _ heap => Since H x.blocks [below sp] 0 m heap) := by
+  have part : Part (sp - 4096#64, 4096) (below sp) := by region
+  refine (leads_delete (n := cap + 1) heaps w1 ?_ ?_ small ?_).mono ?_
+  · rw [w2]
+    region
+  · rw [w11, BitVec.ofNat_add]
+  · rwa [w10]
+  · rintro t ⟨back, _, release⟩
+    rw [w2, w10] at release
+    have step : Since H x.blocks [(sp - 4096#64, 4096)] 0 m t.mem := by
+      rw [one]
+      exact .release release
+    have step := step.parts (T := [below sp]) (by simpa using part)
+    exact ⟨back, step.keeps, step⟩
+
+/-- A string without a block needs no return. -/
+theorem Texts.nothing (none : x.blocks = []) (m : Memory) : Since H x.blocks R 0 m m := by
+  rw [none]
+  exact .refl
+
 /-- The two forms of a string for code that returns the block itself. -/
 theorem Texts.shape (h : Texts p H R c ts m1 m) (mem : x ∈ ts) :
     (x.blocks = [] ∧ readLE m x.at_ 8 = x.at_ + 16#64) ∨ ∃ d cap, x.blocks = [(d, cap + 1)] ∧
@@ -268,6 +306,15 @@ theorem Texts.shape (h : Texts p H R c ts m1 m) (mem : x ∈ ts) :
   · exact .inl ⟨none, ptr.trans at_⟩
   · unfold largeLimit at small
     exact .inr ⟨d, cap, one, ptr, heap_outside off, room, by omega, live⟩
+
+/-- The two forms of a string for code that returns the block itself. -/
+theorem Recorded.shape (h : Recorded p H R st code c ts m1 m) (mem : x ∈ ts) :
+    (x.blocks = [] ∧ readLE m x.at_ 8 = x.at_ + 16#64) ∨ ∃ d cap, x.blocks = [(d, cap + 1)] ∧
+      readLE m x.at_ 8 = d ∧ d ≠ x.at_ + 16#64 ∧
+      readLE m (x.at_ + 16#64) 8 = BitVec.ofNat 64 cap ∧ cap + 1 < 2 ^ 64 ∧
+      H.block m d (cap + 1) := by
+  obtain ⟨_, _, u, v, _, _, texts⟩ := h
+  exact texts.shape (.tail _ (.tail _ mem))
 
 /-- The result code is stored, and the strings of the state are written one after the
 other. -/
