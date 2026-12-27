@@ -17,6 +17,8 @@ import BtcLean.Impl.ISA.X86.TapscriptCheck
     leaf and the signature verifies over it.
   * It restores the platform registers, and it changes only its own stack, one
     argument slot and new objects.
+  * Both claims hold with every signature cache in the record whose contract the
+    caller gives.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Taproot
@@ -45,7 +47,7 @@ structure ScriptTools (p : Permissions) (lib : Library) (H : GoHeap) (depth : Na
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g link r c o o' w x : Word}
   {D depth e fee cost i most n : Nat} {I : Word → Prop} {start first m : Memory} {s : State}
   {v : Args} {kind : UInt8} {outs : List TxOut} {tx : Tx} {key sig hash : List UInt8}
-  {annex : Option (List UInt8)} {ext : ScriptPathExtension} {os : List (Word × Nat)}
+  {annex : Option (List UInt8)} {ext : ScriptPathExtension} {sc : Word} {os : List (Word × Nat)}
 
 /-- The options that verifyTapscript passes. -/
 def leafChoices (o o' : Word) (ext : ScriptPathExtension) (annex : Option (List UInt8)) : Choices :=
@@ -87,9 +89,11 @@ def Concludes (p : Permissions) (H : GoHeap) (sp g link : Word) (depth : Nat) (I
 
 /-- The words of the check are known words of the method. -/
 private theorem described {d : Word} :
-    ∀ f ∈ checkFields 152 start c d, f ∈ describing start c d ++ scriptHolding link r := by
+    ∀ f ∈ checkFields 152 start c d ++ wholeFields 152 start c,
+      f ∈ describing start c d ++ scriptHolding link r := by
   intro f mem
-  simp only [List.cons_append, List.mem_cons, List.not_mem_nil, or_false, Nat.reduceAdd] at mem ⊢
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false,
+    Nat.reduceAdd] at mem ⊢
   tauto
 
 /-- After the signature hash the method checks the signature. -/
@@ -97,7 +101,8 @@ private theorem checkLeaf {d : Word} (tools : ScriptTools p lib H (depth - 192) 
     (h : InScript p H sp g depth I start first (Runs (script + 391) sp g)
       (scriptHolding link r) cost s)
     (base : r + 120 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc)
     (a : s.regs 0 = d ∧ s.regs 3 = 32 ∧ s.regs 1 = 32 ∧ s.regs 7 = 0)
     (own : GoOwned p H ⟨sp, depth, 280⟩ I d 32 s.mem)
     (bytes : ShaReply.argument s.mem d 32 = hash) (size : hash.length = 32)
@@ -113,7 +118,7 @@ private theorem checkLeaf {d : Word} (tools : ScriptTools p lib H (depth - 192) 
     ⟨t0.trans a.1, t3.trans a.2.1, t1.trans a.2.2.1, t2, t6⟩ base record)
     fun u ⟨hu, u0, u3⟩ => ?_
   have effect := hu.locals.effect
-  refine ((h.resume hu).checked (off := 152) tools.verify record u0 u3 described
+  refine ((h.resume hu).checkedWith (off := 152) tools.verify record cache u0 u3 described
     (own.after effect.grown) ((effect.argument (len := 32) own.safe (own.parts (rs := scriptArea)
       h.locals.frame (of_decide_eq_true rfl))).trans bytes) size deep (by decide) (by decide) short
     room).bind fun w ⟨hw, bit⟩ => ?_
@@ -129,7 +134,8 @@ private theorem scriptHash (tools : ScriptTools p lib H (depth - 192) I start e 
     (regs : s.regs 10 = r ∧ s.regs 0 = word (leafChoices o w ext annex).length ∧
       s.regs 2 = sp + 120)
     (base : r + 120 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc)
     (leaf : LeafContext (fun x => p.readable x ∧ I x) start x annex ext)
     (given : Given p I start v kind i outs most) (body_ : tx.body = TxRead.body start v.tx)
     (one : GoOwned p H ⟨sp, depth, 280⟩ I o 40 s.mem)
@@ -231,14 +237,15 @@ private theorem scriptHash (tools : ScriptTools p lib H (depth - 192) I start e 
     exact (hu.locals.forget fun _ no => by cases no).weaken (by omega)
   | some hash =>
     intro ⟨d, u0, u3, u1, u7, _, mine, _, bytes⟩
-    exact checkLeaf tools hu base record ⟨u0, u3, u1, u7⟩ mine bytes hash.2 (by omega) canonical
-      short room
+    exact checkLeaf tools hu base record cache ⟨u0, u3, u1, u7⟩ mine bytes hash.2 (by omega)
+      canonical short room
 
 /-- verifyTapscript returns true exactly if the signature verifies over the
 signature hash of the leaf. -/
 theorem scriptRun (tools : ScriptTools p lib H (D - 464) I s.mem e fee most)
     (leaf : RecordLeaf (fun x => p.readable x ∧ I x) s.mem (s.regs 0) annex ext)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) s.mem (s.regs 0 + 120) v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) s.mem (s.regs 0 + 120) v key sig annex sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I s.mem sc)
     (given : Given p I s.mem v kind i outs most) (body_ : tx.body = TxRead.body s.mem v.tx)
     (long : ∀ a, annex = some a → (Script.Sighash.serializeScriptCode a).length ≤ most)
     (short : key.length ≤ most ∧ sig.length ≤ most) (call : Calls script link S g s)
@@ -280,7 +287,7 @@ theorem scriptRun (tools : ScriptTools p lib H (D - 464) I s.mem e fee most)
       have known := hu.locals.known 128 (by change 128 + 32 ≤ 280; decide)
       refine (scriptHash (w := words u.mem (S - word 272 + word 128) 0) (ext := ext)
         (annex := none) tools ⟨hu.run, known.forget fun f mem => ?_⟩
-        ⟨u10, (plain zero).1, (plain zero).2⟩ rfl record
+        ⟨u10, (plain zero).1, (plain zero).2⟩ rfl record cache
         context given body_ one holds (fun _ no => by cases no) (fun _ no => by cases no)
         ⟨deep.1, by omega⟩ call.canonical short (by
           rw [same]; change 0 + H.charge 40 + _ + _ ≤ _; omega)).mono
@@ -304,7 +311,7 @@ theorem scriptRun (tools : ScriptTools p lib H (D - 464) I s.mem e fee most)
         fun w ⟨hw, holds', grown', w10, w0, w2⟩ => ?_
       have kept := hu.fields hw one holds (of_decide_eq_true rfl) (by decide)
       refine (scriptHash (ext := ext) (annex := some a) tools (hu.follow hw)
-        ⟨w10, w0, w2⟩ rfl record context given body_ kept.1 kept.2
+        ⟨w10, w0, w2⟩ rfl record cache context given body_ kept.1 kept.2
         (fun b eq => ⟨(own' _ (.head _)).1.after grown', holds'⟩) long ⟨deep.1, by omega⟩
         call.canonical short (by
           rw [same]; change 0 + H.charge 40 + (0 + H.charge 32) + _ + _ ≤ _; omega)).mono
