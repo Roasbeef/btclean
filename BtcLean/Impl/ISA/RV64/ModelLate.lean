@@ -107,7 +107,7 @@ theorem hash_supplies (l : c.Fits) (s : c.Spends) :
     HashSupplies permissions (library arena) arena.strict given c.start 0x1000 lateFee lateBytes
       0x2000 Scene.ledger Scene.finder searchBase c.lookup c.outs := by
   have body : Spend.TxRead.body c.start 0x2000 = c.body := (transaction l).2.2.2.1
-  have text {t : Word × Array (BitVec 8)} (mem : t ∈ code) := linked l mem
+  have text {t : Word × Array (BitVec 8)} (mem : t ∈ code) := linked l.based mem
   have few : c.outs.length ≤ 2 ^ 15 := s.every.trans_le l.bounds.inputs
   have flag : Span given Execute.vectorFlag 1 := Low.held (by unfold Low; decide)
   have off : Span given btcdRV64Barrier 4 := Low.held (by unfold Low; decide)

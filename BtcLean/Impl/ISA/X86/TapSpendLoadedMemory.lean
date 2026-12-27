@@ -86,7 +86,7 @@ private theorem tapOrdered : Segment.ordered 0 tapParts = true := by decide +ker
 
 /-- The addresses of the parts and of the data of the spend. -/
 private def tapRanges : List (Nat × Nat) :=
-  (0x3500000, 0x90000000) :: tapParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
+  (0x3600000, 0x90000000) :: tapParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
 
 /-- They are free. -/
 private theorem tapFree : Free tapRanges := by decide +kernel
@@ -203,12 +203,12 @@ private theorem cached_kept {x : Word} (away : x.toNat < 0x50000 ∨ 0x1000000 �
 /-- The data of the spend in the caller's memory are there after the loader
 has run. -/
 private theorem lifted (small : pk.length ≤ 10000) (h : Installed m ls)
-    (place : ∀ s ∈ ls, 0x3500000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x90000000) :
+    (place : ∀ s ∈ ls, 0x3600000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x90000000) :
     Installed (memory (carried (thrown (tapped (cached m)))) empty sig pk) ls := by
   intro s mem j lt
   have range := place s mem
   have at_ := byteAt (by omega) lt
-  refine (free_of tapFree small (r := (0x3500000, 0x90000000)) List.mem_cons_self (by omega)
+  refine (free_of tapFree small (r := (0x3600000, 0x90000000)) List.mem_cons_self (by omega)
     (by omega)).trans ((thrown_kept (.inr (by omega))).trans ((keptAt fun t other => ?_).trans
       ((cached_kept (.inr (by omega))).trans (h s mem j lt))))
   have := tapPlace t other

@@ -115,8 +115,8 @@ theorem VerifyStage.leafReady
   exact ⟨frame.room fixed.ses, fixed.guard ▸ frame.seen fixed.ses h.work⟩
 
 /-- A script of the caller is apart from its range. -/
-theorem ScriptInput.below {obj data : Word} {code : List UInt8} {low taken : Nat}
-    (script : ScriptInput p H start R.ranges obj data code) (at_ : R.sp = inner + word taken)
+theorem ScriptInput.below {obj data : Word} {code : List UInt8} {low taken limit : Nat}
+    (script : ScriptInput p H start R.ranges obj data code limit) (at_ : R.sp = inner + word taken)
     (fit : low + taken ≤ 4096) :
     Apart (inner - BitVec.ofNat 64 low, low + taken) (obj, 32) ∧
       Apart (inner - BitVec.ofNat 64 low, low + taken) (data, code.length) := by

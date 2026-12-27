@@ -21,6 +21,7 @@ import BtcLean.Impl.ISA.RV64.CoreWitnessLoaded
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
 
+open BtcLean.Impl.ISA.Core (le_longest longest)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful faithful_example pairBytes pointBytes)
 open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput)
 open BtcLean.Impl.ISA.Spend (EarlySpend TaprootLock)
@@ -87,11 +88,12 @@ theorem exists_beforeTaproot (spent : LoadedInput coins i tx input coin)
   have := spent.short
   have := spent.witness.count
   have := spent.witness.units
-  have : CoreWitness.scriptLength (tx.inputWitness i) ≤ 4000000 := by
+  have joint := spent.joint
+  have : CoreWitness.scriptLength (tx.inputWitness i) ≤ longest (tx.inputWitness i) := by
     unfold CoreWitness.scriptLength
     cases last : (tx.inputWitness i).getLast? with
     | none => exact Nat.zero_le _
-    | some item => exact spent.witness.each item (List.mem_of_getLast? last)
+    | some item => exact le_longest (List.mem_of_getLast? last)
   unfold earlyRequests legacyRequests programRequests scriptRequests CoreWitness.requests
     Core.wide Core.share
   omega

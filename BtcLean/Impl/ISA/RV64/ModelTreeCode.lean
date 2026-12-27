@@ -63,11 +63,11 @@ theorem tree_tools (l : c.Fits) (price : Runtime.fare most ≤ fee) (fits : most
 theorem leaf_code (l : c.Fits) (enough : 160 ≤ fee) :
     LeafCode permissions (library arena) arena.strict thread given c.start fee where
   code J m vm main sub same :=
-    ((loop_image l).steady fun x own => ⟨sub x own, same x own⟩).redeem
+    ((loop_image l.based).steady fun x own => ⟨sub x own, same x own⟩).redeem
       (loop_library (depth := 0))
       ⟨by decide, fun _ low _ => readable_pos (Nat.lt_of_lt_of_le (by decide) low)⟩
   scan := linked l (by find_symbol code)
-  flags := (loop_image l).hits.mono fun _ => given_readable
+  flags := (loop_image l.based).hits.mono fun _ => given_readable
   pay n few := by
     change 8 * ((n + 7) / 8) + 8 * ((24 + 7) / 8) ≤ fee
     omega

@@ -90,8 +90,8 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
   obtain ⟨one, two⟩ := script_low l
   obtain ⟨sig, pk⟩ := script_text l
   obtain ⟨spans, lined, sized, same, -⟩ := transaction l
-  have native := native_image l
-  have used := start_used l
+  have native := native_image l.based
+  have used := start_used l.based
   exact {
     top := rfl
     link := even
@@ -101,8 +101,8 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
       simp
     cache := signer_allowed l
     size := rfl
-    unlocking := parse_input one l.sig sig left
-    locking := parse_input two l.pk pk right
+    unlocking := parse_input one.aside l.sig sig left
+    locking := parse_input two.aside l.pk pk right
     short := ⟨l.sig, l.pk⟩
     source :=
       have low : Low 0x2000 64 := .inl (by decide)

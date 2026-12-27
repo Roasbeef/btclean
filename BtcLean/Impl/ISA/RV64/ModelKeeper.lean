@@ -93,7 +93,7 @@ theorem keeper_made (l : c.Fits) : Made permissions (library arena) arena.strict
       implies_true, and_true]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       exact linked l (by find_symbol code)
-  vector := (loop_image l).scalar
+  vector := (loop_image l.based).scalar
   barrier := Low.read (by unfold Low; decide) (by decide)
 
 /-- The caller passes a cache exactly if the scene says so. -/

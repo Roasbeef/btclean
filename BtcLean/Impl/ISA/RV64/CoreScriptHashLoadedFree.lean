@@ -26,10 +26,11 @@ def misses (ranges : List (Nat × Nat)) (s : Segment) : Bool :=
   ranges.all fun r => decide (s.start.toNat + s.size ≤ r.1 ∨
     (r.2 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 2 ^ 64))
 
-/-- The ranges lie above the script objects, and no other part of the memory
+/-- The ranges lie above the script objects and beside the bytes of the
+unlocking script, and no other part of the memory
 touches them. -/
 def Free (ranges : List (Nat × Nat)) : Prop :=
-  (∀ r ∈ ranges, 0x20000 ≤ r.1 ∧ r.2 ≤ 2 ^ 63) ∧
+  (∀ r ∈ ranges, 0x20000 ≤ r.1 ∧ (r.2 ≤ 0x3500000 ∨ 0x3600000 ≤ r.1) ∧ r.2 ≤ 2 ^ 63) ∧
     ((parts true []).take 6).all (misses ranges) = true ∧
     ((parts false []).take 6).all (misses ranges) = true ∧
     ((parts true []).drop 7).all (misses ranges) = true

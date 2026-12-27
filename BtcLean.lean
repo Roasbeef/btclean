@@ -11518,6 +11518,7 @@ import BtcLean.Impl.ISA.RV64.ModelLater
 import BtcLean.Impl.ISA.RV64.ModelLegacy
 import BtcLean.Impl.ISA.RV64.ModelLinked
 import BtcLean.Impl.ISA.RV64.ModelMemory
+import BtcLean.Impl.ISA.RV64.ModelBased
 import BtcLean.Impl.ISA.RV64.ModelPrices
 import BtcLean.Impl.ISA.RV64.ModelReady
 import BtcLean.Impl.ISA.RV64.ModelScene
@@ -11935,6 +11936,7 @@ import BtcLean.Impl.ISA.RV64.EngineLongBox
 import BtcLean.Impl.ISA.RV64.EnginePushInvalid
 import BtcLean.Impl.ISA.RV64.EngineRefusesLong
 import BtcLean.Impl.ISA.RV64.ModelVerdict
+import BtcLean.Impl.ISA.RV64.ModelFar
 import BtcLean.Impl.ISA.Spend.LongScript
 import BtcLean.Impl.ISA.RV64.TapWeight
 import BtcLean.Impl.ISA.LeafBase
@@ -12081,9 +12083,11 @@ import BtcLean.Impl.ISA.X86.ModelNested
 import BtcLean.Impl.ISA.X86.ModelNestedRun
 import BtcLean.Impl.ISA.X86.ModelScriptErrors
 import BtcLean.Impl.ISA.X86.ModelStocked
+import BtcLean.Impl.ISA.X86.ModelRelied
 import BtcLean.Impl.ISA.X86.ModelGiven
 import BtcLean.Impl.ISA.X86.ModelWired
 import BtcLean.Impl.ISA.X86.ModelWitnessCaller
+import BtcLean.Impl.ISA.X86.ModelScriptCaller
 import BtcLean.Impl.ISA.X86.WitnessAcceptCode
 import BtcLean.Impl.ISA.X86.WitnessAcceptEnd
 import BtcLean.Impl.ISA.X86.WitnessAcceptGiven
@@ -12219,6 +12223,7 @@ import BtcLean.Impl.ISA.HeapUnits
 import BtcLean.Impl.ISA.Spend.LongestLeaf
 import BtcLean.Impl.ISA.Spend.LongPushes
 import BtcLean.Impl.ISA.Spend.WitnessWeight
+import BtcLean.Impl.ISA.Spend.MutedInput
 import BtcLean.Impl.ISA.Spend.WitnessCode
 import BtcLean.Impl.ISA.LoopTapBase
 import BtcLean.Impl.ISA.X86.LeafNeeds
@@ -12617,6 +12622,7 @@ import BtcLean.Impl.ISA.X86.ModelEngineLate
 import BtcLean.Impl.ISA.X86.ModelLateHashes
 import BtcLean.Impl.ISA.X86.ModelEveryHashes
 import BtcLean.Impl.ISA.X86.ModelEngineHashing
+import BtcLean.Impl.ISA.X86.ModelFar
 import BtcLean.Impl.ISA.X86.ModelLateServices
 import BtcLean.Impl.ISA.SigCacheImages
 import BtcLean.Impl.ISA.X86.SigCacheCheck

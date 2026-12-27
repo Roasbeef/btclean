@@ -58,19 +58,19 @@ private theorem Low.away (low : Low a n)
     low.apart receiver.1 receiver.2⟩
 
 /-- Linked code for the making of an error. -/
-private theorem image_at (l : c.Fits) (mem : t ∈ code)
+private theorem image_at (h : Based m) (mem : t ∈ code)
     (local_ : 0x4000000 ≤ (Next.frame sp).toNat ∧ (Next.frame sp).toNat + 120 ≤ 2 ^ 64)
     (receiver : 0x4000000 ≤ tok.toNat ∧ tok.toNat + 88 ≤ 2 ^ 64) :
-    (Next.writes sp tok).Image calm c.start t.1 t.2 :=
+    (Next.writes sp tok).Image calm m t.1 t.2 :=
   have low := symbol_low (List.mem_append_left data mem)
-  ⟨(coded l mem).1, low.calm, low.away local_ receiver⟩
+  ⟨(coded h mem).1, low.calm, low.away local_ receiver⟩
 
 /-- The code, the data and the stack for an error of the tokenizer. -/
-private theorem layout_at (l : c.Fits)
+private theorem layout_at (h : Based m)
     (local_ : 0x4070000 ≤ (Next.frame sp).toNat ∧ (Next.frame sp).toNat + 120 ≤ 2 ^ 64)
     (receiver : 0x4070000 ≤ tok.toNat ∧ tok.toNat + 88 ≤ 2 ^ 64)
     (above : (Next.frame sp).toNat + 104 ≤ tok.toNat) :
-    Next.ErrorLayout calm permissions.readable c.start sp tok := by
+    Next.ErrorLayout calm permissions.readable m sp tok := by
   have low : 0x4000000 ≤ (Next.frame sp).toNat ∧ (Next.frame sp).toNat + 120 ≤ 2 ^ 64 := by
     omega
   have far : 0x4000000 ≤ tok.toNat ∧ tok.toNat + 88 ≤ 2 ^ 64 := by omega
@@ -79,15 +79,15 @@ private theorem layout_at (l : c.Fits)
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
   exact {
-    code := image_at l (t := (btcdRV64NextBase, btcdRV64Next)) (by find_symbol code) low far
-    toString := image_at l (t := (btcdRV64ConcatString4TrampolineBase,
+    code := image_at h (t := (btcdRV64NextBase, btcdRV64Next)) (by find_symbol code) low far
+    toString := image_at h (t := (btcdRV64ConcatString4TrampolineBase,
       btcdRV64ConcatString4Trampoline)) (by find_symbol code) low far
-    toBox := image_at l (t := (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline))
+    toBox := image_at h (t := (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline))
       (by find_symbol code) low far
-    concat := image_at l (t := (btcdRV64ConcatString4Base, btcdRV64ConcatString4))
+    concat := image_at h (t := (btcdRV64ConcatString4Base, btcdRV64ConcatString4))
       (by find_symbol code) low far
-    box := image_at l (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code) low far
-    names := (loop_image l).names
+    box := image_at h (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code) low far
+    names := (loop_image h).names
     table := Low.calm (by unfold Low; decide)
     records := Low.apart (by unfold Low; decide) low.1 (by omega)
     data := ⟨by decide, fun _ low _ => readable_pos (Nat.lt_of_lt_of_le (by decide) low)⟩
@@ -140,61 +140,61 @@ private theorem access_at (lined : (Next.frame sp).toNat % 8 = 0)
       (by find_symbol code) }
 
 /-- The code and the data for an error of the tokenizer in the test of a script. -/
-theorem error_image (l : c.Fits) : ErrorImage permissions live calm c.start root where
+theorem error_image (h : Based m) : ErrorImage permissions live calm m root where
   support := {
-    layout := layout_at l (by decide) (by decide) (by decide)
+    layout := layout_at h (by decide) (by decide) (by decide)
     access := access_at (by decide) (by decide)
-    concat := (coded l (t := (btcdRV64ConcatString4Base, btcdRV64ConcatString4))
+    concat := (coded h (t := (btcdRV64ConcatString4Base, btcdRV64ConcatString4))
       (by find_symbol code)).2.1.2
-    box := (coded l (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)).2.1.2
-    parser := image_at l (t := (btcdRV64CheckScriptParsesBase, btcdRV64CheckScriptParses))
+    box := (coded h (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)).2.1.2
+    parser := image_at h (t := (btcdRV64CheckScriptParsesBase, btcdRV64CheckScriptParses))
       (by find_symbol code) (by decide) (by decide)
     link := stack_calm (by decide) (by decide) }
-  toString := (coded l (t := (btcdRV64ConcatString4TrampolineBase,
+  toString := (coded h (t := (btcdRV64ConcatString4TrampolineBase,
     btcdRV64ConcatString4Trampoline)) (by find_symbol code)).2.2.1
-  toBox := (coded l (t := (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline))
+  toBox := (coded h (t := (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline))
     (by find_symbol code)).2.2.1
-  concat := (coded l (t := (btcdRV64ConcatString4Base, btcdRV64ConcatString4))
+  concat := (coded h (t := (btcdRV64ConcatString4Base, btcdRV64ConcatString4))
     (by find_symbol code)).2.2.1
-  box := (coded l (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)).2.2.1
+  box := (coded h (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)).2.2.1
   engine := (symbol_low (t := (btcdRV64NewEngineBase, btcdRV64NewEngine))
     (List.mem_append_left data (by find_symbol code))).calm
   link := stack_calm (by decide) (by decide)
 
 /-- The code and the data for an error in the test for a push-only script. -/
-theorem push_error (l : c.Fits) (low : Low a n) :
-    PushErrorImage permissions live calm c.start root a n where
+theorem push_error (h : Based m) (aside : Aside a n) :
+    PushErrorImage permissions live calm m root a n where
   support := {
-    layout := layout_at l (by decide) (by decide) (by decide)
+    layout := layout_at h (by decide) (by decide) (by decide)
     access := access_at (by decide) (by decide)
-    concat := (coded l (t := (btcdRV64ConcatString4Base, btcdRV64ConcatString4))
+    concat := (coded h (t := (btcdRV64ConcatString4Base, btcdRV64ConcatString4))
       (by find_symbol code)).2.1.2
-    box := (coded l (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)).2.1.2
+    box := (coded h (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)).2.1.2
     code := (symbol_low (t := (btcdRV64PushOnlyBase, btcdRV64PushOnly))
       (List.mem_append_left data (by find_symbol code))).calm
     text := (symbol_low (t := (btcdRV64PushOnlyBase, btcdRV64PushOnly))
       (List.mem_append_left data (by find_symbol code))).apart (by decide) (by decide)
-    script := low.calm
+    script := aside.1.mono fun _ h => live_calm (given_live h)
     link := stack_calm (by decide) (by decide)
     caller := stack_calm (by decide) (by decide) }
-  toString := (coded l (t := (btcdRV64ConcatString4TrampolineBase,
+  toString := (coded h (t := (btcdRV64ConcatString4TrampolineBase,
     btcdRV64ConcatString4Trampoline)) (by find_symbol code)).2.2
-  toBox := coded l (t := (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline))
+  toBox := coded h (t := (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline))
     (by find_symbol code)
-  concat := (coded l (t := (btcdRV64ConcatString4Base, btcdRV64ConcatString4))
+  concat := (coded h (t := (btcdRV64ConcatString4Base, btcdRV64ConcatString4))
     (by find_symbol code)).2.2
-  box := (coded l (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)).2.2
-  table := described l (t := (btcdRV64ErrorITabBase, btcdRV64ErrorITab)) (by find_symbol data)
+  box := (coded h (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)).2.2
+  table := described h (t := (btcdRV64ErrorITabBase, btcdRV64ErrorITab)) (by find_symbol data)
   protects _ := live_calm
 
 /-- The code and the data for an error of the witness rule. -/
-theorem refusal_image (l : c.Fits) : BuildWitness.Image permissions live c.start root where
-  build := (native_image l).1.1
-  test := (native_image l).1.2
-  jump := coded l (t := (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline))
+theorem refusal_image (h : Based m) : BuildWitness.Image permissions live m root where
+  build := (native_image h).1.1
+  test := (native_image h).1.2
+  jump := coded h (t := (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline))
     (by find_symbol code)
-  box := coded l (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)
-  table := described l (t := (btcdRV64ErrorITabBase, btcdRV64ErrorITab)) (by find_symbol data)
+  box := coded h (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)
+  table := described h (t := (btcdRV64ErrorITabBase, btcdRV64ErrorITab)) (by find_symbol data)
 
 /-- The runtime answers the calls for an error of the tokenizer. -/
 theorem error_responses : ErrorResponses permissions live calm respond root r m :=

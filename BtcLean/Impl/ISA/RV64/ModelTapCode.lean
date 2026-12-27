@@ -99,7 +99,7 @@ theorem taproot_tools (l : c.Fits) (deep : 0x1000 ≤ depth)
     table := constant l (by find_symbol data)
     annex := (linkage l).digests usable (by omega) (by decide) (word price)
     quiet := by
-      obtain ⟨read, held, off⟩ := (loop_image l).barrier
+      obtain ⟨read, held, off⟩ := (loop_image l.based).barrier
       exact ⟨⟨held.1, fun i lt => ⟨read.2.2 i lt, held.2 i lt⟩⟩, off⟩ }
   parse := {
     texts := fun t at_ => linked l (parse_texts t at_)

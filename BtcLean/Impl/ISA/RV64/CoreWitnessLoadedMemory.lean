@@ -66,7 +66,7 @@ private theorem partsBelow (small : pk.length ≤ 10000) : (parts empty pk).all 
   omega
 
 /-- The loader keeps the caller's bytes above its segments. -/
-theorem free (small : pk.length ≤ 10000) (low : 0x3500000 ≤ x.toNat) :
+theorem free (small : pk.length ≤ 10000) (low : 0x3600000 ≤ x.toNat) :
     memory m empty sig pk x = m x := by
   have page : ¬(x - 0x2000).toNat < 4096 := by
     rw [BitVec.toNat_sub, show (0x2000 : Word).toNat = 0x2000 from rfl]
@@ -80,7 +80,7 @@ theorem free (small : pk.length ≤ 10000) (low : 0x3500000 ≤ x.toNat) :
 /-- The caller's data above the transaction are there after the loader has
 run. -/
 theorem suppliedData {ls : List Segment} (small : pk.length ≤ 10000) (data : Installed m ls)
-    (place : ∀ s ∈ ls, 0x3500000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x90000000) :
+    (place : ∀ s ∈ ls, 0x3600000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x90000000) :
     Installed (memory m empty sig pk) ls := by
   intro s mem j lt
   have := place s mem

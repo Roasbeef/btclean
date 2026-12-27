@@ -55,8 +55,10 @@ theorem exists_taprootInput (size : program.length = 32) (limits : WitnessLimits
     small := by
       change (versionOneScript program).length ≤ _
       omega
-    short := by decide
     witness := witness ▸ limits
+    joint := by
+      rw [witness]
+      exact (Nat.zero_add _).trans_le (longest_le limits.each)
     lock := rfl
     size := size
     outputs := ⟨by simp, by simp [out, long]⟩

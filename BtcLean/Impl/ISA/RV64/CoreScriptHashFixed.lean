@@ -41,8 +41,8 @@ structure VerifyFixed (p : Permissions) (H : Heap (Data p)) (lib : Library) (S :
   errSome : R.err ≠ 0
   /-- The status word is aligned. -/
   errEven : R.err.toNat % 4 = 0
-  /-- The unlocking script. -/
-  sig : ScriptInput p H start R.ranges R.sig R.sigData R.sigCode
+  /-- The unlocking script, also one that is longer than the rules allow. -/
+  sig : ScriptInput p H start R.ranges R.sig R.sigData R.sigCode 1048576
   /-- The locking script. -/
   lock : ScriptInput p H start R.ranges R.lock R.lockData R.lockCode
   /-- The witness pointer is not null. -/
