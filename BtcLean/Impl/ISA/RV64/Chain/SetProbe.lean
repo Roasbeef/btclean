@@ -63,7 +63,7 @@ theorem leads_probe (cover : SetCover p lib H) (site : InsertSite p H h t key k 
   have shown := given.shown
   have fixed := given.fixed
   rv_run code'
-  rv_call (leads_compare (n := 32) (al := 8) (be := 4) cover.moves) with q out changes order
+  rv_call (leads_order (n := 32) (al := 8) (be := 4) cover.moves) with q out changes order
   have copies := walk.copies site changes
   have first := walk.call site (w := q) (by constructor <;> rv_fact) changes
   rv_run code' 180 340
@@ -71,7 +71,7 @@ theorem leads_probe (cover : SetCover p lib H) (site : InsertSite p H h t key k 
   · have key := order_less order hash.txid holds.txid (key x).txid.length_val k.txid.length_val
     exact new q out first (by rv_fact) copies (keyOf_less.mpr (.inl (key.mp less)))
   rv_run code'
-  rv_call (leads_compare (n := 32) (al := 4) (be := 8) cover.moves) with q' fin changes back
+  rv_call (leads_order (n := 32) (al := 4) (be := 8) cover.moves) with q' fin changes back
   have copies' := first.copies site changes
   have second := first.call site (w := q') (by constructor <;> rv_fact) changes
   have both (y : Word) (mem : y ∈ t.list) : Copy heap fin y y 72 := fun i lt =>
@@ -127,7 +127,7 @@ theorem leads_side (cover : SetCover p lib H) (site : InsertSite p H h t key k R
   rv_run code'
   refine leads_branch (fun same => absurd same ne) fun _ => ?_
   rv_run code'
-  rv_call (leads_compare (n := 32) (al := 4) (be := 8) cover.moves) with q out changes order
+  rv_call (leads_order (n := 32) (al := 4) (be := 8) cover.moves) with q out changes order
   have copies := walk.copies site changes
   have first := walk.call site (w := q) (by constructor <;> rv_fact) changes
   rv_run code' 246
@@ -136,7 +136,7 @@ theorem leads_side (cover : SetCover p lib H) (site : InsertSite p H h t key k R
     exact next _ out { first with regs := by constructor <;> rv_fact } (by rv_fact) copies
       (.inl ⟨by rv_fact, keyOf_less.mpr (.inl (key.mp less))⟩)
   rv_run code'
-  rv_call (leads_compare (n := 32) (al := 8) (be := 4) cover.moves) with q' fin changes back
+  rv_call (leads_order (n := 32) (al := 8) (be := 4) cover.moves) with q' fin changes back
   have copies' := first.copies site changes
   have second := first.call site (w := q') (by constructor <;> rv_fact) changes
   have both (y : Word) (mem : y ∈ t.list) : Copy heap fin y y 72 := fun i lt =>
