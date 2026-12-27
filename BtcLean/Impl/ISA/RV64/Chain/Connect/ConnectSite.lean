@@ -27,9 +27,10 @@ open Wide
 variable {p : Permissions} {H : Heap (Data p)}
 
 /-- The objects of the caller that the function changes, apart from the view and the caches: the
-counters of the manager at `n`, the state, and the flags of the block. -/
+counters of the manager at `n`, the state, the flags of the block, and the place of the undo data
+with the status in the entry of the index. -/
 abbrev connectOutside (r : Nat → Word) (n : Word) : List (Word × Nat) :=
-  [(n + 1696#64, 64), (r 12, 72), (r 11 + 104#64, 3)]
+  [(n + 1696#64, 64), (r 12, 72), (r 11 + 104#64, 3), (r 13 + 84#64, 8)]
 
 /-- A call for the block `b` on top of the chain state `s`. The manager is at `n` and the
 parameters of the network are at `c`. -/
