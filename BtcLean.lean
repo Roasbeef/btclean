@@ -898,6 +898,13 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheView
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheCalls
 import BtcLean.Impl.ISA.RV64.Chain.Connect.HeightVector
 import BtcLean.Impl.ISA.RV64.Chain.Connect.HeightsGrow
+import BtcLean.Impl.ISA.RV64.Chain.Connect.Places
+import BtcLean.Impl.ISA.RV64.Chain.Connect.Saved
+import BtcLean.Impl.ISA.RV64.Chain.Connect.UndoRows
+import BtcLean.Impl.ISA.RV64.Chain.Connect.OutputsAt
+import BtcLean.Impl.ISA.RV64.Chain.Connect.SpentOutputs
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RunOwn
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RunMemory
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant
