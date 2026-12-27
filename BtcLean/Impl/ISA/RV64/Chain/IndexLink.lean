@@ -88,10 +88,10 @@ theorem index_link (site : IndexSite p lib H M b n ks name t key x rest best cel
     rw [show z + 40#64 + 24#64 = z + 64#64 by rw [BitVec.add_assoc]; rfl] at height
     rw [show z + 40#64 + 16#64 = z + 56#64 by rw [BitVec.add_assoc]; rfl] at skip changes
     rw [ite_eq_right (List.cons_ne_nil _ _)] at skip
-    have first : ∀ s ∈ [(z + 48#64, 20)], ∃ q ∈ lateParts M z t r, Part s q :=
+    have first : ∀ s ∈ [(z + 48#64, 20)], ∃ q ∈ entryParts z r, Part s q :=
       List.forall_mem_singleton.mpr ⟨_, .tail _ (.head _), by region⟩
     have second : ∀ s ∈ [(r 2 - 320#64 - 80#64, 80), (z + 56#64, 8)],
-        ∃ q ∈ lateParts M z t r, Part s q := List.forall_mem_cons.mpr ⟨⟨_, .head _, by region⟩,
+        ∃ q ∈ entryParts z r, Part s q := List.forall_mem_cons.mpr ⟨⟨_, .head _, by region⟩,
       List.forall_mem_singleton.mpr ⟨_, .tail _ (.head _), by region⟩⟩
     have run := run.step site (run.stores site stores first)
       (changes_frozen stores (by simpa using by region)) first

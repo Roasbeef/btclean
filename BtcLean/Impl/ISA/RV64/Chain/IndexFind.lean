@@ -102,7 +102,7 @@ theorem index_find (site : IndexSite p lib H M b n ks name t key x rest best cel
   have same : Frozen p heap e := changes_frozen stores (by
     simpa using ⟨by region, by region, by region⟩)
   have within : ∀ s ∈ [(z + 40#64, 8), (z + 180#64, 4), (r 2 - 320#64, 8)],
-      ∃ q ∈ lateParts M z t r, Part s q := by
+      ∃ q ∈ entryParts z r, Part s q := by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨⟨_, .tail _ (.head _), by region⟩, ⟨_, .tail _ (.head _), by region⟩,
       ⟨_, .head _, by region⟩⟩
@@ -121,7 +121,7 @@ theorem index_find (site : IndexSite p lib H M b n ks name t key x rest best cel
   have table := run.table
   rv_call (find_sealed table host code site.cover.compare (k := x.prevBlockHash)) with
     q out changes found
-  have late : ∀ s ∈ [(r 2 - 320#64 - 4224#64, 4224)], ∃ q ∈ lateParts M z t r, Part s q :=
+  have late : ∀ s ∈ [(r 2 - 320#64 - 4224#64, 4224)], ∃ q ∈ entryParts z r, Part s q :=
     List.forall_mem_singleton.mpr ⟨_, .head _, by region⟩
   have run := run.step site (run.stores site changes late) (changes_frozen changes
     (by simpa using by region)) late

@@ -149,8 +149,8 @@ theorem index_insert (site : IndexSite p lib H M b n ks name t key x rest best c
       · exact absurd mem List.not_mem_nil
       · rw [List.mem_singleton.mp mem]
         exact apart_ne (nodeGap (b, 8 * n) (by simp [tableParts])) (by decide) (by omega)
-  have whole : Since H gone (wroteParts M b n ks t r) (insertCost ks) m out := by
-    have first := since.parts (T := wroteParts M b n ks t r) fun q mem => ⟨_, .head _, by
+  have whole : Since H gone (insertParts M b n ks r) (insertCost ks) m out := by
+    have first := since.parts (T := insertParts M b n ks r) fun q mem => ⟨_, .head _, by
       rw [List.mem_singleton.mp mem]
       region⟩
     refine first.front inserted fun q mem => ?_
@@ -159,11 +159,11 @@ theorem index_insert (site : IndexSite p lib H M b n ks name t key x rest best c
     · refine .inl ⟨_, .head _, ?_⟩
       rw [u2, BitVec.sub_sub]
       region
+    · exact .inl ⟨_, .tail _ (.head _), .refl⟩
     · exact .inl ⟨_, .tail _ (.tail _ (.head _)), .refl⟩
-    · exact .inl ⟨_, .tail _ (.tail _ (.tail _ (.head _))), .refl⟩
     · exact .inr fun a hit => fresh a ((show Part (z, 8) (z, 200) by region) a hit)
     · exact .inr fun a hit => fresh a ((show Part (z + 192#64, 8) (z, 200) by region) a hit)
-    · exact .inl ⟨q, by simp only [wroteParts, linkParts, List.mem_cons, List.mem_append]; tauto,
+    · exact .inl ⟨q, by simp only [insertParts, linkParts, List.mem_cons]; tauto,
         .refl⟩
   refine reached ⟨c, n', ks', gone, ⟨⟨frame, same, own, alive, fresh, perm, old,
     array.imp_right (·.since since), whole, table1 (nodeSeal z) (fun s mem => ?_) fun _ mem => mem⟩,

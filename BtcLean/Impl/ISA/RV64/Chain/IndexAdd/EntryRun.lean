@@ -12,8 +12,9 @@ import BtcLean.Impl.ISA.RV64.Chain.SinceAfter
   * `EntryRun.clear`: the caller's other memory is apart from the new table.
   * `EntryRun.entryClear`: the new index entry is apart from the links of the table.
   * `EntryRun.kept`, `EntryRun.late`: the caller's other memory and the new entry are in use.
-  * `EntryRun.step`: the state survives a step that changes the stack, the new entry, the
+  * `EntryRun.stays`: the table survives a step that changes the stack, the new entry, the
     pointer to the best entry and the set of changed entries.
+  * `EntryRun.step`: the state survives a step that changes the stack and the new entry.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -46,7 +47,7 @@ structure EntryRun (p : Permissions) (lib : Library) (H : Heap (Data p)) (M b : 
   /-- The array is the old one or new. -/
   array : c = b ∧ n' = n ∨ Unused H m (c, 8 * n')
   /-- The steps so far. -/
-  since : Since H gone (wroteParts M b n ks t r) d m heap
+  since : Since H gone (insertParts M b n ks r) d m heap
   /-- The table. From now on the program does not write the block hash of the node. -/
   table : TableAt (p.sealed (nodeSeal z)) H (M + 480#64) c n' ks'
     (Function.update name z x.hash) heap
@@ -150,12 +151,13 @@ theorem EntryRun.late (run : EntryRun p lib H M b n ks name t x cell r m z c n' 
   · exact used_part (H.inside heap z 200 run.live) (show Part (z + 40#64, 152) (z, 200) by region)
   · exact run.kept own gap
 
-/-- The state survives a step that changes late parts. -/
-theorem EntryRun.step (run : EntryRun p lib H M b n ks name t x cell r m z c n' ks' gone d heap)
+/-- The frame and the table survive a step that changes late parts. -/
+theorem EntryRun.stays (run : EntryRun p lib H M b n ks name t x cell r m z c n' ks' gone d heap)
     (site : IndexSite p lib H M b n ks name t key x rest best cell r m)
     (step : Since H [] S e heap fin) (same : Frozen p heap fin)
     (inside : ∀ s ∈ S, ∃ q ∈ lateParts M z t r, Part s q) :
-    EntryRun p lib H M b n ks name t x cell r m z c n' ks' gone (d + e) fin := by
+    IndexFrame p lib cell r fin ∧ H.block fin z 200 ∧ TableAt (p.sealed (nodeSeal z)) H
+      (M + 480#64) c n' ks' (Function.update name z x.hash) fin := by
   have entry : Part (z + 40#64, 152) (z, 200) := by region
   have low : Part (r 2 - 104#64, 104) (r 2 - 5088#64, 5088) := by region
   have null := site.host.null
@@ -189,13 +191,10 @@ theorem EntryRun.step (run : EntryRun p lib H M b n ks name t x cell r m z c n' 
   have stack : H.Owned heap (r 2 - 104#64) 104 :=
     run.kept (q := (r 2 - 104#64, 104)) stackTaken fun s mem =>
       (apart s (by simp [indexParts, mem])).symm
-  refine { run with
-    frame := run.frame.copied same (step.copy stack fun s mem => ?_)
-    same := run.same.trans same
-    live := step.blocks _ _ (by decide) nonzero run.live (by simp)
-    since := run.since.after step fun s mem => ?_
-    table := run.table.linked step (frozen_sealed same fun s mem => ?_) null fun s mem =>
-      .inr (links s mem) }
+  refine ⟨run.frame.copied same (step.copy stack fun s mem => ?_),
+    step.blocks _ _ (by decide) nonzero run.live (by simp),
+    run.table.linked step (frozen_sealed same fun s mem => ?_) null fun s mem =>
+      .inr (links s mem)⟩
   · obtain ⟨q, inside, part⟩ := inside s mem
     refine Apart.mono ?_ part
     simp only [lateParts, List.mem_cons] at inside
@@ -204,20 +203,46 @@ theorem EntryRun.step (run : EntryRun p lib H M b n ks name t x cell r m z c n' 
     · exact (run.fresh.apart stackTaken).mono entry
     · exact apart _ (.head _)
     · exact apart q (by simp [indexParts, inside])
-  · obtain ⟨q, inside, part⟩ := inside s mem
-    rcases site.late inside with rfl | ⟨_, _, a, mem, part'⟩
-    · exact .inr fun a hit => run.fresh a (entry a (part a hit))
-    · exact .inl ⟨a, mem, part.trans part'⟩
   · exact step.copy (used_part node (by
       simp only [nodeSeal, List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl <;> dsimp only <;> region)) fun a inside => sealGap a inside s mem
 
-/-- Stores to late parts are such a step. -/
+/-- The parts of the entry are late parts. -/
+theorem entry_late {s : Word × Nat} (inside : ∃ q ∈ entryParts z r, Part s q) :
+    ∃ q ∈ lateParts M z t r, Part s q := by
+  obtain ⟨q, mem, part⟩ := inside
+  refine ⟨q, ?_, part⟩
+  simp only [entryParts, List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl
+  · exact .head _
+  · exact .tail _ (.head _)
+
+/-- The state survives a step that changes the stack and the entry. -/
+theorem EntryRun.step (run : EntryRun p lib H M b n ks name t x cell r m z c n' ks' gone d heap)
+    (site : IndexSite p lib H M b n ks name t key x rest best cell r m)
+    (step : Since H [] S e heap fin) (same : Frozen p heap fin)
+    (inside : ∀ s ∈ S, ∃ q ∈ entryParts z r, Part s q) :
+    EntryRun p lib H M b n ks name t x cell r m z c n' ks' gone (d + e) fin := by
+  obtain ⟨frame, live, table⟩ := run.stays site step same fun s mem => entry_late (inside s mem)
+  refine { run with
+    frame := frame
+    same := run.same.trans same
+    live := live
+    since := run.since.after step fun s mem => ?_
+    table := table }
+  obtain ⟨q, inside, part⟩ := inside s mem
+  simp only [entryParts, List.mem_cons, List.not_mem_nil, or_false] at inside
+  rcases inside with rfl | rfl
+  · exact .inl ⟨_, .head _, part.trans (by region)⟩
+  · exact .inr fun a hit => run.fresh a ((show Part (z + 40#64, 152) (z, 200) by region) a
+      (part a hit))
+
+/-- Stores to the stack and the entry are such a step. -/
 theorem EntryRun.stores (run : EntryRun p lib H M b n ks name t x cell r m z c n' ks' gone d heap)
     (site : IndexSite p lib H M b n ks name t key x rest best cell r m)
-    (changes : Changes S heap fin) (inside : ∀ s ∈ S, ∃ q ∈ lateParts M z t r, Part s q) :
+    (changes : Changes S heap fin) (inside : ∀ s ∈ S, ∃ q ∈ entryParts z r, Part s q) :
     Since H [] S 0 heap fin := .changes changes fun s mem => by
-  obtain ⟨q, late, part⟩ := inside s mem
+  obtain ⟨q, late, part⟩ := entry_late (M := M) (t := t) (inside s mem)
   exact used_part (run.late site q late) part
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Fields
   # The state of `AddToBlockIndex` once the entry has its links on RV64
 
   Checked claims:
-  * `EntryLinked.step`: the state survives a step that keeps these fields.
+  * `EntryLinked.step`, `EntryLinked.changed`: the state survives a step that keeps these fields.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -46,7 +46,7 @@ theorem EntryLinked.step
     (run : EntryLinked p lib H M b n ks name t x rest cell r m z c n' ks' gone d heap)
     (site : IndexSite p lib H M b n ks name t key x rest best cell r m)
     (step : Since H [] S e heap fin) (same : Frozen p heap fin)
-    (inside : ∀ s ∈ S, ∃ q ∈ lateParts M z t r, Part s q)
+    (inside : ∀ s ∈ S, ∃ q ∈ entryParts z r, Part s q)
     (links : Copy heap fin (z + 40#64) (z + 40#64) 28)
     (one : Copy heap fin (z + 112#64) (z + 112#64) 16)
     (two : Copy heap fin (z + 132#64) (z + 132#64) 48)
@@ -56,5 +56,20 @@ theorem EntryLinked.step
   exact ⟨run.step site step same inside, fields.copied one two, by rv_fact, by rv_fact,
     by rwa [show readLE fin (z + 56#64) 8 = readLE heap (z + 56#64) 8 by rv_fact],
     by rv_fact, by rv_fact⟩
+
+/-- Stores apart from these fields are such a step. -/
+theorem EntryLinked.changed
+    (run : EntryLinked p lib H M b n ks name t x rest cell r m z c n' ks' gone d heap)
+    (site : IndexSite p lib H M b n ks name t key x rest best cell r m)
+    (changes : Changes S heap fin) (own : ∀ s ∈ S, Span p.writable s.1 s.2)
+    (inside : ∀ s ∈ S, ∃ q ∈ entryParts z r, Part s q)
+    (gap : ∀ s ∈ S, Apart s (z + 40#64, 28) ∧ Apart s (z + 112#64, 16) ∧
+      Apart s (z + 132#64, 48) ∧ Apart s (r 2 - 320#64, 8)) :
+    EntryLinked p lib H M b n ks name t x rest cell r m z c n' ks' gone d fin :=
+  run.step site (run.stores site changes inside) (changes_frozen changes own) inside
+    (changes_copy changes fun s mem => (gap s mem).1)
+    (changes_copy changes fun s mem => (gap s mem).2.1)
+    (changes_copy changes fun s mem => (gap s mem).2.2.1)
+    (changes_copy changes fun s mem => (gap s mem).2.2.2)
 
 end BtcLean.Impl.ISA.RV64.Chain
