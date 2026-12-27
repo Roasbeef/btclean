@@ -38,7 +38,7 @@ theorem fees_short (few : n ≤ 10000) : LoopFees arena.strict n 32 inner fee :=
   { fees with conditions := fun k le => fees.conditions k (by omega) }
 
 /-- The size of a witness with short items. -/
-theorem witness_small (few : witness.length ≤ 1000) (short : ∀ x ∈ witness, x.length ≤ 10000) :
+theorem witness_small (few : witness.length ≤ 2000) (short : ∀ x ∈ witness, x.length ≤ 10000) :
     witnessSerializedSize witness + 50 < 2 ^ 31 := by
   have head := CompactSize.encode_length_le (UInt64.ofNat witness.length)
   have all : (witness.map fun x => (CompactSize.encode (UInt64.ofNat x.length)).length +
@@ -53,9 +53,10 @@ theorem witness_small (few : witness.length ≤ 1000) (short : ∀ x ∈ witness
   unfold witnessSerializedSize
   omega
 
-/-- The heap for a Taproot spend. -/
+/-- The heap for a Taproot spend. There is also heap for a longer table of the main stack, for
+2,000 items with 128 bytes for each new row. -/
 theorem taproot_budget (short : ∀ x ∈ witness, x.length ≤ 10000) :
-    taprootBudget arena.strict fee longest 160 24000 witness ≤ rest := by
+    taprootBudget arena.strict fee longest 160 24000 witness + 3 * 2000 * 128 ≤ rest := by
   have sub : ∀ x ∈ (stripAnnex witness).reverse, x.length ≤ 10000 := fun x mem => by
     have at_ := List.mem_reverse.mp mem
     unfold stripAnnex at at_
@@ -154,7 +155,7 @@ theorem taproot_caller (l : c.Fits) (index : ctx.index = c.index)
     fees := fun x mem => fees_short (item x mem)
     rich := by
       rw [bytes]
-      exact taproot_budget short
+      exact (Nat.le_add_right ..).trans (taproot_budget short)
     later := fun _ _ _ _ _ _ _ ret _ => by
       obtain ⟨arrival, enough⟩ := sourced_arrival l small ret
       exact ⟨arrival, room.trans enough⟩ }

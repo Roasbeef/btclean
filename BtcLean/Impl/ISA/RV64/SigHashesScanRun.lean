@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.SigHashesEnter
 import BtcLean.Impl.ISA.SigHashesCovers
 import BtcLean.Impl.ISA.SpentTable
-import BtcLean.Impl.ISA.RV64.SigHashesEnter
 
 /-!
   # The whole scan of newTxSigHashes on RV64

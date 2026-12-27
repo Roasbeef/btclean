@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.ExecuteEmptyResult
 import BtcLean.Impl.ISA.RV64.ExecuteProofBranch
 import BtcLean.Impl.ISA.RV64.ExecuteSigDecision
-import BtcLean.Impl.ISA.RV64.ExecuteEmptyResult
 
 /-!
   # The RV64 CHECKSIG opcode tests the result byte
@@ -78,7 +78,8 @@ theorem emptySlot (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeChec
     (saved : readLE m (sp + 1096) 8 = vm)
     (read : Span p.readable vm 440) (align : vm.toNat % 8 = 0)
     {rows : Nat}
-    (head : SliceAt m (vm + 288) main (word d) (word rows)) (room : d < rows) (wide : rows < 2 ^ 31) :
+    (head : SliceAt m (vm + 288) main (word d) (word rows)) (room : d < rows)
+    (wide : rows < 2 ^ 31) :
     CheckedArrives p ⟨btcdRV64OpcodeCheckSigBase + 2384, r, m⟩ (fun t =>
       t.pc = btcdRV64OpcodeCheckSigBase + 2466 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
       t.regs 5 = vm ∧ t.regs 10 = main ∧ t.regs 11 = word (d + 1) ∧ t.mem = m) := by

@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.PieceCopy
-import BtcLean.Impl.ISA.SpentKind
 import BtcLean.Impl.ISA.RV64.FetchPrevOutCopy
 import BtcLean.Impl.ISA.RV64.SigHashesDouble
+import BtcLean.Impl.ISA.SpentKind
 
 /-!
   # The scan of the inputs in newTxSigHashes on RV64

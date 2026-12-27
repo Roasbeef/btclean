@@ -9,8 +9,9 @@ import BtcLean.Script.Sighash.Taproot
 
   The example memory holds the linked binary, any transaction in range, the
   scripts and the witness of one input, and the eight cached hashes of the
-  transaction. It also holds a fetcher that knows the spent output. The witness,
-  the hashes and the fetcher lie above the stack.
+  transaction. It also holds a fetcher that knows the spent output, and one that
+  knows all spent outputs. The witness, the hashes and the fetchers lie above the
+  stack.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Model
@@ -110,14 +111,49 @@ def coin (c : Scene) (k : Nat) : Word :=
 /-- A slice header with a length that is also the capacity. -/
 def header (ptr : Word) (size k : Nat) : Word := if k = 0 then ptr else word size
 
+/-- The address of the fetcher that knows all spent outputs. -/
+def ledger : Word := 0x900000000000
+
+/-- The address of the scripts of these outputs. -/
+def scripts : Word := 0x900001000000
+
+/-- The scripts of the spent outputs. -/
+def locks (outs : List TxOut) : List (List UInt8) := outs.map (·.scriptPubKey.code.val)
+
+/-- The spent outputs that the fetcher holds. It holds none if there are too many
+or if their scripts are longer than 1 MiB together. -/
+def known (c : Scene) : List TxOut :=
+  if c.outs.length ≤ 2 ^ 15 ∧ (locks c.outs).flatten.length ≤ 2 ^ 20 then c.outs else []
+
+/-- These outputs fit in the memory. -/
+theorem known_small (c : Scene) :
+    c.known.length ≤ 2 ^ 15 ∧ (locks c.known).flatten.length ≤ 2 ^ 20 := by
+  unfold known
+  split
+  · assumption
+  · exact ⟨Nat.zero_le _, Nat.zero_le _⟩
+
+/-- The method table with the method in the fourth word, then the pointer to the
+transaction, and then the records of the spent outputs. -/
+def book (c : Scene) (k : Nat) : Word :=
+  if k = 3 then Runtime.searchBase
+  else if k = 4 then 0x2000
+  else if k < 5 then 0
+  else
+    let j := (k - 5) / 4
+    let lock := (locks c.known).getD j []
+    if (k - 5) % 4 = 0 then ((c.known[j]?.map TxOut.value).getD 0).toBitVec
+    else header (scriptPtr scripts (locks c.known) j) lock.length ((k - 5) % 4 - 1)
+
 /-- The witness: the slice in the record of the input, the table of the items,
-the cached hashes, the fetcher and the items. -/
+the cached hashes, the first fetcher and the items. The second fetcher and the
+scripts of its outputs follow. -/
 def witness (c : Scene) : List Segment :=
   [slots 0x4040 3 (header table c.items.length),
     slots table (3 * c.items.length) (fun k =>
       header (scriptPtr store c.items (k / 3)) (c.items.getD (k / 3) []).length (k % 3)),
     .image cache (c.sums.map UInt8.toBitVec).toArray, slots purse 8 c.coin,
-    pool store c.items]
+    pool store c.items, slots ledger (5 + 4 * c.known.length) c.book, pool scripts (locks c.known)]
 
 /-- The memory without the witness. -/
 def plain (c : Scene) : Memory := fun x =>

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Access
 import BtcLean.Impl.ISA.CoreSignatureImages
+import BtcLean.Impl.ISA.X86.Access
 
 /-!
   # Core's 32-bit signature capacity shift

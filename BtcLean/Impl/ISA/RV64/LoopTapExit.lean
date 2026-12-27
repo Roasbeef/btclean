@@ -103,9 +103,12 @@ theorem rules_tap (e : Engine j.p w.I j.ctx j.pl m) (same : ∀ x, w.I x → hea
       readLE heap (j.pl.vm + (384 + word off)) 8 = readLE m (j.pl.vm + (384 + word off)) 8 := by
     rw [← BitVec.add_assoc]
     exact read_part fields (e.read.field 384 48 (by decide)).1 fits
+  have first (x : Word) (hit : Hits (j.pl.vm, 128) x) : heap x = m x := by
+    obtain ⟨i, lt, rfl⟩ := Hits.offset hit
+    exact same _ ((e.fixed (j.pl.vm, 128) (.head _)).2 i lt)
   have tap : readLE heap (j.pl.vm + 424) 8 = j.pl.tap := (part 40 (by decide)).trans e.tap
   have version : readLE heap (j.pl.vm + 384) 8 = 1 := (part 0 (by decide)).trans mode.2.2
-  refine ⟨rfl, flags_clean e same, fun none => mode.2.1 ((part 8 (by decide)).symm.trans none),
+  refine ⟨rfl, flags_clean e first, fun none => mode.2.1 ((part 8 (by decide)).symm.trans none),
     .inr ⟨tap.trans_ne mode.1, version.trans_ne (by decide), ?_, by rw [tap]; exact flag⟩⟩
   rw [tap]
   have := object.field 64 1 (by decide)

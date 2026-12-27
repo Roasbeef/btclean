@@ -93,8 +93,10 @@ theorem drop_runs (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.
         (by rw [a.2, low_count]) some' (by omega) owned holds room).mono
         fun _ h => ⟨h.1, h.2.shuffled⟩
 
+omit few in
 /-- DupN for an opcode that copies the top `n` items. -/
-theorem dup_runs (more : n ≤ adds op) (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.bytes) =
+theorem dup_runs (more : n ≤ adds op)
+    (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.bytes) =
       (StackMoves.copies (n - 1) n items).map (List.map Item.bytes)) :
     Runs j lib btcdRV64DupNBase (stackArgs n) op :=
   shuffle_leaves (n := 16) (· 10) (StackMoves.copies (n - 1) n) mem same
@@ -105,7 +107,8 @@ theorem dup_runs (more : n ≤ adds op) (same : ∀ items, shuffle (Opcode.ofByt
         fun _ h => ⟨h.1, h.2.shuffled⟩
 
 /-- OverN for an opcode that copies the `n` items below the top `n`. -/
-theorem over_runs (more : n ≤ adds op) (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.bytes) =
+theorem over_runs (more : n ≤ adds op)
+  (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.bytes) =
       (StackMoves.copies (2 * n - 1) n items).map (List.map Item.bytes)) :
     Runs j lib btcdRV64OverNBase (stackArgs n) op :=
   shuffle_leaves (n := 16) (· 10) (StackMoves.copies (2 * n - 1) n) mem same
@@ -161,9 +164,9 @@ theorem methods_run (code : ∀ (v : Visit) m, j.extra v.I m → MethodCode j.p 
     obtain rfl := at_ eq
   · exact drop_runs code deep fee (by decide) (by decide) (by decide) fun _ =>
       (rules _).1
-  · exact dup_runs code deep fee (by decide) (by decide) (by decide) (by decide) fun _ =>
+  · exact dup_runs code deep fee (by decide) (by decide) (by decide) fun _ =>
       (rules _).2.2.2.1
-  · exact dup_runs code deep fee (by decide) (by decide) (by decide) (by decide) fun _ =>
+  · exact dup_runs code deep fee (by decide) (by decide) (by decide) fun _ =>
       (rules _).2.2.2.2.1
   · exact over_runs code deep fee (by decide) (by decide) (by decide) (by decide) fun _ =>
       (rules _).2.2.2.2.2.2.1
@@ -173,7 +176,7 @@ theorem methods_run (code : ∀ (v : Visit) m, j.extra v.I m → MethodCode j.p 
       (rules _).2.2.2.2.2.2.2.2.2.2.1
   · exact drop_runs code deep fee (by decide) (by decide) (by decide) fun _ =>
       (rules _).2.1
-  · exact dup_runs code deep fee (by decide) (by decide) (by decide) (by decide) fun _ =>
+  · exact dup_runs code deep fee (by decide) (by decide) (by decide) fun _ =>
       (rules _).2.2.1
   · exact over_runs code deep fee (by decide) (by decide) (by decide) (by decide) fun _ =>
       (rules _).2.2.2.2.2.1

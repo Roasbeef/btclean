@@ -149,19 +149,21 @@ theorem TaprootCaller.base
     (arrival : Arrival p H a (r 27) (withCell r q I) vm pair main alt s.mem)
     (tab : Tabled p live old r n out vm q s.mem) :
     LeafBase p (fun x => withCell r q I x ∨ Hits (vm, 128) x) s.mem vm ctx most := by
+  have ret := h.rested ret
   have fields := ret.fields
-  have byte (x : Word) (seen : ISA.Multisig.Seen p I x) : s.mem x = m x := h.same ret x seen.2
+  have byte (x : Word) (seen : ISA.Multisig.Seen p I x) : s.mem x = m x := ret.same x seen.2
   have filled (x : Word) (mem : withCell r q I x) :
       s.mem x = storeLE 8 m (cell r q) out x := by
     rcases mem with input | own
-    · refine (h.same ret x input).trans (ScriptHash.byte_of_read ?_).symm
+    · refine (ret.same x input).trans (ScriptHash.byte_of_read ?_).symm
       refine (entry_apart tab.fresh inside
         ⟨by have := x.isLt; omega, fun j hj => ?_⟩).read_store _ _
       obtain rfl : j = 0 := by omega
       simpa using (h.inputs x input).1
     obtain ⟨j, lt, rfl⟩ := own.offset
     exact word_bytes (tab.entry.trans (readLE_store64 ..).symm) _ lt
-  have checks := (h.inside ret arrival fun _ => .inl).checks
+  have wide : ∀ x, I x → withCell r q I x := fun _ => .inl
+  have checks := (h.inside ret arrival wide (taken_covers wide)).checks
   have moved : Spend.TxRead.SameHeader s.mem (r 13) (vm + 8) := fun k => by
     have lt := k.isLt
     refine Eq.trans ?_ (Spend.TxRead.Spans.keep byte
@@ -184,7 +186,7 @@ theorem TaprootCaller.base
         (J := fun x => withCell r q I x ∨ Hits (vm, 128) x) fun _ => .inl
       have there := given_copied here moved (own 8 64 (by decide)) checks.lined.header
       have eq : engineArgs s.mem vm kind = { tableArgs r q n kind with tx := vm + 8 } := by
-        simp only [engineArgs, tableArgs, fields.caches.2.1, tab.slice.1, tab.slice.2.1,
+        simp only [engineArgs, tableArgs, ret.caches.2.1, tab.slice.1, tab.slice.2.1,
           show readLE s.mem (vm + 72) 8 = r 14 from fields.index]
       rw [eq]
       exact there

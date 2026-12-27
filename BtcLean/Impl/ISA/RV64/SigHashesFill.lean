@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.ObjectSeat
-import BtcLean.Impl.ISA.SigHashesDigest
 import BtcLean.Impl.ISA.RV64.LeafHashRun
 import BtcLean.Impl.ISA.RV64.SigHashesTools
+import BtcLean.Impl.ISA.SigHashesDigest
 
 /-!
   # The state of btcd's newTxSigHashes on RV64

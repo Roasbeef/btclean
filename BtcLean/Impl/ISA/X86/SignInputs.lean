@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.LoopTapBase
 import BtcLean.Impl.ISA.TaprootSpent
-import BtcLean.Impl.ISA.X86.TapReturned
 import BtcLean.Impl.ISA.X86.TapPathOpened
+import BtcLean.Impl.ISA.X86.TapReturned
 
 /-!
   # What the signature hash of Taproot reads after NewEngine on x86-64

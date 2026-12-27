@@ -138,8 +138,7 @@ theorem AtRun.returns (r : AtRun j w t s c) (h : AtCall j w s) {rs : List (Word 
   unfold Back at back
   rw [four, thread, r.link] at back
   rwa [show w.a.sp - word 256 + 8 = w.a.sp - word 248 by
-    rw [word, word]
-    generalize w.a.sp = x
-    bv_decide] at back
+    rw [word, word, BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc]
+    rfl] at back
 
 end BtcLean.Impl.ISA.X86.Loop
