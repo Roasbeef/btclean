@@ -543,6 +543,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.Entry
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.EntryAt
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.Ring
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.PoolAt
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.PoolHeld
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheShape
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheAt
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.Setting
@@ -551,6 +552,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.FindFrame
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.FindWalk
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.SpentAt
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.FindNode
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.PoolStep
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.PoolTake
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.PoolGrow
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame
