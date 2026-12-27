@@ -20057,6 +20057,14 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.native_spendsHeld
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.nested_spendsHeld
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.agreesHeld
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.agreesMade
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.Exists.run
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.Add.run
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.Release.release_run
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.Made.finds
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.Made.adds
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.Made.cache
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.Made.given
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.agreesBy
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.native_lateBy
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.taproot_lateBy
