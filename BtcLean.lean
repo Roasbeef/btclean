@@ -959,6 +959,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.BestView
 import BtcLean.Impl.ISA.RV64.Chain.Connect.BestCalls
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyParts
 import BtcLean.Impl.ISA.RV64.Chain.Connect.ConnectSite
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheStart
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant

@@ -371,9 +371,10 @@ conditions of their own:
 The cache of coins is a hash table on top of a database. The proof treats the
 view as an abstract map from outpoints to coins. The database is a contract.
 
-Still open: no theorem shows yet that the constructor of `CCoinsViewCache` builds a
-state that satisfies `CacheAt`, the model of the concrete cache. The memory pool lies
-inside the cache object, at offset 56, as in the binary.
+`CacheAt` is the model of the concrete cache in memory. The memory pool lies inside the
+cache object, at offset 56, as in the binary. `CacheAt.start` shows that the words the
+constructor of `CCoinsViewCache` stores form such a cache without entries. The proof that
+the machine code of the constructor stores them is still open.
 
 ### Chain selection (M4)
 
