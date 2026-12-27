@@ -16,6 +16,7 @@ namespace BtcLean.Impl.ISA.X86.Parse
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.Wide (Keeps)
 open BtcLean.Impl.ISA.RV64.Chain (Since add_sub_cancel_word taken_part)
 open BtcLean.Impl.ISA.RV64.Parse (PairAt Room StreamAt failRoom streamLimit takeBytes takeBytes_some
   takeBytes_none word_add copy_field StreamBlock.advance)
@@ -71,7 +72,8 @@ theorem headVersion (env : ParseHost p lib H fs kind v m) (from_ : readLE m (r 4
       (next : readLE out (a + 24#64) 8 = BitVec.ofNat 64 j)
       (place : j = pos + 4 ∨ j = 0 ∧ bs.length = 4)
       (w0 : w 0 = readLE m (b + BitVec.ofNat 64 pos) 4) (w3 : w 3 = a) (w4 : w 4 = r 4 - 88#64)
-      (w5 : w 5 = r 6) (w12 : w 12 = r 6 + 80#64) (dfw : Forward w) :
+      (w5 : w 5 = r 6) (w12 : w 12 = r 6 + 80#64) (dfw : Forward w)
+      (kept : Keeps [13, 14, 15] w r) :
       Leads p lib ⟨coreAMD64ReadBlockBase + 100#64, w, g, out, fs⟩
         (HeadStep p lib H fs kind v l r m a b size bs 36 120#64) := by
     have long : 4 ≤ bs.length := by omega
@@ -125,7 +127,13 @@ theorem headVersion (env : ParseHost p lib H fs kind v m) (from_ : readLE m (r 4
       (step3.free.parts (by simpa using ⟨.inl .refl, .inr (.inl .refl), .inr (.inr (by region))⟩))
       feed3 text
     exact .done (.inl ⟨next32, rfl, rfl, ⟨by x_fact, by x_fact, by x_fact, by x_fact,
-      by assumption⟩⟩)
+      by assumption, by
+      intro j mem
+      refine ((by assumption : Keeps saved q ?before) j ?_).trans ?_
+      all_goals
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+        rcases mem with rfl | rfl | rfl
+      all_goals first | decide | exact kept _ (by decide)⟩⟩)
   refine leads_branch (fun same => ?_) fun _ => ?_
   · have full : bs.length = 4 := by
       have := congrArg BitVec.toNat same
@@ -137,13 +145,13 @@ theorem headVersion (env : ParseHost p lib H fs kind v m) (from_ : readLE m (r 4
     x_run code' 100
     refine finish (j := 0) env (by region) (by constructor <;> x_fact) (by x_fact) (by x_fact)
       (by x_fact) ?_ (by x_fact) (.inr ⟨rfl, full⟩) (by x_fact) (by x_fact) (by x_fact)
-      (by x_fact) (by x_fact) (by x_fact)
+      (by x_fact) (by x_fact) (by x_fact) (by x_keeps)
     x_fact
     simp [full]
   · x_run code' 100
     refine finish (j := pos + 4) env (by region) (by constructor <;> x_fact) (by x_fact)
       (by x_fact) (by x_fact) ?_ (by x_fact) (.inl rfl) (by x_fact) (by x_fact) (by x_fact)
-      (by x_fact) (by x_fact) (by x_fact)
+      (by x_fact) (by x_fact) (by x_fact) (by x_keeps)
     rw [show pos + 4 + (bs.length - 4) = pos + bs.length by omega]
     x_fact
 

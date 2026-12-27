@@ -10,6 +10,7 @@ namespace BtcLean.Impl.ISA.X86.Parse
 
 open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.Symbolic
+open RV64.Wide (Keeps)
 open Wide
 
 /-- The registers between two parts of the header. The stream is at `a`. -/
@@ -24,5 +25,7 @@ structure HeadRegs (r : Nat → Word) (a : Word) (u : Nat → Word) : Prop where
   u12 : u 12 = r 6 + 80#64
   /-- The direction flag is clear. -/
   df : Forward u
+  /-- The registers that the function has not used. -/
+  kept : Keeps [13, 14, 15] u r
 
 end BtcLean.Impl.ISA.X86.Parse

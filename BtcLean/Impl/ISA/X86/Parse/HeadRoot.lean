@@ -14,6 +14,7 @@ namespace BtcLean.Impl.ISA.X86.Parse
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.Wide (Keeps)
 open BtcLean.Impl.ISA.RV64.Chain (Since Spells add_sub_cancel_word copy_trans
   taken_part)
 open BtcLean.Impl.ISA.RV64.Parse (PairAt Room StreamAt failRoom streamLimit takeBytes takeBytes_some
@@ -41,7 +42,7 @@ theorem headRoot (site : BlockSite p r l a b size) (owns : BlockOwns H r a b siz
   have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
   have ⟨guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five⟩ := site
-  have ⟨u4, u3, u5, u12, df⟩ := regs
+  have ⟨u4, u3, u5, u12, df, kept⟩ := regs
   have ⟨⟨streamOwned, data, off, limit⟩, streamTaken, dataTaken, pos, fit, sfirst, slast, next,
     spells⟩ := s.feed
   change Owned (reads p) (writes p) 8 (a, 32) at streamOwned
@@ -107,12 +108,12 @@ theorem headRoot (site : BlockSite p r l a b size) (owns : BlockOwns H r a b siz
     x_run code' 203
     refine finish (j := 0) env (by region) (by x_fact) ?_ (by x_fact)
       (.inr ⟨rfl, by rw [List.length_drop, full]⟩)
-      ⟨by x_fact, by x_fact, by x_fact, by x_fact, by x_fact⟩
+      ⟨by x_fact, by x_fact, by x_fact, by x_fact, by x_fact, by x_keeps⟩
     x_fact
     simp [full]
   · x_run code' 203
     refine finish (j := pos + 32) env (by region) (by x_fact) ?_ (by x_fact) (.inl rfl)
-      ⟨by x_fact, by x_fact, by x_fact, by x_fact, by x_fact⟩
+      ⟨by x_fact, by x_fact, by x_fact, by x_fact, by x_fact, by x_keeps⟩
     rw [List.length_drop, show pos + 32 + (bs.length - 36 - 32) = pos + (bs.length - 36) by omega]
     x_fact
 
@@ -132,7 +133,7 @@ theorem headTime (site : BlockSite p r l a b size) (owns : BlockOwns H r a b siz
   have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
   have ⟨guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five⟩ := site
-  have ⟨u4, u3, u5, u12, df⟩ := regs
+  have ⟨u4, u3, u5, u12, df, kept⟩ := regs
   have feed := s.feed
   have stackIn := s.since.owned owns.stack
   have objectIn := s.since.owned owns.object
@@ -177,6 +178,13 @@ theorem headTime (site : BlockSite p r l a b size) (owns : BlockOwns H r a b siz
   have next := s.next site owns (n := 4) (by decide) (by omega) env
     (all.inside step3 (by simp [Covered, Part.refl])) feed3 moved
   exact .done (.inl ⟨next, rfl, rfl, ⟨by x_fact, by x_fact, by x_fact, by x_fact,
-    by x_fact⟩⟩)
+    by x_fact, by
+      intro j mem
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+      have held : Keeps saved q ?before := by assumption
+      rcases mem with rfl | rfl | rfl
+      · exact (held 13 (by decide)).trans (kept 13 (by decide))
+      · exact (held 14 (by decide)).trans (kept 14 (by decide))
+      · exact (held 15 (by decide)).trans (kept 15 (by decide))⟩⟩)
 
 end BtcLean.Impl.ISA.X86.Parse

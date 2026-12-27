@@ -12,6 +12,7 @@ namespace BtcLean.Impl.ISA.X86.Parse
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.Wide (Keeps)
 open BtcLean.Impl.ISA.RV64.Chain (Since Spells add_sub_cancel_word copy_trans copy_append
   taken_part)
 open BtcLean.Impl.ISA.RV64.Parse (PairAt Room StreamAt failRoom streamLimit word_add copy_field
@@ -39,7 +40,7 @@ theorem headBits (site : BlockSite p r l a b size) (owns : BlockOwns H r a b siz
   have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
   have ⟨guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five⟩ := site
-  have ⟨u4, u3, u5, u12, df⟩ := regs
+  have ⟨u4, u3, u5, u12, df, kept⟩ := regs
   have ⟨⟨streamOwned, data, off, limit⟩, streamTaken, dataTaken, pos, fit, sfirst, slast, next,
     spells⟩ := s.feed
   change Owned (reads p) (writes p) 8 (a, 32) at streamOwned
@@ -132,7 +133,7 @@ theorem headBits (site : BlockSite p r l a b size) (owns : BlockOwns H r a b siz
     x_run code' 331
     refine finish (j := 0) env (by region) ?_ ?_ (by x_fact) ?_ (by x_fact)
       (.inr ⟨rfl, by rw [List.length_drop, full]⟩) long
-      ⟨by x_fact, by x_fact, by x_fact, by x_fact, by x_fact⟩
+      ⟨by x_fact, by x_fact, by x_fact, by x_fact, by x_fact, by x_keeps⟩
     · x_fact
       exact (load_part_32 (s := 0) (by decide) rfl (by decide)).trans (by rw [BitVec.add_zero])
     · x_fact
@@ -141,7 +142,7 @@ theorem headBits (site : BlockSite p r l a b size) (owns : BlockOwns H r a b siz
       simp [full]
   · x_run code' 331
     refine finish (j := pos + 8) env (by region) ?_ ?_ (by x_fact) ?_ (by x_fact) (.inl rfl) long
-      ⟨by x_fact, by x_fact, by x_fact, by x_fact, by x_fact⟩
+      ⟨by x_fact, by x_fact, by x_fact, by x_fact, by x_fact, by x_keeps⟩
     · x_fact
       exact (load_part_32 (s := 0) (by decide) rfl (by decide)).trans (by rw [BitVec.add_zero])
     · x_fact
