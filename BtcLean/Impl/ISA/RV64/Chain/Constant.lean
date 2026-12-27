@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Objects
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
+import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 
 /-!
   # Constants and record counts in Core on RV64
@@ -20,13 +21,6 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 variable {p : Permissions} {m heap : Memory} {a b : Word} {code : Array (BitVec 8)}
-
-/-- Read-only bytes of the binary. -/
-structure Constant (p : Permissions) (a : Word) (code : Array (BitVec 8)) (m : Memory) : Prop where
-  /-- The range. -/
-  given : Given p 8 (a, code.size)
-  /-- The contents. -/
-  bytes : Text.Mapped a code m
 
 /-- Constants survive changes of writable bytes. -/
 theorem Constant.frozen (h : Constant p a code m) (keep : Frozen p m heap) :

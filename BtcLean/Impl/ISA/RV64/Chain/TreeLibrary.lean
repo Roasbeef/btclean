@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Shape
+import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary.Movable
+import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary.Stepping
 
 /-!
   # The tree functions of the C++ library on RV64
@@ -26,29 +28,6 @@ def coreRV64TreeBeforeBase : Word := 0x861f3e
 
 /-- Linked address of `_Rb_tree_insert_and_rebalance`. -/
 def coreRV64TreeGraftBase : Word := 0x862006
-
-/-- The first 32 bytes of a node. -/
-abbrev links (a : Word) : Word × Nat := (a, 32)
-
-/-- The function may change the links of the nodes `xs`. They are apart from each
-other and from the stack `s` of the function. -/
-structure Movable (p : Permissions) (s : Word × Nat) (xs : List Word) : Prop where
-  /-- The program may use the bytes. -/
-  own : ∀ x ∈ xs, Owned p.readable p.writable 8 (links x)
-  /-- They are not on the stack. -/
-  gap : ∀ x ∈ xs, Apart s (links x)
-  /-- The nodes are apart. -/
-  apart : xs.Pairwise fun x y => Apart (links x) (links y)
-
-/-- What `_Rb_tree_decrement` needs. A0 is a node and `x` the one before it. -/
-structure Stepping (p : Permissions) (s : State) (h : Word) (t : Shape) (xs ys : List Word)
-    (x : Word) : Prop where
-  /-- The tree. -/
-  tree : SetHeader s.mem h t
-  /-- The nodes and the header. -/
-  own : Movable p (s.regs 2 - 4096, 4096) (h :: t.list)
-  /-- The place of the node. -/
-  order : t.list = xs ++ x :: s.regs 10 :: ys
 
 /-- What `_Rb_tree_insert_and_rebalance` needs. A0 tells whether the new node A1 becomes
 the left child of A2. The header is A3. The new node goes between `xs` and `ys`. -/

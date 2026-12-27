@@ -3,8 +3,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Objects.Given
 /-!
   # Records in a row
 
-  A walk over a vector goes from record to record. The class names the
-  predicates that survive changes of writable bytes.
+  A walk over a vector goes from record to record. `Steady` names the
+  predicates that survive changes of writable bytes. The records of
+  Core have it as an instance of `Fact`.
 
   Checked claims:
   * `Rows.frozen`: the records survive changes of writable bytes.
@@ -22,9 +23,8 @@ variable {p : Permissions} {m heap : Memory} {a : Word} {n step : Nat} {α : Typ
   {row : Word → α → Memory → Prop} {xs : List α}
 
 /-- A predicate that survives changes of writable bytes. -/
-class Steady (p : Permissions) (row : Word → α → Memory → Prop) : Prop where
-  /-- It holds afterwards. -/
-  keep : ∀ {a : Word} {x : α} {m heap : Memory}, row a x m → Frozen p m heap → row a x heap
+def Steady (p : Permissions) (row : Word → α → Memory → Prop) : Prop :=
+  ∀ {a : Word} {x : α} {m heap : Memory}, row a x m → Frozen p m heap → row a x heap
 
 /-- Records of `step` bytes in a row. -/
 def Rows (p : Permissions) (row : Word → α → Memory → Prop) (step : Nat) :
@@ -33,11 +33,11 @@ def Rows (p : Permissions) (row : Word → α → Memory → Prop) (step : Nat) 
   | a, x :: xs, m => row a x m ∧ Rows p row step (a + BitVec.ofNat 64 step) xs m
 
 /-- Records survive changes of writable bytes. -/
-theorem Rows.frozen [Steady p row] (h : Rows p row step a xs m) (keep : Frozen p m heap) :
-    Rows p row step a xs heap := by
+theorem Rows.frozen [steady : Fact (Steady p row)] (h : Rows p row step a xs m)
+    (keep : Frozen p m heap) : Rows p row step a xs heap := by
   induction xs generalizing a with
   | nil => trivial
-  | cons x xs ih => exact ⟨Steady.keep h.1 keep, ih h.2⟩
+  | cons x xs ih => exact ⟨steady.out h.1 keep, ih h.2⟩
 
 /-- Behind the first of several records the end is not reached. -/
 theorem more_rows (pos : 0 < step) (room : a.toNat + step * (n + 2) < 2 ^ 63) :

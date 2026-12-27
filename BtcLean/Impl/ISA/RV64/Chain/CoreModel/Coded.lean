@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Images
 import BtcLean.Impl.ISA.RV64.Chain.Objects.VectorAt
 import BtcLean.Impl.ISA.Symbolic.Number
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Holds
 
 /-!
   # Values as bytes in the memory of the model
@@ -27,15 +28,6 @@ def le (n v : Nat) : List (BitVec 8) := (List.range n).map fun i => BitVec.ofNat
 /-- Bytes that end at a multiple of eight. -/
 def padded (bytes : List UInt8) : List (BitVec 8) :=
   bytes.map UInt8.toBitVec ++ List.replicate ((8 - bytes.length % 8) % 8) 0
-
-/-- The memory has these bytes at `a`, below its writable part. -/
-structure Holds (m : Memory) (a : Nat) (bytes : List (BitVec 8)) : Prop where
-  /-- The address is not null. -/
-  some : 0 < a
-  /-- The bytes lie in the lower part. -/
-  low : a + bytes.length ≤ high
-  /-- The contents. -/
-  same : ∀ j (h : j < bytes.length), m (BitVec.ofNat 64 (a + j)) = bytes[j]
 
 variable {m : Memory} {a c n v al : Nat} {l l' : List (BitVec 8)} {bytes : List UInt8}
   {α : Type} {R : Word → α → Memory → Prop}

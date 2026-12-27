@@ -7,6 +7,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Reject
 
   Checked claims:
   * `Inside.ask`, `Inside.tell`: a question to the log and a message.
+  * `Inside.tellNamed`, `Inside.tellTwo`, `Inside.tellThree`: the messages with strings.
+  * `Inside.printable`: the log can print a string.
   * `Inside.print`, `Inside.hashText`: a call that builds a string.
   * `Inside.drop`: a call that returns the block of a string.
 -/
@@ -76,6 +78,67 @@ theorem Inside.tell (h : Inside p lib H cell x R d ts r m heap) (f : LogCall)
   exact ⟨back, keeps, h.quiet site all step, h.state site step (by simp) (by
     simpa using by region)⟩
 
+/-- The log can print a string. -/
+theorem Inside.printable (h : Inside p lib H cell x R d ts r m heap)
+    (site : Site p lib H P genesis I x cell a c r m) (mem : t ∈ ts)
+    (small : t.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b) : Printable p H b heap := by
+  have own := (site.slot (h.slots t mem)).1
+  subst at_
+  exact ⟨by region, _, _, small, h.texts.live t mem⟩
+
+/-- A message with the name of the function and one string. -/
+theorem Inside.tellNamed (h : Inside p lib H cell x R d ts r m heap)
+    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (few : d + 4 ≤ acceptCost I) (mem : t ∈ ts)
+    (small : t.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b) (names : Names w)
+    (format : w 17 = 0x939aa8#64 ∨ w 17 = 0x939c40#64)
+    (one : readLE heap (r 2 - 544#64) 8 = 0x937950#64)
+    (two : readLE heap (r 2 - 536#64) 8 = b) (w1 : (w 1).toNat % 2 = 0)
+    (w2 : w 2 = r 2 - 544#64) :
+    Leads p lib ⟨LogCall.named.base, w, heap⟩
+      (Handed H ⟨LogCall.named.base, w, heap⟩ [deep r] fun _ out =>
+        (Frozen p heap out → Inside p lib H cell x R (d + 4) ts r m out) ∧
+          Copy heap out (r 12) (r 12) 72) := by
+  have stack := site.stack
+  refine h.tell .named rfl site cover all few ⟨names, format, w2 ▸ by region, w2 ▸ one, ?_⟩ w1
+    w2
+  rw [w2, show r 2 - 544#64 + 8#64 = r 2 - 536#64 by bv_omega, two]
+  exact h.printable site mem small at_
+
+/-- A message with two strings. -/
+theorem Inside.tellTwo {b' : Word} {s : Text} (h : Inside p lib H cell x R d ts r m heap)
+    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (few : d + 4 ≤ acceptCost I) (mem : t ∈ ts) (mem' : s ∈ ts)
+    (small : t.size + 1 ≤ 2 ^ 20) (small' : s.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b)
+    (at' : s.at_ = b') (names : Names w) (format : w 17 = 0x939af8#64 ∨ w 17 = 0x939b38#64)
+    (one : readLE heap (r 2 - 544#64) 8 = b) (two : readLE heap (r 2 - 536#64) 8 = b')
+    (w1 : (w 1).toNat % 2 = 0) (w2 : w 2 = r 2 - 544#64) :
+    Leads p lib ⟨LogCall.two.base, w, heap⟩
+      (Handed H ⟨LogCall.two.base, w, heap⟩ [deep r] fun _ out =>
+        (Frozen p heap out → Inside p lib H cell x R (d + 4) ts r m out) ∧
+          Copy heap out (r 12) (r 12) 72) := by
+  have stack := site.stack
+  refine h.tell .two rfl site cover all few ⟨names, format, w2 ▸ by region, ?_, ?_⟩ w1 w2
+  · rw [w2, one]
+    exact h.printable site mem small at_
+  · rw [w2, show r 2 - 544#64 + 8#64 = r 2 - 536#64 by bv_omega, two]
+    exact h.printable site mem' small' at'
+
+/-- A message with the name of the function and two strings. -/
+theorem Inside.tellThree {b' : Word} {s : Text} (h : Inside p lib H cell x R d ts r m heap)
+    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (few : d + 4 ≤ acceptCost I) (mem : t ∈ ts) (mem' : s ∈ ts)
+    (small : t.size + 1 ≤ 2 ^ 20) (small' : s.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b)
+    (at' : s.at_ = b') (names : Names w) (format : w 15 = 0x939ac8#64 ∨ w 15 = 0x939b70#64)
+    (w16 : w 16 = b) (w17 : w 17 = b') (w1 : (w 1).toNat % 2 = 0)
+    (w2 : w 2 = r 2 - 544#64) :
+    Leads p lib ⟨LogCall.three.base, w, heap⟩
+      (Handed H ⟨LogCall.three.base, w, heap⟩ [deep r] fun _ out =>
+        (Frozen p heap out → Inside p lib H cell x R (d + 4) ts r m out) ∧
+          Copy heap out (r 12) (r 12) 72) :=
+  h.tell .three rfl site cover all few ⟨names, format, w16 ▸ h.printable site mem small at_,
+    w17 ▸ h.printable site mem' small' at'⟩ w1 w2
+
 /-- The place of a new string is on the stack. -/
 private theorem place_in (site : Site p lib H P genesis I x cell a c r m)
     (slot : b = r 2 - 184#64 ∨ b = r 2 - 152#64) : Slot r b ∧ Part (b, 32) (stackOf r) := by
@@ -92,12 +155,14 @@ theorem Inside.print (h : Inside p lib H cell x R d ts r m heap) (f : LogCall)
     (arguments : f.Arguments p H log c w heap) (w1 : (w 1).toNat % 2 = 0)
     (w2 : w 2 = r 2 - 544#64) (w10 : w 10 = b) :
     Leads p lib ⟨f.base, w, heap⟩ (Handed H ⟨f.base, w, heap⟩ [(b, 32), deep r] fun _ out =>
-      Copy heap out (r 12) (r 12) 72 ∧ ∃ t : Text, t.at_ = b ∧ t.size + 1 ≤ 2 ^ 20 ∧
+      Copy heap out (r 12) (r 12) 72 ∧ Copy heap out (r 2 - 544#64) (r 2 - 544#64) 328 ∧
+        ∃ t : Text, t.at_ = b ∧ t.size + 1 ≤ 2 ^ 20 ∧
         (Frozen p heap out → Inside p lib H cell x R (d + 4) (t :: ts) r m out)) := by
   have stack := site.stack
   have low := deep_eq r
   obtain ⟨mine, part⟩ := place_in site slot
   obtain ⟨own, taken, gap⟩ := site.slot mine
+  have clear : Apart (b, 32) (spare r) := by rcases slot with rfl | rfl <;> region
   refine (leads_print f builds cover.log w1 (by rw [w2, low]; region)
     (by rw [w2, low]; exact h.deepTaken site) (h.room site 4 few) arguments (w10 ▸ own)
     (w10 ▸ h.texts.step.owned taken) (by rwa [w2, low, w10])).mono ?_
@@ -105,32 +170,36 @@ theorem Inside.print (h : Inside p lib H cell x R d ts r m heap) (f : LogCall)
   rw [w2, low, w10] at step keeps
   rw [w10] at string
   exact ⟨back, keeps, h.state site step (by simp) (by simpa using ⟨part, by region⟩),
-    ⟨b, n, bs⟩, rfl, small, fun same => h.push site all slot free step same string new⟩
+    h.spareCopy site step (by simp) (by simpa using ⟨clear, by region⟩), ⟨b, n, bs⟩, rfl,
+    small, fun same => h.push site all slot free step same string new⟩
 
 /-- A call of `uint256::ToString`. -/
-theorem Inside.hashText (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c r m)
+theorem Inside.hashText {a' : Word} (h : Inside p lib H cell x R d ts r m heap)
+    (site : Site p lib H P genesis I x cell a' c r m)
     (cover : Cover p lib H shows log c) (all : stackOf r ∈ R) (few : d + 4 ≤ acceptCost I)
     (slot : b = r 2 - 184#64 ∨ b = r 2 - 152#64) (free : ∀ t ∈ ts, b ≠ t.at_)
-    (shown : Shown p.readable 1 (w 11, 32)) (w1 : (w 1).toNat % 2 = 0)
-    (w2 : w 2 = r 2 - 544#64) (w10 : w 10 = b) :
+    (shown : Shown p.readable 1 (a, 32)) (w1 : (w 1).toNat % 2 = 0)
+    (w2 : w 2 = r 2 - 544#64) (w10 : w 10 = b) (w11 : w 11 = a) :
     Leads p lib ⟨Maker.hash.base, w, heap⟩
       (Handed H ⟨Maker.hash.base, w, heap⟩ [(b, 32), deep r] fun _ out =>
-        Copy heap out (r 12) (r 12) 72 ∧ ∃ t : Text, t.at_ = b ∧ t.size + 1 ≤ 2 ^ 20 ∧
+        Copy heap out (r 12) (r 12) 72 ∧ Copy heap out (r 2 - 544#64) (r 2 - 544#64) 328 ∧
+        ∃ t : Text, t.at_ = b ∧ t.size + 1 ≤ 2 ^ 20 ∧
           (Frozen p heap out → Inside p lib H cell x R (d + 4) (t :: ts) r m out)) := by
   have stack := site.stack
   have low := deep_eq r
   obtain ⟨mine, part⟩ := place_in site slot
   obtain ⟨own, taken, gap⟩ := site.slot mine
+  have clear : Apart (b, 32) (spare r) := by rcases slot with rfl | rfl <;> region
+  have shown' : Shown p.readable 1 (w 11, 32) := by rwa [w11]
   refine (leads_maker .hash cover.makers w1 (by rw [w2, low]; region)
     ⟨w10 ▸ own, w10 ▸ h.texts.step.owned taken, by rw [w2, low]; exact h.deepTaken site,
-      by rwa [w2, low, w10], shown, h.room site 4 few⟩).mono ?_
+      by rwa [w2, low, w10], shown', h.room site 4 few⟩).mono ?_
   rintro t ⟨back, keeps, step, n, bs, small, string, new⟩
   rw [w2, low, w10] at step keeps
   rw [w10] at string
   exact ⟨back, keeps, h.state site step (by simp) (by simpa using ⟨part, by region⟩),
-    ⟨b, n, bs⟩, rfl, by dsimp only; omega,
-    fun same => h.push site all slot free step same string new⟩
+    h.spareCopy site step (by simp) (by simpa using ⟨clear, by region⟩), ⟨b, n, bs⟩, rfl,
+    by dsimp only; omega, fun same => h.push site all slot free step same string new⟩
 
 /-- A call that returns the block of the string at `b`. -/
 theorem Inside.drop (h : Inside p lib H cell x R d (us ++ t :: vs) r m heap)

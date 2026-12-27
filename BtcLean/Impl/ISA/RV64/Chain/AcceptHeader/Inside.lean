@@ -12,8 +12,13 @@ import BtcLean.Impl.ISA.RV64.Chain.Texts
   Checked claims:
   * `Inside.start`: the facts hold when the block hash is on the stack.
   * `Inside.step`: they survive a step that keeps the frame and the block hash.
+  * `Inside.fresh`: a fresh state is still fresh if its bytes are the same.
+  * `Inside.widen`: the facts allow more changes.
+  * `Inside.less`: the requests have an upper bound.
   * `Inside.quiet`, `Inside.push`, `Inside.pop`: a step that leaves the strings alone, a step
     that builds a string and a step that returns one.
+  * `Inside.args`: stores of arguments and small objects.
+  * `Inside.placed`: the store of the result for the caller.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.AcceptHeader
@@ -163,5 +168,77 @@ theorem Inside.state (h : Inside p lib H cell x R d ts r m heap)
     rcases List.mem_append.mp mem with mem | mem
     · exact ((new q mem).apart site.state.taken).reads
     · exact (site.stateGap.mono (gap q mem)).reads) lt
+
+/-- The state is still fresh if its bytes are the same. -/
+theorem Inside.fresh (h : Inside p lib H cell x R d ts r m out)
+    (site : Site p lib H P genesis I x cell a c r m) (fresh : FreshState p H (r 12) heap)
+    (copy : Copy heap out (r 12) (r 12) 72) : FreshState p H (r 12) out := by
+  obtain ⟨object, _, mode, reason, message⟩ := fresh
+  exact ⟨object, h.texts.step.owned site.state.taken, by rv_fact, by rv_fact, by rv_fact⟩
+
+/-- More memory may change. -/
+theorem Inside.widen (h : Inside p lib H cell x R d ts r m heap)
+    (inside : ∀ q ∈ R, ∃ s ∈ S, Part q s) : Inside p lib H cell x S d ts r m heap :=
+  ⟨h.frame, h.same, h.hash, { h.texts with step := h.texts.step.parts inside }, h.slots⟩
+
+/-- A larger number of requests. -/
+theorem Inside.less (h : Inside p lib H cell x R d ts r m heap) (le : d ≤ e) :
+    Inside p lib H cell x R e ts r m heap :=
+  ⟨h.frame, h.same, h.hash, { h.texts with step := h.texts.step.less le }, h.slots⟩
+
+/-- The place for arguments and small objects. -/
+abbrev spare (r : Nat → Word) : Word × Nat := (r 2 - 544#64, 328)
+
+/-- A step below the frame keeps the small objects. -/
+theorem Inside.spareCopy (h : Inside p lib H cell x R d ts r m heap)
+    (site : Site p lib H P genesis I x cell a c r m) (step : Since H gone S e heap out)
+    (new : ∀ q ∈ gone, Unused H m q) (gap : ∀ q ∈ S, Apart q (spare r)) :
+    Copy heap out (spare r).1 (spare r).1 328 := fun _ lt =>
+  step.keeps.byte (taken_part (h.texts.step.owned site.stackTaken) (by
+    have := site.stack
+    change Part (spare r) (stackOf r)
+    region)) (fun q mem => by
+    rcases List.mem_append.mp mem with mem | mem
+    · exact (((new q mem).apart site.stackTaken).mono_right (by
+        have := site.stack
+        change Part (spare r) (stackOf r)
+        region)).reads
+    · exact (gap q mem).reads) lt
+
+/-- Stores of arguments and small objects. -/
+theorem Inside.args (h : Inside p lib H cell x R d ts r m heap)
+    (site : Site p lib H P genesis I x cell a c r m) (all : stackOf r ∈ R)
+    (stores : Changes [spare r] heap out) :
+    Frozen p heap out ∧ Inside p lib H cell x R d ts r m out ∧
+      Copy heap out (r 12) (r 12) 72 := by
+  have stack := site.stack
+  have same : Frozen p heap out := changes_frozen stores (by simpa using by region)
+  have step : Since H [] [spare r] 0 heap out := .changes stores (by
+    simpa using taken_part (h.texts.step.owned site.stackTaken) (by region))
+  refine ⟨same, ?_, h.state site step (by simp) (by simpa using by region)⟩
+  refine h.step site step same (by simp) (by simpa using ⟨by region, by region⟩)
+    (h.texts.quiet step (List.forall_mem_singleton.mpr ⟨_, all, by region⟩) fun t mem =>
+      List.forall_mem_singleton.mpr ?_) h.slots
+  rcases h.slots t mem with eq | eq | eq | eq <;> rw [eq]
+  · region
+  · region
+  · exact (site.stateGap.mono (show Part (spare r) (stackOf r) by region)).mono_right (by region)
+  · exact (site.stateGap.mono (show Part (spare r) (stackOf r) by region)).mono_right (by region)
+
+/-- The store of the result for the caller. -/
+theorem Inside.placed (h : Inside p lib H cell x R d [] r m heap)
+    (site : Site p lib H P genesis I x cell a c r m) (some : r 13 ≠ 0#64) (mem : (r 13, 8) ∈ R)
+    (stores : Changes [(r 13, 8)] heap out) :
+    Frozen p heap out ∧ Inside p lib H cell x R d [] r m out ∧ Copy heap out (r 12) (r 12) 72 := by
+  obtain ⟨own, taken, stackGap, stateGap⟩ := site.place some
+  have stack := site.stack
+  have same : Frozen p heap out := changes_frozen stores (by simpa using by region)
+  have step : Since H [] [(r 13, 8)] 0 heap out := .changes stores (by
+    simpa using h.texts.step.owned taken)
+  have back := stackGap.symm
+  refine ⟨same, h.step site step same (by simp) (by
+    simpa using ⟨back.mono_right (by region), back.mono_right (by region)⟩)
+    (h.texts.quiet step (List.forall_mem_singleton.mpr ⟨_, mem, .refl⟩) (by simp)) h.slots, ?_⟩
+  exact step.copy (h.texts.step.owned site.state.taken) (by simpa using stateGap.symm)
 
 end BtcLean.Impl.ISA.RV64.Chain.AcceptHeader

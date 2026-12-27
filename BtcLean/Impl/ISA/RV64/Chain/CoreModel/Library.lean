@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Kept
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Shared
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.TreeLive
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Part
 
 /-!
   # One library with all outside functions of Core's block validation
@@ -24,34 +25,6 @@ open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Copied Data HeapService heapLibrary)
 open CoreSha (Back)
 open Wide
-
-/-- The contracts. -/
-inductive Part where
-  /-- `memcpy` and `memset`. -/
-  | bytes
-  /-- `memmove`, `memcmp` and `__clzdi2`. -/
-  | moves
-  /-- `memcmp`. -/
-  | compare
-  /-- The allocator. -/
-  | heap
-  /-- `strlen`. -/
-  | text
-  /-- The tree functions. -/
-  | tree
-  /-- The hash functions. -/
-  | sha
-  /-- The double hash of pairs. -/
-  | pairs
-  /-- The functions that make a message. -/
-  | makers
-  /-- The clock. -/
-  | clock
-  /-- `tinyformat::format<int>`. -/
-  | format
-  /-- The growth policy of a hash table. -/
-  | growth
-  deriving DecidableEq
 
 /-- What the allocator of the model must have. -/
 structure Allocator (p : Permissions) (H : Heap (Data p)) : Prop where
@@ -88,7 +61,7 @@ def Part.entries : Part → List Word
   | .sha => [.construct, .write, .finalize, .reset, .count, .output, .copy, .fill].map
       CoreSha.Service.base
   | .pairs => [coreRV64HashPairsBase]
-  | .makers => [.hash, .pair].map Maker.base
+  | .makers => [.hash, .pair, .named].map Maker.base
   | .clock => [coreRV64ClockBase]
   | .format => [coreRV64FormatBase]
   | .growth => [coreRV64GrowthBase]
@@ -123,7 +96,8 @@ theorem Part.entry (k : Part) (h : (k.library H shows).ready s) : s.pc ∈ k.ent
       (by cases j <;> decide)
   | makers =>
     obtain ⟨j, at_, _⟩ := h
-    exact at_ ▸ List.mem_map_of_mem (f := Maker.base) (l := [.hash, .pair]) (by cases j <;> simp)
+    exact at_ ▸ List.mem_map_of_mem (f := Maker.base) (l := [.hash, .pair, .named])
+      (by cases j <;> simp)
   | pairs => exact List.mem_singleton.mpr h.1
   | clock => exact List.mem_singleton.mpr h.1
   | format => exact List.mem_singleton.mpr h.1

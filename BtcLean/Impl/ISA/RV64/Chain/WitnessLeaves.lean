@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves
+import BtcLean.Impl.ISA.RV64.Chain.WitnessLeaves.WitnessSaved
+import BtcLean.Impl.ISA.RV64.Chain.WitnessLeaves.WitnessRegs
 
 /-!
   # Core's `BlockWitnessMerkleRoot` on RV64
@@ -32,38 +34,6 @@ theorem leaves_length (some : 0 < txs.length) : (witnessLeaves txs).length = txs
   rw [witnessLeaves, List.length_cons, List.length_map, List.length_drop]
   omega
 
-/-- The memory of the function's frame. -/
-structure WitnessSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
-    (heap : Memory) : Prop where
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image heap
-  /-- The return address. -/
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  /-- The caller's register 8. -/
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  /-- The caller's register 9. -/
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  /-- The caller's register 18. -/
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  /-- The caller's register 19. -/
-  s19 : readLE heap (r 2 - 40#64) 8 = r 19
-  /-- The caller's register 20. -/
-  s20 : readLE heap (r 2 - 48#64) 8 = r 20
-  /-- The caller's register 21. -/
-  s21 : readLE heap (r 2 - 56#64) 8 = r 21
-  /-- The caller's register 22. -/
-  s22 : readLE heap (r 2 - 64#64) 8 = r 22
-  /-- The caller's register 23. -/
-  s23 : readLE heap (r 2 - 72#64) 8 = r 23
-  /-- The caller's register 24. -/
-  s24 : readLE heap (r 2 - 80#64) 8 = r 24
-  /-- The caller's register 25. -/
-  s25 : readLE heap (r 2 - 88#64) 8 = r 25
-  /-- The copy of the guard. -/
-  sg : readLE heap (r 2 - 104#64) 8 = readLE heap cell 8
-
 /-- The frame survives a call that keeps its bytes. -/
 theorem WitnessSaved.copied (h : WitnessSaved p lib cell r mid) (host : Host p lib cell heap)
     (code : Linked p CoreBlockRV64.image heap)
@@ -78,25 +48,6 @@ theorem WitnessSaved.changed {rs : List (Word × Nat)} (h : WitnessSaved p lib c
     (code : Linked p CoreBlockRV64.image heap) (frame : ∀ q ∈ rs, Apart q (r 2 - 104#64, 104))
     (guard : ∀ q ∈ rs, Apart q (cell, 8)) : WitnessSaved p lib cell r heap :=
   h.copied host code (changes_copy changes frame) (changes_copy changes guard)
-
-/-- The registers with a vector of `n` hashes at `c`. -/
-structure WitnessRegs (cell c : Word) (n : Nat) (r u : Nat → Word) : Prop where
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 160#64
-  /-- The new block. -/
-  u19 : u 19 = c
-  /-- The place of the result. -/
-  u20 : u 20 = r 10
-  /-- The place of the flag. -/
-  u21 : u 21 = r 12
-  /-- The end of the block. -/
-  u22 : u 22 = c + BitVec.ofNat 64 (32 * n)
-  /-- The address of the guard. -/
-  u23 : u 23 = cell
-  /-- The end of the hashes. -/
-  u24 : u 24 = c + BitVec.ofNat 64 (32 * n)
-  /-- Registers that the function never touches. -/
-  kept : Keeps [3, 4, 26, 27] u r
 
 set_option maxRecDepth 65536 in
 /-- The request for the block. -/

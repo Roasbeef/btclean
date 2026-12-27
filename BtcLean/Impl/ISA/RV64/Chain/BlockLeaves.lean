@@ -1,5 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.Leaves
 import BtcLean.Impl.ISA.RV64.Chain.Objects
+import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves.BlockSite
+import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves.BlockSaved
+import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves.BlockRegs
 
 /-!
   # Core's `BlockMerkleRoot` on RV64
@@ -42,23 +45,6 @@ theorem record_size (small : 16 * n < 2 ^ 64) :
   rw [BitVec.toNat_shiftLeft, toNat_small small, toNat_small (by omega), Nat.shiftLeft_eq]
   omega
 
-/-- What the caller of a merkle root function provides, with `size` bytes for the
-stack. -/
-structure BlockSite (p : Permissions) (H : Heap (Data p)) (size : Nat) (txs : List Tx)
-    (r : Nat → Word) (m : Memory) : Prop where
-  /-- The return address is even. -/
-  link : (r 1).toNat % 2 = 0
-  /-- The stack of the function and of the functions that it calls. -/
-  stack : Owned p.readable p.writable 16 (r 2 - BitVec.ofNat 64 size, size)
-  /-- The places for the results. -/
-  places : Places p H (r 2 - BitVec.ofNat 64 size, size) (r 10) (r 12) m
-  /-- The transactions of the block. -/
-  vector : TxsAt p (r 11 + 80#64) txs m
-  /-- The number of transactions is not too large. -/
-  small : 64 * txs.length ≤ largeLimit
-  /-- There is room for the blocks. -/
-  room : ∃ k, H.room m (k + units (64 * txs.length) + units (32 * txs.length))
-
 /-- The ends of the records do not change. -/
 theorem ends_frozen {a d : Word} (h : Given p 8 (a + 80#64, 24)) (same : Frozen p m heap)
     (first : readLE m (a + 80#64) 8 = b) (last : readLE m (a + 88#64) 8 = d) :
@@ -66,34 +52,6 @@ theorem ends_frozen {a d : Word} (h : Given p 8 (a + 80#64, 24)) (same : Frozen 
   have last' := h.field same 8 8 (by decide)
   simp only [word, BitVec.add_assoc, addLiterals] at last'
   exact ⟨(h.first same 8 (by decide)).trans first, last'.trans last⟩
-
-/-- The memory of the function's frame. -/
-structure BlockSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
-    (heap : Memory) : Prop where
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image heap
-  /-- The return address. -/
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  /-- The caller's register 8. -/
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  /-- The caller's register 9. -/
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  /-- The caller's register 18. -/
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  /-- The caller's register 19. -/
-  s19 : readLE heap (r 2 - 40#64) 8 = r 19
-  /-- The caller's register 20. -/
-  s20 : readLE heap (r 2 - 48#64) 8 = r 20
-  /-- The caller's register 21. -/
-  s21 : readLE heap (r 2 - 56#64) 8 = r 21
-  /-- The caller's register 22. -/
-  s22 : readLE heap (r 2 - 64#64) 8 = r 22
-  /-- The caller's register 23. -/
-  s23 : readLE heap (r 2 - 72#64) 8 = r 23
-  /-- The copy of the guard. -/
-  sg : readLE heap (r 2 - 88#64) 8 = readLE heap cell 8
 
 /-- The frame survives a call that keeps its bytes. -/
 theorem BlockSaved.copied (h : BlockSaved p lib cell r mid) (host : Host p lib cell heap)
@@ -109,25 +67,6 @@ theorem BlockSaved.changed {rs : List (Word × Nat)} (h : BlockSaved p lib cell 
     (code : Linked p CoreBlockRV64.image heap) (frame : ∀ q ∈ rs, Apart q (r 2 - 88#64, 88))
     (guard : ∀ q ∈ rs, Apart q (cell, 8)) : BlockSaved p lib cell r heap :=
   h.copied host code (changes_copy changes frame) (changes_copy changes guard)
-
-/-- The registers with a vector of `n` hashes at `c`. -/
-structure BlockRegs (cell c : Word) (n : Nat) (r u : Nat → Word) : Prop where
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 144#64
-  /-- The place of the result. -/
-  u18 : u 18 = r 10
-  /-- The new block. -/
-  u19 : u 19 = c
-  /-- The place of the flag. -/
-  u20 : u 20 = r 12
-  /-- The end of the block. -/
-  u21 : u 21 = c + BitVec.ofNat 64 (32 * n)
-  /-- The address of the guard. -/
-  u22 : u 22 = cell
-  /-- The end of the hashes. -/
-  u23 : u 23 = c + BitVec.ofNat 64 (32 * n)
-  /-- Registers that the function never touches. -/
-  kept : Keeps [3, 4, 24, 25, 26, 27] u r
 
 set_option maxRecDepth 65536 in
 /-- The request for the block. -/

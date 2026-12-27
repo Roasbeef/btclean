@@ -31,6 +31,6 @@ theorem OutputAt.frozen {x : TxOut} (h : OutputAt p a x m) (keep : Frozen p m he
     OutputAt p a x heap :=
   ⟨h.record, (h.record.first keep 8 (by decide)).trans h.value, h.script.frozen keep⟩
 
-instance steadyOutput : Steady p (OutputAt p) := ⟨OutputAt.frozen⟩
+instance steadyOutput : Fact (Steady p (OutputAt p)) := ⟨OutputAt.frozen⟩
 
 end BtcLean.Impl.ISA.RV64.Chain
