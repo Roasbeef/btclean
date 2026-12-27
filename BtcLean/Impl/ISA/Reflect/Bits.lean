@@ -292,6 +292,14 @@ def key : Bits → Nat
   | leaf a => a + 1
   | node v l h => ((key l * 0x10000000000 + key h) * 0x1000000 + v) % 0x1ffffffffffff6bb
 
+/-- Some path has more than `n` tests. -/
+def deep : Nat → Bits → Bool
+  | _, leaf _ => false
+  | 0, node .. => true
+  | n + 1, node _ l h => match deep n l with
+    | true => true
+    | false => deep n h
+
 /-- The number of a word that the diagram returns unchanged. -/
 def word : Bits → Option Nat
   | node v (leaf a) (leaf b) => match a.beq 0 && b.beq ones && (v % 32).beq 0 with

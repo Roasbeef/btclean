@@ -5,7 +5,8 @@ import BtcLean.Impl.ISA.Reflect.Table
 
   An expression is in one of the two normal forms. An operation converts its
   operands to the form that it needs. The table names the operand when it
-  has the other form.
+  has the other form. It also names a bitwise function of more than three
+  words, because the message schedule of SHA-1 mixes words without sums.
 
   Checked claims:
   * Both conversions keep the value.
@@ -94,16 +95,20 @@ theorem toSum_den {e : Expr} {n : Nat} (h : t.toSum e = .ok n) :
       rfl
 
 /-- The bitwise function of an expression. The search tree also knows the sums that consist
-of one name. -/
+of one name. A function with many tests stays behind its name. -/
 def toBits (t : Table) : Expr → Result Bits
-  | .bits b => .ok b
+  | .bits b => match b.deep 3 with
+    | true => (t.intern (.bits b)).bind fun k => .ok (.var (32 * k))
+    | false => .ok b
   | .sum n => match Nat.blt n 0x10000000000000000 with
     | true => .ok (.leaf n)
     | false =>
       let k := t.names.find (Definition.sum n).key
       match n.beq (1 <<< (64 * k)) && Nat.blt k capacity with
       | true => match t.look k with
-        | .bits b => .ok b
+        | .bits b => match b.deep 3 with
+          | true => .ok (.var (32 * k))
+          | false => .ok b
         | _ => .ok (.var (32 * k))
       | false => (t.intern (.sum n)).bind fun k => .ok (.var (32 * k))
 
@@ -116,8 +121,13 @@ theorem toBits_den {e : Expr} {b : Bits} (h : t.toBits e = .ok b) :
     b.den (t.value free) = e.den (t.value free) := by
   unfold toBits at h
   split at h
-  · cases h
-    rfl
+  · split at h
+    · obtain ⟨k, name, eq⟩ := Result.of_bind h
+      cases eq
+      rw [den_name, value_intern name 0]
+      rfl
+    · cases h
+      rfl
   · rename_i n
     dsimp only at h
     rw [Expr.den]
@@ -135,9 +145,12 @@ theorem toBits_den {e : Expr} {b : Bits} (h : t.toBits e = .ok b) :
         rw [sum]
         split at h
         · rename_i b' def'
-          cases h
-          rw [value_look (by rw [def']; exact fun h => nomatch h) 0, def']
-          rfl
+          split at h
+          · cases h
+            exact den_name _ _
+          · cases h
+            rw [value_look (by rw [def']; exact fun h => nomatch h) 0, def']
+            rfl
         · cases h
           exact den_name _ _
       · obtain ⟨k, name, eq⟩ := Result.of_bind h
