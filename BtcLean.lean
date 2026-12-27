@@ -493,6 +493,13 @@ import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs.Saved
 import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs.Scan
 import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs.Site
 import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs.Start
+import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash
+import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.Closing
+import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.Site
+import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.Start
+import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.Turning
+import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.WordOne
+import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.WordTwo
 import BtcLean.Impl.ISA.X86.Chain.Coins.Viewing
 import BtcLean.Impl.ISA.X86.Chain.Coins.WatchSite
 import BtcLean.Impl.ISA.X86.Chain.CompareBytes

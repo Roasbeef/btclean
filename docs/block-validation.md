@@ -336,6 +336,7 @@ state the same as on RV64.
 | `CCoinsViewCache::HaveInputs`, given `FetchCoin` | Core x86-64 | [`leads_haveInputs`](../BtcLean/Impl/ISA/X86/Chain/Coins/HaveInputs.lean) |
 | `CTransaction::GetValueOut` | Core x86-64 | [`leads_valueOut`](../BtcLean/Impl/ISA/X86/Chain/ValueOut.lean) |
 | `Consensus::CheckTxInputs` up to the reason of a rejection, given `FetchCoin` | Core x86-64 | [`leads_checkTxInputs`](../BtcLean/Impl/ISA/X86/Chain/CheckInputs.lean) |
+| `SipHashUint256Extra` | Core x86-64 | [`leads_outPointHash`](../BtcLean/Impl/ISA/X86/Chain/Coins/OutPointHash.lean) |
 | the destructor of `CBlockUndo::vtxundo` | Core RV64 | [`leads_undoDispose`](../BtcLean/Impl/ISA/RV64/Chain/Connect/UndoDispose.lean) |
 | the coinbase amount in `ConnectBlock` | Core RV64 | [`endReward`](../BtcLean/Impl/ISA/RV64/Chain/Connect/EndReward.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
