@@ -13,6 +13,7 @@ import BtcLean.Crypto.Sha256
 import BtcLean.Crypto.Sha256Blocks
 import BtcLean.Crypto.Sha256Stream
 import BtcLean.Crypto.Sha1
+import BtcLean.Crypto.SipHash
 import BtcLean.Crypto.Ripemd160
 import BtcLean.Crypto.Hash160
 import BtcLean.Crypto.Secp256k1
@@ -524,6 +525,16 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.UpdateCoins.Regs
 import BtcLean.Impl.ISA.RV64.Chain.Coins.UpdateCoins.Start
 import BtcLean.Impl.ISA.RV64.Chain.Coins.UpdateCoins.Reserve
 import BtcLean.Impl.ISA.RV64.Chain.Coins.UpdateCoins.Round
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Frame
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Start
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.WordOne
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.WordTwo
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.WordThree
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.WordFour
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.WordFive
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Closing
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Finish
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame

@@ -47,7 +47,7 @@ def State.behind (s : State) (d : BitVec 64) : State := { s with v0 := s.v0 ^^^ 
 def State.absorb (s : State) (d : BitVec 64) : State := (s.before d).round.round.behind d
 
 /-- The mark for the end of the message. -/
-def State.close (s : State) : State := { s with v2 := s.v2 ^^^ 0xff }
+def State.close (s : State) : State := { s with v2 := s.v2 ^^^ 0xff#64 }
 
 /-- The sum of the four words. -/
 def State.sum (s : State) : BitVec 64 := s.v0 ^^^ s.v1 ^^^ s.v2 ^^^ s.v3

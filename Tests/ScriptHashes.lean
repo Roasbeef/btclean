@@ -1,5 +1,6 @@
 import BtcLean.Crypto.Hash160
 import BtcLean.Crypto.Sha1
+import BtcLean.Crypto.SipHash
 import Tests.GoldenVectors
 /-!
   # Script hash vectors
@@ -74,5 +75,19 @@ def ascii (s : String) : List UInt8 := s.toUTF8.toList
 -- A 64-byte input (block boundary for the SHA-256 half).
 #guard some (Hash160.hash160 (List.replicate 64 0x61)) ==
   hexBytes? "57591c6b8f00df7d36a642cc94021dda9ccd43fc"
+
+/-! ## SipHash-2-4
+
+The reference vectors use the key `00 01 .. 0f` and the messages `00 01 ..` of 0, 8 and 16
+bytes. The last word of a message has its length in the highest byte. Bitcoin Core tests the
+same values in `src/test/hash_tests.cpp`. -/
+
+#guard SipHash.hash 0x0706050403020100 0x0f0e0d0c0b0a0908 [0] == 0x726fdb47dd0e0e31
+
+#guard SipHash.hash 0x0706050403020100 0x0f0e0d0c0b0a0908
+  [0x0706050403020100, 0x0800000000000000] == 0x93f5f5799a932462
+
+#guard SipHash.hash 0x0706050403020100 0x0f0e0d0c0b0a0908
+  [0x0706050403020100, 0x0f0e0d0c0b0a0908, 0x1000000000000000] == 0x3f2acc7f57c29bdb
 
 end Tests.ScriptHashes

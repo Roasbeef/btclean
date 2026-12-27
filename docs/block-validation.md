@@ -46,6 +46,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `Consensus::CheckTxInputs` up to the reason of a rejection, given `FetchCoin` | Core RV64 | [`leads_checkTxInputs`](../BtcLean/Impl/ISA/RV64/Chain/CheckInputs.lean) |
 | `AddCoins`, given `AddCoin` | Core RV64 | [`leads_addCoins`](../BtcLean/Impl/ISA/RV64/Chain/Coins/AddCoins.lean) |
 | `UpdateCoins`, given `SpendCoin` and `AddCoin` | Core RV64 | [`leads_updateCoins`](../BtcLean/Impl/ISA/RV64/Chain/Coins/UpdateCoins.lean) |
+| `SipHashUint256Extra` | Core RV64 | [`leads_outPointHash`](../BtcLean/Impl/ISA/RV64/Chain/Coins/OutPointHash.lean) |
 | `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `GetBlockProof` | Core RV64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/RV64/Chain/GetBlockProof.lean) |
