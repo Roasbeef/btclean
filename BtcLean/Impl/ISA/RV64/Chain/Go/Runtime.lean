@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.Call
+import BtcLean.Impl.ISA.RV64.Chain.Go.Printable
 import BtcLean.Impl.ISA.RV64.WideTactic
 
 /-!
@@ -99,5 +100,18 @@ structure Runtime (G : Program) : Prop where
     Leads G.p G.lib ⟨0x81cd8#64, r, m⟩
       (Returned G ⟨0x81cd8#64, r, m⟩ [(r 10, n)] 0 fun _ heap =>
         ∀ i < n, heap (r 10 + BitVec.ofNat 64 i) = m (r 11 + BitVec.ofNat 64 i))
+  /-- `fmt.Sprintf` returns a new string. The format is a string constant of the
+  binary, and X12 points to `k` arguments. Nothing is said about the text. -/
+  sprintf : ∀ (S : Given) (r : Nat → Word) (m : Memory) (l : List (Word × Nat)) (k : Nat),
+    Ready G S r m [(r 2 + 8#64, 40)] ((r 12, 16 * k) :: l) G.deep G.fee →
+    0x450000 ≤ (r 10).toNat ∧ (r 10).toNat + (r 11).toNat ≤ 0x5f95e1 ∧ (r 11).toNat ≤ 4096 →
+    r 13 = BitVec.ofNat 64 k → r 14 = BitVec.ofNat 64 k → k ≤ 8 →
+    Shown G.p.readable 8 (r 12, 16 * k) →
+    (∀ i < k, Printable G m l (readLE m (r 12 + BitVec.ofNat 64 (16 * i + 8)) 8)
+      (readLE m (r 12 + BitVec.ofNat 64 (16 * i)) 8)) →
+    Leads G.p G.lib ⟨0xcc9c8#64, r, m⟩
+      (Returned G ⟨0xcc9c8#64, r, m⟩ [(r 2 + 8#64, 40)] G.fee fun q heap =>
+        (q 11).toNat ≤ 2 ^ 16 ∧ Fresh G m heap [] (q 10, (q 11).toNat) ∧
+          Owned G.p.readable G.p.writable 1 (q 10, (q 11).toNat))
 
 end BtcLean.Impl.ISA.RV64.Go

@@ -1,0 +1,46 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.Big
+
+/-!
+  # The arguments of `fmt.Sprintf`
+
+  The error messages of btcd print values of a few types. An argument has two
+  words: the address of the type and the address of the value. `Sprintf` reads
+  the value, so it needs a valid one. The addresses of the types are those of
+  the linked binary.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Go
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Symbolic
+
+/-- The types `uint8`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`,
+`int` and `uint` with their sizes. -/
+def numberTypes : List (Word × Nat) :=
+  [(0x4a1a40#64, 1), (0x4a1a80#64, 2), (0x4a1ac0#64, 2), (0x4a1b00#64, 4), (0x4a1b40#64, 4),
+    (0x4a1b80#64, 8), (0x4a1bc0#64, 8), (0x4a1c00#64, 8), (0x4a1c40#64, 8)]
+
+/-- `Sprintf` can print the value at `p` with the type at `t`. The memory of
+the value lies in the ranges `l`. -/
+inductive Printable (G : Program) (m : Memory) (l : List (Word × Nat)) (p : Word) : Word → Prop
+  /-- A number. -/
+  | number (t : Word) (n : Nat) (kind : (t, n) ∈ numberTypes) (shown : Shown G.p.readable n (p, n))
+    (use : Covered [(p, n)] l) : Printable G m l p t
+  /-- A hash. -/
+  | hash (shown : Shown G.p.readable 1 (p, 32)) (use : Covered [(p, 32)] l) :
+    Printable G m l p 0x4e33c0#64
+  /-- A string. -/
+  | text (d : Word) (n : Nat) (shown : Shown G.p.readable 8 (p, 16)) (ptr : readLE m p 8 = d)
+    (size : readLE m (p + 8#64) 8 = BitVec.ofNat 64 n) (small : n ≤ 4096)
+    (bytes : Shown G.p.readable 1 (d, n)) (use : Covered [(p, 16), (d, n)] l) :
+    Printable G m l p 0x4a19c0#64
+  /-- A time in UTC or in the local time zone. -/
+  | time (shown : Shown G.p.readable 8 (p, 24)) (zone : readLE m (p + 16#64) 8 = 0#64 ∨
+      readLE m (p + 16#64) 8 = 0xa79a60#64) (use : Covered [(p, 24)] l) :
+    Printable G m l p 0x57aee0#64
+  /-- A pointer to a big integer. -/
+  | big (d : Word) (len cap : Nat) (z : Int) (shown : Shown G.p.readable 8 (p, 32))
+    (words : Shown G.p.readable 8 (d, 8 * cap)) (value : Big m p d len cap z) (few : cap ≤ 64)
+    (use : Covered [(p, 32), (d, 8 * cap)] l) : Printable G m l p 0x57e640#64
+
+end BtcLean.Impl.ISA.RV64.Go
