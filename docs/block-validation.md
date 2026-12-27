@@ -114,6 +114,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `BlockChain.connectBestChain` | btcd RV64 | [`leads_connectBest`](../BtcLean/Impl/ISA/RV64/Chain/BtcdConnectWhole.lean) |
 | `BlockChain.maybeAcceptBlock` | btcd RV64 | [`leads_blockAccept`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockAccept.lean) |
 | `BlockChain.ProcessBlock`, if no orphan waits for the block | btcd RV64 | [`leads_processBlock`](../BtcLean/Impl/ISA/RV64/Chain/BtcdProcessBlock.lean) |
+| `BlockChain.processOrphans` | btcd RV64 | [`leads_orphans`](../BtcLean/Impl/ISA/RV64/Chain/BtcdOrphans.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |
@@ -440,7 +441,10 @@ conditions:
   the block index.
 * For `ProcessBlock`, the flags skip no check, there are no checkpoints, the
   `btcutil.Block` already has its list of transactions, and no orphan waits for
-  the block. The loop over the waiting orphans is open.
+  the block. The function that accepts the waiting orphans, `processOrphans`, is
+  proved on its own ([`leads_orphans`](../BtcLean/Impl/ISA/RV64/Chain/BtcdOrphans.lean)).
+  It is not yet joined to `ProcessBlock`, and no model shows that its conditions
+  can hold at once.
 
 [`runs_connectBest`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBestChain.lean),
 [`runs_blockAccept`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockAccept.lean) and

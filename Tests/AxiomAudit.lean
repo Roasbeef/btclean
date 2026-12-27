@@ -20289,5 +20289,6 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_blockAccept
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_processBlock
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_processBlock
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_orphans
 
 end Tests.AxiomAudit
