@@ -6,6 +6,8 @@ import BtcLean.Impl.ISA.RV64.LoopImage
 import BtcLean.Impl.ISA.RV64.SigHashesEnter
 import BtcLean.Impl.ISA.RV64.SpendMemory
 import BtcLean.Impl.ISA.RV64.TagTable
+import BtcLean.Impl.ISA.SigCacheCallImages
+import BtcLean.Impl.ISA.SigCacheImages
 import BtcLean.Impl.ISA.Spend.TxInstalled
 import BtcLean.Impl.ISA.WireImages
 
@@ -31,8 +33,8 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 
 set_option maxRecDepth 65536
 
-/-- The code of the engine, of all opcodes and of the runtime functions that
-they call. -/
+/-- The code of the engine, of all opcodes, of the signature cache and of the
+runtime functions that they call. -/
 def code : List (Word × Array (BitVec 8)) :=
   [(btcdRV64MemEqualBase, btcdRV64MemEqual), (btcdRV64SelectSendBase, btcdRV64SelectSend),
     (btcdRV64SelectRecvBase, btcdRV64SelectRecv), (btcdRV64ConvTBase, btcdRV64ConvT),
@@ -215,7 +217,29 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64HashSetBytesBase, btcdRV64HashSetBytes),
     (btcdRV64MapAccess2FastStrBase, btcdRV64MapAccess2FastStr),
     (btcdRV64MapAccess2FastStrTrampolineBase, btcdRV64MapAccess2FastStrTrampoline),
-    (btcdRV64ShaWriteTrampolineBase, btcdRV64ShaWriteTrampoline)]
+    (btcdRV64ShaWriteTrampolineBase, btcdRV64ShaWriteTrampoline),
+    (btcdRV64SigCacheCheckBase, btcdRV64SigCacheCheck),
+    (btcdRV64SigCacheExistsBase, btcdRV64SigCacheExists),
+    (btcdRV64SigCacheAddBase, btcdRV64SigCacheAdd),
+    (btcdRV64SigCacheAddDeferBase, btcdRV64SigCacheAddDefer),
+    (btcdRV64SemacquireReadTrampolineBase, btcdRV64SemacquireReadTrampoline),
+    (btcdRV64SemacquireReadBase, btcdRV64SemacquireRead),
+    (btcdRV64ReadUnlockSlowTrampolineBase, btcdRV64ReadUnlockSlowTrampoline),
+    (btcdRV64ReadUnlockSlowBase, btcdRV64ReadUnlockSlow),
+    (btcdRV64MapAccess2TrampolineBase, btcdRV64MapAccess2Trampoline),
+    (btcdRV64MapAccess2Base, btcdRV64MapAccess2),
+    (btcdRV64RWMutexLockTrampolineBase, btcdRV64RWMutexLockTrampoline),
+    (btcdRV64RWMutexLockBase, btcdRV64RWMutexLock),
+    (btcdRV64RWMutexUnlockTrampolineBase, btcdRV64RWMutexUnlockTrampoline),
+    (btcdRV64RWMutexUnlockBase, btcdRV64RWMutexUnlock),
+    (btcdRV64MapIterStartTrampolineBase, btcdRV64MapIterStartTrampoline),
+    (btcdRV64MapIterStartBase, btcdRV64MapIterStart),
+    (btcdRV64MapDeleteTrampolineBase, btcdRV64MapDeleteTrampoline),
+    (btcdRV64MapDeleteBase, btcdRV64MapDelete),
+    (btcdRV64MapAssignTrampolineBase, btcdRV64MapAssignTrampoline),
+    (btcdRV64MapAssignBase, btcdRV64MapAssign),
+    (btcdRV64BarrierMoveTrampolineBase, btcdRV64BarrierMoveTrampoline),
+    (btcdRV64BarrierMoveBase, btcdRV64BarrierMove)]
 
 /-- The type descriptors and the other constants. -/
 def data : List (Word × Array (BitVec 8)) :=

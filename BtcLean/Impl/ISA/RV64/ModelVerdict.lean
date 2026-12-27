@@ -21,6 +21,8 @@ import BtcLean.Impl.ISA.RV64.ModelTaproot
     spent outputs.
   * `every_spend`: the same result, stated for a transaction and its coins. Every spend in range
     has such a memory.
+  * In all of these results the caller may give the engine a signature cache from NewSigCache,
+    whose Exists and Add also run from the linked code, or nil.
   * `engine_example`: a caller without such a source gets the same result. Here active Taproot
     spends of 32-byte programs are left out, because their signature hash covers all spent
     outputs.
@@ -147,9 +149,9 @@ theorem early_example (l : c.Fits) (even : link &&& ~~~1 = link) (body : tx.body
       (scriptCheck flags coins c.index tx) := by
   subst same
   set ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
-  obtain ⟨_, index, input, output, items, outs⟩ := c
+  obtain ⟨_, index, input, output, items, outs, keeps⟩ := c
   subst body
-  set c : Scene := ⟨tx.body, index, input, output, items, outs⟩ with here
+  set c : Scene := ⟨tx.body, index, input, output, items, outs, keeps⟩ with here
   have selected := l.selected
   have used := start_used l
   have setup := engine_setup l
@@ -227,7 +229,7 @@ theorem early_example (l : c.Fits) (even : link &&& ~~~1 = link) (body : tx.body
         rfl) rfl guard room box.1 box.2.2.2 table.1 table.2.2.2
       (stacked (fun _ => readable_high) (by decide) (by decide)) even
       ⟨by decide, stacked (fun _ => readable_high) (by decide) (by decide)⟩ (protect := live)
-      setup.engine.2.2.1 table.2.2.1 (interval (by decide) fun _ low _ => .inr low)
+      setup.engine.2.2.1 table.2.2.1 (interval (by decide) fun _ low _ => .inr (.inr low))
       (box_runtime fun _ => live_calm)
     exact Leads.rejected run at_ reply ret
   exact absurd early (by simp only [bad, left, right, empty, not_true, or_self, not_false_eq_true])
@@ -262,9 +264,9 @@ theorem asked_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
   obtain ⟨-, left, right, empty⟩ := early
   subst same
   set ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
-  obtain ⟨_, index, input, output, items, outs⟩ := c
+  obtain ⟨_, index, input, output, items, outs, keeps⟩ := c
   subst body
-  set c : Scene := ⟨tx.body, index, input, output, items, outs⟩ with here
+  set c : Scene := ⟨tx.body, index, input, output, items, outs, keeps⟩ with here
   have selected := l.selected
   -- Both scripts are complete, and one is not empty.
   have h := caller (ctx := ctx) (amount := ctx.amount.toBitVec) (purse := purse)
@@ -318,13 +320,15 @@ theorem every_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
     fun _ _ given_ => given_.elim .of_rest (.of_sourced (by decide))
 
 /-- The scene for input `i` of the transaction `tx`, which spends the output of `coin`. The
-transaction spends `coins`. -/
-def spending (tx : Tx) (i : Nat) (input : TxIn) (coin : Coin) (coins : List Coin) : Scene :=
+transaction spends `coins`. The caller gives the engine a signature cache if `keeps` holds. -/
+def spending (tx : Tx) (i : Nat) (input : TxIn) (coin : Coin) (coins : List Coin)
+    (keeps : Bool := false) : Scene :=
   ⟨tx.body, i, input, coin.output.scriptPubKey.code.val, tx.inputWitness i,
-    coins.map Coin.output⟩
+    coins.map Coin.output, keeps⟩
 
 /-- For every spend in range there is a memory in which NewEngine and Execute accept exactly if
-the full Script check does. -/
+the full Script check does. The caller gives the engine a signature cache if `keeps` holds, and
+nil otherwise. -/
 theorem every_spend {i : Nat} {input : TxIn} (limits : Spend.TxLimits tx.body)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -334,12 +338,13 @@ theorem every_spend {i : Nat} {input : TxIn} (limits : Spend.TxLimits tx.body)
     (size : (tx.inputWitness i).flatten.length ≤ 2 ^ 40)
     (short : Taproots flags coin.output.scriptPubKey.code.val →
       ∀ x ∈ tx.inputWitness i, x.length ≤ 10000)
-    (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link) :
+    (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link)
+    (keeps : Bool := false) :
     let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
     Agrees permissions (library arena) respond [fetchBase]
-      (fetching (spending tx i input coin coins) flags ctx.amount.toBitVec link)
-      (spending tx i input coin coins).start root (scriptCheck flags coins i tx) :=
-  every_example (c := spending tx i input coin coins) ⟨limits, selected, sig, pk, few, size⟩
+      (fetching (spending tx i input coin coins keeps) flags ctx.amount.toBitVec link)
+      (spending tx i input coin coins keeps).start root (scriptCheck flags coins i tx) :=
+  every_example (c := spending tx i input coin coins keeps) ⟨limits, selected, sig, pk, few, size⟩
     paired even rfl ordered rfl spent rfl rfl short
 
 end BtcLean.Impl.ISA.RV64.Model

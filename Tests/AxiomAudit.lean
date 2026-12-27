@@ -20074,7 +20074,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.SigCache.Release.release_run
 #assert_axioms BtcLean.Impl.ISA.RV64.SigCache.Made.allowed
 #assert_axioms BtcLean.Impl.ISA.RV64.SigCache.Made.cache
-#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.quiet_tools
+#assert_axioms BtcLean.Impl.ISA.RV64.Runtime.cache_tools
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.keeper_made
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.signer_allowed
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.signer_tap
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.signs
 
 /-! ## A checker with a signature cache -/
 

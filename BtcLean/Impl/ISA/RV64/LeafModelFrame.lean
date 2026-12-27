@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 list of scripts, the words of the engine that never change, and the record of
 the script path without its two counters. -/
 def leafGranted (x : Word) : Prop :=
-  given x ∨ 0x380000000000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨
+  given x ∨ 0x380000001000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨
     0x4000000 ≤ x.toNat ∧ x.toNat < 0x4000080 ∨ 0x4000120 ≤ x.toNat ∧ x.toNat < 0x4000128 ∨
       0x4000130 ≤ x.toNat ∧ x.toNat < 0x4000148 ∨ 0x4000150 ≤ x.toNat ∧ x.toNat < 0x4000160 ∨
         0x40001a0 ≤ x.toNat ∧ x.toNat < 0x40001a8 ∨ 0x40001b0 ≤ x.toNat ∧ x.toNat < 0x40001b8 ∨
@@ -31,7 +31,7 @@ variable {P : Path} {a x : Word} {n depth : Nat}
 /-- An input lies in the used part of the arena, below it, in the free memory
 between the arena and the stack, or above the stack. -/
 theorem leaf_place (h : leafGranted x) : (x.toNat < 0x400be40 ∨
-    0x380000000000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨ 0x800000000000 ≤ x.toNat) ∧
+    0x380000001000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨ 0x800000000000 ≤ x.toNat) ∧
       ¬arena.Record x := by
   rcases h with (low | high) | h
   · exact ⟨.inl (by omega), low.2⟩
@@ -43,7 +43,7 @@ theorem leaf_readable (h : leafGranted x) : permissions.readable x :=
 
 /-- An address in one of these places is not in the stack area. -/
 theorem leaf_off (small : depth ≤ 2 ^ 40) (place : x.toNat < 0x400be40 ∨
-    0x380000000000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨ 0x600000000088 ≤ x.toNat) :
+    0x380000001000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨ 0x600000000088 ≤ x.toNat) :
     (seat depth).Off x := by
   change depth + 136 ≤ (x - (old - word depth)).toNat
   rw [BitVec.toNat_sub, show (old - word depth).toNat = 0x600000000000 - depth by
@@ -53,11 +53,11 @@ theorem leaf_off (small : depth ≤ 2 ^ 40) (place : x.toNat < 0x400be40 ∨
 
 /-- What the runtime leaves alone while the objects of the engine are in use. -/
 theorem leaf_safe (free : ¬arena.Record x) (place : x.toNat < 0x400be40 ∨
-    0x380000000000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨ 0x600000000000 ≤ x.toNat) :
+    0x380000001000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨ 0x600000000000 ≤ x.toNat) :
     arena.strict.Safe old P.memory x := by
   refine ⟨?_, free, ?_⟩
   · change x.toNat < 0x4000000 + 8 * arena.used P.memory ∨
-      0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) ≤ x.toNat
+      0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) + 0x1000 ≤ x.toNat
     rw [leaf_used]
     omega
   change x.toNat < 2 ^ 46 ∨ old.toNat ≤ x.toNat
@@ -76,7 +76,7 @@ theorem leaf_frame (l : P.Fits) (small : depth ≤ 2 ^ 40) :
       have high : 0x600000000000 ≤ x.toNat := lo
       omega
     change 2 ^ 46 ≤ x.toNat at lo
-    change 0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) ≤ x.toNat
+    change 0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) + 0x1000 ≤ x.toNat
     omega
   guard := ⟨by decide, readable_from (by decide) (by decide),
     (Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)).mono fun _ => .inl⟩

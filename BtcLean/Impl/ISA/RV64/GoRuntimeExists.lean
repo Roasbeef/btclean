@@ -67,6 +67,6 @@ theorem exists_services (pool : Word → BitVec 8) (V E : Service) (e fee e' k :
       refine ⟨even, by omega, fun i hi => ?_⟩
       change (t.1 + BitVec.ofNat 64 i).toNat < 0xa00000
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
-      omega) le_rfl none⟩
+      omega) le_rfl (SigCache.checks_nil none verifies)⟩
 
 end BtcLean.Impl.ISA.RV64.Runtime

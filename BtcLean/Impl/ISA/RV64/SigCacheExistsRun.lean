@@ -175,7 +175,7 @@ theorem run (tools : CacheTools p lib H d fee sc M) (cache : CacheObject p H I s
     refine .block (copy c3 main run3 x6 (List.mem_append_right _ (.head _))
       (of_decide_eq_true rfl)) fun t4 ⟨c4, run4, w5, w6, w11⟩ => ?_
     have c := c1.effect.grown.room
-    refine c4.tally tools.atomic (main.part (sub := atomicAdd 31 6 5) 260 (by decide) (by decide)
+    refine c4.tally tools.leave (main.part (sub := atomicAdd 31 6 5) 260 (by decide) (by decide)
       (by decide +kernel)) run4 (by decide) (by decide) w6 cache.tally.1 cache.tally.2
       cache.counter cache.shared fun t5 run5 same5 c5 => ?_
     replace run5 : Runs (here + 264) sp (s.regs 27) t5 :=
@@ -233,7 +233,7 @@ theorem run (tools : CacheTools p lib H d fee sc M) (cache : CacheObject p H I s
     exact List.forall_mem_nil _
   refine .block (invoke (b.known 152 (by decide)) main run rfl at_ rfl rfl rfl rfl cache)
     fun t1 ⟨c1, run1, x5, _, x10⟩ => ?_
-  refine c1.tally tools.atomic (main.part (sub := atomicAdd 31 5 6) 78 (by decide) (by decide)
+  refine c1.tally tools.enter (main.part (sub := atomicAdd 31 5 6) 78 (by decide) (by decide)
     (by decide +kernel)) run1 (by decide) (by decide) x5 cache.tally.1 cache.tally.2 cache.counter
     cache.shared fun t2 run2 same c2 => ?_
   replace run2 : Runs (here + 82) sp (s.regs 27) t2 :=

@@ -25,10 +25,12 @@ variable {c : Scene} {m : Memory} {a x : Word} {n k depth : Nat} {body : TxBody}
 
 /-- What the runtime leaves alone while the objects are in use. -/
 private theorem safe_at (few : arena.used m ≤ 7 * 2 ^ 40 - 2 ^ 23) (free : ¬arena.Record x)
-    (place : x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x600000000000 ≤ x.toNat) :
+    (place : x.toNat < 0x4000000 + 8 * arena.used m ∨
+      0x380000001000 ≤ x.toNat ∧ x.toNat < 2 ^ 46 ∨ 0x600000000000 ≤ x.toNat) :
     arena.strict.Safe old m x := by
   refine ⟨?_, free, ?_⟩
-  · change x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) ≤ x.toNat
+  · change x.toNat < 0x4000000 + 8 * arena.used m ∨
+      0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) + 0x1000 ≤ x.toNat
     omega
   change x.toNat < 2 ^ 46 ∨ old.toNat ≤ x.toNat
   rw [show old.toNat = 0x600000000000 from rfl]
@@ -39,9 +41,11 @@ def Within (J : Word → Prop) (m : Memory) : Prop :=
   (∀ x, given x → J x) ∧ ∀ x, J x → given x ∨
     0x4000000 + 8 * 6070 ≤ x.toNat ∧ x.toNat < 0x4000000 + 8 * arena.used m
 
-/-- An input lies below the free part of the arena, or above the stack. -/
+/-- An input lies below the free part of the arena, behind the gap, or above the stack. -/
 private theorem Within.place (h : Within J m) (used : 6070 ≤ arena.used m) (mem : J x) :
-    (x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x800000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
+    (x.toNat < 0x4000000 + 8 * arena.used m ∨
+      0x380000001000 ≤ x.toNat ∧ x.toNat < 0x380000001010 ∨ 0x800000000000 ≤ x.toNat) ∧
+        ¬arena.Record x := by
   rcases h.2 x mem with (low | high) | next
   · exact ⟨.inl (by omega), low.2⟩
   all_goals exact ⟨by omega, fun mine => by have := records mine; omega⟩
@@ -55,12 +59,12 @@ private theorem frame_at (l : c.Fits) (small : depth ≤ 2 ^ 40) (used : 6070 �
   aligned := (by decide : old.toNat % 8 = 0)
   used := by
     refine ⟨interval (show old.toNat + 136 ≤ 2 ^ 64 by decide) fun x lo hi =>
-      safe_at few (fun mine => ?_) (.inr lo), fun x lo _ => .inr ?_⟩
+      safe_at few (fun mine => ?_) (.inr (.inr lo)), fun x lo _ => .inr ?_⟩
     · have := records mine
       have high : 0x600000000000 ≤ x.toNat := lo
       omega
     change 2 ^ 46 ≤ x.toNat at lo
-    change 0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) ≤ x.toNat
+    change 0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) + 0x1000 ≤ x.toNat
     omega
   guard := ⟨by decide, readable_from (by decide) (by decide),
     (Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)).mono within.1⟩
@@ -121,17 +125,17 @@ theorem room_at (used : arena.used m ≤ k) (valid : arena.Valid m) :
 
 /-- The hash calls and the runtime calls meet all contracts of the loop. -/
 theorem supplies (l : c.Fits) (same : body = c.body) :
-    Supplies permissions (library arena) arena.strict c.hashes silent silent body 0x1000 32 inner
+    Supplies permissions (library arena) arena.strict c.hashes signing silent body 0x1000 32 inner
       0x1000 32 fee 0x2000 where
   calls := loop_library
-  signatures := Runtime.calls usable le_rfl fun _ _ _ h => h
+  signatures := Runtime.calls usable le_rfl signs
   covers := hash_covers
   hash := by change 296 ≤ 0x1000 + 624; decide
   data := ⟨by decide, fun _ low _ => readable_pos (Nat.lt_of_lt_of_le (by decide) low)⟩
   fees := fees
   deep := by
     have one : c.hashes.depth = 0x1000 + 624 := rfl
-    have two : silent.depth = 0 := rfl
+    have two : signing.depth = 400 := rfl
     rw [one, two]
     decide
   single m a call code sig here long short := (check_small (here.trans same) l.bounds long

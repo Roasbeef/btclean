@@ -36,6 +36,7 @@ def arena : GoBump writerAssert where
   table := 0xfe0030
   low := 0x4000000
   size := 7 * 2 ^ 40 - 2 ^ 23
+  gap := 0x1000
   floor := 2 ^ 46
   cells := rfl
   aligned := by decide
@@ -104,9 +105,11 @@ theorem readable_from (pos : 0 < a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
   interval fits fun _ lo _ => readable_pos (Nat.lt_of_lt_of_le pos lo)
 
 /-- What the program reads and never writes: the memory below the arena without address
-zero and the records of the allocator, and the witness. -/
+zero and the records of the allocator, the two fields behind the lock of the signature
+cache, and the witness. -/
 def given (x : Word) : Prop :=
-  (0 < x.toNat ∧ x.toNat < 0x4000000) ∧ ¬arena.Record x ∨ 0x800000000000 ≤ x.toNat
+  (0 < x.toNat ∧ x.toNat < 0x4000000) ∧ ¬arena.Record x ∨
+    0x380000001000 ≤ x.toNat ∧ x.toNat < 0x380000001010 ∨ 0x800000000000 ≤ x.toNat
 
 /-- The program can read its inputs. -/
 theorem given_readable (h : given x) : permissions.readable x :=
@@ -147,6 +150,9 @@ theorem symbol_low (mem : t ∈ code ++ data) : Low t.1 t.2.size := by
   rw [decide_eq_true_eq] at one
   exact one
 
+/-- The fields behind the lock of the signature cache follow the gap. -/
+theorem fields_at : (Scene.keeper + 24).toNat = 0x380000001000 := by decide
+
 /-- The parts of the witness do not overlap. -/
 private theorem ordered (l : c.Fits) : Segment.ordered 0x4040 c.witness = true := by
   have := l.items
@@ -154,26 +160,30 @@ private theorem ordered (l : c.Fits) : Segment.ordered 0x4040 c.witness = true :
   have total := c.sums_length
   obtain ⟨many, long⟩ := c.known_small
   simp only [Scene.witness, Segment.ordered, Spend.TxFixture.slots, Spend.TxFixture.pool,
-    Segment.image, List.size_toArray, List.length_map, total, Scene.table, Scene.cache,
+    Segment.image, List.size_toArray, List.length_map, total, Scene.table, Scene.cache, fields_at,
     Scene.purse, Scene.store, Scene.ledger, Scene.scripts, Bool.and_eq_true, decide_eq_true_eq,
     BitVec.reduceToNat]
-  exact ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega, trivial⟩
+  exact ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega, by omega, trivial⟩
 
 /-- The bytes of the witness. -/
 theorem witness_at (l : c.Fits) (mem : seg ∈ c.witness) (j : Nat) (lt : j < seg.size) :
     c.start (seg.start + word j) = seg.byte j :=
   Segment.installedWith (ordered l) mem j lt
 
-/-- The witness changes only one slice below the stack. -/
-theorem start_plain (l : c.Fits) (low : x.toNat < 0x800000000000) (away : ¬Slice x.toNat) :
+/-- The witness changes only one slice below the stack and two fields of the signature
+cache. -/
+theorem start_plain (l : c.Fits) (low : x.toNat < 0x380000001000) (away : ¬Slice x.toNat) :
     c.start x = c.plain x := by
   refine Segment.outsideWith fun part mem => ?_
   have := x.isLt
   unfold Slice at away
   simp only [Scene.witness, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · change 24 ≤ (x - 0x4040).toNat
     rw [BitVec.toNat_sub, show (0x4040 : Word).toNat = 0x4040 from rfl]
+    omega
+  · change 16 ≤ (x - (Scene.keeper + 24)).toNat
+    rw [BitVec.toNat_sub, fields_at]
     omega
   · have := l.items
     change 8 * (3 * c.items.length) ≤ (x - Scene.table).toNat
@@ -246,8 +256,8 @@ theorem word_loaded (l : c.Fits) {v : Word} (mem : Segment.field a v ∈ segment
     rfl
   exact same ▸ Btcd.RiscV.readLE_store64 c.start a v
 
-/-- The memory between the transaction and the witness is empty. -/
-theorem high_zero (l : c.Fits) (high : 0x4000000 ≤ x.toNat) (low : x.toNat < 0x800000000000) :
+/-- The arena and the gap behind it are empty. -/
+theorem high_zero (l : c.Fits) (high : 0x4000000 ≤ x.toNat) (low : x.toNat < 0x380000001000) :
     c.start x = 0 := by
   rw [start_plain l low (by unfold Slice; omega), Scene.plain, ite_eq_right (by omega)]
 

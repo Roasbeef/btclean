@@ -57,9 +57,9 @@ theorem late_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh 
   · exact (early_example l even body ordered spent pk rfl early).late
   push Not at early
   obtain ⟨-, left, right, some'⟩ := early
-  obtain ⟨_, index, input, output, items, all⟩ := c
+  obtain ⟨_, index, input, output, items, all, keeps⟩ := c
   subst body
-  set c : Scene := ⟨tx.body, index, input, output, items, all⟩ with here
+  set c : Scene := ⟨tx.body, index, input, output, items, all, keeps⟩ with here
   have h := caller (ctx := ctx) (amount := ctx.amount.toBitVec) (purse := Scene.ledger)
     (object := Scene.finder) (cache := 0) (n := 10000 * fee + rest) (depth := 0x3000) (k := 6081)
     l left right paired even rfl rfl witness (by decide) (by decide) (by decide)
@@ -78,7 +78,8 @@ theorem late_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh 
 
 /-- For every spend in range there is a memory in which NewEngine and Execute accept exactly if
 the full Script check does, for a caller that passes no cached hashes. A transaction that spends
-an outpoint twice is not valid, and btcd refuses it before it checks a script. -/
+an outpoint twice is not valid, and btcd refuses it before it checks a script. The caller gives
+the engine a signature cache if `keeps` holds, and nil otherwise. -/
 theorem late_spend {i : Nat} {input : TxIn} (limits : Spend.TxLimits tx.body)
     (apart : (tx.body.inputs.val.map TxIn.prevout).Nodup)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -92,12 +93,13 @@ theorem late_spend {i : Nat} {input : TxIn} (limits : Spend.TxLimits tx.body)
       ∀ x ∈ tx.inputWitness i, x.length ≤ 10000)
     (regular : Taproots flags coin.output.scriptPubKey.code.val → tx.inputWitness i ≠ [] →
       ¬NullPoint input.prevout)
-    (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link) :
+    (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link)
+    (keeps : Bool := false) :
     let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
     AgreesLate permissions (library arena) respond methods
-      (supplying (spending tx i input coin coins) flags ctx.amount.toBitVec link)
-      (spending tx i input coin coins).start root (scriptCheck flags coins i tx) :=
-  late_example (c := spending tx i input coin coins) ⟨limits, selected, sig, pk, few, size⟩
+      (supplying (spending tx i input coin coins keeps) flags ctx.amount.toBitVec link)
+      (spending tx i input coin coins keeps).start root (scriptCheck flags coins i tx) :=
+  late_example (c := spending tx i input coin coins keeps) ⟨limits, selected, sig, pk, few, size⟩
     paired even rfl ordered rfl ⟨apart, by rw [spending, List.length_map]; exact ordered, by
       rw [spending, Scene.locks, List.map_map]; exact long⟩ spent rfl rfl short regular
 
@@ -134,9 +136,9 @@ theorem hashing_example (cached : Bool) (l : c.Fits)
   have paid : c.outs[c.index]? = some coin.output := by simp [outs, spent]
   have many : c.outs.length = c.body.inputs.val.length := by
     rw [outs, List.length_map, ordered, body]
-  obtain ⟨_, index, input, output, items, all⟩ := c
+  obtain ⟨_, index, input, output, items, all, keeps⟩ := c
   subst body
-  set c : Scene := ⟨tx.body, index, input, output, items, all⟩ with here
+  set c : Scene := ⟨tx.body, index, input, output, items, all, keeps⟩ with here
   have h := caller (ctx := ctx) (amount := ctx.amount.toBitVec) (purse := Scene.purse)
     (object := Scene.record) (n := 10000 * fee + rest) (depth := 0x3000) (k := 6081 + 2 ^ 15) l left
     right paired even rfl rfl witness (by decide) (by decide) (by decide) (sourcing_placed l)
@@ -152,8 +154,9 @@ theorem hashing_example (cached : Bool) (l : c.Fits)
 
 /-- For every spend in range there is a memory in which NewEngine and Execute accept exactly if
 the full Script check does. The caller passes the cached hashes if `cached` holds, and nil
-otherwise. Only a caller that passes nil has the premises `late` about the other inputs and about
-the outpoint of the signed input. -/
+otherwise. In the same way `keeps` says whether it passes a signature cache. Only a caller that
+passes no hashes has the premises `late` about the other inputs and about the outpoint of the
+signed input. -/
 theorem hashing_spend (cached : Bool) {i : Nat} {input : TxIn} (limits : Spend.TxLimits tx.body)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -167,12 +170,13 @@ theorem hashing_spend (cached : Bool) {i : Nat} {input : TxIn} (limits : Spend.T
       (coins.map (·.output.scriptPubKey.code.val)).flatten.length ≤ 2 ^ 20 ∧
         (Taproots flags coin.output.scriptPubKey.code.val → tx.inputWitness i ≠ [] →
           ¬NullPoint input.prevout))
-    (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link) :
+    (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link)
+    (keeps : Bool := false) :
     let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
     AgreesLate permissions (library arena) respond [fetchBase]
-      (calling cached (spending tx i input coin coins) flags ctx.amount.toBitVec link)
-      (spending tx i input coin coins).start root (scriptCheck flags coins i tx) :=
-  hashing_example cached (c := spending tx i input coin coins)
+      (calling cached (spending tx i input coin coins keeps) flags ctx.amount.toBitVec link)
+      (spending tx i input coin coins keeps).start root (scriptCheck flags coins i tx) :=
+  hashing_example cached (c := spending tx i input coin coins keeps)
     ⟨limits, selected, sig, pk, few, size⟩ paired even rfl ordered rfl spent rfl rfl short
     fun no => ⟨⟨(late no).1, by rw [spending, List.length_map]; exact ordered, by
       rw [spending, Scene.locks, List.map_map]; exact (late no).2.1⟩, (late no).2.2⟩
