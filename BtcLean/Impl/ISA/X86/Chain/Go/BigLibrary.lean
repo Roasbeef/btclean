@@ -26,7 +26,7 @@ structure BigLibrary (G : Program) : Prop where
     r 1 = 0#64 → r 6 = BitVec.ofNat 64 n → n ≤ 4096 → Shown (reads G.p) 1 (r 7, n) →
     Leads G.p G.lib ⟨0x557140#64, r, f, m, fs⟩
       (Returned G ⟨0x557140#64, r, f, m, fs⟩ [(r 4 + 8#64, 48)] G.fee fun q heap => ∃ len cap,
-        q 3 = BitVec.ofNat 64 len ∧ q 1 = BitVec.ofNat 64 cap ∧
+        cap ≤ n / 8 + 5 ∧ q 3 = BitVec.ofNat 64 len ∧ q 1 = BitVec.ofNat 64 cap ∧
           Fresh G.base m heap [] (q 0, 8 * cap) ∧
           Owned (reads G.p) (writes G.p) 8 (q 0, 8 * cap) ∧
           Limbs heap (q 0) len cap (reversed m (r 7) n))
