@@ -25,28 +25,44 @@ open Chain Wide
 def takeBytes (n : Nat) (bs : List UInt8) : Option (List UInt8 × List UInt8) :=
   if n ≤ bs.length then some (bs.take n, bs.drop n) else none
 
-variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind b : Word}
-  {size n : Nat} {bs : List UInt8} {m : Memory} {r : Nat → Word}
+variable {n : Nat} {bs xs rest : List UInt8}
+
+/-- What a successful read says about the bytes. -/
+theorem takeBytes_some (h : takeBytes n bs = some (xs, rest)) :
+    n ≤ bs.length ∧ xs = bs.take n ∧ rest = bs.drop n := by
+  unfold takeBytes at h
+  split_ifs at h with enough
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  exact ⟨enough, h.1.symm, h.2.symm⟩
+
+/-- A failed read. -/
+theorem takeBytes_none (h : takeBytes n bs = none) : bs.length < n := by
+  unfold takeBytes at h
+  split_ifs at h with enough
+  exact Nat.not_le.mp enough
+
+variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind a b d : Word}
+  {size : Nat} {m : Memory} {r : Nat → Word}
 
 set_option maxRecDepth 65536 in
-/-- `DataStream::read` with the stream at A0, the destination at A1 and the
-number of bytes in A2. -/
+/-- `DataStream::read` with the stream `a` in A0, the destination `d` in A1 and
+the number of bytes in A2. -/
 theorem leads_streamRead (host : Host p lib cell m) (fail : FailHost p H lib kind m)
     (code : Linked p CoreParseRV64.image m) (link : (r 1).toNat % 2 = 0)
     (stack : Owned p.readable p.writable 16 (r 2 - 4176#64, 4176))
-    (stackTaken : H.Owned m (r 2 - 4176#64) 4176) (feed : StreamAt p H (r 10) b size bs m)
-    (count : r 12 = BitVec.ofNat 64 n) (small : n < 2 ^ 64)
-    (dst : Owned p.readable p.writable 1 (r 11, n)) (dstTaken : H.Owned m (r 11) n)
-    (one : Apart (r 2 - 4176#64, 4176) (r 10, 32)) (two : Apart (r 2 - 4176#64, 4176) (b, size))
-    (three : Apart (r 2 - 4176#64, 4176) (r 11, n)) (four : Apart (r 11, n) (r 10, 32))
-    (five : Apart (r 11, n) (b, size)) (room : ∃ k, H.room m (k + (failRoom + 1))) :
+    (stackTaken : H.Owned m (r 2 - 4176#64) 4176) (feed : StreamAt p H a b size bs m)
+    (r10 : r 10 = a) (r11 : r 11 = d) (count : r 12 = BitVec.ofNat 64 n) (small : n < 2 ^ 64)
+    (dst : Owned p.readable p.writable 1 (d, n)) (dstTaken : H.Owned m d n)
+    (one : Apart (r 2 - 4176#64, 4176) (a, 32)) (two : Apart (r 2 - 4176#64, 4176) (b, size))
+    (three : Apart (r 2 - 4176#64, 4176) (d, n)) (four : Apart (d, n) (a, 32))
+    (five : Apart (d, n) (b, size)) (room : Room H m bs (failRoom + 1)) :
     Leads p lib ⟨coreRV64StreamReadBase, r, m⟩
-      (Parsed H ⟨coreRV64StreamReadBase, r, m⟩ (r 10) b size
-        [(r 10, 32), (r 11, n), (r 2 - 4176#64, 4176)] bs (takeBytes n bs)
-        fun xs _ heap => Spells (r 11) xs heap) := by
+      (Parsed H ⟨coreRV64StreamReadBase, r, m⟩ a b size [(a, 32), (d, n), (r 2 - 4176#64, 4176)]
+        bs (takeBytes n bs) fun xs _ heap => Spells d xs heap) := by
+  subst r10 r11
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
-  have ⟨⟨object, data, off, limit⟩, objectTaken, dataTaken, pos, fit, first, last, next, spells⟩ :=
-    feed
+  have ⟨⟨object, data, off, limit⟩, objectTaken, dataTaken, pos, fit, first, last, next,
+    spells⟩ := feed
   have own : ∀ q ∈ [(r 10, 32), (r 11, n), (r 2 - 4176#64, 4176)], H.Owned m q.1 q.2 := by
     simpa using ⟨objectTaken, dstTaken, stackTaken⟩
   have code' := code .streamRead
@@ -55,21 +71,21 @@ theorem leads_streamRead (host : Host p lib cell m) (fail : FailHost p H lib kin
   · obtain rfl : n = 0 := ofNat_zero small h
     rv_run code'
     rv_run code'
-    refine parsed_back link rfl (by simp only [↓readPut]) (by rv_keeps) (rest := bs) (by simp [takeBytes])
-      ((Since.changes (by region) own).less (by omega))
+    refine parsed_back link rfl (by simp only [↓readPut]) (by rv_keeps) (rest := bs)
+      (by simp [takeBytes]) (le_refl _) ((Since.changes (by region) own).less (by omega))
       (feed.since (.changes (S := [(r 2 - 4176#64, 4176)]) (by region) (by simpa)) (by simpa)
         (by simpa)) .nil
   · unfold streamLimit at limit
     rv_run code'
     refine leads_branch (fun h => ?_) fun wide => ?_
-    · have none : takeBytes n bs = none := if_neg (by bv_omega)
-      rv_fail .streamRead using code fail from stackTaken, room
+    · have none : takeBytes n bs = none := ite_eq_right (by bv_omega)
+      rv_fail .streamRead using code fail from stackTaken, room.some
       exact .inr ⟨none, thrown⟩
     · rv_run code'
       rw [add_sub_cancel_word]
       refine leads_branch (fun h => ?_) fun h => ?_
-      · have none : takeBytes n bs = none := if_neg (by bv_omega)
-        rv_fail .streamRead using code fail from stackTaken, room
+      · have none : takeBytes n bs = none := ite_eq_right (by bv_omega)
+        rv_fail .streamRead using code fail from stackTaken, room.some
         exact .inr ⟨none, thrown⟩
       · have enough : n ≤ bs.length := by bv_omega
         have src : Shown p.readable 1 (b + BitVec.ofNat 64 pos, n) := shown_slice data (by omega)
@@ -98,18 +114,11 @@ theorem leads_streamRead (host : Host p lib cell m) (fail : FailHost p H lib kin
             [(r 10, 32), (r 11, n), (r 2 - 4176#64, 4176)])
             (all.trans (changes_parts stores (by simpa using .inl .refl)))
             (by simpa using ⟨off, five, two⟩)
-          refine parsed_back link rfl top kept (if_pos enough) since
-            ⟨⟨object, data, off, limit⟩, since.owned objectTaken, since.owned dataTaken, k, ?_, first,
-              by rw [List.length_drop]; exact last, next, ?_⟩ ?_
-          · rw [List.length_drop]
-            omega
-          · rcases place with rfl | ⟨rfl, all⟩
-            · have := (spells.copied (copy_slice block fit) (le_refl _)).drop n
-              rwa [BitVec.add_assoc, ← BitVec.ofNat_add] at this
-            · rw [List.drop_eq_nil_of_le (by omega)]
-              exact .nil
-          · exact (spells.take n).copied (copy_keep arrived stores (by simpa using four.symm))
-              (by simp)
+          refine parsed_back link rfl top kept (ite_eq_left enough) (by simp) since
+            (StreamBlock.advance ⟨object, data, off, limit⟩ spells fit enough block
+              (since.owned objectTaken) (since.owned dataTaken) first last next place) ?_
+          exact (spells.take n).copied (copy_keep arrived stores (by simpa using four.symm))
+            (by simp)
         have code' := code .streamRead
         rv_run code'
         rw [add_sub_cancel_word]

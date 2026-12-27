@@ -137,7 +137,8 @@ theorem leads_describing {s q q' : Word × Nat} {m1 m2 m3 : Memory} {text code :
     (by simpa only [Nat.zero_add] using room) low inside gap shown number value)
 
 /-- The program is at the entry of `__cxa_throw`. -/
-theorem leads_thrown {post : State → Prop} (kind : r 11 = 13603952#64) (finish : r 12 = 8853708#64)
+theorem leads_thrown {post : State → Prop} (kind : r 11 = 13603952#64)
+    (finish : r 12 = 8853708#64)
     (k : Thrown ⟨8749946#64, r, m⟩ → post ⟨8749946#64, r, m⟩) :
     Leads p lib ⟨8749946#64, r, m⟩ post := .done (k ⟨rfl, kind, finish⟩)
 

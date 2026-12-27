@@ -89,4 +89,23 @@ theorem StreamAt.since (h : StreamAt p H a b size bs m) (step : Since H [] S k m
   h.copied (step.copy h.objectTaken one) (step.copy h.dataTaken two)
     (step.owned h.objectTaken) (step.owned h.dataTaken)
 
+/-- The stream behind the next `n` bytes. The object has the new number of
+bytes that were read, or it is empty. -/
+theorem StreamBlock.advance {pos k : Nat} (place : StreamBlock p a b size)
+    (spells : Spells (b + BitVec.ofNat 64 pos) bs m) (fit : pos + bs.length ≤ size)
+    (enough : n ≤ bs.length) (data : Copy m heap b b size) (one : H.Owned heap a 32)
+    (two : H.Owned heap b size) (first : readLE heap a 8 = b)
+    (last : readLE heap (a + 8#64) 8 = b + BitVec.ofNat 64 (k + (bs.length - n)))
+    (next : readLE heap (a + 24#64) 8 = BitVec.ofNat 64 k)
+    (now : k = pos + n ∨ k = 0 ∧ bs.length = n) :
+    StreamAt p H a b size (bs.drop n) heap := by
+  refine ⟨place, one, two, k, ?_, first, by rwa [List.length_drop], next, ?_⟩
+  · rw [List.length_drop]
+    omega
+  · rcases now with rfl | ⟨rfl, all⟩
+    · have := (spells.copied (copy_slice data fit) (le_refl _)).drop n
+      rwa [BitVec.add_assoc, ← BitVec.ofNat_add] at this
+    · rw [List.drop_eq_nil_of_le (by omega)]
+      exact .nil
+
 end BtcLean.Impl.ISA.RV64.Parse
