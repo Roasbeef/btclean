@@ -27,8 +27,10 @@ open BtcLean.Impl.ISA.Tokenizer (word LiveTables)
 open BtcLean.Impl.ISA.X86.NewEngine
 open BtcLean.Impl.ISA.X86.OpCheckSig (Lasting)
 
-/-- What the caller relies on: the bytes of the example and the memory above the stack. -/
-def Relied (x : Word) : Prop := live x ∨ 0x7e0000000000 ≤ x.toNat
+/-- What the caller relies on: the bytes of the example, the two fields of the signature cache
+and the memory above the stack. -/
+def Relied (x : Word) : Prop :=
+  live x ∨ 0x790000001000 ≤ x.toNat ∧ x.toNat < 0x790000001010 ∨ 0x7e0000000000 ≤ x.toNat
 
 /-- The memory agrees with the first one below the arguments of the caller for a fetcher, outside
 the script and the witness in the record of the signed input. -/
@@ -52,14 +54,16 @@ theorem lasting_relied (h : Lasting live old x) : Lasting Relied old x := ⟨.in
 
 /-- NewEngine keeps the bytes above the stack. -/
 theorem relied_high (high : 0x7e0000000000 ≤ x.toNat) : Lasting Relied old x := by
-  refine ⟨.inr high, ?_⟩
+  refine ⟨.inr (.inr high), ?_⟩
   have := x.isLt
   rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl]
   omega
 
-/-- What NewEngine keeps lies below the arena or above the stack. -/
+/-- What NewEngine keeps lies below the arena, in the fields of the signature cache or above the
+stack. -/
 theorem relied_place (h : Lasting Relied old x) :
-    (x.toNat < 0x4000000 ∨ 0x7e0000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
+    (x.toNat < 0x4000000 ∨ 0x790000001000 ≤ x.toNat ∧ x.toNat < 0x790000001010 ∨
+      0x7e0000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
   obtain ⟨old' | high, away⟩ := h
   · exact (lasting_low ⟨old', away⟩).imp_left .inl
   refine ⟨.inr high, fun mine => ?_⟩
@@ -68,7 +72,8 @@ theorem relied_place (h : Lasting Relied old x) :
 
 /-- A range of these bytes misses the arena and the stack. -/
 theorem relied_apart (alive : Span Relied a n) (away : DisjointRead old 296 a n)
-    (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ 0x7e0000000000) :
+    (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ 0x7e0000000000)
+    (gap : b.toNat + k ≤ 0x790000001000 ∨ 0x790000001010 ≤ b.toNat) :
     DisjointRead b k a n := by
   intro j hj
   have := (relied_place ⟨alive.2 j hj, away j hj⟩).1

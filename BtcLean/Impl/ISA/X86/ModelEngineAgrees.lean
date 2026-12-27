@@ -33,12 +33,12 @@ open BtcLean.Script
 
 variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {f : Flags} {coins : List Coin} {tx : Tx}
-  {coin : Coin} {amount cache : Word} {given : Given}
+  {coin : Coin} {amount cache : Word} {given : Given} {sc : Word}
 
 /-- The example has everything that the different kinds of spends need. -/
 theorem spend_services (l : Fits body i input sig pk) (r : Room ledge items) :
     SpendServices permissions Relied respond (stocked body i input sig pk items given)
-      (asking flags i pk amount cache) f old 0 pk := by
+      (asking flags i pk amount cache sc) f old 0 pk := by
   have image {base : Word} {text : Array (BitVec 8)} (mem : (base, text) ∈ code) :
       Loaded Relied old (stocked body i input sig pk items given) base text
         (UserSpan permissions.executable base text.size) :=

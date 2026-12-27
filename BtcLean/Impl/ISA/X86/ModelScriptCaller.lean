@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.NewEngine
 
 variable {body : TxBody} {i count : Nat} {input : TxIn} {sig pk bytes : List UInt8}
-  {flags : Script.Flags} {amount a cap cache : Word} {f : Flags} {m : Memory}
+  {flags : Script.Flags} {amount a cap cache : Word} {f : Flags} {m : Memory} {sc : Word}
 
 /-- NewEngine can still read a script of the first memory. -/
 theorem Based.still (h : Based body i input sig pk m)
@@ -42,7 +42,7 @@ example. -/
 theorem Based.caller (h : Based body i input sig pk m) (l : Fits body i input sig pk)
     (at_ : Spend.Entry (UserSpan permissions.readable) m old 0x2000 (word i) i count bytes.length)
     (unlocking : ScriptInput permissions Relied m old thread at_.script at_.cap bytes) :
-    ScriptCaller permissions Relied respond m (asking flags i pk amount cache) f old 0 (pk := pk)
+    ScriptCaller permissions Relied respond m (asking flags i pk amount cache sc) f old 0 (pk := pk)
       at_ flags := by
   have used := h.used l
   have wide {a : Word} {n : Nat} (h : Span live a n) : Span Relied a n := h.mono fun _ => .inl
@@ -59,7 +59,7 @@ theorem Based.caller (h : Based body i input sig pk m) (l : Fits body i input si
     zero := ⟨rfl, rfl⟩
     link := by
       change (readLE m (old + 200) 8).toNat < _
-      rw [h.read (by decide) (.inr (by decide)), high_zero (by decide) (by decide)]
+      rw [h.read (by decide) (.inr (by decide)), high_zero (by decide) (by decide) (by decide)]
       decide
     mask := flags_at (i := i) (pk := pk)
     size := rfl
@@ -94,9 +94,9 @@ theorem Based.caller (h : Based body i input sig pk m) (l : Fits body i input si
       hits := wide (parser_at l).hits
       tables := h.tables l }
     scanner := ⟨image (by simp [code, engine]), fun op => Low.read (opcode_first op)⟩
-    free := fun a n alive away => ⟨⟨away, relied_apart alive away (by decide) (by decide),
-      relied_apart alive away (by decide) (by decide)⟩,
-      relied_apart alive away (by decide) (by decide)⟩
+    free := fun a n alive away => ⟨⟨away, relied_apart alive away (by decide) (by decide)
+      (by decide), relied_apart alive away (by decide) (by decide) (by decide)⟩,
+      relied_apart alive away (by decide) (by decide) (by decide)⟩
     objects := objects used fun _ => relied_busy
     engine := fun vm t via => by
       obtain ⟨rfl, -⟩ := object_place via used (by decide) (fun _ => relied_busy) (by decide)

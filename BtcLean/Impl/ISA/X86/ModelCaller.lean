@@ -344,7 +344,8 @@ theorem caller (l : Fits body i input sig pk) (left : Spend.Parses sig) (right :
     top := rfl
     zero := ⟨rfl, rfl⟩
     link := ⟨by
-      rw [show registers flags i pk 4 = old + 200 from rfl, high_zero (by decide) (by decide)]
+      rw [show registers flags i pk 4 = old + 200 from rfl,
+        high_zero (by decide) (by decide) (by decide)]
       decide, by decide⟩
     mask := flags_at
     size := rfl

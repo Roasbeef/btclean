@@ -147,7 +147,8 @@ private theorem kept_safe (used : arena.used m = 6070) (free : ¬arena.Record x)
     (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x7cffffffff98 ≤ x.toNat) :
     arena.heap.Safe (Execute.base old) m x := by
   refine ⟨?_, free, ?_⟩
-  · change x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x4000000 + 8 * 0xf1fff800000 ≤ x.toNat
+  · change x.toNat < 0x4000000 + 8 * arena.used m ∨
+      0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
   change x.toNat < 0x7a0000000000 ∨ (Execute.base old).toNat ≤ x.toNat
   rw [base_nat]
@@ -204,7 +205,7 @@ theorem board_frame {I : Word → Prop} {first : Memory} (used : arena.used m = 
       have high : 0x7cffffffff98 ≤ x.toNat := base_nat ▸ lo
       omega
     change 0x7a0000000000 ≤ x.toNat at lo
-    change 0x4000000 + 8 * 0xf1fff800000 ≤ x.toNat
+    change 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
   guard := ⟨by decide, interval (by decide) fun x lo hi =>
       ⟨Nat.le_trans (by decide) lo,

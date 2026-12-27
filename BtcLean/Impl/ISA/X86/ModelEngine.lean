@@ -52,7 +52,9 @@ theorem built_place (used : arena.used m = 0)
 that is in use behind the four objects of NewEngine, or above the stack. -/
 def Beside (m : Memory) (x : Word) : Prop :=
   (x.toNat < 0x4000000 ∨ 0x4000000 + 8 * 6070 ≤ x.toNat ∧
-    x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x7e0000000000 ≤ x.toNat) ∧ ¬arena.Record x
+    x.toNat < 0x4000000 + 8 * arena.used m ∨
+    0x790000001000 ≤ x.toNat ∧ x.toNat < 0x790000001010 ∨ 0x7e0000000000 ≤ x.toNat) ∧
+    ¬arena.Record x
 
 /-- The bytes that NewEngine keeps lie below the arena. -/
 theorem lasting_beside (h : Lasting live old x) : Beside m x :=
@@ -72,7 +74,7 @@ theorem kept_frame (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
       have high : 0x7d0000000090 ≤ x.toNat := lo
       omega
     change 0x7a0000000000 ≤ x.toNat at lo
-    change 0x4000000 + 8 * 0xf1fff800000 ≤ x.toNat
+    change 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
   guard := ⟨by decide, interval (by decide) fun x lo hi =>
       ⟨Nat.le_trans (by decide) lo,

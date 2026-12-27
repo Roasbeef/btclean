@@ -26,7 +26,7 @@ open BtcLean.Script (SpendContext)
 
 variable {body : TxBody} {i n depth : Nat} {input : TxIn} {sig pk bytes : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {ctx : SpendContext} {amount a : Word}
-  {f : Flags} {given : Given} {cache : Word}
+  {f : Flags} {given : Given} {cache : Word} {sc : Word}
 
 /-- No word of the arena is in use at the start. -/
 theorem stocked_used (l : Fits body i input sig pk) (r : Room ledge items) :
@@ -40,7 +40,7 @@ theorem stocked_guard (l : Fits body i input sig pk) (r : Room ledge items) :
 /-- NewEngine can look at both scripts of the example, whatever they are. -/
 theorem script_caller (l : Fits body i input sig pk) (r : Room ledge items) :
     ScriptCaller permissions Relied respond (stocked body i input sig pk items given)
-      (asking flags i pk amount cache) f old 0 (pk := pk) (stockedEntry l r) flags :=
+      (asking flags i pk amount cache sc) f old 0 (pk := pk) (stockedEntry l r) flags :=
   (stocked_based r).caller l (stockedEntry l r)
     ((stocked_based r).still (both_scripts l).1 (by change 0x4058 ≤ 0xc000; decide) (by
       have := l.sigSmall
@@ -54,9 +54,9 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
     (own : ctx.tx.inputWitness i = items) (small : depth ≤ 2 ^ 40)
     (room : n ≤ 8 * (0xf1fff800000 - 6081)) :
     EngineCaller permissions Relied (Lasting Relied old) respond heap (seat depth) n
-      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount cache) f old 0
-      0x400000 (pk := pk) (stockedEntry l r) flags ctx := by
-  have c := script_caller (f := f) (flags := flags) (amount := amount) (cache := cache)
+      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount cache sc) f old 0
+      0x400000 (pk := pk) (stockedEntry l r) flags ctx sc := by
+  have c := script_caller (f := f) (flags := flags) (amount := amount) (cache := cache) (sc := sc)
     (given := given) l r
   obtain ⟨spans, sized, aligned, text, -⟩ := stocked_posted (given := given) l r
   have used := stocked_used (given := given) l r
@@ -125,12 +125,13 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
 
 /-- There is no fetcher for spent outputs, and the caller has computed the hashes. -/
 theorem witness_fetch (r : Room ledge items) :
-    FetchArguments (stocked body i input sig pk items .none) (asking flags i pk amount) old := by
+    FetchArguments (stocked body i input sig pk items .none) (asking flags i pk amount (sc := sc))
+      old := by
   refine ⟨?_, (Spend.TxRead.Spans.keep (P := fun x : Word =>
     x.toNat < 0x7e0000000000 ∧ 0x4058 ≤ x.toNat) (fun _ h =>
       WitnessFixture.outside r h.1 (.inr h.2)) (interval (by decide) fun x lo hi =>
         ⟨hi.trans_le (by decide), Nat.le_trans (by decide) lo⟩)).trans
-    (high_zero (by decide) (by decide))⟩
+    (high_zero (by decide) (by decide) (by decide))⟩
   change WitnessFixture.cache ledge ≠ 0
   decide
 

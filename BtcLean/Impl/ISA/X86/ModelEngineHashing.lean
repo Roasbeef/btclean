@@ -52,7 +52,7 @@ theorem engine_agrees_hashing (bounds : Spend.TxLimits tx.body)
   have r := ledge_room fits.count small
   obtain ⟨g, more⟩ := witness_supplies_at (given := .every (coins.map Coin.output)) costs.stack l r
   have late := every_late (outs := coins.map Coin.output) (depth := 3384)
-    (room := 10000 * levy + 2 * 10 ^ 13) (flags := flags) (f := f)
+    (room := 10000 * levy + 2 * 10 ^ 13) (flags := flags) (f := f) (sc := 0)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) l r apart
     (by rw [List.length_map]; exact ordered)
     (by rw [LedgerFixture.locks, List.map_map]; exact long)
