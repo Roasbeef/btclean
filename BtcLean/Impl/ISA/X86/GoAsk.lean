@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.FrameQuad
 import BtcLean.Impl.ISA.GoShared
 import BtcLean.Impl.ISA.X86.AtomicAdd
 import BtcLean.Impl.ISA.X86.GoAsks
@@ -17,12 +18,15 @@ import BtcLean.Impl.ISA.X86.GoKept
   * An atomic addition to a shared counter keeps the frame and all registers
     apart from EDX.
   * A part of linked code is linked code.
+  * The current words at a place in the frame are known words.
   * A write to memory that no routine relies on keeps the known words.
+  * A function that also writes 96 bytes of its stack keeps the known words
+    elsewhere.
 -/
 
 namespace BtcLean.Impl.ISA.X86
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Segwit (Fields Avoid)
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -42,6 +46,31 @@ theorem Linked.part {base : Word} {code sub : Array (BitVec 8)} (h : Linked p I 
   rw [word, BitVec.add_assoc, ← BitVec.ofNat_add]
   exact (image (off + i) (by dsimp only at hi ⊢; omega)).trans (same i hi)
 
+/-- The current words at a place in the frame are known words. -/
+theorem Kept.known
+    (h : Kept p H L sp g depth I start first l cost m) (o : Nat) (inner : o + 32 ≤ L.top) :
+    Kept p H L sp g depth I start first (Taproot.quad o (Taproot.words m (sp + word o)) ++ l) cost
+      m := by
+  have at_ (i : Nat) : readLE m (sp + word (o + 8 * i)) 8 = Taproot.words m (sp + word o) i := by
+    rw [Taproot.words, BitVec.add_assoc]
+    exact congrArg (fun x => readLE m (sp + x) 8) (BitVec.ofNat_add _ _)
+  have cases_ {q : Nat × Nat × Word}
+      (mem : q ∈ Taproot.quad o (Taproot.words m (sp + word o)) ++ l) :
+      q ∈ l ∨ ∃ i, i < 4 ∧ q = (o + 8 * i, 8, Taproot.words m (sp + word o) i) := by
+    rcases List.mem_append.mp mem with mem | mem
+    · simp only [Taproot.quad, List.mem_cons, List.not_mem_nil, or_false] at mem
+      rcases mem with rfl | rfl | rfl | rfl
+      exacts [.inr ⟨0, by decide, rfl⟩, .inr ⟨1, by decide, rfl⟩, .inr ⟨2, by decide, rfl⟩,
+        .inr ⟨3, by decide, rfl⟩]
+    exact .inl mem
+  refine { h with holds := fun q mem => ?_, inside := fun q mem => ?_ }
+  · rcases cases_ mem with mem | ⟨i, _, rfl⟩
+    exacts [h.holds q mem, at_ i]
+  · rcases cases_ mem with mem | ⟨i, small, rfl⟩
+    · exact h.inside q mem
+    dsimp only
+    omega
+
 /-- The routine calls a function of the runtime and continues with its
 result. -/
 theorem Kept.ask (h : Kept p H L sp g depth I start first l cost m)
@@ -59,6 +88,32 @@ theorem Kept.left (h : Kept p H L sp g depth I start first l cost m)
     (e : Spares p H fee (fun sp => [(sp + 8, n)]) u v) (avoid : Avoid l [(0, n)] L.top)
     (fits : n ≤ L.frame) : Kept p H L sp g depth I start first l (cost + fee) v.mem :=
   h.called at_ deep e avoid fits
+
+/-- The second argument slot of a callee lies at the offset 112 of the frame of
+its caller. -/
+theorem slot_120 (sp : Word) : sp - 8 + 120 = sp + word 112 := by
+  rw [word]
+  bv_decide
+
+/-- A function that writes the slots of its arguments and the 96 bytes at the
+offset 120 of its stack keeps the known words of the routine elsewhere. -/
+theorem Kept.visit (h : Kept p H L sp g depth I start first l cost m)
+    (at_ : Enters here ret sp g m u) (deep : 8 ≤ depth)
+    (e : GoEffect p writerAssert H (u.regs 4) [(u.regs 4 + 120, 96), (u.regs 4 + 8, 24)] fee
+      u.mem v.mem)
+    (avoid : Avoid l [(112, 96), (0, 24)] L.top) (fits : 208 ≤ L.frame) :
+    Kept p H L sp g depth I start first l (cost + fee) v.mem := by
+  have e := at_.effect (qs := [(sp + word 112, 96), (sp + word 0, 24)]) h.frame deep e
+    fun r mem => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+      rcases mem with rfl | rfl
+      · exact .inr ⟨_, .head _, by rw [at_.1.stack, slot_120]; exact .refl _⟩
+      · exact .inr ⟨_, .tail _ (.head _), by
+          rw [at_.1.stack, BitVec.sub_add_cancel, show sp + word 0 = sp from BitVec.add_zero _]
+          exact .refl _⟩
+  refine h.step (rs := [(112, 96), (0, 24)]) e avoid fun r mem => ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl <;> exact .inl (by dsimp only; omega)
 
 /-- A write to memory that no routine relies on keeps the known words of the
 routine. -/

@@ -16,7 +16,6 @@ import BtcLean.Impl.ISA.X86.SigCacheHit
   * Every run of the method returns, and a nonzero result means that the
     check passes. The run calls the runtime at most three times, so it takes
     at most three times the fee of one call from the heap.
-  * The current words at a place in the frame are known words.
 -/
 
 namespace BtcLean.Impl.ISA.X86.SigCache
@@ -29,32 +28,6 @@ open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
-
-/-- The current words at a place in the frame are known words. -/
-theorem _root_.BtcLean.Impl.ISA.X86.Kept.known {p : Permissions} {H : GoHeap} {L : Layout}
-    {sp g : Word} {depth cost : Nat} {I : Word → Prop} {start first m : Memory} {l : Fields}
-    (h : Kept p H L sp g depth I start first l cost m) (o : Nat) (inner : o + 32 ≤ L.top) :
-    Kept p H L sp g depth I start first (Taproot.quad o (Taproot.words m (sp + word o)) ++ l) cost
-      m := by
-  have at_ (i : Nat) : readLE m (sp + word (o + 8 * i)) 8 = Taproot.words m (sp + word o) i := by
-    rw [Taproot.words, BitVec.add_assoc]
-    exact congrArg (fun x => readLE m (sp + x) 8) (BitVec.ofNat_add _ _)
-  have cases_ {q : Nat × Nat × Word}
-      (mem : q ∈ Taproot.quad o (Taproot.words m (sp + word o)) ++ l) :
-      q ∈ l ∨ ∃ i, i < 4 ∧ q = (o + 8 * i, 8, Taproot.words m (sp + word o) i) := by
-    rcases List.mem_append.mp mem with mem | mem
-    · simp only [Taproot.quad, List.mem_cons, List.not_mem_nil, or_false] at mem
-      rcases mem with rfl | rfl | rfl | rfl
-      exacts [.inr ⟨0, by decide, rfl⟩, .inr ⟨1, by decide, rfl⟩, .inr ⟨2, by decide, rfl⟩,
-        .inr ⟨3, by decide, rfl⟩]
-    exact .inl mem
-  refine { h with holds := fun q mem => ?_, inside := fun q mem => ?_ }
-  · rcases cases_ mem with mem | ⟨i, _, rfl⟩
-    exacts [h.holds q mem, at_ i]
-  · rcases cases_ mem with mem | ⟨i, small, rfl⟩
-    · exact h.inside q mem
-    dsimp only
-    omega
 
 namespace Exists
 

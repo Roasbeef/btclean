@@ -119,7 +119,8 @@ theorem marked (h : Kept p H layout sp g depth I start first l cost s.mem)
       run.thread, run.low, run.high⟩, rfl⟩⟩
   refine from_pc (a := here + 430) (by dsimp only; decide) ?_
   go_step text run []
-  refine Kept.put user h code 208 8 (x := s.regs 0) avoid (by decide) (fun q => read_word _ _ q) fun _ h text => ?_
+  refine Kept.put user h code 208 8 (x := s.regs 0) avoid (by decide) (fun q => read_word _ _ q)
+    fun _ h text => ?_
   go_step text run []
   exact ⟨by simpa using user.read (slot.read.field 0 1 (by decide)), h.below user deep,
     by dsimp only; decide, _, .refl, .inr ⟨_, h, ⟨⟨by dsimp only; decide, by simp [put],
