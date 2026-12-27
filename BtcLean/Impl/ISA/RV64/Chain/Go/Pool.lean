@@ -34,7 +34,7 @@ structure Pool (G : Program) (S : Given) (A : Activation) (sp : Word)
 variable {G : Program} {S : Given} {A : Activation} {V : SetView} {sp pc t p : Word}
   {depth k cost n g e c N : Nat} {w l l' new hs ps rs : List (Word × Nat)} {m m' : Memory}
   {r : Nat → Word} {post : State → Prop} {out : (Nat → Word) → Memory → Prop}
-  {K : Finset (List (BitVec 8))}
+  {K : Finset (List (BitVec 8))} {b : List (BitVec 8)}
 
 /-- At first there are no such ranges. -/
 theorem Pool.nil : Pool G S A sp l [] m := by constructor <;> intro _ mem <;> cases mem
@@ -53,6 +53,15 @@ theorem Pool.same (h : Pool G S A sp l hs m) (sub : Covered w l) (stores : Chang
   stores x (outside_iff.mpr fun q one other => by
     obtain ⟨u, two, part⟩ := sub q one
     exact h.away s mem u two x hit (part x other))
+
+/-- Writes outside the set and the pool keep the set. -/
+theorem Pool.map (h : Pool G S A sp l hs m) (lib : SetLibrary G V)
+    (map : V.holds t m p (ps ++ hs) K c) (sub : Covered w l) (stores : Changes w m m')
+    (far : ∀ q ∈ w, Away q ps) : V.holds t m' p (ps ++ hs) K c := by
+  refine lib.same map fun s mem => ?_
+  rcases List.mem_append.mp mem with mem | mem
+  · exact fun x hit => stores x (outside_iff.mpr fun q one other => far q one s mem x other hit)
+  · exact h.same sub stores s mem
 
 /-- The pool joins the lists of `Now`. -/
 theorem Now.with_pool (now : Now G S A sp depth w l new k m) (pool : Pool G S A sp l' hs m) :
@@ -105,22 +114,23 @@ theorem leads_pool (now : Now G S A sp depth w l new k m) (pool : Pool G S A sp 
   exact pool.away s mem v two x hit (part x other)
 
 /-- `mapaccess2` looks for a key. The set lies in the known ranges `ps` and in
-the pool. The key is an input or lies in a known range. -/
+the pool. The key is an input or lies in a known range. Its bytes are `b`. -/
 theorem leads_find (lib : SetLibrary G V) (now : Now G S A sp depth w l new k m)
     (pool : Pool G S A sp l hs m) (type : (r 10, n, g) ∈ setTypes)
     (map : V.holds (r 10) m' (r 11) (ps ++ hs) K c) (stores : Changes w m m')
     (link : (r 1).toNat % 2 = 0) (top : r 2 = sp) (thread : r 27 = G.thread)
     (deep : G.deep ≤ depth) (sub : Covered [(sp + 8#64, 24)] w)
     (use : Covered [(sp + 8#64, 24)] l) (own : Covered ps l) (key : Held G sp m (r 12, n))
-    (shown : Shown G.p.readable 1 (r 12, n)) (far : Away (sp + 8#64, 24) ps)
+    (bytes : keyAt m' (r 12) n = b) (shown : Shown G.p.readable 1 (r 12, n))
+    (far : Away (sp + 8#64, 24) ps)
     (next : ∀ q heap, q 2 = sp → q 27 = G.thread → Now G S A sp depth w l new k m' →
       Now G S A sp depth w l new k heap → Still S.I S.start heap →
       Spares l [(sp + 8#64, 24)] m' heap →
       Pool G S A sp l hs heap ∧ V.holds (r 10) heap (r 11) (ps ++ hs) K c ∧
-        q 11 = (if keyAt m' (r 12) n ∈ K then 1#64 else 0#64) → Frozen G.p m' heap →
+        q 11 = (if b ∈ K then 1#64 else 0#64) → Frozen G.p m' heap →
       Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
     Leads G.p G.lib ⟨0x1d390#64, r, m'⟩ post := by
-  subst top
+  subst top bytes
   have big := (now.with_pool pool).hold key
   have ready : Ready G S r m' [(r 2 + 8#64, 24)] ((r 12, n) :: (ps ++ hs)) G.deep 0 := by
     refine big.ready (changes_left stores) link rfl thread (covered_left sub) ?_ ?_ deep
@@ -156,17 +166,18 @@ theorem leads_insert (lib : SetLibrary G V)
     (link : (r 1).toNat % 2 = 0) (top : r 2 = sp) (thread : r 27 = G.thread)
     (deep : G.deep ≤ depth) (sub : Covered ((sp + 8#64, 24) :: ps) w)
     (use : Covered ((sp + 8#64, 24) :: ps) l) (key : Held G sp m (r 12, n))
+    (bytes : keyAt m' (r 12) n = b)
     (shown : Shown G.p.readable 1 (r 12, n))
-    (next : ∀ q heap, q 2 = sp → q 27 = G.thread →
+    (next : ∀ hs' c' q heap, q 2 = sp → q 27 = G.thread →
       Now G S A sp depth w l new (e + (V.total N - c)) m' →
-      ∀ hs' c', Now G S A sp depth w l new (e + (V.total N - c')) heap → Still S.I S.start heap →
+      Now G S A sp depth w l new (e + (V.total N - c')) heap → Still S.I S.start heap →
       Spares l ((sp + 8#64, 24) :: ps) m' heap →
       Pool G S A sp l hs' heap ∧
-        V.holds (r 10) heap (r 11) (ps ++ hs') (insert (keyAt m' (r 12) n) K) c' ∧
+        V.holds (r 10) heap (r 11) (ps ++ hs') (insert b K) c' ∧
         Shown G.p.readable 1 (q 10, 1) → Frozen G.p m' heap →
       Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
     Leads G.p G.lib ⟨0x1d610#64, r, m'⟩ post := by
-  subst top
+  subst top bytes
   have both := now.with_pool pool
   have big := both.hold key
   have most : V.total (K.card + 1) ≤ V.total N := lib.mono few
@@ -194,7 +205,7 @@ theorem leads_insert (lib : SetLibrary G V)
   have was := was.drop_pool
   have grown s (mem : s ∈ more) := Now.grow (r := s) was now.drop_pool (fresh s mem)
     fun _ mem => by cases mem
-  refine next q heap ‹_› thread was (hs ++ more) c' after still
+  refine next (hs ++ more) c' q heap ‹_› thread was after still
     (fun s mem x hit off => ?_) ⟨⟨?_, ?_, ?_, ?_⟩, by rwa [List.append_assoc] at map, elem⟩ frozen
   · refine spares s (List.mem_append_left _ mem) x hit (outside_iff.mpr fun u one other => ?_)
     rw [← List.cons_append] at one
