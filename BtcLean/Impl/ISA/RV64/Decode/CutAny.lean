@@ -71,6 +71,16 @@ theorem Except.of_cut (sub : Inside W (z :: L)) (same : ∀ q ∈ L, Same q m he
   · exact absurd hit off
   · exact same u at_ x hit
 
+/-- The memory only changes where `Z` holds as far as the ranges `W` are concerned. -/
+def Outside (W : List (Word × Nat)) (Z : Word → Prop) (m heap : Memory) : Prop :=
+  ∀ q ∈ W, ∀ x, Hits q x → ¬ Z x → heap x = m x
+
+/-- A range where `Z` does not hold is kept. -/
+theorem Outside.same {Z : Word → Prop} (h : Outside W Z m heap) (sub : Inside [z] W)
+    (off : ∀ x, Hits z x → ¬ Z x) : Same z m heap := fun x hit => by
+  obtain ⟨u, mem, other⟩ := sub z (.head _) x hit
+  exact h u mem x other (off x hit)
+
 /-- A range that does not meet the element is kept. -/
 theorem Except.same (h : Except W z m heap) (sub : Inside [q] W) (off : Apart q z) :
     Same q m heap := fun x hit => by
