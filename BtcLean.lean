@@ -939,6 +939,9 @@ import BtcLean.Impl.ISA.RV64.Chain.CoreModel.HeaderLibrary
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.IndexMemory
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.RunsAcceptBlockHeader
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.RunsCheckBlock
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.RunsCheckWitness
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.ContextMemory
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.RunsContextualCheckBlock
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Written
 import BtcLean.Impl.ISA.RV64.Chain.Shape.Shape
 import BtcLean.Impl.ISA.RV64.Chain.Shape

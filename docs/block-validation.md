@@ -80,6 +80,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CheckTransaction` | Core RV64 | [`leads_checkTransaction`](../BtcLean/Impl/ISA/RV64/Chain/CheckTransaction.lean) |
 | `CheckBlock` | Core RV64 | [`leads_checkBlock`](../BtcLean/Impl/ISA/RV64/Chain/CheckBlock.lean) |
 | `CheckWitnessMalleation` | Core RV64 | [`leads_checkWitness`](../BtcLean/Impl/ISA/RV64/Chain/CheckWitness.lean) |
+| `ContextualCheckBlock` | Core RV64 | [`leads_contextualCheckBlock`](../BtcLean/Impl/ISA/RV64/Chain/ContextualCheckBlock.lean) |
 | `std::set<COutPoint>::insert` | Core RV64 | [`leads_setInsert`](../BtcLean/Impl/ISA/RV64/Chain/SetInsert.lean) |
 | `_Rb_tree<COutPoint>::_M_erase` | Core RV64 | [`leads_setErase`](../BtcLean/Impl/ISA/RV64/Chain/SetErase.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
@@ -142,6 +143,8 @@ proved here:
 * `uint256::ToString` and `tfm::format` for two strings, which print the message
   for a bad transaction in a block
   ([`MessageLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/MessageLibrary.lean)),
+* the string stream that prints the message for a block over the weight limit
+  ([`StreamLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/StreamLibrary.lean)),
 * the log of `AcceptBlockHeader`, with `IsInitialBlockDownload`, which only chooses the
   level of a message
   ([`LogLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/AcceptHeader/LogLibrary.lean)).
@@ -168,7 +171,12 @@ the caller cannot hold together. For Core on RV64,
 * [`exists_checkBlock`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/RunsCheckBlock.lean)
   shows that all assumptions of `leads_checkBlock` hold at once for every block of at
   most 4,000,000 bytes, and `runs_checkBlock` is the theorem without assumptions
-  about contracts.
+  about contracts,
+* [`runs_checkWitness`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/RunsCheckWitness.lean) and
+  [`runs_contextualCheckBlock`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/RunsContextualCheckBlock.lean)
+  do the same for `leads_checkWitness` and `leads_contextualCheckBlock`. The chain below the
+  block has up to 8,000,000 headers, and its first transaction has an input, as `CheckBlock`
+  demands.
 
 * [`runs_acceptBlockHeader`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/RunsAcceptBlockHeader.lean)
   does the same for `leads_acceptBlockHeader`. The node knows the first block of its network
