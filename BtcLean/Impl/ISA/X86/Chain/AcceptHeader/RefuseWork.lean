@@ -66,6 +66,8 @@ theorem refuse_work (now : Inside p H fs x R d [] r m heap)
   have now := next5 same5
   have fresh := now.fresh site fresh stay5
   have s2 := state_kept locals5 s2
+  have code' := now.frame.code.index .acceptBlockHeader
+  x_run code' 288
   exact reject_work (now.less (e := d + 16) (by omega)) site cover all verdict fresh (by omega)
     ⟨⟨by x_fact, by x_fact, by x_fact⟩, by x_fact, by simpa only [subLiteral] using s2⟩
 
