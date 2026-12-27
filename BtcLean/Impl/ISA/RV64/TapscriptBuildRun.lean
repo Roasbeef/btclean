@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.TapscriptBuild
 import BtcLean.Impl.ISA.RV64.TaprootBuildRun
+import BtcLean.Impl.ISA.RV64.TapscriptBuild
 import BtcLean.Impl.ISA.RV64.TreeSteps
 
 /-!

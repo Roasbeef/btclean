@@ -1,9 +1,9 @@
+import BtcLean.Impl.ISA.GoReads
+import BtcLean.Impl.ISA.RV64.ExecuteCheckFields
 import BtcLean.Impl.ISA.RV64.OpCheckSigImages
 import BtcLean.Impl.ISA.RV64.OpCheckSigShared
-import BtcLean.Impl.ISA.RV64.ExecuteCheckFields
 import BtcLean.Impl.ISA.Spend.BodyMoved
 import BtcLean.Impl.ISA.StackSparedRead
-import BtcLean.Impl.ISA.GoReads
 
 /-!
   # The inputs of the RV64 CHECKSIG opcode inside the engine

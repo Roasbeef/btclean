@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.GoBumpStrict
 import BtcLean.Impl.ISA.GoSource
-import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.RV64.WideGo
+import BtcLean.Impl.ISA.Symbolic.Regions
 
 /-!
   # The ranges of a call of a Go function on RV64

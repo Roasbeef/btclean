@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.TreeCost
 import BtcLean.Impl.ISA.RV64.LeafHash
+import BtcLean.Impl.ISA.TreeCost
 
 /-!
   # The leaf hash of btcd on RV64

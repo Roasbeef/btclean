@@ -1,7 +1,7 @@
-import BtcLean.Impl.ISA.Spend.ScriptAnswer
 import BtcLean.Impl.ISA.RV64.ProgramSign
 import BtcLean.Impl.ISA.RV64.ProgramStart
 import BtcLean.Impl.ISA.RV64.ScriptHashKeyHashReach
+import BtcLean.Impl.ISA.Spend.ScriptAnswer
 
 /-!
   # Execute on a P2WPKH spend on RV64

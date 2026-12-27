@@ -1,8 +1,8 @@
-import BtcLean.Impl.ISA.RV64.OpCheckSigCloses
-import BtcLean.Impl.ISA.RV64.OpCheckSigItem
+import BtcLean.Impl.ISA.RV64.ExecuteKeySwitchSequence
 import BtcLean.Impl.ISA.RV64.ExecuteOpcodeError
 import BtcLean.Impl.ISA.RV64.ExecuteTopCheck
-import BtcLean.Impl.ISA.RV64.ExecuteKeySwitchSequence
+import BtcLean.Impl.ISA.RV64.OpCheckSigCloses
+import BtcLean.Impl.ISA.RV64.OpCheckSigItem
 import BtcLean.Impl.ISA.RV64.Responds
 
 /-!

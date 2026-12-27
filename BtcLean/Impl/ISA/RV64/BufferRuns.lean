@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.HeldBuffer
+import BtcLean.Impl.ISA.RV64.GoEnter
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.Spend.BodySpan
-import BtcLean.Impl.ISA.RV64.GoEnter
 import BtcLean.Script.Sighash.Common
 
 /-!
