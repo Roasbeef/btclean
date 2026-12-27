@@ -86,23 +86,50 @@ theorem exists_boxed (b : BtcLean.Block) (limit : Nat) (less : limit < 2 ^ 256)
   have len : l.length = 64 * n := by rw [← hl, boxBodies_length, hn]
   have frozen := boxed_frozen (parts := parts (boxedInput limit b more).toArray) (n := n) (l := l)
   have extend := boxed_extend (n := n) (l := l) fit
-  have ready := boxed_ready (serve := fun pc => (table.lookup pc).getD id) (n := n) (l := l)
+  have start {rs} := boxed_ready (rs := rs) (serve := fun pc => (table.lookup pc).getD id)
+    (n := n) (l := l)
     (r := fun k => if k = 1 then 0#64 else if k = 2 then 0x28000000#64 else if k = 27 then
-      0x0f000000#64 else q k)
-    (rs := [(0x28000008#64, spill)] ++ boxCells (boxList n)) (depth := 0x1000 + depth)
+      0x0f000000#64 else q k) (depth := 0x1000 + depth)
     (cost := cost) fit guard_mem (by omega)
     (show (0 : Word).toNat % 2 = 0 by decide) rfl
     ⟨show 0x20000000 + (0x1000 + depth) ≤ 0x28000000 by omega,
       show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩
+  have args {x : Word} (hit : Hits (0x28000008#64, spill) x) :
+      0x28000000 ≤ x.toNat ∧ x.toNat < 0x30000000 := by
+    have hit : (x - 0x28000008#64).toNat < spill := hit
+    bv_omega
+  have ready := start (rs := [(0x28000008#64, spill)] ++ boxCells (boxList n))
     (fun s mem x hit => by
       rcases List.mem_append.mp mem with mem | mem
       · obtain rfl := List.mem_singleton.mp mem
-        have hit : (x - 0x28000008#64).toNat < spill := hit
-        left
-        change 0x28000000 ≤ _ ∧ _
-        bv_omega
-      · exact .inr (boxCells_free (by omega) mem hit))
+        exact .inl (args hit)
+      · exact .inr (.inl (boxCells_free (by omega) mem hit)))
     (boxCells_apart (by omega) spill words) cheap
+  have free {x : Word} (hit : Hits (BitVec.ofNat 64 (0x0f001000 + (boxedInput limit b more).length),
+      0x1000) x) := behind_free small' (x := x) (by simpa using hit)
+  have behind k (le : k ≤ 0x1000) := start (rs := [(0x28000008#64, spill),
+      (BitVec.ofNat 64 (0x0f001000 + (boxedInput limit b more).length), k)] ++ boxCells (boxList n))
+    (fun s mem x hit => by
+      rcases List.mem_append.mp mem with mem | mem
+      · rcases List.mem_pair.mp mem with rfl | rfl
+        · exact .inl (args hit)
+        · exact .inr (.inr (free (lt_of_lt_of_le hit le)))
+      · exact .inr (.inl (boxCells_free (by omega) mem hit)))
+    (by
+      obtain ⟨one, two⟩ := List.pairwise_cons.mp (boxCells_apart (n := n) (by omega) spill words)
+      refine List.pairwise_cons.mpr ⟨List.forall_mem_cons.mpr ⟨fun x hit other => ?_, one⟩,
+        List.pairwise_cons.mpr ⟨fun s mem x hit other => ?_, two⟩⟩
+      · have := args hit
+        have := free (lt_of_lt_of_le other le)
+        omega
+      · have := free (lt_of_lt_of_le hit le)
+        have := boxCells_free (by omega) mem other
+        omega) cheap
+  have zero x (hit : Hits (BitVec.ofNat 64 (0x0f001000 + (boxedInput limit b more).length),
+      0x1000) x) : (boxed (parts (boxedInput limit b more).toArray) n l).start x = 0 := by
+    have out := free hit
+    exact (ite_eq_right (by omega)).trans
+      (Pinned.lookup_other (Bool.eq_false_iff.mpr out.2.2))
   generalize shape : boxed (parts (boxedInput limit b more).toArray) n l = S at *
   have held := Holds.extend (Holds.input_bytes small) extend
   have first := held.left
@@ -161,14 +188,38 @@ theorem exists_boxed (b : BtcLean.Block) (limit : Nat) (less : limit < 2 ^ 256)
   have null : ¬S.I 0#64 := by
     rw [← shape]
     exact fun own => own.elim null_free fun part => absurd part.1 (by decide)
+  have ends : restAt limit b + more.length = 0x0f001000 + (boxedInput limit b more).length := by
+    have : rawsAt limit b = msgAt limit b + (blockBytes (msgAt limit b) b).length := rfl
+    rw [restAt]
+    omega
   refine ⟨S, _, boxList n, fun k one two thread => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, libs,
     ⟨(jumps_linked small').frozen frozen, (witness_linked small').frozen frozen,
-      (merkle_linked small').frozen frozen, (sizes_linked small').frozen frozen⟩, witness, null,
-    ready, ⟨⟨show 0x28000008 % 8 = 0 by decide, show 0x28000008 + spill ≤ 2 ^ 64 by omega,
+      (merkle_linked small').frozen frozen, (sizes_linked small').frozen frozen⟩, witness,
+    ⟨(jumps_linked small').frozen frozen, (work_linked small').frozen frozen,
+      (header_linked small').frozen frozen, (context_linked small').frozen frozen,
+      (checkpoint_linked small').frozen frozen, (time_linked small').frozen frozen,
+      (block_linked small').frozen frozen, (witness_linked small').frozen frozen,
+      (merkle_linked small').frozen frozen, (sizes_linked small').frozen frozen⟩,
+    ⟨witness, BuilderTypes.extend (builderTypes_loaded small') extend, simple_bigLibrary,
+      simple_bigArithmetic, simple_hashLibrary, LogTypes.extend (logTypes_loaded small') extend,
+      (libs 0).tables, (libs 0).globals, Constant.extend (weightLimit_constant small') extend,
+      ⟨show 0x5d0d18 % 8 = 0 by decide, show 0x5d0d18 + 8 ≤ 2 ^ 64 by decide,
+        fun _ _ => trivial⟩⟩, extend.logger (logger rfl small'), null,
+    ready, ends ▸ behind, ends ▸ zero, fun even k le => ?_,
+    ⟨⟨show 0x28000008 % 8 = 0 by decide, show 0x28000008 + spill ≤ 2 ^ 64 by omega,
       fun _ _ => trivial⟩, show 0x28000008 + spill ≤ 2 ^ 64 by omega, fun i lt => ?_⟩,
     ⟨first.shown (by decide) (by omega), first.within (by omega), ?_, ?_, ?_, ?_, flag⟩, ?_, ?_,
     ⟨_, _, _, r1.left.big (by decide) less.le⟩, rest⟩
   · rw [ite_eq_right one, ite_eq_right two, ite_eq_right thread]
+  rotate_left 8
+  · rw [ends] at even ⊢
+    refine ⟨⟨?_, ?_, fun _ _ => trivial⟩, ?_, fun i lt =>
+      (free (hits_offset (lt.trans_le le))).1⟩
+    all_goals
+      dsimp only
+      rw [BitVec.toNat_ofNat]
+      omega
+  rotate_right 8
   · exact (jumps_linked small').frozen frozen
   · exact (sanity_linked small').frozen frozen
   · exact (sizes_linked small').frozen frozen
