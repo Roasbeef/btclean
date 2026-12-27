@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.GoSlot
+import BtcLean.Impl.ISA.SerializerWord
 import BtcLean.Impl.ISA.X86.SegwitHashes
 import BtcLean.Impl.ISA.X86.SegwitStores
-import BtcLean.Impl.ISA.SerializerWord
 
 /-!
   # The signed outpoint in the btcd BIP143 serializer on x86-64

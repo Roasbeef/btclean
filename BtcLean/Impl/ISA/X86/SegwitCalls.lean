@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.GoType
 import BtcLean.Impl.ISA.X86.GoPush
+import BtcLean.Impl.ISA.X86.GoType
 import BtcLean.Impl.ISA.X86.SegwitSeat
 
 /-!

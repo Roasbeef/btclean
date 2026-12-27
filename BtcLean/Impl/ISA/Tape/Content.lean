@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.Tape.Fold
 import BtcLean.Impl.ISA.Tape.Log
 import BtcLean.Impl.ISA.Tape.Part
-import Std.Tactic.BVDecide
 import BtcLean.Impl.ISA.Tape.Register
 import BtcLean.Impl.ISA.Tape.World
+import Std.Tactic.BVDecide
 
 /-!
   # Symbolic contents of a register

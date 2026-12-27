@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.GoSink
-import BtcLean.Impl.ISA.X86.GoEnter
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.Spend.BodySpan
+import BtcLean.Impl.ISA.X86.GoEnter
 
 /-!
   # The wire writers of the Go BIP143 hash on x86-64

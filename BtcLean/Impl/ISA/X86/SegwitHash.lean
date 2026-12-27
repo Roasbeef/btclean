@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.WitnessPreimage
 import BtcLean.Impl.ISA.X86.SegwitHashBlocks
 import BtcLean.Impl.ISA.X86.SegwitSerializer
 import BtcLean.Impl.ISA.X86.SegwitWiden
-import BtcLean.Impl.ISA.WitnessPreimage
 
 /-!
   # calcWitnessSignatureHashRaw of btcd on x86-64

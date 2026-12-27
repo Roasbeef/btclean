@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Tape.Pool
 import BtcLean.Impl.ISA.RV64.Reflect.CodeLoaded
 import BtcLean.Impl.ISA.RV64.Reflect.WideRun
+import BtcLean.Impl.ISA.RV64.Tape.Pool
 
 /-!
   # The code and the constants of some functions

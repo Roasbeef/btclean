@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.GoSink
-import BtcLean.Impl.ISA.X86.GoCapacity
 import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.X86.GoCapacity
 
 /-!
   # The SHA-256 calls of the Go signature hashes on x86-64

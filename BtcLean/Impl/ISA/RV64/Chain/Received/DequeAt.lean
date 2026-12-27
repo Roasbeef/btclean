@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Received.DequeShape
 import BtcLean.Impl.ISA.RV64.Chain.OutsideCalls
+import BtcLean.Impl.ISA.RV64.Chain.Received.DequeShape
 import BtcLean.Impl.ISA.RV64.Chain.Since
 import BtcLean.Impl.ISA.RV64.Chain.Slices
 

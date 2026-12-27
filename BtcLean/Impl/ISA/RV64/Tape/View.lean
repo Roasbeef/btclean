@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Tape.Storage
 import BtcLean.Impl.ISA.RV64.Tape.Registers
+import BtcLean.Impl.ISA.Tape.Storage
 
 /-!
   # Symbolic state of the RV64 machine for 64-bit arithmetic

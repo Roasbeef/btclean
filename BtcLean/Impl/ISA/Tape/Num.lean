@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Tape.Terms
 import BtcLean.Impl.ISA.Tape.Bounded
+import BtcLean.Impl.ISA.Tape.Terms
 
 /-!
   # Integers with a polynomial and bounds

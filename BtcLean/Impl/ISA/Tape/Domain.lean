@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.Tape.Atom
 import BtcLean.Impl.ISA.Tape.Fact
+import BtcLean.Impl.ISA.Tape.Knowledge
 import BtcLean.Impl.ISA.Tape.Operand
 import BtcLean.Impl.ISA.Tape.Sum
 import BtcLean.Impl.ISA.Tape.Tree
-import BtcLean.Impl.ISA.Tape.Knowledge
 
 /-!
   # What the analysis knows about a run

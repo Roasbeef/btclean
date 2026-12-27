@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.Chain.StringDispose
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyShell
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyWrite
-import BtcLean.Impl.ISA.RV64.Chain.StringDispose
 
 /-!
   # The end of the work on a rejected block in Core's `ConnectTip` on RV64

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Tape.Content
 import BtcLean.Impl.ISA.Reflect.Shape
+import BtcLean.Impl.ISA.Tape.Content
 
 /-!
   # Constant tables
