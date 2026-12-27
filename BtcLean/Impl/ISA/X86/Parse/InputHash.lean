@@ -32,7 +32,8 @@ theorem inputHash (site : ReaderSite p r l a b h size 4504 4512 24)
     (blank : InputBlank e m) (left : Room H m (failRoom + 1)) :
     Leads p lib ⟨coreAMD64ReadInputsBase + 351#64, u, g, m, fs⟩ fun t =>
       (t.pc = coreAMD64ReadInputsBase + 515#64 ∧ t.fsBase = fs ∧ 32 ≤ rest.length ∧
-        InputBlank e t.mem ∧ Spells e (rest.take 32) t.mem ∧ Since H [] (inputParts r a e) 0 m t.mem ∧
+        InputBlank e t.mem ∧ Spells e (rest.take 32) t.mem ∧ Since H [] (inputParts r a e) 0 m t.mem
+        ∧
         InputMid p lib H fs kind v r a b h e size n goal heap c (rest.drop 32) t.regs t.mem) ∨
       (rest.length < 32 ∧ Thrown t) := by
   have mid := s
