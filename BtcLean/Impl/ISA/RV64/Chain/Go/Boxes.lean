@@ -120,6 +120,53 @@ private theorem Now.drop_boxes {cs vs : List (Word × Nat)}
 private theorem changes_left {hs : List (Word × Nat)} (h : Changes w m m') :
     Changes (w ++ hs) m m' := h.mono fun _ => List.mem_append_left _
 
+/-- The state behind the allocation of the frame. -/
+theorem Ready.enter_boxes {depth : Nat} {n : Nat}
+    (h : Ready G S r m (ws ++ boxCells bs) hs depth cost)
+    (caches : List.Forall₂ (Caches G m hs) bs txs) (split : d + n ≤ depth) (even : n % 8 = 0)
+    (at_ : sp = r 2 - BitVec.ofNat 64 n) :
+    Now G S ⟨r 2, ws ++ boxCells bs, cost, m⟩ sp d ((sp, n) :: ws) ((sp, n) :: ws) [] cost m ∧
+      Boxes G S ⟨r 2, ws ++ boxCells bs, cost, m⟩ sp ((sp, n) :: ws) bs txs hs [] m := by
+  have now := h.enter split even at_
+  have frame := h.frame (n := n) (by omega)
+  rw [← at_] at frame
+  have front {ys : List (Word × Nat)} : Covered ((sp, n) :: ws) ((sp, n) :: (ws ++ ys)) :=
+    fun s mem => ⟨s, by rw [← List.cons_append]; exact List.mem_append_left _ mem, .refl⟩
+  have apart := h.separate
+  have away {xs ys zs : List (Word × Nat)} (h : Separate (xs ++ ys) zs) :
+      ∀ s ∈ xs, Away s (ys ++ zs) := by
+    induction xs with
+    | nil => exact fun _ mem => nomatch mem
+    | cons x xs ih =>
+      refine List.forall_mem_cons.mpr ⟨fun t mem => h.1 t ?_, ih h.2⟩
+      change t ∈ (xs ++ ys) ++ zs
+      rw [List.append_assoc]
+      exact List.mem_append_right _ mem
+  have pairs {xs zs : List (Word × Nat)} (h : Separate xs zs) : xs.Pairwise Apart := by
+    induction xs with
+    | nil => exact .nil
+    | cons x xs ih =>
+      exact .cons (fun t mem => h.1 t (List.mem_append_left _ mem)) (ih h.2)
+  have value s (mem : s ∈ hs) : s ∈ ws ++ boxCells bs ++ hs := List.mem_append_right _ mem
+  have cell s (mem : s ∈ boxCells bs) : s ∈ ws ++ boxCells bs ++ hs :=
+    List.mem_append_left _ (List.mem_append_right _ mem)
+  refine ⟨now.less front (by rw [List.append_assoc]; exact front) (fun _ mem => nomatch mem) le_rfl
+    le_rfl, ?_⟩
+  refine ⟨⟨fun s mem => h.able s (List.mem_append_right _ mem),
+      fun s mem => now.held s (.tail _ (cell s mem)),
+      fun s mem => now.mine s (.tail _ (List.mem_append_right _ mem)), fun s mem => ?_⟩, ?_, ?_,
+    (fun _ mem => nomatch mem), ?_, (List.pairwise_append.mp (pairs apart)).2.1, ?_⟩
+  · exact List.forall_mem_cons.mpr ⟨(frame s (cell s mem)).symm, fun t two =>
+      (away apart t two s (List.mem_append_left _ mem)).symm⟩
+  · rw [List.append_nil]
+    exact fun s mem => now.held s (.tail _ (value s mem))
+  · rw [List.append_nil]
+    exact fun s mem => List.forall_mem_cons.mpr ⟨(frame s (value s mem)).symm, fun t two =>
+      (away apart t two s (List.mem_append_right _ mem)).symm⟩
+  · rw [List.append_nil]
+    exact fun s mem => apart.away s (List.mem_append_right _ mem)
+  · rwa [List.append_nil]
+
 /-- What a function that asks for ids does with the caches. The new objects are `new`. -/
 structure NewCaches (G : Program) (m : Memory) (hs : List (Word × Nat)) (bs : List Word)
     (txs : List Tx) (new : List (Word × Nat)) (heap : Memory) : Prop where
