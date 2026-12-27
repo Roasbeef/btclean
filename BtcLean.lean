@@ -978,6 +978,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.SearchRegs
 import BtcLean.Impl.ISA.RV64.Chain.Connect.SearchOutput
 import BtcLean.Impl.ISA.RV64.Chain.Connect.SearchTx
 import BtcLean.Impl.ISA.RV64.Chain.Connect.SearchBlock
+import BtcLean.Impl.ISA.RV64.Chain.Connect.HeldBench
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyFlags
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant
