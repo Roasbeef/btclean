@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.LoopLongCall
   main stack in the engine, so Execute can move the table.
 
   Checked claims:
-  * `EngineCaller.long_call`: the premises of Execute about a long witness hold for the new
+  * `ProgramCaller.long_call`: the premises of Execute about a long witness hold for the new
     engine.
 -/
 
@@ -26,17 +26,16 @@ open BtcLean.Script
 variable {p : Permissions} {live I K : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
   {room space i count need fee spare e sum inner deep big d rate : Nat} {m : Memory}
-  {r : Nat → Word} {old vm pair main alt wit : Word} {sig pk : List UInt8} {lib : Library}
+  {r : Nat → Word} {old vm pair main alt wit x : Word} {sig pk : List UInt8} {lib : Library}
   {flags : Script.Flags} {ctx : SpendContext} {s : State} {items : List Item} {hash : Bool}
   {g : Fin 4 → Word}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count sig.length}
 
 /-- The premises of Execute about a long witness hold for the new engine. -/
-theorem EngineCaller.long_call
-    (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
+theorem ProgramCaller.long_call
     (A : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
     (L : LongSupplies p lib H need d rate items.length)
-    (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
+    (ret : Rested hash g I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
     (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     LongCall (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
@@ -49,7 +48,7 @@ theorem EngineCaller.long_call
       have := arrival.engine.apart x (wide x mem)
       dsimp only [Hits] at hit
       bv_omega
-    A.witness.kept fun x mem => ⟨⟨.inl (wide x mem), apart x mem⟩, h.same ret x mem⟩
+    A.witness.kept fun x mem => ⟨⟨.inl (wide x mem), apart x mem⟩, ret.same x mem⟩
   freed := ⟨fun J heap extra x mem => ⟨⟨(extra x mem).1, mem.2⟩, (extra x mem).2⟩,
     guard_headless arrival⟩
 
