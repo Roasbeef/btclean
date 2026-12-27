@@ -94,20 +94,20 @@ theorem hashes_copy {c d : Word} (h : Hashes d xs m) (copy : Copy m heap c d (32
   exact copy_slice copy (by omega)
 
 /-- The move to a block of twice the size. The new hash was at the end of the
-row. -/
-theorem Level.grow {c d : Word} {size : Nat} {q : Nat → Word}
+row. The move uses the stack below `s`. -/
+theorem Level.grow {c d s : Word} {size : Nat} {q : Nat → Word}
     (h : Level p H v b n cap r m c size xs heap) (odd : xs.length % 2 = 1)
     (some : 1 < xs.length) (full : ¬xs.length < size)
     (done : Appended H v c d xs.length q heap out)
-    (keeps : H.Keeps [(v, 24), (c, 32 * size), (r 2 - 112#64 - 4208#64, 4208)] heap out)
-    (q2 : q 2 = r 2 - 112#64) (q12 : q 12 = c + BitVec.ofNat 64 (32 * (xs.length - 1)))
+    (keeps : H.Keeps [(v, 24), (c, 32 * size), (s - 4208#64, 4208)] heap out)
+    (q2 : q 2 = s) (part : Part (s - 4208#64, 4208) (r 2 - 4320#64, 4320))
+    (q12 : q 12 = c + BitVec.ofNat 64 (32 * (xs.length - 1)))
     (site : RootSite p H v b n cap r m)
     (offStack : Apart (c, 32 * size) (r 2 - 4320#64, 4320)) :
     Level p H v b n cap r m d (2 * xs.length) (xs ++ [xs[xs.length - 1]]) out := by
   obtain ⟨own, wrap, nonzero, live, free, first, last, third, copied, added, stack, vector, blocks,
     room⟩ := done
   rw [q2] at stack
-  have part : Part (r 2 - 112#64 - 4208#64, 4208) (r 2 - 4320#64, 4320) := by region
   have double : 32 * (2 * xs.length) = 64 * xs.length := by omega
   obtain less | ⟨now, rfl, before⟩ := h.spare odd
   · exact absurd less full
@@ -131,8 +131,8 @@ theorem Level.grow {c d : Word} {size : Nat} {q : Nat → Word}
     rwa [q12] at added
   · by_contra gap
     exact free x (by rwa [double] at hit) (inUse x old gap)
-  · by_cases mine : Hits (r 2 - 112#64 - 4208#64, 4208) (r 2 - 4320#64 + word i)
-    · exact stack.hit (r := (r 2 - 112#64 - 4208#64, 4208)) mine
+  · by_cases mine : Hits (s - 4208#64, 4208) (r 2 - 4320#64 + word i)
+    · exact stack.hit (r := (s - 4208#64, 4208)) mine
     refine (keeps _ (h.stack i lt) (outside_iff.mpr fun q mem hit => ?_)).2
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl
