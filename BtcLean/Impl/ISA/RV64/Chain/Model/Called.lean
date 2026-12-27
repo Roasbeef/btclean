@@ -52,17 +52,18 @@ structure Called (S : Given) (r : Nat → Word) (m : Memory) (l : List (BitVec 8
   globals : BtcdGlobals simple S
   /-- The function can start. -/
   ready : Ready simple S r m [(r 2 + 8#64, spill)] [] (simple.deep + depth) (calls * simple.fee)
-  /-- It can also start if it writes the 16 bytes behind its inputs. -/
-  behind : Ready simple S r m [(r 2 + 8#64, spill), (BitVec.ofNat 64 (0x0f001000 + l.length), 16)]
-    [] (simple.deep + depth) (calls * simple.fee)
+  /-- It can also start if it writes up to a page behind its inputs. -/
+  behind : ∀ n ≤ 0x1000, Ready simple S r m
+    [(r 2 + 8#64, spill), (BitVec.ofNat 64 (0x0f001000 + l.length), n)] [] (simple.deep + depth)
+    (calls * simple.fee)
   /-- The place for its arguments. -/
   spill : Owned simple.p.readable simple.p.writable 8 (r 2 + 8#64, spill)
   /-- Its inputs. -/
   holds : Holds S 0x0f001000 l
-  /-- The 16 bytes behind them are zero. -/
-  zero : ∀ x, Hits (BitVec.ofNat 64 (0x0f001000 + l.length), 16) x → m x = 0
-  /-- They are two words if the inputs end at a multiple of eight. -/
-  words : l.length % 8 = 0 →
-    Owned simple.p.readable simple.p.writable 8 (BitVec.ofNat 64 (0x0f001000 + l.length), 16)
+  /-- The page behind them is zero. -/
+  zero : ∀ x, Hits (BitVec.ofNat 64 (0x0f001000 + l.length), 0x1000) x → m x = 0
+  /-- It has words if the inputs end at a multiple of eight. -/
+  words : l.length % 8 = 0 → ∀ n ≤ 0x1000,
+    Owned simple.p.readable simple.p.writable 8 (BitVec.ofNat 64 (0x0f001000 + l.length), n)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

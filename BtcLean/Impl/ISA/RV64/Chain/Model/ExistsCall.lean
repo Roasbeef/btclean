@@ -27,7 +27,7 @@ theorem exists_call (l : List (BitVec 8)) (small : l.length ≤ 0x100000) (r : N
     ∃ (S : Given) (q : Nat → Word) (m : Memory),
       (∀ k, k ≠ 1 → k ≠ 2 → k ≠ 27 → q k = r k) ∧ Called S q m l spill depth calls := by
   have small' : l.toArray.size ≤ 0x100000 := by simpa using small
-  have free {x : Word} (hit : Hits (BitVec.ofNat 64 (0x0f001000 + l.length), 16) x) :=
+  have free {x : Word} (hit : Hits (BitVec.ofNat 64 (0x0f001000 + l.length), 0x1000) x) :=
     behind_free small' (x := x) (by simpa using hit)
   have stack : 0x20000000 + (0x1000 + depth) ≤ 0x28000000 := by omega
   have room : calls * 0x10000 ≤ 0x8000000 := by omega
@@ -40,13 +40,14 @@ theorem exists_call (l : List (BitVec 8)) (small : l.length ≤ 0x100000) (r : N
     start_ready (images_fit small') guard_mem (show (0 : Word).toNat % 2 = 0 by decide) rfl
       ⟨stack, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩ ?_
       (by simp) (List.pairwise_singleton _ _) room,
-    start_ready_of (images_fit small') guard_mem (show (0 : Word).toNat % 2 = 0 by decide) rfl
+    fun n le => start_ready_of (images_fit small') guard_mem
+      (show (0 : Word).toNat % 2 = 0 by decide) rfl
       ⟨stack, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩ ?_
       (by simp) ?_ room,
     ⟨⟨show 0x28000008 % 8 = 0 by decide, ?_, fun _ _ => trivial⟩, ?_, fun i lt => ?_⟩,
     Holds.input_bytes small, fun x hit => Pinned.lookup_other
-      (Bool.eq_false_iff.mpr (free hit).2.2), fun even => ⟨⟨?_, ?_, fun _ _ => trivial⟩, ?_,
-        fun i lt => (free (hits_offset lt)).1⟩⟩
+      (Bool.eq_false_iff.mpr (free hit).2.2), fun even n le => ⟨⟨?_, ?_, fun _ _ => trivial⟩, ?_,
+        fun i lt => (free (hits_offset (lt.trans_le le))).1⟩⟩
   · dsimp only
     rw [ite_eq_right one, ite_eq_right two, ite_eq_right thread]
   · intro s mem
@@ -60,9 +61,9 @@ theorem exists_call (l : List (BitVec 8)) (small : l.length ≤ 0x100000) (r : N
       change 0x28000000 ≤ x.toNat ∧ _
       bv_omega
     · obtain rfl := List.mem_singleton.mp mem
-      exact .inr (free hit)
+      exact .inr (free (lt_of_lt_of_le hit le))
   · refine separate_of (List.pairwise_pair.mpr fun x hit other => ?_) (by simp [Away])
-    have := free other
+    have := free (lt_of_lt_of_le other le)
     have hit : (x - 0x28000008#64).toNat < spill := hit
     bv_omega
   · change 0x28000008 + spill ≤ _

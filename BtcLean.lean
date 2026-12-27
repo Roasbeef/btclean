@@ -12624,6 +12624,15 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdContextVersion
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAskCheckpoints
 import BtcLean.Impl.ISA.RV64.Chain.BtcdHeaderContext
 import BtcLean.Impl.ISA.RV64.Chain.Model.RunsContext
+import BtcLean.Impl.ISA.RV64.Chain.Go.CopyWords
+import BtcLean.Impl.ISA.RV64.Chain.Go.NodeWords
+import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
+import BtcLean.Impl.ISA.RV64.Chain.Go.NewNode
+import BtcLean.Impl.ISA.RV64.Chain.BtcdBuildAncestor
+import BtcLean.Impl.ISA.RV64.Chain.BtcdLinkNode
+import BtcLean.Impl.ISA.RV64.Chain.InitParts
+import BtcLean.Impl.ISA.RV64.Chain.BtcdInitNode
+import BtcLean.Impl.ISA.RV64.Chain.Model.RunsNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdMedianTime
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTimeWarp

@@ -162,12 +162,12 @@ theorem images_fit (small : bytes.size ≤ 0x100000) : Fit (Pinned.sizes (parts 
       change 0x0f001000 + _ ≤ _
       omega
 
-/-- The bytes behind the inputs belong to no range. -/
+/-- The page behind the inputs belongs to no range. -/
 theorem behind_free (small : bytes.size ≤ 0x100000) {x : Word}
-    (hit : Hits (BitVec.ofNat 64 (0x0f001000 + bytes.size), 16) x) :
+    (hit : Hits (BitVec.ofNat 64 (0x0f001000 + bytes.size), 0x1000) x) :
     0x0f001000 ≤ x.toNat ∧ x.toNat < 0x10000000 ∧ ¬(given (parts bytes)).I x := by
-  have hit : (x - BitVec.ofNat 64 (0x0f001000 + bytes.size)).toNat < 16 := hit
-  have near : 0x0f001000 + bytes.size ≤ x.toNat ∧ x.toNat < 0x0f001010 + bytes.size := by
+  have hit : (x - BitVec.ofNat 64 (0x0f001000 + bytes.size)).toNat < 0x1000 := hit
+  have near : 0x0f001000 + bytes.size ≤ x.toNat ∧ x.toNat < 0x0f002000 + bytes.size := by
     rw [BitVec.toNat_sub, BitVec.toNat_ofNat] at hit
     omega
   refine ⟨by omega, by omega, fun own => ?_⟩

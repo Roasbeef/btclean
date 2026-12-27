@@ -108,6 +108,16 @@ private theorem small {a d : Word} {len cap k : Nat} (big : Big m a d len cap z)
   congr 1
   omega
 
+private theorem sum_small {a a' d d' : Word} {len cap len' cap' : Nat} {x y : Int}
+    (big : Big m a d len cap x) (big' : Big m a' d' len' cap' y) :
+    (x + y).natAbs < 256 ^ (8 * max len len' + 1) := by
+  have one := lt_of_lt_of_le (small big le_rfl)
+    (Nat.pow_le_pow_right (n := 256) (j := 8 * max len len') (show 0 < 256 by decide) (by omega))
+  have two := lt_of_lt_of_le (small big' le_rfl)
+    (Nat.pow_le_pow_right (n := 256) (j := 8 * max len len') (show 0 < 256 by decide) (by omega))
+  rw [pow_succ]
+  omega
+
 /-- The simple library meets the contracts for the arithmetic. -/
 theorem bigArithmetic (one : serve 0x116f30#64 = bytes) (two : serve 0x118240#64 = rsh)
     (three : serve 0x1164c0#64 = add) (four : serve 0x1169e0#64 = div)
@@ -128,13 +138,13 @@ theorem bigArithmetic (one : serve 0x116f30#64 = bytes) (two : serve 0x118240#64
     have fit' := big'.limbs.fit
     refine leads_setBig three ready (.tail _ (.head _)) (n := 8 * max len len' + 1) (by omega) (by
       dsimp only
-      rw [value_eq big, value_eq big']) ?_ (by omega)
-    have one := lt_of_lt_of_le (small big le_rfl)
-      (Nat.pow_le_pow_right (n := 256) (j := 8 * max len len') (show 0 < 256 by decide) (by omega))
-    have two := lt_of_lt_of_le (small big' le_rfl)
-      (Nat.pow_le_pow_right (n := 256) (j := 8 * max len len') (show 0 < 256 by decide) (by omega))
-    rw [pow_succ]
-    omega
+      rw [value_eq big, value_eq big']) (sum_small big big') (by omega)
+  addSelf S r m d d' len cap len' cap' x y ready same _ _ big' _ few' _ _ big _ few := by
+    have fit := big.limbs.fit
+    have fit' := big'.limbs.fit
+    exact leads_setBig three ready (.tail _ (.head _)) (n := 8 * max len len' + 1) (by omega) (by
+      dsimp only
+      rw [same, value_eq big, value_eq big']) (sum_small big big') (by omega)
   div S r m d d' len cap len' cap' x y ready _ _ _ _ big pos few _ _ big' pos' few' := by
     have fit := big.limbs.fit
     refine leads_setBig four ready (.tail _ (.head _)) (n := 8 * len) (by omega) (by

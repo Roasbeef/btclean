@@ -27,6 +27,7 @@ open Go
 /-- The functions of the library. -/
 noncomputable def table : List (Word × (State → State)) :=
   [(0x29c90#64, newObject), (0x81b30#64, barrier), (0x81b40#64, barrier), (0x81b60#64, barrier),
+    (0x2a2a8#64, silent),
     (0x7e078#64, makeSlice), (0x26b98#64, box), (0x26be8#64, box), (0x26ca8#64, boxWord 4),
     (0x7a0a0#64, boxWord 8), (0x81cd8#64, move), (0xcc9c8#64, print), (0x11bf30#64, setBytes),
     (0x119ce8#64, lsh), (0x116d68#64, cmp), (0x116f30#64, bytes), (0x118240#64, rsh),
@@ -41,7 +42,7 @@ noncomputable def simple : Program := program fun pc => (table.lookup pc).getD i
 
 /-- It meets the contracts of the runtime. -/
 theorem simple_runtime : Runtime simple :=
-  runtime rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
+  runtime rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
 
 /-- It meets the contracts of `math/big`. -/
 theorem simple_bigLibrary : BigLibrary simple := bigLibrary rfl rfl rfl

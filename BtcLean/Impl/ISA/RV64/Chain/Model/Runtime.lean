@@ -43,6 +43,9 @@ def boxWord (n : Nat) (s : State) : State :=
 def print (s : State) : State :=
   ⟨s.regs 1, fun k => if k = 10 then next s.mem else if k = 11 then 0#64 else s.regs k, s.mem⟩
 
+/-- A function that does nothing, for `Debugf` and `wbMove`. -/
+def silent (s : State) : State := ⟨s.regs 1, s.regs, s.mem⟩
+
 /-- `memmove` copies bytes. -/
 def move (s : State) : State :=
   ⟨s.regs 1, s.regs, fun x =>
@@ -159,6 +162,7 @@ private theorem leads_move (at_ : serve 0x81cd8#64 = move) {S : Given} {r : Nat 
 /-- The simple library meets the contracts of the runtime. -/
 theorem runtime (new : serve 0x29c90#64 = newObject) (one : serve 0x81b30#64 = barrier)
     (two : serve 0x81b40#64 = barrier) (four : serve 0x81b60#64 = barrier)
+    (moved : serve 0x2a2a8#64 = silent)
     (slice : serve 0x7e078#64 = makeSlice) (conv : serve 0x26b98#64 = box)
     (noptr : serve 0x26be8#64 = box) (conv32 : serve 0x26ca8#64 = boxWord 4)
     (conv64 : serve 0x7a0a0#64 = boxWord 8) (copy : serve 0x81cd8#64 = move)
@@ -172,6 +176,7 @@ theorem runtime (new : serve 0x29c90#64 = newObject) (one : serve 0x81b30#64 = b
   barrier1 := leads_barrier one (by decide)
   barrier2 := leads_barrier two (by decide)
   barrier4 := leads_barrier four (by decide)
+  barrierMove S r m n _ _ _ _ _ _ := leads_serve moved .refl (Grows.refl.returned rfl rfl trivial)
   makeSlice S r m n len cap al ready type size _ room few _ many _ _ dvd := by
     refine leads_take slice ?_ ready ?_ dvd
     · simp only [makeSlice, type_size ready type size (by omega), room, BitVec.toNat_ofNat]

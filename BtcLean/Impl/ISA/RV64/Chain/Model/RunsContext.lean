@@ -142,7 +142,7 @@ theorem runs_headerContext (P : HeaderChainParams) (usable : Usable P.pow)
   subst at_
   rw [← r10] at head
   rw [← r11, ← r12] at chain
-  have ready := call.behind
+  have ready := call.behind 16 (by decide)
   have zero := call.zero
   have eq : BitVec.ofNat 64 (0x0f001000 + (contextBytes (h' :: l) h P).length) =
       r 15 + 240#64 := by
@@ -151,10 +151,10 @@ theorem runs_headerContext (P : HeaderChainParams) (usable : Usable P.pow)
   have enough : 50 * simple.fee + 1264 ≤ 51 * simple.fee := by
     have : simple.fee = 0x10000 := rfl
     omega
-  have clear (a : Word) (sub : ∀ x, Hits (a, 8) x → Hits (r 15 + 240#64, 16) x) :
+  have clear (a : Word) (sub : ∀ x, Hits (a, 8) x → Hits (r 15 + 240#64, 0x1000) x) :
       readLE m a 8 = 0#64 :=
     (read_agree (m := fun _ => 0) fun x hit => zero x (sub x hit)).trans (by simp [readLE])
-  have words := call.words (by rw [size, objectOffset]; omega)
+  have words := call.words (by rw [size, objectOffset]; omega) 16 (by decide)
   rw [eq] at words
   have checks : Checkpoints simple S (r 15) 0#64 0#64 (fun _ _ => true) (· = .none) :=
     checkpoints_none shown own none words
@@ -168,9 +168,9 @@ theorem runs_headerContext (P : HeaderChainParams) (usable : Usable P.pow)
     checks r16 (clear _ fun x hit => ?_) (clear _ fun x hit => ?_) some bounds valid fixed
   · exact ⟨simple, S, r, m, head, chain, r13, net, r16, result⟩
   · have hit : (x - (r 15 + 240#64)).toNat < 8 := hit
-    exact show (x - (r 15 + 240#64)).toNat < 16 by omega
+    exact show (x - (r 15 + 240#64)).toNat < 0x1000 by omega
   · have hit : (x - (r 15 + 248#64)).toNat < 8 := hit
-    change (x - (r 15 + 240#64)).toNat < 16
+    change (x - (r 15 + 240#64)).toNat < 0x1000
     bv_omega
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

@@ -20048,6 +20048,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_askCheckpoints
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_headerContext
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_headerContext
+#assert_axioms BtcLean.Impl.ISA.RV64.Go.NewNode.chain
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_buildAncestor
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_linkNode
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_initNode
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_initNode
 
 /-! ## Block structure in btcd on RV64 -/
 

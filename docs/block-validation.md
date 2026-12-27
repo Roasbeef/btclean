@@ -45,6 +45,8 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `calcNextRequiredDifficulty` | btcd RV64 | [`leads_nextDifficulty`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNextDifficulty.lean) |
 | `VerifyCheckpoint`, `FindPreviousCheckpoint` without checkpoints | btcd RV64 | [`checkpoints_none`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCheckpoints.lean) |
 | `CheckBlockHeaderContext` | btcd RV64 | [`leads_headerContext`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderContext.lean) |
+| `blockNode.buildAncestor` | btcd RV64 | [`leads_buildAncestor`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBuildAncestor.lean) |
+| `initBlockNode` | btcd RV64 | [`leads_initNode`](../BtcLean/Impl/ISA/RV64/Chain/BtcdInitNode.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |
