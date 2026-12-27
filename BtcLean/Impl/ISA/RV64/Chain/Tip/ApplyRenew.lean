@@ -76,7 +76,7 @@ theorem leads_moveEnd
   rw [bytes]
   have parts : 8 * (3 * o) = 24 * o := by omega
   replace state := state.perm (as := (a, 24 * o) :: (s, 48 * o) :: (T.trace, 24) :: own) (by
-    show List.Perm ([(s, 48 * o), (T.trace, 24)] ++ (a, 8 * (3 * o)) :: own) _
+    change List.Perm ([(s, 48 * o), (T.trace, 24)] ++ (a, 8 * (3 * o)) :: own) _
     rw [parts]
     exact List.perm_middle)
   rv_heap (leads_delete (n := 24 * o) (small := by omega) entry.cover.heaps) with q heap same kept'
@@ -148,7 +148,7 @@ theorem leads_moveEnd
     · rw [twice]
       exact new.gap.symm
   refine next _ fin ⟨by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ trace (state.perm ?_)
-  show List.Perm _ ((T.trace, 24) :: (s, 8 * (3 * (2 * o))) :: own)
+  change List.Perm _ ((T.trace, 24) :: (s, 8 * (3 * (2 * o))) :: own)
   rw [show 8 * (3 * (2 * o)) = 48 * o by omega]
   exact List.Perm.swap _ _ _
 

@@ -225,7 +225,7 @@ theorem leads_applyDrop
   clear step noted copied empty name text
   have later : Later p m0 fin := (state.base entry.ready.later).2
   have code' := (entry.act.frozen later) .connectTip
-  show Leads p lib ⟨coreRV64ConnectTipBase + 744#64, _, fin⟩ post
+  change Leads p lib ⟨coreRV64ConnectTipBase + 744#64, _, fin⟩ post
   refine leads_applyDropText (cs := cs) (nbs := nbs) (rbs := rbs) entry state later (by rv_fact)
     (by rv_fact) (by rv_fact) string fun q heap q2 saves state still later => ?_
   have q8 : q 8 = r 2 - 1216#64 := by rv_fact

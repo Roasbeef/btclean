@@ -81,7 +81,7 @@ theorem leads_applyDiscard
   replace name : StringAt p H (r 2 - 1296#64) ln nbs heap :=
     name.settled (still.copies (r 2 - 1296#64, 32) (by simp))
       fun a j pos nonzero mem => still.blocks a j pos nonzero (by simp [mem])
-  show Leads p lib ⟨coreRV64ConnectTipBase + 960#64, q, heap⟩ post
+  change Leads p lib ⟨coreRV64ConnectTipBase + 960#64, q, heap⟩ post
   have q9 : q 9 = r 2 - 1296#64 := by rv_fact
   have regs : FailRegs r t cell q := ⟨q2, by rv_fact, by rv_fact, by rv_keeps⟩
   have ⟨_, u18, u25, kept⟩ := regs
@@ -93,7 +93,7 @@ theorem leads_applyDiscard
     (rest := applyName r :: applyReason r :: failRest r) entry state later (by rv_fact)
       (by rv_fact) (by simp only [↓readPut]; decide) (by region) (by region) name
         fun q' heap' q2' saves' state _ later => ?_
-  show Leads p lib ⟨coreRV64ConnectTipBase + 970#64, q', heap'⟩ post
+  change Leads p lib ⟨coreRV64ConnectTipBase + 970#64, q', heap'⟩ post
   have regs' : FailRegs r t cell q' := ⟨q2', by rv_fact, by rv_fact, by rv_keeps⟩
   have ⟨_, u18', u25', kept'⟩ := regs'
   replace state := state.perm (as := applyRest r) (by fail_perm)

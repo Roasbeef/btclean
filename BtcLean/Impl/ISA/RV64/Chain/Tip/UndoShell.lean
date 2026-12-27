@@ -68,10 +68,9 @@ private theorem shell_chunks (entry : UndoEntry p lib H C K T cell c most m0 r m
         | nil => rfl
         | cons y cs => exact absurd (tail.1.symm.trans (done.trans (view_head _))) tail.2.1
       subst none
-      refine next _ heap (by undo_regs) (by rv_fact) ?_ ?_
+      refine next _ heap (by undo_regs) (by rv_fact) ?_ still
       have done : readLE mid x.1 8 = r 2 - 512#64 := done.trans (sub_literal _ rfl).symm
-      · exact done ▸ h
-      · exact still
+      exact done ▸ h
     · have more : cs ≠ [] := fun none => back ((last none).trans (view_head _).symm)
       exact loop h more (by undo_regs) (by rv_fact) (by rv_fact) fun q heap regs q24 h more =>
         next q heap regs q24 (by simpa using h) (still.trans more)

@@ -132,7 +132,7 @@ theorem leads_applyLogger
   · rw [ite_eq_right fourth]
     exact (both _ (by rv_keeps) (by rv_fact) (by rv_fact) (by rv_fact)).1
   rw [ite_eq_left fourth]
-  show Leads p lib ⟨coreRV64ConnectTipBase + 2440#64, _, heap⟩ post
+  change Leads p lib ⟨coreRV64ConnectTipBase + 2440#64, _, heap⟩ post
   exact (both _ (by rv_keeps) (by rv_fact) (by rv_fact) (by rv_fact)).2
 
 end BtcLean.Impl.ISA.RV64.Chain
