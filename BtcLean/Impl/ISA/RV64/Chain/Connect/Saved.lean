@@ -11,6 +11,7 @@ queue for the workers is null.
 Checked claims:
 
 * `ConnectSaved.copied`: the frame survives a step that keeps the fixed parts of the stack.
+* `ParamsSlot.copied`: so does the pointer to the network parameters.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -23,6 +24,19 @@ open Wide
 variable {p : Permissions} {lib : Library} {r : Nat → Word} {cell D : Word} {flags : Flags}
   {enforce : Bool} {n : Nat} {mid heap : Memory}
 
+/-- The frame has the pointer to the network parameters of the chain manager. -/
+def ParamsSlot (p : Permissions) (r : Nat → Word) (heap : Memory) : Prop :=
+  ∃ a c, (Given p 8 (r 10 + 80#64, 8) ∧ readLE heap (r 10 + 80#64) 8 = a) ∧
+    (Given p 8 (a + 1832#64, 8) ∧ readLE heap (a + 1832#64) 8 = c) ∧
+      readLE heap (r 2 - 3024#64) 8 = c
+
+/-- This is still true after a step that keeps this part of the frame. -/
+theorem ParamsSlot.copied (h : ParamsSlot p r mid) (same : Frozen p mid heap)
+    (copy : Copy mid heap (r 2 - 3024#64) (r 2 - 3024#64) 8) : ParamsSlot p r heap := by
+  obtain ⟨a, c, ⟨one, first⟩, ⟨two, second⟩, slot⟩ := h
+  exact ⟨a, c, ⟨one, (one.first same 8 (by decide)).trans first⟩,
+    ⟨two, (two.first same 8 (by decide)).trans second⟩, (read_copied copy).trans slot⟩
+
 /-- The fixed parts of the frame. The block has `n` transactions. The data for their script checks
 starts at `D`. -/
 structure ConnectSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
@@ -34,6 +48,8 @@ structure ConnectSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat 
   queue : readLE heap (r 2 - 3032#64) 8 = 0#64
   /-- The scripts are checked. -/
   checks : readLE heap (r 2 - 3000#64) 8 = 1#64
+  /-- The network parameters. -/
+  params : ParamsSlot p r heap
   /-- The address of the vector of heights. -/
   heights : readLE heap (r 2 - 2984#64) 8 = r 2 - 2176#64
   /-- There is no vector of checks for the workers. -/
@@ -44,6 +60,8 @@ structure ConnectSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat 
   locks : readLE heap (r 2 - 2960#64) 8 = if enforce then 1#64 else 0#64
   /-- The start of the data for the script checks. -/
   data : readLE heap (r 2 - 2952#64) 8 = D
+  /-- Its end. -/
+  stop : readLE heap (r 2 - 2944#64) 8 = D + BitVec.ofNat 64 (296 * n)
   /-- The vector of this data. -/
   vector : readLE heap (r 2 - 2200#64) 8 = D
   /-- Its end. -/
@@ -58,11 +76,15 @@ theorem ConnectSaved.copied (h : ConnectSaved p lib cell r flags enforce D n mid
   simp only [connectFixed, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
     and_true] at frame
   obtain ⟨one, two, three, four, five⟩ := frame
-  obtain ⟨entry, mask, queue, checks, heights, work, fee, locks, data, vector, vectorEnd,
-    vectorEdge⟩ := h
-  refine ⟨entry.copied same ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  obtain ⟨entry, mask, queue, checks, params, heights, work, fee, locks, data, stop, vector,
+    vectorEnd, vectorEdge⟩ := h
+  refine ⟨entry.copied same ?_, ?_, ?_, ?_, params.copied same ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_⟩
   · unfold entryFixed
     rv_each ⟨one, copy_head two (by omega), five⟩
+  case refine_5 =>
+    have place : r 2 - 3056#64 + 32#64 = r 2 - 3024#64 := by bv_decide
+    exact place ▸ copy_slice (o := 32) (k := 8) two (by decide)
   all_goals rv_fact
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -8,6 +8,7 @@ the part about the objects, which `ConnectBlock` gets from its own caller.
 
 Checked claims:
 
+* `BlockReady.renew`: the objects survive steps that leave the flags valid and the state fresh.
 * `BlockReady.after`: the objects survive steps that leave the flags and the state alone.
 * `BlockReady.site`: a call with these objects is a call that `CheckBlock` admits.
 -/
@@ -58,27 +59,37 @@ structure BlockReady (p : Permissions) (H : Heap (Data p)) (pow : Consensus.PowP
   /-- The block is much smaller than the address space. -/
   small : b.strippedSize < 2 ^ 62
 
-/-- The objects survive steps that leave the flags and the state alone. -/
-theorem BlockReady.after (h : BlockReady p H pow b a s c m) (same : Frozen p m heap)
-    (flags : Copy m heap (a + 104#64) (a + 104#64) 3) (state : Copy m heap s s 72)
-    (taken : H.Owned heap (a + 104#64) 3) (taken' : H.Owned heap s 72) :
+/-- The objects survive steps that leave the flags valid and the state fresh. -/
+theorem BlockReady.renew (h : BlockReady p H pow b a s c m) (same : Frozen p m heap)
+    (passed : Flag p H (a + 104#64) (CheckBlock.Passed pow b) heap)
+    (rooted : Flag p H (a + 106#64) b.MerkleChecked heap) (state : FreshState p H s heap) :
     BlockReady p H pow b a s c heap := by
   obtain ⟨given, zero⟩ := h.unsigned
-  obtain ⟨object, -, mode, reason, message⟩ := h.state
-  refine { h with
+  exact { h with
     header := h.header.frozen same
     txs := VectorAt.frozen h.txs same
-    passed := ⟨h.passed.own, taken_part taken (by region), fun set => h.passed.value ?_⟩
-    rooted := ⟨h.rooted.own, taken_part taken (by region), fun set => h.rooted.value ?_⟩
+    passed := passed
+    rooted := rooted
     params := h.params.frozen same
     unsigned := ⟨given, (given.first same 1 (by decide)).trans zero⟩
-    state := ⟨object, taken', by rv_fact, by rv_fact, by rv_fact⟩
+    state := state
     headerTexts := h.headerTexts.frozen same
     rootTexts := h.rootTexts.frozen same
     txTexts := h.txTexts.frozen same
     texts := h.texts.frozen same
     inverses := h.inverses.frozen same
     money := h.money.frozen same }
+
+/-- The objects survive steps that leave the flags and the state alone. -/
+theorem BlockReady.after (h : BlockReady p H pow b a s c m) (same : Frozen p m heap)
+    (flags : Copy m heap (a + 104#64) (a + 104#64) 3) (state : Copy m heap s s 72)
+    (taken : H.Owned heap (a + 104#64) 3) (taken' : H.Owned heap s 72) :
+    BlockReady p H pow b a s c heap := by
+  obtain ⟨object, -, mode, reason, message⟩ := h.state
+  refine h.renew same
+    ⟨h.passed.own, taken_part taken (by region), fun set => h.passed.value ?_⟩
+    ⟨h.rooted.own, taken_part taken (by region), fun set => h.rooted.value ?_⟩
+    ⟨object, taken', by rv_fact, by rv_fact, by rv_fact⟩
   · rwa [read_copied (copy_head flags (k := 1) (by decide))] at set
   · have : Copy m heap (a + 106#64) (a + 106#64) 1 := by
       have := copy_slice (o := 2) (k := 1) flags (by decide)
