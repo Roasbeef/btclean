@@ -49,6 +49,24 @@ theorem dataWords_calls {C : ConnectContext} {q : Word × Nat}
   rv_each ⟨by region, by region, by region, by region, by region, by region, by region, by region,
     by region, by region, by region, by region⟩
 
+/-- Nor is a range among the local objects after the script check data. -/
+theorem dataWords_gap {C : ConnectContext} {q : Word × Nat} (part : Part q (r 2 - 2176#64, 2056)) :
+    ∀ w ∈ dataWords C c D count, Apart q (r 2 - w.1, 8) := by
+  refine fun w mem => Apart.mono ?_ part
+  revert w
+  unfold dataWords startWords
+  rv_each ⟨by region, by region, by region, by region, by region, by region, by region, by region,
+    by region, by region, by region, by region⟩
+
+/-- Nor is a range in the slot for the end of the script check data. -/
+theorem dataWords_edge {C : ConnectContext} {q : Word × Nat} (part : Part q (r 2 - 2192#64, 8)) :
+    ∀ w ∈ dataWords C c D count, Apart q (r 2 - w.1, 8) := by
+  refine fun w mem => Apart.mono ?_ part
+  revert w
+  unfold dataWords startWords
+  rv_each ⟨by region, by region, by region, by region, by region, by region, by region, by region,
+    by region, by region, by region, by region⟩
+
 /-- The function has a block for `count` objects at `D`. -/
 def DataBlock (p : Permissions) (H : Heap (Data p)) (D : Word) (count : Nat) (heap : Memory) :
     Prop :=

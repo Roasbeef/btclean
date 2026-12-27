@@ -143,6 +143,14 @@ theorem connectHeaders (site : ConnectSite B K r pow s b e rest n c t F m) (regs
   obtain ⟨flags, locks, on, params, zeros⟩ := words
   rv_each ⟨flags, locks, on, params, queue, zeros⟩
 
+/-- The number of the shared pointers in a vector. -/
+theorem pointers_count {count : Nat} (small : count < 2 ^ 32) :
+    (BitVec.ofNat 64 (16 * count)).sshiftRight 4 = BitVec.ofNat 64 count := by
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_sshiftRight, toInt_small (by omega), toInt_small (by omega),
+    Int.shiftRight_eq_div_pow]
+  omega
+
 set_option maxRecDepth 65536 in
 /-- The function requests the block for the script check data. -/
 theorem connectData (site : ConnectSite B K r pow s b e rest n c t F m)
@@ -165,12 +173,7 @@ theorem connectData (site : ConnectSite B K r pow s b e rest n c t F m)
   have code' := connectFrames_loaded (now.state.saved.code .connectBlock)
   rv_run code'
   unfold largeLimit at many
-  have count : (BitVec.ofNat 64 (16 * b.txs.val.length)).sshiftRight 4 =
-      BitVec.ofNat 64 b.txs.val.length := by
-    apply BitVec.eq_of_toInt_eq
-    rw [BitVec.toInt_sshiftRight, toInt_small (by omega), toInt_small (by omega),
-      Int.shiftRight_eq_div_pow]
-    omega
+  have count := pointers_count (count := b.txs.val.length) (by omega)
   have live : BitVec.ofNat 64 b.txs.val.length ≠ 0#64 := fun zero => by
     have := congrArg BitVec.toNat zero
     rw [toNat_small (by omega)] at this

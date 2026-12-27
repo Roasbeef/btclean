@@ -985,6 +985,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyBlocks
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyData
 import BtcLean.Impl.ISA.RV64.Chain.Connect.ClearObject
 import BtcLean.Impl.ISA.RV64.Chain.Connect.ClearData
+import BtcLean.Impl.ISA.RV64.Chain.Connect.UndoStart
+import BtcLean.Impl.ISA.RV64.Chain.Connect.UndoRoom
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant
