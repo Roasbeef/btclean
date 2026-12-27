@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.Symbolic.Number
   Checked claims:
   * `leads_uintCompare`: the function returns -1, 0 or 1 for a smaller, an
     equal or a larger first number.
+  * `order_more_iff`, `order_le_iff`: the signed tests of the callers.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -31,6 +32,21 @@ private theorem order_more {x y : Nat} (h : y < x) : order x y = 1#64 := by
 
 private theorem order_same {x y : Nat} (h : x = y) : order x y = 0#64 := by
   rw [order, ite_eq_right (by omega), ite_eq_left h]
+
+/-- The result is positive for a larger first number. -/
+theorem order_more_iff (x y : Nat) : 0 < (order x y).toInt ↔ y < x := by
+  rcases lt_trichotomy x y with h | h | h
+  · rw [order_less h, iff_false_right (by omega)]
+    decide
+  · rw [order_same h, iff_false_right (by omega)]
+    decide
+  · rw [order_more h, iff_true_right h]
+    decide
+
+/-- The result is not positive for a first number that is not larger. -/
+theorem order_le_iff (x y : Nat) : (order x y).toInt < 1 ↔ x ≤ y := by
+  rw [← not_lt (a := y), ← order_more_iff]
+  omega
 
 variable {p : Permissions} {lib : Library} {cell a b : Word} {m : Memory} {r : Nat → Word}
 
