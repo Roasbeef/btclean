@@ -25,7 +25,7 @@ variable {blank : Memory}
 
 /-- The allocator meets its contract. -/
 theorem core_allocator : Allocator rights (coreHeap blank) where
-  live _ ready := slotLibrary_replies (p := rights) (w := 46) (arena := arena) (blank := blank)
+  live _ ready := slotLibrary_replies (p := rights) (w := 2 ^ 46) (arena := arena) (blank := blank)
     (fun i lt => have own := arena_data i lt; ⟨own.1.1, own.1.2, own.2.2⟩) (by decide) (by decide)
     (by decide) ready
   blocks := arena_allocator.blocks
