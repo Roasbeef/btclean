@@ -318,6 +318,7 @@ with the decision in
 | `ChainstateManager::ActiveChainstate`, given the lock functions | Core x86-64 | [`leads_activeState`](../BtcLean/Impl/ISA/X86/Chain/Active/ActiveState.lean) |
 | `Chainstate::TryAddBlockIndexCandidate`, for the active chain state | Core x86-64 | [`leads_tryAddTip`](../BtcLean/Impl/ISA/X86/Chain/Active/TryAddTip.lean) |
 | `Chainstate::ActivateBestChainStep`, given the functions that it calls | Core x86-64 | [`leads_activateStep`](../BtcLean/Impl/ISA/X86/Chain/Step/ActivateStep.lean) |
+| `Chainstate::DisconnectTip`, given the functions that it calls | Core x86-64 | [`leads_disconnectTip`](../BtcLean/Impl/ISA/X86/Chain/Tip/Disconnect.lean) |
 | `ValidationState::Invalid` | Core x86-64 | [`leads_invalid`](../BtcLean/Impl/ISA/X86/Chain/StateInvalid.lean) |
 | `std::string(const char*)` | Core x86-64 | [`leads_stringOf`](../BtcLean/Impl/ISA/X86/Chain/StringOf.lean) |
 | `std::string::_M_assign` | Core x86-64 | [`leads_assign`](../BtcLean/Impl/ISA/X86/Chain/StringAssign.lean) |

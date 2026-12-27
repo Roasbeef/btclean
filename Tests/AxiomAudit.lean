@@ -20722,5 +20722,22 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.runs_firstSanity
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.passes_of_answers
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.answers_of_passes
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.TipState.changed
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.TipState.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_tipCall
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_tipBare
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_tipSettle
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.UndoState.counted
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_undoOpen
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_undoBlank
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_undoRead
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_undoCheck
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_undoFlush
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_undoPool
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_undoTip
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_undoTell
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_undoDone
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_disconnectTip
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.disconnect_removes
 
 end Tests.AxiomAudit
