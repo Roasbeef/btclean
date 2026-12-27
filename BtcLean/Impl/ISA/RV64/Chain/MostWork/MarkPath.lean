@@ -29,7 +29,7 @@ def Condemned (K : ChainPlace) (V V' : ChainView) (z e : Word) : Prop :=
 local notation "calm" => [2, 3, 4, 8, 9, 18, 19, 20, 26]
 
 /-- The entries below an entry do not have its flags. -/
-private theorem condemned_below (known : KnownBlocks K.tree K.known) (last : z ∈ K.known)
+theorem condemned_below (known : KnownBlocks K.tree K.known) (last : z ∈ K.known)
     (path : PathDown K.tree (Condemned K V V' z) z x) :
     x ∈ K.known ∧ PathDown K.tree
       (fun y => Condemned K V V' z y ∧ (K.tree.height y).toNat ≤ (K.tree.height x).toNat) z x := by
@@ -38,7 +38,7 @@ private theorem condemned_below (known : KnownBlocks K.tree K.known) (last : z �
       ⟨good, low.trans (known.lower e one.1 ih.1).le⟩)⟩
 
 /-- The rest of the path after a mark. -/
-private theorem condemned_rest {D T : Shape} {key : Word → Word}
+theorem condemned_rest {D T : Shape} {key : Word → Word}
     (known : KnownBlocks K.tree K.known) (last : z ∈ K.known) (one : x ∈ K.known)
     (path : PathDown K.tree (Condemned K V V' z) z (K.tree.prev x)) :
     PathDown K.tree (Condemned K V { V'.mark x D key with tips := T } z) z (K.tree.prev x) := by
