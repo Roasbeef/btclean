@@ -1058,6 +1058,7 @@ import BtcLean.Impl.ISA.X86.Chain.SanityRoom
 import BtcLean.Impl.ISA.X86.Chain.SanityState
 import BtcLean.Impl.ISA.X86.Chain.SigOpBytes
 import BtcLean.Impl.ISA.X86.Chain.Tip.BlankBlock
+import BtcLean.Impl.ISA.X86.Chain.Tip.Disconnect
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipCalls
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipEnd
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipHost

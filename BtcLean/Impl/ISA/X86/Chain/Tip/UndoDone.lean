@@ -55,7 +55,8 @@ theorem UndoState.counted {V' : ChainView} {f : TipPhase} {h : HeldBlock} {own :
     exact ⟨inside, holds step after⟩
   have used : Settled H own mid heap :=
     settled.mono fun q mem => List.mem_append_left _ mem
-  exact ⟨⟨next, state.2.settled (settled.mono fun q mem => List.mem_append_right _ mem)⟩, used, same⟩
+  exact ⟨⟨next, state.2.settled (settled.mono fun q mem => List.mem_append_right _ mem)⟩, used,
+    same⟩
 
 set_option maxRecDepth 65536 in
 /-- The program adds a reference to the block, calls `BlockDisconnected` with a pointer to it, and
@@ -111,7 +112,7 @@ theorem leads_undoTell (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
   have state' : readLE fin (r 4 - 720#64) 8 = K.state := by
     have := kept.state
     x_fact
-  have ⟨counter, count, _⟩ := state.counted entry rfl (show 1 < 2 ^ 30 by decide)
+  have ⟨counter, count, _⟩ := state.counted entry rfl (Nat.one_lt_two_pow (by decide))
   rw [ite_eq_right many]
   x_run code'
   obtain ⟨last, out⟩ : ∃ last, last = Btcd.RiscV.storeLE 4 fin (s + 8#64)
@@ -124,7 +125,7 @@ theorem leads_undoTell (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
     rw [out]
     x_fact
     rfl
-  have ⟨state, used, same⟩ := (state.counted entry rfl (show 1 < 2 ^ 30 by decide)).2.2 last
+  have ⟨state, used, same⟩ := (state.counted entry rfl (Nat.one_lt_two_pow (by decide))).2.2 last
     counting two
   have copy : Copy fin last (r 4 - 696#64) (r 4 - 696#64) 16 := used.copies (undoPair r) (by simp)
   have one : readLE last (r 4 - 696#64) 8 = s + 16#64 := by x_fact
@@ -134,7 +135,7 @@ theorem leads_undoTell (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
     (by
       have stores : Copy mid fin (undoLow r).1 (undoLow r).1 64 := changes_copy step (by
         simp only [List.forall_mem_singleton]
-        show Apart (r 4 - 696#64, 16) (r 4 - 760#64, 64)
+        change Apart (r 4 - 696#64, 16) (r 4 - 760#64, 64)
         region)
       exact fun j lt => (used.copies _ low j lt).trans (stores j lt))
   clear copy
@@ -168,7 +169,7 @@ theorem leads_undoTell (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
   refine leads_undoBare (s := s) (v := K.state) (w := w)
     (f' := ⟨xs ++ [d], none, undoHeld e s 1, []⟩) (good := fun _ => True) entry state kept
     (by simp) (by x_fact) back (by unfold Canonical; decide) (by omega) (fun _ _ _ ready =>
-      entry.calls.drops ready rfl (by show 0 < 2; decide) (by x_fact))
+      entry.calls.drops ready rfl Nat.two_pos (by x_fact))
     fun q g' heap q4 kept more' state _ _ => ?_
   exact next q _ _ q4 (more'.2.trans (by x_fact)) kept state
 
@@ -202,7 +203,7 @@ theorem leads_undoDone {g0 : Flags}
   refine leads_undoBare (s := s) (v := K.state) (w := w)
     (f' := ⟨xs ++ [d], none, none, []⟩) (good := fun _ => True) entry state kept
     (by simp [undoParts]) (by x_fact) back (by unfold Canonical; decide) enough (fun _ _ _ ready =>
-      entry.calls.drops ready rfl (by show 0 < 1; decide) (by x_fact))
+      entry.calls.drops ready rfl Nat.one_pos (by x_fact))
     fun q g' heap q4 kept more state _ _ => ?_
   have q14 : q 14 = u 14 := more.2.trans (by x_fact)
   have ⟨saved', later⟩ := state.base entry.ready.later

@@ -186,11 +186,8 @@ theorem leads_undoFlush (entry : UndoEntry p lib H C K T fs c most m0 r m i V R 
   have code' := (entry.act.frozen later) .disconnectTip
   x_run code'
   rw [ite_eq_right good]
-  have low : (BitVec.setWidth 64 (BitVec.setWidth 32 (q 0))).setWidth 8 = (q 0).setWidth 8 := by
-    bv_decide
   refine next _ _ heap'' us (by x_fact) (by x_fact) ?_ (kept.moved (by x_keeps)) state
   change (BitVec.setWidth 64 (BitVec.setWidth 32 (q 0))).setWidth 8 ≠ 0#8
-  rw [low]
-  exact good
+  simpa [BitVec.setWidth_setWidth_of_le] using good
 
 end BtcLean.Impl.ISA.X86.Chain
