@@ -49,6 +49,12 @@ theorem boxes_at (h : ∀ i, ∀ lt : i < cs.length,
     · rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 8 + 8 * i = 8 * (i + 1) by omega]
       exact h (i + 1) (Nat.succ_lt_succ lt)
 
+/-- The first pointers of the array. -/
+theorem BoxesAt.front {ds : List Chunk} (h : BoxesAt m p (cs ++ ds)) : BoxesAt m p cs := by
+  induction cs generalizing p with
+  | nil => trivial
+  | cons c cs ih => exact ⟨h.1, ih h.2⟩
+
 /-- Writes to other places keep the array. -/
 theorem BoxesAt.same (h : BoxesAt m p cs) (same : Same (p, 8 * cs.length) m heap) :
     BoxesAt heap p cs := by

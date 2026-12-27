@@ -42,4 +42,11 @@ theorem ChunkAt.same {G : Program} {m heap : Memory} {c : Chunk} {i : Nat} (h : 
     len := (same.read (by region)).trans h.len
     cap := (same.read (by region)).trans h.cap }
 
+/-- A chunk has at most 4 MiB. -/
+theorem ChunkAt.size_le {G : Program} {m : Memory} {c : Chunk} {i : Nat} (h : ChunkAt G m c i) :
+    c.size ≤ 4194304 := by
+  have few := h.few
+  rw [h.size]
+  interval_cases i <;> decide
+
 end BtcLean.Impl.ISA.RV64.Decode

@@ -75,7 +75,8 @@ theorem leads_alloc (rt : Runtime G) (msg : MessageLibrary G) (gl : ReadGlobals 
   go_run
   have left : 0#64 - (BitVec.ofNat 64 s.used + 18446744073705357312#64) =
       BitVec.ofNat 64 (4194304 - s.used) := by bv_omega
-  have rest : BitVec.ofNat 64 s.size - BitVec.ofNat 64 s.off = BitVec.ofNat 64 (s.size - s.off) := by
+  have rest : BitVec.ofNat 64 s.size - BitVec.ofNat 64 s.off =
+      BitVec.ofNat 64 (s.size - s.off) := by
     bv_omega
   rw [left]
   by_cases fits : s.used + n ≤ 4194304
