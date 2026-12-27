@@ -292,11 +292,13 @@ import BtcLean.Impl.ISA.RV64.Chain.EraseNodes
 import BtcLean.Impl.ISA.RV64.Chain.SetErase
 import BtcLean.Impl.ISA.RV64.Chain.InlineReason
 import BtcLean.Impl.ISA.RV64.Chain.TxFrame
+import BtcLean.Impl.ISA.RV64.Chain.TxNull
 import BtcLean.Impl.ISA.RV64.Chain.TxReject
 import BtcLean.Impl.ISA.RV64.Chain.TxRejectSize
 import BtcLean.Impl.ISA.RV64.Chain.TxRejectValue
 import BtcLean.Impl.ISA.RV64.Chain.TxRejectInput
 import BtcLean.Impl.ISA.RV64.Chain.TxRejected
+import BtcLean.Impl.ISA.RV64.Chain.TxScan
 import BtcLean.Impl.ISA.RV64.Chain.TxSet
 import BtcLean.Impl.ISA.RV64.Chain.TxSizes
 import BtcLean.Impl.ISA.RV64.Chain.TxStart

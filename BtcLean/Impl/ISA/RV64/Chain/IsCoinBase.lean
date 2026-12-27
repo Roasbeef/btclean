@@ -153,7 +153,7 @@ private theorem loop (link : (r 1).toNat % 2 = 0)
 termination_by k
 
 /-- The end is one record behind the start only if there is one record. -/
-private theorem one_row {n : Nat} (room : b.toNat + 104 * n < 2 ^ 63)
+theorem one_row {n : Nat} (room : b.toNat + 104 * n < 2 ^ 63)
     (eq : b + (BitVec.ofNat 64 (104 * n) + 18446744073709551512#64) = b) : n = 1 := by
   have eq : BitVec.ofNat 64 (104 * n) = 104#64 := by
     generalize BitVec.ofNat 64 (104 * n) = x at eq
@@ -161,6 +161,17 @@ private theorem one_row {n : Nat} (room : b.toNat + 104 * n < 2 ^ 63)
   have eq := congrArg BitVec.toNat eq
   rw [toNat_small (by omega), toNat_small (by decide)] at eq
   omega
+
+/-- A coinbase has one input. It spends the null outpoint. -/
+theorem coinbase_iff (tx : Tx) :
+    tx.Coinbase ↔ ∃ x, tx.body.inputs.val = [x] ∧ x.prevout = OutPoint.null := by
+  unfold Tx.Coinbase
+  split
+  · rename_i x eq
+    simp [eq]
+  · rename_i no
+    simp only [false_iff, not_exists, not_and]
+    exact fun x eq => absurd eq (no x)
 
 open Classical in
 set_option maxRecDepth 65536 in
@@ -176,14 +187,7 @@ theorem leads_isCoinBase {tx : Tx} (host : Host p lib cell m)
   have host' := host
   obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _⟩ := host'
   have code' := code .isCoinBase
-  have coinbase : tx.Coinbase ↔ ∃ x, tx.body.inputs.val = [x] ∧ x.prevout = OutPoint.null := by
-    unfold Tx.Coinbase
-    split
-    · rename_i x eq
-      simp [eq]
-    · rename_i no
-      simp only [false_iff, not_exists, not_and]
-      exact fun x eq => absurd eq (no x)
+  have coinbase := coinbase_iff tx
   have value : (if tx.Coinbase then 1#64 else 0#64) = if ∃ x, tx.body.inputs.val = [x] ∧
       x.prevout = OutPoint.null then 1#64 else 0#64 := ite_congr (propext coinbase) (fun _ => rfl)
         fun _ => rfl
