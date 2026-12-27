@@ -93,9 +93,9 @@ theorem add_new (now : Inside p lib H cell x R d [] r m heap)
     (more : I.nodes.length + 1 < 2 ^ 22) (new : ¬I.Has x.hash) (mem : y ∈ I.nodes)
     (previous : I.name y = x.prevBlockHash) (regs : Regs cell c r u) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 342#64, u, heap⟩
-      (Reached (coreRV64AcceptBlockHeaderBase + 152#64) fun v out => ∃ J z gone,
-        Added p lib H cell c I J x y z gone (R ++ calledParts I c r) (d + indexCost I + 24) r m v
-          out) := by
+      (Reached (coreRV64AcceptBlockHeaderBase + 152#64) fun v out =>
+        Leaving cell r v 1#64 ∧ Frame p lib cell r out ∧ ∃ J z gone,
+          Added p H c I J x y z gone (R ++ calledParts I c r) (d + indexCost I + 24) r m out) := by
   have stack := site.stack
   have short := site.index.low y mem
   refine from_there (index_call (rest := I.branch y) now site cover gap (by omega) more
@@ -193,7 +193,8 @@ theorem add_new (now : Inside p lib H cell x R d [] r m heap)
     by_cases none : I.best = 0#64
     · simp [nextBest, none]
     · rw [nextBest, nextBest, (fixed_copy now.same (index.bestWork none).fixed).number]
-  refine ⟨pc, I.grown z x (I.branch y) _ b n ks t key, z, gone, leaving, frame, now.same.trans (same.trans later),
+  refine ⟨pc, leaving, frame, I.grown z x (I.branch y) _ b n ks t key, z, gone,
+    now.same.trans (same.trans later),
     whole.after since fun q mem => .inl (parts q mem), given, ?_, entry.fresh.since first,
     entry.perm, rfl, rfl, ⟨rfl, rfl⟩, best, by rv_fact, ?_⟩
   · rwa [BitVec.add_assoc] at old

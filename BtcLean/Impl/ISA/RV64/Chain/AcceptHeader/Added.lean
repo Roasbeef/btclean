@@ -17,14 +17,10 @@ open Wide
 the node `y`. The index `J` has this entry and holds for a program that never writes it again.
 The new entry is the best one if it has more work than the best entry had. Since the memory `m`
 at the start only the ranges `R` and new blocks have changed, and the old array of the table may
-have been returned. The function is about to return true, and the caller has the entry. -/
-structure Added (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell c : Word)
-    (I J : HeaderIndex) (x : BlockHeader) (y z : Word) (gone R : List (Word × Nat)) (d : Nat)
-    (r : Nat → Word) (m : Memory) (v : Nat → Word) (out : Memory) : Prop where
-  /-- The registers in front of the epilogue. -/
-  leaving : Leaving cell r v 1#64
-  /-- The frame. -/
-  frame : Frame p lib cell r out
+have been returned. The caller has the entry. -/
+structure Added (p : Permissions) (H : Heap (Data p)) (c : Word) (I J : HeaderIndex)
+    (x : BlockHeader) (y z : Word) (gone R : List (Word × Nat)) (d : Nat) (r : Nat → Word)
+    (m out : Memory) : Prop where
   /-- Read-only bytes are the same. -/
   same : Frozen p m out
   /-- The changes. -/
