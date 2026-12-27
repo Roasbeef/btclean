@@ -19,7 +19,8 @@ import BtcLean.Impl.ISA.RV64.Chain.OrphansDone
   the orphans that wait for those. It keeps the hashes of the accepted blocks in an array.
 
   Checked claims:
-  * `OrphanLoop.done`: the function returns from a state of the loop.
+  * `orphanReturn_of`: the function returns.
+  * `OrphanLoop.done`: it returns from a state of the loop.
   * `leads_orphanLookup`: it takes a hash from the array and looks for blocks that wait for it.
     If there is none, then it goes on with the next hash.
 -/
@@ -44,6 +45,44 @@ def orphanReturn (G : Program) (V : IndexView) (C : CoinView) (O : OrphanView) (
     fun q heap => OrphansDone G V C O E.inputs E.site.entry.mem E.site.old E.site.b E.site.i
       E.site.v E.coins E.pool E.waiting E.hash q heap
 
+/-- The function returns. It owns the best chain and the pool. -/
+theorem orphanReturn_of (fixed : OrphanFixed G V C O E d g w Z times u)
+    {F : List (Word × Nat)} {l : List BlockHeader} {depth : Nat}
+    (site : H.b = E.site.b ∧ H.i = E.site.i ∧ H.v = E.site.v)
+    (next : HoldNext G E.site H.entry H.old)
+    (news : ∃ N, NewInputs G E.site.entry.mem E.inputs S N)
+    (run : HoldRun G V C S H F [] s t l W c depth e q o.mem)
+    (blocks : BlocksAt G V C S o.mem H.b H.i H.v s t c W f T ms k)
+    (pool : O.holds S o.mem E.site.b os P)
+    (lock : LockAt o.mem (E.site.b + 124#64) 1#64 0xc0000000#64 0#64)
+    (origin : ∀ r ∈ ms ++ os, Fresh G H.entry.mem o.mem H.old r)
+    (stored : ∀ K B, E.coins.stored K = some B → c.stored K = some B)
+    (only : ∀ K B, c.stored K = some B → E.coins.stored K = some B ∨
+      ∃ o ∈ E.waiting, o.block = B ∧ B.header.hash = K)
+    (less : ∀ K x, P K = some x → E.pool K = some x)
+    (at_ : o.pc = u 1) (top : o.regs 2 = u 2) (thread : o.regs 27 = u 27)
+    (result : o.regs 10 = 0#64 ∧ o.regs 11 = 0#64 ∧
+        (∀ K x B, E.pool K = some (x, B) → P K = none → c.stored K = some B) ∧
+        (∀ K x B, P K = some (x, B) → B.header.prevBlockHash ≠ E.hash ∧
+          ∀ a ∈ E.waiting, c.stored a.block.header.hash = some a.block →
+            B.header.prevBlockHash ≠ a.block.header.hash) ∨
+      o.regs 10 = ruleErrorTable) : orphanReturn G V C O E u o := by
+  obtain ⟨N, news⟩ := news
+  have last := news.last run.now.world.still
+  have coins : CoinLibrary G V C H.b := site.1.symm ▸ fixed.libs.coins
+  refine next.ends _ u _ o fixed.base.symm (HoldRun.returned run at_ top thread
+    (fixed.base.symm.trans next.base.symm) ⟨?_⟩)
+  have fresh : ∀ r ∈ ms ++ os ++ s.ranges, Fresh G E.site.entry.mem o.mem E.site.old r := by
+    intro r mem
+    refine next.fresh r _ ?_
+    rcases List.mem_append.mp mem with mem | mem
+    · exact origin r mem
+    · exact run.fresh r mem
+  refine ⟨N, s, t, c, W, f, T, ms, os, k, P, news.fresh run.now.world, fresh,
+    news.more.trans last, ?_, fixed.orphans.extend pool last, lock, stored, only, less, result⟩
+  have lifted := blocks.lift coins last
+  rwa [site.1, site.2.1, site.2.2] at lifted
+
 /-- The function returns from a state of the loop. -/
 theorem OrphanLoop.done (fixed : OrphanFixed G V C O E d g w Z times u)
     (h : OrphanLoop G V C O E S H A s t W c f T ms os k P es count nodes e p cap Ks pending q m)
@@ -54,29 +93,16 @@ theorem OrphanLoop.done (fixed : OrphanFixed G V C O E d g w Z times u)
             B.header.prevBlockHash ≠ a.block.header.hash) ∨
       o.regs 10 = ruleErrorTable) : orphanReturn G V C O E u o := by
   subst mem
-  obtain ⟨N, news⟩ := h.news
-  have run := h.state.run
-  have last := news.last run.now.world.still
-  have coins : CoinLibrary G V C H.b := h.site.1.symm ▸ fixed.libs.coins
-  refine h.next.ends _ u _ o fixed.base.symm (HoldRun.returned run at_ top thread
-    (fixed.base.symm.trans h.next.base.symm) ⟨?_⟩)
-  have stored : ∀ r ∈ ms ++ os ++ s.ranges, Fresh G E.site.entry.mem o.mem E.site.old r := by
-    intro r mem
-    refine h.next.fresh r _ ?_
-    simp only [List.mem_append] at mem
-    rcases mem with (mem | mem) | mem
-    · exact h.state.origin r (List.mem_append_left _ mem)
-    · exact h.state.origin r (List.mem_append_right _ (List.mem_append_right _ mem))
-    · exact run.fresh r mem
-  refine ⟨N, s, t, c, W, f, T, ms, os, k, P, news.fresh run.now.world, stored,
-    news.more.trans last, ?_, ?_, ?_, h.stored, h.only, h.pool, ?_⟩
-  · have blocks := h.state.blocks.lift coins last
-    rwa [h.site.1, h.site.2.1, h.site.2.2.1] at blocks
-  · have held := h.state.pool
-    rw [h.site.1] at held
-    exact fixed.orphans.extend held last
-  · have taken := h.state.taken
-    rwa [h.site.1] at taken
+  have pool := h.state.pool
+  rw [h.site.1] at pool
+  have lock := h.state.taken
+  rw [h.site.1] at lock
+  refine orphanReturn_of fixed ⟨h.site.1, h.site.2.1, h.site.2.2.1⟩ h.next h.news h.state.run
+    h.state.blocks pool lock (fun r mem => h.state.origin r ?_) h.stored h.only h.pool at_ top
+    thread ?_
+  · rcases List.mem_append.mp mem with mem | mem
+    · exact List.mem_append_left _ mem
+    · exact List.mem_append_right _ (List.mem_append_right _ mem)
   · rcases result with ⟨one, two, free⟩ | error
     · exact .inl ⟨one, two, h.gone, free⟩
     · exact .inr error
