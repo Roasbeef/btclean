@@ -241,6 +241,8 @@ import BtcLean.Impl.ISA.RV64.Chain.GetCompact.Frame
 import BtcLean.Impl.ISA.RV64.Chain.PowParamsAt
 import BtcLean.Impl.ISA.RV64.Chain.CalculateNextWork
 import BtcLean.Impl.ISA.RV64.Chain.GetNextWork
+import BtcLean.Impl.ISA.RV64.Chain.GetBlockProof
+import BtcLean.Impl.ISA.RV64.Chain.WorkCompare
 import BtcLean.Impl.ISA.RV64.Chain.Go.Activation
 import BtcLean.Impl.ISA.RV64.Chain.Go.Big
 import BtcLean.Impl.ISA.RV64.Chain.Go.BigLibrary
@@ -292,6 +294,7 @@ import BtcLean.Impl.ISA.Symbolic.Region
 import BtcLean.Impl.ISA.Symbolic.Facts
 import BtcLean.Impl.ISA.Symbolic.Solve
 import BtcLean.Impl.ISA.Symbolic.Words
+import BtcLean.Impl.ISA.Symbolic.Sum
 import BtcLean.Impl.ISA.Symbolic.CodeImage
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderRV64
