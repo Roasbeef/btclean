@@ -38,7 +38,7 @@ theorem outputTest (more : xs.length < goal) (small : 40 * goal < 2 ^ 63) (t : S
   dsimp only at s at_ regs u25 u27
   subst at_
   have env := s.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨u2, u8, u9, u18, u19, u21, u22, u26, kept⟩ := regs.held
   have code' := code .readOutputs
   rv_run code' 184
@@ -66,7 +66,7 @@ theorem outputReserve (site : ReaderSite p r a b h size 4592 24)
     Leads p lib ⟨coreRV64ReadOutputsBase + 140#64, u, heap⟩
       (OutputReady p lib H cell kind v r m a b h size n goal bs c xs k rest) := by
   have env := s.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u18, u19, u21, u22, u26, kept⟩ := regs.held

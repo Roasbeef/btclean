@@ -6,6 +6,7 @@ import BtcLean.Impl.ISA.RV64.Parse.ParseHost
 
   Checked claims:
   * `HashEnv.frozen`: the facts survive changes of writable bytes.
+  * `ParseHost.hashing`: the environment of the readers has these facts.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Parse
@@ -36,5 +37,10 @@ theorem HashEnv.frozen (h : HashEnv p lib cell m) (keep : Frozen p m heap) :
     HashEnv p lib cell heap :=
   ⟨h.host.frozen keep, h.cover, h.hasher.frozen keep, h.lengths.frozen keep, h.code.frozen keep,
     h.rows.frozen keep⟩
+
+/-- The environment of the readers has all of it. -/
+theorem ParseHost.hashing {H : Heap (CoreSpend.Data p)} {kind v : Word}
+    (h : ParseHost p lib H cell kind v m) : HashEnv p lib cell m :=
+  ⟨h.host, h.hash.cover, h.hash.hasher, h.hash.lengths, h.code, h.rows⟩
 
 end BtcLean.Impl.ISA.RV64.Parse

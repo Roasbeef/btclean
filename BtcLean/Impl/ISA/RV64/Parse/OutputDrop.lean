@@ -48,7 +48,7 @@ theorem outputHeader {m3 : Memory} {gone : List (Word × Nat)}
     (u25 : u 25 = BitVec.ofNat 64 (40 * xs.length)) :
     Leads p lib ⟨coreRV64ReadOutputsBase + 876#64, u, m3⟩
       (OutputGrown p lib H cell kind v r m a b h size n goal bs c xs k rest) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u18, u19, u21, u22, u26, kept⟩ := regs.held
@@ -81,7 +81,7 @@ theorem outputDrop (site : ReaderSite p r a b h size 4592 24)
     (u25 : u 25 = BitVec.ofNat 64 (40 * xs.length)) :
     Leads p lib ⟨coreRV64ReadOutputsBase + 856#64, u, m2⟩
       (OutputGrown p lib H cell kind v r m a b h size n goal bs c xs k rest) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u18, u19, u21, u22, u26, kept⟩ := regs.held

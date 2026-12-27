@@ -38,7 +38,7 @@ theorem outputTail (env : ParseHost p lib H cell kind v m)
     (u16 : u 16 = readLE m (a + 8#64) 8) :
     Leads p lib ⟨coreRV64ReadOutputsBase + 396#64, u, m⟩
       (OutputDone p lib H cell kind v r a b h e size n goal rest heap) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u18, u19, u20, u21, u22, u26, kept⟩ := regs

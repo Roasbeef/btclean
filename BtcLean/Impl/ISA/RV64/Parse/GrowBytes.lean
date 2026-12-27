@@ -80,7 +80,7 @@ private theorem growBytesEnd {d : Word} {heap : Memory} (env : ParseHost p lib H
     (u22 : u 22 = BitVec.ofNat 64 n) (u23 : u 23 = BitVec.ofNat 64 n)
     (kept : Keeps [3, 4, 24, 25, 26, 27] u r) :
     Leads p lib ⟨coreRV64GrowBytesBase + 124#64, u, heap⟩ (BytesGrown H r m o n) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨_, value⟩ := known
   have code' := code .growBytes
@@ -112,7 +112,7 @@ private theorem growBytesStart (env : ParseHost p lib H cell kind v m)
       ParseHost p lib H cell kind v t.mem ∧ t.regs 2 = r 2 - 96#64 ∧ t.regs 10 = o ∧
       t.regs 11 = BitVec.ofNat 64 n ∧ t.regs 19 = cell ∧
       Keeps [3, 4, 24, 25, 26, 27] t.regs r := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨_, value⟩ := known
   have bound : n ≤ 268435456 := small
@@ -157,7 +157,7 @@ private theorem growBytesZeros {m2 : Memory} {d : Word} (env : ParseHost p lib H
     (u21 : u 21 = 0#64) (u22 : u 22 = BitVec.ofNat 64 n) (u23 : u 23 = BitVec.ofNat 64 n)
     (kept : Keeps [3, 4, 24, 25, 26, 27] u r) :
     Leads p lib ⟨coreRV64GrowBytesBase + 112#64, u, m2⟩ (BytesGrown H r m o n) := by
-  have ⟨host, _, _, _, _, _, _, _⟩ := env
+  have ⟨host, _, _, _, _, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have bound : n ≤ 268435456 := small
   have owned := block.owned
@@ -195,7 +195,7 @@ private theorem growBytesFill {m2 : Memory} {q : Nat → Word}
     (u22 : q 22 = BitVec.ofNat 64 n) (u23 : q 23 = BitVec.ofNat 64 n)
     (kept : Keeps [3, 4, 24, 25, 26, 27] q r) :
     Leads p lib ⟨coreRV64GrowBytesBase + 98#64, q, m2⟩ (BytesGrown H r m o n) := by
-  have ⟨host, _, _, _, _, _, _, _⟩ := env
+  have ⟨host, _, _, _, _, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have bound : n ≤ 268435456 := small
   have num : (BitVec.ofNat 64 n).toNat = n := toNat_small (by omega)
@@ -234,7 +234,7 @@ private theorem growBytesBody {m1 : Memory} (env : ParseHost p lib H cell kind v
     (u2 : u 2 = r 2 - 96#64) (u10 : u 10 = o) (u11 : u 11 = BitVec.ofNat 64 n)
     (u19 : u 19 = cell) (kept : Keeps [3, 4, 24, 25, 26, 27] u r) (room : Room H m1 (units n)) :
     Leads p lib ⟨coreRV64GrowBytesBase + 38#64, u, m1⟩ (BytesGrown H r m o n) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨_, value⟩ := known
   have bound : n ≤ 268435456 := small

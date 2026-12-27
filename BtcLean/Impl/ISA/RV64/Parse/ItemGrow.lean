@@ -67,7 +67,7 @@ theorem itemBlock {k : Nat} (site : ReaderSite p r a b h size 4992 24)
     Leads p lib ⟨coreRV64ReadTxBase + 956#64, u, m⟩
       (ItemGrown p lib H cell kind v r a b h e size x rest tail heap) := by
   have ⟨env, regs, u19, feed, pair, step, last⟩ := s
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u22, u23, u24, u25, u26, kept⟩ := regs
@@ -110,7 +110,7 @@ theorem itemGrow (site : ReaderSite p r a b h size 4992 24)
     Leads p lib ⟨coreRV64ReadTxBase + 932#64, u, m⟩
       (ItemGrown p lib H cell kind v r a b h e size x rest tail heap) := by
   have ⟨env, regs, u19, feed, pair, step, last⟩ := s
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u22, u23, u24, u25, u26, kept⟩ := regs

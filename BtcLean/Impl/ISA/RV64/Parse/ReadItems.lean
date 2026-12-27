@@ -71,7 +71,7 @@ theorem itemsChoose (site : ReaderSite p r a b h size 4992 24)
     Leads p lib ⟨coreRV64ReadTxBase + 788#64, u, heap⟩
       (ItemsRead p lib H cell kind v r m a b h size n tail) := by
   have env := s.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have small : n ≤ 33554432 := limit
   have stack := site.stack
   have code' := code .readTx
@@ -127,7 +127,7 @@ theorem readItems (env : ParseHost p lib H cell kind v m)
     (u22 : u 22 = r 10) (u24 : u 24 = h - 80#64) (kept : Keeps [3, 4] u r) :
     Leads p lib ⟨coreRV64ReadTxBase + 780#64, u, m⟩
       (StackRead p lib H cell kind v r m a b h size bs) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨pairShown, pairTaken, target⟩ := pair

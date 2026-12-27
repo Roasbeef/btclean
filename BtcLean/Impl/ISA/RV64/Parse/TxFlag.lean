@@ -67,7 +67,7 @@ theorem txFlag (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) si
         TxFlagged p lib H cell kind v r m a b size o ver c f rest' t.regs t.mem := by
   have ⟨link, stack, _, one, two, three, four, _, _, _, eight⟩ := site
   have env := s.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨pairShown, pairTaken, target⟩ := s.pair
   have code' := code .readTx
   rv_run code'
@@ -85,7 +85,7 @@ theorem txFlag (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) si
   have low := s.since.owned owns.stack
   have feed := s.feed
   have left : Room H m1 (100 + scriptRoom) := whole.after s.since (by omega)
-  have ⟨host, _, _, _, _, _, _, _⟩ := env
+  have ⟨host, _, _, _, _, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   rv_read (leads_streamRead (n := 1) (d := r 2 - 281#64) (host := env.host) (fail := env.fail)
       (code := env.code) (feed := feed) (stackTaken := taken_part low (by rv_side))

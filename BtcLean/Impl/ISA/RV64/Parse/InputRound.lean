@@ -34,7 +34,7 @@ theorem inputEnd (site : ReaderSite p r a b h size 4624 24)
         t.regs 14 = (e + 104#64 - d).sshiftRight 3 * 5675921253449092805#64 ∧
         InputMid p lib H cell kind v r a b h e size n goal heap c rest t.regs t.mem := by
   have ⟨env, regs, u25, feed, pair, step, last, count⟩ := s
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u19, u20, u21, u23, kept⟩ := regs

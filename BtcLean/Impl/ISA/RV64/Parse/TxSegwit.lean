@@ -46,7 +46,7 @@ theorem txVectors (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11)
   have ⟨mid, flag, ⟨i1, i2, i3⟩, ⟨z1, z2, z3⟩, u2, u22, u8, kept⟩ := s
   have arg := mid.arg
   have env := mid.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have code' := code .readTx
   rv_run code'
   refine leads_held (known := fun w out => (w 1 = coreRV64ReadTxBase + 702#64 ∧
@@ -73,7 +73,7 @@ theorem txVectors (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11)
   have y3 : readLE m2 (r 2 - 136#64) 8 = 0#64 := by clear same; rv_fact
   have flag : readLE m2 (r 2 - 296#64) 8 = f.toBitVec.setWidth 64 := by clear header; rv_fact
   have env := mid.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have code' := code .readTx
   clear stores headers same header step
   rv_run code'

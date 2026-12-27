@@ -60,7 +60,7 @@ theorem witnessRound (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 
   have used : ReaderOwns H r a b (d + BitVec.ofNat 64 (104 * wits.length) + 80#64) size 4992 24
       heap := ⟨s.since.owned owns.stack, taken_part s.block.taken inside, s.since.owned owns.stream,
     s.since.owned owns.bytes, s.since.owned owns.pair⟩
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := s.env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := s.env
   have room : Room H heap (3 * rest.length + 100 + scriptRoom) := whole.after s.since (by omega)
   have finish (w : Nat → Word) (w2 : w 2 = r 2 - 368#64) (w22 : w 22 = r 10)
       (w24 : w 24 = d + BitVec.ofNat 64 (104 * wits.length))
@@ -147,7 +147,7 @@ theorem witnessTurn (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 1
       t.regs 2 = r 2 - 368#64 ∧ t.regs 22 = r 10 ∧ t.regs 14 = BitVec.ofNat 64 ins.length ∧
       t.regs 15 = d ∧ Keeps [3, 4] t.regs r := by
   have env := s.env
-  have ⟨host, fail, heaps, code, known, rows, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, rows, _, _, _⟩ := env
   have ⟨⟨shown, fixed, inverse⟩, _, _⟩ := rows.words
   have ⟨link, stack, result, one, two, three, four, five, six, seven, eight⟩ := site
   have offset := s.offset

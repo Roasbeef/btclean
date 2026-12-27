@@ -52,7 +52,7 @@ theorem inputHeader {m3 : Memory} {gone : List (Word × Nat)}
     (u26 : u 26 = e) :
     Leads p lib ⟨coreRV64ReadInputsBase + 1480#64, u, m3⟩
       (InputGrown p lib H cell kind v r m a b h size n goal bs c xs k rest) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u19, u21, u23, kept⟩ := regs.held
@@ -91,7 +91,7 @@ private theorem inputFree {m3 : Memory} (site : ReaderSite p r a b h size 4624 2
     (u10 : u 10 = d) (u11 : u 11 = BitVec.ofNat 64 (104 * cap)) :
     Leads p lib ⟨8745470#64, u, m3⟩
       (InputGrown p lib H cell kind v r m a b h size n goal bs c xs k rest) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u19, u21, u23, kept⟩ := regs.held
@@ -131,7 +131,7 @@ theorem inputDrop (site : ReaderSite p r a b h size 4624 24)
     (u26 : u 26 = e) :
     Leads p lib ⟨coreRV64ReadInputsBase + 1452#64, u, m2⟩
       (InputGrown p lib H cell kind v r m a b h size n goal bs c xs k rest) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u19, u21, u23, kept⟩ := regs.held

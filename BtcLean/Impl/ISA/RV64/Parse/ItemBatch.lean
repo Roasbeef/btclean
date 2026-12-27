@@ -95,7 +95,7 @@ theorem itemBatch (site : ReaderSite p r a b h size 4992 24)
   rw [← next] at last
   change readLE out (h + 8#64) 8 = d + BitVec.ofNat 64 (24 * g) at last
   have env := mid.env
-  have ⟨host, fail, heaps, code, known, rows, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, rows, _, _, _⟩ := env
   have ⟨_, _, shown, fixed, inverse⟩ := rows.words
   have ⟨u2, u22, u23, u24, u25, u26, kept⟩ := mid.regs
   have code' := code .readTx

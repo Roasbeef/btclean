@@ -69,7 +69,7 @@ theorem txInputs (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) 
     Leads p lib ⟨coreRV64ReadInputsBase, u, heap⟩
       (TxInputs p lib H cell kind v r m a b size o ver c rest heap (u 1)) := by
   have env := s.env
-  have ⟨host, _, _, _, _, _, _, _⟩ := env
+  have ⟨host, _, _, _, _, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have site' := site.vector (deep := 4624) u2 u10 link (.inl rfl) (.inl rfl)
   have low := s.since.owned owns.stack
@@ -122,7 +122,7 @@ theorem txOutputs (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11)
     Leads p lib ⟨coreRV64ReadOutputsBase, u, heap⟩
       (TxOutputs p lib H cell kind v r m a b size o ver c rest xs d heap (u 1)) := by
   have env := s.env
-  have ⟨host, _, _, _, _, _, _, _⟩ := env
+  have ⟨host, _, _, _, _, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have site' := site.vector (deep := 4592) u2 u10 link (.inr rfl) (.inr rfl)
   have low := s.since.owned owns.stack

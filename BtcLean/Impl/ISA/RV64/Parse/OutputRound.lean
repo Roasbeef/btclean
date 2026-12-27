@@ -32,7 +32,7 @@ theorem outputRound (env : ParseHost p lib H cell kind v heap)
     (left : Room H heap scriptRoom) (regs : OutputRegs r h n goal u) (u27 : u 27 = e) :
     Leads p lib ⟨coreRV64ReadOutputsBase + 184#64, u, heap⟩
       (OutputDone p lib H cell kind v r a b h e size n goal rest heap) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u18, u19, u20, u21, u22, u26, kept⟩ := regs
@@ -57,7 +57,7 @@ theorem outputRound (env : ParseHost p lib H cell kind v heap)
   have pair1 := pair.since step1 (by simpa using ⟨offPair, by region⟩)
   have left1 := left.still step1
   have stack1 := step1.owned stackTaken
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have code' := code .readOutputs
   rv_run code'

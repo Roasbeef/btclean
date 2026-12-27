@@ -65,7 +65,7 @@ theorem itemCheck (limit : n ≤ sizeLimit) (few : next ≤ n) (later : xs.lengt
     (regs : ItemRegs r h u) :
     Leads p lib ⟨coreRV64ReadTxBase + 1142#64, u, out⟩
       (ItemsTurned p lib H cell kind v r m a b h size n bs d c xs k rest heap) := by
-  have ⟨host, fail, heaps, code, known, _, most, _⟩ := s.rows.env
+  have ⟨host, fail, heaps, code, known, _, most, _, _⟩ := s.rows.env
   have ⟨_, _, ⟨shown, fixed, value⟩⟩ := most.words
   have ⟨g, _, _⟩ := s.locals
   have ⟨u2, u22, u23, u24, u25, u26, kept⟩ := regs
@@ -88,7 +88,7 @@ theorem itemTurn (site : ReaderSite p r a b h size 4992 24)
       (ItemsTurned p lib H cell kind v r m a b h size n bs d c xs k rest heap) := by
   have env := s.rows.env
   have stack := site.stack
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have less := s.rows.progress.less
   have ⟨g, number, same⟩ := s.locals
   have ⟨u2, u22, u23, u24, u25, u26, kept⟩ := regs

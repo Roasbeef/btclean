@@ -80,7 +80,7 @@ private theorem inputIndexStream {pos : Nat} {u0 : Nat → Word}
     (u16 : u 16 = b + BitVec.ofNat 64 (pos + rest.length)) :
     Leads p lib ⟨coreRV64ReadInputsBase + 550#64, u, heap'⟩ (InputWord p lib H cell kind v r a b h
       e size n goal heap c rest m (r 2 - 140#64) 556#64) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨u2, u8, u9, u19, u20, u21, u23, kept⟩ := regs
   have ⟨⟨streamOwned, data, off, limit⟩, objectTaken, dataTaken, pos', fit', sfirst, slast, next',
     spells'⟩ := feed
@@ -120,7 +120,7 @@ theorem inputIndex (site : ReaderSite p r a b h size 4624 24)
     Leads p lib ⟨coreRV64ReadInputsBase + 438#64, u, m⟩ (InputWord p lib H cell kind v r a b h e size
       n goal heap c rest m (r 2 - 140#64) 556#64) := by
   have ⟨env, regs, u25, feed, pair, step, last, count⟩ := s
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u19, u20, u21, u23, kept⟩ := regs
@@ -178,7 +178,7 @@ private theorem inputSequenceStream {pos : Nat} {u0 : Nat → Word}
     (u16 : u 16 = b + BitVec.ofNat 64 (pos + rest.length)) :
     Leads p lib ⟨coreRV64ReadInputsBase + 684#64, u, heap'⟩ (InputWord p lib H cell kind v r a b h
       e size n goal heap c rest m (r 2 - 144#64) 690#64) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨u2, u8, u9, u19, u20, u21, u23, kept⟩ := regs
   have ⟨⟨streamOwned, data, off, limit⟩, objectTaken, dataTaken, pos', fit', sfirst, slast, next',
     spells'⟩ := feed
@@ -218,7 +218,7 @@ theorem inputSequence (site : ReaderSite p r a b h size 4624 24)
     Leads p lib ⟨coreRV64ReadInputsBase + 572#64, u, m⟩ (InputWord p lib H cell kind v r a b h e size
       n goal heap c rest m (r 2 - 144#64) 690#64) := by
   have ⟨env, regs, u25, feed, pair, step, last, count⟩ := s
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u19, u20, u21, u23, kept⟩ := regs

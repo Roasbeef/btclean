@@ -43,7 +43,7 @@ theorem scriptLeave (env : ParseHost p lib H cell kind v heap) (site : ReaderSit
     (u2 : u 2 = r 2 - 160#64) (u23 : u 23 = cell) (kept : Keeps [3, 4] u r)
     (made : Made H scriptLayout (H.taken m) o xs heap) :
     Leads p lib ⟨coreRV64ReadScriptBase + 248#64, u, heap⟩ (ScriptRead H r m a b o size bs) := by
-  have ⟨host, _, _, code, known, _, _, _⟩ := env
+  have ⟨host, _, _, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg⟩ := frame
@@ -72,7 +72,7 @@ theorem scriptData (env : ParseHost p lib H cell kind v heap) (site : ReaderSite
     (u19 : u 19 = BitVec.ofNat 64 k) (u21 : u 21 = r 10) (u23 : u 23 = cell)
     (u26 : u 26 = x.toBitVec) (kept : Keeps [3, 4] u r) :
     Leads p lib ⟨coreRV64ReadScriptBase + 194#64, u, heap⟩ (ScriptRead H r m a b o size bs) := by
-  have ⟨host, fail, _, code, known, _, _, _⟩ := env
+  have ⟨host, fail, _, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one', two', three', four', five', six', seven', eight'⟩ := site
   have ⟨⟨_, data, off, limit⟩, objectTaken, dataTaken, pos, fit, first, last, next,

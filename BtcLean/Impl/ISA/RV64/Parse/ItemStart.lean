@@ -49,7 +49,7 @@ theorem itemStart (env : ParseHost p lib H cell kind v heap)
     (left : Room H heap scriptRoom) (regs : ItemRegs r h u) (u21 : u 21 = e) :
     Leads p lib ⟨coreRV64ReadTxBase + 896#64, u, heap⟩
       (ItemSized p lib H cell kind v r a b h e size rest heap) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u22, u23, u24, u25, u26, kept⟩ := regs

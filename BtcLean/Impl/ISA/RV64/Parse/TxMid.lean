@@ -29,8 +29,6 @@ structure TxMid (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell kind
   pair : PairAt p H (r 10) a heap
   /-- What has changed. -/
   since : Since H [] [(a, 32), (r 2 - 4992#64, 4992)] c m heap
-  /-- The block of the object. -/
-  object : RowBlock H m o 184 heap
   /-- The address of the vector of inputs. -/
   arg : readLE heap (r 2 - 336#64) 8 = r 2 - 176#64
   /-- The address of the object. -/
@@ -44,6 +42,11 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind v a b 
   {size c n : Nat} {ver : UInt32} {bs rest rest' : List UInt8} {m heap out : Memory}
   {r u : Nat → Word} {S : List (Word × Nat)}
 
+/-- The state counts from now on. -/
+theorem TxMid.rebase (s : TxMid p lib H cell kind v r m a b size o ver c rest heap) :
+    TxMid p lib H cell kind v r heap a b size o ver 0 rest heap :=
+  { s with since := .refl }
+
 /-- One more step. It leaves the locals that matter alone. -/
 theorem TxMid.next (s : TxMid p lib H cell kind v r m a b size o ver c rest heap)
     (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) size 4992 16 m)
@@ -52,7 +55,7 @@ theorem TxMid.next (s : TxMid p lib H cell kind v r m a b size o ver c rest heap
     (inside : Covered S [(a, 32), (r 2 - 4992#64, 4992)])
     (one : ∀ q ∈ S, Apart q (r 2 - 128#64, 128)) (two : ∀ q ∈ S, Apart q (r 2 - 336#64, 24)) :
     TxMid p lib H cell kind v r m a b size o ver (c + n) rest' out := by
-  have ⟨_, frame, _, pair, since, object, arg, here, there, version⟩ := s
+  have ⟨_, frame, _, pair, since, arg, here, there, version⟩ := s
   have ⟨link, stack, result, sone, stwo, three, four, five, six, seven, eight⟩ := site
   have low := since.owned owns.stack
   have high := step.copy (taken_part low (b := r 2 - 128#64) (k := 128) (by region)) one
@@ -61,7 +64,7 @@ theorem TxMid.next (s : TxMid p lib H cell kind v r m a b size o ver c rest heap
     have := copy_slice (o := 8) (k := 120) high (by decide)
     rwa [show r 2 - 128#64 + BitVec.ofNat 64 8 = r 2 - 120#64 by bv_omega] at this
   refine ⟨env, frame.copied saved, feed, pair.since step ?_, since.after step inside,
-    object.since step, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_⟩
   · intro q mem x hit
     obtain ⟨t, own, part⟩ := inside q mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at own

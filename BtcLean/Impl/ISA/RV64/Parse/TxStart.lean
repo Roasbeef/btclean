@@ -31,6 +31,8 @@ structure TxOpen (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell kin
     (rest : List UInt8) (u : Nat → Word) (heap : Memory) : Prop where
   /-- The state between two calls. -/
   mid : TxMid p lib H cell kind v r m a b size o ver c rest heap
+  /-- The block of the object. -/
+  object : RowBlock H m o 184 heap
   /-- The stack pointer. -/
   u2 : u 2 = r 2 - 368#64
   /-- The argument. -/
@@ -61,7 +63,7 @@ theorem txStart (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) s
         t.pc = coreRV64ReadTxBase + 298#64 ∧ t.regs 10 = r 10 ∧ t.regs 11 = r 2 - 176#64 ∧
         TxOpen p lib H cell kind v r m a b size o ver 1 rest t.regs t.mem) ∨
       (Codec.decode (α := UInt32) bs = none ∧ Thrown t) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, result, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨pairShown, pairTaken, target⟩ := pair
@@ -77,7 +79,7 @@ theorem txStart (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) s
     fun m1 ⟨frame, changes, there, yes, env⟩ => ?_
   have now := Since.changes (H := H) changes
     (by simpa using taken_part owns.stack (b := r 2 - 368#64) (k := 368) (by region))
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have code' := code .readTx
   have low := now.owned owns.stack
   have left : Room H m1 (units 184 + (3 * bs.length + 98 + scriptRoom)) :=
@@ -177,7 +179,7 @@ theorem txStart (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) s
     (step3.copy (top _ low3) (by simpa using ⟨by region, by region, by region⟩))).copied
     (step4.copy (top _ low4) (by simpa using ⟨by region, by region⟩))
   refine .done (.inl ⟨o, ver, _, decoded, by simp; omega, rfl, u10, u11,
-    ⟨env, frame5, feed5, pair5, all, block, arg, by rv_fact, by rv_fact, version⟩, u2, u22, u8, kept,
+    ⟨env, frame5, feed5, pair5, all, arg, by rv_fact, by rv_fact, version⟩, block, u2, u22, u8, kept,
     ⟨by rv_fact, by rv_fact, by rv_fact⟩, by rv_fact, by rv_fact, by rv_fact⟩)
 
 end BtcLean.Impl.ISA.RV64.Parse

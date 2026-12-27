@@ -28,7 +28,7 @@ theorem txShort (env : ParseHost p lib H cell kind v m)
     (stackTaken : H.Owned m (r 2 - 4992#64) 4992) (room : Room H m (failRoom + 1))
     (u2 : u 2 = r 2 - 368#64) :
     Leads p lib ⟨coreRV64ReadTxBase + 1818#64, u, m⟩ Thrown := by
-  have ⟨host, fail, _, code, _, _, _, _⟩ := env
+  have ⟨host, fail, _, code, _, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   rv_fail .readTx using code fail from stackTaken, room
   exact thrown
@@ -40,7 +40,7 @@ theorem txUnknown (env : ParseHost p lib H cell kind v m)
     (stackTaken : H.Owned m (r 2 - 4992#64) 4992) (room : Room H m (failRoom + 1))
     (u2 : u 2 = r 2 - 368#64) :
     Leads p lib ⟨coreRV64ReadTxBase + 1616#64, u, m⟩ Thrown := by
-  have ⟨host, fail, _, code, _, _, _, _⟩ := env
+  have ⟨host, fail, _, code, _, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   rv_fail .readTx using code fail from stackTaken, room
   exact thrown
@@ -52,7 +52,7 @@ theorem txEmpty (env : ParseHost p lib H cell kind v m)
     (stackTaken : H.Owned m (r 2 - 4992#64) 4992) (room : Room H m (failRoom + 1))
     (u2 : u 2 = r 2 - 368#64) :
     Leads p lib ⟨coreRV64ReadTxBase + 1696#64, u, m⟩ Thrown := by
-  have ⟨host, fail, _, code, _, _, _, _⟩ := env
+  have ⟨host, fail, _, code, _, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   rv_fail .readTx using code fail from stackTaken, room
   exact thrown
@@ -64,7 +64,7 @@ theorem txNoTime (env : ParseHost p lib H cell kind v m)
     (stackTaken : H.Owned m (r 2 - 4992#64) 4992) (room : Room H m (failRoom + 1))
     (u2 : u 2 = r 2 - 368#64) :
     Leads p lib ⟨coreRV64ReadTxBase + 1894#64, u, m⟩ Thrown := by
-  have ⟨host, fail, _, code, _, _, _, _⟩ := env
+  have ⟨host, fail, _, code, _, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   rv_fail .readTx using code fail from stackTaken, room
   exact thrown

@@ -51,7 +51,7 @@ theorem outputsLeave (site : ReaderSite p r a b h size 4592 24) (found : readSiz
   have took := s.progress.less
   have count := s.progress.count
   have env := s.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg⟩ := s.frame
@@ -74,7 +74,7 @@ theorem outputsBody (site : ReaderSite p r a b h size 4592 24)
     Leads p lib ⟨coreRV64ReadOutputsBase + 104#64, u, heap⟩
       (OutputsRead p lib H cell kind v r m a b h size n tail) := by
   have env := s.env
-  have ⟨host, fail, heaps, code, known, rows, most, _⟩ := env
+  have ⟨host, fail, heaps, code, known, rows, most, _, _⟩ := env
   have ⟨_, ⟨shown', fixed', inverse⟩, _⟩ := rows.words
   have ⟨_, ⟨shown, fixed, value⟩, _⟩ := most.words
   have small : n ≤ 33554432 := limit
@@ -108,7 +108,7 @@ theorem leads_readOutputs (env : ParseHost p lib H cell kind v m)
     (room : Room H m (2 * bs.length + 100 + scriptRoom)) :
     Leads p lib ⟨coreRV64ReadOutputsBase, r, m⟩ (OutputsParsed H r m a b h size bs) := by
   subst r11
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨_, value⟩ := known

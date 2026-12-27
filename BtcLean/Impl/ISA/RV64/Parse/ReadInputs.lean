@@ -51,7 +51,7 @@ theorem inputsLeave (site : ReaderSite p r a b h size 4624 24) (found : readSize
   have took := s.1.progress.less
   have count := s.1.progress.count
   have env := s.1.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg⟩ := s.1.frame
@@ -74,7 +74,7 @@ theorem inputsChoose (site : ReaderSite p r a b h size 4624 24)
     Leads p lib ⟨coreRV64ReadInputsBase + 156#64, u, heap⟩
       (InputsRead p lib H cell kind v r m a b h size n tail) := by
   have env := s.1.env
-  have ⟨host, fail, heaps, code, known, rows, most, _⟩ := env
+  have ⟨host, fail, heaps, code, known, rows, most, _, _⟩ := env
   have ⟨⟨shown', fixed', inverse⟩, _, _⟩ := rows.words
   have ⟨⟨shown, fixed, value⟩, _, _⟩ := most.words
   have small : n ≤ 33554432 := limit
@@ -112,7 +112,7 @@ theorem inputsBody (site : ReaderSite p r a b h size 4624 24)
     Leads p lib ⟨coreRV64ReadInputsBase + 154#64, u, heap⟩
       (InputsRead p lib H cell kind v r m a b h size n tail) := by
   have env := s.env
-  have ⟨host, fail, heaps, code, known, rows, most, _⟩ := env
+  have ⟨host, fail, heaps, code, known, rows, most, _, _⟩ := env
   have ⟨⟨shown', fixed', inverse⟩, _, _⟩ := rows.words
   have ⟨⟨shown, fixed, value⟩, _, _⟩ := most.words
   have small : n ≤ 33554432 := limit
@@ -139,7 +139,7 @@ theorem leads_readInputs (env : ParseHost p lib H cell kind v m)
     (room : Room H m (2 * bs.length + 100 + scriptRoom)) :
     Leads p lib ⟨coreRV64ReadInputsBase, r, m⟩ (InputsParsed H r m a b h size bs) := by
   subst r11
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨_, value⟩ := known

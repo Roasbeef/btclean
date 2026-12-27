@@ -74,7 +74,7 @@ theorem outputBatch (site : ReaderSite p r a b h size 4592 24)
   rw [← next] at last'
   change readLE out (h + 8#64) 8 = d + BitVec.ofNat 64 (40 * g) at last'
   clear last
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one', two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u18, u19, u20, u21, u22, u26, kept⟩ := regs

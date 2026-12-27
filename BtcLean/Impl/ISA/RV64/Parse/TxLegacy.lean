@@ -75,7 +75,7 @@ theorem txLegacy (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) 
       (TxDrafted p lib H cell kind v r m a b size o ver most tail) := by
   have ⟨link, stack, _, one, two, three, four, _, _, _, eight⟩ := site
   have env := s.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ends := opened.full full
   have first := opened.first
   have last : readLE heap (r 2 - 168#64) 8 = d + BitVec.ofNat 64 (104 * ins.val.length) := by

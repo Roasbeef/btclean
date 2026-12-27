@@ -39,7 +39,7 @@ theorem inputTest (more : xs.length < goal) (small : 104 * goal < 2 ^ 63) (t : S
   dsimp only at s at_ regs u16 u27
   subst at_
   have env := s.1.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨u2, u8, u9, u19, u21, u23, kept⟩ := regs.held
   have code' := code .readInputs
   rv_run code' 226
@@ -68,7 +68,7 @@ theorem inputMove (site : ReaderSite p r a b h size 4624 24)
     (u18 : u 18 = BitVec.ofNat 64 (104 * goal)) :
     Leads p lib ⟨coreRV64ReadInputsBase + 1270#64, u, m1⟩
       (InputGrown p lib H cell kind v r m a b h size n goal bs c xs k rest) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u19, u21, u23, kept⟩ := regs.held
@@ -127,7 +127,7 @@ theorem inputReserve (site : ReaderSite p r a b h size 4624 24)
       (InputReady p lib H cell kind v r m a b h size n goal bs c xs k rest) := by
   obtain ⟨s, count⟩ := s
   have env := s.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u19, u21, u23, kept⟩ := regs.held

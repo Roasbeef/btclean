@@ -43,7 +43,7 @@ theorem inputHash (site : ReaderSite p r a b h size 4624 24)
         InputMid p lib H cell kind v r a b h e size n goal heap c (rest.drop 32) t.regs t.mem) ∨
       (rest.length < 32 ∧ Thrown t) := by
   have ⟨env, regs, u25, feed, pair, step, last, count⟩ := s
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u19, u20, u21, u23, kept⟩ := regs

@@ -73,7 +73,7 @@ theorem WitnessAt.draft (s : WitnessAt p lib H cell kind v r m start a b d size 
       (fun time => .segwit ver (zipInputs ins wits) outs time full) u heap := by
   have ⟨env, frame, feed, pair, since, later, block, done, _, progress, begin', last, _, _, low,
     high⟩ := s
-  have ⟨_, _, _, _, _, object, arg, here, there, version⟩ := mid
+  have ⟨_, _, _, _, _, arg, here, there, version⟩ := mid
   have count : (List.zipWith SegwitInput.mk ins.val wits).length = ins.val.length := by
     have := progress.count
     rw [List.length_zipWith]
@@ -81,7 +81,7 @@ theorem WitnessAt.draft (s : WitnessAt p lib H cell kind v r m start a b d size 
   have took := progress.less
   have ends : readLE heap (r 2 - 176#64 + 8#64) 8 = d + BitVec.ofNat 64 (104 * ins.val.length) := by
     rwa [show r 2 - 176#64 + 8#64 = r 2 - 168#64 by bv_omega]
-  refine ⟨⟨env, frame, feed, pair, since, object.since later, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_,
+  refine ⟨⟨env, frame, feed, pair, since, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_,
     fun time => fits_segwit full, paid, ?_, u2, u22, kept⟩
   · clear high
     rv_fact
@@ -121,7 +121,7 @@ theorem txWitness (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11)
   dsimp only at at_ u2 u22 kept mid opened made flag
   subst at_
   have env := mid.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have stack := site.stack
   have low := mid.since.owned owns.stack
   have left : Room H heap (failRoom + 1) := whole.after mid.since (by unfold scriptRoom at enough; omega)
@@ -196,7 +196,7 @@ theorem txWitness (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11)
     have high := s'.high
     rv_fact
   have env := s'.env
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have code' := code .readTx
   rv_run code'
   refine leads_branch (fun is => ?_) fun no => ?_

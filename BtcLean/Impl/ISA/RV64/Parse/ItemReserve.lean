@@ -42,7 +42,7 @@ theorem itemTest (site : ReaderSite p r a b h size 4992 24)
   subst at_
   have env := s.env
   have stack := site.stack
-  have ⟨host, fail, heaps, code, known, rows, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, rows, _, _, _⟩ := env
   have ⟨_, _, shown, fixed, inverse⟩ := rows.words
   have ⟨u2, u22, u23, u24, u25, kept⟩ := regs.held
   have ⟨limit, count, same⟩ := locals
@@ -80,7 +80,7 @@ theorem itemMove (site : ReaderSite p r a b h size 4992 24)
     (u9 : u 9 = BitVec.ofNat 64 (24 * goal)) (u18 : u 18 = BitVec.ofNat 64 (24 * xs.length)) :
     Leads p lib ⟨coreRV64ReadTxBase + 1462#64, u, m1⟩
       (ItemsReady p lib H cell kind v r m a b h size n goal bs c xs k rest) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u22, u23, u24, u25, kept⟩ := regs.held
@@ -143,7 +143,7 @@ theorem itemReserve (site : ReaderSite p r a b h size 4992 24)
     Leads p lib ⟨coreRV64ReadTxBase + 822#64, u, heap⟩
       (ItemsReady p lib H cell kind v r m a b h size n goal bs c xs k rest) := by
   have env := s.rows.env
-  have ⟨host, fail, heaps, code, known, rows, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, rows, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨_, _, shown, fixed, inverse⟩ := rows.words

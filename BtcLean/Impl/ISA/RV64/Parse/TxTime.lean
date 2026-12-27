@@ -82,7 +82,7 @@ theorem txTimeStream {pos : Nat} (site : TxSite p r a b size)
     (u11 : u 11 = BitVec.ofNat 64 (pos + rest.length)) :
     Leads p lib ⟨coreRV64ReadTxBase + 384#64, u, out⟩
       (TxTimed p lib H cell kind v r m a b size o ver c rest heap) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨⟨streamOwned, data, off, limit⟩, objectTaken, dataTaken, pos', fit, sfirst, slast, next',
     spells⟩ := feed
   unfold streamLimit at limit
@@ -121,7 +121,7 @@ theorem txTime (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) si
       (TxTimed p lib H cell kind v r m a b size o ver c rest heap) := by
   have env := s.env
   have feed := s.feed
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨link, stack, _, one, two, three, four, _, _, _, eight⟩ := site
   have ⟨pairShown, pairTaken, target⟩ := s.pair
   have ⟨⟨streamOwned, data, off, limit⟩, objectTaken, dataTaken, pos, fit, sfirst, slast, next,

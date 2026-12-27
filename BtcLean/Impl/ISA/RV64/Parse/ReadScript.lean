@@ -44,7 +44,7 @@ private theorem scriptPart {k : Nat} (env : ParseHost p lib H cell kind v heap)
     (u21 : u 21 = r 10) (u23 : u 23 = cell) (u24 : u 24 = o) (u25 : u 25 = 28#64)
     (u26 : u 26 = x.toBitVec) (kept : Keeps [3, 4] u r) :
     Leads p lib ⟨coreRV64ReadScriptBase + 120#64, u, heap⟩ (ScriptRead H r m a b o size bs) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have code' := code .readScript
@@ -147,7 +147,7 @@ private theorem scriptBody (env : ParseHost p lib H cell kind v heap)
     (empty : readLE heap (o + 28#64) 4 = 0#64) (u2 : u 2 = r 2 - 160#64) (u10 : u 10 = BitVec.ofNat 64 x.toNat)
     (u21 : u 21 = r 10) (u23 : u 23 = cell) (u24 : u 24 = o) (kept : Keeps [3, 4] u r) :
     Leads p lib ⟨coreRV64ReadScriptBase + 84#64, u, heap⟩ (ScriptRead H r m a b o size bs) := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   unfold sizeLimit at limit
@@ -184,7 +184,7 @@ theorem leads_readScript (env : ParseHost p lib H cell kind v m) (site : ReaderS
     (empty : readLE m (o + 28#64) 4 = 0#64) (room : Room H m scriptRoom) :
     Leads p lib ⟨coreRV64ReadScriptBase, r, m⟩ (ScriptRead H r m a b o size bs) := by
   subst r11
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨_, value⟩ := known

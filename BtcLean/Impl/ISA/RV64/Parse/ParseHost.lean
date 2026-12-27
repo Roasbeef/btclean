@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Parse.HashHost
 import BtcLean.Impl.ISA.BlockImages.CoreParseRV64
 import BtcLean.Impl.ISA.RV64.Parse.Mosts
 import BtcLean.Impl.ISA.RV64.Parse.Parsed
@@ -38,12 +39,15 @@ structure ParseHost (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell 
   /-- A user process writes to the lower half of the addresses, but not to its
   last byte. -/
   low : ∀ x, p.writable x → x.toNat + 1 < 2 ^ 63
+  /-- The hasher. -/
+  hash : HashHost p lib m
 
 /-- The facts survive changes of writable bytes. -/
 theorem ParseHost.frozen {p : Permissions} {lib : Library} {H : Heap (Data p)}
     {cell kind v : Word} {m heap : Memory} (h : ParseHost p lib H cell kind v m)
     (keep : Frozen p m heap) : ParseHost p lib H cell kind v heap :=
   ⟨h.host.frozen keep, h.fail.frozen keep, h.heaps, h.code.frozen keep, h.known.frozen keep,
-    h.rows.frozen keep, h.most.frozen keep, h.low⟩
+    h.rows.frozen keep, h.most.frozen keep, h.low,
+    h.hash.frozen keep⟩
 
 end BtcLean.Impl.ISA.RV64.Parse

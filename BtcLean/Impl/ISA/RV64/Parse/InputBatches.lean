@@ -63,7 +63,7 @@ theorem inputBatches (site : ReaderSite p r a b h size 4624 24)
   dsimp only at s2 at_ regs2
   subst at_ count
   have env := s2.1.env
-  have ⟨host, fail, heaps, code, known, _, most, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, most, _, _⟩ := env
   have ⟨⟨shown, fixed, value⟩, _, _⟩ := most.words
   have less2 := s2.1.progress.less
   have total := s2.1.progress.count

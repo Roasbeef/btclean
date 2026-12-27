@@ -43,7 +43,7 @@ theorem inputStart (env : ParseHost p lib H cell kind v heap)
     Leads p lib ⟨coreRV64ReadInputsBase + 226#64, u, heap⟩ fun t =>
       t.pc = coreRV64ReadInputsBase + 294#64 ∧ InputBlank e t.mem ∧
         InputMid p lib H cell kind v r a b h e size n goal heap 0 rest t.regs t.mem := by
-  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨u2, u8, u9, u19, u20, u21, u23, kept⟩ := regs
