@@ -42,8 +42,8 @@ theorem leads_pushFront (rt : Runtime G)
         (∀ s ∈ X, Same s m t.mem) ∧ Same (D, 48) m t.mem := by
   obtain ⟨⟨now, top, thread, -, slots⟩, pool, list, far, owned, fresh⟩ := id walk
   obtain ⟨back, detach, attach, forks, chain, node, free, free'⟩ := id slots
-  obtain ⟨link, thread', -, frame, spill, detach', attach', away, away₁, away₂, away₃, away₄,
-    some₁, some₂⟩ := fr
+  obtain ⟨link, thread', -, frame, spill, detach', attach', away, away₁, away₂, away₅, away₃,
+    away₄, some₁, some₂⟩ := fr
   have still := now.world.still
   delta reorgHolds reorgWrites at now pool
   have first := list.first
@@ -140,9 +140,9 @@ theorem leads_attachStep (rt : Runtime G)
             ReorgWalk G S A u i v D L f new (e + G.fee) X L xs vs t.regs t.mem) := by
   obtain ⟨⟨now, top, thread, -, slots⟩, pool, list, far, owned, fresh⟩ := id walk
   obtain ⟨back, detach, attach, forks, chain, node, free, free'⟩ := id slots
-  obtain ⟨link, thread', site, frame, spill, detach', attach', away, away₁, away₂, away₃, away₄,
-    some₁, some₂⟩ := id fr
-  obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object', -, -⟩ := site
+  obtain ⟨link, thread', site, frame, spill, detach', attach', away, away₁, away₂, away₅, away₃,
+    away₄, some₁, some₂⟩ := id fr
+  obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object'⟩ := site
   have readers : readLE m (i + 40#64) 4 = 0#64 := by
     simpa only [BitVec.add_assoc, addLiterals] using free.2.1
   have still := now.world.still
@@ -175,8 +175,8 @@ theorem leads_attachStep (rt : Runtime G)
     refine leads_branch (fun clean => ?_) (fun bad => ?_)
     · refine leads_then (out := fun q final => ∃ x,
         ReorgWalk G S A u i v D L f new e X L (x :: xs) (a :: vs) q final ∧ q 5 = a ∧
-          (∀ s ∈ X, Same s heap final) ∧ Same (D, 48) heap final) (leads_pushFront rt elem code jumps
-        fr
+          (∀ s ∈ X, Same s heap final) ∧ Same (D, 48) heap final) (leads_pushFront rt elem code
+        jumps fr
         ⟨{ walk.state with top := ?_, thread := ?_ }, walk.pool, walk.list, walk.far, walk.owned,
           walk.fresh⟩ now_) fun q heap ⟨x, walk, at_, old', empty'⟩ frozen => ?_
       · simp only [↓readPut]

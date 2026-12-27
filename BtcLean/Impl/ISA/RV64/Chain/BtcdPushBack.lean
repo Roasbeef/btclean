@@ -37,8 +37,8 @@ theorem leads_pushBack (rt : Runtime G)
         (∀ s ∈ X, Same s m t.mem) ∧ Same (L, 48) m t.mem := by
   obtain ⟨⟨now, top, thread, set, slots⟩, pool, list, far, owned, fresh⟩ := id walk
   obtain ⟨back, detach, attach, forks, chain, node, free, free'⟩ := id slots
-  obtain ⟨link, thread', -, frame, spill, detach', attach', away, away₁, away₂, away₃, away₄,
-    some₁, some₂⟩ := fr
+  obtain ⟨link, thread', -, frame, spill, detach', attach', away, away₁, away₂, away₅, away₃,
+    away₄, some₁, some₂⟩ := fr
   have still := now.world.still
   delta reorgHolds reorgWrites at now pool
   have first := list.first

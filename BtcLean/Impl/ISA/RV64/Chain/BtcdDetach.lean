@@ -34,8 +34,8 @@ theorem leads_detachStep (rt : Runtime G)
         ∃ x, ReorgWalk G S A u i v D L f new e X D (xs ++ [x]) (vs ++ [a]) t.regs t.mem := by
   obtain ⟨⟨now, top, thread, set, slots⟩, pool, list, far, owned, fresh⟩ := id walk
   obtain ⟨back, detach, attach, forks, chain, node, free, free'⟩ := id slots
-  obtain ⟨link, thread', site, frame, spill, detach', attach', away, away₁, away₂, away₃, away₄,
-    some₁, some₂⟩ := id fr
+  obtain ⟨link, thread', site, frame, spill, detach', attach', away, away₁, away₂, away₅, away₃,
+    away₄, some₁, some₂⟩ := id fr
   have still := now.world.still
   delta reorgHolds reorgWrites at now pool
   go_run

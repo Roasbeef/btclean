@@ -46,8 +46,8 @@ private theorem leads_relink (rt : Runtime G)
   have thread := walk.state.thread
   have slots := walk.state.slots
   have free' := slots.free'
-  obtain ⟨link, thread', site, frame, spill, detach', attach', away, away₁, away₂, away₃, away₄,
-    some₁, some₂⟩ := id fr
+  obtain ⟨link, thread', site, frame, spill, detach', attach', away, away₁, away₂, away₅, away₃,
+    away₄, some₁, some₂⟩ := id fr
   obtain ⟨first, prev, ring⟩ := walk.list.ring
   have next := ring.first
   have back := walk.list.last

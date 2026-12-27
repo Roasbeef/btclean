@@ -67,9 +67,9 @@ theorem leads_markStep (rt : Runtime G) (lib : IndexLibrary G V)
   rv_transport frozen
   obtain ⟨⟨now, top, thread, set, slots⟩, pool, list', far, owned, fresh⟩ := id walk
   obtain ⟨back, detach, attach, forks, chain, node, free, free'⟩ := id slots
-  obtain ⟨link, thread', site, frame, spill, detach', attach', away, away₁, away₂, away₃, away₄,
-    some₁, some₂⟩ := id fr
-  obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object', -, -⟩ := site
+  obtain ⟨link, thread', site, frame, spill, detach', attach', away, away₁, away₂, away₅, away₃,
+    away₄, some₁, some₂⟩ := id fr
+  obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object'⟩ := site
   have still := now.world.still
   have skirts := now.skirts
   delta reorgHolds reorgWrites at now pool lone
