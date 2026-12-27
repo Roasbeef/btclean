@@ -41,8 +41,8 @@ theorem overFree : FreeSite 768#64 (fun n => if n = 0 then 638 else 20098) 638
   FreeSite.of overFirstFree overFirstFreed (by decide)
 
 /-- OP_OVER. -/
-theorem overRuns : StackRuns 3 0x78 := by
-  refine StackRuns.shuffle .over 2 overFew overExit (by decide) rfl (fun _ _ _ _ => rfl)
+theorem overRuns : StackGrows 3 0x78 := by
+  refine StackGrows.shuffle .over 2 overFew overExit (by decide) rfl (fun _ _ _ _ => rfl)
     (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -53,10 +53,12 @@ theorem overRuns : StackRuns 3 0x78 := by
   | [a, b], _ => ?_
   have result := done (stackItems (front ++ [a, b, a]))
     (by simp [stackItems, Script.Interpreter.shuffle])
+  replace h := h.less (k := k + (2 + share (front ++ [a, b]).length) + 1)
+    (by unfold wide; omega)
   have shortA := h.short a (by simp)
   refine overSave (tail := [b]) fixed h.loaded rfl (by omega) (by simp) site trivial
     trivial fun v t h site at_ => ?_
-  refine overPush fixed h List.mem_cons_self shortA (by simp; omega) site at_
+  refine overPush fixed (h.ready (by simp)) List.mem_cons_self shortA (by simp; omega) site at_
     fun v out cap x h site r13 => ?_
   refine overFree fixed h shortA site r13 fun v h site => ?_
   exact result.going fixed v _ _ _ _ _ _ site (by simp [stackItems]) h.stage

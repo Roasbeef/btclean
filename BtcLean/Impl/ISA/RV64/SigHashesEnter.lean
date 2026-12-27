@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.ByteWipe
 import BtcLean.Impl.ISA.RV64.SigHashesTurn
+import BtcLean.Impl.ISA.SigHashesImages
 
 /-!
   # The start of newTxSigHashes and the end of its scan on RV64
@@ -31,8 +32,7 @@ variable {p : Permissions} {H : GoHeap} {S sp g link tx ptr len cap o v0 v1 tabl
 
 /-- The type descriptor of txscript.TxSigHashes. -/
 def hashesType : Word × Array (BitVec 8) :=
-  (0x50a680, #[0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0xf0, 0xd5, 0xe7, 0xce, 0x0f, 0x01, 0x01, 0x19])
+  (btcdRV64SigHashesTypeBase, btcdRV64SigHashesType)
 
 /-- The words that the function keeps from its caller. -/
 abbrev givenFields (link tx ptr len cap : Word) : Fields :=

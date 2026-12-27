@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.Spend.MalformedStorage
 import BtcLean.Impl.ISA.X86.EngineParseRejected
 import BtcLean.Impl.ISA.X86.EngineResponderRegions
-import BtcLean.Impl.ISA.Spend.MalformedStorage
 
 /-!
   # A runtime for the x86-64 btcd parser rejection

@@ -63,10 +63,16 @@ theorem Writers.runs (needs : Writers p lib H d cost K first) (deep : 376 + d �
       fun x mem => (enter.frame.same x (sub x mem)).trans (same x mem)
     have sink : GoSink p H _ (fun x => I x ∨ InSlice (s.regs 7) input.length x) _ msg s.mem :=
       { sink with apart := fun x mem => mem.elim (sink.apart x) (InSlice.clear clear) }
-    refine (VarBytes.varBytes_run (a := ⟨s.regs 0, s.regs 3, s.regs 7, input.length, s.regs 8⟩)
-      { enter with frame } more (by omega) ⟨table, sink, nofun, nofun⟩ ⟨rfl, rfl, rfl, size, rfl⟩
-      rfl cap source.1 ((InSlice.span source.1).mono fun _ => .inr) (size ▸ bytes) (by omega)
-      (by omega)).mono fun t ⟨back, ok, stream, effect⟩ => ⟨back, ok, ?_, effect.weaken price⟩
+    refine (VarBytes.varBytes_run
+      (a := ⟨s.regs 0, s.regs 3, s.regs 7, input.length, s.regs 8, .digest⟩)
+      { enter with frame } more.loans more.writers (more.toNeeds.serves rfl) (by omega)
+      ⟨table, sink, nofun, nofun⟩ ⟨rfl, rfl, rfl, size, rfl⟩ rfl cap source.1
+      ((InSlice.span source.1).mono fun _ => .inr) (size ▸ bytes)
+      (show _ < 2 ^ 61 by
+        have := count_most (n := input.length) (by omega)
+        rw [List.length_append, List.length_append]
+        omega) (by omega) (show H.charge 8 + 3 * 0 ≤ _ by omega)).mono
+      fun t ⟨back, ok, stream, effect⟩ => ⟨back, ok, ?_, effect.weaken price⟩
     rwa [Script.Sighash.serializeScriptCode, ← List.append_assoc]
   output I start msg s sub same enter table sink short _ _ _ row clear script apart full room := by
     have fields := InSlice.span row.1
@@ -83,10 +89,21 @@ theorem Writers.runs (needs : Writers p lib H d cost K first) (deep : 376 + d �
           fun one => one.elim (InSlice.clear clear) (InSlice.clear apart) }
     have length : (TxRead.slice s.mem (s.regs 6 + 8)).length =
         TxRead.count s.mem (s.regs 6 + 8) := List.length_ofFn
-    exact (TxOut.txOut_run { enter with frame } more deep ⟨table, sink, nofun, nofun⟩
-      ⟨rfl, rfl, rfl⟩ ⟨row.1.1, fun i hi => ⟨row.1.2 i hi, .inr (.inl (fields.2 i hi))⟩⟩
-      ⟨script.1.1, fun i hi => ⟨script.1.2 i hi, .inr (.inr (bytes.2 i hi))⟩⟩ full (by omega)
-      (by omega)).mono fun t ⟨back, ok, stream, effect⟩ => ⟨back, ok, stream, effect.weaken price⟩
+    exact (txOut_run (kind := .digest) { enter with frame } more.loans more.writers
+      (more.toNeeds.serves rfl) deep ⟨table, sink, nofun, nofun⟩ ⟨rfl, rfl, rfl⟩
+      ⟨row.1.1, fun i hi => ⟨row.1.2 i hi, .inr (.inl (fields.2 i hi))⟩⟩
+      ⟨script.1.1, fun i hi => ⟨script.1.2 i hi, .inr (.inr (bytes.2 i hi))⟩⟩ full
+      (show _ < 2 ^ 61 by
+        have := count_most (n := (TxRead.slice s.mem (s.regs 6 + 8)).length) (by omega)
+        have eight : (Codec.encode (TxRead.output s.mem (s.regs 6)).value).length = 8 :=
+          encodeBitVecLE_length 8 _
+        rw [SerializerOutputs.fields, List.length_append, List.length_append, List.length_append,
+          eight]
+        change _ + (8 + (CompactSize.encode (UInt64.ofNat
+          (TxRead.slice s.mem (s.regs 6 + 8)).length)).length +
+            (TxRead.slice s.mem (s.regs 6 + 8)).length) < _
+        omega) (by omega) (show H.charge 8 + 4 * 0 ≤ _ by omega)).mono
+      fun t ⟨back, ok, stream, effect⟩ => ⟨back, ok, stream, effect.weaken price⟩
 
 end Wire
 

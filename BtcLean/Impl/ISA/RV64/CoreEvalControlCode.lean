@@ -108,7 +108,7 @@ theorem endEmpty (linked : Linked p m) (room : Room p 65776 1744 0 sp)
 theorem nopNext (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 8000512)
     (flagsAt : readLE m (sp + 56#64) 8 = flags) (off : flags &&& 128#64 = 0#64)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
@@ -124,7 +124,7 @@ theorem nopNext (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2
   have r0 := first_access read even 8 (by decide) (by decide)
   have at_ : Piece.loop.base + 2798476#64 = thirdAt := by decide
   rv_steps 1 code2 ex2 room [vecAt, first, last, at_, ratio,
-    elements out (show count ≤ 100000 by omega)] 248
+    elements out (show count ≤ 10000000 by omega)] 248
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.CoreEval

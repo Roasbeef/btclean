@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.LoopArrival
 import BtcLean.Impl.ISA.RV64.EngineLateRun
 import BtcLean.Impl.ISA.RV64.EngineReached
-import BtcLean.Impl.ISA.LoopArrival
 
 /-!
   # A caller of NewEngine without cached hashes on RV64

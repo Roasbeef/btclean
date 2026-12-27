@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.LoopGiven
 import BtcLean.Impl.ISA.LoopChange
+import BtcLean.Impl.ISA.LoopGiven
 import BtcLean.Impl.ISA.LoopKept
 
 /-!

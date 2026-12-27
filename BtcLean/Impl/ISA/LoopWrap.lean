@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.HandlerNumbers
-import BtcLean.Impl.ISA.LoopLower
 import BtcLean.Impl.ISA.LoopLink
+import BtcLean.Impl.ISA.LoopLower
 import BtcLean.Impl.ISA.LoopStackAfter
 
 /-!

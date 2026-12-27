@@ -99,7 +99,8 @@ def MiddleReady (p : Permissions) (m : Memory) : Prop :=
   Linked p m ∧ readLE m spanAt 8 = spanThird
 
 /-- The function has all parts of an insertion. -/
-theorem middleCode (fixed : EvalFixed p H lib S base start cell E) (le : i ≤ n) (small : n ≤ 1152)
+theorem middleCode (fixed : EvalFixed p H lib S base start cell E) (le : i ≤ n)
+    (small : n ≤ 4000256)
     (short : len ≤ 520) (even : back.toNat % 2 = 0) :
     InsertCode p (MiddleReady p)
       (middlePlan out E.vec cell item guard back g i n len) cell (E.sp - 112#64) E.vec
@@ -128,9 +129,10 @@ theorem middleCode (fixed : EvalFixed p H lib S base start cell E) (le : i ≤ n
 
 /-- A call inserts a copy of one of the vectors into a full stack. -/
 theorem Loaded.middleCall (fixed : EvalFixed p H lib S base start cell E)
-    (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap rows vs [])
+    (h : Loaded H S base start E mine (k + 1 + units (24 * grown rows.length)) u.mem n old room
+      last out cap rows vs [])
     (mem : ⟨slot, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520) (full : rows.length = cap)
-    (few : rows.length ≤ 1152) (le : i ≤ rows.length)
+    (few : rows.length ≤ 4000256) (le : i ≤ rows.length)
     (call : Calling E.sp g m0 growEntry back u) (even : back.toNat % 2 = 0)
     (dst : u.regs 10 = E.vec) (pos : u.regs 11 = out + word (24 * i))
     (src : u.regs 12 = E.sp + slot)

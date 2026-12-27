@@ -14,8 +14,7 @@ import BtcLean.Impl.ISA.Spend.WitnessVersions
   Checked claims:
   * `runs_zero`: VerifyWitnessProgram has the verdict and the error of the
     reference for every version 0 program of any size and every witness,
-    unless the reference stops at a number that is too long. For a program of
-    32 bytes the witness has at most 1101 items.
+    unless the reference stops at a number that is too long.
   * `runs_free`: the function accepts every witness for a program without a
     rule.
   * `runs_early`: it has the reference verdict for every program that does not
@@ -37,15 +36,15 @@ open CoreSpend hiding Linked
 def scriptLength (witness : List (List UInt8)) : Nat := (witness.getLast?.getD []).length
 
 /-- The storage requests that suffice for a version 0 program. Every opcode
-needs at most 402 of them. -/
+needs at most 402 of them, and more if the stack does not fit in one block. -/
 def requests (witness : List (List UInt8)) : Nat :=
-  403 * scriptLength witness + witness.length + 123
+  403 * scriptLength witness + wide witness.length + witnessUnits witness + 123
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {cell table tx cache src flagsWord checker vec : Word} {R : VerifyCall} {rows : List StackRow}
   {need larger version : Nat} {flags : Script.Flags} {ctx : SpendContext}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {program : List UInt8}
-  {wrapped : Bool} {verdict : Except SpendError Unit}
+  {wrapped : Bool} {verdict : Except SpendError Unit} {zero : Prop}
 
 /-- A larger bound on the storage requests is also a bound. -/
 theorem runs_more
@@ -63,17 +62,16 @@ theorem runs_more
 version 0 program. -/
 theorem runs_zero (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
-    (spend : WitnessSpend p H S base R table tx cache src rows ctx)
-    (few : program.length = 32 → R.items.length ≤ 1101)
+    (spend : WitnessSpend p H S base R table tx cache src rows ctx zero) (runs : zero)
     (numbers : verifyWitnessProgram flags ctx R.items 0 program wrapped =
       .error (.script .invalidNumber) → Throws p H lib S base) :
     ProgramRuns p H lib S base cell 0 wrapped program R.flags R.checker R.witness
       (requests R.items) (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
   by_cases key : program.length = 20
-  · exact runs_more (runs_keyHash services main spend key) (by unfold requests; omega)
+  · exact runs_more (runs_keyHash services main spend runs key) (by unfold requests; omega)
   by_cases script : program.length = 32
   · refine runs_more (runs_scriptHash (need := 403 * scriptLength R.items) services main spend
-      script (few script) fun init code items same => ?_) (by unfold requests; omega)
+      runs script fun init code items same => ?_) (by unfold requests; omega)
     have length : scriptLength R.items = code.length := by
       rw [items, scriptLength, List.getLast?_append, List.getLast?_singleton]
       rfl
@@ -97,7 +95,7 @@ private theorem taproot_off (flags : Script.Flags) : flags.taproot = false →
 /-- The function accepts every witness for a program without a rule. -/
 theorem runs_free (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
-    (spend : WitnessSpend p H S base R table tx cache src rows ctx)
+    (spend : WitnessSpend p H S base R table tx cache src rows ctx zero)
     (free : Free flags version program wrapped) (small : version ≤ 16) :
     ProgramRuns p H lib S base cell version wrapped program R.flags R.checker R.witness 0
       (verifyWitnessProgram flags ctx R.items version program wrapped) := by
@@ -119,16 +117,15 @@ theorem runs_free (services : Services p H lib S base encode pair)
 program that does not follow the Taproot rules. -/
 theorem runs_early (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
-    (spend : WitnessSpend p H S base R table tx cache src rows ctx) (small : version ≤ 16)
-    (early : version ≠ 0 → Free flags version program wrapped)
-    (few : version = 0 → program.length = 32 → R.items.length ≤ 1101)
+    (spend : WitnessSpend p H S base R table tx cache src rows ctx zero) (runs : version = 0 → zero)
+    (small : version ≤ 16) (early : version ≠ 0 → Free flags version program wrapped)
     (numbers : verifyWitnessProgram flags ctx R.items version program wrapped =
       .error (.script .invalidNumber) → Throws p H lib S base) :
     ProgramRuns p H lib S base cell version wrapped program R.flags R.checker R.witness
       (requests R.items) (verifyWitnessProgram flags ctx R.items version program wrapped) := by
-  by_cases zero : version = 0
-  · subst zero
-    exact runs_zero services main spend (few rfl) numbers
-  · exact runs_more (runs_free services main spend (early zero) small) (Nat.zero_le _)
+  by_cases first : version = 0
+  · subst first
+    exact runs_zero services main spend (runs rfl) numbers
+  · exact runs_more (runs_free services main spend (early first) small) (Nat.zero_le _)
 
 end BtcLean.Impl.ISA.RV64.CoreWitness

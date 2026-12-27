@@ -73,14 +73,14 @@ input, and Lean rechecks it on each build.
    an empty unlocking script and one push of one to 520 bytes.
    It includes negative zero and unexpected witnesses.
    The general theorems cover every script and every kind of spend from
-   P2PK to Taproot, for [btcd on RV64](BtcLean/Impl/ISA/RV64/EngineSpendAgrees.lean)
-   and for [Core on RV64](BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean).
-   On x86-64, [btcd](BtcLean/Impl/ISA/X86/EngineAgrees.lean) leaves out
-   the Taproot spends that run a tapscript, and
-   [Core](BtcLean/Impl/ISA/X86/EverySpendVerify.lean) puts two limits
-   on tapscripts. They ask for prepared transaction hashes in more cases
-   than the callers in btcd and Core provide them. The
-   [handoff](docs/next.md) lists all conditions.
+   P2PK to Taproot, for btcd on
+   [RV64](BtcLean/Impl/ISA/RV64/EngineSpendAgrees.lean) and
+   [x86-64](BtcLean/Impl/ISA/X86/EngineAgrees.lean) and for Core on
+   [RV64](BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) and
+   [x86-64](BtcLean/Impl/ISA/X86/EverySpendVerify.lean). The Core
+   theorems cover every witness that fits in a block. The btcd theorems
+   have smaller size limits. The [handoff](docs/next.md) lists all
+   conditions.
    Separately, transcription proofs check Core algorithms such as the
    merkle root against the specification. Differential testing compares
    a pinned Core build and Lean through the same kernel C interface.
@@ -205,7 +205,7 @@ flowchart BT
 | 2. Go source of the btcd fork | The top-level statement is proved under stated assumptions. For legacy, P2SH, native and nested P2WPKH and P2WSH, Taproot key and script path, and witness versions without rules: `NewEngine` returns an error and the rule fails the spend, or `Execute` returns `nil` exactly when the rule accepts it. |
 | 3. RISC-V binary framework | [Lean checks linked instruction blocks](Verification/ISA/README.md) against the local machine model. Access safety and agreement with Sail remain partial. |
 | 4. btcd RISC-V binary | Finality and Script leaves are checked on the unchanged v0.26.0 ELF. On the fork, finality and successful and malformed token reads are checked under [stated entry conditions](BtcLean/Impl/ISA/README.md#next-on-both-fork-builds). Malformed reads use two Go helper contracts. |
-| 5, 6. Core binary, other ISAs | Both Core binaries have [finality proofs](Verification/ISA/README.md#core-finality) and [reader and sigop counter proofs](BtcLean/Impl/ISA/Core/README.md). The reader covers opcode-only and data outputs, with allocator contracts when the buffer grows. Both btcd fork builds have [tokenizer and OP_SUCCESS scanner proofs](Verification/ISA/README.md#op_success-scanner) with the write barrier off or on, given sufficient stack, two Go helper contracts for malformed pushes and a flush contract when needed. Both constructors [reject two empty scripts](Verification/ISA/README.md#newengine-with-empty-scriptsig-and-scriptpubkey) with a checked stack and a Go copy contract. General Script permissions and full binary verdicts remain open. |
+| 5, 6. Core binary, other ISAs | Both Core binaries have [finality proofs](Verification/ISA/README.md#core-finality) and [reader and sigop counter proofs](BtcLean/Impl/ISA/Core/README.md). The reader covers opcode-only and data outputs, with allocator contracts when the buffer grows. Both btcd fork builds have [tokenizer and OP_SUCCESS scanner proofs](Verification/ISA/README.md#op_success-scanner) with the write barrier off or on, given sufficient stack, two Go helper contracts for malformed pushes and a flush contract when needed. Both constructors [reject two empty scripts](Verification/ISA/README.md#newengine-with-empty-scriptsig-and-scriptpubkey) with a checked stack and a Go copy contract. All four binaries agree with `scriptCheck` on every kind of spend, within the [stated limits](docs/next.md) and with contracts for the runtime, the allocator, the hash functions and secp256k1. No person has reviewed these proofs yet. |
 
 The rung 2 theorems are `newEngine_execute_any` and
 `newEngine_execute_any_scriptCheck` in

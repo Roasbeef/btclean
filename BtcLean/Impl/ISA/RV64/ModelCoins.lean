@@ -54,7 +54,8 @@ theorem locking_text (l : c.Fits) (j : Nat) (lt : j < c.pk.length) :
 theorem record_output (l : c.Fits) (paid : c.outs[c.index]? = some coin)
     (pk : c.pk = coin.scriptPubKey.code.val) (same : ∀ x, given x → m x = c.start x) :
     readLE m (Scene.record + 8) 8 = 0x9000 ∧ count m (Scene.record + 8) = c.pk.length ∧
-      Spend.TxRead.output m Scene.record = coin := by
+      Spend.TxRead.output m Scene.record = coin ∧
+      c.pk.length ≤ (readLE m (Scene.record + 24) 8).toNat := by
   have few := l.pk
   have cell (k : Nat) (lt : k < 8) : readLE m (Scene.purse + word (8 * k)) 8 = c.coin k :=
     have at_ : (Scene.purse + word (8 * k)).toNat = 0x800000018000 + 8 * k := by
@@ -70,7 +71,10 @@ theorem record_output (l : c.Fits) (paid : c.outs[c.index]? = some coin)
   have size : count m (Scene.record + 8) = c.pk.length := by
     rw [count, len, word, BitVec.toNat_ofNat]
     omega
-  refine ⟨ptr, size, ?_⟩
+  have cap : readLE m (Scene.record + 24) 8 = word c.pk.length := cell 7 (by decide)
+  refine ⟨ptr, size, ?_, by
+    rw [cap, word, BitVec.toNat_ofNat]
+    omega⟩
   have lock : Spend.TxRead.slice m (Scene.record + 8) = c.pk :=
     Spend.TxRead.readSlice ptr len (by omega) fun j lt =>
       (same _ ((Low.held (a := 0x9000) (n := c.pk.length) (.inl ⟨by decide, by
@@ -114,7 +118,7 @@ theorem args_given (l : c.Fits) (paid : c.outs[c.index]? = some coin)
     congr 1
     funext j
     exact congrArg UInt8.ofBitVec (keep _ (held.2 j j.isLt).2).2
-  obtain ⟨ptr, size, record⟩ := record_output l paid pk fun x h => (keep x h).2
+  obtain ⟨ptr, size, record, room⟩ := record_output l paid pk fun x h => (keep x h).2
   exact {
     tx := tx
     lined := lined
@@ -131,7 +135,7 @@ theorem args_given (l : c.Fits) (paid : c.outs[c.index]? = some coin)
     prev := fun _ => by
       rw [at_, found, ptr, size, record]
       refine ⟨table.1, table.2, even, cell, by decide, by decide,
-        more (high_given (by decide) (by decide)), ?_, short.2, paid⟩
+        more (high_given (by decide) (by decide)), ?_, short.2, paid, room⟩
       exact more ((Low.held (a := 0x9000) (.inl ⟨by decide, by
         change 0x9000 + _ ≤ _; omega⟩)).mono fun _ h => ⟨given_readable h, h⟩)
     single := fun _ lt => by

@@ -1,6 +1,9 @@
+import BtcLean.Impl.ISA.AmountImages
 import BtcLean.Impl.ISA.ConditionalImages
 import BtcLean.Impl.ISA.FinalDataImages
+import BtcLean.Impl.ISA.GrowImages
 import BtcLean.Impl.ISA.HandlerImages
+import BtcLean.Impl.ISA.InterfaceImages
 import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.ProgramImages
@@ -8,10 +11,13 @@ import BtcLean.Impl.ISA.PushOnlyImages
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.SigAddImages
+import BtcLean.Impl.ISA.SigHashesImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.StackOpcodeImages
 import BtcLean.Impl.ISA.TaprootImages
+import BtcLean.Impl.ISA.WireImages
 import BtcLean.Impl.ISA.X86.EngineResult
+import BtcLean.Impl.ISA.X86.ModelTags
 import BtcLean.Impl.ISA.X86.OpCheckSigImage
 import BtcLean.Impl.ISA.Spend.TxInstalled
 
@@ -21,7 +27,7 @@ import BtcLean.Impl.ISA.Spend.TxInstalled
   The theorems about btcd's opcodes and its engine assume that the linked code
   and constants are loaded. This module puts all of them into one address-ordered list. The
   write barrier is off, the counter of the allocator is zero, and so is the stack bound of the
-  goroutine.
+  goroutine. The table of tag hashes has one entry.
 
   Checked claims:
   * The images do not overlap, and they fit below the example transaction.
@@ -158,11 +164,40 @@ def tapscript : List (Word × Array (BitVec 8)) :=
     (btcdAMD64ScriptPathWithAnnexBase, btcdAMD64ScriptPathWithAnnex),
     (btcdAMD64ScriptPathWithVersionBase, btcdAMD64ScriptPathWithVersion)]
 
+/-- The functions that WriteVarBytes, WriteTxOut and WriteOutPoint defer. -/
+def deferred : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64WriteVarBytesDeferBase, btcdAMD64WriteVarBytesDefer),
+    (btcdAMD64WriteTxOutDeferBase, btcdAMD64WriteTxOutDefer),
+    (btcdAMD64WriteOutPointDeferBase, btcdAMD64WriteOutPointDefer)]
+
+/-- The code of the callees of TaggedHash that nothing else uses. -/
+def tagging : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64HashSetBytesBase, btcdAMD64HashSetBytes),
+    (btcdAMD64MapAccess2FastStrBase, btcdAMD64MapAccess2FastStr)]
+
+/-- The code that only a write to a buffer needs: the growth of the slice and the
+method that stores an int64. -/
+def growing : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64PutUint64Base, btcdAMD64PutUint64), (btcdAMD64BufferGrowBase, btcdAMD64BufferGrow),
+    (btcdAMD64BufferGrowSliceBase, btcdAMD64BufferGrowSlice),
+    (btcdAMD64BufferGrowSliceDeferBase, btcdAMD64BufferGrowSliceDefer),
+    (btcdAMD64MemClearBase, btcdAMD64MemClear), (btcdAMD64GoRecoverBase, btcdAMD64GoRecover)]
+
+/-- The code that computes the hashes of the transaction if the caller passes none. -/
+def caching : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64FetchPrevOutsBase, btcdAMD64FetchPrevOuts),
+    (btcdAMD64NewTxSigHashesBodyBase, btcdAMD64NewTxSigHashesBody),
+    (btcdAMD64HashOutputsBase, btcdAMD64HashOutputs),
+    (btcdAMD64HashPrevOutsBase, btcdAMD64HashPrevOuts),
+    (btcdAMD64HashSequenceBase, btcdAMD64HashSequence),
+    (btcdAMD64HashInputAmountsBase, btcdAMD64HashInputAmounts),
+    (btcdAMD64HashInputScriptsBase, btcdAMD64HashInputScripts)]
+
 /-- All code. -/
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
     engine ++ multisig ++ hashing ++ others ++ native ++ keySpend ++ scriptPath ++
-    tapscript
+    tapscript ++ deferred ++ tagging ++ growing ++ caching
 
 /-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=
@@ -185,7 +220,8 @@ def descriptors : List (Word × Array (BitVec 8)) :=
   [(GoType.options.base, GoType.options.image), (GoType.buffer.base, GoType.buffer.image),
     (GoType.annex.base, GoType.annex.image), (GoType.version.base, GoType.version.image),
     (GoType.verifier.base, GoType.verifier.image), (GoType.eight.base, GoType.eight.image),
-    (GoType.four.base, GoType.four.image), (btcdAMD64Bytes3TypeBase, btcdAMD64Bytes3Type)]
+    (GoType.four.base, GoType.four.image), (btcdAMD64Bytes3TypeBase, btcdAMD64Bytes3Type),
+    (btcdAMD64SigHashesTypeBase, btcdAMD64SigHashesType)]
 
 /-- The constants that only a key spend of a Taproot output needs. -/
 def keyConstants : List (Word × Array (BitVec 8)) :=
@@ -205,12 +241,28 @@ def pathConstants : List (Word × Array (BitVec 8)) :=
     (btcdAMD64TapTweakTagBase, btcdAMD64TapTweakTag),
     (btcdAMD64TapTweakTextBase, btcdAMD64TapTweakText),
     (btcdAMD64ErrTweakRangeBase, btcdAMD64ErrTweakRange),
-    (btcdAMD64ErrTweakInfinityBase, btcdAMD64ErrTweakInfinity)]
+    (btcdAMD64ErrTweakInfinityBase, btcdAMD64ErrTweakInfinity),
+    (btcdAMD64ErrorStringITabBase, btcdAMD64ErrorStringITab),
+    (btcdAMD64ErrorStringPointerTypeBase, btcdAMD64ErrorStringPointerType)]
+
+/-- The entries for an int32 and for an int64 in the jump tables of encoding/binary, and the
+type descriptor of int64. -/
+def integers : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64BinarySizeInt32Base, btcdAMD64BinarySizeInt32),
+    (btcdAMD64BinaryFastInt32Base, btcdAMD64BinaryFastInt32),
+    (btcdAMD64Int64TypeBase, btcdAMD64Int64Type),
+    (btcdAMD64BinarySizeInt64Base, btcdAMD64BinarySizeInt64),
+    (btcdAMD64BinaryFastInt64Base, btcdAMD64BinaryFastInt64)]
+
+/-- The table of tag hashes, the type of the table and the zero value of the runtime. -/
+def tagData : List (Word × Array (BitVec 8)) :=
+  (btcdAMD64TagMapTypeBase, btcdAMD64TagMapType) ::
+    (btcdAMD64ZeroValue, Array.replicate 1024 0) :: tagTables
 
 /-- All constants. -/
 def data : List (Word × Array (BitVec 8)) :=
   OpCheckSig.tables ++ HashDriver.constants ++ Wire.tagTables ++ constants ++ descriptors ++
-    keyConstants ++ pathConstants
+    keyConstants ++ pathConstants ++ integers ++ tagData
 
 /-- The address of the goroutine. -/
 def thread : Word := 0xf000
@@ -222,7 +274,7 @@ def counter : Word := 0xfe0000
 def fields : List Segment :=
   [.field (thread + 16) 0, .table btcdAMD64OpcodesBase btcdAMD64Opcodes,
     .field btcdAMD64Slot btcdAMD64OpcodesBase, .field btcdAMD64BinarySerializer 0,
-    .field btcdAMD64Barrier 0, .field counter 0]
+    .field btcdAMD64Barrier 0, .field counter 0, .field btcdAMD64PrecomputedTags tagTable]
 
 /-- One linked symbol. -/
 def symbol (t : Word × Array (BitVec 8)) : Segment := .image t.1 t.2

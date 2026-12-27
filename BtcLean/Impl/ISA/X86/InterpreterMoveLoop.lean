@@ -73,7 +73,7 @@ theorem moveAll {heap : Memory} {regs : Nat → Word} {f : Flags} {i : Nat}
     (ex : UserSpan p.executable base img.size) (read : UserSpan p.readable out (24 * count))
     (write : UserSpan p.writable array (24 * count))
     (apart : DisjointRead array (24 * count) out (24 * count))
-    (bound : count ≤ 1152) (more : i < count) (at_ : stop = out + word (24 * count))
+    (bound : count ≤ 4000256) (more : i < count) (at_ : stop = out + word (24 * count))
     (prev : Relocated m heap out array i)
     (held : Cursors g (out + word (24 * i)) (array + word (24 * i)) regs) :
     CheckedArrives p ⟨base + BitVec.ofNat 64 loop, regs, f, heap, fs⟩ (fun t =>
@@ -106,7 +106,7 @@ termination_by count - i
 
 /-- The end behind the last header that a loop moved. The code computes it
 from the last header. -/
-theorem lastPlace {n : Nat} (some : 0 < n) (small : n ≤ 1152) :
+theorem lastPlace {n : Nat} (some : 0 < n) (small : n ≤ 4000256) :
     (out + (word (24 * n) + (18446744073709551592#64 + -out))) >>> 3 <<< 3 + 24#64 =
       word (24 * n) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩

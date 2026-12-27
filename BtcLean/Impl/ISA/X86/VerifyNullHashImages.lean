@@ -40,7 +40,7 @@ private theorem fixedSpan (lo : 0x100000 ≤ a.toNat) (hi : a.toNat + n ≤ 0x40
     Span (fun x => ¬permissions.writable x) a n := by
   apply interval (by omega)
   intro x start stop
-  simp only [permissions]
+  simp only [permissions, InArena, arenaStart, arenaSize]
   omega
 
 private theorem imageAt

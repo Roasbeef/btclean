@@ -2,6 +2,7 @@ import BtcLean.Crypto.Hash160
 import BtcLean.Impl.ISA.GoBumpAlloc
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.ShaStreamSum
+import BtcLean.Impl.ISA.SigHashesImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.X86.OpCheckSigCalls
@@ -50,6 +51,7 @@ def object (type : Word) : Nat :=
   else if type = btcdAMD64TaprootContextTypeBase then 72
   else if type = btcdAMD64EngineTypeBase then 440
   else if type = btcdAMD64ScriptPairTypeBase then 48
+  else if type = btcdAMD64SigHashesTypeBase then 256
   else 24
 
 /-- The width of each element type. -/

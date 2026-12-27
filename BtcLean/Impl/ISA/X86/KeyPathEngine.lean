@@ -24,11 +24,11 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (verifyTaproot_keyPath versionOneScript)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
-open BtcLean.Impl.ISA.X86.Loop (Fees)
+open BtcLean.Impl.ISA.X86.Loop (Fees taken_covers)
 open BtcLean.Impl.ISA.X86.NewEngine
-open BtcLean.Impl.ISA.X86.WitnessTap (taproot_flag)
+open BtcLean.Impl.ISA.X86.WitnessTap (SignInputs TapReturned taproot_flag)
 open BtcLean.Script (scriptCheck)
-open BtcLean.Script.Taproot (annex?)
+open BtcLean.Script.Taproot (annex? stripAnnex)
 
 set_option maxRecDepth 65536
 
@@ -44,6 +44,34 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
 def keyBudget (H : GoHeap) (fee low : Nat) (items : List Item) : Nat :=
   WitnessTap.tapBudget H low (keyCost H fee (annex? (items.map Item.bytes).reverse))
 
+/-- For every spend by the key path of Taproot, Execute agrees with the full Script check on every
+engine that NewEngine returns. The witness has the signature and possibly an annex. -/
+theorem key_agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word} {s : State}
+    (h : TapReturned p live I J respond H a (34 * F + spare) m r f old fs ra wit items wcap key at_
+      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s)
+    (sign : SignInputs p J s.mem ⟨coins.map Coin.output, i, tx⟩ x o most)
+    (g : KeySupplies p lib H a fee I m tx.body base F need call most)
+    (shape : stripAnnex (items.map Item.bytes).reverse = [sig]) (length : sig.length ≤ most)
+    (annex : ∀ y, annex? (items.map Item.bytes).reverse = some y →
+      (Script.Sighash.serializeScriptCode y).length ≤ most)
+    (rich : keyBudget H call base items ≤ spare)
+    (selected : tx.body.inputs.val[i]? = some input) (coined : coins[i]? = some coin)
+    (left : input.scriptSig.code.val = [])
+    (right : coin.output.scriptPubKey.code.val = versionOneScript key)
+    (witness : tx.inputWitness i = (items.map Item.bytes).reverse) :
+    Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  have least := g.least
+  have ⟨deep, cached⟩ := WitnessTap.TapSupplies.bounds (ctx := ⟨coins.map Coin.output, i, tx⟩)
+    g.toTapSupplies flags
+  have same := h.rested.carry h.wide
+  have opened := h.opened (taken_covers h.wide)
+  refine h.agrees (tall := fee.stack + 1104) (V := Signed _ items key sig) g.toTapSupplies ?_
+    (by rw [verifyTaproot_keyPath shape]) (by omega) rich selected coined
+    (by simpa using sign.spent) left right witness
+  exact (key_returned h sign shape length annex).decides opened.fixed
+    (by rw [opened.flags]; exact taproot_flag h.active.2) opened.spend.mark (g.code.steady same)
+    (g.spend.steady same) (g.tools.steady same) cached ⟨least, le_rfl⟩
+
 /-- For every spend by the key path of Taproot, NewEngine returns an engine, and Execute agrees
 with the full Script check. The witness has the signature and possibly an annex. -/
 theorem KeyCaller.spends
@@ -58,15 +86,8 @@ theorem KeyCaller.spends
     ∃ vm pair main alt q s, ReturnedFetched p live respond old fs vm pair main alt r f m at_.script
         at_.cap (nativeWords r 1 key.length) n row obj method out q s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  have least := g.least
-  have ⟨deep, cached⟩ := WitnessTap.TapSupplies.bounds (ctx := ⟨coins.map Coin.output, i, tx⟩)
-    g.toTapSupplies flags
-  refine h.toTapCaller.spends (tall := fee.stack + 1104) (V := Signed _ items key sig)
-    g.toTapSupplies (fun vm pair main alt q s ret opened same => ?_)
-    (by rw [verifyTaproot_keyPath h.shape]) (by omega) rich selected coined
-    (by simpa using h.spent) left right witness
-  exact (h.given ret opened same).decides opened.fixed
-    (by rw [opened.flags]; exact taproot_flag h.active.2) opened.spend.mark (g.code.steady same)
-    (g.spend.steady same) (g.tools.steady same) cached ⟨least, le_rfl⟩
+  obtain ⟨vm, pair, main, alt, q, s, ret⟩ := h.returns
+  exact ⟨vm, pair, main, alt, q, s, ret, key_agrees (h.returned ret) (h.signs ret) g h.shape
+    h.length h.annex rich selected coined left right witness⟩
 
 end BtcLean.Impl.ISA.X86.WitnessKeyPath

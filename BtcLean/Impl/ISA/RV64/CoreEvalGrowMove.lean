@@ -18,7 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put put_apply DisjointRead)
 open BtcLean.Impl.ISA.EvalImages
-open BtcLean.Impl.ISA.Core (Relocated)
+open BtcLean.Impl.ISA.Core (Relocated grown)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)
 open CoreSpend
@@ -29,12 +29,8 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m : Memory} {r g : Nat → Word}
   {sp vec out cell array place a back guard : Word} {n len : Nat}
 
-private theorem headerIndex : ∀ k < 1152,
-    ((word (24 * k) >>> 3 * spanThird) <<< 3) >>> 3 + 1#64 = word (k + 1) := by
-  decide +kernel
-
 /-- The number of old headers, computed from the last one. -/
-private theorem lastHeader (some : 0 < n) (small : n ≤ 1152) :
+private theorem lastHeader (some : 0 < n) (small : n ≤ 4000256) :
     ((((out + (word (24 * n) + (18446744073709551592#64 + -out))) >>> 3 * spanThird) <<< 3) >>> 3 +
       1#64) = word n := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
@@ -42,8 +38,8 @@ private theorem lastHeader (some : 0 < n) (small : n ≤ 1152) :
     rw [← BitVec.add_assoc (word _), BitVec.add_comm (word _ + _), ← BitVec.add_assoc,
       BitVec.add_right_neg, BitVec.zero_add, Nat.mul_succ, ← X86.Counts.add, BitVec.add_assoc]
     exact BitVec.add_zero _
-  rw [back]
-  exact headerIndex k (by omega)
+  rw [back, headerNumber (by omega)]
+  exact X86.Counts.add k 1
 
 /-- Without old headers the loop and the release are skipped. -/
 theorem moveNone (linked : Linked p m) (hold : GrowHold sp vec 0 cell 0 g r)
@@ -65,7 +61,7 @@ theorem moveNone (linked : Linked p m) (hold : GrowHold sp vec 0 cell 0 g r)
 theorem moveSome (linked : Linked p m) (hold : GrowHold sp vec out cell n g r)
     (r20 : r 20 = array) (r23 : r 23 = place) (r24 : r 24 = a) (r25 : r 25 = word len)
     (write : Span p.writable place 24) (even : place.toNat % 8 = 0) (some : 0 < n)
-    (small : n ≤ 1152) :
+    (small : n ≤ 4000256) :
     CheckedArrives p ⟨growEntry + 196, r, m⟩ (fun t => t.pc = growEntry + 210 ∧
       StackCopy.Moving sp cell out (out + word (24 * n)) (word (grown n)) array out array
         (put g 10 vec) t.regs ∧
@@ -86,7 +82,7 @@ theorem moveSome (linked : Linked p m) (hold : GrowHold sp vec out cell n g r)
 theorem moveRelease (linked : Linked p m)
     (moving : StackCopy.Moving sp cell out (out + word (24 * n)) (word (grown n)) array
       (out + word (24 * n)) (array + word (24 * n)) (put g 10 vec) r)
-    (some : 0 < n) (small : n ≤ 1152) (nonnull : out ≠ 0)
+    (some : 0 < n) (small : n ≤ 4000256) (nonnull : out ≠ 0)
     (span : readLE m spanAt 8 = spanThird) (spanRead : DataAccess p.readable spanAt 8)
     (access : Span p.readable vec 24) (even : vec.toNat % 8 = 0)
     (stop : readLE m (vec + 16#64) 8 = out + word (24 * n)) :

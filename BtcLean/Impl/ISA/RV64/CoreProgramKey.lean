@@ -180,7 +180,8 @@ private theorem runKey (world : ProgramSetting p H lib S base start C)
       items cost result)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
     (two : rows.length = 2)
-    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + 3) u.mem C.cells [])
+    (h : FrameState H S base start programShape C.sp C.rest mine
+      (k + cost + stackUnits rows) u.mem C.cells [])
     (script : HeapScript u.mem (C.sp + 152#64) (C.sp + 152#64) 0 [])
     (site : VerifySite (C.main src n) (programEntry + 678) u)
     (next : ∀ v, ProgramDone p H S base start C mine k (spendValue (itemsRule items result))
@@ -199,7 +200,7 @@ private theorem runKey (world : ProgramSetting p H lib S base start C)
   obtain ⟨t, path, args, regs, same'⟩ := keyCall linked fixed.room regs checker
   rw [← same'] at h script
   refine .code path (runWitness world (fun _ => runs) input same (by omega) (by decide) script
-    (by rw [two]; exact h) (two.symm ▸ args) regs
+    h (two.symm ▸ args) regs
     (fun v mem => makingOwn v (List.mem_append_left _ mem)) (groundRegs regs).1
     fun v site value code script h => ?_)
   exact programReturn world site.pc (headRegs site.regs) value script (by omega) h code next
@@ -211,7 +212,7 @@ theorem programKeyHash (world : ProgramSetting p H lib S base u.mem C)
     (runs : items.length = 2 → EvalRuns p H lib S base C.cell C.flags C.checker 1
       (payToWitnessKeyHashScript C.hash) items cost result)
     (input : WitnessInput p H S base vec src rows) (same : stackItems rows = items)
-    (entry : ProgramEntry p H S base C vec mine (k + cost + 3) u)
+    (entry : ProgramEntry p H S base C vec mine (k + cost + stackUnits rows) u)
     (next : ∀ v, ProgramDone p H S base u.mem C mine k (spendValue (keyRule items result))
       (spendStatus (keyRule items result)) v → Served p lib post v) :
     Served p lib post u := by
@@ -237,6 +238,7 @@ theorem programKeyHash (world : ProgramSetting p H lib S base u.mem C)
   · rw [ite_eq_right two] at rest
     obtain ⟨pcT, regsT, memT⟩ := rest
     rw [keyRule, ite_eq_right (by omega)] at next
-    exact programSet world ⟨pcT, regsT⟩ memT (by decide) (h.fewer (j := cost + 3)) next
+    exact programSet world ⟨pcT, regsT⟩ memT (by decide)
+      (FrameState.fewer (j := cost + stackUnits rows) (by rwa [← Nat.add_assoc])) next
 
 end BtcLean.Impl.ISA.RV64.CoreWitness

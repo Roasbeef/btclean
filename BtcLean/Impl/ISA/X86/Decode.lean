@@ -200,8 +200,11 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     let .reg d := operand | failure
     return if group == 4 then .shlCl d else .shrCl d
   | 0xd1 =>
-    guard (rex == 0 && group == 5)
+    guard (group == 5)
     let .reg d := operand | failure
+    -- The method grow of bytes.Buffer halves the capacity of its slice in R8.
+    if rex == 0x49 then return .shr operand 1
+    guard (rex == 0)
     return .shrOne32 d
   | 0xc1 =>
     let n ← byte

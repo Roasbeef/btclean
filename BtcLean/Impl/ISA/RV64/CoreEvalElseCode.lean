@@ -57,10 +57,10 @@ theorem count_succ_ne (small : n < 2 ^ 31) : (word (n + 1) == 0#64) = false := b
 theorem elseOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 8000512)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
-    (depth : readLE m (sp + 96#64) 8 = word c.size) (size : c.size = n + 1) (few : n ≤ 32768)
+    (depth : readLE m (sp + 96#64) 8 = word c.size) (size : c.size = n + 1) (few : n ≤ 4000000)
     (closed : r 24 = closedWord c) (inside : ∀ k, c.firstFalse = some k → k ≤ n) :
     CheckedArrives p ⟨evalEntry + 2516, r, m⟩ (fun t =>
       t.pc = evalEntry + 484 ∧ (∀ j ∈ evalKept, j ≠ 24 → t.regs j = r j) ∧
@@ -82,7 +82,7 @@ theorem elseOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 
       simp [size]
     rw [now] at closed
     rv_steps 2 code ex room [top, vecAt, first, last, depth, less, closed, at_, ratio, bne,
-      beq_self_eq_true, elements out (show count ≤ 100000 by omega)]
+      beq_self_eq_true, elements out (show count ≤ 10000000 by omega)]
     refine enterSlice toggleSlice toggleCode 0 linked rfl (by decide) fun code ex => ?_
     rv_steps 1 code ex room []
     exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], after.symm, rfl, rfl,
@@ -94,7 +94,7 @@ theorem elseOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 
     have test : (word k == word n) = decide (k = n) := X86.Counts.same (by omega) (by omega)
     rw [now] at closed
     rv_steps 1 code ex room [top, vecAt, first, last, depth, less, closed, at_, ratio, bne, other,
-      elements out (show count ≤ 100000 by omega)]
+      elements out (show count ≤ 10000000 by omega)]
     by_cases same : k = n
     · have after : closedWord c.toggleTop = 18446744073709551615#64 := by
         rw [closedWord, ConditionStack.toggleTop, state]
@@ -115,10 +115,10 @@ theorem elseOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 
 theorem endOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 8000512)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
-    (depth : readLE m (sp + 96#64) 8 = word c.size) (size : c.size = n + 1) (few : n ≤ 32768)
+    (depth : readLE m (sp + 96#64) 8 = word c.size) (size : c.size = n + 1) (few : n ≤ 4000000)
     (closed : r 24 = closedWord c) (inside : ∀ k, c.firstFalse = some k → k ≤ n) :
     CheckedArrives p ⟨evalEntry + 4416, r, m⟩ (fun t =>
       t.pc = evalEntry + 484 ∧ (∀ j ∈ evalKept, j ≠ 24 → t.regs j = r j) ∧
@@ -144,7 +144,7 @@ theorem endOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2
     have test := closed_ne_none (n := n) (by omega)
     rw [now] at closed
     rv_steps 1 code ex room [top, closed, BEq.comm.trans test, bne,
-      elements out (show count ≤ 100000 by omega)]
+      elements out (show count ≤ 10000000 by omega)]
     exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
       closed.trans after.symm, rfl, rfl, rfl, rfl, rfl⟩
   | some k =>
@@ -158,7 +158,7 @@ theorem endOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2
         simp [size, same]
       rw [decide_eq_true same] at test
       rv_steps 2 code ex room [top, closed, test, bne,
-        elements out (show count ≤ 100000 by omega)]
+        elements out (show count ≤ 10000000 by omega)]
       exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], after.symm, rfl, rfl,
         rfl, rfl, rfl⟩
     · have after : closedWord c.popBack = word k := by
@@ -166,7 +166,7 @@ theorem endOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2
         simp [size, same]
       rw [decide_eq_false same] at test
       rv_steps 1 code ex room [top, closed, test, bne,
-        elements out (show count ≤ 100000 by omega)]
+        elements out (show count ≤ 10000000 by omega)]
       exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
         closed.trans after.symm, rfl, rfl, rfl, rfl, rfl⟩
 

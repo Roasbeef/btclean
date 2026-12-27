@@ -33,7 +33,7 @@ private theorem withinBad (throwing : Throwing p H F lib S base) (helpers : Stac
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 3) u.mem n old room last out cap
       (front ++ [value] ++ [lower] ++ [upper]) [])
-    (site : EvalSite E (evalEntry + 2978) u) (few : front.length ≤ 1097)
+    (site : EvalSite E (evalEntry + 2978) u) (few : front.length ≤ 3999997)
     (bad : ∀ x low, ScriptNum.read false 4 value.bytes = some x →
       ScriptNum.read false 4 lower.bytes = some low → ScriptNum.read false 4 upper.bytes = none)
     (done : Failing p H lib post S base start E mine k 1) : Served p lib post u := by

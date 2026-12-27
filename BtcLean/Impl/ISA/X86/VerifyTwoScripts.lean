@@ -170,7 +170,7 @@ theorem runBoth (services : Services p H lib S base encode pair)
     refine VerifyStage.fewer (j := j) ?_
     convert h using 1
     omega
-  refine copyStack fixed h3 startAbove (by rw [startSlots]; decide)
+  refine copyStack fixed h3 (by omega) startAbove (by rw [startSlots]; decide)
     (by simp [startCells, VerifyCall.cells]) on pc tls df r4 r5 r15 value
     fun w new' cap' copies site copied h => ?_
   have equal : stackItems copies = stackItems rows1 := congrArg List.reverse copied

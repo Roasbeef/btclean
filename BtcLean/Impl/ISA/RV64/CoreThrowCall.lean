@@ -93,7 +93,7 @@ theorem newException (cover : lib.Covers (throwLibrary H F)) (ses : Session p H 
   obtain ⟨ret, effect⟩ := effect
   rw [throwScratch_eq call] at effect
   exact next v (call.returned ret) effect.keeps effect.aligned
-    (work.grant effect (throwRange_inside frame fit small) (by decide))
+    ((work.small (by decide)).grant effect (throwRange_inside frame fit small) (by decide))
     (trail.grant effect (List.forall_mem_singleton.mpr scratch))
 
 /-- strlen returns the length of a text. -/
@@ -176,7 +176,8 @@ theorem describe (cover : lib.Covers (throwLibrary H F)) (ses : Session p H lib 
     rw [throwScratch_eq call, at_] at grant
     rw [at_] at text
     exact next v rep (call.returned ret) grant.keeps text
-      (work.grantOwn grant (List.forall_mem_cons.mpr ⟨⟨_, List.mem_cons_of_mem _ mem, .refl⟩,
+      ((work.small (by omega)).grantOwn grant (List.forall_mem_cons.mpr
+        ⟨⟨_, List.mem_cons_of_mem _ mem, .refl⟩,
         fun r own => ⟨S, List.mem_cons_self,
           throwRange_inside (s := .describe) frame fit small r own⟩⟩) (by omega))
       (trail.grantOwn grant (List.forall_mem_cons.mpr

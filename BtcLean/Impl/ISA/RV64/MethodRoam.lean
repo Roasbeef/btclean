@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.MethodGrow
-import BtcLean.Impl.ISA.RV64.MethodPushing
 import BtcLean.Impl.ISA.RV64.MethodOutcome
+import BtcLean.Impl.ISA.RV64.MethodPushing
 
 /-!
   # btcd's stack methods with a table that can move on RV64

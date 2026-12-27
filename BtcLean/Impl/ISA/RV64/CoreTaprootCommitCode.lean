@@ -153,7 +153,7 @@ theorem innerCall {script : Word} (linked : Linked p m) (room : Room p 67696 800
     (read : Span p.readable control 16) (even : control.toNat % 8 = 0)
     (away : Far C.sp control 16)
     (first : readLE m control 8 = ctrl) (last : readLE m (control + 8#64) 8 = ctrl + word len)
-    (long : 32 < len) (small : len ≤ 32768)
+    (long : 32 < len) (small : len ≤ 4000000)
     (program : Span p.readable C.program 16) (programEven : C.program.toNat % 8 = 0)
     (programAway : Far C.sp C.program 16)
     (data : readLE m C.program 8 = C.data)

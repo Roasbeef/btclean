@@ -6057,15 +6057,21 @@ P2SH, and witness programs without a rule. Only a native version 1 program of
 * [X86.ScriptHash.accept_beforeTaproot](X86/EarlySpendAgree.lean) and
   [RV64.CoreScriptHash.accept_beforeTaproot](RV64/CoreEarlySpendAgree.lean)
   show that VerifyScript accepts every such spend that `scriptCheck` accepts.
-  They assume nothing about the scripts. The memory description has room for
-  2304 witness items.
-  [witness_count](Spend/WitnessCount.lean) shows that a valid P2WSH spend has
-  at most 1044 witness items, so no such spend is left out.
+  They assume nothing about the scripts. The memory description
+  [RowsInput](Core/RowsInput.lean) has room for 4,000,000 witness items. By
+  [WitnessWeight](Spend/WitnessWeight.lean) a transaction in a block has fewer.
 * `agree_beforeTaproot_every` in the same two modules gives the return value
-  and the status word for valid and invalid spends. It leaves out witnesses
-  with more than 1101 items and the witness flag without the P2SH flag. Core
-  reports a number that is too long with a C++ exception, so the theorem uses
-  the named assumption `Throws` about the exception runtime.
+  and the status word for valid and invalid spends. It leaves out the witness
+  flag without the P2SH flag. Core reports a number that is too long with a C++
+  exception, so the theorem uses the named assumption `Throws` about the
+  exception runtime.
+* The witness of an invalid spend may put more elements on the stack than one
+  block of 56 KiB holds. EvalScript then moves the stack to a larger block.
+  [StackGrowth](Core/StackGrowth.lean) counts the storage for this. The
+  interpreter theorems allow 4,000,000 elements at the start.
+* The caller supplies the BIP143 hashes only if a version 0 program runs and
+  the witness is not empty. [RunsZero](Spend/EarlySpend.lean) states the first
+  condition. Core prepares them in every such case.
 * `agree_beforeTaproot` does without this assumption and leaves out spends that
   stop at a number that is too long. [EarlySpend](Spend/EarlySpend.lean) lists
   its conditions.
@@ -6089,7 +6095,45 @@ P2SH, and witness programs without a rule. Only a native version 1 program of
   program is one opcode for the version and one push. So VerifyScript can run
   it like any other script.
 
+## Numbers that are too long on both architectures
+
+A script number has at most four bytes, or five for the two timelock opcodes.
+The constructor of `CScriptNum` throws a C++ exception for a longer one, and
+EvalScript catches it and reports `SCRIPT_ERR_UNKNOWN_ERROR`. The theorems
+below follow this path, so EvalScript has the result of the reference
+interpreter for every script.
+
+* [X86.Interpreter.Throwing](X86/Throwing.lean) and
+  [RV64.CoreSpend.Throwing](RV64/CoreThrowing.lean) state the assumption about
+  the C++ exception runtime. It covers `__cxa_allocate_exception`,
+  `__cxa_throw`, `__cxa_begin_catch`, `__cxa_end_catch`, the constructor of
+  `std::runtime_error`, `strlen` and, on x86-64, `memcpy`. A throw continues at
+  the landing pad that the binary's own exception tables name, and it restores
+  the registers that the frame records name. [Unwind](UnwindTable.lean) reads
+  both from the program image.
+* [X86.Interpreter.evalEvery](X86/InterpreterEvalNumber.lean) and
+  [RV64.CoreEval.evalEvery](RV64/CoreEvalNumber.lean) prove EvalScript for
+  every script before Taproot. The stack may have up to 4,000,000 items at the
+  start.
+* [X86.Interpreter.evalTapscriptEvery](X86/InterpreterTapNumber.lean) and
+  [RV64.CoreEval.evalTapscriptEvery](RV64/CoreEvalTapNumber.lean) do the same
+  for tapscripts. OP_CHECKSIGADD reads its number before the signature check.
+* `runs_tapscript_every` in [X86](X86/CoreTapscriptLoop.lean) and
+  [RV64](RV64/CoreTapscriptLoop.lean) gives the verdict of VerifyWitnessProgram
+  for every script-path witness of the model, which bounds the number of items
+  and the bytes of an item by 4,000,000. `WitnessFits.of_weight` in
+  [WitnessWeight](Spend/WitnessWeight.lean) shows that every witness in a block
+  within the weight limit is below these bounds.
+* `throwing_exists` in [X86](X86/ThrowLoaded.lean) and
+  [RV64](RV64/CoreThrowLoaded.lean) shows that the assumption can hold together
+  with all others: the program image has the tables, and there is a library
+  with an allocator that meets every contract.
+
 ## Every spend, Taproot included
+
+[agree_every_four](Spend/EveryFour.lean) puts the four theorems below side by
+side for one spend: each binary has a concrete memory in which it gives the
+verdict of `scriptCheck`, with no condition on the machine state.
 
 These theorems have no condition on the kind of spend. Both scripts may use
 every opcode. The [handoff](../../../docs/next.md) lists all limits, among them
@@ -6105,11 +6149,20 @@ the transaction hashes that the caller must have prepared.
   outputs. [every_example](RV64/ModelVerdict.lean) is one concrete state that
   meets all premises.
 * [X86.NewEngine.ScriptCaller.agrees](X86/EngineAgrees.lean) is the same
-  statement on x86-64 for every pair of scripts. It leaves out the Taproot
-  spends that run a tapscript.
+  statement on x86-64 for every pair of scripts, with any number of witness
+  items. The caller can also pass no cached transaction hashes. NewEngine then
+  computes them from the outputs that the caller's fetcher returns.
+  [engine_agrees_example](X86/ModelEngineAgrees.lean) is one concrete state for
+  a caller with cached hashes.
+  [engine_agrees_late](X86/ModelEngineLate.lean) is one for a caller without
+  them, for a transaction with one input.
 * [RV64.CoreScriptHash.agree_every](RV64/CoreEverySpendVerify.lean) gives the
-  return value and the status word of Core's VerifyScript on RV64. The witness
-  has at most 1101 items and the WITNESS flag comes with the P2SH flag.
-* [X86.ScriptHash.agree_every](X86/EverySpendVerify.lean) is the same statement
-  on x86-64. A tapscript has at most 10,000 bytes there and does not stop at a
-  number that is too long.
+  return value and the status word of Core's VerifyScript on RV64, and
+  [X86.ScriptHash.agree_every](X86/EverySpendVerify.lean) does so on x86-64.
+  The WITNESS flag comes with the P2SH flag. The witness has at most 4,000,000
+  items of at most 4,000,000 bytes, which holds for every transaction in a
+  block. The BIP341 hashes are needed only for a Taproot output with a witness
+  that is not empty.
+* `exists_every` on [RV64](RV64/CoreEverySpendLoaded.lean) and on
+  [x86-64](X86/EverySpendLoaded.lean) is one concrete state that meets all
+  premises.

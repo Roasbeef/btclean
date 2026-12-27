@@ -42,7 +42,7 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
   {i count room depth copy : Nat} {sig pk program : List UInt8} {flags : Script.Flags}
   {ctx : SpendContext} {s : State} {hash : Bool} {wit prog cap : Word} {lib : Library}
-  {items : List Item} {o : Word × Word}
+  {items : List Item} {o : Word × Word} {x : Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
 
 /-- When Execute starts, the engine holds a version-zero program and its witness, and the loop has
@@ -51,7 +51,7 @@ theorem EngineBase.program_given {j : Job} {spare : Nat}
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
     (w : WitnessArguments p I m r ctx wit items room)
     (long : 1000 < items.length → LongWitness p lib H depth items.length copy)
-    (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
+    (ret : Rested hash I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s (some ⟨0, prog, word program.length, cap⟩) o)
     (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
     (text : Span (Seen p I) prog program.length)
@@ -69,7 +69,7 @@ theorem EngineBase.program_given {j : Job} {spare : Nat}
     have top : s.regs 4 = old + 208 := by
       rw [ret.top, h.top]
       bv_omega
-    have cover := headless_covers arrival (separate ret) wide
+    have cover := headless_covers arrival ret.separate wide
     exact {
       extra := extra
       guard := guard_headless arrival

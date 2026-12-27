@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Ranges
 import BtcLean.Impl.ISA.RV64.EngineLateNeeds
+import BtcLean.Impl.ISA.Ranges
 
 /-!
   # NewEngine computes the signature hashes on RV64

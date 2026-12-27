@@ -101,7 +101,7 @@ private theorem tests_items (world : ExecuteSetting p H lib S base start fs C)
     (runs : ItemsFit items →
       EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
     (old : C.version = 1)
-    (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 2304)
+    (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 8000512)
     (block : out ≠ 0)
     (h : ExecuteCopy H S base start C mine (k + cost) u.mem out (out + word (24 * rows.length))
       rows done [])
@@ -209,12 +209,12 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem fs C)
       EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
     (old : C.version = 1)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
-    (entry : ExecuteEntry p H S base fs C src rows mine (k + cost + rows.length + 1) u)
+    (entry : ExecuteEntry p H S base fs C src rows mine (k + cost + stackUnits rows) u)
     (next : ∀ v, ExecuteDone p H S base u.mem fs C mine k (spendValue (itemsRule items result))
       (spendStatus (itemsRule items result)) v → Served p lib post v) :
     Served p lib post u := by
   have fixed := world.fixed
-  have few := input.few
+  have few : rows.length ≤ 8000512 := input.few.trans (by decide)
   obtain ⟨t, path, pc, tls, top, frame, script, a7, a6, zero, zero', state⟩ :=
     executeStarts world entry
   have df := path.direction.trans entry.direction
@@ -251,8 +251,9 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem fs C)
     obtain ⟨g, heap, call, keep, r7, g3, g5, g12, g14, g15⟩ := rest
     have s1 := (state.store (rs := []) (os := openSlots) fixed keep (by simp) (by decide) gap
       cells_clear.fits).call fixed cells_clear call
-    refine s1.create fixed cells_clear call dfT (by decide) r7 (by omega)
-      (by unfold heapLimit; omega)
+    rw [stackUnits, ← Nat.add_assoc] at s1
+    refine s1.createLarge fixed cells_clear call dfT (by decide) r7 (by omega)
+      (by unfold largeLimit; omega)
       fun v site some keep s2 => ?_
     have linked := world.linked.work fixed.ses s2.work
     have kept := calleeSaved_all.mp site.kept
@@ -273,7 +274,8 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem fs C)
       keep (by simp) (by decide) below cells_clear.fits
     have base_ : (nextHeader (rV 0) []).1 = rV 0 := BitVec.add_zero _
     have zero (a : Word) : a + word (24 * ([] : List StackRow).length) = a := BitVec.add_zero _
-    have copy : ExecuteCopy H S base start C mine (k + cost + rows.length) w.mem (rV 0)
+    have copy : ExecuteCopy H S base start C mine (k + cost + rowUnits rows) w.mem
+        (rV 0)
         (nextHeader (rV 0) []).1 rows [] [] := by
       rw [base_]
       refine ⟨{ s3 with cells := ?_ }, fun i lt => absurd lt (Nat.not_lt_zero _), rfl⟩
@@ -281,7 +283,7 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem fs C)
         and_true] at cells
       exact List.forall_mem_cons.mpr ⟨cells.2.1, List.forall_mem_cons.mpr ⟨cells.1,
         List.forall_mem_cons.mpr ⟨cells.2.2.1, List.forall_mem_cons.mpr ⟨cells.2.2.2, s3.cells⟩⟩⟩⟩
-    refine .code path (copyRows fixed world.linked input (by simp) pos copy ⟨pcW, tlsW,
+    refine .code path (copyRows (done := []) fixed world.linked input (by simp) pos copy ⟨pcW, tlsW,
       path.direction.trans dfV, (at_ 4 (by decide)).trans topV,
       (at_ 5 (by decide)).trans (kept.2.1.trans g5),
       ((at_ 3 (by decide)).trans (kept.1.trans g3)).trans (zero src).symm,

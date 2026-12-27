@@ -7,10 +7,11 @@ import BtcLean.Impl.ISA.X86.LoopWitnessGiven
   btcd passes a nil pointer for a transaction without a witness. For a transaction that spends only
   Taproot outputs, it leaves the hashes for version zero empty. So the theorem about all spends asks
   for the pointer only if NewEngine finds a witness program, and for the hashes of version zero only
-  if the program has this version.
+  if the program has this version. If the pointer is nil and NewEngine finds a witness
+  program, then NewEngine computes the hashes itself. See `HashesLate`.
 
   Checked claims:
-  * This module contains only definitions.
+  * The hashes for version zero stay valid while NewEngine runs.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -37,5 +38,14 @@ structure HashArguments (p : Permissions) (I : Word → Prop) (m : Memory) (r : 
   present : r 10 ≠ 0
   /-- Those for version zero belong to the transaction. -/
   hashes : ver = 0 → CachedHashes (Seen p I) m (r 10) ctx.tx.body
+
+/-- The hashes for version zero after NewEngine, which keeps the inputs. Execute can have more
+inputs. -/
+theorem HashArguments.after {p : Permissions} {I J : Word → Prop} {m heap : Memory}
+    {r : Nat → Word} {ctx : SpendContext} (h : HashArguments p I m r ctx 0)
+    (same : ∀ x, I x → heap x = m x) (wide : ∀ x, I x → J x) :
+    r 10 ≠ 0 ∧ CachedHashes (Seen p J) heap (r 10) ctx.tx.body :=
+  ⟨h.present, (h.hashes rfl).now (fun x seen => ⟨seen.1, wide x seen.2⟩) fun x seen =>
+    same x seen.2⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine

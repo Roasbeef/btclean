@@ -74,7 +74,7 @@ theorem moveAll {heap : Memory} {regs : Nat → Word} {i : Nat}
     (evenOut : out.toNat % 8 = 0) (write : Span p.writable array (24 * count))
     (evenArray : array.toNat % 8 = 0)
     (apart : DisjointRead array (24 * count) out (24 * count))
-    (bound : count ≤ 1152) (more : i < count) (at_ : stop = out + word (24 * count))
+    (bound : count ≤ 4000256) (more : i < count) (at_ : stop = out + word (24 * count))
     (prev : Relocated m heap out array i)
     (held : Cursors g (out + word (24 * i)) (array + word (24 * i)) regs) :
     CheckedArrives p ⟨base + BitVec.ofNat 64 loop, regs, heap⟩ (fun t =>
@@ -118,13 +118,9 @@ macro "rv_round_done " src:ident stop:term:max "[" facts:Lean.Parser.Tactic.simp
   · simp [last]
   · simp [last, Ne.symm last]))
 
-private theorem headerIndex : ∀ k < 1152,
-    ((word (24 * k) >>> 3 * spanThird) <<< 3) >>> 3 + 1#64 = word (k + 1) := by
-  decide +kernel
-
 /-- The number of headers that a loop moved. The code computes it from the
 last header with a division by three. -/
-theorem lastCount {n : Nat} (some : 0 < n) (small : n ≤ 1152) :
+theorem lastCount {n : Nat} (some : 0 < n) (small : n ≤ 4000256) :
     ((((out + (word (24 * n) + (18446744073709551592#64 + -out))) >>> 3 * spanThird) <<< 3) >>> 3 +
       1#64) = word n := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
@@ -132,8 +128,8 @@ theorem lastCount {n : Nat} (some : 0 < n) (small : n ≤ 1152) :
     rw [← BitVec.add_assoc (word _), BitVec.add_comm (word _ + _), ← BitVec.add_assoc,
       BitVec.add_right_neg, BitVec.zero_add, Nat.mul_succ, ← X86.Counts.add, BitVec.add_assoc]
     exact BitVec.add_zero _
-  rw [back]
-  exact headerIndex k (by omega)
+  rw [back, headerNumber (by omega)]
+  exact X86.Counts.add k 1
 
 set_option maxRecDepth 65536 in
 /-- One round of the loop that moves the headers in front of the new element. -/

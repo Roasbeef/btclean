@@ -71,9 +71,10 @@ theorem Runnable.more (runs : Runnable long version flags ctx need code stack)
 theorem evalRunnable (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
-    (entry : EvalEntry p H S base fs E exec out cap rows mine (k + need) u)
+    (entry : EvalEntry p H S base fs E exec out cap rows mine
+      (k + (need + wide rows.length)) u)
     (runs : Runnable (Throws p H lib S base) version flags ctx need E.code (stackItems rows))
-    (few : rows.length ≤ 1100)
+    (few : rows.length ≤ 4000000)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine k
       (Script.eval flags version (ctx.signatureChecker none none) 0 E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u := by
@@ -83,7 +84,8 @@ theorem evalRunnable (services : Services p H lib S base encode pair)
   · obtain ⟨⟨F, throwing⟩, le⟩ := numbers bad
     refine evalEvery throwing services caller spend
       { entry with work := HeapWork.fewer (n := need - 403 * E.code.length) ?_ } few next
-    rw [show k + 403 * E.code.length + (need - 403 * E.code.length) = k + need by omega]
+    rw [show k + (403 * E.code.length + wide rows.length) + (need - 403 * E.code.length) =
+      k + (need + wide rows.length) by omega]
     exact entry.work
   · exact evalScript each services caller spend entry covered few bad next
 
@@ -93,12 +95,13 @@ theorem Runnable.runs
     (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = Eval.Consensus.argument flags →
       E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
-    (few : stack.length ≤ 1100) :
+    (few : stack.length ≤ 4000000) :
     EvalRuns p H lib S base fs (Eval.Consensus.argument flags) checker (versionWord version) code
-      stack need (Script.eval flags version (ctx.signatureChecker none none) 0 code stack) := by
+      stack (need + wide stack.length) (Script.eval flags version (ctx.signatureChecker none none) 0
+        code stack) := by
   intro E exec out cap rows mine k u post caller same flags' checker' version' items entry next
   subst same items
-  exact evalRunnable services caller (spend E checker' flags' version') entry runs
-    (by rwa [stackItems_length] at few) next
+  exact evalRunnable services caller (spend E checker' flags' version')
+    (by rwa [stackItems_length] at entry) runs (by rwa [stackItems_length] at few) next
 
 end BtcLean.Impl.ISA.X86.Interpreter

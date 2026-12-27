@@ -85,7 +85,7 @@ theorem sigsGood {keys sigs : Nat} (linked : Linked p m) (room : Room p 65776 17
     (keysAt : readLE m (sp + 120#64) 8 = word keys) (few : keys ≤ 20) (good : sigs ≤ keys)
     (read : Span p.readable vec 24) (even : vec.toNat % 8 = 0)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * count))
-    (small : count ≤ 2304) (apart : DisjointRead (sp - BitVec.ofNat 64 65776) 67520 vec 24)
+    (small : count ≤ 8000512) (apart : DisjointRead (sp - BitVec.ofNat 64 65776) 67520 vec 24)
     (out_ : Exits p m sp err alt altEnd) :
     CheckedArrives p ⟨evalEntry + 10410, r, m⟩ (fun t => ∃ heap,
       Changes (spots sp sigSlots) m heap ∧
@@ -121,7 +121,7 @@ theorem sigsGood {keys sigs : Nat} (linked : Linked p m) (room : Room p 65776 17
   rv_steps 7 linked ex room [top, vecAt, value, keysAt, most, one, two, low,
     signedMinus (n := sigs) (by omega), first, last, inverse, plus, total,
     StackReads.foreign v8, StackReads.foreign v0, X86.Counts.distance,
-    quotient (show count ≤ 100000 by omega), X86.Counts.signed (n := count) (by omega), test,
+    quotient (show count ≤ 10000000 by omega), X86.Counts.signed (n := count) (by omega), test,
     decide_eq_true_eq]
   have built : Changes (spots sp sigSlots) m (storeLE 4 (storeLE 8 (storeLE 8 m (sp + 128#64)
       (word sigs)) (sp + 136#64) (word (keys + 3))) (sp + 184#64) (word (keys + 3 + sigs))) := by

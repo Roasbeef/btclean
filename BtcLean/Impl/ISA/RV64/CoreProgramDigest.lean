@@ -152,7 +152,7 @@ private theorem digestBegin (world : ProgramSetting p H lib S base start C)
 private theorem digestAbsorb (world : ProgramSetting p H lib S base start C)
     (cover : lib.Covers (CoreSha.library p))
     (site : VerifySite (C.hashing src n 344#64) (programEntry + 566) u)
-    (script : HeapScript u.mem (C.sp + 152#64) q cap code) (small : code.length ≤ 32768)
+    (script : HeapScript u.mem (C.sp + 152#64) q cap code) (small : code.length ≤ 4000000)
     (ctx : Core.Sha.Buffered u.mem (C.sp + 344#64) [])
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.cells
       (scriptBlocks q cap))
@@ -257,7 +257,7 @@ private theorem digestEnd (world : ProgramSetting p H lib S base start C)
 theorem programDigest (world : ProgramSetting p H lib S base start C)
     (cover : lib.Covers (CoreSha.library p)) (cover' : lib.Covers (compareLibrary p))
     (size : C.hash.length = 32) (site : VerifySite (C.main src n) (programEntry + 530) u)
-    (temp : HeapScript u.mem (C.sp + 184#64) q cap code) (small : code.length ≤ 32768)
+    (temp : HeapScript u.mem (C.sp + 184#64) q cap code) (small : code.length ≤ 4000000)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.empty
       (scriptBlocks q cap))
     (next : ∀ v d, VerifySite (C.main src n) (programEntry + 616) v →

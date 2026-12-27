@@ -25,8 +25,8 @@ open CoreSpend
 set_option maxRecDepth 65536
 
 /-- OP_3DUP. -/
-theorem threeDupRuns : StackRuns 9 0x6f := by
-  refine StackRuns.shuffle .threeDup 3 (pc := 4168) threeDupFew (by decide)
+theorem threeDupRuns : StackGrows 9 0x6f := by
+  refine StackGrows.shuffle .threeDup 3 (pc := 4168) threeDupFew (by decide)
     (by decide +kernel) (fun _ _ _ _ => rfl) (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -38,6 +38,9 @@ theorem threeDupRuns : StackRuns 9 0x6f := by
   | [a, b, c], _ => ?_
   have result := done (stackItems (front ++ [a, b, c, a, b, c]))
     (by simp [stackItems, Script.Interpreter.shuffle])
+  replace h := h.less (k := k + (2 + share (front ++ [a, b, c]).length)
+    + (2 + share (front ++ [a, b, c]).length)
+    + (2 + share (front ++ [a, b, c]).length) + 3) (by unfold wide; omega)
   have shortA := h.short a (by simp)
   have shortB := h.short b (by simp)
   have shortC := h.short c (by simp)
@@ -59,15 +62,15 @@ theorem threeDupRuns : StackRuns 9 0x6f := by
   refine h.save (slot := 480#64) fixed (.row (row := c) (front.length + 2) (by simp)) shortC
     (by decide) (by simp [Spare.header]) (threeDupSaveC rfl size_ shortC site)
     fun v w site h _ => ?_
-  refine h.push (slot := 432#64) fixed (by simp) shortA (by simp; omega) spillNext
+  refine (h.ready (by simp)).push (slot := 432#64) fixed (by simp) shortA (by simp; omega) spillNext
     (threeDupPushA shortA (h.vecs ⟨432#64, s, a.bytes⟩ (by simp)).null room_ readVec
       evenVec site)
     fun v out cap _ site h => ?_
-  refine h.push (slot := 456#64) fixed (by simp) shortB (by simp; omega) spillNext
+  refine (h.ready (by simp)).push (slot := 456#64) fixed (by simp) shortB (by simp; omega) spillNext
     (threeDupPushB shortB (h.vecs ⟨456#64, t, b.bytes⟩ (by simp)).null room_ readVec
       evenVec site)
     fun v out cap _ site h => ?_
-  refine h.push (slot := 480#64) fixed (by simp) shortC (by simp; omega) spillNext
+  refine (h.ready (by simp)).push (slot := 480#64) fixed (by simp) shortC (by simp; omega) spillNext
     (threeDupPushC shortC (h.vecs ⟨480#64, w, c.bytes⟩ (by simp)).null room_ readVec
       evenVec site)
     fun v out cap _ site h => ?_

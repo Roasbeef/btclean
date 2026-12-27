@@ -95,7 +95,8 @@ theorem noBlocks : stackBlocks 0#64 0 [] = [] := rfl
 /-- The stack is copied. -/
 theorem copyStack (fixed : VerifyFixed p H lib S base start fs R)
     (h : VerifyStage H S base start R mine (k + rows.length + 1) u.mem vals out cap rows 0 0 [] [])
-    (above : Above vals) (gap : ∀ o ∈ copySlots, ∀ z ∈ cellSlots vals, SlotsApart o z)
+    (few : rows.length ≤ 1000) (above : Above vals)
+    (gap : ∀ o ∈ copySlots, ∀ z ∈ cellSlots vals, SlotsApart o z)
     (flags : (88#64, 4, R.flags) ∈ vals) (on : R.flags &&& 1#64 = 1)
     (pc : u.pc = verifyEntry + 324) (tls : u.fsBase = fs) (df : u.directionFlag = false)
     (top : u.regs 4 = R.sp + 18446744073709551600#64) (frame : u.regs 5 = R.sp + 752#64)

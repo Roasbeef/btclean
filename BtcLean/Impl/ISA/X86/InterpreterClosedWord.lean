@@ -31,7 +31,7 @@ variable {out : Word} {count n : Nat}
 def closedWord (c : ConditionStack) : Word := (c.firstFalse.map word).getD 4294967295#64
 
 /-- The size of a list of headers gives their number. -/
-theorem headerCount (small : count ≤ 2304) :
+theorem headerCount (small : count ≤ 8000512) :
     (out + (word (24 * count) + -out)).sshiftRight 3 * 12297829382473034411#64 = word count := by
   have := RV64.Eval.count out (n := count) (by omega)
   refine Eq.trans ?_ this
@@ -66,7 +66,7 @@ theorem count_succ_ne (small : n < 2 ^ 31) : (word (n + 1) == 0#64) = false := b
   simp
 
 /-- The variable for the first false conditional says if the branch runs. -/
-theorem noneClosed_closedWord {bits : List Bool} (few : bits.length ≤ 32768) :
+theorem noneClosed_closedWord {bits : List Bool} (few : bits.length ≤ 4000000) :
     noneClosed (closedWord (.ofList bits)) = bits.all id := by
   have test := ConditionStack.allTrue_ofList bits
   rw [ConditionStack.allTrue] at test

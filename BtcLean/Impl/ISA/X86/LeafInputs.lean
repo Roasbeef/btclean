@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.LoopTapBase
 import BtcLean.Impl.ISA.X86.SigAddFrame
 import BtcLean.Impl.ISA.X86.TapPathJob
-import BtcLean.Impl.ISA.X86.TapscriptCalls
 import BtcLean.Impl.ISA.X86.TaprootBuildSteady
+import BtcLean.Impl.ISA.X86.TapscriptCalls
 import BtcLean.Impl.ISA.X86.TreePathSupplies
 import BtcLean.Impl.ISA.X86.TreeToolsSteady
 

@@ -61,21 +61,26 @@ theorem closure_run {mode : UInt32}
     fun v ⟨m, k, at_, args⟩ => ?_
   have bench := bench.turn k
   have inner := bench.kept.entered at_ some'
-  refine (tag_run (v := mode) (d := d) (at_.enter bench.kept.frame write calls (by decide)
-    (by decide)) needs tags (by omega) (bench.lend at_ calls (by decide)) args
-    (inner.lot at_ calls (by decide) (by decide)) ?_ ?_ ?_).bind fun w wrote => ?_
-  · exact (congrArg (BitVec.truncate 32) (inner.holds (52, 4, _) (by field_mem))).trans (by simp)
+  refine (tag_run (v := readLE v.mem _ 4) (d := d) (at_.enter bench.kept.frame write calls
+    (by decide) (by decide)) needs.loans tags tags.unsigned (needs.toNeeds.serves rfl) (by omega)
+    (bench.lend at_ calls (by decide)) args
+    (inner.lot at_ calls (by decide) (by decide)) rfl ?_ ?_).bind fun w wrote => ?_
   · have := whole.short
     rw [List.length_append]
+    change _ + 4 < 2 ^ 61
     omega
   · have := bench.effect.grown.room
     have := (at_.hidden bench.kept.frame some').grown.room
+    change H.charge 4 + 0 ≤ _
     omega
+  rw [Integer.encode_word (x := mode) rfl ((congrArg (BitVec.truncate 32)
+    (inner.holds (52, 4, _) (by field_mem))).trans (by simp))] at wrote
   have bench := bench.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)
   refine Served.block (Closure.leave (bench.forget (l' := [(64, 8, _)])
     (List.forall_mem_cons.mpr ⟨by field_mem, List.forall_mem_nil _⟩)).kept code user
     enter.canonical (at_.back wrote.1) wrote.2.1) fun x ⟨run, x0, xm⟩ =>
       .done (close (xm ▸ bench.weaken ?_) run x0)
+  change 0 + 0 + H.charge 8 + 0 + (H.charge 4 + 0) ≤ _
   omega
 
 /-- The closure is a serializer for the driver of the double hash. -/

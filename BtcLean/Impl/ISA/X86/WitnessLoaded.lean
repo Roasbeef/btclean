@@ -118,13 +118,13 @@ theorem witnessMain (spent : LoadedInput coins i tx input coin)
   flagsArg := rfl
 
 /-- The witness and the data of its signature hash. -/
-theorem witnessSpend (spent : LoadedInput coins i tx input coin)
+theorem witnessSpend {zero : Prop} (spent : LoadedInput coins i tx input coin)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem) :
     Witness.WitnessSpend permissions H stack (witnessCaller flags f i tx input coin).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) coreAMD64TransactionCheckerSlot Core.Legacy.transaction
-      cacheAt rowsAt (rowsOf (tx.inputWitness i)) (inputSpend coins i tx) where
-  spend := spending (ctx := inputSpend coins i tx) spent.small spent.limits
+      cacheAt rowsAt (rowsOf (tx.inputWitness i)) (inputSpend coins i tx) zero where
+  spend _ _ := spending (ctx := inputSpend coins i tx) spent.small spent.limits
     spent.valid spent.amount spent.paid spent.witness held
   input := witnessInput (ctx := inputSpend coins i tx) held spent.small spent.witness
     spent.index
@@ -134,7 +134,8 @@ theorem witnessSpend (spent : LoadedInput coins i tx input coin)
 theorem served_witnessKeyHash (functions : Outside permissions H lib encode pair)
     (faithful : Faithful encode pair)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem)
-    (room : H.room (witnessCaller flags f i tx input coin).mem (0 + scriptRequests 119 2 n))
+    (room : H.room (witnessCaller flags f i tx input coin).mem
+      (0 + scriptRequests (23 * 5 + witnessUnits (tx.inputWitness i) + 1) 2 n))
     (spent : WitnessOutput coins i tx input coin program n) (few : n ≤ 35)
     (size : program.length = 20)
     (p2sh : flags.p2sh = true) (on : flags.witness = true) :
@@ -153,7 +154,8 @@ theorem served_witnessKeyHash (functions : Outside permissions H lib encode pair
 theorem served_witnessPubKey (functions : Outside permissions H lib encode pair)
     (faithful : Faithful encode pair)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem)
-    (room : H.room (witnessCaller flags f i tx input coin).mem (0 + scriptRequests 50 2 n))
+    (room : H.room (witnessCaller flags f i tx input coin).mem
+      (0 + scriptRequests (23 * 2 + witnessUnits (tx.inputWitness i) + 1) 2 n))
     (spent : WitnessOutput coins i tx input coin program n) (few : n ≤ 35)
     (size : program.length = 32)
     (supplied : tx.inputWitness i = [signature, script]) (lock : KeyScript script key)
@@ -173,7 +175,8 @@ theorem served_witnessPubKey (functions : Outside permissions H lib encode pair)
 theorem served_witnessScriptKeyHash (functions : Outside permissions H lib encode pair)
     (faithful : Faithful encode pair)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem)
-    (room : H.room (witnessCaller flags f i tx input coin).mem (0 + scriptRequests 120 2 n))
+    (room : H.room (witnessCaller flags f i tx input coin).mem
+      (0 + scriptRequests (23 * 5 + witnessUnits (tx.inputWitness i) + 1) 2 n))
     (spent : WitnessOutput coins i tx input coin program n) (few : n ≤ 35)
     (size : program.length = 32)
     (width : inner.length = 20)
@@ -201,7 +204,10 @@ theorem exists_witnessKeyHash (spent : WitnessOutput coins i tx input coin progr
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags f i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_witnessKeyHash functions faithful_example held
-    (room _ (by unfold scriptRequests runRequests; omega)) spent few size p2sh on⟩
+    (room _ (by
+      have := spent.witness.units
+      unfold scriptRequests runRequests
+      omega)) spent few size p2sh on⟩
 
 /-- The same for P2WSH around P2PK. -/
 theorem exists_witnessPubKey (spent : WitnessOutput coins i tx input coin program n) (few : n ≤ 35)
@@ -214,7 +220,10 @@ theorem exists_witnessPubKey (spent : WitnessOutput coins i tx input coin progra
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags f i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_witnessPubKey functions faithful_example held
-    (room _ (by unfold scriptRequests runRequests; omega)) spent few size supplied lock
+    (room _ (by
+      have := spent.witness.units
+      unfold scriptRequests runRequests
+      omega)) spent few size supplied lock
     p2sh on⟩
 
 /-- The same for P2WSH around P2PKH. -/
@@ -229,7 +238,10 @@ theorem exists_witnessScriptKeyHash (spent : WitnessOutput coins i tx input coin
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags f i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_witnessScriptKeyHash functions faithful_example held
-    (room _ (by unfold scriptRequests runRequests; omega)) spent few size width supplied
+    (room _ (by
+      have := spent.witness.units
+      unfold scriptRequests runRequests
+      omega)) spent few size width supplied
     p2sh on⟩
 
 end BtcLean.Impl.ISA.X86.ScriptHash.Loaded

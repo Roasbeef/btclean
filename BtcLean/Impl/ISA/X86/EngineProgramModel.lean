@@ -45,7 +45,7 @@ def holding (g : Option ProgramWords) (m : Memory) (vm : Word) (o : Word × Word
 variable {m : Memory} {vm off v : Word} {n : Nat} {g : Option ProgramWords} {o : Word × Word}
 
 /-- Stores to two fields commute. -/
-private theorem swap {o w : Word} {k : Nat}
+theorem store_swap {o w : Word} {k : Nat}
     (apart : off.toNat + n ≤ o.toNat ∨ o.toNat + k ≤ off.toNat)
     (fits : off.toNat + n ≤ 440 ∧ o.toNat + k ≤ 440) :
     storeLE n (storeLE k m (vm + o) w) (vm + off) v =
@@ -71,7 +71,8 @@ theorem store_helped (apart : off.toNat + n ≤ 384 ∨ 416 ≤ off.toNat) (fits
   | some g =>
     have move (o w : Word) (m : Memory) (at_ : 384 ≤ o.toNat ∧ o.toNat + 8 ≤ 416) :
         storeLE n (storeLE 8 m (vm + o) w) (vm + off) v =
-          storeLE 8 (storeLE n m (vm + off) v) (vm + o) w := swap (by omega) (by omega)
+          storeLE 8 (storeLE n m (vm + off) v) (vm + o) w :=
+          store_swap (by omega) (by omega)
     simp only [helped, Option.elim_some, stored]
     iterate 4 rw [move _ _ _ (by decide)]
 

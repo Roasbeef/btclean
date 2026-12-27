@@ -28,8 +28,9 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- A push onto a full stack. -/
 private theorem pushRegrown (fixed : EvalFixed p H lib S base start fs E)
-    (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows [])
-    (full : rows.length = cap) (few : rows.length ≤ 1152)
+    (h : Stage H S base start E mine (k + 1 + units (24 * grown rows.length)) u.mem n old room last
+      out cap rows [])
+    (full : rows.length = cap) (few : rows.length ≤ 4000256)
     (site : EvalSite fs E (evalEntry + 1754) u) (short : last.length ≤ 520)
     (run : E.closed = 4294967295#64)
     (next : Checking p H lib post S base start fs E mine k n (last :: stackItems rows)) :
@@ -49,7 +50,8 @@ private theorem pushRegrown (fixed : EvalFixed p H lib S base start fs E)
   obtain ⟨-, t, path, call, dst, pos, src⟩ := pushFull (f := f) (fs := fsV) linked room' top frame
     vecAt itemAt readVec h.stack.last (full ▸ h.stack.stop)
   have dfT := path.direction.trans df
-  have stage : Stage H S base start E mine (k + 2) t.mem n old room last out cap rows [] :=
+  have stage : Stage H S base start E mine (k + 1 + units (24 * grown rows.length)) t.mem n old room
+      last out cap rows [] :=
     h.changes fixed (link_changes call) (by decide) (by decide)
   refine .code path (stage.grow fixed (stage.slotItem fixed stage.payload (by decide) (by decide)
     fun b mem => List.mem_append_left _ mem) call dfT (by decide) dst (pos.trans (by rw [full])) src
@@ -77,15 +79,17 @@ private theorem pushRegrown (fixed : EvalFixed p H lib S base start fs E)
 
 /-- The push handler from its first instruction to the size check. -/
 theorem pushOpcode (fixed : EvalFixed p H lib S base start fs E)
-    (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows [])
-    (few : rows.length ≤ 1152) (site : EvalSite fs E (evalEntry + 1754) u)
+    (h : Stage H S base start E mine (k + 1 + growth rows.length cap) u.mem n old room last out cap
+      rows [])
+    (few : rows.length ≤ 4000256) (site : EvalSite fs E (evalEntry + 1754) u)
     (short : last.length ≤ 520)
     (run : E.closed = 4294967295#64)
     (next : Checking p H lib post S base start fs E mine k n (last :: stackItems rows)) :
     Served p lib post u := by
   by_cases full : rows.length = cap
-  · exact pushRegrown fixed h full few site short run next
+  · rw [growth_full full.ge] at h
+    exact pushRegrown fixed h full few site short run next
   · have := h.stack.fits
-    exact pushFit fixed (h.fewer (j := 1)) (by omega) (by omega) site short run next
+    exact pushFit fixed h.fewer (by omega) (by omega) site short run next
 
 end BtcLean.Impl.ISA.X86.Interpreter

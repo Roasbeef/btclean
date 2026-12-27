@@ -40,9 +40,9 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The insertion with room and without. -/
 theorem tuckInsert (fixed : EvalFixed p H lib S base start fs E)
-    (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap (front ++ [x, y]) vs
-      []) (mem : ⟨832#64, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520)
-    (few : front.length + 2 ≤ 1100)
+    (h : Loaded H S base start E mine (k + 1 + growth (front ++ [x, y]).length cap) u.mem n old room
+      last out cap (front ++ [x, y]) vs [])
+    (mem : ⟨832#64, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520) (few : front.length + 2 ≤ 4000000)
     (site : EvalSite fs E
       (evalEntry + BitVec.ofNat 64 (if bytes.length = 0 then 9496 else 6119)) u)
     (at_ : TuckCopied E.vec (nextPlace out (front ++ [x, y])) (out + word (24 * cap))
@@ -63,6 +63,7 @@ theorem tuckInsert (fixed : EvalFixed p H lib S base start fs E)
   unfold TuckTested at rest
   by_cases full : front.length + 2 = cap
   · rw [ite_eq_left full] at rest
+    rw [growth_full (len.trans full).ge] at h
     obtain ⟨call, dst, pos, src⟩ := rest
     have link : Changes (StackBlock.spots E.sp callSlots) m v.mem := (link_changes call).parts
       (List.forall_mem_singleton.mpr ⟨_, List.mem_cons_self, .offsets (by decide)⟩)
@@ -82,12 +83,12 @@ theorem tuckInsert (fixed : EvalFixed p H lib S base start fs E)
       · rw [Requested, ite_eq_right none] at req
         exact (link_changes req.1).parts
           (List.forall_mem_singleton.mpr ⟨_, List.mem_cons_self, .offsets (by decide)⟩)
-    exact tuckRoom fixed (Loaded.fewer (j := 1) (h.calls fixed link)) mem short (by omega)
+    exact tuckRoom fixed (h.calls fixed link).fewer mem short (by omega)
       (g5.trans frame) (g12.trans script) regs req dfV next
 
 /-- OP_TUCK. -/
-theorem tuckRuns : StackRuns 3 0x7d := by
-  refine StackRuns.shuffle .tuck 2 tuckFew tuckExit (by decide) rfl (fun _ _ _ _ => rfl)
+theorem tuckRuns : StackGrows 3 0x7d := by
+  refine StackGrows.shuffle .tuck 2 tuckFew tuckExit (by decide) rfl (fun _ _ _ _ => rfl)
     (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -98,6 +99,8 @@ theorem tuckRuns : StackRuns 3 0x7d := by
   | [a, b], _ => ?_
   have result := done (stackItems (front ++ [b, a, b]))
     (by simp [stackItems, Script.Interpreter.shuffle])
+  replace h := h.less (k := k + (2 + share (front ++ [a, b]).length) + 1)
+    (by unfold wide; omega)
   have shortB := h.short b (by simp)
   have split : front ++ [a, b] = (front ++ [a]) ++ [b] := by simp
   have start_ := h.loaded
@@ -105,7 +108,8 @@ theorem tuckRuns : StackRuns 3 0x7d := by
   refine tuckSave (tail := []) fixed start_ rfl (by simp) (by simp) site trivial
     trivial fun v t h site at_ => ?_
   rw [← split] at h at_
-  refine tuckInsert fixed h List.mem_cons_self shortB few site at_ fun v out cap x h site => ?_
+  refine tuckInsert fixed (h.ready (by simp)) List.mem_cons_self shortB few site at_ fun v out cap x
+    h site => ?_
   refine tuckFree fixed h shortB site trivial fun v h site => ?_
   exact result.going fixed v _ _ _ _ _ _ site (by simp [stackItems]) h.stage
 

@@ -67,7 +67,7 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
     | [] => .error .invalidStackOperation
     | x :: rest => .ok { s with stack := rest, altStack := x :: s.altStack }) at done
   have fixed := around.fixed
-  have h := at_.between
+  have h := at_.between.less (k := k + 2) (by omega)
   have linked := fixed.linked.work fixed.ses h.stage.work
   have room := fixed.frame.room fixed.ses
   have read := span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩
@@ -78,8 +78,8 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
     cell 344#64 8 _ (by simp [EvalCall.cells, EvalCall.during, nextPlace])
   have altStop := cell 352#64 8 (L.altOut + word (24 * L.altCap))
     (by simp [EvalCall.cells, EvalCall.during])
-  have small : L.altRows.length ≤ 1100 := by
-    have := at_.few
+  have small : L.altRows.length ≤ 1000 := by
+    have := at_.side
     rw [← h.altItems, stackItems_length] at this
     omega
   have writeErr : DataAccess p.writable E.err 4 := err_write fixed
@@ -121,9 +121,11 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
   · obtain ⟨v, path2, pcV, link, keptV, dst, pos, src, same⟩ := toAltFull linked holdT.all.1 r8 r20
       (r14.trans (by rw [nextPlace, full]))
     have holdV := holdT.keep keptV
+    have one : units (24 * grown L.altRows.length) = 1 := units_one (by unfold grown; omega)
     refine .code path2 (Between.altGrow (u := v) (g := v.regs) (m := v.mem) (mine := mine) (k := k)
-      fixed at_.exec (same.symm ▸ h) rows ⟨pcV, rfl, link, holdV.all.1, fun _ _ => rfl⟩
-      (by decide) dst pos src full small fun w array a siteW between => ?_)
+      fixed at_.exec (by rw [one]; exact same.symm ▸ h) rows
+      ⟨pcV, rfl, link, holdV.all.1, fun _ _ => rfl⟩ (by decide) dst pos src full
+      (small.trans (by decide)) fun w array a siteW between => ?_)
     have linkedW := fixed.linked.work fixed.ses between.stage.work
     have holdW := holdV.back siteW
     obtain ⟨pcW, x, mW⟩ := w

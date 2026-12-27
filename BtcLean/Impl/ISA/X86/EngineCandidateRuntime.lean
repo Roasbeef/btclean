@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.EngineCandidateImage
 import BtcLean.Impl.ISA.Spend.CandidateStorage
+import BtcLean.Impl.ISA.X86.EngineCandidateImage
 
 /-!
   # The scanner and constructor runtime on x86-64

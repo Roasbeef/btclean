@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Access
 import BtcLean.Impl.ISA.CoreSignatureImages
+import BtcLean.Impl.ISA.X86.Access
 
 /-!
   # Core's 32-bit signature capacity shift
@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.CoreSignatureImages
   To grow a script, the builder adds half the target length to
   that length. FindAndDelete does the same in R14D. Only unprefixed
   D1 /5 register shifts and this one extended form are needed.
+  The method grow of Go's bytes.Buffer halves a 64-bit register in the same way.
   The model tracks ZF for the shift. The following ADD replaces
   that flag state without consulting it.
 
@@ -30,8 +31,9 @@ theorem shrOne32_decode :
   by decide +kernel
 
 /-- D1 /5 accepts both ends of the unextended register range,
-and R14D is the one extended register. Other subopcodes, memory
-operands, prefixes and truncation fail to decode. The 64-bit immediate shift still decodes. -/
+and R14D is the one extended register. The 64-bit form exists only for R8 to
+R15. Other subopcodes, memory operands, prefixes and truncation fail to decode.
+The 64-bit immediate shift still decodes. -/
 theorem shrOne32_forms :
     decodeExact [0xd1, 0xe8] = some (.shrOne32 0) ∧
     decodeExact [0xd1, 0xef] = some (.shrOne32 7) ∧
@@ -41,6 +43,8 @@ theorem shrOne32_forms :
     decodeExact [0xd1] = none ∧
     decodeExact [0x66, 0xd1, 0xee] = none ∧
     decodeExact [0x48, 0xd1, 0xee] = none ∧
+    decodeExact [0x49, 0xd1, 0xe8] = some (.shr (.reg 8) 1) ∧
+    decodeExact [0x49, 0xd1, 0x28] = none ∧
     decodeExact [0x41, 0xd1, 0xee] = some (.shrOne32 14) ∧
     decodeExact [0x41, 0xd1, 0xef] = none ∧
     decodeExact [0x48, 0xc1, 0xee, 1] = some (.shr (.reg 6) 1) :=

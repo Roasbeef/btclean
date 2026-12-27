@@ -67,7 +67,7 @@ theorem tag (h : Kept p H layout sp g depth I start s.mem [(48, 4, mode.zeroExte
     CheckedArrives p s fun u => ∃ m,
       Kept p H layout sp g depth I start s.mem [(52, 4, mode.zeroExtend 64), (64, 8, link)] 0 m ∧
       Enters btcdAMD64BinaryWriteBase (here + 118) sp g m u ∧
-      Tag.Args tab digest (sp + word 52) u := by
+      Tag.Args btcdAMD64Uint32TypeBase tab digest (sp + word 52) u := by
   have ex := code.1
   have k := h
   have text := code.now k.frame

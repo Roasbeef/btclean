@@ -97,7 +97,7 @@ private theorem tests_items (world : ExecuteSetting p H lib S base start C)
     (runs : ItemsFit items →
       EvalRuns p H lib S base C.cell C.flags C.checker C.version C.code items cost result)
     (old : C.version = 0 ∨ C.version = 1)
-    (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 2304)
+    (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 4000000)
     (block : out ≠ 0) (even : out.toNat % 8 = 0)
     (h : ExecuteCopy H S base start C mine (k + cost) u.mem out rows done [])
     (same : stackItems rows = items)
@@ -114,7 +114,8 @@ private theorem tests_items (world : ExecuteSetting p H lib S base start C)
   dsimp only at *
   subst pc
   obtain ⟨⟨pcT, rT, mT⟩, path, pcE, regs, keep⟩ := checkStart linked fixed.room hold rfl
-    (by omega) few (h.state.cells (32#64, 8, out) (by simp [ExecuteCall.opened]))
+    (by omega) (few.trans (by decide))
+    (h.state.cells (32#64, 8, out) (by simp [ExecuteCall.opened]))
     (notTapscript old)
   have h1 := ExecuteStage.of_copy fixed few block even some count h
   dsimp only at *
@@ -156,7 +157,7 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem C)
       EvalRuns p H lib S base C.cell C.flags C.checker C.version C.code items cost result)
     (old : C.version = 0 ∨ C.version = 1)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
-    (entry : ExecuteEntry p H S base C src rows mine (k + cost + rows.length + 1) u)
+    (entry : ExecuteEntry p H S base C src rows mine (k + cost + stackUnits rows) u)
     (next : ∀ v, ExecuteDone p H S base u.mem C mine k (spendValue (itemsRule items result))
       (spendStatus (itemsRule items result)) v → Served p lib post v) :
     Served p lib post u := by
@@ -166,7 +167,7 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem C)
   have seen := fixed.frame.seen fixed.ses entry.work
   rw [world.guard] at seen
   have state : FrameState H S base u.mem executeShape C.sp C.rest mine
-      (k + cost + rows.length + 1) u.mem [] [] := .begin (by simp [Cells]) entry.work
+      (k + cost + stackUnits rows) u.mem [] [] := .begin (by simp [Cells]) entry.work
   obtain ⟨pcU, r, start⟩ := u
   obtain ⟨pc, link, top, saved, r10, r11, r12, r13, r14, r15, r16, r17, work⟩ := entry
   dsimp only at *
@@ -181,7 +182,7 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem C)
     obtain ⟨pcT, regs, r8⟩ := rest
     rw [ite_eq_right (notTapscript old)] at pcT
     have stage : ExecuteStage H S base start C mine (k + cost) t.mem C.cells 0 0 [] := by
-      refine ⟨(s1.fewer (k := k + cost) (j := 1)).forget fun v mem => List.mem_cons_of_mem _
+      refine ⟨(s1.fewer (k := k + cost)).forget fun v mem => List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem)), ⟨cells (32#64, 8, 0) (by simp), ?_,
         ?_, le_rfl, by omega, by simp, fun i lt => absurd lt (Nat.not_lt_zero _)⟩, by decide⟩
       · rw [BitVec.add_assoc]
@@ -199,8 +200,9 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem C)
   · have pos := List.length_pos_iff.mpr none
     simp only [show rows.length ≠ 0 by omega, ↓reduceIte] at rest
     obtain ⟨pcT, link, r10, regs⟩ := rest
-    refine s1.create fixed open_clear ⟨pcT, rfl, link, (executeRegs (headRegs regs)).1,
-      fun _ _ => rfl⟩ (by decide) r10 (by omega) (by unfold heapLimit; omega)
+    rw [stackUnits, ← Nat.add_assoc] at s1
+    refine s1.createLarge fixed open_clear ⟨pcT, rfl, link, (executeRegs (headRegs regs)).1,
+      fun _ _ => rfl⟩ (by decide) r10 (by omega) (by unfold largeLimit; omega)
       fun v site some al keep s2 => ?_
     have linked := world.linked.work fixed.ses s2.work
     have regs := returnRegs regs site fun v mem => by
@@ -222,13 +224,13 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem C)
         simp only [ExecuteCall.cells, cellSlots, List.map_cons, List.map_nil]
         decide) execute_clear.fits
     have zero (a : Word) : a + word (24 * ([] : List StackRow).length) = a := BitVec.add_zero _
-    have copy : ExecuteCopy H S base start C mine (k + cost + rows.length) w.mem (rV 10)
+    have copy : ExecuteCopy H S base start C mine (k + cost + rowUnits rows) w.mem (rV 10)
         rows [] [] := by
       refine ⟨{ s3 with cells := ?_ }, fun i lt => absurd lt (Nat.not_lt_zero _), rfl⟩
       simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
         and_true] at cells
       exact List.forall_mem_cons.mpr ⟨cells.1, List.forall_mem_cons.mpr ⟨cells.2, s3.cells⟩⟩
-    refine .code path (copyRows fixed world.linked input newEven (by simp) pos copy
+    refine .code path (copyRows (done := []) fixed world.linked input newEven (by simp) pos copy
       ⟨pcW, by rw [ExecuteCall.turn, zero, zero]; exact regs⟩ fun x copies site count h => ?_)
     exact tests_items world runs old none count few some newEven h same site next
 

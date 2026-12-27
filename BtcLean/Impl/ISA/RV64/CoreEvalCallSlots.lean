@@ -102,7 +102,7 @@ theorem Stage.savedKept (fixed : EvalFixed p H lib S base start cell E)
 /-- The contents of a temporary block survive steps that miss it. -/
 theorem Stage.tempData
     (h : Stage H S base start E mine k m n old room last out cap rows temp)
-    (own : ∀ b ∈ scriptBlocks a c, b ∈ temp) (fits : bytes.length ≤ c) (small : c ≤ 32768)
+    (own : ∀ b ∈ scriptBlocks a c, b ∈ temp) (fits : bytes.length ≤ c) (small : c ≤ 4000000)
     (keep : H.Keeps rs m heap) (gap : ∀ r ∈ rs, ∀ b ∈ scriptBlocks a c, Apart r b)
     (data : ShaReply.argument m a (word bytes.length) = bytes) :
     ShaReply.argument heap a (word bytes.length) = bytes := by

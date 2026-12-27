@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.LoopNumberRule
 import BtcLean.Impl.ISA.LoopSize
-import BtcLean.Impl.ISA.X86.LoopSites
 import BtcLean.Impl.ISA.X86.LoopPush
+import BtcLean.Impl.ISA.X86.LoopSites
 import BtcLean.Impl.ISA.X86.NumberPush
 import BtcLean.Impl.ISA.X86.StackEntry
 

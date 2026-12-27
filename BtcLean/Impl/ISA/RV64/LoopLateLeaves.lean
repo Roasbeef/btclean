@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.LoopLateHeader
 import BtcLean.Impl.ISA.RV64.LoopFreed
-import BtcLean.Impl.ISA.RV64.LoopWitnessCode
 import BtcLean.Impl.ISA.RV64.LoopVerifies
+import BtcLean.Impl.ISA.RV64.LoopWitnessCode
 import BtcLean.Impl.ISA.RV64.WitnessStartLongRuns
 
 /-!

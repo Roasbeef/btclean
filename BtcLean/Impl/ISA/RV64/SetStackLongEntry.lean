@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.RV64.MethodAppend
+import BtcLean.Impl.ISA.SavedStackImages
 
 /-!
   # The first and the last part of setStack on RV64

@@ -26,7 +26,7 @@ open BtcLean.Script
 
 variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk redeem program : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {f : Flags} {coins : List Coin} {tx : Tx}
-  {coin : Coin} {amount : Word} {given : Given}
+  {coin : Coin} {amount cache : Word} {given : Given}
 
 /-- The readable addresses form whole blocks. -/
 theorem user_blocks : Execute.Blocks permissions := fun x y same low => by
@@ -37,7 +37,7 @@ theorem user_blocks : Execute.Blocks permissions := fun x y same low => by
 /-- The example memory with a witness has the deeper stack for a P2SH spend. -/
 theorem stocked_redeem (l : Fits body i input sig pk) (r : Room ledge items) :
     RedeemStack permissions Relied respond (stocked body i input sig pk items given)
-      (asking flags i pk amount) f old 0 :=
+      (asking flags i pk amount cache) f old 0 :=
   { redeem_stack (flags := flags) (f := f) l with
     free := fun _ _ alive away => relied_apart alive away (by decide) (by decide)
     objects := fun vm pair t via => by
@@ -98,6 +98,7 @@ theorem engine_nested_example (bounds : Spend.TxLimits tx.body)
   have l := fits_of bounds selected left size short
   have r := ledge_room many few
   have h := witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
+    (cache := WitnessFixture.cache ledge)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 2704)
     (n := 10000 * levy + (10546 * levy + 10000000)) (given := none) l r rfl
     (Spend.parses_of_isPushOnly (Loop.push_only (by omega))) (Spend.parses_of_scriptHash lock)

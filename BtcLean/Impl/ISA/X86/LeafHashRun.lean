@@ -7,7 +7,8 @@ import BtcLean.Impl.ISA.X86.TreeSteps
   # The leaf hash of btcd on x86-64
 
   This module joins the blocks of tapLeafHash with the calls between them. The
-  library serves the allocator, the two writers and the tagged hash.
+  library serves the allocator and one method of the buffer. The writer and
+  TaggedHash run from their linked code.
 
   Checked claims:
   * The function writes the BIP341 leaf hash of the leaf version and the script
@@ -66,11 +67,12 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls lea
   -- The leaf version.
   obtain ⟨ptr, cap, buffer⟩ := hu.seat.buffer
   have frame := hu.seat.locals.frame
-  refine (tools.base.buffer.byte J s.mem s.mem ptr cap [] u (hu.run.enter frame
-    (tools.base.texts (_, btcdAMD64BufferWriteByte) (by simp [texts])) reach (by decide))
-    (by rw [u0]; exact hu.run.buffer frame reach (by decide) buffer)
+  refine (tools.base.buffer.byte J s.mem ptr cap [] u (fun _ => id) (fun _ _ => rfl)
+    (hu.run.enter frame (tools.base.texts (_, btcdAMD64BufferWriteByte) (by simp [texts])) reach
+      (by decide))
+    (by rw [u0]; exact (hu.run.buffer frame reach (by decide) buffer).held)
     (by rw [List.length_nil]; omega) (hu.room (fee := fee)
-      (by change 0 + H.charge 40 + fee ≤ _; omega))).run fun t ⟨ret, _, reply, effect⟩ => ?_
+      (by change 0 + H.charge 40 + fee ≤ _; omega))).bind fun t ⟨ret, _, reply, effect⟩ => ?_
   rw [u0] at reply effect
   have ht := hu.back push buffer ret reply effect (of_decide_eq_true rfl) (by decide) (by decide)
     (Nat.le_refl _)
@@ -81,19 +83,22 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls lea
     bv_decide
   rw [byte] at ht
   -- The script with its length.
-  refine .block (leafScript user text ht push) fun t ⟨ht, t0, t3, t1, t7, t6, t8⟩ => ?_
+  refine Served.block (leafScript user text ht push) fun t ⟨ht, t0, t3, t1, t7, t6, t8⟩ => ?_
   obtain ⟨ptr, cap, buffer⟩ := ht.seat.buffer
   have frame := ht.seat.locals.frame
   have length := script.length
   have source : Source p H ⟨S - word 128, D - 128, 192⟩ t.mem (s.regs 3) code.length :=
     .input frame (data.mono fun _ h => h.1) (data.mono fun _ h => h.2)
-  refine (tools.bytes.varBytes J s.mem s.mem ptr cap [v] code t (ht.run.enter frame
+  refine (tools.base.writers.script J s.mem ptr cap [v] code t (fun _ => id)
+    (fun _ _ => rfl)
+    (ht.run.enter frame
     (tools.texts (_, btcdAMD64WriteVarBytes) (by simp [treeTexts])) reach (by decide)) t0
     ((tools.base.constants (btcdAMD64WriterITabBase, btcdAMD64WriterITab)
       (by simp [constants])).now frame)
-    (by rw [t3]; exact ht.run.buffer frame reach (by decide) buffer) ?_ t1 (t6.trans script.size)
-    (by rw [t8]; exact script.room) (by rw [t7]; exact ht.run.source frame reach (by decide) source)
-    ?_ ?_ (ht.room (fee := fee) (by change 0 + H.charge 40 + fee + fee ≤ _; omega))).run
+    (by rw [t3]; exact (ht.run.buffer frame reach (by decide) buffer).held) ?_ t1
+    (t6.trans script.size) (by rw [t8]; exact script.room)
+    (by rw [t7]; exact ht.run.source frame reach (by decide) source)
+    ?_ ?_ (ht.room (fee := fee) (by change 0 + H.charge 40 + fee + fee ≤ _; omega))).bind
     fun u ⟨ret, _, reply, effect⟩ => ?_
   · rw [List.length_singleton]
     omega
@@ -113,14 +118,14 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls lea
   obtain ⟨ptr, cap, buffer⟩ := hu.seat.buffer
   have hu := hu.relax (l' := [(80, 8, o), (120, 8, link)]) (by simp) (Nat.le_refl _)
     (Nat.le_refl _)
-  refine .block (leafMessage user text (tools.tags .leaf).1 hu push buffer)
-    fun t ⟨ht, buffer, t0, t3, t1, t7, t6, t8⟩ => ?_
+  refine Served.block (leafMessage user text (tools.tags .leaf).1 hu push buffer)
+    fun t ⟨ht, buffer, t0, t3, t1, t7, t6, _⟩ => ?_
   have own : GoOwned p H ⟨S - word 128, D - 128, 192⟩ J ptr cap.toNat t.mem :=
     { buffer.data with apart := buffer.data.apart }
   have ready : InLeaf p H (S - word 128) g (D - 128) J s.mem s.mem
       (Calls btcdAMD64TaggedHashBase (leaf + 261) (S - word 128) g) _ _ t :=
     ⟨ht.run, ht.seat.locals⟩
-  refine ready.tagged tools .leaf reach (msg := N) t0 ⟨t3, t1⟩ t7 ⟨t6, t8⟩ (off := 88) (by decide)
+  refine ready.tagged tools .leaf reach (msg := N) t0 ⟨t3, t1⟩ t7 t6 (off := 88)
     (by decide) (by decide) (.head _) (.tail _ (.tail _ (.head _))) (.tail _ (.head _))
     buffer.holds.fits own buffer.holds.fits buffer.holds.bytes size (of_decide_eq_true rfl)
     (by decide) (by change 0 + H.charge 40 + fee + fee + fee ≤ _; omega)

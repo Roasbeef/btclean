@@ -25,6 +25,30 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {k n depth size : Nat}
   {g : Nat → Word} {u : State} {post : State → Prop}
 
+/-- operator new returns a new block. A large request uses up several units of
+the room. -/
+theorem createBlockLarge (ses : Session p H lib S base fs) (frame : StackFrame S depth size sp)
+    (fit : (18446744073709547512#64 + BitVec.ofNat 64 depth).toNat + 4104 ≤ depth + size)
+    (small : depth + size < 2 ^ 47)
+    (call : Calling sp fs g m (HeapService.new).base back u)
+    (df : u.directionFlag = false) (user : back.toNat < 2 ^ 47)
+    (work : HeapWork H S base u.mem mine (k + units n)) (trail : HeapTrail H rs start u.mem news)
+    (scratch : ∃ r ∈ rs, Part (callRange sp) r)
+    (count : u.regs 7 = word n) (pos : 0 < n) (limit : n ≤ largeLimit)
+    (next : ∀ v, CallSite sp fs g back v → v.regs 0 ≠ 0 →
+      H.Keeps [callRange sp] u.mem v.mem →
+      HeapWork H S base v.mem ((v.regs 0, n) :: mine) k →
+      HeapTrail H rs start v.mem ((v.regs 0, n) :: news) → Served p lib post v) :
+    Served p lib post u := by
+  have value : (word n).toNat = n := Counts.value (by unfold largeLimit at limit; omega)
+  refine call.storage ses.cover (frame.room ses small) fit df user
+    ⟨by rwa [count, value], by rwa [count, value], k,
+      by rw [count, value]; exact work.room⟩ fun v site effect => ?_
+  have effect : H.Grant [callRange sp] u.mem v.mem n (v.regs 0) := by
+    simpa only [HeapService.effect, count, value, call.scratch, callRange] using effect
+  exact next v site effect.nonzero effect.keeps (work.grant effect (frame.scratch (by omega)) pos)
+    (trail.grant effect fun q mem => List.mem_singleton.mp mem ▸ scratch)
+
 /-- operator new returns a new block. -/
 theorem createBlock (ses : Session p H lib S base fs) (frame : StackFrame S depth size sp)
     (fit : (18446744073709547512#64 + BitVec.ofNat 64 depth).toNat + 4104 ≤ depth + size)
@@ -38,14 +62,9 @@ theorem createBlock (ses : Session p H lib S base fs) (frame : StackFrame S dept
       H.Keeps [callRange sp] u.mem v.mem →
       HeapWork H S base v.mem ((v.regs 0, n) :: mine) k →
       HeapTrail H rs start v.mem ((v.regs 0, n) :: news) → Served p lib post v) :
-    Served p lib post u := by
-  have value : (word n).toNat = n := Counts.value (by unfold heapLimit at limit; omega)
-  refine call.storage ses.cover (frame.room ses small) fit df user
-    ⟨by rwa [count, value], by rwa [count, value], k, work.room⟩ fun v site effect => ?_
-  have effect : H.Grant [callRange sp] u.mem v.mem n (v.regs 0) := by
-    simpa only [HeapService.effect, count, value, call.scratch, callRange] using effect
-  exact next v site effect.nonzero effect.keeps (work.grant effect (frame.scratch (by omega)) pos)
-    (trail.grant effect fun q mem => List.mem_singleton.mp mem ▸ scratch)
+    Served p lib post u :=
+  createBlockLarge ses frame fit small call df user (work.small limit) trail scratch count pos
+    (limit.trans (by decide)) next
 
 /-- The sized delete removes the block. -/
 theorem destroyBlock (ses : Session p H lib S base fs) (frame : StackFrame S depth size sp)

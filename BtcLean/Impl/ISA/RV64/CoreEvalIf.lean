@@ -36,7 +36,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- The new conditional is counted and the loop goes on. X24 already has the
 new position of the first false conditional. -/
 private theorem openBranch (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
-    (h : Between H S base start E mine k u.mem s L) (few : s.conditions.length < 32768)
+    (h : Between H S base start E mine k u.mem s L) (few : s.conditions.length < 4000000)
     (pc : u.pc = evalEntry + 2320)
     (hold : EvalHold (E.during { s with conditions := bit :: s.conditions } L) u.regs)
     (first : u.regs 13 = L.out) (ended : u.regs 26 = L.out + word (24 * L.rows.length))
@@ -100,13 +100,13 @@ theorem ifRuns (is : op = 0x63 ∨ op = 0x64) : OpcodeRuns 0 op := by
     around at_ _ done
   rw [if_eq is] at done
   have fixed := around.fixed
-  have h := at_.between
+  have h := at_.between.fewer
   have linked := fixed.linked.work fixed.ses h.stage.work
   have room := fixed.frame.room fixed.ses
   have read := span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩
   have cell (o : Word) (w : Word) (mem : (o, 8, w) ∈ (E.during s L).cells) :
       readLE u.mem (E.sp + o) 8 = w := h.stage.cells _ mem
-  have open_ : s.conditions.length < 32768 := by
+  have open_ : s.conditions.length < 4000000 := by
     have := at_.open_; have := at_.position; have := at_.inside; have := fixed.fits
     omega
   have site := at_.site
@@ -185,7 +185,7 @@ theorem ifRuns (is : op = 0x63 ∨ op = 0x64) : OpcodeRuns 0 op := by
     have holdW : EvalHold (E.during s L) g := holdT.keep keptW
     refine .code more (stage.popCall (u := ⟨pcW, g, mW⟩) fixed' pcW' link r10
       (by split <;> decide) holdW fun v pcV holdV stageV => ?_)
-    have between := h.resume (z := E.cursor) fixed at_.exec rfl stageV
+    have between := h.resume (j := 0) (z := E.cursor) fixed at_.exec rfl stageV
     have linkedV := fixed.linked.work fixed.ses between.stage.work
     have depthV : readLE v.mem (E.sp + 96#64) 8 = word s.conditions.length :=
       stageV.cells (96#64, 8, ((E.during s L).owning L.blocks).depth) (by simp [EvalCall.cells])

@@ -1,11 +1,11 @@
 import BtcLean.Impl.ISA.LoopShuffle
-import BtcLean.Impl.ISA.X86.LoopNipTuck
-import BtcLean.Impl.ISA.X86.StackCode
 import BtcLean.Impl.ISA.X86.DropRun
 import BtcLean.Impl.ISA.X86.DupRun
-import BtcLean.Impl.ISA.X86.StackEntry
+import BtcLean.Impl.ISA.X86.LoopNipTuck
 import BtcLean.Impl.ISA.X86.OverRun
 import BtcLean.Impl.ISA.X86.RotRun
+import BtcLean.Impl.ISA.X86.StackCode
+import BtcLean.Impl.ISA.X86.StackEntry
 import BtcLean.Impl.ISA.X86.SwapRun
 import BtcLean.Impl.ISA.X86.TuckRun
 
