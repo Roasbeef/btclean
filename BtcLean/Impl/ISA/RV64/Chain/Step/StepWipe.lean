@@ -20,9 +20,9 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {W : NodeRest H} {K : ChainPlace}
-  {A : StepPlace} {fits : List Word → Word → Prop} {cell a b t x y : Word} {c cap i j k n bound : Nat}
-  {r u : Nat → Word} {m mid heap out : Memory} {V : ChainView} {R ts bs cs : List (Word × Nat)}
-  {xs : List Word} {S : StepPoint} {post : State → Prop}
+  {A : StepPlace} {fits : List Word → Word → Prop} {cell a b t x y : Word}
+  {c cap i j k n bound : Nat} {r u : Nat → Word} {m mid heap out : Memory} {V : ChainView}
+  {R ts bs cs : List (Word × Nat)} {xs : List Word} {S : StepPoint} {post : State → Prop}
 
 /-- The place of the empty strings. -/
 abbrev tempPart (r : Nat → Word) : Word × Nat := (r 2 - 192#64, 72)
@@ -341,7 +341,8 @@ private theorem StepHere.wiped (here : StepHere p lib H W K A cell r m V R ts x 
       exact ⟨.inr ⟨highPart r, by simp, .head (by decide), .inl ⟨_, .head _, by region⟩⟩,
         .inl .refl, .inr ⟨(r 14, 1), by simp, .refl, .inl ⟨_, .tail _ (.head _), .refl⟩⟩,
           .inr ⟨(A.verdict, 72), by simp, .refl, .inr (by simp)⟩, fun q mem => .inr
-            ⟨q, by simp [mem], .refl, .inr (by simp [mem])⟩⟩) (by simp) (fun q mem => ⟨mem, by simp⟩) fun _ mem => mem
+            ⟨q, by simp [mem], .refl, .inr (by simp [mem])⟩⟩) (by simp)
+              (fun q mem => ⟨mem, by simp⟩) fun _ mem => mem
   refine ⟨here.saved.copied same (copies (r 2 - 120#64, 120) (by simp)), next.trade
     (fun q mem => .part (List.mem_append_right _ (List.mem_append_left _ mem)) .refl)
       (fun q mem => ⟨.part (List.mem_append_right _ (List.mem_append_right _ mem)) .refl,
