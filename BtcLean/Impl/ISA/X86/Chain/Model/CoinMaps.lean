@@ -290,7 +290,7 @@ theorem mapSliceLibrary (get : serve btcdAMD64CacheGetBase = sliceGet)
   more := coin_rules.more
   same := coin_rules.same
   runtime := show 0x1000 ≤ 0x1000 by decide
-  get S r f' m fs ms g n map _ ready := by
+  get S r f' m fs ms g n map _ _ ready := by
     obtain ⟨value, -⟩ := lookup_spec (key := keyAt m (r 4 + 8#64) 36) map.1
     refine leads_wide (ws := [(r 4 + 8#64, 48)] ++ ms) rfl
       ((congrFun get _).trans (rfl : sliceGet ⟨_, r, f', m, fs⟩ = back ⟨_, r, f', m, fs⟩ _ m))
@@ -303,7 +303,7 @@ theorem mapSliceLibrary (get : serve btcdAMD64CacheGetBase = sliceGet)
       rw [← value]
     · change (if _ then (1#64 : Word) else 0#64) = _
       rw [← value, Option.isSome_map]
-  put S r f' m fs ms g n map able ready := by
+  put S r f' m fs ms g n map able _ ready := by
     obtain ⟨map, low⟩ := map
     have used := used_ranges (fun _ h => h) ready able
     have room : 64 ≤ heap.room m := ready.room
@@ -335,7 +335,7 @@ theorem mapSliceLibrary (get : serve btcdAMD64CacheGetBase = sliceGet)
       exact ⟨⟨low s mem x hit, write⟩, plain, grows.live x live, fun _ => ⟨s, mem, hit⟩⟩
     · exact List.forall_mem_cons.mpr ⟨fun x hit => narrow x (value_part x hit),
         List.forall_mem_cons.mpr ⟨fun x hit => narrow x (rest_part x hit), low⟩⟩
-  delete S r f' m fs ms g n map able ready := by
+  delete S r f' m fs ms g n map able _ ready := by
     obtain ⟨map, low⟩ := map
     have used := used_ranges (fun _ h => h) ready able
     obtain ⟨-, l, nodes, -⟩ := id map

@@ -18,8 +18,8 @@ import BtcLean.Impl.ISA.X86.Chain.Go.OutPointCopy
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (CoinEntryAt CoinMapView CoinsAt Fresh Given Now Pool flagByte
-  keyAt key_same same_off same_trans spendKey)
+open BtcLean.Impl.ISA.RV64.Go (CoinEntryAt CoinMapView CoinsAt Fresh Given Now Pool flagByte keyAt
+  key_same same_off same_trans spendKey)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
@@ -100,7 +100,8 @@ private theorem leads_cacheSpendFresh (lib : MapSliceLibrary G W D)
     xgo_run
     refine leads_sliceDelete (b := spendKey o) lib now pool other apart (f := f) (n := n) ?holds
       ?stores ?link ?high ?clear ?forward ?low ?high_ ?top ?thread ?deep ?sub ?use ?inner ?key
-      ?rest
+      ?code ?rest
+    case code => exact cache
     case holds =>
       simp only [↓readPut]
       refine lib.same coins.map (pool.same

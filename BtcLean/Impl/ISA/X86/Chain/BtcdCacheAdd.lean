@@ -92,7 +92,8 @@ private theorem leads_cacheInsert {u q : Nat → Word} {start heap : Memory} {a 
   have ⟨maps, entries⟩ := pool.split
   refine leads_slicePut (b := spendKey o) lib now maps entries coins.far (f := f) (n := n)
     ?holds ?stores ?link ?high ?clear ?forward ?low ?high_ ?top ?thread ?deep ?sub ?use ?inner
-    ?cheap ?key ?rest
+    ?cheap ?key ?code ?rest
+  case code => exact cache
   case holds =>
     simp only [↓readPut]
     refine lib.same coins.map (maps.same

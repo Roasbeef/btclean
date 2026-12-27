@@ -17,9 +17,9 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdCacheConnectTx
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
-open BtcLean.Impl.ISA.RV64.Go (Able Activation BlockBoxAt BoxAt CoinMapView CoinsAt Constant
-  Extends Fresh Given Held IdsAt Lasting Now Pointers Pool SpentAt World boxCells extends_keep
-  keep_keep same_trans)
+open BtcLean.Impl.ISA.RV64.Go (Able Activation BoxAt CoinMapView CoinsAt Constant Extends Fresh
+  Given Held IdsAt Lasting Now Pointers Pool SpentAt World boxCells extends_keep keep_keep
+  same_trans)
 open BtcLean.Impl.ISA.RV64.Chain (Bounded cacheTxsSize fresh_after fresh_apart fresh_before
   le_cacheTxsSize)
 open BtcLean.Impl.ISA.RV64.Wide (Keeps Frozen)
