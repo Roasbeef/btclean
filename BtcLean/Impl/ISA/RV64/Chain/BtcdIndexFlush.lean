@@ -75,8 +75,8 @@ theorem leads_indexFlush (rt : Runtime G) (lib : IndexLibrary G V) (db : Databas
     (type : Constant S btcdRV64FlushClosureTypeBase btcdRV64FlushClosureType)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (locks : Linked G.p BtcdLockRV64.image m)
     (code : Linked G.p BtcdIndexRV64.image m)
-    (ready : Ready G S r m ([(r 2 + 8#64, 8), (r 10 + 24#64, 24), (r 10 + 56#64, 8)] ++ hs) []
-      (G.deep + 48 + 152) (3 * G.fee))
+    (ready : Ready G S r m [(r 2 + 8#64, 8), (r 10 + 24#64, 24), (r 10 + 56#64, 8)] hs
+      (G.deep + 48 + 152) (3 * G.fee)) (able : ∀ s ∈ hs, Able G S s)
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 8))
     (lock : Owned G.p.readable G.p.writable 8 (r 10 + 24#64, 24))
     (dirty : Owned G.p.readable G.p.writable 8 (r 10 + 56#64, 8))
@@ -86,9 +86,9 @@ theorem leads_indexFlush (rt : Runtime G) (lib : IndexLibrary G V) (db : Databas
       (Returned G ⟨btcdRV64IndexFlushBase, r, m⟩
         ([(r 2 + 8#64, 8), (r 10 + 24#64, 24), (r 10 + 56#64, 8)] ++ hs) (3 * G.fee)
         (Flushed G V S r m hs K)) := by
-  have pool := ready.pool (n := 152) (by omega) rfl
-  have ready' := ready.known
-  clear ready
+  have pool := ready.pool (l := []) able (fun _ _ _ mem => (nomatch mem)) (n := 152) (by omega) rfl
+  have ready' := ready.known (l := [])
+  clear ready able
   have dbShown := db.shown
   obtain ⟨some, count, own, zero⟩ := lib.count marks
   go_start 152

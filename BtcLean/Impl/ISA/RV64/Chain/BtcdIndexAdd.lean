@@ -30,8 +30,11 @@ at `d`. Both may get new ranges. -/
 theorem leads_indexAdd (rt : Runtime G) (lib : IndexLibrary G V)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (locks : Linked G.p BtcdLockRV64.image m)
     (code : Linked G.p BtcdIndexRV64.image m)
-    (ready : Ready G S r m ([(r 2 + 8#64, 16), (r 10 + 24#64, 24)] ++ (ms ++ hs))
-      [(r 11 + 16#64, 32), (r 10 + 48#64, 16)] (G.deep + 48 + 40) (V.total n + V.total K.card))
+    (ready : Ready G S r m [(r 2 + 8#64, 16), (r 10 + 24#64, 24)]
+      ([(r 11 + 16#64, 32), (r 10 + 48#64, 8), (r 10 + 56#64, 8)] ++ (ms ++ hs)) (G.deep + 48 + 40)
+      (V.total n + V.total K.card))
+    (able : ∀ s ∈ ms ++ hs, Able G S s)
+    (apart : ∀ s ∈ ms ++ hs, Away s [(r 11 + 16#64, 32), (r 10 + 48#64, 8), (r 10 + 56#64, 8)])
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 16))
     (obj : Shown G.p.readable 8 (r 10, 64))
     (lock : Owned G.p.readable G.p.writable 8 (r 10 + 24#64, 24))
@@ -47,9 +50,9 @@ theorem leads_indexAdd (rt : Runtime G) (lib : IndexLibrary G V)
           V.nodes heap p ms' (Function.update f k (r 11)) (n + 1) ∧
           V.marks heap d hs' (insert (r 11) K) ∧ (∀ s ∈ ms', Away s hs') ∧
           (∀ s ∈ ms', Fresh G m heap ms s) ∧ ∀ s ∈ hs', Fresh G m heap hs s) := by
-  have pool := ready.pool (n := 40) (by omega) rfl
+  have pool := ready.pool able apart (n := 40) (by omega) rfl
   have ready' := ready.known
-  clear ready
+  clear ready able apart
   go_start 40
   replace now := now.widen (hs := ms ++ hs)
   simp only [subLiteral, List.cons_append, List.nil_append] at pool now

@@ -32,8 +32,8 @@ def acceptKnownBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 290 358
 /-- The bytes of the calls of the header checks. -/
 def acceptChecksBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 358 428
 
-/-- The bytes of the new node. -/
-def acceptNodeBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 428 480
+/-- The bytes of the new node and the next call. -/
+def acceptNodeBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 428 490
 
 /-- The bytes of the call for the database and the first comparison. -/
 def acceptFlushBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 480 530
@@ -80,7 +80,7 @@ inductive AcceptPart where
   | known
   /-- It has the calls of the header checks. -/
   | checks
-  /-- It has the new node. -/
+  /-- It has the new node and the next call. -/
   | node
   /-- It has the call for the database and the first comparison. -/
   | flush

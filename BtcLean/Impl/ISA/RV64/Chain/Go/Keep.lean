@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.ChainAt
   * `Extends.chain`: a chain stays a chain when more inputs come.
   * `extends_keep`: the inputs of a run and new ranges give more inputs.
   * `keep_within`: the new ranges are inputs.
+  * `extends_more`: larger ranges in a later memory give more inputs.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -40,6 +41,16 @@ theorem extends_keep (still : Still S.I S.start heap) : Extends S (S.keep heap r
 /-- The new ranges are inputs. -/
 theorem keep_within (mem : r ∈ rs) : Within (S.keep heap rs).I r := fun _ hit =>
   .inr ⟨r, mem, hit⟩
+
+/-- Larger ranges in a later memory give more inputs. -/
+theorem extends_more {later : Memory} {qs : List (Word × Nat)} (still : Still S.I S.start heap)
+    (still' : Still S.I S.start later) (sub : Covered rs qs) (same : ∀ s ∈ rs, Same s heap later) :
+    Extends (S.keep heap rs) (S.keep later qs) where
+  sub x own := own.imp_right fun ⟨s, mem, hit⟩ => by
+    obtain ⟨q, one, part⟩ := sub s mem
+    exact ⟨q, one, part x hit⟩
+  same x own := own.elim (fun own => (still' x own).trans (still x own).symm)
+    fun ⟨s, mem, hit⟩ => same s mem x hit
 
 /-- A range of inputs. -/
 theorem Extends.within (e : Extends S S') (own : Within S.I r) : Within S'.I r := fun x hit =>

@@ -1,0 +1,91 @@
+import BtcLean.Impl.ISA.RV64.Chain.BtcdViewRead
+import BtcLean.Impl.ISA.RV64.Chain.Go.Freeze
+import BtcLean.Impl.ISA.RV64.Chain.Go.ViewIn
+
+/-!
+  # Reading a chain view that the caller can change
+
+  The functions that read a view treat it as an input. A caller such as
+  maybeAcceptBlockHeader changes the view later. During such a call the view is
+  still an input.
+
+  Checked claims:
+  * `leads_tipNow`: `Tip` returns the last node of the view.
+  * `leads_forkNow`: `FindFork` returns the last common node of the view and a
+    chain.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Chain
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
+open Wide Go
+
+variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {p t : Word} {cap : Nat}
+  {l : List BlockHeader} {rs K : List (Word × Nat)} {depth cost : Nat}
+
+/-- During a call, ranges that the callee only reads can be inputs. -/
+private theorem ready_with (ready : Ready G S r m rs K depth cost)
+    (last : ∀ s ∈ K, Lasting G m s) : Ready G (S.keep m K) r m rs [] depth cost := by
+  have away : ∀ s ∈ rs, Away s K := by
+    have h := ready.separate
+    clear ready
+    induction rs with
+    | nil => exact fun _ mem => by cases mem
+    | cons a rs ih =>
+      exact List.forall_mem_cons.mpr ⟨fun t mem => h.1 t (List.mem_append_right _ mem), ih h.2⟩
+  have alone : Separate rs [] := by
+    have h := ready.separate
+    clear ready away
+    induction rs with
+    | nil => trivial
+    | cons a rs ih =>
+      exact ⟨fun t mem => h.1 t (by rw [List.append_nil] at mem; exact List.mem_append_left _ mem),
+        ih h.2⟩
+  exact { ready.keep last away with
+    shown := fun _ mem => by cases mem
+    separate := alone }
+
+/-- `Tip` returns the last node of the view. -/
+theorem leads_tipNow (code : Linked G.p BtcdViewRV64.image m)
+    (ready : Ready G S r m [(r 2 + 8#64, 8), (r 10, 4)] [(r 10 + 8#64, 24), (p, 8 * cap)]
+      (G.deep + 32) 0)
+    (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 8))
+    (object : Owned G.p.readable G.p.writable 8 (r 10, 32))
+    (array : Owned G.p.readable G.p.writable 8 (p, 8 * cap)) (free : readLE m (r 10) 4 = 0#64)
+    (view : ViewIn G S m (r 10) p t cap l)
+    (last : ∀ s ∈ [(r 10 + 8#64, 24), (p, 8 * cap)], Lasting G m s) :
+    Leads G.p G.lib ⟨btcdRV64ViewTipBase, r, m⟩
+      (Returned G ⟨btcdRV64ViewTipBase, r, m⟩ [(r 2 + 8#64, 8), (r 10, 4)] 0 fun q heap =>
+        q 10 = t ∧ readLE heap (r 10) 4 = 0#64) :=
+  leads_viewTip code (ready_with ready last) spill (by region) free
+    (view.at_ ready.world.still (by region) array.toShown)
+
+/-- `FindFork` returns the last common node. -/
+theorem leads_forkNow {a : List BlockHeader} (code : Linked G.p BtcdViewRV64.image m)
+    (ready : Ready G S r m [(r 2 + 8#64, 16), (r 10, 4)] [(r 10 + 8#64, 24), (p, 8 * cap)]
+      (G.deep + 8 + 32) 0)
+    (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 16))
+    (object : Owned G.p.readable G.p.writable 8 (r 10, 32))
+    (array : Owned G.p.readable G.p.writable 8 (p, 8 * cap)) (free : readLE m (r 10) 4 = 0#64)
+    (view : ViewIn G S m (r 10) p t cap l)
+    (last : ∀ s ∈ [(r 10 + 8#64, 24), (p, 8 * cap)], Lasting G m s)
+    (chain : ChainAt G S (r 11) a) :
+    Leads G.p G.lib ⟨btcdRV64ViewForkBase, r, m⟩
+      (Returned G ⟨btcdRV64ViewForkBase, r, m⟩ [(r 2 + 8#64, 16), (r 10, 4)] 0 fun q heap =>
+        (∃ c, ForkAt S (r 11) a t l c ∧ q 10 = back S (r 11) (a.length - c)) ∧
+          readLE heap (r 10) 4 = 0#64) := by
+  have e : Extends S (S.keep m [(r 10 + 8#64, 24), (p, 8 * cap)]) := extends_keep ready.world.still
+  refine (leads_viewFork (a := a) code (ready_with ready last) spill (by region) free
+    (view.at_ ready.world.still (by region) array.toShown) (e.chain chain)).mono fun q back =>
+      { back with out := ⟨?_, back.out.2⟩ }
+  obtain ⟨c, fork, at_⟩ := back.out.1
+  have walk (k : Nat) := e.back chain (k := a.length - k) (Nat.sub_le _ _)
+  have walk' (k : Nat) := e.back view.chain (k := l.length - k) (Nat.sub_le _ _)
+  refine ⟨c, ⟨fork.le, fork.le', ?_, fun d pos low low' => ?_⟩, at_.trans (walk c)⟩
+  · rw [← walk, ← walk']
+    exact fork.meet
+  · rw [← walk, ← walk']
+    exact fork.last d pos low low'
+
+end BtcLean.Impl.ISA.RV64.Chain

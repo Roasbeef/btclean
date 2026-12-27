@@ -32,35 +32,24 @@ variable {G : Program} {S : Given} {A : Activation} {sp pc base : Word}
   {m m' : Memory}
   {r : Nat → Word} {post : Btcd.RiscV.State → Prop} {out : (Nat → Word) → Memory → Prop}
 
-private theorem separate_left (h : Separate (rs ++ hs) l) : Separate rs l := by
+private theorem separate_part (h : Separate rs (l ++ hs)) :
+    Separate rs l ∧ ∀ s ∈ hs, Away s rs := by
   induction rs with
-  | nil => trivial
+  | nil => exact ⟨trivial, fun _ _ _ mem => (nomatch mem)⟩
   | cons s rs ih =>
-    refine ⟨fun t mem => h.1 t ?_, ih h.2⟩
-    rcases List.mem_append.mp mem with mem | mem
-    · exact List.mem_append_left _ (List.mem_append_left _ mem)
-    · exact List.mem_append_right _ mem
-
-private theorem separate_each (h : Separate hs l) : ∀ s ∈ hs, Away s l := by
-  induction hs with
-  | nil => exact fun _ mem => by cases mem
-  | cons a hs ih =>
-    exact List.forall_mem_cons.mpr ⟨fun t mem => h.1 t (List.mem_append_right _ mem), ih h.2⟩
-
-private theorem separate_away (h : Separate (rs ++ hs) l) : ∀ s ∈ hs, Away s (rs ++ l) := by
-  induction rs with
-  | nil => exact separate_each h
-  | cons a rs ih =>
-    intro s mem
-    refine away_cons (fun x one two => ?_) (ih h.2 s mem)
-    exact h.1 s (List.mem_append_left _ (List.mem_append_right _ mem)) x two one
+    obtain ⟨one, more⟩ := ih h.2
+    refine ⟨⟨fun t mem => h.1 t ?_, one⟩, fun t mem => away_cons (fun x hit other => ?_)
+      (more t mem)⟩
+    · rcases List.mem_append.mp mem with mem | mem
+      · exact List.mem_append_left _ mem
+      · exact List.mem_append_right _ (List.mem_append_left _ mem)
+    · exact h.1 t (List.mem_append_right _ (List.mem_append_right _ mem)) x other hit
 
 /-- The function may also use only the known ranges. -/
-theorem Ready.known (h : Ready G S r m (rs ++ hs) l depth cost) : Ready G S r m rs l depth cost :=
+theorem Ready.known (h : Ready G S r m rs (l ++ hs) depth cost) : Ready G S r m rs l depth cost :=
   { h with
-    able := fun s mem => h.able s (List.mem_append_left _ mem)
-    held := fun s mem => h.held s (List.mem_append_left _ mem)
-    separate := separate_left h.separate }
+    shown := fun s mem => h.shown s (List.mem_append_left _ mem)
+    separate := (separate_part h.separate).1 }
 
 /-- The caller may have given more ranges to the function. -/
 theorem Now.widen (h : Now G S ⟨base, ws, cost, m⟩ sp depth w l new k m') :
@@ -71,20 +60,22 @@ theorem Now.widen (h : Now G S ⟨base, ws, cost, m⟩ sp depth w l new k m') :
     kept := fun x safe off => h.kept x safe
       (outside_iff.mpr fun q one => outside_iff.mp off q (List.mem_append_left _ one)) }
 
-/-- The other ranges are a pool. -/
-theorem Ready.pool {n : Nat} (h : Ready G S r m (rs ++ hs) l depth cost) (fit : n ≤ depth)
+/-- The other ranges are a pool if the function may write them. -/
+theorem Ready.pool {n : Nat} (h : Ready G S r m rs (l ++ hs) depth cost)
+    (able : ∀ s ∈ hs, Able G S s) (away : ∀ s ∈ hs, Away s l) (fit : n ≤ depth)
     (at_ : sp = r 2 - BitVec.ofNat 64 n) :
     Pool G S ⟨r 2, rs ++ hs, cost, m⟩ sp ((sp, n) :: (rs ++ l)) hs m where
-  able s mem := h.able s (List.mem_append_right _ mem)
-  held s mem := (h.held s (List.mem_append_right _ mem)).deeper (by
+  able := able
+  held s mem := (h.shown s (List.mem_append_right _ mem)).deeper (by
     have := h.stack.low
     rw [at_, frame_nat (by omega)]
     omega)
   mine s mem x hit _ off := outside_iff.mp off s (List.mem_append_right _ mem) hit
   away s mem := by
-    refine away_cons (fun x one two => ?_) (separate_away h.separate s mem)
-    rw [at_] at two
-    exact h.frame fit s (List.mem_append_left _ (List.mem_append_right _ mem)) x two one
+    refine away_cons (fun x one two => ?_) fun t one => ?_
+    · rw [at_] at two
+      exact h.frame fit s (List.mem_append_right _ (List.mem_append_right _ mem)) x two one
+    · exact (List.mem_append.mp one).elim ((separate_part h.separate).2 s mem t) (away s mem t)
 
 /-- Two parts of a pool. -/
 theorem Pool.split (h : Pool G S A sp l (hs ++ ks) m) :
@@ -120,6 +111,15 @@ theorem Pool.more (h : Pool G S A sp l hs m) (far : ∀ t ∈ hs, Away t qs) :
   mine := h.mine
   away s mem t one := (List.mem_append.mp one).elim (h.away s mem t) (far s mem t)
 
+/-- An input meets no range of the pool. -/
+theorem Pool.input (h : Pool G S A sp l hs m) (own : Within S.I s) :
+    Pool G S A sp (s :: l) hs m where
+  able := h.able
+  held := h.held
+  mine := h.mine
+  away t mem := List.forall_mem_cons.mpr
+    ⟨fun x hit other => (h.able t mem x hit).2.2 (own x other), h.away t mem⟩
+
 /-- The bytes of a pool are in use. -/
 theorem Pool.live (h : Pool G S A sp l hs m) : ∀ t ∈ hs, ∀ x, Hits t x → G.heap.live m x :=
   fun t mem x hit => (h.held t mem x hit).live
@@ -133,6 +133,15 @@ theorem Pool.cons (h : Pool G S A sp l hs m') (fresh : Fresh G m m' [] s)
   away t mem := List.forall_mem_cons.mpr ⟨fun x hit hit' => by
     obtain ⟨_, none, _⟩ := (fresh x hit').2.2.2 (live t mem x hit)
     exact (nomatch none), h.away t mem⟩
+
+/-- A new object meets no range of the pool, also if the function has written to
+its other ranges before the call. -/
+theorem Pool.cons_stores {m₁ : Memory} (h : Pool G S A sp l hs m') (was : Pool G S A sp qs hs m)
+    (able : ∀ r ∈ w, Able G S r) (stores : Changes w m m₁) (fresh : Fresh G m₁ m' [] s) :
+    Pool G S A sp (s :: l) hs m' :=
+  h.cons fresh fun t mem x hit => by
+    rw [live_same able stores]
+    exact was.live t mem x hit
 
 /-- One range of a pool joins the known ranges. -/
 theorem Now.take (now : Now G S A sp depth w l new k m) (pool : Pool G S A sp l (s :: hs) m) :

@@ -171,8 +171,8 @@ theorem Now.onward (h : Now G S ⟨r 2, rs, cost, m₀⟩ sp depth w l n k m) (s
   out := result back.out
 
 /-- What is new behind a later state is new behind an earlier one. -/
-theorem Now.newer (h : Now G S A sp depth w l n k m) (fresh : Fresh G m m' [] s) :
-    Fresh G A.mem m' [] s := fun x hit =>
+theorem Now.newer (h : Now G S A sp depth w l n k m) (fresh : Fresh G m m' old s) :
+    Fresh G A.mem m' old s := fun x hit =>
   ⟨(fresh x hit).1, (fresh x hit).2.1, (fresh x hit).2.2.1, fun live =>
     (fresh x hit).2.2.2 (h.live x live)⟩
 

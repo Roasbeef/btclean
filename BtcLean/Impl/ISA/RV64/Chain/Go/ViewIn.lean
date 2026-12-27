@@ -56,6 +56,13 @@ theorem ViewIn.same {heap : Memory} (h : ViewIn G S m v p t cap l)
   fits := h.fits
   nodes := h.nodes.same fun x hit => two x (words_part p h.fits x hit)
 
+/-- More inputs keep the view. -/
+theorem Extends.viewIn {S' : Given} (e : Extends S S') (h : ViewIn G S m v p t cap l) :
+    ViewIn G S' m v p t cap l :=
+  { h with
+    chain := e.chain h.chain
+    nodes := h.nodes.of fun _ _ => (e.back h.chain (by omega)).symm }
+
 /-- If one element belongs to another chain, then so do all below it. -/
 theorem old_below {t' : Word} {l' : List BlockHeader} {j k : Nat} (lt : j < l'.length)
     (some : oldNodes S t l j ≠ 0#64) (same : oldNodes S t l j = back S t' (l'.length - 1 - j))
