@@ -82,6 +82,8 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `Chainstate::PruneBlockIndexCandidates` | Core RV64 | [`leads_pruneTips`](../BtcLean/Impl/ISA/RV64/Chain/Active/PruneTips.lean) |
 | `ChainstateManager::ActiveChainstate`, given the lock functions | Core RV64 | [`leads_activeState`](../BtcLean/Impl/ISA/RV64/Chain/Active/ActiveState.lean) |
 | `Chainstate::TryAddBlockIndexCandidate`, for the active chain state | Core RV64 | [`leads_tryAddTip`](../BtcLean/Impl/ISA/RV64/Chain/Active/TryAddTip.lean) |
+| `Chainstate::ActivateBestChainStep`, given the functions that it calls | Core RV64 | [`leads_activateStep`](../BtcLean/Impl/ISA/RV64/Chain/Step/ActivateStep.lean) |
+| `Chainstate::DisconnectTip`, given the functions that it calls | Core RV64 | [`leads_disconnectTip`](../BtcLean/Impl/ISA/RV64/Chain/Tip/Disconnect.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
 | `DataStream::read` | Core RV64 | [`leads_streamRead`](../BtcLean/Impl/ISA/RV64/Parse/StreamRead.lean) |
 | `ReadCompactSize` | Core RV64 | [`leads_readCompact`](../BtcLean/Impl/ISA/RV64/Parse/ReadCompact.lean) |
