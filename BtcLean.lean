@@ -15213,3 +15213,7 @@ import BtcLean.Impl.ISA.X86.Chain.Go.MapSlice
 import BtcLean.Impl.ISA.X86.Chain.Go.FetchOne
 import BtcLean.Impl.ISA.X86.Chain.BtcdCacheAdd
 import BtcLean.Impl.ISA.X86.Chain.BtcdCacheAddAll
+import BtcLean.Impl.ISA.X86.Chain.BtcdCacheLost
+import BtcLean.Impl.ISA.X86.Chain.BtcdCacheSpentPush
+import BtcLean.Impl.ISA.X86.Chain.BtcdCacheSpendEnd
+import BtcLean.Impl.ISA.X86.Chain.BtcdCacheSpend
