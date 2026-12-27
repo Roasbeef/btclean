@@ -14137,6 +14137,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Step.StringMove
 import BtcLean.Impl.ISA.RV64.Chain.Step.TextClear
 import BtcLean.Impl.ISA.RV64.Chain.Step.VerdictAt
 import BtcLean.Impl.ISA.RV64.Chain.Step.WipePlace
+import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyAdd
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyBlank
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyCached
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyCalls
