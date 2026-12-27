@@ -97,10 +97,23 @@ theorem spendLibrary_covers
       fun s one two => (two.elim (fun two => two.elim (fun two => other two (one.1 ▸ by decide))
         fun two => (ripemd two).2.2 one.1) fun two => compare_guard two one)
 
+/-- Each call has a reply that changes only writable bytes, if the storage
+functions have such replies. -/
+theorem spendLibrary_confined (heap : (heapLibrary H).Confined p.Keeps) :
+    (spendLibrary p H encode pair).Confined p.Keeps := by
+  refine (((CoreSpend.checkSigLibrary_confined heap).join short_confined fun s t one two =>
+    absurd (ripemd two).1 (other one)).join compare_confined fun s t one two => ?_).join
+      guard_confined fun s t one two => ?_
+  · exact absurd one fun one => one.elim (fun one => other one (two.1 ▸ by decide))
+      fun one => (ripemd one).2.1 two.1
+  · exact absurd one fun one => one.elim (fun one => one.elim
+      (fun one => other one (two.1 ▸ by decide)) fun one => (ripemd one).2.2 two.1)
+      fun one => compare_guard one two
+
 /-- With the slot allocator one library covers all contracts. -/
 theorem slotSpendLibrary_covers {blank : Memory} {arena : Word} {w : Nat}
-    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) :
+    (own : ∀ i < w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + w ≤ 2 ^ 47) :
     ∃ lib : Library, lib.Covers (heapLibrary (slotHeap (Data p) blank arena own)) ∧
       lib.Covers (CoreSha.library p) ∧ lib.Covers (secpLibrary p encode pair) ∧
       lib.Covers (CoreShortHash.library p) ∧ lib.Covers (compareLibrary p) ∧

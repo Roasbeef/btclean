@@ -4347,10 +4347,16 @@ import BtcLean.Impl.ISA.X86.EnabledFailure
 import BtcLean.Impl.ISA.X86.EnabledPush
 import BtcLean.Impl.ISA.X86.EnabledResult
 import Lean
+import BtcLean.Impl.ISA.RV64.CoreEverySpendHonest
+import BtcLean.Impl.ISA.RV64.CoreEverySpendLinked
+import BtcLean.Impl.ISA.RV64.CoreEverySpendLinkedLoaded
 import BtcLean.Impl.ISA.RV64.CoreEverySpendVerify
 import BtcLean.Impl.ISA.RV64.CoreTapscriptLoop
 import BtcLean.Impl.ISA.RV64.EngineSpendAgrees
 import BtcLean.Impl.ISA.X86.EngineAgrees
+import BtcLean.Impl.ISA.X86.EverySpendHonest
+import BtcLean.Impl.ISA.X86.EverySpendLinked
+import BtcLean.Impl.ISA.X86.EverySpendLinkedLoaded
 import BtcLean.Impl.ISA.X86.EverySpendVerify
 
 /-!
@@ -99823,6 +99829,24 @@ run_cmd do
         [``BtcLean.Script.cachedCheck, ``ISA.RV64.CoreScriptHash.agree_every]),
       (``ISA.X86.ScriptHash.Loaded.exists_every_cached,
         [``BtcLean.Script.cachedCheck, ``ISA.X86.ScriptHash.agree_every]),
+      (``ISA.RV64.CoreScriptHash.agree_every_linked,
+        [``BtcLean.Script.scriptCheck, ``ISA.RV64.CoreScriptHash.agree_every,
+          ``ISA.RV64.CacheLookup.get, ``ISA.RV64.CacheStore.store, ``ISA.RV64.CacheInsert.insert,
+          ``ISA.RV64.CacheAging.age, ``ISA.EvalImages.coreRV64SignatureCacheGet,
+          ``ISA.EvalImages.coreRV64SignatureCacheSet, ``ISA.EvalImages.coreRV64CuckooInsert,
+          ``ISA.EvalImages.coreRV64CuckooEpochCheck]),
+      (``ISA.X86.ScriptHash.agree_every_linked,
+        [``BtcLean.Script.scriptCheck, ``ISA.X86.ScriptHash.agree_every,
+          ``ISA.X86.CacheLookup.get, ``ISA.X86.CacheStore.store, ``ISA.X86.CacheInsert.insert,
+          ``ISA.X86.CacheAging.age, ``ISA.EvalImages.coreAMD64SignatureCacheGet,
+          ``ISA.EvalImages.coreAMD64SignatureCacheSet, ``ISA.EvalImages.coreAMD64CuckooInsert,
+          ``ISA.EvalImages.coreAMD64CuckooEpochCheck]),
+      (``ISA.RV64.CoreScriptHash.Loaded.exists_every_linked,
+        [``BtcLean.Script.scriptCheck, ``ISA.RV64.CoreScriptHash.agree_every,
+          ``ISA.RV64.CoreSpend.Served.cached]),
+      (``ISA.X86.ScriptHash.Loaded.exists_every_linked,
+        [``BtcLean.Script.scriptCheck, ``ISA.X86.ScriptHash.agree_every,
+          ``ISA.X86.CheckSig.Served.cached]),
       (``ISA.RV64.CoreTaproot.runs_tapscript_loop,
         [``BtcLean.Script.verifyWitnessProgramBy]),
       (``ISA.X86.NewEngine.ScriptCaller.agrees,

@@ -12,7 +12,8 @@ import BtcLean.Impl.ISA.X86.Access
   Checked claims:
   * The linked register shift precedes SETE AL.
   * Two right shifts remove the bytes below the operands.
-  * Only 48 D3 /4 and /5 register forms decode among the nearby variants.
+  * The left shift decodes in both widths and for every register. The right
+    shift decodes only as 48 D3 /5.
   * The shifts use the low six bits and preserve flags for count zero.
 -/
 
@@ -44,8 +45,10 @@ theorem shlCl_forms :
     decodeExact [0x48, 0xd3, 0x2f] = none ∧
     decodeExact [0x48, 0xd3, 0xff] = none ∧
     decodeExact [0x48, 0xd3] = none ∧
-    decodeExact [0xd3, 0xe7] = none ∧
-    decodeExact [0x49, 0xd3, 0xe7] = none ∧
+    decodeExact [0xd3, 0xe7] = some (.shl32Cl 7) ∧
+    decodeExact [0xd3, 0xef] = none ∧
+    decodeExact [0x49, 0xd3, 0xe7] = some (.shlCl 15) ∧
+    decodeExact [0x49, 0xd3, 0xef] = none ∧
     decodeExact [0x66, 0x48, 0xd3, 0xe7] = none ∧
     decodeExact [0x48, 0xc1, 0xe7, 1] = some (.shl (.reg 7) 1) :=
   by decide +kernel

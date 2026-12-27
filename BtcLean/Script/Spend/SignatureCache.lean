@@ -24,6 +24,8 @@ import BtcLean.Crypto.Secp256k1.Schnorr
   Checked claims:
   * `ecdsaInput_inj`, `schnorrInput_inj`, `inputs_ne`: the hashed bytes
     determine the kind, the signature hash, the key and the signature.
+  * `stores_ecdsa`, `stores_schnorr`: an entry may be stored exactly if its
+    signature is valid, unless its input is mistaken for another one.
   * `Honest.ecdsa`, `Honest.schnorr`: an entry found in an honest cache
     belongs to a valid signature, or its input is mistaken for another one.
 -/
@@ -74,19 +76,28 @@ def ValidInput (cache : SignatureCache) (input : List UInt8) : Prop :=
     (input = cache.input 0x53 sighash.bytes key sig ∧
       Schnorr.verify key sighash.bytes sig = true)
 
+/-- The entry may be in a cache that stored only valid signatures whose inputs
+satisfy `log`. It is the zero entry or the digest of such an input. -/
+def Stores (cache : SignatureCache) (log : List UInt8 → Prop) (entry : List UInt8) : Prop :=
+  entry = zeroEntry ∨ ∃ input, log input ∧ cache.ValidInput input ∧ entry = Sha256.sha256 input
+
+/-- The digest of this input is the zero entry or the digest of a different
+input that satisfies `log`. -/
+def Confused (log : List UInt8 → Prop) (input : List UInt8) : Prop :=
+  Sha256.sha256 input = zeroEntry ∨ ∃ other, log other ∧ Collision Sha256.sha256 input other
+
 /-- Every entry is the digest of a valid signature's input in the log, or it is
 the zero entry. -/
 def Honest (cache : SignatureCache) (log : List (List UInt8)) : Prop :=
-  ∀ entry, cache.known entry = true → entry = zeroEntry ∨
-    ∃ input ∈ log, cache.ValidInput input ∧ entry = Sha256.sha256 input
+  ∀ entry, cache.known entry = true → cache.Stores (· ∈ log) entry
 
 /-- The digest of this input is the zero entry or the digest of a different
 input in the log. -/
-def Mistaken (log : List (List UInt8)) (input : List UInt8) : Prop :=
-  Sha256.sha256 input = zeroEntry ∨ ∃ other ∈ log, Collision Sha256.sha256 input other
+abbrev Mistaken (log : List (List UInt8)) : List UInt8 → Prop := Confused (· ∈ log)
 
 variable {cache : SignatureCache} {kind kind' : UInt8} {h h' : Hash256}
   {key key' sig sig' : List UInt8} {log : List (List UInt8)}
+  {past : List UInt8 → Prop}
 
 /-- Equal inputs have the same kind and signature hash, and the same bytes
 follow. -/
@@ -158,13 +169,13 @@ theorem hasKeyLength_of_verify
   | none => simp [parsed] at ok
   | some point => exact hasKeyLength_of_parse parsed
 
-/-- An ECDSA entry of an honest cache belongs to a valid signature, unless its
-input is mistaken for another one. -/
-theorem Honest.ecdsa (honest : cache.Honest log) (shape : hasKeyLength key = true)
-    (found : cache.known (cache.ecdsaEntry h.bytes key sig) = true) :
+/-- A stored ECDSA entry belongs to a valid signature, unless its input is
+mistaken for another one. -/
+theorem Stores.ecdsa (has : cache.Stores past (cache.ecdsaEntry h.bytes key sig))
+    (shape : hasKeyLength key = true) :
     Ecdsa.verifyEncoded false key sig h.bytes = true ∨
-      Mistaken log (cache.input 0x45 h.bytes key sig) := by
-  obtain zero | ⟨other, mem, ⟨h', key', sig', ⟨rfl, ok⟩ | ⟨rfl, -⟩⟩, entry⟩ := honest _ found
+      Confused past (cache.input 0x45 h.bytes key sig) := by
+  obtain zero | ⟨other, mem, ⟨h', key', sig', ⟨rfl, ok⟩ | ⟨rfl, -⟩⟩, entry⟩ := has
   · exact .inr (.inl zero)
   · by_cases same : cache.input 0x45 h.bytes key sig = cache.input 0x45 h'.bytes key' sig'
     · obtain ⟨rfl, rfl, rfl⟩ := ecdsaInput_inj shape (hasKeyLength_of_verify ok) same
@@ -173,11 +184,11 @@ theorem Honest.ecdsa (honest : cache.Honest log) (shape : hasKeyLength key = tru
   · exact .inr (.inr ⟨_, mem, inputs_ne (by decide), entry⟩)
 
 /-- The same for a Schnorr entry. -/
-theorem Honest.schnorr (honest : cache.Honest log) (size : key.length = 32)
-    (found : cache.known (cache.schnorrEntry h.bytes key sig) = true) :
+theorem Stores.schnorr (has : cache.Stores past (cache.schnorrEntry h.bytes key sig))
+    (size : key.length = 32) :
     Schnorr.verify key h.bytes sig = true ∨
-      Mistaken log (cache.input 0x53 h.bytes key sig) := by
-  obtain zero | ⟨other, mem, ⟨h', key', sig', ⟨rfl, -⟩ | ⟨rfl, ok⟩⟩, entry⟩ := honest _ found
+      Confused past (cache.input 0x53 h.bytes key sig) := by
+  obtain zero | ⟨other, mem, ⟨h', key', sig', ⟨rfl, -⟩ | ⟨rfl, ok⟩⟩, entry⟩ := has
   · exact .inr (.inl zero)
   · exact .inr (.inr ⟨_, mem, inputs_ne (by decide), entry⟩)
   · by_cases same : cache.input 0x53 h.bytes key sig = cache.input 0x53 h'.bytes key' sig'
@@ -188,6 +199,45 @@ theorem Honest.schnorr (honest : cache.Honest log) (size : key.length = 32)
       obtain ⟨rfl, rfl, rfl⟩ := schnorrInput_inj size size' same
       exact .inl ok
     · exact .inr (.inr ⟨_, mem, same, entry⟩)
+
+/-- For an ECDSA input in the log that is not mistaken, the entry may be stored
+exactly if the signature is valid. -/
+theorem stores_ecdsa (mem : past (cache.input 0x45 h.bytes key sig))
+    (shape : hasKeyLength key = true)
+    (clear : ¬Confused past (cache.input 0x45 h.bytes key sig)) :
+    cache.Stores past (cache.ecdsaEntry h.bytes key sig) ↔
+      Ecdsa.verifyEncoded false key sig h.bytes = true :=
+  ⟨fun has => (has.ecdsa shape).resolve_right clear, fun ok =>
+    .inr ⟨_, mem, ⟨h, key, sig, .inl ⟨rfl, ok⟩⟩, rfl⟩⟩
+
+/-- The same for a Schnorr input. -/
+theorem stores_schnorr (mem : past (cache.input 0x53 h.bytes key sig)) (size : key.length = 32)
+    (clear : ¬Confused past (cache.input 0x53 h.bytes key sig)) :
+    cache.Stores past (cache.schnorrEntry h.bytes key sig) ↔
+      Schnorr.verify key h.bytes sig = true :=
+  ⟨fun has => (has.schnorr size).resolve_right clear, fun ok =>
+    .inr ⟨_, mem, ⟨h, key, sig, .inr ⟨rfl, ok⟩⟩, rfl⟩⟩
+
+/-- A longer log allows more entries. -/
+theorem Stores.mono {more : List UInt8 → Prop} {entry : List UInt8}
+    (has : cache.Stores past entry) (le : ∀ input, past input → more input) :
+    cache.Stores more entry :=
+  has.imp_right fun ⟨input, mem, valid, eq⟩ => ⟨input, le input mem, valid, eq⟩
+
+/-- An ECDSA entry of an honest cache belongs to a valid signature, unless its
+input is mistaken for another one. -/
+theorem Honest.ecdsa (honest : cache.Honest log) (shape : hasKeyLength key = true)
+    (found : cache.known (cache.ecdsaEntry h.bytes key sig) = true) :
+    Ecdsa.verifyEncoded false key sig h.bytes = true ∨
+      Mistaken log (cache.input 0x45 h.bytes key sig) :=
+  (honest _ found).ecdsa shape
+
+/-- The same for a Schnorr entry. -/
+theorem Honest.schnorr (honest : cache.Honest log) (size : key.length = 32)
+    (found : cache.known (cache.schnorrEntry h.bytes key sig) = true) :
+    Schnorr.verify key h.bytes sig = true ∨
+      Mistaken log (cache.input 0x53 h.bytes key sig) :=
+  (honest _ found).schnorr size
 
 end SignatureCache
 

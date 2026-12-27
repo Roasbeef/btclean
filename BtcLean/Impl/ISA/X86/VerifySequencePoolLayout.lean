@@ -35,7 +35,7 @@ set_option maxRecDepth 32768
 def arenaStart : Nat := 0x20000000000
 
 /-- The size of the large storage arena in bytes. -/
-def arenaSize : Nat := 0x40000000000
+def arenaSize : Nat := 0x6E0000000000
 
 /-- The address lies in the large storage arena. -/
 def InArena (x : Word) : Prop := arenaStart ≤ x.toNat ∧ x.toNat < arenaStart + arenaSize

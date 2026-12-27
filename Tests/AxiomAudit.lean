@@ -20057,4 +20057,40 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.served_every_cached
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_every_cached
 
+/-! ## Every spend in a block in the concrete memories -/
+
+#assert_axioms BtcLean.Impl.ISA.Core.WitnessLoader.LoadedInput.of_weight
+#assert_axioms BtcLean.Impl.ISA.Core.TaprootLoader.SpentLimits.of_weight
+
+/-! ## The code of the signature cache -/
+
+#assert_axioms BtcLean.Impl.ISA.Core.CacheTableLoader.exists_cells
+#assert_axioms BtcLean.Impl.ISA.RV64.AtomicByte.library_replies
+#assert_axioms BtcLean.Impl.ISA.RV64.CacheLock.library_replies
+#assert_axioms BtcLean.Impl.ISA.RV64.CheckedStep.unhide
+#assert_axioms BtcLean.Impl.ISA.RV64.CacheLookup.get
+#assert_axioms BtcLean.Impl.ISA.RV64.CacheAging.age
+#assert_axioms BtcLean.Impl.ISA.RV64.CacheInsert.insert
+#assert_axioms BtcLean.Impl.ISA.RV64.CacheStore.store
+#assert_axioms BtcLean.Impl.ISA.RV64.CacheVerifyEcdsa.answered
+#assert_axioms BtcLean.Impl.ISA.RV64.CacheVerifySchnorr.answered
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSpend.Served.cached
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.linkedLibrary_serves
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_every_linked
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_every_linked
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_every_fresh
+#assert_axioms BtcLean.Impl.ISA.X86.CacheLock.library_replies
+#assert_axioms BtcLean.Impl.ISA.X86.CheckedStep.unhide
+#assert_axioms BtcLean.Impl.ISA.X86.CacheLookup.get
+#assert_axioms BtcLean.Impl.ISA.X86.CacheAging.age
+#assert_axioms BtcLean.Impl.ISA.X86.CacheInsert.insert
+#assert_axioms BtcLean.Impl.ISA.X86.CacheStore.store
+#assert_axioms BtcLean.Impl.ISA.X86.CacheVerifyEcdsa.answered
+#assert_axioms BtcLean.Impl.ISA.X86.CacheVerifySchnorr.answered
+#assert_axioms BtcLean.Impl.ISA.X86.CheckSig.Served.cached
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.linkedLibrary_serves
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_every_linked
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_every_linked
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_every_fresh
+
 end Tests.AxiomAudit

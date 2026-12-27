@@ -67,14 +67,14 @@ theorem Judged.of_none {v : State} (h : JudgedBy none flags coins i tx input coi
   refine ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.trans ?_⟩
   rw [verifyScript_eq_verifyScriptBy, CheckContext.spendChecker_plain rfl]
 
-/-- The storage functions use four TiB of the address space from here. The
+/-- The storage functions use 110 TiB of the address space from here. The
 program has nothing in this range. -/
-def arena : Word := 0x80000000
+def arena : Word := 0x20000000000
 
 /-- The program can read and write every byte of the arena. -/
-theorem arenaData (j : Nat) (lt : j < 2 ^ 42) : Data permissions (arena + word j) := by
-  have at_ : (arena + word j).toNat = 0x80000000 + j := by
-    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, show arena.toNat = 0x80000000 from rfl]
+theorem arenaData (j : Nat) (lt : j < 0x6E0000000000) : Data permissions (arena + word j) := by
+  have at_ : (arena + word j).toNat = 0x20000000000 + j := by
+    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, show arena.toNat = 0x20000000000 from rfl]
     omega
   exact ⟨.inr (.inr ⟨by omega, by omega⟩), .inr ⟨by omega, by omega⟩⟩
 
@@ -82,20 +82,20 @@ theorem arenaData (j : Nat) (lt : j < 2 ^ 42) : Data permissions (arena + word j
 theorem arenaReserved (m : Memory) :
     Reserved (slotHeap (Data permissions) blank arena arenaData) m := by
   intro x low near
-  have base : arena.toNat = 0x80000000 := rfl
+  have base : arena.toNat = 0x20000000000 := rfl
   rw [BitVec.toNat_sub, base] at near
   omega
 
-/-- Outside functions with an allocator that grants up to `2 ^ 25`
-requests. -/
+/-- Outside functions with an allocator that grants up to
+1,700,000,000 requests. -/
 theorem outside (m : Memory) (encode : Point → Vector UInt8 64)
     (pair : Nat → Nat → Vector UInt8 64) :
     ∃ (H : Heap (Data permissions)) (lib : Library), Outside permissions H lib encode pair ∧
-      Reserved H m ∧ ∀ k ≤ 2 ^ 25, H.room m k := by
+      Reserved H m ∧ ∀ k ≤ 1700000000, H.room m k := by
   obtain ⟨lib, functions⟩ := outside_exists m arenaData (by decide) (by decide) (by decide)
     encode pair
   refine ⟨_, lib, functions, arenaReserved m, fun k few => ?_⟩
-  exact SlotHeap.room_blank few
+  exact SlotHeap.room_blank (few.trans (by decide))
 
 /-- P2SH around P2PK, with any allocator that does not hand out the caller's
 memory. -/

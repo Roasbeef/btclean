@@ -1,5 +1,6 @@
-import BtcLean.Impl.ISA.Core.CacheLoader
+import BtcLean.Impl.ISA.Core.CacheImports
 import BtcLean.Impl.ISA.RV64.CacheHeld
+import BtcLean.Impl.ISA.RV64.CoreCacheAnswers
 import BtcLean.Impl.ISA.RV64.CoreTaprootLoadedMemory
 import BtcLean.Impl.ISA.RV64.CoreThrowLoaded
 import BtcLean.Impl.ISA.RV64.CoreVerifierClass
@@ -13,11 +14,13 @@ import BtcLean.Impl.ISA.RV64.CoreWitnessLoadedCall
   addresses.
 
   Checked claims:
-  * `cacheCode`: the code is there after the loader has run.
+  * `cacheCode`, `tableCode`: the code of the checker and of the cache is there
+    after the loader has run.
+  * `importedAt`: so are the addresses of the functions of the thread library.
   * `methodsAt`, `timelocksAt`: the tables of both classes name the functions
     of the generic class for the signature checks and the timelocks.
-  * `ecdsaClass`, `schnorrClass`: the checker of the caller belongs to the
-    class with a cache exactly if the context has one.
+  * `ecdsaClass`, `schnorrClass`: the checker of the caller belongs to the class
+    that fits its cache and the outside functions.
   * `cached_kept`: the parts leave the caller's own objects and the
     transaction alone.
 -/
@@ -26,6 +29,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.Core (CacheImports LoadedCache)
 open BtcLean.Impl.ISA.Core.CacheLoader (Ready seat)
 open BtcLean.Impl.ISA.Core.Legacy (Installed)
 open BtcLean.Impl.ISA.Core.WitnessLoader (checkerAt)
@@ -34,23 +38,32 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SignatureCache)
 open CoreEval (TimelockMethods)
-open CoreSpend (CacheHeld Data EcdsaClass VerifierClass)
+open CoreSpend (CacheHeld CacheRefers Data EcdsaClass VerifierClass)
 
 set_option maxRecDepth 65536
 
 variable {H : Heap (Data permissions)} {lib : Library} {m : Memory} {empty : Bool}
-  {sig pk : List UInt8} {seen : Option SignatureCache} {a v x : Word}
+  {sig pk : List UInt8} {seen : Option LoadedCache}
+  {known : Option SignatureCache} {a v x : Word}
 
 /-- The method table of the checker with a cache. -/
 def cachingMethods : Word := coreRV64CachingCheckerSlot
 
-/-- The method table of the checker for a context with this cache. -/
-def methodsOf : Option SignatureCache → Word
+/-- The method table of the checker with this cache. -/
+def methodsOf : Option LoadedCache → Word
   | none => methods
   | some _ => cachingMethods
 
-/-- The code and the method table of the checker with a cache in the order of
-their addresses. -/
+/-- The addresses in the global offset table. The functions belong to a shared
+library, so they lie far above the program. -/
+def imports : CacheImports where
+  read := 0x700000000000
+  write := 0x700000000100
+  unlock := 0x700000000200
+  threads := 0x700000000300
+
+/-- The code of the caching checker and of the cache, the method table and the
+four entries of the global offset table in the order of their addresses. -/
 def cachingParts : List Segment :=
   cacheCodes.map (fun c => .image c.1 c.2) ++
     [.field cachingMethods coreRV64CachingCheckerRelocations[1],
@@ -58,7 +71,9 @@ def cachingParts : List Segment :=
       .field (cachingMethods + 16) coreRV64CachingCheckerRelocations[3],
       .field (cachingMethods + 24) coreRV64CachingCheckerRelocations[4],
       .field (cachingMethods + 48) coreRV64CachingCheckerRelocations[7],
-      .field (cachingMethods + 56) coreRV64CachingCheckerRelocations[8]]
+      .field (cachingMethods + 56) coreRV64CachingCheckerRelocations[8],
+      .field coreRV64WriteLockGOT imports.write, .field coreRV64ReadLockGOT imports.read,
+      .field coreRV64UnlockGOT imports.unlock, .field coreRV64ThreadsGOT imports.threads]
 
 /-- The caller's memory with these parts. -/
 def cached (m : Memory) : Memory := Segment.loadWith m cachingParts
@@ -125,26 +140,48 @@ theorem cacheCode (small : pk.length ≤ 10000) (k : CacheCode) :
   | ecdsaBase => exact helper small .verifier
   | _ => exact own (by simp [cacheCodes]) (by decide +kernel)
 
-/-- The checker and the cache of the caller. -/
-private theorem cacheHeld {cache : SignatureCache} (small : pk.length ≤ 10000)
+/-- The functions of the cache itself. -/
+theorem tableCode (small : pk.length ≤ 10000) (k : CacheTableCode) :
+    Mapped k.base k.code (memory (thrown (cached m)) empty sig pk) ∧
+      TextAccess permissions k.base k.code.size := by
+  have own (listed : (k.base, k.code) ∈ cacheCodes)
+      (ok : k.base.toNat % 2 = 0 ∧ 0x60000 ≤ k.base.toNat ∧
+        k.base.toNat + k.code.size ≤ 0x1000000) :
+      Mapped k.base k.code (memory (thrown (cached m)) empty sig pk) ∧
+        TextAccess permissions k.base k.code.size :=
+    ⟨cachingInstalled small _ (List.mem_append_left _ (List.mem_map_of_mem listed)),
+      cacheExecutable listed ok⟩
+  cases k with
+  | compare =>
+    exact ⟨image (j := imageIndex coreRV64MemcmpPLTBase) small rfl (by decide +kernel),
+      executable (by simp [codes, CacheTableCode.base, CacheTableCode.code]) (by decide +kernel)⟩
+  | get => exact cacheCode small .get
+  | _ => exact own (by simp [cacheCodes]) (by decide +kernel)
+
+/-- The global offset table names the functions of the thread library. -/
+theorem importedAt (small : pk.length ≤ 10000) :
+    ∀ w ∈ [(coreRV64ReadLockGOT, imports.read), (coreRV64WriteLockGOT, imports.write),
+        (coreRV64UnlockGOT, imports.unlock), (coreRV64ThreadsGOT, imports.threads)],
+      readLE (memory (thrown (cached m)) empty sig pk) w.1 8 = w.2 := by
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
+  exact ⟨cacheEntry small (Segment.listed (i := 18) rfl),
+    cacheEntry small (Segment.listed (i := 17) rfl),
+    cacheEntry small (Segment.listed (i := 19) rfl),
+    cacheEntry small (Segment.listed (i := 20) rfl)⟩
+
+/-- The checker of the caller refers to the salted contexts. -/
+private theorem cacheRefers {one : LoadedCache} (small : pk.length ≤ 10000)
     (held : Reserved H (memory (thrown (cached m)) empty sig pk))
-    (sha : lib.Covers (CoreSha.library permissions))
-    (lookup : lib.Covers (CacheGet.library permissions seat cache.known))
-    (ready : Ready (memory (thrown (cached m)) empty sig pk) cache) :
-    CacheHeld permissions H lib stack (memory (thrown (cached m)) empty sig pk) checkerAt seat
-      cache where
+    (ready : Ready (memory (thrown (cached m)) empty sig pk) one) :
+    CacheRefers permissions H stack (memory (thrown (cached m)) empty sig pk) checkerAt seat
+      one.cache where
   linked := cacheCode small
-  sha := sha
-  lookup := lookup
   object := foreign held (supplied (by decide) (by decide)) (by decide) (by decide)
   even := by decide
-  store := ready.store
   place := ready.place
   contexts := foreign held (supplied (by decide) (by decide)) (by decide) (by decide)
   round := by decide
   salted := ready.salted
-  stored := fun _ mem => absurd mem List.not_mem_nil
-  table := fun _ mem => absurd mem List.not_mem_nil
   idle := fun _ mem => absurd mem List.not_mem_nil
   hidden := Heap.private_nil
 
@@ -170,8 +207,8 @@ theorem methodsAt (small : pk.length ≤ 10000) :
       field (a := methods + 8#64) (j := imageIndex (coreRV64TransactionCheckerVTableBase + 24))
         small rfl (by decide)⟩
   | some cache =>
-    exact ⟨cacheEntry (a := cachingMethods) small (Segment.listed (i := 6) rfl),
-      cacheEntry (a := cachingMethods + 8#64) small (Segment.listed (i := 7) rfl)⟩
+    exact ⟨cacheEntry (a := cachingMethods) small (Segment.listed (i := 11) rfl),
+      cacheEntry (a := cachingMethods + 8#64) small (Segment.listed (i := 12) rfl)⟩
 
 /-- Both tables name the timelock checks of the generic class. -/
 theorem timelocksAt (small : pk.length ≤ 10000)
@@ -183,52 +220,75 @@ theorem timelocksAt (small : pk.length ≤ 10000)
   | some cache =>
     change TimelockMethods permissions H stack _ cachingMethods
     exact {
-      lockTime := cacheEntry (a := cachingMethods + 16#64) small (Segment.listed (i := 8) rfl)
+      lockTime := cacheEntry (a := cachingMethods + 16#64) small (Segment.listed (i := 13) rfl)
       lockTimeRead := access (by decide) (by decide)
-      sequence := cacheEntry (a := cachingMethods + 24#64) small (Segment.listed (i := 9) rfl)
+      sequence := cacheEntry (a := cachingMethods + 24#64) small (Segment.listed (i := 14) rfl)
       sequenceRead := access (by decide) (by decide)
       own := held.owned (by decide)
       away := apart (.inr (by decide)) (by decide) }
 
 /-- The library answers the lookups in the cache of the checker, if it has
 one. -/
-def LooksUp (lib : Library) (seen : Option SignatureCache) : Prop :=
-  ∀ cache, seen = some cache → lib.Covers (CacheGet.library permissions seat cache.known)
+def LooksUp (lib : Library) (known : Option SignatureCache) : Prop :=
+  ∀ cache, known = some cache → lib.Covers (CacheGet.library permissions seat cache.known)
 
-/-- A checker without a cache needs no lookups. -/
-theorem looksUp_none : LooksUp lib none := fun _ some => absurd some (by simp)
+/-- Then it has what a checker that only reads this cache calls. -/
+theorem LooksUp.answers (lookup : LooksUp lib known) :
+    Answers H lib (known.map (LoadedCache.mk · false)) known := by
+  cases known with
+  | none => exact .generic
+  | some cache => exact .lookup cache (lookup cache rfl)
 
 /-- The class of the caller's checker for ECDSA signatures. -/
 theorem ecdsaClass (small : pk.length ≤ 10000)
     (held : Reserved H (memory (thrown (cached m)) empty sig pk))
-    (sha : lib.Covers (CoreSha.library permissions)) (lookup : LooksUp lib seen)
-    (ready : ∀ cache, seen = some cache → Ready (memory (thrown (cached m)) empty sig pk) cache) :
+    (sha : lib.Covers (CoreSha.library permissions)) (answers : Answers H lib seen known)
+    (ready : ∀ one, seen = some one → Ready (memory (thrown (cached m)) empty sig pk) one) :
     EcdsaClass permissions H lib stack (memory (thrown (cached m)) empty sig pk) checkerAt
-      (methodsOf seen) seen := by
-  cases seen with
-  | none =>
+      (methodsOf seen) known := by
+  have method : readLE (memory (thrown (cached m)) empty sig pk) (cachingMethods + 48#64) 8 =
+      coreRV64CachingVerifyECDSASignatureBase :=
+    cacheEntry (a := cachingMethods + 48#64) small (Segment.listed (i := 15) rfl)
+  cases answers with
+  | generic =>
     exact .generic rfl (field (a := methods + 48#64)
       (j := imageIndex (coreRV64TransactionCheckerVTableBase + 64)) small rfl (by decide))
-  | some cache =>
-    exact ⟨[], .caching cache seat rfl rfl
-      (cacheEntry (a := cachingMethods + 48#64) small (Segment.listed (i := 10) rfl))
-      (cacheHeld small held sha (lookup cache rfl) (ready cache rfl))⟩
+  | lookup cache cover =>
+    exact ⟨[], .caching cache seat rfl rfl method { cacheRefers small held (ready _ rfl) with
+      sha := sha
+      lookup := cover
+      store := (ready _ rfl).store
+      stored := fun _ mem => absurd mem List.not_mem_nil
+      table := fun _ mem => absurd mem List.not_mem_nil }⟩
+  | verifiers one ecdsa =>
+    exact ⟨[], .answered seat.place one.cache rfl rfl method ecdsa
+      (cacheRefers small held (ready _ rfl))⟩
 
 /-- The class of the caller's checker for Schnorr signatures. -/
 theorem schnorrClass (small : pk.length ≤ 10000)
     (held : Reserved H (memory (thrown (cached m)) empty sig pk))
-    (sha : lib.Covers (CoreSha.library permissions)) (lookup : LooksUp lib seen)
-    (ready : ∀ cache, seen = some cache → Ready (memory (thrown (cached m)) empty sig pk) cache) :
+    (sha : lib.Covers (CoreSha.library permissions)) (answers : Answers H lib seen known)
+    (ready : ∀ one, seen = some one → Ready (memory (thrown (cached m)) empty sig pk) one) :
     VerifierClass permissions H lib stack (memory (thrown (cached m)) empty sig pk) checkerAt
       (readLE (memory (thrown (cached m)) empty sig pk) (methodsOf seen + 56#64) 8)
-      coreRV64VerifySchnorrSignatureBase coreRV64CachingVerifySchnorrSignatureBase seen [] := by
-  cases seen with
-  | none =>
+      coreRV64VerifySchnorrSignatureBase coreRV64CachingVerifySchnorrSignatureBase
+      (CacheVerifySchnorr.schnorrAnswers permissions) known [] := by
+  have method : readLE (memory (thrown (cached m)) empty sig pk) (cachingMethods + 56#64) 8 =
+      coreRV64CachingVerifySchnorrSignatureBase :=
+    cacheEntry (a := cachingMethods + 56#64) small (Segment.listed (i := 16) rfl)
+  cases answers with
+  | generic =>
     exact .generic rfl rfl (field (a := methods + 56#64)
       (j := imageIndex (coreRV64TransactionCheckerVTableBase + 72)) small rfl (by decide))
-  | some cache =>
-    exact .caching cache seat rfl rfl
-      (cacheEntry (a := cachingMethods + 56#64) small (Segment.listed (i := 11) rfl))
-      (cacheHeld small held sha (lookup cache rfl) (ready cache rfl))
+  | lookup cache cover =>
+    exact .caching cache seat rfl rfl method { cacheRefers small held (ready _ rfl) with
+      sha := sha
+      lookup := cover
+      store := (ready _ rfl).store
+      stored := fun _ mem => absurd mem List.not_mem_nil
+      table := fun _ mem => absurd mem List.not_mem_nil }
+  | verifiers one _ schnorr =>
+    exact .answered seat.place one.cache rfl rfl method schnorr
+      (cacheRefers small held (ready _ rfl))
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

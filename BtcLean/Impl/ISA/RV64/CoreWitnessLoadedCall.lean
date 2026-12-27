@@ -52,7 +52,7 @@ abbrev witnessMemory (ctx : CheckContext) (coin : Coin) (items : List (List UInt
   memory (witnessed ctx.tx.body ctx.index coin items) empty sig pk
 
 /-- The transaction and the witness can be read. -/
-theorem supplied (lo : 0x2400000 ≤ a.toNat) (fit : a.toNat + n ≤ 0x4000000) :
+theorem supplied (lo : 0x2400000 ≤ a.toNat) (fit : a.toNat + n ≤ 0x90000000) :
     Span permissions.readable a n :=
   interval (by omega) fun _ low high => .inr (.inl ⟨by omega, by omega⟩)
 
@@ -70,7 +70,7 @@ theorem suppliedInput {i : Nat} {body : TxBody} (held : Reserved H m)
     CoreWitness.WitnessInput permissions H stack m vectorAt rowsAt (rowsOf items) := by
   have count := limits.count
   have size := rowsOf_length (items := items)
-  have start : rowsAt.toNat = 0x3610000 := rfl
+  have start : rowsAt.toNat = 0x30000000 := rfl
   have place := rowPlace limits
   exact {
     read := supplied (a := vectorAt) (by decide) (by decide)

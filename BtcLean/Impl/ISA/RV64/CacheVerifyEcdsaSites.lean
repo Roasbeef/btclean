@@ -19,7 +19,7 @@ import BtcLean.Impl.ISA.RV64.WitnessHashPair
   * An entry in the cache is a valid signature. Otherwise the arguments are
     passed to the base class.
   * Without the permission to add entries, the verdict of the base class is
-    returned.
+    returned. Otherwise the entry of a valid signature is added first.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CacheVerifyEcdsa
@@ -34,7 +34,6 @@ open Eval.WitnessHash (below saved_all aligned_add)
 open scoped Eval.WitnessHash
 open Hasher
 open StackBlock (spots spotStore)
-open CoreSha (saved)
 
 set_option maxRecDepth 65536
 
@@ -140,13 +139,13 @@ theorem enter (env : Env routine p sp m) (top : r 2 = sp + 112#64)
 /-- The entry is passed to the lookup, which may mark it. -/
 theorem lookupSite (h : Point routine sp m rs g 66#64 t) (env : Env routine p sp t.mem)
     (this_ : g 8 = this) (entry : g 20 = sp + 8#64) (even : this.toNat % 8 = 0)
-    (object : Span p.readable (this + 40#64) 16) (store : readLE t.mem (this + 40#64) 1 = 0)
+    (object : Span p.readable (this + 40#64) 16)
     (cache : readLE t.mem (this + 48#64) 8 = place) :
     CheckedArrives p t (fun u =>
       Calling sp g t.mem coreRV64SignatureCacheGetBase (here + 82#64) u ∧
-      u.regs 10 = place ∧ u.regs 11 = sp + 8#64 ∧ u.regs 12 = 1) := by
+      u.regs 10 = place ∧ u.regs 11 = sp + 8#64 ∧
+      u.regs 12 = readLE t.mem (this + 40#64) 1 ^^^ 1) := by
   rv_tap_open h env t here coreRV64CachingVerifyECDSASignature as q mem top kept change code ex
-  replace store : readLE mem (this + 40#64) 1 = 0 := store
   replace cache : readLE mem (this + 48#64) 8 = place := cache
   have r8 : q 8 = this := (kept 8 (by decide)).trans this_
   have r20 : q 20 = sp + 8#64 := (kept 20 (by decide)).trans entry
@@ -154,7 +153,7 @@ theorem lookupSite (h : Point routine sp m rs g 66#64 t) (env : Env routine p sp
     have := object.field 8 8 (by decide)
     rwa [BitVec.add_assoc] at this
   rv_window code ex
-  simp only [r8, BitVec.ofNat_eq_ofNat, store, cache]
+  simp only [r8, BitVec.ofNat_eq_ofNat, cache]
   exact ⟨⟨Nat.mod_one _, by simpa using object.field 0 1 (by decide)⟩,
     ⟨aligned_add even (by decide) (by decide), second⟩, _, .refl,
     ⟨rfl, rfl, rfl, top, by rv_saved kept⟩, rfl, r20, rfl⟩
@@ -192,17 +191,19 @@ private theorem hitCheck (h : Point routine sp m rs g 82#64 t) (env : Env routin
   exact ⟨_, .refl, ⟨rfl, top, by rv_saved kept, change⟩, rfl, rfl⟩
 
 /-- The verdict of the base class is returned. A checker without the
-permission to add entries does not add one. -/
+permission to add entries does not add one, and no checker adds an invalid
+signature. -/
 private theorem baseCheck {ok : Bool} (h : Point routine sp m rs g 132#64 t)
     (env : Env routine p sp t.mem) (this_ : g 8 = this)
-    (object : Span p.readable (this + 40#64) 1) (store : readLE t.mem (this + 40#64) 1 = 0)
+    (object : Span p.readable (this + 40#64) 1)
+    (store : ok = true → readLE t.mem (this + 40#64) 1 = 0)
     (bit : t.regs 10 = if ok then 1 else 0) (own : readLE t.mem (sp + 40#64) 8 = guard)
     (global : g 21 = cell) (live : DataAccess p.readable cell 8)
     (same : readLE t.mem cell 8 = guard) :
     CheckedArrives p t (fun u => Point routine sp m rs g 98#64 u ∧ u.mem = t.mem ∧
       u.regs 10 = if ok then 1 else 0) := by
   rv_tap_open h env t here coreRV64CachingVerifyECDSASignature as q mem top kept change code ex
-  replace store : readLE mem (this + 40#64) 1 = 0 := store
+  replace store : ok = true → readLE mem (this + 40#64) 1 = 0 := store
   replace bit : q 10 = if ok then 1 else 0 := bit
   replace own : readLE mem (sp + 40) 8 = guard := own
   have r8 : q 8 = this := (kept 8 (by decide)).trans this_
@@ -217,6 +218,7 @@ private theorem baseCheck {ok : Bool} (h : Point routine sp m rs g 132#64 t)
     simp only [BitVec.xor_self]
     exact ⟨_, .refl, ⟨rfl, top, by rv_saved kept, change⟩, rfl, bit⟩
   · replace bit : q 10 = 1 := bit
+    replace store := store rfl
     simp (config := { decide := true }) only [bit, ↓reduceIte]
     rv_window code ex
     simp only [r8, BitVec.ofNat_eq_ofNat, store]
@@ -228,10 +230,56 @@ private theorem baseCheck {ok : Bool} (h : Point routine sp m rs g 132#64 t)
     simp only [BitVec.xor_self]
     exact ⟨_, .refl, ⟨rfl, top, by rv_saved kept, change⟩, rfl, rfl⟩
 
+/-- With the permission to add entries, the entry of a valid signature is passed
+to `SignatureCache::Set`. -/
+theorem saveSite (h : Point routine sp m rs g 132#64 t) (env : Env routine p sp t.mem)
+    (this_ : g 8 = this) (entry : g 20 = sp + 8#64) (even : this.toNat % 8 = 0)
+    (object : Span p.readable (this + 40#64) 16) (store : readLE t.mem (this + 40#64) 1 ≠ 0)
+    (cache : readLE t.mem (this + 48#64) 8 = place) (bit : t.regs 10 = 1) :
+    CheckedArrives p t (fun u =>
+      Calling sp g t.mem coreRV64SignatureCacheSetBase (here + 148#64) u ∧
+      u.regs 10 = place ∧ u.regs 11 = sp + 8#64) := by
+  rv_tap_open h env t here coreRV64CachingVerifyECDSASignature as q mem top kept change code ex
+  replace store : readLE mem (this + 40#64) 1 ≠ 0 := store
+  replace cache : readLE mem (this + 48#64) 8 = place := cache
+  replace bit : q 10 = 1 := bit
+  have r8 : q 8 = this := (kept 8 (by decide)).trans this_
+  have r20 : q 20 = sp + 8#64 := (kept 20 (by decide)).trans entry
+  have second : Span p.readable (this + 48#64) 8 := by
+    have := object.field 8 8 (by decide)
+    rwa [BitVec.add_assoc] at this
+  rv_window code ex
+  simp (config := { decide := true }) only [bit, ↓reduceIte]
+  rv_window code ex
+  simp only [r8, BitVec.ofNat_eq_ofNat]
+  refine ⟨⟨Nat.mod_one _, by simpa using object.field 0 1 (by decide)⟩, ?_⟩
+  simp only [beq_iff_eq]
+  rw [ite_eq_right (show ¬readLE mem (this + 40#64) 1 = 0#64 from store)]
+  rv_window code ex
+  simp only [r8, BitVec.ofNat_eq_ofNat, cache]
+  exact ⟨⟨aligned_add even (by decide) (by decide), second⟩, _, .refl,
+    ⟨rfl, rfl, rfl, top, by rv_saved kept⟩, rfl, r20⟩
+
+/-- The guard is intact when the entry has been added. -/
+private theorem savedCheck (h : Point routine sp m rs g 148#64 t) (env : Env routine p sp t.mem)
+    (own : readLE t.mem (sp + 40#64) 8 = guard) (global : g 21 = cell)
+    (live : DataAccess p.readable cell 8) (same : readLE t.mem cell 8 = guard) :
+    CheckedArrives p t (fun u => Point routine sp m rs g 98#64 u ∧ u.mem = t.mem ∧
+      u.regs 10 = 1) := by
+  rv_tap_open h env t here coreRV64CachingVerifyECDSASignature as q mem top kept change code ex
+  replace own : readLE mem (sp + 40) 8 = guard := own
+  have r21 : q 21 = cell := (kept 21 (by decide)).trans global
+  rv_window code ex
+  rv_window code ex
+  simp only [top, r21, own, same]
+  refine ⟨env.get (by decide), live, ?_⟩
+  simp only [BitVec.xor_self]
+  exact ⟨_, .refl, ⟨rfl, top, by rv_saved kept, change⟩, rfl, rfl⟩
+
 /-- The epilogue returns to the caller. -/
 private theorem leave (h : Point routine sp m rs g 98#64 t) (env : Env routine p sp t.mem)
     (held : Kept t.mem sp guard r) (even : r 1 &&& ~~~1 = r 1)
-    (rest : ∀ j ∈ saved, j ∉ table.map Prod.snd → g j = r j) :
+    (rest : ∀ j ∈ CoreSha.saved, j ∉ table.map Prod.snd → g j = r j) :
     Returns p t (fun u => CallSite (sp + 112#64) r (r 1) u ∧ u.mem = t.mem ∧
       u.regs 10 = t.regs 10) := by
   rv_tap_open h env t here coreRV64CachingVerifyECDSASignature as q mem top kept change code ex
@@ -244,7 +292,7 @@ private theorem leave (h : Point routine sp m rs g 98#64 t) (env : Env routine p
   have regs := held.regs
   simp only [table, List.forall_mem_cons] at regs
   obtain ⟨s5, s4, s3, s2, s1, s0, ra, -⟩ := regs
-  have old (j : Nat) (mem : j ∈ saved) (no : j ∉ table.map Prod.snd) : q j = r j :=
+  have old (j : Nat) (mem : j ∈ CoreSha.saved) (no : j ∉ table.map Prod.snd) : q j = r j :=
     (kept j mem).trans (rest j mem no)
   refine ⟨⟨(congrArg (· &&& ~~~1) ra).trans even, rfl, saved_all.mpr ?_⟩, trivial⟩
   simp (config := { decide := true }) only [put_apply, ↓reduceIte]
@@ -255,7 +303,7 @@ private theorem leave (h : Point routine sp m rs g 98#64 t) (env : Env routine p
 theorem hit (h : Point routine sp m rs g 82#64 t) (env : Env routine p sp t.mem)
     (found : t.regs 10 = 1) (held : Kept t.mem sp guard r) (global : g 21 = cell)
     (live : DataAccess p.readable cell 8) (same : readLE t.mem cell 8 = guard)
-    (even : r 1 &&& ~~~1 = r 1) (rest : ∀ j ∈ saved, j ∉ table.map Prod.snd → g j = r j) :
+    (even : r 1 &&& ~~~1 = r 1) (rest : ∀ j ∈ CoreSha.saved, j ∉ table.map Prod.snd → g j = r j) :
     ∃ u, CheckedTrace p t u ∧ CallSite (sp + 112#64) r (r 1) u ∧ u.mem = t.mem ∧
       u.regs 10 = 1 := by
   obtain ⟨u, path, pt, mem, res⟩ := hitCheck h env found held.guard global live same
@@ -266,14 +314,28 @@ theorem hit (h : Point routine sp m rs g 82#64 t) (env : Env routine p sp t.mem)
 /-- After the function of the base class it returns that verdict. -/
 theorem resume {ok : Bool} (h : Point routine sp m rs g 132#64 t) (env : Env routine p sp t.mem)
     (this_ : g 8 = this) (object : Span p.readable (this + 40#64) 1)
-    (store : readLE t.mem (this + 40#64) 1 = 0) (bit : t.regs 10 = if ok then 1 else 0)
+    (store : ok = true → readLE t.mem (this + 40#64) 1 = 0)
+    (bit : t.regs 10 = if ok then 1 else 0)
     (held : Kept t.mem sp guard r) (global : g 21 = cell) (live : DataAccess p.readable cell 8)
     (same : readLE t.mem cell 8 = guard) (even : r 1 &&& ~~~1 = r 1)
-    (rest : ∀ j ∈ saved, j ∉ table.map Prod.snd → g j = r j) :
+    (rest : ∀ j ∈ CoreSha.saved, j ∉ table.map Prod.snd → g j = r j) :
     ∃ u, CheckedTrace p t u ∧ CallSite (sp + 112#64) r (r 1) u ∧ u.mem = t.mem ∧
       u.regs 10 = if ok then 1 else 0 := by
   obtain ⟨u, path, pt, mem, res⟩ :=
     baseCheck h env this_ object store bit held.guard global live same
+  obtain ⟨before, v, more, -, last, site, vmem, bit⟩ :=
+    leave pt (mem ▸ env) (mem ▸ held) even rest
+  exact ⟨v, path.trans (more.tail last), site, vmem.trans mem, bit.trans res⟩
+
+/-- After the entry has been added the function returns true to the caller. -/
+theorem saved (h : Point routine sp m rs g 148#64 t) (env : Env routine p sp t.mem)
+    (held : Kept t.mem sp guard r) (global : g 21 = cell)
+    (live : DataAccess p.readable cell 8) (same : readLE t.mem cell 8 = guard)
+    (even : r 1 &&& ~~~1 = r 1)
+    (rest : ∀ j ∈ CoreSha.saved, j ∉ table.map Prod.snd → g j = r j) :
+    ∃ u, CheckedTrace p t u ∧ CallSite (sp + 112#64) r (r 1) u ∧ u.mem = t.mem ∧
+      u.regs 10 = 1 := by
+  obtain ⟨u, path, pt, mem, res⟩ := savedCheck h env held.guard global live same
   obtain ⟨before, v, more, -, last, site, vmem, bit⟩ :=
     leave pt (mem ▸ env) (mem ▸ held) even rest
   exact ⟨v, path.trans (more.tail last), site, vmem.trans mem, bit.trans res⟩

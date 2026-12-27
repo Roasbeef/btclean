@@ -15,8 +15,9 @@ import BtcLean.Impl.ISA.RV64.CoreEverySpendVerify
     zero digest.
   * `accept_every_honest`: with such a cache it accepts every valid spend.
 
-  Limits: the machine code of SignatureCache::Get stays outside the proof. The contract
-  `CacheGet.library` states which entries it finds.
+  Limits: the lookup SignatureCache::Get is a contract here. `CacheGet.library` states which
+  entries it finds. `CoreEverySpendLinked` runs its code and also covers a checker that stores new
+  entries.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash

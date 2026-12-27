@@ -60,7 +60,8 @@ structure Spending (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Wo
   verifyEven : (P.table + 56#64).toNat % 8 = 0
   /-- It names the function of one of the two classes. -/
   kind : VerifierClass p H lib S base P.this (readLE base (P.table + 56#64) 8)
-    coreRV64VerifySchnorrSignatureBase coreRV64CachingVerifySchnorrSignatureBase ctx.cache P.idle
+    coreRV64VerifySchnorrSignatureBase coreRV64CachingVerifySchnorrSignatureBase
+    (CacheVerifySchnorr.schnorrAnswers p) ctx.cache P.idle
   /-- The transaction. -/
   transaction : Operands (Held p H base) (0#64, S.2) S.1 base P.tx P.row ctx.index ctx.tx.body input
   /-- The prepared hashes cover it. -/
@@ -112,15 +113,23 @@ theorem Spending.classAt (spend : Spending p H lib S base P ctx input out)
       Clear (outputCache Q.exec) a n :=
     Clear.apart (r := (a, n)) fun q mem => (HeldRange.apart own).mono (output q mem)
   have same := (moves work part).read spend.verifyEntry
+  have refers {seat : Core.CacheSeat} {cache : Script.SignatureCache}
+      (held : CoreSpend.CacheRefers p H S base P.this seat cache) :
+      CheckSchnorr.Refers p sp cell m Q seat cache := {
+    linked := fun k => codeLater write work (held.linked k)
+    held := this ▸ held.point work part guard
+    outputObject := this ▸ clear held.object
+    outputContexts := clear held.contexts }
   cases spend.kind with
   | generic none quiet method => exact .generic none (by rw [table, same, method])
   | caching cache seat some quiet method held =>
     exact .caching cache seat some (idle.trans quiet) (by rw [table, same, method]) {
-      linked := fun k => codeLater write work (held.linked k)
+      refers := refers held.toCacheRefers
       lookup := held.lookup
       held := this ▸ held.point work part guard
-      outputObject := this ▸ clear held.object
-      outputContexts := clear held.contexts
       outputTable := fun r mem => clear (held.table r mem) }
+  | answered place cache none quiet method cover salts =>
+    exact .answered place cache none (idle.trans quiet) (by rw [table, same, method]) cover
+      (refers salts)
 
 end BtcLean.Impl.ISA.RV64.CoreTaproot

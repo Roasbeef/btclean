@@ -28,6 +28,10 @@ structure CacheSeat where
   of the entries. -/
   idle : List (Word × Nat) := []
 
+/-- The cache of an object at `place` whose entries and lock are out of sight. -/
+abbrev CacheSeat.salts (place : Word) : CacheSeat where
+  place := place
+
 /-- The memory holds the entries. -/
 def CacheSeat.Stored (seat : CacheSeat) (m : Memory) : Prop :=
   ∀ r ∈ seat.table, ∀ i < r.2, m (r.1 + word i) = seat.image (r.1 + word i)

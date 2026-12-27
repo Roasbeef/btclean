@@ -15,16 +15,16 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {ok : Word → Prop} {arena b : Word} {blank m : Memory} {k n w : Nat}
-  {rs : List (Word × Nat)} {own : ∀ i < 2 ^ w, ok (arena + word i)}
+  {rs : List (Word × Nat)} {own : ∀ i < w, ok (arena + word i)}
 
-private theorem slot_nat (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) {i : Nat} (lt : i < slots w) :
-    (slot w arena i).toNat = arena.toNat + 65536 * (slots w + i) := by
+private theorem slot_nat (fit : arena.toNat + w ≤ 2 ^ 47) {i : Nat} (lt : i < slots w) :
+    (slot w arena i).toNat = arena.toNat + 65536 * (table w + i) := by
   have bound := slots_le w
   rw [slot, word, BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
 /-- Different slots have different addresses. -/
-theorem slot_inj (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) {i j : Nat} (one : i < slots w)
+theorem slot_inj (fit : arena.toNat + w ≤ 2 ^ 47) {i j : Nat} (one : i < slots w)
     (two : j < slots w) (same : slot w arena i = slot w arena j) : i = j := by
   have := congrArg BitVec.toNat same
   rw [slot_nat fit one, slot_nat fit two] at this
@@ -36,7 +36,7 @@ private theorem behind {i j : Nat} (last : ∀ q < slots w, 0 < size w blank are
     ¬Taken w blank arena m (slot w arena i + word j) := by
   have bound := slots_le w
   have space := units_bytes (n := n)
-  have at_ : slot w arena i + word j = arena + word (65536 * (slots w + i) + j) := by
+  have at_ : slot w arena i + word j = arena + word (65536 * (table w + i) + j) := by
     rw [slot, BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
   intro taken
   obtain ⟨q, near, valid⟩ := taken (by rw [at_, distance] <;> omega)
@@ -69,11 +69,23 @@ private theorem block_resize {i : Nat} (fits : i + units n ≤ slots w) (small :
   rw [size_resize fits small, ite_eq_right fun same => other (by rw [same])]
   exact size
 
-/-- A request has a result. -/
+/-- A new size changes only bytes of the arena. -/
+private theorem resize_still (own : ∀ i < w, ok (arena + word i)) {i : Nat}
+    (lt : i < slots w) {x : Word} (no : ¬ok x) : resize blank arena m i n x = m x := by
+  refine ite_eq_right fun inside => ?_
+  have bound := slots_le w
+  have at_ : x = arena + word (8 * i + (x - label arena i).toNat) := by
+    have place : label arena i = arena + BitVec.ofNat 64 (8 * i) := rfl
+    rw [word, BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.setWidth_eq, ← BitVec.add_assoc,
+      ← place, BitVec.add_comm, BitVec.sub_add_cancel]
+  exact no (at_ ▸ own _ (by omega))
+
+/-- A request has a result. Every byte that changes satisfies `ok`. -/
 theorem grants (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ largeLimit)
+    (fit : arena.toNat + w ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ largeLimit)
     (room : (slotHeap ok blank arena own).room m (k + units n)) :
-    ∃ heap a, (slotHeap ok blank arena own).Grant rs m heap n a := by
+    ∃ heap a, (slotHeap ok blank arena own).Grant rs m heap n a ∧
+      ∀ x, ¬ok x → heap x = m x := by
   classical
   let most := Nat.findGreatest (Room w blank arena m) (slots w)
   have all : Room w blank arena m most := Nat.findGreatest_spec room.1 room
@@ -96,10 +108,10 @@ theorem grants (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
     unfold units at this
     omega
   have nat := slot_nat (arena := arena) fit lt
-  refine ⟨resize blank arena m i n, slot w arena i, fun j le => behind last fits le, ?_, ?_, ?_,
+  refine ⟨resize blank arena m i n, slot w arena i, ⟨fun j le => behind last fits le, ?_, ?_, ?_,
       fun x taken _ => resize_kept lt taken,
     fun x taken => taken_resize fits small taken (.inr (by omega)), ?_, fun b j block => ?_,
-    fun j room => ⟨?_, fun q valid some => ?_⟩⟩
+    fun j room => ⟨?_, fun q valid some => ?_⟩⟩, fun x => resize_still own lt⟩
   · rw [nat]
     omega
   · intro zero
@@ -123,16 +135,17 @@ theorem grants (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
       have := last q valid some
       omega
 
-/-- A release has a result. -/
+/-- A release has a result. Every byte that changes satisfies `ok`. -/
 theorem releases (block : (slotHeap ok blank arena own).block m b n) :
-    ∃ heap, (slotHeap ok blank arena own).Release rs m heap b n := by
+    ∃ heap, (slotHeap ok blank arena own).Release rs m heap b n ∧
+      ∀ x, ¬ok x → heap x = m x := by
   obtain ⟨i, lt, rfl, -, same⟩ := block
   have fits : i + units 0 ≤ slots w := by unfold units; omega
   have small : 0 ≤ largeLimit := Nat.zero_le _
-  refine ⟨resize blank arena m i 0, fun x taken _ => resize_kept lt taken,
+  refine ⟨resize blank arena m i 0, ⟨fun x taken _ => resize_kept lt taken,
     fun x taken far => taken_resize fits small taken (.inl (same ▸ far)),
     fun c j block other => block_resize fits small block other,
-    fun j room => ⟨room.1, fun q valid some => ?_⟩⟩
+    fun j room => ⟨room.1, fun q valid some => ?_⟩⟩, fun x => resize_still own lt⟩
   rw [size_resize fits small] at some ⊢
   split at some
   · omega
@@ -140,22 +153,31 @@ theorem releases (block : (slotHeap ok blank arena own).block m b n) :
     rw [ite_eq_right other]
     exact room.2 q valid some
 
-/-- A change of size has a result. The block moves. -/
+/-- A change of size has a result. The block moves. Every byte that changes
+satisfies `ok`. -/
 theorem regrants (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ 57344)
+    (fit : arena.toNat + w ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ 57344)
     (block : (slotHeap ok blank arena own).block m b k) {j : Nat}
     (room : (slotHeap ok blank arena own).room m (j + 1)) :
-    ∃ heap a, (slotHeap ok blank arena own).Regrant rs m heap b k n a := by
-  obtain ⟨mid, a, grant⟩ := grants (rs := []) even low fit pos (small.trans (by decide))
+    ∃ heap a, (slotHeap ok blank arena own).Regrant rs m heap b k n a ∧
+      ∀ x, ¬ok x → heap x = m x := by
+  obtain ⟨mid, a, grant, still⟩ := grants (rs := []) even low fit pos (small.trans (by decide))
     (units_one small ▸ room)
   have live := (grant.changes (filled_changes (b := b) (n := min k n))
     (List.forall_mem_singleton.mpr (grant.owned.head _ (min_le_right _ _)))
     (List.forall_mem_singleton.mpr ⟨_, List.mem_cons_self, .head (min_le_right _ _)⟩)).blocks
       _ _ block
-  obtain ⟨heap, release⟩ := releases (rs := []) live
+  obtain ⟨heap, release, fixed⟩ := releases (rs := []) live
   have some : 0 < k := by
     obtain ⟨-, -, -, some, -⟩ := block
     exact some
-  exact ⟨heap, a, grant.regrant pos small block some release⟩
+  refine ⟨heap, a, grant.regrant pos small block some release, fun x no =>
+    (fixed x no).trans (.trans (filled_changes x fun r mem => ?_) (still x no))⟩
+  obtain rfl := List.mem_singleton.mp mem
+  by_contra! inside
+  dsimp only at inside
+  have := (slotHeap ok blank arena own).usable _ _ (grant.fresh (x - a).toNat (by omega))
+  rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at this
+  exact no this
 
 end BtcLean.Impl.ISA.SlotHeap

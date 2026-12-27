@@ -30,7 +30,7 @@ def Instruction.Bounded : Instruction → Prop
   | .shrCl d
   | .sbb d _ | .notReg d | .imulImm _ d _ _ | .shr32 d _ | .shl32 d _ | .not32 d
   | .cmov32 _ d _ | .movdqaReg d _ | .shufpdOne d _ | .movdqaFrame d _
-  | .sbb32 d _ => d < 16
+  | .sbb32 d _ | .rolCl d | .shl32Cl d => d < 16
   | _ => True
 
 open private Parser byte address extend modRM regular escape parseRemaining parse exactUsing

@@ -49,7 +49,7 @@ theorem timelocks (small : pk.length ≤ 10000)
   away := apart (.inr (by decide)) (by decide)
 
 /-- The caller holds each range between the stack and the heap. -/
-theorem foreign (held : Reserved H m) (lo : 0x2a000 ≤ a.toNat) (hi : a.toNat + n ≤ 0x4500000) :
+theorem foreign (held : Reserved H m) (lo : 0x2a000 ≤ a.toNat) (hi : a.toNat + n ≤ 0x90000000) :
     StackBlock.Foreign (Held permissions H m) (0#64, stack.2) stack.1 a n := by
   refine ⟨⟨by omega, fun j lt => ?_⟩, ?_⟩
   · have at_ : (a + BitVec.ofNat 64 j).toNat = a.toNat + j := by

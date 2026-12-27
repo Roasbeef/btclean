@@ -29,6 +29,7 @@ namespace BtcLean.Impl.ISA.X86.ScriptHash.Loaded
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.Core (LoadedCache)
 open BtcLean.Impl.ISA.Core.CacheLoader (Ready cacheInstalled cacheMemory cachePlace cache_kept
   ready)
 open BtcLean.Impl.ISA.Core.Legacy (Installed)
@@ -38,14 +39,14 @@ open BtcLean.Impl.ISA.Core.WitnessLoader (WitnessLimits dataOrdered dataParts da
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 open BtcLean.Impl.ISA.Tokenizer (Keeps word)
-open BtcLean.Script (CheckContext SignatureCache)
+open BtcLean.Script (CheckContext)
 open Verify.SequencePool (permissions)
 
 set_option maxRecDepth 65536
 
 variable {m : Memory} {empty : Bool} {sig pk : List UInt8} {ctx : CheckContext} {coin : Coin}
   {items : List (List UInt8)} {body : TxBody} {i : Nat} {a v table : Word} {code : Array (BitVec 8)}
-  {ls : List Segment}
+  {ls : List Segment} {seen : Option LoadedCache}
 
 /-- The Taproot functions, the two entries of the method table for Schnorr
 signatures and the four tag contexts, in the order of their addresses. -/
@@ -72,19 +73,20 @@ def tapParts : List Segment :=
 def tapped (m : Memory) : Memory := Segment.loadWith m tapParts
 
 /-- The caller's memory for input `ctx.index`: the transaction, the witness,
-the spent outputs, the prepared hashes, the signature cache if the context has
+the spent outputs, the prepared hashes, the signature cache `seen` if there is
 one, the code of the caching checker, the code of the Taproot rules and the
 parts of an exception. -/
-def revealed (ctx : CheckContext) (coin : Coin) (items : List (List UInt8)) : Memory :=
-  thrown (tapped (cached (cacheMemory (spentMemory (witnessedBy (methodsOf ctx.cache) ctx.tx.body
-    ctx.index coin items) ctx.tx.body ctx.spentOutputs) ctx.cache)))
+def revealed (seen : Option LoadedCache) (ctx : CheckContext) (coin : Coin)
+    (items : List (List UInt8)) : Memory :=
+  thrown (tapped (cached (cacheMemory (spentMemory (witnessedBy (methodsOf seen) ctx.tx.body
+    ctx.index coin items) ctx.tx.body ctx.spentOutputs) seen)))
 
 /-- The parts do not overlap. -/
 private theorem tapOrdered : Segment.ordered 0 tapParts = true := by decide +kernel
 
 /-- The addresses of the parts and of the data of the spend. -/
 private def tapRanges : List (Nat × Nat) :=
-  (0x3500000, 0x4000000) :: tapParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
+  (0x3500000, 0x90000000) :: tapParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
 
 /-- They are free. -/
 private theorem tapFree : Free tapRanges := by decide +kernel
@@ -160,7 +162,7 @@ private theorem keptSeg {s : Segment} (away : ∀ t ∈ ls, apartSegs s t = true
 
 /-- Each part is there after the loader has run. -/
 theorem tapInstalled (small : pk.length ≤ 10000) :
-    Installed (memory (carried (revealed ctx coin items)) empty sig pk) tapParts := by
+    Installed (memory (carried (revealed seen ctx coin items)) empty sig pk) tapParts := by
   intro s mem j lt
   have place := tapPlace s mem
   have at_ := byteAt (by omega) lt
@@ -171,17 +173,17 @@ theorem tapInstalled (small : pk.length ≤ 10000) :
 
 /-- So each listed function. -/
 theorem tapImage (small : pk.length ≤ 10000) (listed : Segment.image a code ∈ tapParts) :
-    Mapped a code (memory (carried (revealed ctx coin items)) empty sig pk) :=
+    Mapped a code (memory (carried (revealed seen ctx coin items)) empty sig pk) :=
   tapInstalled small _ listed
 
 /-- So each listed word. -/
 theorem tapField (small : pk.length ≤ 10000) (listed : Segment.field a v ∈ tapParts) :
-    readLE (memory (carried (revealed ctx coin items)) empty sig pk) a 8 = v :=
+    readLE (memory (carried (revealed seen ctx coin items)) empty sig pk) a 8 = v :=
   (tapInstalled small).wordAt listed
 
 /-- The code and the method table of the caching checker are there too. -/
 theorem cachingInstalled (small : pk.length ≤ 10000) :
-    Installed (memory (carried (revealed ctx coin items)) empty sig pk) cachingParts := by
+    Installed (memory (carried (revealed seen ctx coin items)) empty sig pk) cachingParts := by
   intro s mem j lt
   have place := cachingPlace s mem
   have at_ := byteAt (by omega) lt
@@ -201,12 +203,12 @@ private theorem cached_kept {x : Word} (away : x.toNat < 0x50000 ∨ 0x1000000 �
 /-- The data of the spend in the caller's memory are there after the loader
 has run. -/
 private theorem lifted (small : pk.length ≤ 10000) (h : Installed m ls)
-    (place : ∀ s ∈ ls, 0x3500000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x4000000) :
+    (place : ∀ s ∈ ls, 0x3500000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x90000000) :
     Installed (memory (carried (thrown (tapped (cached m)))) empty sig pk) ls := by
   intro s mem j lt
   have range := place s mem
   have at_ := byteAt (by omega) lt
-  refine (free_of tapFree small (r := (0x3500000, 0x4000000)) List.mem_cons_self (by omega)
+  refine (free_of tapFree small (r := (0x3500000, 0x90000000)) List.mem_cons_self (by omega)
     (by omega)).trans ((thrown_kept (.inr (by omega))).trans ((keptAt fun t other => ?_).trans
       ((cached_kept (.inr (by omega))).trans (h s mem j lt))))
   have := tapPlace t other
@@ -223,8 +225,8 @@ private theorem witnessedData (limits : WitnessLimits items) :
 /-- The checker and the witness are there after the loader has run. -/
 theorem revealedData (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.spentOutputs)
     (witness : WitnessLimits items) :
-    Installed (memory (carried (revealed ctx coin items)) empty sig pk)
-      (dataParts (methodsOf ctx.cache) ctx.tx.body ctx.index coin items) :=
+    Installed (memory (carried (revealed seen ctx coin items)) empty sig pk)
+      (dataParts (methodsOf seen) ctx.tx.body ctx.index coin items) :=
   lifted small (Core.CacheLoader.dataInstalled
     (Core.TaprootLoader.dataInstalled (witnessedData witness) outputs witness) witness)
     fun s mem => by
@@ -233,16 +235,15 @@ theorem revealedData (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.sp
 
 /-- So are the spent outputs and the BIP341 hashes. -/
 theorem revealedSpent (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.spentOutputs) :
-    Installed (memory (carried (revealed ctx coin items)) empty sig pk)
+    Installed (memory (carried (revealed seen ctx coin items)) empty sig pk)
       (spentParts ctx.tx.body ctx.spentOutputs) :=
   lifted small (Core.CacheLoader.spentInstalled (spentInstalled outputs) outputs) fun s mem => by
     have := spentPlace outputs s mem
     omega
 
-/-- So is the signature cache of the context. -/
-theorem revealedCache (small : pk.length ≤ 10000) {cache : SignatureCache}
-    (some : ctx.cache = some cache) :
-    Ready (memory (carried (revealed ctx coin items)) empty sig pk) cache :=
+/-- So is the signature cache. -/
+theorem revealedCache (small : pk.length ≤ 10000) {one : LoadedCache} (some : seen = some one) :
+    Ready (memory (carried (revealed seen ctx coin items)) empty sig pk) one :=
   ready (lifted small (by rw [some]; exact cacheInstalled) fun s mem => by
     have := cachePlace s mem
     omega)
@@ -262,7 +263,7 @@ private theorem witnessedTx (limits : WitnessLimits items) :
 /-- The transaction stays as it is. -/
 theorem revealedKeeps (outputs : SpentLimits ctx.spentOutputs) (witness : WitnessLimits items) :
     Keeps Core.Legacy.region (Core.Legacy.image ctx.tx.body ctx.index coin)
-      (carried (revealed ctx coin items)) := by
+      (carried (revealed seen ctx coin items)) := by
   intro a inside
   refine (carriedKeeps a inside).trans ?_
   unfold Core.Legacy.region at inside
@@ -277,7 +278,7 @@ theorem revealedKeeps (outputs : SpentLimits ctx.spentOutputs) (witness : Witnes
 /-- The functions for witness programs are there after the loader has run. -/
 theorem revealedCode (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.spentOutputs)
     (limits : WitnessLimits items) :
-    Witness.Linked permissions (memory (carried (revealed ctx coin items)) empty sig pk) :=
+    Witness.Linked permissions (memory (carried (revealed seen ctx coin items)) empty sig pk) :=
   fun k => by
     have listed : Segment.image k.base k.image ∈ codeParts := by
       cases k <;> simp [codeParts]
