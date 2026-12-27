@@ -12,7 +12,7 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.RV64.Go (Activation BlockCoins CoinMapView Given Now Pool SpentAt)
-open BtcLean.Impl.ISA.RV64.Chain (connectWrites)
+open BtcLean.Impl.ISA.RV64.Chain (connectTxWrites)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
@@ -25,10 +25,11 @@ structure SpendState (G : Program) (S : Given) (V : CoinMapView) (A : Activation
   /-- The code. -/
   code : CoinCode G heap
   /-- The run goes on. -/
-  now : Now G.base S A (x + 18446744073709551432#64) depth (connectWrites x) (connectHolds x v) new
+  now : Now G.base S A (x + 18446744073709551432#64) depth (connectTxWrites x) (connectTxHolds x v)
+      new
     k heap
   /-- The function owns the coins, the ids and the slice. -/
-  pool : Pool G.base S A (x + 18446744073709551432#64) (connectHolds x v) (hs ++ zs) heap
+  pool : Pool G.base S A (x + 18446744073709551432#64) (connectTxHolds x v) (hs ++ zs) heap
   /-- The coins and the ids. -/
   coins : BlockCoins G.base S V heap p bs txs hs t n
   /-- The slice. -/

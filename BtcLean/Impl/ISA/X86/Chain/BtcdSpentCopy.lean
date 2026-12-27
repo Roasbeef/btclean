@@ -16,7 +16,7 @@ namespace BtcLean.Impl.ISA.X86.Chain
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.Go (Given Now Pool SpentOutAt SpentSlice copy_halves same_off
   same_trans spent_owned spent_part)
-open BtcLean.Impl.ISA.RV64.Chain (connectWrites)
+open BtcLean.Impl.ISA.RV64.Chain (connectTxWrites)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
@@ -26,11 +26,11 @@ variable {G : Program} {S : Given} {r u : Nat → Word} {m start heap : Memory}
 
 /-- The ranges that `connectTransaction` relies on. The caller has the stack pointer `x`, and the
 view is at `v`. -/
-abbrev connectHolds (x v : Word) : List (Word × Nat) :=
+abbrev connectTxHolds (x v : Word) : List (Word × Nat) :=
   [(x + 18446744073709551432#64, 184), (x + 8#64, 32), (x, 8), (v, 8)]
 
 /-- The slots of the frame and the arguments that stay. -/
-abbrev connectSlots (x v : Word) : List (Word × Nat) :=
+abbrev connectTxSlots (x v : Word) : List (Word × Nat) :=
   [(x + 18446744073709551504#64, 16), (x + 18446744073709551584#64, 8), (x + 8#64, 32), (v, 8)]
 
 /-- The state behind the spent coin. The function started with the registers `u`. -/
@@ -46,19 +46,19 @@ structure SpentPushed (G : Program) (S : Given) (u : Nat → Word) (start : Memo
   header : q 8 = h
   /-- The run goes on. -/
   now : Now G.base S ⟨u 4, ws, cost, start⟩ (u 4 + 18446744073709551432#64) depth
-    (connectWrites (u 4)) (connectHolds (u 4) (u 0)) new k heap
+    (connectTxWrites (u 4)) (connectTxHolds (u 4) (u 0)) new k heap
   /-- The coins and the ids. -/
   pool : Pool G.base S ⟨u 4, ws, cost, start⟩ (u 4 + 18446744073709551432#64)
-    (connectHolds (u 4) (u 0)) hs heap
+    (connectTxHolds (u 4) (u 0)) hs heap
   /-- They stay as they are. -/
   bytes : ∀ s ∈ hs, Same s m heap
   /-- The slice. -/
   other : Pool G.base S ⟨u 4, ws, cost, start⟩ (u 4 + 18446744073709551432#64)
-    (connectHolds (u 4) (u 0)) [(h, 24), (d, 40 * N)] heap
+    (connectTxHolds (u 4) (u 0)) [(h, 24), (d, 40 * N)] heap
   /-- It has one more coin. -/
   slice : SpentSlice G.base S heap h d l n N
   /-- The other slots stay. -/
-  slots : ∀ s ∈ connectSlots (u 4) (u 0), Same s m heap
+  slots : ∀ s ∈ connectTxSlots (u 4) (u 0), Same s m heap
 
 set_option maxRecDepth 65536 in
 /-- The copy of the coin into the array. -/
@@ -66,21 +66,21 @@ theorem leads_spentCopy (code : Linked G.p BtcdCoinsAMD64.image heap)
     (ready : Ready G S u start [(u 4 + 8#64, 32)] [(u 0, 8)] (G.deep + D) cost) (big : 184 ≤ D)
     (mid : Midway G 176 u start r heap)
     (now : Now G.base S ⟨u 4, ws, cost, start⟩ (u 4 + 18446744073709551432#64) depth
-      (connectWrites (u 4)) (connectHolds (u 4) (u 0)) new k heap)
+      (connectTxWrites (u 4)) (connectTxHolds (u 4) (u 0)) new k heap)
     (pool : Pool G.base S ⟨u 4, ws, cost, start⟩ (u 4 + 18446744073709551432#64)
-      (connectHolds (u 4) (u 0)) (hs ++ [(h, 24), (d, 40 * N)]) heap)
+      (connectTxHolds (u 4) (u 0)) (hs ++ [(h, 24), (d, 40 * N)]) heap)
     (far : ∀ s ∈ hs, Away s [(h, 24), (d, 40 * N)])
     (slice : SpentSlice G.base S m h d l (n + 1) N)
     (coin : SpentOutAt G.base S heap (u 4 + 18446744073709551528#64) e.coin)
     (data : readLE heap h 8 = d)
     (len : readLE heap (h + 8#64) 8 = BitVec.ofNat 64 (l.length + 1))
     (cap : readLE heap (h + 16#64) 8 = BitVec.ofNat 64 N) (before : Same (d, 40 * N) m heap)
-    (bytes : ∀ s ∈ hs, Same s m heap) (slots : ∀ s ∈ connectSlots (u 4) (u 0), Same s m heap)
+    (bytes : ∀ s ∈ hs, Same s m heap) (slots : ∀ s ∈ connectTxSlots (u 4) (u 0), Same s m heap)
     (at2 : r 2 = a) (at3 : r 3 = d + BitVec.ofNat 64 (40 * l.length))
     (at1 : r 1 = u 4 + 18446744073709551528#64) (at8 : r 8 = h) :
     Leads G.p G.lib ⟨0x7bfe2e#64, r, g, heap, fs⟩ fun t => t.pc = 0x7bfe4a#64 ∧ t.fsBase = fs ∧
       SpentPushed G S u start ws cost depth new hs k h d (l ++ [e.coin]) n N m a t.regs t.mem := by
-  delta connectWrites connectHolds connectSlots at *
+  delta connectTxWrites connectTxHolds connectTxSlots at *
   xgo_resume 176
   have cells : Owned (reads G.p) (writes G.p) 8 _ := slice.cells
   have apart := slice.apart

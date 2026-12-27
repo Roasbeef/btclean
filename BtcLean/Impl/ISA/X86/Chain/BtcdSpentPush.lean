@@ -13,7 +13,7 @@ namespace BtcLean.Impl.ISA.X86.Chain
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.Go (CoinEntryAt Constant Given Now Pool SpentOutAt SpentSlice flagByte
   same_off same_trans spent_owned spent_part)
-open BtcLean.Impl.ISA.RV64.Chain (connectWrites height_stored)
+open BtcLean.Impl.ISA.RV64.Chain (connectTxWrites height_stored)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
@@ -37,18 +37,18 @@ theorem leads_spentPush (rt : Runtime G)
     (ready : Ready G S u start [(u 4 + 8#64, 32)] [(u 0, 8)] (G.deep + D) cost) (big : 184 ≤ D)
     (mid : Midway G 176 u start r m)
     (now : Now G.base S ⟨u 4, ws, cost, start⟩ (u 4 + 18446744073709551432#64) depth
-      (connectWrites (u 4)) (connectHolds (u 4) (u 0)) new k m)
+      (connectTxWrites (u 4)) (connectTxHolds (u 4) (u 0)) new k m)
     (pool : Pool G.base S ⟨u 4, ws, cost, start⟩ (u 4 + 18446744073709551432#64)
-      (connectHolds (u 4) (u 0)) hs m)
+      (connectTxHolds (u 4) (u 0)) hs m)
     (other : Pool G.base S ⟨u 4, ws, cost, start⟩ (u 4 + 18446744073709551432#64)
-      (connectHolds (u 4) (u 0)) [(h, 24), (d, 40 * N)] m)
+      (connectTxHolds (u 4) (u 0)) [(h, 24), (d, 40 * N)] m)
     (far : ∀ s ∈ hs, Away s [(h, 24), (d, 40 * N)]) (deep : G.deep ≤ depth)
     (args : Owned (reads G.p) (writes G.p) 8 (u 4 + 8#64, 32)) (mem : (a, 40) ∈ hs)
     (entry : CoinEntryAt G.base S m a e) (slice : SpentSlice G.base S m h d l (n + 1) N)
     (at2 : r 2 = a) (at8 : r 8 = h) (list : readLE m (u 4 + 32#64) 8 = h) :
     Leads G.p G.lib ⟨0x7bfd2b#64, r, g, m, fs⟩ fun t => t.pc = 0x7bfe4a#64 ∧ t.fsBase = fs ∧
       SpentPushed G S u start ws cost depth new hs k h d (l ++ [e.coin]) n N m a t.regs t.mem := by
-  delta connectWrites connectHolds at *
+  delta connectTxWrites connectTxHolds at *
   have flag := rt.flag
   have ready' := ready
   xgo_resume 176
@@ -99,7 +99,7 @@ theorem leads_spentPush (rt : Runtime G)
     (away_cons (pool.away s one _ (.head _)) (away_cons (far s one _ (.head _)) away_nil))
   have before : Same (d, 40 * N) m mid' := same_off changed
     (away_cons (other.away _ (.tail _ (.head _)) _ (.head _)) (away_cons slice.apart.symm away_nil))
-  have slots : ∀ s ∈ connectSlots (u 4) (u 0), Same s m mid' := by
+  have slots : ∀ s ∈ connectTxSlots (u 4) (u 0), Same s m mid' := by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     refine ⟨?_, ?_, ?_, ?_⟩ <;> region
   have list' : readLE mid' (u 4 + 32#64) 8 = h := by simp only [readMemory]

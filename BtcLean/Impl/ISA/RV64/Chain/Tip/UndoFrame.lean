@@ -63,7 +63,8 @@ theorem undo_off : (undoDeep r :: topPart r :: tipUndoRanges r).Pairwise Apart :
   all_goals region
 
 /-- They cover this stack. -/
-theorem undo_cover : Covered (undoDeep r :: topPart r :: tipUndoRanges r) (callStack 1048576 r) := by
+theorem undo_cover : Covered (undoDeep r :: topPart r :: tipUndoRanges r)
+    (callStack 1048576 r) := by
   have own {q : Word × Nat} (mem : q ∈ undoDeep r :: topPart r :: tipUndoRanges r) :
       Covered (undoDeep r :: topPart r :: tipUndoRanges r) q := .part mem .refl
   have one := (own (q := (r 2 - 1048576#64, 3184)) (by simp)).split (own (q := undoDeep r)
