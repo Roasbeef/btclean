@@ -124,6 +124,15 @@ BtcdHeaderRV64	btcdRV64	RuleErrorType	-	0x51b560	48
 BtcdHeaderRV64	btcdRV64	HashType	-	0x4e33c0	48
 BtcdHeaderRV64	btcdRV64	TimeType	-	0x57aee0	48
 BtcdHeaderRV64	btcdRV64	BlockNodeType	-	0x55d080	48
+BtcdHeaderRV64	btcdRV64	MedianTimeTable	-	0x5d9970	48
+BtcdHeaderRV64	btcdRV64	BlockNodeTable	-	0x5db848	64
+BtcdHeaderRV64	btcdRV64	ChainTable	-	0x5dc268	72
+BtcdTimeRV64	btcdRV64	TimeAfter	time.Time.After	-	-
+BtcdTimeRV64	btcdRV64	TimeBefore	time.Time.Before	-	-
+BtcdTimeRV64	btcdRV64	TimeEqual	time.Time.Equal	-	-
+BtcdTimeRV64	btcdRV64	TimeAdd	time.Time.Add	-	-
+BtcdTimeRV64	btcdRV64	TimeAddSec	time.(*Time).addSec	-	-
+BtcdTimeRV64	btcdRV64	BillionInverse	-	0x5d08f0	8
 BtcdSizesRV64	btcdRV64	TxBaseSize	github.com/btcsuite/btcd/wire/v2.(*MsgTx).baseSize	-	-
 BtcdSizesRV64	btcdRV64	TxSize	github.com/btcsuite/btcd/wire/v2.(*MsgTx).SerializeSize	-	-
 BtcdSizesRV64	btcdRV64	BlockBaseSize	github.com/btcsuite/btcd/wire/v2.(*MsgBlock).SerializeSizeStripped	-	-
