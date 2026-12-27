@@ -65,14 +65,17 @@ syntax "rv_heap " term " with " ident ident ident ident rcasesPat : tactic
 
 macro_rules
   | `(tactic| rv_heap $spec with $q $heap $same $keeps $out) => `(tactic|
-    (refine leads_handed (by apply $spec <;> rv_side) (by assumption) ?_
+    (refine leads_handed (by apply $spec <;> first
+       | (simp only [↓readPut, readKnown, subLiteral]; done)
+       | rv_side) (by assumption) ?_
      intro $q $heap top kept $keeps out frozen
      have $same := frozen
      rv_settle kept
      try simp only [↓readPut] at top $keeps:ident out
      rv_transport frozen
      simp only [↓readPut, readKnown]
-     obtain $out := out))
+     revert out
+     rintro $out:rcasesPat))
 
 /-- A part of a range in use is in use. -/
 theorem taken_part {k : Nat} (h : H.Owned m a n) (part : Part (b, k) (a, n)) : H.Owned m b k :=
