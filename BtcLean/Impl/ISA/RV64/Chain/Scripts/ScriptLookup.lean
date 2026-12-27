@@ -23,7 +23,7 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H}
-  {K : ScriptCaches p H} {r : Nat → Word} {cell table : Word} {flags : Flags} {tx : Tx}
+  {K : ScriptCaches p H} {r : Nat → Word} {cell table marks : Word} {flags : Flags} {tx : Tx}
   {utxos : UtxoSet} {coins : List Coin} {F : List (Word × Nat)} {m : Memory}
   {entries : List (List UInt8)} {key : List UInt8}
 
@@ -101,7 +101,7 @@ def AtLookup (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word) 
 set_option maxRecDepth 65536 in
 private theorem leads_probe (site : ScriptSite (lib := lib) V K r flags tx utxos coins F m)
     (cover : lib.Covers (compareLibrary p))
-    (cache : ScriptTable p r K.place table entries m) (long : key.length = 32) :
+    (cache : ScriptTable p r K.place table marks entries m) (long : key.length = 32) :
     ∀ k j, j + k = 8 → 0 < k → ∀ (v : Nat → Word) (mm : Memory), ScriptRegs r v →
       v 8 = r 2 - 608#64 → v 20 = table → v 21 = r 2 - 416#64 + BitVec.ofNat 64 (4 * j) →
       v 25 = r 2 - 384#64 → Changes [(r 2 - 4848#64, 4848)] m mm →
@@ -201,7 +201,7 @@ set_option maxRecDepth 65536 in
 /-- The function looks up the key of the transaction. -/
 theorem leads_scriptLookup (site : ScriptSite (lib := lib) V K r flags tx utxos coins F m)
     (cover : lib.Covers (compareLibrary p))
-    (cache : ScriptTable p r K.place table entries m) (long : key.length = 32) {u : Nat → Word}
+    (cache : ScriptTable p r K.place table marks entries m) (long : key.length = 32) {u : Nat → Word}
     {mid : Memory} (regs : ScriptRegs r u) (frame : u 8 = r 2 - 608#64)
     (changes : Changes [(r 2 - 4848#64, 4848)] m mid)
     (saved : ScriptSaved p lib cell r flags mid) (text : Spells (r 2 - 608#64) key mid) :

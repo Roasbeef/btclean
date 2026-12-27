@@ -4,11 +4,12 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.ScriptSite
 # The table of the script cache
 
 The script cache is a cuckoo table. Its entries are keys of 32 bytes. The object of the cache holds
-a pointer to the entries and their number.
+a pointer to the entries, their number and a pointer to one bit for each entry. A set bit permits
+a later insert to use the entry again.
 
 Checked claims:
 
-* `ScriptTable` states what a lookup reads.
+* `ScriptTable` states what a lookup reads and what it may write.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -16,8 +17,8 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 
-/-- The cache at `place` holds the entries `entries` at `table`. -/
-structure ScriptTable (p : Permissions) (r : Nat → Word) (place table : Word)
+/-- The cache at `place` holds the entries `entries` at `table` and their bits at `marks`. -/
+structure ScriptTable (p : Permissions) (r : Nat → Word) (place table marks : Word)
     (entries : List (List UInt8)) (m : Memory) : Prop where
   /-- The object can be read. -/
   object : Shown p.readable 8 (place, 144)
@@ -40,5 +41,16 @@ structure ScriptTable (p : Permissions) (r : Nat → Word) (place table : Word)
   apart : Apart (scriptStack r) (place, 144)
   /-- Neither are the entries. -/
   away : Apart (scriptStack r) (table, 32 * entries.length)
+  /-- The pointer to the bits. -/
+  flagged : readLE m (place + 136#64) 8 = marks
+  /-- The bits can be read. -/
+  bits : Span p.readable marks ((entries.length + 7) / 8)
+  /-- The bits can be written. -/
+  marked : Span p.writable marks ((entries.length + 7) / 8)
+  /-- The bits are not on the stack of the function. -/
+  off : Apart (scriptStack r) (marks, (entries.length + 7) / 8)
+  /-- They are not in the object or in the entries. -/
+  separate : Apart (marks, (entries.length + 7) / 8) (place, 144) ∧
+    Apart (marks, (entries.length + 7) / 8) (table, 32 * entries.length)
 
 end BtcLean.Impl.ISA.RV64.Chain
