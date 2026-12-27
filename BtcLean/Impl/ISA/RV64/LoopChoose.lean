@@ -129,13 +129,14 @@ theorem Refilled.goes {t0 : State}
   · have eq : nextIndex (redeems x) 2 3 = 3 := ite_eq_left ⟨by decide, none⟩
     rw [eq] at T
     exact ⟨_, .refl, .inl ⟨none, by dsimp only; omega, rfl, T.stack, T.thread, T.reply, hold,
-      M.ready, ⟨_, total⟩, ⟨3, 3, T.index, count, le_rfl, by decide⟩, kept, few⟩⟩
+      M.ready, ⟨_, total⟩, ⟨3, 3, T.index, count, le_rfl, by decide⟩, kept⟩⟩
   have eq : nextIndex (redeems x) 2 3 = 2 := ite_eq_right fun yes => none yes.2
   rw [eq] at T
   have grown := spent.grown
   have ready : Ready ((Job.redeem j arr x).under 256)
       (w.start (Hits (arr, 72)) (rest.map Item.bytes) 0 spare) m2 := by
-    refine Ready.restored (j := j.under 256) M.ready total (fun y hit => ?_) closed N.base.1
+    refine Primed.restored (j := j.under 256) M.ready.toPrimed total (fun y hit => ?_) closed
+      N.base.1
       (stacked_wider kept) few ⟨(T.low M.frames 128 (by decide)).trans list.1, count⟩ script
       ⟨T.index, by decide⟩ ⟨(T.high M.frames 328 (by decide) (by decide)).trans M.zeros.1,
         (T.high M.frames 376 (by decide) (by decide)).trans M.zeros.2, T.separator⟩

@@ -24,7 +24,7 @@ open BtcLean.Script (SpendContext)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 
 variable {p : Permissions} {C : GoAssert} {H : GoHeap} {a : StackArea} {I J : Word → Prop}
-  {P Q : Word → Prop} {m heap : Memory} {vm x : Word} {ctx : SpendContext} {most : Nat}
+  {P Q : Word → Prop} {m heap : Memory} {vm x sc : Word} {ctx : SpendContext} {most : Nat}
   {annex : Option (List UInt8)} {ext : ScriptPathExtension} {key sig : List UInt8} {w : BitVec 32}
 
 /-- The engine still executes the tapscript. -/
@@ -52,9 +52,9 @@ theorem discourages_kept (span : Span P vm 4) (same : ∀ y, P y → heap y = m 
   rw [read_kept same span]
 
 /-- The inputs of the check stay valid. -/
-theorem TapscriptCheck.kept (h : TapscriptCheck p I m vm x ctx annex ext key sig most)
+theorem TapscriptCheck.kept (h : TapscriptCheck p I m vm x ctx annex ext key sig most sc)
     (tx : TxRead.Spans (fun x => p.readable x ∧ I x) m (vm + 8)) (same : ∀ y, I y → heap y = m y)
-    (sub : ∀ y, I y → J y) : TapscriptCheck p J heap vm x ctx annex ext key sig most := by
+    (sub : ∀ y, I y → J y) : TapscriptCheck p J heap vm x ctx annex ext key sig most sc := by
   have both : ∀ y, p.readable y ∧ I y → heap y = m y := fun y h => same y h.2
   have wide : ∀ y, p.readable y ∧ I y → p.readable y ∧ J y := fun y h => ⟨h.1, sub y h.2⟩
   have engine := h.engine.kept both

@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.Core.ShaPadding
   remainder and the padding.
 
   Checked claims:
+  * `rounds_append`: whole blocks can be processed first.
   * `resume`: the state after the whole blocks and the remainder determine
     the digest of the message.
 -/
@@ -77,7 +78,7 @@ def padding : ShortHash → Nat → List UInt8
   | .sha1, n => Sha.padding n
 
 /-- The sixteen words of the block `b`. -/
-private def block (words : Array UInt32) (b : Nat) : Array UInt32 :=
+def block (words : Array UInt32) (b : Nat) : Array UInt32 :=
   (List.range 16).foldl (fun v j => v.setIfInBounds j words[16 * b + j]!)
     (Array.replicate 16 0)
 
@@ -85,12 +86,14 @@ private def block (words : Array UInt32) (b : Nat) : Array UInt32 :=
 def rounds (state : Array UInt32) (bytes : List UInt8) : Array UInt32 :=
   (List.range (bytes.length / 64)).foldl (fun s i => h.compress s (block (h.words bytes) i)) state
 
-private theorem words_size (bytes : List UInt8) : (h.words bytes).size = bytes.length / 4 := by
+/-- Four bytes make a word. -/
+theorem words_size (bytes : List UInt8) : (h.words bytes).size = bytes.length / 4 := by
   cases h
   · simp [words, Ripemd160.toWords]
   · simp [words, Sha256.toWords]
 
-private theorem words_at (bytes : List UInt8) (i : Nat) (hi : i < bytes.length / 4) :
+/-- A word consists of four consecutive bytes. -/
+theorem words_at (bytes : List UInt8) (i : Nat) (hi : i < bytes.length / 4) :
     (h.words bytes)[i]! =
       h.pack bytes[4 * i] bytes[4 * i + 1] bytes[4 * i + 2] bytes[4 * i + 3] := by
   rw [getElem!_pos _ _ (by rw [words_size]; exact hi)]
@@ -153,7 +156,7 @@ private theorem right (a b : List UInt8) (full : a.length % 64 = 0) (i : Nat)
   simp (disch := omega) [offset, Nat.add_assoc, List.getElem_append_right]
 
 /-- Whole blocks can be processed first. -/
-private theorem rounds_append (state : Array UInt32) (a b : List UInt8)
+theorem rounds_append (state : Array UInt32) (a b : List UInt8)
     (full : a.length % 64 = 0) :
     h.rounds state (a ++ b) = h.rounds (h.rounds state a) b := by
   simp only [rounds, List.length_append, show (a.length + b.length) / 64 =

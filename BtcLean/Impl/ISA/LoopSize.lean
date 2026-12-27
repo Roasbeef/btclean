@@ -35,8 +35,8 @@ variable {j : Job} {v : Visit} {m heap : Memory} {err : Word} {n cost : Nat}
 /-- An answer after changes of the main stack meets the contract of the loop. -/
 theorem Given.answered {out : Except ScriptError (List (List UInt8))} (g : Given j v m)
     (h : Answer (ground j v m) m out err heap) (fits : n ≤ 40) (fee : cost ≤ j.fee)
-    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main 1003 ++ [(v.a.sp + 8, n)]) cost
-      m heap) : StackAfter j v m out err heap := by
+    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main j.pl.rows ++ [(v.a.sp + 8, n)])
+      cost m heap) : StackAfter j v m out err heap := by
   have top := g.area.2
   refine Answer.after (cost := cost) h fee (spent.mono fun q mem => ?_)
   rw [ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 from BitVec.add_assoc _ _ _] at mem

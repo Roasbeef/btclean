@@ -21,7 +21,7 @@ open BtcLean.Script.ScriptNum (decode)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {C : Word → Prop}
   {sp g vm link keys : Word} {depth : Nat} {c : Call}
   {i n k cost left fee hashFee checkFee : Nat} {flags : Script.Flags} {start first : Memory}
   {s : State} {w : Nat → Word}
@@ -143,7 +143,7 @@ private theorem both {a b : Word} {n : Nat} (low : DisjointRead a n b 504)
 
 /-- From the end of the first loop to the start of the second loop. -/
 theorem Taking.next (at_ : Taking p H I sp depth c start first keys cost (left + 1) c.keys.length s)
-    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (limit : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length)
     (item : ISA.Multisig.Operand p I c.main start left c.need)
     (need : decode c.need.bytes = c.sigs.length ∧ c.need.bytes.length ≤ 4)

@@ -24,13 +24,13 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (countAfter countIn_old countIn_tap Reached handle step_any)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (ConditionStack Context ExecState Opcode SigVersion SpendContext Token)
+open BtcLean.Script (ConditionStack Context ExecState Opcode SigVersion CheckContext Token)
 open BtcLean.Script.Interpreter (checkStackSize)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
+  {base start : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : CheckContext}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {mine : List (Word × Nat)} {k cost next pos : Nat} {s : ExecState} {L : Layout} {u : State}
   {post : State → Prop} {t : Token} {op : UInt8} {data : List UInt8} {long : Prop}

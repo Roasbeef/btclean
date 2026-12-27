@@ -7,7 +7,7 @@ import BtcLean.Impl.ISA.RV64.BaseVerifyPrepared
 
   Checked claims:
   * Every run from the return of the hash call reaches CheckSignature with
-    this record and with no signature cache.
+    this record and with the signature cache of the engine.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.BaseVerify
@@ -38,8 +38,8 @@ structure Submitted (p : Permissions) (H : GoHeap) (S V : Service) (c : Call)
   stack : t.regs 2 = c.sp
   /-- The goroutine. -/
   thread : t.regs 27 = c.thread
-  /-- There is no signature cache. -/
-  cache : t.regs 10 = 0
+  /-- The signature cache of the engine. -/
+  cache : t.regs 10 = readLE t.mem (c.vm + 88) 8
   /-- The record. -/
   arg : t.regs 11 = c.sp + 56
   /-- Its contents. -/
@@ -107,7 +107,7 @@ theorem Digested.submit (at_ : Digested p H S V c msg spent m t)
     back := link
     stack := vsp.trans usp
     thread := (vg.trans ug).trans at_.thread
-    cache := v10.trans env'.cache.2
+    cache := by rw [vmem]; exact v10
     arg := v11.trans u5
     record := by rw [vmem]; exact record
     bytes := by rw [vmem]; exact ⟨at_.bytes.1, stored_after at_.bytes.2 at_.bytes.1 at_.own step⟩

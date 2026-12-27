@@ -29,7 +29,7 @@ open BtcLean.Script.Sighash (ScriptPathExtension)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {H : GoHeap} {S sp g link vm o x y : Word} {D depth cost : Nat}
+variable {p : Permissions} {H : GoHeap} {S sp g link vm o x y sc : Word} {D depth cost : Nat}
   {I : Word → Prop} {start first : Memory} {s : State} {l : Fields}
   {annex : Option (List UInt8)} {ext : ScriptPathExtension}
 
@@ -132,13 +132,13 @@ def engineWords (m : Memory) (vm : Word) : Nat → Word
 the Taproot verifier. -/
 theorem makerCall (user : Canonical p) (code : Linked p I start makerText)
     (h : InMaker p H sp g depth I start first (Runs (maker + 106) sp g) (early link x y) cost s)
-    (deep : 8 ≤ depth) (engine : EngineAt (fun x => p.readable x ∧ I x) start vm annex ext)
+    (deep : 8 ≤ depth) (engine : EngineAt (fun x => p.readable x ∧ I x) start vm annex ext sc)
     (arg : s.regs 9 = vm) :
     CheckedArrives p s fun u =>
       InMaker p H sp g depth I start first (Calls build (maker + 247) sp g)
         (stacked (engineWords start vm) ++ late link vm) cost u ∧
         (∀ k ∈ [0, 1, 3, 6, 7, 8], u.regs k = s.regs k) ∧ u.regs 9 = vm + 8 ∧
-        u.regs 10 = readLE start (vm + 72) 8 ∧ u.regs 11 = 0 := by
+        u.regs 10 = readLE start (vm + 72) 8 ∧ u.regs 11 = sc := by
   have run := h.run
   refine from_pc run.pc ?_
   have text := code.now h.locals.frame
@@ -189,7 +189,7 @@ theorem makerCall (user : Canonical p) (code : Linked p I start makerText)
     show readLE m3 (vm + 104) 8 = _ from f.read (part 32 (by decide)).2,
     show readLE m3 (vm + 112) 8 = _ from f.read (part 40 (by decide)).2,
     show readLE m3 (vm + 120) 8 = _ from f.read (part 48 (by decide)).2,
-    show readLE m3 (vm + 88) 8 = 0 from (f.read (part 16 (by decide)).2).trans cache,
+    show readLE m3 (vm + 88) 8 = sc from (f.read (part 16 (by decide)).2).trans cache,
     show readLE m3 (vm + 96) 8 = _ from f.read (part 24 (by decide)).2,
     show readLE m3 (vm + 424) 8 = x' from (f.read (leaf.1.mono fun _ h => h.2)).trans known.symm,
     show readLE m3 (x' + 0) 8 = readLE start x' 8 from

@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.BaseVerifyGiven
+import BtcLean.Impl.ISA.X86.SigCacheKeys
 import BtcLean.Impl.ISA.X86.ScriptAt
 import BtcLean.Impl.ISA.X86.VerifierBlocks
 
@@ -7,7 +8,8 @@ import BtcLean.Impl.ISA.X86.VerifierBlocks
 
   After the two pops the opcode reads the key, the signature, the current
   script, the flags and the transaction. All of them lie outside its frame. The
-  engine has no signature cache and no Taproot context.
+  signature cache of the engine is one that `C` allows, nil by default, and the
+  engine has no Taproot context.
 
   Checked claims:
   * The steps of the opcode keep its inputs, and its callees may read them.
@@ -27,9 +29,10 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.SigParse (Args Inputs ScriptAt)
 
 /-- The facts about the engine, the key and the signature that hold during the
-whole opcode. -/
+whole opcode. The signature cache of the engine is one that `C` allows. -/
 structure Facts (p : Permissions) (H : GoHeap) (a : StackArea) (m : Memory) (q : Args)
-    (cur : Cursor) (flags : Script.Flags) (script sig key : List UInt8) (index : Nat) : Prop where
+    (cur : Cursor) (flags : Script.Flags) (script sig key : List UInt8) (index : Nat)
+    (C : Word → Prop := (· = 0)) : Prop where
   /-- The public key. -/
   keyAt : Slice (Reads p H a m) m q.key (word key.length) q.keyCap key
   /-- The signature with its hash type. -/
@@ -56,19 +59,20 @@ structure Facts (p : Permissions) (H : GoHeap) (a : StackArea) (m : Memory) (q :
   indexAt : Source p H a m (q.vm + 72) 8 ∧ readLE m (q.vm + 72) 8 = word index
   /-- The signed input exists. -/
   valid : index < count m (q.vm + 8 + 8)
-  /-- The engine has no signature cache. -/
-  cache : Source p H a m (q.vm + 88) 8 ∧ readLE m (q.vm + 88) 8 = 0
+  /-- The signature cache of the engine is one that `C` allows. -/
+  cache : Source p H a m (q.vm + 88) 8 ∧ C (readLE m (q.vm + 88) 8)
   /-- The type assertion of the hash call has its cached answer. -/
   cached : writerAssert.Cached p H m
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {m start heap : Memory} {q : Args}
   {sp g ptr : Word} {cur : Cursor} {flags : Script.Flags} {script sig key : List UInt8}
   {method : UInt8} {index depth cost : Nat} {I : Word → Prop} {L : Layout} {l : Segwit.Fields}
+  {C : Word → Prop}
 
 /-- The inputs of the opcode are inputs below its frame. -/
-theorem Facts.within {k d top : Nat} (h : Facts p H a m q cur flags script sig key index)
+theorem Facts.within {k d top : Nat} (h : Facts p H a m q cur flags script sig key index C)
     (f : GoFrame p H a g I start m) (deep : k + d ≤ a.depth) (fits : top ≤ k + a.top) :
-    Facts p H (a.callee k d top) m q cur flags script sig key index :=
+    Facts p H (a.callee k d top) m q cur flags script sig key index C :=
   have reads {x : Word} (r : Reads p H a m x) : Reads p H (a.callee k d top) m x :=
     r.callee f.held deep fits
   { h with
@@ -82,9 +86,9 @@ theorem Facts.within {k d top : Nat} (h : Facts p H a m q cur flags script sig k
     cache := ⟨h.cache.1.callee f.held deep fits, h.cache.2⟩ }
 
 /-- The steps of the opcode keep its inputs. -/
-theorem Facts.after (h : Facts p H ⟨sp, depth, L.top⟩ m q cur flags script sig key index)
+theorem Facts.after (h : Facts p H ⟨sp, depth, L.top⟩ m q cur flags script sig key index C)
     (k : Kept p H L sp g depth I start m l cost heap) :
-    Facts p H ⟨sp, depth, L.top⟩ heap q cur flags script sig key index := by
+    Facts p H ⟨sp, depth, L.top⟩ heap q cur flags script sig key index C := by
   have slice {src len cap : Word} {bytes : List UInt8}
       (h : Slice (Reads p H ⟨sp, depth, L.top⟩ m) m src len cap bytes) :
       Slice (Reads p H ⟨sp, depth, L.top⟩ heap) heap src len cap bytes :=
@@ -112,21 +116,26 @@ theorem Facts.after (h : Facts p H ⟨sp, depth, L.top⟩ m q cur flags script s
       simp only [Spend.TxRead.body_inputs] at eq
       rw [eq]
       exact h.valid
-    cache := value h.cache
+    cache := by
+      have same := k.load h.cache.1 0 8 (by decide)
+      rw [BitVec.add_zero] at same
+      exact ⟨k.source h.cache.1, same ▸ h.cache.2⟩
     cached := k.effect.cached h.cached }
 
 /-- The inputs of the verifier constructor. -/
-theorem Facts.inputs (h : Facts p H a m q cur flags script sig key index)
+theorem Facts.inputs (h : Facts p H a m q cur flags script sig key index C)
     (filled : 0 < sig.length) : Inputs p H a m q flags sig key :=
   ⟨h.keyAt, h.sigAt, h.flagsAt, h.short, filled⟩
 
-/-- The inputs of the verify method, for a filled record at `ptr`. -/
-theorem Facts.verify (h : Facts p H a m q cur flags script sig key index)
-    (filled : 0 < sig.length) (source : Source p H a m ptr 112)
+/-- The inputs of the verify method, for a filled record at `ptr` and a key that
+parses. -/
+theorem Facts.verify (h : Facts p H a m q cur flags script sig key index C)
+    (filled : 0 < sig.length) (keyed : Spend.keyParses key = true)
+    (source : Source p H a m ptr 112)
     (holds : Holds m ptr
       ((SigParse.Verifier.made q cur).fields (script.drop cur.sep) sig key method)) :
     BaseVerify.Given p H a m ptr (SigParse.Verifier.made q cur) (script.drop cur.sep) sig key
-      method index where
+      method index C where
   source := source
   holds := holds
   script := h.scriptAt.code h.fits
@@ -146,6 +155,7 @@ theorem Facts.verify (h : Facts p H a m q cur flags script sig key index)
   indexAt := h.indexAt
   valid := h.valid
   cache := h.cache
+  parsed := fun _ => Spend.keyParses_length keyed
   cached := h.cached
 
 end BtcLean.Impl.ISA.X86.OpCheckSig

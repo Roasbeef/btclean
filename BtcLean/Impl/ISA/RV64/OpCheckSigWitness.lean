@@ -127,7 +127,6 @@ theorem witnessObject (object : Object true c.vm c.slices c.cur key.length sig.l
       exact caps.2.2
     tx := rfl
     index := (kept 72 (by decide)).trans env.index
-    cache := (kept 88 (by decide)).trans env.cache
     hashes := ⟨kept 96 (by decide), present⟩
     amount := kept 416 (by decide) }
 
@@ -161,7 +160,7 @@ theorem Paused.verifyWitness (paused : Paused p H S V E a c flags script sig key
     (amount : UInt64.ofBitVec (readLE m (c.vm + 416) 8) = ctx.amount)
     (valid : c.index < count m (c.vm + 8 + 8))
     (other : ¬WitnessScriptCode.KeyHash (script.drop c.cur.sep))
-    (room : segwitCost H V fee ≤ H.room s.mem) :
+    (room : segwitCost H V fee ≤ H.room s.mem) (parsed : key.length ≠ 32) :
     Served p lib (Verdict p H S V E a c flags script sig key
       (ctx.checkEcdsa sig key (script.drop c.cur.sep) .witnessV0)
       (spent + segwitCost H V fee) m) s := by
@@ -212,10 +211,14 @@ theorem Paused.verifyWitness (paused : Paused p H S V E a c flags script sig key
       exact texts' x (by
         unfold witnessTexts
         exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ mem))))
-    (by rw [tmem]; exact serves.given.now (fun _ h => .inl h) area.same)
+    serves.checks (by rw [tmem]; exact serves.given.now (fun _ h => .inl h) area.same)
+    (by
+      rw [tmem, show readLE s.mem (c.vm + 88) 8 = _ from
+        paused.step.read (start.engine.field 88 8 (by decide))]
+      exact start.cache.now (fun _ h => .inl h) area.same)
     (by rw [tmem, tsp, tg, thread]; exact nest) (by rw [tmem]; exact cached)
     (by omega) tpc (by rw [tlink]; decide)
-    (by rw [arg, tmem]; exact tag) (by rw [arg, tmem]; exact own)
+    (by rw [arg, tmem]; exact tag) (by rw [arg, tmem]; exact own) parsed
     ⟨frame.limit.2, by
       have := List.length_pos_of_ne_nil ne
       rw [List.length_dropLast]

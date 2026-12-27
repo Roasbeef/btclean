@@ -21,6 +21,9 @@ const (
 	checkPubKeyEncoding        = "_ZL19CheckPubKeyEncodingRKSt6vectorIhSaIhEEjRK10SigVersionP13ScriptError_t"
 	transactionChecker         = "34GenericTransactionSignatureCheckerI12CTransactionE"
 	transactionCheckerVTable   = "_ZTV" + transactionChecker
+	cachingChecker             = "_ZNK34CachingTransactionSignatureChecker"
+	cachingCheckerVTable       = "_ZTV34CachingTransactionSignatureChecker"
+	cuckooCache                = "_ZN11CuckooCache5cacheI7uint25620SignatureCacheHasherE"
 	checkECDSASignature        = "_ZNK" + transactionChecker + "19CheckECDSASignatureERKSt6vectorIhSaIhEES6_RK7CScript10SigVersion"
 	coreSignatureHash          = "_Z13SignatureHashI12CTransactionE7uint256RK7CScriptRKT_jiRKl10SigVersionPK26PrecomputedTransactionData"
 	coreVerifyECDSASignature   = "_ZNK" + transactionChecker + "20VerifyECDSASignatureERKSt6vectorIhSaIhEERK7CPubKeyRK7uint256"
@@ -144,10 +147,10 @@ func (t target) dynamicRelocations(f *elf.File) []elf.Rela64 {
 
 // Only the active dynamic RELA entries supply the target of a virtual call.
 // In particular, the file-backed RV64 table alone contains zeroes.
-func (t target) checkerRelocations(relocs []elf.Rela64, dst *bytes.Buffer, table, method, verifyMethod elf.Symbol) {
+func (t target) checkerRelocations(relocs []elf.Rela64, dst *bytes.Buffer, name string, table, method, verifyMethod elf.Symbol) {
 	adds := must(checkerAddends(t.machine, table.Value, method.Value, verifyMethod.Value, relocs))
 	fmt.Fprintf(dst, "\n/-- RELA addends for the type information and eight methods starting at table + 8. -/\n")
-	fmt.Fprintf(dst, "def %sTransactionCheckerRelocations : Array (BitVec 64) := #[", t.name)
+	fmt.Fprintf(dst, "def %s%sRelocations : Array (BitVec 64) := #[", t.name, name)
 	for i, a := range adds {
 		if i != 0 {
 			dst.WriteString(",")
@@ -156,9 +159,9 @@ func (t target) checkerRelocations(relocs []elf.Rela64, dst *bytes.Buffer, table
 	}
 	dst.WriteString("]\n")
 	fmt.Fprintf(dst, "\n/-- The linked address of the first method slot in the transaction checker table. -/\n")
-	fmt.Fprintf(dst, "def %sTransactionCheckerSlot : BitVec 64 := %#x\n", t.name, table.Value+16)
+	fmt.Fprintf(dst, "def %s%sSlot : BitVec 64 := %#x\n", t.name, name, table.Value+16)
 	fmt.Fprintf(dst, "\n/-- The first method's relative relocation addend, before adding the image bias. -/\n")
-	fmt.Fprintf(dst, "def %sTransactionCheckerTarget : BitVec 64 := %#x\n", t.name, adds[1])
+	fmt.Fprintf(dst, "def %s%sTarget : BitVec 64 := %#x\n", t.name, name, adds[1])
 }
 
 // Both the virtual table and the secp256k1 context use symbol-free relative relocations.

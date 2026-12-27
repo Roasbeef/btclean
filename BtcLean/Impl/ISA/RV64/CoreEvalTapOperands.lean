@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)
 open CoreSpend
-open BtcLean.Script (Context ExecState SpendContext)
+open BtcLean.Script (Context ExecState CheckContext)
 open BtcLean.Script.Interpreter (checkSignature)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
@@ -37,7 +37,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {cell old out : Word} {E E' : EvalCall}
   {mine : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
   {rows : List StackRow} {row second : StackRow}
-  {P : SchnorrPlaces} {ctx : SpendContext} {input : TxIn} {output : TxOut}
+  {P : SchnorrPlaces} {ctx : CheckContext} {input : TxIn} {output : TxOut}
   {annex : Option (List UInt8)} {leaf : Hash256} {c : Context} {s s' : ExecState}
   {encode : Point → Vector UInt8 64} {exec : Word} {single : Option (List UInt8)}
 
@@ -147,7 +147,7 @@ theorem tapOperands {table tx cache : Word} {pair : Nat → Nat → Vector UInt8
     (by simp) (.inl rfl) (by decide) pcW holdW.all.1 link x10 (x11.trans up'.symm) x14 x15 x16
     x17 errAt outAt fun z returned siteZ al keepZ errs oks heldZ stageZ => ?_
   exact next z returned siteZ.pc (holdW.back siteZ) ((siteZ.kept 20 (by simp [saved])).trans r20W)
-    al ((tap_opcode fixed exec tap3 (.inl rfl) keepZ).trans code) errs oks heldZ stageZ
+    al ((tap_opcode fixed exec tap3 (.inl rfl) stage.work keepZ).trans code) errs oks heldZ stageZ
 
 /-- Behind the call of EvalChecksig the handler of CHECKSIG or
 CHECKSIGVERIFY pushes a true answer of the call or fails with the status that

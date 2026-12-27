@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {C : Word → Prop}
   {sp keys sigs : Word} {depth index cost fee hashFee checkFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {script code : List UInt8} {start first : Memory} {s : State}
   {recs : List Word}
@@ -50,8 +50,8 @@ theorem Removing.trimmed
 /-- The opcode reaches the walk with the final script code. -/
 theorem Popped.trim
     (at_ : Popped p H I sp depth c flags start first keys sigs cost recs s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (all : recs.length = c.sigs.length)
     (room : cost + removalCost H (script.drop cur.sep) (c.sigs.reverse.map Item.bytes) ≤
       H.room first) :

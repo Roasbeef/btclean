@@ -37,7 +37,7 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {i room : Nat} {sig pk : List UInt8} {flags : Script.Flags} {coins : List Coin} {tx : Tx}
   {input : TxIn} {coin : Coin} {k : Refusal}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i tx.body.inputs.val.length
-    sig.length}
+    sig.length} {sc : Word}
 
 /-- The Script rule refuses every spend that has a reason. For a P2SH output with an input
 script that is not push-only, `EngineCaller.refuses` gives an earlier error. -/
@@ -82,7 +82,7 @@ theorem refusal_verdict (reason : refusal sig pk (tx.inputWitness i) = some k)
 it and no engine, and the Script rule refuses the spend. -/
 theorem EngineCaller.refuses_witness
     (h : EngineCaller p live I respond H a room m r f old fs ra (pk := pk) at_ flags
-      ⟨coins.map Coin.output, i, tx⟩)
+      ⟨coins.map Coin.output, i, tx⟩ sc)
     (reason : refusal sig pk (tx.inputWitness i) = some k) (active : flags.witness = true)
     (some' : sig ≠ [] ∨ pk ≠ [])
     (hash : isPayToScriptHash pk = true →

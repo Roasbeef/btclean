@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.ExecuteTopData
 import BtcLean.Impl.ISA.RV64.ExecutePushObserve
 import BtcLean.Impl.ISA.RV64.ExecutePushVerdict
+import BtcLean.Impl.ISA.RV64.ExecuteTopData
 
 /-!
   # The final stack check of btcd's engine on RV64
@@ -198,7 +198,7 @@ theorem PushAfter.observe
   have depth : readLE (completedStep m1 vm) (vm + 296) 8 = word (d + 1) := by
     simpa [BitVec.add_assoc] using final.header.2.1
   obtain ⟨u, path4, arg⟩ :=
-    toPopTop bound check.1 check.2.1 check.2.2.2 write align top3
+    toPopTop (Nat.lt_of_le_of_lt bound (by decide)) check.1 check.2.1 check.2.2.2 write align top3
       (by rw [thread3]; exact support.access.guard) (by rw [thread3]; exact room)
       engine.1.2.1 engine.2.2.1 (separate clear).1 recv3 last3 dest final.plain final.clean depth
   rw [thread3] at arg
@@ -210,7 +210,8 @@ theorem PushAfter.observe
     rw [StackPush.slot, word, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
   obtain ⟨before5, v, path5, -, last5, result⟩ :=
-    arg.stackTop bound pop.1 pop.2.1 pop.2.2.2 nip.1 nip.2.1 nip.2.2.2 write read align
+    arg.stackTop (bound.trans (by decide)) pop.1 pop.2.1 pop.2.2.2 nip.1 nip.2.1 nip.2.2.2 write
+    read align
       support.access.guard (separate (free _ _ support.guard support.apart)).1 room
       engine.1.2.1 engine.2.2.1 engine.2.1
       (items.field (24 * d) 24 (by omega)) slot (separate clear).1

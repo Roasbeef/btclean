@@ -89,7 +89,7 @@ theorem open_breaks (N : EndNeeds j lib S) (h : Ready (j.under 256) w m) (top : 
   have wide : GoSpent j.H w.a.sp (stretchWords j w) (j.H.charge 24) m1 m2 := spent _
   obtain ⟨same, frame⟩ := h.stretch wide
   have loop := N.loop _ _ (j.steady _ _ _ m2 h.extra fun x mem => ⟨mem, same x mem⟩)
-  refine Served.block (breaks loop frame top (hold.stretch h top wide) sp2 g2 bad)
+  refine Served.block (breaks loop frame top (hold.stretch h.toPrimed top wide) sp2 g2 bad)
     fun t ⟨pc3, sp3, g3, res, mem3⟩ => .done ⟨pc3, sp3, g3, res, j.H.charge 24, ?_⟩
   rw [mem3]
   exact wide

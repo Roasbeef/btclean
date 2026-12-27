@@ -1,6 +1,4 @@
-import BtcLean.Impl.ISA.LoopStretch
-import BtcLean.Impl.ISA.RV64.LoopRoundsCode
-import BtcLean.Impl.ISA.RV64.LoopStep
+import BtcLean.Impl.ISA.RV64.LoopAtCall
 import BtcLean.Script.Interpreter.RunStep
 
 /-!
@@ -25,11 +23,6 @@ open BtcLean.Script (ScriptError Token)
 open BtcLean.Script.Interpreter (RunStep run step)
 
 set_option maxRecDepth 100000
-
-/-- The words that the loop keeps in its frame: the link, and the engine in the
-argument slot of its caller. -/
-def Holding (link vm sp : Word) (m : Memory) : Prop :=
-  readLE m sp 8 = link ∧ readLE m (sp + word 32) 8 = vm
 
 /-- The loop calls Step at the place `w`. The word `link` is the return address of
 the loop. -/
@@ -65,14 +58,9 @@ def Reached (j : Job) (w w' : Turn) (link : Word) (s t : State) : Prop :=
 variable {j : Job} {lib : Library} {w w' : Turn} {link : Word} {s : State} {m heap : Memory}
   {cost : Nat}
 
-/-- The frame of the loop survives a stretch. -/
-theorem Holding.stretch (k : Holding link j.pl.vm w.a.sp m) (h : Ready (j.under 256) w m)
-    (top : 40 ≤ w.a.top) (spent : GoSpent j.H w.a.sp (stretchWords j w) cost m heap) :
-    Holding link j.pl.vm w.a.sp heap := by
-  have one := h.stretch_word (off := 0) (n := 8) spent (.inl le_rfl) (by omega)
-  rw [show w.a.sp + word 0 = w.a.sp from BitVec.add_zero _] at one
-  exact ⟨one.trans k.1, (h.stretch_word (off := 32) (n := 8) spent (.inr (by decide))
-    (by omega)).trans k.2⟩
+/-- A round without the limit on the items. -/
+theorem Round.call (h : Round j w link s) : AtCall j w link s :=
+  ⟨h.pc, h.back, h.stack, h.thread, h.self, h.ready.toPrimed, h.kept⟩
 
 /-- Step returned an error to the loop, and the loop returns it. -/
 theorem breaks {r : Nat → Word} (loop : Linked j.p w.I heap (btcdRV64ExecuteLoopBase,
@@ -95,24 +83,17 @@ theorem enters {r : Nat → Word} (loop : Linked j.p w.I m (btcdRV64ExecuteLoopB
     (more : r 10 = 0) (good : r 11 = 0) :
     CheckedArrives j.p ⟨btcdRV64ExecuteLoopBase + word 40, r, m⟩ fun t =>
       Round j w link t ∧ t.mem = m := by
-  obtain ⟨⟨_, r1, m1⟩, path, pc1, sp1, g1, mem1⟩ := Rounds.again loop.2.2 loop.1 more good
-  dsimp only at pc1 sp1 g1 mem1
-  subst pc1 mem1
-  have whole := ready.frame.held.base ready.frame.held.read
-  have area : Span j.p.readable w.a.sp 40 :=
-    ⟨by have := whole.1; omega, fun i hi => whole.2 i (by omega)⟩
-  obtain ⟨⟨_, r2, m2⟩, path', pc2, link2, sp2, g2, self2, mem2⟩ := Rounds.calls loop.2.2 loop.1
-    (sp1.trans stack) area ready.frame.aligned kept.2
-  dsimp only at pc2 link2 sp2 g2 self2 mem2
-  subst pc2 mem2
-  exact ⟨_, path.trans path', ⟨rfl, link2, sp2, g2.trans (g1.trans thread), self2, ready, kept⟩,
-    rfl⟩
+  obtain ⟨t, path, h, mem⟩ := recalls loop ready.toPrimed top kept stack thread more good
+  exact ⟨t, path, ⟨h.pc, h.back, h.stack, h.thread, h.self, mem ▸ ready, h.kept⟩, mem⟩
 
-/-- The loop runs a script from any place to its end, or it returns an error. -/
+/-- The loop runs a script from any place to its end, or it returns an error. The tables of the
+two stacks have room for the next opcode. -/
 theorem rounds (N : StepNeeds j lib)
     (own : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteLoopBase, btcdRV64ExecuteLoop))
     (top : 40 ≤ w.a.top) (spare : j.H.charge 24 ≤ w.spare) (lt : w.pos < j.ctx.script.length)
-    (h : Round j w link s) :
+    (h : AtCall j w link s)
+    (roomy : ∀ t rest, Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) =
+      some (t, rest) → Roomy j.pl w.st t.opcode) :
     Served j.p lib (fun t =>
       (∃ e, run j.ctx (j.ctx.script.drop w.pos) w.st = .error e ∧ Broke j w link s t) ∨
       ∃ w', Relation.ReflTransGen (RunStep j.ctx) (j.ctx.script.drop w.pos, w.st) ([], w'.st) ∧
@@ -130,10 +111,10 @@ theorem rounds (N : StepNeeds j lib)
   have even : btcdRV64ExecuteLoopBase + word 40 &&& ~~~1 = btcdRV64ExecuteLoopBase + word 40 := by
     decide
   have split := List.drop_eq_getElem_cons lt
-  refine (step_opcode N ready spare lt read parses stack thread self).bind
+  refine (step_opcode N ready (roomy t rest read) spare lt read parses stack thread self).bind
     fun ⟨pc1, r1, m1⟩ out => ?_
   rcases out with ⟨e, bad, ⟨pc1, sp1, g1, err⟩, cost, spent⟩ |
-    ⟨w1, good, pos1, pc1, sp1, g1, five, keeps, ready1, went⟩
+    ⟨w1, good, pos1, pc1, sp1, g1, five, keeps, ready1, _, went⟩
   · dsimp only at pc1 sp1 g1 err spent
     rw [back, even] at pc1
     subst pc1
@@ -184,7 +165,9 @@ theorem rounds (N : StepNeeds j lib)
         (by rw [sameA]; exact hold1) (by rw [sp3, sameA]; exact BitVec.sub_add_cancel _ _)
         (g3.trans (g2.trans (g1.trans sameG.symm))) more3 good3) fun u ⟨round, mem4⟩ => ?_
       refine (ih (j.ctx.script.length - w1.pos) (by omega) (w := w1) (by rw [sameA]; exact top)
-        (by rw [sameS]; exact spare) lt1 round rfl).mono fun t out => ?_
+        (by rw [sameS]; exact spare) lt1 round.call (fun t _ _ =>
+          .of_small t.opcode round.ready.holds.engine.wide.1 round.ready.small) rfl).mono
+            fun t out => ?_
       rcases out with ⟨e, bad, pc6, sp6, g6, err, cost, spent⟩ | ⟨w2, path, there⟩
       · rw [mem4] at spent
         refine .inl ⟨e, ?_, pc6, by rw [sp6, sameA], g6.trans sameG, err, _,

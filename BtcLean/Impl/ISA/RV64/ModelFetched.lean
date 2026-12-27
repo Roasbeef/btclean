@@ -66,7 +66,7 @@ theorem looked_arrival (l : c.Fits) (small : depth ≤ 2 ^ 40)
     (sub : ∀ x, given x → J x)
     (table : ∀ x, J x → given x ∨ Hits (q, 8 * c.body.inputs.val.length) x) :
     Arrival permissions arena.strict (seat depth) thread J vm pair main alt s.mem ∧
-      8 * (2 ^ 42 - (6070 + c.body.inputs.val.length)) ≤ arena.strict.room s.mem := by
+      8 * (7 * 2 ^ 49 - 2 ^ 23 - (6070 + c.body.inputs.val.length)) ≤ arena.strict.room s.mem := by
   obtain ⟨few, -⟩ := few_inputs l
   have same := looked_same ret
   obtain ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, used, valid⟩ := looked_place l ret
@@ -116,7 +116,7 @@ theorem looked_base (l : c.Fits) (paid : c.outs[c.index]? = some coin)
     have := at_ off (by omega)
     exact ⟨by omega, fun i lt => ⟨(readable_from (n := k) (by omega) (by omega)).2 i lt,
       (engine _ (hits off k fits i lt)).1⟩⟩
-  obtain ⟨-, place, nocache, hashes, -, copied⟩ := ok.arguments
+  obtain ⟨-, place, -, hashes, -, copied⟩ := ok.arguments
   obtain ⟨start, length, -⟩ := ok.lookup
   -- The entry of the checked input.
   have slot : cell (fetching c flags amount link) (spot 6070) =
@@ -149,8 +149,7 @@ theorem looked_base (l : c.Fits) (paid : c.outs[c.index]? = some coin)
     (header.aligned (Taproot.lined_kept lined spans old) (by decide))
     (header.sized (sized.kept old spans))
     (header.body.trans ((spans.body old).trans whole)) (seen 72 56 (by decide))
-    ((read 72 (by decide)).trans place) ((read 88 (by decide)).trans nocache)
-    ((read 96 (by decide)).trans hashes)
+    ((read 72 (by decide)).trans place) ((read 96 (by decide)).trans hashes)
     (by
       have size : (readLE m (spot 0 + 112) 8).toNat = c.body.inputs.val.length :=
         (congrArg BitVec.toNat ((read 112 (by decide)).trans length)).trans total

@@ -19,9 +19,10 @@ open BtcLean.Script.Interpreter (run run_eq_of_reflTransGen_runStep)
 
 /-- The sample fits in the memory of the example. -/
 theorem sample_fits : sample.Fits where
-  scene := ⟨⟨by decide, by decide, by decide, by decide⟩, rfl, by decide, by decide, by decide,
-    by decide⟩
+  scene := ⟨⟨by decide, by decide, by decide, by decide⟩, rfl, by decide, by decide,
+    by unfold Spend.WitnessFits; decide⟩
   items := rfl
+  count := by decide
   args := by decide
   script := by decide
   annex := by decide

@@ -38,10 +38,10 @@ def stack : Word × Nat := (0x17140, 0x10fc4)
 
 /-- The caller's own memory is in use. -/
 def Reserved (H : Heap (Data permissions)) (m : Memory) : Prop :=
-  ∀ x : Word, x.toNat < 0x4500000 → H.taken m x
+  ∀ x : Word, x.toNat < 0x90000000 → H.taken m x
 
 /-- So is each range of it. -/
-theorem Reserved.owned (held : Reserved H m) (fit : a.toNat + n ≤ 0x4500000) :
+theorem Reserved.owned (held : Reserved H m) (fit : a.toNat + n ≤ 0x90000000) :
     H.Owned m a n := fun i lt => held _ (by
   rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
   omega)

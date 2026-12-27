@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.GoHeap
+import BtcLean.Impl.ISA.LoopHoard
 
 /-!
   # The heap budget for one opcode of btcd's script loop
@@ -10,18 +10,21 @@ import BtcLean.Impl.ISA.GoHeap
 
 namespace BtcLean.Impl.ISA.RV64.Loop
 
+open BtcLean.Impl.ISA.Loop (PaysGrowth)
+
 /-- The amount `inner` pays for each opcode without its VERIFY form, and `fee`
 pays for each opcode. The script has at most `len` bytes, and a hash function
 takes at most `cost`. -/
-structure LoopFees (H : GoHeap) (len cost inner fee : Nat) : Prop where
+structure LoopFees (H : GoHeap) (len grow cost inner fee : Nat) : Prop where
   /-- Three failed pops and the push of a number. -/
   number : 3 * H.charge 24 + H.charge 9 ≤ inner
   /-- A hash and its array. -/
   hash : H.charge 20 + cost ≤ inner
   /-- An error with a message. A push of up to 128 bytes costs less. -/
   message : ∀ n ≤ 128, H.charge n + H.charge 24 ≤ inner
-  /-- A longer array of the open conditionals. -/
-  conditions : ∀ k ≤ 2 * len + 1024, H.charge 24 + H.charge (8 * k) ≤ inner
+  /-- A longer array of the open conditionals. The reserve `grow` for each new word pays a part
+  of it. -/
+  conditions : PaysGrowth H len grow inner
   /-- The work of OP_VERIFY. -/
   verify : ∀ n ≤ 29, inner + (H.charge 24 + H.charge n + H.charge 24) ≤ fee
 

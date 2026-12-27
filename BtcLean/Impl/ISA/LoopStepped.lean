@@ -56,14 +56,14 @@ theorem step_large (ok : fetchRule j.ctx (w.fetched j k t) = .ok new)
 
 /-- After the store of the opcode index the memory is ready for the next
 opcode. -/
-theorem Landed.ready (h : Ready (j.under k) w m) (lt : w.pos < j.ctx.script.length)
+theorem Landed.ready (h : Primed (j.under k) w m) (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest))
     (left : Spend.Parses rest) (ok : fetchRule j.ctx (w.fetched j k t) = .ok new)
-    (land : Landed j w (w.pos + t.byteSize) new J conds room m out)
+    (land : Landed j w (w.pos + t.byteSize) new J conds room cost m out)
     (small : new.stack.length + new.altStack.length ≤ 1000)
     (store : GoSpent j.H w.a.sp [(w.a.sp + word 8, 8), (j.pl.vm + 160, 8)] 0 out heap) :
     Ready (j.under k) (w.after (w.pos + t.byteSize) new J conds room) heap ∧
-      Went (j.under k) w (w.after (w.pos + t.byteSize) new J conds room) j.fee m heap := by
+      Went (j.under k) w (w.after (w.pos + t.byteSize) new J conds room) cost m heap := by
   have top : 16 ≤ w.a.top := h.area.2
   have wide : GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 out heap :=
     store.wider (fun r mem => by
@@ -103,7 +103,8 @@ theorem Landed.ready (h : Ready (j.under k) w m) (lt : w.pos < j.ctx.script.leng
   have suffix : rest = j.ctx.script.drop (w.pos + t.byteSize) := by
     rw [← cursor.1]
     exact cursor.2.2
-  have fee : (j.ctx.script.length - w.pos) * j.fee + w.spare ≤ j.H.room m := h.enough
+  have fee : (j.ctx.script.length - w.pos) * j.fee + j.hoard w.st.validationWeight w.room +
+    w.spare ≤ j.H.room m := h.enough
   refine ⟨?_, ?_, land.went.same, land.went.inputs, land.went.place⟩
   · exact {
       frame := frame
@@ -170,7 +171,9 @@ theorem Landed.ready (h : Ready (j.under k) w m) (lt : w.pos < j.ctx.script.leng
             (j.ctx.script.length - w.pos) * j.fee := by
           rw [← Nat.succ_mul]
           exact Nat.mul_le_mul_right _ (by omega)
-        change (j.ctx.script.length - (w.pos + t.byteSize)) * j.fee + w.spare ≤ j.H.room heap
+        have paid := land.paid
+        change (j.ctx.script.length - (w.pos + t.byteSize)) * j.fee +
+          j.hoard new.validationWeight room + w.spare ≤ j.H.room heap
         omega }
   · refine ⟨?_, fun x safe away => ?_⟩
     · have := land.went.spent.grown.trans wide.grown

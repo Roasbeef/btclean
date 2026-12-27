@@ -11,16 +11,16 @@ import BtcLean.Impl.ISA.RV64.CheckSchnorrRequest
 namespace BtcLean.Impl.ISA.RV64.CheckSchnorr
 
 open BtcLean.Impl.Btcd.RiscV (Word State readLE)
-open BtcLean.Script (SpendContext SpendError)
+open BtcLean.Script (CheckContext SpendError)
 open BtcLean.Script.Sighash (ScriptPathExtension)
-open Core (SchnorrPlaces outputCache)
+open Core (SchnorrPlaces)
 open Core.Bip341 (ExecData)
 open Core.SchnorrVerdict (report)
 
 /-- The state after the return, for the call in `s` and the verdict of the
 reference. -/
 structure Reply (p : Permissions) (sp : Word) (s : State) (P : SchnorrPlaces)
-    (ctx : SpendContext) (annex : Option (List UInt8)) (ext : Option ScriptPathExtension)
+    (ctx : CheckContext) (annex : Option (List UInt8)) (ext : Option ScriptPathExtension)
     (verdict : Except SpendError Unit) (u : State) : Prop where
   /-- Control is at the caller's link. -/
   pc : u.pc = s.regs 1
@@ -35,8 +35,9 @@ structure Reply (p : Permissions) (sp : Word) (s : State) (P : SchnorrPlaces)
     readLE u.mem P.err 4 = Core.SchnorrVerdict.number e
   /-- The execution data is valid for the next signature of this input. -/
   given : ExecData p.readable block sp u.mem P.exec ctx.index ctx.tx.body annex ext
-  /-- Only the error, the output cache and the stack block change. -/
-  mem : Changes (report P.err verdict ++ outputCache P.exec ++ [(sp + block.1, block.2)])
+  /-- Only the error, the output cache, the marks of the signature cache and
+  the stack block change. -/
+  mem : Changes (report P.err verdict ++ P.spare ++ [(sp + block.1, block.2)])
     s.mem u.mem
 
 end BtcLean.Impl.ISA.RV64.CheckSchnorr

@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.X86.LoopSpendCheck
   a nil error exactly when the Script rule accepts the spend. `redeems` is the
   theorem for P2SH spends with any redeem script, and `spends` is the theorem for
   spends in which neither the P2SH rule nor the witness rule takes part.
+  `spendsBy` and `redeemsBy` are these theorems with a signature cache of the
+  caller, for which CheckSignature meets its contract.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -22,7 +24,8 @@ open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
 open BtcLean.Impl.ISA.X86.Loop (Bare Fees LoopImage Prices RedeemInputs SpendInputs
-  execute_bare_spend execute_scriptHash_spend redeemJob spendJob taken)
+  execute_bare_spend execute_bare_spendBy execute_scriptHash_spend
+  execute_scriptHash_spendBy redeemJob spendJob taken)
 open BtcLean.Script
 open BtcLean.Serialize
 
@@ -55,7 +58,7 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
   {lib : Library} {fee : Fees} {base F need spare c : Nat} {coins : List Coin} {tx : Tx}
   {input : TxIn} {coin : Coin} {hash : Bool} {s : State} {g : Option ProgramWords}
-  {o : Word × Word} {x : Word}
+  {o : Word × Word} {x : Word} {sc : Word} {C : (Word → Prop) → Memory → Word → Prop}
 
 /-- The first script that is not empty. -/
 theorem given_first (script cap : Word) (r : Nat → Word) :
@@ -70,8 +73,30 @@ theorem Rested.carry (ret : Rested hash I vm pair main alt r x m at_.script
 
 namespace EngineBase
 
-variable (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+variable (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
 include h
+
+/-- The engine and its inputs hold the spend, with the signature cache of the
+caller. The inputs `K` of Execute are any that cover it. If `C` allows the cache
+for all inputs and memories that keep the inputs `I` of NewEngine and their
+bytes, then so do the facts. -/
+theorem facts_inBy {K : Word → Prop} (image : LoopImage p I m)
+    (ret : Rested hash I vm pair main alt r x m at_.script (word sig.length)
+      at_.cap s g o) (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem)
+    (cover : Loop.Covers vm pair I K) (pl : Place)
+    (at₁ : pl.vm = vm) (at₂ : pl.table = pair) (two : pl.count = 2)
+    (held : ∀ K heap, (∀ x, I x → K x ∧ heap x = m x) → C K heap sc) :
+    SpendInputs p ctx pl (given sig pk at_.script at_.cap r) K s.mem
+      (bif hash then 1 else 0) sc C where
+  image := image.steady fun x mem => ⟨cover.old x mem, ret.same x mem⟩
+  spend := by
+    rw [at₁]
+    exact h.spending_in ret arrival cover
+  entry k lt := by
+    rw [at₂]
+    exact h.listed_in ret arrival cover k (two ▸ lt)
+  cache L heap keep := held L heap fun x mem =>
+    ⟨(keep x (cover.old x mem)).1, (keep x (cover.old x mem)).2.trans (ret.same x mem)⟩
 
 /-- The engine and its inputs hold the spend. The inputs `K` of Execute are any that cover it. -/
 theorem facts_in {K : Word → Prop} (image : LoopImage p I m)
@@ -80,14 +105,21 @@ theorem facts_in {K : Word → Prop} (image : LoopImage p I m)
     (cover : Loop.Covers vm pair I K) (pl : Place)
     (at₁ : pl.vm = vm) (at₂ : pl.table = pair) (two : pl.count = 2) :
     SpendInputs p ctx pl (given sig pk at_.script at_.cap r) K s.mem
-      (bif hash then 1 else 0) where
-  image := image.steady fun x mem => ⟨cover.old x mem, ret.same x mem⟩
-  spend := by
-    rw [at₁]
-    exact h.spending_in ret arrival cover
-  entry k lt := by
-    rw [at₂]
-    exact h.listed_in ret arrival cover k (two ▸ lt)
+      (bif hash then 1 else 0) sc fun _ _ x => x = sc :=
+  h.facts_inBy image ret arrival cover pl at₁ at₂ two fun _ _ _ => rfl
+
+/-- The engine and its inputs hold the spend, with the signature cache of the
+caller, if `C` allows it for all inputs and memories that keep the inputs `I` of
+NewEngine and their bytes. -/
+theorem factsBy (image : LoopImage p I m)
+    (ret : Rested hash I vm pair main alt r x m at_.script (word sig.length)
+      at_.cap s g o) (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem)
+    (wide : ∀ x, I x → J x) (pl : Place)
+    (at₁ : pl.vm = vm) (at₂ : pl.table = pair) (two : pl.count = 2)
+    (held : ∀ K heap, (∀ x, I x → K x ∧ heap x = m x) → C K heap sc) :
+    SpendInputs p ctx pl (given sig pk at_.script at_.cap r) (taken vm pair J) s.mem
+      (bif hash then 1 else 0) sc C :=
+  h.facts_inBy image ret arrival (Loop.taken_covers wide) pl at₁ at₂ two held
 
 /-- The engine and its inputs hold the spend. -/
 theorem facts (image : LoopImage p I m)
@@ -96,7 +128,7 @@ theorem facts (image : LoopImage p I m)
     (wide : ∀ x, I x → J x) (pl : Place)
     (at₁ : pl.vm = vm) (at₂ : pl.table = pair) (two : pl.count = 2) :
     SpendInputs p ctx pl (given sig pk at_.script at_.cap r) (taken vm pair J) s.mem
-      (bif hash then 1 else 0) :=
+      (bif hash then 1 else 0) sc fun _ _ x => x = sc :=
   h.facts_in image ret arrival (Loop.taken_covers wide) pl at₁ at₂ two
 
 /-- Both scripts are short and parse. -/
@@ -133,10 +165,13 @@ end EngineBase
 
 /-- For every P2SH spend with a push-only input script, NewEngine returns an engine,
 and Execute agrees with the full Script check. Under the witness rule the witness
-must be empty, and the last push must not be a witness program. -/
-theorem EngineCaller.redeems
+must be empty, and the last push must not be a witness program. The caller passes
+the signature cache `sc`. `C` allows it for all inputs and memories that keep the
+inputs `I` and their bytes, and CheckSignature meets its contract for the caches
+that `C` allows. -/
+theorem EngineCaller.redeemsBy
     (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
-      ⟨coins.map Coin.output, i, tx⟩)
+      ⟨coins.map Coin.output, i, tx⟩ sc)
     (g : Supplies p lib H a fee I m tx.body base F need)
     (grows : PayToHash.Grows p lib H fee.stack) (image : PayToHash.Image p I m)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
@@ -147,7 +182,10 @@ theorem EngineCaller.redeems
     (push : isPushOnly sig = true) (lock : isPayToScriptHash pk = true)
     (active : flags.p2sh = true)
     (plain : flags.witness = true → tx.inputWitness i = [] ∧
-      witnessProgram? (FinalData.last sig).data = none ∧ RedeemStack p live respond m r f old fs) :
+      witnessProgram? (FinalData.last sig).data = none ∧ RedeemStack p live respond m r f old fs)
+    (held : ∀ K heap, (∀ x, I x → K x ∧ heap x = m x) → C K heap sc)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H fee.stack fee.check K heap →
+      SigCache.Checks p lib H (120 + fee.stack) fee.check K heap (C K heap)) :
     ∃ vm pair main alt s, Built true p live respond old fs vm pair main alt r f m at_.script
         (word sig.length) at_.cap s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
@@ -171,18 +209,20 @@ theorem EngineCaller.redeems
     bv_omega
   refine ⟨vm, pair, main, alt, s, ret, ?_⟩
   have ready := h.called (k := if sig = [] then 1 else 0) (fee := F) (need := need + 248)
-    (extra := RedeemInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r))
+    (grow := 0) (sign := 0)
+    (extra := fun K heap => RedeemInputs p ⟨coins.map Coin.output, i, tx⟩
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given sig pk at_.script at_.cap r) K heap sc C)
     (steady := fun _ _ _ _ h same => h.steady same) (spare := spare) rested arrival
     (fun _ h => h)
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) rfl g.deep ?_
-    ⟨h.facts g.image rested arrival (fun _ h => h) _ rfl rfl rfl,
+    ⟨h.factsBy g.image rested arrival (fun _ h => h) _ rfl rfl rfl held,
       image.steady (rested.carry fun _ h => h)⟩ (.inl rfl)
-  · refine (execute_scriptHash_spend (base := base) (F := F) (need := need) (c := c)
-      (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
-      (w := opening a r vm pair I spare) g.runtime grows rfl rfl ?_ g.more copy ordered selected
+  · refine (execute_scriptHash_spendBy (base := base) (sc := sc) (C := C) (F := F) (need := need)
+      (c := c) (S := given sig pk at_.script at_.cap r)
+      (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
+      (w := opening a r vm pair I spare) g.runtime grows rfl rfl rfl ?_ g.more copy ordered selected
       spent left right h.short.1 push lock active legacy ⟨rfl, rfl⟩ h.area.2 rich
-      ((given_first at_.script at_.cap r).symm ▸ ready) ?_ ?_).mono fun t done => ?_
+      ((given_first at_.script at_.cap r).symm ▸ ready) ?_ ?_ checks).mono fun t done => ?_
     · refine fun pl' script at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl le_rfl
       have := h.inputs.spend.body
       rw [← at₁] at this
@@ -194,17 +234,46 @@ theorem EngineCaller.redeems
     · exact h.judged done.run done.verdict
   exact h.enough room _
 
-/-- For every spend in which neither the P2SH rule nor the witness rule takes
-part, NewEngine returns an engine, and Execute agrees with the full Script check. -/
-theorem EngineCaller.spends
+/-- For every P2SH spend with a push-only input script, NewEngine returns an engine,
+and Execute agrees with the full Script check. Under the witness rule the witness
+must be empty, and the last push must not be a witness program. -/
+theorem EngineCaller.redeems
     (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩)
+    (g : Supplies p lib H a fee I m tx.body base F need)
+    (grows : PayToHash.Grows p lib H fee.stack) (image : PayToHash.Image p I m)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (rich : 543 * F + H.charge 96 + 6 * H.charge 24 + c ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
+    (push : isPushOnly sig = true) (lock : isPayToScriptHash pk = true)
+    (active : flags.p2sh = true)
+    (plain : flags.witness = true → tx.inputWitness i = [] ∧
+      witnessProgram? (FinalData.last sig).data = none ∧ RedeemStack p live respond m r f old fs) :
+    ∃ vm pair main alt s, Built true p live respond old fs vm pair main alt r f m at_.script
+        (word sig.length) at_.cap s ∧
+      Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) :=
+  h.redeemsBy (C := fun _ _ x => x = 0) g grows image copy rich ordered selected spent left right
+    push lock active plain (fun _ _ _ => rfl) fun K heap _ => (g.runtime.signing K heap).checks
+
+/-- For every spend in which neither the P2SH rule nor the witness rule takes
+part, NewEngine returns an engine, and Execute agrees with the full Script check.
+The caller passes the signature cache `sc`. `C` allows it for all inputs and
+memories that keep the inputs `I` and their bytes, and CheckSignature meets its
+contract for the caches that `C` allows. -/
+theorem EngineCaller.spendsBy
+    (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
+      ⟨coins.map Coin.output, i, tx⟩ sc)
     (g : Supplies p lib H a fee I m tx.body base F need)
     (rich : 10000 * F + 3 * H.charge 24 ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
-    (some' : sig ≠ [] ∨ pk ≠ []) (bare : Bare flags pk (tx.inputWitness i)) :
+    (some' : sig ≠ [] ∨ pk ≠ []) (bare : Bare flags pk (tx.inputWitness i))
+    (held : ∀ K heap, (∀ x, I x → K x ∧ heap x = m x) → C K heap sc)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H fee.stack fee.check K heap →
+      SigCache.Checks p lib H (120 + fee.stack) fee.check K heap (C K heap)) :
     ∃ vm pair main alt s, Built false p live respond old fs vm pair main alt r f m at_.script
         (word sig.length) at_.cap s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
@@ -221,18 +290,20 @@ theorem EngineCaller.spends
     bv_omega
   refine ⟨vm, pair, main, alt, s, ret, ?_⟩
   have ready := h.called (k := if sig = [] then 1 else 0) (fee := F) (need := need + 248)
-    (extra := SpendInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r))
+    (grow := 0) (sign := 0)
+    (extra := fun K heap => SpendInputs p ⟨coins.map Coin.output, i, tx⟩
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given sig pk at_.script at_.cap r) K heap 0 sc C)
     (steady := fun _ _ _ _ h same => h.steady same) (spare := spare) rested arrival
     (fun _ h => h)
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) rfl g.deep ?_
-    (h.facts g.image rested arrival (fun _ h => h) _ rfl rfl rfl) (.inl rfl)
-  · refine (execute_bare_spend (base := base) (F := F) (need := need)
-      (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
-      (w := opening a r vm pair I spare) g.runtime rfl rfl (fun k lt => ?_) g.more (fun k lt => ?_)
+    (h.factsBy g.image rested arrival (fun _ h => h) _ rfl rfl rfl held) (.inl rfl)
+  · refine (execute_bare_spendBy (base := base) (sc := sc) (C := C) (F := F) (need := need)
+      (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
+      (w := opening a r vm pair I spare) g.runtime rfl rfl rfl (fun k lt => ?_) g.more (fun k lt =>
+        ?_)
       (fun one => some'.resolve_left (not_not_intro one)) h.short ordered selected
       spent left right bare ⟨rfl, rfl⟩ h.area.2 ?_
-      ((given_first at_.script at_.cap r).symm ▸ ready) ?_).mono fun t done => ?_
+      ((given_first at_.script at_.cap r).symm ▸ ready) ?_ checks).mono fun t done => ?_
     · exact g.price _ rfl rfl (fun J heap h => (SpendInputs.spend h).body.symm)
         (h.given_good k).1 le_rfl le_rfl
     · exact (h.given_good k).2
@@ -246,5 +317,22 @@ theorem EngineCaller.spends
     · exact (h.spares arrival top 392 8 (by decide)).trans rested.pointer
     · exact h.judged done.run done.verdict
   exact h.enough room _
+
+/-- For every spend in which neither the P2SH rule nor the witness rule takes
+part, NewEngine returns an engine, and Execute agrees with the full Script check. -/
+theorem EngineCaller.spends
+    (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
+      ⟨coins.map Coin.output, i, tx⟩)
+    (g : Supplies p lib H a fee I m tx.body base F need)
+    (rich : 10000 * F + 3 * H.charge 24 ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
+    (some' : sig ≠ [] ∨ pk ≠ []) (bare : Bare flags pk (tx.inputWitness i)) :
+    ∃ vm pair main alt s, Built false p live respond old fs vm pair main alt r f m at_.script
+        (word sig.length) at_.cap s ∧
+      Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) :=
+  h.spendsBy (C := fun _ _ x => x = 0) g rich ordered selected spent left right some' bare
+    (fun _ _ _ => rfl) fun K heap _ => (g.runtime.signing K heap).checks
 
 end BtcLean.Impl.ISA.X86.NewEngine

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.WideOp
 import BtcLean.Impl.ISA.RV64.Served
+import BtcLean.Impl.ISA.RV64.WideOp
 
 /-!
   # Straight stretches of the wide RV64 machine

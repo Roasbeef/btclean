@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.HandlerNumbers
-import BtcLean.Impl.ISA.LoopLower
 import BtcLean.Impl.ISA.LoopLink
+import BtcLean.Impl.ISA.LoopLower
 import BtcLean.Impl.ISA.LoopStackAfter
 
 /-!
@@ -86,7 +86,11 @@ theorem depth_cells (pl : Place) (sp : Word) :
 /-- A larger bound on the heap weakens the result. -/
 theorem After.pay (h : After j v m res err heap) (le : j.fee ≤ fee) :
     After (j.pay fee) v m res err heap :=
-  ⟨h.1.wider (fun _ mem => mem) le, h.2⟩
+  match res, h with
+  | .ok _, ⟨cost, spent, nil, J, conds, room, less, rest⟩ =>
+    ⟨cost, spent, nil, J, conds, room, less.trans (Nat.add_le_add_right le _), rest⟩
+  | .error _, ⟨cost, spent, bad, less⟩ =>
+    ⟨cost, spent, bad, less.trans (Nat.add_le_add_right le _)⟩
 
 /-- After a successful first call, abstractVerify can run, and its result
 completes the rule. -/
@@ -99,7 +103,7 @@ theorem After.second (h : Given j v m) (done : After j v m (.ok mid) err heap) :
         Handler.Verified (ground j (v.join J) heap) items last out →
         (∀ x, v.I x ∨ J x → out x = heap x) ∧
           After (j.pay fee) v m (verifyTop e mid) last out := by
-  obtain ⟨spent, nil, J, conds, room, fresh, place, holds⟩ := done
+  obtain ⟨paid, spent, nil, J, conds, room, less, fresh, place, holds⟩ := done
   have top : 48 ≤ v.a.top := h.area.2.ge
   have spare : ∀ x, v.I x →
       Outside (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) x := by
@@ -112,7 +116,7 @@ theorem After.second (h : Given j v m) (done : After j v m (.ok mid) err heap) :
   refine ⟨nil, J, items, eq, holds.stage frame, stack,
     fun x mem => spent.kept x (h.frame.safe x mem) (spare x mem), ?_⟩
   intro e cost fee last out le more value
-  have one : ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)],
+  have one : ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)],
       ∃ k ∈ [1, 5], (cells j.pl conds room j.ctx.sigVersion)[k]? = some r := by
     intro r mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -128,17 +132,21 @@ theorem After.second (h : Given j v m) (done : After j v m (.ok mid) err heap) :
     · exact .tail _ (List.mem_of_getElem? (i := 1) rfl)
     · exact .tail _ (List.mem_of_getElem? (i := 5) rfl)
   have same := holds.inputs (J := fun _ => False) frame top (wide conds room)
-  refine ⟨fun x mem => (same x mem).2, (spent.trans (wide v.conds v.room)).wider
-    (fun _ mem => mem) le, ?_⟩
+  refine ⟨fun x mem => (same x mem).2, paid + cost, spent.trans (wide v.conds v.room), ?_⟩
+  have less : paid + cost + (j.pay fee).hoard mid.validationWeight room ≤
+      (j.pay fee).fee + (j.pay fee).hoard v.st.validationWeight v.room := by
+    change paid + cost + j.hoard mid.validationWeight room ≤
+      fee + j.hoard v.st.validationWeight v.room
+    omega
   cases items with
   | nil =>
     rw [verifyTop, eq]
-    exact value
+    exact ⟨value, (Nat.le_add_right _ _).trans less⟩
   | cons x rest =>
     simp only [verifyTop, eq, List.map_cons]
     by_cases yes : castToBool x.bytes
     · simp only [Handler.Verified, yes, ↓reduceIte] at value ⊢
-      refine ⟨value.1, J, conds, room, fun x mem => ⟨more.grown.live x (fresh x mem).1,
+      refine ⟨value.1, J, conds, room, less, fun x mem => ⟨more.grown.live x (fresh x mem).1,
         (fresh x mem).2⟩, place, ?_⟩
       exact holds.rebuild [1, 5] ⟨fun x mem => ⟨mem, (same x mem).2⟩, fun r mem =>
           ⟨(holds.still r mem).after more.grown, holds.quiet frame top (wide conds room) r mem⟩⟩
@@ -147,6 +155,6 @@ theorem After.second (h : Given j v m) (done : After j v m (.ok mid) err heap) :
         (.inl ⟨by decide, by decide, rfl⟩) (.inl ⟨by decide, by decide, rfl⟩)
         (.inl ⟨by decide, rfl⟩) (.inl ⟨by decide, rfl⟩) (.inl ⟨by decide, by decide, rfl, rfl⟩)
     · simp only [Handler.Verified, yes, Bool.false_eq_true, ↓reduceIte] at value ⊢
-      exact value
+      exact ⟨value, (Nat.le_add_right _ _).trans less⟩
 
 end BtcLean.Impl.ISA.Loop

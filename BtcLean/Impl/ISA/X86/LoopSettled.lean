@@ -25,7 +25,7 @@ open BtcLean.Script.Interpreter (run run_nil run_eq_of_reflTransGen_runStep)
 /-- A script of the same engine. Only the list of scripts can be another one. -/
 def SamePlace (j : Job) (ctx : Context) (pl : Place) : Prop :=
   pl.vm = j.pl.vm ∧ pl.main = j.pl.main ∧ pl.alt = j.pl.alt ∧ pl.tap = j.pl.tap ∧
-    ctx.sigVersion = j.ctx.sigVersion
+    ctx.sigVersion = j.ctx.sigVersion ∧ pl.rows = j.pl.rows
 
 variable {j : Job} {lib : Library} {w w1 w2 : Turn} {link : Word} {s v : State} {m1 m2 : Memory}
   {c2 d e : Nat} {ctx : Context} {pl : Place} {good : Prop} {ex : List (Word × Nat)}
@@ -33,10 +33,10 @@ variable {j : Job} {lib : Library} {w w1 w2 : Turn} {link : Word} {s v : State} 
 /-- The words that a script may change. -/
 theorem SamePlace.words (h : SamePlace j ctx pl) :
     stretchWords (j.next ctx pl) w = stretchWords j w := by
-  obtain ⟨h1, h2, h3, h4, h5⟩ := h
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
   unfold stretchWords cells Job.next
   dsimp only
-  rw [h1, h2, h3, h4, h5]
+  rw [h1, h2, h3, h4, h5, h6]
 
 /-- The return after a change of the script, as the return from the time before it. -/
 theorem Over.placed (h : Over (j.next ctx pl) w2 link ex good m2 v) (place : SamePlace j ctx pl)
@@ -56,7 +56,7 @@ theorem Over.placed (h : Over (j.next ctx pl) w2 link ex good m2 v) (place : Sam
 /-- The loop runs a script to its end, or it returns an error. -/
 theorem runs_out (N : StepNeeds j lib d) (T : TurnCode j lib e) (top : 64 ≤ w.a.top)
     (spare : j.H.charge 24 ≤ w.spare) (canonical : link.toNat < 2 ^ 47)
-    (lt : w.pos < j.ctx.script.length) (h : Round j w link s) :
+    (lt : w.pos < j.ctx.script.length) (h : Approach j w link s) :
     Served j.p lib (fun t =>
       (∃ e, run j.ctx (j.ctx.script.drop w.pos) w.st = .error e ∧ Broke j w link s t) ∨
       ∃ w', run j.ctx (j.ctx.script.drop w.pos) w.st = .ok w'.st ∧ w'.st.conditions = [] ∧

@@ -33,12 +33,13 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
   {sig pk redeem program : List UInt8} {flags : Script.Flags} {ctx : SpendContext} {lib : Library}
   {fee : Fees} {base F need spare c : Nat} {items : List Multisig.Item} {coins : List Coin}
   {tx : Tx} {input : TxIn} {coin : Coin} {hash : Bool} {s : State} {o : Word × Word} {x : Word}
+  {sc : Word} {C : (Word → Prop) → Memory → Word → Prop}
 
 /-- When Execute starts, the engine holds the program with its version and the witness, and the
 list of scripts is full. -/
 theorem EngineBase.later_at
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
     (w : WitnessArguments p I m r ctx wit items room)
     (ret : Rested hash I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s (some ⟨word ver, prog, word program.length, cap⟩) o)
@@ -66,11 +67,12 @@ theorem EngineBase.later_at
       ((congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans ret.headers.1.2.2)⟩
 
 /-- For every spend of an output with a witness program that starts no script and an empty input
-script, Execute agrees with the full Script check. -/
+script, Execute agrees with the full Script check. The caller passes the signature cache `sc`,
+and CheckSignature meets its contract for the caches that `C` allows. -/
 theorem EngineBase.later_runs
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
-      ⟨coins.map Coin.output, i, tx⟩)
+      ⟨coins.map Coin.output, i, tx⟩ sc)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
     (rich : 10000 * F + 4 * H.charge 24 ≤ spare)
@@ -82,27 +84,31 @@ theorem EngineBase.later_runs
     (ret : Rested false I vm pair main alt r x m at_.script
       (word ([] : List UInt8).length) at_.cap s (some (nativeWords r ver program.length)) o)
     (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
-    (enough : 10000 * F + spare ≤ H.room s.mem) :
+    (enough : 10000 * F + spare ≤ H.room s.mem)
+    (held : ∀ K heap, (∀ x, I x → K x ∧ heap x = m x) → C K heap sc)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H fee.stack fee.check K heap →
+      SigCache.Checks p lib H (120 + fee.stack) fee.check K heap (C K heap)) :
     Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨⟨text, read⟩, some'⟩ := h.native_text found
   have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
+    (grow := 0) (sign := 0)
     (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given [] pk at_.script at_.cap r) (headless vm J) heap 0
-        False)
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given [] pk at_.script at_.cap r) (headless vm J)
+        heap 0 False sc C)
     found ret arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
     g.deep
     (by have := h.short.2; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl
-      rfl False.elim)
+    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ rfl
+      rfl rfl False.elim held)
     (steady := fun _ _ _ _ h same => h.thin same)
   have starts : Unstarted flags ver program false := ⟨later, fun one size _ =>
     Bool.eq_false_iff.mpr fun on => other ⟨on, one, size⟩⟩
-  refine (execute_later_accepts (base := base) (F := F) (need := need)
-    (S := given [] pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
-    (w := opening a r vm pair J spare) g.runtime more.calls more.wires more.sums rfl rfl ?_
+  refine (execute_later_acceptsBy (base := base) (F := F) (need := need)
+    (S := given [] pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
+    (w := opening a r vm pair J spare) g.runtime more.calls more.wires more.sums rfl rfl rfl ?_
     g.more ordered selected spent left.symm right.symm rfl found starts active ⟨rfl, rfl⟩
     h.area.2 (by have := g.more 24 (by decide); unfold laterBudget; dsimp only [opening]; omega)
-    (h.later_at w ret arrival wide text read some').1 ready).mono fun t done =>
+    (h.later_at w ret arrival wide text read some').1 ready checks).mono fun t done =>
       h.judged done.run done.verdict
   refine fun version pl' script _ at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl
     le_rfl
@@ -111,11 +117,12 @@ theorem EngineBase.later_runs
   exact this.symm
 
 /-- For every spend of a P2SH output with a witness program of a later version as its redeem
-script, Execute agrees with the full Script check. -/
+script, Execute agrees with the full Script check. The caller passes the signature cache `sc`,
+and CheckSignature meets its contract for the caches that `C` allows. -/
 theorem EngineBase.later_nested_runs
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags
-      ⟨coins.map Coin.output, i, tx⟩)
+      ⟨coins.map Coin.output, i, tx⟩ sc)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) (rich : nestedBudget H F c ≤ spare)
@@ -128,29 +135,32 @@ theorem EngineBase.later_nested_runs
     (ret : Rested true I vm pair main alt r x m at_.script (word sig.length) at_.cap s
       (some (nestedWords at_.script cap ver program.length)) o)
     (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
-    (enough : 10000 * F + spare ≤ H.room s.mem) :
+    (enough : 10000 * F + spare ≤ H.room s.mem)
+    (held : ∀ K heap, (∀ x, I x → K x ∧ heap x = m x) → C K heap sc)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H fee.stack fee.check K heap →
+      SigCache.Checks p lib H (120 + fee.stack) fee.check K heap (C K heap)) :
     Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨⟨text, read⟩, some'⟩ := h.nested_text only found
   have ready := h.nested_called (fee := F) (need := need + 248) (spare := spare)
     (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r) (headless vm J) heap
-        1 False) only found ret arrival wide
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given sig pk at_.script at_.cap r) (headless vm J)
+        heap 1 False sc C) only found ret arrival wide
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
     (by have := h.short.1; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl
-      rfl False.elim)
+    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ rfl
+      rfl rfl False.elim held)
     (steady := fun _ _ _ _ h same => h.thin same)
   obtain ⟨input, full⟩ := h.later_at (ra := ra) w ret arrival wide text read some'
-  refine (execute_later_nested_accepts (base := base) (F := F) (need := need) (c := c)
-    (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
-    (w := opening a r vm pair J spare) g.runtime more.calls rfl rfl ?_
+  refine (execute_later_nested_acceptsBy (base := base) (F := F) (need := need) (c := c)
+    (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
+    (w := opening a r vm pair J spare) g.runtime more.calls rfl rfl rfl ?_
     g.more copy ordered selected spent left.symm right.symm only lock found
     later (h.witness active).1 active ⟨rfl, rfl⟩ h.area.2 (by
       have := g.more 24 (by decide)
       unfold laterNestedBudget laterBudget
       unfold nestedBudget at rich
       dsimp only [opening]
-      omega) input full ready).mono fun t done => h.judged done.run done.verdict
+      omega) input full ready checks).mono fun t done => h.judged done.run done.verdict
   refine fun version pl' script _ at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl
     le_rfl
   have := h.whole.inputs.spend.body

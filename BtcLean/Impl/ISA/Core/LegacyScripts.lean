@@ -120,7 +120,7 @@ its original index. -/
 theorem dataRange {m : Memory} {ls : List Segment} (image : Installed m ls)
     (member : pool base (buffers xs) ∈ ls)
     (room : base.toNat + (buffers xs).flatten.length < 2 ^ 64)
-    (bound : xs.flatten.length ≤ 2 ^ 20) (hi : i < xs.length) :
+    (bound : xs.flatten.length < 2 ^ 31) (hi : i < xs.length) :
     let p := dataAt base xs i
     p.toNat + reserve xs[i].length ≤ base.toNat + (buffers xs).flatten.length ∧
       ScriptRange m p (p + word xs[i].length) xs[i] := by

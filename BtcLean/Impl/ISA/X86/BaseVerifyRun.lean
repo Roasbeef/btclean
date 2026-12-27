@@ -14,7 +14,8 @@ import BtcLean.Impl.ISA.X86.RemovalRun
 
   Checked claims:
   * Every run from the entry returns the ECDSA verdict over the legacy
-    signature hash, for every script code that parses.
+    signature hash, for every script code that parses and every signature
+    cache that the contract of CheckSignature allows.
   * In the terms of the Script rules this is the check of OP_CHECKSIG.
 -/
 
@@ -31,7 +32,7 @@ open BtcLean.Script.Sighash (legacyBody)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link ptr : Word}
   {depth d fee fee' index : Nat} {I : Word → Prop} {start m : Memory} {method : UInt8}
-  {code sig key : List UInt8} {c : Call} {s : State}
+  {code sig key : List UInt8} {c : Call} {s : State} {C : Word → Prop}
 
 /-- The digest that the method checks. -/
 def signed (c : Call) (code sig : List UInt8) (method : UInt8) (index : Nat) (m : Memory) :
@@ -53,10 +54,10 @@ theorem deleted_length (code sig : List UInt8) :
   exact Script.findAndDeleteFrom_length_le _ _
 
 /-- The method from its frame to the return. -/
-private theorem body_run (needs : Needs p lib H depth fee fee' I start)
+private theorem body_run (needs : Needs p lib H depth fee fee' I start C)
     (h : Kept p H layout sp g depth I start m [(160, 8, link)] 0 s.mem)
     (run : Runs here (sp + word 160) g s) (at_ : s.regs 0 = ptr)
-    (given : Given p H ⟨sp, depth, layout.top⟩ m ptr c code sig key method index)
+    (given : Given p H ⟨sp, depth, layout.top⟩ m ptr c code sig key method index C)
     (back : link.toNat < 2 ^ 47) (room : charge H fee fee' c code sig m ≤ H.room m) :
     Served p lib (fun t => Runs link (sp + word 168) g t ∧
       (t.regs 0).truncate 8 = Ecdsa.verdict key sig.dropLast (signed c code sig method index m) ∧
@@ -111,24 +112,34 @@ private theorem body_run (needs : Needs p lib H depth fee fee' I start)
   have own := hash.new.owned k2.frame
   obtain ⟨d, deep, check⟩ := needs.check
   refine Served.block (submit k3.rebase needs.code user some' (at_.back back') g3.source g3.holds
-    g3.cache.1 g3.cache.2 hash.len hash.room) fun x ⟨q', k, at_, x0, x3⟩ => ?_
+    g3.cache.1 hash.len hash.room) fun x ⟨q', k, at_, x0, x3⟩ => ?_
   have k4 := k.entered at_ some'
   have left := (k2.join (k3.join k4)).effect.grown.room
   rw [cost] at left
   rw [given.tx.body same] at hash
-  refine (Ecdsa.checkSignature_run (msg := signed c code sig method index m)
-    (at_.enter k.frame check.dispatch (d := 120 + d) deep (by decide) (by decide)) check le_rfl x0
-    x3 { source := k4.lot at_ deep (off := 48) (n := 104) (by decide) (by decide)
-         slices := ⟨c.key, word key.length, c.keyCap, c.der, word sig.dropLast.length, c.derCap,
-          w.regs 0, 32, 32, ?_, k4.slice_in at_ deep (by decide) g3.keyAt,
-          k4.slice_in at_ deep (by decide) g3.derAt, ?_⟩ }
+  have at_off (off : Nat) : sp + 48 + word off = sp + word (48 + off) := by
+    rw [BitVec.add_assoc, word, word, BitVec.ofNat_add]
+    rfl
+  have field (off : Nat) (v : Word) (mem : (48 + off, 8, v) ∈ [(48, 1, 0), (56, 8, c.key),
+      (64, 8, word key.length), (72, 8, c.keyCap), (80, 8, c.der),
+      (88, 8, word sig.dropLast.length), (96, 8, c.derCap), (104, 8, c.der),
+      (112, 8, word sig.dropLast.length), (120, 8, c.derCap), (128, 8, w.regs 0), (136, 8, 32),
+      (144, 8, 32), (160, 8, link)]) : readLE x.mem (sp + 48 + word off) 8 = v :=
+    (congrArg (readLE x.mem · _) (at_off _)).trans (k4.holds (_, _, _) mem)
+  refine (check x (sp + 48) key sig.dropLast (signed c code sig method index m)
+    (at_.enter k.frame needs.dispatch (d := d) deep (by decide) (by decide)) (x0 ▸ g3.cache.2) x3
+    { source := k4.lot at_ deep (off := 48) (n := 104) (by decide) (by decide)
+      slices := ⟨c.key, word key.length, c.keyCap, c.der, word sig.dropLast.length, c.derCap,
+        w.regs 0, 32, 32, ?_, k4.slice_in at_ deep (by decide) g3.keyAt,
+        k4.slice_in at_ deep (by decide) g3.derAt, ?_⟩ }
+    (fun nonzero => ⟨⟨(field 56 _ (by field_mem)).trans (field 32 _ (by field_mem)).symm,
+      (field 64 _ (by field_mem)).trans (field 40 _ (by field_mem)).symm,
+      (field 72 _ (by field_mem)).trans (field 48 _ (by field_mem)).symm⟩,
+      g3.parsed (x0 ▸ nonzero)⟩)
     (legacyBody _ _ _ _).2 given.short.2
     (by rw [List.length_dropLast]; have := given.short.1; omega) (by omega)).bind
     fun y ⟨back', bit, effect⟩ => ?_
   · intro f mem
-    have at_off (off : Nat) : sp + 48 + word off = sp + word (48 + off) := by
-      rw [BitVec.add_assoc, word, word, BitVec.ofNat_add]
-      rfl
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact (congrArg (readLE x.mem · _) (at_off _)).trans (k4.holds (_, _, _) (by field_mem))
@@ -151,11 +162,12 @@ private theorem body_run (needs : Needs p lib H depth fee fee' I start)
   exact last.weaken (by rw [cost]; omega)
 
 /-- Every run of the method returns the ECDSA verdict over the legacy
-signature hash. The script code must parse, as btcd's engine checks before it
+signature hash, with any signature cache that the contract of CheckSignature in
+the needs allows. The script code must parse, as btcd's engine checks before it
 runs a script. -/
 theorem verify_run (enter : GoEnter p H depth 16 here btcdAMD64BaseSigVerifierVerify I start s)
-    (needs : Needs p lib H d fee fee' I start) (deep : 160 + d ≤ depth) (at_ : s.regs 0 = ptr)
-    (given : Given p H ⟨s.regs 4, depth, 16⟩ s.mem ptr c code sig key method index)
+    (needs : Needs p lib H d fee fee' I start C) (deep : 160 + d ≤ depth) (at_ : s.regs 0 = ptr)
+    (given : Given p H ⟨s.regs 4, depth, 16⟩ s.mem ptr c code sig key method index C)
     (room : charge H fee fee' c code sig s.mem ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧
       (t.regs 0).truncate 8 =

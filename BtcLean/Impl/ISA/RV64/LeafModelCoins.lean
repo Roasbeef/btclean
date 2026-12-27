@@ -74,9 +74,9 @@ theorem leaf_based (l : P.Fits) (s : P.Spends spend) :
   have few := l.scene.bounds.inputs
   have size := l.scene.pk
   have at_ : (Path.table + word (8 * P.scene.index)).toNat =
-      0x300000000000 + 8 * P.scene.index := by
+      0x72000000000000 + 8 * P.scene.index := by
     rw [BitVec.toNat_add, word, BitVec.toNat_ofNat,
-      show Path.table.toNat = 0x300000000000 from rfl]
+      show Path.table.toNat = 0x72000000000000 from rfl]
     omega
   have count : (readLE P.memory (spot 0 + 112) 8).toNat = P.scene.body.inputs.val.length := by
     rw [show readLE P.memory (spot 0 + 112) 8 = _ from leaf_word l (k := 14) (by decide)]
@@ -89,12 +89,15 @@ theorem leaf_based (l : P.Fits) (s : P.Spends spend) :
   refine leaf_base (q := Path.table + word (8 * P.scene.index)) l.scene paid pk s.outs s.many
     s.body s.index (fun x h => given_leaf l h) spans lined sized body
     (leaf_reach (by decide) fun x lo hi => ?_)
-    (leaf_word l (k := 9) (by decide)) (leaf_word l (k := 11) (by decide))
-    (leaf_word l (k := 12) (by decide)) (by omega)
+    (leaf_word l (k := 9) (by decide)) (leaf_word l (k := 12) (by decide)) (by omega)
     (congrArg (· + _) (leaf_word l (k := 13) (by decide))) (by omega)
     (leaf_reach (by omega) fun x lo hi => .inr (.inl (by omega))) cell (by omega)
   have start : (spot 0 + 72).toNat = 0x4000048 := by decide
   unfold leafGranted
   omega
+
+/-- The engine has no signature cache. -/
+theorem leaf_nocache (l : P.Fits) : readLE P.memory (spot 0 + 88) 8 = 0 :=
+  leaf_word l (k := 11) (by decide)
 
 end BtcLean.Impl.ISA.RV64.Model

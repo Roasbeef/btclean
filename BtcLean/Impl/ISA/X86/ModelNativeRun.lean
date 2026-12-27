@@ -75,7 +75,7 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin}
   obtain ⟨shape, -, high⟩ := program_shape found
   have long : pk.length = program.length + 2 := by rw [shape]; rfl
   have l := fits_of bounds selected left (Nat.zero_le _) (by omega : pk.length ≤ 10000)
-  have r := ledge_room many few
+  have r := ledge_room (many.trans (by decide)) few
   have c24 := heap_charge 24
   have c96 := heap_charge 96
   have more : ∀ n ≤ 29, 2 ^ 30 + (heap.charge n + heap.charge 24) ≤ toll := fun n few => by
@@ -111,10 +111,13 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin}
   refine (execute_native_accepts (S := pair [] pk) (pl := sceneAt 1 0x9000 pk.length)
     (base := 2 ^ 30) (F := toll) (need := 2200) (c := 30000) (w := dawn 2704 reserve)
     (Services.loop_services usable 0).guarded (Services.program_services usable 0).guarded
-    Services.wire_services.guarded (Services.loop_services usable 0).guarded.sums rfl rfl ?_ more
-    copy ordered selected spent left.symm right.symm things_bytes.symm rfl found active
-    ⟨rfl, rfl⟩ (by decide) rich (native_program l r few found rfl rfl rfl).given called).mono
-    fun t done => ?_
+    Services.wire_services.guarded (Services.loop_services usable 0).guarded.sums rfl rfl rfl ?_
+    more copy ordered selected spent left.symm right.symm things_bytes.symm rfl found active
+    ⟨rfl, rfl⟩ (by decide) rich ((native_program l r many few found rfl rfl rfl).given
+      (WitnessFixture.things_length.trans_le many)) called
+    (sc := 0) (C := fun _ _ x => x = 0)
+    (checks := fun K heap _ =>
+      ((Services.loop_services usable 0).guarded.signing K heap).checks)).mono fun t done => ?_
   · refine fun version pl' script ecdsa vm small =>
       prices rfl rfl bounds (fun I m h => ?_) small le_rfl le_rfl
     have := h.whole.inputs.spend.body

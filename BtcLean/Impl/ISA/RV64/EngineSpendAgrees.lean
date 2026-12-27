@@ -46,7 +46,11 @@ theorem EngineCaller.agrees
     (T : EngineTools p live protect respond rest m r old at_.script at_.cap sig)
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
-      inner need deep big) (C : HashCaller p I m r flags sig pk tx.body)
+      inner need deep big)
+    (many : ¬Taproots flags pk → 1001 < items.length → ∃ d rate,
+      LongSupplies p lib H need d rate items.length ∧
+        witnessBudget H fee big + longBudget fee rate items.length ≤ spare)
+    (C : HashCaller p I m r flags sig pk tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big + 3 * H.charge 24 ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -55,10 +59,11 @@ theorem EngineCaller.agrees
     (F : Supplied p live respond rest old m r n rows row method out)
     (tap : Taproots flags pk → r 9 ≠ 0 ∧ TaprootCaller p lib live I respond H a
       (10000 * fee + spare) m r old at_.script (word sig.length) at_.cap n row method
-        out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare below call most room)
+        out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare below call most
+        room ∧ TaprootLong p lib H items fee need big spare call room)
     (leads : ∀ s t, rest s t → Leads p respond code s t) :
     Agrees p lib respond code r m old (scriptCheck flags coins i tx) := by
-  rcases h.decides T G A C stack rich ordered selected spent left right some' F tap with
+  rcases h.decides T G A many C stack rich ordered selected spent left right some' F tap with
     ⟨_, out⟩ | out | out
   · exact out.agrees
   · exact out.agrees

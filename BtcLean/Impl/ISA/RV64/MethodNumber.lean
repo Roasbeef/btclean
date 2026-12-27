@@ -33,7 +33,7 @@ variable {G : Ground} {lib : Library} {L : Layout} {rs : List (Word × Nat)} {a 
 /-- The items of a function on the main stack of the engine. -/
 abbrev OnMain (G : Ground) (L : Layout) (rs : List (Word × Nat)) (sp : Word) (depth : Nat)
     (first : Memory) (l : Fields) (cost : Nat) (xs : List Item) (m : Memory) : Prop :=
-  StackStage G.p G.H L rs sp G.g depth G.I G.start first (G.vm + 288) G.main 1003 l cost xs m
+  StackStage G.p G.H L rs sp G.g depth G.I G.start first (G.vm + 288) G.main G.rows l cost xs m
 
 /-- The address of the number of the items. -/
 theorem count_at (vm : Word) : vm + 288 + 8 = vm + 296 := by bv_decide
@@ -57,7 +57,7 @@ theorem StackStage.popInt (b : OnMain G L rs sp depth first l cost xs m)
     (e : Handler.Stage G a m') (seen : ∀ x ∈ xs, x.At G.p G.I m)
     (at_ : Enters btcdRV64StackPopIntBase ret sp G.g m u) (code : PopCode G lib)
     (even : ret &&& ~~~1 = ret) (deep : 184 ≤ depth) (object : u.regs 10 = G.vm + 288)
-    (few : xs.length ≤ 1000) (room : cost + G.H.charge 24 ≤ G.H.room first)
+    (few : xs.length ≤ G.rows) (room : cost + G.H.charge 24 ≤ G.H.room first)
     (avoid : Avoid l [(8, 8)] L.top) (fits : 16 ≤ L.frame) (high : 48 ≤ L.top)
     (good : ∀ t x ys n, xs = x :: ys → readNumber x.bytes = .ok n → Runs ret sp G.g t →
       t.regs 10 = BitVec.ofInt 64 n → t.regs 11 = 0 →
@@ -108,7 +108,7 @@ theorem StackStage.pushInt {n : Int} (b : OnMain G L rs sp depth first l cost xs
     (at_ : Enters btcdRV64PushIntBase ret sp G.g m u) (code : PushCode G lib)
     (even : ret &&& ~~~1 = ret) (deep : 120 ≤ depth) (object : u.regs 10 = G.vm + 288)
     (number : u.regs 11 = BitVec.ofInt 64 n) (small : n.natAbs < 2 ^ 63)
-    (few : xs.length < 1003) (room : cost + G.H.charge 9 ≤ G.H.room first)
+    (few : xs.length < G.rows) (room : cost + G.H.charge 9 ≤ G.H.room first)
     (avoid : Avoid l [(8, 16)] L.top) (fits : 24 ≤ L.frame) (high : 48 ≤ L.top)
     (next : ∀ t, Runs ret sp G.g t →
       Handler.Pushed G xs (BtcLean.Script.ScriptNum.encode n) first t.mem →
@@ -122,7 +122,7 @@ theorem StackStage.pushInt {n : Int} (b : OnMain G L rs sp depth first l cost xs
     (by have := b.stage.effect.grown.room; rw [at_.mem]; omega) fun t back spent pushed => ?_
   rw [at_.mem] at pushed
   refine next t (at_.back back) (pushed.before b.stage.effect.grown) ?_
-  refine b.stage.visit (qs := ranges (G.vm + 288) G.main 1003) (n := 16) at_
+  refine b.stage.visit (qs := ranges (G.vm + 288) G.main G.rows) (n := 16) at_
     (spent.mono fun q mem => ⟨q, ?_, .refl q⟩) (fun q mem => ⟨q, b.mine q mem, .refl q⟩)
     (fun q mem => ?_) avoid fits
   · rw [ranges, count_at]

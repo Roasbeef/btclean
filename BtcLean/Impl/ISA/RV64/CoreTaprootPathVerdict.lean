@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (Tapscript annexRows lastTwo path_eq taproot_eq taprootBit versionsBit)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
-open BtcLean.Script (SpendContext verifyTaproot verifyWitnessProgram)
+open BtcLean.Script (CheckContext verifyTaprootBy verifyWitnessProgramBy)
 open BtcLean.Script.Taproot (annex? stripAnnex)
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Serialize
@@ -31,7 +31,7 @@ open CoreWitness
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {cell vec src : Word} {C : ProgramCall} {P : SchnorrPlaces}
   {mine : List (Word × Nat)} {k : Nat} {rows : List StackRow} {u : State} {post : State → Prop}
-  {ctx : SpendContext} {input : TxIn} {out : TxOut} {flags : Script.Flags} {program : List UInt8}
+  {ctx : CheckContext} {input : TxIn} {out : TxOut} {flags : Script.Flags} {program : List UInt8}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- With at least two items besides the annex the function has the verdict of
@@ -39,15 +39,15 @@ the reference or arrives at the run of the tapscript. -/
 theorem scriptSpend (sha : lib.Covers (CoreSha.library p))
     (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
     (rep : Faithful encode pair) (world : ProgramSetting p H lib S base start C)
-    (spend : Spending p H S base P ctx input out) (tools : Committing p H S base)
+    (spend : Spending p H lib S base P ctx input out) (tools : Committing p H S base)
     (size : C.hash.length = 32) (input' : RowsInput H p.readable S base src rows)
     (flags' : C.flags = X86.Eval.Consensus.argument flags)
     (two : 2 ≤ (stripAnnex (rows.map StackRow.bytes)).length)
     (site : VerifySite (C.tap vec src rows.length) (programEntry + 870) u)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem (startCells C) [])
     (next : ∀ v, ProgramDone p H S base start C mine k
-      (spendValue (verifyTaproot flags ctx (rows.map StackRow.bytes) C.hash))
-      (spendStatus (verifyTaproot flags ctx (rows.map StackRow.bytes) C.hash)) v →
+      (spendValue (verifyTaprootBy flags ctx (rows.map StackRow.bytes) C.hash))
+      (spendStatus (verifyTaprootBy flags ctx (rows.map StackRow.bytes) C.hash)) v →
       Served p lib post v)
     (exec : ∀ n row last, stripAnnex (rows.map StackRow.bytes) =
         (rows.take n).map StackRow.bytes ++ [row.bytes, last.bytes] →
@@ -80,14 +80,14 @@ with at least two items besides the annex, unless the last two are a
 tapscript and its control block for the output key. -/
 theorem runs_otherLeaf (sha : lib.Covers (CoreSha.library p))
     (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
-    (rep : Faithful encode pair) (spend : Spending p H S base P ctx input out)
+    (rep : Faithful encode pair) (spend : Spending p H lib S base P ctx input out)
     (tools : Committing p H S base) (input' : WitnessInput p H S base vec src rows)
     (size : program.length = 32) (on : flags.taproot = true)
     (two : 2 ≤ (stripAnnex (rows.map StackRow.bytes)).length)
     (other : ∀ items script control, stripAnnex (rows.map StackRow.bytes) =
       items ++ [script, control] → ¬Tapscript program control script) :
     Runs p H lib S base cell program (X86.Eval.Consensus.argument flags) P.this vec 0
-      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) := by
+      (verifyWitnessProgramBy flags ctx (rows.map StackRow.bytes) 1 program false) := by
   intro C mine k u post _ hash flags' checker setting entry next
   subst hash
   rw [taproot_eq size, on] at next

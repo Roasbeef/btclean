@@ -55,9 +55,9 @@ theorem visit_spent (given : Given j v m) (deep : 1056 ≤ v.a.depth)
 /-- A bound for the loop on the ranges of the opcode. -/
 private theorem widen {rs : List (Word × Nat)}
     (spent : GoSpent j.H v.a.sp rs cost m heap) (le : cost ≤ j.fee)
-    (sub : ∀ r ∈ rs, r ∈ [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)]) :
+    (sub : ∀ r ∈ rs, r ∈ [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)]) :
     GoSpent j.H v.a.sp (slots v.a.sp ::
-      [(j.pl.vm + 296, 8), (j.pl.vm + 376, 8), (j.pl.main, 24 * 1003)]) j.fee m heap :=
+      [(j.pl.vm + 296, 8), (j.pl.vm + 376, 8), (j.pl.main, 24 * j.pl.rows)]) j.fee m heap :=
   spent.wider (fun r one => by
     have := sub r one
     simp only [List.mem_cons, List.not_mem_nil, or_false] at this ⊢
@@ -66,23 +66,24 @@ private theorem widen {rs : List (Word × Nat)}
 /-- After a success the memory holds the new state. -/
 theorem pushed_after (given : Given j v m) (deep : 1056 ≤ v.a.depth)
     (loaded : Handler.Items (Handler.ground j v m) (key :: sig :: rest) m)
-    (few : (key :: sig :: rest).length ≤ 1000)
+    (few : (key :: sig :: rest).length ≤ j.pl.rows)
     (engine : Span ((frameArea v).Input j.p j.H (lowered j m rest.length)) j.pl.vm 440)
     (h : OpCheckSig.Pushed j.p j.H (frameArea v) (entryCall j v m link index key sig) j.pl.main
       rest.length bit cost (lowered j m rest.length) t) (le : cost ≤ j.fee) :
     After j v m (.ok { v.st with stack := encodeBool bit :: rest.map Item.bytes })
       (t.regs 10) t.mem := by
   obtain ⟨-, -, -, outer, nil, heap, ptr, step, mem, value⟩ := h
-  have small : rest.length < 1003 := by
+  have wide := given.holds.engine.wide
+  have small : rest.length < j.pl.rows := by
     simp only [List.length_cons] at few
     omega
   have own (i : Nat) {r : Word × Nat}
       (eq : (cells j.pl v.conds v.room j.ctx.sigVersion)[i]? = some r) :=
     given.holds.owned r (List.mem_of_getElem? eq)
   have depth := own 1 (r := (j.pl.vm + 296, 8)) rfl
-  have rows := own 5 (r := (j.pl.main, 24 * 1003)) rfl
+  have rows := own 5 (r := (j.pl.main, 24 * j.pl.rows)) rfl
   have writes := Handler.write_changes (vm := j.pl.vm) (main := j.pl.main) (m := heap) (ptr := ptr)
-    (len := word bit.toNat) (cap := word bit.toNat) small
+    (len := word bit.toNat) (cap := word bit.toNat) small given.holds.engine.short
   dsimp only at outer mem
   rw [← mem] at writes
   have top := given.area.2
@@ -106,7 +107,7 @@ theorem pushed_after (given : Given j v m) (deep : 1056 ≤ v.a.depth)
   obtain ⟨J, x, fresh, eq, seen⟩ := bool_item (I := v.I) value
   have since : ∀ y, J y → j.H.live heap y ∧ ¬j.H.live m y := fun y new =>
     ⟨(fresh y new).1, fun old => (fresh y new).2 ((lowered_grown given).live y old)⟩
-  have off : ∀ y, J y → Outside [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)] y := by
+  have off : ∀ y, J y → Outside [(j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)] y := by
     intro y new r one
     simp only [List.mem_cons, List.not_mem_nil, or_false] at one
     rcases one with rfl | rfl
@@ -117,7 +118,7 @@ theorem pushed_after (given : Given j v m) (deep : 1056 ≤ v.a.depth)
   subst eq
   dsimp only [Handler.ground] at spent1 stacked
   rw [size, ← mem] at spent1 stacked
-  have whole := (spent.wider (qs := Handler.spots j.pl.vm j.pl.main (v.a.sp + word 8) 40)
+  have whole := (spent.wider (qs := Handler.spots j.pl.vm j.pl.main j.pl.rows (v.a.sp + word 8) 40)
     (by simp [slots, Handler.spots]) le_rfl).trans spent1
   have ops : readLE t.mem (j.pl.vm + 376) 8 = word v.st.opCount := by
     refine (whole.read (own 4 (r := (j.pl.vm + 376, 8)) rfl).safe fun r one => ?_).trans
@@ -136,12 +137,13 @@ theorem pushed_after (given : Given j v m) (deep : 1056 ≤ v.a.depth)
 /-- The free slot for the answer. -/
 theorem visit_room (given : Given j v m)
     (known : CheckGiven j.p S V E ctx j.pl.vm index v.I m)
-    (few : (key :: sig :: rest).length ≤ 1000) :
+    (few : (key :: sig :: rest).length ≤ j.pl.rows) :
     OpCheckSig.Room j.p j.pl.main (entryCall j v m link index key sig) rest.length
       (lowered j m rest.length) := by
   have engine := given.holds.engine
-  have rows := given.holds.owned (j.pl.main, 24 * 1003) (List.mem_of_getElem? (i := 5) rfl)
-  have small : rest.length + 2 ≤ 1000 := few
+  have rows := given.holds.owned (j.pl.main, 24 * j.pl.rows) (List.mem_of_getElem? (i := 5) rfl)
+  have small : rest.length + 2 ≤ j.pl.rows := few
+  have wide : j.pl.rows < 2 ^ 31 := engine.short
   have read {off n : Nat} (apart : off + n ≤ 296 ∨ 304 ≤ off) (fits : off + n ≤ 440) :
       readLE (lowered j m rest.length) (j.pl.vm + word off) n = readLE m (j.pl.vm + word off) n :=
     (Segwit.gap_disjoint (b := 296) (k := 8) (by omega) (by omega) (by omega)).read_store _ _
@@ -152,33 +154,34 @@ theorem visit_room (given : Given j v m)
         exact Scan.read_eight _ _ _, by
         rw [show j.pl.vm + 288 + 16 = j.pl.vm + 304 by rw [BitVec.add_assoc]; rfl]
         exact (read (off := 304) (n := 8) (by decide) (by decide)).trans engine.main.2⟩
-    space := by omega
+    space := by change _ < j.pl.rows; omega
+    wide := engine.short
     engine := ⟨engine.write, known.apart⟩
     slot := ⟨rows.write.field (24 * rest.length) 24 (by dsimp only; omega), by
         have := engine.lined.2.1
         have place : (StackPush.slot j.pl.main rest.length).toNat = _ :=
-          given.stage.slot_in rest.length (by omega)
+          given.stage.slot_in rest.length (by change _ < j.pl.rows; omega)
         rw [place]
         dsimp only [Handler.ground]
         omega,
       ((Apart.of_reads (r := (btcdRV64Barrier, 4)) (fun i lt =>
-        rows.apart _ (known.barrier.1.2 i lt).2 : DisjointRead j.pl.main (24 * 1003)
-          btcdRV64Barrier 4)).mono (Handler.slot_part (by omega))).reads⟩
+        rows.apart _ (known.barrier.1.2 i lt).2 : DisjointRead j.pl.main (24 * j.pl.rows)
+          btcdRV64Barrier 4)).mono (Handler.slot_part (by omega) given.holds.engine.short)).reads⟩
     barrier := by decide }
 
 /-- The row of the signature and the type descriptor of true are inputs of the
 call. -/
 theorem visit_push (given : Given j v m) (deep : 1056 ≤ v.a.depth)
-    (known : CheckGiven j.p S V E ctx j.pl.vm index v.I m) (few : d < 1003) :
+    (known : CheckGiven j.p S V E ctx j.pl.vm index v.I m) (few : d < j.pl.rows) :
     Span ((frameArea v).Input j.p j.H (lowered j m d)) (StackPush.slot j.pl.main d) 24 ∧
       Span ((frameArea v).Input j.p j.H (lowered j m d)) btcdRV64TrueTypeBase
         btcdRV64TrueType.size ∧
       Text.Mapped btcdRV64TrueTypeBase btcdRV64TrueType (lowered j m d) := by
-  have rows := given.holds.owned (j.pl.main, 24 * 1003) (List.mem_of_getElem? (i := 5) rfl)
+  have rows := given.holds.owned (j.pl.main, 24 * j.pl.rows) (List.mem_of_getElem? (i := 5) rfl)
   have fr := visit_frame (d := d) given deep
   have grown := lowered_grown (d := d) given
   have top := given.area.2
-  have row : Span ((frameArea v).Input j.p j.H (lowered j m d)) j.pl.main (24 * 1003) :=
+  have row : Span ((frameArea v).Input j.p j.H (lowered j m d)) j.pl.main (24 * j.pl.rows) :=
     ⟨rows.read.1, fun i lt => ⟨rows.read.2 i lt,
       given.frame.held.off_callee (k := 1056) (d := v.a.depth - 1056) (n := 1104)
         (rows.off.2 i lt) (by omega) (by omega),
@@ -194,7 +197,7 @@ theorem visit_legacy (given : Given j v m) (needs : CheckNeeds j lib S V E ctx i
     (base : j.ctx.sigVersion = .base) (bare : ¬Bare v.op) {r : Nat → Word}
     (even : r 1 &&& ~~~1 = r 1) (stack : r 2 = v.a.sp) (thread : r 27 = v.g) (self : r 14 = j.pl.vm)
     (loaded : Handler.Items (Handler.ground j v m) (key :: sig :: rest) m)
-    (few : (key :: sig :: rest).length ≤ 1000)
+    (few : (key :: sig :: rest).length ≤ j.pl.rows)
     (cost : checkCost j.H S V E (frameArea v) (entryCall j v m (r 1) index key sig)
       (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))) sig.bytes
       (lowered j m rest.length) + j.H.charge 1 ≤ j.fee) :
@@ -238,7 +241,7 @@ theorem visit_segwit (given : Given j v m) (needs : CheckNeeds j lib S V E ctx i
       (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter)))) {r : Nat → Word}
     (even : r 1 &&& ~~~1 = r 1) (stack : r 2 = v.a.sp) (thread : r 27 = v.g) (self : r 14 = j.pl.vm)
     (loaded : Handler.Items (Handler.ground j v m) (key :: sig :: rest) m)
-    (few : (key :: sig :: rest).length ≤ 1000)
+    (few : (key :: sig :: rest).length ≤ j.pl.rows)
     (cost : witnessCost j.H V E fee + j.H.charge 1 ≤ j.fee) :
     Served j.p lib (OpCheckSig.Returned j.p j.H (frameArea v)
         (entryCall j v m (r 1) index key sig) j.pl.main rest.length j.ctx.flags sig.bytes
@@ -282,7 +285,7 @@ theorem visit_run (given : Given j v m) (needs : CheckNeeds j lib S V E ctx inde
       (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter)))) {r : Nat → Word}
     (even : r 1 &&& ~~~1 = r 1) (stack : r 2 = v.a.sp) (thread : r 27 = v.g) (self : r 14 = j.pl.vm)
     (loaded : Handler.Items (Handler.ground j v m) (key :: sig :: rest) m)
-    (few : (key :: sig :: rest).length ≤ 1000)
+    (few : (key :: sig :: rest).length ≤ j.pl.rows)
     (legacy : j.ctx.sigVersion = .base → checkCost j.H S V E (frameArea v)
       (entryCall j v m (r 1) index key sig)
       (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))) sig.bytes
@@ -321,6 +324,7 @@ theorem checkSig_follows (needs : CheckNeeds j lib S V E ctx index e fee)
   rintro v ⟨_, r, m⟩ name ⟨rfl, even, stack, thread, ⟨-, -, -, -, self⟩, given⟩
   dsimp only at even stack thread self given ⊢
   obtain ⟨items, eq, loaded, few⟩ := given.items
+  replace few := Nat.le_of_add_right_le few
   have known := needs.known _ _ given.extra
   have deep := needs.deep
   have area := given.area.1
@@ -347,7 +351,8 @@ theorem checkSig_follows (needs : CheckNeeds j lib S V E ctx index e fee)
       (text (List.mem_append_right _ (.head _))) nip
       (nip_fails nip box given.holds.engine.write)
       ⟨rfl, even, thread, by dsimp only; rw [stack]; exact given.stage.enter le_rfl (by omega)⟩
-      (by omega) loaded few self (short.trans enough) fun t back spent bad => .done ⟨back, ?_, bad⟩
+      (by omega) loaded few self (short.trans enough) fun t back spent bad =>
+        .done ⟨back, .fails ?_ bad⟩
     dsimp only at spent
     rw [stack] at spent
     exact counted_spent (widen spent short (by simp [slots, Handler.ground])) le_rfl
@@ -383,8 +388,7 @@ theorem checkSig_follows (needs : CheckNeeds j lib S V E ctx index e fee)
     rw [show (frameArea v).sp + 1056 = v.a.sp from BitVec.sub_add_cancel _ _] at link
     have spent := visit_spent given (by omega) failed.step link
     refine ⟨⟨failed.pc, failed.stack.trans top, failed.thread.trans thread.symm⟩,
-      counted_spent (widen spent cost (by simp [slots])) le_rfl, ?_⟩
-    change t.regs 10 ≠ 0
+      .fails (counted_spent (widen spent cost (by simp [slots])) le_rfl) ?_⟩
     rw [failed.outcome.1]
     decide
   | ok bit =>

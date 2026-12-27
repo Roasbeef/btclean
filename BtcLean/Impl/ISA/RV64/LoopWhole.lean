@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.LoopCaller
 import BtcLean.Impl.ISA.RV64.LoopExit
+import BtcLean.Impl.ISA.RV64.LoopWidens
 
 /-!
   # btcd's Execute on RV64, for any list of scripts
@@ -9,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.LoopExit
     and the last one leaves a true item on the top of the stack.
   * For its caller, Execute changes only the engine, the arrays of the stacks,
     the open conditionals, new heap objects and the unused part of the stack.
+  * `Freed.returns`: this holds too if the main stack has moved to another table.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Loop
@@ -33,9 +35,37 @@ structure Returned (j : Job) (w : Turn) (link : Word) (good : Prop) (s t : State
   /-- The verdict. -/
   verdict : t.regs 10 = 0 ↔ good
   /-- The changes. -/
-  spent : ∃ cost, GoSpent j.H (w.a.sp + word 40) (outerWords j w) cost s.mem t.mem
+  spent : ∃ cost, GoSpent j.H (w.a.sp + word 40)
+    ((j.pl.vm + 288, 24) :: outerWords j w) cost s.mem t.mem
 
 variable {j : Job} {lib : Library} {w : Turn} {link : Word} {S : Scripts} {i : Nat} {s u : State}
+
+/-- Execute returns what the loop returned. Its code and the frame are in the last memory. -/
+private theorem leaves {t : State} {good : Prop} {I : Word → Prop}
+    (code : Linked j.p I t.mem (btcdRV64ExecuteBase, btcdRV64Execute))
+    (frame : GoFrame j.p j.H w.a w.g I t.mem t.mem)
+    (first : Ready (j.under 256) w s.mem) (top : 48 ≤ w.a.top)
+    (writes : Changes [(w.a.sp, 40)] s.mem u.mem)
+    (saved : readLE t.mem (w.a.sp + word 24) 8 = link)
+    (pc : t.pc = btcdRV64ExecuteBase + word 60 &&& ~~~1) (stack : t.regs 2 = w.a.sp + 24)
+    (thread : t.regs 27 = w.g) (verdict : t.regs 10 = 0 ↔ good) {cost : Nat}
+    (spent : GoSpent j.H w.a.sp ((j.pl.vm + 288, 24) :: stretchWords j w) cost u.mem t.mem) :
+    CheckedArrives j.p t (Returned j w link good s) := by
+  obtain ⟨pc, r, m⟩ := t
+  dsimp only at pc stack thread verdict spent code frame saved
+  rw [show btcdRV64ExecuteBase + word 60 &&& ~~~1 = btcdRV64ExecuteBase + word 60 by decide] at pc
+  subst pc
+  obtain ⟨t, path, pc, sp, g, ten, mem⟩ := Wrapper.leaves (f := w.a.sp + word 24) code.2.2 code.1
+    stack (frame.load (off := 24) (by omega) rfl) saved
+  refine ⟨t, path, pc, sp.trans (by rw [BitVec.add_assoc]; rfl), g.trans thread,
+    by rw [ten]; exact verdict, cost, ?_⟩
+  rw [mem]
+  refine first.outer_any (by omega) writes spent fun q mem => ?_
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact .inl (.head _)
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact .inr ⟨8, rfl, show 8 + 8 ≤ 40 by decide⟩
+  · exact .inl (.tail _ mem)
 
 /-- Execute returns what the loop returned. -/
 theorem returns {t : State} {good : Prop}
@@ -47,21 +77,40 @@ theorem returns {t : State} {good : Prop}
     (thread : t.regs 27 = w.g) (verdict : t.regs 10 = 0 ↔ good)
     (spent : ∃ cost, GoSpent j.H w.a.sp (stretchWords j w) cost u.mem t.mem) :
     CheckedArrives j.p t (Returned j w link good s) := by
-  obtain ⟨pc, r, m⟩ := t
   obtain ⟨cost, spent⟩ := spent
-  dsimp only at pc stack thread verdict spent
-  rw [show btcdRV64ExecuteBase + word 60 &&& ~~~1 = btcdRV64ExecuteBase + word 60 by decide] at pc
-  subst pc
   obtain ⟨same, frame⟩ := ready.stretch spent
-  have code := own _ _ (j.steady _ _ _ m ready.extra fun x mem => ⟨mem, same x mem⟩)
-  have link1 : readLE m (w.a.sp + word 24) 8 = link :=
-    (ready.stretch_word (off := 24) (n := 8) spent (.inr (by decide)) (by omega)).trans saved
-  obtain ⟨t, path, pc, sp, g, ten, mem⟩ := Wrapper.leaves (f := w.a.sp + word 24) code.2.2 code.1
-    stack (frame.load (off := 24) (by omega) rfl) link1
-  refine ⟨t, path, pc, sp.trans (by rw [BitVec.add_assoc]; rfl), g.trans thread,
-    by rw [ten]; exact verdict, cost, ?_⟩
-  rw [mem]
-  exact first.outer (by decide) (by omega) writes spent
+  exact leaves (own _ _ (j.steady _ _ _ _ ready.extra fun x mem => ⟨mem, same x mem⟩)) frame first
+    top writes
+    ((ready.stretch_word (off := 24) (n := 8) spent (.inr (by decide)) (by omega)).trans saved) pc
+    stack thread verdict (spent.wider (fun _ => .tail _) le_rfl)
+
+/-- The same after a run that may have changed the header of the main stack. -/
+theorem Freed.returns {t : State} {good : Prop} (F : Freed j w)
+    (own : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteBase, btcdRV64Execute))
+    (first : Ready (j.under 256) w s.mem) (top : 48 ≤ w.a.top)
+    (writes : Changes [(w.a.sp, 40)] s.mem u.mem) (ready : Ready (j.under 256) w u.mem)
+    (saved : readLE u.mem (w.a.sp + word 24) 8 = link)
+    (L : Over j w (btcdRV64ExecuteBase + word 60) ((j.pl.vm + 288, 24) :: stretchWords j w) good
+      u.mem t) : CheckedArrives j.p t (Returned j w link good s) := by
+  obtain ⟨cost, spent⟩ := L.spent
+  have old : Primed (j.under 256) w u.mem := ready.toPrimed
+  have F' : Freed (j.under 256) w := ⟨F.extra, F.guard⟩
+  obtain ⟨-, frame, extra⟩ := F'.stretch old spent
+  exact leaves (own _ _ extra) frame first top writes
+    ((F'.slot old (off := 24) (n := 8) spent (.inr (by decide)) (by omega)).trans saved) L.pc
+    L.stack L.thread L.verdict spent
+
+/-- The same for a run that may have changed this header. -/
+theorem Widens.returns {t : State} {good : Prop} {ex : List (Word × Nat)} (F : Widens j w ex)
+    (own : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteBase, btcdRV64Execute))
+    (first : Ready (j.under 256) w s.mem) (top : 48 ≤ w.a.top)
+    (writes : Changes [(w.a.sp, 40)] s.mem u.mem) (ready : Ready (j.under 256) w u.mem)
+    (saved : readLE u.mem (w.a.sp + word 24) 8 = link)
+    (L : Over j w (btcdRV64ExecuteBase + word 60) (ex ++ stretchWords j w) good u.mem t) :
+    CheckedArrives j.p t (Returned j w link good s) := by
+  rcases F with rfl | ⟨rfl, F⟩
+  · exact Loop.returns own first top writes ready saved L.pc L.stack L.thread L.verdict L.spent
+  · exact F.returns own first top writes ready saved L
 
 /-- Execute runs the scripts of the list from any place on and returns the
 verdict of the rule. -/

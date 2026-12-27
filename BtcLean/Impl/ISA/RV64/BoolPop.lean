@@ -82,7 +82,7 @@ open BoolPop
 
 /-- PopBool takes a Boolean value off the main stack. -/
 theorem popBool (code : BoolCode G lib) (c : Calls G d btcdRV64PopBoolBase s) (deep : 160 ≤ d)
-    (st : Items G items s.mem) (few : items.length ≤ 1000) (self : s.regs 10 = G.vm + 288)
+    (st : Items G items s.mem) (few : items.length ≤ G.rows) (self : s.regs 10 = G.vm + 288)
     (room : G.H.charge 24 ≤ G.H.room s.mem)
     (k : ∀ t, Back s t → GoSpent G.H (s.regs 2) [(G.vm + 296, 8)] (G.H.charge 24) s.mem t.mem →
       Tested G items (t.regs 10) (t.regs 11) t.mem → Served G.p lib out t) :

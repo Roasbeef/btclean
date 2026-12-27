@@ -35,7 +35,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {main : Word}
   {depth d fee shaFee checkFee askFee index n cap cost : Nat} {I : Word → Prop}
   {start m heap : Memory}
   {q : Args} {cur : Cursor} {flags : Script.Flags} {script sig key : List UInt8} {s : State}
-  {ctx : SpendContext} {answer : Except Script.ScriptError Bool}
+  {ctx : SpendContext} {answer : Except Script.ScriptError Bool} {C : Word → Prop}
 
 /-- What the opcode returns for an answer of the Script rule. The stack had
 `n` items below the signature and the key. -/
@@ -79,7 +79,7 @@ theorem opcode_by {D : Nat}
     (sigAt : RV64.NewEngine.SliceAt s.mem (main + word (24 * n)) q.sig (word sig.length) q.sigCap)
     (given : ∀ heap, GoEffect p writerAssert H (s.regs 4)
         [(q.vm + 296, 8), (s.regs 4 + 8, 40)] 0 s.mem heap →
-      Facts p H ⟨s.regs 4, 1056 + D, 48⟩ heap q cur flags script sig key index)
+      Facts p H ⟨s.regs 4, 1056 + D, 48⟩ heap q cur flags script sig key index C)
     (check : ∀ t, Entry (s.regs 4 - word 1056) (s.regs 14) q sig t →
       Kept p H layout (s.regs 4 - word 1056) (s.regs 14) D I start t.mem
         (popped q (readLE s.mem (s.regs 4) 8) key) 0 t.mem →
@@ -120,7 +120,7 @@ theorem opcode_by {D : Nat}
   have effect := b.finish enter (show 1056 ≤ 1056 + D by omega)
   have frame := enter.frame.after effect spare
   have given : Facts p H ⟨s.regs 4 - word 1056, D, layout.top⟩ t.mem q cur flags script sig key
-      index := (given t.mem effect).within (k := 1056) (d := D) frame le_rfl fits
+      index C := (given t.mem effect).within (k := 1056) (d := D) frame le_rfl fits
   have left := b.effect.grown.room
   refine (check t entry b.kept frame effect).bind fun u done => ?_
   have b := b.widen (qs := written q.vm main n) fun r one => by
@@ -150,7 +150,7 @@ theorem opcode_by {D : Nat}
 signature check says. The opcode itself changes the length of the stack, so
 its inputs must not depend on this word. -/
 theorem opcode_run (enter : GoEnter p H depth 48 here btcdAMD64OpcodeCheckSig I start s)
-    (calls : Calls p lib H d fee shaFee checkFee askFee I start) (image : Image p I start)
+    (calls : Calls p lib H d fee shaFee checkFee askFee I start C) (image : Image p I start)
     (deep : 2200 + d ≤ depth) (at_ : s.regs 6 = q.vm)
     (items : Items p H ⟨s.regs 4, depth, 48⟩ I s.mem q.vm main n cap) (more : n + 1 < cap)
     (size : readLE s.mem (q.vm + 296) 8 = word (n + 2))
@@ -160,7 +160,7 @@ theorem opcode_run (enter : GoEnter p H depth 48 here btcdAMD64OpcodeCheckSig I 
     (sigAt : RV64.NewEngine.SliceAt s.mem (main + word (24 * n)) q.sig (word sig.length) q.sigCap)
     (given : ∀ heap, GoEffect p writerAssert H (s.regs 4)
         [(q.vm + 296, 8), (s.regs 4 + 8, 40)] 0 s.mem heap →
-      Given p H ⟨s.regs 4, depth, 48⟩ heap q cur flags script sig key index ∧
+      Given p H ⟨s.regs 4, depth, 48⟩ heap q cur flags script sig key index C ∧
         body heap (q.vm + 8) = ctx.tx.body)
     (index_eq : index = ctx.index)
     (room : opcodeCost H fee shaFee checkFee askFee q cur script sig s.mem ≤ H.room s.mem) :

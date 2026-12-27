@@ -9,7 +9,8 @@ import BtcLean.Impl.ISA.RV64.ScriptHashSaveRun
   A caller runs NewEngine and then Execute. This record lists what the proof
   assumes about the arguments, the linked code, the Go runtime and the hash and
   signature packages. The caller passes the cached hashes of the transaction and
-  no signature cache. The premises about the fetcher are elsewhere.
+  any signature cache that the check allows. The premises about the fetcher are
+  elsewhere.
 
   Checked claims:
   * The module contains no theorem.
@@ -46,8 +47,9 @@ structure ProgramBase (p : Permissions) (live I : Word → Prop) (respond : Stat
   mask : (r 15).truncate 32 = Spend.btcdFlagWord flags
   /-- The P2SH rule and the witness rule are on. -/
   rules : flags.p2sh = true ∧ flags.witness = true
-  /-- There is no signature cache, but a hash cache. -/
-  caches : r 16 = 0 ∧ r 17 ≠ 0
+  /-- The signature cache is one that the check allows, and there is a hash
+  cache. -/
+  caches : SigCache.Allowed p V.allows (OpCheckSig.Far p I old) m (r 16) ∧ r 17 ≠ 0
   /-- The locking script exists, and its length. -/
   size : r 10 ≠ 0 ∧ r 11 = word (0 :: op :: digest).length
   /-- The opcode pushes the program. -/

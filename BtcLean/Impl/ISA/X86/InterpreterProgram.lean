@@ -16,9 +16,9 @@ import BtcLean.Impl.ISA.X86.InterpreterRunnable
 namespace BtcLean.Impl.ISA.X86.Interpreter
 
 open BtcLean.Impl.ISA.Spend (ProgramOpcode SimpleOpcode witnessProgram_budgeted)
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (CheckContext)
 
-variable {op : UInt8} {flags : Script.Flags} {ctx : SpendContext} {version : Nat}
+variable {op : UInt8} {flags : Script.Flags} {ctx : CheckContext} {version : Nat}
   {code program : List UInt8} {stack : List (List UInt8)}
 
 /-- The opcodes 0x51 to 0x60 push the numbers 1 to 16. -/

@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful)
 open BtcLean.Impl.ISA.Spend (matched signedCode signedCode_length)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (Context SigVersion SpendContext)
+open BtcLean.Script (Context SigVersion CheckContext)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend
 
@@ -27,7 +27,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start first : Memory} {cell old out table tx cache : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k n keys sigs room outCap b : Nat} {last : List UInt8}
-  {rows : List StackRow} {u : State} {post : State → Prop} {ctx : SpendContext} {c : Context}
+  {rows : List StackRow} {u : State} {post : State → Prop} {ctx : CheckContext} {c : Context}
   {verify : Bool} {r : Nat → Word} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64}
 
@@ -53,9 +53,9 @@ def Finish (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State �
 theorem bodyPhase (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (helpers : StackHelpers p base) (answers : Answers p H S base)
-    (checker : c.checker = ctx.signatureChecker none none)
+    (checker : c.checker = ctx.spendChecker.signatureChecker none none)
     (ph : Phase p H lib S base start cell E mine (k + 402) first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
+    (spend : EvalSpend p H lib S base E table tx cache ctx c.flags c.sigVersion)
     (within : E.separator ≤ E.code.length) (few : keys ≤ 20) (good : sigs ≤ keys)
     (enough : keys + 3 + sigs ≤ rows.length)
     (dropAt : readLE first (E.sp + 168#64) 8 = word (keys + 2))

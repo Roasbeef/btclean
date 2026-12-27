@@ -28,12 +28,12 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {old fs ra n rows row itab obj method out wit vm pair main alt q : Word} {items : List Item}
   {wcap most : Nat} {key : List UInt8} {i count : Nat}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
-  {flags : Script.Flags} {ctx : SpendContext} {s : State}
+  {flags : Script.Flags} {ctx : SpendContext} {s : State} {sc : Word}
 
 /-- The hashes of the caller and the entry that NewEngine made. -/
 theorem SignCaller.signs
     (h : SignCaller p live I respond H a room m r f old fs ra n rows row itab obj method out wit
-      items wcap most key at_ flags ctx)
+      items wcap most key at_ flags ctx sc)
     (ret : ReturnedFetched p live respond old fs vm pair main alt r f m at_.script at_.cap
       (nativeWords r 1 key.length) n row obj method out q s) :
     SignInputs p (withCell r q I) s.mem ctx (r 10) (q, n) most := by

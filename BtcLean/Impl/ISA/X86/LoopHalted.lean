@@ -32,7 +32,7 @@ structure Halted (j : Job) (w : Turn) (link : Word) (ex : List (Word × Nat)) (i
   /-- The frame of the loop. -/
   hold : Holding link j.pl.vm w.a.sp t.mem
   /-- The state at the end of the script. -/
-  ready : Ready (j.under 256) w m
+  primed : Primed (j.under 256) w m
   /-- The other ranges. -/
   free : Extra j w ex m
   /-- The changes after it. -/
@@ -41,16 +41,14 @@ structure Halted (j : Job) (w : Turn) (link : Word) (ex : List (Word × Nat)) (i
   index : ∃ i k, readLE t.mem (j.pl.vm + 152) 8 = word i ∧
     readLE t.mem (j.pl.vm + 136) 8 = word k ∧ k ≤ i ∧ i < 2 ^ 62
   /-- The main stack. -/
-  held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 items
-  /-- It is within the limit. -/
-  few : items.length ≤ 1000
+  held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows items
 
 variable {j : Job} {w : Turn} {m : Memory} {t : State} {link : Word}
 
 /-- The frames above the loop keep their words, if the loop also changes the ranges
 `ex`. -/
-theorem _root_.BtcLean.Impl.ISA.Loop.Ready.spread_word {heap : Memory} {ex : List (Word × Nat)}
-    {n off cost : Nat} (h : Ready (j.under n) w m) (free : Extra j w ex m)
+theorem _root_.BtcLean.Impl.ISA.Loop.Primed.spread_word {heap : Memory} {ex : List (Word × Nat)}
+    {n off cost : Nat} (h : Primed (j.under n) w m) (free : Extra j w ex m)
     (spent : GoSpent j.H w.a.sp (ex ++ stretchWords j w) cost m heap) (low : 16 ≤ off)
     (high : off + 8 ≤ w.a.top) :
     readLE heap (w.a.sp + word off) 8 = readLE m (w.a.sp + word off) 8 := by
@@ -70,13 +68,10 @@ theorem Ended.halted (h : Ended j w link m t) :
   have e : Engine j.p w.I j.ctx j.pl m := h.ready.holds.engine
   obtain ⟨⟨items, eq, st⟩, scripts⟩ := h.ready.advance_kept h.spent
   obtain ⟨i, at_, le, lim⟩ := h.index
-  refine ⟨items, eq, h.run, h.reply, h.hold, h.ready, .none, ⟨_, advance_turn h.spent⟩,
-    ⟨i, j.pl.count, at_, ?_, le, lim⟩, st, ?_⟩
-  · have := read_part scripts (e.read.field 128 24 (by decide)).1 (off := 8) (k := 8) (by decide)
-    rw [BitVec.add_assoc] at this
-    exact this.trans e.scripts.2
-  · have : w.st.stack.length + w.st.altStack.length ≤ 1000 := h.ready.small
-    rw [eq, List.length_map] at this
-    omega
+  refine ⟨items, eq, h.run, h.reply, h.hold, h.ready.toPrimed, .none, ⟨_, advance_turn h.spent⟩,
+    ⟨i, j.pl.count, at_, ?_, le, lim⟩, st⟩
+  have := read_part scripts (e.read.field 128 24 (by decide)).1 (off := 8) (k := 8) (by decide)
+  rw [BitVec.add_assoc] at this
+  exact this.trans e.scripts.2
 
 end BtcLean.Impl.ISA.X86.Loop

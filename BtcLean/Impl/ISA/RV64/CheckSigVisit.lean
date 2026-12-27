@@ -44,6 +44,7 @@ abbrev entryCall (j : Job) (v : Visit) (m : Memory) (link : Word) (index : Nat)
   cur := cursor j v
   index := index
   witness := decide (j.ctx.sigVersion = .witnessV0)
+  rows := j.pl.rows
 
 /-- The memory with `d` items on the main stack. -/
 abbrev lowered (j : Job) (m : Memory) (d : Nat) : Memory :=
@@ -227,7 +228,7 @@ theorem visit_env (given : Given j v m) (needs : CheckNeeds j lib S V E ctx inde
       refine ⟨mode.kept fun off at_ => ?_,
         (read (off := 424) (n := 8) (by decide) (by decide)).trans tap⟩
       exact read (off := off) (n := 8) (by omega) (by omega)
-    cache := known.cache
+    cache := known.cache.now each fun _ _ => rfl
     index := known.index.1
     tx := Legacy.spans_mono each known.tx
     lined := known.lined
@@ -270,7 +271,7 @@ theorem visit_witness (given : Given j v m) (needs : CheckNeeds j lib S V E ctx 
 theorem visit_operands (given : Given j v m) (needs : CheckNeeds j lib S V E ctx index e fee)
     {r : Nat → Word} (stack : r 2 = v.a.sp) (thread : r 27 = v.g) (self : r 14 = j.pl.vm)
     (loaded : Handler.Items (Handler.ground j v m) (key :: sig :: rest) m)
-    (few : (key :: sig :: rest).length ≤ 1000) :
+    (few : (key :: sig :: rest).length ≤ j.pl.rows) :
     OpCheckSig.Operands j.p (v.a.sp - word 1056 - word 136) j.pl.main
       (entryCall j v m (r 1) index key sig) key.bytes.length sig.bytes.length rest.length
       ⟨btcdRV64OpcodeCheckSigBase, r, m⟩ := by
@@ -290,7 +291,7 @@ theorem visit_operands (given : Given j v m) (needs : CheckNeeds j lib S V E ctx
   have own (i : Nat) {r : Word × Nat}
       (eq : (cells j.pl v.conds v.room j.ctx.sigVersion)[i]? = some r) :=
     given.holds.owned r (List.mem_of_getElem? eq)
-  have rows := own 5 (r := (j.pl.main, 24 * 1003)) rfl
+  have rows := own 5 (r := (j.pl.main, 24 * j.pl.rows)) rfl
   have depth := own 1 (r := (j.pl.vm + 296, 8)) rfl
   have clear {b : Word} {n : Nat} (off : Span (frameArea v).Off b n)
       (gap : DisjointRead (j.pl.vm + 296) 8 b n) :
@@ -300,7 +301,8 @@ theorem visit_operands (given : Given j v m) (needs : CheckNeeds j lib S V E ctx
     rcases mem with rfl | rfl
     · exact held.apart_low off (by dsimp only; omega) (by dsimp only; omega)
     exact gap
-  have small : rest.length + 2 ≤ 1000 := few
+  have small : rest.length + 2 ≤ j.pl.rows := few
+  have wide := engine.short
   have opcode : (btcdRV64OpcodeCheckSigBase, btcdRV64OpcodeCheckSig) ∈
       Multisig.texts ++ OpCheckSig.texts := List.mem_append_right _ (.head _)
   have pop : (btcdRV64NipNBase, btcdRV64NipN) ∈ Multisig.texts ++ OpCheckSig.texts :=
@@ -324,7 +326,7 @@ theorem visit_operands (given : Given j v m) (needs : CheckNeeds j lib S V E ctx
         given.frame.held.off_callee (k := 1056) (d := v.a.depth - 1056) (n := 1104) away
           (by omega) (by have := given.area.2; omega)) (by dsimp only; omega)
       (by dsimp only; omega)⟩
-    bound := small
+    bound := ⟨small, engine.short⟩
     header := ⟨(congrArg (readLE m · 8) (BitVec.add_zero _)).trans engine.main.1, by
       have := loaded.1
       rwa [show j.pl.vm + 288 + 8 = j.pl.vm + 296 by rw [BitVec.add_assoc]; rfl], by
@@ -338,6 +340,6 @@ theorem visit_operands (given : Given j v m) (needs : CheckNeeds j lib S V E ctx
       clear (Span.mono (rows.off.field (24 * i) 24 (by dsimp only; omega)) fun x away =>
           given.frame.held.off_callee (k := 1056) (d := v.a.depth - 1056) (n := 1104) away
             (by omega) (by have := given.area.2; omega))
-        ((given.stage.apart).field (24 * i) 24 (by omega))⟩ }
+        ((given.stage.apart).field (24 * i) 24 (by change _ ≤ 24 * j.pl.rows; omega))⟩ }
 
 end BtcLean.Impl.ISA.RV64.CheckSigLoop

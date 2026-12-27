@@ -137,7 +137,7 @@ theorem checkMultiSig_refuses (tap : j.ctx.sigVersion = .tapscript)
     exact ⟨_, rfl⟩
   obtain ⟨_, bad⟩ := bad
   rw [bad]
-  refine ⟨?_, by dsimp only; rw [err]; decide⟩
+  refine .fails ?_ (by rw [err]; decide)
   rw [mem]
   exact wide k (by omega)
 

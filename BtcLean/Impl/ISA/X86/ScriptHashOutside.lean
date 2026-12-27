@@ -34,8 +34,8 @@ structure Outside (p : Permissions) (H : Heap (Data p)) (lib : Library)
 
 /-- With the slot allocator there is such a library. -/
 theorem outside_exists {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
-    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
+    (own : ∀ i < w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + w ≤ 2 ^ 47)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     ∃ lib, Outside p (slotHeap (Data p) blank arena own) lib encode pair := by
   obtain ⟨lib, heap, sha, secp, ripemd, compare⟩ :=

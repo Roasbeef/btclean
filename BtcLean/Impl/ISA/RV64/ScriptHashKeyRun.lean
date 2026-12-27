@@ -38,9 +38,9 @@ theorem keyRun (boxes : Boxes p lib H) (covers : Digest.Covers p H S e fee)
     (lock : Spend.KeyScript bytes key) (pushed : 1 ≤ key.opcode.toNat) (bound : d + 2 ≤ 1000)
     (images : OpCheckSig.Images p I old S V E (checkArea old depth) g m)
     (depths : OpCheckSig.Depths p H S V E (checkArea old depth))
-    (inputs : SignInputs p I old vm txs flags ctx m m)
+    (inputs : SignInputs p V I old vm txs flags ctx m m)
     (clean : readLE m (vm + word 0) 4 &&& 32 = 0)
-    (sigItem : SliceAt m (q + word (24 * d)) sigPtr (word sig.length) (word sigCap))
+    (sigItem : NewEngine.SliceAt m (q + word (24 * d)) sigPtr (word sig.length) (word sigCap))
     (sigRead : Span I sigPtr sig.length ∧ Span p.readable sigPtr sig.length ∧
       ∀ i (hi : i < sig.length), m (sigPtr + word i) = sig[i].toBitVec)
     (sizes : sig.length ≤ 520 ∧ sig.length ≤ sigCap ∧ sigCap < 2 ^ 63)
@@ -117,18 +117,19 @@ theorem keyRun (boxes : Boxes p lib H) (covers : Digest.Covers p H S e fee)
     ⟨at_.list.1.1, fun i hi => .inr (by
       rw [Inner, BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
       omega)⟩
-  have record : SliceAt t1.mem (arr + 48) data (word bytes.length) cap := by
+  have record : NewEngine.SliceAt t1.mem (arr + 48) data (word bytes.length) cap := by
     have h := at_.list.2.2
     have r (off : Nat) (fits : off + 8 ≤ 96) := adv.frame.read (listed.field off 8 fits)
     have r0 := r 48 (by decide)
     have r1 := r 56 (by decide)
     have r2 := r 64 (by decide)
-    simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at h ⊢
+    simp only [NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at h ⊢
     exact ⟨r0.trans h.1, r1.trans h.2.1, r2.trans h.2.2⟩
   have slots2 : PriorSlots main (d + 2) t1.mem t2.mem := by
     rw [mem2]
     exact index_slots apart (by omega) _ _
-  have sig1 : SliceAt t1.mem (StackPush.slot main d) sigPtr (word sig.length) (word sigCap) := by
+  have sig1 : NewEngine.SliceAt t1.mem (StackPush.slot main d) sigPtr (word sig.length)
+      (word sigCap) := by
     refine kept_slice adv.slots (Nat.lt_succ_self d) ?_
     have s0 := at_.items d (Nat.lt_succ_self d) 0 (by simp)
     have s8 := at_.items d (Nat.lt_succ_self d) 8 (by simp)

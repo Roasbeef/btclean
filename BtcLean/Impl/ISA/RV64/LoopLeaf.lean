@@ -38,6 +38,23 @@ dispatcher. -/
 def Landed (op : UInt8) (vm : Word) (data : Item) (r : Nat → Word) : Prop :=
   ∃ q, dispatchArgs vm (record btcdRV64OpcodesBase op) data q ∧ ∀ k ≠ 2, r k = settled op q k
 
+/-- The block of the opcode `op` starts at the offset `off` and calls the function `fn`, which
+returns to the offset `back`. -/
+structure CallBlock (j : Job) (op : UInt8) (off back : Nat) (fn : Word) (args : Args) : Prop where
+  /-- The switch jumps to this block. -/
+  leaf : leaf op = off
+  /-- The return address is even. -/
+  link : btcdRV64DispatchOpcodeBase + word back &&& ~~~1 =
+    btcdRV64DispatchOpcodeBase + word back
+  /-- The block passes the arguments to the function. -/
+  go : ∀ (data : Item) (r : Nat → Word) (m : Memory),
+    Mapped btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode m →
+    TextAccess j.p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size →
+    Span j.p.readable j.pl.vm 440 → Landed op j.pl.vm data r →
+    CheckedArrives j.p ⟨btcdRV64DispatchOpcodeBase + word off, r, m⟩ fun t =>
+      t.pc = fn ∧ t.regs 1 = btcdRV64DispatchOpcodeBase + word back ∧ t.regs 2 = r 2 ∧
+        t.regs 27 = r 27 ∧ args j.pl.vm (record btcdRV64OpcodesBase op) data t.regs ∧ t.mem = m
+
 variable {j : Job} {lib : Library} {op : UInt8} {off back : Nat} {fn : Word} {args : Args}
   {err : (Nat → Word) → Word}
 
@@ -48,16 +65,8 @@ theorem StackRuns.runs {base : Word} {rule : StackRule} (h : StackRuns j lib bas
   exact (h v s rfl entered).mono fun t ⟨back, done⟩ => ⟨back, same.after entered.given done⟩
 
 /-- A block that calls one function and returns after it. -/
-theorem dispatch_call (known : ∀ I m, j.extra I m → Dispatches j.p I m) (at_ : leaf op = off)
-    (link : btcdRV64DispatchOpcodeBase + word back &&& ~~~1 =
-      btcdRV64DispatchOpcodeBase + word back)
-    (go : ∀ (data : Item) (r : Nat → Word) (m : Memory),
-      Mapped btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode m →
-      TextAccess j.p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size →
-      Span j.p.readable j.pl.vm 440 → Landed op j.pl.vm data r →
-      CheckedArrives j.p ⟨btcdRV64DispatchOpcodeBase + word off, r, m⟩ fun t =>
-        t.pc = fn ∧ t.regs 1 = btcdRV64DispatchOpcodeBase + word back ∧ t.regs 2 = r 2 ∧
-          t.regs 27 = r 27 ∧ args j.pl.vm (record btcdRV64OpcodesBase op) data t.regs ∧ t.mem = m)
+theorem dispatch_call (known : ∀ I m, j.extra I m → Dispatches j.p I m)
+    (block : CallBlock j op off back fn args)
     (leave : ∀ (r : Nat → Word) (m : Memory),
       Mapped btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode m →
       TextAccess j.p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size →
@@ -89,8 +98,8 @@ theorem dispatch_call (known : ∀ I m, j.extra I m → Dispatches j.p I m) (at_
     have := Segwit.puts_new (m := m) (sp := v.a.sp - word 104) (off := 0) (v := r 1)
       (l := [(0, 8, r 1), (0, 8, r 1), (128, 8, r 12)]) rfl
     rwa [show v.a.sp - word 104 + word 0 = v.a.sp - word 104 from BitVec.add_zero _] at this
-  rw [at_]
-  refine .block (go v.data r1 m1 code1.2.2 code1.1 engine
+  rw [block.leaf]
+  refine .block (block.go v.data r1 m1 code1.2.2 code1.1 engine
     ⟨r, ⟨vm, rec, ptr, len, cap⟩, regs1⟩) fun ⟨_, r2, m2⟩ ⟨pc2, back2, sp2, g2, args2, mem2⟩ => ?_
   dsimp only at pc2 back2 sp2 g2 args2 mem2
   subst pc2 mem2
@@ -98,7 +107,7 @@ theorem dispatch_call (known : ∀ I m, j.extra I m → Dispatches j.p I m) (at_
     (regs1 27 (by decide)).trans ((settled_far (.inr (by decide))).trans thread)
   refine (run (v.lower 104) ⟨_, r2, m2⟩ rfl {
     pc := rfl
-    even := by dsimp only; rw [back2, link]
+    even := by dsimp only; rw [back2, block.link]
     stack := sp2.trans sp1
     thread := g2.trans g1
     args := args2
@@ -109,7 +118,7 @@ theorem dispatch_call (known : ∀ I m, j.extra I m → Dispatches j.p I m) (at_
   rw [back2] at pc3
   subst pc3
   have extra3 := j.steady _ _ _ m3 lower.extra fun x mem =>
-    ⟨mem, (lower.holds.inputs (J := v.I) lower.frame lower.area.2.ge done.1 x mem).2⟩
+    ⟨mem, (lower.holds.inputs (J := v.I) lower.frame lower.area.2.ge done.spent x mem).2⟩
   have code3 := (known _ _ extra3).code
   have low : (v.a.sp - word 104).toNat % 8 = 0 := lower.frame.aligned
   have slot : DataAccess j.p.readable (r3 2) 8 := by

@@ -28,7 +28,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (Free RunsZero TaprootLock witnessVersion_le)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus verify_firstError scriptHash_form)
-open BtcLean.Script (SpendContext verifyScript verifyLegacyStacks verifyWitnessProgram)
+open BtcLean.Script (CheckContext verifyScriptBy verifyLegacyStacks verifyWitnessProgramBy)
 open BtcLean.Secp256k1 (Point)
 open CoreEval
 open CoreSpend hiding Linked
@@ -40,37 +40,38 @@ def programRequests (sig : List UInt8) (witness : List (List UInt8)) : Nat :=
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {table tx cache src : Word} {R : VerifyCall} {rows : List StackRow}
   {mine : List (Word × Nat)} {k version : Nat} {u : State} {post : State → Prop}
-  {ctx : SpendContext} {flags : Script.Flags} {encode : Point → Vector UInt8 64}
+  {ctx : CheckContext} {flags : Script.Flags} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {program redeem : List UInt8} {rest : List (List UInt8)}
   {zero : Prop}
 
 /-- The unlocking script runs like the reference. -/
-theorem unlockRuns (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
+theorem unlockRuns (numbers : verifyScriptBy flags ctx R.sigCode R.lockCode R.items =
       .error (.script .invalidNumber) → Throws p H lib S base) :
     Runnable (Throws p H lib S base) .base flags ctx (403 * R.sigCode.length) R.sigCode [] :=
   runnable_all fun bad => numbers (verify_firstError bad)
 
 /-- It leaves at most 1000 elements. -/
 theorem unlockBound {sig : List UInt8} (stack : List (List UInt8))
-    (ran : Script.eval flags .base (ctx.signatureChecker none none) 0 sig [] = .ok stack) :
+    (ran : Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0 sig [] = .ok
+      stack) :
     stack.length ≤ 1000 := Script.Interpreter.eval_stackCount_le (by simp) ran
 
 /-- VerifyScript has the result of the reference rule if the locking script is
 a witness program that does not follow the Taproot rules. -/
 theorem verifyProgram (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (witness : CoreWitness.WitnessSpend p H S base R table tx cache src rows ctx zero)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
+    (witness : CoreWitness.WitnessSpend p H lib S base R table tx cache src rows ctx zero)
     (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (entry : VerifyEntry p H S base R mine (k + programRequests R.sigCode R.items) u)
     (some : Script.witnessProgram? R.lockCode = some (version, program))
     (runs : version = 0 → zero)
     (early : version ≠ 0 → Free flags version program false)
-    (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
+    (numbers : verifyScriptBy flags ctx R.sigCode R.lockCode R.items =
       .error (.script .invalidNumber) → Throws p H lib S base)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
-        (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
-        (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
+        (spendValue (verifyScriptBy flags ctx R.sigCode R.lockCode R.items))
+        (spendStatus (verifyScriptBy flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   exact verifyNative (need := CoreWitness.requests R.items) services fixed code spend p2sh on
     (entryFewer entry (by unfold programRequests scriptRequests; omega)) (unlockRuns numbers)
@@ -82,20 +83,21 @@ theorem verifyProgram (services : Services p H lib S base encode pair)
 a script hash is a witness program. -/
 theorem verifyNestedProgram (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (witness : CoreWitness.WitnessSpend p H S base R table tx cache src rows ctx zero)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
+    (witness : CoreWitness.WitnessSpend p H lib S base R table tx cache src rows ctx zero)
     (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (entry : VerifyEntry p H S base R mine (k + programRequests R.sigCode R.items) u)
     (yes : Script.isPayToScriptHash R.lockCode = true)
-    (legacy : verifyLegacyStacks flags (ctx.signatureChecker none none) R.sigCode R.lockCode =
+    (legacy : verifyLegacyStacks flags (ctx.spendChecker.signatureChecker none none) R.sigCode
+      R.lockCode =
       .ok (redeem :: rest))
     (some : Script.witnessProgram? redeem = some (version, program))
     (runs : version = 0 → zero)
-    (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
+    (numbers : verifyScriptBy flags ctx R.sigCode R.lockCode R.items =
       .error (.script .invalidNumber) → Throws p H lib S base)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
-        (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
-        (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
+        (spendValue (verifyScriptBy flags ctx R.sigCode R.lockCode R.items))
+        (spendStatus (verifyScriptBy flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   obtain ⟨hash, size, lock⟩ := scriptHash_form yes
   refine verifyNested (need := CoreWitness.requests R.items) services fixed code spend p2sh on entry
@@ -114,16 +116,16 @@ def earlyRequests (sig lock : List UInt8) (witness : List (List UInt8)) : Nat :=
 Taproot. -/
 theorem verifyEarly (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (witness : CoreWitness.WitnessSpend p H S base R table tx cache src rows ctx
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
+    (witness : CoreWitness.WitnessSpend p H lib S base R table tx cache src rows ctx
       (RunsZero flags ctx R.sigCode R.lockCode)) (needs : flags.witness = true → flags.p2sh = true)
     (entry : VerifyEntry p H S base R mine (k + earlyRequests R.sigCode R.lockCode R.items) u)
     (early : flags.witness = true → ¬TaprootLock flags R.lockCode)
-    (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
+    (numbers : verifyScriptBy flags ctx R.sigCode R.lockCode R.items =
       .error (.script .invalidNumber) → Throws p H lib S base)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
-        (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
-        (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
+        (spendValue (verifyScriptBy flags ctx R.sigCode R.lockCode R.items))
+        (spendStatus (verifyScriptBy flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   have larger := entryFewer entry (le_max_right _ _)
   by_cases native : flags.witness = true ∧ ∃ version program,
@@ -135,7 +137,8 @@ theorem verifyEarly (services : Services p H lib S base encode pair)
       next
     rw [some, one.1]
   by_cases nested : flags.witness = true ∧ Script.isPayToScriptHash R.lockCode = true ∧
-      ∃ redeem rest version program, verifyLegacyStacks flags (ctx.signatureChecker none none)
+      ∃ redeem rest version program, verifyLegacyStacks flags
+        (ctx.spendChecker.signatureChecker none none)
         R.sigCode R.lockCode = .ok (redeem :: rest) ∧
           Script.witnessProgram? redeem = some (version, program)
   · obtain ⟨on, yes, redeem, rest, version, program, legacy, some⟩ := nested

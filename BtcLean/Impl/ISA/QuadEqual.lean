@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.Slices
 
   Checked claims:
   * Four equal words mean that all 32 bytes are equal.
+  * So do two zero results of code that joins the differences.
 -/
 
 namespace BtcLean.Impl.ISA
@@ -48,5 +49,21 @@ theorem argument_quad : ShaReply.argument m a 32 = ShaReply.argument q b 32 ↔
     have right := readLE_byte q (b + word (8 * (j / 8))) (w := 8) (i := j % 8) le_rfl (by omega)
     rw [place, split] at left right
     rw [← left, ← right, same _ (by omega)]
+
+/-- Code that joins the differences of the words tests two of them at once. -/
+theorem argument_xor
+    (low : readLE m (a + 8#64) 8 ^^^ readLE m (b + 8#64) 8 ||| readLE m a 8 ^^^ readLE m b 8 = 0)
+    (high : readLE m (a + 24#64) 8 ^^^ readLE m (b + 24#64) 8 |||
+      readLE m (a + 16#64) 8 ^^^ readLE m (b + 16#64) 8 = 0) :
+    ShaReply.argument m a 32 = ShaReply.argument m b 32 := by
+  have both {x y z w : Word} (h : x ^^^ y ||| z ^^^ w = 0) : x = y ∧ z = w := by
+    constructor <;> bv_decide
+  refine argument_quad.mpr fun i lt => ?_
+  have zero (x : Word) : x + word (8 * 0) = x := BitVec.add_zero x
+  interval_cases i
+  · rw [zero, zero]; exact (both low).2
+  · exact (both low).1
+  · exact (both high).2
+  · exact (both high).1
 
 end BtcLean.Impl.ISA

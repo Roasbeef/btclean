@@ -17,8 +17,10 @@ import BtcLean.Impl.ISA.X86.SigAddOpcode
 
 namespace BtcLean.Impl.ISA.X86
 
+open BtcLean.Impl.Btcd.RiscV (readLE)
 open BtcLean.Impl.ISA.Loop
-open BtcLean.Impl.ISA.X86.Taproot (CallTools checkCost)
+open BtcLean.Impl.ISA.X86.SigAdd (addCost)
+open BtcLean.Impl.ISA.X86.Taproot (CallTools checkCost signCost)
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 
@@ -43,15 +45,21 @@ structure TapNeeds (j : Job) (lib : Library) (d e fee most : Nat) (ctx : SpendCo
   tools : ∀ I m, j.extra I m → CallTools j.p lib j.H (8 + e) I m e fee most
   /-- The inputs of the signature hash. -/
   signs : ∀ I m, j.extra I m → TapSigns j.p I m j.pl.vm j.pl.tap ctx annex leaf most
+  /-- The BIP340 check allows the signature cache of the engine. -/
+  cache : ∀ I m, j.extra I m →
+    SigCache.TapCache j.p lib j.H (e + 128) most fee I m (readLE m (j.pl.vm + 88) 8)
   /-- The allocator serves its calls. -/
   makes : GoType.Makes j.p lib j.H d
   /-- The stack covers the frames of the opcodes and all callees. -/
   deep : 1272 + d ≤ j.need ∧ 16 ≤ e ∧ 1664 + e ≤ j.need
   /-- No object lies at the address zero. -/
   zero : ¬j.p.readable 0
-  /-- The fee of the loop covers a signature check at every position and the push of its answer. -/
-  price : ∀ pos, checkCost j.H fee ⟨leaf, 0, pos⟩ annex + j.H.charge 1 ≤ j.fee ∧
-    SigAdd.addCost j.H fee ⟨leaf, 0, pos⟩ annex ≤ j.fee
+  /-- The heap for an opcode with an empty signature: the pops, an error and the push. -/
+  empty : j.H.charge 24 + j.H.charge 1 ≤ j.fee ∧ 2 * j.H.charge 24 + j.H.charge 9 ≤ j.fee
+  /-- The fee of the loop and the reserve for a check cover a signature check at every position and
+  the push of its answer. -/
+  price : ∀ pos, checkCost j.H fee ⟨leaf, 0, pos⟩ annex + j.H.charge 1 ≤ j.fee + j.sign ∧
+    j.H.charge 24 + (checkCost j.H fee ⟨leaf, 0, pos⟩ annex + j.H.charge 9) ≤ j.fee + j.sign
   /-- With enough heap for one opcode the cache of the type assertion is valid. -/
   cached : ∀ m, j.fee ≤ j.H.room m → writerAssert.Cached j.p j.H m
 
@@ -64,7 +72,23 @@ theorem TapNeeds.raise {j : Job} {lib : Library} {d e fee most F k : Nat} {ctx :
       have := h.deep
       change 1272 + d ≤ j.need + k ∧ 16 ≤ e ∧ 1664 + e ≤ j.need + k
       omega
-    price := fun pos => ⟨(h.price pos).1.trans more, (h.price pos).2.trans more⟩
+    empty := ⟨h.empty.1.trans more, h.empty.2.trans more⟩
+    price := fun pos => ⟨(h.price pos).1.trans (Nat.add_le_add_right more _),
+      (h.price pos).2.trans (Nat.add_le_add_right more _)⟩
     cached := fun m le => h.cached m (more.trans le) }
+
+/-- The fee and the reserve for a check pay for both opcodes. Without a signature the fee pays. -/
+theorem TapNeeds.pays {j : Job} {lib : Library} {d e fee most : Nat} {ctx : SpendContext}
+    {annex : Option (List UInt8)} {leaf : Hash256} (h : TapNeeds j lib d e fee most ctx annex leaf)
+    (pos : UInt32) (sig : List UInt8) :
+    signCost j.H fee ⟨leaf, 0, pos⟩ annex sig + j.H.charge 1 ≤
+        j.fee + (if sig = [] then 0 else j.signing) ∧
+      addCost j.H fee ⟨leaf, 0, pos⟩ annex sig ≤ j.fee + (if sig = [] then 0 else j.signing) := by
+  unfold addCost signCost
+  split
+  · have := h.empty
+    omega
+  · rw [Job.signing, ite_eq_left h.tap]
+    exact h.price pos
 
 end BtcLean.Impl.ISA.X86
