@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.SetCompact
 import BtcLean.Impl.ISA.RV64.Chain.UintBits
 import BtcLean.Impl.ISA.RV64.Chain.UintShr
+import BtcLean.Impl.ISA.RV64.Chain.GetCompact.Frame
 
 /-!
   # The encoding of a target in Core on RV64
@@ -19,25 +20,10 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Consensus.Pow
 open Wide
+open GetCompact
 
 variable {p : Permissions} {lib : Library} {cell : Word} {m : Memory} {r : Nat → Word}
   {u : Nat → Word} {heap : Memory} {post : State → Prop} {neg : Bool} {raw size : Nat}
-
-/-- What the function saved and the registers that it keeps. -/
-private structure Frame (cell : Word) (r : Nat → Word) (m : Memory) (neg : Bool)
-    (u : Nat → Word) (heap : Memory) : Prop where
-  u2 : u 2 = r 2 - 160#64
-  u9 : u 9 = flag neg
-  u20 : u 20 = cell
-  kept : Keeps [3, 4, 21, 22, 23, 24, 25, 26, 27] u r
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  s19 : readLE heap (r 2 - 40#64) 8 = r 19
-  s20 : readLE heap (r 2 - 48#64) 8 = r 20
-  sg : readLE heap (r 2 - 56#64) 8 = readLE m cell 8
-  changes : Changes [(r 2 - 4352#64, 4352)] m heap
 
 /-- The exponent goes above the mantissa. -/
 private theorem pack {size word : Nat} (small : word < 2 ^ 24) (few : size < 2 ^ 8) :

@@ -1,5 +1,6 @@
 import BtcLean.Consensus.Pow.Compact
 import BtcLean.Impl.ISA.RV64.Chain.UintShl
+import BtcLean.Impl.ISA.RV64.Chain.SetCompact.Frame
 
 /-!
   # Decoding a compact target in Core on RV64
@@ -19,6 +20,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Consensus.Pow (setCompact compactNegative compactOverflow compactSize compactWord)
 open Wide
+open SetCompact
 
 variable {p : Permissions} {lib : Library} {cell : Word} {m heap : Memory} {r u : Nat → Word}
   {rs : List (Word × Nat)} {Q : Memory → Prop} {bits : UInt32}
@@ -64,24 +66,6 @@ private theorem lone {a : Word} (one : readLE m a 4 = BitVec.ofNat 64 n) (small 
   simp only [← readLE_toNat _ _ (by decide : 4 ≤ 8), ← readLE_toNat _ _ (by decide : 8 ≤ 8), one,
     two, three, four, five, toNat_small (lt_trans small (by decide : 2 ^ 32 < 2 ^ 64))]
   simp
-
-/-- The frame of the function after the prologue. -/
-private structure Frame (cell : Word) (r : Nat → Word) (m : Memory) (u : Nat → Word)
-    (heap : Memory) : Prop where
-  u2 : u 2 = r 2 - 160#64
-  u20 : u 20 = r 10
-  u22 : u 22 = cell
-  kept : Keeps [3, 4, 24, 25, 26, 27] u r
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  s19 : readLE heap (r 2 - 40#64) 8 = r 19
-  s20 : readLE heap (r 2 - 48#64) 8 = r 20
-  s21 : readLE heap (r 2 - 56#64) 8 = r 21
-  s22 : readLE heap (r 2 - 64#64) 8 = r 22
-  s23 : readLE heap (r 2 - 72#64) 8 = r 23
-  sg : readLE heap (r 2 - 88#64) 8 = readLE m cell 8
 
 set_option maxRecDepth 65536 in
 /-- The epilogue. -/
