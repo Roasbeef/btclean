@@ -18,7 +18,8 @@ import BtcLean.Impl.ISA.X86.Chain.HoldFrame
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (CoinState CoinView Given IndexView frame_nat listRanges same_all same_off)
+open BtcLean.Impl.ISA.RV64.Go (CoinState CoinView Given IndexView frame_nat listRanges same_all
+  same_off)
 open BtcLean.Impl.ISA.RV64.Wide (Keeps)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Impl.ISA.RV64.Chain
@@ -86,7 +87,8 @@ theorem leads_reorganizeNone (rt : Runtime G) (lib : IndexLibrary G V)
   xhold_call HoldCall.call (z := holdArgs sp) (run.enter lib coins ?_ ?_ ?_) lib coins (k := 0) ?_
     (leads_verifyEmpty (S := S) (back := 0x7a5d37#64) (base := sp + 248#64) parts ?_ ?_ ?_ ?_
       (lists.same ?_)) ?_ ?_ ?_ with [q₁, g₁, heap] result
-  · refine leads_ready run.now (by xhold_stores) (by simp only [readMemory, Canonical]; decide) run.high ?_ ?_
+  · refine leads_ready run.now (by xhold_stores) (by simp only [readMemory, Canonical]; decide)
+      run.high ?_ ?_
       ?_ ?_ ?_ ?_ ?_ ?_ (fun r mem => ⟨r, List.mem_append_right _ (kept r mem), .refl⟩) (by omega)
       (Nat.zero_le _) ⟨fun r mem => ?_, trivial⟩
     · simp only [↓readPut, readKnown, BitVec.add_assoc, addLiterals]
