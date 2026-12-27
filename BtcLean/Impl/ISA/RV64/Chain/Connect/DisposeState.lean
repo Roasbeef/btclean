@@ -27,8 +27,8 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {r u w : Nat → 
 /-- The stack of the destructor and of the functions that it calls. -/
 abbrev disposeStack (r : Nat → Word) : Word × Nat := (r 2 - 4176#64, 4176)
 
-/-- The destructor has returned the blocks `gone` since the memory was `m`. It is at the entry `i` of
-the vector at `a`, which has `count` entries. -/
+/-- The destructor has returned the blocks `gone` since the memory was `m`. It is at the entry `i`
+of the vector at `a`, which has `count` entries. -/
 structure DisposeState (p : Permissions) (H : Heap (Data p)) (cell : Word) (r : Nat → Word)
     (a : Word) (count : Nat) (m : Memory) (gone : List (Word × Nat)) (i : Nat) (u : Nat → Word)
     (heap : Memory) : Prop where
@@ -117,7 +117,7 @@ theorem DisposeState.freed (h : DisposeState p H cell r a count m gone i u heap)
       simpa using ⟨off.mono_right (by region), by region⟩)
   have still' := still
   have guards := fixed_copy still guard
-  have since := h.since.free release (S := [disposeStack r]) (by simpa using by region)
+  have since := h.since.returned release (S := [disposeStack r]) (by simpa using by region)
   obtain ⟨u2, u18, u19, u20, u21, u22, keep, s1, s8, s9, s18, s19, s20, s21, s22, sg, -, away,
     sizes, same⟩ := h.turn kept
   refine ⟨u2, u18, u19, u20, u21, u22, keep, by rv_fact, by rv_fact, by rv_fact, by rv_fact,

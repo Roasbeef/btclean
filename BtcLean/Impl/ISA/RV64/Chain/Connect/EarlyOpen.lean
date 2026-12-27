@@ -71,7 +71,7 @@ theorem EarlyOpen.renew (now : EarlyOpen site lib cell x spent F' G mid)
     (ready : BlockReady p H pow b (r 11) (r 12) c heap) :
     EarlyOpen site lib cell x (spent + k) F' G heap := by
   refine ⟨(now.state.beside step same parts).2, ready, fun h mem => ?_⟩
-  refine B.after (now.best h mem) now.state.over.view step same fun q hit f mine => ?_
+  refine B.after (now.best h mem) now.state.over.view step same (by simp) fun q hit f mine => ?_
   rcases parts q hit with ⟨part, -⟩ | ⟨y, only, part⟩
   · exact ((now.state.over.away _ (.head _) f (List.mem_append_left _ mine)).mono_right part).symm
   · exact ((now.state.over.away y (.tail _ (List.mem_append_right _ only)) f
@@ -143,7 +143,7 @@ theorem EarlyOpen.start (site : ConnectSite B K r pow s b e rest n c t F m)
   refine ⟨now, site.ready.after same (copy flags_outside) (copy verdict_outside)
     (mine flags_outside) (mine verdict_outside), fun h mem => ?_⟩
   obtain ⟨y, head, rfl⟩ := Option.map_eq_some_iff.mp mem
-  exact B.after (site.best y head) site.view step same (by
+  exact B.after (site.best y head) site.view step same (by simp) (by
     simpa using fun a k mine => ((site.off _ (.head _) (a, k) mine).mono_right part).symm)
 
 end BtcLean.Impl.ISA.RV64.Chain

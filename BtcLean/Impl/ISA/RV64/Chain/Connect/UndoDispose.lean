@@ -33,7 +33,7 @@ def DisposeCoin (p : Permissions) (H : Heap (Data p)) (cell : Word) (r : Nat →
       DisposeState p H cell r a rows.length m
         (undoOwn (rows.take i) ++ rowBlocks ((entryScripts rows[i]).take j)) i u heap
 
-/-- The returned blocks are apart from the coins and from the next script, and they are not empty. -/
+/-- The returned blocks are apart from the coins and from the next script. -/
 theorem DisposeSite.coin_apart (site : DisposeSite p lib H cell r a room rows m)
     (lt : i < rows.length) (more : j < (entryScripts rows[i]).length) :
     ∀ g ∈ undoOwn (rows.take i) ++ rowBlocks ((entryScripts rows[i]).take j),
@@ -343,7 +343,8 @@ theorem disposeEntries (site : DisposeSite p lib H cell r a room rows m) :
       DisposeState p H cell r a rows.length m (undoOwn (rows.take i)) i u heap →
         Leads p lib ⟨coreRV64UndoDisposeBase + 50#64, u, heap⟩ fun out =>
           out.pc = coreRV64UndoDisposeBase + 124#64 ∧
-            DisposeState p H cell r a rows.length m (undoOwn rows) rows.length out.regs out.mem := by
+            DisposeState p H cell r a rows.length m (undoOwn rows) rows.length out.regs
+              out.mem := by
   have one (i : Nat) (u : Nat → Word) (heap : Memory) (lt : i < rows.length)
       (now : DisposeState p H cell r a rows.length m (undoOwn (rows.take i)) i u heap) :=
     (entryCoins site lt now).bind fun out both => by
@@ -435,7 +436,7 @@ theorem disposeEnd (site : DisposeSite p lib H cell r a room rows m) (u20 : u 20
     rintro ⟨pc, q, out⟩ ⟨⟨at_, top, kept⟩, -, release⟩
     dsimp only at at_ top kept release
     rw [w10, w2] at release
-    have all := since.free release (S := [disposeStack r]) (by simpa using by region)
+    have all := since.returned release (S := [disposeStack r]) (by simpa using by region)
     refine ⟨⟨at_.trans w1, top.trans w2, fun k mem => (kept k mem).trans (saved k mem)⟩,
       all.keeps.mono fun q mem => ?_, gone ++ [(a, 24 * room)], fun g mem => ?_, all⟩
     · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at mem ⊢
