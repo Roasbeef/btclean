@@ -14075,6 +14075,8 @@ import BtcLean.Impl.ISA.RV64.Chain.MostWork.SelectionStep
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.SelectionSteps
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.TreeEntryAt
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.WalkDown
+import BtcLean.Impl.ISA.RV64.Chain.Active.ChainAt
+import BtcLean.Impl.ISA.RV64.Chain.Active.FindFork
 import BtcLean.Impl.ISA.Core.CompactPieces
 import BtcLean.Impl.ISA.Core.ShaDigest
 import BtcLean.Impl.ISA.Core.ShaPieces
