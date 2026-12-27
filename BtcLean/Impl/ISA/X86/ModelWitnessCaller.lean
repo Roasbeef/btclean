@@ -90,7 +90,7 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
       rw [stocked_read r (by decide) (.inr (by decide)), high_zero (by decide) (by decide)]
       decide, by decide⟩
     mask := c.mask
-    nocache := rfl
+    cache := rfl
     size := rfl
     unlocking := script_input r c.unlocking (by change 0x4058 ≤ 0xc000; decide) (by
       have := l.sigSmall

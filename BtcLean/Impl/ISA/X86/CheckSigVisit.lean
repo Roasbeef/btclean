@@ -30,6 +30,7 @@ open BtcLean.Script (SpendContext)
 
 variable {j : Job} {v : Visit} {m heap : Memory} {lib : Library} {ctx : SpendContext}
   {d fee shaFee checkFee askFee wireFee index cost : Nat} {key sig : Item} {rest : List Item}
+  {C : (Word → Prop) → Memory → Word → Prop}
 
 /-- The part of the stack that the loop gives to an opcode. -/
 abbrev area (j : Job) (v : Visit) : StackArea := ⟨v.a.sp, j.need, 48⟩
@@ -75,11 +76,11 @@ theorem visit_seen (given : Given j v m) : ∀ x, Seen j.p v.I x → Seen j.p (k
 
 /-- The memory facts of the call for both script versions. -/
 theorem visit_facts (given : Given j v m)
-    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index)
+    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index C)
     (first : key.At j.p v.I m) (second : sig.At j.p v.I m)
     (eff : GoEffect j.p writerAssert j.H v.a.sp (early j v) 0 m heap) :
     OpCheckSig.Facts j.p j.H (area j v) heap (entryArgs j key sig) (cursor j v) j.ctx.flags
-        j.ctx.script sig.bytes key.bytes index ∧
+        j.ctx.script sig.bytes key.bytes index (C v.I m) ∧
       Spend.TxRead.body heap (j.pl.vm + 8) = ctx.tx.body := by
   have known := needs.known _ _ given.extra
   have fr := visit_frame given eff
@@ -165,17 +166,17 @@ theorem visit_facts (given : Given j v m)
       (read (off := 72) (n := 8) (by decide) (by decide)).trans known.index.1⟩
     valid := count.symm ▸ known.index.2.2
     cache := ⟨field (off := 88) (n := 8) (by decide) (by decide),
-      (read (off := 88) (n := 8) (by decide) (by decide)).trans known.cache⟩
+      (read (off := 88) (n := 8) (by decide) (by decide)) ▸ known.cache⟩
     cached := eff.cached (needs.cached m given.enough) }, body⟩
 
 /-- The memory facts of the call for a legacy script. -/
 theorem visit_given (given : Given j v m)
-    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index)
+    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index C)
     (base : j.ctx.sigVersion = .base) (bare : ¬Bare v.op)
     (first : key.At j.p v.I m) (second : sig.At j.p v.I m)
     (eff : GoEffect j.p writerAssert j.H v.a.sp (early j v) 0 m heap) :
     OpCheckSig.Given j.p j.H (area j v) heap (entryArgs j key sig) (cursor j v) j.ctx.flags
-        j.ctx.script sig.bytes key.bytes index ∧
+        j.ctx.script sig.bytes key.bytes index (C v.I m) ∧
       Spend.TxRead.body heap (j.pl.vm + 8) = ctx.tx.body := by
   have mode := given.mode
   rw [base] at mode

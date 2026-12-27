@@ -33,11 +33,11 @@ open BtcLean.Script.Interpreter (checkSig encodeBool scriptCode)
 
 variable {j : Job} {v : Visit} {m heap : Memory} {lib : Library} {ctx : SpendContext}
   {d fee shaFee checkFee askFee wireFee index cost : Nat} {key sig : Item} {items rest : List Item}
-  {op : UInt8} {s t : State} {bit : Bool}
+  {op : UInt8} {s t : State} {bit : Bool} {C : (Word → Prop) → Memory → Word → Prop}
 
 /-- The run of the opcode with two items on the stack. -/
 theorem visit_run (given : Given j v s.mem)
-    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index)
+    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index C)
     (bare : ¬Bare v.op)
     (other : j.ctx.sigVersion = .witnessV0 → ¬WitnessScriptCode.KeyHash
       (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))))
@@ -117,7 +117,7 @@ theorem visit_run (given : Given j v s.mem)
 the loop covers a call with any operands. A script code that contains the
 running opcode is no P2WPKH program, so `Loop.not_keyHash` gives the premise
 `other`. -/
-theorem checkSig_follows (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index)
+theorem checkSig_follows (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index C)
     (bare : ¬Bare op)
     (other : j.ctx.sigVersion = .witnessV0 → ∀ v m, Given j v m → v.op = op →
       ¬WitnessScriptCode.KeyHash

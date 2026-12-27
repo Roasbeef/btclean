@@ -35,19 +35,21 @@ open BtcLean.Script.Interpreter (checkMultiSig encodeBool scriptCode)
 
 variable {j : Job} {v : Visit} {m : Memory} {lib : Library} {ctx : SpendContext}
   {d fee shaFee checkFee askFee wireFee index cost : Nat} {items ks sg rest : List Item}
-  {total need dummy : Item} {op : UInt8} {s t : State}
+  {total need dummy : Item} {op : UInt8} {s t : State} {C C' : Word → Prop}
+  {F : (Word → Prop) → Memory → Word → Prop}
 
 /-- The operands of a full stack and the facts of the loop are the inputs of the
-opcode. -/
+opcode, with a signature cache that `C` allows. -/
 theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript)
     (bare : ¬Bare v.op)
-    (known : CheckGiven j.p lib j.H d fee shaFee checkFee askFee ctx j.pl.vm index v.I m)
+    (known : CheckGiven j.p lib j.H d fee shaFee checkFee askFee ctx j.pl.vm index v.I m C')
+    (allowed : C (readLE m (j.pl.vm + 88) 8))
     (list : j.pl.count < 2 ^ 63 ∧ (j.pl.table + word (24 * j.pl.index)).toNat % 8 = 0)
     (stock : Stock j.p j.H (frameArea j v) v.I (kept j v m) (entryCall j v m) m
       (total :: (ks ++ need :: (sg ++ dummy :: rest))))
     (counts : ks.length ≤ 20 ∧ sg.length ≤ ks.length) (ops : v.st.opCount + ks.length ≤ 201) :
     Env j.p (kept j v m) ((entryCall j v m).full total need dummy ks sg rest) (cursor j v) index
-      j.ctx.flags j.ctx.script m := by
+      j.ctx.flags j.ctx.script m C := by
   have engine := given.holds.engine
   have each : ∀ x, Seen j.p v.I x → Seen j.p (kept j v m) x := fun x s =>
     ⟨s.1, input_kept given x s.2⟩
@@ -72,7 +74,7 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
     tap := base1.tap
     header := base1.header
     flags := engine.flags
-    cache := known.cache
+    cache := allowed
     index := known.index.1
     scripts := engine.scripts
     place := ⟨engine.index.1, given.holds.separator.1⟩
@@ -131,7 +133,7 @@ The fee of the loop covers a call with any operands. A script code that
 contains the running opcode is no P2WPKH program, so `Loop.not_keyHash` gives
 the premise `other`. -/
 theorem checkMultiSig_follows
-    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index) (bare : ¬Bare op)
+    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index F) (bare : ¬Bare op)
     (other : j.ctx.sigVersion = .witnessV0 → ∀ v m, Given j v m → v.op = op →
       ¬WitnessScriptCode.KeyHash
         (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))))
@@ -183,7 +185,8 @@ theorem checkMultiSig_follows
         short given.enough rfl one small count two less lack)
   -- All operands are there.
   rename_i total need dummy ks sg rest
-  have env := visit_env given needs.ecdsa (name ▸ bare) known needs.list stock ⟨small, less⟩ count
+  have env := visit_env given needs.ecdsa (name ▸ bare) known large.cache needs.list stock
+    ⟨small, less⟩ count
   have cost := price _ s.mem ((entryCall j v s.mem).full total need dummy ks sg rest)
     (v.st.codeSeparator.elim 0 (·.byteAfter)) (j.steady _ (kept j v s.mem) _ s.mem given.extra
       fun x mem => ⟨input_kept given x mem, rfl⟩) rfl env.counts.1 env.counts.2

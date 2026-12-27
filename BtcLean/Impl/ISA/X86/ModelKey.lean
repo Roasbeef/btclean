@@ -102,7 +102,7 @@ theorem keyEntry (l : Fits ctx.tx.body i input bytes pk)
     word_loaded l (field_mem (by simp [fields]))
   exact {
     toKeyCaller := caller l unlock.parses lock.1 paired
-    nocache := rfl
+    cache := rfl
     spans := spans
     sized := ⟨seen.full, by
       rw [show registers flags i pk 7 = 0x2000 from rfl, same]

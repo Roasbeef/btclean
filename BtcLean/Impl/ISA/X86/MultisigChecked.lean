@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.MultisigDigest
 import BtcLean.Impl.ISA.X86.SigCacheChecks
+import BtcLean.Impl.ISA.X86.SigCacheKeys
 
 /-!
   # The verdict on a pair in btcd's opcodeCheckMultiSig on x86-64
@@ -25,7 +26,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp rec : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp rec : Word}
   {depth i j index cost fee hashFee checkFee wireFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script msg : List UInt8} {start first m : Memory}
   {t : Taken} {key sig : Item} {s u : State} {method : UInt8} {kind : BitVec 32}
@@ -34,10 +36,10 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp 
 contract of CheckSignature with the signature caches that `C` allows. The cache
 of the engine is one of them, and with a cache the key does not have 32
 bytes. -/
-theorem checkedBy {C : Word → Prop} {d : Nat}
+theorem checkedBy {d : Nat}
     (h : Walked p H I sp depth c flags start first t cost (holdWords c t i j key sig kind) s.mem)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (check : SigCache.Checks p lib H d checkFee I start C) (fits : 8 + d ≤ depth)
     (dispatch : Linked p I start (btcdAMD64CheckSignatureBase, btcdAMD64CheckSignature))
     (allowed : C (readLE start (c.vm + 88) 8))
@@ -92,11 +94,13 @@ theorem checkedBy {C : Word → Prop} {d : Nat}
     (l' := passWords c t i j ++ buffers (saved s.mem sp)) fun _ mem => List.mem_append_right _ mem
   exact .done ⟨⟨enters.back back, bit⟩, h.finish k2⟩
 
-/-- The library checks the signature with the record in the frame. -/
+/-- The library checks the signature with the record in the frame, for a key
+that parses and a signature cache that the needs allow. -/
 theorem checked
     (h : Walked p H I sp depth c flags start first t cost (holdWords c t i j key sig kind) s.mem)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
+    (keyed : Spend.keyParses key.bytes = true)
     (turn : Turn c t.recs i j rec key sig) (run : Runs (here + 3217) sp c.thread s)
     (size : s.regs 3 = 32 ∧ s.regs 1 = 32) (hash : Digested p H sp depth (s.regs 0) msg s.mem)
     (len : msg.length = 32) (room : cost + checkFee ≤ H.room first) :
@@ -104,15 +108,16 @@ theorem checked
         (v.regs 0).truncate 8 = Ecdsa.verdict key.bytes sig.bytes.dropLast msg) ∧
       Walked p H I sp depth c flags start first t (cost + checkFee) (passWords c t i j) v.mem)
       s :=
-  let ⟨_, fits, check⟩ := needs.check
-  checkedBy h env needs (SigCache.checks_nil check) fits check.dispatch env.cache
-    (fun nonzero => absurd env.cache nonzero) turn run size hash len room
+  let ⟨_, _, ecdsa⟩ := needs.check
+  let ⟨_, fits, check⟩ := needs.cacheCheck
+  checkedBy h env needs check fits ecdsa.dispatch env.cache
+    (fun _ => Spend.keyParses_length keyed) turn run size hash len room
 
 /-- From the encoding check of the key to the head of the walk. -/
 theorem Asking.judge
     (at_ : Asking p H I sp depth c flags start first t cost i j key sig method s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (turn : Turn c t.recs i j rec key sig) (last : sig.bytes.getLast? = some method)
     (fine : Spend.derFault flags sig.bytes = none) (signs : Signs ctx c index start)
     (segwit : c.witness = true → (∃ d, 8 + (600 + d) ≤ depth ∧
@@ -148,7 +153,7 @@ theorem Asking.judge
   refine (h.digest env needs signs segwit parses cached run bit (by omega)).bind
     fun z ⟨⟨run, size⟩, hash, h⟩ => ?_
   -- The check.
-  refine (checked h env needs turn run size hash (Spend.ecdsaMessage _ _ _ _).2 (by omega)).bind
+  refine (checked h env needs ok turn run size hash (Spend.ecdsaMessage _ _ _ _).2 (by omega)).bind
     fun a ⟨⟨run, bit⟩, h⟩ => ?_
   have check := Spend.checkEcdsa_message (ctx := ctx) (code := t.code) (key := key.bytes)
     c.ecdsa last
