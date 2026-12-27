@@ -187,7 +187,7 @@ theorem leads_stepFill (entry : StepEntry p lib H W K A fits fs c r m k V R ts x
     exact Option.some.inj at_
   have word : BitVec.setWidth 32 (BitVec.setWidth 64 (BitVec.setWidth 32
       (BitVec.ofNat 64 (goal n bs.length)))) = BitVec.ofNat 32 (goal n bs.length) := by
-    rw [height_word small, BitVec.setWidth_ofNat_of_le (by decide)]
+    rw [level_word small, BitVec.setWidth_ofNat_of_le (by decide)]
   x_run code'
   refine leads_pause (known := fun e => Changes [(r 4 - 400#64, 8)] heap e ∧
     readLE e (r 4 - 400#64) 8 = 4308239#64) ⟨by region, by x_fact⟩ fun e0 ⟨push, ret⟩ => ?_

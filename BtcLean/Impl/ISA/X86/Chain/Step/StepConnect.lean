@@ -121,7 +121,7 @@ private theorem connect_back (entry : StepEntry p lib H W K A fits fs c r m k V 
   · have none := ofNat_zero (n := 8 * l) (by omega) (BitVec.add_right_eq_self.mp same)
     x_run code' 532
     exact done (by omega) _ _ { state with regs := ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ }
-      (by x_fact; exact height_word limit)
+      (by x_fact; exact level_word limit)
   · refine again (fun none => other ?_) _ _ { state with regs := ⟨by x_fact, by x_fact, by x_fact,
       by x_fact⟩ } ⟨by x_fact, by x_fact, begin, aim⟩
     rw [none]

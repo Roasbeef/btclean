@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Step.StepPath
   # The start of the connection of blocks in Core's chain activation on x86-64
 
   Checked claims:
-  * `height_word`: a register of 32 bits has room for a height.
+  * `level_word`: a register of 32 bits has room for a height.
   * `leads_stepFirst`: the program creates an empty vector and loads the height of the last common
     block.
 -/
@@ -27,7 +27,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {W : NodeRest
   {S : StepPoint} {post : State → Prop}
 
 /-- A register of 32 bits has room for a height. -/
-theorem height_word {n : Nat} (small : n < 2 ^ 31) :
+theorem level_word {n : Nat} (small : n < 2 ^ 31) :
     BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 n)) = BitVec.ofNat 64 n := by
   refine BitVec.eq_of_toNat_eq ?_
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
@@ -73,7 +73,7 @@ theorem leads_stepFirst (entry : StepEntry p lib H W K A fits fs c r m k V R ts 
       0#64 + BitVec.ofNat 64 (8 * ([] : List Word).length) := by
     rw [List.length_nil]
     x_fact
-  refine next _ _ out (by x_fact; exact height_word small) ⟨⟨here',
+  refine next _ _ out (by x_fact; exact level_word small) ⟨⟨here',
     ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩, ⟨z, vars⟩,
       ⟨(by region : Owned (reads p) (writes p) 8 _),
         used_part (here'.run.own (slotPart r) (by simp)).1 object, first, end',

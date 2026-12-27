@@ -338,11 +338,11 @@ private theorem step_more (entry : StepEntry p lib H W K A fits fs c r m k V R t
   have code' := (entry.act.frozen state.here.run.later) .activateStep
   have aim : goal n bs.length = n + 31 := by unfold goal; omega
   have need : goal n bs.length - (n - 1) = 32 := by omega
-  rw [height_word short] at u0
+  rw [level_word short] at u0
   x_run code' 598
   refine leads_pause (known := fun out => Changes [(r 4 - 320#64, 4)] heap out ∧
     readLE out (r 4 - 320#64) 4 = BitVec.ofNat 64 (n + 31))
-      ⟨by region, by x_fact; simp only [BitVec.ushiftRight_zero, height_word short]⟩
+      ⟨by region, by x_fact; simp only [BitVec.ushiftRight_zero, level_word short]⟩
         fun out ⟨step, slot⟩ => ?_
   exact step_emptied entry room enough (state.vary stack (step.parts
     (List.forall_mem_singleton.mpr ⟨_, by simp, .refl⟩)) ⟨by x_fact, by x_fact, by x_fact,
@@ -379,10 +379,10 @@ theorem leads_stepReserve (entry : StepEntry p lib H W K A fits fs c r m k V R t
   have shown : Shown (reads p) 8 (A.most, 28) := given.shown
   have code' := (entry.act.frozen here.run.later) .activateStep
   x_run code' 553 1404
-  rw [height_word small]
+  rw [level_word small]
   refine leads_pause (known := fun out => Changes [(r 4 - 320#64, 4)] heap out ∧
     readLE out (r 4 - 320#64) 4 = BitVec.ofNat 64 (bs.length - 1))
-      ⟨by region, by x_fact; exact height_word small⟩ fun mid ⟨step, slot⟩ => ?_
+      ⟨by region, by x_fact; exact level_word small⟩ fun mid ⟨step, slot⟩ => ?_
   replace state := state.vary (q := u) stack (step.parts (List.forall_mem_singleton.mpr
     ⟨_, by simp, .refl⟩)) state.regs
   clear shown height given first last here vector s1 s2 s3 s4 s5 pool step code'
