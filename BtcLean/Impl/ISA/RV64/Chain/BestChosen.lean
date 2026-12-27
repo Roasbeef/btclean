@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BestExtended
 import BtcLean.Impl.ISA.RV64.Chain.BestSwitched
-import BtcLean.Impl.ISA.RV64.Chain.ChoiceNext
+import BtcLean.Impl.ISA.RV64.Chain.Marked
 
 /-!
   # The result of btcd's connectBestChain
@@ -24,8 +24,8 @@ one of the chain `bs`, and its node is in X11. The best chain has the last node 
 blocks of the state `c'` now. -/
 structure BestChosen (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m : Memory)
     (old : List (Word × Nat)) (u : Nat → Word) (i v g : Word) (s : BestStore) (c : CoinState)
-    (bs : List BtcLean.Block) (T : Nat) (q : Nat → Word) (heap : Memory) (s' : BestStore)
-    (t : Word) (W : Word → Word) (c' : CoinState) : Prop where
+    (W₀ : Word → Word) (bs : List BtcLean.Block) (T : Nat) (q : Nat → Word) (heap : Memory)
+    (s' : BestStore) (t : Word) (W : Word → Word) (c' : CoinState) : Prop where
   /-- The BlockChain in memory. -/
   after : BestAfter G V C S m heap old (u 10) i v s' t (C.after c'.chain).headers W c'
   /-- The best chain is the first choice. The new block is not an exception. -/
@@ -42,6 +42,8 @@ structure BestChosen (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m
   answer : q 11 = 0#64 ∨ q 10 = 0#64 ∧ q 11 = ruleErrorTable ∧ Refuted C bs
   /-- The best chain stays the same, or the new block is its last one. -/
   chain : c'.chain = c.chain ∨ c'.chain = bs
+  /-- Only nodes of the new chain have a new status. It was `W₀` before. -/
+  marked : Marked S (u 11) bs.length W₀ W
 
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {m heap : Memory}
   {old : List (Word × Nat)} {u q : Nat → Word} {i v g t : Word} {s : BestStore} {c : CoinState}
@@ -60,11 +62,12 @@ theorem BestExtended.chosen (choice : ChainChoice G C S s.status c.stored g W (u
     (complete : ∀ l B, C.accepts (C.after l) B → C.exist (C.after l) B)
     (most : c.count + 4 * B.size ≤ T)
     (h : BestExtended G V C S m old u i v s t (C.after c.chain).headers W c B q heap) :
-    ∃ s' t' W' c', BestChosen G V C S m old u i v g s c (B :: c.chain) T q heap s' t' W' c' := by
+    ∃ s' t' W' c', BestChosen G V C S m old u i v g s c W (B :: c.chain) T q heap s' t' W' c' := by
   obtain ⟨hs, cs, n, unknown, no, r₁₀, r₁₁, le, after⟩ | ⟨accept, result⟩ := h
   · exact ⟨{ s with marks := hs, dirty := ∅, coins := cs }, _, _,
       { c with view := none, inputs := none, count := n }, after, choice.refuse_top known no, rfl,
-      rfl, settled, le.trans most, .inr ⟨r₁₀, r₁₁, 0, B, rfl, no⟩, .inl rfl⟩
+      rfl, settled, le.trans most, .inr ⟨r₁₀, r₁₁, 0, B, rfl, no⟩, .inl rfl,
+      withFlag_marked ⟨0, Nat.zero_le _, rfl⟩ (by decide)⟩
   · have yes : C.accepts (C.after c.chain) B := accept.elim (choice.checked _ _ _ known) id
     obtain ⟨p, k, hs, cs, n, -, r₁₀, r₁₁, le, after⟩ | ⟨no, -⟩ := result
     · exact ⟨⟨p, k, s.status, ∅, hs, cs⟩, _, _, { c with
@@ -73,7 +76,7 @@ theorem BestExtended.chosen (choice : ChainChoice G C S s.status c.stored g W (u
           view := none
           inputs := none
           count := n }, after, choice.extend known yes, rfl, rfl, rfl, le.trans most, .inl r₁₁,
-        .inr rfl⟩
+        .inr rfl, withFlag_marked ⟨0, Nat.zero_le _, rfl⟩ (by decide)⟩
     · exact absurd (complete _ _ yes) no
 
 /-- The result for another chain with more work. -/
@@ -87,7 +90,7 @@ theorem BestSwitched.chosen (choice : ChainChoice G C S s.status c.stored g W (u
     (h : BestSwitched G V C S m old u i v s t (C.after c.chain).headers W c
       (bs.take (bs.length + 1 - j)).reverse (c.chain.drop (c.chain.length + 1 - j))
       (bs.length + 1 - j) T q heap) :
-    ∃ s' t' W' c', BestChosen G V C S m old u i v g s c bs T q heap s' t' W' c' := by
+    ∃ s' t' W' c', BestChosen G V C S m old u i v g s c W bs T q heap s' t' W' c' := by
   have below := known.below choice.tip fork pos
   have whole : (bs.take (bs.length + 1 - j)).reverse.reverse ++
       c.chain.drop (c.chain.length + 1 - j) = bs := by
@@ -99,11 +102,13 @@ theorem BestSwitched.chosen (choice : ChainChoice G C S s.status c.stored g W (u
     status, dirty, loaded, view, count, after⟩ | ⟨-, pass, k, B, block, no, -⟩ := h
   · exact ⟨{ s with marks := hs, dirty := ∅, coins := cs }, _, _,
       { c with view := none, inputs := none }, after, choice.invalid known (by omega) bad, rfl, rfl,
-      settled, few, .inl r₁₁, .inl rfl⟩
+      settled, few, .inl r₁₁, .inl rfl, raise_marked (climb_sub (by omega)) (by decide)⟩
   · rw [whole] at after chain
     rw [← below] at pass
-    exact ⟨s', _, _, c', chain ▸ after, chain ▸ choice.switch known short pass valid more, status,
-      stored, fits, count, .inl r₁₁, .inr chain⟩
+    exact ⟨s', u 11, raise W (climb S (u 11) (bs.length + 1 - j)) 2#64, c',
+      by rw [chain]; exact after,
+      by rw [chain]; exact choice.switch known short pass valid more, status, stored,
+      fits, count, .inl r₁₁, .inr chain, raise_marked (climb_sub (Nat.sub_le _ _)) (by decide)⟩
   · rw [← below] at pass no
     have next := choice.refuse known short here block pass no
     have bad : Refuted C bs := by
@@ -112,7 +117,8 @@ theorem BestSwitched.chosen (choice : ChainChoice G C S s.status c.stored g W (u
         omega] at no
       exact ⟨_, B, at_, no⟩
     exact ⟨s', _, _, c', loaded.chain ▸ after, loaded.chain ▸ next, status, loaded.stored,
-      loaded.ahead.trans settled, count, .inr ⟨r₁₀, r₁₁, bad⟩, .inl loaded.chain⟩
+      loaded.ahead.trans settled, count, .inr ⟨r₁₀, r₁₁, bad⟩, .inl loaded.chain,
+      refuse_marked (by omega) here⟩
   · refine absurd (complete _ _ (pass k B ?_ block)) no
     have := (List.getElem?_eq_some_iff.mp block).1
     rwa [List.length_reverse, List.length_take_of_le short] at this

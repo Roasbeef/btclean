@@ -56,7 +56,7 @@ theorem leads_connectBest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockL
     (cheap : chosenCost G V C c.count s.dirty.card (B :: bs) c.chain ≤ cost) :
     Leads G.p G.lib ⟨btcdRV64BestConnectBase, u, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m⟩
       (bestRanges u i v ++ s.ranges) cost fun q heap => ∃ s' t' W' c',
-        BestChosen G V C S m s.ranges u i v k s c (B :: bs)
+        BestChosen G V C S m s.ranges u i v k s c W (B :: bs)
           (chosenCount C c.count (B :: bs) c.chain) q heap s' t' W' c') := by
   obtain ⟨y, l, eq, -⟩ := after_cons C c.chain
   refine ((leads_bestStart blocks lib coins jumps views parts (by omega) ready able spill site off

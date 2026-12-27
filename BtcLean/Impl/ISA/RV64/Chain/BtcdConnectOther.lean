@@ -48,7 +48,7 @@ theorem leads_bestOther (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLib
       q m)
     (cheap : chosenCost G V C c.count s.dirty.card (B :: bs) c.chain ≤ e) :
     Leads G.p G.lib ⟨0x2dec5c#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
-      fun q heap => ∃ s' t' W' c', BestChosen G V C S m₀ old u i v k s c (B :: bs)
+      fun q heap => ∃ s' t' W' c', BestChosen G V C S m₀ old u i v k s c W (B :: bs)
         (chosenCount C c.count (B :: bs) c.chain) q heap s' t' W' c') := by
   have bound := chosenCount_switch C c.count (B :: bs) c.chain
   have room : c.count ≤ chosenCount C c.count (B :: bs) c.chain := by
@@ -71,7 +71,7 @@ theorem leads_bestOther (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLib
   clear run
   rintro ⟨at₁, q₁, heap₁⟩ ⟨⟨less, back⟩ | ⟨more, here, run⟩, frozen⟩
   · refine .done (back.imp fun q heap ⟨r₁₀, r₁₁, after⟩ => ⟨s, t, W, c, after, ?_, rfl, rfl,
-      settled, room, .inl r₁₁, .inl rfl⟩)
+      settled, room, .inl r₁₁, .inl rfl, .refl⟩)
     exact choice.stay known (headers ▸ less)
   · dsimp only at here run frozen
     rv_transport frozen

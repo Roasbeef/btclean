@@ -169,7 +169,8 @@ theorem runs_connectBest (D : Ledger) (x y z : BtcLean.Block) (limit : D.pow.pow
         (fun _ => 0#64) (u 11) 0x0f001300#64 [x] ∧
       Leads (coined D).p (coined D).lib ⟨btcdRV64BestConnectBase, u, m⟩ fun q => ∃ s t W c,
         BestChosen (coined D) indexMaps (ledger D) S m bestStore.ranges u 0x0f0014b0#64
-          0x0f0014f0#64 0x0f001000#64 bestStore (bestCoins D x z) [z, y]
+          0x0f0014f0#64 0x0f001000#64 bestStore (bestCoins D x z)
+          (fun _ => 0#64) [z, y]
           (chosenCount (ledger D) 2 [z, y] [x]) q.regs q.mem s t W c := by
   obtain ⟨S, u, m, args, call⟩ := exists_called (serve := coinServe D) rfl rfl [] (by decide)
     (fun k => if k = 10 then 0x0f001400#64 else if k = 11 then 0x0f001200#64 else
