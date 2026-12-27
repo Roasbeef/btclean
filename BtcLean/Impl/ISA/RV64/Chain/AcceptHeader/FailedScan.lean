@@ -40,7 +40,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainP
 set_option maxRecDepth 65536 in
 /-- The function looks at the failed entry in the node `n` of the set and at those behind it. -/
 theorem scan_failed (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
     (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (mem : y ∈ I.nodes)
     (split : I.failed.list = xs ++ n :: ys)
     (before : ∀ s ∈ xs, ∀ e ∈ I.branch y, e.1 ≠ I.failedKey s) (fresh : FreshState p H (r 12) heap)

@@ -25,7 +25,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainP
 set_option maxRecDepth 65536 in
 /-- The message for a known header that failed. -/
 private theorem known_failed (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (few : d + 20 ≤ cost) (regs : Regs cell c r u) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 490#64, u, heap⟩
@@ -86,7 +86,7 @@ def Accepted (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
 set_option maxRecDepth 65536 in
 /-- The status decides. -/
 private theorem known_status (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (few : d + 20 ≤ cost) (regs : Regs cell c r u) (mem : y ∈ I.nodes)
     (u19 : u 19 = y) (value : readLE heap (y + 128#64) 4 = readLE m (y + 128#64) 4)
@@ -118,7 +118,7 @@ private theorem known_status (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The function returns the entry of a known header, unless its block has failed. -/
 theorem accept_known (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (place : r 13 ≠ 0#64 → (r 13, 8) ∈ R)
     (fresh : FreshState p H (r 12) heap)
     (few : d + 20 ≤ cost) (regs : Regs cell c r u) (mem : y ∈ I.nodes)

@@ -26,7 +26,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainP
   {R : List (Word × Nat)} {d cost : Nat} {r w : Nat → Word} {m heap : Memory} {shows : Nat → Prop}
 
 /-- The places of a rejection. -/
-theorem Site.desk (site : Site p lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
+theorem Site.desk (site : Site p p lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
     (verdict : (r 12, 72) ∈ R) :
     Desk p H R (r 2 - 544#64) (r 12) (r 2 - 184#64) (r 2 - 152#64) m := by
   have stack := site.stack
@@ -108,7 +108,7 @@ local macro "reject " now:ident site:ident cover:ident all:ident verdict:ident f
 set_option maxRecDepth 65536 in
 /-- The block of the header failed before. -/
 theorem reject_known (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (few : d + 4 ≤ cost) (regs : Rejecting cell r w) (w19 : w 19 = r 2 - 152#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 604#64, w, heap⟩
@@ -121,7 +121,7 @@ theorem reject_known (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The previous header is not in the index. -/
 theorem reject_missing (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (few : d + 4 ≤ cost) (regs : Rejecting cell r w) (w19 : w 19 = r 2 - 152#64)
     (w20 : w 20 = r 2 - 184#64) :
@@ -135,7 +135,7 @@ theorem reject_missing (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The previous block failed. -/
 theorem reject_failed (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (few : d + 4 ≤ cost) (regs : Rejecting cell r w) (w19 : w 19 = r 2 - 152#64)
     (w20 : w 20 = r 2 - 184#64) :
@@ -149,7 +149,7 @@ theorem reject_failed (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- A block before the previous block failed. -/
 theorem reject_branch (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (few : d + 4 ≤ cost) (regs : Rejecting cell r w) (w19 : w 19 = r 2 - 152#64)
     (w20 : w 20 = r 2 - 184#64) :

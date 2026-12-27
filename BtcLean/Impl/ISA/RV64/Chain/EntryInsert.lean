@@ -21,7 +21,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {h cell k y : Wor
   {key : Word → Word} {xs ys : List Word} {r u : Nat → Word} {m heap : Memory}
 
 /-- What the function changes: its stack, the links of the set and the number of nodes. -/
-abbrev insertParts (h : Word) (t : Shape) (r : Nat → Word) : List (Word × Nat) :=
+abbrev setInsertParts (h : Word) (t : Shape) (r : Nat → Word) : List (Word × Nat) :=
   (r 2 - 4272#64, 4272) :: setParts h t.list
 
 /-- The registers in front of the epilogue. -/
@@ -32,10 +32,10 @@ set_option maxRecDepth 65536 in
 /-- The epilogue. -/
 private theorem insert_exit (site : JoinSite p lib H h k t key r m)
     (frame : JoinFrame p lib cell r heap) (regs : Leaving cell r u)
-    (joined : Joined p H h t key k m heap) (since : Since H [] (insertParts h t r) 1 m heap) :
+    (joined : Joined p H h t key k m heap) (since : Since H [] (setInsertParts h t r) 1 m heap) :
     Leads p lib ⟨coreRV64EntryInsertBase + 114#64, u, heap⟩
-      (Handed H ⟨coreRV64EntryInsertBase, r, m⟩ (insertParts h t r) fun _ out =>
-        Joined p H h t key k m out ∧ Since H [] (insertParts h t r) 1 m out) := by
+      (Handed H ⟨coreRV64EntryInsertBase, r, m⟩ (setInsertParts h t r) fun _ out =>
+        Joined p H h t key k m out ∧ Since H [] (setInsertParts h t r) 1 m out) := by
   obtain ⟨host, code, s1, s8, s9, s18, s19, s20, s21, s22, sg⟩ := frame
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := host
   obtain ⟨u2, u19, kept⟩ := regs
@@ -55,10 +55,10 @@ private theorem insert_byte {t' : Shape} {key' : Word → Word}
     (gap : ∀ q ∈ setParts h t'.list, Apart (r 2 - 4272#64, 4272) q)
     (answer : k ∈ t.list.map key ∧ t' = t ∧ key' = key ∨
       k ∉ t.list.map key ∧ Extended H m t key k t' key')
-    (since : Since H [] (insertParts h t r) 1 m heap) :
+    (since : Since H [] (setInsertParts h t r) 1 m heap) :
     Leads p lib ⟨coreRV64EntryInsertBase + 110#64, u, heap⟩
-      (Handed H ⟨coreRV64EntryInsertBase, r, m⟩ (insertParts h t r) fun _ out =>
-        Joined p H h t key k m out ∧ Since H [] (insertParts h t r) 1 m out) := by
+      (Handed H ⟨coreRV64EntryInsertBase, r, m⟩ (setInsertParts h t r) fun _ out =>
+        Joined p H h t key k m out ∧ Since H [] (setInsertParts h t r) 1 m out) := by
   have ⟨host, code, _, _, _, _, _, _, _, _, _⟩ := frame
   have ⟨u2, u19, kept⟩ := regs
   have stack := site.stack
@@ -86,8 +86,8 @@ private theorem insert_node (site : JoinSite p lib H h k t key r m)
     (side : Side t h y (u 21) xs ys heap) (u18 : u 18 = r 10) (u19 : u 19 = cell)
     (u20 : u 20 = r 11) (u22 : u 22 = h) (kept : Keeps [3, 4, 23, 24, 25, 26, 27] u r) :
     Leads p lib ⟨coreRV64EntryInsertBase + 62#64, u, heap⟩
-      (Handed H ⟨coreRV64EntryInsertBase, r, m⟩ (insertParts h t r) fun _ out =>
-        Joined p H h t key k m out ∧ Since H [] (insertParts h t r) 1 m out) := by
+      (Handed H ⟨coreRV64EntryInsertBase, r, m⟩ (setInsertParts h t r) fun _ out =>
+        Joined p H h t key k m out ∧ Since H [] (setInsertParts h t r) 1 m out) := by
   obtain rfl := site.r10
   have ⟨host, code, _, _, _, _, _, _, _, _, _⟩ := frame
   have keep := host.keep
@@ -184,8 +184,8 @@ set_option maxRecDepth 65536 in
 theorem leads_entryInsert (host : Host p lib cell m) (code : Linked p CoreIndexRV64.image m)
     (site : JoinSite p lib H h k t key r m) :
     Leads p lib ⟨coreRV64EntryInsertBase, r, m⟩
-      (Handed H ⟨coreRV64EntryInsertBase, r, m⟩ (insertParts h t r) fun _ out =>
-        Joined p H h t key k m out ∧ Since H [] (insertParts h t r) 1 m out) := by
+      (Handed H ⟨coreRV64EntryInsertBase, r, m⟩ (setInsertParts h t r) fun _ out =>
+        Joined p H h t key k m out ∧ Since H [] (setInsertParts h t r) 1 m out) := by
   obtain rfl := site.r10
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := host
   have stack := site.stack
@@ -254,9 +254,9 @@ theorem leads_entryInsert (host : Host p lib cell m) (code : Linked p CoreIndexR
         (value : (if k.toNat < (key (q 11)).toNat then 1#64 else 0#64) = flag)
         (side : Side t (r 10 + 8#64) (q 11) flag xs ys e2) :
         Leads p lib ⟨coreRV64EntryInsertBase + 52#64, q, e2⟩
-          (Handed H ⟨coreRV64EntryInsertBase, r, m⟩ (insertParts (r 10 + 8#64) t r) fun _ out =>
+          (Handed H ⟨coreRV64EntryInsertBase, r, m⟩ (setInsertParts (r 10 + 8#64) t r) fun _ out =>
             Joined p H (r 10 + 8#64) t key k m out ∧
-              Since H [] (insertParts (r 10 + 8#64) t r) 1 m out) := by
+              Since H [] (setInsertParts (r 10 + 8#64) t r) 1 m out) := by
       have other : r 10 + 8#64 ≠ q 11 := apart_ne ((List.pairwise_cons.mp set2.apart).1 (q 11, 40)
         (List.mem_map_of_mem inside)) (by decide) (by decide)
       have own := set2.own _ inside

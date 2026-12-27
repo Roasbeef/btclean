@@ -29,7 +29,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainP
 
 /-- The index with another set of changed entries is apart from the other places. Each new node
 was not in use at the start. -/
-theorem Site.marked_gap (site : Site p lib H P genesis I x cell a c cost r m) {t : Shape}
+theorem Site.marked_gap (site : Site p p lib H P genesis I x cell a c cost r m) {t : Shape}
     {key : Word → Word} (origin : ∀ s ∈ setParts (c + 2176#64) t.list,
       s ∈ setParts (c + 2176#64) I.changed.list ∨ Unused H m s) :
     ∀ q ∈ (I.withChanged t key).parts c, Apart (stackOf r) q ∧ Apart (r 12, 72) q ∧
@@ -76,7 +76,7 @@ private theorem keeps_flag (v : Word) :
 set_option maxRecDepth 65536 in
 /-- The function marks one entry. -/
 theorem mark_entry (marked : Marked p lib H cell c I x R d r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : IndexCover p lib H)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : IndexCover p lib H)
     (all : stackOf r ∈ R) (marks : ∀ q ∈ markParts I c, q ∈ R) (few : d + 1 ≤ cost)
     (regs : Marking cell c w r u) (u20 : u 20 = y + 40#64) (mem : y ∈ I.nodes)
     (place : readLE heap (r 2 - 528#64) 8 = y + 40#64) (entry : EntryAt p (y + 40#64) x' rest m) :
@@ -141,7 +141,7 @@ theorem mark_entry (marked : Marked p lib H cell c I x R d r m heap)
       case away => rw [low]; region
       case value => rv_fact
       case room => exact now1.room site 1 (by omega))) with q out same2 keeps2 ⟨joined, step2⟩
-  simp only [insertParts, ↓readPut, low] at step2
+  simp only [setInsertParts, ↓readPut, low] at step2
   obtain ⟨t', key', index, origin'⟩ := index.joined joined step2 same2 null fun q mem =>
     (clear q mem).1.mono area
   have now2 := now1.other site step2 same2 (List.forall_mem_cons.mpr ⟨.inl ⟨_, all, area⟩,
@@ -172,7 +172,7 @@ theorem mark_entry (marked : Marked p lib H cell c I x R d r m heap)
   exact (site.marked_gap (key := key') origin2 q mem).1.mono spares
 
 /-- The function marks the entries of a branch until it reaches the failed entry. -/
-theorem mark_entries (site : Site p lib H P genesis I x cell a c cost r m)
+theorem mark_entries (site : Site p p lib H P genesis I x cell a c cost r m)
     (cover : IndexCover p lib H) (all : stackOf r ∈ R) (marks : ∀ q ∈ markParts I c, q ∈ R)
     (es : Branch) (chain : BranchAt p es m) (inside : ∀ e ∈ es, ∃ y ∈ I.nodes, e.1 = y + 40#64)
     (failed : w ∈ es.map Prod.fst) (above : es.tip ≠ w) (few : d + es.length ≤ cost)
