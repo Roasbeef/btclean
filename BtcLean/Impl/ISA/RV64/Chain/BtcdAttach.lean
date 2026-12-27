@@ -1,11 +1,11 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdBestRV64
 import BtcLean.Impl.ISA.RV64.Chain.BtcdStatusCall
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
-import BtcLean.Impl.ISA.RV64.Chain.Go.ChainAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 import BtcLean.Impl.ISA.RV64.Chain.Go.ListSlot
 import BtcLean.Impl.ISA.RV64.Chain.Go.OwnRun
 import BtcLean.Impl.ISA.RV64.Chain.Go.PoolMeet
+import BtcLean.Impl.ISA.RV64.Chain.ReorgPath
 import BtcLean.Impl.ISA.RV64.Chain.ReorgRenew
 
 /-!
@@ -29,25 +29,6 @@ variable {G : Program} {S : Given} {A : Activation} {u r : Nat → Word} {m : Me
   {i v D L f a : Word} {n k e : Nat} {new X : List (Word × Nat)} {xs vs : List Word}
   {post : State → Prop}
 
-/-- The first `k` nodes of the chain that ends with the node `a`, in the order of
-their heights. -/
-def climb (S : Given) (a : Word) (k : Nat) : List Word := (List.range k).reverse.map (back S a)
-
-/-- One more node. -/
-theorem climb_succ (S : Given) (a : Word) (k : Nat) :
-    climb S a (k + 1) = back S a k :: climb S a k := by
-  simp [climb, List.range_succ]
-
-/-- The nodes from `a` down to the node behind the fork `f`. There are `n`. Their
-status bytes are in the pool. -/
-def SideNodes (G : Program) (S : Given) (a f : Word) (n : Nat) (X : List (Word × Nat)) : Prop :=
-  back S a n = f ∧ f ≠ 0#64 ∧ n < 2 ^ 64 ∧ ∀ j < n, back S a j ≠ 0#64 ∧ back S a j ≠ f ∧
-    (back S a j + 112#64, 1) ∈ X ∧ Shown G.p.readable 1 (back S a j + 112#64, 1) ∧
-      Within S.I (back S a j, 8) ∧ Shown G.p.readable 8 (back S a j, 8)
-
-/-- The block of the node at `a` is not known to be invalid. -/
-def Clean (m : Memory) (a : Word) : Prop := readLE m (a + 112#64) 1 &&& 12#64 = 0#64
-
 set_option maxRecDepth 65536 in
 /-- `PushFront` adds the node at `a` to the list at `L`. -/
 theorem leads_pushFront (rt : Runtime G)
@@ -59,9 +40,10 @@ theorem leads_pushFront (rt : Runtime G)
     Leads G.p G.lib ⟨0x2dc794#64, r, m⟩ fun t => t.pc = 0x2dc770#64 ∧ ∃ x,
       ReorgWalk G S A u i v D L f new e X L (x :: xs) (a :: vs) t.regs t.mem ∧ t.regs 5 = a ∧
         (∀ s ∈ X, Same s m t.mem) ∧ Same (D, 48) m t.mem := by
-  obtain ⟨⟨now, top, thread, slots⟩, pool, list, far, owned, fresh⟩ := id walk
+  obtain ⟨⟨now, top, thread, -, slots⟩, pool, list, far, owned, fresh⟩ := id walk
   obtain ⟨back, detach, attach, forks, chain, node, free, free'⟩ := id slots
-  obtain ⟨link, thread', -, frame, spill, detach', attach', away, away₁, away₂, away₃, away₄, some₁, some₂⟩ := fr
+  obtain ⟨link, thread', -, frame, spill, detach', attach', away, away₁, away₂, away₃, away₄,
+    some₁, some₂⟩ := fr
   have still := now.world.still
   delta reorgHolds reorgWrites at now pool
   have first := list.first
@@ -103,9 +85,9 @@ theorem leads_pushFront (rt : Runtime G)
     (away_cons (by region) fun s mem => near s (List.mem_append_right _ mem))
     (made.ne_zero (by decide))
   have off₁ : Away (xs.headD L + 8#64, 8) [(L, 8), (L + 16#64, 32), (y 10, 40), (D, 48), (v, 4),
-      (i + 24#64, 24), (u 2 + 8#64, 16), (u 2 + 18446744073709551528#64, 88)] := by
+      (i + 24#64, 24), (i + 56#64, 8), (u 2 + 8#64, 16), (u 2 + 18446744073709551528#64, 88)] := by
     refine away_cons (off _ (by simp)) (away_cons (off _ (by simp)) ?_)
-    refine away_cons ?_ (away_cons ?_ (away_cons ?_ (away_cons ?_ (away_cons ?_ (away_cons ?_ away_nil)))))
+    repeat' first | exact away_nil | refine away_cons ?_ ?_
     all_goals exact link_apart slot (by region) fun s mem =>
       pool.away s (List.mem_append_right _ mem) _ (by simp)
   go_run 216
@@ -118,9 +100,9 @@ theorem leads_pushFront (rt : Runtime G)
     readLE final (y 10) 8 = xs.headD L ∧ readLE final (y 10 + 8#64) 8 = L ∧
     ElementAt final L (y 10) a ∧
     (xs ≠ [] → readLE final (L + 8#64) 8 = readLE m (L + 8#64) 8)) ∧
-    ReorgSlots u i v D L f final ∧ Same (D, 48) m final ∧
-    Changes [(xs.headD L + 8#64, 8), (L, 48), (y 10, 40)] heap final) ⟨?_, ?_, ?_, ?_⟩
-    fun final ⟨⟨one, two, count, next, prev, value, last⟩, slots, empty, writes⟩ => ?_
+    ReorgSlots u i v D L f final ∧ Same (D, 48) m final ∧ Same (i + 56#64, 8) m final ∧
+    Changes [(xs.headD L + 8#64, 8), (L, 48), (y 10, 40)] heap final) ⟨?_, ?_, ?_, ?_, ?_⟩
+    fun final ⟨⟨one, two, count, next, prev, value, last⟩, slots, empty, index, writes⟩ => ?_
   · refine ⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_⟩, fun some => ?_⟩
     on_goal 9 => have := apart some
     all_goals simp only [readMemory]
@@ -129,12 +111,13 @@ theorem leads_pushFront (rt : Runtime G)
       (by simp only [readMemory])
   · region
   · region
+  · region
   replace now := now.less (fun t mem => ⟨t, mem, .refl⟩) (fun t mem => ⟨t, mem, .refl⟩)
     (fun t mem => ⟨t, mem, .refl⟩) le_rfl (Nat.add_sub_cancel e G.fee).ge
-  have done := walk.front now pool all (by region) fresh' mine writes slots
-    (q := Btcd.RiscV.put q₄ 7 (readLE m (L + 40#64) 8 + 1#64)) (by simp only [↓readPut, readKnown])
-    (by simp only [↓readPut, readKnown]) one two count next prev value last
-  exact .done ⟨rfl, y 10, done.1, by simp only [↓readPut, readKnown], done.2, empty⟩
+  have done := walk.front now pool all (by region) fresh' mine writes index slots
+    (q := Btcd.RiscV.put q₄ 7 (readLE m (L + 40#64) 8 + 1#64)) (by simp only [↓readPut])
+    (by simp only [↓readPut]) one two count next prev value last
+  exact .done ⟨rfl, y 10, done.1, by simp only [↓readPut], done.2, empty⟩
 
 set_option maxRecDepth 65536 in
 /-- One round of the loop. It ends at the start of the next round with the parent
@@ -155,7 +138,7 @@ theorem leads_attachStep (rt : Runtime G)
           readLE m (a + 112#64) 1 &&& 12#64 ≠ 0#64 ∧ t.pc = 0x2dca0e#64 ∧ t.regs 11 = L ∧
             t.regs 5 = xs.headD 0#64 ∧
             ReorgWalk G S A u i v D L f new (e + G.fee) X L xs vs t.regs t.mem) := by
-  obtain ⟨⟨now, top, thread, slots⟩, pool, list, far, owned, fresh⟩ := id walk
+  obtain ⟨⟨now, top, thread, -, slots⟩, pool, list, far, owned, fresh⟩ := id walk
   obtain ⟨back, detach, attach, forks, chain, node, free, free'⟩ := id slots
   obtain ⟨link, thread', site, frame, spill, detach', attach', away, away₁, away₂, away₃, away₄,
     some₁, some₂⟩ := id fr
@@ -183,8 +166,8 @@ theorem leads_attachStep (rt : Runtime G)
       exact ⟨(one.read (by region)).trans slots.free.1,
         by simpa only [BitVec.add_assoc, addLiterals] using free,
         (two.read (by region)).trans slots.free.2.2⟩
-    replace walk := walk.keep now pool bytes (by region) (slots.same (by region) (by region)
-      (by region) lock (by simp only [readMemory])) ‹_› ‹_›
+    replace walk := walk.keep now pool bytes (by region) (by region) (slots.same (by region)
+      (by region) (by region) lock (by simp only [readMemory])) ‹_› ‹_›
     have empty : Same (D, 48) m heap := by region
     have old (s : Word × Nat) (mem : s ∈ X) := bytes s (List.mem_append_left _ mem)
     have now_ : readLE heap (u 2 + 18446744073709551576#64) 8 = a := by simp only [readMemory]
@@ -192,11 +175,12 @@ theorem leads_attachStep (rt : Runtime G)
     refine leads_branch (fun clean => ?_) (fun bad => ?_)
     · refine leads_then (out := fun q final => ∃ x,
         ReorgWalk G S A u i v D L f new e X L (x :: xs) (a :: vs) q final ∧ q 5 = a ∧
-          (∀ s ∈ X, Same s heap final) ∧ Same (D, 48) heap final) (leads_pushFront rt elem code jumps fr
+          (∀ s ∈ X, Same s heap final) ∧ Same (D, 48) heap final) (leads_pushFront rt elem code jumps
+        fr
         ⟨{ walk.state with top := ?_, thread := ?_ }, walk.pool, walk.list, walk.far, walk.owned,
           walk.fresh⟩ now_) fun q heap ⟨x, walk, at_, old', empty'⟩ frozen => ?_
-      · simp only [↓readPut, readKnown]
-      · simp only [↓readPut, readKnown]
+      · simp only [↓readPut]
+      · simp only [↓readPut]
       rv_transport frozen
       have still := walk.state.now.world.still
       have forks := walk.state.slots.fork
@@ -205,9 +189,9 @@ theorem leads_attachStep (rt : Runtime G)
       refine .done ⟨same_all old old', fun x hit => (empty' x hit).trans (empty x hit),
         .inl ⟨clean, rfl, ?_, ?_, x, { walk with state := { walk.state with
           top := ?_, thread := ?_ } }⟩⟩
-      · simp only [↓readPut, readKnown]
-      · simp only [↓readPut, readKnown]
-      · simp only [↓readPut, readKnown]
+      · simp only [↓readPut]
+      · simp only [↓readPut]
+      · simp only [↓readPut]
       · simp only [↓readPut, walk.state.thread]
     · have size := walk.list.size
       have first := walk.list.first
@@ -222,7 +206,7 @@ theorem leads_attachStep (rt : Runtime G)
         go_run 886
         refine .done ⟨old, empty, .inr ⟨bad, rfl, ?_, ?_, { walk with state := { walk.state with
           top := ?_, thread := ?_ } }⟩⟩
-        all_goals simp only [↓readPut, readKnown, nil, List.headD_nil]
+        all_goals simp only [↓readPut, nil, List.headD_nil]
       · rw [ite_eq_right fun no => nil (zero.mp no)]
         have head : xs.headD L = xs.headD 0#64 := by
           cases xs with
@@ -231,7 +215,7 @@ theorem leads_attachStep (rt : Runtime G)
         go_run 886
         refine .done ⟨old, empty, .inr ⟨bad, rfl, ?_, ?_, { walk with state := { walk.state with
           top := ?_, thread := ?_ } }⟩⟩
-        all_goals simp only [↓readPut, readKnown]
+        all_goals simp only [↓readPut]
         exact list.first.trans head
   all_goals go_side
 
@@ -242,7 +226,9 @@ theorem leads_attach (rt : Runtime G)
     (elem : Constant S btcdRV64ElementTypeBase btcdRV64ElementType)
     (code : Linked G.p BtcdBestRV64.image m) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (index : Linked G.p BtcdIndexRV64.image m) (fr : ReorgFrame G S u i v D L)
-    (branch : SideNodes G S a f n X) (d : Nat) (sum : k + d = n)
+    (path : Above G S a f n)
+    (bytes : ∀ j < n, (back S a j + 112#64, 1) ∈ X ∧
+      Shown G.p.readable 1 (back S a j + 112#64, 1)) (d : Nat) (sum : k + d = n)
     (walk : ReorgWalk G S A u i v D L f new (e + d * G.fee) X L xs (climb S a k) r m)
     (at_ : r 5 = back S a k) (fork : r 10 = f) (before : ∀ j < k, Clean m (back S a j)) :
     Leads G.p G.lib ⟨0x2dc776#64, r, m⟩ fun t =>
@@ -252,36 +238,40 @@ theorem leads_attach (rt : Runtime G)
           ∃ j < n, ¬Clean m (back S a j) ∧ (∀ i < j, Clean m (back S a i)) ∧
             t.pc = 0x2dca0e#64 ∧ t.regs 11 = L ∧ ∃ ys, t.regs 5 = ys.headD 0#64 ∧
               ReorgWalk G S A u i v D L f new e X L ys (climb S a j) t.regs t.mem) := by
-  obtain ⟨last, real, few, nodes⟩ := id branch
   induction d generalizing k xs r m with
   | zero =>
     obtain rfl : k = n := sum
     rw [Nat.zero_mul, Nat.add_zero] at walk
-    rw [last] at at_
+    rw [path.last] at at_
     have still := walk.state.now.world.still
     have top := walk.state.top
     go_run
-    rw [ite_eq_right real]
+    rw [ite_eq_right path.real]
     go_run 544
     refine .done ⟨fun _ _ _ _ => rfl, fun _ _ => rfl, .inl ⟨before, rfl, xs,
       { walk with state := { walk.state with top := ?_, thread := ?_ } }⟩⟩
-    · simp only [↓readPut, readKnown]
+    · simp only [↓readPut]
     · simp only [↓readPut, walk.state.thread]
   | succ d ih =>
-    obtain ⟨some, other, mem, seen, own, shown⟩ := nodes k (by omega)
+    have lt : k < n := by omega
+    obtain ⟨mem, seen⟩ := bytes k lt
+    have few := path.few
     have size : xs.length = k := by
-      rw [walk.list.values.length_eq, climb, List.length_map, List.length_reverse, List.length_range]
+      rw [walk.list.values.length_eq, climb, List.length_map, List.length_reverse,
+        List.length_range]
     refine ((leads_attachStep rt elem code jumps index fr (e := e + d * G.fee)
-      (walk.cheaper (by rw [Nat.succ_mul]; omega)) (by omega) at_ fork some other mem seen own
-      shown).frozen G.keep).bind fun t both => ?_
+      (walk.cheaper (by rw [Nat.succ_mul]; omega)) (by omega) at_ fork (path.some k lt)
+      (path.other k lt) mem seen (path.own k lt) (path.shown k lt)).frozen G.keep).bind
+        fun t both => ?_
     obtain ⟨_, q, heap⟩ := t
-    obtain ⟨⟨old, empty, ⟨clean, rfl, fork, at_, x, walk⟩ | ⟨bad, rfl, list, at_, walk⟩⟩, frozen⟩ := both
-    · have same (j : Nat) (lt : j < n) :
-          Clean heap (back S a j) ↔ Clean m (back S a j) := by
-        rw [Clean, Clean, (old _ (nodes j lt).2.2.1).read .refl]
+    obtain ⟨⟨old, empty, ⟨clean, rfl, fork, at_, x, walk⟩ | ⟨bad, rfl, list, at_, walk⟩⟩,
+      frozen⟩ := both
+    · have same (j : Nat) (lt : j < n) : Clean heap (back S a j) ↔ Clean m (back S a j) := by
+        rw [Clean, Clean, (old _ (bytes j lt).1).read .refl]
       change Frozen G.p m heap at frozen
       rv_transport frozen
-      have rest := ih (r := q) (m := heap) code jumps index (k := k + 1) (by omega) (climb_succ S a k ▸ walk)
+      have rest := ih (r := q) (m := heap) code jumps index (k := k + 1) (by omega)
+        (climb_succ S a k ▸ walk)
         (at_.trans (back_next a k)) fork fun j lt => by
           rw [same j (by omega)]
           rcases Nat.lt_succ_iff_lt_or_eq.mp lt with lt | rfl
