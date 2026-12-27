@@ -37,7 +37,8 @@ private theorem leads_blockBuffer (lib : BlockLibrary G S pool) (args : BlockArg
     (now : Now G S ⟨r 2, blockRanges r, cost, m₀⟩ (r 2 + 18446744073709551320#64) (blockDepth G)
       ((p, 8) :: blockFrame r :: blockRanges r) ((p, 8) :: blockFrame r :: blockRanges r) [(p, 8)]
       k m)
-    (buf : Owned G.p.readable G.p.writable 1 (p, 8)) (buffer : BufferAt G S m (r 12) bs)
+    (buf : Owned G.p.readable G.p.writable 1 (p, 8))
+    (apart : Away (p, 8) (blockFrame r :: blockRanges r)) (buffer : BufferAt G S m (r 12) bs)
     (back : readLE m (r 2 + 18446744073709551320#64) 8 = r 1)
     (msg : readLE m (r 2 + 8#64) 8 = r 10)
     (table : readLE m (r 2 + 16#64) 8 = bufferReaderTable)
@@ -61,7 +62,7 @@ private theorem leads_blockBuffer (lib : BlockLibrary G S pool) (args : BlockArg
     rfl
   refine leads_know (P := fun heap => BufferAt G S heap (r 12) bs) (buffer.same (by region))
     fun buffer => ?_
-  refine next p k _ _ ⟨now.stores (by region), frame, buf, buffer⟩ paid ?_ ?_ ?_ ?_ <;> rv_fact
+  refine next p k _ _ ⟨now.stores (by region), frame, buf, apart, buffer⟩ paid ?_ ?_ ?_ ?_ <;> rv_fact
 
 set_option maxRecDepth 65536 in
 /-- The function stores its arguments and gets a small buffer. -/
@@ -105,9 +106,10 @@ theorem leads_blockOpen (lib : BlockLibrary G S pool) (args : BlockArgs G r)
     rw [Nat.one_mul] at now
     replace buffer := buffer.same (heap := heap₂) (by region)
     go_run 136
-    refine leads_blockBuffer lib args ready code jumps (k := cost - (G.fee + 2 * 8)) ?_ buf buffer
+    refine leads_blockBuffer lib args ready code jumps (k := cost - (G.fee + 2 * 8)) ?_ buf ?_ buffer
       ?_ ?_ ?_ ?_ ?_ (by omega) ?_ ?_ ?_ ?_ next
     · go_state
+    · region
     all_goals rv_fact
     rw [enc]
     rfl
@@ -118,9 +120,10 @@ theorem leads_blockOpen (lib : BlockLibrary G S pool) (args : BlockArgs G r)
     go_new
     clear prior
     go_run 136
-    refine leads_blockBuffer lib args ready code jumps (k := cost) ?_ buf buffer
+    refine leads_blockBuffer lib args ready code jumps (k := cost) ?_ buf ?_ buffer
       ?_ ?_ ?_ ?_ ?_ (by omega) ?_ ?_ ?_ ?_ next
     · go_state
+    · region
     all_goals rv_fact
     rw [enc]
     rfl

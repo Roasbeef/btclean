@@ -25,6 +25,8 @@ structure BlockState (G : Program) (S : Given) (r : Nat → Word) (m₀ : Memory
   frame : BlockFrame G S r p heap
   /-- The function may write the small buffer. -/
   buf : Owned G.p.readable G.p.writable 1 (p, 8)
+  /-- The small buffer meets no other range. -/
+  apart : Away (p, 8) (blockFrame r :: blockRanges r)
   /-- The reader. -/
   buffer : BufferAt G S heap (r 12) bs
 
