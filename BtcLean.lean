@@ -502,6 +502,17 @@ import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.Start
 import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.Turning
 import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.WordOne
 import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.WordTwo
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AddCoin
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AddCoin.Copied
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AddCoin.Find
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AddCoin.Frame
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AddCoin.Marked
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AddCoin.Moved
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AddCoin.Node
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AddCoin.Ready
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AddCoin.Return
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AddCoin.Site
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AddCoin.Start
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AllocateBuckets
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AllocateBuckets.Chunk
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AllocateBuckets.End
@@ -1257,6 +1268,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.SpendCoin
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheReleased
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CoinsBeside
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AddCoin.Site
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AddCoin.Spendable
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AddCoin.Start
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AddCoin.Node
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AddCoin.Find

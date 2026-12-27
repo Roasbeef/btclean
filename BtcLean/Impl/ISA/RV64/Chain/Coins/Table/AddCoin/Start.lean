@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AddCoin.Site
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AddCoin.Spendable
 
 /-!
 # The start of `AddCoin`
@@ -41,34 +42,6 @@ structure StoreFrame (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell
 abbrev StoreOpened (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell v : Word)
     (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop :=
   StoreFrame p lib H cell v r u heap ∧ Changes [(r 2 - 4480#64, 4480)] m heap
-
-/-- The script of a spendable coin. -/
-theorem spendable_iff : c.isSpendable = true ↔ c.output.scriptPubKey.code.val.head? ≠ some 0x6a ∧
-    c.output.scriptPubKey.code.val.length ≤ 10000 := by
-  have iff := Script.isUnspendable_iff c.output.scriptPubKey
-  unfold Coin.isSpendable
-  cases eq : c.output.scriptPubKey.isUnspendable <;> rw [eq] at iff
-  · simp only [Bool.false_eq_true, false_iff, not_or, Nat.not_lt] at iff
-    simpa using iff
-  · simp only [true_iff] at iff
-    simp only [Bool.not_true, Bool.false_eq_true, false_iff, not_and, Nat.not_le]
-    exact fun ne => iff.resolve_left ne
-
-/-- The test of the first byte. -/
-theorem first_byte {bytes : List UInt8} (same : Spells d bytes m) (some : 0 < bytes.length) :
-    readLE m d 1 = 106#64 ↔ bytes.head? = .some 0x6a := by
-  have byte := same 0 some
-  rw [show d + Tokenizer.word 0 = d by simp [Tokenizer.word]] at byte
-  cases bytes with
-  | nil => simp at some
-  | cons b bs =>
-    rw [List.getElem_cons_zero] at byte
-    rw [List.head?_cons, Option.some.injEq, ← UInt8.toBitVec_inj, ← byte]
-    simp only [readLE, Nat.mul_zero, BitVec.shiftLeft_zero, BitVec.add_zero]
-    generalize m d = x
-    change _ ↔ x = 106#8
-    clear byte same some
-    constructor <;> intro eq <;> bv_decide
 
 /-- A script apart from the stack is not as large as the address space. -/
 theorem script_room {a : Word} {n : Nat} (gap : Apart (a, 4480) (d, n))

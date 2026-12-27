@@ -57,10 +57,11 @@ structure StoreSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : C
   fresh : c.isSpendable = true → r 13 ≠ 0#64 ∨ coins.lookup o = none
 
 /-- What the caller has after the call. The cache stands for `coins` now. -/
-def StoreBack (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word) (coins : UtxoSet)
-    (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat)) (c : Coin) (d a : Word)
-    (S : Word × Nat) (m : Memory) (heap : Memory) : Prop :=
-  ∃ z, CacheHolds p H coreRV64CacheSlots B v coins z w under G heap ∧
+def StoreBack (p : Permissions) (H : Heap (Data p)) (slots : Word × Word) (B : CoinBase p H)
+    (v : Word) (coins : UtxoSet) (s : CacheShape) (w : Word) (under : UtxoSet)
+    (G : List (Word × Nat))
+    (c : Coin) (d a : Word) (S : Word × Nat) (m : Memory) (heap : Memory) : Prop :=
+  ∃ z, CacheHolds p H slots B v coins z w under G heap ∧
     ViewStep p H (cacheRoom B v) (s.ranges v ++ G ++ coinBlock d c) [S, (a, 48)] 7 m
       (z.ranges v ++ G) heap ∧
     CoinLeft H a c d (z.ranges v ++ G) heap
@@ -71,7 +72,8 @@ abbrev StoreDone (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : W
     (o : OutPoint) (c : Coin) (d : Word) (r : Nat → Word) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64AddCoinBase, r, m⟩ (s.ranges v ++ G ++ coinBlock d c ++
     [(r 2 - 4480#64, 4480), (r 12, 48)]) fun _ out =>
-      StoreBack p H B v (putCoin coins o c) s w under G c d (r 12) (r 2 - 4480#64, 4480) m out
+      StoreBack p H coreRV64CacheSlots B v (putCoin coins o c) s w under G c d (r 12)
+        (r 2 - 4480#64, 4480) m out
 
 /-- The frame of `AddCoin` has 128 bytes and twelve registers. -/
 abbrev storeSaves : List (Nat × Nat) :=

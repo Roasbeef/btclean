@@ -26,7 +26,8 @@ set_option maxRecDepth 65536 in
 /-- The end of the function. -/
 theorem storeReturn (site : StoreSite p lib H B v coins s w under G o c d cell r m)
     (frame : StoreFrame p lib H cell v r u heap)
-    (back : StoreBack p H B v (putCoin coins o c) s w under G c d (r 12) (r 2 - 4480#64, 4480) m
+    (back : StoreBack p H coreRV64CacheSlots B v (putCoin coins o c) s w under G c d (r 12)
+        (r 2 - 4480#64, 4480) m
       heap) :
     Leads p lib ⟨coreRV64AddCoinBase + 390#64, u, heap⟩
       (StoreDone p H B v coins s w under G o c d r m) := by
@@ -48,7 +49,8 @@ theorem storeReturn (site : StoreSite p lib H B v coins s w under G o c d cell r
 /-- The cache has the coin. -/
 theorem StoreMarked.back (spend : c.isSpendable = true)
     (marked : StoreMarked p lib H B cell v coins s w under G o c d r m u heap) :
-    StoreBack p H B v (putCoin coins o c) s w under G c d (r 12) (r 2 - 4480#64, 4480) m heap := by
+    StoreBack p H coreRV64CacheSlots B v (putCoin coins o c) s w under G c d (r 12)
+        (r 2 - 4480#64, 4480) m heap := by
   obtain ⟨-, z, xs, y, ys, -, means, -, full⟩ := marked
   rw [putCoin, ite_eq_left spend]
   exact ⟨z, { full.below with cache := full.cache, means := means }, full.step,
@@ -57,7 +59,8 @@ theorem StoreMarked.back (spend : c.isSpendable = true)
 /-- The caller keeps an unspendable coin. -/
 theorem StoreSite.unchanged (site : StoreSite p lib H B v coins s w under G o c d cell r m)
     (spend : c.isSpendable = false) (changes : Changes [(r 2 - 4480#64, 4480)] m heap) :
-    StoreBack p H B v (putCoin coins o c) s w under G c d (r 12) (r 2 - 4480#64, 4480) m heap := by
+    StoreBack p H coreRV64CacheSlots B v (putCoin coins o c) s w under G c d (r 12)
+        (r 2 - 4480#64, 4480) m heap := by
   rw [putCoin, ite_eq_right (by simp [spend])]
   obtain ⟨holds, step⟩ := site.holds.quiet changes site.stackTaken site.stack.write site.off
   have since := Since.changes (H := H) changes (List.forall_mem_singleton.mpr site.stackTaken)

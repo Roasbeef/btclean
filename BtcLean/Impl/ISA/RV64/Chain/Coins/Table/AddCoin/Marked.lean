@@ -38,12 +38,12 @@ def StoreMarked (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : CoinB
         (r 2 - 4480#64, 4480) m z heap
 
 /-- A step from one table to another. -/
-theorem StoreFull.after (h : StoreFull p H coreRV64CacheSlots B v s w under G c d a S m t heap)
-    (cache : CacheAt p H v t' out) (below : CacheBelow p H coreRV64CacheSlots B v w under
-      (t'.ranges v) G out)
+theorem StoreFull.after {slots : Word × Word}
+    (h : StoreFull p H slots B v s w under G c d a S m t heap)
+    (cache : CacheAt p H v t' out) (below : CacheBelow p H slots B v w under (t'.ranges v) G out)
     (step : ViewStep p H (cacheRoom B v) (t.ranges v ++ G) T 0 heap (t'.ranges v ++ G) out)
     (part : ∀ q ∈ T, Part q S) (gap : Apart S (a, 48)) :
-    StoreFull p H coreRV64CacheSlots B v s w under G c d a S m t' out := by
+    StoreFull p H slots B v s w under G c d a S m t' out := by
   have copy := step.copy h.object.1 fun q mem => (List.mem_append.mp mem).elim (h.object.2 q)
     fun mem => gap.mono (part q mem)
   exact ⟨cache, below, h.step.trans step fun q mem => .inl ⟨S, by simp, part q mem⟩,
