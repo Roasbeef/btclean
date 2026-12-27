@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdCheckpointRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdContextRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
@@ -23,8 +24,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Start
 
   Checked claims:
   * `images_fit`: these ranges do not overlap.
+  * `behind_free`: no range has the bytes behind the inputs.
   * `jumps_linked`, `work_linked`, `header_linked`, `sizes_linked`,
-    `time_linked`, `sanity_linked`, `merkle_linked`, `context_linked`,
+    `time_linked`, `sanity_linked`, `merkle_linked`, `context_linked`, `checkpoint_linked`,
     `bigIntType_constant`, `wordType_constant`, `types_loaded`,
     `merkleTypes_loaded`, `logTypes_loaded`, `tables_loaded`, `globals_loaded`,
     `globals`, `logVar_loaded` and `logMethod_loaded`: the memory has the code, the constants and
@@ -78,12 +80,17 @@ def merkle : List BtcdMerkleRV64 := [
 def context : List BtcdContextRV64 := [
   .chainParams, .chainInterval, .chainMinTimespan, .chainMaxTimespan]
 
+/-- The functions of BtcdCheckpointRV64. -/
+def checkpoint : List BtcdCheckpointRV64 := [
+  .verifyCheckpoint, .findCheckpoint, .matchCheckpoint, .searchCheckpoint]
+
 /-- All functions. -/
 def codes : List CodeImage :=
   jumps.map BtcdJumpsRV64.image ++ (work.map BtcdWorkRV64.image ++
     (header.map BtcdHeaderRV64.image ++ (sizes.map BtcdSizesRV64.image ++
       (time.map BtcdTimeRV64.image ++ (sanity.map BtcdSanityRV64.image ++
-        (merkle.map BtcdMerkleRV64.image ++ context.map BtcdContextRV64.image))))))
+        (merkle.map BtcdMerkleRV64.image ++ (context.map BtcdContextRV64.image ++
+          checkpoint.map BtcdCheckpointRV64.image)))))))
 
 /-- The variable `time.Local`. -/
 def zone : Word × Array (BitVec 8) := (0xa5d018, Pinned.words [localZone])
@@ -155,6 +162,31 @@ theorem images_fit (small : bytes.size ≤ 0x100000) : Fit (Pinned.sizes (parts 
       change 0x0f001000 + _ ≤ _
       omega
 
+/-- The bytes behind the inputs belong to no range. -/
+theorem behind_free (small : bytes.size ≤ 0x100000) {x : Word}
+    (hit : Hits (BitVec.ofNat 64 (0x0f001000 + bytes.size), 16) x) :
+    0x0f001000 ≤ x.toNat ∧ x.toNat < 0x10000000 ∧ ¬(given (parts bytes)).I x := by
+  have hit : (x - BitVec.ofNat 64 (0x0f001000 + bytes.size)).toNat < 16 := hit
+  have near : 0x0f001000 + bytes.size ≤ x.toNat ∧ x.toNat < 0x0f001010 + bytes.size := by
+    rw [BitVec.toNat_sub, BitVec.toNat_ofNat] at hit
+    omega
+  refine ⟨by omega, by omega, fun own => ?_⟩
+  obtain ⟨t, mem, at_⟩ := List.any_eq_true.mp own
+  have at_ := of_decide_eq_true at_
+  have mem := List.mem_map_of_mem
+    (f := fun t : Word × Array (BitVec 8) => (t.1.toNat, t.2.size)) mem
+  change _ ∈ Pinned.sizes (parts bytes) at mem
+  rw [sizes_eq] at mem
+  rcases List.mem_append.mp mem with mem | one
+  · have := most_fit.2 _ mem
+    change _ ≤ 0x0f001000 at this
+    dsimp only at this
+    omega
+  · have one := List.mem_singleton.mp one
+    obtain ⟨first, second⟩ := Prod.mk.inj one
+    change _ = 0x0f001000 at first
+    omega
+
 private theorem text_fit : ∀ i ∈ codes,
     i.base.toNat % 2 = 0 ∧ i.base.toNat + i.bytes.size ≤ 0xa00000 := by
   decide +kernel
@@ -221,7 +253,17 @@ theorem context_linked (small : bytes.size ≤ 0x100000) :
     (List.mem_append_right _
       (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
         (List.mem_append_right _
-          (List.mem_map_of_mem (by cases k <;> simp [context])))))))))
+          (List.mem_append_left _ (List.mem_map_of_mem (by cases k <;> simp [context]))))))))))
+
+/-- The functions of BtcdCheckpointRV64 are loaded. -/
+theorem checkpoint_linked (small : bytes.size ≤ 0x100000) :
+    Linked access BtcdCheckpointRV64.image (first (parts bytes)) := fun k =>
+  loaded small (List.mem_append_right _ (List.mem_append_right _
+    (List.mem_append_right _
+      (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
+        (List.mem_append_right _
+          (List.mem_append_right _
+            (List.mem_map_of_mem (by cases k <;> simp [checkpoint]))))))))))
 
 /-- The type of `big.Int` is loaded. -/
 theorem bigIntType_constant (small : bytes.size ≤ 0x100000) :

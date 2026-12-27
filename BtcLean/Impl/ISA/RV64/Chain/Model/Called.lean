@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdCheckpointRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdContextRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdSizesRV64
@@ -37,6 +38,8 @@ structure Called (S : Given) (r : Nat → Word) (m : Memory) (l : List (BitVec 8
   time : Linked simple.p BtcdTimeRV64.image m
   /-- The methods of a BlockChain. -/
   context : Linked simple.p BtcdContextRV64.image m
+  /-- The checkpoint functions. -/
+  checkpoint : Linked simple.p BtcdCheckpointRV64.image m
   /-- The type descriptors. -/
   types : BtcdTypes S
   /-- The types of the arguments of a log line. -/
@@ -49,9 +52,17 @@ structure Called (S : Given) (r : Nat → Word) (m : Memory) (l : List (BitVec 8
   globals : BtcdGlobals simple S
   /-- The function can start. -/
   ready : Ready simple S r m [(r 2 + 8#64, spill)] [] (simple.deep + depth) (calls * simple.fee)
+  /-- It can also start if it writes the 16 bytes behind its inputs. -/
+  behind : Ready simple S r m [(r 2 + 8#64, spill), (BitVec.ofNat 64 (0x0f001000 + l.length), 16)]
+    [] (simple.deep + depth) (calls * simple.fee)
   /-- The place for its arguments. -/
   spill : Owned simple.p.readable simple.p.writable 8 (r 2 + 8#64, spill)
   /-- Its inputs. -/
   holds : Holds S 0x0f001000 l
+  /-- The 16 bytes behind them are zero. -/
+  zero : ∀ x, Hits (BitVec.ofNat 64 (0x0f001000 + l.length), 16) x → m x = 0
+  /-- They are two words if the inputs end at a multiple of eight. -/
+  words : l.length % 8 = 0 →
+    Owned simple.p.readable simple.p.writable 8 (BitVec.ofNat 64 (0x0f001000 + l.length), 16)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

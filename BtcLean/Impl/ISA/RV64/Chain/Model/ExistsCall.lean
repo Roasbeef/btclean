@@ -27,34 +27,55 @@ theorem exists_call (l : List (BitVec 8)) (small : l.length ≤ 0x100000) (r : N
     ∃ (S : Given) (q : Nat → Word) (m : Memory),
       (∀ k, k ≠ 1 → k ≠ 2 → k ≠ 27 → q k = r k) ∧ Called S q m l spill depth calls := by
   have small' : l.toArray.size ≤ 0x100000 := by simpa using small
+  have free {x : Word} (hit : Hits (BitVec.ofNat 64 (0x0f001000 + l.length), 16) x) :=
+    behind_free small' (x := x) (by simpa using hit)
+  have stack : 0x20000000 + (0x1000 + depth) ≤ 0x28000000 := by omega
+  have room : calls * 0x10000 ≤ 0x8000000 := by omega
   refine ⟨given (parts l.toArray),
     fun k => if k = 1 then 0#64 else if k = 2 then 0x28000000#64 else if k = 27 then
       0x0f000000#64 else r k, first (parts l.toArray), fun k one two thread => ?_,
     jumps_linked small', work_linked small', header_linked small', sizes_linked small',
-    time_linked small', context_linked small', types_loaded small', logTypes_loaded small',
-    logger rfl small', tables_loaded small', globals_loaded small',
+    time_linked small', context_linked small', checkpoint_linked small', types_loaded small',
+    logTypes_loaded small', logger rfl small', tables_loaded small', globals_loaded small',
     start_ready (images_fit small') guard_mem (show (0 : Word).toNat % 2 = 0 by decide) rfl
-      ⟨?_, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩ ?_
-      (by simp) (List.pairwise_singleton _ _) ?_,
+      ⟨stack, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩ ?_
+      (by simp) (List.pairwise_singleton _ _) room,
+    start_ready_of (images_fit small') guard_mem (show (0 : Word).toNat % 2 = 0 by decide) rfl
+      ⟨stack, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩ ?_
+      (by simp) ?_ room,
     ⟨⟨show 0x28000008 % 8 = 0 by decide, ?_, fun _ _ => trivial⟩, ?_, fun i lt => ?_⟩,
-    Holds.input_bytes small⟩
+    Holds.input_bytes small, fun x hit => Pinned.lookup_other
+      (Bool.eq_false_iff.mpr (free hit).2.2), fun even => ⟨⟨?_, ?_, fun _ _ => trivial⟩, ?_,
+        fun i lt => (free (hits_offset lt)).1⟩⟩
   · dsimp only
     rw [ite_eq_right one, ite_eq_right two, ite_eq_right thread]
-  · change 0x20000000 + (0x1000 + depth) ≤ 0x28000000
-    omega
   · intro s mem
     obtain rfl := List.mem_singleton.mp mem
     change 0x28000000 ≤ 0x28000008 ∧ 0x28000008 + spill ≤ 0x30000000
     omega
-  · change calls * 0x10000 ≤ _
-    omega
+  · intro s mem x hit
+    rcases List.mem_cons.mp mem with rfl | mem
+    · have hit : (x - 0x28000008#64).toNat < spill := hit
+      left
+      change 0x28000000 ≤ x.toNat ∧ _
+      bv_omega
+    · obtain rfl := List.mem_singleton.mp mem
+      exact .inr (free hit)
+  · refine separate_of (List.pairwise_pair.mpr fun x hit other => ?_) (by simp [Away])
+    have := free other
+    have hit : (x - 0x28000008#64).toNat < spill := hit
+    bv_omega
   · change 0x28000008 + spill ≤ _
     omega
   · change 0x28000008 + spill ≤ _
     omega
-  · change 0x10000000 ≤ (0x28000008#64 + BitVec.ofNat 64 i).toNat
+  · change 0x0f001000 ≤ (0x28000008#64 + BitVec.ofNat 64 i).toNat
     dsimp only at lt
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    omega
+  all_goals
+    dsimp only
+    rw [BitVec.toNat_ofNat]
     omega
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

@@ -34,11 +34,13 @@ abbrev buffer : Word := 0x10000040#64
 /-- The number of heap words in use. The heap has 2 ^ 24 words. -/
 def used (m : Memory) : Nat := min 0x1000000 (readLE m counter 8).toNat
 
-/-- The code and the constants of the binary lie below the writable memory. -/
+/-- The code and the constants of the binary lie below the writable memory. The
+inputs lie in writable memory, because an object can have fields that the program
+writes next to its inputs. -/
 def access : Permissions where
   executable x := x.toNat < 0xa00000
   readable _ := True
-  writable x := 0x10000000 ≤ x.toNat
+  writable x := 0x0f001000 ≤ x.toNat
   protectedCode _ low high := by omega
 
 /-- The heap starts at `0x10000100` and ends at `0x18000100`. Everything counts
@@ -85,7 +87,7 @@ def program (serve : Word → State → State) : Program where
   top_le := by decide
   stack x floor _ := ⟨trivial, by
     change 0x20000000 ≤ x.toNat at floor
-    change 0x10000000 ≤ x.toNat
+    change 0x0f001000 ≤ x.toNat
     omega⟩
   records_off x mine := by
     have mine : (x - counter).toNat < 8 := mine

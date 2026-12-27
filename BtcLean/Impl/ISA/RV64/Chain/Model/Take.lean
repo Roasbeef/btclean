@@ -71,7 +71,7 @@ theorem take_grows (room : 8 * ((n + 7) / 8) ≤ heap.room m) :
   have room' : 8 * ((n + 7) / 8) ≤ 8 * (0x1000000 - used m) := room
   have := used_le m
   refine ⟨fun x fixed => ?_, fun x live => ⟨?_, live.2⟩, ?_, fun x safe _ => ?_⟩
-  · have fixed : ¬0x10000000 ≤ x.toNat := fixed
+  · have fixed : ¬0x0f001000 ≤ x.toNat := fixed
     refine take_off (fun hit => ?_) fun mine => ?_
     · have := next_hits hit room
       omega
@@ -95,7 +95,7 @@ theorem take_fresh (room : 8 * ((n + 7) / 8) ≤ heap.room m) {old : List (Word 
   have room' : 8 * ((n + 7) / 8) ≤ 8 * (0x1000000 - used m) := room
   have := used_le m
   refine ⟨?_, fun mine => ?_, ⟨?_, fun other => ?_⟩, fun live => ?_⟩
-  · change 0x10000000 ≤ x.toNat
+  · change 0x0f001000 ≤ x.toNat
     omega
   · have mine : (x - counter).toNat < 8 := mine
     bv_omega
@@ -118,7 +118,7 @@ theorem take_owned (al : Nat) (dvd : 8 % al = 0) (room : 8 * ((n + 7) / 8) ≤ h
     rw [at_]
     refine Nat.mod_eq_zero_of_dvd ((Nat.dvd_of_mod_eq_zero dvd).trans ?_)
     omega
-  · change 0x10000000 ≤ (next m + BitVec.ofNat 64 i).toNat
+  · change 0x0f001000 ≤ (next m + BitVec.ofNat 64 i).toNat
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, at_]
     omega
 

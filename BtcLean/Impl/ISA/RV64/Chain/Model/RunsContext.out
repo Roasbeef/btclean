@@ -1,0 +1,152 @@
+/home/user/btclean/BtcLean/Impl/ISA/RV64/Chain/Model/RunsContext.lean:113:43: error: unsolved goals
+case refine_1
+P : HeaderChainParams
+usable : Usable P.pow
+small : P.version.bip34Height < 2 ^ 31 ∧ P.version.bip66Height < 2 ^ 31 ∧ P.version.bip65Height < 2 ^ 31
+h h' : BlockHeader
+l : List BlockHeader
+few : l.length < 4000
+fast skip : Bool
+some : 0 < P.pow.powLimit
+bounds : P.pow.RetargetArithmeticBounded
+valid : ∀ x ∈ h' :: l, (P.pow.deriveTarget x.bits).isSome = true
+fixed : P.pow.noRetargeting = true → ∀ x ∈ h' :: l, x.bits = P.pow.powLimitCompact
+few' : (h' :: l).length ≤ 4000
+size : (contextBytes (h' :: l) h P).length = objectOffset (h' :: l) P.pow + 240
+fits : objectOffset (h' :: l) P.pow + 240 ≤ 1048576
+S : Given
+r : ℕ → Word
+m : Memory
+args :
+  ∀ (k : ℕ),
+    k ≠ 1 →
+      k ≠ 2 →
+        k ≠ 27 →
+          r k =
+            if k = 10 then BitVec.ofNat 64 (251662336 + 256 * (l.length + 1))
+            else
+              if k = 11 then nodeTable
+              else
+                if k = 12 then BitVec.ofNat 64 (251662336 + 256 * l.length)
+                else
+                  if k = 13 then flagWord fast
+                  else
+                    if k = 14 then chainTable
+                    else if k = 15 then BitVec.ofNat 64 (251662336 + objectOffset (h' :: l) P.pow) else flagWord skip
+call : Called S r m (contextBytes (h' :: l) h P) 56 (496 + 312) 51
+get :
+  ∀ (i : ℕ),
+    10 ≤ i →
+      i ≤ 17 →
+        r i =
+          if i = 10 then BitVec.ofNat 64 (251662336 + 256 * (l.length + 1))
+          else
+            if i = 11 then nodeTable
+            else
+              if i = 12 then BitVec.ofNat 64 (251662336 + 256 * l.length)
+              else
+                if i = 13 then flagWord fast
+                else
+                  if i = 14 then chainTable
+                  else if i = 15 then BitVec.ofNat 64 (251662336 + objectOffset (h' :: l) P.pow) else flagWord skip
+r10 : r 10 = BitVec.ofNat 64 (251662336 + 256 * (l.length + 1))
+r11 : r 11 = nodeTable
+r12 : r 12 = BitVec.ofNat 64 (251662336 + 256 * l.length)
+r13 : r 13 = flagWord fast
+r14 : r 14 = chainTable
+r15 : r 15 = BitVec.ofNat 64 (251662336 + objectOffset (h' :: l) P.pow)
+r16 : r 16 = flagWord skip
+head : HeaderAt simple S (r 10) h
+chain : CtxAt simple S (r 11) (r 12) (h' :: l)
+net : NetworkAt simple S (r 15) P.pow
+versions : VersionsAt S (readLE S.start (r 15 + 48#64) 8) P.version
+shown : Shown simple.p.readable 8 (r 15 + 8#64, 8)
+own : Within S.I (r 15 + 8#64, 8)
+none : readLE S.start (r 15 + 8#64) 8 = 0#64
+ready : Ready simple S r m [(r 2 + 8#64, 56), (r 15 + 240#64, 16)] [] (simple.deep + (496 + 312)) (51 * simple.fee)
+zero : ∀ (x : Word), Hits (r 15 + 240#64, 16) x → m x = 0
+eq : BitVec.ofNat 64 (251662336 + (contextBytes (h' :: l) h P).length) = r 15 + 240#64
+enough : 50 * simple.fee + 1264 ≤ 51 * simple.fee
+clear : ∀ (a : Word), (∀ (x : Word), Hits (a, 8) x → Hits (r 15 + 240#64, 16) x) → readLE m a 8 = 0#64
+words : Owned simple.p.readable simple.p.writable 8 (r 15 + 240#64, 16)
+checks : Checkpoints simple S (r 15) (0#64) (0#64) (fun x x_1 => true) fun x => x = Option.none
+flags : r 13 &&& 1#64 = flagWord fast
+x : Word
+hit : Hits (r 15 + 240#64, 8) x
+⊢ Hits (r 15 + 240#64, 16) x
+
+case refine_2
+P : HeaderChainParams
+usable : Usable P.pow
+small : P.version.bip34Height < 2 ^ 31 ∧ P.version.bip66Height < 2 ^ 31 ∧ P.version.bip65Height < 2 ^ 31
+h h' : BlockHeader
+l : List BlockHeader
+few : l.length < 4000
+fast skip : Bool
+some : 0 < P.pow.powLimit
+bounds : P.pow.RetargetArithmeticBounded
+valid : ∀ x ∈ h' :: l, (P.pow.deriveTarget x.bits).isSome = true
+fixed : P.pow.noRetargeting = true → ∀ x ∈ h' :: l, x.bits = P.pow.powLimitCompact
+few' : (h' :: l).length ≤ 4000
+size : (contextBytes (h' :: l) h P).length = objectOffset (h' :: l) P.pow + 240
+fits : objectOffset (h' :: l) P.pow + 240 ≤ 1048576
+S : Given
+r : ℕ → Word
+m : Memory
+args :
+  ∀ (k : ℕ),
+    k ≠ 1 →
+      k ≠ 2 →
+        k ≠ 27 →
+          r k =
+            if k = 10 then BitVec.ofNat 64 (251662336 + 256 * (l.length + 1))
+            else
+              if k = 11 then nodeTable
+              else
+                if k = 12 then BitVec.ofNat 64 (251662336 + 256 * l.length)
+                else
+                  if k = 13 then flagWord fast
+                  else
+                    if k = 14 then chainTable
+                    else if k = 15 then BitVec.ofNat 64 (251662336 + objectOffset (h' :: l) P.pow) else flagWord skip
+call : Called S r m (contextBytes (h' :: l) h P) 56 (496 + 312) 51
+get :
+  ∀ (i : ℕ),
+    10 ≤ i →
+      i ≤ 17 →
+        r i =
+          if i = 10 then BitVec.ofNat 64 (251662336 + 256 * (l.length + 1))
+          else
+            if i = 11 then nodeTable
+            else
+              if i = 12 then BitVec.ofNat 64 (251662336 + 256 * l.length)
+              else
+                if i = 13 then flagWord fast
+                else
+                  if i = 14 then chainTable
+                  else if i = 15 then BitVec.ofNat 64 (251662336 + objectOffset (h' :: l) P.pow) else flagWord skip
+r10 : r 10 = BitVec.ofNat 64 (251662336 + 256 * (l.length + 1))
+r11 : r 11 = nodeTable
+r12 : r 12 = BitVec.ofNat 64 (251662336 + 256 * l.length)
+r13 : r 13 = flagWord fast
+r14 : r 14 = chainTable
+r15 : r 15 = BitVec.ofNat 64 (251662336 + objectOffset (h' :: l) P.pow)
+r16 : r 16 = flagWord skip
+head : HeaderAt simple S (r 10) h
+chain : CtxAt simple S (r 11) (r 12) (h' :: l)
+net : NetworkAt simple S (r 15) P.pow
+versions : VersionsAt S (readLE S.start (r 15 + 48#64) 8) P.version
+shown : Shown simple.p.readable 8 (r 15 + 8#64, 8)
+own : Within S.I (r 15 + 8#64, 8)
+none : readLE S.start (r 15 + 8#64) 8 = 0#64
+ready : Ready simple S r m [(r 2 + 8#64, 56), (r 15 + 240#64, 16)] [] (simple.deep + (496 + 312)) (51 * simple.fee)
+zero : ∀ (x : Word), Hits (r 15 + 240#64, 16) x → m x = 0
+eq : BitVec.ofNat 64 (251662336 + (contextBytes (h' :: l) h P).length) = r 15 + 240#64
+enough : 50 * simple.fee + 1264 ≤ 51 * simple.fee
+clear : ∀ (a : Word), (∀ (x : Word), Hits (a, 8) x → Hits (r 15 + 240#64, 16) x) → readLE m a 8 = 0#64
+words : Owned simple.p.readable simple.p.writable 8 (r 15 + 240#64, 16)
+checks : Checkpoints simple S (r 15) (0#64) (0#64) (fun x x_1 => true) fun x => x = Option.none
+flags : r 13 &&& 1#64 = flagWord fast
+x : Word
+hit : Hits (r 15 + 248#64, 8) x
+⊢ Hits (r 15 + 240#64, 16) x

@@ -65,14 +65,14 @@ private theorem leads_barrier (at_ : serve pc = barrier) (small : n ≤ 64) :
       omega
     · change 0x10000040 + n ≤ _
       omega
-    · change 0x10000000 ≤ (buffer + BitVec.ofNat 64 i).toNat
+    · change 0x0f001000 ≤ (buffer + BitVec.ofNat 64 i).toNat
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
-      change 0x10000000 ≤ (0x10000040 + i % 2 ^ 64) % 2 ^ 64
+      change 0x0f001000 ≤ (0x10000040 + i % 2 ^ 64) % 2 ^ 64
       dsimp only at lt
       omega
   · have hit : (x - buffer).toNat < n := hit
     refine ⟨?_, fun mine => ?_, fun live => live.2 (lt_of_lt_of_le hit small)⟩
-    · change 0x10000000 ≤ x.toNat
+    · change 0x0f001000 ≤ x.toNat
       bv_omega
     · have mine : (x - counter).toNat < 8 := mine
       bv_omega

@@ -20039,6 +20039,15 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_noTimeWarp
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_testNetDifficulty
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_nextDifficulty
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.contextVerdict_iff
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.contextVerdict_iff_of_none
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_verifyNone
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_findNone
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.checkpoints_none
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_versionRule
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_askCheckpoints
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_headerContext
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_headerContext
 
 /-! ## Block structure in btcd on RV64 -/
 
