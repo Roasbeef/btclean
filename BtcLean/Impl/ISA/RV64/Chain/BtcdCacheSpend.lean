@@ -105,6 +105,7 @@ private theorem leads_cacheSpendJoin {u q : Nat → Word} {start heap mid : Memo
     {e : CoinEntry} {t' : CoinTable} {ms' es' vs : List (Word × Nat)}
     {f' : List (BitVec 8) → Option Word} (lib : MapSliceLibrary G W D)
     (cache : Linked G.p BtcdCacheRV64.image mid)
+    (jumps : Linked G.p BtcdJumpsRV64.image mid)
     (now : Now G S
       ⟨u 2, [(u 2 + 8#64, 24), (u 10 + 88#64, 8)] ++ (ms ++ es ++ zs), cacheSpendCost G cost n,
         start⟩ (u 2 + 18446744073709551392#64) depth
@@ -147,7 +148,7 @@ private theorem leads_cacheSpendJoin {u q : Nat → Word} {start heap mid : Memo
       · exact Apart.symm (side q there s (List.mem_append_left _ one))
     · exact far s (by simp [one]) q there
   refine leads_cacheSpendEnd (t := t') (es := es') (ks := es' ++ vs ++ zs) (S' := S.keep heap vs)
-    (v := u 10) lib cache now pool other apart deep frame args total away db shown own key mem
+    (v := u 10) lib cache jumps now pool other apart deep frame args total away db shown own key mem
     (fun s one => by simp [one]) entry table at_ map link thread' top thread at5 back self input
     slot fun q last ms'' f'' zero one still' same' away'' new'' pool' table' => ?_
   have clear (s : Word × Nat) (one : s ∈ vs) : Apart s (a, 40) :=
@@ -321,7 +322,8 @@ theorem leads_cacheSpend (rt : Runtime G) (errors : ErrorLibrary G)
       rcases spent with ⟨zero, rfl⟩ | ⟨d, N, rfl, slice⟩
       · rw [ite_eq_left zero]
         refine leads_cacheSpendJoin (u := r) (heap := heap) (a := a) (e := e) (t' := t')
-          (ms' := ms') (es' := es') (vs := vs) (f' := f') lib cache now' maps'' rest ?deep2 frame
+          (ms' := ms') (es' := es') (vs := vs) (f' := f') lib cache jumps now' maps'' rest ?deep2
+          frame
           args total away db shown own input fetched first second third apart side still loaded
           mem entry' table'' at_ at_f (.inl ⟨zero, rfl⟩) link thread0 ?htop2 ?hthread2 ?hat5 back'
           self' input'' slot'
@@ -335,7 +337,7 @@ theorem leads_cacheSpend (rt : Runtime G) (errors : ErrorLibrary G)
           (h := r 12) (d := d) (l := coins) rt spentType jumps cache now' maps' zs' apart
           (by have := lib.runtime; omega) frame args away (by simp [mem]) entry' sliced ?top1
           ?thread1 ?at51 ?at61 slot' header
-          fun q' last top' thread'' at5' cache' now'' pool'' same'' slice' slots => ?_
+          fun q' last top' thread'' at5' cache' jumps' now'' pool'' same'' slice' slots => ?_
         case top1 => simp only [↓readPut]
         case thread1 => simp only [↓readPut]
         case at51 => simp only [↓readPut]
@@ -344,7 +346,7 @@ theorem leads_cacheSpend (rt : Runtime G) (errors : ErrorLibrary G)
         rw [List.append_assoc ms' es' vs, List.append_assoc ms' (es' ++ vs)] at last'
         have ⟨maps₃, rest₃⟩ := last'.split
         refine leads_cacheSpendJoin (u := r) (heap := heap) (a := a) (e := e) (t' := t')
-          (ms' := ms') (es' := es') (vs := vs) (f' := f') lib cache' now'' maps₃ rest₃
+          (ms' := ms') (es' := es') (vs := vs) (f' := f') lib cache' jumps' now'' maps₃ rest₃
           (by omega) frame args total away db shown own input fetched first second third apart side
           still (fun s here => same_trans (loaded s here) (same'' s (by simp [here]))) mem
           (entry'.same (same'' _ (by simp [mem])))

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.CoinMapDelete
 import BtcLean.Impl.ISA.RV64.Chain.Go.CoinMap
 import BtcLean.Impl.ISA.RV64.Chain.Go.MapSlice
 import BtcLean.Impl.ISA.RV64.Chain.Go.PlaceMap
@@ -365,6 +366,48 @@ theorem assoc_strike (h : assoc 36 m p ms f n) (chain : Chained m (fun _ => True
           case isFalse => exact rest
     exact (values l fun _ h => h).symm
 
+/-- `mapdelete` for the maps of coins: it marks the nodes of the key at X12. -/
+noncomputable def mapDelete (s : State) : State :=
+  ⟨s.regs 1, s.regs,
+    strike s.mem 36 (keyAt s.mem (s.regs 12) 36) (nodesOf s.mem (s.regs 11))⟩
+
+/-- The simple program meets the contract for `mapdelete`. -/
+theorem coinMapDelete (delete : serve 0x7a708#64 = mapDelete) :
+    CoinMapDelete (program serve) coinMaps where
+  delete S r m ms f n _ map able ready _ := by
+    have used : ∀ s ∈ ms, ∀ x, Hits s x →
+        heap.live m x ∧ ¬heap.records x ∧ access.writable x := fun s mem x hit =>
+      ⟨(ready.shown s (.tail _ mem) x hit).live, (ready.shown s (.tail _ mem) x hit).user,
+        (able s mem x hit).1⟩
+    obtain ⟨-, l, nodes, -⟩ := id map
+    have chain : Chained m (fun _ => True) (readLE m (r 11) 8) l :=
+      nodes.same fun _ _ _ => ⟨trivial, rfl⟩
+    have same : nodesOf m (r 11) = l := by
+      have any : ∃ l, Chained m (fun _ => True) (readLE m (r 11) 8) l := ⟨l, chain⟩
+      rw [nodesOf, dite_eq_left any]
+      exact any.choose_spec.unique chain
+    obtain ⟨after, all⟩ := assoc_strike (key := keyAt m (r 12) 36) map chain
+    have out : mapDelete ⟨0x7a708#64, r, m⟩ =
+        ⟨r 1, r, strike m 36 (keyAt m (r 12) 36) l⟩ := by
+      simp only [mapDelete, same]
+    have inside (x : Word) (own : x ∈ l) (y : Word) (hit : Hits (x + 16#64, 8) y) :
+        ∃ s ∈ ms, Hits s y :=
+      (all x own).inside le_rfl
+        (part_at (a := x) (i := 16) (j := 8) (n := 24 + 36) (by decide) (by decide) y hit)
+    have grows : Grows (r 2) ([(r 2 + 8#64, 24)] ++ ms) 0 m
+        (strike m 36 (keyAt m (r 12) 36) l) := by
+      refine .writes strike_changes (fun w mem y hit => ?_) fun w mem y hit _ off => ?_
+      · obtain ⟨x, own, rfl⟩ := List.mem_map.mp mem
+        obtain ⟨s, among, at_⟩ := inside x own y hit
+        exact ⟨(used s among y at_).2.2, (used s among y at_).2.1⟩
+      · obtain ⟨x, own, rfl⟩ := List.mem_map.mp mem
+        obtain ⟨s, among, at_⟩ := inside x own y hit
+        exact outside_iff.mp off s (List.mem_append_right _ among) at_
+    refine leads_served ((congrFun delete _).trans out) grows.frozen
+      (grows.returned rfl rfl ⟨ms, fun s mem x hit => ?_, after⟩)
+    obtain ⟨live, plain, write⟩ := used s mem x hit
+    exact ⟨write, plain, grows.live x live, fun _ => ⟨s, mem, hit⟩⟩
+
 /-- The simple program meets the contracts for the map slice of the coin cache. -/
 theorem mapSliceLibrary (get : serve btcdRV64CacheGetBase = sliceGet)
     (put : serve 0x2ef468#64 = slicePut) (delete : serve btcdRV64CacheDeleteBase = sliceDelete) :
@@ -373,7 +416,7 @@ theorem mapSliceLibrary (get : serve btcdRV64CacheGetBase = sliceGet)
   more := assoc_more
   same := assoc_same le_rfl
   runtime := le_rfl
-  get S r m ms f n map _ _ _ := by
+  get S r m ms f n map _ _ _ _ _ := by
     obtain ⟨value, -⟩ := lookup_spec (key := keyAt m (r 2 + 8#64) 36) map
     refine leads_serve get .refl ((Grows.refl (sp := r 2)).returned rfl rfl ⟨map, ?_, ?_⟩)
     · rw [← value]; rfl
@@ -400,7 +443,7 @@ theorem mapSliceLibrary (get : serve btcdRV64CacheGetBase = sliceGet)
       List.forall_mem_cons.mpr ⟨fun x hit => fresh x (rest_part x hit), fun s mem x hit => ?_⟩⟩
     obtain ⟨live, plain, write⟩ := used s mem x hit
     exact ⟨write, plain, grows.live x live, fun _ => ⟨s, mem, hit⟩⟩
-  delete S r m ms f n map able _ ready := by
+  delete S r m ms f n map able _ _ _ ready := by
     have used := map_used ready able
     obtain ⟨-, l, nodes, -⟩ := id map
     have chain : Chained m (fun _ => True) (readLE m (r 10) 8) l :=

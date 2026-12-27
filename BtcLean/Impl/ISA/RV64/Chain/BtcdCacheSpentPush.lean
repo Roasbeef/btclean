@@ -32,6 +32,7 @@ abbrev cacheSpendSlots (x v : Word) : List (Word × Nat) :=
 set_option maxRecDepth 65536 in
 /-- The copy of the coin from the stack into the array. -/
 private theorem leads_cacheSpentCopy (code : Linked G.p BtcdCacheRV64.image heap)
+    (jumps : Linked G.p BtcdJumpsRV64.image heap)
     (now : Now G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64) depth
       (cacheSpendHolds (u 2) v) (cacheSpendHolds (u 2) v) new k heap)
     (pool : Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64)
@@ -50,7 +51,7 @@ private theorem leads_cacheSpentCopy (code : Linked G.p BtcdCacheRV64.image heap
     (at11 : r 11 = d + BitVec.ofNat 64 (40 * l.length))
     (at12 : r 12 = u 2 + 18446744073709551544#64)
     (next : ∀ q last, q 2 = u 2 + 18446744073709551392#64 → q 27 = G.thread → q 5 = a →
-      Linked G.p BtcdCacheRV64.image last →
+      Linked G.p BtcdCacheRV64.image last → Linked G.p BtcdJumpsRV64.image last →
       Now G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64) depth
         (cacheSpendHolds (u 2) v) (cacheSpendHolds (u 2) v) new k last →
       Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64)
@@ -78,11 +79,12 @@ private theorem leads_cacheSpentCopy (code : Linked G.p BtcdCacheRV64.image heap
   have clear₂ : Apart (h, 24) (y, 40) := apart_parts apart .refl part
   go_run 0x1ba
   refine leads_name (fun last => Changes [(y, 40)] heap last ∧
-    Copy heap last y (u 2 + 18446744073709551544#64) 40 ∧ Linked G.p BtcdCacheRV64.image last)
-    ⟨by region, copy_words (n := 5) fun j lt => ?_, code⟩ ?_
+    Copy heap last y (u 2 + 18446744073709551544#64) 40 ∧ Linked G.p BtcdCacheRV64.image last ∧
+    Linked G.p BtcdJumpsRV64.image last)
+    ⟨by region, copy_words (n := 5) fun j lt => ?_, code, jumps⟩ ?_
   · interval_cases j <;> simp only [Nat.reduceMul, BitVec.add_assoc, addLiterals, readMemory]
-  clear code
-  intro last ⟨stores, copy, code⟩
+  clear code jumps
+  intro last ⟨stores, copy, code, jumps⟩
   have writes : Changes [(d, 40 * N)] heap last := fun z off => stores z (outside_iff.mpr
     fun s one hit => outside_iff.mp off _ (.head _) (part z (List.mem_singleton.mp one ▸ hit)))
   have same : ∀ s, Apart s (y, 40) → Same s heap last := fun s off => same_off stores
@@ -90,7 +92,7 @@ private theorem leads_cacheSpentCopy (code : Linked G.p BtcdCacheRV64.image heap
   obtain ⟨now, pools⟩ := now.commit pool (writes.mono (by simp))
   have head : Same (h, 24) heap last := same _ clear₂
   refine next _ last (by simp only [↓readPut]) (by simp only [↓readPut])
-    (by simp only [↓readPut]) code now pools
+    (by simp only [↓readPut]) code jumps now pools
     (fun s one => same_trans (bytes s one) (same s ?_))
     (push last ((head.read (by region)).trans data) ((head.read (by region)).trans len)
       ((head.read (by region)).trans cap) (fun s one off => ?_) (coin.copy copy))
@@ -122,7 +124,7 @@ theorem leads_cacheSpentPush (rt : Runtime G)
     (at6 : r 6 = h) (saved : readLE m (u 2 + 18446744073709551592#64) 8 = a)
     (_ : readLE m (u 2 + 24#64) 8 = h)
     (next : ∀ q last, q 2 = u 2 + 18446744073709551392#64 → q 27 = G.thread → q 5 = a →
-      Linked G.p BtcdCacheRV64.image last →
+      Linked G.p BtcdCacheRV64.image last → Linked G.p BtcdJumpsRV64.image last →
       Now G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64) depth
         (cacheSpendHolds (u 2) v) (cacheSpendHolds (u 2) v) new k last →
       Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64)
@@ -204,8 +206,8 @@ theorem leads_cacheSpentPush (rt : Runtime G)
   go_run
   rw [at_]
   refine leads_branch (fun off => ?_) fun on => ?_
-  · refine leads_cacheSpentCopy code now pools far frame away slice coin data len cap before bytes
-      slots saved₁ ?_ ?_ ?_ ?_ next
+  · refine leads_cacheSpentCopy code jumps now pools far frame away slice coin data len cap
+      before bytes slots saved₁ ?_ ?_ ?_ ?_ next
     all_goals simp only [↓readPut]
   · go_run
     refine leads_moveInto rt now pools (s := (d, 40 * N)) (n := 40) (by simp) ?part ?own ?size
@@ -216,7 +218,7 @@ theorem leads_cacheSpentPush (rt : Runtime G)
       go_next q heap ⟨pools, bytes'⟩
       go_run 0x190
       have head : Same (h, 24) mid heap := bytes' _ (by simp)
-      refine leads_cacheSpentCopy code now pools far frame away slice (coin.same (by region))
+      refine leads_cacheSpentCopy code jumps now pools far frame away slice (coin.same (by region))
         ((head.read (by region)).trans data) ((head.read (by region)).trans len)
         ((head.read (by region)).trans cap) (same_trans before (bytes' _ (by simp)))
         (fun s one => same_trans (bytes s one) (bytes' s (List.mem_append_left _ one)))

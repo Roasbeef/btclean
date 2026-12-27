@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
 import BtcLean.Impl.ISA.BlockRules.CoinCache
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheSpentPush
 import BtcLean.Impl.ISA.RV64.Chain.Go.CoinsDelete
@@ -52,6 +53,7 @@ set_option maxRecDepth 65536 in
 /-- The entry at `a` has the flags of `e`, which is already spent. -/
 private theorem leads_cacheSpendFresh (lib : MapSliceLibrary G W D)
     (cache : Linked G.p BtcdCacheRV64.image m)
+    (jumps : Linked G.p BtcdJumpsRV64.image m)
     (now : Now G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64) depth
       (cacheSpendHolds (u 2) v) (cacheSpendHolds (u 2) v) new k m)
     (pool : Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64)
@@ -110,13 +112,15 @@ private theorem leads_cacheSpendFresh (lib : MapSliceLibrary G W D)
     rw [ite_eq_right one]
     go_run
     refine leads_sliceDelete (b := spendKey o) lib now pool other apart (f := f) (n := n) ?holds
-      ?stores ?link ?top ?thread ?deep ?sub ?use ?inner ?key ?code ?rest
+      ?stores ?link ?top ?thread ?deep ?sub ?use ?inner ?key ?code ?linked ?spill ?rest
     case holds =>
       refine lib.same coins.map (pool.same
         (w := [(u 2 + 18446744073709551392#64, 224)]) ?_ ?_)
       · go_side
       · go_side
     case code => assumption
+    case linked => assumption
+    case spill => go_side
     case key =>
       refine .trans ?_ bytes
       refine keyAt_copy (copy_halves (n := 9) fun k lt => ?_)
@@ -150,6 +154,7 @@ private theorem leads_cacheSpendFresh (lib : MapSliceLibrary G W D)
 entry. -/
 theorem leads_cacheSpendEnd (lib : MapSliceLibrary G W D)
     (cache : Linked G.p BtcdCacheRV64.image m)
+    (jumps : Linked G.p BtcdJumpsRV64.image m)
     (now : Now G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64) depth
       (cacheSpendHolds (u 2) v) (cacheSpendHolds (u 2) v) new k m)
     (pool : Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64)
@@ -197,7 +202,7 @@ theorem leads_cacheSpendEnd (lib : MapSliceLibrary G W D)
     have same : ∀ s ∈ es, Same s m m := fun _ _ _ _ => rfl
     have marked := coins.replace lib.toCoinMapRules map (heap := m) entry
       (fun _ _ _ _ => rfl) fun _ _ _ _ => rfl
-    refine leads_cacheSpendFresh (t := Function.update t o (some (some e))) lib cache now pool
+    refine leads_cacheSpendFresh (t := Function.update t o (some (some e))) lib cache jumps now pool
       other apart deep frame args total away db shown own key (entries _ mem) entries entry marked
       link thread' ?top ?thread ?at5 back self input slot
       fun q last ms' f' zero one still' same' away' new' pool' coins' => ?_
@@ -272,7 +277,8 @@ theorem leads_cacheSpendEnd (lib : MapSliceLibrary G W D)
     have frame' : Same (u 2 + 18446744073709551392#64, 224) m mid :=
       off _ (clear _ (.head _)).symm
     have args' : Same (u 2 + 8#64, 24) m mid := off _ (clear _ (.tail _ (.head _))).symm
-    refine leads_cacheSpendFresh (t := Function.update t o (some (some e.spend))) lib cache now'
+    refine leads_cacheSpendFresh (t := Function.update t o (some (some e.spend))) lib cache jumps
+      now'
       pools.split.1 pools.split.2 apart deep frame args total away db shown own key
       (entries _ mem) entries entry' marked link
       thread' ?top ?thread ?at5 ((frame'.read (by region)).trans back)
