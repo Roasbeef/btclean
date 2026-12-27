@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.SwitchPlan
   Checked claims:
   * `KnownAt.switchBlock`: a node of a known chain belongs to a stored block.
   * `KnownAt.downward`, `KnownAt.upward`: the nodes above the fork belong to the blocks above it.
+  * `ChainChoice.below`, `ChainChoice.above`: both chains have a block above the fork.
   * `ChainChoice.plan`: the blocks above the fork of the best chain and of a chain with more work
     are the plan of a reorganization, if no node above the fork has a failed check.
 -/
@@ -82,6 +83,17 @@ theorem KnownAt.upward (h : KnownAt G C S ks stored g x bs) (le : k ≤ bs.lengt
   rw [branch_below le lt.le, show k - i = k - 1 - i + 1 by omega]
   exact h.switchBlock down
 
+/-- A chain with more work is not a part of the best chain. -/
+theorem ChainChoice.below (h : ChainChoice G C S ks stored g W y t cs)
+    (known : KnownAt G C S ks stored g y bs)
+    (fork : ForkAt S y (C.after bs).headers t (C.after cs).headers j) (pos : 0 < j)
+    (more : chainWork (C.after cs).headers < chainWork (C.after bs).headers) : j ≤ bs.length := by
+  have below := known.below h.tip fork pos
+  by_contra! high
+  rw [show bs.length + 1 - j = 0 by omega, List.drop_zero] at below
+  rw [below] at more
+  exact absurd (work_drop (by omega)) more.not_ge
+
 /-- The best chain has another block above the fork if a chain with more work does not have a
 failed check above the fork. -/
 theorem ChainChoice.above (h : ChainChoice G C S ks stored g W y t cs)
@@ -91,66 +103,60 @@ theorem ChainChoice.above (h : ChainChoice G C S ks stored g W y t cs)
     (other : ∀ B l, bs = B :: l →
       (C.after cs).headers.head?.map BlockHeader.hash ≠ some B.header.prevBlockHash)
     (clean : ∀ k, k = 1 ∨ k < bs.length + 1 - j → W (back S y k) &&& 12#64 = 0#64) :
-    j ≤ bs.length ∧ j ≤ cs.length := by
-  have le := fork.le
+    j ≤ cs.length := by
+  have le := h.below known fork pos more
   have le' := fork.le'
   have meet := fork.meet
   have below := known.below h.tip fork pos
-  rw [after_length] at le le'
+  rw [after_length] at le'
   rw [after_length, after_length] at meet
-  refine ⟨?_, ?_⟩
-  · by_contra! high
-    rw [show bs.length + 1 - j = 0 by omega, List.drop_zero] at below
-    rw [below] at more
-    exact absurd (work_drop (by omega)) more.not_ge
-  · by_contra! high
-    rw [show cs.length + 1 - j = 0 by omega, List.drop_zero] at below
-    rw [show cs.length + 1 - j = 0 by omega, back] at meet
-    have size := congrArg List.length below
-    rw [List.length_drop] at size
-    have short : bs.length + 1 - j ≤ bs.length := by omega
-    generalize bs.length + 1 - j = n at below meet clean size short
-    have some : bs.length ≠ 0 := fun zero => by
-      obtain rfl := List.length_eq_zero_iff.mp zero
-      rw [List.drop_nil] at below
-      rw [← below] at more
+  by_contra! high
+  rw [show cs.length + 1 - j = 0 by omega, List.drop_zero] at below
+  rw [show cs.length + 1 - j = 0 by omega, back] at meet
+  have size := congrArg List.length below
+  rw [List.length_drop] at size
+  have short : bs.length + 1 - j ≤ bs.length := by omega
+  generalize bs.length + 1 - j = n at below meet clean size short
+  have some : bs.length ≠ 0 := fun zero => by
+    obtain rfl := List.length_eq_zero_iff.mp zero
+    rw [List.drop_nil] at below
+    rw [← below] at more
+    exact more.false
+  rcases Nat.lt_or_ge n 2 with low | two
+  · obtain ⟨B, l, rfl⟩ := List.exists_cons_of_length_pos (Nat.pos_of_ne_zero some)
+    have link := (known.block 0 B rfl).link
+    interval_cases n
+    · rw [List.drop_zero] at below
+      rw [below] at more
       exact more.false
-    rcases Nat.lt_or_ge n 2 with low | two
-    · obtain ⟨B, l, rfl⟩ := List.exists_cons_of_length_pos (Nat.pos_of_ne_zero some)
-      have link := (known.block 0 B rfl).link
-      interval_cases n
-      · rw [List.drop_zero] at below
-        rw [below] at more
-        exact more.false
-      · rw [show (B :: l).drop (0 + 1) = cs from below] at link
-        exact other B l rfl link
-    · have first := known.drop (k := 1) (by omega)
-      have most := first.work_lt limit (k := n - 1) (by omega) (by rw [List.length_drop]; omega)
-      rw [List.drop_drop, show 1 + (n - 1) = n by omega, below] at most
-      have differ : back S y 1 ≠ y := (known.chain.differ (j := 0) (k := 1) (by omega) (by
-        rw [after_length]
-        omega)).symm
-      obtain ⟨i, low, bad⟩ := h.most _ _ first differ most
-      rw [← back_add] at bad
-      rw [List.length_drop] at low
-      rcases Nat.lt_or_ge (1 + i) n with lt | ge
-      · exact bad (clean _ (.inr lt))
-      · rw [show 1 + i = n + (1 + i - n) by omega, back_add, meet] at bad
-        exact bad (h.clean (by omega))
+    · rw [show (B :: l).drop (0 + 1) = cs from below] at link
+      exact other B l rfl link
+  · have first := known.drop (k := 1) (by omega)
+    have most := first.work_lt limit (k := n - 1) (by omega) (by rw [List.length_drop]; omega)
+    rw [List.drop_drop, show 1 + (n - 1) = n by omega, below] at most
+    have differ : back S y 1 ≠ y := (known.chain.differ (j := 0) (k := 1) (by omega) (by
+      rw [after_length]
+      omega)).symm
+    obtain ⟨i, low, bad⟩ := h.most _ _ first differ most
+    rw [← back_add] at bad
+    rw [List.length_drop] at low
+    rcases Nat.lt_or_ge (1 + i) n with lt | ge
+    · exact bad (clean _ (.inr lt))
+    · rw [show 1 + i = n + (1 + i - n) by omega, back_add, meet] at bad
+      exact bad (h.clean (by omega))
 
 /-- The blocks above the fork are the plan of a reorganization. -/
 theorem ChainChoice.plan (h : ChainChoice G C S ks c.stored g W y t cs)
     (known : KnownAt G C S ks c.stored g y bs)
     (fork : ForkAt S y (C.after bs).headers t (C.after cs).headers j) (pos : 0 < j)
     (complete : ∀ l B, C.accepts (C.after l) B → C.exist (C.after l) B)
-    (above : j ≤ bs.length ∧ j ≤ cs.length) (chain : c.chain = cs) (settled : c.ahead = none)
+    (one : j ≤ bs.length) (two : j ≤ cs.length) (chain : c.chain = cs) (settled : c.ahead = none)
     (few : bs.length < 2 ^ 27) (few' : cs.length < 2 ^ 27) :
     SwitchPlan G C S W ks c t (C.after cs).headers (descend S t (cs.length + 1 - j))
       (climb S y (bs.length + 1 - j)) (cs.take (cs.length + 1 - j))
       (bs.take (bs.length + 1 - j)).reverse (cs.drop (cs.length + 1 - j))
       ((cs.drop (cs.length + 1 - j)).headD C.params.genesis) := by
   have below := known.below h.tip fork pos
-  obtain ⟨one, two⟩ := above
   constructor
   · exact h.tip.downward (by omega)
   · rw [← below]
