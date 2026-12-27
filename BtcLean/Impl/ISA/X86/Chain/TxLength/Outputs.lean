@@ -37,7 +37,7 @@ def OutputDone (p : Permissions) (counter fs : Word) (r : Nat → Word) (m : Mem
   readLE t.mem (r 4 - 80#64) 8 = a
 
 /-- The three ways to add the size of an output. -/
-private theorem output_sum (x : TxOut) (small : x.scriptPubKey.code.val.length < 2 ^ 31)
+theorem output_sum (x : TxOut) (small : x.scriptPubKey.code.val.length < 2 ^ 31)
     (w : Word) :
     (x.scriptPubKey.code.val.length = 0 → w + 9#64 = w + BitVec.ofNat 64 (outputSize x)) ∧
     (x.scriptPubKey.code.val.length ≤ 252 →
