@@ -105,6 +105,12 @@ theorem ProcessStop.scratch
     (Changes.parts stores sub) top thread) (fun r mem => ⟨r, mem, .refl⟩)
       (fun _ _ y _ off => stores y off) (h.code.frozen (h.run.frozen stores sub))
 
+/-- The rest may cost less. -/
+theorem ProcessStop.less
+    (h : ProcessStop G V C O S H s t W c depth e back x fl ms os f T k P q m) (le : e' ≤ e) :
+    ProcessStop G V C O S H s t W c depth e' back x fl ms os f T k P q m :=
+  { h with run := h.run.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩) le }
+
 /-- The rest of the run may use the state. -/
 theorem ProcessStop.go {pc : Word} {post : State → Prop}
     (h : ProcessStop G V C O S H s t W c depth e back x fl ms os f T k P q m)

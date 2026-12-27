@@ -51,7 +51,7 @@ theorem HoldRun.accept
       Grants G (S.keep heap N) (H.rest heap (e - k) f (ms' ++ os) s'.ranges) (ms' ++ os) →
       HoldNext G H (H.rest heap (e - k) f (ms' ++ os) s'.ranges).entry
         ((ms' ++ os) ++ s'.ranges) →
-      (∀ r ∈ os, Same r m heap) → Spares f rs m heap → Frozen G.p m heap →
+      (∀ r ∈ ms', Away r os) → (∀ r ∈ os, Same r m heap) → Spares f rs m heap → Frozen G.p m heap →
       Leads G.p G.lib ⟨q 1, q', heap⟩ post) :
     Leads G.p G.lib ⟨pc, q, m⟩ post := by
   have mine := run.toHoldState
@@ -145,7 +145,8 @@ theorem HoldRun.accept
         fun _ mem => (nomatch mem)) (fun r mem u at_ =>
           (pool.away u (List.mem_append_left _ at_) r mem).symm) far₁ cross offs origin run.site
       run.off run.apart top thread state.index state.coins
-    exact taken N s' t' c' W' g' T' ms' j' q' heap taken' lock run' grants' next bytes spares'
+    exact taken N s' t' c' W' g' T' ms' j' q' heap taken' lock run' grants' next
+      (fun r mem => near r (List.mem_append_right _ (List.mem_append_left _ mem))) bytes spares'
       frozen
 
 end BtcLean.Impl.ISA.RV64.Chain
