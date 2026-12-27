@@ -420,7 +420,7 @@ theorem leads_cacheSpendAll {tx : Tx} (rt : Runtime G) (errors : ErrorLibrary G)
     (db : Shown G.p.readable 8 (r 10, 8))
     (table : CoinsAt G S W m (r 10 + 24#64) ms es f t n) (box : BoxAt G S (r 11) tx)
     (few : tx.body.inputs.val.length < 2 ^ 31)
-    (spent : SpentAt G S m (r 12) zs coins (room + tx.body.inputs.val.length)) :
+    (spent : SpentAt G S m (r 12) zs coins (room + (spentBy tx).length)) :
     Leads G.p G.lib ⟨btcdRV64CacheSpendAllBase, r, m⟩
       (Returned G ⟨btcdRV64CacheSpendAllBase, r, m⟩
         ([(r 2 + 8#64, 24), (r 10 + 88#64, 8)] ++ (ms ++ es ++ zs))
@@ -449,7 +449,7 @@ theorem leads_cacheSpendAll {tx : Tx} (rt : Runtime G) (errors : ErrorLibrary G)
   go_run 0x2a
   refine leads_name (fun mid => (Now G S _ _ _ _ _ _ _ mid ∧ Pool G S _ _ _ _ mid) ∧
     (CoinsAt G S W mid (r 10 + 24#64) ms es f t n ∧
-      SpentAt G S mid (r 12) zs coins (room + tx.body.inputs.val.length)) ∧
+      SpentAt G S mid (r 12) zs coins (room + (spentBy tx).length)) ∧
     (CoinCode G.p mid ∧ Linked G.p BtcdCacheRV64.image mid) ∧
     readLE mid (r 2 + 18446744073709551560#64) 8 = r 1 ∧ readLE mid (r 2 + 8#64) 8 = r 10 ∧
     readLE mid (r 2 + 24#64) 8 = r 12)
@@ -532,7 +532,10 @@ theorem leads_cacheSpendAll {tx : Tx} (rt : Runtime G) (errors : ErrorLibrary G)
       have spends : (slots tx).map (fun s => s.input.prevout) = tx.body.spends := by
         rw [TxBody.spends, ← slots_inputs, List.map_map]
         rfl
-      rw [← many] at spent restart all ⊢
+      have spendsAll : (spentBy tx).length = (slots tx).length := by
+        rw [spentBy, ite_eq_right coinbase, ← spends, List.length_map]
+      rw [spendsAll] at spent
+      rw [← many] at restart all ⊢
       have away0 : Away (r 2 + 18446744073709551560#64, 56)
           [(r 2 + 8#64, 24), (r 10 + 88#64, 8)] := fun q one => by
         simpa only [subLiteral] using away q (List.mem_append_left _ one)

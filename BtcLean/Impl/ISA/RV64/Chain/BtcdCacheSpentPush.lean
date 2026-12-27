@@ -18,6 +18,12 @@ variable {G : Program} {S S' : Given} {r : Nat → Word} {m start heap : Memory}
   {a h d x v : Word} {hs ws new : List (Word × Nat)} {post : State → Prop} {depth k cost : Nat}
   {e : CoinEntry} {l : List Coin} {u : Nat → Word}
 
+/-- The address of the last of `c + 1` spent coins. It is stated by itself, because `bv_decide`
+must not see the code images of the caller. -/
+private theorem last_slot (d c : Word) :
+    d + (40#64 * (c + 1#64) + 18446744073709551576#64) = d + 40#64 * c := by
+  bv_decide
+
 /-- The slots of the frame and the arguments that stay when `addTxIn` appends the coin. -/
 abbrev cacheSpendSlots (x v : Word) : List (Word × Nat) :=
   [(x + 18446744073709551392#64, 8), (x + 8#64, 24), (x + 18446744073709551592#64, 8),
@@ -114,7 +120,7 @@ theorem leads_cacheSpentPush (rt : Runtime G)
     (slice : SpentSlice G S' m h d l (room + 1) N)
     (top : r 2 = u 2 + 18446744073709551392#64) (thread : r 27 = G.thread) (at5 : r 5 = a)
     (at6 : r 6 = h) (saved : readLE m (u 2 + 18446744073709551592#64) 8 = a)
-    (saved' : readLE m (u 2 + 24#64) 8 = h)
+    (_ : readLE m (u 2 + 24#64) 8 = h)
     (next : ∀ q last, q 2 = u 2 + 18446744073709551392#64 → q 27 = G.thread → q 5 = a →
       Linked G.p BtcdCacheRV64.image last →
       Now G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64) depth
@@ -187,8 +193,7 @@ theorem leads_cacheSpentPush (rt : Runtime G)
   have at_ : d + (40#64 * BitVec.ofNat 64 (l.length + 1) + 18446744073709551576#64) =
       d + BitVec.ofNat 64 (40 * l.length) := by
     rw [BitVec.ofNat_add, BitVec.ofNat_mul]
-    generalize BitVec.ofNat 64 l.length = c
-    bv_decide
+    exact last_slot d _
   have part : Part (d + BitVec.ofNat 64 (40 * l.length), 40) (d, 40 * N) :=
     spent_part (by omega) small
   have own := spent_owned (i := l.length) (by omega) small slice.cells

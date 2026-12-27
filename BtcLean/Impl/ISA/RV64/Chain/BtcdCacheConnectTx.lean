@@ -61,7 +61,7 @@ private theorem leads_callSpendIns {ks : List (Word × Nat)} (rt : Runtime G)
     (far : ∀ s ∈ ms ++ es, Away s zs)
     (table : CoinsAt G S W m' (v + 24#64) ms es f t n) (box : BoxAt G S b tx)
     (few : tx.body.inputs.val.length < 2 ^ 31)
-    (spent : SpentAt G S m' h zs coins (room + tx.body.inputs.val.length))
+    (spent : SpentAt G S m' h zs coins (room + (spentBy tx).length))
     (stores : Changes w m m') (link : (r 1).toNat % 2 = 0) (top : r 2 = sp)
     (thread : r 27 = G.thread) (at10 : r 10 = v) (at11 : r 11 = b) (at12 : r 12 = h)
     (deep : max D E + 280 ≤ depth) (sub : Covered [(sp + 8#64, 24), (v + 88#64, 8)] w)
@@ -177,7 +177,7 @@ theorem leads_cacheConnectTx (rt : Runtime G) (errors : ErrorLibrary G) (tokens 
     (many : tx.body.inputs.val.length < 2 ^ 31) (few : tx.body.outputs.val.length < 2 ^ 31)
     (short : ∀ o ∈ tx.body.outputs.val, o.scriptPubKey.code.val.length < 2 ^ 31)
     (at_ : r 12 = BitVec.ofNat 64 height) (low : height < 2 ^ 31)
-    (spent : SpentAt G S m (r 13) zs coins (room + tx.body.inputs.val.length)) :
+    (spent : SpentAt G S m (r 13) zs coins (room + (spentBy tx).length)) :
     Leads G.p G.lib ⟨btcdRV64CacheConnectBase, r, m⟩
       (Returned G ⟨btcdRV64CacheConnectBase, r, m⟩
         ([(r 2 + 8#64, 24), (r 10 + 88#64, 8)] ++ (ms ++ es ++ zs ++ (boxCells bs ++ vs)))
