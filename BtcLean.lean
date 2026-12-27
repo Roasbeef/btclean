@@ -13447,6 +13447,7 @@ import BtcLean.Impl.ISA.X86.EcdsaAnswer
 import BtcLean.Impl.ISA.X86.EcdsaCall
 import BtcLean.Impl.ISA.X86.EverySpendLinked
 import BtcLean.Impl.ISA.X86.EverySpendLinkedLoaded
+import BtcLean.Impl.ISA.X86.EverySpendLinkedHashed
 import BtcLean.Impl.ISA.X86.OutsideConfined
 import BtcLean.Impl.ISA.X86.SchnorrAnswer
 import BtcLean.Impl.ISA.X86.ShaRevealed

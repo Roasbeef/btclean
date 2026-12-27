@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreEverySpendLinkedHashed
 import BtcLean.Impl.ISA.Spend.EveryCaller
-import BtcLean.Impl.ISA.X86.EverySpendLinkedLoaded
+import BtcLean.Impl.ISA.X86.EverySpendLinkedHashed
 
 /-!
   # All four binaries as their block validation calls them
@@ -22,8 +22,8 @@ import BtcLean.Impl.ISA.X86.EverySpendLinkedLoaded
 
   On both processors the caller of btcd passes a signature cache too.
 
-  Limits: on RV64 the hash functions of both programs are the linked code. On x86-64 they are
-  contracts.
+  Limits: btcd's hash functions are the linked code on RV64 only. Core's are the linked code on
+  both processors. On x86-64 btcd's hash functions are contracts.
 -/
 
 namespace BtcLean.Impl.ISA.Spend
@@ -62,22 +62,22 @@ def CachedRV64 (one : LoadedCache) (cells : Memory) (log : List (List UInt8))
           (Passed tablePermissions base one.cache log start)) v.mem)
 
 open X86 X86.ScriptHash X86.ScriptHash.Loaded X86.Verify.SequencePool in
-/-- Core's VerifyScript on x86-64 does the same. Here the hash functions are contracts. -/
+/-- Core's VerifyScript on x86-64 does the same. -/
 def CachedX86 (one : LoadedCache) (cells : Memory) (log : List (List UInt8))
     (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn) (coin : Coin)
     (f : X86.Flags) : Prop :=
   let start := linkedCaller one cells flags f coins i tx input coin
-  ∃ (H : _) (F : Flight H) (outer low : X86.Library),
-    outer.Covers (throwLibrary H F) ∧ ScriptHash.Outside permissions H outer pointBytes pairBytes ∧
-    outer.Covers (X86.XOnly.library permissions pointBytes) ∧
+  ∃ (H : _) (F : Flight H) (outer base : X86.Library),
+    X86.ScriptHash.Assumed permissions H F outer pointBytes pairBytes seat none ∧
+    X86.ScriptHash.CacheAssumed tablePermissions table base ∧
     X86.Behind permissions table.regions (loadedCaller (some one) flags f coins i tx input coin).mem
-      outer low ∧ X86.CacheTables.Serves low tablePermissions table ∧
-    ((∀ t input', Visits (X86.CheckedStep tablePermissions) low start t →
+      outer base ∧
+    ((∀ t input', Visits (X86.Wide.Step tablePermissions) base start t →
       CheckSig.asked one.cache t = some input' →
-        ¬Confused (CheckSig.Reached tablePermissions low one.cache log start) input') →
-      X86.Served tablePermissions low (fun v => Judged flags coins i tx input coin v ∧
+        ¬Confused (X86.ScriptHash.Passed tablePermissions base one.cache log start) input') →
+      X86.Wide.Leads tablePermissions base start fun v => Judged flags coins i tx input coin v ∧
         table.Fields v.mem ∧ table.Sound (one.cache.Stores
-          (CheckSig.Reached tablePermissions low one.cache log start)) v.mem) start)
+          (X86.ScriptHash.Passed tablePermissions base one.cache log start)) v.mem)
 
 /-- For every cache there is a table that holds no wrong entry. -/
 theorem exists_table (one : LoadedCache) :
@@ -110,6 +110,6 @@ theorem judge_every_cached {b : Block} (weight : b.WeightWithinLimit) (member : 
   exact ⟨btcd.1, btcd.2,
     RV64.CoreScriptHash.Loaded.exists_linked_hashed one range.loaded range.outputs paired fields
       honest,
-    X86.ScriptHash.Loaded.exists_every_linked one range.loaded range.outputs paired fields honest⟩
+    X86.ScriptHash.Loaded.exists_linked_hashed one range.loaded range.outputs paired fields honest⟩
 
 end BtcLean.Impl.ISA.Spend

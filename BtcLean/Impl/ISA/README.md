@@ -6260,6 +6260,13 @@ SHA-1 and RIPEMD-160.
   `served_hashed_cached` covers every spend, with or without a signature cache.
   Its library has no contract for a hash function.
   `exists_hashed_cached` gives outside functions that meet the other contracts.
+* `exists_linked_hashed` in
+  [EverySpendLinkedHashed](X86/EverySpendLinkedHashed.lean) runs the linked code
+  of the signature cache and of the hash functions together, on one concrete
+  state for each spend and each honest table. [CacheHashed](X86/CacheHashed.lean)
+  puts the hash functions into the run on the full memory.
+  `judge_every_cached` in [EveryCached](Spend/EveryCached.lean) uses this for
+  Core.
 * [HashLoaded](X86/HashLoaded.lean) shows that the concrete memory holds the
   block functions of the hashes, their tables and the pointer to the SHA-256
   block function.
