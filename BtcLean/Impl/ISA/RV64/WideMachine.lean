@@ -1,0 +1,133 @@
+import BtcLean.Impl.ISA.RV64.Access
+import BtcLean.Impl.ISA.RV64.WideInstruction
+
+/-!
+  # Steps of the RV64 machine with the added instructions
+
+  A step of the wide machine is a checked step of the first machine or a
+  checked step of one of the added instructions. Both act on the same state,
+  so a run of the first machine is a run of the wide one.
+
+  Division follows the RISC-V rules for a zero divisor and for overflow. An
+  atomic addition runs on one hart without interference.
+
+  Checked claims:
+  * Every run of the first machine is a run of the wide machine.
+  * A run leaves every byte outside the writable region unchanged.
+  * Division by zero gives all ones and the remainder is the dividend. The one
+    signed overflow gives the dividend and a zero remainder.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Wide
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE reg put Text.Mapped)
+
+/-- The low half of a word, extended by its sign. -/
+abbrev low (w : Word) : Word := (w.truncate 32).signExtend 64
+
+/-- The register slot of a floating-point register. -/
+abbrev double (i : Nat) : Nat := 32 + i
+
+/-- A quotient by zero has all bits set. -/
+def quotient {n : Nat} (signed : Bool) (x y : BitVec n) : BitVec n :=
+  if y = 0 then BitVec.allOnes n else if signed then x.sdiv y else x.udiv y
+
+/-- A remainder by zero is the dividend. -/
+def remainder {n : Nat} (signed : Bool) (x y : BitVec n) : BitVec n :=
+  if y = 0 then x else if signed then x.srem y else x.umod y
+
+/-- Execute one added instruction of `width` bytes. -/
+def execute (op : Extra) (width : Nat) (s : State) : State :=
+  let next := s.pc + BitVec.ofNat 64 width
+  let r := reg s.regs
+  let set := fun i v => { s with pc := next, regs := put s.regs i v }
+  let half := fun i => (r i).truncate 32
+  match op with
+  | .mulh d a b =>
+    set d ((((r a).signExtend 128 * (r b).signExtend 128) >>> 64).truncate 64)
+  | .slti d a v => set d (if (r a).toInt < v.toInt then 1 else 0)
+  | .sllw d a b => set d ((half a <<< ((r b) &&& 31).toNat).signExtend 64)
+  | .srlw d a b => set d ((half a >>> ((r b) &&& 31).toNat).signExtend 64)
+  | .sraw d a b => set d (((half a).sshiftRight ((r b) &&& 31).toNat).signExtend 64)
+  | .div d a b => set d (quotient true (r a) (r b))
+  | .divu d a b => set d (quotient false (r a) (r b))
+  | .rem d a b => set d (remainder true (r a) (r b))
+  | .remu d a b => set d (remainder false (r a) (r b))
+  | .divw d a b => set d ((quotient true (half a) (half b)).signExtend 64)
+  | .divuw d a b => set d ((quotient false (half a) (half b)).signExtend 64)
+  | .remw d a b => set d ((remainder true (half a) (half b)).signExtend 64)
+  | .remuw d a b => set d ((remainder false (half a) (half b)).signExtend 64)
+  | .amoaddw d a b =>
+    let old := low (readLE s.mem (r a) 4)
+    { s with
+      pc := next, regs := put s.regs d old, mem := storeLE 4 s.mem (r a) (old + r b) }
+  | .fld d a v =>
+    { s with pc := next, regs := put s.regs (double d) (readLE s.mem (r a + v) 8) }
+  | .fsd a b v =>
+    { s with pc := next, mem := storeLE 8 s.mem (r a + v) (s.regs (double b)) }
+
+/-- The special cases of division on 32-bit operands. -/
+theorem division_edges :
+    quotient true (7 : BitVec 32) 0 = -1 ∧ quotient false (7 : BitVec 32) 0 = 0xffffffff ∧
+    remainder true (-7 : BitVec 32) 0 = -7 ∧ remainder false (7 : BitVec 32) 0 = 7 ∧
+    quotient true (0x80000000 : BitVec 32) (-1) = 0x80000000 ∧
+    remainder true (0x80000000 : BitVec 32) (-1) = 0 ∧
+    quotient true (-7 : BitVec 32) 2 = -3 ∧ remainder true (-7 : BitVec 32) 2 = -1 := by decide
+
+/-- The memory operands of an added instruction are permitted and aligned. -/
+def Allowed (p : Permissions) (regs : Nat → Word) : Extra → Prop
+  | .amoaddw _ a _ => DataAccess p.readable (reg regs a) 4 ∧ DataAccess p.writable (reg regs a) 4
+  | .fld _ a v => DataAccess p.readable (reg regs a + v) 8
+  | .fsd a _ v => DataAccess p.writable (reg regs a + v) 8
+  | _ => True
+
+/-- Fetch an added instruction from memory. -/
+def fetch (s : State) : Option (Extra × Nat) :=
+  let h := (readLE s.mem s.pc 2).toNat
+  if h % 4 = 3 then (decode32 (readLE s.mem s.pc 4).toNat).map (·, 4)
+  else (decode16 h).map (·, 2)
+
+/-- A checked step of one added instruction. -/
+def ExtraStep (p : Permissions) (s t : State) : Prop :=
+  s.pc.toNat % 2 = 0 ∧ ∃ op n, fetch s = some (op, n) ∧
+    Span p.executable s.pc n ∧ Allowed p s.regs op ∧ execute op n s = t
+
+/-- A checked step of the wide machine. -/
+def Step (p : Permissions) (s t : State) : Prop := CheckedStep p s t ∨ ExtraStep p s t
+
+/-- A finite run of the wide machine. -/
+abbrev Trace (p : Permissions) := Relation.ReflTransGen (Step p)
+
+variable {p : Permissions} {s t : State} {x : Word}
+
+/-- A run of the first machine is a run of the wide machine. -/
+theorem Trace.of (h : CheckedTrace p s t) : Trace p s t :=
+  Relation.ReflTransGen.mono (fun _ _ => Or.inl) _ _ h
+
+/-- An allowed added instruction preserves every byte that is not writable. -/
+theorem Allowed.frame {op : Extra} (n : Nat) (h : Allowed p s.regs op) (out : ¬p.writable x) :
+    (execute op n s).mem x = s.mem x := by
+  cases op
+  case amoaddw => exact h.2.2.store_outside out _ _
+  case fsd => exact h.2.store_outside out _ _
+  all_goals rfl
+
+/-- A step preserves every byte that is not writable. -/
+theorem Step.frame (h : Step p s t) (out : ¬p.writable x) : t.mem x = s.mem x := by
+  rcases h with h | ⟨_, op, n, _, _, ok, rfl⟩
+  · exact CheckedTrace.frame (.single h) out
+  · exact ok.frame n out
+
+/-- A run preserves every byte that is not writable. -/
+theorem Trace.frame (h : Trace p s t) (out : ¬p.writable x) : t.mem x = s.mem x := by
+  induction h with
+  | refl => rfl
+  | tail _ last ih => exact (last.frame out).trans ih
+
+/-- A run preserves a mapped function in executable memory. -/
+theorem Trace.mapped (h : Trace p s t) {base : Word} {code : Array (BitVec 8)}
+    (hm : Text.Mapped base code s.mem) (ex : Span p.executable base code.size) :
+    Text.Mapped base code t.mem := fun i hi =>
+  (h.frame (p.protectedCode _ (ex.2 i hi))).trans (hm i hi)
+
+end BtcLean.Impl.ISA.RV64.Wide

@@ -187,6 +187,14 @@ import BtcLean.Impl.ISA.RV64.P2SHSize
 import BtcLean.Impl.ISA.RV64.P2SH
 import BtcLean.Impl.ISA.RV64.WitnessEntry
 import BtcLean.Impl.ISA.RV64.WitnessReturn
+import BtcLean.Impl.ISA.RV64.WideInstruction
+import BtcLean.Impl.ISA.RV64.WideMachine
+import BtcLean.Impl.ISA.RV64.WideBlock
+import BtcLean.Impl.ISA.RV64.WideTactic
+import BtcLean.Impl.ISA.BlockImages.CoreUintRV64
+import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
+import BtcLean.Impl.ISA.BlockImages.CoreUintAMD64
+import BtcLean.Impl.ISA.BlockImages.CoreHeaderAMD64
 import BtcLean.Impl.ISA.RV64.WitnessArithmetic
 import BtcLean.Impl.ISA.RV64.WitnessHeader
 import BtcLean.Impl.ISA.RV64.WitnessInline
