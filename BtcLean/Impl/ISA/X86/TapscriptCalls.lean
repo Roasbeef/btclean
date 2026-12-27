@@ -120,16 +120,17 @@ theorem buildCall (tools : CallTools p lib H (depth - 496) I start e fee most)
     (keys : SliceReg (fun x => p.readable x ∧ I x) start (s.regs 0) (s.regs 3) (s.regs 1) key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) start (s.regs 7) (s.regs 6) (s.regs 8) sig)
     (at_ : s.regs 9 = vm) (full : key.length = 32 → s.regs 0 ≠ 0)
-    (check : TapscriptCheck p I start vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I start vm x ctx annex ext key sig most sc)
     (avoid : Avoid l [(0, 344)] top) (within : Within [(0, 344)] area) (tall : 344 ≤ top)
     (deep : e + 328 ≤ depth) (room : cost + buildCost H fee ≤ H.room first) :
     Served p lib (fun t =>
       ReadyIn top area p H sp g depth I start first (Runs a sp g) l (cost + buildCost H fee) t ∧
       Taken p H ⟨sp, depth, top⟩ I start (sp + word 0) vm key sig annex ext (t.regs 0)
-        t.mem) s := by
+        t.mem sc) s := by
   have f := h.locals.frame
   have same : ∀ y, (p.readable y ∧ I y) → s.mem y = start y := fun y h => f.same y h.2
   refine (makerRun (S := sp) (D := depth) (key := key) (sig := sig) (annex := annex) (ext := ext)
+    (sc := sc)
     (tools.now f).maker (keys.kept same fun _ => id) (sigs.kept same fun _ => id)
     (by rw [at_]; exact check.engine.kept same) check.short full h.run
     (f.enter (d := depth) (top := 344) (Nat.le_refl _) tall).rebase h.locals.cached deep
@@ -151,7 +152,7 @@ theorem verifyCallWith (tools : CallTools p lib H (depth - 496) I start e fee mo
     (moves : GoEffect p writerAssert H sp (GoLocals.parts ⟨sp, depth, top⟩ copies) 0 m0 s.mem)
     (words : ∀ i < 36, readLE s.mem (sp + word (c + 8 * i)) 8 = readLE m0 (sp + word (0 + 8 * i)) 8)
     (inner : ∀ r ∈ copies, r.1 + r.2 ≤ top) (fits : 8 ≤ c ∧ c + 288 ≤ top) (line : c % 8 = 0)
-    (check : TapscriptCheck p I start vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I start vm x ctx annex ext key sig most sc)
     (avoid : Avoid l [(0, 8)] top) (within : Within [(0, 8)] area)
     (deep : 16 ≤ e ∧ e + 600 ≤ depth) (room : cost + scriptCost H fee ext annex ≤ H.room first) :
     Served p lib (fun t =>

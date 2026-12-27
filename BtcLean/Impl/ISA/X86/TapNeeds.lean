@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.X86.SigAddOpcode
 
 namespace BtcLean.Impl.ISA.X86
 
+open BtcLean.Impl.Btcd.RiscV (readLE)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.X86.SigAdd (addCost)
 open BtcLean.Impl.ISA.X86.Taproot (CallTools checkCost signCost)
@@ -44,6 +45,9 @@ structure TapNeeds (j : Job) (lib : Library) (d e fee most : Nat) (ctx : SpendCo
   tools : ∀ I m, j.extra I m → CallTools j.p lib j.H (8 + e) I m e fee most
   /-- The inputs of the signature hash. -/
   signs : ∀ I m, j.extra I m → TapSigns j.p I m j.pl.vm j.pl.tap ctx annex leaf most
+  /-- The BIP340 check allows the signature cache of the engine. -/
+  cache : ∀ I m, j.extra I m →
+    SigCache.TapCache j.p lib j.H (e + 128) most fee I m (readLE m (j.pl.vm + 88) 8)
   /-- The allocator serves its calls. -/
   makes : GoType.Makes j.p lib j.H d
   /-- The stack covers the frames of the opcodes and all callees. -/

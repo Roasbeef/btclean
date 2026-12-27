@@ -48,7 +48,7 @@ theorem fetched_done {script cap : Word} {g : ProgramWords}
 /-- NewEngine returns an engine that holds the program and the spent output. -/
 theorem TapCaller.returns
     (h : TapCaller p live I respond H a room m r f old fs ra n rows row itab obj method out wit
-      items wcap key at_ flags ctx) :
+      items wcap key at_ flags ctx sc) :
     ∃ vm pair main alt q s, ReturnedFetched p live respond old fs vm pair main alt r f m at_.script
       at_.cap (nativeWords r 1 key.length) n row obj method out q s := by
   obtain ⟨clean, push, minimal, on, p2sh⟩ := h.bits

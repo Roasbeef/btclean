@@ -31,7 +31,7 @@ open BtcLean.Impl.ISA.X86.Taproot
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link x : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link x sc : Word}
   {depth cost e fee most : Nat} {I : Word → Prop} {start first : Memory} {s : State}
   {q : SigParse.Args} {sig key : List UInt8} {ctx : SpendContext} {w : BitVec 32}
   {annex : Option (List UInt8)} {ext : ScriptPathExtension}
@@ -44,7 +44,8 @@ private theorem keyRun (tools : CallTools p lib H (depth - 496) I start e fee mo
     (keys : SliceReg (fun x => p.readable x ∧ I x) start q.key (word key.length) q.keyCap key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) start q.sig (word sig.length) q.sigCap sig)
     (full : key.length = 32 → q.key ≠ 0)
-    (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc)
     (canonical : link.toNat < 2 ^ 47) (deep : 16 ≤ e ∧ e + 608 ≤ depth)
     (room : signCost H fee ext annex sig ≤ H.room first) (enough : sig = [] ∨ 50 ≤ w.toInt) :
     Served p lib (Answered p H sp g depth I start first q link sig
@@ -81,7 +82,7 @@ private theorem keyRun (tools : CallTools p lib H (depth - 496) I start e fee mo
       (hu.locals.forget (l' := kept q link sig) (by simp)).weaken (Nat.zero_le _)⟩
   rw [ite_eq_right empty] at hu ⊢
   rw [signCost, ite_eq_right empty] at room ⊢
-  simpa using checkRun tools code hu loaded two keys sigs full check empty canonical deep
+  simpa using checkRun tools code hu loaded two keys sigs full check cache empty canonical deep
     (by omega)
 
 /-- Every run from the end of the pops reaches the answer of the BIP342 rule. The
@@ -93,7 +94,8 @@ theorem tapscriptRun (entry : Entry sp g q sig s)
     (keys : SliceReg (fun x => p.readable x ∧ I x) s.mem q.key (word key.length) q.keyCap key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) s.mem q.sig (word sig.length) q.sigCap sig)
     (full : key.length = 32 → q.key ≠ 0)
-    (check : TapscriptCheck p I s.mem q.vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I s.mem q.vm x ctx annex ext key sig most sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I s.mem sc)
     (budget : Budget p H ⟨sp, depth, 1104⟩ I s.mem x w) (canonical : link.toNat < 2 ^ 47)
     (deep : 16 ≤ e ∧ e + 608 ≤ depth) (room : signCost H fee ext annex sig ≤ H.room s.mem) :
     Served p lib (fun t =>
@@ -115,7 +117,7 @@ theorem tapscriptRun (entry : Entry sp g q sig s)
   unfold charged
   by_cases empty : sig = []
   · rw [ite_eq_left empty] at hv ⊢
-    exact keyRun tools code hv loaded keys sigs full check canonical deep room (.inl empty)
+    exact keyRun tools code hv loaded keys sigs full check cache canonical deep room (.inl empty)
   rw [ite_eq_right empty] at hv ⊢
   have left : H.room (tallied s.mem x (w - 50)) = H.room s.mem :=
     (H.view s.mem _ (budget.spare s.mem (w - 50))).2
@@ -131,6 +133,7 @@ theorem tapscriptRun (entry : Entry sp g q sig s)
       (fun t ht => leaveBudget user code ht canonical) (by omega)
       (by omega)).mono fun _ done => done.weaken price
   rw [ite_eq_right small] at hy
-  exact keyRun tools code hy loaded keys sigs full check canonical deep (by omega) (.inr (by omega))
+  exact keyRun tools code hy loaded keys sigs full check cache canonical deep (by omega)
+    (.inr (by omega))
 
 end BtcLean.Impl.ISA.X86.OpTapscript

@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.X86.TreePathEngine
   Checked claims:
   * NewEngine returns an engine and a nil error, and Execute returns nil if and only if the
     consensus rule `scriptCheck` accepts the input.
+  * This holds with every signature cache that the ECDSA and the BIP340 checks allow.
 -/
 
 namespace BtcLean.Impl.ISA.X86.WitnessTree
@@ -41,7 +42,8 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {inputs : List (List UInt8)} {i count : Nat}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
   {flags : Script.Flags} {lib : Library} {fee : Fees} {coins : List Coin} {tx : Tx}
-  {input : TxIn} {coin : Coin} {R : Rates}
+  {input : TxIn} {coin : Coin} {R : Rates} {sc : Word}
+  {C : (Word → Prop) → Memory → Word → Prop}
 
 /-- The heap for a tapscript of `size` bytes with `count` items and the budget `weight`, for the
 steps around it, and for the check of its commitment. -/
@@ -67,13 +69,14 @@ private theorem early_parses (early : earlyVerdict key control script = none) :
   · cases early
 
 /-- For every spend by a tapscript, Execute agrees with the full Script check on every engine that
-NewEngine returns. -/
-theorem LeafSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word}
+NewEngine returns. The caller passes the signature cache `sc`, the BIP340 check allows it, and
+the ECDSA check meets its contract for the caches that `C` allows. -/
+theorem LeafSupplies.agreesBy {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word}
     {s : State}
     (g : LeafSupplies p lib H a fee I m tx.body base F need call extra most R
       (annex? (items.map Item.bytes).reverse) script)
     (h : TapReturned p live I J respond H a (34 * F + spare) m r f old fs ra wit items wcap key at_
-      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s)
+      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s sc)
     (sign : SignInputs p J s.mem ⟨coins.map Coin.output, i, tx⟩ x o most)
     (long : ∀ y, annex? (items.map Item.bytes).reverse = some y →
       (Script.Sighash.serializeScriptCode y).length ≤ most)
@@ -91,7 +94,11 @@ theorem LeafSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {o :
     (selected : tx.body.inputs.val[i]? = some input) (coined : coins[i]? = some coin)
     (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
     (right : coin.output.scriptPubKey.code.val = versionOneScript key)
-    (witness : tx.inputWitness i = (items.map Item.bytes).reverse) :
+    (witness : tx.inputWitness i = (items.map Item.bytes).reverse)
+    (cache : SigCache.TapCache p lib H (fee.stack + 128) most call I m sc)
+    (held : ∀ K heap, (∀ x, I x → K x ∧ heap x = m x) → C K heap sc)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H fee.stack fee.check K heap →
+      SigCache.Checks p lib H (120 + fee.stack) fee.check K heap (C K heap)) :
     Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   have done := h.rested
   have arrival := h.arrival
@@ -128,27 +135,28 @@ theorem LeafSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {o :
   let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
   let annex := annex? (items.map Item.bytes).reverse
   have facts : LeafInputs p lib H fee.stack call extra most ctx annex pl S
-      (headless vm (taken vm pair J)) s.mem := {
-    inputs := h.facts_in g.image done arrival above _ rfl rfl rfl
+      (headless vm (taken vm pair J)) s.mem sc C := {
+    inputs := h.facts_inBy g.image done arrival above _ rfl rfl rfl held
     image := g.between.steady same
     code := g.code.steady same
     tools := ⟨g.tools.build.steady same, fun t mem => (g.tools.texts t mem).steady same⟩
     tree := g.tree.steady same
     leaf := g.leaf.steady same
     add := g.add.steady same
-    base := base_ }
+    base := base_
+    schnorr := cache.now (fun x mem => (same x mem).1) fun x mem => (same x mem).2 }
   have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
     (grow := R.grow) (sign := R.sign)
     (extra := fun J heap => LeafInputs p lib H fee.stack call extra most ctx annex pl S
-      (headless vm J) heap)
+      (headless vm J) heap sc C)
     (steady := (leafRun p lib H fee.stack call extra most flags ctx annex pl S F
-      (need + 248) R.grow R.sign).steady) (witnessProgram_versionOne h.program) done
+      (need + 248) R.grow R.sign sc C).steady) (witnessProgram_versionOne h.program) done
     arrival wide (SpendContext.signatureChecker ctx none none) g.deep
     (by rw [key_length h.program]; exact h.left) facts
   have still := h.call_off (ra := ra) arrival top
   have spend : LeafSpend (((leafRun p lib H fee.stack call extra most flags ctx annex pl S F
-      (need + 248) R.grow R.sign).script S 1).pay R.fee) lib (opening a r vm pair J spare) ctx i
-      (r 0 + 2) wit key control script inputs items wcap call most extra fee.stack
+      (need + 248) R.grow R.sign sc C).script S 1).pay R.fee) lib (opening a r vm pair J spare) ctx
+      i (r 0 + 2) wit key control script inputs items wcap call most extra fee.stack
       (invoke s ra).mem := {
     tree := (given.kept thin fun _ _ => rfl).kept
       (fun x mem => ⟨mem, still x (arrival.taking.off x mem)⟩) fun off one =>
@@ -182,11 +190,42 @@ theorem LeafSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {o :
     (fun obj new text size => g.leafPrice _ rfl rfl (fun J heap h => h.1.inputs.spend.body.symm) rfl
       rfl le_rfl le_rfl rfl)
     (g.price _ rfl rfl (fun J heap h => h.inputs.spend.body.symm) h.short.2 le_rfl le_rfl)
-    g.check g.more g.cheap g.wide h.active rfl rfl ⟨rfl, rfl⟩ h.area.2 spend ready
+    g.check g.more g.cheap g.wide h.active rfl rfl ⟨rfl, rfl⟩ h.area.2 spend ready checks
   have same := check_iff_verify (flags := flags) ordered selected coined
   rw [left, right, witness] at same
   refine run.mono fun t back => h.judged back.run ?_
   exact back.verdict.trans same.symm
+
+/-- For every spend by a tapscript, Execute agrees with the full Script check on every engine that
+NewEngine returns. -/
+theorem LeafSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word}
+    {s : State}
+    (g : LeafSupplies p lib H a fee I m tx.body base F need call extra most R
+      (annex? (items.map Item.bytes).reverse) script)
+    (h : TapReturned p live I J respond H a (34 * F + spare) m r f old fs ra wit items wcap key at_
+      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s)
+    (sign : SignInputs p J s.mem ⟨coins.map Coin.output, i, tx⟩ x o most)
+    (long : ∀ y, annex? (items.map Item.bytes).reverse = some y →
+      (Script.Sighash.serializeScriptCode y).length ≤ most)
+    (split : (stripAnnex (items.map Item.bytes).reverse).reverse = control :: script :: inputs)
+    (early : earlyVerdict key control script = none)
+    (short : script.length < 2 ^ 31 ∧ 64 ≤ most ∧
+      (Script.Sighash.serializeScriptCode script).length + 1 ≤ most)
+    (weight : witnessSerializedSize (items.map Item.bytes).reverse + 50 < 2 ^ 31)
+    (rich : engineBudget H R call extra control inputs.length script.length
+      (witnessSerializedSize (items.map Item.bytes).reverse + 50) ≤ spare)
+    (crowd : 1000 < inputs.length → ∃ copy,
+      LongSupplies p lib H fee.stack (inputs.length + 1) copy ∧
+        engineBudget H R call extra control inputs.length script.length
+          (witnessSerializedSize (items.map Item.bytes).reverse + 50) + copy ≤ spare)
+    (selected : tx.body.inputs.val[i]? = some input) (coined : coins[i]? = some coin)
+    (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
+    (right : coin.output.scriptPubKey.code.val = versionOneScript key)
+    (witness : tx.inputWitness i = (items.map Item.bytes).reverse) :
+    Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) :=
+  g.agreesBy h sign long split early short weight rich crowd selected coined ordered left right
+    witness (SigCache.TapCache.none g.tools.build.verify.schnorr rfl) (C := fun _ _ x => x = 0)
+    (fun _ _ _ => rfl) fun K heap _ => (g.runtime.signing K heap).checks
 
 /-- For every spend by a tapscript, NewEngine returns an engine, and Execute agrees with the full
 Script check. -/

@@ -30,18 +30,20 @@ open BtcLean.Script.Taproot (annex?)
 variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Script.Flags}
   {ctx : SpendContext} {pl : Place} {S : Scripts} {base F i need call extra most room : Nat}
   {w : Turn} {link prog wit : Word} {s : State} {key control script : List UInt8}
-  {inputs : List (List UInt8)} {items : List Item} {R : Rates}
+  {inputs : List (List UInt8)} {items : List Item} {R : Rates} {sc : Word}
+  {C : (Word → Prop) → Memory → Word → Prop}
 
 /-- btcd's Execute agrees with the Script rule on every spend of a Taproot output by a
 tapscript. The rates `R` bound the heap for the tapscript, and `F` bounds the heap for one byte of
-the output script. -/
+the output script. The engine holds the signature cache `sc`, and the ECDSA check meets its
+contract for the caches that `C` allows. -/
 theorem execute_leaf_spend (r : Runtime p lib H f) (grows : PayToHash.Grows p lib H f.stack)
     (zero : ¬p.readable 0) (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003)
     (P : ∀ obj new text size, Prices (leafJob ((leafRun p lib H f.stack call extra most flags ctx
-      (annex? (items.map Item.bytes).reverse) pl S R.base need R.grow R.sign).script S 1) obj ctx
-      (items.map Item.bytes).reverse most new text size script) f)
+      (annex? (items.map Item.bytes).reverse) pl S R.base need R.grow R.sign sc C).script S 1) obj
+      ctx (items.map Item.bytes).reverse most new text size script) f)
     (P1 : Prices ((leafRun p lib H f.stack call extra most flags ctx
-      (annex? (items.map Item.bytes).reverse) pl S base need R.grow R.sign).script S 1) f)
+      (annex? (items.map Item.bytes).reverse) pl S base need R.grow R.sign sc C).script S 1) f)
     (check : ∀ pos, Taproot.checkCost H call ⟨tapleafHash 0xc0 script, 0, pos⟩
         (annex? (items.map Item.bytes).reverse) + H.charge 1 ≤ R.base + R.sign ∧
       H.charge 24 + (Taproot.checkCost H call ⟨tapleafHash 0xc0 script, 0, pos⟩
@@ -53,28 +55,31 @@ theorem execute_leaf_spend (r : Runtime p lib H f) (grows : PayToHash.Grows p li
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0)
     (top : 64 ≤ w.a.top)
     (T : LeafSpend (((leafRun p lib H f.stack call extra most flags ctx
-      (annex? (items.map Item.bytes).reverse) pl S F (need + 248) R.grow R.sign).script S 1).pay
-      R.fee) lib w ctx i prog wit key control script inputs items room call most extra f.stack
-      s.mem)
+      (annex? (items.map Item.bytes).reverse) pl S F (need + 248) R.grow R.sign sc C).script S 1
+      ).pay R.fee) lib w ctx i prog wit key control script inputs items room call most extra
+      f.stack s.mem)
     (h : Called ((leafRun p lib H f.stack call extra most flags ctx
-      (annex? (items.map Item.bytes).reverse) pl S F (need + 248) R.grow R.sign).script S 1) w link
-      s) :
+      (annex? (items.map Item.bytes).reverse) pl S F (need + 248) R.grow R.sign sc C).script S 1) w
+      link s)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H f.stack f.check K heap →
+      SigCache.Checks p lib H (120 + f.stack) f.check K heap (C K heap)) :
     Served p lib (Returned (leafRun p lib H f.stack call extra most flags ctx
-      (annex? (items.map Item.bytes).reverse) pl S F (need + 248) R.grow R.sign) w link
+      (annex? (items.map Item.bytes).reverse) pl S F (need + 248) R.grow R.sign sc C) w link
       (verifyScript flags ctx (S 0).1 (S 1).1 (items.map Item.bytes).reverse = .ok ()) s) s := by
   have facts : LeafInputs p lib H f.stack call extra most ctx
-      (annex? (items.map Item.bytes).reverse) pl S w.I s.mem := LeafInputs.whole h.ready.extra
+      (annex? (items.map Item.bytes).reverse) pl S w.I s.mem sc C := LeafInputs.whole h.ready.extra
   have user := facts.toTapInputs.image.user
   have lined : pl.table.toNat % 8 = 0 := (facts.inputs.entry 0 (by omega)).lined
   have deep : 2200 + f.stack ≤ need := P1.deep
   have le : R.base ≤ R.fee := (Nat.le_add_right _ _).trans (cheap.1 0 (by decide))
   refine execute_leaf (j := leafRun p lib H f.stack call extra most flags ctx
-      (annex? (items.map Item.bytes).reverse) pl S F (need + 248) R.grow R.sign) (d := f.stack)
+      (annex? (items.map Item.bytes).reverse) pl S F (need + 248) R.grow R.sign sc C) (d := f.stack)
       (k := f.stack) two
-    (steps_need (j := (leafRun p lib H f.stack call extra most flags ctx
-        (annex? (items.map Item.bytes).reverse) pl S base need R.grow R.sign).script S 1)
+    (steps_needBy (j := (leafRun p lib H f.stack call extra most flags ctx
+        (annex? (items.map Item.bytes).reverse) pl S base need R.grow R.sign sc C).script S 1)
       (fun _ _ h => h.whole.inputs.image) (fun _ _ h => h.whole.inputs.spend) r user P1
-      nofun nofun rfl ⟨?_, ?_⟩ more) {
+      nofun nofun rfl ⟨?_, ?_⟩ more (fun _ _ h => h.whole.inputs.allowed)
+      fun K heap h => checks K heap h.whole.inputs.allowed) {
       code := fun _ _ h => h.whole.inputs.image.step
       loop := fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts])
       clear := fun _ _ h => h.whole.inputs.image.clear r
