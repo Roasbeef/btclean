@@ -1589,6 +1589,12 @@ import BtcLean.Impl.ISA.RV64.Chain.SinceGone
 import BtcLean.Impl.ISA.RV64.Chain.Connect.ScriptRow
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EndOpen
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EndParts
+import BtcLean.Impl.ISA.RV64.Chain.Connect.DisposeState
+import BtcLean.Impl.ISA.RV64.Chain.Connect.DisposeSite
+import BtcLean.Impl.ISA.RV64.Chain.Connect.UndoDispose
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EndBench
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EndTotal
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EndReward
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant

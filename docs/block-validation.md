@@ -356,6 +356,8 @@ state the same as on RV64.
 | `CountWitnessSigOps` | Core x86-64 | [`leads_countWitnessSigOps`](../BtcLean/Impl/ISA/X86/Chain/InputSigOps.lean) |
 | `GetP2SHSigOpCount`, given the coin lookup | Core x86-64 | [`leads_getP2SHSigOpCount`](../BtcLean/Impl/ISA/X86/Chain/SigOpCost/Hash.lean) |
 | `GetTransactionSigOpCost`, given the coin lookup | Core x86-64 | [`leads_getTransactionSigOpCost`](../BtcLean/Impl/ISA/X86/Chain/SigOpCost.lean) |
+| the destructor of `CBlockUndo::vtxundo` | Core RV64 | [`leads_undoDispose`](../BtcLean/Impl/ISA/RV64/Chain/Connect/UndoDispose.lean) |
+| the coinbase amount in `ConnectBlock` | Core RV64 | [`endReward`](../BtcLean/Impl/ISA/RV64/Chain/Connect/EndReward.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 | `CompactToBig` | btcd x86-64 | [`leads_compactToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdCompactToBig.lean) |
 | `checkProofOfWork` | btcd x86-64 | [`leads_checkPow`](../BtcLean/Impl/ISA/X86/Chain/BtcdCheckPow.lean) |

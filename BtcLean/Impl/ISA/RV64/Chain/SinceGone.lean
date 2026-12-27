@@ -13,7 +13,7 @@ Checked claims:
 * `Since.wide`: a longer list of returned blocks is right too.
 * `Since.still`: a block that is apart from the returned blocks is in use.
 * `Since.kept`, `Since.mine`: bytes in use that are apart from them stay.
-* `Since.free`: one more returned block.
+* `Since.returned`: one more returned block.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -78,7 +78,7 @@ theorem Since.mine (h : Since H gone S c m heap) (own : H.Owned m a n)
   h.used _ (own i lt) (outside_apart off (hits_offset lt))
 
 /-- One more returned block. -/
-theorem Since.free (h : Since H gone S c m heap) (g : H.Release T heap out a n)
+theorem Since.returned (h : Since H gone S c m heap) (g : H.Release T heap out a n)
     (inside : ∀ q ∈ T, ∃ s ∈ S, Part q s) : Since H (gone ++ [(a, n)]) S c m out :=
   h.follow ((Since.release g).parts inside)
 
