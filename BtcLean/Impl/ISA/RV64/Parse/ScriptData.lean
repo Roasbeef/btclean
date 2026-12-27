@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Parse.PairAt
 import BtcLean.Impl.ISA.RV64.Parse.ParseHost
-import BtcLean.Impl.ISA.RV64.Parse.ReadCompact
+import BtcLean.Impl.ISA.RV64.Parse.ReadBytes
 import BtcLean.Impl.ISA.RV64.Parse.ScriptFrame
 import BtcLean.Impl.ISA.RV64.Parse.ScriptLayout
-import BtcLean.Impl.ISA.RV64.Parse.ScriptSite
+import BtcLean.Impl.ISA.RV64.Parse.ReaderSite
 
 /-!
   # The bytes of a script in Core on RV64
@@ -25,10 +25,6 @@ open CoreSpend (Data heapLibrary)
 open CoreSha (saved)
 open Chain Wide
 
-/-- A CompactSize and as many bytes. -/
-def readBytes (bs : List UInt8) : Option (List UInt8 × List UInt8) :=
-  (readSize bs).bind fun x => takeBytes x.1.toNat x.2
-
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind v a b o d : Word}
   {size n k : Nat} {bs rest xs : List UInt8} {x : UInt64} {m heap : Memory} {r u : Nat → Word}
 
@@ -40,14 +36,14 @@ abbrev ScriptRead (H : Heap (Data p)) (r : Nat → Word) (m : Memory) (a b o : W
 
 set_option maxRecDepth 65536 in
 /-- The end of the function. -/
-theorem scriptLeave (env : ParseHost p lib H cell kind v heap) (site : ScriptSite p r a b o size)
+theorem scriptLeave (env : ParseHost p lib H cell kind v heap) (site : ReaderSite p r a b o size 4448 32)
     (frame : ScriptFrame r v heap) (feed : StreamAt p H a b size rest heap)
     (found : readBytes bs = some (xs, rest)) (less : rest.length ≤ bs.length)
     (since : Since H [] [(a, 32), (o, 32), (r 2 - 4448#64, 4448)] (cost 1 bs rest) m heap)
     (u2 : u 2 = r 2 - 160#64) (u23 : u 23 = cell) (kept : Keeps [3, 4] u r)
     (made : Made H scriptLayout (H.taken m) o xs heap) :
     Leads p lib ⟨coreRV64ReadScriptBase + 248#64, u, heap⟩ (ScriptRead H r m a b o size bs) := by
-  have ⟨host, _, _, code, known⟩ := env
+  have ⟨host, _, _, code, known, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg⟩ := frame
@@ -59,7 +55,7 @@ theorem scriptLeave (env : ParseHost p lib H cell kind v heap) (site : ScriptSit
 
 set_option maxRecDepth 65536 in
 /-- The copy of the bytes from the stream to `d`. -/
-theorem scriptData (env : ParseHost p lib H cell kind v heap) (site : ScriptSite p r a b o size)
+theorem scriptData (env : ParseHost p lib H cell kind v heap) (site : ReaderSite p r a b o size 4448 32)
     (stackTaken : H.Owned heap (r 2 - 4448#64) 4448) (frame : ScriptFrame r v heap)
     (feed : StreamAt p H a b size rest heap) (pair : PairAt p H (r 10) a heap)
     (room : Room H heap (failRoom + 1)) (size' : readSize bs = some (x, rest))
@@ -76,7 +72,7 @@ theorem scriptData (env : ParseHost p lib H cell kind v heap) (site : ScriptSite
     (u19 : u 19 = BitVec.ofNat 64 k) (u21 : u 21 = r 10) (u23 : u 23 = cell)
     (u26 : u 26 = x.toBitVec) (kept : Keeps [3, 4] u r) :
     Leads p lib ⟨coreRV64ReadScriptBase + 194#64, u, heap⟩ (ScriptRead H r m a b o size bs) := by
-  have ⟨host, fail, _, code, known⟩ := env
+  have ⟨host, fail, _, code, known, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one', two', three', four', five', six', seven', eight'⟩ := site
   have ⟨⟨_, data, off, limit⟩, objectTaken, dataTaken, pos, fit, first, last, next,
@@ -140,7 +136,7 @@ theorem scriptData (env : ParseHost p lib H cell kind v heap) (site : ScriptSite
       · simp [cost]
         omega
     · exact (spells.take _).copied (copy_keep arrived stores (by simpa using two.symm)) (by simp)
-  have ⟨_, _, _, code, _⟩ := env
+  have code := env.code
   have code' := code .readScript
   rv_run code'
   rw [add_sub_cancel_word]

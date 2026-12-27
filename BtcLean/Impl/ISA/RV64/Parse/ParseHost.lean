@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.BlockImages.CoreParseRV64
+import BtcLean.Impl.ISA.RV64.Parse.Mosts
 import BtcLean.Impl.ISA.RV64.Parse.Parsed
 
 /-!
@@ -17,7 +18,7 @@ open Chain Wide
 
 /-- What every reader of Core needs besides its arguments: the guard at `cell`
 with the value `v`, the C library, the allocator, the functions for failures
-with the category at `kind`, and the code. -/
+with the category at `kind`, the code and its constants. -/
 structure ParseHost (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell kind v : Word)
     (m : Memory) : Prop where
   /-- The guard and the C library. -/
@@ -30,11 +31,18 @@ structure ParseHost (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell 
   code : Linked p CoreParseRV64.image m
   /-- The value of the guard. -/
   known : GuardIs p cell v m
+  /-- Constants for the numbers of records. -/
+  rows : Inverses p m
+  /-- The largest numbers of records. -/
+  most : Mosts p m
+  /-- A user process writes to the lower half of the addresses. -/
+  low : ∀ x, p.writable x → x.toNat < 2 ^ 63
 
 /-- The facts survive changes of writable bytes. -/
 theorem ParseHost.frozen {p : Permissions} {lib : Library} {H : Heap (Data p)}
     {cell kind v : Word} {m heap : Memory} (h : ParseHost p lib H cell kind v m)
     (keep : Frozen p m heap) : ParseHost p lib H cell kind v heap :=
-  ⟨h.host.frozen keep, h.fail.frozen keep, h.heaps, h.code.frozen keep, h.known.frozen keep⟩
+  ⟨h.host.frozen keep, h.fail.frozen keep, h.heaps, h.code.frozen keep, h.known.frozen keep,
+    h.rows.frozen keep, h.most.frozen keep, h.low⟩
 
 end BtcLean.Impl.ISA.RV64.Parse

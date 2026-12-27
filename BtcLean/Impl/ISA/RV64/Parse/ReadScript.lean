@@ -32,7 +32,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind v a b 
 set_option maxRecDepth 65536 in
 /-- The run behind the choice of the first part of `k` bytes. -/
 private theorem scriptPart {k : Nat} (env : ParseHost p lib H cell kind v heap)
-    (site : ScriptSite p r a b o size) (stackTaken : H.Owned heap (r 2 - 4448#64) 4448)
+    (site : ReaderSite p r a b o size 4448 32) (stackTaken : H.Owned heap (r 2 - 4448#64) 4448)
     (taken : H.Owned heap o 32) (frame : ScriptFrame r v heap)
     (feed : StreamAt p H a b size rest heap) (pair : PairAt p H (r 10) a heap)
     (room : Room H heap scriptRoom) (found : readSize bs = some (x, rest))
@@ -44,7 +44,7 @@ private theorem scriptPart {k : Nat} (env : ParseHost p lib H cell kind v heap)
     (u21 : u 21 = r 10) (u23 : u 23 = cell) (u24 : u 24 = o) (u25 : u 25 = 28#64)
     (u26 : u 26 = x.toBitVec) (kept : Keeps [3, 4] u r) :
     Leads p lib ⟨coreRV64ReadScriptBase + 120#64, u, heap⟩ (ScriptRead H r m a b o size bs) := by
-  have ⟨host, fail, heaps, code, known⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have code' := code .readScript
@@ -138,7 +138,7 @@ private theorem scriptPart {k : Nat} (env : ParseHost p lib H cell kind v heap)
 set_option maxRecDepth 65536 in
 /-- The run behind the call that reads the size. -/
 private theorem scriptBody (env : ParseHost p lib H cell kind v heap)
-    (site : ScriptSite p r a b o size) (stackTaken : H.Owned heap (r 2 - 4448#64) 4448)
+    (site : ReaderSite p r a b o size 4448 32) (stackTaken : H.Owned heap (r 2 - 4448#64) 4448)
     (taken : H.Owned heap o 32) (frame : ScriptFrame r v heap)
     (feed : StreamAt p H a b size rest heap) (pair : PairAt p H (r 10) a heap)
     (room : Room H heap scriptRoom) (found : readSize bs = some (x, rest))
@@ -147,7 +147,7 @@ private theorem scriptBody (env : ParseHost p lib H cell kind v heap)
     (empty : readLE heap (o + 28#64) 4 = 0#64) (u2 : u 2 = r 2 - 160#64) (u10 : u 10 = BitVec.ofNat 64 x.toNat)
     (u21 : u 21 = r 10) (u23 : u 23 = cell) (u24 : u 24 = o) (kept : Keeps [3, 4] u r) :
     Leads p lib ⟨coreRV64ReadScriptBase + 84#64, u, heap⟩ (ScriptRead H r m a b o size bs) := by
-  have ⟨host, fail, heaps, code, known⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   unfold sizeLimit at limit
@@ -178,13 +178,13 @@ private theorem scriptBody (env : ParseHost p lib H cell kind v heap)
 
 set_option maxRecDepth 65536 in
 /-- The script reader. -/
-theorem leads_readScript (env : ParseHost p lib H cell kind v m) (site : ScriptSite p r a b o size)
+theorem leads_readScript (env : ParseHost p lib H cell kind v m) (site : ReaderSite p r a b o size 4448 32)
     (r11 : r 11 = o) (stackTaken : H.Owned m (r 2 - 4448#64) 4448)
     (feed : StreamAt p H a b size bs m) (pair : PairAt p H (r 10) a m) (taken : H.Owned m o 32)
     (empty : readLE m (o + 28#64) 4 = 0#64) (room : Room H m scriptRoom) :
     Leads p lib ⟨coreRV64ReadScriptBase, r, m⟩ (ScriptRead H r m a b o size bs) := by
   subst r11
-  have ⟨host, fail, heaps, code, known⟩ := env
+  have ⟨host, fail, heaps, code, known, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨link, stack, object, one, two, three, four, five, six, seven, eight⟩ := site
   have ⟨_, value⟩ := known
