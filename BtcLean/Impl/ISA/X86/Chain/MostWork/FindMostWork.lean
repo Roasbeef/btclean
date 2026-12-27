@@ -17,8 +17,8 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.RV64.Chain (ChainPlace ChainView Chosen KnownBlocks Narrowed Selected SelectionAt
-  Since changes_frozen movingParts tipBlocks unmarked used_part)
+open BtcLean.Impl.ISA.RV64.Chain (ChainPlace ChainView Chosen KnownBlocks Narrowed Selected
+  SelectionAt Since changes_frozen movingParts tipBlocks unmarked used_part)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide

@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.RV64.Chain.SinceAfter
   Checked claims:
   * `leads_chainGrow`: `_M_default_append` adds null pointers to the end of a vector of pointers. It
     moves the vector to a new block if the old block is too short.
+  * `entries_pred`, `entries_eight`, `entries_two`, `entries_zero`: numbers of entries as words.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -88,13 +89,13 @@ theorem entries_between {i j : Nat} (le : i ≤ j) (small : j < 2 ^ 60) :
   bv_decide
 
 /-- One less. -/
-private theorem word_pred :
+theorem entries_pred :
     BitVec.ofNat 64 (n + 1) + 18446744073709551615#64 = BitVec.ofNat 64 n := by
   rw [BitVec.ofNat_add, BitVec.add_assoc]
   exact BitVec.add_zero _
 
 /-- Eight times a number. -/
-private theorem word_eight : BitVec.ofNat 64 n <<< 3 = BitVec.ofNat 64 (8 * n) := by
+theorem entries_eight : BitVec.ofNat 64 n <<< 3 = BitVec.ofNat 64 (8 * n) := by
   rw [BitVec.ofNat_mul]
   generalize BitVec.ofNat 64 n = w
   bv_decide
@@ -104,13 +105,13 @@ private theorem rest_size {v w : Word} : v <<< 3 + (a + (w + 8#64)) - (a + w) +
     18446744073709551608#64 = BitVec.ofNat 64 8 * v := by bv_decide
 
 /-- Twice a number. -/
-private theorem word_two : BitVec.ofNat 64 n <<< 1 = BitVec.ofNat 64 (2 * n) := by
+theorem entries_two : BitVec.ofNat 64 n <<< 1 = BitVec.ofNat 64 (2 * n) := by
   rw [BitVec.ofNat_mul]
   generalize BitVec.ofNat 64 n = w
   bv_decide
 
 /-- A small number is zero as a word only if it is zero. -/
-private theorem word_zero (small : n < 2 ^ 64) : BitVec.ofNat 64 n = 0#64 ↔ n = 0 := by
+theorem entries_zero (small : n < 2 ^ 64) : BitVec.ofNat 64 n = 0#64 ↔ n = 0 := by
   refine ⟨fun is => ?_, fun is => by rw [is]⟩
   have := congrArg BitVec.toNat is
   rwa [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt small] at this
@@ -193,14 +194,14 @@ private theorem grow_there (site : GrowSite p H c a cap n xs r m)
   have code' := code .chainGrow
   have start : Later p heap heap := .refl
   rv_run code' 236
-  rw [word_pred]
+  rw [entries_pred]
   by_cases single : n = 0
   · subst single
     rw [ite_eq_left rfl]
     exact grow_filled site first saved space ⟨by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩
       (by rv_fact) (by region) (by assumption) (zeros_front (by rv_fact; rfl) fun _ lt =>
         absurd lt (Nat.not_lt_zero _))
-  · rw [ite_eq_right fun is => single ((word_zero (by omega)).mp is)]
+  · rw [ite_eq_right fun is => single ((entries_zero (by omega)).mp is)]
     have next : a + BitVec.ofNat 64 (8 * xs.length) + 8#64 =
         a + BitVec.ofNat 64 (8 * xs.length + 8) := by rw [BitVec.ofNat_add, BitVec.add_assoc]
     have tail : Owned p.readable p.writable 1
@@ -271,7 +272,7 @@ private theorem grow_renewed {b : Word} (site : GrowSite p H c a cap n xs r m)
   have ⟨host, code, _⟩ := id saved
   have code' := code .chainGrow
   rv_run code' 164
-  rw [word_eight, BitVec.add_comm _ b]
+  rw [entries_eight, BitVec.add_comm _ b]
   have wide : Changes [(c, 24)] heap (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8
       (Btcd.RiscV.storeLE 8 heap c b) (c + 8#64) (b + BitVec.ofNat 64 (8 * (xs.length + (n + 1)))))
         (c + 16#64) (b + BitVec.ofNat 64 (grownSize xs (n + 1)))) := by region
@@ -400,7 +401,7 @@ private theorem grow_copied {b : Word} (cover : lib.Covers (heapLibrary H))
       exact grow_freed cover site some since saved block old ⟨by rv_fact, by rv_fact, by rv_fact,
         by rv_keeps⟩ (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact)
   · rw [ite_eq_right fun is => some (by
-      have := (word_zero (by omega)).mp is
+      have := (entries_zero (by omega)).mp is
       omega)]
     have sized : 8 * xs.length ≤ 8 * cap := by omega
     have wide : 8 * xs.length ≤ grownSize xs (n + 1) := by
@@ -497,7 +498,7 @@ private theorem grow_new (cover : lib.Covers (heapLibrary H))
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
       omega, own.read.field _ 8 (by omega)⟩, own.write.field _ 8 (by omega)⟩
   rv_run code' 140
-  rw [word_pred, BitVec.add_comm _ b]
+  rw [entries_pred, BitVec.add_comm _ b]
   have fill (v : Nat → Word) (fin : Memory) (regs : GrowRegs cell c r v) (v19 : v 19 = b)
       (v20 : v 20 = BitVec.ofNat 64 (8 * xs.length))
       (v21 : v 21 = b + BitVec.ofNat 64 (grownSize xs (n + 1)))
@@ -533,7 +534,7 @@ private theorem grow_new (cover : lib.Covers (heapLibrary H))
     exact fill _ _ ⟨by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ (by rv_fact) (by rv_fact)
       (by rv_fact) (by rv_fact) (by rv_fact) (stores.parts (List.forall_mem_singleton.mpr
         ⟨_, .head _, .refl⟩)) start (zeros_front zero fun _ lt => absurd lt (Nat.not_lt_zero _))
-  · rw [ite_eq_right fun is => single ((word_zero (by omega)).mp is)]
+  · rw [ite_eq_right fun is => single ((entries_zero (by omega)).mp is)]
     have next : b + BitVec.ofNat 64 (8 * xs.length) + 8#64 =
         b + BitVec.ofNat 64 (8 * xs.length + 8) := by rw [BitVec.ofNat_add, BitVec.add_assoc]
     have tail : Owned p.readable p.writable 1
@@ -548,7 +549,7 @@ private theorem grow_new (cover : lib.Covers (heapLibrary H))
       rw [next]
       exact ((fresh.apart stackTaken).symm.mono part).mono_right (part_slice (by omega))
     rv_run code'
-    rw [word_eight, ← BitVec.add_assoc b]
+    rw [entries_eight, ← BitVec.add_assoc b]
     rv_call (leads_clear (n := 8 * n) (be := 1) bytes (small := by omega)) with v fin changes answer
     obtain ⟨v10, zeros⟩ := answer
     refine fill _ _ ⟨by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ (by rv_fact) (by rv_fact)
@@ -594,20 +595,20 @@ private theorem grow_moved (cover : lib.Covers (heapLibrary H))
     rw [sum, value (by omega), value (by omega)]
     refine leads_branch (fun no => by omega) fun _ => ?_
     rv_run code' 100
-    rw [word_eight]
+    rw [entries_eight]
     exact grow_new cover moves site first saved room
       ⟨by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ (by rv_fact) (by rv_fact)
       (Eq.trans (by rv_fact : _ = BitVec.ofNat 64 (8 * (xs.length + (n + 1))))
         (by rw [grownSize, Nat.max_eq_right (by omega)]))
       (by rv_fact) (by rv_fact)
   · rv_run code' 100 282
-    rw [word_two, sum, value (by omega), value (by omega)]
+    rw [entries_two, sum, value (by omega), value (by omega)]
     refine leads_branch (fun _ => ?_) fun no => by omega
     rv_run code' 246 288
     rw [value (by omega), value (by omega)]
     refine leads_branch (fun _ => ?_) fun no => by omega
     rv_run code' 100
-    rw [word_eight]
+    rw [entries_eight]
     exact grow_new cover moves site first saved room
       ⟨by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ (by rv_fact) (by rv_fact)
       (Eq.trans (by rv_fact : _ = BitVec.ofNat 64 (8 * (2 * xs.length)))
@@ -650,7 +651,7 @@ theorem leads_chainGrow (host : Host p lib cell m) (code : Linked p CoreActiveRV
   have ⟨_, _, first, last, edge, _, _, _, _, _, _⟩ := id vector
   have code' := code .chainGrow
   have none : BitVec.ofNat 64 (n + 1) ≠ 0#64 := fun is =>
-    absurd ((word_zero (by omega)).mp is) (Nat.succ_ne_zero n)
+    absurd ((entries_zero (by omega)).mp is) (Nat.succ_ne_zero n)
   rv_run code' 70
   rw [ite_eq_right none]
   rv_run code' 70

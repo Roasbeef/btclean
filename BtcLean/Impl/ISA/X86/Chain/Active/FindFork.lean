@@ -99,7 +99,8 @@ private theorem fork_loop (host : Host p lib fs) (link : Canonical (readLE m (r 
   have next (v : Nat → Word) (g : Flags) (v2 : v 4 = u 4) (v8 : v 3 = u 3) (v9 : v 5 = u 5)
       (v11 : v 0 = u 0) (kept' : Keeps [12, 13, 14, 15] v u) (dv : Forward v)
       (off : active[k]? ≠ some (es.below k).tip) :
-      Leads p lib ⟨coreAMD64FindForkBase + 64#64, v, g, heap, fs⟩ (ForkDone r f m fs es active) := by
+      Leads p lib ⟨coreAMD64FindForkBase + 64#64, v, g, heap, fs⟩
+        (ForkDone r f m fs es active) := by
     x_run code' 92 77
     cases k with
     | zero =>
@@ -213,7 +214,8 @@ theorem leads_findFork (host : Host p lib fs) (code : Linked p CoreChainAMD64.im
     refine leads_branch (fun more => ?_) fun high => ?_
     · refine fork_loop host link stack top saved chain branch
         (by simpa using Nat.succ_le_of_lt low) changes (k := rest.length) (by simp)
-        (fun j up lt => ?_) ⟨by x_fact, by x_keeps, by x_fact⟩ (by x_fact) (by x_fact) ?_ (by x_fact)
+        (fun j up lt => ?_) ⟨by x_fact, by x_keeps, by x_fact⟩ (by x_fact) (by x_fact) ?_
+        (by x_fact)
       · simp only [List.length_cons] at lt
         omega
       · have top := below_top (es := e :: rest)

@@ -16,8 +16,8 @@ namespace BtcLean.Impl.ISA.X86.Chain
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Chain (NodesAt Ranks SetHeader Shape Side Since TipAdded TipSearch
-  TipSpot changes_copy changes_frozen copy_head copy_keep copy_trans fixed_copy flag granted_own links
-  movable_cons node_part setParts side_copied tip_joined tip_number tip_ready unused_grant
+  TipSpot changes_copy changes_frozen copy_head copy_keep copy_trans fixed_copy flag granted_own
+  links movable_cons node_part setParts side_copied tip_joined tip_number tip_ready unused_grant
   used_part Movable)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages

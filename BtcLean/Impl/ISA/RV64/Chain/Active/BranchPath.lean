@@ -6,8 +6,8 @@ import BtcLean.Impl.ISA.RV64.Chain.BlockIndex
   Checked claims:
   * `path_at`: the entry at a height.
   * `path_same`: two branches in memory with a common entry have the same entries below it.
-  * `path_joined`: a row that has the entries of a branch above a height, and an old chain from this
-    height down, is the path of the branch if the two meet at the height.
+  * `path_meets`, `path_joined`: a row that has the entries of a branch above a height, and an old
+    chain from this height down, is the path of the branch if the two meet at the height.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -63,16 +63,11 @@ theorem path_same (one : BranchAt p es m) (two : BranchAt p fs m) (lt : k < es.l
 
 /-- The row `ys` has the entries of the branch `es` above the height `k`. From this height down it
 has those of the row `xs`, which is the path of another branch followed by null pointers. -/
-theorem path_joined {n : Nat} (host : Host p lib cell m) (one : BranchAt p es m)
+theorem path_meets {n : Nat} (live : (es.below k).tip ≠ 0#64) (one : BranchAt p es m)
     (two : BranchAt p fs m) (old : xs = (fs.path ++ List.replicate n 0#64).take es.length)
     (size : ys.length = es.length) (lt : k < es.length)
     (above : ∀ j, k < j → j < es.length → ys[j]? = some (es.below j).tip)
     (low : ∀ i ≤ k, ys[i]? = xs[i]?) (meet : ys[k]? = some (es.below k).tip) : ys = es.path := by
-  have some' : es.below k ≠ [] := fun none => by
-    have := length_below lt
-    rw [none] at this
-    exact absurd this (by simp)
-  have live := (one.below k).live host some'
   have inside : k < fs.length := by
     by_contra more
     have := (low k (Nat.le_refl k)).symm.trans meet
@@ -92,5 +87,16 @@ theorem path_joined {n : Nat} (host : Host p lib cell m) (one : BranchAt p es m)
     · exact above j more inside'
     · rw [low j le, common j le, path_same one two lt inside tip le]
   · rw [List.getElem?_eq_none (by omega), List.getElem?_eq_none (by rw [path_length]; omega)]
+
+/-- The same claim. The entries are not null because the program never reads the null address. -/
+theorem path_joined {n : Nat} (host : Host p lib cell m) (one : BranchAt p es m)
+    (two : BranchAt p fs m) (old : xs = (fs.path ++ List.replicate n 0#64).take es.length)
+    (size : ys.length = es.length) (lt : k < es.length)
+    (above : ∀ j, k < j → j < es.length → ys[j]? = some (es.below j).tip)
+    (low : ∀ i ≤ k, ys[i]? = xs[i]?) (meet : ys[k]? = some (es.below k).tip) : ys = es.path :=
+  path_meets ((one.below k).live host fun none => by
+    have := length_below lt
+    rw [none] at this
+    exact absurd this (by simp)) one two old size lt above low meet
 
 end BtcLean.Impl.ISA.RV64.Chain
