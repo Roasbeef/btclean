@@ -41,7 +41,7 @@ theorem growStart (stack : Owned (reads p) (writes p) 16 (r 4 - 17544#64, 17544)
       u 15 = b + BitVec.ofNat 64 bytes.length →
       Leads p lib ⟨coreAMD64ContextualCheckBlockBase + 1313#64, u, g, heap, fs⟩ post) :
     Leads p lib ⟨coreAMD64ContextualCheckBlockBase + 1201#64, u, g, heap, fs⟩ post := by
-  have ⟨_, u4, u5, u12, df⟩ := now.desk.regs
+  have ⟨_, _, _, u4, u5, u12, df⟩ := now.desk
   have ⟨u3, u14⟩ := And.intro now.u3 now.u14
   have first := now.held.vector.first
   have few := now.few
@@ -129,7 +129,7 @@ theorem growStored (host : Host p lib fs) (heaps : lib.Covers (heapLibrary (nati
       u 13 = BitVec.ofNat 64 k → u 15 = b + BitVec.ofNat 64 cap →
       Leads p lib ⟨coreAMD64ContextualCheckBlockBase + 1340#64, u, g, heap, fs⟩ post) :
     Leads p lib ⟨coreAMD64ContextualCheckBlockBase + 1313#64, u, g, heap, fs⟩ post := by
-  have ⟨⟨code, _, _, _, u4, u5, u12, df⟩, held, _, _, u3, u14⟩ := now
+  have ⟨⟨code, _, _, u4, u5, u12, df⟩, held, _, _, u3, u14⟩ := now
   have ⟨guard, guardFixed, keep, _, _⟩ := host
   have code' := code .contextualCheckBlock
   obtain ⟨k', space⟩ := space
@@ -145,7 +145,7 @@ theorem growStored (host : Host p lib fs) (heaps : lib.Covers (heapLibrary (nati
       simpa using .inr (by region)) old, by x_fact, by x_fact, by x_fact, by x_fact⟩ ?_
   clear now code' old slot1 slot2 slot3
   rintro mid ⟨now, slot1, slot2, slot3, ret⟩
-  have ⟨⟨code, index, manager, _⟩, held, _, script, _, _⟩ := now
+  have ⟨⟨code, index, manager, _, _, _, _⟩, held, _, script, _, _⟩ := now
   have space := held.since.room (k' + 1) (by rwa [Nat.add_assoc, Nat.add_comm 1])
   have space : ∃ k, H.room mid (k + units size) := ⟨k', by rwa [units_one (n := size) (by omega)]⟩
   have old : Later (user p) mid mid := .refl
@@ -189,7 +189,7 @@ theorem growStored (host : Host p lib fs) (heaps : lib.Covers (heapLibrary (nati
     rw [low]
     simp
   rintro fin ⟨renewing, code, index, manager, script, slot1, slot3⟩
-  refine next _ _ fin d mid out renewing ⟨code, index, manager, rfl, ?_, ?_, ?_, ?_⟩
+  refine next _ _ fin d mid out renewing ⟨code, index, manager, ?_, ?_, ?_, ?_⟩
     ⟨script, ?_, ?_⟩ slot1 slot3 ?_ ?_ ?_ ?_ ?_
   case refine_8 =>
     x_fact
@@ -209,14 +209,14 @@ theorem growEnd {d : Word} {x : UInt8}
       u 1 = d + BitVec.ofNat 64 (bytes.length + 1) → u 13 = BitVec.ofNat 64 k →
       Leads p lib ⟨coreAMD64ContextualCheckBlockBase + 1183#64, u, g, heap, fs⟩ post) :
     Leads p lib ⟨coreAMD64ContextualCheckBlockBase + 1361#64, u, g, heap, fs⟩ post := by
-  have ⟨code, index, manager, _, u4, u5, u12, df⟩ := desk
+  have ⟨code, index, manager, u4, u5, u12, df⟩ := desk
   have ⟨script, u3, u14⟩ := blank
   have code' := code .contextualCheckBlock
   have old : Later (user p) heap heap := .refl
   x_run code' 1183
   refine leads_pause (known := fun fin => Desk p r u fin ∧ readLE fin (r 4 - 412#64) 4 = 0#64 ∧
     HeldVector (user p) H (room r) (r 4 - 680#64) m (bytes ++ [x]).length (bytes ++ [x]) d size fin)
-    ⟨⟨by assumption, by x_fact, by x_fact, desk.regs⟩, by x_fact, ?_⟩ ?_
+    ⟨⟨by assumption, by x_fact, by x_fact, u4, u5, u12, df⟩, by x_fact, ?_⟩ ?_
   · have taken := taken_part stackTaken (show Part (r 4 - 17544#64, 17480) _ by region)
     refine block.vector (vec := r 4 - 680#64) taken (by region) (by region) (by x_fact) ?_ ?_
       (by assumption)
@@ -250,7 +250,7 @@ theorem growMore {d : Word} {h0 h1 : Memory} {x : UInt8} (host : Host p lib fs)
       u 1 = d + BitVec.ofNat 64 (bytes.length + 1) → u 13 = BitVec.ofNat 64 k →
       Leads p lib ⟨coreAMD64ContextualCheckBlockBase + 1183#64, u, g, heap, fs⟩ post) :
     Leads p lib ⟨coreAMD64ContextualCheckBlockBase + 1340#64, u, g, heap, fs⟩ post := by
-  have ⟨code, index, manager, _, u4, u5, u12, df⟩ := desk
+  have ⟨code, index, manager, u4, u5, u12, df⟩ := desk
   have ⟨script, u3, u14⟩ := blank
   have ⟨guard, guardFixed, keep, _, _⟩ := host
   have code' := code .contextualCheckBlock
@@ -338,7 +338,7 @@ theorem growMore {d : Word} {h0 h1 : Memory} {x : UInt8} (host : Host p lib fs)
     have code' := code .contextualCheckBlock
     clear now copied frame
     x_run code' 1361
-    refine growEnd stack stackTaken (by simpa using block) small ⟨code, index, manager, rfl, ?_, ?_,
+    refine growEnd stack stackTaken (by simpa using block) small ⟨code, index, manager, ?_, ?_,
       ?_, ?_⟩ ⟨script, ?_, ?_⟩ slot3 ?_ ?_ ?_ next
     all_goals x_fact
 

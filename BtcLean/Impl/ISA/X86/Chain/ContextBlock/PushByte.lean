@@ -48,8 +48,8 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Chain.HeldVector.less {p : Permissions}
 /-- The registers do not depend on RBX. -/
 theorem Desk.keep {l : List Nat} {q : Nat → Word} (desk : Desk p r u heap) (keeps : Keeps l q u)
     (all : ∀ j ∈ [4, 5, 12, 48], j ∈ l) : Desk p r q heap := by
-  obtain ⟨code, index, manager, ⟨_, u4, u5, u12, df⟩⟩ := desk
-  refine ⟨code, index, manager, rfl, (keeps 4 (all 4 (by simp))).trans u4,
+  obtain ⟨code, index, manager, u4, u5, u12, df⟩ := desk
+  refine ⟨code, index, manager, (keeps 4 (all 4 (by simp))).trans u4,
     (keeps 5 (all 5 (by simp))).trans u5, (keeps 12 (all 12 (by simp))).trans u12, ?_⟩
   unfold Forward
   rw [keeps 48 (all 48 (by simp))]
@@ -61,13 +61,13 @@ theorem Numeral.store {S : List (Word × Nat)} {fin : Memory}
     (stores : Changes S heap fin)
     (inside : ∀ q ∈ S, Part q (r 4 - 776#64, 32) ∨ Part q (r 4 - 17544#64, 16736))
     (later : Later (user p) heap fin) : Numeral p H n r m bytes b cap u fin := by
-  have ⟨⟨code, index, manager, regs⟩, held, few, script, u3, u14⟩ := now
+  have ⟨⟨code, index, manager, u4, u5, u12, df⟩, held, few, script, u3, u14⟩ := now
   have slots : Changes [(r 4 - 776#64, 32), (r 4 - 17544#64, 16736)] heap fin :=
     changes_parts stores (by simpa using inside)
   have taken := taken_part stackTaken (show Part (r 4 - 17544#64, 17480) _ by region)
   have one := taken_part stackTaken (show Part (r 4 - 776#64, 32) _ by region)
   have two := taken_part stackTaken (show Part (r 4 - 17544#64, 16736) _ by region)
-  refine ⟨⟨code.frozen later, by x_fact, by x_fact, regs⟩, ?_, few, by x_fact, u3, u14⟩
+  refine ⟨⟨code.frozen later, by x_fact, by x_fact, u4, u5, u12, df⟩, ?_, few, by x_fact, u3, u14⟩
   exact held.after (k := 0)
     (.changes slots (by simpa using ⟨held.since.owned one, held.since.owned two⟩)) later taken
     (by region) (by simp) (by
@@ -84,6 +84,13 @@ theorem Numeral.keep {l : List Nat} {q : Nat → Word} (now : Numeral p H n r m 
     u3 := (keeps 3 (all 3 (by simp))).trans now.u3
     u14 := (keeps 14 (all 14 (by simp))).trans now.u14 }
 
+/-- The end of the block. -/
+theorem Numeral.edge (now : Numeral p H n r m bytes b cap u heap) :
+    readLE heap (r 4 - 664#64) 8 = b + BitVec.ofNat 64 cap := by
+  rw [← now.held.vector.edge]
+  congr 1
+  bv_omega
+
 set_option maxRecDepth 65536 in
 /-- The block has room for the byte. -/
 theorem pushStored (host : Host p lib fs)
@@ -97,7 +104,7 @@ theorem pushStored (host : Host p lib fs)
       Leads p lib ⟨coreAMD64ContextualCheckBlockBase + 1183#64, u, g, heap, fs⟩ post) :
     Leads p lib ⟨coreAMD64ContextualCheckBlockBase + 1201#64, u, g, heap, fs⟩ post := by
   have ⟨guard, guardFixed, keep, _, _⟩ := host
-  have ⟨_, u4, u5, u12, df⟩ := now.desk.regs
+  have ⟨_, _, _, u4, u5, u12, df⟩ := now.desk
   have ⟨u3, u14⟩ := And.intro now.u3 now.u14
   have code' := now.desk.code .contextualCheckBlock
   have old : Later (user p) heap heap := .refl
@@ -107,7 +114,7 @@ theorem pushStored (host : Host p lib fs)
       (by simpa using .inl (by region)) old) ?_
   clear now code' old
   rintro heap now
-  have ⟨⟨code, index, manager, regs⟩, held, few, script, _, _⟩ := now
+  have ⟨⟨code, index, manager, _, _, _, _⟩, held, few, script, _, _⟩ := now
   have ⟨vector, fresh, since, same⟩ := held
   have ⟨first, last, edge, fit, small, wrap, own, live, text⟩ := vector
   have code' := code .contextualCheckBlock
@@ -125,7 +132,8 @@ theorem pushStored (host : Host p lib fs)
   refine leads_branch (fun yes => absurd yes other) fun _ => ?_
   x_run code' 1183
   refine leads_pause (known := fun fin => Numeral p H n r m (bytes ++ [UInt8.ofNat (k % 256)])
-    b cap u fin) ⟨⟨by assumption, by x_fact, by x_fact, regs⟩, ?_, few, by x_fact, u3, u14⟩ ?_
+    b cap u fin)
+    ⟨⟨by assumption, by x_fact, by x_fact, u4, u5, u12, df⟩, ?_, few, by x_fact, u3, u14⟩ ?_
   · rw [List.length_append]
     refine .less (HeldVector.pushed held
       (taken_part stackTaken (show Part (r 4 - 17544#64, 17480) _ by region)) (by region) left
@@ -153,11 +161,8 @@ theorem nextByte (now : Numeral p H n r m bytes b cap u heap)
       u' 13 = BitVec.ofNat 64 (k / 256) → u' 15 = b + BitVec.ofNat 64 cap →
       Leads p lib ⟨coreAMD64ContextualCheckBlockBase + 1201#64, u', g, heap, fs⟩ post) :
     Leads p lib ⟨coreAMD64ContextualCheckBlockBase + 1183#64, u, g, heap, fs⟩ post := by
-  have ⟨_, u4, u5, u12, df⟩ := now.desk.regs
-  have edge : readLE heap (r 4 - 664#64) 8 = b + BitVec.ofNat 64 cap := by
-    rw [← now.held.vector.edge]
-    congr 1
-    bv_omega
+  have ⟨_, _, _, u4, u5, u12, df⟩ := now.desk
+  have edge := now.edge
   have code' := now.desk.code .contextualCheckBlock
   have shift := shift_eight small
   x_run code' 1991 1201

@@ -23,7 +23,13 @@ structure Desk (p : Permissions) (r u : Nat → Word) (heap : Memory) : Prop whe
   index : readLE heap (r 4 - 800#64) 8 = r 1
   /-- So is the manager. -/
   manager : readLE heap (r 4 - 792#64) 8 = r 2
-  /-- The registers. -/
-  regs : Regs (u 3) r u
+  /-- The stack pointer. -/
+  u4 : u 4 = r 4 - 808#64
+  /-- The state. -/
+  u5 : u 5 = r 6
+  /-- The block. -/
+  u12 : u 12 = r 7
+  /-- The direction flag is clear. -/
+  df : Forward u
 
 end BtcLean.Impl.ISA.X86.Chain.ContextBlock
