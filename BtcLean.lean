@@ -197,6 +197,7 @@ import BtcLean.Impl.ISA.RV64.WideCall
 import BtcLean.Impl.ISA.X86.Wide.DecodeLocal
 import BtcLean.Impl.ISA.X86.Wide.Tactic
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Added
+import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.IndexCall
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Ancestor
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.AskLog
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Calls

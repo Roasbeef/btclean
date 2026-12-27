@@ -20077,7 +20077,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.mark_entries
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.refuse_marks
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_ancestor
-#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_added
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.call_new
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_tail
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calculateNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getNextWork
