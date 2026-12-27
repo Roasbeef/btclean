@@ -55,7 +55,7 @@ theorem sum_wraps {a b : Nat} (low : a < 2 ^ 63) (small : b ≤ 2100000000000000
 set_option maxRecDepth 65536 in
 /-- The loop goes on with the transaction `j`. Those before have the fees `fees`. -/
 theorem leads_joinInputs (lib : CoinRuntime G V) (gl : CoinInputs G S)
-    (deep : G.deep + 872 ≤ depth)
+    (deep : G.deep + 872 ≤ depth) {rest : Nat} (enough : 4 * G.fee ≤ rest)
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551368#64, 248))
     (args : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 40))
     (view : Shown G.p.readable 8 (u 13, 8))
@@ -68,7 +68,7 @@ theorem leads_joinInputs (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (at_bs : ∀ i < txs.length, bs[i]? = some (S.data (d + BitVec.ofNat 64 (8 * i)))) (r : Nat) :
     ∀ (j fees k n : Nat) (q : Nat → Word) (heap : Memory) (new hs : List (Word × Nat))
       (t : CoinTable), j + r = txs.length → fees < 2 ^ 63 →
-    joinCost G V (txs.drop j) n + 4 * G.fee ≤ k →
+    joinCost G V (txs.drop j) n + rest ≤ k →
     JoinState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new k p bs txs hs₀ hs ks t n m₁
       heap →
     JoinKept u p heap → JoinSetup u d txs.length p2sh segwit heap →
@@ -76,7 +76,7 @@ theorem leads_joinInputs (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (∀ q last, JoinError G start ks m₁ q last →
       (¬∃ t' fees', CoinTable.Joins l.length t (txs.drop j) fees t' fees') → claim q last) →
     (∀ q last new hs k n t' fees', CoinTable.Joins l.length t (txs.drop j) fees t' fees' →
-      fees' < 2 ^ 63 → 4 * G.fee ≤ k →
+      fees' < 2 ^ 63 → rest ≤ k →
       JoinState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new k p bs txs hs₀ hs ks t' n m₁
         last → JoinKept u p last → JoinSetup u d txs.length p2sh segwit last →
       q 2 = u 2 + 18446744073709551368#64 → q 27 = G.thread → q 7 = d →
