@@ -148,7 +148,8 @@ theorem leads_spentPrepare (site : ScriptSite (lib := lib) V K r flags tx utxos 
     simp only [↓readPut, sub]
     exact gaps
   obtain ⟨changes, e264, e272, -, e288, zeroHeader, segwit, taproot⟩ := out
-  simp only [initRanges, ↓readPut, sub] at top saved2 kept2 changes e264 e272 e288 zeroHeader segwit taproot ⊢
+  simp only [initRanges, ↓readPut, sub] at top saved2 kept2 changes e264 e272 e288
+  simp only [↓readPut, sub] at zeroHeader segwit taproot ⊢
   have callee : Apart (r 2 - 752#64 - 65536#64, 65536) (r 2 - 752#64, 752) := by region
   have saved' : ScriptSaved p lib cell r flags fin := by
     refine saved.copied same2 (changes_copy changes ?_) (changes_copy changes ?_)
@@ -184,8 +185,9 @@ theorem leads_spentPrepare (site : ScriptSite (lib := lib) V K r flags tx utxos 
   have many := site.fit.many
   unfold largeLimit at many
   have cancel (a c : Word) : a + c - a = c := by rw [BitVec.add_comm, BitVec.add_sub_cancel]
-  have inputs : (begin_ + BitVec.ofNat 64 (104 * tx.body.inputs.val.length) - begin_).sshiftRight 3 *
-      readLE fin 9417776#64 8 = BitVec.ofNat 64 tx.body.inputs.val.length := by
+  have inputs :
+      (begin_ + BitVec.ofNat 64 (104 * tx.body.inputs.val.length) - begin_).sshiftRight 3 *
+        readLE fin 9417776#64 8 = BitVec.ofNat 64 tx.body.inputs.val.length := by
     rw [cancel, words.1.2.2]
     exact count_rows (k := 13) (by decide) (by omega)
   have records : (b + BitVec.ofNat 64 (40 * coins.length) - b).sshiftRight 3 *
