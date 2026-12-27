@@ -177,14 +177,15 @@ private theorem leads_highHash (rt : Runtime G)
   refine .fail rfl (made _ (.head _)) error ?_
   simp only [↓readPut, readMemory]
 
-private theorem flag_and (x : Word) :
-    BitVec.setWidth 64 (BitVec.setWidth 32 x) &&& 2#64 = x &&& 2#64 := by
+/-- A 32-bit argument may have anything in the high half of its register. -/
+theorem flag_and (x : Word) {c : Nat} (small : c < 2 ^ 32) :
+    BitVec.setWidth 64 (BitVec.setWidth 32 x) &&& BitVec.ofNat 64 c = x &&& BitVec.ofNat 64 c := by
   refine BitVec.eq_of_getLsbD_eq fun i lt => ?_
   rw [BitVec.getLsbD_and, BitVec.getLsbD_and]
   by_cases low : i < 32
   · simp [low, lt]
-  · have none : (2#64).getLsbD i = false := by
-      rw [BitVec.getLsbD_ofNat, Nat.testBit_lt_two_pow (lt_of_lt_of_le (by decide : 2 < 2 ^ 32)
+  · have none : (BitVec.ofNat 64 c).getLsbD i = false := by
+      rw [BitVec.getLsbD_ofNat, Nat.testBit_lt_two_pow (lt_of_lt_of_le small
         (Nat.pow_le_pow_right (by decide) (not_lt.mp low))), Bool.and_false]
     rw [none, Bool.and_false, Bool.and_false]
 
@@ -264,7 +265,7 @@ theorem leads_checkPow (rt : Runtime G) (big : BigLibrary G) (hashes : HashLibra
     clear top_
     rw [powVerdict, ite_eq_right (not_or.mpr ⟨low, below⟩)]
     go_run
-    rw [flag_and]
+    rw [flag_and (c := 2) _ (by decide)]
     refine leads_branch (fun check => ?_) fun skip => ?_
     · go_run
       go_call hashes.headerHash _ _ _ h with q heap hash
