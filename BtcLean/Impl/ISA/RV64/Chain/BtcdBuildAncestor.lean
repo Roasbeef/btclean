@@ -22,12 +22,6 @@ open Wide Go
 
 variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {l : List BlockHeader}
 
-/-- Two walks along the parents make one walk. -/
-theorem back_add (a : Word) (j k : Nat) : back S a (j + k) = back S (back S a j) k := by
-  induction j generalizing a with
-  | zero => rw [Nat.zero_add, back]
-  | succ j ih => rw [Nat.add_right_comm, back, back, ih]
-
 set_option maxRecDepth 65536 in
 /-- The loop goes from the node at X5 to height `t`. -/
 theorem leads_findAncestor {post : Btcd.RiscV.State → Prop}

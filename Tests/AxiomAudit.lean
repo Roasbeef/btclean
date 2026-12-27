@@ -20086,6 +20086,10 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_buildAncestor
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_linkNode
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_initNode
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewTip
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewFork
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewContains
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewSetTip
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_initNode
 
 /-! ## Block structure in btcd on RV64 -/
