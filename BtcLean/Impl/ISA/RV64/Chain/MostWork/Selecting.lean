@@ -143,32 +143,36 @@ theorem Selecting.erased (h : Selecting p lib H cell K V r m V' c mid)
       ((r 2 - 4496#64, 4288) :: setParts (K.state + 160#64) V'.tips.list) mid heap)
     (bad : ¬Usable K.tree V.active V.status k) :
     ∃ T gone, Dropped V'.tips V'.key k T gone ∧
-      Selecting p lib H cell K V r m { V' with tips := T } c heap := by
+      Selecting p lib H cell K V r m { V' with tips := T } c heap ∧
+        Copy mid heap (r 2 - 208#64) (r 2 - 208#64) 208 := by
   have low : Part (r 2 - 4496#64, 4288) (selectStack r) := .head (by decide)
   obtain ⟨T, gone, dropped, since, here⟩ := h.here.erased low fewer
   obtain ⟨_, _, _, s4, _⟩ := h.here.below
-  have top : Part (r 2 - 120#64, 120) (selectStack r) := by region
+  have top : Part (r 2 - 208#64, 208) (selectStack r) := by region
   have lost : ∀ q ∈ gone, ∃ x ∈ V'.tips.list, q = (x, 40) := by
     rcases dropped with ⟨_, _, rfl⟩ | ⟨xs, x, ys, order, _, _, _, rfl⟩
     · simp
     · exact List.forall_mem_singleton.mpr ⟨x, by simp [order], rfl⟩
-  have frame : Copy mid heap (r 2 - 120#64) (r 2 - 120#64) 120 := fun _ lt =>
+  have frame : Copy mid heap (r 2 - 208#64) (r 2 - 208#64) 208 := fun _ lt =>
     since.keeps.byte (used_part (h.here.used (selectStack r) (.head _)) top) (fun q mem => by
       have clear (q : Word × Nat) (mem : q ∈ setParts (K.state + 160#64) V'.tips.list) :
-          Apart (r 2 - 120#64, 120) q := (s4 q mem).mono top
+          Apart (r 2 - 208#64, 208) q := (s4 q mem).mono top
       rcases List.mem_append.mp mem with mem | mem
       · obtain ⟨x, node, rfl⟩ := lost q mem
         exact (clear _ (node_part node)).symm.reads
       · rcases List.mem_cons.mp mem with rfl | mem
-        · exact (show Apart (r 2 - 4496#64, 4288) (r 2 - 120#64, 120) by region).reads
+        · exact (show Apart (r 2 - 4496#64, 4288) (r 2 - 208#64, 208) by region).reads
         · exact (clear q mem).symm.reads) lt
+  have high : Copy mid heap (r 2 - 120#64) (r 2 - 120#64) 120 := by
+    have := copy_slice (o := 88) (k := 120) frame (by decide)
+    rwa [show r 2 - 208#64 + BitVec.ofNat 64 88 = r 2 - 120#64 by bv_decide] at this
   refine ⟨T, gone, dropped, { h with
-    saved := h.saved.copied same frame
+    saved := h.saved.copied same high
     same := h.same.trans same
     here := here
     narrowed := h.narrowed.dropped dropped.sub (fun x mem => ?_) bad
     trail := h.further since lost (List.forall_mem_cons.mpr ⟨⟨_, .head _, low⟩, fun q mem =>
-      ⟨q, ?_, .refl⟩⟩) }⟩
+      ⟨q, ?_, .refl⟩⟩) }, frame⟩
   · by_cases same : V'.key x = k
     · exact .inr same
     · exact .inl ((dropped.mem x).mpr ⟨mem, same⟩)
