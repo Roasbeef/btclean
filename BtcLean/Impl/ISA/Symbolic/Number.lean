@@ -153,6 +153,10 @@ theorem total_zeros (le : j ≤ k) (h : ∀ i, j ≤ i → i < k → w i = 0) : 
         ih (by omega) fun i one two => h i one (by omega)]
     · rfl
 
+/-- A number whose eight words are zero. -/
+theorem number_zero (h : ∀ i < 8, limb m a i = 0) : number m a 32 = 0 := by
+  rw [number_words _ _ 8, total_zeros (Nat.zero_le 8) fun i _ lt => h i lt, total]
+
 /-- The size of a sum is the size of its top word above the words below. -/
 theorem total_size (lt : j < k) (small : ∀ i < j, w i < 2 ^ 32) (some : w j ≠ 0)
     (zeros : ∀ i, j < i → i < k → w i = 0) :
