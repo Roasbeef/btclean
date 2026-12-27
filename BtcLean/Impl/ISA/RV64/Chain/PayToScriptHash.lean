@@ -34,7 +34,7 @@ private theorem same_code : coreRV64IsPayToScriptHash = EvalImages.coreRV64IsPay
 theorem leads_isPayToScriptHash (host : Host p lib cell m)
     (code : Linked p CoreConnectRV64.image m) (link : (r 1).toNat % 2 = 0)
     (stack : Owned p.readable p.writable 8 (r 2 - 32#64, 32))
-    (script : ScriptAt (p.only (r 2 - 32#64, 32)) (r 10) bytes m) :
+    (script : SeenAt p (r 2 - 32#64, 32) (r 10) bytes m) :
     Leads p lib ⟨coreRV64IsPayToScriptHashBase, r, m⟩
       (Returned ⟨coreRV64IsPayToScriptHashBase, r, m⟩ [(r 2 - 32#64, 32)] fun q _ =>
         q 10 = if isPayToScriptHash bytes then 1 else 0) := by

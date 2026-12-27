@@ -5,13 +5,17 @@ import BtcLean.Impl.ISA.RV64.Chain.Since
 
   Checked claims:
   * `Since.after`: a step that returns no block can follow one that does.
+  * `handed_tail`: a function whose last call returns to the caller.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Symbolic
 open BtcLean.Impl.ISA.Tokenizer (word)
+open CoreSha (saved)
+open CoreSpend (Data)
+open Wide
 
 variable {ok : Word → Prop} {H : Heap ok} {S T gone : List (Word × Nat)} {c d : Nat}
   {m mid heap : Memory}
@@ -31,5 +35,12 @@ theorem Since.after (h : Since H gone S c m mid) (k : Since H [] T d mid heap)
     · exact new x hit own
   · refine k.room j (h.room _ ?_)
     rwa [Nat.add_assoc, Nat.add_comm d]
+
+/-- The end of a function whose last call returns to the caller. -/
+theorem handed_tail {p : Permissions} {lib : Library} {H : Heap (Data p)} {r u : Nat → Word}
+    {x pc : Word} {out : (Nat → Word) → Memory → Prop} (at_ : x = r 1) (top : u 2 = r 2)
+    (kept : Keeps saved u r) (step : Since H [] S c m heap) (ok : out u heap) :
+    Leads p lib ⟨x, u, heap⟩ (Handed H ⟨pc, r, m⟩ S out) :=
+  .done ⟨⟨at_, top, kept⟩, step.keeps, ok⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

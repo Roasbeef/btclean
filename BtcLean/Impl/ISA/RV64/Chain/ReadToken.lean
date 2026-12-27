@@ -141,13 +141,17 @@ theorem leads_readToken (host : Host p lib cell m) (code : Linked p CoreBlockRV6
     dsimp only at read why
     refine readEnd (data := []) (d := b) (e := c) (gone := []) site saved
       (parsed_regs regs held) ⟨vector, since.parts fun q mem => ?_, by simp, .inl ⟨rfl, rfl⟩,
-        fun t rest eq => ?_, read⟩
+        ?_, read⟩
     · exact ⟨q, by revert mem; simp [readRanges]; tauto, .refl⟩
-    · rcases why with null | zero | ⟨op, tail, rfl, large⟩
-      · exact absurd null (site.nonnull host)
-      · rw [Core.ReadResult, eq] at read
-        exact absurd (read.1.symm.trans zero) (by decide)
-      · exact (single_data large eq).symm
+    · unfold tokenData
+      split
+      case h_2 => rfl
+      case h_1 t rest eq =>
+        rcases why with null | zero | ⟨op, tail, rfl, large⟩
+        · exact absurd null (site.nonnull host)
+        · rw [Core.ReadResult, eq] at read
+          exact absurd (read.1.symm.trans zero) (by decide)
+        · exact (single_data large eq).symm
   · obtain ⟨saved, vector, same, since⟩ := parsed_memory site saved first vector fields.1
     dsimp only at held fields q19 q9 q14 q20
     have count : ((tail.drop k).take n).length = n := by

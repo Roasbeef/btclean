@@ -23,6 +23,26 @@ variable {p : Permissions} {H : Heap (Data p)} {r : Nat → Word}
   {ptr b d value : Word} {c e : Nat} {bytes data : List UInt8} {m heap : Memory}
   {gone : List (Word × Nat)}
 
+/-- The data of the first token, or nothing if there is no token. -/
+def tokenData (bytes : List UInt8) : List UInt8 :=
+  match Scan.read bytes with
+  | some (t, _) => t.data
+  | none => []
+
+/-- The data and the opcode are a part of the bytes that the token takes. -/
+theorem tokenData_length {t : Script.Token} {rest : List UInt8}
+    (h : Scan.read bytes = some (t, rest)) :
+    (tokenData bytes).length + rest.length + 1 ≤ bytes.length := by
+  unfold tokenData
+  rw [h]
+  cases bytes with
+  | nil => cases h
+  | cons op tail =>
+    obtain ⟨_, _, _, size⟩ := Script.Token.read_consumes (op := op) (bytes := tail) h
+    unfold Script.Token.byteSize at size
+    dsimp only
+    omega
+
 /-- The reader has returned `value`. The vector has the bytes `data` in the
 block at `d`, which has room for `e` bytes. -/
 structure TokenRead (p : Permissions) (H : Heap (Data p)) (r : Nat → Word) (ptr b : Word) (c : Nat)
@@ -37,7 +57,7 @@ structure TokenRead (p : Permissions) (H : Heap (Data p)) (r : Nat → Word) (pt
   /-- The vector has its old block or a new one. -/
   block : (d = b ∧ e = c) ∨ Unused H m (d, e)
   /-- The data are those of the token. -/
-  token : ∀ t rest, Scan.read bytes = some (t, rest) → data = t.data
+  token : data = tokenData bytes
   /-- The cursor, the opcode and the result. -/
   read : Core.ReadResult bytes ptr (readLE heap (r 10) 8) (readLE heap (r 12) 4) value
 

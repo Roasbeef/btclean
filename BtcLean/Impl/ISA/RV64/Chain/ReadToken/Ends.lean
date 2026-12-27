@@ -171,10 +171,7 @@ theorem readFinish {op : UInt8} {tail : List UInt8} {k n : Nat}
     refine step.after last ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
     exact ⟨.inl ⟨_, by simp [readRanges], .refl⟩, .inl ⟨_, by simp [readRanges], .refl⟩⟩
-  · intro t rest eq
-    rw [shape, Scan.read, load.2.2.2, ite_eq_left fits] at eq
-    cases eq
-    rfl
+  · rw [tokenData, shape, Scan.read, load.2.2.2, ite_eq_left fits]
   · rw [cursorOut, opcodeOut, shape]
     exact load.complete fits
 
