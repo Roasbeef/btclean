@@ -242,6 +242,7 @@ import BtcLean.Impl.ISA.X86.Chain.BlockSort.Space
 import BtcLean.Impl.ISA.X86.Chain.BlockSubsidy
 import BtcLean.Impl.ISA.X86.Chain.BtcdAskCheckpoints
 import BtcLean.Impl.ISA.X86.Chain.BtcdBigToCompact
+import BtcLean.Impl.ISA.X86.Chain.BtcdBuildAncestor
 import BtcLean.Impl.ISA.X86.Chain.BtcdCalcWork
 import BtcLean.Impl.ISA.X86.Chain.BtcdCheckPow
 import BtcLean.Impl.ISA.X86.Chain.BtcdCheckpoints
@@ -252,6 +253,8 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.X86.Chain.BtcdHashToBig
 import BtcLean.Impl.ISA.X86.Chain.BtcdHeaderContext
 import BtcLean.Impl.ISA.X86.Chain.BtcdHeaderSanity
+import BtcLean.Impl.ISA.X86.Chain.BtcdInitNode
+import BtcLean.Impl.ISA.X86.Chain.BtcdLinkNode
 import BtcLean.Impl.ISA.X86.Chain.BtcdMedianTime
 import BtcLean.Impl.ISA.X86.Chain.BtcdNetwork
 import BtcLean.Impl.ISA.X86.Chain.BtcdNextDifficulty
