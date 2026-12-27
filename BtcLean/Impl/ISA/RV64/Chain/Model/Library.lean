@@ -1,0 +1,38 @@
+import BtcLean.Impl.ISA.RV64.Chain.Model.BigLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Model.Runtime
+
+/-!
+  # The simple library
+
+  Each entry of the table gives the function at one address of the binary. A
+  new contract needs a new entry here and a proof that the function meets it.
+
+  Checked claims:
+  * `exists_library`: one program meets the contracts of the runtime and of
+    `math/big` at the same time.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Chain.Model
+
+open BtcLean.Impl.Btcd.RiscV (Word State)
+open Go
+
+/-- The functions of the library. -/
+def table : List (Word × (State → State)) :=
+  [(0x29c90#64, newObject), (0x81b30#64, barrier), (0x81b40#64, barrier), (0x81b60#64, barrier),
+    (0x11bf30#64, setBytes)]
+
+/-- The program with this library. -/
+def simple : Program := program fun pc => (table.lookup pc).getD id
+
+/-- It meets the contracts of the runtime. -/
+theorem simple_runtime : Runtime simple := runtime rfl rfl rfl rfl
+
+/-- It meets the contracts of `math/big`. -/
+theorem simple_bigLibrary : BigLibrary simple := bigLibrary rfl
+
+/-- One program meets all contracts. -/
+theorem exists_library : ∃ G : Program, Runtime G ∧ BigLibrary G :=
+  ⟨simple, simple_runtime, simple_bigLibrary⟩
+
+end BtcLean.Impl.ISA.RV64.Chain.Model

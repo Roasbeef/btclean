@@ -20002,4 +20002,14 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.Spend.WitnessFits.of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_every_four
 
+/-! ## Block validation of btcd on RV64 -/
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Go.Ready.enter
+#assert_axioms BtcLean.Impl.ISA.RV64.Go.leads_go
+#assert_axioms BtcLean.Impl.ISA.RV64.Go.leads_copyLoop
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_hashToBig
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_library
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_start
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_hashToBig
+
 end Tests.AxiomAudit
