@@ -91,12 +91,13 @@ private theorem leads_cacheInsert {u q : Nat → Word} {start heap : Memory} {a 
   go_run
   have ⟨maps, entries⟩ := pool.split
   refine leads_slicePut (b := spendKey o) lib now maps entries coins.far (f := f) (n := n) ?holds
-    ?stores ?link ?top ?thread ?deep ?sub ?use ?inner ?cheap ?key ?rest
+    ?stores ?link ?top ?thread ?deep ?sub ?use ?inner ?cheap ?key ?linked ?rest
   case holds =>
     refine lib.same coins.map (maps.same
       (w := [(u 2 + 18446744073709551528#64, 88)]) ?_ ?_)
     · go_side
     · go_side
+  case linked => assumption
   case key =>
     refine .trans (keyAt_copy (copy_halves (n := 9) fun k lt => ?_)) key
     interval_cases k <;> simp only [Nat.reduceMul, BitVec.add_assoc, addLiterals, readMemory] <;>

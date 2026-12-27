@@ -110,12 +110,13 @@ private theorem leads_cacheSpendFresh (lib : MapSliceLibrary G W D)
     rw [ite_eq_right one]
     go_run
     refine leads_sliceDelete (b := spendKey o) lib now pool other apart (f := f) (n := n) ?holds
-      ?stores ?link ?top ?thread ?deep ?sub ?use ?inner ?key ?rest
+      ?stores ?link ?top ?thread ?deep ?sub ?use ?inner ?key ?code ?rest
     case holds =>
       refine lib.same coins.map (pool.same
         (w := [(u 2 + 18446744073709551392#64, 224)]) ?_ ?_)
       · go_side
       · go_side
+    case code => assumption
     case key =>
       refine .trans ?_ bytes
       refine keyAt_copy (copy_halves (n := 9) fun k lt => ?_)

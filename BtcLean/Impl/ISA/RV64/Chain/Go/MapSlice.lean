@@ -24,7 +24,7 @@ import BtcLean.Impl.ISA.RV64.WideBlock
 namespace BtcLean.Impl.ISA.RV64.Go
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
-open BtcLean.Impl.ISA.Symbolic
+open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 /-- The methods of a `mapSlice`. The `mapSlice` at X10 is the map `W`, and the outpoint is on
@@ -37,7 +37,7 @@ structure MapSliceLibrary (G : Program) (W : CoinMapView) (deep : Nat) : Prop
   the outpoint. X11 says whether it does. -/
   get : ∀ (S : Given) (r : Nat → Word) (m : Memory) (ms : List (Word × Nat))
       (f : List (BitVec 8) → Option Word) (n : Nat),
-    W.holds m (r 10) ms f n → (∀ s ∈ ms, Able G S s) →
+    W.holds m (r 10) ms f n → (∀ s ∈ ms, Able G S s) → Linked G.p BtcdCacheRV64.image m →
     Ready G S r m [(r 2 + 8#64, 48)] ms deep 0 →
     Leads G.p G.lib ⟨btcdRV64CacheGetBase, r, m⟩
       (Returned G ⟨btcdRV64CacheGetBase, r, m⟩ ([(r 2 + 8#64, 48)] ++ ms) 0 fun q heap =>
@@ -47,7 +47,7 @@ structure MapSliceLibrary (G : Program) (W : CoinMapView) (deep : Nat) : Prop
   which the method only needs to size a new map. The storage of the map may be new. -/
   put : ∀ (S : Given) (r : Nat → Word) (m : Memory) (ms : List (Word × Nat))
       (f : List (BitVec 8) → Option Word) (n : Nat),
-    W.holds m (r 10) ms f n → (∀ s ∈ ms, Able G S s) →
+    W.holds m (r 10) ms f n → (∀ s ∈ ms, Able G S s) → Linked G.p BtcdCacheRV64.image m →
     Ready G S r m [(r 2 + 8#64, 64)] ms deep (W.total n) →
     Leads G.p G.lib ⟨0x2ef468#64, r, m⟩
       (Returned G ⟨0x2ef468#64, r, m⟩ ([(r 2 + 8#64, 64)] ++ ms) (W.total n) fun _ heap =>
@@ -57,7 +57,7 @@ structure MapSliceLibrary (G : Program) (W : CoinMapView) (deep : Nat) : Prop
   /-- `delete` removes the outpoint. The storage of the map may be new. -/
   delete : ∀ (S : Given) (r : Nat → Word) (m : Memory) (ms : List (Word × Nat))
       (f : List (BitVec 8) → Option Word) (n : Nat),
-    W.holds m (r 10) ms f n → (∀ s ∈ ms, Able G S s) →
+    W.holds m (r 10) ms f n → (∀ s ∈ ms, Able G S s) → Linked G.p BtcdCacheRV64.image m →
     Ready G S r m [(r 2 + 8#64, 48)] ms deep 0 →
     Leads G.p G.lib ⟨btcdRV64CacheDeleteBase, r, m⟩
       (Returned G ⟨btcdRV64CacheDeleteBase, r, m⟩ ([(r 2 + 8#64, 48)] ++ ms) 0 fun _ heap =>
@@ -75,7 +75,7 @@ theorem leads_slicePut (lib : MapSliceLibrary G W D) (now : Now G S A sp depth w
     (link : (r 1).toNat % 2 = 0) (top : r 2 = sp) (thread : r 27 = G.thread)
     (deep : D ≤ depth) (sub : Covered [(sp + 8#64, 64)] w)
     (use : Covered [(sp + 8#64, 64)] l) (inner : Covered w l) (cheap : W.total n ≤ k)
-    (key : keyAt m' (sp + 8#64) 36 = b)
+    (key : keyAt m' (sp + 8#64) 36 = b) (code : Linked G.p BtcdCacheRV64.image m')
     (next : ∀ q heap, q 2 = sp → q 27 = G.thread → Now G S A sp depth w l new k m' →
       Now G S A sp depth w l new (k - W.total n) heap → Still S.I S.start heap →
       Spares l [(sp + 8#64, 64)] m' heap →
@@ -89,7 +89,7 @@ theorem leads_slicePut (lib : MapSliceLibrary G W D) (now : Now G S A sp depth w
   have ready := now.ready_pool pool stores link rfl thread sub use
     (qs := []) (fun _ mem => nomatch mem) deep cheap ⟨fun _ mem => (nomatch mem), trivial⟩
   refine leads_renew (rs := [(r 2 + 8#64, 64)]) now pool other apart
-    (lib.put S r m' ms f n map pool.able ready) stores rfl thread sub use inner cheap
+    (lib.put S r m' ms f n map pool.able code ready) stores rfl thread sub use inner cheap
     fun q heap top thread was after still spares out frozen => ?_
   obtain ⟨renew, other, same, ms', fresh, out⟩ := out
   exact next q heap top thread was after still spares ⟨other, same, ms', renew _ fresh, out⟩
@@ -102,7 +102,7 @@ theorem leads_sliceDelete (lib : MapSliceLibrary G W D) (now : Now G S A sp dept
     (link : (r 1).toNat % 2 = 0) (top : r 2 = sp) (thread : r 27 = G.thread)
     (deep : D ≤ depth) (sub : Covered [(sp + 8#64, 48)] w)
     (use : Covered [(sp + 8#64, 48)] l) (inner : Covered w l)
-    (key : keyAt m' (sp + 8#64) 36 = b)
+    (key : keyAt m' (sp + 8#64) 36 = b) (code : Linked G.p BtcdCacheRV64.image m')
     (next : ∀ q heap, q 2 = sp → q 27 = G.thread → Now G S A sp depth w l new k m' →
       Now G S A sp depth w l new k heap → Still S.I S.start heap →
       Spares l [(sp + 8#64, 48)] m' heap →
@@ -117,7 +117,8 @@ theorem leads_sliceDelete (lib : MapSliceLibrary G W D) (now : Now G S A sp dept
     (qs := []) (fun _ mem => nomatch mem) deep (Nat.zero_le k)
     ⟨fun _ mem => (nomatch mem), trivial⟩
   refine leads_renew (rs := [(r 2 + 8#64, 48)]) now pool other apart
-    (lib.delete S r m' ms f n map pool.able ready) stores rfl thread sub use inner (Nat.zero_le k)
+    (lib.delete S r m' ms f n map pool.able code ready)
+      stores rfl thread sub use inner (Nat.zero_le k)
     fun q heap top thread was after still spares out frozen => ?_
   obtain ⟨renew, other, same, ms', fresh, out⟩ := out
   exact next q heap top thread was after still spares ⟨other, same, ms', renew _ fresh, out⟩
