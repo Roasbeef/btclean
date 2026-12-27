@@ -76,6 +76,10 @@ Everything else below is open.
 | `CBlockIndexWorkComparator` | Core x86-64 | [`leads_workCompare`](../BtcLean/Impl/ISA/X86/Chain/WorkCompare.lean) |
 | `CBlockIndex::BuildSkip` | Core x86-64 | [`leads_buildSkip`](../BtcLean/Impl/ISA/X86/Chain/BuildSkip.lean) |
 | `CBlockHeader::GetHash` | Core x86-64 | [`leads_blockHash`](../BtcLean/Impl/ISA/X86/Chain/BlockHash.lean) |
+| `CheckBlockHeader` | Core x86-64 | [`leads_checkBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/CheckBlockHeader.lean) |
+| `std::string(const char*)` | Core x86-64 | [`leads_stringOf`](../BtcLean/Impl/ISA/X86/Chain/StringOf.lean) |
+| `std::string::_M_assign` | Core x86-64 | [`leads_assign`](../BtcLean/Impl/ISA/X86/Chain/StringAssign.lean) |
+| `std::string::_M_dispose` | Core x86-64 | [`leads_dispose`](../BtcLean/Impl/ISA/X86/Chain/StringDispose.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 
 ## The rule
@@ -382,6 +386,18 @@ context has `number m a 32 = v` and no store since then has touched the number,
 the result talks about `v`. `simp only [readNumber]` does the same in a goal.
 [`CheckProofOfWork`](../BtcLean/Impl/ISA/X86/Chain/CheckProofOfWork.lean) is an
 example with seven calls.
+
+A function that builds strings or vectors calls the allocator. Its result is
+`Handed H` instead of `Returned saved`, and `x_heap theorem with q heap same keeps out`
+calls it, where `H` is the allocator. The return address belongs to the stack in
+use, so ask for `H.Owned` with eight bytes more than the stack.
+[`Reject`](../BtcLean/Impl/ISA/X86/Chain/Reject.lean) has the calls of a path that
+rejects a block or a transaction: build the reason and the message, copy both
+into the state and return their blocks.
+[`Literals`](../BtcLean/Impl/ISA/X86/Chain/Literals.lean) turns read-only bytes
+into the texts for the constructor, and
+[`CheckBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/CheckBlockHeader.lean) uses all
+of it.
 
 [`UintToArith`](../BtcLean/Impl/ISA/X86/Chain/UintToArith.lean) is an example
 with vector stores and a loop, and
