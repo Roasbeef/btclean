@@ -4,7 +4,8 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldRun
   # New objects in a reorganization
 
   Checked claims:
-  * `HoldRun.grow`: a call returns a new object. The function owns it.
+  * `HoldRun.growSized`: a call returns a new object. The function owns it.
+  * `HoldRun.grow`: the same for a size that is known before the call.
   * `HoldRun.object`: `newobject` returns a zeroed object.
   * `HoldRun.objectNear`: it changes only eight bytes of the space for arguments.
   * `HoldRun.slice`: `makeslice` returns zeroed elements.
@@ -21,33 +22,18 @@ variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}
   {W : Word → Word} {c : CoinState} {depth e k size al : Nat} {q : Nat → Word} {m : Memory}
   {post : State → Prop} {out : (Nat → Word) → Memory → Prop}
 
-/-- The function goes on behind a call that returns a new object at X10 and writes the ranges
-`rs`. -/
-abbrev HoldNew (G : Program) (V : IndexView) (C : CoinView) (S : Given) (H : HoldSite)
-    (rs f n : List (Word × Nat)) (s : BestStore) (t : Word) (l : List BlockHeader)
-    (W : Word → Word) (c : CoinState) (depth e : Nat) (m : Memory) (at_ : Word) (size : Nat)
-    (out : (Nat → Word) → Memory → Prop) (post : State → Prop) : Prop :=
-  ∀ q heap, out q heap →
-    HoldRun G V C S H ((q 10, size) :: f) ((q 10, size) :: n) s t l W c depth e q heap →
-    Spares f rs m heap → Frozen G.p m heap →
-    Leads G.p G.lib ⟨at_, q, heap⟩ post
-
-/-- The call writes parts of other ranges. -/
-private theorem HoldNew.narrow {vs : List (Word × Nat)} {m : Memory}
-    (next : HoldNew G V C S H vs f n s t l W c depth e m at_ size out post)
-    (sub : Covered rs vs) : HoldNew G V C S H rs f n s t l W c depth e m at_ size out post :=
-  fun q heap result run spares frozen => next q heap result run (fun r mem x hit off =>
-    spares r mem x hit (outside_iff.mpr fun u one other => by
-      obtain ⟨w, at_, part⟩ := sub u one
-      exact outside_iff.mp off w at_ (part x other))) frozen
-
-/-- A call returns a new object. It writes ranges of the function. -/
-theorem HoldRun.grow (run : HoldRun G V C S H f n s t l W c depth e q m)
+/-- The function goes on behind a call that returns a new object at X10. The size of the object
+depends on the results. -/
+theorem HoldRun.growSized {size : (Nat → Word) → Nat}
+    (run : HoldRun G V C S H f n s t l W c depth e q m)
     (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
     (call : Leads G.p G.lib ⟨pc, q, m⟩ (Returned G ⟨pc, q, m⟩ rs k fun q' heap =>
-      Fresh G m heap [] (q' 10, size) ∧ out q' heap))
+      Fresh G m heap [] (q' 10, size q') ∧ out q' heap))
     (wide : Covered rs f) (cheap : k ≤ e)
-    (next : HoldNew G V C S H rs f n s t l W c depth (e - k) m (q 1) size out post) :
+    (next : ∀ q' heap, out q' heap →
+      HoldRun G V C S H ((q' 10, size q') :: f) ((q' 10, size q') :: n) s t l W c depth (e - k) q'
+        heap →
+      Spares f rs m heap → Frozen G.p m heap → Leads G.p G.lib ⟨q 1, q', heap⟩ post) :
     Leads G.p G.lib ⟨pc, q, m⟩ post := by
   have lock := run.index.lock
   have free := run.index.free
@@ -66,19 +52,19 @@ theorem HoldRun.grow (run : HoldRun G V C S H f n s t l W c depth e q m)
   have same {r : Word × Nat} (mem : r ∈ holdRanges H.i H.v f ++ H.kept) (away : Away r rs) :
       Same r m heap := fun x hit => spares r mem x hit
     (outside_iff.mpr fun u one other => away u one x hit other)
-  have grown := Now.grow (r := (q' 10, size)) was now new fun _ mem => nomatch mem
-  have apart : Away (q' 10, size) (holdRanges H.i H.v f ++ H.kept) :=
+  have grown := Now.grow (r := (q' 10, size q')) was now new fun _ mem => nomatch mem
+  have apart : Away (q' 10, size q') (holdRanges H.i H.v f ++ H.kept) :=
     was.away new self fun _ mem => nomatch mem
   have third : Same (H.v, 32) m heap :=
     same (List.mem_append_left _ (.tail _ (.tail _ (.head _)))) three
   have part : Part (H.v + 8#64, 24) (H.v, 32) := by region
-  have away {r : Word × Nat} (mem : r ∈ holdRanges H.i H.v f) : Apart (q' 10, size) r :=
+  have away {r : Word × Nat} (mem : r ∈ holdRanges H.i H.v f) : Apart (q' 10, size q') r :=
     apart r (List.mem_append_left _ mem)
   have old := List.pairwise_cons.mp run.apart
   have old' := List.pairwise_cons.mp old.2
   have old'' := List.pairwise_cons.mp old'.2
-  have swap (r : Word × Nat) (mem : r ∈ holdRanges H.i H.v ((q' 10, size) :: f)) :
-      r = (q' 10, size) ∨ r ∈ holdRanges H.i H.v f := by
+  have swap (r : Word × Nat) (mem : r ∈ holdRanges H.i H.v ((q' 10, size q') :: f)) :
+      r = (q' 10, size q') ∨ r ∈ holdRanges H.i H.v f := by
     simp only [List.mem_cons] at mem ⊢
     tauto
   refine next q' heap result ⟨run.toHoldState.next lib (grown.less (fun r mem => ?_)
@@ -116,6 +102,36 @@ theorem HoldRun.grow (run : HoldRun G V C S H f n s t l W c depth e q m)
   · rcases swap u at_ with rfl | at_
     · exact (apart r (List.mem_append_right _ mem)).symm
     · exact run.clear r mem u at_
+
+/-- The function goes on behind a call that returns a new object at X10 and writes the ranges
+`rs`. -/
+abbrev HoldNew (G : Program) (V : IndexView) (C : CoinView) (S : Given) (H : HoldSite)
+    (rs f n : List (Word × Nat)) (s : BestStore) (t : Word) (l : List BlockHeader)
+    (W : Word → Word) (c : CoinState) (depth e : Nat) (m : Memory) (at_ : Word) (size : Nat)
+    (out : (Nat → Word) → Memory → Prop) (post : State → Prop) : Prop :=
+  ∀ q heap, out q heap →
+    HoldRun G V C S H ((q 10, size) :: f) ((q 10, size) :: n) s t l W c depth e q heap →
+    Spares f rs m heap → Frozen G.p m heap →
+    Leads G.p G.lib ⟨at_, q, heap⟩ post
+
+/-- The call writes parts of other ranges. -/
+private theorem HoldNew.narrow {vs : List (Word × Nat)} {m : Memory}
+    (next : HoldNew G V C S H vs f n s t l W c depth e m at_ size out post)
+    (sub : Covered rs vs) : HoldNew G V C S H rs f n s t l W c depth e m at_ size out post :=
+  fun q heap result run spares frozen => next q heap result run (fun r mem x hit off =>
+    spares r mem x hit (outside_iff.mpr fun u one other => by
+      obtain ⟨w, at_, part⟩ := sub u one
+      exact outside_iff.mp off w at_ (part x other))) frozen
+
+/-- A call returns a new object. It writes ranges of the function. -/
+theorem HoldRun.grow (run : HoldRun G V C S H f n s t l W c depth e q m)
+    (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
+    (call : Leads G.p G.lib ⟨pc, q, m⟩ (Returned G ⟨pc, q, m⟩ rs k fun q' heap =>
+      Fresh G m heap [] (q' 10, size) ∧ out q' heap))
+    (wide : Covered rs f) (cheap : k ≤ e)
+    (next : HoldNew G V C S H rs f n s t l W c depth (e - k) m (q 1) size out post) :
+    Leads G.p G.lib ⟨pc, q, m⟩ post :=
+  run.growSized (size := fun _ => size) lib coins call wide cheap next
 
 /-- `newobject` returns a zeroed object. The type gives its size. -/
 theorem HoldRun.objectNear (run : HoldRun G V C S H f n s t l W c depth e q m) (rt : Runtime G)

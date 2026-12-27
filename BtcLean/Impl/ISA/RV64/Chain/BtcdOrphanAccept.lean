@@ -66,7 +66,8 @@ theorem leads_orphanAccept
       Spares F (holdRanges H.i H.v (orphanSlots H.sp H.b)) m heap → Frozen G.p m heap →
       Leads G.p G.lib ⟨q 1, q', heap⟩ post)
     (taken : ∀ N H' s' t' c' W' f' T' ms' k' q' heap,
-      Extends S (S.keep heap N) → H'.b = H.b ∧ H'.i = H.i ∧ H'.v = H.v ∧ H'.sp = H.sp →
+      Extends S (S.keep heap N) →
+      H'.b = H.b ∧ H'.i = H.i ∧ H'.v = H.v ∧ H'.sp = H.sp ∧ H'.entry.mem = heap →
       HoldNext G H H'.entry H'.old → BlockPasses C.pow C.params (C.after bs) o.block →
       c'.stored = Function.update c.stored o.block.header.hash (some o.block) →
       (q' 11 = 0#64 ∨ q' 11 = ruleErrorTable ∧ Refuted C (o.block :: bs)) →
@@ -193,7 +194,7 @@ theorem leads_orphanAccept
     refine taken N { H.rest heap (e - cost) F (ms' ++ (es.flatMap Orphan.cells ++ os)) s'.ranges
         with old := es.map Orphan.field ++
           (H.rest heap (e - cost) F (ms' ++ (es.flatMap Orphan.cells ++ os)) s'.ranges).old }
-      s' t' c' W' f' T' ms' k' q' heap inputs ⟨rfl, rfl, rfl, rfl⟩ next' one.passes one.stored
+      s' t' c' W' f' T' ms' k' q' heap inputs ⟨rfl, rfl, rfl, rfl, rfl⟩ next' one.passes one.stored
       one.answer (fun r mem => run.now.newer (one.news r mem)) live ?_ spares frozen
     refine
       { run := run'.older _

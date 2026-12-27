@@ -25,6 +25,7 @@ structure OrphanRemoval (G : Program) (O : OrphanView) (b : Word) : Prop where
     O.holds S m b os P → P K = some (x, B) → Linked G.p O.code m →
     Leads G.p G.lib ⟨0x2dbc78#64, r, m⟩
       (Returned G ⟨0x2dbc78#64, r, m⟩ ([(r 2 + 8#64, 16)] ++ os) O.cost fun _ heap => ∃ os',
-        (∀ s ∈ os', Fresh G m heap os s) ∧ O.holds S heap b os' (Function.update P K none))
+        (∀ s ∈ os', Fresh G m heap os s) ∧ O.holds S heap b os' (Function.update P K none) ∧
+          readLE heap o 8 = x)
 
 end BtcLean.Impl.ISA.RV64.Chain
