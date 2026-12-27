@@ -33,10 +33,6 @@ theorem start_used (l : c.Fits) : arena.used c.start = 0 := by
     word_loaded l (v := 0) (field_mem (by simp [fields]))]
   exact Nat.min_eq_right (Nat.zero_le _)
 
-/-- The limit of the goroutine is zero. -/
-theorem start_guard (l : c.Fits) : readLE c.start (thread + 16) 8 = 0 :=
-  word_loaded l (field_mem (by simp [fields]))
-
 /-- The code and the data of NewEngine. -/
 theorem engine_setup (l : c.Fits) : Setup permissions live root c.start where
   engine := coded l (t := (btcdRV64NewEngineBase, btcdRV64NewEngine)) (by find_symbol code)
@@ -51,8 +47,8 @@ theorem engine_setup (l : c.Fits) : Setup permissions live root c.start where
   protectedFlag := Low.live (by unfold Low; decide)
   separate := Low.apart (by unfold Low; decide) (by decide) (by decide)
   disabled := barrier_off l
-  frame := ⟨interval (by decide) fun x lo _ => .inr (.inr lo),
-    interval (by decide) fun x lo _ => .inr (.inr (le_trans (by decide) lo))⟩
+  frame := ⟨interval (by decide) fun x lo _ => .inr (.inr (.inr lo)),
+    interval (by decide) fun x lo _ => .inr (.inr (.inr (le_trans (by decide) lo)))⟩
   read := stacked (fun _ => readable_high) (by decide) (by decide)
   write := stacked (fun _ h => h) (by decide) (by decide)
   aligned := by decide
@@ -62,8 +58,8 @@ theorem parser_image (l : c.Fits) : ParserImage permissions live c.start root th
   parser := coded l (t := (btcdRV64CheckScriptParsesBase, btcdRV64CheckScriptParses))
     (by find_symbol code)
   next := coded l (t := (btcdRV64NextBase, btcdRV64Next)) (by find_symbol code)
-  guard := Low.live (by unfold Low; decide)
-  apart := Low.apart (by unfold Low; decide) (by decide) (by decide)
+  guard := guard_live
+  apart := guard_apart (by decide) (by decide)
   room := by
     rw [start_guard l]
     decide

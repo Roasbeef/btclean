@@ -54,7 +54,7 @@ theorem runs_program {coin : Coin} (size : digest.length = 20)
     ∃ vm pair main alt s,
       ReturnedProgram access Live respond old vm pair main alt (segwitRegs 0x14 flags)
         (segwitMem 0x14 digest (items short)) 0x40010000 (word 0) digest.length s ∧
-      Served access (library arena) (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
+      Served access spendLibrary (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
         (t.regs 10 == 0) = Script.scriptCheck flags [coin] 0
           (segwitSpending 0x14 digest (items short) (pairStack short) (by
             simp [WitnessStack.NonEmpty, pairStack])))

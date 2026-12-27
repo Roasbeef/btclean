@@ -37,7 +37,8 @@ abbrev Compressed (m : Memory) (r : Nat → Word) (n : Nat) : State → Prop :=
 /-- After the last block, the function returns the number of bytes. -/
 private theorem closing (call : BlockCall p m r n c) (stage : BlockStage p m r n c (n / 64)
     u heap) : Leads p lib ⟨2835258#64, u, heap⟩ (Compressed m r n) := by
-  obtain ⟨link, stack, args, guard, room, count, cap, fits, small, state, chunk, apart⟩ := call
+  obtain ⟨link, stack, args, guard, room, count, cap, fits, small, state, chunk,
+    apart, spare⟩ := call
   obtain ⟨data, u2, u5, u6, u10, -, u12, u13, u27, ra, words, changes⟩ := stage
   have code := leave_loaded data.code
   rv_run code
@@ -49,7 +50,8 @@ private theorem step (call : BlockCall p m r n c) (lt : 64 * i + 64 ≤ n)
     (stage : BlockStage p m r n c i u heap) {post : State → Prop}
     (next : ∀ q out, BlockStage p m r n c (i + 1) q out → Leads p lib ⟨2833912#64, q, out⟩ post) :
     Leads p lib ⟨2833912#64, u, heap⟩ post := by
-  obtain ⟨link, stack, args, guard, room, count, cap, fits, small, state, chunk, apart⟩ := call
+  obtain ⟨link, stack, args, guard, room, count, cap, fits, small, state, chunk,
+    apart, spare⟩ := call
   obtain ⟨data, u2, u5, u6, u10, u11, u12, u13, u27, ra, words, changes⟩ := stage
   replace u11 := u11 (by omega)
   have enter := enter_loaded data.code
@@ -185,7 +187,8 @@ private theorem loop (call : BlockCall p m r n c) : ∀ left i u heap, i + left 
 theorem leads_block (data : BlockData p m) (call : BlockCall p m r n c) :
     Leads p lib ⟨2833712#64, r, m⟩ (Compressed m r n) := by
   have start {u heap} := loop (lib := lib) call (n / 64) 0 u heap (Nat.zero_add _)
-  obtain ⟨link, stack, args, guard, room, count, cap, fits, small, state, chunk, apart⟩ := call
+  obtain ⟨link, stack, args, guard, room, count, cap, fits, small, state, chunk,
+    apart, spare⟩ := call
   have enter := enter_loaded data.code
   rv_run enter
   refine leads_branch (fun _ => ?_) fun no => absurd (room.small (by decide)) no

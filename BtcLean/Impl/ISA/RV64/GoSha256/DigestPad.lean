@@ -63,7 +63,7 @@ theorem leads_length {t : Nat} (prog : Program p heap)
       (BitVec.ofNat_add t 8).symm, ?_, ?_, ?_, (by
         simp only [↓readPut]
         refine GoDigest.stream_changes stream (qs := [(r 2 - 304#64, 304), (r 2 + 8#64, 40)]) ?_ ?_
-          <;> region), ?_, ?_⟩
+          <;> region), ?_, ?_, ?_⟩
     with q h₄ after ⟨a0, a1, a2, held⟩
   simp only [writes, ↓readPut, subLiteral, addLiterals, BitVec.add_assoc] at after
   obtain ⟨old, zero, one⟩ := zero

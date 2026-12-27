@@ -36,16 +36,16 @@ private theorem Answers.mono {P Q : State → Prop} (h : Answers lib s P) (sub :
 /-- The digest serves callers with more stack and more room in the heap. -/
 theorem ShaCalls.deeper (h : ShaCalls p lib H d fee) (le : d ≤ e) (fees : fee ≤ more) :
     ShaCalls p lib H e more where
-  write I start msg input s enter sink short size cap source clear bytes :=
+  write I start msg input s enter sink short size cap legal source clear bytes :=
     h.write I start msg input s (enter.shallow le) (sink.enter enter.frame le le_rfl) short size
-      cap (source.enter enter.frame le le_rfl) clear bytes
+      cap legal (source.enter enter.frame le le_rfl) clear bytes
   sum I start msg s enter sink short none room :=
     (h.sum I start msg s (enter.shallow le) (sink.enter enter.frame le le_rfl) short none
       (fees.trans room)).mono fun _ ⟨back, len, cap, read, fresh, live, bytes, effect⟩ =>
         ⟨back, len, cap, read, fresh, live, bytes, effect.weaken fees⟩
-  single I start input s enter short size cap source bytes :=
-    h.single I start input s (enter.shallow le) short size cap (source.enter enter.frame le le_rfl)
-      bytes
+  single I start input s enter short size cap legal source bytes :=
+    h.single I start input s (enter.shallow le) short size cap legal
+      (source.enter enter.frame le le_rfl) bytes
   assertion I start s enter cell type cached room :=
     (h.assertion I start s (enter.shallow le) cell type cached (fees.trans room)).mono
       fun _ ⟨back, table, effect⟩ => ⟨back, table, effect.weaken fees⟩

@@ -78,8 +78,8 @@ variable (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
 include one two
 
 /-- The images of OP_CHECKSIG. -/
-theorem images : OpCheckSig.Images access Input old (hashes unlocking locking wit) silent silent
-    (checkArea old 0x10000) thread (mem unlocking locking wit) where
+theorem images : OpCheckSig.Images access arena.strict Input old (hashes unlocking locking wit)
+    silent silent (checkArea old 0x10000) thread (mem unlocking locking wit) where
   services s at_ x here := by
     rcases List.mem_cons.mp at_ with rfl | rest
     · refine ⟨Input.far ?_, by rw [mem_pinned]; rfl⟩
@@ -110,6 +110,7 @@ theorem images : OpCheckSig.Images access Input old (hashes unlocking locking wi
   barrier := ⟨far_span (Low.input (by decide)), barrier_off one two⟩
   guard := ⟨far_span (high_input (by decide) (by decide)), by decide⟩
   bound := by rw [guard_zero one two]; decide
+  mark := by nofun
 
 /-- The sizes of the transaction. -/
 theorem sized : Spend.TxRead.Sized (mem unlocking locking wit) tx where
@@ -145,7 +146,7 @@ theorem services : ScriptHash.Services access (Responds respond) arena.strict
     (hashes unlocking locking wit) silent silent 0x1000 64 0x1000 32 0x1000 ∧
       Concats access (Responds respond) arena.strict := by
   rw [responds]
-  exact Runtime.services usable (by decide) (Digest.linked_covers fun t mem =>
+  exact Runtime.services usable (by decide) performs (Digest.linked_covers fun t mem =>
     (code_linked (unlocking := []) (locking := []) (wit := .none) (by decide) (by decide)
       (List.mem_append_left _ mem)).1) le_rfl
     (SigCache.checks_nil (fun _ _ _ h => h) Runtime.verifies)
@@ -267,7 +268,7 @@ theorem runs {coin : Coin} (size : digest.length = 20)
         (regs (Spend.payToScriptHashScript digest) flags)
         (mem unlocking (Spend.payToScriptHashScript digest) .none) 0x40010000
         (word unlocking.length) (word unlocking.length) s ∧
-      Served access (library arena) (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
+      Served access spendLibrary (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
         (t.regs 10 == 0) = Script.scriptCheck flags [coin] 0
           (spending one (lock_short size))) (invoke s 0x10000) := by
   have two := lock_short size

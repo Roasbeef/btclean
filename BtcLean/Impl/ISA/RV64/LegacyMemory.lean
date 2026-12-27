@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.GoFrame
 import BtcLean.Impl.ISA.RV64.LegacyFrame
 import BtcLean.Impl.ISA.Spend.BodySized
 
@@ -29,6 +30,8 @@ structure Env (p : Permissions) (H : GoHeap) (S : Digest.Service) (c : Call) (co
   guard : Span (Input p H S c m) (c.thread + 16) 8
   /-- The stack has room. -/
   bound : (readLE m (c.thread + 16) 8).toNat + S.depth ≤ c.sp.toNat
+  /-- The byte that the hash functions set. -/
+  mark : H.marks → H.Marked p c.thread (readLE m (c.thread + 16) 8).toNat
   /-- The script bytes belong to the caller. -/
   script : Span (Input p H S c m) c.src code.length
   /-- The script slice holds the script code. -/

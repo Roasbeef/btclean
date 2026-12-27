@@ -56,7 +56,7 @@ private theorem keyRun (tools : CallTools p lib H (depth - 496) I start e fee mo
   unfold tapscriptCheck
   rw [ite_eq_right fun no => absurd (enough.resolve_left no.1) (by omega)]
   refine Served.block (rules user code h loaded check.flags
-    (lt_of_le_of_lt keys.room q.keyCap.isLt)) fun t ⟨ht, facts⟩ => ?_
+    (lt_of_le_of_lt keys.room.1 q.keyCap.isLt)) fun t ⟨ht, facts⟩ => ?_
   unfold ruled at ht
   by_cases nil : key = []
   · rw [ite_eq_left nil] at ht ⊢
@@ -75,7 +75,7 @@ private theorem keyRun (tools : CallTools p lib H (depth - 496) I start e fee mo
       (by omega) (by omega)).mono fun _ done => done.weaken small
   rw [ite_eq_right unknown] at ht ⊢
   refine Served.block (choose code ht loaded two (fine unknown)
-    (lt_of_le_of_lt sigs.room q.sigCap.isLt)) fun u ⟨hu, loaded, two⟩ => ?_
+    (lt_of_le_of_lt sigs.room.1 q.sigCap.isLt)) fun u ⟨hu, loaded, two⟩ => ?_
   by_cases empty : sig = []
   · rw [ite_eq_left empty] at hu ⊢
     exact .done ⟨⟨hu.run, loaded.engine⟩,
@@ -105,7 +105,7 @@ theorem tapscriptRun (entry : Entry sp g q sig s)
       (sig = [] ∨ 50 ≤ w.toInt →
         Budget p H ⟨sp, depth, 1104⟩ I t.mem x (remaining w sig))) s := by
   have user := tools.build.parse.user
-  have short : sig.length < 2 ^ 64 := lt_of_le_of_lt sigs.room q.sigCap.isLt
+  have short : sig.length < 2 ^ 64 := lt_of_le_of_lt sigs.room.1 q.sigCap.isLt
   refine Served.mono (post := Answered p H sp g depth I s.mem (charged s.mem x w sig) q link sig
     (tapscriptCheck w.toInt (discourages s.mem q.vm) (accepts ctx annex key sig (some ext)) sig key)
     (signCost H fee ext annex sig)) ?_ fun t done => ⟨done, fun enough =>

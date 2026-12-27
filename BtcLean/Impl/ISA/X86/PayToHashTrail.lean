@@ -66,6 +66,9 @@ theorem back (f : GoFrame p H a g J start m) (guard : Span I (g + 16) 8) (more :
   bound := by
     rw [← Taproot.read_kept (P := fun x => start x = out x) (fun _ h => h) (guard.mono same)]
     exact f.bound
+  mark := by
+    rw [← Taproot.read_kept (P := fun x => start x = out x) (fun _ h => h) (guard.mono same)]
+    exact f.mark
   off x mem := f.off x (more x mem)
   same x mem := (f.same x (more x mem)).trans (same x mem)
   safe x mem := f.safe x (more x mem)

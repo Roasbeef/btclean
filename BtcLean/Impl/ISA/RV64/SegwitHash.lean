@@ -155,7 +155,7 @@ theorem run (env : Env p lib H (depth - 432) I start e fee v raw i) (hashed : Ha
     have a := WitnessScriptCode.preimage_length (WitnessScriptCode.expand raw)
       (UInt64.ofBitVec v.amount) (TxRead.body start v.tx) i v.hashType
     have b := WitnessScriptCode.expand_length raw
-    have c := env.size.2.2
+    have c := env.size.2.2.2
     omega
   unfold hashing at room ⊢
   have left : H.charge 120 + fee + Segwit.total H fee + fee ≤ H.room x.mem := by

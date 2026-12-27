@@ -42,7 +42,8 @@ theorem argument_same {src : Word} {n : Nat} (b : On l cost m)
 theorem absorb (needs : Needs p lib H e fee I start) (deep : e ≤ depth)
     (b : On (quad 64 (words m a) ++ saved tag len cap list link) cost s.mem)
     (run : Runs (here + 434) sp g s) (copy : ShaReply.argument m a 32 = digest)
-    (even : list.toNat % 8 = 0) (message : Message p H ⟨sp, depth, layout.top⟩ first list input)
+    (even : list.toNat % 8 = 0) (legal : (readLE first (list + 16) 8).toNat < 2 ^ 63)
+    (message : Message p H ⟨sp, depth, layout.top⟩ first list input)
     (short : input.length + 64 < 2 ^ 61) :
     Served p lib (fun t => Runs (here + 562) sp g t ∧
       On [(280, 8, list), (144, 8, 0), (336, 8, 1), (0, 8, link)] cost t.mem ∧
@@ -69,14 +70,14 @@ theorem absorb (needs : Needs p lib H e fee I start) (deep : e ≤ depth)
   obtain ⟨part, bytes', clear⟩ := lot b2
   rw [← same] at stream
   refine write (msg := []) (input := digest) needs.sha b2 at_ feeds deep (by decide) stream
-    (by simp [long]) u10 (by rw [u12, long]; rfl) (by rw [u13, long]; decide) (by rwa [u11])
-    (by rwa [u11]) (by rwa [u11]) (of_decide_eq_true rfl) fun t run b3 stream => ?_
+    (by simp [long]) u10 (by rw [u12, long]; rfl) (by rw [u13, long]; decide) (by rw [u13]; decide)
+    (by rwa [u11]) (by rwa [u11]) (by rwa [u11]) (of_decide_eq_true rfl) fun t run b3 stream => ?_
   refine .block (again b3 code jump run) fun u ⟨b3, same, at_, u10, u11, u12, u13⟩ => ?_
   obtain ⟨part, bytes', clear⟩ := lot b3
   rw [← same] at stream
   refine write (msg := digest) (input := digest) needs.sha b3 at_ feeds deep (by decide) stream
-    (by simp [long]) u10 (by rw [u12, long]; rfl) (by rw [u13, long]; decide) (by rwa [u11])
-    (by rwa [u11]) (by rwa [u11]) (of_decide_eq_true rfl) fun t run b4 stream => ?_
+    (by simp [long]) u10 (by rw [u12, long]; rfl) (by rw [u13, long]; decide) (by rw [u13]; decide)
+    (by rwa [u11]) (by rwa [u11]) (by rwa [u11]) (of_decide_eq_true rfl) fun t run b4 stream => ?_
   have b5 := peeked (b4.forget (l' := [(328, 8, list), (336, 8, 1), (0, 8, link)]) (by
     refine List.forall_mem_cons.mpr ⟨by field_mem, List.forall_mem_cons.mpr
       ⟨by field_mem, List.forall_mem_cons.mpr ⟨by field_mem, List.forall_mem_nil _⟩⟩⟩))
@@ -90,7 +91,7 @@ theorem absorb (needs : Needs p lib H e fee I start) (deep : e ≤ depth)
   have inner := (b6.source source).enter (top := 40) b6.kept.frame deep (show 40 ≤ 352 by decide)
   refine write (msg := digest ++ digest) (input := input) needs.sha b6 at_ feeds deep (by decide)
     stream (by simp only [List.length_append, long]; omega) u10 (u12.trans size)
-    (by rw [u13]; exact room)
+    (by rw [u13]; exact room) (by rw [u13]; exact legal)
     (by rw [u11]; exact inner)
     (by rw [u11]; exact b.kept.frame.held.apart source.2.2 (show 152 + 120 ≤ 352 by decide))
     (by rw [u11]; exact same) (of_decide_eq_true rfl)

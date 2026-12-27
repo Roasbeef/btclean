@@ -89,7 +89,9 @@ theorem recordAt (run : InSegwit p H sp g depth I start first btcdRV64CheckSigna
       exact Nat.mod_eq_of_lt (by omega)
     exact {
       size := at8.trans old.size
-      room := old.room.trans_eq (congrArg BitVec.toNat at16).symm
+      room := by
+        rw [show readLE s.mem (sp + 72 + word off + 16) 8 = _ from at16]
+        exact old.room
       span := by rw [at0]; exact input old.span
       bytes := by
         rw [at0]

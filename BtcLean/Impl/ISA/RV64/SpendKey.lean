@@ -46,8 +46,8 @@ private theorem Loaded.wider {code : Array (BitVec 8)} {allowed : Prop}
     Loaded wide old m x code allowed := ⟨h.1, h.2.1, h.2.2.1.mono le, h.2.2.2⟩
 
 private theorem Images.wider (le : ∀ x, live x → wide x)
-    (h : OpCheckSig.Images access live old S V E a tab m) :
-    OpCheckSig.Images access wide old S V E a tab m where
+    (h : OpCheckSig.Images access arena.strict live old S V E a tab m) :
+    OpCheckSig.Images access arena.strict wide old S V E a tab m where
   services s mem x here := have k := h.services s mem x here; ⟨Far.wider le k.1, k.2⟩
   data t mem := have k := h.data t mem; ⟨k.1.mono fun _ => Far.wider le, k.2⟩
   code t mem := Loaded.wider le (h.code t mem)
@@ -58,6 +58,7 @@ private theorem Images.wider (le : ∀ x, live x → wide x)
   barrier := ⟨h.barrier.1.mono fun _ => Far.wider le, h.barrier.2⟩
   guard := ⟨h.guard.1.mono fun _ => Far.wider le, h.guard.2⟩
   bound := h.bound
+  mark := h.mark
 
 private theorem Spans.wider {P Q : Word → Prop} (le : ∀ x, P x → Q x) (h : Spans P m x) :
     Spans Q m x where
@@ -205,7 +206,7 @@ theorem runs_key {coin : Coin} (paired : flags.witness = true → flags.p2sh = t
     ∃ vm pair main alt s,
       Returned access Live respond old vm pair main alt (regs pk flags) (mem unlocking pk .none)
         0x40010000 (word unlocking.length) (word unlocking.length) s ∧
-      Served access (library arena) (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
+      Served access spendLibrary (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
         (t.regs 10 == 0) = Script.scriptCheck flags [coin] 0 (spending one (key_short lock)))
         (invoke s 0x10000) := by
   have two := key_short lock

@@ -46,7 +46,9 @@ structure WriteCall (p : Permissions) (m : Memory) (r : Nat → Word) (n c : Nat
   total : msg.length + n < 2 ^ 63
   /-- The ranges are apart. -/
   apart : List.Pairwise Apart [(r 2 - 160#64, 160), (r 2 + 8#64, 32), (r 27 + 16#64, 8),
-    (r 10, 120), (r 11, n)]
+    (r 10, 120)]
+  /-- The bytes may overlap only the bound of the stack. -/
+  spare : List.Pairwise Apart [(r 11, n), (r 2 - 160#64, 160), (r 2 + 8#64, 32), (r 10, 120)]
 
 /-- The ranges that Write may change. -/
 abbrev writes (r : Nat → Word) : List (Word × Nat) :=

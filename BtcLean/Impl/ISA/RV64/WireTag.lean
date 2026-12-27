@@ -121,7 +121,7 @@ theorem tag_run {v : Word} (line : Line p H S 56 msg s.mem) (run : Runs Tag.here
     (by rw [width]; exact fun r mem => (lent.bench.clear _ (.head _) r mem).flip)
     (X86.Wire.stored_argument filled.stored (by omega)) (by rw [width]; exact short)
     (by change _ + S.kind.fee ≤ _; omega)
-    (of_decide_eq_true rfl) (by decide) fun u run r11 lent => ?_
+    (of_decide_eq_true rfl) (by decide) (legal := by omega) fun u run r11 lent => ?_
   have h := (h.abandon grant lent).forget (l' := [(0, 8, _)])
     (List.forall_mem_cons.mpr ⟨by field_mem, List.forall_mem_nil _⟩)
   refine Served.block (Tag.leave h.held code even run r11) fun e ⟨run, e10, same⟩ => .done ?_

@@ -222,7 +222,7 @@ private theorem keyRun (tools : CallTools p lib H (depth - 496) I start e fee mo
   unfold tapscriptCheck
   rw [ite_eq_right fun no => absurd (enough.resolve_left no.1) (by omega)]
   refine Served.block (rules user code h loaded check.flags
-    (lt_of_le_of_lt keys.room q.keyCap.isLt)) fun t ⟨ht, loaded, two⟩ => ?_
+    (lt_of_le_of_lt keys.room.1 q.keyCap.isLt)) fun t ⟨ht, loaded, two⟩ => ?_
   unfold ruled at ht
   by_cases nil : key = []
   · rw [ite_eq_left nil] at ht ⊢
@@ -240,7 +240,7 @@ private theorem keyRun (tools : CallTools p lib H (depth - 496) I start e fee mo
         fun _ done => done.weaken small
   rw [ite_eq_right unknown] at ht ⊢
   refine Served.block (choose code ht loaded two
-    (lt_of_le_of_lt sigs.room q.sigCap.isLt)) fun u ⟨hu, loaded, two⟩ => ?_
+    (lt_of_le_of_lt sigs.room.1 q.sigCap.isLt)) fun u ⟨hu, loaded, two⟩ => ?_
   by_cases empty : sig = []
   · rw [ite_eq_left empty] at hu ⊢
     exact Served.block (skip user code (by omega) (hu.forget (l' := kept q link num) (by simp)))
@@ -277,7 +277,7 @@ theorem sigAddRun
     (signCost H fee ext annex sig)) ?_ fun t done => ⟨done, fun enough =>
       (budget.charged enough).now done.locals
         (by change ∀ r ∈ addArea, r.1 + r.2 ≤ 1064; decide)⟩
-  refine Served.block (save user code h slice fine (lt_of_le_of_lt sigs.room q.sigCap.isLt))
+  refine Served.block (save user code h slice fine (lt_of_le_of_lt sigs.room.1 q.sigCap.isLt))
     fun v ⟨hv, slice, engine⟩ => ?_
   unfold charged
   by_cases empty : sig = []

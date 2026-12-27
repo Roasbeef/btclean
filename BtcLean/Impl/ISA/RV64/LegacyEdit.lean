@@ -195,7 +195,8 @@ private theorem Staged.word (at_ : Place p c) (h : Staged c m i ptr len g method
 with the copy that the hash type signs. -/
 theorem edits_run (at_ : Place p c) (fixed : Fixed c m) (head : Header c method m)
     (inside : i < c.numIn) (regular : ¬(isSingle method.toUInt32 ∧ c.numOut ≤ i))
-    (enough : len.toNat ≤ cap.toNat) (start : ScriptsAt c m i ptr len cap g 0 s) :
+    (enough : len.toNat ≤ cap.toNat ∧ cap.toNat < 2 ^ 63)
+    (start : ScriptsAt c m i ptr len cap g 0 s) :
     CheckedArrives p s (Signed c m i ptr len g method) := by
   have few := at_.inputs
   have edits := scriptEdit_local (c := c) (i := i) (ptr := ptr) (len := len) (cap := cap)

@@ -179,7 +179,8 @@ theorem scriptsRun (tools : Tools p lib H I s.mem e fee most) (pc : s.pc = locks
   refine Served.block (locksMessage text ht t10 (by
     rw [t6, ← size.1, word, BitVec.ofNat_toNat, BitVec.setWidth_eq]) t5 buffer)
     fun t ⟨ht, buffer, t1, t10, t11, t12⟩ => ?_
-  refine digest ht tools reach t1 (by decide) t10 t11 (by rw [t12]; exact buffer.holds.fits) small
+  refine digest ht tools reach t1 (by decide) t10 t11 (by rw [t12]; exact buffer.holds.fits)
+    (by rw [t12]; have := buffer.holds.small; omega) small
     (contents buffer) buffer.holds.bytes (of_decide_eq_true rfl) fun u hash _ hu => ?_
   refine .block (locksReturn text hu even) fun w ⟨wpc, w2, w27, bytes, locals⟩ =>
     .done ⟨⟨wpc, w2.trans (BitVec.sub_add_cancel _ _), w27⟩, ?_, ?_⟩

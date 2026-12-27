@@ -39,7 +39,7 @@ theorem runs_taprootTree {coin : Coin} (size : key.length = 32) (short : script.
       ReturnedWith access Live respond old vm pair main alt (keyRegs flags fetcherTable fetcher)
         (fetchMem key short small coin.output) 0x40010000 (word 0) 1 0x40000200 fetchBase fetcher
         q s ∧
-      Served access (library arena) (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
+      Served access spendLibrary (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
         (t.regs 10 == 0) = Script.scriptCheck flags [coin] 0
           (keySpending key short small (fetching coin.output.value))) (invoke s 0x10000) := by
   have body := keySpending_body size short small (fetching coin.output.value)

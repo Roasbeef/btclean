@@ -90,7 +90,7 @@ theorem leafStored
     decide
   have arg : SliceArg G.p G.H ⟨r1 2, d, 72⟩ m1 (r1 11) (r1 12) (r1 13) script := by
     rw [sp, a1, a2, a3]
-    exact ⟨rfl, by rw [whole]; exact fits.1, (Source.input fr (bytes.1.mono fun _ s => s.1)
+    exact ⟨rfl, by rw [whole]; exact fits, (Source.input fr (bytes.1.mono fun _ s => s.1)
       (bytes.1.mono fun _ s => s.2)).enter fr (Nat.le_refl _) (by dsimp only; decide),
         ShaReply.reads rfl (by omega) bytes.2⟩
   have run := leafRun (s := ⟨pc1, r1, m1⟩) tools pc area cached deep even kind arg short room

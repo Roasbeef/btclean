@@ -53,7 +53,7 @@ theorem Needs.steady (h : Needs p lib H e fee I m) (same : ∀ x, I x → J x �
 theorem hash_run (needs : Needs p lib H e fee I start)
     (enter : GoEnter p H depth 32 here btcdRV64HashB I start s) (deep : 72 + e ≤ depth)
     (short : input.length < 2 ^ 61) (size : s.regs 11 = word input.length)
-    (fits : input.length ≤ (s.regs 12).toNat)
+    (fits : input.length ≤ (s.regs 12).toNat) (legal : (s.regs 12).toNat < 2 ^ 63)
     (source : Source p H ⟨s.regs 2, depth, 32⟩ s.mem (s.regs 10) input.length)
     (text : ShaReply.argument s.mem (s.regs 10) (s.regs 11) = input)
     (room : H.charge 32 ≤ H.room s.mem) :
@@ -91,7 +91,7 @@ theorem hash_run (needs : Needs p lib H e fee I start)
   have low : 64 ≤ layout.top := by decide
   refine (needs.sha.single I start input u
     (at_.enter f (needs.code _ (by simp)) calls low (by decide)) short
-    (u11.trans size) (by rw [u12]; exact fits)
+    (u11.trans size) (by rw [u12]; exact fits) (by rw [u12]; exact legal)
     (by rw [u10, at_.run.stack]; exact (b3.source source).enter f calls low) same).run
     fun t ⟨back, out, effect⟩ => ?_
   have b4 := b3.called at_ effect (of_decide_eq_true rfl) (by decide)
@@ -107,9 +107,9 @@ theorem hash_run (needs : Needs p lib H e fee I start)
 theorem Needs.runs (h : Needs p lib H e fee I m) (deep : 72 + e ≤ depth)
     (price : H.charge 32 ≤ cost) (few : most < 2 ^ 61) :
     HashBRuns p lib H depth most cost I m :=
-  fun _ _ _ _ sub same enter short size fits source text room =>
+  fun _ _ _ _ sub same enter short size fits legal source text room =>
     (hash_run (h.steady fun x mem => ⟨sub x mem, same x mem⟩) enter deep (by omega) size fits
-      source text (price.trans room)).mono fun _ ⟨back, new, len, cap, out, effect⟩ =>
+      legal source text (price.trans room)).mono fun _ ⟨back, new, len, cap, out, effect⟩ =>
         ⟨back, new, len, cap, out, effect.weaken price⟩
 
 end BtcLean.Impl.ISA.RV64.HashB

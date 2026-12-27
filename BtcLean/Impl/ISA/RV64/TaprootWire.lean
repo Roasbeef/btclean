@@ -83,7 +83,8 @@ theorem output (h : Stage p H sp g depth I start o btcdRV64WriteTxOutBase l cost
     (align : src.toNat % 8 = 0) (span : Span (fun x => p.readable x ∧ I x) src 32)
     (lock : Span (fun x => p.readable x ∧ I x) (readLE start (src + 8) 8)
       (TxRead.count start (src + 8)))
-    (full : TxRead.count start (src + 8) ≤ (readLE start (src + 24) 8).toNat)
+    (full : TxRead.count start (src + 8) ≤ (readLE start (src + 24) 8).toNat ∧
+      (readLE start (src + 24) 8).toNat < 2 ^ 63)
     (avoid : Avoid l [(8, 32)] 280)
     (small : size + (Codec.encode (TxRead.output start src)).length ≤ most)
     (left : cost + fee ≤ H.room start)

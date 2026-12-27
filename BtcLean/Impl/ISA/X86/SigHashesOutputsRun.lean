@@ -103,7 +103,7 @@ theorem outputTurn (at_ : AtOutput p H sp g depth I start tx o link cost fee k s
     (by rw [t3, t6]; exact apart record)
     (by rw [at8, len]; exact ht.run.source frame deep (by decide) (source lock))
     (by rw [t3, at8, len]; exact apart lock)
-    (by rw [at24, len]; exact whole.full.lock k lt)).bind fun u ⟨ret, _, reply, effect⟩ => ?_
+    (by rw [at24, len]; exact (whole.full.lock k lt).1)).bind fun u ⟨ret, _, reply, effect⟩ => ?_
   rw [t3, held] at reply
   rw [t3] at effect
   have hu := ht.back push buffer ret reply effect (of_decide_eq_true rfl) (by decide) (by decide)

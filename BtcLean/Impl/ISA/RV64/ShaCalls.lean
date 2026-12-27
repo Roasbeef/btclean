@@ -29,6 +29,7 @@ structure ShaCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : N
     GoSink p H ⟨s.regs 2, depth, 40⟩ I (s.regs 10) msg s.mem →
     msg.length + input.length < 2 ^ 61 →
     s.regs 12 = word input.length → input.length ≤ (s.regs 13).toNat →
+    (s.regs 13).toNat < 2 ^ 63 →
     Source p H ⟨s.regs 2, depth, 40⟩ s.mem (s.regs 11) input.length →
     Clear [(s.regs 10, 120)] (s.regs 11) input.length →
     ShaReply.argument s.mem (s.regs 11) (s.regs 12) = input →
@@ -39,7 +40,8 @@ structure ShaCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : N
     GoEnter p H depth 40 btcdRV64ShaSumBase btcdRV64ShaSum I start s →
     GoSink p H ⟨s.regs 2, depth, 40⟩ I (s.regs 10) msg s.mem → msg.length < 2 ^ 61 →
     s.regs 11 = 0 ∧ s.regs 12 = 0 ∧ s.regs 13 = 0 → fee ≤ H.room s.mem →
-    Answers lib s fun t => Back s t ∧ t.regs 11 = 32 ∧ 32 ≤ (t.regs 12).toNat ∧
+    Answers lib s fun t => Back s t ∧ t.regs 11 = 32 ∧
+      (32 ≤ (t.regs 12).toNat ∧ (t.regs 12).toNat < 2 ^ 63) ∧
       Span p.readable (t.regs 10) 32 ∧
       (∀ i, i < 32 → ¬H.live s.mem (t.regs 10 + word i)) ∧
       (∀ i, i < 32 → H.live t.mem (t.regs 10 + word i)) ∧
@@ -49,7 +51,7 @@ structure ShaCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : N
   single : ∀ (I : Word → Prop) (start : Memory) (input : List UInt8) (s : State),
     GoEnter p H depth 64 btcdRV64Sha256Base btcdRV64Sha256 I start s →
     input.length < 2 ^ 61 → s.regs 11 = word input.length →
-    input.length ≤ (s.regs 12).toNat →
+    input.length ≤ (s.regs 12).toNat → (s.regs 12).toNat < 2 ^ 63 →
     Source p H ⟨s.regs 2, depth, 64⟩ s.mem (s.regs 10) input.length →
     ShaReply.argument s.mem (s.regs 10) (s.regs 11) = input →
     Answers lib s fun t => Back s t ∧

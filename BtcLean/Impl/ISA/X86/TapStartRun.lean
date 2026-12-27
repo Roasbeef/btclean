@@ -147,7 +147,7 @@ theorem TreeGiven.starts
     (readLE s.mem (lastRow wit (k - 1) + 16) 8).toNat, rest, o, below, {
       fields := e4.fields
       list := list4
-      entry := ⟨even, ⟨⟨?_, ?_⟩, ?_⟩, ⟨item2.1.room, item2.2, h.short.1⟩, ?_, ?_⟩
+      entry := ⟨even, ⟨⟨?_, ?_⟩, ?_⟩, ⟨item2.1.room.1, item2.2, h.short.1⟩, ?_, ?_⟩
       rows := rows
       items := fun x mem => ?_
       object := ⟨owned4.read, owned4.write, T.free, fun i lt => (owned4.safe.2 i lt).live⟩

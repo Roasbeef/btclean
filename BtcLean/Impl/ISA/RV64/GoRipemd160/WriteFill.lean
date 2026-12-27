@@ -65,7 +65,7 @@ private theorem step (call : WriteCall p m r n c msg) (now : FillStage p m r n c
       Leads p lib ⟨2832956#64, q, out⟩ post) :
     Leads p lib ⟨2832956#64, u, heap⟩ post := by
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, small, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   obtain ⟨⟨prog, u2, u27, ra, ptr, size', changes, held, used, sum⟩, u5, u6, u10, u11, u12, u13,
     bytes⟩ := now
   have code := prog.methods .ripemd160Write

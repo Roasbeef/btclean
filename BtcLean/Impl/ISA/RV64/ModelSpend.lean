@@ -25,7 +25,6 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64.Loop
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Impl.ISA.Spend (parses_nil)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext isPayToScriptHash pushEncoding scriptCheck witnessProgram?)
@@ -87,7 +86,7 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
     (found : witnessProgram? c.pk = some (0, program)) (active : flags.witness = true) :
     let ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
     let b := c.native flags 0 program.length ctx.amount.toBitVec
-    Served permissions (library arena) (Returned (b.job ctx fee 0x2000) (dawn 0x3000 rest) link
+    Served permissions goLibrary (Returned (b.job ctx fee 0x2000) (dawn 0x3000 rest) link
       (scriptCheck flags coins c.index tx = true) (b.state link)) (b.state link) := by
   intro ctx b
   obtain ⟨shape, low, high⟩ := program_shape found
@@ -136,7 +135,7 @@ theorem nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
     (p2sh : flags.p2sh = true) (active : flags.witness = true) :
     let ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
     let b := c.nested flags 0 program.length ctx.amount.toBitVec
-    Served permissions (library arena) (Returned (b.job ctx fee 0x2000) (dawn 0x3000 rest) link
+    Served permissions goLibrary (Returned (b.job ctx fee 0x2000) (dawn 0x3000 rest) link
       (scriptCheck flags coins c.index tx = true) (b.state link)) (b.state link) := by
   intro ctx b
   obtain ⟨shape, low, high⟩ := program_shape found

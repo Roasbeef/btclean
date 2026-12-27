@@ -38,7 +38,8 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link src : Word}
 theorem inputSlice (f : GoFrame p H ⟨sp, depth, top⟩ g I start m)
     (data : Span (fun x => p.readable x ∧ I x) src key.length) (stack : u.regs 2 = sp)
     (deep : e ≤ depth) (fits : slots ≤ top) (ptr : u.regs i = src)
-    (size : u.regs (i + 1) = word key.length) (room : key.length ≤ (u.regs (i + 2)).toNat)
+    (size : u.regs (i + 1) = word key.length)
+    (room : key.length ≤ (u.regs (i + 2)).toNat ∧ (u.regs (i + 2)).toNat < 2 ^ 63)
     (bytes : ShaReply.argument start src (word key.length) = key) :
     SliceArg p H ⟨u.regs 2, e, slots⟩ m (u.regs i) (u.regs (i + 1)) (u.regs (i + 2)) key := by
   rw [ptr, stack]

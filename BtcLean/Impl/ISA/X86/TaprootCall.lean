@@ -85,7 +85,7 @@ theorem annex_serves {m : Memory} {A : StackArea} {script : Bool} {a : List UInt
     (tools.hash.writers.widen (fun _ => .inl) fun x mem => frame.same x mem)
     (tools.annex.widen (fun _ => .inl) fun x mem => frame.same x mem) deep
     (Among.span (r := (o, 32)) read mem) entry ptr (len.trans slice.size)
-    (by rw [cap]; exact slice.room) (slice.span.mono fun _ h => ⟨h.1, .inl h.2⟩)
+    (by rw [cap]; exact slice.room.1) (slice.span.mono fun _ h => ⟨h.1, .inl h.2⟩)
     ((frame.argument (by rw [small]; exact slice.span.mono fun _ h => h.2)).trans slice.bytes) long
     ⟨tools.quiet.1.mono fun _ h => ⟨h.1, .inl h.2⟩,
       (frame.read (tools.quiet.1.mono fun _ h => h.2)).trans tools.quiet.2⟩

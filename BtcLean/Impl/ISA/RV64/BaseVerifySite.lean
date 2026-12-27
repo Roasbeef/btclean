@@ -35,6 +35,8 @@ structure Env (p : Permissions) (H : GoHeap) (S V : Service) (c : Call)
   guard : Span ((c.area S V).Input p H m) (c.thread + 16) 8
   /-- The stack has room. -/
   bound : (readLE m (c.thread + 16) 8).toNat + (240 + S.depth + V.depth) ≤ c.sp.toNat
+  /-- The byte that the hash functions set. -/
+  mark : H.marks → H.Marked p c.thread (readLE m (c.thread + 16) 8).toNat
   /-- The base verifier belongs to the caller. -/
   object : Span ((c.area S V).Input p H m) c.ptr 112
   /-- Its fields. -/
@@ -129,6 +131,7 @@ theorem Env.after (env : Env p H S V c code sig key method m)
     used := env.used.after step
     guard := wide env.guard
     bound := by rw [step.read env.guard]; exact env.bound
+    mark := by rw [step.read env.guard]; exact env.mark
     object := wide env.object
     receiver := env.receiver.after fun off n fits => step.read (env.object.field off n fits)
     scriptAt := both env.scriptAt
@@ -285,6 +288,7 @@ theorem Env.legacy {buf : Word} {cap : Nat} {result : List UInt8}
       change (readLE m (c.thread + 16) 8).toNat + S.depth ≤ (c.sp - word 240).toNat
       rw [StackArea.below_nat (by omega)]
       omega
+    mark := env.mark
     script := wide own
     bytes := bytes
     slot := wide env.slot

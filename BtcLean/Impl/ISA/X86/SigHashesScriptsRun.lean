@@ -95,7 +95,7 @@ theorem scriptTurn (at_ : AtScript p H sp g depth I start n table len o link out
     (by rw [t3]; exact (ht.run.buffer frame deep (by decide) buffer).held)
     (by rw [code]; omega) t1
     (by rw [t6, at16, len]; simp [TxRead.count, word])
-    (by rw [t8, len]; exact spent.full k lt)
+    (by rw [t8, len]; exact (spent.full k lt).1)
     (by rw [t7, len]; exact ht.run.source frame deep (by decide) source)
     (by rw [t3, t7, len]; exact buffer.miss (row.script.mono fun x h => live x h.2)) bytes
     (ht.room (by omega))).bind fun u ⟨ret, _, reply, effect⟩ => ?_

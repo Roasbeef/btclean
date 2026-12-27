@@ -279,6 +279,7 @@ theorem sum (h : At btcdRV64Sha256TrampolineBase l known cost s)
         rw [hu.stack, hu.thread]
         exact frame.enter deep (by dsimp only; decide)⟩
     (by have := tools.short; omega) (by rw [u11, size]; rfl) (by rw [u12, size]; decide)
+    (by rw [u12]; decide)
     (by
       rw [u10, hu.stack, size]
       exact src.enter frame deep (by dsimp only; decide))

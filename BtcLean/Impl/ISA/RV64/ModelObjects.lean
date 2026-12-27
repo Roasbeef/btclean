@@ -69,24 +69,29 @@ private theorem answered (used : arena.used s.mem = k) (few : k + (n + 7) / 8 �
   omega
 
 private theorem planned (one : s.pc ≠ btcdRV64ConcatString4Base) (two : s.pc ≠ btcdRV64ConvTBase)
-    (three : s.pc ≠ btcdRV64GrowSliceBase) : respond s = some (plan arena s).2 := by
-  unfold respond
+    (three : s.pc ≠ btcdRV64GrowSliceBase) : answer s = (plan arena s).map (·.2) := by
+  unfold answer
   rw [ite_eq_right one, ite_eq_right two, ite_eq_right three]
 
 private theorem object_reply (call : NewEngine.ObjectCall permissions root g link type desc n s)
-    (size : object type = n) :
+    (size : object type = n) (used : arena.used s.mem = k)
+    (few : k + (n + 7) / 8 ≤ 7 * 2 ^ 49 - 2 ^ 23) :
     respond s = some (ret s (arena.top s.mem) 0 0 (arena.take s.mem n fun _ => 0)) := by
+  refine respond_of ?_ (fresh_spares used few _)
   obtain ⟨pc, -, -, -, kind, -⟩ := call
   subst size kind
-  rw [planned (by rw [pc]; decide) (by rw [pc]; decide) (by rw [pc]; decide), plan_object pc rfl]
+  rw [planned (by rw [pc]; decide) (by rw [pc]; decide) (by rw [pc]; decide), plan_object pc rfl,
+    Option.map_some]
 
-private theorem slice_reply (call : StackCall permissions root g link cap s) :
+private theorem slice_reply (call : StackCall permissions root g link cap s)
+    (used : arena.used s.mem = k) (few : k + (24 * cap + 7) / 8 ≤ 7 * 2 ^ 49 - 2 ^ 23) :
     respond s = some (ret s (arena.top s.mem) 0 0 (arena.take s.mem (24 * cap) fun _ => 0)) := by
+  refine respond_of ?_ (fresh_spares used few _)
   obtain ⟨pc, -, -, -, kind, -, number, -, -, -, -, -, small⟩ := call
   rw [planned (by rw [pc]; decide) (by rw [pc]; decide) (by rw [pc]; decide),
     plan_slice (n := 24 * cap) pc (by
       rw [kind, number, show width btcdRV64ByteSliceTypeBase = 24 by decide, word,
-        BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)])]
+        BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]), Option.map_some]
 
 /-- The runtime answers a request for an object. -/
 theorem object_runtime (used : arena.used start.mem = k)
@@ -95,7 +100,7 @@ theorem object_runtime (used : arena.used start.mem = k)
     ObjectRuntime permissions protect respond start root g link type desc n :=
   fun s run call => by
     obtain ⟨t, reply, -, -, -, resumes, new⟩ := answered ((frozen_used run).trans used) few busy
-      (object_reply call size)
+      (object_reply call size ((frozen_used run).trans used) few)
     exact ⟨t, reply, resumes, new⟩
 
 /-- Each answer to a request for an object is the next free address. -/
@@ -106,7 +111,7 @@ theorem object_place
     ptr = spot k ∧ arena.used stop.mem = k + (n + 7) / 8 := by
   obtain ⟨s, t, run, call, reply, -, at_, -, rest⟩ := via
   obtain ⟨u, same, place, after, -⟩ := answered ((frozen_used run).trans used) few busy
-    (object_reply call size)
+    (object_reply call size ((frozen_used run).trans used) few)
   obtain rfl := Option.some.inj (reply.symm.trans same)
   exact ⟨at_.symm.trans place, (frozen_used rest).trans after⟩
 
@@ -117,7 +122,7 @@ theorem stack_runtime (used : arena.used start.mem = k)
     StackRuntime permissions protect respond start root g link cap :=
   fun s run call => by
     obtain ⟨t, reply, -, -, -, resumes, new⟩ := answered ((frozen_used run).trans used) few busy
-      (slice_reply call)
+      (slice_reply call ((frozen_used run).trans used) few)
     exact ⟨t, reply, resumes, new⟩
 
 /-- Each answer to a request for a stack is the next free address. Then the records are
@@ -129,7 +134,7 @@ theorem stack_place
     ptr = spot k ∧ arena.used stop.mem = k + (24 * cap + 7) / 8 ∧ arena.Valid stop.mem := by
   obtain ⟨s, t, run, call, reply, -, at_, -, rest⟩ := via
   obtain ⟨u, same, place, after, valid, -⟩ := answered ((frozen_used run).trans used) few busy
-    (slice_reply call)
+    (slice_reply call ((frozen_used run).trans used) few)
   obtain rfl := Option.some.inj (reply.symm.trans same)
   exact ⟨at_.symm.trans place, (frozen_used rest).trans after, valid_frozen rest valid⟩
 

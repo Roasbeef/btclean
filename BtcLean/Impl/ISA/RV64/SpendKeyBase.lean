@@ -96,7 +96,7 @@ theorem taprootShared {coin : TxOut} {itab obj : Word} (size : key.length = 32)
     push := push_code one two
     program := code_linked one two (by pick_image)
     room := by decide
-    steady := responds ▸ Runtime.steady usable
+    steady := responds ▸ Runtime.steady usable performs
     boxes := responds ▸ Runtime.boxes usable }
 
 /-- The concrete state meets the common assumptions about NewEngine and Execute.

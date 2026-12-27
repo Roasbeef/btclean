@@ -124,7 +124,7 @@ theorem leads_mark (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s
       bv_omega
     rv_run code
     rv_go_call leads_write (n := 1 + z) (c := 64) (msg := msg) ‹_› keep
-      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, count, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, count, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       with q h₃ after ⟨a0, a1, a2, held⟩
     simp only [writes, ↓readPut, subLiteral, addLiterals, BitVec.add_assoc] at after
     rw [front, show r 2 + 18446744073709551488#64 = r 2 - 128#64 from
@@ -139,7 +139,7 @@ theorem leads_mark (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s
       bv_omega
     rv_run code
     rv_go_call leads_write (n := 1 + z) (c := 64) (msg := msg) ‹_› keep
-      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, count, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, count, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       with q h₃ after ⟨a0, a1, a2, held⟩
     simp only [writes, ↓readPut, subLiteral, addLiterals, BitVec.add_assoc] at after
     rw [front, show r 2 + 18446744073709551488#64 = r 2 - 128#64 from
@@ -201,7 +201,7 @@ theorem leads_length (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p
     omega
   rv_run code
   rv_go_call leads_write (n := 8) (c := 64) (msg := msg ++ 128 :: List.replicate z 0) ‹_› keep
-    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     with q h₃ after ⟨a0, a1, a2, held⟩
   simp only [writes, ↓readPut, subLiteral, addLiterals, BitVec.add_assoc] at after
   have all : msg ++ 128 :: List.replicate z 0 ++ slice next (r 2 + 18446744073709551376#64) 8 =

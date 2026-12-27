@@ -28,7 +28,8 @@ theorem leads_sha (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem) (call : Call p m r n c) :
     Leads p lib ⟨2883720#64, r, m⟩ fun t => t.pc = 2883848#64 ∧ Stage p m r t.regs t.mem ∧
       slice t.mem (r 2 - 112#64) 32 = Sha256.sha256 (slice m (r 10) n) := by
-  obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total, apart⟩ := call
+  obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total,
+    apart, spare⟩ := call
   have code := prog.code .hash160Single
   rv_run code
   refine leads_branch (fun _ => ?_) fun no => absurd (room.small (by decide)) no
@@ -42,7 +43,7 @@ theorem leads_sha (prog : Program p m)
     region
   clear same
   rv_go_call GoSha256.leads_single (n := n) (c := c) (‹Program p _›.sha) keep
-    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fits, small, total, ?_⟩ with q h after bytes
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fits, small, total, ?_, ?_⟩ with q h after bytes
   simp only [addLiterals, BitVec.add_assoc] at after bytes
   rw [Core.Sha.slice_changes moved (by region),
     show r 2 + 18446744073709551504#64 = r 2 - 112#64 from
@@ -57,7 +58,8 @@ theorem leads_ripemd (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p
     (bytes : slice heap (r 2 - 112#64) 32 = Sha256.sha256 msg) :
     Leads p lib ⟨2883848#64, u, heap⟩ fun t => t.pc = 2883942#64 ∧ Stage p m r t.regs t.mem ∧
       slice t.mem (r 2 - 112#64) 20 = Hash160.hash160 msg := by
-  obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total, apart⟩ := call
+  obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total,
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, changes⟩ := stage
   have code := prog.code .hash160Single
   rv_run code
@@ -86,7 +88,7 @@ theorem leads_ripemd (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p
   have area : Shown p.readable 1 (r 2 + 18446744073709551564#64, 32) :=
     ⟨Nat.mod_one _, by dsimp only; region⟩
   rv_go_call GoRipemd160.leads_single (n := 32) (c := 32) (‹Program p _›.ripemd) keep
-    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, le_rfl, by decide, by decide, ?_⟩ with q h after bytes
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, le_rfl, by decide, by decide, ?_, ?_⟩ with q h after bytes
   rw [copied, show r 2 - 120#64 + 8#64 = r 2 - 112#64 by bv_omega] at bytes
   refine .done ⟨rfl, ⟨‹_›, ?_, ?_, ?_, ?_⟩, bytes⟩
   all_goals dsimp only
@@ -97,7 +99,8 @@ theorem leads_local (call : Call p m r n c) (stage : Stage p m r u heap)
     (bytes : slice heap (r 2 - 112#64) 20 = Hash160.hash160 msg) :
     Leads p lib ⟨2883942#64, u, heap⟩ fun t => t.pc = 2884110#64 ∧ t.regs 6 = r 2 - 20#64 ∧
       Stage p m r t.regs t.mem ∧ slice t.mem (r 2 - 20#64) 20 = Hash160.hash160 msg := by
-  obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total, apart⟩ := call
+  obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total,
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, changes⟩ := stage
   have code := prog.code .hash160Single
   rv_run code 390
@@ -118,7 +121,8 @@ theorem leads_placed (call : Call p m r n c) (stage : Stage p m r u heap)
     Leads p lib ⟨2884110#64, u, heap⟩ (GoReturned ⟨2883720#64, r, m⟩
       [(r 2 - 840#64, 840), (r 2 + 8#64, 32), (r 27 + 216#64, 1)] fun _ out =>
         slice out (r 2 + 8#64) 20 = Hash160.hash160 msg) := by
-  obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total, apart⟩ := call
+  obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total,
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, changes⟩ := stage
   have code := prog.code .hash160Single
   rv_run code

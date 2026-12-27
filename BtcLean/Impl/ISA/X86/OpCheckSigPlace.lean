@@ -24,5 +24,7 @@ structure Place (p : Permissions) (H : GoHeap) (live : Word → Prop) (old g : W
   guard : (g + 16).toNat % 8 = 0 ∧ Span p.readable (g + 16) 8 ∧ Span (Lasting live old) (g + 16) 8
   /-- The stack has room. -/
   bound : (readLE m (g + 16) 8).toNat + depth ≤ (area old depth).sp.toNat
+  /-- The byte that the hash functions set. -/
+  mark : H.marks → H.Marked p g (readLE m (g + 16) 8).toNat := by nofun
 
 end BtcLean.Impl.ISA.X86.OpCheckSig

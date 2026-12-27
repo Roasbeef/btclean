@@ -34,7 +34,7 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Ecdsa.Slice.arg {p : Permissions} {H : GoHe
     {a : StackArea} {m : Memory} {ptr len cap : Word} {bytes : List UInt8}
     (sl : Slice (Reads p H a m) m ptr len cap bytes) : SliceArg p H a m ptr len cap bytes where
   size := sl.size
-  room := sl.room.1
+  room := sl.room
   source := Reads.source sl.span
   bytes := ShaReply.reads sl.size (by have := sl.room.2; have := sl.room.1; omega) sl.bytes
 
