@@ -129,6 +129,19 @@ structure SetHeader (m : Memory) (h : Word) (t : Shape) : Prop where
 
 variable {m heap : Memory} {t : Shape} {a q h : Word}
 
+/-- No node is at address zero. -/
+theorem Planted.nonzero (tree : Planted m t a q) : ∀ x ∈ t.list, x ≠ 0#64 := by
+  induction t generalizing a q with
+  | leaf => simp [Shape.list]
+  | node red l x r hl hr =>
+    obtain ⟨_, ne, _, _, left, right⟩ := tree
+    intro y mem
+    simp only [Shape.list, List.mem_append, List.mem_cons] at mem
+    rcases mem with mem | rfl | mem
+    · exact hl left y mem
+    · exact ne
+    · exact hr right y mem
+
 /-- Nodes that keep their bytes still form the tree. -/
 theorem Planted.copied (tree : Planted m t a q) (copy : ∀ x ∈ t.list, Copy m heap x x 32) :
     Planted heap t a q := by
