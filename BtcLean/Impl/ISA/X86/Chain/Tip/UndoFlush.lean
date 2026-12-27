@@ -31,7 +31,7 @@ private theorem flush_call (entry : UndoEntry p lib H C K T fs c most m0 r m i V
     (enough : n + c ≤ undoRoom c most) (none : f.layer = none) (u7 : u 7 = K.state)
     (u6 : u 6 = T.verdict) (u2 : u 2 = 1#64) (u1 : u 1 = 0#64)
     (next : ∀ q g' heap us, q 4 = r 4 - 760#64 → UndoKept K r e s T.pool T.verdict q heap →
-      (q 0).setWidth 8 ≠ 0#8 →
+      (q 0).setWidth 8 ≠ 0#8 → q 13 = u 13 →
       UndoState p lib H C K T fs r m i V R ts us f V own (n + c) heap →
         Leads p lib ⟨ret, q, g', heap, fs⟩ post) :
     Leads p lib ⟨4212336#64, u, g, mid, fs⟩ post := by
@@ -55,7 +55,8 @@ private theorem flush_call (entry : UndoEntry p lib H C K T fs c most m0 r m i V
     rw [q4, u4]
     bv_decide
   rw [at_]
-  exact next q g' heap us q4' (kept.copied saves df (used.copies _ low)) good ⟨state, reason⟩
+  exact next q g' heap us q4' (kept.copied saves df (used.copies _ low)) good (by x_fact)
+    ⟨state, reason⟩
 
 set_option maxRecDepth 65536 in
 /-- The program writes the view into the set of coins, destroys it, notes the height of the new tip
@@ -65,7 +66,7 @@ theorem leads_undoFlush (entry : UndoEntry p lib H C K T fs c most m0 r m i V R 
       ⟨V.active, undoLayer r (xs ++ [d]), undoHeld e s 1, []⟩ V (undoRest r) n mid)
     (kept : UndoKept K r e s T.pool T.verdict u mid) (u4 : u 4 = r 4 - 760#64)
     (u13 : u 13 = (undoView r).1) (enough : n + (c + c + c + c + c) ≤ undoRoom c most)
-    (next : ∀ q g heap us, q 4 = r 4 - 760#64 → (q 14).setWidth 8 ≠ 0#8 →
+    (next : ∀ q g heap us, q 4 = r 4 - 760#64 → q 13 = K.state → (q 14).setWidth 8 ≠ 0#8 →
       UndoKept K r e s T.pool T.verdict q heap →
       UndoState p lib H C K T fs r m i V R ts us ⟨xs ++ [d], none, undoHeld e s 1, []⟩ V
         (undoParts r) (n + c + c + c + c + c) heap →
@@ -180,14 +181,14 @@ theorem leads_undoFlush (entry : UndoEntry p lib H C K T fs c most m0 r m i V R 
     exact ⟨by x_fact, by x_fact, by x_fact, by x_fact, by x_fact⟩
   refine flush_call entry state kept (by simp) (by x_fact) back (by unfold Canonical; decide)
     (by omega) rfl (by x_fact) (by x_fact) (by x_fact) (by x_fact)
-    fun q g heap'' us q4 kept good state => ?_
+    fun q g heap'' us q4 kept good reg state => ?_
   have ⟨_, later⟩ := state.base entry.ready.later
   have code' := (entry.act.frozen later) .disconnectTip
   x_run code'
   rw [ite_eq_right good]
   have low : (BitVec.setWidth 64 (BitVec.setWidth 32 (q 0))).setWidth 8 = (q 0).setWidth 8 := by
     bv_decide
-  refine next _ _ heap'' us (by x_fact) ?_ (kept.moved (by x_keeps)) state
+  refine next _ _ heap'' us (by x_fact) (by x_fact) ?_ (kept.moved (by x_keeps)) state
   change (BitVec.setWidth 64 (BitVec.setWidth 32 (q 0))).setWidth 8 ≠ 0#8
   rw [low]
   exact good
