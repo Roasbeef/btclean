@@ -35,8 +35,9 @@ structure ParseHost (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell 
   rows : Inverses p m
   /-- The largest numbers of records. -/
   most : Mosts p m
-  /-- A user process writes to the lower half of the addresses. -/
-  low : ∀ x, p.writable x → x.toNat < 2 ^ 63
+  /-- A user process writes to the lower half of the addresses, but not to its
+  last byte. -/
+  low : ∀ x, p.writable x → x.toNat + 1 < 2 ^ 63
 
 /-- The facts survive changes of writable bytes. -/
 theorem ParseHost.frozen {p : Permissions} {lib : Library} {H : Heap (Data p)}
