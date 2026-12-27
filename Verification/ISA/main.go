@@ -2239,6 +2239,9 @@ set_option maxRecDepth 65536
 	if err := checkWrittenImages(flag.Arg(0)); err != nil {
 		log.Fatal(err)
 	}
+	if err := checkReflectedImages(flag.Arg(0)); err != nil {
+		log.Fatal(err)
+	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
 	spend.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")

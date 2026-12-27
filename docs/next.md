@@ -46,8 +46,10 @@ Further limits on Core:
 * The checker is `TransactionSignatureChecker`. Block validation in bitcoind
   uses the subclass with a signature cache, which is not covered.
 * The local static variables of EvalScript and VerifyScript are initialised.
-* The allocator, the C++ exception runtime, the hash functions and secp256k1
-  are contracts. The allocator can serve about 403 requests for each byte of
+* The allocator, the C++ exception runtime and secp256k1 are contracts. On
+  x86-64 the hash functions are contracts too. On RV64
+  [`served_hashed`](../BtcLean/Impl/ISA/RV64/CoreEverySpendHashed.lean) proves
+  them from the linked code. The allocator can serve about 403 requests for each byte of
   the scripts and of the longest witness item, and more for a large witness.
 
 **One concrete state meets all premises for btcd.** This rules out a

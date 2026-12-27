@@ -6161,3 +6161,34 @@ the transaction hashes that the caller must have prepared.
 * `exists_every` on [RV64](RV64/CoreEverySpendLoaded.lean) and on
   [x86-64](X86/EverySpendLoaded.lean) is one concrete state that meets all
   premises.
+
+## Core's hash functions on RV64
+
+The theorems about VerifyScript above assume contracts for SHA-256, SHA-1 and
+RIPEMD-160. On RV64 the linked code of Core v28.0 now meets these contracts.
+
+* [CoreEverySpendHashed](RV64/CoreEverySpendHashed.lean) has the final theorem.
+  `served_hashed` covers every spend. Its library has no contract for a hash
+  function. `exists_hashed` gives a memory and outside functions that meet all
+  premises.
+* `leads_service` in [CoreSha256/Services](RV64/CoreSha256/Services.lean) covers
+  the constructor, Reset, Write and Finalize of CSHA256, WriteCompactSize and
+  the serializer for outputs. `leads_service` in
+  [CoreShortHash/Services](RV64/CoreShortHash/Services.lean) covers the
+  constructor, Write and Finalize of CSHA1 and CRIPEMD160.
+* The three block functions have 15,106, 9,162 and 6,794 bytes. Lean's kernel
+  runs their code on [expressions](Reflect/Expr.lean) and compares the result
+  with the compression function in `BtcLean/Crypto`. See
+  [CoreSha256/Transform](RV64/CoreSha256/Transform.lean),
+  [CoreRipemd160/Transform](RV64/CoreRipemd160/Transform.lean) and
+  [CoreSha1/Transform](RV64/CoreSha1/Transform.lean).
+* `Assumed.hashed` in [CoreHashedRun](RV64/CoreHashedRun.lean) replaces the
+  contracts by the code in every proof about a run.
+
+The code calls `memcpy` of the C library and the two byte swaps of libgcc.
+These are not part of the executable. Their contracts are in
+[CoreSha256/Helpers](RV64/CoreSha256/Helpers.lean). The pointer to the block
+function of SHA-256 has the value that the loader stores, and nothing changes
+it later. On RV64 Core has only this one block function.
+[reflected.go](../../../Verification/ISA/reflected.go) compares the code, the
+tables of the padding and this pointer with the pinned executable.

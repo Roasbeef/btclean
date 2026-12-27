@@ -20001,5 +20001,24 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Tx.witnessSize_le
 #assert_axioms BtcLean.Impl.ISA.Spend.WitnessFits.of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_every_four
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSha256.leads_transform
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSha256.leads_construct
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSha256.leads_reset
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSha256.leads_write
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSha256.leads_finalize
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSha256.leads_count
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSha256.leads_output
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSha256.leads_service
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreShortHash.block_served
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreShortHash.leads_block
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreShortHash.leads_construct
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreShortHash.leads_write
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreShortHash.leads_finalize
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreShortHash.leads_service
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Assumed.hashed
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Assumed.extend
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.hash_program
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_hashed
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_hashed
 
 end Tests.AxiomAudit
