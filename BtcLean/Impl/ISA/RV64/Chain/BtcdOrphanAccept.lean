@@ -70,6 +70,8 @@ theorem leads_orphanAccept
       HoldNext G H H'.entry H'.old → BlockPasses C.pow C.params (C.after bs) o.block →
       c'.stored = Function.update c.stored o.block.header.hash (some o.block) →
       (q' 11 = 0#64 ∨ q' 11 = ruleErrorTable ∧ Refuted C (o.block :: bs)) →
+      (∀ r ∈ N, Fresh G H.entry.mem heap [] r) →
+      (∀ x, G.heap.live H.entry.mem x → G.heap.live heap x) →
       OrphanState G V C O (S.keep heap N) H' F s' t' W' c' f' T' ms' os k' P es (count + step)
         (nodes + 1) depth (e - cost) q' heap →
       Spares F (holdRanges H.i H.v (orphanSlots H.sp H.b)) m heap → Frozen G.p m heap →
@@ -175,7 +177,8 @@ theorem leads_orphanAccept
   · intro q' heap error _ lock state run' _ bytes spares frozen
     rw [top] at spares
     exact refused q' heap error run' state lock bytes spares frozen
-  · intro N s' t' c' W' f' T' ms' k' q' heap one lock run' grants' next far'' bytes spares frozen
+  · intro N s' t' c' W' f' T' ms' k' q' heap one lock run' grants' next far'' bytes spares
+      frozen live
     rw [top] at spares
     have hashes : ∀ a ∈ es, a.block.header.hash ≠ o.block.header.hash := fun a mem =>
       (((List.pairwise_cons.mp h.apart).1 a mem).2).symm
@@ -191,7 +194,7 @@ theorem leads_orphanAccept
         with old := es.map Orphan.field ++
           (H.rest heap (e - cost) F (ms' ++ (es.flatMap Orphan.cells ++ os)) s'.ranges).old }
       s' t' c' W' f' T' ms' k' q' heap inputs ⟨rfl, rfl, rfl, rfl⟩ next' one.passes one.stored
-      one.answer ?_ spares frozen
+      one.answer (fun r mem => run.now.newer (one.news r mem)) live ?_ spares frozen
     refine
       { run := run'.older _
         base := rfl
