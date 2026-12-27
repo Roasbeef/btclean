@@ -55,7 +55,7 @@ afterwards. -/
 theorem leads_stepFail (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
     (room : ∃ j, H.room m (j + total)) (enough : bound + c ≤ total)
     (frame : StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S u heap)
-    (stage : S.stage = ⟨k, true⟩) (mode : S.mode = 1#64) (code : S.code ≠ 5#64)
+    (stage : S.Open k) (mode : S.mode = 1#64) (code : S.code ≠ 5#64)
     (some : 0 < xs.length) (known : ∀ e ∈ xs, e ∈ K.known)
     (next : ∀ q g out S', StepEnd p lib H W K A fs r m k V R ts x y A.verdict (bound + c) b cap xs
       S' q out → Calm K S.view S'.view → S'.flag = 1#64 →
@@ -86,7 +86,7 @@ theorem leads_stepFail (entry : StepEntry p lib H W K A fits fs c r m k V R ts x
   refine fail_call entry room enough (frame.vary stack (push.parts (List.forall_mem_singleton.mpr
     ⟨_, .head _, .refl⟩)) frame.regs) ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ ret (by x_fact)
       (by x_fact) (known e (List.mem_of_getElem? item)) fun q g out S' frame same calm => ?_
-  exact leads_stepWipe entry frame (same.trans stage) fun q g out done =>
+  exact leads_stepWipe entry frame (stage.calm same calm.1) fun q g out done =>
     next q g out _ done calm rfl
 
 end BtcLean.Impl.ISA.X86.Chain

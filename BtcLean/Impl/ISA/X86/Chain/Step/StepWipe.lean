@@ -389,7 +389,7 @@ set_option maxRecDepth 65536 in
 /-- The program sets the flag of the caller. -/
 private theorem wipe_flag (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
     (frame : StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S u heap)
-    (stage : S.stage = ⟨k, true⟩) (place : WipePlace p H r A.verdict bs cs heap)
+    (stage : S.Open k) (place : WipePlace p H r A.verdict bs cs heap)
     (texts : S.texts = bs ++ cs) (off : ∀ q ∈ bs, ∀ s ∈ cs, Apart q s)
     {w : Nat → Word} (regs : WipeRegs K A r w)
     (wiped : Wiped p H r A.verdict bs cs heap 0 0 mid)
@@ -444,7 +444,7 @@ private theorem wipe_flag (entry : StepEntry p lib H W K A fits fs c r m k V R t
 register for the old tip has the address of the verdict now. -/
 theorem leads_stepWipe (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
     (frame : StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S u heap)
-    (stage : S.stage = ⟨k, true⟩)
+    (stage : S.Open k)
     (next : ∀ q g out, StepEnd p lib H W K A fs r m k V R ts x y A.verdict bound b cap xs
       { S with mode := 0#64, code := 0#64, flag := 1#64 } q out →
         Leads p lib ⟨coreAMD64ActivateStepBase + 1404#64, q, g, out, fs⟩ post) :

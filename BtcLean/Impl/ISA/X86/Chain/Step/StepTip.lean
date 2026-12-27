@@ -33,7 +33,7 @@ abbrev FailNext (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W : N
     (x y t : Word) (bs : Branch) (a n bound : Nat) (b : Word) (cap : Nat) (xs : List Word)
     (e : Word) (post : State → Prop) : Prop :=
   ∀ q g out S', StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S' q out →
-    S'.stage = ⟨k, true⟩ → S'.mode = 1#64 → S'.code ≠ 5#64 →
+    S'.Open k → S'.mode = 1#64 → S'.code ≠ 5#64 →
       Advanced K bs fits V a n (some e) S'.view →
         Leads p lib ⟨coreAMD64ActivateStepBase + 1208#64, q, g, out, fs⟩ post
 
@@ -73,7 +73,7 @@ private theorem pruned_top {S : Word × Nat} {T : Shape} (h : Pruned p H S K V e
 private theorem tip_prune (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
     (path : StepPath (user p) K A m V bs a) (at_ : bs.path[n]? = some e)
     (frame : StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S o heap)
-    (stage : S.stage = ⟨k, true⟩) (valid : S.mode = 0#64 ∧ S.code = 0#64) {X : ChainView}
+    (stage : S.Open k) (valid : S.mode = 0#64 ∧ S.code = 0#64) {X : ChainView}
     (advanced : Advanced K bs fits V a n none X) (fit : fits X.active e)
     (active : S.view.active = X.active ++ [e]) (alike : Alike K X S.view)
     (call : CallRegs K r t u) (ret : readLE heap (r 4 - 400#64) 8 = 4308624#64)
@@ -189,7 +189,7 @@ tip has more work than the old one. -/
 theorem leads_stepTip (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
     (path : StepPath (user p) K A m V bs a) (at_ : bs.path[n]? = some e) (old : t ∈ K.known)
     (frame : StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S u heap)
-    (stage : S.stage = ⟨k, true⟩) (tested : Tested K bs fits V a n e (resultWord (u 13)) S)
+    (stage : S.Open k) (tested : Tested K bs fits V a n e (resultWord (u 13)) S)
     (regs : RoundRegs r b d l u heap)
     (failed : FailNext p lib H W K A fits fs r m k V R ts x y t bs a n bound b cap xs e post)
     (more : ∀ q g out S', Climbing p lib H W K A fits fs r m k V R ts x y t bs a (n + 1) bound b cap

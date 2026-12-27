@@ -59,7 +59,7 @@ private theorem start_apart (entry : StepEntry p lib H W K A fits fs c r m k V R
 
 /-- The node and the ranges at the start. -/
 private theorem start_run (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y) :
-    NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V R
+    NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false, 0⟩ V R
       (verdictParts A.verdict ts) (startOwn r) [] 0 m := by
   have whole := entry.node.owned _ (.head _)
   have below := entry.node.below
@@ -96,7 +96,7 @@ private structure Keyed (p : Permissions) (lib : Library) (H : Heap (UserData p)
   /-- The saved registers. -/
   saved : StepSaved p lib fs r m heap
   /-- The node. -/
-  run : NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V' R'
+  run : NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false, 0⟩ V' R'
     (verdictParts A.verdict ts) (startOwn r) [] c heap
   /-- The chain selection has not changed. -/
   calm : Calm K V V'
@@ -135,9 +135,9 @@ private theorem pool_cover {A : List (Word × Nat)} (one : (r 4 - 248#64, 40) �
 /-- The program lends the place of the key. -/
 private theorem key_lend {R' : List (Word × Nat)} {V' : ChainView} {heap : Memory} {n : Nat}
     (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
-    (run : NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V' R'
+    (run : NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false, 0⟩ V' R'
       (verdictParts A.verdict ts) (startOwn r) [] n heap) :
-    NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V'
+    NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false, 0⟩ V'
       R' [keyPart r]
       (verdictParts A.verdict ts ++ keyOwn r) (verdictParts A.verdict ts) n heap := by
   have inside : Part (keyPart r) (poolPart r) := by region
@@ -158,10 +158,10 @@ private theorem key_lend {R' : List (Word × Nat)} {V' : ChainView} {heap : Memo
 /-- It gets the place back. -/
 private theorem key_back {R' : List (Word × Nat)} {V' : ChainView} {heap : Memory} {n : Nat}
     (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
-    (run : NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V'
+    (run : NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false, 0⟩ V'
       R' [keyPart r]
       (verdictParts A.verdict ts ++ keyOwn r) (verdictParts A.verdict ts) n heap) :
-    NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V' R'
+    NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false, 0⟩ V' R'
       (verdictParts A.verdict ts) (startOwn r) [] n heap := by
   have mine (q : Word × Nat) (mem : q ∈ keyOwn r) :
       q ∈ [keyPart r] ++ (verdictParts A.verdict ts ++ keyOwn r) :=
@@ -189,7 +189,7 @@ private theorem key_call (entry : StepEntry p lib H W K A fits fs c r m k V R ts
   have stack := entry.stack
   have lent := key_lend entry run
   have same := callee_stack u4
-  have ready : CallReady p H W K m c 1048576 ⟨k, false⟩ V R [(u 7, 16)] u heap := by
+  have ready : CallReady p H W K m c 1048576 ⟨k, false, 0⟩ V R [(u 7, 16)] u heap := by
     rw [u7]
     exact ⟨lent.later, callee_link u4 ret, by rw [u4]; region, df,
       callee_own u4 entry.stack,
@@ -307,7 +307,7 @@ private theorem open_rest {V' : ChainView} {R' : List (Word × Nat)}
     (here : Keyed p lib H W K A fs c r m k V R ts x y V' R' heap)
     (next : ∀ q g out, StepRegs K r t q → q 3 = u 3 →
       StepHere p lib H W K A fs r m V R ts x y
-        ⟨⟨k, true⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c, readLE m (r 8) 1⟩ out →
+        ⟨⟨k, true, 0⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c, readLE m (r 8) 1⟩ out →
       StepVars A r 0#64 out →
         Leads p lib ⟨coreAMD64ActivateStepBase + 283#64, q, g, out, fs⟩ post) :
     Leads p lib ⟨coreAMD64ActivateStepBase + 178#64, u, g, heap, fs⟩ post := by
@@ -388,7 +388,7 @@ theorem leads_stepPool (entry : StepEntry p lib H W K A fits fs c r m k V R ts x
     (regs : StepRegs K r t u) (opened : Opened p lib A fs r m heap) (room : ∃ j, H.room m (j + c))
     (next : ∀ q g out V' R', StepRegs K r t q → q 3 = u 0 → Calm K V V' →
       StepHere p lib H W K A fs r m V R ts x y
-        ⟨⟨k, true⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c, readLE m (r 8) 1⟩ out →
+        ⟨⟨k, true, 0⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c, readLE m (r 8) 1⟩ out →
       StepVars A r 0#64 out →
         Leads p lib ⟨coreAMD64ActivateStepBase + 283#64, q, g, out, fs⟩ post) :
     Leads p lib ⟨coreAMD64ActivateStepBase + 121#64, u, g, heap, fs⟩ post :=

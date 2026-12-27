@@ -29,7 +29,7 @@ abbrev FailExit (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W : N
     (r : Nat → Word) (m : Memory) (k : Nat) (V : ChainView) (R ts : List (Word × Nat))
     (x y t : Word) (bs : Branch) (a bound : Nat) (post : State → Prop) : Prop :=
   ∀ q g out S b cap xs n e, StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S q out →
-    S.stage = ⟨k, true⟩ → S.mode = 1#64 → S.code ≠ 5#64 →
+    S.Open k → S.mode = 1#64 → S.code ≠ 5#64 →
       Advanced K bs fits V a n (some e) S.view → 0 < xs.length → (∀ d ∈ xs, d ∈ K.known) →
         Leads p lib ⟨coreAMD64ActivateStepBase + 1208#64, q, g, out, fs⟩ post
 

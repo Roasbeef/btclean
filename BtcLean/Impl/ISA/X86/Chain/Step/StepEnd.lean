@@ -36,7 +36,7 @@ structure StepEnd (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W :
   /-- The cost. -/
   cost : S.cost ≤ bound
   /-- The node has the pool. -/
-  stage : S.stage = ⟨k, true⟩
+  stage : S.Open k
   /-- The verdict is that of a valid block. -/
   valid : S.mode = 0#64 ∧ S.code = 0#64
 
@@ -47,7 +47,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {W : NodeRest
 /-- The program leaves the loop. -/
 theorem StepFrame.finish
     (h : StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S u heap)
-    (stage : S.stage = ⟨k, true⟩) (valid : S.mode = 0#64 ∧ S.code = 0#64) :
+    (stage : S.Open k) (valid : S.mode = 0#64 ∧ S.code = 0#64) :
     StepEnd p lib H W K A fs r m k V R ts x y t bound b cap xs S u heap :=
   ⟨h.here, h.regs, h.vars, h.vector, h.blocks, h.cost, stage, valid⟩
 
@@ -67,7 +67,7 @@ theorem StepEnd.quiet {i : Stage} {V' : ChainView} {R' E' : List (Word × Nat)}
   have copy := copies (slotPart r) (by simp)
   obtain ⟨z, vars⟩ := h.vars
   refine ⟨⟨here, regs, ⟨z, vars.copied copy⟩, ?_, h.blocks, Nat.add_le_add_right h.cost c,
-    h.stage, h.valid⟩, calm⟩
+    h.stage.calm rfl calm.1, h.valid⟩, calm⟩
   have own (s : Word × Nat) (mem : s ∈ stepOwn r S.blocks) (q : Word × Nat)
       (inside : q ∈ RV64.Chain.callStack 1048576 (stackTop o) :: ([] ++ nodeParts K S.view S.rest)) :
       Apart q s := by

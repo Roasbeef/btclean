@@ -207,7 +207,8 @@ private theorem end_updates (entry : StepEntry p lib H W K A fits fs c r m k V R
             (Nat.le_of_add_right_le enough) state (fun q g out S'' state calm' flag' =>
               warn q g out S'' state ⟨calm'.1.trans calm.1, calm.2.trans calm'.2⟩
                 (flag'.trans flag)) (.inr rfl)
-    rw [state.stage] at ready ⊢
+    refine state.stage.elim fun z stage => ?_
+    rw [stage.1] at ready ⊢
     exact entry.calls.refills ready (by x_fact) (by x_fact) (by x_fact)
 
 set_option maxRecDepth 65536 in
@@ -284,7 +285,7 @@ program. -/
 private theorem end_closed {out : (Nat → Word) → Memory → Prop}
     (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
     (room : ∃ j, H.room m (j + total)) (enough : S.cost + c ≤ total)
-    (here : StepHere p lib H W K A fs r m V R ts x y S heap) (stage : S.stage = ⟨k, true⟩)
+    (here : StepHere p lib H W K A fs r m V R ts x y S heap) (stage : S.Open k)
     (blocks : S.blocks = []) (valid : S.mode = 0#64 ∧ S.code = 0#64) (u4 : u 4 = r 4 - 400#64)
     (df : Forward u) (u13 : u 13 = 1#64) (u7 : u 7 = A.pool)
     (ret : readLE heap (r 4 - 400#64) 8 = 4308042#64)
@@ -293,7 +294,9 @@ private theorem end_closed {out : (Nat → Word) → Memory → Prop}
     Leads p lib ⟨4979312#64, u, g, heap, fs⟩
       (Handed H ⟨coreAMD64ActivateStepBase, r, f, m, fs⟩ (stepRanges r K A V R ts) out) := by
   have ready := here.bare (c := c) entry.stack u4 (callee_link u4 ret) df (room_less room enough)
-  rw [stage] at ready
+  obtain ⟨z, stage, _⟩ := stage
+  have news : z = S.stage.news := by rw [stage]
+  rw [stage, news] at ready
   refine leads_handed (entry.calls.closes ready u7) here.saved.1.keep
     fun q g fin q4 kept df' keeps ⟨i, V', R', E', step⟩ same => ?_
   obtain ⟨saved, calm, result⟩ := here.done entry.pool blocks valid u4 step same
@@ -307,7 +310,7 @@ set_option maxRecDepth 65536 in
 private theorem end_close {out : (Nat → Word) → Memory → Prop}
     (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
     (room : ∃ j, H.room m (j + total)) (enough : S.cost + c ≤ total)
-    (here : StepHere p lib H W K A fs r m V R ts x y S heap) (stage : S.stage = ⟨k, true⟩)
+    (here : StepHere p lib H W K A fs r m V R ts x y S heap) (stage : S.Open k)
     (blocks : S.blocks = []) (valid : S.mode = 0#64 ∧ S.code = 0#64) (u4 : u 4 = r 4 - 392#64)
     (df : Forward u) (u13 : u 13 = 1#64) (place : readLE heap (r 4 - 368#64) 8 = A.pool)
     (done : ∀ q fin V' R', q 0 = 1#64 → StepDone p H W K A r m k V R ts x y

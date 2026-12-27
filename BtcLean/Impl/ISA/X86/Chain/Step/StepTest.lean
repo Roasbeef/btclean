@@ -40,7 +40,7 @@ abbrev TestNext (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W : N
     (x y t : Word) (bs : Branch) (a n bound : Nat) (b : Word) (cap : Nat) (xs : List Word)
     (e : Word) (d l : Nat) (post : State → Prop) : Prop :=
   ∀ q g out S', StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S' q out →
-    S'.stage = ⟨k, true⟩ → Tested K bs fits V a n e (resultWord (q 13)) S' →
+    S'.Open k → Tested K bs fits V a n e (resultWord (q 13)) S' →
       RoundRegs r b d l q out →
         Leads p lib ⟨coreAMD64ActivateStepBase + 1007#64, q, g, out, fs⟩ post
 
@@ -51,7 +51,7 @@ private abbrev CallNext (p : Permissions) (lib : Library) (H : Heap (UserData p)
     (x y t : Word) (bs : Branch) (a n bound : Nat) (b : Word) (cap : Nat) (xs : List Word)
     (e w : Word) (d l : Nat) (post : State → Prop) : Prop :=
   ∀ q g out S', StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S' q out →
-    S'.stage = ⟨j, true⟩ → Tested K bs fits V a n e (resultWord (q 0)) S' →
+    S'.Open j → Tested K bs fits V a n e (resultWord (q 0)) S' →
       RoundRegs r b d l q out → q 12 = w →
         Leads p lib ⟨coreAMD64ActivateStepBase + 934#64, q, g, out, fs⟩ post
 
@@ -103,7 +103,8 @@ private theorem test_call (entry : StepEntry p lib H W K A fits fs c r m k V R t
   obtain ⟨d, last, known, prev, sound, small⟩ := test_entry path at_ pos state
   have ready := state.here.ready (c := c) stack u4 (callee_link u4 ret) df (room_less room
     (Nat.le_trans (Nat.add_le_add_right state.cost c) enough))
-  rw [state.stage] at ready
+  obtain ⟨z', stage, le⟩ := state.stage
+  rw [stage] at ready
   have reason := state.here.reason
   rw [state.valid.1, state.valid.2] at reason
   have own := state.here.run.own (slotPart r) (by simp)
@@ -113,27 +114,32 @@ private theorem test_call (entry : StepEntry p lib H W K A fits fs c r m k V R t
   have two' : readLE heap (u 1 + 8#64) 8 = w := by
     rw [u1]
     x_fact
+  have few : j ≤ 2 ^ 30 := pair.elim (fun h => h.2.2 ▸ Nat.le_of_lt entry.few) fun h =>
+    h.2.2.2.2 ▸ entry.few
   refine leads_handed (entry.calls.connects (x := v) (y := w) ready u7 u6 u2 u8 u9 reason
-    last known prev sound small (by rw [u1]; region) (used_part own.1 part) (fun s mem => ?_)
-      (by rw [u1]; exact one) two' ?_) state.here.saved.1.keep fun q g out q4 kept df' keeps
+    last known prev sound small few (by omega) (by rw [u1]; region) (used_part own.1 part)
+      (fun s mem => ?_) (by rw [u1]; exact one) two' ?_) state.here.saved.1.keep fun q g out q4 kept df' keeps
         ⟨i', V', R', E', step⟩ same => ?_
   · rw [callee_stack u4] at mem
     exact (own.2 s mem).mono_right part
-  · exact pair.imp (fun h => ⟨h.1, h.2.1⟩) fun h => ⟨h.1, h.2.1, h.2.2.2.1⟩
-  obtain ⟨rfl, us, rfl, result⟩ := step.out
-  obtain ⟨mode, code, reason, tested⟩ : ∃ mode code, VerdictAt (user p) H A.verdict mode code us
-      out ∧ Tested K bs fits V a n e (resultWord (q 0))
-        ⟨⟨j, true⟩, V', R', mode, code, us, S.blocks, S.cost + c, S.flag⟩ := by
-    rcases result with ⟨some, fit, active, alike, reason⟩ |
-      ⟨none, no, active, tips, flags, flag, code, other, reason⟩
-    · exact ⟨_, _, reason, .inl ⟨mt result_zero.mp some, ⟨rfl, rfl⟩, _, state.advanced, fit,
-        active, alike⟩⟩
+  · exact pair.imp (fun h => ⟨h.1, h.2.1⟩) fun h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+  obtain ⟨us, rfl, result⟩ := step.out
+  obtain ⟨mode, code, reason, tested, stage'⟩ : ∃ mode code,
+      VerdictAt (user p) H A.verdict mode code us out ∧ Tested K bs fits V a n e
+        (resultWord (q 0)) ⟨i', V', R', mode, code, us, S.blocks, S.cost + c, S.flag⟩ ∧
+          StepPoint.Open ⟨i', V', R', mode, code, us, S.blocks, S.cost + c, S.flag⟩ j := by
+    rcases result with ⟨rfl, some, fit, active, alike, reason⟩ |
+      ⟨rfl, none, no, active, tips, flags, flag, code, other, reason⟩
+    · refine ⟨_, _, reason, .inl ⟨mt result_zero.mp some, ⟨rfl, rfl⟩, _, state.advanced, fit,
+        active, alike⟩, _, rfl, ?_⟩
+      rw [active, List.length_append]
+      exact Nat.succ_le_succ le
     · exact ⟨_, code, reason, .inr ⟨result_zero.mpr none, rfl, other,
-        state.advanced.stop at_ no active tips flags flag⟩⟩
+        state.advanced.stop at_ no active tips flags flag⟩, _, rfl, active ▸ le⟩
   obtain ⟨frame, copies⟩ := state.toStepFrame.told u4 step same reason (call.back q4 kept df')
   have slots : Copy heap out (r 4 - 392#64) (r 4 - 392#64) 144 := copies (slotPart r) (by simp)
   rw [u4, ret]
-  exact next _ _ out _ frame rfl tested ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ (by x_fact)
+  exact next _ _ out _ frame stage' tested ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ (by x_fact)
 
 set_option maxRecDepth 65536 in
 /-- The program calls `ConnectTip`. -/
@@ -193,7 +199,7 @@ set_option maxRecDepth 65536 in
 /-- The program gives the reference to the block back. -/
 private theorem test_drop (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
     (frame : StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S u heap)
-    (stage : S.stage = ⟨k + 1, true⟩) (tested : Tested K bs fits V a n e (resultWord (u 0)) S)
+    (stage : S.Open (k + 1)) (tested : Tested K bs fits V a n e (resultWord (u 0)) S)
     (regs : RoundRegs r b d l u heap) (real : A.control ≠ 0#64) (u12 : u 12 = A.control)
     (next : TestNext p lib H W K A fits fs r m k V R ts x y t bs a n bound b cap xs e d l
       post) : Leads p lib ⟨coreAMD64ActivateStepBase + 934#64, u, g, heap, fs⟩ post := by
@@ -207,6 +213,7 @@ private theorem test_drop (entry : StepEntry p lib H W K A fits fs c r m k V R t
   have ⟨shown, _⟩ := entry.threads.1
   have threads := entry.threads.2
   obtain ⟨count, s, mem, part⟩ := entry.calls.counts node real
+  obtain ⟨z', stage, le⟩ := stage
   rw [stage] at node
   obtain ⟨more, holds⟩ := entry.calls.drops node real
   x_run code' 942 1007
@@ -227,7 +234,7 @@ private theorem test_drop (entry : StepEntry p lib H W K A fits fs c r m k V R t
       (by region : RV64.Span (writes p) (A.control + 8#64) 4))) (holds step value)
         (regs := ⟨u4, u5, u15, df⟩)
   have slots : Copy heap out (r 4 - 392#64) (r 4 - 392#64) 144 := copies (slotPart r) (by simp)
-  exact next _ _ out _ { frame with regs := ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ } rfl
+  exact next _ _ out _ { frame with regs := ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ } ⟨z', rfl, le⟩
     (tested_moved tested (by x_fact; exact result_word)) ⟨by x_fact, by x_fact, by x_fact,
         by x_fact⟩
 

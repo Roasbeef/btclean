@@ -25,7 +25,7 @@ structure StepDone (p : Permissions) (H : Heap (UserData p)) (W : NodeRest H) (K
   /-- Only writable bytes have changed. -/
   later : Later (user p) m heap
   /-- The node. The function has returned its references to the block. -/
-  node : FullNode (user p) H W K ⟨k, false⟩ S.view S.rest (stepWhole r) heap
+  node : FullNode (user p) H W K ⟨k, false, S.stage.news⟩ S.view S.rest (stepWhole r) heap
   /-- The verdict is that of a valid block. -/
   reason : VerdictAt (user p) H A.verdict 0#64 0#64 S.texts heap
   /-- The verdict is in use, and it is apart from the stack and the node. -/
@@ -83,7 +83,7 @@ theorem StepHere.done (h : StepHere p lib H W K A fs r m V R ts x y S mid)
     (place : A.pool = r 4 - 248#64) (blocks : S.blocks = [])
     (valid : S.mode = 0#64 ∧ S.code = 0#64) (stack : o 4 = r 4 - 400#64)
     (step : NodeStep (user p) H W K c 1048576 S.view S.rest [] (stackTop o) mid
-      (Rests K ⟨k, false⟩ S.view [(A.pool, 112)]) q heap i V' R' E')
+      (Rests K ⟨k, false, S.stage.news⟩ S.view [(A.pool, 112)]) q heap i V' R' E')
     (same : Frozen (user p) mid heap) :
     StepSaved p lib fs r m heap ∧ Calm K S.view V' ∧ StepDone p H W K A r m k V R ts x y
       { S with view := V', rest := R', cost := S.cost + c } heap := by

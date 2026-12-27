@@ -78,7 +78,7 @@ theorem leads_stepFirst (entry : StepEntry p lib H W K A fits fs c r m k V R ts 
       ⟨(by region : Owned (reads p) (writes p) 8 _),
         used_part (here'.run.own (slotPart r) (by simp)).1 object, first, end',
         by x_fact, Nat.le_refl 0, by decide, empty, .inl ⟨rfl, rfl⟩, nothing, fun i e item => ?_⟩,
-          blocks, cost, steady⟩, stage, valid, .start (active.trans path.common.same)
+          blocks, cost, steady⟩, ⟨0, stage, Nat.zero_le _⟩, valid, .start (active.trans path.common.same)
             path.common.right alike⟩
   simp at item
 

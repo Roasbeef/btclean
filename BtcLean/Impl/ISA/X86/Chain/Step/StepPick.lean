@@ -87,12 +87,13 @@ private theorem pick_hold (entry : StepEntry p lib H W K A fits fs c r m k V R t
     readLE out (A.control + 8#64) 4 =
       ((readLE heap (A.control + 8#64) 4).setWidth 32 + 1#32).setWidth 64)
         ⟨by region, by x_fact; exact word_twice⟩ fun out ⟨step, value⟩ => ?_
-  rw [state.stage] at node
+  obtain ⟨z', stage, le⟩ := state.stage
+  rw [stage] at node
   have holds := entry.calls.holds node real entry.few step value
   obtain ⟨state, copies⟩ := state.counted mem (.trans (.head (by decide)) part) step
     (changes_frozen (p := user p) step (List.forall_mem_singleton.mpr
       (by region : RV64.Span (writes p) (A.control + 8#64) 4))) holds
-        (regs := ⟨u4, u5, u15, df⟩)
+        ⟨u4, u5, u15, df⟩ le
   have slots : Copy heap out (r 4 - 392#64) (r 4 - 392#64) 144 := copies (slotPart r) (by simp)
   exact next _ _ out _ (k + 1) _ _ { state with regs := ⟨by x_fact, by x_fact, by x_fact,
     by x_fact⟩ } ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ (by x_fact) (by x_fact) ⟨by x_fact,

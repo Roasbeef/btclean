@@ -38,7 +38,7 @@ structure Undoing (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W :
   /-- The variables. The program knows whether it has disconnected a block. -/
   vars : ∃ z, StepVars A r z heap
   /-- The node has the pool. -/
-  stage : S.stage = ⟨k, true⟩
+  stage : S.stage = ⟨k, true, 0⟩
   /-- The verdict is that of a valid block. -/
   valid : S.mode = 0#64 ∧ S.code = 0#64
   /-- The flag for a failed block has not changed. -/
@@ -110,7 +110,7 @@ private theorem undo_call {o : Nat → Word}
   refine leads_pause (known := fun fin => Changes [(r 4 - 313#64, 1)] out fin ∧
     ∃ z, StepVars A r z fin) ⟨by region, _, ⟨by x_fact, by x_fact, by x_fact, by x_fact,
       by x_fact⟩, by x_fact, rfl⟩ fun fin ⟨step, vars⟩ => ?_
-  refine next _ _ fin ⟨⟨k, true⟩, V', R', 0#64, 0#64, us, [], cost' + c, flag⟩
+  refine next _ _ fin ⟨⟨k, true, 0⟩, V', R', 0#64, 0#64, us, [], cost' + c, flag⟩
     ⟨here'.stored stack step (List.forall_mem_singleton.mpr (.inl (by region))),
     ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩, vars, rfl, ⟨rfl, rfl⟩, steady, rfl, ?_,
       alike.trans alike', (more ▸ bound)⟩ (by x_fact)
