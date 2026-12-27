@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Coins.AccessProof
 import BtcLean.Impl.ISA.RV64.Chain.Coins.AddCoin
 import BtcLean.Impl.ISA.RV64.Chain.Coins.FetchCoin
 import BtcLean.Impl.ISA.RV64.Chain.Coins.SpendCoin
@@ -16,6 +17,7 @@ cache. The view below may be another cache.
 Checked claims:
 
 * `cache_fetches`: `FetchCoin` gives the entry of a coin.
+* `cache_accesses`: `AccessCoin` gives the coin.
 * `cache_spends`: `SpendCoin` takes a coin out of the set.
 * `cache_adds`: `AddCoin` puts a coin into the set.
 -/
@@ -88,6 +90,12 @@ theorem cache_fetches (setting : CoinSetting p lib H cell m₀) (gets : GetsCoin
   rw [at_, ← key]
   exact ⟨setting.host.live (a := e.node) (by region),
     holds'.shown short mem fun f inside => .tail _ inside⟩
+
+/-- `AccessCoin` of the cache gives the coin. -/
+theorem cache_accesses (setting : CoinSetting p lib H cell m₀) (gets : GetsCoins B k lib m₀)
+    (deep : 4352 ≤ k) (round : k % 16 = 0) (fit : k ≤ 65408) :
+    AccessesCoins (cacheView B) lib m₀ :=
+  accessesCoins setting.host setting.code (cache_fetches setting gets deep round fit)
 
 /-- `SpendCoin` of the cache takes a coin out of the set. -/
 theorem cache_spends (setting : CoinSetting p lib H cell m₀) (gets : GetsCoins B k lib m₀)

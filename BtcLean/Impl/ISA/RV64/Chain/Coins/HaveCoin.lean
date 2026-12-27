@@ -37,7 +37,8 @@ def HaveCoinBack (V : CoinView p H) (r : Nat → Word) (coins : UtxoSet) (F : Li
 set_option maxRecDepth 65536 in
 /-- `HaveCoin` works when `FetchCoin` does. -/
 theorem leads_haveCoin (host : Host p lib cell m₀) (code : Linked p CoreCoinsRV64.image m₀)
-    (fetch : FetchesCoins V lib m₀) (later : Frozen p m₀ m) (site : CoinSite V 65536 r coins F o m) :
+    (fetch : FetchesCoins V lib m₀) (later : Frozen p m₀ m)
+    (site : CoinSite V 65536 r coins F o m) :
     Leads p lib ⟨coreRV64HaveCoinBase, r, m⟩ (HaveCoinBack V r coins F o m) := by
   have stack := site.stack
   have code' := (code.frozen later) .haveCoin

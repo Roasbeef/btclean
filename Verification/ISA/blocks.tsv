@@ -450,6 +450,7 @@ CoreConnectRV64	coreRV64	CheckInputScripts	_Z17CheckInputScriptsRK12CTransaction
 CoreConnectRV64	coreRV64	ConnectBlock	_ZN10Chainstate12ConnectBlockERK6CBlockR20BlockValidationStateP11CBlockIndexR15CCoinsViewCacheb	-	-
 CoreConnectRV64	coreRV64	MaxMoney	-	0x8fb448	8
 CoreConnectRV64	coreRV64	RepeatHashes	-	0x93cb68	64
+CoreHeightsRV64	coreRV64	HeightsGrow	_ZNSt6vectorIiSaIiEE17_M_default_appendEm	-	-
 CoreCoinsAMD64	coreAMD64	FetchCoin	_ZNK15CCoinsViewCache9FetchCoinERK9COutPoint	-	-
 CoreCoinsAMD64	coreAMD64	AccessCoin	_ZNK15CCoinsViewCache10AccessCoinERK9COutPoint	-	-
 CoreCoinsAMD64	coreAMD64	HaveCoin	_ZNK15CCoinsViewCache8HaveCoinERK9COutPoint	-	-

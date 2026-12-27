@@ -896,6 +896,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin.Return
 import BtcLean.Impl.ISA.RV64.Chain.Coins.HaveCoin
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheView
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheCalls
+import BtcLean.Impl.ISA.RV64.Chain.Connect.HeightVector
+import BtcLean.Impl.ISA.RV64.Chain.Connect.HeightsGrow
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant
@@ -1205,6 +1207,7 @@ import BtcLean.Impl.ISA.BlockImages.CoreActiveRV64
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Impl.ISA.BlockImages.CoreCoinsRV64
 import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
+import BtcLean.Impl.ISA.BlockImages.CoreHeightsRV64
 import BtcLean.Impl.ISA.BlockImages.CoreParseRV64
 import BtcLean.Impl.ISA.BlockImages.CoreParseTextsRV64
 import BtcLean.Impl.ISA.BlockImages.CoreTxHashRV64
@@ -9578,6 +9581,9 @@ import BtcLean.Consensus.HeaderChain.WorkBound
 import BtcLean.Consensus.HeaderChain.MaxChainWork
 import BtcLean.Consensus.ChainState
 import BtcLean.Consensus.ConnectBlock
+import BtcLean.Consensus.ConnectContext
+import BtcLean.Consensus.TxConnects
+import BtcLean.Consensus.ConnectSteps
 import BtcLean.Consensus.BlockFreshOutpoints
 import BtcLean.Consensus.ValidChain
 import BtcLean.Consensus.BlockChainWorkBound
