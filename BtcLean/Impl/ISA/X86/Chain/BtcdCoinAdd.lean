@@ -53,6 +53,13 @@ theorem height_low (low : height < 2 ^ 31) : BitVec.setWidth 64
   simp
   omega
 
+/-- The same after a store of four bytes. -/
+theorem height_kept (low : height < 2 ^ 31) : BitVec.setWidth 64 (BitVec.setWidth 32
+    (BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 height)) >>> 0)) =
+      BitVec.ofNat 64 height := by
+  rw [height_low low]
+  exact RV64.Chain.height_stored low
+
 set_option maxRecDepth 65536 in
 /-- The view has an entry at `a`, and the function fills it in. -/
 theorem leads_coinFill {u q : Nat → Word} {start heap : Memory} {a : Word} {cost k : Nat}
@@ -107,8 +114,7 @@ theorem leads_coinFill {u q : Nat → Word} {start heap : Memory} {a : Word} {co
     · simp only [readMemory]
     · simp only [readMemory]
     · simp only [readMemory]
-      rw [height_low low]
-      exact RV64.Chain.height_stored low
+      exact height_kept low
     · simp only [readMemory]
       rfl
     · region
@@ -213,8 +219,7 @@ theorem leads_coinAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcode
         cases base <;> rfl
       case refine_3 =>
         simp only [readMemory]
-        rw [height_low low]
-        exact RV64.Chain.height_stored low
+        exact height_kept low
       all_goals first | simp only [readMemory] | xgo_side
     | none =>
       rw [entry] at look
@@ -279,8 +284,7 @@ theorem leads_coinAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcode
           cases base <;> rfl
         case refine_4 =>
           simp only [readMemory]
-          rw [height_low low]
-          exact RV64.Chain.height_stored low
+          exact height_kept low
         all_goals first | simp only [readMemory] | xgo_side
       case refine_1 =>
         refine lib.same coins.map (pool.split.1.same

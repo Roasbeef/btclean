@@ -40,12 +40,16 @@ theorem leads_met_call_keep (now : Now G.base S A sp depth w l new k m)
 
 /-- End a path that has no call. -/
 macro "xgo_joined " pool:ident : tactic => `(tactic|
-  exact leads_met_keep $(mkIdent `now) $pool (by region) (by region) (by xgo_values) rfl)
+  (refine leads_met_keep $(mkIdent `now) $pool ?_ ?_ ?_ rfl
+   · region
+   · region
+   · xgo_values))
 
 /-- End a path behind a call that writes nothing. -/
 macro "xgo_joined_call " pool:ident : tactic => `(tactic|
-  exact leads_met_call_keep $(mkIdent `now) $pool $(mkIdent `bytes) $(mkIdent `spares)
-    (by region) (by xgo_values) rfl)
+  (refine leads_met_call_keep $(mkIdent `now) $pool $(mkIdent `bytes) $(mkIdent `spares) ?_ ?_ rfl
+   · region
+   · xgo_values))
 
 /-- Split the proof at the address where the paths meet. -/
 elab "xgo_join " pool:ident stop:num " [" items:RV64.Go.meetItem,* "]" " with " q:ident
