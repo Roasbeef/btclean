@@ -47,7 +47,8 @@ private theorem restore_word (m : Memory) (a : Word) :
 set_option maxRecDepth 65536 in
 /-- The function sets the best block of the view. -/
 theorem endBest (tools : EarlyTools B lib m)
-    (store : StoreTools B lib (readLE m (r 10 + 72#64) 8) e.1 m) (regs : EarlyRegs r u)
+    {fails : Prop}
+    (store : StoreTools B lib (readLE m (r 10 + 72#64) 8) e.1 m fails) (regs : EarlyRegs r u)
     (now : EndOpen site lib cell x coins spent F' o len heap) (here : AtRaised site u heap) :
     Leads p lib ⟨coreRV64ConnectBlockBase + 8980#64, u, heap⟩
       (CleanupAt site lib cell (some b.header.hash) coins spent o len 4054#64 (AtRaised site)) := by

@@ -77,6 +77,8 @@ def BlockRejecting (site : ConnectSite B K r pow s b e rest n c t F m) (lib : Li
     (BadRun site lib cell total out ∧
       ¬∃ spent, TxsPass (mainContext s b) s.utxos 0 0 b.txs.val spent) ∨
     ∃ spent, TxsPass (mainContext s b) s.utxos 0 0 b.txs.val spent ∧
+      CheckBlock.Wanted pow b (checkAsk r) ∧
+      (bip30Rule ChainParams.mainnet).Holds (s.headers, s.utxos, b) ∧
       blockReward s (blockFees spent b.txs.val) < coinbaseValueOut b ∧
         ∃ used o len, used ≤ total ∧
           EndAt site lib cell none (s.utxos.applyTxsCore s.height b.txs.val) used o len 3844#64

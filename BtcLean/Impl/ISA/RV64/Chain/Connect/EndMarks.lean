@@ -61,7 +61,8 @@ def AtRaised (site : ConnectSite B K r pow s b e rest n c t F m) (q : Nat → Wo
 
 set_option maxRecDepth 65536 in
 /-- The function adds the raised entry to the set of changed entries. -/
-theorem endInsert {total : Nat} (store : StoreTools B lib (readLE m (r 10 + 72#64) 8) e.1 m)
+theorem endInsert {total : Nat} {fails : Prop}
+    (store : StoreTools B lib (readLE m (r 10 + 72#64) 8) e.1 m fails)
     (regs : EarlyRegs r u) (all : ∃ k, V.room (r 14) m (k + total)) (few : spent + V.cost ≤ total)
     (now : EndOpen site lib cell x coins spent F' o len heap)
     (ready : BlockReady p H pow b (r 11) (r 12) c heap) (here : AtCleanup site 1#64 u heap)
@@ -161,7 +162,8 @@ theorem endInsert {total : Nat} (store : StoreTools B lib (readLE m (r 10 + 72#6
 set_option maxRecDepth 65536 in
 /-- The function adds the time of the write to a counter and raises the status of the entry. -/
 theorem endStatus {total : Nat} (tools : EarlyTools B lib m)
-    (store : StoreTools B lib (readLE m (r 10 + 72#64) 8) e.1 m) (regs : EarlyRegs r u)
+    {fails : Prop}
+    (store : StoreTools B lib (readLE m (r 10 + 72#64) 8) e.1 m fails) (regs : EarlyRegs r u)
     (all : ∃ k, V.room (r 14) m (k + total)) (few : spent + V.cost ≤ total)
     (now : EndOpen site lib cell x coins spent F' o len heap) (here : AtWritten site u heap) :
     Leads p lib ⟨coreRV64ConnectBlockBase + 8860#64, u, heap⟩ fun v =>

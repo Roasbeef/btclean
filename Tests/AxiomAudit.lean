@@ -20572,5 +20572,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectAmount
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectOverwrite
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectBad
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectCost
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectFees
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectLocks
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectInputs
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectScripts
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.connectBlockDecides
 
 end Tests.AxiomAudit

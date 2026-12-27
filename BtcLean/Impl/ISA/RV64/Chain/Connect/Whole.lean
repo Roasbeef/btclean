@@ -49,8 +49,9 @@ theorem FreshState.copied (h : FreshState p H a m) (same : Copy m heap a a 72)
 /-- A call connects the block exactly if the block passes `CheckBlock`, BIP30, the rules for its
 transactions and the limit for the coinbase amount. Otherwise it is at the place where it rejects
 the block for the rule that does not hold. -/
-theorem connectWhole {left : Nat} (tools : ConnectTools B K lib cell r (mainContext s b) m)
-    (store : StoreTools B lib (readLE m (r 10 + 72#64) 8) e.1 m)
+theorem connectWhole {left : Nat} {fails : Prop}
+    (tools : ConnectTools B K lib cell r (mainContext s b) m)
+    (store : StoreTools B lib (readLE m (r 10 + 72#64) 8) e.1 m fails)
     (site : ConnectSite B K r pow s b e rest n c t F m) (weight : b.WeightWithinLimit)
     (all : ∃ k, V.room (r 14) m (k + total)) (few : startRoom V b + left ≤ total)
     (fit : BlockFit V K s b left after) (enough : V.cost + V.cost ≤ after) :
@@ -59,7 +60,8 @@ theorem connectWhole {left : Nat} (tools : ConnectTools B K lib cell r (mainCont
           CheckBlock.Wanted pow b (checkAsk r) ∧
             (bip30Rule ChainParams.mainnet).Holds (s.headers, s.utxos, b) ∧
               coinbaseValueOut b ≤ blockReward s (blockFees spent b.txs.val) ∧
-                (r 15 = 0#64 ∧ (BlockStored site total out ∨ BlockUnwritten site total out) ∨
+                (r 15 = 0#64 ∧
+                    (BlockStored site total out ∨ fails ∧ BlockUnwritten site total out) ∨
                   r 15 = 1#64 ∧ BlockChecked site total out)) ∨
         BlockRejecting site lib cell total out := by
   refine (connectLoop tools site weight all few fit).bind ?_
@@ -84,17 +86,19 @@ theorem connectWhole {left : Nat} (tools : ConnectTools B K lib cell r (mainCont
     refine (endReward regs u15 now ready slot under wanted.2.2).bind ?_
     rintro ⟨pc, u3, m3⟩ (⟨low, at_, regs, ⟨ready, slot⟩, F3, now⟩ | ⟨high, there⟩)
     swap
-    · exact .done (.inr (.inr (.inr (.inr ⟨spent, pass, high, used, o, len, by omega, there⟩))))
+    · exact .done (.inr (.inr (.inr (.inr ⟨spent, pass, wanted, holds, high, used, o, len,
+      by omega, there⟩))))
     dsimp only at at_ regs ready slot now
     subst at_
     have finish : ∀ out,
-        (r 15 = 0#64 ∧ (BlockStored site total out ∨ BlockUnwritten site total out) ∨
+        (r 15 = 0#64 ∧ (BlockStored site total out ∨ fails ∧ BlockUnwritten site total out) ∨
           r 15 = 1#64 ∧ BlockChecked site total out) →
           (∃ spent, TxsPass (mainContext s b) s.utxos 0 0 b.txs.val spent ∧
             CheckBlock.Wanted pow b (checkAsk r) ∧
               (bip30Rule ChainParams.mainnet).Holds (s.headers, s.utxos, b) ∧
                 coinbaseValueOut b ≤ blockReward s (blockFees spent b.txs.val) ∧
-                  (r 15 = 0#64 ∧ (BlockStored site total out ∨ BlockUnwritten site total out) ∨
+                  (r 15 = 0#64 ∧
+                    (BlockStored site total out ∨ fails ∧ BlockUnwritten site total out) ∨
                     r 15 = 1#64 ∧ BlockChecked site total out)) ∨
             BlockRejecting site lib cell total out :=
       fun out done => .inl ⟨spent, pass, wanted, holds, low, done⟩
@@ -115,10 +119,11 @@ theorem connectWhole {left : Nat} (tools : ConnectTools B K lib cell r (mainCont
     rintro ⟨pc, u5, m5⟩ (⟨at_, regs, ⟨value, failed⟩, F5, now⟩ |
       ⟨at_, regs, here, F5, now⟩)
     · dsimp only at at_ regs value failed now
+      obtain ⟨failed, can⟩ := failed
       subst at_
       refine (endCleanup tools.early regs.cleanup now value.2).mono ?_
       rintro out ⟨back, top, kept, result, handing, -, verdict, -, caches, -⟩
-      refine finish out (.inl ⟨store_, .inr ⟨F5, ⟨back, top, kept, result, caches, _, by omega,
+      refine finish out (.inl ⟨store_, .inr ⟨can, F5, ⟨back, top, kept, result, caches, _, by omega,
         handing⟩, ?_⟩⟩)
       exact (read_copied (copy_head verdict (k := 4) (by decide))).trans failed
     dsimp only at at_ regs here now

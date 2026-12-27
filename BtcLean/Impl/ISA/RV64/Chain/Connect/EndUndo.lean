@@ -48,13 +48,14 @@ theorem BlockReady.again {v : Word} (h : BlockReady p H pow b v a c heap) (same 
 
 set_option maxRecDepth 65536 in
 /-- The function writes the undo data to a file. -/
-theorem endUndo {total : Nat} (store : StoreTools B lib (readLE m (r 10 + 72#64) 8) e.1 m)
+theorem endUndo {total : Nat} {fails : Prop}
+    (store : StoreTools B lib (readLE m (r 10 + 72#64) 8) e.1 m fails)
     (regs : EarlyRegs r u) (all : ∃ k, V.room (r 14) m (k + total)) (few : spent + V.cost ≤ total)
     (now : EndOpen site lib cell x coins spent F' o len heap)
     (ready : BlockReady p H pow b (r 11) (r 12) c heap) (u18 : u 18 = 0#64) :
     Leads p lib ⟨coreRV64ConnectBlockBase + 8814#64, u, heap⟩ fun v =>
       EndAt site lib cell none coins (spent + V.cost) o len 4054#64 (fun q out =>
-          AtCleanup site 0#64 q out ∧ readLE out (r 12) 4 = 2#64) v ∨
+          AtCleanup site 0#64 q out ∧ readLE out (r 12) 4 = 2#64 ∧ fails) v ∨
         EndAt site lib cell none coins (spent + V.cost) o len 8860#64 (AtWritten site) v := by
   have stack := site.stack
   have u2 := regs.u2
@@ -154,7 +155,7 @@ theorem endUndo {total : Nat} (store : StoreTools B lib (readLE m (r 10 + 72#64)
   have local_ : ∃ z ∈ connectScratch r, Part (r 2 - 3080#64, 8) z :=
     ⟨_, .tail _ (.head _), by region⟩
   clear code'
-  rcases answer with ⟨q10, state⟩ | ⟨q10, mode⟩
+  rcases answer with ⟨q10, state⟩ | ⟨failed, q10, mode⟩
   · obtain ⟨now, ready⟩ := now.fresh (again state) stores still
       (List.forall_mem_singleton.mpr (.inl local_))
     rw [q10, ite_eq_right (by decide)]
@@ -168,6 +169,6 @@ theorem endUndo {total : Nat} (store : StoreTools B lib (readLE m (r 10 + 72#64)
     rw [q10, ite_eq_left rfl]
     rv_run code'
     exact .done (.inl ⟨rfl, regs.after (by clear u2 q18 q19 q10; rv_keeps),
-      ⟨⟨by rv_fact, value.trans q10⟩, (read_copied copy).trans mode⟩, F'', now⟩)
+      ⟨⟨by rv_fact, value.trans q10⟩, (read_copied copy).trans mode, failed⟩, F'', now⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain
