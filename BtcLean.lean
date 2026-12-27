@@ -14148,6 +14148,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyGrow
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyLend
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyLoad
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyMerge
+import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyMove
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyOpen
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyPush
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyRead
