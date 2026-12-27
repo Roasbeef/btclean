@@ -1,15 +1,17 @@
 import BtcLean.Impl.ISA.RV64.Chain.Host
+import BtcLean.Impl.ISA.RV64.Chain.Reached
 
 /-!
   # The registers of `AcceptBlockHeader` in Core on RV64
 
   Checked claims:
+  * `from_there`: a run goes on from an intermediate point.
   * `status_flags`: the sign of a loaded status does not change its lower flags.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.AcceptHeader
 
-open BtcLean.Impl.Btcd.RiscV (Word)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open Wide
 
 /-- The registers `u` while the function works with the header. The registers were `r` at the
@@ -33,6 +35,15 @@ structure Regs (cell c : Word) (r u : Nat → Word) : Prop where
   u24 : u 24 = cell
   /-- Registers that the function never touches. -/
   kept : Keeps [3, 4] u r
+
+/-- Go on from an intermediate point. -/
+theorem from_there {p : Permissions} {lib : Library} {s : State} {pc : Word}
+    {hold : (Nat → Word) → Memory → Prop} {post : State → Prop}
+    (h : Leads p lib s (Reached pc hold))
+    (next : ∀ v out, hold v out → Leads p lib ⟨pc, v, out⟩ post) : Leads p lib s post := by
+  refine h.bind ?_
+  rintro ⟨_, v, out⟩ ⟨rfl, done⟩
+  exact next v out done
 
 /-- The load of a status extends its sign. The lower flags stay the same. -/
 theorem status_flags (v : Word) {f : Nat} (small : f < 2 ^ 32) :
