@@ -26,7 +26,7 @@ theorem OpcodeRecords.more (h : OpcodeRecords G S) (e : Extends S S') : OpcodeRe
   shown := h.shown
   own := e.within h.own
   mapped i lt j small := by
-    have size : BlockImages.btcdAMD64Opcodes.size = 256 := by decide +kernel
+    have size : TokenizerImages.btcdAMD64Opcodes.size = 256 := by decide +kernel
     refine (e.same _ (h.own _ ?_)).trans (h.mapped i lt j small)
     rw [BitVec.add_assoc, ← BitVec.ofNat_add]
     exact hits_offset (by omega)
