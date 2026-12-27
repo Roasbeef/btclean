@@ -120,17 +120,16 @@ def orphanHead (G : Program) (V : IndexView) (C : CoinView) (O : OrphanView) (E 
     q 5 = p → q 6 = BitVec.ofNat 64 Ks.length → q 7 = BitVec.ofNat 64 cap →
     Leads G.p G.lib ⟨0x2e9df8#64, q, m⟩ (orphanReturn G V C O E u)
 
-/-- The head of the loop over the orphans, for at most `n` waiting blocks and a measure of at
-most `len`. -/
+/-- The head of the loop over the orphans, for a measure of at most `n`. -/
 def orphanBody (G : Program) (V : IndexView) (C : CoinView) (O : OrphanView) (E : OrphanEntry)
-    (u : Nat → Word) (n len : Nat) : Prop :=
+    (u : Nat → Word) (n : Nat) : Prop :=
   ∀ (S : Given) (H : HoldSite) (A : List (Word × Nat)) (s : BestStore) (t : Word)
     (W : Word → Word) (c : CoinState) (f : List (BitVec 8) → Word)
     (T : Hash256 → List BlockHeader) (ms os : List (Word × Nat)) (k : Nat) (P : Orphans)
     (es : List Orphan) (count nodes e : Nat) (p : Word) (cap : Nat) (Ks : List Hash256)
     (K : Hash256) (a : Word) (q : Nat → Word) (m : Memory),
     OrphanLoop G V C O E S H A s t W c f T ms os k P es count nodes e p cap Ks (K :: Ks) q m →
-    es.length ≤ n → 2 * es.length + Ks.length ≤ len → q 2 = E.site.sp → q 27 = G.thread →
+    2 * es.length + Ks.length ≤ n → q 2 = E.site.sp → q 27 = G.thread →
     q 10 = E.site.b → q 9 = p → q 5 = BitVec.ofNat 64 Ks.length → q 7 = BitVec.ofNat 64 cap →
     q 6 = 0#64 → q 13 = a → Text G S a K.bytes → readLE m (E.site.sp + 112#64) 8 = a →
     Leads G.p G.lib ⟨0x2e9e40#64, q, m⟩ (orphanReturn G V C O E u)
