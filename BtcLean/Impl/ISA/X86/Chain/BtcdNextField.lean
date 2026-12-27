@@ -119,7 +119,6 @@ theorem leads_nextField1 : NextField 18446744073709551615#64 0x4c := by
       (near.left (xs := [a])).shown
     xgo_run
     rw [ite_eq_right (by
-      change ¬_ = BitVec.ofNat 64 0
       rw [List.length_cons, ofNat_same (by omega) (by omega)]
       omega)]
     xgo_run
