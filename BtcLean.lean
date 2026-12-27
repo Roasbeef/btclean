@@ -207,8 +207,10 @@ import BtcLean.Impl.ISA.Symbolic.Words
 import BtcLean.Impl.ISA.Symbolic.CodeImage
 import BtcLean.Impl.ISA.BlockImages.CoreUintRV64
 import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
+import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Impl.ISA.BlockImages.CoreUintAMD64
 import BtcLean.Impl.ISA.BlockImages.CoreHeaderAMD64
+import BtcLean.Impl.ISA.BlockImages.CoreBlockAMD64
 import BtcLean.Impl.ISA.RV64.WitnessArithmetic
 import BtcLean.Impl.ISA.RV64.WitnessHeader
 import BtcLean.Impl.ISA.RV64.WitnessInline
