@@ -1057,9 +1057,14 @@ import BtcLean.Impl.ISA.X86.Chain.SanityMore
 import BtcLean.Impl.ISA.X86.Chain.SanityRoom
 import BtcLean.Impl.ISA.X86.Chain.SanityState
 import BtcLean.Impl.ISA.X86.Chain.SigOpBytes
+import BtcLean.Impl.ISA.X86.Chain.Tip.BlankBlock
+import BtcLean.Impl.ISA.X86.Chain.Tip.TipCalls
+import BtcLean.Impl.ISA.X86.Chain.Tip.TipHost
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipRun
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipState
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipStep
+import BtcLean.Impl.ISA.X86.Chain.Tip.UndoCalls
+import BtcLean.Impl.ISA.X86.Chain.Tip.UndoEntry
 import BtcLean.Impl.ISA.X86.Chain.UniqueState
 import BtcLean.Impl.ISA.X86.Chain.WitnessCode
 import BtcLean.Impl.ISA.X86.Chain.WitnessLibs
