@@ -6133,7 +6133,11 @@ interpreter for every script.
 
 [agree_every_four](Spend/EveryFour.lean) puts the four theorems below side by
 side for one spend: each binary has a concrete memory in which it gives the
-verdict of `scriptCheck`, with no condition on the machine state.
+verdict of `scriptCheck`, with no condition on the machine state. The scripts
+have at most 10,000 bytes, and the witness is any one that fits in a block.
+`accept_every_four` in the same file needs no limit on a script or a witness.
+It takes a transaction in a block within the weight limit. If `scriptCheck`
+accepts all its inputs, then all four binaries accept each of them.
 
 These theorems have no condition on the kind of spend. Both scripts may use
 every opcode. The [handoff](../../../docs/next.md) lists all limits, among them

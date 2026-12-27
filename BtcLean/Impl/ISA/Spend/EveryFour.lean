@@ -16,6 +16,9 @@ import BtcLean.Impl.ISA.X86.ModelEngineAgrees
     spend. There the two calls of btcd, NewEngine and Execute, accept exactly if the Script rule
     `scriptCheck` accepts, and VerifyScript of Core returns the same judgment. No condition on a
     machine state remains.
+  * `accept_every_four`: if the Script rule accepts every input of a transaction in a block, then
+    all four binaries accept each of them. No condition on the size of a script or of a witness
+    remains.
 
   The Go runtime, the storage functions of Core, the hash functions and secp256k1 are concrete
   libraries that follow their contracts. Their own machine code is not run. `SpendInRange` lists
@@ -89,11 +92,28 @@ theorem agree_every_four (h : SpendInRange coins i tx input coin)
     BtcdRV64 flags coins i tx input coin link (scriptCheck flags coins i tx) ∧
       BtcdX86 flags coins i tx input coin f (scriptCheck flags coins i tx) ∧
       CoreRV64 flags coins i tx input coin ∧ CoreX86 flags coins i tx input coin g := by
-  refine ⟨RV64.Model.every_spend h.limits h.selected h.spent h.ordered h.unlocking.1 h.locking.1
+  refine ⟨RV64.Model.every_spend h.limits h.selected h.spent h.ordered h.unlocking h.locking
       h.fits paired even,
     X86.Model.engine_agrees_example h.limits h.ordered h.selected h.spent rfl rfl h.unlocking
       h.locking paired h.fits fun _ _ _ _ => rfl,
     RV64.CoreScriptHash.Loaded.exists_every h.loaded h.outputs paired,
     X86.ScriptHash.Loaded.exists_every h.loaded h.outputs paired⟩
+
+/-- All four binaries accept every input of every transaction in a block that the Script check
+accepts. The premises are consensus rules: the weight limit of the block, one coin for each input,
+a valid spend for each input, and an amount that is not negative. The size of a script, of the
+witness or of a tapscript has no other limit. -/
+theorem accept_every_four {b : Block} (weight : b.WeightWithinLimit) (member : tx ∈ b.txs.val)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (amount : coin.output.value.toBitVec.toNat < 2 ^ 63)
+    (valid : ∀ k < tx.body.inputs.val.length, scriptCheck flags coins k tx = true)
+    (paired : flags.witness = true → flags.p2sh = true) {link : Word}
+    (even : link &&& ~~~1 = link) (f g : X86.Flags) :
+    BtcdRV64 flags coins i tx input coin link true ∧ BtcdX86 flags coins i tx input coin f true ∧
+      CoreRV64 flags coins i tx input coin ∧ CoreX86 flags coins i tx input coin g := by
+  have h := agree_every_four (.of_valid weight member ordered selected spent amount valid) paired
+    even f g
+  rwa [valid i (List.getElem?_eq_some_iff.mp selected).choose] at h
 
 end BtcLean.Impl.ISA.Spend
