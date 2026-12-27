@@ -152,9 +152,10 @@ theorem leads_connectEach {claim : (Nat → Word) → Memory → Prop}
     go_run
     have bound := small _ (List.getElem_mem lt)
     rw [List.drop_eq_getElem_cons lt] at done lost
-    refine leads_callConnect (i := i) (tx := txs[i]) (height := height) (n := n) (t := t) (c := c) (p := p)
-      (h := u 12) (v := u 10)      (e := ((txs.drop (i + 1)).flatMap spentBy).length + e) lib gl now pool other off far ?code
-      ?coins ?spent here (List.getElem?_eq_getElem lt) bound.1 bound.2.1 bound.2.2.1 bound.2.2.2
+    refine leads_callConnect (i := i) (tx := txs[i]) (height := height) (n := n) (t := t) (c := c)
+      (p := p) (h := u 12) (v := u 10) (e := ((txs.drop (i + 1)).flatMap spentBy).length + e) lib gl
+      now pool other off far ?code ?coins ?spent here (List.getElem?_eq_getElem lt) bound.1
+      bound.2.1 bound.2.2.1 bound.2.2.2
       low ?stores ?link ?top ?thread ?at10 ?at11 ?at_ ?at13 deep ?sub ?use ?inner ?own ?cheap ?args
       view ?map ?clear ?next
     case code => exact ⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩
@@ -197,7 +198,8 @@ theorem leads_connectEach {claim : (Nat → Word) → Memory → Prop}
         rw [ite_eq_right result]
         go_run
         go_return
-        refine lost _ _ hs' new t' c' _ ?_ ?_ ?_ ⟨code, now.cheaper ?_, pool, other, off, far, coins,
+        refine lost _ _ hs' new t' c' _ ?_ ?_ ?_
+          ⟨code, now.cheaper ?_, pool, other, off, far, coins,
           spent.fewer (Nat.le_add_left _ _), fresh, same⟩
         · rw [outCount, List.map_cons, List.sum_cons, ← Nat.add_assoc]
           exact Nat.le_add_right _ _

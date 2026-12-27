@@ -125,8 +125,9 @@ theorem leads_loadAll (lib : CoinRuntime G V) (cache : CacheLibrary G C) (gl : C
       have rows := (grow.entries rows (by omega)).same fun s mem =>
         same s (List.mem_append_right _ mem)
       refine leads_loadEach (u := r) (N := n + os.length) (hs₀ := hs ++ cs') (k := 0) (ks := cs')
-        (A := ⟨r 2, _, _, base⟩) (d := q 10) lib (grow'.coinInputs gl) (grow'.outPoints list) rows length cache.deep frame args
-        view ?_ os.length 0 _ _ hs [] t n (Nat.zero_add _) le_rfl ⟨⟨jumps, reads, sigs,
+        (A := ⟨r 2, _, _, base⟩) (d := q 10) lib (grow'.coinInputs gl) (grow'.outPoints list) rows
+        length cache.deep frame args view ?_ os.length 0 _ _ hs [] t n (Nat.zero_add _) le_rfl
+        ⟨⟨jumps, reads, sigs,
           scripts, merkle, sizes, sanity, code⟩, own.cheaper (by unfold loadAllCost; omega),
           pools.split.1, pools.split.2, fun s one t two => (farC t two s one).symm,
           grow'.coinsIn (coins.same lib.maps fun s mem => same_trans (bytes s mem)
@@ -156,7 +157,8 @@ theorem leads_loadAll (lib : CoinRuntime G V) (cache : CacheLibrary G C) (gl : C
         have later : Extends (S.keep base new) (S.keep last' new) := ⟨fun _ => id, still⟩
         refine ⟨new, hs', cs', es, eq, later.coinsIn coins, cache.extend (cache.same
           (cache.extend (cache.same holds fun s mem => same s (List.mem_append_right _ mem)) grow)
-            same') later, fun s mem => ?_, fun s mem => ?_, far', fun s mem t two x hit other' => ?_⟩
+            same') later, fun s mem => ?_, fun s mem => ?_, far',
+            fun s mem t two x hit other' => ?_⟩
         · rcases List.mem_append.mp mem with mem | mem
           · exact (fresh₃ s mem).chain fresh₁ live
           · exact (fresh₁ s (List.mem_append_right _ mem)).last (other.held s mem)
@@ -165,7 +167,8 @@ theorem leads_loadAll (lib : CoinRuntime G V) (cache : CacheLibrary G C) (gl : C
             (fun mem => (pool.able s mem x hit).2.2 (.inr ⟨t, two, other'⟩))
             fun mem => (other.able s mem x hit).2.2 (.inr ⟨t, two, other'⟩)
     case refine_1 =>
-      refine now.ready_pool (qs := []) pool.split.2 ?_ ?_ ?_ ?_ ?_ ?_ ?_ le_rfl ?_ ?_ <;> try go_side
+      refine now.ready_pool (qs := []) pool.split.2 ?_ ?_ ?_ ?_ ?_ ?_ ?_ le_rfl ?_ ?_ <;>
+        try go_side
       exact Nat.le_add_right _ _
     case refine_2 => exact pool.split.2.able
     case refine_4 =>
