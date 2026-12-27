@@ -57,7 +57,8 @@ theorem leads_viewStore (rt : Runtime G) {q : Nat → Word} {heap : Memory} {p' 
   xgo_resume 72
   xgo_run 243
   refine leads_viewWalk rt (i := 0) code ready ?_
-    (now.less (by region) (by region) (fun s mem => ⟨s, mem, fun _ hit => hit⟩) le_rfl le_rfl) object array apart apart' apart₂
+    (now.less (by region) (by region) (fun s mem => ⟨s, mem, fun _ hit => hit⟩) le_rfl le_rfl)
+    object array apart apart' apart₂
     fits chain (Nat.zero_le _) ?_ ?_ data size
     (slots.of fun k lt => (ite_eq_right (by omega)).symm)
     (fun j lt some same k le => old_below lt some same le)

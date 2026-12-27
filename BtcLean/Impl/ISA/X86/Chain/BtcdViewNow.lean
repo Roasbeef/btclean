@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.Chain.BtcdViewRead
-import BtcLean.Impl.ISA.RV64.Chain.Go.Freeze
 import BtcLean.Impl.ISA.RV64.Chain.Go.ViewIn
+import BtcLean.Impl.ISA.X86.Chain.Go.Freeze
 
 /-!
   # Reading a chain view that the caller can change
@@ -29,7 +29,7 @@ variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {p t : Word} 
 
 /-- During a call, ranges that the callee only reads can be inputs. -/
 private theorem ready_with (ready : Ready G S r m rs K depth cost)
-    (last : ∀ s ∈ K, Lasting G m s) : Ready G (S.keep m K) r m rs [] depth cost := by
+    (last : ∀ s ∈ K, Lasting G.base m s) : Ready G (S.keep m K) r m rs [] depth cost := by
   have away : ∀ s ∈ rs, Away s K := by
     have h := ready.separate
     clear ready
@@ -57,12 +57,13 @@ theorem leads_tipNow (code : Linked G.p BtcdViewAMD64.image m)
     (object : Owned (reads G.p) (writes G.p) 8 (r 0, 32))
     (array : Owned (reads G.p) (writes G.p) 8 (p, 8 * cap)) (free : readLE m (r 0) 4 = 0#64)
     (view : ViewIn G.base S m (r 0) p t cap l)
-    (last : ∀ s ∈ [(r 0 + 8#64, 24), (p, 8 * cap)], Lasting G m s) :
+    (last : ∀ s ∈ [(r 0 + 8#64, 24), (p, 8 * cap)], Lasting G.base m s) :
     Leads G.p G.lib ⟨btcdAMD64ViewTipBase, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64ViewTipBase, r, f, m, fs⟩ [(r 4 + 8#64, 8), (r 0, 4)] 0 fun q heap =>
         q 0 = t ∧ readLE heap (r 0) 4 = 0#64) :=
   leads_viewTip code (ready_with ready last) spill (by region) free
-    (view.at_ ready.world.still (by region) array.toShown)
+    (view.at_ ready.world.still (show Shown (reads G.p) 8 (r 0 + 8#64, 24) by region)
+      array.toShown)
 
 /-- `FindFork` returns the last common node. -/
 theorem leads_forkNow {a : List BlockHeader} (code : Linked G.p BtcdViewAMD64.image m)
@@ -72,7 +73,7 @@ theorem leads_forkNow {a : List BlockHeader} (code : Linked G.p BtcdViewAMD64.im
     (object : Owned (reads G.p) (writes G.p) 8 (r 0, 32))
     (array : Owned (reads G.p) (writes G.p) 8 (p, 8 * cap)) (free : readLE m (r 0) 4 = 0#64)
     (view : ViewIn G.base S m (r 0) p t cap l)
-    (last : ∀ s ∈ [(r 0 + 8#64, 24), (p, 8 * cap)], Lasting G m s)
+    (last : ∀ s ∈ [(r 0 + 8#64, 24), (p, 8 * cap)], Lasting G.base m s)
     (chain : ChainAt G.base S (r 3) a) :
     Leads G.p G.lib ⟨btcdAMD64ViewForkBase, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64ViewForkBase, r, f, m, fs⟩ [(r 4 + 8#64, 16), (r 0, 4)] 0 fun q heap =>
@@ -80,7 +81,8 @@ theorem leads_forkNow {a : List BlockHeader} (code : Linked G.p BtcdViewAMD64.im
           readLE heap (r 0) 4 = 0#64) := by
   have e : Extends S (S.keep m [(r 0 + 8#64, 24), (p, 8 * cap)]) := extends_keep ready.world.still
   refine (leads_viewFork (a := a) code (ready_with ready last) spill (by region) free
-    (view.at_ ready.world.still (by region) array.toShown) (e.chain chain)).mono fun q back =>
+    (view.at_ ready.world.still (show Shown (reads G.p) 8 (r 0 + 8#64, 24) by region)
+      array.toShown) (e.chain chain)).mono fun q back =>
       { back with out := ⟨?_, back.out.2⟩ }
   obtain ⟨c, fork, at_⟩ := back.out.1
   have walk (k : Nat) := e.back chain (k := a.length - k) (Nat.sub_le _ _)

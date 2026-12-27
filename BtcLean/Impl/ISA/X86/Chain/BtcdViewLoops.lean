@@ -36,7 +36,8 @@ theorem leads_viewWalk (rt : Runtime G) {f : Nat → Word} {i : Nat} {q : Nat �
       (G.deep + 80) c)
     (mid : Midway G 72 r m q heap)
     (now : Now G.base S ⟨r 4, [(r 4 + 8#64, 16), (r 0 + 8#64, 24), (p₀, 8 * cap₀)], c, m⟩
-      (r 4 + 18446744073709551536#64) G.deep [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 0 + 8#64, 24)]
+      (r 4 + 18446744073709551536#64) G.deep
+      [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 0 + 8#64, 24)]
       [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 0 + 8#64, 24), (r 4, 8)] n k heap)
     (view : Owned (reads G.p) (writes G.p) 8 (r 0 + 8#64, 24))
     (array : Owned (reads G.p) (writes G.p) 8 (p, 8 * cap))
@@ -52,7 +53,8 @@ theorem leads_viewWalk (rt : Runtime G) {f : Nat → Word} {i : Nat} {q : Nat �
       ∀ k ≤ j, f k = back S t (l.length - 1 - k))
     (next : ∀ q g heap', Midway G 72 r m q heap' →
       Now G.base S ⟨r 4, [(r 4 + 8#64, 16), (r 0 + 8#64, 24), (p₀, 8 * cap₀)], c, m⟩
-        (r 4 + 18446744073709551536#64) G.deep [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 0 + 8#64, 24)]
+        (r 4 + 18446744073709551536#64) G.deep
+        [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 0 + 8#64, 24)]
         [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 0 + 8#64, 24), (r 4, 8)] n k heap' →
       Slots heap' p l.length (fun k => back S t (l.length - 1 - k)) →
       Same (r 0 + 8#64, 24) heap heap' → Linked G.p BtcdViewAMD64.image heap' →
@@ -153,7 +155,8 @@ theorem leads_viewClear (rt : Runtime G) {f : Nat → Word} {i a : Nat} {q : Nat
     (now : Now G.base S ⟨r 4, [(r 4 + 8#64, 16), (r 0 + 8#64, 24), (p₀, 8 * cap₀)], c, m⟩
       (r 4 + 18446744073709551536#64) G.deep
       [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 4 + 8#64, 16), (r 0 + 8#64, 24)]
-      [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 4 + 8#64, 16), (r 0 + 8#64, 24), (r 4, 8)] n k
+      [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 4 + 8#64, 16), (r 0 + 8#64, 24),
+        (r 4, 8)] n k
       heap)
     (view : Owned (reads G.p) (writes G.p) 8 (r 0 + 8#64, 24))
     (array : Owned (reads G.p) (writes G.p) 8 (p, 8 * cap))
@@ -169,7 +172,8 @@ theorem leads_viewClear (rt : Runtime G) {f : Nat → Word} {i a : Nat} {q : Nat
       Now G.base S ⟨r 4, [(r 4 + 8#64, 16), (r 0 + 8#64, 24), (p₀, 8 * cap₀)], c, m⟩
         (r 4 + 18446744073709551536#64) G.deep
         [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 4 + 8#64, 16), (r 0 + 8#64, 24)]
-        [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 4 + 8#64, 16), (r 0 + 8#64, 24), (r 4, 8)] n k
+        [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 4 + 8#64, 16), (r 0 + 8#64, 24),
+          (r 4, 8)] n k
         heap' →
       Slots heap' p a f → Same (r 4 + 8#64, 16) heap heap' →
       Same (r 0 + 8#64, 24) heap heap' → Linked G.p BtcdViewAMD64.image heap' →

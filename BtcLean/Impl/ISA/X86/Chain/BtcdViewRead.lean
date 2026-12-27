@@ -18,7 +18,8 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdViewSearch
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (ChainAt Given ViewAt back count_pred count_shift word_part word_shown)
+open BtcLean.Impl.ISA.RV64.Go
+  (ChainAt Given ViewAt back count_pred count_shift word_part word_shown)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Impl.ISA.RV64.Chain (ForkAt count_zero height_signed)
 open Wide Go
@@ -96,7 +97,8 @@ theorem leads_viewContains {head : BlockHeader} {rest : List BlockHeader}
       (Returned G ⟨btcdAMD64ViewContainsBase, r, f, m, fs⟩ [(r 4 + 8#64, 16), (r 0, 4)] 0
         fun q heap =>
         BitVec.setWidth 8 (q 0) = (if rest.length < l.length ∧
-          back S t (l.length - 1 - rest.length) = r 3 then 1#8 else 0#8) ∧ readLE heap (r 0) 4 = 0#64) := by
+          back S t (l.length - 1 - rest.length) = r 3 then 1#8 else 0#8) ∧
+            readLE heap (r 0) 4 = 0#64) := by
   have own := view.own
   have shown : Shown (reads G.p) _ _ := view.shown
   have size := view.size

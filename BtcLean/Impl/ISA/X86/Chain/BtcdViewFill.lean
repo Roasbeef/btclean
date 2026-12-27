@@ -15,8 +15,8 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.Go
-  (ChainAt Constant Fresh Given Now Slots ViewIn oldNodes slot_above word_part words_owned words_part
-    words_shown)
+  (ChainAt Constant Fresh Given Now Slots ViewIn oldNodes slot_above word_part words_owned
+    words_part words_shown)
 open BtcLean.Impl.ISA.RV64.Chain (height_signed)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go
