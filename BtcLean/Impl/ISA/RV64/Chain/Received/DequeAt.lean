@@ -415,7 +415,8 @@ theorem DequeAt.stepped {c c' : Word} {rest : List Word} (h : DequeAt p H d s (y
     obtain ⟨b, mem, rfl⟩ := List.mem_map.mp mine
     exact ⟨chunk_part (still b mem), off b mem⟩
   have fewer : (dequeParts d
-      { s with base := s.base + 1, chunks := c' :: rest, offset := 0 }).Sublist (dequeParts d s) := by
+      { s with base := s.base + 1, chunks := c' :: rest, offset := 0 }).Sublist
+        (dequeParts d s) := by
     refine .cons_cons _ (.cons_cons _ ?_)
     show ((c' :: rest).map fun c => (c, 512)).Sublist (s.chunks.map fun c => (c, 512))
     rw [chunks]
