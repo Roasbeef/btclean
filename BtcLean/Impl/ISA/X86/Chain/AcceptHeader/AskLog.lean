@@ -27,7 +27,7 @@ theorem state_kept {r : Nat → Word} {heap out : Memory}
 /-- Run the two calls. The fact `now` about the memory `out`, the fact `stay` about the bytes of
 the state, the fact `s2` about the local variable and the code `linked` are the ones after the
 calls. -/
-macro "ask_log " now:ident site:ident cover:ident all:ident s2:ident linked:ident out:ident
+macro "x_ask_log " now:ident site:ident cover:ident all:ident s2:ident linked:ident out:ident
     stay:ident : tactic => `(tactic|
   (x_run $linked
    x_heap (Inside.ask $now $site $cover $all (few := by omega)) with q1 out1 same1 keeps1
