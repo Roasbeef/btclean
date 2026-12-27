@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.InSlice
+import BtcLean.Impl.ISA.RV64.LinkedMore
 import BtcLean.Impl.ISA.RV64.TxOutRun
 import BtcLean.Impl.ISA.RV64.VarBytesRun
 import BtcLean.Impl.ISA.RV64.WireRuns
@@ -26,22 +27,16 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {depth d fee cost : Nat}
 
 namespace Wire
 
-/-- Linked code stays linked for a caller with more inputs. -/
-private theorem linked_more {t : Word × Array (BitVec 8)} (h : Linked p K first t)
-    (sub : ∀ x, K x → I x) (same : ∀ x, K x → m x = first x) : Linked p I m t :=
-  ⟨h.1, h.2.1.mono sub, fun i hi => (same _ (h.2.1.2 i hi)).trans (h.2.2 i hi)⟩
-
 /-- The code and the services for a caller with more inputs. -/
 theorem Writers.widen (h : Writers p lib H d K first) (sub : ∀ x, K x → I x)
     (same : ∀ x, K x → m x = first x) : Writers p lib H d I m where
-  code t mem := linked_more (h.code t mem) sub same
-  borrow t mem := linked_more (h.borrow t mem) sub same
-  defer t mem := linked_more (h.defer t mem) sub same
+  code t mem := (h.code t mem).more sub same
+  borrow t mem := (h.borrow t mem).more sub same
+  defer t mem := (h.defer t mem).more sub same
   pool := h.pool
-  byte := ⟨h.byte.1, h.byte.2.1.mono sub, fun i hi =>
-    (same _ (h.byte.2.1.2 i hi)).trans (h.byte.2.2 i hi)⟩
+  byte := h.byte.more sub same
   cell := h.cell.mono fun x mem => ⟨mem.1, sub x mem.2⟩
-  writers t mem := linked_more (h.writers t mem) sub same
+  writers t mem := (h.writers t mem).more sub same
 
 /-- The addresses of an output record and of its script. -/
 private def Record (s : State) (x : Word) : Prop :=
@@ -65,7 +60,7 @@ theorem Writers.runs (needs : Writers p lib H d K first) (calls : ShaWrites p li
       fun x => I x ∨ InSlice (s.regs 13) input.length x, s.mem⟩
     refine (VarBytes.varBytes_run (S := S) ⟨frame, table, sink⟩
       ⟨enter.pc, enter.even, rfl, rfl, rfl, rfl⟩ more
-      (.hash rfl (linked_more sha (fun x mem => .inl (sub x mem))
+      (.hash rfl (sha.more (fun x mem => .inl (sub x mem))
         fun x mem => (enter.frame.same x (sub x mem)).trans (same x mem)) calls) deep rfl size cap
       source.1 ((InSlice.span source.1).mono fun _ => .inr) (size ▸ bytes) (by omega)
       (show _ < 2 ^ 61 by
@@ -95,7 +90,7 @@ theorem Writers.runs (needs : Writers p lib H d K first) (calls : ShaWrites p li
       fun x => I x ∨ Record s x, s.mem⟩
     exact (txOut_run (S := S) ⟨frame, table, sink⟩
       ⟨enter.pc, enter.even, rfl, rfl, rfl, rfl⟩ more
-      (.hash rfl (linked_more sha (fun x mem => .inl (sub x mem))
+      (.hash rfl (sha.more (fun x mem => .inl (sub x mem))
         fun x mem => (enter.frame.same x (sub x mem)).trans (same x mem)) calls) deep rfl
       ⟨row.1.1, fun i hi => ⟨row.1.2 i hi, .inr (.inl (fields.2 i hi))⟩⟩ even
       ⟨script.1.1, fun i hi => ⟨script.1.2 i hi, .inr (.inr (bytes.2 i hi))⟩⟩ full

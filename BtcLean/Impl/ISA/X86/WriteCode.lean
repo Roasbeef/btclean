@@ -15,11 +15,11 @@ import BtcLean.Impl.ISA.X86.GrowRun
 namespace BtcLean.Impl.ISA.X86.BufferWrite
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.BufferGrow (header)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Segwit (Fields)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word word_signed word_sub)
-open BtcLean.Impl.ISA.X86.BufferGrow (header)
 
 set_option maxRecDepth 32768
 
