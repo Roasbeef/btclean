@@ -157,7 +157,7 @@ theorem Level.start (site : RootSite p H v b n cap r m) (row : Row p H v b cap x
   have now : Level p H v b n cap r m b cap xs m :=
     ⟨row, fun _ hit _ => hit, site.stackTaken, site.vectorTaken, .refl, fun _ _ live _ => live,
       fun k all => room_part all, fun _ => .inr ⟨size, rfl, fun _ => id⟩,
-      by have := site.small; omega, fun _ => rfl⟩
+      by have := site.small; omega, fun none => ⟨rfl, none⟩⟩
   exact now.quiet site old .refl
 
 /-- The start of the function. -/

@@ -153,8 +153,8 @@ structure Rooted (p : Permissions) (H : Heap (Data p)) (v b : Word) (n cap : Nat
   first : readLE heap v 8 = c
   /-- The third field of the vector. -/
   full : readLE heap (v + 16#64) 8 = c + BitVec.ofNat 64 (32 * size)
-  /-- There was room for a hash or there is none. -/
-  same : size = 0 → c = b
+  /-- A vector without a block had none at the start. -/
+  same : size = 0 → c = b ∧ cap = 0
   /-- The block is live. -/
   live : 0 < size → c ≠ 0#64 ∧ H.block heap c (32 * size)
   /-- The size of the block. -/
@@ -162,6 +162,8 @@ structure Rooted (p : Permissions) (H : Heap (Data p)) (v b : Word) (n cap : Nat
   /-- A byte of the block that was in use at the start belongs to the first
   block. -/
   from_ : ∀ x, Hits (c, 32 * size) x → H.taken m x → Hits (b, 32 * cap) x
+  /-- Bytes outside the first block stay in use. -/
+  used : ∀ x, H.taken m x → ¬Hits (b, 32 * cap) x → H.taken heap x
   /-- Other blocks are live. -/
   blocks : ∀ a k, H.block m a k → a ≠ b → H.block heap a k
   /-- The function takes at most one block of twice the size. -/
@@ -222,7 +224,7 @@ theorem Level.stored {ys : List Hash256} (level : Level p H v b n cap r m c size
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
     exact ⟨flagOwn.2, site.five.symm, site.one⟩)
   refine ⟨(level.keeps.mono ?_).trans ((Heap.Keeps.changes new own).mono ?_),
-    root, flag, ?_, ?_, level.same, ?_, level.row.wrap, level.from_, ?_, ?_⟩
+    root, flag, ?_, ?_, level.same, ?_, level.row.wrap, level.from_, ?_, ?_, ?_⟩
   · simp
   · simp
   · rw [← level.row.first]
@@ -231,6 +233,15 @@ theorem Level.stored {ys : List Hash256} (level : Level p H v b n cap r m c size
     rv_fact
   · rw [block]
     exact level.row.live
+  · intro x own gap
+    rw [taken]
+    by_cases one : Hits (v, 24) x
+    · exact level.vector.hit (r := (v, 24)) one
+    by_cases two : Hits (r 2 - 4320#64, 4320) x
+    · exact level.stack.hit (r := (r 2 - 4320#64, 4320)) two
+    refine (level.keeps x own (outside_iff.mpr fun q mem => ?_)).2
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl <;> assumption
   · rw [block]
     exact level.blocks
   · rw [room]

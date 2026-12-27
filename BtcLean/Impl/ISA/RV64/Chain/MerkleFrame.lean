@@ -110,7 +110,7 @@ structure Level (p : Permissions) (H : Heap (Data p)) (v b : Word) (n cap : Nat)
   /-- There are not too many hashes. -/
   short : 32 * xs.length ≤ largeLimit
   /-- A vector without a block has not grown. -/
-  same : size = 0 → c = b
+  same : size = 0 → c = b ∧ cap = 0
 
 /-- The block of a level is apart from every other range that was in use. -/
 theorem Level.apart {c : Word} {size : Nat} (h : Level p H v b n cap r m c size xs heap)
