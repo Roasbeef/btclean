@@ -60,6 +60,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CheckMerkleRoot` | Core RV64 | [`leads_checkMerkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/CheckMerkleRoot.lean) |
 | `CheckTransaction` | Core RV64 | [`leads_checkTransaction`](../BtcLean/Impl/ISA/RV64/Chain/CheckTransaction.lean) |
 | `CheckBlock` | Core RV64 | [`leads_checkBlock`](../BtcLean/Impl/ISA/RV64/Chain/CheckBlock.lean) |
+| `CheckWitnessMalleation` | Core RV64 | [`leads_checkWitness`](../BtcLean/Impl/ISA/RV64/Chain/CheckWitness.lean) |
 | `std::set<COutPoint>::insert` | Core RV64 | [`leads_setInsert`](../BtcLean/Impl/ISA/RV64/Chain/SetInsert.lean) |
 | `_Rb_tree<COutPoint>::_M_erase` | Core RV64 | [`leads_setErase`](../BtcLean/Impl/ISA/RV64/Chain/SetErase.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |

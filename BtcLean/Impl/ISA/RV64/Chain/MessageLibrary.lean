@@ -2,10 +2,11 @@ import BtcLean.Impl.ISA.RV64.Chain.FormatLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Texts
 
 /-!
-  # The message for a bad transaction in Core on RV64
+  # The messages that Core prints on RV64
 
   If a transaction fails, `CheckBlock` prints its hash and the reason of the transaction into
   the message. It calls `uint256::ToString` and `tinyformat::format` for two strings.
+  `CheckWitnessMalleation` prints its own name with `tinyformat::format` for one array.
   These functions use the hex printer and the streams of the C++ library, so they stay
   outside the proof. The contracts promise a string and say nothing about its text,
   because validation never reads it.
@@ -25,26 +26,32 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m : Memory} {r : Nat → Word}
 
-/-- The two functions. -/
+/-- The three functions. -/
 inductive Maker where
   /-- `uint256::ToString`. -/
   | hash
   /-- `tinyformat::format<std::string, std::string>`. -/
   | pair
+  /-- `tinyformat::format<char[23]>`. -/
+  | named
 
 /-- The linked address. -/
 abbrev Maker.base : Maker → Word
   | .hash => 0x654fa0#64
   | .pair => 0xb9b44#64
+  | .named => 0x2fafde#64
 
 /-- The arguments behind the place of the result. The first function takes the address of a
-hash. The second one takes the format of `CheckBlock` and two strings. -/
+hash. The second one takes the format of `CheckBlock` and two strings. The third one takes one of
+the three formats of `CheckWitnessMalleation` and the name of this function. -/
 def Maker.Arguments (p : Permissions) (H : Heap (Data p)) (r : Nat → Word) (m : Memory) :
     Maker → Prop
   | .hash => Shown p.readable 1 (r 11, 32)
   | .pair => (r 11 = 0x93adc8#64 ∧ Constant p coreRV64BlockTextsBase coreRV64BlockTexts m) ∧
       (Shown p.readable 8 (r 12, 32) ∧ ∃ n bs, n + 1 ≤ 57344 ∧ StringAt p H (r 12) n bs m) ∧
       Shown p.readable 8 (r 13, 32) ∧ ∃ n bs, n + 1 ≤ 57344 ∧ StringAt p H (r 13) n bs m
+  | .named => (r 11 = 0x937808#64 ∨ r 11 = 0x937858#64 ∨ r 11 = 0x937898#64) ∧
+      r 12 = 0x9377f0#64 ∧ Constant p coreRV64CommitmentTextsBase coreRV64CommitmentTexts m
 
 /-- A call. A0 is the place of the new string. -/
 structure MakerSite (p : Permissions) (H : Heap (Data p)) (c : Maker) (r : Nat → Word)

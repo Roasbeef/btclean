@@ -88,7 +88,7 @@ def Part.entries : Part → List Word
   | .sha => [.construct, .write, .finalize, .reset, .count, .output, .copy, .fill].map
       CoreSha.Service.base
   | .pairs => [coreRV64HashPairsBase]
-  | .makers => [.hash, .pair].map Maker.base
+  | .makers => [.hash, .pair, .named].map Maker.base
   | .clock => [coreRV64ClockBase]
   | .format => [coreRV64FormatBase]
   | .growth => [coreRV64GrowthBase]
@@ -123,7 +123,8 @@ theorem Part.entry (k : Part) (h : (k.library H shows).ready s) : s.pc ∈ k.ent
       (by cases j <;> decide)
   | makers =>
     obtain ⟨j, at_, _⟩ := h
-    exact at_ ▸ List.mem_map_of_mem (f := Maker.base) (l := [.hash, .pair]) (by cases j <;> simp)
+    exact at_ ▸ List.mem_map_of_mem (f := Maker.base) (l := [.hash, .pair, .named])
+      (by cases j <;> simp)
   | pairs => exact List.mem_singleton.mpr h.1
   | clock => exact List.mem_singleton.mpr h.1
   | format => exact List.mem_singleton.mpr h.1
