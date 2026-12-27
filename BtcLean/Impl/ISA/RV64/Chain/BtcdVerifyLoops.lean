@@ -80,7 +80,7 @@ theorem leads_verifyLoops (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
     rv_transport frozen
     subst here₃
     obtain ⟨run, more, moved, few, count, view₃, slots, loop, old, new⟩ := turn
-    have moved : StoreMoved s s₃ := ⟨moved.array, moved.room, moved.status⟩
+    have moved : StoreLater s s₃ := ⟨moved.array, moved.room, moved.status⟩
     refine (leads_verifyDone parts site slots run head even).mono ?_
     rintro ⟨at₄, q₄, heap₄⟩ ⟨here₄, same, top, thread, result⟩
     dsimp only at here₄ same top thread result
@@ -94,7 +94,7 @@ theorem leads_verifyLoops (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
     rv_transport frozen
     subst here₃
     obtain ⟨run, more, moved, few, count, view₃, slots, cells, error⟩ := stop
-    have moved : StoreMoved s s₃ := ⟨moved.array, moved.room, moved.status⟩
+    have moved : StoreLater s s₃ := ⟨moved.array, moved.room, moved.status⟩
     have lt := (List.getElem?_eq_some_iff.mp here).1
     dsimp only at few
     have part : (J.ws.length - j) * V.total (s.dirty.card + J.ws.length) ≤

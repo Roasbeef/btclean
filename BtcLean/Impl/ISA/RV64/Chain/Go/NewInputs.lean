@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.BlockInputs
 import BtcLean.Impl.ISA.RV64.Chain.Go.Freeze
 import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
 import BtcLean.Impl.ISA.RV64.Chain.Go.PoolCall
@@ -6,7 +7,6 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.PoolCall
   # New inputs of the rest of a function
 
   Checked claims:
-  * `Extends.trans`: inputs can grow twice.
   * `NewInputs.nil`, `NewInputs.keep`: no new inputs, and new objects as inputs.
   * `NewInputs.trans`: new objects can become inputs twice.
   * `NewInputs.fresh`: the new inputs are new at the end, too.
@@ -33,11 +33,6 @@ structure NewInputs (G : Program) (m : Memory) (S S' : Given) (N : List (Word ×
 
 variable {G : Program} {S S' S₂ : Given} {m m₁ heap : Memory} {N : List (Word × Nat)}
   {r : Word × Nat}
-
-/-- Inputs can grow twice. -/
-theorem Extends.trans (h : Extends S S') (h' : Extends S' S₂) : Extends S S₂ :=
-  ⟨fun x own => h'.sub x (h.sub x own), fun x own =>
-    (h'.same x (h.sub x own)).trans (h.same x own)⟩
 
 /-- The rest has the same inputs. -/
 theorem NewInputs.nil : NewInputs G m S S [] :=

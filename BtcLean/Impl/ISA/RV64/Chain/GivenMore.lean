@@ -2,7 +2,6 @@ import BtcLean.Impl.ISA.RV64.Chain.ContextGiven
 import BtcLean.Impl.ISA.RV64.Chain.HeaderGiven
 import BtcLean.Impl.ISA.RV64.Chain.Model.ExtendBox
 import BtcLean.Impl.ISA.RV64.Chain.NewBlock
-import BtcLean.Impl.ISA.RV64.Chain.SanityLibs
 
 /-!
   # The assumptions about the block checks with more inputs
@@ -11,9 +10,8 @@ import BtcLean.Impl.ISA.RV64.Chain.SanityLibs
   assumptions about the other inputs still hold.
 
   Checked claims:
-  * `block_more`: a structure btcutil.Block has the same block.
+  * `NewBlock.more`: a new block.
   * `ContextGiven.more`: the assumptions of checkBlockContext.
-  * `SanityLibs.more`: the assumptions of checkBlockSanity.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -30,17 +28,11 @@ variable {G : Program} {C : CoinView} {S S' : Given} {b p x w₁ w₂ : Word}
 theorem extend_of (e : Extends S S') : Model.Extend S S' :=
   fun x own => ⟨e.sub x own, e.same x own⟩
 
-/-- A structure btcutil.Block has the same block. -/
-theorem block_more (e : Extends S S') (h : BlockBoxAt G S x B) : BlockBoxAt G S' x B :=
-  Model.box_copy h e h.shown (e.within h.own) (e.within h.own') (e.data h.own)
-    (e.data (h.own'.part (by region))) (e.slice (h.own'.part (by region)) h.count)
-    ((e.read (h.own'.part (by region))).trans h.complete)
-
 /-- A new block with more inputs. -/
 theorem NewBlock.more (h : NewBlock G C S stored x bs B) (e : Extends S S') :
     NewBlock G C S' stored x bs B :=
   { h with
-    box := block_more e h.box
+    box := e.listed h.box
     boxes := fun i lt => by
       have word : S'.data (x + 72#64) = S.data (x + 72#64) := e.data (h.box.own'.part (by region))
       rw [word, h.boxes i lt, e.data (h.box.txs.at_ lt).2.1] }
@@ -66,16 +58,5 @@ theorem ContextGiven.more (h : ContextGiven G C S b p l w₁ w₂ good last) (e 
       rw [e.read h.net.field]
       exact e.versions h.net.params h.versions
     checks := h.checks.more e guard }
-
-/-- The assumptions of checkBlockSanity with more inputs. -/
-theorem SanityLibs.more {V : SetView} {times : Nat → Prop} (h : SanityLibs G S V p times)
-    (e : Extends S S') : SanityLibs G S' V p times :=
-  { h with
-    gl := Model.Globals.extend h.gl (extend_of e)
-    types := Model.BtcdTypes.extend h.types (extend_of e)
-    types' := Model.MerkleTypes.extend h.types' (extend_of e)
-    tables := Model.Extend.tables (extend_of e) h.tables
-    globals := Model.Extend.globals (extend_of e) h.globals
-    opcodes := Model.Extend.opcodes (extend_of e) h.opcodes }
 
 end BtcLean.Impl.ISA.RV64.Chain

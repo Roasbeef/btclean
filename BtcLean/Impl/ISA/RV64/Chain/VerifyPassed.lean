@@ -3,7 +3,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdVerifyPlus
 import BtcLean.Impl.ISA.RV64.Chain.DetachRows
 import BtcLean.Impl.ISA.RV64.Chain.HoldRun
 import BtcLean.Impl.ISA.RV64.Chain.MoreLoaded
-import BtcLean.Impl.ISA.RV64.Chain.StoreMoved
+import BtcLean.Impl.ISA.RV64.Chain.StoreLater
 import BtcLean.Impl.ISA.RV64.Chain.SwitchBlock
 import BtcLean.Impl.ISA.RV64.Chain.SwitchFlags
 
@@ -28,7 +28,7 @@ structure VerifyPassed (G : Program) (V : IndexView) (C : CoinView) (S : Given) 
   /-- The loaded objects stay. -/
   more : MoreLoaded c c'
   /-- The status bytes stay in their places. -/
-  moved : StoreMoved s s'
+  moved : StoreLater s s'
   /-- Few nodes have changed. -/
   few : s'.dirty.card ≤ s.dirty.card + J.ws.length
   /-- Few blocks and coins are loaded. -/

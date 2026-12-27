@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.BlockTree
+import BtcLean.Impl.ISA.RV64.Chain.NodeTree
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockBoxAt
 
 /-!

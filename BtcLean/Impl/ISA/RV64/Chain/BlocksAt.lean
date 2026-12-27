@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.BestIndex
-import BtcLean.Impl.ISA.RV64.Chain.BlockTree
+import BtcLean.Impl.ISA.RV64.Chain.NodeTree
 import BtcLean.Impl.ISA.RV64.Chain.ChainChoice
 import BtcLean.Impl.ISA.RV64.Chain.CoinLibrary
 import BtcLean.Impl.ISA.RV64.Chain.HoldOwn
@@ -11,8 +11,8 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldOwn
   the blocks in the database.
 
   Checked claims:
-  * `BlockTree.less`: more inputs give no new chain.
-  * `BlockTree.lift`, `ChainChoice.lift`, `BlocksAt.lift`: more inputs keep the state.
+  * `NodeTree.less`: more inputs give no new chain.
+  * `NodeTree.lift`, `ChainChoice.lift`, `BlocksAt.lift`: more inputs keep the state.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -42,7 +42,7 @@ structure BlocksAt (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m :
   /-- It does not meet the storage. -/
   far : ∀ r ∈ ms, Away r s.ranges
   /-- The nodes form a tree. -/
-  tree : BlockTree G C S s.status c.stored f T W
+  tree : NodeTree G C S s.status c.stored f T W
   /-- The best chain is the first choice. -/
   choice : ChainChoice G C S s.status c.stored (f (hashKey (firstHash C))) W 0#64 t c.chain
 
@@ -52,7 +52,7 @@ variable {G : Program} {V : IndexView} {C : CoinView} {S S' : Given} {m : Memory
   {k : Nat} {stored : Hash256 → Option BtcLean.Block} {bs cs : List BtcLean.Block}
 
 /-- More inputs give no new chain. -/
-theorem BlockTree.less (tree : BlockTree G C S ks stored f T W) (e : Extends S S')
+theorem NodeTree.less (tree : NodeTree G C S ks stored f T W) (e : Extends S S')
     (known : KnownAt G C S' ks stored (f (hashKey (firstHash C))) x bs) :
     KnownAt G C S ks stored (f (hashKey (firstHash C))) x bs := by
   obtain ⟨K, some, eq⟩ := tree.only _ (known.status 0 (Nat.zero_le _))
@@ -71,8 +71,8 @@ theorem BlockTree.less (tree : BlockTree G C S ks stored f T W) (e : Extends S S
   exact (one.grow e (fun _ => id) fun _ _ => id).unique known ▸ one
 
 /-- More inputs keep the tree. -/
-theorem BlockTree.lift (tree : BlockTree G C S ks stored f T W) (e : Extends S S') :
-    BlockTree G C S' ks stored f T W :=
+theorem NodeTree.lift (tree : NodeTree G C S ks stored f T W) (e : Extends S S') :
+    NodeTree G C S' ks stored f T W :=
   { tree with
     chain := fun K => e.chain (tree.chain K)
     link := fun K x y l eq => by
@@ -85,7 +85,7 @@ theorem BlockTree.lift (tree : BlockTree G C S ks stored f T W) (e : Extends S S
 /-- More inputs keep the choice. -/
 theorem ChainChoice.lift
     (h : ChainChoice G C S ks stored (f (hashKey (firstHash C))) W y t cs)
-    (tree : BlockTree G C S ks stored f T W) (e : Extends S S') :
+    (tree : NodeTree G C S ks stored f T W) (e : Extends S S') :
     ChainChoice G C S' ks stored (f (hashKey (firstHash C))) W y t cs :=
   { h with
     tip := h.tip.grow e (fun _ => id) fun _ _ => id

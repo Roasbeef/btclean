@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ProcessRun
   # ProcessBlock asks whether btcd has a block
 
   Checked claims:
-  * `BlockTree.word`: the status of a node says whether the database has its block.
+  * `NodeTree.word`: the status of a node says whether the database has its block.
   * `ProcessRun.exists`: the function calls blockExists and goes on.
 -/
 
@@ -27,7 +27,7 @@ variable {G : Program} {V : IndexView} {C : CoinView} {O : OrphanView} {S : Give
   {post : State → Prop} {ks : List (Word × Nat)} {stored : Hash256 → Option BtcLean.Block}
 
 /-- The status of a node says whether the database has its block. -/
-theorem BlockTree.word (tree : BlockTree G C S ks stored f T W) (K : Hash256) :
+theorem NodeTree.word (tree : NodeTree G C S ks stored f T W) (K : Hash256) :
     haveWord W (f (hashKey K)) = flagWord (stored K).isSome := by
   by_cases some : T K = []
   · have nil : f (hashKey K) = 0#64 := (tree.chain K).nil_iff.mpr some

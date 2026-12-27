@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.BlockTree
+import BtcLean.Impl.ISA.RV64.Chain.NodeTree
 
 /-!
   # A new block in btcd's block index
@@ -66,7 +66,7 @@ variable {G : Program} {C : CoinView} {S S' : Given} {ks ks' : List (Word × Nat
 section
 
 variable (joins : BlockJoins G S S' ks ks' (headerParams C.pow C.params) f f' T T' W W' B.header a)
-  (tree : BlockTree G C S ks stored f T W) (new : stored B.header.hash = none)
+  (tree : NodeTree G C S ks stored f T W) (new : stored B.header.hash = none)
 include joins tree new
 
 omit joins tree in
@@ -164,7 +164,7 @@ theorem BlockJoins.rules
       (f (hashKey B.header.prevBlockHash)) bs)
     (same : T B.header.prevBlockHash = (C.after bs).headers)
     (passes : BlockPasses C.pow C.params (C.after bs) B) :
-    BlockTree G C S' ks' (Function.update stored B.header.hash (some B)) f' T' W' where
+    NodeTree G C S' ks' (Function.update stored B.header.hash (some B)) f' T' W' where
   chain K := by
     by_cases eq : K = B.header.hash
     · rw [eq, joins.node, joins.head]

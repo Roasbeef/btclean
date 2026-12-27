@@ -1,7 +1,9 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdBlockRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdProcessRV64
 import BtcLean.Impl.ISA.RV64.Chain.BestGiven
 import BtcLean.Impl.ISA.RV64.Chain.GivenMore
 import BtcLean.Impl.ISA.RV64.Chain.Go.CoinView
+import BtcLean.Impl.ISA.RV64.Chain.SanityMore
 
 /-!
   # The inputs of btcd's ProcessBlock

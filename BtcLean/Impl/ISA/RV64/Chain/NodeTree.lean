@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.TreeView
 
   Checked claims:
   * `KnownAt.grow`: more nodes, more blocks and more inputs keep a chain.
-  * `BlockTree.stored_head`: the last block of a chain has the hash of its node.
+  * `NodeTree.stored_head`: the last block of a chain has the hash of its node.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -27,7 +27,7 @@ def firstHash (C : CoinView) : Hash256 := C.params.genesis.header.hash
 /-- The node of the header with the hash `K` is at `f (hashKey K)`, and its chain has the headers
 `T K`. The status bytes of the nodes are in `ks`, and `W` has their values. The database has the
 blocks `stored`. -/
-structure BlockTree (G : Program) (C : CoinView) (S : Given) (ks : List (Word × Nat))
+structure NodeTree (G : Program) (C : CoinView) (S : Given) (ks : List (Word × Nat))
     (stored : Hash256 → Option BtcLean.Block) (f : List (BitVec 8) → Word)
     (T : Hash256 → List BlockHeader) (W : Word → Word) : Prop where
   /-- The nodes and their chains. -/
@@ -91,13 +91,13 @@ theorem KnownAt.head_stored (known : KnownAt G C S ks stored g x bs)
     exact .inr ⟨B, l, rfl, eq, eq ▸ one.stored, eq ▸ one.start⟩
 
 /-- A known header has a node with its hash. -/
-theorem BlockTree.head (tree : BlockTree G C S ks stored f T W) (some : T K ≠ []) :
+theorem NodeTree.head (tree : NodeTree G C S ks stored f T W) (some : T K ≠ []) :
     ∃ h l, T K = h :: l ∧ h.hash = K ∧ ChainAt G S (f (hashKey K)) (h :: l) := by
   obtain ⟨h, l, eq⟩ := List.exists_cons_of_ne_nil some
   exact ⟨h, l, eq, tree.heads.hash K h l eq, eq ▸ tree.chain K⟩
 
 /-- The index has the headers of all blocks in the database. -/
-theorem BlockTree.header (tree : BlockTree G C S ks stored f T W) (one : stored K ≠ none) :
+theorem NodeTree.header (tree : NodeTree G C S ks stored f T W) (one : stored K ≠ none) :
     T K ≠ [] := by
   obtain ⟨bs, -, eq⟩ := tree.known K one
   obtain ⟨h, l, eq', -⟩ := after_cons C bs
@@ -105,7 +105,7 @@ theorem BlockTree.header (tree : BlockTree G C S ks stored f T W) (one : stored 
   exact List.cons_ne_nil _ _
 
 /-- Two known headers do not share a node. -/
-theorem BlockTree.injective (tree : BlockTree G C S ks stored f T W) (some : T K ≠ [])
+theorem NodeTree.injective (tree : NodeTree G C S ks stored f T W) (some : T K ≠ [])
     (some' : T K' ≠ []) (same : f (hashKey K) = f (hashKey K')) : K = K' := by
   obtain ⟨h, l, -, hash, one⟩ := tree.head some
   obtain ⟨h', l', -, hash', two⟩ := tree.head some'
@@ -113,7 +113,7 @@ theorem BlockTree.injective (tree : BlockTree G C S ks stored f T W) (some : T K
   rw [← hash, ← hash', same_hash one two]
 
 /-- A chain of blocks in the database ends with a block in the database. -/
-theorem BlockTree.stored_head (tree : BlockTree G C S ks stored f T W) (some : T K ≠ [])
+theorem NodeTree.stored_head (tree : NodeTree G C S ks stored f T W) (some : T K ≠ [])
     (known : KnownAt G C S ks stored g (f (hashKey K)) bs) : stored K ≠ none := by
   obtain ⟨h, l, -, hash, one⟩ := tree.head some
   rcases known.head_stored (hash ▸ known.head_hash one) with ⟨-, rfl⟩ | ⟨B, l, -, -, eq, -⟩
