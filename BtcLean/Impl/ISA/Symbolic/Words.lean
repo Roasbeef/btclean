@@ -386,4 +386,45 @@ theorem signed_zero (h : a < 2 ^ 32) : (BitVec.ofNat 32 a).signExtend 64 = 0#64 
   change _ = 0 ↔ _
   split_ifs <;> omega
 
+/-- A symbolic distance between two literals. -/
+theorem far_base (x y : BitVec 64) {a c b : Nat} (h : Nat.beq ((a + c + b) % 2 ^ 64) 0 = true) :
+    x + (BitVec.ofNat 64 a + (y + BitVec.ofNat 64 c)) = x - BitVec.ofNat 64 b + y := by
+  rw [sub_literal x (c := a + c) (by rwa [Nat.add_comm]), BitVec.ofNat_add, BitVec.add_comm y,
+    ← BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc]
+
+/-- A symbolic distance after a literal. -/
+theorem near_base (x y : BitVec 64) {a b : Nat} (h : Nat.beq ((a + b) % 2 ^ 64) 0 = true) :
+    x + (BitVec.ofNat 64 a + y) = x - BitVec.ofNat 64 b + y := by
+  rw [sub_literal x (c := a) (by rwa [Nat.add_comm]), BitVec.add_assoc]
+
+/-- Two distances from the same base differ. -/
+theorem far_ne (x : BitVec 64) {a b c : Nat} (h : (a + b) % 2 ^ 64 ≠ c % 2 ^ 64) :
+    x + (BitVec.ofNat 64 a + BitVec.ofNat 64 b) ≠ x + BitVec.ofNat 64 c := by
+  intro eq
+  have eq := congrArg (fun y => (y - x).toNat) eq
+  simp only [BitVec.add_comm x, BitVec.add_sub_cancel, ← BitVec.ofNat_add, BitVec.toNat_ofNat] at eq
+  exact h eq
+
+/-- The low half of a sign-extended word. -/
+theorem signed_mod (x : BitVec 32) : (x.signExtend 64).toNat % 2 ^ 32 = x.toNat := by
+  have := x.isLt
+  rw [toNat_signed]
+  split_ifs <;> omega
+
+/-- Adding one in 32 bits. -/
+theorem word_incr (a : Nat) :
+    ((((BitVec.ofNat 64 a).setWidth 32).signExtend 64 + 1#64).setWidth 32).signExtend 64 =
+      (BitVec.ofNat 32 (a + 1)).signExtend 64 := by
+  congr 1
+  rw [BitVec.setWidth_add _ _ (by decide), narrow_signed, narrow_ofNat, BitVec.ofNat_add]
+  rfl
+
+/-- The test of a 32-bit sum for zero. -/
+theorem word_zero (a : Nat) : (BitVec.ofNat 32 a).signExtend 64 = 0#64 ↔ a % 2 ^ 32 = 0 := by
+  rw [← signed_zero (Nat.mod_lt a (by decide : 0 < 2 ^ 32))]
+  have : BitVec.ofNat 32 a = BitVec.ofNat 32 (a % 2 ^ 32) := by
+    apply BitVec.eq_of_toNat_eq
+    simp
+  rw [this]
+
 end BtcLean.Impl.ISA.Symbolic
