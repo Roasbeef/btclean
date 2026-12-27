@@ -16738,3 +16738,4 @@ import BtcLean.Impl.ISA.X86.Parse.ReadItems
 import BtcLean.Impl.ISA.X86.Parse.TxSite
 import BtcLean.Impl.ISA.X86.Parse.WitnessAt
 import BtcLean.Impl.ISA.X86.Parse.WitnessLoop
+import BtcLean.Impl.ISA.X86.Parse.ItemSlots
