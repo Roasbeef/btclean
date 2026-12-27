@@ -149,7 +149,7 @@ private theorem decode {post : State → Prop} (host : Host p lib cell m)
     (large : ∀ u heap, Linked p CoreUintRV64.image heap → Decoded cell r m bits u heap →
       Leads p lib ⟨coreRV64SetCompactBase + 208#64, u, heap⟩ post) :
     Leads p lib ⟨coreRV64SetCompactBase, r, m⟩ post := by
-  have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover⟩ := host
+  have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover, _⟩ := host
   have code' := code .setCompact
   rv_run code'
   rw [arg, size_word, word_bits arg, toNat_small (lt_trans (size_lt bits) (by decide))]

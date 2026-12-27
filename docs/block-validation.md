@@ -20,6 +20,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `base_uint::EqualTo` | Core RV64 | [`leads_uintEqual`](../BtcLean/Impl/ISA/RV64/Chain/UintEqual.lean) |
 | `base_uint::operator<<=` | Core RV64 | [`leads_uintShl`](../BtcLean/Impl/ISA/RV64/Chain/UintShl.lean) |
 | `arith_uint256::SetCompact` | Core RV64 | [`leads_setCompact`](../BtcLean/Impl/ISA/RV64/Chain/SetCompact.lean) |
+| `CheckProofOfWork` | Core RV64 | [`leads_checkProofOfWork`](../BtcLean/Impl/ISA/RV64/Chain/CheckProofOfWork.lean) |
 
 Everything else below is open.
 

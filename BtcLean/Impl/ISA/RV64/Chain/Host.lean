@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
 
   Checked claims:
   * These facts hold after every change of writable bytes.
+  * `Host.live`: a pointer to a readable byte is not null.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -38,8 +39,10 @@ structure Host (p : Permissions) (lib : Library) (cell : Word) (m : Memory) : Pr
   keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem
   /-- The library has the byte functions. -/
   bytes : lib.Covers (byteLibrary p)
+  /-- Nothing is mapped at the null address. -/
+  null : ¬p.readable 0#64
 
-variable {p : Permissions} {lib : Library} {cell : Word} {m heap : Memory}
+variable {p : Permissions} {lib : Library} {cell a : Word} {m heap : Memory}
 
 /-- The facts survive changes of writable bytes. -/
 theorem Host.frozen (h : Host p lib cell m) (keep : Frozen p m heap) : Host p lib cell heap := by
@@ -50,5 +53,10 @@ theorem Host.frozen (h : Host p lib cell m) (keep : Frozen p m heap) : Host p li
   simp only [readLE, same _ (by decide : 0 < 8), same _ (by decide : 1 < 8),
     same _ (by decide : 2 < 8), same _ (by decide : 3 < 8), same _ (by decide : 4 < 8),
     same _ (by decide : 5 < 8), same _ (by decide : 6 < 8), same _ (by decide : 7 < 8)]
+
+/-- A pointer to a readable byte is not null. -/
+theorem Host.live (h : Host p lib cell m) (shown : Shown p.readable 1 (a, 1)) : a ≠ 0#64 := by
+  rintro rfl
+  exact h.null (shown.read.2 0 Nat.one_pos)
 
 end BtcLean.Impl.ISA.RV64.Chain
