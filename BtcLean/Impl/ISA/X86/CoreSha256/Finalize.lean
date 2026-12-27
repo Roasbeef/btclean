@@ -59,7 +59,8 @@ private theorem slice_words {out heap : Memory} {a b : Word}
   refine slice_congr fun i lt => ?_
   rw [← readLE_byte out a (by decide) lt, h, readLE_byte heap b (by decide) lt]
 
-private theorem swap_long (x : Word) : swap 64 x = reverse8 x := by
+/-- Two definitions of the reversed word agree. -/
+theorem swap_long (x : Word) : swap 64 x = reverse8 x := by
   simp only [swap, swap32, reverse8, reverse, ↓reduceIte]
   bv_decide
 

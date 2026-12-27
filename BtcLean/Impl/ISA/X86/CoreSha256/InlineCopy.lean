@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.Symbolic.CopyPieces
 import BtcLean.Impl.ISA.X86.CoreSha256.Program
+import BtcLean.Impl.ISA.X86.InlineWords
 
 /-!
   # The inlined copy in Core's CSHA256::Write on x86-64
@@ -21,6 +22,7 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Keeps)
 open BtcLean.Impl.ISA.Symbolic
+open InlineWords
 open Wide
 
 variable {p : Permissions} {lib : Library} {m heap : Memory} {u v : Nat → Word} {g : Flags}
@@ -83,12 +85,6 @@ private theorem reload (call : CopyCall p x u) (prog : Program p fs heap) (df : 
   · x_keeps
   · x_fact
 
-private theorem counter (j d : Nat) (y : Word) (few : 8 * j < 2 ^ 32) :
-    y + (BitVec.ofNat 64 d + (BitVec.ofNat 32 (8 * j)).setWidth 64) =
-      y + BitVec.ofNat 64 (d + 8 * j) := by
-  have : (BitVec.ofNat 32 (8 * j)).toNat = 8 * j := by rw [BitVec.toNat_ofNat]; omega
-  bv_omega
-
 set_option maxRecDepth 65536 in
 /-- The aligned words between the first and the last one. -/
 private theorem middle (call : CopyCall p x u) (fit : d + 8 * n ≤ x.toNat)
@@ -138,29 +134,6 @@ private theorem middle (call : CopyCall p x u) (fit : d + 8 * n ≤ x.toNat)
       refine reload call ‹_› ?_ ?_ (now.mono fun i lt _ => all i lt) next
       · x_fact
       · x_keeps
-
-private theorem behind (y : Word) {w : Nat} (big : w ≤ x.toNat) :
-    y + (x.setWidth 64 + (0#64 - BitVec.ofNat 64 w)) = y + BitVec.ofNat 64 (x.toNat - w) := by
-  have := x.isLt
-  bv_omega
-
-private theorem mask (y : BitVec 32) :
-    y &&& 4294967288#32 = BitVec.ofNat 32 (8 * (y.toNat / 8)) := by
-  have : y &&& 4294967288#32 = (y >>> 3) <<< 3 := by bv_decide
-  rw [this]
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow,
-    Nat.shiftLeft_eq, BitVec.toNat_ofNat]
-  omega
-
-/-- The aligned address in the first eight bytes behind the start. -/
-private theorem aligned (y : Word) : ∃ d, 1 ≤ d ∧ d ≤ 8 ∧
-    y + 8#64 &&& 18446744073709551608#64 = y + BitVec.ofNat 64 d := by
-  have low : 1#64 ≤ (y + 8#64 &&& 18446744073709551608#64) - y := by bv_decide
-  have high : (y + 8#64 &&& 18446744073709551608#64) - y ≤ 8#64 := by bv_decide
-  refine ⟨((y + 8#64 &&& 18446744073709551608#64) - y).toNat, low, high, ?_⟩
-  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  rw [BitVec.add_comm y (_ - y), BitVec.sub_add_cancel]
 
 set_option maxRecDepth 65536 in
 /-- The code behind the copy starts with the bytes of the source at the
