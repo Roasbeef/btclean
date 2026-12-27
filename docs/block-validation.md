@@ -358,6 +358,7 @@ The contracts for x86-64 have the same names and are in
 | The start of a soft fork, `HasStarted` | btcd x86-64 | [`leads_checkerStarted`](../BtcLean/Impl/ISA/X86/Chain/BtcdVoteAsk.lean) |
 | `ForceActive`, `MinerConfirmationWindow` of a soft fork | btcd x86-64 | [`leads_pointerForced`](../BtcLean/Impl/ISA/X86/Chain/BtcdForced.lean) |
 | `checkBlockContext`, given `deploymentState` | btcd x86-64 | [`leads_blockContext`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContext.lean) |
+| `deploymentState`, given `thresholdState` | btcd x86-64 | [`leads_deploymentState`](../BtcLean/Impl/ISA/X86/Chain/BtcdDeploymentState.lean) |
 | `checkBlockSanity` and `checkBlockContext` decide the structure of a block | btcd x86-64 | [`passes_of_answers`](../BtcLean/Impl/ISA/X86/Chain/BlockPasses.lean) |
 
 ## The rule

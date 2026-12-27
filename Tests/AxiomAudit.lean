@@ -20189,6 +20189,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkerForced
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_pointerForced
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_pointerWindow
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_askThreshold
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_deploymentState
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.thresholdState_serves
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.simple_quietMove
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_noTimeWarp
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_bigToCompact
