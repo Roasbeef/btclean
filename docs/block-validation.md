@@ -339,4 +339,7 @@ that owns one. The model stores a set as a linked list.
 the binary, its constants and any input in the first memory of this program, and
 shows that a caller has prepared a call. `runs_hashToBig` applies the theorem
 about HashToBig there. A new function should get such a corollary, too: it fails
-if a premise of the theorem cannot hold.
+if a premise of the theorem cannot hold. `exists_call` in
+[`ExistsCall`](../BtcLean/Impl/ISA/RV64/Chain/Model/ExistsCall.lean) is the short
+way to it. [`RunsDifficulty`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsDifficulty.lean)
+is an example with a chain of up to 4000 blocks and the parameters of a network.

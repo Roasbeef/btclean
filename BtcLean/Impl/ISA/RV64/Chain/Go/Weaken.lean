@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Ready
   * `Ready.input`: the function may also rely on any inputs, because no range
     to write has inputs.
   * `Ready.cheaper`: it may take less from the heap.
+  * `Ready.shallower`: it may need less stack.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -43,5 +44,12 @@ theorem Ready.input (h : Ready G S r m rs l depth cost) (own : Within S.I s) :
 theorem Ready.cheaper (h : Ready G S r m rs l depth cost) (le : cost' ≤ cost) :
     Ready G S r m rs l depth cost' :=
   { h with room := le.trans h.room }
+
+/-- The function may need less stack. -/
+theorem Ready.shallower {less : Nat} (h : Ready G S r m rs l depth cost) (le : less ≤ depth) :
+    Ready G S r m rs l less cost :=
+  { h with stack := { h.stack with
+      low := by have := h.stack.low; omega
+      bound := by have := h.stack.bound; omega } }
 
 end BtcLean.Impl.ISA.RV64.Go

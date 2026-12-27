@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Layout
   # Any natural number as a big integer in memory
 
   Checked claims:
-  * `Holds.big`: the bytes of `bigBytes` satisfy `BigAt`.
+  * `Holds.words` and `Holds.big`: the bytes of `bigBytes` satisfy `BigAt`.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -21,14 +21,10 @@ def bigBytes (a v : Nat) : List (BitVec 8) :=
 
 variable {S : Given} {a v : Nat} {serve : Word → Btcd.RiscV.State → Btcd.RiscV.State}
 
-/-- A big integer. -/
-theorem Holds.big (h : Holds S a (bigBytes a v)) (even : a % 8 = 0) (small : v ≤ 2 ^ 256) :
+/-- A big integer of at most 64 words. -/
+theorem Holds.words (h : Holds S a (bigBytes a v)) (even : a % 8 = 0) (few : digits v ≤ 64) :
     BigAt (program serve) S (BitVec.ofNat 64 a) (BitVec.ofNat 64 (a + 32)) (digits v) (digits v)
       v := by
-  have few : digits v ≤ 64 := by
-    have : Nat.size v ≤ 257 := (Nat.size_le_size small).trans_eq Nat.size_pow
-    unfold digits
-    omega
   have h1 := h.right.right
   have h2 := h1.right
   simp only [sliceBytes, List.length_append, le_length, Nat.add_assoc, Nat.reduceAdd] at h1 h2
@@ -56,5 +52,14 @@ theorem Holds.big (h : Holds S a (bigBytes a v)) (even : a % 8 = 0) (small : v �
   · rw [← BitVec.ofNat_add]
     simpa only [le_length, Nat.add_assoc, Nat.reduceAdd] using three
   · exact digits_limbs (by omega) bytes
+
+/-- A big integer up to 2 ^ 256. -/
+theorem Holds.big (h : Holds S a (bigBytes a v)) (even : a % 8 = 0) (small : v ≤ 2 ^ 256) :
+    BigAt (program serve) S (BitVec.ofNat 64 a) (BitVec.ofNat 64 (a + 32)) (digits v) (digits v)
+      v := by
+  refine h.words even ?_
+  have : Nat.size v ≤ 257 := (Nat.size_le_size small).trans_eq Nat.size_pow
+  unfold digits
+  omega
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

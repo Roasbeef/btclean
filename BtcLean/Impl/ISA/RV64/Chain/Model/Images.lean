@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdContextRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdMerkleRV64
@@ -8,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTables
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
 import BtcLean.Impl.ISA.RV64.Chain.Go.Globals
+import BtcLean.Impl.ISA.RV64.Chain.LogTypes
 import BtcLean.Impl.ISA.RV64.Chain.MerkleTypes
 import BtcLean.Impl.ISA.RV64.Chain.Model.BigBytes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Start
@@ -22,9 +24,10 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Start
   Checked claims:
   * `images_fit`: these ranges do not overlap.
   * `jumps_linked`, `work_linked`, `header_linked`, `sizes_linked`,
-    `time_linked`, `sanity_linked`, `merkle_linked`, `bigIntType_constant`,
-    `wordType_constant`, `types_loaded`, `merkleTypes_loaded`, `tables_loaded`,
-    `globals_loaded` and `globals`: the memory has the code, the constants and
+    `time_linked`, `sanity_linked`, `merkle_linked`, `context_linked`,
+    `bigIntType_constant`, `wordType_constant`, `types_loaded`,
+    `merkleTypes_loaded`, `logTypes_loaded`, `tables_loaded`, `globals_loaded`,
+    `globals`, `logVar_loaded` and `logMethod_loaded`: the memory has the code, the constants and
     the global variables.
 -/
 
@@ -71,12 +74,16 @@ def merkle : List BtcdMerkleRV64 := [
   .merkleBranches, .merkleAdd, .merkleStore, .merkleRoot, .txHash, .txWitnessHash,
   .wireWitnessHash, .blockTransactions]
 
+/-- The functions of BtcdContextRV64. -/
+def context : List BtcdContextRV64 := [
+  .chainParams, .chainInterval, .chainMinTimespan, .chainMaxTimespan]
+
 /-- All functions. -/
 def codes : List CodeImage :=
   jumps.map BtcdJumpsRV64.image ++ (work.map BtcdWorkRV64.image ++
     (header.map BtcdHeaderRV64.image ++ (sizes.map BtcdSizesRV64.image ++
       (time.map BtcdTimeRV64.image ++ (sanity.map BtcdSanityRV64.image ++
-        merkle.map BtcdMerkleRV64.image)))))
+        (merkle.map BtcdMerkleRV64.image ++ context.map BtcdContextRV64.image))))))
 
 /-- The variable `time.Local`. -/
 def zone : Word × Array (BitVec 8) := (0xa5d018, Pinned.words [localZone])
@@ -94,6 +101,15 @@ def bigBoth : List (BitVec 8) := bigBytes 0x0e000000 1 ++ bigBytes 0x0e000028 (2
 /-- These integers. -/
 def bigVals : Word × Array (BitVec 8) := (0x0e000000#64, bigBoth.toArray)
 
+/-- The object of the logger of the package `blockchain`. -/
+abbrev logObject : Word := 0x0e000400#64
+
+/-- The variable `log` of the package `blockchain`. -/
+def logVar : Word × Array (BitVec 8) := (0xa77560#64, Pinned.words [0x5de560#64, logObject])
+
+/-- The entry for `Debugf` in the table of the methods of a logger. -/
+def logMethod : Word × Array (BitVec 8) := (0x5de590#64, Pinned.words [0x2bb4a0#64])
+
 /-- All ranges of the memory. -/
 def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
   codes.map (fun i => (i.base, i.bytes)) ++
@@ -110,7 +126,10 @@ def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
       (btcdRV64TxPointerTypeBase, btcdRV64TxPointerType),
       (btcdRV64TxBoxTypeBase, btcdRV64TxBoxType),
       (btcdRV64Int64TypeBase, btcdRV64Int64Type), bigVars, bigVals,
-      (btcdRV64LimbTypeBase, btcdRV64LimbType), (input, bytes)]
+      (btcdRV64LimbTypeBase, btcdRV64LimbType),
+      (btcdRV64OneValueTypeBase, btcdRV64OneValueType),
+      (btcdRV64TwoValuesTypeBase, btcdRV64TwoValuesType),
+      (btcdRV64ThreeValuesTypeBase, btcdRV64ThreeValuesType), logVar, logMethod, (input, bytes)]
 
 variable {bytes : Array (BitVec 8)} {serve : Word → Btcd.RiscV.State → Btcd.RiscV.State}
 
@@ -193,7 +212,16 @@ theorem merkle_linked (small : bytes.size ≤ 0x100000) :
   loaded small (List.mem_append_right _ (List.mem_append_right _
     (List.mem_append_right _
       (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
-        (List.mem_map_of_mem (by cases k <;> simp [merkle]))))))))
+        (List.mem_append_left _ (List.mem_map_of_mem (by cases k <;> simp [merkle])))))))))
+
+/-- The functions of BtcdContextRV64 are loaded. -/
+theorem context_linked (small : bytes.size ≤ 0x100000) :
+    Linked access BtcdContextRV64.image (first (parts bytes)) := fun k =>
+  loaded small (List.mem_append_right _ (List.mem_append_right _
+    (List.mem_append_right _
+      (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
+        (List.mem_append_right _
+          (List.mem_map_of_mem (by cases k <;> simp [context])))))))))
 
 /-- The type of `big.Int` is loaded. -/
 theorem bigIntType_constant (small : bytes.size ≤ 0x100000) :
@@ -278,6 +306,22 @@ theorem merkleTypes_loaded (small : bytes.size ≤ 0x100000) :
   txPointer := constant small (item (i := 17) rfl)
   txBox := constant small (item (i := 18) rfl)
 
+/-- The types of the arguments of a log line are loaded. -/
+theorem logTypes_loaded (small : bytes.size ≤ 0x100000) : LogTypes (given (parts bytes)) where
+  one := constant small (item (i := 23) rfl)
+  two := constant small (item (i := 24) rfl)
+  three := constant small (item (i := 25) rfl)
+
+/-- The variable `log` is loaded. -/
+theorem logVar_loaded (small : bytes.size ≤ 0x100000) :
+    Constant (given (parts bytes)) logVar.1 logVar.2 :=
+  constant small (item (i := 26) rfl)
+
+/-- The entry for `Debugf` is loaded. -/
+theorem logMethod_loaded (small : bytes.size ≤ 0x100000) :
+    Constant (given (parts bytes)) logMethod.1 logMethod.2 :=
+  constant small (item (i := 27) rfl)
+
 /-- The bound of the stack is in memory. -/
 theorem guard_mem : guard ∈ parts bytes := item (i := 10) rfl
 
@@ -303,6 +347,6 @@ theorem globals (small : bytes.size ≤ 0x100000) :
 /-- So are the inputs. -/
 theorem input_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) input bytes :=
-  constant small (item (i := 23) rfl)
+  constant small (item (i := 28) rfl)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

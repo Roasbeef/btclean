@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdContextRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdSizesRV64
 import BtcLean.Impl.ISA.RV64.Chain.BtcdGlobals
@@ -34,8 +35,14 @@ structure Called (S : Given) (r : Nat → Word) (m : Memory) (l : List (BitVec 8
   sizes : Linked simple.p BtcdSizesRV64.image m
   /-- The functions of the package time. -/
   time : Linked simple.p BtcdTimeRV64.image m
+  /-- The methods of a BlockChain. -/
+  context : Linked simple.p BtcdContextRV64.image m
   /-- The type descriptors. -/
   types : BtcdTypes S
+  /-- The types of the arguments of a log line. -/
+  logTypes : LogTypes S
+  /-- The logger. -/
+  logger : Logger simple S 0xa77560#64 0x5de560#64 logObject 0x2bb4a0#64
   /-- The tables of methods. -/
   tables : BtcdTables simple S
   /-- The global variables. -/

@@ -20034,6 +20034,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.nextWork_period
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.nextWork_fixed
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_nextDifficulty
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.simple_sortLibrary
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_medianTime
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_noTimeWarp
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_testNetDifficulty
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_nextDifficulty
 
 /-! ## Block structure in btcd on RV64 -/
 
