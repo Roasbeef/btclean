@@ -71,7 +71,7 @@ theorem WitnessAt.inside (s : WitnessAt p lib H cell kind v r m start a b d size
 
 /-- One more witness stack. -/
 theorem WitnessAt.next (s : WitnessAt p lib H cell kind v r m start a b d size c ins bs i wits
-      (k + 1) rest heap) (site : TxSite p r a b size)
+      (k + 1) rest heap)
     (owns : ReaderOwns H r a b (r 11) size 4992 16 m) (env : ParseHost p lib H cell kind v out)
     (one : Codec.decode rest = some (y, rest')) (took : rest'.length + 1 ≤ rest.length)
     (frame : ReaderFrame r v out) (feed : StreamAt p H a b size rest' out)
