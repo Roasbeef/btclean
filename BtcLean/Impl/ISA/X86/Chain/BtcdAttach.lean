@@ -1,12 +1,12 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdBestAMD64
+import BtcLean.Impl.ISA.RV64.Chain.ReorgPath
 import BtcLean.Impl.ISA.X86.Chain.BtcdStatusCall
-import BtcLean.Impl.ISA.X86.Chain.CleanByte
 import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
+import BtcLean.Impl.ISA.X86.Chain.CleanByte
 import BtcLean.Impl.ISA.X86.Chain.Go.Commit
 import BtcLean.Impl.ISA.X86.Chain.Go.ListSlot
 import BtcLean.Impl.ISA.X86.Chain.Go.OwnRun
 import BtcLean.Impl.ISA.X86.Chain.Go.PoolMeet
-import BtcLean.Impl.ISA.RV64.Chain.ReorgPath
 import BtcLean.Impl.ISA.X86.Chain.ReorgRenew
 
 /-!

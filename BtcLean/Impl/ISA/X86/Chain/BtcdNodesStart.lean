@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdBestAMD64
+import BtcLean.Impl.ISA.RV64.Chain.Go.Constant
 import BtcLean.Impl.ISA.X86.Chain.BtcdNodesEnd
 import BtcLean.Impl.ISA.X86.Chain.Go.Commit
-import BtcLean.Impl.ISA.RV64.Chain.Go.Constant
 import BtcLean.Impl.ISA.X86.Chain.Go.PoolMeet
 import BtcLean.Impl.ISA.X86.Chain.ReorgWalk
 

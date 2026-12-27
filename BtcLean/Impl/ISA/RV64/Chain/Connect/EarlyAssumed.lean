@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Coins.NullScan
-import BtcLean.Impl.ISA.RV64.Chain.Connect.Entry
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyParts
+import BtcLean.Impl.ISA.RV64.Chain.Connect.Entry
 import BtcLean.Impl.ISA.RV64.Chain.Connect.ManagerAt
 import BtcLean.Impl.ISA.RV64.Chain.NameRegs
 

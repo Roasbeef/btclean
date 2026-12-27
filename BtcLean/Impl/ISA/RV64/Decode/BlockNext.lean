@@ -1,7 +1,7 @@
-import BtcLean.Impl.ISA.RV64.Decode.BlockLoop
 import BtcLean.Impl.ISA.RV64.Decode.BlockLibrary
-import BtcLean.Impl.ISA.RV64.Decode.BlockWindows
+import BtcLean.Impl.ISA.RV64.Decode.BlockLoop
 import BtcLean.Impl.ISA.RV64.Decode.BlockSwap
+import BtcLean.Impl.ISA.RV64.Decode.BlockWindows
 import BtcLean.Impl.ISA.RV64.Decode.KeepTx
 import BtcLean.Impl.ISA.RV64.Decode.TxPaid
 import BtcLean.Impl.ISA.RV64.Parse.TxTakes

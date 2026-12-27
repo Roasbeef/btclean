@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.CoreThrowImages
 import BtcLean.Impl.ISA.LibraryCovers
 import BtcLean.Impl.ISA.Symbolic.Copies
 import BtcLean.Impl.ISA.Symbolic.Solve
-import BtcLean.Impl.ISA.CoreThrowImages
 import BtcLean.Impl.ISA.X86.SysVEntry
 import BtcLean.Impl.ISA.X86.Wide.Call
 

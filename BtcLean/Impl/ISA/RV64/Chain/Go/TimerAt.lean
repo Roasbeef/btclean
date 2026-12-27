@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
 import BtcLean.Impl.ISA.BlockImages.BtcdDeploymentRV64
 import BtcLean.Impl.ISA.RV64.Chain.Go.HeaderAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
 
 /-!
   # The start and the end of a vote in btcd's memory

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.GoSha1.SingleCall
 import BtcLean.Impl.ISA.X86.GoSha1.Digest
+import BtcLean.Impl.ISA.X86.GoSha1.SingleCall
 import BtcLean.Impl.ISA.X86.GoSha1.Write
 
 /-!

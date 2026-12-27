@@ -1,13 +1,13 @@
-import BtcLean.Impl.ISA.X86.Chain.BlockPasses
-import BtcLean.Impl.ISA.X86.Chain.BtcdLock
 import BtcLean.Impl.ISA.RV64.Chain.Go.BestSite
 import BtcLean.Impl.ISA.RV64.Chain.Go.Coins
+import BtcLean.Impl.ISA.RV64.Chain.Go.Slice
+import BtcLean.Impl.ISA.RV64.Chain.Go.ViewIn
+import BtcLean.Impl.ISA.X86.Chain.BlockPasses
+import BtcLean.Impl.ISA.X86.Chain.BtcdLock
 import BtcLean.Impl.ISA.X86.Chain.Go.Database
 import BtcLean.Impl.ISA.X86.Chain.Go.Freeze
 import BtcLean.Impl.ISA.X86.Chain.Go.IndexLibrary
-import BtcLean.Impl.ISA.RV64.Chain.Go.Slice
 import BtcLean.Impl.ISA.X86.Chain.Go.Verdict
-import BtcLean.Impl.ISA.RV64.Chain.Go.ViewIn
 
 /-!
   # The functions of btcd that connect a block

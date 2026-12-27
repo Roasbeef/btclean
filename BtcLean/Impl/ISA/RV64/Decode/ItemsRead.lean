@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.Symbolic.ByteStrings
 import BtcLean.Impl.ISA.RV64.Decode.ItemFields
 import BtcLean.Impl.ISA.RV64.Decode.RowsRead
+import BtcLean.Impl.ISA.Symbolic.ByteStrings
 
 /-!
   # The witness items that btcd has read

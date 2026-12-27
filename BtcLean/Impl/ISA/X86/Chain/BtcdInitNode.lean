@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.CopyWords
-import BtcLean.Impl.ISA.X86.Chain.BtcdLinkNode
-import BtcLean.Impl.ISA.X86.Chain.BtcdCalcWork
-import BtcLean.Impl.ISA.X86.Chain.Go.HashLibrary
 import BtcLean.Impl.ISA.Symbolic.ByteStrings
+import BtcLean.Impl.ISA.X86.Chain.BtcdCalcWork
+import BtcLean.Impl.ISA.X86.Chain.BtcdLinkNode
+import BtcLean.Impl.ISA.X86.Chain.Go.HashLibrary
 
 /-!
   # btcd's initBlockNode on x86-64

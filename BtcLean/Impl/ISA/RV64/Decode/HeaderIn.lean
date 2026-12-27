@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.Symbolic.ByteStrings
 import BtcLean.Impl.ISA.RV64.Chain.Go.HeaderAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
+import BtcLean.Impl.ISA.Symbolic.ByteStrings
 
 /-!
   # A block header in the current memory

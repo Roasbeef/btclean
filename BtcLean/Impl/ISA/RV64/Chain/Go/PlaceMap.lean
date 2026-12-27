@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.BlockRules.CoinNeed
+import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 import BtcLean.Impl.ISA.RV64.Chain.Go.HashKey
 import BtcLean.Impl.ISA.RV64.Chain.Go.PoolCall
 import BtcLean.Impl.ISA.RV64.Chain.Go.Ready
-import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 import BtcLean.Impl.ISA.RV64.WideBlock
 import BtcLean.Impl.ISA.Symbolic.Copies
 

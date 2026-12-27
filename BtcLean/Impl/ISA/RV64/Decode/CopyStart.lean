@@ -2,10 +2,10 @@ import BtcLean.Impl.ISA.RV64.Decode.CopyAt
 import BtcLean.Impl.ISA.RV64.Decode.CopyWindows
 import BtcLean.Impl.ISA.RV64.Decode.CountBytes
 import BtcLean.Impl.ISA.RV64.Decode.OwnNew
+import BtcLean.Impl.ISA.RV64.Decode.OwnRecord
 import BtcLean.Impl.ISA.RV64.Decode.PoolMove
 import BtcLean.Impl.ISA.RV64.Decode.ReadAtLeast
 import BtcLean.Impl.ISA.RV64.Decode.TxSite
-import BtcLean.Impl.ISA.RV64.Decode.OwnRecord
 import BtcLean.Impl.ISA.RV64.Parse.WordRead
 
 /-!

@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.CoinExtend
-import BtcLean.Impl.ISA.X86.Chain.CoinRuntime
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockInputs
+import BtcLean.Impl.ISA.X86.Chain.CoinRuntime
 import BtcLean.Impl.ISA.X86.Chain.Go.CoinCache
 import BtcLean.Impl.ISA.X86.Chain.Go.Inputs
 

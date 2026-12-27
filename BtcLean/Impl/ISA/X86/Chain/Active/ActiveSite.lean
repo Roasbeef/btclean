@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.MostWork.SelectionAt
 import BtcLean.Impl.ISA.BlockImages.CoreActiveAMD64
+import BtcLean.Impl.ISA.RV64.Chain.MostWork.SelectionAt
 import BtcLean.Impl.ISA.X86.Chain.Active.MainLock
 
 /-!

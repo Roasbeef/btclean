@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.BlockRules.CoinInputs
-import BtcLean.Impl.ISA.X86.Chain.ConnectCode
 import BtcLean.Impl.ISA.RV64.Chain.Go.PoolBox
+import BtcLean.Impl.ISA.X86.Chain.ConnectCode
 import BtcLean.Impl.ISA.X86.Chain.Go.BlockCoinCalls
 import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.PrintId

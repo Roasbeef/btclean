@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
+import BtcLean.Impl.ISA.RV64.Chain.MostWork.BlockTree
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyCalls
 import BtcLean.Impl.ISA.RV64.Chain.Tip.LogCalls
 import BtcLean.Impl.ISA.RV64.Chain.Tip.LogWords
 import BtcLean.Impl.ISA.RV64.Chain.Tip.TipHost
-import BtcLean.Impl.ISA.RV64.Chain.MostWork.BlockTree
 
 /-!
   # The entry of `ConnectTip`

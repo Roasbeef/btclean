@@ -1,9 +1,9 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.PlaceMap
 import BtcLean.Impl.ISA.BlockRules.CoinNeed
+import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 import BtcLean.Impl.ISA.RV64.Chain.Go.IndexAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.PlaceMap
 import BtcLean.Impl.ISA.X86.Chain.Go.PoolCall
 import BtcLean.Impl.ISA.X86.Chain.Go.Ready
-import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 
 /-!
   # Maps from ids to positions in the Go runtime on x86-64

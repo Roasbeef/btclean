@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Chain.Go.Returned
 import BtcLean.Impl.ISA.RV64.Chain.Go.Reuse
+import BtcLean.Impl.ISA.X86.Chain.Go.Returned
 
 /-!
   # Ranges that a call leaves in use

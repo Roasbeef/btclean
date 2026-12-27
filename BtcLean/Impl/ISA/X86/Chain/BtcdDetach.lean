@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Chain.BtcdPushBack
 import BtcLean.Impl.ISA.RV64.Chain.ReorgPath
+import BtcLean.Impl.ISA.X86.Chain.BtcdPushBack
 
 /-!
   # The blocks that a reorganization detaches on x86-64

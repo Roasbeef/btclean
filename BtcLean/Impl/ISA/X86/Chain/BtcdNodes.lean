@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.ReorgFork
 import BtcLean.Impl.ISA.X86.Chain.BtcdAttach
 import BtcLean.Impl.ISA.X86.Chain.BtcdDetach
 import BtcLean.Impl.ISA.X86.Chain.BtcdNodesFork
@@ -5,7 +6,6 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdNodesParent
 import BtcLean.Impl.ISA.X86.Chain.BtcdNodesStart
 import BtcLean.Impl.ISA.X86.Chain.Go.Weaken
 import BtcLean.Impl.ISA.X86.Chain.NodesMarked
-import BtcLean.Impl.ISA.RV64.Chain.ReorgFork
 
 /-!
   # btcd's getReorganizeNodes on x86-64

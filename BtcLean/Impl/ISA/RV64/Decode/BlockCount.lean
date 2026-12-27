@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Decode.BlockTooMany
 import BtcLean.Impl.ISA.RV64.Decode.CanPreallocate
-import BtcLean.Impl.ISA.RV64.Decode.TxOpen
 import BtcLean.Impl.ISA.RV64.Decode.ReadVarInt
 import BtcLean.Impl.ISA.RV64.Decode.RecordTakes
+import BtcLean.Impl.ISA.RV64.Decode.TxOpen
 import BtcLean.Impl.ISA.RV64.Parse.TxTakes
 
 /-!

@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdDecodeRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
+import BtcLean.Impl.ISA.RV64.Chain.Go.PoolCall
 import BtcLean.Impl.ISA.RV64.Decode.ArenaAt
 import BtcLean.Impl.ISA.RV64.Decode.GoRest
 import BtcLean.Impl.ISA.RV64.Decode.NewChunk
-import BtcLean.Impl.ISA.RV64.Chain.Go.PoolCall
 
 /-!
   # The end of the function grow of btcd on RV64

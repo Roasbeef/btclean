@@ -1,8 +1,8 @@
-import BtcLean.Impl.ISA.RV64.Decode.BlockLibrary
 import BtcLean.Impl.ISA.RV64.Decode.BlockFrame
+import BtcLean.Impl.ISA.RV64.Decode.BlockLibrary
 import BtcLean.Impl.ISA.RV64.Decode.BlockWindows
-import BtcLean.Impl.ISA.RV64.Decode.ReturnBuffer
 import BtcLean.Impl.ISA.RV64.Decode.GoRest
+import BtcLean.Impl.ISA.RV64.Decode.ReturnBuffer
 
 /-!
   # The block reader of btcd on RV64: the last steps

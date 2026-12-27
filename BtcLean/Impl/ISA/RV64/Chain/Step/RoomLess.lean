@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.WideInstruction
 import BtcLean.Impl.ISA.HeapGrant
+import BtcLean.Impl.ISA.RV64.WideInstruction
 
 /-!
   # The room of an allocator for a smaller request

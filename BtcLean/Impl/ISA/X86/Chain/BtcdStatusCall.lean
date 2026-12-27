@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 import BtcLean.Impl.ISA.X86.Chain.BtcdIndexRead
 import BtcLean.Impl.ISA.X86.Chain.BtcdSetStatus
-import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 import BtcLean.Impl.ISA.X86.Chain.Go.Fewer
 import BtcLean.Impl.ISA.X86.Chain.Go.Narrow
 

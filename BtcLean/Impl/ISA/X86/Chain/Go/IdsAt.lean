@@ -1,9 +1,9 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 import BtcLean.Impl.ISA.RV64.Chain.Go.IdsAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.Reuse
 import BtcLean.Impl.ISA.X86.Chain.BtcdRootStep
 import BtcLean.Impl.ISA.X86.Chain.BtcdTxHashCached
-import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 import BtcLean.Impl.ISA.X86.Chain.Go.PoolCall
-import BtcLean.Impl.ISA.RV64.Chain.Go.Reuse
 
 /-!
   # The ids of the transactions of a block as a pool on x86-64

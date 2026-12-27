@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.BlockRules.CoinSigOps
+import BtcLean.Impl.ISA.RV64.Chain.CoinRuntime
 import BtcLean.Impl.ISA.RV64.Chain.ConnectCode
 import BtcLean.Impl.ISA.RV64.Chain.Go.PoolMeet
-import BtcLean.Impl.ISA.RV64.Chain.CoinRuntime
 
 /-!
   # The state of btcd's functions for the cost of the signature checks

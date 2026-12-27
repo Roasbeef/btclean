@@ -1,9 +1,9 @@
+import BtcLean.Impl.ISA.RV64.Chain.Coins.CoinWord
 import BtcLean.Impl.ISA.RV64.Chain.Connect.CellLoop
 import BtcLean.Impl.ISA.RV64.Chain.Connect.CellRegs
 import BtcLean.Impl.ISA.RV64.Chain.Connect.LiteralLast
 import BtcLean.Impl.ISA.RV64.Chain.Connect.Parts
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunSite
-import BtcLean.Impl.ISA.RV64.Chain.Coins.CoinWord
 import BtcLean.Impl.ISA.RV64.Chain.SigOpCost.HashNext
 
 /-!

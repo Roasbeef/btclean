@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Chain.Go.Returned
 import BtcLean.Impl.ISA.X86.Chain.Go.Ready
+import BtcLean.Impl.ISA.X86.Chain.Go.Returned
 
 /-!
   # The hash function of the Go library that btcd calls on x86-64

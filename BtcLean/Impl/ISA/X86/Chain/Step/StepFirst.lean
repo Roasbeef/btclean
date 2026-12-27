@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.Chain.Step.StepPath
 import BtcLean.Impl.ISA.X86.Chain.Step.Climbing
 import BtcLean.Impl.ISA.X86.Chain.Step.StepDisconnect
-import BtcLean.Impl.ISA.RV64.Chain.Step.StepPath
 
 /-!
   # The start of the connection of blocks in Core's chain activation on x86-64

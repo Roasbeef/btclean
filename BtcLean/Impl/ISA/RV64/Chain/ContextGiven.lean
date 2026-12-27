@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BlockContextLibs
 import BtcLean.Impl.ISA.RV64.Chain.BlockContextOutcome
+import BtcLean.Impl.ISA.RV64.Chain.BlockPasses
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCheckpoints
 import BtcLean.Impl.ISA.RV64.Chain.ContextVerdict
 import BtcLean.Impl.ISA.RV64.Chain.Go.Boxes
@@ -7,7 +8,6 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.CoinView
 import BtcLean.Impl.ISA.RV64.Chain.Go.Deployment
 import BtcLean.Impl.ISA.RV64.Chain.Go.NetworkAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.VersionsAt
-import BtcLean.Impl.ISA.RV64.Chain.BlockPasses
 
 /-!
   # What btcd's checkBlockContext needs in a run of maybeAcceptBlock

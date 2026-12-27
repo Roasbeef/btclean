@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Chain.VerifyPlace
 import BtcLean.Impl.ISA.RV64.Chain.Go.Slice
+import BtcLean.Impl.ISA.X86.Chain.VerifyPlace
 
 /-!
   # The slices of the blocks to detach on x86-64

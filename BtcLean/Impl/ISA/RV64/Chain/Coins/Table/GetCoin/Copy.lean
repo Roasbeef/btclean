@@ -4,8 +4,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin.Text
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.LinkSpace
 import BtcLean.Impl.ISA.RV64.Chain.MallocCalls
 import BtcLean.Impl.ISA.RV64.Chain.RowWords
-import BtcLean.Impl.ISA.RV64.Chain.TempPlace
 import BtcLean.Impl.ISA.RV64.Chain.ScriptSizes
+import BtcLean.Impl.ISA.RV64.Chain.TempPlace
 
 /-!
 # `GetCoin` of a cache gets a place for the script

@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdCoinsAMD64
-import BtcLean.Impl.ISA.X86.Chain.BtcdTxHash
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBoxHash
-import BtcLean.Impl.ISA.X86.Chain.Go.BlockBoxAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.BoxCache
+import BtcLean.Impl.ISA.X86.Chain.BtcdTxHash
+import BtcLean.Impl.ISA.X86.Chain.Go.BlockBoxAt
 import BtcLean.Impl.ISA.X86.Chain.Go.HashLibrary
 import BtcLean.Impl.ISA.X86.Chain.Go.Narrow
 import BtcLean.Impl.ISA.X86.Chain.Go.PoolCall

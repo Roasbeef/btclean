@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.RV64.Chain.Step.VerdictAt
 import BtcLean.Impl.ISA.RV64.Chain.Tip.StreamAt
 import BtcLean.Impl.ISA.RV64.Chain.Tip.TipPlace
 import BtcLean.Impl.ISA.RV64.Chain.Tip.TipStep
-import BtcLean.Impl.ISA.RV64.Chain.Step.VerdictAt
 
 /-!
   # What the error message of `ConnectTip` needs from other functions

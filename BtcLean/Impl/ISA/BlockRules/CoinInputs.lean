@@ -1,5 +1,5 @@
-import BtcLean.Consensus.InputsValid
 import BtcLean.Consensus.BlockReward
+import BtcLean.Consensus.InputsValid
 import BtcLean.Impl.ISA.BlockRules.CoinLoad
 
 /-!

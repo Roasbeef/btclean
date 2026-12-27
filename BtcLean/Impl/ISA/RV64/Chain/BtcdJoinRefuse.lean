@@ -1,9 +1,9 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
+import BtcLean.Impl.ISA.RV64.Chain.Go.RuleVerdict
 import BtcLean.Impl.ISA.RV64.Chain.HoldLine
 import BtcLean.Impl.ISA.RV64.Chain.HoldTactic
 import BtcLean.Impl.ISA.RV64.Chain.JoinParts
 import BtcLean.Impl.ISA.RV64.Chain.JoinSlots
-import BtcLean.Impl.ISA.RV64.Chain.Go.RuleVerdict
-import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
 
 /-!
   # An invalid parent in btcd's maybeAcceptBlock

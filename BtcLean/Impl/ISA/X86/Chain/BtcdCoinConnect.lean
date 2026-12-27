@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.BtcdCoinConnect
 import BtcLean.Impl.ISA.BlockRules.CoinBlock
+import BtcLean.Impl.ISA.RV64.Chain.BtcdCoinConnect
 import BtcLean.Impl.ISA.X86.Chain.BtcdConnectParts
 
 /-!

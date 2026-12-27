@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.BlockImages.CoreConnectAMD64
 import BtcLean.Impl.ISA.BlockImages.CoreBlockAMD64
+import BtcLean.Impl.ISA.BlockImages.CoreConnectAMD64
 import BtcLean.Impl.ISA.RV64.Chain.HeldVector
 import BtcLean.Impl.ISA.RV64.Chain.OutsideCalls
 import BtcLean.Impl.ISA.X86.Chain.OutsideCalls

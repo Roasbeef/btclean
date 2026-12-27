@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Copies
+import BtcLean.Impl.ISA.Symbolic.Reads
 
 /-!
   # A copy in pieces

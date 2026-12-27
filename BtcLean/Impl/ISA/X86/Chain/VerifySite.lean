@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.RV64.Chain.HoldSite
 import BtcLean.Impl.ISA.X86.Chain.Go.Program
 import BtcLean.Impl.ISA.X86.Chain.Go.StoreSite
 import BtcLean.Impl.ISA.X86.Chain.Go.SwitchLists
-import BtcLean.Impl.ISA.RV64.Chain.HoldSite
 import BtcLean.Impl.ISA.X86.Chain.VerifyPlace
 
 /-!

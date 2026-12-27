@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.MoreLoaded
 import BtcLean.Impl.ISA.RV64.Chain.Go.CoinState
+import BtcLean.Impl.ISA.RV64.Chain.MoreLoaded
 import BtcLean.Impl.ISA.RV64.Chain.SwitchBlock
 
 /-!

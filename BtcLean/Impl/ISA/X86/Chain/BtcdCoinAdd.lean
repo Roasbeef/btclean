@@ -1,19 +1,19 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdCoinsAMD64
-import BtcLean.Impl.ISA.X86.Chain.BtcdScriptParses
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCoinAdd
 import BtcLean.Impl.ISA.RV64.Chain.Go.CoinsAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 import BtcLean.Impl.ISA.RV64.Chain.Go.Constant
+import BtcLean.Impl.ISA.RV64.Chain.Go.OutputAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.Reuse
+import BtcLean.Impl.ISA.RV64.Chain.Go.TakeOne
+import BtcLean.Impl.ISA.X86.Chain.BtcdScriptParses
 import BtcLean.Impl.ISA.X86.Chain.Go.CoinMap
 import BtcLean.Impl.ISA.X86.Chain.Go.IndexAt
-import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.Leaf
-import BtcLean.Impl.ISA.RV64.Chain.Go.OutputAt
+import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.OutPointCopy
 import BtcLean.Impl.ISA.X86.Chain.Go.PoolMeet
 import BtcLean.Impl.ISA.X86.Chain.Go.Weaken
-import BtcLean.Impl.ISA.RV64.Chain.Go.Reuse
-import BtcLean.Impl.ISA.RV64.Chain.Go.TakeOne
 
 /-!
   # Adding one output to a coin view of btcd on x86-64

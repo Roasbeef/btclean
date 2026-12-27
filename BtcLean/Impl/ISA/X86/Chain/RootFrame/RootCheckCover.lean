@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Chain.TextLength
 import BtcLean.Impl.ISA.X86.Chain.MerkleFrame.MerkleCover
+import BtcLean.Impl.ISA.X86.Chain.TextLength
 
 /-!
   # The type `RootCheckCover`

@@ -1,8 +1,8 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.Triples
 import BtcLean.Impl.ISA.X86.Chain.DetachCells
 import BtcLean.Impl.ISA.X86.Chain.DetachHead
 import BtcLean.Impl.ISA.X86.Chain.DetachSlots
 import BtcLean.Impl.ISA.X86.Chain.Go.Note
-import BtcLean.Impl.ISA.RV64.Chain.Go.Triples
 import BtcLean.Impl.ISA.X86.Chain.HoldTactic
 import BtcLean.Impl.ISA.X86.Chain.HoldUndo
 import BtcLean.Impl.ISA.X86.Chain.VerifyParts

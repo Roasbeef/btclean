@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BlockHash
-import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyParts
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyOpen
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyParts
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyTools
 import BtcLean.Impl.ISA.RV64.Chain.NameRegs
 import BtcLean.Impl.ISA.RV64.Chain.SameBytes

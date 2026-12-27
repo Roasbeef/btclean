@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.BlocksAt
 import BtcLean.Impl.ISA.RV64.Chain.BlockSettled
+import BtcLean.Impl.ISA.RV64.Chain.BlocksAt
 
 /-!
   # A new block in btcd's block index

@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdChecker
-import BtcLean.Impl.ISA.RV64.Chain.LogTypes
 import BtcLean.Impl.ISA.RV64.Chain.Go.Logger
+import BtcLean.Impl.ISA.RV64.Chain.LogTypes
 
 /-!
   # The soft forks that btcd forces on RV64

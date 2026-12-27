@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.CopyBytes
 import BtcLean.Impl.ISA.RV64.Chain.Coins.CoinMove
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin.Copy
+import BtcLean.Impl.ISA.RV64.Chain.CopyBytes
 
 /-!
 # `GetCoin` of a cache copies the bytes of the script

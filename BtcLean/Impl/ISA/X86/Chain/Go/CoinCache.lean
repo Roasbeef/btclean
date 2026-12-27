@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.CoinCache
 import BtcLean.Impl.ISA.BlockRules.CoinLoad
+import BtcLean.Impl.ISA.RV64.Chain.Go.CoinCache
 import BtcLean.Impl.ISA.RV64.Chain.Go.CoinsAt
 import BtcLean.Impl.ISA.X86.Chain.Go.Freeze
 import BtcLean.Impl.ISA.X86.Chain.Go.IndexAt

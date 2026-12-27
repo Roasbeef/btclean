@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.BlockImages.CoreActiveAMD64
-import BtcLean.Impl.ISA.X86.Chain.OutsideCalls
 import BtcLean.Impl.ISA.RV64.Chain.StringAt
+import BtcLean.Impl.ISA.X86.Chain.OutsideCalls
 
 /-!
   # Clearing a string of Core on x86-64

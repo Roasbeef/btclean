@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.RV64.Chain.BestStore
 import BtcLean.Impl.ISA.RV64.Chain.ChainChoice
 import BtcLean.Impl.ISA.RV64.Chain.Go.RuleVerdict
 import BtcLean.Impl.ISA.RV64.Chain.Marked
-import BtcLean.Impl.ISA.RV64.Chain.BestStore
 
 /-!
   # The best chain behind a new block

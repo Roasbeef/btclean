@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdBestAMD64
+import BtcLean.Impl.ISA.RV64.Chain.ReorgPath
 import BtcLean.Impl.ISA.X86.Chain.BtcdMarkInvalid
 import BtcLean.Impl.ISA.X86.Chain.CleanByte
-import BtcLean.Impl.ISA.RV64.Chain.ReorgPath
 import BtcLean.Impl.ISA.X86.Chain.ReorgRenew
 
 /-!
