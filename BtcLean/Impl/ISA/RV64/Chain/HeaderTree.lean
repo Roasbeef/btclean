@@ -11,7 +11,7 @@ import BtcLean.Consensus.HeaderChain.Valid
   * `HeaderTree.push`: a new header on top of a known block gives a larger tree.
   * `HeaderTree.suffix`: the lower part of a chain is the chain of its last
     block.
-  * `HeaderTree.fork`: two chains of a tree have the genesis block in common.
+  * `HeaderTree.last`: two chains of a tree have the genesis block in common.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain

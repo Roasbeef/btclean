@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HeaderTree
   Checked claims:
   * `TreeAt.walk`: the steps along the parents reach the node of each block of
     a chain.
+  * `TreeAt.same_root`: all chains start with the same node.
   * `TreeAt.same_chain`: two chains with the same last node are equal.
   * `TreeAt.on_chain`: a node is on a chain if and only if its own chain is the
     lower part of it.
@@ -49,6 +50,17 @@ theorem TreeAt.walk (at_ : TreeAt G S f T) (tree : HeaderTree P T) (eq : T H = l
     | cons z l =>
       rw [at_.link H y z (l ++ x :: r) eq]
       exact ih (tree.link H y z (l ++ x :: r) eq)
+
+/-- Two chains of the tree have the same first block. -/
+theorem TreeAt.same_root (at_ : TreeAt G S f T) (tree : HeaderTree P T) (some : T H ≠ [])
+    (some' : T H' ≠ []) : back S (f (hashKey H)) ((T H).length - 1) =
+      back S (f (hashKey H')) ((T H').length - 1) := by
+  obtain ⟨_, l, eq⟩ := tree.last some
+  obtain ⟨_, l', eq'⟩ := tree.last some'
+  have one := at_.walk tree eq
+  have two := at_.walk tree eq'
+  rw [eq, eq', List.length_append, List.length_append]
+  exact one.trans two.symm
 
 /-- A chain with the node of a block of the tree is the chain of this block. -/
 theorem TreeAt.same_chain (at_ : TreeAt G S f T) (tree : HeaderTree P T) (eq : T H = x :: l)

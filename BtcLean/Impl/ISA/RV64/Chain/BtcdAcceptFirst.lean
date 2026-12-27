@@ -92,8 +92,8 @@ theorem leads_acceptFirst (rt : Runtime G) (big : BigLibrary G) (math : BigArith
     fun a q heap st ⟨hash, word, word'⟩ frozen => ?_
   dsimp only at frozen
   rv_transport frozen
-  refine next_phase (leads_acceptNode rt lib types jumps parts indexes views site places index atTree
-    tree view st hash word word' (by omega)
+  refine next_phase (leads_acceptNode rt lib types jumps parts indexes views site places index
+    atTree tree view st hash word word' (by omega)
     (fun _ _ some bad back => .inl ⟨_, .broken some bad, back⟩)
     (fun _ _ some bad back => .inl ⟨_, .descends some bad, back⟩)
     fun _ _ some clean on back => .inr ⟨some, clean, on, back⟩)

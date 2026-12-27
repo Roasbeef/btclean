@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.Given
+import BtcLean.Impl.ISA.RV64.Chain.Go.Freeze
 
 /-!
   # The objects of btcd that hold the header chain
@@ -27,5 +27,9 @@ structure HeaderSite (G : Program) (S : Given) (b i v : Word) : Prop where
   object : Owned G.p.readable G.p.writable 8 (i, 64)
   /-- It may write the view. -/
   object' : Owned G.p.readable G.p.writable 8 (v, 32)
+  /-- The index is not on the stack. -/
+  off : Off G (i, 64)
+  /-- The view is not on the stack. -/
+  off' : Off G (v, 32)
 
 end BtcLean.Impl.ISA.RV64.Go

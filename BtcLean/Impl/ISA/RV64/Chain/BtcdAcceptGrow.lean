@@ -81,7 +81,7 @@ theorem leads_acceptOld (lib : IndexLibrary G V)
     simp
   · exact Finset.subset_insert _ _
   · refine ⟨own, pool', ?_, rest', ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-      (store.same lib ?_ ?_ ?_ ?_).more more⟩
+      (store.same lib ?_ ?_ ?_ ?_ ?_).more more⟩
     all_goals dsimp only
     all_goals try (first | with_reducible assumption | simp only [↓readPut, readMemory])
     · intro r mem x hit
@@ -93,6 +93,8 @@ theorem leads_acceptOld (lib : IndexLibrary G V)
     · region
     · region
     · region
+    · have := store.free
+      simp only [readMemory]
     · exact List.forall_mem_cons.mpr ⟨by region, pool.same (w := [(u 2 + 18446744073709551520#64,
         8)]) (by region) (by region)⟩
 
@@ -112,9 +114,10 @@ private theorem leads_initNew (rt : Runtime G) (big : BigLibrary G) (math : BigA
         fun _ heap => ∃ w d cap, Fresh G m heap [] (w, 32) ∧ Fresh G m heap [] (d, 8 * cap) ∧
           ChainAt G (S.keep heap [(r 10, 112), (w, 32), (d, 8 * cap)]) (r 10) (h :: l) ∧
           readLE heap (r 10) 8 = r 12 ∧ Symbolic.Bytes heap (r 10 + 16#64) h.hash.bytes) := by
-  refine (leads_initNode rt big math hashes jumps work code types globals ready spill obj head parent
-    low).mono fun t back => { back with out := ?_ }
-  obtain ⟨w, d, cap, one, two, chain⟩ := back.out.chain (ready.still back) parent some obj.toShown low
+  refine (leads_initNode rt big math hashes jumps work code types globals ready spill obj head
+    parent low).mono fun t back => { back with out := ?_ }
+  obtain ⟨w, d, cap, one, two, chain⟩ :=
+    back.out.chain (ready.still back) parent some obj.toShown low
   obtain ⟨_, _, _, _, _, words, _⟩ := id back.out
   exact ⟨w, d, cap, one, two, chain, words.parent, words.hash⟩
 
@@ -133,8 +136,8 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
     (low : (T h.prevBlockHash).length + 1 < 2 ^ 31)
     (cheap : 11 * G.fee + (V.total s.count + V.total s.dirty.card) ≤ e) :
     Leads G.p G.lib ⟨0x2da014#64, q, m⟩
-      (AcceptGrown G V P S m₀ rs cost old u i v (s.node (hashKey h.prevBlockHash)) s (growTree T h) H h
-        (e - (11 * G.fee + (V.total s.count + V.total s.dirty.card)))) := by
+      (AcceptGrown G V P S m₀ rs cost old u i v (s.node (hashKey h.prevBlockHash)) s
+        (growTree T h) H h (e - (11 * G.fee + (V.total s.count + V.total s.dirty.card)))) := by
   obtain ⟨now, pool, fresh, rest, top, thread, ⟨back, chain, header, flags, skip, previous, parent,
     node⟩, store⟩ := run
   have rest' := rest
@@ -147,7 +150,7 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
   have skirts := now.skirts
   have up' := store.tree.chain h.prevBlockHash
   obtain ⟨lock, free, pointer, nodes, marks, dirty, tree, heads', view, some, few, array, apart,
-    apart'⟩ := store
+    apart', off⟩ := store
   go_run
   have was := pool
   have able := now.able
@@ -174,8 +177,8 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
   clear bytes was able
   go_run
   refine leads_addNow (i := i) rt lib jumps locks indexes now pool apart' ?_
-    (p := readLE S.start (i + 48#64) 8) (f := s.node) (n := s.count) (K := s.dirty) (k := hashKey h.hash)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    (p := readLE S.start (i + 48#64) 8) (f := s.node) (n := s.count) (K := s.dirty)
+    (k := hashKey h.hash) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
   case refine_1 => go_side
   case refine_2 =>
     refine lib.nodes_same nodes fun s mem => pool.same (w := [(q₁ 10, 120)]) ?_ ?_ s
@@ -221,10 +224,11 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
       (w' := (u 2 + 18446744073709551368#64, 248) :: acceptRanges u i v s.array s.room) pool
       (fun r mem => (after.made r (part r mem)).lasting after.first fun _ mem => (nomatch mem))
       (by delta acceptRanges; region) (by delta acceptRanges; region)
-      (fun r mem t one => (far t one r mem).symm) fun r mem t one => pool.away r mem t (.tail _ (List.mem_append_left _ (part t one)))
-    · refine .done ⟨rfl, [(q₁ 10, 120), (w, 32), (d, 8 * cap)], ⟨Function.update s.node (hashKey h.hash) (q₁ 10), s.count + 1, ms',
-        insert (q₁ 10) s.dirty, hs', s.array, s.room⟩, ?_, ?_, ?_, extends_keep after.world.still,
-        ?_, ?_, finish⟩
+      (fun r mem t one => (far t one r mem).symm)
+      fun r mem t one => pool.away r mem t (.tail _ (List.mem_append_left _ (part t one)))
+    · refine .done ⟨rfl, [(q₁ 10, 120), (w, 32), (d, 8 * cap)],
+        ⟨Function.update s.node (hashKey h.hash) (q₁ 10), s.count + 1, ms', insert (q₁ 10) s.dirty,
+          hs', s.array, s.room⟩, ?_, ?_, ?_, extends_keep after.world.still, ?_, ?_, finish⟩
       all_goals dsimp only [HeaderStore.ranges]
       · exact fun r mem => after.made r (part r mem)
       · refine List.forall_mem_cons.mpr ⟨by region, fun r mem t one =>
@@ -237,7 +241,9 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
           extends_keep after.world.still
         have other : H ≠ h.hash := fun eq => some (eq ▸ new)
         refine ⟨own, pool', ?_, rest', ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-          ⟨?_, ?_, more.within pointer, ?_, ?_, ?_, ?_, heads, ?_, ?_, few, array, ?_, apart'⟩⟩
+          ⟨?_, ?_, more.within pointer, ?_, ?_, ?_, ?_, heads, ?_, ?_, few, array, ?_, apart',
+            List.forall_mem_cons.mpr ⟨off _ (.head _), fun r mem => (news r mem).off after.first
+              fun o mem => off o (.tail _ mem)⟩⟩⟩
         all_goals try (first | with_reducible assumption | simp only [↓readPut, readMemory])
         · intro r mem x hit
           obtain ⟨one, two, three, _⟩ := self r (by

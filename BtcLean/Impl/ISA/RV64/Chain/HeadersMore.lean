@@ -31,19 +31,19 @@ theorem HeadersAt.more (h : HeadersAt G V P S m i v s T H) (e : Extends S S') :
     tree := e.tree h.tree
     view := e.viewIn h.view }
 
-/-- Writes elsewhere keep the state. -/
+/-- Writes elsewhere keep the state. The lock of the view is free again. -/
 theorem HeadersAt.same {m' : Memory} (h : HeadersAt G V P S m i v s T H) (lib : IndexLibrary G V)
-    (one : Same (i + 24#64, 24) m m') (two : Same (i + 56#64, 8) m m') (three : Same (v, 32) m m')
+    (one : Same (i + 24#64, 24) m m') (two : Same (i + 56#64, 8) m m')
+    (three : Same (v + 8#64, 24) m m') (free : readLE m' v 4 = 0#64)
     (four : ∀ r ∈ s.ranges, Same r m m') : HeadersAt G V P S m' i v s T H :=
   { h with
     lock := h.lock.same one
-    free := (three.read (by region)).trans h.free
+    free := free
     nodes := lib.nodes_same h.nodes fun r mem => four r (.tail _ (List.mem_append_left _ mem))
     marks := by
       rw [two.read .refl]
       exact lib.marks_same h.marks fun r mem => four r (.tail _ (List.mem_append_right _ mem))
-    view := h.view.same
-      (fun x hit => three x (Part.at_ 8#64 24 (by dsimp only; decide) x hit)) (four _ (.head _)) }
+    view := h.view.same three (four _ (.head _)) }
 
 /-- The new nodes are the last blocks of chains. -/
 theorem HeadersAt.nodes_at (h : HeadersAt G V P S m i v s T H) :

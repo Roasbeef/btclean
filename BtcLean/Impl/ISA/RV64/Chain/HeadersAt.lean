@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdLock
+import BtcLean.Impl.ISA.RV64.Chain.Go.Freeze
 import BtcLean.Impl.ISA.RV64.Chain.Go.IndexView
 import BtcLean.Impl.ISA.RV64.Chain.Go.TreeAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.ViewIn
@@ -51,5 +52,7 @@ structure HeadersAt (G : Program) (V : IndexView) (P : HeaderChainParams) (S : G
   apart : Away (s.array, 8 * s.room) (s.map ++ s.marks)
   /-- The map does not meet the set. -/
   apart' : ∀ r ∈ s.map, Away r s.marks
+  /-- No range of the storage is on the stack. -/
+  off : ∀ r ∈ s.ranges, Off G r
 
 end BtcLean.Impl.ISA.RV64.Chain

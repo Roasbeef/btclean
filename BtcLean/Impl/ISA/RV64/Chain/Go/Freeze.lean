@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
   module turns a state of a run into one with more inputs, and back.
 
   Checked claims:
+  * `Fresh.off`: new objects are not on the stack.
   * `World.keep`, `Ready.keep`, `Now.keep`: ranges in use that are not on the
     stack can become inputs.
   * `Now.thaw`: they can become ranges to write again.
@@ -26,6 +27,10 @@ open Wide
 def Lasting (G : Program) (m : Memory) (r : Word × Nat) : Prop :=
   ∀ x, Hits r x → G.heap.live m x ∧ ¬G.heap.records x ∧
     (x.toNat < G.heap.floor ∨ G.top ≤ x.toNat)
+
+/-- The range is not on the stack. -/
+def Off (G : Program) (r : Word × Nat) : Prop :=
+  ∀ x, Hits r x → x.toNat < G.heap.floor ∨ G.top ≤ x.toNat
 
 variable {G : Program} {S S' : Given} {A : Activation} {sp pc base : Word} {depth k cost : Nat}
   {w l n w' l' K rs ws old : List (Word × Nat)} {m m₀ m' : Memory} {r : Nat → Word}
@@ -51,6 +56,21 @@ theorem Fresh.lasting (h : Fresh G m m' old s) (world : World G S m)
   by_contra! both
   obtain ⟨o, mem, other⟩ := origin (world.stack x both.1 both.2)
   exact absurd (last o mem x other).2.2 (by omega)
+
+/-- A range that calls leave alone lasts if it is not on the stack. -/
+theorem Off.lasting (h : Off G s) (held : Held G sp m s) : Lasting G m s := fun x hit =>
+  ⟨(held x hit).live, (held x hit).user, h x hit⟩
+
+/-- A part of a range that is not on the stack. -/
+theorem Off.part (h : Off G s) {q : Word × Nat} (part : Part q s) : Off G q :=
+  fun x hit => h x (part x hit)
+
+/-- A new object is not on the stack, also when it reuses other objects. -/
+theorem Fresh.off (h : Fresh G m m' old s) (world : World G S m) (off : ∀ o ∈ old, Off G o) :
+    Off G s := fun x hit => by
+  by_contra! both
+  obtain ⟨o, mem, other⟩ := (h x hit).2.2.2 (world.stack x both.1 both.2)
+  exact absurd (off o mem x other) (by omega)
 
 /-- Calls leave a lasting range alone. -/
 theorem Lasting.held (h : Lasting G m s) (high : sp.toNat ≤ G.top) : Held G sp m s :=
