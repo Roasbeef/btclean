@@ -46,8 +46,8 @@ private theorem nodeCell (site : NodeSite p lib H P a o cells free rest links ch
     nodeCut site ready
   rv_run code' 34 166
   refine leads_branch (fun zero => ?_) fun some => ?_
-  · refine nodeLook site frame u8 pooled
-    (fun w out ready => cut ready) fun w out frame w8 idle => ?_ obtain ⟨free', rest', idle⟩ := idle
+  · refine nodeLook site frame u8 pooled (fun _ _ => cut) fun w out frame w8 idle => ?_
+    obtain ⟨free', rest', idle⟩ := idle
     refine (nodeChunk site frame w8 idle).bind fun t hold => ?_
     obtain ⟨at_, frame, u8, b, held, first, last, new⟩ := hold
     obtain ⟨_, w, out⟩ := t
