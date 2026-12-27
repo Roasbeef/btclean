@@ -184,7 +184,7 @@ theorem tap_exits (N : EndNeeds j lib S)
         (iff_of_false id fun rule => ?_))
     · refine List.mem_append_left _ ((List.mem_append.mp one).elim (List.mem_append_left _)
         fun one => List.mem_append_right _ (turn_stretch one))
-    · have := rule.2.1 x mem
+    · have := rule.2.2.1 x mem
       omega
   obtain ⟨D', own⟩ := D.widen M old R new
   have M3 := D'.passing
@@ -238,6 +238,12 @@ theorem tap_exits (N : EndNeeds j lib S)
     have mem : w.I x ∨ J x ∨ tapInputs o x := .inr (.inr (.inr (.inr hit)))
     exact (one_ x mem).trans (fresh x mem)
   · rw [bytes]
-    exact ⟨fun clean => ⟨yes, fits, clean⟩, fun rule => rule.2.2⟩
+    have most_ : inputs.length ≤ 1000 := by
+      obtain ⟨front, tail, eq, bytes⟩ := tap_rest T.split same
+      have := V.few
+      rw [← bytes, List.length_map]
+      rw [eq, List.length_append] at this
+      omega
+    exact ⟨fun clean => ⟨yes, most_, fits, clean⟩, fun rule => rule.2.2.2⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

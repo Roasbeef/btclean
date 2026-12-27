@@ -260,7 +260,7 @@ theorem keyed (M : TaprootMemory p I J m heap vm wit space items key flags ctx m
       lined := hash.lined
       index := hash.index
       body := M.base.body
-      witnessAt := M.witness.last M.slice P.few null
+      witnessAt := M.witness.last M.slice (by have := P.few; omega) null
       annex := fun a found => short a (List.mem_of_getLast?
         ((Script.Taproot.annex?_eq_some_iff _ a).mp found).2.1)
       given := fun kind _ _ => M.base.hash kind }

@@ -34,6 +34,8 @@ structure TapSpend (j : Job) (lib : Library) (w : Turn) (spend : SpendContext) (
     (room cap below e fee most more copy : Nat) (m : Memory) : Prop where
   /-- The output key, the witness and the space for one more script. -/
   at_ : TapAt j w i prog key wit items room cap m
+  /-- The items fit the main stack. -/
+  few : items.length ≤ 1000
   /-- What verifyWitnessProgram needs. -/
   asked : ∀ heap, (∀ x, w.I x → heap x = m x) →
     (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x) →
