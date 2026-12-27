@@ -273,3 +273,24 @@ The runtime functions are the fields of
 the form of a theorem about the function, so that a proof of its code can
 replace it. [`BtcdHashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean)
 is a short example with a loop, two calls and a write barrier.
+
+### The contracts can hold together
+
+A contract that contradicts another one would make each theorem that uses both
+of them empty. So each new field needs a function in
+[`Chain/Model`](../BtcLean/Impl/ISA/RV64/Chain/Model/Library.lean). This
+directory has one simple program that meets all contracts at once:
+
+1. Write the function from states to states. `giveNat` returns a number in a new
+   slice, and `take` allocates bytes with any contents.
+2. Add it to `table` in `Library.lean`.
+3. Prove the field. `leads_serve` reduces it to a claim about one state, and
+   `take_grows`, `Grows.stores`, `Grows.trans` and `Grows.returned` prove the
+   part about the heap.
+
+`exists_start` in
+[`Exists`](../BtcLean/Impl/ISA/RV64/Chain/Model/Exists.lean) puts the code of
+the binary, its constants and any input in the first memory of this program, and
+shows that a caller has prepared a call. `runs_hashToBig` applies the theorem
+about HashToBig there. A new function should get such a corollary, too: it fails
+if a premise of the theorem cannot hold.

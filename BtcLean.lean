@@ -217,6 +217,16 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Runtime
 import BtcLean.Impl.ISA.RV64.Chain.Go.Stack
 import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
 import BtcLean.Impl.ISA.RV64.Chain.Go.World
+import BtcLean.Impl.ISA.RV64.Chain.Model.Arena
+import BtcLean.Impl.ISA.RV64.Chain.Model.BigLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Model.Digits
+import BtcLean.Impl.ISA.RV64.Chain.Model.Exists
+import BtcLean.Impl.ISA.RV64.Chain.Model.Grows
+import BtcLean.Impl.ISA.RV64.Chain.Model.Images
+import BtcLean.Impl.ISA.RV64.Chain.Model.Library
+import BtcLean.Impl.ISA.RV64.Chain.Model.Runtime
+import BtcLean.Impl.ISA.RV64.Chain.Model.Start
+import BtcLean.Impl.ISA.RV64.Chain.Model.Take
 import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Number
