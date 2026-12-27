@@ -86,6 +86,23 @@ proved here:
   for a bad transaction in a block
   ([`MessageLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/MessageLibrary.lean)).
 
+A theorem with contracts says nothing if the contracts, the code and the memory of
+the caller cannot hold together. For Core on RV64,
+[`CoreModel`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel) rules this out:
+
+* [`coreLibrary`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/Library.lean) is one library
+  that meets all these contracts, and every admitted call has a reply,
+* [`first`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/Images.lean) is one memory with
+  all pinned functions and constants, and with further ranges for the arguments,
+* [`exists_checkBlock`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/RunsCheckBlock.lean)
+  shows that all assumptions of `leads_checkBlock` hold at once for every block of at
+  most 4,000,000 bytes, and `runs_checkBlock` is the theorem without assumptions
+  about contracts.
+
+A new function needs such a corollary too. Add its arguments as ranges behind the
+binary, as [`BlockMemory.lean`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/BlockMemory.lean)
+does.
+
 ### Proved on x86-64
 
 | Function | Binary | Theorem |

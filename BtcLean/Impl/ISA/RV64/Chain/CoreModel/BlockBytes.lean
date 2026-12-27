@@ -186,7 +186,8 @@ private theorem rows_split {α β : Type} {R : Word → α → Memory → Prop}
 def spends (tx : Tx) : List (TxIn × List (List UInt8)) :=
   tx.body.inputs.val.zip (witnessStacks tx)
 
-private theorem spends_split (tx : Tx) : (spends tx).map Prod.fst = tx.body.inputs.val ∧
+/-- They have all inputs and all stacks. -/
+theorem spends_split (tx : Tx) : (spends tx).map Prod.fst = tx.body.inputs.val ∧
     (spends tx).map Prod.snd = witnessStacks tx := by
   have : tx.body.inputs.val.length = (witnessStacks tx).length := by simp [witnessStacks]
   exact ⟨List.map_fst_zip this.le, List.map_snd_zip this.ge⟩
