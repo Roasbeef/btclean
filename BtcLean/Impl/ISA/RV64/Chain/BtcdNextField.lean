@@ -70,7 +70,7 @@ set_option hygiene false in
 /-- The script is too short for the length field, by the last argument. -/
 local macro "next_short " none:term:max : tactic => `(tactic| (
     refine fail (op := op) rt lib table jumps code stored (by tx_fact) (by tx_fact) (by tx_fact)
-      (by simp only [readMemory]) fun op' tail' at' => ?_
+      (by simp only [readMemory]) (by rw [here]; simp) fun op' tail' at' => ?_
     obtain ⟨rfl, rfl⟩ := List.cons.inj (here.symm.trans at')
     exact $none))
 

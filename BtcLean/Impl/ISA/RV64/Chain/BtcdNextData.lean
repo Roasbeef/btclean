@@ -91,7 +91,7 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
       next_token (read.trans (ite_eq_left enough)) moved
     · rw [ite_eq_left (by omega)]
       refine fail (op := op) rt lib table jumps code kept (by tx_fact) (by tx_fact)
-        (by tx_fact) self ?_
+        (by tx_fact) self (by rw [here]; simp) ?_
       intro op' tail' at'
       obtain ⟨rfl, rfl⟩ := List.cons.inj (here.symm.trans at')
       rw [read, ite_eq_right enough]
@@ -103,7 +103,7 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     go_run
     rw [ite_eq_right (by omega)]
     refine fail (op := op) rt lib table jumps code kept (by tx_fact) (by tx_fact) (by tx_fact)
-      self ?_
+      self (by rw [here]; simp) ?_
     intro op' tail' at'
     obtain ⟨rfl, rfl⟩ := List.cons.inj (here.symm.trans at')
     rw [read, ite_eq_right (by omega)]
