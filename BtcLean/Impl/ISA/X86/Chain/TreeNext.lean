@@ -73,7 +73,8 @@ looks at the parent at offset 32 for the first time and at offset 48 after that.
 private theorem walk (tree : Planted m t a q) (split : t.list = xs ++ x :: ys)
     (nodup : t.list.Nodup) (shown : ∀ y ∈ t.list, Shown (reads p) 8 (y, 32)) (u7 : u 7 = x)
     (calm : Calm r u) (inside : ys ≠ [] → Ends p lib m fs r post (ys.headD 0#64))
-    (up : ys = [] → readLE m (a + 8#64) 8 = q → ∀ e v g, e = 32#64 ∧ x = a ∧ v 7 = a ∨ e = 48#64 ∧ x ≠ a ∧ v 0 = a →
+    (up : ys = [] → readLE m (a + 8#64) 8 = q → ∀ e v g,
+      e = 32#64 ∧ x = a ∧ v 7 = a ∨ e = 48#64 ∧ x ≠ a ∧ v 0 = a →
       Calm r v → Leads p lib ⟨coreAMD64TreeNextBase + e, v, g, m, fs⟩ post) :
     Leads p lib ⟨coreAMD64TreeNextBase, u, g, m, fs⟩ post := by
   have code' := code .treeNext

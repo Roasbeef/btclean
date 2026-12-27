@@ -15,21 +15,20 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.RV64.Chain hiding Source Handed Host
-open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (acceptCost)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {fs a c log : Word}
-  {R : List (Word × Nat)} {d : Nat} {r u : Nat → Word} {m heap : Memory}
+  {R : List (Word × Nat)} {d cost : Nat} {r u : Nat → Word} {m heap : Memory}
   {shows : Nat → Prop} {g : Flags}
 
 set_option maxRecDepth 65536 in
 /-- The function checks the proof of work of a new header. -/
 theorem accept_checked (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
-    (few : d + 24 ≤ acceptCost I) (regs : Regs c r u heap) (u6 : u 6 = a) :
+    (few : d + 24 ≤ cost) (regs : Regs c r u heap) (u6 : u 6 = a) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 928#64, u, g, heap, fs⟩ fun s =>
       P.pow.checkProofOfWork x.hash x.bits = true ∧
           Reached (coreAMD64AcceptBlockHeaderBase + 1104#64) fs (fun v out => Regs c r v out ∧

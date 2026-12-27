@@ -1,4 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.BranchHeight
+import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Distinct
+import BtcLean.Impl.ISA.RV64.Chain.GetAncestor.Above
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Context
 import BtcLean.Impl.ISA.X86.Chain.EntryAncestor
 import BtcLean.Impl.ISA.X86.Chain.TreeNext
@@ -22,13 +23,12 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.RV64.Chain hiding Source Handed Host
-open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (acceptCost)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {fs a c log y z : Word}
-  {xs ys : List Word} {R : List (Word × Nat)} {d : Nat} {r u : Nat → Word} {m heap : Memory}
+  {xs ys : List Word} {R : List (Word × Nat)} {d cost : Nat} {r u : Nat → Word} {m heap : Memory}
   {shows : Nat → Prop} {g : Flags}
 
 /-- The registers and the local variables during the search. -/
@@ -47,11 +47,16 @@ def Spoiled (p : Permissions) (H : Heap (UserData p)) (fs : Word) (x : BlockHead
     (out : Memory) : Prop :=
   v 1 = z ∧ Cleared p H fs x c y R d r m v out
 
-/-- The entry `z` is in the branch of the node `y`. -/
-def Below (I : HeaderIndex) (y z : Word) : Prop := ∃ e ∈ I.branch y, e.1 = z
+/-- The entry at a height belongs to the branch. -/
+private theorem ancestor_mem {es : Branch} {h : Nat} (lt : h < es.length) :
+    ∃ e ∈ es, (es.below h).tip = e.1 := by
+  obtain ⟨e, tail, eq⟩ := List.exists_cons_of_length_pos (l := es.below h) (by
+    rw [length_below lt]
+    omega)
+  exact ⟨e, List.mem_of_mem_drop (show e ∈ es.below h by simp [eq]), by rw [eq]; rfl⟩
 
 /-- The function returns to the loop with the next node `z`. -/
-private theorem scan_next (site : Site p lib H P genesis I x fs a c r m) (all : stackOf r ∈ R)
+private theorem scan_next (site : Site p lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
     (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (split : I.failed.list = xs ++ z :: ys)
     (u2 : u 2 = z) (state : Cleared p H fs x c y R d r m u heap)
     (s4 : readLE heap (r 4 - 224#64) 8 = c + 3272#64) :
@@ -83,16 +88,10 @@ private theorem scan_next (site : Site p lib H P genesis I x fs a c r m) (all : 
   have code := now.frame.code
   have nodup := index.failed.nodup
   have header : Owned (reads p) (writes p) 8 (c + 3272#64, 40) := index.failed.object
-  have shown (e : Word) (mem : e ∈ (c + 3272#64) :: I.failed.list) :
-      Shown (reads p) 8 (e, 32) := by
-    rcases List.mem_cons.mp mem with rfl | mem
-    · region
-    · have own : Owned (reads p) (writes p) 8 (e, 40) := index.failed.own e mem
-      region
   have live : c + 3272#64 ≠ 0#64 := fun zero => null (by
     simpa [zero] using (header.read.2 0 (show 0 < 40 by decide)).2)
   x_call (leads_treeNext code.index (tree := index.failed.tree) (nodup := nodup)
-    (shown := shown) (live := live) (split := split)) with q out changes result
+    (shown := index.failed.shown) (live := live) (split := split)) with q out changes result
   have s1 : readLE out (r 4 + 18446744073709551384#64) 8 = r 6 + 4#64 := by x_fact
   have s2 : readLE out (r 4 + 18446744073709551424#64) 8 = r 2 := by x_fact
   have s4 : readLE out (r 4 + 18446744073709551392#64) 8 = c + 3272#64 := by x_fact
@@ -111,21 +110,22 @@ private theorem scan_next (site : Site p lib H P genesis I x fs a c r m) (all : 
     refine leads_branch (fun same => ?_) fun _ => ?_
     · exact absurd (by rw [split]; simp [← show c + 3272#64 = z' from same])
         (List.nodup_cons.mp nodup).1
-    · refine .done ⟨by rfl, rfl, ?_, ⟨⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩, now, fresh⟩, ?_⟩
+    · refine .done ⟨by rfl, rfl, ?_, ⟨⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩, now, fresh⟩,
+        ?_⟩
       all_goals x_fact
 
 /-- The outcomes of the search. -/
 def ScanResult (p : Permissions) (H : Heap (UserData p)) (fs : Word) (I : HeaderIndex)
     (x : BlockHeader) (c y : Word) (R : List (Word × Nat)) (d : Nat) (r : Nat → Word) (m : Memory)
     (s : State) : Prop :=
-  (∀ e ∈ I.failed.list, ¬Below I y (I.failedKey e)) ∧
+  (∀ n ∈ I.failed.list, ∀ e ∈ I.branch y, e.1 ≠ I.failedKey n) ∧
       Reached (coreAMD64AcceptBlockHeaderBase + 240#64) fs (Cleared p H fs x c y R d r m) s ∨
-    ∃ e ∈ I.failed.list, Below I y (I.failedKey e) ∧
+    ∃ n ∈ I.failed.list, ∃ e ∈ I.branch y, e.1 = I.failedKey n ∧
       Reached (coreAMD64AcceptBlockHeaderBase + 1560#64) fs
-        (Spoiled p H fs x c y (I.failedKey e) R d r m) s
+        (Spoiled p H fs x c y (I.failedKey n) R d r m) s
 
 section
-variable (site : Site p lib H P genesis I x fs a c r m) (all : stackOf r ∈ R)
+variable (site : Site p lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
   (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (mem : y ∈ I.nodes)
 
 include site all gap mem
@@ -134,7 +134,7 @@ set_option maxRecDepth 65536 in
 /-- The function compares one failed entry with the ancestor at its height. -/
 private theorem scan_one (inside : z ∈ I.failed.list)
     (next : ∀ v g out, v 2 = z → Cleared p H fs x c y R d r m v out →
-      readLE out (r 4 - 224#64) 8 = c + 3272#64 → ¬Below I y (I.failedKey z) →
+      readLE out (r 4 - 224#64) 8 = c + 3272#64 → (∀ e ∈ I.branch y, e.1 ≠ I.failedKey z) →
       Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1488#64, v, g, out, fs⟩
         (ScanResult p H fs I x c y R d r m))
     (u2 : u 2 = z) (state : Cleared p H fs x c y R d r m u heap)
@@ -158,7 +158,7 @@ private theorem scan_one (inside : z ∈ I.failed.list)
     gap _ all _ (I.table_part (by simp [tableParts, node]))
   have offNode : Apart (stackOf r) (z, 40) := gap _ all _ (I.failed_part (by
     simp [HeaderIndex.failures, setParts, inside]))
-  simp only [HeaderIndex.branch, BitVec.add_assoc, addLiterals] at links height
+  simp only [BitVec.add_assoc, addLiterals] at links height
   simp only [subLiteral] at s1 s2 s4 s8
   x_run code'
   refine leads_pause (known := fun out => ∃ mid, Changes [(r 4 - 232#64, 64)] heap mid ∧
@@ -194,7 +194,8 @@ private theorem scan_one (inside : z ∈ I.failed.list)
   have code := now.frame.code
   x_call (leads_entryAncestor (es := I.branch y) (h := (I.below w).length) site.host code.index
     code.checks.header (chain := index.entries y mem) (some := by simp [HeaderIndex.branch])
-    (tip := by simp only [↓readPut]; rfl) (target := by simp only [↓readPut]; simp) (low := low)) with q out changes result
+    (tip := by simp only [↓readPut]; rfl) (target := by simp only [↓readPut]; simp) (low := low))
+    with q out changes result
   have s1 : readLE out (r 4 + 18446744073709551384#64) 8 = r 6 + 4#64 := by x_fact
   have s2 : readLE out (r 4 + 18446744073709551424#64) 8 = r 2 := by x_fact
   have s4 : readLE out (r 4 + 18446744073709551392#64) 8 = c + 3272#64 := by x_fact
@@ -214,15 +215,15 @@ private theorem scan_one (inside : z ∈ I.failed.list)
       exact null (by simpa [same] using (links.read.2 0 (show 0 < 28 by decide)).2)
     rw [ite_eq_left lt] at same
     obtain ⟨e, inBranch, tip⟩ := ancestor_mem lt
-    refine .done (.inr ⟨z, inside, ⟨e, inBranch, by rw [key, same, tip]⟩, rfl, rfl, ?_,
+    refine .done (.inr ⟨z, inside, e, inBranch, by rw [key, same, tip], rfl, rfl, ?_,
       ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩, now, fresh⟩)
     · rw [key]
       x_fact
     all_goals x_fact
   · refine next _ _ _ ?_ ⟨⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩, now, fresh⟩ ?_ ?_
     rotate_right
-    · rintro ⟨e, inBranch, same⟩
-      have ⟨lt, tip⟩ := (index.entries y mem).ancestor inBranch
+    · intro e inBranch same
+      have ⟨lt, tip⟩ := (index.entries y mem).found inBranch
         (h := (I.below w).length) (by rw [same, key]; exact height) low
       exact other (by rw [ite_eq_left lt, tip, same, key])
     all_goals x_fact
@@ -230,14 +231,14 @@ private theorem scan_one (inside : z ∈ I.failed.list)
 set_option maxRecDepth 65536 in
 /-- The rest of the loop. -/
 private theorem scan_rest (split : I.failed.list = xs ++ z :: ys)
-    (seen : ∀ e ∈ xs, ¬Below I y (I.failedKey e)) (u2 : u 2 = z)
+    (seen : ∀ n ∈ xs, ∀ e ∈ I.branch y, e.1 ≠ I.failedKey n) (u2 : u 2 = z)
     (state : Cleared p H fs x c y R d r m u heap)
     (s4 : readLE heap (r 4 - 224#64) 8 = c + 3272#64) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1512#64, u, g, heap, fs⟩
       (ScanResult p H fs I x c y R d r m) := by
-  have extend (new : ¬Below I y (I.failedKey z)) :
-      ∀ e ∈ xs ++ [z], ¬Below I y (I.failedKey e) := by
-    simpa [or_imp, forall_and] using ⟨seen, new⟩
+  have extend (new : ∀ e ∈ I.branch y, e.1 ≠ I.failedKey z) :
+      ∀ n ∈ xs ++ [z], ∀ e ∈ I.branch y, e.1 ≠ I.failedKey n := fun n mem =>
+    (List.mem_append.mp mem).elim (seen n) fun mem => List.mem_singleton.mp mem ▸ new
   induction ys generalizing xs z u g heap with
   | nil =>
     refine scan_one site all gap mem (by simp [split]) (fun v g out v2 state s4 new => ?_) u2
@@ -250,8 +251,53 @@ private theorem scan_rest (split : I.failed.list = xs ++ z :: ys)
       state s4
     refine from_there (scan_next site all gap split v2 state s4) ?_
     rintro v g out ⟨v2, state, s4⟩
-    exact ih (xs := xs ++ [z]) (by simp [split]) (extend new) v2 state s4 fun new' => by
-      simpa [or_imp, forall_and] using ⟨⟨seen, new⟩, new'⟩
+    exact ih (xs := xs ++ [z]) (by simp [split]) (extend new) v2 state s4 fun new' n mem =>
+      (List.mem_append.mp mem).elim (extend new n) fun mem => List.mem_singleton.mp mem ▸ new'
+
+set_option maxRecDepth 65536 in
+/-- The loop starts with the first node of the set. -/
+private theorem scan_start (state : Cleared p H fs x c y R d r m u heap) :
+    Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1453#64, u, g, heap, fs⟩
+      (ScanResult p H fs I x c y R d r m) := by
+  obtain ⟨⟨⟨u4, u5, u3, u12, u13, u14, df, s2, s8⟩, u15, s1⟩, now, fresh⟩ := state
+  have stack := site.stack
+  have ⟨guard, guardFixed, keep, bytes, null⟩ := site.host
+  have index := now.index site gap
+  have header : Owned (reads p) (writes p) 8 (c + 3272#64, 40) := index.failed.object
+  have first := index.failed.tree.first
+  have offSet : Apart (stackOf r) (c + 3272#64, 40) := gap _ all _ (I.failed_part (by
+    simp [HeaderIndex.failures, setParts]))
+  have code' := now.frame.code.index .acceptBlockHeader
+  simp only [BitVec.add_assoc, addLiterals] at first
+  simp only [subLiteral] at s1 s2 s8
+  x_run code' 240 1512
+  refine leads_pause (known := fun out => Changes [(r 4 - 232#64, 64)] heap out ∧
+    readLE out (r 4 - 232#64) 8 = r 6 + 4#64 ∧ readLE out (r 4 - 224#64) 8 = c + 3272#64 ∧
+    readLE out (r 4 - 192#64) 8 = r 2 ∧
+    readLE out (r 4 - 200#64) 1 = ((r 8).setWidth 8).setWidth 64)
+    ⟨by region, by x_fact, by x_fact, by x_fact, by x_fact⟩ ?_
+  clear code'
+  rintro out ⟨stores, s1, s4, s2, s8⟩
+  obtain ⟨_, now, stay⟩ := now.stored site all stores
+  have fresh := now.fresh site fresh stay
+  have nodup := index.failed.nodup
+  cases list : I.failed.list with
+  | nil =>
+    refine leads_branch (fun _ => ?_) fun other => absurd (by simp) other
+    have code' := now.frame.code.index .acceptBlockHeader
+    x_run code' 240
+    refine .done (.inl ⟨by simp [list], rfl, rfl,
+      ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, s2, s8⟩, ?_, s1⟩, now, fresh⟩)
+    all_goals x_fact
+  | cons z ys =>
+    refine leads_branch (fun same => ?_) fun _ => ?_
+    · exact absurd (by rw [list]; simp [← show z = c + 3272#64 from same])
+        (List.nodup_cons.mp nodup).1
+    · refine scan_rest site all gap mem (xs := []) (z := z) (ys := ys) list (by simp) ?_
+        ⟨⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, s2, s8⟩, ?_, s1⟩, now, fresh⟩ s4
+      · x_fact
+        rfl
+      all_goals x_fact
 
 /-- The scripts of the block in the node `y` were checked. -/
 def Settled (m : Memory) (y : Word) : Prop := 4 < (readLE m (y + 128#64) 4 &&& 7#64).toNat
@@ -273,8 +319,24 @@ theorem accept_scan (good : readLE m (y + 128#64) 4 &&& 96#64 = 0#64)
     fun s inside => gap s inside _ (I.table_part (by simp [tableParts, mem]))
   have code' := now.frame.code.index .acceptBlockHeader
   x_run code' 1453
-  trace_state
-  sorry
+  refine leads_branch (fun _ => ?_) fun bad => ?_
+  · have same : (BitVec.setWidth 32 (readLE m (y + 128#64) 4) &&& 7#32).toNat =
+        (readLE m (y + 128#64) 4 &&& 7#64).toNat := by
+      simp only [BitVec.toNat_and, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+      rw [show 7 % 2 ^ 32 = 2 ^ 3 - 1 from rfl, show 7 % 2 ^ 64 = 2 ^ 3 - 1 from rfl,
+        Nat.and_two_pow_sub_one_eq_mod, Nat.and_two_pow_sub_one_eq_mod]
+      omega
+    x_run code' 240 1453
+    rw [same]
+    refine leads_branch (fun settled => ?_) fun open_ => ?_
+    · refine .done (.inl ⟨settled, rfl, rfl,
+        ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, s2, s8⟩, ?_, s1⟩, now, fresh⟩)
+      all_goals x_fact
+    · refine (scan_start site all gap mem ⟨⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, s2, s8⟩, ?_, s1⟩, now,
+        fresh⟩).mono fun s done => .inr ⟨open_, done⟩
+      all_goals x_fact
+  · have value := (status_byte m (y + 128#64) (f := 96) (by decide)).mpr good
+    exact absurd (by simpa [readLE] using value) bad
 
 end
 

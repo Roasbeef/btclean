@@ -28,11 +28,11 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {fs a c log : Word}
-  {r : Nat → Word} {m : Memory} {shows : Nat → Prop} {g : Flags}
+  {cost : Nat} {r : Nat → Word} {m : Memory} {shows : Nat → Prop} {g : Flags}
 
 set_option maxRecDepth 65536 in
 /-- The first part of the function. -/
-theorem accept_start (site : Site p lib H P genesis I x fs a c r m)
+theorem accept_start (site : Site p lib H P genesis I x fs a c cost r m)
     (cover : Cover p lib H shows log c) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase, r, g, m, fs⟩ fun s =>
       s.fsBase = fs ∧ Inside p H fs x [stackOf r] 0 [] r m s.mem ∧ Regs c r s.regs s.mem ∧
@@ -40,7 +40,7 @@ theorem accept_start (site : Site p lib H P genesis I x fs a c r m)
       (s.pc = coreAMD64AcceptBlockHeaderBase + 240#64 ∧ x.hash = genesis ∨
         s.pc = coreAMD64AcceptBlockHeaderBase + 158#64 ∧ x.hash ≠ genesis) := by
   obtain ⟨host, code, link, df, stack, top, stackTaken, r7, header, manager, first, firstValue,
-    state, stateGap, place, index, indexGap, known, more, room⟩ := site
+    state, stateGap, place, index, indexGap, known, room⟩ := site
   have ⟨guard, guardFixed, keep, bytes, null⟩ := host
   have chain := manager.chain
   have code' := code.index .acceptBlockHeader

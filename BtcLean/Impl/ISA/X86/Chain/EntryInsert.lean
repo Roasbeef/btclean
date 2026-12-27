@@ -34,13 +34,13 @@ abbrev insertParts (h : Word) (t : Shape) (r : Nat → Word) : List (Word × Nat
 private abbrev Inserted (H : Heap (UserData p)) (h k : Word) (t : Shape) (key : Word → Word)
     (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word) : State → Prop :=
   Handed H ⟨coreAMD64EntryInsertBase, r, f, m, fs⟩ (insertParts h t r) fun _ out =>
-    Joined (user p) H h t key k out ∧ Since H [] (insertParts h t r) 1 m out
+    Joined (user p) H h t key k m out ∧ Since H [] (insertParts h t r) 1 m out
 
 set_option maxRecDepth 65536 in
 /-- The epilogue. -/
 private theorem insert_exit (host : Host p lib fs) (site : JoinSite p lib H h k t key r m)
     (frame : JoinFrame p fs r m heap) (u4 : u 4 = r 4 - 72#64) (df : Forward u)
-    (joined : Joined (user p) H h t key k heap)
+    (joined : Joined (user p) H h t key k m heap)
     (since : Since H [] (insertParts h t r) 1 m heap) :
     Leads p lib ⟨coreAMD64EntryInsertBase + 116#64, u, g, heap, fs⟩
       (Inserted H h k t key r f m fs) := by
@@ -194,7 +194,8 @@ private theorem insert_node (host : Host p lib fs) (site : JoinSite p lib H h k 
   have frame := frame.copied host same (copy_trans (total.copy (first.owned (used_part stackTaken
     saved)) (List.forall_mem_cons.mpr ⟨by region, fun q mem => ((gap q mem).mono saved).symm⟩))
     (changes_copy stores0 (by simpa using by region)))
-  exact insert_exit host site frame (by x_fact) (by x_fact) ⟨t', _, joined, .inr ⟨new, perm⟩⟩
+  exact insert_exit host site frame (by x_fact) (by x_fact)
+    ⟨t', _, joined, .inr ⟨new, (perm.since first).since before⟩⟩
     ((before.parts (List.forall_mem_singleton.mpr ⟨_, .head _, .refl⟩)).trans whole (by simp)
       fun q mem => .inl ⟨q, mem, .refl⟩)
 
@@ -204,7 +205,7 @@ theorem leads_entryInsert (host : Host p lib fs) (code : Linked p CoreIndexAMD64
     (site : JoinSite p lib H h k t key r m) :
     Leads p lib ⟨coreAMD64EntryInsertBase, r, f, m, fs⟩
       (Handed H ⟨coreAMD64EntryInsertBase, r, f, m, fs⟩ (insertParts h t r) fun _ out =>
-        Joined (user p) H h t key k out ∧ Since H [] (insertParts h t r) 1 m out) := by
+        Joined (user p) H h t key k m out ∧ Since H [] (insertParts h t r) 1 m out) := by
   obtain rfl := site.r7
   have ⟨guard, guardFixed, keep, bytes, null⟩ := host
   have stack := site.stack

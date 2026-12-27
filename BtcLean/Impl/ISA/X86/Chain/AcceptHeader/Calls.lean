@@ -24,18 +24,18 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen)
 open BtcLean.Impl.ISA.RV64.Chain (HeaderIndex Maker Since Text changes_frozen copy_trans taken_part)
-open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (LogCall Printable acceptCost)
+open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (LogCall Printable)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {fs a b c log : Word}
-  {R : List (Word × Nat)} {d : Nat} {ts us vs : List Text} {t : Text} {r w : Nat → Word}
+  {R : List (Word × Nat)} {d cost : Nat} {ts us vs : List Text} {t : Text} {r w : Nat → Word}
   {m heap old : Memory} {shows : Nat → Prop} {g : Flags}
 
 /-- The facts survive stores below the frame. -/
 theorem Inside.pushed (h : Inside p H fs x R d ts r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (all : stackOf r ∈ R)
+    (site : Site p lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
     (push : Changes [deep r] heap old) : Inside p H fs x R d ts r m old ∧
       Copy heap old (r 2) (r 2) 72 ∧ Copy heap old (r 4 - 232#64) (r 4 - 232#64) 64 := by
   have stack := site.stack
@@ -47,19 +47,19 @@ theorem Inside.pushed (h : Inside p H fs x R d ts r m heap)
 
 /-- There is room for more requests. -/
 theorem Inside.room (h : Inside p H fs x R d ts r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (e : Nat) (few : d + e ≤ acceptCost I) :
+    (site : Site p lib H P genesis I x fs a c cost r m) (e : Nat) (few : d + e ≤ cost) :
     ∃ k, H.room heap (k + e) :=
   h.texts.room site.room e few
 
 section
-variable (h : Inside p H fs x R d ts r m heap) (site : Site p lib H P genesis I x fs a c r m)
+variable (h : Inside p H fs x R d ts r m heap) (site : Site p lib H P genesis I x fs a c cost r m)
   (cover : Cover p lib H shows log c) (all : stackOf r ∈ R)
   (push : Changes [deep r] heap old) (link : Canonical (readLE old (w 4) 8)) (df : Forward w)
 
 include h site cover all push link df
 
 section
-variable (few : d + 4 ≤ acceptCost I)
+variable (few : d + 4 ≤ cost)
   (stack : Owned (reads p) (writes p) 16 (w 4 - 16392#64, 16392))
   (top : Shown (reads p) 8 (w 4, 8)) (part : Part (w 4 - 16384#64, 16392) (deep r))
 
@@ -165,7 +165,7 @@ end
 
 /-- The log can print a string. -/
 theorem Inside.printable (h : Inside p H fs x R d ts r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (mem : t ∈ ts)
+    (site : Site p lib H P genesis I x fs a c cost r m) (mem : t ∈ ts)
     (small : t.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b) : Printable (user p) H b heap := by
   have own := (site.slot (h.slots t mem)).1
   subst at_
@@ -173,9 +173,9 @@ theorem Inside.printable (h : Inside p H fs x R d ts r m heap)
 
 /-- A message with the name of the function and one string. -/
 theorem Inside.tellNamed (h : Inside p H fs x R d ts r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (push : Changes [deep r] heap old)
-    (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (few : d + 4 ≤ acceptCost I)
+    (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (few : d + 4 ≤ cost)
     (mem : t ∈ ts) (small : t.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b) (names : Names w)
     (w4 : w 4 = r 4 - 272#64)
     (format : readLE old (r 4 - 256#64) 8 = 0xc13ab8#64 ∨
@@ -195,9 +195,9 @@ theorem Inside.tellNamed (h : Inside p H fs x R d ts r m heap)
 
 /-- A message with two strings. -/
 theorem Inside.tellTwo {b' : Word} {s : Text} (h : Inside p H fs x R d ts r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (push : Changes [deep r] heap old)
-    (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (few : d + 4 ≤ acceptCost I)
+    (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (few : d + 4 ≤ cost)
     (mem : t ∈ ts) (mem' : s ∈ ts) (small : t.size + 1 ≤ 2 ^ 20) (small' : s.size + 1 ≤ 2 ^ 20)
     (at_ : t.at_ = b) (at' : s.at_ = b') (names : Names w) (w4 : w 4 = r 4 - 272#64)
     (format : readLE old (r 4 - 256#64) 8 = 0xc13b08#64 ∨
@@ -219,9 +219,9 @@ theorem Inside.tellTwo {b' : Word} {s : Text} (h : Inside p H fs x R d ts r m he
 
 /-- A message with the name of the function and two strings. -/
 theorem Inside.tellThree {b' : Word} {s : Text} (h : Inside p H fs x R d ts r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (push : Changes [deep r] heap old)
-    (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (few : d + 4 ≤ acceptCost I)
+    (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (few : d + 4 ≤ cost)
     (mem : t ∈ ts) (mem' : s ∈ ts) (small : t.size + 1 ≤ 2 ^ 20) (small' : s.size + 1 ≤ 2 ^ 20)
     (at_ : t.at_ = b) (at' : s.at_ = b') (names : Names w) (w4 : w 4 = r 4 - 256#64)
     (format : w 9 = 0xc13ad8#64 ∨ w 9 = 0xc13b58#64)
@@ -241,7 +241,7 @@ theorem Inside.tellThree {b' : Word} {s : Text} (h : Inside p H fs x R d ts r m 
 
 /-- A call that returns the block of the string at `b`. -/
 theorem Inside.drop (h : Inside p H fs x R d (us ++ t :: vs) r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (push : Changes [deep r] heap old)
     (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (at_ : t.at_ = b)
     (w4 : w 4 = r 4 - 240#64) (w7 : w 7 = b) :
