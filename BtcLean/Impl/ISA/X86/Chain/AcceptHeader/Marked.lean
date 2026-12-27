@@ -20,7 +20,8 @@ open Wide
 /-- The memory in the loop. The index has another set of changed entries, and the state is
 fresh. -/
 structure Marked (p : Permissions) (H : Heap (UserData p)) (fs c : Word) (I : HeaderIndex)
-    (x : BlockHeader) (R : List (Word × Nat)) (d : Nat) (r : Nat → Word) (m heap : Memory) : Prop where
+    (x : BlockHeader) (R : List (Word × Nat)) (d : Nat) (r : Nat → Word) (m heap : Memory) :
+    Prop where
   /-- The frame and the block hash. -/
   now : Inside p H fs x R d [] r m heap
   /-- The index. -/
