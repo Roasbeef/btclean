@@ -129,6 +129,12 @@ structure SetHeader (m : Memory) (h : Word) (t : Shape) : Prop where
 
 variable {m heap : Memory} {t : Shape} {a q h : Word}
 
+/-- A tree at the null address has no nodes. -/
+theorem Planted.empty (h : Planted m t 0#64 q) : t = .leaf := by
+  cases t with
+  | leaf => rfl
+  | node => exact absurd h.1.symm h.2.1
+
 /-- No node is at address zero. -/
 theorem Planted.nonzero (tree : Planted m t a q) : ∀ x ∈ t.list, x ≠ 0#64 := by
   induction t generalizing a q with

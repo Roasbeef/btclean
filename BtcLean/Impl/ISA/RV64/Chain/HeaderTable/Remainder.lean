@@ -28,7 +28,7 @@ theorem shown_word {read : Word → Prop} (own : Shown read 8 (a, 8 * n))
   omega
 
 /-- The remainder that selects the bucket. -/
-theorem bucket_word (some : 0 < n) (few : n ≤ 2 ^ 23) :
+theorem bucket_word (some : 0 < n) (few : n ≤ 2 ^ 25) :
     remainder false (hashCode k) (BitVec.ofNat 64 n) = BitVec.ofNat 64 (bucketOf n k) := by
   have lt : bucketOf n k < n := Nat.mod_lt _ some
   have nonzero : ¬BitVec.ofNat 64 n = 0 := fun zero =>
