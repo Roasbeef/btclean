@@ -201,9 +201,11 @@ import BtcLean.Impl.ISA.RV64.Chain.SetCompact
 import BtcLean.Impl.ISA.RV64.Chain.UintCompare
 import BtcLean.Impl.ISA.RV64.Chain.UintToArith
 import BtcLean.Impl.ISA.RV64.Chain.UintEqual
+import BtcLean.Impl.ISA.RV64.Chain.UintMulWord
 import BtcLean.Impl.ISA.RV64.Chain.UintShl
 import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
+import BtcLean.Impl.ISA.Symbolic.Limbs
 import BtcLean.Impl.ISA.Symbolic.Number
 import BtcLean.Impl.ISA.Symbolic.Copies
 import BtcLean.Impl.ISA.Symbolic.Shift

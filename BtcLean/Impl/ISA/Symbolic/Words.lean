@@ -189,6 +189,20 @@ theorem ofNat_same (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     BitVec.ofNat 64 a = BitVec.ofNat 64 b ↔ a = b := by
   rw [← BitVec.toNat_inj, toNat_small ha, toNat_small hb]
 
+/-- The upper half of a word. -/
+theorem upper_half (h : a < 2 ^ 64) : BitVec.ofNat 64 a >>> 32 = BitVec.ofNat 64 (a / 2 ^ 32) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, toNat_small h, toNat_small (by omega)]
+
+/-- The lower half of a word. -/
+theorem lower_half (x : BitVec 64) :
+    x <<< 32 >>> 32 = BitVec.ofNat 64 (x.setWidth 32).toNat := by
+  have := x.isLt
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq,
+    BitVec.toNat_ofNat, BitVec.toNat_setWidth]
+  omega
+
 /-- The value of a small number in 32 bits. -/
 theorem toNat_small32 (h : a < 2 ^ 32) : (BitVec.ofNat 32 a).toNat = a := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
