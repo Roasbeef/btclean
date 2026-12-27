@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.Symbolic.Words
   * `limb_changes`: changes elsewhere keep every word.
   * `number_bit`: setting a bit that is not set in one word of a number.
   * `number_quads`: a 256-bit number from its four 64-bit words.
+  * `number_same`, `number_word`: a 256-bit number from what its 64-bit words are.
   * `readLE_small`, `number_low`: the lowest words of a small number.
   * `number_not`: what flipping all bits does to a 256-bit number.
 -/
@@ -136,6 +137,22 @@ theorem number_quads (m : Memory) (a : Word) :
     BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc]
   simp only [readLE_toNat _ _ (le_refl 8)]
   rfl
+
+/-- Equal 64-bit words give equal numbers. -/
+theorem number_same {b : Word} (one : readLE heap b 8 = readLE m a 8)
+    (two : readLE heap (b + 8#64) 8 = readLE m (a + 8#64) 8)
+    (three : readLE heap (b + 16#64) 8 = readLE m (a + 16#64) 8)
+    (four : readLE heap (b + 24#64) 8 = readLE m (a + 24#64) 8) :
+    number heap b 32 = number m a 32 := by
+  rw [number_quads, number_quads, one, two, three, four]
+
+/-- A number with one 64-bit word that is not zero. -/
+theorem number_word {n : Nat} (small : n < 2 ^ 64) (one : readLE m a 8 = BitVec.ofNat 64 n)
+    (two : readLE m (a + 8#64) 8 = 0#64) (three : readLE m (a + 16#64) 8 = 0#64)
+    (four : readLE m (a + 24#64) 8 = 0#64) : number m a 32 = n := by
+  rw [number_quads, one, two, three, four, toNat_small small]
+  change n + 2 ^ 64 * (0 + 2 ^ 64 * (0 + 2 ^ 64 * 0)) = n
+  omega
 
 /-- The lowest 64-bit word of a small number is the number. -/
 theorem readLE_small (h : number m a 32 < 2 ^ 64) :
