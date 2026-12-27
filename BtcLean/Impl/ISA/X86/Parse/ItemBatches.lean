@@ -31,7 +31,8 @@ def ItemsRead (p : Permissions) (lib : Library) (H : Heap (UserData p)) (fs kind
     Prop :=
   (∃ d c xs rest, RowsLoop p lib H fs kind v l itemLayout r m a b h size 4760 4824 4832 1 n bs d
       xs.length c xs 0 rest t.mem ∧ Copy m t.mem (r 4 - 256#64) (r 4 - 256#64) 192 ∧
-    c + rest.length ≤ bs.length + 2 * n ∧ t.pc = coreAMD64ReadTxBase + 2261#64 ∧ t.fsBase = fs ∧
+    readLE t.mem (r 4 - 304#64) 8 = r 7 ∧ c + rest.length ≤ bs.length + 2 * n ∧
+    t.pc = coreAMD64ReadTxBase + 2261#64 ∧ t.fsBase = fs ∧
     t.regs 4 = r 4 - 312#64 ∧ Forward t.regs) ∨
   (decodeElems (α := CountedList UInt8) n bs = none ∧ Thrown t)
 
@@ -154,7 +155,8 @@ theorem itemBatches (site : ReaderSite p r l a b h size 4824 4832 24)
   rcases done with ⟨all, at_, eq⟩ | ⟨next, at_, later, few', step', s3⟩
   · subst at_ eq
     obtain rfl : j = 0 := by omega
-    exact .done (.inl ⟨_, _, _, _, s2.rows, s2.same, by omega, rfl, rfl, u43, df3⟩)
+    exact .done (.inl ⟨_, _, _, _, s2.rows, s2.same, s2.slots.pair, by omega, rfl, rfl, u43,
+      df3⟩)
   · subst at_
     have big : ys.length = xs.length + 208333 := by omega
     exact ih (n - ys.length) (by omega) s3.rows s3.slots s3.same (by omega) later few' step' u43

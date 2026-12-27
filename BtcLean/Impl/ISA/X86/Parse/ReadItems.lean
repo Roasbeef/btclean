@@ -15,7 +15,8 @@ namespace BtcLean.Impl.ISA.X86.Parse
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Keeps)
-open BtcLean.Impl.ISA.RV64.Chain (Since ofNat_zero taken_part copy_keep changes_copy changes_parts copy_trans)
+open BtcLean.Impl.ISA.RV64.Chain (Since ofNat_zero taken_part copy_keep changes_copy changes_parts
+copy_trans)
 open BtcLean.Impl.ISA.RV64.Parse (Made PairAt Room StreamAt cost counted_none counted_some
   itemLayout readSize scriptRoom sizeLimit size_takes streamLimit vectorLayout)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
@@ -39,7 +40,7 @@ def StackRead (p : Permissions) (lib : Library) (H : Heap (UserData p)) (fs kind
     rest.length < bs.length ∧ ParseHost p lib H fs kind v t.mem ∧ ReaderFrame r v l t.mem ∧
     StreamAt (user p) H a b size rest t.mem ∧ PairAt (user p) H (r 7) a t.mem ∧
     Since H [] [(a, 32), (h, 24), (r 4 - 4824#64, 4832)] (cost 3 bs rest) m t.mem ∧
-    Copy m t.mem (r 4 - 256#64) (r 4 - 256#64) 192 ∧
+    Copy m t.mem (r 4 - 256#64) (r 4 - 256#64) 192 ∧ readLE t.mem (r 4 - 304#64) 8 = r 7 ∧
     Made H stackLayout (H.taken m) h y.val t.mem ∧ t.pc = coreAMD64ReadTxBase + 2261#64 ∧
     t.fsBase = fs ∧ t.regs 4 = r 4 - 312#64 ∧ Forward t.regs) ∨
   (Codec.decode (α := CountedList (CountedList UInt8)) bs = none ∧ Thrown t)
@@ -60,7 +61,7 @@ theorem item_taken (x : CountedList UInt8) : Codec.encode x ≠ [] := fun none =
 theorem itemsDone (found : readSize bs = some (x, tail)) (t : State)
     (s : ItemsRead p lib H fs kind v l r m a b h size x.toNat tail t) :
     StackRead p lib H fs kind v l r m a b h size bs t := by
-  rcases s with ⟨d, c, xs, rest, s, same, paid, at_, fs_, u4, df⟩ | ⟨none, thrown⟩
+  rcases s with ⟨d, c, xs, rest, s, same, argument, paid, at_, fs_, u4, df⟩ | ⟨none, thrown⟩
   swap
   · exact .inr ⟨by rw [counted_some found, none]; rfl, thrown⟩
   obtain ⟨y, decoded, opened⟩ := s.done found
@@ -68,7 +69,7 @@ theorem itemsDone (found : readSize bs = some (x, tail)) (t : State)
   have count := s.progress.count
   have less := size_takes found
   exact .inl ⟨y, rest, decoded, by omega, s.env, s.frame, s.feed, s.pair,
-    s.since.less (by unfold cost; omega), same, opened.made (by decide), at_, fs_, u4, df⟩
+    s.since.less (by unfold cost; omega), same, argument, opened.made (by decide), at_, fs_, u4, df⟩
 
 set_option maxRecDepth 65536 in
 /-- The reader of one witness stack. The vector of items is empty at the start,
@@ -184,7 +185,8 @@ theorem readItems (env : ParseHost p lib H fs kind v m)
     ⟨argument3, rfl, input3, goalSlot, number⟩
   refine leads_branch (fun none => ?_) fun some => ?_
   · have zero : x.toNat = 0 := ofNat_zero (by omega) none
-    refine .done (itemsDone found _ (.inl ⟨0#64, 0, [], tail, ?_, same, by omega, rfl, rfl,
+    refine .done (itemsDone found _ (.inl ⟨0#64, 0, [], tail, ?_, same, argument3, by omega,
+      rfl, rfl,
       by x_fact, by x_fact⟩))
     simpa only [zero, List.length_nil] using started
   have pos : 0 < x.toNat := Nat.pos_of_ne_zero fun zero => some (by rw [zero])
