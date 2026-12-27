@@ -6322,7 +6322,27 @@ The proof is in [RV64/Chain/Step](RV64/Chain/Step).
 * [StepDone](RV64/Chain/Step/StepDone.lean) describes the memory after the
   return.
 
-ConnectTip and DisconnectTip are not proved yet. [StepCalls](RV64/Chain/Step/StepCalls.lean)
-states what the step needs from them, and from the functions that update the pool
-of waiting transactions, the warnings and the counters of references. The theorem
-says nothing about a system error, such as a failed read from the disk.
+[StepCalls](RV64/Chain/Step/StepCalls.lean) states what the step needs from
+ConnectTip and DisconnectTip, and from the functions that update the pool of
+waiting transactions, the warnings and the counters of references. ConnectTip is
+not proved yet. The theorem says nothing about a system error, such as a failed
+read from the disk.
+
+DisconnectTip takes the last block from the active chain. The proof is in
+[RV64/Chain/Tip](RV64/Chain/Tip).
+
+* [leads_disconnectTip](RV64/Chain/Tip/Disconnect.lean) says that the program
+  removes the effect of the block from the set of coins, adds the transactions of
+  the block to the pool for disconnected blocks, and makes the entry before the
+  tip the new tip. It returns true, and the verdict of the caller stays as it was.
+  `disconnect_removes` in the same file gives ActivateBestChainStep what it needs.
+* [TipRun](RV64/Chain/Tip/TipRun.lean) describes a program that has ranges of
+  memory of its own and lends some of them to the functions of the node.
+  [TipPhase](RV64/Chain/Tip/TipPhase.lean) describes the time when the set of
+  coins belongs to another chain than the active one.
+
+[TipCalls](RV64/Chain/Tip/TipCalls.lean) and [UndoCalls](RV64/Chain/Tip/UndoCalls.lean)
+state what the program needs from the functions that it calls. Examples are
+DisconnectBlock, the coin view, the read of a block, and FlushStateToDisk. They
+also assume that the node has no prune locks and that the log for time
+measurements is off.

@@ -33,9 +33,9 @@ private theorem check_hashes (entry : UndoEntry p lib H C K T cell c most m0 r m
     (state : UndoState p lib H C K T cell r m i V R ts us
       ⟨V.active, undoLayer r V.active, undoHeld e s 1, []⟩ V
         (undoRest r) n mid)
-    (regs : UndoRegs K T cell r e s T.verdict u) (u9 : u 9 = (undoView r).1)
+    (regs : UndoRegs K T.pool cell r e s T.verdict u) (u9 : u 9 = (undoView r).1)
     (enough : n + (c + c) ≤ undoRoom c most)
-    (next : ∀ q heap, UndoRegs K T cell r e s T.verdict q → q 9 = (undoView r).1 →
+    (next : ∀ q heap, UndoRegs K T.pool cell r e s T.verdict q → q 9 = (undoView r).1 →
       UndoState p lib H C K T cell r m i V R ts us
         ⟨V.active, undoLayer r V.active, undoHeld e s 1, []⟩ V
           (undoRest r) (n + c + c) heap →
@@ -47,7 +47,8 @@ private theorem check_hashes (entry : UndoEntry p lib H C K T cell c most m0 r m
   have ⟨⟨host, _⟩, later⟩ := state.base entry.ready.later
   have code' := (entry.act.frozen later) .disconnectTip
   rv_run code'
-  refine leads_undoCall (s := s) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 434#64) entry
+  refine leads_undoCall (s := s) (w := T.pool) (g := T.verdict)
+    (ret := coreRV64DisconnectTipBase + 434#64) entry
     (as := [undoLow r, undoPair r, undoVector r]) (X := [undoBest r])
     (bs := [undoHash r, (r 2 - 640#64, 64), (r 2 - 1048576#64, 3184)])
       state (by undo_regs) (by rv_fact; rfl) (by decide) (by omega) (fun _ _ _ ready =>
@@ -63,7 +64,8 @@ private theorem check_hashes (entry : UndoEntry p lib H C K T cell c most m0 r m
     have ⟨⟨_, _, _, run⟩, _⟩ := state
     (run.run.node.chain.entries e entry.tip).shown
   rv_run code'
-  refine leads_undoCall (s := s) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 448#64) entry
+  refine leads_undoCall (s := s) (w := T.pool) (g := T.verdict)
+    (ret := coreRV64DisconnectTipBase + 448#64) entry
     (as := [undoLow r, undoPair r, undoVector r, undoBest r]) (X := [undoHash r])
     (bs := [(r 2 - 640#64, 64), (r 2 - 1048576#64, 3184)])
       state (by undo_regs) (by rv_fact; rfl) (by decide) (by omega) (fun _ _ _ ready =>
@@ -96,9 +98,9 @@ theorem leads_undoCheck (entry : UndoEntry p lib H C K T cell c most m0 r m i V 
     (state : UndoState p lib H C K T cell r m i V R ts us
       ⟨V.active, undoLayer r V.active, undoHeld e s 1, []⟩ V
         (undoRest r) n mid)
-    (regs : UndoRegs K T cell r e s T.verdict u) (u9 : u 9 = (undoView r).1)
+    (regs : UndoRegs K T.pool cell r e s T.verdict u) (u9 : u 9 = (undoView r).1)
     (enough : n + (c + c + c) ≤ undoRoom c most)
-    (next : ∀ q heap, UndoRegs K T cell r e s T.verdict q → q 9 = (undoView r).1 →
+    (next : ∀ q heap, UndoRegs K T.pool cell r e s T.verdict q → q 9 = (undoView r).1 →
       UndoState p lib H C K T cell r m i V R ts us
         ⟨V.active, undoLayer r (xs ++ [d]), undoHeld e s 1, []⟩ V
           (undoRest r) (n + c + c + c) heap →
@@ -109,7 +111,8 @@ theorem leads_undoCheck (entry : UndoEntry p lib H C K T cell c most m0 r m i V 
   have ⟨⟨host, _⟩, later⟩ := state.base entry.ready.later
   have code' := (entry.act.frozen later) .disconnectTip
   rv_run code'
-  refine leads_undoBare (s := s) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 724#64)
+  refine leads_undoBare (s := s) (w := T.pool) (g := T.verdict)
+    (ret := coreRV64DisconnectTipBase + 724#64)
     entry state (by undo_regs) (by rv_fact; rfl) (by decide) (by omega) (fun _ _ _ ready =>
       entry.calls.undoes ready rfl rfl (undo_layer entry.active) entry.old entry.tip entry.link
         (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact))

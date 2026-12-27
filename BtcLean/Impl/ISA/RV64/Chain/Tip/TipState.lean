@@ -103,11 +103,12 @@ theorem leads_tipCall (state : TipState p lib H C K cell r m Q rs f i V (as ++ (
     Leads p lib ⟨pc, u, mid⟩ post := by
   obtain ⟨V', R, calm, run⟩ := state
   have ready := run.ready stack link (room_less room enough)
-  refine leads_handed (call V' R calm { ready with later := base.trans ready.later }) run.saved.1.keep
-    fun q heap q2 saves keeps ⟨f', i', W, R', E, step⟩ same => ?_
+  refine leads_handed (call V' R calm { ready with later := base.trans ready.later })
+    run.saved.1.keep fun q heap q2 saves keeps ⟨f', i', W, R', E, step⟩ same => ?_
   obtain ⟨rfl, calm', result⟩ := step.out
   obtain ⟨run', _⟩ := run.call step same stack (off f' q E heap result)
-  exact next f' q E heap q2 saves ⟨W, R', calm.trans calm', run'⟩ result (run.called step stack) (base.trans run'.run.later)
+  exact next f' q E heap q2 saves ⟨W, R', calm.trans calm', run'⟩ result
+    (run.called step stack) (base.trans run'.run.later)
 
 /-- The program calls a function of the node that gets no range of the program. -/
 theorem leads_tipBare {f' : TipPhase} {good : (Nat → Word) → Prop}
@@ -121,8 +122,9 @@ theorem leads_tipBare {f' : TipPhase} {good : (Nat → Word) → Prop}
         Settled H (topPart r :: own) mid heap → Later p m0 heap →
           Leads p lib ⟨u 1, q, heap⟩ post) : Leads p lib ⟨pc, u, mid⟩ post := by
   have form : own ++ ([] ++ []) = own := by simp
-  refine leads_tipCall (as := own) (X := []) (bs := []) (form.symm ▸ state) base stack link room enough call
-    (fun f' q E heap ⟨_, same, _⟩ => same ▸ .nil) fun f' q E heap q2 saves state
+  refine leads_tipCall (as := own) (X := []) (bs := []) (form.symm ▸ state) base stack
+    link room enough call (fun f' q E heap ⟨_, same, _⟩ => same ▸ .nil)
+    fun f' q E heap q2 saves state
       ⟨phase, same, result⟩ settled later => ?_
   subst same phase
   exact next q heap q2 saves (form ▸ state) result (List.append_nil own ▸ settled) later

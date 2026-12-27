@@ -74,7 +74,8 @@ private theorem fork_prologue (entry : StepEntry p lib H W K A fits cell c r m k
     next _ heap ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
       by rv_keeps⟩ (by rv_fact; rfl) (by rv_fact) (by rv_fact) known
   · exact ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
-      by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+      by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+      by rv_fact,
       by rv_fact⟩
   · region
   · rv_fact

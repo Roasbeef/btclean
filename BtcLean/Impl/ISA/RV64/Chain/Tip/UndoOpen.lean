@@ -83,8 +83,8 @@ private theorem undo_prologue (entry : UndoEntry p lib H C K T cell c most m0 r 
       u 10 = 168#64 → SelectSaved p lib cell r heap → Changes [topPart r] m heap →
         Leads p lib ⟨8750862#64, u, heap⟩ post) :
     Leads p lib ⟨coreRV64DisconnectTipBase, r, m⟩ post := by
-  have ⟨host, code, act, _, _, _, ready, state, verdict, pool, _, _, active, old, tip, link,
-    _, _, _⟩ := entry
+  have ⟨⟨host, code, act, _, _, _, _, _⟩, _, ready, state, verdict, pool, _, _, active, old, tip,
+    link⟩ := entry
   have start := ready.later
   have here' := host.frozen start
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := here'
