@@ -87,9 +87,9 @@ theorem outputRound (env : ParseHost p lib H cell kind v heap)
   · interval_cases i <;> (rv_fact; exact byte_back)
   have step2 := Since.changes (H := H) stores2 (by simpa using taken_part stack1 (by region))
   have both : Since H [] [(a, 32), (h + 8#64, 8), (e, 40), (r 2 - 4592#64, 4472)] (0 + 0) heap m2 :=
-    (step1.parts (by simpa using ⟨.inr (.inr (.inl .refl)), .inr (.inl .refl)⟩)).after step2
+    (step1.parts (by simpa using ⟨.inr (.inr (.inl .refl)), .inr (.inl .refl)⟩)).inside step2
       (by simpa [Covered] using .inr (.inr (.inr (by region))))
-  have text : Spells (r 2 - 144#64) (rest.take 8) m2 := (spells.take 8).copied (n := 8)
+  have text : Spells (r 2 - 144#64) (rest.take 8) m2 := (spells.take 8).moved (n := 8)
     (copy_trans copied (changes_copy stores (by simpa using ⟨offRow, by region⟩))) (by simp)
   refine outputTail env site spot stackTaken headerTaken
     (feed1.since step2 (by simpa using by region) (by simpa using by region))

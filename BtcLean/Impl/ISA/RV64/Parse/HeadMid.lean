@@ -87,12 +87,12 @@ theorem HeadMid.next (s : HeadMid p lib H cell kind v r m a b size bs k heap)
   have size : (bs.take k).length = k := by rw [List.length_take]; omega
   refine ⟨env, frame.copied saved, by rwa [List.drop_drop] at feed,
     pair.since step (by simpa using ⟨by region, by region, by region, by region⟩), ?_,
-    since.after step ?_, ?_, enough⟩
+    since.inside step ?_, ?_, enough⟩
   · clear saved kept
     rv_fact
   · simpa [Covered] using ⟨.inl .refl, .inr (.inl inside), .inr (.inr (by region)),
       .inr (.inr (by region))⟩
   · rw [List.take_add]
-    exact spells_append (old.copied kept (by omega)) (by rwa [size])
+    exact spells_append (old.moved kept (by omega)) (by rwa [size])
 
 end BtcLean.Impl.ISA.RV64.Parse

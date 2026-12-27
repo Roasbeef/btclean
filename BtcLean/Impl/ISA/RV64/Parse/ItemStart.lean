@@ -91,7 +91,7 @@ theorem itemStart (env : ParseHost p lib H cell kind v heap)
   refine .done (.inl ⟨x, tail, found, limit, rfl, ⟨env, ⟨by rv_fact, by rv_fact, by rv_fact,
     by rv_fact, by rv_fact, by rv_fact, by dsimp only; rv_keeps⟩, by rv_fact, feed2,
     pair1.since step2' (by simpa using ⟨by region, by region⟩),
-    (step1.parts (by simpa using ⟨.inr (.inr (.inl .refl)), .inr (.inl .refl)⟩)).after step2'
+    (step1.parts (by simpa using ⟨.inr (.inr (.inl .refl)), .inr (.inl .refl)⟩)).inside step2'
       (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (.inr .refl))⟩), by rv_fact⟩,
     ⟨by rv_fact, by rv_fact, by rv_fact⟩, q10, by rv_fact⟩)
 

@@ -83,12 +83,12 @@ theorem blockTxs (site : BlockSite p r a b size) (owns : BlockOwns H r a b size 
   have step1 := Since.changes (H := H) stores (by simpa using taken_part object1 (by region))
   have all : Since H [] [(a, 32), (r 11 + BitVec.ofNat 64 76, 4), (r 2 - 5264#64, 5144),
       (r 2 - 104#64, 48)] (0 + 0) heap m2 :=
-    (step.parts (by simpa using ⟨.inl .refl, .inr (.inr (.inr (by region)))⟩)).after step1
+    (step.parts (by simpa using ⟨.inl .refl, .inr (.inr (.inr (by region)))⟩)).inside step1
       (by simp [Covered, Part.refl])
   have mid : HeadMid p lib H cell kind v r m a b size bs 80 m2 := s.next site owns (n := 4)
     (by decide) long env all
     (feed.since step1 (by simpa using by region) (by simpa using by region))
-    (text.copied (n := 4) (copy_field (by decide) arrived) (by simp))
+    (text.moved (n := 4) (copy_field (by decide) arrived) (by simp))
   have since := mid.since
   have empty := since.copy (taken_part owns.object (b := r 11 + 80#64) (k := 24) (by region))
     (by simpa using ⟨by region, by region, by region⟩)
@@ -123,9 +123,9 @@ theorem blockTxs (site : BlockSite p r a b size) (owns : BlockOwns H r a b size 
   have wide : Part (r 11, 80) (r 11, 104) := .head (by decide)
   have total : Since H [] [(a, 32), (r 11, 104), (r 2 - 5264#64, 5264)]
       (0 + cost 4 (bs.drop 80) rest) m m3 :=
-    (since.parts (by simpa using ⟨.inl .refl, .inr (.inl wide), .inr (.inr .refl)⟩)).after step3
+    (since.parts (by simpa using ⟨.inl .refl, .inr (.inl wide), .inr (.inr .refl)⟩)).inside step3
       (by simpa [Covered] using ⟨.inl .refl, .inr (.inl (by region)), .inr (.inr (by region))⟩)
-  have there : Spells (r 11) (bs.take 80) m3 := head.copied (n := 80)
+  have there : Spells (r 11) (bs.take 80) m3 := head.moved (n := 80)
     (step3.copy (taken_part object2 wide) (by simpa using ⟨by region, by region, by region⟩))
     (by simp)
   have frame := frame.copied (step3.copy (taken_part low2 (b := r 2 - 56#64) (k := 56) (by region))

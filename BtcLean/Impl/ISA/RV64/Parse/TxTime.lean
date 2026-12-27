@@ -57,11 +57,11 @@ theorem txTaken {pos j : Nat} {m1 : Memory} (site : TxSite p r a b size)
   have ⟨link, stack, _, one, two, three, four, _, _, _, eight⟩ := site
   have written := Since.changes (H := H) stores (by simpa using objectTaken)
   have both : Since H [] [(a, 32), (r 2 - 276#64, 4)] (0 + 0) heap out :=
-    (step.parts (by simp [Part.refl])).after written (by simp [Covered, Part.refl])
+    (step.parts (by simp [Part.refl])).inside written (by simp [Covered, Part.refl])
   have low := s.since.owned owns.stack
   have mine : H.Owned m1 (r 2 - 276#64) 4 := step.owned (taken_part low (by region))
   have same := written.copy mine (by simpa using by region)
-  refine .inl ⟨long, rfl, u2, kept, text.copied same (by simp), ?_, both⟩
+  refine .inl ⟨long, rfl, u2, kept, text.moved same (by simp), ?_, both⟩
   exact s.next site owns both env (StreamBlock.advance place' spells fit long
       (written.copy dataTaken (by simpa using place'.off)) (written.owned objectTaken)
       (written.owned dataTaken) first last next place)
@@ -150,7 +150,7 @@ theorem txTime (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) si
     ⟨by region, copy_reads fun i lt => ?_, env⟩ fun m1 ⟨stores, copied, env⟩ => ?_
   · interval_cases i <;> (rv_fact; exact byte_back)
   have step := Since.changes (H := H) stores (by simpa using taken_part low (by region))
-  have text : Spells (r 2 - 276#64) (rest.take 4) m1 := (spells.take 4).copied copied (by simp)
+  have text : Spells (r 2 - 276#64) (rest.take 4) m1 := (spells.take 4).moved copied (by simp)
   exact txTimeStream (pos := pos) site owns s long step text env
     (feed.since step (by simpa using by region) (by simpa using by region)) (by rv_fact) fit
     (by rv_fact) (by rv_keeps) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact)

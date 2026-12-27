@@ -86,7 +86,7 @@ private theorem scriptPart {k : Nat} (env : ParseHost p lib H cell kind v heap)
       (by simpa using .inr (by region))
     have two' : Since H [] [(o, 32), (r 2 - 4448#64, 4328)] 0 m2 out :=
       .changes (by region) (by simpa using ⟨one'.owned taken, one'.owned got⟩)
-    have step := one'.after two' (by simp [Covered, Part.refl])
+    have step := one'.inside two' (by simp [Covered, Part.refl])
     have own := two'.owned grant.owned
     have offStack := new.apart stackTaken
     have offStream := new.apart feed.objectTaken

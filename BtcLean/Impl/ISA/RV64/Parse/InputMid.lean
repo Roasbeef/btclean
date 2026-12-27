@@ -66,7 +66,7 @@ theorem InputMid.next (s : InputMid p lib H cell kind v r a b h e size n goal he
     (old.owned (taken_part stackTaken (b := r 2 - 152#64) (k := 8) (by region)))
     (by simpa using ⟨by region, by region, by region, by region⟩)
   exact ⟨env, regs, w25, feed, pair.since step' (by simpa using ⟨by region, by region, by region,
-    by region⟩), old.after step' (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (.inl .refl)),
+    by region⟩), old.inside step' (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (.inl .refl)),
       .inr (.inr (.inr (by region))), .inr (.inr (.inr (by region)))⟩), by rv_fact, by rv_fact⟩
 
 end BtcLean.Impl.ISA.RV64.Parse

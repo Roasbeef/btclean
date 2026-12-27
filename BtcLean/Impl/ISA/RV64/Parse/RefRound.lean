@@ -105,7 +105,7 @@ theorem refRound (env : ParseHost p lib H cell kind v heap)
   rw [w11] at made
   rw [w11, spare] at step2
   have all := (step1.parts (T := [(a, 32), (h + 8#64, 8), (e, 16), (r 2 - 5120#64, 5000)])
-    (by simp [Part.refl])).after step2
+    (by simp [Part.refl])).inside step2
     (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (.inl .refl)),
     .inr (.inr (.inr (by region)))⟩)
   have last2 : readLE m2 (h + 8#64) 8 = e + 16#64 := by

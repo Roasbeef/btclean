@@ -66,7 +66,7 @@ theorem headVersion (site : BlockSite p r a b size) (owns : BlockOwns H r a b si
     ⟨by region, copy_reads fun i lt => ?_, env⟩ fun m1 ⟨stores, copied, env⟩ => ?_
   · interval_cases i <;> (rv_fact; exact byte_back)
   have step := Since.changes (H := H) stores (by simpa using taken_part low (by region))
-  have text : Spells (r 2 - 124#64) (bs.take 4) m1 := (spells.take 4).copied copied (by simp)
+  have text : Spells (r 2 - 124#64) (bs.take 4) m1 := (spells.take 4).moved copied (by simp)
   have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have code' := code .readBlock
@@ -106,7 +106,7 @@ theorem headVersion (site : BlockSite p r a b size) (owns : BlockOwns H r a b si
         (.head (by decide))⟩)
     have both : Since H [] [(a, 32), (r 11 + BitVec.ofNat 64 0, 4), (r 2 - 5264#64, 5144),
         (r 2 - 104#64, 48)] (0 + 0) heap m2 :=
-      (step.parts (by simpa using .inr (.inr (.inl (by region))))).after step2
+      (step.parts (by simpa using .inr (.inr (.inl (by region))))).inside step2
         (by simp [Covered, Part.refl])
     have same : Copy heap m2 b b size := changes_copy (rs := [(r 2 - 5264#64, 5264), (a, 32),
       (r 11, 104)]) ((changes_parts stores (by simpa using .inl (by region))).trans
@@ -120,7 +120,7 @@ theorem headVersion (site : BlockSite p r a b size) (owns : BlockOwns H r a b si
       (by rw [List.drop_zero]; exact advanced)
       (by
         rw [List.drop_zero, BitVec.add_zero]
-        exact text.copied (copy_field (by decide) arrived) (by simp))
+        exact text.moved (copy_field (by decide) arrived) (by simp))
     refine .done (.inl ⟨mid, rfl, ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
       by dsimp only; rv_keeps⟩, by rv_fact, ?_, by rv_fact⟩)
     rv_fact

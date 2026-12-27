@@ -76,7 +76,7 @@ theorem ItemMid.next (s : ItemMid p lib H cell kind v r a b h e size heap c rest
   have first := step'.copy (old.owned (taken_part headerTaken (b := h + 8#64) (k := 8) (by region)))
     (by simpa using ⟨by region, by region, by region⟩)
   exact ⟨env, regs, w19, feed, pair.since step' (by simpa using ⟨by region, by region, by region⟩),
-    old.after step' (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (.inl .refl)),
+    old.inside step' (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (.inl .refl)),
       .inr (.inr (.inr .refl))⟩), by rv_fact⟩
 
 end BtcLean.Impl.ISA.RV64.Parse

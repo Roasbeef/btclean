@@ -415,6 +415,9 @@ CoreParseRV64	coreRV64	MostInputs	-	0x8fb480	8
 CoreParseRV64	coreRV64	MostOutputs	-	0x8f44b0	8
 CoreParseRV64	coreRV64	MostItems	-	0x8f7358	8
 CoreTxHashRV64	coreRV64	WriteCompact	_Z16WriteCompactSizeI12ParamsStreamIR10HashWriter20TransactionSerParamsEEvRT_m	-	-
+CoreParseTextsRV64	coreRV64	EndText	-	0x8f69d0	32
+CoreParseTextsRV64	coreRV64	CompactTexts	-	0x8f7080	66
+CoreParseTextsRV64	coreRV64	TxTexts	-	0x8fb1b8	67
 BtcdMerkleRV64	btcdRV64	MerkleBranches	github.com/btcsuite/btcd/blockchain.HashMerkleBranches	-	-
 BtcdMerkleRV64	btcdRV64	MerkleAdd	github.com/btcsuite/btcd/blockchain.(*rollingMerkleTreeStore).add	-	-
 BtcdMerkleRV64	btcdRV64	MerkleStore	github.com/btcsuite/btcd/blockchain.(*rollingMerkleTreeStore).calcMerkleRoot	-	-

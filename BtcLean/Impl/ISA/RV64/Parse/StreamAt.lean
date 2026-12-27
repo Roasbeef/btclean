@@ -39,7 +39,7 @@ variable {p : Permissions} {H : Heap (Data p)} {m heap : Memory} {a b c : Word} 
   {bs : List UInt8} {gone S : List (Word × Nat)}
 
 /-- Bytes survive a copy. -/
-theorem _root_.BtcLean.Impl.ISA.RV64.Chain.Spells.copied (h : Spells c bs m)
+theorem _root_.BtcLean.Impl.ISA.RV64.Chain.Spells.moved (h : Spells c bs m)
     (same : Copy m heap a c n) (fit : bs.length ≤ n) : Spells a bs heap := fun i lt =>
   (same i (by omega)).trans (h i lt)
 
@@ -66,7 +66,7 @@ theorem StreamAt.copied (h : StreamAt p H a b size bs m) (object : Copy m heap a
     StreamAt p H a b size bs heap := by
   obtain ⟨pos, fit, first, last, count, bytes⟩ := h.left
   refine ⟨h.place, one, two, pos, fit, by rv_fact, by rv_fact, by rv_fact, ?_⟩
-  exact bytes.copied (copy_slice data fit) (le_refl _)
+  exact bytes.moved (copy_slice data fit) (le_refl _)
 
 /-- The rest of the stream is not longer than the block. -/
 theorem StreamAt.short (h : StreamAt p H a b size bs m) : bs.length ≤ streamLimit := by
@@ -94,7 +94,7 @@ theorem StreamBlock.advance {pos k : Nat} (place : StreamBlock p a b size)
   · rw [List.length_drop]
     omega
   · rcases now with rfl | ⟨rfl, all⟩
-    · have := (spells.copied (copy_slice data fit) (le_refl _)).drop n
+    · have := (spells.moved (copy_slice data fit) (le_refl _)).drop n
       rwa [BitVec.add_assoc, ← BitVec.ofNat_add] at this
     · rw [List.drop_eq_nil_of_le (by omega)]
       exact .nil

@@ -62,7 +62,8 @@ theorem Probe.frozen {out : Memory} (h : Probe p a e heap) (keep : Frozen p heap
   rw [h.1.first keep 8 (by decide), second]
   exact h.2
 
-instance steadyProbe : Steady p (Probe p) := ⟨Probe.frozen⟩
+/-- Such answers survive changes of writable bytes. -/
+instance steadyProbe : Fact (Steady p (Probe p)) := ⟨Probe.frozen⟩
 
 /-- The function returns the number `v`. -/
 abbrev Sought (r : Nat → Word) (m : Memory) (v : Word) : State → Prop :=

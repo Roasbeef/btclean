@@ -82,7 +82,7 @@ private theorem growBytesEnd {d : Word} {heap : Memory} (env : ParseHost p lib H
     ⟨by region, by rv_fact, by rv_fact; exact BitVec.add_comm _ _,
       by rv_fact; exact BitVec.add_comm _ _, env⟩ fun out ⟨stores, first, last, stop, env⟩ => ?_
   have step := Since.changes (H := H) stores (by simpa using since.owned taken)
-  have all := since.after step (by simp [Covered, Part.refl])
+  have all := since.inside step (by simp [Covered, Part.refl])
   have ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, sg⟩ := frame
   have code' := env.code .growBytes
   rv_run code'
@@ -250,7 +250,7 @@ private theorem growBytesBody {m1 : Memory} (env : ParseHost p lib H cell kind v
   have frame := frame.copy ((Since.grant g).copy (a := r 2 - 96#64) (n := 96)
     (now.owned (taken_part stackTaken (by region))) (by simpa using by region))
   have before : Since H [] [(o, 24), (r 2 - 4192#64, 4192)] (units n) m m2 :=
-    ((now.after (.grant grant) (by simp [Covered, Part.refl])).parts
+    ((now.inside (.grant grant) (by simp [Covered, Part.refl])).parts
       (by simp [Part.refl])).less (by omega)
   exact growBytesFill env link stack object gap stackTaken taken some small frame before block
     (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact)

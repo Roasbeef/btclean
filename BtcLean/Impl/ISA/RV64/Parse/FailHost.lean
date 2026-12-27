@@ -143,7 +143,8 @@ theorem leads_thrown {post : State → Prop} (kind : r 11 = 13603952#64)
     Leads p lib ⟨8749946#64, r, m⟩ post := .done (k ⟨rfl, kind, finish⟩)
 
 /-- Find the value of a register that was written. -/
-macro "rv_value" : tactic => `(tactic| (simp only [↓readPut, readKnown] <;> exact rfl))
+macro (name := rvValueTactic) "rv_value" : tactic =>
+  `(tactic| (simp only [↓readPut, readKnown] <;> exact rfl))
 
 /-- Build a failure and throw it. The run is behind the last branch in front of
 the first call. The first term names the function, then come the facts about

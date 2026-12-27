@@ -64,7 +64,7 @@ theorem headPrevious (site : BlockSite p r a b size) (owns : BlockOwns H r a b s
       simpa using ⟨taken_part (s.since.owned owns.object) (by region), taken_part low (by region)⟩)
   have object1 := step.owned objectTaken
   have text : Spells (r 11 + 4#64) ((bs.drop 4).take 32) m1 :=
-    (spells.take 32).copied copied (by simp)
+    (spells.take 32).moved copied (by simp)
   have off1 : Apart (r 11 + 4#64, 32) (b, size) := by region
   have finish {w : Nat → Word} {out : Memory} {j : Nat} (env : ParseHost p lib H cell kind v out)
       (stores : Changes [(a, 32)] m1 out) (regs : HeadRegs r cell a w)
@@ -77,7 +77,7 @@ theorem headPrevious (site : BlockSite p r a b size) (owns : BlockOwns H r a b s
     have step1 := Since.changes (H := H) stores (by simpa using object1)
     have all : Since H [] [(a, 32), (r 11 + BitVec.ofNat 64 4, 32), (r 2 - 5264#64, 5144),
         (r 2 - 104#64, 48)] (0 + 0) heap out :=
-      (step.parts (by simpa using ⟨.inr (.inl .refl), .inr (.inr (.inl (by region)))⟩)).after step1
+      (step.parts (by simpa using ⟨.inr (.inl .refl), .inr (.inr (.inl (by region)))⟩)).inside step1
         (by simp [Covered, Part.refl])
     refine .done (.inl ⟨s.next site owns (n := 32) (by decide) (by omega) env all
       (StreamBlock.advance ⟨streamOwned, data, off, limit⟩ spells
@@ -85,7 +85,7 @@ theorem headPrevious (site : BlockSite p r a b size) (owns : BlockOwns H r a b s
         (copy_trans (step1.copy (step.owned dataTaken) (by simpa using off))
           (step.copy dataTaken (by simpa using ⟨off1, two.mono (by region)⟩)))
         (all.owned objectTaken) (all.owned dataTaken) first last' next place)
-      (text.copied (n := 32)
+      (text.moved (n := 32)
       (step1.copy (step.owned (taken_part (s.since.owned owns.object) (by region)))
         (by simpa using by region)) (by simp)), rfl, regs⟩)
   have code' := code .readBlock
@@ -157,7 +157,7 @@ theorem headRoot (site : BlockSite p r a b size) (owns : BlockOwns H r a b size 
   rw [spare] at step2
   have all : Since H [] [(a, 32), (r 11 + BitVec.ofNat 64 36, 32), (r 2 - 5264#64, 5144),
       (r 2 - 104#64, 48)] (0 + 0) heap m2 :=
-    (step1.parts (by simpa using .inr (.inr (.inr (by region))))).after step2.free (by
+    (step1.parts (by simpa using .inr (.inr (.inr (by region))))).inside step2.free (by
       simpa [Covered] using ⟨.inl .refl, .inr (.inl .refl), .inr (.inr (.inl (by region)))⟩)
   exact .done (.inl ⟨s.next site owns (n := 32) (by decide)
     (by rw [List.length_drop] at enough; omega) env all feed2 text, rfl,

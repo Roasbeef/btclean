@@ -91,7 +91,7 @@ theorem txStart (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) s
   have object := RowBlock.granted env.low now grant (by decide)
   have step := Since.grant grant
   have both : Since H [] [(r 2 - 4992#64, 4992)] 1 m m2 :=
-    (now.after step (by simpa [Covered] using by region)).less (by decide)
+    (now.inside step (by simpa [Covered] using by region)).less (by decide)
   have flag := both.copy owns.pair (by simpa using four)
   have saved := step.copy (taken_part low (b := r 2 - 368#64) (k := 368) (by region))
     (by simpa using by region)
@@ -159,9 +159,9 @@ theorem txStart (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) s
   have next : Since H [] [(a, 32), (r 2 - 4992#64, 4992)] (1 + 0) m m3 :=
     wide.trans step2 (by simp) (by
       simpa using ⟨.inl (.inr (by region)), .inr object.fresh⟩)
-  have more := next.after step3.free
+  have more := next.inside step3.free
     (by simpa [Covered] using ⟨.inl .refl, .inr (by region), .inr (by region)⟩)
-  have all := (more.after step4
+  have all := (more.inside step4
     (by simpa [Covered] using ⟨.inr (by region), .inr (by region)⟩)).less (d := 1) (by decide)
   have block := ((object.since step2).since step3).since step4
   have feed5 := feed4.since step4 (by simpa using ⟨by region, by region⟩)

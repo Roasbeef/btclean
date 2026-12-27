@@ -325,6 +325,9 @@ are a contract at first.
 `CBlock::Unserialize` (688, 511), `UnserializeTransaction` (3594, 4299) and the
 variants of `ReadCompactSize` (about 524, 637).
 
+On RV64 this part is done. [`Parse`](../BtcLean/Impl/ISA/RV64/Parse/README.md) states what is
+proved and what it assumes.
+
 ## btcd
 
 ### Headers (M1)

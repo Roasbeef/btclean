@@ -65,7 +65,7 @@ theorem leads_computeWtxid (env : HashEnv p lib cell m) (link : (r 1).toNat % 2 
     rv_return
     refine ⟨by rv_fact, ?_⟩
     rw [wtxid_plain form]
-    exact same.copied copied tx.txid.length_val.le
+    exact same.moved copied tx.txid.length_val.le
   | true =>
   have segwit : readLE m (r 11 + 56#64) 1 = 1#64 := by
     rw [body.segwit, form, ite_eq_left rfl]
@@ -106,6 +106,6 @@ theorem leads_computeWtxid (env : HashEnv p lib cell m) (link : (r 1).toNat % 2 
   rv_run code'
   rv_run code'
   rv_return
-  exact ⟨trivial, digest.copied copied (Sha256.sha256_length _).le⟩
+  exact ⟨trivial, digest.moved copied (Sha256.sha256_length _).le⟩
 
 end BtcLean.Impl.ISA.RV64.Parse

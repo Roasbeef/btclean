@@ -127,8 +127,8 @@ theorem WitnessAt.turn {i j : Nat} (s : WitnessAt p lib H cell kind v r m start 
   refine ⟨env, frame.copied (changes_copy stores (by simpa using by region)),
     feed.since step (by simpa using by region) (by simpa using by region),
     pair.since step (by simpa using by region),
-    since.after step (by simpa [Covered] using .inr (by region)),
-    later.after step (by simpa [Covered] using .inr (.inr (by region))), block.since step,
+    since.inside step (by simpa [Covered] using .inr (by region)),
+    later.inside step (by simpa [Covered] using .inr (.inr (by region))), block.since step,
     fun j lt => ?_, fun j lt le => (todo j lt le).since step avoid (.copy (row j lt)), progress,
     first', last', offset, count, copy_keep low stores (by simpa using by region),
     copy_keep high stores (by simpa using by region)⟩

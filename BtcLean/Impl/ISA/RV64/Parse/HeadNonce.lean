@@ -64,7 +64,7 @@ theorem headNonce (site : BlockSite p r a b size) (owns : BlockOwns H r a b size
   have step := Since.changes (H := H) stores (by simpa using taken_part low (by region))
   have mine := step.owned (taken_part low (b := r 2 - 72#64) (k := 4) (by region))
   have text : Spells (r 2 - 72#64) ((bs.drop 76).take 4) m1 :=
-    (spells.take 4).copied copied (by simp)
+    (spells.take 4).moved copied (by simp)
   have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have code' := code .readBlock

@@ -117,7 +117,7 @@ theorem itemData (site : ReaderSite p r a b h size 4992 24)
       unfold units
       omega
     · rw [value]
-      exact (spells.take _).copied (copy_keep arrived stores (by simpa using blockStream.symm))
+      exact (spells.take _).moved (copy_keep arrived stores (by simpa using blockStream.symm))
         (by simp)
     · rw [size']
       exact ⟨Nat.mod_one _, block.owned.read⟩

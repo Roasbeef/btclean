@@ -81,8 +81,8 @@ theorem outputScript (env : ParseHost p lib H cell kind v m)
     with x rest' q m2 found less same step2 feed2 made
   obtain ⟨y, decoded, value, rfl⟩ := accept x rest' found
   have one' : Since H [] [(a, 32), (h + 8#64, 8), (e, 40), (r 2 - 4592#64, 4472)] (0 + 0)
-      heap m1 := step.after step1 (by simpa [Covered] using .inr (.inr (.inl (by region))))
-  have both := one'.after step2 (by
+      heap m1 := step.inside step1 (by simpa [Covered] using .inr (.inr (.inl (by region))))
+  have both := one'.inside step2 (by
     simpa [Covered] using ⟨.inl .refl, .inr (.inr (.inl (by region))),
       .inr (.inr (.inr (by region)))⟩)
   have took := bytes_takes found

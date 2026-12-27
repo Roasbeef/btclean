@@ -118,7 +118,7 @@ theorem leads_streamRead (host : Host p lib cell m) (fail : FailHost p H lib kin
           refine parsed_back link rfl top kept (ite_eq_left enough) (by simp) since
             (StreamBlock.advance ⟨object, data, off, limit⟩ spells fit enough block
               (since.owned objectTaken) (since.owned dataTaken) first last next place) ?_
-          exact (spells.take n).copied (copy_keep arrived stores (by simpa using four.symm))
+          exact (spells.take n).moved (copy_keep arrived stores (by simpa using four.symm))
             (by simp)
         have code' := code .streamRead
         rv_run code'

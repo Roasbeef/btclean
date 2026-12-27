@@ -63,7 +63,7 @@ theorem TxMid.next (s : TxMid p lib H cell kind v r m a b size o ver c rest heap
   have saved : Copy heap out (r 2 - 120#64) (r 2 - 120#64) 120 := by
     have := copy_slice (o := 8) (k := 120) high (by decide)
     rwa [show r 2 - 128#64 + BitVec.ofNat 64 8 = r 2 - 120#64 by bv_omega] at this
-  refine ⟨env, frame.copied saved, feed, pair.since step ?_, since.after step inside,
+  refine ⟨env, frame.copied saved, feed, pair.since step ?_, since.inside step inside,
     ?_, ?_, ?_, ?_⟩
   · intro q mem x hit
     obtain ⟨t, own, part⟩ := inside q mem

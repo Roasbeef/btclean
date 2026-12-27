@@ -138,7 +138,7 @@ theorem scriptData (env : ParseHost p lib H cell kind v heap)
           .inl (.inr (.inr (by region)))⟩
       · simp [cost]
         omega
-    · exact (spells.take _).copied (copy_keep arrived stores (by simpa using two.symm)) (by simp)
+    · exact (spells.take _).moved (copy_keep arrived stores (by simpa using two.symm)) (by simp)
   have code := env.code
   have code' := code .readScript
   rv_run code'

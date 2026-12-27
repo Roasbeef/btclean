@@ -66,7 +66,7 @@ theorem inputScript (site : ReaderSite p r a b h size 4624 24)
     or (fun none _ thrown => .inr ⟨none, thrown⟩)
     with xs rest' q m2 found less same step2 feed2 made
   have whole : Since H [] (scriptParts r a e) (0 + cost 1 rest rest') m m2 :=
-    (step1.parts (by simpa using .inr (.inl .refl))).after step2 (by
+    (step1.parts (by simpa using .inr (.inl .refl))).inside step2 (by
       simpa [Covered] using ⟨.inl .refl, .inr (.inr (.inl .refl)), .inr (.inr (.inr (by region)))⟩)
   rw [Nat.zero_add] at whole
   have number := step2.copy (taken_part row1 (b := e + 32#64) (k := 4) (by region))

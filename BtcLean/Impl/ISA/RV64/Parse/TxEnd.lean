@@ -145,7 +145,7 @@ theorem txMake (site : TxSite p r a b size) (owns0 : ReaderOwns H r a b (r 11) s
         simpa using ⟨by region, by region, by region⟩))
   refine .done ⟨rfl, env, frame2, feed1.since step2
       (by simpa using ⟨offStream.mono inner, one⟩) (by simpa using ⟨offBytes.mono inner, two⟩),
-    (step.parts (by simpa using .inr (by region))).after step2 (by simp [Covered, Part.refl]),
+    (step.parts (by simpa using .inr (by region))).inside step2 (by simp [Covered, Part.refl]),
     gone, made, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by dsimp only; rv_keeps⟩
 
 set_option maxRecDepth 65536 in
@@ -193,10 +193,10 @@ theorem txLeave (site : TxSite p r a b size) (owns0 : ReaderOwns H r a b (r 11) 
     fun m3 ⟨frame, env, stores, ptr⟩ => ?_
   have last := Since.changes (H := H) stores (by simpa using own2)
   have all : Since H [] [(a, 32), (r 11, 16), (r 2 - 4992#64, 4992)] (1 + c + 0 + 0) m0 m3 :=
-    (((first.parts (by simp [Part.refl])).after since (by simp [Covered, Part.refl])).trans step
+    (((first.parts (by simp [Part.refl])).inside since (by simp [Covered, Part.refl])).trans step
       (by simp) (by
         simpa using ⟨.inr fun y hit => block.fresh y (inner y hit),
-          .inl (by simp [Part.refl])⟩)).after
+          .inl (by simp [Part.refl])⟩)).inside
       last (by simp [Covered, Part.refl])
   have object : Shown p.readable 8 (o + 56#64, 128) := by
     have := block.owned

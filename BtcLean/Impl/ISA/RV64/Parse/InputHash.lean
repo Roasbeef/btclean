@@ -79,7 +79,7 @@ theorem inputHash (site : ReaderSite p r a b h size 4624 24)
     (by simpa using ⟨by region, by region⟩)
   have blank1 := blank.since step1 (step.owned rowTaken) (by simpa using ⟨by region, by region⟩)
     (by simpa using ⟨by region, by region⟩)
-  have text : Spells e (rest.take 32) m1 := (spells.take 32).copied copied (by simp)
+  have text : Spells e (rest.take 32) m1 := (spells.take 32).moved copied (by simp)
   have long : 32 ≤ rest.length := by omega
   have finish {w : Nat → Word} {out : Memory} {j : Nat} (env : ParseHost p lib H cell kind v out)
       (stores : Changes [(a, 32)] m1 out) (regs : InputRegs r h goal w) (w25 : w 25 = e + 104#64)
@@ -94,7 +94,7 @@ theorem inputHash (site : ReaderSite p r a b h size 4624 24)
     subst is
     have step2 := Since.changes (H := H) stores (by simpa using step1.owned objectTaken)
     have both : Since H [] (inputParts r a e) (0 + 0) m out := (step1.parts (by
-      simpa using ⟨.inr (.inl (by region)), .inr (.inr (.inl (by region)))⟩)).after step2
+      simpa using ⟨.inr (.inl (by region)), .inr (.inr (.inl (by region)))⟩)).inside step2
       (by simp [Covered, Part.refl])
     have feed2 : StreamAt p H a b size (rest.drop 32) out :=
       StreamBlock.advance ⟨streamOwned, data, off, limit⟩ (by rw [start]; exact spells) fit long
@@ -102,7 +102,7 @@ theorem inputHash (site : ReaderSite p r a b h size 4624 24)
         (both.owned objectTaken) (both.owned dataTaken) first last next place
     exact ⟨rfl, long,
       blank1.since step2 (step1.owned (step.owned rowTaken)) (by simpa using by region)
-      (by simpa using by region), text.copied (n := 32) (step2.copy (step1.owned (step.owned
+      (by simpa using by region), text.moved (n := 32) (step2.copy (step1.owned (step.owned
         (rowTaken.head 32 (by decide)))) (by simpa using by region)) (by simp), both,
       s.next site spot stackTaken headerTaken both (by simp [Covered, Part.refl]) env feed2 regs
         w25⟩

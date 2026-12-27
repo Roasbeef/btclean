@@ -60,12 +60,12 @@ theorem headBits (site : BlockSite p r a b size) (owns : BlockOwns H r a b size 
     (by simpa using ⟨taken_part object1 (by region), taken_part low (by region)⟩)
   have all : Since H [] [(a, 32), (r 11 + BitVec.ofNat 64 68, 4), (r 2 - 5264#64, 5144),
       (r 2 - 104#64, 48)] (0 + 0) heap m2 :=
-    (step.parts (by simpa using ⟨.inl .refl, .inr (.inr (.inl (by region)))⟩)).after step1 (by
+    (step.parts (by simpa using ⟨.inl .refl, .inr (.inr (.inl (by region)))⟩)).inside step1 (by
       simpa [Covered] using ⟨.inr (.inl .refl), .inr (.inr (.inr (by region)))⟩)
   have feed2 := feed.since step1 (by simpa using ⟨by region, by region⟩)
     (by simpa using ⟨by region, by region⟩)
   have mid : HeadMid p lib H cell kind v r m a b size bs 72 m2 := s.next site owns (n := 4)
-    (by decide) long env all feed2 (text.copied (n := 4) (copy_field (by decide) arrived) (by simp))
+    (by decide) long env all feed2 (text.moved (n := 4) (copy_field (by decide) arrived) (by simp))
   have low2 := step1.owned low
   have left2 := left.still mid.since
   have spare : w 2 - 4176#64 = r 2 - 4320#64 := by rw [w2]; bv_omega
@@ -100,10 +100,10 @@ theorem headBits (site : BlockSite p r a b size) (owns : BlockOwns H r a b size 
   have rest : Since H [] [(a, 32), (r 11 + BitVec.ofNat 64 72, 4), (r 2 - 5264#64, 5144),
       (r 2 - 104#64, 48)] (0 + 0) m2 m4 :=
     (step2.free.parts (by simpa using ⟨.inl .refl, .inr (.inr (.inl (by region))),
-      .inr (.inr (.inl (by region)))⟩)).after step3 (by simp [Covered, Part.refl])
+      .inr (.inr (.inl (by region)))⟩)).inside step3 (by simp [Covered, Part.refl])
   refine .done (.inl ⟨mid.next site owns (n := 4) (by decide) (by omega) env rest
     (feed3.since step3 (by simpa using by region) (by simpa using by region))
-    (text3.copied (n := 4) (copy_field (by decide) arrived4) (by simp)), rfl, regs, w14, ?_⟩)
+    (text3.moved (n := 4) (copy_field (by decide) arrived4) (by simp)), rfl, regs, w14, ?_⟩)
   dsimp only
   rw [w15]
   have same := step3.copy (feed3.objectTaken) (by simpa using by region)

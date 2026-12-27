@@ -215,7 +215,7 @@ theorem inputRound (env : ParseHost p lib H cell kind v heap)
     simp only [List.length_drop]
     omega
   · rw [hash]
-    exact ((txid.copied same3 (by simp)).copied same4 (by simp)).copied
+    exact ((txid.moved same3 (by simp)).moved same4 (by simp)).moved
       (copy_head front (k := 32) (by decide)) (by simp)
 
 end BtcLean.Impl.ISA.RV64.Parse

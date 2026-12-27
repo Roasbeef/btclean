@@ -46,12 +46,12 @@ theorem word_taken {pos j : Nat} (s : HeadMid p lib H cell kind v r m a b size b
   have ⟨link, stack, object, one, two, three, four, five⟩ := site
   have written := Since.changes (H := H) stores (by simpa using step.owned objectTaken)
   have both : Since H [] [(a, 32), (d, 4)] (0 + 0) heap out :=
-    (step.parts (by simp [Part.refl])).after written (by simp [Covered, Part.refl])
+    (step.parts (by simp [Part.refl])).inside written (by simp [Covered, Part.refl])
   exact .inl ⟨long, rfl, regs, env, both, StreamBlock.advance place' spells fit
     (by rw [List.length_drop]; omega) (copy_trans (written.copy (step.owned dataTaken)
       (by simpa using place'.off)) (step.copy dataTaken (by simpa using two.mono inside)))
     (both.owned objectTaken) (both.owned dataTaken) first last next place,
-    text.copied (written.copy own (by simpa using (one.mono inside).symm)) (by simp)⟩
+    text.moved (written.copy own (by simpa using (one.mono inside).symm)) (by simp)⟩
 
 set_option maxRecDepth 65536 in
 /-- The time. -/
@@ -97,7 +97,7 @@ theorem headTime (site : BlockSite p r a b size) (owns : BlockOwns H r a b size 
   have step := Since.changes (H := H) stores (by simpa using taken_part low (by region))
   have mine := step.owned (taken_part low (b := r 2 - 128#64) (k := 4) (by region))
   have text : Spells (r 2 - 128#64) ((bs.drop 68).take 4) m1 :=
-    (spells.take 4).copied copied (by simp)
+    (spells.take 4).moved copied (by simp)
   have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have code' := code .readBlock

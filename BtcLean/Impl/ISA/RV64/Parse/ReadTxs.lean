@@ -155,7 +155,7 @@ theorem leads_readTxs (env : ParseHost p lib H cell kind v m)
     ⟨f, ptr2, given, (given.first same 1 (by decide)).trans yes1⟩
   have pair := pair.since step (by simpa using ⟨by region, by region⟩)
   have total :=
-    now'.after step.free (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (by region))⟩)
+    now'.inside step.free (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (by region))⟩)
   have started : RefsAt p lib H cell kind v r m a b (r 11) size x.toNat tail 0#64 0 0 [] x.toNat
       tail m2 := by
     refine ⟨env, frame, feed2, pair, total, .empty, by rv_fact, ?_, ?_, .nil, .start⟩

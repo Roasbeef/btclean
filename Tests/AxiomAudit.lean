@@ -20007,6 +20007,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Parse.leads_readTx
 #assert_axioms BtcLean.Impl.ISA.RV64.Parse.leads_readTxs
 #assert_axioms BtcLean.Impl.ISA.RV64.Parse.leads_readBlock
+#assert_axioms BtcLean.Impl.ISA.RV64.Parse.Model.parseLibrary_covers
+#assert_axioms BtcLean.Impl.ISA.RV64.Parse.Model.exists_readBlock
+#assert_axioms BtcLean.Impl.ISA.RV64.Parse.Model.runs_readBlock
 #assert_axioms BtcLean.Impl.ISA.units_le
 #assert_axioms BtcLean.Impl.ISA.units_mono
 #assert_axioms BtcLean.Impl.ISA.Core.growth_share

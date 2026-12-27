@@ -53,7 +53,7 @@ theorem RowsLoop.still (s : RowsLoop p lib H cell kind v L r m a b h size low de
   have records := step.copy (taken_part block.taken old) (by simpa using offBlock.mono_right old)
   refine ⟨env, frame.copied saved, feed.since step (by simpa using one.mono lower)
     (by simpa using two.mono lower), pair.since step (by simpa using four.mono lower),
-    (since.after step (by simpa [Covered] using .inr (.inr lower))), block.since step, by rv_fact,
+    (since.inside step (by simpa [Covered] using .inr (.inr lower))), block.since step, by rv_fact,
     by rv_fact, by rv_fact, rows.since step ?_ records, progress⟩
   simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false, forall_eq]
   exact fun y hit => .inl (owns.stack.hit (r := (_, _)) (lower y hit))

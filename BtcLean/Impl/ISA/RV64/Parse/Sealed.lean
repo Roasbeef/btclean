@@ -42,7 +42,8 @@ theorem step_open (h : Step (shut p set) s t) : Step p s t := by
     cases op <;> first | exact allowed | exact access_open allowed
   · refine .inr ⟨even, op, n, fetched, span, ?_, done⟩
     cases op <;> first | exact allowed | exact access_open allowed |
-      exact ⟨allowed.1, access_open allowed.2⟩
+      exact ⟨allowed.1, access_open allowed.2⟩ |
+      exact ⟨allowed.1, allowed.2.1, access_open allowed.2.2⟩
 
 /-- The library for the hash functions while the bytes of `set` are sealed. The
 calls have the same replies as before. -/

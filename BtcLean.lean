@@ -954,6 +954,7 @@ import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Impl.ISA.BlockImages.CoreCoinsRV64
 import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
 import BtcLean.Impl.ISA.BlockImages.CoreParseRV64
+import BtcLean.Impl.ISA.BlockImages.CoreParseTextsRV64
 import BtcLean.Impl.ISA.BlockImages.CoreTxHashRV64
 import BtcLean.Impl.ISA.RV64.Parse.BlockAt
 import BtcLean.Impl.ISA.RV64.Parse.BlockFrame
@@ -1034,6 +1035,9 @@ import BtcLean.Impl.ISA.RV64.Parse.Made
 import BtcLean.Impl.ISA.RV64.Parse.MadeRaw
 import BtcLean.Impl.ISA.RV64.Parse.MadeRows
 import BtcLean.Impl.ISA.RV64.Parse.Malloc
+import BtcLean.Impl.ISA.RV64.Parse.Model.ParseLibrary
+import BtcLean.Impl.ISA.RV64.Parse.Model.ParseMemory
+import BtcLean.Impl.ISA.RV64.Parse.Model.RunsReadBlock
 import BtcLean.Impl.ISA.RV64.Parse.Mosts
 import BtcLean.Impl.ISA.RV64.Parse.OpenSteps
 import BtcLean.Impl.ISA.RV64.Parse.OpenVector

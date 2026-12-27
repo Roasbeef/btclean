@@ -49,7 +49,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m mid heap : Mem
   {good : α → (Nat → Word) → Memory → Prop} {post : State → Prop}
 
 /-- One more step, inside the same ranges. -/
-theorem _root_.BtcLean.Impl.ISA.RV64.Chain.Since.after (h : Since H [] S c m mid)
+theorem _root_.BtcLean.Impl.ISA.RV64.Chain.Since.inside (h : Since H [] S c m mid)
     (step : Since H [] T d mid heap) (inside : Covered T S) : Since H [] S (c + d) m heap :=
   h.trans step (by simp) fun q mem => .inl (inside q mem)
 

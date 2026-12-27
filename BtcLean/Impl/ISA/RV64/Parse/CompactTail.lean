@@ -101,7 +101,7 @@ theorem sizeTail (host : Host p lib cell heap) (fail : FailHost p H lib kind hea
       rv_run code' 150
       have number := size_two enough out
       rw [← readLE_toNat _ _ (by decide)] at number
-      have all := (since.after now (by region)).after step (by region)
+      have all := (since.inside now (by region)).inside step (by region)
       refine leads_branch (fun wide => ?_) fun small => ?_
       · refine sizeLeave host known code site frame feed2
           (number.trans (ite_eq_left (by bv_omega))) (by simp; omega) (all.less ?_)
@@ -135,7 +135,7 @@ theorem sizeTail (host : Host p lib cell heap) (fail : FailHost p H lib kind hea
         rv_run code' 150
         have number := size_four enough out
         rw [← readLE_toNat _ _ (by decide)] at number
-        have all := (since.after now (by region)).after step (by region)
+        have all := (since.inside now (by region)).inside step (by region)
         refine leads_branch (fun small => ?_) fun wide => ?_
         · have none := number.trans (ite_eq_right (by bv_omega))
           rv_fail .readCompact using code fail from step.owned stackTaken,

@@ -73,6 +73,6 @@ theorem leads_computeTxid (env : HashEnv p lib cell m) (link : (r 1).toNat % 2 =
   rv_run code'
   rv_run code'
   rv_return
-  exact ⟨trivial, digest.copied copied (Sha256.sha256_length _).le⟩
+  exact ⟨trivial, digest.moved copied (Sha256.sha256_length _).le⟩
 
 end BtcLean.Impl.ISA.RV64.Parse

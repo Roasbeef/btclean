@@ -52,11 +52,11 @@ theorem inputTaken {x join : Word} {pos j : Nat} (site : ReaderSite p r a b h si
   have ⟨_, _, offStream, _, _, _, _⟩ := spot
   have written := Since.changes (H := H) stores (by simpa using step.owned objectTaken)
   have both : Since H [] [(a, 32), (r 2 - 144#64, 8)] (0 + 0) m out :=
-    (step.parts (by simp [Part.refl])).after written (by simp [Covered, Part.refl])
+    (step.parts (by simp [Part.refl])).inside written (by simp [Covered, Part.refl])
   have mine : H.Owned m (r 2 - 144#64) 8 := s.step.owned (taken_part stackTaken locals)
   have same := written.copy (taken_part (step.owned mine) inside)
     (by simpa using ((one.mono locals).mono inside).symm)
-  exact .inl ⟨rfl, enough, text.copied same (by simp), both, s.next site spot stackTaken headerTaken
+  exact .inl ⟨rfl, enough, text.moved same (by simp), both, s.next site spot stackTaken headerTaken
     both (by simp [Covered, Part.refl]) env (StreamBlock.advance place' spells fit enough
       (both.copy dataTaken (by simpa using ⟨place'.off, two.mono locals⟩)) (both.owned objectTaken)
       (both.owned dataTaken) first last next place) regs w25⟩
@@ -154,7 +154,7 @@ theorem inputIndex (site : ReaderSite p r a b h size 4624 24)
     ⟨by region, copy_reads fun i lt => ?_, env⟩ fun m1 ⟨stores, copied, env⟩ => ?_
   · interval_cases i <;> (rv_fact; exact byte_back)
   have step1 := Since.changes (H := H) stores (by simpa using taken_part stack1 (by region))
-  have text : Spells (r 2 - 140#64) (rest.take 4) m1 := (spells.take 4).copied copied (by simp)
+  have text : Spells (r 2 - 140#64) (rest.take 4) m1 := (spells.take 4).moved copied (by simp)
   rw [← start] at spells
   refine inputIndexStream site spot stackTaken headerTaken s long fit spells step1 text env
     (feed.since step1 (by simpa using by region) (by simpa using by region)) ?_
@@ -253,7 +253,7 @@ theorem inputSequence (site : ReaderSite p r a b h size 4624 24)
     ⟨by region, copy_reads fun i lt => ?_, env⟩ fun m1 ⟨stores, copied, env⟩ => ?_
   · interval_cases i <;> (rv_fact; exact byte_back)
   have step1 := Since.changes (H := H) stores (by simpa using taken_part stack1 (by region))
-  have text : Spells (r 2 - 144#64) (rest.take 4) m1 := (spells.take 4).copied copied (by simp)
+  have text : Spells (r 2 - 144#64) (rest.take 4) m1 := (spells.take 4).moved copied (by simp)
   rw [← start] at spells
   refine inputSequenceStream site spot stackTaken headerTaken s long fit spells step1 text env
     (feed.since step1 (by simpa using by region) (by simpa using by region)) ?_

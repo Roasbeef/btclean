@@ -67,8 +67,8 @@ theorem outputTail (env : ParseHost p lib H cell kind v m)
     refine outputScript env site spot stackTaken headerTaken
       (StreamBlock.advance ⟨streamOwned, data, off, limit⟩ spells fit enough block
         (step1.owned objectTaken) (step1.owned dataTaken) first last' next place)
-      (pair.since step1 (by simpa using eight)) (step.after step1 (by simp [Covered, Part.refl]))
-      (text.copied (n := 8) (changes_copy stores (by simpa using by region)) (by simp)) enough
+      (pair.since step1 (by simpa using eight)) (step.inside step1 (by simp [Covered, Part.refl]))
+      (text.moved (n := 8) (changes_copy stores (by simpa using by region)) (by simp)) enough
       (by unfold sizeLimit; omega) (by rv_fact) (by rv_fact) (left.still step1) regs u27
   refine leads_branch (fun same => ?_) fun _ => ?_
   · have full : rest.length = 8 := by
