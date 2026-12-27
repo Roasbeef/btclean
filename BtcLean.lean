@@ -241,6 +241,7 @@ import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Limbs
 import BtcLean.Impl.ISA.Symbolic.Number
+import BtcLean.Impl.ISA.Symbolic.ByteStrings
 import BtcLean.Impl.ISA.Symbolic.Copies
 import BtcLean.Impl.ISA.Symbolic.Shift
 import BtcLean.Impl.ISA.Symbolic.Reversed
@@ -287,6 +288,13 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.RunsHeader
 import BtcLean.Impl.ISA.BlockImages.BtcdSanityRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdMerkleRV64
 import BtcLean.Impl.ISA.RV64.Chain.MerkleTypes
+import BtcLean.Impl.ISA.RV64.Chain.Go.ZeroLoop
+import BtcLean.Impl.ISA.RV64.Chain.Go.Message
+import BtcLean.Impl.ISA.RV64.Chain.Go.MessageLibrary
+import BtcLean.Impl.ISA.RV64.Chain.StoreAt
+import BtcLean.Impl.ISA.RV64.Chain.BtcdMerkleBranches
+import BtcLean.Impl.ISA.RV64.Chain.BtcdMerkleAdd
+import BtcLean.Impl.ISA.RV64.Chain.BtcdMerkleLoop
 import BtcLean.Impl.ISA.RV64.Chain.Go.Globals
 import BtcLean.Impl.ISA.RV64.Chain.Go.Verdict
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockLibrary

@@ -9,6 +9,7 @@ import BtcLean.Impl.BitcoinCore.Merkle
   is left.
 
   Checked claims:
+  * `carry_length`: a hash joins two roots.
   * `carry_forest`: one more transaction gives the roots of the longer list.
   * `Level.start`, `Level.half`, `Level.again` and `Level.root`: the end of the
     computation keeps the merkle root, and the last root is the merkle root.
@@ -25,6 +26,25 @@ def carry (n : Nat) (roots : List Hash256) (x : Hash256) : List Hash256 :=
   match roots with
   | [] => [x]
   | r :: rest => if n % 2 = 1 then carry (n / 2) rest (combine r x) else x :: r :: rest
+
+/-- The number of hashes that `carry` computes. -/
+def joins (n : Nat) (roots : List Hash256) : Nat :=
+  match roots with
+  | [] => 0
+  | _ :: rest => if n % 2 = 1 then joins (n / 2) rest + 1 else 0
+
+/-- Each hash joins two roots. -/
+theorem carry_length (n : Nat) (roots : List Hash256) (x : Hash256) :
+    (carry n roots x).length + joins n roots = roots.length + 1 := by
+  induction roots generalizing n x with
+  | nil => rfl
+  | cons r rest ih =>
+    rw [carry, joins]
+    split_ifs
+    · have := ih (n / 2) (combine r x)
+      simp only [List.length_cons]
+      omega
+    · simp
 
 /-- The roots of the full trees over a list, with the last one first. -/
 def forest (xs : List Hash256) : List Hash256 :=
@@ -96,6 +116,21 @@ theorem forest_nil {xs : List Hash256} (none : forest xs = []) : xs = [] := by
       rw [foldLevel_length] at this
       simp at this
       omega
+
+/-- These are the roots of the full trees over some list of `n` nodes. -/
+def Filled (n : Nat) (roots : List Hash256) : Prop :=
+  ∃ xs : List Hash256, xs.length = n ∧ forest xs = roots
+
+/-- The last of an odd number of nodes is the last root. The others are the roots
+of half as many nodes on the next level. -/
+theorem Filled.odd {n : Nat} {roots : List Hash256} (h : Filled n roots) (odd : n % 2 = 1) :
+    ∃ r rest, roots = r :: rest ∧ Filled (n / 2) rest := by
+  obtain ⟨xs, len, rfl⟩ := h
+  rcases List.eq_nil_or_concat xs with rfl | ⟨ys, y, rfl⟩
+  · simp at len; omega
+  rw [List.concat_eq_append] at *
+  rw [List.length_append, List.length_singleton] at len
+  exact ⟨y, _, forest_odd (by omega), foldLevel ys, by rw [foldLevel_length]; omega, rfl⟩
 
 /-- One level of the fold keeps the root. -/
 theorem computeRoot_level {xs : List Hash256} (two : 2 ≤ xs.length) :
@@ -206,5 +241,17 @@ theorem forest_size (k : Nat) {xs : List Hash256} (lt : xs.length < 2 ^ k) :
     · have := ih (xs := foldLevel (ys ++ [y])) (by rw [foldLevel_length]; omega)
       rw [forest_even (by omega)]
       omega
+
+/-- The same for the roots of some list. -/
+theorem Filled.few {n k : Nat} {roots : List Hash256} (h : Filled n roots) (lt : n < 2 ^ k) :
+    roots.length ≤ k := by
+  obtain ⟨xs, len, rfl⟩ := h
+  exact forest_size k (len ▸ lt)
+
+/-- The nodes of a level give its roots. -/
+theorem Level.filled {n : Nat} {roots : List Hash256} {h : Hash256} (l : Level n roots h) :
+    Filled n roots := by
+  obtain ⟨xs, -, len, eq, -⟩ := l
+  exact ⟨xs, len, eq⟩
 
 end BtcLean.Impl.ISA.BlockRules
