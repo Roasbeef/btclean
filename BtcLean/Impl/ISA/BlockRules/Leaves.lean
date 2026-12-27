@@ -10,10 +10,13 @@ import BtcLean.Impl.ISA.BlockRules.Forest
 
   Checked claims:
   * `leaves_ids`, `leaves_witness`: these are the leaves of the two rules.
+  * `forest_last`: the last leaf is a root if the number of leaves is odd.
   * `forest_take`: the roots of the full trees after one more transaction.
 -/
 
 namespace BtcLean.Impl.ISA.BlockRules
+
+open BtcLean.Impl.BitcoinCore
 
 /-- The leaf of the transaction at the index `i`. -/
 def leaf (witness : Bool) (i : Nat) (tx : Tx) : Hash256 :=
@@ -75,5 +78,19 @@ theorem forest_take {n : Nat} {xs : List Hash256} {x : Hash256} (one : xs[n]? = 
     carry n (forest (xs.take n)) x = forest (xs.take (n + 1)) := by
   obtain ⟨lt, rfl⟩ := List.getElem?_eq_some_iff.mp one
   rw [carry_forest _ _ _ (by simp; omega), List.take_concat_get']
+
+/-- An odd number of nodes has its last node as the smallest root. -/
+theorem forest_last {xs : List Hash256} {x : Hash256} (last : xs[xs.length - 1]? = some x)
+    (odd : xs.length % 2 = 1) (many : xs.length ≠ 1) :
+    ∃ rest, rest ≠ [] ∧ forest xs = x :: rest := by
+  rcases List.eq_nil_or_concat xs with rfl | ⟨ys, y, rfl⟩
+  · simp at odd
+  rw [List.concat_eq_append] at *
+  simp only [List.length_append, List.length_singleton] at last odd many
+  obtain rfl : y = x := by simpa using last
+  refine ⟨_, fun none => ?_, forest_odd (by omega)⟩
+  have := congrArg List.length (forest_nil none)
+  rw [foldLevel_length, List.length_nil] at this
+  omega
 
 end BtcLean.Impl.ISA.BlockRules

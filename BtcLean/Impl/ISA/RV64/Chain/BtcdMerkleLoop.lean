@@ -23,7 +23,7 @@ variable {G : Program} {S : Given} {u r : Nat → Word} {start m : Memory} {s d 
   {pc : Word} {out : (Nat → Word) → Memory → Prop}
 
 /-- The code looks at one binary digit. -/
-private theorem digit_zero {h : Nat} (few : h < 64) (big : n < 2 ^ 63) :
+theorem digit_zero {h : Nat} (few : h < 64) (big : n < 2 ^ 63) :
     (BitVec.ofNat 64 n >>> (BitVec.ofNat 64 h &&& 63#64).toNat &&&
         0#64 - if (BitVec.ofNat 64 h &&& 255#64).toNat < 64 then 1#64 else 0#64) &&& 1#64 =
       0#64 ↔ n / 2 ^ h % 2 = 0 := by
@@ -162,8 +162,8 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
     go_copy heap
     replace hash := hash.copy (Merkle.combine z y).length_val.le copy
     go_run 230
-    refine ih (h := h + 1) (filled := less) next jumps code (k := k - 2 * G.fee) (by go_state) (by tx_fact)
-      (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) ?_ hash ⟨by tx_fact, by tx_fact,
+    refine ih (h := h + 1) (filled := less) next jumps code (k := k - 2 * G.fee) (by go_state)
+      (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) ?_ hash ⟨by tx_fact, by tx_fact,
         by tx_fact, by tx_fact, ?_⟩ (by omega) enough result
     · simp only [↓readPut, BitVec.setWidth_ofNat_of_le (by decide : 8 ≤ 64)]
       apply BitVec.eq_of_toNat_eq
