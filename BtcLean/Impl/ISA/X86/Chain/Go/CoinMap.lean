@@ -20,7 +20,7 @@ import BtcLean.Impl.ISA.X86.Chain.Go.Ready
 namespace BtcLean.Impl.ISA.X86.Go
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (Able Activation CoinMapView Fresh Given Now Pool keyAt)
+open BtcLean.Impl.ISA.RV64.Go (Able Activation CoinMapRules CoinMapView Fresh Given Now Pool keyAt)
 open BtcLean.Impl.ISA.RV64.Wide (Keeps Frozen)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
@@ -81,8 +81,11 @@ structure CoinMapLibrary (G : Program) (V : CoinMapView) : Prop where
       (Returned G ⟨0x486580#64, r, g, m, fs⟩ [] G.fee fun q heap =>
         ∃ ms, (∀ s ∈ ms, Fresh G.base m heap [] s) ∧ V.holds heap (q 0) ms (fun _ => none) 0)
 
-variable {G : Program} {g : Flags} {fs : Word} {S : Given} {A : Activation} {V : CoinMapView} {sp : Word}
-  {depth k n : Nat} {w l new ms ks : List (Word × Nat)} {m m' : Memory} {r : Nat → Word}
+instance {G : Program} {V : CoinMapView} : CoeOut (CoinMapLibrary G V) (CoinMapRules V) :=
+  ⟨fun lib => ⟨lib.more, lib.same⟩⟩
+
+variable {G : Program} {g : Flags} {fs : Word} {S : Given} {A : Activation} {V : CoinMapView}
+  {sp : Word} {depth k n : Nat} {w l new ms ks : List (Word × Nat)} {m m' : Memory} {r : Nat → Word}
   {post : State → Prop} {f : List (BitVec 8) → Option Word} {b : List (BitVec 8)}
 
 /-- `mapaccess1` looks for a key. The map is a part of the pool. -/
@@ -173,7 +176,7 @@ theorem leads_coinAssign (lib : CoinMapLibrary G V) (now : Now G.base S A sp dep
     obtain ⟨u, one, part⟩ := own _ (.head _)
     exact fun x hit other => pool.away s mem u one x other (part x hit)
   · obtain ⟨renew, other, bytes, rest, fresh, out⟩ := out
-    exact next q g heap top same forward was after still spares ⟨other, bytes, rest, renew _ fresh, out⟩
-      frozen
+    exact next q g heap top same forward was after still spares
+      ⟨other, bytes, rest, renew _ fresh, out⟩ frozen
 
 end BtcLean.Impl.ISA.X86.Go
