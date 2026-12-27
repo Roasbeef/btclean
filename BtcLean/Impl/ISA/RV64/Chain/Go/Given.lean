@@ -18,6 +18,7 @@ import BtcLean.Impl.ISA.Symbolic.Spares
 
   Checked claims:
   * All of them hold for the parts of a range.
+  * A new object is not at the address zero.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -63,6 +64,13 @@ theorem Able.part (h : Able G S s) (part : Part r s) : Able G S r := fun x hit =
 /-- A part of a new range. -/
 theorem Fresh.part (h : Fresh G m m' old s) (part : Part r s) : Fresh G m m' old r :=
   fun x hit => h x (part x hit)
+
+/-- A new object is not at the address zero. -/
+theorem Fresh.ne_zero {a : Word} {n : Nat} (h : Fresh G m m' [] (a, n)) (some : 0 < n) :
+    a ≠ 0#64 := by
+  rintro rfl
+  obtain ⟨_, mem, _⟩ := (h 0#64 (by simpa [Hits] using some)).2.2.2 (G.heap.nil m)
+  cases mem
 
 /-- A deeper call leaves the same range alone. -/
 theorem Held.deeper {a : Word} (h : Held G sp m r) (le : a.toNat ≤ sp.toNat) : Held G a m r :=

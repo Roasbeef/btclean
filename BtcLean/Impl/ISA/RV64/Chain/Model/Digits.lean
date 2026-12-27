@@ -42,7 +42,8 @@ private theorem lt_digits (v : Nat) : v < 256 ^ (8 * digits v) := by
   unfold digits
   omega
 
-private theorem number_bytes (byte : ∀ i < n, m (a + BitVec.ofNat 64 i) =
+/-- The bytes of a number give its low part. -/
+theorem number_bytes (byte : ∀ i < n, m (a + BitVec.ofNat 64 i) =
     BitVec.ofNat 8 (v / 256 ^ i)) : number m a n = v % 256 ^ n := by
   induction n with
   | zero => simp [number, Nat.mod_one]
