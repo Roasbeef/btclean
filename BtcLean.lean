@@ -431,6 +431,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Since
 import BtcLean.Impl.ISA.RV64.Chain.TextLength
 import BtcLean.Impl.ISA.RV64.Chain.StringAt
 import BtcLean.Impl.ISA.RV64.Chain.StringStore
+import BtcLean.Impl.ISA.RV64.Chain.StringCopy
 import BtcLean.Impl.ISA.RV64.Chain.StringOf
 import BtcLean.Impl.ISA.RV64.Chain.StringAssign
 import BtcLean.Impl.ISA.RV64.Chain.StringDispose
