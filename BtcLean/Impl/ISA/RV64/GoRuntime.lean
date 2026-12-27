@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.FetchedRows
 import BtcLean.Impl.ISA.GoBumpStrict
 import BtcLean.Impl.ISA.GrowImages
 import BtcLean.Impl.ISA.LegacySerializerImages
-import BtcLean.Impl.ISA.LibraryOver
+import BtcLean.Impl.ISA.LibraryPatch
 import BtcLean.Impl.ISA.RV64.AtomicAdd
 import BtcLean.Impl.ISA.RV64.GoConcat
 import BtcLean.Impl.ISA.RV64.GoConcatFour
@@ -27,11 +27,11 @@ import BtcLean.Impl.ISA.TaprootImages
   The proofs of these spends assume contracts for the Go runtime and for a few
   library functions. This module defines one library of simple functions with
   the same entry points. The allocator is the bump allocator, the channel of
-  small buffers is always empty, and the cryptographic calls evaluate the
-  specification. The library also has the methods of two fetchers for
-  spent outputs. For the signature cache of an engine it runs the atomic
-  additions, and the map of that cache forgets every entry. No reply damages
-  the records of the allocator.
+  small buffers is always empty, and the signature checks evaluate the
+  specification. A second library runs the hash functions. The library also has
+  the methods of two fetchers for spent outputs. For the signature cache of an
+  engine it runs the atomic additions, and the map of that cache forgets every
+  entry. No reply damages the records of the allocator.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Runtime
@@ -132,20 +132,28 @@ def joinedFour (s : State) : List (BitVec 8) :=
   range s.mem (s.regs 11) (s.regs 12) ++ range s.mem (s.regs 13) (s.regs 14) ++
     range s.mem (s.regs 15) (s.regs 16) ++ range s.mem (s.regs 17) (s.regs 8)
 
-/-- The number of bytes that a call allocates, and its reply. -/
-def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
+/-- The functions of the Go runtime for channels, locks, maps and the write barrier whose replies
+have no effect. -/
+def quietEntries : List Word :=
+  [btcdRV64SelectRecvBase, btcdRV64SelectSendBase, btcdRV64SemacquireReadBase,
+    btcdRV64ReadUnlockSlowBase, btcdRV64RWMutexLockBase, btcdRV64RWMutexUnlockBase,
+    btcdRV64MapDeleteBase, btcdRV64BarrierMoveBase]
+
+/-- The number of bytes that a call allocates, and its reply. The hash functions and all other
+addresses have no planned reply. -/
+def plan (A : GoBump writerAssert) (s : State) : Option (Nat × State) :=
   let m := s.mem
   let arg (a n : Nat) := ShaReply.argument m (s.regs a) (s.regs n)
   let new (n : Nat) (second third : Word) (f : Nat → BitVec 8) :=
-    (n, ret s (A.top m) second third (A.take m n f))
+    some (n, ret s (A.top m) second third (A.take m n f))
   if s.pc = btcdRV64MemmoveBase then
-    (0, ret s 0 0 0 (LegacyBuffer.move m (s.regs 10) (s.regs 11) (s.regs 12)))
+    some (0, ret s 0 0 0 (LegacyBuffer.move m (s.regs 10) (s.regs 11) (s.regs 12)))
   else if s.pc = btcdRV64MakeSliceBase then
     new (width (s.regs 10) * (s.regs 12).toNat) 0 0 fun _ => 0
   else if s.pc = btcdRV64NewObjectBase then new (object (s.regs 10)) 0 0 fun _ => 0
   else if s.pc = btcdRV64ConvTBase then
     let free := skip (A.top m) (s.regs 2)
-    (free + 24, ret s (A.top m + word free) 0 0
+    some (free + 24, ret s (A.top m + word free) 0 0
       (A.take m (free + 24) fun i => m (s.regs 11 + word (i - free))))
   else if s.pc = btcdRV64GrowSliceBase then
     if s.regs 14 = btcdRV64ByteTypeBase then
@@ -159,70 +167,73 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     new ((s.regs 12).toNat + (s.regs 14).toNat) 0 0 fun i =>
       if i < (s.regs 12).toNat then m (s.regs 11 + word i)
       else m (s.regs 13 + word (i - (s.regs 12).toNat))
-  else if s.pc = btcdRV64Hash160Base then
-    (0, ret s 0 0 0 (put m (s.regs 2 + word 8) (Hash160.hash160 (arg 10 11))))
-  else if s.pc = btcdRV64ShaWriteBase then
-    (0, ret s (s.regs 12) 0 0 (ShaStream.write m (s.regs 10) (s.regs 11) (s.regs 12)))
-  else if s.pc = btcdRV64ShaSumBase then
-    new 32 32 32 fun i => (ShaStream.finish m (s.regs 10))[i]!.toBitVec
-  else if s.pc = btcdRV64Sha256Base then
-    (0, ret s 0 0 0 (ShaReply.write m (s.regs 10) (s.regs 11) (s.regs 2 + 8)))
-  else if s.pc = btcdRV64TypeAssertBase then (0, ret s A.table 0 0 (A.settle m (A.used m)))
-  else if s.pc = btcdRV64ECDSAPubKeyParsesBase then (0, ret s (bit (keyParses (arg 10 11))) 0 0 m)
+  else if s.pc = btcdRV64Hash160Base then none
+  else if s.pc = btcdRV64ShaWriteBase then none
+  else if s.pc = btcdRV64ShaSumBase then none
+  else if s.pc = btcdRV64Sha256Base then none
+  else if s.pc = btcdRV64TypeAssertBase then some (0, ret s A.table 0 0 (A.settle m (A.used m)))
+  else if s.pc = btcdRV64ECDSAPubKeyParsesBase then
+    some (0, ret s (bit (keyParses (arg 10 11))) 0 0 m)
   else if s.pc = btcdRV64ECDSASignatureParsesBase then
-    (0, ret s (bit (signatureParses (arg 10 11))) 0 0 m)
+    some (0, ret s (bit (signatureParses (arg 10 11))) 0 0 m)
   else if s.pc = btcdRV64ECDSAVerifyBase then
-    (0, ret s (bit (Secp256k1.Ecdsa.verifyEncoded false (arg 10 11) (arg 13 14) (arg 16 17))) 0 0 m)
+    some (0, ret s (bit (Secp256k1.Ecdsa.verifyEncoded false (arg 10 11) (arg 13 14)
+      (arg 16 17))) 0 0 m)
   else if s.pc = btcdRV64ErrorsAsBase then
-    (0, ret s (bit (s.regs 10 = btcdRV64ErrorITabBase)) 0 0 m)
+    some (0, ret s (bit (s.regs 10 = btcdRV64ErrorITabBase)) 0 0 m)
   else if s.pc = btcdRV64GrowSliceBufBase then
-    (0, ret s (s.regs 15) 25 32 (LegacyBuffer.move m (s.regs 15) (s.regs 10) 23))
+    some (0, ret s (s.regs 15) 25 32 (LegacyBuffer.move m (s.regs 15) (s.regs 10) 23))
   else if s.pc = btcdRV64MoveSliceNoScanBase then
     new 32 25 32 fun i => m (s.regs 11 + word i)
   else if s.pc = btcdRV64MemClearBase then
-    (0, ret s 0 0 0 (LegacyBuffer.clear m (s.regs 10) (s.regs 11)))
-  else if s.pc = btcdRV64GoRecoverBase then (0, ret s 0 0 0 m)
+    some (0, ret s 0 0 0 (LegacyBuffer.clear m (s.regs 10) (s.regs 11)))
+  else if s.pc = btcdRV64GoRecoverBase then some (0, ret s 0 0 0 m)
   else if s.pc = btcdRV64MapAccess2FastStrBase then
-    (0, tagAt s (readLE m (s.regs 11 + 16) 8) (arg 12 13))
+    some (0, tagAt s (readLE m (s.regs 11 + 16) 8) (arg 12 13))
   else if s.pc = btcdRV64SchnorrParsePubKeyBase then
-    (0, ret s 0 (bit (!Schnorr.keyParses (arg 10 11))) 0 m)
+    some (0, ret s 0 (bit (!Schnorr.keyParses (arg 10 11))) 0 m)
   else if s.pc = btcdRV64SchnorrSignatureParseBase then
-    (0, ret s (bit (!Schnorr.sigParses (arg 10 11))) 0 0 m)
+    some (0, ret s (bit (!Schnorr.sigParses (arg 10 11))) 0 0 m)
   else if s.pc = btcdRV64SchnorrVerifyBase then
-    (0, ret s (bit (Secp256k1.Schnorr.verify (arg 10 11) (arg 16 17) (arg 13 14))) 0 0 m)
-  else if s.pc = fetchBase then (0, ret s (s.regs 10) 0 0 m)
+    some (0, ret s (bit (Secp256k1.Schnorr.verify (arg 10 11) (arg 16 17) (arg 13 14))) 0 0 m)
+  else if s.pc = fetchBase then some (0, ret s (s.regs 10) 0 0 m)
   else if s.pc = btcdRV64BytesCompareBase then
-    (0, ret s (bit (!Script.Taproot.bytesLe (arg 10 11) (arg 13 14))) 0 0 m)
+    some (0, ret s (bit (!Script.Taproot.bytesLe (arg 10 11) (arg 13 14))) 0 0 m)
   else if s.pc = btcdRV64TaprootOutputKeyFromTweakBase then
-    (0, tweak s (tweaked (arg 10 11) (ShaReply.argument m (s.regs 2 + 8) 32)))
+    some (0, tweak s (tweaked (arg 10 11) (ShaReply.argument m (s.regs 2 + 8) 32)))
   else if s.pc = btcdRV64ConcatString4Base then
     new (fourSize s.regs) 0 0 fun i => (joinedFour s)[i]!
-  else if s.pc = btcdRV64Ripemd160Base then
-    (0, ret s 0 0 0 (writeList m (s.regs 2 + word 8) (Ripemd160.ripemd160 (arg 10 11))))
-  else if s.pc = btcdRV64Sha1SumBase then
-    (0, ret s 0 0 0 (writeList m (s.regs 2 + word 8) (Sha1.sha1 (arg 10 11))))
+  else if s.pc = btcdRV64Ripemd160Base then none
+  else if s.pc = btcdRV64Sha1SumBase then none
   else if s.pc = searchBase then
-    (0, ret s (search m (s.regs 10) (s.regs 2 + 8)) 0 0 m)
+    some (0, ret s (search m (s.regs 10) (s.regs 2 + 8)) 0 0 m)
   else if s.pc = btcdRV64MapAccess2Base ∨ s.pc = btcdRV64MapAssignBase then
-    (0, ret s (word (A.low + 8 * A.size)) 0 0 m)
+    some (0, ret s (word (A.low + 8 * A.size)) 0 0 m)
   else if s.pc = btcdRV64MapIterStartBase then
-    (0, ret s 0 0 0 (storeLE 8 m (s.regs 2 + 120) 0))
-  else if s.pc = btcdRV64SigCacheExistsBase + 78 then (0, added 31 5 6 s)
-  else if s.pc = btcdRV64SigCacheExistsBase + 260 then (0, added 31 6 5 s)
-  else (0, ret s 0 0 0 m)
+    some (0, ret s 0 0 0 (storeLE 8 m (s.regs 2 + 120) 0))
+  else if s.pc = btcdRV64SigCacheExistsBase + 78 then some (0, added 31 5 6 s)
+  else if s.pc = btcdRV64SigCacheExistsBase + 260 then some (0, added 31 6 5 s)
+  else if s.pc ∈ quietEntries then some (0, ret s 0 0 0 m)
+  else none
 
-/-- The records are unchanged, or they hold new valid values. -/
-def Kept (A : GoBump writerAssert) (m out : Memory) : Prop :=
-  (∀ x, A.Record x → out x = m x) ∨ A.Valid out
+/-- The reply changes only writable bytes and records. The records are unchanged, or they hold
+new valid values. -/
+def Kept (p : Permissions) (A : GoBump writerAssert) (m out : Memory) : Prop :=
+  (∀ x, ¬p.writable x → ¬A.Record x → out x = m x) ∧
+    ((∀ x, A.Record x → out x = m x) ∨ A.Valid out)
 
 /-- There is room for the reply, and it does not damage the records. -/
-def Fits (A : GoBump writerAssert) (s : State) : Prop :=
-  A.strict.charge (plan A s).1 ≤ A.strict.room s.mem ∧ Kept A s.mem (plan A s).2.mem
+def Fits (p : Permissions) (A : GoBump writerAssert) (n : Nat) (s t : State) : Prop :=
+  A.strict.charge n ≤ A.strict.room s.mem ∧ Kept p A s.mem t.mem
 
-/-- The library with these replies. It is ready, and replies, only if the reply
-fits. -/
-def library (A : GoBump writerAssert) : Library where
-  ready s := Fits A s
-  reply s t := t = (plan A s).2 ∧ Fits A s
+/-- The Go runtime with these replies. It is ready, and replies, only if there is a planned
+reply and it fits. -/
+noncomputable def runtime (p : Permissions) (A : GoBump writerAssert) : Library where
+  ready s := ∃ n t, plan A s = some (n, t) ∧ Fits p A n s t
+  reply s t := ∃ n, plan A s = some (n, t) ∧ Fits p A n s t
+
+/-- The runtime together with the library `own` for the hash functions. -/
+noncomputable def library (own : Library) (p : Permissions) (A : GoBump writerAssert) : Library :=
+  .patch (fun s => plan A s = none) own (runtime p A)
 
 end BtcLean.Impl.ISA.RV64.Runtime

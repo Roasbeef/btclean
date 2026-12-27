@@ -73,7 +73,7 @@ theorem hash160Run (make : CreatesHash p lib H) (hash : Hashes160 p lib H depth 
     (elem : SliceAt m (StackPush.slot main d) value (word bytes.length) cap)
     (input : Span I value bytes.length ∧ Span p.readable value bytes.length)
     (contents : ∀ i (hi : i < bytes.length), m (value + word i) = bytes[i].toBitVec)
-    (fits : bytes.length ≤ cap.toNat ∧ cap.toNat < 2 ^ 63)
+    (fits : bytes.length ≤ cap.toNat ∧ cap.toNat < 2 ^ 63) (small : bytes.length < 2 ^ 61)
     (room : H.charge 20 + fee ≤ H.room m)
     (next : ∀ t ptr, t.pc = btcdRV64DispatchOpcodeBase + 2710 → t.regs 2 = a.sp + 112 →
       t.regs 27 = g → t.regs 10 = 0 ∧ t.regs 11 = 0 →
@@ -214,33 +214,23 @@ theorem hash160Run (make : CreatesHash p lib H) (hash : Hashes160 p lib H depth 
       Span p.writable (a.sp + word k) size ∧ Span p.readable (a.sp + word k) size :=
     ⟨f.held.high f.held.write (by omega), f.held.high f.held.read (by omega)⟩
   refine hash.enter (bytes := bytes) ⟨rfl, f3.mapped callee.2.1 callee.2.2,
-    by dsimp only; rw [link3]; decide, ⟨b3, by dsimp only; rw [c3]; exact fits⟩, ?_, ?_, ?_, ?_, ?_,
-    ?_⟩ (by
+    by dsimp only; rw [link3]; decide, ⟨b3, by dsimp only; rw [c3]; exact fits⟩,
+    small, ⟨I, m, ?_⟩, ?_, ?_⟩ (by
       have one := grown1.room
       have two := grown2.room
       have three := grown3.room
       dsimp only at one two ⊢
       omega) ?_
   · dsimp only
+    rw [sp3, g3, g2]
+    exact f3.enter deep.2 (by omega)
+  · dsimp only
     rw [sp3, a3]
-    exact ⟨input.1.mono f3.safe, input.2⟩
+    exact (Source.input f3 input.2 input.1).enter f3 deep.2 (by omega)
   · intro i hi
     dsimp only
     rw [a3, f3.same _ (input.1.2 i hi)]
     exact contents i hi
-  · dsimp only
-    rw [sp3]
-    exact area 8 48 (by decide)
-  · dsimp only
-    rw [sp3, a3]
-    exact f.apart input.1 (by omega)
-  · dsimp only
-    rw [sp3]
-    exact f.aligned
-  · dsimp only
-    rw [sp3, g3, g2, f3.read f.guard.2.2]
-    have := f.bound
-    exact ⟨by omega, f.guard.2.1, by omega⟩
   rintro ⟨pc, r4, m4⟩ done
   have at4 := done.pc.trans link3
   have sp4 := done.stack.trans sp3

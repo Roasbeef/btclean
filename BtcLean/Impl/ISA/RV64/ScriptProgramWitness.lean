@@ -131,7 +131,8 @@ theorem turnScript (tools : ScriptTools p lib H I m e) (f : GoFrame p H a g I m 
       plain1 index1) fun u last => next u arr ?_
   exact { last with
     frame := ⟨last.frame.held, last.frame.aligned, last.frame.used, last.frame.guard, f.bound,
-      last.frame.off, fun x mem => (last.frame.same x mem).trans (f1.same x mem), last.frame.safe⟩
+      f.mark, last.frame.off, fun x mem => (last.frame.same x mem).trans (f1.same x mem),
+      last.frame.safe⟩
     grown := by simpa using grown.trans last.grown
     old := fun i hi => (last.old i hi).trans (f1.same _ (array.1.2 i hi))
     placed := fun j lt x mem => (last.placed j lt x mem).trans (by

@@ -166,6 +166,7 @@ theorem Env.verify (env : Env p H S V E a c flags script sig key m)
       rw [StackArea.below_nat (by omega)]
       change (readLE m (c.thread + 16) 8).toNat + _ ≤ _
       omega
+    mark := env.mark
     object := ⟨(held.high (off := 440) (n := 112) held.write (by omega)).1, fun i hi => by
       change (StackArea.callee a 184 _ 176).Input p H m (a.sp + word 440 + word i)
       rw [BitVec.add_assoc, word, word, ← BitVec.ofNat_add]

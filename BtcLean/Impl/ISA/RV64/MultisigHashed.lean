@@ -78,7 +78,8 @@ theorem witness_run (env : Env p S V I c cur index flags script start)
       word code.length, word cap, readLE start (c.vm + 416) 8⟩)
     pc (by rw [back]; decide) g given.tools deep
     ⟨a0, a1, a2, a3, a4.trans (method_wide method), a5, a6, a7⟩ ?_ h.coded.bytes
-    ⟨rfl, by change _ ≤ (word _).toNat; rw [word, BitVec.toNat_ofNat]; omega, by omega⟩
+    ⟨rfl, by change _ ≤ (word _).toNat; rw [word, BitVec.toNat_ofNat]; omega,
+      by change (word _).toNat < _; rw [word, BitVec.toNat_ofNat]; omega, by omega⟩
     (tx.mono fun _ => lends) (env.sized.kept same env.tx)
     (Legacy.aligned_after same env.tx env.lined)
     ⟨rfl, by change _ < Spend.TxRead.count s.mem (c.vm + 8 + 8); rw [count]; exact signs.2.2⟩

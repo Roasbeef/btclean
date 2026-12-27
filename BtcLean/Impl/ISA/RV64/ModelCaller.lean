@@ -72,6 +72,20 @@ theorem Low.aside (low : Low a n) : Aside a n :=
 /-- So it can stand for one. -/
 instance : Coe (Low a n) (Aside a n) := ⟨Low.aside⟩
 
+/-- The caller relies on the stack bound of the goroutine. -/
+theorem guard_live : Span live (thread + 16) 8 := guard_held.mono fun _ => given_live
+
+/-- The stack bound can be read. -/
+theorem guard_read : DataAccess permissions.readable (thread + 16) 8 :=
+  ⟨by decide, guard_held.mono fun _ => given_readable⟩
+
+/-- It lies below the stack. -/
+theorem guard_apart (high : 0x80000000000000 ≤ b.toNat) (fits : b.toNat + k ≤ 2 ^ 64) :
+    DisjointRead b k (thread + 16) 8 := by
+  intro j lt
+  rw [BitVec.toNat_sub, BitVec.toNat_add, thread_at, BitVec.toNat_ofNat]
+  omega
+
 /-- Linked code, as the theorems on NewEngine state it. -/
 theorem coded (h : Based m) (mem : t ∈ code) :
     Loaded live root m t.1 t.2 (TextAccess permissions t.1 t.2.size) :=
@@ -136,9 +150,9 @@ theorem readable_at (aside : Aside a bytes.length) :
       away := (symbol_low (List.mem_append_left data next)).apart (by decide) (by decide)
       spill := ⟨by decide, stacked (fun _ h => h) (by decide) (by decide)⟩
       reload := ⟨by decide, stacked (fun _ => readable_high) (by decide) (by decide)⟩ }
-    guard := Low.read (by unfold Low; decide) (by decide)
-    guardFrame := Low.apart (by unfold Low; decide) (by decide) (by decide)
-    guardSpill := Low.apart (by unfold Low; decide) (by decide) (by decide)
+    guard := guard_read
+    guardFrame := guard_apart (by decide) (by decide)
+    guardSpill := guard_apart (by decide) (by decide)
     tables := tables (by decide) (by decide)
     spill := tables (by decide) (by decide)
     separate := (symbol_low (List.mem_append_left data next)).apart (by decide) (by decide)

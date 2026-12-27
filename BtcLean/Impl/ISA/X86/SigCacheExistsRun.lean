@@ -232,7 +232,7 @@ theorem run (tools : CacheTools p lib H d fee sc M) (cache : CacheObject p H I s
         (c2.same source i hi).trans (value i hi)
       refine (judged (b.forget sub) main user (by omega) compares (code _ (by simp [existsCodes]))
         (code _ (by simp [existsCodes])) run sigArg.size keyArg.size
-        (sigArg.room.trans_lt (s.regs 7).isLt) (keyArg.room.trans_lt (s.regs 9).isLt)
+        (sigArg.room.1.trans_lt (s.regs 7).isLt) (keyArg.room.1.trans_lt (s.regs 9).isLt)
         (c2.source sigSource) (c2.source keySource)
         (keep sigSource (RV64.SigCache.stored_slice sigArg.bytes))
         (keep keySource (RV64.SigCache.stored_slice keyArg.bytes))

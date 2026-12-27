@@ -1,4 +1,3 @@
-import BtcLean.Impl.ISA.RV64.ModelLateVerdict
 import BtcLean.Impl.ISA.Spend.EveryFour
 import BtcLean.Impl.ISA.X86.ModelEngineHashing
 
@@ -42,14 +41,16 @@ theorem no_witness (nil : cached flags tx = false) (on : flags.witness = true)
   simpa using nil i (List.mem_range.mpr lt)
 
 /-- btcd on RV64 runs NewEngine and Execute on the spend and gives the verdict `ok`. The caller
-passes the cached hashes if `some'` holds, and nil otherwise. -/
+passes the cached hashes if `some'` holds, and nil otherwise. It also passes a signature cache. The
+hash functions are the linked code. -/
 def ValidatedRV64 (some' : Bool) (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx)
     (input : TxIn) (coin : Coin) (link : Word) (ok : Bool) : Prop :=
   let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
-  let scene := RV64.Model.spending tx i input coin coins
-  RV64.NewEngine.AgreesLate RV64.Model.permissions (RV64.Runtime.library RV64.Model.arena)
-    RV64.Model.respond [RV64.Runtime.fetchBase]
-    (RV64.Model.calling some' scene flags ctx.amount.toBitVec link) scene.whole RV64.Model.root ok
+  let scene := RV64.Model.spending tx i input coin coins true
+  RV64.NewEngine.Implements RV64.Model.permissions
+    (RV64.Runtime.runtime RV64.Model.permissions RV64.Model.arena) RV64.Model.respond
+    [RV64.Runtime.fetchBase] (RV64.Model.calling some' scene flags ctx.amount.toBitVec link)
+    scene.whole RV64.Model.root ok
 
 /-- btcd on x86-64 does the same. Without cached hashes, the caller passes a fetcher that finds the
 output of every input. -/
@@ -86,16 +87,16 @@ theorem validated (h : SpendInRange coins i tx input coin)
     dsimp only
     split
     · rename_i short
-      exact RV64.Model.hashing_spend _ h.limits h.selected h.spent h.ordered short h.locking h.fits
+      exact RV64.Model.hashing_code _ h.limits h.selected h.spent h.ordered short h.locking h.fits
         (fun nil => ⟨apart, long.trans (by decide), fun on some' =>
-          absurd (no_witness nil on.1 h.selected) some'⟩) paired even
+          absurd (no_witness nil on.1 h.selected) some'⟩) paired even true
     · rename_i more
-      have refused (cache purse object : Word) := (RV64.Model.distant_refuses
-        (c := RV64.Model.spending tx i input coin coins) (flags := flags)
+      have refused (cache purse object : Word) := (RV64.Model.distant_code
+        (c := RV64.Model.spending tx i input coin coins true) (flags := flags)
         (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec)
         (cache := cache) (purse := purse) (object := object)
         (methods := [RV64.Runtime.fetchBase]) h.limits h.selected h.locking h.fits even rfl
-        h.ordered h.spent rfl (Nat.lt_of_not_le more)).late
+        h.ordered h.spent rfl (Nat.lt_of_not_le more))
       cases cached flags tx <;> exact refused _ _ _
   unfold ValidatedX86 X86.Model.placed X86.Model.place
   dsimp only

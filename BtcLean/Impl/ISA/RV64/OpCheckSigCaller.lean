@@ -70,7 +70,7 @@ structure KeyEntry (p : Permissions) (live : Word → Prop) (respond : State →
   /-- The stack drop and the final check. -/
   checks : DropImages p live old m ∧ CheckImages p live old m
   /-- The opcode with all its callees and constants. -/
-  opcode : Images p live old S V E a (r 27) m
+  opcode : Images p H live old S V E a (r 27) m
   /-- The live bytes lie outside all frames. -/
   free : StackClear live old
   /-- The stack area of the opcode. -/

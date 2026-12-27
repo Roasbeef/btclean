@@ -191,7 +191,8 @@ theorem prevsRun (tools : Tools p lib H I s.mem e fee most) (pc : s.pc = prevs)
   refine Served.block (prevsMessage text ht (by
     rw [t8, ← count, word, BitVec.ofNat_toNat, BitVec.setWidth_eq]) t7 buffer)
     fun t ⟨ht, buffer, t1, t10, t11, t12⟩ => ?_
-  refine digest ht tools reach.1 t1 (by decide) t10 t11 (by rw [t12]; exact buffer.2.fits) small
+  refine digest ht tools reach.1 t1 (by decide) t10 t11 (by rw [t12]; exact buffer.2.fits)
+    (by rw [t12]; have := buffer.2.small; omega) small
     (message buffer) buffer.2.bytes (of_decide_eq_true rfl) fun u hash _ hu => ?_
   refine .block (prevsReturn text hu even) fun w ⟨wpc, w2, w27, bytes, locals⟩ =>
     .done ⟨⟨wpc, w2.trans (BitVec.sub_add_cancel _ _), w27⟩, ?_, ?_⟩

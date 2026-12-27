@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.CoreEverySpendLoaded
-import BtcLean.Impl.ISA.RV64.ModelFar
+import BtcLean.Impl.ISA.RV64.CoreEverySpendHashed
+import BtcLean.Impl.ISA.RV64.ModelImplemented
 import BtcLean.Impl.ISA.Spend.SpendInRange
 import BtcLean.Impl.ISA.X86.EverySpendLoaded
 import BtcLean.Impl.ISA.X86.ModelEngineAgrees
@@ -24,14 +24,16 @@ import BtcLean.Impl.ISA.X86.ModelFar
     all four binaries accept each of them. No condition on the size of a script or of a witness
     remains.
 
-  The Go runtime, the storage functions of Core, the hash functions and secp256k1 are concrete
-  libraries that follow their contracts. Their own machine code is not run. `SpendInRange` lists
-  the bounds on the spend.
+  The Go runtime, the storage functions of Core and secp256k1 are concrete libraries that follow
+  their contracts. Their own machine code is not run. On RV64 the hash functions are the linked
+  ones. On x86-64 they also come from such a library. `SpendInRange` lists the bounds on the
+  spend.
 -/
 
 namespace BtcLean.Impl.ISA.Spend
 
 open BtcLean.Impl.Btcd.RiscV (Word)
+open BtcLean.Impl.ISA.Core.CacheLoader (seat)
 open BtcLean.Impl.ISA.Core.SecpParse (pointBytes pairBytes)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext scriptCheck)
@@ -41,14 +43,15 @@ variable {flags : Script.Flags} {coins : List Coin} {i : Nat} {tx : Tx} {input :
   {coin : Coin}
 
 /-- btcd on RV64 runs NewEngine and Execute on the spend and gives the verdict `ok`. The caller
-gets control back at `link`. -/
+gets control back at `link`. The hash functions are the linked code. -/
 def BtcdRV64 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
     (coin : Coin) (link : Word) (ok : Bool) : Prop :=
   let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
   let scene := RV64.Model.spending tx i input coin coins
-  RV64.NewEngine.Agrees RV64.Model.permissions (RV64.Runtime.library RV64.Model.arena)
-    RV64.Model.respond [RV64.Runtime.fetchBase]
-    (RV64.Model.fetching scene flags ctx.amount.toBitVec link) scene.whole RV64.Model.root ok
+  RV64.NewEngine.Implements RV64.Model.permissions
+    (RV64.Runtime.runtime RV64.Model.permissions RV64.Model.arena) RV64.Model.respond
+    [RV64.Runtime.fetchBase] (RV64.Model.fetching scene flags ctx.amount.toBitVec link)
+    scene.whole RV64.Model.root ok
 
 /-- btcd on x86-64 runs NewEngine and Execute on the spend and gives the verdict `ok`. -/
 def BtcdX86 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
@@ -65,17 +68,15 @@ def BtcdX86 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (inpu
     (X86.Model.place sig) (word sig.length) sig ok
 
 /-- Core's VerifyScript on RV64 returns the judgment of the Script rule on the spend, and the
-status word has the code of the reference error. -/
+status word has the code of the reference error. The hash functions are the linked code. -/
 def CoreRV64 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
     (coin : Coin) : Prop :=
   ∃ (H : _) (F : Flight H) (lib : _),
-    lib.Covers (RV64.CoreSpend.throwLibrary H F) ∧
-    RV64.CoreScriptHash.Outside RV64.CoreScriptHash.Loaded.permissions H lib pointBytes
-      pairBytes ∧
-    lib.Covers (RV64.XOnly.library RV64.CoreScriptHash.Loaded.permissions pointBytes) ∧
-    RV64.Served RV64.CoreScriptHash.Loaded.permissions lib
-      (RV64.CoreScriptHash.Loaded.Judged flags coins i tx input coin)
+    RV64.CoreScriptHash.Assumed RV64.CoreScriptHash.Loaded.permissions H F lib pointBytes pairBytes
+      seat none ∧
+    RV64.Wide.Leads RV64.CoreScriptHash.Loaded.permissions lib
       (RV64.CoreScriptHash.Loaded.tapCaller flags coins i tx input coin)
+      (RV64.CoreScriptHash.Loaded.Judged flags coins i tx input coin)
 
 /-- Core's VerifyScript on x86-64 does the same. -/
 def CoreX86 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
@@ -97,16 +98,16 @@ theorem agree_every_four (h : SpendInRange coins i tx input coin)
       BtcdX86 flags coins i tx input coin f (scriptCheck flags coins i tx) ∧
       CoreRV64 flags coins i tx input coin ∧ CoreX86 flags coins i tx input coin g := by
   refine ⟨?_, ?_,
-    RV64.CoreScriptHash.Loaded.exists_every h.loaded h.outputs paired,
+    RV64.CoreScriptHash.Loaded.exists_hashed h.loaded h.outputs paired,
     X86.ScriptHash.Loaded.exists_every h.loaded h.outputs paired⟩
   · unfold BtcdRV64 RV64.Model.Scene.whole
     dsimp only
     split
     · rename_i short
-      exact RV64.Model.every_spend h.limits h.selected h.spent h.ordered short h.locking h.fits
-        paired even
+      exact RV64.Model.hashing_code true h.limits h.selected h.spent h.ordered short h.locking
+        h.fits (nomatch ·) paired even
     · rename_i long
-      exact RV64.Model.distant_refuses (c := RV64.Model.spending tx i input coin coins) h.limits
+      exact RV64.Model.distant_code (c := RV64.Model.spending tx i input coin coins) h.limits
         h.selected h.locking h.fits even rfl h.ordered h.spent rfl (Nat.lt_of_not_le long)
   · unfold BtcdX86 X86.Model.placed X86.Model.place
     dsimp only

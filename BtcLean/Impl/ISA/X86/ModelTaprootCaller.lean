@@ -204,7 +204,8 @@ theorem minted_signed (l : Fits ctx.tx.body i input [] (versionOneScript key))
           omega
         exact ((minted_low r (by omega) (by omega)).trans (ite_eq_left (by omega))).trans
           (Spend.SplitFixture.lockingWith l.front j lt))
-      (by rw [right, Loop.key_length size]; omega)⟩
+      (by rw [right, Loop.key_length size]; omega)
+      (.inr (by rw [right, Loop.key_length size]; decide))⟩
 
 /-- The example memory meets every premise about the caller of a key spend. -/
 theorem minted_caller (l : Fits ctx.tx.body i input [] (versionOneScript key))

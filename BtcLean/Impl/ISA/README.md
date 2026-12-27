@@ -6134,7 +6134,8 @@ interpreter for every script.
 
 [agree_every_four](Spend/EveryFour.lean) puts the four theorems below side by
 side for one spend: each binary has a concrete memory in which it gives the
-verdict of `scriptCheck`, with no condition on the machine state.
+verdict of `scriptCheck`, with no condition on the machine state. On RV64 the
+hash functions are the linked ones.
 `judge_every_four` in the same file states this for every input of every
 transaction in a block within the weight limit. The one bound on a script is
 that each spent script has at most 10,000 bytes. Both nodes drop an output with
@@ -6147,6 +6148,10 @@ accept each of them.
 btcd's block validation. This caller passes the cached hashes of a transaction
 with witness data and nil for every other transaction. No two inputs may spend
 the same outpoint, which is a consensus rule.
+[judge_every_cached](Spend/EveryCached.lean) also takes the caller in Core's
+block validation. There the code of Core's signature cache runs on a table with
+entries from valid signatures. One premise is about SHA-256: no input that the
+run hashes for the cache has the digest of another one or the digest zero.
 
 These theorems have no condition on the kind of spend. Both scripts may use
 every opcode. The [handoff](../../../docs/next.md) lists all limits, among them
@@ -6203,3 +6208,82 @@ the transaction hashes that the caller must have prepared.
 * `exists_every_linked` on [RV64](RV64/CoreEverySpendLinkedLoaded.lean) and on
   [x86-64](X86/EverySpendLinkedLoaded.lean) is one concrete state for each spend
   and each such table with 524,288 entries.
+
+## Core's hash functions on RV64
+
+The theorems about VerifyScript above assume contracts for SHA-256, SHA-1 and
+RIPEMD-160. On RV64 the linked code of Core v28.0 now meets these contracts.
+
+* [CoreEverySpendHashed](RV64/CoreEverySpendHashed.lean) has the final theorem.
+  `served_hashed` covers every spend. Its library has no contract for a hash
+  function. `exists_hashed` gives a memory and outside functions that meet all
+  premises.
+* `leads_service` in [CoreSha256/Services](RV64/CoreSha256/Services.lean) covers
+  the constructor, Reset, Write and Finalize of CSHA256, WriteCompactSize and
+  the serializer for outputs. `leads_service` in
+  [CoreShortHash/Services](RV64/CoreShortHash/Services.lean) covers the
+  constructor, Write and Finalize of CSHA1 and CRIPEMD160.
+* The three block functions have 15,106, 9,162 and 6,794 bytes. Lean's kernel
+  runs their code on [expressions](Reflect/Expr.lean) and compares the result
+  with the compression function in `BtcLean/Crypto`. See
+  [CoreSha256/Transform](RV64/CoreSha256/Transform.lean),
+  [CoreRipemd160/Transform](RV64/CoreRipemd160/Transform.lean) and
+  [CoreSha1/Transform](RV64/CoreSha1/Transform.lean).
+* `Assumed.hashed` in [CoreHashedRun](RV64/CoreHashedRun.lean) replaces the
+  contracts by the code in every proof about a run.
+* `exists_linked_hashed` in
+  [CoreEverySpendLinkedHashed](RV64/CoreEverySpendLinkedHashed.lean) runs the
+  linked code of the signature cache and of the hash functions together, on one
+  concrete state for each spend and each honest table.
+  [CacheHashed](RV64/CacheHashed.lean) puts the hash functions into the run on
+  the full memory. The premise about SHA-256 only speaks about states that the
+  real run reaches.
+
+The code calls `memcpy` of the C library and the two byte swaps of libgcc.
+These are not part of the executable. Their contracts are in
+[CoreSha256/Helpers](RV64/CoreSha256/Helpers.lean). The pointer to the block
+function of SHA-256 has the value that the loader stores, and nothing changes
+it later. On RV64 Core has only this one block function.
+[reflected.go](../../../Verification/ISA/reflected.go) compares the code, the
+tables of the padding and this pointer with the pinned executable.
+
+## btcd's hash functions on RV64
+
+The theorems about btcd assume contracts for its hash functions. On RV64 the
+linked code of btcd now meets these contracts.
+
+* `hashing_code` in [ModelImplemented](RV64/ModelImplemented.lean) is the final
+  theorem. It covers every spend in range, for a caller with cached hashes and
+  for one without them. Its memory holds the code of the hash functions, and its
+  library is only the Go runtime with the functions for keys and signatures.
+* `AgreesLate.implements` in [EngineImplemented](RV64/EngineImplemented.lean)
+  replaces the contracts by the code in every such theorem about NewEngine and
+  Execute, and `implement` in [HashImplemented](RV64/HashImplemented.lean) does so
+  for a single run.
+* `leads_hash160` in [GoHash160/Hash](RV64/GoHash160/Hash.lean) covers
+  `scriptcrypto.Hash160`, the function that hashes a public key.
+* `leads_single` in [GoSha256/Single](RV64/GoSha256/Single.lean) covers
+  `crypto/sha256.Sum256`: the result is the SHA-256 hash in `BtcLean/Crypto`.
+  `leads_single` in [GoSha1/Single](RV64/GoSha1/Single.lean) covers
+  `crypto/sha1.Sum`, and `leads_single` in
+  [GoRipemd160/Single](RV64/GoRipemd160/Single.lean) covers
+  `scriptcrypto.Ripemd160`.
+* `leads_write` in [GoSha256/Write](RV64/GoSha256/Write.lean), `leads_reset` in
+  [GoSha256/Reset](RV64/GoSha256/Reset.lean) and `leads_sum` in
+  [GoSha256/Sum](RV64/GoSha256/Sum.lean) cover the methods of the digest. If the
+  prefix of Sum is nil, the method calls `runtime.growslice`.
+  [GoSha256/Fresh](RV64/GoSha256/Fresh.lean) covers the code up to this call
+  and the code after it.
+* The directories [GoSha1](RV64/GoSha1) and [GoRipemd160](RV64/GoRipemd160) also
+  cover the methods of the other two digests. The proof about Sum of RIPEMD-160
+  needs an empty slice with room for the hash, as `Ripemd160` passes it.
+* `leads_block` in [GoSha256/BlockEnds](RV64/GoSha256/BlockEnds.lean),
+  [GoSha1/Block](RV64/GoSha1/Block.lean) and
+  [GoRipemd160/Block](RV64/GoRipemd160/Block.lean) cover the block functions. The
+  rounds are checked by [WideStretch](RV64/Reflect/WideStretch.lean). It also
+  follows loops with a counter and lookups in constant tables.
+* `leads_move` in [GoMove/Move](RV64/GoMove/Move.lean) covers `runtime.memmove`.
+
+[reflected.go](../../../Verification/ISA/reflected.go) compares the code of the
+block functions and their tables with the pinned executable.
+[blocks.tsv](../../../Verification/ISA/blocks.tsv) selects the other functions.

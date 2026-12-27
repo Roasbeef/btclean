@@ -19,7 +19,6 @@ namespace BtcLean.Impl.ISA.RV64.Model
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 open BtcLean.Impl.ISA.RV64.NewEngine
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Impl.ISA.Spend (mute muted muted_inputs)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script
@@ -83,7 +82,7 @@ theorem quiet_fits (bounds : Spend.TxLimits c.body)
 
 /-- The memory holds the images. -/
 theorem distant_based (l : c.quiet.Fits) (small : c.sig.length ≤ 2 ^ 20) : Based c.distant :=
-  l.based.keep fun _ low high => farther_outside small (.inr (by omega))
+  l.based.keep fun _ place => farther_outside small (.inr (by omega))
 
 /-- A field of the caller that does not change. -/
 private theorem kept_field (small : sig.length ≤ 2 ^ 20)
@@ -140,7 +139,8 @@ def distantEntry (l : c.quiet.Fits) (small : c.sig.length ≤ 2 ^ 20) :
 /-- The caller gives the long script, and all frames miss it. -/
 theorem far_aside (small : sig.length ≤ 2 ^ 20) : Aside far sig.length := by
   have at_ : far.toNat = 0xf8000000000000 := rfl
-  refine ⟨interval (by omega) fun x lo hi => .inr (.inr (by omega)), fun b k _ fits j lt => ?_⟩
+  refine ⟨interval (by omega) fun x lo hi => .inr (.inr (.inr (by omega))),
+    fun b k _ fits j lt => ?_⟩
   have pos : (far + BitVec.ofNat 64 j).toNat = 0xf8000000000000 + j := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, at_]
     omega
@@ -174,7 +174,7 @@ theorem distant_refuses (bounds : Spend.TxLimits c.body)
     (witness : Spend.WitnessFits c.items) (even : link &&& ~~~1 = link) (body : tx.body = c.body)
     (ordered : coins.length = tx.body.inputs.val.length) (spent : coins[c.index]? = some coin)
     (pk : c.pk = coin.output.scriptPubKey.code.val) (long : 10000 < c.sig.length) :
-    Agrees permissions (library arena) respond methods
+    Agrees permissions goLibrary respond methods
       (handing cache c flags amount link purse object) c.distant root
       (scriptCheck flags coins c.index tx) := by
   have small := bounds.script selected
@@ -186,10 +186,8 @@ theorem distant_refuses (bounds : Spend.TxLimits c.body)
   set c : Scene := ⟨tx.body, index, input, output, items, outs, keeps⟩ with here
   have used := start_used h
   have setup := engine_setup h
-  have guard : DataAccess permissions.readable (thread + 16) 8 :=
-    Low.read (by unfold Low; decide) (by decide)
   have room : (readLE c.distant (thread + 16) 8).toNat < (root + 128).toNat := by
-    rw [start_guard h]
+    rw [h.guard]
     decide
   obtain ⟨clean, push, active⟩ := flag_bits (c := c) (flags := flags) (amount := amount)
     (link := link) (purse := purse) (object := object) (cache := cache)
@@ -205,7 +203,7 @@ theorem distant_refuses (bounds : Spend.TxLimits c.body)
   by_cases both : (flags.p2sh && isPayToScriptHash c.pk) = true
   swap
   · exact (refuses_long_input ordered selected spent rfl setup (distantEntry l small) clean push
-      (outside_hash (c := c.quiet) l pkText (Bool.eq_false_iff.mpr both)) rfl guard room even
+      (outside_hash (c := c.quiet) l pkText (Bool.eq_false_iff.mpr both)) rfl guard_read room even
       (objects used) (refusal_image h) runtime long (small.trans_lt (by decide))).agrees
   obtain ⟨on, lock⟩ := Bool.and_eq_true_iff.mp both
   have active : ((handing cache c flags amount link purse object 15).truncate 32).zeroExtend 64 &&&

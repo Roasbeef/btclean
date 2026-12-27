@@ -46,6 +46,9 @@ theorem TapBase.frame
       bound := by
         rw [← Taproot.read_kept (P := I) same h.bound]
         exact w.frame.bound
+      mark := by
+        rw [← Taproot.read_kept (P := I) same h.bound]
+        exact w.frame.mark
       off := fun x input => w.frame.off x (wide x input)
       same := same
       safe := fun x input => w.frame.safe x (wide x input) }

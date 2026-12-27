@@ -25,8 +25,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 structure SliceAt (P : Word → Prop) (m : Memory) (a : Word) (bytes : List UInt8) : Prop where
   /-- The length. -/
   size : readLE m (a + 8) 8 = word bytes.length
-  /-- The slice fits its capacity. -/
-  room : bytes.length ≤ (readLE m (a + 16) 8).toNat
+  /-- The slice fits its capacity, which is a positive machine integer. -/
+  room : bytes.length ≤ (readLE m (a + 16) 8).toNat ∧ (readLE m (a + 16) 8).toNat < 2 ^ 63
   /-- The bytes lie in permitted memory. -/
   span : Span P (readLE m a 8) bytes.length
   /-- The bytes. -/
@@ -55,7 +55,8 @@ theorem SliceAt.kept {P : Word → Prop} {m heap : Memory} {a : Word} {bytes : L
   have small : (word bytes.length).toNat = bytes.length :=
     Nat.mod_eq_of_lt (by have := h.room; have := (readLE m (a + 16) 8).isLt; omega)
   refine ⟨(Taproot.read_kept same (header.field 8 8 (by decide))).trans h.size,
-    h.room.trans_eq (congrArg BitVec.toNat cap).symm, by rw [ptr]; exact h.span, ?_⟩
+    by rw [show readLE heap (a + 16) 8 = _ from cap]; exact h.room,
+    by rw [ptr]; exact h.span, ?_⟩
   rw [ptr]
   refine Eq.trans ?_ h.bytes
   unfold ShaReply.argument

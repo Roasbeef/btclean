@@ -199,7 +199,8 @@ theorem output_at (r : Room base outs) (there : Installed base method tx outs m)
     rw [scriptPtr, BitVec.toNat_add, word, BitVec.toNat_ofNat, two]
     omega
   have room : count m (finder base + 8 + word (32 * k) + 8) ≤
-      (readLE m (finder base + 8 + word (32 * k) + 24) 8).toNat := by
+      (readLE m (finder base + 8 + word (32 * k) + 24) 8).toNat ∧
+      (readLE m (finder base + 8 + word (32 * k) + 24) 8).toNat < 2 ^ 63 := by
     rw [size, cap, word, BitVec.toNat_ofNat]
     omega
   refine ⟨⟨fun zero => ?_, by omega, wide (by omega) (by omega), ?_, by omega, room, ?_⟩, room⟩

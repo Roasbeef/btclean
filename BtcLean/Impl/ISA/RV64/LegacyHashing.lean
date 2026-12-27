@@ -229,6 +229,7 @@ theorem Hashing.entry {out : Word} (h : Hashing p H S c method tx m out t)
     guard := ⟨frame.guard, wide env.guard⟩
     deep := deep.2
     bound := env.bound
+    mark := env.mark
     barrier := ⟨wide env.barrier.1, env.barrier.2⟩
     image := fun x mem => ⟨hash_input (env.image x mem).1, (env.image x mem).2⟩
     closure := by

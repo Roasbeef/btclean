@@ -167,7 +167,7 @@ theorem earlyRuns (h : WitnessKeyPath.Filled p H sp g d I vm o wit cap link data
   have fits := second'.room
   rw [ptr2] at span
   rw [cap2] at fits
-  refine leafRuns codeJ leafJ hu fine kind (by omega) canonical span contents size fits limit'
+  refine leafRuns codeJ leafJ hu fine kind (by omega) canonical span contents size fits.1 limit'
     engine flags' h.new.write ⟨gap, fun i hi => h.new.apart _ (code.2.1.2 i hi)⟩ h.held
     (by omega) (fun v win done => ?_) fun v tap miss hv => ?_
   · obtain ⟨run, nil, heap, rest, mem⟩ := done
@@ -183,7 +183,7 @@ theorem earlyRuns (h : WitnessKeyPath.Filled p H sp g d I vm o wit cap link data
       exact .store (off := 64) (List.mem_singleton_self _) (by decide) rfl _ _
     · rw [mem]
       simp [readLE, storeLE]
-  refine checkedRuns codeJ leafJ hv (by omega) canonical span contents size fits limit' engine
+  refine checkedRuns codeJ leafJ hv (by omega) canonical span contents size fits.1 limit' engine
     version' (by omega) (fun w bad nonzero stop => ?_) fun w good hw => ?_
   · refine ended w false ?_ ⟨stop.1, passedOf h own stop.2 .refl (by simpa using nonzero)
       fun nil => absurd nil nonzero⟩

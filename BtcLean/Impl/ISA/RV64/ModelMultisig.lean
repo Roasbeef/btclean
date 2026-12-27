@@ -315,7 +315,7 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
       sigs keys
     let start := called unlocking script c
       (BtcLean.Impl.ISA.Multisig.Scene.cursor 0x40020000 cap sep) flags
-    Served access (library arena) (Multisig.Answered access arena.strict Given desk 0x10000 c start
+    Served access spendLibrary (Multisig.Answered access arena.strict Given desk 0x10000 c start
       (Spend.multisigAnswer flags ctx .base (script.drop sep) dummy sigs keys)
       (Multisig.multisigCost arena.strict (hashes unlocking script .none) silent 0 c
         (script.drop sep)

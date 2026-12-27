@@ -218,6 +218,7 @@ theorem Verdict.push (verdict : Verdict p H S V E a c flags script sig key bit s
       used := env.used
       guard := ⟨lined.2.1, env.guard.mono fun _ h => h.read, env.guard⟩
       bound := env.bound
+      mark := env.mark
       off := fun _ h => h.away
       same := fun _ _ => rfl
       safe := fun _ h => h.safe }

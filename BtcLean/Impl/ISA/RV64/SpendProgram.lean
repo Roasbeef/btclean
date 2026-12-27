@@ -69,7 +69,7 @@ theorem pay_tools : PayTools access (Responds respond) arena.strict Input
   makes := responds ▸ Runtime.header usable
   grows := responds ▸ lengthens usable
   moves := responds ▸ Runtime.moves usable
-  buffers := responds ▸ Runtime.buffers
+  buffers := responds ▸ Runtime.buffers usable
   copies := responds ▸ Runtime.copies usable
 
 /-- The runtime and the code of verifyWitnessProgram. -/
@@ -103,8 +103,8 @@ theorem witness_tools : OpCheckSig.WitnessTools access (Responds respond) arena.
   tables t at_ := have h := data_held one two (driver_sub t at_)
     ⟨h.1, h.2.1.mono fun _ input => ⟨trivial, input⟩, h.2.2⟩
   makes := responds ▸ Runtime.makes usable
-  sha := responds ▸ (Runtime.sha usable le_rfl).toShaCalls
-  wire := responds ▸ ((linkage one two).wires usable (by decide) le_rfl).widen
+  sha := responds ▸ (Runtime.sha usable (by decide) performs le_rfl).toShaCalls
+  wire := responds ▸ ((linkage one two).wires usable performs (by decide) le_rfl).widen
     (fun _ input => ⟨trivial, input⟩) fun _ _ => rfl
   checks := responds ▸ SigCache.checks_nil (fun _ _ _ h => h) Runtime.verifies
   given := {
@@ -112,7 +112,7 @@ theorem witness_tools : OpCheckSig.WitnessTools access (Responds respond) arena.
     image := fun _ here => here.elim
     barrier := ⟨readable (by decide),
       (Low.input (by decide)).mono fun _ input => ⟨trivial, input⟩, barrier_off one two⟩ }
-  steady := responds ▸ Runtime.steady usable
+  steady := responds ▸ Runtime.steady usable performs
 
 /-- The code that recognizes a witness program. -/
 theorem builder : BuildWitness.NativeImage access Live (mem unlocking locking wit) old :=

@@ -25,28 +25,58 @@ open BtcLean.Impl.ISA.RV64.Runtime
 variable {K : Word → Prop} {room n cap : Nat} {m : Memory} {s t start stop : State}
   {sp g link typ ptr : Word} {desc : Array (BitVec 8)}
 
+/-- The library of the examples. It has at most one reply for a call. -/
+noncomputable abbrev spendLibrary : Library := library (chosen access arena.strict) access arena
+
+/-- The library for the hash functions meets their contracts. -/
+theorem performs : Performs (chosen access arena.strict) access arena.strict :=
+  chosen_performs usable
+
+private theorem unique (one : spendLibrary.reply s t) (two : spendLibrary.reply s stop) :
+    t = stop := by
+  by_cases none : plan arena s = none
+  · obtain ⟨-, h, rfl⟩ := one.1 none
+    obtain ⟨-, k, rfl⟩ := two.1 none
+    rfl
+  obtain ⟨n, eq, -⟩ := one.2 none
+  obtain ⟨k, same, -⟩ := two.2 none
+  exact congrArg Prod.snd (Option.some.inj (eq.symm.trans same))
+
+private theorem ready_iff : spendLibrary.ready s ↔ ∃ t, spendLibrary.reply s t := by
+  constructor
+  · rintro (⟨none, ask⟩ | ⟨some', n, t, eq, fits⟩)
+    · obtain ⟨-, t, reply⟩ := performs.serves s ask
+      exact ⟨t, fun _ => reply, fun some' => absurd none some'⟩
+    · exact ⟨t, fun none => absurd none some', fun _ => ⟨n, eq, fits⟩⟩
+  rintro ⟨t, reply⟩
+  by_cases none : plan arena s = none
+  · exact .inl ⟨none, (reply.1 none).1⟩
+  · obtain ⟨n, eq, fits⟩ := reply.2 none
+    exact .inr ⟨none, n, t, eq, fits⟩
+
 open Classical in
 /-- The one reply of the library. There is none without enough room. -/
 noncomputable def respond (s : State) : Option State :=
-  if Fits arena s then some (plan arena s).2 else none
+  if h : ∃ t, spendLibrary.reply s t then some h.choose else none
 
-private theorem respond_iff : respond s = some t ↔ (library arena).reply s t := by
+/-- The responder gives the replies of the library. -/
+theorem respond_iff : respond s = some t ↔ spendLibrary.reply s t := by
   unfold respond
-  change _ ↔ t = _ ∧ _
   split
-  · next yes => exact ⟨fun h => ⟨(Option.some.inj h).symm, yes⟩, fun h => congrArg some h.1.symm⟩
-  · next no => exact ⟨fun h => absurd h (by simp), fun h => absurd h.2 no⟩
+  · next yes => exact ⟨fun h => Option.some.inj h ▸ yes.choose_spec,
+      fun h => congrArg some (unique yes.choose_spec h)⟩
+  · next no => exact ⟨fun h => absurd h (by simp), fun h => absurd ⟨t, h⟩ no⟩
 
 /-- The responder is the library. -/
-theorem responds : Responds respond = library arena := by
-  have reply : (Responds respond).reply = (library arena).reply := by
+theorem responds : Responds respond = spendLibrary := by
+  have reply : (Responds respond).reply = spendLibrary.reply := by
     funext s t
     exact propext respond_iff
-  have ready : (Responds respond).ready = (library arena).ready := by
+  have ready : (Responds respond).ready = spendLibrary.ready := by
     funext s
-    refine propext ⟨fun ⟨t, h⟩ => (respond_iff.mp h).2, fun h => ⟨_, respond_iff.mpr ⟨rfl, h⟩⟩⟩
+    exact propext ((exists_congr fun _ => respond_iff).trans ready_iff.symm)
   calc Responds respond = ⟨(Responds respond).ready, (Responds respond).reply⟩ := rfl
-    _ = library arena := by rw [reply, ready]
+    _ = spendLibrary := by rw [reply, ready]
 
 /-- The arena still holds everything in `K`, and some room is left. -/
 structure Stage (K : Word → Prop) (room : Nat) (m : Memory) : Prop where

@@ -33,10 +33,6 @@ theorem start_used (h : Based m) : arena.used m = 0 := by
     word_loaded h (v := 0) (field_mem (by simp [fields]))]
   exact Nat.min_eq_right (Nat.zero_le _)
 
-/-- The limit of the goroutine is zero. -/
-theorem start_guard (h : Based m) : readLE m (thread + 16) 8 = 0 :=
-  word_loaded h (field_mem (by simp [fields]))
-
 /-- The code and the data of NewEngine. -/
 theorem engine_setup (h : Based m) : Setup permissions live root m where
   engine := coded h (t := (btcdRV64NewEngineBase, btcdRV64NewEngine)) (by find_symbol code)
@@ -51,8 +47,8 @@ theorem engine_setup (h : Based m) : Setup permissions live root m where
   protectedFlag := Low.live (by unfold Low; decide)
   separate := Low.apart (by unfold Low; decide) (by decide) (by decide)
   disabled := barrier_off h
-  frame := ⟨interval (by decide) fun x lo _ => .inr (.inr lo),
-    interval (by decide) fun x lo _ => .inr (.inr (le_trans (by decide) lo))⟩
+  frame := ⟨interval (by decide) fun x lo _ => .inr (.inr (.inr lo)),
+    interval (by decide) fun x lo _ => .inr (.inr (.inr (le_trans (by decide) lo)))⟩
   read := stacked (fun _ => readable_high) (by decide) (by decide)
   write := stacked (fun _ h => h) (by decide) (by decide)
   aligned := by decide
@@ -62,10 +58,10 @@ theorem parser_image (h : Based m) : ParserImage permissions live m root thread 
   parser := coded h (t := (btcdRV64CheckScriptParsesBase, btcdRV64CheckScriptParses))
     (by find_symbol code)
   next := coded h (t := (btcdRV64NextBase, btcdRV64Next)) (by find_symbol code)
-  guard := Low.live (by unfold Low; decide)
-  apart := Low.apart (by unfold Low; decide) (by decide) (by decide)
+  guard := guard_live
+  apart := guard_apart (by decide) (by decide)
   room := by
-    rw [start_guard h]
+    rw [h.guard]
     decide
   pointer := Low.live (by unfold Low; decide)
   records := Low.live (by unfold Low; decide)
@@ -193,7 +189,7 @@ theorem redeem_stack (l : c.Fits) :
         omega
   room := by
     change (readLE c.start (thread + 16) 8).toNat < _
-    rw [start_guard l]
+    rw [l.based.guard]
     decide
 
 end BtcLean.Impl.ISA.RV64.Model

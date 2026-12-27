@@ -37,7 +37,7 @@ def granted (x : Word) : Prop :=
 
 /-- An input lies below the free part of the arena, behind the gap, or above the stack. -/
 theorem granted_place (h : granted x) :
-    (x.toNat < 0x4000000 + 8 * 6070 ∨ 0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x70000000001010 ∨
+    (x.toNat < 0x4000000 + 8 * 6070 ∨ 0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x80000000000000 ∨
       0xe0000000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
   rcases h with (low | high) | h
   · exact ⟨.inl (by omega), low.2⟩
@@ -111,14 +111,17 @@ theorem seat_frame (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
     change 0x4000000 + 8 * (7 * 2 ^ 49 - 2 ^ 23) + 0x1000 ≤ x.toNat
     omega
   guard := ⟨by decide, readable_from (by decide) (by decide),
-    (Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)).mono fun _ => .inl⟩
+    guard_held.mono fun _ => .inl⟩
   bound := by
-    rw [(Spend.TxRead.Spans.keep (P := given) (fun _ h => memory_same h)
-      (Low.held (by unfold Low; decide))).trans
-        (word_loaded l (v := 0) (field_mem (by simp [fields])))]
-    change 0 + depth ≤ old.toNat
+    rw [(Spend.TxRead.Spans.keep (P := given) (fun _ h => memory_same h) guard_held).trans
+      l.based.guard]
+    change 0x80000000001000 + depth ≤ old.toNat
     rw [show old.toNat = 0xc0000000000000 from rfl]
     omega
+  mark _ := by
+    rw [(Spend.TxRead.Spans.keep (P := given) (fun _ h => memory_same h) guard_held).trans
+      l.based.guard]
+    exact guard_mark
   off x mem := seat_off small (by have := (granted_place mem).1; omega)
   same _ _ := rfl
   safe x mem := seat_safe memory_used (granted_place mem).2

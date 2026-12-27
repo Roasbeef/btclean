@@ -65,29 +65,26 @@ private theorem room_at (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 7 *
   omega
 
 /-- The answer to the request for one byte. -/
-private theorem byte_reply (call : ByteCall permissions b g s) :
+private theorem byte_reply (call : ByteCall permissions b g s) (used : arena.used s.mem = k)
+    (few : k + 1 ≤ 7 * 2 ^ 49 - 2 ^ 23) :
     respond s = some (ret s (arena.top s.mem) 0 0 (arena.take s.mem 1 fun _ => 0)) := by
+  refine respond_of ?_ (fresh_spares (n := 1) used few _)
   obtain ⟨⟨pc, -⟩, kind, -⟩ := call
-  unfold respond
+  unfold answer
   rw [ite_eq_right (by rw [pc]; decide), ite_eq_right (by rw [pc]; decide),
-    ite_eq_right (by rw [pc]; decide), plan_object pc (n := 1) (by rw [kind]; decide)]
+    ite_eq_right (by rw [pc]; decide), plan_object pc (n := 1) (by rw [kind]; decide),
+    Option.map_some]
 
 /-- The answer to the request for more room. -/
-private theorem grow_reply (call : GrowCall permissions b g n s) (small : n < 2 ^ 32) :
+private theorem grow_reply (call : GrowCall permissions b g n s) (small : n < 2 ^ 32)
+    (used : arena.used s.mem = k) (few : k ≤ 2 ^ 32) :
     respond s = some (ret s (arena.top s.mem) (word (n + 1)) (word (n + 1))
       (arena.take s.mem (n + 1) fun i => s.mem (s.regs 10 + word i))) := by
+  refine respond_of ?_ (fresh_spares used (by omega) _)
   obtain ⟨⟨pc, -⟩, size, -⟩ := call
-  unfold respond
+  unfold answer
   rw [ite_eq_right (by rw [pc]; decide), ite_eq_right (by rw [pc]; decide), ite_eq_left pc, size,
     show (word (n + 1)).toNat = n + 1 by rw [word, BitVec.toNat_ofNat]; omega]
-
-/-- The answer to the request for a copy. -/
-private theorem copy_reply (call : CopyCall permissions b g src n s) :
-    respond s = some (ret s 0 0 0 (LegacyBuffer.move s.mem (s.regs 10) src (word n))) := by
-  obtain ⟨⟨pc, -⟩, from', size, -⟩ := call
-  unfold respond
-  rw [ite_eq_right (by rw [pc]; decide), ite_eq_right (by rw [pc]; decide),
-    ite_eq_right (by rw [pc]; decide), plan, ite_eq_left pc, from', size]
 
 /-- A copy leaves the bytes below the arena alone. -/
 private theorem copy_low (call : CopyCall permissions b g src n s) (small : n < 2 ^ 32)
@@ -103,6 +100,17 @@ private theorem copy_low (call : CopyCall permissions b g src n s) (small : n < 
   change 0x4000000 ≤ x.toNat at here
   omega
 
+/-- The answer to the request for a copy. -/
+private theorem copy_reply (call : CopyCall permissions b g src n s)
+    (small : n < 2 ^ 32) :
+    respond s = some (ret s 0 0 0 (LegacyBuffer.move s.mem (s.regs 10) src (word n))) := by
+  refine respond_of ?_ fun x mine => copy_low call small mine.1
+  obtain ⟨⟨pc, -⟩, from', size, -⟩ := call
+  unfold answer
+  rw [ite_eq_right (by rw [pc]; decide), ite_eq_right (by rw [pc]; decide),
+    ite_eq_right (by rw [pc]; decide), plan, ite_eq_left pc, from', size,
+    Option.map_some]
+
 /-- After the four objects the runtime answers the three requests for a short push. -/
 theorem push_runtime (used : arena.used m = 0) (small : n ≤ 75) :
     PushRuntime permissions live respond root r m src n := by
@@ -111,18 +119,18 @@ theorem push_runtime (used : arena.used m = 0) (small : n ≤ 75) :
   have use₁ := (frozen_used run₁).trans now
   have low : 0xa0000000000000 ≤ (pushFrame (frame root)).toNat := by decide
   obtain ⟨-, use₂, keeps, -⟩ := fresh (n := 1) use₁ (by decide) busy_framed fun _ => 0
-  refine ⟨_, byte_reply one, ⟨rfl, rfl, rfl, keeps⟩,
+  refine ⟨_, byte_reply one use₁ (by decide), ⟨rfl, rfl, rfl, keeps⟩,
     room_at (n := 1) use₁ (by decide) busy_framed low, fun u₂ run₂ two => ?_⟩
   have use₃ := (frozen_used run₂).trans use₂
   have busy := later busy_framed (show 6070 ≤ 6070 + (1 + 7) / 8 by decide)
   obtain ⟨-, -, keeps', -, -, bytes, -⟩ := fresh (n := n + 1) use₃ (by omega) busy
     fun i => u₂.mem (u₂.regs 10 + word i)
-  refine ⟨_, grow_reply two (by omega), ⟨⟨rfl, rfl, rfl, keeps'⟩, rfl,
+  refine ⟨_, grow_reply two (by omega) use₃ (by decide), ⟨⟨rfl, rfl, rfl, keeps'⟩, rfl,
     room_at use₃ (by omega) busy low, ?_⟩, fun u₃ run₃ three => ?_⟩
   · have first := bytes 0 (by omega)
     simp only [show ∀ a : Word, a + word 0 = a from fun a => BitVec.add_zero a] at first
     exact first
-  exact ⟨_, copy_reply three, ⟨rfl, rfl, rfl, fun _ none => none.elim⟩, rfl⟩
+  exact ⟨_, copy_reply three (by omega), ⟨rfl, rfl, rfl, fun _ none => none.elim⟩, rfl⟩
 
 /-- What holds of the memory after the push. -/
 theorem push_place (used : arena.used s.mem = 6070) (small : n ≤ 75)
@@ -131,14 +139,14 @@ theorem push_place (used : arena.used s.mem = 6070) (small : n ≤ 75)
       ∀ x, x.toNat < 0x4000000 → ¬arena.Record x → t.mem x = s.mem x := by
   obtain ⟨u₁, v₁, u₂, v₂, u₃, v₃, run₁, one, eq₁, run₂, two, eq₂, run₃, three, eq₃, run₄⟩ :=
     answers
-  obtain rfl := Option.some.inj (eq₁.symm.trans (byte_reply one))
-  obtain rfl := Option.some.inj (eq₂.symm.trans (grow_reply two (by omega)))
-  obtain rfl := Option.some.inj (eq₃.symm.trans (copy_reply three))
   have use₁ := (frozen_used run₁).trans used
+  obtain rfl := Option.some.inj (eq₁.symm.trans (byte_reply one use₁ (by decide)))
   have base (k : Nat) : ∀ x : Word, x.toNat < 0x4000000 ∧ ¬arena.Record x → Busy k x :=
     fun x mine => ⟨.inl (by omega), mine.2⟩
   obtain ⟨-, use₂, keeps₁, -⟩ := fresh (n := 1) use₁ (by decide) (base _) fun _ => 0
   have use₃ := (frozen_used run₂).trans use₂
+  obtain rfl := Option.some.inj (eq₂.symm.trans (grow_reply two (by omega) use₃ (by decide)))
+  obtain rfl := Option.some.inj (eq₃.symm.trans (copy_reply three (by omega)))
   obtain ⟨-, use₄, keeps₂, -, -, -, valid⟩ := fresh (n := n + 1) use₃ (by omega) (base _)
     fun i => u₂.mem (u₂.regs 10 + word i)
   have still : ∀ x : Word, x.toNat < 0x4000000 →

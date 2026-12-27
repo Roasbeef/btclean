@@ -37,6 +37,7 @@ private theorem Entry.frame (entry : Entry p H S c hashType s) (deep : 104 ≤ S
     used := ⟨entry.area, entry.whole⟩
     guard := ⟨entry.guard.1, entry.guard.2.mono fun _ h => h.read, entry.guard.2⟩
     bound := entry.bound
+    mark := entry.mark
     off := fun _ h => h.away
     same := fun _ _ => rfl
     safe := fun _ h => h.safe }

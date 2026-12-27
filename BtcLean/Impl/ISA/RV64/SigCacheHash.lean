@@ -58,10 +58,10 @@ theorem stored_quad {o : Nat} {l : Fields} (holds : Segwit.Holds heap sp l)
 /-- Three known words and the bytes behind them make a slice in memory. -/
 theorem slice_words {P : Word → Prop} {a b cap : Word} (first : readLE m a 8 = b)
     (second : readLE m (a + 8) 8 = word bytes.length) (third : readLE m (a + 16) 8 = cap)
-    (room : bytes.length ≤ cap.toNat) (span : Span P b bytes.length) (value : Stored b bytes m) :
-    SliceAt P m a bytes := by
+    (room : bytes.length ≤ cap.toNat ∧ cap.toNat < 2 ^ 63) (span : Span P b bytes.length)
+    (value : Stored b bytes m) : SliceAt P m a bytes := by
   subst first third
-  exact ⟨second, room, span, slice_stored value (room.trans_lt (BitVec.isLt _))⟩
+  exact ⟨second, room, span, slice_stored value (room.1.trans_lt (BitVec.isLt _))⟩
 
 /-- A source for a frame of `n` bytes consists of bytes that the map may rely
 on. -/

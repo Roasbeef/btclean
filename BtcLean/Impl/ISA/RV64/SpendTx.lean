@@ -282,13 +282,13 @@ theorem full : Spend.TxRead.Full (mem unlocking locking wit) tx where
     rw [entry_in one two, size_in one two,
       show readLE (mem unlocking locking wit) (0x40000200 + 56) 8 = _ from
         input_word one two (i := 7) (by decide)]
-    exact (Nat.mod_eq_of_lt (by omega)).ge
+    exact ⟨(Nat.mod_eq_of_lt (by omega)).ge, lt_of_le_of_lt (Nat.mod_le _ _) (by omega)⟩
   lock j hj := by
     obtain rfl : j = 0 := by rw [count_outs one two] at hj; omega
     rw [entry_out one two, size_out one two,
       show readLE (mem unlocking locking wit) (0x40000300 + 24) 8 = _ from
         output_word one two (i := 3) (by decide)]
-    exact (Nat.mod_eq_of_lt (by omega)).ge
+    exact ⟨(Nat.mod_eq_of_lt (by omega)).ge, lt_of_le_of_lt (Nat.mod_le _ _) (by omega)⟩
 
 end
 

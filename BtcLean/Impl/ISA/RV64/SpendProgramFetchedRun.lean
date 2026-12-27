@@ -42,7 +42,7 @@ theorem runs_programFetched {coin : Coin} (size : digest.length = 20)
         (fetchRegs 0x14 flags coin.output.value.toBitVec lateTable lateFetcher)
         (segwitMem 0x14 digest (fetchedItems short coin.output.value)) 0x40010000 (word 0)
         digest.length 1 0x40000200 fetchBase lateFetcher q s ∧
-      Served access (library arena) (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
+      Served access spendLibrary (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
         (t.regs 10 == 0) = Script.scriptCheck flags [coin] 0
           (segwitSpending 0x14 digest (fetchedItems short coin.output.value) (pairStack short) (by
             simp [WitnessStack.NonEmpty, pairStack])))

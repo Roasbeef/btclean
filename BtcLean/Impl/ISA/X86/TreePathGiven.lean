@@ -48,7 +48,7 @@ structure TreeGiven (p : Permissions) (vm : Word) (i : Nat) (prog wit : Word)
   names : readLE m (vm + 392) 8 = prog ∧ readLE m (vm + 400) 8 = word key.length ∧
     readLE m (vm + 384) 8 = 1
   /-- The capacity of the program. -/
-  large : key.length ≤ (readLE m (vm + 408) 8).toNat
+  large : key.length ≤ (readLE m (vm + 408) 8).toNat ∧ (readLE m (vm + 408) 8).toNat < 2 ^ 63
   /-- The size of the program. -/
   size : key.length = 32
   /-- The fields of the engine up to the hash cache are inputs. -/

@@ -159,7 +159,7 @@ theorem checkRun (tools : CallTools p lib H (depth - 496) I start e fee most)
       (cost + checkCost H fee ext annex)) s := by
   unfold checkCost at room ⊢
   have user := tools.build.parse.user
-  have short : sig.length < 2 ^ 64 := lt_of_le_of_lt sigs.room q.sigCap.isLt
+  have short : sig.length < 2 ^ 64 := lt_of_le_of_lt sigs.room.1 q.sigCap.isLt
   refine Served.block (prepare code h loaded two) fun t ⟨⟨loaded, two⟩, ht⟩ => ?_
   refine (fourRounds (fun t n small h => wipe user code small h) ht).bind fun u hu => ?_
   refine Served.block (construct user code (by omega) hu loaded two)

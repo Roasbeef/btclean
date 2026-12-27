@@ -79,14 +79,17 @@ theorem leaf_frame (l : P.Fits) (small : depth ≤ 2 ^ 40) :
     change 0x4000000 + 8 * (7 * 2 ^ 49 - 2 ^ 23) + 0x1000 ≤ x.toNat
     omega
   guard := ⟨by decide, readable_from (by decide) (by decide),
-    (Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)).mono fun _ => .inl⟩
+    guard_held.mono fun _ => .inl⟩
   bound := by
-    rw [(Spend.TxRead.Spans.keep (P := given) (fun _ h => leaf_same l h)
-      (Low.held (by unfold Low; decide))).trans
-        (word_loaded l.scene (v := 0) (field_mem (by simp [fields])))]
-    change 0 + depth ≤ old.toNat
+    rw [(Spend.TxRead.Spans.keep (P := given) (fun _ h => leaf_same l h) guard_held).trans
+      l.scene.based.guard]
+    change 0x80000000001000 + depth ≤ old.toNat
     rw [show old.toNat = 0xc0000000000000 from rfl]
     omega
+  mark _ := by
+    rw [(Spend.TxRead.Spans.keep (P := given) (fun _ h => leaf_same l h) guard_held).trans
+      l.scene.based.guard]
+    exact guard_mark
   off x mem := leaf_off small (by have := (leaf_place mem).1; omega)
   same _ _ := rfl
   safe x mem := leaf_safe (leaf_place mem).2 (by have := (leaf_place mem).1; omega)

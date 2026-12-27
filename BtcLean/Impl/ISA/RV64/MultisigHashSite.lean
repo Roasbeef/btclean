@@ -81,6 +81,10 @@ theorem Env.legacy_site (env : Env p S V I c cur index flags script start)
       change (readLE m (c.thread + 16) 8).toNat + S.depth ≤ _
       rw [g.read g.guard.2.2]
       exact g.bound
+    mark := by
+      change H.marks → H.Marked p c.thread (readLE m (c.thread + 16) 8).toNat
+      rw [g.read g.guard.2.2]
+      exact g.mark
     script := ⟨source.1.1, fun i hi => ⟨source.1.2 i hi, source.2.2.2 i hi, source.2.1.2 i hi⟩⟩
     bytes := coded.bytes
     slot := wide env.slot

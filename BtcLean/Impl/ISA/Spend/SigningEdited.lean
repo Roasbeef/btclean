@@ -179,7 +179,8 @@ private theorem row_in (h : Worked Q m mid heap tx work c index code method ptr)
 private theorem out_cases (h : Worked Q m mid heap tx work c index code method ptr)
     (lt : j < count heap (work + 32)) :
     ((isSingle method.toUInt32 = true ∧ j < index) ∧
-      readLE heap (c.output j) 8 = -1 ∧ readLE heap (c.output j + 16) 8 = 0) ∨
+      readLE heap (c.output j) 8 = -1 ∧ readLE heap (c.output j + 16) 8 = 0 ∧
+        readLE heap (c.output j + 24) 8 = 0) ∨
     (¬(isSingle method.toUInt32 = true ∧ j < index) ∧
       ∀ i < 32, heap (c.output j + word i) = m (entry m (tx + 32) j + word i)) := by
   have old := h.numOut_le lt
@@ -191,8 +192,8 @@ private theorem out_cases (h : Worked Q m mid heap tx work c index code method p
     omega
   rw [none] at row
   by_cases blank : isSingle method.toUInt32 = true ∧ j < index
-  · obtain ⟨value, _, len⟩ := row.blank (by simp [blank])
-    exact .inl ⟨blank, value, len⟩
+  · obtain ⟨value, _, len, cap⟩ := row.blank (by simp [blank])
+    exact .inl ⟨blank, value, len, cap⟩
   exact .inr ⟨blank, fun i hi =>
     (row.same (by simpa using blank) i hi).trans (h.output j old i hi)⟩
 
@@ -202,7 +203,7 @@ private theorem row_out (h : Worked Q m mid heap tx work c index code method ptr
       if isSingle method.toUInt32 ∧ j < index then blankOutput else
         TxRead.output m (entry m (tx + 32) j) := by
   have old := h.numOut_le lt
-  rcases out_cases h lt with ⟨blank, value, len⟩ | ⟨blank, through⟩
+  rcases out_cases h lt with ⟨blank, value, len, -⟩ | ⟨blank, through⟩
   · rw [ite_eq_left blank, TxRead.output, value,
       empty_slice (by rw [BitVec.add_assoc]; exact len)]
     rfl
@@ -250,7 +251,7 @@ private theorem lock_span (h : Worked Q m mid heap tx work c index code method p
   have at_ : count heap (c.output j + 8) = (readLE heap (c.output j + 16) 8).toNat := by
     rw [count, BitVec.add_assoc]
     rfl
-  rcases out_cases h hj with ⟨_, _, len⟩ | ⟨_, through⟩
+  rcases out_cases h hj with ⟨_, _, len, cap⟩ | ⟨_, through⟩
   · rw [at_, len]
     exact empty_span
   have ptr : readLE heap (c.output j + 8) 8 = readLE m (entry m (tx + 32) j + 8) 8 :=
@@ -308,9 +309,10 @@ theorem full (h : Worked Q m mid heap tx work c index code method ptr) (before :
   · rw [h.entry_in hj, count, BitVec.add_assoc]
     exact (h.rows.input _ (h.origin_lt hj)).full
   rw [h.entry_out hj, count, BitVec.add_assoc]
-  rcases out_cases h hj with ⟨_, _, len⟩ | ⟨_, through⟩
+  rcases out_cases h hj with ⟨_, _, len, cap⟩ | ⟨_, through⟩
   · rw [show readLE heap (c.output j + (8 + 8)) 8 = 0 from len]
-    exact Nat.zero_le _
+    rw [cap]
+    exact ⟨Nat.zero_le _, by decide⟩
   rw [show readLE heap (c.output j + (8 + 8)) 8 = _ from
       read_through (off := 16) (n := 8) through (by decide),
     show readLE heap (c.output j + 24) 8 = _ from

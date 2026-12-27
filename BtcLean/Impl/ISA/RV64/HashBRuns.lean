@@ -29,6 +29,7 @@ def HashBRuns (p : Permissions) (lib : Library) (H : GoHeap) (depth most fee : N
     (∀ x, K x → I x) → (∀ x, K x → start x = code x) →
     GoEnter p H depth 32 btcdRV64HashBBase btcdRV64HashB I start s → input.length ≤ most →
     s.regs 11 = word input.length → input.length ≤ (s.regs 12).toNat →
+    (s.regs 12).toNat < 2 ^ 63 →
     Source p H ⟨s.regs 2, depth, 32⟩ s.mem (s.regs 10) input.length →
     ShaReply.argument s.mem (s.regs 10) (s.regs 11) = input → fee ≤ H.room s.mem →
     Served p lib (fun t => Back s t ∧ New p H (t.regs 10) 32 s.mem t.mem ∧ t.regs 11 = 32 ∧
