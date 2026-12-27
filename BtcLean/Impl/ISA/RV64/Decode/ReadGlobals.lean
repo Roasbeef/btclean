@@ -29,5 +29,13 @@ structure ReadGlobals (G : Program) (S : Given) : Prop where
   eof : readLE S.start 0xa5e960#64 8 = errorStringTable
   /-- So is `ErrUnexpectedEOF`. -/
   unexpected : readLE S.start 0xa5e970#64 8 = errorStringTable
+  /-- The format of the message about a number that is longer than necessary. -/
+  format_shown : Shown G.p.readable 8 (0xa5ec30#64, 16)
+  /-- No function changes it. -/
+  format_own : Within S.I (0xa5ec30#64, 16)
+  /-- It is a constant of the binary. -/
+  format : readLE S.start 0xa5ec30#64 8 = 0x5c03a4#64
+  /-- Its length. -/
+  format_len : readLE S.start 0xa5ec38#64 8 = 77#64
 
 end BtcLean.Impl.ISA.RV64.Decode
