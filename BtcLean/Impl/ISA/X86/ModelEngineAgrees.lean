@@ -60,18 +60,18 @@ theorem spend_services (l : Fits body i input sig pk) (r : Room ledge items) :
 
 /-- In the example, btcd accepts a spend if and only if the full Script check does. The two
 scripts have at most 10,000 bytes each, and pushes can be incomplete. A witness program can have any
-version. The caller passes nil or a fetcher, and for a Taproot output it passes a fetcher that knows
-the spent outputs. The witness is any one that fits in a block. -/
+version. The caller passes nil or a fetcher for one output, and for a Taproot output it passes a
+fetcher that knows the spent outputs. The witness is any one that fits in a block. -/
 theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
     (first : sig.length ≤ 10000) (second : pk.length ≤ 10000)
     (paired : flags.witness = true → flags.p2sh = true)
-    (fits : WitnessFits (tx.inputWitness i))
+    (fits : WitnessFits (tx.inputWitness i)) (plain : ∀ outs, given ≠ .every outs)
     (fetcher : ∀ key, flags.witness = true ∧ flags.taproot = true → key.length = 32 →
       pk = versionOneScript key →
-        given = some (coins.map Coin.output, coin.output.value.toBitVec)) :
+        given = .one (coins.map Coin.output, coin.output.value.toBitVec)) :
     Agrees permissions (Services.loopLibrary arena) Relied Fixed (Lasting Relied old)
       respond (stocked tx.body i input sig pk (tx.inputWitness i) given) (asking flags i pk
         (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) f old 0 0x400000 0xc000
@@ -83,14 +83,15 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
   refine (script_caller l r).agrees (a := seat 3384) (ra := 0x400000) (spare := purse)
     (wit := ledge) (room := (tx.inputWitness i).length) (script_errors l r) (fun good1 good2 => ?_)
     g more copy_cheap
-    (fun _ => long_witness (stocked_few r)) nested_reserve ordered selected spent left right
+    (fun _ => long_witness (stocked_few r)) (nested_reserve (by decide)) ordered selected spent
+    left right
   refine ⟨witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (depth := 3384)
       (n := 10000 * levy + purse) l r rfl good1.2 good2.2 paired rfl (by decide) (by decide),
     spend_services l r,
     fun _ => stocked_arguments (ctx := ⟨coins.map Coin.output, i, tx⟩) l r small rfl rfl
       (UInt64.ofBitVec_toBitVec _),
     fun _ ver _ => .inl ⟨stocked_hashes (ctx := ⟨coins.map Coin.output, i, tx⟩) r small ver,
-      stocked_fetching l r (by decide) (by decide)⟩, fun key on nil size eq => ?_⟩
+      stocked_fetching plain l r (by decide) (by decide)⟩, fun key on nil size eq => ?_⟩
   subst nil eq
   obtain rfl := fetcher key on size rfl
   refine ⟨fun _ => ?_, fun nil => absurd nil (show WitnessFixture.cache ledge ≠ 0 by decide)⟩

@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.X86.EngineArguments
 import BtcLean.Impl.ISA.X86.EngineWitnessCode
 import BtcLean.Impl.ISA.X86.ModelEngine
+import BtcLean.Impl.ISA.X86.ModelGiven
 import BtcLean.Impl.ISA.X86.ModelNative
-import BtcLean.Impl.ISA.X86.ModelTaprootMemory
 
 /-!
   # The example memory with a witness before NewEngine runs on x86-64
@@ -32,14 +32,6 @@ open BtcLean.Impl.ISA.WitnessFixture (Above Installed Room things)
 open BtcLean.Impl.ISA.X86.NewEngine
 open BtcLean.Impl.ISA.X86.OpCheckSig (Lasting)
 open BtcLean.Script (SpendContext)
-
-/-- The arguments of the caller for spent outputs: none, or a fetcher for these outputs and the
-amount of the signed input. -/
-abbrev Given := Option (List TxOut × Word)
-
-/-- The bytes behind the fetcher. The output script has `size` bytes. -/
-def Given.parts (given : Given) (body : TxBody) (size : Word) : List Segment :=
-  given.elim [] fun one => coined body one.1 one.2 size
 
 /-- The first memory with the witness of the input `i`. -/
 def stocked (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
@@ -97,21 +89,18 @@ theorem relied_apart (alive : Span Relied a n) (away : DisjointRead old 296 a n)
   omega
 
 /-- The parts for spent outputs change only the two arguments for the fetcher, and bytes behind
-the cached hashes. -/
+the cached hashes and behind the witness. -/
 theorem stocked_outside (r : Room ledge items) (away : x.toNat < 0x7d00000000d0 ∨
-      0x7d00000000e0 ≤ x.toNat ∧ x.toNat < 0x7e0008000060 ∨ 0x7e0008010000 ≤ x.toNat) :
+      0x7d00000000e0 ≤ x.toNat ∧ x.toNat < 0x7e0008000060 ∨
+        0x7e0008010000 ≤ x.toNat ∧ x.toNat < 0x7f8000000000) :
     stocked body i input sig pk items given x =
-      Segment.loadWith (start body i input sig pk) (WitnessFixture.parts ledge body items) x := by
-  cases given with
-  | none => rfl
-  | some one => exact coined_outside r away
+      Segment.loadWith (start body i input sig pk) (WitnessFixture.parts ledge body items) x :=
+  given_outside r away
 
 /-- The witness and its hashes are there. -/
 theorem stocked_witness (r : Room ledge items) :
-    Installed ledge body items (stocked body i input sig pk items given) := by
-  cases given with
-  | none => exact WitnessFixture.installed r
-  | some one => exact coined_witness r (WitnessFixture.installed r)
+    Installed ledge body items (stocked body i input sig pk items given) :=
+  given_witness r (WitnessFixture.installed r)
 
 /-- Below the arguments of NewEngine for the fetcher, the witness changes only one slice. -/
 theorem stocked_same (r : Room ledge items) (few : x.toNat < 0x7d00000000d0)

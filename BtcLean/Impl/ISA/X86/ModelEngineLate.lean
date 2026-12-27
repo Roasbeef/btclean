@@ -61,13 +61,14 @@ theorem engine_agrees_late (bounds : Spend.TxLimits tx.body)
   refine (script_caller l r).agrees (a := seat 3384) (ra := 0x400000) (spare := purse)
     (wit := ledge) (room := (tx.inputWitness i).length) (script_errors l r) (fun good1 good2 => ?_)
     g more copy_cheap
-    (fun _ => long_witness (stocked_few r)) nested_reserve ordered selected spent left right
+    (fun _ => long_witness (stocked_few r)) (nested_reserve (by decide)) ordered selected spent
+    left right
   refine ⟨witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (depth := 3384)
       (n := 10000 * levy + purse) l r rfl good1.2 good2.2 paired rfl (by decide) (by decide),
     spend_services l r,
     fun _ => stocked_arguments (ctx := ⟨coins.map Coin.output, i, tx⟩) l r small rfl rfl
       (UInt64.ofBitVec_toBitVec _),
-    fun _ _ _ => .inr ⟨_, _, _, _, _, late⟩, fun key on nil size eq => ?_⟩
+    fun _ _ _ => .inr ⟨_, _, _, _, _, _, _, late⟩, fun key on nil size eq => ?_⟩
   subst nil eq
   refine ⟨fun present => absurd rfl present, fun _ some_ => ?_⟩
   have some' : tx.inputWitness i ≠ [] := by

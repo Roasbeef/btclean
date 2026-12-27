@@ -32,7 +32,8 @@ open BtcLean.Impl.ISA.X86.Taproot
 open BtcLean.Serialize
 
 /-- The transaction at `tx`, and the slice of `len` pointers at `ptr` to the
-outputs `outs` that it spends. Each hashed message has at most `most` bytes. -/
+outputs `outs` that it spends. Each hashed message has at most `most` bytes. The
+message with the scripts of the spent outputs has its own bound. -/
 structure Inputs (p : Permissions) (I : Word → Prop) (start : Memory) (tx ptr len : Word)
     (outs : List TxOut) (most : Nat) : Prop where
   /-- The transaction. -/
@@ -53,8 +54,6 @@ structure Inputs (p : Permissions) (I : Word → Prop) (start : Memory) (tx ptr 
   numbers : (encodeElems (numbers start tx)).length ≤ most
   /-- The bytes of the spent amounts. -/
   amounts : (encodeElems (outs.map TxOut.value)).length ≤ most
-  /-- The bytes of the spent scripts. -/
-  scripts : (encodeElems (outs.map TxOut.scriptPubKey)).length ≤ most
 
 variable {p : Permissions} {H : GoHeap} {A : StackArea} {g tx ptr len : Word} {most : Nat}
   {I : Word → Prop} {start m : Memory} {outs : List TxOut}
@@ -83,7 +82,7 @@ theorem now (h : Inputs p I start tx ptr len outs most) (f : GoFrame p H A g I s
   have body := h.same f
   refine ⟨⟨h.whole.spans.kept same, h.whole.full.kept same h.whole.spans, ?_⟩,
     h.lined.kept same h.whole.spans, h.spent.kept fun x mem => ⟨mem, same x mem⟩, ?_, h.len,
-    ?_, ?_, ?_, h.amounts, h.scripts⟩
+    ?_, ?_, ?_, h.amounts⟩
   · rw [body]
     exact h.whole.short
   · rw [h.inputCount f]

@@ -32,7 +32,7 @@ open BtcLean.Impl.ISA.X86.Taproot
 open BtcLean.Script.Sighash BtcLean.Script.Sighash.Taproot BtcLean.Serialize
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link tx ptr len cap o v0 v1 : Word}
-  {depth cost most e fee off off' : Nat} {I : Word → Prop} {start : Memory} {s : State}
+  {depth cost most e fee dear bulk off off' : Nat} {I : Word → Prop} {start : Memory} {s : State}
   {outs : List TxOut} {known known' : Fields} {hash h1 h2 h3 : List UInt8}
 
 /-- The known words of the result contain `hash` at the offset `off`. -/
@@ -60,7 +60,7 @@ def baseCost (H : GoHeap) (fee ins outs : Nat) : Nat :=
   prevsCost fee ins + seqsCost fee ins + outputsCost H fee outs
 
 /-- The first part: three hashes for every transaction. -/
-theorem baseRun (tools : BodyTools p lib H I start e fee most)
+theorem baseRun (tools : BodyTools p lib H I start e fee most dear bulk)
     (given : Inputs p I start tx ptr len outs most) (deep : 8 + e + 184 ≤ depth ∧ 48 ≤ e)
     (h : Filling p H sp g depth I start o (Calls btcdAMD64HashPrevOutsBase (body + 506) sp g)
       (bodyFields link tx ptr len cap o v0 v1) [] cost s) (r0 : s.regs 0 = tx)
@@ -104,7 +104,7 @@ theorem baseRun (tools : BodyTools p lib H I start e fee most)
   rwa [← Nat.add_assoc, ← Nat.add_assoc]
 
 /-- The second part: the double hashes for the version 0 rules. -/
-theorem oldRun (tools : BodyTools p lib H I start e fee most) (deep : 8 + e ≤ depth)
+theorem oldRun (tools : BodyTools p lib H I start e fee most dear bulk) (deep : 8 + e ≤ depth)
     {w1 w2 w3 : Nat → Word} (d1 : Digest w1 h1) (d2 : Digest w2 h2) (d3 : Digest w3 h3)
     (h : Filling p H sp g depth I start o (Runs (body + 728) sp g)
       ((240, 8, o + 128) :: (248, 8, o + 96) :: bodyFields link tx ptr len cap o v0 v1)
@@ -136,9 +136,9 @@ theorem oldRun (tools : BodyTools p lib H I start e fee most) (deep : 8 + e ≤ 
     of_decide_eq_true rfl, fun _ => ⟨⟨w4, by known_part, d4⟩, ⟨w5, by known_part, d5⟩,
       ⟨w6, by known_part, d6⟩⟩, h, r0⟩
 
-/-- The cost of the two hashes for the Taproot rules. -/
-def extraCost (H : GoHeap) (fee n : Nat) : Nat :=
-  (H.charge 40 + n * fee) + (H.charge 40 + n * fee)
+/-- The cost of the two hashes for the Taproot rules. A call for a spent script costs `dear`. -/
+def extraCost (H : GoHeap) (fee dear n : Nat) : Nat :=
+  (H.charge 40 + n * fee) + (H.charge 40 + n * dear)
 
 /-- The function looks at all spent outputs. -/
 theorem checkTurns {k : Nat} {s : State} (user : Canonical p)
@@ -162,17 +162,20 @@ termination_by outs.length - k
 decreasing_by omega
 
 /-- The third part: the two hashes for the Taproot rules. -/
-theorem newRun (tools : BodyTools p lib H I start e fee most)
-    (given : Inputs p I start tx ptr len outs most) (deep : 8 + e + 136 ≤ depth ∧ 8 ≤ e)
+theorem newRun (tools : BodyTools p lib H I start e fee most dear bulk)
+    (given : Inputs p I start tx ptr len outs most)
+    (scripts : (encodeElems (outs.map TxOut.scriptPubKey)).length ≤ bulk)
+    (deep : 8 + e + 136 ≤ depth ∧ 8 ≤ e)
     (h : Filling p H sp g depth I start o (Runs (body + 1089) sp g)
       (bodyFields link tx ptr len cap o v0 v1) known cost s) (r0 : s.regs 0 = o)
     (free : Avoid known [(192, 64)] 256)
-    (room : cost + extraCost H fee outs.length ≤ H.room start) :
+    (room : cost + extraCost H fee dear outs.length ≤ H.room start) :
     Served p lib (fun t => ∃ known', (∀ f ∈ known, f ∈ known') ∧
       (v1 &&& 0xff ≠ 0 → Knows known' 192 (shaScriptPubKeys outs) ∧
         Knows known' 224 (shaAmounts outs)) ∧
       Filling p H sp g depth I start o (Runs (body + 1138) sp g)
-        (bodyFields link tx ptr len cap o v0 v1) known' (cost + extraCost H fee outs.length) t ∧
+        (bodyFields link tx ptr len cap o v0 v1) known'
+        (cost + extraCost H fee dear outs.length) t ∧
       t.regs 0 = o) s := by
   have user := tools.tools.user
   have code := tools.code
@@ -204,9 +207,9 @@ theorem newRun (tools : BodyTools p lib H I start e fee most)
   have f2 := h.seat.locals.frame
   have g2 := h.seat.locals.effect.grown.room
   have now := given.now f2
-  refine h.call (scriptsRun (tools.tools.now f2) h.run (h.lent 64 (by decide)) h.seat.locals.cached
+  refine h.call (scriptsRun (tools.wide.now f2) h.run (h.lent 64 (by decide)) h.seat.locals.cached
     (by omega) r0 r3 r1 cell ((f2.read (cell.mono fun _ h => h.2)).trans count) now.spent
-    ⟨length, length, by omega⟩ now.scripts (by omega)) (of_decide_eq_true rfl) (by decide)
+    ⟨length, length, by omega⟩ scripts (by omega)) (of_decide_eq_true rfl) (by decide)
     fun t w2 d2 h => ?_
   refine .block (moveScripts user code h free) fun t ⟨h, r0⟩ => .done
     ⟨quad 192 w2 ++ (quad 224 w1 ++ known), by known_part,

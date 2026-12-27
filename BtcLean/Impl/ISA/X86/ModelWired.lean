@@ -69,7 +69,7 @@ theorem ledge_above (few : items.flatten.length ≤ 2 ^ 40) :
 theorem ledge_room (many : items.length ≤ 4000000) (few : items.flatten.length ≤ 2 ^ 40) :
     Room ledge items := by
   have at_ : ledge.toNat = 0x7e0000000000 := rfl
-  refine ⟨by decide, by decide, many, by omega⟩
+  refine ⟨by decide, by decide, many, few, by omega⟩
 
 /-- The witness is in the memory. -/
 theorem ledge_installed (r : Room ledge items) (few : items.flatten.length ≤ 2 ^ 40) :

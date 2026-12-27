@@ -56,15 +56,15 @@ theorem stored_relied (h : Stored x) : Lasting Relied old x := by
 /-- The supplies for a script path are enough for every Taproot spend with an early verdict. -/
 private theorem taproot_of (l : Fits body i input [] pk) (r : Room ledge items)
     (tree : TreeSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
-      (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880 (fare most) 166 most) :
+      (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880 (fare most) 166 most) :
     TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
-      (Lasting Relied old) (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880
+      (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880
       (fare most) 166 most := by
-  have spend : Linked permissions Stored (stocked body i input [] pk items (some one))
+  have spend : Linked permissions Stored (stocked body i input [] pk items (.one one))
       (spend, btcdAMD64VerifyTaprootKeySpend) :=
     tap_texts l r (by simp [code, keySpend])
   have both : TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
-      (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880 (fare most) 166 most :=
+      (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880 (fare most) 166 most :=
     ⟨{ tree.toTapSupplies with
       spend := spend
       tools := tree.build
@@ -75,13 +75,13 @@ private theorem taproot_of (l : Fits body i input [] pk) (r : Room ledge items)
 output, also for a tapscript. -/
 theorem stocked_leaf (l : Fits body i input [] pk) (r : Room ledge items) :
     TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
-        (Lasting Relied old) (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880
+        (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880
         (fare leafLimit) 166 leafLimit ∧
       LeafSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
-        (Lasting Relied old) (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880
+        (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880
         (fare leafLimit) 166 leafLimit leafRates annex script := by
   have leaf : LeafSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
-      (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880 (fare leafLimit) 166
+      (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880 (fare leafLimit) 166
       leafLimit leafRates annex script := leaf_supplies l r
   exact ⟨taproot_of l r leaf.toTreeSupplies, leaf.steady fun _ h => ⟨stored_relied h, rfl⟩⟩
 
@@ -128,10 +128,10 @@ theorem stocked_paths (l : Fits body i input [] pk) (r : Room ledge items)
       (∀ x ∈ items, x.length < 2 ^ 31 ∧
         (Script.Sighash.serializeScriptCode x).length + 1 ≤ most) ∧
       TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
-        (Lasting Relied old) (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880
+        (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880
         call extra most ∧
       TapscriptSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
-        (Lasting Relied old) (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880
+        (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880
         call extra most purse key items ∧
       taprootBudget heap (2 ^ 30) call extra items ≤ purse := by
   refine ⟨fare leafLimit, 166, leafLimit, by decide,
@@ -164,7 +164,7 @@ theorem stocked_given (l : Fits ctx.tx.body i input [] (versionOneScript key))
     (size : key.length = 32) :
     TaprootArguments permissions (Lasting Relied old)
       (stocked ctx.tx.body i input [] (versionOneScript key) items
-        (some (ctx.spentOutputs, o.value.toBitVec)))
+        (.one (ctx.spentOutputs, o.value.toBitVec)))
       (asking flags i (versionOneScript key) o.value.toBitVec) ctx (record ledge)
       (things ledge items items.length) most where
   present := fun x mem _ => WitnessFixture.things_present r le_rfl x mem

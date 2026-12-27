@@ -35,7 +35,8 @@ open BtcLean.Serialize
 
 variable {p : Permissions} {lib : Library} {live I : Word → Prop} {respond : State → Option State}
   {H : GoHeap} {a : StackArea} {room : Nat} {m : Memory} {r : Nat → Word} {f : Flags}
-  {old fs ra vm pair main alt script len cap method : Word} {outs : List TxOut} {e fee most : Nat}
+  {old fs ra vm pair main alt script len cap method : Word} {outs : List TxOut}
+  {e fee most dear bulk : Nat}
   {answer : OutPoint → Option TxOut} {i count : Nat} {sig pk : List UInt8} {flags : Script.Flags}
   {ctx : SpendContext} {s w : State} {hash : Bool} {g : ProgramWords} {sc : Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
@@ -71,7 +72,8 @@ structure ReturnedLate (p : Permissions) (H : GoHeap) (a : StackArea) (I J : Wor
 /-- From its test for a witness program, NewEngine computes the hashes and returns to its caller. -/
 theorem EngineBase.returns_late
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
-    (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most method answer)
+    (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most dear bulk method
+      answer)
     (cached : ∀ heap, room ≤ H.room heap → writerAssert.Cached p H heap)
     (path : ViaStacks p live respond old fs vm pair main alt r f m s) (rest : Rest p respond s w)
     (ready : ReadyToLook (helped (some g) (closed hash m vm pair script len cap r main alt) vm)
@@ -134,7 +136,7 @@ theorem EngineBase.returns_late
   rw [body, count] at D
   -- the same changes, seen from the caller
   have total : GoEffect p writerAssert H a.sp [(vm + word 96, 32)]
-      (lateCost H fee outs.length (TxRead.count m (r 7 + 32))) w.mem t.mem := by
+      (lateCost H fee dear outs.length (TxRead.count m (r 7 + 32))) w.mem t.mem := by
     refine F.lift (k := 136) (by omega) (lower ▸ D.late.total) fun q mem => ?_
     simp only [lateRanges, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl

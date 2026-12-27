@@ -6138,6 +6138,10 @@ have at most 10,000 bytes, and the witness is any one that fits in a block.
 `accept_every_four` in the same file needs no limit on a script or a witness.
 It takes a transaction in a block within the weight limit. If `scriptCheck`
 accepts all its inputs, then all four binaries accept each of them.
+[validate_every_four](Spend/EveryCaller.lean) says the same for the caller in
+btcd's block validation. This caller passes the cached hashes of a transaction
+with witness data and nil for every other transaction. No two inputs may spend
+the same outpoint, which is a consensus rule.
 
 These theorems have no condition on the kind of spend. Both scripts may use
 every opcode. The [handoff](../../../docs/next.md) lists all limits, among them
@@ -6161,6 +6165,9 @@ the transaction hashes that the caller must have prepared.
   [engine_agrees_late](X86/ModelEngineLate.lean) is one for a caller without
   them, for a transaction with one input. As on RV64, the witness is any one
   that fits in a block.
+  [engine_agrees_hashing](X86/ModelEngineHashing.lean) takes any number of
+  inputs. There a Taproot spend has no witness, as in a transaction without
+  witness data.
 * [RV64.CoreScriptHash.agree_every](RV64/CoreEverySpendVerify.lean) gives the
   return value and the status word of Core's VerifyScript on RV64, and
   [X86.ScriptHash.agree_every](X86/EverySpendVerify.lean) does so on x86-64.

@@ -56,7 +56,7 @@ def BtcdX86 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (inpu
     X86.Model.Relied X86.Model.Fixed (X86.OpCheckSig.Lasting X86.Model.Relied X86.Model.old)
     X86.Model.respond
     (X86.Model.stocked tx.body i input sig pk (tx.inputWitness i)
-      (some (coins.map Coin.output, coin.output.value.toBitVec)))
+      (.one (coins.map Coin.output, coin.output.value.toBitVec)))
     (X86.Model.asking flags i pk ctx.amount.toBitVec) f X86.Model.old 0 0x400000 0xc000
     (word sig.length) sig ok
 
@@ -95,7 +95,7 @@ theorem agree_every_four (h : SpendInRange coins i tx input coin)
   refine ⟨RV64.Model.every_spend h.limits h.selected h.spent h.ordered h.unlocking h.locking
       h.fits paired even,
     X86.Model.engine_agrees_example h.limits h.ordered h.selected h.spent rfl rfl h.unlocking
-      h.locking paired h.fits fun _ _ _ _ => rfl,
+      h.locking paired h.fits nofun fun _ _ _ _ => rfl,
     RV64.CoreScriptHash.Loaded.exists_every h.loaded h.outputs paired,
     X86.ScriptHash.Loaded.exists_every h.loaded h.outputs paired⟩
 

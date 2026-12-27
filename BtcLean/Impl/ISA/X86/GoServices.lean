@@ -82,14 +82,26 @@ def lay (m : Memory) (a : Word) (bytes : List UInt8) : Memory := fun x =>
 /-- The entry of the method FetchPrevOutput of the model. No linked code is there. -/
 def fetchAt : Word := 0x300000
 
+/-- The entry of the method FetchPrevOutput of a fetcher that knows all spent outputs. No linked
+code is there either. -/
+def searchAt : Word := 0x300010
+
+/-- A fetcher for all inputs holds a pointer to the transaction and the records of the spent
+outputs in the order of the inputs. It returns the record for the first input with the outpoint
+at `key`, or nil. -/
+def search (m : Memory) (obj key : Word) : Word :=
+  let points := (Spend.TxRead.body m (readLE m obj 8)).inputs.val.map TxIn.prevout
+  let k := points.idxOf (Spend.TxRead.input m key).prevout
+  if k < points.length then obj + 8 + word (32 * k) else 0
+
 /-- The buffer for the message of an error. It lies above the arena of the model. -/
 def joinAt : Word := 0x798000000000
 
 /-- The reply to a call. For a longer array of bytes the runtime copies the old
 bytes, and the new array has no more room than requested. It appends one entry of 24
 bytes to a full list, and it doubles the capacity. The object of the fetcher is the
-output record that its method returns. All messages use the same buffer, because the program
-needs only one of them. -/
+output record that its method returns. A fetcher for all inputs looks for the outpoint. All
+messages use the same buffer, because the program needs only one of them. -/
 def next (A : GoBump writerAssert) (s : State) : State :=
   let m := s.mem
   let arg (a n : Nat) := ShaReply.argument m (s.regs a) (s.regs n)
@@ -136,6 +148,7 @@ def next (A : GoBump writerAssert) (s : State) : State :=
       (s.regs 10, s.regs 11)]
     ret s joinAt (word bytes.length) 0 fun x =>
       if (x - joinAt).toNat < bytes.length then bytes.getD (x - joinAt).toNat 0 else m x
+  else if s.pc = searchAt then ret s (search m (s.regs 0) (s.regs 4 + 8)) 0 0 m
   else ret s 0 0 0 m
 
 /-- The library with this reply. It serves each call. -/

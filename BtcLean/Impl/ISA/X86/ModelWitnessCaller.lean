@@ -206,7 +206,7 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
 
 /-- There is no fetcher for spent outputs, and the caller has computed the hashes. -/
 theorem witness_fetch (r : Room ledge items) :
-    FetchArguments (stocked body i input sig pk items none) (asking flags i pk amount) old := by
+    FetchArguments (stocked body i input sig pk items .none) (asking flags i pk amount) old := by
   refine ⟨?_, (Spend.TxRead.Spans.keep (P := fun x : Word =>
     x.toNat < 0x7e0000000000 ∧ 0x4058 ≤ x.toNat) (fun _ h =>
       WitnessFixture.outside r h.1 (.inr h.2)) (interval (by decide) fun x lo hi =>

@@ -66,13 +66,13 @@ theorem stocked_push (l : Fits body i input sig pk) (r : Room ledge items) :
     image (by simp [code, OpCheckSig.texts]), image (by simp [code, OpCheckSig.texts]),
     image (by simp [code, OpCheckSig.texts])⟩
 
-/-- The heap of the example is large enough for three scripts. -/
-theorem nested_reserve : Loop.nestedBudget heap levy spares ≤ purse := by
+/-- This heap is large enough for three scripts. -/
+theorem nested_reserve {room : Nat} (total : 10546 * levy + 10 ^ 10 ≤ room) :
+    Loop.nestedBudget heap levy spares ≤ room := by
   have := charged 24
   have := charged 96
-  have total : 10546 * levy + 10 ^ 10 ≤ purse := by decide
   unfold Loop.nestedBudget WitnessStart.startCost spares
-  generalize levy = most, purse = all at *
+  generalize levy = most at *
   omega
 
 /-- From NewEngine's entry to Execute's return, btcd agrees with the full Script check on every
@@ -101,16 +101,16 @@ theorem engine_nested_example (bounds : Spend.TxLimits tx.body)
   have h := witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
     (cache := WitnessFixture.cache ledge)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 2704)
-    (n := 10000 * levy + purse) (given := none) l r rfl
+    (n := 10000 * levy + purse) (given := .none) l r rfl
     (Spend.parses_of_isPushOnly (Loop.push_only (by omega))) (Spend.parses_of_scriptHash lock)
     (fun _ => both) rfl (by decide) (by decide)
-  obtain ⟨g, more⟩ := witness_supplies (given := none) l r
+  obtain ⟨g, more⟩ := witness_supplies (given := .none) l r
   obtain ⟨vm, pair, main, alt, s, cap, ret, run⟩ := h.nested_spends g more
     (stocked_arguments l r few rfl rfl (UInt64.ofBitVec_toBitVec _)) (stocked_hashes r few 0)
     (stocked_push l r) (stocked_redeem l r) (witness_fetch r)
     (push_runtime (stocked_used l r) (by omega) fun _ => relied_busy)
-    copy_cheap (fun _ => long_witness (stocked_few r)) nested_reserve ordered selected spent left
-    right rfl lock found active (.inr user_blocks)
+    copy_cheap (fun _ => long_witness (stocked_few r)) (nested_reserve (by decide)) ordered selected
+    spent left right rfl lock found active (.inr user_blocks)
     (C := fun _ _ x => x = 0) (held := fun _ _ _ => rfl)
     (checks := fun K heap _ => (g.runtime.signing K heap).checks)
   obtain ⟨⟨rfl, rfl, rfl, rfl⟩, -⟩ :=

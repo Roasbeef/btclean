@@ -11730,6 +11730,7 @@ import BtcLean.Impl.ISA.X86.CallsDeeper
 import BtcLean.Impl.ISA.X86.SegwitLinked
 import BtcLean.Impl.ISA.X86.WireLinked
 import BtcLean.Impl.ISA.KeyFixture
+import BtcLean.Impl.ISA.LedgerFixture
 import BtcLean.Impl.ISA.KeyPathWitness
 import BtcLean.Impl.ISA.LoopKeyRule
 import BtcLean.Impl.ISA.TaprootHashed
@@ -12080,6 +12081,7 @@ import BtcLean.Impl.ISA.X86.ModelNested
 import BtcLean.Impl.ISA.X86.ModelNestedRun
 import BtcLean.Impl.ISA.X86.ModelScriptErrors
 import BtcLean.Impl.ISA.X86.ModelStocked
+import BtcLean.Impl.ISA.X86.ModelGiven
 import BtcLean.Impl.ISA.X86.ModelWired
 import BtcLean.Impl.ISA.X86.ModelWitnessCaller
 import BtcLean.Impl.ISA.X86.WitnessAcceptCode
@@ -12290,6 +12292,7 @@ import BtcLean.Impl.ISA.X86.TagHashState
 import BtcLean.Impl.ISA.X86.TagLookup
 import BtcLean.Impl.ISA.X86.TagRuns
 import BtcLean.Impl.ISA.Spend.EveryFour
+import BtcLean.Impl.ISA.Spend.EveryCaller
 import BtcLean.Impl.ISA.Spend.SpendInRange
 import BtcLean.Impl.ISA.GrowImages
 import BtcLean.Impl.ISA.HeldBuffer
@@ -12612,6 +12615,8 @@ import BtcLean.Impl.ISA.RV64.DataGrowBlocks
 import BtcLean.Impl.ISA.RV64.DataGrow
 import BtcLean.Impl.ISA.X86.ModelEngineLate
 import BtcLean.Impl.ISA.X86.ModelLateHashes
+import BtcLean.Impl.ISA.X86.ModelEveryHashes
+import BtcLean.Impl.ISA.X86.ModelEngineHashing
 import BtcLean.Impl.ISA.X86.ModelLateServices
 import BtcLean.Impl.ISA.SigCacheImages
 import BtcLean.Impl.ISA.X86.SigCacheCheck
