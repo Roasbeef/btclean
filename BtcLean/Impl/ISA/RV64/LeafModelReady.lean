@@ -279,7 +279,7 @@ private theorem holds_leaf (l : P.Fits) (small : depth ≤ 2 ^ 40) :
 /-- The loop can start the leaf script. -/
 theorem leaf_ready (l : P.Fits) (parses : Spend.Parses P.script) (deep : need ≤ depth)
     (small : depth ≤ 2 ^ 40)
-    (rich : P.script.length * fee + spare ≤ 8 * (7 * 2 ^ 40 - 2 ^ 23 - 6088)) :
+    (rich : P.script.length * fee + spare ≤ 8 * (7 * 2 ^ 49 - 2 ^ 23 - 6088)) :
     Ready (P.job spend fee need) (P.dawn depth spare) P.memory where
   frame := leaf_frame l small
   area := ⟨deep, (by decide : 16 ≤ 136)⟩

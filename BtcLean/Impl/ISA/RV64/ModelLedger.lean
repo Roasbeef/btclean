@@ -53,7 +53,7 @@ private theorem part_le {xs : List (List UInt8)} (lt : k < xs.length) :
 
 /-- A record holds its spent output. -/
 theorem ledger_output (l : c.Fits) (all : c.known = c.outs) (lt : k < c.outs.length)
-    (large : 400 + 2 ^ 20 ≤ most) :
+    (large : 400 + 2 ^ 29 ≤ most) :
     OutputAt (Seen permissions given) c.start (Scene.finder + 8 + word (32 * k)) c.outs[k]
       most := by
   obtain ⟨many, long⟩ := c.known_small
@@ -96,14 +96,14 @@ theorem ledger_output (l : c.Fits) (all : c.known = c.outs) (lt : k < c.outs.len
       c.outs[k].scriptPubKey.code.val.length := by
     rw [count, len, word, BitVec.toNat_ofNat]
     omega
-  have place : (Scene.finder + 8 + word (32 * k)).toNat = 0x900000000028 + 32 * k := by
+  have place : (Scene.finder + 8 + word (32 * k)).toNat = 0xf0000000000028 + 32 * k := by
     rw [BitVec.toNat_add, word, BitVec.toNat_ofNat,
-      show (Scene.finder + 8).toNat = 0x900000000028 from rfl]
+      show (Scene.finder + 8).toNat = 0xf0000000000028 from rfl]
     omega
   have text : (scriptPtr Scene.scripts (Scene.locks c.outs) k).toNat =
-      0x900001000000 + ((Scene.locks c.outs).take k).flatten.length := by
+      0xf0000001000000 + ((Scene.locks c.outs).take k).flatten.length := by
     rw [scriptPtr, BitVec.toNat_add, word, BitVec.toNat_ofNat,
-      show Scene.scripts.toNat = 0x900001000000 from rfl]
+      show Scene.scripts.toNat = 0xf0000001000000 from rfl]
     omega
   have room : count c.start (Scene.finder + 8 + word (32 * k) + 8) ≤
       (readLE c.start (Scene.finder + 8 + word (32 * k) + 24) 8).toNat := by

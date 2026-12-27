@@ -38,16 +38,16 @@ local macro "find_symbol" l:ident : tactic => `(tactic| (
 variable {c : Scene} {a : Word} {n : Nat}
 
 /-- No routine relies on the gap behind the arena. -/
-theorem gap_shared (low : 0x380000000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x380000001000) :
+theorem gap_shared (low : 0x70000000000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x70000000001000) :
     Shared permissions writerAssert arena.strict a n := by
   refine .loose (fun x mine => ?_) fun m x used => ?_
   · have := records mine
     have := a.isLt
     rw [BitVec.toNat_sub]
     omega
-  have few : arena.used m ≤ 7 * 2 ^ 40 - 2 ^ 23 := min_le_left _ _
+  have few : arena.used m ≤ 7 * 2 ^ 49 - 2 ^ 23 := min_le_left _ _
   change x.toNat < 0x4000000 + 8 * arena.used m ∨
-    0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) + 0x1000 ≤ x.toNat at used
+    0x4000000 + 8 * (7 * 2 ^ 49 - 2 ^ 23) + 0x1000 ≤ x.toNat at used
   have := x.isLt
   rw [BitVec.toNat_sub]
   omega

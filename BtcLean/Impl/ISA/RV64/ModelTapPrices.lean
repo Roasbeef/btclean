@@ -5,7 +5,7 @@ import BtcLean.Impl.ISA.RV64.TapscriptCalls
   # The heap for a signature check of a tapscript in the example on RV64
 
   Checked claims:
-  * With services for up to 2^20 bytes, one signature check of a tapscript stays within the
+  * With services for up to 2^22 bytes, one signature check of a tapscript stays within the
     heap budget for one opcode, for every annex and every leaf.
 -/
 
@@ -17,7 +17,7 @@ open BtcLean.Script.Sighash (ScriptPathExtension)
 variable {annex : Option (List UInt8)}
 
 /-- The longest input of a hash call and of a buffer for a Taproot spend. -/
-def longest : Nat := 2 ^ 20
+def longest : Nat := 2 ^ 22
 
 /-- The heap that one such call takes at most. -/
 def toll : Nat := Runtime.fare longest

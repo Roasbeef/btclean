@@ -48,16 +48,16 @@ namespace Scene
 def sig (c : Scene) : List UInt8 := c.input.scriptSig.code.val
 
 /-- The address of the table of witness items. -/
-def table : Word := 0x800000000000
+def table : Word := 0xe0000000000000
 
 /-- The address of the cached hashes. -/
-def cache : Word := 0x800000010000
+def cache : Word := 0xe0000010000000
 
 /-- The address of the first witness item. -/
-def store : Word := 0x800000020000
+def store : Word := 0xe0000010010000
 
 /-- The address of the method table of the fetcher. -/
-def purse : Word := 0x800000018000
+def purse : Word := 0xe0000010008000
 
 /-- The three cached hashes of version zero and the five of Taproot. -/
 def digests (c : Scene) : List (List UInt8) :=
@@ -115,22 +115,22 @@ def coin (c : Scene) (k : Nat) : Word :=
 def header (ptr : Word) (size k : Nat) : Word := if k = 0 then ptr else word size
 
 /-- The address of the fetcher that knows all spent outputs. -/
-def ledger : Word := 0x900000000000
+def ledger : Word := 0xf0000000000000
 
 /-- The address of the scripts of these outputs. -/
-def scripts : Word := 0x900001000000
+def scripts : Word := 0xf0000001000000
 
 /-- The scripts of the spent outputs. -/
 def locks (outs : List TxOut) : List (List UInt8) := outs.map (·.scriptPubKey.code.val)
 
 /-- The spent outputs that the fetcher holds. It holds none if there are too many
-or if their scripts are longer than 1 MiB together. -/
+or if their scripts are longer than 512 MiB together. -/
 def known (c : Scene) : List TxOut :=
-  if c.outs.length ≤ 2 ^ 15 ∧ (locks c.outs).flatten.length ≤ 2 ^ 20 then c.outs else []
+  if c.outs.length ≤ 2 ^ 15 ∧ (locks c.outs).flatten.length ≤ 2 ^ 29 then c.outs else []
 
 /-- These outputs fit in the memory. -/
 theorem known_small (c : Scene) :
-    c.known.length ≤ 2 ^ 15 ∧ (locks c.known).flatten.length ≤ 2 ^ 20 := by
+    c.known.length ≤ 2 ^ 15 ∧ (locks c.known).flatten.length ≤ 2 ^ 29 := by
   unfold known
   split
   · assumption
@@ -150,10 +150,10 @@ def book (c : Scene) (k : Nat) : Word :=
 
 /-- The address of the signature cache. Its lock fills the last 24 bytes of the
 gap behind the arena. -/
-def keeper : Word := 0x380000000fe8
+def keeper : Word := 0x70000000000fe8
 
 /-- The address of the map of the signature cache. It also lies in the gap. -/
-def entries : Word := 0x380000000040
+def entries : Word := 0x70000000000040
 
 /-- The signature cache that the caller gives NewEngine, or nil. -/
 def signer (c : Scene) : Word := bif c.keeps then keeper else 0

@@ -18,7 +18,7 @@ import BtcLean.Impl.ISA.RV64.ModelVerdict
     if the Script rule `scriptCheck` accepts.
   * `late_spend`: every spend in range has such a memory. The inputs of the
     transaction spend different outpoints, and the scripts of the spent outputs
-    have at most 1 MiB together. For a spend of an active Taproot output with a
+    have at most 512 MiB together. For a spend of an active Taproot output with a
     witness, the outpoint of the signed input is not the null outpoint.
   * `hashing_example` and `hashing_spend`: one statement for both callers. It
     meets the premises of `EngineCaller.agrees_hashing` in both cases.
@@ -45,7 +45,6 @@ theorem late_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh 
     (outs : c.outs = coins.map Coin.output) (spends : c.Spends)
     (spent : coins[c.index]? = some coin) (pk : c.pk = coin.output.scriptPubKey.code.val)
     (witness : tx.inputWitness c.index = c.items)
-    (short : Taproots flags c.pk → ∀ x ∈ c.items, x.length ≤ 10000)
     (regular : Taproots flags c.pk → c.items ≠ [] → ¬NullPoint c.input.prevout) :
     let ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
     AgreesLate permissions (library arena) respond methods
@@ -69,8 +68,8 @@ theorem late_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh 
   refine h.agrees_hashing (engine_tools l fun _ _ => id) (supplies l rfl) (program_caller l witness)
     (fun _ _ => ⟨0, 128, long_things l, long_budget l⟩)
     (fun _ _ _ => .inr ⟨_, _, _, _, _, L, fun on some' => ⟨_, _, _, _,
-      { taproot_checks l (short on) with
-        regular := fun input' at_ => ?_ }, taproot_long l (short on)⟩⟩)
+      { taproot_checks l with
+        regular := fun input' at_ => ?_ }, taproot_long l⟩⟩)
     (by decide) (by decide) ordered l.selected spent rfl pk some' fun _ _ => .of_rest
   obtain rfl := Option.some.inj (l.selected.symm.trans at_)
   exact regular on fun nil =>
@@ -86,11 +85,8 @@ theorem late_spend {i : Nat} {input : TxIn} (limits : Spend.TxLimits tx.body)
     (ordered : coins.length = tx.body.inputs.val.length)
     (sig : input.scriptSig.code.val.length ≤ 10000)
     (pk : coin.output.scriptPubKey.code.val.length ≤ 10000)
-    (long : (coins.map (·.output.scriptPubKey.code.val)).flatten.length ≤ 2 ^ 20)
-    (few : (tx.inputWitness i).length ≤ 2000)
-    (size : (tx.inputWitness i).flatten.length ≤ 2 ^ 40)
-    (short : Taproots flags coin.output.scriptPubKey.code.val →
-      ∀ x ∈ tx.inputWitness i, x.length ≤ 10000)
+    (long : (coins.map (·.output.scriptPubKey.code.val)).flatten.length ≤ 2 ^ 29)
+    (fits : Spend.WitnessFits (tx.inputWitness i))
     (regular : Taproots flags coin.output.scriptPubKey.code.val → tx.inputWitness i ≠ [] →
       ¬NullPoint input.prevout)
     (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link)
@@ -99,9 +95,9 @@ theorem late_spend {i : Nat} {input : TxIn} (limits : Spend.TxLimits tx.body)
     AgreesLate permissions (library arena) respond methods
       (supplying (spending tx i input coin coins keeps) flags ctx.amount.toBitVec link)
       (spending tx i input coin coins keeps).start root (scriptCheck flags coins i tx) :=
-  late_example (c := spending tx i input coin coins keeps) ⟨limits, selected, sig, pk, few, size⟩
+  late_example (c := spending tx i input coin coins keeps) ⟨limits, selected, sig, pk, fits⟩
     paired even rfl ordered rfl ⟨apart, by rw [spending, List.length_map]; exact ordered, by
-      rw [spending, Scene.locks, List.map_map]; exact long⟩ spent rfl rfl short regular
+      rw [spending, Scene.locks, List.map_map]; exact long⟩ spent rfl rfl regular
 
 /-- The registers of a caller that passes the cached hashes if `cached` holds, and nil otherwise.
 In both cases it gives a source of the spent outputs. -/
@@ -115,7 +111,6 @@ theorem hashing_example (cached : Bool) (l : c.Fits)
     (body : tx.body = c.body) (ordered : coins.length = tx.body.inputs.val.length)
     (outs : c.outs = coins.map Coin.output) (spent : coins[c.index]? = some coin)
     (pk : c.pk = coin.output.scriptPubKey.code.val) (witness : tx.inputWitness c.index = c.items)
-    (short : Taproots flags c.pk → ∀ x ∈ c.items, x.length ≤ 10000)
     (late : cached = false → c.Spends ∧
       (Taproots flags c.pk → c.items ≠ [] → ¬NullPoint c.input.prevout)) :
     let ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
@@ -126,7 +121,7 @@ theorem hashing_example (cached : Bool) (l : c.Fits)
   cases cached with
   | false =>
     obtain ⟨spends, regular⟩ := late rfl
-    exact late_example l paired even body ordered outs spends spent pk witness short regular
+    exact late_example l paired even body ordered outs spends spent pk witness regular
   | true =>
   by_cases early : ((flags.p2sh && isPayToScriptHash c.pk) = true ∧ isPushOnly c.sig = false) ∨
       ¬Spend.Parses c.sig ∨ ¬Spend.Parses c.pk ∨ c.sig = [] ∧ c.pk = []
@@ -147,8 +142,8 @@ theorem hashing_example (cached : Bool) (l : c.Fits)
     (program_caller l witness) (fun _ _ => ⟨0, 128, long_things l, long_budget l⟩)
     (fun _ _ _ => .inl ⟨_, _, _, _, _, hash_caller (ctx := ctx) l rfl,
       .inr ⟨source_given l, fun _ _ => .inr⟩, fun on => ⟨given_, _, _, _, _,
-        taproot_caller l rfl outs.symm paid pk many (short on) (by decide) (by decide),
-        taproot_long l (short on)⟩⟩)
+        taproot_caller l rfl outs.symm paid pk many (by decide) (by decide),
+        taproot_long l⟩⟩)
     (by decide) (by decide) ordered l.selected spent rfl pk some'
     fun _ _ reply => reply.elim .of_rest (.of_sourced (by decide))
 
@@ -162,12 +157,9 @@ theorem hashing_spend (cached : Bool) {i : Nat} {input : TxIn} (limits : Spend.T
     (ordered : coins.length = tx.body.inputs.val.length)
     (sig : input.scriptSig.code.val.length ≤ 10000)
     (pk : coin.output.scriptPubKey.code.val.length ≤ 10000)
-    (few : (tx.inputWitness i).length ≤ 2000)
-    (size : (tx.inputWitness i).flatten.length ≤ 2 ^ 40)
-    (short : Taproots flags coin.output.scriptPubKey.code.val →
-      ∀ x ∈ tx.inputWitness i, x.length ≤ 10000)
+    (fits : Spend.WitnessFits (tx.inputWitness i))
     (late : cached = false → (tx.body.inputs.val.map TxIn.prevout).Nodup ∧
-      (coins.map (·.output.scriptPubKey.code.val)).flatten.length ≤ 2 ^ 20 ∧
+      (coins.map (·.output.scriptPubKey.code.val)).flatten.length ≤ 2 ^ 29 ∧
         (Taproots flags coin.output.scriptPubKey.code.val → tx.inputWitness i ≠ [] →
           ¬NullPoint input.prevout))
     (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link)
@@ -177,7 +169,7 @@ theorem hashing_spend (cached : Bool) {i : Nat} {input : TxIn} (limits : Spend.T
       (calling cached (spending tx i input coin coins keeps) flags ctx.amount.toBitVec link)
       (spending tx i input coin coins keeps).start root (scriptCheck flags coins i tx) :=
   hashing_example cached (c := spending tx i input coin coins keeps)
-    ⟨limits, selected, sig, pk, few, size⟩ paired even rfl ordered rfl spent rfl rfl short
+    ⟨limits, selected, sig, pk, fits⟩ paired even rfl ordered rfl spent rfl rfl
     fun no => ⟨⟨(late no).1, by rw [spending, List.length_map]; exact ordered, by
       rw [spending, Scene.locks, List.map_map]; exact (late no).2.1⟩, (late no).2.2⟩
 

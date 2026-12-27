@@ -173,7 +173,7 @@ opcodes of the first script are pushes if the engine has a witness program. -/
 theorem dawned (l : b.scene.Fits) (parses : Spend.Parses (b.pair b.first).1)
     (mode : b.prog = 0 ∨ ∀ t ∈ Script.Token.readAll (b.pair b.first).1, Bare t.opcode)
     (deep : need + 256 ≤ depth) (small : depth ≤ 2 ^ 40)
-    (rich : (b.pair b.first).1.length * fee + spare ≤ 8 * (7 * 2 ^ 40 - 2 ^ 23 - 6070)) :
+    (rich : (b.pair b.first).1.length * fee + spare ≤ 8 * (7 * 2 ^ 49 - 2 ^ 23 - 6070)) :
     Called (Job.at_ (b.job ctx fee need) b.pair b.first) (dawn depth spare) link
       (b.state link) where
   pc := rfl
