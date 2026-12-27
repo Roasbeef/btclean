@@ -71,7 +71,7 @@ private theorem descend (code : Linked p CoreIndexRV64.image m) (tree : Planted 
       | cons b bs => simpa [eq] using ends
 
 /-- The right child of the root is in the tree. -/
-private theorem Planted.right (tree : Planted m t a q) (some : a ≠ 0#64) :
+theorem Planted.right (tree : Planted m t a q) (some : a ≠ 0#64) :
     readLE m (a + 24#64) 8 = 0#64 ∨ readLE m (a + 24#64) 8 ∈ t.list := by
   cases t with
   | leaf => exact absurd tree some
@@ -82,7 +82,7 @@ private theorem Planted.right (tree : Planted m t a q) (some : a ≠ 0#64) :
     · exact .inr (by simp [Shape.list, right.root none])
 
 /-- The three places of a node in a tree. -/
-private theorem places {l r : List Word} (split : l ++ a :: r = xs ++ x :: ys) :
+theorem Shape.places {l r : List Word} (split : l ++ a :: r = xs ++ x :: ys) :
     x = a ∧ ys = r ∨ (∃ zs, r = zs ++ x :: ys) ∨ ∃ zs, l = xs ++ x :: zs ∧ ys = zs ++ a :: r := by
   rcases List.append_eq_append_iff.mp split with ⟨zs, _, eq⟩ | ⟨zs, rfl, eq⟩
   · cases zs with
@@ -118,7 +118,7 @@ private theorem walk (code : Linked p CoreIndexRV64.image m) (tree : Planted m t
     have shownRight (y : Word) (mem : y ∈ r'.list) := shown y (by simp [Shape.list, mem])
     rw [Shape.list, List.nodup_append, List.nodup_cons] at nodup
     obtain ⟨nodupLeft, ⟨outRight, nodupRight⟩, disjoint⟩ := nodup
-    rcases places split with ⟨rfl, rfl⟩ | ⟨zs, eq⟩ | ⟨zs, eq, rfl⟩
+    rcases Shape.places split with ⟨rfl, rfl⟩ | ⟨zs, eq⟩ | ⟨zs, eq, rfl⟩
     · rv_run code' 4 14
       refine leads_branch (fun none => ?_) fun more => ?_
       · rv_run code' 14

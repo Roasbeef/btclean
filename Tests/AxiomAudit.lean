@@ -20044,6 +20044,8 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_before
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_graft
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_entryPlace
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_treeNext
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_entryInsert
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.index_lookup
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.index_node
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_addToBlockIndex

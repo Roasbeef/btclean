@@ -148,6 +148,8 @@ The contracts for x86-64 have the same names and are in
 | `_M_rehash` of this table | Core x86-64 | [`leads_headerRehash`](../BtcLean/Impl/ISA/X86/Chain/HeaderRehash.lean) |
 | `_M_insert_unique_node` of this table | Core x86-64 | [`leads_headerInsert`](../BtcLean/Impl/ISA/X86/Chain/HeaderInsert.lean) |
 | `_M_get_insert_unique_pos` of `std::set<CBlockIndex*>` | Core x86-64 | [`leads_entryPlace`](../BtcLean/Impl/ISA/X86/Chain/EntryPlace.lean) |
+| `std::set<CBlockIndex*>::insert` | Core x86-64 | [`leads_entryInsert`](../BtcLean/Impl/ISA/X86/Chain/EntryInsert.lean) |
+| `_Rb_tree_increment` | Core x86-64 | [`leads_treeNext`](../BtcLean/Impl/ISA/X86/Chain/TreeNext.lean) |
 | `BlockManager::AddToBlockIndex` | Core x86-64 | [`leads_addToBlockIndex`](../BtcLean/Impl/ISA/X86/Chain/AddToBlockIndex.lean) |
 | `ValidationState::Invalid` | Core x86-64 | [`leads_invalid`](../BtcLean/Impl/ISA/X86/Chain/StateInvalid.lean) |
 | `std::string(const char*)` | Core x86-64 | [`leads_stringOf`](../BtcLean/Impl/ISA/X86/Chain/StringOf.lean) |

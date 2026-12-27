@@ -213,6 +213,7 @@ import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.LogLibrary
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.LogSite
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Parent
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.RefuseParent
+import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.RefuseWork
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Refused
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Regs
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Site
@@ -251,7 +252,10 @@ import BtcLean.Impl.ISA.X86.Chain.ContextHeader.Site
 import BtcLean.Impl.ISA.X86.Chain.ContextHeader.Version
 import BtcLean.Impl.ISA.X86.Chain.ContextHeader.Warp
 import BtcLean.Impl.ISA.X86.Chain.ContextualCheckBlockHeader
+import BtcLean.Impl.ISA.X86.Chain.EntryInsert
 import BtcLean.Impl.ISA.X86.Chain.EntryPlace
+import BtcLean.Impl.ISA.X86.Chain.EntrySet.JoinFrame
+import BtcLean.Impl.ISA.X86.Chain.EntrySet.JoinSite
 import BtcLean.Impl.ISA.X86.Chain.FormatLibrary
 import BtcLean.Impl.ISA.X86.Chain.GetAncestor
 import BtcLean.Impl.ISA.X86.Chain.GetBlockProof
@@ -319,6 +323,7 @@ import BtcLean.Impl.ISA.X86.Chain.StringOf
 import BtcLean.Impl.ISA.X86.Chain.TextLength
 import BtcLean.Impl.ISA.X86.Chain.TimeMove
 import BtcLean.Impl.ISA.X86.Chain.TreeLibrary
+import BtcLean.Impl.ISA.X86.Chain.TreeNext
 import BtcLean.Impl.ISA.X86.Chain.TreeStep
 import BtcLean.Impl.ISA.X86.Chain.UintBits
 import BtcLean.Impl.ISA.X86.Chain.UintCompare

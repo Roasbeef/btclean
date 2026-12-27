@@ -53,8 +53,8 @@ private theorem search (now : Inside p H fs x R d [] r m heap)
     readLE mid (r 4 - 192#64) 8 = r 2 ∧
     readLE mid (r 4 - 200#64) 1 = ((r 8).setWidth 8).setWidth 64 ∧
     readLE out (r 4 - 240#64) 8 = 4208983#64)
-    ⟨storeLE 8 heap (r 4 + 18446744073709551384#64) (r 6 + 4#64), by region, ?_, by x_fact, by x_fact,
-      by x_fact, by x_fact⟩ ?_
+    ⟨storeLE 8 heap (r 4 + 18446744073709551384#64) (r 6 + 4#64), by region, ?_, by x_fact,
+      by x_fact, by x_fact, by x_fact⟩ ?_
   · generalize storeLE 8 heap (r 4 + 18446744073709551384#64) (r 6 + 4#64) = mid
     region
   clear code'
