@@ -249,6 +249,8 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdHashToBig
 import BtcLean.Impl.ISA.X86.Chain.BtcdHeaderSanity
 import BtcLean.Impl.ISA.X86.Chain.BtcdMedianTime
 import BtcLean.Impl.ISA.X86.Chain.BtcdNetwork
+import BtcLean.Impl.ISA.X86.Chain.BtcdNextDifficulty
+import BtcLean.Impl.ISA.X86.Chain.BtcdNextPeriod
 import BtcLean.Impl.ISA.X86.Chain.BtcdNextTarget
 import BtcLean.Impl.ISA.X86.Chain.BtcdNode
 import BtcLean.Impl.ISA.X86.Chain.BtcdRetargetLogs
