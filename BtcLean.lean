@@ -13051,6 +13051,7 @@ import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Parent
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.RefuseParent
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.TellTwo
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Ancestor
+import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.RefuseWork
 import BtcLean.Impl.ISA.SigHashesElems
 import BtcLean.Impl.ISA.SpentKind
 import BtcLean.Impl.ISA.SpentRows
