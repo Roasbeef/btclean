@@ -22,6 +22,10 @@ open BtcLean.Impl.ISA.Symbolic BlockRules
 variable {α : Type} {G : Program} {S S' : Given} {a : Word} {n cap stride : Nat}
   {bytes : List UInt8}
 
+/-- More inputs come in two steps. -/
+theorem Extends.trans {S'' : Given} (e : Extends S S') (f : Extends S' S'') : Extends S S'' :=
+  ⟨fun x own => f.sub x (e.sub x own), fun x own => (f.same x (e.sub x own)).trans (e.same x own)⟩
+
 /-- The pointer of a slice. -/
 theorem Extends.data (e : Extends S S') (own : Within S.I (a, 8)) : S'.data a = S.data a :=
   e.read own
