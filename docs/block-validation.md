@@ -39,6 +39,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CScript::IsWitnessProgram` | Core RV64 | [`leads_isWitnessProgram`](../BtcLean/Impl/ISA/RV64/Chain/WitnessProgram.lean) |
 | `WitnessSigOps` | Core RV64 | [`leads_witnessSigOps`](../BtcLean/Impl/ISA/RV64/Chain/WitnessSigOps.lean) |
 | `CountWitnessSigOps` | Core RV64 | [`leads_countWitnessSigOps`](../BtcLean/Impl/ISA/RV64/Chain/InputSigOps.lean) |
+| `GetP2SHSigOpCount`, given the coin lookup | Core RV64 | [`leads_getP2SHSigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOpCost/Hash.lean) |
 | `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |

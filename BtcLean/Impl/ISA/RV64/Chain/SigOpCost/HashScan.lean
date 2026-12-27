@@ -1,0 +1,92 @@
+import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
+import BtcLean.Impl.ISA.RV64.Chain.Coins.NullScan
+
+/-!
+# The coinbase test inside `GetP2SHSigOpCount`
+
+Checked claims:
+
+* `hashScan`: one round of the search for a nonzero byte in the hash of the first
+  input.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Chain
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
+open Wide
+
+variable {p : Permissions} {lib : Library} {b : Word} {heap : Memory}
+
+set_option maxRecDepth 65536 in
+/-- One round of the search for a nonzero byte. -/
+theorem hashScan (code : Linked p CoreConnectRV64.image heap) (shown : Shown p.readable 8 (b, 104))
+    (i : Nat) (lt : i < 8) (w : Nat → Word) (end_ : w 12 = b + 32#64)
+    (at_ : w 15 = b + BitVec.ofNat 64 (4 * i)) :
+    Leads p lib ⟨coreRV64GetP2SHSigOpCountBase + 202#64, w, heap⟩
+      (ScanRound (coreRV64GetP2SHSigOpCountBase + 202#64) (coreRV64GetP2SHSigOpCountBase + 60#64)
+        (coreRV64GetP2SHSigOpCountBase + 212#64) b 15
+        [2, 3, 4, 8, 9, 12, 13, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] i w heap) := by
+  have code' := code .getP2SHSigOpCount
+  have at' (j : Nat) : b + (BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 j) =
+      b + BitVec.ofNat 64 (4 * i + j) := by rw [← BitVec.ofNat_add]
+  have before (j : Nat) (small : j < 4) :
+      b + 32#64 ≠ b + (BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 j) := by
+    intro eq
+    have := (BitVec.add_right_inj b).mp eq
+    rw [← BitVec.ofNat_add] at this
+    have := congrArg BitVec.toNat this
+    rw [toNat_small (by omega), toNat_small (by omega)] at this
+    omega
+  have found (j : Nat) (small : j < 4) (q : Nat → Word) (same : Keeps
+      [2, 3, 4, 8, 9, 12, 13, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] q w)
+      (other : readLE heap (b + (BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 j)) 1 ≠ 0#64) :
+      ScanRound (coreRV64GetP2SHSigOpCountBase + 202#64) (coreRV64GetP2SHSigOpCountBase + 60#64)
+        (coreRV64GetP2SHSigOpCountBase + 212#64) b 15
+        [2, 3, 4, 8, 9, 12, 13, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] i w heap
+        ⟨coreRV64GetP2SHSigOpCountBase + 60#64, q, heap⟩ :=
+    ⟨rfl, same, .inl ⟨rfl, 4 * i + j, by omega, by rwa [← at']⟩⟩
+  rv_run code' 60 178
+  refine leads_branch (fun zero => ?_) fun other => ?_
+  · rv_run code' 60
+    refine leads_branch (fun one => ?_) fun other => ?_
+    · rv_run code' 60
+      refine leads_branch (fun two => ?_) fun other => ?_
+      · rv_run code' 60
+        refine leads_branch (fun three => ?_) fun other => ?_
+        · rv_run code' 60 212 202
+          refine .done ⟨rfl, by dsimp only; rv_keeps, .inr ⟨fun j small => ?_, ?_, ?_⟩⟩
+          · have : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by omega
+            rcases this with rfl | rfl | rfl | rfl
+            · exact zero
+            · rwa [← at']
+            · rwa [← at']
+            · rwa [← at']
+          · dsimp only
+            rv_fact
+          · dsimp only
+            by_cases last : i = 7
+            · subst last
+              rw [ite_eq_left (by rw [← BitVec.ofNat_add]), ite_eq_left rfl]
+              rfl
+            · rw [ite_eq_right last, ite_eq_right fun eq => last (by
+                have := (BitVec.add_right_inj b).mp eq
+                rw [show (4#64 : Word) = BitVec.ofNat 64 4 from rfl, ← BitVec.ofNat_add] at this
+                have := congrArg BitVec.toNat this
+                rw [toNat_small (by omega), toNat_small (by omega)] at this
+                omega)]
+              rfl
+        · rv_run code' 60
+          rw [ite_eq_right (before 3 (by decide))]
+          exact .done (found 3 (by decide) _ (by rv_keeps) other)
+      · rv_run code' 60
+        rw [ite_eq_right (before 2 (by decide))]
+        exact .done (found 2 (by decide) _ (by rv_keeps) other)
+    · rv_run code' 60
+      rw [ite_eq_right (before 1 (by decide))]
+      exact .done (found 1 (by decide) _ (by rv_keeps) other)
+  · rv_run code' 60
+    rw [ite_eq_right (by simpa using before 0 (by decide))]
+    exact .done (found 0 (by decide) _ (by rv_keeps) (by simpa using other))
+
+end BtcLean.Impl.ISA.RV64.Chain

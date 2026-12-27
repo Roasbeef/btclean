@@ -50,18 +50,18 @@ private theorem finish (link : (r 1).toNat % 2 = 0)
   rv_return
 
 /-- All 32 bytes are zero and the number behind them has all bits set. -/
-private def Null (m : Memory) (b : Word) : Prop :=
+def NullAt (m : Memory) (b : Word) : Prop :=
   (∀ i < 32, readLE m (b + BitVec.ofNat 64 i) 1 = 0#64) ∧ readLE m (b + 32#64) 4 = 4294967295#64
 
 open Classical in
 /-- The last instructions compare the number behind the hash. -/
 private theorem flag (zeros : ∀ i < 32, readLE m (b + BitVec.ofNat 64 i) 1 = 0#64) :
     (if (((readLE m (b + 32#64) 4).setWidth 32).signExtend 64 + 1#64).toNat < 1 then 1#64
-      else 0#64) = if Null m b then 1#64 else 0#64 := by
+      else 0#64) = if NullAt m b then 1#64 else 0#64 := by
   have clip := clip_four m (b + 32#64)
   have same : (((readLE m (b + 32#64) 4).setWidth 32).signExtend 64 + 1#64).toNat < 1 ↔
-      Null m b := by
-    rw [Null, and_iff_right zeros]
+      NullAt m b := by
+    rw [NullAt, and_iff_right zeros]
     generalize readLE m (b + 32#64) 4 = v at clip ⊢
     rw [Nat.lt_one_iff, show (0 : Nat) = (0#64).toNat from rfl, BitVec.toNat_inj]
     constructor <;> intro eq <;> bv_decide
@@ -75,7 +75,7 @@ private theorem leave (link : (r 1).toNat % 2 = 0)
     (frame : Frame p lib cell r m u heap) (u13 : u 13 = b + 32#64) {n : Nat} (small : n < 32)
     (u15 : u 15 = b + BitVec.ofNat 64 n) (other : readLE m (b + BitVec.ofNat 64 n) 1 ≠ 0#64) :
     Leads p lib ⟨coreRV64IsCoinBaseBase + 86#64, u, heap⟩
-      (Told r m (if Null m b then 1#64 else 0#64)) := by
+      (Told r m (if NullAt m b then 1#64 else 0#64)) := by
   obtain ⟨host, code, u2, u12, kept, s1, sg, changes⟩ := frame
   have code' := code .isCoinBase
   rw [ite_eq_right fun null => other (null.1 n small)]
@@ -95,7 +95,7 @@ private theorem loop (link : (r 1).toNat % 2 = 0)
     (u13 : u 13 = b + 32#64) (u15 : u 15 = b + BitVec.ofNat 64 (4 * i))
     (zeros : ∀ j < 4 * i, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) :
     Leads p lib ⟨coreRV64IsCoinBaseBase + 80#64, u, heap⟩
-      (Told r m (if Null m b then 1#64 else 0#64)) := by
+      (Told r m (if NullAt m b then 1#64 else 0#64)) := by
   have at_ (j : Nat) : b + (BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 j) =
       b + BitVec.ofNat 64 (4 * i + j) := by rw [← BitVec.ofNat_add]
   obtain ⟨host, code, u2, u12, kept, s1, sg, changes⟩ := frame
@@ -160,8 +160,9 @@ termination_by k
 
 private theorem zero_bytes : (0 : Hash256).bytes = List.replicate 32 0 := by decide
 
-private theorem null_iff {x : TxIn} (h : InputAt p b x m) :
-    Null m b ↔ x.prevout = OutPoint.null := by
+/-- The record spends the null outpoint exactly when its bytes are those of `NullAt`. -/
+theorem null_iff {x : TxIn} (h : InputAt p b x m) :
+    NullAt m b ↔ x.prevout = OutPoint.null := by
   have size := x.prevout.txid.length_val
   have byte (i : Nat) (lt : i < x.prevout.txid.1.length) :
       readLE m (b + BitVec.ofNat 64 i) 1 = x.prevout.txid.1[i].toBitVec.setWidth 64 := by
@@ -189,7 +190,7 @@ private theorem null_iff {x : TxIn} (h : InputAt p b x m) :
     generalize x.prevout.vout.toBitVec = z
     change _ ↔ z = 4294967295#32
     constructor <;> intro eq <;> bv_decide
-  rw [Null, hash, number, OutPoint.null]
+  rw [NullAt, hash, number, OutPoint.null]
   constructor
   · rintro ⟨one, two⟩
     rw [← one, ← two]
@@ -198,7 +199,7 @@ private theorem null_iff {x : TxIn} (h : InputAt p b x m) :
     exact ⟨rfl, rfl⟩
 
 /-- The end is one record behind the start only if there is one record. -/
-private theorem one_row {n : Nat} (room : b.toNat + 104 * n < 2 ^ 63)
+theorem one_row {n : Nat} (room : b.toNat + 104 * n < 2 ^ 63)
     (eq : b + (BitVec.ofNat 64 (104 * n) + 18446744073709551512#64) = b) : n = 1 := by
   have eq : BitVec.ofNat 64 (104 * n) = 104#64 := by
     generalize BitVec.ofNat 64 (104 * n) = x at eq
@@ -235,7 +236,7 @@ theorem leads_isCoinBase {tx : Tx} (host : Host p lib cell m)
   rw [value]
   clear value object coinbase
   generalize tx.body.inputs.val = xs at last room rows ⊢
-  have nulls : ∀ x, xs = [x] → (Null m start ↔ x.prevout = OutPoint.null) := by
+  have nulls : ∀ x, xs = [x] → (NullAt m start ↔ x.prevout = OutPoint.null) := by
     rintro x rfl
     exact null_iff rows.1
   rv_run code' 32
@@ -245,7 +246,7 @@ theorem leads_isCoinBase {tx : Tx} (host : Host p lib cell m)
     obtain ⟨row, _⟩ := rows
     obtain ⟨shown', fixed'⟩ := row.record
     have claim : (if ∃ y, [x] = [y] ∧ y.prevout = OutPoint.null then 1#64 else 0#64) =
-        if Null m start then 1#64 else 0#64 :=
+        if NullAt m start then 1#64 else 0#64 :=
       ite_congr (propext (by simp only [List.cons.injEq, and_true, exists_eq_left', nulls x rfl]))
         (fun _ => rfl) fun _ => rfl
     rw [claim]
