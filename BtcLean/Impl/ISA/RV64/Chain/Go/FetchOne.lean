@@ -42,7 +42,7 @@ structure FetchLibrary (G : Program) (V : CoinMapView) (D : Nat) (base : OutPoin
           (∀ s ∈ ms', Fresh G m heap ms s) ∧ (∀ s ∈ es', Fresh G m heap es s) ∧
           (∀ s ∈ new, Fresh G m heap [] s) ∧ (∀ s ∈ new, Away s (ms' ++ es')) ∧
           CoinsAt G (S.keep heap new) V heap (r 10 + 24#64) ms' es' f' t' (n + 1) ∧
-          t.Fetched base o t' ∧ (q 10, 8) ∈ new ∧
+          t.Fetched base o t' ∧ (q 10, 8) ∈ new ∧ Shown G.p.readable 8 (q 10, 8) ∧
           readLE heap (q 10) 8 = (f' (spendKey o)).getD 0#64)
 
 end BtcLean.Impl.ISA.RV64.Go
