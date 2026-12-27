@@ -345,7 +345,7 @@ theorem leads_tryAddTip {f g : Word} (host : Host p lib cell m) (code : ChainCod
   have fields := here.fields
   have first := here.first
   have off := here.below.1.mono part
-  have start := fun _ : Unit => And.intro here (And.intro site (And.intro host code))
+  have start := fun _ : True => And.intro here (And.intro site (And.intro host code))
   obtain ⟨end_, last⟩ : ∃ x, readLE m (K.state + 96#64) 8 = x := ⟨_, rfl⟩
   have code' := code.chain .tryAddTip
   rv_run code' 48 68
@@ -359,7 +359,7 @@ theorem leads_tryAddTip {f g : Word} (host : Host p lib cell m) (code : ChainCod
       by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩ ?_
   rintro heap ⟨step, name, s1, s8, s9, s18, s19, s20, s21, s22, sg⟩
   clear code host here site
-  obtain ⟨here, site, host, code⟩ := start ()
+  obtain ⟨here, site, host, code⟩ := start trivial
   have frame : Part (r 2 - 128#64, 128) (r 2 - 4272#64, 4272) := by region
   have mine : Span p.writable (r 2 - 128#64) 128 := by region
   have used := used_part (here.used S (.head _)) part
