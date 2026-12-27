@@ -81,6 +81,8 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `blockIndex.NodeStatus` | btcd RV64 | [`leads_indexStatus`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIndexRead.lean) |
 | `blockIndex.AddNode` | btcd RV64 | [`leads_indexAdd`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIndexAdd.lean) |
 | `blockIndex.flushToDB` | btcd RV64 | [`leads_indexFlush`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIndexFlush.lean) |
+| `BlockChain.maybeAcceptBlockHeader` | btcd RV64 | [`leads_acceptHeader`](../BtcLean/Impl/ISA/RV64/Chain/BtcdAcceptHeader.lean) |
+| The header chain of btcd is a valid one with the most work | btcd RV64 | [`leads_headerChoice`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderChoice.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |
@@ -270,6 +272,20 @@ at first.
 (1266, 1710), `verifyReorganizationValidity` (2584, 3877), `getReorganizeNodes`
 (1098, 1226), `maybeAcceptBlock` (600, 869), `maybeAcceptBlockHeader` (2098,
 2740) and `disconnectBlock` (1066, 1319).
+
+The part for headers is proved on RV64. If the header chain in memory is a valid
+one with the most work, then `maybeAcceptBlockHeader` keeps it so
+([`leads_headerChoice`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderChoice.lean)).
+The theorem has these conditions:
+
+* No other known header has the hash of the new one.
+* All known chains are shorter than 2^29 - 1009 blocks.
+* The node does not hold a full block that the database does not have yet.
+  Otherwise the database can fail, and then the function returns an error.
+* The runtime's maps, the database and the logger are contracts
+  ([`IndexLibrary`](../BtcLean/Impl/ISA/RV64/Chain/Go/IndexLibrary.lean),
+  [`Database`](../BtcLean/Impl/ISA/RV64/Chain/Go/Database.lean),
+  [`Logger`](../BtcLean/Impl/ISA/RV64/Chain/Go/Logger.lean)).
 
 ### Parsing (M5)
 
