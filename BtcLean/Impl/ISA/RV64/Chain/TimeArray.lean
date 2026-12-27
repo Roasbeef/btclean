@@ -132,15 +132,14 @@ private theorem slots_pairwise (sorted : Sorted w lo hi) : (slots w lo hi).Pairw
 
 /-- The element in the middle of the sorted array is the median. -/
 theorem median_slots {xs : List Nat} (sorted : Sorted w lo hi) (perm : (slots w lo hi).Perm xs)
-    (some : xs ≠ []) : w (lo + xs.length / 2) = median xs := by
+    (some : lo < hi) : w (lo + (hi - lo) / 2) = median xs := by
   have size : xs.length = hi - lo := by
     rw [← perm.length_eq, slots, List.length_map, List.length_range']
-  have pos : 0 < xs.length := List.length_pos_iff.mpr some
   have same : slots w lo hi = xs.insertionSort (· ≤ ·) :=
     (perm.trans (List.perm_insertionSort _ xs).symm).eq_of_pairwise
       (fun _ _ _ _ => Nat.le_antisymm) (slots_pairwise sorted)
       (List.pairwise_insertionSort _ xs)
-  rw [median, ← same, slots, List.getElem?_map, List.getElem?_range' (by omega)]
+  rw [median, ← same, slots, List.getElem?_map, List.getElem?_range' (by omega), size]
   simp
 
 /-- The array at `b` has the value `w j` at the index `j`. -/
@@ -158,6 +157,28 @@ theorem Times.store (t : Times m b w lo hi) (small : hi < 2 ^ 32) (lt : h < hi) 
     simp only [↓reduceIte]
   · rw [read_miss (apart_of At.add At.add (by bv_omega) (by bv_omega)), t j le less]
     simp only [eq, ↓reduceIte]
+
+/-- A store into the gap at the start completes the array. -/
+theorem Times.fill (small : hi < 2 ^ 32) (lt : lo < hi)
+    (t : ∀ j, lo < j → j < hi →
+      readLE m (b + BitVec.ofNat 64 (8 * j)) 8 = BitVec.ofNat 64 (opened w lo i j)) :
+    Times (storeLE 8 m (b + BitVec.ofNat 64 (8 * lo)) (BitVec.ofNat 64 v)) b (closed w lo i v)
+      lo hi := by
+  intro j le less
+  rw [closed]
+  by_cases eq : j = lo
+  · subst eq
+    rw [read_eight, ite_eq_left rfl]
+  · rw [read_miss (apart_of At.add At.add (by bv_omega) (by bv_omega)), t j (by omega) less,
+      ite_eq_right eq]
+
+/-- Exchanging the first two elements is a round. -/
+theorem closed_one : (fun j => if j = lo then v else if j = lo + 1 then w lo else w j) =
+    closed w lo (lo + 1) v := by
+  funext j
+  simp only [closed, opened]
+  split_ifs <;> first | rfl | omega | skip
+  exact congrArg w (by omega)
 
 /-- Changes elsewhere keep the array. -/
 theorem Times.keep {rs : List (Word × Nat)} (t : Times m b w lo hi) (c : Changes rs m heap)
@@ -181,6 +202,12 @@ theorem Times.move (t : Times m b w lo hi) (small : hi < 2 ^ 32) (le : lo ≤ i)
     congr 2
     bv_omega
   · rw [rest j (by omega) less, t j (by omega) less]
+
+/-- The size of `a` elements. -/
+theorem shift_three (a : Nat) : BitVec.ofNat 64 a <<< 3 = BitVec.ofNat 64 (8 * a) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  omega
 
 /-- The number of elements as a shift of the size. -/
 theorem half_count (small : n < 2 ^ 32) :
