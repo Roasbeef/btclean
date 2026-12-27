@@ -20012,4 +20012,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_start
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_hashToBig
 
+/-! ## Block structure in btcd on RV64 -/
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_txSize
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_blockWeight
+
 end Tests.AxiomAudit

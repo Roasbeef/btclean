@@ -305,11 +305,12 @@ elab "go_call " spec:term " with " q:ident heap:ident pat:rcasesPat : tactic => 
     (clear $now
      intro $q $heap top thread $(id wasName) $(id nowName) $(id stillName) $(id sparesName) out
        frozen
+     replace out := And.intro out True.intro
      try simp only [↓readPut, readKnown, subLiteral, addLiterals, BitVec.add_assoc,
        BitVec.add_zero] at $(id sparesName):ident out
      rv_transport frozen
      simp only [↓readPut, readKnown]
-     obtain $pat := out
+     obtain ⟨$pat, -⟩ := out
      go_new)))
   setGoals (open_ ++ (← getGoals) ++ others)
 
