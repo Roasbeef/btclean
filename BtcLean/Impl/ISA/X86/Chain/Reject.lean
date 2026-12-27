@@ -1,0 +1,268 @@
+import BtcLean.Impl.ISA.RV64.Chain.Reject
+import BtcLean.Impl.ISA.X86.Chain.StringAssign
+import BtcLean.Impl.ISA.X86.Chain.StringDispose
+import BtcLean.Impl.ISA.X86.Chain.StringOf
+
+/-!
+  # The calls of a reject path in Core on x86-64
+
+  Every rejection builds two strings on the stack, copies them into the state
+  and returns their blocks. The bookkeeping is the one of the RV64 proof. The
+  stack pointer of the function is `sp`. A call stores the return address
+  below it.
+
+  Checked claims:
+  * `leads_firstText`, `leads_secondText`: the two constructor calls.
+  * `leads_copyOne`, `leads_copyTwo`: the calls of `_M_assign` for the two
+    strings of the state.
+  * `leads_dropText`, `leads_dropBlock`: the return of a string by `_M_dispose`
+    and by `operator delete`.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Chain
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.Chain
+open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
+open Wide
+
+variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {m1 m : Memory}
+  {w : Nat → Word} {f : Flags} {fs sp st a b d lit code : Word} {n cap c : Nat}
+  {R : List (Word × Nat)} {x y t : Text} {ts : List Text}
+
+section
+variable (host : Host p lib fs) (linked : Linked p CoreBlockAMD64.image m)
+  (heaps : lib.Covers (heapLibrary (native H)))
+  (link : Canonical (readLE m (w 4) 8)) (df : Forward w) (w4 : w 4 = sp - 8#64)
+
+include host linked heaps link df w4
+
+/-- A call of the constructor for the string at `d`. -/
+private theorem build (h : Texts (user p) H R c ts m1 m) (texts : lib.Covers (textLibrary p))
+    (stack : Owned (reads p) (writes p) 16 (sp - 4272#64, 4272))
+    (stackTaken : H.Owned m1 (sp - 4272#64) 4272) (stackIn : ∃ r ∈ R, Part (below sp) r)
+    (own : Owned (reads p) (writes p) 8 (d, 32)) (taken : H.Owned m1 d 32)
+    (inside : ∃ r ∈ R, Part (d, 32) r) (gap : Apart (below sp) (d, 32))
+    (off : ∀ t ∈ ts, Apart (d, 32) (t.at_, 32) ∧ Apart (below sp) (t.at_, 32))
+    (text : TextAt (user p) lit n m) (small : n + 1 ≤ 57344) (room : ∃ j, H.room m (j + 1))
+    (w7 : w 7 = d) (w6 : w 6 = lit) :
+    Leads p lib ⟨coreAMD64StringOfBase, w, f, m, fs⟩
+      (Handed H ⟨coreAMD64StringOfBase, w, f, m, fs⟩ [(d, 32), below sp] fun _ heap =>
+        Since H [] [(d, 32), below sp] 1 m heap ∧
+        ∃ t : Text, t.at_ = d ∧ t.size = n ∧ Texts (user p) H R (c + 1) (t :: ts) m1 heap) := by
+  have part : Part (w 4 - 4168#64, 4176) (below sp) := by
+    rw [w4]
+    region
+  have one := units_one small
+  refine (leads_stringOf (n := n) host link ?_ ?_ ?_ ?_ ?_ ?_ linked heaps texts df ?_ ?_ ?_).mono
+    ?_
+  · rw [w4]
+    region
+  · rw [w4]
+    region
+  · rw [w7]
+    exact own
+  · exact taken_part (h.step.owned stackTaken) part
+  · rw [w7]
+    exact h.step.owned taken
+  · rw [w7]
+    exact gap.mono part
+  · rwa [w6]
+  · unfold largeLimit
+    omega
+  · rwa [one]
+  rintro s ⟨back, _, step, bs, string, new⟩
+  rw [w7, one] at step
+  rw [w7] at string
+  have step : Since H [] [(d, 32), below sp] 1 m s.mem := step.parts (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left,
+      forall_eq_or_imp, forall_eq]
+    exact ⟨.inl .refl, .inr (.trans (.head (by decide)) part)⟩)
+  refine ⟨back, step.keeps, step, ⟨d, n, bs⟩, rfl, rfl, h.push step ?_ ?_ string new taken
+    fun u mem => (off u mem).1⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨inside, stackIn⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact fun u mem => off u mem
+
+/-- The constructor of the first string. -/
+theorem leads_firstText (desk : Desk (user p) H R sp st a b m1)
+    (h : Texts (user p) H R c [] m1 m) (texts : lib.Covers (textLibrary p))
+    (text : TextAt (user p) lit n m) (small : n + 1 ≤ 57344) (room : ∃ j, H.room m (j + 1))
+    (w7 : w 7 = a) (w6 : w 6 = lit) :
+    Leads p lib ⟨coreAMD64StringOfBase, w, f, m, fs⟩
+      (Handed H ⟨coreAMD64StringOfBase, w, f, m, fs⟩ [(a, 32), below sp] fun _ heap =>
+        Since H [] [(a, 32), below sp] 1 m heap ∧
+        ∃ x : Text, x.at_ = a ∧ x.size = n ∧ Texts (user p) H R (c + 1) [x] m1 heap) :=
+  build host linked heaps link df w4 h texts desk.stack desk.stackTaken desk.stackIn desk.one
+    desk.oneTaken desk.oneIn desk.oneGap (by simp) text small room w7 w6
+
+/-- The constructor of the second string. -/
+theorem leads_secondText (desk : Desk (user p) H R sp st a b m1)
+    (h : Texts (user p) H R c [x] m1 m) (x1 : x.at_ = a) (texts : lib.Covers (textLibrary p))
+    (text : TextAt (user p) lit n m) (small : n + 1 ≤ 57344) (room : ∃ j, H.room m (j + 1))
+    (w7 : w 7 = b) (w6 : w 6 = lit) :
+    Leads p lib ⟨coreAMD64StringOfBase, w, f, m, fs⟩
+      (Handed H ⟨coreAMD64StringOfBase, w, f, m, fs⟩ [(b, 32), below sp] fun _ heap =>
+        Since H [] [(b, 32), below sp] 1 m heap ∧
+        ∃ y : Text, y.at_ = b ∧ y.size = n ∧ Texts (user p) H R (c + 1) [y, x] m1 heap) :=
+  build host linked heaps link df w4 h texts desk.stack desk.stackTaken desk.stackIn desk.two
+    desk.twoTaken desk.twoIn desk.twoGap (by simpa [x1] using ⟨desk.slots.symm, desk.oneGap⟩)
+    text small room w7 w6
+
+/-- A call of `_M_assign` that copies the string `x` to `d` inside the state. -/
+private theorem assign (h : Recording (user p) H R st code c ts m1 m) (mem : x ∈ ts)
+    (stack : Owned (reads p) (writes p) 16 (sp - 4272#64, 4272))
+    (stackTaken : H.Owned m1 (sp - 4272#64) 4272) (stackIn : ∃ r ∈ R, Part (below sp) r)
+    (stateTaken : H.Owned m1 st 72) (stateGap : Apart (below sp) (st, 72))
+    (off : Apart (d, 32) (st, 8))
+    (own : Owned (reads p) (writes p) 8 (d, 32)) (taken : H.Owned m1 d 32)
+    (inside : ∃ r ∈ R, Part (d, 32) r) (gap : Apart (below sp) (d, 32))
+    (empty : readLE m d 8 = d + 16#64) (source : Owned (reads p) (writes p) 8 (x.at_, 32))
+    (offs : ∀ t ∈ ts, Apart (d, 32) (t.at_, 32) ∧ Apart (below sp) (t.at_, 32))
+    (small : x.size + 1 ≤ 57344) (room : ∃ j, H.room m (j + 1))
+    (w7 : w 7 = d) (w6 : w 6 = x.at_) :
+    Leads p lib ⟨coreAMD64StringAssignBase, w, f, m, fs⟩
+      (Handed H ⟨coreAMD64StringAssignBase, w, f, m, fs⟩ [(d, 32), below sp] fun _ heap =>
+        Since H [] [(d, 32), below sp] 1 m heap ∧
+        ∃ t : Text, t.at_ = d ∧ Recording (user p) H R st code (c + 1) (t :: ts) m1 heap) := by
+  have part : Part (w 4 - 4184#64, 4192) (below sp) := by
+    rw [w4]
+    region
+  refine (leads_assign (n := x.size) host link ?_ ?_ ?_ ?_ linked heaps df).mono ?_
+  · rw [w4]
+    region
+  · rw [w4]
+    region
+  · exact taken_part (h.texts.step.owned stackTaken) part
+  · rw [w7, w6]
+    exact (h.texts.source mem own taken (s := below sp) stackTaken gap empty source
+      (offs x mem).2 (offs x mem).1 small room).part part
+  rintro s ⟨back, _, step, bs, string, new⟩
+  rw [w7] at step string
+  have step : Since H [] [(d, 32), below sp] 1 m s.mem := step.parts (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left,
+      forall_eq_or_imp, forall_eq]
+    exact ⟨.inl .refl, .inr (.trans (.head (by decide)) part)⟩)
+  obtain ⟨mode, result, texts⟩ := h
+  have copy := step.copy ((texts.step.owned stateTaken).head 8 (by decide)) (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨off, stateGap.mono_right (.head (by decide))⟩)
+  refine ⟨back, step.keeps, step, ⟨d, x.size, bs⟩, rfl, by x_fact, by x_fact,
+    texts.push step ?_ ?_ string new taken fun u mem => (offs u mem).1⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨inside, stackIn⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact fun u mem => offs u mem
+
+/-- One of the two strings is copied to the first string of the state. -/
+theorem leads_copyOne (desk : Desk (user p) H R sp st a b m1)
+    (h : Recording (user p) H R st code c [y, x] m1 m) (x1 : x.at_ = a) (y1 : y.at_ = b)
+    (mem : t ∈ [y, x]) (small : t.size + 1 ≤ 57344)
+    (empty : readLE m (st + 8#64) 8 = st + 24#64) (room : ∃ j, H.room m (j + 1))
+    (w7 : w 7 = st + 8#64) (w6 : w 6 = t.at_) :
+    Leads p lib ⟨coreAMD64StringAssignBase, w, f, m, fs⟩
+      (Handed H ⟨coreAMD64StringAssignBase, w, f, m, fs⟩ [(st + 8#64, 32), below sp] fun _ heap =>
+        Since H [] [(st + 8#64, 32), below sp] 1 m heap ∧ ∃ u : Text, u.at_ = st + 8#64 ∧
+          Recording (user p) H R st code (c + 1) [u, y, x] m1 heap) := by
+  have part : Part (st + 8#64, 32) (st, 72) := by region
+  have object : Owned (reads p) (writes p) 8 (st, 72) := desk.state
+  have own : Owned (reads p) (writes p) 8 (t.at_, 32) := by
+    rcases List.mem_pair.mp mem with rfl | rfl
+    · exact y1 ▸ desk.two
+    · exact x1 ▸ desk.one
+  refine assign host linked heaps link df w4 h mem desk.stack desk.stackTaken desk.stackIn
+    desk.stateTaken desk.stateGap (by region) (by region) (desk.stateTaken.field 8 32 (by decide))
+    (desk.stateIn.imp fun r two => ⟨two.1, part.trans two.2⟩) (desk.stateGap.mono_right part)
+    (by rw [empty, BitVec.add_assoc]; rfl) own ?_ small room w7 w6
+  simpa [x1, y1] using ⟨⟨desk.stateTwo.mono part, desk.twoGap⟩, desk.stateOne.mono part,
+    desk.oneGap⟩
+
+/-- One of the two strings is copied to the second string of the state. -/
+theorem leads_copyTwo {u : Text} (desk : Desk (user p) H R sp st a b m1)
+    (h : Recording (user p) H R st code c [u, y, x] m1 m) (x1 : x.at_ = a) (y1 : y.at_ = b)
+    (u1 : u.at_ = st + 8#64) (mem : t ∈ [y, x]) (small : t.size + 1 ≤ 57344)
+    (empty : readLE m (st + 40#64) 8 = st + 56#64) (room : ∃ j, H.room m (j + 1))
+    (w7 : w 7 = st + 40#64) (w6 : w 6 = t.at_) :
+    Leads p lib ⟨coreAMD64StringAssignBase, w, f, m, fs⟩
+      (Handed H ⟨coreAMD64StringAssignBase, w, f, m, fs⟩ [(st + 40#64, 32), below sp]
+        fun _ heap => Since H [] [(st + 40#64, 32), below sp] 1 m heap ∧
+          ∃ v : Text, v.at_ = st + 40#64 ∧
+            Recording (user p) H R st code (c + 1) [v, u, y, x] m1 heap) := by
+  have part : Part (st + 40#64, 32) (st, 72) := by region
+  have other : Part (st + 8#64, 32) (st, 72) := by region
+  have object : Owned (reads p) (writes p) 8 (st, 72) := desk.state
+  have two : Apart (st + 40#64, 32) (st + 8#64, 32) := by region
+  have own : Owned (reads p) (writes p) 8 (t.at_, 32) := by
+    rcases List.mem_pair.mp mem with rfl | rfl
+    · exact y1 ▸ desk.two
+    · exact x1 ▸ desk.one
+  refine assign host linked heaps link df w4 h (.tail _ mem) desk.stack desk.stackTaken
+    desk.stackIn desk.stateTaken desk.stateGap (by region) (by region)
+    (desk.stateTaken.field 40 32 (by decide))
+    (desk.stateIn.imp fun r two => ⟨two.1, part.trans two.2⟩) (desk.stateGap.mono_right part)
+    (by rw [empty, BitVec.add_assoc]; rfl) own ?_ small room w7 w6
+  simpa [x1, y1, u1] using ⟨⟨two, desk.stateGap.mono_right other⟩, ⟨desk.stateTwo.mono part,
+    desk.twoGap⟩, desk.stateOne.mono part, desk.oneGap⟩
+
+/-- The call of `_M_dispose`. -/
+theorem leads_dropText (h : Texts (user p) H R c ts m1 m) (mem : x ∈ ts) (x1 : x.at_ = a)
+    (stack : Owned (reads p) (writes p) 16 (sp - 4272#64, 4272))
+    (stackTaken : H.Owned m1 (sp - 4272#64) 4272)
+    (own : Owned (reads p) (writes p) 8 (a, 32)) (gap : Apart (below sp) (a, 32))
+    (w7 : w 7 = a) :
+    Leads p lib ⟨coreAMD64StringDisposeBase, w, f, m, fs⟩
+      (Handed H ⟨coreAMD64StringDisposeBase, w, f, m, fs⟩ (x.blocks ++ [below sp])
+        fun _ heap => Since H x.blocks [below sp] 0 m heap) := by
+  subst x1
+  have part : Part (w 4 - 4104#64, 4112) (below sp) := by
+    rw [w4]
+    region
+  have low : Part (w 4 - 4104#64, 4104) (below sp) := .trans (.head (by decide)) part
+  refine (leads_dispose (n := x.size) (bs := x.blocks) host linked heaps link df ?_ ?_ ?_ ?_ ?_
+    ?_).mono ?_
+  · rw [w4]
+    region
+  · rw [w4]
+    region
+  · rw [w7]
+    exact own.toShown
+  · exact taken_part (h.step.owned stackTaken) low
+  · rw [w7]
+    exact gap.mono part
+  · rw [w7]
+    exact h.live x mem
+  · rintro t ⟨back, _, step⟩
+    have step := step.parts (T := [below sp]) (by simpa using low)
+    exact ⟨back, step.keeps, step⟩
+
+end
+
+/-- The call of `operator delete` for the block of a string. -/
+theorem leads_dropBlock (heaps : lib.Covers (heapLibrary (native H)))
+    (link : Canonical (readLE m (w 4) 8)) (df : Forward w) (w4 : w 4 = sp - 8#64)
+    (one : x.blocks = [(d, cap + 1)]) (live : H.block m d (cap + 1)) (small : cap + 1 < 2 ^ 64)
+    (stack : Owned (reads p) (writes p) 16 (sp - 4272#64, 4272)) (w7 : w 7 = d)
+    (w6 : w 6 = BitVec.ofNat 64 cap + 1#64) :
+    Leads p lib ⟨11524928#64, w, f, m, fs⟩ (Handed H ⟨11524928#64, w, f, m, fs⟩
+      (x.blocks ++ [below sp]) fun _ heap => Since H x.blocks [below sp] 0 m heap) := by
+  have part : Part (w 4 - 4096#64, 4096) (below sp) := by
+    rw [w4]
+    region
+  refine (leads_delete (n := cap + 1) heaps link df ?_ ?_ ?_ small ?_).mono ?_
+  · rw [w4]
+    region
+  · rw [w4]
+    region
+  · rw [w6, BitVec.ofNat_add]
+  · rwa [w7]
+  · rintro t ⟨back, _, release⟩
+    rw [w7] at release
+    have step : Since H x.blocks [(w 4 - 4096#64, 4096)] 0 m t.mem := by
+      rw [one]
+      exact .release release
+    have step := step.parts (T := [below sp]) (by simpa using part)
+    exact ⟨back, step.keeps, step⟩
+
+end BtcLean.Impl.ISA.X86.Chain

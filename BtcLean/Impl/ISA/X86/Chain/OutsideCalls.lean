@@ -84,6 +84,18 @@ theorem handed_back (at_ : x = readLE m (r 4) 8) (top : u 4 = r 4 + 8#64) (kept 
     Leads p lib ⟨x, u, g, heap, fs⟩ (Handed H ⟨pc, r, f, m, fs⟩ rs out) :=
   .done ⟨⟨at_, top, kept, rfl, df⟩, keeps, ok⟩
 
+/-- A function that jumps to another function returns when that one does. -/
+theorem handed_tail {q : Nat → Word} {pc' : Word} {qs : List (Word × Nat)}
+    {out' : (Nat → Word) → Memory → Prop}
+    (h : Leads p lib ⟨pc', q, g, heap, fs⟩ (Handed H ⟨pc', q, g, heap, fs⟩ qs out'))
+    (link : readLE heap (q 4) 8 = readLE m (r 4) 8) (top : q 4 = r 4) (kept : Keeps saved q r)
+    (ok : ∀ regs last, H.Keeps qs heap last → out' regs last →
+      H.Keeps rs m last ∧ out regs last) :
+    Leads p lib ⟨pc', q, g, heap, fs⟩ (Handed H ⟨pc, r, f, m, fs⟩ rs out) :=
+  h.mono fun _ ⟨back, keeps, done⟩ => ⟨⟨back.pc.trans link, back.top.trans
+    (congrArg (· + 8#64) top), fun j mem => (back.kept j mem).trans (kept j mem), back.tls,
+    back.direction⟩, (ok _ _ keeps done).1, (ok _ _ keeps done).2⟩
+
 /-- Replace the memory by a variable of which only the listed facts are known. -/
 theorem leads_pause {known : Memory → Prop} (now : known m)
     (k : ∀ heap, known heap → Leads p lib ⟨pc, r, f, heap, fs⟩ post) :
