@@ -115,7 +115,8 @@ theorem EngineBase.returns_program
 starts at the locking script. -/
 theorem EngineBase.program_called {extra : (Word → Prop) → Memory → Prop}
     {steady : ∀ (I J : Word → Prop) (m heap : Memory), extra I m →
-      (∀ x, I x → J x ∧ heap x = m x) → extra J heap} {fee need spare : Nat}
+      (∀ x, I x → J x ∧ heap x = m x) → extra J heap}
+    {fee need grow sign spare : Nat}
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
       ctx sc) (found : witnessProgram? pk = some (ver, program))
     (ret : Rested false I vm pair main alt r x m at_.script
@@ -125,7 +126,7 @@ theorem EngineBase.program_called {extra : (Word → Prop) → Memory → Prop}
     (deep : need + 256 ≤ a.depth) (rich : pk.length * fee + spare ≤ H.room s.mem)
     (facts : extra (taken vm pair J) s.mem) :
     Called ⟨p, H, ⟨flags, .base, checker, pk⟩, ⟨vm, main, alt, pair, 2, 1, r 0, (r 1).toNat, 0,
-      1003⟩, extra, steady, fee, need⟩ (opening a r vm pair J spare) ra (invoke s ra) :=
+      1003⟩, extra, steady, fee, need, grow, sign⟩ (opening a r vm pair J spare) ra (invoke s ra) :=
   h.called (k := 1) ret arrival wide checker rfl deep rich facts (.inr (program_bare found))
 
 end BtcLean.Impl.ISA.X86.NewEngine

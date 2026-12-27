@@ -16,9 +16,10 @@ namespace BtcLean.Impl.ISA.RV64.Loop
 open BtcLean.Impl.Btcd.RiscV (readLE)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Seen)
-open BtcLean.Impl.ISA.RV64.Taproot (CallTools checkCost)
+open BtcLean.Impl.ISA.RV64.Taproot (CallTools checkCost signCost)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Script (SpendContext)
+open BtcLean.Script.Sighash (ScriptPathExtension)
 
 /-- The premises of the signature opcodes for one leaf script. The signature
 check may use `depth` bytes of stack below the frame of an opcode, and a call of
@@ -46,12 +47,30 @@ structure TapscriptNeeds (j : Job) (lib : Library) (spend : SpendContext)
   null : ¬j.p.readable 0
   /-- The runtime keeps its cache of type assertions valid. The heap counts the
   cache among its records, so this is a property of a heap with room. -/
-  cached : ∀ ext m, checkCost j.H fee ext annex ≤ j.H.room m →
-    writerAssert.Cached j.p j.H m
+  cached : ∀ m, j.H.charge 24 ≤ j.H.room m → writerAssert.Cached j.p j.H m
   /-- The stack covers the frames of the opcodes and all callees. -/
   deep : 8 ≤ e ∧ e + 568 ≤ depth ∧ 1056 + depth ≤ j.need
-  /-- The heap for one opcode: the pops, the signature check and the push. -/
-  price : ∀ ext, checkCost j.H fee ext annex + j.H.charge 1 ≤ j.fee ∧
-    j.H.charge 24 + checkCost j.H fee ext annex + j.H.charge 9 ≤ j.fee
+  /-- The heap for an opcode with an empty signature: the pops, an error and the push. -/
+  empty : j.H.charge 24 + j.H.charge 1 ≤ j.fee ∧ 2 * j.H.charge 24 + j.H.charge 9 ≤ j.fee
+  /-- The heap for an opcode with a signature: the pops, the signature check and the push. The
+  reserve for the check pays a part of it. -/
+  price : ∀ ext, checkCost j.H fee ext annex + j.H.charge 1 ≤ j.fee + j.sign ∧
+    j.H.charge 24 + checkCost j.H fee ext annex + j.H.charge 9 ≤ j.fee + j.sign
+
+/-- The fee and the reserve for a check pay for both opcodes. Without a signature the fee pays. -/
+theorem TapscriptNeeds.pays {j : Job} {lib : Library} {spend : SpendContext}
+    {annex : Option (List UInt8)} {leaf : Hash256} {depth e fee most : Nat}
+    (M : TapscriptNeeds j lib spend annex leaf depth e fee most) (ext : ScriptPathExtension)
+    (sig : List UInt8) :
+    signCost j.H fee ext annex sig + j.H.charge 1 ≤
+        j.fee + (if sig = [] then 0 else j.signing) ∧
+      j.H.charge 24 + signCost j.H fee ext annex sig + j.H.charge 9 ≤
+        j.fee + (if sig = [] then 0 else j.signing) := by
+  unfold signCost
+  split
+  · have := M.empty
+    omega
+  · rw [Job.signing, ite_eq_left M.version]
+    exact M.price ext
 
 end BtcLean.Impl.ISA.RV64.Loop

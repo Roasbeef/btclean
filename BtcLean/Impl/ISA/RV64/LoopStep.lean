@@ -273,7 +273,7 @@ def Rejects (j : Job) (w : Turn) (s t : State) : Prop :=
 def Stepped (j : Job) (w w' : Turn) (s t : State) : Prop :=
   t.pc = btcdRV64EngineStepBase + word 250 ∧ t.regs 2 = w.a.sp - word 256 ∧
     t.regs 27 = w.g ∧ t.regs 5 = j.pl.vm ∧ Keeps (s.regs 1) j.pl.vm w.a.sp t.mem ∧
-    Ready (j.under 256) w' t.mem ∧ Went (j.under 256) w w' j.fee s.mem t.mem
+    Ready (j.under 256) w' t.mem ∧ ∃ cost, Went (j.under 256) w w' cost s.mem t.mem
 
 open Stepping in
 /-- Step reads the next opcode and calls executeOpcode, for stacks of any size. -/
@@ -363,9 +363,9 @@ theorem step_opcode (N : StepNeeds j lib) (h : Primed (j.under 256) w m)
   rw [link2] at pc3
   subst pc3
   have extra3 : j.extra w.I out := j.steady _ _ _ out there.extra fun x mem =>
-    ⟨mem, (there.holds.inputs (J := w.I) there.frame there.area.2.ge after.1 x mem).2⟩
+    ⟨mem, (there.holds.inputs (J := w.I) there.frame there.area.2.ge after.spent x mem).2⟩
   have code3 := N.code _ _ extra3
-  have keeps3 := keeps.call frame1 (by omega) top after.1 holds1.cells_off
+  have keeps3 := keeps.call frame1 (by omega) top after.spent holds1.cells_off
   have low1 := frame1.callee (k := 256) (d := w.a.depth - 256) (top := 272) (by omega) (by omega)
     rfl
   have area1 : Span j.p.readable (w.a.sp - word 256) 272 := low1.held.base low1.held.read
@@ -378,19 +378,20 @@ theorem step_opcode (N : StepNeeds j lib) (h : Primed (j.under 256) w m)
   cases res : fetchRule j.ctx (w.fetched j 256 t) with
   | error e =>
     rw [res] at after
-    refine Served.block (stops code3.step.2.2 code3.step.1 sp3' after.2 slot keeps3.1)
+    refine Served.block (stops code3.step.2.2 code3.step.1 sp3' after.bad slot keeps3.1)
       fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, bad, mem4⟩ =>
-        .done (.inl ⟨e, step_error res, ⟨pc4, ?_, ?_, ?_⟩, j.fee, ?_⟩)
+        .done (.inl ⟨e, step_error res, ⟨pc4, ?_, ?_, ?_⟩,
+          j.fee + j.hoard w.st.validationWeight w.room, ?_⟩)
     · exact sp4.trans (BitVec.sub_add_cancel _ _)
     · exact g4.trans g3'
     · rw [bad]
-      exact after.2
+      exact after.bad
     · dsimp only at mem4 ⊢
       rw [mem4]
       exact moved
   | ok new =>
     rw [res] at after
-    obtain ⟨nil, J, conds, room, land⟩ := after.landed h (by decide) first there token
+    obtain ⟨nil, J, conds, room, _, land⟩ := after.landed h (by decide) first there token
     have e3 := land.holds.engine
     obtain ⟨items, main, depth, few, _⟩ := land.holds.stack
     obtain ⟨others, alt, depth', few', _⟩ := land.holds.altStack
@@ -411,7 +412,7 @@ theorem step_opcode (N : StepNeeds j lib) (h : Primed (j.under 256) w m)
           (.store (off := 0) (.head _) (by decide) (BitVec.add_zero _).symm _ _)
       obtain ⟨ready, went⟩ := land.ready h lt read left res (by omega) store
       refine .done (.inr ⟨_, step_ok res (by omega), rfl, rfl, sp4, g4.trans g3', five, ?_, ready,
-        went⟩)
+        _, went⟩)
       have away (off : Nat) (inner : off + 8 ≤ 272) :
           readLE (storeLE 8 out (j.pl.vm + 160) x) (w.a.sp - word 256 + word off) 8 =
             readLE out (w.a.sp - word 256 + word off) 8 :=
@@ -430,7 +431,8 @@ theorem step_opcode (N : StepNeeds j lib) (h : Primed (j.under 256) w m)
         op := 0, data := ⟨0, 0, []⟩, next := 0, st := new, a := w.a, g := w.g
         I := fun x => w.I x ∨ J x, conds := conds, room := room }
       have extra4 : j.extra v.I m4 := j.steady _ _ _ _ extra3 fun x mem => ⟨.inl mem, rfl⟩
-      have enough : (j.ctx.script.length - w.pos) * j.fee + w.spare ≤ j.H.room m := h.enough
+      have enough : (j.ctx.script.length - w.pos) * j.fee +
+        j.hoard w.st.validationWeight w.room + w.spare ≤ j.H.room m := h.enough
       have one : j.fee ≤ (j.ctx.script.length - w.pos) * j.fee :=
         Nat.le_mul_of_pos_left _ (by omega)
       have used := moved.grown.room

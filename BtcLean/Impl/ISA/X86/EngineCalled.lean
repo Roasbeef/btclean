@@ -30,7 +30,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
 open BtcLean.Impl.ISA.X86.Loop (Arrival Called Covers Separate SpendGiven SpendInputs taken
   taken_covers)
-open BtcLean.Script (SignatureChecker SpendContext isPayToScriptHash isPushOnly witnessProgram?)
+open BtcLean.Script (SignatureChecker SigVersion SpendContext isPayToScriptHash isPushOnly
+  witnessProgram?)
 
 variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
@@ -360,7 +361,8 @@ further facts `extra` about them. If the engine holds a witness program, then no
 signature opcode may be in the first script. -/
 theorem called {extra : (Word → Prop) → Memory → Prop}
     {steady : ∀ (I J : Word → Prop) (m heap : Memory), extra I m →
-      (∀ x, I x → J x ∧ heap x = m x) → extra J heap} {fee need spare : Nat}
+      (∀ x, I x → J x ∧ heap x = m x) → extra J heap}
+    {fee need grow sign spare : Nat}
     (ret : Rested hash I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s g o) (arrival : Arrival p H a (r 14) J vm pair main alt s.mem)
     (wide : ∀ x, I x → J x) (checker : SignatureChecker) {k : Nat}
@@ -372,7 +374,7 @@ theorem called {extra : (Word → Prop) → Memory → Prop}
       Loop.Bare t.opcode) :
     Called ⟨p, H, ⟨flags, .base, checker, (given sig pk at_.script at_.cap r k).1⟩,
       ⟨vm, main, alt, pair, 2, k, (given sig pk at_.script at_.cap r k).2.1,
-        (given sig pk at_.script at_.cap r k).2.2, 0, 1003⟩, extra, steady, fee, need⟩
+        (given sig pk at_.script at_.cap r k).2.2, 0, 1003⟩, extra, steady, fee, need, grow, sign⟩
       (opening a r vm pair J spare) ra (invoke s ra) := by
   have lt : k < 2 := by split at first <;> omega
   have holds := h.holds_first ret arrival wide checker first
@@ -409,7 +411,7 @@ theorem called {extra : (Word → Prop) → Memory → Prop}
       (given sig pk at_.script at_.cap r k).1⟩, ⟨vm, main, alt, pair, 2, k,
       (given sig pk at_.script at_.cap r k).2.1, (given sig pk at_.script at_.cap r k).2.2, 0,
         1003⟩,
-      extra, steady, fee, need⟩ 256) (opening a r vm pair J spare) s.mem := {
+      extra, steady, fee, need, grow, sign⟩ 256) (opening a r vm pair J spare) s.mem := {
     frame := arrival.taking
     area := ⟨deep, by have := h.area.2; change 16 ≤ a.top; omega⟩
     holds := holds
@@ -428,7 +430,9 @@ theorem called {extra : (Word → Prop) → Memory → Prop}
     mode := fun t mem => ⟨rfl, safe.imp (fun none => by rw [none] at pointer; exact pointer)
       fun bare => bare t mem⟩
     extra := facts
-    enough := rich }
+    enough := by
+      rw [Job.hoard_other (by change SigVersion.base ≠ _; decide), Nat.add_zero]
+      exact rich }
   have slot : s.regs 4 - 8 = a.sp + word 56 := h.call_slot (ret.top.trans (by rw [h.top]; bv_omega))
   have still := h.call_off (ra := ra) arrival (ret.top.trans (by rw [h.top]; bv_omega))
   exact {

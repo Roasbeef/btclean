@@ -303,8 +303,8 @@ theorem given : Given job visit memory where
   enabled := by decide
   reached := by decide
   extra := trivial
-  enough := by
-    change 256 ≤ 8 * (arena.size - arena.used memory)
+  rich := by
+    change 256 + 0 ≤ 8 * (arena.size - arena.used memory)
     rw [empty]
     decide
 

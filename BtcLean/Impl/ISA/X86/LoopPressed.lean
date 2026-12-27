@@ -94,8 +94,10 @@ theorem Overfull.spent (h : Overfull j.p j.H v.a.sp (j.pl.vm + 288) j.pl.main j.
     Overrun j v m err heap := by
   have alone := Overfull.alone h fits g c
   obtain ⟨⟨k, many, small, count⟩, effect⟩ := h
-  refine ⟨⟨effect.grown, fun x safe away => effect.kept x safe fun r mem => ?_⟩, fun _ =>
-    ⟨⟨k, many, small, by rwa [BitVec.add_assoc] at count⟩, alone⟩⟩
+  have fee : j.fee ≤ j.fee + j.hoard v.st.validationWeight v.room := Nat.le_add_right _ _
+  refine ⟨GoSpent.wider ⟨effect.grown, fun x safe away => effect.kept x safe fun r mem => ?_⟩
+    (fun _ one => one) fee, fun _ =>
+      ⟨⟨k, many, small, by rwa [BitVec.add_assoc] at count⟩, alone⟩⟩
   have cells {r : Word × Nat} (mem : r ∈ cells j.pl v.conds v.room j.ctx.sigVersion) :
       Outside [r] x := fun q one => by
     obtain rfl := List.mem_singleton.mp one

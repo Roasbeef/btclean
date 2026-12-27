@@ -56,14 +56,19 @@ theorem _root_.BtcLean.Impl.ISA.Handler.Body.write {G : Ground} {f : Word} {firs
     stack few (item_kept seen fun _ own => ⟨.inl own, rfl⟩) fun _ h => h.elim
   exact ⟨b.step spent inner (Nat.zero_le _) small, _, x, fun _ h => h.elim, rfl, stacked⟩
 
+/-- The changes of the function, as its caller sees them. -/
+theorem _root_.BtcLean.Impl.ISA.Handler.Body.outside
+    (b : Body (ground j v m) (v.a.sp - word size) d size 40 rs m cost l heap) :
+    GoSpent j.H v.a.sp (slots v.a.sp :: rs) cost m heap := by
+  have s := b.spent
+  have eq : v.a.sp - word size + word size = v.a.sp := BitVec.sub_add_cancel _ _
+  rwa [word, word, BitVec.ofNat_add, ← BitVec.add_assoc, eq] at s
+
 /-- The changes of a function as the loop counts them. -/
 theorem _root_.BtcLean.Impl.ISA.Handler.Body.changed
     (b : Body (ground j v m) (v.a.sp - word size) d size 40 rs m cost l heap)
-    (cheap : cost ≤ j.fee) : GoSpent j.H v.a.sp (slots v.a.sp :: rs) j.fee m heap := by
-  have s := b.spent
-  have eq : v.a.sp - word size + word size = v.a.sp := BitVec.sub_add_cancel _ _
-  rw [word, word, BitVec.ofNat_add, ← BitVec.add_assoc, eq] at s
-  exact s.wider (fun _ h => h) cheap
+    (cheap : cost ≤ j.fee) : GoSpent j.H v.a.sp (slots v.a.sp :: rs) j.fee m heap :=
+  b.outside.wider (fun _ h => h) cheap
 
 /-- The result of a function that leaves these items on the main stack. -/
 theorem _root_.BtcLean.Impl.ISA.Handler.Body.stacked
@@ -101,7 +106,7 @@ theorem _root_.BtcLean.Impl.ISA.Handler.Body.idle
 theorem _root_.BtcLean.Impl.ISA.Handler.Body.failed {e : ScriptError}
     (b : Body (ground j v m) (v.a.sp - word size) d size 40 rs m cost l heap)
     (cheap : cost ≤ j.fee) (bad : err ≠ 0) : After j v m (.error e) err heap := by
-  refine ⟨(b.changed cheap).wider (fun r mem => ?_) le_rfl, bad⟩
+  refine .fails ((b.changed cheap).wider (fun r mem => ?_) le_rfl) bad
   rcases List.mem_cons.mp mem with rfl | mem
   · exact .head _
   have one := b.only r mem

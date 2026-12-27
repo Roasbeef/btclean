@@ -30,7 +30,7 @@ variable {j : Job} {v : Visit} {k one two : Nat} {m mid heap out : Memory} {err 
 
 /-- A smaller budget asks for less heap. -/
 theorem Given.pay (h : Given j v m) (le : one ≤ j.fee) : Given (j.pay one) v m :=
-  { h with enough := le_trans le h.enough }
+  { h with rich := (Nat.add_le_add_right le _).trans h.rich }
 
 /-- A larger budget allows more changes. -/
 theorem StackAfter.paid (h : StackAfter (j.pay one) v m res err heap) (le : one ≤ j.fee) :
@@ -110,10 +110,10 @@ theorem StackAfter.chain (g : Given j v m)
     enabled := g.enabled
     reached := g.reached
     extra := j.steady _ _ _ _ g.extra calm.1
-    enough := by
+    rich := by
       have : j.H.room m ≤ j.H.room mid + one := spent.grown.room
-      have := g.enough
-      change two ≤ j.H.room mid
+      have := g.rich
+      change two + j.hoard v.st.validationWeight v.room ≤ j.H.room mid
       omega }, fun {res e heap} ⟨more, result⟩ =>
         ⟨(spent.trans more).wider (fun _ mem => mem) split, ?_⟩⟩
   cases res with

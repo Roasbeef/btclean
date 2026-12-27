@@ -41,7 +41,8 @@ structure LeafSpend (j : Job) (lib : Library) (w : Turn) (spend : SpendContext) 
   /-- The list of scripts has no room for a third one. -/
   space : Spare j w 2 m
   /-- The heap. -/
-  rich : leafBudget j fee more control inputs.length script.length ≤ w.spare
+  rich : leafBudget j fee more control inputs.length script.length
+    (witnessSerializedSize (items.map Item.bytes).reverse + 50) ≤ w.spare
   /-- What the loop needs if the inputs may not fit in the table of the main stack. -/
   crowd : 1000 < inputs.length → Crowded j lib w i prog wit key control script inputs items room
     most f fee more m

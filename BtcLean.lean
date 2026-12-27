@@ -9535,6 +9535,7 @@ import BtcLean.Impl.ISA.LoopChange
 import BtcLean.Impl.ISA.LoopEngine
 import BtcLean.Impl.ISA.LoopExample
 import BtcLean.Impl.ISA.LoopGiven
+import BtcLean.Impl.ISA.LoopHoard
 import BtcLean.Impl.ISA.LoopHolds
 import BtcLean.Impl.ISA.LoopJob
 import BtcLean.Impl.ISA.LoopKept
@@ -12217,6 +12218,7 @@ import BtcLean.Impl.ISA.Spend.LongPushes
 import BtcLean.Impl.ISA.Spend.WitnessWeight
 import BtcLean.Impl.ISA.LoopTapBase
 import BtcLean.Impl.ISA.X86.LeafNeeds
+import BtcLean.Impl.ISA.X86.LeafRates
 import BtcLean.Impl.ISA.X86.LeafReady
 import BtcLean.Impl.ISA.X86.LeafRecord
 import BtcLean.Impl.ISA.X86.LoopLeafExit

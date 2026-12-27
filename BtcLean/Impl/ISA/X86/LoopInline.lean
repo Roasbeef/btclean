@@ -73,7 +73,7 @@ theorem dispatch_inline (known : ∀ I m, j.extra I m → Dispatches j.p I m) (a
     poised := touched.toPoised
     small := touched.small }).bind fun t ⟨back, n, resumes, run2, done⟩ => ?_
   have extra2 := j.steady _ _ _ t.mem touched.extra fun x mem =>
-    ⟨mem, (touched.holds.inputs (J := v.I) touched.frame touched.area.2.ge done.1 x mem).2⟩
+    ⟨mem, (touched.holds.inputs (J := v.I) touched.frame touched.area.2.ge done.spent x mem).2⟩
   have code2 := (known _ _ extra2).code
   have all := done.before given (by omega) writes
   have home : v.a.sp - word 104 + word 104 = v.a.sp := BitVec.sub_add_cancel _ _

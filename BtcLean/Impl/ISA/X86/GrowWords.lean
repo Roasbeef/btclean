@@ -28,9 +28,13 @@ open BtcLean.Impl.ISA.Segwit (Fields Avoid)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
+/-- There is room for each array that can follow a full array of `n` words. -/
+def WordsRoom (H : GoHeap) (n cost : Nat) (m : Memory) : Prop :=
+  ∀ k, n + 1 ≤ k → 5 * n ≤ 4 * k → k ≤ 2 * n + 1024 → cost + H.charge (8 * k) ≤ H.room m
+
 /-- The library serves the append of one word to a full array of `n` words, if
-there is room for the largest new array. It spills its five arguments to the
-frame of the caller. -/
+there is room for the new array. It spills its five arguments to the frame of
+the caller. -/
 def GrowsWords (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat) : Prop :=
   ∀ (n : Nat) (I : Word → Prop) (start : Memory) (s : State),
     GoEnter p H depth 48 btcdAMD64GrowSliceBase btcdAMD64GrowSlice I start s →
@@ -38,7 +42,7 @@ def GrowsWords (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat) : Pr
     s.regs 6 = btcdAMD64IntTypeBase → Mapped btcdAMD64IntTypeBase btcdAMD64IntType s.mem →
     Span p.readable btcdAMD64IntTypeBase btcdAMD64IntType.size →
     Source p H ⟨s.regs 4, depth, 48⟩ s.mem (s.regs 0) (8 * n) →
-    (∀ k ≤ 2 * n + 1024, H.charge (8 * k) ≤ H.room s.mem) →
+    WordsRoom H n 0 s.mem →
     Answers lib s fun t => Back s t ∧ t.regs 3 = word (n + 1) ∧ ∃ cap, t.regs 1 = word cap ∧
       Regrown p H (s.regs 0) (t.regs 0) n cap s.mem t.mem ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 40)] (H.charge (8 * cap)) s.mem t.mem
@@ -57,7 +61,7 @@ theorem Kept.grow (grows : GrowsWords p lib H d)
     (size : u.regs 3 = word (n + 1) ∧ u.regs 1 = word n ∧ u.regs 7 = 1) (small : n < 2 ^ 32)
     (type : u.regs 6 = btcdAMD64IntTypeBase)
     (source : Source p H ⟨sp, depth, L.top⟩ m old (8 * n))
-    (room : ∀ k ≤ 2 * n + 1024, cost + H.charge (8 * k) ≤ H.room first)
+    (room : WordsRoom H n cost first)
     (avoid : Avoid l [(0, 40)] L.top) (fits : 40 ≤ L.frame)
     (next : ∀ t cap, Runs ret sp g t →
       Kept p H L sp g depth I start first l (cost + H.charge (8 * cap)) t.mem →
@@ -71,8 +75,8 @@ theorem Kept.grow (grows : GrowsWords p lib H d)
   have same := (h.rebase.entered at_ some').same source
   refine (grows n I start u (at_.enter h.frame text deep slots canonical) size.1 size.2.1 size.2.2
     small type (desc.now (at_.frame h.frame some')) desc.1 (h.passes at_ deep slots source)
-    fun k le => by
-      have := room k le
+    fun k more wide le => by
+      have := room k more wide le
       have := h.effect.grown.room
       have := hidden.grown.room
       omega).run fun t ⟨back, t3, cap, t1, new, effect⟩ => ?_

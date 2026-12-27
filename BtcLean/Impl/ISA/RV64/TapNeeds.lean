@@ -33,13 +33,13 @@ structure TapNeeds (j : Job) (lib : Library) (spend : SpendContext) (annex : Opt
   /-- Address zero cannot be read. -/
   null : ¬j.p.readable 0
   /-- The runtime keeps its cache of type assertions valid. -/
-  cached : ∀ ext m, checkCost j.H fee ext annex ≤ j.H.room m → writerAssert.Cached j.p j.H m
+  cached : ∀ m, j.H.charge 24 ≤ j.H.room m → writerAssert.Cached j.p j.H m
   /-- The stack covers the frames of the opcodes and all callees. -/
   stack : 8 ≤ e ∧ e + 568 ≤ deep ∧ 1280 + deep ≤ j.need
-  /-- The heap for one signature check. -/
-  price : ∀ ext, checkCost j.H fee ext annex + j.H.charge 1 ≤ inner ∧
-    j.H.charge 24 + checkCost j.H fee ext annex + j.H.charge 9 ≤ inner
+  /-- The heap for one signature check. The reserve for the check pays a part of it. -/
+  price : ∀ ext, checkCost j.H fee ext annex + j.H.charge 1 ≤ inner + j.sign ∧
+    j.H.charge 24 + checkCost j.H fee ext annex + j.H.charge 9 ≤ inner + j.sign
   /-- The heap for the other opcodes. -/
-  fees : LoopFees j.H size cost inner j.fee
+  fees : LoopFees j.H size j.grow cost inner j.fee
 
 end BtcLean.Impl.ISA.RV64.Loop

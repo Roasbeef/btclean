@@ -626,6 +626,6 @@ theorem execute_every (O : Obligations j lib)
     rw [rule]
     exact After.prepend spent all
   · exact j.steady _ _ _ u.mem lower.extra fun x one =>
-      ⟨one, (lower.holds.inputs (J := v.I) lower.frame lower.area.2.ge done.1 x one).2⟩
+      ⟨one, (lower.holds.inputs (J := v.I) lower.frame lower.area.2.ge done.spent x one).2⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

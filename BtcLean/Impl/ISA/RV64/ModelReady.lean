@@ -206,7 +206,7 @@ theorem dawned (l : b.scene.Fits) (parses : Spend.Parses (b.pair b.first).1)
     extra := fun _ mem => ⟨mem, rfl⟩
     enough := by
       change _ ≤ arena.strict.room b.memory
-      rw [memory_room]
+      rw [memory_room, Job.hoard_other (by change Script.SigVersion.base ≠ _; decide)]
       exact rich }
 
 end BtcLean.Impl.ISA.RV64.Model

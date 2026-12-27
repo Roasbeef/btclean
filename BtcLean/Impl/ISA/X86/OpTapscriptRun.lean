@@ -46,14 +46,12 @@ private theorem keyRun (tools : CallTools p lib H (depth - 496) I start e fee mo
     (full : key.length = 32 → q.key ≠ 0)
     (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most)
     (canonical : link.toNat < 2 ^ 47) (deep : 16 ≤ e ∧ e + 608 ≤ depth)
-    (room : checkCost H fee ext annex ≤ H.room first) (enough : sig = [] ∨ 50 ≤ w.toInt) :
+    (room : signCost H fee ext annex sig ≤ H.room first) (enough : sig = [] ∨ 50 ≤ w.toInt) :
     Served p lib (Answered p H sp g depth I start first q link sig
       (tapscriptCheck w.toInt (discourages start q.vm) (accepts ctx annex key sig (some ext)) sig
-        key) (checkCost H fee ext annex)) s := by
+        key) (signCost H fee ext annex sig)) s := by
   have user := tools.build.parse.user
-  have small : 0 + H.charge 24 ≤ checkCost H fee ext annex := by
-    unfold checkCost
-    omega
+  have small : 0 + H.charge 24 ≤ signCost H fee ext annex sig := error_signCost
   unfold tapscriptCheck
   rw [ite_eq_right fun no => absurd (enough.resolve_left no.1) (by omega)]
   refine Served.block (rules user code h loaded check.flags
@@ -82,6 +80,7 @@ private theorem keyRun (tools : CallTools p lib H (depth - 496) I start e fee mo
     exact .done ⟨⟨hu.run, loaded.engine⟩,
       (hu.locals.forget (l' := kept q link sig) (by simp)).weaken (Nat.zero_le _)⟩
   rw [ite_eq_right empty] at hu ⊢
+  rw [signCost, ite_eq_right empty] at room ⊢
   simpa using checkRun tools code hu loaded two keys sigs full check empty canonical deep
     (by omega)
 
@@ -96,18 +95,18 @@ theorem tapscriptRun (entry : Entry sp g q sig s)
     (full : key.length = 32 → q.key ≠ 0)
     (check : TapscriptCheck p I s.mem q.vm x ctx annex ext key sig most)
     (budget : Budget p H ⟨sp, depth, 1104⟩ I s.mem x w) (canonical : link.toNat < 2 ^ 47)
-    (deep : 16 ≤ e ∧ e + 608 ≤ depth) (room : checkCost H fee ext annex ≤ H.room s.mem) :
+    (deep : 16 ≤ e ∧ e + 608 ≤ depth) (room : signCost H fee ext annex sig ≤ H.room s.mem) :
     Served p lib (fun t =>
       Answered p H sp g depth I s.mem (charged s.mem x w sig) q link sig
         (tapscriptCheck w.toInt (discourages s.mem q.vm) (accepts ctx annex key sig (some ext)) sig
-          key) (checkCost H fee ext annex) t ∧
+          key) (signCost H fee ext annex sig) t ∧
       (sig = [] ∨ 50 ≤ w.toInt →
         Budget p H ⟨sp, depth, 1104⟩ I t.mem x (remaining w sig))) s := by
   have user := tools.build.parse.user
   have short : sig.length < 2 ^ 64 := lt_of_le_of_lt sigs.room q.sigCap.isLt
   refine Served.mono (post := Answered p H sp g depth I s.mem (charged s.mem x w sig) q link sig
     (tapscriptCheck w.toInt (discourages s.mem q.vm) (accepts ctx annex key sig (some ext)) sig key)
-    (checkCost H fee ext annex)) ?_ fun t done => ⟨done, fun enough =>
+    (signCost H fee ext annex sig)) ?_ fun t done => ⟨done, fun enough =>
       (budget.charged enough).now done.2 (by change ∀ r ∈ opArea, r.1 + r.2 ≤ 1104; decide)⟩
   refine Served.block (save user code entry h) fun t ⟨ht, regs⟩ => ?_
   refine Served.block (select user code ht regs check.select) fun t ⟨before, ht⟩ => ?_
@@ -127,9 +126,7 @@ theorem tapscriptRun (entry : Entry sp g q sig s)
     rw [ite_eq_left ⟨empty, small⟩]
     refine Served.block (raisePlain user code (k := (588, 629)) (by simp) (by omega) hy)
       fun z hz => ?_
-    have price : 0 + H.charge 24 ≤ checkCost H fee ext annex := by
-      unfold checkCost
-      omega
+    have price : 0 + H.charge 24 ≤ signCost H fee ext annex sig := error_signCost
     exact (failRun tools hz (of_decide_eq_true rfl) (by simp)
       (fun t ht => leaveBudget user code ht canonical) (by omega)
       (by omega)).mono fun _ done => done.weaken price

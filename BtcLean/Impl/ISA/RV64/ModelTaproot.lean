@@ -119,10 +119,12 @@ theorem taproot_checks (l : c.Fits) :
       rw [bytes]
       exact (Nat.add_le_add_right l.witness 50).trans_lt (by decide)⟩
     stack := by decide
-    price := tap_price
-    fees := fun x mem => fees_short (item x mem)
-    rich := by
-      rw [bytes]
+    heap := by
+      refine ⟨0, 0, fun x mem => fees_short (item x mem), tap_price, ?_⟩
+      have none (witness : List (List UInt8)) : tapReserve 0 0 witness = 0 := by
+        unfold tapReserve
+        split <;> simp
+      rw [none, bytes]
       exact (Nat.le_add_right ..).trans (taproot_budget l.witness) }
 
 /-- The example meets every premise about the caller for a Taproot output. -/

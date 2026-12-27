@@ -120,6 +120,6 @@ theorem After.stretch (h : Primed (j.under k) w m) (large : 48 ≤ k)
     (first : GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 m mid)
     (done : After j (w.fetched j k t) mid res err out) :
     GoSpent j.H w.a.sp (loopWords w.a.sp j.pl.vm ++ cells j.pl w.conds w.room j.ctx.sigVersion)
-      j.fee m out := spent_stretch h large first done.1
+      (j.fee + j.hoard w.st.validationWeight w.room) m out := spent_stretch h large first done.spent
 
 end BtcLean.Impl.ISA.Loop

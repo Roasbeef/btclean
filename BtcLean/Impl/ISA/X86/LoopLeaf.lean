@@ -31,7 +31,7 @@ theorem kept_code (known : ∀ I m, j.extra I m → Dispatches j.p I m) {k : Nat
     (given : Given (j.under k) v s.mem) (done : After (j.under k) v s.mem out w heap) :
     Dispatches j.p v.I heap :=
   known _ _ (j.steady _ _ _ heap given.extra fun x mem =>
-    ⟨mem, (given.holds.inputs (J := v.I) given.frame given.area.2.ge done.1 x mem).2⟩)
+    ⟨mem, (given.holds.inputs (J := v.I) given.frame given.area.2.ge done.spent x mem).2⟩)
 
 /-- The dispatcher calls a function from its frame, and the function does what
 the opcode needs in this state. -/

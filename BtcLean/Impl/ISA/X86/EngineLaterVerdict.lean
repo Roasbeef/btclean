@@ -91,6 +91,7 @@ theorem EngineBase.later_runs
     Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨⟨text, read⟩, some'⟩ := h.native_text found
   have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
+    (grow := 0) (sign := 0)
     (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given [] pk at_.script at_.cap r) (headless vm J)
         heap 0 False sc C)

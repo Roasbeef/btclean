@@ -99,7 +99,8 @@ theorem begins (N : TurnCode j lib d)
       (.initial (rest.map Item.bytes) weight) s.mem ver)
     (more : extra (fun x => w.I x ∨ J x) s.mem)
     (top : 64 ≤ w.a.top) (hold : Holding link j.pl.vm w.a.sp m)
-    (rich : cost + (script.length * j.fee + spare) ≤ j.H.room m) :
+    (rich : cost + (script.length * j.fee +
+      (j.last ver c extra steady new text room script).hoard weight w.room + spare) ≤ j.H.room m) :
     Served j.p lib (fun t => GoSpent j.H w.a.sp (v.setup.rows ++ turnWords j.pl) cost m t.mem ∧
       GoFrame j.p j.H w.a w.g (fun x => w.I x ∨ J x) s.mem t.mem ∧
       Goes j (j.last ver c extra steady new text room script) w
@@ -157,7 +158,9 @@ theorem begins (N : TurnCode j lib d)
   have ready : Ready ((j.last ver c extra steady new text room script).under 256)
       (w.start J (rest.map Item.bytes) weight spare) t.mem := by
     have grown := total.grown.room
-    have left : script.length * j.fee + spare ≤ j.H.room t.mem := by omega
+    have left : script.length * j.fee +
+        (j.last ver c extra steady new text room script).hoard weight w.room + spare ≤
+          j.H.room t.mem := by omega
     exact ⟨Primed.last (j := j.under 256) h.toPrimed M.free total frame1.rebase clear closed stack
       scripts (entry.kept fun y mem => ⟨mem, later y mem⟩) T.index T.zeros
       (T.token (Nat.lt_succ_self _)) parsed

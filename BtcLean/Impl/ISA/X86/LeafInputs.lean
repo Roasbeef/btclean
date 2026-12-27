@@ -65,20 +65,25 @@ theorem LeafInputs.whole {vm : Word}
   h.steady fun _ mem => ⟨mem.1, rfl⟩
 
 /-- The run of such a spend `ctx` with the script flags `flags`. One opcode may take `fee` bytes
-from the heap, and it needs `need` bytes of the stack. The facts do not need the header of the
-main stack, because too many inputs of the script change it. -/
+from the heap, and it needs `need` bytes of the stack. The tapscript also has a reserve of `grow`
+bytes for each new word of its open conditionals and of `sign` bytes for each signature check. The
+facts do not need the header of the main stack, because too many inputs of the script change it. -/
 def leafRun (p : Permissions) (lib : Library) (H : GoHeap) (d call extra most : Nat)
     (flags : Script.Flags) (ctx : SpendContext) (annex : Option (List UInt8)) (pl : Place)
-    (S : Scripts) (fee need : Nat) : Job :=
+    (S : Scripts) (fee need : Nat) (grow sign : Nat := 0) : Job :=
   { tapJob p H flags ctx pl S fee need with
+    grow := grow
+    sign := sign
     extra := fun I m => LeafInputs p lib H d call extra most ctx annex pl S (headless pl.vm I) m
     steady := fun _ _ _ _ h same =>
       h.steady fun x mem => ⟨⟨(same x mem.1).1, mem.2⟩, (same x mem.1).2⟩ }
 
 /-- Execute may leave the header of the main stack changed. -/
-theorem leaf_headless {flags : Script.Flags} {fee need : Nat} (I : Word → Prop) (m : Memory)
-    (h : (leafRun p lib H d call extra most flags ctx annex pl S fee need).extra I m) :
-    (leafRun p lib H d call extra most flags ctx annex pl S fee need).extra (headless pl.vm I) m :=
+theorem leaf_headless {flags : Script.Flags} {fee need grow sign : Nat} (I : Word → Prop)
+    (m : Memory) (h : (leafRun p lib H d call extra most flags ctx annex pl S fee need grow
+      sign).extra I m) :
+    (leafRun p lib H d call extra most flags ctx annex pl S fee need grow sign).extra
+      (headless pl.vm I) m :=
   LeafInputs.steady h fun x mem => ⟨headless_twice x mem, rfl⟩
 
 end BtcLean.Impl.ISA.X86.WitnessTree

@@ -60,7 +60,8 @@ theorem Given.tap_pushed (given : Given j v m) (tap : j.ctx.sigVersion = .tapscr
     (left : readLE heap (j.pl.tap + 60) 4 = (BitVec.ofInt 32 w).zeroExtend 64)
     (range : 0 ≤ w ∧ w < 2 ^ 31)
     (eff : GoEffect j.p C j.H v.a.sp
-      (tapChanged j.pl rest.length ++ [(v.a.sp + 8, 40)]) cost m heap) (le : cost ≤ j.fee) :
+      (tapChanged j.pl rest.length ++ [(v.a.sp + 8, 40)]) cost m heap)
+    (le : cost + j.hoard w v.room ≤ j.fee + j.hoard v.st.validationWeight v.room) :
     After j v m (.ok { v.st with stack := x.bytes :: rest.map Item.bytes, validationWeight := w })
       err heap := by
   have cell (i : Nat) {r : Word × Nat} (small : i < 10)

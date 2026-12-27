@@ -114,21 +114,23 @@ theorem multisig_small {c : Call} (same : Spend.TxRead.body m (c.vm + 8) = body)
   omega
 
 /-- The heap budget for one opcode of a script that fits in a block. -/
-theorem fees_short (few : n ≤ 4000000) : LoopFees arena.strict n 32 inner fee where
+theorem fees_short {grow : Nat} (few : n ≤ 4000000) :
+    LoopFees arena.strict n grow 32 inner fee where
   number := by decide
   hash := by decide
   message n le := by
     rw [charge_eq, charge_eq, inner]
     omega
-  conditions k le := by
+  conditions n k le _ _ top := by
     rw [charge_eq, charge_eq, inner]
+    refine le_trans ?_ (Nat.le_add_right ..)
     omega
   verify n le := by
     rw [charge_eq, charge_eq, inner, fee]
     omega
 
 /-- The heap budget for one opcode under the limit for legacy scripts. -/
-theorem fees : LoopFees arena.strict 10000 32 inner fee := fees_short (by decide)
+theorem fees : LoopFees arena.strict 10000 0 32 inner fee := fees_short (by decide)
 
 /-- The premises are the inputs of the example. -/
 theorem extra_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)

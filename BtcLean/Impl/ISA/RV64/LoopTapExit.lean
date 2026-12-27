@@ -137,7 +137,8 @@ theorem tap_exits (N : EndNeeds j lib S)
     (base : ∀ I m, j.extra I m → LeafBase j.p I m j.pl.vm spend most) (null : ¬j.p.readable 0)
     (short : ∀ a, annex? witness = some a → (Script.Sighash.serializeScriptCode a).length ≤ most)
     (weight : witnessSerializedSize witness + 50 < 2 ^ 31)
-    (rich : script.length * j.fee + 3 * j.H.charge 24 + (3 * j.H.charge 24 +
+    (rich : script.length * j.fee + j.reserve script.length (witnessSerializedSize witness + 50) +
+      3 * j.H.charge 24 + (3 * j.H.charge 24 +
       leafPrice j.H fee more control + (WitnessKeyHash.payCost j.H + (j.H.charge 96 +
         j.H.charge 24 + copy + j.H.charge 24))) ≤ w.spare)
     (stack : r 2 = w.a.sp - word 256) (thread : r 27 = w.g) (self : r 5 = j.pl.vm)
@@ -225,7 +226,12 @@ theorem tap_exits (N : EndNeeds j lib S)
     (weight := witnessSerializedSize witness + 50) (extra := tapExtra j o spend witness script most)
     (steady := tapExtra_steady j o spend witness script most) mode (fun _ _ => And.left) own record
     leaf parsed (spare := 3 * j.H.charge 24) (by
-      change script.length * j.fee + _ + _ ≤ _
+      have : Job.hoard _ _ _ ≤ _ :=
+        ((j.leaf o spend witness most arr text size script).hoard_reserve
+          (weight := witnessSerializedSize witness + 50) (n := w.room))
+      change script.length * j.fee + (j.leaf o spend witness most arr text size script).hoard
+        ((witnessSerializedSize witness + 50 : Nat) : Int) w.room + _ + _ ≤ _
+      change _ ≤ j.reserve script.length _ at this
       omega) self4 sp4 (g4.trans g3))
     fun t ⟨begun, fresh, spent⟩ => ?_
   obtain ⟨kept, _, _, fields⟩ := R'.spread S'.extra spent

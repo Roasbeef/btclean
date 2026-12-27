@@ -310,7 +310,8 @@ theorem leaf_ready (l : P.Fits) (parses : Spend.Parses P.script) (deep : need �
   extra := fun _ mem => ⟨mem, rfl⟩
   enough := by
     change _ ≤ arena.strict.room P.memory
-    rw [leaf_room]
+    rw [leaf_room, show (P.job spend fee need).hoard _ _ = 0 by
+      simp [Job.hoard, Job.growth, Job.signing, Path.job]]
     exact rich
 
 end BtcLean.Impl.ISA.RV64.Model

@@ -33,7 +33,8 @@ def Judged (r : Nat → Word) (old ra : Word) (ok : Bool) (t : State) : Prop :=
 
 variable {p : Permissions} {live I K : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
-  {room i count need fee spare depth cost inner e sum big : Nat} {m : Memory} {r : Nat → Word}
+  {room i count need fee spare depth cost inner e sum big grow sign : Nat} {m : Memory}
+  {r : Nat → Word}
   {old ra vm pair main alt x : Word} {sig pk : List UInt8} {lib : Library} {flags : Script.Flags}
   {ctx : SpendContext} {s : State} {hash : Bool} {g : Fin 4 → Word} {coins : List Coin} {tx : Tx}
   {input : TxIn} {coin : Coin}
@@ -64,8 +65,8 @@ theorem needs
       at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
     (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     LoopNeeds (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
-      (given sig pk at_.script at_.cap r) (headless vm (taken vm pair K)) s.mem fee need) lib S V E
-        ctx i
+      (given sig pk at_.script at_.cap r) (headless vm (taken vm pair K)) s.mem fee need grow sign) lib
+        S V E ctx i
         (given sig pk at_.script at_.cap r) (bif hash then 1 else 0) depth cost inner e sum :=
   G.needs (h.inside ret arrival wide (headless_covers arrival ret.separate wide))
     ⟨arrival.engine.read, arrival.engine.write⟩ rfl
@@ -135,7 +136,7 @@ theorem judges
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨arrival, enough⟩ := h.later _ _ _ _ _ _ _ ret
   have ret := h.rested ret
-  exact ((h.needs G ret arrival).accepts
+  exact ((h.needs (grow := 0) (sign := 0) G ret arrival).accepts
     (h.input_call some' deep copy rich ret arrival enough) ordered selected spent left right (by
       change (bif flags.p2sh && isPayToScriptHash pk then 1 else 0 : Word) =
         if flags.p2sh && isPayToScriptHash pk then 1 else 0

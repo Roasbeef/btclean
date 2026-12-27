@@ -25,7 +25,7 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Taproot (accepts remaining)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Loop
-open BtcLean.Impl.ISA.X86.SigAdd (AddReturned addCost addRule addWritten add_run)
+open BtcLean.Impl.ISA.X86.SigAdd (AddReturned addCost addRule addSig addWritten add_run)
 open BtcLean.Script (ScriptError SpendContext)
 open BtcLean.Script.Interpreter (checkSigAdd codeSeparatorPosition)
 
@@ -44,7 +44,8 @@ theorem add_visit (given : Given j v s.mem)
           accepts ctx annex key sig (some ⟨leaf, 0, codeSeparatorPosition v.st⟩)) items) s t ∧
       GoEffect j.p writerAssert j.H v.a.sp
         (addWritten j.pl.vm j.pl.main j.pl.tap j.pl.rows ++ [(v.a.sp + 8, 40)])
-        (addCost j.H fee ⟨leaf, 0, codeSeparatorPosition v.st⟩ annex) s.mem t.mem) s := by
+        (addCost j.H fee ⟨leaf, 0, codeSeparatorPosition v.st⟩ annex (addSig items)) s.mem
+          t.mem) s := by
   have extra := given.extra
   have known := needs.signs _ _ extra
   have pair (key sig : List UInt8) := known.check given needs.tap (key := key) (sig := sig)
@@ -87,7 +88,8 @@ theorem add_visit (given : Given j v s.mem)
     (known.tx.mono fun y mem => ⟨mem.1, wide y mem.2⟩) (by rw [stack]; exact tally) value
     (by rw [weight_int range]; exact range.1) (tap_far given needs.tap)
     (needs.cached _ given.enough) (by omega) ⟨by omega, by omega⟩
-    ((needs.price _).2.trans given.enough)
+    (((needs.pays _ _).2.trans (Nat.add_le_add_left
+      (j.signing_hoard (weight := v.st.validationWeight) (n := v.room)) _)).trans given.rich)
   rw [lax, stack] at run
   exact run
 
@@ -121,7 +123,7 @@ theorem added (given : Given j v m) (needs : TapNeeds j lib d e fee most ctx ann
     (at_ : s.mem = m)
     (eff : GoEffect j.p writerAssert j.H v.a.sp
       (addWritten j.pl.vm j.pl.main j.pl.tap j.pl.rows ++ [(v.a.sp + 8, 40)]) cost m t.mem)
-    (le : cost ≤ j.fee) :
+    (le : cost ≤ j.fee + if sig.bytes = [] then 0 else j.signing) :
     After j v m (.ok { v.st with stack := bytes :: rest.map Item.bytes
                                  validationWeight := tapWeight v.st sig.bytes })
       (t.regs 0) t.mem := by
@@ -131,9 +133,11 @@ theorem added (given : Given j v m) (needs : TapNeeds j lib d e fee most ctx ann
   obtain ⟨nil, ⟨x, rfl, ⟨J, new, at_⟩, holds⟩, value⟩ := h
   have count : j.pl.vm + 288 + 8 = j.pl.vm + 296 := BitVec.add_assoc _ _ _
   have spent := add_spent eff
-  have calm := given.holds.calm given.frame given.area.2.ge (charged_spent needs.tap spent le)
+  have pays : j.hoard (tapWeight v.st sig.bytes) v.room + _ = _ :=
+    j.hoard_check (OpTapscript.answered_enough answer)
+  have calm := given.holds.calm given.frame given.area.2.ge (charged_spent needs.tap spent le_rfl)
     fun y mine => (new y mine).2
-  refine given.charged needs.tap spent le nil (items := x :: rest) new
+  refine given.charged needs.tap spent (by omega) nil (items := x :: rest) new
     (holds.stacked count.symm fun y mem => ?_) value (weight_range range answer)
   rcases List.mem_cons.mp mem with rfl | mem
   · exact item_kept at_ fun _ mine => ⟨.inr mine, rfl⟩
@@ -147,13 +151,14 @@ theorem tapAdd_follows {op : UInt8} (needs : TapNeeds j lib d e fee most ctx ann
   obtain ⟨items, o⟩ := entered.opened (needs.add _ _ given.extra) (n := 40) le_rfl
   refine (add_visit given needs entered.run.stack entered.run.thread entered.args.2.2.2.2 o).mono
     fun t ⟨back, done, eff⟩ => ⟨back, ?_⟩
-  have le := (needs.price (codeSeparatorPosition v.st)).2
+  have le := (needs.pays (codeSeparatorPosition v.st) (addSig items)).2
   have refuse (none : AddReturned j.p j.H j.pl.vm j.pl.main j.pl.tap j.pl.rows none s t)
       (fails : ∃ err, checkSigAdd j.ctx v.st = .error err) :
       After j v s.mem (checkSigAdd j.ctx v.st) (t.regs 0) t.mem := by
     obtain ⟨err, eq⟩ := fails
     rw [eq]
-    exact ⟨charged_spent needs.tap (add_spent eff) le, none⟩
+    exact ⟨_, charged_spent needs.tap (add_spent eff) le_rfl, none, le.trans
+      (Nat.add_le_add_left (j.signing_hoard (weight := v.st.validationWeight) (n := v.room)) _)⟩
   match items, o with
   | [], o => exact refuse done (checkSigAdd_short o.bytes (by decide))
   | [_], o => exact refuse done (checkSigAdd_short o.bytes (by simp))

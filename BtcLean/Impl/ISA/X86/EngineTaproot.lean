@@ -174,7 +174,7 @@ theorem TaprootSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {
       simp)
     cases early : earlyVerdict key control script with
     | none =>
-      obtain ⟨supplies, weight, budget, crowd⟩ := leaf control script inputs split early
+      obtain ⟨R, supplies, weight, budget, crowd⟩ := leaf control script inputs split early
       exact supplies.agrees h sign annex split early ⟨(item mem).1, lengths.1, (item mem).2⟩ weight
         budget crowd selected coined ordered left right witness
     | some ok =>

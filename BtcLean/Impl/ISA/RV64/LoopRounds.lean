@@ -114,7 +114,7 @@ theorem rounds (N : StepNeeds j lib)
   refine (step_opcode N ready (roomy t rest read) spare lt read parses stack thread self).bind
     fun ⟨pc1, r1, m1⟩ out => ?_
   rcases out with ⟨e, bad, ⟨pc1, sp1, g1, err⟩, cost, spent⟩ |
-    ⟨w1, good, pos1, pc1, sp1, g1, five, keeps, ready1, went⟩
+    ⟨w1, good, pos1, pc1, sp1, g1, five, keeps, ready1, _, went⟩
   · dsimp only at pc1 sp1 g1 err spent
     rw [back, even] at pc1
     subst pc1

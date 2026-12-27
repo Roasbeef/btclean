@@ -65,7 +65,8 @@ theorem spend_steps {i : Nat} (r : Runtime p lib H f) (user : Canonical p)
 signature cache `sc`. CheckSignature meets its contract for the caches that
 `C K heap` allows, wherever `C` allows `sc`. -/
 theorem execute_spendBy (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0) (rows :
-    pl.rows = 1003) (P : ∀ i < 2, Prices ((spendJob p H flags ctx pl S base need sc C).script S i) f)
+    pl.rows = 1003)
+    (P : ∀ i < 2, Prices ((spendJob p H flags ctx pl S base need sc C).script S i) f)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (parsed : ∀ i < 2, Spend.Parses (S i).1) (some : (S 0).1 = [] → (S 1).1 ≠ [])
     (size : (S 0).1.length ≤ 10000 ∧ (S 1).1.length ≤ 10000)

@@ -162,9 +162,9 @@ theorem OpcodeNeeds.obligations_with (N : OpcodeNeeds j lib spend depth cost inn
   have hash : j.H.charge 20 + cost ≤ j.fee := N.fees.hash.trans le
   have message : ∀ n ≤ 128, j.H.charge n + j.H.charge 24 ≤ j.fee := fun n small =>
     (N.fees.message n small).trans le
-  have conditions : ∀ k ≤ 2 * j.ctx.script.length + 1024,
-      j.H.charge 24 + j.H.charge (8 * k) ≤ j.fee := fun k small =>
-    (N.fees.conditions k small).trans le
+  have conditions : PaysGrowth j.H j.ctx.script.length j.growth j.fee :=
+    fun n k few more wide small =>
+      (N.fees.conditions n k few more wide small).trans (Nat.add_le_add_right le _)
   have verify : ∀ n ≤ 29, j.H.charge 24 + j.H.charge n + j.H.charge 24 ≤ j.fee := fun n small =>
     (Nat.le_add_left _ _).trans (N.fees.verify n small)
   have stack : ∀ (v : Visit) m, j.extra v.I m → Method.StackNeeds j.p lib j.H v.I m :=
@@ -198,8 +198,10 @@ theorem OpcodeNeeds.obligations_with (N : OpcodeNeeds j lib spend depth cost inn
     ⟨eq, -, rfl⟩ | ⟨eq, -, rfl⟩ | ⟨eq, -, rfl⟩ | ⟨eq, -, rfl⟩ | ⟨eq, -, rfl⟩ | ⟨eq, -, rfl⟩ |
     ⟨eq, -, rfl⟩ <;>
     obtain rfl := name eq
-  · exact OpIf.opcodeIf_runs (fun v m extra => N.opens extra (by in_image)) (by omega) conditions
-  · exact OpIf.opcodeNotIf_runs (fun v m extra => N.opens extra (by in_image)) (by omega) conditions
+  · exact OpIf.opcodeIf_runs (fun v m extra => N.opens extra (by in_image)) (by omega) one
+      conditions
+  · exact OpIf.opcodeNotIf_runs (fun v m extra => N.opens extra (by in_image)) (by omega) one
+      conditions
   · exact toAlt_runs (by omega) one (fun v m extra => (N.at_ extra).texts _ (by in_image)) stack
   · exact fromAlt_runs (by omega) one (fun v m extra => (N.at_ extra).texts _ (by in_image)) stack
   · exact if_dup_runs (by omega) one (fun v m extra => (N.at_ extra).texts _ (by in_image)) stack

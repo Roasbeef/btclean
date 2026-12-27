@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.RV64 (Span)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.WitnessTurn (Follows View entryRow movedJob)
-open BtcLean.Script (Token)
+open BtcLean.Script (SigVersion Token)
 open BtcLean.Script.Interpreter (run)
 
 set_option maxRecDepth 65536
@@ -124,7 +124,8 @@ theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Follows.exits
       adds x.opcode ≠ 0
   · obtain ⟨x, tail, read, one⟩ := grows
     refine (pressed_round (N some) P T'.loop (by change 48 ≤ w.a.top; omega) canonical call back
-      kept packed one left lt read).mono fun u ⟨⟨err, bad⟩, L⟩ => L.congr (iff_of_false id ?_)
+      kept packed one (show SigVersion.witnessV0 ≠ .tapscript by decide) left lt read).mono
+        fun u ⟨⟨err, bad⟩, L⟩ => L.congr (iff_of_false id ?_)
     change run { segwit j.ctx with script := script } script (.initial (rest.map Item.bytes) 0) =
       .error err at bad
     rw [bad]

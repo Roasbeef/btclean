@@ -70,6 +70,17 @@ end CallTools
 def checkCost (H : GoHeap) (fee : Nat) (ext : ScriptPathExtension) (annex : Option (List UInt8)) :
     Nat := buildCost H fee + scriptCost H fee ext annex + H.charge 24
 
+/-- What the opcode with the signature `sig` takes from the heap. An empty signature can only give
+an error. -/
+def signCost (H : GoHeap) (fee : Nat) (ext : ScriptPathExtension) (annex : Option (List UInt8))
+    (sig : List UInt8) : Nat := if sig = [] then H.charge 24 else checkCost H fee ext annex
+
+/-- An error costs no more than this. -/
+theorem error_signCost {annex : Option (List UInt8)} {ext : ScriptPathExtension} {fee : Nat}
+    {sig : List UInt8} : 0 + H.charge 24 ≤ signCost H fee ext annex sig := by
+  unfold signCost checkCost
+  split <;> omega
+
 /-- An opcode converts an error that it built and returns it. -/
 theorem failCall (tools : CallTools p lib H depth' I start e fee most)
     (h : Raises top area p H sp g depth I start first l cost off b s) (even : b &&& ~~~1 = b)

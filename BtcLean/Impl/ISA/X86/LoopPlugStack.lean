@@ -50,9 +50,9 @@ theorem shuffles_plug (image : ∀ I m, j.extra I m → LoopImage j.p I m)
     ⟨name, rfl⟩ | ⟨name, rfl⟩ | ⟨name, rfl⟩ | ⟨name, rfl⟩ | ⟨name, rfl⟩ <;>
     obtain rfl := byte_name name
   · exact OpIf.opcodeIf_runs (fun I m h => (image I m h).opens r (by simp [loopTexts]))
-      (by omega) P.words
+      (by omega) (by have := P.small 24 (by decide); omega) P.words
   · exact OpIf.opcodeNotIf_runs (fun I m h => (image I m h).opens r (by simp [loopTexts]))
-      (by omega) P.words
+      (by omega) (by have := P.small 24 (by decide); omega) P.words
   · exact toAlt_runs (by omega) (by omega) (text (by simp [loopTexts])) stack
   · exact fromAlt_runs (by omega) (by omega) (text (by simp [loopTexts])) stack
   · exact if_dup_runs (by omega) (by omega) (text (by simp [loopTexts])) stack

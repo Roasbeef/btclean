@@ -189,7 +189,7 @@ theorem Given.moveBoth {st : ExecState} {ys zs : List Item} {n : Nat} (g : Given
     (sub y mem).elim (fun mem => item_kept (main.2.2.2 y mem) calm.1)
       fun mem => item_kept (alt.2.2.2 y mem) calm.1
   subst same
-  refine ⟨wide, nil, fun _ => False, v.conds, v.room, nofun, .inl ⟨rfl, rfl⟩, ?_⟩
+  refine .fine (J := fun _ => False) wide nil nofun rfl ?_
   exact g.holds.rebuild [1, 5, 2, 6] calm
     (fun i q at_ ne => (g.holds.others g.frame top narrow [1, 5, 2, 6] (listed_both v) at_ ne).1)
     (fun r mem => owned_joined (g.holds.owned r mem) narrow.grown nofun)
@@ -223,7 +223,7 @@ theorem Given.toAlt {n : Nat} (g : Given j v m) (op : v.op = 107)
   have ⟨spent, out⟩ := run
   rw [(g.executed (by rw [op]; decide)).2, op, (alt_rules _ _ _ _).1, bytes]
   cases items with
-  | nil => exact ⟨spent_cells (spent_both spent fits) fee (listed_both v), out⟩
+  | nil => exact .fails (spent_cells (spent_both spent fits) fee (listed_both v)) out
   | cons x rest =>
     refine g.moveBoth main alt (by rw [bytes']; rfl) (fun y mem => ?_) spent fits fee out.1 out.2.1
       out.2.2
@@ -244,7 +244,7 @@ theorem Given.fromAlt {n : Nat} (g : Given j v m) (op : v.op = 108)
     spent.mono fun q mem => ⟨q, by simp only [List.mem_append] at mem ⊢; tauto, .refl q⟩
   rw [(g.executed (by rw [op]; decide)).2, op, (alt_rules _ _ _ _).2, bytes']
   cases alts with
-  | nil => exact ⟨spent_cells (spent_both spent fits) fee (listed_both v), out⟩
+  | nil => exact .fails (spent_cells (spent_both spent fits) fee (listed_both v)) out
   | cons x rest =>
     refine g.moveBoth main alt (by rw [bytes]; rfl) (fun y mem => ?_) spent fits fee out.1 out.2.2
       out.2.1

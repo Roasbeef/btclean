@@ -69,6 +69,11 @@ theorem LoopNeeds.leafed
     deep := by
       change _ ∧ _ ∧ 1056 + deep' ≤ j.need - 176 - 48
       omega
+    empty := by
+      have number := T.fees.number
+      have byte := T.fees.message 1 (by decide)
+      change j.H.charge 24 + j.H.charge 1 ≤ inner ∧ 2 * j.H.charge 24 + j.H.charge 9 ≤ inner
+      omega
     price := T.price }
   have runs := execute_every (M.tapscript L)
     fun I m extra => (M.image I m extra).texts _ (by in_image)

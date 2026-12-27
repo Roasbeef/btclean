@@ -130,6 +130,7 @@ theorem EngineBase.native_runs
     ⟨away, by omega⟩ ⟨rfl, rfl⟩ ⟨rfl, rfl, rfl⟩
     (program_headless (H := H) (flags := flags) (fee := F) (need := need + 248) (sc := sc) (C := C))
   have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
+    (grow := 0) (sign := 0)
     (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given [] pk at_.script at_.cap r) (headless vm J)
         heap 0 True sc C)
