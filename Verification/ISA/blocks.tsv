@@ -238,6 +238,8 @@ BtcdBestRV64	btcdRV64	BestVerify	github.com/btcsuite/btcd/blockchain.(*BlockChai
 BtcdBestRV64	btcdRV64	Barrier5Jump	runtime.gcWriteBarrier5-tramp1	-	-
 BtcdBestRV64	btcdRV64	ListType	-	0x50d7e0	48
 BtcdBestRV64	btcdRV64	ElementType	-	0x533cc0	48
+BtcdBestRV64	btcdRV64	ViewpointType	-	0x508b00	48
+BtcdBestRV64	btcdRV64	SpentOutputType	-	0x531f80	48
 BtcdTimeRV64	btcdRV64	TimeAfter	time.Time.After	-	-
 BtcdTimeRV64	btcdRV64	TimeBefore	time.Time.Before	-	-
 BtcdTimeRV64	btcdRV64	TimeEqual	time.Time.Equal	-	-

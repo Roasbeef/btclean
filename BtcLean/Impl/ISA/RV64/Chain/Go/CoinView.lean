@@ -29,6 +29,8 @@ structure CoinView where
   params : ChainParams
   /-- The function checkConnectBlock accepts this block behind this state. -/
   accepts : ChainState → BtcLean.Block → Prop
+  /-- The coin cache behind this state has all coins that this block spends. -/
+  exist : ChainState → BtcLean.Block → Prop
   /-- The objects of the BlockChain at `b` stand for the state `c`. The parts that can
   change lie in the ranges `cs`. All other parts are inputs. -/
   holds : (S : Given) → (m : Memory) → (b : Word) → (cs : List (Word × Nat)) →
