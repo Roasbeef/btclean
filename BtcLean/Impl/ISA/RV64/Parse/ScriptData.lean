@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Parse.PairAt
 import BtcLean.Impl.ISA.RV64.Parse.ParseHost
 import BtcLean.Impl.ISA.RV64.Parse.ReadBytes
-import BtcLean.Impl.ISA.RV64.Parse.ScriptFrame
+import BtcLean.Impl.ISA.RV64.Parse.ReaderFrame
 import BtcLean.Impl.ISA.RV64.Parse.ScriptLayout
 import BtcLean.Impl.ISA.RV64.Parse.ReaderSite
 
@@ -37,7 +37,7 @@ abbrev ScriptRead (H : Heap (Data p)) (r : Nat → Word) (m : Memory) (a b o : W
 set_option maxRecDepth 65536 in
 /-- The end of the function. -/
 theorem scriptLeave (env : ParseHost p lib H cell kind v heap) (site : ReaderSite p r a b o size 4448 32)
-    (frame : ScriptFrame r v heap) (feed : StreamAt p H a b size rest heap)
+    (frame : ReaderFrame r v heap) (feed : StreamAt p H a b size rest heap)
     (found : readBytes bs = some (xs, rest)) (less : rest.length ≤ bs.length)
     (since : Since H [] [(a, 32), (o, 32), (r 2 - 4448#64, 4448)] (cost 1 bs rest) m heap)
     (u2 : u 2 = r 2 - 160#64) (u23 : u 23 = cell) (kept : Keeps [3, 4] u r)
@@ -56,7 +56,7 @@ theorem scriptLeave (env : ParseHost p lib H cell kind v heap) (site : ReaderSit
 set_option maxRecDepth 65536 in
 /-- The copy of the bytes from the stream to `d`. -/
 theorem scriptData (env : ParseHost p lib H cell kind v heap) (site : ReaderSite p r a b o size 4448 32)
-    (stackTaken : H.Owned heap (r 2 - 4448#64) 4448) (frame : ScriptFrame r v heap)
+    (stackTaken : H.Owned heap (r 2 - 4448#64) 4448) (frame : ReaderFrame r v heap)
     (feed : StreamAt p H a b size rest heap) (pair : PairAt p H (r 10) a heap)
     (room : Room H heap (failRoom + 1)) (size' : readSize bs = some (x, rest))
     (less : rest.length < bs.length) (pos' : 0 < k) (small : k ≤ 5000000)

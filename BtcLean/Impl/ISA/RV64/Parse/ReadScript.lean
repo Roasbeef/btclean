@@ -33,7 +33,7 @@ set_option maxRecDepth 65536 in
 /-- The run behind the choice of the first part of `k` bytes. -/
 private theorem scriptPart {k : Nat} (env : ParseHost p lib H cell kind v heap)
     (site : ReaderSite p r a b o size 4448 32) (stackTaken : H.Owned heap (r 2 - 4448#64) 4448)
-    (taken : H.Owned heap o 32) (frame : ScriptFrame r v heap)
+    (taken : H.Owned heap o 32) (frame : ReaderFrame r v heap)
     (feed : StreamAt p H a b size rest heap) (pair : PairAt p H (r 10) a heap)
     (room : Room H heap scriptRoom) (found : readSize bs = some (x, rest))
     (less : rest.length < bs.length) (some : 0 < k) (small : k ≤ 5000000)
@@ -139,7 +139,7 @@ set_option maxRecDepth 65536 in
 /-- The run behind the call that reads the size. -/
 private theorem scriptBody (env : ParseHost p lib H cell kind v heap)
     (site : ReaderSite p r a b o size 4448 32) (stackTaken : H.Owned heap (r 2 - 4448#64) 4448)
-    (taken : H.Owned heap o 32) (frame : ScriptFrame r v heap)
+    (taken : H.Owned heap o 32) (frame : ReaderFrame r v heap)
     (feed : StreamAt p H a b size rest heap) (pair : PairAt p H (r 10) a heap)
     (room : Room H heap scriptRoom) (found : readSize bs = some (x, rest))
     (less : rest.length < bs.length) (limit : x.toNat ≤ sizeLimit)
@@ -192,7 +192,7 @@ theorem leads_readScript (env : ParseHost p lib H cell kind v m) (site : ReaderS
   rv_run code'
   rv_run code'
   rv_run code'
-  refine leads_pause (known := fun heap => ScriptFrame r v heap ∧
+  refine leads_pause (known := fun heap => ReaderFrame r v heap ∧
     Changes [(r 2 - 4448#64, 4448)] m heap ∧ ParseHost p lib H cell kind v heap)
     ⟨by constructor <;> rv_fact, by region, env⟩ fun m1 ⟨frame, changes, env⟩ => ?_
   have now := Since.changes (H := H) changes (by simpa using stackTaken)
@@ -207,7 +207,7 @@ theorem leads_readScript (env : ParseHost p lib H cell kind v m) (site : ReaderS
     (stackTaken := taken_part low (by rv_side)) (room := (room.still now).less (by decide)))
     or (fun none _ thrown => .inr ⟨short_size none, thrown⟩)
     with x rest q m2 found less same step feed2 ⟨q10, limit⟩
-  have frame : ScriptFrame r v m2 := frame.copied (step.copy (taken_part low (by region))
+  have frame : ReaderFrame r v m2 := frame.copied (step.copy (taken_part low (by region))
     (by simpa using ⟨by region, by region⟩))
   have now' : Since H [] [(a, 32), (r 11, 32), (r 2 - 4448#64, 4448)] 0 m m1 :=
     now.parts (by simpa using .inr (.inr .refl))

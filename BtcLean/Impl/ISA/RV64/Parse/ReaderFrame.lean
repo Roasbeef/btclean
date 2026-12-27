@@ -1,10 +1,13 @@
 import BtcLean.Impl.ISA.RV64.Parse.Parsed
 
 /-!
-  # The stack frame of the script reader on RV64
+  # The stack frame of the readers on RV64
+
+  The readers of scripts, inputs and outputs save the same registers at the same
+  distance from the stack of their caller.
 
   Checked claims:
-  * `ScriptFrame.copied`: the frame survives a copy.
+  * `ReaderFrame.copied`: the frame survives a copy.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Parse
@@ -17,7 +20,7 @@ variable {v : Word} {m heap : Memory} {r : Nat → Word}
 
 /-- The registers that the function saved below its caller's stack, and the copy
 `v` of the guard. -/
-structure ScriptFrame (r : Nat → Word) (v : Word) (heap : Memory) : Prop where
+structure ReaderFrame (r : Nat → Word) (v : Word) (heap : Memory) : Prop where
   /-- The return address. -/
   s1 : readLE heap (r 2 - 8#64) 8 = r 1
   /-- The caller's register 8. -/
@@ -48,8 +51,8 @@ structure ScriptFrame (r : Nat → Word) (v : Word) (heap : Memory) : Prop where
   sg : readLE heap (r 2 - 120#64) 8 = v
 
 /-- The frame survives a copy. -/
-theorem ScriptFrame.copied (h : ScriptFrame r v m)
-    (same : Copy m heap (r 2 - 120#64) (r 2 - 120#64) 120) : ScriptFrame r v heap := by
+theorem ReaderFrame.copied (h : ReaderFrame r v m)
+    (same : Copy m heap (r 2 - 120#64) (r 2 - 120#64) 120) : ReaderFrame r v heap := by
   obtain ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg⟩ := h
   constructor <;> rv_fact
 
