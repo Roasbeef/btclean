@@ -940,6 +940,12 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.RunUndone
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunNext
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunMint
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunSpend
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RunTools
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RoundFit
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RoundState
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RunRound
+import BtcLean.Impl.ISA.RV64.Chain.Connect.StepsFit
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RunLoop
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant

@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.SigOpCost.HashNext
 Checked claims:
 
 * `runSpend`: the function applies a transaction that is not a coinbase to the view. It keeps the
-  spent coins in the undo data.
+  spent coins in the undo data, in the order of the inputs.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -48,7 +48,7 @@ theorem runSpend (cover : lib.Covers (heapLibrary H)) (add : AddsCoins V lib m)
     Leads p lib ⟨coreRV64ConnectBlockBase + 2476#64, w, heap⟩ fun t =>
       t.pc = coreRV64ConnectBlockBase + 2554#64 ∧ Keeps lateKept t.regs u ∧
         readLE t.mem (r 2 - 2128#64) 8 = 0#64 ∧ readLE t.mem (r 2 - 2120#64) 8 = 0#64 ∧
-          ∃ F'' row, RunState V lib cell r C K F m a i cost fees
+          ∃ F'' row, row.2.map Prod.fst = spends ∧ RunState V lib cell r C K F m a i cost fees
             (coins.applyCore (tx.blockProvenance C.height) tx.body) (used + updateRoom V tx) F''
               { o with rows := o.rows ++ [row] } len u t.mem := by
   have stack := site.stack
@@ -189,8 +189,10 @@ theorem runSpend (cover : lib.Covers (heapLibrary H)) (add : AddsCoins V lib m)
   have zeros : Copy mid out (r 2 - 2128#64) (r 2 - 2128#64) 16 := copy (by region)
   have ends : Copy mid out (r 2 - 2216#64) (r 2 - 2216#64) 8 := copy (by region)
   refine .done ⟨rfl, fun k mem => (late_call top saved k mem).trans (same k mem), by rv_fact,
-    by rv_fact, F'', (y, cs), now.undone next step (still₁.trans still₂) (Spread.trans .refl
-      through₁ (size ▸ grown)) view ?_ (by rw [after]; rv_fact) ?_ (size ▸ gap)⟩
+    by rv_fact, F'', (y, cs), Option.some.inj (spent.symm.trans ?_), now.undone next step
+      (still₁.trans still₂) (Spread.trans .refl through₁ (size ▸ grown)) view ?_
+        (by rw [after]; rv_fact) ?_ (size ▸ gap)⟩
+  · rwa [Tx.inputCoins?, ite_eq_right plain] at found
   · rw [entryIs]
     rv_each ⟨.inr (.inr (scratch_calls (by region))), .inr (.inr (scratch_objects (by region))),
       .inl .refl, .inr (.inl .refl)⟩
