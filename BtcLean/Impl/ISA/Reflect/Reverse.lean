@@ -18,6 +18,10 @@ namespace BtcLean.Impl.ISA.Reflect
 def reverse (x : BitVec 32) : BitVec 32 :=
   x.rotateRight 24 &&& 0x00ff00ff ||| x.rotateRight 8 &&& 0xff00ff00
 
+/-- Reverse the bytes of a 64-bit word. -/
+def reverse8 (x : BitVec 64) : BitVec 64 :=
+  (reverse (x.setWidth 32)).setWidth 64 <<< 32 ||| (reverse ((x >>> 32).setWidth 32)).setWidth 64
+
 /-- The bitwise function that reverses the bytes afterwards. -/
 def Bits.reversed (b : Bits) : Bits :=
   Bits.apply Nat.lor ((b.rotate 24).map (Nat.land 0x00ff00ff))

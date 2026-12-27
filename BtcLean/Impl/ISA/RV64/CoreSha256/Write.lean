@@ -29,11 +29,10 @@ private abbrev Wrote (m : Memory) (r : Nat → Word) (n : Nat) : State → Prop 
   Returned ⟨coreRV64Sha256WriteBase, r, m⟩ [(r 10, 104), (r 2 - 1104#64, 1104)] fun q heap =>
     q 10 = r 10 ∧ Taken m heap (r 10) (slice m (r 11) n)
 
-private theorem masked (m : Memory) (ctx : Word) :
-    readLE m (ctx + 96#64) 8 &&& 63#64 = BitVec.ofNat 64 (waiting m ctx) := by
+/-- The low six bits. -/
+theorem masked (x : Word) : x &&& 63#64 = BitVec.ofNat 64 (x.toNat % 64) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  have least : waiting m ctx < 64 := Nat.mod_lt _ (by decide)
   exact (Nat.and_two_pow_sub_one_eq_mod _ 6).trans (Nat.mod_eq_of_lt (by omega)).symm
 
 private theorem distance (x : Word) (le : k ≤ n) :
@@ -202,8 +201,7 @@ private theorem blocks (prog₀ : Program p cell m) (cover : lib.Covers (helpers
       simp only [readMemory, slice_length, word]
 
 set_option maxRecDepth 65536 in
-/-- `Write` takes in the bytes at A1. -/
-theorem leads_write (prog : Program p cell m) (cover : lib.Covers (helpers p))
+private theorem takes (prog : Program p cell m) (cover : lib.Covers (helpers p))
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem) (call : WriteCall p r n) :
     Leads p lib ⟨coreRV64Sha256WriteBase, r, m⟩
       (Returned ⟨coreRV64Sha256WriteBase, r, m⟩ [(r 10, 104), (r 2 - 1104#64, 1104)] fun q heap =>
@@ -222,7 +220,10 @@ theorem leads_write (prog : Program p cell m) (cover : lib.Covers (helpers p))
       Taken m heap (r 10) (slice m (r 11) 0) := (Taken.none m (r 10)).elsewhere c (by region)
   rv_run code
   rw [masked]
-  generalize hf : waiting m (r 10) = f at least
+  change waiting m (r 10) < 64 at least
+  generalize hf : (readLE m (r 10 + 96#64) 8).toNat % 64 = f
+  replace hf : waiting m (r 10) = f := hf
+  rw [hf] at least
   refine leads_branch (fun h => ?_) fun h => ?_
   · refine rest (k := 0) (f := f) ⟨‹_›, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       same ?_⟩ (Nat.zero_le n) ?_ ?_ ?_ ?_ (.inl (by bv_omega))
@@ -277,5 +278,17 @@ theorem leads_write (prog : Program p cell m) (cover : lib.Covers (helpers p))
     all_goals try rv_fact
     rw [← hf]
     simp only [waiting, readMemory]
+
+/-- `Write` takes in the bytes at A1. -/
+theorem leads_write (prog : Program p cell m) (cover : lib.Covers (helpers p))
+    (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
+    (link : (r 1).toNat % 2 = 0) (stack : Owned p.readable p.writable 16 (r 2 - 1104#64, 1104))
+    (ctx : Owned p.readable p.writable 8 (r 10, 104)) (src : Shown p.readable 1 (r 11, n))
+    (size : r 12 = BitVec.ofNat 64 n) (one : Apart (r 2 - 1104#64, 1104) (r 10, 104))
+    (two : Apart (r 2 - 1104#64, 1104) (r 11, n)) (gap : Apart (r 10, 104) (r 11, n)) :
+    Leads p lib ⟨coreRV64Sha256WriteBase, r, m⟩
+      (Returned ⟨coreRV64Sha256WriteBase, r, m⟩ [(r 10, 104), (r 2 - 1104#64, 1104)] fun q heap =>
+        q 10 = r 10 ∧ Taken m heap (r 10) (slice m (r 11) n)) :=
+  takes prog cover keep ⟨link, stack, ctx, src, size, one, two, gap⟩
 
 end BtcLean.Impl.ISA.RV64.CoreSha256

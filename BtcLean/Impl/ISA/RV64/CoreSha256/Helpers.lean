@@ -15,7 +15,8 @@ import BtcLean.Impl.ISA.Symbolic.Copies
   * Every admitted call has a reply.
   * `leads_copy`: a call of `memcpy` returns with the bytes of the source at
     the destination.
-  * `leads_swap`: a call of `__bswapdi2` returns with the bytes of A0 reversed.
+  * `leads_swap4`, `leads_swap8`: a call of a byte swap returns with the bytes of
+    A0 reversed.
   * `reverses`: `__bswapsi2` reverses the bytes of a 32-bit word.
 -/
 
@@ -23,7 +24,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreSha256
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State put DisjointRead)
 open BtcLean.Impl.ISA.Symbolic
-open BtcLean.Impl.ISA.Reflect (reverse)
+open BtcLean.Impl.ISA.Reflect (reverse reverse8)
 open BtcLean.Impl.ISA.RV64.Reflect (Reverses)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (Back)
@@ -44,10 +45,6 @@ def Helper.base : Helper → Word
   | .copy => 0x60d60
   | .swap4 => 0x60220
   | .swap8 => 0x60c40
-
-/-- Reverse the bytes of a 64-bit word. -/
-def reverse8 (x : Word) : Word :=
-  (reverse (x.setWidth 32)).setWidth 64 <<< 32 ||| (reverse ((x >>> 32).setWidth 32)).setWidth 64
 
 /-- What the caller establishes. A copy goes from A1 to A0 and has A2 bytes. -/
 def Helper.needs (p : Permissions) (s : State) : Helper → Prop
@@ -126,7 +123,7 @@ theorem leads_copy (cover : lib.Covers (helpers p)) (link : (r 1).toNat % 2 = 0)
   exact ⟨back, changes, result, bytes⟩
 
 /-- A call of `__bswapdi2`. -/
-theorem leads_swap (cover : lib.Covers (helpers p)) (link : (r 1).toNat % 2 = 0) :
+theorem leads_swap8 (cover : lib.Covers (helpers p)) (link : (r 1).toNat % 2 = 0) :
     Leads p lib ⟨396352#64, r, m⟩ (Returned ⟨396352#64, r, m⟩ [] fun q heap =>
       q 10 = reverse8 (r 10) ∧ heap = m) := by
   obtain ⟨ready, live, allowed⟩ := cover ⟨396352#64, r, m⟩ ⟨link, .swap8, rfl, trivial⟩
@@ -134,6 +131,22 @@ theorem leads_swap (cover : lib.Covers (helpers p)) (link : (r 1).toNat % 2 = 0)
   obtain ⟨back, effect⟩ := allowed t reply
   obtain ⟨same, result⟩ := effect .swap8 rfl
   exact ⟨back, fun x _ => congrFun same x, result, same⟩
+
+/-- A call of `__bswapsi2`. -/
+theorem leads_swap4 {w : BitVec 32} (cover : lib.Covers (helpers p)) (link : (r 1).toNat % 2 = 0)
+    (arg : r 10 = w.signExtend 64) :
+    Leads p lib ⟨393760#64, r, m⟩ (Returned ⟨393760#64, r, m⟩ [] fun q heap =>
+      q 10 = (reverse w).signExtend 64 ∧ heap = m) := by
+  have low : (r 10).truncate 32 = w := by
+    rw [arg]
+    bv_decide
+  obtain ⟨ready, live, allowed⟩ := cover ⟨393760#64, r, m⟩ ⟨link, .swap4, rfl, by
+    change r 10 = ((r 10).truncate 32).signExtend 64
+    rw [low, arg]⟩
+  refine .call ready live fun t reply => .done ?_
+  obtain ⟨back, effect⟩ := allowed t reply
+  obtain ⟨same, result⟩ := effect .swap4 rfl
+  exact ⟨back, fun x _ => congrFun same x, result.trans (by rw [low]), same⟩
 
 /-- `__bswapsi2` is the byte swap that the block functions need. -/
 theorem reverses (cover : lib.Covers (helpers p)) (q : Permissions) :
