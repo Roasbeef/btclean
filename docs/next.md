@@ -78,6 +78,8 @@ merged only because a push to their base branch contained their commits.
 
 1. On btcd RV64, lift the limit of 1,000 witness items, as on x86-64.
 2. The checker with the signature cache in Core, and the nil hashes in btcd.
+3. The rest of block validation. The [map](block-validation.md) lists each
+   function with its rule and describes the tactics.
 
 ## ISA proofs up to December 24, 2026 (UTC)
 

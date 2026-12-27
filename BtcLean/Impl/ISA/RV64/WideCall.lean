@@ -19,7 +19,7 @@ import BtcLean.Impl.ISA.Symbolic.Words
 
 namespace BtcLean.Impl.ISA.RV64.Wide
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State put put_apply)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State put put_apply reg)
 open CoreSha (Back saved)
 
 /-- The function entered in `s` has returned. It changed at most the ranges
@@ -30,6 +30,9 @@ structure Returned (s : State) (rs : List (Word × Nat)) (out : (Nat → Word) �
   changes : Changes rs s.mem t.mem
   /-- The result. -/
   out : out t.regs t.mem
+
+/-- The listed registers have the same values in `u` as in `r`. -/
+def Keeps (l : List Nat) (u r : Nat → Word) : Prop := ∀ j ∈ l, u j = r j
 
 /-- The registers `q` after a call with the kept registers of `r`. -/
 def resume (r q : Nat → Word) : Nat → Word :=
@@ -55,6 +58,24 @@ theorem put_swap (r : Nat → Word) (a b : Word) (h : Nat.beq i j = false) :
   simp only [put_apply]
   split_ifs <;> first | rfl | omega
 
+/-- A register keeps its value when another one is written. -/
+theorem put_skip (r : Nat → Word) (a : Word) (h : Nat.beq i j = false) : put r i a j = r j := by
+  have ne : i ≠ j := fun eq => by rw [eq, Nat.beq_refl] at h; cases h
+  rw [put_apply]
+  split_ifs <;> first | rfl | omega
+
+/-- A register has the value that was written to it. -/
+theorem put_hit (r : Nat → Word) (a : Word) (h : Nat.beq i 0 = false) : put r i a i = a := by
+  have ne : i ≠ 0 := fun eq => by rw [eq] at h; cases h
+  rw [put_apply, ite_eq_right ne, ite_eq_left rfl]
+
+/-- Register zero is zero. -/
+theorem reg_zero (r : Nat → Word) : reg r 0 = 0#64 := rfl
+
+/-- Every other register has its own value. -/
+theorem reg_other (r : Nat → Word) (h : Nat.beq i 0 = false) : reg r i = r i :=
+  ite_eq_right fun eq => by rw [eq] at h; cases h
+
 /-- A write to register zero has no effect. -/
 theorem put_none (r : Nat → Word) (a : Word) : put r 0 a = r := rfl
 
@@ -66,6 +87,14 @@ theorem put_own (h : q i = a) : put q i a = q := by
   · rfl
   · rw [eq, h]
   · rfl
+
+/-- The run depends on the register file, not on the way it is written. -/
+theorem leads_regs (h : q = r) (k : Leads p lib ⟨pc, r, m⟩ post) : Leads p lib ⟨pc, q, m⟩ post :=
+  h ▸ k
+
+/-- Simplification of a run rewrites its state and leaves its goal alone. -/
+@[congr] theorem leads_state {s t : State} (h : s = t) :
+    Leads p lib s post = Leads p lib t post := by rw [h]
 
 /-- The kept registers written over the open ones. -/
 theorem resume_eq (top : q 2 = r 2) (kept : ∀ j ∈ saved, q j = r j) : resume r q = q := by
@@ -87,6 +116,38 @@ theorem leads_call (h : Leads p lib ⟨pc, r, m⟩ (Returned ⟨pc, r, m⟩ rs o
   subst at_
   have := k q heap changes same out
   rwa [resume_eq top kept] at this
+
+/-- The value of a kept register. -/
+theorem Keeps.at {l : List Nat} (h : Keeps l q r) (mem : l.contains i = true) : q i = r i :=
+  h i (List.contains_iff_mem.mp mem)
+
+/-- An empty list keeps nothing. -/
+theorem keeps_nil : Keeps [] q r := fun _ mem => by cases mem
+
+/-- One more kept register. -/
+theorem keeps_cons {l : List Nat} (h : q i = r i) (k : Keeps l q r) : Keeps (i :: l) q r :=
+  List.forall_mem_cons.mpr ⟨h, k⟩
+
+/-- A called function and the rest of its caller. The caller resumes with a
+new register file that has the stack pointer and the saved registers of the
+old one. -/
+theorem leads_after (h : Leads p lib ⟨pc, r, m⟩ (Returned ⟨pc, r, m⟩ rs out))
+    (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
+    (k : ∀ q heap, q 2 = r 2 → Keeps saved q r → Changes rs m heap → out q heap →
+      Frozen p m heap → Leads p lib ⟨r 1, q, heap⟩ post) : Leads p lib ⟨pc, r, m⟩ post := by
+  refine (h.frozen keep).bind fun t both => ?_
+  obtain ⟨⟨⟨at_, top, kept⟩, changes, out⟩, same⟩ := both
+  obtain ⟨_, q, heap⟩ := t
+  subst at_
+  exact k q heap top kept changes out same
+
+/-- A return through the link register with the caller's registers. -/
+theorem leads_back (link : (r 1).toNat % 2 = 0) (at_ : x = r 1) (top : q 2 = r 2)
+    (kept : Keeps saved q r) (changes : Changes rs start heap) (ok : out q heap) :
+    Leads p lib ⟨x &&& 18446744073709551614#64, q, heap⟩ (Returned ⟨pc, r, start⟩ rs out) := by
+  refine .done ⟨⟨?_, top, kept⟩, changes, ok⟩
+  subst at_
+  exact Symbolic.even_target _ link
 
 /-- A return through the link register. -/
 theorem leads_return (link : (r 1).toNat % 2 = 0) (at_ : x = r 1)

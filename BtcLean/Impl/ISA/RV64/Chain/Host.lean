@@ -1,6 +1,5 @@
 import BtcLean.Impl.ISA.RV64.WideTactic
-import BtcLean.Impl.ISA.RV64.CoreHeapLibrary
-import BtcLean.Impl.ISA.LibraryCovers
+import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
 
 /-!
   # The surroundings of Core's block validation on RV64
@@ -8,6 +7,7 @@ import BtcLean.Impl.ISA.LibraryCovers
   Every function of Core copies a stack guard into its frame and compares the
   copy before it returns. The program never writes the guard or the pointer
   to it. The code and the replies of the C library change writable bytes only.
+  The library contains `memcpy` and `memset`.
 
   Checked claims:
   * These facts hold after every change of writable bytes.
@@ -36,6 +36,8 @@ structure Host (p : Permissions) (lib : Library) (cell : Word) (m : Memory) : Pr
   guardFixed : Fixed p.writable (cell, 8)
   /-- The library changes writable bytes only. -/
   keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem
+  /-- The library has the byte functions. -/
+  bytes : lib.Covers (byteLibrary p)
 
 variable {p : Permissions} {lib : Library} {cell : Word} {m heap : Memory}
 
@@ -43,10 +45,10 @@ variable {p : Permissions} {lib : Library} {cell : Word} {m heap : Memory}
 theorem Host.frozen (h : Host p lib cell m) (keep : Frozen p m heap) : Host p lib cell heap := by
   refine { h with slotValue := ?_ }
   rw [← h.slotValue]
-  have bytes (i : Nat) (lt : i < 8) : heap (guardSlot + BitVec.ofNat 64 i) =
+  have same (i : Nat) (lt : i < 8) : heap (guardSlot + BitVec.ofNat 64 i) =
       m (guardSlot + BitVec.ofNat 64 i) := keep _ (h.slotFixed _ (hits_offset lt))
-  simp only [readLE, bytes _ (by decide : 0 < 8), bytes _ (by decide : 1 < 8),
-    bytes _ (by decide : 2 < 8), bytes _ (by decide : 3 < 8), bytes _ (by decide : 4 < 8),
-    bytes _ (by decide : 5 < 8), bytes _ (by decide : 6 < 8), bytes _ (by decide : 7 < 8)]
+  simp only [readLE, same _ (by decide : 0 < 8), same _ (by decide : 1 < 8),
+    same _ (by decide : 2 < 8), same _ (by decide : 3 < 8), same _ (by decide : 4 < 8),
+    same _ (by decide : 5 < 8), same _ (by decide : 6 < 8), same _ (by decide : 7 < 8)]
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -41,11 +41,11 @@ theorem leads_blockSubsidy (host : Host p lib cell m) (code : Linked p CoreHeade
     Leads p lib ⟨coreRV64GetBlockSubsidyBase, r, m⟩
       (Returned ⟨coreRV64GetBlockSubsidyBase, r, m⟩ [(r 2 - 32#64, 32)] fun q _ =>
         q 10 = BitVec.ofNat 64 (Consensus.blockSubsidy interval height)) := by
-  obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep⟩ := host
+  obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _⟩ := host
   have code := code .getBlockSubsidy
   have less : height / interval < 2 ^ 31 := lt_of_le_of_lt (Nat.div_le_self _ _) low
   rv_run code
-  rw [arg, narrow_ofNat, narrow_ofNat, quotient_small low small pos, signed_small less,
+  rw [narrow_ofNat, narrow_ofNat, quotient_small low small pos, signed_small less,
     toInt_small (by omega)]
   refine leads_branch (fun h => ?_) fun h => ?_
   · rv_run code
