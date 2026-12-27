@@ -44,6 +44,8 @@ structure OrphanFixed (G : Program) (V : IndexView) (C : CoinView) (O : OrphanVi
   few : E.waiting.length < 2 ^ 20
   /-- There is stack for the functions of the runtime. -/
   deep : G.deep + 1592 ≤ E.depth
+  /-- There is stack for the function that removes an orphan. -/
+  deepPool : O.deep ≤ E.depth
   /-- There is stack for the functions for the coins. -/
   deep' : C.deep + 1080 ≤ E.depth
   /-- The frame and the arguments of the function. -/

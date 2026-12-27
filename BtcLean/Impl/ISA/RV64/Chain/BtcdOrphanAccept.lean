@@ -60,6 +60,7 @@ theorem leads_orphanAccept
     (refused : ∀ q' heap, q' 11 = ruleErrorTable →
       HoldRun G V C S { H with kept := ms ++ (es.flatMap Orphan.cells ++ os), base := heap } F []
         s t (C.after c.chain).headers W c depth (e - cost) q' heap →
+      (∀ r ∈ ms ++ (es.flatMap Orphan.cells ++ os), Fresh G H.entry.mem heap H.old r) →
       BlocksAt G V C S heap H.b H.i H.v s t c W f T ms k →
       LockAt heap (H.b + 124#64) 1#64 0xc0000000#64 0#64 →
       (∀ r ∈ es.flatMap Orphan.cells ++ os, Same r m heap) →
@@ -175,9 +176,9 @@ theorem leads_orphanAccept
     (ws := boxCells o.txs ++ o.hashes ++ ms)
     (os := es.flatMap Orphan.cells ++ os) (ms := ms) grants (h.fields o (.head _)).2 origin far
     away call slots le ?_ ?_
-  · intro q' heap error _ lock state run' _ bytes spares frozen
+  · intro q' heap error _ lock state run' fresh bytes spares frozen
     rw [top] at spares
-    exact refused q' heap error run' state lock bytes spares frozen
+    exact refused q' heap error run' fresh state lock bytes spares frozen
   · intro N s' t' c' W' f' T' ms' k' q' heap one lock run' grants' next far'' bytes spares
       frozen live
     rw [top] at spares
