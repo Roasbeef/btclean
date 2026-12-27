@@ -28,13 +28,13 @@ open BtcLean.Script.Taproot (annex?)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Script.Flags}
   {ctx : SpendContext} {pl : Place} {S : Scripts} {F need call extra most size : Nat}
-  {R : Rates}
+  {R : Rates} {sc : Word} {C : (Word → Prop) → Memory → Word → Prop}
   {witness : List (List UInt8)} {script : List UInt8} {obj new text : Word}
 
 /-- Step does what the Script rule says in the tapscript. -/
 theorem leaf_steps (r : Runtime p lib H f) (user : Canonical p) (zero : ¬p.readable 0)
     (P : Prices (leafJob ((leafRun p lib H f.stack call extra most flags ctx (annex? witness) pl S
-      R.base need R.grow R.sign).script S 1) obj ctx witness most new text size script) f)
+      R.base need R.grow R.sign sc C).script S 1) obj ctx witness most new text size script) f)
     (check : ∀ pos, Taproot.checkCost H call ⟨tapleafHash 0xc0 script, 0, pos⟩ (annex? witness) +
         H.charge 1 ≤ R.base + R.sign ∧
       H.charge 24 + (Taproot.checkCost H call ⟨tapleafHash 0xc0 script, 0, pos⟩ (annex? witness) +
@@ -42,10 +42,10 @@ theorem leaf_steps (r : Runtime p lib H f) (user : Canonical p) (zero : ¬p.read
     (more : ∀ n ≤ 29, R.base + (H.charge n + H.charge 24) ≤ R.fee) (few : pl.count < 2 ^ 60)
     (deep : 16 ≤ f.stack ∧ 1664 + f.stack ≤ need) :
     StepNeeds (leafJob (((leafRun p lib H f.stack call extra most flags ctx (annex? witness) pl S
-      F (need + 248) R.grow R.sign).script S 1).pay R.fee) obj ctx witness most new text size
+      F (need + 248) R.grow R.sign sc C).script S 1).pay R.fee) obj ctx witness most new text size
       script) lib f.stack :=
   tap_steps (j := leafJob ((leafRun p lib H f.stack call extra most flags ctx (annex? witness) pl S
-      R.base need R.grow R.sign).script S 1) obj ctx witness most new text size script)
+      R.base need R.grow R.sign sc C).script S 1) obj ctx witness most new text size script)
     (fun _ _ h => h.1.whole.inputs.image) (fun _ _ h => h.1.whole.inputs.spend) r user P {
       tap := rfl
       checker := rfl
@@ -55,6 +55,9 @@ theorem leaf_steps (r : Runtime p lib H f) (user : Canonical p) (zero : ¬p.read
       push := fun _ _ h => h.1.whole.inputs.image.push r
       tools := fun _ _ h => h.1.whole.tools
       signs := fun _ _ h => h.2.2
+      cache := fun _ heap h =>
+        (congrArg (SigCache.TapCache p lib H (f.stack + 128) most call _ heap)
+          h.1.whole.inputs.spend.cache).mpr h.1.whole.schnorr
       makes := (r.signing (fun _ => False) fun _ => 0).makes
       deep := by
         change 1272 + f.stack ≤ need ∧ 16 ≤ f.stack ∧ 1664 + f.stack ≤ need
@@ -77,7 +80,7 @@ theorem leaf_needs (r : Runtime p lib H f) (grows : PayToHash.Grows p lib H f.st
     (le : R.base ≤ R.fee) (deep : 8 ≤ f.stack ∧ 936 + f.stack ≤ need)
     {annex : Option (List UInt8)} :
     LeafNeeds (((leafRun p lib H f.stack call extra most flags ctx annex pl S F (need + 248) R.grow
-      R.sign).script S 1).pay R.fee) lib f.stack f.stack (8 + f.stack) f.stack call f.hash most
+      R.sign sc C).script S 1).pay R.fee) lib f.stack f.stack (8 + f.stack) f.stack call f.hash most
       extra where
   code _ _ h := h.whole.code
   build _ _ h := h.whole.tools.build

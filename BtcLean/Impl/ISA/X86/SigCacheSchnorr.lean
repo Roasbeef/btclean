@@ -239,13 +239,8 @@ theorem checkCachedRun {S g link sc : Word} {D e most fee dc feeC : Nat} {s : St
     (fun _ _ _ _ _ _ _ hk _ r => ⟨r.1.kept fun x h => (hk.frame.same x h.2).trans
       (r.2.2 x h.2).symm, hk.effect.cached r.2.1, hk.frame.same⟩)
     (fun _ e' a' r' room' => verifies user calls code verify (by omega) short digest full e' a' r'
-      room') (by split <;> simp) (fun valid => ?_) (by omega)).bind
-    fun u ⟨back, bit, effect⟩ => ?_
-  · unfold Valid at valid
-    split at valid
-    · rw [part] at valid
-      simp [valid]
-    exact absurd xonly ‹_›
+      room') (by split <;> simp) (by unfold Valid; rw [ite_eq_left xonly, part]; simp)
+    (by omega)).bind fun u ⟨back, bit, effect⟩ => ?_
   have h2 := h.called at' (by omega) effect (of_decide_eq_true rfl) (by decide)
   refine Served.block (Dispatch.returnedBare h2 check user enter.canonical (at'.back back))
     fun v ⟨run, v0, mem_⟩ => .done ⟨?_, by rw [v0]; exact mask_low bit, ?_⟩

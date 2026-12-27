@@ -221,12 +221,8 @@ theorem checkSignature_cached
       room').bind fun w ⟨back, bit, effect⟩ => .done ⟨back, bit, effect.mono fun r mem => by
         obtain rfl := List.mem_singleton.mp mem
         exact ⟨_, .head _, 8, rfl, by dsimp only; omega⟩⟩)
-    (by unfold verdict; split <;> simp) (fun valid => ?_) (by omega)).bind
-    fun u ⟨back, bit, effect⟩ => ?_
-  · unfold Valid at valid
-    split at valid
-    · exact absurd ‹_› parses
-    simp [verdict, valid]
+    (by unfold verdict; split <;> simp) (by unfold Valid verdict; rw [ite_eq_right parses]; simp)
+    (by omega)).bind fun u ⟨back, bit, effect⟩ => ?_
   have h2 := h.called at' (by omega) effect (of_decide_eq_true rfl) (by decide)
   refine Served.block (Dispatch.returned h2 needs.dispatch needs.user enter.canonical
     (at'.back back)) fun v ⟨run, v0, mem_⟩ => .done ⟨by rwa [up] at run, by rw [v0, bit], ?_⟩

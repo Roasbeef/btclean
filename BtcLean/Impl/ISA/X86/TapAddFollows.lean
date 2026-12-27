@@ -84,7 +84,7 @@ theorem add_visit (given : Given j v s.mem)
     (owned_kept (v := v) o.owned) o.holds mode
     (fun x mem => item_kept (o.stack.2.2.2 x mem) fun y one => ⟨wide y one, rfl⟩) needs.zero
     (fun key one sig two => (pair key.bytes sig.bytes ⟨(o.stack.2.2.2 key one).2.2.1,
-      (o.stack.2.2.2 sig two).2.2.1⟩).1)
+      (o.stack.2.2.2 sig two).2.2.1⟩).1) ((needs.cache _ _ extra).now wide fun _ _ => rfl)
     (known.tx.mono fun y mem => ⟨mem.1, wide y mem.2⟩) (by rw [stack]; exact tally) value
     (by rw [weight_int range]; exact range.1) (tap_far given needs.tap)
     (needs.cached _ given.enough) (by omega) ⟨by omega, by omega⟩

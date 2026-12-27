@@ -19,6 +19,7 @@ import BtcLean.Impl.ISA.X86.SigAddRun
   * In every other case the opcode returns an error.
   * Apart from the runtime only the main stack and the budget of the input
     change.
+  * These claims hold with every signature cache whose contract the caller gives.
 -/
 
 namespace BtcLean.Impl.ISA.X86.SigAdd
@@ -37,7 +38,7 @@ open BtcLean.Impl.ISA.X86.Taproot (CallTools Fails error_signCost signCost)
 open BtcLean.Script (ScriptNum.encode ScriptNum.read SpendContext)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {vm main sp g link x stk ret base : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {vm main sp g link x stk ret base sc : Word}
   {D d e fee most slots cost depth : Nat} {I : Word → Prop} {start first m : Memory} {q : Args}
   {s t u : State} {ctx : SpendContext} {annex : Option (List UInt8)} {num : Word} {n : Int}
   {ext : ScriptPathExtension} {w : BitVec 32} {l : Fields} {rest : List Item} {key sig : Item}
@@ -156,7 +157,8 @@ theorem settles {key sig : List UInt8}
     (keys : SliceReg (fun x => p.readable x ∧ I x) start q.key (word key.length) q.keyCap key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) start q.sig (word sig.length) q.sigCap sig)
     (full : key.length = 32 → q.key ≠ 0)
-    (check : TapscriptCheck p I start vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I start vm x ctx annex ext key sig most sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc)
     (tx : Spend.TxRead.Spans (fun x => p.readable x ∧ I x) start (vm + 8))
     (tally : GoOwned p H ⟨sp, D, 1064⟩ I (x + 60) 4 s.mem)
     (value : readLE s.mem (x + 60) 4 = w.zeroExtend 64) (sign : 0 ≤ w.toInt)
@@ -179,7 +181,8 @@ theorem settles {key sig : List UInt8}
   have user := needs.user
   refine (sigAddRun ⟨run, add_locals b.stage.kept cached⟩ slice fine (tools.now frame)
     (code.later frame fun _ => id) (keys.kept both fun _ => id) (sigs.kept both fun _ => id) full
-    (check.kept tx same fun _ => id) budget canonical deep.2 (by omega)).bind
+    (check.kept tx same fun _ => id) (cache.now (fun _ => id) same) budget canonical deep.2
+    (by omega)).bind
       fun u ⟨done, next⟩ => ?_
   rw [Taproot.discourages_kept check.flags both] at done
   -- The frame and the stack after the check.
@@ -245,7 +248,8 @@ theorem add_run {xs : List Item}
     (holds : Holds s.mem (vm + 288) main slots xs) (lax : Lax p I start (vm + 288))
     (seen : ∀ x ∈ xs, x.At p I start) (zero : ¬p.readable 0)
     (check : ∀ key ∈ xs, ∀ sig ∈ xs,
-      TapscriptCheck p I start vm x ctx annex ext key.bytes sig.bytes most)
+      TapscriptCheck p I start vm x ctx annex ext key.bytes sig.bytes most sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc)
     (tx : Spend.TxRead.Spans (fun x => p.readable x ∧ I x) start (vm + 8))
     (tally : GoOwned p H ⟨s.regs 4, depth, 48⟩ I (x + 60) 4 s.mem)
     (value : readLE s.mem (x + 60) 4 = w.zeroExtend 64) (sign : 0 ≤ w.toInt)
@@ -331,7 +335,7 @@ theorem add_run {xs : List Item}
             have byte := ((seen key (by simp)).1.2 0 (by omega)).1
             rwa [show key.ptr + BitVec.ofNat 64 0 = 0 by rw [show key.ptr = 0 from nil]; rfl]
               at byte))
-          (check key (by simp) sig (by simp)) tx (old.after grown)
+          (check key (by simp) sig (by simp)) cache tx (old.after grown)
           ((tally_kept b6.stage old far).trans value) sign far
           (b6.stage.effect.cached cached) link (by omega) (by omega) (by omega)).mono
           fun t ⟨l, run, stage, done⟩ => ?_

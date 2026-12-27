@@ -27,8 +27,6 @@ structure TapBase (p : Permissions) (I : Word → Prop) (m : Memory) (vm : Word)
     (ctx : SpendContext) (annex : Option (List UInt8)) (most : Nat) : Prop where
   /-- The fields of the engine up to the hash cache are inputs. -/
   fixed : Span I vm 128
-  /-- There is no signature cache. -/
-  cache : readLE m (vm + 88) 8 = 0
   /-- The transaction. -/
   tx : TxRead.Spans (fun y => p.readable y ∧ I y) m (vm + 8)
   /-- It is the transaction of the context. -/
@@ -54,7 +52,6 @@ theorem TapBase.steady (h : TapBase p I m vm ctx annex most)
     read_kept (fun y mem => (same y mem).2) (h.fixed.field off 8 fits)
   exact {
     fixed := h.fixed.mono fun y mem => (same y mem).1
-    cache := (field 88 (by decide)).trans h.cache
     tx := (h.tx.kept both).mono fun y mem => ⟨mem.1, (same y mem.2).1⟩
     body := h.body.trans (h.tx.body both).symm
     long := h.long
@@ -82,7 +79,6 @@ theorem TapBase.signs (h : TapBase p J m vm ctx (Script.Taproot.annex? witness) 
     span := (r.slice a some_).2.span.mono fun y mem => ⟨mem.1, sub y mem.2⟩ }⟩
   hash := ⟨hash.1, fun i lt => ⟨(read.field 28 32 (by decide)).2 i lt, hash.2 i lt⟩⟩
   leaf := r.leaf
-  cache := h.cache
   tx := h.tx
   body := h.body
   long := h.long

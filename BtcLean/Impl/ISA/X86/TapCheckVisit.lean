@@ -148,7 +148,8 @@ theorem visit_run (given : Given j v s.mem)
     ((needs.image _ _ extra).toImage.now given.frame wide) needs.makes tools
     ⟨⟨by omega, by omega⟩, by omega, by omega⟩ self (by rw [stack]; exact items) (by omega) count
     (by rw [stack]; exact upper) holds.head sigAt (first.slice wide) (second.slice wide)
-    pointer check (known.tx.mono fun y mem => ⟨mem.1, wide y mem.2⟩) (by rw [stack]; exact tally)
+    pointer check ((needs.cache _ _ extra).now wide fun _ _ => rfl)
+    (known.tx.mono fun y mem => ⟨mem.1, wide y mem.2⟩) (by rw [stack]; exact tally)
     value (by rw [weight_int range]; exact range.1) ⟨far.1, far.2.field _ _ (by omega)⟩
     (needs.cached _ given.enough) room
   rw [lax, remaining_weight, weight_int range, stack] at run
