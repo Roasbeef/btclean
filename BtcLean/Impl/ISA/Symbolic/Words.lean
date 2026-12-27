@@ -288,6 +288,26 @@ theorem remainder_small (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
     toInt_small32 (lt_of_le_of_lt (Nat.mod_le a b) ha)]
   rfl
 
+/-- The remainder of small numbers in 64 bits. -/
+theorem remainder_small64 (ha : a < 2 ^ 63) (hb : b < 2 ^ 63) :
+    remainder true (BitVec.ofNat 64 a) (BitVec.ofNat 64 b) = BitVec.ofNat 64 (a % b) := by
+  rcases Nat.eq_zero_or_pos b with rfl | pos
+  · rw [Nat.mod_zero]
+    rfl
+  have nonzero : BitVec.ofNat 64 b ≠ 0 := fun eq => by
+    have := congrArg BitVec.toNat eq
+    rw [toNat_small (by omega)] at this
+    exact absurd this (by simp; omega)
+  rw [remainder, ite_eq_right nonzero, ite_eq_left rfl]
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_srem, toInt_small ha, toInt_small hb,
+    toInt_small (lt_of_le_of_lt (Nat.mod_le a b) ha)]
+  rfl
+
+/-- Sign extension loses nothing. -/
+theorem signed_same (x y : BitVec 32) : x.signExtend 64 = y.signExtend 64 ↔ x = y :=
+  ⟨fun h => by rw [← narrow_signed x, h, narrow_signed], congrArg _⟩
+
 private theorem sub_add (x y z : BitVec 64) : x - y + z = x + z - y := by
   rw [BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.add_comm (-y),
     BitVec.add_assoc]

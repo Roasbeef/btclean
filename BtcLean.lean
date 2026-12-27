@@ -210,6 +210,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdHashToBig
 import BtcLean.Impl.ISA.RV64.Chain.GetCompact
 import BtcLean.Impl.ISA.RV64.Chain.PowParamsAt
 import BtcLean.Impl.ISA.RV64.Chain.CalculateNextWork
+import BtcLean.Impl.ISA.RV64.Chain.GetNextWork
 import BtcLean.Impl.ISA.RV64.Chain.Go.Activation
 import BtcLean.Impl.ISA.RV64.Chain.Go.Big
 import BtcLean.Impl.ISA.RV64.Chain.Go.BigLibrary
