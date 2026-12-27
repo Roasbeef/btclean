@@ -57,9 +57,9 @@ theorem leads_bestStart (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     have run : BestRun G V C S ⟨u 2, bestRanges u i v ++ s.ranges, cost, m⟩ s.ranges u i v s t
         (y :: l) W c depth cost (Btcd.RiscV.put u 2
           (u 2 + 18446744073709551328#64)) final :=
-      ⟨(now.stores wide).less ?_ ?_ ?_ le_rfl le_rfl, pool', fun r mem => pool'.fresh _ r mem,
+      ⟨⟨(now.stores wide).less ?_ ?_ ?_ le_rfl le_rfl, pool', fun r mem => pool'.fresh _ r mem,
         ⟨link, thread, site, off, frame, spill, away, by region, by region, by region⟩, rfl, thread,
-        slots, index.same lib (index.lock.same ?_) ?_ ?_ ?_ bytes,
+        slots, index.same lib (index.lock.same ?_) ?_ ?_ ?_ bytes⟩,
         coins.same held fun r mem => bytes r (.tail _
           (List.mem_append_right _ (List.mem_append_right _ mem)))⟩
     · have shown₁ := node.shown

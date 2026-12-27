@@ -12,6 +12,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.ViewIn
 
   Checked claims:
   * `BestIndex.same`: unchanged memory keeps the index and the view.
+  * `BestIndex.far`: the coins meet no other range.
+  * `BestIndex.renew`: the coins may move to other ranges.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -71,5 +73,37 @@ theorem BestIndex.same (h : BestIndex G V S m i v s t l W) (lib : IndexLibrary G
     status := fun x mem => ((four _ (.tail _ (List.mem_append_left _ mem))).read .refl).trans
       (h.status x mem)
     view := h.view.same three (four _ (.head _)) }
+
+/-- The coins meet no other range. -/
+theorem BestIndex.far (h : BestIndex G V S m i v s t l W) : ∀ r ∈ s.coins, Away r s.others :=
+  fun r mem r' one => by
+    rcases List.mem_cons.mp one with rfl | one
+    · exact (h.apart r (List.mem_append_right _ (List.mem_append_right _ mem))).symm
+    · rcases List.mem_append.mp one with one | one
+      · exact (h.apart₁ r' one r (List.mem_append_right _ mem)).symm
+      · exact (h.apart₂ r' one r mem).symm
+
+/-- The coins may move to other ranges. -/
+theorem BestIndex.renew (h : BestIndex G V S m i v s t l W) {cs : List (Word × Nat)}
+    (far : ∀ r ∈ cs, Away r s.others)
+    (off : ∀ r ∈ cs, Off G r) : BestIndex G V S m i v { s with coins := cs } t l W :=
+  { h with
+    apart := fun r mem => by
+      rcases List.mem_append.mp mem with one | mem
+      · exact h.apart r (List.mem_append_left _ one)
+      · rcases List.mem_append.mp mem with one | one
+        · exact h.apart r (List.mem_append_right _ (List.mem_append_left _ one))
+        · exact (far r one _ (.head _)).symm
+    apart₁ := fun r mem r' one => by
+      rcases List.mem_append.mp one with one | one
+      · exact h.apart₁ r mem r' (List.mem_append_left _ one)
+      · exact (far r' one r (.tail _ (List.mem_append_left _ mem))).symm
+    apart₂ := fun r mem r' one => (far r' one r (.tail _ (List.mem_append_right _ mem))).symm
+    off := List.forall_mem_cons.mpr ⟨h.off _ (.head _), fun r mem => by
+      rcases List.mem_append.mp mem with one | mem
+      · exact h.off r (.tail _ (List.mem_append_left _ one))
+      · rcases List.mem_append.mp mem with one | one
+        · exact h.off r (.tail _ (List.mem_append_right _ (List.mem_append_left _ one)))
+        · exact off r one⟩ }
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -33,8 +33,8 @@ set_option maxRecDepth 65536 in
 private theorem leads_stayReturn (parts : Linked G.p ConnectPart.image m)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m) :
     BestStays G V C S m₀ rs cost old u i v s t l W c 0x2dee74#64 q m := by
-  obtain ⟨now, pool, fresh, rest, top, thread, ⟨back, chain, node, block, previous, slow⟩, index,
-    coins⟩ := run
+  obtain ⟨⟨now, pool, fresh, rest, top, thread, ⟨back, chain, node, block, previous, slow⟩,
+    index⟩, coins⟩ := run
   obtain ⟨link, thread', site, off, frame, spill, away, away₁, away₂, away₃⟩ := rest
   delta bestRanges at now pool away
   unfold BestStays
