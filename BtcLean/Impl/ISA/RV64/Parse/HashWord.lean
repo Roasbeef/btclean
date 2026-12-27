@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Hasher
   Checked claims:
   * `spells_word`: a number of `k` bytes in memory is its encoding on the wire.
   * `spells_byte`: a stored byte is a list of one byte.
+  * `signed_word`: a store of a sign-extended number stores the number.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Parse
@@ -51,5 +52,10 @@ theorem spells_byte {x : UInt8} (h : readLE m a 1 = x.toBitVec.setWidth 64) :
   obtain rfl : i = 0 := by simpa using lt
   have := congrArg (BitVec.setWidth 8) h
   simpa [readLE, Tokenizer.word] using this
+
+/-- The four lower bytes of a sign-extended number. -/
+theorem signed_word (x : BitVec 32) : ((BitVec.signExtend 64 x >>> 0).setWidth 32).setWidth 64 =
+    x.setWidth 64 := by
+  bv_decide
 
 end BtcLean.Impl.ISA.RV64.Parse

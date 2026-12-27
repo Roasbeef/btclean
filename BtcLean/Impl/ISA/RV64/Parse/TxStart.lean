@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Parse.HashWord
 import BtcLean.Impl.ISA.RV64.Parse.TxMid
 import BtcLean.Impl.ISA.RV64.Parse.TxPlan
 import BtcLean.Impl.ISA.RV64.Parse.WitnessAllowed
@@ -48,11 +49,6 @@ structure TxOpen (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell kin
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind v a b o : Word}
   {size c n : Nat} {ver : UInt32} {bs rest rest' : List UInt8} {m heap out : Memory}
   {r u : Nat → Word}
-
-/-- The four lower bytes of a sign-extended number. -/
-theorem signed_word (x : BitVec 32) : ((BitVec.signExtend 64 x >>> 0).setWidth 32).setWidth 64 =
-    x.setWidth 64 := by
-  bv_decide
 
 set_option maxRecDepth 65536 in
 /-- The code in front of the first allocation. -/
