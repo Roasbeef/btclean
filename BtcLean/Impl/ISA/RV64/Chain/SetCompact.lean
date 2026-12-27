@@ -1,5 +1,6 @@
 import BtcLean.Consensus.Pow.Compact
 import BtcLean.Impl.ISA.RV64.Chain.UintShl
+import BtcLean.Impl.ISA.RV64.Chain.SetCompact.Frame
 
 /-!
   # Decoding a compact target in Core on RV64
@@ -19,6 +20,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Consensus.Pow (setCompact compactNegative compactOverflow compactSize compactWord)
 open Wide
+open SetCompact
 
 variable {p : Permissions} {lib : Library} {cell : Word} {m heap : Memory} {r u : Nat → Word}
   {rs : List (Word × Nat)} {Q : Memory → Prop} {bits : UInt32}
@@ -53,31 +55,6 @@ private theorem word_bits (arg : (r 11).setWidth 32 = bits.toBitVec) :
     Nat.shiftLeft_eq, BitVec.toNat_ofNat, ← low]
   omega
 
-private theorem up (low : 3 < k) (high : k < 256) :
-    ((BitVec.ofNat 64 k + 18446744073709551613#64).setWidth 32 <<< 3).signExtend 64 =
-      BitVec.ofNat 64 (8 * (k - 3)) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [toNat_signed, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_setWidth,
-    BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  split_ifs <;> omega
-
-private theorem down (low : k ≤ 3) :
-    ((3#64 - BitVec.ofNat 64 k).setWidth 32 <<< 3).signExtend 64 =
-      BitVec.ofNat 64 (8 * (3 - k)) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [toNat_signed, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_setWidth,
-    BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  split_ifs <;> omega
-
-private theorem cut (small : n < 2 ^ 31) :
-    ((BitVec.ofNat 64 n).setWidth 32 >>> k).signExtend 64 = BitVec.ofNat 64 (n / 2 ^ k) := by
-  have le : n / 2 ^ k ≤ n := Nat.div_le_self _ _
-  rw [narrow_ofNat, ← signed_small (lt_of_le_of_lt le small)]
-  congr 1
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, toNat_small32 (by omega),
-    toNat_small32 (by omega)]
-
 /-- A number with one nonzero word. -/
 private theorem lone {a : Word} (one : readLE m a 4 = BitVec.ofNat 64 n) (small : n < 2 ^ 32)
     (two : readLE m (a + 4#64) 4 = 0#64) (three : readLE m (a + 8#64) 8 = 0#64)
@@ -89,24 +66,6 @@ private theorem lone {a : Word} (one : readLE m a 4 = BitVec.ofNat 64 n) (small 
   simp only [← readLE_toNat _ _ (by decide : 4 ≤ 8), ← readLE_toNat _ _ (by decide : 8 ≤ 8), one,
     two, three, four, five, toNat_small (lt_trans small (by decide : 2 ^ 32 < 2 ^ 64))]
   simp
-
-/-- The frame of the function after the prologue. -/
-private structure Frame (cell : Word) (r : Nat → Word) (m : Memory) (u : Nat → Word)
-    (heap : Memory) : Prop where
-  u2 : u 2 = r 2 - 160#64
-  u20 : u 20 = r 10
-  u22 : u 22 = cell
-  kept : Keeps [3, 4, 24, 25, 26, 27] u r
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  s19 : readLE heap (r 2 - 40#64) 8 = r 19
-  s20 : readLE heap (r 2 - 48#64) 8 = r 20
-  s21 : readLE heap (r 2 - 56#64) 8 = r 21
-  s22 : readLE heap (r 2 - 64#64) 8 = r 22
-  s23 : readLE heap (r 2 - 72#64) 8 = r 23
-  sg : readLE heap (r 2 - 88#64) 8 = readLE m cell 8
 
 set_option maxRecDepth 65536 in
 /-- The epilogue. -/
@@ -168,7 +127,7 @@ private theorem decode {post : State → Prop} (host : Host p lib cell m)
       · rw [BitVec.ushiftRight_zero, narrow_ofNat, wide_small small]
     have code' := code .setCompact
     rv_run code'
-    rw [up h size]
+    rw [bytes_up h size]
     rv_call leads_uintShl host code with q' heap' changes' ⟨result', shifted⟩
     refine large _ _ code ⟨by constructor <;> rv_fact, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     all_goals try rv_fact
@@ -180,7 +139,7 @@ private theorem decode {post : State → Prop} (host : Host p lib cell m)
       rw [compactWord, ite_eq_left (by omega), Nat.pow_mul]
     have less : bits.toNat % 2 ^ 23 < 2 ^ 23 := Nat.mod_lt _ (by decide)
     rv_run code'
-    rw [down (by omega), shift_amount (by omega), cut (by omega), ← word] at code ⊢
+    rw [bytes_down (by omega), shift_amount (by omega), shift_right32 (by omega), ← word] at code ⊢
     rv_call leads_copy (n := 32) (al := 8) (be := 4) cover with q heap changes ⟨result, copy⟩
     refine small _ _ code ⟨by constructor <;> rv_fact, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     all_goals try rv_fact
@@ -194,6 +153,9 @@ private theorem decode {post : State → Prop} (host : Host p lib cell m)
 
 /-- A flag as the compiler stores it. -/
 def flag (b : Bool) : Word := if b then 1#64 else 0#64
+
+/-- The test of a flag. -/
+theorem flag_zero {b : Bool} : flag b = 0#64 ↔ b = false := by cases b <;> decide
 
 private theorem flag_byte (b : Bool) : ((flag b >>> 0).setWidth 8).setWidth 64 = flag b := by
   cases b <;> rfl
