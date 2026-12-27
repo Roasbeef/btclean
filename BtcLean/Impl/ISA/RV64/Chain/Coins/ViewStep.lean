@@ -11,6 +11,7 @@ Checked claims:
 
 * `ViewStep.trans`: two steps in a row are a step.
 * `ViewStep.beside`: a step that leaves the view alone is a step of the view.
+* `ViewStep.wider`: other ranges next to those of the view.
 * `ViewStep.point`: an outpoint of the caller keeps its bytes.
 -/
 
@@ -59,6 +60,18 @@ theorem ViewStep.less (h : ViewStep p H R F S c m F' heap) (less : ∀ m k, R m 
 /-- Larger ranges. -/
 theorem ViewStep.parts (h : ViewStep p H R F S c m F' heap) (inside : ∀ q ∈ S, ∃ r ∈ T, Part q r) :
     ViewStep p H R F T c m F' heap := { h with through := h.through.parts inside }
+
+/-- Other ranges next to those of the view, which do not change. -/
+theorem ViewStep.wider {G : List (Word × Nat)} (h : ViewStep p H R F S c m F' heap) :
+    ViewStep p H R (F ++ G) S c m (F' ++ G) heap where
+  through := h.through.view (fun f mem => ⟨f, List.mem_append_left _ mem, .refl⟩)
+    fun q mem => ⟨q, List.mem_append_right _ mem, .refl⟩
+  spread := fun x own out => outside_iff.mpr fun f mem => by
+    rcases List.mem_append.mp mem with mem | mem
+    · exact outside_iff.mp (h.spread x own (outside_iff.mpr fun g at_ =>
+        outside_iff.mp out g (List.mem_append_left _ at_))) f mem
+    · exact outside_iff.mp out f (List.mem_append_right _ mem)
+  still := h.still
 
 /-- A range in use that is apart from the view and from the other changes keeps its bytes. -/
 theorem ViewStep.copy (h : ViewStep p H R F S c m F' heap) (own : H.Owned m a n)

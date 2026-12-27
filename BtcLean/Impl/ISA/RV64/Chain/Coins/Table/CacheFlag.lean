@@ -9,6 +9,8 @@ member of the ring of the changed entries first.
 Checked claims:
 
 * `CacheAt.reflagged`: the cache after a change of the flags of an entry that is in the ring.
+* `CacheAt.unringed`, `CacheAt.node_ring`, `CacheAt.tail`: an entry without a flag is apart from
+  the ring.
 * `CacheAt.flagged`: the cache after the first flag of an entry.
 -/
 
@@ -119,6 +121,66 @@ theorem CacheAt.reflagged (h : CacheAt p H v s m) (order : s.entries = xs ++ x :
   · rw [h.ringed, order]
     simp only [exists_middle, had, flag]
 
+/-- The last member of the ring, or the object. -/
+theorem CacheShape.tail_mem (s : CacheShape) (v : Word) :
+    s.ring.getLastD (v + 256#64) ∈ (v + 256#64) :: s.ring := by
+  rcases List.eq_nil_or_concat s.ring with eq | ⟨zs, z, eq⟩ <;> rw [eq] <;> simp
+
+/-- An entry without a flag is not in the ring. -/
+theorem CacheAt.unringed (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: ys)
+    (plain : x.dirty = false ∧ x.fresh = false) : x.node + 8#64 ∉ s.ring := by
+  have mine : ∀ d ∈ s.entries, d.node = x.node → d.dirty = false ∧ d.fresh = false := by
+    intro d mem eq
+    have once := h.nodes_once
+    rw [CacheShape.nodes, order, List.map_append, List.map_cons, List.nodup_middle,
+      List.nodup_cons, ← List.map_append] at once
+    rw [order, List.mem_append, List.mem_cons] at mem
+    rcases mem with mem | rfl | mem
+    · exact absurd (eq ▸ List.mem_map_of_mem (List.mem_append_left ys mem)) once.1
+    · exact plain
+    · exact absurd (eq ▸ List.mem_map_of_mem (List.mem_append_right xs mem)) once.1
+  intro mem
+  obtain ⟨d, inside, had, eq⟩ := (h.ringed _).mp mem
+  have := mine d inside ((BitVec.add_left_inj _).mp eq).symm
+  simp [this] at had
+
+/-- Its node is apart from the pointers of the ring. -/
+theorem CacheAt.node_ring (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: ys)
+    (plain : x.dirty = false ∧ x.fresh = false) {z : Word} (mem : z ∈ (v + 256#64) :: s.ring) :
+    Apart x.range (z + 40#64, 16) := by
+  have at_ : x ∈ s.entries := order ▸ by simp
+  have new := h.unringed order plain
+  rcases h.member_part mem with eq | ⟨d, inside, eq', eq⟩ <;> rw [eq]
+  · exact (h.node_object at_).symm.mono_right (part_slice (o := 296) (by omega))
+  · by_cases same : d.node = x.node
+    · refine absurd ?_ new
+      rcases List.mem_cons.mp mem with here | here
+      · have := (h.node_object inside).mono_right (part_slice (a := d.node) (o := 8) (k := 8)
+          (by omega))
+        exact absurd (here.symm.trans eq') (apart_ne (this.mono (part_slice (o := 256) (k := 8)
+          (by omega))) (by decide) (by decide))
+      · rwa [eq', same] at here
+    · exact (h.entries_apart at_ inside (Ne.symm same)).mono_right (part_slice (o := 48)
+        (by omega))
+
+/-- The object holds the address of the last member. The pointer of this member is apart from the
+entry `x`, which is not in the ring. -/
+theorem CacheAt.tail (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: ys)
+    (plain : x.dirty = false ∧ x.fresh = false) :
+    readLE m (v + 296#64) 8 = s.ring.getLastD (v + 256#64) ∧
+      Owned p.readable p.writable 8 (s.ring.getLastD (v + 256#64) + 48#64, 8) ∧
+      Apart (x.node, 120) (s.ring.getLastD (v + 256#64) + 48#64, 8) ∧
+      Apart (v + 296#64, 8) (s.ring.getLastD (v + 256#64) + 48#64, 8) := by
+  have tail := s.tail_mem v
+  have low := h.ring.end.1
+  have gap := h.next_apart (.head _) tail
+  have own := h.member_own tail
+  have part : Part (s.ring.getLastD (v + 256#64) + 48#64, 8)
+      (s.ring.getLastD (v + 256#64) + 40#64, 16) := by region
+  rw [lastLink, BitVec.add_assoc] at low
+  rw [BitVec.add_assoc] at gap
+  exact ⟨low, by region, (h.node_ring order plain tail).mono_right part, gap⟩
+
 /-- The entry `x` had no flag. It becomes the last member of the ring. -/
 theorem CacheAt.flagged (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: ys)
     (plain : x.dirty = false ∧ x.fresh = false) (flag : dirty = true ∨ fresh = true)
@@ -135,22 +197,8 @@ theorem CacheAt.flagged (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: 
   have entry := h.entries x at_
   have own := entry.own
   have object := h.object
-  have mine : ∀ d ∈ s.entries, d.node = x.node → d.dirty = false ∧ d.fresh = false := by
-    intro d mem eq
-    have once := h.nodes_once
-    rw [CacheShape.nodes, order, List.map_append, List.map_cons, List.nodup_middle,
-      List.nodup_cons, ← List.map_append] at once
-    rw [order, List.mem_append, List.mem_cons] at mem
-    rcases mem with mem | rfl | mem
-    · exact absurd (eq ▸ List.mem_map_of_mem (List.mem_append_left ys mem)) once.1
-    · exact plain
-    · exact absurd (eq ▸ List.mem_map_of_mem (List.mem_append_right xs mem)) once.1
-  have new : x.node + 8#64 ∉ s.ring := fun mem => by
-    obtain ⟨d, inside, had, eq⟩ := (h.ringed _).mp mem
-    have := mine d inside ((BitVec.add_left_inj _).mp eq).symm
-    simp [this] at had
-  have tail : s.ring.getLastD (v + 256#64) ∈ (v + 256#64) :: s.ring := by
-    rcases List.eq_nil_or_concat s.ring with eq | ⟨zs, z, eq⟩ <;> rw [eq] <;> simp
+  have new := h.unringed order plain
+  have tail := s.tail_mem v
   have sentinel : (v + 256#64) ∈ (v + 256#64) :: s.ring := .head _
   have part : Part (x.node + 64#64, 1) x.range := part_slice (o := 64) (by omega)
   have links : Part (x.node + 48#64, 16) x.range := part_slice (o := 48) (by omega)
@@ -165,19 +213,8 @@ theorem CacheAt.flagged (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: 
     · exact (Prod.mk.inj eq).1 ▸ taken_part h.taken (part_slice (o := 296) (by omega))
     · exact (Prod.mk.inj eq).1 ▸ taken_part (h.entries d inside).taken
         (part_slice (o := 48) (by omega)))
-  have cell (z : Word) (mem : z ∈ (v + 256#64) :: s.ring) : Apart x.range (z + 40#64, 16) := by
-    rcases h.member_part mem with eq | ⟨d, inside, eq', eq⟩ <;> rw [eq]
-    · exact (h.node_object at_).symm.mono_right (part_slice (o := 296) (by omega))
-    · by_cases same : d.node = x.node
-      · refine absurd ?_ new
-        rcases List.mem_cons.mp mem with here | here
-        · have := (h.node_object inside).mono_right (part_slice (a := d.node) (o := 8) (k := 8)
-            (by omega))
-          exact absurd (here.symm.trans eq') (apart_ne (this.mono (part_slice (o := 256) (k := 8)
-            (by omega))) (by decide) (by decide))
-        · rwa [eq', same] at here
-      · exact (h.entries_apart at_ inside (Ne.symm same)).mono_right (part_slice (o := 48)
-          (by omega))
+  have cell (z : Word) (mem : z ∈ (v + 256#64) :: s.ring) : Apart x.range (z + 40#64, 16) :=
+    h.node_ring order plain mem
   have nexts (z : Word) (mem : z ∈ (v + 256#64) :: s.ring)
       (ne : z ≠ s.ring.getLastD (v + 256#64)) : nextLink heap z = nextLink m z := by
     have right : Part (z + 48#64, 8) (z + 40#64, 16) := by region

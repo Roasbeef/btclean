@@ -76,6 +76,14 @@ theorem TempScript.moved {bytes : List UInt8} (h : TempScript p H a bytes d m)
       exact Nat.lt_of_le_of_lt (Nat.zero_le _) long
     · exact ((step.copy (H.inside _ _ _ live) (two _ mem)) i lt).trans (same i lt)
 
+/-- The block of the script is in use. -/
+theorem TempCoin.block_taken (h : TempCoin p H a coin d m) :
+    ∀ q ∈ coinBlock d coin, H.Owned m q.1 q.2 := fun q mem => by
+  obtain ⟨long, rfl⟩ := mem_block.mp mem
+  rcases h.script.place with ⟨short, -⟩ | ⟨-, -, -, live⟩
+  · omega
+  · exact H.inside _ _ _ live
+
 /-- The coin of the object at `a` is in the object at `b` now. -/
 theorem TempCoin.moved (h : TempCoin p H a coin d m) (step : Through H R F T c m heap)
     (two : ∀ q ∈ coinBlock d coin, ∀ f ∈ F ++ T, Apart f q)
