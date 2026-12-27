@@ -51,10 +51,10 @@ def parts (base : Word) (body : TxBody) (items : List (List UInt8)) : List Segme
       header (scriptPtr (store base) items (k / 3)) (items.getD (k / 3) []).length (k % 3)),
     .image (cache base) ((sums body).map UInt8.toBitVec).toArray, pool (store base) items]
 
-/-- The base address leaves space for the witness. -/
+/-- The base address leaves space for the witness. The items have at most 1 TiB together. -/
 def Room (base : Word) (items : List (List UInt8)) : Prop :=
   base.toNat % 8 = 0 ∧ 0x4058 ≤ base.toNat ∧ items.length ≤ 4000000 ∧
-    base.toNat + 0x8010000 + items.flatten.length ≤ 2 ^ 63
+    items.flatten.length ≤ 2 ^ 40 ∧ base.toNat + 0x8010000 + items.flatten.length ≤ 2 ^ 63
 
 /-- The bytes of the witness are in the memory. -/
 def Installed (base : Word) (body : TxBody) (items : List (List UInt8)) (m : Memory) : Prop :=

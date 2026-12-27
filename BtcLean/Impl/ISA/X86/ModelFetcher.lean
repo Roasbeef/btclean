@@ -37,7 +37,7 @@ private theorem low_relied (h : Low a n) : Span Relied a n :=
 
 /-- The arguments of the lookup of the spent output. -/
 theorem stocked_look (l : Fits body i input sig pk) (r : Room ledge items) :
-    LookupInput permissions Relied old (stocked body i input sig pk items (some one))
+    LookupInput permissions Relied old (stocked body i input sig pk items (.one one))
       (asking flags i pk amount) (word body.inputs.val.length) 0x1000000 0x4000
       (table ledge) (record ledge) Services.fetchAt where
   some := by decide
@@ -59,7 +59,7 @@ theorem stocked_look (l : Fits body i input sig pk) (r : Room ledge items) :
     omega
   table := (stockedEntry l r).data.2.2
   entry :=
-    have at_ := (stockedEntry (given := some one) l r).slot
+    have at_ := (stockedEntry (given := .one one) l r).slot
     ⟨at_.1, low_relied (slot_at (l.complete.valid.le.trans l.bounds.inputs)).2, at_.2.1, at_.2.2⟩
   point :=
     have low : Low 0x4000 36 := .inl (by decide)
@@ -75,10 +75,10 @@ theorem stocked_look (l : Fits body i input sig pk) (r : Room ledge items) :
 theorem stocked_fetches (l : Fits body i input sig pk) (r : Room ledge items)
     (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38849)) :
     Fetcher permissions Relied (Lasting Relied old) respond heap (seat depth) room
-      (stocked body i input sig pk items (some one)) (asking flags i pk amount) f old 0 hash 0xc000
+      (stocked body i input sig pk items (.one one)) (asking flags i pk amount) f old 0 hash 0xc000
       (word sig.length) cap (word body.inputs.val.length) 0x1000000 0x4000 (table ledge)
       (record ledge) Services.fetchAt (record ledge) := by
-  have used := stocked_used (given := some one) l r
+  have used := stocked_used (given := .one one) l r
   have inputs := l.bounds.inputs
   have valid := l.complete.valid
   have number : (word body.inputs.val.length).toNat = body.inputs.val.length := by
@@ -118,14 +118,16 @@ theorem stocked_fetches (l : Fits body i input sig pk) (r : Room ledge items)
   change room ≤ 8 * (0xf1fff800000 - arena.used s.mem)
   omega
 
-/-- The caller in the example passes nil or a fetcher. -/
-theorem stocked_fetching (l : Fits body i input sig pk) (r : Room ledge items)
+/-- The caller in the example passes nil or a fetcher for one output. -/
+theorem stocked_fetching (plain : ∀ outs, given ≠ .every outs) (l : Fits body i input sig pk)
+    (r : Room ledge items)
     (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38849)) :
     Fetching permissions Relied (Lasting Relied old) respond heap (seat depth) room
       (stocked body i input sig pk items given) (asking flags i pk amount) f old 0 hash 0xc000
       (word sig.length) cap := by
   cases given with
   | none => exact .inl (witness_fetch (flags := flags) (pk := pk) (amount := amount) r).2
-  | some one => exact .inr ⟨_, _, _, _, _, _, _, stocked_fetches l r small rich⟩
+  | one one => exact .inr ⟨_, _, _, _, _, _, _, stocked_fetches l r small rich⟩
+  | every outs => exact absurd rfl (plain outs)
 
 end BtcLean.Impl.ISA.X86.Model

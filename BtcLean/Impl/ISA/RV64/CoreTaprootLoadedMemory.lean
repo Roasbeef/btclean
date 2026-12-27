@@ -36,7 +36,7 @@ private theorem linkedCode (small : pk.length ≤ 10000)
     (ok : a.toNat % 2 = 0 ∧ 0x60000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x1000000) :
     Mapped a code (memory m empty sig pk) ∧ TextAccess permissions a code.size :=
   ⟨image small listed (by
-    refine ⟨by omega, .inr (by omega), .inr (by omega)⟩), executable mem ok⟩
+    refine ⟨by omega, .inr (by omega), .inl (by omega)⟩), executable mem ok⟩
 
 /-- The services that hash and copy. -/
 theorem hashServices (small : pk.length ≤ 10000) (k : CoreSha.Service) :
@@ -101,14 +101,14 @@ theorem xonlyCode (small : pk.length ≤ 10000) :
 /-- A listed hash context has absorbed the prefix of its tag. -/
 theorem tagged (small : pk.length ≤ 10000)
     (listed : (parts empty pk)[j]? = some (tagSegment a tag))
-    (place : 0x16000 ≤ a.toNat ∧ a.toNat + 104 ≤ 2 ^ 64) :
+    (place : 0x16000 ≤ a.toNat ∧ a.toNat + 104 ≤ 0x3500000) :
     Buffered (memory m empty sig pk) a (tagPrefix tag) :=
   tagSegment_buffered fun i lt => by
-    have gap := Core.SplitScript.apart (a := a) (n := 104) ⟨place.2, .inr (by omega)⟩
+    have gap := Core.SplitScript.apart (a := a) (n := 104) ⟨by omega, .inr (by omega)⟩
     have at_ : (a + word i).toNat = a.toNat + i := by
       rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
-    refine (Core.LongUnlock.kept ⟨?_, .inr ?_, .inr ?_⟩).trans
+    refine (Core.LongUnlock.kept ⟨?_, .inr ?_, .inl ?_⟩).trans
       (((Core.SplitScript.frame _ _).byte gap lt).trans
         (Segment.installedWith (ordered small) (Segment.listed listed) i lt)) <;>
     · rw [at_]

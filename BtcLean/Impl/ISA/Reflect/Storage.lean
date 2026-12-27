@@ -137,9 +137,9 @@ theorem fits_holds {cells' : Cells} (h : cells.fits cells' = true)
 def around (A : Assignment) (s : Shape) (m : Memory) (q : Place) : Word :=
   readLE (s.view A m) (BitVec.ofNat 64 (8 * (q.offset / 8))) 8
 
-/-- The cell at a valid place describes the bytes around it. -/
+/-- The cell at a place describes the bytes around it. -/
 theorem get_holds (held : cells.Holds t A shapes m) (pos : 0 < width)
-    (valid : Place.Valid shapes base off width write q s) :
+    (valid : Place.Inside shapes base off width write q s) :
     (cells.get q).Holds t A (around A s m q) :=
   held _ s valid.range _ (by have := valid.bound; omega)
 
@@ -158,8 +158,8 @@ theorem access (layout : Layout A p shapes)
     fun w => Shape.Fits.access (fits.writable (valid.writable w)) fits.aligned valid.bound
       valid.align valid.part⟩
 
-/-- A read at a valid place is a read near its cell. -/
-theorem read_around (valid : Place.Valid shapes base off width write q s) :
+/-- A read inside a range is a read near its cell. -/
+theorem read_around (valid : Place.Inside shapes base off width write q s) :
     readLE m (s.start A + BitVec.ofNat 64 q.offset) width =
       readLE (s.view A m) (BitVec.ofNat 64 (8 * (q.offset / 8)) +
         BitVec.ofNat 64 (q.offset % 8)) width := by
@@ -174,9 +174,9 @@ private theorem apart_offsets {a b width : Nat} (bound : 8 * (b / 8) + 8 ≤ 2 ^
     Nat.mod_eq_of_lt (a := b) (by omega), Nat.mod_eq_of_lt (a := 8 * a + j) (by omega)]
   omega
 
-/-- A store at a valid place changes one cell. -/
+/-- A store inside a range changes one cell. -/
 theorem set_holds (layout : Layout A p shapes) (held : cells.Holds t A shapes m) (v : Word)
-    (valid : Place.Valid shapes base off width true q s) (pos : 0 < width)
+    (valid : Place.Inside shapes base off width true q s) (pos : 0 < width)
     (part : q.offset % 8 + width ≤ 8)
     (new : c.Holds t A (readLE (storeLE width (s.view A m)
       (BitVec.ofNat 64 (8 * (q.offset / 8)) + BitVec.ofNat 64 (q.offset % 8)) v)

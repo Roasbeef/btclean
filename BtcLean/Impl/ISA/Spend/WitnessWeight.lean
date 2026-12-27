@@ -5,13 +5,14 @@ import BtcLean.Impl.ISA.Spend.WitnessSize
   # The weight limit of a block bounds each witness
 
   A byte of a witness has one unit of weight, and a block has at most
-  4,000,000 units.
+  4,000,000 units. A byte in the script of an input has four units.
 
   Checked claims:
   * `Tx.witnessSize_le`: the serialized witness of an input is a part of the
     serialized transaction.
   * `WitnessFits.of_weight`: in a block within the weight limit each input of
     each transaction has a witness that fits.
+  * `joint_of_weight`: its script fits together with the witness.
 -/
 
 namespace BtcLean.Impl.ISA.Spend
@@ -20,7 +21,7 @@ open BtcLean.Consensus
 open BtcLean.Script (witnessSerializedSize)
 open BtcLean.Serialize
 
-variable {tx : Tx} {b : Block} {i : Nat}
+variable {tx : Tx} {b : Block} {i : Nat} {input : TxIn}
 
 private theorem elems_mem {α : Type} [Codec α] {x : α} {xs : List α} (mem : x ∈ xs) :
     (Codec.encode x).length ≤ (encodeElems xs).length := by
@@ -87,6 +88,37 @@ theorem WitnessFits.of_weight (weight : b.WeightWithinLimit) (member : tx ∈ b.
   have total := Tx.witnessSize_le (tx := tx) (i := i)
   unfold Block.WeightWithinLimit Block.weight maxBlockWeight at weight
   unfold WitnessFits
+  omega
+
+private theorem script_le (selected : tx.body.inputs.val[i]? = some input) :
+    input.scriptSig.code.val.length ≤ (Codec.encode tx.body).length := by
+  have part := elems_mem (List.mem_of_getElem? selected)
+  have own : input.scriptSig.code.val.length ≤ (Codec.encode input).length := by
+    change _ ≤ ((Codec.encode input.prevout.txid ++ Codec.encode input.prevout.vout) ++
+      (encodeCountedList input.scriptSig.code ++ Codec.encode input.sequence)).length
+    simp only [List.length_append, encodeCountedList, Packed.encodeElems_uint8]
+    omega
+  change _ ≤ (Codec.encode tx.body.version ++ (encodeCountedList tx.body.inputs ++
+    (encodeCountedList tx.body.outputs ++ Codec.encode tx.body.lockTime))).length
+  simp only [encodeCountedList, List.length_append]
+  omega
+
+/-- In a block within the weight limit, the script of an input and the witness
+of this input fit together. -/
+theorem joint_of_weight (weight : b.WeightWithinLimit) (member : tx ∈ b.txs.val)
+    (selected : tx.body.inputs.val[i]? = some input) :
+    input.scriptSig.code.val.length + witnessSerializedSize (tx.inputWitness i) ≤ 4000000 := by
+  have part : (Codec.encode tx).length ≤
+      (b.txs.val.map fun tx => (Codec.encode tx).length).sum :=
+    List.le_sum_of_mem (List.mem_map.mpr ⟨tx, member, rfl⟩)
+  have stripped : (Codec.encode tx.body).length ≤
+      (b.txs.val.map fun tx => (Codec.encode tx.body).length).sum :=
+    List.le_sum_of_mem (List.mem_map.mpr ⟨tx, member, rfl⟩)
+  have size := Block.size_eq b
+  have small := Block.strippedSize_eq b
+  have total := Tx.witnessSize_le (tx := tx) (i := i)
+  have script := script_le selected
+  unfold Block.WeightWithinLimit Block.weight maxBlockWeight at weight
   omega
 
 end BtcLean.Impl.ISA.Spend

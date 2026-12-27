@@ -68,20 +68,25 @@ private theorem opcode_low (op : UInt8) :
   rw [pos]
   omega
 
-/-- NewEngine can read a script in the example memory. The last push can be incomplete. -/
-theorem script_input (l : Fits body i input sig pk) {bytes : List UInt8}
-    (low : Low a bytes.length) (small : bytes.length ≤ 10000)
-    (contents : ∀ j (hj : j < bytes.length),
-      start body i input sig pk (a + word j) = bytes[j].toBitVec) :
-    ScriptInput permissions live (start body i input sig pk) old thread a (word bytes.length)
-      bytes := by
+/-- NewEngine can read a script in readable memory outside its stack area. The last push can be
+incomplete. -/
+theorem script_anywhere (l : Fits body i input sig pk) {bytes : List UInt8} {I : Word → Prop}
+    {m : Memory} (small : bytes.length < 2 ^ 31)
+    (read : UserSpan permissions.readable a bytes.length) (backing : Span I a bytes.length)
+    (away : ∀ {b : Word} {k : Nat}, 0x7b0000000000 ≤ b.toNat → b.toNat + k ≤ 0x7e0000000000 →
+      DisjointRead b k a bytes.length)
+    (contents : ∀ j (hj : j < bytes.length), m (a + word j) = bytes[j].toBitVec) :
+    ScriptInput permissions I m old thread a (word bytes.length) bytes := by
   have size : (word bytes.length).toNat = bytes.length := by
     rw [word, BitVec.toNat_ofNat]
     omega
-  have tables {b : Word} {k : Nat} (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ 2 ^ 64) :
+  have tables {b : Word} {k : Nat} (high : 0x7b0000000000 ≤ b.toNat)
+      (fits : b.toNat + k ≤ 0x7e0000000000) :
       OutsideTables b k a bytes.length btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase :=
-    ⟨low.apart high fits, Low.apart (by unfold Low; decide) high fits,
-      Low.apart (by unfold Low; decide) high fits, Low.apart (by unfold Low; decide) high fits⟩
+    have low : 0x4000000 ≤ b.toNat := Nat.le_trans (by decide) high
+    have top : b.toNat + k ≤ 2 ^ 64 := fits.trans (by decide)
+    ⟨away high fits, Low.apart (by unfold Low; decide) low top,
+      Low.apart (by unfold Low; decide) low top, Low.apart (by unfold Low; decide) low top⟩
   have parser := coded l (t := (btcdAMD64CheckScriptParsesBase, btcdAMD64CheckScriptParses))
     (by simp [code, engine])
   have next := coded l (t := (btcdAMD64NextBase, btcdAMD64Next))
@@ -112,18 +117,28 @@ theorem script_input (l : Fits body i input sig pk) {bytes : List UInt8}
       flag := Low.apart (by unfold Low; decide) (by decide) (by decide)
       flagSpill := Low.apart (by unfold Low; decide) (by decide) (by decide)
       lookup := fun j hj => ⟨Low.read (by unfold Low; decide), Low.read (by unfold Low; decide),
-        low.read, (opcode_low _).read⟩
+        read, (opcode_low _).read⟩
       recordRW := ⟨stack (fun _ l h => ⟨l, h⟩) (by decide) (by decide),
         stack (fun _ l h => ⟨Nat.le_trans (by decide) l, h⟩) (by decide) (by decide)⟩
       recordGuard := Low.apart (by unfold Low; decide) (by decide) (by decide)
       recordTables := tables (by decide) (by decide)
       recordFlag := Low.apart (by unfold Low; decide) (by decide) (by decide) }
     outside := tables (by decide) (by decide)
-    backing := low.live
+    backing := backing
     contents := contents
     fits := size.ge
     limit := by omega
-    small := by omega }
+    small := small }
+
+/-- NewEngine can read a script in the example memory. The last push can be incomplete. -/
+theorem script_input (l : Fits body i input sig pk) {bytes : List UInt8}
+    (low : Low a bytes.length) (small : bytes.length ≤ 10000)
+    (contents : ∀ j (hj : j < bytes.length),
+      start body i input sig pk (a + word j) = bytes[j].toBitVec) :
+    ScriptInput permissions live (start body i input sig pk) old thread a (word bytes.length)
+      bytes :=
+  script_anywhere l (by omega) low.read low.live (fun high fits =>
+    low.apart (Nat.le_trans (by decide) high) (fits.trans (by decide))) contents
 
 /-- A script with complete pushes is an input of the parser. -/
 theorem parse_input (l : Fits body i input sig pk) {bytes : List UInt8}

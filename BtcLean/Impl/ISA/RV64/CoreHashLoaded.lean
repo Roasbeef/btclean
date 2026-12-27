@@ -176,9 +176,10 @@ private theorem shortServices (small : pk.length ≤ 10000) (k : CoreShortHash.S
   have ok : (k.base h).toNat % 2 = 0 ∧ 0x60000 ≤ (k.base h).toNat ∧
       (k.base h).toNat + (k.code h).size ≤ 0x1000000 := by
     cases k <;> cases h <;> decide +kernel
-  refine ⟨image small listed ⟨by omega, .inr (by omega), .inr (by omega)⟩, executable ?_ ok⟩
-  cases k <;> cases h <;> simp [codes, CoreShortHash.Service.base, CoreShortHash.Service.code,
-    CoreEval.Code.base, CoreEval.Code.image]
+  refine ⟨image small listed ?_, executable ?_ ok⟩
+  · cases k <;> cases h <;> decide +kernel
+  · cases k <;> cases h <;> simp [codes, CoreShortHash.Service.base, CoreShortHash.Service.code,
+      CoreEval.Code.base, CoreEval.Code.image]
 
 /-- The memory has the code and the constants of the proofs about the hash
 functions. -/

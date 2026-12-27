@@ -20028,6 +20028,12 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.Spend.WitnessFits.of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_every_four
 #assert_axioms BtcLean.Impl.ISA.Spend.accept_every_four
+#assert_axioms BtcLean.Impl.ISA.Spend.judge_every_four
+#assert_axioms BtcLean.Impl.ISA.Spend.validated
+#assert_axioms BtcLean.Impl.ISA.Spend.validate_every_four
+#assert_axioms BtcLean.Impl.ISA.Spend.judge_every_cached
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_linked_hashed
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.CacheAssumed.hashed
 #assert_axioms BtcLean.Impl.ISA.Spend.SpendInRange.of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.SpendInRange.of_valid
 #assert_axioms BtcLean.Impl.ISA.X86.Wide.decode_unique

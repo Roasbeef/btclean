@@ -82,13 +82,13 @@ theorem leaf_frame (l : P.Fits) (small : depth ≤ 2 ^ 40) :
     guard_held.mono fun _ => .inl⟩
   bound := by
     rw [(Spend.TxRead.Spans.keep (P := given) (fun _ h => leaf_same l h) guard_held).trans
-      (start_guard l.scene)]
+      l.scene.based.guard]
     change 0x80000000001000 + depth ≤ old.toNat
     rw [show old.toNat = 0xc0000000000000 from rfl]
     omega
   mark _ := by
     rw [(Spend.TxRead.Spans.keep (P := given) (fun _ h => leaf_same l h) guard_held).trans
-      (start_guard l.scene)]
+      l.scene.based.guard]
     exact guard_mark
   off x mem := leaf_off small (by have := (leaf_place mem).1; omega)
   same _ _ := rfl

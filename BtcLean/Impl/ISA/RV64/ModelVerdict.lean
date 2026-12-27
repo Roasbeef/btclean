@@ -48,7 +48,7 @@ local macro "find_symbol" l:ident : tactic => `(tactic| (
   with_reducible repeat (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)))
 
 variable {c : Scene} {flags : Script.Flags} {amount link purse object cache : Word}
-  {answers : State → State → Prop}
+  {answers : State → State → Prop} {m : Memory}
 
 /-- The flag word of the example. A clean stack and a push-only input script are policy rules,
 and they are off. -/
@@ -84,8 +84,10 @@ theorem engine_tools (l : c.Fits)
 
 /-- A P2SH output has 23 bytes. Another output script of that length does not have the form
 that NewEngine tests for. -/
-theorem outside_hash (l : c.Fits) (plain : (flags.p2sh && isPayToScriptHash c.pk) = false) :
-    OutsideHash permissions live c.start root
+theorem outside_hash (l : c.Fits)
+    (text : ∀ j (lt : j < c.pk.length), m (0x9000 + word j) = c.pk[j].toBitVec)
+    (plain : (flags.p2sh && isPayToScriptHash c.pk) = false) :
+    OutsideHash permissions live m root
       (handing cache c flags amount link purse object) := by
   intro active len
   have size : c.pk.length = 23 := by
@@ -102,7 +104,7 @@ theorem outside_hash (l : c.Fits) (plain : (flags.p2sh && isPayToScriptHash c.pk
     · rfl
   rw [on, Bool.true_and] at plain
   exact ⟨low.held.mono fun _ => given_readable, low.live, low.apart (by decide) (by decide),
-    (Verify.P2SH.matches_of_bytes (script_text l).2 size).trans plain⟩
+    (Verify.P2SH.matches_of_bytes text size).trans plain⟩
 
 variable {coins : List Coin} {tx : Tx} {coin : Coin} {methods : List Word} {k below call most
   more : Nat} {n rows row method out : Word}
@@ -153,12 +155,12 @@ theorem early_example (l : c.Fits) (even : link &&& ~~~1 = link) (body : tx.body
   subst body
   set c : Scene := ⟨tx.body, index, input, output, items, outs, keeps⟩ with here
   have selected := l.selected
-  have used := start_used l
-  have setup := engine_setup l
+  have used := start_used l.based
+  have setup := engine_setup l.based
   have guard : DataAccess permissions.readable (thread + 16) 8 :=
     guard_read
   have room : (readLE c.start (thread + 16) 8).toNat < (root + 128).toNat := by
-    rw [start_guard l]
+    rw [l.based.guard]
     decide
   obtain ⟨clean, push, active⟩ :=
     flag_bits (c := c) (flags := flags) (amount := ctx.amount.toBitVec) (link := link)
@@ -172,25 +174,25 @@ theorem early_example (l : c.Fits) (even : link &&& ~~~1 = link) (body : tx.body
   by_cases bad : (flags.p2sh && isPayToScriptHash c.pk) = true ∧ isPushOnly c.sig = false
   · -- A P2SH input that is not push-only. The script can end inside a push.
     obtain ⟨on, lock⟩ := Bool.and_eq_true_iff.mp bad.1
-    have locking := parse_input two l.pk pkText (Spend.parses_of_scriptHash lock)
+    have locking := parse_input two.aside l.pk pkText (Spend.parses_of_scriptHash lock)
     have access : PushOnly.Access permissions (pushStack root) thread 0xc000 c.sig := by
       by_cases left : Spend.Parses c.sig
-      · exact (parse_input one l.sig sigText left).pushAccess (parser_image l) (push_image l)
+      · exact (parse_input one.aside l.sig sigText left).pushAccess (parser_image l) (push_image l)
           stack_clear
-      · exact (invalid_input one l.sig sigText left).pushAccess (parser_image l) (push_image l)
-          stack_clear
+      · exact (invalid_input one.aside l.sig sigText left).pushAccess (parser_image l)
+          (push_image l) stack_clear
     exact (returns_notPushOnly ordered selected spent on setup (entry l flags _ link) clean push
       (fun off => absurd ((active.mp off).symm.trans on) (by decide)) rfl even (objects used).1
       stack_clear (parser_image l) (push_image l)
-      ⟨access, (readable_at one).2, one.live, sigText, l.sig.trans_lt (by decide),
+      ⟨access, (readable_at one.aside).2, one.live, sigText, l.sig.trans_lt (by decide),
         (few _ l.sig).ge, (few _ l.sig).trans_lt (l.sig.trans_lt (by decide))⟩
       (pk ▸ locking) (congrArg (fun k : List UInt8 => word k.length) pk) (pk ▸ lock) bad.2
-      (push_error l one)
+      (push_error l one.aside)
       push_responses).agrees
   have outside (plain : (flags.p2sh && isPayToScriptHash c.pk) = false) :
       OutsideHash permissions live c.start root
         (handing cache c flags ctx.amount.toBitVec link purse object) :=
-    outside_hash l plain
+    outside_hash l pkText plain
   by_cases left : Spend.Parses c.sig
   swap
   · -- The input script ends inside a push.
@@ -200,7 +202,7 @@ theorem early_example (l : c.Fits) (even : link &&& ~~~1 = link) (body : tx.body
         left (Spend.parses_of_isPushOnly yes)⟩
     exact (refuses_cut_input ordered selected spent rfl setup (entry l flags _ link) clean push
       (outside plain) rfl guard room even (objects used) (parser_image l) (error_image l)
-      error_responses (invalid_input one l.sig sigText left) l.sig).agrees
+      error_responses (invalid_input one.aside l.sig sigText left) l.sig).agrees
   by_cases right : Spend.Parses c.pk
   swap
   · -- The output script ends inside a push.
@@ -209,14 +211,14 @@ theorem early_example (l : c.Fits) (even : link &&& ~~~1 = link) (body : tx.body
       stack_clear (fun vm pair t via => by
         obtain ⟨rfl, rfl, -⟩ := pair_place used via
         exact object_clear (by decide) (by decide))
-      (parse_input one l.sig sigText left) (invalid_input two l.pk pkText right)
+      (parse_input one.aside l.sig sigText left) (invalid_input two.aside l.pk pkText right)
       ⟨l.sig, l.pk⟩).agrees
   by_cases empty : c.sig = [] ∧ c.pk = []
   · -- Both scripts are empty.
-    have jump := coded l (t := (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline))
+    have jump := coded l.based (t := (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline))
       (by find_symbol code)
-    have box := coded l (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)
-    have table := described l (t := (btcdRV64ErrorITabBase, btcdRV64ErrorITab))
+    have box := coded l.based (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)
+    have table := described l.based (t := (btcdRV64ErrorITabBase, btcdRV64ErrorITab))
       (by find_symbol data)
     have none : c.sig.length = 0 := by rw [empty.1]; rfl
     obtain ⟨s, t, run, at_, -, reply, ret⟩ := returns_empty

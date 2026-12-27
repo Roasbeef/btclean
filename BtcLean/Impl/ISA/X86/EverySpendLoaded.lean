@@ -36,7 +36,7 @@ import BtcLean.Impl.ISA.X86.ThrowLoaded
 namespace BtcLean.Impl.ISA.X86.ScriptHash.Loaded
 
 open BtcLean.Impl.Btcd.RiscV (Memory)
-open BtcLean.Impl.ISA.Core (LoadedCache longest_le)
+open BtcLean.Impl.ISA.Core (LoadedCache le_longest longest longest_le)
 open BtcLean.Impl.ISA.Core.CacheLoader (seat)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
 open BtcLean.Impl.ISA.Core.TaprootLoader (SpentLimits)
@@ -140,12 +140,13 @@ theorem everyRequests_le (spent : LoadedInput coins i tx input coin) :
   have most := longest_le spent.witness.each
   have copies := spent.witness.units
   have small := spent.small
-  have short := spent.short
-  have last : Witness.scriptLength (tx.inputWitness i) ≤ 4000000 := by
+  have joint := spent.joint
+  have last : Witness.scriptLength (tx.inputWitness i) ≤
+      longest (tx.inputWitness i) := by
     unfold Witness.scriptLength
     cases found : (tx.inputWitness i).getLast? with
     | none => exact Nat.zero_le _
-    | some item => exact spent.witness.each item (List.mem_of_getLast? found)
+    | some item => exact le_longest (List.mem_of_getLast? found)
   unfold everyRequests
   split_ifs
   · unfold taprootRequests runRequests CoreTaproot.requests Interpreter.tapscriptNeed longPushes

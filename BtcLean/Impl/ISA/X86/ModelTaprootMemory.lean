@@ -104,13 +104,15 @@ theorem coined_fetcher (r : Room ledge items) :
   ⟨Segment.readFieldWith (i := 0) (coined_ordered r) rfl,
     Segment.readFieldWith (i := 1) (coined_ordered r) rfl⟩
 
-/-- The items of the witness are still there. -/
-theorem coined_witness (r : Room ledge items)
-    (there : WitnessFixture.Installed ledge body items m) :
-    WitnessFixture.Installed ledge body items
-      (Segment.loadWith m (coined body outs amount size)) := by
-  intro seg mem j lt
-  refine (coined_outside r ?_).trans (there seg mem j lt)
+/-- The witness and the cached hashes lie outside the arguments of the caller for a fetcher. They
+also miss the parts of a fetcher, behind the cached hashes or behind the items. -/
+theorem witness_away (r : Room ledge items) {seg : Segment} {j : Nat}
+    (mem : seg ∈ WitnessFixture.parts ledge body items) (lt : j < seg.size) :
+    (seg.start + word j).toNat < 0x7d00000000d0 ∨
+      0x7d00000000e0 ≤ (seg.start + word j).toNat ∧
+        (seg.start + word j).toNat < 0x7e0008000060 ∨
+      0x7e0008010000 ≤ (seg.start + word j).toNat ∧
+        (seg.start + word j).toNat < 0x7f8000000000 := by
   have many := r.2.2.1
   have cache : (WitnessFixture.cache ledge).toNat = 0x7e0008000000 := by decide
   have store : (WitnessFixture.store ledge).toNat = 0x7e0008010000 := by decide
@@ -138,8 +140,17 @@ theorem coined_witness (r : Room ledge items)
     omega
   change j < (items.flatten.map UInt8.toBitVec).toArray.size at lt
   rw [List.size_toArray, List.length_map] at lt
-  change _ ∨ _ ∨ _ ≤ ((WitnessFixture.store ledge).toNat + j) % _
+  change _ ∨ _ ∨ _ ≤ ((WitnessFixture.store ledge).toNat + j) % _ ∧
+    ((WitnessFixture.store ledge).toNat + j) % _ < _
   omega
+
+/-- The items of the witness are still there. -/
+theorem coined_witness (r : Room ledge items)
+    (there : WitnessFixture.Installed ledge body items m) :
+    WitnessFixture.Installed ledge body items
+      (Segment.loadWith m (coined body outs amount size)) := fun seg mem j lt =>
+  (coined_outside r ((witness_away r mem lt).imp_right (.imp_right And.left))).trans
+    (there seg mem j lt)
 
 /-- The first memory with the witness has these parts as well. -/
 theorem minted_installed (r : Room ledge items) :

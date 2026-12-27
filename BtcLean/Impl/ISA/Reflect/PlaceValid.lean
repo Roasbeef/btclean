@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Reflect.Place
+import BtcLean.Impl.ISA.Reflect.PlaceInside
 
 /-!
   # Valid places of memory accesses
@@ -10,23 +10,13 @@ import BtcLean.Impl.ISA.Reflect.Place
 
 namespace BtcLean.Impl.ISA.Reflect.Place
 
-/-- The place satisfies all conditions of the access. -/
+/-- The place satisfies all conditions of an aligned access. -/
 structure Valid (shapes : List Shape) (base off width : Nat) (write : Bool) (q : Place)
-    (s : Shape) : Prop where
-  /-- The range has this number. -/
-  range : shapes[q.range]? = some s
-  /-- The range has the same base address. -/
-  base : s.base = base
-  /-- The offsets agree. -/
-  offset : off = s.offset + q.offset
-  /-- The access ends inside the range. -/
-  bound : q.offset + width ≤ s.size
+    (s : Shape) : Prop extends Inside shapes base off width write q s where
   /-- The start of the range has the alignment of the access. -/
   align : s.align % width = 0
   /-- The offset has the alignment of the access. -/
   part : q.offset % width = 0
-  /-- A store needs a writable range. -/
-  writable : write = true → s.writable = true
 
 /-- A successful search returns a valid place. -/
 theorem find_valid {base off width : Nat} {write : Bool} {all : List Shape} {q : Place} :
@@ -43,10 +33,10 @@ theorem find_valid {base off width : Nat} {write : Bool} {all : List Shape} {q :
         simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at inside fine
         have low := Nat.ble_eq.mp inside.1.2
         have high := Nat.ble_eq.mp inside.2
-        exact ⟨s, by have := same 0; simpa using this.symm, Nat.eq_of_beq_eq_true inside.1.1,
-          by dsimp only; omega, by dsimp only; omega, Nat.eq_of_beq_eq_true fine.1.1,
-          Nat.eq_of_beq_eq_true fine.1.2,
-          fun w => fine.2.resolve_right (by rw [w]; decide)⟩
+        exact ⟨s, ⟨by have := same 0; simpa using this.symm, Nat.eq_of_beq_eq_true inside.1.1,
+          by dsimp only; omega, by dsimp only; omega,
+          fun w => fine.2.resolve_right (by rw [w]; decide)⟩,
+          Nat.eq_of_beq_eq_true fine.1.1, Nat.eq_of_beq_eq_true fine.1.2⟩
       · contradiction
     · exact find_valid (fun j => by
         have := same (j + 1)

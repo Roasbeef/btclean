@@ -131,19 +131,30 @@ signature cache. For `agree_every_linked` see `exists_every_linked` and
 premise there, because it is a property of SHA-256.
 
 **One theorem joins all four binaries.**
-[`agree_every_four`](../BtcLean/Impl/ISA/Spend/EveryFour.lean) takes one spend
-and one set of flags. Each binary has a concrete memory with its linked code and
-this spend, and all four give the verdict of `scriptCheck` there. No condition on
-a machine state remains.
-[`SpendInRange`](../BtcLean/Impl/ISA/Spend/SpendInRange.lean) lists the bounds:
-both scripts have at most 10,000 bytes, and the transaction and the witness fit
-in a block. `accept_every_four` in the same file has consensus rules as its only
-premises. It takes a transaction in a block within the weight limit, with one
-coin for each input and no negative amount. If `scriptCheck` accepts all its
-inputs, then all four binaries accept each of them, however long the scripts and
-the witness are. The Go runtime, Core's storage functions and secp256k1 are concrete libraries that
-follow their contracts. So are the hash functions, except those of btcd on RV64,
-where the run passes through the linked code.
+[`judge_every_four`](../BtcLean/Impl/ISA/Spend/EveryFour.lean) takes one input
+of a transaction in a block within the weight limit, and one set of flags. Each
+binary has a concrete memory with its linked code and this spend, and all four
+give the verdict of `scriptCheck` there. No condition on a machine state
+remains. There is one coin for each input, no amount is negative, and each spent
+script has at most 10,000 bytes. Both nodes drop an output with a longer script,
+so it is never a coin. The script of the input can have any size.
+`accept_every_four` in the same file needs no limit on a spent script: if
+`scriptCheck` accepts all inputs of the transaction, then all four binaries
+accept each of them. `agree_every_four` states the result for one spend, with
+the bounds of [`SpendInRange`](../BtcLean/Impl/ISA/Spend/SpendInRange.lean).
+
+[`validate_every_four`](../BtcLean/Impl/ISA/Spend/EveryCaller.lean) says the
+same for the caller in btcd's block validation, which passes nil instead of the
+cached hashes for a transaction without witness data. No two inputs may spend
+the same outpoint, which is a consensus rule.
+[`judge_every_cached`](../BtcLean/Impl/ISA/Spend/EveryCached.lean) also takes
+the caller in Core's block validation, with the code of Core's signature cache
+on a table with entries from valid signatures. Its premise about digests is the
+one of `agree_every_linked`.
+
+The Go runtime, Core's storage functions and secp256k1 are concrete libraries
+that follow their contracts. On RV64 the runs pass through the linked hash
+functions. On x86-64 the hash functions are such a library too.
 
 **No person has reviewed these proofs yet.** The pull requests 67 to 70 show as
 merged only because a push to their base branch contained their commits.

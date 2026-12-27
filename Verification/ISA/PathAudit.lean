@@ -99866,7 +99866,13 @@ run_cmd do
         [``BtcLean.Script.scriptCheck, ``ISA.RV64.Model.hashing_code,
           ``ISA.X86.NewEngine.EngineCaller.agrees, ``ISA.RV64.CoreScriptHash.agree_every,
           ``ISA.X86.ScriptHash.agree_every]),
-      (``ISA.Spend.accept_every_four, [``ISA.Spend.agree_every_four])] do
+      (``ISA.Spend.accept_every_four, [``ISA.Spend.agree_every_four]),
+      (``ISA.Spend.judge_every_four,
+        [``ISA.Spend.agree_every_four, ``ISA.RV64.Model.distant_code,
+          ``ISA.RV64.CoreScriptHash.Loaded.exists_hashed]),
+      (``ISA.Spend.judge_every_cached,
+        [``BtcLean.Script.scriptCheck, ``ISA.RV64.CoreScriptHash.Loaded.exists_linked_hashed,
+          ``ISA.RV64.CoreScriptHash.CacheAssumed.hashed])] do
     let (_, used, next) := (visit env root).run ({}, edges)
     edges := next
     for part in parts do

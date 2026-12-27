@@ -68,12 +68,12 @@ private theorem frame_at (l : c.Fits) (small : depth ≤ 2 ^ 40) (used : 6070 �
   guard := ⟨by decide, readable_from (by decide) (by decide),
     guard_held.mono within.1⟩
   bound := by
-    rw [(Spend.TxRead.Spans.keep same guard_held).trans (start_guard l)]
+    rw [(Spend.TxRead.Spans.keep same guard_held).trans l.based.guard]
     change 0x80000000001000 + depth ≤ old.toNat
     rw [show old.toNat = 0xc0000000000000 from rfl]
     omega
   mark _ := by
-    rw [(Spend.TxRead.Spans.keep same guard_held).trans (start_guard l)]
+    rw [(Spend.TxRead.Spans.keep same guard_held).trans l.based.guard]
     exact guard_mark
   off x mem := seat_off small (by have := (within.place used mem).1; omega)
   same _ _ := rfl

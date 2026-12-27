@@ -50,7 +50,7 @@ variable {flags : Script.Flags} {coins : List Coin} {i : Nat} {tx : Tx} {input :
   {log : List (List UInt8)}
 
 /-- The lock functions of the concrete memory have addresses of their own. -/
-private theorem importsApart : Imported imports := by
+theorem importsApart : Imported imports := by
   simp only [Imported, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
     and_true]
   exact ⟨⟨by decide, by decide, by decide⟩, ⟨by decide, by decide, by decide⟩, by decide, by decide,

@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.Tokenizer (names_rv64)
 
 set_option maxRecDepth 65536
 
-variable {c : Scene} {t : Word × Array (BitVec 8)}
+variable {c : Scene} {m : Memory} {t : Word × Array (BitVec 8)}
 
 /-- Find an entry of the list of symbols. -/
 local macro "find_symbol" l:ident : tactic => `(tactic| (
@@ -101,17 +101,17 @@ theorem images_sub : ∀ t ∈ Digest.images, t ∈ code ++ data := by
   exact fun _ h => absurd h List.not_mem_nil
 
 /-- The write barrier is off. -/
-theorem barrier_off (l : c.Fits) : readLE c.start btcdRV64Barrier 4 = 0 := by
-  have byte (k : Nat) (lt : k < 8) : c.start (btcdRV64Barrier + BitVec.ofNat 64 k) = 0 :=
-    (loaded l (seg := .field btcdRV64Barrier 0) (field_mem (by simp [fields])) k lt).trans
+theorem barrier_off (h : Based m) : readLE m btcdRV64Barrier 4 = 0 := by
+  have byte (k : Nat) (lt : k < 8) : m (btcdRV64Barrier + BitVec.ofNat 64 k) = 0 :=
+    (h.loaded (.field btcdRV64Barrier 0) (field_mem (by simp [fields])) k lt).trans
       (by simp [EngineWitness.Segment.field])
-  have first : c.start btcdRV64Barrier = 0 := byte 0 (by decide)
+  have first : m btcdRV64Barrier = 0 := byte 0 (by decide)
   simp [readLE, first, byte 1 (by decide), byte 2 (by decide), byte 3 (by decide)]
 
 /-- The processor has no vector unit. -/
-theorem scalar (l : c.Fits) : c.start Execute.vectorFlag = 0 := by
-  refine Eq.trans (congrArg c.start (BitVec.add_zero _).symm) ?_
-  exact loaded l (seg := .image Execute.vectorFlag #[0]) (field_mem (by simp [fields])) 0
+theorem scalar (h : Based m) : m Execute.vectorFlag = 0 := by
+  refine Eq.trans (congrArg m (BitVec.add_zero _).symm) ?_
+  exact h.loaded (.image Execute.vectorFlag #[0]) (field_mem (by simp [fields])) 0
     Nat.one_pos
 
 /-- The record of an opcode is an input. -/
@@ -135,26 +135,26 @@ theorem hash_sub : ∀ t ∈ Digest.codeParts, t ∈ code := by
   find_symbols code
 
 /-- The example memory holds the code and the tables of the loop. -/
-theorem loop_image (l : c.Fits) : LoopImage permissions given c.start where
-  texts t mem := linked l (texts_sub t mem)
-  types t mem := constant l (types_sub t mem)
+theorem loop_image (h : Based m) : LoopImage permissions given m where
+  texts t mem := linked h (texts_sub t mem)
+  types t mem := constant h (types_sub t mem)
   barrier := ⟨⟨by decide, readable_from (by decide) (by decide)⟩,
-    Low.held (by unfold Low; decide), barrier_off l⟩
+    Low.held (by unfold Low; decide), barrier_off h⟩
   scalar := ⟨readable_pos (by decide), by
     simpa using (Low.held (a := Execute.vectorFlag) (n := 1) (by unfold Low; decide)).2 0
-      Nat.one_pos, scalar l⟩
+      Nat.one_pos, scalar h⟩
   table := {
     lined := by decide
     read := fun op => (record_given op).mono fun _ => given_readable
     fixed := record_given
-    value := fun op => ((tables l).2 op).1
-    width := fun op => ((tables l).2 op).2.1 }
+    value := fun op => ((tables h).2 op).1
+    width := fun op => ((tables h).2 op).2.1 }
   records := Low.held (by unfold Low; decide)
-  names := names_rv64 (rows l)
+  names := names_rv64 (rows h)
   slot := ⟨⟨by decide, readable_from (by decide) (by decide)⟩,
-    Low.held (by unfold Low; decide), (tables l).1⟩
+    Low.held (by unfold Low; decide), (tables h).1⟩
   hits := Low.held (by unfold Low; decide)
-  live := tables l
+  live := tables h
 
 /-- The double hash with its image in the example. -/
 noncomputable def Scene.hashes (c : Scene) : Service :=

@@ -45,7 +45,7 @@ theorem nestedScripts (spent : NestedOutput coins i tx input coin tokens redeem 
   lock := rfl
   items := rfl
   unlock := spent.unlock
-  small := spent.short.trans (by decide)
+  small := spent.brief
   few := by have := spent.few; omega
   pk := spent.lock
   width := spent.width

@@ -114,13 +114,13 @@ theorem seat_frame (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
     guard_held.mono fun _ => .inl⟩
   bound := by
     rw [(Spend.TxRead.Spans.keep (P := given) (fun _ h => memory_same h) guard_held).trans
-      (start_guard l)]
+      l.based.guard]
     change 0x80000000001000 + depth ≤ old.toNat
     rw [show old.toNat = 0xc0000000000000 from rfl]
     omega
   mark _ := by
     rw [(Spend.TxRead.Spans.keep (P := given) (fun _ h => memory_same h) guard_held).trans
-      (start_guard l)]
+      l.based.guard]
     exact guard_mark
   off x mem := seat_off small (by have := (granted_place mem).1; omega)
   same _ _ := rfl

@@ -94,8 +94,8 @@ def WitnessChecks (hash : Bool) (body : TxBody) (i : Nat) (input : TxIn) (sig pk
     (items : List (List UInt8)) (amount : Word) (flags : Script.Flags) (f : Flags) (ok : Bool) :
     Prop :=
   ∃ s g, Built hash permissions Relied respond old 0 (spot 0) (spot 55) (spot 61) (spot 3070)
-      (asking flags i pk amount) f (stocked body i input sig pk items none) 0xc000 (word sig.length)
-      (word sig.length) s (some g) ∧
+      (asking flags i pk amount) f (stocked body i input sig pk items .none) 0xc000
+      (word sig.length) (word sig.length) s (some g) ∧
     Served permissions (Services.loopLibrary arena) (Judged old 0x400000 ok) (invoke s 0x400000)
 
 /-- From NewEngine's entry to Execute's return, btcd agrees with the full Script check on every
@@ -126,9 +126,9 @@ theorem engine_native_example (bounds : Spend.TxLimits tx.body)
   have h := witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
     (cache := WitnessFixture.cache ledge)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 2704)
-    (n := 10000 * levy + purse) (given := none) l r rfl Spend.parses_nil parses
+    (n := 10000 * levy + purse) (given := .none) l r rfl Spend.parses_nil parses
     (fun _ => both) rfl (by decide) (by decide)
-  obtain ⟨g, more⟩ := witness_supplies (given := none) l r
+  obtain ⟨g, more⟩ := witness_supplies (given := .none) l r
   have rich : 10000 * levy + 4 * heap.charge 24 + WitnessStart.startCost heap (2 * levy) spares ≤
       purse := by
     have := charged 24

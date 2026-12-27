@@ -68,7 +68,7 @@ def revealed (seen : Option LoadedCache) (ctx : CheckContext) (coin : Coin) (ite
 
 /-- The code and the exception tables lie below the data of the spend. -/
 private theorem thrownData {ls : List Segment} (small : pk.length ≤ 10000) (data : Installed m ls)
-    (place : ∀ s ∈ ls, 0x3500000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x90000000) :
+    (place : ∀ s ∈ ls, 0x3600000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x90000000) :
     Installed (memory (thrown (cached (hashed m))) empty sig pk) ls :=
   suppliedData small (fun s mem j lt => by
     have := place s mem

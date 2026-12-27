@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.EngineImplemented
+import BtcLean.Impl.ISA.RV64.ModelFar
 import BtcLean.Impl.ISA.RV64.ModelHashes
 import BtcLean.Impl.ISA.RV64.ModelLateVerdict
 
@@ -14,6 +15,7 @@ import BtcLean.Impl.ISA.RV64.ModelLateVerdict
   * `hashing_code`: for every spend in range there is a memory with the linked code in which
     NewEngine and Execute accept exactly if the full Script check does. It holds for a caller
     that passes the cached hashes and for one that passes nil.
+  * `distant_code`: the same for an input script with more than 10,000 bytes.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Model
@@ -54,7 +56,22 @@ theorem hashing_code (cached : Bool) {i : Nat} {input : TxIn} (limits : Spend.Tx
       (calling cached (spending tx i input coin coins keeps) flags ctx.amount.toBitVec link)
       (spending tx i input coin coins keeps).start root (scriptCheck flags coins i tx) :=
   (hashing_spend cached limits selected spent ordered sig pk fits late paired even
-    keeps).implements (hash_program ⟨limits, selected, sig, pk, fits⟩) shared_looser
-    (fun _ => .rfl) usable trivial (answers_contained _)
+    keeps).implements (hash_program (Scene.Fits.based ⟨limits, selected, sig, pk, fits⟩))
+    shared_looser (fun _ => .rfl) usable trivial (answers_contained _)
+
+/-- With the linked hash functions, btcd refuses an input script with more than 10,000 bytes, and
+so does the full Script check. -/
+theorem distant_code {c : Scene} {amount cache purse object : Word} {methods : List Word}
+    (bounds : Spend.TxLimits c.body) (selected : c.body.inputs.val[c.index]? = some c.input)
+    (short : c.pk.length ≤ 10000) (witness : Spend.WitnessFits c.items)
+    (even : link &&& ~~~1 = link) (body : tx.body = c.body)
+    (ordered : coins.length = tx.body.inputs.val.length) (spent : coins[c.index]? = some coin)
+    (pk : c.pk = coin.output.scriptPubKey.code.val) (long : 10000 < c.sig.length) :
+    Implements permissions (runtime permissions arena) respond methods
+      (handing cache c flags amount link purse object) c.distant root
+      (scriptCheck flags coins c.index tx) :=
+  (distant_refuses bounds selected short witness even body ordered spent pk long).late.implements
+    (hash_program (distant_based (quiet_fits bounds selected short witness)
+      (bounds.script selected))) shared_looser (fun _ => .rfl) usable trivial (answers_contained _)
 
 end BtcLean.Impl.ISA.RV64.Model

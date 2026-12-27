@@ -70,9 +70,9 @@ def Hashing (p : Permissions) (lib : Library) (live I : Word → Prop)
     (ctx : SpendContext) (ver : Nat) : Prop :=
   (HashArguments p I m r ctx ver ∧
       Fetching p live I respond H a room m r f old fs hash script len cap) ∨
-    ∃ e cost most method answer,
-      HashesLate p lib live I respond H a room m r f old fs ctx.spentOutputs e cost most method
-        answer
+    ∃ e cost most dear bulk method answer,
+      HashesLate p lib live I respond H a room m r f old fs ctx.spentOutputs e cost most dear bulk
+        method answer
 
 /-- What a spend of the Taproot output with the key `key` needs besides. A caller that passes the
 hashes also passes a fetcher. If NewEngine computes the hashes, then only a spend with a witness
@@ -210,7 +210,7 @@ theorem EngineCaller.agreesBy
       have args := w on
       have present := services.present fun none => by rw [none] at found; cases found
       rcases hashes on ver (.inl ⟨rfl, program, found⟩) with
-        ⟨cached, fetch⟩ | ⟨e, cost, most, method, answer, late⟩
+        ⟨cached, fetch⟩ | ⟨e, cost, most, dear, bulk, method, answer, late⟩
       swap
       · exact .inr (.inr (.inr (.inr (.inr (h.native_lateBy late (fun rule key size is =>
           (tap key ⟨on, rule⟩ rfl size is).2 late.nil) g more args copy long rich ordered selected
@@ -247,7 +247,7 @@ theorem EngineCaller.agreesBy
       obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
       have args := w on
       rcases hashes on ver (.inr ⟨lock, _, program, only, found⟩) with
-        ⟨cached, fetch⟩ | ⟨e, cost, most, method, answer, late⟩
+        ⟨cached, fetch⟩ | ⟨e, cost, most, dear, bulk, method, answer, late⟩
       swap
       · exact .inr (.inr (.inr (.inr (.inr (h.wrapped_lateBy late g more services args copy long
           rich ordered selected spent left right only lock found on held checks)))))
