@@ -916,6 +916,27 @@ def coreRV64ContextualCheckBlock : Array (BitVec 8) := #[
     0xaa, 0x84, 0xdd, 0xbf, 0xaa, 0x84, 0x62, 0x85, 0x97, 0x20, 0xda, 0xff,
     0xe7, 0x80, 0x00, 0x54, 0xf9, 0xbf, 0xaa, 0x84, 0xb9, 0xbf]
 
+/-- Linked address of the constant. -/
+def coreRV64PerInputBase : BitVec 64 := 0x8fb430
+
+/-- Bytes of the constant in increasing address order. -/
+def coreRV64PerInput : Array (BitVec 8) := #[
+    0xc5, 0x4e, 0xec, 0xc4, 0x4e, 0xec, 0xc4, 0x4e]
+
+/-- Linked address of the constant. -/
+def coreRV64PerOutputBase : BitVec 64 := 0x8f44b8
+
+/-- Bytes of the constant in increasing address order. -/
+def coreRV64PerOutput : Array (BitVec 8) := #[
+    0xcd, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc]
+
+/-- Linked address of the constant. -/
+def coreRV64PerItemBase : BitVec 64 := 0x8f44c8
+
+/-- Bytes of the constant in increasing address order. -/
+def coreRV64PerItem : Array (BitVec 8) := #[
+    0xab, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa]
+
 /-- The functions of CoreBlockRV64. -/
 inductive CoreBlockRV64 where
   /-- See `coreRV64GetScriptOp`. -/
