@@ -32,6 +32,9 @@ structure InputsRead (G : Program) (r : Nat → Word) (A P : Word) (xs : List Tx
   few : xs.length ≤ 818401
   /-- The inputs. -/
   read : RowsRead 96 InputFields (fun x : TxIn => x.scriptSig.code.val) heap A P t.kept xs ps
+  /-- The program may read the staged scripts. -/
+  shown : ∀ j, ∀ lt : j < xs.length,
+    Shown G.p.readable 1 (ps j, xs[j].scriptSig.code.val.length)
   /-- The address of the array of pointers. -/
   ptr : readLE heap (r 10 + 8#64) 8 = P
   /-- Its length. -/
@@ -40,14 +43,14 @@ structure InputsRead (G : Program) (r : Nat → Word) (A P : Word) (xs : List Tx
   cap : readLE heap (r 10 + 24#64) 8 = BitVec.ofNat 64 xs.length
 
 /-- An input only depends on its own bytes and on its script. -/
-theorem input_framed : Framed 96 InputMade fun x : TxIn => x.scriptSig.code.val := by
-  intro a p x m heap ⟨h, zero⟩ one two
-  exact ⟨⟨fun i lt => (one.byte (Nat.lt_of_lt_of_le lt (by
+theorem input_framed : Framed 96 (InputMade G) fun x : TxIn => x.scriptSig.code.val := by
+  intro a p x m heap ⟨⟨h, zero⟩, shown⟩ one two
+  exact ⟨⟨⟨fun i lt => (one.byte (Nat.lt_of_lt_of_le lt (by
       rw [Hash256.bytes, x.prevout.txid.length_val]; decide))).trans (h.hash i lt),
     (one.read (by region)).trans h.index, (one.read (by region)).trans h.ptr,
     (one.read (by region)).trans h.len, (one.read (by region)).trans h.cap,
     fun i lt => (two.byte lt).trans (h.script i lt), (one.read (by region)).trans h.sequence⟩,
-    zeros_same zero fun y hit => one y (by unfold Hits at *; dsimp only at *; bv_omega)⟩
+    zeros_same zero fun y hit => one y (by unfold Hits at *; dsimp only at *; bv_omega)⟩, shown⟩
 
 set_option maxRecDepth 65536 in
 /-- Behind the count of the inputs, the function reads all inputs. -/
@@ -137,8 +140,8 @@ theorem leads_inputs (site : TxSite G S pool r start ws old) {n : UInt64}
     fun q mem x hit => ⟨q, mem, hit⟩
   refine next A P xs rest _ t ps k'' _ found ⟨now, own, whole.same code jumps
     (by region) (by region) (by region), buffer.same (by region), short', by omega⟩ ⟨rows, cells,
-      low, ⟨fun j lt => (read.items j lt).1, read.inside, read.ptrs⟩, ?_, ?_, ?_⟩
-      (fun j lt => (read.items j lt).2) ?_ inside ?_ ?_ (by rwa [none, Nat.zero_add] at used) ?_ ?_ ?_
+      low, ⟨fun j lt => (read.items j lt).1.1, read.inside, read.ptrs⟩,
+        fun j lt => (read.items j lt).2, ?_, ?_, ?_⟩ (fun j lt => (read.items j lt).1.2) ?_ inside ?_ ?_ (by rwa [none, Nat.zero_add] at used) ?_ ?_ ?_
   · rv_fact
   · rv_fact
   · refine .trans (b := readLE heap' (r 10 + 24#64) 8) (by rv_fact) ?_

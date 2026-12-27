@@ -29,12 +29,12 @@ theorem leads_items (site : TxSite G S pool r start ws old)
     ∀ c i, i + c = n → ∀ (k : Nat) (m : Memory) (s : Arena) (bs : List UInt8) (u : Nat → Word)
       (xs : List (CountedList UInt8)) (ps : Nat → Word),
     TxState G S r ⟨r 2, ws, cost, m₀⟩ f rate spare k ((d, 24 * n) :: R) m s bs →
-    xs.length = i → ItemsRead m d s.kept xs ps → ItemRegs G r d e n i s.used u m →
+    xs.length = i → ItemsRead G m d s.kept xs ps → ItemRegs G r d e n i s.used u m →
     (decodeElems (α := CountedList UInt8) c bs = none → ∀ q heap t N, q 10 ≠ 0#64 →
       ArenaMade G m₀ heap (r 8) old N t → out q heap) →
     (∀ (ys : List (CountedList UInt8)) rest heap t ps' k' v, decodeElems c bs = some (ys, rest) →
       TxState G S r ⟨r 2, ws, cost, m₀⟩ f rate spare k' ((d, 24 * n) :: R) heap t rest →
-      ItemsRead heap d t.kept (xs ++ ys) ps' →
+      ItemsRead G heap d t.kept (xs ++ ys) ps' →
       (∀ q ∈ (r 10, 64) :: (s.kept ++ R), Same q m heap) → Inside s.kept t.kept →
       t.used = s.used + (ys.map fun y => y.val.length).sum →
       Same (r 2 + 18446744073709551416#64, 16) m heap →
@@ -59,7 +59,7 @@ theorem leads_items (site : TxSite G S pool r start ws old)
     refine leads_itemStep site (st.over sub apart) rows (others _ has) shown lt few two reserve
       regs (fun none => fail ?_) ?_
     · simp only [decodeElems, Option.bind_eq_bind, none, Option.bind_none]
-    intro x rest heap t p k' v found st' field same inside text used slots cell regs'
+    intro x rest heap t p k' v found st' field same inside text shown' used slots cell regs'
     have kept q (mem : q ∈ s.kept) := same q (.tail _ (List.mem_append_left _ mem))
     have other : Except ((d, 24 * n) :: R) (d + BitVec.ofNat 64 (24 * i), 24) m heap :=
       .of_cut over fun q mem => same q (.tail _ (List.mem_append_right _ mem))
@@ -69,7 +69,7 @@ theorem leads_items (site : TxSite G S pool r start ws old)
       · unfold Hits at *
         dsimp only at *
         bv_omega
-    have items' := (items.same before kept inside).snoc (x := x) (p := p) (by rwa [len]) text
+    have items' := (items.same before kept inside).snoc (x := x) (p := p) (by rwa [len]) text shown'
     refine ih (i + 1) (by omega) k' heap t rest v (xs ++ [x]) _ (st'.over over pairs)
       (by simp [len]) items' regs' ?_ ?_
     · intro none

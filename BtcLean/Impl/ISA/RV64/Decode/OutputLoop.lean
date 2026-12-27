@@ -23,6 +23,10 @@ variable {G : Program} {S : Given} {r pool : Nat → Word} {start m₀ : Memory}
   {ws old : List (Word × Nat)} {f A P pc : Word} {cost rate spare : Nat}
   {out : (Nat → Word) → Memory → Prop}
 
+/-- The program has read the output, and its script can be read again. -/
+def OutputMade (G : Program) (a : Word) (m : Memory) (p : Word) (x : TxOut) : Prop :=
+  OutputFields a m p x ∧ Shown G.p.readable 1 (p, x.scriptPubKey.code.val.length)
+
 /-- Nothing is known about an output that the reader has not filled yet. -/
 def OutputBlank (_ : Word) (_ : Memory) : Prop := True
 
@@ -51,7 +55,7 @@ theorem leads_outputStep (site : TxSite G S pool r start ws old) {c : Nat}
     (cells : Owned G.p.readable G.p.writable 8 (P, 8 * c)) (few : c < 2 ^ 32) (two : 2 ≤ rate)
     (reserve : 8 * G.fee ≤ spare) :
     RecordStep G S r ws old cost rate spare 32 c m₀ f A P (btcdRV64TxDecodeBase + 1830#64) pc
-      OutputFields OutputBlank (fun x => x.scriptPubKey.code.val) (OutputRegs G r A P c) out := by
+      (OutputMade G) OutputBlank (fun x => x.scriptPubKey.code.val) (OutputRegs G r A P c) out := by
   intro i lt k m s bs u W st _ regs fail next
   obtain ⟨now, own, frame, buffer, short, budget⟩ := st
   have all := site.lib
@@ -152,11 +156,11 @@ theorem leads_outputStep (site : TxSite G S pool r start ws old) {c : Nat}
     have len := fields.len
     replace next := next x tail heap₂ t p
     dsimp only at used bytes'
-    generalize x.scriptPubKey.code.val.length = l at *
+    generalize size : x.scriptPubKey.code.val.length = l at *
     rw [ite_eq_left yes]
     go_run 28
     refine next _ _ found ⟨now', own', whole.same code jumps (by region)
-      (by region) (by region), buffer', by omega, ?_⟩ fields ?_ ?_ inside bytes' used
+      (by region) (by region), buffer', by omega, ?_⟩ ⟨fields, size ▸ step.own.toShown⟩ ?_ ?_ inside bytes' used
         ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [used]
       exact (budget_step (d := climb G t.size) (n := l) (new := tail.length) (old := bs.length)

@@ -35,6 +35,9 @@ structure OutputsRead (G : Program) (r : Nat → Word) (A P : Word) (xs : List T
   few : xs.length ≤ 3728271
   /-- The outputs. -/
   read : RowsRead 32 OutputFields (fun x : TxOut => x.scriptPubKey.code.val) heap A P t.kept xs ps
+  /-- The program may read the staged scripts. -/
+  shown : ∀ j, ∀ lt : j < xs.length,
+    Shown G.p.readable 1 (ps j, xs[j].scriptPubKey.code.val.length)
   /-- The address of the array of pointers. -/
   ptr : readLE heap (r 10 + 32#64) 8 = P
   /-- Its length. -/
@@ -48,6 +51,10 @@ theorem output_framed : Framed 32 OutputFields fun x : TxOut => x.scriptPubKey.c
   exact ⟨(one.read (by region)).trans h.value, (one.read (by region)).trans h.ptr,
     (one.read (by region)).trans h.len, (one.read (by region)).trans h.cap,
     fun i lt => (two.byte lt).trans (h.script i lt)⟩
+
+/-- The script can still be read. -/
+theorem output_made : Framed 32 (OutputMade G) fun x : TxOut => x.scriptPubKey.code.val :=
+  fun a p x m heap h one two => ⟨output_framed a p x m heap h.1 one two, h.2⟩
 
 set_option maxRecDepth 65536 in
 /-- Behind the count of the outputs, the function reads all outputs. -/
@@ -78,7 +85,7 @@ theorem leads_outputRows (site : TxSite G S pool r start ws old) {c : Nat}
   refine leads_outputStart site st low count total u2 u27 (fun few => fail (short few)) ?_
   clear count total u2 u27
   intro enough A P heap k' v st' regs rows cells same version outputs cap
-  refine leads_records output_framed (leads_outputStep site rows cells (by omega) (by omega)
+  refine leads_records output_made (leads_outputStep site rows cells (by omega) (by omega)
     (by omega)) (by omega) (by omega) (fun _ _ _ _ _ => trivial) c 0 (by omega) k' heap s bs v []
         (fun _ => 0#64) st' rfl ⟨fun j lt => (nomatch lt), fun j lt => (nomatch lt),
           fun j lt => (nomatch lt)⟩ (fun _ _ _ => trivial) regs fail ?_
@@ -107,13 +114,16 @@ theorem leads_outputRows (site : TxSite G S pool r start ws old) {c : Nat}
   refine leads_hold hold now (by region) (by region) fun hold now last => ?_
   replace own := own.keep hold last (by region)
   have takes := elems_take (least := 9) (fun x t rest h => by have := output_takes h; omega) found
+  replace read := RowsRead.same read output_made (heap := storeLE 8 heap'
+      (r 2 + 18446744073709551256#64) (BitVec.ofNat 64 t.used))
+    (last _ (List.mem_append_right _ (List.mem_append_right _ (.head _))))
+    (last _ (List.mem_append_right _ (List.mem_append_right _ (.tail _ (.head _)))))
+    (fun q mem => last _ (List.mem_append_right _ (List.mem_append_left _ mem)))
+    fun q mem x hit => ⟨q, mem, hit⟩
   refine next A P xs rest _ t ps k'' _ found ⟨now, own, whole.same code jumps
     (by region) (by region) (by region), buffer.same (by region), short', by omega⟩ ⟨rows, cells,
-      low, ?_, ?_, ?_, ?_⟩ ?_ inside ?_ ?_ used ?_ ?_ ?_ ?_ ?_
-  · refine RowsRead.same read output_framed ?_ ?_ (fun q mem => ?_) fun q mem x hit => ⟨q, mem, hit⟩
-    · exact last _ (List.mem_append_right _ (List.mem_append_right _ (.head _)))
-    · exact last _ (List.mem_append_right _ (List.mem_append_right _ (.tail _ (.head _))))
-    · exact last _ (List.mem_append_right _ (List.mem_append_left _ mem))
+      low, ⟨fun j lt => (read.items j lt).1, read.inside, read.ptrs⟩,
+        fun j lt => (read.items j lt).2, ?_, ?_, ?_⟩ ?_ inside ?_ ?_ used ?_ ?_ ?_ ?_ ?_
   · rv_fact
   · rv_fact
   · refine .trans (b := readLE heap' (r 10 + 48#64) 8) (by rv_fact) ?_

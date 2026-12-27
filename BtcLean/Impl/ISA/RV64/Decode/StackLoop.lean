@@ -61,7 +61,7 @@ theorem leads_stackStep (site : TxSite G S pool r start ws old) {i : Nat}
       Codec.decode bs = some (w, rest) →
       TxState G S r ⟨r 2, ws, cost, m₀⟩ f 64 spare k' ((d, 24 * w.val.length) :: W) heap t rest →
       Owned G.p.readable G.p.writable 8 (d, 24 * w.val.length) →
-      ItemsRead heap d t.kept w.val ps →
+      ItemsRead G heap d t.kept w.val ps →
       readLE heap (A + BitVec.ofNat 64 (96 * i) + 64#64) 8 = d →
       readLE heap (A + BitVec.ofNat 64 (96 * i) + 72#64) 8 = BitVec.ofNat 64 w.val.length →
       readLE heap (A + BitVec.ofNat 64 (96 * i) + 80#64) 8 = BitVec.ofNat 64 w.val.length →
@@ -226,7 +226,8 @@ theorem leads_stackStep (site : TxSite G S pool r start ws old) {i : Nat}
     ⟨row.aligned, row.read⟩ (by omega) (by omega) (by omega) h 0 (Nat.zero_add h) _ _ s tail _ []
     (fun _ => 0#64) ⟨now, own.perm (.swap _ _ _), whole.same code jumps
       (by region) (by region) (by region), buffer'.same (by region), by omega, by omega⟩ rfl
-    ⟨fun j lt => absurd lt (Nat.not_lt_zero j), fun j lt => absurd lt (Nat.not_lt_zero j)⟩
+    ⟨fun j lt => absurd lt (Nat.not_lt_zero j), fun j lt => absurd lt (Nat.not_lt_zero j),
+      fun j lt => absurd lt (Nat.not_lt_zero j)⟩
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ fail ?_
   rotate_right
   · intro ys rest heap' t ps k' v' found' st items same' inside used slots cell' regs

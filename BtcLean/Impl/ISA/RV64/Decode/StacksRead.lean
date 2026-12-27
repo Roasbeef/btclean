@@ -45,7 +45,7 @@ structure StacksRead (G : Program) (m : Memory) (A : Word) (K : List (Word × Na
   rows : ∀ j, ∀ lt : j < ws.length,
     Owned G.p.readable G.p.writable 8 (D j, 24 * ws[j].val.length)
   /-- The items. -/
-  items : ∀ j, ∀ lt : j < ws.length, ItemsRead m (D j) K ws[j].val (Q j)
+  items : ∀ j, ∀ lt : j < ws.length, ItemsRead G m (D j) K ws[j].val (Q j)
 
 variable {G : Program} {m heap : Memory} {A d : Word} {K K' : List (Word × Nat)}
   {ws : List WitnessStack} {w : WitnessStack} {D : Nat → Word} {Q : Nat → Nat → Word}
@@ -95,7 +95,7 @@ theorem StacksRead.snoc (h : StacksRead G m A K ws D Q)
     (cap : readLE m (A + BitVec.ofNat 64 (96 * ws.length) + 80#64) 8 =
       BitVec.ofNat 64 w.val.length)
     (rows : Owned G.p.readable G.p.writable 8 (d, 24 * w.val.length))
-    (items : ItemsRead m d K w.val ps) :
+    (items : ItemsRead G m d K w.val ps) :
     StacksRead G m A K (ws ++ [w]) (fun j => if j < ws.length then D j else d)
       fun j => if j < ws.length then Q j else ps := by
   have few {j : Nat} (lt : j < (ws ++ [w]).length) : j < ws.length ∨ j = ws.length := by

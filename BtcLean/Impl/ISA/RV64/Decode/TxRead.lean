@@ -86,6 +86,7 @@ theorem InputsRead.outside (h : InputsRead G r A P ins ps m s) (inA : (A, 96 * i
       refine other _ inP x hit fun ⟨i, lt', hit'⟩ => apart x ?_ hit
       rw [stackCell_eq] at hit'
       exact RV64.Chain.part_slice (by omega) x hit'
+  shown := h.shown
   ptr := (msg.read (by region)).trans h.ptr
   len := (msg.read (by region)).trans h.len
   cap := (msg.read (by region)).trans h.cap
@@ -99,6 +100,7 @@ theorem OutputsRead.same (h : OutputsRead G r B O outs qs m s)
   cells := h.cells
   few := h.few
   read := RowsRead.same h.read output_framed one two kept sub
+  shown := h.shown
   ptr := (msg.read (by region)).trans h.ptr
   len := (msg.read (by region)).trans h.len
   cap := (msg.read (by region)).trans h.cap
@@ -132,6 +134,7 @@ theorem StacksRead.blank (h : ∀ j < c, InputBlank (A + BitVec.ofNat 64 (96 * j
     exact ⟨⟨rfl, none _⟩, none _⟩
   · intro j lt
     rw [List.getElem_replicate]
-    exact ⟨fun i lt => absurd lt (Nat.not_lt_zero i), fun i lt => absurd lt (Nat.not_lt_zero i)⟩
+    exact ⟨fun i lt => absurd lt (Nat.not_lt_zero i), fun i lt => absurd lt (Nat.not_lt_zero i),
+      fun i lt => absurd lt (Nat.not_lt_zero i)⟩
 
 end BtcLean.Impl.ISA.RV64.Decode
