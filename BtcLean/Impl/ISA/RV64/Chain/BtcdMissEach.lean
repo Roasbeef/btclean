@@ -287,7 +287,8 @@ theorem leads_missEach {post : State → Prop} (lib : CoinRuntime G V)
         (bytes s (by simp only [List.mem_append] at mem ⊢; tauto))
       refine leads_missNext (i := i) (z := z) (o := os[i]) (os := os) (p := p) frame away'
         ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now,
-          pool.join others.split.1, others.split.2, far, same⟩ ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ (array.same (bytes _ (List.mem_append_right _
+          pool.join others.split.1, others.split.2, far, same⟩
+        ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ (array.same (bytes _ (List.mem_append_right _
           (List.mem_append_right _ (.head _)))) (others.split.2.held _ (.head _))) (by omega) own
         ?_ (key heap still) ⟨?_, ?_, ?_, ?_, ?_⟩ answer ?_ ?_ fun q heap l' eq' => ?_
       case refine_15 =>
