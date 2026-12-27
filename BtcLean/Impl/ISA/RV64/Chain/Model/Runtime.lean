@@ -39,6 +39,10 @@ def boxWord (n : Nat) (s : State) : State :=
   ⟨s.regs 1, fun k => if k = 10 then next s.mem else s.regs k,
     take s.mem n fun i => BitVec.ofNat 8 ((s.regs 10).toNat / 256 ^ i)⟩
 
+/-- `fmt.Sprintf` returns an empty string. -/
+def print (s : State) : State :=
+  ⟨s.regs 1, fun k => if k = 10 then next s.mem else if k = 11 then 0#64 else s.regs k, s.mem⟩
+
 /-- `memmove` copies bytes. -/
 def move (s : State) : State :=
   ⟨s.regs 1, s.regs, fun x =>
@@ -155,7 +159,8 @@ theorem runtime (new : serve 0x29c90#64 = newObject) (one : serve 0x81b30#64 = b
     (two : serve 0x81b40#64 = barrier) (four : serve 0x81b60#64 = barrier)
     (slice : serve 0x7e078#64 = makeSlice) (conv : serve 0x26b98#64 = box)
     (noptr : serve 0x26be8#64 = box) (conv32 : serve 0x26ca8#64 = boxWord 4)
-    (conv64 : serve 0x7a0a0#64 = boxWord 8) (copy : serve 0x81cd8#64 = move) :
+    (conv64 : serve 0x7a0a0#64 = boxWord 8) (copy : serve 0x81cd8#64 = move)
+    (text : serve 0xcc9c8#64 = print) :
     Runtime (program serve) where
   flag := ⟨by decide, by decide, fun _ _ => trivial⟩
   newObject S r m n al ready type size small _ dvd := by
@@ -176,5 +181,9 @@ theorem runtime (new : serve 0x29c90#64 = newObject) (one : serve 0x81b30#64 = b
   convT32 := leads_boxWord conv32 (by decide) (by decide) (by decide)
   convT64 := leads_boxWord conv64 (by decide) (by decide) (by decide)
   memmove S r m n ready size small _ _ := leads_move copy size ready small
+  sprintf S r m l k ready _ _ _ _ _ _ :=
+    leads_serve text .refl ((Grows.refl.le (Nat.zero_le _)).returned rfl rfl
+      ⟨Nat.zero_le _, fun _ hit => absurd hit (Nat.not_lt_zero _),
+        take_owned (m := m) (n := 0) 1 rfl (Nat.zero_le _)⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model
