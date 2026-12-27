@@ -21,7 +21,7 @@ variable {G : Program} {S : Given} {V : CoinMapView} {r : Nat → Word} {m : Mem
   {t : CoinTable} {flags : BtcLean.Script.Flags} {g₀ : Flags} {fs : Word}
   
 /-- A flag that is stored in one byte. -/
-theorem flag_byte (b : Prop) [Decidable b] :
+theorem widened_flag_byte (b : Prop) [Decidable b] :
     BitVec.setWidth 64 (BitVec.setWidth 8 (if b then 1#64 else 0#64)) =
       if b then 1#64 else 0#64 := by
   split <;> rfl
@@ -70,7 +70,7 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
     Nat.add_sub_cancel_left _ _] at now
   replace coins := coins.same lib.maps bytes
   xgo_run
-  simp only [flag_byte, shift_four]
+  simp only [widened_flag_byte, shift_four]
   have rest : ∀ (q : Nat → Word) (g : Flags) (heap : Memory) (new hs' : List (Word × Nat))
       (k : Nat), scriptHashCost G tx ≤ k →
       CostState G S V ⟨r 4, (r 4 + 8#64, 32) :: hs, sigCost G tx, m⟩ (r 4) (r 1) 32
@@ -110,7 +110,7 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
           rw [← BitVec.ofNat_add, shift_four, CoinTable.scriptCost, ite_eq_left on, Nat.add_comm]
         all_goals simp only [readMemory]
         all_goals
-          rw [flag_byte]
+          rw [widened_flag_byte]
           exact stored_flag _
       · replace verdict := verdict.2 ok
         xgo_run
@@ -124,7 +124,7 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
     case refine_1 =>
       exact (pool.less (qs := [(r 4 + 18446744073709551368#64, 8), (r 1, 8)]) (by region)).away
     case refine_4 => simp only [readMemory]
-    case refine_6 => exact flag_byte _
+    case refine_6 => exact widened_flag_byte _
     all_goals first | exact one | xgo_side
   · rw [ite_eq_left (by rw [ite_eq_right on]; rfl)]
     refine rest _ _ m₁ [] hs _ (Nat.le_add_right _ _)
@@ -133,7 +133,7 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
     case refine_4 => simp only [↓readPut, CoinTable.scriptCost, ite_eq_right on, Nat.add_zero]
     all_goals simp only [readMemory]
     all_goals
-      rw [flag_byte]
+      rw [widened_flag_byte]
       exact stored_flag _
 
 end BtcLean.Impl.ISA.X86.Chain
