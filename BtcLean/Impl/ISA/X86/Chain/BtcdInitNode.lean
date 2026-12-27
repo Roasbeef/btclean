@@ -74,7 +74,8 @@ theorem leads_initNode (rt : Runtime G) (big : BigLibrary G) (math : BigArithmet
     ⟨d, len, cap, fresh, fresh', sum, slice, apart, value, few⟩
   rw [narrow_ofNat, wide_small h.bits.toNat_lt, bitsOf_ofNat] at value
   xgo_run 368
-  refine leads_have (fun heap => NodeWords heap (r 4 + 18446744073709551472#64) 0#64 0#64 (q 0) 0 h ∧
+  refine leads_have (fun heap =>
+      NodeWords heap (r 4 + 18446744073709551472#64) 0#64 0#64 (q 0) 0 h ∧
       Big heap (q 0) d len cap (blockProof h.bits)) ⟨?_, value.same (by region) (by region)⟩
     fun ⟨node, value⟩ => ?_
   · have root : Symbolic.Bytes S.start (r 3 + 36#64) h.merkleRoot.bytes := head.root.value

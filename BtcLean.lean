@@ -255,6 +255,7 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdHeaderContext
 import BtcLean.Impl.ISA.X86.Chain.BtcdHeaderSanity
 import BtcLean.Impl.ISA.X86.Chain.BtcdInitNode
 import BtcLean.Impl.ISA.X86.Chain.BtcdLinkNode
+import BtcLean.Impl.ISA.X86.Chain.BtcdLock
 import BtcLean.Impl.ISA.X86.Chain.BtcdMedianTime
 import BtcLean.Impl.ISA.X86.Chain.BtcdNetwork
 import BtcLean.Impl.ISA.X86.Chain.BtcdNextDifficulty
@@ -267,6 +268,12 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdTestNetDifficulty
 import BtcLean.Impl.ISA.X86.Chain.BtcdTime
 import BtcLean.Impl.ISA.X86.Chain.BtcdTimeWarp
 import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
+import BtcLean.Impl.ISA.X86.Chain.BtcdViewFill
+import BtcLean.Impl.ISA.X86.Chain.BtcdViewLoops
+import BtcLean.Impl.ISA.X86.Chain.BtcdViewNow
+import BtcLean.Impl.ISA.X86.Chain.BtcdViewRead
+import BtcLean.Impl.ISA.X86.Chain.BtcdViewSearch
+import BtcLean.Impl.ISA.X86.Chain.BtcdViewStore
 import BtcLean.Impl.ISA.X86.Chain.BuildSkip
 import BtcLean.Impl.ISA.X86.Chain.ByteLibrary
 import BtcLean.Impl.ISA.X86.Chain.CalculateNextWork
@@ -324,6 +331,7 @@ import BtcLean.Impl.ISA.X86.Chain.Go.Ready
 import BtcLean.Impl.ISA.X86.Chain.Go.Returned
 import BtcLean.Impl.ISA.X86.Chain.Go.RuleVerdict
 import BtcLean.Impl.ISA.X86.Chain.Go.Runtime
+import BtcLean.Impl.ISA.X86.Chain.Go.SliceCopy
 import BtcLean.Impl.ISA.X86.Chain.Go.SortLibrary
 import BtcLean.Impl.ISA.X86.Chain.Go.Tactic
 import BtcLean.Impl.ISA.X86.Chain.Hasher

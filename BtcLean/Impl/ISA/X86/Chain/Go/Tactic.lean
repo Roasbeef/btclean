@@ -118,7 +118,8 @@ macro (name := xgoSideTactic) "xgo_side" : tactic => `(tactic|
     | (simp only [canonical_literal, Nat.reducePow, Nat.reduceLT]; done)
     | skip)
 
-/-- Open the frame of a function and pass the check of the stack bound. -/
+/-- Open the frame of a function and pass the check of the stack bound. A function
+with a very small frame has no check. -/
 elab "xgo_start " n:num : tactic => do
   let some decl ← lastFact ``Ready | throwError "no hypothesis `Ready`"
   let ready := mkIdent decl.userName
@@ -160,7 +161,8 @@ elab "xgo_start " n:num : tactic => do
      first
        | rw [ite_eq_right (Nat.not_le.mpr (Ready.bound $ready (by omega)))]
        | rw [ite_eq_right (Nat.not_le.mpr
-           (Ready.bound_below $ready (n := $n - 136) rfl (by omega)))])))
+           (Ready.bound_below $ready (n := $n - 136) rfl (by omega)))]
+       | skip)))
   splitReady ready type
 
 /-- Settle the conditions of a call. -/
