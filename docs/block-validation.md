@@ -654,6 +654,12 @@ of them as a condition or prove that it changes no verdict.
   the chain. The rule has fixed heights. `deploymentState` is a contract,
   [`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean), which says that
   both agree.
+* The pinned btcd can accept a block in which a transaction spends an output of a
+  later transaction (finding 47 in
+  [the btcd findings](../Verification/Btcd/findings.md)). The theorem about the
+  whole `checkConnectBlock` has to exclude such blocks as long as the pin does not
+  have the fix, btcsuite/btcd
+  [`b8cac5f`](https://github.com/btcsuite/btcd/commit/b8cac5f204f37ed94e3bf99002c9aeea46893ed0).
 * btcd skips the scripts of blocks up to the latest checkpoint.
 * btcd checks the sum of the fees for overflow and not for the money range. The
   range follows from the value of all coins of a valid chain.

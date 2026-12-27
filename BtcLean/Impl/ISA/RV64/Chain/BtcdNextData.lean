@@ -43,6 +43,10 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     (small : script.length < 2 ^ 31) (roomy : script.length ≤ cap) (big : cap < 2 ^ 63)
     (here : script.drop off = op :: tail) (few : k ≤ 4) (fits : n < 2 ^ 32)
     (rest : k + body.length = tail.length)
+    (place : n ≠ 0 → n ≤ body.length → r 9 + (BitVec.ofNat 64 k &&&
+      BitVec.sshiftRight (0#64 - BitVec.ofNat 64 (cap - off - 1 - k)) 63) =
+        d + BitVec.ofNat 64 (off + 1 + k))
+    (behind : tail.drop k = body)
     (field : Script.Token.lengthFieldSize op = k)
     (read : Script.Token.read op tail =
       if n ≤ body.length then some (⟨op, body.take n⟩, body.drop n) else none) :
@@ -60,13 +64,15 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
   go_run
   have left : BitVec.ofNat 64 (tail.length + 1) +
       (0#64 - BitVec.ofNat 64 k + 18446744073709551615#64) = BitVec.ofNat 64 body.length := by
+    clear place
     rw [← rest]
     bv_omega
   have space' : 0#64 - BitVec.ofNat 64 k + (BitVec.ofNat 64 (cap - off) + 18446744073709551615#64) =
       BitVec.ofNat 64 (cap - off - 1 - k) := by
+    clear place
     bv_omega
   rw [left, space', narrow_ofNat, signed_small (by omega), toInt_small (by omega)]
-  generalize r 9 + _ = p
+  generalize r 9 + _ = p at place ⊢
   by_cases large : n < 2 ^ 31
   · rw [narrow_ofNat, signed_small large, toInt_small (by omega)]
     by_cases enough : n ≤ body.length
@@ -86,12 +92,19 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
       have moved : BitVec.ofNat 64 off +
           (BitVec.ofNat 64 n - (0#64 - BitVec.ofNat 64 k) + 1#64) =
           BitVec.ofNat 64 (off + (⟨op, body.take n⟩ : Script.Token).byteSize) := by
+        clear place
         rw [Script.Token.byteSize, field, List.length_take, Nat.min_eq_left enough]
         bv_omega
       next_token (read.trans (ite_eq_left enough)) moved
+      refine .front (k := off + 1 + k) (c := cap - off - 1 - k) (by simp only [readMemory])
+        (by simp only [readMemory]) (fun any => ?_) enough (by omega) (by omega) (by omega) ?_
+      · simp only [readMemory]
+        exact place any enough
+      rw [← behind, ← List.drop_drop, ← List.drop_drop, here]
+      rfl
     · rw [ite_eq_left (by omega)]
       refine fail (op := op) rt lib table jumps code kept (by tx_fact) (by tx_fact)
-        (by tx_fact) self ?_
+        (by tx_fact) self (by rw [here]; simp) ?_
       intro op' tail' at'
       obtain ⟨rfl, rfl⟩ := List.cons.inj (here.symm.trans at')
       rw [read, ite_eq_right enough]
@@ -103,7 +116,7 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     go_run
     rw [ite_eq_right (by omega)]
     refine fail (op := op) rt lib table jumps code kept (by tx_fact) (by tx_fact) (by tx_fact)
-      self ?_
+      self (by rw [here]; simp) ?_
     intro op' tail' at'
     obtain ⟨rfl, rfl⟩ := List.cons.inj (here.symm.trans at')
     rw [read, ite_eq_right (by omega)]

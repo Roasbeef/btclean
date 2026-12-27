@@ -77,11 +77,18 @@ theorem leads_nextDirect (rt : Runtime G) (lib : TokenLibrary G) (table : Opcode
       congr 1
       omega
     next_token ((read_direct short).trans (ite_eq_left enough)) moved
+    refine .front (k := off + 1) (c := cap - off - 1)
+      (by simp only [readMemory]; rw [BitVec.ofNat_add]; bv_omega)
+      (by simp only [readMemory]; bv_omega)
+      (fun _ => by simp only [readMemory, BitVec.ofNat_add]) enough (by omega) (by omega)
+      (by omega) ?_
+    rw [← List.drop_drop, here]
+    rfl
   · rw [ite_eq_left (by omega)]
     refine fail (op := op) rt lib table jumps code ⟨now.stores (by region), frame, spill, cells,
       away, far,
       by simp only [readMemory], link, thread, ?_, ?_, ?_, ?_, ?_⟩ (by tx_fact) (by tx_fact)
-      (by tx_fact) (by simp only [readMemory]) fun op' tail' at' => ?_
+      (by tx_fact) (by simp only [readMemory]) (by rw [here]; simp) fun op' tail' at' => ?_
     iterate 5 simp only [readMemory]
     obtain ⟨rfl, rfl⟩ := List.cons.inj (here.symm.trans at')
     rw [read_direct short, ite_eq_right enough]

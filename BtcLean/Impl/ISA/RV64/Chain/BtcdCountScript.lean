@@ -59,7 +59,7 @@ theorem leads_countLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
   go_call leads_tokenNext rt lib table with q heap done
   · exact ⟨by simp only [readMemory], by simp only [readMemory], by simp only [readMemory],
       by simp only [readMemory], by simp only [readMemory]⟩
-  rcases done with ⟨no, none⟩ | ⟨yes, op, tail, tok, rest, here, read, at', record, room⟩
+  rcases done with ⟨no, none, -⟩ | ⟨yes, op, tail, tok, rest, here, read, at', record, room, -⟩
   · have zero : sigOpCountFrom accurate previous (script.drop off) = 0 := by
       match eq : script.drop off with
       | [] => rw [sigOpCountFrom]

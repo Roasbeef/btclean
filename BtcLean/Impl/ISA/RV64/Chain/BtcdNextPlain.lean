@@ -49,6 +49,7 @@ theorem leads_nextPlain (rt : Runtime G) (lib : TokenLibrary G)
   · go_run
     go_return
     next_token (read_plain plain) moved
+    exact .none (by simp only [readMemory]) (by simp only [readMemory])
   · go_run
     go_call lib.barrier3 _ _ _ with q heap ⟨kept, own, spot⟩
     have aside := Now.scratch_away now spot
@@ -56,5 +57,6 @@ theorem leads_nextPlain (rt : Runtime G) (lib : TokenLibrary G)
     go_run
     go_return
     next_token (read_plain plain) moved
+    exact .none (by simp only [readMemory]) (by simp only [readMemory])
 
 end BtcLean.Impl.ISA.RV64.Chain
