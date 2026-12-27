@@ -366,6 +366,19 @@ four pinned binaries, the SpendCheck, EngineCheck, CoreSpendCheck, CoreCheck and
 BarrierCheck replays, the original btcd replay and both sets of negative
 controls. All nine parts of the path audit.
 
+**What ran on the fifth and sixth round, which add Core's signature cache code,
+btcd's concrete cache memory on RV64 and the hash functions (`6b4614a09`).** The full
+library build and all test modules (15,512 jobs). The comparison of the Lean
+images with the four pinned binaries, the SpendCheck, EngineCheck,
+CoreSpendCheck, CoreCheck and BarrierCheck replays, the original btcd replay and
+both sets of negative controls. All nine parts of the path audit. The audit now
+names `obligationsBy` and `taproot_spendsBy`, because the x86-64 theorems use
+these general lemmas and no longer the special cases `obligations` and
+`taproot_spends`. The module audit and the linter on `BtcLean` and `Tests` ran
+on this commit's successor, which adds the audit rule for code names that Lean
+read as variables, opens one namespace and renames three tactics. The changed
+modules and everything that imports them were built again there.
+
 **What did not run.** GoProof and SailCheck have not run since `e1e706f1`. Plain
 `lake test` downloads fixtures from mempool.space and blockstream.info, which
 the checkout could not reach. Human review is open.
