@@ -57,7 +57,8 @@ theorem HoldRun.perm (run : HoldRun G V C S H f n s t l W c depth e q m) (perm :
 /-- The callee can write its frame of `k` bytes and the ranges `a` of its caller. -/
 theorem HoldRun.enter (run : HoldRun G V C S H f n s t l W c depth e q m)
     (at_ : sp = H.sp - BitVec.ofNat 64 k) (split : d + k ≤ depth) (even : k % 8 = 0)
-    (use : Covered a f) (apart : a.Pairwise Apart) (leave : Covered b f) (far : ∀ r ∈ b, Away r a) (top : q' 2 = sp) (thread : q' 27 = G.thread) :
+    (use : Covered a f) (apart : a.Pairwise Apart) (leave : Covered b f)
+    (far : ∀ r ∈ b, Away r a) (top : q' 2 = sp) (thread : q' 27 = G.thread) :
     HoldRun G V C S (H.inner sp b m) ((sp, k) :: a) n s t l W c d e q' m := by
   subst at_
   have fit : k ≤ depth := by omega

@@ -54,8 +54,8 @@ theorem leads_verifyTip (blocks : BlockLibrary G) (lib : IndexLibrary G V)
   have frame := Stack.owned run.now.stack (n := 408) (by omega) (by decide)
   rw [← sub] at frame
   obtain ⟨shown₃, input₃, place₃, place₄, -, -⟩ := id run.site
-  have run := run.enter (d := d) (a := [(sp + 416#64, 24)]) (q' := Btcd.RiscV.put q 2 sp) sub split
-    (by decide) use (List.pairwise_singleton _ _) leave far rfl thread
+  have run := run.enter (d := d) (a := [(sp + 416#64, 24)]) (q' := Btcd.RiscV.put q 2 sp) sub
+    split (by decide) use (List.pairwise_singleton _ _) leave far rfl thread
   simp only [BitVec.add_assoc, addLiterals] at bound
   have shownD := lists.shown _ (.head _)
   have shownL := lists.shown _ (.tail _ (.head _))
