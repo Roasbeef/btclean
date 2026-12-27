@@ -96,6 +96,7 @@ private theorem inner (lt : j < 8) (top : Nat.size (number m (r 10) 32) = 32 * j
         rw [top, size_top less h, narrow_ofNat, shift_five (by omega), count_up (by omega),
           count_up (b := 1) (by omega), Nat.add_assoc]
 
+omit one gap in
 set_option maxRecDepth 65536 in
 /-- The highest word was found. -/
 private theorem found (lt : j < 8) (zeros : ∀ i, j < i → i < 8 → limb m (r 10) i = 0)
@@ -131,7 +132,7 @@ private theorem outer (lt : j < 8) (zeros : ∀ i, j < i → i < 8 → limb m (r
     Leads p lib ⟨coreRV64UintBitsBase + 26#64, u, heap⟩
       (Returned ⟨coreRV64UintBitsBase, r, m⟩ [(r 2 - 32#64, 32)] fun q _ =>
         q 10 = BitVec.ofNat 64 (Nat.size (number m (r 10) 32))) := by
-  have found := fun j u heap => @found p lib cell m r j u heap host link stack one gap
+  have found := fun j u heap => @found p lib cell m r j u heap host link stack
   obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover⟩ := host
   induction j generalizing u with
   | zero =>
