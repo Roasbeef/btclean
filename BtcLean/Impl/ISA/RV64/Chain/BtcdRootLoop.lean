@@ -74,7 +74,8 @@ set_option maxRecDepth 65536 in
 theorem leads_rootLoop {d : Word} {cap : Nat} {more : List (Word × Nat)} {m : Memory}
     {r : Nat → Word} (fix : RootRoom G S c) (i : Nat) (le : i ≤ c.txs.length)
     (st : RootState G S c d cap i (forest ((leaves c.witness c.txs).take i)) more
-      (idsCost G (c.txs.drop i) + e) m) (regs : RootRegisters G c r) (index : r 5 = BitVec.ofNat 64 i)
+      (idsCost G (c.txs.drop i) + e) m) (regs : RootRegisters G c r)
+    (index : r 5 = BitVec.ofNat 64 i)
     (next : ∀ d' cap' more' q heap, RootRegisters G c q →
       RootState G S c d' cap' c.txs.length (forest (leaves c.witness c.txs)) more' e heap →
       Leads G.p G.lib ⟨0x2eac54#64, q, heap⟩ post) :
@@ -110,10 +111,12 @@ theorem leads_rootLoop {d : Word} {cap : Nat} {more : List (Word × Nat)} {m : M
   replace st := st.locals fix jumps code sizes (by region)
   have saved : readLE (Btcd.RiscV.storeLE 8 m (c.sp + 80#64) (BitVec.ofNat 64 i))
       (c.sp + 80#64) 8 = BitVec.ofNat 64 i := by simp only [readMemory]
-  generalize Btcd.RiscV.storeLE 8 m (c.sp + 80#64) (BitVec.ofNat 64 i) = m' at st saved jumps code sizes ⊢
+  generalize Btcd.RiscV.storeLE 8 m (c.sp + 80#64) (BitVec.ofNat 64 i) = m'
+    at st saved jumps code sizes ⊢
   have tail (y : Hash256) (d' : Word) (cap' : Nat) (more' : List (Word × Nat)) (q : Nat → Word)
-      (heap : Memory) (eq : leaf c.witness i c.txs[i] = y) (top : q 2 = c.sp) (thread : q 27 = G.thread)
-      (st : RootState G S c d' cap' (i + 1) (carry i (forest ((leaves c.witness c.txs).take i)) y)
+      (heap : Memory) (eq : leaf c.witness i c.txs[i] = y) (top : q 2 = c.sp)
+      (thread : q 27 = G.thread) (st : RootState G S c d' cap' (i + 1)
+        (carry i (forest ((leaves c.witness c.txs).take i)) y)
         more' (idsCost G (c.txs.drop (i + 1)) + e) heap)
       (same : readLE heap (c.sp + 80#64) 8 = BitVec.ofNat 64 i) :
       Leads G.p G.lib ⟨0x2eaa88#64, q, heap⟩ post := by
@@ -147,8 +150,8 @@ theorem leads_rootLoop {d : Word} {cap : Nat} {more : List (Word × Nat)} {m : M
         ⟨_, .head _, List.mem_singleton.mp mem ▸ by region⟩
       replace st := st.locals fix jumps code sizes changes
       go_run
-      refine leads_rootAdd (y := 0) (e := idsCost G (c.txs.drop (0 + 1)) + e) fix (st.cheaper (by omega))
-        (by tx_fact) (by tx_fact) (by simp only [↓readPut]; decide) (by tx_fact) ?_ filled
+      refine leads_rootAdd (y := 0) (e := idsCost G (c.txs.drop (0 + 1)) + e) fix
+        (st.cheaper (by omega)) (by tx_fact) (by tx_fact) (by simp only [↓readPut]; decide) (by tx_fact) ?_ filled
         (by decide) ?_
       · exact zero_bytes zeros
       intro d' cap' q heap top thread st same

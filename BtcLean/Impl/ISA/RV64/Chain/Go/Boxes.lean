@@ -1,5 +1,7 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.BoxId
 import BtcLean.Impl.ISA.RV64.Chain.Go.IdResult
 import BtcLean.Impl.ISA.RV64.Chain.Go.Narrow
+import BtcLean.Impl.ISA.RV64.Chain.Go.NewCaches
 import BtcLean.Impl.ISA.RV64.Chain.Go.Pool
 
 /-!
@@ -167,14 +169,6 @@ theorem Ready.enter_boxes {depth : Nat} {n : Nat}
     exact fun s mem => apart.away s (List.mem_append_right _ mem)
   · rwa [List.append_nil]
 
-/-- What a function that asks for ids does with the caches. The new objects are `new`. -/
-structure NewCaches (G : Program) (m : Memory) (hs : List (Word × Nat)) (bs : List Word)
-    (txs : List Tx) (new : List (Word × Nat)) (heap : Memory) : Prop where
-  /-- The new objects are new. -/
-  fresh : ∀ s ∈ new, Fresh G m heap [] s
-  /-- The caches are right. -/
-  caches : List.Forall₂ (Caches G heap (hs ++ new)) bs txs
-
 /-- A call that may fill all caches. It may also write the ranges `ws`. -/
 theorem leads_boxCall {out : List (Word × Nat) → (Nat → Word) → Memory → Prop}
     (now : Now G S A sp depth w l new k m) (boxes : Boxes G S A sp l bs txs hs more m)
@@ -324,16 +318,6 @@ theorem caches_set {hs' : List (Word × Nat)} {b : Word} {tx : Tx} {i : Nat}
       have mem : (b + 8#64, 24) ∈ boxCells bs := List.mem_map.mpr ⟨b, List.mem_of_getElem? one, rfl⟩
       exact .cons (head.same (cells _ (.head _) (apart _ mem).symm) more kept)
         (ih one two rest fun s mem => cells s (.tail _ mem))
-
-/-- What Hash or WitnessHash of one structure does with the caches of all. -/
-structure BoxId (G : Program) (hs : List (Word × Nat)) (h : Hash256) (new : List (Word × Nat))
-    (q : Nat → Word) (heap : Memory) : Prop where
-  /-- The result is one of the objects. -/
-  mem : (q 10, 32) ∈ hs ++ new
-  /-- It can be read. -/
-  shown : Shown G.p.readable 1 (q 10, 32)
-  /-- It has the hash. -/
-  value : Symbolic.Bytes heap (q 10) h.bytes
 
 /-- A call that asks the structure at `b` for a hash. -/
 theorem leads_boxId {b : Word} {tx : Tx} {i : Nat} {h : Hash256}

@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.BlockRules.Encoding
+import BtcLean.Impl.ISA.RV64.Chain.Go.RawAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.TxAt
 
 /-!
@@ -16,21 +17,6 @@ namespace BtcLean.Impl.ISA.RV64.Go
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 open BtcLean.Serialize (Codec)
-
-/-- The slice header at `a` has these bytes and is not nil. -/
-structure RawAt (G : Program) (S : Given) (a : Word) (bytes : List UInt8) (cap : Nat) : Prop where
-  /-- The bytes. -/
-  text : Text G S (readLE S.start a 8) bytes
-  /-- The pointer is not nil. -/
-  some : readLE S.start a 8 ≠ 0#64
-  /-- The length. -/
-  len : readLE S.start (a + 8#64) 8 = BitVec.ofNat 64 bytes.length
-  /-- The capacity. -/
-  space : readLE S.start (a + 16#64) 8 = BitVec.ofNat 64 cap
-  /-- The length is at most the capacity. -/
-  fit : bytes.length ≤ cap
-  /-- The capacity is a Go int. -/
-  small : cap < 2 ^ 63
 
 /-- The structure at `b` has this transaction. -/
 structure BoxAt (G : Program) (S : Given) (b : Word) (tx : Tx) : Prop where

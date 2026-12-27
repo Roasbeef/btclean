@@ -103,7 +103,8 @@ theorem leads_rootAgain {m : Memory} {r : Nat → Word} {x : Hash256} {rest : Li
   have part := slot_part (d := d) (i := rest.length) fit (by omega)
   have place := slot_owned array (i := rest.length) fit
   have clear : Away (d + BitVec.ofNat 64 (32 * rest.length), 32)
-      [(c.sp, 88), (c.s, 32), (c.sp + 96#64, 72)] := fun s mem => apart_parts (away s mem) part .refl
+      [(c.sp, 88), (c.s, 32), (c.sp + 96#64, 72)] := fun s mem =>
+    apart_parts (away s mem) part .refl
   go_run
   rw [ite_eq_left (by rw [length_pred]; simp only [BitVec.toNat_ofNat]; omega), length_pred]
   go_run 1098

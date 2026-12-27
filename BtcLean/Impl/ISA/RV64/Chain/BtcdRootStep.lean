@@ -69,8 +69,8 @@ theorem leads_rootAdd (fix : RootRoom G S c)
       2 * G.fee * roots.length + 2 * G.fee := by rw [← Nat.mul_add, size, Nat.mul_succ]
   rcases moved with ⟨rfl, rfl, fit⟩ | ⟨lt, fit, small, fresh, own⟩
   · refine next d' cap' q heap top thread ⟨jumps, code, sizes, now.less (by region) (by region)
-      (by region) le_rfl ?_, boxes', array, away, small, new, fit, by tx_fact, by tx_fact, by tx_fact,
-      by tx_fact, by tx_fact⟩ (by tx_fact)
+      (by region) le_rfl ?_, boxes', array, away, small, new, fit, by tx_fact, by tx_fact,
+      by tx_fact, by tx_fact, by tx_fact⟩ (by tx_fact)
     have free : moveCost G cap' (carry count roots y).length = 0 :=
       ite_eq_right (Nat.not_lt.mpr fit)
     omega
@@ -79,8 +79,8 @@ theorem leads_rootAdd (fix : RootRoom G S c)
       others_nil
     have now := Now.grow was now fresh (by region)
     refine next d' cap' q heap top thread ⟨jumps, code, sizes, now.less (by region) (by region)
-      (by region) le_rfl (by omega), (boxes.grow boxes' fresh).less (by region), own, clear, small, new, fit, by tx_fact, by tx_fact,
-      by tx_fact, by tx_fact, by tx_fact⟩ (by tx_fact)
+      (by region) le_rfl (by omega), (boxes.grow boxes' fresh).less (by region), own, clear,
+      small, new, fit, by tx_fact, by tx_fact, by tx_fact, by tx_fact, by tx_fact⟩ (by tx_fact)
 
 /-- The first eight bytes of a structure btcutil.Tx, its caches and the rest of it meet no
 range that the caller can write. -/

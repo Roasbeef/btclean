@@ -4,6 +4,11 @@ import BtcLean.Impl.ISA.RV64.Chain.TxState
 /-!
   # The id of a transaction with witnesses in btcd on RV64
 
+  Tx.Hash does not serialize a transaction again if it has the stored bytes. It cuts
+  the marker, the flag and the witnesses out of them and hashes the rest.
+
+  Checked claims:
+  * `leads_txHash_cut`: the hash of the rest is the id.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain

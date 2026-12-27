@@ -43,7 +43,8 @@ theorem leads_txWitnessHash_new (rt : Runtime G) (msg : MessageLibrary G) (types
     (ready : Ready G S r m [(r 2 + 8#64, 8), (r 10 + 16#64, 8)] [] (G.deep + 168) (2 * G.fee))
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 8))
     (far : Apart (r 2 + 8#64, 8) (r 10, 64)) (box : BoxAt G S (r 10) tx)
-    (none : readLE m (r 10 + 16#64) 8 = 0#64) (small : (Serialize.Codec.encode tx).length < 2 ^ 32) :
+    (none : readLE m (r 10 + 16#64) 8 = 0#64)
+    (small : (Serialize.Codec.encode tx).length < 2 ^ 32) :
     Leads G.p G.lib ⟨btcdRV64TxWitnessHashBase, r, m⟩
       (Returned G ⟨btcdRV64TxWitnessHashBase, r, m⟩ [(r 2 + 8#64, 8), (r 10 + 16#64, 8)]
         (2 * G.fee) (NewHash G m (r 10 + 16#64) tx.wtxid)) := by
@@ -85,7 +86,8 @@ theorem leads_txWitnessHash_new (rt : Runtime G) (msg : MessageLibrary G) (types
     go_hold ownText
     go_run
     refine leads_have (fun heap => Symbolic.Bytes heap (readLE S.start (r 10 + 40#64) 8)
-      (Serialize.Codec.encode tx)) (text.bytes (now.stores (by region)).world.still) fun source => ?_
+      (Serialize.Codec.encode tx)) (text.bytes (now.stores (by region)).world.still)
+        fun source => ?_
     go_call msg.doubleHashSlice _ _ _ (Serialize.Codec.encode tx) with u heap hash
     change Symbolic.Bytes _ _ tx.wtxid.bytes at hash
     go_run 86

@@ -163,8 +163,8 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
     replace hash := hash.copy (Merkle.combine z y).length_val.le copy
     go_run 230
     refine ih (h := h + 1) (filled := less) next jumps code (k := k - 2 * G.fee) (by go_state)
-      (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) ?_ hash ⟨by tx_fact, by tx_fact,
-        by tx_fact, by tx_fact, ?_⟩ (by omega) enough result
+      (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) ?_ hash
+      ⟨by tx_fact, by tx_fact, by tx_fact, by tx_fact, ?_⟩ (by omega) enough result
     · simp only [↓readPut, BitVec.setWidth_ofNat_of_le (by decide : 8 ≤ 64)]
       apply BitVec.eq_of_toNat_eq
       simp only [BitVec.toNat_add, BitVec.toNat_setWidth, BitVec.toNat_ofNat]

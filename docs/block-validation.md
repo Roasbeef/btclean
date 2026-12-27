@@ -42,6 +42,11 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |
+| `HashMerkleBranches` | btcd RV64 | [`leads_merkleBranches`](../BtcLean/Impl/ISA/RV64/Chain/BtcdMerkleBranches.lean) |
+| `rollingMerkleTreeStore.add` | btcd RV64 | [`leads_merkleAdd`](../BtcLean/Impl/ISA/RV64/Chain/BtcdMerkleLoop.lean) |
+| `Tx.Hash` | btcd RV64 | [`leads_txHash`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxHashCached.lean) |
+| `Tx.WitnessHash` | btcd RV64 | [`leads_txWitnessHash`](../BtcLean/Impl/ISA/RV64/Chain/BtcdWitnessHashCached.lean) |
+| `CalcMerkleRoot` | btcd RV64 | [`leads_calcMerkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/BtcdRootCalc.lean) |
 
 Everything else below is open.
 
