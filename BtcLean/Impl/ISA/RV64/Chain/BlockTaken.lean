@@ -20,8 +20,9 @@ in the ranges `old`. It returns with the memory `heap`. The block `B` comes behi
 `bs`. The function has made the objects `N`, which never change again. -/
 structure BlockTaken (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m : Memory)
     (old : List (Word × Nat)) (b i v x : Word) (c : CoinState) (k : Nat)
-    (T : Hash256 → List BlockHeader) (B : BtcLean.Block) (bs : List BtcLean.Block) (N : List (Word × Nat)) (s' : BestStore)
-    (t' : Word) (c' : CoinState) (W' : Word → Word) (f' : List (BitVec 8) → Word)
+    (T : Hash256 → List BlockHeader) (B : BtcLean.Block) (bs : List BtcLean.Block)
+    (N : List (Word × Nat)) (s' : BestStore) (t' : Word) (c' : CoinState) (W' : Word → Word)
+    (f' : List (BitVec 8) → Word)
     (T' : Hash256 → List BlockHeader) (ms' : List (Word × Nat)) (k' : Nat) (q : Nat → Word)
     (heap : Memory) : Prop where
   /-- The objects are new. -/

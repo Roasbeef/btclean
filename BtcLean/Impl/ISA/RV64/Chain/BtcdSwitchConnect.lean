@@ -105,7 +105,8 @@ theorem leads_switchConnect (rt : Runtime G) (lib : IndexLibrary G V)
   go_run
   by_cases ok : C.exist (C.after c.chain) B
   · hold_call (run.scratch lib coins ?_ ?_ ?_).store (B := B) (x := H.sp + 128#64) (d := q₂ 10)
-      (T := T) lib coins code ok deep' ?_ ?_ ?_ cache' ?_ ?_ settled ?_ tall passes ?_ ?_ ?_ ?_ (.head _)
+      (T := T) lib coins code ok deep' ?_ ?_ ?_ cache' ?_ ?_ settled ?_ tall passes ?_
+      ?_ ?_ ?_ (.head _)
       own₅ ?_ ?_ ?_ with [cs₂, k₂, q₃, heap] ⟨le₂, ok₂⟩
     go_run
     hold_call (run.scratch lib coins ?_ ?_ ?_).connect (B := B) (x := v) (T := T) coins code deep'
@@ -143,7 +144,8 @@ theorem leads_switchConnect (rt : Runtime G) (lib : IndexLibrary G V)
         ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩)
       all_goals hold_side
   · hold_call (run.scratch lib coins ?_ ?_ ?_).missing (B := B) (x := H.sp + 128#64) (d := q₂ 10)
-      (T := T) lib coins code ok deep' ?_ ?_ ?_ cache' ?_ ?_ settled ?_ tall passes ?_ ?_ ?_ ?_ (.head _)
+      (T := T) lib coins code ok deep' ?_ ?_ ?_ cache' ?_ ?_ settled ?_ tall passes ?_
+      ?_ ?_ ?_ (.head _)
       own₅ ?_ ?_ ?_ with [q₃, heap] ⟨some₂, other₂⟩
     go_run
     rw [ite_eq_right some₂]

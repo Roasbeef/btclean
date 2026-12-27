@@ -124,7 +124,8 @@ theorem leads_bestSwitch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
       (sp := u 2 + 18446744073709551080#64) (b := bestLeft u) rt blocks lib
       coins undo types types' logs output logger jumps views starts checks coinCode locks index run
       open_ (by omega) (by omega) (by omega) use leave far cover own even r₁₀ r₁₁ r₁₂ lists
-      (fun r mem => ?_) (plan clean) store cache cache' siteShown (by rw [two]; exact size) fits tall
+      (fun r mem => ?_) (plan clean) store cache cache' siteShown (by rw [two]; exact size) fits
+      tall
       (by rw [one, two]; omega)).frozen G.keep).bind ?_
     · exact List.mem_append_right _ (List.mem_append_left _ mem)
     clear run

@@ -76,7 +76,8 @@ theorem leads_connectBest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockL
     have first := known.block 0 B rfl
     refine (leads_bestExtend rt lib coins db works closure output types.view jumps locks index
       coinCode parts (by omega) (by omega) (known.status 0 (Nat.zero_le _)) rfl known.chain
-      (by rw [eq]; rfl) top settled block (by omega) previous cache cache' first.passes first.start run
+      (by rw [eq]; rfl) top settled block (by omega) previous cache cache' first.passes
+      first.start run
       ?_).mono fun x back => back.imp fun q heap result => ?_
     · unfold chosenCost at cheap
       rw [List.headD_cons] at cheap
