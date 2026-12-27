@@ -37,10 +37,6 @@ def ItemDone (p : Permissions) (lib : Library) (cell counter : Word) (r : Nat �
   Measuring p lib cell counter r m (w + BitVec.ofNat 64 (packedSize x.length)) t.regs t.mem ∧
   Keeps [19, 21, 22, 23, 24] t.regs u ∧ t.regs 8 = b + 24#64
 
-/-- The distance to an address behind the start. -/
-theorem add_sub_cancel_word (a b : Word) : a + b - a = b := by
-  rw [BitVec.add_comm, BitVec.add_sub_cancel]
-
 /-- An empty range starts at its end. -/
 theorem self_add (eq : a = a + b) : b = 0#64 := by bv_omega
 
@@ -191,8 +187,8 @@ theorem stackStep (site : Site p counter r m) {i n : Nat} (lt : i < n) (small : 
             BitVec.ofNat 64 (itemsSize (y :: ys)) := by
       rw [BitVec.add_assoc, ← BitVec.ofNat_add]
       rfl
-    refine (itemLoop (cell := cell) (w := w + BitVec.ofNat 64 (prefixSize (y :: ys).length)) (v := u)
-      (b := start) site' ?_ rows room ?_ ?_ rfl ?_).bind ?_
+    refine (itemLoop (cell := cell) (w := w + BitVec.ofNat 64 (prefixSize (y :: ys).length))
+      (v := u) (b := start) site' ?_ rows room ?_ ?_ rfl ?_).bind ?_
     case refine_5 =>
       rintro ⟨_, q, _⟩ ⟨pc, frame, same⟩
       dsimp only at pc frame same

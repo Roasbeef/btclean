@@ -1,6 +1,6 @@
-import BtcLean.Consensus.Pow.Retarget
 import BtcLean.Impl.ISA.RV64.Chain.GetAncestor
 import BtcLean.Impl.ISA.RV64.Chain.GetCompact
+import BtcLean.Impl.ISA.RV64.Chain.Period
 import BtcLean.Impl.ISA.RV64.Chain.PowParamsAt
 import BtcLean.Impl.ISA.RV64.Chain.UintCompare
 import BtcLean.Impl.ISA.RV64.Chain.UintDiv
@@ -50,16 +50,6 @@ private structure Frame (cell : Word) (r : Nat → Word) (m : Memory) (span : Na
   sg : readLE heap (r 2 - 72#64) 8 = readLE m cell 8
   changes : Changes [(r 2 - 4576#64, 4576)] m heap
 
-/-- The signed difference of two times. -/
-private theorem apart_times (x y : UInt32) :
-    (x.toBitVec.setWidth 64 - y.toBitVec.setWidth 64).toInt = (x.toNat : Int) - y.toNat := by
-  have := x.toNat_lt
-  have := y.toNat_lt
-  rw [BitVec.toInt_sub, BitVec.toInt_eq_toNat_cond, BitVec.toInt_eq_toNat_cond,
-    BitVec.toNat_setWidth, BitVec.toNat_setWidth, UInt32.toNat_toBitVec, UInt32.toNat_toBitVec,
-    Int.bmod_def]
-  split_ifs <;> omega
-
 /-- The compiler divides a signed number by four. -/
 private theorem quarter {n : Nat} (small : n < 2 ^ 62) :
     (((BitVec.ofNat 64 n).sshiftRight 63 &&& 3#64) + BitVec.ofNat 64 n).sshiftRight 2 =
@@ -74,16 +64,6 @@ private theorem quarter {n : Nat} (small : n < 2 ^ 62) :
   rw [BitVec.toInt_sshiftRight, toInt_small (by omega), toInt_small (by omega),
     Int.shiftRight_eq_div_pow]
   rfl
-
-/-- A word whose signed value is the clamped time. -/
-private theorem clamped {w : Word} (small : params.targetTimespan < 2 ^ 60)
-    (value : w.toInt = min (max ((last.time.toNat : Int) - first.time.toNat)
-      (params.targetTimespan / 4 : Nat)) (params.targetTimespan * 4 : Nat)) :
-    w = BitVec.ofNat 64 (params.clampedTimespan last.time first.time) := by
-  apply BitVec.eq_of_toInt_eq
-  have range := PowParams.clampedTimespan_mem params last.time first.time
-  rw [value, toInt_small (by omega), PowParams.clampedTimespan]
-  split_ifs <;> omega
 
 set_option maxRecDepth 65536 in
 /-- The function clamps the time. -/
@@ -240,26 +220,6 @@ private theorem scale {base span : Nat} (host : Host p lib cell m) (link : (r 1)
     ((number_changes (rs := [(r 2 - 104#64, 32)]) (m := heap) (by region) (by region)).trans
       product)
     (number_word (by omega) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact))
-
-/-- The ancestor at the start of a period is the entry of the first header. -/
-theorem first_entry {w : Word} (lead : 0 < params.interval)
-    (period : params.interval ≤ rest.length + 1)
-    (start : (last :: rest.headers)[params.interval - 1]? = some first) :
-    ∃ a older, Branch.below ((w, last) :: rest) (rest.length + 1 - params.interval) =
-      (a, first) :: older := by
-  have size : ((w, last) :: rest).length = rest.length + 1 := List.length_cons
-  have steps : ((w, last) :: rest).length - 1 - (rest.length + 1 - params.interval) =
-      params.interval - 1 := by omega
-  rw [Branch.below, steps]
-  have head : (((w, last) :: rest).drop (params.interval - 1)).head?.map Prod.snd =
-      some first := by
-    rw [List.head?_drop, ← List.getElem?_map, List.map_cons]
-    exact start
-  cases h : ((w, last) :: rest).drop (params.interval - 1) with
-  | nil => simp [h] at head
-  | cons e older =>
-    rw [h] at head
-    exact ⟨e.1, older, by rw [← Option.some.inj head]⟩
 
 set_option maxRecDepth 65536 in
 /-- The part that computes a new target. The first header of the period is the
