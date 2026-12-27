@@ -52,6 +52,9 @@ Further limits on btcd:
   The proofs do not run their code. On both machines the proofs do run
   the functions that btcd uses to build its messages: `newTxSigHashes`, the
   methods of `bytes.Buffer`, the writers in `wire`, `TaggedHash` and `HashB`.
+  On RV64 btcd's code for SHA-256, SHA-1, RIPEMD-160 and
+  [Hash160](../BtcLean/Impl/ISA/RV64/GoHash160/Hash.lean) is proved to compute
+  these hashes. The proofs of the engine do not use that yet.
 
 Further limits on Core:
 

@@ -20121,6 +20121,24 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.accept_every_honest
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.served_every_cached
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_every_cached
+#assert_axioms BtcLean.Impl.ISA.RV64.GoMove.leads_move
+#assert_axioms BtcLean.Impl.ISA.RV64.GoSha256.leads_block
+#assert_axioms BtcLean.Impl.ISA.RV64.GoSha256.leads_reset
+#assert_axioms BtcLean.Impl.ISA.RV64.GoSha256.leads_write
+#assert_axioms BtcLean.Impl.ISA.RV64.GoSha256.leads_digest
+#assert_axioms BtcLean.Impl.ISA.RV64.GoSha256.leads_sum
+#assert_axioms BtcLean.Impl.ISA.RV64.GoSha256.leads_single
+#assert_axioms BtcLean.Impl.ISA.RV64.GoSha256.leads_ask
+#assert_axioms BtcLean.Impl.ISA.RV64.GoSha256.leads_grown
+#assert_axioms BtcLean.Impl.ISA.RV64.GoSha1.leads_block
+#assert_axioms BtcLean.Impl.ISA.RV64.GoSha1.leads_write
+#assert_axioms BtcLean.Impl.ISA.RV64.GoSha1.leads_digest
+#assert_axioms BtcLean.Impl.ISA.RV64.GoSha1.leads_single
+#assert_axioms BtcLean.Impl.ISA.RV64.GoRipemd160.leads_block
+#assert_axioms BtcLean.Impl.ISA.RV64.GoRipemd160.leads_write
+#assert_axioms BtcLean.Impl.ISA.RV64.GoRipemd160.leads_sum
+#assert_axioms BtcLean.Impl.ISA.RV64.GoRipemd160.leads_single
+#assert_axioms BtcLean.Impl.ISA.RV64.GoHash160.leads_hash160
 
 /-! ## Every spend in a block in the concrete memories -/
 

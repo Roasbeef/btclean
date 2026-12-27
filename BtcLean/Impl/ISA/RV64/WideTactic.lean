@@ -156,6 +156,13 @@ simproc_decl sortPut (put _ _ _) := fun e => do
   let (out, some proof) ← insertWrite r k v | return .continue
   return .done { expr := out, proof? := some proof }
 
+/-- A single byte of a changed memory is a load of one byte. -/
+theorem stored_byte (w : Nat) (m : Memory) (b v x : Word) :
+    storeLE w m b v x = (readLE (storeLE w m b v) x 1).setWidth 8 := by
+  rw [readLE, readLE, Nat.mul_zero, BitVec.shiftLeft_zero, BitVec.add_zero]
+  generalize storeLE w m b v x = y
+  bv_decide
+
 /-- Simplify the obligations of a stretch and the state behind it. -/
 macro (name := rvSimpTactic) "rv_simp" : tactic => `(tactic|
   simp (config :=
@@ -173,7 +180,7 @@ macro (name := rvSimpTactic) "rv_simp" : tactic => `(tactic|
     BitVec.xor_self, BitVec.zero_and, BitVec.zero_or, BitVec.or_zero, BitVec.sub_zero,
     true_and, and_true, beq_self_eq_true, bne_self_eq_false, Bool.false_eq_true,
     decide_eq_true_eq, beq_iff_eq, bne_iff_ne, ne_eq, not_true_eq_false, not_false_eq_true,
-    ite_not, narrow_signed, narrow_wide])
+    ite_not, narrow_signed, narrow_wide, stored_byte])
 
 /-- Is the hypothesis a fact that survives changes of writable memory? Such a
 predicate has the memory as its last argument and a theorem `frozen`. -/

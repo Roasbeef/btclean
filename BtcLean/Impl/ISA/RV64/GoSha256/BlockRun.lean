@@ -24,9 +24,6 @@ round constants. -/
 def blockShapes : List Shape := [
   ⟨1, 8, 64, 8, true⟩, ⟨2, 0, 32, 8, true⟩, ⟨3, 0, 64, 1, false⟩, ⟨0, constantsBase, 256, 8, false⟩]
 
-/-- The function calls no library function to reverse bytes. -/
-def noReverse : Nat := 1
-
 /-- The registers at the head of the loop. The working variables have the names 1 to 8. -/
 def loopRegs : List Value := (List.range 32).map fun i =>
   if 10 ≤ i ∧ i < 18 then .word .loose (.name (i - 9)) else match i with
@@ -56,8 +53,10 @@ def blockWords : List Expr := names 9 16
 /-- One pass through the loop. -/
 def blockPhases : List Phase := [
   .run `last 3817,
-  .also `news (Sha256.compressRun · stateWords blockWords)]
+  .also `news (Sha256.compressRun · stateWords blockWords),
+  .goto `back (fun s => { s with pc := 0x3f6b3e }),
+  .run `again 1]
 
-reflect_run blockCode blockShapes noReverse 25 loopStart blockPhases
+reflect_wide blockCode blockShapes 25 loopStart blockPhases
 
 end BtcLean.Impl.ISA.RV64.GoSha256

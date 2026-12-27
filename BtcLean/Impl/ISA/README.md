@@ -6215,3 +6215,34 @@ function of SHA-256 has the value that the loader stores, and nothing changes
 it later. On RV64 Core has only this one block function.
 [reflected.go](../../../Verification/ISA/reflected.go) compares the code, the
 tables of the padding and this pointer with the pinned executable.
+
+## btcd's hash functions on RV64
+
+The theorems about btcd assume contracts for its hash functions. These modules
+prove what the linked code does. The final theorems still use the contracts.
+
+* `leads_single` in [GoSha256/Single](RV64/GoSha256/Single.lean) covers
+  `crypto/sha256.Sum256`: the result is the SHA-256 hash in `BtcLean/Crypto`.
+  `leads_single` in [GoSha1/Single](RV64/GoSha1/Single.lean) covers
+  `crypto/sha1.Sum`, and `leads_single` in
+  [GoRipemd160/Single](RV64/GoRipemd160/Single.lean) covers
+  `scriptcrypto.Ripemd160`.
+* `leads_write` in [GoSha256/Write](RV64/GoSha256/Write.lean), `leads_reset` in
+  [GoSha256/Reset](RV64/GoSha256/Reset.lean) and `leads_sum` in
+  [GoSha256/Sum](RV64/GoSha256/Sum.lean) cover the methods of the digest. If the
+  prefix of Sum is nil, the method calls `runtime.growslice`.
+  [GoSha256/Fresh](RV64/GoSha256/Fresh.lean) covers the code up to this call
+  and the code after it.
+* The directories [GoSha1](RV64/GoSha1) and [GoRipemd160](RV64/GoRipemd160) also
+  cover the methods of the other two digests. The proof about Sum of RIPEMD-160
+  needs an empty slice with room for the hash, as `Ripemd160` passes it.
+* `leads_block` in [GoSha256/BlockEnds](RV64/GoSha256/BlockEnds.lean),
+  [GoSha1/Block](RV64/GoSha1/Block.lean) and
+  [GoRipemd160/Block](RV64/GoRipemd160/Block.lean) cover the block functions. The
+  rounds are checked by [WideStretch](RV64/Reflect/WideStretch.lean). It also
+  follows loops with a counter and lookups in constant tables.
+* `leads_move` in [GoMove/Move](RV64/GoMove/Move.lean) covers `runtime.memmove`.
+
+[reflected.go](../../../Verification/ISA/reflected.go) compares the code of the
+block functions and their tables with the pinned executable.
+[blocks.tsv](../../../Verification/ISA/blocks.tsv) selects the other functions.
