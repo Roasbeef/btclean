@@ -40,6 +40,6 @@ theorem served_legacy (functions : Outside permissions H lib encode pair)
   agree_legacy (services functions faithful held spent.small) (witnessFixed functions spent held)
     (witnessMain spent held) ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry held room) legacy
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top, done.value, done.status⟩)
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

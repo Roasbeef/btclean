@@ -147,8 +147,8 @@ theorem served_witnessKeyHash (functions : Outside permissions H lib encode pair
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry spent.toLoadedInput held room) spent.simple
     (few.trans (by decide)) spent.lock size
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
-      done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top,
+      done.value.trans (by split_ifs <;> rfl), done.status⟩)
 
 /-- P2WSH around P2PK. -/
 theorem served_witnessPubKey (functions : Outside permissions H lib encode pair)
@@ -168,8 +168,8 @@ theorem served_witnessPubKey (functions : Outside permissions H lib encode pair)
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry spent.toLoadedInput held room) spent.simple
     (few.trans (by decide)) spent.lock size supplied lock
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
-      done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top,
+      done.value.trans (by split_ifs <;> rfl), done.status⟩)
 
 /-- P2WSH around P2PKH. -/
 theorem served_witnessScriptKeyHash (functions : Outside permissions H lib encode pair)
@@ -190,8 +190,8 @@ theorem served_witnessScriptKeyHash (functions : Outside permissions H lib encod
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry spent.toLoadedInput held room) spent.simple
     (few.trans (by decide)) spent.lock size width supplied
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
-      done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top,
+      done.value.trans (by split_ifs <;> rfl), done.status⟩)
 
 /-- For every P2WPKH spend there are outside functions that meet their
 contracts, and with them the call returns the judgment. -/

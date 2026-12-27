@@ -12258,6 +12258,7 @@ import BtcLean.Impl.ISA.X86.WitnessStartDeepRun
 import BtcLean.Impl.ISA.X86.WitnessStartParsed
 import BtcLean.Impl.ISA.X86.WitnessTurnDeep
 import BtcLean.Impl.ISA.Core.CacheKey
+import BtcLean.Impl.ISA.Core.CacheLoader
 import BtcLean.Impl.ISA.Core.CacheSeat
 import BtcLean.Impl.ISA.HeapPrivate
 import BtcLean.Impl.ISA.RV64.CacheBase
@@ -12278,6 +12279,7 @@ import BtcLean.Impl.ISA.RV64.CacheVerifySchnorrMain
 import BtcLean.Impl.ISA.RV64.CacheVerifySchnorrSites
 import BtcLean.Impl.ISA.RV64.CacheVerifyStack
 import BtcLean.Impl.ISA.RV64.CheckSchnorrClass
+import BtcLean.Impl.ISA.RV64.CoreCacheLoaded
 import BtcLean.Impl.ISA.RV64.CoreCheckerIndirect
 import BtcLean.Impl.ISA.RV64.CoreCheckerVerify
 import BtcLean.Impl.ISA.RV64.CoreEverySpendHonest
@@ -12293,6 +12295,8 @@ import BtcLean.Impl.ISA.X86.CacheEcdsaSites
 import BtcLean.Impl.ISA.X86.CacheEntryRequest
 import BtcLean.Impl.ISA.X86.CacheGet
 import BtcLean.Impl.ISA.X86.CacheHeld
+import BtcLean.Impl.ISA.X86.CacheLoaded
+import BtcLean.Impl.ISA.X86.CacheLoadedClass
 import BtcLean.Impl.ISA.X86.CacheSchnorrMain
 import BtcLean.Impl.ISA.X86.CacheSchnorrSites
 import BtcLean.Impl.ISA.X86.CacheVerifyEcdsaMain

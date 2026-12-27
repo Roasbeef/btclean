@@ -20,10 +20,11 @@ import BtcLean.Impl.ISA.X86.ScriptHashOutside
 namespace BtcLean.Impl.ISA.X86.ScriptHash.Loaded
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.Spend (DataPushes KeyScript ScriptHashInput)
+open BtcLean.Impl.ISA.Spend (DataPushes inputSpend KeyScript ScriptHashInput)
 open BtcLean.Impl.ISA.SlotHeap (slotHeap)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (Token cachedCheck inputCheck verifyScriptBy payToPubKeyHashScript)
+open BtcLean.Script (CheckContext SignatureCache Token cachedCheck cachedCheck_none inputCheck
+  payToPubKeyHashScript scriptCheck verifyScript verifyScriptBy verifyScript_eq_verifyScriptBy)
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
 open Verify.SequencePool (permissions arenaStart arenaSize InArena)
@@ -40,14 +41,31 @@ def caller (flags : Script.Flags) (f : Flags) (i : Nat) (tx : Tx) (input : TxIn)
     coin.output.scriptPubKey.code.val (tx.inputWitness i)
 
 /-- VerifyScript has returned to the caller. The low byte of RAX, which holds
-a Boolean, is the judgment of the input and the status word is the code of
-the reference error. -/
+a Boolean, is the judgment of the input by a checker with the signature cache
+`seen`, and the status word is the code of the reference error. -/
+def JudgedBy (seen : Option SignatureCache) (flags : Script.Flags) (coins : List Coin) (i : Nat)
+    (tx : Tx) (input : TxIn) (coin : Coin) (v : State) : Prop :=
+  v.pc = 0x5000 ∧ v.regs 4 = 0x28010 ∧
+    (v.regs 0).truncate 8 = (if cachedCheck seen flags coins i tx then 1#8 else 0#8) ∧
+    readLE v.mem 0x28100 4 = spendStatus (verifyScriptBy flags (inputCheck seen coins i tx)
+      input.scriptSig.code.val coin.output.scriptPubKey.code.val (tx.inputWitness i))
+
+/-- The same for a checker without a cache. The judgment is that of the
+consensus rule. -/
 def Judged (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
     (coin : Coin) (v : State) : Prop :=
   v.pc = 0x5000 ∧ v.regs 4 = 0x28010 ∧
-    (v.regs 0).truncate 8 = (if cachedCheck none flags coins i tx then 1#8 else 0#8) ∧
-    readLE v.mem 0x28100 4 = spendStatus (verifyScriptBy flags (inputCheck none coins i tx)
+    (v.regs 0).truncate 8 = (if scriptCheck flags coins i tx then 1#8 else 0#8) ∧
+    readLE v.mem 0x28100 4 = spendStatus (verifyScript flags (inputSpend coins i tx)
       input.scriptSig.code.val coin.output.scriptPubKey.code.val (tx.inputWitness i))
+
+/-- Without a cache the two judgments are the same. -/
+theorem Judged.of_none {v : State} (h : JudgedBy none flags coins i tx input coin v) :
+    Judged flags coins i tx input coin v := by
+  unfold JudgedBy at h
+  rw [cachedCheck_none] at h
+  refine ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.trans ?_⟩
+  rw [verifyScript_eq_verifyScriptBy, CheckContext.spendChecker_plain rfl]
 
 /-- The storage functions use the arena of the permissions, four TiB of the
 address space. The program has nothing in this range. -/
@@ -104,8 +122,8 @@ theorem served_scriptHashPubKey (functions : Outside permissions H lib encode pa
     (spend (ctx := inputCheck none coins i tx) spent.small spent.limits spent.valid spent.amount
       held) p2sh ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (entry held room spent.small) unlock spent.lock spent.size lock
-    fun v done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
-      done.status⟩
+    fun v done => .done (.of_none ⟨done.site.pc, done.site.top,
+      done.value.trans (by split_ifs <;> rfl), done.status⟩)
 
 /-- P2SH around P2PKH. -/
 theorem served_scriptHashKeyHash (functions : Outside permissions H lib encode pair)
@@ -122,8 +140,8 @@ theorem served_scriptHashKeyHash (functions : Outside permissions H lib encode p
     (spend (ctx := inputCheck none coins i tx) spent.small spent.limits spent.valid spent.amount
       held) p2sh ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (entry held room spent.small) unlock spent.lock spent.size lock width
-    fun v done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
-      done.status⟩
+    fun v done => .done (.of_none ⟨done.site.pc, done.site.top,
+      done.value.trans (by split_ifs <;> rfl), done.status⟩)
 
 /-- For every P2SH spend around P2PK there are outside functions that meet
 their contracts, and with them the call returns the judgment. -/

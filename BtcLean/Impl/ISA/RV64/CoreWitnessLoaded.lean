@@ -21,7 +21,7 @@ import BtcLean.Impl.ISA.RV64.CoreWitnessLoadedCall
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Core (witnessUnits)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
 open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput Prepared WitnessOutput cacheAt checkerAt
@@ -30,12 +30,13 @@ open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Spend (KeyScript)
 open BtcLean.Script (inputCheck Token payToPubKeyHashScript)
 open BtcLean.Secp256k1 (Point)
+open CoreEval (TimelockMethods)
 open CoreSpend (Data)
 
 variable {flags : Script.Flags} {coins : List Coin} {i n k : Nat} {tx : Tx} {input : TxIn}
   {coin : Coin} {key : Token} {signature pubkey script inner program : List UInt8}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
-  {H : Heap (Data permissions)} {lib : Library} {m : Memory}
+  {H : Heap (Data permissions)} {lib : Library} {m : Memory} {table : Word}
 
 /-- The caller is about to check input `i` of the transaction. -/
 def witnessCaller (flags : Script.Flags) (i : Nat) (tx : Tx) (input : TxIn) (coin : Coin) :
@@ -48,7 +49,7 @@ the call. -/
 theorem suppliedFixed (functions : Outside permissions H lib encode pair)
     (spent : LoadedInput coins i tx input coin)
     (h : Prepared (witnessStart flags m input.scriptSig.code.val
-      coin.output.scriptPubKey.code.val (tx.inputWitness i)).mem methods tx.body i coin
+      coin.output.scriptPubKey.code.val (tx.inputWitness i)).mem table tx.body i coin
       (tx.inputWitness i))
     (held : Reserved H (witnessStart flags m input.scriptSig.code.val
       coin.output.scriptPubKey.code.val (tx.inputWitness i)).mem) :
@@ -127,20 +128,24 @@ theorem witnessEntry (held : Reserved H (witnessCaller flags i tx input coin).me
         (tx.inputWitness i)) [] k (witnessCaller flags i tx input coin) :=
   suppliedEntry held room
 
-/-- The checker and the flags, in any memory that has the checker. -/
+/-- The checker and the flags, in any memory that has the checker and its
+method table. -/
 theorem suppliedMain {sig pk : List UInt8} {items : List (List UInt8)}
-    {ctx : Script.CheckContext} (small : pk.length ≤ 10000)
+    {ctx : Script.CheckContext}
+    (place : 0x282d4 ≤ table.toNat ∧ table.toNat + 64 ≤ 0x1000000 ∧ table.toNat % 8 = 0)
+    (entry : readLE (witnessStart flags m sig pk items).mem table 8 = CoreSpend.checkRule)
+    (timelocks : TimelockMethods permissions H stack (witnessStart flags m sig pk items).mem table)
     (spend : CoreSpend.Spending permissions H lib stack (witnessStart flags m sig pk items).mem
-      checkerAt methods Core.Legacy.transaction cacheAt ctx .base)
+      checkerAt table Core.Legacy.transaction cacheAt ctx .base)
     (held : Reserved H (witnessStart flags m sig pk items).mem) :
     VerifySpend permissions H lib stack (witnessStart flags m sig pk items).mem
-      (witnessCall flags sig pk items) methods Core.Legacy.transaction cacheAt ctx flags where
+      (witnessCall flags sig pk items) table Core.Legacy.transaction cacheAt ctx flags where
   spend := spend
-  entry := field (j := imageIndex methods) small rfl (by decide)
-  entryRead := access (by decide) (by decide)
-  entryOwn := held.owned (by decide)
-  entryAway := apart (.inr (by decide)) (by decide)
-  timelocks := timelockMethods small held
+  entry := entry
+  entryRead := access (by omega) (by omega)
+  entryOwn := held.owned (by omega)
+  entryAway := apart (.inr (by omega)) (by omega)
+  timelocks := timelocks
   flagsArg := rfl
 
 /-- The checker and the flags. -/
@@ -150,8 +155,9 @@ theorem witnessMain (spent : LoadedInput coins i tx input coin)
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) methods Core.Legacy.transaction cacheAt (inputCheck none coins i tx)
       flags :=
-  suppliedMain spent.small (spending (ctx := inputCheck none coins i tx) spent.small spent.limits
-    spent.valid spent.amount spent.paid spent.witness held) held
+  suppliedMain (by decide) (field (j := imageIndex methods) spent.small rfl (by decide))
+    (timelockMethods spent.small held) (spending (ctx := inputCheck none coins i tx) spent.small
+      spent.limits spent.valid spent.amount spent.paid spent.witness held) held
 
 /-- The witness and the data of its signature hash. -/
 theorem witnessSpend {zero : Prop} (spent : LoadedInput coins i tx input coin)
@@ -183,7 +189,7 @@ theorem served_witnessKeyHash (functions : Outside permissions H lib encode pair
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry held room) spent.simple
     (few.trans (by decide)) spent.lock size
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top, done.value, done.status⟩)
 
 /-- P2WSH around P2PK. -/
 theorem served_witnessPubKey (functions : Outside permissions H lib encode pair)
@@ -203,7 +209,7 @@ theorem served_witnessPubKey (functions : Outside permissions H lib encode pair)
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry held room) spent.simple
     (few.trans (by decide)) spent.lock size supplied lock
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top, done.value, done.status⟩)
 
 /-- P2WSH around P2PKH. -/
 theorem served_witnessScriptKeyHash (functions : Outside permissions H lib encode pair)
@@ -224,7 +230,7 @@ theorem served_witnessScriptKeyHash (functions : Outside permissions H lib encod
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry held room) spent.simple
     (few.trans (by decide)) spent.lock size width supplied
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top, done.value, done.status⟩)
 
 /-- For every P2WPKH spend there are outside functions that meet their
 contracts, and with them the call returns the judgment. -/
