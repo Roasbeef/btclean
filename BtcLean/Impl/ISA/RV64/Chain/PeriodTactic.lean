@@ -25,7 +25,8 @@ macro (name := periodOpenTactic) "period_open " facts:ident ppSpace libs:ident p
   `(tactic|
     (obtain ⟨$(id `now), $(id `pool), $(id `fresh), code, $(id `top), $(id `thread'), $(id `home),
        $(id `methods'), $(id `object), $(id `cell), $(id `wide), $(id `ask), $(id `free),
-       $(id `list), $(id `far), $(id `room), $(id `picks), $(id `map), $(id `valid)⟩ := $run
+       $(id `list), $(id `far), $(id `room), $(id `picks), $(id `map), $(id `valid),
+       $(id `voted)⟩ := $run
      obtain ⟨$(id `jumps), $(id `votes), $(id `header), $(id `index), $(id `work),
        $(id `time)⟩ := code
      have $(id `rt) := ($libs).steps.libs.rt

@@ -66,7 +66,8 @@ theorem leads_periodMiss (libs : PeriodLibs G S V W t o g g') (facts : PeriodFac
       obtain ⟨pc_eq, e, cap, run, more, at5, at6, at9, at11, node⟩ := room
       dsimp only at pc_eq run at5 at6 at9 at11 node
       subst pc_eq
-      exact (leads_periodStore libs facts run more lt at5 at6 at9 at11 node).mono fun _ => .inr
+      exact (leads_periodStore libs facts run more lt at5 at6 at9 at11 node
+        (block.eq ▸ begun)).mono fun _ => .inr
     all_goals period_side
   · rw [ite_eq_right begun] at answer
     go_run

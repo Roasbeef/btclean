@@ -61,6 +61,7 @@ theorem PeriodRun.next (run : PeriodRun G S W J e cap j ms c r q m heap k)
   picks := run.picks.same fun x hit => list x (Part.head (by have := run.room.1; omega) x hit)
   map := map
   valid := valid
+  begun := run.begun
 
 set_option maxRecDepth 65536 in
 /-- The function has changed only its loop variables. -/
