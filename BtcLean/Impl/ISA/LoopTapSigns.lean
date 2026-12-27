@@ -123,7 +123,7 @@ theorem owned_out {b : StackArea} (own : GoOwned p H a I o k m) (one : (o, k) �
 /-- The budget lies outside the header of the main stack and outside its rows. -/
 theorem tap_far (g : Given j v m) (tap : j.ctx.sigVersion = .tapscript) :
     DisjointRead (j.pl.tap + 60) 4 (j.pl.vm + 288) 24 ∧
-      DisjointRead (j.pl.tap + 60) 4 j.pl.main (24 * 1003) := by
+      DisjointRead (j.pl.tap + 60) 4 j.pl.main (24 * j.pl.rows) := by
   have cell (i : Nat) {r : Word × Nat}
       (eq : (cells j.pl v.conds v.room .tapscript)[i]? = some r) :
       (cells j.pl v.conds v.room j.ctx.sigVersion)[i]? = some r := by rwa [tap]
@@ -136,7 +136,7 @@ theorem tap_far (g : Given j v m) (tap : j.ctx.sigVersion = .tapscript) :
     exact one ▸ two ▸ g.holds.cell_apart lt lt' ne.symm
   have own := g.holds.owned _ (List.mem_of_getElem? nine)
   have total := (apart 1 (r := (j.pl.vm + 296, 8)) (by decide) rfl).reads
-  have rows := (apart 5 (r := (j.pl.main, 24 * 1003)) (by decide) rfl).reads
+  have rows := (apart 5 (r := (j.pl.main, 24 * j.pl.rows)) (by decide) rfl).reads
   have fixed := g.stage.fixed
   refine ⟨fun i lt => ?_, rows⟩
   have split (k : Nat) (le : k ≤ i) : j.pl.vm + 288 + BitVec.ofNat 64 i =
@@ -169,7 +169,7 @@ theorem TapSigns.check
     rw [tap]
     exact List.mem_of_getElem? eq
   have total := cell 1 (r := (j.pl.vm + 296, 8)) (by decide) rfl
-  have rows := cell 5 (r := (j.pl.main, 24 * 1003)) (by decide) rfl
+  have rows := cell 5 (r := (j.pl.main, 24 * j.pl.rows)) (by decide) rfl
   have budget := cell 9 (r := (j.pl.tap + 60, 4)) (by decide) rfl
   have wide : ∀ y, v.I y → tapKept j v m y := fun y mem =>
     ⟨g.frame.safe y mem, g.frame.off y mem, fun r one => by

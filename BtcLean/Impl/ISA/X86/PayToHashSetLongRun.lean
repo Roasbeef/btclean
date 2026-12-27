@@ -39,7 +39,7 @@ theorem long_loop (code : Linked p I start (Set.here, btcdAMD64SetStack)) (user 
     (j : Nat) : ∀ (i : Nat) (main : Word) (cap : Nat) (s : State), i + j = n →
       Pass p H sp g depth I start first rs vm src link n rate fee main cap i s →
       Served p lib (fun u => Runs link (sp + word 112) g u ∧ ∃ main cap,
-        cap ≤ 1003 + 2 * n ∧ n ≤ cap ∧
+        (cap = 1003 ∨ cap ≤ 2 * n) ∧ n ≤ cap ∧
         Stage p H Set.layout rs sp g depth I start first (Set.saved (vm + 288) src link n)
           (fee + (cap - 1003) * rate) u.mem ∧
         Tabled p H ⟨sp, depth, Set.layout.top⟩ I first rs vm main cap u.mem ∧
@@ -66,10 +66,10 @@ structure Filled (p : Permissions) (H : GoHeap) (vm main src : Word) (n : Nat) (
   header : SliceAt heap (vm + 288) table (word n) (word cap)
   /-- The headers of the items. -/
   copies : ∀ x, x < n → Copied heap m table src x
-  /-- The table. -/
-  place : table = main ∧ cap = 1003 ∨ New p H table (24 * cap) m heap
+  /-- The table. A new one is aligned. -/
+  place : table = main ∧ cap = 1003 ∨ New p H table (24 * cap) m heap ∧ table.toNat % 8 = 0
   /-- It has room for the items, but not much more. -/
-  room : n ≤ cap ∧ 1003 ≤ cap ∧ cap ≤ 1003 + 2 * n
+  room : n ≤ cap ∧ 1003 ≤ cap ∧ (cap = 1003 ∨ cap ≤ 2 * n)
 
 /-- With an empty stack, the loop and the return remain. -/
 theorem long_rest (code : Linked p I start (Set.here, btcdAMD64SetStack)) (user : Canonical p)
@@ -99,9 +99,10 @@ theorem long_rest (code : Linked p I start (Set.here, btcdAMD64SetStack)) (user 
   have low : vm + 288 + 8 = vm + 296 := BitVec.add_assoc _ _ _
   have high : vm + 288 + 16 = vm + 304 := BitVec.add_assoc _ _ _
   have large := t.large
-  have place : table = main ∧ cap = 1003 ∨ New p H table (24 * cap) first u.mem := by
-    rcases t.place with free | mem
-    · exact .inr (.of_owned t.table free)
+  have place : table = main ∧ cap = 1003 ∨
+      New p H table (24 * cap) first u.mem ∧ table.toNat % 8 = 0 := by
+    rcases t.place with ⟨free, lined⟩ | mem
+    · exact .inr ⟨.of_owned t.table free, lined⟩
     simp only [List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at mem
     exact .inl (mem.elim (fun one => by omega) fun two => ⟨two.1, by omega⟩)
   have header : SliceAt u.mem (vm + 288) table (word n) (word cap) :=

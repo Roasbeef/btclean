@@ -107,7 +107,7 @@ theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Goes.exits
     (kind.imp (fun two => ⟨two.1, .inr fun I m h => two.2 I m (weaker I m h)⟩)
       fun three => Nat.le_of_eq three.symm)
     (fun I m h => version I m (weaker I m h)) top canonical keep
-    (List.length_pos_iff.mpr some) rules round).mono fun u L => ?_
+    (List.length_pos_iff.mpr some) rules round.approach).mono fun u L => ?_
   obtain ⟨more, then_⟩ := L.spent
   have wide : GoSpent j.H w.a.sp ((ex ++ tapWords j.pl.tap ver) ++ wholeWords j w) more t.mem
       u.mem :=
@@ -117,7 +117,7 @@ theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Goes.exits
       rcases List.mem_append.mp one with one | one
       · exact List.mem_append_right _ (.tail _ (List.mem_append_left _ one))
       exact (cells_next (j := j) (ctx := (j.last ver c extra steady new text room script).ctx)
-        ⟨rfl, rfl, rfl⟩ one).elim
+        ⟨rfl, rfl, rfl, rfl⟩ one).elim
           (fun one => List.mem_append_right _ (.tail _ (List.mem_append_right _ one)))
           fun one => List.mem_append_left _ (List.mem_append_right _ one)) le_rfl
   refine Over.after ⟨L.run, L.verdict.trans ?_, _, wide⟩ before

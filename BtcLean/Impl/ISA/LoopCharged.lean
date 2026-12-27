@@ -24,7 +24,7 @@ open BtcLean.Script (SigVersion)
 /-- The places that such an opcode changes: the depth and the rows of the main stack, and the
 budget. -/
 def tapPlaces (pl : Place) : List (Word × Nat) :=
-  [(pl.vm + 296, 8), (pl.main, 24 * 1003), (pl.tap + 60, 4)]
+  [(pl.vm + 296, 8), (pl.main, 24 * pl.rows), (pl.tap + 60, 4)]
 
 variable {j : Job} {v : Visit} {m heap : Memory} {err : Word} {cost : Nat} {w : Int}
 
@@ -57,7 +57,7 @@ theorem Given.charged (g : Given j v m) (tap : j.ctx.sigVersion = .tapscript)
     (spent : GoSpent j.H v.a.sp (slots v.a.sp :: tapPlaces j.pl) cost m heap)
     (fee : cost ≤ j.fee) (nil : err = 0) {J : Word → Prop} {items : List Item}
     (fresh : ∀ x, J x → j.H.live heap x ∧ ¬j.H.live m x)
-    (stack : Stacked j.p (fun x => v.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main 1003 items)
+    (stack : Stacked j.p (fun x => v.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main j.pl.rows items)
     (left : readLE heap (j.pl.tap + 60) 4 = (BitVec.ofInt 32 w).zeroExtend 64)
     (range : 0 ≤ w ∧ w < 2 ^ 31) :
     After j v m (.ok { v.st with stack := items.map Item.bytes, validationWeight := w }) err

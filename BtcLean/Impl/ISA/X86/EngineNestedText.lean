@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
-open BtcLean.Impl.ISA.X86.Loop (Arrival ProgramGiven headless)
+open BtcLean.Impl.ISA.X86.Loop (Arrival ProgramGiven)
 open BtcLean.Script
 
 variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State} {H : GoHeap}
@@ -61,8 +61,7 @@ the list of scripts can grow. -/
 theorem EngineBase.nested_at {j : Job}
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
     (w : WitnessArguments p I m r ctx wit items room)
-    (long : 1000 < items.length → LongSupplies p lib H depth items.length copy)
-    (small : ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000)
+    (long : 1000 < items.length → LongWitness p lib H depth items.length copy)
     (ret : Rested true I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s (some (nestedWords at_.script c 0 program.length)) o)
     (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
@@ -72,6 +71,6 @@ theorem EngineBase.nested_at {j : Job}
     ProgramGiven j lib (opening a r vm pair J spare) ctx.index (at_.script + 3) program wit items
       room 2 depth copy (invoke s ra).mem := by
   obtain ⟨⟨text, read⟩, some'⟩ := h.nested_text only found
-  exact h.program_given w long small ret arrival wide text read some' at₀ at₁ extra
+  exact h.program_given w long ret arrival wide text read some' at₀ at₁ extra
 
 end BtcLean.Impl.ISA.X86.NewEngine

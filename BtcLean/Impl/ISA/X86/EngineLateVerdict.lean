@@ -66,7 +66,7 @@ theorem OpensLate.judged
 theorem Supplies.cached {ctx : SpendContext}
     (g : Supplies p lib H a fee I m ctx.tx.body base F need) (flags : Script.Flags) (heap : Memory)
     (room : base ≤ H.room heap) : writerAssert.Cached p H heap :=
-  (g.price ⟨p, H, ⟨flags, .base, ctx.signatureChecker none none, []⟩, ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩,
+  (g.price ⟨p, H, ⟨flags, .base, ctx.signatureChecker none none, []⟩, ⟨0, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩,
     fun _ _ => False, fun _ _ _ _ no _ => no, base, need⟩ rfl rfl (fun _ _ no => no.elim)
     (Nat.zero_le _) le_rfl le_rfl).cached heap room
 
@@ -93,8 +93,8 @@ theorem EngineBase.native_late
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
-    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
-    (short : ShortStack pk items) (rich : nestedBudget H F c ≤ spare)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
+    (rich : nestedBudget H F c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = []) (right : coin.output.scriptPubKey.code.val = pk)
@@ -125,7 +125,7 @@ theorem EngineBase.native_late
   by_cases zero : ver = 0
   · subst zero
     exact h.native_runs g more w ⟨R.some, R.hashes _ own (right ▸ no_tap found)⟩ copy long
-      (short _ found) budget ordered selected spent left right found active R.rested
+      budget ordered selected spent left right found active R.rested
       R.arrival wide R.left
   exact h.later_runs g more w (by omega) ordered selected spent left right found active zero taproot
     R.rested R.arrival wide R.left
@@ -142,8 +142,8 @@ theorem EngineBase.wrapped_late
     (services : SpendServices p live respond m r f old fs pk)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
-    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
-    (short : ShortStack redeem items) (rich : nestedBudget H F c ≤ spare)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
+    (rich : nestedBudget H F c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
@@ -162,7 +162,7 @@ theorem EngineBase.wrapped_late
   by_cases zero : ver = 0
   · subst zero
     exact h.nested_runs g more w ⟨R.some, R.hashes _ own (right ▸ hash_no_tap lock)⟩ copy long
-      (short _ found) rich ordered selected spent left right only lock found active R.rested
+      rich ordered selected spent left right only lock found active R.rested
       R.arrival wide R.left
   exact h.later_nested_runs g more w copy rich ordered selected spent left right only lock found
     active zero R.rested R.arrival wide R.left

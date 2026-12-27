@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.LoopPressing
 import BtcLean.Impl.ISA.X86.LoopProgramCalls
 import BtcLean.Impl.ISA.X86.LoopProgramJob
 import BtcLean.Impl.ISA.X86.LoopProgramNeeds
@@ -115,16 +116,32 @@ theorem program_needs (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.st
       ⟨flags, .base, ctx.signatureChecker none none, script⟩ pl') lib f.stack f.stack f.stack f.hash
       f.stack f.hash (2 * F) c where
   toExitNeeds := exit_needs r calls P more copy vm place
-  steps table text room script lined short :=
+  steps table text room script main rows lined short :=
     program_steps (version := .witnessV0) r wires sums user P more nofun (fun _ => cached) vm short
       ⟨by have := place.last.2; change pl'.count + 1 < 2 ^ 63; omega, by
         change (table + word (24 * _)).toNat % 8 = 0
         rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
         omega⟩
+  presses rate grows price table text room script main rows := by
+    have first := P .base pl [] nofun rfl (by simp)
+    have small (n : Nat) (le' : n ≤ 128) : 4 * H.charge 24 + H.charge 1 + H.charge n ≤ base :=
+      first.small n le'
+    have nine : base + (H.charge 9 + H.charge 24) ≤ F := more 9 (by decide)
+    refine pressing_of (F := F) (j := (((programJob p H flags ctx pl S base need mark hashed).next
+      ⟨flags, .base, ctx.signatureChecker none none, []⟩ pl').witness table text room script).moved
+        main rows) (fun _ _ h => h.whole.inputs.image) r first.deep grows (fun n le' => ?_)
+      fun k le' => ?_
+    · have := small n le'
+      change H.charge n + H.charge 24 ≤ F + _
+      omega
+    · have dear : H.charge (24 * k) ≤ (k + 1) * rate := price.2 k
+      have := Nat.mul_le_mul_right rate (show k + 1 ≤ 2 * rows + 1 from Nat.succ_le_succ le')
+      change H.charge 9 + H.charge (24 * k) ≤ F + (2 * rows + 1) * rate
+      omega
 
 /-- The loop has what it needs for the change from the input script to the output script. -/
-theorem program_turns (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
-    (deep : 2200 + f.stack ≤ need) (parsed : ∀ k < 2, Spend.Parses (S k).1) :
+theorem program_turns (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0) (rows :
+    pl.rows = 1003) (deep : 2200 + f.stack ≤ need) (parsed : ∀ k < 2, Spend.Parses (S k).1) :
     TurnNeeds (programJob p H flags ctx pl S F (need + 248) mark hashed) lib f.stack S where
   code _ _ h := h.whole.inputs.image.step
   loop _ _ h := h.whole.inputs.image.text (by simp [loopTexts])
@@ -136,5 +153,6 @@ theorem program_turns (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap
   entry _ _ h := h.whole.inputs.entry
   parsed := two ▸ parsed
   base := ⟨rfl, tap⟩
+  rows := rows
 
 end BtcLean.Impl.ISA.X86.Loop

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.EngineLongSupplies
 import BtcLean.Impl.ISA.X86.LeafEngine
 
 /-!

@@ -135,7 +135,6 @@ theorem engine_native_example (bounds : Spend.TxLimits tx.body)
     (witness_fetch r)
     (fun n few => (charged _).trans (by omega))
     (fun more => absurd (stocked_few r) (Nat.not_le.mpr more))
-    (ShortStack.few (stocked_few r) _ found)
     rich ordered selected spent left right found active
     (by change (0x9000 : Word) ≠ 0; decide)
   obtain ⟨⟨rfl, rfl, rfl, rfl⟩, -⟩ :=
