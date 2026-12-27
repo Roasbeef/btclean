@@ -24,6 +24,17 @@ open Wide
 variable {p : Permissions} {H : Heap (Data p)} {m1 m heap : Memory} {a : Word} {n c d : Nat}
   {bs R T : List (Word × Nat)} {s : Word × Nat}
 
+/-- Only writable bytes have changed since the memory `m`. The tactics carry this fact
+along with every step. -/
+def Later (p : Permissions) (m heap : Memory) : Prop := Frozen p m heap
+
+/-- Nothing has changed. -/
+theorem Later.refl : Later p m m := Frozen.refl
+
+/-- One more step. -/
+theorem Later.frozen (h : Later p m1 m) (keep : Frozen p m heap) : Later p m1 heap :=
+  Frozen.trans h keep
+
 /-- A string object: its address, its length and its block on the heap. -/
 structure Text where
   /-- The address of the object. -/
@@ -173,5 +184,19 @@ theorem FreshState.since (h : FreshState p H a m) (step : Since H [] T c m heap)
   obtain ⟨object, taken, mode, reason, message⟩ := h
   have := step.copy taken gap
   exact ⟨object, step.owned taken, by rv_fact, by rv_fact, by rv_fact⟩
+
+/-- Steps that cost less than the room of the start leave the rest. -/
+theorem Texts.room (h : Texts p H R c ts m1 m) (all : ∃ k, H.room m1 (k + d)) (e : Nat)
+    (le : c + e ≤ d) : ∃ k, H.room m (k + e) :=
+  h.step.left (all.imp fun k all => room_fewer (n := d - (c + e)) (by
+    rwa [Nat.add_assoc, Nat.add_sub_cancel' le]))
+
+/-- The rejection of the state is also new for an earlier memory. -/
+theorem RejectedState.before {st code : Word} {S : List (Word × Nat)}
+    (h : RejectedState p H st code m heap) (step : Since H [] S c m1 m) :
+    RejectedState p H st code m1 heap := by
+  obtain ⟨mode, result, n, k, bs, cs, one, two, new, new', apart⟩ := h
+  exact ⟨mode, result, n, k, bs, cs, one, two, fun q mem => (new q mem).since step,
+    fun q mem => (new' q mem).since step, apart⟩
 
 end BtcLean.Impl.ISA.RV64.Chain
