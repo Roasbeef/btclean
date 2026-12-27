@@ -61,8 +61,8 @@ private theorem end_call {pc : Word} {out : NodeClaim} {more : (Nat → Word) �
     (room : ∃ j, H.room m (j + total)) (enough : bound + c ≤ total)
     (state : StepEnd p lib H W K A fs r m k V R ts x y t bound b cap xs S o heap)
     (regs : CallRegs K r t u) (ret : readLE heap (r 4 - 400#64) 8 = v) (small : v.toNat < 2 ^ 47)
-    (call : CallReady p H W K m c S.stage S.view S.rest [] u heap →
-      Performs p lib H W K c S.view S.rest [] pc u g heap fs out)
+    (call : CallReady p H W K m c 1048576 S.stage S.view S.rest [] u heap →
+      Performs p lib H W K c 1048576 S.view S.rest [] pc u g heap fs out)
     (rests : ∀ {q i' V' R' E' heap}, out q i' V' R' E' heap →
       more q ∧ Rests K S.stage S.view [] q i' V' R' E' heap)
     (next : ∀ q g fin S', StepEnd p lib H W K A fs r m k V R ts x y t (bound + c) b cap xs S' q

@@ -20,13 +20,13 @@ open Classical in
 /-- `checkConnectBlock` looks up the verdict for the block. -/
 noncomputable def checkCoins (D : Ledger) (s : State) : State :=
   ⟨s.regs 1, fun k => if k = 10 then
-    if ∃ B, D.stored (hashAt s.mem (s.regs 12 + 16#64)) = some B ∧ D.right B then 0#64
+    if ∃ B, D.stored (hashAt s.mem (D.hashOf (s.regs 12))) = some B ∧ D.right B then 0#64
     else ruleErrorTable else s.regs k, s.mem⟩
 
 /-- `countSpentOutputs` counts the inputs of the stored block. -/
 def countCoins (D : Ledger) (s : State) : State :=
   ⟨s.regs 1, fun k => if k = 10 then
-    ((D.stored (hashAt s.mem (s.regs 10 + 16#64))).elim 0#64 fun B =>
+    ((D.stored (hashAt s.mem (D.hashOf (s.regs 10)))).elim 0#64 fun B =>
       BitVec.ofNat 64 (spendCount B)) else s.regs k, s.mem⟩
 
 /-- `connectBlock` appends the node at X11 to the view and empties the set of changed

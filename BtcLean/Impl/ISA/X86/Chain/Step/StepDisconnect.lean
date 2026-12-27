@@ -70,7 +70,8 @@ private theorem undo_call {o : Nat → Word}
     (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
     (room : ∃ j, H.room m (j + total)) (enough : c * (2 + (V.active.length - n)) ≤ total)
     (state : Undoing p lib H W K A fs c r m k V R ts x y t n S o heap) (le : n ≤ V.active.length)
-    {xs : List Word} {d e : Word} (last : S.view.active = xs ++ [d, e]) (regs : CallRegs K r t u)
+    {xs : List Word} {d e : Word} (last : S.view.active = xs ++ [d, e]) (old : d ∈ K.known)
+    (tip : e ∈ K.known) (link : K.tree.prev e = d) (regs : CallRegs K r t u)
     (ret : readLE heap (r 4 - 400#64) 8 = 4307937#64) (u7 : u 7 = K.state)
     (u6 : u 6 = A.verdict) (u2 : u 2 = A.pool)
     (next : ∀ q g out S, Undoing p lib H W K A fs c r m k V R ts x y t (n - 1) S q out →
@@ -92,7 +93,7 @@ private theorem undo_call {o : Nat → Word}
     rw [show 2 + (V.active.length - n) = 1 + (V.active.length - n) + 1 by omega, Nat.mul_succ]
     exact Nat.add_le_add_right cost c
   have ready := here.ready stack u4 (callee_link u4 ret) df (room_less room (bound.trans enough))
-  refine leads_handed (entry.calls.removes ready u7 u6 u2 here.reason last) here.saved.1.keep
+  refine leads_handed (entry.calls.removes ready u7 u6 u2 here.reason last old tip link) here.saved.1.keep
     fun q g out q4 kept df' keeps ⟨i', V', R', E', step⟩ same => ?_
   obtain ⟨live, rfl, active', alike', us, rfl, reason⟩ := step.out
   obtain ⟨here', copies⟩ := here.told u4 step same reason
@@ -125,7 +126,7 @@ private theorem undo_round (entry : StepEntry p lib H W K A fits fs c r m k V R 
     (state : Undoing p lib H W K A fs c r m k V R ts x y t n S u heap) (u3 : u 3 = b)
     {e : Word} (last : S.view.active.getLast? = some e) (live : e ≠ 0#64)
     (more : e ≠ b → c * (2 + (V.active.length - n)) ≤ total ∧
-      (∃ xs d, S.view.active = xs ++ [d, e]) ∧
+      (∃ xs d, S.view.active = xs ++ [d, e] ∧ d ∈ K.known ∧ e ∈ K.known ∧ K.tree.prev e = d) ∧
         ∀ q g out S, Undoing p lib H W K A fs c r m k V R ts x y t (n - 1) S q out → q 3 = b →
           Leads p lib ⟨coreAMD64ActivateStepBase + 283#64, q, g, out, fs⟩ post)
     (done : e = b → ∀ q g, Undoing p lib H W K A fs c r m k V R ts x y t n S q heap → q 3 = b →
@@ -152,17 +153,19 @@ private theorem undo_round (entry : StepEntry p lib H W K A fits fs c r m k V R 
   x_run code' 319 496
   rw [ite_eq_right live]
   x_run code'
-  obtain ⟨enough, ⟨xs, d, two⟩, next⟩ := more fun same => other same.symm
+  obtain ⟨enough, ⟨xs, d, two, old, tip, link⟩, next⟩ := more fun same => other same.symm
   refine leads_pause (known := fun e => Changes [(r 4 - 400#64, 8)] heap e ∧
     readLE e (r 4 - 400#64) 8 = 4307937#64) ⟨by region, by x_fact⟩ fun out ⟨push, ret⟩ => ?_
-  exact undo_call entry room enough (state.pushed stack push ⟨u4, u5, u15, df⟩) le two
+  exact undo_call entry room enough (state.pushed stack push ⟨u4, u5, u15, df⟩) le two old
+    tip link
     ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ ret (by x_fact) (by x_fact) (by x_fact)
       fun q g out S state q3 => next q g out S state (q3.trans (by x_fact))
 
 /-- The program disconnects blocks until the tip is the entry `b`, which is the entry `a - 1` of the
 old chain. -/
 theorem leads_stepDisconnect (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
-    (old : BranchAt (user p) as m) (path : V.active = as.path) (some : 0 < a)
+    (old : BranchAt (user p) as m) (path : V.active = as.path)
+    (past : ∀ e ∈ as.path, e ∈ K.known) (some : 0 < a)
     (fork : V.active[a - 1]? = Option.some b)
     (room : ∃ j, H.room m (j + total)) (enough : c * (1 + (V.active.length - a)) ≤ total)
     (low : a ≤ n) (high : n ≤ V.active.length)
@@ -192,13 +195,23 @@ theorem leads_stepDisconnect (entry : StepEntry p lib H W K A fits fs c r m k V 
       rw [same, Nat.succ_sub_one, at_] at fork
       exact Option.some.inj fork
     have before : n - 1 < V.active.length := by omega
-    refine ⟨Nat.le_trans (Nat.mul_le_mul_left c (by omega)) enough, ⟨V.active.take (n - 1),
-      V.active[n - 1], ?_⟩, fun q g out S state q3 =>
-        loop less (Nat.le_of_lt lt) state q3⟩
+    have at_' : V.active[n - 1]? = Option.some V.active[n - 1] := List.getElem?_eq_getElem before
     have cut : V.active.take n = V.active.take (n - 1) ++ [V.active[n - 1]] := by
       have := List.take_add_one (l := V.active) (i := n - 1)
-      rwa [List.getElem?_eq_getElem before, show n - 1 + 1 = n by omega] at this
-    rw [state.active, List.take_add_one, at_, cut, List.append_assoc]
-    rfl
+      rwa [at_', show n - 1 + 1 = n by omega] at this
+    refine ⟨Nat.le_trans (Nat.mul_le_mul_left c (by omega)) enough, ⟨V.active.take (n - 1),
+      V.active[n - 1], ?_, ?_, ?_, ?_⟩, fun q g out S state q3 =>
+        loop less (Nat.le_of_lt lt) state q3⟩
+    · rw [state.active, List.take_add_one, at_, cut, List.append_assoc]
+      rfl
+    · exact past _ (path ▸ List.getElem_mem before)
+    · exact past _ (path ▸ List.getElem_mem lt)
+    · have size : V.active.length = as.length := by rw [path, path_length]
+      have link := path_previous (k := n - 1) old entry.node.chain past (by omega)
+      have low := path_at (es := as) (k := n - 1) (by omega)
+      have high := path_at (es := as) (k := n - 1 + 1) (by omega)
+      rw [← path, at_'] at low
+      rw [← path, show n - 1 + 1 = n by omega, at_] at high
+      rw [Option.some.inj low, Option.some.inj high, ← link, show n - 1 + 1 = n by omega]
 
 end BtcLean.Impl.ISA.X86.Chain

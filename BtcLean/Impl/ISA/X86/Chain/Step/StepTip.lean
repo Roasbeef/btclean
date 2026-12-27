@@ -99,7 +99,7 @@ private theorem tip_prune (entry : StepEntry p lib H W K A fits fs c r m k V R t
     region
   obtain ⟨node', moved⟩ := node.pruned low' (pruned_top pruned)
   have same' := callee_top (r := r) u4
-  have step : NodeStep (user p) H W K 0 S.view S.rest [] (stackTop u) heap
+  have step : NodeStep (user p) H W K 0 1048576 S.view S.rest [] (stackTop u) heap
       (fun _ _ _ _ _ _ => True) q out S.stage { S.view with tips := T } S.rest [] :=
     ⟨same'.symm ▸ node', by simp, same'.symm ▸ moved, trivial⟩
   obtain ⟨frame', copies⟩ := frame.quiet u4 step same (call.back q4 kept df')

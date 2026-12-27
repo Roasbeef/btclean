@@ -155,7 +155,8 @@ private theorem best_first
 
 /-- connectBestChain returns in this program. The rules for the blocks are the only
 assumptions about them, besides their sizes. -/
-theorem runs_connectBest (D : Ledger) (x y z : BtcLean.Block) (limit : D.pow.powLimit < 2 ^ 256)
+theorem runs_connectBest (D : Ledger) (x y z : BtcLean.Block) (place : D.place = 0x0f001538#64)
+    (limit : D.pow.powLimit < 2 ^ 256)
     (root : D.stored D.params.genesis.header.hash = some D.params.genesis)
     (one : KnownBlock (ledger D) D.stored ((ledger D).after []) x)
     (two : KnownBlock (ledger D) D.stored ((ledger D).after []) y)
@@ -267,9 +268,10 @@ theorem runs_connectBest (D : Ledger) (x y z : BtcLean.Block) (limit : D.pow.pow
     rw [u10]
     exact Within.part (keep_within (r := (0x0f0014b0#64, 16)) (by simp [bestInputs])) (by region)
   case held =>
-    refine ⟨rfl, show 1 < 2 by decide, ?_⟩
+    refine ⟨fun _ _ => id, show 1 < 2 by decide, ?_⟩
     rintro p B n ⟨rfl, rfl⟩
-    exact ⟨three.stored, HashIn.of hash⟩
+    have eq : D.hashOf 0x0f001528#64 = 0x0f001538#64 := place
+    exact ⟨three.stored, eq ▸ HashIn.of hash⟩
   case block => exact ⟨u12, rfl⟩
   case shown =>
     rw [u12]

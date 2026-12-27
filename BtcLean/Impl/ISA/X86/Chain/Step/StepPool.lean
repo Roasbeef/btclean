@@ -189,9 +189,10 @@ private theorem key_call (entry : StepEntry p lib H W K A fits fs c r m k V R ts
   have stack := entry.stack
   have lent := key_lend entry run
   have same := callee_stack u4
-  have ready : CallReady p H W K m c ⟨k, false⟩ V R [(u 7, 16)] u heap := by
+  have ready : CallReady p H W K m c 1048576 ⟨k, false⟩ V R [(u 7, 16)] u heap := by
     rw [u7]
-    exact ⟨lent.later, callee_link u4 ret, by rw [u4]; region, df, by rw [u4]; region,
+    exact ⟨lent.later, callee_link u4 ret, by rw [u4]; region, df,
+      callee_own u4 entry.stack,
       same ▸ lent.node, same ▸ lent.extra,
       lent.left (k := c) (room.imp fun j all => by rwa [Nat.zero_add])⟩
   refine leads_handed (entry.calls.keys ready (by rw [u7]; region)) saved.1.keep

@@ -151,20 +151,33 @@ theorem StepHere.kept (h : StepHere p lib H W K A fs r m V R ts x y S mid)
   have flag := h.flag
   exact ⟨h.saved.copied same frame, ⟨by x_fact, by x_fact⟩, by x_fact⟩
 
+/-- The end of the stack of a callee. -/
+theorem callee_low (stack : u 4 = r 4 - 400#64) :
+    u 4 + 8#64 - BitVec.ofNat 64 1048576 = r 4 - 1048968#64 := by
+  rw [stack]
+  bv_decide
+
+/-- The callee may write its stack. -/
+theorem callee_own (stack : u 4 = r 4 - 400#64)
+    (own : Owned (reads p) (writes p) 16 (r 4 - 1048968#64, 1048968)) :
+    Owned (reads p) (writes p) 16 (u 4 + 8#64 - BitVec.ofNat 64 1048576, 1048576 - 8) := by
+  rw [callee_low stack]
+  change Owned (reads p) (writes p) 16 (r 4 - 1048968#64, 1048568)
+  region
+
 /-- The stack of a callee. -/
-theorem callee_stack (stack : u 4 = r 4 - 400#64) : callStack u = stepStack r := by
-  rw [callStack, stack, BitVec.sub_sub]
-  rfl
+theorem callee_stack (stack : u 4 = r 4 - 400#64) : callStack 1048576 u = stepStack r :=
+  Prod.ext (callee_low stack) rfl
 
 /-- The stack of a callee in the terms of the RV64 proofs. -/
 theorem callee_top (stack : u 4 = r 4 - 400#64) :
-    RV64.Chain.callStack (stackTop u) = stepStack r :=
-  (callStack_top u).trans (callee_stack stack)
+    RV64.Chain.callStack 1048576 (stackTop u) = stepStack r :=
+  (callStack_top _ u).trans (callee_stack stack)
 
 /-- A function of the node that gets the verdict has returned. -/
 theorem StepHere.told {i : Stage} {V' : ChainView} {R' us : List (Word × Nat)} {a b : Word}
     (h : StepHere p lib H W K A fs r m V R ts x y S mid) (stack : u 4 = r 4 - 400#64)
-    (step : NodeStep (user p) H W K c S.view S.rest (verdictParts A.verdict S.texts) (stackTop u)
+    (step : NodeStep (user p) H W K c 1048576 S.view S.rest (verdictParts A.verdict S.texts) (stackTop u)
       mid out q heap i V' R' (verdictParts A.verdict us)) (same : Frozen (user p) mid heap)
     (reason : VerdictAt (user p) H A.verdict a b us heap) :
     StepHere p lib H W K A fs r m V R ts x y
@@ -177,7 +190,7 @@ theorem StepHere.told {i : Stage} {V' : ChainView} {R' us : List (Word × Nat)} 
 /-- A function of the node that does not get the verdict has returned. -/
 theorem StepHere.quiet {i : Stage} {V' : ChainView} {R' : List (Word × Nat)}
     (h : StepHere p lib H W K A fs r m V R ts x y S mid) (stack : u 4 = r 4 - 400#64)
-    (step : NodeStep (user p) H W K c S.view S.rest [] (stackTop u) mid out q heap i V' R' [])
+    (step : NodeStep (user p) H W K c 1048576 S.view S.rest [] (stackTop u) mid out q heap i V' R' [])
     (same : Frozen (user p) mid heap) :
     StepHere p lib H W K A fs r m V R ts x y
         ⟨i, V', R', S.mode, S.code, S.texts, S.blocks, S.cost + c, S.flag⟩ heap ∧
@@ -213,9 +226,10 @@ theorem StepHere.ready (h : StepHere p lib H W K A fs r m V R ts x y S mid)
     (own : Owned (reads p) (writes p) 16 (r 4 - 1048968#64, 1048968)) (stack : u 4 = r 4 - 400#64)
     (link : Canonical (readLE mid (u 4) 8)) (df : Forward u)
     (room : ∃ j, H.room m (j + (S.cost + c))) :
-    CallReady p H W K m c S.stage S.view S.rest (verdictParts A.verdict S.texts) u mid := by
+    CallReady p H W K m c 1048576 S.stage S.view S.rest (verdictParts A.verdict S.texts) u mid := by
   have same := callee_stack stack
-  exact ⟨h.run.later, link, by rw [stack]; region, df, by rw [stack]; region,
+  exact ⟨h.run.later, link, by rw [stack]; region, df,
+    callee_own stack own,
     same ▸ h.run.node, same ▸ h.run.extra, h.run.left room⟩
 
 /-- The program can call a function of the node that does not get the verdict. -/
@@ -223,7 +237,7 @@ theorem StepHere.bare (h : StepHere p lib H W K A fs r m V R ts x y S mid)
     (own : Owned (reads p) (writes p) 16 (r 4 - 1048968#64, 1048968)) (stack : u 4 = r 4 - 400#64)
     (link : Canonical (readLE mid (u 4) 8)) (df : Forward u)
     (room : ∃ j, H.room m (j + (S.cost + c))) :
-    CallReady p H W K m c S.stage S.view S.rest [] u mid :=
+    CallReady p H W K m c 1048576 S.stage S.view S.rest [] u mid :=
   { h.ready own stack link df room with extra := by simp }
 
 end BtcLean.Impl.ISA.X86.Chain

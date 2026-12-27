@@ -56,7 +56,7 @@ theorem StepEnd.quiet {i : Stage} {V' : ChainView} {R' E' : List (Word × Nat)}
     {o q q' : Nat → Word}
     (h : StepEnd p lib H W K A fs r m k V R ts x y t bound b cap xs S u mid)
     (stack : o 4 = r 4 - 400#64)
-    (step : NodeStep (user p) H W K c S.view S.rest [] (stackTop o) mid
+    (step : NodeStep (user p) H W K c 1048576 S.view S.rest [] (stackTop o) mid
       (Rests K S.stage S.view []) q heap i V' R' E') (same : Frozen (user p) mid heap)
     (regs : StepRegs K r t q') :
     StepEnd p lib H W K A fs r m k V R ts x y t (bound + c) b cap xs
@@ -69,7 +69,7 @@ theorem StepEnd.quiet {i : Stage} {V' : ChainView} {R' E' : List (Word × Nat)}
   refine ⟨⟨here, regs, ⟨z, vars.copied copy⟩, ?_, h.blocks, Nat.add_le_add_right h.cost c,
     h.stage, h.valid⟩, calm⟩
   have own (s : Word × Nat) (mem : s ∈ stepOwn r S.blocks) (q : Word × Nat)
-      (inside : q ∈ RV64.Chain.callStack (stackTop o) :: ([] ++ nodeParts K S.view S.rest)) :
+      (inside : q ∈ RV64.Chain.callStack 1048576 (stackTop o) :: ([] ++ nodeParts K S.view S.rest)) :
       Apart q s := by
     rw [callee_top stack] at inside
     exact (h.here.run.own s mem).2 q ((List.mem_cons.mp inside).elim (fun e => e ▸ .head _)

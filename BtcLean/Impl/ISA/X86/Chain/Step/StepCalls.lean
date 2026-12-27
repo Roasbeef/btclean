@@ -37,7 +37,7 @@ def Connected (p : Permissions) (H : Heap (UserData p)) (K : ChainPlace) (a : Wo
 
 /-- The functions that a step of the chain activation calls. A block of the entry `e` can come
 after the chain `xs` if `fits xs e` holds. The code is in the memory `m0`, and no call costs more
-than `c` units of the room. -/
+than `c` units of the room and one mebibyte of the stack. -/
 structure StepCalls (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W : NodeRest H)
     (K : ChainPlace) (A : StepPlace) (fits : List Word → Word → Prop) (fs : Word) (m0 : Memory)
     (c : Nat) : Prop where
@@ -50,31 +50,32 @@ structure StepCalls (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W
       (∀ s ∈ Q :: nodeParts K V R, Apart s (A.pool, 112)) →
         W.Holds ⟨k, true⟩ V ((A.pool, 112) :: R) m
   /-- The function chooses the key of the hash table in this pool. -/
-  keys : ∀ {i V R r f m}, CallReady p H W K m0 c i V R [(r 7, 16)] r m →
+  keys : ∀ {i V R r f m}, CallReady p H W K m0 c 1048576 i V R [(r 7, 16)] r m →
     Owned (reads p) (writes p) 8 (r 7, 16) →
-      Performs p lib H W K c V R [(r 7, 16)] 8297552#64 r f m fs (Rests K i V [(r 7, 16)])
+      Performs p lib H W K c 1048576 V R [(r 7, 16)] 8297552#64 r f m fs (Rests K i V [(r 7, 16)])
   /-- `DisconnectTip` removes the last block of the active chain. -/
-  removes : ∀ {k V R r f m ts xs d e}, CallReady p H W K m0 c ⟨k, true⟩ V R
+  removes : ∀ {k V R r f m ts xs d e}, CallReady p H W K m0 c 1048576 ⟨k, true⟩ V R
       (verdictParts A.verdict ts) r m →
     r 7 = K.state → r 6 = A.verdict → r 2 = A.pool →
       VerdictAt (user p) H A.verdict 0#64 0#64 ts m →
-      V.active = xs ++ [d, e] → Performs p lib H W K c V R (verdictParts A.verdict ts)
+      V.active = xs ++ [d, e] → d ∈ K.known → e ∈ K.known → K.tree.prev e = d →
+        Performs p lib H W K c 1048576 V R (verdictParts A.verdict ts)
         coreAMD64DisconnectTipBase r f m fs fun q i' V' _ E' heap =>
           (q 0).setWidth 8 ≠ 0#8 ∧ i' = ⟨k, true⟩ ∧
           V'.active = xs ++ [d] ∧ Alike K V V' ∧ ∃ ts, E' = verdictParts A.verdict ts ∧
             VerdictAt (user p) H A.verdict 0#64 0#64 ts heap
   /-- `ConnectTip` checks and connects the next block. It gets the block of the best candidate from
   the caller and reads other blocks from a file. -/
-  connects : ∀ {k V R r f m ts d e x y}, CallReady p H W K m0 c ⟨k, true⟩ V R
+  connects : ∀ {k V R r f m ts d e x y}, CallReady p H W K m0 c 1048576 ⟨k, true⟩ V R
       (verdictParts A.verdict ts) r m →
     r 7 = K.state → r 6 = A.verdict → r 2 = e → r 8 = A.trace → r 9 = A.pool →
       VerdictAt (user p) H A.verdict 0#64 0#64 ts m → V.active.getLast? = some d → e ∈ K.known →
         K.tree.prev e = d → Sound V.status e → V.active.length + 1 < 2 ^ 31 →
           Shown (reads p) 8 (r 1, 16) → H.Owned m (r 1) 16 →
-            (∀ s ∈ callStack r :: (verdictParts A.verdict ts ++ nodeParts K V R),
+            (∀ s ∈ callStack 1048576 r :: (verdictParts A.verdict ts ++ nodeParts K V R),
               Apart s (r 1, 16)) → readLE m (r 1) 8 = x → readLE m (r 1 + 8#64) 8 = y →
               (x = 0#64 ∧ y = 0#64 ∨ x = A.block ∧ y = A.control ∧ e = A.most) →
-                Performs p lib H W K c V R (verdictParts A.verdict ts) coreAMD64ConnectTipBase r f m
+                Performs p lib H W K c 1048576 V R (verdictParts A.verdict ts) coreAMD64ConnectTipBase r f m
                   fs (Connected p H K A.verdict ⟨k, true⟩ V fits e)
   /-- The counter of the references to the block of the caller is a part of the node. -/
   counts : ∀ {i V R Q m}, FullNode (user p) H W K i V R Q m → A.control ≠ 0#64 →
@@ -92,26 +93,26 @@ structure StepCalls (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W
         ((readLE m (A.control + 8#64) 4).setWidth 32 - 1#32).setWidth 64 →
           W.Holds ⟨k, b⟩ V R heap
   /-- `InvalidChainFound` notes the best failed entry. -/
-  blames : ∀ {i V R r f m x}, CallReady p H W K m0 c i V R [] r m → r 7 = K.state → r 6 = x →
-    x ∈ K.known → Performs p lib H W K c V R [] coreAMD64InvalidChainBase r f m fs (Rests K i V [])
+  blames : ∀ {i V R r f m x}, CallReady p H W K m0 c 1048576 i V R [] r m → r 7 = K.state → r 6 = x →
+    x ∈ K.known → Performs p lib H W K c 1048576 V R [] coreAMD64InvalidChainBase r f m fs (Rests K i V [])
   /-- `MaybeUpdateMempoolForReorg` puts the transactions of disconnected blocks back. -/
-  refills : ∀ {k V R r f m}, CallReady p H W K m0 c ⟨k, true⟩ V R [] r m → r 7 = K.state →
+  refills : ∀ {k V R r f m}, CallReady p H W K m0 c 1048576 ⟨k, true⟩ V R [] r m → r 7 = K.state →
     r 6 = A.pool → r 2 = 1#64 →
-      Performs p lib H W K c V R [] 4270000#64 r f m fs (Rests K ⟨k, true⟩ V [])
+      Performs p lib H W K c 1048576 V R [] 4270000#64 r f m fs (Rests K ⟨k, true⟩ V [])
   /-- `CoinsTip` returns the set of coins. -/
-  finds : ∀ {i V R r f m}, CallReady p H W K m0 c i V R [] r m → r 7 = K.state →
-    Performs p lib H W K c V R [] coreAMD64CoinsTipBase r f m fs fun q i' V' R' E' heap =>
+  finds : ∀ {i V R r f m}, CallReady p H W K m0 c 1048576 i V R [] r m → r 7 = K.state →
+    Performs p lib H W K c 1048576 V R [] coreAMD64CoinsTipBase r f m fs fun q i' V' R' E' heap =>
       q 0 = A.coins ∧ Rests K i V [] q i' V' R' E' heap
   /-- `CTxMemPool::check` compares the pool of waiting transactions with the set of coins. -/
-  checks : ∀ {i V R r f m}, CallReady p H W K m0 c i V R [] r m → A.waiting ≠ 0#64 →
+  checks : ∀ {i V R r f m}, CallReady p H W K m0 c 1048576 i V R [] r m → A.waiting ≠ 0#64 →
     r 7 = A.waiting → r 6 = A.coins → r 2 = BitVec.ofNat 64 V.active.length →
-      Performs p lib H W K c V R [] 4025312#64 r f m fs (Rests K i V [])
+      Performs p lib H W K c 1048576 V R [] 4025312#64 r f m fs (Rests K i V [])
   /-- `CheckForkWarningConditions` sets the warning for a long fork. -/
-  warns : ∀ {i V R r f m}, CallReady p H W K m0 c i V R [] r m → r 7 = K.state →
-    Performs p lib H W K c V R [] coreAMD64ForkWarningBase r f m fs (Rests K i V [])
+  warns : ∀ {i V R r f m}, CallReady p H W K m0 c 1048576 i V R [] r m → r 7 = K.state →
+    Performs p lib H W K c 1048576 V R [] coreAMD64ForkWarningBase r f m fs (Rests K i V [])
   /-- The destructor of the pool for the transactions of disconnected blocks gives the memory of
   the pool back. -/
-  closes : ∀ {k V R r f m}, CallReady p H W K m0 c ⟨k, true⟩ V R [] r m → r 7 = A.pool →
-    Performs p lib H W K c V R [] 4979312#64 r f m fs (Rests K ⟨k, false⟩ V [(A.pool, 112)])
+  closes : ∀ {k V R r f m}, CallReady p H W K m0 c 1048576 ⟨k, true⟩ V R [] r m → r 7 = A.pool →
+    Performs p lib H W K c 1048576 V R [] 4979312#64 r f m fs (Rests K ⟨k, false⟩ V [(A.pool, 112)])
 
 end BtcLean.Impl.ISA.X86.Chain
