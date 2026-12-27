@@ -229,8 +229,8 @@ private theorem turn_word (a n : Nat) (lt : n < 32) :
   · simp [low, hi, show ¬n + i < 32 by omega, show 32 - n ≤ i by omega,
       show i - (32 - n) < 32 by omega]
 
-private theorem rotate_choose (x a b : BitVec 32) (n : Nat) :
-    (choose x a b).rotateRight n = choose (x.rotateRight n) (a.rotateRight n) (b.rotateRight n) := by
+private theorem rotate_choose (x a b : BitVec 32) (n : Nat) : (choose x a b).rotateRight n =
+    choose (x.rotateRight n) (a.rotateRight n) (b.rotateRight n) := by
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
   simp only [choose, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not,
