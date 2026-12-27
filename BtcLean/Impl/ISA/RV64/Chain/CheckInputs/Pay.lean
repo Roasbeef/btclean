@@ -120,9 +120,9 @@ theorem feePay (site : FeeSite V r tx utxos height F m) {t : State}
         (2 * (tx.body.inputs.val.length * V.cost)) m fin :=
       ((now ()).step.parts (T := [(r 2 - 66384#64, 66384), (r 14, 8)]) (by
         simpa using .inl .refl)).join (d := 0) (step.beside
-          (V.room_after (now ()).view step still clear)) (now ()).grown
+          (V.room_after (now ()).view step still (by simp) clear)) (now ()).grown
           fun q mem => .inl ⟨q, by simp [List.mem_singleton.mp mem], .refl⟩
-    have view := V.after (now ()).view step still clear
+    have view := V.after (now ()).view step still (by simp) clear
     have grown := (now ()).grown
     clear stores still step now clear
     replace all := fun _ : Unit => all
