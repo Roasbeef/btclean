@@ -14175,6 +14175,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.BlankWords
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ChunkRun
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ChunkWalk
 import BtcLean.Impl.ISA.RV64.Chain.Tip.CoinLayer
+import BtcLean.Impl.ISA.RV64.Chain.Tip.ConnectTip
 import BtcLean.Impl.ISA.RV64.Chain.Tip.Covers
 import BtcLean.Impl.ISA.RV64.Chain.Tip.Disconnect
 import BtcLean.Impl.ISA.RV64.Chain.Tip.FailParts
