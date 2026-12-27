@@ -108,6 +108,7 @@ BtcdWorkRV64	btcdRV64	BigToCompact	github.com/btcsuite/btcd/blockchain/internal/
 BtcdWorkRV64	btcdRV64	CalcWork	github.com/btcsuite/btcd/blockchain/internal/workmath.CalcWork	-	-
 BtcdWorkRV64	btcdRV64	BigIntType	-	0x50aea0	48
 BtcdWorkRV64	btcdRV64	WordType	-	0x4ab100	48
+BtcdWorkRV64	btcdRV64	LimbType	-	0x4a2580	48
 BtcdHeaderRV64	btcdRV64	CheckPow	github.com/btcsuite/btcd/blockchain.checkProofOfWork	-	-
 BtcdHeaderRV64	btcdRV64	HeaderSanity	github.com/btcsuite/btcd/blockchain.CheckBlockHeaderSanity	-	-
 BtcdHeaderRV64	btcdRV64	HeaderContext	github.com/btcsuite/btcd/blockchain.CheckBlockHeaderContext	-	-
@@ -126,6 +127,7 @@ BtcdHeaderRV64	btcdRV64	NodeEquals	github.com/btcsuite/btcd/blockchain.(*blockNo
 BtcdHeaderRV64	btcdRV64	NodeIsAncestor	github.com/btcsuite/btcd/blockchain.(*blockNode).IsAncestor	-	-
 BtcdHeaderRV64	btcdRV64	HashType	-	0x4e33c0	48
 BtcdHeaderRV64	btcdRV64	TimeType	-	0x57aee0	48
+BtcdHeaderRV64	btcdRV64	Int64Type	-	0x4a1b80	48
 BtcdHeaderRV64	btcdRV64	BlockNodeType	-	0x55d080	48
 BtcdHeaderRV64	btcdRV64	MedianTimeTable	-	0x5d9970	48
 BtcdHeaderRV64	btcdRV64	BlockNodeTable	-	0x5db848	64

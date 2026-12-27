@@ -21,12 +21,16 @@ structure BtcdTypes (S : Given) : Prop where
   bigInt : Constant S btcdRV64BigIntTypeBase btcdRV64BigIntType
   /-- The type `[1]big.Word`. -/
   word : Constant S btcdRV64WordTypeBase btcdRV64WordType
+  /-- The type `big.Word`. -/
+  limb : Constant S btcdRV64LimbTypeBase btcdRV64LimbType
   /-- The type `blockchain.RuleError`. -/
   ruleError : Constant S btcdRV64RuleErrorTypeBase btcdRV64RuleErrorType
   /-- The type `chainhash.Hash`. -/
   hash : Constant S btcdRV64HashTypeBase btcdRV64HashType
   /-- The type `time.Time`. -/
   time : Constant S btcdRV64TimeTypeBase btcdRV64TimeType
+  /-- The type `int64`. -/
+  int64 : Constant S btcdRV64Int64TypeBase btcdRV64Int64Type
   /-- The type `blockchain.blockNode`. -/
   blockNode : Constant S btcdRV64BlockNodeTypeBase btcdRV64BlockNodeType
 

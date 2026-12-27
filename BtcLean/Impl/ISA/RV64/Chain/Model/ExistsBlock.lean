@@ -26,14 +26,8 @@ def boxBytes (a : Nat) (b : BtcLean.Block) : List (BitVec 8) := le 8 (a + 8) ++ 
 
 /-- The bytes of the input are in the first memory. -/
 theorem Holds.input_bytes {l : List (BitVec 8)} (small : l.length ≤ 0x100000) :
-    Holds (given (parts l.toArray)) 0x0f001000 l := by
-  have held := input_constant (bytes := l.toArray) (by simpa using small)
-  refine ⟨by omega, fun j lt => ⟨?_, ?_⟩⟩
-  · rw [BitVec.ofNat_add]
-    exact held.own _ (hits_offset (by simpa using lt))
-  · rw [BitVec.ofNat_add]
-    have := held.mapped j (by simpa using lt)
-    simpa [lt] using this
+    Holds (given (parts l.toArray)) 0x0f001000 l :=
+  constant_holds (input_constant (by simpa using small)) (by omega)
 
 /-- One program and one memory meet the assumptions of a function that gets a
 block. The layout of the block has at most one megabyte. -/

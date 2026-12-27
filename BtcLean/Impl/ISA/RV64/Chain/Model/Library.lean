@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.Model.BigLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Model.BigArithmetic
 import BtcLean.Impl.ISA.RV64.Chain.Model.BlockLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.Clock
 import BtcLean.Impl.ISA.RV64.Chain.Model.HashLibrary
@@ -27,7 +27,8 @@ noncomputable def table : List (Word × (State → State)) :=
   [(0x29c90#64, newObject), (0x81b30#64, barrier), (0x81b40#64, barrier), (0x81b60#64, barrier),
     (0x7e078#64, makeSlice), (0x26b98#64, box), (0x26be8#64, box), (0x26ca8#64, boxWord 4),
     (0x7a0a0#64, boxWord 8), (0x81cd8#64, move), (0xcc9c8#64, print), (0x11bf30#64, setBytes),
-    (0x119ce8#64, lsh), (0x116d68#64, cmp), (0x299510#64, headerHash),
+    (0x119ce8#64, lsh), (0x116d68#64, cmp), (0x116f30#64, bytes), (0x118240#64, rsh),
+    (0x1164c0#64, add), (0x1169e0#64, div), (0x1167e0#64, mul), (0x299510#64, headerHash),
     (0x2e8a80#64, adjustedTime), (0x12570#64, equal), (0x7c9d8#64, random),
     (0x1d390#64, findKey), (0x1d610#64, addKey)]
 
@@ -40,6 +41,9 @@ theorem simple_runtime : Runtime simple :=
 
 /-- It meets the contracts of `math/big`. -/
 theorem simple_bigLibrary : BigLibrary simple := bigLibrary rfl rfl rfl
+
+/-- It meets the contracts for the arithmetic of big integers. -/
+theorem simple_bigArithmetic : BigArithmetic simple := bigArithmetic rfl rfl rfl rfl rfl
 
 /-- It meets the contracts of the hash functions. -/
 theorem simple_hashLibrary : HashLibrary simple := hashLibrary rfl
@@ -55,8 +59,8 @@ theorem simple_setLibrary : SetLibrary simple sets := setLibrary rfl rfl
 
 /-- One program meets all contracts. -/
 theorem exists_library : ∃ (G : Program) (V : SetView),
-    Runtime G ∧ BigLibrary G ∧ HashLibrary G ∧ BlockLibrary G ∧ SetLibrary G V :=
-  ⟨simple, sets, simple_runtime, simple_bigLibrary, simple_hashLibrary, simple_blockLibrary,
-    simple_setLibrary⟩
+    Runtime G ∧ BigLibrary G ∧ BigArithmetic G ∧ HashLibrary G ∧ BlockLibrary G ∧ SetLibrary G V :=
+  ⟨simple, sets, simple_runtime, simple_bigLibrary, simple_bigArithmetic, simple_hashLibrary,
+    simple_blockLibrary, simple_setLibrary⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.Model
