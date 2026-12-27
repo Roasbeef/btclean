@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldRun
 
   Checked claims:
   * `HoldRun.perm`: the order of the ranges does not matter.
+  * `HoldRun.cover`: the function can split its ranges.
   * `HoldRun.enter`: a callee has its own frame. It leaves the other ranges of the caller
     alone.
   * `HoldState.leave`, `HoldRun.leave`: behind the return, the caller owns the new objects of the
@@ -54,6 +55,30 @@ theorem HoldRun.perm (run : HoldRun G V C S H f n s t l W c depth e q m) (perm :
       run.fresh, run.site, run.off, run.apart.perm wide.symm fun h => h.symm,
       fun r one u at_ => run.clear r one u (wide.subset at_), run.quiet, run.top, run.thread,
       run.index⟩, run.coins⟩
+
+/-- The function can replace its ranges by parts of them. -/
+theorem HoldRun.cover (run : HoldRun G V C S H f n s t l W c depth e q m) (sub : Covered f' f)
+    (apart : f'.Pairwise Apart) : HoldRun G V C S H f' n s t l W c depth e q m := by
+  have whole : Covered (holdRanges H.i H.v f') (holdRanges H.i H.v f) := fun r mem => by
+    rcases mem_ranges.mp mem with mem | mem
+    · exact ⟨r, mem_ranges.mpr (.inl mem), .refl⟩
+    · obtain ⟨u, one, part⟩ := sub r mem
+      exact ⟨u, mem_ranges.mpr (.inr one), part⟩
+  have wide : Covered (holdRanges H.i H.v f' ++ H.kept) (holdRanges H.i H.v f ++ H.kept) :=
+    fun r mem => by
+      rcases List.mem_append.mp mem with mem | mem
+      · obtain ⟨u, one, part⟩ := whole r mem
+        exact ⟨u, List.mem_append_left _ one, part⟩
+      · exact ⟨r, List.mem_append_right _ mem, .refl⟩
+  obtain ⟨one, two, three, -⟩ := run.fixed sub
+  have a₁ := List.pairwise_cons.mp run.apart
+  have a₂ := List.pairwise_cons.mp a₁.2
+  refine ⟨⟨run.now.less whole wide (fun r mem => ⟨r, mem, .refl⟩) le_rfl le_rfl,
+    run.pool.less wide, run.fresh, run.site, run.off, ?_, fun r mem =>
+      away_parts (run.clear r mem) whole, run.quiet, run.top, run.thread, run.index⟩, run.coins⟩
+  exact List.pairwise_cons.mpr ⟨List.forall_mem_cons.mpr ⟨a₁.1 _ (.head _),
+    List.forall_mem_cons.mpr ⟨a₁.1 _ (.tail _ (.head _)), one⟩⟩, List.pairwise_cons.mpr
+      ⟨List.forall_mem_cons.mpr ⟨a₂.1 _ (.head _), two⟩, List.pairwise_cons.mpr ⟨three, apart⟩⟩⟩
 
 /-- The callee can write its frame of `k` bytes and the ranges `a` of its caller. -/
 theorem HoldRun.enter (run : HoldRun G V C S H f n s t l W c depth e q m)

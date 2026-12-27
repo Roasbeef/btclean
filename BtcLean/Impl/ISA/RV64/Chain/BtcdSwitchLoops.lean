@@ -64,7 +64,7 @@ theorem leads_switchLoops (rt : Runtime G) (lib : IndexLibrary G V)
     rw [← one, nil]; rfl))
   have some₂ : J.ws ≠ [] := fun nil => plan.new (List.length_eq_zero_iff.mp (by
     rw [← two, nil]; rfl))
-  refine ((leads_switchView rt lib coins types jumps states views parts deep site some₁ result run
+  refine ((leads_switchView rt lib coins types jumps states views parts deep site result run
     saved chain down up plan₁.tip plan₁.settled (by omega)).frozen G.keep).bind ?_
   clear run
   rintro ⟨at₁, q₁, heap₁⟩ ⟨⟨here₁, cs, p, head, slots, run, same₁, same₂, same₃⟩, frozen⟩
@@ -132,7 +132,8 @@ theorem leads_switchLoops (rt : Runtime G) (lib : IndexLibrary G V)
     rw [List.take_of_length_le (le_of_eq two.symm)] at run chain₃ count₃
     obtain ⟨y₃, l₃, eq₃⟩ := List.exists_cons_of_ne_nil run.index.some
     refine (leads_switchDone (y₃ := y₃) rt lib coins types' logs logger jumps parts deep site
-      slots run head slot fork (eqL ▸ low) (by rw [eq₃]; rfl) even (by omega)).mono ?_
+      slots run head slot (fun _ => ⟨_, _, fork⟩) (eqL ▸ low) (by rw [eq₃]; rfl) even
+        (by omega)).mono ?_
     rintro o ⟨here, r₁₀, r₁₁, top, thread, q', run⟩
     refine ⟨here, top, thread, .inl ⟨r₁₀, r₁₁, x, s₃, c₃, q', run.less (.refl _)
       (fun r mem => ⟨r, mem, .refl⟩) (by omega), ?_, chain₃,

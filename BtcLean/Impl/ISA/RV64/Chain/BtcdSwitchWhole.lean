@@ -65,8 +65,8 @@ theorem leads_reorganize (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
   have was := run
   have inner : (sp + 256#64, 24) ∈ switchOpen sp := .tail _ (.head _)
   refine ((leads_switchCall (T := T) (N := N) rt blocks lib coins undo types jumps views starts
-    parts code locks states run at_ split deep deep' use leave far spill even a₀ a₁ a₂ lists kept plan
-      store cache cache' index size (by omega) (by omega)).frozen G.keep).bind ?_
+    parts code locks states run at_ split deep deep' use leave far spill even a₀ a₁ a₂ lists kept
+      plan store cache cache' index size (by omega) (by omega)).frozen G.keep).bind ?_
   clear run
   rintro ⟨at₁, q₁, heap₁⟩ ⟨⟨J, s₁, c₁, e₁, eq, le, ⟨here₁, site, result, passed, b₁, b₂, b₃, b₄⟩ |
     ⟨here₁, table, top, thread, k, v, B, q', failed⟩⟩, frozen⟩
@@ -80,8 +80,8 @@ theorem leads_reorganize (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     subst one two down up
     have passing := passed.passing
     refine (leads_switchLoops (H := H.inner sp b m) (T := T) rt lib coins undo types types' logs
-      type logger jumps views starts code states (by omega) (by omega) site plan passed result b₁ b₂ b₃
-        b₄ even fits (by omega)).mono ?_
+      type logger jumps views starts code states (by omega) (by omega) site plan passed result b₁ b₂
+        b₃ b₄ even fits (by omega)).mono ?_
     rintro ⟨at₂, q₂, heap₂⟩ ⟨here₂, top, thread, out⟩
     dsimp only at here₂ top thread out
     refine ⟨here₂, ?_, ?_⟩
