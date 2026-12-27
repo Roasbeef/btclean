@@ -129,6 +129,13 @@ theorem hashInputs {ins : CountedList TxIn} (sink : HashSink p r q h 4312 m)
       rcases mem with rfl | rfl | rfl | rfl <;> simp [put]
     case regs =>
       have u4' : w 4 = r 4 - 136#64 := (s.u4 :)
-      constructor <;> simp [put, u4'] <;> bv_omega
+      constructor
+      case u14 =>
+        simp only [↓readPut, u4']
+        bv_omega
+      case u13 =>
+        simp only [↓readPut, u4']
+        bv_omega
+      all_goals simp only [↓readPut]
 
 end BtcLean.Impl.ISA.X86.Parse
