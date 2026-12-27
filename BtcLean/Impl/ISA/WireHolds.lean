@@ -1,10 +1,10 @@
 import BtcLean.Impl.ISA.GoGiftFrame
 import BtcLean.Impl.ISA.GoSink
 import BtcLean.Impl.ISA.HeldBuffer
-import BtcLean.Impl.ISA.X86.WirePort
+import BtcLean.Impl.ISA.WirePort
 
 /-!
-  # The bytes that a Go writer already has on x86-64
+  # The bytes that a Go writer already has
 
   A digest keeps its place. A buffer may move its bytes to a new allocation,
   so the ranges behind the writer depend on the memory. Every new range was
@@ -16,7 +16,7 @@ import BtcLean.Impl.ISA.X86.WirePort
     or was free before the write.
 -/
 
-namespace BtcLean.Impl.ISA.X86.Wire.Port
+namespace BtcLean.Impl.ISA.Wire.Port
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
@@ -144,6 +144,13 @@ theorem Holds.callee (h : w.Holds p H a I msg m) (f : GoFrame p H a g J start m)
     head := h.head.callee f deep fits
     data := h.data.callee f deep fits }⟩
 
+/-- The writer as a callee at the same stack pointer sees it. -/
+theorem Holds.enter (h : w.Holds p H a I msg m) (f : GoFrame p H a g J start m)
+    (deep : d ≤ a.depth) (fits : top ≤ a.top) : w.Holds p H ⟨a.sp, d, top⟩ I msg m := by
+  have c := h.callee f (k := 0) (d := d) (top := top) (by omega) (by omega)
+  rwa [show a.callee 0 d top = ⟨a.sp, d, top⟩ from
+    congrArg (fun b => (⟨b, d, top⟩ : StackArea)) (BitVec.sub_zero _)] at c
+
 /-- The writer after a write. -/
 theorem Holds.grow (h : w.Holds p H a I msg m) (f : GoFrame p H a g I start m)
     (e : GoEffect p C H a.sp rs cost m heap) (t : w.Took p H out m heap) :
@@ -197,4 +204,4 @@ theorem Took.trans (h : w.Took p H msg m heap) (t : w.Took p H out heap next)
     exact .inr ⟨read, write, free, fun i hi => second.live _ (live i hi)⟩
   exact .inr ⟨read, write, fun i hi was => free i hi (first.live _ was), live⟩
 
-end BtcLean.Impl.ISA.X86.Wire.Port
+end BtcLean.Impl.ISA.Wire.Port

@@ -498,6 +498,11 @@ var goSizeInt32 = elf.Symbol{Name: "BinarySizeInt32", Value: 0xb12320 + 2*8, Siz
 var goFastInt64 = elf.Symbol{Name: "BinaryFastInt64", Value: 0xb11f20 + 69*8, Size: 8}
 var goSizeInt64 = elf.Symbol{Name: "BinarySizeInt64", Value: 0xb12320 + 69*8, Size: 8}
 
+// Both encoder switches on RV64 load these two type hashes from memory on the
+// way to the case of int32.
+var goLowHash = elf.Symbol{Name: "BinaryLowHash", Value: 0x5d0940, Size: 8}
+var goHighHash = elf.Symbol{Name: "BinaryHighHash", Value: 0x5d1020, Size: 8}
+
 var goDispatch = elf.Symbol{Name: "OpcodeTargets", Value: 0xb155e0, Size: 256 * 8}
 
 // The earlier executeOpcode switch uses 28 absolute targets for opcodes
@@ -876,6 +881,7 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 		s.Name == goFastUint32.Name || s.Name == goSizeUint32.Name ||
 		s.Name == goFastInt32.Name || s.Name == goSizeInt32.Name ||
 		s.Name == goFastInt64.Name || s.Name == goSizeInt64.Name ||
+		s.Name == goLowHash.Name || s.Name == goHighHash.Name ||
 		s.Name == "EqualVerifyName" || s.Name == "VerifyFailed" || s.Name == "ECDSAParseText"
 	if constant {
 		kind, flags = elf.STT_OBJECT, elf.PF_R
@@ -1122,6 +1128,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = binaryWriter, symbol
 	case goFastInt32.Name, goSizeInt32.Name:
 		dst, suffix = taproot, symbol
+	case goLowHash.Name, goHighHash.Name:
+		dst, suffix = amounts, symbol
 	case "encoding/binary.intDataSize":
 		dst, suffix = binaryWriter, "BinaryDataSize"
 	case "encoding/binary.encodeFast":
@@ -1704,6 +1712,8 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			names = append(names, "memeqbody")
 			constants = append(constants, goDispatch, goExecute, goFastUint32, goSizeUint32,
 				goFastInt32, goSizeInt32, goFastInt64, goSizeInt64)
+		} else if t.machine == elf.EM_RISCV {
+			constants = append(constants, goLowHash, goHighHash)
 		}
 	}
 	var rodata elf.SectionIndex
@@ -1978,11 +1988,13 @@ namespace BtcLean.Impl.ISA.SpendImages
 namespace BtcLean.Impl.ISA.SpendImages
 `)
 	amounts.WriteString(`/-!
-  # Linked btcd code for an int64 in encoding/binary
+  # Linked btcd code and data for the integers of encoding/binary
 
   Verification/ISA extracts these ranges from the two pinned btcd binaries.
   calcHashInputAmounts passes each amount to binary.Write as an int64. On x86-64
-  the two jump tables of encoding/binary select the case of this type.
+  the two jump tables of encoding/binary select the case of this type. On RV64
+  the two switches compare the hash of a type with constants, and two of them on
+  the way to the case of int32 are in memory.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages

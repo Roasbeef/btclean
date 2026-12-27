@@ -22,13 +22,14 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Wire (Sink)
 open BtcLean.Impl.ISA.RV64.Execute
 open BtcLean.Serialize
 
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S : Spot} {msg : List UInt8}
-  {row : Word} {e fee : Nat} {s : State}
+  {row : Word} {e : Nat} {s : State}
 
 private theorem stores (m : Memory) (sp : Word) (r : Nat → Word) :
     Changes (zone sp 80 56) m (inputSaved m sp r) := by
@@ -54,8 +55,9 @@ private theorem encoded (x : TxIn) : Codec.encode x = Codec.encode x.prevout ++
 
 /-- Every run from the entry appends the input record. -/
 theorem input_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTxInBufBase s)
-    (calls : ShaWrites p lib H e fee) (deep : e + 184 ≤ S.depth)
-    (code : ∀ t ∈ texts, Linked p S.I S.start t) (ptr : s.regs 14 = row)
+    (serves : S.Serves p lib H e) (plain : S.kind = .digest)
+    (deep : e + 184 ≤ S.depth) (code : ∀ t ∈ bodies, Linked p S.I S.start t)
+    (ptr : s.regs 14 = row)
     (buffer : s.regs 15 = S.b) (len : s.regs 16 = 8) (cap : s.regs 17 = 8)
     (record : Span (fun x => p.readable x ∧ S.I x) row 96) (lined : row.toNat % 8 = 0)
     (script : Span (fun x => p.readable x ∧ S.I x) (readLE S.start (row + 40) 8)
@@ -63,8 +65,8 @@ theorem input_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTxI
     (full : TxRead.count S.start (row + 40) ≤ (readLE S.start (row + 56) 8).toNat)
     (small : TxRead.count S.start (row + 40) < 2 ^ 32) (short : msg.length < 2 ^ 60) :
     Served p lib (Wrote p H S 56 0 (msg ++ Codec.encode (TxRead.input S.start row)) s) s := by
-  have own := code (btcdRV64WriteTxInBufBase, btcdRV64WriteTxInBuf) (by simp [texts])
-  have sha := code (btcdRV64ShaWriteBase, btcdRV64ShaWrite) (by simp [texts])
+  have own := code (btcdRV64WriteTxInBufBase, btcdRV64WriteTxInBuf) (by simp [bodies, texts])
+  have fee := Sink.free plain
   have o := pen.opening (k := 80) (n := 56) asks own.1 (by omega) (by omega) rfl le_rfl
   have loaded {m : Memory} {c : Nat} {out : List UInt8}
       (h : Desk p H (S.push 80) 80 56 (s.regs 1) s.mem c out m) := own.now h.pen.frame
@@ -86,10 +88,13 @@ theorem input_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTxI
   refine (outpoint_run (S := S.push 80) (row := row) (msg := msg)
     (by rw [um]; exact desk.pen.less (by decide))
     ⟨upc, by rw [u1]; decide, u2.trans t2, u27.trans (t27.trans asks.thread),
-      u10.trans (t10.trans asks.table), u11.trans (t11.trans asks.digest)⟩ calls
+      u10.trans (t10.trans asks.table), u11.trans (t11.trans asks.digest)⟩ serves
     (by change _ ≤ S.depth - 80; omega) code (u14.trans (t14.trans ptr))
-    (u15.trans (t15.trans buffer)) (u17.trans (t17.trans cap)) record lined
-    (by omega)).bind fun v wrote => ?_
+    (u15.trans (t15.trans buffer)) (u17.trans (t17.trans cap))
+    (by rw [← BitVec.add_zero row]; exact record.field 0 36 (by decide)) lined
+    (Sink.wide plain (by omega))
+    (by change 2 * S.kind.fee ≤ _; omega)).bind fun v wrote => ?_
+  have wrote := wrote.free plain
   have keep {off : Nat} (high : 64 ≤ off) (fits : off + 8 ≤ 144) :=
     desk.keep wrote um (off := off) (l := 8) (by omega) fits
   have k112 := (keep (off := 112) (by decide) (by decide)).trans (f112.trans ptr)
@@ -123,13 +128,21 @@ theorem input_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTxI
     simp [ShaReply.argument]
   refine (bytes_run (S := S.push 80) (msg := msg ++ Codec.encode (TxRead.input S.start row).prevout)
     (input := TxRead.slice S.start (row + 40)) (by rw [wm]; exact desk.pen.less (by decide))
-    ⟨wpc, by rw [w1]; decide, w2, w27.trans wrote.back.2.2, w10.trans k88, w11.trans k96⟩ calls
+    ⟨wpc, by rw [w1]; decide, w2, w27.trans wrote.back.2.2, w10.trans k88, w11.trans k96⟩ serves
     (by change _ ≤ S.depth - 80; omega) code w13 (by rw [w14, size, amount]; rfl)
     (by rw [w15, size]; exact full) (w16.trans k120) (w17.trans k128) (w8.trans k136)
     (by rw [size]; exact script.mono fun _ h => h.1)
     (by rw [size]; exact script.mono fun _ h => h.2)
     (by rw [size, amount, ← shift]; rfl)
-    (by rw [size, List.length_append, six]; omega)).bind fun x wrote' => ?_
+    (by rw [size]; omega)
+    (Sink.wide plain (by
+      have few := CompactSize.encode_length_le
+        (UInt64.ofNat (TxRead.slice S.start (row + 40)).length)
+      rw [List.length_append, List.length_append, List.length_append, six, size]
+      rw [size] at few
+      omega))
+    (by change 3 * S.kind.fee ≤ _; omega)).bind fun x wrote' => ?_
+  have wrote' := wrote'.free plain
   have keep' {off : Nat} (high : 64 ≤ off) (fits : off + 8 ≤ 144) :=
     desk.keep wrote' wm (off := off) (l := 8) (by omega) fits
   have desk := desk.nest wrote' wm (by decide)
@@ -158,12 +171,12 @@ theorem input_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTxI
     exact versionBytes_frame _ _ a n fun i hi => Nat.le_trans (by decide) (away i hi)
   have stay {off : Nat} (fits : off + 8 ≤ 144) := desk.pen.buffer framed (off := off) (w := 8) fits
   have desk := desk.fill framed
-  have method := desk.pen.method
+  have method := desk.pen.method serves
   rw [ym] at stay
   have call := wireSequenceCall (r := z.regs) (sp := (S.push 80).sp) (table := S.tab) (loaded desk)
     own.1 (o.read 144 (by decide)) o.aligned method.1 method.2 (by rw [zr]; exact y2)
     ((stay (off := 88) (by decide)).trans
-      ((keep' (off := 88) (by decide) (by decide)).trans k88))
+      ((keep' (off := 88) (by decide) (by decide)).trans k88)) (S.push 80).site
   refine Served.block (from_pc (zpc.trans (by rw [BitVec.add_assoc]; rfl)) call) fun a
     ⟨apc, a1, a2, a27, a10, a11, a12, a13, am⟩ => ?_
   have form : ShaReply.argument z.mem S.b 4 =
@@ -177,15 +190,17 @@ theorem input_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTxI
   have src := desk.pen.source (l := 4) (by decide)
   have count := CompactSize.encode_length_le
     (UInt64.ofNat (TxRead.slice S.start (row + 40)).length)
-  refine desk.write (cap := 8) (input := Codec.encode (TxRead.input S.start row).sequence) calls
-    (by change _ ≤ S.depth - 80; omega) (by decide) sha apc (by rw [a1]; decide) a2
+  refine desk.write (cap := 8) (input := Codec.encode (TxRead.input S.start row).sequence) serves
+    (by change _ ≤ S.depth - 80; omega) (by decide) apc (by rw [a1]; decide) a2
     (by rw [a27, zr, y27, wrote'.back.2.2])
     (a10.trans ((stay (off := 96) (by decide)).trans
       ((keep' (off := 96) (by decide) (by decide)).trans k96)))
     (by rw [a11, zr, y11]) (by rw [a12, four]; rfl) (by rw [a13, zr, y5]; rfl) (by omega) am
     (by rw [four]; exact src.1) (by rw [four]; exact src.2) (by rw [four]; exact form)
-    (by rw [List.length_append, List.length_append, List.length_append]; omega)
-    fun b bpc b2 b27 b11 _ _ desk => ?_
+    (Sink.wide plain (by
+      simp only [List.length_append]
+      omega))
+    (by change 0 + 0 + 0 + S.kind.fee ≤ _; omega) fun b bpc b2 b27 b11 _ desk => ?_
   have ret := wireSequenceReturn (r := b.regs) (s.regs 1) (loaded desk) own.1
     (by rw [b2]; exact desk.access) (by rw [b2]; exact desk.link) asks.even
   refine Served.block (from_pc (bpc.trans a1) ret) fun q ⟨qpc, q2, q27, q10, _, qm⟩ => .done ?_
@@ -197,8 +212,8 @@ theorem input_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTxI
     simp only [List.append_assoc]
     rfl
   rw [whole] at desk
-  refine Desk.finish pen (by rw [qm]; exact desk) (by omega) ⟨qpc, ?_, q27.trans b27⟩
-    (q10.trans b11)
+  refine (Desk.finish pen (by rw [qm]; exact desk) (by omega) ⟨qpc, ?_, q27.trans b27⟩
+    (q10.trans b11)).weaken (by change 0 + 0 + 0 + S.kind.fee ≤ _; omega)
   rw [q2, b2]
   exact (S.pop 80).symm
 

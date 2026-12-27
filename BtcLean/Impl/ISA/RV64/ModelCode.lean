@@ -89,9 +89,9 @@ theorem type_sub (k : GoType) : (k.base, k.image) ∈ data := by
 
 /-- The code and the constants of the double hash. -/
 theorem images_sub : ∀ t ∈ Digest.images, t ∈ code ++ data := by
-  simp only [Digest.images, Digest.constantParts, HashDriver.constants, Wire.tagTables,
-    GoType.base, GoType.image,
-    HashDriver.texts, Wire.borrowTexts, Wire.deferTexts, Wire.texts, Wire.fastTexts,
+  simp only [Digest.images, Digest.constantParts, HashDriver.constants, Wire.closureTables,
+    Wire.tagTables, GoType.base, GoType.image,
+    HashDriver.texts, Wire.borrowTexts, Wire.deferTexts, Wire.texts, Wire.tagTexts,
     List.cons_append, List.nil_append]
   repeat refine List.forall_mem_cons.mpr ⟨by
     first
@@ -129,7 +129,7 @@ private theorem record_given (op : UInt8) :
 /-- The code of the double hash. -/
 theorem hash_sub : ∀ t ∈ Digest.codeParts, t ∈ code := by
   simp only [Digest.codeParts, HashDriver.texts, Wire.closureTexts, Wire.encodeTexts,
-    Wire.tagTexts, Wire.borrowTexts, Wire.deferTexts, Wire.texts, Wire.fastTexts,
+    Wire.tagTexts, Wire.borrowTexts, Wire.deferTexts, Wire.texts,
     List.cons_append, List.nil_append]
   find_symbols code
 
