@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Reflect.Snapshot
+import BtcLean.Impl.ISA.RV64.Reflect.SnapshotHolds
 
 /-!
   # Symbolic execution of one RV64 instruction
@@ -98,7 +98,8 @@ private theorem imm_holds (v : Word) : (Value.addr 0 v.toNat).Holds t A v := by
   rw [Value.Holds, A.origin, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   exact (BitVec.zero_add v).symm
 
-private theorem write_holds {d : Nat} {r : Result Value} (held : s.Holds t A shapes u)
+/-- A written register has the new value. -/
+theorem write_holds {d : Nat} {r : Result Value} (held : s.Holds t A shapes u)
     (h : write s width d r = .ok s') (new : ∀ v, r = .ok v → v.Holds t A x) :
     s'.Holds t A shapes
       ⟨u.pc + BitVec.ofNat 64 width, Btcd.RiscV.put u.regs d x, u.mem⟩ := by
@@ -201,16 +202,19 @@ private theorem store_holds (layout : Layout A p shapes) (held : s.Holds t A sha
     _ ≤ n * k := Nat.mul_le_mul_left _ this
     _ = 8 := hk.symm
 
-private theorem left_mask {n : Nat} (y : BitVec 32) (lt : n < 32) :
+/-- A shift to the left is a rotation with a mask. -/
+theorem left_mask {n : Nat} (y : BitVec 32) (lt : n < 32) :
     BitVec.ofNat 32 (Bits.ones <<< n % 0x100000000) &&& y.rotateRight ((32 - n) % 32) =
       y <<< n := by
   interval_cases n <;> simp only [Bits.ones] <;> bv_decide
 
-private theorem right_mask {n : Nat} (y : BitVec 32) (lt : n < 32) :
+/-- A shift to the right is a rotation with a mask. -/
+theorem right_mask {n : Nat} (y : BitVec 32) (lt : n < 32) :
     BitVec.ofNat 32 (Bits.ones >>> n) &&& y.rotateRight n = y >>> n := by
   interval_cases n <;> simp only [Bits.ones] <;> bv_decide
 
-private theorem signed_word (y : BitVec 32) : Mode.signed.Holds y (y.signExtend 64) := rfl
+/-- A sign-extended word. -/
+theorem signed_word (y : BitVec 32) : Mode.signed.Holds y (y.signExtend 64) := rfl
 
 private theorem shifted_low (y : Word) (n : Nat) :
     Mode.loose.Holds (y.truncate 32 <<< n) (y <<< n) := by
@@ -227,7 +231,8 @@ private theorem shifted_whole {x : BitVec 32} {y : Word} (h : Mode.zero.Holds x 
   · simp [lt]
   · simp
 
-private theorem known {b : Nat} (zero : b = 0) {off : Nat} (fits : (Value.addr b off).Holds t A x) :
+/-- An offset from base zero is a number. -/
+theorem known {b : Nat} (zero : b = 0) {off : Nat} (fits : (Value.addr b off).Holds t A x) :
     x = BitVec.ofNat 64 off := by
   subst zero
   exact Value.constant_holds rfl fits

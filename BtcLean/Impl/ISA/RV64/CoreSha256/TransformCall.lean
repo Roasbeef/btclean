@@ -1,6 +1,7 @@
+import BtcLean.Impl.Btcd.RiscV.Heap
 import BtcLean.Impl.ISA.RV64.CoreSha256.TransformCode
 import BtcLean.Impl.ISA.RV64.Limit
-import BtcLean.Impl.Btcd.RiscV.Heap
+import BtcLean.Impl.ISA.RV64.Reflect.CodeLoaded
 
 /-!
   # A call of Core's SHA-256 block function

@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Reflect.Setting
+import BtcLean.Impl.ISA.RV64.Reflect.Stretch
 
 /-!
   # The return of a checked function

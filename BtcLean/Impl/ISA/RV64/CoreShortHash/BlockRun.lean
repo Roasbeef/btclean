@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreShortHash.BlockShape
-import BtcLean.Impl.ISA.RV64.Reflect.Setting
+import BtcLean.Impl.ISA.RV64.Reflect.Stretch
 
 /-!
   # What the kernel checks about a block function
