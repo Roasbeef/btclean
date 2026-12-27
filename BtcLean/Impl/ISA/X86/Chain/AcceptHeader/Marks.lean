@@ -32,7 +32,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderCh
 
 /-- The index with another set of changed entries is apart from the other places. Each new node
 was not in use at the start. -/
-theorem Site.marked_gap (site : Site p lib H P genesis I x fs a c cost r m) {t : Shape}
+theorem Site.marked_gap (site : Site p (user p) lib H P genesis I x fs a c cost r m) {t : Shape}
     {key : Word → Word} (origin : ∀ s ∈ setParts (c + 2176#64) t.list,
       s ∈ setParts (c + 2176#64) I.changed.list ∨ Unused H m s) :
     ∀ q ∈ (I.withChanged t key).parts c, Apart (wholeOf r) q ∧ Apart (r 2, 72) q ∧
@@ -82,7 +82,7 @@ private theorem keeps_flag (v : Word) :
 set_option maxRecDepth 65536 in
 /-- The function marks one entry. -/
 theorem mark_entry (marked : Marked p H fs c I x R d r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : IndexCover p lib H)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : IndexCover p lib H)
     (all : stackOf r ∈ R) (marks : ∀ q ∈ markParts I c, q ∈ R) (few : d + 1 ≤ cost)
     (regs : Marking c w r u heap) (u15 : u 15 = y + 40#64) (mem : y ∈ I.nodes)
     (place : readLE heap (r 4 - 176#64) 8 = y + 40#64)
@@ -227,7 +227,7 @@ theorem mark_entry (marked : Marked p H fs c I x R d r m heap)
   all_goals x_fact
 
 /-- The function marks the entries of a branch until it reaches the failed entry. -/
-theorem mark_entries (site : Site p lib H P genesis I x fs a c cost r m)
+theorem mark_entries (site : Site p (user p) lib H P genesis I x fs a c cost r m)
     (cover : IndexCover p lib H) (all : stackOf r ∈ R) (marks : ∀ q ∈ markParts I c, q ∈ R)
     (es : Branch) (chain : BranchAt (user p) es m)
     (inside : ∀ e ∈ es, ∃ y ∈ I.nodes, e.1 = y + 40#64) (failed : w ∈ es.map Prod.fst)

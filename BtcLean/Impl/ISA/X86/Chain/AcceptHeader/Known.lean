@@ -28,7 +28,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderCh
 set_option maxRecDepth 65536 in
 /-- The message for a known header that failed. -/
 private theorem known_failed (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
     (few : d + 20 ≤ cost) (regs : Regs c r u heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 576#64, u, g, heap, fs⟩
@@ -80,7 +80,7 @@ def Accepted (p : Permissions) (H : Heap (UserData p)) (fs : Word) (R : List (Wo
 set_option maxRecDepth 65536 in
 /-- The status decides. -/
 private theorem known_status (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
     (few : d + 20 ≤ cost) (regs : Regs c r u heap) (mem : y ∈ I.nodes) (u2 : u 2 = y)
     (value : readLE heap (y + 128#64) 4 = readLE m (y + 128#64) 4)
@@ -111,7 +111,7 @@ private theorem known_status (now : Inside p H fs x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The function returns the entry of a known header, unless its block has failed. -/
 theorem accept_known (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (place : r 1 ≠ 0#64 → (r 1, 8) ∈ R)
     (fresh : FreshState (user p) H (r 2) heap) (few : d + 20 ≤ cost)
     (regs : Regs c r u heap) (mem : y ∈ I.nodes) (u2 : u 2 = y) (node : Copy m heap y y 200) :

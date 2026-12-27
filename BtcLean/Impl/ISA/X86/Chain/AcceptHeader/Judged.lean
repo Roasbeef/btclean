@@ -58,7 +58,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderCh
 
 /-- The step of a check as a step of the function. -/
 private theorem whole (h : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
     (verdict : (r 2, 72) ∈ R)
     (step : Since H [] [(r 2, 72), floor r] e heap out) : Since H [] R (d + e) m out := by
   have stack := site.stack
@@ -66,7 +66,7 @@ private theorem whole (h : Inside p H fs x R d [] r m heap)
     ⟨.inl ⟨_, verdict, .refl⟩, List.forall_mem_singleton.mpr (.inl ⟨_, all, by region⟩)⟩)
 
 /-- The step of a check does not touch the frame and the block hash. -/
-private theorem beside (site : Site p lib H P genesis I x fs a c cost r m) :
+private theorem beside (site : Site p (user p) lib H P genesis I x fs a c cost r m) :
     ∀ q ∈ [(r 2, 72), floor r], Apart q (r 4 - 64#64, 72) ∧ Apart q (r 4 - 168#64, 32) := by
   have stack := site.stack
   have gap := site.stateGap.symm
@@ -74,7 +74,7 @@ private theorem beside (site : Site p lib H P genesis I x fs a c cost r m) :
 
 /-- A call may have changed the state and the stack below the frame. -/
 theorem Inside.checked (h : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
     (verdict : (r 2, 72) ∈ R)
     (step : Since H [] [(r 2, 72), floor r] e heap out) (same : Frozen (user p) heap out) :
     Inside p H fs x R (d + e) [] r m out :=
@@ -82,7 +82,7 @@ theorem Inside.checked (h : Inside p H fs x R d [] r m heap)
 
 /-- A call has rejected the state. -/
 theorem Inside.judged (h : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
     (verdict : (r 2, 72) ∈ R)
     (step : Since H [] [(r 2, 72), floor r] e heap out) (same : Frozen (user p) heap out)
     (rejected : RejectedState (user p) H (r 2) code heap out) (short : ShortState (r 2) out) :
@@ -103,7 +103,7 @@ theorem Judged.next (h : Judged p H fs x R d us r code s v m heap)
 
 /-- The state can be printed. -/
 theorem Judged.arguments (h : Judged p H fs x R d us r code s v m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (w6 : w 6 = r 2) :
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (w6 : w 6 = r 2) :
     Arguments p H log c w heap .state := by
   have object : Owned (reads p) (writes p) 8 (r 2, 72) := site.state.object
   have one := h.now.texts.live s (by simp)
@@ -114,7 +114,7 @@ theorem Judged.arguments (h : Judged p H fs x R d us r code s v m heap)
 
 /-- The strings of the state are not on the stack. -/
 theorem Judged.off (h : Judged p H fs x R d us r code s v m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) {b : Word}
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) {b : Word}
     (part : Part (b, 32) (wholeOf r)) : b ≠ v.at_ ∧ b ≠ s.at_ := by
   have state : Owned (reads p) (writes p) 8 (r 2, 72) := site.state.object
   have gap := site.stateGap.mono part

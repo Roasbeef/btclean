@@ -26,7 +26,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderCh
 set_option maxRecDepth 65536 in
 /-- The function checks the proof of work of a new header. -/
 theorem accept_checked (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
     (few : d + 24 ≤ cost) (regs : Regs c r u heap) (u6 : u 6 = a) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 928#64, u, g, heap, fs⟩ fun s =>

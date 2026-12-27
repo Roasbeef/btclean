@@ -92,7 +92,7 @@ local macro "tell_two " now:ident site:ident cover:ident all:ident fresh:ident r
 set_option maxRecDepth 65536 in
 /-- The previous header is not in the index. -/
 theorem tell_missing (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (fresh : FreshState (user p) H (r 2) heap) (few : d + 12 ≤ cost)
     (regs : Rejecting r u heap ∧ u 13 = r 4 - 136#64) (u14 : u 14 = r 4 - 168#64)
     (s1 : readLE heap (r 4 - 232#64) 8 = r 6 + 4#64) :
@@ -104,7 +104,7 @@ theorem tell_missing (now : Inside p H fs x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The previous block failed. -/
 theorem tell_failed (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (fresh : FreshState (user p) H (r 2) heap) (few : d + 12 ≤ cost)
     (regs : Rejecting r u heap ∧ u 13 = r 4 - 136#64) (u14 : u 14 = r 4 - 168#64)
     (s1 : readLE heap (r 4 - 232#64) 8 = r 6 + 4#64) :
@@ -116,7 +116,7 @@ theorem tell_failed (now : Inside p H fs x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- A block before the previous block failed. -/
 theorem tell_branch (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (fresh : FreshState (user p) H (r 2) heap) (few : d + 12 ≤ cost)
     (regs : Rejecting r u heap ∧ u 13 = r 4 - 136#64) (u14 : u 14 = r 4 - 168#64)
     (s1 : readLE heap (r 4 - 232#64) 8 = r 6 + 4#64) :

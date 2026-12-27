@@ -84,21 +84,21 @@ local macro "site_desk " now:ident site:ident : tactic => `(tactic|
 set_option maxRecDepth 65536 in
 /-- The places of the strings. The message is built first. -/
 theorem Inside.desk {ts : List Text} (now : Inside p H fs x R d ts r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) :
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) :
     Desk (user p) H (places r) (r 4 - 232#64) (r 2) (r 4 - 104#64) (r 4 - 136#64) heap := by
   site_desk now site
 
 set_option maxRecDepth 65536 in
 /-- The places in the order in which `ValidationState::Invalid` takes the strings. -/
 theorem Inside.turned {ts : List Text} (now : Inside p H fs x R d ts r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) :
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) :
     Desk (user p) H (places r) (r 4 - 232#64) (r 2) (r 4 - 136#64) (r 4 - 104#64) heap := by
   site_desk now site
 
 set_option maxRecDepth 65536 in
 /-- The stack for a call of `ValidationState::Invalid`. -/
 theorem Inside.deep {ts : List Text} (now : Inside p H fs x R d ts r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) :
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) :
     Invalid.Deep p H (places r) (r 4 - 232#64) (r 2) (r 4 - 136#64) (r 4 - 104#64) heap := by
   have stack := site.stack
   have stateGap := site.stateGap
@@ -112,7 +112,7 @@ theorem Inside.deep {ts : List Text} (now : Inside p H fs x R d ts r m heap)
 
 /-- The rejection began with the memory `mid`. Both strings are returned. -/
 theorem refused {v : Nat → Word} (now : Inside p H fs x R d [] r m mid)
-    (site : Site p lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
     (verdict : (r 2, 72) ∈ R)
     (keep : Frozen (user p) mid heap) (done : Ended p H r code e mid v heap) :
     Refused p H fs R (d + e) r code m v heap := by
@@ -128,7 +128,8 @@ theorem refused {v : Nat → Word} (now : Inside p H fs x R d [] r m mid)
     rejected.before now.texts.step⟩
 
 section
-variable (now : Inside p H fs x R d [] r m mid) (site : Site p lib H P genesis I x fs a c cost r m)
+variable (now : Inside p H fs x R d [] r m mid)
+  (site : Site p (user p) lib H P genesis I x fs a c cost r m)
   (cover : Cover p lib H shows log c) (linked : Code p heap) (rest : Rest r w)
   (record : Settled H (places r) (r 2) code e [y, z] mid heap)
   (y1 : y.at_ = r 4 - 136#64) (z1 : z.at_ = r 4 - 104#64)
@@ -217,7 +218,8 @@ end
 
 set_option maxRecDepth 65536 in
 /-- The epilogue returns RAX. -/
-theorem leave {v : Word} {post : State → Prop} (site : Site p lib H P genesis I x fs a c cost r m)
+theorem leave {v : Word} {post : State → Prop}
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m)
     (frame : Frame p fs r m heap) (rest : Rest r u) (u0 : u 0 = v)
     (next : ∀ q f, q 0 = v → q 4 = r 4 + 8#64 → Keeps saved q r → Forward q →
       Leads p lib ⟨readLE m (r 4) 8, q, f, heap, fs⟩ post) :
