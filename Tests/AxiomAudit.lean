@@ -20023,6 +20023,8 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getAncestor
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calculateNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getNextWork
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getBlockProof
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_workCompare
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkProofOfWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_hashToBig
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_copy

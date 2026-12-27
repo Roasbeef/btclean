@@ -13,10 +13,12 @@ import BtcLean.Impl.ISA.Symbolic.Limbs
   * `sdiv_small`, `srem_small`: a signed division of small numbers gives the
     quotient and the remainder of the natural numbers.
   * `flag_test`: the test of a byte finds the flag.
+  * `store_low`: a store of four bytes needs only the low half of a word.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
 
+open BtcLean.Impl.Btcd.RiscV (Word Memory storeLE)
 open BtcLean.Impl.ISA.RV64.Chain (flag)
 open BtcLean.Impl.ISA.Symbolic
 
@@ -84,5 +86,19 @@ theorem bits_below (low : k ≤ 3) :
   rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_sub, BitVec.toNat_ofNat,
     BitVec.toNat_ofNat]
   omega
+
+/-- A store of four bytes writes the low half of a word. -/
+theorem store_low (m : Memory) (a x : Word) :
+    storeLE 4 m a ((x.setWidth 32).setWidth 64) = storeLE 4 m a x := by
+  funext b
+  simp only [storeLE]
+  split_ifs with h
+  · apply BitVec.eq_of_getLsbD_eq
+    intro i lt
+    simp only [BitVec.truncate_eq_setWidth, BitVec.getLsbD_setWidth, BitVec.getLsbD_ushiftRight]
+    rw [decide_eq_true (by omega : 8 * (b - a).toNat + i < 32),
+      decide_eq_true (by omega : 8 * (b - a).toNat + i < 64)]
+    simp only [Bool.true_and]
+  · rfl
 
 end BtcLean.Impl.ISA.X86.Chain

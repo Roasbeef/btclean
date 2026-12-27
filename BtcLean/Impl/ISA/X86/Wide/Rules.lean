@@ -167,6 +167,12 @@ theorem load_wide {k : Nat} (small : k ≤ 8) (h : 8 * k ≤ n) :
 theorem lanes_clear (a : Word × Word) : Lanes.apply a a Lanes.xor = (0#64, 0#64) :=
   Prod.ext BitVec.xor_self BitVec.xor_self
 
+/-- A value has equal lanes with itself. This sets a register to all ones. -/
+theorem lanes_equal (a : Word × Word) : Lanes.apply a a Lanes.equalD =
+    (18446744073709551615#64, 18446744073709551615#64) := by
+  simp only [Lanes.apply, perLane, ↓reduceIte]
+  rfl
+
 /-- An exclusive or of two vector registers. -/
 theorem lanes_xor (a b c d : Word) :
     Lanes.apply (a, b) (c, d) Lanes.xor = (a ^^^ c, b ^^^ d) := rfl

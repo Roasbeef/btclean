@@ -56,6 +56,8 @@ Everything else below is open.
 | `CBlockIndex::GetAncestor` | Core x86-64 | [`leads_getAncestor`](../BtcLean/Impl/ISA/X86/Chain/GetAncestor.lean) |
 | `CalculateNextWorkRequired` | Core x86-64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/X86/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core x86-64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/X86/Chain/GetNextWork.lean) |
+| `GetBlockProof` | Core x86-64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/X86/Chain/GetBlockProof.lean) |
+| `CBlockIndexWorkComparator` | Core x86-64 | [`leads_workCompare`](../BtcLean/Impl/ISA/X86/Chain/WorkCompare.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 
 ## The rule

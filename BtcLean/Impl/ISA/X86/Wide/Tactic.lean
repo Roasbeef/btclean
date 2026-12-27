@@ -208,7 +208,7 @@ macro (name := xSimpTactic) "x_simp" : tactic => `(tactic|
     blend_read_8, blend_read_16, blend_twice_8, blend_zero_8, narrow_8, narrow_16, narrow_wide,
     widen_8, widen_16, narrow_8_32, widen_8_32, load_wide,
     load_part, load_part_16, load_part_32, load_first, load_first_16, load_first_32,
-    lanes_clear, lanes_xor, wide_toNat, shifted, bit,
+    lanes_clear, lanes_equal, lanes_xor, wide_toNat, shifted, bit,
     minus_tests, bits_tests, plus_tests, borrow_tests, tested_tests, carry_tests, bit_tests,
     counted_tests, quotients_32, quotients_64, quotients_unsigned, below_test,
     Bool.toNat_false, Bool.toNat_true,

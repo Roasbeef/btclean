@@ -202,6 +202,7 @@ import BtcLean.Impl.ISA.X86.Chain.CalculateNextWork
 import BtcLean.Impl.ISA.X86.Chain.CheckProofOfWork
 import BtcLean.Impl.ISA.X86.Chain.Constant
 import BtcLean.Impl.ISA.X86.Chain.GetAncestor
+import BtcLean.Impl.ISA.X86.Chain.GetBlockProof
 import BtcLean.Impl.ISA.X86.Chain.GetCompact
 import BtcLean.Impl.ISA.X86.Chain.GetNextWork
 import BtcLean.Impl.ISA.X86.Chain.Numbers
@@ -217,6 +218,8 @@ import BtcLean.Impl.ISA.X86.Chain.UintMulWord
 import BtcLean.Impl.ISA.X86.Chain.UintShl
 import BtcLean.Impl.ISA.X86.Chain.UintShr
 import BtcLean.Impl.ISA.X86.Chain.UintToArith
+import BtcLean.Impl.ISA.X86.Chain.WorkCompare
+import BtcLean.Impl.ISA.RV64.Chain.Before
 import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.RV64.Chain.BlockSubsidy

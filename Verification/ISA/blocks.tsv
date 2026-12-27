@@ -74,6 +74,7 @@ CoreHeaderAMD64	coreAMD64	BlockHash	_ZNK12CBlockHeader7GetHashEv	-	-
 CoreHeaderAMD64	coreAMD64	CheckBlockHeader	_ZL16CheckBlockHeaderRK12CBlockHeaderR20BlockValidationStateRKN9Consensus6ParamsEb	-	-
 CoreHeaderAMD64	coreAMD64	ContextualCheckBlockHeader	_ZL26ContextualCheckBlockHeaderRK12CBlockHeaderR20BlockValidationStateRN4node12BlockManagerERK17ChainstateManagerPK11CBlockIndex	-	-
 CoreDataAMD64	coreAMD64	Ones	-	0xc1aa40	16
+CoreDataAMD64	coreAMD64	One	-	0xc1b130	16
 BtcdJumpsRV64	btcdRV64	NewObjectJump	runtime.newobject-tramp1	-	-
 BtcdJumpsRV64	btcdRV64	MakeSliceJump	runtime.makeslice-tramp1	-	-
 BtcdJumpsRV64	btcdRV64	MemmoveJump	runtime.memmove-tramp1	-	-

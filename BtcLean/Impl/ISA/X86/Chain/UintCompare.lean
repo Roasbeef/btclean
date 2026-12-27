@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.X86.Chain.Host
   Checked claims:
   * `leads_uintCompare`: the function returns -1, 0 or 1 for a smaller, an
     equal or a larger first number.
-  * `sign_more_iff`, `sign_le_iff`: the signed tests of the callers.
+  * `sign_more_iff`, `sign_le_iff`, `sign_less_iff`: the signed tests of the callers.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
@@ -105,6 +105,11 @@ private theorem scan (host : Host p lib fs) (link : Canonical (readLE m (r 4) 8)
       · exact eq
 
 set_option maxRecDepth 65536 in
+/-- The signed test for a negative result. -/
+theorem sign_less_iff (x y : Nat) : (sign x y).toInt < 0 ↔ x < y := by
+  rw [sign]
+  split_ifs with h h' <;> simp [h]
+
 /-- CompareTo returns the order of the two numbers that RDI and RSI point to. -/
 theorem leads_uintCompare (host : Host p lib fs) (code : Linked p CoreUintAMD64.image m)
     (link : Canonical (readLE m (r 4) 8)) (df : Forward r)
