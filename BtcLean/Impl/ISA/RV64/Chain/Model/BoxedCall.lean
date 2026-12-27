@@ -3,6 +3,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Library
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockBoxAt
 import BtcLean.Impl.ISA.RV64.Chain.SanityCode
 import BtcLean.Impl.ISA.RV64.Chain.SanityLibs
+import BtcLean.Impl.ISA.RV64.Chain.WitnessCode
+import BtcLean.Impl.ISA.RV64.Chain.WitnessLibs
 
 /-!
   # A call with a btcutil.Block in the simple program
@@ -26,6 +28,12 @@ structure BoxedCall (S : Given) (r : Nat → Word) (bs : List Word) (b : BtcLean
   code : SanityCode simple S.start
   /-- The program meets all contracts, for each address of the clock. -/
   libs : ∀ p : Word, SanityLibs simple S sets p (· = p.toNat % 2 ^ 40)
+  /-- The functions for the witness commitment are loaded. -/
+  witnessCode : WitnessCode simple S.start
+  /-- The program meets the contracts for the witness commitment. -/
+  witnessLibs : WitnessLibs simple S
+  /-- No input lies at the address zero. -/
+  null : ¬S.I 0#64
   /-- The function can start. -/
   ready : Ready simple S r S.start ([(r 2 + 8#64, spill)] ++ boxCells bs) []
     (simple.deep + depth) cost

@@ -1,7 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
 import BtcLean.Impl.ISA.RV64.Chain.Go.Globals
+import BtcLean.Impl.ISA.RV64.Chain.Go.WitnessMagic
 import BtcLean.Impl.ISA.RV64.Chain.MerkleTypes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Layout
+import BtcLean.Impl.ISA.Symbolic.Solve
 
 /-!
   # More inputs
@@ -11,7 +13,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Layout
 
   Checked claims:
   * `Constant.extend`, `BtcdTypes.extend`, `MerkleTypes.extend`,
-    `Globals.extend` and `Holds.extend`: constants and layouts stay in memory.
+    `Globals.extend`, `WitnessMagic.extend` and `Holds.extend`: constants and
+    layouts stay in memory.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -70,5 +73,15 @@ theorem Globals.extend (h : Globals G S) (more : Extend S S') : Globals G S' whe
   scripts := Constant.extend h.scripts more
   scriptsShown := h.scriptsShown
   zeroHash := Text.extend h.zeroHash more
+
+/-- So does the header of a witness commitment. -/
+theorem WitnessMagic.extend (h : WitnessMagic G S) (more : Extend S S') : WitnessMagic G S' where
+  shown := h.shown
+  own x hit := (more x (h.own x hit)).1
+  data := (read_agree fun x hit =>
+    (more x (h.own x ((show Part (0xa61a90#64, 8) _ by region) x hit))).2).trans h.data
+  size := (read_agree fun x hit =>
+    (more x (h.own x ((show Part (0xa61a98#64, 8) _ by region) x hit))).2).trans h.size
+  text := Text.extend h.text more
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

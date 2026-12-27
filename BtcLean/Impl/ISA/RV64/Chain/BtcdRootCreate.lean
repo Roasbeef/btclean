@@ -34,7 +34,6 @@ theorem leads_rootMethod {d : Word} (rt : Runtime G) (msg : MessageLibrary G)
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551464#64, 152))
     (args : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 64))
     (array : Owned G.p.readable G.p.writable 8 (d, 32 * cap))
-    (fa : Away (u 2 + 18446744073709551464#64, 152) [(u 2 + 8#64, 64)])
     (clear : Away (d, 32 * cap) [(u 2 + 18446744073709551464#64, 152), (u 2 + 8#64, 64)])
     (link : (u 1).toNat % 2 = 0) (thread' : u 27 = G.thread)
     (back : readLE m (u 2 + 18446744073709551464#64) 8 = u 1)
@@ -79,7 +78,6 @@ set_option maxRecDepth 65536 in
 theorem leads_rootCreate (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTypes S)
     (types' : MerkleTypes S) (st : CalcFrame G S u start writes cost bs txs hs [] k m)
     (link : (u 1).toNat % 2 = 0) (thread' : u 27 = G.thread)
-    (fa : Away (u 2 + 18446744073709551464#64, 152) [(u 2 + 8#64, 64)])
     (top : r 2 = u 2 + 18446744073709551464#64) (thread : r 27 = G.thread)
     (type : r 10 = 0x4e33c0#64) (none : r 11 = 0#64) (size : r 12 = BitVec.ofNat 64 cap)
     (small : cap ≤ 311) (enough : G.fee + 2 * (32 * cap) + rootCost G cap txs ≤ k)
@@ -129,7 +127,7 @@ theorem leads_rootCreate (rt : Runtime G) (msg : MessageLibrary G) (types : Btcd
   generalize at_d : v 10 = d at *
   go_run
   refine leads_rootMethod rt msg types types' jumps code sizes ?_ (boxes.stores now.able
-    (by region) (by region)) frame args array fa clear link thread' (by simp only [readMemory])
+    (by region) (by region)) frame args array clear link thread' (by simp only [readMemory])
     ?_ (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact)
     small le_rfl items at_bs pos few short
   · go_state

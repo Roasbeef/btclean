@@ -10,12 +10,14 @@ import BtcLean.Impl.ISA.BlockImages.BtcdSanityRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdSigOpsRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdSizesRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdViewRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdWitnessRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdWorkRV64
 import BtcLean.Impl.ISA.RV64.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTables
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
 import BtcLean.Impl.ISA.RV64.Chain.Go.Globals
 import BtcLean.Impl.ISA.RV64.Chain.Go.OpcodeRecords
+import BtcLean.Impl.ISA.RV64.Chain.Go.WitnessMagic
 import BtcLean.Impl.ISA.RV64.Chain.LogTypes
 import BtcLean.Impl.ISA.RV64.Chain.MerkleTypes
 import BtcLean.Impl.ISA.RV64.Chain.Model.BigBytes
@@ -33,13 +35,15 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Start
   * `behind_free`: no range has the bytes behind the inputs.
   * `jumps_linked`, `work_linked`, `header_linked`, `sizes_linked`,
     `time_linked`, `sanity_linked`, `merkle_linked`, `context_linked`,
-    `sigOps_linked`, `checkpoint_linked`, `accept_linked`, `index_linked`, `view_linked`,
-    `lock_linked`, `opcodes_loaded`, `bigIntType_constant`, `wordType_constant`,
-    `types_loaded`, `merkleTypes_loaded`, `logTypes_loaded`, `tables_loaded`,
-    `globals_loaded`, `globals`, `logVar_loaded`, `logMethod_loaded`, `infoMethod_loaded`,
-    `updateMethod_loaded`, `fourValuesType_loaded`, `nodePointerType_loaded` and
-    `flushClosureType_loaded`: the memory has the code, the constants and the global
-    variables.
+    `sigOps_linked`, `checkpoint_linked`, `witness_linked`, `accept_linked`,
+    `index_linked`, `view_linked`, `lock_linked`, `opcodes_loaded`,
+    `bigIntType_constant`, `wordType_constant`, `types_loaded`,
+    `merkleTypes_loaded`, `logTypes_loaded`, `tables_loaded`, `globals_loaded`,
+    `globals`, `logVar_loaded`, `logMethod_loaded`, `infoMethod_loaded`,
+    `updateMethod_loaded`, `fourValuesType_loaded`, `nodePointerType_loaded`,
+    `flushClosureType_loaded`, `hashBytesType_constant` and `magic_loaded`: the
+    memory has the code, the constants and the global variables.
+  * `null_free`: no range has the address zero.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -96,6 +100,10 @@ def context : List BtcdContextRV64 := [
 def checkpoint : List BtcdCheckpointRV64 := [
   .verifyCheckpoint, .findCheckpoint, .matchCheckpoint, .searchCheckpoint]
 
+/-- The functions of BtcdWitnessRV64. -/
+def witness : List BtcdWitnessRV64 := [
+  .extractWitness, .checkWitness, .doubleHashSlice, .sum256Jump]
+
 /-- The functions of BtcdAcceptRV64. The list BtcdSanityRV64 already has its
 jump. -/
 def accept : List BtcdAcceptRV64 := [.acceptHeader]
@@ -125,8 +133,8 @@ def codes : List CodeImage :=
     (header.map BtcdHeaderRV64.image ++ (sizes.map BtcdSizesRV64.image ++
       (time.map BtcdTimeRV64.image ++ (sanity.map BtcdSanityRV64.image ++
         (merkle.map BtcdMerkleRV64.image ++ (context.map BtcdContextRV64.image ++
-          (sigOps.map BtcdSigOpsRV64.image ++
-            (checkpoint.map BtcdCheckpointRV64.image ++ choice)))))))))
+          (sigOps.map BtcdSigOpsRV64.image ++ (checkpoint.map BtcdCheckpointRV64.image ++
+            (witness.map BtcdWitnessRV64.image ++ choice))))))))))
 
 /-- The variable `time.Local`. -/
 def zone : Word × Array (BitVec 8) := (0xa5d018, Pinned.words [localZone])
@@ -167,6 +175,14 @@ def opcodeTable : Word × Array (BitVec 8) :=
   (0xa74aa0#64, ((List.range 8192).map fun k =>
     (btcdRV64Opcodes[k / 32]! >>> (8 * (k % 32))).truncate 8).toArray)
 
+/-- The variable `WitnessMagicBytes` of the package `blockchain`. -/
+def magicVar : Word × Array (BitVec 8) :=
+  (0xa61a90#64, Pinned.words [0xa10e8c#64, 6#64, 6#64])
+
+/-- The bytes of this variable. -/
+def magicText : Word × Array (BitVec 8) :=
+  (0xa10e8c#64, (BlockRules.commitmentHeader.map UInt8.toBitVec).toArray)
+
 /-- All ranges of the memory. -/
 def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
   codes.map (fun i => (i.base, i.bytes)) ++
@@ -191,7 +207,7 @@ def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
       (btcdRV64FourValuesTypeBase, btcdRV64FourValuesType),
       (btcdRV64NodePointerTypeBase, btcdRV64NodePointerType),
       (btcdRV64FlushClosureTypeBase, btcdRV64FlushClosureType), infoMethod, updateMethod,
-      (input, bytes)]
+      (btcdRV64HashBytesTypeBase, btcdRV64HashBytesType), magicVar, magicText, (input, bytes)]
 
 variable {bytes : Array (BitVec 8)} {serve : Word → Btcd.RiscV.State → Btcd.RiscV.State}
 
@@ -200,7 +216,7 @@ private theorem sizes_eq : Pinned.sizes (parts bytes) =
   simp [parts, Pinned.sizes, List.dropLast_append_of_ne_nil, List.dropLast]
 
 private theorem most_fit : Fit (Pinned.sizes ((parts #[]).dropLast)) ∧
-    ∀ a ∈ Pinned.sizes ((parts #[]).dropLast), a.1 + a.2 ≤ input.toNat := by
+    ∀ a ∈ Pinned.sizes ((parts #[]).dropLast), a.1 + a.2 ≤ input.toNat ∧ 0 < a.1 := by
   decide +kernel
 
 /-- No two ranges overlap. -/
@@ -210,7 +226,7 @@ theorem images_fit (small : bytes.size ≤ 0x100000) : Fit (Pinned.sizes (parts 
   refine ⟨List.pairwise_append.mpr ⟨apart, List.pairwise_singleton _ _, fun a mem b one => ?_⟩,
     fun a mem => ?_⟩
   · obtain rfl := List.mem_singleton.mp one
-    exact .inl (lower a mem)
+    exact .inl (lower a mem).1
   · rcases List.mem_append.mp mem with mem | one
     · exact below a mem
     · obtain rfl := List.mem_singleton.mp one
@@ -234,13 +250,27 @@ theorem behind_free (small : bytes.size ≤ 0x100000) {x : Word}
   rw [sizes_eq] at mem
   rcases List.mem_append.mp mem with mem | one
   · have := most_fit.2 _ mem
-    change _ ≤ 0x0f001000 at this
+    change _ ≤ 0x0f001000 ∧ _ at this
     dsimp only at this
     omega
   · have one := List.mem_singleton.mp one
     obtain ⟨first, second⟩ := Prod.mk.inj one
     change _ = 0x0f001000 at first
     omega
+
+/-- The address zero belongs to no range. -/
+theorem null_free : ¬(given (parts bytes)).I 0#64 := by
+  intro own
+  obtain ⟨t, mem, at_⟩ := List.any_eq_true.mp own
+  have zero := (of_decide_eq_true at_).1
+  have mem := List.mem_map_of_mem
+    (f := fun t : Word × Array (BitVec 8) => (t.1.toNat, t.2.size)) mem
+  change _ ∈ Pinned.sizes (parts bytes) at mem
+  rw [sizes_eq] at mem
+  rcases List.mem_append.mp mem with mem | one
+  · exact absurd zero (Nat.not_le.mpr (most_fit.2 _ mem).2)
+  · have first : t.1.toNat = 0x0f001000 := (Prod.mk.inj (List.mem_singleton.mp one)).1
+    exact absurd zero (first ▸ by decide)
 
 private theorem text_fit : ∀ i ∈ codes,
     i.base.toNat % 2 = 0 ∧ i.base.toNat + i.bytes.size ≤ 0xa00000 := by
@@ -333,6 +363,19 @@ theorem checkpoint_linked (small : bytes.size ≤ 0x100000) :
               (List.mem_append_left _
                 (List.mem_map_of_mem (by cases k <;> simp [checkpoint]))))))))))))
 
+/-- The functions of BtcdWitnessRV64 are loaded. -/
+theorem witness_linked (small : bytes.size ≤ 0x100000) :
+    Linked access BtcdWitnessRV64.image (first (parts bytes)) := fun k =>
+  loaded small (List.mem_append_right _ (List.mem_append_right _
+    (List.mem_append_right _
+      (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
+        (List.mem_append_right _
+          (List.mem_append_right _
+            (List.mem_append_right _
+              (List.mem_append_right _
+                (List.mem_append_left _
+                  (List.mem_map_of_mem (by cases k <;> simp [witness])))))))))))))
+
 private theorem choice_loaded (small : bytes.size ≤ 0x100000) {i : CodeImage} (mem : i ∈ choice) :
     Loaded access i (first (parts bytes)) :=
   loaded small (List.mem_append_right _ (List.mem_append_right _
@@ -340,7 +383,8 @@ private theorem choice_loaded (small : bytes.size ≤ 0x100000) {i : CodeImage} 
       (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
         (List.mem_append_right _
           (List.mem_append_right _
-            (List.mem_append_right _ (List.mem_append_right _ mem))))))))))
+            (List.mem_append_right _ (List.mem_append_right _
+              (List.mem_append_right _ mem)))))))))))
 
 /-- The functions of BtcdAcceptRV64 are loaded. -/
 theorem accept_linked (small : bytes.size ≤ 0x100000) :
@@ -515,6 +559,27 @@ theorem opcodes_loaded (small : bytes.size ≤ 0x100000) :
       show (i * 32 + j) % 32 = j by omega]
   error := constant small (item (i := 28) rfl)
 
+/-- The type of an array of 32 bytes is loaded. -/
+theorem hashBytesType_constant (small : bytes.size ≤ 0x100000) :
+    Constant (given (parts bytes)) btcdRV64HashBytesTypeBase btcdRV64HashBytesType :=
+  constant small (item (i := 36) rfl)
+
+/-- The first bytes of a script with a commitment are loaded. -/
+theorem magic_loaded (small : bytes.size ≤ 0x100000) :
+    WitnessMagic (program serve) (given (parts bytes)) where
+  shown := ⟨by decide, by decide, fun _ _ => trivial⟩
+  own := (constant (t := magicVar) small (item (i := 37) rfl)).own
+  data := Pinned.read_words (l := [0xa10e8c#64, 6#64, 6#64])
+    (constant (t := magicVar) small (item (i := 37) rfl)).mapped (i := 0) (by decide)
+  size := Pinned.read_words (l := [0xa10e8c#64, 6#64, 6#64])
+    (constant (t := magicVar) small (item (i := 37) rfl)).mapped (i := 1) (by decide)
+  text := by
+    have held := constant (t := magicText) small (item (i := 38) rfl)
+    refine ⟨⟨by decide, by decide, fun _ _ => trivial⟩, held.own, fun j lt => ?_⟩
+    have lt : j < 6 := lt
+    have := held.mapped j lt
+    interval_cases j <;> exact this
+
 /-- The bound of the stack is in memory. -/
 theorem guard_mem : guard ∈ parts bytes := item (i := 10) rfl
 
@@ -540,6 +605,6 @@ theorem globals (small : bytes.size ≤ 0x100000) :
 /-- So are the inputs. -/
 theorem input_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) input bytes :=
-  constant small (item (i := 36) rfl)
+  constant small (item (i := 39) rfl)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

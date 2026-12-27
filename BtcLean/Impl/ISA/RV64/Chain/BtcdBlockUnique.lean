@@ -167,8 +167,8 @@ theorem leads_sanityUnique {post : Btcd.RiscV.State → Prop} (rt : Runtime G)
         rw [List.take_succ_eq_append_getElem lt, List.map_append]
         rfl
       refine leads_sanityUnique rt sets msg_ types types' room items at_bs few many short
-        (i := i + 1) lt (by sanity_state) ⟨by tx_fact, by tx_fact⟩ pool cross ?_ ?_ (by tx_fact) ?_ ?_ bad
-        good
+        (i := i + 1) lt (by sanity_state) ⟨by tx_fact, by tx_fact⟩ pool cross ?_ ?_ (by tx_fact)
+        ?_ ?_ bad good
       · rw [done, hashKeys_concat]
         exact map
       · simp only [↓readPut, ← at_p, BitVec.add_assoc]

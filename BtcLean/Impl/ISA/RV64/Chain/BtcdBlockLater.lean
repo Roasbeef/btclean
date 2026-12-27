@@ -71,12 +71,13 @@ theorem leads_sanityLater {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary
       have top := st.top
       have thread := st.thread
       go_run 628
-      refine ih (i := i + 1) (by omega) ⟨st.now, st.boxes, st.code, by tx_fact, by tx_fact, st.link, st.self,
+      refine ih (i := i + 1) (by omega) ⟨st.now, st.boxes, st.code, by tx_fact, by tx_fact,
+        st.link, st.self,
         st.msg⟩ slots_ saved ?_ (by tx_fact) ?_ (by tx_fact) (by tx_fact)
         (fun h => bad fun all => h fun tx mem => all tx (.tail _ mem))
         (fun h => good (List.forall_mem_cons.mpr ⟨no, h⟩))
       · simpa only [↓readPut] using tail
-      · simp only [↓readPut, at7, BitVec.ofNat_add]
+      · simp only [↓readPut, BitVec.ofNat_add]
     clear ih tail
     generalize ptr : r 5 = d at *
     go_run

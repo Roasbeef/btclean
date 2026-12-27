@@ -45,8 +45,7 @@ theorem blockError_root (rt : Runtime G) (gl : Globals G S) (types : BtcdTypes S
   · go_prints
   · intro i lt
     interval_cases i <;>
-      simp only [readMemory, Nat.reduceMul, Nat.reduceAdd, BitVec.add_assoc, addLiterals,
-        BitVec.add_zero] <;>
+      simp only [readMemory, Nat.reduceMul, Nat.reduceAdd, addLiterals, BitVec.add_zero] <;>
       exact .hash (by region) (by region)
   go_run
   go_call rt.convT _ _ _ 24 8 with v heap ⟨new, _, _⟩
@@ -76,8 +75,7 @@ theorem blockError_double (rt : Runtime G) (gl : Globals G S) (room : SanityRoom
   · go_prints
   · intro i lt
     interval_cases i
-    simp only [readMemory, Nat.reduceMul, Nat.reduceAdd, BitVec.add_assoc, addLiterals,
-      BitVec.add_zero]
+    simp only [readMemory, Nat.reduceMul, Nat.reduceAdd, addLiterals, BitVec.add_zero]
     exact .hashPointer (by region) (by region)
   go_run
   go_call rt.convT _ _ _ 24 8 with v heap ⟨new, _, _⟩

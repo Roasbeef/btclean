@@ -78,7 +78,7 @@ theorem leads_calcMerkleRoot {G : Program} {S : Given} {r : Nat → Word} {m : M
     Nat.add_le_add_right (Nat.mul_le_mul_right _ (by omega)) _
   exact leads_rootCreate rt msg types types' ⟨jumps, code, sizes, now.stores (by region),
     boxes.stores now.able (by region) (by region), frame, args, by simp only [readMemory]⟩ link
-    ‹r 27 = G.thread› fa (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) small
+    ‹r 27 = G.thread› (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) small
     (by rw [calcCost]; omega) (by simp only [readMemory]) (by simp only [readMemory])
     (by simp only [readMemory]) (by simp only [readMemory]) items at_bs pos few short
 

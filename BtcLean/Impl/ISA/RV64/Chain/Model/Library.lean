@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.Model.BigArithmetic
 import BtcLean.Impl.ISA.RV64.Chain.Model.BlockLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.Clock
+import BtcLean.Impl.ISA.RV64.Chain.Model.DigestLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.IndexMaps
 import BtcLean.Impl.ISA.RV64.Chain.Model.MessageLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.Logging
@@ -45,7 +46,8 @@ noncomputable def table : List (Word × (State → State)) :=
     (0x1754d8#64, sortWords), (0x2bb4a0#64, silent),
     (0x2993a8#64, sliceHash), (0x7e128#64, grow), (0x81b50#64, barrier), (0x67e68#64, print),
     (0x1d118#64, findIn), (0x1ea78#64, markIn), (0x7a688#64, smallMap), (0x2a218#64, startIn),
-    (0x2a260#64, nextIn), (0x7aa98#64, copySlice), (0x2bb590#64, silent), (0x345d00#64, silent)]
+    (0x2a260#64, nextIn), (0x7aa98#64, copySlice), (0x2bb590#64, silent), (0x345d00#64, silent),
+    (0x13ebd0#64, digest)]
 
 /-- The program with this library. -/
 noncomputable def simple : Program := program fun pc => (table.lookup pc).getD id
@@ -89,13 +91,17 @@ theorem simple_sortLibrary : SortLibrary simple := sortLibrary rfl rfl
 /-- It meets the contracts that the script tokenizer needs. -/
 theorem simple_tokenLibrary : TokenLibrary simple := tokenLibrary rfl rfl
 
+/-- It meets the contract of the single hash. -/
+theorem simple_digestLibrary : DigestLibrary simple := digestLibrary rfl
+
 /-- One program meets all contracts. -/
 theorem exists_library : ∃ (G : Program) (V : SetView) (W : IndexView),
     Runtime G ∧ BigLibrary G ∧ BigArithmetic G ∧ HashLibrary G ∧ BlockLibrary G ∧
       SetLibrary G V ∧ SortLibrary G ∧ MessageLibrary G ∧ TokenLibrary G ∧
-      IndexLibrary G W ∧ SliceCopy G :=
+      DigestLibrary G ∧ IndexLibrary G W ∧ SliceCopy G :=
   ⟨simple, sets, indexMaps, simple_runtime, simple_bigLibrary, simple_bigArithmetic,
     simple_hashLibrary, simple_blockLibrary, simple_setLibrary, simple_sortLibrary,
-    simple_messageLibrary, simple_tokenLibrary, simple_indexLibrary, simple_sliceCopy⟩
+    simple_messageLibrary, simple_tokenLibrary, simple_digestLibrary, simple_indexLibrary,
+    simple_sliceCopy⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.Model
