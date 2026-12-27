@@ -142,8 +142,7 @@ private theorem leads_copied (rt : Runtime G) (math : BigArithmetic G)
     (most : c ≤ 4096) (many : ¬byteLength z.toNat ≤ 3)
     (kept : readLE heap (r 4 + 8#64) 8 = r 0)
     (slot : readLE heap (r 4 + 18446744073709551552#64) 8 = BitVec.ofNat 64 (byteLength z.toNat))
-    (at0 : q 0 = r 4 + 18446744073709551576#64) (at1 : q 1 = BitVec.ofNat 64 len)
-    (at2 : q 2 = r 0) (at3 : q 3 = BitVec.ofNat 64 (byteLength z.toNat)) (at6 : q 6 = d)
+    (at1 : q 1 = BitVec.ofNat 64 len) (at6 : q 6 = d)
     (at7 : q 7 = BitVec.ofNat 64 len) (at8 : q 8 = u) (at9 : q 9 = BitVec.ofNat 64 c) :
     Leads G.p G.lib ⟨0x7a0af7#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64BigToCompactBase, r, f, m, fs⟩ [(r 4 + 8#64, 8)] cost fun q _ =>
@@ -195,7 +194,7 @@ private theorem leads_copied (rt : Runtime G) (math : BigArithmetic G)
   · xgo_midway
   · go_state
   · exact big.same (by region) (by region)
-  all_goals simp only [↓readPut, readMemory]
+  all_goals simp only [↓readPut]
 
 set_option maxRecDepth 65536 in
 /-- BigToCompact encodes a number that is not negative. -/
@@ -269,7 +268,7 @@ theorem leads_bigToCompact (rt : Runtime G) (math : BigArithmetic G)
         xgo_run 343
         refine leads_copied (S := S) (len := 1) (d := d) (cap := cap) (z := z) (u := u 0)
           (c := 1) rt math code ready ?_ ?_ spill slice shown words ?_ (by omega) few
-          (by omega) (by omega) (not_le.mpr many) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+          (by omega) (by omega) (not_le.mpr many) ?_ ?_ ?_ ?_ ?_ ?_ ?_
         · xgo_midway
         · go_state
         · exact big.same (by region) (by region)
@@ -280,7 +279,7 @@ theorem leads_bigToCompact (rt : Runtime G) (math : BigArithmetic G)
         xgo_run 343
         refine leads_copied (S := S) (len := len) (d := d) (cap := cap) (z := z) (u := u 0)
           (c := len + 4) rt math code ready ?_ ?_ spill slice shown words ?_ (by omega) few
-          (by omega) (by omega) (not_le.mpr many) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+          (by omega) (by omega) (not_le.mpr many) ?_ ?_ ?_ ?_ ?_ ?_ ?_
         · xgo_midway
         · go_state
         · exact big.same (by region) (by region)
@@ -295,6 +294,6 @@ theorem leads_bigToCompact (rt : Runtime G) (math : BigArithmetic G)
       · xgo_midway
       · go_state
       · exact big.same (by region) (by region)
-      all_goals simp only [↓readPut, readMemory]
+      all_goals simp only [↓readPut]
 
 end BtcLean.Impl.ISA.X86.Chain
