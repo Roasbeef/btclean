@@ -41,6 +41,8 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `assertNoTimeWarp` | btcd RV64 | [`leads_noTimeWarp`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTimeWarp.lean) |
 | `BigToCompact` | btcd RV64 | [`leads_bigToCompact`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBigToCompact.lean) |
 | `CalcWork` | btcd RV64 | [`leads_calcWork`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCalcWork.lean) |
+| `findPrevTestNetDifficulty` | btcd RV64 | [`leads_testNetDifficulty`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTestNetDifficulty.lean) |
+| `calcNextRequiredDifficulty` | btcd RV64 | [`leads_nextDifficulty`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNextDifficulty.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |

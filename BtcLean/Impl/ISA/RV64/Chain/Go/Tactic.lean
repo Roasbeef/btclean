@@ -561,7 +561,9 @@ partial def runSide (stop : Nat) (keep : Expr) : TacticM Unit := do
       let some rt ← lastFact ``Runtime | throwError "no hypothesis `Runtime`"
       let entry := mkIdent rule
       let library := mkIdent rt.userName
-      evalTactic (← `(tactic| go_call $entry $library _ _ _ with q heap ⟨kept, own, spot⟩))
+      evalTactic (← `(tactic|
+        (go_call $entry $library _ _ _ with q heap ⟨kept, own, spot⟩
+         have aside := Now.scratch_away $(mkIdent nowName) spot)))
       runSide stop keep
     else
       let some _ ← runStretch [stop] | throwError "no image has the address {at_}"
