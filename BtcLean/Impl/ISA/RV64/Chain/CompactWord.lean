@@ -21,6 +21,13 @@ open BtcLean.Consensus.Pow (compactSize compactWord)
 /-- The compact target in the low half of a register. -/
 def bitsOf (x : Word) : UInt32 := UInt32.ofBitVec (x.setWidth 32)
 
+/-- A zero-extended target. -/
+theorem bitsOf_ofNat (bits : UInt32) : bitsOf (BitVec.ofNat 64 bits.toNat) = bits := by
+  apply UInt32.toNat_inj.mp
+  rw [bitsOf, UInt32.toNat_ofBitVec, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  have := bits.toNat_lt
+  omega
+
 private theorem extended (y : BitVec 32) (low : y.toNat < 2 ^ 31) :
     BitVec.signExtend 64 y <<< 32 >>> 32 = BitVec.ofNat 64 y.toNat := by
   rw [BitVec.signExtend_eq_setWidth_of_msb_false

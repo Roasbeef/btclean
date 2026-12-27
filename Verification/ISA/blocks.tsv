@@ -120,6 +120,10 @@ BtcdHeaderRV64	btcdRV64	NodeRelative	github.com/btcsuite/btcd/blockchain.(*block
 BtcdHeaderRV64	btcdRV64	NodeBuildAncestor	github.com/btcsuite/btcd/blockchain.(*blockNode).buildAncestor	-	-
 BtcdHeaderRV64	btcdRV64	NodeEquals	github.com/btcsuite/btcd/blockchain.(*blockNode).Equals	-	-
 BtcdHeaderRV64	btcdRV64	NodeIsAncestor	github.com/btcsuite/btcd/blockchain.(*blockNode).IsAncestor	-	-
+BtcdHeaderRV64	btcdRV64	RuleErrorType	-	0x51b560	48
+BtcdHeaderRV64	btcdRV64	HashType	-	0x4e33c0	48
+BtcdHeaderRV64	btcdRV64	TimeType	-	0x57aee0	48
+BtcdHeaderRV64	btcdRV64	BlockNodeType	-	0x55d080	48
 BtcdSizesRV64	btcdRV64	TxBaseSize	github.com/btcsuite/btcd/wire/v2.(*MsgTx).baseSize	-	-
 BtcdSizesRV64	btcdRV64	TxSize	github.com/btcsuite/btcd/wire/v2.(*MsgTx).SerializeSize	-	-
 BtcdSizesRV64	btcdRV64	BlockBaseSize	github.com/btcsuite/btcd/wire/v2.(*MsgBlock).SerializeSizeStripped	-	-
