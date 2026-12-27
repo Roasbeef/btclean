@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.PieceCopy
 import BtcLean.Impl.ISA.RV64.Chain.RowWords
 import BtcLean.Impl.ISA.RV64.Chain.Slices
 
@@ -78,10 +79,37 @@ theorem copy_reads {m heap : Memory} {b : Word}
   have := congrArg (BitVec.setWidth 8) (h i lt)
   simpa [readLE] using this
 
+/-- A field that arrived. -/
+theorem copy_field {m heap : Memory} {b : Word} (small : k ≤ 8)
+    (h : readLE heap a k = readLE m b k) : Copy m heap a b k := fun i lt => by
+  have one := readLE_byte heap a small lt
+  have two := readLE_byte m b small lt
+  rw [h] at one
+  exact one.symm.trans two
+
 /-- A byte that was loaded and stored. -/
 theorem byte_back {m : Memory} :
     BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m a 1 >>> 0)) = readLE m a 1 := by
   simp [readLE]
+
+/-- A half word that was loaded with its sign and stored. -/
+theorem half_back {m : Memory} :
+    BitVec.setWidth 64 (BitVec.setWidth 32
+      (BitVec.signExtend 64 (BitVec.setWidth 32 (readLE m a 4)) >>> 0)) = readLE m a 4 := by
+  conv_rhs => rw [← readLE_half m a]
+  generalize readLE m a 4 = w
+  bv_decide
+
+/-- The end of row `i` is the end of the block just when it is the last row. -/
+theorem row_last {b : Word} {s i n : Nat} (pos : 0 < s) (lt : i < n)
+    (low : b.toNat + s * n < 2 ^ 64) :
+    b + BitVec.ofNat 64 (s * n) = b + BitVec.ofNat 64 (s * (i + 1)) ↔ n = i + 1 := by
+  have le : s * (i + 1) ≤ s * n := Nat.mul_le_mul_left s lt
+  refine ⟨fun same => ?_, fun same => by rw [same]⟩
+  have := congrArg BitVec.toNat same
+  rw [BitVec.toNat_add, BitVec.toNat_add, toNat_small (by omega), toNat_small (by omega),
+    Nat.mod_eq_of_lt low, Nat.mod_eq_of_lt (by omega)] at this
+  exact Nat.eq_of_mul_eq_mul_left pos (by omega)
 
 /-- The sum of a number and a constant. -/
 theorem word_add : BitVec.ofNat 64 n + BitVec.ofNat 64 k = BitVec.ofNat 64 (n + k) :=
