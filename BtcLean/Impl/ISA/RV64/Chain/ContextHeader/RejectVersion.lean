@@ -99,8 +99,8 @@ theorem leads_rejectVersion (cover : Cover p lib H shows) (site : Site p H P a x
   have code' := ready.header .contextualCheckBlockHeader
   rv_run code' 1280
   refine (return_second (cell := cell) cover site ⟨⟨by rv_fact, by rv_fact, by rv_keeps⟩,
-    by rv_fact, by rv_fact, host, ready⟩ (by rv_fact) now z1 y1).frozen keep |>.mono ?_
-  rintro ⟨_, w, fin⟩ ⟨⟨rfl, w8, now, host, code, done⟩, same⟩
-  exact ⟨rfl, refused site frame (later.frozen same) done (by decide) w8 now host code⟩
+    by rv_fact, by rv_fact, host, ready⟩ (by rv_fact) now z1 y1 step.2).frozen keep |>.mono ?_
+  rintro ⟨_, w, fin⟩ ⟨⟨rfl, w8, now, host, code, done, short⟩, same⟩
+  exact ⟨rfl, refused site frame (later.frozen same) done (by decide) w8 now host code short⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.ContextHeader

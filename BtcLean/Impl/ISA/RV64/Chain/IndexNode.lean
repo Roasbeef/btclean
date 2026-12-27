@@ -68,7 +68,7 @@ theorem index_node (site : IndexSite p lib H M b n ks name t key x rest best cel
         v 11 = BitVec.ofNat 64 (bucketOf n x.hash) ∧ v 12 = hashCode x.hash ∧ v 13 = z ∧
         v 14 = 1#64) := by
   obtain ⟨host, _, _, _, _, cover, link, stack, stackTaken, _, _, _, _, _, _, _, _, _, _, head, _,
-    _, _, _, _, room⟩ := site
+    _, _, _, room⟩ := site
   have ⟨host, code, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := frame
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := host
   obtain ⟨u2, u9, u18, u19, u20, u24, kept⟩ := regs

@@ -38,7 +38,8 @@ theorem new_entry (site : IndexSite p lib H M b n ks name t key x rest best cell
     (slot : readLE mid (r 12) 8 = nextBest m best (z + 40#64) (coreChainWork (x :: rest.headers)))
     (set : Joined p H (M + 128#64) t key (z + 40#64) out)
     (last : Since H [] (joinParts M t r) 1 mid out) (same : Frozen p mid out) :
-    NewEntry p H M b n ks name t key x rest best r m z c n' ks' gone out ∧
+    NewEntry p H M b n ks name t key x rest best (r 12) m z c n' ks' gone
+        (wroteParts M b n ks t r) (units (8 * (4 * ks.length + 32)) + 2) out ∧
       IndexFrame p lib cell r out := by
   have own := run.own
   have stack := site.stack

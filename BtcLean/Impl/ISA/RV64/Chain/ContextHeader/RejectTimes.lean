@@ -56,24 +56,24 @@ local macro "reject_inline " cover:ident site:ident frame:ident room:ident
      desk.stored now x1 y1 fresh (stores (r 11 + 4#64)) (stored _ (v := $code) (by decide))
    have before := fresh.message
    have taken := (now.texts.step.owned desk.stateTaken).field 40 8 (by decide)
-   rv_heap (desk.copyReason (cell := cell) now x1 y1 (by omega) reason host ready.text
+   rv_heap (desk.reasonCopied (cell := cell) now x1 y1 (by omega) reason host ready.text
      (Cover.heaps $cover) (now.texts.room room 1 (by decide)))
-     with q out same keeps ⟨step, u, u1, now⟩
+     with q out same keeps ⟨step, u, u1, us, now⟩
    have kept := step.copy taken (by
      simpa using ⟨by region, desk.stateGap.mono_right (by region)⟩)
    have message : readLE out (r 11 + 40#64) 8 = r 11 + 56#64 := by rv_fact
    have code' := ready.header .contextualCheckBlockHeader
    rv_run code'
-   rv_heap (desk.copyMessage (cell := cell) now x1 y1 u1 (by omega) message host ready.text
+   rv_heap (desk.messageCopied (cell := cell) now x1 y1 u1 (by omega) message host ready.text
      (Cover.heaps $cover) (now.texts.room room 1 (by decide)))
-     with q out same keeps ⟨step, v, v1, now⟩
+     with q out same keeps ⟨step, v, v1, vs, now⟩
    have $linked:ident := ready.header .contextualCheckBlockHeader
    $last
    refine (return_third (cell := cell) $cover $site
      ⟨⟨by rv_fact, by rv_fact, by rv_keeps⟩, by rv_fact, by rv_fact, host, ready⟩ (by rv_fact)
-     now x1 y1 u1 v1).frozen keep |>.mono ?_
-   rintro ⟨_, w, fin⟩ ⟨⟨rfl, w8, now, host, code, done⟩, same⟩
-   exact ⟨rfl, refused $site $frame (later.frozen same) done (by decide) w8 now host code⟩))
+     now x1 y1 u1 v1 (by omega)).frozen keep |>.mono ?_
+   rintro ⟨_, w, fin⟩ ⟨⟨rfl, w8, now, host, code, done, short⟩, same⟩
+   exact ⟨rfl, refused $site $frame (later.frozen same) done (by decide) w8 now host code short⟩))
 
 set_option maxRecDepth 65536 in
 /-- The time is after the clock. -/
@@ -132,8 +132,8 @@ theorem leads_rejectWarp (cover : Cover p lib H shows) (site : Site p H P a x la
     ready.text cover.heaps (now.room room 2 (by decide)) (few := by decide))
     with q out same keeps ⟨q10, step, now⟩
   refine (return_second (cell := cell) cover site ⟨⟨by rv_fact, by rv_fact, by rv_keeps⟩,
-    by rv_fact, by rv_fact, host, ready⟩ q10 now x1 y1).frozen keep |>.mono ?_
-  rintro ⟨_, w, fin⟩ ⟨⟨rfl, w8, now, host, code, done⟩, same⟩
-  exact ⟨rfl, refused site frame (later.frozen same) done (by decide) w8 now host code⟩
+    by rv_fact, by rv_fact, host, ready⟩ q10 now x1 y1 step.2).frozen keep |>.mono ?_
+  rintro ⟨_, w, fin⟩ ⟨⟨rfl, w8, now, host, code, done, short⟩, same⟩
+  exact ⟨rfl, refused site frame (later.frozen same) done (by decide) w8 now host code short⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.ContextHeader

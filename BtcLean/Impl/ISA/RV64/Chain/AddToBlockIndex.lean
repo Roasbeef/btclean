@@ -62,7 +62,8 @@ private theorem index_last (site : IndexSite p lib H M b n ks name t key x rest 
     (work : number heap (z + 80#64) 32 = coreChainWork (x :: rest.headers)) :
     Leads p lib ⟨coreRV64AddToBlockIndexBase + 554#64, u, heap⟩
       (Reached (coreRV64AddToBlockIndexBase + 100#64) fun v out =>
-        NewEntry p H M b n ks name t key x rest best r m z c n' ks' gone out ∧
+        NewEntry p H M b n ks name t key x rest best (r 12) m z c n' ks' gone
+            (wroteParts M b n ks t r) (units (8 * (4 * ks.length + 32)) + 2) out ∧
           IndexFrame p lib cell r out ∧ LastRegs cell z r v) := by
   have slot : readLE heap (r 12) 8 = best := by
     have copy : Copy m heap (r 12) (r 12) 8 := keeps_copy run.since.keeps site.slotTaken
@@ -130,7 +131,8 @@ theorem leads_addToBlockIndex
         (∃ y ∈ ks, name y = x.hash ∧ q 10 = y + 40#64 ∧ Frozen p m out ∧
           Changes [(r 2 - 5088#64, 5088)] m out) ∨
         x.hash ∉ ks.map name ∧ ∃ z c n' ks' gone, q 10 = z + 40#64 ∧
-          NewEntry p H M b n ks name t key x rest best r m z c n' ks' gone out) := by
+          NewEntry p H M b n ks name t key x rest best (r 12) m z c n' ks' gone
+            (wroteParts M b n ks t r) (units (8 * (4 * ks.length + 32)) + 2) out) := by
   have link := site.link
   have found := index_lookup site
   refine found.bind fun ⟨pc, u, heap⟩ ⟨frame, _, same, changes, u2, u20, kept, which⟩ => ?_
@@ -146,13 +148,13 @@ theorem leads_addToBlockIndex
   refine (index_insert site new node regs u1 u10 u11 u12 u13 u14).bind fun ⟨_, u, heap⟩
     ⟨at_, c, n', ks', gone, added, regs, u10⟩ => ?_
   obtain rfl := at_
-  refine (index_find site added regs u10).bind fun ⟨_, u, heap⟩ ⟨at_, run, fields, named,
+  refine (index_find site new added regs u10).bind fun ⟨_, u, heap⟩ ⟨at_, run, fields, named,
     previous, skip, height, status, saved, regs, parent⟩ => ?_
   obtain rfl := at_
   refine (index_link site run fields named previous skip height status saved regs parent).bind
     fun ⟨_, u, heap⟩ ⟨at_, run, status, regs⟩ => ?_
   obtain rfl := at_
-  refine (index_total site run status regs).bind fun ⟨_, u, heap⟩ ⟨at_, run, status, regs, u9,
+  refine (index_total site new run status regs).bind fun ⟨_, u, heap⟩ ⟨at_, run, status, regs, u9,
     below⟩ => ?_
   obtain rfl := at_
   refine (index_sum site run status regs u9 below).bind fun ⟨_, u, heap⟩ ⟨at_, run, status, regs,

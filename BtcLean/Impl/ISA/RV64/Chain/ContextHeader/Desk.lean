@@ -36,7 +36,7 @@ abbrev places (r : Nat → Word) : List (Word × Nat) := [(r 11, 72), (r 2 - 172
 abbrev Refused (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
     (r : Nat → Word) (code : Word) (m : Memory) (v : Nat → Word) (heap : Memory) : Prop :=
   Frame p lib cell r v heap ∧ v 8 = 0#64 ∧ Since H [] (places r) 10 m heap ∧
-    RejectedState p H (r 11) code m heap
+    RejectedState p H (r 11) code m heap ∧ ShortState (r 11) heap
 
 /-- A store of four bytes. -/
 theorem stores (a : Word) {v : Word} : Changes [(a, 4)] m (storeLE 4 m a v) := by region
@@ -86,7 +86,8 @@ theorem Site.high (site : Site p H P a x last rest r m) :
 theorem refused {c : Nat} {v : Nat → Word} (site : Site p H P a x last rest r m)
     (frame : Frame p lib cell r u m) (keep : Frozen p m heap)
     (done : Recorded p H (places r) (r 11) code c [] m heap) (few : c ≤ 10) (v8 : v 8 = 0#64)
-    (now : Rest cell r v) (host : Host p lib cell heap) (linked : HeaderCode p heap) :
+    (now : Rest cell r v) (host : Host p lib cell heap) (linked : HeaderCode p heap)
+    (short : ShortState (r 11) heap) :
     Refused p lib H cell r code m v heap := by
   obtain ⟨since, rejected⟩ := done.finish
   have ⟨_, stack, taken, _, _, _, _, state, stateGap, _⟩ := site
@@ -97,7 +98,7 @@ theorem refused {c : Nat} {v : Nat → Word} (site : Site p H P a x last rest r 
     simpa using ⟨by region, by region⟩)
   have guardFixed := host.guardFixed
   have cells := fixed_copy (a := cell) (n := 8) keep guardFixed
-  refine ⟨?_, v8, since.less few, rejected⟩
+  refine ⟨?_, v8, since.less few, rejected, short⟩
   constructor <;> rv_fact
 
 set_option maxRecDepth 65536 in

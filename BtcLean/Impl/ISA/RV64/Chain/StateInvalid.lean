@@ -59,6 +59,23 @@ structure RejectedState (p : Permissions) (H : Heap (Data p)) (a code : Word) (m
   texts : ∃ n k bs cs, StringAt p H (a + 8#64) n bs m ∧ StringAt p H (a + 40#64) k cs m ∧
     (∀ q ∈ bs, Unused H m0 q) ∧ (∀ q ∈ cs, Unused H m0 q) ∧ ∀ q ∈ cs, ∀ r ∈ bs, Apart q r
 
+/-- The reason and the message in the state at `a` are short enough for one request each. -/
+def ShortState (a : Word) (m : Memory) : Prop :=
+  (readLE m (a + 16#64) 8).toNat + 1 ≤ 57344 ∧ (readLE m (a + 48#64) 8).toNat + 1 ≤ 57344
+
+/-- The lengths of the strings are in the state. -/
+theorem short_state {a : Word} {n k : Nat} {bs cs : List (Word × Nat)} {m : Memory}
+    (one : StringAt p H (a + 8#64) n bs m) (two : StringAt p H (a + 40#64) k cs m)
+    (small : n + 1 ≤ 57344 ∧ k + 1 ≤ 57344) : ShortState a m := by
+  have first := one.size
+  have second := two.size
+  rw [BitVec.add_assoc] at first second
+  constructor
+  · rw [show a + 16#64 = a + (8#64 + 8#64) from rfl, first, toNat_small (by omega)]
+    exact small.1
+  · rw [show a + 48#64 = a + (40#64 + 8#64) from rfl, second, toNat_small (by omega)]
+    exact small.2
+
 /-- The memory of the function's frame. -/
 structure InvalidSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
     (heap : Memory) : Prop where
@@ -499,8 +516,9 @@ theorem invalidEnd {m1 : Memory} (c : InvalidCopy) (cover : lib.Covers (heapLibr
     (string : StringAt p H (r 10 + 8#64) n bs mid) (new : ∀ b ∈ bs, Unused H m1 b) :
     Leads p lib ⟨c.base + 88#64, u, mid⟩
       (Handed H ⟨c.base, r, m⟩ [(r 10, 72), (r 2 - 4272#64, 4272)] fun q heap =>
-        q 10 = 0#64 ∧ Since H [] [(r 10, 72), (r 2 - 4272#64, 4272)] 2 m heap ∧
-        RejectedState p H (r 10) (r 11) m heap) := by
+        q 10 = 0#64 ∧ (Since H [] [(r 10, 72), (r 2 - 4272#64, 4272)] 2 m heap ∧
+        ShortState (r 10) heap) ∧ RejectedState p H (r 10) (r 11) m heap) := by
+  have small := And.intro site.reason.small site.message.small
   obtain ⟨link, stack, stackTaken, ⟨state, taken, mode, _, _⟩, gap, _, message, _, messageGap,
     room⟩ := site
   obtain ⟨first, result⟩ := begun
@@ -541,7 +559,7 @@ theorem invalidEnd {m1 : Memory} (c : InvalidCopy) (cover : lib.Covers (heapLibr
       (host : Host p lib cell out) (code : Linked p CoreBlockRV64.image out)
       (same : Frozen p mid out) : InvalidSaved p lib cell r out ∧ readLE out (r 10) 4 = 0#64 ∧
         ∀ fin, Changes [(r 10, 4)] out fin → readLE fin (r 10) 4 = 1#64 →
-          Since H [] [(r 10, 72), (r 2 - 4272#64, 4272)] 2 m fin ∧
+          (Since H [] [(r 10, 72), (r 2 - 4272#64, 4272)] 2 m fin ∧ ShortState (r 10) fin) ∧
           RejectedState p H (r 10) (r 11) m fin := by
     have all : Since H [] [(r 10 + 4#64, 68), (r 2 - 4272#64, 4272)] 2 m out := by
       refine ((total.parts ?_).trans second (by simp) ?_).less (le_refl _)
@@ -569,10 +587,12 @@ theorem invalidEnd {m1 : Memory} (c : InvalidCopy) (cover : lib.Covers (heapLibr
       have three := last.copy (takenOut.field 4 4 (by decide)) (by simpa using by region)
       rw [← result]
       rv_fact
-    refine ⟨((all.parts ?_).trans last (by simp) ?_).less (le_refl _), now, code1, n, k, bs, cs,
-      (string.since second (takenMid.field 8 32 (by decide)) ?_).since last
-        (takenOut.field 8 32 (by decide)) (by simpa using by region),
-      text.since last (takenOut.field 40 32 (by decide)) (by simpa using by region),
+    have string' := (string.since second (takenMid.field 8 32 (by decide)) (by
+      simpa using ⟨by region, by region⟩)).since last (takenOut.field 8 32 (by decide))
+        (by simpa using by region)
+    have text' := text.since last (takenOut.field 40 32 (by decide)) (by simpa using by region)
+    refine ⟨⟨((all.parts ?_).trans last (by simp) ?_).less (le_refl _),
+      short_state string' text' small⟩, now, code1, n, k, bs, cs, string', text',
       fun q mem => (new q mem).since first, fun q mem => (fresh q mem).since total,
       fun q one b two => (fresh q one).apart (string.used b two).2⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left,
@@ -581,7 +601,6 @@ theorem invalidEnd {m1 : Memory} (c : InvalidCopy) (cover : lib.Covers (heapLibr
     · simp only [List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left,
         forall_eq]
       exact .inl (.inl (by region))
-    · simpa using ⟨by region, by region⟩
   have one := code .blockInvalid
   have two := code .txInvalid
   cases c
@@ -603,7 +622,8 @@ theorem invalidEnd {m1 : Memory} (c : InvalidCopy) (cover : lib.Covers (heapLibr
       readLE fin (r 10) 4 = 1#64) ⟨by region, by rv_fact; rfl⟩ ?_
     rintro fin ⟨stores, now⟩
     obtain ⟨since, rejected⟩ := finish fin stores now
-    exact handed_back link rfl (by rv_fact) (by rv_keeps) since.keeps ⟨by rv_fact, since, rejected⟩
+    exact handed_back link rfl (by rv_fact) (by rv_keeps) since.1.keeps
+      ⟨by rv_fact, since, rejected⟩
 
 /-- `ValidationState::Invalid` records a rejection and returns false. -/
 theorem leads_invalid (c : InvalidCopy) (host : Host p lib cell m)
@@ -611,8 +631,8 @@ theorem leads_invalid (c : InvalidCopy) (host : Host p lib cell m)
     (site : InvalidSite p H n k r m) (result : (r 11).toNat < 2 ^ 32) :
     Leads p lib ⟨c.base, r, m⟩
       (Handed H ⟨c.base, r, m⟩ [(r 10, 72), (r 2 - 4272#64, 4272)] fun q heap =>
-        q 10 = 0#64 ∧ Since H [] [(r 10, 72), (r 2 - 4272#64, 4272)] 2 m heap ∧
-        RejectedState p H (r 10) (r 11) m heap) := by
+        q 10 = 0#64 ∧ (Since H [] [(r 10, 72), (r 2 - 4272#64, 4272)] 2 m heap ∧
+        ShortState (r 10) heap) ∧ RejectedState p H (r 10) (r 11) m heap) := by
   have stack := site.stack
   have object := site.reason.object
   have stored : Leads p lib ⟨c.base, r, m⟩ (Reached (c.base + 78#64) fun u heap =>

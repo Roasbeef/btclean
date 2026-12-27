@@ -22,12 +22,14 @@ def entrySeal (z : Word) : List (Word × Nat) :=
   [(z + 8#64, 32), (z + 192#64, 8), (z + 40#64, 28), (z + 80#64, 32), (z + 132#64, 48)]
 
 /-- The memory after the function made the node `z` for the header `x` on top of the branch
-`rest`. The memory was `m` at the start and the best entry was `best`. The table has the array
-for `n'` buckets at `c`, and the blocks `gone` were returned. -/
+`rest`. The memory was `m` at the start and the best entry was `best`. The pointer to the best
+entry is at `a`. The table has the array for `n'` buckets at `c`, and the blocks `gone` were
+returned. Of the memory in use, only the ranges `W` have changed. The steps so far requested
+at most `d` units from the allocator. -/
 structure NewEntry (p : Permissions) (H : Heap (Data p)) (M b : Word) (n : Nat) (ks : List Word)
     (name : Word → Hash256) (t : Shape) (key : Word → Word) (x : BlockHeader) (rest : Branch)
-    (best : Word) (r : Nat → Word) (m : Memory) (z c : Word) (n' : Nat) (ks' : List Word)
-    (gone : List (Word × Nat)) (out : Memory) : Prop where
+    (best a : Word) (m : Memory) (z c : Word) (n' : Nat) (ks' : List Word)
+    (gone W : List (Word × Nat)) (d : Nat) (out : Memory) : Prop where
   /-- Read-only bytes are the same. -/
   same : Frozen p m out
   /-- The program may use the node. -/
@@ -43,7 +45,7 @@ structure NewEntry (p : Permissions) (H : Heap (Data p)) (M b : Word) (n : Nat) 
   /-- The array is the old one or new. -/
   array : c = b ∧ n' = n ∨ Unused H m (c, 8 * n')
   /-- What the function changed. The entries in the other nodes do not belong to it. -/
-  since : Since H gone (wroteParts M b n ks t r) (units (8 * (4 * ks.length + 32)) + 2) m out
+  since : Since H gone W d m out
   /-- The table has the block hash of the header. -/
   table : TableAt (p.sealed (entrySeal z)) H (M + 480#64) c n' ks'
     (Function.update name z x.hash) out
@@ -56,7 +58,7 @@ structure NewEntry (p : Permissions) (H : Heap (Data p)) (M b : Word) (n : Nat) 
   /-- The status is "valid tree". The block has no data and has not failed. -/
   status : readLE out (z + 128#64) 4 = 2#64
   /-- The best entry. -/
-  slot : readLE out (r 12) 8 = nextBest m best (z + 40#64) (coreChainWork (x :: rest.headers))
+  slot : readLE out a 8 = nextBest m best (z + 40#64) (coreChainWork (x :: rest.headers))
   /-- The set of changed entries has the new entry. -/
   set : Joined p H (M + 128#64) t key (z + 40#64) out
 

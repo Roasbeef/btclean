@@ -164,29 +164,30 @@ structure Recorded (p : Permissions) (H : Heap (Data p)) (R : List (Word × Nat)
   /-- The strings of the state come first. -/
   texts : ∃ u v : Text, u.at_ = st + 8#64 ∧ v.at_ = st + 40#64 ∧ Texts p H R c (v :: u :: ts) m1 m
 
-/-- The call of `ValidationState::Invalid`. -/
-theorem Desk.invalid (copy : InvalidCopy) (desk : Desk p H R sp st a b m1)
-    (h : Texts p H R c [y, x] m1 m) (x1 : x.at_ = a) (y1 : y.at_ = b)
+/-- The call of `ValidationState::Invalid`. Other strings may exist. -/
+theorem Desk.invalidAmong (copy : InvalidCopy) (desk : Desk p H R sp st a b m1)
+    (h : Texts p H R c ts m1 m) (x1 : x.at_ = a) (y1 : y.at_ = b) (inX : x ∈ ts) (inY : y ∈ ts)
+    (away : ∀ t ∈ ts, Apart (st, 72) (t.at_, 32) ∧ Apart (below sp) (t.at_, 32))
     (small : x.size + 1 ≤ 57344 ∧ y.size + 1 ≤ 57344) (fresh : FreshState p H st m)
     (host : Host p lib cell m) (linked : Linked p CoreBlockRV64.image m)
     (heaps : lib.Covers (heapLibrary H)) (room : ∃ j, H.room m (j + 2))
     (w1 : (w 1).toNat % 2 = 0) (w2 : w 2 = sp) (w10 : w 10 = st) (w11 : w 11 = code)
     (w12 : w 12 = a) (w13 : w 13 = b) (few : code.toNat < 2 ^ 32) :
     Leads p lib ⟨copy.base, w, m⟩ (Handed H ⟨copy.base, w, m⟩ [(st, 72), below sp] fun q heap =>
-      q 10 = 0#64 ∧ Since H [] [(st, 72), below sp] 2 m heap ∧
-      Recorded p H R st code (c + 2) [y, x] m1 heap) := by
+      q 10 = 0#64 ∧ (Since H [] [(st, 72), below sp] 2 m heap ∧ ShortState st heap) ∧
+      Recorded p H R st code (c + 2) ts m1 heap) := by
   obtain ⟨object, taken, mode, reason, message⟩ := fresh
   have room' : ∃ j, H.room m (j + 1) := room.elim fun j all => ⟨j + 1, all⟩
   have eight : Part (st + 8#64, 32) (st, 72) := by region
   have forty : Part (st + 40#64, 32) (st, 72) := by region
   have one : Source p H (st + 8#64) a (below sp) x.size m := by
-    have := h.source (t := x) (a := st + 8#64) (s := below sp) (by simp) (by region)
+    have := h.source (t := x) (a := st + 8#64) (s := below sp) inX (by region)
       (desk.stateTaken.field 8 32 (by decide)) desk.stackTaken (desk.stateGap.mono_right eight)
       (by rw [reason, BitVec.add_assoc]; rfl) (x1 ▸ desk.one) (x1 ▸ desk.oneGap)
       (x1 ▸ desk.stateOne.mono eight) small.1 room'
     rwa [x1] at this
   have two : Source p H (st + 40#64) b (below sp) y.size m := by
-    have := h.source (t := y) (a := st + 40#64) (s := below sp) (by simp) (by region)
+    have := h.source (t := y) (a := st + 40#64) (s := below sp) inY (by region)
       (desk.stateTaken.field 40 32 (by decide)) desk.stackTaken (desk.stateGap.mono_right forty)
       (by rw [message, BitVec.add_assoc]; rfl) (y1 ▸ desk.two) (y1 ▸ desk.twoGap)
       (y1 ▸ desk.stateTwo.mono forty) small.2 room'
@@ -202,16 +203,31 @@ theorem Desk.invalid (copy : InvalidCopy) (desk : Desk p H R sp st a b m1)
     · exact desk.stateOne
     · exact desk.stateTwo
   refine (leads_invalid copy host linked heaps site (w11 ▸ few)).mono ?_
-  rintro t ⟨back, _, q10, step, rejected⟩
+  rintro t ⟨back, _, q10, ⟨step, short⟩, rejected⟩
   rw [w2, w10] at step
+  rw [w10] at short
   rw [w10, w11] at rejected
   obtain ⟨u, v, u1, v1, texts⟩ := h.record step
     (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
       exact ⟨desk.stateIn, desk.stackIn⟩)
-    (by simpa [x1, y1] using ⟨⟨desk.stateTwo, desk.twoGap⟩, desk.stateOne, desk.oneGap⟩)
-    rejected desk.stateTaken (by simpa [x1, y1] using ⟨desk.stateTwo, desk.stateOne⟩)
-  exact ⟨back, step.keeps, q10, step, rejected.mode, rejected.result, u, v, u1, v1, texts⟩
+    (fun t mem => by simpa using away t mem) rejected desk.stateTaken fun t mem => (away t mem).1
+  exact ⟨back, step.keeps, q10, ⟨step, short⟩, rejected.mode, rejected.result, u, v, u1, v1, texts⟩
+
+/-- The call of `ValidationState::Invalid` with the two strings of a reject path. -/
+theorem Desk.invalid (copy : InvalidCopy) (desk : Desk p H R sp st a b m1)
+    (h : Texts p H R c [y, x] m1 m) (x1 : x.at_ = a) (y1 : y.at_ = b)
+    (small : x.size + 1 ≤ 57344 ∧ y.size + 1 ≤ 57344) (fresh : FreshState p H st m)
+    (host : Host p lib cell m) (linked : Linked p CoreBlockRV64.image m)
+    (heaps : lib.Covers (heapLibrary H)) (room : ∃ j, H.room m (j + 2))
+    (w1 : (w 1).toNat % 2 = 0) (w2 : w 2 = sp) (w10 : w 10 = st) (w11 : w 11 = code)
+    (w12 : w 12 = a) (w13 : w 13 = b) (few : code.toNat < 2 ^ 32) :
+    Leads p lib ⟨copy.base, w, m⟩ (Handed H ⟨copy.base, w, m⟩ [(st, 72), below sp] fun q heap =>
+      q 10 = 0#64 ∧ (Since H [] [(st, 72), below sp] 2 m heap ∧ ShortState st heap) ∧
+      Recorded p H R st code (c + 2) [y, x] m1 heap) :=
+  desk.invalidAmong copy h x1 y1 (by simp) (by simp)
+    (by simpa [x1, y1] using ⟨⟨desk.stateTwo, desk.twoGap⟩, desk.stateOne, desk.oneGap⟩) small
+    fresh host linked heaps room w1 w2 w10 w11 w12 w13 few
 
 /-- A step that returns the block of a string on the stack. -/
 theorem Recorded.pop {us vs : List Text} (desk : Desk p H R sp st a b m1)
@@ -238,6 +254,24 @@ theorem Recorded.pop {us vs : List Text} (desk : Desk p H R sp st a b m1)
     · rwa [u1]
     · exact gap t mem)
   exact this
+
+/-- The strings of the state are still short afterwards. -/
+theorem Recorded.short {us vs : List Text} (desk : Desk p H R sp st a b m1)
+    (h : Recorded p H R st code c (us ++ x :: vs) m1 m)
+    (step : Since H x.blocks [below sp] 0 m heap) (short : ShortState st m) :
+    ShortState st heap := by
+  obtain ⟨_, _, u, v, _, _, texts⟩ := h
+  obtain ⟨one, two⟩ := short
+  have copy : Copy m heap st st 72 := fun _ lt =>
+    step.keeps.byte (texts.step.owned desk.stateTaken) (fun q mem => by
+      rcases List.mem_append.mp mem with mem | mem
+      · exact ((texts.new x (by simp) q mem).apart desk.stateTaken).reads
+      · rw [List.mem_singleton] at mem
+        exact mem ▸ desk.stateGap.reads) lt
+  unfold ShortState
+  rw [show readLE heap (st + 16#64) 8 = readLE m (st + 16#64) 8 by rv_fact,
+    show readLE heap (st + 48#64) 8 = readLE m (st + 48#64) 8 by rv_fact]
+  exact ⟨one, two⟩
 
 /-- The call of `_M_dispose`. -/
 theorem Texts.dispose (h : Texts p H R c ts m1 m) (mem : x ∈ ts) (x1 : x.at_ = a)
@@ -358,7 +392,8 @@ private theorem assign {d : Word} (h : Recording p H R st code c ts m1 m) (mem :
     Leads p lib ⟨coreRV64StringAssignBase, w, m⟩
       (Handed H ⟨coreRV64StringAssignBase, w, m⟩ [(d, 32), below sp] fun _ heap =>
         Since H [] [(d, 32), below sp] 1 m heap ∧
-        ∃ t : Text, t.at_ = d ∧ Recording p H R st code (c + 1) (t :: ts) m1 heap) := by
+        ∃ t : Text, t.at_ = d ∧ t.size = x.size ∧
+          Recording p H R st code (c + 1) (t :: ts) m1 heap) := by
   have part : Part (sp - 4176#64, 4176) (below sp) := by region
   have inner : H.Owned m (sp - 4176#64) 4176 := taken_part (h.texts.step.owned stackTaken) part
   have site : AssignSite p H x.size w m := by
@@ -379,12 +414,59 @@ private theorem assign {d : Word} (h : Recording p H R st code c ts m1 m) (mem :
   have copy := step.copy ((texts.step.owned stateTaken).head 8 (by decide)) (by
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
     exact ⟨off, stateGap.mono_right (.head (by decide))⟩)
-  refine ⟨back, step.keeps, step, ⟨d, x.size, bs⟩, rfl, by rv_fact, by rv_fact,
+  refine ⟨back, step.keeps, step, ⟨d, x.size, bs⟩, rfl, rfl, by rv_fact, by rv_fact,
     texts.push step ?_ ?_ string new taken fun u mem => (offs u mem).1⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
     exact ⟨inside, stackIn⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
     exact fun u mem => offs u mem
+
+/-- The code of the function copies the reason with `_M_assign`. The copy has the
+same length. -/
+theorem Desk.reasonCopied (desk : Desk p H R sp st a b m1)
+    (h : Recording p H R st code c [y, x] m1 m) (x1 : x.at_ = a) (y1 : y.at_ = b)
+    (small : x.size + 1 ≤ 57344) (reason : readLE m (st + 8#64) 8 = st + 24#64)
+    (host : Host p lib cell m) (linked : Linked p CoreBlockRV64.image m)
+    (heaps : lib.Covers (heapLibrary H)) (room : ∃ j, H.room m (j + 1))
+    (w1 : (w 1).toNat % 2 = 0) (w2 : w 2 = sp) (w10 : w 10 = st + 8#64) (w11 : w 11 = a) :
+    Leads p lib ⟨coreRV64StringAssignBase, w, m⟩
+      (Handed H ⟨coreRV64StringAssignBase, w, m⟩ [(st + 8#64, 32), below sp] fun _ heap =>
+        Since H [] [(st + 8#64, 32), below sp] 1 m heap ∧
+        ∃ u : Text, u.at_ = st + 8#64 ∧ u.size = x.size ∧
+          Recording p H R st code (c + 1) [u, y, x] m1 heap) := by
+  have part : Part (st + 8#64, 32) (st, 72) := by region
+  have object := desk.state
+  refine assign h (by simp) host linked heaps desk.stack desk.stackTaken desk.stackIn
+    desk.stateTaken desk.stateGap (by region) (by region) (desk.stateTaken.field 8 32 (by decide))
+    (desk.stateIn.imp fun r two => ⟨two.1, part.trans two.2⟩) (desk.stateGap.mono_right part)
+    (by rw [reason, BitVec.add_assoc]; rfl) (x1 ▸ desk.one) ?_ small room w1 w2 w10 (x1 ▸ w11)
+  simpa [x1, y1] using ⟨⟨desk.stateTwo.mono part, desk.twoGap⟩, desk.stateOne.mono part,
+    desk.oneGap⟩
+
+/-- The code of the function copies the message with `_M_assign`. The copy has the
+same length. -/
+theorem Desk.messageCopied {u : Text} (desk : Desk p H R sp st a b m1)
+    (h : Recording p H R st code c [u, y, x] m1 m) (x1 : x.at_ = a) (y1 : y.at_ = b)
+    (u1 : u.at_ = st + 8#64) (small : y.size + 1 ≤ 57344)
+    (message : readLE m (st + 40#64) 8 = st + 56#64)
+    (host : Host p lib cell m) (linked : Linked p CoreBlockRV64.image m)
+    (heaps : lib.Covers (heapLibrary H)) (room : ∃ j, H.room m (j + 1))
+    (w1 : (w 1).toNat % 2 = 0) (w2 : w 2 = sp) (w10 : w 10 = st + 40#64) (w11 : w 11 = b) :
+    Leads p lib ⟨coreRV64StringAssignBase, w, m⟩
+      (Handed H ⟨coreRV64StringAssignBase, w, m⟩ [(st + 40#64, 32), below sp] fun _ heap =>
+        Since H [] [(st + 40#64, 32), below sp] 1 m heap ∧
+        ∃ v : Text, v.at_ = st + 40#64 ∧ v.size = y.size ∧
+          Recording p H R st code (c + 1) [v, u, y, x] m1 heap) := by
+  have part : Part (st + 40#64, 32) (st, 72) := by region
+  have other : Part (st + 8#64, 32) (st, 72) := by region
+  have object := desk.state
+  have two : Apart (st + 40#64, 32) (st + 8#64, 32) := by region
+  refine assign h (by simp) host linked heaps desk.stack desk.stackTaken desk.stackIn
+    desk.stateTaken desk.stateGap (by region) (by region) (desk.stateTaken.field 40 32 (by decide))
+    (desk.stateIn.imp fun r two => ⟨two.1, part.trans two.2⟩) (desk.stateGap.mono_right part)
+    (by rw [message, BitVec.add_assoc]; rfl) (y1 ▸ desk.two) ?_ small room w1 w2 w10 (y1 ▸ w11)
+  simpa [x1, y1, u1] using ⟨⟨two, desk.stateGap.mono_right other⟩, ⟨desk.stateTwo.mono part,
+    desk.twoGap⟩, desk.stateOne.mono part, desk.oneGap⟩
 
 /-- The code of the function copies the reason with `_M_assign`. -/
 theorem Desk.copyReason (desk : Desk p H R sp st a b m1)
@@ -396,15 +478,10 @@ theorem Desk.copyReason (desk : Desk p H R sp st a b m1)
     Leads p lib ⟨coreRV64StringAssignBase, w, m⟩
       (Handed H ⟨coreRV64StringAssignBase, w, m⟩ [(st + 8#64, 32), below sp] fun _ heap =>
         Since H [] [(st + 8#64, 32), below sp] 1 m heap ∧
-        ∃ u : Text, u.at_ = st + 8#64 ∧ Recording p H R st code (c + 1) [u, y, x] m1 heap) := by
-  have part : Part (st + 8#64, 32) (st, 72) := by region
-  have object := desk.state
-  refine assign h (by simp) host linked heaps desk.stack desk.stackTaken desk.stackIn
-    desk.stateTaken desk.stateGap (by region) (by region) (desk.stateTaken.field 8 32 (by decide))
-    (desk.stateIn.imp fun r two => ⟨two.1, part.trans two.2⟩) (desk.stateGap.mono_right part)
-    (by rw [reason, BitVec.add_assoc]; rfl) (x1 ▸ desk.one) ?_ small room w1 w2 w10 (x1 ▸ w11)
-  simpa [x1, y1] using ⟨⟨desk.stateTwo.mono part, desk.twoGap⟩, desk.stateOne.mono part,
-    desk.oneGap⟩
+        ∃ u : Text, u.at_ = st + 8#64 ∧ Recording p H R st code (c + 1) [u, y, x] m1 heap) :=
+  (desk.reasonCopied h x1 y1 small reason host linked heaps room w1 w2 w10 w11).mono
+    fun _ ⟨back, keeps, step, t, at_, _, now⟩ =>
+    ⟨back, keeps, step, t, at_, now⟩
 
 /-- The code of the function copies the message with `_M_assign`. -/
 theorem Desk.copyMessage {u : Text} (desk : Desk p H R sp st a b m1)
@@ -418,17 +495,22 @@ theorem Desk.copyMessage {u : Text} (desk : Desk p H R sp st a b m1)
       (Handed H ⟨coreRV64StringAssignBase, w, m⟩ [(st + 40#64, 32), below sp] fun _ heap =>
         Since H [] [(st + 40#64, 32), below sp] 1 m heap ∧
         ∃ v : Text, v.at_ = st + 40#64 ∧
-          Recording p H R st code (c + 1) [v, u, y, x] m1 heap) := by
-  have part : Part (st + 40#64, 32) (st, 72) := by region
-  have other : Part (st + 8#64, 32) (st, 72) := by region
-  have object := desk.state
-  have two : Apart (st + 40#64, 32) (st + 8#64, 32) := by region
-  refine assign h (by simp) host linked heaps desk.stack desk.stackTaken desk.stackIn
-    desk.stateTaken desk.stateGap (by region) (by region) (desk.stateTaken.field 40 32 (by decide))
-    (desk.stateIn.imp fun r two => ⟨two.1, part.trans two.2⟩) (desk.stateGap.mono_right part)
-    (by rw [message, BitVec.add_assoc]; rfl) (y1 ▸ desk.two) ?_ small room w1 w2 w10 (y1 ▸ w11)
-  simpa [x1, y1, u1] using ⟨⟨two, desk.stateGap.mono_right other⟩, ⟨desk.stateTwo.mono part,
-    desk.twoGap⟩, desk.stateOne.mono part, desk.oneGap⟩
+          Recording p H R st code (c + 1) [v, u, y, x] m1 heap) :=
+  (desk.messageCopied h x1 y1 u1 small message host linked heaps room w1 w2 w10 w11).mono
+    fun _ ⟨back, keeps, step, t, at_, _, now⟩ =>
+    ⟨back, keeps, step, t, at_, now⟩
+
+/-- The strings of the state are short when the mode is set. -/
+theorem Recording.short {u v : Text} {ts : List Text}
+    (h : Recording p H R st code c (v :: u :: ts) m1 m) (u1 : u.at_ = st + 8#64)
+    (v1 : v.at_ = st + 40#64) (small : u.size + 1 ≤ 57344 ∧ v.size + 1 ≤ 57344)
+    (stores : Changes [(st, 4)] m heap) : ShortState st heap := by
+  obtain ⟨one, two⟩ := short_state (u1 ▸ h.texts.live u (by simp)) (v1 ▸ h.texts.live v (by simp))
+    small
+  unfold ShortState
+  rw [show readLE heap (st + 16#64) 8 = readLE m (st + 16#64) 8 by rv_fact,
+    show readLE heap (st + 48#64) 8 = readLE m (st + 48#64) 8 by rv_fact]
+  exact ⟨one, two⟩
 
 /-- The code of the function sets the mode itself. -/
 theorem Desk.recorded {u v : Text} (desk : Desk p H R sp st a b m1)
