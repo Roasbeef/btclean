@@ -42,7 +42,7 @@ def ScanExit (tx : Tx) (coins : List Coin) (pc : Word) (q : Nat → Word) : Prop
 private abbrev flag (on : Bool) : Word := if on then 1#64 else 0#64
 
 /-- The registers that the loop does not change. -/
-private abbrev still : List Nat := [2, 9, 10, 16, 17, 19, 20]
+private abbrev still : List Nat := [2, 3, 4, 9, 10, 16, 17, 19, 20, 25, 26, 27]
 
 /-- The flags after the first `i` inputs. -/
 private structure Seen (tx : Tx) (coins : List Coin) (i : Nat) (seg tap : Bool) : Prop where
@@ -412,7 +412,7 @@ private theorem scanLoop (code : Linked p CoreInitRV64.image heap)
     (u16 : u 16 = 28#64) (u17 : u 17 = 63#64) (u18 : u 18 = flag seg)
     (u21 : u 21 = flag tap) :
     Leads p lib ⟨coreRV64InitDataBase + 236#64, u, heap⟩ fun t =>
-      t.mem = heap ∧ Keeps [2, 9, 19, 20] t.regs u ∧ ScanExit tx coins t.pc t.regs := by
+      t.mem = heap ∧ Keeps [2, 3, 4, 9, 19, 20, 25, 26, 27] t.regs u ∧ ScanExit tx coins t.pc t.regs := by
   induction k generalizing i seg tap u with
   | zero =>
     refine (scanRound code site (by omega) seen u12 u14 u15 u16 u17 u18 u21).bind ?_
@@ -421,7 +421,7 @@ private theorem scanLoop (code : Linked p CoreInitRV64.image heap)
     subst m
     rcases after with ⟨rfl, q12, q14, q15, seg', tap', q18, q21, seen'⟩ | ⟨rfl, q21⟩
     swap
-    · exact .done ⟨rfl, fun j mem => kept j ((show [2, 9, 19, 20] ⊆ still by decide) mem),
+    · exact .done ⟨rfl, fun j mem => kept j ((show [2, 3, 4, 9, 19, 20, 25, 26, 27] ⊆ still by decide) mem),
         .inl ⟨rfl, fun _ => by dsimp only; rw [q21]; decide⟩⟩
     have code' := code .initData
     have q10 : q 10 = u 10 := kept 10 (by decide)
@@ -433,8 +433,8 @@ private theorem scanLoop (code : Linked p CoreInitRV64.image heap)
       off (seen'.segwit j (by omega) jlt any other)
     have taproot : ¬tap' = true → ¬UsesTaproot tx coins := fun off ⟨j, jlt, any, shape⟩ =>
       off (seen'.taproot j (by omega) jlt any shape)
-    have rest : Keeps [2, 9, 19, 20] q u := fun j mem =>
-      kept j ((show [2, 9, 19, 20] ⊆ still by decide) mem)
+    have rest : Keeps [2, 3, 4, 9, 19, 20, 25, 26, 27] q u := fun j mem =>
+      kept j ((show [2, 3, 4, 9, 19, 20, 25, 26, 27] ⊆ still by decide) mem)
     rv_run code' 270 284 378 292 462
     rw [ite_eq_left last]
     rv_run code' 270 284 378 292 462
@@ -470,7 +470,7 @@ private theorem scanLoop (code : Linked p CoreInitRV64.image heap)
     subst m
     rcases after with ⟨rfl, q12, q14, q15, seg', tap', q18, q21, seen'⟩ | ⟨rfl, q21⟩
     swap
-    · exact .done ⟨rfl, fun j mem => kept j ((show [2, 9, 19, 20] ⊆ still by decide) mem),
+    · exact .done ⟨rfl, fun j mem => kept j ((show [2, 3, 4, 9, 19, 20, 25, 26, 27] ⊆ still by decide) mem),
         .inl ⟨rfl, fun _ => by dsimp only; rw [q21]; decide⟩⟩
     have code' := code .initData
     have q10 : q 10 = u 10 := kept 10 (by decide)
@@ -493,7 +493,7 @@ private theorem scanLoop (code : Linked p CoreInitRV64.image heap)
     rotate_right
     · obtain ⟨same, kept', exit⟩ := h
       exact ⟨same, keeps_after kept' (keeps_after (by rv_keeps) fun j mem =>
-        kept j ((show [2, 9, 19, 20] ⊆ still by decide) mem)), exit⟩
+        kept j ((show [2, 3, 4, 9, 19, 20, 25, 26, 27] ⊆ still by decide) mem)), exit⟩
     · have keep9 : q 9 = u 9 := kept 9 (by decide)
       simp only [↓readPut]
       exact site
@@ -523,7 +523,7 @@ theorem leads_scan (code : Linked p CoreInitRV64.image heap) (outputs : OutputsA
     (u12 : u 12 = b + 8#64) (u14 : u 14 = 0#64) (u15 : u 15 = w0) (u16 : u 16 = 28#64)
     (u17 : u 17 = 63#64) (u18 : u 18 = 0#64) (u21 : u 21 = 0#64) :
     Leads p lib ⟨coreRV64InitDataBase + 236#64, u, heap⟩ fun t =>
-      t.mem = heap ∧ Keeps [2, 9, 19, 20] t.regs u ∧ ScanExit tx coins t.pc t.regs := by
+      t.mem = heap ∧ Keeps [2, 3, 4, 9, 19, 20, 25, 26, 27] t.regs u ∧ ScanExit tx coins t.pc t.regs := by
   refine scanLoop (i := 0) (k := coins.length - 1) (seg := false) (tap := false) code
     ⟨outputs, same, witness, object, ready, few⟩ (by omega)
     ⟨fun j lt => absurd lt (Nat.not_lt_zero j), fun j lt => absurd lt (Nat.not_lt_zero j),

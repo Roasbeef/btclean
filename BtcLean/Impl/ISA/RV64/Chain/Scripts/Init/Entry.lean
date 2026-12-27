@@ -99,6 +99,7 @@ theorem leads_entry (site : InitSite p lib H r cell tx coins b outs m)
       t.pc = coreRV64InitDataBase + 236#64 ∧
         Changes [(r 2 - 128#64, 128), (r 10 + 264#64, 25), (r 12, 24)] m t.mem ∧
           Zeros t.mem (r 12) 24 ∧ InitFrame p lib H r cell b tx coins outs t.mem ∧
+            readLE t.mem (r 10 + 280#64) 8 = b + BitVec.ofNat 64 (40 * coins.length) ∧
             SavedAt r (readLE m cell 8) t.mem ∧
               t.regs 2 = r 2 - 128#64 ∧ t.regs 9 = r 10 ∧
               t.regs 10 = BitVec.ofNat 64 coins.length ∧ t.regs 12 = b + 8#64 ∧
@@ -171,6 +172,9 @@ theorem leads_entry (site : InitSite p lib H r cell tx coins b outs m)
     have last' : readLE M (r 10 + 272#64) 8 = b + BitVec.ofNat 64 (40 * coins.length) := by
       rw [← mem]
       rv_fact
+    have room' : readLE M (r 10 + 280#64) 8 = b + BitVec.ofNat 64 (40 * coins.length) := by
+      rw [← mem]
+      rv_fact
     clear mem
     have own : ∀ g ∈ [(r 2 - 128#64, 128), (r 10 + 264#64, 25), (r 12, 24)],
         H.Owned m g.1 g.2 := by
@@ -221,7 +225,31 @@ theorem leads_entry (site : InitSite p lib H r cell tx coins b outs m)
         atEntry.2.2.frozen frozen, stack, fun i lt => taken.symm ▸ stackTaken i lt, data,
         fun i lt => taken.symm ▸ dataTaken i lt, site.object.frozen frozen, fit, ready, first', last',
         count, outputs, scripts, amounts', apart'⟩
-    refine ⟨rfl, changes, zeros, frame, saved, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨rfl, changes, zeros, frame, room', saved, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     all_goals first | rv_keeps | rv_fact
+
+/-- The function restores the saved registers and returns. -/
+theorem leads_exit (host : Host p lib cell mem) (codes : Linked p CoreInitRV64.image mem)
+    (link : (r 1).toNat % 2 = 0) (stack : Owned p.readable p.writable 16 (r 2 - 65536#64, 65536))
+    (saved : SavedAt r (readLE mem cell 8) mem) (u2 : u 2 = r 2 - 128#64) (u20 : u 20 = cell)
+    (others : Keeps [3, 4, 25, 26, 27] u r) :
+    Leads p lib ⟨coreRV64InitDataBase + 378#64, u, mem⟩ fun t =>
+      t.pc = r 1 ∧ t.regs 2 = r 2 ∧ (∀ j ∈ CoreSha.saved, t.regs j = r j) ∧ t.mem = mem := by
+  have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, fns, null⟩ := host
+  obtain ⟨canary, s8, s7, s6, s5, s4, s3, s2, s1, s0, ra⟩ := saved
+  have code' := codes .initData
+  rv_run code'
+  rv_run code'
+  refine .done ?_
+  dsimp only
+  refine ⟨Symbolic.even_target _ link, by rv_fact, fun j member => ?_, rfl⟩
+  simp only [CoreSha.saved, List.mem_cons, List.not_mem_nil, or_false] at member
+  have three := others 3 (by decide)
+  have four := others 4 (by decide)
+  have n25 := others 25 (by decide)
+  have n26 := others 26 (by decide)
+  have n27 := others 27 (by decide)
+  rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl <;> rv_fact
 
 end BtcLean.Impl.ISA.RV64.Chain
