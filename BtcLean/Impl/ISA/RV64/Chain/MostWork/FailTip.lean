@@ -34,12 +34,9 @@ def FailedTip (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word
 theorem condemned (narrowed : Narrowed K V V') (known : KnownBlocks K.tree K.known)
     (path : Above K.tree (OnPath K V' z) z e) (bad : ¬Usable K.tree V.active V.status z) :
     Above K.tree (Condemned K V V' z) z e := by
-  induction path with
-  | here => exact .here
-  | step one rest ih =>
-    refine .step ⟨one.1, one.2.1, one.2.2.2, ?_⟩ ih
-    exact (Above.step one rest).unusable bad fun x good =>
-      ⟨known.nonzero x good.1, narrowed.active ▸ good.2.2.1⟩
+  refine path.rec_on .here fun x one rest ih => .step ⟨one.1, one.2.1, one.2.2.2, ?_⟩ ih
+  exact (Above.step one rest).unusable bad fun x good =>
+    ⟨known.nonzero x good.1, narrowed.active ▸ good.2.2.1⟩
 
 set_option maxRecDepth 65536 in
 /-- The program removes the candidate `e` in S6. The failed block is `z` in S0. -/
@@ -61,9 +58,9 @@ theorem leads_failTip (cover : TipCover p lib H)
     exact fun good => flag (good.sound (known.nonzero z last) off).1.1
   have marks := condemned state.narrowed known path bad
   have worse : ¬Usable K.tree V.active V.status e := by
-    cases marks with
-    | here => exact bad
-    | step one _ => exact one.2.2.2
+    rcases marks.split with rfl | ⟨one, _⟩
+    · exact bad
+    · exact one.2.2.2
   -- The mark loop and the last removal.
   have finish (v : Nat → Word) (e1 : Memory) (V1 : ChainView) (c1 : Nat)
       (state1 : Selecting p lib H cell K V r m V1 c1 e1) (same : V1.tips = V'.tips)

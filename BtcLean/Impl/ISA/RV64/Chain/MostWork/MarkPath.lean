@@ -33,11 +33,9 @@ private theorem condemned_below (known : KnownBlocks K.tree K.known) (last : z �
     (path : Above K.tree (Condemned K V V' z) z x) :
     x ∈ K.known ∧ Above K.tree
       (fun y => Condemned K V V' z y ∧ (K.tree.height y).toNat ≤ (K.tree.height x).toNat) z x := by
-  induction path with
-  | here => exact ⟨last, .here⟩
-  | step one _ ih =>
-    exact ⟨one.1, .step ⟨one, le_rfl⟩ (ih.2.imp fun y ⟨good, low⟩ =>
-      ⟨good, low.trans (known.lower _ one.1 ih.1).le⟩)⟩
+  exact path.rec_on ⟨last, .here⟩ fun e one _ ih =>
+    ⟨one.1, .step ⟨one, le_rfl⟩ (ih.2.imp fun y ⟨good, low⟩ =>
+      ⟨good, low.trans (known.lower e one.1 ih.1).le⟩)⟩
 
 /-- The rest of the path after a mark. -/
 private theorem condemned_rest {D T : Shape} {key : Word → Word}
@@ -79,12 +77,10 @@ theorem leads_markPath {f : Word} (cover : TipCover p lib H)
   induction tall : (K.tree.height x).toNat using Nat.strong_induction_on
     generalizing x V' u heap c with
   | _ n ih =>
-  cases path with
-  | here =>
-    rw [ite_eq_left rfl]
+  rcases path.split with rfl | ⟨one, rest⟩
+  · rw [ite_eq_left rfl]
     exact reached ⟨V', c, state, .refl _, fun ne => absurd rfl ne, by rv_keeps, rfl⟩
-  | step one rest =>
-    obtain ⟨mem, other, clean, bad⟩ := id one
+  · obtain ⟨mem, other, clean, bad⟩ := id one
     rw [ite_eq_right other]
     have ⟨host, code, _⟩ := state.saved
     have code' := code.chain .findMostWork
