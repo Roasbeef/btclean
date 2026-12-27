@@ -69,7 +69,7 @@ theorem scriptData (env : ParseHost p lib H cell kind v heap) (site : ScriptSite
     (dst : Owned p.readable p.writable 1 (d, k)) (dstTaken : H.Owned heap d k)
     (one : Apart (r 2 - 4448#64, 4448) (d, k)) (two : Apart (d, k) (a, 32))
     (three : Apart (d, k) (b, size)) (four : Apart (d, k) (r 10, 16))
-    (new : Part (d, k) (o, 32) ∨ Unused H m (d, k)) (make : ∀ out,
+    (new : Part (d, k) (o, 32) ∨ Unused H m (d, k)) (make : ∀ out, k ≤ rest.length →
       Since H [] [(a, 32), (d, k), (r 2 - 4448#64, 4288)] 0 heap out →
       Spells d (rest.take k) out → Made H scriptLayout (H.taken m) o (rest.take k) out)
     (u2 : u 2 = r 2 - 160#64) (u10 : u 10 = d) (u18 : u 18 = BitVec.ofNat 64 k)
@@ -130,7 +130,7 @@ theorem scriptData (env : ParseHost p lib H cell kind v heap) (site : ScriptSite
     refine scriptLeave env site (frame.copied (step.copy (taken_part stackTaken (by region)) ?_))
       (StreamBlock.advance feed.place spells fit enough block (step.owned objectTaken)
         (step.owned dataTaken) first last next place) found (by simp; omega) ?_ top u23 kept
-      (make out step ?_)
+      (make out enough step ?_)
     · simpa using ⟨by region, by region, by region⟩
     · refine (since.trans step (by simp) ?_).less ?_
       · simp only [List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left,

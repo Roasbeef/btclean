@@ -68,11 +68,22 @@ def sizeLimit : Nat := 33554432
 def readSize (bs : List UInt8) : Option (UInt64 × List UInt8) :=
   (CompactSize.decode bs).filter fun x => decide (x.1.toNat ≤ sizeLimit)
 
-/-- An accepted size is at most the limit, and the decoder has taken a byte. -/
+/-- An accepted size is at most the limit. -/
 theorem size_limit {x : UInt64} {rest : List UInt8} (found : readSize bs = some (x, rest)) :
     x.toNat ≤ sizeLimit := by
   simp only [readSize, Option.filter_eq_some_iff, decide_eq_true_eq] at found
   exact found.2
+
+/-- The decoder takes at least one byte. -/
+theorem size_takes {x : UInt64} {rest : List UInt8} (found : readSize bs = some (x, rest)) :
+    rest.length < bs.length := by
+  simp only [readSize, Option.filter_eq_some_iff] at found
+  obtain rfl := CompactSize.decode_canonical _ _ _ found.1
+  have some : 0 < (CompactSize.encode x).length := by
+    unfold CompactSize.encode
+    split_ifs <;> simp
+  rw [List.length_append]
+  omega
 
 /-- An empty stream has no size. -/
 theorem size_nil : readSize [] = none := rfl
