@@ -17,6 +17,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `GetBlockSubsidy` | Core RV64 | [`leads_blockSubsidy`](../BtcLean/Impl/ISA/RV64/Chain/BlockSubsidy.lean) |
 | `base_uint::CompareTo` | Core RV64 | [`leads_uintCompare`](../BtcLean/Impl/ISA/RV64/Chain/UintCompare.lean) |
 | `UintToArith256` | Core RV64 | [`leads_uintToArith`](../BtcLean/Impl/ISA/RV64/Chain/UintToArith.lean) |
+| `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
 
 Everything else below is open.
 
@@ -229,3 +230,46 @@ free function `u` with one equation for each register that matters and
 `Changes` fact and one equation for each stack slot that is read later.
 [`UintToArith`](../BtcLean/Impl/ISA/RV64/Chain/UintToArith.lean) is the shortest
 example with a call, a loop and a changed array.
+
+## How to prove one function of btcd on RV64
+
+Go code calls the runtime, which moves its own records and hands out new
+memory. A list of changed ranges cannot describe that, so the theorems about
+btcd have their own form. The files are in
+[`Chain/Go`](../BtcLean/Impl/ISA/RV64/Chain/Go/Tactic.lean).
+
+    Ready G S r m rs l depth cost → … →
+      Leads G.p G.lib ⟨base, r, m⟩ (Returned G ⟨base, r, m⟩ rs cost fun q heap => result)
+
+* `G : Program` has the permissions, the library, the goroutine and its stack.
+* `S : Given` has the inputs that nobody changes: globals, constants and, for
+  example, the headers of the chain. This is a set of addresses of any size.
+* `rs` lists the ranges that the caller hands over for writing. Go passes
+  arguments in registers, but the callee may store them in the frame of the
+  caller. Those words, from `r 2 + 8#64` on, are part of `rs`.
+* `l` lists other ranges that the function reads. They keep their contents
+  across its calls.
+* `depth` is the stack that the function needs, as `G.deep + n`. `G.deep` is
+  enough for each function of the library.
+* `cost` bounds what the function takes from the heap, as a multiple of `G.fee`.
+
+`Returned` says that all other bytes in use are unchanged. New objects appear in
+the result as `Fresh G m heap [] range`.
+
+| Tactic | Effect |
+| --- | --- |
+| `go_start n` | opens the frame of `n` bytes and passes the stack check |
+| `go_run` | runs to the next call, return or undecided branch, or to a listed offset |
+| `go_call theorem with q heap out` | calls a function by its theorem and adds new objects to the state |
+| `go_meet x [5, 10] with q heap` | joins the two sides of a write barrier at the address `x`, keeping registers 5 and 10 |
+| `go_copy heap` | runs one of the compiler's loops that copy a hash |
+| `go_return` | closes a return and leaves the claim about the result |
+| `region` | also proves `Same range m heap`, that a range is unchanged |
+
+The runtime functions are the fields of
+[`Runtime`](../BtcLean/Impl/ISA/RV64/Chain/Go/Runtime.lean), and those of
+`math/big` are in
+[`BigLibrary`](../BtcLean/Impl/ISA/RV64/Chain/Go/BigLibrary.lean). Each field has
+the form of a theorem about the function, so that a proof of its code can
+replace it. [`BtcdHashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean)
+is a short example with a loop, two calls and a write barrier.
