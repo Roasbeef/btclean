@@ -32,7 +32,7 @@ def TxNullDone (ok : Prop) (u : Nat → Word) (heap : Memory) (t : State) : Prop
       ∃ c : TxFault, (c = .script ∨ c = .null) ∧ t.pc = c.base ∧ ¬ok)
 
 /-- The end of the hash is behind its start. -/
-theorem hash_words (b : Word) : (b + 32#64 - b).sshiftRight 2 = 8#64 := by
+theorem hash_rounds (b : Word) : (b + 32#64 - b).sshiftRight 2 = 8#64 := by
   rw [BitVec.add_comm, BitVec.add_sub_cancel]
   rfl
 
@@ -83,7 +83,7 @@ theorem txNull {x : TxIn} {b last : Word} {u : Nat → Word} {heap : Memory}
   obtain ⟨shown, fixed⟩ := row.record
   rw [← null_iff row]
   rv_run code' 1190
-  rw [hash_words]
+  rw [hash_rounds]
   refine leads_branch (fun yes => absurd yes (by decide)) fun _ => ?_
   rv_run code' 1190
   refine (txScanEach (b := b) code shown fixed (by rv_fact) (by rv_fact) (by rv_fact)).bind ?_

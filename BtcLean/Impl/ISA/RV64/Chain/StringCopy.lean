@@ -248,8 +248,7 @@ theorem leads_stringCopy (host : Host p lib cell m) (code : Linked p CoreBlockRV
       exact room
     rv_heap (leads_new (n := n + 1) cover) with q out same keeps _
     have grant : H.Grant [(r 2 - 4160#64, 4096)] mid out (n + 1) (q 10) := by
-      rw [show r 2 - 4160#64 = r 2 + 18446744073709551552#64 - 4096#64 by bv_omega]
-      assumption
+      rwa [show r 2 - 4160#64 = r 2 + 18446744073709551552#64 - 4096#64 by bv_omega]
     obtain ⟨d, q10⟩ : ∃ d, q 10 = d := ⟨_, rfl⟩
     rw [q10] at grant
     have part : Part (r 2 - 4160#64, 4096) (r 2 - 4160#64, 4160) := .head (by decide)
@@ -271,7 +270,8 @@ theorem leads_stringCopy (host : Host p lib cell m) (code : Linked p CoreBlockRV
       (changes_copy stores (by simpa using by region))
     have place := Storing.block (n := n) since grant part taken stores (le_refl _) limit ptr cap
     rw [units_one (by omega)] at place
-    refine copyMove (.inr rfl) site saved ?_ (by rv_fact) (by rv_fact) place own used sourceGap apart
+    refine copyMove (.inr rfl) site saved ?_ (by rv_fact) (by rv_fact) place own used sourceGap
+      apart
     constructor
     case kept => rv_keeps
     all_goals rv_fact
