@@ -26,7 +26,7 @@ variable {p : Permissions} {lib : Library} {r : Nat → Word} {cell : Word} {mid
 
 /-- The parts of the frame with the arguments and with the saved registers. -/
 def entryFixed (r : Nat → Word) : List (Word × Nat) :=
-  [(r 2 - 3096#64, 8), (r 2 - 3056#64, 16), (r 2 - 120#64, 120)]
+  [(r 2 - 3096#64, 8), (r 2 - 3056#64, 16), (r 2 - 2920#64, 8), (r 2 - 120#64, 120)]
 
 /-- The saved registers, the guard and the arguments. -/
 structure ConnectEntry (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
@@ -65,6 +65,8 @@ structure ConnectEntry (p : Permissions) (lib : Library) (cell : Word) (r : Nat 
   just : readLE heap (r 2 - 3056#64) 8 = r 15
   /-- The state for the verdict. -/
   state : readLE heap (r 2 - 3048#64) 8 = r 12
+  /-- The entry of the block in the index. -/
+  index : readLE heap (r 2 - 2920#64) 8 = r 13
   /-- The guard and the library. -/
   host : Host p lib cell heap
   /-- The code of the function. -/
@@ -92,9 +94,9 @@ theorem ConnectEntry.copied (h : ConnectEntry p lib cell r mid) (same : Frozen p
   have guard := fixed_copy same h.host.guardFixed
   simp only [entryFixed, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
     and_true] at frame
-  obtain ⟨one, two, three⟩ := frame
+  obtain ⟨one, two, three, four⟩ := frame
   obtain ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg, object, just, state,
-    host, code, coins, headerCode, links, grows⟩ := h
+    index, host, code, coins, headerCode, links, grows⟩ := h
   have host := host.frozen same
   have code := code.frozen same
   have coins := coins.frozen same

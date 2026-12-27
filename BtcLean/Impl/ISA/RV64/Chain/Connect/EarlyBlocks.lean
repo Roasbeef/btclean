@@ -66,7 +66,7 @@ theorem EarlyOpen.build (now : EarlyOpen site lib cell x spent F' G mid)
           (site.gaps _ verdict_outside).1) (own flags_outside) (own verdict_outside), by simp⟩
     · revert q
       unfold entryFixed
-      rv_each ⟨by region, by region, by region⟩
+      rv_each ⟨by region, by region, by region, by region⟩
     · rcases List.mem_append.mp mem with mem | mem
       · exact step.owned (now.state.mine g mem)
       · exact (blocks g mem).2
