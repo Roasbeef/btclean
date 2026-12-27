@@ -6247,6 +6247,25 @@ it later. On RV64 Core has only this one block function.
 [reflected.go](../../../Verification/ISA/reflected.go) compares the code, the
 tables of the padding and this pointer with the pinned executable.
 
+## Core's hash functions on x86-64
+
+On x86-64 the linked code of Core v28.0 also meets the contracts for SHA-256,
+SHA-1 and RIPEMD-160.
+
+* [CoreEverySpendHashed](X86/CoreEverySpendHashed.lean) has the final theorem.
+  `served_hashed_cached` covers every spend, with or without a signature cache.
+  Its library has no contract for a hash function.
+  `exists_hashed_cached` gives outside functions that meet the other contracts.
+* [HashLoaded](X86/HashLoaded.lean) shows that the concrete memory holds the
+  block functions of the hashes, their tables and the pointer to the SHA-256
+  block function.
+* The stack guard at 0x6028 is not writable in this memory
+  ([VerifySequencePoolLayout](X86/VerifySequencePoolLayout.lean)). The hash
+  functions compare their frames with it.
+* The pointer to the SHA-256 block function has the value of the loader. Core
+  replaces it at the start on a processor with SHA or AVX2 instructions. These
+  theorems do not cover the other block functions.
+
 ## btcd's hash functions on RV64
 
 The theorems about btcd assume contracts for its hash functions. On RV64 the
