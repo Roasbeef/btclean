@@ -96,16 +96,16 @@ theorem txStart (site : TxSite p r (readLE m (r 4) 8) a b size)
   x_heap (leads_new (n := 144) env.heaps (some := by decide) (small := by decide)
     (room := (room.still now).less (by unfold units scriptRoom; omega))) with q m1 same keeps grant
   have grant0 := grant
-  have now : Since H [] [(r 4 - 4920#64, 4920)] 0 m m0 := now.parts (by simpa using by region)
+  have now : Since H [] [(r 4 - 4824#64, 4832)] 0 m m0 := now.parts (by simpa using by region)
   have block := RowBlock.granted (fun x own => user_low own) now grant0 (by decide)
   have step := Since.grant grant
-  have both : Since H [] [(r 4 - 4920#64, 4920)] 1 m m1 :=
+  have both : Since H [] [(r 4 - 4824#64, 4832)] 1 m m1 :=
     (now.inside step (by simpa [Covered] using by region)).less (by decide)
   have saved := step.copy (taken_part (now.owned owns.stack) (b := r 4 - 312#64) (k := 320)
     (by region)) (by simpa using by region)
   have argument := both.copy owns.pair (fun q mem => by
     obtain rfl := List.mem_singleton.mp mem
-    exact four.mono (show Part (r 4 - 4920#64, 4920) (r 4 - 4920#64, 4928) by region))
+    exact four.mono (show Part (r 4 - 4824#64, 4832) (r 4 - 4920#64, 4928) by region))
   have ptr1 : readLE m1 (r 7) 8 = w := by x_fact
   have target1 : readLE m1 (r 7 + 8#64) 8 = a := by x_fact
   have flag1 : readLE m1 w 1 = 1#64 := (given.first same 1 (by decide)).trans flag0
@@ -149,10 +149,10 @@ theorem txStart (site : TxSite p r (readLE m (r 4) 8) a b size)
   have low2 := step2.owned low1
   have feed1 := (feed.since both (fun x mem => by
       obtain rfl := List.mem_singleton.mp mem
-      exact one.mono (show Part (r 4 - 4920#64, 4920) (r 4 - 4920#64, 4928) by region))
+      exact one.mono (show Part (r 4 - 4824#64, 4832) (r 4 - 4920#64, 4928) by region))
     (fun x mem => by
       obtain rfl := List.mem_singleton.mp mem
-      exact two.mono (show Part (r 4 - 4920#64, 4920) (r 4 - 4920#64, 4928) by region))).since step2
+      exact two.mono (show Part (r 4 - 4824#64, 4832) (r 4 - 4920#64, 4928) by region))).since step2
     (by simpa using ⟨offStream, by region⟩) (by simpa using ⟨offBytes, by region⟩)
   have left : Room H m2 (3 * bs.length + 98 + scriptRoom) :=
     (((room.still now).less (show units 144 + (3 * bs.length + 98 + scriptRoom) ≤
@@ -193,9 +193,9 @@ theorem txStart (site : TxSite p r (readLE m (r 4) 8) a b size)
   have frame4 : ReaderFrame r v (readLE m (r 4) 8) m4 := by
     have ⟨s0, s15, s14, s13, s12, s5, s3, sg⟩ := frame
     constructor <;> x_fact
-  have wide : Since H [] [(a, 32), (r 4 - 4920#64, 4920)] 1 m m1 :=
+  have wide : Since H [] [(a, 32), (r 4 - 4824#64, 4832)] 1 m m1 :=
     both.parts (by simp [Part.refl])
-  have all : Since H [] [(a, 32), (r 4 - 4920#64, 4920)] 1 m m4 :=
+  have all : Since H [] [(a, 32), (r 4 - 4824#64, 4832)] 1 m m4 :=
     (((wide.trans step2 (by simp) (by
       simpa using ⟨.inr block.fresh, .inl (.inr (by region))⟩)).inside step3.free
       (by simpa [Covered] using ⟨.inl .refl, .inr (by region), .inr (by region)⟩)).inside step4
@@ -208,7 +208,7 @@ theorem txStart (site : TxSite p r (readLE m (r 4) 8) a b size)
     (fun x mem => by
       obtain rfl := List.mem_singleton.mp mem
       exact two.mono inner)
-  have part : Part (r 4 - 4920#64, 4920) (r 4 - 4920#64, 4928) := by region
+  have part : Part (r 4 - 4824#64, 4832) (r 4 - 4920#64, 4928) := by region
   have pair4 : PairAt (user p) H (r 7) a m4 := PairAt.since ⟨pairShown, pairTaken, target⟩ all
     (by simpa using ⟨eight, four.mono part⟩)
   refine .done (.inl ⟨q 0, ver, _, decoded, by simp; omega, rfl, rfl,

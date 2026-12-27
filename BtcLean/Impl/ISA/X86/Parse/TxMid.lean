@@ -33,7 +33,7 @@ structure TxMid (p : Permissions) (lib : Library) (H : Heap (UserData p)) (fs ki
   /-- The argument. -/
   pair : PairAt (user p) H (r 7) a heap
   /-- What has changed. -/
-  since : Since H [] [(a, 32), (r 4 - 4920#64, 4920)] c m heap
+  since : Since H [] [(a, 32), (r 4 - 4824#64, 4832)] c m heap
   /-- The spilled argument. -/
   argument : readLE heap (r 4 - 304#64) 8 = r 7
   /-- The address of the vector of outputs. -/
@@ -61,21 +61,14 @@ theorem TxMid.next (s : TxMid p lib H fs kind v l r m a b size q ver c rest heap
     (site : TxSite p r l a b size) (owns : ReaderOwns H r a b (r 6) size 4920 4928 16 m)
     (step : Since H [] S n heap out) (env : ParseHost p lib H fs kind v out)
     (feed : StreamAt (user p) H a b size rest' out)
-    (inside : Covered S [(a, 32), (r 4 - 4920#64, 4920)])
-    (one : ∀ q ∈ S, Apart q (r 4 - 72#64, 72)) (two : ∀ q ∈ S, Apart q (r 4 - 304#64, 8))
+    (inside : Covered S [(a, 32), (r 4 - 4824#64, 4832)])
+    (one : ∀ q ∈ S, Apart q (r 4 - 72#64, 80)) (two : ∀ q ∈ S, Apart q (r 4 - 304#64, 8))
     (three : ∀ q ∈ S, Apart q (r 4 - 256#64, 32)) :
     TxMid p lib H fs kind v l r m a b size q ver (c + n) rest' out := by
   have ⟨_, frame, _, pair, since, argument, outPlace, inPlace, here, there, version⟩ := s
-  have ⟨_, stack, _, sone, _, _, four, _, _, _, eight⟩ := site
+  have ⟨_, stack, _, _, _, _, four, _, _, _, eight⟩ := site
   have low := since.owned owns.stack
-  have high := step.copy (taken_part low (b := r 4 - 72#64) (k := 72) (by region)) one
-  have back := step.copy (taken_part low (b := r 4) (k := 8) (by region))
-    (fun x mem => by
-      obtain ⟨t, own, part⟩ := inside x mem
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at own
-      rcases own with rfl | rfl
-      · exact (sone.symm.mono part).mono_right (by region)
-      · exact (show Apart (r 4 - 4920#64, 4920) (r 4, 8) by region).mono part)
+  have high := step.copy (taken_part low (b := r 4 - 72#64) (k := 80) (by region)) one
   have spill := step.copy (taken_part low (b := r 4 - 304#64) (k := 8) (by region)) two
   have words := step.copy (taken_part low (b := r 4 - 256#64) (k := 32) (by region)) three
   have saved : ReaderFrame r v l out := by
@@ -89,7 +82,7 @@ theorem TxMid.next (s : TxMid p lib H fs kind v l r m a b size q ver c rest heap
     rcases own with rfl | rfl
     · exact eight y (part y hit)
     · exact four y (by
-        have low : Part (r 4 - 4920#64, 4920) (r 4 - 4920#64, 4928) := by region
+        have low : Part (r 4 - 4824#64, 4832) (r 4 - 4920#64, 4928) := by region
         exact low y (part y hit))
   · x_fact
   · x_fact

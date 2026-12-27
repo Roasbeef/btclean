@@ -109,7 +109,7 @@ theorem txInputs (site : TxSite p r l a b size)
   subst at_ tls
   have sone := site.one
   have inside : Covered [(a, 32), (r 4 - 120#64, 24), (r 4 - 320#64 - 4504#64, 4512)]
-      [(a, 32), (r 4 - 4920#64, 4920)] := by
+      [(a, 32), (r 4 - 4824#64, 4832)] := by
     simpa [Covered] using ⟨.inl .refl, .inr (by region), .inr (by region)⟩
   rw [u4] at step
   refine .inl ⟨y, rest', d, found, less, rfl, rfl, ?_, held 3 (by decide), forward, ?_,
@@ -171,7 +171,7 @@ theorem txOutputs (site : TxSite p r l a b size)
   subst at_ tls
   have sone := site.one
   have inside : Covered [(a, 32), (r 4 - 96#64, 24), (r 4 - 320#64 - 4472#64, 4480)]
-      [(a, 32), (r 4 - 4920#64, 4920)] := by
+      [(a, 32), (r 4 - 4824#64, 4832)] := by
     simpa [Covered] using ⟨.inl .refl, .inr (by region), .inr (by region)⟩
   rw [u4] at step
   have header : Copy heap m1 (r 4 - 120#64) (r 4 - 120#64) 24 :=
