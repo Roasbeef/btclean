@@ -38,6 +38,9 @@ structure GoHeap where
   /-- The hash functions of the program set a byte of the current goroutine. The
   view of a program whose hash functions are assumed can leave this out. -/
   marks : Prop := False
+  /-- The goroutine that runs the hash functions. On x86-64 one of them reads its
+  address from the thread and not from a register. -/
+  routine : Word → Prop := fun _ => True
 
 namespace GoHeap
 

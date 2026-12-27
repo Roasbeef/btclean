@@ -91,6 +91,7 @@ noncomputable def strict (A : GoBump C) : GoHeap where
   charge := A.heap.charge
   floor := A.floor
   marks := A.marks
+  routine := A.routine
   self := A.heap.self
   nil := A.heap.nil
   view m out same := by

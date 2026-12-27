@@ -40,6 +40,7 @@ noncomputable def guarded (H : GoHeap) (C : GoAssert) (p : Permissions) : GoHeap
   charge := H.charge
   floor := H.floor
   marks := H.marks
+  routine := H.routine
   self := H.self
   nil := H.nil
   view m heap same := by

@@ -101,7 +101,7 @@ theorem flag (marks : H.marks) : Owned p.readable p.writable 1 (g + 216#64, 1) :
       obtain rfl : i = 0 := by omega
       rw [BitVec.add_zero]
       exact h⟩
-  exact ⟨⟨Nat.mod_one _, one mark.2.1⟩, one mark.2.2⟩
+  exact ⟨⟨Nat.mod_one _, one mark.2.1⟩, one mark.2.2.1⟩
 
 /-- The function's part of the stack is apart from everything outside the area. -/
 theorem below_apart (off : ∀ x, Hits r x → StackArea.Off ⟨sp, depth, top⟩ x)

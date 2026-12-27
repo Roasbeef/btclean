@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.X86.Wide.Thread
   Checked claims:
   * The destination registers of every decoded instruction lie below slot 48.
   * Every instruction and every run keep the direction flag.
+  * Every conclusion of a run also holds together with the first direction flag.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Wide
@@ -324,5 +325,19 @@ theorem Trace.direction (h : Trace p s t) : t.regs 48 = s.regs 48 := by
   induction h with
   | refl => rfl
   | tail _ step ih => exact step.direction.trans ih
+
+/-- The replies of the library have the direction flag of the call. -/
+def Straight (lib : Library) : Prop :=
+  ∀ s t, lib.ready s → lib.reply s t → t.regs 48 = s.regs 48
+
+/-- Every conclusion of a run also holds together with the first direction flag. -/
+theorem Leads.straight {lib : Library} {post : State → Prop} (h : Leads p lib s post)
+    (straight : Straight lib) : Leads p lib s fun t => post t ∧ t.regs 48 = s.regs 48 :=
+  h (fun s => Leads p lib s fun t => post t ∧ t.regs 48 = s.regs 48)
+    (fun _ done => .done ⟨done, rfl⟩)
+    (fun _ _ path rest => Served.code path (rest.mono fun _ k =>
+      ⟨k.1, k.2.trans (Trace.direction path)⟩))
+    fun s ready some rest => .call ready some fun t reply =>
+      (rest t reply).mono fun _ k => ⟨k.1, k.2.trans (straight s t ready reply)⟩
 
 end BtcLean.Impl.ISA.X86.Wide

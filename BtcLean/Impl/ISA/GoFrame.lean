@@ -24,10 +24,10 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- Go's hash functions set the byte at offset 216 of the goroutine `g`. The byte
 lies below the stack bound, in the part of memory that the runtime counts as
-unused stack, so no routine relies on it. -/
+unused stack, so no routine relies on it. The goroutine is one that may run them. -/
 def GoHeap.Marked (p : Permissions) (H : GoHeap) (g : Word) (bound : Nat) : Prop :=
   (H.floor ≤ (g + 216).toNat ∧ (g + 216).toNat < bound) ∧ p.readable (g + 216) ∧
-    p.writable (g + 216)
+    p.writable (g + 216) ∧ H.routine g
 
 /-- The stack area of a routine, its goroutine and its inputs. -/
 structure GoFrame (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I : Word → Prop)
