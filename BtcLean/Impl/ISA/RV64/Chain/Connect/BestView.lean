@@ -22,8 +22,9 @@ structure BestView {p : Permissions} {H : Heap (Data p)} (V : CoinView p H) wher
   /-- The view at this address, with these ranges, belongs to the block with this hash. -/
   best : Word → Hash256 → List (Word × Nat) → Memory → Prop
   /-- This is still true after a step that leaves the ranges alone. -/
-  after : ∀ {v x coins F T k m heap}, best v x F m → V.holds v coins F m →
-    Since H [] T k m heap → Frozen p m heap → (∀ q ∈ T, ∀ f ∈ F, Apart q f) → best v x F heap
+  after : ∀ {v x coins F gone T k m heap}, best v x F m → V.holds v coins F m →
+    Since H gone T k m heap → Frozen p m heap → (∀ g ∈ gone, 0 < g.2) →
+    (∀ q ∈ gone ++ T, ∀ f ∈ F, Apart q f) → best v x F heap
   /-- The virtual function `GetBestBlock` of the view is that of `CCoinsViewCache`. -/
   virtual : ∀ {v coins F m}, V.holds v coins F m → ∃ t, Shown p.readable 8 (v, 8) ∧
     readLE m v 8 = t ∧ Shown p.readable 8 (t + 16#64, 8) ∧

@@ -24,7 +24,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
   {m heap : Memory}
 
 /-- The function is at the start of the loop. No transaction is connected so far. -/
-def AtLoop (site : ConnectSite B K r pow s b e rest n c t F m) (lib : Library) (cell : Word)
+def AtLoop (_ : ConnectSite B K r pow s b e rest n c t F m) (lib : Library) (cell : Word)
     (spent : Nat) (out : State) : Prop :=
   ∃ v F' D U, (out.pc = coreRV64ConnectBlockBase + 1810#64 ∧ out.regs 14 = v ∧
       readLE out.mem (r 11 + 80#64) 8 = v) ∧ BlockReady p H pow b (r 11) (r 12) c out.mem ∧

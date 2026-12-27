@@ -55,15 +55,22 @@ private theorem early_apart {q z : Word × Nat} (part : Part q z)
 
 /-- A range in the stack of the called functions or in the lowest words of the frame. -/
 theorem early_calls {q : Word × Nat} (part : Part q (r 2 - 1051696#64, 1048600)) : Early r S q :=
-  early_apart part (by unfold entryFixed; rv_each ⟨by region, by region, by region⟩) (by region)
+  early_apart part (by
+    unfold entryFixed
+    rv_each ⟨by region, by region, by region, by region⟩) (by region)
 
 /-- A range in the four words between the object and the option. -/
 theorem early_slots {q : Word × Nat} (part : Part q (r 2 - 3088#64, 32)) : Early r S q :=
-  early_apart part (by unfold entryFixed; rv_each ⟨by region, by region, by region⟩) (by region)
+  early_apart part (by
+    unfold entryFixed
+    rv_each ⟨by region, by region, by region, by region⟩) (by region)
 
-/-- A range among the other local objects. -/
-theorem early_locals {q : Word × Nat} (part : Part q (r 2 - 3040#64, 2920)) : Early r S q :=
-  early_apart part (by unfold entryFixed; rv_each ⟨by region, by region, by region⟩) (by region)
+/-- A range among the other local objects, apart from the copy of the fourth argument. -/
+theorem early_locals {q : Word × Nat} (part : Part q (r 2 - 3040#64, 2920))
+    (off : Apart q (r 2 - 2920#64, 8) := by region) : Early r S q :=
+  .inl ⟨part.trans (by region), by
+    unfold entryFixed
+    rv_each ⟨.mono (by region) part, .mono (by region) part, off, .mono (by region) part⟩⟩
 
 /-- A range in an object of the caller. -/
 theorem early_outside {q z : Word × Nat} (mem : z ∈ S) (part : Part q z) : Early r S q :=
@@ -89,7 +96,7 @@ theorem EarlyState.call (h : EarlyState V lib cell r K S F m coins spent F' G he
   saved := h.saved.copied same fun q mem => h.copy step (by
     revert q
     unfold entryFixed
-    rv_each ⟨by region, by region, by region⟩) fun t inside => (parts t inside).imp_left
+    rv_each ⟨by region, by region, by region, by region⟩) fun t inside => (parts t inside).imp_left
       fun both => both.2 q mem
   over := by
     have := h.over.move (B := []) step same (by rwa [List.append_nil]) view (fun q mem => ?_)

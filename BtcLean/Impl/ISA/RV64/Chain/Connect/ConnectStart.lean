@@ -30,7 +30,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
   {m heap : Memory}
 
 /-- The function rejects the block after the call of `CheckBlock`. -/
-def BadBlock (site : ConnectSite B K r pow s b e rest n c t F m) (lib : Library) (cell : Word)
+def BadBlock (_ : ConnectSite B K r pow s b e rest n c t F m) (lib : Library) (cell : Word)
     (out : State) : Prop :=
   ∃ code mid, CheckBlock.Blamed pow b (checkAsk r) code ∧
     Reached (coreRV64ConnectBlockBase + 224#64) (fun u heap => EarlyRegs r u ∧

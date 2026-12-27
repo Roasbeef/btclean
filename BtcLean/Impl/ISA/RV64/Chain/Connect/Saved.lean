@@ -75,13 +75,13 @@ theorem ConnectSaved.copied (h : ConnectSaved p lib cell r flags enforce D n mid
     ConnectSaved p lib cell r flags enforce D n heap := by
   simp only [connectFixed, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
     and_true] at frame
-  obtain ⟨one, two, three, four, five⟩ := frame
+  obtain ⟨one, two, three, index, four, five⟩ := frame
   obtain ⟨entry, mask, queue, checks, params, heights, work, fee, locks, data, stop, vector,
     vectorEnd, vectorEdge⟩ := h
   refine ⟨entry.copied same ?_, ?_, ?_, ?_, params.copied same ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_⟩
   · unfold entryFixed
-    rv_each ⟨one, copy_head two (by omega), five⟩
+    rv_each ⟨one, copy_head two (by omega), index, five⟩
   case refine_5 =>
     have place : r 2 - 3056#64 + 32#64 = r 2 - 3024#64 := by bv_decide
     exact place ▸ copy_slice (o := 32) (k := 8) two (by decide)

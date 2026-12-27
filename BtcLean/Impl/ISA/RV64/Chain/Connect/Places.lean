@@ -35,8 +35,8 @@ abbrev connectStack (r : Nat → Word) : Word × Nat := (r 2 - 1051696#64, 10516
 and the options, the addresses of local objects, the vector of the data for the script checks, and
 the saved registers with the guard. -/
 def connectFixed (r : Nat → Word) : List (Word × Nat) :=
-  [(r 2 - 3096#64, 8), (r 2 - 3056#64, 64), (r 2 - 2984#64, 56), (r 2 - 2200#64, 24),
-    (r 2 - 120#64, 120)]
+  [(r 2 - 3096#64, 8), (r 2 - 3056#64, 64), (r 2 - 2984#64, 56), (r 2 - 2920#64, 8),
+    (r 2 - 2200#64, 24), (r 2 - 120#64, 120)]
 
 /-- The parts of the frame that the loop updates: the index, the cost, the fees, the vector of the
 undo data and the vector of the heights. -/
@@ -50,7 +50,7 @@ abbrev connectNumbers (r : Nat → Word) : List (Word × Nat) :=
 
 /-- The parts of the stack that a call in the loop may use. -/
 def connectScratch (r : Nat → Word) : List (Word × Nat) :=
-  [(r 2 - 1051696#64, 1048592), (r 2 - 3088#64, 16), (r 2 - 3064#64, 8), (r 2 - 2928#64, 704),
+  [(r 2 - 1051696#64, 1048592), (r 2 - 3088#64, 16), (r 2 - 3064#64, 8), (r 2 - 2912#64, 688),
     (r 2 - 2152#64, 2032)]
 
 /-- The parts for calls are in the stack. -/
@@ -64,7 +64,7 @@ theorem scratch_calls {q : Word × Nat} (part : Part q (r 2 - 1051696#64, 104859
     ∃ z ∈ connectScratch r, Part q z := ⟨_, .head _, part⟩
 
 /-- A range among the first local objects, such as the fee. -/
-theorem scratch_locals {q : Word × Nat} (part : Part q (r 2 - 2928#64, 704)) :
+theorem scratch_locals {q : Word × Nat} (part : Part q (r 2 - 2912#64, 688)) :
     ∃ z ∈ connectScratch r, Part q z := ⟨_, .tail _ (.tail _ (.tail _ (.head _))), part⟩
 
 /-- A range among the later local objects, such as the state object of the transaction. -/
@@ -76,7 +76,7 @@ theorem connectKept_part : ∀ q ∈ connectFixed r ++ connectVaried r, Part q (
   simp only [connectFixed, connectVaried, List.cons_append, List.nil_append, List.forall_mem_cons,
     List.not_mem_nil, false_implies, implies_true, and_true]
   exact ⟨by region, by region, by region, by region, by region, by region, by region, by region,
-    by region, by region⟩
+    by region, by region, by region⟩
 
 /-- The parts for calls are apart from the others. -/
 theorem connectScratch_apart : ∀ z ∈ connectScratch r, ∀ q ∈ connectFixed r ++ connectVaried r,
@@ -85,13 +85,13 @@ theorem connectScratch_apart : ∀ z ∈ connectScratch r, ∀ q ∈ connectFixe
     List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     exact ⟨by region, by region, by region, by region, by region, by region, by region, by region,
-      by region, by region⟩
+      by region, by region, by region⟩
 
 /-- The parts that the loop updates are apart from the parts that it does not change. -/
 theorem connectVaried_apart : ∀ z ∈ connectVaried r, ∀ q ∈ connectFixed r, Apart z q := by
   simp only [connectFixed, connectVaried, List.forall_mem_cons, List.not_mem_nil, false_implies,
     implies_true, and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-    exact ⟨by region, by region, by region, by region, by region⟩
+    exact ⟨by region, by region, by region, by region, by region, by region⟩
 
 end BtcLean.Impl.ISA.RV64.Chain
