@@ -29,5 +29,10 @@ structure Service where
   image : Word → Prop
   /-- The contents of its code and constants. -/
   bytes : Word → BitVec 8
+  /-- The signature caches with which the call may run, for inputs with their
+  values. Only the check of a signature takes one. The default is no cache. -/
+  allows : (Word → Prop) → Memory → Word → Prop := fun _ _ sc => sc = 0
+  /-- It may run without a cache. -/
+  bare : ∀ I m, allows I m 0 := by exact fun _ _ => rfl
 
 end BtcLean.Impl.ISA.RV64.Digest

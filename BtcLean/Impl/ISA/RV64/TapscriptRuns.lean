@@ -42,6 +42,7 @@ theorem TapscriptNeeds.raise
   texts := M.texts
   leaf := M.leaf
   calls := M.calls
+  cache := M.cache
   null := M.null
   cached := M.cached
   deep := by

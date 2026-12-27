@@ -89,7 +89,9 @@ theorem ProgramBase.signInputs
     copied := fun j => (args.2.2.2.2.2 j).trans (Spend.TxRead.Spans.keep keep
       (h.spans.header.field (8 * j.val) 8 (by omega))).symm
     index := args.2.1.trans (at_.index.trans (by rw [index]))
-    cache := args.2.2.1.trans h.caches.1
+    cache := by
+      rw [show readLE s.mem (vm + word 88) 8 = r 16 from args.2.2.1]
+      exact h.caches.1.now (fun x far => ⟨far.read, wide x far.live, far.away⟩) keep
     route := ⟨⟨fun zero => by
         have span := h.script.1.1
         have eq := congrArg BitVec.toNat (found.2.1.symm.trans zero)

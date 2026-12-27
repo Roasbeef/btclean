@@ -78,7 +78,6 @@ theorem taproot_tools : BuildTools access (Responds respond) arena.strict 0x1000
     texts := fun t at_ => code_linked one two (verifier_sub t at_)
     table := data_held one two (by pick_image)
     annex := responds ▸ (linkage one two).digests usable (by decide) (by decide) (by decide)
-    schnorr := responds ▸ schnorr
     quiet := ⟨(Low.input (by decide)).mono fun _ input => ⟨trivial, input⟩,
       barrier_off one two⟩ }
   parse := {

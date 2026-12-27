@@ -12697,3 +12697,6 @@ import BtcLean.Impl.ISA.RV64.SigCacheLoop
 import BtcLean.Impl.ISA.RV64.SigCacheRecord
 import BtcLean.Impl.ISA.RV64.SigCacheRun
 import BtcLean.Impl.ISA.RV64.SigCacheTapChecks
+import BtcLean.Impl.ISA.RV64.EcdsaCode
+import BtcLean.Impl.ISA.RV64.SigCacheAllowed
+import BtcLean.Impl.ISA.RV64.SigCacheHeld

@@ -132,7 +132,8 @@ theorem engine_served
     (array : DisjointRead (dispatchBase old) 472 main (24 * 1003))
     (images : Images p live old S V E a (r 27) m) (depths : Depths p H S V E a)
     (size : r 11 = word pk.length)
-    (set : (r 15).truncate 32 = Spend.btcdFlagWord flags) (nocache : r 16 = 0)
+    (set : (r 15).truncate 32 = Spend.btcdFlagWord flags)
+    (cache : SigCache.Allowed p V.allows (Far p live old) m (r 16))
     (spans : Spans (Far p live old) m (r 13)) (aligned : Aligned m (r 13))
     (sized : Sized m (r 13)) (tx : Spend.TxRead.body m (r 13) = ctx.tx.body)
     (index : (r 14).toNat = ctx.index) (valid : ctx.index < ctx.tx.body.inputs.val.length)
@@ -171,7 +172,7 @@ theorem engine_served
     omega
   obtain ⟨env, same⟩ := images.env (c := engineCall r vm pair script sigCap pos sig key)
     (flags := flags) (script := pk) rfl around kept opened tables
-    ⟨engine.1.2.1, data.array.1.2.1⟩ engine.2.2.1 set nocache (by simp [engineCall, word]) rfl size
+    ⟨engine.1.2.1, data.array.1.2.1⟩ engine.2.2.1 set cache (by simp [engineCall, word]) rfl size
     spans aligned sized text (around.payload keyItem kept) (around.payload sigItem kept)
   have good : Frame p H S V E a (engineCall r vm pair script sigCap pos sig key) pk sig.data
       key.data := {

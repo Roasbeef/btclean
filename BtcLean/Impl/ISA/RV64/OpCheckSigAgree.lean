@@ -98,7 +98,7 @@ theorem KeyEntry.served
   exact ⟨vm, pair, main, alt, s, ret, execute_served ret h.setup h.engine h.parser h.unlocking
     h.locking h.execute h.dispatch
     (h.opcode.records.mono fun _ x => x.read) h.top h.free h.apart away frame array h.checks.1
-    h.checks.2 h.even.2 unlock lock small depth h.size h.opcode h.depths.1 h.mask h.nocache h.spans
+    h.checks.2 h.even.2 unlock lock small depth h.size h.opcode h.depths.1 h.mask h.cache h.spans
     h.aligned h.sized h.body place valid h.depths.2 h.covers h.calls calls⟩
 
 /-- btcd's NewEngine and Execute on RV64 agree with the Script rule on every

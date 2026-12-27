@@ -20,7 +20,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.NewEngine
 open BtcLean.Impl.ISA.RV64.Runtime
 open BtcLean.Impl.ISA.RV64.WitnessKeyHash
-open BtcLean.Impl.ISA.RV64.WitnessVerify (EcdsaGiven)
 
 set_option maxRecDepth 32768
 
@@ -107,8 +106,8 @@ theorem witness_tools : OpCheckSig.WitnessTools access (Responds respond) arena.
   sha := responds ▸ (Runtime.sha usable le_rfl).toShaCalls
   wire := responds ▸ ((linkage one two).wires usable (by decide) le_rfl).widen
     (fun _ input => ⟨trivial, input⟩) fun _ _ => rfl
+  checks := responds ▸ SigCache.checks_nil (fun _ _ _ h => h) Runtime.verifies
   given := {
-    verifies := responds ▸ Runtime.verifies
     code := wide one two (by pick_image)
     image := fun _ here => here.elim
     barrier := ⟨readable (by decide),

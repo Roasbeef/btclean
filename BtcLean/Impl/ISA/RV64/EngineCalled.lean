@@ -147,7 +147,10 @@ theorem inside (ret : Rested hash g I vm pair main alt r x m at_.script (word si
         have flag := h.checks.barrier.1
         have := arrival.engine.apart _ (wide _ (flag.2 j lt).2)
         exact this
-      cache := fields.caches.1.trans h.nocache
+      cache := by
+        rw [show readLE s.mem ((spot vm pair main alt at_.script at_.cap).vm + 88) 8 = r 16 from
+          fields.caches.1]
+        exact h.cache.now more_ byte
       index := ⟨fields.index.trans at_.index, h.body.2, many.symm ▸ at_.valid⟩
       tx := moved.spans (Legacy.spans_mono more_ spans)
         ⟨(fixed 8 64 (by decide)).1, fun j lt =>

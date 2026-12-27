@@ -47,7 +47,7 @@ def Answered (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : Wor
         t.mem
   | some bit => Pushes p H sp g depth I start first q link num cost bit t
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link num x b : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link num x b sc : Word}
   {depth cost e fee most : Nat} {I : Word → Prop} {start first : Memory} {s : State}
   {q : Operands} {sig key : List UInt8} {area : List (Nat × Nat)} {ctx : SpendContext}
   {w : BitVec 32} {annex : Option (List UInt8)} {ext : ScriptPathExtension} {l : Fields}
@@ -123,7 +123,8 @@ private theorem checkRun (tools : CallTools p lib H (depth - 480) I start e fee 
     (keys : SliceReg (fun x => p.readable x ∧ I x) start q.key (word key.length) q.keyCap key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) start q.sig (word sig.length) q.sigCap sig)
     (full : key.length = 32 → q.key ≠ 0)
-    (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most sc)
+    (cache : SigCache.TapCache p lib H e most fee I start sc)
     (even : link &&& ~~~1 = link) (deep : 8 ≤ e ∧ e + 568 ≤ depth)
     (room : cost + checkCost H fee ext annex ≤ H.room first) :
     Served p lib (Answered p H sp g depth I start first q link num
@@ -150,8 +151,8 @@ private theorem checkRun (tools : CallTools p lib H (depth - 480) I start e fee 
     refine (verifyCall (c := 408) (copies := copies) tools
       (⟨hy.pc, hy.stack, hy.thread, joined⟩ :
         InAdd p H sp g depth I start first dispatch (kept q link num) (cost + buildCost H fee + 0)
-          y) y1 (by decide) y10 taken hv.locals.frame hy.locals.effect words (by decide) (by decide)
-      (by decide) check (of_decide_eq_true rfl) (by decide) deep (by omega)).bind
+          y) y1 (by decide) y10 taken cache hv.locals.frame hy.locals.effect words (by decide)
+      (by decide) (by decide) check (of_decide_eq_true rfl) (by decide) deep (by omega)).bind
       fun z ⟨hz, bit⟩ => ?_
     have rest {bit : Bool} (at_ : z.regs 10 &&& 0xff = if bit then 1 else 0) :=
       (settle tools code hz at_ even (by omega) (by omega)).mono
@@ -182,7 +183,8 @@ private theorem keyRun (tools : CallTools p lib H (depth - 480) I start e fee mo
     (keys : SliceReg (fun x => p.readable x ∧ I x) start q.key (word key.length) q.keyCap key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) start q.sig (word sig.length) q.sigCap sig)
     (full : key.length = 32 → q.key ≠ 0)
-    (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most sc)
+    (cache : SigCache.TapCache p lib H e most fee I start sc)
     (even : link &&& ~~~1 = link) (deep : 8 ≤ e ∧ e + 568 ≤ depth)
     (room : checkCost H fee ext annex ≤ H.room first) (enough : sig = [] ∨ 50 ≤ w.toInt) :
     Served p lib (Answered p H sp g depth I start first q link num
@@ -217,7 +219,7 @@ private theorem keyRun (tools : CallTools p lib H (depth - 480) I start e fee mo
     exact RV64.Served.block (skip code (hu.forget (l' := kept q link num) (by simp)))
       fun v hv => .done ⟨hv.1.weaken (Nat.zero_le _), hv.2⟩
   rw [ite_eq_right empty] at hu ⊢
-  simpa using checkRun tools code hu loaded five keys sigs full check even deep (by omega)
+  simpa using checkRun tools code hu loaded five keys sigs full check cache even deep (by omega)
 
 /-- Every run from the end of the last pop reaches the push of the count or the
 return of an error, as the BIP342 rule says. The budget `w` is the validation
@@ -230,7 +232,8 @@ theorem sigAddRun
     (keys : SliceReg (fun x => p.readable x ∧ I x) s.mem q.key (word key.length) q.keyCap key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) s.mem q.sig (word sig.length) q.sigCap sig)
     (full : key.length = 32 → q.key ≠ 0)
-    (check : TapscriptCheck p I s.mem q.vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I s.mem q.vm x ctx annex ext key sig most sc)
+    (cache : SigCache.TapCache p lib H e most fee I s.mem sc)
     (budget : Budget p H ⟨sp, depth, 1064⟩ I s.mem x w) (line : x.toNat % 8 = 0)
     (even : link &&& ~~~1 = link) (deep : 8 ≤ e ∧ e + 568 ≤ depth)
     (room : checkCost H fee ext annex ≤ H.room s.mem) :
@@ -251,7 +254,7 @@ theorem sigAddRun
   by_cases empty : sig = []
   · rw [ite_eq_left empty] at hv ⊢
     exact keyRun tools code hv ⟨slice.1, slice.2.1, slice.2.2, engine empty⟩ keys sigs full check
-      even deep room (.inl empty)
+      cache even deep room (.inl empty)
   rw [ite_eq_right empty] at hv ⊢
   have left : H.room (tallied s.mem x (w - 50)) = H.room s.mem :=
     (H.view s.mem _ (budget.spare s.mem (w - 50))).2
@@ -269,7 +272,7 @@ theorem sigAddRun
       (fun t ht => leave code (k := 192) (by simp) ht even) (by omega) (by omega)).mono
         fun _ done => done.weaken price
   rw [ite_eq_right small] at hy
-  exact keyRun tools code hy (loaded (by omega)) keys sigs full check even deep (by omega)
+  exact keyRun tools code hy (loaded (by omega)) keys sigs full check cache even deep (by omega)
     (.inr (by omega))
 
 end BtcLean.Impl.ISA.RV64.SigAdd

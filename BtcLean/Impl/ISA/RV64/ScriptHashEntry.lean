@@ -40,8 +40,8 @@ structure HashEntry (p : Permissions) (live I : Word → Prop) (respond : State 
   mask : (r 15).truncate 32 = Spend.btcdFlagWord flags
   /-- The P2SH rule is on, and the witness rule is off. -/
   rules : flags.p2sh = true ∧ flags.witness = false
-  /-- There is no signature cache. -/
-  nocache : r 16 = 0
+  /-- The signature cache is one that the check allows. -/
+  cache : SigCache.Allowed p V.allows (OpCheckSig.Far p I old) m (r 16)
   /-- The length of the locking script. -/
   size : r 11 = word (Spend.payToScriptHashScript digest).length
   /-- The hash has 20 bytes. -/

@@ -11,8 +11,9 @@ import BtcLean.Impl.ISA.RV64.TapscriptCalls
 
 namespace BtcLean.Impl.ISA.RV64.Loop
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.Btcd.RiscV (readLE)
 open BtcLean.Impl.ISA.Loop
+open BtcLean.Impl.ISA.Multisig (Seen)
 open BtcLean.Impl.ISA.RV64.Taproot (CallTools checkCost)
 open BtcLean.Script (SpendContext)
 
@@ -26,6 +27,9 @@ structure TapNeeds (j : Job) (lib : Library) (spend : SpendContext) (annex : Opt
   base : ∀ I m, j.extra I m → LeafBase j.p I m j.pl.vm spend most
   /-- The code and the services of the signature check. -/
   calls : ∀ I m, j.extra I m → CallTools j.p lib j.H (deep - 480) I m e fee most
+  /-- The BIP340 check allows the signature cache of the engine. -/
+  cache : ∀ I m, j.extra I m →
+    SigCache.TapCache j.p lib j.H e most fee (Seen j.p I) m (readLE m (j.pl.vm + 88) 8)
   /-- Address zero cannot be read. -/
   null : ¬j.p.readable 0
   /-- The runtime keeps its cache of type assertions valid. -/

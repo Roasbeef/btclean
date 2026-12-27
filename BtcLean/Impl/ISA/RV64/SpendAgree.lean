@@ -41,7 +41,11 @@ noncomputable def hashes (unlocking locking : List UInt8) (wit : Wit) : Service 
     (arena.settle (fun _ => 0) 0)) 0x1000 32
 
 /-- A cryptographic package that needs no stack, no heap and no image. -/
-def silent : Service := ⟨0, 0, fun _ => False, fun _ => 0⟩
+def silent : Service where
+  depth := 0
+  fee := 0
+  image _ := False
+  bytes _ := 0
 
 /-- The registers at the entry of NewEngine. The return address is that of the
 caller in the binary. -/
@@ -143,7 +147,7 @@ theorem services : ScriptHash.Services access (Responds respond) arena.strict
   rw [responds]
   exact Runtime.services usable (by decide) (Digest.linked_covers fun t mem =>
     (code_linked (unlocking := []) (locking := []) (wit := .none) (by decide) (by decide)
-      (List.mem_append_left _ mem)).1) le_rfl
+      (List.mem_append_left _ mem)).1) le_rfl fun _ _ _ h => h
 
 /-- One signature check takes at most 64 KiB from the heap. -/
 theorem check_budget {c : OpCheckSig.Call} {script item : List UInt8} {heap : Memory}
@@ -204,7 +208,7 @@ theorem entry {tokens : List Script.Token} {need : Nat} {other : Tx} {coins : Li
       change ((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32 = _
       simp
     rules := rules
-    nocache := rfl
+    cache := .none silent.bare rfl
     size := rfl
     hash := size
     unlockAt := parse_input one two ours (fun _ => unlocking_byte one two) one seq.parses

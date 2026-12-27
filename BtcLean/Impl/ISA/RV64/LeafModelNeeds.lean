@@ -98,6 +98,10 @@ theorem leaf_signatures (l : P.Fits) (s : P.Spends spend) :
       le_rfl (by decide)
     exact ⟨tools.build.carry sub same (by decide), fun t mem =>
       WitnessVerify.linkedMore (tools.texts t mem) sub same⟩
+  cache I m extra := .none Runtime.schnorr (by
+    have h := (leaf_based l s).fields.field 16 8 (by decide)
+    rw [BitVec.add_assoc, show (72 : Word) + word 16 = 88 by decide] at h
+    exact (Taproot.read_kept (fun x mem => (extra x mem.2).2) h).trans (leaf_nocache l))
   null := fun h => h rfl
   cached ext m room := GoBump.strict_cached usable.1 (by
     have : 0 < checkCost arena.strict service ext P.annex := by

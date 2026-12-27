@@ -147,7 +147,7 @@ theorem check_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
       have low : btcdRV64Barrier.toNat = 0xa9bd00 := by decide
       rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
-    cache := memory_word (k := 11) (by decide)
+    cache := .none silent.bare <| memory_word (k := 11) (by decide)
     index := ⟨memory_word (k := 9) (by decide), index, by rw [many]; exact valid⟩
     tx := spans
     lined := lined

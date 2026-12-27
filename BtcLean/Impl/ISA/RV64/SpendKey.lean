@@ -158,7 +158,7 @@ theorem keyEntry (paired : flags.witness = true → flags.p2sh = true)
     mask := by
       change ((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32 = _
       simp
-    nocache := rfl
+    cache := .none silent.bare rfl
     size := rfl
     unlocking := parse_input one two ours (fun _ => unlocking_byte one two) one unlock.parses
     locking := parse_input one two theirs (fun _ => locking_byte one two) two lock.1

@@ -98,7 +98,7 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
     mask := by
       change ((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32 = _
       simp
-    nocache := rfl
+    cache := .none silent.bare rfl
     size := rfl
     unlocking := parse_input one l.sig sig left
     locking := parse_input two l.pk pk right

@@ -160,7 +160,7 @@ theorem checkMultiSig_run
   refine .block (trimmed.next env frame) fun t head => ?_
   refine (head.walk (ctx := ctx) env frame all signs codes clean
     (Nat.sub_zero _) (by omega) calls.moves calls.slices calls.hash
-    (Clone.copies calls.tables) (calls.hashes covers) calls.boxes calls.parses calls.verifies).bind
+    (Clone.copies calls.tables) (calls.hashes covers) calls.boxes calls.parses calls.checks).bind
     fun t out => ?_
   change Served p lib _ _
   rcases out with ⟨left, done, same⟩ | ⟨failed, err, same⟩

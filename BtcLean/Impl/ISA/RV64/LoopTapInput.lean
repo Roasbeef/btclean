@@ -63,6 +63,7 @@ theorem LoopNeeds.leafed
         (N.given I m extra.1).checks.texts _ (List.mem_append_left _ (.head _))⟩
     leaf := fun I m extra => extra.2
     calls := fun I m extra => T.calls I m extra.1
+    cache := fun I m extra => T.cache I m extra.1
     null := T.null
     cached := T.cached
     deep := by
