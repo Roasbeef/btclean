@@ -379,10 +379,10 @@ def btcdRV64HashMapType : Array (BitVec 8) := #[
     0x00, 0x00, 0x00, 0x00, 0xb7, 0xfe, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00]
 
 /-- Linked address of runtime.convTstring-tramp1. -/
-def btcdRV64ConvTStringJumpBase : BitVec 64 := 0x281188
+def btcdRV64CoinConvTStringJumpBase : BitVec 64 := 0x281188
 
 /-- Bytes of runtime.convTstring-tramp1 in increasing address order. -/
-def btcdRV64ConvTStringJump : Array (BitVec 8) := #[
+def btcdRV64CoinConvTStringJump : Array (BitVec 8) := #[
     0x97, 0x9f, 0xdf, 0xff, 0x67, 0x80, 0x8f, 0xf7]
 
 /-- Linked address of github.com/btcsuite/btcd/btcutil/v2.(*Block).Hash. -/
@@ -443,8 +443,8 @@ inductive BtcdCoinsRV64 where
   | coinFindInputs
   /-- See `btcdRV64CoinFetchInputs`. -/
   | coinFetchInputs
-  /-- See `btcdRV64ConvTStringJump`. -/
-  | convTStringJump
+  /-- See `btcdRV64CoinConvTStringJump`. -/
+  | coinConvTStringJump
   /-- See `btcdRV64BlockBoxHash`. -/
   | blockBoxHash
 
@@ -458,7 +458,7 @@ def BtcdCoinsRV64.image : BtcdCoinsRV64 → CodeImage
   | .coinFetch => ⟨btcdRV64CoinFetchBase, btcdRV64CoinFetch⟩
   | .coinFindInputs => ⟨btcdRV64CoinFindInputsBase, btcdRV64CoinFindInputs⟩
   | .coinFetchInputs => ⟨btcdRV64CoinFetchInputsBase, btcdRV64CoinFetchInputs⟩
-  | .convTStringJump => ⟨btcdRV64ConvTStringJumpBase, btcdRV64ConvTStringJump⟩
+  | .coinConvTStringJump => ⟨btcdRV64CoinConvTStringJumpBase, btcdRV64CoinConvTStringJump⟩
   | .blockBoxHash => ⟨btcdRV64BlockBoxHashBase, btcdRV64BlockBoxHash⟩
 
 end BtcLean.Impl.ISA.BlockImages
