@@ -354,9 +354,12 @@ SpendCheck, EngineCheck, CoreSpendCheck, CoreCheck and BarrierCheck replays, the
 original btcd replay and both sets of negative controls. All nine parts of the
 path audit.
 
-**The fourth round, which adds the signature caches (`6194fe49a`), is not
-checked yet.** Only the generator for the binary images ran on it. The last
-commit with all checks is `1a0b788c9`.
+**What ran on the fourth round, which adds the signature caches (`ae638a2ab`).**
+The full library build and all test modules (15,030 jobs), the module audit and
+the linter on `BtcLean` and `Tests`. The comparison of the Lean images with the
+four pinned binaries, the SpendCheck, EngineCheck, CoreSpendCheck, CoreCheck and
+BarrierCheck replays, the original btcd replay and both sets of negative
+controls. All nine parts of the path audit.
 
 **What did not run.** GoProof and SailCheck have not run since `e1e706f1`. Plain
 `lake test` downloads fixtures from mempool.space and blockstream.info, which
