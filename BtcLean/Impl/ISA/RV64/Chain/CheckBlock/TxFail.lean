@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.StringCopy
   into a new message. Six strings exist at the end.
 
   Checked claims:
-  * `txFailed`: the rejection records the code `BLOCK_CONSENSUS` in the state and comes to
+  * `message`: the rejection records the code `BLOCK_CONSENSUS` in the state and comes to
     the common end with the result false.
 -/
 
