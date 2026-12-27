@@ -1218,6 +1218,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.BestCalls
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyParts
 import BtcLean.Impl.ISA.RV64.Chain.Connect.ConnectSite
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheStart
+import BtcLean.Impl.ISA.RV64.Chain.Coins.ViewModel
 import BtcLean.Impl.ISA.RV64.Chain.SameBytes
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyRegs
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyTools

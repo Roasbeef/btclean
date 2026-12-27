@@ -24,14 +24,15 @@ open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Data)
 open Wide
 
-variable {p : Permissions} {H : Heap (Data p)} {V : CoinView p H} {v : Word}
+variable {p : Permissions} {H : Heap (Data p)} {missing haveCoin v : Word}
+  {V : ViewModel missing haveCoin p H}
   {r : Nat → Word} {coins coins' : UtxoSet} {S Q : Word × Nat} {F F' F'' T : List (Word × Nat)}
   {R : Memory → Nat → Prop} {spent k : Nat} {m heap out : Memory}
 
 /-- The view at `v` stands for `coins`. The function uses the stack `S`. -/
-structure Watching (V : CoinView p H) (S : Word × Nat) (v : Word) (coins : UtxoSet)
-    (F : List (Word × Nat)) (m : Memory) (spent : Nat) (F' : List (Word × Nat))
-    (heap : Memory) : Prop where
+structure Watching (V : ViewModel missing haveCoin p H) (S : Word × Nat) (v : Word)
+    (coins : UtxoSet) (F : List (Word × Nat)) (m : Memory) (spent : Nat)
+    (F' : List (Word × Nat)) (heap : Memory) : Prop where
   /-- The stack was in use at the start. -/
   taken : H.Owned m S.1 S.2
   /-- It was apart from the view. -/
@@ -144,7 +145,7 @@ theorem Watching.room {total : Nat} (h : Watching V S v coins F m spent F' heap)
   rwa [show k' + k + spent + (total - (spent + k)) = k' + total by omega]
 
 /-- The arguments of a call for one coin. -/
-theorem Watching.site {total n : Nat} {w : Nat → Word} {o : OutPoint}
+theorem Watching.site {V : CoinView p H} {total n : Nat} {w : Nat → Word} {o : OutPoint}
     (h : Watching V S v coins F m spent F' heap)
     (stack : Owned p.readable p.writable 16 (w 2 - BitVec.ofNat 64 n, n))
     (part : Part (w 2 - BitVec.ofNat 64 n, n) S) (link : (w 1).toNat % 2 = 0) (w10 : w 10 = v)
