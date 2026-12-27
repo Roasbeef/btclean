@@ -6,7 +6,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Tips.TipErase
   # The single steps of the choice of the best chain in Core on RV64
 
   Checked claims:
-  * `SelectionAt.aside`, `SelectionAt.quiet`: a function used the stack or other memory.
+  * `SelectionAt.across`, `SelectionAt.aside`, `SelectionAt.quiet`: a function used the stack or
+    other memory, and it may have returned other blocks.
   * `SelectionAt.blamed`: the program stored the best failed entry.
   * `SelectionAt.marked`: the program stored the status of an entry.
   * `SelectionAt.noted`: the program added an entry to the set of changed entries.
@@ -31,49 +32,75 @@ private theorem count_part {h : Word} : Part (h + 192#64, 8) (h + 160#64, 40) :=
 private theorem status_part {e : Word} : Part (e + 88#64, 4) (e, 152) :=
   .at_ (s := (e, 152)) 88#64 4 (Nat.le_of_ble_eq_true rfl)
 
-/-- A function that uses a part of the stack and ranges outside the state changes nothing. -/
-theorem SelectionAt.aside (h : SelectionAt p H S K V m) (step : Since H [] W c m heap)
+/-- The state survives a step that returns other blocks and uses a part of the stack and ranges
+outside the state. -/
+theorem SelectionAt.across {gone : List (Word × Nat)} (h : SelectionAt p H S K V m)
+    (step : Since H gone W c m heap) (some : ∀ b ∈ gone, 0 < b.2)
+    (away : ∀ b ∈ gone, ∀ r ∈ selectionParts S K V, Apart b r)
     (inside : ∀ q ∈ W, Part q S ∨ ∀ r ∈ selectionParts S K V, Apart q r) :
     SelectionAt p H S K V heap := by
-  obtain ⟨s1, s2, s3, s4, s5, s6⟩ := h.below
-  have off {r : Word × Nat} (gap : Apart S r) (mem : r ∈ selectionParts S K V) (q : Word × Nat)
-      (within : q ∈ W) : Apart q r :=
-    (inside q within).elim (fun part => gap.mono part) fun other => other r mem
+  have off (q : Word × Nat) (mem : q ∈ gone ++ W) (r : Word × Nat)
+      (own : r ∈ selectionParts S K V) (gap : Apart S r) : Apart q r :=
+    (List.mem_append.mp mem).elim (fun mem => away q mem r own) fun mem =>
+      (inside q mem).elim (fun part => gap.mono part) fun other => other r own
+  have copy {a : Word} {n : Nat} (own : (a, n) ∈ selectionParts S K V) (gap : Apart S (a, n)) :
+      Copy m heap a a n := fun _ lt =>
+    step.keeps.byte (h.used _ own) (fun q mem => (off q mem _ own gap).reads) lt
   have tips (r : Word × Nat) (own : r ∈ setParts (K.state + 160#64) V.tips.list) :
       r ∈ selectionParts S K V := by simp [selectionParts, own]
   have dirty (r : Word × Nat) (own : r ∈ setParts (K.manager + 128#64) V.changed.list) :
       r ∈ selectionParts S K V := by simp [selectionParts, own]
-  have known (e : Word) (own : e ∈ K.known) : (e, 152) ∈ selectionParts S K V := by
-    simp [selectionParts, own]
-  have copy {a : Word} {n : Nat} (own : H.Owned m a n) (gap : ∀ q ∈ W, Apart q (a, n)) :
-      Copy m heap a a n := step.copy own gap
-  refine h.moved (T := V.tips) (tip := V.key) (D := V.changed) (key := V.changedKey)
-    (s := V.status) (best := V.worst) step ?_ (by simp) (h.tips.since step fun q mem r own =>
-      off (s4 r own) (tips r own) q mem) (fun y mem => .inl mem) h.sorted h.known ?_
-    (h.changed.since step fun q mem r own => off (s5 r own) (dirty r own) q mem)
-    (fun y mem => .inl mem) (fun q mem => (h.beside.2.2.2.1 q mem).1) (fun e mem => ?_) ?_
-    h.worstAt
-  · intro q mem f still
-    simp only [stillParts, List.mem_cons, List.mem_append, List.mem_map] at still
-    rcases still with rfl | rfl | ⟨e, own, rfl⟩ | ⟨e, own, rfl⟩
-    · exact off s1 (by simp [selectionParts]) q mem
-    · exact off s2 (by simp [selectionParts]) q mem
-    · exact (off (s6 e own) (known e own) q mem).mono_right (.head (by decide))
-    · exact (off (s6 e own) (known e own) q mem).mono_right
-        (.at_ (s := (e, 152)) 92#64 60 (Nat.le_of_ble_eq_true rfl))
-  · have := copy (used_part h.tips.taken count_part) fun q mem =>
-      (off (s4 _ (.head _)) (tips _ (.head _)) q mem).mono_right count_part
-    have old := h.count
-    rv_fact
-  · have := copy (used_part (h.used (e, 152) (known e mem)) status_part) fun q own =>
-      (off (s6 e mem) (known e mem) q own).mono_right status_part
-    have old := (h.entries e mem).status
-    rv_fact
-  · have : Copy m heap (K.chainman + 24#64) (K.chainman + 24#64) 8 :=
-      copy (h.used (K.chainman + 24#64, 8) (by simp [selectionParts])) fun q mem =>
-        off s3 (by simp [selectionParts]) q mem
-    have old := h.worst
-    rv_fact
+  obtain ⟨s1, s2, s3, s4, s5, s6⟩ := h.below
+  have fields : Copy m heap (K.state + 72#64) (K.state + 72#64) 32 :=
+    copy (by simp [selectionParts]) s1
+  have array : Copy m heap V.array V.array (8 * V.active.length) :=
+    copy (by simp [selectionParts]) s2
+  have slot : Copy m heap (K.chainman + 24#64) (K.chainman + 24#64) 8 :=
+    copy (by simp [selectionParts]) s3
+  have object : Copy m heap (K.state + 160#64) (K.state + 160#64) 40 :=
+    copy (tips _ (.head _)) (s4 _ (.head _))
+  exact { h with
+    tips := h.tips.across step some fun q mem r own => off q mem r (tips r own) (s4 r own)
+    count := by
+      have old := h.count
+      rv_fact
+    changed := h.changed.across step some fun q mem r own =>
+      off q mem r (dirty r own) (s5 r own)
+    entries := fun e mem => by
+      have entry := copy (a := e) (by simp [selectionParts, mem]) (s6 e mem)
+      have old := (h.entries e mem).status
+      exact (h.entries e mem).copied (by
+        simpa using copy_slice (o := 0) (k := 88) entry (by decide))
+        (copy_slice (o := 92) entry (by decide)) (by rv_fact)
+    manager := by
+      have old := h.manager
+      rv_fact
+    chainman := by
+      have old := h.chainman
+      rv_fact
+    first := by
+      have old := h.first
+      rv_fact
+    last := by
+      have old := h.last
+      rv_fact
+    items := fun i e item => by
+      have lt : i < V.active.length := (List.getElem?_eq_some_iff.mp item).1
+      have := copy_slice (o := 8 * i) (k := 8) array (by omega)
+      have old := h.items i e item
+      rv_fact
+    worst := by
+      have old := h.worst
+      rv_fact
+    used := List.forall_mem_cons.mpr ⟨fun j lt => step.used _ (h.used S (.head _) j lt)
+      (outside_iff.mpr fun b mem hit => away b mem S (.head _) _ hit (hits_offset lt)),
+      fun q mem j lt => step.used _ (h.used q (.tail _ mem) j lt) (outside_iff.mpr fun b own hit =>
+        away b own q (.tail _ mem) _ hit (hits_offset lt))⟩ }
+
+/-- A function that uses a part of the stack and ranges outside the state changes nothing. -/
+theorem SelectionAt.aside (h : SelectionAt p H S K V m) (step : Since H [] W c m heap)
+    (inside : ∀ q ∈ W, Part q S ∨ ∀ r ∈ selectionParts S K V, Apart q r) :
+    SelectionAt p H S K V heap := h.across step (by simp) (by simp) inside
 
 /-- A function that uses a part of the stack changes nothing. -/
 theorem SelectionAt.quiet (h : SelectionAt p H S K V m) (step : Since H [] W c m heap)
