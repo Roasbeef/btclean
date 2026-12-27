@@ -6,8 +6,8 @@ import BtcLean.Impl.ISA.RV64.Chain.StringDispose
   # The end of the work on a rejected block in Core's `ConnectTip` on RV64
 
   Checked claims:
-  * `leads_applyDiscard`: the program returns the strings of the block and the verdict and the memory
-    of the coin view.
+  * `leads_applyDiscard`: the program returns the strings of the block and the verdict, and the
+    memory of the coin view.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain

@@ -14150,6 +14150,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyFails
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyFit
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyFlush
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyFrame
+import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyGiveUp
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyGrow
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyLend
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyLoad
