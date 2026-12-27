@@ -36,10 +36,10 @@ variable {j : Job} {lib : Library} {w w' : Turn} {m heap : Memory} {prog wit : W
 
 /-- A witness with at most 1,000 items. -/
 theorem _root_.BtcLean.Impl.ISA.Loop.ProgramAt.given
-    (A : ProgramAt j w i prog program wit items room cap m) :
+    (A : ProgramAt j w i prog program wit items room cap m) (few : items.length ≤ 1000) :
     ProgramGiven j lib w i prog program wit items room cap f copy m where
   held := A.held
-  deep many := absurd A.input.few (Nat.not_le.mpr many)
+  deep many := absurd few (Nat.not_le.mpr many)
 
 /-- The facts survive the run of a script. -/
 theorem ProgramGiven.went (A : ProgramGiven j lib w i prog program wit items room cap f copy m)
