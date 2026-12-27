@@ -486,6 +486,7 @@ import BtcLean.Impl.ISA.X86.Chain.Coins.AlignedLibrary
 import BtcLean.Impl.ISA.X86.Chain.Coins.CallSite
 import BtcLean.Impl.ISA.X86.Chain.Coins.CoinWord
 import BtcLean.Impl.ISA.X86.Chain.Coins.FetchCoin
+import BtcLean.Impl.ISA.X86.Chain.Coins.GetCoin
 import BtcLean.Impl.ISA.X86.Chain.Coins.HaveCoin
 import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs
 import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs.Regs
@@ -520,6 +521,15 @@ import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AllocateNode.Pop
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AllocateNode.Ready
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AllocateNode.Site
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.EraseNode
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FetchCoin
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FetchCoin.Ask
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FetchCoin.Frame
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FetchCoin.Look
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FetchCoin.New
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FetchCoin.Opened
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FetchCoin.Return
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FetchCoin.Settle
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FetchCoin.Site
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindFrame
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindNode
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindSite
@@ -1201,6 +1211,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheAllocated
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheCoins
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheHolds
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheBelow
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.Fetched
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.FetchCoin.Site
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.FetchCoin.Opened
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.FetchCoin.Look

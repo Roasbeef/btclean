@@ -46,16 +46,20 @@ structure CacheNew (p : Permissions) (H : Heap (Data p))
 variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)}
   {B : CoinBase p H} {v w x : Word}
   {under : UtxoSet} {G : List (Word × Nat)} {s : CacheShape} {o : OutPoint}
-  {r : Nat → Word} {m heap : Memory}
+  {m heap : Memory}
 
-/-- The cache after `_M_allocate_node`. -/
-theorem CacheAt.node (h : CacheAt p H v s m) (whole : s.extra = [])
-    (off : ∀ f ∈ s.ranges v, Apart (r 2 - 4144#64, 4144) f)
-    (new : NewNode p H s.pool o s.cells s.free s.rest s.links s.chunks r m x heap)
+/-- The cache after `_M_allocate_node`, which has used the stack `S`. The facts about the new
+node are those of `NewNode`. -/
+theorem CacheAt.node {S : Word × Nat} (h : CacheAt p H v s m) (whole : s.extra = [])
+    (off : ∀ f ∈ s.ranges v, Apart S f)
+    (new : BlankNode p x o heap ∧
+      (∃ free rest links chunks, PoolAt p H s.pool ((x, 120) :: s.cells) free rest links chunks
+        heap ∧ Spread H m (poolParts s.pool s.links s.chunks) (poolParts s.pool links chunks)) ∧
+      Since H [] (S :: poolIdle s.pool s.free s.rest s.links) 6 m heap)
     (same : Frozen p m heap) :
     ∃ free rest links chunks, CacheAt p H v (s.allocated x free rest links chunks) heap ∧
       CacheEntryAt p H (.blank x o) heap ∧
-      ViewStep p H H.room (s.ranges v) [(r 2 - 4144#64, 4144)] 6 m
+      ViewStep p H H.room (s.ranges v) [S] 6 m
         ((s.allocated x free rest links chunks).ranges v) heap ∧ Copy m heap v v 56 := by
   obtain ⟨blank, ⟨free, rest, links, chunks, pooled, spread⟩, step⟩ := new
   have cache := h.allocated whole off step pooled spread

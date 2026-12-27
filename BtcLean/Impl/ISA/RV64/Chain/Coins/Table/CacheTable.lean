@@ -10,6 +10,8 @@ not change. The larger arrays come out of the reserve of the cache.
 Checked claims:
 
 * `CacheBelow.table`: the view below after such a step, and the step for the cache as a whole.
+* `CacheBelow.beside`: a step that writes only to the stack leaves the table and the view below
+  alone.
 * `CacheAt.all_taken`: every range of the cache is in use.
 * `Spread.beside`: other ranges next to those of the table.
 -/
@@ -84,5 +86,24 @@ theorem CacheBelow.table (h : CacheBelow p H slots B v w under F G m)
     cacheRoom_step h.below below.below room ?_ ?_⟩, step.spread.beside, step.still⟩⟩
   · rwa [new.count_nat, old.count_nat]
   · rwa [new.size_nat, old.size_nat]
+
+/-- A step that writes only to the stack leaves the table and the view below alone. -/
+theorem CacheBelow.beside {q : Word × Nat} (h : CacheBelow p H slots B v w under (s.ranges v) G m)
+    (old : CacheAt p H v s m) (changes : Changes [q] m heap) (own : H.Owned m q.1 q.2)
+    (write : Span p.writable q.1 q.2) (off : ∀ f ∈ s.ranges v ++ G, Apart q f) :
+    CacheAt p H v s heap ∧ CacheBelow p H slots B v w under (s.ranges v) G heap ∧
+      ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [q] 0 m (s.ranges v ++ G) heap := by
+  have step := Since.changes (H := H) changes (List.forall_mem_singleton.mpr own)
+  have same : Frozen p m heap := changes_frozen changes (List.forall_mem_singleton.mpr write)
+  have offC : ∀ f ∈ s.ranges v, Apart q f := fun f mem => off f (List.mem_append_left _ mem)
+  have cache := old.through (F := []) step.plain (List.forall_mem_singleton.mpr offC)
+  have low : Copy m heap v v 16 := changes_copy changes (List.forall_mem_singleton.mpr
+    ((offC _ (.head _)).mono_right (.head (by omega))))
+  obtain ⟨below, room⟩ := h.own (c := 0) (F' := s.ranges v) step.plain same .refl low
+    (List.forall_mem_singleton.mpr fun g mem => off g (List.mem_append_right _ mem))
+  refine ⟨cache, below, .beside step same (cacheRoom_step (c := 0) h.below below.below room ?_ ?_)⟩
+  · rw [cache.count_nat, old.count_nat]
+  · rw [cache.size_nat, old.size_nat]
+    omega
 
 end BtcLean.Impl.ISA.RV64.Chain

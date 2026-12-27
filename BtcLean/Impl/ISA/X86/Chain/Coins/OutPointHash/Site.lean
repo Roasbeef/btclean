@@ -28,7 +28,7 @@ structure HashSite (p : Permissions) (r : Nat → Word) (o : OutPoint) (m : Memo
   /-- The return address can be read. -/
   top : Shown (reads p) 8 (r 4, 8)
   /-- The hash of the transaction. -/
-  txid : Shown (reads p) 8 (r 2, 32)
+  txid : Shown (reads p) 4 (r 2, 32)
   /-- Its bytes. -/
   bytes : Spells (r 2) o.txid.bytes m
   /-- The number of the output. -/

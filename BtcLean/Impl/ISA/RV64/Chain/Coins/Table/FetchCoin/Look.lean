@@ -38,12 +38,6 @@ theorem FetchSite.near (site : FetchSite p lib H B v coins s w under G o k cell 
   rw [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.sub_zero] at own
   exact ⟨own, taken_part site.stackTaken part, fun f mem => ((site.off f mem).mono_right part).symm⟩
 
-/-- Writable memory is apart from memory that the program never writes. -/
-theorem fixed_apart {q c : Word × Nat} {al : Nat} (own : Owned p.readable p.writable al q)
-    (fixed : Fixed p.writable c) : Apart q c := fun y hit other => by
-  obtain ⟨i, lt, rfl⟩ := Hits.offset hit
-  exact fixed _ other (own.write.2 i lt)
-
 /-- The outpoint is not on the stack. -/
 theorem FetchSite.pointOff (site : FetchSite p lib H B v coins s w under G o k cell r m) :
     Apart (stackBelow (r 2) (k + 96)) (r 11, 36) :=

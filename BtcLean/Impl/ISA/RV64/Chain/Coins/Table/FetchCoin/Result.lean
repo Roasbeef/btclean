@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.Fetched
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.FetchCoin.Look
 import BtcLean.Impl.ISA.RV64.Chain.Coins.ViewStep
 
@@ -24,22 +25,13 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {B : CoinBase p H
   {coins under : UtxoSet} {s : CacheShape} {G : List (Word × Nat)} {o : OutPoint} {k : Nat}
   {cell : Word} {r u : Nat → Word} {m heap : Memory}
 
-/-- The cache at `v` had the shape `s`, and the view below had the ranges `G`. The call has used
-the stack `S`. The cache stands for the same set, and `a` is the address of the entry for `o`. -/
-def Fetched (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word) (coins : UtxoSet)
-    (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat)) (o : OutPoint)
-    (S : Word × Nat) (m : Memory) (a : Word) (heap : Memory) : Prop :=
-  (∃ z G', CacheHolds p H coreRV64CacheSlots B v coins z w under G' heap ∧
-    ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [S] (B.cost + 7) m (z.ranges v ++ G') heap ∧
-    (a = 0#64 ∧ coins.lookup o = none ∨ ∃ e ∈ z.entries, e.key = o ∧ a = e.node))
-
 /-- The state after the call. -/
 abbrev FetchDone (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
     (coins : UtxoSet) (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat))
     (o : OutPoint) (k : Nat) (r : Nat → Word) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64FetchCoinBase, r, m⟩
     (s.ranges v ++ G ++ [stackBelow (r 2) (k + 96)]) fun q out =>
-    Fetched p H B v coins s w under G o (stackBelow (r 2) (k + 96)) m (q 10) out
+    Fetched p H coreRV64CacheSlots B v coins s w under G o (stackBelow (r 2) (k + 96)) m (q 10) out
 
 /-- The step with all of the stack. -/
 theorem FetchSite.widen {F F' : List (Word × Nat)} {R : Memory → Nat → Prop} {c : Nat}
@@ -52,7 +44,8 @@ set_option maxRecDepth 65536 in
 /-- The last part of the function. -/
 theorem fetchReturn (site : FetchSite p lib H B v coins s w under G o k cell r m)
     (held : FrameHeld p lib H cell 96 72 fetchSaves fetchSame r u heap) (u21 : u 21 = cell)
-    (done : Fetched p H B v coins s w under G o (stackBelow (r 2) (k + 96)) m (u 10) heap) :
+    (done : Fetched p H coreRV64CacheSlots B v coins s w under G o (stackBelow (r 2) (k + 96)) m
+      (u 10) heap) :
     Leads p lib ⟨coreRV64FetchCoinBase + 104#64, u, heap⟩
       (FetchDone p H B v coins s w under G o k r m) := by
   obtain ⟨stack, -, -⟩ := site.near

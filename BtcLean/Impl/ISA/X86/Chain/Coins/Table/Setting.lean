@@ -39,4 +39,8 @@ theorem CoinSetting.frozen (h : CoinSetting p lib H fs m) (keep : Frozen (user p
     CoinSetting p lib H fs heap :=
   { h with code := h.code.frozen keep }
 
+/-- The first two virtual functions of the cache of the x86-64 program, `GetCoin` and
+`HaveCoin`. -/
+def coreAMD64CacheSlots : Word × Word := (coreAMD64CacheGetCoinBase, coreAMD64HaveCoinBase)
+
 end BtcLean.Impl.ISA.X86.Chain

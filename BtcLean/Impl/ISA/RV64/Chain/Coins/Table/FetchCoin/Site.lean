@@ -107,4 +107,10 @@ theorem below_apart (fit : j + n ≤ 2 ^ 64) : Apart (stackBelow a j) (a, n) := 
   rw [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero, BitVec.sub_add_cancel] at this
   exact this.symm
 
+/-- Writable memory is apart from memory that the program never writes. -/
+theorem fixed_apart {q c : Word × Nat} {al : Nat} (own : Owned p.readable p.writable al q)
+    (fixed : Fixed p.writable c) : Apart q c := fun y hit other => by
+  obtain ⟨i, lt, rfl⟩ := Hits.offset hit
+  exact fixed _ other (own.write.2 i lt)
+
 end BtcLean.Impl.ISA.RV64.Chain
