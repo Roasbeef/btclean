@@ -1,6 +1,7 @@
 import BtcLean.Crypto.Secp256k1.Schnorr
 import BtcLean.Impl.ISA.RV64.DeletionRunning
 import BtcLean.Impl.ISA.SigCacheImages
+import BtcLean.Impl.ISA.SliceArg
 import BtcLean.Impl.ISA.X86.EcdsaVerifies
 
 /-!
@@ -30,7 +31,6 @@ namespace BtcLean.Impl.ISA.X86.SigCache
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
-open BtcLean.Impl.ISA.RV64.Ecdsa (Slice)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
@@ -56,8 +56,8 @@ def Finds (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : Nat) (I : 
   ∀ (hash sig key : List UInt8) (s : State),
     GoEnter p H depth slots btcdAMD64SigCacheExistsBase btcdAMD64SigCacheExists I start s →
     s.regs 0 = sc → hash.length = 32 → Stored (s.regs 4 + 8) hash s.mem →
-    Slice (Reads p H ⟨s.regs 4, depth, slots⟩ s.mem) s.mem (s.regs 3) (s.regs 1) (s.regs 7) sig →
-    Slice (Reads p H ⟨s.regs 4, depth, slots⟩ s.mem) s.mem (s.regs 6) (s.regs 8) (s.regs 9) key →
+    SliceArg p H ⟨s.regs 4, depth, slots⟩ s.mem (s.regs 3) (s.regs 1) (s.regs 7) sig →
+    SliceArg p H ⟨s.regs 4, depth, slots⟩ s.mem (s.regs 6) (s.regs 8) (s.regs 9) key →
     fee ≤ H.room s.mem →
     Served p lib (fun t => Back s t ∧ ((t.regs 0).truncate 8 ≠ 0 → Valid hash sig key) ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, slots - 8)] fee s.mem t.mem) s
@@ -70,8 +70,8 @@ def Adds (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : Nat) (I : W
   ∀ (hash sig key : List UInt8) (s : State),
     GoEnter p H depth slots btcdAMD64SigCacheAddBase btcdAMD64SigCacheAdd I start s →
     s.regs 0 = sc → hash.length = 32 → Stored (s.regs 4 + 8) hash s.mem →
-    Slice (Reads p H ⟨s.regs 4, depth, slots⟩ s.mem) s.mem (s.regs 3) (s.regs 1) (s.regs 7) sig →
-    Slice (Reads p H ⟨s.regs 4, depth, slots⟩ s.mem) s.mem (s.regs 6) (s.regs 8) (s.regs 9) key →
+    SliceArg p H ⟨s.regs 4, depth, slots⟩ s.mem (s.regs 3) (s.regs 1) (s.regs 7) sig →
+    SliceArg p H ⟨s.regs 4, depth, slots⟩ s.mem (s.regs 6) (s.regs 8) (s.regs 9) key →
     fee ≤ H.room s.mem →
     Served p lib (fun t => Back s t ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, slots - 8)] fee s.mem t.mem) s

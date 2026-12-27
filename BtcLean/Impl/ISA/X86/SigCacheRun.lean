@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.EcdsaRecord
+import BtcLean.Impl.ISA.Slices
 import BtcLean.Impl.ISA.X86.GoInputs
 import BtcLean.Impl.ISA.X86.SigCacheCheck
 
@@ -10,6 +10,8 @@ import BtcLean.Impl.ISA.X86.SigCacheCheck
   so the verdict is true as well.
 
   Checked claims:
+  * A call that writes its return address and the first bytes of the frame
+    keeps the other known words, and slice arguments pass on to callees.
   * The method returns the verdict of verifySigCheck and writes only its
     argument slots.
 -/
@@ -19,7 +21,6 @@ namespace BtcLean.Impl.ISA.X86.SigCache
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Span Permissions)
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
-open BtcLean.Impl.ISA.RV64.Ecdsa (Slice)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open Method
@@ -43,6 +44,76 @@ private theorem copied {m t : Memory} {sp : Word} {hash : List UInt8} (size : ha
   rw [words_copied (heap := m) (m := t) same i (by omega)]
   exact stored i hi
 
+/-- A call that writes only its return address and the first `n` bytes of the
+frame, apart from the runtime, keeps the known words outside them. -/
+theorem _root_.BtcLean.Impl.ISA.X86.Kept.calledLink {p : Permissions} {H : GoHeap} {L : Layout}
+    {sp g base ret : Word} {depth cost more n : Nat} {I : Word → Prop} {start first m heap : Memory}
+    {l : Segwit.Fields} {u : State} (h : Kept p H L sp g depth I start first l cost m)
+    (at_ : Enters base ret sp g m u) (deep : 8 ≤ depth)
+    (e : GoEffect p writerAssert H (u.regs 4) [(u.regs 4, 8 + n)] more u.mem heap)
+    (avoid : Segwit.Avoid l [(0, n)] L.top) (fits : n ≤ L.frame) :
+    Kept p H L sp g depth I start first l (cost + more) heap := by
+  have top := (h.frame.held.base h.frame.held.write).1
+  have inner : n ≤ L.top := by unfold Layout.top; omega
+  dsimp only at top
+  have low : (u.regs 4 + 8).toNat = (u.regs 4).toNat + 8 := by
+    rw [at_.up, at_.1.stack]
+    have := h.frame.held.deep
+    dsimp only at this
+    have eight : (8 : Word).toNat = 8 := rfl
+    rw [BitVec.toNat_sub, eight]
+    omega
+  have split : GoEffect p writerAssert H (u.regs 4) [(u.regs 4, 8), (u.regs 4 + 8, n)] more u.mem
+      heap := e.wider le_rfl fun x _ off r mem => by
+    obtain rfl := List.mem_singleton.mp mem
+    have a := off _ (.head _)
+    have b := off _ (.tail _ (.head _))
+    dsimp only at a b ⊢
+    have gap : x - (u.regs 4 + 8) = x - u.regs 4 - 8 := by rw [BitVec.sub_sub]
+    rw [gap, BitVec.toNat_sub_of_le (by
+      change (8 : Word).toNat ≤ (x - u.regs 4).toNat
+      exact a)] at b
+    change n ≤ (x - u.regs 4).toNat - 8 at b
+    omega
+  have e2 := at_.effect (qs := [(sp, n)]) h.frame deep split fun r mem => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl
+    · exact .inl (by rw [at_.1.stack]; exact .refl _)
+    exact .inr ⟨_, .head _, by rw [at_.up]; exact .refl _⟩
+  refine h.step (rs := [(0, n)]) ?_ avoid (by simpa using .inl ((Nat.zero_add n).trans_le fits))
+  simpa [word] using e2
+
+/-- A slice argument of a routine is one of a callee whose frame lies below. -/
+theorem _root_.BtcLean.Impl.ISA.SliceArg.within {p : Permissions} {H : GoHeap} {a : StackArea}
+    {m : Memory} {ptr len cap : Word} {bytes : List UInt8} {k d top : Nat}
+    (sl : SliceArg p H a m ptr len cap bytes) (held : StackArea.Held p H a)
+    (deep : k + d ≤ a.depth) (fits : top ≤ k + a.top) :
+    SliceArg p H (a.callee k d top) m ptr len cap bytes :=
+  { sl with source := sl.source.callee held deep fits }
+
+/-- A slice argument at the entry of a routine is one of the functions that it
+calls. -/
+theorem _root_.BtcLean.Impl.ISA.X86.Kept.argIn {p : Permissions} {H : GoHeap} {L : Layout}
+    {sp g base ret ptr len cap : Word} {depth d slots cost : Nat} {I : Word → Prop}
+    {start first m : Memory} {l : Segwit.Fields} {u : State} {bytes : List UInt8}
+    (h : Kept p H L sp g depth I start first l cost u.mem) (at_ : Enters base ret sp g m u)
+    (deep : 8 + d ≤ depth) (fits : slots ≤ 8 + L.top)
+    (sl : SliceArg p H ⟨sp, depth, L.top⟩ first ptr len cap bytes) :
+    SliceArg p H ⟨u.regs 4, d, slots⟩ u.mem ptr len cap bytes where
+  size := sl.size
+  room := sl.room
+  source := Reads.source ((h.source sl.source).reads.mono fun _ => h.lends at_ deep fits)
+  bytes := by
+    have small : len.toNat = bytes.length := by
+      have := sl.room
+      have := cap.isLt
+      rw [sl.size, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    refine Eq.trans ?_ sl.bytes
+    unfold ShaReply.argument
+    congr 1
+    funext i
+    exact congrArg UInt8.ofBitVec (h.same sl.source i (i.isLt.trans_eq small))
+
 variable {p : Permissions} {lib : Library} {H : GoHeap} {depth dc dv fee feeV : Nat}
   {I : Word → Prop} {start : Memory} {s : State} {sc a k kn kc c cn cc q qc : Word}
   {key sig hash : List UInt8} {v : BitVec 8} {R : StackArea → Memory → Prop}
@@ -58,9 +129,9 @@ theorem method_run
     (at3 : s.regs 3 = a) (source : Source p H ⟨s.regs 4, depth, 24⟩ s.mem a 104)
     (holds : Segwit.Holds s.mem a [(8, 8, k), (16, 8, kn), (24, 8, kc), (56, 8, c), (64, 8, cn),
       (72, 8, cc), (80, 8, q), (88, 8, 32)])
-    (keyS : Slice (Reads p H ⟨s.regs 4, depth, 24⟩ s.mem) s.mem k kn kc key)
-    (sigS : Slice (Reads p H ⟨s.regs 4, depth, 24⟩ s.mem) s.mem c cn cc sig)
-    (hashS : Slice (Reads p H ⟨s.regs 4, depth, 24⟩ s.mem) s.mem q 32 qc hash)
+    (keyS : SliceArg p H ⟨s.regs 4, depth, 24⟩ s.mem k kn kc key)
+    (sigS : SliceArg p H ⟨s.regs 4, depth, 24⟩ s.mem c cn cc sig)
+    (hashS : SliceArg p H ⟨s.regs 4, depth, 24⟩ s.mem q 32 qc hash)
     (size : hash.length = 32)
     (record : R ⟨s.regs 4 - word 128, 8 + dc + dv, layout.top⟩ s.mem)
     (passes : ∀ (sp g ret : Word) (l : Segwit.Fields) (cost : Nat) (m : Memory) (u : State),
@@ -70,7 +141,7 @@ theorem method_run
     (verify : ∀ t, GoEnter p H dv 16 btcdAMD64VerifySigCheckBase btcdAMD64VerifySigCheck I start t →
       t.regs 0 = a → R ⟨t.regs 4, dv, 16⟩ t.mem → feeV ≤ H.room t.mem →
       Served p lib (fun w => Back t w ∧ (w.regs 0).truncate 8 = v ∧
-        GoEffect p writerAssert H (t.regs 4) [(t.regs 4 + 8, 8)] feeV t.mem w.mem) t)
+        GoEffect p writerAssert H (t.regs 4) [(t.regs 4, 16)] feeV t.mem w.mem) t)
     (bit : v = 0 ∨ v = 1) (sure : Valid hash sig key → v = 1)
     (room : fee + feeV + fee ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧ (t.regs 0).truncate 8 = v ∧
@@ -85,17 +156,15 @@ theorem method_run
     rw [top]
     exact enter.run
   have inner {ptr len cap : Word} {bytes : List UInt8}
-      (sl : Slice (Reads p H ⟨s.regs 4, depth, 24⟩ s.mem) s.mem ptr len cap bytes) :
-      Slice (Reads p H ⟨s.regs 4 - word 128, 8 + dc + dv, layout.top⟩ s.mem) s.mem ptr len cap
-        bytes :=
-    { sl with
-      span := sl.span.mono fun _ r => r.callee enter.frame.held wide (by dsimp only; decide) }
+      (sl : SliceArg p H ⟨s.regs 4, depth, 24⟩ s.mem ptr len cap bytes) :
+      SliceArg p H ⟨s.regs 4 - word 128, 8 + dc + dv, layout.top⟩ s.mem ptr len cap bytes :=
+    sl.within enter.frame.held wide (by dsimp only; decide)
   have source' : Source p H ⟨s.regs 4 - word 128, 8 + dc + dv, layout.top⟩ s.mem a 104 :=
     source.callee enter.frame.held wide (by dsimp only; decide)
   have hash' := inner hashS
   have apart : q ≠ s.regs 4 - word 128 + word 88 := by
     intro same
-    have off := (hash'.span.2 0 (by omega)).2.2
+    have off := hash'.source.2.2.2 0 (by omega)
     have floor := enter.frame.held.deep
     have bound := (s.regs 4).isLt
     dsimp only at floor
@@ -115,10 +184,10 @@ theorem method_run
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem ⊢
       rcases mem with rfl | rfl <;> simp)) apart)
     fun t ⟨m, h, at_, t0, t3, t1⟩ => ?_
-  have hashSource := h.source (Reads.source hash'.span)
+  have hashSource := h.source hash'.source
   refine h.moved copies at_ moveCode (by omega) (by decide) 88 t0 t3 (by rw [t1, size]; rfl)
     (by rw [size]; exact of_decide_eq_true rfl) (by rw [size]; decide) hashSource
-    (fun i hi => (h.same (Reads.source hash'.span) i hi).trans (hash'.bytes i hi))
+    (fun i hi => (h.same hash'.source i hi).trans (slice_byte (n := 32) hash'.bytes hi))
     fun t2 run2 h2 stored => ?_
   have h3 := (((h2.peek 112 (by decide)).peek 104 (by decide)).peek 96 (by decide)).peek 88
     (by decide)
@@ -142,8 +211,8 @@ theorem method_run
       rcases mem with rfl | rfl | rfl | rfl <;> simp)
   refine (cache.finds hash sig key t3 (at5.enter h5.frame cache.existsCode (d := dc) (by omega)
     (by decide) (by decide)) u0 size stored3
-    (by rw [u3, u1, u7]; exact h6.slice_in at5 (by omega) (by decide) (inner sigS))
-    (by rw [u6, u8, u9]; exact h6.slice_in at5 (by omega) (by decide) (inner keyS))
+    (by rw [u3, u1, u7]; exact h6.argIn at5 (by omega) (by decide) (inner sigS))
+    (by rw [u6, u8, u9]; exact h6.argIn at5 (by omega) (by decide) (inner keyS))
     (by omega)).bind fun t4 ⟨back4, valid4, effect4⟩ => ?_
   go_forget h5 [(144, 8, a), (136, 8, sc), (128, 8, readLE s.mem (s.regs 4) 8),
     (88, 8, readLE t2.mem (s.regs 4 - word 128 + word 88) 8),
@@ -160,7 +229,7 @@ theorem method_run
     refine (verify t5 (at8.enter h8.frame verifyCode (d := dv) (by omega) (by decide)
       (by decide)) w0 (passes _ _ _ _ _ _ _ h9 at8 record) (by omega)).bind
       fun t6 ⟨back6, bit6, effect6⟩ => ?_
-    have h10 := h8.called at8 (by omega) effect6 (of_decide_eq_true rfl) (by decide)
+    have h10 := h8.calledLink (n := 8) at8 (by omega) effect6 (of_decide_eq_true rfl) (by decide)
     have run6 := at8.back back6
     rcases bit with zero | one
     · refine Served.block (rejected h10 cache.check user enter.canonical run6 (by field_mem)
@@ -184,8 +253,8 @@ theorem method_run
         rcases mem with rfl | rfl | rfl | rfl <;> simp)
     refine (cache.adds hash sig key t7 (at11.enter h11.frame cache.addCode (d := dc) (by omega)
       (by decide) (by decide)) x0 size stored7
-      (by rw [x3, x1, x7]; exact h12.slice_in at11 (by omega) (by decide) (inner sigS))
-      (by rw [x6, x8, x9]; exact h12.slice_in at11 (by omega) (by decide) (inner keyS))
+      (by rw [x3, x1, x7]; exact h12.argIn at11 (by omega) (by decide) (inner sigS))
+      (by rw [x6, x8, x9]; exact h12.argIn at11 (by omega) (by decide) (inner keyS))
       (by omega)).bind fun t8 ⟨back8, effect8⟩ => ?_
     go_forget h11 [(144, 8, a), (136, 8, sc), (128, 8, readLE s.mem (s.regs 4) 8)]
     have h13 := h11.called at11 (by omega) effect8 (of_decide_eq_true rfl) (by decide)

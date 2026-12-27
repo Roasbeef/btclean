@@ -11,7 +11,8 @@ import BtcLean.Impl.ISA.X86.SigCacheRun
   passed.
 
   Checked claims:
-  * With a cache the routine calls its method and returns what it returns.
+  * With a cache the routine calls its method and returns what it returns,
+    also for a caller that grants it no argument slots.
   * Every run from the entry with a cache, or without one, returns the verdict
     of an ECDSA check.
 -/
@@ -27,6 +28,15 @@ open BtcLean.Impl.ISA.X86.Ecdsa (Record verdict verifySigCheck_run checkSignatur
 open BtcLean.Impl.ISA.X86.Ecdsa.Dispatch (here layout)
 
 set_option maxRecDepth 32768
+
+/-- A slice whose bytes the routine reads is a slice argument. -/
+theorem _root_.BtcLean.Impl.ISA.RV64.Ecdsa.Slice.arg {p : Permissions} {H : GoHeap}
+    {a : StackArea} {m : Memory} {ptr len cap : Word} {bytes : List UInt8}
+    (sl : Slice (Reads p H a m) m ptr len cap bytes) : SliceArg p H a m ptr len cap bytes where
+  size := sl.size
+  room := sl.room.1
+  source := Reads.source sl.span
+  bytes := ShaReply.reads sl.size (by have := sl.room.2; have := sl.room.1; omega) sl.bytes
 
 namespace Dispatch
 
@@ -71,6 +81,62 @@ theorem cached (h : Kept p H layout sp g depth I start first [(24, 8, link)] 0 s
 /-- After the method of the cache the routine returns its result to its
 caller, with the memory unchanged. -/
 theorem returned (h : Kept p H layout sp g depth I start first [(24, 8, link)] cost s.mem)
+    (code : Linked p I start (here, btcdAMD64CheckSignature)) (user : Canonical p)
+    (canonical : link.toNat < 2 ^ 47) (run : Runs (here + 24) sp g s) :
+    CheckedArrives p s fun u => Runs link (sp + word 32) g u ∧ u.regs 0 = s.regs 0 ∧
+      u.mem = s.mem := by
+  have ex := code.1
+  have text := code.now h.frame
+  dsimp only at text ex
+  refine from_pc run.pc ?_
+  have link' : readLE s.mem (sp + 24#64) 8 = link := h.holds (24, 8, link) (by field_mem)
+  go_step text run [link']
+  exact ⟨h.get user 16 8 (by decide), h.get user 24 8 (by decide), canonical, rfl, rfl,
+    run.thread, run.low, run.high⟩
+
+/-- The frame of the routine without argument slots, for a caller that keeps
+the words above the return address. -/
+abbrev bare : Layout := ⟨24, 0⟩
+
+/-- From its entry with a cache in the first register, the routine with the
+frame `bare` calls the method checkSignature of the cache with both registers
+unchanged. -/
+theorem cachedBare (h : Kept p H bare sp g depth I start first [(24, 8, link)] 0 s.mem)
+    (code : Linked p I start (here, btcdAMD64CheckSignature)) (user : Canonical p)
+    (deep : 8 ≤ depth) (run : Runs here (sp + word 24) g s) (cache : s.regs 0 ≠ 0) :
+    CheckedArrives p s fun u => ∃ m,
+      Kept p H bare sp g depth I start first [(24, 8, link)] 0 m ∧
+      Enters btcdAMD64SigCacheCheckBase (here + 24) sp g m u ∧ u.regs 0 = s.regs 0 ∧
+      u.regs 3 = s.regs 3 := by
+  have ex := code.1
+  have text := code.now h.frame
+  have guard := h.guard (k := 24) (by decide)
+  dsimp only at text ex
+  refine from_pc run.pc ?_
+  x86_block text
+  simp only [zero_add_word, run.stack, run.thread]
+  refine ⟨user.read h.frame.guard.2.1, ?_⟩
+  have low : (readLE s.mem (g + 16) 8).toNat < (sp + word 24).toNat := by
+    rw [guard.2]
+    omega
+  erw [ite_eq_right (Execute.above low)]
+  x86_block text
+  have bp : sp + word 24 - 8 = sp + word 16 := by rw [word, word]; bv_decide
+  have down : sp + word 16 - 16 = sp := by rw [word]; bv_decide
+  simp only [run.stack, bp]
+  refine h.put user code 16 8 (of_decide_eq_true rfl) (by decide) (read_word _ _)
+    fun q0 h text => ?_
+  x86_block text
+  have nonzero : (s.regs 0 == 0) = false := beq_eq_false_iff_ne.mpr cache
+  simp only [down, nonzero, Bool.false_eq_true, ↓reduceIte, BitVec.reduceAdd]
+  go_forget h [(24, 8, link)]
+  go_step text run []
+  exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
+    ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl⟩
+
+/-- After the method of the cache the routine with the frame `bare` returns its
+result to its caller, with the memory unchanged. -/
+theorem returnedBare (h : Kept p H bare sp g depth I start first [(24, 8, link)] cost s.mem)
     (code : Linked p I start (here, btcdAMD64CheckSignature)) (user : Canonical p)
     (canonical : link.toNat < 2 ^ 47) (run : Runs (here + 24) sp g s) :
     CheckedArrives p s fun u => Runs link (sp + word 32) g u ∧ u.regs 0 = s.regs 0 ∧
@@ -146,11 +212,15 @@ theorem checkSignature_cached
     · exact load 88 (by decide) (holds (88, 8, 32) (by field_mem))
   refine (method_run (R := fun area m => Record p H area m a key der msg) method cache copies
     moveCode needs.check needs.user (dv := 88 + d) (by omega) (t0.trans at0) (t3.trans at_)
-    record2.source held (h1.slice_in at' (by omega) (by decide) ks)
-    (h1.slice_in at' (by omega) (by decide) es) (h1.slice_in at' (by omega) (by decide) qs) size
+    record2.source held (h1.slice_in at' (by omega) (by decide) ks).arg
+    (h1.slice_in at' (by omega) (by decide) es).arg (h1.slice_in at' (by omega) (by decide) qs).arg
+    size
     (record2.within method.frame (by dsimp only; omega) (by dsimp only; decide))
     (fun _ _ _ _ _ _ _ kept enters r => r.callee kept enters (by omega) (by decide))
-    (fun _ e' a' r' room' => verifySigCheck_run e' needs le_rfl a' r' size few short room')
+    (fun _ e' a' r' room' => (verifySigCheck_run e' needs le_rfl a' r' size few short
+      room').bind fun w ⟨back, bit, effect⟩ => .done ⟨back, bit, effect.mono fun r mem => by
+        obtain rfl := List.mem_singleton.mp mem
+        exact ⟨_, .head _, 8, rfl, by dsimp only; omega⟩⟩)
     (by unfold verdict; split <;> simp) (fun valid => ?_) (by omega)).bind
     fun u ⟨back, bit, effect⟩ => ?_
   · unfold Valid at valid
