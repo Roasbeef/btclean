@@ -22,7 +22,8 @@ variable {G : Program} {S : Given} {V : CoinMapView} {u : Nat → Word} {start h
   {txs : List Tx} {tx : Tx} {t : CoinTable} {flags : Flags} {q : Nat → Word}
 
 /-- The function takes at most this much from the heap. -/
-def sigCost (G : Program) (tx : Tx) : Nat := countCost G tx + (hashCost G tx + hashCost G tx)
+def sigCost (G : Program) (tx : Tx) : Nat :=
+  countCost G tx + (scriptHashCost G tx + scriptHashCost G tx)
 
 /-- The scripts of the coins and the witness items of a transaction are short. -/
 structure ShortSpends (t : CoinTable) (tx : Tx) : Prop where
@@ -45,7 +46,7 @@ set_option maxRecDepth 65536 in
 theorem leads_costRest (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (box : BoxAt G S (u 10) tx) (one : bs[i]? = some (u 10)) (two : txs[i]? = some tx)
     (small : tx.strippedSize < 2 ^ 31) (many : tx.body.inputs.val.length < 2 ^ 31)
-    (short : ShortSpends t tx) (deep : G.deep + 408 ≤ depth) (cheap : hashCost G tx ≤ k)
+    (short : ShortSpends t tx) (deep : G.deep + 408 ≤ depth) (cheap : scriptHashCost G tx ≤ k)
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551376#64, 240))
     (args : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 32))
     (away : Separate (costWrites (u 2) 32) [(u 12, 8)]) (view : Shown G.p.readable 8 (u 12, 8))

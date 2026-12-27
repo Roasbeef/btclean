@@ -21,7 +21,8 @@ variable {G : Program} {S : Given} {r u : Nat → Word} {m start : Memory} {cap 
 
 /-- The function `GetWitnessSigOpCount` runs for a caller with the registers `u` and the memory
 `start`. -/
-structure WitnessState (G : Program) (S : Given) (u : Nat → Word) (start m : Memory) : Prop where
+structure WitnessCountState (G : Program) (S : Given) (u : Nat → Word) (start m : Memory) :
+    Prop where
   /-- The jumps to other packages. -/
   jumps : Linked G.p BtcdJumpsRV64.image m
   /-- The tokenizer. -/
@@ -111,7 +112,7 @@ set_option maxRecDepth 65536 in
 /-- The script of the output is not a witness program. -/
 theorem leads_nestedCount (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRecords G S)
     (on : flags.witness = true) (given : WitnessArgs G S u script key cap witness)
-    (state : WitnessState G S u start m) (no : witnessProgram? key = none)
+    (state : WitnessCountState G S u start m) (no : witnessProgram? key = none)
     (top : r 2 = u 2 + 18446744073709551560#64) (thread' : r 27 = G.thread)
     (at8 : r 8 = u 8) (at10 : r 10 = u 10) (at11 : r 11 = u 11) (at12' : r 12 = u 12)
     (at13 : r 13 = u 13) (at14 : r 14 = BitVec.ofNat 64 key.length) (at16 : r 16 = u 16)

@@ -21,7 +21,7 @@ variable {G : Program} {S : Given} {V : CoinMapView} {r : Nat → Word} {m : Mem
   {t : CoinTable}
 
 /-- The function takes at most this much from the heap. -/
-def hashCost (G : Program) (tx : Tx) : Nat :=
+def scriptHashCost (G : Program) (tx : Tx) : Nat :=
   idCost G tx + tx.body.inputs.val.length * (6 * G.fee)
 
 /-- The result of `CountP2SHSigOps`. -/
@@ -36,7 +36,8 @@ def HashResult (G : Program) (S : Given) (V : CoinMapView) (m : Memory) (p : Wor
 set_option maxRecDepth 65536 in
 /-- The btcutil.Tx is at X10, X11 says whether it is a coinbase, and the view is at X12. -/
 theorem leads_hashCount (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : ConnectCode G.p m)
-    (ready : Ready G S r m [(r 2 + 8#64, 24)] ([(r 12, 8)] ++ hs) (G.deep + 632) (hashCost G tx))
+    (ready : Ready G S r m [(r 2 + 8#64, 24)] ([(r 12, 8)] ++ hs) (G.deep + 632)
+      (scriptHashCost G tx))
     (able : ∀ s ∈ hs, Able G S s) (apart : ∀ s ∈ hs, Away s [(r 12, 8)])
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 24))
     (view : Shown G.p.readable 8 (r 12, 8)) (map : readLE m (r 12) 8 = p)
@@ -45,7 +46,7 @@ theorem leads_hashCount (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Co
     (many : tx.body.inputs.val.length < 2 ^ 31)
     (first : r 11 = if tx.Coinbase then 1#64 else 0#64) :
     Leads G.p G.lib ⟨btcdRV64ConnectP2SHBase, r, m⟩
-      (Returned G ⟨btcdRV64ConnectP2SHBase, r, m⟩ ([(r 2 + 8#64, 24)] ++ hs) (hashCost G tx)
+      (Returned G ⟨btcdRV64ConnectP2SHBase, r, m⟩ ([(r 2 + 8#64, 24)] ++ hs) (scriptHashCost G tx)
         (HashResult G S V m p bs txs hs t n tx)) := by
   have pool := ready.pool able apart (n := 240) (by omega) rfl
   have ready' := ready.known
@@ -80,8 +81,9 @@ theorem leads_hashCount (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Co
   · rw [ite_eq_right yes, ite_eq_left (by rfl)]
     go_run 0x72
     have both : tx.Coinbase ∨ t.HasCoins (slots tx) ↔ t.HasCoins (slots tx) := or_iff_right yes
-    refine leads_name (fun mid => CostState G S V ⟨r 2, [(r 2 + 8#64, 24)] ++ hs, hashCost G tx, m⟩
-        (r 2) (r 12) 24 (G.deep + 392) [] (hashCost G tx) p bs txs hs t n mid ∧ CostKept r p mid ∧
+    refine leads_name (fun mid =>
+        CostState G S V ⟨r 2, [(r 2 + 8#64, 24)] ++ hs, scriptHashCost G tx, m⟩ (r 2) (r 12) 24
+          (G.deep + 392) [] (scriptHashCost G tx) p bs txs hs t n mid ∧ CostKept r p mid ∧
         readLE mid (r 2 + 18446744073709551496#64) 8 = BitVec.ofNat 64 (slots tx).length)
       ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now.stores ?_,
         pool.stores now.able ?_, coins.same lib.maps ?same⟩, ⟨?_, ?_, ?_, ?_⟩, ?_⟩ ?rest
@@ -93,7 +95,7 @@ theorem leads_hashCount (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Co
       intro mid ⟨state, kept, count⟩
       refine leads_hashEach (xs := slots tx) (d := S.data (S.data (r 10) + 8#64)) (i := i)
         (tx := tx) lib gl one two small (by omega) frame args away' view link thread_ ins
-        (by rw [length]; exact many) ?_ (slots tx).length 0 0 (hashCost G tx) _ mid []
+        (by rw [length]; exact many) ?_ (slots tx).length 0 0 (scriptHashCost G tx) _ mid []
         (Nat.zero_add _) ?_ (by rw [length]; exact le_rfl) state kept count
         ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ (fun q last out no => ?_) fun q last new k all state kept
           regs => ?_

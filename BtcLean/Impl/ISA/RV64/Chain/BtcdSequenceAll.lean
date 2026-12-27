@@ -29,7 +29,7 @@ def lockCost (G : Program) (D : DeploymentView) (tx : Tx) : Nat :=
 def LockResult (G : Program) (S : Given) (V : CoinMapView) (D : DeploymentView) (m : Memory)
     (p : Word) (bs : List Word) (txs : List Tx) (hs ds : List (Word × Nat)) (t : CoinTable)
     (n : Nat) (pair : Int × Int) (q : Nat → Word) (last : Memory) : Prop :=
-  q 11 = 0#64 ∧ LockAt last (q 10) pair ∧ Owned G.p.readable G.p.writable 8 (q 10, 16) ∧
+  q 11 = 0#64 ∧ SequenceLockAt last (q 10) pair ∧ Owned G.p.readable G.p.writable 8 (q 10, 16) ∧
     Fresh G m last [] (q 10, 16) ∧ BlockCoins G S V last p bs txs hs t n ∧
     (∀ s ∈ hs, Same s m last) ∧ ∃ ds', D.holds last ds' ∧ ∀ s ∈ ds', Fresh G m last ds s
 
@@ -91,7 +91,7 @@ theorem leads_calcLock (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
     have old := now.news (.head _)
     have saved : LockSaved r (v 10) p last := by
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
-    have lock : LockAt last (v 10) (-1, -1) := by
+    have lock : SequenceLockAt last (v 10) (-1, -1) := by
       refine ⟨?_, ?_⟩ <;> simp only [readMemory]
       all_goals decide
     have three : ((q 10 &&& 255#64) + 18446744073709551613#64).toNat < 1 ↔ active 2#64 l := by

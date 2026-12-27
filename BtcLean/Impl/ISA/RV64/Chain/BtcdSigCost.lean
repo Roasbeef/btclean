@@ -68,13 +68,13 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
   · have := script_size_le tx
     exact ⟨fun x mem => by have := this.1 x mem; omega, fun x mem => by have := this.2 x mem; omega⟩
   · exact Nat.le_add_right _ _
-  rw [show sigCost G tx - countCost G tx = hashCost G tx + hashCost G tx from
+  rw [show sigCost G tx - countCost G tx = scriptHashCost G tx + scriptHashCost G tx from
     Nat.add_sub_cancel_left _ _] at now
   replace coins := coins.same lib.maps bytes
   go_run
   simp only [flag_byte, shift_four]
   have rest : ∀ (q : Nat → Word) (heap : Memory) (new hs' : List (Word × Nat)) (k : Nat),
-      hashCost G tx ≤ k →
+      scriptHashCost G tx ≤ k →
       CostState G S V ⟨r 2, (r 2 + 8#64, 32) :: hs, sigCost G tx, m⟩ (r 2) (r 12) 32
         (G.deep + 632) new k p bs txs hs' t n heap → CostKept r p heap →
       q 2 = r 2 + 18446744073709551376#64 → q 27 = G.thread →

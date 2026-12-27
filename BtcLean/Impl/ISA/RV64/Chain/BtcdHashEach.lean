@@ -19,7 +19,7 @@ variable {G : Program} {S : Given} {V : CoinMapView} {u : Nat → Word} {start :
   {txs : List Tx} {tx : Tx} {t : CoinTable} {claim : (Nat → Word) → Memory → Prop}
 
 /-- The registers at the head of the loop. -/
-structure HashRegs (G : Program) (u : Nat → Word) (d : Word) (len j sum : Nat)
+structure HashLoopRegs (G : Program) (u : Nat → Word) (d : Word) (len j sum : Nat)
     (q : Nat → Word) : Prop where
   /-- The stack pointer. -/
   top : q 2 = u 2 + 18446744073709551376#64
@@ -55,13 +55,13 @@ theorem leads_hashEach {xs : List SegwitInput} (lib : CoinRuntime G V) (gl : Coi
     CostState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 12) 24 depth new k p bs txs hs t n heap →
     CostKept u p heap →
     readLE heap (u 2 + 18446744073709551496#64) 8 = BitVec.ofNat 64 xs.length →
-    HashRegs G u d xs.length j sum q →
+    HashLoopRegs G u d xs.length j sum q →
     (∀ q last, CostError G S V start p bs txs hs t n q last → ¬t.HasCoins (xs.drop j) →
       claim q last) →
     (∀ q last new k, t.HasCoins (xs.drop j) →
       CostState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 12) 24 depth new k p bs txs hs t n last →
       CostKept u p last →
-      HashRegs G u d xs.length xs.length (sum + t.hashSum (xs.drop j)) q →
+      HashLoopRegs G u d xs.length xs.length (sum + t.hashSum (xs.drop j)) q →
       Leads G.p G.lib ⟨0x2f47e4#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectP2SHBase, u, start⟩ ws cost claim)) →
     Leads G.p G.lib ⟨0x2f45fa#64, q, heap⟩
@@ -112,7 +112,7 @@ theorem leads_hashEach {xs : List SegwitInput} (lib : CoinRuntime G V) (gl : Coi
     refine leads_name (fun mid => ConnectCode G.p mid ∧
       Changes [(u 2 + 18446744073709551376#64, 240)] heap mid ∧
       Copy heap mid (u 2 + 18446744073709551444#64) y 36 ∧ CostKept u p mid ∧
-      HashSaved (u 2) xs.length j sum z y mid)
+      HashLoopSaved (u 2) xs.length j sum z y mid)
       ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, by region,
         copy_halves (n := 9) fun j lt => ?_, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_⟩⟩ ?_
     · interval_cases j <;>
@@ -141,7 +141,7 @@ theorem leads_hashEach {xs : List SegwitInput} (lib : CoinRuntime G V) (gl : Coi
         rw [List.append_nil] at pool bytes
         have kept : CostKept u p last := by
           refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
-        have saved' : HashSaved (u 2) xs.length j sum z y last := by
+        have saved' : HashLoopSaved (u 2) xs.length j sum z y last := by
           refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
         have state : CostState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 12) 24 depth new k p bs txs hs
             t n last :=

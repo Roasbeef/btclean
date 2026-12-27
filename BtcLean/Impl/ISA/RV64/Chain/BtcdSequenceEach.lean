@@ -53,13 +53,14 @@ theorem leads_lockEach {xs : List SegwitInput} (lib : CoinRuntime G V) (sort : S
     (r : Nat) : ∀ (j k : Nat) (pair : Int × Int) (q : Nat → Word) (heap : Memory),
     j + r = xs.length → r * (3 * G.fee + 176) ≤ k →
     LockState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) a depth k p bs txs hs ks t n heap →
-    LockKept u a p xs.length heap → LockAt heap a pair →
+    LockKept u a p xs.length heap → SequenceLockAt heap a pair →
     -1 ≤ pair.1 ∧ pair.1 < 2 ^ 31 → -1 ≤ pair.2 ∧ pair.2 < 2 ^ 33 →
     LockRegs G u a d xs.length j q →
     (∀ q last,
       LockState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) a depth 0 p bs txs hs ks t n last →
       LockKept u a p xs.length last →
-      LockAt last a (t.locks (ancestorMedianTimePast l.length l) ((xs.drop j).map (·.input)) pair) →
+      SequenceLockAt last a
+        (t.locks (ancestorMedianTimePast l.length l) ((xs.drop j).map (·.input)) pair) →
       (∀ s ∈ hs ++ ks, Same s heap last) → LockRegs G u a d xs.length xs.length q →
       Leads G.p G.lib ⟨0x2dc5f6#64, q, last⟩ post) →
     Leads G.p G.lib ⟨0x2dc462#64, q, heap⟩ post := by
@@ -112,7 +113,7 @@ theorem leads_lockEach {xs : List SegwitInput} (lib : CoinRuntime G V) (sort : S
     refine leads_name (fun mid => SequenceCode G.p mid ∧
       Changes [(u 2 + 18446744073709551392#64, 224)] heap mid ∧
       Copy heap mid (u 2 + 18446744073709551444#64) y 36 ∧ LockKept u a p xs.length mid ∧
-      LockAt mid a pair ∧ readLE mid (u 2 + 18446744073709551488#64) 8 = BitVec.ofNat 64 j ∧
+      SequenceLockAt mid a pair ∧ readLE mid (u 2 + 18446744073709551488#64) 8 = BitVec.ofNat 64 j ∧
       readLE mid (u 2 + 18446744073709551608#64) 8 = z ∧
       readLE mid (u 2 + 18446744073709551512#64) 8 = y)
       ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
@@ -145,7 +146,7 @@ theorem leads_lockEach {xs : List SegwitInput} (lib : CoinRuntime G V) (sort : S
         have same := same_all one' bytes
         have kept : LockKept u a p xs.length last := by
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
-        have lock : LockAt last a pair := by
+        have lock : SequenceLockAt last a pair := by
           refine ⟨?_, ?_⟩ <;> simp only [readMemory]
           exact height_
         have index' : readLE last (u 2 + 18446744073709551488#64) 8 = BitVec.ofNat 64 j := by

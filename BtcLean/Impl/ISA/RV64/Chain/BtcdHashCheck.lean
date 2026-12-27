@@ -23,7 +23,7 @@ variable {G : Program} {S : Given} {V : CoinMapView} {u : Nat → Word} {start :
 
 /-- What the loop keeps in the frame: the number of inputs, the index of this input, the sum of
 the counts before, the place of the pointer to the input, and this pointer. -/
-structure HashSaved (x : Word) (len j sum : Nat) (z y : Word) (m : Memory) : Prop where
+structure HashLoopSaved (x : Word) (len j sum : Nat) (z y : Word) (m : Memory) : Prop where
   /-- The number of inputs. -/
   size : readLE m (x + 18446744073709551496#64) 8 = BitVec.ofNat 64 len
   /-- The index. -/
@@ -46,7 +46,7 @@ theorem leads_hashCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (away : Separate (costWrites (u 2) 24) [(u 12, 8)]) (link : (u 1).toNat % 2 = 0)
     (thread' : u 27 = G.thread)
     (state : CostState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 12) 24 depth new k p bs txs hs t n
-      heap) (kept : CostKept u p heap) (saved : HashSaved (u 2) len j sum z y heap)
+      heap) (kept : CostKept u p heap) (saved : HashLoopSaved (u 2) len j sum z y heap)
     (at_y : InputAt G S y input) (short : input.input.scriptSig.code.val.length < 2 ^ 31)
     (fits : ∀ c, coinOf (t.entry input.input.prevout) = some c →
       sum + inputPayToScriptHashSigOps input.input.scriptSig.code.val c < 2 ^ 63)
@@ -57,7 +57,7 @@ theorem leads_hashCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
       coinOf (t.entry input.input.prevout) = none → claim q last)
     (next : ∀ q last c, coinOf (t.entry input.input.prevout) = some c →
       CostState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 12) 24 depth new (k - 6 * G.fee) p bs txs hs
-        t n last → CostKept u p last → HashSaved (u 2) len j sum z y last →
+        t n last → CostKept u p last → HashLoopSaved (u 2) len j sum z y last →
       q 2 = u 2 + 18446744073709551376#64 → q 27 = G.thread →
       q 6 = BitVec.ofNat 64 (sum + inputPayToScriptHashSigOps input.input.scriptSig.code.val c) →
       Leads G.p G.lib ⟨0x2f45e6#64, q, last⟩

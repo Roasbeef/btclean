@@ -19,7 +19,7 @@ variable {G : Program} {S : Given} {V : CoinMapView} {u : Nat → Word} {start :
   {txs : List Tx} {tx : Tx} {t : CoinTable} {claim : (Nat → Word) → Memory → Prop}
 
 /-- The registers at the head of the loop. -/
-structure InputRegs (G : Program) (u : Nat → Word) (d : Word) (len j sum : Nat)
+structure InputLoopRegs (G : Program) (u : Nat → Word) (d : Word) (len j sum : Nat)
     (q : Nat → Word) : Prop where
   /-- The stack pointer. -/
   top : q 2 = u 2 + 18446744073709551280#64
@@ -54,7 +54,7 @@ theorem leads_inputEach {xs : List SegwitInput} (lib : CoinRuntime G V) (gl : Co
     InputState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 12) depth new k p bs txs hs t n heap →
     InputKept u height p heap →
     readLE heap (u 2 + 18446744073709551400#64) 8 = BitVec.ofNat 64 xs.length →
-    InputRegs G u d xs.length j sum q →
+    InputLoopRegs G u d xs.length j sum q →
     (∀ q last hs', q 11 = ruleErrorTable → BlockCoins G S V last p bs txs hs' t n →
       (∀ s ∈ hs', Fresh G start last hs s) →
       t.inputSum height ((xs.drop j).map (·.input.prevout)) sum = none → claim q last) →
@@ -62,7 +62,7 @@ theorem leads_inputEach {xs : List SegwitInput} (lib : CoinRuntime G V) (gl : Co
       t.inputSum height ((xs.drop j).map (·.input.prevout)) sum = some total → total ≤ maxMoney →
       InputState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 12) depth new k p bs txs hs t n last →
       InputKept u height p last → (∀ s ∈ hs, Same s heap last) →
-      InputRegs G u d xs.length xs.length total q →
+      InputLoopRegs G u d xs.length xs.length total q →
       readLE last (u 2 + 18446744073709551392#64) 8 = BitVec.ofNat 64 total →
       Leads G.p G.lib ⟨0x2f6466#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectInputsBase, u, start⟩ ws cost claim)) →
