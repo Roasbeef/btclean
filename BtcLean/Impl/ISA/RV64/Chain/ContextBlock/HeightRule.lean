@@ -41,8 +41,8 @@ theorem startsWith (site : Site p H P a rest b r m) (cover : CheckWitness.Reject
   have room : ∃ j, H.room heap (j + 6) := stage.step.left (space.imp fun k all =>
     room_fewer (n := 4) (by
       rwa [show k + (c + 10) = k + (c + 6) + 4 from by omega] at all))
-  refine height (m := heap) site.stack (stage.step.owned site.stackTaken) cover.heaps moves room site.low
-    stage.saved.host stage.saved.code u2 u8 (fun _ _ => rfl) fun u mid now => ?_
+  refine height (m := heap) site.stack (stage.step.owned site.stackTaken) cover.heaps moves room
+    site.low stage.saved.host stage.saved.code u2 u8 (fun _ _ => rfl) fun u mid now => ?_
   have some : 0 < (coinbaseHeightPrefix rest.length).length :=
     List.length_pos_iff.mpr (coinbaseHeightPrefix_ne_nil _)
   refine copyExpected site.stack site.stackTaken site.stateGap stage now some
