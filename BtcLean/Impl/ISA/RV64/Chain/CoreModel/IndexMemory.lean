@@ -138,9 +138,9 @@ theorem indexMemory_fit : Fits (indexMemory P x) := by
 
 /-- A further range has its bytes. -/
 theorem extra_written (fit : Fits extra) (mem : (BitVec.ofNat 64 a, l.toArray) ∈ extra)
-    (some : 0 < a) (fits : a + l.length ≤ 2 ^ 63) : Written (first extra) a l := by
+    (some : 0 < a) (fits : a + l.length ≤ 2 ^ 47) : Written (first extra) a l := by
   refine ⟨some, fits, fun j lt => ?_⟩
-  have := extra_mapped fit mem j (by simpa using lt)
+  have := extra_placed fit _ mem j (by simpa using lt)
   rw [BitVec.ofNat_add, this]
   simp [lt]
 
@@ -177,12 +177,13 @@ theorem index_own {a : Word} {k al : Nat} (aligned : a.toNat % al = 0) (above : 
 /-- The new header is in memory. -/
 theorem index_header :
     HeaderAt indexAccess (BitVec.ofNat 64 headerAt) x (first (indexMemory P x)) :=
-  have h := (extra_holds indexMemory_fit (.head _) (by decide)
+  have h := ((extra_placed indexMemory_fit).holds (.head _) (by decide)
     (by rw [headerBytes_length]; decide)).header (by decide)
   { h with object := h.object.sealed }
 
 private theorem chain_holds : Holds (first (indexMemory P x)) paramsAt (chainBytes P) :=
-  extra_holds indexMemory_fit (.tail _ (.head _)) (by decide) (by rw [chain_length]; decide)
+  (extra_placed indexMemory_fit).holds (.tail _ (.head _)) (by decide)
+    (by rw [chain_length]; decide)
 
 /-- The manager and the parameters are in memory. -/
 theorem index_manager (limit : P.pow.powLimit < 2 ^ 256) (positive : 0 < P.pow.targetSpacing)
@@ -192,7 +193,7 @@ theorem index_manager (limit : P.pow.powLimit < 2 ^ 256) (positive : 0 < P.pow.t
     ContextHeader.ManagerAt indexAccess managerWord (BitVec.ofNat 64 paramsAt) P
       (first (indexMemory P x)) := by
   have head : Holds (first (indexMemory P x)) (managerAt + 1832) managerBytes :=
-    extra_holds indexMemory_fit (.tail _ (.tail _ (.head _))) (by decide)
+    (extra_placed indexMemory_fit).holds (.tail _ (.tail _ (.head _))) (by decide)
       (by rw [manager_length]; decide)
   have h2 := (head.after le_length).after List.length_replicate
   have all := chain_holds (P := P) (x := x)
@@ -220,7 +221,7 @@ theorem index_first : Given indexAccess 1 (BitVec.ofNat 64 paramsAt, 32) ∧
 theorem index_state {own : ∀ i < 2 ^ 46, Data indexAccess (arena + Tokenizer.word i)}
     {blank : Memory} : FreshState indexAccess (arenaHeap own blank) stateAt
       (first (indexMemory P x)) := by
-  have words := extra_mapped (indexMemory_fit (P := P) (x := x)) (.tail _ (.tail _ (.tail _
+  have words := extra_placed (indexMemory_fit (P := P) (x := x)) _ (.tail _ (.tail _ (.tail _
     (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))
   have read (i : Nat) (lt : i < 9) := Pinned.read_words words (i := i) lt
   refine ⟨index_own (by decide) (by decide) (by decide) (by decide),
@@ -281,12 +282,15 @@ private theorem sealed_part {k al o : Nat} {s : Word × Nat} (even : (nodeAt + o
     (part : ISA.Part (BitVec.ofNat 64 (nodeAt + o), k) s) :
     Given indexAccess al (BitVec.ofNat 64 (nodeAt + o), k) := by
   have at_ : nodeAt = 0x90000000 := rfl
-  refine given_sealed ⟨?_, ?_, fun i lt zero => ?_⟩ mem part
+  refine given_sealed ⟨?_, ?_, fun i lt => ⟨?_, fun zero => ?_⟩⟩ mem part
   · rw [show (BitVec.ofNat 64 (nodeAt + o)).toNat = nodeAt + o by
       rw [BitVec.toNat_ofNat]; omega]
     exact even
   · rw [BitVec.toNat_ofNat]
     dsimp only
+    omega
+  · dsimp only at lt
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
     omega
   · have : (BitVec.ofNat 64 (nodeAt + o) + BitVec.ofNat 64 i).toNat = 0 :=
       congrArg BitVec.toNat zero

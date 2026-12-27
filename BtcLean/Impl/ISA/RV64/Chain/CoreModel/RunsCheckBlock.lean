@@ -54,7 +54,8 @@ private theorem model_site {x : PowParams} {b : BtcLean.Block} (work root : Word
     CheckBlock.Site access (coreHeap (first (blockParts x b))) x b (callRegs work root)
       (first (blockParts x b)) := by
   have fit := blockParts_fit (x := x) small
-  have ⟨params, unsigned⟩ := block_params (b := b) small limit positive whole short
+  have placed := extra_placed fit
+  have ⟨params, unsigned⟩ := block_params placed limit positive whole short
   have stripped := b.strippedSize_le_size
   have count := b.length_le_strippedSize
   have flagsAt : (BitVec.ofNat 64 blockAt + 104#64).toNat = 2147483648 := by decide
@@ -65,10 +66,6 @@ private theorem model_site {x : PowParams} {b : BtcLean.Block} (work root : Word
     owned_high (by rw [top]) (by rw [top, bound]; decide) (by rw [top]; decide)
   have taken : (coreHeap (first (blockParts x b))).Owned (first (blockParts x b))
       (stackAt - 16752#64) 16752 := arena_owned (by rw [top]; decide)
-  have passed := block_flag (P := CheckBlock.Passed x b) fit (o := 0) (by decide)
-  have rooted := block_flag (P := b.MerkleChecked) fit (o := 2) (by decide)
-  rw [← flags_at 0 (by decide)] at passed
-  rw [← flags_at 2 (by decide)] at rooted
   have gap1 : Apart (stackAt - 16752#64, 16752) (BitVec.ofNat 64 blockAt + 104#64, 3) :=
     far_apart (by omega) (by omega) (by omega)
   have gap2 : Apart (stateAt, 72) (BitVec.ofNat 64 blockAt + 104#64, 3) :=
@@ -79,15 +76,15 @@ private theorem model_site {x : PowParams} {b : BtcLean.Block} (work root : Word
     link := rfl
     stack := stack
     stackTaken := taken
-    header := block_header fit
-    txs := block_txs small fit
-    passed := passed
-    rooted := rooted
+    header := block_header placed
+    txs := block_txs small placed
+    passed := block_flag placed (o := 0) (by decide)
+    rooted := block_flag placed (o := 2) (by decide)
     flagGap := gap1
     flagState := gap2
     params := params
     unsigned := unsigned
-    state := block_state fit
+    state := block_state placed
     stateGap := gap3
     headerTexts := constant (t := (coreRV64HeaderTextsBase, coreRV64HeaderTexts)) fit 10 rfl
     rootTexts := constant (t := (coreRV64RootTextsBase, coreRV64RootTexts)) fit 4 rfl
