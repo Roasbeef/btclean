@@ -30,7 +30,7 @@ private theorem digest (cover : lib.Covers (helpers p)) (guard : Shown p.readabl
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (link : (r 1).toNat % 2 = 0) (stack : Owned p.readable p.writable 16 (r 2 - 1200#64, 1200))
     (ctx : Owned p.readable p.writable 8 (r 10, 104))
-    (dst : Owned p.readable p.writable 1 (r 11, 32)) (one : Apart (r 2 - 1200#64, 1200) (r 10, 104))
+    (dst : Owned p.writable p.writable 1 (r 11, 32)) (one : Apart (r 2 - 1200#64, 1200) (r 10, 104))
     (two : Apart (r 2 - 1200#64, 1200) (r 11, 32)) (gap : Apart (r 10, 104) (r 11, 32))
     (prog : Program p cell heap) (u2 : u 2 = r 2 - 96#64) (u8 : u 8 = r 11) (u9 : u 9 = r 10)
     (u18 : u 18 = cell) (kept : Keeps [3, 4, 20, 21, 22, 23, 24, 25, 26, 27] u r)
@@ -84,7 +84,7 @@ theorem leads_finalize (prog : Program p cell m) (cover : lib.Covers (helpers p)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (link : (r 1).toNat % 2 = 0) (stack : Owned p.readable p.writable 16 (r 2 - 1200#64, 1200))
     (ctx : Owned p.readable p.writable 8 (r 10, 104))
-    (dst : Owned p.readable p.writable 1 (r 11, 32)) (one : Apart (r 2 - 1200#64, 1200) (r 10, 104))
+    (dst : Owned p.writable p.writable 1 (r 11, 32)) (one : Apart (r 2 - 1200#64, 1200) (r 10, 104))
     (two : Apart (r 2 - 1200#64, 1200) (r 11, 32)) (gap : Apart (r 10, 104) (r 11, 32)) :
     Leads p lib ⟨coreRV64Sha256FinalizeBase, r, m⟩
       (Returned ⟨coreRV64Sha256FinalizeBase, r, m⟩
