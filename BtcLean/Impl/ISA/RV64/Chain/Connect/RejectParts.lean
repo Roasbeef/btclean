@@ -62,4 +62,22 @@ theorem connectState_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) 
     Loaded p connectState m :=
   h.part 7438 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
+/-- The rejection of a block whose fees are out of range. -/
+def connectFees : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 7314#64, code_bytes% coreRV64ConnectBlock 7314 124⟩
+
+/-- It is loaded. -/
+theorem connectFees_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectFees m :=
+  h.part 7314 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+
+/-- The rejection of a block with a transaction that is not final for its relative locks. -/
+def connectLocks : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 7698#64, code_bytes% coreRV64ConnectBlock 7698 144⟩
+
+/-- It is loaded. -/
+theorem connectLocks_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectLocks m :=
+  h.part 7698 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+
 end BtcLean.Impl.ISA.RV64.Chain
