@@ -89,7 +89,7 @@ theorem chunk_part {c : Word} (mem : c ∈ s.chunks) : (c, 512) ∈ dequeParts d
   .tail _ (.tail _ (List.mem_map_of_mem (f := fun c => (c, 512)) mem))
 
 /-- The slot of a position in a chunk is a part of that chunk. -/
-theorem slot_part (k : Nat) : Part (s.slot k, 8) (s.chunk (k / 64), 512) :=
+theorem deque_slot_part (k : Nat) : Part (s.slot k, 8) (s.chunk (k / 64), 512) :=
   .at_ (s := (s.chunk (k / 64), 512)) (BitVec.ofNat 64 (8 * (k % 64))) 8 (by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
     exact Nat.le_of_ble_eq_true (by simp; omega))
@@ -166,7 +166,7 @@ theorem DequeAt.since {gone S : List (Word × Nat)} {c : Nat} (h : DequeAt p H d
     exact (read_copied (part_kept h step gap tableMem
       (entry_part h (n := s.base + n) (by omega)))).trans (h.entries n c at_)
   · have lt := (List.getElem?_eq_some_iff.mp at_).1
-    exact (read_copied (part_kept h step gap (item k lt) (slot_part (s.offset + k)))).trans
+    exact (read_copied (part_kept h step gap (item k lt) (deque_slot_part (s.offset + k)))).trans
       (h.items k x at_)
 
 /-- The object is apart from the table and from each chunk. -/
@@ -192,7 +192,7 @@ private theorem chunks_apart (h : DequeAt p H d s xs m) {i j : Nat} (lt : i < j)
 private theorem slots_apart (h : DequeAt p H d s xs m) {i j : Nat} (lt : i < j)
     (inside : j / 64 < s.chunks.length) : Apart (s.slot i, 8) (s.slot j, 8) := by
   rcases Nat.lt_or_ge (i / 64) (j / 64) with far | near
-  · exact ((chunks_apart h far inside).mono (slot_part i)).mono_right (slot_part j)
+  · exact ((chunks_apart h far inside).mono (deque_slot_part i)).mono_right (deque_slot_part j)
   · have same : i / 64 = j / 64 := by omega
     rw [DequeShape.slot, DequeShape.slot, same]
     exact (slice_apart (by omega) (by omega)).symm
@@ -231,7 +231,7 @@ theorem DequeAt.pushed (h : DequeAt p H d s xs m) (room : (s.offset + xs.length)
   have mem := chunk_mem (s := s) last
   have cell : Part (s.slot (s.offset + xs.length), 8) (d, 80) → False := fun part =>
     absurd (part _ (hits_offset (i := 0) (by decide)))
-      ((object _ mem).symm.mono (slot_part _) _ (hits_offset (by decide)))
+      ((object _ mem).symm.mono (deque_slot_part _) _ (hits_offset (by decide)))
   have field : Part (d + 48#64, 8) (d, 80) :=
     .at_ (s := (d, 80)) 48#64 8
       (Nat.le_of_ble_eq_true rfl)
@@ -239,7 +239,7 @@ theorem DequeAt.pushed (h : DequeAt p H d s xs m) (room : (s.offset + xs.length)
     refine .changes stores (List.forall_mem_cons.mpr ⟨fun i lt => ?_,
       List.forall_mem_singleton.mpr fun i lt => ?_⟩)
     · exact (h.used _ (chunk_part mem)).hit (r := (_, 512))
-        (slot_part _ _ (hits_offset lt))
+        (deque_slot_part _ _ (hits_offset lt))
     · exact (h.used _ (.head _)).hit (r := (d, 80)) (field _ (hits_offset lt))
   have keep (q : Word × Nat) (one : Apart (s.slot (s.offset + xs.length), 8) q)
       (two : Apart (d + 48#64, 8) q) : readLE heap q.1 q.2 = readLE m q.1 q.2 :=
@@ -250,7 +250,7 @@ theorem DequeAt.pushed (h : DequeAt p H d s xs m) (room : (s.offset + xs.length)
     have part : Part (d + BitVec.ofNat 64 o, 8) (d, 80) :=
       .at_ (s := (d, 80)) (BitVec.ofNat 64 o) 8 (by
         rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; exact fit)
-    refine keep (_, 8) (((object _ mem).symm.mono (slot_part _)).mono_right part) ?_
+    refine keep (_, 8) (((object _ mem).symm.mono (deque_slot_part _)).mono_right part) ?_
     rcases other with low | high
     · exact slice_apart (a := d) (o := o) (k := 8) (q := 48) (j := 8) low (by omega)
     · exact (slice_apart (a := d) (o := 48) (k := 8) (q := o) (j := 8) high (by omega)).symm
@@ -285,13 +285,13 @@ theorem DequeAt.pushed (h : DequeAt p H d s xs m) (room : (s.offset + xs.length)
   · exact (head 72 (by decide) (.inr (by decide))).trans h.backNode
   · have := (List.getElem?_eq_some_iff.mp at_).1
     have part := entry_part h (n := s.base + n) (by omega)
-    exact (keep (_, 8) (((table _ mem).symm.mono (slot_part _)).mono_right part)
+    exact (keep (_, 8) (((table _ mem).symm.mono (deque_slot_part _)).mono_right part)
       ((beside.mono field).mono_right part)).trans (h.entries n c at_)
   · rcases Nat.lt_or_ge k xs.length with old | new
     · rw [List.getElem?_append_left old] at at_
       have chunk : (s.offset + k) / 64 < s.chunks.length := by omega
       exact (keep (_, 8) (slots_apart h (by omega) last).symm
-        (((object _ (chunk_mem chunk)).mono field).mono_right (slot_part _))).trans
+        (((object _ (chunk_mem chunk)).mono field).mono_right (deque_slot_part _))).trans
           (h.items k y at_)
     · rw [List.getElem?_append_right new] at at_
       obtain ⟨zero, rfl⟩ : k - xs.length = 0 ∧ x = y := by
@@ -367,7 +367,7 @@ theorem DequeAt.popped (h : DequeAt p H d s (y :: ys) m) (room : s.offset < 63)
     show readLE heap (s.slot (s.offset + 1 + k)) 8 = x
     rw [far]
     exact (keep (_, 8) (((object _ (chunk_mem chunk)).mono field).mono_right
-      (slot_part _))).trans (h.items (k + 1) x at_)
+      (deque_slot_part _))).trans (h.items (k + 1) x at_)
 
 /-- Without its first element, which is the last one of its chunk. The program returns the
 chunk `c` and continues with the chunk `c'`. -/
@@ -514,8 +514,8 @@ theorem DequeAt.stepped {c c' : Word} {rest : List Word} (h : DequeAt p H d s (y
     show readLE heap (({ s with base := s.base + 1, chunks := c' :: rest, offset := 0 } :
       DequeShape).slot (0 + k)) 8 = x
     rw [Nat.zero_add, next]
-    refine (keep (_, 8) _ (chunk_part (still _ mem)) (slot_part _) (off _ mem)
-      (((object _ (still _ mem)).mono field).mono_right (slot_part _))).trans ?_
+    refine (keep (_, 8) _ (chunk_part (still _ mem)) (deque_slot_part _) (off _ mem)
+      (((object _ (still _ mem)).mono field).mono_right (deque_slot_part _))).trans ?_
     have := h.items (k + 1) x at_
     rwa [show s.offset + (k + 1) = 64 + k by omega] at this
 

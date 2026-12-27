@@ -42,7 +42,8 @@ example. -/
 theorem Based.caller (h : Based body i input sig pk m) (l : Fits body i input sig pk)
     (at_ : Spend.Entry (UserSpan permissions.readable) m old 0x2000 (word i) i count bytes.length)
     (unlocking : ScriptInput permissions Relied m old thread at_.script at_.cap bytes) :
-    ScriptCaller permissions Relied respond m (asking flags i pk amount cache sc) f old tls (pk := pk)
+    ScriptCaller permissions Relied respond m (asking flags i pk amount cache sc) f old tls (pk :=
+        pk)
       at_ flags := by
   have used := h.used l
   have wide {a : Word} {n : Nat} (h : Span live a n) : Span Relied a n := h.mono fun _ => .inl

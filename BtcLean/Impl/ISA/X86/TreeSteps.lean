@@ -216,7 +216,8 @@ theorem tagged
       (by simp [texts])) deep (by omega)) (.of_text (tools.tags tag).2 tag.texts_eq.2
         (by cases tag <;> rfl) (by cases tag <;> decide) text len one
       ⟨⟨?_, by rw [list]; exact b1, by rw [list, b2]; exact room.1, ?_,
-        by rw [list, b0]; exact bytes⟩, by rw [list, b2]; exact room.2⟩) short (by have := grown.room; omega))
+        by rw [list, b0]; exact bytes⟩, by rw [list, b2]; exact room.2⟩) short (by have :=
+            grown.room; omega))
     fun t ⟨back, new, hash, effect⟩ => ?_
   · rw [list]
     exact h.run.slot (k := 48) frame deep away inside
