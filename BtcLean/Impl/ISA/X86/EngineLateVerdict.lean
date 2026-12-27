@@ -124,7 +124,8 @@ theorem EngineBase.native_late
       R.arrival R.wide R.left (C := fun _ _ x => x = 0) (held := fun _ _ _ => rfl)
       (checks := fun K heap _ => (g.runtime.signing K heap).checks)
   exact h.later_runs g more w (by omega) ordered selected spent left right found active zero taproot
-    R.rested R.arrival R.wide R.left
+    R.rested R.arrival R.wide R.left (C := fun _ _ x => x = 0) (held := fun _ _ _ => rfl)
+    (checks := fun K heap _ => (g.runtime.signing K heap).checks)
 
 /-- For every witness program inside P2SH, NewEngine computes the hashes, and Execute agrees with
 the full Script check. -/
@@ -161,6 +162,8 @@ theorem EngineBase.wrapped_late
       R.arrival R.wide R.left (C := fun _ _ x => x = 0) (held := fun _ _ _ => rfl)
       (checks := fun K heap _ => (g.runtime.signing K heap).checks)
   exact h.later_nested_runs g more w copy rich ordered selected spent left right only lock found
-    active zero R.rested R.arrival R.wide R.left
+    active zero R.rested R.arrival R.wide R.left (C := fun _ _ x => x = 0)
+    (held := fun _ _ _ => rfl)
+    (checks := fun K heap _ => (g.runtime.signing K heap).checks)
 
 end BtcLean.Impl.ISA.X86.NewEngine
