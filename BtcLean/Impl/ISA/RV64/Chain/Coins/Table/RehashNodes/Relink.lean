@@ -40,7 +40,7 @@ theorem relink_onward (live : ∀ e ∈ todo, e.node ≠ 0#64) :
     exact (ite_eq_right (live y (.head _))).trans (ite_eq_right (List.cons_ne_nil _ _)).symm
 
 /-- The remainder that selects a bucket. -/
-theorem slot_word (some : 0 < n) (few : n ≤ 2 ^ 25) :
+theorem relinkSlot_word (some : 0 < n) (few : n ≤ 2 ^ 25) :
     remainder false (outPointHash s.k0 s.k1 (name a)) (BitVec.ofNat 64 n) =
       BitVec.ofNat 64 (slotIn s n name a) := by
   have lt : slotIn s n name a < n := Nat.mod_lt _ some
@@ -89,7 +89,7 @@ private theorem relink_look (site : CacheRehashSite p lib H v s n cell r m)
   have index := shift_three (slotIn s n name x.node)
   have sum : BitVec.ofNat 64 (8 * slotIn s n name x.node) + b =
       b + BitVec.ofNat 64 (8 * slotIn s n name x.node) := BitVec.add_comm ..
-  have rem := slot_word (s := s) (name := name) (a := x.node) zone.some site.few
+  have rem := relinkSlot_word (s := s) (name := name) (a := x.node) zone.some site.few
   rw [named x mem] at rem
   have start := fun _ : Unit => now
   obtain ⟨⟨setting, u2, kept, saved, sg, since⟩, holds, perm, row, links, last, u18, u19, u20, u22,

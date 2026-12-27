@@ -54,7 +54,7 @@ theorem runs_checkWitness (b : BtcLean.Block) {tx : Tx} {rest : List Tx}
   have box := call.box
   have links := call.links
   rw [← one] at box links
-  exact ⟨simple, S, r, S.start, bs, box, leads_checkWitness call.witnessLibs call.witnessCode
+  exact ⟨simple, S, r, S.start, bs, box, leads_btcdCheckWitness call.witnessLibs call.witnessCode
     call.ready call.args box links (by omega) call.caches txs base call.null active⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

@@ -20187,7 +20187,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_acceptHeader
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderPass.rule
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderRefusal.reason
-#assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderOutcome.choice
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.NodeOutcome.choice
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_headerChoice
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_indexFlush
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_writeLock

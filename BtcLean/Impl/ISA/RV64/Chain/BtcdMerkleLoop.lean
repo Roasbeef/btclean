@@ -56,7 +56,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
     (few : h < 64) (digits : l = n / 2 ^ h) (filled : Filled l roots)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (code : Linked G.p BtcdMerkleRV64.image m)
     (now : Now G S ⟨u 2, writes, cost, start⟩ (u 2 + 18446744073709551456#64) (G.deep + 104)
-      (addRanges (u 2) s d cap) (addRanges (u 2) s d cap) [] k m)
+      (merkleAddRanges (u 2) s d cap) (merkleAddRanges (u 2) s d cap) [] k m)
     (top : r 2 = u 2 + 18446744073709551456#64) (thread : r 27 = G.thread)
     (back : readLE m (u 2 + 18446744073709551456#64) 8 = u 1)
     (own : readLE m (u 2 + 40#64) 8 = s) (self : r 10 = s) (digit : r 5 = BitVec.ofNat 64 h)
@@ -72,7 +72,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
       (few : h < 64) (filled : Filled (n / 2 ^ h) roots) (even : n / 2 ^ h % 2 = 0)
       (jumps : Linked G.p BtcdJumpsRV64.image m) (code : Linked G.p BtcdMerkleRV64.image m)
       (now : Now G S ⟨u 2, writes, cost, start⟩ (u 2 + 18446744073709551456#64) (G.deep + 104)
-        (addRanges (u 2) s d cap) (addRanges (u 2) s d cap) [] k m)
+        (merkleAddRanges (u 2) s d cap) (merkleAddRanges (u 2) s d cap) [] k m)
       (top : r 2 = u 2 + 18446744073709551456#64) (thread : r 27 = G.thread)
       (back : readLE m (u 2 + 18446744073709551456#64) 8 = u 1)
       (own : readLE m (u 2 + 40#64) 8 = s) (self : r 10 = s) (digit : r 5 = BitVec.ofNat 64 h)
@@ -148,7 +148,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
     replace first := (first.same (heap := _) z.length_val (by region)).copy z.length_val.le copy
     go_run
     go_meet 0x2ea804 [9, 10] with v heap
-    unfold addRanges at now
+    unfold merkleAddRanges at now
     go_run
     replace value := value.same (heap := Btcd.RiscV.storeLE 8 heap s d) y.length_val (by region)
     replace first := first.same (heap := Btcd.RiscV.storeLE 8 heap s d) z.length_val (by region)

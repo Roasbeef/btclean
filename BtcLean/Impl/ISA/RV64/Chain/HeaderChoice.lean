@@ -13,7 +13,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HeaderOutcome
   * `HeaderRefusal.reason`: without checkpoints, a refused header has an unknown
     or invalid parent, it is known to be invalid, it comes from the future, or it
     breaks the header rule.
-  * `HeaderOutcome.choice`: if all known chains are valid and the header chain is
+  * `NodeOutcome.choice`: if all known chains are valid and the header chain is
     preferred among them, then this still holds behind the function.
 -/
 
@@ -126,8 +126,8 @@ private theorem grown_of_ne {K : Hash256} (ne : K ≠ h.hash) : treeWith T h K =
 /-- The header chain is still the preferred one behind the function. If the block
 is known, its node must have the same header. This only fails if two headers have
 the same hash. -/
-theorem HeaderOutcome.choice
-    (outcome : HeaderOutcome G P m false true skip times good last T status pending H h q heap T'
+theorem NodeOutcome.choice
+    (outcome : NodeOutcome G P m false true skip times good last T status pending H h q heap T'
       status' pending' H')
     (before : HeaderChoice P T status pending H) (tree : HeaderTree P T)
     (limit : P.pow.powLimit < 2 ^ 256)
