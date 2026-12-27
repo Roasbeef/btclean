@@ -58,7 +58,8 @@ theorem Since.apart (h : Since H gone T k m heap) (some : ∀ g ∈ gone, 0 < g.
 /-- The cache at `v` stands for `coins`, and the callers may use the object for a missing coin. -/
 def CacheSeen (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
     (coins : UtxoSet) (F : List (Word × Nat)) (m : Memory) : Prop :=
-  ∃ F', F = emptyCoinRange :: F' ∧ CacheStands p H B v coins F' m ∧ EmptyCoinAt p H F' m
+  ∃ F', F = emptyCoinRange :: F' ∧ CacheStands p H coreRV64CacheSlots B v coins F' m ∧
+    EmptyCoinAt p H F' m
 
 /-- A cache on top of the views `B`. -/
 def cacheView (B : CoinBase p H) : CoinView p H where

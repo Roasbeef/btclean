@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.CopyBytes
 import BtcLean.Impl.ISA.RV64.Chain.Coins.CoinMove
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin.Copied
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin.Copy
 
 /-!
@@ -22,9 +23,6 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {x d e cell value origin : Word}
   {data : List UInt8} {r u : Nat → Word} {m heap : Memory}
-
-/-- The size word of a script object. -/
-abbrev sizeWord (n : Nat) : Word := BitVec.ofNat 64 (if n ≤ 28 then n else n + 29)
 
 /-- It fits 32 bits. -/
 private theorem sizeWord_low {n : Nat} (small : n + 29 < 2 ^ 31) :
@@ -198,9 +196,6 @@ theorem giveBytes (call : GiveCall p H r m)
   exact ⟨rfl, finish q out stores same fun i mem =>
     (all i (by revert i; decide)).trans (kept i mem)⟩
 
-/-- The amount with the test of the caller. -/
-abbrev foundWord (value : Word) : Word := if value = spentValue then 0#64 else 1#64
-
 /-- The test adds one to the amount. -/
 private theorem found_word (value : Word) :
     (if 0 < (value + 1#64).toNat then 1#64 else 0#64) = foundWord value := by
@@ -212,18 +207,6 @@ private theorem found_word (value : Word) :
   by_cases spent : value = spentValue
   · rw [ite_eq_left spent, ite_eq_right fun yes => iff.mp yes spent]
   · rw [ite_eq_right spent, ite_eq_left (iff.mpr spent)]
-
-/-- What the caller's object at `a` has after the copy. -/
-structure CoinCopied (p : Permissions) (H : Heap (Data p)) (m : Memory) (a value origin : Word)
-    (data : List UInt8) (e : Word) (heap : Memory) : Prop where
-  /-- The amount. -/
-  amount : readLE heap a 8 = value
-  /-- The script. -/
-  script : TempScript p H (a + 8#64) data e heap
-  /-- A block of the script is new. -/
-  fresh : ∀ b ∈ scriptBlock e data.length, b.1 ≠ 0#64 ∧ Unused H m b
-  /-- The code word. -/
-  code : readLE heap (a + 40#64) 4 = origin
 
 set_option maxRecDepth 65536 in
 /-- The code word and the answer. -/

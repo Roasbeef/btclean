@@ -30,7 +30,7 @@ def GiveDone (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (coins : U
     (F : List (Word × Nat)) (o : OutPoint) (k : Nat) (r : Nat → Word) (m : Memory) (answer : Word)
     (heap : Memory) : Prop :=
   Through H (cacheRoom B (r 10)) F [stackBelow (r 2) (k + 208), (r 12, 48)] (B.cost + 8) m heap ∧
-    ∃ F', CacheStands p H B (r 10) coins F' heap ∧
+    ∃ F', CacheStands p H coreRV64CacheSlots B (r 10) coins F' heap ∧
       GotCoin p H (r 12) (coins.lookup o) F F' answer m heap
 
 set_option maxRecDepth 65536 in
@@ -129,7 +129,8 @@ theorem GiveStarted.missing (site : GiveSite p lib H B coins F o k cell r m)
 theorem GiveStarted.copied (site : GiveSite p lib H B coins F o k cell r m)
     (start : GiveStarted p H B coins F o k r m u heap) {out : Memory}
     (since : Since H [] (giveRanges r) 1 heap out) (still : Frozen p heap out) :
-    ∃ F', CacheStands p H B (r 10) coins F' out ∧ (∀ f ∈ F', H.Owned heap f.1 f.2) ∧
+    ∃ F', CacheStands p H coreRV64CacheSlots B (r 10) coins F' out ∧
+      (∀ f ∈ F', H.Owned heap f.1 f.2) ∧
       (∀ x, H.taken m x → Outside F x → H.taken heap x) ∧
       ViewStep p H (cacheRoom B (r 10)) F [stackBelow (r 2) (k + 208), (r 12, 48)] (B.cost + 8) m
         F' out := by

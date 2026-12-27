@@ -534,6 +534,17 @@ import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindFrame
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindNode
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindSite
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindWalk
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.GetCoin
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.GetCoin.Bytes
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.GetCoin.Call
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.GetCoin.Code
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.GetCoin.Frame
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.GetCoin.Head
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.GetCoin.Place
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.GetCoin.Return
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.GetCoin.Run
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.GetCoin.Site
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.GetCoin.Start
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode.Frame
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode.Front
@@ -543,6 +554,7 @@ import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode.Open
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode.Site
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode.Tied
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.ListHook
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.OriginWrite
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.RehashNodes
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.RehashNodes.Frame
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.RehashNodes.Rebuilt
@@ -1259,6 +1271,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AddCoin.Marked
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AddCoin.Return
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AddCoin
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin.Source
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin.Copied
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheBase
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin.Frame

@@ -12,7 +12,7 @@ allocator is enough for the copy of a script.
 
 Checked claims:
 
-* `cacheBase`: a cache is a view that another cache can be on.
+* `cacheBaseAt`: a cache is a view that another cache can be on.
 * `ShortCoins.erase`, `ShortCoins.insert`: the changes of the set keep the bound on the scripts.
 -/
 
@@ -48,15 +48,16 @@ theorem ShortCoins.insert (h : ShortCoins coins) (spend : c.isSpendable = true) 
     exact h a d found
 
 /-- The cache at `v` stands for `coins`. The ranges are those of the cache and of the views
-below. -/
-def CacheStands (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
-    (coins : UtxoSet) (F : List (Word × Nat)) (m : Memory) : Prop :=
-  ShortCoins coins ∧ ∃ s w under G, F = s.ranges v ++ G ∧ CacheHolds p H coreRV64CacheSlots B v
-      coins s w under G m
+below. The virtual functions of the cache are at the addresses `slots`. -/
+def CacheStands (p : Permissions) (H : Heap (Data p)) (slots : Word × Word) (B : CoinBase p H)
+    (v : Word) (coins : UtxoSet) (F : List (Word × Nat)) (m : Memory) : Prop :=
+  ShortCoins coins ∧ ∃ s w under G, F = s.ranges v ++ G ∧ CacheHolds p H slots B v coins s w under
+    G m
 
-/-- A cache on top of the views `B`. -/
-def cacheBase (B : CoinBase p H) : CoinBase p H where
-  holds := CacheStands p H B
+/-- A cache on top of the views `B`, with `GetCoin` at the address `code`. -/
+def cacheBaseAt (slots : Word × Word) (code : Word) (even : code.toNat % 2 = 0)
+    (get : slots.1 = code) (B : CoinBase p H) : CoinBase p H where
+  holds := CacheStands p H slots B
   taken := by
     rintro v coins F m ⟨-, s, w, under, G, rfl, holds⟩ f mem
     exact (List.mem_append.mp mem).elim (holds.cache.all_taken f) (B.taken holds.base f)
@@ -69,13 +70,17 @@ def cacheBase (B : CoinBase p H) : CoinBase p H where
   room_after := by
     rintro v coins F S T k m heap ⟨-, s, w, under, G, rfl, holds⟩ step same off
     exact holds.room_after step same off
-  code := coreRV64CacheGetCoinBase
-  even := by decide
+  code := code
+  even := even
   virtual := by
     rintro v coins F m ⟨-, s, w, under, G, rfl, holds⟩
-    obtain ⟨shown, -, get, -⟩ := holds.virtual
+    obtain ⟨shown, -, get', -⟩ := holds.virtual
     have object := holds.cache.object.toShown
-    exact ⟨by region, by region, get⟩
+    exact ⟨by region, by region, get'.trans get⟩
   cost := B.cost + 8
+
+/-- A cache on top of the views `B`. -/
+abbrev cacheBase (B : CoinBase p H) : CoinBase p H :=
+  cacheBaseAt coreRV64CacheSlots coreRV64CacheGetCoinBase (by decide) rfl B
 
 end BtcLean.Impl.ISA.RV64.Chain
