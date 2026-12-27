@@ -90,6 +90,7 @@ theorem built_record {m first : Memory} (fill : Filled o 160 first (built kind p
       simp only [typeWord, argsOf, UInt8.toBitVec_toUInt32]
       bv_decide)
     cache := (get 80 _ (by field_mem)).trans cache
+    whole := fun nonzero => absurd rfl nonzero
     hashes := get 88 _ (by field_mem)
     tx := get 96 _ (by field_mem)
     index := get 104 _ (by field_mem)
