@@ -106,6 +106,12 @@ theorem Pool.join (h : Pool G S A sp l hs m) (h' : Pool G S A sp l ks m) :
   mine s mem := (List.mem_append.mp mem).elim (h.mine s) (h'.mine s)
   away s mem := (List.mem_append.mp mem).elim (h.away s) (h'.away s)
 
+/-- An unchanged pool is a case of a renewed pool. -/
+theorem Pool.fresh (h : Pool G S A sp l hs m) (start : Memory) :
+    ∀ s ∈ hs, Fresh G start m hs s := fun s mem x hit =>
+  ⟨(h.able s mem x hit).1, (h.able s mem x hit).2.1, (h.held s mem x hit).live,
+    fun _ => ⟨s, mem, hit⟩⟩
+
 /-- A pool that avoids more ranges. -/
 theorem Pool.more (h : Pool G S A sp l hs m) (far : ∀ t ∈ hs, Away t qs) :
     Pool G S A sp (l ++ qs) hs m where
@@ -113,6 +119,20 @@ theorem Pool.more (h : Pool G S A sp l hs m) (far : ∀ t ∈ hs, Away t qs) :
   held := h.held
   mine := h.mine
   away s mem t one := (List.mem_append.mp one).elim (h.away s mem t) (far s mem t)
+
+/-- The bytes of a pool are in use. -/
+theorem Pool.live (h : Pool G S A sp l hs m) : ∀ t ∈ hs, ∀ x, Hits t x → G.heap.live m x :=
+  fun t mem x hit => (h.held t mem x hit).live
+
+/-- A new object meets no range of the pool. -/
+theorem Pool.cons (h : Pool G S A sp l hs m') (fresh : Fresh G m m' [] s)
+    (live : ∀ t ∈ hs, ∀ x, Hits t x → G.heap.live m x) : Pool G S A sp (s :: l) hs m' where
+  able := h.able
+  held := h.held
+  mine := h.mine
+  away t mem := List.forall_mem_cons.mpr ⟨fun x hit hit' => by
+    obtain ⟨_, none, _⟩ := (fresh x hit').2.2.2 (live t mem x hit)
+    exact (nomatch none), h.away t mem⟩
 
 /-- One range of a pool joins the known ranges. -/
 theorem Now.take (now : Now G S A sp depth w l new k m) (pool : Pool G S A sp l (s :: hs) m) :

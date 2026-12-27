@@ -20090,6 +20090,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewFork
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewContains
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewSetTip
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_indexFlush
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_writeLock
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_writeUnlock
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_indexLookup

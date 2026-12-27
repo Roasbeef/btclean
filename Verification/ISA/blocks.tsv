@@ -182,6 +182,7 @@ BtcdIndexRV64	btcdRV64	IndexAdd	github.com/btcsuite/btcd/blockchain.(*blockIndex
 BtcdIndexRV64	btcdRV64	IndexStatus	github.com/btcsuite/btcd/blockchain.(*blockIndex).NodeStatus	-	-
 BtcdIndexRV64	btcdRV64	IndexSetStatus	github.com/btcsuite/btcd/blockchain.(*blockIndex).SetStatusFlags	-	-
 BtcdIndexRV64	btcdRV64	IndexFlush	github.com/btcsuite/btcd/blockchain.(*blockIndex).flushToDB	-	-
+BtcdIndexRV64	btcdRV64	FlushClosureType	-	0x4f5cc0	48
 BtcdIndexRV64	btcdRV64	MapReadJump	runtime.mapaccess1-tramp1	-	-
 BtcdIndexRV64	btcdRV64	MapStartJump	runtime.mapIterStart-tramp1	-	-
 BtcdIndexRV64	btcdRV64	MapNextJump	runtime.mapIterNext-tramp1	-	-

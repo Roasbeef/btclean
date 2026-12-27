@@ -19,24 +19,25 @@ open BtcLean.Impl.ISA.Symbolic
 open Wide
 
 variable {G : Program} {S : Given} {A : Activation} {sp pc x : Word} {depth k : Nat}
-  {w l new hs : List (Word × Nat)} {s : Word × Nat} {m m' start : Memory} {r : Nat → Word}
+  {w l new hs : List (Word × Nat)} {s : Word × Nat} {m m' before start : Memory} {r : Nat → Word}
   {post : Btcd.RiscV.State → Prop} {rest : (Nat → Word) → Prop}
 
-/-- The state where the paths meet. The memory `start` is that of an earlier
-state. -/
+/-- The state where the paths meet. The memory `start` is that of the branch,
+and `m` is the memory behind the last call before it. -/
 def Meet (G : Program) (S : Given) (A : Activation) (sp : Word) (depth : Nat)
-    (w l new hs : List (Word × Nat)) (k : Nat) (start : Memory) (at_ : Word)
+    (w l new hs : List (Word × Nat)) (k : Nat) (m start : Memory) (at_ : Word)
     (rest : (Nat → Word) → Prop) (t : Btcd.RiscV.State) : Prop :=
   t.pc = at_ ∧ rest t.regs ∧ Now G S A sp depth w l new k t.mem ∧ Spares l [] start t.mem ∧
-    Pool G S A sp l hs t.mem ∧ ∀ s ∈ hs, Same s start t.mem
+    Pool G S A sp l hs t.mem ∧ ∀ s ∈ hs, Same s m t.mem
 
 /-- The two sides of a branch meet at the address `at_`. -/
 theorem leads_meet_keep (_now : Now G S A sp depth w l new k m) (_pool : Pool G S A sp l hs m)
-    {at_ : Word} (path : Leads G.p G.lib ⟨pc, r, m⟩ (Meet G S A sp depth w l new hs k m at_ rest))
+    {at_ : Word}
+    (path : Leads G.p G.lib ⟨pc, r, m'⟩ (Meet G S A sp depth w l new hs k m m' at_ rest))
     (next : ∀ q heap, rest q → Now G S A sp depth w l new k heap → Still S.I S.start heap →
-      Spares l [] m heap → Pool G S A sp l hs heap → (∀ s ∈ hs, Same s m heap) →
-      Frozen G.p m heap → Leads G.p G.lib ⟨at_, q, heap⟩ post) :
-    Leads G.p G.lib ⟨pc, r, m⟩ post := by
+      Spares l [] m' heap → Pool G S A sp l hs heap → (∀ s ∈ hs, Same s m heap) →
+      Frozen G.p m' heap → Leads G.p G.lib ⟨at_, q, heap⟩ post) :
+    Leads G.p G.lib ⟨pc, r, m'⟩ post := by
   refine (path.frozen G.keep).bind fun t both => ?_
   obtain ⟨⟨at_, keep, now, spares, pool, bytes⟩, frozen⟩ := both
   obtain ⟨_, q, heap⟩ := t
@@ -45,15 +46,16 @@ theorem leads_meet_keep (_now : Now G S A sp depth w l new k m) (_pool : Pool G 
 
 /-- The side that has reached this address without a call. -/
 theorem Now.met_keep (now : Now G S A sp depth w l new k m) (pool : Pool G S A sp l hs m)
-    (keep : rest r) (at_ : pc = x) :
-    Leads G.p G.lib ⟨pc, r, m⟩ (Meet G S A sp depth w l new hs k m x rest) :=
-  .done ⟨at_, keep, now, fun _ _ _ _ _ => rfl, pool, fun _ _ _ _ => rfl⟩
+    (stores : Changes w m m') (inner : Covered w l) (keep : rest r) (at_ : pc = x) :
+    Leads G.p G.lib ⟨pc, r, m'⟩ (Meet G S A sp depth w l new hs k m m' x rest) :=
+  .done ⟨at_, keep, now.stores stores, fun _ _ _ _ _ => rfl, pool.stores now.able stores,
+    pool.same inner stores⟩
 
 /-- The side that has written to a range that nobody relies on. -/
 theorem Now.met_scratch_keep (now : Now G S A sp depth w l new k m) (pool : Pool G S A sp l hs m)
-    (bytes : ∀ s ∈ hs, Same s start m) (spot : Scratch G m s) (spares : Spares l [] start m)
+    (bytes : ∀ s ∈ hs, Same s before m) (spot : Scratch G m s) (spares : Spares l [] start m)
     (stores : Changes [s] m m') (keep : rest r) (at_ : pc = x) :
-    Leads G.p G.lib ⟨pc, r, m'⟩ (Meet G S A sp depth w l new hs k start x rest) := by
+    Leads G.p G.lib ⟨pc, r, m'⟩ (Meet G S A sp depth w l new hs k before start x rest) := by
   have after := (now.scratch spot).stores (stores.mono fun _ mem => by
     rw [List.mem_singleton.mp mem]; exact List.mem_cons_self)
   have far {y : Word} (safe : G.heap.Safe sp m y) : m' y = m y :=
@@ -103,7 +105,7 @@ partial def runSideKeep (pool : Ident) (stop : Nat) (keep : Expr) : TacticM Unit
       for (name, goal) in rest do
         setGoals [goal]
         match name with
-        | `stores => evalTactic (← `(tactic| region))
+        | `stores | `inner => evalTactic (← `(tactic| region))
         | `keep => evalTactic (← `(tactic| go_values))
         | _ => evalTactic (← `(tactic| rfl))
         open_ := open_ ++ (← getGoals)
@@ -120,8 +122,7 @@ partial def runSideKeep (pool : Ident) (stop : Nat) (keep : Expr) : TacticM Unit
       runSideKeep pool stop keep
 
 /-- The two sides of a write barrier meet at the given address. Both keep the
-pool. The hypothesis `bytes` says that its ranges have the same bytes. The
-memory must be the one of the last hypothesis `Now`. -/
+pool. The hypothesis `bytes` says that its ranges have the same bytes. -/
 elab "go_meet_keep " pool:ident stop:num " [" items:meetItem,* "]" " with " q:ident heap:ident :
     tactic => do
   let some decl ← lastFact ``Now | throwError "no hypothesis `Now`"
