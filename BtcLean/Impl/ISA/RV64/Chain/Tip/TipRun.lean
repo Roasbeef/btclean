@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.Selecting
 import BtcLean.Impl.ISA.RV64.Chain.Tip.Covers
+import BtcLean.Impl.ISA.RV64.Chain.Tip.Settled
 import BtcLean.Impl.ISA.RV64.Chain.Tip.TipStep
 
 /-!
@@ -13,6 +14,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.TipStep
   * `TipRun.start`: the description holds after the prologue.
   * `TipRun.perm`: the order of the own ranges does not matter.
   * `TipRun.clear`: the own ranges are apart from each other and from the stack.
+  * `TipRun.still`, `TipRun.called`: the other ranges keep their bytes and blocks.
   * `TipRun.aside`, `TipRun.stored`: the description survives a step of the program.
   * `TipRun.call`: it survives a call, and the other ranges keep their bytes.
   * `TipRun.ready`: the program can call a function of the node.
@@ -136,6 +138,41 @@ theorem TipRun.clear (h : TipRun p lib H W K cell r m Q rs i V R (as ++ (X ++ bs
   · refine ((h.mine (b := b) ?_).2 Q (.head _)).mono (inside q other)
     simp only [List.mem_append] at mem ⊢
     tauto
+
+/-- The ranges `bs` keep their bytes and blocks in a step in the other ranges. -/
+theorem TipRun.still (h : TipRun p lib H W K cell r m Q rs i V R (as ++ (X ++ bs)) n mid)
+    (step : Since H X S c mid heap) (some : ∀ b ∈ X, 0 < b.2)
+    (inside : ∀ q ∈ S, Part q Q ∨ ∃ s ∈ as, Part q s) : Settled H bs mid heap := by
+  have here := (List.pairwise_cons.mp h.off).2
+  simp only [List.pairwise_append, List.mem_append] at here
+  obtain ⟨_, ⟨_, _, cross⟩, cross'⟩ := here
+  refine step.settled some (fun q mem => (h.mine (by simp [mem])).1) fun q mem =>
+    List.forall_mem_append.mpr ⟨fun s other => cross s other q mem, fun s other => ?_⟩
+  rcases inside s other with part | ⟨t, own, part⟩
+  · exact ((h.mine (b := q) (by simp [mem])).2 Q (.head _)).mono part
+  · exact (cross' t own q (.inr mem)).mono part
+
+/-- The own ranges keep their bytes and blocks in a call that does not get them. -/
+theorem TipRun.called (h : TipRun p lib H W K cell r m Q rs i V R (as ++ (X ++ bs)) n mid)
+    (step : NodeStep p H W' K c s V R X u mid out q heap i' V' R' X')
+    (stack : callStack s u = Q) : Settled H (topPart r :: (as ++ bs)) mid heap := by
+  subst stack
+  have here := h.off
+  simp only [List.pairwise_cons, List.pairwise_append, List.mem_append] at here
+  obtain ⟨top, _, ⟨_, _, cross⟩, cross'⟩ := here
+  have own (b : Word × Nat) (mem : b ∈ topPart r :: (as ++ bs)) :
+      H.Owned mid b.1 b.2 ∧ ∀ t ∈ callStack s u :: nodeParts K V R, Apart t b := by
+    refine (List.mem_cons.mp mem).elim (fun e => ?_) fun mem => h.mine ?_
+    · exact e ▸ h.run.own _ (.head _)
+    · simp only [List.mem_append] at mem ⊢
+      tauto
+  refine step.moved.settled (fun b mem => (own b mem).1) fun b mem => List.forall_mem_cons.mpr
+    ⟨(own b mem).2 _ (.head _), List.forall_mem_append.mpr ⟨fun t other => ?_, fun t other =>
+      (own b mem).2 t (.tail _ other)⟩⟩
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact (top t (.inr (.inl other))).symm
+  · exact (List.mem_append.mp mem).elim (fun mem => (cross' b mem t (.inl other)).symm)
+      fun mem => cross t other b mem
 
 /-- A step of the program in its own ranges and on the stack. -/
 theorem TipRun.aside (h : TipRun p lib H W K cell r m Q rs i V R own n mid)

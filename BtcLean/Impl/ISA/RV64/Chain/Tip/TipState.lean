@@ -98,7 +98,7 @@ theorem leads_tipCall (state : TipState p lib H C K cell r m Q rs f i V (as ++ (
     (off : ∀ f' q E heap, out f' q E heap → E.Pairwise Apart)
     (next : ∀ f' q E heap, q 2 = u 2 → Keeps saved q u →
       TipState p lib H C K cell r m Q rs f' i V (as ++ (E ++ bs)) (n + c) heap →
-        out f' q E heap → (∀ s ∈ topPart r :: (as ++ bs), Copy mid heap s.1 s.1 s.2) →
+        out f' q E heap → Settled H (topPart r :: (as ++ bs)) mid heap →
           Later p m0 heap → Leads p lib ⟨u 1, q, heap⟩ post) :
     Leads p lib ⟨pc, u, mid⟩ post := by
   obtain ⟨V', R, calm, run⟩ := state
@@ -106,8 +106,8 @@ theorem leads_tipCall (state : TipState p lib H C K cell r m Q rs f i V (as ++ (
   refine leads_handed (call V' R calm { ready with later := base.trans ready.later }) run.saved.1.keep
     fun q heap q2 saves keeps ⟨f', i', W, R', E, step⟩ same => ?_
   obtain ⟨rfl, calm', result⟩ := step.out
-  obtain ⟨run', copies⟩ := run.call step same stack (off f' q E heap result)
-  exact next f' q E heap q2 saves ⟨W, R', calm.trans calm', run'⟩ result copies (base.trans run'.run.later)
+  obtain ⟨run', _⟩ := run.call step same stack (off f' q E heap result)
+  exact next f' q E heap q2 saves ⟨W, R', calm.trans calm', run'⟩ result (run.called step stack) (base.trans run'.run.later)
 
 /-- The program calls a function of the node that gets no range of the program. -/
 theorem leads_tipBare {f' : TipPhase} {good : (Nat → Word) → Prop}
@@ -118,13 +118,13 @@ theorem leads_tipBare {f' : TipPhase} {good : (Nat → Word) → Prop}
       TipDoes p lib H C K c f' i V' R [] pc u mid (Again [] good))
     (next : ∀ q heap, q 2 = u 2 → Keeps saved q u →
       TipState p lib H C K cell r m Q rs f' i V own (n + c) heap → good q →
-        (∀ s ∈ topPart r :: own, Copy mid heap s.1 s.1 s.2) → Later p m0 heap →
+        Settled H (topPart r :: own) mid heap → Later p m0 heap →
           Leads p lib ⟨u 1, q, heap⟩ post) : Leads p lib ⟨pc, u, mid⟩ post := by
   have form : own ++ ([] ++ []) = own := by simp
   refine leads_tipCall (as := own) (X := []) (bs := []) (form.symm ▸ state) base stack link room enough call
     (fun f' q E heap ⟨_, same, _⟩ => same ▸ .nil) fun f' q E heap q2 saves state
-      ⟨phase, same, result⟩ copies later => ?_
+      ⟨phase, same, result⟩ settled later => ?_
   subst same phase
-  exact next q heap q2 saves (form ▸ state) result (List.append_nil own ▸ copies) later
+  exact next q heap q2 saves (form ▸ state) result (List.append_nil own ▸ settled) later
 
 end BtcLean.Impl.ISA.RV64.Chain

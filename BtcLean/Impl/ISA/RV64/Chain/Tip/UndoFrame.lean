@@ -42,10 +42,16 @@ abbrev undoParts (r : Nat → Word) : List (Word × Nat) :=
   [undoLow r, undoPair r, undoVector r, undoBest r, undoHash r, undoView r, (r 2 - 640#64, 64),
     (r 2 - 1048576#64, 3184)]
 
+/-- The parts without the coin view. -/
+abbrev undoRest (r : Nat → Word) : List (Word × Nat) :=
+  [undoLow r, undoPair r, undoVector r, undoBest r, undoHash r, (r 2 - 640#64, 64),
+    (r 2 - 1048576#64, 3184)]
+
 variable {r : Nat → Word}
 
 /-- They are parts of the stack of the function. -/
-theorem undo_parts : ∀ q ∈ undoDeep r :: topPart r :: undoParts r, Part q (callStack 1048576 r) := by
+theorem undo_parts :
+    ∀ q ∈ undoDeep r :: topPart r :: undoParts r, Part q (callStack 1048576 r) := by
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> region
 
