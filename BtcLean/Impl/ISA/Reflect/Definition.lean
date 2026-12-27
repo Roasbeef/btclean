@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Symbolic.Bits
-import BtcLean.Impl.ISA.Symbolic.Sum
+import BtcLean.Impl.ISA.Reflect.Bits
+import BtcLean.Impl.ISA.Reflect.Sum
 
 /-!
   # Named intermediate words
@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.Symbolic.Sum
   * Definitions that compare equal are equal.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- The word that a name stands for. -/
 inductive Definition where
@@ -29,8 +29,8 @@ namespace Definition
 /-- A number for the search in a table. -/
 def key : Definition → Nat
   | input => 0
-  | sum n => 2 * n
-  | bits b => 2 * b.key + 1
+  | sum n => 2 * (n % 0x1fffffffffffffff) + 1
+  | bits b => 2 * b.key + 2
 
 /-- Compare two definitions. -/
 def beq : Definition → Definition → Bool
@@ -68,4 +68,4 @@ theorem value_congr {k : Nat} {ρ σ : Nat → BitVec 32} (same : ∀ i < k, ρ 
 
 end Definition
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

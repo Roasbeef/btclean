@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Served
-import BtcLean.Impl.ISA.RV64.Symbolic.CodeImage
-import BtcLean.Impl.ISA.RV64.Symbolic.Step
+import BtcLean.Impl.ISA.RV64.Reflect.CodeNumeral
+import BtcLean.Impl.ISA.RV64.Reflect.Step
 
 /-!
   # Symbolic runs of RV64 code
@@ -15,10 +15,10 @@ import BtcLean.Impl.ISA.RV64.Symbolic.Step
     byte outside its writable ranges.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Symbolic
+namespace BtcLean.Impl.ISA.RV64.Reflect
 
 open BtcLean.Impl.Btcd.RiscV (Word State)
-open BtcLean.Impl.ISA.Symbolic
+open BtcLean.Impl.ISA.Reflect
 
 /-- The registers that a library function keeps. -/
 def saved : List Nat := [2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
@@ -53,7 +53,7 @@ def reverseCall (t : Table) (s : Snapshot) : Result Snapshot :=
   | _, _ => .fail 15
 
 /-- One instruction or one library call. -/
-def advance (t : Table) (shapes : List Shape) (c : CodeImage) (entry : Nat) (s : Snapshot) :
+def advance (t : Table) (shapes : List Shape) (c : CodeNumeral) (entry : Nat) (s : Snapshot) :
     Result Snapshot := match s.pc.beq entry with
   | true => reverseCall t s
   | false => match c.fetch s.pc with
@@ -63,13 +63,13 @@ def advance (t : Table) (shapes : List Shape) (c : CodeImage) (entry : Nat) (s :
     | none => .fail 17
 
 /-- A given number of instructions and library calls. -/
-def run (t : Table) (shapes : List Shape) (c : CodeImage) (entry : Nat) :
+def run (t : Table) (shapes : List Shape) (c : CodeNumeral) (entry : Nat) :
     Nat → Snapshot → Result Snapshot
   | 0, s => .ok s
   | n + 1, s => (advance t shapes c entry s).bind (run t shapes c entry n)
 
 variable {t : Table} {A : Assignment} {p : Permissions} {lib : Library} {shapes : List Shape}
-  {c : CodeImage} {entry n : Nat} {s s' : Snapshot} {u : State}
+  {c : CodeNumeral} {entry n : Nat} {s s' : Snapshot} {u : State}
 
 private theorem nth_keep (l : List Value) (i j : Nat) :
     nth .top j (keep i l) = nth .top j l ∧ i + j ∈ saved ∨ nth .top j (keep i l) = .top := by
@@ -159,9 +159,9 @@ private theorem advance_holds (ready : t.Ready) (layout : Layout A p shapes)
       · rename_i even
         have even := Nat.eq_of_beq_eq_true even
         obtain ⟨allowed, next⟩ := step_holds ready layout held h
-        obtain ⟨fetched, low, high⟩ := CodeImage.fetch_holds loaded.mapped dec u.regs
+        obtain ⟨fetched, low, high⟩ := CodeNumeral.fetch_holds loaded.mapped dec u.regs
         rw [← held.pc] at fetched
-        have size : c.bytes.size = c.size := by simp [CodeImage.bytes]
+        have size : c.bytes.size = c.size := by simp [CodeNumeral.bytes]
         have span := loaded.executable
         rw [size] at span
         have part := span.field (s.pc - c.base) width (by omega)
@@ -194,4 +194,4 @@ theorem run_holds (ready : t.Ready) (layout : Layout A p shapes) (loaded : c.Loa
     exact (ih loaded' next rest).mono fun w ⟨last, same'⟩ =>
       ⟨last, fun x out => (same' x out).trans (same x out)⟩
 
-end BtcLean.Impl.ISA.RV64.Symbolic
+end BtcLean.Impl.ISA.RV64.Reflect

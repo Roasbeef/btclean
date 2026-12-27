@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.Symbolic.IndexTree
-import BtcLean.Impl.ISA.Symbolic.Result
-import BtcLean.Impl.ISA.Symbolic.SearchTree
+import BtcLean.Impl.ISA.Reflect.IndexTree
+import BtcLean.Impl.ISA.Reflect.Result
+import BtcLean.Impl.ISA.Reflect.SearchTree
 
 /-!
   # A table of named words
@@ -17,7 +17,7 @@ import BtcLean.Impl.ISA.Symbolic.SearchTree
   * A search returns a name with the value of the requested definition.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- The definitions of a run with a search tree for them. -/
 structure Table where
@@ -118,4 +118,4 @@ theorem value_unit {ρ : Nat → BitVec 32} {k n : Nat} (h : unit k = .ok n) :
 
 end Table
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

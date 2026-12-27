@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Symbolic.Storage
+import BtcLean.Impl.ISA.Reflect.Storage
 
 /-!
   # The arithmetic of a hash round
@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.Symbolic.Storage
   * Computing a term on expressions gives an expression for its value.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- A formula over the words of an argument list. -/
 inductive Term where
@@ -148,4 +148,4 @@ theorem Result.fold_sound {α β γ : Type} {R : β → γ → Prop} {f : β →
     obtain ⟨d, first, rest⟩ := Result.of_bind eq
     exact ih (one a b c d h first) rest
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

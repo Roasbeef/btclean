@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Symbolic.Definition
+import BtcLean.Impl.ISA.Reflect.Definition
 
 /-!
   # Definitions by name
@@ -7,7 +7,7 @@ import BtcLean.Impl.ISA.Symbolic.Definition
   tree is free.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- A map from names to definitions. -/
 inductive IndexTree where
@@ -27,4 +27,4 @@ def IndexTree.get : IndexTree → Nat → Definition
       | true => left.get (rest / 2)
       | false => right.get (rest / 2)
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

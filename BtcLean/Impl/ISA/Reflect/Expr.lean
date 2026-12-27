@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Symbolic.Table
+import BtcLean.Impl.ISA.Reflect.Table
 
 /-!
   # Words as sums or as bitwise functions
@@ -13,7 +13,7 @@ import BtcLean.Impl.ISA.Symbolic.Table
     compute the operation on their values.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- A 32-bit word in terms of named words. -/
 inductive Expr where
@@ -212,4 +212,4 @@ theorem turn_den {n mask : Nat} {a e : Expr} (h : t.turn n mask a = .ok e) : n <
 
 end Table
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

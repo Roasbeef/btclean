@@ -1,5 +1,5 @@
 import BtcLean.Crypto.Sha256
-import BtcLean.Impl.ISA.Symbolic.Words
+import BtcLean.Impl.ISA.Reflect.Words
 
 /-!
   # The SHA-256 compression function on expressions
@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.Symbolic.Words
   * The same loop on expressions gives expressions for its result.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic.Sha256
+namespace BtcLean.Impl.ISA.Reflect.Sha256
 
 open BtcLean.Sha256 (compress rotr roundConstants)
 
@@ -239,4 +239,4 @@ theorem compress_run {state block : Array UInt32} {s b r : List Expr} (ready : t
     change A.den t (nth (.const 0) i []) = _
     cases i <;> rfl
 
-end BtcLean.Impl.ISA.Symbolic.Sha256
+end BtcLean.Impl.ISA.Reflect.Sha256

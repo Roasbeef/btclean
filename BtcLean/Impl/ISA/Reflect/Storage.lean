@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Symbolic.Cell
-import BtcLean.Impl.ISA.Symbolic.Place
+import BtcLean.Impl.ISA.Reflect.Cell
+import BtcLean.Impl.ISA.Reflect.Place
 
 /-!
   # Symbolic memory
@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.Symbolic.Place
     memory.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span DataAccess)
@@ -74,6 +74,55 @@ def Holds (t : Table) (A : Assignment) (shapes : List Shape) (m : Memory) (cells
 
 variable {t : Table} {A : Assignment} {p : Permissions} {shapes : List Shape} {m : Memory}
   {cells : Cells} {base off width : Nat} {write : Bool} {q : Place} {s : Shape} {c : Cell}
+
+/-- Each element of the first list fits the element of the second. -/
+def fitsRow : List Cell → List Cell → Bool
+  | _, [] => true
+  | [], _ :: _ => false
+  | c :: cs, d :: ds => match c.fits d with
+    | true => fitsRow cs ds
+    | false => false
+
+/-- The second description follows from the first. -/
+def fits : Cells → Cells → Bool
+  | _, [] => true
+  | [], _ :: _ => false
+  | c :: cs, d :: ds => match fitsRow c d with
+    | true => fits cs ds
+    | false => false
+
+private theorem fitsRow_nth : ∀ {c d : List Cell} (_ : fitsRow c d = true) (j : Nat),
+    (nth unknown j c).fits (nth unknown j d) = true ∨ nth unknown j d = unknown
+  | _, [], _, j => .inr (by cases j <;> rfl)
+  | [], _ :: _, h, _ => by contradiction
+  | c :: cs, d :: ds, h, j => by
+    unfold fitsRow at h
+    split at h
+    · cases j with
+      | zero => exact .inl ‹_›
+      | succ j => exact fitsRow_nth h j
+    · contradiction
+
+private theorem fits_nth : ∀ {c d : Cells} (_ : fits c d = true) (i : Nat),
+    fitsRow (nth [] i c) (nth [] i d) = true
+  | _, [], _, i => by cases i <;> (unfold nth fitsRow; rfl)
+  | [], _ :: _, h, _ => by contradiction
+  | c :: cs, d :: ds, h, i => by
+    unfold fits at h
+    split at h
+    · cases i with
+      | zero => assumption
+      | succ i => exact fits_nth h i
+    · contradiction
+
+/-- Weaker cells fit the same memory. -/
+theorem fits_holds {cells' : Cells} (h : cells.fits cells' = true)
+    (held : cells.Holds t A shapes m) : cells'.Holds t A shapes m := by
+  intro i s range j inside
+  rcases fitsRow_nth (fits_nth h i) j with fit | top
+  · exact Cell.fits_holds fit (held i s range j inside)
+  · rw [top]
+    trivial
 
 /-- The bytes around a place. -/
 def around (A : Assignment) (s : Shape) (m : Memory) (q : Place) : Word :=
@@ -153,4 +202,4 @@ theorem set_holds (layout : Layout A p shapes) (held : cells.Holds t A shapes m)
 
 end Cells
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

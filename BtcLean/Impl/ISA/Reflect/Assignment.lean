@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Symbolic.Expr
+import BtcLean.Impl.ISA.Reflect.Expr
 import BtcLean.Impl.Btcd.RiscV.Instruction
 
 /-!
@@ -9,7 +9,7 @@ import BtcLean.Impl.Btcd.RiscV.Instruction
   is the address 0, so an offset from it is a constant.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 open BtcLean.Impl.Btcd.RiscV (Word)
 
@@ -25,4 +25,4 @@ structure Assignment where
 /-- The value of an expression for a table and an assignment. -/
 def Assignment.den (A : Assignment) (t : Table) (e : Expr) : BitVec 32 := e.den (t.value A.free)
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

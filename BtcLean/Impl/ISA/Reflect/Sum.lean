@@ -14,7 +14,7 @@ import Mathlib.Tactic.Ring
   * A sum only depends on the words with a lane below its length.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- The low half of each of the first `l` lanes. -/
 def lanes : Nat → Nat
@@ -167,4 +167,4 @@ def capacity : Nat := 1024
 /-- The value of a packed sum. Lane 0 belongs to word 0. -/
 def sumValue (ρ : Nat → BitVec 32) (n : Nat) : BitVec 32 := laneSum ρ capacity 0 n
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

@@ -16,7 +16,7 @@ import Mathlib.Tactic.IntervalCases
   * A diagram only depends on the words that it mentions.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- A bitwise function of rotated words. The test `32 * k + r` reads the word
 `k` rotated to the right by `r`. -/
@@ -50,7 +50,7 @@ theorem Bitwise.and : Bitwise Nat.land (· &&& ·) := by
   · apply BitVec.eq_of_toNat_eq
     simp
   · ext i hi
-    simp [Symbolic.choose]
+    simp [Reflect.choose]
     cases x[i] <;> simp
 
 /-- Disjunction is bitwise. -/
@@ -59,7 +59,7 @@ theorem Bitwise.or : Bitwise Nat.lor (· ||| ·) := by
   · apply BitVec.eq_of_toNat_eq
     simp
   · ext i hi
-    simp [Symbolic.choose]
+    simp [Reflect.choose]
     cases x[i] <;> simp
 
 /-- Exclusive disjunction is bitwise. -/
@@ -68,7 +68,7 @@ theorem Bitwise.xor : Bitwise Nat.xor (· ^^^ ·) := by
   · apply BitVec.eq_of_toNat_eq
     simp
   · ext i hi
-    simp [Symbolic.choose]
+    simp [Reflect.choose]
     cases x[i] <;> simp
 
 namespace Bits
@@ -289,8 +289,8 @@ theorem den_rotate {n : Nat} (lt : n < 32) (b : Bits) :
 /-- A number that differs for different diagrams in practice. It only speeds up
 the search in a table. -/
 def key : Bits → Nat
-  | leaf a => a * 2 + 1
-  | node v l h => ((key l * 0x10000000000 + key h) * 0x1000000 + v) * 2
+  | leaf a => a + 1
+  | node v l h => ((key l * 0x10000000000 + key h) * 0x1000000 + v) % 0x1fffffffffffffff
 
 /-- The number of a word that the diagram returns unchanged. -/
 def word : Bits → Option Nat
@@ -344,4 +344,4 @@ theorem den_congr {k : Nat} (same : ∀ i < k, ρ i = σ i) :
 
 end Bits
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

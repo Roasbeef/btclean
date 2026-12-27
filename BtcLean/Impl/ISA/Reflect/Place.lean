@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Symbolic.Result
-import BtcLean.Impl.ISA.Symbolic.Shape
+import BtcLean.Impl.ISA.Reflect.Result
+import BtcLean.Impl.ISA.Reflect.Shape
 
 /-!
   # The range and offset of a memory access
@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.Symbolic.Shape
     the alignment and the permission that the access needs.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- A position inside one of the ranges of a run. -/
 structure Place where
@@ -76,4 +76,4 @@ theorem find_valid {base off width : Nat} {write : Bool} {all : List Shape} {q :
 
 end Place
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

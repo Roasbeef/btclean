@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Symbolic.Storage
+import BtcLean.Impl.ISA.Reflect.Storage
 
 /-!
   # Symbolic state of the RV64 machine
@@ -7,10 +7,10 @@ import BtcLean.Impl.ISA.Symbolic.Storage
   * A write to a register changes the description of that register alone.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Symbolic
+namespace BtcLean.Impl.ISA.RV64.Reflect
 
 open BtcLean.Impl.Btcd.RiscV (Word State)
-open BtcLean.Impl.ISA.Symbolic
+open BtcLean.Impl.ISA.Reflect
 
 /-- The program counter, the registers and the memory of a run. -/
 structure Snapshot where
@@ -73,6 +73,38 @@ theorem put_regs (held : s.Registers t A r) (new : v.Holds t A x) (width d : Nat
 
 variable {shapes : List Shape} {u : State}
 
+/-- The second description follows from the first, except for the program
+counter. -/
+def fitsData (s s' : Snapshot) : Bool :=
+  (List.range 32).all (fun i => (s.reg i).fits (s'.reg i)) && s'.regs.length.beq 32 &&
+    s.cells.fits s'.cells
+
+/-- The second description follows from the first. -/
+def fits (s s' : Snapshot) : Bool := s.pc.beq s'.pc && s.fitsData s'
+
+private theorem nth_outside : ∀ (l : List Value) (i : Nat), l.length ≤ i → nth .top i l = .top
+  | [], i, _ => by cases i <;> rfl
+  | _ :: rest, i + 1, h => nth_outside rest i (by simpa using h)
+
+/-- Weaker descriptions of the registers and the memory. -/
+theorem fitsData_holds {s' : Snapshot} (h : s.fitsData s' = true) (held : s.Holds t A shapes u) :
+    s'.Registers t A u.regs ∧ s'.cells.Holds t A shapes u.mem := by
+  rw [fitsData, Bool.and_eq_true, Bool.and_eq_true, List.all_eq_true] at h
+  refine ⟨fun i => ?_, Cells.fits_holds h.2 held.cells⟩
+  by_cases lt : i < 32
+  · exact Value.fits_holds (h.1.1 i (List.mem_range.mpr lt)) (held.regs i)
+  · obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (n := i) (by omega)
+    change (nth .top (i + 1) s'.regs).Holds _ _ _
+    rw [nth_outside _ _ (by rw [Nat.eq_of_beq_eq_true h.1.2]; omega)]
+    trivial
+
+/-- A weaker description fits the same state. -/
+theorem fits_holds {s' : Snapshot} (h : s.fits s' = true) (held : s.Holds t A shapes u) :
+    s'.Holds t A shapes u := by
+  rw [fits, Bool.and_eq_true] at h
+  obtain ⟨regs, cells⟩ := fitsData_holds h.2 held
+  exact ⟨by rw [held.pc, Nat.eq_of_beq_eq_true h.1], regs, cells⟩
+
 /-- The state after an instruction that writes one register. -/
 theorem put_holds (held : s.Holds t A shapes u) (new : v.Holds t A x) (width d : Nat) :
     (s.put width d v).Holds t A shapes
@@ -83,4 +115,4 @@ theorem put_holds (held : s.Holds t A shapes u) (new : v.Holds t A x) (width d :
 
 end Snapshot
 
-end BtcLean.Impl.ISA.RV64.Symbolic
+end BtcLean.Impl.ISA.RV64.Reflect

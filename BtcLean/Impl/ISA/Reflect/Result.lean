@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Symbolic.Definition
+import BtcLean.Impl.ISA.Reflect.Definition
 
 /-!
   # Results of a symbolic computation
@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.Symbolic.Definition
   * A successful sequence consists of two successful parts.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- A value or the reason why there is none. -/
 inductive Result (α : Type) where
@@ -43,4 +43,4 @@ theorem of_bind {x : Result α} {f : α → Result β} {b : β} (h : x.bind f = 
 
 end Result
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Symbolic.Term
+import BtcLean.Impl.ISA.Reflect.Term
 
 /-!
   # Lists of expressions for arrays of words
@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.Symbolic.Term
   * Reading and replacing an element agree with the array operations.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- The expressions have the values of the array elements. -/
 structure Words (t : Table) (A : Assignment) (ws : Array UInt32) (es : List Expr) : Prop where
@@ -73,4 +73,4 @@ theorem zeros (n : Nat) : Words t A (Array.replicate n 0) (List.replicate n (.co
 
 end Words
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

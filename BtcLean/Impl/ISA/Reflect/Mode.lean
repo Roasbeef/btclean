@@ -11,7 +11,7 @@ import Std.Tactic.BVDecide
   * In each mode the low half of the register is the word.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- What is known about the high half. -/
 inductive Mode where
@@ -62,4 +62,4 @@ theorem eq_of_beq {a b : Mode} (h : beq a b = true) : a = b := by
 
 end Mode
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

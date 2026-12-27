@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Symbolic.Assignment
-import BtcLean.Impl.ISA.Symbolic.Mode
+import BtcLean.Impl.ISA.Reflect.Assignment
+import BtcLean.Impl.ISA.Reflect.Mode
 import Std.Tactic.BVDecide
 
 /-!
@@ -14,7 +14,7 @@ import Std.Tactic.BVDecide
     assignment that fits the operands.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 open BtcLean.Impl.Btcd.RiscV (Word)
 
@@ -128,6 +128,43 @@ theorem expr_holds (h : v.expr = .ok e) (fits : v.Holds t A w) : v.mode.Holds (A
 /-- The word is the low half of the register. -/
 theorem expr_low (h : v.expr = .ok e) (fits : v.Holds t A w) : w.truncate 32 = A.den t e :=
   (expr_holds h fits).low
+
+/-- The second description follows from the first. -/
+def fits : Value → Value → Bool
+  | _, top => true
+  | word m x, word n y => (n.beq .loose || m.beq n) && x.beq y
+  | addr p i, addr q j => p.beq q && i.beq j
+  | _, _ => false
+
+/-- A weaker description fits the same contents. -/
+theorem fits_holds (h : fits a b = true) (ha : a.Holds t A w) : b.Holds t A w := by
+  unfold fits at h
+  split at h
+  · trivial
+  · rw [Bool.and_eq_true, Bool.or_eq_true] at h
+    rw [Holds, ← Expr.eq_of_beq h.2]
+    rcases h.1 with eq | eq
+    · rw [Mode.eq_of_beq eq]
+      exact Mode.Holds.low ha
+    · rw [← Mode.eq_of_beq eq]
+      exact ha
+  · rw [Bool.and_eq_true] at h
+    rwa [← Nat.eq_of_beq_eq_true h.1, ← Nat.eq_of_beq_eq_true h.2]
+  · contradiction
+
+/-- Both registers hold the same address. -/
+def same : Value → Value → Bool
+  | addr p i, addr q j => p.beq q && i.beq j
+  | _, _ => false
+
+/-- Registers with the same address are equal. -/
+theorem same_eq (h : same a b = true) (ha : a.Holds t A x) (hb : b.Holds t A y) : x = y := by
+  unfold same at h
+  split at h
+  · rw [Bool.and_eq_true] at h
+    rw [← Nat.eq_of_beq_eq_true h.1, ← Nat.eq_of_beq_eq_true h.2] at hb
+    exact ha.trans hb.symm
+  · contradiction
 
 /-- Add two words. The mode is the one of the instruction. -/
 def add (t : Table) (m : Mode) (a b : Value) : Result Value :=
@@ -283,4 +320,4 @@ theorem xor_holds (h : bitwise t Nat.xor a b = .ok v) (ha : a.Holds t A x)
 
 end Value
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

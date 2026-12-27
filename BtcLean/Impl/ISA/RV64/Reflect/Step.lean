@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Symbolic.Snapshot
+import BtcLean.Impl.ISA.RV64.Reflect.Snapshot
 
 /-!
   # Symbolic execution of one RV64 instruction
@@ -8,10 +8,10 @@ import BtcLean.Impl.ISA.RV64.Symbolic.Snapshot
     memory access, and the new description fits the new machine state.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Symbolic
+namespace BtcLean.Impl.ISA.RV64.Reflect
 
 open BtcLean.Impl.Btcd.RiscV (Word State Instruction execute readLE storeLE)
-open BtcLean.Impl.ISA.Symbolic
+open BtcLean.Impl.ISA.Reflect
 
 /-- The place of an access at a constant distance from a register. -/
 def locate (shapes : List Shape) (v : Value) (disp : Word) (width : Nat) (write : Bool) :
@@ -45,7 +45,9 @@ def step (t : Table) (shapes : List Shape) (op : Instruction) (width : Nat) (s :
   | .xori d a v => write s width d (Value.bitwise t Nat.xor (s.reg a) (.addr 0 v.toNat))
   | .band d a b => write s width d (Value.bitwise t Nat.land (s.reg a) (s.reg b))
   | .bor d a b => write s width d (Value.bitwise t Nat.lor (s.reg a) (s.reg b))
-  | .bxor d a b => write s width d (Value.bitwise t Nat.xor (s.reg a) (s.reg b))
+  | .bxor d a b => match (s.reg a).same (s.reg b) with
+    | true => .ok (s.put width d (.addr 0 0))
+    | false => write s width d (Value.bitwise t Nat.xor (s.reg a) (s.reg b))
   | .slliw d a n => match Nat.blt n 32 with
     | true => write s width d
         (Value.turn t .signed ((32 - n) % 32) (Bits.ones <<< n % 0x100000000) (s.reg a))
@@ -278,8 +280,16 @@ theorem step_holds (ready : t.Ready) (layout : Layout A p shapes) (held : s.Hold
     exact ⟨trivial, write_holds held h fun w eq =>
       Value.or_holds eq (held.regs a) (held.regs b)⟩
   case bxor d a b =>
-    exact ⟨trivial, write_holds held h fun w eq =>
-      Value.xor_holds eq (held.regs a) (held.regs b)⟩
+    unfold step at h
+    dsimp only at h
+    split at h
+    · rename_i same
+      cases h
+      refine ⟨trivial, Snapshot.put_holds held ?_ width d⟩
+      rw [Value.same_eq same (held.regs a) (held.regs b), BitVec.xor_self]
+      exact imm_holds 0
+    · exact ⟨trivial, write_holds held h fun w eq =>
+        Value.xor_holds eq (held.regs a) (held.regs b)⟩
   case slliw d a n =>
     unfold step at h
     dsimp only at h
@@ -384,4 +394,4 @@ theorem step_holds (ready : t.Ready) (layout : Layout A p shapes) (held : s.Hold
       · contradiction
     · contradiction
 
-end BtcLean.Impl.ISA.RV64.Symbolic
+end BtcLean.Impl.ISA.RV64.Reflect

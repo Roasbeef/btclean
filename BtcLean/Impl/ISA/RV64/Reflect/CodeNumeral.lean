@@ -11,13 +11,13 @@ import BtcLean.Impl.ISA.RV64.Access
     machine fetches from memory with the same bytes.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Symbolic
+namespace BtcLean.Impl.ISA.RV64.Reflect
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State Instruction readLE decode16 decode32)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 
 /-- A linked function. -/
-structure CodeImage where
+structure CodeNumeral where
   /-- The linked address of the first byte. -/
   base : Nat
   /-- The number of bytes. -/
@@ -25,14 +25,14 @@ structure CodeImage where
   /-- The bytes as a little-endian numeral. -/
   code : Nat
 
-namespace CodeImage
+namespace CodeNumeral
 
 /-- The bytes in order of their address. -/
-def bytes (c : CodeImage) : Array (BitVec 8) :=
+def bytes (c : CodeNumeral) : Array (BitVec 8) :=
   Array.ofFn (n := c.size) fun i => BitVec.ofNat 8 (c.code >>> (8 * i.val))
 
 /-- Decode the instruction at an address. It has to lie inside the function. -/
-def fetch (c : CodeImage) (pc : Nat) : Option (Instruction × Nat) :=
+def fetch (c : CodeNumeral) (pc : Nat) : Option (Instruction × Nat) :=
   match Nat.ble c.base pc with
   | true =>
     let rest := c.code >>> (8 * (pc - c.base))
@@ -45,7 +45,7 @@ def fetch (c : CodeImage) (pc : Nat) : Option (Instruction × Nat) :=
       | false => none
   | false => none
 
-variable {c : CodeImage} {m : Memory} {pc n : Nat} {op : Instruction}
+variable {c : CodeNumeral} {m : Memory} {pc n : Nat} {op : Instruction}
 
 private theorem read (mapped : Mapped (BitVec.ofNat 64 c.base) c.bytes m) {off : Nat}
     (bound : off + n ≤ c.size) (small : n ≤ 8) :
@@ -127,12 +127,12 @@ theorem fetch_holds (mapped : Mapped (BitVec.ofNat 64 c.base) c.bytes m)
   · contradiction
 
 /-- The function is loaded at its address and can run. -/
-structure Loaded (c : CodeImage) (p : Permissions) (m : Memory) : Prop where
+structure Loaded (c : CodeNumeral) (p : Permissions) (m : Memory) : Prop where
   /-- The memory has the bytes of the function. -/
   mapped : Mapped (BitVec.ofNat 64 c.base) c.bytes m
   /-- The bytes are executable. -/
   executable : Span p.executable (BitVec.ofNat 64 c.base) c.bytes.size
 
-end CodeImage
+end CodeNumeral
 
-end BtcLean.Impl.ISA.RV64.Symbolic
+end BtcLean.Impl.ISA.RV64.Reflect

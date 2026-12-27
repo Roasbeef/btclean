@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Symbolic.Half
+import BtcLean.Impl.ISA.Reflect.Half
 import BtcLean.Impl.Btcd.RiscV.Machine
 
 /-!
@@ -11,7 +11,7 @@ import BtcLean.Impl.Btcd.RiscV.Machine
     the symbolic operation describes.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 
@@ -56,7 +56,12 @@ def load : Cell → Value
   | pair (.some e) _ => .word .loose e
   | pair _ _ => .top
 
-variable {t : Table} {A : Assignment} {c : Cell} {h : Half} {w w' : Word}
+/-- The second description follows from the first. -/
+def fits (c : Cell) : Cell → Bool
+  | whole v => c.load.fits v
+  | pair l h => (c.half false).fits l && (c.half true).fits h
+
+variable {t : Table} {A : Assignment} {c d : Cell} {h : Half} {w w' : Word}
 
 /-- One word of a cell. -/
 theorem half_holds (fits : c.Holds t A w) (high : Bool) :
@@ -85,6 +90,15 @@ theorem load_holds (fits : c.Holds t A w) : c.load.Holds t A w := by
   · exact fits
   · exact fits.1
   · trivial
+
+/-- A weaker description fits the same contents. -/
+theorem fits_holds (eq : c.fits d = true) (held : c.Holds t A w) : d.Holds t A w := by
+  cases d with
+  | whole v => exact Value.fits_holds eq (load_holds held)
+  | pair l h =>
+    rw [fits, Bool.and_eq_true] at eq
+    exact ⟨Half.fits_holds eq.1 (half_holds held false),
+      Half.fits_holds eq.2 (half_holds held true)⟩
 
 /-- The bytes of a cell. -/
 private theorem bytes (m : Memory) (a : Word) : readLE m a 8 =
@@ -145,4 +159,4 @@ theorem store_byte (m : Memory) (a v : Word) {k : Nat} (lt : k < 8) :
 
 end Cell
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

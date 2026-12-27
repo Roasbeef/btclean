@@ -7,7 +7,7 @@ import Lean.Elab.Deriving.ToExpr
   definition, so nothing has to be proved about the search.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- A binary search tree from keys to names. -/
 inductive SearchTree where
@@ -26,4 +26,4 @@ def SearchTree.find (k : Nat) : SearchTree → Nat
       | true => left.find k
       | false => right.find k
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Symbolic.Value
+import BtcLean.Impl.ISA.Reflect.Value
 
 /-!
   # Symbolic contents of 4 bytes of memory
@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.Symbolic.Value
   * Storing one byte and loading one byte describe the machine operation.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 /-- The contents of 4 bytes, least significant byte first. -/
 inductive Half where
@@ -55,6 +55,23 @@ theorem bits_holds (fits : h.Holds t A x) (eq : h.bits t = .ok b) :
   | part m b =>
     cases eq
     exact fits
+
+/-- The second description follows from the first. -/
+def fits : Half → Half → Bool
+  | _, none => true
+  | some x, some y => x.beq y
+  | part m b, part n c => m.beq n && b.beq c
+  | _, _ => false
+
+/-- A weaker description fits the same contents. -/
+theorem fits_holds (eq : fits h h' = true) (held : h.Holds t A x) : h'.Holds t A x := by
+  unfold fits at eq
+  split at eq
+  · trivial
+  · rwa [← Expr.eq_of_beq eq]
+  · rw [Bool.and_eq_true] at eq
+    rwa [← Nat.eq_of_beq_eq_true eq.1, ← Bits.eq_of_beq eq.2]
+  · contradiction
 
 /-- The word as a register value. -/
 def load (m : Mode) : Half → Value
@@ -160,4 +177,4 @@ theorem store_holds {k : Nat} (lt : k < 4) (fits : h.Holds t A x)
 
 end Half
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect

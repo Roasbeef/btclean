@@ -1,6 +1,6 @@
 import BtcLean.Impl.Btcd.RiscV.Heap
 import BtcLean.Impl.ISA.RV64.Call
-import BtcLean.Impl.ISA.Symbolic.Assignment
+import BtcLean.Impl.ISA.Reflect.Assignment
 import Std.Tactic.BVDecide
 
 /-!
@@ -15,7 +15,7 @@ import Std.Tactic.BVDecide
   * A store inside a range is a store to its view.
 -/
 
-namespace BtcLean.Impl.ISA.Symbolic
+namespace BtcLean.Impl.ISA.Reflect
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span DataAccess)
@@ -125,4 +125,4 @@ theorem store_other {u : Shape} (v : Word) (bound : rel + width ≤ u.size)
 
 end Shape
 
-end BtcLean.Impl.ISA.Symbolic
+end BtcLean.Impl.ISA.Reflect
