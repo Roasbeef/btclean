@@ -17,11 +17,22 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `GetBlockSubsidy` | Core RV64 | [`leads_blockSubsidy`](../BtcLean/Impl/ISA/RV64/Chain/BlockSubsidy.lean) |
 | `base_uint::CompareTo` | Core RV64 | [`leads_uintCompare`](../BtcLean/Impl/ISA/RV64/Chain/UintCompare.lean) |
 | `UintToArith256` | Core RV64 | [`leads_uintToArith`](../BtcLean/Impl/ISA/RV64/Chain/UintToArith.lean) |
+| `base_uint::EqualTo` | Core RV64 | [`leads_uintEqual`](../BtcLean/Impl/ISA/RV64/Chain/UintEqual.lean) |
+| `base_uint::operator<<=` | Core RV64 | [`leads_uintShl`](../BtcLean/Impl/ISA/RV64/Chain/UintShl.lean) |
+| `base_uint::operator>>=` | Core RV64 | [`leads_uintShr`](../BtcLean/Impl/ISA/RV64/Chain/UintShr.lean) |
+| `base_uint::operator*=` (word) | Core RV64 | [`leads_uintMulWord`](../BtcLean/Impl/ISA/RV64/Chain/UintMulWord.lean) |
+| `base_uint::bits` | Core RV64 | [`leads_uintBits`](../BtcLean/Impl/ISA/RV64/Chain/UintBits.lean) |
+| `base_uint::operator/=` | Core RV64 | [`leads_uintDiv`](../BtcLean/Impl/ISA/RV64/Chain/UintDiv.lean) |
+| `arith_uint256::SetCompact` | Core RV64 | [`leads_setCompact`](../BtcLean/Impl/ISA/RV64/Chain/SetCompact.lean) |
+| `CheckProofOfWork` | Core RV64 | [`leads_checkProofOfWork`](../BtcLean/Impl/ISA/RV64/Chain/CheckProofOfWork.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
+| `CompactToBig` | btcd RV64 | [`leads_compactToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCompactToBig.lean) |
+| `checkProofOfWork` | btcd RV64 | [`leads_checkPow`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCheckPow.lean) |
+| `Time.After`, `Before`, `Equal`, `Add` | btcd RV64 | [`leads_timeAdd`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTime.lean) |
+| `CheckBlockHeaderSanity` | btcd RV64 | [`leads_headerSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderSanity.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |
-| `CompactToBig` | btcd RV64 | [`leads_compactToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCompactToBig.lean) |
 
 Everything else below is open.
 

@@ -355,6 +355,7 @@ macro_rules
      try simp only [↓readPut] at top $changes:ident out
      rv_transport frozen
      simp only [↓readPut, readKnown]
-     obtain $out := out))
+     revert out
+     rintro $out:rcasesPat))
 
 end BtcLean.Impl.ISA.RV64.Wide

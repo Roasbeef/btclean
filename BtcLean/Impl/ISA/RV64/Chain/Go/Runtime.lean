@@ -45,7 +45,7 @@ def Box (G : Program) (at_ : Word) : Prop :=
     Leads G.p G.lib ⟨at_, r, m⟩
       (Returned G ⟨at_, r, m⟩ [(r 2 + 8#64, 16)] G.fee fun q heap =>
         Fresh G m heap [] (q 10, n) ∧ Owned G.p.readable G.p.writable al (q 10, n) ∧
-          ∀ i < n, heap (q 10 + BitVec.ofNat 64 i) = m (r 11 + BitVec.ofNat 64 i))
+          Copy m heap (q 10) (r 11) n)
 
 /-- The entry `at_` stores the low `n` bytes of X10. The result may point to a
 shared table of small numbers, so nobody may write it. -/
@@ -99,7 +99,7 @@ structure Runtime (G : Program) : Prop where
     Owned G.p.readable G.p.writable 1 (r 10, n) → Shown G.p.readable 1 (r 11, n) →
     Leads G.p G.lib ⟨0x81cd8#64, r, m⟩
       (Returned G ⟨0x81cd8#64, r, m⟩ [(r 10, n)] 0 fun _ heap =>
-        ∀ i < n, heap (r 10 + BitVec.ofNat 64 i) = m (r 11 + BitVec.ofNat 64 i))
+        Copy m heap (r 10) (r 11) n)
   /-- `fmt.Sprintf` returns a new string. The format is a string constant of the
   binary, and X12 points to `k` arguments. Nothing is said about the text. -/
   sprintf : ∀ (S : Given) (r : Nat → Word) (m : Memory) (l : List (Word × Nat)) (k : Nat),

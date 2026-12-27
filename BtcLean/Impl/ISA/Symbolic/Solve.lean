@@ -150,12 +150,25 @@ syntax "region_side" : tactic
 macro_rules
   | `(tactic| region_side) => `(tactic| first | with_reducible assumption | omega | bv_omega)
 
+/-- Hypotheses that say nothing about sizes: values of registers and of memory. The arithmetic
+tactic would turn each of them into equations modulo `2 ^ 64`. -/
+private def values : MetaM (Array FVarId) := do
+  let mut found := #[]
+  for decl in (← getLCtx) do
+    if decl.isImplementationDetail then continue
+    let type := (← instantiateMVars decl.type).consumeMData
+    if type.isForall then
+      if ← isProp type then found := found.push decl.fvarId
+    else if let some (kind, _, _) := type.eq? then
+      if (← whnfR kind).isAppOf ``BitVec then found := found.push decl.fvarId
+  return found
+
 /-- Run the arithmetic tactic on a condition. -/
 def side (type : Expr) : MetaM (Option Expr) := do
   let goal ← mkFreshExprMVar type
   try
     let code ← `(tactic| (first | region_side | fail))
-    let (rest, _) ← Lean.Elab.runTactic goal.mvarId! code
+    let (rest, _) ← Lean.Elab.runTactic (← goal.mvarId!.tryClearMany (← values)) code
     let proof ← instantiateMVars goal
     if rest.isEmpty && !proof.hasSorry then return some proof else return none
   catch _ => return none

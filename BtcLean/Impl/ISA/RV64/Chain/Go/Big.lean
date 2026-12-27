@@ -60,11 +60,11 @@ theorem Big.zero_iff (h : Big m a d len cap z) : len = 0 ↔ z = 0 := by
   rw [h.limbs.zero_iff, Int.natAbs_eq_zero]
 
 /-- The function has returned a new integer at `a` with the value `z`. Its
-slice is new, too. -/
+slice is new, too, and it has at most 64 words. -/
 def NewBig (G : Program) (m heap : Memory) (a : Word) (z : Int) : Prop :=
   ∃ d len cap, Fresh G m heap [] (a, 32) ∧ Fresh G m heap [] (d, 8 * cap) ∧
     Owned G.p.readable G.p.writable 8 (a, 32) ∧
     Owned G.p.readable G.p.writable 8 (d, 8 * cap) ∧ Apart (a, 32) (d, 8 * cap) ∧
-    Big heap a d len cap z
+    Big heap a d len cap z ∧ cap ≤ 64
 
 end BtcLean.Impl.ISA.RV64.Go

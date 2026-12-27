@@ -45,7 +45,7 @@ private theorem leads_sign
     (words : Owned G.p.readable G.p.writable 8 (d, 8 * cap))
     (one : Apart (a, 32) (d, 8 * cap))
     (two : Apart (a, 32) (r 2 + 18446744073709551488#64, 128))
-    (value : Big heap a d len cap z) (sign : 0 ≤ z)
+    (value : Big heap a d len cap z) (small : cap ≤ 64) (sign : 0 ≤ z)
     (link : (r 1).toNat % 2 = 0)
     (back : readLE heap (r 2 + 18446744073709551488#64) 8 = r 1)
     (top : q 2 = r 2 + 18446744073709551488#64) (thread : q 27 = r 27)
@@ -62,7 +62,8 @@ private theorem leads_sign
   · go_run
     go_return
     rw [ite_eq_left plus]
-    exact ⟨d, len, cap, made _ (.head _), made _ (.tail _ (.head _)), obj, words, one, value⟩
+    exact ⟨d, len, cap, made _ (.head _), made _ (.tail _ (.head _)), obj, words, one, value,
+      small⟩
   · rw [ite_eq_right minus]
     go_run
     refine leads_branch (fun zero => ?_) fun some => ?_
@@ -74,7 +75,7 @@ private theorem leads_sign
       go_run
       go_return
       refine ⟨d, len, cap, made _ (.head _), made _ (.tail _ (.head _)), obj, words, one,
-        value.neg ?_ (by region) (by region)⟩
+        value.neg ?_ (by region) (by region), small⟩
       rw [ite_eq_right (by omega)]
       simp only [readMemory]
       rfl
@@ -82,7 +83,7 @@ private theorem leads_sign
       go_run
       go_return
       refine ⟨d, len, cap, made _ (.head _), made _ (.tail _ (.head _)), obj, words, one,
-        value.neg ?_ (by region) (by region)⟩
+        value.neg ?_ (by region) (by region), small⟩
       rw [ite_eq_left (by omega)]
       simp only [readMemory]
       rfl
@@ -146,13 +147,15 @@ private theorem leads_shift (rt : Runtime G) (big : BigLibrary G)
   go_run
   have shift := shift_amount low
   refine leads_have (fun heap => Limbs heap d len len v) (limbs.same (by region)) fun limbs => ?_
-  go_call big.lsh _ _ _ len len v with q heap ⟨len', cap', size, room, more, slice, limbs⟩
+  go_call big.lsh _ _ _ len len v with q heap ⟨len', cap', less, size, room, more, slice,
+    limbs⟩
   go_run
   go_meet 0x2d941c [5, 10] with w heap
   go_run 354
+  rw [shift] at less
   rw [shift, show 2 ^ (8 * e) = 256 ^ e from pow_mul 2 8 e] at limbs
   refine leads_sign (S := S) (k := 0) (a := u 10) (d := q 10) (len := len') (cap := cap')
-    (z := (v * 256 ^ e : Nat)) code ?_ frame spill obj slice (by region) (by region) ?_
+    (z := (v * 256 ^ e : Nat)) code ?_ frame spill obj slice (by region) (by region) ?_ (by omega)
     (Int.natCast_nonneg _) link ?_ ?_ ?_ ?_ ?_
   · go_state
   · constructor
@@ -176,7 +179,7 @@ private theorem leads_small (rt : Runtime G)
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 8))
     (words : Owned G.p.readable G.p.writable 8 (d, 8 * len))
     (one : Apart (d, 8 * len) (r 2 + 18446744073709551488#64, 128))
-    (limbs : Limbs heap d len len v)
+    (limbs : Limbs heap d len len v) (few : len ≤ 1)
     (link : (r 1).toNat % 2 = 0)
     (back : readLE heap (r 2 + 18446744073709551488#64) 8 = r 1)
     (mant : readLE heap (r 2 + 18446744073709551560#64) 8 = BitVec.ofNat 64 v) (small : v < 2 ^ 23)
@@ -201,8 +204,8 @@ private theorem leads_small (rt : Runtime G)
   go_meet 0x2d9370 [5 ↦ d, 10] with q heap
   go_run 354
   refine leads_sign (S := S) (k := 0) (a := u 10) (d := d) (len := len) (cap := len) (z := v)
-    code ?_ frame spill obj words (by region) (by region) ?_ (Int.natCast_nonneg _)
-    link ?_ ?_ ?_ ?_ ?_
+    code ?_ frame spill obj words (by region) (by region) ?_ (by omega)
+    (Int.natCast_nonneg _) link ?_ ?_ ?_ ?_ ?_
   · go_state
   · constructor
     all_goals try simp only [readMemory]
@@ -303,7 +306,8 @@ theorem leads_compactToBig (rt : Runtime G) (big : BigLibrary G)
       subst zero
       go_run 112
       refine leads_small (S := S) (d := 0#64) (len := 0) rt jumps code type ?_ frame spill
-        (owned_empty 8) (apart_empty _ _) (Limbs.nil _ _) link ?_ ?_ low ?_ ?_ thread ?_ ?_ ?_
+        (owned_empty 8) (apart_empty _ _) (Limbs.nil _ _) (by decide) link ?_ ?_ low ?_ ?_ thread
+        ?_ ?_ ?_
       · replace now := now.empty 0#64
         go_state
       all_goals simp only [↓readPut, readMemory]
@@ -312,7 +316,8 @@ theorem leads_compactToBig (rt : Runtime G) (big : BigLibrary G)
       go_call rt.newObject _ _ _ 8 8 with q heap ⟨fresh, obj, zeros⟩
       go_run 112
       refine leads_small (S := S) (d := q 10) (len := 1) rt jumps code type ?_ frame spill
-        obj (by region) (Limbs.single ?_ ?_ (by omega)) link ?_ ?_ low ?_ ?_ thread ?_ ?_ ?_
+        obj (by region) (Limbs.single ?_ ?_ (by omega)) (by decide) link ?_ ?_ low ?_ ?_ thread
+        ?_ ?_ ?_
       · go_state
       all_goals try simp only [↓readPut, readMemory]
       · rintro rfl
