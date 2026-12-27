@@ -136,7 +136,8 @@ theorem runs_headerContext (P : HeaderChainParams) (usable : Usable P.pow)
   have r15 := get 15 (by decide) (by decide)
   have r16 := get 16 (by decide) (by decide)
   simp only [reduceIte, Nat.reduceEqDiff] at r10 r11 r12 r13 r14 r15 r16
-  obtain ⟨head, chain, a, at_, net, versions, shown, own, none⟩ := call.holds.context few usable small
+  obtain ⟨head, chain, a, at_, net, versions, shown, own, none⟩ :=
+    call.holds.context few usable small
   rw [← r15] at at_
   subst at_
   rw [← r10] at head
