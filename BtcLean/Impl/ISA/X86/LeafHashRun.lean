@@ -89,14 +89,15 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls lea
   have length := script.length
   have source : Source p H ⟨S - word 128, D - 128, 192⟩ t.mem (s.regs 3) code.length :=
     .input frame (data.mono fun _ h => h.1) (data.mono fun _ h => h.2)
-  refine (tools.base.writers.script J s.mem s.mem ptr cap [v] code _ t (fun _ => id)
+  refine (tools.base.writers.script J s.mem ptr cap [v] code t (fun _ => id)
     (fun _ _ => rfl)
     (ht.run.enter frame
     (tools.texts (_, btcdAMD64WriteVarBytes) (by simp [treeTexts])) reach (by decide)) t0
     ((tools.base.constants (btcdAMD64WriterITabBase, btcdAMD64WriterITab)
-      (by simp [constants])).now frame) ht.seat.locals.effect.grown
-    (by rw [t3]; exact ht.run.buffer frame reach (by decide) buffer) ?_ t1 (t6.trans script.size)
-    (by rw [t8]; exact script.room) (by rw [t7]; exact ht.run.source frame reach (by decide) source)
+      (by simp [constants])).now frame)
+    (by rw [t3]; exact (ht.run.buffer frame reach (by decide) buffer).held) ?_ t1
+    (t6.trans script.size) (by rw [t8]; exact script.room)
+    (by rw [t7]; exact ht.run.source frame reach (by decide) source)
     ?_ ?_ (ht.room (fee := fee) (by change 0 + H.charge 40 + fee + fee ≤ _; omega))).bind
     fun u ⟨ret, _, reply, effect⟩ => ?_
   · rw [List.length_singleton]

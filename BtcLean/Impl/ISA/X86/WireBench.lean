@@ -169,7 +169,7 @@ theorem step (b : Bench p H L w sp g depth I start first l cost msg m)
 theorem method (b : Bench p H L w sp g depth I start first l cost msg m) (user : Canonical p)
     (serves : w.Serves p lib H d I start) :
     UserSpan p.readable (w.tab + 24) 8 ∧ readLE m (w.tab + 24) 8 = w.kind.entry := by
-  obtain ⟨tab, o, owns, _ | ⟨fee, most, base⟩⟩ := w
+  obtain ⟨tab, o, owns, _ | ⟨fee, most⟩⟩ := w
   · exact ⟨user.read (b.desk.table.1.2.1.field 24 8 (by decide)), b.desk.table.2⟩
   obtain ⟨-, table, -⟩ := serves
   obtain rfl : tab = btcdAMD64WriterITabBase := b.desk.table
@@ -244,7 +244,7 @@ theorem write (serves : w.Serves p lib H d I start)
   have done : Served p lib (fun t => Back u t ∧ t.regs 3 = 0 ∧
       Wired p H { w with owns := [] } 32 w.kind.fee (msg ++ input) u t) u := by
     clear next
-    obtain ⟨tab, o, owns, _ | ⟨fee, most, start'⟩⟩ := w
+    obtain ⟨tab, o, owns, _ | ⟨fee, most⟩⟩ := w
     · obtain ⟨sha, fee, calls⟩ := serves
       have answers := calls.write I start msg input u (at_.enter frame sha deep slots canonical)
         (by rw [sink]; exact lent.sink) short len enough (by rw [ptr]; exact read)
@@ -254,9 +254,9 @@ theorem write (serves : w.Serves p lib H d I start)
       rw [sink] at stream e
       exact ⟨back, (calls.silent u t at_.1.pc reply).1, stream, e⟩
     obtain ⟨text, -, calls⟩ := serves
-    obtain ⟨-, ptr', cap, holds⟩ := lent.sink
+    obtain ⟨ptr', cap, holds⟩ := lent.sink
     refine (calls.write I start ptr' cap msg input u (fun _ mem => mem) (fun _ _ => rfl)
-      (at_.enter frame text deep slots canonical) (by rw [sink]; exact holds.held) short paid
+      (at_.enter frame text deep slots canonical) (by rw [sink]; exact holds) short paid
       len enough
       (by rw [ptr]; exact read) (by
         rw [sink, ptr]

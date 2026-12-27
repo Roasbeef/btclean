@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.X86.ModelBuffer
 
   Checked claims:
   * In the example, every run of the linked code of the four writers does what the
-    Taproot code needs.
+    Taproot code needs. The same holds for binary.Write with an int64.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Model
@@ -48,7 +48,8 @@ theorem writers_loaded (l : Fits body i input [] pk) (r : Room ledge items)
     point := tap_texts l r (by simp [code, keySpend])
     last := tap_texts l r (by simp [code, deferred])
     tags := ⟨user, image.tags, image.orders⟩
-    signed := ⟨tap_constants l r (by simp [data, keyConstants, Wire.Integer.type]),
+    signed := ⟨image.tags (btcdAMD64PutUint32Base, btcdAMD64PutUint32) (by simp [Wire.tagTexts]),
+      tap_constants l r (by simp [data, keyConstants, Wire.Integer.type]),
       tap_constants l r (by simp [data, integers, Wire.Integer.size]),
       tap_constants l r (by simp [data, integers, Wire.Integer.fast])⟩
     method := tap_texts l r (by simp [code, keySpend])
@@ -64,5 +65,17 @@ theorem writers_run (l : Fits body i input [] pk) (r : Room ledge items) (small 
     omega) (by
     change 8 * ((4 + 7) / 8) + _ ≤ _
     omega) (by omega)
+
+/-- The linked binary.Write also writes an int64 to a buffer. -/
+theorem amounts_run (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 58) :
+    AmountRuns permissions (Services.loopLibrary arena) heap 520 most (4 * most + 8207) Stored
+      (minted body i input pk items outs amount) :=
+  (writers_loaded l r small).amounts
+    ⟨tap_texts l r (by simp [code, growing, Wire.Integer.put]),
+      tap_constants l r (by simp [data, integers, Wire.Integer.type]),
+      tap_constants l r (by simp [data, integers, Wire.Integer.size]),
+      tap_constants l r (by simp [data, integers, Wire.Integer.fast])⟩ (by decide) (by
+    change 8 * ((8 + 7) / 8) + _ ≤ _
+    omega)
 
 end BtcLean.Impl.ISA.X86.Model

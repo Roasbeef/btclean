@@ -90,15 +90,16 @@ theorem annexOption (user : Canonical p) (code : Linked p I start (annexed scrip
     obtain ⟨ptr, cap, buffer⟩ := ht.seat.buffer
     have source : Source p H ⟨S - word 96, D - 96, 112⟩ t.mem src annex.length :=
       .input frame' (data.mono fun _ h => h.1) (data.mono fun _ h => h.2)
-    refine (writes.script I s.mem s.mem ptr cap [] annex _ t (fun _ => id)
+    refine (writes.script I s.mem ptr cap [] annex t (fun _ => id)
       (fun x mem => frame.same x mem)
       (ht.run.enter (slots := 56) frame'
       (now writer) (by omega) (by decide)) t0
       ((show Constant p I s.mem _ from ⟨table.1, table.2.1, table.now frame⟩).now frame')
-      ht.seat.locals.effect.grown ?_ ?_ t1 t6 (by rw [t8]; exact room) ?_ ?_ ?_
-      (ht.room (fee := fee) (by change 0 + H.charge 40 + fee ≤ _; omega))).bind fun u ⟨ret, _, reply, effect⟩ => ?_
+      ?_ ?_ t1 t6 (by rw [t8]; exact room) ?_ ?_ ?_
+      (ht.room (fee := fee) (by change 0 + H.charge 40 + fee ≤ _; omega))).bind
+        fun u ⟨ret, _, reply, effect⟩ => ?_
     · rw [t3]
-      exact ht.run.buffer frame' (by omega) (by decide) buffer
+      exact (ht.run.buffer frame' (by omega) (by decide) buffer).held
     · rw [List.length_nil, Nat.zero_add]
       exact short
     · rw [t7]

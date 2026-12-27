@@ -82,7 +82,7 @@ theorem grow_run (enter : GoEnter p H depth 24 here btcdAMD64BufferGrow I start 
     fun u ⟨m, b, next⟩ => ?_
   rcases next with ⟨none, low, at_, a0, a3, a1⟩ | ⟨run, mem, u0, u3, u1, u2, u8, u6⟩
   · -- The first slice has 64 bytes.
-    obtain rfl := held.nil none
+    obtain rfl := held.empty none
     refine b.stage.kept.slice (k := .byte) needs.slices at_
       (needs.texts _ (by simp [texts])) (by omega) (by decide) needs.byte a0 a3 a1 low (by decide)
       (by

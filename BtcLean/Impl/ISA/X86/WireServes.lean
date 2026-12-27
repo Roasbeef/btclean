@@ -31,7 +31,7 @@ def Serves (w : Port) (p : Permissions) (lib : Library) (H : GoHeap) (d : Nat) (
   match w.kind with
   | .digest => Linked p I start (btcdAMD64ShaWriteBase, btcdAMD64ShaWrite) ∧
       ∃ fee, ShaWrites p lib H d fee
-  | .buffer fee most _ => Linked p I start (btcdAMD64BufferWriteBase, btcdAMD64BufferWrite) ∧
+  | .buffer fee most => Linked p I start (btcdAMD64BufferWriteBase, btcdAMD64BufferWrite) ∧
       Constant p I start (btcdAMD64WriterITabBase, btcdAMD64WriterITab) ∧
       WriteRuns p lib H d most fee I start
 

@@ -76,12 +76,12 @@ private theorem hides (h : Bench p H L (.bare tab sink kind) sp g depth I start 
 
 /-- The routine gives the buffer back. -/
 theorem restore (h : Bench p H L (.bare tab sink kind) sp g depth I start first l cost msg m)
-    (new : New p H b n first m) (past : (Port.bare tab sink kind).Past H first)
+    (new : New p H b n first m)
     (k : Bench p H L (.lent tab sink b n kind) sp g depth I start m l' more out m')
     (gift : GoGift p writerAssert H sp b n [] 0 m' heap) :
     Bench p H L (.bare tab sink kind) sp g depth I start first l' (cost + more) out heap := by
   have own := k.desk.objects _ (.head _)
-  have ⟨holds, same⟩ := k.desk.sink.gifted gift (k.desk.clear _ (.head _)) past new.free
+  have ⟨holds, same⟩ := k.desk.sink.gifted gift (k.desk.clear _ (.head _))
   refine ⟨k.kept.gifted (k := 0) (gift.mono fun _ mem => by cases mem) own
     (fun q mem => ⟨k.kept.inside q mem, fun r one => ?_⟩) (Nat.zero_le _),
     (hides h new k).release new.free (gift.mono fun _ mem => by cases mem),

@@ -3102,8 +3102,16 @@ BIP143 hash.
 The BIP341 hash collects its message in a `bytes.Buffer`. On x86-64,
 [X86/BufferLinked](../../BtcLean/Impl/ISA/X86/BufferLinked.lean) proves the same
 two writers, `WriteOutPoint` and `binary.Write` for this buffer. The Taproot
-theorems take these facts through `BufferRuns`. On RV64 all calls with the buffer
-are contracts.
+theorems take these facts through `BufferRuns`. The buffer may lie in the heap or
+in the frame of the caller. On RV64 all calls with the buffer are contracts.
+
+[AmountImages](../../BtcLean/Impl/ISA/AmountImages.lean) binds what
+`binary.Write` needs for an `int64`: the type descriptor, the method `PutUint64`
+of the little-endian order and, on x86-64, two entries in the jump tables of
+`encoding/binary`. `calcHashInputAmounts` writes each amount this way.
+`AmountRuns` states the fact for x86-64, and X86/BufferLinked proves it. Core
+needs no new image.
+Replay with `lake build BtcLean.Impl.ISA.AmountImages`.
 
 [GrowImages](../../BtcLean/Impl/ISA/GrowImages.lean) binds the code that makes a
 `bytes.Buffer` larger: `grow`, `growSlice` and the function that it defers. It

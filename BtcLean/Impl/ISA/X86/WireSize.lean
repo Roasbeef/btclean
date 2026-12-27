@@ -8,8 +8,8 @@ import BtcLean.Impl.ISA.X86.WireIntegers
   jumps through a table that is indexed by the hash of the type.
 
   Checked claims:
-  * Every run with a uint32 or an int32 returns four and changes only two spill
-    slots.
+  * Every run with one of these types returns the number of bytes of a value and
+    changes only two spill slots.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Wire
@@ -86,22 +86,30 @@ theorem select (h : Kept p H layout sp g depth I start s.mem [(0, 8, link)] 0 s.
     change (readLE s.mem btcdAMD64BinarySizeUint32Base 8).toNat < _
     rw [slot]
     decide
-  have type : s.regs 0 = btcdAMD64Int32TypeBase := type
-  have hash : readLE s.mem (btcdAMD64Int32TypeBase + 16) 4 = 0x9412c3fa := hash
-  have slot : readLE s.mem btcdAMD64BinarySizeInt32Base 8 = here + 38 := slot
+  · have type : s.regs 0 = btcdAMD64Int32TypeBase := type
+    have hash : readLE s.mem (btcdAMD64Int32TypeBase + 16) 4 = 0x9412c3fa := hash
+    have slot : readLE s.mem btcdAMD64BinarySizeInt32Base 8 = here + 38 := slot
+    go_step text run [type, hash]
+    refine ⟨read, cell, ?_, _, .refl, ⟨slot, run.stack, run.thread, run.low, run.high⟩, type, rfl⟩
+    change (readLE s.mem btcdAMD64BinarySizeInt32Base 8).toNat < _
+    rw [slot]
+    decide
+  have type : s.regs 0 = btcdAMD64Int64TypeBase := type
+  have hash : readLE s.mem (btcdAMD64Int64TypeBase + 16) 4 = 0x66292243 := hash
+  have slot : readLE s.mem btcdAMD64BinarySizeInt64Base 8 = here + 406 := slot
   go_step text run [type, hash]
   refine ⟨read, cell, ?_, _, .refl, ⟨slot, run.stack, run.thread, run.low, run.high⟩, type, rfl⟩
-  change (readLE s.mem btcdAMD64BinarySizeInt32Base 8).toNat < _
+  change (readLE s.mem btcdAMD64BinarySizeInt64Base 8).toNat < _
   rw [slot]
   decide
 
-/-- Both cases return four. -/
+/-- Every case returns the number of bytes. -/
 theorem leave (h : Kept p H layout sp g depth I start s.mem [(0, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryDataSize)) (user : Canonical p)
     (canonical : link.toNat < 2 ^ 47) (run : Runs n.sized sp g s)
     (type : s.regs 0 = n.type.1) :
-    CheckedArrives p s fun u => Runs link (sp + word 8) g u ∧ u.regs 0 = 4 ∧ u.regs 3 = 0 ∧
-      u.mem = s.mem := by
+    CheckedArrives p s fun u => Runs link (sp + word 8) g u ∧ u.regs 0 = word n.width ∧
+      u.regs 3 = 0 ∧ u.mem = s.mem := by
   have ex := code.1
   have k := h
   have text := code.now k.frame
@@ -119,8 +127,14 @@ theorem leave (h : Kept p H layout sp g depth I start s.mem [(0, 8, link)] 0 s.m
     rw [ite_eq_right (by decide)]
     go_step text run [link']
     exact ⟨last, canonical, rfl, rfl, run.thread, run.low, run.high⟩
-  have type : s.regs 0 = btcdAMD64Int32TypeBase := type
-  change CheckedArrives p ⟨here + 38, _, _, _, _⟩ _
+  · have type : s.regs 0 = btcdAMD64Int32TypeBase := type
+    change CheckedArrives p ⟨here + 38, _, _, _, _⟩ _
+    go_step text run [type]
+    rw [ite_eq_left (by decide)]
+    go_step text run [link']
+    exact ⟨last, canonical, rfl, rfl, run.thread, run.low, run.high⟩
+  have type : s.regs 0 = btcdAMD64Int64TypeBase := type
+  change CheckedArrives p ⟨here + 406, _, _, _, _⟩ _
   go_step text run [type]
   rw [ite_eq_left (by decide)]
   go_step text run [link']
@@ -131,13 +145,13 @@ end Size
 variable {p : Permissions} {lib : Library} {H : GoHeap} {n : Integer} {depth : Nat}
   {I : Word → Prop} {start : Memory} {s : State}
 
-/-- Every run with one of the integers returns four. -/
+/-- Every run with one of the integers returns the number of its bytes. -/
 theorem size_run
     (enter : GoEnter p H depth 24 Size.here btcdAMD64BinaryDataSize I start s) (user : Canonical p)
     (code : Linked p I start (Size.here, btcdAMD64BinaryDataSize))
     (desc : Constant p I start n.type) (cell : Constant p I start n.size)
     (type : s.regs 0 = n.type.1) :
-    Served p lib (fun t => Back s t ∧ t.regs 0 = 4 ∧ t.regs 3 = 0 ∧
+    Served p lib (fun t => Back s t ∧ t.regs 0 = word n.width ∧ t.regs 3 = 0 ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 16)] 0 s.mem t.mem) s := by
   have k := Kept.opening (L := Size.layout) (d := depth) enter (Nat.zero_add _).le (by decide)
   have down : s.regs 4 - word 0 = s.regs 4 := BitVec.sub_zero _

@@ -33,8 +33,8 @@ structure HeldBuffer (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word �
   aligned : o.toNat % 8 = 0
   /-- The two objects do not overlap. -/
   apart : DisjointRead o 40 ptr cap.toNat
-  /-- Only an empty buffer has a nil slice. The method grow replaces such a slice. -/
-  nil : ptr = 0 → msg = []
+  /-- A nil slice has no bytes. The method grow replaces such a slice. -/
+  nil : ptr = 0 → cap = 0
   /-- The contents. -/
   holds : BufferAt m o ptr cap msg
 
@@ -43,16 +43,39 @@ variable {C : GoAssert} {p : Permissions} {H : GoHeap} {a : StackArea} {g o ptr 
   {rs area : List (Nat × Nat)} {msg next : List UInt8}
 
 /-- The nil address is always in use, so a slice that was free does not start there. -/
-theorem slice_nil (free : ∀ i, i < cap.toNat → ¬H.live first (ptr + word i))
-    (holds : BufferAt m o ptr cap msg) (zero : ptr = 0) : msg = [] := by
+theorem slice_nil (free : ∀ i, i < cap.toNat → ¬H.live first (ptr + word i)) (zero : ptr = 0) :
+    cap = 0 := by
   by_contra some
-  have size := List.length_pos_iff.mpr some
-  exact free 0 (size.trans_le holds.fits) (by simpa [zero, word] using H.nil first)
+  have size : 0 < cap.toNat := by
+    by_contra none
+    exact some (BitVec.eq_of_toNat_eq (by simpa using none))
+  exact free 0 size (by simpa [zero, word] using H.nil first)
+
+/-- Only an empty buffer has a nil slice. -/
+theorem HeldBuffer.empty (h : HeldBuffer p H a I o ptr cap msg m) (zero : ptr = 0) : msg = [] := by
+  have fits := h.holds.fits
+  rw [h.nil zero] at fits
+  exact List.length_eq_zero_iff.mp (Nat.le_zero.mp fits)
+
+/-- The buffer after a call that appended to it. -/
+theorem HeldBuffer.grow (h : HeldBuffer p H a I o ptr cap msg m) (f : GoFrame p H a g I start m)
+    {rs : List (Word × Nat)} (e : GoEffect p C H a.sp rs more m heap)
+    (r : Appends p H o ptr cap next m heap) :
+    ∃ ptr' cap', HeldBuffer p H a I o ptr' cap' next heap := by
+  obtain ⟨ptr', cap', holds, same⟩ := r
+  refine ⟨ptr', cap', ?_⟩
+  rcases same with ⟨rfl, rfl⟩ | ⟨read, write, free, live⟩
+  · exact { h with
+      head := h.head.after e.grown
+      data := h.data.after e.grown
+      holds := holds }
+  exact ⟨h.head.after e.grown, .fresh f read write free live, h.aligned, (h.head.miss free).flip,
+    slice_nil free, holds⟩
 
 /-- A buffer on the heap is one example. -/
 theorem GoBuffer.held (h : GoBuffer p H a I first o ptr cap msg m) :
     HeldBuffer p H a I o ptr cap msg m :=
-  ⟨h.head, h.data, h.aligned, h.apart, slice_nil h.newData h.holds, h.holds⟩
+  ⟨h.head, h.data, h.aligned, h.apart, slice_nil h.newData, h.holds⟩
 
 /-- The buffer at the offset `off` of the frame holds `msg`, and its slice at
 `ptr` was free in the memory `first`. -/
@@ -92,7 +115,7 @@ theorem held (h : FrameBuffer p H a I first off ptr cap msg m) (f : GoFrame p H 
     rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
     omega
   apart := h.data.frame f inner
-  nil := slice_nil (h.1 _ (List.mem_singleton_self _)).2 h.2
+  nil := slice_nil (h.1 _ (List.mem_singleton_self _)).2
   holds := h.2
 
 /-- An input misses the buffer and its slice. -/

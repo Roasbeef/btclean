@@ -253,15 +253,15 @@ theorem number (h : On (Calls btcdAMD64BinaryWriteBase b sp g) ((off, 4, x) :: l
   obtain ⟨ptr, cap, buffer⟩ := h.seat.buffer
   have const (t : Word × Array (BitVec 8)) (one : t ∈ constants) : Mapped t.1 t.2 s.mem :=
     (env.constants t one).now frame
-  refine (env.writers.number I start start ptr cap msg _ s (fun _ => id)
+  refine (env.writers.number I start ptr cap msg s (fun _ => id)
     (fun _ _ => rfl) (h.run.enter frame
       (env.texts (_, btcdAMD64BinaryWrite) (by simp [texts])) deep (by omega)) table
     (const (btcdAMD64WriterITabBase, btcdAMD64WriterITab) (by simp [constants]))
-    h.seat.locals.effect.grown ?_ order.1
+    ?_ order.1
     (const (btcdAMD64LittleEndianITabBase, btcdAMD64LittleEndianITab) (by simp [constants]))
     order.2 ?_ ?_ (h.room left) ?_ ?_ ?_).bind fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [arg]
-    exact h.run.buffer frame deep (by omega) buffer
+    exact (h.run.buffer frame deep (by omega) buffer).held
   · exact type.imp
       (⟨·, const (btcdAMD64Uint32TypeBase, btcdAMD64Uint32Type) (by simp [constants])⟩)
       (⟨·, const (btcdAMD64Int32TypeBase, btcdAMD64Int32Type) (by simp [constants])⟩)

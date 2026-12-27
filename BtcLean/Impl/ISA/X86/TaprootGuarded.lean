@@ -24,7 +24,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.GoHeap
 open BtcLean.Impl.ISA.RV64 (Permissions)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {start first m : Memory}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {start m : Memory}
   {s : State} {d fee most slots : Nat} {base o ptr cap len : Word} {a : StackArea}
   {code : Array (BitVec 8)} {result post : State → Prop} {msg bytes : List UInt8}
 
@@ -36,10 +36,6 @@ private theorem weaken (h : Answers lib s result) (next : ∀ t, result t → po
 
 private theorem unguard (e : GoEnter p G d slots base code I start s) :
     GoEnter p H d slots base code I start s := ⟨e.run, e.loaded, e.canonical, e.frame.unguard⟩
-
-private theorem buffer (b : GoBuffer p G a I first o ptr cap msg m) :
-    GoBuffer p H a I first o ptr cap msg m :=
-  ⟨b.head.unguard, b.data.unguard, b.aligned, b.apart, b.newHead, b.newData, b.holds⟩
 
 private theorem slice (h : SliceArg p G a m ptr len cap bytes) :
     SliceArg p H a m ptr len cap bytes := ⟨h.size, h.room, guarded_source ▸ h.source, h.bytes⟩
@@ -76,23 +72,23 @@ theorem Looks.guarded (h : Looks p lib H d) : Looks p lib G d :=
 /-- The library serves the four writers for the guarded view. -/
 theorem BufferScripts.guarded (h : BufferScripts p lib H d most fee) :
     BufferScripts p lib G d most fee where
-  script I start first ptr cap msg input s e tab image own few pver size fits source clear actual
+  script I start ptr cap msg input s e tab image own few pver size fits source clear actual
       room :=
-    weaken (h.script I start first ptr cap msg input s (unguard e) tab image (buffer own) few pver
+    weaken (h.script I start ptr cap msg input s (unguard e) tab image (held own) few pver
       size fits (guarded_source ▸ source) clear actual (room.trans guarded_le))
       fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
-  output I start first ptr cap msg s e tab image own pver version few room even source clear script
+  output I start ptr cap msg s e tab image own pver version few room even source clear script
       apart :=
-    weaken (h.output I start first ptr cap msg s (unguard e) tab image (buffer own) pver version
+    weaken (h.output I start ptr cap msg s (unguard e) tab image (held own) pver version
       few (room.trans guarded_le) even (guarded_source ▸ source) clear (guarded_source ▸ script)
       apart) fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
-  number I start first ptr cap msg s e tab image own order bytes zero type few room even source
+  number I start ptr cap msg s e tab image own order bytes zero type few room even source
       clear :=
-    weaken (h.number I start first ptr cap msg s (unguard e) tab image (buffer own) order bytes zero
+    weaken (h.number I start ptr cap msg s (unguard e) tab image (held own) order bytes zero
       type few (room.trans guarded_le) even (guarded_source ▸ source) clear)
       fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
-  outpoint I start first ptr cap msg s e tab image own pver version few room even source clear :=
-    weaken (h.outpoint I start first ptr cap msg s (unguard e) tab image (buffer own) pver version
+  outpoint I start ptr cap msg s e tab image own pver version few room even source clear :=
+    weaken (h.outpoint I start ptr cap msg s (unguard e) tab image (held own) pver version
       few (room.trans guarded_le) even (guarded_source ▸ source) clear)
       fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
 

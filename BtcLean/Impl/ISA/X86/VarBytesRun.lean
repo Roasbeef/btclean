@@ -94,7 +94,7 @@ theorem varBytes_run (enter : GoEnter p H depth 56 here btcdAMD64WriteVarBytes I
       exact field (128, 8, 8) (by field_mem))
     (at_.owned lent.kept.frame calls (by decide) own)).bind fun z ⟨ret, gift⟩ => ?_
   have gift := at_.gift lent.kept.frame some' gift (qs := []) fun _ mem => by cases mem
-  have bench := bench.restore new sink.past lent gift
+  have bench := bench.restore new lent gift
   refine Served.block (leave (bench.forget (l' := [(80, 8, 0), (176, 8, _)]) (by
     refine List.forall_mem_cons.mpr ⟨by field_mem, List.forall_mem_cons.mpr
       ⟨by field_mem, List.forall_mem_nil _⟩⟩)).kept code user enter.canonical (at_.back ret))

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.AmountImages
 import BtcLean.Impl.ISA.ConditionalImages
 import BtcLean.Impl.ISA.FinalDataImages
 import BtcLean.Impl.ISA.GrowImages
@@ -172,9 +173,10 @@ def tagging : List (Word × Array (BitVec 8)) :=
   [(btcdAMD64HashSetBytesBase, btcdAMD64HashSetBytes),
     (btcdAMD64MapAccess2FastStrBase, btcdAMD64MapAccess2FastStr)]
 
-/-- The code of the callees of Write and WriteByte that nothing else uses. -/
+/-- The code that only a write to a buffer needs: the growth of the slice and the
+method that stores an int64. -/
 def growing : List (Word × Array (BitVec 8)) :=
-  [(btcdAMD64BufferGrowBase, btcdAMD64BufferGrow),
+  [(btcdAMD64PutUint64Base, btcdAMD64PutUint64), (btcdAMD64BufferGrowBase, btcdAMD64BufferGrow),
     (btcdAMD64BufferGrowSliceBase, btcdAMD64BufferGrowSlice),
     (btcdAMD64BufferGrowSliceDeferBase, btcdAMD64BufferGrowSliceDefer),
     (btcdAMD64MemClearBase, btcdAMD64MemClear), (btcdAMD64GoRecoverBase, btcdAMD64GoRecover)]
@@ -228,10 +230,14 @@ def pathConstants : List (Word × Array (BitVec 8)) :=
     (btcdAMD64ErrTweakRangeBase, btcdAMD64ErrTweakRange),
     (btcdAMD64ErrTweakInfinityBase, btcdAMD64ErrTweakInfinity)]
 
-/-- The entries for an int32 in the jump tables of encoding/binary. -/
+/-- The entries for an int32 and for an int64 in the jump tables of encoding/binary, and the
+type descriptor of int64. -/
 def integers : List (Word × Array (BitVec 8)) :=
   [(btcdAMD64BinarySizeInt32Base, btcdAMD64BinarySizeInt32),
-    (btcdAMD64BinaryFastInt32Base, btcdAMD64BinaryFastInt32)]
+    (btcdAMD64BinaryFastInt32Base, btcdAMD64BinaryFastInt32),
+    (btcdAMD64Int64TypeBase, btcdAMD64Int64Type),
+    (btcdAMD64BinarySizeInt64Base, btcdAMD64BinarySizeInt64),
+    (btcdAMD64BinaryFastInt64Base, btcdAMD64BinaryFastInt64)]
 
 /-- The table of tag hashes, the type of the table and the zero value of the runtime. -/
 def tagData : List (Word × Array (BitVec 8)) :=

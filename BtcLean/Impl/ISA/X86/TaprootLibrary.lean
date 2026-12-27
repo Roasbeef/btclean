@@ -166,28 +166,28 @@ theorem look_services : Looks p (loopLibrary A) A.heap depth := by
 theorem script_services (u : Usable p A) (bound : most < 2 ^ 62)
     (price : A.heap.charge most ≤ fee) :
     BufferScripts p (loopLibrary A) A.heap depth most fee where
-  script I start first ptr cap msg input s e itab image own few _ _ _ _ _ actual room := by
+  script I start ptr cap msg input s e itab image own few _ _ _ _ _ actual room := by
     refine append u bound price (by unfold Late; decide) e.run.pc
       (fun one => absurd one (no_digest itab image))
-      own.held few room _ (fun _ _ _ => back e) ?_
+      own few room _ (fun _ _ _ => back e) ?_
       fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
     unfold taprootReply
     dsimp only
     rw [e.run.pc, actual]
     iterate 5 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
-  output I start first ptr cap msg s e itab image own _ _ few room _ _ _ _ _ := by
+  output I start ptr cap msg s e itab image own _ _ few room _ _ _ _ _ := by
     refine append u bound price (by unfold Late; decide) e.run.pc
       (fun one => absurd one (no_digest itab image))
-      own.held few room _ (fun _ _ _ => back e) ?_
+      own few room _ (fun _ _ _ => back e) ?_
       fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
     unfold taprootReply
     dsimp only
     rw [e.run.pc]
     iterate 4 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
-  outpoint I start first ptr cap msg s e _ _ own _ _ few room _ _ _ := by
-    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own.held
+  outpoint I start ptr cap msg s e _ _ own _ _ few room _ _ _ := by
+    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own
       (input := ShaReply.argument s.mem (s.regs 6) 36) (by simpa [ShaReply.argument] using few) room
       _ (fun _ _ _ => back e) ?_ fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
     unfold taprootReply
@@ -195,8 +195,8 @@ theorem script_services (u : Usable p A) (bound : most < 2 ^ 62)
     rw [e.run.pc]
     iterate 3 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
-  number I start first ptr cap msg s e _ _ own _ _ _ _ few room _ _ _ := by
-    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own.held
+  number I start ptr cap msg s e _ _ own _ _ _ _ few room _ _ _ := by
+    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own
       (input := ShaReply.argument s.mem (s.regs 8) 4) (by simpa [ShaReply.argument] using few) room
       _ (fun _ _ _ => back e) ?_ fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
     unfold taprootReply

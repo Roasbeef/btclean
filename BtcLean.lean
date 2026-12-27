@@ -12262,3 +12262,5 @@ import BtcLean.Impl.ISA.X86.WriteCode
 import BtcLean.Impl.ISA.X86.WriteLinked
 import BtcLean.Impl.ISA.X86.WriteRun
 import BtcLean.Impl.ISA.X86.WriteRuns
+import BtcLean.Impl.ISA.AmountImages
+import BtcLean.Impl.ISA.X86.AmountRuns
