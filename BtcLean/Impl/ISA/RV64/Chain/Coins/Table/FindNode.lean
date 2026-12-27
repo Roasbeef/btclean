@@ -229,10 +229,8 @@ private theorem step {z : Entry} (site : FindSite p lib H v s o cell r m)
     refine go ((ofNat_same (by omega) (by omega)).mp same).symm _ _ ⟨⟨setting, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, cache, point, ?_, ?_, ?_, ?_, ?_⟩
     all_goals rv_fact
-  · refine stop (fun eq => other (by rw [eq]))
-    (BitVec.ofNat 64 s.count) _ _ ⟨⟨setting, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, cache,
-    point,
-      ?_, ?_, ?_, ?_, ?_⟩
+  · refine stop (fun eq => other (by rw [eq])) (BitVec.ofNat 64 s.count) _ _
+      ⟨⟨setting, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, cache, point, ?_, ?_, ?_, ?_, ?_⟩
     all_goals rv_fact
 
 /-- An outpoint that no entry of its bucket has is not in the cache. -/
@@ -279,9 +277,8 @@ private theorem onward (site : FindSite p lib H v s o cell r m)
     cases after with
     | nil => exact over order walk fun _ walk => missing site walk.toFindFrame absent
     | cons z after =>
-      exact step site order walk
-        (fun _ _ _ _ walk => missing site walk.toFindFrame absent) fun eq =>
-        absurd eq (outside z (.head _))
+      exact step site order walk (fun _ _ _ _ walk => missing site walk.toFindFrame absent)
+        fun eq => absurd eq (outside z (.head _))
   | cons z mine ih =>
     rw [List.cons_append] at order
     refine step site order walk (fun other => absurd (inside z (.head _)) other)
