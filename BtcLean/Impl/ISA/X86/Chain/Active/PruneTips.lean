@@ -397,8 +397,8 @@ theorem leads_pruneTips (host : Host p lib fs) (code : ChainCode p m) (cover : T
     (List.forall_mem_singleton.mpr (used_part (here.used S (.head _))
       ((low.trans wide).trans part)))
   exact prune_loop (T := V.tips) ⟨host, cover, link, stack, top, part, last, known⟩
-    ⟨⟨saved, here.quiet quiet (List.forall_mem_singleton.mpr ((low.trans wide).trans part)), [], rfl,
-      by simp, quiet.parts (List.forall_mem_singleton.mpr ⟨_, .head _, low⟩)⟩,
+    ⟨⟨saved, here.quiet quiet (List.forall_mem_singleton.mpr ((low.trans wide).trans part)), [],
+      rfl, by simp, quiet.parts (List.forall_mem_singleton.mpr ⟨_, .head _, low⟩)⟩,
       ⟨by x_fact, by x_fact, by x_fact, by x_keeps, by x_fact⟩, rest⟩ (by x_fact) order
 
 end BtcLean.Impl.ISA.X86.Chain
