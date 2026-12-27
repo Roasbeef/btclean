@@ -368,6 +368,7 @@ The contracts for x86-64 have the same names and are in
 | `checkBIP0030` | btcd x86-64 | [`leads_repeatAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdRepeatAll.lean) |
 | `bip0030CheckNeeded` | btcd x86-64 | [`leads_repeatNeeded`](../BtcLean/Impl/ISA/X86/Chain/BtcdRepeatNeeded.lean) |
 | `utxoCache.addTxOut` | btcd x86-64 | [`leads_cacheAdd`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheAdd.lean) |
+| `utxoCache.addTxOuts` | btcd x86-64 | [`leads_cacheAddAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheAddAll.lean) |
 
 ## The rule
 

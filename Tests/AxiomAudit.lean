@@ -20664,5 +20664,6 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_repeatAll
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_repeatNeeded
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_cacheAdd
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_cacheAddAll
 
 end Tests.AxiomAudit
