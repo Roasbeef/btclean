@@ -20021,6 +20021,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_setCompact_plain
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getCompact
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getAncestor
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_buildSkip
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_blockHash
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_medianTimePast
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_sortTimes
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_sortMedianTimes
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calculateNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getBlockProof
