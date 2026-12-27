@@ -9,8 +9,8 @@ import BtcLean.Impl.ISA.RV64.Chain.RowWords
 
   Checked claims:
   * `Written.next`: a round adds one byte to the copy.
-  * `leads_copyBytes`: the loop at A4 and A5 with the end in A2 copies the whole
-    string.
+  * `leads_moveBytes`: the loop copies the whole string, whatever its registers are.
+  * `leads_copyBytes`: the same for a loop at A4 and A5 with the end in A2.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -53,46 +53,44 @@ theorem Written.next {src : Word} {i : Nat} (h : Written d data i heap) (lt : i 
     have low (x : BitVec 8) : (x.zeroExtend 64).setWidth 8 = x := by simp
     rw [word, ← low (mid _), read, low]
 
-/-- The registers that the loop keeps. -/
-def copyKept : List Nat :=
-  [1, 2, 3, 4, 8, 9, 10, 11, 12, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
-
-/-- The end of one round. -/
-def CopyRound (d src head done : Word) (n i : Nat) (u : Nat → Word) (heap : Memory)
-    (t : State) : Prop :=
+/-- The end of one round. The register `x` leads to the source, `y` to the copy. -/
+def MoveRound (x y : Nat) (regs : List Nat) (d src head done : Word) (n i : Nat)
+    (u : Nat → Word) (heap : Memory) (t : State) : Prop :=
   t.pc = (if d + BitVec.ofNat 64 (i + 1) = d + BitVec.ofNat 64 n then done else head) ∧
     Changes [(d + BitVec.ofNat 64 i, 1)] heap t.mem ∧
     readLE t.mem (d + BitVec.ofNat 64 i) 1 = readLE heap (src + BitVec.ofNat 64 i) 1 ∧
-    t.regs 14 = src + BitVec.ofNat 64 (i + 1) ∧ t.regs 15 = d + BitVec.ofNat 64 (i + 1) ∧
-    Keeps copyKept t.regs u
+    t.regs x = src + BitVec.ofNat 64 (i + 1) ∧ t.regs y = d + BitVec.ofNat 64 (i + 1) ∧
+    Keeps regs t.regs u
 
-/-- What a round needs besides the code. -/
-def CopyReady (p : Permissions) (d src : Word) (n i : Nat) (u : Nat → Word) : Prop :=
+/-- What a round needs besides the code. The register `z` holds the end of the copy. -/
+def MoveReady (x y z : Nat) (p : Permissions) (d src : Word) (n i : Nat) (u : Nat → Word) :
+    Prop :=
   Shown p.readable 1 (src + BitVec.ofNat 64 i, 1) ∧
     Owned p.readable p.writable 1 (d + BitVec.ofNat 64 i, 1) ∧
-    u 14 = src + BitVec.ofNat 64 i ∧ u 15 = d + BitVec.ofNat 64 i ∧
-    u 12 = d + BitVec.ofNat 64 n
+    u x = src + BitVec.ofNat 64 i ∧ u y = d + BitVec.ofNat 64 i ∧
+    u z = d + BitVec.ofNat 64 n
 
 /-- The rounds from the byte `i` on. -/
-private theorem copyRounds {i j : Nat} (more : i + (j + 1) = data.length)
+private theorem moveRounds {x y z i j : Nat} {regs : List Nat} (more : i + (j + 1) = data.length)
+    (stay : z ∈ regs)
     (round : ∀ i u heap, i < data.length → Frozen p start heap →
-      CopyReady p d src data.length i u →
-      Leads p lib ⟨head, u, heap⟩ (CopyRound d src head done data.length i u heap))
+      MoveReady x y z p d src data.length i u →
+      Leads p lib ⟨head, u, heap⟩ (MoveRound x y regs d src head done data.length i u heap))
     (old : Frozen p start heap) (source : Shown p.readable 1 (src, data.length))
     (same : Spells src data heap) (gap : Apart (d, data.length) (src, data.length))
     (dst : Owned p.readable p.writable 1 (d, data.length)) (wrap : d.toNat + data.length < 2 ^ 64)
-    (written : Written d data i heap) (u14 : u 14 = src + BitVec.ofNat 64 i)
-    (u15 : u 15 = d + BitVec.ofNat 64 i) (u12 : u 12 = d + BitVec.ofNat 64 data.length) :
+    (written : Written d data i heap) (ux : u x = src + BitVec.ofNat 64 i)
+    (uy : u y = d + BitVec.ofNat 64 i) (uz : u z = d + BitVec.ofNat 64 data.length) :
     Leads p lib ⟨head, u, heap⟩ (Reached done fun q out => Changes [(d, data.length)] heap out ∧
-      Spells d data out ∧ Keeps copyKept q u) := by
+      Spells d data out ∧ Keeps regs q u) := by
   induction j using Nat.strong_induction_on generalizing i u heap with
   | _ j ih =>
   have to_ := owned_slice dst (o := i) (k := 1) (by omega)
   have part : Part (d + BitVec.ofNat 64 i, 1) (d, data.length) := part_slice (by omega)
   refine (round i u heap (by omega) old
-    ⟨shown_slice source (by omega), to_, u14, u15, u12⟩).bind ?_
-  rintro ⟨pc, q, out⟩ ⟨at_, stores, read, q14, q15, kept⟩
-  dsimp only at at_ stores read q14 q15 kept
+    ⟨shown_slice source (by omega), to_, ux, uy, uz⟩).bind ?_
+  rintro ⟨pc, q, out⟩ ⟨at_, stores, read, qx, qy, kept⟩
+  dsimp only at at_ stores read qx qy kept
   subst at_
   have next := written.next (by omega) (by omega) same stores read
   have changes : Changes [(d, data.length)] heap out := changes_parts stores (by simpa using part)
@@ -104,12 +102,38 @@ private theorem copyRounds {i j : Nat} (more : i + (j + 1) = data.length)
   · rw [ite_eq_right (offsets_ne (by omega) (by omega))]
     obtain ⟨j, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
     refine (ih j (Nat.lt_succ_self j) (i := i + 1) (by omega) (old.trans still)
-      (same.copied (changes_copy changes (by simpa using gap))) next q14 q15
-      ((kept 12 (by decide)).trans u12)).mono ?_
+      (same.copied (changes_copy changes (by simpa using gap))) next qx qy
+      ((kept z stay).trans uz)).mono ?_
     rintro t ⟨at_, rest, all, fixed⟩
     exact ⟨at_, changes.trans rest, all, fun k mem => (fixed k mem).trans (kept k mem)⟩
 
-/-- The whole loop. The premise `round` is one round of the code at `head`. -/
+/-- The whole loop. The premise `round` is one round of the code at `head`. The round
+keeps the registers `regs`, and the end of the copy is in one of them. -/
+theorem leads_moveBytes {x y z : Nat} {regs : List Nat} (some : 0 < data.length) (stay : z ∈ regs)
+    (round : ∀ i u heap, i < data.length → Frozen p start heap →
+      MoveReady x y z p d src data.length i u →
+      Leads p lib ⟨head, u, heap⟩ (MoveRound x y regs d src head done data.length i u heap))
+    (source : Shown p.readable 1 (src, data.length)) (same : Spells src data start)
+    (gap : Apart (d, data.length) (src, data.length))
+    (dst : Owned p.readable p.writable 1 (d, data.length)) (wrap : d.toNat + data.length < 2 ^ 64)
+    (ux : u x = src) (uy : u y = d) (uz : u z = d + BitVec.ofNat 64 data.length) :
+    Leads p lib ⟨head, u, start⟩ (Reached done fun q out =>
+      Changes [(d, data.length)] start out ∧ Spells d data out ∧ Keeps regs q u) := by
+  obtain ⟨j, more⟩ : ∃ j, 0 + (j + 1) = data.length := ⟨data.length - 1, by omega⟩
+  exact moveRounds more stay round .refl source same gap dst wrap written_zero
+    (by rw [ux]; exact (BitVec.add_zero _).symm) (by rw [uy]; exact (BitVec.add_zero _).symm) uz
+
+/-- The registers that the loop at A4 and A5 keeps. -/
+def copyKept : List Nat :=
+  [1, 2, 3, 4, 8, 9, 10, 11, 12, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
+
+/-- The end of one round at A4 and A5. -/
+abbrev CopyRound := MoveRound 14 15 copyKept
+
+/-- What such a round needs besides the code. The end of the copy is in A2. -/
+abbrev CopyReady := MoveReady 14 15 12
+
+/-- The whole loop at A4 and A5. -/
 theorem leads_copyBytes (some : 0 < data.length)
     (round : ∀ i u heap, i < data.length → Frozen p start heap →
       CopyReady p d src data.length i u →
@@ -119,9 +143,7 @@ theorem leads_copyBytes (some : 0 < data.length)
     (dst : Owned p.readable p.writable 1 (d, data.length)) (wrap : d.toNat + data.length < 2 ^ 64)
     (u14 : u 14 = src) (u15 : u 15 = d) (u12 : u 12 = d + BitVec.ofNat 64 data.length) :
     Leads p lib ⟨head, u, start⟩ (Reached done fun q out =>
-      Changes [(d, data.length)] start out ∧ Spells d data out ∧ Keeps copyKept q u) := by
-  obtain ⟨j, more⟩ : ∃ j, 0 + (j + 1) = data.length := ⟨data.length - 1, by omega⟩
-  exact copyRounds more round .refl source same gap dst wrap written_zero
-    (by rw [u14]; exact (BitVec.add_zero _).symm) (by rw [u15]; exact (BitVec.add_zero _).symm) u12
+      Changes [(d, data.length)] start out ∧ Spells d data out ∧ Keeps copyKept q u) :=
+  leads_moveBytes some (by decide) round source same gap dst wrap u14 u15 u12
 
 end BtcLean.Impl.ISA.RV64.Chain

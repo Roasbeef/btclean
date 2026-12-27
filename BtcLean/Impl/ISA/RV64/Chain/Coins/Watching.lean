@@ -11,6 +11,8 @@ Checked claims:
 * `Watching.start`: the state before the first call.
 * `Watching.access`: the state after a call that may change the view.
 * `Watching.beside`: the state after a call that leaves the view alone.
+* `Watching.absorb`: the view takes over blocks of the function.
+* `Watching.release`: the function returns blocks of its own.
 * `Watching.copy`: the frame of the function keeps its bytes during a call.
 * `Watching.site`: the arguments of a call for one coin.
 -/
@@ -72,6 +74,40 @@ theorem Watching.access (h : Watching V S v coins F m spent F' heap)
   same := h.same.trans same
   grown := h.grown.trans h.step grown
   view := view
+
+/-- Blocks that are not in use now are new, or the view has returned their bytes. -/
+theorem Watching.fresh {B : List (Word × Nat)} (h : Watching V S v coins F m spent F' heap)
+    (new : ∀ b ∈ B, Unused H heap b) : Grown H m F B := fun x own out =>
+  outside_iff.mpr fun b mem hit => new b mem x hit (h.step.used x own out)
+
+/-- A call that takes over the blocks `B` of the caller, which were not in use at the
+start. -/
+theorem Watching.absorb {B : List (Word × Nat)} (h : Watching V S v coins F m spent F' heap)
+    (fresh : Grown H m F B) (step : Through H (F' ++ B) T k heap out)
+    (same : Frozen p heap out) (grown : Grown H heap (F' ++ B) F'')
+    (view : V.holds v coins' F'' out) (parts : ∀ q ∈ T, Part q S) :
+    Watching V S v coins' F m (spent + k) F'' out := by
+  have more : Grown H m F (F' ++ B) := fun x own out => outside_iff.mpr fun q mem hit => by
+    rcases List.mem_append.mp mem with mem | mem
+    · exact outside_iff.mp (h.grown x own out) q mem hit
+    · exact outside_iff.mp (fresh x own out) q mem hit
+  exact ⟨h.taken, h.off, h.step.join step more fun q mem =>
+    .inl ⟨S, List.mem_append_right _ (.head _), parts q mem⟩, h.same.trans same,
+    more.trans h.step grown, view⟩
+
+/-- The program returns blocks that were not in use at the start. -/
+theorem Watching.release {B : List (Word × Nat)} (h : Watching V S v coins F m spent F' heap)
+    (fresh : Grown H m F B) (some : ∀ b ∈ B, 0 < b.2)
+    (off : ∀ b ∈ B, ∀ f ∈ F', Apart f b) (step : Since H B T k heap out)
+    (same : Frozen p heap out) (parts : ∀ q ∈ T, Part q S) :
+    Watching V S v coins F m (spent + k) F' out := by
+  refine h.absorb fresh (step.through (fun g mem => ⟨g, List.mem_append_right _ mem, .refl⟩) some)
+    same (fun x _ out => outside_iff.mpr fun q mem =>
+      outside_iff.mp out q (List.mem_append_left _ mem)) ?_ parts
+  refine V.after h.view step same fun q mem f inside => ?_
+  rcases List.mem_append.mp mem with mem | mem
+  · exact (off q mem f inside).symm
+  · exact ((h.away f inside).mono_right (parts q mem)).symm
 
 /-- The bytes `Q` of the stack stay when the call uses other bytes. -/
 theorem Watching.copy (h : Watching V S v coins F m spent F' heap)
