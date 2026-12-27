@@ -304,11 +304,17 @@ message of the next change to this page.
 library build, the test modules with every axiom assertion, the module audit and
 the linter on `BtcLean` and `Tests`.
 
-**What did not run on any of these commits.** GoProof, the btcd replay,
-the negative controls and plain `lake test` are open on all three. The default
-`lake test` run downloads fixtures from mempool.space and
-blockstream.info, which the checkout could not reach. The model replays
-have not run since `e1e706f1`. Human review is open.
+**What ran on the third round, which adds btcd's callers without cached hashes
+and long witnesses on both machines (`0d2e9426c`).** The full library build and
+all test modules (14,952 jobs), the module audit and the linter on `BtcLean` and
+`Tests`. The comparison of the Lean images with the four pinned binaries, the
+SpendCheck, EngineCheck, CoreSpendCheck, CoreCheck and BarrierCheck replays, the
+original btcd replay and both sets of negative controls. All nine parts of the
+path audit.
+
+**What did not run.** GoProof and SailCheck have not run since `e1e706f1`. Plain
+`lake test` downloads fixtures from mempool.space and blockstream.info, which
+the checkout could not reach. Human review is open.
 
 `lake exe module-audit` links about 10,000 objects. The interpreter runs
 the same check without the link step:
