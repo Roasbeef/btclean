@@ -16,10 +16,6 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)}
 
-/-- The 32 bytes at `a` are the hash of the entry `e`. -/
-def HashIs (T : TipPlace) (e a : Word) (m : Memory) : Prop :=
-  ∀ j < 4, readLE m (a + BitVec.ofNat 64 (8 * j)) 8 = T.hash e j
-
 /-- The functions that `DisconnectTip` calls. The pool for the transactions of disconnected blocks
 evicts at most `most` transactions for one block. -/
 structure UndoCalls (p : Permissions) (lib : Library) (H : Heap (Data p)) (C : TipRest H)
@@ -34,11 +30,6 @@ structure UndoCalls (p : Permissions) (lib : Library) (H : Heap (Data p)) (C : T
       Owned p.readable p.writable 8 (a, 32) → r 10 = a → r 11 = v →
         TipDoes p lib H C K c f i V R [(a, 32)] 5379392#64 r m fun _ E heap =>
           E = [(a, 32)] ∧ HashIs T e a heap
-  /-- `GetBlockHash` returns the hash of an entry. The caller has loaded the pointer to it. -/
-  names : ∀ {f e i V R r m a}, TipReady p H C K m0 c f i V R [(a, 32)] r m → e ∈ K.known →
-    Owned p.readable p.writable 8 (a, 32) → r 10 = a → r 11 = readLE m e 8 →
-      TipDoes p lib H C K c f i V R [(a, 32)] 2894134#64 r m fun _ E heap =>
-        E = [(a, 32)] ∧ HashIs T e a heap
   /-- `DisconnectBlock` removes the effect of the last block from the view. -/
   undoes : ∀ {f h v xs d e i V R r m}, TipReady p H C K m0 c f i V R [] r m →
     f.held = some h → h.entry = e → f.layer = some ⟨v, some (xs ++ [d, e])⟩ →

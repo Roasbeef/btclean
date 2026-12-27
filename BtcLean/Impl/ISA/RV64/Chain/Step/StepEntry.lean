@@ -49,7 +49,7 @@ structure StepEntry (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : N
   /-- The place of the pool for the transactions of disconnected blocks. -/
   pool : A.pool = r 2 - 304#64
   /-- The node. -/
-  node : FullNode p H W K ⟨k, false⟩ V R (stepWhole r) m
+  node : FullNode p H W K ⟨k, false, 0⟩ V R (stepWhole r) m
   /-- The program has not taken many references to the block of the caller. -/
   few : k < 2 ^ 30
   /-- The verdict is that of a valid block. -/

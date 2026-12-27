@@ -23,7 +23,7 @@ structure StepDone (p : Permissions) (H : Heap (Data p)) (W : NodeRest H) (K : C
   /-- Only writable bytes have changed. -/
   later : Later p m heap
   /-- The node. The function has returned its references to the block. -/
-  node : FullNode p H W K ⟨k, false⟩ S.view S.rest (stepWhole r) heap
+  node : FullNode p H W K ⟨k, false, S.stage.news⟩ S.view S.rest (stepWhole r) heap
   /-- The verdict is that of a valid block. -/
   reason : VerdictAt p H A.verdict 0#64 0#64 S.texts heap
   /-- The verdict is in use, and it is apart from the stack and the node. -/
@@ -81,7 +81,8 @@ theorem StepHere.done (h : StepHere p lib H W K A cell r m V R ts x y S mid)
     (place : A.pool = r 2 - 304#64) (blocks : S.blocks = [])
     (valid : S.mode = 0#64 ∧ S.code = 0#64) (stack : o 2 = r 2 - 432#64)
     (step : NodeStep p H W K c 1048576 S.view S.rest [] o mid
-      (Rests K ⟨k, false⟩ S.view [(A.pool, 112)]) q heap i V' R' E') (same : Frozen p mid heap) :
+      (Rests K ⟨k, false, S.stage.news⟩ S.view [(A.pool, 112)]) q heap i V' R' E')
+    (same : Frozen p mid heap) :
     SelectSaved p lib cell r heap ∧ Calm K S.view V' ∧ StepDone p H W K A r m k V R ts x y
       { S with view := V', rest := R', cost := S.cost + c } heap := by
   obtain ⟨rfl, calm, rfl⟩ := step.out

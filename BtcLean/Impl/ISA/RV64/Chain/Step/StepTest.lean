@@ -49,7 +49,7 @@ abbrev TestNext (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : NodeR
     (x y t : Word) (bs : Branch) (a n bound : Nat) (b : Word) (cap : Nat) (xs : List Word)
     (e z : Word) (g l : Nat) (post : State → Prop) : Prop :=
   ∀ q out S', StepFrame p lib H W K A cell r m V R ts x y t bound b cap xs S' q out →
-    S'.stage = ⟨k, true⟩ → Tested K bs fits V a n e (q 18) S' → RoundRegs r b z g l q out →
+    S'.Open k → Tested K bs fits V a n e (q 18) S' → RoundRegs r b z g l q out →
       Leads p lib ⟨coreRV64ActivateStepBase + 592#64, q, out⟩ post
 
 /-- What the program does behind the call of `ConnectTip`. -/
@@ -59,7 +59,7 @@ private abbrev CallNext (p : Permissions) (lib : Library) (H : Heap (Data p)) (W
     (x y t : Word) (bs : Branch) (a n bound : Nat) (b : Word) (cap : Nat) (xs : List Word)
     (e w z : Word) (g l : Nat) (post : State → Prop) : Prop :=
   ∀ q out S', StepFrame p lib H W K A cell r m V R ts x y t bound b cap xs S' q out →
-    S'.stage = ⟨j, true⟩ → Tested K bs fits V a n e (q 18) S' → RoundRegs r b z g l q out →
+    S'.Open j → Tested K bs fits V a n e (q 18) S' → RoundRegs r b z g l q out →
       q 19 = w → Leads p lib ⟨coreRV64ActivateStepBase + 568#64, q, out⟩ post
 
 /-- What `ConnectTip` needs to know about the entry. -/
@@ -110,7 +110,8 @@ private theorem test_call (entry : StepEntry p lib H W K A fits cell c r m k V R
   obtain ⟨d, last, known, prev, sound, small⟩ := test_entry path at_ pos state
   have ready := state.here.ready (c := c) u2 (by rw [u1]; decide) stack (room_less room
     (Nat.le_trans (Nat.add_le_add_right state.cost c) enough))
-  rw [state.stage] at ready
+  obtain ⟨z', stage, le⟩ := state.stage
+  rw [stage] at ready
   have reason := state.here.reason
   rw [state.valid.1, state.valid.2] at reason
   have own := state.here.run.own (slotPart r) (by simp)
@@ -120,22 +121,28 @@ private theorem test_call (entry : StepEntry p lib H W K A fits cell c r m k V R
   have two' : readLE heap (u 13 + 8#64) 8 = w := by
     rw [u13]
     rv_fact
+  have few : j ≤ 2 ^ 30 := pair.elim (fun h => h.2.2 ▸ Nat.le_of_lt entry.few) fun h =>
+    h.2.2.2.2 ▸ entry.few
   refine leads_handed (entry.calls.connects (x := v) (y := w) ready u10 u11 u12 u14 u15 reason
-    last known prev sound small (by rw [u13]; region) (used_part own.1 part) (fun s mem => ?_)
-      (by rw [u13]; exact one) two' ?_) state.here.saved.1.keep fun q out q2 saves keeps
+    last known prev sound small few (by omega) (by rw [u13]; region) (used_part own.1 part)
+      (fun s mem => ?_) (by rw [u13]; exact one) two' ?_) state.here.saved.1.keep fun q out q2 saves keeps
         ⟨i', V', R', E', step⟩ same => ?_
   · rw [callee_stack u2] at mem
     exact (own.2 s mem).mono_right part
-  · exact pair.imp (fun h => ⟨h.1, h.2.1⟩) fun h => ⟨h.1, h.2.1, h.2.2.2.1⟩
-  obtain ⟨rfl, us, rfl, result⟩ := step.out
-  obtain ⟨mode, code, reason, tested⟩ : ∃ mode code, VerdictAt p H A.verdict mode code us out ∧
-      Tested K bs fits V a n e (q 10)
-        ⟨⟨j, true⟩, V', R', mode, code, us, S.blocks, S.cost + c, S.flag⟩ := by
-    rcases result with ⟨some, fit, active, alike, reason⟩ |
-      ⟨none, no, active, tips, flags, flag, code, other, reason⟩
-    · exact ⟨_, _, reason, .inl ⟨some, ⟨rfl, rfl⟩, _, state.advanced, fit, active, alike⟩⟩
+  · exact pair.imp (fun h => ⟨h.1, h.2.1⟩) fun h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+  obtain ⟨us, rfl, result⟩ := step.out
+  obtain ⟨mode, code, reason, tested, stage'⟩ : ∃ mode code,
+      VerdictAt p H A.verdict mode code us out ∧ Tested K bs fits V a n e (q 10)
+        ⟨i', V', R', mode, code, us, S.blocks, S.cost + c, S.flag⟩ ∧
+          StepPoint.Open ⟨i', V', R', mode, code, us, S.blocks, S.cost + c, S.flag⟩ j := by
+    rcases result with ⟨rfl, some, fit, active, alike, reason⟩ |
+      ⟨rfl, none, no, active, tips, flags, flag, code, other, reason⟩
+    · refine ⟨_, _, reason, .inl ⟨some, ⟨rfl, rfl⟩, _, state.advanced, fit, active, alike⟩,
+        _, rfl, ?_⟩
+      rw [active, List.length_append]
+      exact Nat.succ_le_succ le
     · exact ⟨_, code, reason, .inr ⟨none, rfl, other,
-        state.advanced.stop at_ no active tips flags flag⟩⟩
+        state.advanced.stop at_ no active tips flags flag⟩, _, rfl, active ▸ le⟩
   obtain ⟨frame, copies⟩ := state.toStepFrame.told (q' := q) u2 step same reason ⟨q2.trans u2,
     by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩
   have slots : Copy heap out (r 2 - 432#64) (r 2 - 432#64) 128 := copies (slotPart r) (by simp)
@@ -143,7 +150,7 @@ private theorem test_call (entry : StepEntry p lib H W K A fits cell c r m k V R
   rw [u1]
   rv_run code' 568
   exact next _ out _ { frame with regs := ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact,
-    by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ } rfl tested ⟨by rv_fact, by rv_fact,
+    by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ } stage' tested ⟨by rv_fact, by rv_fact,
       by rv_fact, by rv_fact, by rv_fact⟩ (by rv_fact)
 
 set_option maxRecDepth 65536 in
@@ -174,7 +181,7 @@ private theorem test_connect (entry : StepEntry p lib H W K A fits cell c r m k 
 private theorem test_drop (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
     (known : e ∈ K.known) (room : ∃ i, H.room m (i + total)) (enough : bound + c ≤ total)
     (frame : StepFrame p lib H W K A cell r m V R ts x y t bound b cap xs S u heap)
-    (stage : S.stage = ⟨k + 1, true⟩) (tested : Tested K bs fits V a n e (u 18) S)
+    (stage : S.Open (k + 1)) (tested : Tested K bs fits V a n e (u 18) S)
     (regs : RoundRegs r b z g l u heap) (real : A.control ≠ 0#64)
     (u1 : u 1 = coreRV64ActivateStepBase + 888#64) (u10 : u 10 = A.control + 48#64)
     (u11 : u 11 = 18446744073709551615#64)
@@ -185,6 +192,7 @@ private theorem test_drop (entry : StepEntry p lib H W K A fits cell c r m k V R
   have stack := entry.stack
   have ready := frame.here.bare (c := c) u2 (by rw [u1]; decide) stack (room_less room
     (Nat.le_trans (Nat.add_le_add_right frame.cost c) enough))
+  obtain ⟨z', stage, le⟩ := stage
   rw [stage] at ready
   refine leads_handed (entry.calls.drops ready real u10 u11) frame.here.saved.1.keep
     fun q out q2 saves keeps ⟨i', V', R', E', step⟩ same => ?_
@@ -196,13 +204,13 @@ private theorem test_drop (entry : StepEntry p lib H W K A fits cell c r m k V R
   have q27 : q 27 = 1#64 := by rv_fact
   have q18 : q 18 = u 18 := by rv_fact
   rw [u1]
-  have tested' := tested.calm (S' := ⟨⟨k, true⟩, V', R', S.mode, S.code, S.texts, S.blocks,
+  have tested' := tested.calm (S' := ⟨⟨k, true, z'⟩, V', R', S.mode, S.code, S.texts, S.blocks,
     S.cost + c, S.flag⟩) calm rfl rfl known
   rw [← q18] at tested'
   rv_run code' 592
   rw [ite_eq_right more]
   exact next _ out _ { frame' with regs := ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact,
-    by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ } rfl tested'
+    by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ } ⟨z', rfl, calm.1 ▸ le⟩ tested'
       ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩
 
 set_option maxRecDepth 65536 in

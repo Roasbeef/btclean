@@ -44,15 +44,16 @@ theorem leads_disconnectTip (entry : UndoEntry p lib H C K T cell c most m0 r m 
 cost `total` units of the room. -/
 theorem disconnect_removes {total k : Nat} (host : TipHost p lib H T cell m0)
     (calls : UndoCalls p lib H C K T m0 c most) (enough : undoRoom c most ≤ total)
-    (ready : CallReady p H C.idle K m0 total 1048576 ⟨k, true⟩ V R (verdictParts T.verdict ts) r m)
+    (ready : CallReady p H C.idle K m0 total 1048576 ⟨k, true, 0⟩ V R (verdictParts T.verdict ts)
+      r m)
     (state : r 10 = K.state) (verdict : r 11 = T.verdict) (pool : r 12 = T.pool)
     (reason : VerdictAt p H T.verdict 0#64 0#64 ts m) (active : V.active = xs ++ [d, e])
     (old : d ∈ K.known) (tip : e ∈ K.known) (link : K.tree.prev e = d) :
     Performs p lib H C.idle K total 1048576 V R (verdictParts T.verdict ts)
-      coreRV64DisconnectTipBase r m fun q i' V' _ E' heap => q 10 ≠ 0#64 ∧ i' = ⟨k, true⟩ ∧
+      coreRV64DisconnectTipBase r m fun q i' V' _ E' heap => q 10 ≠ 0#64 ∧ i' = ⟨k, true, 0⟩ ∧
         V'.active = xs ++ [d] ∧ Alike K V V' ∧ ∃ ts, E' = verdictParts T.verdict ts ∧
           VerdictAt p H T.verdict 0#64 0#64 ts heap := by
-  have entry : UndoEntry p lib H C K T cell c most m0 r m ⟨k, true⟩ V R ts xs d e :=
+  have entry : UndoEntry p lib H C K T cell c most m0 r m ⟨k, true, 0⟩ V R ts xs d e :=
     { host with
       calls := calls
       ready := { ready with room := room_less ready.room enough }

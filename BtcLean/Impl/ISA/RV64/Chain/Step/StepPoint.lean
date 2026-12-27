@@ -30,4 +30,17 @@ structure StepPoint where
   /-- The flag for a failed block. -/
   flag : Word
 
+/-- The program has the pool for the transactions of disconnected blocks and `k` references to the
+block of the caller. The active chain has all blocks that the program has connected. -/
+def StepPoint.Open (S : StepPoint) (k : Nat) : Prop :=
+  ∃ z, S.stage = ⟨k, true, z⟩ ∧ z ≤ S.view.active.length
+
+variable {S S' : StepPoint} {k : Nat}
+
+/-- This stays the same with the stage and the active chain. -/
+theorem StepPoint.Open.calm (h : S.Open k) (stage : S'.stage = S.stage)
+    (active : S'.view.active = S.view.active) : S'.Open k :=
+  have ⟨z, here, le⟩ := h
+  ⟨z, stage.trans here, active ▸ le⟩
+
 end BtcLean.Impl.ISA.RV64.Chain

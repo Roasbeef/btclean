@@ -32,7 +32,7 @@ structure Climbing (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : No
     (S : StepPoint) (u : Nat → Word) (heap : Memory) : Prop extends
     StepFrame p lib H W K A cell r m V R ts x y t bound b cap xs S u heap where
   /-- The node has the pool. -/
-  stage : S.stage = ⟨k, true⟩
+  stage : S.Open k
   /-- The verdict is that of a valid block. -/
   valid : S.mode = 0#64 ∧ S.code = 0#64
   /-- The active chain is on its way along the branch. -/
@@ -55,7 +55,8 @@ theorem Climbing.renew {b' : Word} {cap' d : Nat} {xs' : List Word} {S' : StepPo
     (blocks : S'.blocks = vectorBlocks b' cap') (cost : S'.cost ≤ d) :
     Climbing p lib H W K A fits cell r m k V R ts x y t bs a n d b' cap' xs' S' q heap := by
   obtain ⟨stage, view, mode, code, flag⟩ := same
-  exact ⟨h.toStepFrame.renew here copies regs vector blocks cost flag, stage.trans h.stage,
+  exact ⟨h.toStepFrame.renew here copies regs vector blocks cost flag,
+    h.stage.calm stage (view ▸ rfl),
     ⟨mode.trans h.valid.1, code.trans h.valid.2⟩, view ▸ h.advanced⟩
 
 /-- The state survives new values of some variables and of the other registers. -/
@@ -98,17 +99,18 @@ theorem Climbing.push {v : Word}
 
 /-- A function of the node that does not change the chain selection has returned. The node has `j`
 references to the block of the caller now. -/
-theorem Climbing.quiet {c j : Nat} {o q' : Nat → Word} {i : Stage} {V' : ChainView}
+theorem Climbing.quiet {c j z : Nat} {o q' : Nat → Word} {i : Stage} {V' : ChainView}
     {R' E' : List (Word × Nat)}
     (h : Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap xs S u mid)
     (stack : o 2 = r 2 - 432#64) (step : NodeStep p H W K c 1048576 S.view S.rest [] o mid
-      (Rests K ⟨j, true⟩ S.view []) q heap i V' R' E') (same : Frozen p mid heap)
-    (regs : StepRegs K A r t q') :
+      (Rests K ⟨j, true, z⟩ S.view []) q heap i V' R' E') (same : Frozen p mid heap)
+    (regs : StepRegs K A r t q') (le : z ≤ S.view.active.length) :
     Climbing p lib H W K A fits cell r m j V R ts x y t bs a n (bound + c) b cap xs
         ⟨i, V', R', S.mode, S.code, S.texts, S.blocks, S.cost + c, S.flag⟩ q' heap ∧
       ∀ q ∈ stepOwn r S.blocks, Copy mid heap q.1 q.1 q.2 := by
   obtain ⟨rfl, calm, rfl⟩ := step.out
   obtain ⟨frame, copies⟩ := h.toStepFrame.quiet stack step same regs
-  exact ⟨⟨frame, rfl, h.valid, h.advanced.calm calm.1 calm.2 fun _ no => nomatch no⟩, copies⟩
+  exact ⟨⟨frame, ⟨z, rfl, calm.1 ▸ le⟩, h.valid,
+    h.advanced.calm calm.1 calm.2 fun _ no => nomatch no⟩, copies⟩
 
 end BtcLean.Impl.ISA.RV64.Chain
