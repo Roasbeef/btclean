@@ -44,7 +44,12 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CCoinsViewCache::AccessCoin`, given `FetchCoin` | Core RV64 | [`accessesCoins`](../BtcLean/Impl/ISA/RV64/Chain/Coins/AccessProof.lean) |
 | `CCoinsViewCache::HaveInputs`, given `FetchCoin` | Core RV64 | [`leads_haveInputs`](../BtcLean/Impl/ISA/RV64/Chain/Coins/HaveInputs.lean) |
 | `Consensus::CheckTxInputs` up to the reason of a rejection, given `FetchCoin` | Core RV64 | [`leads_checkTxInputs`](../BtcLean/Impl/ISA/RV64/Chain/CheckInputs.lean) |
-| `AddCoins`, over the call that adds one coin (`AddCoin`) | Core RV64 | [`leads_addCoins`](../BtcLean/Impl/ISA/RV64/Chain/Coins/AddCoins.lean.lean) |
+| `AddCoins`, given `AddCoin` | Core RV64 | [`leads_addCoins`](../BtcLean/Impl/ISA/RV64/Chain/Coins/AddCoins.lean) |
+| `UpdateCoins`, given `SpendCoin` and `AddCoin` | Core RV64 | [`leads_updateCoins`](../BtcLean/Impl/ISA/RV64/Chain/Coins/UpdateCoins.lean) |
+| `SipHashUint256Extra` | Core RV64 | [`leads_outPointHash`](../BtcLean/Impl/ISA/RV64/Chain/Coins/OutPointHash.lean) |
+| `_M_find_before_node` of the coin cache | Core RV64 | [`leads_findNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/FindNode.lean) |
+| `_M_allocate_node` of the coin cache | Core RV64 | [`leads_allocateNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/AllocateNode.lean) |
+| `_M_allocate_buckets` of the coin cache | Core RV64 | [`leads_allocateBuckets`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/AllocateBuckets.lean) |
 | `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `GetBlockProof` | Core RV64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/RV64/Chain/GetBlockProof.lean) |
@@ -58,6 +63,10 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `_M_rehash` of this table | Core RV64 | [`leads_headerRehash`](../BtcLean/Impl/ISA/RV64/Chain/HeaderRehash.lean) |
 | `_M_insert_unique_node` of this table | Core RV64 | [`leads_headerInsert`](../BtcLean/Impl/ISA/RV64/Chain/HeaderInsert.lean) |
 | `_M_get_insert_unique_pos` of `std::set<CBlockIndex*>` | Core RV64 | [`leads_entryPlace`](../BtcLean/Impl/ISA/RV64/Chain/EntryPlace.lean) |
+| `_M_insert_unique` of this set | Core RV64 | [`leads_entryInsert`](../BtcLean/Impl/ISA/RV64/Chain/EntryInsert.lean) |
+| `std::_Rb_tree_increment` | Core RV64 | [`leads_treeNext`](../BtcLean/Impl/ISA/RV64/Chain/TreeNext.lean) |
+| `BlockManager::AddToBlockIndex` | Core RV64 | [`leads_addToBlockIndex`](../BtcLean/Impl/ISA/RV64/Chain/AddToBlockIndex.lean) |
+| `ChainstateManager::AcceptBlockHeader`, given the log | Core RV64 | [`leads_acceptBlockHeader`](../BtcLean/Impl/ISA/RV64/Chain/AcceptBlockHeader.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
 | `CScript::GetSigOpCount` | Core RV64 | [`leads_sigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOps.lean) |
 | `GetLegacySigOpCount` | Core RV64 | [`leads_legacySigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/LegacySigOps.lean) |
@@ -132,7 +141,21 @@ proved here:
   ([`FormatLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/FormatLibrary.lean)),
 * `uint256::ToString` and `tfm::format` for two strings, which print the message
   for a bad transaction in a block
-  ([`MessageLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/MessageLibrary.lean)).
+  ([`MessageLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/MessageLibrary.lean)),
+* the log of `AcceptBlockHeader`, with `IsInitialBlockDownload`, which only chooses the
+  level of a message
+  ([`LogLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/AcceptHeader/LogLibrary.lean)).
+
+`leads_acceptBlockHeader` describes the tree of all headers with
+[`HeaderIndexAt`](../BtcLean/Impl/ISA/RV64/Chain/HeaderIndexAt.lean): the hash table, one
+entry for each header, the best entry and two sets of entries. The function returns true
+for a known header without a failed block, or for a new header that passes all checks.
+[`HeaderOutcome.rule`](../BtcLean/Impl/ISA/RV64/Chain/AcceptBlockHeader.lean) turns the
+second case into `headerRule` on top of the branch of the previous header, and the index has
+the header afterwards. For every rejection
+[`Refusal`](../BtcLean/Impl/ISA/RV64/Chain/AcceptHeader/Refusal.lean) has the code and the
+reason. The program never writes the fields of a new entry again, so the index holds after
+the call for the rights without these bytes.
 
 A theorem with contracts says nothing if the contracts, the code and the memory of
 the caller cannot hold together. For Core on RV64,

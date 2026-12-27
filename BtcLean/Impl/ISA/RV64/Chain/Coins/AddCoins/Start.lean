@@ -84,7 +84,7 @@ theorem putFlag (host : Host p lib cell m) (code : Linked p CoreCoinsRV64.image 
   have still := changes_frozen (p := p) stores (by simpa using by region)
   have now := Watching.start (Q := (r 2 - 120#64, 120)) (S := (r 2 - 16688#64, 16688)) taken off
     view stores still part
-  have coinbase := coinbase_iff rows
+  have coinbase := coinbase_point_iff rows
   clear stores still view first last
   replace now := fun _ : Unit => now
   have code' := saved.code .addCoins
@@ -95,8 +95,8 @@ theorem putFlag (host : Host p lib cell m) (code : Linked p CoreCoinsRV64.image 
       rw [Nat.mul_zero, BitVec.add_zero] at this
       exact this.record
     rv_run code' 474
-    refine (leads_scan (b := start) (cur := 15) (fun i lt w same at_ => putScan saved.code shown'
-      i lt w (by rw [same 13 (by decide)]; rv_fact) at_) (by rv_fact)).bind ?_
+    refine (leads_nullScan (b := start) (cur := 15) (fun i lt w same at_ => putScan saved.code
+      shown' i lt w (by rw [same 13 (by decide)]; rv_fact) at_) (by rv_fact)).bind ?_
     rintro ⟨pc, q, out⟩ ⟨rfl, same, ⟨⟨at_, q24⟩, j, lt, other⟩ | ⟨at_, zeros⟩⟩
     all_goals dsimp only at at_ same
     all_goals subst at_

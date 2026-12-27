@@ -30,7 +30,7 @@ A0 shows the coin. -/
 def AccessBack (V : CoinView p H) (r : Nat → Word) (coins : UtxoSet) (F : List (Word × Nat))
     (o : OutPoint) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64AccessCoinBase, r, m⟩ (F ++ [(r 2 - 65536#64, 65536)]) fun q heap =>
-    Through H F [(r 2 - 65536#64, 65536)] V.cost m heap ∧ ∃ F', Grown H m F F' ∧
+    Through H (V.room (r 10)) F [(r 2 - 65536#64, 65536)] V.cost m heap ∧ ∃ F', Spread H m F F' ∧
       V.holds (r 10) coins F' heap ∧ CoinShown p H F' (q 10) (coins.lookup o) heap
 
 /-- From the memory `m₀` on, the machine code of `AccessCoin` gives the coin that the view
@@ -48,7 +48,7 @@ theorem leads_access (access : AccessesCoins V lib m₀) (later : Frozen p m₀ 
     (site : CoinSite V 65536 r coins F o m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (k : ∀ q heap F', q 2 = r 2 → Keeps CoreSha.saved q r → Frozen p m heap →
-      Through H F [(r 2 - 65536#64, 65536)] V.cost m heap → Grown H m F F' →
+      Through H (V.room (r 10)) F [(r 2 - 65536#64, 65536)] V.cost m heap → Spread H m F F' →
       V.holds (r 10) coins F' heap → CoinShown p H F' (q 10) (coins.lookup o) heap →
       Leads p lib ⟨r 1, q, heap⟩ post) : Leads p lib ⟨coreRV64AccessCoinBase, r, m⟩ post := by
   refine leads_handed (access later site) keep fun q heap top kept _ back same => ?_

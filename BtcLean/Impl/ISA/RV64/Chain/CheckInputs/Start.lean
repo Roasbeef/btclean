@@ -66,10 +66,10 @@ theorem feeStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.ima
       by rw [below]; exact taken_part now.mine low,
       by rw [below]; exact fun f mem => (now.away f mem).mono_right low,
       by rw [w11]; exact site.object.frozen still, site.inverses.frozen still,
-      by rw [w10]; exact now.view, site.count, now.room site.room (by omega)⟩) keep ?_
+      by rw [w10]; exact now.view, site.count, w10 ▸ now.room site.room (by omega)⟩) keep ?_
   rintro q out q2 kept' - ⟨q10, step, F', grown, view⟩ same
   rw [w1]
-  rw [below] at step
+  rw [below, w10] at step
   have copy : Copy mid out (r 2 - 784#64) (r 2 - 784#64) 784 :=
     now.copy step part (by simpa using by region)
   replace saved := saved.copied same copy
