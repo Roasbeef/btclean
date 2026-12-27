@@ -20642,4 +20642,27 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.passes_of_answers
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.answers_of_passes
 
+/-! ## Block connection in btcd on x86-64 -/
+
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_boxHash
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_callAdd
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_coinAddAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_coinConnect
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_coinConnectAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_loadAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_fetchCoins
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_needAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_fetchInputs
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkInputs
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_unspendable
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_pushOnly
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_precise
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_witnessCount
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_hashCount
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_sigCost
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calcLock
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_repeatAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_repeatNeeded
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_cacheAdd
+
 end Tests.AxiomAudit

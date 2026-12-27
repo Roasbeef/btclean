@@ -353,6 +353,21 @@ The contracts for x86-64 have the same names and are in
 | `CheckSerializedHeight` | btcd x86-64 | [`leads_serializedHeight`](../BtcLean/Impl/ISA/X86/Chain/BtcdSerializedHeight.lean) |
 | `checkBlockContext`, given `deploymentState` | btcd x86-64 | [`leads_blockContext`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContext.lean) |
 | `checkBlockSanity` and `checkBlockContext` decide the structure of a block | btcd x86-64 | [`passes_of_answers`](../BtcLean/Impl/ISA/X86/Chain/BlockPasses.lean) |
+| `UtxoViewpoint.addTxOut` | btcd x86-64 | [`leads_callAdd`](../BtcLean/Impl/ISA/X86/Chain/BtcdCoinAdd.lean) |
+| `UtxoViewpoint.AddTxOuts` | btcd x86-64 | [`leads_coinAddAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdCoinAddAll.lean) |
+| `UtxoViewpoint.connectTransaction` | btcd x86-64 | [`leads_coinConnect`](../BtcLean/Impl/ISA/X86/Chain/BtcdCoinConnect.lean) |
+| `UtxoViewpoint.connectTransactions` | btcd x86-64 | [`leads_coinConnectAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdConnectAll.lean) |
+| `UtxoViewpoint.fetchUtxosFromCache`, given the cache | btcd x86-64 | [`leads_loadAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdLoadAll.lean) |
+| `UtxoViewpoint.fetchUtxos`, given the cache | btcd x86-64 | [`leads_fetchCoins`](../BtcLean/Impl/ISA/X86/Chain/BtcdFetchCoins.lean) |
+| `UtxoViewpoint.findInputsToFetch` | btcd x86-64 | [`leads_needAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdNeedAll.lean) |
+| `UtxoViewpoint.fetchInputUtxos`, given the cache | btcd x86-64 | [`leads_fetchInputs`](../BtcLean/Impl/ISA/X86/Chain/BtcdFetchInputs.lean) |
+| `CheckTransactionInputs` | btcd x86-64 | [`leads_checkInputs`](../BtcLean/Impl/ISA/X86/Chain/BtcdInputAll.lean) |
+| `CountP2SHSigOps` | btcd x86-64 | [`leads_hashCount`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashAll.lean) |
+| `GetSigOpCost` | btcd x86-64 | [`leads_sigCost`](../BtcLean/Impl/ISA/X86/Chain/BtcdSigCost.lean) |
+| `calcSequenceLock` for a transaction in a block | btcd x86-64 | [`leads_calcLock`](../BtcLean/Impl/ISA/X86/Chain/BtcdSequenceAll.lean) |
+| `checkBIP0030` | btcd x86-64 | [`leads_repeatAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdRepeatAll.lean) |
+| `bip0030CheckNeeded` | btcd x86-64 | [`leads_repeatNeeded`](../BtcLean/Impl/ISA/X86/Chain/BtcdRepeatNeeded.lean) |
+| `utxoCache.addTxOut` | btcd x86-64 | [`leads_cacheAdd`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheAdd.lean) |
 
 ## The rule
 
