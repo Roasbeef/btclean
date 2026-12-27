@@ -107,7 +107,7 @@ theorem Linkage.writers (l : Linkage p I m) (u : Usable p A) (small : most < 2 ^
   have large : 8 + 4 * (4 * most + 8199) ≤ fee ∧ 8 + (4 * most + 8199) ≤ fee := by
     unfold fare at price
     omega
-  (l.loans u small).runs deep (by omega) large.1 large.2 (by omega)
+  (l.loans u small).runs deep (by omega) large.1 large.2
 
 /-- The linked binary.Write also writes an int64 to a buffer. -/
 theorem Linkage.amounts (l : Linkage p I m) (u : Usable p A) (small : most < 2 ^ 58)

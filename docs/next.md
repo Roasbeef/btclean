@@ -398,6 +398,20 @@ affected blocks of the audit, the module audit and the linter on `BtcLean` and
 that Lean read as variables, opens one namespace and renames three tactics. The
 changed modules and everything that imports them were built again there.
 
+**What ran on the seventh round, which adds `accept_every_four`, btcd's
+signature cache code on x86-64 and btcd's linked hash functions on RV64
+(`d44eb8cf1`).** The full library build and all test modules (15,552 jobs), the
+module audit and the linter on `Tests`. The comparison of the Lean images with
+the four pinned binaries, the SpendCheck, EngineCheck, CoreSpendCheck, CoreCheck
+and BarrierCheck replays, the original btcd replay and both sets of negative
+controls. All nine parts of the path audit. In one of them `agree_every_four` no
+longer used `EngineCaller.decides`, because its case for btcd on RV64 now comes
+from `hashing_code`. The audit asks for `hashing_code` instead, and for the
+linked hash code below it. The linter on `BtcLean` found one premise that
+`BufferLoans.runs` did not use. The successor commit removes it. There the full
+build, the changed block of the path audit, the module audit and the linter ran
+again.
+
 **What did not run.** GoProof and SailCheck have not run since `e1e706f1`. Plain
 `lake test` downloads fixtures from mempool.space and blockstream.info, which
 the checkout could not reach. Human review is open.

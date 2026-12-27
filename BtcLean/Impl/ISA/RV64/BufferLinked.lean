@@ -161,7 +161,7 @@ private def Record (s : State) (x : Word) : Prop :=
 /-- The linked code gives the facts that its callers need. -/
 theorem BufferLoans.runs (needs : BufferLoans p lib H d most fee K first)
     (deep : d + 344 ≤ depth) (floor : 400 ≤ depth) (price : H.charge 8 + 4 * fee ≤ cost)
-    (small : H.charge 4 + fee ≤ cost) (few : most < 2 ^ 63) :
+    (small : H.charge 4 + fee ≤ cost) :
     BufferRuns p lib H depth most cost K first where
   script I start ptr cap msg input s sub same enter tab _ own short _ size room source clear bytes
       money := by
