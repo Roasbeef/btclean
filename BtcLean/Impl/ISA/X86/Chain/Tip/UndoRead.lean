@@ -65,7 +65,7 @@ theorem leads_undoRead (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
   x_run code'
   rw [ite_eq_right good]
   x_run code'
-  refine leads_undoPush entry state kept (by x_keeps) rfl fun heap state kept back => ?_
+  refine leads_undoPush entry state kept (by x_keeps) rfl fun heap state kept back _ => ?_
   refine leads_undoBare entry state kept (by simp) (by x_fact) back
     (by unfold Canonical; decide) (by omega) (fun _ _ _ ready => entry.calls.clock ready)
       fun q g heap q4 kept _ state _ _ => ?_
@@ -74,7 +74,7 @@ theorem leads_undoRead (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
   have one := kept.state
   have frame := kept.frame
   x_run code'
-  refine leads_undoPush entry state kept (by x_keeps) rfl fun heap state kept back => ?_
+  refine leads_undoPush entry state kept (by x_keeps) rfl fun heap state kept back _ => ?_
   refine leads_undoBare entry state kept (by simp) (by x_fact) back
     (by unfold Canonical; decide) (by omega) (fun _ _ _ ready =>
       entry.calls.coins ready (by x_fact)) fun q g heap q4 kept _ state coins _ => ?_
@@ -82,7 +82,7 @@ theorem leads_undoRead (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
   have code' := (entry.act.frozen later) .disconnectTip
   have frame := kept.frame
   x_run code'
-  refine leads_undoPush entry state kept (by x_keeps) rfl fun heap state kept back => ?_
+  refine leads_undoPush entry state kept (by x_keeps) rfl fun heap state kept back _ => ?_
   refine leads_undoCall entry (as := [undoLow r, undoPair r, undoVector r, undoBest r, undoHash r])
     (X := [undoView r]) (bs := [(r 4 - 656#64, 8), (r 4 - 584#64, 64), (r 4 - 1048568#64, 3328)])
     state kept (by simp) (by x_fact) back (by unfold Canonical; decide) (by omega)

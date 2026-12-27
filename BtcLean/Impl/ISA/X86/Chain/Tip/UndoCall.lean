@@ -106,7 +106,7 @@ theorem leads_undoPush {a x : Word} {z : Nat → Word}
     (kept : UndoKept K r e s v w z mid) (same : Keeps [3, 5, 12, 15, 48] u z)
     (at_ : a = r 4 + 18446744073709550848#64)
     (next : ∀ heap, UndoState p lib H C K T fs r m i V R ts us f W own n heap →
-      UndoKept K r e s v w u heap → readLE heap (r 4 - 768#64) 8 = x →
+      UndoKept K r e s v w u heap → readLE heap (r 4 - 768#64) 8 = x → Settled H own mid heap →
         Leads p lib ⟨pc, u, g, heap, fs⟩ post) :
     Leads p lib ⟨pc, u, g, Btcd.RiscV.storeLE 8 mid a x, fs⟩ post := by
   rw [at_, undo_pushed]
@@ -128,7 +128,7 @@ theorem leads_undoPush {a x : Word} {z : Nat → Word}
   have moved := kept.moved same
   refine next heap pushed
     ⟨moved.frame, moved.tip, moved.block, moved.other, moved.forward, ?_, ?_, ?_⟩
-    (by rw [out]; x_fact)
+    (by rw [out]; x_fact) ?_
   · have := kept.state
     rw [out]
     x_fact
@@ -138,6 +138,14 @@ theorem leads_undoPush {a x : Word} {z : Nat → Word}
   · have := kept.slot
     rw [out]
     x_fact
+  · obtain ⟨_, _, _, run⟩ := state.1
+    have mine (b : Word × Nat) (mem : b ∈ own) :=
+      run.mine (b := b) (List.mem_append_left _ mem)
+    exact Since.settled (gone := []) (.changes step (List.forall_mem_singleton.mpr
+      (used_part (run.run.node.owned _ (.head _)) low))) (by simp) (fun b mem => (mine b mem).1)
+      fun b mem t other => by
+        obtain rfl := List.mem_singleton.mp other
+        exact ((mine b mem).2 _ (.head _)).mono low
 
 /-- The program calls a function and lends it the ranges `X`. -/
 theorem leads_undoCall (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts xs d e)

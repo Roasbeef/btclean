@@ -117,7 +117,7 @@ theorem leads_undoCheck (entry : UndoEntry p lib H C K T fs c most m0 r m i V R 
   have tipReg' := kept.tip
   have q13 : q 13 = (undoView r).1 := more.1.trans (by x_fact)
   x_run code'
-  refine leads_undoPush entry state kept (by x_keeps) rfl fun heap' state kept back => ?_
+  refine leads_undoPush entry state kept (by x_keeps) rfl fun heap' state kept back _ => ?_
   refine leads_undoBare entry state kept (by simp) (by x_fact) back
     (by unfold Canonical; decide) (by omega) (fun V' _ calm ready =>
       entry.calls.undoes (h := ⟨e, s + 16#64, s, 1⟩) (v := (undoView r).1) (xs := xs) (d := d)

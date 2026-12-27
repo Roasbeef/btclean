@@ -1071,6 +1071,7 @@ import BtcLean.Impl.ISA.X86.Chain.Tip.UndoEntry
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoFlush
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoFrame
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoOpen
+import BtcLean.Impl.ISA.X86.Chain.Tip.UndoPool
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoRead
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoState
 import BtcLean.Impl.ISA.X86.Chain.UniqueState
