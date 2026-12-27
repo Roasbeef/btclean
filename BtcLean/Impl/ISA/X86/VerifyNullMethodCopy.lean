@@ -84,6 +84,7 @@ theorem NullMethod.copyPublicKey
       0x4000000).trans above)
   have write : UserSpan permissions.writable (checkerSP + 80) (8 * count + 1) :=
     writable (by decide) ((Nat.add_le_add_left enough _).trans (by decide))
+      (.inr (by decide))
   obtain ⟨_, b, transfer, endPC, seg, copied, top', bp', bx', sig', ver', script', loc'⟩ :=
     Eval.Checker.copyKey (fs := a.fsBase) (Eval.preserve first code ex) ex
       (src.trans h.args.1) dst n zero clear read write low

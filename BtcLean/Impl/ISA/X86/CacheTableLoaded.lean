@@ -63,7 +63,7 @@ theorem tableBlind : permissions.Blind table.regions where
     · exact .inl low
     · exact .inr high)
   writable _ write := elsewhere (by
-    rcases write with ⟨-, low⟩ | ⟨-, low⟩ | ⟨high, -⟩
+    rcases write with ⟨-, low, -⟩ | ⟨-, low⟩ | ⟨high, -⟩
     · exact .inl (low.trans (by decide))
     · exact .inl low
     · exact .inr high)
