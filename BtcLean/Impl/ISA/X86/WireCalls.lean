@@ -31,7 +31,8 @@ structure WireCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : 
     writerAssert.Table p H s.mem (s.regs 0) →
     GoSink p H ⟨s.regs 4, depth, 56⟩ I (s.regs 3) msg s.mem →
     msg.length + input.length < 2 ^ 60 → s.regs 1 = 0 →
-    s.regs 6 = word input.length → input.length ≤ (s.regs 8).toNat →
+    s.regs 6 = word input.length →
+    input.length ≤ (s.regs 8).toNat ∧ (s.regs 8).toNat < 2 ^ 63 →
     Source p H ⟨s.regs 4, depth, 56⟩ s.mem (s.regs 7) input.length →
     Clear [(s.regs 3, 120)] (s.regs 7) input.length →
     ShaReply.argument s.mem (s.regs 7) (s.regs 6) = input →

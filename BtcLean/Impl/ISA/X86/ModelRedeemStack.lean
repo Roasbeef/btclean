@@ -26,7 +26,7 @@ theorem object_deep {ptr : Word} (low : ptr.toNat + n ≤ 0x7b0000000000) :
 /-- The example memory has the deeper stack. -/
 theorem redeem_stack (l : Fits body i input sig pk) :
     RedeemStack permissions live respond (start body i input sig pk) (registers flags i pk) f old
-      0 where
+      tls where
   read := interval (by decide) fun x lo hi => by
     have : (lowest old).toNat = 0x7cfffffffe78 := by decide
     change _ ∧ 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
@@ -41,7 +41,7 @@ theorem redeem_stack (l : Fits body i input sig pk) :
     exact ⟨object_deep (by decide), object_deep (by decide)⟩
   room := by
     change (readLE (start body i input sig pk) (thread + 16) 8).toNat < _
-    rw [word_loaded l (v := 0) (field_mem (by simp [fields]))]
+    rw [start_guard]
     decide
 
 end BtcLean.Impl.ISA.X86.Model

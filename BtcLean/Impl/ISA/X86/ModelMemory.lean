@@ -10,13 +10,14 @@ import BtcLean.Impl.ISA.X86.OpCheckSigPlace
   # One example memory on x86-64
 
   The example has the linked images, a transaction, the two scripts, the
-  records and the arena of the bump allocator, and the stack of one goroutine.
+  records and the arena of the bump allocator, the stack bound of one goroutine, and its stack.
   They follow each other in this order.
 
   Checked claims:
   * All images and all filled words are loaded, readable and outside the
     allocator's records.
-  * The memory above the transaction is zero.
+  * The goroutine has its stack bound, and the hash functions may set its mark.
+  * The memory of the stack is zero.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Model
@@ -42,6 +43,8 @@ def arena : GoBump writerAssert where
   size := 0xf1fff800000
   gap := 0x1000
   floor := 0x7a0000000000
+  marks := True
+  routine := (· = thread)
   cells := rfl
   aligned := by decide
   order := by decide
@@ -59,16 +62,24 @@ def permissions : Permissions where
 def old : Word := 0x7d0000000000
 
 /-- What the caller relies on: everything below the arena except for the
-allocator's records, and the upper part of the frame. -/
+allocator's records, the stack bound of the goroutine, and the upper part of the frame. -/
 def live (x : Word) : Prop :=
   (x.toNat < 0x4000000 ∧ ¬arena.Record x) ∨
-    0x7d0000000048 ≤ x.toNat ∧ x.toNat < 0x7d0000000128
+    0x79fffffffff8 ≤ x.toNat ∧ x.toNat < 0x7a0000000000 ∨
+      0x7d0000000048 ≤ x.toNat ∧ x.toNat < 0x7d0000000128
 
-/-- The first memory. Above the transaction it holds only the two fields of the signature
-cache. -/
-def start (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8) : Memory := fun x =>
+/-- The stack bound of the goroutine. -/
+def stackLimit : Word := 0x7a0000001000
+
+/-- The first memory without the stack bound. Above the transaction it holds only the two fields
+of the signature cache. -/
+def plain (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8) : Memory := fun x =>
   if x.toNat < 0x4000000 then Spend.TxFixture.memory body i input sig pk segments x
   else Segment.loadWith (fun _ => 0) keeperParts x
+
+/-- The first memory. -/
+def start (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8) : Memory :=
+  Btcd.RiscV.store64 (plain body i input sig pk) (thread + 16) stackLimit
 
 /-- The transaction and the scripts fit in the memory. -/
 abbrev Fits (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8) : Prop :=
@@ -104,12 +115,6 @@ theorem lasting (low : x.toNat < 0x4000000) (free : ¬arena.Record x) : Lasting 
   rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl]
   omega
 
-/-- A lasting byte lies below the arena. -/
-theorem lasting_low (h : Lasting live old x) : x.toNat < 0x4000000 ∧ ¬arena.Record x := by
-  obtain ⟨low | high, away⟩ := h
-  · exact low
-  rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl] at away
-  omega
 
 /-- A byte of the linked program. It lies between the scripts and the table of inputs. -/
 def Rooted (x : Word) : Prop := 0xf000 ≤ x.toNat ∧ x.toNat < 0x1000000 ∧ ¬arena.Record x
@@ -128,6 +133,73 @@ theorem records (h : arena.Record x) : 0xf9bc40 ≤ x.toNat ∧ x.toNat < 0xf9bc
   have five : arena.table.toNat = 0xfe0030 := by decide
   unfold GoBump.Record at h
   omega
+
+/-- The stack bound of the goroutine never changes. -/
+theorem lasting_guard (bound : 0x79fffffffff8 ≤ x.toNat ∧ x.toNat < 0x7a0000000000) :
+    Lasting live old x := by
+  refine ⟨.inr (.inl bound), ?_⟩
+  rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl]
+  omega
+
+/-- A lasting byte lies below the arena or in the stack bound. -/
+theorem lasting_low (h : Lasting live old x) :
+    (x.toNat < 0x4000000 ∨ 0x79fffffffff8 ≤ x.toNat ∧ x.toNat < 0x7a0000000000) ∧
+      ¬arena.Record x := by
+  obtain ⟨low | bound | high, away⟩ := h
+  · exact ⟨.inl low.1, low.2⟩
+  · refine ⟨.inr bound, fun mine => ?_⟩
+    have := records mine
+    omega
+  rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl] at away
+  omega
+
+/-- The stack bound of the goroutine ends where the stack starts. -/
+theorem guard_at : (thread + 16).toNat = 0x79fffffffff8 := by decide
+
+/-- It never changes. -/
+theorem guard_held : Span (Lasting live old) (thread + 16) 8 :=
+  interval (by decide) fun x lo hi => by
+    rw [guard_at] at lo hi
+    exact lasting_guard ⟨lo, hi⟩
+
+/-- It can be read. -/
+theorem guard_read : UserSpan permissions.readable (thread + 16) 8 :=
+  interval (by decide) fun x lo hi => by
+    rw [guard_at] at lo hi
+    change _ ∧ 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
+    omega
+
+/-- It lies outside the stack. -/
+theorem guard_apart (high : 0x7a0000000000 ≤ b.toNat) (fits : b.toNat + k ≤ 2 ^ 64) :
+    DisjointRead b k (thread + 16) 8 :=
+  apart fits (by decide) (.inr (by rw [guard_at]; omega))
+
+/-- The first memory has the stack bound. -/
+theorem start_guard : readLE (start body i input sig pk) (thread + 16) 8 = stackLimit :=
+  Btcd.RiscV.readLE_store64 _ _ _
+
+/-- The byte that the hash functions set lies in the free part of the stack. -/
+theorem guard_mark : arena.heap.Marked permissions thread stackLimit.toNat := by
+  refine ⟨by decide, ?_, ?_, rfl⟩
+  · change 0x1000 ≤ (thread + 216).toNat ∧ (thread + 216).toNat < 2 ^ 47
+    decide
+  change 0x4000000 ≤ (thread + 216).toNat ∧ (thread + 216).toNat < 2 ^ 47
+  decide
+
+/-- The other bytes of the first memory. -/
+theorem start_plain (away : x.toNat < 0x79fffffffff8 ∨ 0x7a0000000000 ≤ x.toNat) :
+    start body i input sig pk x = plain body i input sig pk x := by
+  unfold start Btcd.RiscV.store64 Btcd.RiscV.storeLE
+  dsimp only
+  refine ite_eq_right ?_
+  have := x.isLt
+  rw [BitVec.toNat_sub, guard_at]
+  omega
+
+/-- The memory below the arena has the transaction, the scripts and the images. -/
+theorem start_low (low : x.toNat < 0x4000000) :
+    start body i input sig pk x = Spend.TxFixture.memory body i input sig pk segments x :=
+  (start_plain (.inl (by omega))).trans (ite_eq_left low)
 
 /-- A range below the arena that misses the records and the first page. -/
 def Low (a : Word) (n : Nat) : Prop :=
@@ -177,7 +249,7 @@ theorem loaded (l : Fits body i input sig pk) (mem : seg ∈ segments) (j : Nat)
   have low : (seg.start + word j).toNat < 0x4000000 := by
     rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
-  rw [start, ite_eq_left low]
+  rw [start_low low]
   exact Segment.installedWith l.front (List.mem_append_right _ (List.mem_append_left _ mem)) j lt
 
 /-- The value of each filled word. -/
@@ -212,9 +284,11 @@ theorem tables (l : Fits body i input sig pk) : LiveTables (start body i input s
     rwa [show (n * 32 + j) / 32 = n by omega, show (n * 32 + j) % 32 = j by omega] at h
   exact List.mem_append_right _ (by simp [data, constants])
 
-/-- The memory above the transaction, apart from the fields of the signature cache. -/
+/-- The memory above the transaction, apart from the fields of the signature cache and the stack
+bound. -/
 theorem high_zero (high : 0x4000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64)
-    (away : a.toNat + n ≤ 0x790000001000 ∨ 0x790000001010 ≤ a.toNat) :
+    (away : a.toNat + n ≤ 0x790000001000 ∨ 0x790000001010 ≤ a.toNat)
+    (free : a.toNat + n ≤ 0x79fffffffff8 ∨ 0x7a0000000000 ≤ a.toNat := by decide) :
     readLE (start body i input sig pk) a n = 0 := by
   induction n with
   | zero => rfl
@@ -222,8 +296,8 @@ theorem high_zero (high : 0x4000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64)
     have pos : (a + BitVec.ofNat 64 n).toNat = a.toNat + n := by
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
-    rw [readLE, ih (by omega) (by omega), start, ite_eq_right (by omega),
-      keeper_outside (by omega)]
+    rw [readLE, ih (by omega) (by omega) (by omega), start_plain (by omega), plain,
+      ite_eq_right (by omega), keeper_outside (by omega)]
     simp
 
 /-- A range between the scripts and the table of inputs that misses the records. -/

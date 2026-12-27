@@ -25,10 +25,11 @@ open BtcLean.Impl.ISA.X86.Services (joinAt next ret skip)
 variable {s start : State} {protect : Word → Prop} {parts : List (Word × Word)} {m : Memory}
   {x : Word} {n : Nat}
 
-/-- A byte below the arena that is no record, or a byte of the stack or above it. -/
+/-- A byte below the arena that is no record, or a byte of the stack bound, of the stack or above
+it. -/
 def Fixed (x : Word) : Prop :=
   (x.toNat < 0x4000000 ∨ 0x790000001000 ≤ x.toNat ∧ x.toNat < 0x790000001010 ∨
-    0x7b0000000000 ≤ x.toNat) ∧ ¬arena.Record x
+    0x79fffffffff8 ≤ x.toNat) ∧ ¬arena.Record x
 
 /-- The next free word lies in the arena or just behind it. -/
 theorem top_range (m : Memory) :

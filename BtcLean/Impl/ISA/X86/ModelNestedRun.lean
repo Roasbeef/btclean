@@ -84,7 +84,7 @@ theorem nested_example {coins : List Coin} {tx : Tx} {coin : Coin}
       (dawn 2704 reserve) 0x400000 (executing f (nestedBoard tx.body i input
         (pushEncoding redeem) pk (tx.inputWitness i) flags
         (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec)) := by
-    refine entered nested_dawning (laden_guard l r) (e.listed l r 0 (by decide)) _
+    refine entered nested_dawning (laden_guard r) (e.listed l r 0 (by decide)) _
       (Spend.parses_of_isPushOnly (push_only small))
       (fun t mem => ⟨rfl, .inr (push_bare small t mem)⟩)
       (by decide : 2448 + 256 ≤ 2704) (by decide) carried ?_ facts

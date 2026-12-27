@@ -105,7 +105,7 @@ theorem scanned_step (asked : r 12 ≠ 0#64) (some : 1 < xs.length) :
 /-- All rounds. -/
 theorem leads_levels (cover : RootCover p lib H) (site : RootSite p H v b n cap r m)
     (room : ∃ k, H.room m (k + units (64 * n))) (some : 1 < xs.length)
-    (now : Round p lib H cell v b n cap r m xs f u heap) :
+    (now : LevelRound p lib H cell v b n cap r m xs f u heap) :
     Leads p lib ⟨coreRV64ComputeMerkleRootBase + 76#64, u, heap⟩
       (Reached (coreRV64ComputeMerkleRootBase + 158#64)
         (Bottom p lib H cell v b n cap r m xs f)) := by
@@ -165,7 +165,7 @@ theorem rootStart (host : Host p lib cell m) (code : Linked p CoreBlockRV64.imag
     (site : RootSite p H v b n cap r m) (row : Row p H v b cap xs m) (size : xs.length = n) :
     Leads p lib ⟨coreRV64ComputeMerkleRootBase, r, m⟩ (fun t =>
       Reached (coreRV64ComputeMerkleRootBase + 76#64)
-        (fun u heap => 1 < xs.length ∧ Round p lib H cell v b n cap r m xs false u heap) t ∨
+        (fun u heap => 1 < xs.length ∧ LevelRound p lib H cell v b n cap r m xs false u heap) t ∨
       Reached (coreRV64ComputeMerkleRootBase + 158#64)
         (Bottom p lib H cell v b n cap r m xs false) t) := by
   have host' := host

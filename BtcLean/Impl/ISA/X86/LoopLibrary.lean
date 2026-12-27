@@ -75,7 +75,7 @@ def loopLibrary (A : GoBump writerAssert) : Library := .over (loopReply A) (hash
 
 variable {p : Permissions} {A : GoBump writerAssert} {I : Word → Prop} {start m : Memory}
   {s t : State} {depth top fee : Nat} {base a b c : Word} {code : Array (BitVec 8)}
-  {result post : State → Prop}
+  {result : State → Prop} {P : Word → Prop}
 
 /-- An entry point without a new reply. The allocator is not one of them. -/
 def Quiet (base : Word) : Prop :=
@@ -111,10 +111,9 @@ private theorem pass (pc : s.pc = base) (far : Plain base) (h : Answers (library
     Answers (loopLibrary A) s result :=
   Library.over_pass (same_loop pc ⟨far.2, far.1.2.2.2⟩) (Library.over_pass (no_reply pc far.1) h)
 
-private theorem serve (pc : s.pc = base) (far : Plain base) (eq : next A s = t) (h : post t) :
-    Served p (loopLibrary A) post s :=
-  Answers.run (result := post)
-    (pass pc far ⟨trivial, ⟨_, rfl⟩, fun _ same => by rwa [same, eq]⟩) fun _ h => .done h
+private theorem answer (pc : s.pc = base) (far : Plain base) (eq : next A s = t) (h : result t) :
+    Answers (loopLibrary A) s result :=
+  pass pc far ⟨trivial, ⟨_, rfl⟩, fun _ same => by rwa [same, eq]⟩
 
 private theorem back (e : GoEnter p A.heap depth top base code I start s) :
     Back s (ret s a b c m) := ⟨rfl, rfl, rfl, e.run.low, e.run.high⟩
@@ -126,10 +125,14 @@ private theorem slice_eq {P : Word → Prop} {ptr len cap : Word} {bytes : List 
 private theorem low_bit (x : Bool) : (bit x).truncate 8 = (if x then 1 else 0 : BitVec 8) := by
   cases x <;> rfl
 
-private theorem keys : SigParse.Parses p (loopLibrary A) A.heap depth fee I start
-    btcdAMD64ECDSAPubKeyParsesBase btcdAMD64ECDSAPubKeyParses keyParses := by
-  intro bytes s e slice _ _
-  refine serve e.run.pc (by unfold Plain Quiet; decide)
+/-- The library answers whether a public key parses. -/
+theorem key_answers {bytes : List UInt8} (e : GoEnter p A.heap depth 32
+    btcdAMD64ECDSAPubKeyParsesBase btcdAMD64ECDSAPubKeyParses I start s)
+    (slice : Slice P s.mem (s.regs 0) (s.regs 3) (s.regs 1) bytes) :
+    Answers (loopLibrary A) s fun t => Back s t ∧
+      (t.regs 0).truncate 8 = (if keyParses bytes then 1 else 0 : BitVec 8) ∧
+      GoEffect p writerAssert A.heap (s.regs 4) [(s.regs 4 + 8, 24)] fee s.mem t.mem := by
+  refine answer e.run.pc (by unfold Plain Quiet; decide)
     (t := ret s (bit (keyParses (ShaReply.argument s.mem (s.regs 0) (s.regs 3)))) 0 0 s.mem) ?_
     ⟨back e, ?_, GoEffect.refl.weaken (Nat.zero_le _)⟩
   · unfold next
@@ -140,10 +143,14 @@ private theorem keys : SigParse.Parses p (loopLibrary A) A.heap depth fee I star
   rw [slice_eq slice]
   exact low_bit _
 
-private theorem signatures : SigParse.Parses p (loopLibrary A) A.heap depth fee I start
-    btcdAMD64ECDSASignatureParsesBase btcdAMD64ECDSASignatureParses signatureParses := by
-  intro bytes s e slice _ _
-  refine serve e.run.pc (by unfold Plain Quiet; decide)
+/-- The library answers whether a signature parses. -/
+theorem signature_answers {bytes : List UInt8} (e : GoEnter p A.heap depth 32
+    btcdAMD64ECDSASignatureParsesBase btcdAMD64ECDSASignatureParses I start s)
+    (slice : Slice P s.mem (s.regs 0) (s.regs 3) (s.regs 1) bytes) :
+    Answers (loopLibrary A) s fun t => Back s t ∧
+      (t.regs 0).truncate 8 = (if signatureParses bytes then 1 else 0 : BitVec 8) ∧
+      GoEffect p writerAssert A.heap (s.regs 4) [(s.regs 4 + 8, 24)] fee s.mem t.mem := by
+  refine answer e.run.pc (by unfold Plain Quiet; decide)
     (t := ret s (bit (signatureParses (ShaReply.argument s.mem (s.regs 0) (s.regs 3)))) 0 0 s.mem)
     ?_ ⟨back e, ?_, GoEffect.refl.weaken (Nat.zero_le _)⟩
   · unfold next
@@ -154,9 +161,16 @@ private theorem signatures : SigParse.Parses p (loopLibrary A) A.heap depth fee 
   rw [slice_eq slice]
   exact low_bit _
 
-private theorem verifies : Ecdsa.Verifies p (loopLibrary A) A.heap depth fee I start := by
-  intro key der msg s e keyAt derAt msgAt _ _ _ _
-  refine serve e.run.pc (by unfold Plain Quiet; decide)
+/-- The library answers whether an ECDSA signature is valid. -/
+theorem verify_answers {key der msg : List UInt8} (e : GoEnter p A.heap depth 80
+    btcdAMD64ECDSAVerifyBase btcdAMD64ECDSAVerify I start s)
+    (keyAt : Slice P s.mem (s.regs 0) (s.regs 3) (s.regs 1) key)
+    (derAt : Slice P s.mem (s.regs 7) (s.regs 6) (s.regs 8) der)
+    (msgAt : Slice P s.mem (s.regs 9) (s.regs 10) (s.regs 11) msg) :
+    Answers (loopLibrary A) s fun t => Back s t ∧
+      (t.regs 0).truncate 8 = Ecdsa.verdict key der msg ∧
+      GoEffect p writerAssert A.heap (s.regs 4) [(s.regs 4 + 8, 72)] fee s.mem t.mem := by
+  refine answer e.run.pc (by unfold Plain Quiet; decide)
     (t := ret s (bit (Secp256k1.Ecdsa.verifyEncoded
     false (ShaReply.argument s.mem (s.regs 0) (s.regs 3))
     (ShaReply.argument s.mem (s.regs 7) (s.regs 6))
@@ -170,9 +184,13 @@ private theorem verifies : Ecdsa.Verifies p (loopLibrary A) A.heap depth fee I s
   rw [slice_eq keyAt, slice_eq derAt, slice_eq msgAt]
   exact low_bit _
 
-private theorem classifies : Classifies p (loopLibrary A) A.heap depth fee I start := by
-  intro s e _ _ _ _ _ _
-  refine serve e.run.pc (by unfold Plain Quiet; decide)
+/-- The library answers whether an error is one of the script engine. -/
+theorem error_answers (e : GoEnter p A.heap depth 40 btcdAMD64ErrorsAsBase btcdAMD64ErrorsAs I
+    start s) : Answers (loopLibrary A) s fun t => Back s t ∧
+      (t.regs 0).truncate 8 = (if s.regs 0 = btcdAMD64ErrorITabBase then 1 else 0 : BitVec 8) ∧
+      GoEffect p writerAssert A.heap (s.regs 4) [(s.regs 7, 24), (s.regs 4 + 8, 32)] fee s.mem
+        t.mem := by
+  refine answer e.run.pc (by unfold Plain Quiet; decide)
     (t := ret s (bit (s.regs 0 = btcdAMD64ErrorITabBase)) 0 0 s.mem) ?_
     ⟨back e, ?_, GoEffect.refl.weaken (Nat.zero_le _)⟩
   · unfold next
@@ -294,10 +312,11 @@ theorem loop_services (u : Usable p A) (d : Nat) :
         send := fun J m x s e h1 h2 h3 h4 h5 h6 h7 =>
           pass e.run.pc (by unfold Plain Quiet; decide)
             ((old d I start).pool.send J m x s e h1 h2 h3 h4 h5 h6 h7) }
-      keys := keys
-      signatures := signatures
-      verifies := verifies
-      classifies := classifies }
+      keys := fun _ _ e slice _ _ => (key_answers e slice).run fun _ h => .done h
+      signatures := fun _ _ e slice _ _ => (signature_answers e slice).run fun _ h => .done h
+      verifies := fun _ _ _ _ e one two three _ _ _ _ =>
+        (verify_answers e one two three).run fun _ h => .done h
+      classifies := fun _ e _ _ _ _ _ _ => (error_answers e).run fun _ h => .done h }
     joins := fun J m s e h1 h2 h3 h4 =>
       pass e.run.pc (by unfold Plain Quiet; decide) (spend.concats J m s e h1 h2 h3 h4)
     joinsFour := joins u

@@ -36,16 +36,16 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk : List UInt8}
 /-- The BIP340 check of the example allows its signature cache. -/
 theorem keeper_tap (l : Fits body i input sig pk) (r : WitnessFixture.Room ledge items)
     {most call : Nat} :
-    TapCache permissions (Services.loopLibrary arena) heap (costs.stack + 128) most call
+    TapCache permissions linkedLibrary heap (costs.stack + 128) most call
       (Lasting Relied old) (stocked body i input sig pk items given) keeper := by
-  have signing := (Services.loop_services usable 0).guarded.signing (fun _ => True) fun _ => 0
+  have signing := (services (d := costs.stack) (by decide)).signing (fun _ => True) fun _ => 0
   have tap := TapCache.held (dc := 280 + 0) (feeC := 6 * 0)
-    (Services.schnorr_services (p := permissions) (A := arena) (depth := 264) (most := most)
-      (fee := call)).guarded signing.copies
+    ((Services.schnorr_services (p := permissions) (A := arena) (depth := 1152) (most := most)
+      (fee := call)).guarded.joined walled user) signing.copies
     (SigCache.Made.given fun _ => ⟨entries, keeper_made (given := given) l r⟩)
     fun _ => keeper_code l r (by simp [code, OpCheckSig.texts])
   rwa [show 6 * 0 + call + 6 * 0 = call by omega,
-    show 264 + (280 + 0) + 264 = costs.stack + 128 by decide] at tap
+    show 264 + (280 + 0) + 1152 = costs.stack + 128 by decide] at tap
 
 /-- In the example, btcd with the signature cache of the example accepts a spend if and only if
 the full Script check does. The two scripts have at most 10,000 bytes each, and pushes can be
@@ -62,30 +62,30 @@ theorem engine_agrees_cached (bounds : Spend.TxLimits tx.body)
     (fetcher : ∀ key, flags.witness = true ∧ flags.taproot = true → key.length = 32 →
       pk = versionOneScript key →
         given = .one (coins.map Coin.output, coin.output.value.toBitVec)) :
-    Agrees permissions (Services.loopLibrary arena) Relied Fixed (Lasting Relied old)
+    Agrees permissions linkedLibrary Relied Fixed (Lasting Relied old)
       respond (stocked tx.body i input sig pk (tx.inputWitness i) given) (asking flags i pk
-        (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec (sc := keeper)) f old 0
+        (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec (sc := keeper)) f old tls
       0x400000 0xc000 (word sig.length) sig (scriptCheck flags coins i tx) := by
   have l := fits_of bounds selected left first second
   have small : (tx.inputWitness i).flatten.length ≤ 2 ^ 40 := fits.flatten.trans (by decide)
   have r := ledge_room fits.count small
-  obtain ⟨g, more⟩ := witness_supplies_at (given := given) costs.stack l r
+  obtain ⟨g, more⟩ := witness_supplies_at (given := given) costs.stack (by decide) l r
   have c := script_caller (sc := keeper) (flags := flags) (f := f)
     (cache := WitnessFixture.cache ledge)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec)
     (given := given) l r
-  refine (c.agreesMade (a := seat 3384) (ra := 0x400000)
+  refine (c.agreesMade (a := seat 4272) (ra := 0x400000)
     (spare := purse) (wit := ledge) (room := (tx.inputWitness i).length) (script_errors l r)
     (fun good1 good2 => ?_) g more copy_cheap (fun _ => long_witness (stocked_few r))
     (nested_reserve (by decide)) ordered selected spent left right (sc := keeper) (fee := costs)
-    (dc := 0) (d := 264) (feeC := 0) (checkFee := 0) (F := levy) (base := 2 ^ 30)
+    (dc := 0) (d := 1152) (feeC := 0) (checkFee := 0) (F := levy) (base := 2 ^ 30)
     (need := 2200 + costs.stack) (c := spares)
     (items := WitnessFixture.things ledge (tx.inputWitness i) (tx.inputWitness i).length)
-    (protect := Fixed) (I := Lasting Relied old) (lib := Services.loopLibrary arena) (H := heap)
+    (protect := Fixed) (I := Lasting Relied old) (lib := linkedLibrary) (H := heap)
     (coins := coins) (input := input) (coin := coin) rfl rfl
-    (fun K m => ((Services.loop_services usable 264).guarded.signing K m).verifies)
+    (fun K m => verifies K m)
     (fun _ => ⟨entries, keeper_made l r⟩) :)
-  refine ⟨witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (depth := 3384)
+  refine ⟨witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (depth := 4272)
       (n := 10000 * levy + purse) l r rfl good1.2 good2.2 paired rfl (by decide) (by decide),
     spend_services l r,
     fun _ => stocked_arguments (ctx := ⟨coins.map Coin.output, i, tx⟩) l r small rfl rfl

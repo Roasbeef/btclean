@@ -41,29 +41,30 @@ theorem engine_agrees_late (bounds : Spend.TxLimits tx.body)
     (fits : WitnessFits (tx.inputWitness i))
     (taproot : ∀ key, flags.witness = true ∧ flags.taproot = true → key.length = 32 →
       pk = versionOneScript key → tx.inputWitness i ≠ [] → ¬NullPoint input.prevout) :
-    Agrees permissions (Services.loopLibrary arena) Relied Fixed (Lasting Relied old)
+    Agrees permissions linkedLibrary Relied Fixed (Lasting Relied old)
       respond (stocked tx.body i input sig pk (tx.inputWitness i) (lateGiven coin.output))
-      (asking flags i pk (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec 0) f old 0
-      0x400000 0xc000 (word sig.length) sig (scriptCheck flags coins i tx) := by
+      (asking flags i pk (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec 0) f old
+      tls 0x400000 0xc000 (word sig.length) sig (scriptCheck flags coins i tx) := by
   have l := fits_of bounds selected left first second
   have small : (tx.inputWitness i).flatten.length ≤ 2 ^ 40 := fits.flatten.trans (by decide)
   have r := ledge_room fits.count small
-  obtain ⟨g, more⟩ := witness_supplies_at (given := lateGiven coin.output) costs.stack l r
+  obtain ⟨g, more⟩ := witness_supplies_at (given := lateGiven coin.output) costs.stack
+    (by decide) l r
   have outs : coins.map Coin.output = [coin.output] := by
     obtain ⟨one, rfl⟩ := List.length_eq_one_iff.mp (ordered.trans single)
     obtain ⟨lt, rfl⟩ := List.getElem?_eq_some_iff.mp spent
     simp
-  have late := stocked_late (depth := 3384) (room := 10000 * levy + purse)
+  have late := stocked_late (depth := 4272) (room := 10000 * levy + purse)
     (flags := flags) (f := f) (sc := 0)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) l r single right
     (by decide) (by decide) (by decide)
   rw [← outs] at late
-  refine (script_caller l r).agrees (a := seat 3384) (ra := 0x400000) (spare := purse)
+  refine (script_caller l r).agrees (a := seat 4272) (ra := 0x400000) (spare := purse)
     (wit := ledge) (room := (tx.inputWitness i).length) (script_errors l r) (fun good1 good2 => ?_)
     g more copy_cheap
     (fun _ => long_witness (stocked_few r)) (nested_reserve (by decide)) ordered selected spent
     left right
-  refine ⟨witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (depth := 3384)
+  refine ⟨witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (depth := 4272)
       (n := 10000 * levy + purse) l r rfl good1.2 good2.2 paired rfl (by decide) (by decide),
     spend_services l r,
     fun _ => stocked_arguments (ctx := ⟨coins.map Coin.output, i, tx⟩) l r small rfl rfl

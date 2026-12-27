@@ -169,9 +169,9 @@ theorem engine_refuses_far (bounds : Spend.TxLimits tx.body)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
     (long : 10000 < sig.length) (short : pk.length ≤ 10000)
     (fits : WitnessFits (tx.inputWitness i)) :
-    Agrees permissions (Services.loopLibrary arena) Relied Fixed (Lasting Relied old) respond
+    Agrees permissions linkedLibrary Relied Fixed (Lasting Relied old) respond
       (distant tx.body i input sig pk (tx.inputWitness i) given)
-      (asking flags i pk amount cache sc) f old 0 0x400000 far (word sig.length) sig
+      (asking flags i pk amount cache sc) f old tls 0x400000 far (word sig.length) sig
       (scriptCheck flags coins i tx) := by
   have l := muted_fits (pk := pk) bounds selected short
   have r := ledge_room fits.count (fits.flatten.trans (by decide))

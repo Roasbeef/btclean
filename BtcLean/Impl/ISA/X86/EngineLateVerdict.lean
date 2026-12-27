@@ -37,7 +37,7 @@ def JudgedLate (p : Permissions) (lib : Library) (live I : Word → Prop)
     (respond : State → Option State) (m : Memory) (r : Nat → Word) (f : Flags)
     (old fs ra script len cap : Word) (verdict : Bool) : Prop :=
   ∃ hash vm pair main alt s w g, ViaStacks p live respond old fs vm pair main alt r f m s ∧
-    Rest p respond s w ∧ w.pc = btcdAMD64NewEngineBase + 2063 ∧
+    Rest p respond s w ∧ w.pc = btcdAMD64NewEngineBase + 2063 ∧ KeepsCaller I fs r m w ∧
     Served p lib (fun t => ∃ x o, x ≠ 0 ∧
       Rested hash I vm pair main alt r x m script len cap t (some g) o ∧
       Served p lib (Judged old ra verdict) (invoke t ra)) w
@@ -59,9 +59,9 @@ theorem OpensLate.judged
     (run : ∀ t q x J, ReturnedLate p H a I J room hash vm pair main alt r m script len cap g outs
       most body q x t → Served p lib (Judged old ra verdict) (invoke t ra)) :
     JudgedLate p lib live I respond m r f old fs ra script len cap verdict := by
-  obtain ⟨s, w, path, rest, pc, served⟩ := o
-  exact ⟨hash, vm, pair, main, alt, s, w, g, path, rest, pc, served.mono fun t ⟨q, x, J, R⟩ =>
-    ⟨x, _, R.present, R.rested, run t q x J R⟩⟩
+  obtain ⟨s, w, path, rest, pc, keeps, served⟩ := o
+  exact ⟨hash, vm, pair, main, alt, s, w, g, path, rest, pc, keeps,
+    served.mono fun t ⟨q, x, J, R⟩ => ⟨x, _, R.present, R.rested, run t q x J R⟩⟩
 
 /-- The heap for one opcode is enough for the caches of the hash functions. -/
 theorem Supplies.cached {ctx : SpendContext}

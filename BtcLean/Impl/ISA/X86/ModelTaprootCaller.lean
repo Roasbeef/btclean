@@ -102,7 +102,7 @@ theorem minted_tap (l : Fits ctx.tx.body i input [] (versionOneScript key))
     (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38838)) :
     TapCaller permissions lasts Stored respond heap (seat depth) room
       (minted ctx.tx.body i input (versionOneScript key) items ctx.spentOutputs amount)
-      (keyRegisters flags i (versionOneScript key) amount) f old 0 0x400000
+      (keyRegisters flags i (versionOneScript key) amount) f old tls 0x400000
       (word ctx.tx.body.inputs.val.length) 0x1000000 0x4000 (table ledge) (record ledge)
       Services.fetchAt (record ledge) ledge (things ledge items items.length) items.length key
       (keyArguments l (ledge_room few.1 few.2)) flags ctx := by
@@ -144,13 +144,10 @@ theorem minted_tap (l : Fits ctx.tx.body i input [] (versionOneScript key))
       obtain ⟨still, cached⟩ := fetch_place fetched cached
       have total : arena.used s.mem = 6070 + ctx.tx.body.inputs.val.length :=
         (frozen_used (.single last)).trans (still.trans (count.trans (by rw [number])))
-      have low : Low (thread + 16) 8 := by unfold Low; decide
-      have guard : readLE s.mem (thread + 16) 8 = 0 :=
-        (read_steady low.stored fun x h => ⟨h, (same x h).2⟩).trans
-          ((minted_read r low (.inr (by decide))).trans
-            (word_loaded l (field_mem (by simp [fields]))))
+      have guard : readLE s.mem (thread + 16) 8 = stackLimit :=
+        (Spend.TxRead.Spans.keep (fun x h => (same x h).2) guard_stored).trans (minted_guard r)
       refine ⟨kept_arrival small (by omega) guard
-        (low.stored.mono fun _ h => .inl h.2) fun x mine => ?_, ?_⟩
+        (guard_stored.mono fun _ h => .inl h) fun x mine => ?_, ?_⟩
       · rcases mine with (mine | mine) | mine
         · exact ⟨.inl mine.1, mine.2⟩
         · exact ⟨.inr (.inr (.inr mine.1)), fun other => by have := records other; omega⟩
@@ -179,7 +176,7 @@ theorem minted_signed (l : Fits ctx.tx.body i input [] (versionOneScript key))
     (short : 434 ≤ most) (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38838)) :
     SignCaller permissions lasts Stored respond heap (seat depth) room
       (minted ctx.tx.body i input (versionOneScript key) items ctx.spentOutputs o.value.toBitVec)
-      (keyRegisters flags i (versionOneScript key) o.value.toBitVec) f old 0 0x400000
+      (keyRegisters flags i (versionOneScript key) o.value.toBitVec) f old tls 0x400000
       (word ctx.tx.body.inputs.val.length) 0x1000000 0x4000 (table ledge) (record ledge)
       Services.fetchAt (record ledge) ledge (things ledge items items.length) items.length most key
       (keyArguments l (ledge_room few.1 few.2)) flags ctx where
@@ -202,7 +199,7 @@ theorem minted_signed (l : Fits ctx.tx.body i input [] (versionOneScript key))
           rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
           change (0x9000 + _) % _ = _
           omega
-        exact ((minted_low r (by omega) (by omega)).trans (ite_eq_left (by omega))).trans
+        exact ((minted_low r (by omega) (by omega)).trans (start_low (by omega))).trans
           (Spend.SplitFixture.lockingWith l.front j lt))
       (by rw [right, Loop.key_length size]; omega)
       (.inr (by rw [right, Loop.key_length size]; decide))⟩
@@ -219,7 +216,7 @@ theorem minted_caller (l : Fits ctx.tx.body i input [] (versionOneScript key))
     (short : 434 ≤ most) (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38838)) :
     KeyCaller permissions lasts Stored respond heap (seat depth) room
       (minted ctx.tx.body i input (versionOneScript key) items ctx.spentOutputs o.value.toBitVec)
-      (keyRegisters flags i (versionOneScript key) o.value.toBitVec) f old 0 0x400000
+      (keyRegisters flags i (versionOneScript key) o.value.toBitVec) f old tls 0x400000
       (word ctx.tx.body.inputs.val.length) 0x1000000 0x4000 (table ledge) (record ledge)
       Services.fetchAt (record ledge) ledge (things ledge items items.length) items.length most key
       sig (keyArguments l (ledge_room few.1 few.2)) flags ctx where

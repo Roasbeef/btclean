@@ -96,7 +96,7 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls lea
     ((tools.base.constants (btcdAMD64WriterITabBase, btcdAMD64WriterITab)
       (by simp [constants])).now frame)
     (by rw [t3]; exact (ht.run.buffer frame reach (by decide) buffer).held) ?_ t1
-    (t6.trans script.size) (by rw [t8]; exact script.room.1)
+    (t6.trans script.size) (by rw [t8]; exact script.room)
     (by rw [t7]; exact ht.run.source frame reach (by decide) source)
     ?_ ?_ (ht.room (fee := fee) (by change 0 + H.charge 40 + fee + fee ≤ _; omega))).bind
     fun u ⟨ret, _, reply, effect⟩ => ?_
@@ -127,7 +127,8 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls lea
     ⟨ht.run, ht.seat.locals⟩
   refine ready.tagged tools .leaf reach (msg := N) t0 ⟨t3, t1⟩ t7 t6 (off := 88)
     (by decide) (by decide) (.head _) (.tail _ (.tail _ (.head _))) (.tail _ (.head _))
-    buffer.holds.fits own buffer.holds.fits buffer.holds.bytes size (of_decide_eq_true rfl)
+    (user.legal buffer.data.read buffer.holds.fits) own buffer.holds.fits
+    buffer.holds.bytes size (of_decide_eq_true rfl)
     (by decide) (by change 0 + H.charge 40 + fee + fee + fee ≤ _; omega)
     fun u hu fresh _ hash => ?_
   refine .block (leafReturn user text hu (by simp) call.canonical fresh)

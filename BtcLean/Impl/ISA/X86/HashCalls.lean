@@ -47,7 +47,7 @@ theorem ShaCalls.routine (calls : ShaCalls p lib H depth fee) :
     HashRoutine p lib H I start (btcdAMD64Sha256Base, btcdAMD64Sha256) 32 depth 0
       Sha256.sha256 := by
   intro s bytes enter at3 fits legal source stored short room
-  refine (calls.single I start bytes s enter (by omega) at3 fits source ?_).run
+  refine (calls.single I start bytes s enter (by omega) at3 ⟨fits, legal⟩ source ?_).run
     fun t ⟨back, digest, effect⟩ => .done ⟨back, fun i lt => ?_, effect⟩
   · rw [at3]
     exact ShaReply.reads rfl (by omega) stored

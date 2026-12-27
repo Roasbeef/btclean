@@ -150,7 +150,7 @@ theorem minted_engine (l : Fits ctx.tx.body i input [] pk) (r : Room ledge items
     (index : ctx.index = i) (right : Spend.Parses pk) (own : ctx.tx.inputWitness i = items)
     (paired : flags.witness = true → flags.p2sh = true) :
     EngineBase permissions lasts Stored respond (seat depth)
-      (minted ctx.tx.body i input pk items outs amount) (keyRegisters flags i pk amount) f old 0
+      (minted ctx.tx.body i input pk items outs amount) (keyRegisters flags i pk amount) f old tls
       0x400000 (sig := []) (pk := pk) (keyArguments l r) flags ctx := by
   have c := caller (f := f) l Spend.parses_nil right paired
   obtain ⟨spans, sized, aligned, text, -, -⟩ := posted_below
@@ -207,10 +207,9 @@ theorem minted_engine (l : Fits ctx.tx.body i input [] pk) (r : Room ledge items
       guard := c.parser.guard.mono fun _ => .inl
       apart := c.parser.apart
       room := by
-        have low : Low (thread + 16) 8 := by unfold Low; decide
         change (readLE (minted ctx.tx.body i input pk items outs amount) (thread + 16) 8).toNat < _
-        rw [minted_read r low (.inr (by decide))]
-        exact c.parser.room
+        rw [minted_guard r]
+        decide
       pointer := c.parser.pointer.mono fun _ => .inl
       records := c.parser.records.mono fun _ => .inl
       hits := c.parser.hits.mono fun _ => .inl

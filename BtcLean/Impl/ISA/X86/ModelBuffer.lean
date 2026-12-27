@@ -31,7 +31,7 @@ private theorem grown_sub : ∀ t ∈ BufferGrow.texts, t ∈ code := by
 
 /-- The example memory holds the code that grows a buffer, and its library serves the calls. -/
 theorem growth_loaded (l : Fits body i input sig pk) :
-    BufferGrow.Needs permissions (Services.loopLibrary arena) heap 16 Rooted
+    BufferGrow.Needs permissions linkedLibrary heap 16 Rooted
       (start body i input sig pk) := by
   have calls := (Services.loop_services (p := permissions) usable 16).guarded.signing Rooted
     (start body i input sig pk)
@@ -43,16 +43,16 @@ theorem growth_loaded (l : Fits body i input sig pk) :
       (by simp [data, OpCheckSig.tables, HashDriver.constants, GoElement.base, GoElement.image])
     barrier := quiet.barrier
     off := quiet.off
-    grows := (Services.grow_services usable).guarded
-    clears := Services.clear_services.guarded
-    recovers := Services.recover_services.guarded
-    slices := calls.slices
-    copies := calls.copies }
+    grows := (Services.grow_services usable).guarded.joined walled user
+    clears := Services.clear_services.guarded.joined
+    recovers := Services.recover_services.guarded.joined walled user
+    slices := calls.slices.joined walled user
+    copies := calls.copies.joined }
 
 /-- So the linked code of Write and WriteByte gives the facts that their callers need. -/
 theorem writes_run (l : Fits body i input sig pk) (small : most < 2 ^ 58) (deep : 304 ≤ depth)
     (price : 2 * most + 8199 ≤ fee) :
-    WriteRuns permissions (Services.loopLibrary arena) heap depth most fee Rooted
+    WriteRuns permissions linkedLibrary heap depth most fee Rooted
       (start body i input sig pk) :=
   (growth_loaded l).runs (linked_root l (by simp [code, keySpend]))
     (linked_root l (by simp [code, keySpend])) deep small fun k le => by

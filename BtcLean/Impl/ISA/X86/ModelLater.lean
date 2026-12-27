@@ -149,7 +149,7 @@ theorem later_example {coins : List Coin} {tx : Tx} {coin : Coin}
       (dawn 2704 reserve) 0x400000 (executing f (laterBoard tx.body i input pk
         (tx.inputWitness i) flags
         (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec n)) := by
-    refine entered native_dawning.at_version (laden_guard l r)
+    refine entered native_dawning.at_version (laden_guard r)
       (e.listed (sig := []) l r 1 (by decide)) _ (later_parses found U.1)
       (fun t mem => ⟨rfl, .inr (later_bare found U.1 t mem)⟩)
       (by decide : 2448 + 256 ≤ 2704) (by decide) carried ?_ facts.unhashed
@@ -228,7 +228,7 @@ theorem later_nested_example {coins : List Coin} {tx : Tx} {coin : Coin}
       (dawn 2704 reserve) 0x400000 (executing f (laterNestedBoard tx.body i input
         (pushEncoding redeem) pk (tx.inputWitness i) flags
         (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec n)) := by
-    refine entered nested_dawning.at_version (laden_guard l r) (e.listed l r 0 (by decide)) _
+    refine entered nested_dawning.at_version (laden_guard r) (e.listed l r 0 (by decide)) _
       (Spend.parses_of_isPushOnly (push_only small))
       (fun t mem => ⟨rfl, .inr (push_bare small t mem)⟩)
       (by decide : 2448 + 256 ≤ 2704) (by decide) carried ?_ facts.unhashed

@@ -32,15 +32,15 @@ variable {body : TxBody} {i n depth : Nat} {input : TxIn} {sig pk bytes : List U
 theorem stocked_used (l : Fits body i input sig pk) (r : Room ledge items) :
     arena.used (stocked body i input sig pk items given) = 0 := (stocked_based r).used l
 
-/-- The limit of the goroutine is zero. -/
-theorem stocked_guard (l : Fits body i input sig pk) (r : Room ledge items) :
-    readLE (stocked body i input sig pk items given) (thread + 16) 8 = 0 :=
-  (stocked_based r).guard l
+/-- The stack bound of the goroutine. -/
+theorem stocked_guard (r : Room ledge items) :
+    readLE (stocked body i input sig pk items given) (thread + 16) 8 = stackLimit :=
+  (stocked_based r).guard
 
 /-- NewEngine can look at both scripts of the example, whatever they are. -/
 theorem script_caller (l : Fits body i input sig pk) (r : Room ledge items) :
     ScriptCaller permissions Relied respond (stocked body i input sig pk items given)
-      (asking flags i pk amount cache sc) f old 0 (pk := pk) (stockedEntry l r) flags :=
+      (asking flags i pk amount cache sc) f old tls (pk := pk) (stockedEntry l r) flags :=
   (stocked_based r).caller l (stockedEntry l r)
     ((stocked_based r).still (both_scripts l).1 (by change 0x4058 ≤ 0xc000; decide) (by
       have := l.sigSmall
@@ -54,7 +54,7 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
     (own : ctx.tx.inputWitness i = items) (small : depth ≤ 2 ^ 40)
     (room : n ≤ 8 * (0xf1fff800000 - 6081)) :
     EngineCaller permissions Relied (Lasting Relied old) respond heap (seat depth) n
-      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount cache sc) f old 0
+      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount cache sc) f old tls
       0x400000 (pk := pk) (stockedEntry l r) flags ctx sc := by
   have c := script_caller (f := f) (flags := flags) (amount := amount) (cache := cache) (sc := sc)
     (given := given) l r
@@ -115,7 +115,7 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
         built_place used ret fun _ => relied_busy
       refine ⟨kept_arrival small count.1
         ((ret.done.data.kept _ _ ⟨guard_held.1, fun j lt => .inl (guard_held.2 j lt).1⟩
-          fun j lt => (guard_held.2 j lt).2).trans (stocked_guard l r))
+          fun j lt => (guard_held.2 j lt).2).trans (stocked_guard r))
         (guard_held.mono fun _ => lasting_relied) fun x mine =>
           ⟨(relied_place mine).1.imp_right .inr, (relied_place mine).2⟩, ?_⟩
       rw [heap, GoHeap.guarded_room cached]

@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.GoSink
-import BtcLean.Impl.ISA.X86.GoEnter
+import BtcLean.Impl.ISA.X86.GoCapacity
 import BtcLean.Impl.ISA.StackImages
 
 /-!
@@ -11,7 +11,8 @@ import BtcLean.Impl.ISA.StackImages
   needs and what it does.
 
   Checked claims:
-  * The contract names the exact registers, ranges and results of each call.
+  * The contract names the exact registers, ranges and results of each call. The capacity of a
+    slice is one that Go can have.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -29,7 +30,8 @@ structure ShaCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : N
     GoEnter p H depth 40 btcdAMD64ShaWriteBase btcdAMD64ShaWrite I start s →
     GoSink p H ⟨s.regs 4, depth, 40⟩ I (s.regs 0) msg s.mem →
     msg.length + input.length < 2 ^ 61 →
-    s.regs 1 = word input.length → input.length ≤ (s.regs 7).toNat →
+    s.regs 1 = word input.length →
+    input.length ≤ (s.regs 7).toNat ∧ (s.regs 7).toNat < 2 ^ 63 →
     Source p H ⟨s.regs 4, depth, 40⟩ s.mem (s.regs 3) input.length →
     Clear [(s.regs 0, 120)] (s.regs 3) input.length →
     ShaReply.argument s.mem (s.regs 3) (s.regs 1) = input →
@@ -40,7 +42,8 @@ structure ShaCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : N
     GoEnter p H depth 40 btcdAMD64ShaSumBase btcdAMD64ShaSum I start s →
     GoSink p H ⟨s.regs 4, depth, 40⟩ I (s.regs 0) msg s.mem → msg.length < 2 ^ 61 →
     s.regs 3 = 0 ∧ s.regs 1 = 0 ∧ s.regs 7 = 0 → fee ≤ H.room s.mem →
-    Answers lib s fun t => Back s t ∧ t.regs 3 = 32 ∧ 32 ≤ (t.regs 1).toNat ∧
+    Answers lib s fun t => Back s t ∧ t.regs 3 = 32 ∧
+      (32 ≤ (t.regs 1).toNat ∧ (t.regs 1).toNat < 2 ^ 63) ∧
       Span p.readable (t.regs 0) 32 ∧
       (∀ i, i < 32 → ¬H.live s.mem (t.regs 0 + word i)) ∧
       (∀ i, i < 32 → H.live t.mem (t.regs 0 + word i)) ∧
@@ -50,7 +53,7 @@ structure ShaCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : N
   single : ∀ (I : Word → Prop) (start : Memory) (input : List UInt8) (s : State),
     GoEnter p H depth 64 btcdAMD64Sha256Base btcdAMD64Sha256 I start s →
     input.length < 2 ^ 61 → s.regs 3 = word input.length →
-    input.length ≤ (s.regs 1).toNat →
+    input.length ≤ (s.regs 1).toNat ∧ (s.regs 1).toNat < 2 ^ 63 →
     Source p H ⟨s.regs 4, depth, 64⟩ s.mem (s.regs 0) input.length →
     ShaReply.argument s.mem (s.regs 0) (s.regs 3) = input →
     Answers lib s fun t => Back s t ∧

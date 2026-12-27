@@ -106,6 +106,9 @@ theorem around_eq : (fun x => live x ∨ 0x40001b8 ≤ x.toNat ∧ x.toNat < 0x4
   refine propext ?_
   unfold Around issued live
   rw [off]
+  have far (high : 0x79fffffffff8 ≤ x.toNat) : ¬arena.Record x := fun mine => by
+    have := records mine
+    omega
   tauto
 
 /-- A script in the lower memory is an input of the parser at the entry of
@@ -144,7 +147,8 @@ private theorem area_nat (small : depth ≤ 2 ^ 40) :
 
 /-- What the runtime leaves alone during Execute. -/
 private theorem kept_safe (used : arena.used m = 6070) (free : ¬arena.Record x)
-    (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x7cffffffff98 ≤ x.toNat) :
+    (place : (x.toNat < 0x4000000 + 8 * 6070 ∨ 0x79fffffffff8 ≤ x.toNat ∧
+      x.toNat < 0x7a0000000000) ∨ 0x7cffffffff98 ≤ x.toNat) :
     arena.heap.Safe (Execute.base old) m x := by
   refine ⟨?_, free, ?_⟩
   · change x.toNat < 0x4000000 + 8 * arena.used m ∨
@@ -155,7 +159,7 @@ private theorem kept_safe (used : arena.used m = 6070) (free : ¬arena.Record x)
   omega
 
 /-- An address outside the stack area. -/
-private theorem area_off (small : depth ≤ 2 ^ 40) (low : x.toNat < 0x4000000 + 8 * 6070) :
+private theorem area_off (small : depth ≤ 2 ^ 40) (low : x.toNat < 0x7a0000000000) :
     (loopArea old depth).Off x := by
   change depth + 400 ≤ (x - (Execute.base old - word depth)).toNat
   rw [BitVec.toNat_sub, area_nat small]
@@ -186,15 +190,16 @@ private theorem loop_held (small : depth ≤ 2 ^ 40) :
   have := records mine
   exact area_off small (by omega)
 
-/-- An input of Execute lies below the free part of the arena. -/
-theorem issued_low (h : issued x) : x.toNat < 0x4000000 + 8 * 6070 := by
+/-- An input of Execute lies below the free part of the arena or in the stack bound. -/
+theorem issued_low (h : issued x) : x.toNat < 0x4000000 + 8 * 6070 ∨
+    0x79fffffffff8 ≤ x.toNat ∧ x.toNat < 0x7a0000000000 := by
   unfold issued at h
   omega
 
 /-- The stack area of Execute, with the inputs of any of the two memories. -/
 theorem board_frame {I : Word → Prop} {first : Memory} (used : arena.used m = 6070)
     (small : depth ≤ 2 ^ 40) (sub : ∀ x, I x → issued x) (same : ∀ x, I x → m x = first x)
-    (guard : Span I (thread + 16) 8) (bound : readLE first (thread + 16) 8 = 0) :
+    (guard : Span I (thread + 16) 8) (bound : readLE first (thread + 16) 8 = stackLimit) :
     GoFrame permissions arena.heap (loopArea old depth) thread I first m where
   held := loop_held small
   aligned := (by decide : (Execute.base old).toNat % 8 = 0)
@@ -207,15 +212,16 @@ theorem board_frame {I : Word → Prop} {first : Memory} (used : arena.used m = 
     change 0x7a0000000000 ≤ x.toNat at lo
     change 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
-  guard := ⟨by decide, interval (by decide) fun x lo hi =>
-      ⟨Nat.le_trans (by decide) lo,
-        hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide)⟩, guard⟩
+  guard := ⟨by decide, guard_read.mono fun _ h => h.2, guard⟩
   bound := by
     rw [bound]
-    change 0 + depth ≤ (Execute.base old).toNat
+    change 0x7a0000001000 + depth ≤ (Execute.base old).toNat
     rw [base_nat]
     omega
-  off x mem := area_off small (issued_low (sub x mem))
+  mark _ := by
+    rw [bound]
+    exact guard_mark
+  off x mem := area_off small (by have := issued_low (sub x mem); omega)
   same := same
   safe x mem := kept_safe used (issued_free (sub x mem)) (.inl (issued_low (sub x mem)))
 
@@ -230,16 +236,12 @@ theorem board_owned (used : arena.used m = 6070) (small : depth ≤ 2 ^ 40)
     ⟨show 0x4000000 ≤ x.toNat by omega, show x.toNat < 2 ^ 47 by omega⟩
   safe := interval (by omega) fun x down up => kept_safe used (fun mine => by
     have := records mine
-    omega) (.inl (by omega))
+    omega) (.inl (.inl (by omega)))
   off := interval (by omega) fun x _ up => area_off small (by omega)
   apart x mine := by
     unfold issued at mine
     rw [BitVec.toNat_sub]
     omega
-
-/-- The stack bound of the goroutine is an input. -/
-theorem guard_held : Span (Lasting live old) (thread + 16) 8 :=
-  (Low.held (by unfold Low; decide)).mono fun _ h => h.2
 
 /-- The premises of the loop at the entry of Execute. -/
 theorem board_world (l : Fits body i input sig pk) (left : Spend.Parses sig)
@@ -250,8 +252,7 @@ theorem board_world (l : Fits body i input sig pk) (left : Spend.Parses sig)
   env := board_env l left right active
   frame := board_frame board_used small (fun _ h => h) (fun _ _ => rfl)
     (guard_held.mono fun _ => issued_lasting)
-    ((Spend.TxRead.Spans.keep (fun _ h => board_same h) guard_held).trans
-      (word_loaded l (field_mem (by simp [fields]))))
+    ((Spend.TxRead.Spans.keep (fun _ h => board_same h) guard_held).trans start_guard)
   deep := deep
   engine := board_owned board_used small (by decide) (by decide) (by decide)
   items := board_owned board_used small (by decide) (by decide) (by decide)

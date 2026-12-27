@@ -52,9 +52,10 @@ theorem settled_headless (h : settled x) : Loop.headless (spot 0) granted x := b
 /-- The stack area of the loop. -/
 def seat (depth : Nat) : StackArea := ⟨old + 144, depth, 152⟩
 
-/-- An input lies below the free part of the arena, or above the stack. -/
+/-- An input lies below the free part of the arena, in the stack bound, or above the stack. -/
 theorem granted_place (h : granted x) :
-    (x.toNat < 0x4000000 + 8 * 6070 ∨ 0x7e0000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
+    ((x.toNat < 0x4000000 + 8 * 6070 ∨ 0x79fffffffff8 ≤ x.toNat ∧ x.toNat < 0x7a0000000000) ∨
+      0x7e0000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
   rcases h with old' | h
   · exact ⟨.inl (issued_low old'), issued_free old'⟩
   exact ⟨by omega, fun mine => by have := records mine; omega⟩
@@ -77,7 +78,8 @@ theorem seat_off (small : depth ≤ 2 ^ 40)
 /-- What the runtime leaves alone: the part of the arena that is in use, what lies below it,
 and what lies above the stack area. -/
 theorem seat_kept (free : ¬arena.Record x)
-    (place : x.toNat < 0x4000000 + 8 * arena.used m ∨
+    (place : (x.toNat < 0x4000000 + 8 * arena.used m ∨
+      0x79fffffffff8 ≤ x.toNat ∧ x.toNat < 0x7a0000000000) ∨
       0x790000001000 ≤ x.toNat ∧ x.toNat < 0x790000001010 ∨ 0x7d0000000090 ≤ x.toNat) :
     arena.heap.Safe (old + 144) m x := by
   have few : arena.used m ≤ 0xf1fff800000 := Nat.min_le_left _ _
@@ -91,7 +93,8 @@ theorem seat_kept (free : ¬arena.Record x)
 
 /-- What the runtime leaves alone while four objects are in use. -/
 theorem seat_safe (used : 6070 ≤ arena.used m) (free : ¬arena.Record x)
-    (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x7d0000000090 ≤ x.toNat) :
+    (place : (x.toNat < 0x4000000 + 8 * 6070 ∨
+      0x79fffffffff8 ≤ x.toNat ∧ x.toNat < 0x7a0000000000) ∨ 0x7d0000000090 ≤ x.toNat) :
     arena.heap.Safe (old + 144) m x := seat_kept free (by omega)
 
 /-- The stack area is free. -/
@@ -119,7 +122,7 @@ theorem seat_held (small : depth ≤ 2 ^ 40) :
   exact seat_off small (.inl (by omega))
 
 /-- The stack area, the goroutine and the inputs of the loop. -/
-theorem seat_frame (guard : readLE low (thread + 16) 8 = 0) (small : depth ≤ 2 ^ 40) :
+theorem seat_frame (guard : readLE low (thread + 16) 8 = stackLimit) (small : depth ≤ 2 ^ 40) :
     GoFrame permissions arena.heap (seat depth) thread granted
       (ground E low) (ground E low) where
   held := seat_held small
@@ -133,14 +136,16 @@ theorem seat_frame (guard : readLE low (thread + 16) 8 = 0) (small : depth ≤ 2
     change 0x7a0000000000 ≤ x.toNat at lo
     change 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
-  guard := ⟨by decide, interval (by decide) fun x lo hi =>
-      ⟨Nat.le_trans (by decide) lo, hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide)⟩,
+  guard := ⟨by decide, guard_read.mono fun _ h => h.2,
     guard_held.mono fun _ h => .inl (issued_lasting h)⟩
   bound := by
     rw [(Spend.TxRead.Spans.keep (fun _ h => ground_same h) guard_held).trans guard]
-    change 0 + depth ≤ (old + 144).toNat
+    change 0x7a0000001000 + depth ≤ (old + 144).toNat
     rw [show (old + 144).toNat = 0x7d0000000090 from by decide]
     omega
+  mark _ := by
+    rw [(Spend.TxRead.Spans.keep (fun _ h => ground_same h) guard_held).trans guard]
+    exact guard_mark
   off x mem := seat_off small ((granted_place mem).1.imp (by omega) (by omega))
   same _ _ := rfl
   safe x mem :=
@@ -162,7 +167,7 @@ theorem seat_owned (small : depth ≤ 2 ^ 40) (up : 0x4000000 ≤ a.toNat)
     ⟨show 0x4000000 ≤ x.toNat by omega, show x.toNat < 2 ^ 47 by omega⟩
   safe := interval (by omega) fun x down up => seat_safe ground_used.ge (fun mine => by
     have := records mine
-    omega) (.inl (by omega))
+    omega) (.inl (.inl (by omega)))
   off := interval (by omega) fun x _ up => seat_off small (.inl (by omega))
   apart x mine := by
     unfold granted issued at mine

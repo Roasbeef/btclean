@@ -49,7 +49,7 @@ def leafRates : Rates := ⟨2 ^ 20, 2 ^ 20 + 128, 40, 29 * fare leafLimit + 1000
 /-- The code and the library calls of the signature opcodes. -/
 private theorem call_tools (l : Fits body i input [] pk) (r : Room ledge items)
     (small : most < 2 ^ 58) :
-    CallTools permissions (Services.loopLibrary arena) heap (8 + costs.stack) Stored
+    CallTools permissions linkedLibrary heap (8 + costs.stack) Stored
       (minted body i input pk items outs amount) costs.stack (fare most) most where
   build := tap_tools l r small
   texts := by
@@ -86,8 +86,8 @@ private theorem check_small :
 
 /-- The linked program and the library of the example meet the premises about Execute. -/
 theorem leaf_supplies (l : Fits body i input [] pk) (r : Room ledge items) :
-    LeafSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
-      (minted body i input pk items outs amount) body (2 ^ 30) dues 2880 (fare leafLimit) 166
+    LeafSupplies permissions linkedLibrary heap (seat 4272) costs Stored
+      (minted body i input pk items outs amount) body (2 ^ 30) dues 3768 (fare leafLimit) 166
       leafLimit leafRates annex script where
   toTapSupplies := tap_supplies l r le_rfl
   build := tap_tools l r (by decide)
@@ -100,7 +100,7 @@ theorem leaf_supplies (l : Fits body i input [] pk) (r : Room ledge items) :
   least := by decide
   tools := call_tools l r (by decide)
   add := tap_texts l r (by simp [code, others])
-  grows := (Services.redeem_services usable costs.stack).guarded
+  grows := (Services.redeem_services usable costs.stack).guarded.joined walled user
   zero := by
     change ¬(0x1000 ≤ (0 : Word).toNat ∧ _)
     simp
@@ -174,7 +174,7 @@ theorem engine_leaf_example (bounds : Spend.TxLimits tx.body)
     simp only [List.length_reverse, List.length_cons] at parts
     omega
   have h := minted_signed (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
-    (most := leafLimit) (depth := 3384) (room := 34 * dues + 9 * 10 ^ 13) l small rfl rfl
+    (most := leafLimit) (depth := 4272) (room := 34 * dues + 9 * 10 ^ 13) l small rfl rfl
     paired active size annexed (by simpa using ordered) (by simp [spent]) right (by decide)
     (by decide) (by decide)
   have light : witnessSerializedSize (tx.inputWitness i) + 50 ≤ 4000050 :=

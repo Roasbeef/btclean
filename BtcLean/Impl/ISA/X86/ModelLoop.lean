@@ -59,7 +59,7 @@ theorem listed (l : Fits body i input sig pk) (k : Nat) (lt : k < 2) :
           board mark body i input sig pk flags (a + word j) = bytes[j].toBitVec := by
     have held : Low a bytes.length := .inl (by omega)
     refine ⟨held.held.mono fun _ h => ⟨h.1, .inl (issued_lasting h.2)⟩, fun j lt => ?_⟩
-    refine (board_same (held.held.2 j lt).2).trans (Eq.trans (ite_eq_left ?_) (contents j lt))
+    refine (board_same (held.held.2 j lt).2).trans (Eq.trans (start_low ?_) (contents j lt))
     change (a + word j).toNat < 0x4000000
     rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
     omega
@@ -140,7 +140,7 @@ theorem dawned {extra : (Word → Prop) → Memory → Prop}
     (facts : extra granted (board mark body i input sig pk flags)) :
     Called ⟨permissions, H, ⟨flags, .base, checker, sig⟩, scenery sig.length, extra, steady, fee,
       need, 0, 0⟩ (dawn depth spare) 0x400000 (arriving mark body i input sig pk flags f) :=
-  entered (dawning _ i sig.length pk.length) (word_loaded l (field_mem (by simp [fields])))
+  entered (dawning _ i sig.length pk.length) start_guard
     (listed l 0 (by decide)) checker parses (fun _ _ => ⟨rfl, .inl (board_word (k := 49)
       (by decide))⟩) deep small view rich facts
 

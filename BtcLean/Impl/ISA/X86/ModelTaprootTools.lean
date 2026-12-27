@@ -40,11 +40,11 @@ private theorem constant_sub : ∀ t ∈ Taproot.constants, t ∈ data := by
 
 /-- The code and the library calls of verifyTaprootKeySpend. -/
 theorem tap_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 58) :
-    BuildTools permissions (Services.loopLibrary arena) heap (costs.stack + 8) Stored
+    BuildTools permissions linkedLibrary heap (costs.stack + 8) Stored
       (minted body i input pk items outs amount) costs.stack (fare most) most := by
-  have runtime := (Services.loop_services (p := permissions) usable costs.stack).guarded
+  have runtime := services (d := costs.stack) (by decide)
   have schnorr := (Services.schnorr_services (p := permissions) (A := arena)
-    (depth := costs.stack) (most := most) (fee := fare most)).guarded
+    (depth := costs.stack) (most := most) (fee := fare most)).guarded.joined walled user
   have opcodes := ((loop_image_root l).steady fun _ h =>
     minted_rooted (outs := outs) (amount := amount) r h).signing.opcodes
   have signing := runtime.signing Stored (minted body i input pk items outs amount)

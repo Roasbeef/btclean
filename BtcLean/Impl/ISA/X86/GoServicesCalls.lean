@@ -152,6 +152,10 @@ private theorem stacked {out : Memory} {off k : Nat}
     obtain rfl := List.mem_singleton.mp one
     exact e.frame.held.off_high (e.frame.held.records x mine) fits
 
+private theorem legal_cap : 32 ≤ (word 32).toNat ∧ (word 32).toNat < 2 ^ 63 := by
+  rw [show (word 32).toNat = 32 from rfl]
+  omega
+
 private theorem sha (u : Usable p A) (enough : A.heap.charge 32 ≤ fee) :
     ShaWrites p (library A) A.heap depth fee where
   write I start msg input s e sink fits _ _ _ _ actual := by
@@ -172,7 +176,7 @@ private theorem sha (u : Usable p A) (enough : A.heap.charge 32 ≤ fee) :
     obtain ⟨-, read, -, free, live, bytes, effect⟩ := spec
     refine answer (t := ret s (A.top s.mem) (word 32) (word 32)
       (A.take s.mem 32 fun i => (ShaStream.finish s.mem (s.regs 0))[i]!.toBitVec)) ?_
-      ⟨back e, rfl, by change 32 ≤ (word 32).toNat; decide, read, free, live, ?_,
+      ⟨back e, rfl, legal_cap, read, free, live, ?_,
         effect.weaken enough⟩
     · unfold next
       dsimp only

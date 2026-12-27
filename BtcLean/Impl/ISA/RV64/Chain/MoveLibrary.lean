@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
   * The contract has a reply for every admitted call.
   * `leads_move`: after `memmove` the destination has the old bytes of the
     source, also if the two overlap.
-  * `leads_compare`: `memcmp` returns the order of the first pair of bytes
+  * `leads_order`: `memcmp` returns the order of the first pair of bytes
     that differ, and zero if there is none.
   * `leads_leadingZeros`: `__clzdi2` returns the number of leading zeros.
 -/
@@ -146,7 +146,7 @@ theorem leads_move (cover : lib.Covers (moveLibrary p)) (link : (r 1).toNat % 2 
   exact ⟨back, changes, result, bytes⟩
 
 /-- A call of `memcmp`. -/
-theorem leads_compare (cover : lib.Covers (moveLibrary p)) (link : (r 1).toNat % 2 = 0)
+theorem leads_order (cover : lib.Covers (moveLibrary p)) (link : (r 1).toNat % 2 = 0)
     (stack : Owned p.readable p.writable 16 (r 2 - 4096#64, 4096)) (size : r 12 = BitVec.ofNat 64 n)
     (small : n < 2 ^ 64) (left : Shown p.readable al (r 10, n))
     (right : Shown p.readable be (r 11, n)) (one : Apart (r 2 - 4096#64, 4096) (r 10, n))

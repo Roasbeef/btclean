@@ -107,7 +107,7 @@ theorem Stage.nested (h : Stage' a l cost size msg s)
     ((congrArg (readLE u.mem · 8) (BitVec.add_assoc sp 128 16)).trans
       ((seat.holds _ indexAt).trans env.index.1)) spans lined (by rwa [countAt])
     (by rw [rowAt, lenAt]; exact short) ((env.full.kept same env.tx).lock i
-      (by rwa [countAt])).1
+      (by rwa [countAt]))
   rw [rowAt, bytes] at serial
   have small : (chosen start v i).length < 2 ^ 61 := output_small short
   have code' : readLE u.mem (sp + 128) 8 = btcdAMD64WitnessSingleOutputFuncBase :=

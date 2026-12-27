@@ -33,12 +33,13 @@ def ground (E : Nat → Word) (low : Memory) : Memory :=
 /-- The caller has just called Execute, and the memory is `m`. -/
 def executing (f : Flags) (m : Memory) : State :=
   ⟨btcdAMD64ExecuteBase, fun j => if j = 4 then old + 200 else if j = 14 then thread
-    else if j = 0 then spot 0 else 0, f, m, 0⟩
+    else if j = 0 then spot 0 else 0, f, m, tls⟩
 
-/-- The inputs of Execute: everything below the arena except for the records, and
-the list of scripts. -/
+/-- The inputs of Execute: everything below the arena except for the records, the stack bound of
+the goroutine, and the list of scripts. -/
 def issued (x : Word) : Prop :=
-  (x.toNat < 0x4000000 ∧ ¬arena.Record x) ∨ 0x40001b8 ≤ x.toNat ∧ x.toNat < 0x40001e8
+  ((x.toNat < 0x4000000 ∨ 0x79fffffffff8 ≤ x.toNat ∧ x.toNat < 0x7a0000000000) ∧
+    ¬arena.Record x) ∨ 0x40001b8 ≤ x.toNat ∧ x.toNat < 0x40001e8
 
 variable {E : Nat → Word} {low : Memory} {k n o w : Nat} {a x : Word}
 
@@ -54,7 +55,7 @@ theorem ground_low (few : x.toNat < 0x7a0000000000) (free : ¬arena.Record x) :
 theorem ground_same (h : Lasting live old x) : ground E low x = low x := by
   obtain ⟨few, free⟩ := lasting_low h
   rw [ground_low (by omega) free, grounded]
-  exact ite_eq_left (.inl few)
+  exact ite_eq_left (by omega)
 
 /-- The memory above the frame of the caller is still there. -/
 theorem ground_high (high : 0x7e0000000000 ≤ x.toNat) : ground E low x = low x := by

@@ -78,7 +78,11 @@ private theorem body_run (needs : Needs p lib H depth wireFee checkFee I start C
     (k.passes at_ deep (by decide) (k.source given.script.1))
     (k.bytes at_ some' (k.source given.script.1) fun i hi =>
       (k.same given.script.1 i hi).trans (given.script.2 i hi))
-    ⟨rfl, by change _ ≤ (word c.cap).toNat; rw [word, BitVec.toNat_ofNat]; omega, by omega⟩
+    (by
+      have capped : (word c.cap).toNat = c.cap := by rw [word, BitVec.toNat_ofNat]; omega
+      change _ = _ ∧ _ ≤ (word c.cap).toNat ∧ (word c.cap).toNat < _ ∧ _
+      rw [capped]
+      exact ⟨rfl, by omega⟩)
     (g0.tx.mono fun _ => lends) g0.sized e0.lined ⟨rfl, g0.valid⟩
     ?_ other g0.cached (by omega)).bind fun w ⟨back', nil, hash, effect⟩ => ?_
   · change CachedHashes _ _ (readLE m (c.vm + 96) 8) (body t.mem (c.vm + 8))

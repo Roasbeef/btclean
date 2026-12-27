@@ -113,15 +113,13 @@ theorem ledge_installed (r : Room ledge items) (few : items.flatten.length ≤ 2
     ((WitnessFixture.store ledge).toNat + j) % _ < _
   omega
 
-/-- The limit of the goroutine is zero. -/
-theorem laden_guard (l : Fits body i input sig pk) (r : Room ledge items) :
-    readLE M (thread + 16) 8 = 0 := by
-  have low : Low (thread + 16) 8 := by unfold Low; decide
-  refine (read_steady (J := settled) (low.root (by decide) (by decide)) fun x h => ?_).trans
-    (word_loaded l (field_mem (by simp [fields])))
-  have := rooted_native (body := body) (i := i) (input := input) (sig := sig) (pk := pk)
-    (E := fun _ => 0) r h
-  exact ⟨this.1, (stored_same (.inl ⟨h.2.1.trans (by decide), h.2.2⟩)).symm.trans this.2⟩
+/-- The stack bound of the goroutine. -/
+theorem laden_guard (r : Room ledge items) : readLE M (thread + 16) 8 = stackLimit := by
+  refine (Spend.TxRead.Spans.keep (P := fun x : Word => 0x79fffffffff8 ≤ x.toNat ∧
+    x.toNat < 0x7a0000000000) (fun x h => laden_same r (by omega) (by omega))
+      (interval (by decide) fun x lo hi => ?_)).trans start_guard
+  rw [guard_at] at lo hi
+  exact ⟨lo, hi⟩
 
 /-- The engine holds the transaction of the example. -/
 theorem Wired.posted (e : Wired E M i sig.length pk.length mark amount)

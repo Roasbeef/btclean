@@ -6277,10 +6277,22 @@ SHA-1 and RIPEMD-160.
   replaces it at the start on a processor with SHA or AVX2 instructions. These
   theorems do not cover the other block functions.
 
-## btcd's hash functions on RV64
+## btcd's hash functions
 
-The theorems about btcd assume contracts for its hash functions. On RV64 the
-linked code of btcd now meets these contracts.
+The theorems about btcd assumed contracts for its hash functions. On both
+processors the linked code of btcd now meets these contracts. `validated` in
+[EveryCaller](Spend/EveryCaller.lean) states the verdict on every spend with that
+code.
+
+On x86-64, `Agrees.placed` in [ModelImplemented](X86/ModelImplemented.lean) turns
+a theorem about the contracts into one about the linked code, `Agrees.implements`
+in [EngineImplemented](X86/EngineImplemented.lean) replaces the contracts in any
+theorem about NewEngine and Execute, and `split_services` in
+[HashServices](X86/HashServices.lean) meets the contracts with the replies of the
+code. The functions themselves are in `X86/GoSha256`, `X86/GoSha1`,
+`X86/GoRipemd160` and `X86/GoHash160`.
+
+On RV64:
 
 * `hashing_code` in [ModelImplemented](RV64/ModelImplemented.lean) is the final
   theorem. It covers every spend in range, for a caller with cached hashes and

@@ -12844,6 +12844,7 @@ import BtcLean.Impl.ISA.X86.CoreShortHash.WriteCall
 import BtcLean.Impl.ISA.X86.CoreShortHash.WriteStage
 import BtcLean.Impl.ISA.X86.GoBlock.Advance
 import BtcLean.Impl.ISA.X86.GoBlock.Part
+import BtcLean.Impl.ISA.X86.GoBlock.OldPlace
 import BtcLean.Impl.ISA.X86.GoBlock.Pass
 import BtcLean.Impl.ISA.X86.GoBlock.Rounds
 import BtcLean.Impl.ISA.X86.GoBlock.Shape

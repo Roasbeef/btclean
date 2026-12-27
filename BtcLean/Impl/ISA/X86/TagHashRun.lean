@@ -116,7 +116,7 @@ theorem hash_run {tag : String} (needs : Needs p lib H e fee I start)
       ShaReply.argument t.mem (t.regs 0) 32 = Secp256k1.taggedHash tag input ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 48)] (fee + H.charge 32) s.mem
         t.mem) s := by
-  obtain ⟨size, narrow, enough, key, bytes, one, row, count, fits, source, text⟩ := args
+  obtain ⟨size, narrow, enough, key, bytes, one, ⟨row, count, fits, source, text⟩, legal⟩ := args
   have user := needs.user
   have code := needs.code (btcdAMD64TaggedHashBase, btcdAMD64TaggedHash) (by simp [codes])
   obtain ⟨sp, down, run, b, close⟩ := Stage.place (L := layout) (d := depth - 296)
@@ -143,7 +143,8 @@ theorem hash_run {tag : String} (needs : Needs p lib H e fee I start)
         ShaReply.argument t.mem (t.regs 0) 32 = Secp256k1.taggedHash tag input ∧
         GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 48)] (fee + H.charge 32) s.mem
           t.mem) t := by
-    refine (absorb needs calls k run copy ⟨lower row, count, fits, lower source, text⟩ short).bind
+    refine (absorb needs calls k run copy ⟨⟨lower row, count, fits, lower source, text⟩, legal⟩
+      short).bind
       fun t ⟨run, k, stream⟩ => ?_
     refine Served.mono (deliver needs calls (by omega) k run stream (by
         simp only [List.length_append, Sha256.sha256_length]

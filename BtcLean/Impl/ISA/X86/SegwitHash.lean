@@ -167,7 +167,7 @@ theorem run (env : Env p lib H (depth - 432) I start e fee v raw i) (hashed : Ha
     have a := WitnessScriptCode.preimage_length (WitnessScriptCode.expand raw)
       (UInt64.ofBitVec v.amount) (TxRead.body start v.tx) i v.hashType
     have b := WitnessScriptCode.expand_length raw
-    have c := env.size.2.2
+    have c := env.size.2.2.2
     omega
   have link : readLE x.mem (b + word 104) 8 = here + 293 := by
     rw [show b + word 104 = sp - 8 from entry.symm, ← at_.1.stack]

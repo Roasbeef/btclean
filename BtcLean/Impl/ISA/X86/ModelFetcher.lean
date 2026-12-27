@@ -75,8 +75,9 @@ theorem stocked_look (l : Fits body i input sig pk) (r : Room ledge items) :
 theorem stocked_fetches (l : Fits body i input sig pk) (r : Room ledge items)
     (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38849)) :
     Fetcher permissions Relied (Lasting Relied old) respond heap (seat depth) room
-      (stocked body i input sig pk items (.one one)) (asking flags i pk amount (sc := sc)) f old 0
-      hash 0xc000 (word sig.length) cap (word body.inputs.val.length) 0x1000000 0x4000 (table ledge)
+      (stocked body i input sig pk items (.one one)) (asking flags i pk amount (sc := sc)) f old
+      tls hash 0xc000 (word sig.length) cap (word body.inputs.val.length) 0x1000000 0x4000
+      (table ledge)
       (record ledge) Services.fetchAt (record ledge) := by
   have used := stocked_used (given := .one one) l r
   have inputs := l.bounds.inputs
@@ -95,7 +96,7 @@ theorem stocked_fetches (l : Fits body i input sig pk) (r : Room ledge items)
     (frozen_used (.single last)).trans (still.trans (count.trans (by rw [number])))
   refine ⟨kept_arrival small (by omega)
     ((held.data.kept _ _ ⟨guard_held.1, fun j lt => .inl (guard_held.2 j lt).1⟩
-      fun j lt => (guard_held.2 j lt).2).trans (stocked_guard l r))
+      fun j lt => (guard_held.2 j lt).2).trans (stocked_guard r))
     (guard_held.mono fun _ h => .inl (lasting_relied h)) fun x mine => ?_, ?_⟩
   · rcases mine with mine | mine
     · exact ⟨(relied_place mine).1.imp_right .inr, (relied_place mine).2⟩
@@ -123,7 +124,7 @@ theorem stocked_fetching (plain : ∀ outs, given ≠ .every outs) (l : Fits bod
     (r : Room ledge items)
     (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38849)) :
     Fetching permissions Relied (Lasting Relied old) respond heap (seat depth) room
-      (stocked body i input sig pk items given) (asking flags i pk amount (sc := sc)) f old 0
+      (stocked body i input sig pk items given) (asking flags i pk amount (sc := sc)) f old tls
       hash 0xc000 (word sig.length) cap := by
   cases given with
   | none => exact .inl (witness_fetch (flags := flags) (pk := pk) (amount := amount) (sc := sc) r).2

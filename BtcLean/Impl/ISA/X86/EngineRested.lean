@@ -75,13 +75,9 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {o : Word × Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length} {sc : Word}
 
-namespace EngineBase
-
-/-- The inputs keep their values while NewEngine runs. -/
-theorem same {heap : Memory}
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
-    (kept : Preserved live old 296 m heap) (x : Word) (mem : I x) : heap x = m x := by
-  obtain ⟨alive, away⟩ := h.inputs x mem
+/-- A live byte outside the frame of NewEngine keeps its value while NewEngine runs. -/
+theorem preserved_byte {heap : Memory} {x : Word} (kept : Preserved live old 296 m heap)
+    (alive : live x) (away : 296 ≤ (x - old).toNat) : heap x = m x := by
   have one : ∀ j, j < 1 → x + BitVec.ofNat 64 j = x := fun j lt => by
     obtain rfl : j = 0 := by omega
     exact BitVec.add_zero x
@@ -89,6 +85,14 @@ theorem same {heap : Memory}
     fun j lt => (one j lt).symm ▸ away
   have read : (heap x).setWidth 64 = (m x).setWidth 64 := by simpa [readLE] using read
   simpa using congrArg (BitVec.setWidth 8) read
+
+namespace EngineBase
+
+/-- The inputs keep their values while NewEngine runs. -/
+theorem same {heap : Memory}
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
+    (kept : Preserved live old 296 m heap) (x : Word) (mem : I x) : heap x = m x :=
+  preserved_byte kept (h.inputs x mem).1 (h.inputs x mem).2
 
 /-- The four objects do not overlap. -/
 theorem separate {model heap : Memory}
