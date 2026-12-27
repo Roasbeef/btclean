@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.SetView
 
   Checked claims:
   * `spendKey_injective`: different references have different keys.
+  * `keyAt_spend`: the bytes of a hash and an index are such a key.
   * `InputAt.key`: an input in memory starts with its key.
 -/
 
@@ -49,31 +50,38 @@ theorem spendKey_injective : Function.Injective spendKey := by
   simp only [OutPoint.mk.injEq]
   exact ⟨Subtype.ext hash, UInt32.toNat_inj.mp number⟩
 
-/-- The key that btcd reads from an input. -/
-theorem InputAt.key {a : Word} {i : SegwitInput} (h : InputAt G S a i)
-    (still : Still S.I S.start m) : keyAt m a 36 = spendKey i.input.prevout := by
-  have size : (i.input.prevout.txid.bytes.map UInt8.toBitVec).length = 32 := by
-    rw [List.length_map]; exact i.input.prevout.txid.2
-  refine List.ext_getElem (by simp [keyAt, spendKey, i.input.prevout.txid.2]) fun j one two => ?_
+/-- A structure with the hash and the index has the bytes of the reference. -/
+theorem keyAt_spend {a : Word} {o : OutPoint} (hash : Symbolic.Bytes m a o.txid.bytes)
+    (index : readLE m (a + 32#64) 4 = BitVec.ofNat 64 o.vout.toNat) :
+    keyAt m a 36 = spendKey o := by
+  have size : (o.txid.bytes.map UInt8.toBitVec).length = 32 := by
+    rw [List.length_map]; exact o.txid.2
+  refine List.ext_getElem (by simp [keyAt, spendKey, o.txid.2]) fun j one two => ?_
   have lt : j < 36 := by simpa [keyAt] using one
   simp only [keyAt, List.getElem_map, List.getElem_range]
-  rw [still _ (h.own _ (hits_offset (by omega)))]
   by_cases low : j < 32
   · simp only [spendKey]
     rw [List.getElem_append_left (by omega), List.getElem_map]
-    exact h.hash.value j (by rw [List.length_map] at size; omega)
+    exact hash j (by rw [List.length_map] at size; omega)
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_lt low)
     have four : k < 4 := by omega
     simp only [spendKey]
     rw [List.getElem_append_right (by omega)]
     simp only [size, Nat.add_sub_cancel_left, List.getElem_map, List.getElem_range]
-    have := readLE_byte S.start (a + 32#64) (w := 4) (by decide) four
-    rw [h.index] at this
-    rw [Tokenizer.word, BitVec.ofNat_add, ← BitVec.add_assoc]
+    have := readLE_byte m (a + 32#64) (w := 4) (by decide) four
+    rw [index] at this
+    rw [BitVec.ofNat_add, ← BitVec.add_assoc]
     refine this.symm.trans (BitVec.eq_of_toNat_eq ?_)
-    have small := i.input.prevout.vout.toNat_lt
+    have small := o.vout.toNat_lt
     simp only [BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight,
       BitVec.toNat_ofNat]
     rw [Nat.mod_eq_of_lt (b := 2 ^ 64) (by omega)]
+
+/-- The key that btcd reads from an input. -/
+theorem InputAt.key {a : Word} {i : SegwitInput} (h : InputAt G S a i)
+    (still : Still S.I S.start m) : keyAt m a 36 = spendKey i.input.prevout := by
+  refine .trans (List.map_congr_left fun j mem => ?_) (keyAt_spend (m := S.start) h.hash.value
+    h.index)
+  exact still _ (h.own _ (hits_offset (by have := List.mem_range.mp mem; omega)))
 
 end BtcLean.Impl.ISA.RV64.Go

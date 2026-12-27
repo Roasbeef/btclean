@@ -24,7 +24,7 @@ def NextFail (pc : Word) : Prop :=
     Runtime G → TokenLibrary G → OpcodeRecords G S → Linked G.p BtcdJumpsRV64.image m →
     Linked G.p BtcdSigOpsRV64.image m → NextState G S u start d cap script.length off m →
     r 2 = u 2 + 18446744073709551512#64 → r 27 = G.thread → r 5 = opcodeRecord op →
-    readLE m (u 2 + 8#64) 8 = u 10 →
+    readLE m (u 2 + 8#64) 8 = u 10 → script.drop off ≠ [] →
     (∀ op tail, script.drop off = op :: tail → Script.Token.read op tail = none) →
     Leads G.p G.lib ⟨pc, r, m⟩ (Returned G ⟨btcdRV64TokenNextBase, u, start⟩
       [(u 2 + 8#64, 8), (u 10, 88)] (2 * G.fee) (NextOut G start (u 10) d cap off script))
@@ -33,7 +33,7 @@ set_option hygiene false in
 /-- Prove one copy of this code. The two sides of the write barrier meet at the address. -/
 local macro "next_fail " at_:num : tactic => `(tactic| (
     intro G S u r start m d cap off script op rt lib table jumps code state top thread' at5 self
-      none
+      some none
     have barrier := rt.flag
     have named := table.name op
     have own := table.own.part (opcodeRecord_part op)
@@ -55,7 +55,9 @@ local macro "next_fail " at_:num : tactic => `(tactic| (
     go_meet $at_ [6 ↦ u 10, 10 ↦ v 10] with w heap
     go_run
     go_return
-    exact .inl ⟨by tx_fact, none⟩))
+    refine .inl ⟨by tx_fact, none, iff_of_false ?_ some⟩
+    simp only [readMemory]
+    decide))
 
 set_option maxRecDepth 65536 in
 /-- The push needs more bytes than the script has. -/

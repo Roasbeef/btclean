@@ -81,7 +81,7 @@ theorem leads_nextDirect (rt : Runtime G) (lib : TokenLibrary G) (table : Opcode
     refine fail (op := op) rt lib table jumps code ⟨now.stores (by region), frame, spill, cells,
       away, far,
       by simp only [readMemory], link, thread, ?_, ?_, ?_, ?_, ?_⟩ (by tx_fact) (by tx_fact)
-      (by tx_fact) (by simp only [readMemory]) fun op' tail' at' => ?_
+      (by tx_fact) (by simp only [readMemory]) (by rw [here]; simp) fun op' tail' at' => ?_
     iterate 5 simp only [readMemory]
     obtain ⟨rfl, rfl⟩ := List.cons.inj (here.symm.trans at')
     rw [read_direct short, ite_eq_right enough]

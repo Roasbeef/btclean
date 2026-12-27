@@ -60,9 +60,10 @@ theorem leads_tokenNext (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
     rw [ite_eq_right (by omega)]
     go_run
     go_return
-    refine .inl ⟨by tx_fact, fun op tail at' => ?_⟩
-    rw [here] at at'
-    cases at'
+    refine .inl ⟨by tx_fact, fun op tail at' => ?_, iff_of_true ?_ here⟩
+    · rw [here] at at'
+      cases at'
+    · simp only [readMemory]
   | op :: tail =>
     have pos := congrArg List.length here
     rw [List.length_drop, List.length_cons] at pos
