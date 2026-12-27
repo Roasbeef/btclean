@@ -59,9 +59,12 @@ Further limits on Core:
   cache holds. The checker adds no new entries, as when bitcoind connects a
   block. The run that also stores entries is not covered.
 * The local static variables of EvalScript and VerifyScript are initialised.
-* The allocator, the C++ exception runtime, the hash functions and secp256k1
-  are contracts. The allocator can serve about 403 requests for each byte of
-  the scripts and of the longest witness item, and more for a large witness.
+* The allocator, the C++ exception runtime and secp256k1 are contracts. On
+  x86-64 the hash functions are contracts too. On RV64
+  [`served_hashed`](../BtcLean/Impl/ISA/RV64/CoreEverySpendHashed.lean) proves
+  them from the linked code. The allocator can serve about 403 requests for
+  each byte of the scripts and of the longest witness item, and more for a
+  large witness.
 
 **A signature cache in Core does not change the verdict.** `agree_every` gives
 the verdict for the entries that the cache holds, whatever they are.
@@ -105,6 +108,8 @@ merged only because a push to their base branch contained their commits.
 ### Next steps
 
 1. The signature cache of btcd, and the code of `SignatureCache::Get` in Core.
+2. The rest of block validation. The [map](block-validation.md) lists each
+   function with its rule and describes the tactics.
 
 ## ISA proofs up to December 24, 2026 (UTC)
 

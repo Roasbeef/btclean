@@ -92,20 +92,10 @@ theorem served_every (raise : lib.Covers (throwLibrary H F))
   (served_every_cached raise functions cover faithful looksUp_none held room spent outputs
     needs).mono fun _ => .of_none
 
-/-- For every spend and every signature cache there are outside functions that
-meet their contracts, and with them the call returns the judgment. -/
-theorem exists_every_cached (seen : Option SignatureCache)
-    (spent : LoadedInput coins i tx input coin) (outputs : SpentLimits (coins.map Coin.output))
-    (needs : flags.witness = true → flags.p2sh = true) :
-    ∃ (H : Heap (Data permissions)) (F : Flight H) (lib : Library),
-      lib.Covers (throwLibrary H F) ∧ Outside permissions H lib pointBytes pairBytes ∧
-      lib.Covers (XOnly.library permissions pointBytes) ∧ LooksUp lib seen ∧
-      Served permissions lib (JudgedBy seen flags coins i tx input coin)
-        (cachedCaller seen flags coins i tx input coin) := by
-  obtain ⟨H, F, lib, raise, functions, cover, lookup, held, room⟩ :=
-    outsideTaproot (cachedCaller seen flags coins i tx input coin).mem pointBytes pairBytes seen
-  refine ⟨H, F, lib, raise, functions, cover, lookup, served_every_cached raise functions cover
-    faithful_example lookup held (room _ ?_) spent outputs needs⟩
+/-- The allocator of the example has room for every spend in this memory. -/
+theorem every_room (spent : LoadedInput coins i tx input coin) :
+    0 + everyRequests flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
+      (tx.inputWitness i) ≤ 2 ^ 25 := by
   have count := spent.witness.count
   have most := longest_le spent.witness.each
   have copies := spent.witness.units
@@ -123,6 +113,21 @@ theorem exists_every_cached (seen : Option SignatureCache)
   · unfold earlyRequests legacyRequests programRequests scriptRequests CoreWitness.requests
       Core.wide Core.share
     omega
+
+/-- For every spend and every signature cache there are outside functions that
+meet their contracts, and with them the call returns the judgment. -/
+theorem exists_every_cached (seen : Option SignatureCache)
+    (spent : LoadedInput coins i tx input coin) (outputs : SpentLimits (coins.map Coin.output))
+    (needs : flags.witness = true → flags.p2sh = true) :
+    ∃ (H : Heap (Data permissions)) (F : Flight H) (lib : Library),
+      lib.Covers (throwLibrary H F) ∧ Outside permissions H lib pointBytes pairBytes ∧
+      lib.Covers (XOnly.library permissions pointBytes) ∧ LooksUp lib seen ∧
+      Served permissions lib (JudgedBy seen flags coins i tx input coin)
+        (cachedCaller seen flags coins i tx input coin) := by
+  obtain ⟨H, F, lib, raise, functions, cover, lookup, held, room⟩ :=
+    outsideTaproot (cachedCaller seen flags coins i tx input coin).mem pointBytes pairBytes seen
+  exact ⟨H, F, lib, raise, functions, cover, lookup, served_every_cached raise functions cover
+    faithful_example lookup held (room _ (every_room spent)) spent outputs needs⟩
 
 /-- The same for a checker without a signature cache. -/
 theorem exists_every (spent : LoadedInput coins i tx input coin)

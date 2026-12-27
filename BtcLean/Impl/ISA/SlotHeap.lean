@@ -148,6 +148,15 @@ def slotHeap (ok : Word → Prop) (blank : Memory) (arena : Word) (own : ∀ i <
     have := own _ lt
     rwa [word, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel]
       at this
+  lent m a n := by
+    rintro ⟨i, lt, rfl, some, rfl⟩ j small
+    have fits := size_fits some
+    have bytes := units_bytes (n := size w blank arena m i)
+    have bound := (slots_le w).1
+    have at_ : slot w arena i + word j = arena + word (65536 * (slots w + i) + j) := by
+      rw [slot, BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
+    rw [at_]
+    exact own _ (by omega)
   inside m a n := by
     rintro ⟨i, lt, rfl, -, rfl⟩ j small _
     have most := size_le (w := w) (blank := blank) (arena := arena) (m := m) (i := i)

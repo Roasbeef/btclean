@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.Core.Bip341.OfObject
 import BtcLean.Impl.ISA.Core.TaprootLoader
-import BtcLean.Impl.ISA.RV64.CoreCacheLoaded
+import BtcLean.Impl.ISA.RV64.CoreHashLoaded
 import BtcLean.Impl.ISA.RV64.CoreTaprootLoadedMemory
 import BtcLean.Impl.ISA.RV64.CoreThrowLoaded
 import BtcLean.Impl.ISA.RV64.CoreWitnessLoadedCall
@@ -59,23 +59,23 @@ def tapPlaces (ctx : CheckContext) : SchnorrPlaces where
   script := dataAt scriptsAt (scripts ctx.spentOutputs) ctx.index
 
 /-- The caller's memory with the witness, the spent outputs, all prepared
-hashes, the signature cache if the context has one, the code of the caching
-checker and the exception tables. -/
+hashes, the signature cache if the context has one, the block functions of the
+hashes, the code of the caching checker and the exception tables. -/
 def revealed (ctx : CheckContext) (coin : Coin) (items : List (List UInt8)) : Memory :=
-  thrown (cached (cacheMemory (spentMemory (witnessedBy (methodsOf ctx.cache) ctx.tx.body ctx.index
-    coin items) ctx.tx.body ctx.spentOutputs) ctx.cache))
+  thrown (cached (hashed (cacheMemory (spentMemory (witnessedBy (methodsOf ctx.cache) ctx.tx.body
+    ctx.index coin items) ctx.tx.body ctx.spentOutputs) ctx.cache)))
 
 /-- The code and the exception tables lie below the data of the spend. -/
 private theorem thrownData {ls : List Segment} (small : pk.length ≤ 10000) (data : Installed m ls)
     (place : ∀ s ∈ ls, 0x3500000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x4000000) :
-    Installed (memory (thrown (cached m)) empty sig pk) ls :=
+    Installed (memory (thrown (cached (hashed m))) empty sig pk) ls :=
   suppliedData small (fun s mem j lt => by
     have := place s mem
     have high : 0x1000000 ≤ (s.start + word j).toNat := by
       rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
-    exact (thrown_kept (.inr high)).trans ((cached_kept (.inr high)).trans (data s mem j lt)))
-    place
+    exact (thrown_kept (.inr high)).trans ((cached_kept (.inr high)).trans
+      ((hashed_kept (.inr high)).trans (data s mem j lt)))) place
 
 /-- The checker and the witness are there. -/
 theorem revealedPrepared (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.spentOutputs)
@@ -96,7 +96,8 @@ theorem revealedKeeps (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.s
   suppliedKeeps small fun a inside =>
     (thrown_kept (by unfold Core.Legacy.region at inside; omega)).trans
       ((cached_kept (by unfold Core.Legacy.region at inside; omega)).trans
-        (Core.CacheLoader.txKept (txKept (witnessedTx witness) outputs) a inside))
+        ((hashed_kept (by unfold Core.Legacy.region at inside; omega)).trans
+          (Core.CacheLoader.txKept (txKept (witnessedTx witness) outputs) a inside)))
 
 /-- So are the spent outputs and the BIP341 hashes. -/
 theorem revealedSpent (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.spentOutputs) :

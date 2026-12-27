@@ -2330,6 +2330,9 @@ set_option maxRecDepth 65536
 	if err := checkWrittenImages(flag.Arg(0)); err != nil {
 		log.Fatal(err)
 	}
+	if err := checkReflectedImages(flag.Arg(0)); err != nil {
+		log.Fatal(err)
+	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
 	spend.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
@@ -2430,5 +2433,8 @@ set_option maxRecDepth 65536
 		} else if !bytes.Equal(must(os.ReadFile(path)), data) {
 			log.Fatalf("%s differs from pinned ELF data", path)
 		}
+	}
+	if err := checkBlockImages(flag.Arg(0), *write); err != nil {
+		log.Fatal(err)
 	}
 }
