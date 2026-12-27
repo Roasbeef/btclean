@@ -37,7 +37,7 @@ variable {p : Permissions} {lib : Library} {live I : Word → Prop} {respond : S
   {H : GoHeap} {a : StackArea} {room : Nat} {m : Memory} {r : Nat → Word} {f : Flags}
   {old fs ra vm pair main alt script len cap method : Word} {outs : List TxOut} {e fee most : Nat}
   {answer : OutPoint → Option TxOut} {i count : Nat} {sig pk : List UInt8} {flags : Script.Flags}
-  {ctx : SpendContext} {s w : State} {hash : Bool} {g : ProgramWords}
+  {ctx : SpendContext} {s w : State} {hash : Bool} {g : ProgramWords} {sc : Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
 
 /-- NewEngine has returned to its caller with the engine `vm`, and the hashes at `x` are its own.
@@ -70,7 +70,7 @@ structure ReturnedLate (p : Permissions) (H : GoHeap) (a : StackArea) (I J : Wor
 
 /-- From its test for a witness program, NewEngine computes the hashes and returns to its caller. -/
 theorem EngineBase.returns_late
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
     (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most method answer)
     (cached : ∀ heap, room ≤ H.room heap → writerAssert.Cached p H heap)
     (path : ViaStacks p live respond old fs vm pair main alt r f m s) (rest : Rest p respond s w)

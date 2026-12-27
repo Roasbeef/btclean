@@ -68,7 +68,36 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {wcap spare base F need : Nat} {key : List UInt8} {i count : Nat}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
   {flags : Script.Flags} {lib : Library} {fee : Fees} {coins : List Coin} {tx : Tx}
-  {input : TxIn} {coin : Coin}
+  {input : TxIn} {coin : Coin} {sc : Word} {C : (Word → Prop) → Memory → Word → Prop}
+
+/-- For every spend of a Taproot output without a witness, Execute agrees with the full Script check
+on every engine that NewEngine returns. The caller passes the signature cache `sc`, and
+CheckSignature meets its contract for the caches that `C` allows. -/
+theorem TapReturned.empty_agreesBy {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word}
+    {s : State}
+    (h : TapReturned p live I J respond H a (34 * F + spare) m r f old fs ra wit [] wcap key at_
+      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s sc)
+    (g : TapSupplies p lib H a fee I m tx.body base F need)
+    (rich : tapBudget H base (H.charge 24) ≤ spare)
+    (selected : tx.body.inputs.val[i]? = some input) (coined : coins[i]? = some coin)
+    (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
+    (right : coin.output.scriptPubKey.code.val = versionOneScript key)
+    (witness : tx.inputWitness i = [])
+    (held : ∀ K heap, (∀ x, I x → K x ∧ heap x = m x) → C K heap sc)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H fee.stack fee.check K heap →
+      SigCache.Checks p lib H (120 + fee.stack) fee.check K heap (C K heap)) :
+    Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  have ⟨deep, cached⟩ := TapSupplies.bounds (ctx := ⟨coins.map Coin.output, i, tx⟩) g flags
+  have same := h.rested.carry h.wide
+  have opened := h.opened (taken_covers h.wide)
+  refine h.agreesBy (tall := need) (V := False) g ?_ (taproot_empty ..) (by omega) rich selected
+    coined ordered left right witness held checks
+  exact empty_decides (prog := r 0 + 2)
+    ⟨opened.names.2.1, opened.names.2.2.1.trans (by rw [opened.size]; rfl), opened.names.1⟩
+    opened.input.some.1 opened.fixed (by rw [opened.flags]; exact taproot_flag h.active.2)
+    opened.spend.mark (g.code.steady same) g.between.user
+    ((g.image.error g.runtime).steady g.between.opcodes same)
+    (g.between.steady same).opcodes cached (by omega)
 
 /-- For every spend of a Taproot output without a witness, Execute agrees with the full Script check
 on every engine that NewEngine returns. -/
@@ -82,18 +111,9 @@ theorem TapReturned.empty_agrees {J : Word → Prop} {vm pair main alt x : Word}
     (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
     (right : coin.output.scriptPubKey.code.val = versionOneScript key)
     (witness : tx.inputWitness i = []) :
-    Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  have ⟨deep, cached⟩ := TapSupplies.bounds (ctx := ⟨coins.map Coin.output, i, tx⟩) g flags
-  have same := h.rested.carry h.wide
-  have opened := h.opened (taken_covers h.wide)
-  refine h.agrees (tall := need) (V := False) g ?_ (taproot_empty ..) (by omega) rich selected
-    coined ordered left right witness
-  exact empty_decides (prog := r 0 + 2)
-    ⟨opened.names.2.1, opened.names.2.2.1.trans (by rw [opened.size]; rfl), opened.names.1⟩
-    opened.input.some.1 opened.fixed (by rw [opened.flags]; exact taproot_flag h.active.2)
-    opened.spend.mark (g.code.steady same) g.between.user
-    ((g.image.error g.runtime).steady g.between.opcodes same)
-    (g.between.steady same).opcodes cached (by omega)
+    Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) :=
+  h.empty_agreesBy g rich selected coined ordered left right witness (C := fun _ _ x => x = 0)
+    (fun _ _ _ => rfl) fun K heap _ => (g.runtime.signing K heap).checks
 
 /-- For every spend of a Taproot output without a witness, NewEngine returns an engine, and
 Execute agrees with the full Script check. -/

@@ -31,9 +31,9 @@ structure TapReturned (p : Permissions) (live I J : Word → Prop) (respond : St
     (old fs ra wit : Word) (items : List Item) (wcap : Nat) (key : List UInt8) {i count : Nat}
     (at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length)
     (flags : Script.Flags) (ctx : SpendContext) (vm pair main alt x : Word) (o : Word × Word)
-    (s : State) : Prop extends
+    (s : State) (sc : Word := 0) : Prop extends
     EngineBase p live I respond a m r f old fs ra (sig := []) (pk := versionOneScript key) at_ flags
-      ctx where
+      ctx sc where
   /-- The rules of SegWit and Taproot are active. -/
   active : flags.witness = true ∧ flags.taproot = true
   /-- The program has 32 bytes. -/
