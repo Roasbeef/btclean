@@ -42,8 +42,8 @@ structure OrphanLoop (G : Program) (V : IndexView) (C : CoinView) (O : OrphanVie
   code : ProcessCode G C O m
   /-- The array of hashes. -/
   queue : HashQueue G S m p cap Ks
-  /-- It is a part of the frame or of a new array. -/
-  array : ∃ u ∈ orphanFrame E.site.sp E.site.b ++ A, Part (p, 8 * cap) u
+  /-- It is a part of the array of the frame or of a new array. -/
+  array : ∃ u ∈ (E.site.sp + 144#64, 80) :: A, Part (p, 8 * cap) u
   /-- The return address. -/
   link : readLE m E.site.sp 8 = E.ret
   /-- The BlockChain. -/
