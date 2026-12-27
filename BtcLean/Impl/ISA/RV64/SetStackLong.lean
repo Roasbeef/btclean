@@ -119,7 +119,8 @@ theorem drop_long (b : Stage p H layout (longWrites st main) sp g depth I start 
       t.after effect.grown one (clear 16 (by decide))⟩
   | succ old =>
     have ⟨object, xs, size, holds⟩ := t.object (by decide) count few
-    have own := object.callee frame (k := 0) (d := depth) (top := 24) (by simp) (by simpa using tall)
+    have own := object.callee frame (k := 0) (d := depth) (top := 24) (by simp)
+      (by simpa using tall)
     rw [show StackArea.callee ⟨sp, depth, layout.top⟩ 0 depth 24 = ⟨sp, depth, 24⟩ from
       congrArg (fun b => (⟨b, depth, 24⟩ : StackArea)) (BitVec.sub_zero _)] at own
     refine (Drop.drop_run (k := old + 1) (main := main) (slots := 1003) (xs := xs) entry drop needs

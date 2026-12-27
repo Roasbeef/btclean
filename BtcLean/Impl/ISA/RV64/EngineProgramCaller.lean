@@ -75,13 +75,16 @@ theorem call_needs
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
     (A : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
     (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
-      at_.cap s) (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
+      at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
+    (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     ProgramCallNeeds (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
-      (given sig pk at_.script at_.cap r) (taken vm pair K) s.mem fee need) lib deep big := by
-  have after {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair K x → J x ∧
+      (given sig pk at_.script at_.cap r) (headless vm (taken vm pair K)) s.mem fee need) lib deep
+        big := by
+  have cover := headless_covers arrival ret.separate wide
+  have after {J : Word → Prop} {heap : Memory} (more : ∀ x, headless vm (taken vm pair K) x → J x ∧
       heap x = s.mem x) : (∀ x, I x → J x) ∧ ∀ x, I x → heap x = m x :=
-    ⟨fun x mem => (more x (.inl (wide x mem))).1, fun x mem =>
-      (more x (.inl (wide x mem))).2.trans (h.same ret x mem)⟩
+    ⟨fun x mem => (more x (cover.old x mem)).1, fun x mem =>
+      (more x (cover.old x mem)).2.trans (h.same ret x mem)⟩
   exact {
     code := fun J heap more => A.verify.move (after more).1 (after more).2
     pay := fun J heap more => A.pay.carry (after more).1 (after more).2
@@ -99,25 +102,26 @@ theorem program_needs
       at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
     (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     WitnessNeeds (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
-      (given sig pk at_.script at_.cap r) (taken vm pair K) s.mem fee need) lib V E ctx e sum inner
-        deep big := by
+      (given sig pk at_.script at_.cap r) (headless vm (taken vm pair K)) s.mem fee need) lib V E
+        ctx e sum inner deep big := by
   have caches := ret.fields.caches
-  have after {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair K x → J x ∧
+  have cover := headless_covers arrival ret.separate wide
+  have after {J : Word → Prop} {heap : Memory} (more : ∀ x, headless vm (taken vm pair K) x → J x ∧
       heap x = s.mem x) : (∀ x, I x → J x) ∧ ∀ x, I x → heap x = m x :=
-    ⟨fun x mem => (more x (.inl (wide x mem))).1, fun x mem =>
-      (more x (.inl (wide x mem))).2.trans (h.same ret x mem)⟩
-  have amount {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair K x → J x ∧
+    ⟨fun x mem => (more x (cover.old x mem)).1, fun x mem =>
+      (more x (cover.old x mem)).2.trans (h.same ret x mem)⟩
+  have amount {J : Word → Prop} {heap : Memory} (more : ∀ x, headless vm (taken vm pair K) x → J x ∧
       heap x = s.mem x) : readLE heap (vm + 416) 8 = r 8 :=
-    (read_kept (keep := taken vm pair K) (fun x mem => (more x mem).2)
+    (read_kept (keep := headless vm (taken vm pair K)) (fun x mem => (more x mem).2)
       ⟨(arrival.engine.read.field 416 8 (by decide)).1, fun k lt =>
-        .inr (.inr ⟨(vm + 416, 8), by simp [fixedWords], hits_offset lt⟩)⟩).trans caches.2.2
-  have cache {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair K x → J x ∧
+        cover.cache _ (hits_offset (a := vm + 416) lt)⟩).trans caches.2.2
+  have cache {J : Word → Prop} {heap : Memory} (more : ∀ x, headless vm (taken vm pair K) x → J x ∧
       heap x = s.mem x) : readLE heap (vm + 96) 8 = r 17 :=
-    (read_kept (keep := taken vm pair K) (fun x mem => (more x mem).2)
+    (read_kept (keep := headless vm (taken vm pair K)) (fun x mem => (more x mem).2)
       ⟨(arrival.engine.read.field 96 8 (by decide)).1, fun k lt =>
-        .inr (.inr ⟨(vm, 128), .head _, by
+        cover.first _ (by
           have := hits_offset (a := vm) (n := 128) (i := 96 + k) (by omega)
-          rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc] at this⟩)⟩).trans caches.2.1
+          rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc] at this)⟩).trans caches.2.1
   exact {
     program := {
       segwit := fun J heap more => {
@@ -133,7 +137,7 @@ theorem program_needs
       serves := fun J heap more => A.serves.now (fun x mem => ⟨mem.1, (after more).1 x mem.2⟩)
         fun x mem => (after more).2 x mem.2
       price := A.price }
-    toProgramCallNeeds := h.call_needs A ret wide }
+    toProgramCallNeeds := h.call_needs A ret arrival wide }
 
 /-- The new engine leads to the witness of the input. -/
 theorem witness_slice
@@ -143,7 +147,7 @@ theorem witness_slice
       at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
     (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     InputSlice p vm i wit items.length space (taken vm pair K) s.mem := by
-  have checks := (h.inside ret arrival wide).checks
+  have checks := (h.inside ret arrival wide (taken_covers wide)).checks
   have seen : Span (Seen p (taken vm pair K)) (vm + 72) 8 :=
     ⟨checks.own.1.1, fun k lt => ⟨(arrival.engine.read.field 72 8 (by decide)).2 k lt,
       checks.own.1.2 k lt⟩⟩

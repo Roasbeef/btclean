@@ -30,6 +30,7 @@ import BtcLean.Impl.ISA.RV64.ModelTaproot
 namespace BtcLean.Impl.ISA.RV64.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE DisjointRead)
+open BtcLean.Impl.ISA.RV64.Loop (LongSupplies)
 open BtcLean.Impl.ISA.RV64.NewEngine
 open BtcLean.Impl.ISA.RV64.Runtime (library fetchBase)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
@@ -116,7 +117,11 @@ theorem asked_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
       respond arena.strict (seat 0x3000) (10000 * fee + rest) c.start
       (passing c flags ctx.amount.toBitVec link purse object) root 0xc000 (word c.sig.length)
       (word c.sig.length) n row method out ctx (c.things c.items.length) 32 inner fee 0x2000 24000
-      rest below call most more)
+      rest below call most more ∧ (1000 < (c.things c.items.length).length →
+        ∃ d rate, LongSupplies permissions (library arena) arena.strict 0x2000 d rate
+          (c.things c.items.length).length ∧ taprootBudget arena.strict fee call more 24000
+            ((c.things c.items.length).map Multisig.Item.bytes).reverse +
+              3 * (c.things c.items.length).length * rate ≤ rest))
     (leads : ∀ s t, answers s t → Leads permissions respond methods s t) :
     Agrees permissions (library arena) respond methods
       (passing c flags ctx.amount.toBitVec link purse object) c.start root
@@ -212,9 +217,9 @@ theorem asked_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
     even rfl rfl witness (by decide) (by omega)
     ((show _ ≤ 8 * (2 ^ 42 - (6081 + 2 ^ 15)) by decide).trans (by omega)) place
   exact h.agrees (engine_tools l weaker) (supplies l rfl) (program_caller l witness)
-    (by rw [things_length]; exact l.items.trans (by decide)) (hash_caller (ctx := ctx) l rfl) (by decide) (by decide) ordered selected spent rfl pk
-    (fun a b => empty ⟨a, b⟩) given_ tap
-    leads
+    (fun _ => by rw [things_length]; exact l.items.trans (by decide))
+    (hash_caller (ctx := ctx) l rfl)
+    (by decide) (by decide) ordered selected spent rfl pk (fun a b => empty ⟨a, b⟩) given_ tap leads
 
 /-- NewEngine and Execute on the example, against the full Script check. The caller gives no
 source of spent outputs. -/
@@ -254,7 +259,9 @@ theorem every_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
   exact asked_example l paired even body ordered spent pk witness rfl (sourcing_placed l) le_rfl
     (fun _ _ => .inl) (.inr ⟨source_given l, fun _ _ => .inr⟩)
     (fun on => ⟨by decide, taproot_caller l rfl outs.symm paid pk many (short on) (by decide)
-      (by decide)⟩)
+      (by decide), fun long => absurd long (by
+        rw [things_length]
+        exact Nat.not_lt.mpr l.items)⟩)
     fun _ _ given_ => given_.elim .of_rest (.of_sourced (by decide))
 
 /-- The scene for input `i` of the transaction `tx`, which spends the output of `coin`. The

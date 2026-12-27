@@ -44,7 +44,8 @@ structure Pass (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : W
   /-- The headers so far. -/
   copies : ∀ x, x < 24 * i → s.mem (main + word x) = first (src + word x)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link st main src a b ptr len room : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap}
+  {sp g link st main src a b ptr len room : Word}
   {depth d n cap i rate fee cost : Nat} {I : Word → Prop} {start first m heap : Memory} {s : State}
   {rs : List (Word × Nat)} {l : Segwit.Fields}
 

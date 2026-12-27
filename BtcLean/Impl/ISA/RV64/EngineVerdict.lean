@@ -64,9 +64,11 @@ theorem needs
       at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
     (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     LoopNeeds (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
-      (given sig pk at_.script at_.cap r) (taken vm pair K) s.mem fee need) lib S V E ctx i
+      (given sig pk at_.script at_.cap r) (headless vm (taken vm pair K)) s.mem fee need) lib S V E
+        ctx i
         (given sig pk at_.script at_.cap r) (bif hash then 1 else 0) depth cost inner e sum :=
-  G.needs (h.inside ret arrival wide) ⟨arrival.engine.read, arrival.engine.write⟩ rfl
+  G.needs (h.inside ret arrival wide (headless_covers arrival ret.separate wide))
+    ⟨arrival.engine.read, arrival.engine.write⟩ rfl
     ⟨show 2 < 2 ^ 61 by decide, ret.lined.2.1⟩ fun k _ => h.given_good k
 
 /-- The return of Execute. -/
@@ -89,7 +91,7 @@ theorem input_call
       (word sig.length) at_.cap s) (arrival : Arrival p H a (r 27) I vm pair main alt s.mem)
     (left : 10000 * fee + spare ≤ H.room s.mem) :
     InputCall (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
-        (given sig pk at_.script at_.cap r) (taken vm pair I) s.mem fee need)
+        (given sig pk at_.script at_.cap r) (headless vm (taken vm pair I)) s.mem fee need)
       (given sig pk at_.script at_.cap r) (opening a (r 27) vm pair I spare) ra big
         (invoke s ra) where
   called := h.called ret arrival (given_first at_.script at_.cap r) deep

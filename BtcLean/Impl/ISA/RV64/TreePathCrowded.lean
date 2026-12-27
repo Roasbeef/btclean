@@ -64,7 +64,8 @@ theorem Chosen.crowds (C : Chosen A (tapSite rest.length) J 0 script text size t
   have at_ : Site (A.moved K m main rows).G (fun _ => False) A.f A.d (A.moved K m main rows).rs []
       0 A.words 1508 ⟨_, r1, m⟩ := ⟨pc, sp, g.trans thread, P⟩
   refine (at_.fails (by decide) code (link := A.link) (.head _) even
-    rfl (by simp [Ask.words, WitnessStart.kept]) (show A.G.H.charge 24 ≤ A.G.H.room m by omega)).bind
+    rfl (by simp [Ask.words, WitnessStart.kept])
+    (show A.G.H.charge 24 ≤ A.G.H.room m by omega)).bind
     fun u ⟨leaves, some_⟩ => bad u ((whole.leaves leaves).raise (fun _ mem => mem) (by
       change 0 + A.G.H.charge 96 + (A.G.H.charge 24 + 3 * rest.length * rate) +
         (0 + A.G.H.charge 24) ≤ _

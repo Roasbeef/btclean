@@ -85,7 +85,8 @@ theorem pick_runs (deep : 312 ≤ j.need) (fee : 2 * j.H.charge 24 ≤ j.fee)
       fun u ⟨mem, run, r6, r8, ptr, len, cap, nil⟩ => ?_
     rw [← mem] at next
     refine .block (Pick.pushes next text needs.slices.quiet o.enter.even run r6 r8 ptr len cap nil
-      (by rw [List.length_cons] at few; change _ ≤ j.pl.rows; omega)) fun v ⟨run, nil, last⟩ => .done ?_
+      (by rw [List.length_cons] at few; change _ ≤ j.pl.rows; omega)) fun v ⟨run, nil, last⟩ =>
+      .done ?_
     have ⟨back, spent⟩ := close last.stage run
     refine ⟨back, spent.wider (fun _ mem => mem) (by rw [charge]; omega), ?_⟩
     rw [picked_cons number, nip]
