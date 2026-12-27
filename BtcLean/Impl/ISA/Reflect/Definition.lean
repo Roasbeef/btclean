@@ -29,7 +29,7 @@ namespace Definition
 /-- A number for the search in a table. -/
 def key : Definition → Nat
   | input => 0
-  | sum n => 2 * (n % 0x1fffffffffffffff) + 1
+  | sum n => 2 * (n % 0x1ffffffffffff6bb) + 1
   | bits b => 2 * b.key + 2
 
 /-- Compare two definitions. -/

@@ -290,7 +290,7 @@ theorem den_rotate {n : Nat} (lt : n < 32) (b : Bits) :
 the search in a table. -/
 def key : Bits → Nat
   | leaf a => a + 1
-  | node v l h => ((key l * 0x10000000000 + key h) * 0x1000000 + v) % 0x1fffffffffffffff
+  | node v l h => ((key l * 0x10000000000 + key h) * 0x1000000 + v) % 0x1ffffffffffff6bb
 
 /-- The number of a word that the diagram returns unchanged. -/
 def word : Bits → Option Nat

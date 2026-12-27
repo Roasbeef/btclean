@@ -93,14 +93,15 @@ theorem toSum_den {e : Expr} {n : Nat} (h : t.toSum e = .ok n) :
       rw [value_unit one, value_intern name 0]
       rfl
 
-/-- The bitwise function of an expression. -/
+/-- The bitwise function of an expression. The search tree also knows the sums that consist
+of one name. -/
 def toBits (t : Table) : Expr → Result Bits
   | .bits b => .ok b
-  | .sum n =>
-    let k := n.log2 / 64
-    match k.beq 0 with
+  | .sum n => match Nat.blt n 0x10000000000000000 with
     | true => .ok (.leaf n)
-    | false => match n.beq (1 <<< (64 * k)) && Nat.blt k capacity with
+    | false =>
+      let k := t.names.find (Definition.sum n).key
+      match n.beq (1 <<< (64 * k)) && Nat.blt k capacity with
       | true => match t.look k with
         | .bits b => .ok b
         | _ => .ok (.var (32 * k))
@@ -121,18 +122,14 @@ theorem toBits_den {e : Expr} {b : Bits} (h : t.toBits e = .ok b) :
     dsimp only at h
     rw [Expr.den]
     split at h
-    · rename_i zero
+    · rename_i small
       cases h
-      have small : n < 0x10000000000000000 := by
-        rcases Nat.eq_zero_or_pos n with rfl | pos
-        · decide
-        · have := Nat.eq_of_beq_eq_true zero
-          exact (Nat.log2_lt (by omega)).mp (show n.log2 < 64 by omega)
-      rw [sum_const small, Bits.den]
+      rw [sum_const (Nat.blt_eq.mp small), Bits.den]
     · split at h
       · rename_i one
         rw [Bool.and_eq_true] at one
-        have sum : sumValue (t.value free) n = t.value free (n.log2 / 64) := by
+        have sum : sumValue (t.value free) n =
+            t.value free (t.names.find (Definition.sum n).key) := by
           conv_lhs => rw [Nat.eq_of_beq_eq_true one.1]
           rw [sumValue, laneSum_unit (Nat.blt_eq.mp one.2), Nat.zero_add]
         rw [sum]

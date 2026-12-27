@@ -24,11 +24,11 @@ def half (s : Snapshot) (q : Place) : Half := (s.cells.get q).half (Nat.ble 4 (q
 
 /-- Write a register if the value is known. -/
 def write (s : Snapshot) (width d : Nat) (v : Result Value) : Result Snapshot :=
-  v.bind fun v => .ok (s.put width d v)
+  v.bind fun v => v.force fun v => .ok (s.put width d v)
 
 /-- Replace a cell and move to the next instruction. -/
 def store (s : Snapshot) (width : Nat) (q : Place) (c : Cell) : Snapshot :=
-  ⟨s.pc + width, s.regs, s.cells.set q c⟩
+  c.force fun c => ⟨s.pc + width, s.regs, s.cells.set q c⟩
 
 /-- Execute one instruction of `width` bytes. -/
 def step (t : Table) (shapes : List Shape) (op : Instruction) (width : Nat) (s : Snapshot) :
@@ -55,14 +55,14 @@ def step (t : Table) (shapes : List Shape) (op : Instruction) (width : Nat) (s :
   | .srliw d a n => write s width d (Value.turn t .signed n (Bits.ones >>> n) (s.reg a))
   | .load d a n v => match n with
     | 8 => (locate shapes (s.reg a) v 8 false).bind fun q =>
-        .ok (s.put width d (s.cells.get q).load)
+        write s width d (.ok (s.cells.get q).load)
     | 4 => (locate shapes (s.reg a) v 4 false).bind fun q =>
-        .ok (s.put width d ((half s q).load .zero))
+        write s width d (.ok ((half s q).load .zero))
     | 1 => (locate shapes (s.reg a) v 1 false).bind fun q =>
         write s width d ((half s q).loadByte t .signed (q.offset % 8 % 4))
     | _ => .fail 9
   | .lw d a v => (locate shapes (s.reg a) v 4 false).bind fun q =>
-      .ok (s.put width d ((half s q).load .signed))
+      write s width d (.ok ((half s q).load .signed))
   | .sd a b v => (locate shapes (s.reg a) v 8 true).bind fun q =>
       .ok (store s width q (.whole (s.reg b)))
   | .sw a b v => (locate shapes (s.reg a) v 4 true).bind fun q =>
@@ -96,6 +96,7 @@ private theorem write_holds {d : Nat} {r : Result Value} (held : s.Holds t A sha
     s'.Holds t A shapes
       ⟨u.pc + BitVec.ofNat 64 width, Btcd.RiscV.put u.regs d x, u.mem⟩ := by
   obtain ⟨v, eq, h⟩ := Result.of_bind h
+  rw [Value.force_eq] at h
   cases h
   exact Snapshot.put_holds held (new v eq) width d
 
@@ -173,7 +174,8 @@ private theorem store_holds (layout : Layout A p shapes) (held : s.Holds t A sha
     (store s width q c).Holds t A shapes ⟨u.pc + BitVec.ofNat 64 width, u.regs,
       storeLE n u.mem (Btcd.RiscV.reg u.regs a + disp) v⟩ := by
   obtain ⟨_, _, r, valid, eq⟩ := locate_valid (held.regs a) h
-  refine ⟨by simp [store, held.pc, BitVec.ofNat_add], held.regs, ?_⟩
+  rw [store, Cell.force_eq]
+  refine ⟨by simp [held.pc, BitVec.ofNat_add], held.regs, ?_⟩
   rw [eq]
   obtain ⟨k, hk⟩ := small
   have part := valid.part
@@ -310,13 +312,14 @@ theorem step_holds (ready : t.Ready) (layout : Layout A p shapes) (held : s.Hold
     dsimp only at h
     split at h
     · obtain ⟨q, place, h⟩ := Result.of_bind h
-      cases h
-      exact ⟨load_access layout held place, Snapshot.put_holds held (whole_word held place) width d⟩
+      exact ⟨load_access layout held place, write_holds held h fun w eq => by
+        cases eq
+        exact whole_word held place⟩
     · obtain ⟨q, place, h⟩ := Result.of_bind h
-      cases h
       obtain ⟨y, fits, eq⟩ := half_word held place
-      exact ⟨load_access layout held place, Snapshot.put_holds held
-        (Half.load_holds (m := .zero) fits eq) width d⟩
+      exact ⟨load_access layout held place, write_holds held h fun w same => by
+        cases same
+        exact Half.load_holds (m := .zero) fits eq⟩
     · obtain ⟨q, place, h⟩ := Result.of_bind h
       obtain ⟨y, fits, eq⟩ := half_byte held place
       refine ⟨load_access layout held place, write_holds held h fun w loaded =>
@@ -327,10 +330,10 @@ theorem step_holds (ready : t.Ready) (layout : Layout A p shapes) (held : s.Hold
     · contradiction
   case lw d a v =>
     obtain ⟨q, place, h⟩ := Result.of_bind h
-    cases h
     obtain ⟨y, fits, eq⟩ := half_word held place
-    refine ⟨load_access layout held place, Snapshot.put_holds held
-      (Half.load_holds fits ?_) width d⟩
+    refine ⟨load_access layout held place, write_holds held h fun w same => ?_⟩
+    cases same
+    refine Half.load_holds fits ?_
     rw [eq, Mode.Holds]
     bv_decide
   case sd a b v =>
