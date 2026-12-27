@@ -32,7 +32,7 @@ theorem leads_txVersion (site : TxSite G S pool r start ws old)
       ∀ q heap t N, q 10 ≠ 0#64 → ArenaMade G m₀ heap (r 8) old N t → out q heap)
     (next : ∀ (v : UInt32) t n rest heap k' u, Codec.decode bs = some (v, t) →
       CompactSize.decode t = some (n, rest) →
-      TxState G S r ⟨r 2, ws, cost, m₀⟩ f rate spare k' W heap s rest →
+      TxState G S r ⟨r 2, ws, cost, m₀⟩ f rate (spare + 16 * G.fee) k' W heap s rest →
       readLE heap (r 10) 4 = BitVec.ofNat 64 v.toNat → u 2 = r 2 + 18446744073709551136#64 →
       u 27 = G.thread → u 10 = n.toBitVec →
       Leads G.p G.lib ⟨btcdRV64TxDecodeBase + 256#64, u, heap⟩
