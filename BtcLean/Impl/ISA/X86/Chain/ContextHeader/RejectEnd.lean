@@ -27,7 +27,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderCh
 /-- Behind the return of both strings. -/
 abbrev Ended (p : Permissions) (H : Heap (UserData p)) (r : Nat → Word) (code : Word) (c : Nat)
     (m : Memory) (v : Nat → Word) (out : Memory) : Prop :=
-  v 0 = 0#64 ∧ Rest r v ∧ Recorded (user p) H (places r) (r 6) code c [] m out
+  v 0 = 0#64 ∧ Rest r v ∧ Settled H (places r) (r 6) code c [] m out
 
 /-- The store of the return address by a call. -/
 theorem slot {v : Word} : Changes [(r 4 + 18446744073709550808#64 - 8#64, 8)] m
@@ -39,7 +39,7 @@ is in RAX, R15 leads to the reason `y` and R14 to the message `z`. -/
 theorem return_called (host : Host p lib fs) (cover : Cover p lib H shows)
     (site : Site p H P a x last rest r m) (linked : HeaderCode p heap) (now : Rest r w)
     (w0 : w 0 = 0#64) (w14 : w 14 = r 4 - 440#64) (w15 : w 15 = r 4 - 600#64)
-    (record : Recorded (user p) H (places r) (r 6) code c [y, z] m heap)
+    (record : Settled H (places r) (r 6) code c [y, z] m heap)
     (y1 : y.at_ = r 4 - 600#64) (z1 : z.at_ = r 4 - 440#64) :
     Leads p lib ⟨coreAMD64ContextualCheckBlockHeaderBase + 850#64, w, g, heap, fs⟩
       (Reached (coreAMD64ContextualCheckBlockHeaderBase + 744#64) fs (Ended p H r code c m)) := by
@@ -57,7 +57,7 @@ theorem return_called (host : Host p lib fs) (cover : Cover p lib H shows)
     (d := r 4 + 18446744073709550832#64) record (by region) own
     ⟨_, .tail _ (.head _), by region⟩
     (by region) (by simpa [y1, z1] using ⟨by region, by region⟩)
-  obtain ⟨u', v', _, _, texts⟩ := now.texts
+  obtain ⟨u', v', _, _, texts⟩ := now.1.texts
   x_heap (leads_dropText host text cover.heaps (w4 := by x_fact) (push := slot) (h := texts)
     (mem := by simp) (x1 := y1) (stack := desk.stack) (stackTaken := desk.stackTaken)
     (own := desk.two) (gap := desk.twoGap)) with q out same keeps step
@@ -68,7 +68,7 @@ theorem return_called (host : Host p lib fs) (cover : Cover p lib H shows)
   have now := now.pop (us := []) desk step (by simpa [z1] using desk.oneGap)
   have code' := linked.header .contextualCheckBlockHeader
   x_run code'
-  obtain ⟨u', v', _, _, texts⟩ := now.texts
+  obtain ⟨u', v', _, _, texts⟩ := now.1.texts
   x_heap (leads_dropText host text cover.heaps (w4 := by x_fact) (push := slot) (h := texts)
     (mem := by simp) (x1 := z1) (stack := desk.stack) (stackTaken := desk.stackTaken)
     (own := desk.one) (gap := desk.oneGap)) with q out same keeps step
@@ -87,7 +87,7 @@ and R14 to the message `z`. -/
 theorem return_inline (host : Host p lib fs) (cover : Cover p lib H shows)
     (site : Site p H P a x last rest r m) (linked : HeaderCode p heap) (now : Rest r w)
     (w14 : w 14 = r 4 - 440#64) (w12 : w 12 = r 4 - 600#64)
-    (record : Recorded (user p) H (places r) (r 6) code c [y, z] m heap)
+    (record : Settled H (places r) (r 6) code c [y, z] m heap)
     (y1 : y.at_ = r 4 - 600#64) (z1 : z.at_ = r 4 - 440#64) :
     Leads p lib ⟨coreAMD64ContextualCheckBlockHeaderBase + 1716#64, w, g, heap, fs⟩
       (Reached (coreAMD64ContextualCheckBlockHeaderBase + 744#64) fs (Ended p H r code c m)) := by
@@ -99,14 +99,14 @@ theorem return_inline (host : Host p lib fs) (cover : Cover p lib H shows)
   have text := linked.text
   have code' := linked.header .contextualCheckBlockHeader
   x_run code'
-  obtain ⟨u', v', _, _, texts⟩ := record.texts
+  obtain ⟨u', v', _, _, texts⟩ := record.1.texts
   x_heap (leads_dropText host text cover.heaps (w4 := by x_fact) (push := slot) (h := texts)
     (mem := by simp) (x1 := y1) (stack := desk.stack) (stackTaken := desk.stackTaken)
     (own := desk.two) (gap := desk.twoGap)) with q out same keeps step
   have now := record.pop (us := []) desk step (by simpa [z1] using desk.oneGap)
   have code' := linked.header .contextualCheckBlockHeader
   x_run code'
-  obtain ⟨u', v', _, _, texts⟩ := now.texts
+  obtain ⟨u', v', _, _, texts⟩ := now.1.texts
   x_heap (leads_dropText host text cover.heaps (w4 := by x_fact) (push := slot) (h := texts)
     (mem := by simp) (x1 := z1) (stack := desk.stack) (stackTaken := desk.stackTaken)
     (own := desk.one) (gap := desk.oneGap)) with q out same keeps step

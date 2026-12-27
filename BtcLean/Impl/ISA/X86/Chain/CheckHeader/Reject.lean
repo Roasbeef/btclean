@@ -43,7 +43,7 @@ private abbrev Rest (p : Permissions) (H : Heap (UserData p)) (r : Nat → Word)
     (c : Nat) (ts : List Text) (w : Nat → Word) (out : Memory) : Prop :=
   w 4 = r 4 + 18446744073709551464#64 ∧ (w 3).setWidth 8 = 0#8 ∧ Keeps [14, 15] w r ∧ Forward w ∧
     Linked p CoreHeaderAMD64.image out ∧ Later (user p) heap out ∧
-    Recorded (user p) H (places r) (r 6) 4#64 c ts heap out
+    Settled H (places r) (r 6) 4#64 c ts heap out
 
 section
 variable {mid : Memory} {w : Nat → Word} {c : Nat} {x y : Text} (host : Host p lib fs)
@@ -62,7 +62,7 @@ private theorem dropMessage (rest : Rest p H r heap c [x] w mid)
     Leads p lib ⟨coreAMD64CheckBlockHeaderBase + 254#64, w, g, mid, fs⟩ post := by
   obtain ⟨w4, w3, kept, forward, header, later, now⟩ := rest
   have ⟨guard, guardFixed, keep, _, _⟩ := host
-  have ⟨_, _, _, _, _, _, texts⟩ := now
+  have ⟨_, _, _, _, _, _, texts⟩ := now.1
   have stack : Owned (reads p) (writes p) 16 (r 4 + 18446744073709551464#64 - 4272#64, 4272) :=
     desk.stack
   have object : Owned (reads p) (writes p) 8 (r 4 + 18446744073709551496#64, 32) := desk.one
@@ -94,7 +94,7 @@ private theorem dropReason (rest : Rest p H r heap c [y, x] w mid)
     next
   obtain ⟨w4, w3, kept, forward, header, later, now⟩ := rest
   have ⟨guard, guardFixed, keep, _, _⟩ := host
-  have ⟨_, _, _, _, _, _, texts⟩ := now
+  have ⟨_, _, _, _, _, _, texts⟩ := now.1
   have stack : Owned (reads p) (writes p) 16 (r 4 + 18446744073709551464#64 - 4272#64, 4272) :=
     desk.stack
   have object : Owned (reads p) (writes p) 8 (r 4 + 18446744073709551464#64, 32) := desk.two
@@ -131,6 +131,7 @@ theorem leads_reject (host : Host p lib fs) (cover : HeaderCover p lib H)
     (gap : Apart (r 6, 72) (r 4 - 56#64, 64))
     (next : ∀ v g out, Frame p fs r m v out → (v 3).setWidth 8 = 0#8 →
       Since H [] (places r) 4 heap out → RejectedState (user p) H (r 6) 4#64 heap out →
+      ShortState (r 6) out →
       Leads p lib ⟨coreAMD64CheckBlockHeaderBase + 35#64, v, g, out, fs⟩ post) :
     Leads p lib ⟨coreAMD64CheckBlockHeaderBase + 144#64, u, g, heap, fs⟩ post := by
   have start : Texts (user p) H (places r) 0 [] heap heap := .start .refl
@@ -167,7 +168,7 @@ theorem leads_reject (host : Host p lib fs) (cover : HeaderCover p lib H)
     (h := now)
     (x1 := x1) (y1 := y1) (t := y) (w6 := by simp only [↓readPut, y1])
      (mem := .head _) (small := by omega) (empty := reason)
-    (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, u, u1, now⟩
+    (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, u, u1, us, now⟩
   have kept := step.copy taken (by simpa using ⟨by region, desk.stateGap.mono_right (by region)⟩)
   have message : readLE out (r 6 + 40#64) 8 = r 6 + 56#64 := by x_fact
   have code' := header .checkBlockHeader
@@ -177,20 +178,21 @@ theorem leads_reject (host : Host p lib fs) (cover : HeaderCover p lib H)
     (x1 := x1) (y1 := y1) (u1 := u1) (t := x) (w6 := by simp only [↓readPut, x1])
      (mem := .tail _ (.head _)) (small := by omega)
     (empty := message) (room := now.texts.room room 1 (by decide)))
-    with q out same keeps ⟨step, v, v1, now⟩
+    with q out same keeps ⟨step, v, v1, vs, now⟩
   have mode := now.mode
   have code' := header .checkBlockHeader
   x_run code' 226
-  have now := desk.recorded now x1 y1 u1 v1 (stores (r 6)) (stored _ (v := 1#64) (by decide))
+  have now := settled desk now x1 y1 u1 v1 (by omega) (stores (r 6))
+    (stored _ (v := 1#64) (by decide))
   x_run code' 226
   refine dropReason host cover desk (fun w g fin rest => ?_) ⟨by x_fact, by x_fact, by x_keeps,
     by x_fact, by x_fact, by x_fact, now⟩ x1 y1
   obtain ⟨w4, w3, kept, forward, header, later, done⟩ := rest
-  obtain ⟨since, rejected⟩ := done.finish
+  obtain ⟨since, rejected, short⟩ := done.finish
   have slots := since.copy slots (by
     simpa using ⟨gap, by region, by region, by region⟩)
   have still := fixed_copy (p := user p) later guardFixed
-  refine next _ _ _ ?_ w3 since rejected
+  refine next _ _ _ ?_ w3 since rejected short
   constructor <;> x_fact
 
 end BtcLean.Impl.ISA.X86.Chain.CheckHeader

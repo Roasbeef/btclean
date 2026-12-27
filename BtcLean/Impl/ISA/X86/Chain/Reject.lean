@@ -17,7 +17,9 @@ import BtcLean.Impl.ISA.X86.Chain.StringOf
     strings of the state.
   * `leads_dropText`, `leads_dropBlock`: the return of a string by `_M_dispose`
     and by `operator delete`.
-  * `reorder`, `reorder_recorded`: the order of the strings does not matter.
+  * `settled`, `Settled.pop`, `Settled.finish`: the state is rejected, and its strings stay short
+    while the strings on the stack go back.
+  * `reorder`, `reorder_settled`: the order of the strings does not matter.
   * `record_store`: a store into the frame of the caller keeps the record.
   * `drop_copy`: the return of a string keeps the bytes that were in use.
 -/
@@ -42,25 +44,53 @@ theorem reorder {us : List Text} (h : Texts (user p) H R c ts m1 m) (same : ts.P
     (same.pairwise_iff fun one => ⟨one.1.symm, fun q left s right =>
       (one.2 s right q left).symm⟩).mp h.apart⟩
 
+/-- The state is rejected, both of its strings are short, and the strings on the stack still
+exist. -/
+def Settled (H : Heap (UserData p)) (R : List (Word × Nat)) (st code : Word) (c : Nat)
+    (ts : List Text) (m1 m : Memory) : Prop :=
+  Recorded (user p) H R st code c ts m1 m ∧ ShortState st m
+
 /-- The record of a rejection with the strings in another order. -/
-theorem reorder_recorded {us : List Text} (h : Recorded (user p) H R st code c ts m1 m)
-    (same : ts.Perm us) : Recorded (user p) H R st code c us m1 m := by
-  obtain ⟨mode, result, u, v, u1, v1, texts⟩ := h
-  exact ⟨mode, result, u, v, u1, v1, reorder texts ((same.cons u).cons v)⟩
+theorem reorder_settled {us : List Text} (h : Settled H R st code c ts m1 m)
+    (same : ts.Perm us) : Settled H R st code c us m1 m := by
+  obtain ⟨⟨mode, result, u, v, u1, v1, texts⟩, short⟩ := h
+  exact ⟨⟨mode, result, u, v, u1, v1, reorder texts ((same.cons u).cons v)⟩, short⟩
+
+/-- The mode is set after both strings of the state are written. -/
+theorem settled {u v : Text} (desk : Desk (user p) H R sp st a b m1)
+    (h : Recording (user p) H R st code c [v, u, y, x] m1 old) (x1 : x.at_ = a) (y1 : y.at_ = b)
+    (u1 : u.at_ = st + 8#64) (v1 : v.at_ = st + 40#64)
+    (small : u.size + 1 ≤ 57344 ∧ v.size + 1 ≤ 57344) (stores : Changes [(st, 4)] old m)
+    (now : readLE m st 4 = 1#64) : Settled H R st code c [y, x] m1 m :=
+  ⟨desk.recorded h x1 y1 u1 v1 stores now, h.short u1 v1 small stores⟩
+
+/-- A string goes back. -/
+theorem Settled.pop {us vs : List Text} (h : Settled H R st code c (us ++ x :: vs) m1 old)
+    (desk : Desk (user p) H R sp st a b m1) (step : Since H x.blocks [below sp] 0 old m)
+    (gap : ∀ u ∈ us ++ vs, Apart (below sp) (u.at_, 32)) :
+    Settled H R st code c (us ++ vs) m1 m :=
+  ⟨h.1.pop desk step gap, h.1.short desk step h.2⟩
+
+/-- Both strings are returned. -/
+theorem Settled.finish (h : Settled H R st code c [] m1 m) :
+    Since H [] R c m1 m ∧ RejectedState (user p) H st code m1 m ∧ ShortState st m :=
+  ⟨h.1.finish.1, h.1.finish.2, h.2⟩
 
 /-- The record of a rejection survives a store that hits neither the state nor the
 strings. -/
-theorem record_store {k : Nat} (h : Recorded (user p) H R st code c ts m1 old)
+theorem record_store {k : Nat} (h : Settled H R st code c ts m1 old)
     (stores : Changes [(d, k)] old m) (own : H.Owned m1 d k) (inside : ∃ r ∈ R, Part (d, k) r)
     (gap : Apart (d, k) (st, 72)) (gaps : ∀ t ∈ ts, Apart (d, k) (t.at_, 32)) :
-    Recorded (user p) H R st code c ts m1 m := by
-  obtain ⟨mode, result, u, v, u1, v1, texts⟩ := h
+    Settled H R st code c ts m1 m := by
+  obtain ⟨⟨mode, result, u, v, u1, v1, texts⟩, first, second⟩ := h
   have step : Since H [] [(d, k)] 0 old m :=
     .changes stores (by simpa using texts.step.owned own)
   have one : Apart (d, k) (u.at_, 32) := u1 ▸ gap.mono_right (by region)
   have two : Apart (d, k) (v.at_, 32) := v1 ▸ gap.mono_right (by region)
-  exact ⟨by x_fact, by x_fact, u, v, u1, v1, texts.quiet step (by simpa using inside)
-    (by simpa using ⟨two, one, gaps⟩)⟩
+  have lengths : readLE m (st + 16#64) 8 = readLE old (st + 16#64) 8 ∧
+      readLE m (st + 48#64) 8 = readLE old (st + 48#64) 8 := ⟨by x_fact, by x_fact⟩
+  exact ⟨⟨by x_fact, by x_fact, u, v, u1, v1, texts.quiet step (by simpa using inside)
+    (by simpa using ⟨two, one, gaps⟩)⟩, by rwa [lengths.1], by rwa [lengths.2]⟩
 
 /-- The return of a string keeps bytes that were in use before it was built. -/
 theorem drop_copy {k : Nat} (h : Texts (user p) H R c ts m1 old) (mem : x ∈ ts)
@@ -181,7 +211,8 @@ private theorem assign (h : Recording (user p) H R st code c ts m1 old) (mem : x
     Leads p lib ⟨coreAMD64StringAssignBase, w, f, m, fs⟩
       (Handed H ⟨coreAMD64StringAssignBase, w, f, m, fs⟩ [(d, 32), below sp] fun _ heap =>
         Since H [] [(d, 32), below sp] 1 old heap ∧
-        ∃ t : Text, t.at_ = d ∧ Recording (user p) H R st code (c + 1) (t :: ts) m1 heap) := by
+        ∃ t : Text, t.at_ = d ∧ t.size = x.size ∧
+          Recording (user p) H R st code (c + 1) (t :: ts) m1 heap) := by
   obtain ⟨mode, result, texts⟩ := h
   have before := pushed (R := [below sp]) push (texts.step.owned stackTaken) (by simp)
   have gapState : Apart (sp - 8#64, 8) (st, 72) := stateGap.mono (by region)
@@ -214,7 +245,7 @@ private theorem assign (h : Recording (user p) H R st code c ts m1 old) (mem : x
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
     exact ⟨off, stateGap.mono_right (.head (by decide))⟩)
   refine ⟨back, step.keeps, (before.parts (by simpa using .inr .refl)).trans step (by simp)
-    (fun q mem => .inl ⟨q, mem, .refl⟩), ⟨d, x.size, bs⟩, rfl, by x_fact, by x_fact,
+    (fun q mem => .inl ⟨q, mem, .refl⟩), ⟨d, x.size, bs⟩, rfl, rfl, by x_fact, by x_fact,
     texts.push step ?_ ?_ string new taken fun u mem => (offs u mem).1⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
     exact ⟨inside, stackIn⟩
@@ -230,7 +261,7 @@ theorem leads_copyOne (desk : Desk (user p) H R sp st a b m1)
     Leads p lib ⟨coreAMD64StringAssignBase, w, f, m, fs⟩
       (Handed H ⟨coreAMD64StringAssignBase, w, f, m, fs⟩ [(st + 8#64, 32), below sp] fun _ heap =>
         Since H [] [(st + 8#64, 32), below sp] 1 old heap ∧ ∃ u : Text, u.at_ = st + 8#64 ∧
-          Recording (user p) H R st code (c + 1) [u, y, x] m1 heap) := by
+          u.size = t.size ∧ Recording (user p) H R st code (c + 1) [u, y, x] m1 heap) := by
   have part : Part (st + 8#64, 32) (st, 72) := by region
   have object : Owned (reads p) (writes p) 8 (st, 72) := desk.state
   have own : Owned (reads p) (writes p) 8 (t.at_, 32) := by
@@ -253,7 +284,7 @@ theorem leads_copyTwo {u : Text} (desk : Desk (user p) H R sp st a b m1)
     Leads p lib ⟨coreAMD64StringAssignBase, w, f, m, fs⟩
       (Handed H ⟨coreAMD64StringAssignBase, w, f, m, fs⟩ [(st + 40#64, 32), below sp]
         fun _ heap => Since H [] [(st + 40#64, 32), below sp] 1 old heap ∧
-          ∃ v : Text, v.at_ = st + 40#64 ∧
+          ∃ v : Text, v.at_ = st + 40#64 ∧ v.size = t.size ∧
             Recording (user p) H R st code (c + 1) [v, u, y, x] m1 heap) := by
   have part : Part (st + 40#64, 32) (st, 72) := by region
   have other : Part (st + 8#64, 32) (st, 72) := by region

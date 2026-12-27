@@ -93,7 +93,8 @@ theorem leads_written (host : Host p lib fs) (linked : Linked p CoreBlockAMD64.i
     Leads p lib ⟨coreAMD64StringAssignBase, w, f, m, fs⟩
       (Handed H ⟨coreAMD64StringAssignBase, w, f, m, fs⟩ [(d, 32), (w 4 - 4184#64, 4184)]
         fun _ heap => Since H [] [(d, 32), (w 4 - 4184#64, 4184)] 1 m heap ∧
-          ∃ t : Text, t.at_ = d ∧ Recording (user p) H R st code (c + 1) (t :: ts) m1 heap) := by
+          ∃ t : Text, t.at_ = d ∧ t.size = x.size ∧
+            Recording (user p) H R st code (c + 1) (t :: ts) m1 heap) := by
   have head : Part (w 4 - 4184#64, 4184) (sp - 4288#64, 4288) := .trans (.head (by decide)) low
   refine (leads_assign (n := x.size) host link stack top ?_ ?_ linked heaps df).mono ?_
   · exact taken_part (record.texts.step.owned stackTaken) low
@@ -106,7 +107,7 @@ theorem leads_written (host : Host p lib fs) (linked : Linked p CoreBlockAMD64.i
     simp only [List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left,
       forall_eq_or_imp, forall_eq]
     exact ⟨.inl .refl, .inr head⟩)
-  exact ⟨back, step.keeps, step, _, rfl, written record wide string new stateTaken taken off
-    stateGap inside stackIn offs⟩
+  exact ⟨back, step.keeps, step, ⟨d, x.size, bs⟩, rfl, rfl,
+    written record wide string new stateTaken taken off stateGap inside stackIn offs⟩
 
 end BtcLean.Impl.ISA.X86.Chain.Invalid

@@ -33,7 +33,7 @@ include host cover site
 set_option maxRecDepth 65536 in
 /-- The block of the message goes back. -/
 private theorem dropMessage (linked : HeaderCode p heap) (now : Rest r w)
-    (record : Recorded (user p) H (places r) (r 6) code c [z] m heap)
+    (record : Settled H (places r) (r 6) code c [z] m heap)
     (z1 : z.at_ = r 4 + 18446744073709551176#64) :
     Leads p lib ⟨coreAMD64ContextualCheckBlockHeaderBase + 707#64, w, g, heap, fs⟩
       (Reached (coreAMD64ContextualCheckBlockHeaderBase + 744#64) fs (Ended p H r code c m)) := by
@@ -42,7 +42,7 @@ private theorem dropMessage (linked : HeaderCode p heap) (now : Rest r w)
   have stack := site.stack
   obtain ⟨w4, w5, df⟩ := now
   simp only [subLiteral] at desk
-  have ⟨_, _, _, _, _, _, texts⟩ := record
+  have ⟨_, _, _, _, _, _, texts⟩ := record.1
   have code' := linked.header .contextualCheckBlockHeader
   rcases texts.shape (x := z) (by simp) with ⟨none, ptr⟩ | ⟨d, cap, one, ptr, ne, size, small, live⟩
   · rw [z1] at ptr
@@ -66,7 +66,7 @@ private theorem dropMessage (linked : HeaderCode p heap) (now : Rest r w)
 set_option maxRecDepth 65536 in
 /-- The block of the reason goes back. -/
 private theorem dropReason (linked : HeaderCode p heap) (now : Rest r w)
-    (record : Recorded (user p) H (places r) (r 6) code c [y, z] m heap)
+    (record : Settled H (places r) (r 6) code c [y, z] m heap)
     (y1 : y.at_ = r 4 + 18446744073709551080#64) (z1 : z.at_ = r 4 + 18446744073709551176#64) :
     Leads p lib ⟨coreAMD64ContextualCheckBlockHeaderBase + 672#64, w, g, heap, fs⟩
       (Reached (coreAMD64ContextualCheckBlockHeaderBase + 744#64) fs (Ended p H r code c m)) := by
@@ -77,7 +77,7 @@ private theorem dropReason (linked : HeaderCode p heap) (now : Rest r w)
   have stack := site.stack
   obtain ⟨w4, w5, df⟩ := now
   simp only [subLiteral] at desk
-  have ⟨_, _, _, _, _, _, texts⟩ := record
+  have ⟨_, _, _, _, _, _, texts⟩ := record.1
   have off : ∀ u ∈ [] ++ [z], Apart (below (r 4 + 18446744073709550808#64)) (u.at_, 32) := by
     simpa [z1] using desk.oneGap
   have code' := linked.header .contextualCheckBlockHeader
@@ -148,7 +148,7 @@ theorem leads_rejectBits (host : Host p lib fs) (cover : Cover p lib H shows)
   x_heap (leads_copyOne host text cover.heaps (w4 := by x_fact) (push := slot) (desk := desk)
     (h := now) (x1 := x1) (y1 := y1) (t := y) (w6 := by simp only [↓readPut, y1])
     (mem := .head _) (small := by omega) (empty := reason)
-    (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, u, u1, now⟩
+    (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, u, u1, us, now⟩
   have kept := step.copy taken (by simpa using ⟨by region, desk.stateGap.mono_right (by region)⟩)
   have message : readLE out (r 6 + 40#64) 8 = r 6 + 56#64 := by x_fact
   have code' := linked.header .contextualCheckBlockHeader
@@ -156,11 +156,12 @@ theorem leads_rejectBits (host : Host p lib fs) (cover : Cover p lib H shows)
   x_heap (leads_copyTwo host text cover.heaps (w4 := by x_fact) (push := slot) (desk := desk)
     (h := now) (x1 := x1) (y1 := y1) (u1 := u1) (t := x) (w6 := by simp only [↓readPut, x1])
     (mem := .tail _ (.head _)) (small := by omega) (empty := message)
-    (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, v, v1, now⟩
+    (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, v, v1, vs, now⟩
   have mode := now.mode
   have code' := linked.header .contextualCheckBlockHeader
   x_run code' 672
-  have now := desk.recorded now x1 y1 u1 v1 (stores (r 6)) (stored _ (v := 1#64) (by decide))
+  have now := settled desk now x1 y1 u1 v1 (by omega) (stores (r 6))
+    (stored _ (v := 1#64) (by decide))
   x_run code' 672
   refine (dropReason host cover site linked ⟨by x_fact, by x_fact, by x_fact⟩ now y1 x1).frozen
     keep |>.mono ?_

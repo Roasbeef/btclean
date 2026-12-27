@@ -40,7 +40,8 @@ private abbrev Answered (H : Heap (UserData p)) (params : PowParams) (x : BlockH
     fun q heap => Since H [] [(r 6, 72), (r 4 - 4424#64, 4424)] 4 m heap ∧
       if (r 1).setWidth 8 = 0#8 ∨ params.checkProofOfWork x.hash x.bits = true then
         (q 0).setWidth 8 = 1#8 ∧ FreshState (user p) H (r 6) heap
-      else (q 0).setWidth 8 = 0#8 ∧ RejectedState (user p) H (r 6) 4#64 m heap
+      else (q 0).setWidth 8 = 0#8 ∧ RejectedState (user p) H (r 6) 4#64 m heap ∧
+        ShortState (r 6) heap
 
 set_option maxRecDepth 65536 in
 /-- The epilogue returns the low byte of RBX. -/
@@ -49,7 +50,8 @@ private theorem leave (host : Host p lib fs) (site : Site p H params x r m)
     (since : Since H [] [(r 6, 72), (r 4 - 4424#64, 4424)] 4 m heap)
     (ok : if (r 1).setWidth 8 = 0#8 ∨ params.checkProofOfWork x.hash x.bits = true then
         (u 3).setWidth 8 = 1#8 ∧ FreshState (user p) H (r 6) heap
-      else (u 3).setWidth 8 = 0#8 ∧ RejectedState (user p) H (r 6) 4#64 m heap) :
+      else (u 3).setWidth 8 = 0#8 ∧ RejectedState (user p) H (r 6) 4#64 m heap ∧
+        ShortState (r 6) heap) :
     Leads p lib ⟨coreAMD64CheckBlockHeaderBase + 35#64, u, g, heap, fs⟩
       (Answered H params x r f m fs) := by
   obtain ⟨guard, guardFixed, keep, _, _⟩ := host
@@ -140,7 +142,7 @@ theorem leads_checkBlockHeader (host : Host p lib fs) (code : HeaderCode p m)
         (state.since step (by simpa using stateGap.mono (.head (by decide)))) texts
         (room.imp fun k all => step.room _ all)
         (taken_part (step.owned stackTaken) (by region)) (by region)
-        fun v g out frame v3 since rejected => ?_
+        fun v g out frame v3 since rejected short => ?_
       · constructor <;> x_fact
       · simpa only [↓readPut, narrow_low] using low
       · x_fact
@@ -152,7 +154,7 @@ theorem leads_checkBlockHeader (host : Host p lib fs) (code : HeaderCode p m)
           .inl (.inr (by region))⟩
       refine leave host site frame all ?_
       rw [ite_eq_right (by simp [on, work])]
-      exact ⟨v3, rejected.before step⟩
+      exact ⟨v3, rejected.before step, short⟩
     · have low : (q 0).setWidth 8 ≠ 0#8 := by
         rw [result, work]
         decide

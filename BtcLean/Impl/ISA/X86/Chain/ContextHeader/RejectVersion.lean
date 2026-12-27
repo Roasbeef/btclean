@@ -122,7 +122,7 @@ theorem leads_rejectVersion (host : Host p lib fs) (cover : Cover p lib H shows)
     (push := slot) (desk := turned) (deep := deep) (h := now) (x1 := y1) (y1 := x1)
     (small := ⟨ys, xs⟩) (fresh := fresh) (room := now.step.left (d := 2) room)
     (few := by decide)) with q out same keeps ⟨q0, step, now⟩
-  have now := reorder_recorded now (us := [y, x]) (.swap ..)
+  have now := reorder_settled now (us := [y, x]) (.swap ..)
   have code' := linked.header .contextualCheckBlockHeader
   x_run code' 850
   refine (return_called host cover site linked ⟨by x_fact, by x_fact, by x_fact⟩ (by x_fact)
