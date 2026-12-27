@@ -64,16 +64,16 @@ theorem HeldWith.held (image : LoopImage p I m)
       Linked p I m (btcdAMD64SigCacheCheckBase, btcdAMD64SigCacheCheck) ∧
       Linked p I m (btcdAMD64SigCacheExistsBase, btcdAMD64SigCacheExists) ∧
       Linked p I m (btcdAMD64SigCacheAddBase, btcdAMD64SigCacheAdd) ∧
-      ∀ K heap, SigCache.Finds p lib H dc feeC K heap sc ∧
-        SigCache.Adds p lib H dc feeC K heap sc)
+      ∀ K heap, (∀ x, I x → K x) → (∀ x, I x → heap x = m x) →
+        SigCache.Finds p lib H dc feeC K heap sc ∧ SigCache.Adds p lib H dc feeC K heap sc)
     (K : Word → Prop) (heap : Memory) (keep : ∀ x, I x → K x ∧ heap x = m x) :
     HeldWith p lib H dc feeC K heap sc := by
   refine ⟨?_, (image.signing.code _ (by simp [OpCheckSig.texts])).steady keep⟩
   by_cases zero : sc = 0
   · exact .inl zero
   · obtain ⟨check, find, add, runs⟩ := cache zero
-    exact .inr ⟨zero, check.steady keep, find.steady keep, add.steady keep, (runs K heap).1,
-      (runs K heap).2⟩
+    have both := runs K heap (fun x i => (keep x i).1) fun x i => (keep x i).2
+    exact .inr ⟨zero, check.steady keep, find.steady keep, add.steady keep, both.1, both.2⟩
 
 /-- CheckSignature meets its contract for the caches that `HeldWith` allows, if the
 ECDSA verifier gets the stack and the heap that the frames of the cache leave. -/
@@ -94,8 +94,8 @@ theorem HeldWith.checks (r : Loop.Runtime p lib H fee) (stack : fee.stack = 136 
 /-- For every spend in which neither the P2SH rule nor the witness rule takes
 part, NewEngine returns an engine, and Execute agrees with the full Script check.
 The caller passes the signature cache `sc`. If it is not nil, then its code is
-linked, and for all inputs and memories its Exists finds only checks that pass
-and its Add returns, with `dc` bytes of stack and at most `feeC` from the heap.
+linked, and for all inputs and memories that keep the inputs and their bytes its
+Exists finds only checks that pass and its Add returns, with `dc` bytes of stack and at most `feeC` from the heap.
 The ECDSA verifier gets the stack and the heap that the frames of the cache
 leave. -/
 theorem EngineCaller.spendsHeld
@@ -113,8 +113,8 @@ theorem EngineCaller.spendsHeld
       Linked p I m (btcdAMD64SigCacheCheckBase, btcdAMD64SigCacheCheck) ∧
       Linked p I m (btcdAMD64SigCacheExistsBase, btcdAMD64SigCacheExists) ∧
       Linked p I m (btcdAMD64SigCacheAddBase, btcdAMD64SigCacheAdd) ∧
-      ∀ K heap, SigCache.Finds p lib H dc feeC K heap sc ∧
-        SigCache.Adds p lib H dc feeC K heap sc) :
+      ∀ K heap, (∀ x, I x → K x) → (∀ x, I x → heap x = m x) →
+        SigCache.Finds p lib H dc feeC K heap sc ∧ SigCache.Adds p lib H dc feeC K heap sc) :
     ∃ vm pair main alt s, Built false p live respond old fs vm pair main alt r f m at_.script
         (word sig.length) at_.cap s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) :=
@@ -145,8 +145,8 @@ theorem EngineCaller.redeemsHeld {c : Nat}
       Linked p I m (btcdAMD64SigCacheCheckBase, btcdAMD64SigCacheCheck) ∧
       Linked p I m (btcdAMD64SigCacheExistsBase, btcdAMD64SigCacheExists) ∧
       Linked p I m (btcdAMD64SigCacheAddBase, btcdAMD64SigCacheAdd) ∧
-      ∀ K heap, SigCache.Finds p lib H dc feeC K heap sc ∧
-        SigCache.Adds p lib H dc feeC K heap sc) :
+      ∀ K heap, (∀ x, I x → K x) → (∀ x, I x → heap x = m x) →
+        SigCache.Finds p lib H dc feeC K heap sc ∧ SigCache.Adds p lib H dc feeC K heap sc) :
     ∃ vm pair main alt s, Built true p live respond old fs vm pair main alt r f m at_.script
         (word sig.length) at_.cap s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) :=

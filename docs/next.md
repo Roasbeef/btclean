@@ -45,8 +45,14 @@ Further limits on btcd:
   every kind of spend and both kinds of caller. A cache that is nil, or that
   finds only checks that pass, is allowed
   ([`HeldWith`](../BtcLean/Impl/ISA/X86/SigCacheBare.lean),
-  [`TapCache.held`](../BtcLean/Impl/ISA/X86/SigCacheTapHeld.lean)). The
-  methods of the cache are contracts. `agrees` is the case without a cache.
+  [`TapCache.held`](../BtcLean/Impl/ISA/X86/SigCacheTapHeld.lean)). A cache
+  from NewSigCache is one:
+  [`EngineCaller.agreesMade`](../BtcLean/Impl/ISA/X86/SigCacheMadeAgrees.lean)
+  takes it, because Exists and Add run from their linked code
+  ([`Exists.run`](../BtcLean/Impl/ISA/X86/SigCacheExistsRun.lean),
+  [`Add.run`](../BtcLean/Impl/ISA/X86/SigCacheAddRun.lean)). Only the lock, the
+  map, the comparison of bytes and the atomic addition of the Go runtime
+  remain as contracts. `agrees` is the case without a cache.
 * The Go runtime, the hash functions and the secp256k1 package are contracts.
   The proofs do not run their code. On both machines the proofs do run
   `newTxSigHashes`. On x86-64 they also run the other functions that btcd uses
@@ -110,8 +116,8 @@ merged only because a push to their base branch contained their commits.
 
 ### Next steps
 
-1. The code of btcd's signature cache, which the x86-64 proofs take as a
-   contract, and the code of `SignatureCache::Get` in Core.
+1. The code of `SignatureCache::Get` in Core. btcd's signature cache runs from
+   its code on both machines; the x86-64 example still passes no cache.
 
 ## ISA proofs up to December 24, 2026 (UTC)
 
