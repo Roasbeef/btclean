@@ -20063,5 +20063,10 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.messageLibrary
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.boxed_ready
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_calcMerkleRoot
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_tokenNext
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_countScript
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_countTx
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.tokenLibrary
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_countTx
 
 end Tests.AxiomAudit

@@ -51,7 +51,8 @@ def move (s : State) : State :=
 
 variable {serve : Word → State → State} {pc : Word} {n : Nat}
 
-private theorem leads_barrier (at_ : serve pc = barrier) (small : n ≤ 64) :
+/-- The write barrier meets its contract. -/
+theorem leads_barrier (at_ : serve pc = barrier) (small : n ≤ 64) :
     Barrier (program serve) pc n := by
   intro S r m _
   refine leads_serve at_ .refl (Grows.refl.returned rfl rfl ⟨?_, ?_, fun x hit => ?_⟩)

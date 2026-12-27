@@ -6,6 +6,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Logging
 import BtcLean.Impl.ISA.RV64.Chain.Model.Runtime
 import BtcLean.Impl.ISA.RV64.Chain.Model.Sets
 import BtcLean.Impl.ISA.RV64.Chain.Model.Sorting
+import BtcLean.Impl.ISA.RV64.Chain.Model.TokenLibrary
 
 /-!
   # The simple library
@@ -34,7 +35,7 @@ noncomputable def table : List (Word × (State → State)) :=
     (0x2e8a80#64, adjustedTime), (0x12570#64, equal), (0x7c9d8#64, random),
     (0x1d390#64, findKey), (0x1d610#64, addKey), (0x7a180#64, boxSlice),
     (0x1754d8#64, sortWords), (0x2bb4a0#64, silent),
-    (0x2993a8#64, sliceHash), (0x7e128#64, grow)]
+    (0x2993a8#64, sliceHash), (0x7e128#64, grow), (0x81b50#64, barrier), (0x67e68#64, print)]
 
 /-- The program with this library. -/
 noncomputable def simple : Program := program fun pc => (table.lookup pc).getD id
@@ -67,11 +68,15 @@ theorem simple_setLibrary : SetLibrary simple sets := setLibrary rfl rfl
 /-- It meets the contracts of the functions that sort. -/
 theorem simple_sortLibrary : SortLibrary simple := sortLibrary rfl rfl
 
+/-- It meets the contracts that the script tokenizer needs. -/
+theorem simple_tokenLibrary : TokenLibrary simple := tokenLibrary rfl rfl
+
 /-- One program meets all contracts. -/
 theorem exists_library : ∃ (G : Program) (V : SetView),
     Runtime G ∧ BigLibrary G ∧ BigArithmetic G ∧ HashLibrary G ∧ BlockLibrary G ∧
-      SetLibrary G V ∧ SortLibrary G ∧ MessageLibrary G :=
+      SetLibrary G V ∧ SortLibrary G ∧ MessageLibrary G ∧ TokenLibrary G :=
   ⟨simple, sets, simple_runtime, simple_bigLibrary, simple_bigArithmetic, simple_hashLibrary,
-    simple_blockLibrary, simple_setLibrary, simple_sortLibrary, simple_messageLibrary⟩
+    simple_blockLibrary, simple_setLibrary, simple_sortLibrary, simple_messageLibrary,
+    simple_tokenLibrary⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.Model
