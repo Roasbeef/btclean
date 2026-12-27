@@ -28,13 +28,13 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
   {i count room spare ver depth copy : Nat} {sig pk redeem program : List UInt8}
   {flags : Script.Flags} {ctx : SpendContext} {s : State} {wit c : Word} {items : List Item}
-  {lib : Library} {o : Word × Word} {x : Word}
+  {lib : Library} {o : Word × Word} {x : Word} {sc : Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
 
 /-- The program lies inside the input script, after the size of the redeem script, the version
 and the size of the program. -/
 theorem EngineBase.nested_text
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
     (only : sig = pushEncoding redeem) (found : witnessProgram? redeem = some (ver, program)) :
     (Span (Seen p I) (at_.script + 3) program.length ∧
       ∀ j (lt : j < program.length), m (at_.script + 3 + word j) = program[j].toBitVec) ∧
@@ -59,7 +59,7 @@ theorem EngineBase.nested_text
 /-- When Execute starts, the engine holds the program of the redeem script and the witness, and
 the list of scripts can grow. -/
 theorem EngineBase.nested_at {j : Job}
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
     (w : WitnessArguments p I m r ctx wit items room)
     (long : 1000 < items.length → LongWitness p lib H depth items.length copy)
     (ret : Rested true I vm pair main alt r x m at_.script (word sig.length)

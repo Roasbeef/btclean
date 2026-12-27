@@ -42,13 +42,13 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
   {i count room depth copy : Nat} {sig pk program : List UInt8} {flags : Script.Flags}
   {ctx : SpendContext} {s : State} {hash : Bool} {wit prog cap : Word} {lib : Library}
-  {items : List Item} {o : Word × Word} {x : Word}
+  {items : List Item} {o : Word × Word} {x : Word} {sc : Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
 
 /-- When Execute starts, the engine holds a version-zero program and its witness, and the loop has
 what it needs for a long witness. -/
 theorem EngineBase.program_given {j : Job} {spare : Nat}
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
     (w : WitnessArguments p I m r ctx wit items room)
     (long : 1000 < items.length → LongWitness p lib H depth items.length copy)
     (ret : Rested hash I vm pair main alt r x m at_.script (word sig.length)

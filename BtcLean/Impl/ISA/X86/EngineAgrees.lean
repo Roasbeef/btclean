@@ -213,6 +213,8 @@ theorem EngineCaller.agrees
       · subst zero
         exact h.native_runs g more args (cached.after rested.same wide) copy long enough.2.2
           ordered selected spent left right found on rested arrival wide left'
+          (C := fun _ _ x => x = 0) (held := fun _ _ _ => rfl)
+          (checks := fun K heap _ => (g.runtime.signing K heap).checks)
       exact h.later_runs g more args (by omega) ordered selected spent left right found on zero
         taproot rested arrival wide left'
     next none' =>
@@ -242,6 +244,8 @@ theorem EngineCaller.agrees
       · subst zero
         exact h.nested_runs g more args (cached.after rested.same wide) copy long rich
           ordered selected spent left right only lock found on rested arrival wide left'
+          (C := fun _ _ x => x = 0) (held := fun _ _ _ => rfl)
+          (checks := fun K heap _ => (g.runtime.signing K heap).checks)
       exact h.later_nested_runs g more args copy rich ordered selected spent left right only lock
         found on zero rested arrival wide left'
     next other =>

@@ -75,8 +75,8 @@ theorem execute_later_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib 
       exact Spend.parses_nil
     · exact later_parses found U.1
   obtain ⟨c, copy⟩ := copy_bound H
-  have N := program_turns (hashed := False) (flags := flags) (ctx := ctx) (F := F) (mark := 0) r two
-    tap rows deep parsed
+  have N := program_turns (hashed := False) (flags := flags) (ctx := ctx) (F := F) (mark := 0)
+    (sc := 0) (C := fun _ _ sc => sc = 0) r two tap rows deep parsed
   have Q := exit_needs (hashed := False) (mark := 0) (F := F) (script := (S 1).1)
     (pl' := { pl with index := 1 }) r calls P more copy rfl (.inl ⟨rfl, two, rfl⟩)
   have first := h.ready

@@ -121,7 +121,8 @@ theorem EngineBase.native_late
   · subst zero
     exact h.native_runs g more w ⟨R.present, R.hashes _ own (right ▸ no_tap found)⟩ copy long
       budget ordered selected spent left right found active R.rested
-      R.arrival R.wide R.left
+      R.arrival R.wide R.left (C := fun _ _ x => x = 0) (held := fun _ _ _ => rfl)
+      (checks := fun K heap _ => (g.runtime.signing K heap).checks)
   exact h.later_runs g more w (by omega) ordered selected spent left right found active zero taproot
     R.rested R.arrival R.wide R.left
 
@@ -157,7 +158,8 @@ theorem EngineBase.wrapped_late
   · subst zero
     exact h.nested_runs g more w ⟨R.present, R.hashes _ own (right ▸ hash_no_tap lock)⟩ copy long
       rich ordered selected spent left right only lock found active R.rested
-      R.arrival R.wide R.left
+      R.arrival R.wide R.left (C := fun _ _ x => x = 0) (held := fun _ _ _ => rfl)
+      (checks := fun K heap _ => (g.runtime.signing K heap).checks)
   exact h.later_nested_runs g more w copy rich ordered selected spent left right only lock found
     active zero R.rested R.arrival R.wide R.left
 
