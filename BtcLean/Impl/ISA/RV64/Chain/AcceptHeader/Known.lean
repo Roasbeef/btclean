@@ -35,7 +35,8 @@ private theorem known_failed (now : Inside p lib H cell x R d [] r m heap)
   have stack := site.stack
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := now.frame.host
   have code' := now.frame.code.index .acceptBlockHeader
-  ask_log now site cover all fresh code' out2
+  ask_log now site cover all code' out2 stay
+  have fresh := now.fresh site fresh stay
   have own := site.slot (.inr (.inl rfl))
   rv_run code'
   refine leads_branch (fun _ => ?_) fun _ => ?_

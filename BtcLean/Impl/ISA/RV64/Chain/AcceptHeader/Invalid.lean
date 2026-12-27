@@ -123,8 +123,9 @@ set_option maxRecDepth 65536 in
 theorem reject_missing (now : Inside p lib H cell x R d [] r m heap)
     (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
-    (few : d + 4 ≤ acceptCost I) (regs : Rejecting cell r w) :
-    Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1284#64, w, heap⟩
+    (few : d + 4 ≤ acceptCost I) (regs : Rejecting cell r w) (w19 : w 19 = r 2 - 152#64)
+    (w20 : w 20 = r 2 - 184#64) :
+    Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1292#64, w, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 152#64)
         (Refused p lib H cell R (d + 4) r 6#64 m)) := by
   have one := now.frame.code.texts.text 120 18 (by decide) (b := 0x939b20#64) rfl (by decide)
@@ -136,8 +137,9 @@ set_option maxRecDepth 65536 in
 theorem reject_failed (now : Inside p lib H cell x R d [] r m heap)
     (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
-    (few : d + 4 ≤ acceptCost I) (regs : Rejecting cell r w) :
-    Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1222#64, w, heap⟩
+    (few : d + 4 ≤ acceptCost I) (regs : Rejecting cell r w) (w19 : w 19 = r 2 - 152#64)
+    (w20 : w 20 = r 2 - 184#64) :
+    Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1230#64, w, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 152#64)
         (Refused p lib H cell R (d + 4) r 7#64 m)) := by
   have one := now.frame.code.texts.text 184 11 (by decide) (b := 0x939b60#64) rfl (by decide)
@@ -149,8 +151,9 @@ set_option maxRecDepth 65536 in
 theorem reject_branch (now : Inside p lib H cell x R d [] r m heap)
     (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
-    (few : d + 4 ≤ acceptCost I) (regs : Rejecting cell r w) :
-    Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1160#64, w, heap⟩
+    (few : d + 4 ≤ acceptCost I) (regs : Rejecting cell r w) (w19 : w 19 = r 2 - 152#64)
+    (w20 : w 20 = r 2 - 184#64) :
+    Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1168#64, w, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 152#64)
         (Refused p lib H cell R (d + 4) r 7#64 m)) := by
   have one := now.frame.code.texts.text 184 11 (by decide) (b := 0x939b60#64) rfl (by decide)

@@ -19,6 +19,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Texts
     that builds a string and a step that returns one.
   * `Inside.args`: stores of arguments and small objects.
   * `Inside.placed`: the store of the result for the caller.
+  * `Inside.index`: the index is the same.
+  * `Inside.under`: the stack below the frame is in use.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.AcceptHeader
@@ -240,5 +242,19 @@ theorem Inside.placed (h : Inside p lib H cell x R d [] r m heap)
     simpa using ⟨back.mono_right (by region), back.mono_right (by region)⟩)
     (h.texts.quiet step (List.forall_mem_singleton.mpr ⟨_, mem, .refl⟩) (by simp)) h.slots, ?_⟩
   exact step.copy (h.texts.step.owned site.state.taken) (by simpa using stateGap.symm)
+
+/-- The index is the same as long as the changes do not touch it. -/
+theorem Inside.index (h : Inside p lib H cell x R d ts r m heap)
+    (site : Site p lib H P genesis I x cell a c r m)
+    (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) : HeaderIndexAt p H c I heap :=
+  site.index.since h.texts.step h.same site.host.null gap
+
+/-- The stack below the frame is in use. -/
+theorem Inside.under (h : Inside p lib H cell x R d ts r m heap)
+    (site : Site p lib H P genesis I x cell a c r m) :
+    H.Owned heap (r 2 - 17792#64) 17248 := by
+  have stack := site.stack
+  exact taken_part (h.texts.step.owned site.stackTaken)
+    (show Part (r 2 - 17792#64, 17248) (stackOf r) by region)
 
 end BtcLean.Impl.ISA.RV64.Chain.AcceptHeader
