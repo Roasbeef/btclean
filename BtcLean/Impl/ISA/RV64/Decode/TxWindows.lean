@@ -21,6 +21,9 @@ set_option maxRecDepth 100000
 /-- The error about too many inputs. -/
 code_window txErrorInputs := (BtcdDecodeRV64.image .txDecode) 544 170
 
+/-- The arrays for the inputs. -/
+code_window txInputStart := (BtcdDecodeRV64.image .txDecode) 714 246
+
 /-- One step of the loop over the inputs. -/
 code_window txInputStep := (BtcdDecodeRV64.image .txDecode) 960 324
 

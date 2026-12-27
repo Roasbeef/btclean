@@ -6,6 +6,7 @@ import BtcLean.Impl.ISA.RV64.Decode.OwnMove
   Checked claims:
 
   * `Pool.unseen`: a value that the caller did not see meets no range of the pool.
+  * `same_next`: some ranges of a longer list have the same bytes after one more step.
   * `leads_hold`: the function keeps the pool while it writes its own ranges.
 -/
 
@@ -27,6 +28,14 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Go.Pool.unseen (h : Pool G S A sp l hs m')
   mine := h.mine
   away t mem := List.forall_mem_cons.mpr
     ⟨fun x hit hit' => far x hit' (h.able t mem x hit).1 (live t mem x hit), h.away t mem⟩
+
+/-- The bytes of the ranges `K` and `W` are the same after one more step that keeps a
+longer list. -/
+theorem same_next {O K W V : List (Word × Nat)} {heap : Memory}
+    (saved : ∀ q ∈ K ++ W, Same q m m') (more : ∀ q ∈ O ++ (K ++ V), Same q m' heap)
+    (sub : ∀ q ∈ W, q ∈ V) : ∀ q ∈ K ++ W, Same q m heap := fun q mem x hit =>
+  (more q (List.mem_append_right _ (List.mem_append.mpr
+    ((List.mem_append.mp mem).imp_right (sub q)))) x hit).trans (saved q mem x hit)
 
 /-- The function keeps the pool while it writes its own ranges. -/
 theorem leads_hold {pc : Word} {u : Nat → Word} {heap : Memory}
