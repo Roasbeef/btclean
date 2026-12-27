@@ -87,8 +87,8 @@ theorem leads_connectBest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockL
       omega
   · rw [ite_eq_right top]
     exact leads_bestOther rt big blocks lib coins undo db works types types' logs list elem closure
-      output logger code jumps locks index views parts starts checks coinCode deep deep' choice known
-      settled complete limit few few' (by
+      output logger code jumps locks index views parts starts checks coinCode deep deep' choice
+      known settled complete limit few few' (by
         rw [eq]
         exact fun same => top (Option.some.inj same).symm) previous store cache cache' run cheap
 
