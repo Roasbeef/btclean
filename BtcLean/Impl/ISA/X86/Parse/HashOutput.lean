@@ -256,7 +256,8 @@ theorem paidScriptBytes (sink : HashSink p r q h 4312 m) (short : message.length
     · have : x.scriptPubKey.code.val.length + 29 = 29 := by
         rw [← value, zero]
         rfl
-      refine paidNext ((none (by omega)).moved fun j mem => ?_) (by constructor <;> simp [put, u14, u5, u13])
+      refine paidNext ((none (by omega)).moved fun j mem => ?_)
+        (by constructor <;> simp [put, u14, u5, u13])
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl | rfl <;> simp [put]
     x_run code'
