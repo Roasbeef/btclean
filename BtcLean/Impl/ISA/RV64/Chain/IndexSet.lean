@@ -38,7 +38,7 @@ def LastRegs (cell z : Word) (r u : Nat → Word) : Prop :=
   u 2 = r 2 - 320#64 ∧ u 20 = cell ∧ u 21 = z + 40#64 ∧ Keeps [3, 4, 26, 27] u r
 
 /-- The place is still free if the nodes keep their bytes. -/
-private theorem Place.copied {h k y : Word} {xs ys : List Word} {m : Memory}
+theorem Place.copied {h k y : Word} {xs ys : List Word} {m : Memory}
     (place : Place t h key k y xs ys m) (nodes : ∀ x ∈ t.list, Copy m heap x x 40) :
     Place t h key k y xs ys heap := by
   obtain ⟨order, low, high, free⟩ := place
@@ -51,7 +51,7 @@ private theorem Place.copied {h k y : Word} {xs ys : List Word} {m : Memory}
     exact .inr (.inr ⟨last, by rv_fact⟩)
 
 /-- So is the side. -/
-private theorem side_copied {h y flag : Word} {xs ys : List Word} {m : Memory}
+theorem side_copied {h y flag : Word} {xs ys : List Word} {m : Memory}
     (side : Side t h y flag xs ys m) (order : t.list = xs ++ ys)
     (nodes : ∀ x ∈ t.list, Copy m heap x x 40) : Side t h y flag xs ys heap := by
   rcases side with ⟨one, empty | ⟨first, free⟩⟩ | ⟨zero, last, free⟩
@@ -62,7 +62,7 @@ private theorem side_copied {h y flag : Word} {xs ys : List Word} {m : Memory}
     exact .inr ⟨zero, last, by rv_fact⟩
 
 /-- The tree functions may change the links of the new node, too. -/
-private theorem movable_cons {a : Word} {s : Word × Nat} {bs : List Word} (rest : Movable p s bs)
+theorem movable_cons {a : Word} {s : Word × Nat} {bs : List Word} (rest : Movable p s bs)
     (own : Owned p.readable p.writable 8 (a, 32)) (gap : Apart s (a, 32))
     (apart : ∀ b ∈ bs, Apart (a, 32) (b, 32)) : Movable p s (a :: bs) :=
   ⟨List.forall_mem_cons.mpr ⟨own, rest.own⟩, List.forall_mem_cons.mpr ⟨gap, rest.gap⟩,

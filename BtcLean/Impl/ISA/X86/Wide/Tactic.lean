@@ -201,7 +201,7 @@ macro (name := xSimpTactic) "x_simp" : tactic => `(tactic|
     { decide := true, maxSteps := 1000000, implicitDefEqProofs := false }) only [
     Stretch.owes, Allowed, Reaches, Modifies, Vector, Pushes,
     wide_effect, turn, double, putHalves, low,
-    after_some, after_none, after_map, after_if, after_filled, after_copied,
+    after_some, after_none, after_map, after_if, after_unless, after_filled, after_copied,
     canonical_if, canonical_literal,
     read_64, read_32, read_16, read_8,
     putReg_64, putReg_32, putReg_16, putReg_8,
@@ -302,7 +302,9 @@ elab "x_run " code:ident joins:num* : tactic => withMainContext do
   let some at_ ← wordLit? pc | throwError "the address {pc} is not a literal"
   let code ← elabTerm code none
   let type ← whnfR (← instantiateMVars (← inferType code))
-  let_expr Loaded _ i _ := type | throwError "expected a loaded function, got {type}"
+  let_expr Loaded _ i loaded := type | throwError "expected a loaded function, got {type}"
+  unless ← withReducible <| isDefEq loaded m do
+    throwError "the function is loaded in another memory: {loaded}"
   let image ← whnfD i
   let_expr CodeImage.mk base bytes := image | throwError "unknown image {image}"
   let some start ← wordLit? base | throwError "unknown start {base}"
