@@ -14080,6 +14080,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Active.ChainAt
 import BtcLean.Impl.ISA.RV64.Chain.Active.ChainGrow
 import BtcLean.Impl.ISA.RV64.Chain.Active.EntryVector
 import BtcLean.Impl.ISA.RV64.Chain.Active.FindFork
+import BtcLean.Impl.ISA.RV64.Chain.Active.BranchPath
+import BtcLean.Impl.ISA.RV64.Chain.Active.SetTip
 import BtcLean.Impl.ISA.Core.CompactPieces
 import BtcLean.Impl.ISA.Core.ShaDigest
 import BtcLean.Impl.ISA.Core.ShaPieces
