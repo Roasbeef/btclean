@@ -152,6 +152,7 @@ The contracts for x86-64 have the same names and are in
 | `std::set<CBlockIndex*>::insert` | Core x86-64 | [`leads_entryInsert`](../BtcLean/Impl/ISA/X86/Chain/EntryInsert.lean) |
 | `_Rb_tree_increment` | Core x86-64 | [`leads_treeNext`](../BtcLean/Impl/ISA/X86/Chain/TreeNext.lean) |
 | `BlockManager::AddToBlockIndex` | Core x86-64 | [`leads_addToBlockIndex`](../BtcLean/Impl/ISA/X86/Chain/AddToBlockIndex.lean) |
+| `AcceptBlockHeader` | Core x86-64 | [`leads_acceptBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/AcceptBlockHeader.lean) |
 | `ValidationState::Invalid` | Core x86-64 | [`leads_invalid`](../BtcLean/Impl/ISA/X86/Chain/StateInvalid.lean) |
 | `std::string(const char*)` | Core x86-64 | [`leads_stringOf`](../BtcLean/Impl/ISA/X86/Chain/StringOf.lean) |
 | `std::string::_M_assign` | Core x86-64 | [`leads_assign`](../BtcLean/Impl/ISA/X86/Chain/StringAssign.lean) |

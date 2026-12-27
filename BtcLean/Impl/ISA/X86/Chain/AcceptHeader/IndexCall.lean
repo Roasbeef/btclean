@@ -79,7 +79,7 @@ private theorem added_site {z b : Word} {n k : Nat} {ks : List Word} {gone W : L
         setParts (c + 2048#64 + 128#64) I.changed.list)) :
     ∃ J, Growth p H I J x c y z gone R d m out ∧
       Site p ((user p).sealed (entrySeal z)) lib H P genesis J x fs a c e r out ∧
-        Inside p H fs x S 0 [] r out out ∧
+        Inside p H fs x S 0 [] r out out ∧ readLE out (r 4) 8 = readLE m (r 4) 8 ∧
           Copy old out (r 4 - 232#64) (r 4 - 232#64) 64 := by
   have stack := site.stack
   have null : ¬(user p).readable 0#64 := fun zero => site.host.null zero.2
@@ -158,7 +158,7 @@ private theorem added_site {z b : Word} {n k : Nat} {ks : List Word} {gone W : L
           (fun s inside => (site.indexGap s inside).2.2 some) s inside⟩
   exact ⟨_, ⟨⟨b, n, ks, t, key, new.perm, rfl⟩, which, new.fresh.since now.texts.step, whole,
     now.same.trans new.same, new.own, new.live, new.status⟩, site',
-    .start { frame with link := rfl } .refl hash .refl,
+    .start { frame with link := rfl } .refl hash .refl, frame.link,
     stays (r 4 - 232#64) 64 (by region) (by region)⟩
 
 /-- The outcomes of the call. The memory was `old` before it. -/
@@ -268,7 +268,7 @@ theorem call_new (site : Site p (user p) lib H P genesis I x fs a c (d + indexCo
       (Reached (coreAMD64AcceptBlockHeaderBase + 422#64) fs fun v out => ∃ z J gone,
         v 0 = z + 40#64 ∧ Ready c r v out ∧ Growth p H I J x c y z gone R d m out ∧
           Site p ((user p).sealed (entrySeal z)) lib H P genesis J x fs a c e r out ∧
-            Inside p H fs x S 0 [] r out out) := by
+            Inside p H fs x S 0 [] r out out ∧ readLE out (r 4) 8 = readLE m (r 4) 8) := by
   have short : (I.branch y).length ≤ I.nodes.length := site.index.low y mem
   refine from_there (index_call (rest := I.branch y) site cover all gap (by omega) more
     (site.index.entries y mem) (by omega) (fun _ => ⟨y, mem, named, rfl, List.cons_ne_nil _ _⟩)
@@ -276,7 +276,8 @@ theorem call_new (site : Site p (user p) lib H P genesis I x fs a c (d + indexCo
   rintro v g out ⟨old, now, fresh, _, ⟨w, node, same, _⟩ | ⟨_, z, b, n, ks, gone, q0, entry⟩,
     ready⟩
   · exact absurd (List.mem_map.mpr ⟨w, node, same⟩) new
-  · obtain ⟨J, growth, site', now', locals⟩ := added_site site all gap mem now fresh entry rfl rfl
-    exact reached ⟨z, J, gone, q0, ready locals, growth, site', now'⟩
+  · obtain ⟨J, growth, site', now', link, locals⟩ :=
+      added_site site all gap mem now fresh entry rfl rfl
+    exact reached ⟨z, J, gone, q0, ready locals, growth, site', now', link⟩
 
 end BtcLean.Impl.ISA.X86.Chain.AcceptHeader
