@@ -36,14 +36,15 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {dc feeC d checkFee : Nat}
 
 /-- The cache of the caller: nil, or linked code whose Exists finds only checks that pass and
-whose Add returns, for all inputs and memories. -/
+whose Add returns, for all inputs and memories that keep the inputs `I` and their bytes. -/
 abbrev CacheGiven (p : Permissions) (lib : Library) (H : GoHeap) (dc feeC : Nat)
     (I : Word → Prop) (m : Memory) (sc : Word) : Prop :=
   sc ≠ 0 →
     Linked p I m (btcdAMD64SigCacheCheckBase, btcdAMD64SigCacheCheck) ∧
     Linked p I m (btcdAMD64SigCacheExistsBase, btcdAMD64SigCacheExists) ∧
     Linked p I m (btcdAMD64SigCacheAddBase, btcdAMD64SigCacheAdd) ∧
-    ∀ K heap, SigCache.Finds p lib H dc feeC K heap sc ∧ SigCache.Adds p lib H dc feeC K heap sc
+    ∀ K heap, (∀ x, I x → K x) → (∀ x, I x → heap x = m x) →
+      SigCache.Finds p lib H dc feeC K heap sc ∧ SigCache.Adds p lib H dc feeC K heap sc
 
 /-- For every spend of an output with a version-zero witness program and an empty input script,
 NewEngine returns an engine, and Execute agrees with the full Script check. The caller passes the

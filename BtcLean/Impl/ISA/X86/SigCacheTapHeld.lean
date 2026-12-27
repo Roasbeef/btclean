@@ -24,7 +24,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {e most fee dc feeC : Na
   {I : Word → Prop} {start : Memory} {sc : Word}
 
 /-- For the cache at `sc`, nil or with linked code and with methods that meet
-their contracts in every memory, and with the code of memmove when it is not
+their contracts in every memory that keeps the inputs, and with the code of memmove when it is not
 nil, CheckSignature returns the BIP340 verdict in the frame of the Taproot
 verifier. -/
 theorem TapCache.held (calls : SchnorrCalls p lib H e most fee) (copies : Copies p lib H)
@@ -32,7 +32,8 @@ theorem TapCache.held (calls : SchnorrCalls p lib H e most fee) (copies : Copies
       Linked p I start (btcdAMD64SigCacheCheckBase, btcdAMD64SigCacheCheck) ∧
       Linked p I start (btcdAMD64SigCacheExistsBase, btcdAMD64SigCacheExists) ∧
       Linked p I start (btcdAMD64SigCacheAddBase, btcdAMD64SigCacheAdd) ∧
-      ∀ K heap, Finds p lib H dc feeC K heap sc ∧ Adds p lib H dc feeC K heap sc)
+      ∀ K heap, (∀ x, I x → K x) → (∀ x, I x → heap x = start x) →
+        Finds p lib H dc feeC K heap sc ∧ Adds p lib H dc feeC K heap sc)
     (move : sc ≠ 0 → Linked p I start (btcdAMD64MemmoveBase, btcdAMD64Memmove)) :
     TapCache p lib H (264 + dc + e) most (feeC + fee + feeC) I start sc := by
   refine ⟨fun K heap sc => Held p lib H dc feeC K heap sc, tapChecks_held calls copies,
@@ -41,6 +42,6 @@ theorem TapCache.held (calls : SchnorrCalls p lib H e most fee) (copies : Copies
   · exact .inl zero
   obtain ⟨check, find, add, runs⟩ := cache zero
   exact .inr ⟨zero, linked_now check sub same, linked_now find sub same, linked_now add sub same,
-    (runs J heap).1, (runs J heap).2⟩
+    (runs J heap sub same).1, (runs J heap sub same).2⟩
 
 end BtcLean.Impl.ISA.X86.SigCache
