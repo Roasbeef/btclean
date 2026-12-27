@@ -45,7 +45,7 @@ def joinCoins (D : Ledger) : CoinState where
   spent _ _ := False
 
 variable {serve : Word → State → State} {D : Ledger} {S : Given} {m : Memory} {x : Word}
-  {bs : List BtcLean.Block} {e msg txs n : Nat} {new : Hash256}
+  {bs : List BtcLean.Block} {e msg txs n s c : Nat} {new : Hash256}
 
 /-- The database has the genesis block. -/
 theorem joinCoins_self : (joinCoins D).stored D.params.genesis.header.hash =
@@ -70,7 +70,7 @@ private theorem join_nil {ks : List (Word × Nat)} {g : Word}
 
 /-- The page is a state between two calls. -/
 theorem join_blocks (page : Holds ⟨fun _ => True, m⟩ 0x0f800000
-      (joinPage e D.pow D.params.genesis.header msg txs n new))
+      (joinPage e D.pow D.params.genesis.header msg txs n new s c))
     (root : D.stored D.params.genesis.header.hash = some D.params.genesis)
     (bits : (D.pow.deriveTarget D.params.genesis.header.bits).isSome)
     (fixed : D.pow.noRetargeting = true →

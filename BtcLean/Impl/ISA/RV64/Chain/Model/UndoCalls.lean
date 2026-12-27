@@ -15,10 +15,17 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockRules
 open BtcLean.Consensus
 open Go Wide
 
+/-- The closure of blockExists asks whether the database has a block. It does not have it. -/
+def noBlock (s : State) : State :=
+  ⟨s.regs 1, fun k => if k = 10 then 0#64 else s.regs k,
+    storeLE 1 s.mem (readLE s.mem (s.regs 11 + 8#64) 8) 0#64⟩
+
 /-- `View` of the database. The closure that loads a block gets the address of the node, and it
-returns this address plus one. All other closures do nothing. -/
+returns this address plus one. The closure of blockExists gets the answer that the database does
+not have the block. All other closures do nothing. -/
 def viewCoins (s : State) : State :=
   if readLE s.mem (s.regs 11) 8 = 0x2de738#64 then nothing s
+  else if readLE s.mem (s.regs 11) 8 = 0x2e9cf8#64 then noBlock s
   else ⟨s.regs 1, fun k => if k = 10 then 0#64 else s.regs k,
     storeLE 8 s.mem (readLE s.mem (s.regs 11 + 8#64) 8) (readLE s.mem (s.regs 11 + 16#64) 8 + 1#64)⟩
 
@@ -47,6 +54,8 @@ theorem undoLibrary (view : serve f = viewCoins) (hash : serve 0x2b7490#64 = has
       code := by
     have other : readLE m (r 11) 8 ≠ 0x2de738#64 := by
       rcases closure with eq | eq <;> rw [eq] <;> decide
+    have asks : readLE m (r 11) 8 ≠ 0x2e9cf8#64 := by
+      rcases closure with eq | eq <;> rw [eq] <;> decide
     have writes : Changes [(x, 8)] m (storeLE 8 m x (n + 1#64)) :=
       changes_store .refl (fun _ => id) (.head _) _
     have grows : Grows (r 2) ([(r 2 + 8#64, 16), (x, 8)] ++ cs) 0 m (storeLE 8 m x (n + 1#64)) :=
@@ -59,7 +68,7 @@ theorem undoLibrary (view : serve f = viewCoins) (hash : serve 0x2b7490#64 = has
       storeLE 8 m x (n + 1#64)⟩) ?_ grows.frozen
         ((grows.le (Nat.zero_le _)).returned rfl rfl ⟨rfl, cs, c.count, Nat.le_add_right _ _,
           keep, held.1, held.2.1, ?_⟩)
-    · rw [view, viewCoins, ite_eq_right other]
+    · rw [view, viewCoins, ite_eq_right other, ite_eq_right asks]
       dsimp only
       rw [one, two]
     · rintro y B' n' (old | ⟨rfl, rfl, rfl⟩)

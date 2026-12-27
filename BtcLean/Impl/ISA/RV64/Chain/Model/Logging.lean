@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Runtime
   print nothing.
 
   Checked claims:
-  * `logger` and `infoLogger`: the memory has this logger, and it meets the
+  * `logger`, `infoLogger` and `traceLogger`: the memory has this logger, and it meets the
     contracts.
 -/
 
@@ -54,5 +54,11 @@ theorem infoLogger (at_ : serve 0x2bb590#64 = silent) (small : bytes.size ≤ 0x
     InfoLogger (program serve) (given (parts bytes)) 0xa77560#64 0x5de560#64 logObject
       0x2bb590#64 :=
   logMethod_at at_ small (by decide) (infoMethod_loaded small) (by decide) (by decide)
+
+/-- And it has the method `Tracef`. -/
+theorem traceLogger (at_ : serve 0x2bb4a0#64 = silent) (small : bytes.size ≤ 0x100000) :
+    LogMethod (program serve) (given (parts bytes)) 0xa77560#64 112#64 0x5de560#64 logObject
+      0x2bb4a0#64 :=
+  logMethod_at at_ small (by decide) (traceMethod_loaded small) (by decide) (by decide)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

@@ -38,14 +38,15 @@ variable {D : Ledger} {b : Word}
 
 /-- It meets the contracts for the block index. -/
 theorem coined_index : IndexLibrary (coined D) indexMaps :=
-  indexLibrary rfl (fun _ type => ite_eq_left type) rfl rfl rfl rfl
+  indexLibrary (fun _ _ => rfl) (fun _ type => ite_eq_left type) rfl rfl rfl rfl
 
 /-- It meets the contracts for a btcutil.Block. -/
 theorem coined_box : BoxLibrary (coinServe D) :=
   ⟨runtime rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, bigLibrary rfl rfl rfl,
     bigArithmetic rfl rfl rfl rfl rfl, hashLibrary rfl, messageLibrary rfl rfl rfl,
     digestLibrary rfl, clock rfl, blockLibrary rfl rfl,
-    setLibrary rfl fun _ other => ite_eq_right other, sortLibrary rfl rfl, tokenLibrary rfl rfl,
+    setLibrary (fun _ _ => rfl) fun _ other => ite_eq_right other,
+    sortLibrary rfl rfl, tokenLibrary rfl rfl,
     rfl⟩
 
 /-- It meets the contracts for saving a block. -/

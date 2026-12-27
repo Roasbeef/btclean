@@ -135,7 +135,7 @@ theorem used_ranges {rs : List (Word × Nat)} (sub : ∀ s ∈ hs, s ∈ ms)
     (able s mem x hit).1⟩
 
 /-- The simple library meets the contracts for the block index. -/
-theorem indexLibrary (find : serve 0x1d118#64 = findIn)
+theorem indexLibrary (find : ∀ s : State, s.regs 10 = nodesType → serve 0x1d118#64 s = findIn s)
     (add : ∀ s : State, s.regs 10 = nodesType → serve 0x1d610#64 s = addIn s)
     (mark : serve 0x1ea78#64 = markIn) (small : serve 0x7a688#64 = smallMap)
     (start : serve 0x2a218#64 = startIn) (next : serve 0x2a260#64 = nextIn) :
@@ -180,7 +180,7 @@ theorem indexLibrary (find : serve 0x1d118#64 = findIn)
       exact ⟨some, words_shown (i := 1) (n := 6) one.shown (by decide), rfl⟩
   find S r m ms f n type map ready _ := by
     obtain ⟨shown, value⟩ := findIn_spec ⟨0x1d118#64, r, m⟩ map
-    exact leads_serve find .refl (Grows.refl.returned rfl rfl ⟨shown, value ms f n map⟩)
+    exact leads_served (find _ type) .refl (Grows.refl.returned rfl rfl ⟨shown, value ms f n map⟩)
   assign S r m ms f n type map ready able apart _ := by
     obtain ⟨shown, ⟨t, mem, part⟩, zero, l, links, few, rfl⟩ := map
     have room : 48 ≤ heap.room m := ready.room

@@ -169,7 +169,8 @@ theorem link_bytes {key : Word} (room : 8 * ((16 + k + 7) / 8) ≤ heap.room m)
 
 /-- The simple library meets the contracts for sets. The same address also serves
 the map of the block index, which has another type. -/
-theorem setLibrary (find : serve 0x1d390#64 = findKey)
+theorem setLibrary (find : ∀ s : State, (∃ k g, (s.regs 10, k, g) ∈ setTypes) →
+      serve 0x1d390#64 s = findKey s)
     (add : ∀ s : State, s.regs 10 ≠ 0x4db9e0#64 → serve 0x1d610#64 s = addKey s) :
     SetLibrary (program serve) sets where
   mono a b le := Nat.mul_le_mul_left 56 le
@@ -196,7 +197,8 @@ theorem setLibrary (find : serve 0x1d390#64 = findKey)
     exact ⟨⟨_, .tail _ (.head _), fun x hit => lt_of_lt_of_le hit eight⟩,
       fun x one two => apart x one (lt_of_lt_of_le two eight)⟩
   find S r m k g ms K c type map ready _ := by
-    refine leads_serve find .refl (Grows.refl.returned rfl rfl ?_)
+    refine leads_served (find ⟨0x1d390#64, r, m⟩ ⟨k, g, type⟩) .refl
+      (Grows.refl.returned rfl rfl ?_)
     have := has_iff (s := ⟨0x1d390#64, r, m⟩) map
     dsimp only at this
     rw [(keySize_eq type).1] at this
