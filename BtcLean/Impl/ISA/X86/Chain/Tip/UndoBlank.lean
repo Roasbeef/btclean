@@ -54,7 +54,7 @@ theorem leads_undoBlank (entry : UndoEntry p lib H C K T fs c most m0 r m i V R 
     (u0 : u 0 = s) (df : Forward u)
     (one : readLE mid (r 4 - 720#64) 8 = K.state) (two : readLE mid (r 4 - 736#64) 8 = T.verdict)
     (next : ∀ q g heap, q 4 = r 4 - 768#64 → q 7 = K.manager → q 6 = s + 16#64 → q 2 = e →
-      UndoKept K T r e s q heap →
+      UndoKept K r e s T.pool T.verdict q heap →
       readLE heap (r 4 - 768#64) 8 = coreAMD64DisconnectTipBase + 487#64 →
       UndoState p lib H C K T fs r m i V R ts ts ⟨V.active, none, none, []⟩ V
         ((s, 128) :: undoParts r) n heap →

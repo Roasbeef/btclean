@@ -35,11 +35,13 @@ set_option maxRecDepth 65536 in
 theorem leads_undoRead (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts xs d e)
     (state : UndoState p lib H C K T fs r m i V R ts ts ⟨V.active, none, none, []⟩ V
       ((s, 128) :: undoParts r) (units 128) mid)
-    (kept : UndoKept K T r e s u mid) (u4 : u 4 = r 4 - 768#64) (u7 : u 7 = K.manager)
+    (kept :
+      UndoKept K r e s T.pool T.verdict u mid) (u4 : u 4 = r 4 - 768#64) (u7 : u 7 = K.manager)
     (u6 : u 6 = s + 16#64) (u2 : u 2 = e)
     (back : readLE mid (r 4 - 768#64) 8 = coreAMD64DisconnectTipBase + 487#64)
     (blank : BlankBlock p s mid) (live : H.block mid s 128)
-    (next : ∀ q g heap, q 4 = r 4 - 760#64 → q 13 = (undoView r).1 → UndoKept K T r e s q heap →
+    (next : ∀ q g heap, q 4 = r 4 - 760#64 → q 13 = (undoView r).1 →
+      UndoKept K r e s T.pool T.verdict q heap →
       UndoState p lib H C K T fs r m i V R ts ts
         ⟨V.active, undoLayer r V.active, undoHeld e s 1, []⟩ V
           (undoRest r) (units 128 + c + c + c + c) heap →

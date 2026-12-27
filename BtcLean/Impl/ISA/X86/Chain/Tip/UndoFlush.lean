@@ -26,11 +26,11 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {C : TipRest 
 /-- The program calls `FlushStateToDisk` with the verdict of its caller. -/
 private theorem flush_call (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts xs d e)
     (state : UndoState p lib H C K T fs r m i V R ts us f V own n mid)
-    (kept : UndoKept K T r e s u mid) (low : undoLow r ∈ own)
+    (kept : UndoKept K r e s T.pool T.verdict u mid) (low : undoLow r ∈ own)
     (u4 : u 4 = r 4 - 768#64) (back : readLE mid (r 4 - 768#64) 8 = ret) (link : Canonical ret)
     (enough : n + c ≤ undoRoom c most) (none : f.layer = none) (u7 : u 7 = K.state)
     (u6 : u 6 = T.verdict) (u2 : u 2 = 1#64) (u1 : u 1 = 0#64)
-    (next : ∀ q g' heap us, q 4 = r 4 - 760#64 → UndoKept K T r e s q heap →
+    (next : ∀ q g' heap us, q 4 = r 4 - 760#64 → UndoKept K r e s T.pool T.verdict q heap →
       (q 0).setWidth 8 ≠ 0#8 →
       UndoState p lib H C K T fs r m i V R ts us f V own (n + c) heap →
         Leads p lib ⟨ret, q, g', heap, fs⟩ post) :
@@ -63,10 +63,10 @@ for the prune locks, and calls `FlushStateToDisk`. -/
 theorem leads_undoFlush (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts xs d e)
     (state : UndoState p lib H C K T fs r m i V R ts ts
       ⟨V.active, undoLayer r (xs ++ [d]), undoHeld e s 1, []⟩ V (undoRest r) n mid)
-    (kept : UndoKept K T r e s u mid) (u4 : u 4 = r 4 - 760#64)
+    (kept : UndoKept K r e s T.pool T.verdict u mid) (u4 : u 4 = r 4 - 760#64)
     (u13 : u 13 = (undoView r).1) (enough : n + (c + c + c + c + c) ≤ undoRoom c most)
     (next : ∀ q g heap us, q 4 = r 4 - 760#64 → (q 14).setWidth 8 ≠ 0#8 →
-      UndoKept K T r e s q heap →
+      UndoKept K r e s T.pool T.verdict q heap →
       UndoState p lib H C K T fs r m i V R ts us ⟨xs ++ [d], none, undoHeld e s 1, []⟩ V
         (undoParts r) (n + c + c + c + c + c) heap →
         Leads p lib ⟨coreAMD64DisconnectTipBase + 1064#64, q, g, heap, fs⟩ post) :
@@ -141,16 +141,16 @@ theorem leads_undoFlush (entry : UndoEntry p lib H C K T fs c most m0 r m i V R 
   have slots : Copy heap fin (r 4 - 760#64) (r 4 - 760#64) 52 := changes_copy step
     (List.forall_mem_singleton.mpr
       (show Apart (r 4 - 708#64, 4) (r 4 - 760#64, 52) by region))
-  replace kept : UndoKept K T r e s q fin :=
-    ⟨kept.frame, kept.tip, kept.block, kept.pool, kept.forward,
+  replace kept : UndoKept K r e s T.pool T.verdict q fin :=
+    ⟨kept.frame, kept.tip, kept.block, kept.other, kept.forward,
       (by have := kept.state; x_fact), (by have := kept.body; x_fact),
-      (by have := kept.verdict; x_fact)⟩
+      (by have := kept.slot; x_fact)⟩
   clear slots step
   have ⟨⟨_, _, _, run⟩, _⟩ := id state
   have ⟨_, lock⟩ := entry.calls.locks run.run.node
   have code' := (entry.act.frozen (state.base entry.ready.later).2) .disconnectTip
   have one : readLE fin (r 4 - 720#64) 8 = K.state := by have := kept.state; x_fact
-  have two : readLE fin (r 4 - 736#64) 8 = T.verdict := by have := kept.verdict; x_fact
+  have two : readLE fin (r 4 - 736#64) 8 = T.verdict := by have := kept.slot; x_fact
   have frame := kept.frame
   x_run code' 886
   refine leads_pause (known := fun last => Changes [(r 4 - 744#64, 8)] fin last)
@@ -161,16 +161,16 @@ theorem leads_undoFlush (entry : UndoEntry p lib H C K T fs c most m0 r m i V R 
         (n + c + c + c + c) fin by rw [List.append_nil]; exact state) step
     (List.forall_mem_singleton.mpr
       ⟨show RV64.Span (writes p) (r 4 - 744#64) 8 by region, undoLow r, by simp, by region⟩)
-  replace kept : UndoKept K T r e s q last := by
+  replace kept : UndoKept K r e s T.pool T.verdict q last := by
     have slots : Copy fin last (r 4 - 736#64) (r 4 - 736#64) 40 := changes_copy step
       (List.forall_mem_singleton.mpr
         (show Apart (r 4 - 744#64, 8) (r 4 - 736#64, 40) by region))
-    exact ⟨kept.frame, kept.tip, kept.block, kept.pool, kept.forward,
+    exact ⟨kept.frame, kept.tip, kept.block, kept.other, kept.forward,
       (by have := kept.state; x_fact), (by have := kept.body; x_fact),
-      (by have := kept.verdict; x_fact)⟩
+      (by have := kept.slot; x_fact)⟩
   have code' := (entry.act.frozen (state.base entry.ready.later).2) .disconnectTip
   have one' : readLE last (r 4 - 720#64) 8 = K.state := kept.state
-  have two' : readLE last (r 4 - 736#64) 8 = T.verdict := kept.verdict
+  have two' : readLE last (r 4 - 736#64) 8 = T.verdict := kept.slot
   have frame := kept.frame
   x_run code'
   x_run code'

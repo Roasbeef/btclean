@@ -36,9 +36,10 @@ the tip from the view. -/
 theorem leads_undoCheck (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts xs d e)
     (state : UndoState p lib H C K T fs r m i V R ts ts
       ⟨V.active, undoLayer r V.active, undoHeld e s 1, []⟩ V (undoRest r) n mid)
-    (kept : UndoKept K T r e s u mid) (u4 : u 4 = r 4 - 760#64)
+    (kept : UndoKept K r e s T.pool T.verdict u mid) (u4 : u 4 = r 4 - 760#64)
     (u13 : u 13 = (undoView r).1) (enough : n + (c + c) ≤ undoRoom c most)
-    (next : ∀ q g heap, q 4 = r 4 - 760#64 → q 13 = (undoView r).1 → UndoKept K T r e s q heap →
+    (next : ∀ q g heap, q 4 = r 4 - 760#64 → q 13 = (undoView r).1 →
+      UndoKept K r e s T.pool T.verdict q heap →
       UndoState p lib H C K T fs r m i V R ts ts
         ⟨V.active, undoLayer r (xs ++ [d]), undoHeld e s 1, []⟩ V (undoRest r) (n + c + c) heap →
         Leads p lib ⟨coreAMD64DisconnectTipBase + 778#64, q, g, heap, fs⟩ post) :
@@ -86,7 +87,7 @@ theorem leads_undoCheck (entry : UndoEntry p lib H C K T fs c most m0 r m i V R 
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨show Apart (r 4 - 616#64, 32) (r 4 - 760#64, 64) by region,
       show Apart (r 4 - 768#64, 8) (r 4 - 760#64, 64) by region⟩)
-  have still : UndoKept K T r e s u heap := by
+  have still : UndoKept K r e s T.pool T.verdict u heap := by
     obtain ⟨u5, u12, u3, u15, df, one, two, three⟩ := kept
     exact ⟨u5, u12, u3, u15, df, by x_fact, by x_fact, by x_fact⟩
   refine leads_undoCall entry (as := [undoLow r, undoPair r, undoVector r]) (X := [undoBest r])
