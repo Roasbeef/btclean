@@ -54,6 +54,12 @@ theorem RowsLoop.spot (s : RowsLoop p lib H cell kind v L r m a b h size low dee
     (s.block.apart owns.stack).mono inside, (s.block.apart owns.object).mono inside,
     (s.block.apart owns.pair).mono inside⟩
 
+/-- What a new record must avoid is in use. -/
+theorem RowsLoop.far (s : RowsLoop p lib H cell kind v L r m a b h size low deep w n bs d cap c
+      xs k rest heap) {y : Word} (far : Far H m d (L.step * cap) y) : H.taken heap y :=
+  far.elim (fun own => s.since.used y own (by simp [Outside])) fun hit =>
+    s.block.taken.hit (r := (d, L.step * cap)) hit
+
 /-- The block ends behind the next record. -/
 theorem RowsLoop.more (s : RowsLoop p lib H cell kind v L r m a b h size low deep w n bs d cap c
       xs k rest heap) (room : xs.length < cap) (pos : 0 < L.step) :
