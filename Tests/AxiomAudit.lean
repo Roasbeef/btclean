@@ -20774,5 +20774,27 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.runs_firstSanity
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.passes_of_answers
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.answers_of_passes
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_interfaceEqual
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_bufferRead
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_readAtLeast
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_readVarInt
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_canPreallocate
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_readHeader
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_readOutPoint
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_putChunk
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_alloc
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_rewind
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_release
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_readScript
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_readTxIn
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_readTxOut
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_txDecode
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_blockDecode
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.leads_validBlock
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.Model.scriptPools
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.Model.library
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.Model.runs_blockDecode
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.Model.runs_block
+#assert_axioms BtcLean.Impl.ISA.RV64.Decode.Model.exists_block
 
 end Tests.AxiomAudit

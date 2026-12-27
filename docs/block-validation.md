@@ -169,6 +169,17 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CheckSerializedHeight` | btcd RV64 | [`leads_serializedHeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdSerializedHeight.lean) |
 | `checkBlockContext`, given `deploymentState` | btcd RV64 | [`leads_blockContext`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContext.lean) |
 | `checkBlockSanity` and `checkBlockContext` decide the structure of a block | btcd RV64 | [`blockPasses_iff`](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean) |
+| `readBlockHeaderBuf` | btcd RV64 | [`leads_readHeader`](../BtcLean/Impl/ISA/RV64/Decode/ReadHeader.lean) |
+| `ReadVarIntBuf` | btcd RV64 | [`leads_readVarInt`](../BtcLean/Impl/ISA/RV64/Decode/ReadVarInt.lean) |
+| `readScriptBuf` | btcd RV64 | [`leads_readScript`](../BtcLean/Impl/ISA/RV64/Decode/ReadScript.lean) |
+| `readTxInBuf` | btcd RV64 | [`leads_readTxIn`](../BtcLean/Impl/ISA/RV64/Decode/ReadTxIn.lean) |
+| `readTxOutBuf` | btcd RV64 | [`leads_readTxOut`](../BtcLean/Impl/ISA/RV64/Decode/ReadTxOut.lean) |
+| `scriptArena.alloc` | btcd RV64 | [`leads_alloc`](../BtcLean/Impl/ISA/RV64/Decode/ArenaAlloc.lean) |
+| `scriptArena.rewindSlow` | btcd RV64 | [`leads_rewind`](../BtcLean/Impl/ISA/RV64/Decode/ArenaRewind.lean) |
+| `scriptArena.release` | btcd RV64 | [`leads_release`](../BtcLean/Impl/ISA/RV64/Decode/ArenaRelease.lean) |
+| `MsgTx.btcDecode` | btcd RV64 | [`leads_txDecode`](../BtcLean/Impl/ISA/RV64/Decode/TxDecode.lean) |
+| `MsgBlock.BtcDecode` | btcd RV64 | [`leads_blockDecode`](../BtcLean/Impl/ISA/RV64/Decode/BlockDecode.lean) |
+| `MsgBlock.BtcDecode` for a block that passes `CheckBlock` | btcd RV64 | [`leads_validBlock`](../BtcLean/Impl/ISA/RV64/Decode/ValidBlock.lean) |
 
 Everything else below is open.
 
@@ -622,6 +633,9 @@ with two such chains.
 `MsgBlock.BtcDecode` (1004, 1584), `MsgTx.btcDecode` (3916, 5855),
 `readBlockHeaderBuf` (536, 596), `readTxInBuf`, `readTxOutBuf` and
 `readScriptBuf` (618, 918).
+
+On RV64 this part is done. [`Decode`](../BtcLean/Impl/ISA/RV64/Decode/README.md) states what is
+proved and what it assumes.
 
 ### Where btcd differs from the rule
 
