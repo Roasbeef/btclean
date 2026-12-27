@@ -177,6 +177,36 @@ theorem lanes_equal (a : Word × Word) : Lanes.apply a a Lanes.equalD =
 theorem lanes_xor (a b c d : Word) :
     Lanes.apply (a, b) (c, d) Lanes.xor = (a ^^^ c, b ^^^ d) := rfl
 
+/-- A bit scan of 64 bits. A source of zero leaves the destination. -/
+theorem scan_64 {x : BitVec 64} {k : Nat} : scan ⟨pc, r, f, m, fs⟩ 64 i x k =
+    some ⟨pc, put r i (if x = 0#64 then r i else BitVec.ofNat 64 k),
+      .shift (if x = 0#64 then 0 else 1), m, fs⟩ := by
+  by_cases h : x = 0#64
+  · have same : put r i (r i) = r := by
+      funext j
+      rw [put]
+      split_ifs with eq
+      · rw [eq]
+      · rfl
+    rw [ite_eq_left h, ite_eq_left h, same]
+    subst h
+    rfl
+  · rw [ite_eq_right h, ite_eq_right h]
+    refine Eq.trans (ite_eq_right h) ?_
+    rw [finish, write, putReg_64]
+
+/-- A bit scan of 32 bits needs a source that is not zero. -/
+theorem scan_32 {x : BitVec 32} {k : Nat} : scan ⟨pc, r, f, m, fs⟩ 32 i x k =
+    if ¬x = 0#32 then
+      some ⟨pc, put r i ((BitVec.ofNat 32 k).setWidth 64), .shift 1, m, fs⟩
+    else none := by
+  by_cases h : x = 0#32
+  · subst h
+    rfl
+  · rw [ite_eq_left h]
+    refine Eq.trans (ite_eq_right h) ?_
+    rw [finish, write, putReg_32]
+
 /-- The number in a widened register. -/
 theorem wide_toNat (x : BitVec 32) : (x.setWidth 64).toNat = x.toNat :=
   BitVec.toNat_setWidth_of_le (by decide)

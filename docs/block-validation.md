@@ -59,6 +59,7 @@ Everything else below is open.
 | `arith_uint256::GetCompact` | Core x86-64 | [`leads_getCompact`](../BtcLean/Impl/ISA/X86/Chain/GetCompact.lean) |
 | `CheckProofOfWork` | Core x86-64 | [`leads_checkProofOfWork`](../BtcLean/Impl/ISA/X86/Chain/CheckProofOfWork.lean) |
 | `CBlockIndex::GetAncestor` | Core x86-64 | [`leads_getAncestor`](../BtcLean/Impl/ISA/X86/Chain/GetAncestor.lean) |
+| `CBlockIndex::GetMedianTimePast` | Core x86-64 | [`leads_medianTimePast`](../BtcLean/Impl/ISA/X86/Chain/MedianTimePast.lean) |
 | `CalculateNextWorkRequired` | Core x86-64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/X86/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core x86-64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/X86/Chain/GetNextWork.lean) |
 | `GetBlockProof` | Core x86-64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/X86/Chain/GetBlockProof.lean) |
