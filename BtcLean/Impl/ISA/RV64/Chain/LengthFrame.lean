@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Constant
+import BtcLean.Impl.ISA.RV64.Chain.Reached
+import BtcLean.Impl.ISA.RV64.Chain.RowWords
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 
 /-!
@@ -114,14 +116,6 @@ structure Fields (flag last tx first count : Word) (u : Nat → Word) : Prop whe
   /-- The number of inputs. -/
   u23 : u 23 = count
 
-/-- The run is at `pc` with these registers and this memory. -/
-def Reached (pc : Word) (hold : (Nat → Word) → Memory → Prop) (t : State) : Prop :=
-  t.pc = pc ∧ hold t.regs t.mem
-
-/-- A run that is already there. -/
-theorem reached {pc : Word} {hold : (Nat → Word) → Memory → Prop} (h : hold u heap) :
-    Leads p lib ⟨pc, u, heap⟩ (Reached pc hold) := .done ⟨rfl, h⟩
-
 /-- The size of a script behind the word in its object. The code subtracts 29
 if the bytes are not inline. -/
 theorem ScriptAt.size (h : ScriptAt p a bytes m) : ∃ v, readLE m (a + 28#64) 4 = v ∧
@@ -136,19 +130,5 @@ theorem ScriptAt.size (h : ScriptAt p a bytes m) : ∃ v, readLE m (a + 28#64) 4
     exact .inl ⟨by rw [word, narrow_ofNat, signed_small small], short⟩
   · rw [show readLE m (a + 28#64) 4 = _ from size]
     exact .inr (Core.Count.externalS small)
-
-/-- Only zero is the word zero. -/
-theorem ofNat_zero {n : Nat} (small : n < 2 ^ 64) (eq : BitVec.ofNat 64 n = 0#64) :
-    n = 0 := by
-  have := congrArg BitVec.toNat eq
-  rwa [toNat_small small] at this
-
-/-- Two shifts clear the upper half. -/
-theorem up_down {n : Nat} (small : n < 2 ^ 32) :
-    BitVec.ofNat 64 n <<< 32 >>> 32 = BitVec.ofNat 64 n := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
-    Nat.shiftRight_eq_div_pow]
-  omega
 
 end BtcLean.Impl.ISA.RV64.Chain
