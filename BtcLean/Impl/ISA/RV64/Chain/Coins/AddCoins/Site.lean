@@ -24,7 +24,8 @@ variable {p : Permissions} {H : Heap (Data p)}
 abbrev scriptLimit : Nat := 4000000
 
 /-- The room for the coins of `n` outputs: a call for each coin and a block for its script. -/
-def putRoom (V : CoinView p H) (n : Nat) : Nat := n * (V.cost + units scriptLimit)
+def putRoom {missing haveCoin : Word} (V : ViewModel missing haveCoin p H) (n : Nat) : Nat :=
+  n * (V.cost + units scriptLimit)
 
 /-- A call of `AddCoins`. It uses 16688 bytes of stack. -/
 structure PutSite (V : CoinView p H) (r : Nat → Word) (tx : Tx) (coins : UtxoSet)
