@@ -18,7 +18,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ValueOut
   * `Fits.separate`: these ranges do not overlap if the further ranges do not.
   * `headers_linked`, `uints_linked`, `blocks_linked`, `indexes_linked`, `hashers_linked`:
     the code is loaded.
-  * `constant`: so are the constants.
+  * `constant`, `duplicate_constant`: so are the constants.
   * `host`: and the guard.
   * `given_low`, `owned_high`: the rights of the program to the ranges of a caller.
   * `extra_mapped`: the further ranges have their bytes.
@@ -67,7 +67,7 @@ def blocks : List CoreBlockRV64 := [
 /-- The functions for the block index. -/
 def indexes : List CoreIndexRV64 := [
   .headerBefore, .headerFind, .headerRehash, .headerInsert, .entryPlace, .entryInsert,
-  .addToBlockIndex, .acceptBlockHeader]
+  .addToBlockIndex, .treeNext, .ancestorOf, .acceptBlockHeader]
 
 /-- The hash functions. -/
 def hashers : List CoreSha.Service := [
@@ -91,7 +91,8 @@ def constants : List (Word × Array (BitVec 8)) :=
     (coreRV64TransactionTextsBase, coreRV64TransactionTexts),
     (coreRV64HeaderTextsBase, coreRV64HeaderTexts),
     (coreRV64HeaderContextTextsBase, coreRV64HeaderContextTexts),
-    (coreRV64IndexTextsBase, coreRV64IndexTexts)]
+    (coreRV64IndexTextsBase, coreRV64IndexTexts),
+    (coreRV64EmptyTextBase, coreRV64EmptyText)]
 
 /-- The address of the guard. -/
 abbrev guard : Word := 0xe00000#64
@@ -215,6 +216,25 @@ private theorem pinned (fit : Fits extra) (mem : t ∈ constants ++ guards) :
 theorem constant (fit : Fits extra) (i : Nat) (at_ : constants[i]? = some t) :
     Constant access t.1 t.2 (first extra) :=
   pinned fit (List.mem_append_left _ (List.mem_of_getElem? at_))
+
+private theorem duplicate_same : coreRV64DuplicateText.size = 10 ∧
+    coreRV64TransactionTexts.size = 222 ∧
+    ∀ i < 10, coreRV64TransactionTexts[168 + i]! = coreRV64DuplicateText[i]! := by
+  decide +kernel
+
+/-- The text for a known header is the end of a text for transactions. -/
+theorem duplicate_constant (fit : Fits extra) :
+    Constant access coreRV64DuplicateTextBase coreRV64DuplicateText (first extra) := by
+  have whole := constant fit (t := (coreRV64TransactionTextsBase, coreRV64TransactionTexts)) 9 rfl
+  obtain ⟨size, room, same⟩ := duplicate_same
+  refine ⟨given_low (by decide) (by decide) (by rw [size]; decide), fun i lt => ?_⟩
+  rw [size] at lt
+  have at_ : coreRV64DuplicateTextBase + BitVec.ofNat 64 i =
+      coreRV64TransactionTextsBase + BitVec.ofNat 64 (168 + i) := by
+    rw [BitVec.ofNat_add, ← BitVec.add_assoc]
+    rfl
+  rw [at_, whole.bytes (168 + i) (by dsimp only; omega)]
+  exact same i lt
 
 /-- The guard is in memory, and the library respects the rights of the program. -/
 theorem host {lib : Library} {extra : List (Word × Array (BitVec 8))} (fit : Fits extra)

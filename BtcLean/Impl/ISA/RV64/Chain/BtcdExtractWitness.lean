@@ -43,7 +43,7 @@ theorem leads_extractWitness (lib : BlockLibrary G) (gl : Globals G S) (magic : 
   have outs := at_.outs.len
   simp only [BitVec.add_assoc, addLiterals] at len outs
   unfold coinbaseCommitment
-  have iff := coinbase_iff tx
+  have iff := coinbase_slots tx
   go_start 56
   go_run
   refine leads_branch (fun one => ?_) fun two => ?_
@@ -66,7 +66,7 @@ theorem leads_extractWitness (lib : BlockLibrary G) (gl : Globals G S) (magic : 
       · rw [bytes, List.length_replicate]
       by_cases zero : x.input.prevout.txid.bytes = List.replicate 32 0
       · rw [ite_eq_left zero] at eq
-        rw [ite_eq_left (iff.mpr ⟨x, single, (null_iff _).mpr ⟨last, zero⟩⟩),
+        rw [ite_eq_left (iff.mpr ⟨x, single, (null_parts _).mpr ⟨last, zero⟩⟩),
           ← lastCommitment_outputs, ← List.take_length (l := tx.body.outputs.val)]
         go_run 166
         refine leads_witnessScan lib magic frame thread link at_ le_rfl (by scan_state) (by tx_fact)
@@ -75,14 +75,14 @@ theorem leads_extractWitness (lib : BlockLibrary G) (gl : Globals G S) (magic : 
         rw [ite_eq_right fun h => by
           obtain ⟨y, eq', null⟩ := iff.mp h
           obtain rfl := List.singleton_injective (single.symm.trans eq')
-          exact zero ((null_iff _).mp null).2]
+          exact zero ((null_parts _).mp null).2]
         go_run
         go_return
         rfl
     · rw [ite_eq_right fun h => by
         obtain ⟨y, eq', null⟩ := iff.mp h
         obtain rfl := List.singleton_injective (single.symm.trans eq')
-        exact other ((null_iff _).mp null).1]
+        exact other ((null_parts _).mp null).1]
       go_run
       go_return
       rfl

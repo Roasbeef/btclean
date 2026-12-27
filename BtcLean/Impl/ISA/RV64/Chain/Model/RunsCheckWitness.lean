@@ -18,7 +18,7 @@ open Go Wide
 
 /-- The cost of the witness check in the simple program. -/
 theorem witnessCost_le {txs : List Tx} (few : txs.length ≤ 50)
-    (size : (txs.map Tx.strippedSize).sum ≤ 0x100000) : witnessCost simple txs ≤ 0x8000000 := by
+    (size : (txs.map Tx.strippedSize).sum ≤ 0x100000) : witnessCost simple txs ≤ 0x4000000 := by
   have fee : simple.fee = 0x10000 := rfl
   have ids : idsCost simple txs =
       0x60000 * txs.length + 2 * (txs.map Tx.strippedSize).sum := by
@@ -49,12 +49,12 @@ theorem runs_checkWitness (b : BtcLean.Block) {tx : Tx} {rest : List Tx}
     omega
   obtain ⟨S, r, bs, args, call⟩ := exists_boxed b 0 (by decide) [] (by omega) small
     (fun _ => 0x0f001000#64) (spill := 8) (depth := 504 + 304) (by decide) (by decide)
-    (witnessCost_le few sum)
+    ((witnessCost_le few sum).trans (by decide))
   have one : r 10 = 0x0f001000#64 := args 10 (by decide) (by decide) (by decide)
   have box := call.box
   have links := call.links
   rw [← one] at box links
-  exact ⟨simple, S, r, S.start, bs, box, leads_checkWitness call.witnessLibs call.witnessCode
+  exact ⟨simple, S, r, S.start, bs, box, leads_validateWitness call.witnessLibs call.witnessCode
     call.ready call.args box links (by omega) call.caches txs base call.null active⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

@@ -1,15 +1,19 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTables
+import BtcLean.Impl.ISA.RV64.Chain.BuilderTypes
 import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
+import BtcLean.Impl.ISA.RV64.Chain.Go.Inputs
 import BtcLean.Impl.ISA.RV64.Chain.Go.OpcodeRecords
+import BtcLean.Impl.ISA.RV64.Chain.LogTypes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Extend
 
 /-!
   # The tables of btcd in a run with more inputs
 
   Checked claims:
-  * `Extend.tables`, `Extend.globals` and `Extend.opcodes`: the tables of methods,
-    the global variables and the table of opcodes stay in memory.
+  * `Extend.tables`, `Extend.globals`, `Extend.opcodes` and `Extend.logger`: the tables
+    of methods, the global variables, the table of opcodes and the logger stay in memory.
+  * `LogTypes.extend` and `BuilderTypes.extend`: so do these type descriptors.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -70,5 +74,21 @@ theorem Extend.opcodes (more : Extend S S') (h : OpcodeRecords G S) : OpcodeReco
     rw [BitVec.add_assoc, ← BitVec.ofNat_add]
     exact hits_offset (by omega)
   error := Constant.extend h.error more
+
+/-- The logger stays in memory. -/
+theorem Extend.logger (more : Extend S S') {v t o f : Word} (h : Logger G S v t o f) :
+    Logger G S' v t o f :=
+  more.extends.logger h
+
+/-- The types of the arguments of a log line stay in memory. -/
+theorem LogTypes.extend (h : LogTypes S) (more : Extend S S') : LogTypes S' where
+  one := Constant.extend h.one more
+  two := Constant.extend h.two more
+  three := Constant.extend h.three more
+
+/-- So do the types of the script builder. -/
+theorem BuilderTypes.extend (h : BuilderTypes S) (more : Extend S S') : BuilderTypes S' where
+  config := Constant.extend h.config more
+  builder := Constant.extend h.builder more
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdIndexRead
 import BtcLean.Impl.ISA.RV64.Chain.BtcdSetStatus
+import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 import BtcLean.Impl.ISA.RV64.Chain.Go.Fewer
 import BtcLean.Impl.ISA.RV64.Chain.Go.Narrow
 
@@ -36,14 +37,6 @@ private theorem covered_append {u v ws : List (Word × Nat)} (h : Covered u v) :
   · exact covered_front h s mem
   · exact ⟨s, List.mem_append_right _ mem, .refl⟩
 
-/-- Some ranges of a pool are a pool. -/
-theorem _root_.BtcLean.Impl.ISA.RV64.Go.Pool.sub (h : Pool G S A sp l hs m)
-    (sub : ∀ s ∈ ks, s ∈ hs) : Pool G S A sp l ks m where
-  able s mem := h.able s (sub s mem)
-  held s mem := h.held s (sub s mem)
-  mine s mem := h.mine s (sub s mem)
-  away s mem := h.away s (sub s mem)
-
 /-- `NodeStatus` reads a byte of the pool. -/
 theorem leads_readStatus (now : Now G S A sp depth w l new k m) (pool : Pool G S A sp l hs m)
     (code : Linked G.p BtcdIndexRV64.image m') (mem : (r 11 + 112#64, 1) ∈ hs)
@@ -64,7 +57,7 @@ theorem leads_readStatus (now : Now G S A sp depth w l new k m) (pool : Pool G S
   have use := covered_trans sub inner
   have ready := (now.ready_pool (qs := []) pool stores link rfl thread sub use
     (fun _ mem => (nomatch mem)) deep (Nat.zero_le k)
-    ⟨List.forall_mem_singleton.mpr far, fun _ mem => (nomatch mem), trivial⟩).fewer
+    ⟨List.forall_mem_singleton.mpr far, fun _ mem => (nomatch mem), trivial⟩).smaller
     (l' := [(r 11 + 112#64, 1)]) fun s one => ⟨s, List.mem_singleton.mp one ▸ mem, .refl⟩
   refine leads_keep now pool (leads_statusNow code ready lock free obj shown) stores rfl thread
     sub use inner (Nat.zero_le k) fun q heap top thread was after still spares out frozen => ?_

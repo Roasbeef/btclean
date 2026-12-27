@@ -129,12 +129,12 @@ def lastFact (head : Name) : TacticM (Option LocalDecl) := withMainContext do
   return none
 
 /-- The ranges that a callee writes meet no other range of the call. -/
-macro "go_separate" : tactic => `(tactic|
+macro (name := goSeparateTactic) "go_separate" : tactic => `(tactic|
   ((simp only [Separate, List.cons_append, List.nil_append, List.append_nil, and_true]
     repeat' apply And.intro) <;> region))
 
 /-- Settle a condition of a function theorem at a call. -/
-macro "go_side" : tactic => `(tactic|
+macro (name := goSideTactic) "go_side" : tactic => `(tactic|
   (try simp only [↓readPut, readKnown, subLiteral, addLiterals, BitVec.add_assoc,
       BitVec.add_zero]) <;> first
     | with_reducible assumption
@@ -267,7 +267,7 @@ def avoidUnseen (held : LocalDecl) : TacticM Unit := withMainContext do
 
 /-- Move all new ranges into the lists of `now`. A range that is only known to
 be `Held` joins the list of ranges that calls leave alone. -/
-elab "go_new" : tactic => do
+elab (name := goNewTactic) "go_new" : tactic => do
   let some now ← lastFact ``Now | throwError "no hypothesis `Now`"
   let heap := (← instantiateMVars now.type).consumeMData.appArg!
   let news ← withMainContext do
@@ -362,14 +362,16 @@ elab "go_call " spec:term " with " q:ident heap:ident pat:rcasesPat : tactic => 
 
 /-- Prove `Now` for the current memory with shorter lists. This passes the state
 to a theorem about the rest of the function. -/
-macro "go_state" : tactic => `(tactic|
+macro (name := goStateTactic) "go_state" : tactic => `(tactic|
   (refine Now.less (Now.stores (by with_reducible assumption) ?_) ?_ ?_ ?_ le_rfl (by omega) <;>
     region))
 
 /-- The registers of a copy loop: source, target, end and the byte. -/
 def copyRegisters : Stretch → Option (Nat × Nat × Nat × Nat)
   | .next (.base (.lb t a _)) _ tail =>
-    let rec last : Stretch → Option Nat
+    let rec
+      /-- The first register of the branch at the end of the loop. -/
+      last : Stretch → Option Nat
       | .next _ _ tail => last tail
       | .last (.base (.bne e _ _)) _ => some e
       | .last _ _ => none
@@ -442,7 +444,9 @@ elab "go_copy " heap:ident : tactic => do
 /-- The registers of a loop that clears memory: target and end. -/
 def zeroRegisters : Stretch → Option (Nat × Nat)
   | .next (.base (.sb a _ _)) _ tail =>
-    let rec last : Stretch → Option Nat
+    let rec
+      /-- The first register of the branch at the end of the loop. -/
+      last : Stretch → Option Nat
       | .next _ _ tail => last tail
       | .last (.base (.bne e _ _)) _ => some e
       | .last _ _ => none
@@ -500,7 +504,7 @@ elab "go_zero " heap:ident : tactic => do
 
 /-- Close a return. The hypothesis `made` lists the new ranges. What remains
 is the claim about the result. -/
-elab "go_return" : tactic => do
+elab (name := goReturnTactic) "go_return" : tactic => do
   let id := mkIdent
   evalTactic (← `(tactic|
     (refine Now.back $(id nowName) (by region) (by with_reducible assumption) rfl
@@ -517,7 +521,7 @@ def barrierEntries : List (Nat × Name) :=
     (0x81b60, ``Runtime.barrier4), (0x81b70, ``Runtime.barrier5)]
 
 /-- Prove that the listed registers have their values where the paths meet. -/
-macro "go_values" : tactic => `(tactic|
+macro (name := goValuesTactic) "go_values" : tactic => `(tactic|
   (beta_reduce
    repeat' apply And.intro
    all_goals first
