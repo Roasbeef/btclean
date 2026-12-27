@@ -10,6 +10,7 @@ Checked claims:
 
 * `arrayStart`: the function has saved its registers and knows the size of the array.
 * `arrayLarge`: an array of more than 144 bytes is a block of its own.
+* `ArrayHolds.through`: the array survives changes of other memory.
 * `arrayPop`: a small array is a free cell of its size.
 * `arrayCut`: a small array is the start of the unused end of the last chunk.
 -/
@@ -73,6 +74,34 @@ def ArrayHolds (p : Permissions) (H : Heap (Data p)) (P : Word) (cells free : Li
         Spread H m (poolParts P links chunks) (poolParts P links' chunks')) ∨
       18 < n ∧ PoolAt p H P cells free rest links chunks heap ∧ H.block heap b (8 * n) ∧
         b ≠ 0#64 ∧ Unused H m (b, 8 * n))
+
+/-- The array and the pool survive a step that changes the array, cells in use and other memory
+that was in use before the function got the array. -/
+theorem ArrayHolds.through {b : Word} {T : List (Word × Nat)} {d : Nat} {out : Memory}
+    (h : ArrayHolds p H P cells free rest links chunks n m b heap)
+    (pooled : PoolAt p H P cells free rest links chunks m) (step : Since H [] T d heap out)
+    (off : ∀ q ∈ T, Part q (b, 8 * n) ∨ (∃ c ∈ cells, Part q c) ∨
+      H.Owned m q.1 q.2 ∧ ∀ f ∈ poolParts P links chunks, Apart q f) :
+    ArrayHolds p H P cells free rest links chunks n m b out := by
+  obtain ⟨own, taken, origin, place⟩ := h
+  refine ⟨own, step.owned taken, origin, place.imp ?_ ?_⟩
+  · rintro ⟨few, free', rest', links', chunks', now, spread⟩
+    refine ⟨few, free', rest', links', chunks', now.through (F := []) step.plain (by simp)
+      fun q mem => ?_, spread⟩
+    rcases off q mem with part | ⟨c, inside, part⟩ | ⟨mine, gap⟩
+    · exact .inl ⟨_, .head _, part⟩
+    · exact .inl ⟨c, .tail _ inside, part⟩
+    · exact .inr fun f mem => (spread.apart mine (fun g mem => (gap g mem).symm) f mem).symm
+  · rintro ⟨many, now, live, nonzero, new⟩
+    refine ⟨many, now.through (F := []) step.plain (by simp) fun q mem => ?_,
+      step.blocks _ _ (by omega) nonzero live (by simp), nonzero, new⟩
+    rcases off q mem with part | cell | ⟨mine, gap⟩
+    · refine .inr fun f mem => (new.apart ?_).mono part
+      rcases List.mem_cons.mp mem with rfl | mem
+      · exact pooled.taken
+      · exact H.inside _ _ _ (pooled.blocks f mem).2.1
+    · exact .inl cell
+    · exact .inr gap
 
 /-- The parts of the function meet at the call of `memset`. -/
 def ArrayReady (p : Permissions) (lib : Library) (H : Heap (Data p)) (P : Word)

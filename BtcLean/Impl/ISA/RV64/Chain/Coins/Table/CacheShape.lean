@@ -32,6 +32,8 @@ structure CacheShape where
   entries : List Entry
   /-- The changed entries. The address of a member is that of its outpoint. -/
   ring : List Word
+  /-- Cells of the pool for entries that are not in the list yet. -/
+  extra : List (Word × Nat)
   /-- The memory pool. -/
   pool : Word
   /-- The free cells of the pool. -/
@@ -60,7 +62,7 @@ def CacheShape.large : List (Word × Nat) :=
   if 18 < s.count then [(s.array, 8 * s.count)] else []
 
 /-- The cells of the pool in use. -/
-abbrev CacheShape.cells : List (Word × Nat) := s.small ++ s.entries.map Entry.range
+abbrev CacheShape.cells : List (Word × Nat) := s.small ++ (s.entries.map Entry.range ++ s.extra)
 
 /-- The ranges of the cache with the object at `v`. -/
 def CacheShape.ranges (v : Word) : List (Word × Nat) :=

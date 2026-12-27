@@ -8,6 +8,7 @@ The object of the pool has the bounds of the unused end of the last chunk.
 Checked claims:
 
 * `PoolAt.through`: the pool survives a step that changes only cells in use and other memory.
+* `PoolAt.perm`: the order of the cells in use does not matter.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -41,5 +42,14 @@ theorem PoolAt.through (h : PoolAt p H P cells free rest links chunks m)
   exact ⟨h.toPoolHeld.through step away off,
     (read_copied (copy_slice copy (o := 184) (k := 8) (by omega))).trans h.start,
     (read_copied (copy_slice copy (o := 192) (k := 8) (by omega))).trans h.stop⟩
+
+/-- The order of the cells in use does not matter. -/
+theorem PoolAt.perm {cells' : List (Word × Nat)} (h : PoolAt p H P cells free rest links chunks m)
+    (order : cells'.Perm cells) : PoolAt p H P cells' free rest links chunks m :=
+  have all : (rest :: (free ++ cells')).Perm (rest :: (free ++ cells)) :=
+    .cons _ (order.append_left free)
+  { h with
+    inside := fun c mem => h.inside c (all.mem_iff.mp mem)
+    apart := (all.pairwise_iff fun gap => gap.symm).mpr h.apart }
 
 end BtcLean.Impl.ISA.RV64.Chain

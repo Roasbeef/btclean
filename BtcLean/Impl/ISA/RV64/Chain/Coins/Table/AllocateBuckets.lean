@@ -63,30 +63,6 @@ private theorem arrayMemory (site : ArraySite p lib H P cells free rest links ch
   subst at_
   exact arrayCut site few ready
 
-/-- A step that changes only the array and other memory. -/
-private theorem ArrayHolds.after {z : Word × Nat} {d : Nat}
-    (site : ArraySite p lib H P cells free rest links chunks cell n r m)
-    (h : ArrayHolds p H P cells free rest links chunks n m b heap)
-    (step : Since H [] [(b, 8 * n), z] d heap out) (mine : H.Owned m z.1 z.2)
-    (off : ∀ f ∈ poolParts P links chunks, Apart z f) :
-    ArrayHolds p H P cells free rest links chunks n m b out := by
-  obtain ⟨own, taken, origin, place⟩ := h
-  refine ⟨own, step.owned taken, origin, place.imp ?_ ?_⟩
-  · rintro ⟨few, free', rest', links', chunks', pooled, spread⟩
-    refine ⟨few, free', rest', links', chunks', pooled.through (F := []) step.plain (by simp) ?_,
-      spread⟩
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨.inl ⟨_, .head _, .refl⟩, .inr fun f mem =>
-      (spread.apart mine (fun g mem => (off g mem).symm) f mem).symm⟩
-  · rintro ⟨many, pooled, live, nonzero, new⟩
-    refine ⟨many, pooled.through (F := []) step.plain (by simp) ?_,
-      step.blocks _ _ (by omega) nonzero live (by simp), nonzero, new⟩
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    refine ⟨.inr fun f mem => new.apart ?_, .inr off⟩
-    rcases List.mem_cons.mp mem with rfl | mem
-    · exact site.pooled.taken
-    · exact H.inside _ _ _ (site.pooled.blocks f mem).2.1
-
 /-- A word of a cleared array is zero. -/
 theorem zeros_bucket {i : Nat} (zeros : Zeros heap b (8 * n)) (lt : i < n) :
     bucketWord heap b i = 0#64 := by
@@ -138,7 +114,10 @@ private theorem arrayClear (site : ArraySite p lib H P cells free rest links chu
       exact ⟨origin.imp (fun ⟨c, mem, part⟩ => ⟨c, .tail _ mem, part⟩) id,
         .inl ⟨_, .head _, low⟩⟩
   have result : NewArray p H P cells free rest links chunks n r m b out :=
-    ⟨holds.after site step (taken_part taken low) fun f mem => (site.stackOff f mem).mono low,
+    ⟨holds.through site.pooled step (by
+      simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+      exact ⟨.inl .refl, .inr (.inr ⟨taken_part taken low, fun f mem =>
+        (site.stackOff f mem).mono low⟩)⟩),
       fun i lt => zeros_bucket zeros lt, next.since⟩
   replace result := fun _ : Unit => result
   obtain ⟨setting, q2, kept, saved, sg, since⟩ := next

@@ -88,7 +88,7 @@ structure CacheAt (p : Permissions) (H : Heap (Data p)) (v : Word) (s : CacheSha
 theorem CacheShape.range_mem (mem : e ∈ s.entries) :
     e.range ∈ s.rest :: (s.free ++ s.cells) := by
   simp only [cells, List.mem_cons, List.mem_append, List.mem_map]
-  exact .inr (.inr (.inr ⟨e, mem, rfl⟩))
+  exact .inr (.inr (.inr (.inl ⟨e, mem, rfl⟩)))
 
 /-- A range that is apart from the cache is apart from its nodes. -/
 theorem CacheAt.node_off (h : CacheAt p H v s m) (mem : e ∈ s.entries)
