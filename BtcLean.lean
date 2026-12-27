@@ -8865,6 +8865,8 @@ import BtcLean.Impl.ISA.RV64.SavedStackGet
 import BtcLean.Impl.ISA.RV64.GrowList
 import BtcLean.Impl.ISA.RV64.GrowListCall
 import BtcLean.Impl.ISA.RV64.GrowListReply
+import BtcLean.Impl.ISA.RV64.GrowRows
+import BtcLean.Impl.ISA.RV64.GrowRowsTable
 import BtcLean.Impl.ISA.RV64.SavedStackNew
 import BtcLean.Impl.ISA.RV64.ScriptHashSaveRun
 import BtcLean.Impl.ISA.RV64.ScriptHashRestoreRun
@@ -10939,6 +10941,12 @@ import BtcLean.Impl.ISA.RV64.ParseAny
 import BtcLean.Impl.ISA.RV64.ParseWrong
 import BtcLean.Impl.ISA.RV64.ParseWrongFrame
 import BtcLean.Impl.ISA.RV64.SetStackAny
+import BtcLean.Impl.ISA.RV64.SetStackLong
+import BtcLean.Impl.ISA.RV64.SetStackLongBlocks
+import BtcLean.Impl.ISA.RV64.SetStackLongEntry
+import BtcLean.Impl.ISA.RV64.SetStackLongLoop
+import BtcLean.Impl.ISA.RV64.SetStackLongPass
+import BtcLean.Impl.ISA.RV64.SetStackLongTable
 import BtcLean.Impl.ISA.RV64.SetStackPlace
 import BtcLean.Impl.ISA.RV64.SetStackSome
 import BtcLean.Impl.ISA.X86.FinalCheck

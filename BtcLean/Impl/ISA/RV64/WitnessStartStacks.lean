@@ -23,8 +23,8 @@ variable {A : Ask} {lib : Library} {q : ListSite} {J : Word → Prop} {script : 
   {t : State}
 
 /-- The stack has its first depth until the call. -/
-private theorem depth_kept (H : Seated A lib e depth fee)
-    (R : Relisted A q J cost rest.length script arr capacity text size t) :
+theorem Relisted.depth_kept (R : Relisted A q J cost rest.length script arr capacity text size t)
+    (H : Seated A lib e depth fee) :
     readLE t.mem (A.G.vm + 296) 8 = readLE A.G.start (A.G.vm + 296) 8 := by
   have S := H.stage
   refine Taproot.read_kept (P := fun x => A.G.H.Safe (A.f + word 384) A.G.start x ∧
@@ -41,13 +41,14 @@ private theorem depth_kept (H : Seated A lib e depth fee)
 theorem Relisted.stacks (R : Relisted A q J cost rest.length script arr capacity text size t)
     (H : Seated A lib e depth fee)
     (even : verify + word q.done &&& ~~~1 = verify + word q.done)
-    (items : A.items = front ++ rest) (rich : A.G.H.charge 24 ≤ A.G.H.room t.mem) :
+    (items : A.items = front ++ rest) (some_ : rest.length ≤ 1000)
+    (rich : A.G.H.charge 24 ≤ A.G.H.room t.mem) :
     Served A.G.p lib (Restacked A J (cost + A.G.H.charge 24) script arr capacity text size rest
       q.done) t := by
-  have old := depth_kept H R
+  have old := R.depth_kept H
   obtain ⟨k, few, now⟩ := H.before
   obtain ⟨_, r, m⟩ := t
-  obtain ⟨pc, ret, stack, thread, ⟨a10, a11, a12⟩, P, L⟩ := R
+  obtain ⟨pc, ret, stack, thread, ⟨a10, a11, a12⟩, P, -, L⟩ := R
   dsimp only at pc ret stack thread a10 a11 a12 P L old rich
   subst pc
   have code := H.code J m P.same
@@ -55,10 +56,6 @@ theorem Relisted.stacks (R : Relisted A q J cost rest.length script arr capacity
     fun x mem => ⟨.inl mem, P.same x mem⟩)
   rw [items] at W
   have W := W.below
-  have some_ : rest.length ≤ 1000 := by
-    have := H.few
-    rw [items, List.length_append] at this
-    omega
   have b := P.body (qs := home A.G) fun _ mem => mem
   refine (SavedStack.setStack_any (G := A.G.later J m) (a := ⟨A.f, A.d, 432⟩) (k := k)
     b.stage code.redeem.refill (by have := H.deep.1; dsimp only; omega) (by dsimp only; decide)
@@ -73,6 +70,6 @@ theorem Relisted.stacks (R : Relisted A q J cost rest.length script arr capacity
   simp only [or_false, List.append_nil] at Q
   have keep' : ∀ x, A.G.I x ∨ J x → (A.G.I x ∨ J x) ∧ u.mem x = m x :=
     fun x mem => ⟨mem, (keep x mem).2⟩
-  exact ⟨⟨T.pc, T.stack, T.thread, Q⟩, P.fresh, L.kept keep', T.count, W.rows.copied T.placed⟩
+  exact ⟨⟨⟨T.pc, T.stack, T.thread, Q⟩, T.count, W.rows.copied T.placed⟩, P.fresh, L.kept keep'⟩
 
 end BtcLean.Impl.ISA.RV64.WitnessStart

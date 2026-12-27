@@ -66,8 +66,9 @@ theorem if_dup_runs (deep : 128 ≤ j.need) (fee : j.H.charge 24 ≤ j.fee)
   obtain ⟨items, o⟩ := e.opened (n := 40) text (by decide)
   have room := o.room
   have few := o.few
-  suffices Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main 40
-      (j.H.charge 24) s.mem (t.regs 10) t.mem (ifDuped items)) s by
+  have one : adds v.op = 1 := by rw [op]; rfl
+  suffices Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main j.pl.rows
+      40 (j.H.charge 24) s.mem (t.regs 10) t.mem (ifDuped items)) s by
     refine this.mono fun t ⟨back, out⟩ => ⟨back, ?_⟩
     rw [e.stack] at out
     refine g.moved o.stack ?_ (fun ys => if_duped_mem) le_rfl fee out

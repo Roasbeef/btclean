@@ -87,8 +87,8 @@ theorem taproot_tools : BuildTools access (Responds respond) arena.strict 0x1000
   text := code_linked one two (by pick_image)
 
 /-- The code of OP_1. -/
-theorem push_code : PushCode ⟨access, arena.strict, thread, Input, mem unlocking locking wit, 0, 0⟩
-    (Responds respond) where
+theorem push_code : PushCode ⟨access, arena.strict, thread, Input, mem unlocking locking wit, 0, 0,
+    1003⟩ (Responds respond) where
   text := code_linked one two (by pick_image)
   jump := code_linked one two (by pick_image)
   make := code_linked one two (by pick_image)

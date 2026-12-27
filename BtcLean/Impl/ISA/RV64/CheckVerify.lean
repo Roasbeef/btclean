@@ -163,7 +163,7 @@ theorem wrapped (w : Wraps base inner code no)
         rw [sp3']
         exact stage⟩
     refine verifyBool (op := v.op) (cost := fee - j.fee) (verify _ _ extra3) calls
-      (by omega) st (by omega)
+      (by omega) st st.2.1
       (op3.trans ((by rw [sp2]; exact kept56 : readLE m3 (r2 2 + 56) 8 = r 10).trans rec))
       (vm3.trans ((by rw [sp2]; exact kept88 : readLE m3 (r2 2 + 88) 8 = r 14).trans vm))
       (fun n le => by have := price n le; dsimp only [ground]; omega)

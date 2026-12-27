@@ -66,11 +66,11 @@ structure DigestCode (p : Permissions) (base : Word) (code : Array (BitVec 8)) (
       Changes [(f + word 8, q.size - 40), (obj, q.wide)] m t.mem ∧
       ∀ i < q.wide, t.mem (obj + word i) = m (f + word 8 + word i))
   /-- It pushes a slice of the array. -/
-  push : ∀ {r : Nat → Word} {m : Memory} {f vm main obj : Word} {d : Nat}, Mapped base code m →
+  push : ∀ {r : Nat → Word} {m : Memory} {f vm main obj : Word} {d rows : Nat}, Mapped base code m →
     r 2 = f → readLE m (f + word (q.size + 40)) 8 = vm → readLE m (f + word (q.size - 8)) 8 = obj →
     (q.wide = 20 → r 6 = obj) → Span p.readable f (q.size + 48) → f.toNat % 8 = 0 →
     Span p.readable vm 440 → vm.toNat % 8 = 0 →
-    SliceAt m (vm + 288) main (word d) (word 1003) → d < 1003 →
+    SliceAt m (vm + 288) main (word d) (word rows) → d < rows → rows < 2 ^ 31 →
     DataAccess p.writable (vm + 296) 8 → Span p.writable (StackPush.slot main d) 24 →
     (StackPush.slot main d).toNat % 8 = 0 → DataAccess p.readable btcdRV64Barrier 4 →
     readLE m btcdRV64Barrier 4 = 0 → DisjointRead (vm + 296) 8 btcdRV64Barrier 4 →

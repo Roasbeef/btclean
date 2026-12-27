@@ -99,7 +99,7 @@ theorem last_exits (N : StepNeeds j lib) (T : EndNeeds j lib S)
     have two : j.H.room m ≤ j.H.room t.mem + j.H.charge 24 := after.grown.room
     omega
   · have inputs := (ready.stretch (loop_stretch went.spent)).1
-    have fields := went.rest ready (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
+    have fields := went.rest ready.toPrimed (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
     exact rules heap (fun x mem => by
         have mem' := (went.inputs x).mpr (.inl mem)
         exact (one x mem').trans ((kept x mem').trans (inputs x mem)))

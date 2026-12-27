@@ -47,7 +47,7 @@ structure Halted (j : Job) (w : Turn) (link : Word) (items : List Item) (m : Mem
   index : ∃ i k, readLE t.mem (j.pl.vm + 152) 8 = word i ∧
     readLE t.mem (j.pl.vm + 136) 8 = word k ∧ k ≤ i ∧ i < 2 ^ 62
   /-- The main stack. -/
-  held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 items
+  held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows items
   /-- It is within the limit. -/
   few : items.length ≤ 1000
 

@@ -52,7 +52,7 @@ structure Base (p : Permissions) (I : Word → Prop) (c : Call) (start : Memory)
   /-- There is no Taproot context. -/
   tap : readLE start (c.vm + 424) 8 = 0
   /-- The array and the capacity of the main stack. -/
-  header : readLE start (c.vm + 288) 8 = c.main ∧ readLE start (c.vm + 304) 8 = word 1003
+  header : readLE start (c.vm + 288) 8 = c.main ∧ readLE start (c.vm + 304) 8 = word c.rows
   /-- The write barrier is off. -/
   barrier : Span (Seen p I) btcdRV64Barrier 4 ∧ readLE start btcdRV64Barrier 4 = 0
   /-- The type descriptors and constants. -/

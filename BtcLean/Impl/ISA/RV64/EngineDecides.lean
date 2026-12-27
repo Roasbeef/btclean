@@ -122,7 +122,8 @@ theorem EngineCaller.decides
     (T : EngineTools p live protect respond rest m r old at_.script at_.cap sig)
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
-      inner need deep big) (C : HashCaller p I m r flags sig pk tx.body)
+      inner need deep big) (slim : items.length ≤ 1001)
+    (C : HashCaller p I m r flags sig pk tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big + 3 * H.charge 24 ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -192,8 +193,8 @@ theorem EngineCaller.decides
       refine ⟨_, _, vm, pair, main, alt, s, ret, ?_⟩
       by_cases zero : ver = 0
       · subst zero
-        exact fun _ => h.judges_native G A present (C.hashes on ⟨_, .inl found⟩) stack (by omega)
-          ordered selected spent left right none'
+        exact fun _ => h.judges_native G A slim present (C.hashes on ⟨_, .inl found⟩) stack
+          (by omega) ordered selected spent left right none'
           found on ret
       by_cases taproot : ver = 1 ∧ program.length = 32 ∧ flags.taproot = true
       · -- A Taproot output.
@@ -202,8 +203,8 @@ theorem EngineCaller.decides
         obtain ⟨q, own, tab⟩ := table some'
         have inside : (r 14).toNat < n.toNat := F.elim (fun no => absurd no some') fun F =>
           F.1.look.inside
-        exact fun _ => h.judges_taproot G A K stack inside ordered selected spent left right none'
-          found size ⟨on, active⟩ ret own tab
+        exact fun _ => h.judges_taproot G A K slim stack inside ordered selected spent left right
+          none' found size ⟨on, active⟩ ret own tab
       · exact fun _ => h.judges_later G A.verify stack (by unfold laterBudget; omega) ordered
           selected spent left right none' found
           ⟨zero, fun one size _ => Bool.eq_false_iff.mpr fun yes => taproot ⟨one, size, yes⟩⟩ on ret
@@ -224,7 +225,7 @@ theorem EngineCaller.decides
       refine ⟨_, _, vm, pair, main, alt, s, ret, ?_⟩
       by_cases zero : ver = 0
       · subst zero
-        exact fun _ => h.judges_nested G A present
+        exact fun _ => h.judges_nested G A slim present
           (C.hashes on ⟨_, .inr ⟨lock, found⟩⟩) stack (by omega) ordered selected spent left right
           only
           lock found both on ret

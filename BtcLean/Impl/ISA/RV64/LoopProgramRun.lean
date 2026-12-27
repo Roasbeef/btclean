@@ -78,7 +78,7 @@ theorem program_runs (K : StepNeeds j lib) (N : EndNeeds j lib S)
   dsimp only at pc1 sp1 g1 five keeps hold ready1 went
   subst pc1
   obtain ⟨sameA, sameG, sameS⟩ := went.same
-  have A1 := A.went ready went
+  have A1 := A.went ready.toPrimed went
   rw [← sameA] at top sp1 keeps hold
   rw [← sameG] at g1
   refine (program_exits N C Q steps A1.input A1.fields A1.free ready1 top closed last tap

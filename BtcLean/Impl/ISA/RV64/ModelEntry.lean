@@ -177,7 +177,7 @@ theorem program_caller (l : c.Fits)
   witness := witnessed l
   few := by
     rw [things_length]
-    exact l.items
+    exact Nat.lt_of_le_of_lt l.items (by decide)
   same := witness.trans things_bytes.symm
 
 end BtcLean.Impl.ISA.RV64.Model

@@ -24,7 +24,7 @@ structure LeafCode (p : Permissions) (lib : Library) (H : GoHeap) (g : Word) (I 
     (start : Memory) (fee : Nat) : Prop where
   /-- The parser of a script with its tables. -/
   code : ∀ (J : Word → Prop) (m : Memory) (vm main : Word), (∀ x, I x → J x) →
-    (∀ x, I x → m x = start x) → RedeemCode ⟨p, H, g, J, m, vm, main⟩ lib
+    (∀ x, I x → m x = start x) → RedeemCode ⟨p, H, g, J, m, vm, main, 1003⟩ lib
   /-- ScriptHasOpSuccess. -/
   scan : Linked p I start (btcdRV64ScanBase, btcdRV64Scan)
   /-- The flags of the success opcodes can be read. -/
