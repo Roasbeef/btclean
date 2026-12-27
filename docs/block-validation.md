@@ -58,6 +58,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `ScriptTokenizer.Next` | btcd RV64 | [`leads_tokenNext`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTokenNext.lean) |
 | `countSigOpsV0` | btcd RV64 | [`leads_countScript`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCountScript.lean) |
 | `CountSigOps` | btcd RV64 | [`leads_countTx`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCountTx.lean) |
+| `checkBlockSanity` with a complete `btcutil.Block` | btcd RV64 | [`leads_blockSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockSanity.lean) |
 
 Everything else below is open.
 

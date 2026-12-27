@@ -20082,5 +20082,18 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_countTx
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.tokenLibrary
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_countTx
+#assert_axioms BtcLean.Impl.ISA.BlockRules.bodyChecked_iff
+#assert_axioms BtcLean.Impl.ISA.BlockRules.BodyChecked.merkleChecked
+#assert_axioms BtcLean.Impl.ISA.BlockRules.bodyChecked_of_rules
+#assert_axioms BtcLean.Impl.ISA.BlockRules.sigOps_le_size
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_blockTransactions
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_sanityRoot
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_sanityUnique
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_sanitySigOps
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_sanityBody
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_sanityFront
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_blockSanity
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_boxed
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_blockSanity
 
 end Tests.AxiomAudit
