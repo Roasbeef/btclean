@@ -28,10 +28,10 @@ variable {G : Program} {S : Given} {A : Activation} {sp : Word} {depth d k cost 
 /-- `Sprintf` with the arguments at RCX. One of them can lie in the pool. -/
 theorem leads_printIn {j : Nat} (errors : ErrorLibrary G)
     (now : Now G.base S A sp depth w l new k m) (pool : Pool G.base S A sp l hs m)
-    (mem : s ∈ hs)
-    (stores : Changes w m m') (link : Canonical (readLE m' sp 8)) (high : sp.toNat + 8 ≤ G.top)
-    (clear : Away (sp, 8) [(sp + 8#64, 40)]) (forward : Forward r) (low_zero : r 46 = 0#64)
-    (high_zero : r 47 = 0#64) (top : r 4 = sp) (thread : r 14 = G.thread) (deep : G.deep ≤ depth) (sub : Covered [(sp + 8#64, 40)] w)
+    (mem : s ∈ hs) (stores : Changes w m m') (link : Canonical (readLE m' sp 8))
+    (high : sp.toNat + 8 ≤ G.top) (clear : Away (sp, 8) [(sp + 8#64, 40)]) (forward : Forward r)
+    (low_zero : r 46 = 0#64) (high_zero : r 47 = 0#64) (top : r 4 = sp) (thread : r 14 = G.thread)
+    (deep : G.deep ≤ depth) (sub : Covered [(sp + 8#64, 40)] w)
     (use : Covered [(sp + 8#64, 40)] l) (inner : Covered w l) (cheap : G.fee ≤ k)
     (format : 0x977000 ≤ (r 0).toNat ∧ (r 0).toNat + (r 3).toNat ≤ 0xb29c39 ∧
       (r 3).toNat ≤ 4096)
@@ -54,7 +54,8 @@ theorem leads_printIn {j : Nat} (errors : ErrorLibrary G)
   exact leads_keep now pool (errors.sprintf S r g m' fs (qs ++ [s]) j
     (ready_pool now (pool.sub fun _ one => List.mem_singleton.mp one ▸ mem) stores link high clear
       forward low_zero high_zero rfl thread sub use show_ deep cheap
-      ⟨by simpa using clear', trivial⟩) format count count' few shown args) stores rfl sub use
+      ⟨by simpa using clear', trivial⟩)
+    format count count' few shown args) stores rfl sub use
     inner cheap next
 
 end BtcLean.Impl.ISA.X86.Go
