@@ -20095,5 +20095,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.GoRipemd160.leads_sum
 #assert_axioms BtcLean.Impl.ISA.RV64.GoRipemd160.leads_single
 #assert_axioms BtcLean.Impl.ISA.RV64.GoHash160.leads_hash160
+#assert_axioms BtcLean.Impl.ISA.RV64.HashMachine.implement
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.AgreesLate.implements
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.hash_program
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.hashing_code
 
 end Tests.AxiomAudit

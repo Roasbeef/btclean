@@ -72,8 +72,8 @@ theorem sha (u : Usable p A) (deep : 840 ≤ depth) (runs : Performs own p A.str
     exact ⟨reply.back, size, cap, read, fresh, live, bytes.trans sink.stream.finish,
       effect.weaken enough⟩
   single I start input s e fits size room legal source actual := by
-    refine hash_answer runs (.single (.inl e.pc) ⟨by decide, fun _ => le_rfl⟩ e.even e.frame fits size
-      room legal source deep) fun t reply => ?_
+    refine hash_answer runs (.single (.inl e.pc) ⟨by decide, fun _ => le_rfl⟩ e.even e.frame fits
+      size room legal source deep) fun t reply => ?_
     obtain ⟨bytes, effect⟩ := reply.sha256 e.pc
     rw [sliced, actual] at bytes
     exact ⟨reply.back, bytes, effect⟩
