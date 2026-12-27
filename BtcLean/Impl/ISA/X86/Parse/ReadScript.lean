@@ -15,12 +15,9 @@ namespace BtcLean.Impl.ISA.X86.Parse
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
-open BtcLean.Impl.ISA.RV64.Chain (Since taken_part Spells Unused unused_grant changes_copy
-  changes_parts ofNat_zero)
-open BtcLean.Impl.ISA.RV64.Parse (cost Room failRoom StreamAt readSize sizeLimit scriptRoom
-  readBytes takeBytes Made scriptLayout PairAt made_short made_long size_takes short_low
-  owned_head)
+open BtcLean.Impl.ISA.RV64.Chain (Since changes_copy taken_part unused_grant)
+open BtcLean.Impl.ISA.RV64.Parse (PairAt Room StreamAt made_long made_short owned_head readBytes
+  readSize scriptRoom short_low sizeLimit size_takes)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Chain Wide
 
@@ -85,7 +82,8 @@ private theorem scriptBody (env : ParseHost p lib H fs kind v heap)
     refine leads_since (H := H) (S := [(r 4 - 4360#64, 4256)]) (by simpa using got)
       (by region) fun now => ?_
     x_heap (leads_malloc (n := k) heaps (small := by unfold largeLimit; omega)
-      (room := (room.still now).less (by unfold scriptRoom units; omega))) with q m2 same keeps grant
+      (room := (room.still now).less (by unfold scriptRoom units; omega))) with q m2 same keeps
+        grant
     have nonzero := grant.nonzero
     have code' := code .readScript
     x_run code'

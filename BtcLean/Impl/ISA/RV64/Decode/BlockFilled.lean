@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockAt
 import BtcLean.Impl.ISA.RV64.Decode.BlockEnd
 import BtcLean.Impl.ISA.RV64.Decode.BlockLoop
-import BtcLean.Impl.ISA.RV64.Decode.KeepTx
+import BtcLean.Impl.ISA.RV64.Chain.Go.BlockInputs
 import BtcLean.Impl.ISA.RV64.Decode.TxMade
 
 /-!

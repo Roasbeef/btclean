@@ -2162,7 +2162,6 @@ import BtcLean.Impl.ISA.RV64.Decode.ItemLoop
 import BtcLean.Impl.ISA.RV64.Decode.ItemPath
 import BtcLean.Impl.ISA.RV64.Decode.Items
 import BtcLean.Impl.ISA.RV64.Decode.ItemsRead
-import BtcLean.Impl.ISA.RV64.Decode.KeepTx
 import BtcLean.Impl.ISA.RV64.Decode.LoopInputs
 import BtcLean.Impl.ISA.RV64.Decode.LoopItems
 import BtcLean.Impl.ISA.RV64.Decode.LoopOutputs
