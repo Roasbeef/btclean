@@ -46,7 +46,7 @@ theorem Given.body (h : Given j v m) (deep : size + d ≤ v.a.depth) (even : siz
 /-- The stores of a push put an item on the main stack whose bytes are inputs. -/
 theorem _root_.BtcLean.Impl.ISA.Handler.Body.write {G : Ground} {f : Word} {first : Memory}
     {x : Item} (b : Body G f d size args (home G) first cost l m) (stack : Items G items m)
-    (few : items.length < 1003) (seen : x.At G.p G.I m)
+    (few : items.length < G.rows) (seen : x.At G.p G.I m)
     (inner : Handler.Avoids l 0 0 (size + 48) = true) (small : size ≤ 4096) :
     Body G f d size args (home G) first cost l (StackPush.write m G.vm G.main items.length x.ptr
         (word x.bytes.length) (word x.cap)) ∧
@@ -69,7 +69,7 @@ theorem _root_.BtcLean.Impl.ISA.Handler.Body.changed
 theorem _root_.BtcLean.Impl.ISA.Handler.Body.stacked
     (b : Body (ground j v m) (v.a.sp - word size) d size 40 rs m cost l heap)
     (cheap : cost ≤ j.fee) (fresh : ∀ x, J x → j.H.live heap x ∧ ¬j.H.live m x)
-    (stack : Stacked j.p (fun x => v.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main 1003 items) :
+    (stack : Stacked j.p (fun x => v.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main j.pl.rows items) :
     StackAfter j v m (.ok (items.map Item.bytes)) 0 heap := by
   refine ⟨(b.changed cheap).wider (fun r mem => ?_) le_rfl, rfl, J, items, fresh, rfl, stack⟩
   rcases List.mem_cons.mp mem with rfl | mem

@@ -46,7 +46,7 @@ of the script loop. -/
 theorem Paused.stacked (h : Paused p H J sp depth c start start rest.length ops cost l m)
     (stock : Stock p H ⟨sp, depth, layout.top⟩ I J c start (front ++ rest))
     (write : Span p.writable c.vm 440) :
-    StackStage p H layout (wide c) sp c.thread depth I start start (c.vm + 288) c.main 1003 l cost
+    StackStage p H layout (wide c) sp c.thread depth I start start (c.vm + 288) c.main c.rows l cost
       rest m := by
   have now := stock.now h.frame h.grown
   have stage := h.stage.widen (qs := wide c) fun r mem => List.mem_append_left _ mem
@@ -77,12 +77,12 @@ theorem popped_bad {good : Int → Prop} (bad : Bad good rest) {stk main : Word}
 /-- The opcode calls PopInt on any stack. -/
 theorem Paused.pops (h : Paused p H J sp depth c start start rest.length ops cost l m)
     (stock : Stock p H ⟨sp, depth, layout.top⟩ I J c start (front ++ rest))
-    (write : Span p.writable c.vm 440) (clear : DisjointRead c.main (24 * 1003) (c.vm + 376) 8)
+    (write : Span p.writable c.vm 440) (clear : DisjointRead c.main (24 * c.rows) (c.vm + 376) 8)
     (code : PopCode p lib H d I start) (deep : 208 + d ≤ depth ∧ 272 ≤ depth)
     (at_ : Enters btcdAMD64StackPopIntBase ret sp c.thread m u) (canonical : ret.toNat < 2 ^ 47)
     (u0 : u.regs 0 = c.vm + 288) (avoid : Avoid l [(0, 8)] layout.top)
     (room : cost + H.charge 24 ≤ H.room start)
-    (next : ∀ t, Runs ret sp c.thread t → PopOutcome (c.vm + 288) c.main 1003 t rest →
+    (next : ∀ t, Runs ret sp c.thread t → PopOutcome (c.vm + 288) c.main c.rows t rest →
       Stage p H layout (wide c) sp c.thread depth I start start l (cost + H.charge 24) t.mem →
       readLE t.mem (c.vm + 376) 8 = word ops →
       GoOwned p H ⟨sp, depth, layout.top⟩ I (c.vm + 376) 8 t.mem → Served p lib post t) :
@@ -108,7 +108,7 @@ theorem Paused.pops (h : Paused p H J sp depth c start start rest.length ops cos
       have := hidden.grown.room
       omega)).bind fun t ⟨back, out, e⟩ => ?_
   · exact stock.loaded.2.2.2 x (List.mem_append_right _ mem)
-  have ⟨total, stage⟩ := b.stage.visit (qs := ScriptStack.ranges (c.vm + 288) c.main 1003) at_
+  have ⟨total, stage⟩ := b.stage.visit (qs := ScriptStack.ranges (c.vm + 288) c.main c.rows) at_
     (by omega) e b.mine (fun q mem => by
       rcases List.mem_cons.mp mem with rfl | mem
       · exact b.owned.count
@@ -177,7 +177,7 @@ too large for the number of operations. -/
 theorem Paused.refuses
     (h : Paused p H J sp depth c start start items.length c.ops 0 [(592, 8, c.back)] s.mem)
     (stock : Stock p H ⟨sp, depth, layout.top⟩ I J c start items) (env : Base p J c start)
-    (write : Span p.writable c.vm 440) (clear : DisjointRead c.main (24 * 1003) (c.vm + 376) 8)
+    (write : Span p.writable c.vm 440) (clear : DisjointRead c.main (24 * c.rows) (c.vm + 376) 8)
     (code : PopCode p lib H d I start) (text : Linked p I start (here, btcdAMD64OpCheckMultiSig))
     (canonical : c.back.toNat < 2 ^ 47) (deep : 208 + d ≤ depth ∧ 272 ≤ depth)
     (small : c.ops ≤ 201)
@@ -227,7 +227,7 @@ theorem Taking.lacks (at_ : Taking p H J sp depth c start start table cost 0 i s
 theorem Taking.refuses (at_ : Taking p H J sp depth c start start table cost rest.length
       c.keys.length s)
     (stock : Stock p H ⟨sp, depth, layout.top⟩ I J c start (front ++ rest))
-    (write : Span p.writable c.vm 440) (clear : DisjointRead c.main (24 * 1003) (c.vm + 376) 8)
+    (write : Span p.writable c.vm 440) (clear : DisjointRead c.main (24 * c.rows) (c.vm + 376) 8)
     (code : PopCode p lib H d I start) (text : Linked p I start (here, btcdAMD64OpCheckMultiSig))
     (canonical : c.back.toNat < 2 ^ 47) (deep : 208 + d ≤ depth ∧ 272 ≤ depth)
     (few : c.keys.length ≤ 20) (bad : Bad (fun n => 0 ≤ n ∧ n ≤ c.keys.length) rest)

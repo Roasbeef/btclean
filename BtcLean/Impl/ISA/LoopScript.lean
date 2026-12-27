@@ -54,15 +54,16 @@ theorem ScriptAt.kept (h : ScriptAt p I m table i text cap script)
 
 /-- The engine with another script. -/
 theorem Engine.next (h : Engine p I ctx pl m) (same : ∀ x, I x → J x ∧ heap x = m x)
-    (place : pl'.vm = pl.vm ∧ pl'.main = pl.main ∧ pl'.alt = pl.alt)
+    (place : pl'.vm = pl.vm ∧ pl'.main = pl.main ∧ pl'.alt = pl.alt ∧
+      pl'.rows = pl.rows)
     (flags : new.flags = ctx.flags)
     (scripts : readLE heap (pl.vm + 128) 8 = pl'.table ∧
       readLE heap (pl.vm + 136) 8 = word pl'.count)
     (index : readLE heap (pl.vm + 152) 8 = word pl'.index ∧ pl'.index < pl'.count)
     (script : ScriptAt p J heap pl'.table pl'.index pl'.text pl'.cap new.script)
     (tap : readLE heap (pl.vm + 424) 8 = pl'.tap) : Engine p J new pl' heap := by
-  obtain ⟨vm, main, alt, table, count, index', text, cap, tap'⟩ := pl'
-  obtain ⟨rfl, rfl, rfl⟩ := place
+  obtain ⟨vm, main, alt, table, count, index', text, cap, tap', rows⟩ := pl'
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := place
   have words : ∀ r ∈ fixedWords pl.vm, Span (fun x => heap x = m x) r.1 r.2 := fun r mem =>
     (h.fixed r mem).mono fun x s => (same x s).2
   simp only [fixedWords, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
@@ -84,6 +85,7 @@ theorem Engine.next (h : Engine p I ctx pl m) (same : ∀ x, I x → J x ∧ hea
       rw [flags]
       exact (keep (by simpa using one.field 0 4 (by decide))).trans h.flags
     main := ⟨(keep two).trans h.main.1, (at_ 304 0 8 three (by decide)).trans h.main.2⟩
+    wide := h.wide
     alt := ⟨(at_ 304 16 8 three (by decide)).trans h.alt.1,
       (at_ 336 0 8 four (by decide)).trans h.alt.2⟩
     lax := ⟨(at_ 304 8 1 three (by decide)).trans h.lax.1,

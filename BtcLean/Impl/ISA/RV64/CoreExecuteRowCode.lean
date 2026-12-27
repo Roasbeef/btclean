@@ -48,7 +48,7 @@ def Fresh (m : Memory) (dst q : Word) (l : Nat) : Prop :=
 /-- The outer block is there. -/
 theorem executeOpen (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
     (hold : Regs (C.main ++ [(9, src), (20, src + word (24 * n)), (8, word (24 * n))]) r)
-    (some : n ≠ 0) (few : n ≤ 2304) :
+    (some : n ≠ 0) (few : n ≤ 4000000) :
     CheckedArrives p ⟨executeEntry + 98, r, m⟩ fun t =>
       t.pc = executeEntry + 180 ∧ Regs (C.copying src (r 10) (src + word (24 * n))) t.regs ∧
       Changes (spots C.sp [(32#64, 8), (48#64, 8)]) m t.mem ∧
@@ -73,7 +73,7 @@ theorem rowHead (linked : Linked p m) (hold : Regs (C.copying src dst stop) r)
     (read : Span p.readable src 24) (srcEven : src.toNat % 8 = 0)
     (write : Span p.writable dst 24) (dstEven : dst.toNat % 8 = 0)
     (first : readLE m src 8 = a) (last : readLE m (src + 8#64) 8 = a + word l)
-    (small : l ≤ 32768) :
+    (small : l ≤ 4000000) :
     CheckedArrives p ⟨executeEntry + 180, r, m⟩ fun t =>
       Regs (C.copying src dst stop) t.regs ∧ Changes [(dst, 24)] m t.mem ∧
       t.regs 18 = word l ∧
@@ -111,7 +111,7 @@ theorem rowGranted (linked : Linked p m) (hold : Regs (C.copying src dst stop) r
     (read : Span p.readable src 24) (srcEven : src.toNat % 8 = 0)
     (write : Span p.writable dst 24) (dstEven : dst.toNat % 8 = 0)
     (first : readLE m src 8 = a) (last : readLE m (src + 8#64) 8 = a + word l)
-    (small : l ≤ 32768) (can : Span p.readable a l) (own : Span p.writable q l) (some : l ≠ 0) :
+    (small : l ≤ 4000000) (can : Span p.readable a l) (own : Span p.writable q l) (some : l ≠ 0) :
     CheckedArrives p ⟨executeEntry + 132, r, m⟩ fun t =>
       Regs (C.copying src dst stop) t.regs ∧ t.regs 26 = q ∧ t.regs 18 = word l ∧
       ∃ heap, Changes [(dst, 24)] m heap ∧ Fresh heap dst q l ∧

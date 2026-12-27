@@ -129,7 +129,7 @@ theorem Verified.begins
     have now : Handler.Stage (ground j u m2) u.a m2 := old.rebase frame same total.grown
     have home_ : ∀ x, J x → Outside (home (ground j u m2)) x := fun x new q mem => by
       refine Nat.le_of_not_lt (clear x new q (.inr ?_))
-      have : q = (j.pl.vm + 296, 8) ∨ q = (j.pl.main, 24 * 1003) := by
+      have : q = (j.pl.vm + 296, 8) ∨ q = (j.pl.main, 24 * j.pl.rows) := by
         simpa [home, ground] using mem
       rcases this with rfl | rfl
       · exact List.mem_of_getElem? (i := 1) rfl
@@ -172,13 +172,14 @@ theorem Verified.begins
           obtain ⟨i, lt, rfl⟩ := hit.offset
           exact same2 _ (flag.2 i lt).2) flag.1 le_rfl).trans zero⟩
   have ready : Ready ((j.last v c extra steady arr text size script).under 256)
-      (w.start J (rest.map Item.bytes) weight spare) m2 :=
-    Ready.last (j := j.under 256) M.ready E total F2.frame clear closed kept few
+      (w.start J (rest.map Item.bytes) weight spare) m2 := {
+    Primed.last (j := j.under 256) M.ready.toPrimed E total F2.frame clear closed kept
       ⟨table, count⟩ (entry.kept fun y mem => ⟨mem, same2 y mem⟩) T.index
       ⟨(T.high F 328 (by decide) (by decide)).trans M.zeros.1,
         (T.high F 376 (by decide) (by decide)).trans M.zeros.2, T.separator⟩
       (T.token lt) parsed (fun q mem => ⟨(tap q mem).1.after spent.grown, (tap q mem).2⟩) record2
-      mode (steady _ _ _ _ more fun x mem => ⟨mem, same2 x mem⟩) left
+      mode (steady _ _ _ _ more fun x mem => ⟨mem, same2 x mem⟩) left with
+    small := show (rest.map Item.bytes).length + 0 ≤ 1000 by rw [List.length_map]; exact few }
   refine Stepping.arrives (enters (j := j.last v c extra steady arr text size script)
     (N.loop _ _ (weaker _ _ ready.extra)) ready top hold T.stack T.thread
     (T.reply.1.trans (ite_eq_left lt)) T.reply.2)

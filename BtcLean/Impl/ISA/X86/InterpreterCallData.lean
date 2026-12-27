@@ -17,7 +17,7 @@ import BtcLean.Script.Interpreter.ConditionStack
 
   Two sizes depend on the signature version. A tapscript also changes the
   signature budget and a stored hash in the execution data. Its length has
-  no limit of its own. This model bounds it by 32768 bytes, which is its
+  no limit of its own. This model bounds it by 4000000 bytes, which is its
   largest vector of bytes.
 
   Checked claims:
@@ -104,7 +104,7 @@ signed output. -/
 def execSize (E : EvalCall) : Nat := if E.version = 3#64 then 121 else 40
 
 /-- The longest script that is run. -/
-def limit (E : EvalCall) : Nat := if E.version = 3#64 then 32768 else 10000
+def limit (E : EvalCall) : Nat := if E.version = 3#64 then 4000000 else 10000
 
 /-- The frame of the function with the stack below it. -/
 def range (E : EvalCall) : Word × Nat := (E.sp - BitVec.ofNat 64 65760, 65760 + 1856)
@@ -142,7 +142,7 @@ theorem limit_ge (E : EvalCall) : 10000 ≤ E.limit := by
   split <;> decide
 
 /-- Every script fits in the largest vector of bytes. -/
-theorem limit_le (E : EvalCall) : E.limit ≤ 32768 := by
+theorem limit_le (E : EvalCall) : E.limit ≤ 4000000 := by
   unfold limit
   split <;> decide
 

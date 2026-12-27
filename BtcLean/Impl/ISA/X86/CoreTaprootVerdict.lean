@@ -80,6 +80,21 @@ theorem runs_withoutFlag (input : WitnessInput p H S base vec src rows)
   rw [taproot_eq size, off] at next
   exact withoutFlag setting input entry size (by rw [flags', taprootBit, off]; rfl) next
 
+/-- An empty witness is an error under the TAPROOT flag and valid without it.
+The call does not read the prepared hashes. -/
+theorem runs_empty (input : WitnessInput p H S base vec src []) (size : program.length = 32) :
+    Runs p H lib S base fs program (Eval.Consensus.argument flags) checker vec 0
+      (verifyWitnessProgram flags ctx [] 1 program false) := by
+  cases on : flags.taproot with
+  | false => exact runs_withoutFlag input size on
+  | true =>
+    intro C mine k u post hash flags' _ setting entry next
+    subst hash
+    rw [taproot_eq size, on] at next
+    refine begin setting input entry size fun v site kind h => ?_
+    rw [ite_eq_right (by rw [flags', taprootBit, on]; decide)] at site
+    exact emptyWitness setting site kind h next
+
 /-- P2TR, key path. With the TAPROOT flag VerifyWitnessProgram has the verdict
 of the reference rule for every witness with at most one item besides the
 annex. -/

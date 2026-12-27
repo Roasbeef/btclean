@@ -16,6 +16,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalNumberGrowCode
 namespace BtcLean.Impl.ISA.RV64.CoreEval
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put put_apply DisjointRead)
+open BtcLean.Impl.ISA.Core (grown)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)

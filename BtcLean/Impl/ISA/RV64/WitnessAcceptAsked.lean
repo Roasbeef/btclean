@@ -46,7 +46,7 @@ structure LaterAsked (G : Ground) (lib : Library) (f : Word) (d : Nat) (link pro
   /-- The program can be read. -/
   program : Span G.p.readable prog program.length
   /-- The main stack. -/
-  stack : Stacked G.p G.I G.start (G.vm + 296) G.main 1003 [x]
+  stack : Stacked G.p G.I G.start (G.vm + 296) G.main G.rows [x]
   /-- Its item is one byte, neither zero nor the negative zero. -/
   item : ∃ b, x.bytes = [b] ∧ b ≠ 0 ∧ b ≠ 0x80
   /-- There is enough heap. -/
@@ -61,11 +61,11 @@ theorem LaterAsked.now (H : LaterAsked G lib f d link prog program n x)
     Stored G.p m G.vm prog program.length n ∧ Single G.p m G.vm G.main x.ptr ∧
       readLE m G.vm 4 = readLE G.start G.vm 4 ∧
       readLE m (G.vm + 82) 1 = readLE G.start (G.vm + 82) 1 ∧
-      Stacked G.p G.I m (G.vm + 296) G.main 1003 [x] := by
+      Stacked G.p G.I m (G.vm + 296) G.main G.rows [x] := by
   have spent := P.spent
   rw [show f + word (384 + 8) = f + word 384 + word 8 by
     rw [BitVec.add_assoc]; rfl] at spent
-  have st : Stacked G.p G.I m (G.vm + 296) G.main 1003 [x] :=
+  have st : Stacked G.p G.I m (G.vm + 296) G.main G.rows [x] :=
     H.stage.same H.stack spent (by dsimp only; decide)
   have frame := P.stage.frame
   have S := P.stage
@@ -109,7 +109,7 @@ theorem LaterAsked.now (H : LaterAsked G lib f d link prog program n x)
     write := slot_first 8 S.depth.write even (by decide) (by decide)
     lined := lined
     header := ⟨S.header.1, st.1⟩
-    row := ⟨SavedStack.front S.rows.read (by decide), S.lined.2⟩
+    row := ⟨SavedStack.front S.rows.read (show 24 ≤ _ by have := S.wide.1; omega), S.lined.2⟩
     item := ⟨by simpa using row.1, by simpa [bytes, word] using row.2.1⟩
     byte := by
       refine ⟨⟨by omega, ?_⟩, ?_, ?_⟩

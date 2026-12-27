@@ -139,12 +139,8 @@ theorem opens_runs (blocks : Code base code neg) (kind : Opcode.ofByte op = .opI
       ⟨rfl, by dsimp only; rw [link1]; exact even.1, g1.trans (g0.trans g), by
         dsimp only; rw [sp1, sp0]; exact b0.stage.enter le_rfl (by dsimp only; omega)⟩
     have cost := fee 0 (by omega)
-    have few : items.length ≤ 1000 := by
-      have := h.small
-      rw [eq, List.length_map] at this
-      omega
     refine popIfBool (strict := decide (j.ctx.sigVersion = .tapscript)) k.pop calls le_rfl stack0
-      few self1 (fun heap spent => ?_) ?_ fun ⟨_, r2, m2⟩ ⟨pc2, sp2, g2⟩ spent chosen => ?_
+      stack0.2.1 self1 (fun heap spent => ?_) ?_ fun ⟨_, r2, m2⟩ ⟨pc2, sp2, g2⟩ spent chosen => ?_
     · dsimp only at spent
       rw [sp1, sp0] at spent
       have b' := b0.step (o := 0) (n := 0) (spent.wider (by simp) le_rfl) rfl (by decide)

@@ -70,11 +70,11 @@ private theorem factor_held {x : Word} : ∀ v ∈ factorAnd x, v.1 ∈ CoreSha.
 is pushed. -/
 private theorem binaryFinish {front : List StackRow} {lower upper : StackRow} {value : Int}
     (numeric : Numeric p H S base) (fixed : EvalFixed p H lib S base start cell E)
-    (h : Stage H S base start E mine (k + 5) u.mem n old room last out cap
+    (h : Stage H S base start E mine (k + growth front.length cap + 4) u.mem n old room last out cap
       (front ++ [lower] ++ [upper]) [])
     (site : EvalSite E (evalEntry + 6792) u)
     (regs : Regs (factorAnd (BitVec.ofInt 64 value)) u.regs)
-    (code : readLE u.mem (E.sp + 204#64) 4 = word op) (few : front.length ≤ 1098)
+    (code : readLE u.mem (E.sp + 204#64) 4 = word op) (few : front.length ≤ 3999998)
     (small : value.natAbs < 2 ^ 32)
     (next : ∀ w out' cap' row, EvalSite E (evalEntry + 6906) w → w.regs 20 = third →
       row.bytes = ScriptNum.encode value → readLE w.mem (E.sp + 204#64) 4 = word op →
@@ -87,7 +87,8 @@ private theorem binaryFinish {front : List StackRow} {lower upper : StackRow} {v
   have push : ∀ x : State, x.pc = evalEntry + 6868 → EvalHold E x.regs →
       Regs (factorAnd (BitVec.ofInt 64 value)) x.regs →
       readLE x.mem (E.sp + 204#64) 4 = word op →
-      Stage H S base start E mine (k + 5) x.mem n old room last out cap front [] →
+      Stage H S base start E mine (k + growth front.length cap + 4) x.mem n old room last out cap
+        front [] →
       Served p lib post x := by
     rintro ⟨pc, q, m⟩ pcX hold regs code stage
     dsimp only at *
@@ -105,7 +106,8 @@ private theorem binaryFinish {front : List StackRow} {lower upper : StackRow} {v
       Regs (factorAnd (BitVec.ofInt 64 value)) x.regs → x.regs 13 = out →
       x.regs 15 = nextPlace out (front ++ [lower]) →
       readLE x.mem (E.sp + 204#64) 4 = word op →
-      Stage H S base start E mine (k + 5) x.mem n old room last out cap (front ++ [lower]) [] →
+      Stage H S base start E mine (k + growth front.length cap + 4) x.mem n old room last out cap
+        (front ++ [lower]) [] →
       Served p lib post x := by
     rintro ⟨pc, q, m⟩ pcX hold regs r13 r15 code stage
     dsimp only at *
@@ -148,10 +150,10 @@ private theorem binaryPushed {encode : Point → Vector UInt8 64}
     (is : op ∈ [0x93, 0x94, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, 0x9f, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4])
     (services : Services p H lib S base encode pair)
     (fixed : EvalFixed p H lib S base start cell E)
-    (h : Stage H S base start E mine (k + 5) u.mem n old room last out cap
-      (front ++ [lower] ++ [upper]) [])
+    (h : Stage H S base start E mine (k + (5 + wide (front ++ [lower] ++ [upper]).length)) u.mem n
+      old room last out cap (front ++ [lower] ++ [upper]) [])
     (site : EvalSite E (evalEntry + 1460) u)
-    (code : readLE u.mem (E.sp + 204#64) 4 = word op) (few : front.length ≤ 1098)
+    (code : readLE u.mem (E.sp + 204#64) 4 = word op) (few : front.length ≤ 3999998)
     (readA : ScriptNum.read false 4 lower.bytes = some a)
     (readB : ScriptNum.read false 4 upper.bytes = some b)
     (smallA : a.natAbs < 2 ^ 31) (smallB : b.natAbs < 2 ^ 31)
@@ -205,8 +207,12 @@ private theorem binaryPushed {encode : Point → Vector UInt8 64}
   obtain ⟨t, path, pcT, kept, value, same⟩ := binaryCompute (fixed.linked.work fixed.ses h.work)
     room' services.numeric h.work hold.all.1 code slotA slotB smallA smallB is
   rw [← same] at h code
-  refine .code path (binaryFinish services.numeric fixed h
-    ⟨pcT, hold.keep fun j mem => kept j (List.mem_cons_of_mem _ mem)⟩ ?_ code few
+  refine .code path (binaryFinish services.numeric fixed
+    (h.less (by
+      have := growth_share (m := front.length) (n := (front ++ [lower] ++ [upper]).length) cap
+        (by simp; omega)
+      unfold wide
+      omega)) ⟨pcT, hold.keep fun j mem => kept j (List.mem_cons_of_mem _ mem)⟩ ?_ code few
     (binaryValue_small _ smallA smallB) next)
   exact List.forall_mem_cons.mpr ⟨(kept 20 (by decide)).trans (regs (20, third) (by simp)),
     List.forall_mem_singleton.mpr value⟩
@@ -237,11 +243,12 @@ private theorem binaryRun {op : UInt8} (is : op ∈ binaryBytes) {table tx cache
     {ctx : Script.SpendContext} {c : Context} {encode : Point → Vector UInt8 64}
     {pair : Nat → Nat → Vector UInt8 64} {data : List UInt8} {s : ExecState}
     (around : EvalAround p H lib S base start cell E table tx cache ctx c encode pair)
-    (at_ : AtStack H S base start E mine (k + 5) op old room data out cap rows s u)
+    (at_ : AtStack H S base start E mine (k + (5 + wide rows.length)) op old room data out cap rows
+      s u)
     (numbers : binary (binaryValue op.toNat) s ≠ .error .invalidNumber)
     (short : binary (binaryValue op.toNat) s = .error .invalidStackOperation →
       Failing p H lib post S base start E mine k 17)
-    (next : ∀ a b front, front.length ≤ 1098 → binary (binaryValue op.toNat) s =
+    (next : ∀ a b front, front.length ≤ 3999998 → binary (binaryValue op.toNat) s =
         .ok { s with stack := ScriptNum.encode (binaryValue op.toNat a b) :: stackItems front } →
       ∀ w out' cap' row, EvalSite E (evalEntry + 6906) w → w.regs 20 = third →
         row.bytes = ScriptNum.encode (binaryValue op.toNat a b) →
@@ -274,7 +281,7 @@ private theorem binaryRun {op : UInt8} (is : op ∈ binaryBytes) {table tx cache
       match rows, one with
       | [], _ => rfl
       | [_], _ => rfl
-    exact .code path (Failing.next (j := 5) done fixed h hold failed (by decide))
+    exact .code path (Failing.next (j := _) done fixed h hold failed (by decide))
   have items : s.stack = upper.bytes :: lower.bytes :: stackItems front := by
     rw [← at_.items, stackItems_snoc, stackItems_snoc]
   rw [items] at numbers next
@@ -289,7 +296,7 @@ private theorem binaryRun {op : UInt8} (is : op ∈ binaryBytes) {table tx cache
 
 /-- The arithmetic opcodes with two operands, except NUMEQUALVERIFY. -/
 theorem binaryRuns {op : UInt8} (is : op ∈ binaryBytes) (other : op ≠ 0x9d) :
-    StackRuns 5 op := by
+    StackGrows 5 op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ numbers done
   have fixed := around.fixed
@@ -329,7 +336,7 @@ private theorem oneByte {m : Memory} {x : Word}
   simp [readLE, byte]
 
 /-- NUMEQUALVERIFY. -/
-theorem numEqualVerifyRuns : StackRuns 5 0x9d := by
+theorem numEqualVerifyRuns : StackGrows 5 0x9d := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ numbers done
   have fixed := around.fixed

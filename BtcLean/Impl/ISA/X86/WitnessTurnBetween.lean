@@ -41,6 +41,8 @@ structure Between (j : Job) (w : Turn) (back : Word) (o : Nat → Word) (ex : Li
     (stepSaved j.pl.vm back o) 0 heap
   /-- The changes. -/
   spent : GoSpent j.H w.a.sp (ex ++ turnWords j.pl) cost m heap
+  /-- The main stack still has its first array. -/
+  rows : j.pl.rows = 1003
 
 variable {j : Job} {lib : Library} {w : Turn} {m heap out : Memory} {link back : Word}
   {o : Nat → Word} {cost more d off : Nat} {s u : State} {ex : List (Word × Nat)}
@@ -118,7 +120,7 @@ theorem frees (h : Between j w back o ex cost m heap) (top : 64 ≤ w.a.top) {r 
     fun q one => ⟨(h.ready.holds.still q one).read.1, fun i lt hit =>
       apart q (.inl one) _ hit (hits_offset lt)⟩
   refine ⟨(own.callee (k := 248) h.ready.frame (by omega) ?_).after h.spent.grown,
-    fun i lt => ?_, (apart (j.pl.main, 24 * 1003)
+    fun i lt => ?_, h.rows ▸ (apart (j.pl.main, 24 * j.pl.rows)
       (.inr (List.mem_of_getElem? (i := 5) rfl))).symm.reads⟩
   · change 312 ≤ _
     omega
@@ -133,11 +135,11 @@ theorem went (h : Between j w back o ex cost m heap)
     Between j w back o ex (cost + more) m out := by
   have deep : j.need + 256 ≤ w.a.depth := h.ready.area.1
   have second := narrow h.steady.2 (by omega) b.effect h.kept.holds b.kept.holds
-  refine ⟨h.ready, h.free, b.kept, h.spent.trans (second.wider (fun r mem => ?_) le_rfl)⟩
+  refine ⟨h.ready, h.free, b.kept, h.spent.trans (second.wider (fun r mem => ?_) le_rfl), h.rows⟩
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at mem ⊢
   rcases mem with mem | (rfl | rfl | rfl | rfl | rfl) | rfl
   · exact .inl mem
-  all_goals simp [turnWords]
+  all_goals simp [turnWords, h.rows]
 
 /-- The loop returns the error that Step returned. -/
 theorem breaks (h : Between j w (btcdAMD64ExecuteLoopBase + word 31) o ex cost m u.mem)

@@ -68,4 +68,49 @@ theorem tapCall (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
   rv_window mapped ex
   exact ⟨_, .refl, rfl, rfl, top, rfl, rfl, rfl⟩
 
+/-- With more than 1,000 items it returns an error. -/
+theorem tapExceeds (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
+    (ex : TextAccess p verify btcdRV64VerifyWitnessProgram.size)
+    (frame : Span p.readable f 432) (aligned : f.toNat % 8 = 0)
+    (read : Span p.readable vm 440) (align : vm.toNat % 8 = 0)
+    (top : r 2 = f) (saved : readLE m (f + 392) 8 = vm)
+    (program : readLE m (vm + 392) 8 = prog) (some_ : prog ≠ 0)
+    (version : readLE m (vm + 384) 8 = 1) (count : readLE m (vm + 296) 8 = word n)
+    (many : 1000 < n) (small : n < 2 ^ 31) :
+    CheckedArrives p ⟨verify + word 2884, r, m⟩ fun t =>
+      t.pc = verify + word 1508 ∧ t.regs 2 = f ∧ t.regs 27 = r 27 ∧ t.mem = m := by
+  have value : (word n).toNat = n := by
+    rw [word, BitVec.toNat_ofNat]
+    omega
+  have low : word n < 0x80000000 := by
+    rw [BitVec.lt_def, value]
+    exact small
+  simp only [BitVec.ofNat_eq_ofNat] at saved program version count
+  have acc (off : Word) (fits : off.toNat + 8 ≤ 440) (even : off.toNat % 8 = 0) :
+      DataAccess p.readable (vm + off) 8 :=
+    Spend.rvSlot read align fits (by decide) even
+  have none_ : ¬ (prog = 0#64) := some_
+  change CheckedArrives p ⟨verify + 2884, r, m⟩ _
+  rv_window mapped ex
+  rv_window mapped ex
+  simp only [top, BitVec.ofNat_eq_ofNat, saved, program]
+  refine ⟨Spend.rvSlot frame aligned (by decide) (by decide) (by decide),
+    acc 392 (by decide) (by decide), ?_⟩
+  rw [ite_eq_right (by simpa using none_)]
+  rv_window mapped ex
+  simp only [BitVec.ofNat_eq_ofNat, version]
+  refine ⟨acc 384 (by decide) (by decide), ?_⟩
+  rw [ite_eq_right (by decide)]
+  rv_window mapped ex
+  simp only [BitVec.ofNat_eq_ofNat, count]
+  refine ⟨acc 296 (by decide) (by decide), ?_⟩
+  have same : BitVec.signExtend 64 (BitVec.truncate 32 (word n)) = word n := by
+    generalize word n = x at low
+    bv_decide
+  rw [ite_eq_right (by
+    rw [same, decide_eq_true_eq, BitVec.toInt_eq_toNat_of_lt (by omega), value]
+    change ¬(n : Int) ≤ 1000
+    omega)]
+  exact ⟨_, .refl, rfl, top, rfl, rfl⟩
+
 end BtcLean.Impl.ISA.RV64.WitnessTree

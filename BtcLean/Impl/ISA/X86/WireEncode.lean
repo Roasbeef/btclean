@@ -56,10 +56,11 @@ theorem encode_run (enter : GoEnter p H depth 40 Encode.here btcdAMD64TxEncode I
     fun v ⟨run, v2, v11, k⟩ => ?_
   have new := new.after k.effect.grown
   have bench := bench.turn k
-  have lent := bench.borrow new (sink.miss new.free) base
+  have lent := bench.borrow new
+    (List.forall_mem_singleton.mpr (sink.miss new.free)) base
   refine Served.block (Encode.body (w := .lent tab digest b 8) lent.kept code user some' run v2
     v11) fun w ⟨at_, args⟩ => ?_
-  refine (body_run (at_.enter lent.kept.frame main calls (by decide) (by decide)) needs.toNeeds
+  refine (body_run (at_.enter lent.kept.frame main calls (by decide) (by decide)) needs.toNeeds rfl
     le_rfl (lent.lend at_ calls (by decide)) (.head _) args whole short).bind fun x wrote => ?_
   have lent := lent.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)
   refine Served.block (Encode.settle user lent.kept code some' (at_.back wrote.1) wrote.2.1)

@@ -146,7 +146,7 @@ theorem runBoth (services : Services p H lib S base encode pair)
     refine VerifyStage.fewer (j := j) ?_
     convert h using 1
     omega
-  refine copyStack fixed h3 startAbove (by rw [cells_slots]; decide) on site value
+  refine copyStack fixed h3 (by omega) startAbove (by rw [cells_slots]; decide) on site value
     fun w new' cap' copies site copied h => ?_
   have equal : stackItems copies = stackItems rows1 := congrArg List.reverse copied
   refine runLock services fixed spend rfl (fun _ => List.mem_cons_of_mem _) runs' ran

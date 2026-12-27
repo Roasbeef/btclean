@@ -16,7 +16,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The two words of the engine that the opcode writes, and the array of the
 main stack. -/
-def wide (c : Call) : List (Word × Nat) := gaps c.vm ++ [(c.main, 24 * 1003)]
+def wide (c : Call) : List (Word × Nat) := gaps c.vm ++ [(c.main, 24 * c.rows)]
 
 /-- The state after the opcode has returned an error for its operands. -/
 structure Refused (p : Permissions) (H : GoHeap) (I : Word → Prop) (sp : Word) (depth : Nat)

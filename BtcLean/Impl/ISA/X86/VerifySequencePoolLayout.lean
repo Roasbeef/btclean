@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.Core.SequencePoolSpace
-import BtcLean.Impl.ISA.X86.VerifySequenceRuntime
 import BtcLean.Impl.ISA.X86.VerifyPairExampleReply
+import BtcLean.Impl.ISA.X86.VerifySequenceRuntime
 
 /-!
   # Heap and caller permissions for x86-64 push sequences

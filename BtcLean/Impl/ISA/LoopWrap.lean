@@ -112,7 +112,7 @@ theorem After.second (h : Given j v m) (done : After j v m (.ok mid) err heap) :
   refine ⟨nil, J, items, eq, holds.stage frame, stack,
     fun x mem => spent.kept x (h.frame.safe x mem) (spare x mem), ?_⟩
   intro e cost fee last out le more value
-  have one : ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)],
+  have one : ∀ r ∈ [(j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)],
       ∃ k ∈ [1, 5], (cells j.pl conds room j.ctx.sigVersion)[k]? = some r := by
     intro r mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem

@@ -63,7 +63,7 @@ private theorem copyBytes (world : ProgramSetting p H lib S base start C)
     (at_ : CopySite C src q a n cap code.length u)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.empty
       (scriptBlocks q cap))
-    (small : code.length ≤ 32768) (read : Span p.readable a code.length)
+    (small : code.length ≤ 4000000) (read : Span p.readable a code.length)
     (data : ShaReply.argument u.mem a (word code.length) = code)
     (own : H.Owned base a code.length) (away : Apart S (a, code.length))
     (next : ∀ v, VerifySite (C.main src n) (programEntry + 530) v →
@@ -151,7 +151,8 @@ theorem programCopy (world : ProgramSetting p H lib S base start C)
     (count : rows.length = n + 1)
     (site : VerifySite (C.main src rows.length) (programEntry + 418) u)
     (script : HeapScript u.mem (C.sp + 152#64) (C.sp + 152#64) 0 [])
-    (h : FrameState H S base start programShape C.sp C.rest mine (k + 1) u.mem C.cells [])
+    (h : FrameState H S base start programShape C.sp C.rest mine
+      (k + units rows[n].bytes.length) u.mem C.cells [])
     (next : ∀ v q cap, VerifySite (C.main src rows.length) (programEntry + 530) v →
       HeapScript v.mem (C.sp + 184#64) q cap rows[n].bytes →
       FrameState H S base start programShape C.sp C.rest mine k v.mem C.empty
@@ -161,7 +162,8 @@ theorem programCopy (world : ProgramSetting p H lib S base start C)
   have now := input.now h.work last
   have small := now.small
   have mem := List.getElem_mem last
-  have h0 : FrameState H S base start programShape C.sp C.rest mine (k + 1) u.mem C.empty [] :=
+  have h0 : FrameState H S base start programShape C.sp C.rest mine
+      (k + units rows[n].bytes.length) u.mem C.empty [] :=
     { h with cells := List.forall_mem_cons.mpr ⟨by
         have := script.field
         rwa [BitVec.add_assoc] at this, h.cells⟩ }
@@ -188,16 +190,16 @@ theorem programCopy (world : ProgramSetting p H lib S base start C)
     dsimp only at *
     subst rest
     obtain ⟨w, path, pcW, into, size, regsW, same⟩ := itemInline linked held
-    have h2 := h1.fewer (j := 1)
+    have h2 := h1.fewer
     rw [← same] at h2
     exact .code path (copyBytes (cap := 0) world ⟨⟨pcW, regsW⟩, into, size,
       .inl ⟨short, rfl, rfl⟩⟩ h2 small now.source (input.now h2.work last).data
       (input.rowOwned _ mem) (input.rowAway _ mem) fun v => next v _ _)
   · rw [ite_eq_right short] at rest
     obtain ⟨pcT, link, size⟩ := rest
-    refine h1.request fixed empty_clear ⟨pcT, rfl, link,
+    refine h1.requestLarge fixed empty_clear ⟨pcT, rfl, link,
       (groundRegs (headRegs (headRegs (headRegs held)))).1, fun _ _ => rfl⟩ (by decide) size
-      (by omega) (by unfold heapLimit; omega) fun v site some _ _ h3 => ?_
+      (by omega) (by unfold largeLimit; omega) fun v site some _ _ h3 => ?_
     have regs := returnRegs held site askingOwn
     have linked := world.linked.work fixed.ses h3.work
     obtain ⟨pcV, r', m'⟩ := v

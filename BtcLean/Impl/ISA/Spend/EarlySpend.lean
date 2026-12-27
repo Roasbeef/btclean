@@ -1,5 +1,4 @@
 import BtcLean.Impl.ISA.Spend.LegacyRules
-import BtcLean.Impl.ISA.Spend.WitnessCount
 
 /-!
   # Spends before Taproot
@@ -10,26 +9,26 @@ import BtcLean.Impl.ISA.Spend.WitnessCount
 
   Checked claims:
   * `EarlySpend.valid`: every spend that the reference accepts satisfies the
-    condition of the theorems if it does not follow the Taproot rules. A valid
-    P2WSH witness has at most 1044 items.
+    condition of the theorems if it does not follow the Taproot rules.
 -/
 
 namespace BtcLean.Impl.ISA.Spend
 
-open BtcLean.Script (SpendContext scriptCheck verifyScript verifyWitnessProgram)
-
-/-- If the verdict is the one of a version 0 program of 32 bytes, the proof
-covers the witness: it has at most 1101 items. -/
-def WitnessReach (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt8)
-    (witness : List (List UInt8)) : Prop :=
-  ∀ program wrapped, program.length = 32 → verifyScript flags ctx sig lock witness =
-    verifyWitnessProgram flags ctx witness 0 program wrapped → witness.length ≤ 1101
+open BtcLean.Script (SpendContext scriptCheck verifyScript)
 
 /-- A spend of this locking script follows the Taproot rules: the script is a
 version 1 program of 32 bytes. -/
 def TaprootLock (flags : Script.Flags) (lock : List UInt8) : Prop :=
   flags.taproot = true ∧ ∃ program : List UInt8, program.length = 32 ∧
     Script.witnessProgram? lock = some (1, program)
+
+/-- VerifyScript runs a witness program of version 0. The program is the
+locking script or the redeem script of a script hash. -/
+def RunsZero (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt8) : Prop :=
+  flags.witness = true ∧ ∃ program, Script.witnessProgram? lock = some (0, program) ∨
+    Script.isPayToScriptHash lock = true ∧ ∃ redeem rest,
+      Script.verifyLegacyStacks flags (ctx.signatureChecker none none) sig lock =
+        .ok (redeem :: rest) ∧ Script.witnessProgram? redeem = some (0, program)
 
 /-- The input is a spend before Taproot that the machine theorems cover. -/
 structure EarlySpend (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx)
@@ -38,9 +37,6 @@ structure EarlySpend (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : 
   needs : flags.witness = true → flags.p2sh = true
   /-- The Taproot rules do not apply. -/
   early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val
-  /-- A P2WSH witness has at most 1101 items. -/
-  reach : WitnessReach flags (inputSpend coins i tx) input.scriptSig.code.val
-    coin.output.scriptPubKey.code.val (tx.inputWitness i)
   /-- No script reads an invalid number. -/
   numbers : verifyScript flags (inputSpend coins i tx) input.scriptSig.code.val
     coin.output.scriptPubKey.code.val (tx.inputWitness i) ≠ .error (.script .invalidNumber)
@@ -67,7 +63,6 @@ theorem EarlySpend.valid (needs : flags.witness = true → flags.p2sh = true)
     (fine : verifyScript flags (inputSpend coins i tx) input.scriptSig.code.val
       coin.output.scriptPubKey.code.val (tx.inputWitness i) = .ok ()) :
     EarlySpend flags coins i tx input coin :=
-  ⟨needs, early, fun _ _ size same => (witness_count size (same ▸ fine)).trans (by omega),
-    by rw [fine]; exact fun bad => by cases bad⟩
+  ⟨needs, early, by rw [fine]; exact fun bad => by cases bad⟩
 
 end BtcLean.Impl.ISA.Spend

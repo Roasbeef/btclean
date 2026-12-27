@@ -29,7 +29,7 @@ variable {p : Permissions} {m : Memory} {sp err cur stop altHi altLo vec out : W
   {r : Nat → Word} {count i j : Nat}
 
 /-- The number of elements from both ends of their headers. -/
-theorem elements (a : Word) (small : count ≤ 100000) :
+theorem elements (a : Word) (small : count ≤ 10000000) :
     (a + (word (24 * count) + -a)).sshiftRight 3 * third = word count := by
   have := Eval.count a (n := count) (by omega)
   rwa [BitVec.sub_eq_add_neg, BitVec.add_assoc] at this
@@ -38,7 +38,7 @@ theorem elements (a : Word) (small : count ≤ 100000) :
 theorem countStack (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 8000512)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 460, r, m⟩ (fun t =>
@@ -52,13 +52,13 @@ theorem countStack (linked : Linked p m) (room : Room p 65776 1744 0 sp)
   have r0 := first_access read even 8 (by decide) (by decide)
   have at_ : Piece.loop.base + 2798476#64 = thirdAt := by decide
   rv_steps 1 linked ex room [top, vecAt, first, last, alt, altEnd, at_, ratio,
-    elements out (show count ≤ 100000 by omega)] 248
+    elements out (show count ≤ 10000000 by omega)] 248
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl, rfl⟩
 
 /-- More than 1000 elements on both stacks end the loop. -/
 theorem sizeOver (linked : Linked p m) (r25 : r 25 = altHi) (high : altHi = altLo + word (24 * j))
     (r26 : r 26 = altLo) (counted : r 12 = word count) (ratio : r 20 = third)
-    (many : 1000 < count + j) (small : count ≤ 2304) (small' : j ≤ 2304) (errAt : r 19 = err)
+    (many : 1000 < count + j) (small : count ≤ 8000512) (small' : j ≤ 8000512) (errAt : r 19 = err)
     (some : err ≠ 0) (write : DataAccess p.writable err 4) :
     CheckedArrives p ⟨evalEntry + 484, r, m⟩ (FailedAt r altHi altLo (storeLE 4 m err 7)) := by
   have whole := linked
@@ -69,7 +69,7 @@ theorem sizeOver (linked : Linked p m) (r25 : r 25 = altHi) (high : altHi = altL
   have null : (err == 0#64) = false := by simpa using some
   rw [high] at r25
   rv_steps 2 linked ex linked [r25, r26, counted, ratio,
-    elements altLo (show j ≤ 100000 by omega), X86.Counts.add,
+    elements altLo (show j ≤ 10000000 by omega), X86.Counts.add,
     X86.Counts.value (n := j + count) (by omega), show ¬j + count ≤ 1000 by omega]
   refine enterPiece .sizes 24 whole (by decide) fun code2 ex2 => ?_
   simp only [Piece.image] at code2 ex2
@@ -84,7 +84,7 @@ looks for more bytes. -/
 theorem sizeFits (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (r25 : r 25 = altLo + word (24 * j)) (r26 : r 26 = altLo)
     (counted : r 12 = word count) (ratio : r 20 = third) (few : count + j ≤ 1000)
-    (index : r 23 = word i) (small : i < 100000)
+    (index : r 23 = word i) (small : i < 2 ^ 24)
     (cursor : readLE m (sp + 208#64) 8 = cur) (end_ : r 27 = stop) :
     CheckedArrives p ⟨evalEntry + 484, r, m⟩ (fun t =>
       t.pc = (if cur.toNat < stop.toNat then evalEntry + 372 else evalEntry + 516) ∧
@@ -96,7 +96,7 @@ theorem sizeFits (linked : Linked p m) (room : Room p 65776 1744 0 sp)
   rw [show evalEntry + 484 = Piece.loop.base + 248 by decide]
   by_cases before : cur.toNat < stop.toNat <;>
   · rv_steps 2 linked ex room [top, r25, r26, counted, ratio,
-      elements altLo (show j ≤ 100000 by omega), X86.Counts.add,
+      elements altLo (show j ≤ 10000000 by omega), X86.Counts.add,
       X86.Counts.value (n := j + count) (by omega), show j + count ≤ 1000 by omega, index,
       X86.Counts.signed (n := i + 1) (by omega), cursor, end_, before]
     exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, r25, r26, rfl⟩
@@ -128,7 +128,7 @@ theorem scriptDone (linked : Linked p m) (room : Room p 65776 1744 0 sp)
 /-- An open conditional at the end of the script is an error. -/
 theorem scriptOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (r25 : r 25 = altHi) (r26 : r 26 = altLo)
-    (depth : readLE m (sp + 96#64) 8 = word count) (deep : 0 < count) (small : count ≤ 100000)
+    (depth : readLE m (sp + 96#64) 8 = word count) (deep : 0 < count) (small : count ≤ 4000000)
     (errAt : r 19 = err) (some : err ≠ 0) (write : DataAccess p.writable err 4) :
     CheckedArrives p ⟨evalEntry + 516, r, m⟩ (FailedAt r altHi altLo (storeLE 4 m err 19)) := by
   have ex := (linked.piece .loop).2

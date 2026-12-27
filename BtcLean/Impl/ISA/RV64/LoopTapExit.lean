@@ -117,8 +117,8 @@ theorem tap_exits (N : EndNeeds j lib S)
     (Q : VerifyNeeds j lib small depth fee' turn copy)
     (steps : ∀ o arr text size, arr.toNat % 8 = 0 →
       StepNeeds (j.leaf o spend witness most arr text size script) lib)
-    (V : WitnessInput j.p j.pl.vm i prog key wit items room w.I m)
-    (same : (items.map Item.bytes).reverse = witness)
+    (V : WitnessHeld j.p j.pl.vm i prog key wit items room w.I m)
+    (same : (items.map Item.bytes).reverse = witness) (slim : inputs.length ≤ 1000)
     (P : readLE m (j.pl.vm + 392) 8 = prog ∧ readLE m (j.pl.vm + 384) 8 = 1)
     (free : Spare j w cap m) (h : Ready (j.under 256) w m) (old : j.ctx.sigVersion ≠ .tapscript)
     (done : w.pos = j.ctx.script.length) (top : 48 ≤ w.a.top) (closed : w.st.conditions = [])
@@ -163,7 +163,7 @@ theorem tap_exits (N : EndNeeds j lib S)
     fun ⟨_, r2, m2⟩ ⟨pc2, ret, sp2, g2, a0, a1, a2, a3, mem2⟩ => ?_
   dsimp only at pc2 ret sp2 g2 a0 a1 a2 a3 mem2
   subst pc2 mem2
-  refine (M.taps free listed Q V1 same P old done held.1 few top T sub guard early (by
+  refine (M.taps free listed Q V1 same slim P old done held.1 few top T sub guard early (by
       have := M.spent.grown.room
       omega) ret sp2 g2 ⟨a0, a1, by rw [a2, long], a3⟩).bind
     fun ⟨pc3, r3, m3⟩ ⟨pc3, sp3, g3, o, R, out⟩ => ?_
@@ -238,12 +238,7 @@ theorem tap_exits (N : EndNeeds j lib S)
     have mem : w.I x ∨ J x ∨ tapInputs o x := .inr (.inr (.inr (.inr hit)))
     exact (one_ x mem).trans (fresh x mem)
   · rw [bytes]
-    have most_ : inputs.length ≤ 1000 := by
-      obtain ⟨front, tail, eq, bytes⟩ := tap_rest T.split same
-      have := V.few
-      rw [← bytes, List.length_map]
-      rw [eq, List.length_append] at this
-      omega
-    exact ⟨fun clean => ⟨yes, most_, fits, clean⟩, fun rule => rule.2.2.2⟩
+    exact ⟨fun clean => ⟨yes, by rw [← bytes, List.length_map]; exact D.few, fits, clean⟩,
+      fun rule => rule.2.2.2⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

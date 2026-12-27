@@ -38,7 +38,7 @@ private theorem remaining (d : Nat) : word (d + 1) + -1 = word d := by
 
 /-- Index zero is valid whenever there are between one and
 1,000 occupied slots. All earlier entries remain present. -/
-theorem nipIndexAt (bound : d + 1 ≤ 1000)
+theorem nipIndexAt (bound : d + 1 ≤ 2 ^ 31)
     (mapped : Mapped btcdRV64NipNBase btcdRV64NipN m)
     (ex : TextAccess p btcdRV64NipNBase btcdRV64NipN.size)
     (read : Span p.readable vm 24) (align : vm.toNat % 8 = 0)
@@ -60,7 +60,7 @@ theorem nipIndexAt (bound : d + 1 ≤ 1000)
 
 /-- The callee takes the index-zero branch, retrieves the actual
 top slice and stores the depth of the remaining prefix. -/
-theorem nipLoadAt (bound : d + 1 ≤ 1000)
+theorem nipLoadAt (bound : d + 1 ≤ 2 ^ 31)
     (mapped : Mapped btcdRV64NipNBase btcdRV64NipN m)
     (ex : TextAccess p btcdRV64NipNBase btcdRV64NipN.size)
     (read : Span p.readable vm 24) (align : vm.toNat % 8 = 0)

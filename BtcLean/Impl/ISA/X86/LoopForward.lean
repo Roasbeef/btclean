@@ -52,14 +52,14 @@ private theorem up (sp : Word) (k : Nat) : sp + 8 + word k = sp + word (8 + k) :
   rw [word, word, BitVec.ofNat_add, ← BitVec.add_assoc]
   rfl
 
-/-- The loop calls Step after it returned nil. -/
-theorem enters (loop : Linked j.p w.I s.mem (btcdAMD64ExecuteLoopBase, btcdAMD64ExecuteLoop))
-    (user : Canonical j.p) (h : Ready (j.under 256) w s.mem) (top : 48 ≤ w.a.top)
+/-- The loop calls Step after it returned nil. The main stack can have any size. -/
+theorem recalls (loop : Linked j.p w.I s.mem (btcdAMD64ExecuteLoopBase, btcdAMD64ExecuteLoop))
+    (user : Canonical j.p) (h : Primed (j.under 256) w s.mem) (top : 48 ≤ w.a.top)
     (hold : Holding link j.pl.vm w.a.sp s.mem)
     (stays : readLE s.mem w.a.sp 8 = btcdAMD64ExecuteLoopBase + word 31)
     (run : Runs (btcdAMD64ExecuteLoopBase + word 31) (w.a.sp + 8) w.g s)
     (more : s.regs 0 = 0) (good : s.regs 3 = 0) :
-    CheckedArrives j.p s fun t => Round j w link t ∧ t.mem = s.mem := by
+    CheckedArrives j.p s fun t => AtCall j w t ∧ t.mem = s.mem := by
   have high : UserSpan j.p.readable (w.a.sp + 8) 40 :=
     user.read (h.frame.held.high (off := 8) (n := 40) h.frame.held.read (by omega))
   have hole : w.a.sp + 8 - 8 = w.a.sp := BitVec.add_sub_cancel _ _
@@ -74,8 +74,19 @@ theorem enters (loop : Linked j.p w.I s.mem (btcdAMD64ExecuteLoopBase, btcdAMD64
     exact store_same stays
   have run := enters.1
   rw [hole] at run
-  exact ⟨⟨⟨run, by rw [same, stays]; decide, user, self, by rw [same]; exact h⟩,
-    by rw [same]; exact stays, by rw [same]; exact hold⟩, same⟩
+  exact ⟨⟨run, by rw [same, stays]; decide, user, self, by rw [same]; exact h⟩, same⟩
+
+/-- The same for a stack within the limit. -/
+theorem enters (loop : Linked j.p w.I s.mem (btcdAMD64ExecuteLoopBase, btcdAMD64ExecuteLoop))
+    (user : Canonical j.p) (h : Ready (j.under 256) w s.mem) (top : 48 ≤ w.a.top)
+    (hold : Holding link j.pl.vm w.a.sp s.mem)
+    (stays : readLE s.mem w.a.sp 8 = btcdAMD64ExecuteLoopBase + word 31)
+    (run : Runs (btcdAMD64ExecuteLoopBase + word 31) (w.a.sp + 8) w.g s)
+    (more : s.regs 0 = 0) (good : s.regs 3 = 0) :
+    CheckedArrives j.p s fun t => Round j w link t ∧ t.mem = s.mem :=
+  arrives_mono (recalls loop user h.toPrimed top hold stays run more good) fun t ⟨c, same⟩ =>
+    ⟨⟨⟨c.run, c.canonical, c.user, c.self, by rw [same]; exact h⟩, by rw [same]; exact stays,
+      by rw [same]; exact hold⟩, same⟩
 
 /-- A script with an open conditional makes the loop fail. -/
 theorem open_breaks (N : TurnCode j lib d) (h : Ready (j.under 256) w s.mem)
@@ -122,7 +133,7 @@ theorem open_breaks (N : TurnCode j lib d) (h : Ready (j.under 256) w s.mem)
       simp [stretchWords]) le_rfl
   obtain ⟨kept, frame⟩ := h.stretch wide
   have loop := N.loop _ _ (j.steady _ _ _ u.mem h.extra fun x mem => ⟨mem, kept x mem⟩)
-  have hold2 := hold.stretch h (by omega) wide
+  have hold2 := hold.stretch h.toPrimed (by omega) wide
   have area : UserSpan j.p.readable (w.a.sp + 8) 40 :=
     user.read (frame.held.high (off := 8) (n := 40) frame.held.read (by omega))
   have link2 : readLE u.mem (w.a.sp + 8 + word 24) 8 = link := by

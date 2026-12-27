@@ -180,8 +180,9 @@ theorem Resting.halts (R : Resting j w v (outer m (w.a.sp - word 248)) ex cost m
     (qs := ex ++ turnWords j.pl) (fun _ => List.mem_append_right _) le_rfl)
   obtain ⟨-, items, list'⟩ := h.switched M.spent.grown frame clear T.spent
   exact ⟨rest, left, ⟨T.run,
-    ⟨T.reply.1.trans (ite_eq_right (Nat.lt_irrefl _)), T.reply.2⟩, T.holding hold, h, M.free,
+    ⟨T.reply.1.trans (ite_eq_right (Nat.lt_irrefl _)), T.reply.2⟩, T.holding hold, h.toPrimed,
+    M.free,
     ⟨_, total⟩, ⟨_, _, T.index, list'.2.1.trans (count ▸ E.holds (136, 8, word v.count) (by simp)),
-      le_rfl, by omega⟩, items rest stacked, by omega⟩, total⟩
+      le_rfl, by omega⟩, items rest (M.rows.symm ▸ stacked)⟩, total⟩
 
 end BtcLean.Impl.ISA.X86.WitnessTurn

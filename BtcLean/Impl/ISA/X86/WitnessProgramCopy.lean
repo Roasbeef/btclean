@@ -60,7 +60,7 @@ private theorem copyBytes (world : ProgramSetting p H lib S base start fs C)
     (at_ : CopySite C fs src q a n cap code.length u)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.empty
       (scriptBlocks q cap))
-    (small : code.length ≤ 32768) (read : UserSpan p.readable a code.length)
+    (small : code.length ≤ 4000000) (read : UserSpan p.readable a code.length)
     (data : ShaReply.argument u.mem a (word code.length) = code)
     (own : H.Owned base a code.length) (away : Apart S (a, code.length))
     (next : ∀ v, CopyDone C fs src n v → HeapScript v.mem (C.sp + 144#64) q cap code →
@@ -156,7 +156,8 @@ theorem programCopy (world : ProgramSetting p H lib S base start fs C)
     (count : rows.length = n + 1) (kind : ProgramKind C src rows.length u)
     (site : ProgramSite C fs (programEntry + 368) u)
     (script : HeapScript u.mem (C.sp + 112#64) (C.sp + 112#64) 0 [])
-    (h : FrameState H S base start programShape C.sp C.rest mine (k + 1) u.mem C.building [])
+    (h : FrameState H S base start programShape C.sp C.rest mine
+      (k + units rows[n].bytes.length) u.mem C.building [])
     (next : ∀ v q cap, CopyDone C fs src rows.length v →
       HeapScript v.mem (C.sp + 144#64) q cap rows[n].bytes →
       FrameState H S base start programShape C.sp C.rest mine k v.mem C.empty
@@ -166,7 +167,8 @@ theorem programCopy (world : ProgramSetting p H lib S base start fs C)
   have few := input.few
   have now := input.now h.work last
   have small := now.small
-  have h0 : FrameState H S base start programShape C.sp C.rest mine (k + 1) u.mem C.empty [] :=
+  have h0 : FrameState H S base start programShape C.sp C.rest mine
+      (k + units rows[n].bytes.length) u.mem C.empty [] :=
     { h with cells := List.forall_mem_cons.mpr ⟨by
         have := script.field
         rwa [BitVec.add_assoc] at this, h.cells⟩ }
@@ -197,7 +199,7 @@ theorem programCopy (world : ProgramSetting p H lib S base start fs C)
     obtain ⟨k4, k5, k12, k13, k14⟩ := kept
     obtain ⟨-, w, path', pcW, tlsW, r0', regs, memW⟩ := itemInline (f := f') (fs := fsV)
       (world.linked.work fixed.ses h1.work) (k5.trans frame)
-    have h2 := h1.fewer (j := 1)
+    have h2 := h1.fewer
     rw [← memW] at h2
     refine .code path' (copyBytes (q := C.sp + 144#64) (cap := 0) world ⟨⟨pcW, tlsW,
       path'.direction.trans dfT, (regs 4 (by decide)).trans (k4.trans top),
@@ -213,10 +215,11 @@ theorem programCopy (world : ProgramSetting p H lib S base start fs C)
       simp only [Clearance, ProgramCall.empty, ProgramCall.building, ProgramCall.cells, cellSlots,
         List.map_cons, List.map_nil]
       decide
-    have h2 : FrameState H S base start programShape C.sp C.rest mine (k + 1) heap
+    have h2 : FrameState H S base start programShape C.sp C.rest mine
+        (k + units rows[n].bytes.length) heap
         ((32#64, 8, word rows[n].bytes.length) :: C.empty) [] :=
       { h1 with cells := List.forall_mem_cons.mpr ⟨size, h1.cells⟩ }
-    refine (h2.call fixed above call).request fixed above call dfT (by decide) r7 (by omega)
+    refine (h2.call fixed above call).requestLarge fixed above call dfT (by decide) r7 (by omega)
       (small.trans (by decide)) fun v at_ some h3 => ?_
     obtain ⟨pcU, r', f', m', fsV⟩ := v
     obtain ⟨pcV, topV, kept, tlsV, dfV⟩ := at_

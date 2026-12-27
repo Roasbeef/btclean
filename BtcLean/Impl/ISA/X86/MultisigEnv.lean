@@ -75,8 +75,8 @@ structure Env (p : Permissions) (I : Word → Prop) (c : Call) (cur : Cursor) (i
   counts : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length
   /-- The limit of the operations of a script. -/
   ops : c.ops + c.keys.length ≤ 201
-  /-- The limit of the main stack. -/
-  height : c.below + c.items.length ≤ 1000
+  /-- The array of the main stack has room for the items. -/
+  height : c.below + c.items.length ≤ c.rows ∧ c.rows < 2 ^ 31
 
 /-- An operand of the full stack. -/
 theorem Env.operand {p : Permissions} {I : Word → Prop} {c : Call} {cur : Cursor} {index i : Nat}

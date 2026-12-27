@@ -165,7 +165,7 @@ theorem Inputs.whole (h : Inputs p I m v kind i outs q annex ext most) {tx : Tx}
     unfold inputPart
     split
     · rename_i any
-      have same := (h.prev any).2.2.2.2.2.2.2.2.2
+      have same := (h.prev any).2.2.2.2.2.2.2.2.2.1
       rw [at_] at same
       obtain rfl := Option.some.inj same
       have seq : ShaReply.argument m (row m v i + 88) 4 =

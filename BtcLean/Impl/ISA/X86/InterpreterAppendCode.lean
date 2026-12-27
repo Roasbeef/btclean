@@ -86,7 +86,7 @@ theorem append_saved (at_ : sp = high + 18446744073709551520#64)
 /-- The push function has all parts of an insertion at the end. -/
 theorem appendCode (ses : Session p H lib S base fs) (frame : StackFrame S 4104 112 sp)
     (outer : StackFrame S 65760 1856 high) (at_ : sp = high + 18446744073709551520#64)
-    (inside : Part (vec, 24) S) (small : n ≤ 1152) (short : len ≤ 520)
+    (inside : Part (vec, 24) S) (small : n ≤ 4000256) (short : len ≤ 520)
     (user : back.toNat < 2 ^ 47) :
     InsertCode p (StackHelpers p) (appendPlan out vec item guard back g n len) fs sp vec out item
       ptr guard back g 96 n n len := by
@@ -179,11 +179,12 @@ variable {start m0 : Memory} {old t slot : Word} {E : EvalCall} {mine : List (Wo
 
 /-- A call puts a copy of one of the vectors on top of a full stack. -/
 theorem Loaded.append (helpers : StackHelpers p base) (fixed : EvalFixed p H lib S base start fs E)
-    (h : Loaded H S base start E mine (k + 2) u.mem n' old room last out cap rows vs [])
+    (h : Loaded H S base start E mine (k + 1 + units (24 * grown rows.length)) u.mem n' old room
+      last out cap rows vs [])
     (mem : ⟨slot, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520)
     (call : Calling E.sp fs g m0 coreAMD64StackPushBase back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (dst : u.regs 7 = E.vec) (src : u.regs 6 = E.sp + slot)
-    (full : rows.length = cap) (few : rows.length ≤ 1152)
+    (full : rows.length = cap) (few : rows.length ≤ 4000256)
     (next : ∀ v out' cap' a, CallSite E.sp fs g back v →
       Loaded H S base start E mine k v.mem n' old room last out' cap'
         (rows ++ [⟨a, bytes.length, bytes⟩]) vs [] → Served p lib post v) :

@@ -22,37 +22,37 @@ abbrev here : Word := btcdAMD64BinaryWriteBase
 abbrev layout : Layout := ⟨208, 48⟩
 
 /-- The arguments that the routine saves. -/
-abbrev saved (tab digest ptr link : Word) : Fields :=
-  [(240, 8, btcdAMD64ZeroBase), (248, 8, btcdAMD64Uint32TypeBase), (256, 8, ptr),
-    (224, 8, digest), (216, 8, tab), (232, 8, btcdAMD64LittleEndianITabBase), (208, 8, link)]
+abbrev saved (type tab sink ptr link : Word) : Fields :=
+  [(240, 8, btcdAMD64ZeroBase), (248, 8, type), (256, 8, ptr),
+    (224, 8, sink), (216, 8, tab), (232, 8, btcdAMD64LittleEndianITabBase), (208, 8, link)]
 
-/-- The arguments of the routine: the digest as an io.Writer, the byte order and
-the uint32 at `ptr`. -/
-structure Args (tab digest ptr : Word) (s : State) : Prop where
+/-- The arguments of the routine: the io.Writer, the byte order and
+the value at `ptr`. -/
+structure Args (type tab sink ptr : Word) (s : State) : Prop where
   /-- The method table of the writer. -/
   tab : s.regs 0 = tab
-  /-- The digest. -/
-  digest : s.regs 3 = digest
+  /-- The object behind the writer. -/
+  sink : s.regs 3 = sink
   /-- The method table of the byte order. -/
   order : s.regs 1 = btcdAMD64LittleEndianITabBase
   /-- The byte order. -/
   receiver : s.regs 7 = btcdAMD64ZeroBase
   /-- The type of the value. -/
-  type : s.regs 6 = btcdAMD64Uint32TypeBase
+  type : s.regs 6 = type
   /-- The address of the value. -/
   value : s.regs 8 = ptr
 
-variable {p : Permissions} {H : GoHeap} {sp g b tab digest ptr link : Word} {depth : Nat}
+variable {p : Permissions} {H : GoHeap} {sp g b type tab sink ptr link z : Word} {depth : Nat}
   {I : Word → Prop} {start : Memory} {s : State}
 
 /-- The routine saves its arguments and asks for the size of the value. -/
 theorem measure (h : Kept p H layout sp g depth I start s.mem [(208, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryWrite)) (user : Canonical p) (deep : 8 ≤ depth)
-    (run : Runs here (sp + word 208) g s) (args : Args tab digest ptr s) :
+    (run : Runs here (sp + word 208) g s) (args : Args type tab sink ptr s) :
     CheckedArrives p s fun u => ∃ m,
-      Kept p H layout sp g depth I start s.mem (saved tab digest ptr link) 0 m ∧
+      Kept p H layout sp g depth I start s.mem (saved type tab sink ptr link) 0 m ∧
       Enters btcdAMD64BinaryDataSizeBase (here + 85) sp g m u ∧
-      u.regs 0 = btcdAMD64Uint32TypeBase := by
+      u.regs 0 = type := by
   obtain ⟨r0, r3, r1, r7, r6, r8⟩ := args
   have ex := code.1
   have k := h
@@ -65,36 +65,37 @@ theorem measure (h : Kept p H layout sp g depth I start s.mem [(208, 8, link)] 0
   go_step text run [r0]
   go_put user code k text 216 8 tab rfl
   go_step text run [r3]
-  go_put user code k text 224 8 digest rfl
+  go_put user code k text 224 8 sink rfl
   go_step text run [r8]
   go_put user code k text 256 8 ptr rfl
   go_step text run [r6]
-  go_put user code k text 248 8 btcdAMD64Uint32TypeBase rfl
+  go_put user code k text 248 8 type rfl
   go_step text run [r7]
   go_put user code k text 240 8 btcdAMD64ZeroBase rfl
   go_step text run [r6]
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, k,
     ⟨⟨rfl, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl⟩
 
-/-- The routine asks for a slice of four bytes. -/
-theorem alloc (h : Kept p H layout sp g depth I start s.mem (saved tab digest ptr link) 0 s.mem)
+/-- The routine asks for a slice with the size of the value. -/
+theorem alloc (h : Kept p H layout sp g depth I start s.mem (saved type tab sink ptr link) 0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryWrite)) (user : Canonical p) (deep : 8 ≤ depth)
-    (run : Runs (here + 85) sp g s) (size : s.regs 0 = 4) (ok : s.regs 3 = 0) :
+    (run : Runs (here + 85) sp g s) (size : s.regs 0 = z)
+    (some' : z = 4 ∨ z = 8) (ok : s.regs 3 = 0) :
     CheckedArrives p s fun u => ∃ m,
-      Kept p H layout sp g depth I start s.mem ((80, 8, 4) :: saved tab digest ptr link) 0 m ∧
+      Kept p H layout sp g depth I start s.mem ((80, 8, z) :: saved type tab sink ptr link) 0 m ∧
       Enters btcdAMD64MakeSliceBase (here + 124) sp g m u ∧
-      u.regs 0 = btcdAMD64ByteTypeBase ∧ u.regs 3 = 4 ∧ u.regs 1 = 4 := by
+      u.regs 0 = btcdAMD64ByteTypeBase ∧ u.regs 3 = z ∧ u.regs 1 = z := by
   have ex := code.1
   have k := h
   have text := code.now k.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
   go_step text run [size, ok]
-  rw [ite_eq_right (by decide)]
+  rw [ite_eq_right (by rcases some' with rfl | rfl <;> decide)]
   go_step text run [ok]
   rw [ite_eq_right (by decide)]
   go_step text run [size]
-  go_put user code k text 80 8 4 rfl
+  go_put user code k text 80 8 z rfl
   go_step text run [size]
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
@@ -102,13 +103,14 @@ theorem alloc (h : Kept p H layout sp g depth I start s.mem (saved tab digest pt
 
 /-- The routine calls the encoder with the new slice. -/
 theorem fast
-    (h : Kept p H layout sp g depth I start s.mem ((80, 8, 4) :: saved tab digest ptr link) 0 s.mem)
+    (h : Kept p H layout sp g depth I start s.mem ((80, 8, z) :: saved type tab sink ptr link)
+      0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryWrite)) (user : Canonical p) (deep : 8 ≤ depth)
     (run : Runs (here + 124) sp g s) (slice : s.regs 0 = b) :
     CheckedArrives p s fun u => ∃ m,
       Kept p H layout sp g depth I start s.mem
-        ((192, 8, b) :: (80, 8, 4) :: saved tab digest ptr link) 0 m ∧
-      Enters btcdAMD64BinaryFastBase (here + 177) sp g m u ∧ Fast.Args b ptr u := by
+        ((192, 8, b) :: (80, 8, z) :: saved type tab sink ptr link) 0 m ∧
+      Enters btcdAMD64BinaryFastBase (here + 177) sp g m u ∧ Fast.Args type b ptr z u := by
   have ex := code.1
   have k := h
   have text := code.now k.frame
@@ -116,34 +118,34 @@ theorem fast
   refine from_pc run.pc ?_
   go_step text run [slice]
   go_put user code k text 192 8 b rfl
-  go_step text run [known% k 80 8 4, known% k 232 8 btcdAMD64LittleEndianITabBase,
-    known% k 240 8 btcdAMD64ZeroBase, known% k 248 8 btcdAMD64Uint32TypeBase, known% k 256 8 ptr]
+  go_step text run [known% k 80 8 z, known% k 232 8 btcdAMD64LittleEndianITabBase,
+    known% k 240 8 btcdAMD64ZeroBase, known% k 248 8 type, known% k 256 8 ptr]
   exact ⟨k.get user 80 8 (by decide), k.get user 232 8 (by decide), k.get user 240 8 (by decide),
     k.get user 248 8 (by decide), k.get user 256 8 (by decide), k.below user deep,
     by dsimp only; decide, _, .refl, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
     ⟨slice, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
 
-/-- The routine writes the slice to the digest. -/
-theorem send {w : Port} {first : Memory} {msg : List UInt8} {cost : Nat}
+/-- The routine passes the slice to the Write method. -/
+theorem send {lib : Library} {d : Nat} {w : Port} {first : Memory} {msg : List UInt8} {cost : Nat}
     (h : Bench p H layout w sp g depth I start first
-      ((192, 8, b) :: (80, 8, 4) :: saved w.tab w.digest ptr link) cost msg s.mem)
-    (code : Linked p I start (here, btcdAMD64BinaryWrite)) (user : Canonical p) (deep : 8 ≤ depth)
-    (run : Runs (here + 177) sp g s) :
-    CheckedArrives p s fun u => Enters btcdAMD64ShaWriteBase (here + 215) sp g s.mem u ∧
-      u.regs 0 = w.digest ∧ u.regs 3 = b ∧ u.regs 1 = 4 ∧ u.regs 7 = 4 := by
+      ((192, 8, b) :: (80, 8, z) :: saved type w.tab w.sink ptr link) cost msg s.mem)
+    (code : Linked p I start (here, btcdAMD64BinaryWrite)) (user : Canonical p)
+    (serves : w.Serves p lib H d I start) (deep : 8 ≤ depth) (run : Runs (here + 177) sp g s) :
+    CheckedArrives p s fun u => Enters w.kind.entry (here + 215) sp g s.mem u ∧
+      u.regs 0 = w.sink ∧ u.regs 3 = b ∧ u.regs 1 = z ∧ u.regs 7 = z := by
   have ex := code.1
   have k := h.kept
   have text := code.now k.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  go_step text run [known% k 80 8 4, known% k 192 8 b, known% k 216 8 (w.tab),
-    known% k 224 8 (w.digest), (h.method user).2]
+  go_step text run [known% k 80 8 z, known% k 192 8 b, known% k 216 8 (w.tab),
+    known% k 224 8 (w.sink), (h.method user serves).2]
   exact ⟨k.get user 80 8 (by decide), k.get user 192 8 (by decide), k.get user 216 8 (by decide),
-    (h.method user).1, k.get user 224 8 (by decide), k.below user deep, by dsimp only; decide, _,
+    (h.method user serves).1, k.get user 224 8 (by decide), k.below user deep, w.kind.entry_low, _,
     .refl, ⟨⟨rfl, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl, rfl, rfl⟩
 
-/-- The routine returns the error of the digest. -/
+/-- The routine returns the error of the Write method. -/
 theorem leave (h : Kept p H layout sp g depth I start s.mem [(208, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryWrite)) (user : Canonical p)
     (canonical : link.toNat < 2 ^ 47) (run : Runs (here + 215) sp g s) (r3 : s.regs 3 = 0) :

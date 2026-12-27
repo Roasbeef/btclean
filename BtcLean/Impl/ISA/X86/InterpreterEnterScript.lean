@@ -109,12 +109,12 @@ def scriptSlots : List (Word × Nat) :=
   [(88#64, 8), (144#64, 8), (184#64, 8), (288#64, 24), (320#64, 24)]
 
 /-- The length behind a pointer is stored with an offset of 29. -/
-private theorem lengthWord (small : n ≤ 32768) : BitVec.signExtend 64 (BitVec.truncate 32
+private theorem lengthWord (small : n ≤ 4000000) : BitVec.signExtend 64 (BitVec.truncate 32
     (BitVec.zeroExtend 64 (BitVec.truncate 32 (word (n + 29) + 18446744073709551587#64)))) =
     word n := by
-  have bound : word n < 32769#64 := by
+  have bound : word n < 4000001#64 := by
     rw [BitVec.lt_def, Counts.value (by omega)]
-    change n < 32769
+    change n < 4000001
     omega
   rw [← Counts.add]
   generalize word n = x at bound ⊢
@@ -138,7 +138,7 @@ private theorem allowedTap (x y a : Word) : (BitVec.zeroExtend 64 (BitVec.trunca
 10000 bytes. -/
 theorem enterScript (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (frame : r 5 = sp + 1840#64) (obj : r 12 = script) (read : UserSpan p.readable script 32)
-    (object : Core.Storage m script data n) (small : n ≤ 32768)
+    (object : Core.Storage m script data n) (small : n ≤ 4000000)
     (version : readLE m (sp + 168#64) 4 = v) (known : v = 0 ∨ v = 1 ∨ v = 3)
     (short : v ≠ 3#64 → n ≤ 10000)
     (errAt : readLE m (sp + 152#64) 8 = err) (some : err ≠ 0) :

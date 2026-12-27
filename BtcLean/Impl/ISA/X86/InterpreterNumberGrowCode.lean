@@ -18,6 +18,7 @@ import BtcLean.Impl.ISA.X86.InterpreterNumberCode
 namespace BtcLean.Impl.ISA.X86.Interpreter
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
+open BtcLean.Impl.ISA.Core (grown)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)

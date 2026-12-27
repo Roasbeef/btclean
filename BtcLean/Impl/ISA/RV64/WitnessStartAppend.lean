@@ -135,7 +135,8 @@ theorem appends (H : Seated A lib e depth fee) (which : Which q)
   have same := P.write_kept (own := []) all
   have Q := P.write (own := []) all inner
   refine ⟨_, .refl, _, same, pc, link, sp, g.trans thread, ⟨a10, a11, a12⟩,
-    Q.forget fun _ mem => List.mem_append_left _ (List.mem_append_left _ mem), ?_⟩
+    Q.forget fun _ mem => List.mem_append_left _ (List.mem_append_left _ mem),
+    ⟨rowOwn.read.1, fun i lt => .inr ⟨_, .head _, hits_offset lt⟩⟩, ?_⟩
   have gap : DisjointRead (StackPush.slot arr A.count) 24 (A.G.vm + 128) 24 :=
     ((List.pairwise_cons.mp P.apart.1).1 _ (.head _)).reads
   exact {

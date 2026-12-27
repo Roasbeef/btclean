@@ -119,14 +119,14 @@ private theorem word_owned (h : Arrival p H a g I vm pair main alt m)
 /-- The loop owns the words that an opcode may change. -/
 theorem cells (h : Arrival p H a g I vm pair main alt m)
     (apart : Separate vm pair main alt) {pl : Place} (engine : pl.vm = vm) (one : pl.main = main)
-    (two : pl.alt = alt) :
+    (two : pl.alt = alt) (rows : pl.rows = 1003) :
     ∀ r ∈ cells pl 0 0 .base, GoOwned p H a (taken vm pair I) r.1 r.2 m := by
   have pairwise := apart
   simp only [Separate, List.pairwise_cons, List.mem_cons, forall_eq_or_imp, List.not_mem_nil,
     or_false, forall_eq] at pairwise
   obtain ⟨⟨vp, vmain, valt⟩, ⟨pmain, palt⟩, malt, -⟩ := pairwise
   intro r mem
-  simp only [Loop.cells, openWords, tapWords, engine, one, two, List.cons_append,
+  simp only [Loop.cells, openWords, tapWords, engine, one, two, rows, List.cons_append,
     List.nil_append, List.append_nil, List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact h.word_owned apart 168 8 (by decide) (by decide)
@@ -186,15 +186,16 @@ theorem fixed (h : Arrival p H a g I vm pair main alt m) :
 /-- The words that an opcode may change do not overlap. -/
 theorem cells_apart
     (apart : Separate vm pair main alt) {pl : Place} (engine : pl.vm = vm)
-    (one : pl.main = main) (two : pl.alt = alt) : (Loop.cells pl 0 0 .base).Pairwise Apart := by
+    (one : pl.main = main) (two : pl.alt = alt) (rows : pl.rows = 1003) :
+    (Loop.cells pl 0 0 .base).Pairwise Apart := by
   have pairwise := apart
   simp only [Separate, List.pairwise_cons, List.mem_cons, forall_eq_or_imp, List.not_mem_nil,
     or_false, forall_eq] at pairwise
   obtain ⟨⟨-, vmain, valt⟩, -, malt, -⟩ := pairwise
   have slot {r q : Word × Nat} (away : SlotsApart r q) :
       Apart (vm + r.1, r.2) (vm + q.1, q.2) := away.spots
-  simp only [Loop.cells, openWords, tapWords, engine, one, two, List.cons_append, List.nil_append,
-    List.append_nil, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
+  simp only [Loop.cells, openWords, tapWords, engine, one, two, rows, List.cons_append,
+    List.nil_append, List.append_nil, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, List.Pairwise.nil, and_true, false_imp_iff, implies_true]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_⟩,
     ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
@@ -230,7 +231,7 @@ theorem cells_apart
 /-- The words that change between two scripts do not overlap them. -/
 theorem still_clear
     (apart : Separate vm pair main alt) {pl : Place} (engine : pl.vm = vm)
-    (one : pl.main = main) (two : pl.alt = alt) :
+    (one : pl.main = main) (two : pl.alt = alt) (rows : pl.rows = 1003) :
     ∀ r ∈ stillWords vm, ∀ q ∈ Loop.cells pl 0 0 .base, Apart r q := by
   have pairwise := apart
   simp only [Separate, List.pairwise_cons, List.mem_cons, forall_eq_or_imp, List.not_mem_nil,
@@ -240,7 +241,7 @@ theorem still_clear
       (free : ∀ q ∈ [((168 : Word), 8), (296, 8), (328, 8), (352, 24), (376, 8)],
         SlotsApart (o, n) q) : ∀ q ∈ Loop.cells pl 0 0 .base, Apart (vm + o, n) q := by
     intro q mem
-    simp only [Loop.cells, openWords, tapWords, engine, one, two, List.cons_append,
+    simp only [Loop.cells, openWords, tapWords, engine, one, two, rows, List.cons_append,
       List.nil_append, List.append_nil, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact (free (168, 8) (by simp)).spots

@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (Token scriptCheck verifyScript payToPubKeyHashScript)
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
-open Verify.SequencePool (permissions)
+open Verify.SequencePool (permissions arenaStart arenaSize InArena)
 
 variable {flags : Script.Flags} {f : Flags} {coins : List Coin} {i : Nat} {tx : Tx}
   {input : TxIn} {coin : Coin} {signature key redeem : Token} {hash inner : List UInt8}
@@ -49,37 +49,44 @@ def Judged (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input
     readLE v.mem 0x28100 4 = spendStatus (verifyScript flags (inputSpend coins i tx)
       input.scriptSig.code.val coin.output.scriptPubKey.code.val (tx.inputWitness i))
 
-/-- The storage functions use the 128 MiB from here. The program has nothing
-in this range. -/
-def arena : Word := 0x80000000
+/-- The storage functions use the arena of the permissions, four TiB of the
+address space. The program has nothing in this range. -/
+def arena : Word := BitVec.ofNat 64 arenaStart
 
 /-- The program can read and write every byte of the arena. -/
-theorem arenaData (j : Nat) (lt : j < 2 ^ 27) : Data permissions (arena + word j) := by
-  have at_ : (arena + word j).toNat = 0x80000000 + j := by
-    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, show arena.toNat = 0x80000000 from rfl]
+theorem arenaData (j : Nat) (lt : j < 2 ^ 42) : Data permissions (arena + word j) := by
+  have size : arenaSize = 2 ^ 42 := rfl
+  have at_ : (arena + word j).toNat = arenaStart + j := by
+    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, show arena.toNat = arenaStart from rfl]
+    simp only [arenaStart]
     omega
-  refine ⟨by omega, .inl ?_, .inr (.inl ?_)⟩
-  · change (arena + word j).toNat < 0x90000000
+  have inside : InArena (arena + word j) := by
+    simp only [InArena, at_]
+    simp only [arenaStart] at size ⊢
     omega
+  refine ⟨?_, .inr inside, .inr (.inr inside)⟩
+  rw [at_]
+  simp only [arenaStart]
   omega
 
 /-- The arena lies above everything that the caller uses. -/
 theorem arenaReserved (m : Memory) :
     Reserved (slotHeap (Data permissions) blank arena arenaData) m := by
   intro x low near
-  have base : arena.toNat = 0x80000000 := rfl
+  have base : arena.toNat = 0x20000000000 := rfl
   rw [BitVec.toNat_sub, base] at near
   omega
 
-/-- Outside functions with an allocator that grants up to 1024 requests. -/
+/-- Outside functions with an allocator that grants up to `2 ^ 25`
+requests. -/
 theorem outside (m : Memory) (encode : Point → Vector UInt8 64)
     (pair : Nat → Nat → Vector UInt8 64) :
     ∃ (H : Heap (Data permissions)) (lib : Library), Outside permissions H lib encode pair ∧
-      Reserved H m ∧ ∀ k ≤ 1024, H.room m k := by
+      Reserved H m ∧ ∀ k ≤ 2 ^ 25, H.room m k := by
   obtain ⟨lib, functions⟩ := outside_exists m arenaData (by decide) (by decide) (by decide)
     encode pair
   refine ⟨_, lib, functions, arenaReserved m, fun k few => ?_⟩
-  exact SlotHeap.room_blank few
+  exact SlotHeap.room_blank (few.trans (by decide))
 
 /-- P2SH around P2PK, with any allocator that does not hand out the caller's
 memory. -/

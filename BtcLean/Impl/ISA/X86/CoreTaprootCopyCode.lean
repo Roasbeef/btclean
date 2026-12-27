@@ -43,7 +43,7 @@ theorem copyOpen (linked : Linked p m) (room : StackRoom p 67808 744 0 sp) (top 
     (slot : readLE m (sp + 16#64) 8 = item)
     (index : readLE m (sp + 24#64) 8 = 0) (read : UserSpan p.readable item 16)
     (first : readLE m item 8 = a) (last : readLE m (item + 8#64) 8 = a + word l)
-    (small : l ≤ 32768) :
+    (small : l ≤ 4000000) :
     CheckedArrives p ⟨programEntry + 2282, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes (spots sp [(16#64, 8), (56#64, 8), (304#64, 32)]) m heap ∧
       if l ≤ 28 then t.pc = programEntry + 2441 ∧ t.fsBase = fs ∧ t.regs 0 = sp + 304#64 ∧
@@ -115,7 +115,7 @@ theorem copyOpen (linked : Linked p m) (room : StackRoom p 67808 744 0 sp) (top 
 theorem copyGranted (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
     (frame : r 5 = sp + 720#64) (some : r 0 ≠ 0) (at_ : r 0 = q) (stop : r 12 = a + word l)
     (size : readLE m (sp + 56#64) 8 = word l) (from_ : readLE m (sp + 16#64) 8 = a)
-    (index : readLE m (sp + 24#64) 8 = 0) (small : l ≤ 32768) :
+    (index : readLE m (sp + 24#64) 8 = 0) (small : l ≤ 4000000) :
     CheckedArrives p ⟨programEntry + 2365, r, f, m, fs⟩ (fun t =>
       t.pc = programEntry + 2441 ∧ t.fsBase = fs ∧ t.regs 0 = q ∧ t.regs 1 = 0 ∧ t.regs 2 = a ∧
       t.regs 12 = word l ∧ (∀ j ∈ [3, 4, 5, 13, 14], t.regs j = r j) ∧
@@ -152,7 +152,7 @@ theorem copyGranted (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
 
 /-- One byte is copied. -/
 private theorem copyByte (linked : Linked p m) (from_ : r 2 = a) (into : r 0 = q)
-    (at_ : r 1 = word i) (size : r 12 = word l) (small : l ≤ 32768) (lt : i < l)
+    (at_ : r 1 = word i) (size : r 12 = word l) (small : l ≤ 4000000) (lt : i < l)
     (read : UserSpan p.readable (a + word i) 1) (write : UserSpan p.writable (q + word i) 1) :
     CheckedArrives p ⟨programEntry + 2441, r, f, m, fs⟩ (fun t =>
       t.pc = programEntry + 2441 ∧ t.fsBase = fs ∧ t.regs 1 = word (i + 1) ∧
@@ -177,7 +177,7 @@ private theorem byte_low (m : Memory) (a : Word) : (readLE m a 1).truncate 8 = m
 
 /-- The loop copies the script. -/
 theorem copyLoop (linked : Linked p m) (from_ : r 2 = a) (into : r 0 = q) (start : r 1 = 0)
-    (size : r 12 = word l) (small : l ≤ 32768) (read : UserSpan p.readable a l)
+    (size : r 12 = word l) (small : l ≤ 4000000) (read : UserSpan p.readable a l)
     (write : UserSpan p.writable q l) (apart : Apart (q, l) (a, l)) :
     CheckedArrives p ⟨programEntry + 2441, r, f, m, fs⟩ (fun t =>
       t.pc = programEntry + 2446 ∧ t.fsBase = fs ∧ ByteCopy m t.mem q a l l ∧

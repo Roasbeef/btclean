@@ -97,12 +97,13 @@ theorem Stage.inserted {j : Nat} (fixed : EvalFixed p H lib S base start cell E)
 
 /-- An insertion of one of the vectors into a full stack. -/
 theorem Loaded.insert (fixed : EvalFixed p H lib S base start cell E)
-    (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap rows vs [])
+    (h : Loaded H S base start E mine (k + 1 + units (24 * grown rows.length)) u.mem n old room
+      last out cap rows vs [])
     (mem : ⟨slot, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520)
     (codeW : ∀ {heap blocks j}, HeapWork H S base heap blocks j → Code heap)
     (code : InsertCode p Code P cell (E.sp - 112#64) E.vec out (E.sp + slot) t
       (readLE base cell 8) back g i rows.length bytes.length)
-    (full : rows.length = cap) (few : rows.length ≤ 1152) (le : i ≤ rows.length)
+    (full : rows.length = cap) (few : rows.length ≤ 4000256) (le : i ≤ rows.length)
     (enter : CheckedArrives p u (fun t =>
       Calling (E.sp - 112#64) P.outerRegs t.mem (HeapService.new).base P.outerBack t ∧
       t.regs 10 = word (24 * grown rows.length) ∧

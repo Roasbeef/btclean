@@ -194,7 +194,7 @@ theorem copyPayload {v : State} (ses : Session p H lib S base fs)
     (frame : StackFrame S 65760 1856 sp)
     (h : TokenCall p H fs sp g m back ptr old cap prev (op :: tail) u)
     (push : Payload op tail cap' n) (fit : n ≤ (tail.drop cap').length) (large : cap < n)
-    (bound : n ≤ 32768)
+    (bound : n ≤ 4000000)
     (work : HeapWork H S base v.mem ((v.regs 0, n) :: (scriptBlocks old cap ++ mine)) k)
     (trail : HeapTrail H (tokenRanges sp old cap) u.mem v.mem [(v.regs 0, n)])
     (mid : Midway sp fs old (ptr + word (1 + cap')) cap u v.mem)
@@ -263,7 +263,7 @@ theorem copyPayload {v : State} (ses : Session p H lib S base fs)
 /-- A new block receives the payload. -/
 theorem fillBlock (ses : Session p H lib S base fs) (frame : StackFrame S 65760 1856 sp)
     (h : TokenCall p H fs sp g m back ptr old cap prev (op :: tail) u)
-    (work : HeapWork H S base u.mem (scriptBlocks old cap ++ mine) (k + 1))
+    (work : HeapWork H S base u.mem (scriptBlocks old cap ++ mine) (k + units n))
     (at_ : TooLarge sp fs old ptr cap u op tail cap' n s)
     (next : ∀ v new, Filled H S base sp fs old ptr new cap mine k u op tail cap' n v →
       Served p lib post v) : Served p lib post s := by
@@ -289,7 +289,7 @@ theorem fillBlock (ses : Session p H lib S base fs) (frame : StackFrame S 65760 
   have below : inner sp - 8 = sp + 18446744073709551512#64 := by
     rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]
     exact congrArg (sp + ·) (by decide)
-  have bound : n ≤ 32768 := by
+  have bound : n ≤ 4000000 := by
     have := h.small
     rw [List.length_drop] at fit
     simp only [List.length_cons] at this
@@ -319,9 +319,9 @@ theorem fillBlock (ses : Session p H lib S base fs) (frame : StackFrame S 65760 
   have call : Calling (inner sp) seg t.regs _ (HeapService.new).base (coreAMD64GetOpBase + 409) t :=
     ⟨pc1.trans (by decide), tls1, mem1, top1, fun _ _ => rfl⟩
   have df1 := path1.direction.trans df
-  refine .code path1 (createBlock ses (innerFrame frame) (by decide) (by decide) call df1
+  refine .code path1 (createBlockLarge ses (innerFrame frame) (by decide) (by decide) call df1
     (by decide) work2 trail2 ⟨(sp + 18446744073709547416#64, 4200), by
-      simp [tokenRanges, spots, tokenSlots], ?_⟩ arg1 (by omega) (by unfold heapLimit; omega)
+      simp [tokenRanges, spots, tokenSlots], ?_⟩ arg1 (by omega) (by unfold largeLimit; omega)
     fun v site some keep3 work3 trail3 => ?_)
   · rw [callRange, inner, BitVec.add_assoc]
     exact Part.offsets (by decide)

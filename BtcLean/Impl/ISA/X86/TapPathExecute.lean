@@ -33,8 +33,8 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Scri
 
 /-- btcd's Execute agrees with the Script rule on every spend of a Taproot output that
 verifyWitnessProgram decides. -/
-theorem execute_tap_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
-    (P : Prices ((tapJob p H flags ctx pl S base need).script S 1) f)
+theorem execute_tap_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0) (rows :
+    pl.rows = 1003) (P : Prices ((tapJob p H flags ctx pl S base need).script S 1) f)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (native : flags.witness = true) (active : flags.taproot = true) (empty : (S 0).1 = [])
     (found : (S 1).1 = versionOneScript key) (fresh : w.st = .initial [] 0 ∧ w.pos = 0)
@@ -63,7 +63,8 @@ theorem execute_tap_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl
       version := fun _ _ h => h.inputs.spend.version
       entry := fun _ _ h => h.inputs.entry
       parsed := ?_
-      base := ⟨rfl, tap⟩ }
+      base := ⟨rfl, tap⟩
+      rows := rows }
     (fun _ _ h => h.inputs.image.final r) (fun _ _ h => h.code)
     (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) (fun _ _ h => h.inputs.spend.mark)
     native active ⟨rfl, rfl⟩ empty found G rule fresh top
@@ -91,7 +92,7 @@ theorem execute_tap_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl
 /-- btcd's Execute agrees with the consensus rule on the input `i` of the transaction, which
 spends the Taproot coin `coin`. -/
 theorem execute_tap_accepts {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin}
-    (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
+    (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003)
     (P : Prices ((tapJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S base need).script S 1) f)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (native : flags.witness = true) (active : flags.taproot = true)
@@ -110,8 +111,8 @@ theorem execute_tap_accepts {coins : List Coin} {tx : Tx} {input : TxIn} {coin :
       w link s) :
     Served p lib (Returned (tapJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S F (need + 248)) w
       link (scriptCheck flags coins i tx = true) s) s := by
-  have done := execute_tap_spend r two tap P more native active empty found fresh top deep rich G
-    rule h
+  have done := execute_tap_spend r two tap rows P more native active empty found fresh top deep rich
+    G rule h
   have same := check_iff_verify (flags := flags) ordered selected spent
   rw [← left, ← right, witness] at same
   rw [propext same]

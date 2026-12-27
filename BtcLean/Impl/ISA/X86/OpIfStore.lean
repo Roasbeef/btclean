@@ -54,8 +54,9 @@ variable {j : Job} {lib : Library} {v : Visit} {m mid : Memory} {t : State}
 /-- The changes of the function up to some point, as the loop sees them. -/
 theorem spent_so_far (h : Given j v m) (deep : 80 ≤ v.a.depth)
     (e : GoEffect j.p writerAssert j.H (v.a.sp - word 80)
-      (ranges (j.pl.vm + 288) j.pl.main 1003 ++ layout.area (v.a.sp - word 80)) cost m mid) :
-    GoSpent j.H v.a.sp [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)] cost m mid := by
+      (ranges (j.pl.vm + 288) j.pl.main j.pl.rows ++ layout.area (v.a.sp - word 80)) cost m mid) :
+    GoSpent j.H v.a.sp [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)] cost m mid :=
+      by
   refine (h.frame.lift (k := 80) deep e fun r mem => ?_).spent
   have up : v.a.sp - word 80 + word 88 = v.a.sp + word 8 := by
     rw [show word 88 = word 80 + word 8 by decide, ← BitVec.add_assoc, BitVec.sub_add_cancel]
@@ -63,7 +64,7 @@ theorem spent_so_far (h : Given j v m) (deep : 80 ≤ v.a.depth)
     List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl
   · exact .inr ⟨(j.pl.vm + 296, 8), by simp, by rw [BitVec.add_assoc]; exact .refl _⟩
-  · exact .inr ⟨(j.pl.main, 24 * 1003), by simp, .refl _⟩
+  · exact .inr ⟨(j.pl.main, 24 * j.pl.rows), by simp, .refl _⟩
   · exact .inl (.refl _)
   · exact .inr ⟨slots v.a.sp, by simp, by
       rw [show layout.frame + 8 = 88 from rfl, up]
@@ -83,9 +84,9 @@ returns nil. -/
 theorem ends (h : Given j v m) (known : Known j.p lib j.H d v.I m base code)
     (blocks : Blocks base code neg join next) {depth : Nat} (deep : 80 + depth ≤ v.a.depth)
     (low : 8 + d ≤ depth) (canonical : link.toNat < 2 ^ 47)
-    (b : StackStage j.p j.H layout (ranges (j.pl.vm + 288) j.pl.main 1003) (v.a.sp - word 80) v.g
-      depth v.I m m (j.pl.vm + 288) j.pl.main 1003 [(120, 8, j.pl.vm), (80, 8, link)] cost items
-        t.mem)
+    (b : StackStage j.p j.H layout (ranges (j.pl.vm + 288) j.pl.main j.pl.rows) (v.a.sp - word 80)
+      v.g depth v.I m m (j.pl.vm + 288) j.pl.main j.pl.rows [(120, 8, j.pl.vm), (80, 8, link)] cost
+        items t.mem)
     (same : rest = items.map Item.bytes) (seen : ∀ x ∈ items, x.At j.p v.I m)
     (run : Runs (base + word join) (v.a.sp - word 80) v.g t)
     (self : t.regs 6 = j.pl.vm) (new : t.regs 2 = condWord c v.st.conditions)
@@ -107,15 +108,15 @@ theorem ends (h : Given j v m) (known : Known j.p lib j.H d v.I m base code)
     rw [show word 88 = word 80 + 8 by decide, ← BitVec.add_assoc, BitVec.sub_add_cancel]
   have spent := spent_so_far h (by omega) b.stage.effect
   have wide {cost : Nat} {heap : Memory} (spent : GoSpent j.H v.a.sp
-      [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * 1003)] cost m heap) :
+      [slots v.a.sp, (j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows)] cost m heap) :
       GoFrame j.p j.H v.a v.g v.I m heap := spent.frame h.frame fun x mem r one =>
     h.holds.spare h.frame top.ge x mem r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at one
       rcases one with rfl | rfl | rfl <;> simp [cells, openWords])
   have stacked {heap : Memory} (f : GoFrame j.p j.H v.a v.g v.I m heap)
-      (holds : ScriptStack.Holds heap (j.pl.vm + 288) j.pl.main 1003 items) :
+      (holds : ScriptStack.Holds heap (j.pl.vm + 288) j.pl.main j.pl.rows items) :
       ∃ items, rest = items.map Item.bytes ∧
-        Stacked j.p v.I heap (j.pl.vm + 296) j.pl.main 1003 items :=
+        Stacked j.p v.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items :=
     ⟨items, same, holds.stacked (by rw [BitVec.add_assoc]; rfl) fun y mem =>
       item_kept (seen y mem) fun x mine => ⟨mine, f.same x mine⟩⟩
   have stack := stacked (wide spent) b.holds

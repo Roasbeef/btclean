@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.ModelTaprootSupplies
+import BtcLean.Impl.ISA.X86.ModelTaprootTools
 import BtcLean.Impl.ISA.X86.TreeGuarded
 import BtcLean.Impl.ISA.X86.TreeLibrary
 import BtcLean.Impl.ISA.X86.TreePathEngine
@@ -37,8 +37,8 @@ variable {body : TxBody} {i most : Nat} {input : TxIn} {pk key control script : 
   {items inputs : List (List UInt8)} {outs : List TxOut} {amount : Word} {flags : Script.Flags}
   {f : Flags} {coins : List Coin} {tx : Tx} {coin : Coin}
 
-/-- The longest message of a library call, and the heap that one call takes at most. -/
-private def limit : Nat := 2 ^ 32
+/-- The longest message. -/
+private def limit : Nat := 2 ^ 31 + 64
 
 private theorem tree_sub : ∀ t ∈ treeTexts, t ∈ code := by
   unfold treeTexts
@@ -52,39 +52,35 @@ private theorem constant_sub : ∀ t ∈ treeConstants, t ∈ data := by
   simp [data, OpCheckSig.tables, pathConstants, GoElement.base, GoElement.image]
 
 /-- The code and the library calls for the commitment. -/
-theorem tree_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 62)
-    (large : 64 ≤ most) (price : arena.heap.charge most ≤ most) :
+theorem tree_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 58) :
     TreeTools permissions (Services.loopLibrary arena) heap Stored
-      (minted body i input pk items outs amount) costs.stack most most := by
-  have runtime := (Services.loop_services (p := permissions) usable 16).guarded
+      (minted body i input pk items outs amount) costs.stack (fare most) most := by
+  have runtime := (Services.loop_services (p := permissions) usable costs.stack).guarded
   have signing := runtime.signing Stored (minted body i input pk items outs amount)
   have bytes := tap_constants (outs := outs) (amount := amount) l r
     (t := (btcdAMD64ByteTypeBase, btcdAMD64ByteType)) (constant_sub _ (.head _))
   exact {
-    base := (tap_tools l r small (by omega) price).verify.hash
+    base := (tap_tools l r small).verify.hash
     texts := fun t mem => tap_texts l r (tree_sub t mem)
     constants := fun t mem => tap_constants l r (constant_sub t mem)
     tags := fun k => by
       cases k <;> exact ⟨tap_constants l r (by simp [data, pathConstants, TapTag.x86]),
         tap_constants l r (by simp [data, pathConstants, TapTag.x86])⟩
-    calls := (Services.tree_services usable small (by omega) bytes.1).guarded
-    bytes := (Services.annex_services usable small price (by omega)).guarded
+    calls := (Services.tree_services usable (by omega) bytes.1).guarded
     copies := signing.copies
     compares := signing.compares
     keys := (Services.schnorr_services (p := permissions) (A := arena)).guarded
-    errors := Services.error_services signing.boxes }
+    errors := Services.error_services signing.boxes
+    deep := by decide }
 
 /-- The linked program and the library of the example meet the premises about Execute. -/
 theorem tree_supplies (l : Fits body i input [] pk) (r : Room ledge items) :
-    TreeSupplies permissions (Services.loopLibrary arena) heap (seat 2720) costs Stored
-      (minted body i input pk items outs amount) body (2 ^ 30) dues 2216 limit 166 limit where
-  toTapSupplies := tap_supplies l r
-  build := tap_tools l r (by decide) (by decide) (by
-    change 8 * ((limit + 7) / 8) ≤ limit
-    decide)
-  tree := tree_tools l r (by decide) (by decide) (by
-    change 8 * ((limit + 7) / 8) ≤ limit
-    decide)
+    TreeSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
+      (minted body i input pk items outs amount) body (2 ^ 30) dues 2880 (fare limit) 166
+      limit where
+  toTapSupplies := tap_supplies l r le_rfl
+  build := tap_tools l r (by decide)
+  tree := tree_tools l r (by decide)
   scan := tap_texts l r (by simp [code, scriptPath])
   pay n few := by
     have := charge_le n
@@ -94,30 +90,32 @@ theorem tree_supplies (l : Fits body i input [] pk) (r : Room ledge items) :
 
 /-- What the check takes at most from the heap. -/
 private theorem budget (control : List UInt8) :
-    WitnessTap.tapBudget heap (2 ^ 30) (treeCost heap limit 166 control) ≤ 140 * limit := by
+    WitnessTap.tapBudget heap (2 ^ 30) (treeCost heap (fare limit) 166 control) ≤
+      140 * fare limit := by
   have c24 := charge_le 24
   have c32 := charge_le 32
   have c40 := charge_le 40
   have c72 := charge_le 72
-  have large : 2 ^ 30 + 100000 ≤ limit := by decide
-  have pair : Taproot.pairCost heap limit ≤ limit + 71 := by
+  have large : 2 ^ 30 + 100000 ≤ fare limit := by decide
+  have pair : Taproot.pairCost heap (fare limit) ≤ fare limit + 71 := by
     have := charge_le 64
     unfold Taproot.pairCost
     omega
-  have nodes : min 128 ((control.length - 33) / 32) * Taproot.pairCost heap limit ≤
-      128 * Taproot.pairCost heap limit := Nat.mul_le_mul_right _ (Nat.min_le_left _ _)
+  have nodes : min 128 ((control.length - 33) / 32) * Taproot.pairCost heap (fare limit) ≤
+      128 * Taproot.pairCost heap (fare limit) := Nat.mul_le_mul_right _ (Nat.min_le_left _ _)
   unfold WitnessTap.tapBudget treeCost earlyCost checkCost Taproot.commitCost Taproot.rootCost
     Taproot.leafCost Taproot.keyCost
-  generalize min 128 ((control.length - 33) / 32) * Taproot.pairCost heap limit = total at *
-  generalize Taproot.pairCost heap limit = one at *
-  generalize limit = most at *
+  generalize min 128 ((control.length - 33) / 32) * Taproot.pairCost heap (fare limit) =
+    total at *
+  generalize Taproot.pairCost heap (fare limit) = one at *
+  generalize fare limit = most at *
   generalize heap.charge 24 = a, heap.charge 32 = b, heap.charge 40 = c,
     heap.charge 72 = d at *
   omega
 
 /-- From NewEngine's entry to Execute's return, btcd agrees with the full Script check on every
 script path of Taproot that ends before its script runs and that fits in the example. The
-witness can have an annex and up to 1,000 items. No assumption about the machine is left. -/
+witness can have an annex and up to 2,000 items. No assumption about the machine is left. -/
 theorem engine_tree_example (bounds : Spend.TxLimits tx.body)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -126,13 +124,13 @@ theorem engine_tree_example (bounds : Spend.TxLimits tx.body)
     (paired : flags.p2sh = true) (active : flags.witness = true ∧ flags.taproot = true)
     (split : (stripAnnex (tx.inputWitness i)).reverse = control :: script :: inputs)
     (early : earlyVerdict key control script ≠ none)
-    (few : (tx.inputWitness i).length ≤ 1000 ∧ (tx.inputWitness i).flatten.length < 2 ^ 31) :
+    (few : (tx.inputWitness i).length ≤ 2000 ∧ (tx.inputWitness i).flatten.length < 2 ^ 31) :
     TapChecks tx.body i input (versionOneScript key) (tx.inputWitness i) (coins.map Coin.output)
       coin.output.value.toBitVec flags f (scriptCheck flags coins i tx) := by
   obtain ⟨ok, early⟩ := Option.ne_none_iff_exists'.mp early
   have long := Loop.key_length size
   have l := fits_of (pk := versionOneScript key) bounds selected left (Nat.zero_le _) (by omega)
-  have small : (tx.inputWitness i).length ≤ 1000 ∧
+  have small : (tx.inputWitness i).length ≤ 2000 ∧
       (tx.inputWitness i).flatten.length ≤ 2 ^ 40 := by omega
   have short : script.length < 2 ^ 31 := by
     have mem := List.mem_of_getElem? (split_items split).2.2.2
@@ -141,8 +139,8 @@ theorem engine_tree_example (bounds : Spend.TxLimits tx.body)
       exact List.le_sum_of_mem (List.mem_map_of_mem mem)
     omega
   have h := minted_tap (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
-    (amount := coin.output.value.toBitVec) (depth := 2720) (room := 34 * dues + 140 * limit) l small
-    rfl rfl paired active size (by decide) (by decide)
+    (amount := coin.output.value.toBitVec) (depth := 3384) (room := 34 * dues + 140 * fare limit)
+    l small rfl rfl paired active size (by decide) (by decide)
   obtain ⟨vm, pair, main, alt, q, s, ret, run⟩ :=
     (tree_supplies l (ledge_room small.1 small.2)).spends h
       (by rw [things_bytes]; exact split) early

@@ -31,24 +31,29 @@ abbrev layout : Layout := ⟨176, 48⟩
 structure Input where
   /-- The method table. -/
   tab : Word
-  /-- The digest. -/
-  digest : Word
+  /-- The object behind the writer. -/
+  sink : Word
   /-- The bytes. -/
   src : Word
   /-- Their number. -/
   n : Nat
   /-- The capacity of the slice. -/
   cap : Word
+  /-- The kind of the writer. -/
+  kind : Sink
+
+/-- The writer. -/
+abbrev Input.port (a : Input) : Port := .bare a.tab a.sink a.kind
 
 /-- The arguments in their registers. The writers ignore the protocol
 version. -/
 def Input.Args (a : Input) (s : State) : Prop :=
-  s.regs 0 = a.tab ∧ s.regs 3 = a.digest ∧ s.regs 7 = a.src ∧ s.regs 6 = word a.n ∧
+  s.regs 0 = a.tab ∧ s.regs 3 = a.sink ∧ s.regs 7 = a.src ∧ s.regs 6 = word a.n ∧
     s.regs 8 = a.cap
 
 /-- The arguments that the routine saves. -/
 abbrev saved (a : Input) (link : Word) : Fields :=
-  [(184, 8, a.tab), (192, 8, a.digest), (208, 8, a.src), (216, 8, word a.n), (224, 8, a.cap),
+  [(184, 8, a.tab), (192, 8, a.sink), (208, 8, a.src), (216, 8, word a.n), (224, 8, a.cap),
     (176, 8, link)]
 
 variable {p : Permissions} {H : GoHeap} {sp g b link : Word} {a : Input} {depth : Nat}
@@ -86,7 +91,7 @@ theorem enter (h : Kept p H layout sp g depth I start s.mem [(176, 8, link)] 0 s
   go_step text run [r7]
   go_put user code k text 208 8 (a.src) rfl
   go_step text run [r3]
-  go_put user code k text 192 8 (a.digest) rfl
+  go_put user code k text 192 8 (a.sink) rfl
   go_step text run [r0]
   go_put user code k text 184 8 (a.tab) rfl
   go_step text run [r8]
@@ -246,13 +251,13 @@ theorem body {chan : Word}
     (deep : 8 ≤ depth) (run : Runs (here + 294) sp g s) (r2 : s.regs 2 = b)
     (r12 : s.regs 12 = 8) :
     CheckedArrives p s fun u => Enters btcdAMD64WriteVarBytesBufBase (here + 358) sp g s.mem u ∧
-      Bytes.Args (.lent a.tab a.digest b 8) b a.src a.cap a.n u := by
+      Bytes.Args (.lent a.tab a.sink b 8 a.kind) b a.src a.cap a.n u := by
   have ex := code.1
   have k := h
   have text := code.now k.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  go_step text run [known% k 184 8 (a.tab), known% k 192 8 (a.digest), known% k 208 8 (a.src),
+  go_step text run [known% k 184 8 (a.tab), known% k 192 8 (a.sink), known% k 208 8 (a.src),
     known% k 216 8 (word a.n), known% k 224 8 (a.cap), r2, r12]
   exact ⟨k.get user 184 8 (by decide), k.get user 192 8 (by decide), k.get user 200 4 (by decide),
     k.get user 208 8 (by decide), k.get user 216 8 (by decide), k.get user 224 8 (by decide),

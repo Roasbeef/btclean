@@ -37,7 +37,8 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The loop reads the token at the cursor. -/
 theorem Between.token (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
-    (h : Between H S base start E mine (k + 1) u.mem s L)
+    (h : Between H S base start E mine
+      (k + units (Output.payload (E.code.drop pos)).length) u.mem s L)
     (site : EvalSite fs E (evalEntry + 490) u)
     (cursor : E.cursor = E.data + word pos) (inside : pos ≤ E.code.length)
     (next : ∀ v new cap z, EvalSite fs E (evalEntry + 533) v →
@@ -53,7 +54,7 @@ theorem Between.token (fixed : EvalFixed p H lib S base start fs E) (exec : Eval
     (h.resume fixed exec h.items stage)
 
 /-- The slot for the first false conditional says if the branch runs. -/
-private theorem during_test (small : s.conditions.length ≤ 32768) :
+private theorem during_test (small : s.conditions.length ≤ 4000000) :
     noneClosed (E.during s L).closed = s.conditions.all id := noneClosed_closedWord small
 
 open Classical in
@@ -61,11 +62,13 @@ open Classical in
 contains the new count. A tapscript comes here with every opcode. -/
 private theorem afterCount
     (around : EvalAround p H lib S base start fs E table tx cache ctx c encode pair)
-    (exec : EvalExec S E) (h : Between H S base start E mine (k + cost) u.mem s L)
+    (exec : EvalExec S E)
+    (h : Between H S base start E mine (k + (cost + wide L.rows.length)) u.mem s L)
     (payload : L.last = data) (short : data.length ≤ 520) (cursor : E.cursor = E.data + word next)
     (inside : next ≤ E.code.length) (position : s.opcodePosition < next)
     (open_ : s.conditions.length ≤ s.opcodePosition)
-    (few : s.stack.length + s.altStack.length ≤ 1100) (counted : s.opCount ≤ 201)
+    (few : s.stack.length + s.altStack.length ≤ 4000000)
+    (side : s.altStack.length ≤ 1000) (counted : s.opCount ≤ 201)
     (budget : E.version = 3#64 → 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (site : EvalSite fs E (evalEntry + 589) u) (code : u.regs 6 = word op.toNat)
     (one : u.regs 13 = 1) (opcode : readLE u.mem (E.sp + 180#64) 4 = word op.toNat)
@@ -121,7 +124,7 @@ private theorem afterCount
     have r12 := (kept 12 (by decide) (by decide) (by decide) (by decide)).trans script
     have r13 := (kept 13 (by decide) (by decide) (by decide) (by decide)).trans one
     refine .code path (runs ⟨exec, memV.symm ▸ h, payload, short, cursor, inside, position,
-      open_, reached, on, few, counted, budget,
+      open_, reached, on, few, side, counted, budget,
       ⟨pcV, r4, r5, r12, tlsV, path.direction.trans df⟩, r6, r13, memV.symm ▸ opcode⟩
       (fun bad => numbers (by rw [bad]; rfl))
       (Stepped.handled fixed exec cursor inside (fun s' done => ?_) done))
@@ -165,11 +168,13 @@ private theorem afterCount
 
 /-- After the reader the step has the result of the reference. -/
 theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache ctx c encode pair)
-    (exec : EvalExec S E) (h : Between H S base start E mine (k + cost) u.mem s L)
+    (exec : EvalExec S E)
+    (h : Between H S base start E mine (k + (cost + wide L.rows.length)) u.mem s L)
     (payload : L.last = t.data) (cursor : E.cursor = E.data + word next)
     (inside : next ≤ E.code.length) (position : s.opcodePosition < next)
     (open_ : s.conditions.length ≤ s.opcodePosition)
-    (few : s.stack.length + s.altStack.length ≤ 1100) (counted : s.opCount ≤ 201)
+    (few : s.stack.length + s.altStack.length ≤ 4000000)
+    (side : s.altStack.length ≤ 1000) (counted : s.opCount ≤ 201)
     (budget : E.version = 3#64 → 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (site : EvalSite fs E (evalEntry + 533) u) (value : u.regs 0 = 1)
     (opcode : readLE u.mem (E.sp + 180#64) 4 = word t.opcode.toNat)
@@ -218,7 +223,7 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
       (fs := fsV) linked room top frame value begin_ stop (by omega) opcode
       t.opcode.toNat_lt (versionAt.trans (around.tap.mpr tap))
     exact .code path (afterCount around exec (same.symm ▸ h) payload (not_lt.mp long) cursor inside
-      position open_ few counted budget ⟨pcV, topV, frameV, scriptV.trans script, tlsV,
+      position open_ few side counted budget ⟨pcV, topV, frameV, scriptV.trans script, tlsV,
         path.direction.trans df⟩ codeV oneV (same.symm ▸ opcode) runs numbers done)
   have old : c.sigVersion.isPreTapscript = true := by
     revert tap
@@ -248,7 +253,7 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
       obtain ⟨-, v, more, pcV, tlsV, kept, memV⟩ := jumpUncounted (f := f1) (fs := fs1) linked room
         (around.services.dispatch h.stage.work) around.services.tableRead frame1 code1 low minimal
       refine .code (path.trans more) (runs ⟨exec, memV.symm ▸ h, payload, not_lt.mp long, cursor,
-        inside, position, open_, .inl live, on, few, counted, budget,
+        inside, position, open_, .inl live, on, few, side, counted, budget,
         ⟨pcV, (kept 4 (by decide) (by decide) (by decide) (by decide)).trans top1,
           (kept 5 (by decide) (by decide) (by decide) (by decide)).trans frame1,
           (kept 12 (by decide) (by decide) (by decide) (by decide)).trans (script1.trans script),
@@ -290,7 +295,8 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
   have count : readLE m1 (E.sp + 100#64) 4 = word (s.opCount + 1) := by
     rw [same1, StackReads.four]
     exact Counts.low (by omega)
-  have h1 : Between H S base start E mine (k + cost) m1 { s with opCount := s.opCount + 1 } L :=
+  have h1 : Between H S base start E mine (k + (cost + wide L.rows.length)) m1
+      { s with opCount := s.opCount + 1 } L :=
     h.vars fixed exec keep (by decide) (by decide)
       ((skip _ _ (by decide)).trans (cell 88#64 8 (E.during s L).codeStart
         (by simp [EvalCall.cells])))
@@ -313,7 +319,7 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
   obtain ⟨-, v, more, pcV, tlsV, kept, memV⟩ := counting (f := f1) (fs := fs1) linked1 room frame1
     count (by omega)
   exact .code (path.trans more) (afterCount (s := { s with opCount := s.opCount + 1 }) around exec
-    (memV.symm ▸ h1) payload (not_lt.mp long) cursor inside position open_ few (not_lt.mp many)
+    (memV.symm ▸ h1) payload (not_lt.mp long) cursor inside position open_ few side (not_lt.mp many)
     budget
     ⟨pcV, (kept 4 (by decide) (by decide) (by decide)).trans top1,
       (kept 5 (by decide) (by decide) (by decide)).trans frame1,

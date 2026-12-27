@@ -18,14 +18,15 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 set_option maxRecDepth 65536
 
 /-- OP_PICK. -/
-theorem pickRuns : StackRuns 3 0x79 := by
-  refine StackRuns.pickOrRoll (roll := false) (by decide) (fun _ _ _ _ => rfl) ?_
+theorem pickRuns : StackGrows 3 0x79 := by
+  refine StackGrows.pickOrRoll (roll := false) (by decide) (fun _ _ _ _ => rfl) ?_
   intro p H lib S base start fs E mine k n old room last out cap front tail row u post fixed h site
     ready cell few done
   refine (SaveSite.of (pickFirst (Nat.succ_pos tail.length)) pickFirstGot
     (pickFirstHold (Nat.succ_pos _)) pickFirstBack pickFirstFinish (fun _ _ _ _ => rfl)
-    (fun _ _ _ _ => rfl) (by decide) (by decide)) (k := k + 2) fixed h rfl (Nat.zero_le _)
+    (fun _ _ _ _ => rfl) (by decide) (by decide)) fixed h rfl (Nat.zero_le _)
     (by simp) site ready cell fun v t h site r13 => ?_
-  exact pickPushed fixed h (h.stage.short row (by simp)) (by simp; omega) site r13 done
+  exact pickPushed fixed (h.ready (by simp)) (h.stage.short row (by simp)) (by simp; omega) site r13
+    done
 
 end BtcLean.Impl.ISA.X86.Interpreter

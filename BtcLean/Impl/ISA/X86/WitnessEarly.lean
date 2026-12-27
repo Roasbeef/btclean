@@ -35,7 +35,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {need version k : Nat} {flags : Script.Flags} {ctx : SpendContext} {C : ProgramCall}
   {mine : List (Word × Nat)} {u : State} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {program : List UInt8} {wrapped : Bool}
-  {verdict : Except SpendError Unit}
+  {verdict : Except SpendError Unit} {zero : Prop}
 
 /-- Consensus never sets the flag for upgradable witness programs. -/
 private theorem upgradableOff (flags : Script.Flags) :
@@ -74,7 +74,7 @@ theorem runs_taproot
 /-- The function accepts every witness for a program without a rule. Here it
 does not need the TAPROOT flag. -/
 private theorem runs_later (main : VerifySpend p H S base R table tx cache ctx flags)
-    (spend : WitnessSpend p H S base R table tx cache src rows ctx)
+    (spend : WitnessSpend p H S base R table tx cache src rows ctx zero)
     (free : Free flags version program wrapped) (small : version ≤ 16)
     (other : ¬(version = 1 ∧ program.length = 32 ∧ wrapped = false)) :
     ProgramRuns p H lib S base fs version wrapped program R.flags R.checker R.witness 0
@@ -88,7 +88,7 @@ private theorem runs_later (main : VerifySpend p H S base R table tx cache ctx f
 
 /-- The function accepts every witness for a program without a rule. -/
 theorem runs_free (main : VerifySpend p H S base R table tx cache ctx flags)
-    (spend : WitnessSpend p H S base R table tx cache src rows ctx)
+    (spend : WitnessSpend p H S base R table tx cache src rows ctx zero)
     (free : Free flags version program wrapped) (small : version ≤ 16) :
     ProgramRuns p H lib S base fs version wrapped program R.flags R.checker R.witness 0
       (verifyWitnessProgram flags ctx R.items version program wrapped) := by
@@ -105,16 +105,15 @@ theorem runs_free (main : VerifySpend p H S base R table tx cache ctx flags)
 program that does not follow the Taproot rules. -/
 theorem runs_early (services : Interpreter.Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
-    (spend : WitnessSpend p H S base R table tx cache src rows ctx) (small : version ≤ 16)
-    (early : version ≠ 0 → Free flags version program wrapped)
-    (few : version = 0 → program.length = 32 → R.items.length ≤ 1101)
+    (spend : WitnessSpend p H S base R table tx cache src rows ctx zero) (runs : version = 0 → zero)
+    (small : version ≤ 16) (early : version ≠ 0 → Free flags version program wrapped)
     (numbers : verifyWitnessProgram flags ctx R.items version program wrapped =
       .error (.script .invalidNumber) → Interpreter.Throws p H lib S base) :
     ProgramRuns p H lib S base fs version wrapped program R.flags R.checker R.witness
       (requests R.items) (verifyWitnessProgram flags ctx R.items version program wrapped) := by
-  by_cases zero : version = 0
-  · subst zero
-    exact runs_zero services main spend (few rfl) numbers
-  · exact runs_more (runs_free main spend (early zero) small) (Nat.zero_le _)
+  by_cases first : version = 0
+  · subst first
+    exact runs_zero services main spend (runs rfl) numbers
+  · exact runs_more (runs_free main spend (early first) small) (Nat.zero_le _)
 
 end BtcLean.Impl.ISA.X86.Witness

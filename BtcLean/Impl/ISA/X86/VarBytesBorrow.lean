@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.VarBytesBlocks
 import BtcLean.Impl.ISA.X86.WireLend
-import BtcLean.Impl.ISA.X86.WireWriters
+import BtcLean.Impl.ISA.X86.WireLoans
 
 /-!
   # How WriteVarBytes gets its buffer on x86-64
@@ -23,40 +23,40 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link : Word} {a : Input}
-  {depth d fee : Nat} {I : Word → Prop} {start first : Memory} {msg : List UInt8} {s : State}
+  {depth d : Nat} {I : Word → Prop} {start first : Memory} {msg : List UInt8} {s : State}
 
-/-- The state in which the wrapper has the buffer `b`. -/
+/-- The state in which the wrapper has the buffer `b`. The ranges behind the
+writer are those of the entry. -/
 def Lent (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : Word → Prop)
     (start first : Memory) (a : Input) (link : Word) (msg : List UInt8) (b : Word) (u : State) :
     Prop :=
   Runs (here + 192) sp g u ∧ u.regs 2 = b ∧ u.regs 12 = 8 ∧ New p H b 8 first u.mem ∧
-    Bench p H layout (.bare a.tab a.digest) sp g depth I start first
-      (saved a link) (H.charge 8) msg u.mem
+    a.port.parts u.mem = a.port.parts first ∧
+    Bench p H layout a.port sp g depth I start first (saved a link) (H.charge 8) msg u.mem
 
 /-- Every run from the entry gets a buffer. -/
 theorem borrow_run
-    (bench : Bench p H layout (.bare a.tab a.digest) sp g depth I start s.mem [(176, 8, link)]
-      0 msg s.mem)
-    (run : Runs here (sp + word 176) g s) (needs : Writers p lib H d fee I start)
-    (deep : 8 + d ≤ depth) (args : a.Args s)
-    (room : H.charge 8 ≤ H.room s.mem) :
+    (bench : Bench p H layout a.port sp g depth I start s.mem [(176, 8, link)] 0 msg s.mem)
+    (run : Runs here (sp + word 176) g s) (loans : Loans p lib H d I start)
+    (code : Linked p I start (here, btcdAMD64WriteVarBytes)) (deep : 8 + d ≤ depth)
+    (args : a.Args s) (room : H.charge 8 ≤ H.room s.mem) :
     Served p lib (fun u => ∃ b, Lent p H sp g depth I start s.mem a link msg b u)
       s := by
-  have user := needs.user
-  have code := needs.writers (btcdAMD64WriteVarBytesBase, btcdAMD64WriteVarBytes)
-    (by simp [writerTexts])
-  have recv := needs.outer (btcdAMD64SelectRecvBase, btcdAMD64SelectRecv) (by simp [lendTexts])
-  have make := needs.outer (btcdAMD64MakeSliceBase, btcdAMD64MakeSlice) (by simp [lendTexts])
+  have user := loans.codes.1
+  have recv := loans.outer (btcdAMD64SelectRecvBase, btcdAMD64SelectRecv) (by simp [lendTexts])
+  have make := loans.outer (btcdAMD64MakeSliceBase, btcdAMD64MakeSlice) (by simp [lendTexts])
   have some' : 8 ≤ depth := by omega
   refine Served.block (enter bench.kept code user run args) fun t ⟨run, k⟩ => ?_
+  have same := bench.steady k
   have bench := bench.turn k
-  refine Served.block (ask bench.kept code user some' run needs.cell)
+  refine Served.block (ask bench.kept code user some' run loans.cell)
     fun u ⟨m, k, at_, u0, u3⟩ => ?_
+  have same := (bench.steady k).trans same
   have bench := bench.turn k
   have even : sp.toNat % 8 = 0 := bench.kept.frame.aligned
-  refine (needs.pool.recv I start u (at_.enter bench.kept.frame recv deep (by decide) (by decide))
+  refine (loans.pool.recv I start u (at_.enter bench.kept.frame recv deep (by decide) (by decide))
     (u3.trans ((at_.frame bench.kept.frame some').read
-      (needs.cell.mono fun _ h => h.2)).symm) ?_
+      (loans.cell.mono fun _ h => h.2)).symm) ?_
     (by rw [u0]; exact bench.kept.part at_ deep (by decide) (by decide))).run
     fun v ⟨back, result, effect⟩ => ?_
   · rw [u0, BitVec.toNat_add]
@@ -72,6 +72,7 @@ theorem borrow_run
     exact ⟨_, .tail _ (.head _), congrArg (·, 16) (BitVec.add_zero sp).symm⟩)
     (of_decide_eq_true rfl) (by decide)
   have before := bench.effect.grown.trans grown
+  have same := (bench.steady k).trans same
   have bench := bench.turn k
   have run := at_.back back
   rcases result with none | ⟨some, new, cap⟩
@@ -81,19 +82,20 @@ theorem borrow_run
       have := bench.effect.grown.room
       change 0 + H.charge 8 ≤ _
       omega
-    refine bench.kept.slice needs.slices at_ make deep (by decide) needs.byte w0 w3 w1 le_rfl
+    refine bench.kept.slice loans.slices at_ make deep (by decide) loans.byte w0 w3 w1 le_rfl
       (by decide) room (of_decide_eq_true rfl) (by decide) fun x run k _ fresh => ?_
     have old := bench.effect.grown
+    have same := (bench.steady k).trans same
     have bench := bench.turn k
     refine Served.block (made bench.kept code run) fun y ⟨run, y2, y12, ym⟩ =>
-      .done ⟨_, run, y2, y12, ?_, ?_⟩
+      .done ⟨_, run, y2, y12, ?_, ym ▸ same, ?_⟩
     · rw [ym]
       exact fresh.toNew.before old
     rw [ym]
     exact bench.weaken (by change _ + (0 + H.charge 8) ≤ _; omega)
   refine Served.block (hit bench.kept code user run some (by
     rw [BitVec.add_assoc] at cap
-    exact cap)) fun y ⟨run, y2, y12, ym⟩ => .done ⟨_, run, y2, y12, ?_, ?_⟩
+    exact cap)) fun y ⟨run, y2, y12, ym⟩ => .done ⟨_, run, y2, y12, ?_, ym ▸ same, ?_⟩
   · rw [ym]
     exact new.before before
   rw [ym]

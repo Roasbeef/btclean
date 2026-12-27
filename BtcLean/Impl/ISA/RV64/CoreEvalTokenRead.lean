@@ -226,7 +226,8 @@ theorem Stage.tokenCall (fixed : EvalFixed p H lib S base start cell E)
 
 /-- The loop reads the token at the cursor. -/
 theorem Stage.token (fixed : EvalFixed p H lib S base start cell E)
-    (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows [])
+    (h : Stage H S base start E mine
+      (k + units (Output.payload (E.code.drop pos)).length) u.mem n old room last out cap rows [])
     (site : EvalSite E (evalEntry + 372) u)
     (cursor : E.cursor = E.data + word pos) (inside : pos ≤ E.code.length)
     (next : ∀ v new cap' c, EvalSite (E.at_ c) (evalEntry + 400) v →

@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Spend (versionOneScript)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
-open BtcLean.Impl.ISA.X86.Loop (ErrorCode Fees)
+open BtcLean.Impl.ISA.X86.Loop (ErrorCode Fees taken taken_covers)
 open BtcLean.Impl.ISA.X86.NewEngine
 open BtcLean.Impl.ISA.X86.WitnessKeyPath (verify)
 open BtcLean.Script (SpendContext scriptCheck)
@@ -70,6 +70,31 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {flags : Script.Flags} {lib : Library} {fee : Fees} {coins : List Coin} {tx : Tx}
   {input : TxIn} {coin : Coin}
 
+/-- For every spend of a Taproot output without a witness, Execute agrees with the full Script check
+on every engine that NewEngine returns. -/
+theorem TapReturned.empty_agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word}
+    {s : State}
+    (h : TapReturned p live I J respond H a (34 * F + spare) m r f old fs ra wit [] wcap key at_
+      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s)
+    (g : TapSupplies p lib H a fee I m tx.body base F need)
+    (rich : tapBudget H base (H.charge 24) ≤ spare)
+    (selected : tx.body.inputs.val[i]? = some input) (coined : coins[i]? = some coin)
+    (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
+    (right : coin.output.scriptPubKey.code.val = versionOneScript key)
+    (witness : tx.inputWitness i = []) :
+    Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  have ⟨deep, cached⟩ := TapSupplies.bounds (ctx := ⟨coins.map Coin.output, i, tx⟩) g flags
+  have same := h.rested.carry h.wide
+  have opened := h.opened (taken_covers h.wide)
+  refine h.agrees (tall := need) (V := False) g ?_ (taproot_empty ..) (by omega) rich selected
+    coined ordered left right witness
+  exact empty_decides (prog := r 0 + 2)
+    ⟨opened.names.2.1, opened.names.2.2.1.trans (by rw [opened.size]; rfl), opened.names.1⟩
+    opened.input.some.1 opened.fixed (by rw [opened.flags]; exact taproot_flag h.active.2)
+    opened.spend.mark (g.code.steady same) g.between.user
+    ((g.image.error g.runtime).steady g.between.opcodes same)
+    (g.between.steady same).opcodes cached (by omega)
+
 /-- For every spend of a Taproot output without a witness, NewEngine returns an engine, and
 Execute agrees with the full Script check. -/
 theorem TapCaller.spends_empty
@@ -84,14 +109,8 @@ theorem TapCaller.spends_empty
     ∃ vm pair main alt q s, ReturnedFetched p live respond old fs vm pair main alt r f m at_.script
         at_.cap (nativeWords r 1 key.length) n row obj method out q s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  have ⟨deep, cached⟩ := TapSupplies.bounds (ctx := ⟨coins.map Coin.output, i, tx⟩) g flags
-  refine h.spends (tall := need) (V := False) g (fun vm pair main alt q s ret opened same => ?_)
-    (taproot_empty ..) (by omega) rich selected coined ordered left right witness
-  exact empty_decides (prog := r 0 + 2)
-    ⟨opened.names.2.1, opened.names.2.2.1.trans (by rw [h.program]; rfl), opened.names.1⟩
-    opened.input.some.1 opened.fixed (by rw [opened.flags]; exact taproot_flag h.active.2)
-    opened.spend.mark (g.code.steady same) g.between.user
-    ((g.image.error g.runtime).steady g.between.opcodes same)
-    (g.between.steady same).opcodes cached (by omega)
+  obtain ⟨vm, pair, main, alt, q, s, ret⟩ := h.returns
+  exact ⟨vm, pair, main, alt, q, s, ret,
+    (h.returned ret).empty_agrees g rich selected coined ordered left right witness⟩
 
 end BtcLean.Impl.ISA.X86.WitnessTap

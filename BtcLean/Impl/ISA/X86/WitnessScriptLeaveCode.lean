@@ -28,8 +28,9 @@ variable {p : Permissions} {m : Memory} {fs sp cur a b out stop err guard back :
 
 /-- The test starts with the first element. -/
 theorem checkStart (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
-    (frame : r 5 = sp + 144#64) (end_ : r 0 = out + word (24 * n)) (some : n ≠ 0) (few : n ≤ 2304)
-    (version : readLE m (sp + 36#64) 4 = 1) (first : readLE m (sp + 16#64) 8 = out)
+    (frame : r 5 = sp + 144#64) (end_ : r 0 = out + word (24 * n)) (some : n ≠ 0)
+    (few : n ≤ 8000512) (version : readLE m (sp + 36#64) 4 = 1)
+    (first : readLE m (sp + 16#64) 8 = out)
     (last : readLE m (sp + 40#64) 8 = out + word (24 * n)) :
     CheckedArrives p ⟨executeEntry + 320, r, f, m, fs⟩ (fun t =>
       t.pc = executeEntry + 374 ∧ t.fsBase = fs ∧ t.regs 13 = out ∧
@@ -50,7 +51,7 @@ theorem checkStart (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
 /-- One element is measured. -/
 theorem checkRow (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
     (frame : r 5 = sp + 144#64) (at_ : r 13 = cur) (read : UserSpan p.readable cur 24)
-    (first : readLE m cur 8 = a) (last : readLE m (cur + 8#64) 8 = a + word l) (small : l ≤ 32768)
+    (first : readLE m cur 8 = a) (last : readLE m (cur + 8#64) 8 = a + word l) (small : l ≤ 4000000)
     (cell : readLE m (sp + 40#64) 8 = stop) :
     CheckedArrives p ⟨executeEntry + 374, r, f, m, fs⟩ (fun t =>
       t.fsBase = fs ∧ t.mem = m ∧

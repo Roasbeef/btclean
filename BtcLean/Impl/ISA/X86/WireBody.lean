@@ -32,12 +32,13 @@ namespace Body
 theorem inputs_open
     (bench : Bench p H layout w sp g (216 + d) I start first [(120, 8, link)] 0 msg s.mem)
     (run : Runs here (sp + word 120) g s) (needs : Needs p lib H d fee I start)
+    (plain : w.kind = .digest)
     (args : Args w b tx s) (whole : Tx p I start tx) (own : (b, 8) ∈ w.owns)
     (short : msg.length < 2 ^ 59) :
     Served p lib (AtInput p H w sp g (216 + d) I start first tx b link msg 0) s := by
   have user := needs.user
+  have fee := Sink.free plain
   have code := needs.code (btcdAMD64TxEncodeBodyBase, btcdAMD64TxEncodeBody) (by simp [texts])
-  have sha := needs.code (btcdAMD64ShaWriteBase, btcdAMD64ShaWrite) (by simp [texts])
   have writer := needs.code (btcdAMD64WriteVarIntBufBase, btcdAMD64WriteVarIntBuf)
     (by simp [texts])
   have some' : 8 ≤ 216 + d := by omega
@@ -46,18 +47,25 @@ theorem inputs_open
     encodeBitVecLE_length 4 _
   refine Served.block (enter bench code user run args) fun t ⟨run, args, h⟩ => ?_
   refine Served.block (save h code user run args) fun t ⟨run, args, h⟩ => ?_
-  refine Served.block (version (v := (TxRead.body start tx).version) h code user some' run own
+  refine Served.block (version (v := (TxRead.body start tx).version) h code user
+    (needs.serves plain) some' run own
     args whole Tx.version) fun y ⟨m, h, at_, y0, y3, y1, y7, stored⟩ => ?_
   obtain ⟨source, apart⟩ := h.source own (n := 4) (by decide)
-  refine h.write (input := Codec.encode (TxRead.body start tx).version) needs.calls sha at_
+  refine h.write (input := Codec.encode (TxRead.body start tx).version) (needs.serves plain) at_
     (by omega) (by decide) y0 y3 (by rw [y1, four]; rfl) (by rw [y7, four]; decide)
     (by rw [four]; exact source) (by rw [four]; exact apart) (stored_argument stored (by omega))
-    (by rw [four]; omega) (of_decide_eq_true rfl) (by decide) fun z run z3 _ h => ?_
+    (Sink.wide plain (by rw [four]; omega)) (by omega) (by omega) (of_decide_eq_true rfl)
+    (by decide) fun z run z3 h => ?_
   refine Served.block (inputCount h code user some' run z3 whole) fun u ⟨m, h, at_, args⟩ => ?_
-  refine (compact_run (at_.enter h.kept.frame writer calls (by decide) (by decide)) needs le_rfl
-    (h.lend at_ calls (by decide)) own args (whole.inputs.trans (by decide))
-    (by rw [List.length_append, four]; omega)).bind fun x wrote => ?_
-  have h := h.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)
+  refine (compact_run (at_.enter h.kept.frame writer calls (by decide) (by decide)) needs.codes
+    (needs.serves plain) le_rfl (h.lend at_ calls (by decide)) own args
+    (whole.inputs.trans (by decide))
+    (Sink.wide plain (by
+      have := count_most (n := TxRead.count start (tx + 8)) (whole.inputs.trans (by decide))
+      rw [List.length_append, List.length_append, four]
+      omega)) (by omega)).bind fun x wrote => ?_
+  have h := (h.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)).weaken
+    (more := 0) (by omega)
   refine Served.block (inputStart h code user (at_.back wrote.1) wrote.2.1 whole)
     fun v ⟨run, loop, h⟩ => .done ⟨run, loop, ?_⟩
   have size : (TxRead.body start tx).inputs.val.length = TxRead.count start (tx + 8) :=
@@ -68,11 +76,13 @@ theorem inputs_open
 theorem outputs_open
     (at_ : AtInput p H w sp g (216 + d) I start first tx b link msg
       (TxRead.count start (tx + 8)) s)
-    (needs : Needs p lib H d fee I start) (whole : Tx p I start tx) (own : (b, 8) ∈ w.owns)
+    (needs : Needs p lib H d fee I start) (plain : w.kind = .digest) (whole : Tx p I start tx)
+    (own : (b, 8) ∈ w.owns)
     (short : msg.length < 2 ^ 59) :
     Served p lib (AtOutput p H w sp g (216 + d) I start first tx b link msg 0) s := by
   obtain ⟨run, loop, h⟩ := at_
   have user := needs.user
+  have fee := Sink.free plain
   have code := needs.code (btcdAMD64TxEncodeBodyBase, btcdAMD64TxEncodeBody) (by simp [texts])
   have writer := needs.code (btcdAMD64WriteVarIntBufBase, btcdAMD64WriteVarIntBuf)
     (by simp [texts])
@@ -82,10 +92,15 @@ theorem outputs_open
     (n := TxRead.count start (tx + 8))
   have total := whole.short
   refine Served.block (outputCount h code user some' run loop whole) fun u ⟨m, h, at_, args⟩ => ?_
-  refine (compact_run (at_.enter h.kept.frame writer calls (by decide) (by decide)) needs le_rfl
-    (h.lend at_ calls (by decide)) own args (whole.outputs.trans (by decide))
-    (by rw [List.length_append]; omega)).bind fun x wrote => ?_
-  have h := h.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)
+  refine (compact_run (at_.enter h.kept.frame writer calls (by decide) (by decide)) needs.codes
+    (needs.serves plain) le_rfl (h.lend at_ calls (by decide)) own args
+    (whole.outputs.trans (by decide))
+    (Sink.wide plain (by
+      have := count_most (n := TxRead.count start (tx + 32)) (whole.outputs.trans (by decide))
+      rw [List.length_append, List.length_append]
+      omega)) (by omega)).bind fun x wrote => ?_
+  have h := (h.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)).weaken
+    (more := 0) (by omega)
   refine Served.block (outputStart h code user (at_.back wrote.1) wrote.2.1 whole)
     fun v ⟨run, loop, h⟩ => .done ⟨run, loop, ?_⟩
   have size : (TxRead.body start tx).outputs.val.length = TxRead.count start (tx + 32) :=
@@ -107,38 +122,39 @@ end Body
 /-- Every run from the entry appends the stripped serialization. -/
 theorem body_run
     (enter : GoEnter p H depth 64 Body.here btcdAMD64TxEncodeBody I start s)
-    (needs : Needs p lib H d fee I start) (deep : 336 + d ≤ depth)
+    (needs : Needs p lib H d fee I start) (plain : w.kind = .digest) (deep : 336 + d ≤ depth)
     (desk : Desk p H ⟨s.regs 4, depth, 64⟩ I w msg s.mem) (own : (b, 8) ∈ w.owns)
     (args : Body.Args w b tx s) (whole : Tx p I start tx) (short : msg.length < 2 ^ 59) :
     Served p lib (Wrote p H w 56 0 (msg ++ Codec.encode (TxRead.body start tx)) s) s := by
   have user := needs.user
+  have fee := Sink.free plain
   have code := needs.code (btcdAMD64TxEncodeBodyBase, btcdAMD64TxEncodeBody) (by simp [texts])
-  have sha := needs.code (btcdAMD64ShaWriteBase, btcdAMD64ShaWrite) (by simp [texts])
   have some' : 8 ≤ 216 + d := by omega
   obtain ⟨sp, run, bench, close⟩ := Bench.seat (L := Body.layout) (d := 216 + d) enter desk
     (show 120 + (216 + d) ≤ depth by omega) (by decide)
-  refine (Body.inputs_open bench run needs args whole own short).bind fun t at_ => ?_
-  refine (Body.inputs_run at_ needs whole own (Nat.zero_le _) short).bind fun t at_ => ?_
-  refine (Body.outputs_open at_ needs whole own short).bind fun t at_ => ?_
-  refine (Body.outputs_run at_ needs whole own (Nat.zero_le _) short).bind fun t at_ => ?_
+  refine (Body.inputs_open bench run needs plain args whole own short).bind fun t at_ => ?_
+  refine (Body.inputs_run at_ needs plain whole own (Nat.zero_le _) short).bind fun t at_ => ?_
+  refine (Body.outputs_open at_ needs plain whole own short).bind fun t at_ => ?_
+  refine (Body.outputs_run at_ needs plain whole own (Nat.zero_le _) short).bind fun t at_ => ?_
   obtain ⟨run, loop, h⟩ := at_
   have four : (Codec.encode (TxRead.body start tx).lockTime).length = 4 :=
     encodeBitVecLE_length 4 _
   have prior := SerializerSize.outputs_prefix (body := TxRead.body start tx)
     (n := TxRead.count start (tx + 32))
   have total := whole.short
-  refine Served.block (Body.lockTime (v := (TxRead.body start tx).lockTime) h code user some' run
-    loop own whole Tx.lockTime) fun y ⟨m, h, at_, y0, y3, y1, y7, stored⟩ => ?_
+  refine Served.block (Body.lockTime (v := (TxRead.body start tx).lockTime) h code user
+    (needs.serves plain) some' run loop own whole Tx.lockTime)
+    fun y ⟨m, h, at_, y0, y3, y1, y7, stored⟩ => ?_
   obtain ⟨source, apart⟩ := h.source own (n := 4) (by decide)
-  refine h.write (input := Codec.encode (TxRead.body start tx).lockTime) needs.calls sha at_
+  refine h.write (input := Codec.encode (TxRead.body start tx).lockTime) (needs.serves plain) at_
     (by omega) (by decide) y0 y3 (by rw [y1, four]; rfl) (by rw [y7, four]; decide)
     (by rw [four]; exact source) (by rw [four]; exact apart) (stored_argument stored (by omega))
-    (by rw [List.length_append, four]; omega) (of_decide_eq_true rfl) (by decide)
-    fun z run z3 _ h => ?_
+    (Sink.wide plain (by rw [List.length_append, four]; omega)) (by omega) (by omega)
+    (of_decide_eq_true rfl) (by decide) fun z run z3 h => ?_
   have every : (TxRead.body start tx).outputs.val.length = TxRead.count start (tx + 32) :=
     TxRead.table_length
   rw [List.append_assoc, ← every, SerializerOutputs.complete] at h
   exact Served.block (Body.leave h code user enter.canonical run z3)
-    fun q ⟨run, q0, qm⟩ => .done (close (qm ▸ h) run q0)
+    fun q ⟨run, q0, qm⟩ => .done (close (qm ▸ h.weaken (by omega)) run q0)
 
 end BtcLean.Impl.ISA.X86.Wire

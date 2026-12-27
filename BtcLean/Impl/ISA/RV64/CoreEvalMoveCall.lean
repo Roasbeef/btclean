@@ -137,7 +137,7 @@ private theorem Stage.moveSwap {array : Word} {two : Memory} (numeric : Numeric 
     (h : Stage H S base start E mine k two n old room last out cap rows
       ((array, 24 * grown rows.length) :: (scriptBlocks a c ++ temp)))
     (headers : RowsAt two array (rows ++ [⟨a, c, bytes⟩])) (place : InBody (o, 24))
-    (short : bytes.length ≤ 520) (full : rows.length = cap) (few : rows.length ≤ 1100)
+    (short : bytes.length ≤ 520) (full : rows.length = cap) (few : rows.length ≤ 4000000)
     (nonnull : array ≠ 0) (evenA : array.toNat % 8 = 0)
     (saves : Slots two E.sp (moverSaved g (readLE base cell 8) back))
     (zero : readLE two (E.sp + o) 8 = 0) (same : BodyKept E (o, 24) m two)
@@ -152,7 +152,7 @@ private theorem Stage.moveSwap {array : Word} {two : Memory} (numeric : Numeric 
       (rows ++ [⟨a, c, bytes⟩]) temp g back o m) : Served p lib post u := by
   have writeVec : Span p.writable E.vec 24 := span_part fixed.ses.write fixed.inside fixed.ses.gap
   have free' := growLower_free g (readLE base cell 8) back
-  have big : rows.length < grown rows.length ∧ grown rows.length ≤ 2304 := by unfold grown; omega
+  have big : rows.length < grown rows.length ∧ grown rows.length ≤ 8000512 := by unfold grown; omega
   -- the final step from the memory `two`
   have finish (w : State) (keep : H.Keeps ((E.vec, 24) :: (scriptBlocks out (24 * cap) ++
       spots E.sp growLower)) two w.mem) (work : HeapWork H S base w.mem (stackBlocks array
@@ -253,11 +253,11 @@ private theorem Stage.moveSwap {array : Word} {two : Memory} (numeric : Numeric 
 /-- The outer block is full. -/
 private theorem Stage.moveGrow (numeric : Numeric p H S base)
     (fixed : EvalFixed p H lib S base start cell E)
-    (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows
-      (scriptBlocks a c ++ temp)) (v : ByteVector u.mem (E.sp + o) a c bytes)
+    (h : Stage H S base start E mine (k + units (24 * grown rows.length)) u.mem n old room last out
+      cap rows (scriptBlocks a c ++ temp)) (v : ByteVector u.mem (E.sp + o) a c bytes)
     (place : InBody (o, 24)) (level : o.toNat % 8 = 0)
     (free : ∀ z ∈ stageSlots, SlotsApart (o, 24) z)
-    (short : bytes.length ≤ 520) (full : rows.length = cap) (few : rows.length ≤ 1100)
+    (short : bytes.length ≤ 520) (full : rows.length = cap) (few : rows.length ≤ 4000000)
     (pc : u.pc = coreRV64StackMoveBase + 112)
     (live : Regs (moverLive g E.sp E.vec cell) u.regs) (r8 : u.regs 8 = nextPlace out rows)
     (r11 : u.regs 11 = E.sp + o) (r10 : u.regs 10 = E.vec) (r16 : u.regs 16 = nextPlace out rows)
@@ -299,8 +299,8 @@ private theorem Stage.moveGrow (numeric : Numeric p H S base)
     obtain ⟨q, eq, own⟩ := lowers (by decide) r mem
     exact .inr (.inr ⟨q, eq, .inr (free' q own).1⟩))
   have pos : 0 < 24 * grown rows.length := by unfold grown; omega
-  refine .code path (stage1.createIn (d := 18446744073709551504#64) (by decide) fixed call
-    (by decide) count pos (by unfold grown heapLimit; omega) fun w site effect stage2 => ?_)
+  refine .code path (stage1.createInLarge (d := 18446744073709551504#64) (by decide) fixed call
+    (by decide) count pos (by unfold grown largeLimit; omega) fun w site effect stage2 => ?_)
   have nonnull := effect.nonzero
   have keepW := effect.keeps
   have v2 := stage1.vectorSlots fixed v1 place.fit blocks keepW (fun z mem =>
@@ -409,13 +409,13 @@ private theorem Stage.moveGrow (numeric : Numeric p H S base)
 /-- A handler moves a vector of its frame onto the stack. -/
 theorem Stage.moveCall (numeric : Numeric p H S base)
     (fixed : EvalFixed p H lib S base start cell E)
-    (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows
+    (h : Stage H S base start E mine (k + growth rows.length cap) u.mem n old room last out cap rows
       (scriptBlocks a c ++ temp))
     (v : ByteVector u.mem (E.sp + o) a c bytes) (place : InBody (o, 24))
     (level : o.toNat % 8 = 0) (free : ∀ z ∈ stageSlots, SlotsApart (o, 24) z)
     (call : Calling E.sp g m coreRV64StackMoveBase back u) (even : back.toNat % 2 = 0)
     (at_ : u.regs 10 = E.vec) (from_ : u.regs 11 = E.sp + o)
-    (few : rows.length ≤ 1100) (short : bytes.length ≤ 520)
+    (few : rows.length ≤ 4000000) (short : bytes.length ≤ 520)
     (next : ∀ w out' cap', CallSite E.sp g back w → readLE w.mem (E.sp + o) 8 = 0 →
       BodyKept E (o, 24) u.mem w.mem →
       Stage H S base start E mine k w.mem n old room last out' cap' (rows ++ [⟨a, c, bytes⟩]) temp →
@@ -457,11 +457,12 @@ theorem Stage.moveCall (numeric : Numeric p H S base)
   · -- there is room for one more header
     have ne : ¬out + word (24 * rows.length) = out + word (24 * cap) := nextPlace_ne h some
     rw [ite_eq_right ne] at pc
-    exact (stage1.fewer (j := 1)).moveFit numeric fixed v1 place level free short some pc live r8
-      r11 r10 saves same1 leave
+    exact (stage1.less (by have := growth_pos rows.length cap; omega)).moveFit numeric
+      fixed v1 place level free short some pc live r8 r11 r10 saves same1 leave
   -- the outer block is full
   have full : rows.length = cap := by omega
   rw [ite_eq_left (by rw [full])] at pc
+  rw [growth_full full.ge] at stage1
   exact stage1.moveGrow numeric fixed v1 place level free short full few pc live r8 r11 r10
     (r16.trans (by rw [nextPlace, full])) saves same1 leave
 

@@ -130,7 +130,8 @@ theorem rounds (N : StepNeeds j lib)
   have even : btcdRV64ExecuteLoopBase + word 40 &&& ~~~1 = btcdRV64ExecuteLoopBase + word 40 := by
     decide
   have split := List.drop_eq_getElem_cons lt
-  refine (step_opcode N ready spare lt read parses stack thread self).bind
+  have roomy := Roomy.of_small t.opcode ready.holds.engine.wide.1 ready.small
+  refine (step_opcode N ready.toPrimed roomy spare lt read parses stack thread self).bind
     fun ⟨pc1, r1, m1⟩ out => ?_
   rcases out with ⟨e, bad, ⟨pc1, sp1, g1, err⟩, cost, spent⟩ |
     ⟨w1, good, pos1, pc1, sp1, g1, five, keeps, ready1, went⟩

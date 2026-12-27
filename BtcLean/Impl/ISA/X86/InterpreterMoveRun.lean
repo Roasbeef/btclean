@@ -19,14 +19,15 @@ open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- OP_SWAP. -/
-theorem swapRuns : StackRuns 0 0x7c := by
-  refine StackRuns.shuffle .swap 2 (pc := 7399) (fun b frame few => swapFew b frame few)
+theorem swapRuns : StackGrows 0 0x7c := by
+  refine StackGrows.shuffle .swap 2 (pc := 7399) (fun b frame few => swapFew b frame few)
     swapExit (by decide) rfl (fun _ _ _ _ => rfl) (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
     | [_], _ => rfl
   intro p H lib S base start fs E mine k n old room last out cap front mid u post fixed h site size
     few done
+  replace h := h.fewer
   match mid, size with
   | [a, b], _ => ?_
   obtain ⟨head, at_, heads, body⟩ := h.tops fixed
@@ -50,8 +51,8 @@ theorem swapRuns : StackRuns 0 0x7c := by
     | 1, _ => simpa [HeaderOf, word, BitVec.add_assoc] using ⟨h3, h4, h5⟩
 
 /-- OP_ROT. -/
-theorem rotRuns : StackRuns 0 0x7b := by
-  refine StackRuns.shuffle .rot 3 (pc := 7203) (fun b frame few => rotFew b frame few)
+theorem rotRuns : StackGrows 0 0x7b := by
+  refine StackGrows.shuffle .rot 3 (pc := 7203) (fun b frame few => rotFew b frame few)
     rotExit (by decide) rfl (fun _ _ _ _ => rfl) (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -59,6 +60,7 @@ theorem rotRuns : StackRuns 0 0x7b := by
     | [_, _], _ => rfl
   intro p H lib S base start fs E mine k n old room last out cap front mid u post fixed h site size
     few done
+  replace h := h.fewer
   match mid, size with
   | [a, b, c], _ => ?_
   obtain ⟨head, at_, heads, body⟩ := h.tops fixed
@@ -85,8 +87,8 @@ theorem rotRuns : StackRuns 0 0x7b := by
     | 2, _ => simpa [HeaderOf, word, BitVec.add_assoc] using ⟨h6, h7, h8⟩
 
 /-- OP_2SWAP. -/
-theorem twoSwapRuns : StackRuns 0 0x72 := by
-  refine StackRuns.shuffle .twoSwap 4 (pc := 5392) (fun b frame few => twoSwapFew b frame few)
+theorem twoSwapRuns : StackGrows 0 0x72 := by
+  refine StackGrows.shuffle .twoSwap 4 (pc := 5392) (fun b frame few => twoSwapFew b frame few)
     twoSwapExit (by decide) rfl (fun _ _ _ _ => rfl) (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -95,6 +97,7 @@ theorem twoSwapRuns : StackRuns 0 0x72 := by
     | [_, _, _], _ => rfl
   intro p H lib S base start fs E mine k n old room last out cap front mid u post fixed h site size
     few done
+  replace h := h.fewer
   match mid, size with
   | [a, b, c, d], _ => ?_
   obtain ⟨head, at_, heads, body⟩ := h.tops fixed

@@ -102,7 +102,7 @@ theorem replaceBlock (ses : Session p H lib S base cell) (frame : StackFrame S 6
   have mid3 := mid.keeps (.changes keep1 (frame.owned work2 spill)) (frame.owned work2 mids)
     (spots_apart (by decide))
   have ownNew : (new, n) ∈ (old, cap) :: (new, n) :: mine := by simp
-  have count : n ≤ 32768 := by
+  have count : n ≤ 4000000 := by
     have := h.small
     rw [List.length_drop] at fit
     simp only [List.length_cons] at this
@@ -184,7 +184,8 @@ theorem replaceBlock (ses : Session p H lib S base cell) (frame : StackFrame S 6
 /-- One token is read, with its payload. -/
 theorem readToken (ses : Session p H lib S base cell) (frame : StackFrame S 65776 1744 sp)
     (h : TokenCall p H sp g m back ptr old cap prev bytes u)
-    (work : HeapWork H S base u.mem (scriptBlocks old cap ++ mine) (k + 1))
+    (work : HeapWork H S base u.mem (scriptBlocks old cap ++ mine)
+      (k + units (Output.payload bytes).length))
     (next : ∀ v new cap', CallSite sp g back v →
       HeapTrail H (tokenRanges sp old cap) u.mem v.mem (scriptBlocks new cap') →
       HeapWork H S base v.mem (scriptBlocks new cap' ++ mine) k →
@@ -205,6 +206,7 @@ theorem readToken (ses : Session p H lib S base cell) (frame : StackFrame S 6577
       (work.changes keep inside).fewer read
   · obtain ⟨s, op, tail, cap', n, path, rfl, len, large⟩ :=
       parseLarge ses frame h work (not_le.mp fits)
+    rw [← len] at work
     refine .code path (fillBlock ses frame h work large fun v new filled =>
       replaceBlock ses frame h work large.push large.fit filled
         fun w site keep work2 read => ?_)

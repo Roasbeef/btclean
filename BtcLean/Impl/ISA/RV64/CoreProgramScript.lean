@@ -45,11 +45,11 @@ private theorem last_item (count : rows.length = n + 1) (last : n < rows.length)
 private theorem runScript (world : ProgramSetting p H lib S base start C)
     (runs : ItemsFit items →
       EvalRuns p H lib S base C.cell C.flags C.checker 1 code items cost result)
-    (small : code.length ≤ 32768) (input : RowsInput H p.readable S base src rows)
+    (small : code.length ≤ 4000000) (input : RowsInput H p.readable S base src rows)
     (same : stackItems rows = items)
     (site : VerifySite (C.main src (rows.length + 1)) (programEntry + 844) u)
     (script : HeapScript u.mem (C.sp + 152#64) q cap code)
-    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + rows.length + 1)
+    (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + stackUnits rows)
       u.mem C.cells (scriptBlocks q cap))
     (next : ∀ v, ProgramDone p H S base start C mine k (spendValue (itemsRule items result))
       (spendStatus (itemsRule items result)) v → Served p lib post v) :
@@ -84,7 +84,7 @@ theorem programScriptHash (world : ProgramSetting p H lib S base u.mem C)
     (runs : ∀ code rest, items = code :: rest → Sha256.sha256 code = C.hash →
       ItemsFit rest → EvalRuns p H lib S base C.cell C.flags C.checker 1 code rest cost result)
     (input : WitnessInput p H S base vec src rows) (same : stackItems rows = items)
-    (entry : ProgramEntry p H S base C vec mine (k + cost + rows.length + 1) u)
+    (entry : ProgramEntry p H S base C vec mine (k + cost + stackUnits rows) u)
     (next : ∀ v, ProgramDone p H S base u.mem C mine k
       (spendValue (scriptRule C.hash items result))
       (spendStatus (scriptRule C.hash items result)) v → Served p lib post v) :
@@ -110,7 +110,7 @@ theorem programScriptHash (world : ProgramSetting p H lib S base u.mem C)
     obtain rfl := List.length_eq_zero_iff.mp none
     obtain rfl : items = [] := same.symm
     exact programSet world ⟨pcT, regsT⟩ memT (by decide)
-      ((h.fewer (j := 1)).fewer (j := cost)) next
+      (h.fewer.fewer (j := cost)) next
   · rw [ite_eq_right (by omega)] at rest
     obtain ⟨pcT, regsT, memT⟩ := rest
     have last : n < rows.length := by omega
@@ -120,7 +120,11 @@ theorem programScriptHash (world : ProgramSetting p H lib S base u.mem C)
     have items_ := last_item count last
     rw [same] at items_
     rw [items_, scriptRule] at next
-    rw [count, show k + cost + (n + 1) + 1 = k + cost + n + 1 + 1 by omega, ← memT] at h
+    rw [← memT] at h
+    have h := (Nat.exists_eq_add_of_le (stackUnits_item last)).elim fun spare eq =>
+      FrameState.fewer (k := k + cost + (stackUnits (rows.take n) + units rows[n].bytes.length))
+        (j := spare) (by rwa [Nat.add_assoc, ← eq])
+    rw [← Nat.add_assoc] at h
     rw [← memT] at script
     have small := (input.items.now h.work last).small
     refine programCopy world input.items last count ⟨pcT, regsT⟩ script h fun v q cap site temp h =>
@@ -140,11 +144,11 @@ theorem programScriptHash (world : ProgramSetting p H lib S base u.mem C)
       rw [ite_eq_left match_] at next
       exact runScript world (runs _ _ items_ match_) small (input.items.take n) rfl
         ⟨pcT, by rw [length, ← count]; exact regsT⟩ (memT ▸ script)
-        (by rw [length, memT]; exact h) next
+        (by rw [memT]; exact h) next
     · rw [ite_eq_right (mt answer.mp match_)] at rest
       obtain ⟨pcT, regsT, sizeT, memT⟩ := rest
       rw [ite_eq_right match_] at next
       exact programMismatch world ⟨pcT, regsT⟩ sizeT memT script
-        ((h.fewer (j := 1)).fewer (j := n) |>.fewer (j := cost)) next
+        (h.fewer.fewer (j := cost)) next
 
 end BtcLean.Impl.ISA.RV64.CoreWitness

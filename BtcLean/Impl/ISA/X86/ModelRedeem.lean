@@ -96,7 +96,7 @@ theorem redeem_example {coins : List Coin} {tx : Tx} {coin : Coin}
   refine (execute_scriptHash_spend (S := pair sig pk) (pl := scenery sig.length) (base := 2 ^ 30)
     (F := toll) (need := 2200) (c := 30000) (w := dawn 2704 reserve)
     (Services.loop_services usable 0).guarded (Services.redeem_services usable 0).guarded rfl rfl
-    ?_ more copy ordered selected spent left right size push lock active legacy ⟨rfl, rfl⟩
+    rfl ?_ more copy ordered selected spent left right size push lock active legacy ⟨rfl, rfl⟩
     (by decide) rich
     (redeem_called (ctx := ⟨coins.map Coin.output, i, tx⟩) l rfl push some')
     (board_word (k := 49) (by decide)) (board_word (k := 18) (by decide))).mono fun t done => ?_

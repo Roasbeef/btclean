@@ -46,7 +46,8 @@ theorem callRange_far (o : Word) (n : Nat)
 theorem growStart (ses : Session p H lib S base fs) (linked : Linked p base)
     (frame : StackFrame S 4104 112 sp)
     (h : GrowCall p H S fs sp g m back vec out cap rows item ptr c bytes u)
-    (work : HeapWork H S base u.mem (stackBlocks out cap rows ++ mine) (k + 2))
+    (work : HeapWork H S base u.mem (stackBlocks out cap rows ++ mine)
+      (k + 1 + units (24 * grown rows.length)))
     (next : ∀ v, CallSite sp fs (growing out vec (word (24 * rows.length)) (g 15) rows.length)
         (growEntry + 540) v → v.regs 0 ≠ 0 →
       HeapWork H S base v.mem
@@ -58,8 +59,8 @@ theorem growStart (ses : Session p H lib S base fs) (linked : Linked p base)
   have room := frame.room ses (by decide)
   have link := h.call.link
   have top := h.call.top
-  have count : rows.length ≤ 1152 := h.full.trans_le h.small
-  have some : 0 < grown rows.length ∧ grown rows.length ≤ 2304 := by unfold grown; omega
+  have count : rows.length ≤ 4000256 := h.full.trans_le h.small
+  have some : 0 < grown rows.length ∧ grown rows.length ≤ 8000512 := by unfold grown; omega
   have low : sp + 112#64 - 8 = sp + 104#64 := by
     rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]
     exact congrArg (sp + ·) (by decide)
@@ -94,10 +95,10 @@ theorem growStart (ses : Session p H lib S base fs) (linked : Linked p base)
     obtain ⟨o, own, rfl⟩ := List.mem_map.mp mem
     obtain rfl := List.mem_singleton.mp own
     exact ⟨growRange sp, by simp, growRange_slot _ _ (by decide)⟩)
-  refine .code path (createBlock ses frame (by decide) (by decide) call
+  refine .code path (createBlockLarge ses frame (by decide) (by decide) call
     (path.direction.trans df) (by decide) work1 trail1
     ⟨growRange sp, by simp, growRange_slot _ _ (by decide)⟩ arg (by omega)
-    (by unfold heapLimit; omega) fun v site some keep2 work2 trail2 => ?_)
+    (by unfold largeLimit; omega) fun v site some keep2 work2 trail2 => ?_)
   have same (o : Word) (fit : (o + 4104#64).toNat + 8 ≤ 4216)
       (far : SlotsApart (18446744073709547512#64, 4096) (o, 8)) :
       readLE v.mem (sp + o) 8 = readLE t.mem (sp + o) 8 :=

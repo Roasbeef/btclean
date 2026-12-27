@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.TaprootReady
 import BtcLean.Impl.ISA.TaprootSeat
+import BtcLean.Impl.ISA.X86.TaprootReady
 
 /-!
   # The btcd BIP341 signature hash between two calls on x86-64
@@ -153,11 +153,11 @@ theorem byte (h : On (Calls btcdAMD64BufferWriteByteBase b sp g) l cost size msg
   have frame := h.seat.locals.frame
   have deep := env.deep
   obtain ⟨ptr, cap, buffer⟩ := h.seat.buffer
-  refine (env.buffer.byte I start start ptr cap msg s (h.run.enter frame
-      (env.texts (_, btcdAMD64BufferWriteByte) (by simp [texts])) deep (by omega)) ?_ ?_
-      (h.room left)).run fun t ⟨ret, err, reply, effect⟩ => next t err ?_
+  refine (env.buffer.byte I start ptr cap msg s (fun _ mem => mem) (fun _ _ => rfl) (h.run.enter
+      frame (env.texts (_, btcdAMD64BufferWriteByte) (by simp [texts])) deep (by omega)) ?_ ?_
+      (h.room left)).bind fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [arg]
-    exact h.run.buffer frame deep (by omega) buffer
+    exact (h.run.buffer frame deep (by omega) buffer).held
   · have := h.short
     omega
   rw [arg, show UInt8.ofBitVec (BitVec.truncate 8 (s.regs 3)) = c by rw [value]] at reply
@@ -182,12 +182,12 @@ theorem write (h : On (Calls btcdAMD64BufferWriteBase b sp g) l cost size msg s)
   have frame := h.seat.locals.frame
   have deep := env.deep
   obtain ⟨ptr, cap, buffer⟩ := h.seat.buffer
-  refine (env.buffer.write I start start ptr cap msg input s (h.run.enter frame
-      (env.texts (_, btcdAMD64BufferWrite) (by simp [texts])) deep (by omega)) ?_ ?_
-      (h.room left) len enough ?_ ?_ (by rw [at_, len]; exact bytes)).run
+  refine (env.buffer.write I start ptr cap msg input s (fun _ mem => mem) (fun _ _ => rfl)
+      (h.run.enter frame (env.texts (_, btcdAMD64BufferWrite) (by simp [texts])) deep (by omega))
+      ?_ ?_ (h.room left) len enough ?_ ?_ (by rw [at_, len]; exact bytes)).bind
     fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [arg]
-    exact h.run.buffer frame deep (by omega) buffer
+    exact (h.run.buffer frame deep (by omega) buffer).held
   · have := h.short
     omega
   · rw [at_]
@@ -253,13 +253,15 @@ theorem number (h : On (Calls btcdAMD64BinaryWriteBase b sp g) ((off, 4, x) :: l
   obtain ⟨ptr, cap, buffer⟩ := h.seat.buffer
   have const (t : Word × Array (BitVec 8)) (one : t ∈ constants) : Mapped t.1 t.2 s.mem :=
     (env.constants t one).now frame
-  refine (env.buffer.number I start start ptr cap msg s (h.run.enter frame
+  refine (env.writers.number I start ptr cap msg s (fun _ => id)
+    (fun _ _ => rfl) (h.run.enter frame
       (env.texts (_, btcdAMD64BinaryWrite) (by simp [texts])) deep (by omega)) table
-    (const (btcdAMD64WriterITabBase, btcdAMD64WriterITab) (by simp [constants])) ?_ order.1
+    (const (btcdAMD64WriterITabBase, btcdAMD64WriterITab) (by simp [constants]))
+    ?_ order.1
     (const (btcdAMD64LittleEndianITabBase, btcdAMD64LittleEndianITab) (by simp [constants]))
-    order.2 ?_ ?_ (h.room left) ?_ ?_ ?_).run fun t ⟨ret, err, reply, effect⟩ => next t err ?_
+    order.2 ?_ ?_ (h.room left) ?_ ?_ ?_).bind fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [arg]
-    exact h.run.buffer frame deep (by omega) buffer
+    exact (h.run.buffer frame deep (by omega) buffer).held
   · exact type.imp
       (⟨·, const (btcdAMD64Uint32TypeBase, btcdAMD64Uint32Type) (by simp [constants])⟩)
       (⟨·, const (btcdAMD64Int32TypeBase, btcdAMD64Int32Type) (by simp [constants])⟩)

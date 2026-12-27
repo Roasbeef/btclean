@@ -63,7 +63,7 @@ theorem Extra.went (E : Extra j w ex m) (went : Went j w w' cost m heap) : Extra
 /-- The facts survive the run of a script. -/
 theorem ProgramHeld.went {i room cap need : Nat} {prog wit : Word} {program : List UInt8}
     {items : List Item} (A : ProgramHeld j w i prog program wit items room cap m)
-    (h : Ready (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
+    (h : Primed (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
     ProgramHeld j w' i prog program wit items room cap heap := by
   have same : ∀ x, w.I x → w'.I x ∧ heap x = m x := fun x mem =>
     ⟨(went.inputs x).mpr (.inl mem), (h.stretch (loop_stretch went.spent)).1 x mem⟩

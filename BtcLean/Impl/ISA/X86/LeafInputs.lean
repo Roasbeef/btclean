@@ -21,7 +21,6 @@ namespace BtcLean.Impl.ISA.X86.WitnessTree
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.X86.Loop (headless headless_twice)
 open BtcLean.Impl.ISA.X86.Taproot (CallTools TreeTools)
 open BtcLean.Impl.ISA.X86.WitnessTap (TapInputs tapJob)
 open BtcLean.Script (SpendContext)

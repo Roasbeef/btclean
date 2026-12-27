@@ -40,7 +40,7 @@ abbrev frameArea (j : Job) (v : Visit) : StackArea :=
 /-- The call without its operands. -/
 abbrev entryCall (j : Job) (v : Visit) (m : Memory) : Call :=
   ⟨v.g, readLE m v.a.sp 8, 0, j.pl.vm, j.pl.main, 0, v.st.opCount,
-    decide (j.ctx.sigVersion = .witnessV0), blank, [], blank, [], blank⟩
+    decide (j.ctx.sigVersion = .witnessV0), blank, [], blank, [], blank, j.pl.rows⟩
 
 /-- The opcode may write the two counters. No kept byte lies there. -/
 theorem visit_lent (given : Given j v m) : ∀ q ∈ gaps j.pl.vm,
@@ -68,14 +68,14 @@ theorem visit_enter (given : Given j v s.mem) (stack : s.regs 4 = v.a.sp) (threa
 
 /-- The items of the loop are the operands. -/
 theorem visit_stock (given : Given j v m) (deep : 592 ≤ j.need)
-    (loaded : Handler.Items (Handler.ground j v m) items m) (few : items.length ≤ 1000) :
+    (loaded : Handler.Items (Handler.ground j v m) items m) (few : items.length ≤ j.pl.rows) :
     Stock j.p j.H (frameArea j v) v.I (kept j v m) (entryCall j v m) m items where
   stage := given.stage.callee (k := 592) (d := j.need - 592) (top := 640)
     (by have := given.area.1; omega) (by have := given.area.2; omega) rfl
   loaded := loaded
   few := few
   wide := input_kept given
-  rows := by simpa [word] using (given.holds.rows_spared).field 0 (24 * 1000) (by decide)
+  rows := given.holds.rows_spared
 
 /-- The engine. -/
 theorem visit_base (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript)
@@ -148,7 +148,7 @@ theorem visit_pops
 
 /-- The count of operations lies outside the rows of the main stack. -/
 theorem visit_clear (given : Given j v m) :
-    DisjointRead j.pl.main (24 * 1003) (j.pl.vm + 376) 8 :=
+    DisjointRead j.pl.main (24 * j.pl.rows) (j.pl.vm + 376) 8 :=
   (given.holds.cell_apart (i := 5) (k := 4) (by simp [cells, openWords])
     (by simp [cells, openWords]) (by decide)).reads
 
