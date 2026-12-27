@@ -53,7 +53,7 @@ def parts (base : Word) (body : TxBody) (items : List (List UInt8)) : List Segme
 
 /-- The base address leaves space for the witness. -/
 def Room (base : Word) (items : List (List UInt8)) : Prop :=
-  base.toNat % 8 = 0 ∧ 0x4058 ≤ base.toNat ∧ items.length ≤ 1000 ∧
+  base.toNat % 8 = 0 ∧ 0x4058 ≤ base.toNat ∧ items.length ≤ 2000 ∧
     base.toNat + 0x20000 + items.flatten.length ≤ 2 ^ 63
 
 /-- The bytes of the witness are in the memory. -/

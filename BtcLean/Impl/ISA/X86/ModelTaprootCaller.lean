@@ -96,7 +96,7 @@ private theorem key_parses (size : key.length = 32) : Spend.Parses (versionOneSc
 
 /-- The example memory meets every premise about the caller of a Taproot output. -/
 theorem minted_tap (l : Fits ctx.tx.body i input [] (versionOneScript key))
-    (few : items.length ≤ 1000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
+    (few : items.length ≤ 2000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
     (own : ctx.tx.inputWitness i = items) (paired : flags.p2sh = true)
     (active : flags.witness = true ∧ flags.taproot = true) (size : key.length = 32)
     (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (2 ^ 42 - 38838)) :
@@ -170,7 +170,7 @@ theorem minted_tap (l : Fits ctx.tx.body i input [] (versionOneScript key))
 
 /-- The example memory meets every premise about the caller of a spend with signatures. -/
 theorem minted_signed (l : Fits ctx.tx.body i input [] (versionOneScript key))
-    (few : items.length ≤ 1000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
+    (few : items.length ≤ 2000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
     (own : ctx.tx.inputWitness i = items) (paired : flags.p2sh = true)
     (active : flags.witness = true ∧ flags.taproot = true) (size : key.length = 32)
     (annex : ∀ x, annex? items = some x → (Script.Sighash.serializeScriptCode x).length ≤ most)
@@ -208,7 +208,7 @@ theorem minted_signed (l : Fits ctx.tx.body i input [] (versionOneScript key))
 
 /-- The example memory meets every premise about the caller of a key spend. -/
 theorem minted_caller (l : Fits ctx.tx.body i input [] (versionOneScript key))
-    (few : items.length ≤ 1000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
+    (few : items.length ≤ 2000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
     (own : ctx.tx.inputWitness i = items) (paired : flags.p2sh = true)
     (active : flags.witness = true ∧ flags.taproot = true) (size : key.length = 32)
     (shape : stripAnnex items = [sig]) (lengths : sig.length ≤ most ∧

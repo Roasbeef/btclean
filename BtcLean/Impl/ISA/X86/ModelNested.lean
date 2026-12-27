@@ -73,7 +73,7 @@ theorem nested_wired :
 
 /-- The engine holds a version-zero program, and its list of two scripts is full. -/
 theorem nested_program {j : Job} (l : Fits body i input (pushEncoding redeem) pk)
-    (r : Room ledge items) (few : items.flatten.length ≤ 2 ^ 40)
+    (r : Room ledge items) (many : items.length ≤ 1000) (few : items.flatten.length ≤ 2 ^ 40)
     (found : witnessProgram? redeem = some (0, program)) (perms : j.p = permissions)
     (place : j.pl = sceneAt 0 0xc000 (pushEncoding redeem).length) (I : w.I = granted) :
     ProgramAt j w i 0xc003 program ledge (things ledge items items.length) items.length 2
@@ -89,7 +89,7 @@ theorem nested_program {j : Job} (l : Fits body i input (pushEncoding redeem) pk
     nestedBoard body i input sig pk items flags amount (0xc000 + word k) = sig[k].toBitVec
     at code
   refine e.engine ⟨rfl, rfl, congrArg word (by omega)⟩
-    (e.witness l r few (by decide) (by omega) ?_) perms place I
+    (e.witness l r many few (by decide) (by omega) ?_) perms place I
   refine ⟨code.1.field 3 program.length (by omega), fun j lt => ?_⟩
   have := code.2 (3 + j) (by omega)
   rw [show (0xc000 : Word) + word (3 + j) = 0xc003 + word j by

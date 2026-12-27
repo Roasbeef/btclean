@@ -14,7 +14,8 @@ import BtcLean.Impl.ISA.X86.ModelStockedTaproot
   * For every spend with two good scripts that fits in the example, btcd accepts it if and only
     if the full Script check does. A witness program can have any version, and the caller can pass
     a fetcher for spent outputs. For Taproot this covers the key path and every tapscript that fits
-    in the example. The witness has at most 1,000 items.
+    in the example. The witness has at most 2,000 items, so a P2WSH script can also start with
+    more items than the stack may hold after an opcode.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Model
@@ -66,7 +67,7 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
     (first : Good sig) (second : Good pk) (paired : flags.witness = true → flags.p2sh = true)
-    (many : (tx.inputWitness i).length ≤ 1000)
+    (many : (tx.inputWitness i).length ≤ 2000)
     (few : (tx.inputWitness i).flatten.length < 2 ^ 31)
     (fetcher : ∀ key, flags.witness = true ∧ flags.taproot = true → key.length = 32 →
       pk = versionOneScript key →
@@ -84,16 +85,14 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
   have r := ledge_room many small
   have h := witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 2720)
-    (n := 10000 * levy + (10546 * levy + 100000)) (given := given) l r rfl first.2 second.2 paired
+    (n := 10000 * levy + (10546 * levy + 10000000)) (given := given) l r rfl first.2 second.2 paired
     rfl (by decide) (by unfold levy; decide)
   obtain ⟨g, more⟩ := witness_supplies_at (given := given) 16 l r
-  have few' := stocked_few r
   refine h.agrees g more (script_errors l r) (spend_services l r)
     (fun _ => ⟨stocked_arguments l r small rfl rfl (UInt64.ofBitVec_toBitVec _),
       stocked_fetching l r (by decide) (by unfold levy; decide)⟩)
     (fun _ ver _ => stocked_hashes r small ver) (fun key on nil size eq => ?_)
-    (fun n few => (charged _).trans (by omega))
-    (fun more => absurd few' (Nat.not_le.mpr more)) nested_reserve ordered
+    copy_cheap (fun _ => long_witness (stocked_few r)) nested_reserve ordered
     selected spent left right
   subst nil eq
   obtain ⟨rfl, leaf⟩ := fetcher key on size rfl
@@ -101,7 +100,7 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
       some coin.output := by simp [spent]
   have worth : (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec =
       coin.output.value.toBitVec := by simp [SpendContext.amount, spent]
-  have cheap : 170 * message ≤ 10546 * levy + 100000 := by decide
+  have cheap : 170 * message ≤ 10546 * levy + 10000000 := by decide
   have item {x : List UInt8} (mem : x ∈ tx.inputWitness i) :
       x.length ≤ (tx.inputWitness i).flatten.length := by
     rw [List.length_flatten]
@@ -110,7 +109,7 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
     (one := (coins.map Coin.output, coin.output.value.toBitVec))
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec)
     (flags := flags) l r (depth := 2720)
-    (room := 10000 * levy + (10546 * levy + 100000)) (f := f) (by decide) (by decide)
+    (room := 10000 * levy + (10546 * levy + 10000000)) (f := f) (by decide) (by decide)
   by_cases run : ∃ control script inputs,
       (stripAnnex (tx.inputWitness i)).reverse = control :: script :: inputs ∧
         earlyVerdict key control script = none
@@ -128,13 +127,14 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
       omega
     · obtain ⟨rfl, rfl, rfl⟩ : control = control' ∧ script = script' ∧ inputs = inputs' := by
         simpa using split.symm.trans split'
-      have less : inputs.length ≤ 1000 := by
+      have less : inputs.length ≤ 2000 := by
         have parts := congrArg List.length split
         have := (split_items split).2.1
         simp only [List.length_reverse, List.length_cons] at parts
         omega
       refine ⟨(stocked_leaf l r short).2, ?_, (leaf_budget short less).trans ?_,
-        fun many => absurd less (Nat.not_le.mpr many)⟩
+        fun _ => ⟨spares, long_supplies (by omega),
+          (Nat.add_le_add_right (leaf_budget short less) _).trans (by decide)⟩⟩
       · have := weight_small many
         change witnessSerializedSize (tx.inputWitness i) + 50 < _
         omega
