@@ -15,7 +15,7 @@ import BtcLean.Impl.ISA.RV64.Decode.Arena
 
 namespace BtcLean.Impl.ISA.RV64.Decode
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.Symbolic
 open Go
 
@@ -41,6 +41,8 @@ structure ArenaAt (G : Program) (m : Memory) (a : Word) (s : Arena) : Prop where
   /-- The array has the addresses of the chunks. -/
   items : ∀ i, ∀ h : i < s.chunks.length,
     readLE m (s.array + BitVec.ofNat 64 (8 * i)) 8 = s.chunks[i].box
+  /-- The program may write the current chunk. -/
+  bytes : Owned G.p.readable G.p.writable 1 (s.data, s.size)
   /-- The bytes of the current chunk. -/
   data : readLE m (a + 24#64) 8 = s.data
   /-- Its size. -/
@@ -64,6 +66,16 @@ structure ArenaAt (G : Program) (m : Memory) (a : Word) (s : Arena) : Prop where
   /-- There is a limit. -/
   most : s.used ≤ arenaLimit
 
+/-- The current chunk is not larger than the largest class. -/
+theorem ArenaAt.size_le {G : Program} {m : Memory} {a : Word} {s : Arena} (h : ArenaAt G m a s) :
+    s.size ≤ arenaLimit := by
+  rcases h.last with ⟨_, size⟩ | ⟨b, last⟩
+  · omega
+  · obtain ⟨i, few, size⟩ := h.climbs.2 _ (List.mem_of_getLast? last)
+    dsimp only at size
+    rw [size]
+    interval_cases i <;> decide
+
 /-- Writes to other places keep the script buffer. -/
 theorem ArenaAt.same {G : Program} {m heap : Memory} {a : Word} {s : Arena} (h : ArenaAt G m a s)
     (one : Same (a, 72) m heap) (two : Same (s.array, 8 * s.room) m heap) :
@@ -81,5 +93,26 @@ theorem ArenaAt.same {G : Program} {m heap : Memory} {a : Word} {s : Arena} (h :
     off := (one.read (by region)).trans h.off
     used := (one.read (by region)).trans h.used
     alive := (one.read (by region)).trans h.alive }
+
+/-- A function takes `n` bytes from the current chunk. -/
+theorem ArenaAt.take {G : Program} {m : Memory} {a : Word} {s : Arena} {n : Nat}
+    (h : ArenaAt G m a s) (apart : Apart (a, 72) (s.array, 8 * s.room))
+    (inside : s.off + n ≤ s.size) (most : s.used + n ≤ arenaLimit) :
+    ArenaAt G (storeLE 8 (storeLE 8 m (a + 48#64) (BitVec.ofNat 64 (s.off + n))) (a + 56#64)
+      (BitVec.ofNat 64 (s.used + n))) a { s with off := s.off + n, used := s.used + n } := by
+  have first := h.ptr
+  have second := h.count
+  have third := h.cap
+  have four := h.data
+  have five := h.len
+  have six := h.space
+  have seven := h.alive
+  refine ⟨h.self, h.slots, h.few, h.fit, ?_, ?_, ?_, ?_, h.bytes, ?_, ?_, ?_, ?_, ?_, ?_, h.last,
+    h.climbs, inside, Nat.add_le_add_right h.low n, most⟩
+  case refine_4 =>
+    intro i lt
+    have := h.fit
+    exact (Same.read (r := (s.array, 8 * s.room)) (by region) (by region)).trans (h.items i lt)
+  all_goals rv_fact
 
 end BtcLean.Impl.ISA.RV64.Decode

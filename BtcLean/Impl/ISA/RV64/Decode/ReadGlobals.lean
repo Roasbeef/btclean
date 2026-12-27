@@ -38,6 +38,12 @@ structure ReadGlobals (G : Program) (S : Given) : Prop where
   format : readLE S.start 0xa5ec30#64 8 = 0x5c03a4#64
   /-- Its length. -/
   format_len : readLE S.start 0xa5ec38#64 8 = 77#64
+  /-- The error about a script buffer without room can be read. -/
+  full_shown : Shown G.p.readable 8 (0xa5ec20#64, 16)
+  /-- No function changes it. -/
+  full_own : Within S.I (0xa5ec20#64, 16)
+  /-- It is an error with a text. -/
+  full : readLE S.start 0xa5ec20#64 8 = errorStringTable
   /-- The pointer to the local time zone. -/
   zone_shown : Shown G.p.readable 8 (0xa5d018#64, 8)
   /-- No function changes it. -/

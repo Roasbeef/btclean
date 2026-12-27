@@ -100,7 +100,8 @@ theorem leads_growEnd (rt : Runtime G) {s : Arena} {n i cap k : Nat} {c : Chunk}
   dsimp only at room
   refine ⟨c, i, d, cap, ⟨chunk.same (by region), made _ (.head _), made _ (.tail _ (.head _)), six⟩,
     enough, larger, place.last (after.held _ (.tail _ (.tail _ (.tail _ (.head _))))), four, five,
-    ⟨self, slots, few, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, by omega⟩
+    ⟨self, slots, few, ?_, ?_, ?_, ?_, ?_, chunk.data,
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, by omega⟩
   · rw [List.length_append, List.length_singleton]
     exact fit
   · rv_fact

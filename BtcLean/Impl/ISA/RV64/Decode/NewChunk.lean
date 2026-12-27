@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.Decode.ChunkAt
 
 namespace BtcLean.Impl.ISA.RV64.Decode
 
-open BtcLean.Impl.Btcd.RiscV (Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Symbolic
 open Go
 
@@ -23,5 +23,12 @@ structure NewChunk (G : Program) (m heap : Memory) (c : Chunk) (i : Nat) : Prop 
   data : Fresh G m heap [] (c.data, c.size)
   /-- They do not meet. -/
   apart : Apart (c.box, 24) (c.data, c.size)
+
+/-- A range that is new in a middle part of a run is new in the whole run. -/
+theorem fresh_across {G : Program} {m₀ m heap heap' : Memory} {old : List (Word × Nat)}
+    {s : Word × Nat} (h : Fresh G m heap old s) (first : ∀ x, G.heap.live m₀ x → G.heap.live m x)
+    (last : ∀ x, G.heap.live heap x → G.heap.live heap' x) : Fresh G m₀ heap' old s :=
+  fun x hit => ⟨(h x hit).1, (h x hit).2.1, last x (h x hit).2.2.1,
+    fun use => (h x hit).2.2.2 (first x use)⟩
 
 end BtcLean.Impl.ISA.RV64.Decode
