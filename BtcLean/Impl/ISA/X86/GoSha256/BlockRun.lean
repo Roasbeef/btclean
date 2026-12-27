@@ -26,7 +26,8 @@ def wordRegs : List Nat := [2, 6, 8, 9, 10, 11, 12, 13]
 def tables : List Shape := [⟨0, constantsBase, 256, 1, false⟩]
 
 /-- The round constants. -/
-def rows : List (List Cell) := [pairs (fun i => .const BtcLean.Sha256.roundConstants[i]!.toNat) 0 32]
+def rows : List (List Cell) :=
+  [pairs (fun i => .const BtcLean.Sha256.roundConstants[i]!.toNat) 0 32]
 
 /-- The memory of one pass. -/
 def blockShapes : List Shape := passShapes 0x150 tables

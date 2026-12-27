@@ -10,12 +10,14 @@ import BtcLean.Impl.ISA.X86.Wide.Tactic
 
   Checked claims:
   * With enough stack, the check at the entry of a function succeeds.
-  * A called function has less room.
+  * A called function has less room. The tactic for the conditions of a call
+    knows this.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Wide
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Symbolic
 
 variable {m heap : Memory} {r q : Nat → Word} {n k : Nat}
 
@@ -54,5 +56,20 @@ theorem Room.deeper (h : Room m r n) {e : Word} (top : q 4 = r 4 + e) (routine :
     (same : readLE heap (r 14 + 16#64) 8 = readLE m (r 14 + 16#64) 8) {d : Nat}
     (fits : d + (-e).toNat ≤ n) : Room heap q d :=
   h.call (top.trans (by rw [BitVec.sub_eq_add_neg, BitVec.neg_neg])) routine same fits
+
+/-- Settle the room of a called function with the room of its caller. -/
+macro (name := xRoomTactic) "x_room" : tactic => `(tactic|
+  exact Room.deeper (by with_reducible assumption)
+    (by
+      simp only [↓readPut, readKnown, addLiterals, subLiteral, BitVec.add_assoc]
+      rfl)
+    (by simp only [↓readPut, readKnown])
+    (by first | with_reducible rfl | (simp only [readMemory]; done) | region)
+    (by
+      simp only [BitVec.reduceNeg, BitVec.reduceToNat, Nat.reduceAdd]
+      decide))
+
+macro_rules
+  | `(tactic| x_side) => `(tactic| x_room)
 
 end BtcLean.Impl.ISA.X86.Wide
