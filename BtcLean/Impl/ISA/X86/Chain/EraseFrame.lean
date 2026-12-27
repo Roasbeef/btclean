@@ -104,7 +104,8 @@ theorem return_copy (stores : Changes [(sp - 8#64, 40)] m mid)
 
 /-- One level of the step to the right child. The arguments are the facts of the theorem, the
 next level and the start of the loop. -/
-macro "x_erase_down " code:ident later:ident stop:ident go:ident level:num start:num : tactic =>
+macro (name := xEraseDown) "x_erase_down " code:ident later:ident stop:ident go:ident
+    level:num start:num : tactic =>
   `(tactic|
   (change Leads p lib ⟨BitVec.ofNat 64 $start, u, g, m, fs⟩ post
    x_run $code
@@ -167,8 +168,8 @@ theorem eraseDown (i : Fin 8) (host : Host p lib fs)
 
 /-- One level of the step to the left child. The arguments are the facts of the theorem, the
 level, the start of the code and the offset of the loop. -/
-macro "x_erase_back " code:ident cover:ident live:ident nonzero:ident taken:ident stop:ident
-    go:ident level:num start:num cut:num : tactic =>
+macro (name := xEraseBack) "x_erase_back " code:ident cover:ident live:ident nonzero:ident
+    taken:ident stop:ident go:ident level:num start:num cut:num : tactic =>
   `(tactic|
   (change Leads p lib ⟨BitVec.ofNat 64 $start, u, g, m, fs⟩ post
    x_run $code

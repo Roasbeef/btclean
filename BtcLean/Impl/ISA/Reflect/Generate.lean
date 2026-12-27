@@ -87,7 +87,7 @@ def follow {σ : Type} (inputs : Nat) (place : σ → Nat) (advance : Table → 
         left := left - now
         part := part + 1
         marks := marks.push
-          (if left = 0 then name else name.appendIndexAfter part, .inl (s, now))
+          (if left = 0 then name else name.appendAfter s!"Part{part}", .inl (s, now))
   return (t, marks)
 
 /-- Add the table, the recorded states and the proved stretches to the current namespace.
