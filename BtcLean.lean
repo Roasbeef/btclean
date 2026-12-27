@@ -198,6 +198,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.RV64.Chain.BlockSubsidy
 import BtcLean.Impl.ISA.RV64.Chain.UintCompare
 import BtcLean.Impl.ISA.RV64.Chain.UintToArith
+import BtcLean.Impl.ISA.RV64.Chain.Objects
+import BtcLean.Impl.ISA.RV64.Chain.SigOps
+import BtcLean.Impl.ISA.RV64.Chain.LegacySigOps
 import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Number
