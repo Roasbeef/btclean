@@ -87,5 +87,7 @@ structure ConnectSite {V : CoinView p H} (B : BestView V) (K : ScriptCaches p H)
   gaps : ∀ q ∈ connectOutside r n, Apart q (connectStack r) ∧ ∀ k ∈ K.ranges, Apart q k
   /-- The counters are not in the state and not in the block. -/
   apart : Apart (n + 1696#64, 64) (r 12, 72) ∧ Apart (n + 1696#64, 64) (r 11 + 104#64, 3)
+  /-- The place in the entry is not in the state and not in the block. -/
+  mark : Apart (r 13 + 84#64, 8) (r 12, 72) ∧ Apart (r 13 + 84#64, 8) (r 11 + 104#64, 3)
 
 end BtcLean.Impl.ISA.RV64.Chain

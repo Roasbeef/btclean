@@ -50,7 +50,7 @@ def Loose (r : Nat → Word) (q : Word × Nat) : Prop :=
 /-- Such a range is one that a step before the loop may change. -/
 theorem Loose.early {q : Word × Nat} (h : Loose r q) : Early r [(n + 1696#64, 64)] q :=
   h.elim (fun part => early_calls (part.trans (.head (by decide))))
-    fun part => early_locals (part.trans (by region))
+    fun part => early_locals (part.trans (by region)) (.mono (by region) part)
 
 /-- It is apart from the variables. -/
 theorem Loose.apart {q : Word × Nat} (h : Loose r q) :
@@ -74,14 +74,18 @@ theorem Loose.spare {q : Word × Nat} (h : Loose r q) : Spare r n q := ⟨h.earl
 
 /-- So are the slots for the script flags and for the queue of the workers. -/
 theorem spare_options {q : Word × Nat} (part : Part q (r 2 - 3040#64, 16)) : Spare r n q := by
-  refine ⟨early_locals (part.trans (by region)), fun z mem => Apart.mono ?_ part⟩
+  refine ⟨early_locals (part.trans (by region)) (.mono (by region) part),
+    fun z mem => Apart.mono ?_ part⟩
   revert z
   unfold earlyFrame
   rv_each ⟨by region, by region, by region, by region, by region⟩
 
-/-- So are the slots and the objects up to the hash of the block. -/
-theorem spare_locals {q : Word × Nat} (part : Part q (r 2 - 2992#64, 888)) : Spare r n q := by
-  refine ⟨early_locals (part.trans (by region)), fun z mem => Apart.mono ?_ part⟩
+/-- So are the slots and the objects up to the hash of the block, apart from the copy of the fourth
+argument. -/
+theorem spare_locals {q : Word × Nat} (part : Part q (r 2 - 2992#64, 888))
+    (off : Apart q (r 2 - 2920#64, 8) := by region) : Spare r n q := by
+  refine ⟨early_locals (part.trans (by region)) off,
+    fun z mem => Apart.mono ?_ part⟩
   revert z
   unfold earlyFrame
   rv_each ⟨by region, by region, by region, by region, by region⟩

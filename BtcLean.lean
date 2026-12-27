@@ -1255,6 +1255,10 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.RuleFits
 import BtcLean.Impl.ISA.RV64.Chain.Connect.LoopSite
 import BtcLean.Impl.ISA.RV64.Chain.Connect.ConnectLoop
 import BtcLean.Impl.ISA.RV64.Chain.Connect.BlockFit
+import BtcLean.Impl.ISA.RV64.Chain.SinceGone
+import BtcLean.Impl.ISA.RV64.Chain.Connect.ScriptRow
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EndOpen
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EndParts
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant
