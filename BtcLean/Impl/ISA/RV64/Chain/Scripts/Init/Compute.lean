@@ -51,11 +51,13 @@ private theorem changes_flag (m : Memory) (a : Word) :
 private theorem read_flag (m : Memory) (a : Word) : readLE (storeLE 1 m a 1#64) a 1 = 1#64 := by
   simp [readLE, storeLE]
 
-private theorem work_doubles
+/-- The later hashes are inside the part that `Init` computes in. -/
+theorem work_doubles
     (h : Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m mem) :
     Changes (initWork r) m mem := by region
 
-private theorem work_spent
+/-- So are the hashes over the spent outputs. -/
+theorem work_spent
     (h : Changes [(r 2 - 4416#64, 4320), (r 10 + 96#64, 65)] m mem) :
     Changes (initWork r) m mem := by region
 
