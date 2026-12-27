@@ -26,8 +26,8 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
 def TotalBack (V : CoinView p H) (r : Nat → Word) (utxos : UtxoSet) (F : List (Word × Nat))
     (cost n : Nat) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64GetTransactionSigOpCostBase, r, m⟩ (F ++ [(r 2 - 65760#64, 65760)])
-    fun q heap => q 10 = BitVec.ofNat 64 n ∧ Through H F [(r 2 - 65760#64, 65760)] cost m heap ∧
-      ∃ F', Grown H m F F' ∧ V.holds (r 11) utxos F' heap
+    fun q heap => q 10 = BitVec.ofNat 64 n ∧ Through H (V.room (r 11)) F
+      [(r 2 - 65760#64, 65760)] cost m heap ∧ ∃ F', Spread H m F F' ∧ V.holds (r 11) utxos F' heap
 
 /-- The registers of the function. The cost so far is `n`. -/
 structure TotalRegs (cell : Word) (n : Nat) (r u : Nat → Word) : Prop where
@@ -61,7 +61,8 @@ theorem totalEnd (link : (r 1).toNat % 2 = 0)
   replace now := fun _ : Unit => now
   rv_run code'
   rv_run code'
-  refine handed_back link rfl ?_ ?_ (now ()).step.keeps ⟨?_, (now ()).step.less few, F',
+  refine handed_back link rfl ?_ ?_
+    (now ()).step.keeps ⟨?_, (now ()).step.less (fun _ => V.room_less) few, F',
     (now ()).grown, (now ()).view⟩
   · rv_fact
   · rv_keeps

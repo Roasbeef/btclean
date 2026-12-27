@@ -51,7 +51,7 @@ structure FeeSite (V : CoinView p H) (r : Nat → Word) (tx : Tx) (utxos : UtxoS
   /-- The sum of its outputs is in range. -/
   outputs : tx.valueOut ≤ Consensus.maxMoney
   /-- There is room for the coins. -/
-  room : ∃ k, H.room m (k + 2 * (tx.body.inputs.val.length * V.cost))
+  room : ∃ k, V.room (r 12) m (k + 2 * (tx.body.inputs.val.length * V.cost))
   /-- The place for the fee. -/
   fee : Owned p.readable p.writable 8 (r 14, 8)
   /-- It is in use. -/

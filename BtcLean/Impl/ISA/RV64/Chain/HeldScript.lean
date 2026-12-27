@@ -44,7 +44,7 @@ structure HeldScript (p : Permissions) (H : Heap (Data p)) (a : Word) (bytes : L
   /-- The bytes do not wrap around the address space. -/
   wrap : s.toNat + bytes.length < 2 ^ 64
   /-- The object leads to the bytes. -/
-  place : Placed a s bytes.length m
+  place : ScriptPlaced a s bytes.length m
   /-- The contents. -/
   same : Spells s bytes m
 
@@ -57,7 +57,7 @@ theorem HeldScript.after (h : HeldScript p H a bytes s m) (step : Since H [] T k
   have second := step.copy textTaken two
   refine ⟨object, step.owned objectTaken, text, step.owned textTaken, small, wrap, ?_,
     fun i lt => (second i lt).trans (same i lt)⟩
-  unfold Placed at place ⊢
+  unfold ScriptPlaced at place ⊢
   have size : readLE heap (a + 28#64) 4 = readLE m (a + 28#64) 4 := by rv_fact
   have ptr : readLE heap a 8 = readLE m a 8 := by rv_fact
   rwa [size, ptr]

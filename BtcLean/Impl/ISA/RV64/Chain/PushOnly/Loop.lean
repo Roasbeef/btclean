@@ -63,7 +63,7 @@ set_option maxRecDepth 65536 in
 /-- One round of the loop. -/
 theorem pushRound {pc stop : Word} (link : (r 1).toNat % 2 = 0)
     (stack : Owned p.readable p.writable 16 (r 2 - 208#64, 208))
-    (script : ScriptAt p (r 10) bytes m) (place : Placed (r 10) s bytes.length m)
+    (script : ScriptAt p (r 10) bytes m) (place : ScriptPlaced (r 10) s bytes.length m)
     (stop_ : stop = s + BitVec.ofNat 64 bytes.length) {t : State}
     (limit : bytes.length < 2 ^ 30) (short : rest.length ≤ bytes.length)
     (now : PushLoop p lib cell r bytes stop m rest t) :
@@ -182,7 +182,7 @@ theorem pushRound {pc stop : Word} (link : (r 1).toNat % 2 = 0)
 /-- The loop returns the answer. -/
 theorem pushLoop {pc stop : Word} (link : (r 1).toNat % 2 = 0)
     (stack : Owned p.readable p.writable 16 (r 2 - 208#64, 208))
-    (script : ScriptAt p (r 10) bytes m) (place : Placed (r 10) s bytes.length m)
+    (script : ScriptAt p (r 10) bytes m) (place : ScriptPlaced (r 10) s bytes.length m)
     (stop_ : stop = s + BitVec.ofNat 64 bytes.length) {t : State} (limit : bytes.length < 2 ^ 30)
     (short : rest.length ≤ bytes.length) (now : PushLoop p lib cell r bytes stop m rest t) :
     Leads p lib t (PushBack r bytes m pc) := by

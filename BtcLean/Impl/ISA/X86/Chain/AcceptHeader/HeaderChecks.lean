@@ -20,18 +20,17 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.RV64.Chain hiding Source Handed Host
-open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (acceptCost)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {fs a c log y : Word}
-  {R : List (Word × Nat)} {d : Nat} {r u w : Nat → Word} {m heap old : Memory}
+  {R : List (Word × Nat)} {d cost : Nat} {r u w : Nat → Word} {m heap old : Memory}
   {shows : Nat → Prop} {g : Flags}
 
 /-- The local variables survive a check. -/
 private theorem beside (h : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) {e : Nat} {out : Memory}
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) {e : Nat} {out : Memory}
     (step : Since H [] [(r 2, 72), floor r] e heap out) :
     Copy heap out (r 4 - 232#64) (r 4 - 232#64) 64 := by
   have stack := site.stack
@@ -39,7 +38,8 @@ private theorem beside (h : Inside p H fs x R d [] r m heap)
     simpa using ⟨site.stateGap.symm.mono_right (by region), by region⟩)
 
 section
-variable (now : Inside p H fs x R d [] r m heap) (site : Site p lib H P genesis I x fs a c r m)
+variable (now : Inside p H fs x R d [] r m heap)
+  (site : Site p (user p) lib H P genesis I x fs a c cost r m)
   (cover : Cover p lib H shows log c) (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R)
   (fresh : FreshState (user p) H (r 2) heap) (push : Changes [AcceptHeader.deep r] heap old)
   (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (w4 : w 4 = r 4 - 240#64)
@@ -48,7 +48,7 @@ variable (now : Inside p H fs x R d [] r m heap) (site : Site p lib H P genesis 
 include now site cover all verdict fresh push link df w4 w7 w6
 
 /-- The call of `CheckBlockHeader`. -/
-theorem Inside.work (few : d + 4 ≤ acceptCost I) (w2 : w 2 = a) (w1 : (w 1).setWidth 8 ≠ 0#8) :
+theorem Inside.work (few : d + 4 ≤ cost) (w2 : w 2 = a) (w1 : (w 1).setWidth 8 ≠ 0#8) :
     Leads p lib ⟨coreAMD64CheckBlockHeaderBase, w, g, old, fs⟩
       (Handed H ⟨coreAMD64CheckBlockHeaderBase, w, g, old, fs⟩ [(r 2, 72), floor r] fun q out =>
         Frozen (user p) old out → Copy heap out (r 4 - 232#64) (r 4 - 232#64) 64 ∧
@@ -90,7 +90,8 @@ theorem Inside.work (few : d + 4 ≤ acceptCost I) (w2 : w 2 = a) (w1 : (w 1).se
     exact .inr ⟨valid, answer.1, now.judged site all verdict step same answer.2.1 answer.2.2⟩
 
 /-- The call of `ContextualCheckBlockHeader`. The previous header is in the node `y`. -/
-theorem Inside.context (few : d + 10 ≤ acceptCost I) (mem : y ∈ I.nodes)
+theorem Inside.context (few : d + 10 ≤ cost) (mem : y ∈ I.nodes)
+    (small : I.nodes.length < 2 ^ 31)
     (apart : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (w1 : w 1 = c) (w8 : w 8 = y + 40#64) :
     Leads p lib ⟨coreAMD64ContextualCheckBlockHeaderBase, w, g, old, fs⟩
       (Handed H ⟨coreAMD64ContextualCheckBlockHeaderBase, w, g, old, fs⟩ [(r 2, 72), floor r]
@@ -121,7 +122,6 @@ theorem Inside.context (few : d + 10 ≤ acceptCost I) (mem : y ∈ I.nodes)
       case branch => exact w8 ▸ index.entries y mem
       case small =>
         have := index.low y mem
-        have := site.more
         omega
       case state => exact w6 ▸ fresh
       case stateGap => rw [w4, w6, low]; exact gap.mono (by region)

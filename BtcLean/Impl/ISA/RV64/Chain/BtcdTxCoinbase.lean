@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdTxNulls
   # The test for a coinbase in btcd's transaction check on RV64
 
   Checked claims:
-  * `coinbase_iff`: a coinbase transaction has one input, which spends the null
+  * `btcdCoinbase_iff`: a coinbase transaction has one input, which spends the null
     output.
   * `leads_txCoinbase`: the inlined IsCoinBaseTx decides this.
 -/
@@ -18,7 +18,7 @@ open Wide Go BlockRules
 variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory}
 
 /-- The transaction is a coinbase when its only input spends the null output. -/
-theorem coinbase_iff (tx : Tx) : tx.Coinbase ↔
+theorem btcdCoinbase_iff (tx : Tx) : tx.Coinbase ↔
     ∃ x, slots tx = [x] ∧ x.input.prevout = OutPoint.null := by
   unfold Tx.Coinbase
   rw [← slots_inputs]
@@ -51,7 +51,7 @@ theorem leads_txCoinbase {post : Btcd.RiscV.State → Prop} {A : Activation}
   have lt := at_.ins.small
   have rows := at_.inputs
   simp only [BitVec.add_assoc, addLiterals] at len
-  rw [coinbase_iff] at yes no
+  rw [btcdCoinbase_iff] at yes no
   generalize slots tx = xs at *
   obtain ⟨x, xs, rfl⟩ := List.exists_cons_of_ne_nil some
   obtain ⟨shown', inside, one, rest⟩ := rows
@@ -80,15 +80,15 @@ theorem leads_txCoinbase {post : Btcd.RiscV.State → Prop} {A : Activation}
       by_cases zero : x.input.prevout.txid.bytes = List.replicate 32 0
       · rw [ite_eq_left zero] at eq
         go_run 1220
-        exact yes ⟨x, rfl, (null_iff _).mpr ⟨last, zero⟩⟩ _ _ (by tx_fact) (by tx_state)
+        exact yes ⟨x, rfl, (btcdNull_iff _).mpr ⟨last, zero⟩⟩ _ _ (by tx_fact) (by tx_state)
       · rw [ite_eq_right zero] at eq
         go_run 1204
         refine no ?_ _ _ (by tx_fact) (by tx_state)
         rintro ⟨y, eq', null⟩
         cases eq'
-        exact zero ((null_iff _).mp null).2
+        exact zero ((btcdNull_iff _).mp null).2
     · go_run 1204
-      exact no (by simp [null_iff, other]) _ _ (by tx_fact) (by tx_state)
+      exact no (by simp [btcdNull_iff, other]) _ _ (by tx_fact) (by tx_state)
   · go_run 1204
     exact no (by simp [single.not.mp more]) _ _ (by tx_fact) (by tx_state)
 

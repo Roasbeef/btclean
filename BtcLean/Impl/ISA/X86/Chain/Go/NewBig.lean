@@ -16,10 +16,10 @@ open BtcLean.Impl.ISA.Symbolic
 open Wide
 
 /-- The function has returned a new integer at `a` with the value `z`. Its
-slice is new, too. -/
+slice is new, too, and it has at most 64 words. -/
 def NewBig (G : Program) (m heap : Memory) (a : Word) (z : Int) : Prop :=
   ∃ d len cap, Fresh G.base m heap [] (a, 32) ∧ Fresh G.base m heap [] (d, 8 * cap) ∧
     Owned (reads G.p) (writes G.p) 8 (a, 32) ∧ Owned (reads G.p) (writes G.p) 8 (d, 8 * cap) ∧
-    Apart (a, 32) (d, 8 * cap) ∧ Big heap a d len cap z
+    Apart (a, 32) (d, 8 * cap) ∧ Big heap a d len cap z ∧ cap ≤ 64
 
 end BtcLean.Impl.ISA.X86.Go

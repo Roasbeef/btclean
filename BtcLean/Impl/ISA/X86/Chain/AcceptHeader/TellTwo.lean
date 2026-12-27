@@ -20,13 +20,12 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.RV64.Chain hiding Source Handed Host
-open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (acceptCost)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {fs a c log : Word}
-  {R : List (Word × Nat)} {d : Nat} {r u : Nat → Word} {m heap : Memory}
+  {R : List (Word × Nat)} {d cost : Nat} {r u : Nat → Word} {m heap : Memory}
   {shows : Nat → Prop} {g : Flags}
 
 /-- The registers and the memory behind a message. The state is still fresh. -/
@@ -93,8 +92,8 @@ local macro "tell_two " now:ident site:ident cover:ident all:ident fresh:ident r
 set_option maxRecDepth 65536 in
 /-- The previous header is not in the index. -/
 theorem tell_missing (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (fresh : FreshState (user p) H (r 2) heap) (few : d + 12 ≤ acceptCost I)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (fresh : FreshState (user p) H (r 2) heap) (few : d + 12 ≤ cost)
     (regs : Rejecting r u heap ∧ u 13 = r 4 - 136#64) (u14 : u 14 = r 4 - 168#64)
     (s1 : readLE heap (r 4 - 232#64) 8 = r 6 + 4#64) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1867#64, u, g, heap, fs⟩
@@ -105,8 +104,8 @@ theorem tell_missing (now : Inside p H fs x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The previous block failed. -/
 theorem tell_failed (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (fresh : FreshState (user p) H (r 2) heap) (few : d + 12 ≤ acceptCost I)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (fresh : FreshState (user p) H (r 2) heap) (few : d + 12 ≤ cost)
     (regs : Rejecting r u heap ∧ u 13 = r 4 - 136#64) (u14 : u 14 = r 4 - 168#64)
     (s1 : readLE heap (r 4 - 232#64) 8 = r 6 + 4#64) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1176#64, u, g, heap, fs⟩
@@ -117,8 +116,8 @@ theorem tell_failed (now : Inside p H fs x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- A block before the previous block failed. -/
 theorem tell_branch (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (fresh : FreshState (user p) H (r 2) heap) (few : d + 12 ≤ acceptCost I)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (fresh : FreshState (user p) H (r 2) heap) (few : d + 12 ≤ cost)
     (regs : Rejecting r u heap ∧ u 13 = r 4 - 136#64) (u14 : u 14 = r 4 - 168#64)
     (s1 : readLE heap (r 4 - 232#64) 8 = r 6 + 4#64) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1673#64, u, g, heap, fs⟩

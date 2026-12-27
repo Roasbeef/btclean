@@ -22,18 +22,18 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Symbolic
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-variable {ok : Word → Prop} {H : Heap ok} {S T F F' F'' gone : List (Word × Nat)} {c d n : Nat}
-  {m mid heap : Memory} {a : Word}
+variable {ok : Word → Prop} {H : Heap ok} {R : Memory → Nat → Prop}
+  {S T F F' F'' gone : List (Word × Nat)} {c d n : Nat} {m mid heap : Memory} {a : Word}
 
 /-- A byte in use that was not a byte of the ranges `F` is not one of `F'`. -/
-def Grown (H : Heap ok) (m : Memory) (F F' : List (Word × Nat)) : Prop :=
+def Spread (H : Heap ok) (m : Memory) (F F' : List (Word × Nat)) : Prop :=
   ∀ x, H.taken m x → Outside F x → Outside F' x
 
 /-- Only the ranges `F` of a view, the ranges `S` and bytes that were not in use
 have changed. The view may have returned blocks. The step costs at most `c`
-units of the room. -/
-structure Through (H : Heap ok) (F S : List (Word × Nat)) (c : Nat) (m heap : Memory) :
-    Prop where
+units of the room `R`, which includes what the view needs for itself. -/
+structure Through (H : Heap ok) (R : Memory → Nat → Prop) (F S : List (Word × Nat))
+    (c : Nat) (m heap : Memory) : Prop where
   /-- Other bytes in use have their old values. -/
   keeps : H.Keeps (F ++ S) m heap
   /-- Bytes in use stay in use, apart from those of the view. -/
@@ -41,19 +41,20 @@ structure Through (H : Heap ok) (F S : List (Word × Nat)) (c : Nat) (m heap : M
   /-- So do the blocks. -/
   blocks : ∀ a k, 0 < k → a ≠ 0#64 → H.block m a k → Outside F a → H.block heap a k
   /-- The cost. -/
-  room : ∀ k, H.room m (k + c) → H.room heap k
+  room : ∀ k, R m (k + c) → R heap k
 
 /-- The ranges stay the same. -/
-theorem Grown.refl : Grown H m F F := fun _ _ out => out
+theorem Spread.refl : Spread H m F F := fun _ _ out => out
 
 /-- A step that returns no block outside the view. -/
 theorem Since.through (h : Since H gone S c m heap) (few : ∀ g ∈ gone, ∃ f ∈ F, Part g f)
-    (some : ∀ g ∈ gone, 0 < g.2) : Through H F S c m heap := by
+    (some : ∀ g ∈ gone, 0 < g.2) (room : ∀ k, R m (k + c) → R heap k) :
+    Through H R F S c m heap := by
   have away {x : Word} (out : Outside F x) : Outside gone x := outside_iff.mpr fun g mem hit => by
     obtain ⟨f, mem, part⟩ := few g mem
     exact outside_iff.mp out f mem (part x hit)
   refine ⟨h.keeps.parts fun q mem => ?_, fun x own out => h.used x own (away out),
-    fun a k pos nonzero live out => h.blocks a k pos nonzero live fun g mem eq => ?_, h.room⟩
+    fun a k pos nonzero live out => h.blocks a k pos nonzero live fun g mem eq => ?_, room⟩
   · rcases List.mem_append.mp mem with mem | mem
     · obtain ⟨f, mem, part⟩ := few q mem
       exact ⟨f, List.mem_append_left _ mem, part⟩
@@ -63,17 +64,28 @@ theorem Since.through (h : Since H gone S c m heap) (few : ∀ g ∈ gone, ∃ f
     exact some g mem
 
 /-- A step that leaves the view alone. -/
-theorem Since.beside (h : Since H [] S c m heap) : Through H F S c m heap :=
-  h.through (by simp) (by simp)
+theorem Since.beside (h : Since H [] S c m heap) (room : ∀ k, R m (k + c) → R heap k) :
+    Through H R F S c m heap := h.through (by simp) (by simp) room
+
+/-- The same step without a view. -/
+theorem Since.plain (h : Since H [] S c m heap) : Through H H.room F S c m heap :=
+  h.beside h.room
+
+/-- A room includes every smaller one. -/
+theorem rooms_fewer (less : ∀ m k, R m (k + 1) → R m k) (all : R m (c + n)) : R m c := by
+  induction n with
+  | zero => exact all
+  | succ n ih => exact ih (less _ _ all)
 
 /-- A step that costs less. -/
-theorem Through.less (h : Through H F S c m heap) (le : c ≤ d) : Through H F S d m heap :=
-  { h with room := fun k all => h.room k (room_fewer (n := d - c) (by
+theorem Through.less (h : Through H R F S c m heap) (less : ∀ m k, R m (k + 1) → R m k)
+    (le : c ≤ d) : Through H R F S d m heap :=
+  { h with room := fun k all => h.room k (rooms_fewer less (n := d - c) (by
       rwa [Nat.add_assoc, Nat.add_sub_cancel' le])) }
 
 /-- Larger ranges. -/
-theorem Through.parts (h : Through H F S c m heap) (inside : ∀ q ∈ S, ∃ r ∈ T, Part q r) :
-    Through H F T c m heap := by
+theorem Through.parts (h : Through H R F S c m heap) (inside : ∀ q ∈ S, ∃ r ∈ T, Part q r) :
+    Through H R F T c m heap := by
   refine { h with keeps := h.keeps.parts fun q mem => ?_ }
   rcases List.mem_append.mp mem with mem | mem
   · exact ⟨q, List.mem_append_left _ mem, .refl⟩
@@ -81,9 +93,9 @@ theorem Through.parts (h : Through H F S c m heap) (inside : ∀ q ∈ S, ∃ r 
     exact ⟨r, List.mem_append_right _ mem, part⟩
 
 /-- Two steps in a row. -/
-theorem Through.join (h : Through H F S c m mid) (k : Through H F' T d mid heap)
-    (new : Grown H m F F') (inside : ∀ q ∈ T, (∃ r ∈ F ++ S, Part q r) ∨ Unused H m q) :
-    Through H F S (c + d) m heap := by
+theorem Through.join (h : Through H R F S c m mid) (k : Through H R F' T d mid heap)
+    (new : Spread H m F F') (inside : ∀ q ∈ T, (∃ r ∈ F ++ S, Part q r) ∨ Unused H m q) :
+    Through H R F S (c + d) m heap := by
   refine ⟨fun x own gap => ?_, fun x own out => k.used x (h.used x own out) (new x own out),
     fun a j pos nonzero live out => ?_, fun j all => ?_⟩
   · have first := h.keeps x own gap
@@ -104,25 +116,26 @@ theorem Through.join (h : Through H F S c m mid) (k : Through H F' T d mid heap)
     rwa [Nat.add_assoc, Nat.add_comm d]
 
 /-- The ranges after two steps. -/
-theorem Grown.trans (h : Grown H m F F') (step : Through H F S c m mid) (k : Grown H mid F' F'') :
-    Grown H m F F'' := fun x own out => k x (step.used x own out) (h x own out)
+theorem Spread.trans (h : Spread H m F F') (step : Through H R F S c m mid)
+    (k : Spread H mid F' F'') :
+    Spread H m F F'' := fun x own out => k x (step.used x own out) (h x own out)
 
 /-- A range that is apart from the ranges of a list has no byte in them. -/
 theorem outside_apart (own : ∀ f ∈ F, Apart f (a, n)) {x : Word} (hit : Hits (a, n) x) :
     Outside F x := outside_iff.mpr fun f mem => fun other => own f mem x other hit
 
 /-- A range in use that is apart from the old ranges is apart from the new ones. -/
-theorem Grown.apart (h : Grown H m F F') (own : H.Owned m a n) (off : ∀ f ∈ F, Apart f (a, n)) :
+theorem Spread.apart (h : Spread H m F F') (own : H.Owned m a n) (off : ∀ f ∈ F, Apart f (a, n)) :
     ∀ f ∈ F', Apart f (a, n) := fun f mem x hit other =>
   outside_iff.mp (h x (own.hit (r := (a, n)) other) (outside_apart off other)) f mem hit
 
 /-- A range in use that is apart from the view stays in use. -/
-theorem Through.owned (h : Through H F S c m heap) (own : H.Owned m a n)
+theorem Through.owned (h : Through H R F S c m heap) (own : H.Owned m a n)
     (off : ∀ f ∈ F, Apart f (a, n)) : H.Owned heap a n := fun i lt =>
   h.used _ (own i lt) (outside_apart off (hits_offset lt))
 
 /-- It keeps its bytes when it is apart from the stack too. -/
-theorem Through.copy (h : Through H F S c m heap) (own : H.Owned m a n)
+theorem Through.copy (h : Through H R F S c m heap) (own : H.Owned m a n)
     (off : ∀ q ∈ F ++ S, Apart q (a, n)) : Copy m heap a a n := fun _ lt =>
   h.keeps.byte own (fun r mem => (off r mem).reads) lt
 

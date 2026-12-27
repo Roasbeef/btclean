@@ -24,7 +24,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainP
 set_option maxRecDepth 65536 in
 /-- The function checks the header on top of the branch with the tip `y`. -/
 theorem accept_context (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (few : d + 30 ≤ cost) (regs : Regs cell c r u) (mem : y ∈ I.nodes)
     (small : I.nodes.length < 2 ^ 31) (u10 : u 10 = y) (u19 : u 19 = y)

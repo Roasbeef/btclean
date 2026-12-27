@@ -57,6 +57,6 @@ structure TotalSite (V : CoinView p H) (lib : Library) (r : Nat → Word) (flags
   /-- The witness count has 32 bits. -/
   witness : tx.witnessSigOpCount flags coins < 2 ^ 32
   /-- There is room for the scripts that the function builds. -/
-  room : ∃ k, H.room m (k + totalRoom V coins tx)
+  room : ∃ k, V.room (r 11) m (k + totalRoom V coins tx)
 
 end BtcLean.Impl.ISA.RV64.Chain

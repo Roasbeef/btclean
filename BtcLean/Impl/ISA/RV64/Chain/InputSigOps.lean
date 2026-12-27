@@ -38,7 +38,7 @@ theorem inputHidden (cover : lib.Covers (heapLibrary H))
   have taken := site.taken
   obtain ⟨b, text, place⟩ := site.sigAt.place
   refine (inputEnter site text place rfl now).bind fun t now => ?_
-  refine (inputLoop cover site pushes place rfl now).bind fun t now => ?_
+  refine (inputSigOpsLoop cover site pushes place rfl now).bind fun t now => ?_
   obtain ⟨pc, u, heap⟩ := t
   obtain ⟨at_, u11, regs, saved, empty, data, ptr, b, c, walk⟩ := now
   dsimp only at at_ u11 regs saved empty walk

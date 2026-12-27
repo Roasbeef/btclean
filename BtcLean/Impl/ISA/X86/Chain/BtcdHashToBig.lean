@@ -47,13 +47,13 @@ theorem leads_hashToBig (rt : Runtime G) (big : BigLibrary G)
   xgo_run
   refine leads_have (fun heap => reversed heap (r 4 + 18446744073709551568#64) 32 =
     number m (r 0) 32) ((Same.reversed (by region)).trans value) fun value => ?_
-  xgo_call big.setBytes _ _ _ _ _ 32 with u heap ⟨len, cap, size, room, more, slice, limbs⟩
+  xgo_call big.setBytes _ _ _ _ _ 32 with u heap ⟨len, cap, few, size, room, more, slice, limbs⟩
   xgo_run
   xgo_meet 0x7a0784 [0, 2] with v heap
   xgo_run
   xgo_return
   refine ⟨u 0, len, cap, made _ (.tail _ (.head _)), made _ (.head _), by region, by region,
-    by region, ?_⟩
+    by region, ?_, by omega⟩
   rw [value] at limbs
   constructor
   all_goals try simp only [readMemory]

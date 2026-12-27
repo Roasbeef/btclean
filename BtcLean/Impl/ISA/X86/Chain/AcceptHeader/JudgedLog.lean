@@ -21,13 +21,12 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.RV64.Chain hiding Source Handed Host
-open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (acceptCost)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {fs a c log code : Word}
-  {R : List (Word × Nat)} {d e : Nat} {r u : Nat → Word} {m heap : Memory}
+  {R : List (Word × Nat)} {d e cost : Nat} {r u : Nat → Word} {m heap : Memory}
   {shows : Nat → Prop} {g : Flags} {s v : Text}
 
 set_option maxRecDepth 65536 in
@@ -44,7 +43,7 @@ private theorem judged_quiet (h : Judged p H fs x R d [] r code s v m heap) (few
 set_option maxRecDepth 65536 in
 /-- The end of the message. The strings `y` with the hash and `z` with the state go back. -/
 private theorem message_end {y z : Text} (h : Judged p H fs x R d [y, z] r code s v m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (few : d ≤ e) (y1 : y.at_ = r 4 - 136#64) (z1 : z.at_ = r 4 - 104#64)
     (u4 : u 4 = r 4 - 248#64) (u5 : u 5 = r 4 - 8#64) (u12 : u 12 = r 4 - 104#64)
     (u13 : u 13 = r 4 - 136#64) (df : Forward u) :
@@ -72,7 +71,7 @@ private theorem message_end {y z : Text} (h : Judged p H fs x R d [y, z] r code 
 /-- The state can be printed after the store of a return address. -/
 private theorem pushed_arguments {old : Memory} {w : Nat → Word} {us : List Text}
     (h : Judged p H fs x R d us r code s v m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (all : stackOf r ∈ R)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
     (push : Changes [deep r] heap old) (w6 : w 6 = r 2) : Arguments p H log c w old .state :=
   have ⟨now, stay, _⟩ := h.now.pushed site all push
   (h.next now stay).arguments site w6
@@ -110,8 +109,8 @@ local macro "print_state " h:ident site:ident cover:ident all:ident linked:ident
 set_option maxRecDepth 65536 in
 /-- `CheckBlockHeader` has failed. -/
 theorem judged_first (h : Judged p H fs x R d [] r code s v m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (few : d + 20 ≤ acceptCost I) (regs : Regs c r u heap) :
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (few : d + 20 ≤ cost) (regs : Regs c r u heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 959#64, u, g, heap, fs⟩
       (Reached (coreAMD64AcceptBlockHeaderBase + 198#64) fs
         (Refused p H fs R (d + 20) r code m)) := by
@@ -121,7 +120,7 @@ theorem judged_first (h : Judged p H fs x R d [] r code s v m heap)
   have now := h.now
   simp only [subLiteral] at s2
   have code' := now.frame.code.index .acceptBlockHeader
-  ask_log now site cover all s2 code' out2 stay
+  x_ask_log now site cover all s2 code' out2 stay
   have h := h.next (vs := []) now stay
   x_run code'
   refine leads_branch (fun _ => ?_) fun _ => ?_
@@ -134,8 +133,8 @@ theorem judged_first (h : Judged p H fs x R d [] r code s v m heap)
 set_option maxRecDepth 65536 in
 /-- `ContextualCheckBlockHeader` has failed. -/
 theorem judged_second (h : Judged p H fs x R d [] r code s v m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (few : d + 20 ≤ acceptCost I) (u4 : u 4 = r 4 - 232#64)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (few : d + 20 ≤ cost) (u4 : u 4 = r 4 - 232#64)
     (u5 : u 5 = r 4 - 8#64) (u14 : u 14 = r 4 - 168#64) (df : Forward u)
     (s2 : readLE heap (r 4 - 192#64) 8 = r 2) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 2030#64, u, g, heap, fs⟩

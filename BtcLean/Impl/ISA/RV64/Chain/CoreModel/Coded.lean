@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Images
 import BtcLean.Impl.ISA.RV64.Chain.Objects.VectorAt
 import BtcLean.Impl.ISA.Symbolic.Number
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Holds
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Written
 
 /-!
   # Values as bytes in the memory of the model
@@ -22,15 +23,16 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
 
-/-- A number of `n` bytes, least significant first. -/
-def le (n v : Nat) : List (BitVec 8) := (List.range n).map fun i => BitVec.ofNat 8 (v >>> (8 * i))
-
 /-- Bytes that end at a multiple of eight. -/
 def padded (bytes : List UInt8) : List (BitVec 8) :=
   bytes.map UInt8.toBitVec ++ List.replicate ((8 - bytes.length % 8) % 8) 0
 
 variable {m : Memory} {a c n v al : Nat} {l l' : List (BitVec 8)} {bytes : List UInt8}
   {α : Type} {R : Word → α → Memory → Prop}
+
+/-- The bytes are in memory. -/
+theorem Holds.written (h : Holds m a l) : Written m a l :=
+  ⟨h.some, h.low.trans (by decide), h.same⟩
 
 /-- The first part of the bytes. -/
 theorem Holds.left (h : Holds m a (l ++ l')) : Holds m a l := by
@@ -65,23 +67,9 @@ theorem Holds.given (h : Holds m a l) (even : a % al = 0) (le_ : n ≤ l.length)
   have := h.low
   omega
 
-/-- A number has the stated length. -/
-@[simp] theorem le_length : (le n v).length = n := by simp [le]
-
 /-- The bytes have the value of the number. -/
 theorem Holds.number (h : Holds m a (le n v)) (small : n ≤ 8) (lt : v < 2 ^ (8 * n)) :
-    readLE m (BitVec.ofNat 64 a) n = BitVec.ofNat 64 v := by
-  refine BitVec.eq_of_getLsbD_eq fun i hi => ?_
-  rw [readLE_bit _ _ small, BitVec.getLsbD_ofNat, decide_eq_true hi, Bool.true_and]
-  by_cases inner : i < 8 * n
-  · have := h.same (i / 8) (by rw [le_length]; omega)
-    rw [decide_eq_true inner, Bool.true_and, Tokenizer.word, ← BitVec.ofNat_add, this]
-    simp only [le, List.getElem_map, List.getElem_range, BitVec.getLsbD_ofNat,
-      Nat.testBit_shiftRight, Nat.div_add_mod, decide_eq_true (show i % 8 < 8 by omega),
-      Bool.true_and]
-  · rw [decide_eq_false inner, Bool.false_and]
-    exact (Nat.testBit_lt_two_pow (lt.trans_le (Nat.pow_le_pow_right (by decide)
-      (by omega)))).symm
+    readLE m (BitVec.ofNat 64 a) n = BitVec.ofNat 64 v := h.written.number small lt
 
 /-- Padded bytes end at a multiple of eight. -/
 theorem padded_even (bytes : List UInt8) : (padded bytes).length % 8 = 0 := by
@@ -90,9 +78,7 @@ theorem padded_even (bytes : List UInt8) : (padded bytes).length % 8 = 0 := by
 
 /-- A byte string. -/
 theorem Holds.spells (h : Holds m a (bytes.map UInt8.toBitVec)) :
-    Spells (BitVec.ofNat 64 a) bytes m := fun j lt => by
-  have := h.same j (by simpa using lt)
-  rwa [List.getElem_map, BitVec.ofNat_add] at this
+    Spells (BitVec.ofNat 64 a) bytes m := h.written.spells
 
 /-- The records of a list whose data starts at `c`. -/
 def heads (head body : Nat → α → List (BitVec 8)) : Nat → List α → List (BitVec 8)

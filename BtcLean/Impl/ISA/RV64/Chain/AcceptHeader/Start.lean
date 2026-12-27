@@ -30,7 +30,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainP
 
 set_option maxRecDepth 65536 in
 /-- The first part of the function. -/
-theorem accept_start (site : Site p lib H P genesis I x cell a c cost r m)
+theorem accept_start (site : Site p p lib H P genesis I x cell a c cost r m)
     (cover : Cover p lib H shows log c) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase, r, m⟩ fun s =>
       Inside p lib H cell x [stackOf r] 0 [] r m s.mem ∧ Regs cell c r s.regs ∧

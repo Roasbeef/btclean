@@ -52,7 +52,7 @@ local macro "refuse_parent " now:ident site:ident cover:ident all:ident verdict:
 set_option maxRecDepth 65536 in
 /-- The previous header is not in the index. -/
 theorem refuse_missing (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (few : d + 20 ≤ cost) (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64)
     (u25 : u 25 = r 11 + 4#64) :
@@ -64,7 +64,7 @@ theorem refuse_missing (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The previous block failed. -/
 theorem refuse_failed (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (few : d + 20 ≤ cost) (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64)
     (u25 : u 25 = r 11 + 4#64) :
@@ -76,7 +76,7 @@ theorem refuse_failed (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- A block before the previous block failed. -/
 theorem refuse_branch (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (few : d + 20 ≤ cost) (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64)
     (u25 : u 25 = r 11 + 4#64) :
