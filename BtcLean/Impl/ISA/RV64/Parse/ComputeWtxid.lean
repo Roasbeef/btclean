@@ -25,12 +25,6 @@ local macro "site" : tactic => `(tactic| (constructor <;> rv_side))
 /-- A change apart from the hasher. -/
 local macro "away" : tactic => `(tactic| (simp only [↓readPut]; region))
 
-/-- Bytes in a range that the program only reads stay. -/
-theorem _root_.BtcLean.Impl.ISA.RV64.Chain.Given.spells {a : Word} {al n : Nat}
-    {bytes : List UInt8} {heap : Memory} (h : Given p al (a, n)) (keep : Frozen p m heap)
-    (length : bytes.length ≤ n) (same : Spells a bytes m) : Spells a bytes heap :=
-  fun i lt => (h.byte keep (by omega)).trans (same i lt)
-
 /-- Without witness data the two hashes agree. -/
 theorem wtxid_plain (form : tx.isSegWit = false) : tx.wtxid = tx.txid := by
   cases tx with
@@ -44,7 +38,7 @@ theorem leads_computeWtxid (env : HashEnv p lib cell m) (link : (r 1).toNat % 2 
     (stack : Owned p.readable p.writable 16 (r 2 - 4528#64, 4528))
     (body : BodyAt p (r 11) tx m) (dst : Owned p.readable p.writable 1 (r 10, 32))
     (gap : Apart (r 2 - 4528#64, 4528) (r 10, 32))
-    (first : Given p 1 (r 11 + 57#64, 32)) (same : Spells (r 11 + 57#64) tx.txid.bytes m)
+    (known : BytesAt p (r 11 + 57#64) tx.txid.bytes m)
     (short : (Codec.encode tx).length < 2 ^ 32) :
     Leads p lib ⟨coreRV64ComputeWtxidBase, r, m⟩
       (Returned ⟨coreRV64ComputeWtxidBase, r, m⟩ [(r 10, 32), (r 2 - 4528#64, 4528)] fun q heap =>
@@ -58,10 +52,12 @@ theorem leads_computeWtxid (env : HashEnv p lib cell m) (link : (r 1).toNat % 2 
   | false =>
     have segwit : readLE m (r 11 + 56#64) 1 = 0#64 := by
       rw [body.segwit, form, ite_eq_right Bool.false_ne_true]
-    have ⟨from_, _⟩ := first
+    have length : tx.txid.bytes.length = 32 := tx.txid.length_val
+    have ⟨source, _⟩ := known.given
+    rw [length] at source
     rv_run code'
     rv_run code'
-    have same := first.spells (by assumption) tx.txid.length_val.le same
+    have same := known.same
     rv_call leads_copy (n := 32) (al := 1) (be := 1) bytes with q heap changes ⟨q10, copied⟩
     have code' := env.code .computeWtxid
     rv_run code'
