@@ -51,8 +51,8 @@ theorem engine_setup (l : c.Fits) : Setup permissions live root c.start where
   protectedFlag := Low.live (by unfold Low; decide)
   separate := Low.apart (by unfold Low; decide) (by decide) (by decide)
   disabled := barrier_off l
-  frame := ⟨interval (by decide) fun x lo _ => .inr lo, interval (by decide) fun x lo _ =>
-    .inr (le_trans (by decide) lo)⟩
+  frame := ⟨interval (by decide) fun x lo _ => .inr (.inr lo),
+    interval (by decide) fun x lo _ => .inr (.inr (le_trans (by decide) lo))⟩
   read := stacked (fun _ => readable_high) (by decide) (by decide)
   write := stacked (fun _ h => h) (by decide) (by decide)
   aligned := by decide
@@ -128,7 +128,7 @@ theorem push_code (l : c.Fits) : NewEngine.PushCode permissions live c.start roo
 
 /-- The code and the data for the signature opcodes. -/
 theorem signature_image (l : c.Fits) :
-    SignatureImage permissions c.hashes silent silent given c.start where
+    SignatureImage permissions c.hashes signing silent given c.start where
   texts t mem := linked l (check_texts t mem)
   datas t mem := constant l (check_datas t mem)
   barrier := ⟨(Low.held (by unfold Low; decide)).mono fun _ h => ⟨given_readable h, h⟩,
@@ -142,14 +142,13 @@ theorem signature_image (l : c.Fits) :
     rcases List.mem_cons.mp mem with rfl | rest
     · obtain ⟨held, eq⟩ := hash_image l here
       exact ⟨⟨given_readable held, held⟩, eq⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at rest
-    subst rest
-    exact here.elim
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at rest
+    rcases rest with rfl | rfl <;> exact False.elim here
 
-/-- A range that the caller relies on lies below the arena if it misses the frame of
+/-- A range that the caller relies on lies below the stack if it misses the frame of
 NewEngine. Hence it misses all other frames. -/
 theorem live_apart {b : Word} {k : Nat} (alive : Span live a n) (away : DisjointRead root 296 a n)
-    (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ root.toNat + 296) :
+    (high : 2 ^ 46 ≤ b.toNat) (fits : b.toNat + k ≤ root.toNat + 296) :
     DisjointRead b k a n := by
   have at_ : root.toNat = 0x5fffffffff60 := by decide
   intro j lt

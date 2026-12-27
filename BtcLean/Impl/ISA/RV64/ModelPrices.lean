@@ -63,7 +63,7 @@ private theorem counts {vm : Btcd.RiscV.Word} (same : Spend.TxRead.body m (vm + 
 theorem check_small {a : StackArea} {c : OpCheckSig.Call}
     (same : Spend.TxRead.body m (c.vm + 8) = body) (limits : Spend.TxLimits body)
     (small : script.length ≤ 10000) (short : sig.length ≤ 520) :
-    OpCheckSig.checkCost arena.strict scene.hashes silent silent a c script sig m +
+    OpCheckSig.checkCost arena.strict scene.hashes signing silent a c script sig m +
       arena.strict.charge 1 ≤ 2 ^ 25 := by
   obtain ⟨ins, outs⟩ := counts same
   have few := limits.inputs
@@ -72,7 +72,7 @@ theorem check_small {a : StackArea} {c : OpCheckSig.Call}
   have rest := Script.findAndDelete_length_le script (Script.pushEncoding sig)
   simp only [OpCheckSig.checkCost, SigParse.parseCost, BaseVerify.callCost, Removal.callCost,
     Legacy.callCost, Clone.cost, OpCheckSig.Call.verify, ins, outs, charge_eq, Scene.hashes,
-    Digest.linked, silent]
+    Digest.linked, silent, signing_needs.2]
   omega
 
 /-- One call of OP_CHECKMULTISIG takes at most 512 MiB. -/
@@ -80,7 +80,7 @@ theorem multisig_small {c : Call} (same : Spend.TxRead.body m (c.vm + 8) = body)
     (limits : Spend.TxLimits body) (small : script.length ≤ 10000)
     (short : ∀ x ∈ c.sigs, x.bytes.length ≤ 520)
     (few : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length) :
-    Multisig.multisigCost arena.strict scene.hashes silent 32 c script m ≤ 2 ^ 29 := by
+    Multisig.multisigCost arena.strict scene.hashes signing 32 c script m ≤ 2 ^ 29 := by
   obtain ⟨ins, outs⟩ := counts same
   have few' := limits.inputs
   have some' := limits.outputs
@@ -93,14 +93,15 @@ theorem multisig_small {c : Call} (same : Spend.TxRead.body m (c.vm + 8) = body)
     split
     · exact final_length _ _
     · exact le_rfl
-  have pass : Multisig.passCost arena.strict scene.hashes silent 32 c
+  have pass : Multisig.passCost arena.strict scene.hashes signing 32 c
       (Multisig.finalCode c script).length m ≤ 2 ^ 24 := by
     cases kind : c.witness
     · simp only [Multisig.passCost, Multisig.digestCost, kind, Bool.false_eq_true, ite_false,
-        Legacy.callCost, Clone.cost, ins, outs, charge_eq, Scene.hashes, Digest.linked, silent]
+        Legacy.callCost, Clone.cost, ins, outs, charge_eq, Scene.hashes, Digest.linked,
+        signing_needs.2]
       omega
     simp only [Multisig.passCost, Multisig.digestCost, kind, ite_true, SegwitHash.cost,
-      SegwitHash.hashing, Segwit.total, charge_eq, silent]
+      SegwitHash.hashing, Segwit.total, charge_eq, signing_needs.2]
     omega
   have passes := Nat.mul_le_mul few.1 pass
   have c1 := charge_eq (24 * c.keys.length)
@@ -130,26 +131,26 @@ theorem fees : LoopFees arena.strict 10000 32 inner fee where
 theorem extra_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     (index : ctx.index = b.scene.index) {I : Btcd.RiscV.Word → Prop}
     (h : ∀ x, granted x → I x ∧ m x = b.memory x) :
-    LoopGiven permissions b.scene.hashes silent silent ctx b.scene.index
+    LoopGiven permissions b.scene.hashes signing silent ctx b.scene.index
       (b.job ctx fee 0x2000).pl b.pair (bif b.mark then 1 else 0) I m :=
   (loop_given l body index rfl ⟨rfl, rfl⟩).steady h
 
 /-- The signature opcodes have what they need. -/
 theorem signature_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     (index : ctx.index = b.scene.index) :
-    SignatureNeeds ((b.job ctx fee 0x2000).core.plain inner) (library arena) b.scene.hashes silent
+    SignatureNeeds ((b.job ctx fee 0x2000).core.plain inner) (library arena) b.scene.hashes signing
       silent ctx b.scene.index 0x1000 32 where
   checker := rfl
   known _ _ h := (extra_given l body index h).checks
   deep := by
     have one : b.scene.hashes.depth = 0x1000 + 624 := rfl
-    have two : silent.depth = 0 := rfl
+    have two : signing.depth = 400 := rfl
     have three : ((b.job ctx fee 0x2000).core.plain inner).need = 0x2000 - 176 - 48 := by
       simp only [Job.plain, Job.core, Board.job]
     rw [one, two, three]
     decide
   hash := by change 296 ≤ 0x1000 + 624; decide
-  calls := Runtime.calls usable le_rfl fun _ _ _ h => h
+  calls := Runtime.calls usable le_rfl signs
   covers := hash_covers
   single I m a c code sig h vm long short := by
     have given := (extra_given l body index h).checks
@@ -172,7 +173,7 @@ theorem signature_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
 theorem loop_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     (index : ctx.index = b.scene.index)
     (parses : Spend.Parses b.scene.sig ∧ Spend.Parses b.scene.pk) :
-    LoopNeeds (b.job ctx fee 0x2000) (library arena) b.scene.hashes silent silent ctx b.scene.index
+    LoopNeeds (b.job ctx fee 0x2000) (library arena) b.scene.hashes signing silent ctx b.scene.index
       b.pair (bif b.mark then 1 else 0) 0x1000 32 inner 0x1000 32 where
   given _ _ h := extra_given l body index h
   calls := loop_library

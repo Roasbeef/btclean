@@ -67,8 +67,10 @@ at `M`. Each function needs `d` bytes of stack and at most `fee` from the
 heap. -/
 structure CacheTools (p : Permissions) (lib : Library) (H : GoHeap) (d fee : Nat) (sc M : Word) :
     Prop where
-  /-- The library serves the atomic additions to the counter of the readers. -/
-  atomic : Atomics p lib
+  /-- Exists adds one to the counter of the readers. -/
+  enter : Atomic p lib (btcdRV64SigCacheExistsBase + 78) 31 5 6
+  /-- Exists takes one from it at the end. -/
+  leave : Atomic p lib (btcdRV64SigCacheExistsBase + 260) 31 6 5
   /-- A reader waits until the writer releases the lock. -/
   wait : Asks p lib H d fee 32 (btcdRV64SemacquireReadBase, btcdRV64SemacquireRead)
     (fun s => s.regs 10 = sc + 12) (Spares p H fee fun sp => [(sp + 8, 24)])

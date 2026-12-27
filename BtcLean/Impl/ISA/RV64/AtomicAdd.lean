@@ -10,13 +10,13 @@ import BtcLean.Impl.ISA.RV64.AtomicCall
   number, and only the counter changes.
 
   Checked claims:
-  * A library that serves the instruction exists, and it is the instruction on
-    a machine with one goroutine.
+  * The instruction alone, on a machine with one goroutine, meets the
+    contract.
 -/
 
 namespace BtcLean.Impl.ISA.RV64
 
-open BtcLean.Impl.Btcd.RiscV (State readLE storeLE reg)
+open BtcLean.Impl.Btcd.RiscV (Word State readLE storeLE reg)
 
 /-- The state after the addition. Register `rd` has the old value of the
 counter, which may be any number. -/
@@ -30,28 +30,20 @@ structure AtomicReply (rd rs : Nat) (s t : State) : Prop where
   /-- Only the counter changes. -/
   mem : Changes [(reg s.regs rs, 4)] s.mem t.mem
 
-/-- The library serves every atomic addition. -/
-def Atomics (p : Permissions) (lib : Library) : Prop :=
-  ∀ (rd rs rt : Nat) (s : State), AtomicCall p rd rs rt s →
-    Answers lib s (AtomicReply rd rs s)
+/-- The library serves the atomic addition at the address `here`. -/
+def Atomic (p : Permissions) (lib : Library) (here : Word) (rd rs rt : Nat) : Prop :=
+  ∀ s : State, s.pc = here → AtomicCall p rd rs rt s → Answers lib s (AtomicReply rd rs s)
 
-/-- The library that runs every atomic addition alone, without other
-goroutines. -/
-def atomicLibrary (p : Permissions) : Library where
-  ready s := ∃ rd rs rt, AtomicCall p rd rs rt s
-  reply s t := ∃ rd rs rt, AtomicCall p rd rs rt s ∧
-    let old := (readLE s.mem (reg s.regs rs) 4).truncate 32
-    t = { pc := s.pc + 4, regs := fun i => if i = rd then old.signExtend 64 else s.regs i,
-          mem := storeLE 4 s.mem (reg s.regs rs) (old.signExtend 64 + reg s.regs rt) }
+/-- The state after the addition on a machine with one goroutine. -/
+def added (rd rs rt : Nat) (s : State) : State :=
+  let old : BitVec 32 := (readLE s.mem (reg s.regs rs) 4).truncate 32
+  { pc := s.pc + 4, regs := fun i => if i = rd then old.signExtend 64 else s.regs i,
+    mem := storeLE 4 s.mem (reg s.regs rs) (old.signExtend 64 + reg s.regs rt) }
 
-/-- This library serves the instruction, so the contract is not vacuous. -/
-theorem atomicLibrary_atomics (p : Permissions) : Atomics p (atomicLibrary p) :=
-  fun rd rs rt s call => by
-    refine ⟨⟨rd, rs, rt, call⟩, ⟨_, rd, rs, rt, call, rfl⟩, ?_⟩
-    rintro t ⟨rd', rs', rt', other, rfl⟩
-    obtain ⟨rfl, rfl, rfl⟩ := call.unique other
-    exact ⟨rfl, ⟨_, ite_eq_left rfl⟩, fun i ne => ite_eq_right ne,
-      .store (base := reg s.regs rs) (size := 4) (off := 0) (List.mem_singleton_self _)
-        (by decide) (BitVec.add_zero _).symm _ _⟩
+/-- The addition alone is one of the replies that the contract allows. -/
+theorem added_reply (rd rs rt : Nat) (s : State) : AtomicReply rd rs s (added rd rs rt s) :=
+  ⟨rfl, ⟨_, ite_eq_left rfl⟩, fun _ ne => ite_eq_right ne,
+    .store (base := reg s.regs rs) (size := 4) (off := 0) (List.mem_singleton_self _)
+      (by decide) (BitVec.add_zero _).symm _ _⟩
 
 end BtcLean.Impl.ISA.RV64

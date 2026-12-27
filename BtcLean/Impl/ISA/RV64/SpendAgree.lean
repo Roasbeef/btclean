@@ -147,7 +147,8 @@ theorem services : ScriptHash.Services access (Responds respond) arena.strict
   rw [responds]
   exact Runtime.services usable (by decide) (Digest.linked_covers fun t mem =>
     (code_linked (unlocking := []) (locking := []) (wit := .none) (by decide) (by decide)
-      (List.mem_append_left _ mem)).1) le_rfl fun _ _ _ h => h
+      (List.mem_append_left _ mem)).1) le_rfl
+    (SigCache.checks_nil (fun _ _ _ h => h) Runtime.verifies)
 
 /-- One signature check takes at most 64 KiB from the heap. -/
 theorem check_budget {c : OpCheckSig.Call} {script item : List UInt8} {heap : Memory}

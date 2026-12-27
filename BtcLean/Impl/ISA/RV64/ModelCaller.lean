@@ -26,15 +26,15 @@ variable {c : Scene} {flags : Script.Flags} {amount link purse object cache a b 
 
 /-- The registers of NewEngine's caller. The caller gives the output script, the transaction,
 the index of the input, the flags, the pointer `cache` to the hashes and the amount. It gives
-no signature cache. The method table and the object of the source of other outputs are `purse`
-and `object`. -/
+the signature cache of the scene, or nil. The method table and the object of the source of
+other outputs are `purse` and `object`. -/
 def handing (cache : Word) (c : Scene) (flags : Script.Flags) (amount link purse object : Word)
     (j : Nat) : Word :=
   if j = 1 then link else if j = 2 then root + 200 else if j = 8 then amount
   else if j = 10 then 0x9000 else if j = 11 ∨ j = 12 then word c.pk.length
   else if j = 13 then 0x2000 else if j = 14 then word c.index
   else if j = 15 then (Spend.btcdFlagWord flags).zeroExtend 64
-  else if j = 17 then cache else if j = 27 then thread
+  else if j = 16 then c.signer else if j = 17 then cache else if j = 27 then thread
   else if j = 9 then purse else if j = 18 then object else 0
 
 /-- The registers of a caller that passes the cached hashes. -/

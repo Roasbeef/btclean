@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.EngineHashCaller
+import BtcLean.Impl.ISA.RV64.ModelKeeper
 import BtcLean.Impl.ISA.RV64.ModelProgram
 import BtcLean.Impl.ISA.RV64.ModelSetup
 
@@ -83,7 +84,7 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
     (few : k ≤ 7 * 2 ^ 40 - 2 ^ 23) (room : n ≤ 8 * (7 * 2 ^ 40 - 2 ^ 23 - k))
     (place : Placed c (handing cache c flags amount link purse object) rest k) :
     EngineCaller permissions live given respond rest c.hashes
-      silent silent arena.strict (seat depth) n c.start
+      signing silent arena.strict (seat depth) n c.start
       (handing cache c flags amount link purse object) root (pk := c.pk)
       (entry l flags amount link) flags ctx := by
   obtain ⟨one, two⟩ := script_low l
@@ -98,7 +99,7 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
     mask := by
       change ((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32 = _
       simp
-    cache := .none silent.bare rfl
+    cache := signer_allowed l
     size := rfl
     unlocking := parse_input one l.sig sig left
     locking := parse_input two l.pk pk right
@@ -149,7 +150,7 @@ theorem hash_caller (l : c.Fits) (body : ctx.tx.body = c.body) {sig pk : List UI
 witness program. -/
 theorem program_caller (l : c.Fits)
     (witness : ctx.tx.inputWitness c.index = c.items) :
-    ProgramCaller permissions (library arena) arena.strict silent silent given c.start
+    ProgramCaller permissions (library arena) arena.strict signing silent given c.start
       (handing cache c flags ctx.amount.toBitVec link purse object) ctx c.index Scene.table
       (c.things c.items.length) c.items.length 0x1000 32 inner 0x2000 0x1000 24000 where
   amount := rfl

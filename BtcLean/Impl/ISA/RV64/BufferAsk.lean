@@ -46,7 +46,7 @@ theorem left (b : Stage p H L rs sp g depth I start first l cost m)
 
 /-- The routine adds to a shared counter. -/
 theorem tally {a : Nat} (b : Stage p H L rs sp g depth I start first l cost u.mem)
-    (atomic : Atomics p lib) (text : Linked p I start (here, atomicAdd 31 a n))
+    (atomic : Atomic p lib here 31 a n) (text : Linked p I start (here, atomicAdd 31 a n))
     (run : Runs here sp g u)
     (small : a < 32 ∧ n < 32) (some' : a ≠ 0) {c : Word} (at_ : u.regs a = c)
     (lined : c.toNat % 4 = 0) (read : Span p.readable c 4) (write : Span p.writable c 4)
@@ -55,7 +55,7 @@ theorem tally {a : Nat} (b : Stage p H L rs sp g depth I start first l cost u.me
       Stage p H L rs sp g depth I start first l cost v.mem → Served p lib post v) :
     Served p lib post u := by
   have place : reg u.regs a = c := by simp [reg, some', at_]
-  refine (atomic 31 a n u ⟨⟨by decide, small⟩, ?_, ?_, ?_, ?_⟩).run fun v reply => ?_
+  refine (atomic u run.pc ⟨⟨by decide, small⟩, ?_, ?_, ?_, ?_⟩).run fun v reply => ?_
   · rw [run.pc]
     exact text.now b.kept.frame
   · rw [run.pc]

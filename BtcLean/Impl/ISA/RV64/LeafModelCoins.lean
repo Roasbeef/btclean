@@ -74,9 +74,9 @@ theorem leaf_based (l : P.Fits) (s : P.Spends spend) :
   have few := l.scene.bounds.inputs
   have size := l.scene.pk
   have at_ : (Path.table + word (8 * P.scene.index)).toNat =
-      0x380000000000 + 8 * P.scene.index := by
+      0x390000000000 + 8 * P.scene.index := by
     rw [BitVec.toNat_add, word, BitVec.toNat_ofNat,
-      show Path.table.toNat = 0x380000000000 from rfl]
+      show Path.table.toNat = 0x390000000000 from rfl]
     omega
   have count : (readLE P.memory (spot 0 + 112) 8).toNat = P.scene.body.inputs.val.length := by
     rw [show readLE P.memory (spot 0 + 112) 8 = _ from leaf_word l (k := 14) (by decide)]

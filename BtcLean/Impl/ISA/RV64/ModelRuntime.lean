@@ -29,9 +29,11 @@ stack pointer. -/
 def root : Word := old + (-160)
 
 /-- What the caller of NewEngine relies on: the memory below the arena without the records of
-the allocator, and all memory from the frame of NewEngine on. -/
+the allocator, two fields of the signature cache, and all memory from the frame of NewEngine
+on. -/
 def live (x : Word) : Prop :=
-  x.toNat < 0x4000000 ∧ ¬arena.Record x ∨ root.toNat ≤ x.toNat
+  x.toNat < 0x4000000 ∧ ¬arena.Record x ∨
+    0x380000001000 ≤ x.toNat ∧ x.toNat < 0x380000001010 ∨ root.toNat ≤ x.toNat
 
 /-- The place for the value of an error. It misses the 296 bytes from the stack pointer `sp`.
 If these bytes are not near the two areas, it also misses the text at `text`. -/
@@ -59,8 +61,9 @@ variable {s t : State} {m : Memory} {n k : Nat} {x : Word} {protect : Word → P
 theorem given_live (h : given x) : live x := by
   rcases h with low | high
   · exact .inl ⟨low.1.2, low.2⟩
-  refine .inr (le_trans ?_ high)
-  decide
+  have : root.toNat ≤ 0x800000000000 := by decide
+  unfold live
+  omega
 
 /-- They lie outside the frame of NewEngine. -/
 theorem given_outside (h : given x) : 296 ≤ (x - root).toNat := by
@@ -95,7 +98,8 @@ theorem valid_frozen (run : CheckedTrace permissions s t) (h : arena.Valid s.mem
 
 /-- The bytes in use when the counter is `k`, apart from the records. -/
 def Busy (k : Nat) (x : Word) : Prop :=
-  (x.toNat < 0x4000000 + 8 * k ∨ 0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) ≤ x.toNat) ∧ ¬arena.Record x
+  (x.toNat < 0x4000000 + 8 * k ∨ 0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) + 0x1000 ≤ x.toNat) ∧
+    ¬arena.Record x
 
 /-- The next object. -/
 theorem fresh (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 7 * 2 ^ 40 - 2 ^ 23)

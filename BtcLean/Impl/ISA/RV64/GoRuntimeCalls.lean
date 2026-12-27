@@ -306,10 +306,10 @@ private theorem hashes (high : 64 ≤ A.first.toNat) : Hashes160 p (library A) A
     far (x := x) (miss call mine)
   exact ⟨plain.live, plain.room.trans (by omega)⟩
 
-/-- One library meets all contracts of CHECKSIG when the check allows no cache
-object. -/
+/-- One library meets all contracts of CHECKSIG if CheckSignature meets its
+contract. -/
 theorem calls (u : Usable p A) (enough : 32 ≤ fee')
-    (none : ∀ I m sc, V.allows I m sc → sc = 0) :
+    (checks : SigCache.Checks p (library A) A.strict V) :
     OpCheckSig.Calls p (library A) A.strict S V E e' fee' where
   moves := moves u
   slices := allocates u
@@ -320,17 +320,17 @@ theorem calls (u : Usable p A) (enough : 32 ≤ fee')
   pool := pool u
   cached _ := GoBump.strict_cached u.1
   parses := parses
-  checks := SigCache.checks_nil none verifies
+  checks := checks
   boxes := boxes u
   target := targets u
   classifies := classifies
 
 /-- One library meets all contracts of a P2SH spend, for every image that
-covers the double hash, when the check allows no cache object. The runtime keeps
+covers the double hash, if CheckSignature meets its contract. The runtime keeps
 its records out of the first 64 bytes of memory. -/
 theorem services (u : Usable p A) (high : 64 ≤ A.first.toNat)
     (covers : Digest.Covers p A.strict S e' fee') (enough : 32 ≤ fee')
-    (none : ∀ I m sc, V.allows I m sc → sc = 0) :
+    (checks : SigCache.Checks p (library A) A.strict V) :
     ScriptHash.Services p (library A) A.strict S V E e fee e' fee' k ∧
       Concats p (library A) A.strict where
   left := {
@@ -341,7 +341,7 @@ theorem services (u : Usable p A) (high : 64 ≤ A.first.toNat)
     makes := makes u
     hash := hashes high
     covers := covers
-    calls := calls u enough none }
+    calls := calls u enough checks }
   right := concats u
 
 end BtcLean.Impl.ISA.RV64.Runtime

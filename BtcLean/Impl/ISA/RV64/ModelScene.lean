@@ -11,7 +11,8 @@ import BtcLean.Script.Sighash.Taproot
   scripts and the witness of one input, and the eight cached hashes of the
   transaction. It also holds a fetcher that knows the spent output, and one that
   knows all spent outputs. The witness, the hashes and the fetchers lie above the
-  stack.
+  stack. A signature cache lies behind the arena. Goroutines share its lock and
+  its map, so they are in the gap that no routine relies on.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Model
@@ -38,6 +39,8 @@ structure Scene where
   items : List (List UInt8)
   /-- The outputs that the inputs of the transaction spend. -/
   outs : List TxOut
+  /-- Whether the caller gives NewEngine a signature cache. -/
+  keeps : Bool := false
 
 namespace Scene
 
@@ -145,11 +148,24 @@ def book (c : Scene) (k : Nat) : Word :=
     if (k - 5) % 4 = 0 then ((c.known[j]?.map TxOut.value).getD 0).toBitVec
     else header (scriptPtr scripts (locks c.known) j) lock.length ((k - 5) % 4 - 1)
 
-/-- The witness: the slice in the record of the input, the table of the items,
-the cached hashes, the first fetcher and the items. The second fetcher and the
-scripts of its outputs follow. -/
+/-- The address of the signature cache. Its lock fills the last 24 bytes of the
+gap behind the arena. -/
+def keeper : Word := 0x380000000fe8
+
+/-- The address of the map of the signature cache. It also lies in the gap. -/
+def entries : Word := 0x380000000040
+
+/-- The signature cache that the caller gives NewEngine, or nil. -/
+def signer (c : Scene) : Word := bif c.keeps then keeper else 0
+
+/-- The witness: the slice in the record of the input, the two fields of the
+signature cache behind its lock, the table of the items, the cached hashes, the
+first fetcher and the items. The second fetcher and the scripts of its outputs
+follow. The fields are the address of the map and the largest number of its
+entries. -/
 def witness (c : Scene) : List Segment :=
   [slots 0x4040 3 (header table c.items.length),
+    slots (keeper + 24) 2 (fun k => if k = 0 then entries else 50000),
     slots table (3 * c.items.length) (fun k =>
       header (scriptPtr store c.items (k / 3)) (c.items.getD (k / 3) []).length (k % 3)),
     .image cache (c.sums.map UInt8.toBitVec).toArray, slots purse 8 c.coin,
