@@ -7,7 +7,8 @@ import BtcLean.Impl.ISA.SpentTable
   # btcd's hash of all spent amounts on RV64
 
   This module joins the blocks of calcHashInputAmounts with the calls between
-  them. The library serves the allocator, binary.Write and Sum256.
+  them. The library serves the allocator and Sum256, and the linked code of
+  binary.Write writes the amounts.
 
   Checked claims:
   * The function writes the SHA-256 hash of the amounts of all spent outputs to
@@ -82,29 +83,20 @@ theorem amountTurn (at_ : AtAmount p H sp g depth I start n table len o link out
     refine SerializerWord.read64 ?_
     rw [hu.know (112, 8, _) (.head _), item]
     rfl
-  have const (t : Word × Array (BitVec 8)) (one : t ∈ constants) {m : Memory}
-      (f : GoFrame p H ⟨sp, depth, 200⟩ g I start m) := (tools.constants t one).now f
   have short := hu.short
-  refine (tools.writers.amount I start start ptr cap
-    (encodeElems ((outs.map TxOut.value).take k)) _ u (fun _ h => h) (fun _ _ => rfl)
+  refine (tools.amounts I start ptr cap (encodeElems ((outs.map TxOut.value).take k)) u
+    (fun _ h => h) (fun _ _ => rfl)
     (hu.enter (tools.texts (_, btcdRV64BinaryWrite) (by simp [texts])) deep (by decide) u1
       (by decide))
-    u10 (const (btcdRV64WriterITabBase, btcdRV64WriterITab) (by simp [constants]) frame)
-    hu.seat.locals.effect.grown
-    (by rw [u11, hu.stack]; exact buffer.enter frame deep (by dsimp only; decide)) u12
-    (const (btcdRV64LittleEndianITabBase, btcdRV64LittleEndianITab) (by simp [constants]) frame)
-    u13 u14 (const int64Type (by simp [constants]) frame) (by omega) (hu.room (by omega)) ?_
+    u10 (by rw [u11, hu.stack]; exact (buffer.enter frame deep (by dsimp only; decide)).held)
+    u12 u13 u14 (by omega) (hu.room (by omega)) ?_
     (by rw [u15, hu.stack]
-        exact .slot frame deep (off := 112) (by decide) (by dsimp only; decide)) ?_).bind
+        exact .slot frame deep (off := 112) (by decide) (by dsimp only; decide))).bind
     fun v ⟨ret, _, reply, effect⟩ => ?_
   · have align := frame.aligned
     rw [u15, BitVec.toNat_add, word, BitVec.toNat_ofNat]
     dsimp only at align
     omega
-  · rw [u11, u15]
-    intro r one
-    exact (((buffer.fresh r one).1).frame frame (off := 112) (l := 8)
-      (by dsimp only; decide)).flip
   rw [u11, u15, value] at reply
   rw [u11] at effect
   have hv := hu.back buffer ret u1 reply effect (of_decide_eq_true rfl) (by decide) (by decide)

@@ -1,15 +1,18 @@
-import BtcLean.Impl.ISA.RV64.WireCalls
+import BtcLean.Impl.ISA.GoSink
+import BtcLean.Impl.ISA.RV64.GoEnter
+import BtcLean.Impl.ISA.SegwitImages
+import BtcLean.Impl.ISA.Spend.BodySpan
 
 /-!
   # What the BIP143 hash needs from its two writers on RV64
 
   The BIP143 serializer calls WriteVarBytes and WriteTxOut for a SHA-256
   digest. This module states what a caller needs to know about both calls, in
-  every frame whose inputs contain the linked code. The library may serve the
-  calls, or their machine code may run.
+  every frame whose inputs contain the linked code. Their machine code proves the
+  facts.
 
   Checked claims:
-  * A library that serves both calls gives these facts.
+  * The facts hold for every caller with more inputs.
 -/
 
 namespace BtcLean.Impl.ISA.RV64
@@ -71,14 +74,5 @@ theorem WireRuns.widen (h : WireRuns p lib H depth fee K first) (sub : ∀ x, K 
     (fun x mem => sub' x (sub x mem)) fun x mem => (same' x (sub x mem)).trans (same x mem)
   output J start msg s sub' same' := h.output J start msg s
     (fun x mem => sub' x (sub x mem)) fun x mem => (same' x (sub x mem)).trans (same x mem)
-
-/-- A library that serves both calls. -/
-theorem WireCalls.runs (h : WireCalls p lib H depth fee) : WireRuns p lib H depth fee K first where
-  script I start msg input s _ _ enter table sink short pver size cap source clear bytes room :=
-    (h.script I start msg input s enter table sink short pver size cap source clear bytes
-      room).run fun _ h => .done h
-  output I start msg s _ _ enter table sink short pver version even row clear script apart _ room :=
-    (h.output I start msg s enter table sink short pver version even row clear script apart
-      room).run fun _ h => .done h
 
 end BtcLean.Impl.ISA.RV64

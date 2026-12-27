@@ -31,7 +31,7 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (Context ExecState Opcode SpendContext)
+open BtcLean.Script (Context ExecState Opcode CheckContext)
 open BtcLean.Script.Interpreter (checkSignature readNumber)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
@@ -105,7 +105,7 @@ theorem Stage.popQuiet (fixed : EvalFixed p H lib S base start fs E)
       (fun o i q => (quiet o i q).trans (early o i q)) stageV
 
 variable {c : Context} {s : ExecState} {front : List StackRow} {sig num key : StackRow}
-variable {P : SchnorrPlaces} {ctx : SpendContext} {input : TxIn} {output : TxOut}
+variable {P : SchnorrPlaces} {ctx : CheckContext} {input : TxIn} {output : TxOut}
   {annex : Option (List UInt8)} {leaf : Hash256} {encode : Point → Vector UInt8 64}
 
 /-- The reference CHECKSIGADD with fewer than three operands. -/
@@ -244,7 +244,7 @@ private theorem sigAddOperands {table tx cache : Word} {pair : Nat → Nat → V
     fun v returned siteV al changesV errs oks heldV stageV => ?_)
   have regsV := calleeSaved_all.mp siteV.kept
   exact next v returned siteV.pc siteV.top (regsV.2.1.trans g5) (regsV.2.2.1.trans g12)
-    siteV.tls siteV.direction al ((tap_slot fixed exec tap3 changesV (by decide)
+    siteV.tls siteV.direction al ((tap_slot fixed exec tap3 stage.work changesV (by decide)
       (by decide)).trans slotN) errs oks heldV stageV
 
 /-- The sum as a word. -/

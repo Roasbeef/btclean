@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.Spend (stripped stripped_length)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)
 open CoreSpend
-open BtcLean.Script (SigVersion SpendContext findAndDelete pushEncoding)
+open BtcLean.Script (SigVersion CheckContext findAndDelete pushEncoding)
 open StackBlock (spots)
 
 set_option maxRecDepth 65536
@@ -31,7 +31,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start first m heap : Memory} {cell data old out table tx cache d : Word} {E : EvalCall}
   {mine more rest : List (Word × Nat)} {k j n i c cap room outCap a e l : Nat}
   {code last pat : List UInt8} {rows : List StackRow} {u : State} {post : State → Prop}
-  {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
+  {ctx : CheckContext} {flags : Script.Flags} {version : SigVersion}
   {spill : List (Word × Nat × Word)}
 
 /-- The slots that the loop changes. -/
@@ -283,7 +283,7 @@ private theorem dropOne
 /-- One round of the loop. -/
 private theorem dropRound
     (ph : Phase p H lib S base start cell E mine j first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (clear : ∀ z ∈ slotsOf spill, ∀ o ∈ dropSlots, SlotsApart o z)
     (mid : Middle H S first E spill (k + 19) data cap code [] u.mem)
     (limit : slack code.length ≤ heapLimit) (pc : u.pc = evalEntry + 10672)
@@ -309,7 +309,7 @@ private theorem dropRound
 /-- The loop removes the signatures from the first one on. -/
 theorem dropLoop
     (ph : Phase p H lib S base start cell E mine j first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (clear : ∀ z ∈ slotsOf spill, ∀ o ∈ dropSlots, SlotsApart o z) :
     ∀ (sigs : List (List UInt8)) {e k : Nat} {data : Word} {cap : Nat} {code : List UInt8}
       {u : State}, sigs ≠ [] →

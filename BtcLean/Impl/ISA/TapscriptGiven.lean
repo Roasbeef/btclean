@@ -62,10 +62,11 @@ private theorem same_half {a a' : Word} (h : readLE heap a' 8 = readLE m a 8) :
   rw [half, half, h]
 
 /-- A copy of the record describes the same verifier. -/
-theorem VerifierAt.copy (h : VerifierAt P m c v key sig annex) (same : ∀ y, P y → heap y = m y)
+theorem VerifierWith.copy {sc : Word} (h : VerifierWith P m c v key sig annex sc)
+    (same : ∀ y, P y → heap y = m y)
     (sub : ∀ y, P y → Q y) (span : Span Q b 160) (aligned : b.toNat % 8 = 0)
     (words : ∀ i < 20, readLE heap (b + word (8 * i)) 8 = readLE m (c + word (8 * i)) 8) :
-    VerifierAt Q heap b v key sig annex := by
+    VerifierWith Q heap b v key sig annex sc := by
   have first : readLE heap b 8 = readLE m c 8 := by
     have := words 0 (by decide)
     rwa [show b + word (8 * 0) = b from BitVec.add_zero _,
@@ -93,6 +94,9 @@ theorem VerifierAt.copy (h : VerifierAt P m c v key sig annex) (same : ∀ y, P 
     sig := part 6 (by decide) h.sig
     type := (same_half (words 9 (by decide))).trans h.type
     cache := (words 10 (by decide)).trans h.cache
+    whole := fun nonzero =>
+      let ⟨size, w, at_, take⟩ := h.whole nonzero
+      ⟨size, w, part 3 (by decide) at_, take⟩
     hashes := (words 11 (by decide)).trans h.hashes
     tx := (words 12 (by decide)).trans h.tx
     index := (words 13 (by decide)).trans h.index

@@ -35,7 +35,7 @@ def arena : GoBump writerAssert where
   cache := 0xfe0010
   table := 0xfe0030
   low := 0x4000000
-  size := 2 ^ 42
+  size := 7 * 2 ^ 40 - 2 ^ 23
   floor := 2 ^ 46
   cells := rfl
   aligned := by decide

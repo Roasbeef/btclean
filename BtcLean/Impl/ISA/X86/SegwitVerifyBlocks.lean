@@ -119,14 +119,15 @@ theorem submit (h : Kept p H layout sp g depth I start first [(184, 8, ptr), (17
     (source : Source p H ⟨sp, depth, layout.top⟩ first ptr 112)
     (holds : Holds first ptr (c.fields code sig key method))
     (engine : Source p H ⟨sp, depth, layout.top⟩ first (c.vm + 88) 8)
-    (cache : readLE first (c.vm + 88) 8 = 0) (len : s.regs 3 = 32) (room : s.regs 1 = 32) :
+    (len : s.regs 3 = 32) (room : s.regs 1 = 32) :
     CheckedArrives p s fun u => ∃ q,
       Kept p H layout sp g depth I start first
         [(64, 1, 0), (72, 8, c.key), (80, 8, word key.length), (88, 8, c.keyCap), (96, 8, c.der),
-          (104, 8, word sig.dropLast.length), (112, 8, c.derCap), (144, 8, s.regs 0), (152, 8, 32),
-          (160, 8, 32), (176, 8, link)] cost q ∧
-      Enters btcdAMD64CheckSignatureBase (here + 318) sp g q u ∧ u.regs 0 = 0 ∧
-      u.regs 3 = sp + 64 := by
+          (104, 8, word sig.dropLast.length), (112, 8, c.derCap), (120, 8, c.der),
+          (128, 8, word sig.dropLast.length), (136, 8, c.derCap), (144, 8, s.regs 0),
+          (152, 8, 32), (160, 8, 32), (176, 8, link)] cost q ∧
+      Enters btcdAMD64CheckSignatureBase (here + 318) sp g q u ∧
+      u.regs 0 = readLE first (c.vm + 88) 8 ∧ u.regs 3 = sp + 64 := by
   have ex := text_.1
   have text := text_.now h.frame
   dsimp only at text ex
@@ -162,10 +163,9 @@ theorem submit (h : Kept p H layout sp g depth I start first [(184, 8, ptr), (17
     have value := field h 0 c.vm (.head _) (by decide)
     rwa [BitVec.add_zero] at value
   have off {q l} (h : Kept p H layout sp g depth I start first l cost q) :
-      readLE q (c.vm + 88) 8 = 0 := by
+      readLE q (c.vm + 88) 8 = readLE first (c.vm + 88) 8 := by
     have value := h.load engine 0 8 (by decide)
-    rw [BitVec.add_zero] at value
-    exact value.trans cache
+    rwa [BitVec.add_zero] at value
   have may (off : Nat) (fits : off + 8 ≤ 112) := user.read (source.1.field off 8 fits)
   go_step text 204 run [known% h 184 8 ptr, k1 h, k2 h, k3 h]
   refine ⟨h.get user 184 8 (by decide), may 56 (by decide), may 64 (by decide), may 72 (by decide),
@@ -187,8 +187,9 @@ theorem submit (h : Kept p H layout sp g depth I start first [(184, 8, ptr), (17
   go_store user text_ h text run 160 8 32 room
   go_store user text_ h text run 144 8 (s.regs 0) rfl
   go_forget h [(64, 1, 0), (72, 8, c.key), (80, 8, word key.length), (88, 8, c.keyCap),
-    (96, 8, c.der), (104, 8, word sig.dropLast.length), (112, 8, c.derCap), (144, 8, s.regs 0),
-    (152, 8, 32), (160, 8, 32), (176, 8, link)]
+    (96, 8, c.der), (104, 8, word sig.dropLast.length), (112, 8, c.derCap), (120, 8, c.der),
+    (128, 8, word sig.dropLast.length), (136, 8, c.derCap), (144, 8, s.regs 0), (152, 8, 32),
+    (160, 8, 32), (176, 8, link)]
   go_step text run [vm h, off h]
   exact ⟨by simpa using may 0 (by decide), user.read engine.1, h.below user deep,
     by dsimp only; decide, _, .refl, _, h,

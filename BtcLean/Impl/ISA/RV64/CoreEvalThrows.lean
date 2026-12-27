@@ -17,7 +17,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Script (Context ExecState Opcode SpendContext)
+open BtcLean.Script (Context ExecState Opcode CheckContext)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend
 
@@ -26,7 +26,7 @@ handler leads to the common exit with the status 1. The three requests for
 storage are the exception object, the string and the text in the object. -/
 def StackThrows (op : UInt8) : Prop :=
   ∀ {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib : Library} {S : Word × Nat}
-    {base start : Memory} {cell : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
+    {base start : Memory} {cell : Word} {E : EvalCall} {table tx cache : Word} {ctx : CheckContext}
     {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
     {mine : List (Word × Nat)} {k : Nat} {old : Word} {room : Nat} {data : List UInt8}
     {out : Word} {cap : Nat} {rows : List StackRow} {next : Nat} {s : ExecState} {u : State}

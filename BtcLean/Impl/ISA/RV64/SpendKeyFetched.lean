@@ -132,7 +132,7 @@ theorem taprootFetched {other : Tx}
     (rules : flags.p2sh = true ∧ flags.witness = true ∧ flags.taproot = true)
     (yes : Script.castToBool key = true) (pays : coin.scriptPubKey.code.val = keyLock key)
     (body : other.body = keyBody key (keyWit short small (fetching coin.value))) :
-    KeyFetched access Live Input respond arena.strict 0x10000 0x10000 0x1000 600 600
+    KeyFetched access Live Input respond arena.strict 0x10000 0x10000 0x1000 toll 600
       (fetchMem key short small coin) (keyRegs flags fetcherTable fetcher) old 0x10000 0x40000400
       1 0x40000100 0x40000200 fetchBase fetcher (arguments none_short (keyLock_short size)) flags
       ⟨[coin], 0, other⟩ (keyItems sig annex) key sig := by

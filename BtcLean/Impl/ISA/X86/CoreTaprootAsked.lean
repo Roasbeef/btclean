@@ -22,7 +22,7 @@ def checkSp (C : ProgramCall) : Word := C.sp + 18446744073709551440#64
 /-- The slots that the check may change: the stack below the frame and the
 cache of the output hash. -/
 def checkSlots : List (Word × Nat) :=
-  [(18446744073709502168#64, 49424), (616#64, 32), (648#64, 1)]
+  [(18446744073709502056#64, 49536), (616#64, 32), (648#64, 1)]
 
 /-- The registers and the stack at the entry of the check. -/
 structure Asked (C : ProgramCall) (fs sig len back : Word) (u : State) : Prop where

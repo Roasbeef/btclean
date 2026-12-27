@@ -25,12 +25,12 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (eval_witnessProgram)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
-open BtcLean.Script (SpendContext verifyScript verifyWitnessProgram)
+open BtcLean.Script (CheckContext verifyScriptBy verifyWitnessProgramBy)
 open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {fs table tx cache : Word} {R : VerifyCall} {mine : List (Word × Nat)}
-  {k n need first version : Nat} {u : State} {post : State → Prop} {ctx : SpendContext}
+  {k n need first version : Nat} {u : State} {post : State → Prop} {ctx : CheckContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {sig lock program : List UInt8} {witness stack rows : List (List UInt8)}
 
@@ -38,20 +38,21 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 verdict is the one for the program needs the run of VerifyWitnessProgram. -/
 theorem verifyNative (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
-    (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (active : flags.witness = true)
     (entry : VerifyEntry p H S base fs R mine (k + runRequests (need + 1) (23 * 2) n first) u)
     (unlock : Runnable (Throws p H lib S base) .base flags ctx first R.sigCode [])
-    (bound : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
+    (bound : ∀ stack, Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0
+      R.sigCode [] =
       .ok stack → stack.length ≤ n) (few : n ≤ 1000)
     (some : Script.witnessProgram? R.lockCode = some (version, program))
-    (runs : verifyScript flags ctx R.sigCode R.lockCode R.items =
-        verifyWitnessProgram flags ctx R.items version program false →
+    (runs : verifyScriptBy flags ctx R.sigCode R.lockCode R.items =
+        verifyWitnessProgramBy flags ctx R.items version program false →
       Witness.ProgramRuns p H lib S base fs version false program R.flags R.checker R.witness need
-        (verifyWitnessProgram flags ctx R.items version program false))
+        (verifyWitnessProgramBy flags ctx R.items version program false))
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
-        (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
-        (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
+        (spendValue (verifyScriptBy flags ctx R.sigCode R.lockCode R.items))
+        (spendStatus (verifyScriptBy flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   obtain ⟨-, on, clean, plain⟩ := flagMasks flags
   have wide := flagsWord flags
@@ -68,7 +69,7 @@ theorem verifyNative (services : Services p H lib S base encode pair)
     have first := done.first
     rw [empty, Script.Interpreter.eval_nil] at first
     obtain ⟨item, pushed⟩ := eval_witnessProgram (flags := flags) some
-      (ctx.signatureChecker none none)
+      (ctx.spendChecker.signatureChecker none none)
     rw [← Except.ok.inj first, pushed] at second
     have two := congrArg List.length (Except.ok.inj second)
     rw [stackItems_length] at two

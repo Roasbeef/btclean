@@ -5,7 +5,8 @@ import BtcLean.Impl.ISA.RV64.SigHashesOutputs
   # btcd's hash of all outputs on RV64
 
   This module joins the blocks of calcHashOutputs with the calls between them.
-  The library serves the allocator, WriteTxOut and Sum256.
+  The library serves the allocator and Sum256, and the linked code of WriteTxOut
+  writes the outputs.
 
   Checked claims:
   * The function writes the SHA-256 hash of all serialized outputs to the
@@ -90,13 +91,13 @@ theorem outputTurn (at_ : AtOutput p H sp g depth I start tx o link cost fee k s
   have apart {a : Word} {n : Nat} (span : Span (fun x => p.readable x ∧ I x) a n) :
       Clear (GoBuffer.objects o ptr cap) a n := buffer.miss (span.mono fun x h => live x h.2)
   have wide : (k + 1) * fee = k * fee + fee := Nat.succ_mul k fee
-  refine (tools.writers.output I start start ptr cap
-    (encodeElems ((TxRead.body start tx).outputs.val.take k)) _ t (fun _ h => h) (fun _ _ => rfl)
+  refine (tools.writers.output I start ptr cap
+    (encodeElems ((TxRead.body start tx).outputs.val.take k)) t (fun _ h => h) (fun _ _ => rfl)
     (ht.enter (tools.texts (_, btcdRV64WriteTxOut) (by simp [texts])) deep (by decide) t1
       (by decide))
     t10 ((tools.constants (btcdRV64WriterITabBase, btcdRV64WriterITab)
-      (by simp [constants])).now frame) ht.seat.locals.effect.grown
-    (by rw [t11, ht.stack]; exact buffer.enter frame deep (by dsimp only; decide)) t12 t13
+      (by simp [constants])).now frame)
+    (by rw [t11, ht.stack]; exact (buffer.enter frame deep (by dsimp only; decide)).held) t12 t13
     (by rw [held, item]; omega)
     (ht.room (by omega)) (by rw [t14]; exact whole.lined.output k lt)
     (by rw [t14]; exact source record)

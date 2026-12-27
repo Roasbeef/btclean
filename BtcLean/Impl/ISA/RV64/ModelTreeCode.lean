@@ -47,18 +47,17 @@ private theorem tag_constants (k : Taproot.TapTag) : k.rv64.1 ∈ data ∧ k.rv6
   cases k <;> simp only [Taproot.TapTag.rv64] <;> constructor <;> find_symbol data
 
 /-- The runtime and the code of the commitment check. -/
-theorem tree_tools (l : c.Fits) (small : arena.strict.charge most ≤ fee)
-    (word : arena.strict.charge 32 ≤ fee) (fits : most ≤ 2 ^ 40) :
+theorem tree_tools (l : c.Fits) (price : Runtime.fare most ≤ fee) (fits : most ≤ 2 ^ 40) :
     TreeTools permissions (library arena) arena.strict given c.start 0x1000 fee most where
-  base := taproot_hash l le_rfl small word fits
+  base := taproot_hash l le_rfl price fits
   texts t at_ := linked l (tree_texts t at_)
   constants t at_ := constant l (tree_constants t at_)
   tags k := ⟨constant l (tag_constants k).1, constant l (tag_constants k).2⟩
-  calls := Runtime.commits usable (by omega) word
-  bytes := Runtime.annexes usable (by omega) small word
+  calls := Runtime.commits usable (by omega)
   moves := Runtime.moves usable
   keys := Runtime.schnorr
   errors := Runtime.raises usable
+  deep := by decide
 
 /-- The code and the tables that decide on a tapscript before it runs. -/
 theorem leaf_code (l : c.Fits) (enough : 160 ≤ fee) :

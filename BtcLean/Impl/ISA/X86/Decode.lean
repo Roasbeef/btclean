@@ -445,6 +445,10 @@ private def parse : Parser Instruction := do
       let _ ← byte
       let _ ← byte
       return .callReg 12
+  -- Core's signature checkers call an overriding verifier through RAX.
+  if first == 0xff && (← get).head? == some 0xd0 then
+    let _ ← byte
+    return .callReg 0
   -- DoubleHashRaw calls the loaded closure entry in RCX.
   if first == 0xff && (← get).head? == some 0xd1 then
     let _ ← byte

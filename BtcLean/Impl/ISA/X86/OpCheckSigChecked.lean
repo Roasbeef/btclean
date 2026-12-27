@@ -50,7 +50,7 @@ theorem checked_by
       readLE t.mem (sp + word 424) 1 = SigParse.Construct.tag w →
       BaseVerify.Given p H ⟨t.regs 4, d, 16⟩ t.mem (sp + word 424 + 8)
         (SigParse.Verifier.made q cur) (script.drop cur.sep) sig key
-        (sig.getLast (List.ne_nil_of_length_pos filled)) index →
+        (sig.getLast (List.ne_nil_of_length_pos filled)) index (· = 0) →
       Served p lib (fun u => Back t u ∧ (u.regs 0).truncate 8 = (if bit then 1 else 0 : BitVec 8) ∧
         GoEffect p writerAssert H (t.regs 4) [(t.regs 4 + 8, 8)] cost t.mem u.mem) t) :
     Served p lib (Verdict p H sp g depth I start first q link sig bit (taken + cost)) s := by

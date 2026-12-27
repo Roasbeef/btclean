@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.BufferNew
-import BtcLean.Impl.ISA.RV64.AnnexCalls
 import BtcLean.Impl.ISA.RV64.BufferBytes
+import BtcLean.Impl.ISA.RV64.HashBRuns
 
 /-!
   # The hash of the annex in the btcd BIP341 signature hash on RV64

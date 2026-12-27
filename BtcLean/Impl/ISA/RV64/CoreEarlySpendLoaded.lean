@@ -39,14 +39,15 @@ theorem served_beforeTaproot (functions : Outside permissions H lib encode pair)
     (room : H.room (witnessCaller flags i tx input coin).mem
       (0 + earlyRequests input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)))
-    (spent : LoadedInput coins i tx input coin) (covered : EarlySpend flags coins i tx input coin) :
+    (spent : LoadedInput coins i tx input coin)
+    (covered : EarlySpend none flags coins i tx input coin) :
     Served permissions lib (Judged flags coins i tx input coin)
       (witnessCaller flags i tx input coin) :=
   agree_beforeTaproot (services functions faithful held spent.small)
     (witnessFixed functions spent held) (witnessCode spent.small) (witnessMain spent held)
     (witnessSpend spent held) ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry held room) covered
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top, done.value, done.status⟩)
 
 /-- The same if a number may be too long. The outside functions then include a
 C++ exception runtime. -/
@@ -65,7 +66,7 @@ theorem served_beforeTaproot_every (functions : Outside permissions H lib encode
     (witnessFixed functions spent held) (witnessCode spent.small) (witnessMain spent held)
     (witnessSpend spent held) needs
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (witnessEntry held room) early
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top, done.value, done.status⟩)
 
 /-- For every spend before Taproot there are outside functions that meet their
 contracts, and with them the call returns the judgment. -/

@@ -13,7 +13,8 @@ import BtcLean.Impl.ISA.X86.SegwitVerifyNeeds
 
   Checked claims:
   * Every run from the entry returns the ECDSA verdict over the BIP143
-    signature hash. The script code must not have the form of a P2WPKH program,
+    signature hash, for every signature cache that the contract of
+    CheckSignature allows. The script code must not have the form of a P2WPKH program,
     which btcd replaces with the P2PKH script.
   * In the terms of the Script rules this is the check of OP_CHECKSIG.
 -/
@@ -42,10 +43,10 @@ def signed (ctx : SpendContext) (code : List UInt8) (method : UInt8) (index : Na
 def charge (H : GoHeap) (wireFee checkFee : Nat) : Nat := SegwitHash.cost H wireFee + checkFee
 
 /-- The method from its frame to the return. -/
-private theorem body_run (needs : Needs p lib H depth wireFee checkFee I start)
+private theorem body_run (needs : Needs p lib H depth wireFee checkFee I start C)
     (h : Kept p H layout sp g depth I start m [(176, 8, link)] 0 s.mem)
     (run : Runs here (sp + word 176) g s) (at_ : s.regs 0 = ptr)
-    (given : Given p H ⟨sp, depth, layout.top⟩ m ptr c code sig key method index)
+    (given : Given p H ⟨sp, depth, layout.top⟩ m ptr c code sig key method index C)
     (engine : WitnessInputs p H ⟨sp, depth, layout.top⟩ m c.vm ctx)
     (tx : body m (c.vm + 8) = ctx.tx.body) (other : ¬WitnessScriptCode.KeyHash code)
     (back : link.toNat < 2 ^ 47) (room : charge H wireFee checkFee ≤ H.room m) :
@@ -91,22 +92,32 @@ private theorem body_run (needs : Needs p lib H depth wireFee checkFee I start)
   rw [given.tx.body same, tx, engine.amount.2] at stored
   obtain ⟨d, deep, check⟩ := needs.check
   refine Served.block (submit k1.rebase needs.code user some' (at_.back back') nil g1.source
-    g1.holds g1.cache.1 g1.cache.2 hash.len hash.room) fun x ⟨q', k, at_, x0, x3⟩ => ?_
+    g1.holds g1.cache.1 hash.len hash.room) fun x ⟨q', k, at_, x0, x3⟩ => ?_
   have k2 := k.entered at_ some'
   have left := (k0.join (k1.join k2)).effect.grown.room
   have size : (signed ctx code method index).length = 32 := (witnessV0Body _ _ _ _ _).2
-  refine (Ecdsa.checkSignature_run (msg := signed ctx code method index)
-    (at_.enter k.frame check.dispatch (d := 120 + d) deep (by decide) (by decide)) check le_rfl x0
-    x3 { source := k2.lot at_ deep (off := 64) (n := 104) (by decide) (by decide)
-         slices := ⟨c.key, word key.length, c.keyCap, c.der, word sig.dropLast.length, c.derCap,
-          w.regs 0, 32, 32, ?_, k2.slice_in at_ deep (by decide) g1.keyAt,
-          k2.slice_in at_ deep (by decide) g1.derAt, ?_⟩ }
+  have at_off (off : Nat) : sp + 64 + word off = sp + word (64 + off) := by
+    rw [BitVec.add_assoc, word, word, BitVec.ofNat_add]
+    rfl
+  have field (off : Nat) (v : Word) (mem : (64 + off, 8, v) ∈ [(64, 1, 0), (72, 8, c.key),
+      (80, 8, word key.length), (88, 8, c.keyCap), (96, 8, c.der),
+      (104, 8, word sig.dropLast.length), (112, 8, c.derCap), (120, 8, c.der),
+      (128, 8, word sig.dropLast.length), (136, 8, c.derCap), (144, 8, w.regs 0), (152, 8, 32),
+      (160, 8, 32), (176, 8, link)]) : readLE x.mem (sp + 64 + word off) 8 = v :=
+    (congrArg (readLE x.mem · _) (at_off _)).trans (k2.holds (_, _, _) mem)
+  refine (check x (sp + 64) key sig.dropLast (signed ctx code method index)
+    (at_.enter k.frame needs.dispatch (d := d) deep (by decide) (by decide)) (x0 ▸ g1.cache.2) x3
+    { source := k2.lot at_ deep (off := 64) (n := 104) (by decide) (by decide)
+      slices := ⟨c.key, word key.length, c.keyCap, c.der, word sig.dropLast.length, c.derCap,
+        w.regs 0, 32, 32, ?_, k2.slice_in at_ deep (by decide) g1.keyAt,
+        k2.slice_in at_ deep (by decide) g1.derAt, ?_⟩ }
+    (fun nonzero => ⟨⟨(field 56 _ (by field_mem)).trans (field 32 _ (by field_mem)).symm,
+      (field 64 _ (by field_mem)).trans (field 40 _ (by field_mem)).symm,
+      (field 72 _ (by field_mem)).trans (field 48 _ (by field_mem)).symm⟩,
+      g1.parsed (x0 ▸ nonzero)⟩)
     size given.short.2 (by rw [List.length_dropLast]; have := given.short.1; omega)
     (by omega)).bind fun y ⟨back', bit, effect⟩ => ?_
   · intro f mem
-    have at_off (off : Nat) : sp + 64 + word off = sp + word (64 + off) := by
-      rw [BitVec.add_assoc, word, word, BitVec.ofNat_add]
-      rfl
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact (congrArg (readLE x.mem · _) (at_off _)).trans (k2.holds (_, _, _) (by field_mem))
@@ -128,11 +139,12 @@ private theorem body_run (needs : Needs p lib H depth wireFee checkFee I start)
   exact last.weaken (by omega)
 
 /-- Every run of the method returns the ECDSA verdict over the BIP143 signature
-hash. -/
+hash, with any signature cache that the contract of CheckSignature in the needs
+allows. -/
 theorem verify_run (enter : GoEnter p H depth 16 here btcdAMD64VerifySegwitV0 I start s)
-    (needs : Needs p lib H d wireFee checkFee I start) (deep : 176 + d ≤ depth)
+    (needs : Needs p lib H d wireFee checkFee I start C) (deep : 176 + d ≤ depth)
     (at_ : s.regs 0 = ptr)
-    (given : Given p H ⟨s.regs 4, depth, 16⟩ s.mem ptr c code sig key method index)
+    (given : Given p H ⟨s.regs 4, depth, 16⟩ s.mem ptr c code sig key method index C)
     (engine : WitnessInputs p H ⟨s.regs 4, depth, 16⟩ s.mem c.vm ctx)
     (tx : body s.mem (c.vm + 8) = ctx.tx.body) (other : ¬WitnessScriptCode.KeyHash code)
     (room : charge H wireFee checkFee ≤ H.room s.mem) :

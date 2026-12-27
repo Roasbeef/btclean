@@ -127,7 +127,7 @@ theorem long_budget (l : c.Fits) : witnessBudget arena.strict fee 24000 +
 /-- It is large enough for a tapscript that starts with more than 1,000 items. -/
 theorem taproot_long (l : c.Fits) (short : ∀ x ∈ c.items, x.length ≤ 10000) :
     TaprootLong permissions (library arena) arena.strict (c.things c.items.length) fee 0x2000 24000
-      rest longest 160 := fun _ => ⟨0, 128, long_things l, by
+      rest toll 160 := fun _ => ⟨0, 128, long_things l, by
   rw [things_bytes]
   refine le_trans (Nat.add_le_add_left ?_ _) (taproot_budget short)
   rw [things_length]
@@ -270,7 +270,7 @@ theorem asked_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
   have h := caller (ctx := ctx) (amount := ctx.amount.toBitVec) (purse := purse)
     (object := object) (n := 10000 * fee + rest) (depth := 0x3000) (k := k) l left right paired
     even rfl rfl witness (by decide) (by omega)
-    ((show _ ≤ 8 * (2 ^ 42 - (6081 + 2 ^ 15)) by decide).trans (by omega)) place
+    ((show _ ≤ 8 * (7 * 2 ^ 40 - 2 ^ 23 - (6081 + 2 ^ 15)) by decide).trans (by omega)) place
   exact h.agrees (engine_tools l weaker) (supplies l rfl) (program_caller l witness)
     (fun _ _ => ⟨0, 128, long_things l, long_budget l⟩)
     (hash_caller (ctx := ctx) l rfl)

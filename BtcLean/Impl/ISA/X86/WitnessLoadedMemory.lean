@@ -44,10 +44,16 @@ def codeParts : List Segment :=
     .image Witness.Code.anchor.base Witness.Code.anchor.image]
 
 /-- The caller's memory with the transaction, the witness, the six functions
-and the parts of an exception. -/
-def witnessed (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)) : Memory :=
+and the parts of an exception. The method table of the checker is at
+`table`. -/
+def witnessedBy (table : Word) (body : TxBody) (i : Nat) (coin : Coin)
+    (items : List (List UInt8)) : Memory :=
   thrown (Segment.loadWith (Segment.loadWith (Core.Legacy.image body i coin) codeParts)
-    (dataParts coreAMD64TransactionCheckerSlot body i coin items))
+    (dataParts table body i coin items))
+
+/-- The same with the checker of the generic class. -/
+def witnessed (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)) : Memory :=
+  witnessedBy coreAMD64TransactionCheckerSlot body i coin items
 
 /-- The functions do not overlap. -/
 private theorem codeOrdered : Segment.ordered 0 codeParts = true := by decide +kernel

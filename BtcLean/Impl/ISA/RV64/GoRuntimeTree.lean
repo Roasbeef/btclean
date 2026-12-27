@@ -5,8 +5,8 @@ import BtcLean.Impl.ISA.RV64.TreeCalls
   # One library meets the contracts of the Taproot commitment check on RV64
 
   Checked claims:
-  * The library serves TaggedHash for the three tags of the tree, the allocator
-    of slices, the two comparisons and the key tweak.
+  * The library serves the allocator of slices, the comparison of two hashes and
+    the key tweak.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Runtime
@@ -33,31 +33,9 @@ private theorem put_changes : Changes [(a, bytes.length)] m (put m a bytes) := f
   dsimp only at this
   rw [put, ite_eq_right (by omega)]
 
-private theorem tag_name (k : Taproot.TapTag) : tagName k.rv64.2.1 = k.name := by
-  cases k <;> rfl
-
 /-- The library serves the calls of the commitment check. -/
-theorem commits (u : Usable p A) (small : most < 2 ^ 64) (digest : A.strict.charge 32 ≤ fee) :
+theorem commits (u : Usable p A) (small : most < 2 ^ 64) :
     TreeCalls p (library A) A.strict depth most fee where
-  tagged k I start input s e tag _ _ _ _ _ _ _ len _ _ actual _ room := by
-    have hash : (Secp256k1.taggedHash k.name input).length = 32 := by
-      rw [Secp256k1.taggedHash]
-      exact Sha256.sha256_length _
-    have eq : plan A s = (32, ret s (A.top s.mem) 0 0 (A.take s.mem 32 fun i =>
-        (Secp256k1.taggedHash k.name input)[i]!.toBitVec)) := by
-      unfold plan
-      dsimp only
-      rw [e.pc]
-      iterate 23 rw [ite_eq_right (by decide)]
-      rw [ite_eq_left rfl, len, actual, tag, tag_name]
-    obtain ⟨-, read, write, fresh, live, bytes, effect⟩ :=
-      take_spec (sp := s.regs 2) (rs := [(s.regs 2 + 8, 48)]) u (digest.trans room)
-        fun i => (Secp256k1.taggedHash k.name input)[i]!.toBitVec
-    refine answerTake eq (digest.trans room) ⟨⟨rfl, rfl, rfl⟩, read, write, fresh, live, ?_,
-      effect.weaken digest⟩
-    refine ShaReply.reads (by rw [hash]; rfl) (by rw [hash]; decide) fun j hj => ?_
-    refine (bytes j (by rwa [hash] at hj)).trans ?_
-    rw [getElem!_pos _ j hj]
   make I start n s e type _ _ cap fits room := by
     obtain ⟨-, read, write, fresh, live, -, effect⟩ :=
       take_spec (sp := s.regs 2) (rs := [(s.regs 2 + 8, 24)]) u room fun _ => 0
@@ -70,7 +48,7 @@ theorem commits (u : Usable p A) (small : most < 2 ^ 64) (digest : A.strict.char
     · unfold plan
       dsimp only
       rw [e.pc]
-      iterate 29 rw [ite_eq_right (by decide)]
+      iterate 24 rw [ite_eq_right (by decide)]
       rw [ite_eq_left rfl, left.bytes, right.bytes]
     change 0 < (bit _).toInt ↔ _
     cases Script.Taproot.bytesLe a b <;> decide
@@ -79,7 +57,7 @@ theorem commits (u : Usable p A) (small : most < 2 ^ 64) (digest : A.strict.char
       unfold plan
       dsimp only
       rw [e.pc]
-      iterate 30 rw [ite_eq_right (by decide)]
+      iterate 25 rw [ite_eq_right (by decide)]
       rw [ite_eq_left rfl, slice.bytes, actual]
     generalize found : tweaked key hash = r at eq
     rcases r with _ | ⟨odd, out⟩
@@ -100,15 +78,5 @@ theorem commits (u : Usable p A) (small : most < 2 ^ 64) (digest : A.strict.char
       (Nat.zero_le _)
     obtain rfl := List.mem_singleton.mp one
     exact ⟨_, .head _, 32, by rw [BitVec.add_assoc]; rfl, show 32 + 32 ≤ 88 by decide⟩
-  errors I start s e _ _ := by
-    refine answer (n := 0) (t := ret s (bit (s.regs 11 = s.regs 12)) 0 0 s.mem) ?_ free
-      kept_same ⟨⟨rfl, rfl, rfl⟩, ?_, .refl⟩
-    · unfold plan
-      dsimp only
-      rw [e.pc]
-      iterate 31 rw [ite_eq_right (by decide)]
-      rw [ite_eq_left rfl]
-    change bit _ &&& 0xff = _
-    by_cases same : s.regs 11 = s.regs 12 <;> simp [same, bit]
 
 end BtcLean.Impl.ISA.RV64.Runtime

@@ -20,7 +20,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core (SchnorrPlaces)
 open BtcLean.Impl.ISA.RV64.CoreTaproot (Spending)
 open CoreSpend (Data)
-open BtcLean.Script (Context SpendContext)
+open BtcLean.Script (Context CheckContext)
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Script.Sighash.Taproot (shaAnnex shaSingleOutput)
 open BtcLean.Serialize
@@ -32,17 +32,17 @@ at the entry of EvalScript, for the input that `ctx` verifies with the annex
 The places `P` name the checker and the objects behind it. The library `lib`
 has the curve functions of the Schnorr check. -/
 structure TapSigning (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base start : Memory) (E : EvalCall) (P : SchnorrPlaces) (ctx : SpendContext) (input : TxIn)
+    (base start : Memory) (E : EvalCall) (P : SchnorrPlaces) (ctx : CheckContext) (input : TxIn)
     (out : TxOut) (annex : Option (List UInt8)) (leaf : Hash256) (c : Context)
     (encode : Point → Vector UInt8 64) : Prop where
   /-- The curve functions of the Schnorr check. -/
   curve : lib.Covers (XOnly.library p encode)
   /-- The reference checks with the same annex and leaf. -/
-  checker : c.checker = ctx.signatureChecker annex (some leaf)
+  checker : c.checker = ctx.spendChecker.signatureChecker annex (some leaf)
   /-- The checker of the call. -/
   this : P.this = E.checker
   /-- The checker and the objects behind it. -/
-  spend : Spending p H S base P ctx input out
+  spend : Spending p H lib S base P ctx input out
   /-- The execution data is aligned. -/
   even : E.exec.toNat % 8 = 0
   /-- The leaf hash is set. -/

@@ -154,7 +154,7 @@ theorem amtsTest {amount : Word} (code : Linked p I start (amts, btcdRV64HashInp
         ((112, 8, amount) :: (96, 8, word k) :: amtsFields link n table len o) cost size msg u ∧
         u.regs 1 = amts + 180 ∧ u.regs 10 = btcdRV64WriterITabBase ∧ u.regs 11 = o ∧
         u.regs 12 = btcdRV64LittleEndianITabBase ∧ u.regs 13 = btcdRV64ZeroBase ∧
-        u.regs 14 = int64Type.1 ∧ u.regs 15 = sp + word 112 := by
+        u.regs 14 = btcdRV64Int64TypeBase ∧ u.regs 15 = sp + word 112 := by
   refine from_pc h.pc ?_
   have text := code.now h.seat.locals.frame
   have ex := code.1

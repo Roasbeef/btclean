@@ -48,7 +48,7 @@ private theorem ordered (l : P.Fits) : Segment.ordered 0x4000000 P.parts = true 
 /-- The parts lie in the arena, in free memory below the stack, or in the frame of the loop. -/
 private theorem placed (l : P.Fits) (mem : seg ∈ P.parts) :
     0x4000000 ≤ seg.start.toNat ∧ seg.start.toNat + seg.size ≤ 0x400be40 ∨
-      0x300000000000 ≤ seg.start.toNat ∧ seg.start.toNat + seg.size ≤ 0x400000000000 ∨
+      0x380000000000 ≤ seg.start.toNat ∧ seg.start.toNat + seg.size ≤ 0x400000000000 ∨
         0x600000000000 ≤ seg.start.toNat ∧ seg.start.toNat + seg.size ≤ 0x600000000028 := by
   have few := l.count
   have ins := l.scene.bounds.inputs
@@ -90,11 +90,11 @@ theorem leaf_used : arena.used P.memory = 6088 := by
   decide
 
 /-- The rest of the arena is free. -/
-theorem leaf_room : arena.strict.room P.memory = 8 * (2 ^ 42 - 6088) := by
+theorem leaf_room : arena.strict.room P.memory = 8 * (7 * 2 ^ 40 - 2 ^ 23 - 6088) := by
   have valid : arena.Valid P.memory := GoBump.valid_settle
     (m := Segment.loadWith P.scene.start P.parts) (k := 6088) (by decide) fun _ _ => rfl
   rw [GoBump.strict_room valid]
-  change 8 * (2 ^ 42 - arena.used P.memory) = _
+  change 8 * (7 * 2 ^ 40 - 2 ^ 23 - arena.used P.memory) = _
   rw [leaf_used]
 
 /-- A word of one of the tables. -/

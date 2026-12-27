@@ -42,7 +42,7 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (Reached handle)
-open BtcLean.Script (Context ExecState Opcode ScriptError SpendContext)
+open BtcLean.Script (Context ExecState Opcode ScriptError CheckContext)
 open BtcLean.Secp256k1 (Point)
 
 /-- The state in which the loop jumps to the handler of the opcode `op`. The
@@ -138,7 +138,7 @@ abbrev OpcodeRun (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word
 call. -/
 def OpcodeRuns (cost : Nat) (op : UInt8) : Prop :=
   ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
+    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : CheckContext}
     {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
     {mine : List (Word × Nat)} {k : Nat} {data : List UInt8} {next : Nat} {s : ExecState}
     {L : Layout} {u : State} {post : State → Prop},
@@ -151,7 +151,7 @@ def OpcodeRuns (cost : Nat) (op : UInt8) : Prop :=
 call before tapscript. -/
 def EcdsaRuns (cost : Nat) (op : UInt8) : Prop :=
   ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
+    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : CheckContext}
     {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
     {mine : List (Word × Nat)},
     c.sigVersion.isPreTapscript = true →
@@ -159,7 +159,7 @@ def EcdsaRuns (cost : Nat) (op : UInt8) : Prop :=
     OpcodeRun p H lib S base start fs E c mine cost op
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
+  {base start : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : CheckContext}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {mine : List (Word × Nat)} {cost cost' : Nat} {op : UInt8}
 

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.BufferRuns
 import BtcLean.Impl.ISA.RV64.SegwitNested
 import BtcLean.Impl.ISA.RV64.TaprootAnnexReturn
 import BtcLean.Impl.ISA.TaprootPicks
@@ -19,6 +20,7 @@ open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Segwit (Fields Avoid)
 open BtcLean.Impl.ISA.Taproot
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.X86 (New)
 
 set_option maxRecDepth 32768
 
@@ -38,7 +40,8 @@ theorem annexOption (code : Linked p I start (annexed script))
     (hash : Linked p I start (btcdRV64HashBBase, btcdRV64HashB))
     (table : Constant p I start (btcdRV64WriterITabBase, btcdRV64WriterITab))
     (type : Constant p I start (GoType.buffer.base, GoType.buffer.image))
-    (makes : GoType.Makes p lib H e) (calls : AnnexCalls p lib H e most fee) (deep : 8 ≤ e)
+    (makes : GoType.Makes p lib H e) (writers : BufferRuns p lib H e most fee I start)
+    (calls : HashBRuns p lib H e most fee I start) (deep : 8 ≤ e)
     (align : c.toNat % 8 = 0) (span : Span (fun x => p.readable x ∧ I x) c 32)
     (entry : readLE start c 8 = (annexed script).1) (srcAt : readLE start (c + 8) 8 = src)
     (size : readLE start (c + 16) 8 = word annex.length)
@@ -90,13 +93,14 @@ theorem annexOption (code : Linked p I start (annexed script))
     obtain ⟨ptr, cap, buffer⟩ := ht.seat.buffer
     have source : Source p H ⟨S - word 88, D - 88, 112⟩ t.mem src annex.length :=
       .input frame' (data.mono fun _ h => h.1) (data.mono fun _ h => h.2)
-    refine (calls.varBytes I s.mem s.mem ptr cap [] annex t (ht.enter (high := 56) (now writer)
+    refine (writers.script I s.mem ptr cap [] annex t (fun _ => id)
+      (fun x mem => frame.same x mem) (ht.enter (high := 56) (now writer)
       (by omega) (by decide) t1 (evens 86 (by simp))) t10
       ((show Constant p I s.mem _ from ⟨table.1, table.2.1, table.now frame⟩).now frame')
       ?_ ?_ t12 t14 (by rw [t15]; exact room) ?_ ?_ ?_ (ht.room (fee := fee)
-        (by change 0 + H.charge 40 + fee ≤ _; omega))).run fun u ⟨ret, _, reply, effect⟩ => ?_
+        (by change 0 + H.charge 40 + fee ≤ _; omega))).bind fun u ⟨ret, _, reply, effect⟩ => ?_
     · rw [t11, ht.stack]
-      exact buffer.enter frame' (by dsimp only; omega) (by decide : 56 ≤ 112)
+      exact (buffer.enter frame' (by dsimp only; omega) (by decide : 56 ≤ 112)).held
     · rw [List.length_nil, Nat.zero_add]
       exact short
     · rw [t13, ht.stack]
@@ -110,7 +114,7 @@ theorem annexOption (code : Linked p I start (annexed script))
     have hu := ht.back buffer ret t1 reply effect (of_decide_eq_true rfl) (by decide) (by decide)
       (Nat.le_refl _)
     rw [List.nil_append, Nat.zero_add (Script.Sighash.serializeScriptCode annex).length] at hu
-    refine .block (annexBytes hu (now code)) fun t ⟨ht, t1, t10⟩ => ?_
+    refine Served.block (annexBytes hu (now code)) fun t ⟨ht, t1, t10⟩ => ?_
     refine .block (ht.bytes (now jump) (now bytes) (by omega) t1 (evens 92 (by simp)) t10)
       fun u ⟨hu, ptr, cap, buffer, u10, u11, u12⟩ => ?_
     refine .block (annexHash hu (now code)) fun t ⟨ht, t1, t10, t11, t12, tm⟩ => ?_
@@ -123,16 +127,18 @@ theorem annexOption (code : Linked p I start (annexed script))
       have cut {P : Word → Prop} (h : Span P ptr cap.toNat) : Span P ptr N.length :=
         ⟨by have := h.1; omega, fun i hi => h.2 i (by omega)⟩
       exact ⟨cut buffer.data.read, cut buffer.data.safe, cut buffer.data.off⟩
-    refine (calls.hash I s.mem N t (ht.enter (high := 32) (now hash) (by omega) (by decide) t1
-      (evens 96 (by simp))) short (t11.trans u11) (by rw [t12, u12]; exact fits) ?_ ?_
-      (ht.room (fee := fee) (by change 0 + H.charge 40 + fee + fee ≤ _; omega))).run
-      fun u ⟨ret, full, u11, u12, read, write, free, live', made, effect⟩ => ?_
+    refine (calls I s.mem N t (fun _ => id) (fun x mem => frame.same x mem)
+      (ht.enter (high := 32) (now hash) (by omega) (by decide) t1 (evens 96 (by simp))) short
+      (t11.trans u11) (by rw [t12, u12]; exact fits) ?_ ?_
+      (ht.room (fee := fee) (by change 0 + H.charge 40 + fee + fee ≤ _; omega))).bind
+      fun u ⟨ret, ⟨read, write, free, live'⟩, u11, u12, made, effect⟩ => ?_
     · rw [t10, u10, ht.stack]
       exact source.enter frame' (by dsimp only; omega) (by decide : 32 ≤ 112)
     · rw [t10, u10, t11, u11]
       exact buffer.holds.bytes
     obtain ⟨d, u10⟩ : ∃ d, u.regs 10 = d := ⟨_, rfl⟩
-    rw [u10] at full read write free live' made
+    rw [u10] at read write free live' made
+    have full : d ≠ 0 := New.ne_nil ⟨read, write, free, live'⟩ (by decide)
     rw [ht.stack] at effect
     have locals := ht.seat.locals.step (os := []) (rs := [(8, 24)]) effect (fun _ no => by cases no)
       (of_decide_eq_true rfl) (by decide) (by change ∀ r ∈ [(8, 24)], r.1 + r.2 ≤ 112; decide)
@@ -149,8 +155,9 @@ theorem annexOption (code : Linked p I start (annexed script))
         BitVec.add_zero _] at gap
     have quiet' : Quiet p I s.mem :=
       ⟨quiet.1, (frame.read (quiet.1.mono fun _ h => h.2)).trans quiet.2⟩
-    refine .block (annexReturn hu (now code) (by field_mem) (by field_mem) even (own.after grown)
-      chosen.holds.aligned apart quiet' u10 u11 u12) fun w ⟨wpc, w2, w27, fill⟩ => .done ?_
+    refine Served.block (annexReturn hu (now code) (by field_mem) (by field_mem) even
+      (own.after grown) chosen.holds.aligned apart quiet' u10 u11 u12)
+      fun w ⟨wpc, w2, w27, fill⟩ => .done ?_
     have done : GoLocals writerAssert p H ⟨S, D, 24⟩ (s.regs 27) I s.mem s.mem [(8, 16)] [] _
         u.mem := (locals.forget (List.forall_mem_nil _)).higher (k := 88) (a := ⟨S, D, 24⟩)
       (area := [(8, 16)]) (l := []) small (by dsimp only; omega)
