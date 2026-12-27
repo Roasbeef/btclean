@@ -123,7 +123,8 @@ theorem rootKnown (host : Host p lib cell m) (code : Linked p CoreBlockRV64.imag
   have fixed : Fixed p.writable (r 10 + 36#64, 32) :=
     object.fixed.part (part_slice (o := 36) (by decide))
   rv_run code'
-  rv_call (leads_compare (n := 32) (al := 1) (be := 1) cover.compare) with q fin changes ⟨zero, _⟩
+  rv_call (leads_equalBytes (n := 32) (al := 1) (be := 1) cover.compare) with q fin changes
+    ⟨zero, _⟩
   rw [show w 2 - 4096#64 = r 2 - 4256#64 by rw [u2, BitVec.sub_sub]; rfl] at changes
   have last : Since H [] [(r 2 - 4256#64, 4096)] 0 out fin :=
     .changes changes (by

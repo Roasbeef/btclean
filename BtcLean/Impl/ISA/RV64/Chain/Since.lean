@@ -19,9 +19,21 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Symbolic
 open BtcLean.Impl.ISA.Tokenizer (word)
+open Wide
 
-variable {ok : Word → Prop} {H : Heap ok} {S T gone rs : List (Word × Nat)} {c d n : Nat}
-  {m mid heap : Memory} {a : Word} {b : Word × Nat}
+variable {p : Permissions} {ok : Word → Prop} {H : Heap ok} {S T gone rs : List (Word × Nat)}
+  {c d n : Nat} {m1 m mid heap : Memory} {a : Word} {b : Word × Nat}
+
+/-- Only writable bytes have changed since the memory `m`. The tactics carry this fact
+along with every step. -/
+def Later (p : Permissions) (m heap : Memory) : Prop := Frozen p m heap
+
+/-- Nothing has changed. -/
+theorem Later.refl : Later p m m := Frozen.refl
+
+/-- One more step. -/
+theorem Later.frozen (h : Later p m1 m) (keep : Frozen p m heap) : Later p m1 heap :=
+  Frozen.trans h keep
 
 /-- No byte of the range is in use. -/
 def Unused (H : Heap ok) (m : Memory) (b : Word × Nat) : Prop := ∀ x, Hits b x → ¬H.taken m x

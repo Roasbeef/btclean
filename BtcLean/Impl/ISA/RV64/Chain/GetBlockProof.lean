@@ -107,7 +107,8 @@ private theorem raise {start : Memory} {post : State → Prop} (host : Host p li
     rw [read_changes since (by region)] at s1 s8 s9 s18 sg
     have code' := code .getBlockProof
     rv_run code'
-    have place := near_base (r 2) (BitVec.ofNat 64 (4 * i)) (a := 18446744073709551512) (b := 104) rfl
+    have place := near_base (r 2) (BitVec.ofNat 64 (4 * i)) (a := 18446744073709551512) (b := 104)
+      rfl
     have one := now.load lt
     have two : readLE start (r 2 + (18446744073709551320#64 + BitVec.ofNat 64 (4 * i))) 4 =
         BitVec.ofNat 64 (limb start (r 2 - 296#64) i) := by
@@ -128,8 +129,8 @@ private theorem raise {start : Memory} {post : State → Prop} (host : Host p li
       exact more _ _ code uint (by constructor <;> rv_fact) (by rv_fact) (by rv_fact) (by rv_fact)
         (by region) (next.done (by omega))
     · rw [ite_eq_right (far_ne _ (by omega)).symm]
-      exact ih (i := i + 1) code uint (by constructor <;> rv_fact) (by rv_fact) (by rv_fact) (by rv_fact)
-        (by rv_fact) (by rv_fact) (by rv_fact) (by omega) (by region) next (by omega)
+      exact ih (i := i + 1) code uint (by constructor <;> rv_fact) (by rv_fact) (by rv_fact)
+        (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by omega) (by region) next (by omega)
 
 set_option maxRecDepth 65536 in
 /-- The second addition: the quotient and one. -/
@@ -156,7 +157,8 @@ private theorem bump {start : Memory} {post : State → Prop} (host : Host p lib
     rw [read_changes since (by region)] at s1 s8 s9 s18 sg
     have code' := code .getBlockProof
     rv_run code'
-    have place := near_base (r 2) (BitVec.ofNat 64 (4 * i)) (a := 18446744073709551544) (b := 72) rfl
+    have place := near_base (r 2) (BitVec.ofNat 64 (4 * i)) (a := 18446744073709551544) (b := 72)
+      rfl
     have one := now.load lt
     have two : readLE start (r 2 + (18446744073709551416#64 + BitVec.ofNat 64 (4 * i))) 4 =
         BitVec.ofNat 64 (limb start (r 2 - 200#64) i) := by
