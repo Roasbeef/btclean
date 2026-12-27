@@ -79,7 +79,7 @@ this spend, and all four give the verdict of `scriptCheck` there. No condition o
 a machine state remains.
 [`SpendInRange`](../BtcLean/Impl/ISA/Spend/SpendInRange.lean) lists the bounds:
 both scripts are complete and have at most 10,000 bytes, and the witness has at
-most 1,000 items of at most 10,000 bytes each and one MiB in total. The Go
+most 2,000 items of at most 10,000 bytes each and one MiB in total. The Go
 runtime, Core's storage functions, the hash functions and secp256k1 are concrete
 libraries that follow their contracts.
 
