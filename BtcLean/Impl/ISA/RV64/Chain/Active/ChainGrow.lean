@@ -99,6 +99,10 @@ private theorem word_eight : BitVec.ofNat 64 n <<< 3 = BitVec.ofNat 64 (8 * n) :
   generalize BitVec.ofNat 64 n = w
   bv_decide
 
+/-- The size of the array without its first new entry. -/
+private theorem rest_size {v w : Word} : v <<< 3 + (a + (w + 8#64)) - (a + w) +
+    18446744073709551608#64 = BitVec.ofNat 64 8 * v := by bv_decide
+
 /-- Twice a number. -/
 private theorem word_two : BitVec.ofNat 64 n <<< 1 = BitVec.ofNat 64 (2 * n) := by
   rw [BitVec.ofNat_mul]
@@ -215,12 +219,11 @@ private theorem grow_there (site : GrowSite p H c a cap n xs r m)
         (a + BitVec.ofNat 64 (8 * xs.length)) + 18446744073709551608#64 =
           BitVec.ofNat 64 (8 * n) := by
       rw [BitVec.ofNat_mul (x := 8) (y := n)]
-      generalize BitVec.ofNat 64 n = v
-      generalize BitVec.ofNat 64 (8 * xs.length) = w
-      bv_decide
+      exact rest_size
     rw [size, ← BitVec.add_assoc a]
     refine leads_pause (known := fun e =>
-      Changes [(a + BitVec.ofNat 64 (8 * xs.length), 8)] heap e ∧ readLE e (a + BitVec.ofNat 64 (8 * xs.length)) 8 = 0#64 ∧ Later p heap e ∧
+      Changes [(a + BitVec.ofNat 64 (8 * xs.length), 8)] heap e ∧
+      readLE e (a + BitVec.ofNat 64 (8 * xs.length)) 8 = 0#64 ∧ Later p heap e ∧
       Linked p CoreActiveRV64.image e) ⟨by region, by rv_fact; rfl, by assumption, by assumption⟩ ?_
     rintro mid ⟨stores, null, start, code⟩
     rv_call (leads_clear (n := 8 * n) (be := 1) bytes (small := by omega)) with q out changes answer
@@ -288,7 +291,8 @@ private theorem grow_renewed {b : Word} (site : GrowSite p H c a cap n xs r m)
     ⟨_, .tail _ (.head _), .refl⟩)).after step (List.forall_mem_singleton.mpr
       (.inl ⟨_, .head _, .refl⟩)))
   refine grow_exit link stack saved ⟨u2, u9, u18, by rv_keeps⟩ ⟨b,
-    xs.length + max xs.length (n + 1), ⟨object, step.owned here, first, ?_, edge, ?_, small, ⟨⟨?_, own.read⟩, own.write⟩,
+    xs.length + max xs.length (n + 1), ⟨object, step.owned here, first, ?_, edge, ?_, small,
+      ⟨⟨?_, own.read⟩, own.write⟩,
       .inr ⟨by omega, nonzero, step.blocks _ _ ?_ nonzero live (by simp)⟩, gap.symm,
       entries.copied (changes_copy stores (List.forall_mem_singleton.mpr (gap.symm.mono_right
         (.head ?_))))⟩, .inr fresh, total⟩

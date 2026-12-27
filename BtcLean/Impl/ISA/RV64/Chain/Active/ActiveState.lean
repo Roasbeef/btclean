@@ -18,6 +18,9 @@ open Wide
 variable {p : Permissions} {lib : Library} {cell f g x : Word} {r u : Nat → Word}
   {m mid heap : Memory}
 
+/-- The program adds a negative number to make its frame. -/
+private theorem frame_top : x + 18446744073709551568#64 = x - 48#64 := by bv_decide
+
 /-- What the function may change. -/
 abbrev activeStateParts (r : Nat → Word) : List (Word × Nat) :=
   [(r 2 - 4144#64, 4144), (mainLock, 40)]
@@ -142,7 +145,7 @@ theorem leads_activeState (host : Host p lib cell m) (code : Linked p CoreActive
     rw [Symbolic.even_target _ takeEven]
     have far : Apart (r 2 - 48#64 - 4096#64, 4096) (mainLock, 40) := by region
     rv_call (leads_mutex cover (at_ := .inl rfl)) with v heap1 step v10
-    rw [show r 2 + 18446744073709551568#64 = r 2 - 48#64 by bv_decide] at step
+    rw [frame_top] at step
     have saved := saved.called stack gap step
     have code' := code .activeState
     rv_run code' 58
