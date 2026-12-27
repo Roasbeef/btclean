@@ -17,6 +17,9 @@ import BtcLean.Impl.ISA.X86.Chain.StringOf
     strings of the state.
   * `leads_dropText`, `leads_dropBlock`: the return of a string by `_M_dispose`
     and by `operator delete`.
+  * `reorder`, `reorder_recorded`: the order of the strings does not matter.
+  * `record_store`: a store into the frame of the caller keeps the record.
+  * `drop_copy`: the return of a string keeps the bytes that were in use.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
@@ -30,6 +33,43 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {m1 old m : Memory}
   {w : Nat → Word} {f : Flags} {fs sp st a b d lit code : Word} {n cap c : Nat}
   {R : List (Word × Nat)} {x y t : Text} {ts : List Text}
+
+/-- The strings in another order. -/
+theorem reorder {us : List Text} (h : Texts (user p) H R c ts m1 m) (same : ts.Perm us) :
+    Texts (user p) H R c us m1 m :=
+  ⟨h.step, fun t mem => h.live t (same.mem_iff.mpr mem),
+    fun t mem => h.new t (same.mem_iff.mpr mem), fun t mem => h.slot t (same.mem_iff.mpr mem),
+    (same.pairwise_iff fun one => ⟨one.1.symm, fun q left s right =>
+      (one.2 s right q left).symm⟩).mp h.apart⟩
+
+/-- The record of a rejection with the strings in another order. -/
+theorem reorder_recorded {us : List Text} (h : Recorded (user p) H R st code c ts m1 m)
+    (same : ts.Perm us) : Recorded (user p) H R st code c us m1 m := by
+  obtain ⟨mode, result, u, v, u1, v1, texts⟩ := h
+  exact ⟨mode, result, u, v, u1, v1, reorder texts ((same.cons u).cons v)⟩
+
+/-- The record of a rejection survives a store that hits neither the state nor the
+strings. -/
+theorem record_store {k : Nat} (h : Recorded (user p) H R st code c ts m1 old)
+    (stores : Changes [(d, k)] old m) (own : H.Owned m1 d k) (inside : ∃ r ∈ R, Part (d, k) r)
+    (gap : Apart (d, k) (st, 72)) (gaps : ∀ t ∈ ts, Apart (d, k) (t.at_, 32)) :
+    Recorded (user p) H R st code c ts m1 m := by
+  obtain ⟨mode, result, u, v, u1, v1, texts⟩ := h
+  have step : Since H [] [(d, k)] 0 old m :=
+    .changes stores (by simpa using texts.step.owned own)
+  have one : Apart (d, k) (u.at_, 32) := u1 ▸ gap.mono_right (by region)
+  have two : Apart (d, k) (v.at_, 32) := v1 ▸ gap.mono_right (by region)
+  exact ⟨by x_fact, by x_fact, u, v, u1, v1, texts.quiet step (by simpa using inside)
+    (by simpa using ⟨two, one, gaps⟩)⟩
+
+/-- The return of a string keeps bytes that were in use before it was built. -/
+theorem drop_copy {k : Nat} (h : Texts (user p) H R c ts m1 old) (mem : x ∈ ts)
+    (step : Since H x.blocks [below sp] 0 old m) (own : H.Owned m1 d k)
+    (gap : Apart (below sp) (d, k)) : Copy old m d d k := fun _ lt =>
+  step.keeps.byte (h.step.owned own) (fun q inside => by
+    rcases List.mem_append.mp inside with inside | inside
+    · exact ((h.new x mem q inside).apart own).reads
+    · exact List.mem_singleton.mp inside ▸ gap.reads) lt
 
 /-- The store of the return address. -/
 private theorem pushed (push : Changes [(sp - 8#64, 8)] old m)

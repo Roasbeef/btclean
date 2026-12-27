@@ -75,6 +75,9 @@ proved here:
 * `tfm::format`, which prints the version in the reason of a rejection
   ([`FormatLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/FormatLibrary.lean)).
 
+The contracts for x86-64 have the same names and are in
+[`X86/Chain`](../BtcLean/Impl/ISA/X86/Chain/ClockLibrary.lean).
+
 ### Proved on x86-64
 
 | Function | Binary | Theorem |
@@ -101,6 +104,7 @@ proved here:
 | `CBlockHeader::GetHash` | Core x86-64 | [`leads_blockHash`](../BtcLean/Impl/ISA/X86/Chain/BlockHash.lean) |
 | `CheckBlockHeader` | Core x86-64 | [`leads_checkBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/CheckBlockHeader.lean) |
 | `std::sort` for block times | Core x86-64 | [`leads_sortBlockTimes`](../BtcLean/Impl/ISA/X86/Chain/SortBlockTimes.lean) |
+| `ContextualCheckBlockHeader` | Core x86-64 | [`leads_contextualCheckBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/ContextualCheckBlockHeader.lean) |
 | `ValidationState::Invalid` | Core x86-64 | [`leads_invalid`](../BtcLean/Impl/ISA/X86/Chain/StateInvalid.lean) |
 | `std::string(const char*)` | Core x86-64 | [`leads_stringOf`](../BtcLean/Impl/ISA/X86/Chain/StringOf.lean) |
 | `std::string::_M_assign` | Core x86-64 | [`leads_assign`](../BtcLean/Impl/ISA/X86/Chain/StringAssign.lean) |
@@ -423,6 +427,15 @@ into the state and return their blocks.
 into the texts for the constructor, and
 [`CheckBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/CheckBlockHeader.lean) uses all
 of it.
+
+A long function with several rejections is easier in parts.
+[`Reached`](../BtcLean/Impl/ISA/X86/Chain/Reached.lean) names the end of a part, and
+`Leads.bind` joins two parts. The files in
+[`ContextHeader`](../BtcLean/Impl/ISA/X86/Chain/ContextHeader/Desk.lean) are the
+example: one theorem for each check, one for each rejection, and
+[`ContextualCheckBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/ContextualCheckBlockHeader.lean)
+joins them. `leads_invalid` takes the reason first and the message second. If the
+code built them in the other order, turn the list of strings with `reorder`.
 
 [`UintToArith`](../BtcLean/Impl/ISA/X86/Chain/UintToArith.lean) is an example
 with vector stores and a loop, and
