@@ -20021,6 +20021,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_setCompact_plain
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getCompact
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getAncestor
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_entryAncestor
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_buildSkip
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_blockHash
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_length
@@ -20049,6 +20050,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.index_lookup
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.index_node
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_addToBlockIndex
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderIndexAt.grown
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.makerLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.logLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_start
@@ -20069,6 +20071,12 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.refuse_branch
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_checked
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_parent
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.refuse_work
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_context
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_scan
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.mark_entries
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.refuse_marks
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_ancestor
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calculateNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getBlockProof

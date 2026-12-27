@@ -73,7 +73,8 @@ looks at the parent at offset 32 for the first time and at offset 48 after that.
 private theorem walk (tree : Planted m t a q) (split : t.list = xs ++ x :: ys)
     (nodup : t.list.Nodup) (shown : ∀ y ∈ t.list, Shown (reads p) 8 (y, 32)) (u7 : u 7 = x)
     (calm : Calm r u) (inside : ys ≠ [] → Ends p lib m fs r post (ys.headD 0#64))
-    (up : ys = [] → readLE m (a + 8#64) 8 = q → ∀ e v g, e = 32#64 ∧ x = a ∧ v 7 = a ∨ e = 48#64 ∧ x ≠ a ∧ v 0 = a →
+    (up : ys = [] → readLE m (a + 8#64) 8 = q → ∀ e v g,
+      e = 32#64 ∧ x = a ∧ v 7 = a ∨ e = 48#64 ∧ x ≠ a ∧ v 0 = a →
       Calm r v → Leads p lib ⟨coreAMD64TreeNextBase + e, v, g, m, fs⟩ post) :
     Leads p lib ⟨coreAMD64TreeNextBase, u, g, m, fs⟩ post := by
   have code' := code .treeNext
@@ -104,9 +105,11 @@ private theorem walk (tree : Planted m t a q) (split : t.list = xs ++ x :: ys)
       rcases at_ with ⟨rfl, _, v7⟩ | ⟨rfl, _, v0⟩
       · x_run code' 48 73
         x_run code' 48 73
-        exact up last parent 48#64 _ _ (.inr ⟨rfl, ne, by x_fact⟩) ⟨by x_fact, by x_keeps, by x_fact⟩
+        exact up last parent 48#64 _ _ (.inr ⟨rfl, ne, by x_fact⟩)
+          ⟨by x_fact, by x_keeps, by x_fact⟩
       · x_run code' 48 61
-        exact up last parent 48#64 _ _ (.inr ⟨rfl, ne, by x_fact⟩) ⟨by x_fact, by x_keeps, by x_fact⟩
+        exact up last parent 48#64 _ _ (.inr ⟨rfl, ne, by x_fact⟩)
+          ⟨by x_fact, by x_keeps, by x_fact⟩
     · have some' : readLE m (a + 16#64) 8 ≠ 0#64 := fun none => by simp [left.none none] at eq
       have root := left.root some'
       have here' := shownLeft _ root

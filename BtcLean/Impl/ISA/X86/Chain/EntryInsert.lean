@@ -27,21 +27,21 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {h fs k y fla
   {f g : Flags}
 
 /-- What the function changes: its stack, the links of the set and the number of nodes. -/
-abbrev insertParts (h : Word) (t : Shape) (r : Nat → Word) : List (Word × Nat) :=
+abbrev setInsertParts (h : Word) (t : Shape) (r : Nat → Word) : List (Word × Nat) :=
   (r 4 - 4232#64, 4232) :: setParts h t.list
 
 /-- What the caller has after the call. -/
 private abbrev Inserted (H : Heap (UserData p)) (h k : Word) (t : Shape) (key : Word → Word)
     (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word) : State → Prop :=
-  Handed H ⟨coreAMD64EntryInsertBase, r, f, m, fs⟩ (insertParts h t r) fun _ out =>
-    Joined (user p) H h t key k out ∧ Since H [] (insertParts h t r) 1 m out
+  Handed H ⟨coreAMD64EntryInsertBase, r, f, m, fs⟩ (setInsertParts h t r) fun _ out =>
+    Joined (user p) H h t key k m out ∧ Since H [] (setInsertParts h t r) 1 m out
 
 set_option maxRecDepth 65536 in
 /-- The epilogue. -/
 private theorem insert_exit (host : Host p lib fs) (site : JoinSite p lib H h k t key r m)
     (frame : JoinFrame p fs r m heap) (u4 : u 4 = r 4 - 72#64) (df : Forward u)
-    (joined : Joined (user p) H h t key k heap)
-    (since : Since H [] (insertParts h t r) 1 m heap) :
+    (joined : Joined (user p) H h t key k m heap)
+    (since : Since H [] (setInsertParts h t r) 1 m heap) :
     Leads p lib ⟨coreAMD64EntryInsertBase + 116#64, u, g, heap, fs⟩
       (Inserted H h k t key r f m fs) := by
   obtain ⟨code, back, s15, s14, s13, s12, s5, s3, sg⟩ := frame
@@ -186,15 +186,16 @@ private theorem insert_node (host : Host p lib fs) (site : JoinSite p lib H h k 
   rintro last ⟨counted, same⟩
   obtain ⟨joined, total, perm⟩ := set0.grown order place.2.1 place.2.2.1 grant stores value linked
     counted tree' order' taken fun q mem => (gap q mem).mono low
-  have whole : Since H [] (insertParts (r 7 + 8#64) t r) 1 heap last :=
-    ((first.parts (T := insertParts (r 7 + 8#64) t r) (List.forall_mem_singleton.mpr
+  have whole : Since H [] (setInsertParts (r 7 + 8#64) t r) 1 heap last :=
+    ((first.parts (T := setInsertParts (r 7 + 8#64) t r) (List.forall_mem_singleton.mpr
       ⟨_, .head _, by region⟩)).trans total (by simp) (List.forall_mem_cons.mpr
         ⟨.inl ⟨_, .head _, by region⟩, fun q mem => .inl ⟨q, .tail _ mem, .refl⟩⟩)).less (by decide)
   have saved : Part (r 4 - 64#64, 72) (r 4 - 4232#64, 4240) := by region
   have frame := frame.copied host same (copy_trans (total.copy (first.owned (used_part stackTaken
     saved)) (List.forall_mem_cons.mpr ⟨by region, fun q mem => ((gap q mem).mono saved).symm⟩))
     (changes_copy stores0 (by simpa using by region)))
-  exact insert_exit host site frame (by x_fact) (by x_fact) ⟨t', _, joined, .inr ⟨new, perm⟩⟩
+  exact insert_exit host site frame (by x_fact) (by x_fact)
+    ⟨t', _, joined, .inr ⟨new, (perm.since first).since before⟩⟩
     ((before.parts (List.forall_mem_singleton.mpr ⟨_, .head _, .refl⟩)).trans whole (by simp)
       fun q mem => .inl ⟨q, mem, .refl⟩)
 
@@ -203,8 +204,8 @@ set_option maxRecDepth 65536 in
 theorem leads_entryInsert (host : Host p lib fs) (code : Linked p CoreIndexAMD64.image m)
     (site : JoinSite p lib H h k t key r m) :
     Leads p lib ⟨coreAMD64EntryInsertBase, r, f, m, fs⟩
-      (Handed H ⟨coreAMD64EntryInsertBase, r, f, m, fs⟩ (insertParts h t r) fun _ out =>
-        Joined (user p) H h t key k out ∧ Since H [] (insertParts h t r) 1 m out) := by
+      (Handed H ⟨coreAMD64EntryInsertBase, r, f, m, fs⟩ (setInsertParts h t r) fun _ out =>
+        Joined (user p) H h t key k m out ∧ Since H [] (setInsertParts h t r) 1 m out) := by
   obtain rfl := site.r7
   have ⟨guard, guardFixed, keep, bytes, null⟩ := host
   have stack := site.stack

@@ -4,6 +4,10 @@ import BtcLean.Impl.ISA.X86.Chain.OutsideCalls
 
 /-!
   # A call of `AcceptBlockHeader` in Core on x86-64
+
+  Checked claims:
+  * `Site.less`: a smaller number of requests has room, too.
+  * `Site.later`: the facts hold at a later time, perhaps with another index.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain.AcceptHeader
@@ -11,8 +15,9 @@ namespace BtcLean.Impl.ISA.X86.Chain.AcceptHeader
 open BtcLean.Consensus
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.RV64.Chain (FreshState Given HeaderAt HeaderIndex HeaderIndexAt Spells)
-open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (acceptCost)
+open BtcLean.Impl.ISA.RV64.Wide (Frozen)
+open BtcLean.Impl.ISA.RV64.Chain (FreshState Given HeaderAt HeaderIndex HeaderIndexAt Since Spells
+  Spells.copied fixed_copy room_fewer)
 open BtcLean.Impl.ISA.RV64.Chain.ContextHeader (ManagerAt)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
@@ -25,10 +30,10 @@ abbrev wholeOf (r : Nat → Word) : Word × Nat := (r 4 - 17448#64, 17456)
 
 /-- What the caller provides. RDI is the `ChainstateManager` at `c`, RSI the header `x`, RDX
 the state and RCX the place for the entry or null. The parameters `P` of the network are at
-`a`, and `genesis` is the hash of the first block. -/
+`a`, and `genesis` is the hash of the first block. The allocator has room for `cost` requests. -/
 structure Site (p : Permissions) (lib : Library) (H : Heap (UserData p)) (P : HeaderChainParams)
-    (genesis : Hash256) (I : HeaderIndex) (x : BlockHeader) (fs a c : Word) (r : Nat → Word)
-    (m : Memory) : Prop where
+    (genesis : Hash256) (I : HeaderIndex) (x : BlockHeader) (fs a c : Word) (cost : Nat)
+    (r : Nat → Word) (m : Memory) : Prop where
   /-- The guard and the library. -/
   host : Host p lib fs
   /-- The code and the texts. -/
@@ -67,9 +72,44 @@ structure Site (p : Permissions) (lib : Library) (H : Heap (UserData p)) (P : He
     (r 1 ≠ 0#64 → Apart (r 1, 8) q)
   /-- The index has the first block. -/
   known : I.Has genesis
-  /-- There is room for one more header. -/
-  more : I.nodes.length + 1 < 2 ^ 22
   /-- The allocator can grant the blocks. -/
-  room : ∃ k, H.room m (k + acceptCost I)
+  room : ∃ k, H.room m (k + cost)
+
+variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderChainParams}
+  {genesis : Hash256} {I J : HeaderIndex} {x : BlockHeader} {fs a c : Word}
+  {R : List (Word × Nat)} {d cost : Nat} {r : Nat → Word} {m heap : Memory}
+
+/-- A smaller number of requests has room, too. -/
+theorem Site.less {few : Nat} (site : Site p lib H P genesis I x fs a c cost r m)
+    (le : few ≤ cost) : Site p lib H P genesis I x fs a c few r m :=
+  { site with
+    room := site.room.imp fun k all => room_fewer (n := cost - few) (by
+      rwa [Nat.add_assoc, Nat.add_sub_cancel' le]) }
+
+/-- The facts hold at a later time. The index may have changed. -/
+theorem Site.later (site : Site p lib H P genesis I x fs a c (d + cost) r m)
+    (step : Since H [] R d m heap) (same : Frozen (user p) m heap)
+    (back : readLE heap (r 4) 8 = readLE m (r 4) 8) (state : FreshState (user p) H (r 2) heap)
+    (index : HeaderIndexAt (user p) H c J heap) (known : J.Has genesis)
+    (gap : ∀ q ∈ J.parts c, Apart (wholeOf r) q ∧ Apart (r 2, 72) q ∧
+      (r 1 ≠ 0#64 → Apart (r 1, 8) q)) :
+    Site p lib H P genesis J x fs a c cost r heap := by
+  have first := site.first
+  refine { site with
+    code := site.code.frozen same
+    link := back ▸ site.link
+    stackTaken := step.owned site.stackTaken
+    header := site.header.frozen same
+    manager := site.manager.frozen same
+    firstValue := Spells.copied site.firstValue (by
+      rw [genesis.length_val]
+      exact fixed_copy same first.2)
+    state := state
+    place := fun some => ⟨(site.place some).1, step.owned (site.place some).2.1,
+      (site.place some).2.2⟩
+    index := index
+    indexGap := gap
+    known := known
+    room := site.room.imp fun k all => step.room _ (by rwa [Nat.add_assoc, Nat.add_comm cost d]) }
 
 end BtcLean.Impl.ISA.X86.Chain.AcceptHeader

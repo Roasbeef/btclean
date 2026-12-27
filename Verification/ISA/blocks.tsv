@@ -100,6 +100,7 @@ CoreIndexAMD64	coreAMD64	EntryPlace	_ZNSt8_Rb_treeIP11CBlockIndexS1_St9_Identity
 CoreIndexAMD64	coreAMD64	EntryInsert	_ZNSt3setIP11CBlockIndexSt4lessIS1_ESaIS1_EE6insertERKS1_	0x42c960	-
 CoreIndexAMD64	coreAMD64	AddToBlockIndex	_ZN4node12BlockManager15AddToBlockIndexERK12CBlockHeaderRP11CBlockIndex	-	-
 CoreIndexAMD64	coreAMD64	TreeNext	_ZSt18_Rb_tree_incrementPKSt18_Rb_tree_node_base	-	-
+CoreIndexAMD64	coreAMD64	EntryAncestor	_ZN11CBlockIndex11GetAncestorEi	-	-
 CoreIndexAMD64	coreAMD64	AcceptBlockHeader	_ZN17ChainstateManager17AcceptBlockHeaderERK12CBlockHeaderR20BlockValidationStatePP11CBlockIndexb	-	-
 CoreDataAMD64	coreAMD64	Ones	-	0xc1aa40	16
 CoreDataAMD64	coreAMD64	One	-	0xc1b130	16
