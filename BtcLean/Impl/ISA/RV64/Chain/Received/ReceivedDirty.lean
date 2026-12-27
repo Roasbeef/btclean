@@ -93,7 +93,8 @@ theorem leads_receivedDirty (cover : TipCover p lib H) (host : Host p lib cell m
   rw [header] at place
   have node (x : Word) (mem : x ∈ t.list) : (x, 40) ∈ setParts (chainman + 2176#64) t.list := by
     simp [setParts, mem]
-  suffices grow : ∀ (w : Nat → Word) (flag : Word), Side t (chainman + 2176#64) (q 11) flag xs ys m2 →
+  suffices grow : ∀ (w : Nat → Word) (flag : Word),
+      Side t (chainman + 2176#64) (q 11) flag xs ys m2 →
       w 19 = flag → w 18 = q 11 → w 8 = chainman + 2176#64 → w 2 = u 2 → w 9 = e →
       w 21 = chainman → Keeps [2, 3, 4, 9, 20, 21, 22, 23, 24, 25, 26, 27] w u →
       Leads p lib ⟨coreRV64ReceivedBlockBase + 296#64, w, m2⟩ post by
