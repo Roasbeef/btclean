@@ -57,7 +57,7 @@ private theorem leads_periodGrow (libs : PeriodLibs G S V W t o g g')
   · refine ⟨by go_state, pool.less (by region), fun s mem => (fresh s mem).last (pool.held s mem),
       ⟨jumps, votes, header, index, work, time⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ask.same (by region), free_same free (by region), mine, by region, ⟨by omega, by omega⟩,
-      picks, map, valid⟩
+      picks, map, valid, voted⟩
     all_goals period_side
   all_goals period_side
 
@@ -83,7 +83,7 @@ theorem leads_periodRoom (libs : PeriodLibs G S V W t o g g') (facts : PeriodFac
     go_run 362
     refine .done ⟨rfl, e, cap, ⟨now.cheaper (by omega), pool, fresh,
       ⟨jumps, votes, header, index, work, time⟩, ?_, ?_, home, methods', object, cell, wide, ask,
-      free, list, far, room, picks, map, valid⟩, more, ?_, ?_, ?_, ?_, node⟩
+      free, list, far, room, picks, map, valid, voted⟩, more, ?_, ?_, ?_, ?_, node⟩
     all_goals dsimp only
     all_goals period_side
   · rw [ite_eq_left (fits.mpr (by omega))]
@@ -100,7 +100,7 @@ theorem leads_periodRoom (libs : PeriodLibs G S V W t o g g') (facts : PeriodFac
         refine ⟨by go_state, ?_, ?_,
           ⟨jumps, votes, header, index, work, time⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
           ask.same (by region), free_same free (by region), buffer, by region,
-          ⟨by omega, by omega⟩, fun _ lt => by omega, ?_, valid⟩
+          ⟨by omega, by omega⟩, fun _ lt => by omega, ?_, valid, voted⟩
         case refine_1 =>
           refine (pool.stores (w := [(r 2 + 18446744073709551568#64, 32)]) able (by region)).less ?_
           region

@@ -51,9 +51,15 @@ theorem leads_periodStore (libs : PeriodLibs G S V W t o g g') (facts : PeriodFa
     (run : PeriodRun G S W J e cap j ms c r q m heap k) (more : j < cap) (lt : j < J.count)
     (at5 : q 5 = 1#64) (at6 : q 6 = BitVec.ofNat 64 cap) (at9 : q 9 = e)
     (at11 : q 11 = BitVec.ofNat 64 (j + 1))
-    (node : readLE heap (r 2 + 18446744073709551536#64) 8 = back S J.a (j * J.period)) :
+    (node : readLE heap (r 2 + 18446744073709551536#64) 8 = back S J.a (j * J.period))
+    (begun : ∀ s ∈ J.F.start, s ≤ medianTimePast (J.chain.drop (j * J.period))) :
     Leads G.p G.lib ⟨0x2ecbda#64, q, heap⟩ (PeriodHead G S W J (j + 1) ms c r m k) := by
   period_open facts libs run
+  have voted' : ∀ t < j + 1, ∀ s ∈ J.F.start,
+      s ≤ medianTimePast (J.chain.drop (t * J.period)) := fun t lt => by
+    rcases Nat.lt_succ_iff_lt_or_eq.mp lt with lt | rfl
+    · exact voted t lt
+    · exact begun
   have part := word_part (n := cap) e more
   have item := word_owned list more
   have place : (BitVec.ofNat 64 (j + 1) + 18446744073709551615#64) <<< 3 + e =
@@ -108,7 +114,7 @@ theorem leads_periodStore (libs : PeriodLibs G S V W t o g g') (facts : PeriodFa
     · refine ⟨now, pool, fun s mem => (fresh s mem).last (pool.held s mem),
         ⟨jumps, votes, header, index, work, time⟩, ?_, ?_, ?_, ?_, ?_,
         ?_, ?_, ask.same (by region), free_same free (by region), list, far, ⟨more, room.2⟩, picks,
-        map, valid⟩
+        map, valid, voted'⟩
       all_goals period_side
     all_goals period_side
   have length : rest.length + 1 = (J.count - (j + 1)) * J.period + J.period := by

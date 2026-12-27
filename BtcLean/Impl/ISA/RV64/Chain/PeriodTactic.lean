@@ -8,7 +8,7 @@ import BtcLean.Impl.ISA.RV64.Chain.PeriodRun
   # Tactics for btcd's loop over the periods
 
   * `period_open facts libs run` names the facts about a run of `thresholdState`.
-  * `period_close` proves that a part of the run has reached its end.
+  * `period_side` proves a fact about a register or about the memory at the end of a part.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -25,7 +25,8 @@ macro (name := periodOpenTactic) "period_open " facts:ident ppSpace libs:ident p
   `(tactic|
     (obtain ⟨$(id `now), $(id `pool), $(id `fresh), code, $(id `top), $(id `thread'), $(id `home),
        $(id `methods'), $(id `object), $(id `cell), $(id `wide), $(id `ask), $(id `free),
-       $(id `list), $(id `far), $(id `room), $(id `picks), $(id `map), $(id `valid)⟩ := $run
+       $(id `list), $(id `far), $(id `room), $(id `picks), $(id `map), $(id `valid),
+       $(id `voted)⟩ := $run
      obtain ⟨$(id `jumps), $(id `votes), $(id `header), $(id `index), $(id `work),
        $(id `time)⟩ := code
      have $(id `rt) := ($libs).steps.libs.rt
@@ -64,6 +65,7 @@ macro (name := periodSideTactic) "period_side" : tactic =>
     | (simp only [↓readPut, readKnown]; done)
     | (simp only [↓readPut, readKnown, BitVec.ofNat_add]; done)
     | (simp only [readMemory]; done)
-    | (simp only [readMemory]; with_reducible assumption))
+    | (simp only [readMemory]; with_reducible assumption)
+    | region)
 
 end BtcLean.Impl.ISA.RV64.Chain

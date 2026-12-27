@@ -41,14 +41,12 @@ structure PeriodSite where
   chain : List BlockHeader
   /-- The number of its periods. -/
   count : Nat
-  /-- The map has at most this many states. -/
-  limit : Nat
   /-- The run takes at most this much from the heap. -/
   cost : Nat
   /-- The ranges of the map at the start. -/
   old : List (Word × Nat)
 
-/-- The state behind the end of the period that is `j` periods before the last one. -/
+/-- The number that btcd keeps for the soft fork state behind the block `H`. -/
 def PeriodSite.code (J : PeriodSite) (H : Hash256) : Nat :=
   stateCode (deploymentState (J.F.checker J.period J.threshold) J.F.speedy (J.T H))
 
