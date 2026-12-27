@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BestCode
 import BtcLean.Impl.ISA.RV64.Chain.BestGiven
 import BtcLean.Impl.ISA.RV64.Chain.BestLibs
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockInputs
+import BtcLean.Impl.ISA.RV64.Chain.Go.NewInputs
 import BtcLean.Impl.ISA.RV64.Chain.HoldAdd
 import BtcLean.Impl.ISA.RV64.Chain.HoldInit
 import BtcLean.Impl.ISA.RV64.Chain.HoldMemory
@@ -53,12 +54,11 @@ theorem leads_joinNode (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
     (cheap : 11 * G.fee + (V.total k + V.total s.dirty.card) ≤ e) :
     Leads G.p G.lib ⟨0x2d9c2a#64, q, m⟩ fun o => o.pc = 0x2d9c62#64 ∧
       LockAt o.mem (H.b + 124#64) 1#64 0xc0000000#64 0#64 ∧ JoinSlots H.sp back' H.b x z o.mem ∧
-      ∃ a M N A old hs ms', o.regs 5 = a ∧ HoldNext G H A old ∧ Extends S (S.keep M N) ∧
-        ChainAt G (S.keep M N) a (h :: r) ∧ readLE M a 8 = p ∧
-        (a + 112#64, 1) ∉ s.status ∧
+      ∃ a S' N A old hs ms', o.regs 5 = a ∧ HoldNext G H A old ∧ NewInputs G H.entry.mem S S' N ∧
+        ChainAt G S' a (h :: r) ∧ readLE S'.start a 8 = p ∧ (a + 112#64, 1) ∉ s.status ∧
         V.nodes o.mem (S.data (H.i + 48#64)) ms' (Function.update f (hashKey h.hash) a) (k + 1) ∧
-        (∀ r ∈ ms', Fresh G A.mem o.mem old r ∧ Off G r) ∧
-        HoldRun G V C (S.keep M N) ⟨A, old, ms', o.mem, H.b, H.i, H.v, H.sp⟩ (joinFrame H) []
+        (∀ r ∈ ms', Fresh G A.mem o.mem old r ∧ Off G r ∧ Able G S' r) ∧
+        HoldRun G V C S' ⟨A, old, ms', o.mem, H.b, H.i, H.v, H.sp⟩ (joinFrame H) []
           { s with
             status := (a + 112#64, 1) :: s.status
             marks := hs
@@ -143,10 +143,13 @@ theorem leads_joinNode (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
   dsimp only [HoldSite.hosting] at run
   rw [List.append_nil] at run
   have last := run.scratch lib coins (q' := Btcd.RiscV.put q₃ 5 (q₁ 10)) .refl rfl rfl
-  exact .done ⟨rfl, taken, ⟨by simp only [readMemory], by simp only [readMemory],
+  refine .done ⟨rfl, taken, ⟨by simp only [readMemory], by simp only [readMemory],
     by simp only [readMemory], by simp only [readMemory]⟩, q₁ 10, _, _, _, _, hs, ms',
-    by go_side, ⟨next.base, next.fresh, next.ends⟩, more, chain', link, unused, nodes',
-    fun r mem => ⟨(facts r mem).1, (facts r mem).2.1⟩,
+    by go_side, ⟨next.base, next.fresh, next.ends⟩, .keep more fun r mem => ?_, chain', link,
+    unused, nodes', fun r mem => ⟨(facts r mem).1, (facts r mem).2.1, pool.able r mem⟩,
     last.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩) (by omega)⟩
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact (made _ (.head _)).part (by region)
+  · exact made r (.tail _ mem)
 
 end BtcLean.Impl.ISA.RV64.Chain
