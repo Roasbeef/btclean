@@ -182,7 +182,7 @@ theorem mark_entry (marked : Marked p H fs c I x R d r m heap)
       case away => rw [low]; region
       case value => x_fact
       case room => exact now.room site 1 (by omega))) with q out same2 keeps2 ⟨joined, step2⟩
-  simp only [insertParts, ↓readPut, low] at step2
+  simp only [setInsertParts, ↓readPut, low] at step2
   have inner : Part (r 4 - 4472#64, 4232) (r 4 - 4472#64, 4240) := .head (by decide)
   obtain ⟨t', key', index, origin'⟩ := index.joined joined step2 same2 null' fun q mem =>
     (clear q mem).1.mono (inner.trans area)
