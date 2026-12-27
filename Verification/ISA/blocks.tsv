@@ -218,6 +218,9 @@ BtcdBestRV64	btcdRV64	BestConnect	github.com/btcsuite/btcd/blockchain.(*BlockCha
 BtcdBestRV64	btcdRV64	BestNodes	github.com/btcsuite/btcd/blockchain.(*BlockChain).getReorganizeNodes	-	-
 BtcdBestRV64	btcdRV64	BestReorganize	github.com/btcsuite/btcd/blockchain.(*BlockChain).reorganizeChain	-	-
 BtcdBestRV64	btcdRV64	BestVerify	github.com/btcsuite/btcd/blockchain.(*BlockChain).verifyReorganizationValidity	-	-
+BtcdBestRV64	btcdRV64	Barrier5Jump	runtime.gcWriteBarrier5-tramp1	-	-
+BtcdBestRV64	btcdRV64	ListType	-	0x50d7e0	48
+BtcdBestRV64	btcdRV64	ElementType	-	0x533cc0	48
 BtcdTimeRV64	btcdRV64	TimeAfter	time.Time.After	-	-
 BtcdTimeRV64	btcdRV64	TimeBefore	time.Time.Before	-	-
 BtcdTimeRV64	btcdRV64	TimeEqual	time.Time.Equal	-	-
