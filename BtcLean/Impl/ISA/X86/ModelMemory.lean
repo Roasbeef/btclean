@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.GoBumpAlloc
 import BtcLean.Impl.ISA.Spend.TxBodyAt
 import BtcLean.Impl.ISA.X86.GoEnter
 import BtcLean.Impl.ISA.X86.LoopImageSteady
+import BtcLean.Impl.ISA.X86.ModelCacheObject
 import BtcLean.Impl.ISA.X86.ModelImages
 import BtcLean.Impl.ISA.X86.OpCheckSigPlace
 
@@ -39,6 +40,7 @@ def arena : GoBump writerAssert where
   table := 0xfe0030
   low := 0x4000000
   size := 0xf1fff800000
+  gap := 0x1000
   floor := 0x7a0000000000
   cells := rfl
   aligned := by decide
@@ -62,9 +64,11 @@ def live (x : Word) : Prop :=
   (x.toNat < 0x4000000 ∧ ¬arena.Record x) ∨
     0x7d0000000048 ≤ x.toNat ∧ x.toNat < 0x7d0000000128
 
-/-- The first memory. -/
+/-- The first memory. Above the transaction it holds only the two fields of the signature
+cache. -/
 def start (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8) : Memory := fun x =>
-  if x.toNat < 0x4000000 then Spend.TxFixture.memory body i input sig pk segments x else 0
+  if x.toNat < 0x4000000 then Spend.TxFixture.memory body i input sig pk segments x
+  else Segment.loadWith (fun _ => 0) keeperParts x
 
 /-- The transaction and the scripts fit in the memory. -/
 abbrev Fits (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8) : Prop :=
@@ -208,8 +212,9 @@ theorem tables (l : Fits body i input sig pk) : LiveTables (start body i input s
     rwa [show (n * 32 + j) / 32 = n by omega, show (n * 32 + j) % 32 = j by omega] at h
   exact List.mem_append_right _ (by simp [data, constants])
 
-/-- The memory above the transaction. -/
-theorem high_zero (high : 0x4000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
+/-- The memory above the transaction, apart from the fields of the signature cache. -/
+theorem high_zero (high : 0x4000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64)
+    (away : a.toNat + n ≤ 0x790000001000 ∨ 0x790000001010 ≤ a.toNat) :
     readLE (start body i input sig pk) a n = 0 := by
   induction n with
   | zero => rfl
@@ -217,7 +222,8 @@ theorem high_zero (high : 0x4000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64)
     have pos : (a + BitVec.ofNat 64 n).toNat = a.toNat + n := by
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
-    rw [readLE, ih (by omega), start, ite_eq_right (by omega)]
+    rw [readLE, ih (by omega) (by omega), start, ite_eq_right (by omega),
+      keeper_outside (by omega)]
     simp
 
 /-- A range between the scripts and the table of inputs that misses the records. -/

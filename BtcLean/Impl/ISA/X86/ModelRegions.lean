@@ -131,12 +131,12 @@ theorem shared (small : depth ≤ 2 ^ 40) (many : 6070 ≤ arena.used m) :
     object (by decide) (by decide), object (by decide) (by decide), object (by decide) (by decide)⟩
   · change _ + 48 ≤ _
     omega
-  · change 0x4000000 + 8 * 0xf1fff800000 ≤ x.toNat
+  · change 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
   · have := records mine
     omega
   · change 0x7a0000000000 ≤ x.toNat at lo
-    change 0x4000000 + 8 * 0xf1fff800000 ≤ x.toNat
+    change 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
   · have busy := (high (b := x) (n := 1) (by
       have : (child old + 32).toNat = 0x7cffffffff38 := by decide

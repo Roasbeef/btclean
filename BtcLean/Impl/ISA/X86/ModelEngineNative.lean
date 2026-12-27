@@ -124,7 +124,7 @@ theorem engine_native_example (bounds : Spend.TxLimits tx.body)
     · rename_i run
       exact Spend.parses_of_run run
   have h := witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
-    (cache := WitnessFixture.cache ledge)
+    (cache := WitnessFixture.cache ledge) (sc := 0)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 2704)
     (n := 10000 * levy + purse) (given := .none) l r rfl Spend.parses_nil parses
     (fun _ => both) rfl (by decide) (by decide)

@@ -32,7 +32,7 @@ open BtcLean.Serialize
 
 variable {body : TxBody} {i n : Nat} {input : TxIn} {sig pk : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {f : Flags} {coins : List Coin} {tx : Tx}
-  {coin : Coin} {amount cache x : Word} {given : Given} {m : Memory}
+  {coin : Coin} {amount cache x : Word} {given : Given} {m : Memory} {sc : Word}
 
 /-- The address of a long input script. -/
 def far : Word := 0x7f4000000000
@@ -170,16 +170,17 @@ theorem engine_refuses_far (bounds : Spend.TxLimits tx.body)
     (long : 10000 < sig.length) (short : pk.length ≤ 10000)
     (fits : WitnessFits (tx.inputWitness i)) :
     Agrees permissions (Services.loopLibrary arena) Relied Fixed (Lasting Relied old) respond
-      (distant tx.body i input sig pk (tx.inputWitness i) given) (asking flags i pk amount cache) f
-      old 0 0x400000 far (word sig.length) sig (scriptCheck flags coins i tx) := by
+      (distant tx.body i input sig pk (tx.inputWitness i) given)
+      (asking flags i pk amount cache sc) f old 0 0x400000 far (word sig.length) sig
+      (scriptCheck flags coins i tx) := by
   have l := muted_fits (pk := pk) bounds selected short
   have r := ledge_room fits.count (fits.flatten.trans (by decide))
   have small : sig.length ≤ 2 ^ 20 := left ▸ bounds.script selected
   have h := distant_based (body := tx.body) (i := i) (input := input) (pk := pk) (given := given) r
     small
   subst left right
-  have refused := (h.caller (flags := flags) (amount := amount) (cache := cache) (f := f) l
-    (distantEntry l r small) (far_input l small)).refuses
+  have refused := (h.caller (flags := flags) (amount := amount) (cache := cache) (sc := sc) (f := f)
+    l (distantEntry l r small) (far_input l small)).refuses
     (tx := tx) (input := input) (coin := coin) (coins := coins) (h.errors l) ordered selected spent
     fun good => absurd good.1.1 (by omega)
   exact refused.elim (fun one => .inr (.inr (.inl one)))

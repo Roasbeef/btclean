@@ -77,11 +77,13 @@ theorem seat_off (small : depth ≤ 2 ^ 40)
 /-- What the runtime leaves alone: the part of the arena that is in use, what lies below it,
 and what lies above the stack area. -/
 theorem seat_kept (free : ¬arena.Record x)
-    (place : x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x7d0000000090 ≤ x.toNat) :
+    (place : x.toNat < 0x4000000 + 8 * arena.used m ∨
+      0x790000001000 ≤ x.toNat ∧ x.toNat < 0x790000001010 ∨ 0x7d0000000090 ≤ x.toNat) :
     arena.heap.Safe (old + 144) m x := by
   have few : arena.used m ≤ 0xf1fff800000 := Nat.min_le_left _ _
   refine ⟨?_, free, ?_⟩
-  · change x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x4000000 + 8 * 0xf1fff800000 ≤ x.toNat
+  · change x.toNat < 0x4000000 + 8 * arena.used m ∨
+      0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
   change x.toNat < 0x7a0000000000 ∨ (old + 144).toNat ≤ x.toNat
   rw [show (old + 144).toNat = 0x7d0000000090 from by decide]
@@ -90,7 +92,7 @@ theorem seat_kept (free : ¬arena.Record x)
 /-- What the runtime leaves alone while four objects are in use. -/
 theorem seat_safe (used : 6070 ≤ arena.used m) (free : ¬arena.Record x)
     (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x7d0000000090 ≤ x.toNat) :
-    arena.heap.Safe (old + 144) m x := seat_kept free (place.imp_left (by omega))
+    arena.heap.Safe (old + 144) m x := seat_kept free (by omega)
 
 /-- The stack area is free. -/
 theorem seat_held (small : depth ≤ 2 ^ 40) :
@@ -129,7 +131,7 @@ theorem seat_frame (guard : readLE low (thread + 16) 8 = 0) (small : depth ≤ 2
       have high : 0x7d0000000090 ≤ x.toNat := lo
       omega
     change 0x7a0000000000 ≤ x.toNat at lo
-    change 0x4000000 + 8 * 0xf1fff800000 ≤ x.toNat
+    change 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
   guard := ⟨by decide, interval (by decide) fun x lo hi =>
       ⟨Nat.le_trans (by decide) lo, hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide)⟩,

@@ -14947,3 +14947,9 @@ import BtcLean.Impl.ISA.X86.Wide.Stretch
 import BtcLean.Impl.ISA.X86.Wide.Turn
 import BtcLean.Impl.ISA.X86.Chain.LegacySigOps.Called
 import BtcLean.Impl.ISA.X86.Chain.LegacySigOps.Counting
+import BtcLean.Impl.ISA.X86.GoServicesCache
+import BtcLean.Impl.ISA.X86.LoopCacheTools
+import BtcLean.Impl.ISA.X86.ModelCacheObject
+import BtcLean.Impl.ISA.X86.ModelKeeper
+import BtcLean.Impl.ISA.X86.ModelKeeperAgrees
+import BtcLean.Impl.ISA.X86.ModelKeeperLate

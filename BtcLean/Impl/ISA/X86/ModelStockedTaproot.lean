@@ -42,7 +42,7 @@ set_option maxRecDepth 65536
 variable {body : TxBody} {i : Nat} {input : TxIn} {pk key : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {ctx : SpendContext} {amount : Word}
   {one : List TxOut × Word} {x : Word} {o : TxOut} {most : Nat} {script : List UInt8}
-  {annex : Option (List UInt8)}
+  {annex : Option (List UInt8)} {sc : Word}
 
 /-- The inputs of the example for Taproot are inputs of the larger example. -/
 theorem stored_relied (h : Stored x) : Lasting Relied old x := by
@@ -165,7 +165,7 @@ theorem stocked_given (l : Fits ctx.tx.body i input [] (versionOneScript key))
     TaprootArguments permissions (Lasting Relied old)
       (stocked ctx.tx.body i input [] (versionOneScript key) items
         (.one (ctx.spentOutputs, o.value.toBitVec)))
-      (asking flags i (versionOneScript key) o.value.toBitVec) ctx (record ledge)
+      (asking flags i (versionOneScript key) o.value.toBitVec (sc := sc)) ctx (record ledge)
       (things ledge items items.length) most where
   present := fun x mem _ => WitnessFixture.things_present r le_rfl x mem
   lengths := ⟨by omega, fun x mem => small _ (by

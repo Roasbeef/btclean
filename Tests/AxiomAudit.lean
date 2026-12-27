@@ -20418,6 +20418,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.nested_spendsHeld
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.agreesHeld
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.agreesMade
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.ScriptCaller.agreesMade
+#assert_axioms BtcLean.Impl.ISA.X86.Model.engine_agrees_cached
+#assert_axioms BtcLean.Impl.ISA.X86.Model.engine_agrees_late_cached
 #assert_axioms BtcLean.Impl.ISA.X86.SigCache.Exists.run
 #assert_axioms BtcLean.Impl.ISA.X86.SigCache.Add.run
 #assert_axioms BtcLean.Impl.ISA.X86.SigCache.Release.release_run

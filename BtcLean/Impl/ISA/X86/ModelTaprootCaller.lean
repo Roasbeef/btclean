@@ -153,7 +153,7 @@ theorem minted_tap (l : Fits ctx.tx.body i input [] (versionOneScript key))
         (low.stored.mono fun _ h => .inl h.2) fun x mine => ?_, ?_⟩
       · rcases mine with (mine | mine) | mine
         · exact ⟨.inl mine.1, mine.2⟩
-        · exact ⟨.inr (.inr mine.1), fun other => by have := records other; omega⟩
+        · exact ⟨.inr (.inr (.inr mine.1)), fun other => by have := records other; omega⟩
         rw [cell_eq (i := i) rfl] at mine
         have at_ : (spot 6070 + word (8 * i)).toNat = 0x4000000 + 8 * 6070 + 8 * i := by
           rw [BitVec.toNat_add, spot_nat (by decide), word, BitVec.toNat_ofNat]

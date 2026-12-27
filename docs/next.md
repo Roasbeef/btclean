@@ -56,7 +56,12 @@ Further limits on btcd:
   ([`Exists.run`](../BtcLean/Impl/ISA/X86/SigCacheExistsRun.lean),
   [`Add.run`](../BtcLean/Impl/ISA/X86/SigCacheAddRun.lean)). Only the lock, the
   map, the comparison of bytes and the atomic addition of the Go runtime
-  remain as contracts. `agrees` is the case without a cache.
+  remain as contracts. `agrees` is the case without a cache. The x86-64
+  example passes a real cache from NewSigCache in R9, in a gap behind its
+  arena, and the example runtime serves the lock, the map and the atomic
+  additions
+  ([`engine_agrees_cached`](../BtcLean/Impl/ISA/X86/ModelKeeperAgrees.lean),
+  [`engine_agrees_late_cached`](../BtcLean/Impl/ISA/X86/ModelKeeperLate.lean)).
 * The Go runtime and the secp256k1 package are contracts. The proofs do not run
   their code. On x86-64 the hash functions are contracts too. On RV64
   [`hashing_code`](../BtcLean/Impl/ISA/RV64/ModelImplemented.lean) runs SHA-256,
@@ -161,9 +166,9 @@ merged only because a push to their base branch contained their commits.
 
 ### Next steps
 
-1. A concrete x86-64 memory with a btcd signature cache, as on RV64. The code
-   of the cache runs from its images on both machines, but the x86-64 example
-   still passes no cache.
+1. The joint theorem for all four binaries with btcd's signature cache. The
+   x86-64 example now passes a cache from NewSigCache
+   (`engine_agrees_cached`), so the joint theorem can use it.
 2. The rest of block validation. The [map](block-validation.md) lists each
    function with its rule and describes the tactics.
 
