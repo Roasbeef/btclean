@@ -219,7 +219,9 @@ private theorem insert_more {n : Nat} (site : InsertNodeSite p lib H v s e cell 
   clear keeps since low held frame copy
   generalize hz : s.rehashed n b es free rest links chunks = z at *
   have parts : z.k0 = s.k0 ∧ z.k1 = s.k1 ∧ z.pool = s.pool ∧ z.ring = s.ring ∧
-    z.extra = s.extra ∧ z.count = n ∧ z.entries = es := by subst hz; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    z.extra = s.extra ∧ z.count = n ∧ z.entries = es := by
+    subst hz
+    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   obtain ⟨k0, k1, pool, ring, extra, count, list⟩ := parts
   have same : z.k0 = s.k0 ∧ z.k1 = s.k1 ∧ z.pool = s.pool ∧ z.ring = s.ring ∧
     z.extra = s.extra := ⟨k0, k1, pool, ring, extra⟩
@@ -240,8 +242,8 @@ private theorem insert_more {n : Nat} (site : InsertNodeSite p lib H v s e cell 
   rv_run code'
   have cost := reserve_grows cache.some double (by omega)
   refine .done ⟨z, arrayCost n, ⟨held'.after .refl (fun _ _ => rfl) (by rv_fact)
-    (by simp only; rv_keeps), cache', same, list ▸ order, entry', step', by rwa [count], Spread.refl.trans step spread, low',
-    ?_, ?_, ?_, ?_, ?_, ?_⟩, rfl, rfl⟩
+    (by simp only; rv_keeps), cache', same, list ▸ order, entry', step', by rwa [count],
+    Spread.refl.trans step spread, low', ?_, ?_, ?_, ?_, ?_, ?_⟩, rfl, rfl⟩
   all_goals dsimp only
   all_goals rv_fact
 

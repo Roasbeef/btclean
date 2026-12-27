@@ -133,10 +133,9 @@ theorem CacheAt.pool_off (h : CacheAt p H v s m) :
     ∀ f ∈ poolParts s.pool s.links s.chunks, Apart (v, 456) f :=
   fun f mem => h.object_off f (List.mem_append_left _ mem)
 
-/-- The state of the growth policy is apart from the array. -/
-theorem CacheAt.policy_off (h : CacheAt p H v s m) :
-    Apart (v + 432#64, 8) (s.array, 8 * s.count) := by
-  have part : Part (v + 432#64, 8) (v, 456) := part_slice (o := 432) (by omega)
+/-- The words of the object other than the place of a single bucket are apart from the array. -/
+theorem CacheAt.words_off (h : CacheAt p H v s m) : Apart (v, 440) (s.array, 8 * s.count) := by
+  have part : Part (v, 440) (v, 456) := .head (by omega)
   rcases h.held with ⟨one, at_⟩ | ⟨more, few⟩ | ⟨many, -, -⟩
   · rw [one, at_]
     region
@@ -144,6 +143,11 @@ theorem CacheAt.policy_off (h : CacheAt p H v s m) :
     simp [CacheShape.cells, CacheShape.small, more, few]
   · refine (h.object_off _ (List.mem_append_right _ (List.mem_append_left _ ?_))).mono part
     simp [CacheShape.large, many]
+
+/-- The state of the growth policy is apart from the array. -/
+theorem CacheAt.policy_off (h : CacheAt p H v s m) :
+    Apart (v + 432#64, 8) (s.array, 8 * s.count) :=
+  h.words_off.mono (part_slice (o := 432) (by omega))
 
 /-- The cache survives a step that is apart from its ranges. The step may change the state of the
 growth policy. -/

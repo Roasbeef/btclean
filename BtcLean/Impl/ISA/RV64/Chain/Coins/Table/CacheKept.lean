@@ -93,6 +93,18 @@ theorem CacheAt.script_off (h : CacheAt p H v s m) (mem : e ∈ s.entries) (insi
   rw [CacheShape.ranges, ← List.append_assoc, ← List.cons_append, List.pairwise_append] at apart
   exact fun f mem => apart.2.2 f mem c at_
 
+/-- A large array is apart from the other parts of the cache. -/
+theorem CacheAt.large_off (h : CacheAt p H v s m) (mem : q ∈ s.large) :
+    ∀ f ∈ (v, 456) :: (poolParts s.pool s.links s.chunks ++ s.entries.flatMap Entry.blocks),
+      Apart q f := by
+  have apart := List.pairwise_append.mp (List.pairwise_cons.mp h.apart).2
+  intro f inside
+  rcases List.mem_cons.mp inside with rfl | inside
+  · exact (h.object_off q (List.mem_append_right _ (List.mem_append_left _ mem))).symm
+  rcases List.mem_append.mp inside with inside | inside
+  · exact (apart.2.2 f inside q (List.mem_append_left _ mem)).symm
+  · exact (List.pairwise_append.mp apart.2.1).2.2 q mem f inside
+
 /-- The scripts do not change. -/
 theorem CacheAt.kept_block (h : CacheAt p H v s m) (range : TableRange v s q)
     (mem : e ∈ s.entries) (inside : c ∈ e.blocks) : Apart q c := by

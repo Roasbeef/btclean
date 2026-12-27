@@ -42,18 +42,6 @@ def Rehashed (p : Permissions) (H : Heap (Data p)) (v : Word) (s : CacheShape) (
     Spread H m (s.ranges v) ((s.rehashed n b es free rest links chunks).ranges v)) ∧
   Since H s.large ((r 2 - 4256#64, 4256) :: rehashWork v s) (arrayCost n) m out
 
-/-- A large array is apart from the other parts of the cache. -/
-theorem CacheAt.large_off (h : CacheAt p H v s m) (mem : q ∈ s.large) :
-    ∀ f ∈ (v, 456) :: (poolParts s.pool s.links s.chunks ++ s.entries.flatMap Entry.blocks),
-      Apart q f := by
-  have apart := List.pairwise_append.mp (List.pairwise_cons.mp h.apart).2
-  intro f inside
-  rcases List.mem_cons.mp inside with rfl | inside
-  · exact (h.object_off q (List.mem_append_right _ (List.mem_append_left _ mem))).symm
-  rcases List.mem_append.mp inside with inside | inside
-  · exact (apart.2.2 f inside q (List.mem_append_left _ mem)).symm
-  · exact (List.pairwise_append.mp apart.2.1).2.2 q mem f inside
-
 /-- The work of the function is inside the cache. -/
 theorem CacheAt.rehash_inside (h : CacheAt p H v s m) :
     ∀ q ∈ rehashWork v s, ∃ f ∈ s.ranges v, Part q f := by
