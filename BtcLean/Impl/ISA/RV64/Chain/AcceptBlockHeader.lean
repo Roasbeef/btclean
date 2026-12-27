@@ -34,7 +34,8 @@ def HeaderOutcome (p : Permissions) (H : Heap (Data p)) (P : HeaderChainParams)
       Since H [] (ownParts r) (acceptCost I) m out ∧ HeaderIndexAt p H c I out) ∨
     (v = 1#64 ∧ r 14 ≠ 0#64 ∧ ∃ y, NewHeader P I x shows m y ∧ ∃ J z gone,
       Added p H c I J x y z gone (ownParts r ++ calledParts I c r) (acceptCost I) r m out) ∨
-    (v = 0#64 ∧ ∃ code, Refusal P I x shows (r 14) m code ∧ RejectedState p H (r 12) code m out ∧
+    (v = 0#64 ∧ ∃ code, Refusal P I x shows (r 14) m code ∧
+      (code = 3#64 ∨ code = 10#64 ∨ ¬I.Has x.hash) ∧ RejectedState p H (r 12) code m out ∧
       Since H [] (ownParts r ++ markParts I c) (acceptCost I) m out ∧
         ∃ t key, HeaderIndexAt p H c (I.withChanged t key) out)
 
@@ -109,7 +110,7 @@ theorem leads_acceptBlockHeader (site : Site p p lib H P genesis I x cell a c (a
   refine from_there (accept_body site cover more) ?_
   rintro v out (⟨y, mem, named, clean, leaving, frame, same, since, given⟩ |
     ⟨leaving, frame, enough, y, passed, J, z, gone, added⟩ |
-    ⟨code, reason, ⟨leaving, frame, same, since, rejected⟩, index⟩)
+    ⟨code, reason, fresh, ⟨leaving, frame, same, since, rejected⟩, index⟩)
   · refine leave frame site.stack leaving fun q q10 q2 kept => ?_
     exact handed_back site.link rfl q2 kept (since.keeps.parts fun s mem => in_parts mem)
       ⟨same, .inl ⟨q10, ⟨y, mem, named, clean, given⟩, since,
@@ -119,6 +120,6 @@ theorem leads_acceptBlockHeader (site : Site p p lib H P genesis I x cell a c (a
       ⟨added.same, .inr (.inl ⟨q10, enough, y, passed, J, z, gone, added⟩)⟩
   · refine leave frame site.stack leaving fun q q10 q2 kept => ?_
     exact handed_back site.link rfl q2 kept (since.keeps.parts (marks_in site.index))
-      ⟨same, .inr (.inr ⟨q10, code, reason, rejected, since, index⟩)⟩
+      ⟨same, .inr (.inr ⟨q10, code, reason, fresh, rejected, since, index⟩)⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

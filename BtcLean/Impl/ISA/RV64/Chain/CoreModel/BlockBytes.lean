@@ -30,16 +30,9 @@ theorem raw_hash (h : Hash256) : (raw h.bytes).length = 32 := by
   rw [raw, List.length_map]
   exact h.length_val
 
-private theorem word_of (x : UInt32) : BitVec.ofNat 64 x.toNat = x.toBitVec.setWidth 64 := by
-  refine BitVec.eq_of_toNat_eq ?_
-  have := x.toNat_lt
-  rw [BitVec.toNat_ofNat, BitVec.toNat_setWidth]
-  rfl
-
 /-- A number of 32 bits. -/
 theorem Holds.short {x : UInt32} (h : Holds m a (le 4 x.toNat)) :
-    readLE m (BitVec.ofNat 64 a) 4 = x.toBitVec.setWidth 64 :=
-  (h.number (by decide) x.toNat_lt).trans (word_of x)
+    readLE m (BitVec.ofNat 64 a) 4 = x.toBitVec.setWidth 64 := h.written.short
 
 /-- Bytes in the lower part. -/
 theorem Holds.bytesAt (h : Holds m a (raw bytes)) : BytesAt access (BitVec.ofNat 64 a) bytes m := by

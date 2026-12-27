@@ -872,7 +872,12 @@ import BtcLean.Impl.ISA.RV64.Chain.CoreModel.BlockBytes
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Extent
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Arena
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.BlockMemory
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Fitting
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.HeaderLibrary
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.IndexMemory
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.RunsAcceptBlockHeader
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.RunsCheckBlock
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Written
 import BtcLean.Impl.ISA.RV64.Chain.Shape.Shape
 import BtcLean.Impl.ISA.RV64.Chain.Shape
 import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary.Movable
@@ -13307,6 +13312,7 @@ import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Tail
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Added
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Add
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Body
+import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Decides
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.NewHeader
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Refusal
 import BtcLean.Impl.ISA.RV64.Chain.AcceptBlockHeader

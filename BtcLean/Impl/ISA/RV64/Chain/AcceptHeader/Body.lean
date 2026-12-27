@@ -14,7 +14,7 @@ import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Start
   Checked claims:
   * `accept_body`: the function comes to its epilogue with one of three results. The index has
     the header already, or the header is new and has passed all checks, or there is a reason for
-    a rejection.
+    a rejection. Only the codes 3 and 10 can be for a header that the index has.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.AcceptHeader
@@ -49,6 +49,7 @@ def Ended (p : Permissions) (lib : Library) (H : Heap (Data p)) (P : HeaderChain
       ∃ y, NewHeader P I x shows m y ∧ ∃ J z gone,
         Added p H c I J x y z gone (ownParts r ++ calledParts I c r) (acceptCost I) r m out) ∨
     ∃ code, Refusal P I x shows (r 14) m code ∧
+      (code = 3#64 ∨ code = 10#64 ∨ ¬I.Has x.hash) ∧
       Refused p lib H cell (ownParts r ++ markParts I c) (acceptCost I) r code m v out ∧
         ∃ t key, HeaderIndexAt p H c (I.withChanged t key) out
 
@@ -70,11 +71,12 @@ theorem Site.ownGap (site : Site p p lib H P genesis I x cell a c cost r m) :
 /-- A rejection that did not change the index. -/
 private theorem ended_refused {code : Word} {v : Nat → Word} {out : Memory}
     (site : Site p p lib H P genesis I x cell a c (acceptCost I) r m)
-    (reason : Refusal P I x shows (r 14) m code) (few : d ≤ acceptCost I)
+    (reason : Refusal P I x shows (r 14) m code)
+    (new : code = 3#64 ∨ code = 10#64 ∨ ¬I.Has x.hash) (few : d ≤ acceptCost I)
     (done : Refused p lib H cell (ownParts r) d r code m v out) :
     Ended p lib H P genesis I x cell c shows r m v out := by
   obtain ⟨leaving, frame, same, since, rejected⟩ := done
-  exact .inr (.inr ⟨code, reason, ⟨leaving, frame, same, (since.parts fun q mem =>
+  exact .inr (.inr ⟨code, reason, new, ⟨leaving, frame, same, (since.parts fun q mem =>
     ⟨q, List.mem_append_left _ mem, .refl⟩).less few, rejected⟩, I.changed, I.changedKey,
       site.index.since since same site.host.null site.ownGap⟩)
 
@@ -95,7 +97,7 @@ private theorem body_work (now : Inside p lib H cell x (ownParts r) d [] r m hea
   rv_run code'
   refine leads_branch (fun yes => ?_) fun no => ?_
   · exact (refuse_work now site cover (.head _) (.tail _ (.head _)) fresh few regs).mono
-      fun s ⟨pc, done⟩ => ⟨pc, ended_refused site (.total yes) (by omega) done⟩
+      fun s ⟨pc, done⟩ => ⟨pc, ended_refused site (.total yes) (.inr (.inl rfl)) (by omega) done⟩
   · exact next no
 
 /-- The function comes to its epilogue with one of the three results. -/
@@ -139,36 +141,38 @@ theorem accept_body (site : Site p p lib H P genesis I x cell a c (acceptCost I)
     rintro s ⟨pc, ⟨clean, leaving, frame, same, since, given⟩ | ⟨failed, done⟩⟩
     · exact ⟨pc, .inl ⟨_, mem, named, .inr clean, leaving, frame, same, since.less (by omega),
         given⟩⟩
-    · exact ⟨pc, ended_refused site (.known _ mem named failed) (by omega) done⟩
+    · exact ⟨pc, ended_refused site (.known _ mem named failed) (.inl rfl) (by omega) done⟩
   rw [ite_eq_left u19]
   -- the proof of work
   refine (accept_checked now site cover all verdict fresh (by omega) regs u20 u25 u26).bind ?_
   rintro ⟨_, v, heap2⟩ (⟨work, rfl, regs, v20, v26, now, fresh⟩ | ⟨bad, pc, done⟩)
   rotate_left
-  · exact .done ⟨pc, ended_refused site (.work bad) (by omega) done⟩
+  · exact .done ⟨pc, ended_refused site (.work bad) (.inr (.inr new)) (by omega) done⟩
   -- the previous header
   refine (accept_parent now site cover all verdict fresh gap (by omega) regs v20 v26).bind ?_
   rintro ⟨_, w, heap3⟩ (⟨y, mem, named, clean, rfl, regs, w10, w19, w25, w26, now, fresh⟩ |
     ⟨none, pc, done⟩ | ⟨y, mem, named, failed, pc, done⟩)
   rotate_left
-  · exact .done ⟨pc, ended_refused site (.missing none) (by omega) done⟩
-  · exact .done ⟨pc, ended_refused site (.previous y mem named failed) (by omega) done⟩
+  · exact .done ⟨pc, ended_refused site (.missing none) (.inr (.inr new)) (by omega) done⟩
+  · exact .done ⟨pc, ended_refused site (.previous y mem named failed) (.inr (.inr new))
+      (by omega) done⟩
   -- the rules for the place in the chain
   refine (accept_context now site cover all verdict fresh (by omega) regs mem (by omega) w10 w19
     w25 w26).bind ?_
   rintro ⟨_, v, heap4⟩ (⟨rules, time, rfl, regs, v19, v20, v25, now, fresh⟩ | ⟨bad, pc, done⟩ |
     ⟨⟨t, clock, bad⟩, pc, done⟩)
   rotate_left
-  · exact .done ⟨pc, ended_refused site (.context y mem named bad) (by omega) done⟩
-  · exact .done ⟨pc, ended_refused site (.time t clock bad) (by omega) done⟩
+  · exact .done ⟨pc, ended_refused site (.context y mem named bad) (.inr (.inr new))
+      (by omega) done⟩
+  · exact .done ⟨pc, ended_refused site (.time t clock bad) (.inr (.inr new)) (by omega) done⟩
   -- the failed blocks
   refine (accept_ancestor now site cover all verdict fresh gap (by omega) mem regs v19 v20
     v25).bind ?_
   rintro ⟨_, w, heap5⟩ (⟨rfl, regs, now, fresh⟩ | ⟨n, failed, e, on, same, pc, done, index⟩)
   rotate_left
   · obtain ⟨leaving, frame, same', since, rejected⟩ := done
-    exact .done ⟨pc, .inr (.inr ⟨_, .ancestor y mem named n failed e on same, ⟨leaving, frame,
-      same', since.less (by omega), rejected⟩, index⟩)⟩
+    exact .done ⟨pc, .inr (.inr ⟨_, .ancestor y mem named n failed e on same, .inr (.inr new),
+      ⟨leaving, frame, same', since.less (by omega), rejected⟩, index⟩)⟩
   -- the new entry
   refine body_work now site cover fresh (by omega) regs fun enough => ?_
   refine (add_new now site cover all place fresh gap (by omega) more new mem named regs).mono ?_

@@ -20078,6 +20078,12 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.NewHeader.headerRule
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_acceptBlockHeader
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderOutcome.rule
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderOutcome.decides
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.CoreModel.headerLibrary_covers
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.CoreModel.index_at
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.CoreModel.exists_acceptBlockHeader
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.CoreModel.runs_acceptBlockHeader
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.CoreModel.runs_mainnet
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.makerLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.logLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_start

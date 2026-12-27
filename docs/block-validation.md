@@ -170,6 +170,12 @@ the caller cannot hold together. For Core on RV64,
   most 4,000,000 bytes, and `runs_checkBlock` is the theorem without assumptions
   about contracts.
 
+* [`runs_acceptBlockHeader`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/RunsAcceptBlockHeader.lean)
+  does the same for `leads_acceptBlockHeader`. The node knows the first block of its network
+  alone. For every header the function returns true exactly if the header is this block, or if
+  it satisfies `headerRule` on top of it and `futureTimeRule`. `runs_mainnet` is the case of
+  the main network.
+
 A new function needs such a corollary too. Add its arguments as ranges behind the
 binary, as [`BlockMemory.lean`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/BlockMemory.lean)
 does.

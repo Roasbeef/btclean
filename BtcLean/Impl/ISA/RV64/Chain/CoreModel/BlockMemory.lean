@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Extent
   Checked claims:
   * `blockParts_fit`: this memory exists for each block of at most 4,000,000 bytes. Core
     accepts no longer message.
+  * `Holds.pow`: the bytes of the parameters for the proof of work satisfy `PowParamsAt`.
   * `block_header`, `block_txs`, `block_flag`, `block_params` and `block_state`: the objects are
     in memory.
 -/
@@ -39,12 +40,15 @@ abbrev stateAt : Word := 0x100000000#64
 /-- The end of the stack. -/
 abbrev stackAt : Word := 0x200000000#64
 
+/-- The bytes of the parameters for the proof of work. -/
+def powBytes (x : PowParams) : List (BitVec 8) :=
+  le 32 x.powLimit ++ (le 1 x.allowMinDifficultyBlocks.toNat ++ (le 1 x.enforceBip94.toNat ++
+    (le 1 x.noRetargeting.toNat ++ (List.replicate 5 0 ++ (le 8 x.targetSpacing ++
+      le 8 x.targetTimespan)))))
+
 /-- The bytes of the parameters. The fields without a role in these checks are zero. -/
 def paramsBytes (x : PowParams) : List (BitVec 8) :=
-  List.replicate 216 0 ++ (le 32 x.powLimit ++ (le 1 x.allowMinDifficultyBlocks.toNat ++
-    (le 1 x.enforceBip94.toNat ++ (le 1 x.noRetargeting.toNat ++ (List.replicate 5 0 ++
-      (le 8 x.targetSpacing ++ (le 8 x.targetTimespan ++ (List.replicate 64 0 ++
-        (le 1 0 ++ List.replicate 7 0)))))))))
+  List.replicate 216 0 ++ (powBytes x ++ (List.replicate 64 0 ++ (le 1 0 ++ List.replicate 7 0)))
 
 /-- The ranges of the memory. -/
 def blockParts (x : PowParams) (b : BtcLean.Block) : List (Word × Array (BitVec 8)) :=
@@ -58,8 +62,12 @@ def blockParts (x : PowParams) (b : BtcLean.Block) : List (Word × Array (BitVec
 
 variable {x : PowParams} {b : BtcLean.Block} {extra : List (Word × Array (BitVec 8))}
 
+/-- They have 56 bytes. -/
+theorem powBytes_length : (powBytes x).length = 56 := by
+  simp only [powBytes, List.length_append, List.length_replicate, le_length]
+
 private theorem params_length : (paramsBytes x).length = 344 := by
-  simp only [paramsBytes, List.length_append, List.length_replicate, le_length]
+  simp only [paramsBytes, List.length_append, List.length_replicate, le_length, powBytes_length]
 
 private theorem object_length : (headerBytes b.header ++
     codeRef.vector.head dataAt b.txs.val).length = 104 := by
@@ -83,7 +91,8 @@ theorem blockParts_fit (small : b.size ≤ 4000000) : Fits (blockParts x b) := b
       List.length_nil, BitVec.toNat_ofNat]
     omega
 
-private theorem holds {a : Nat} {l : List (BitVec 8)} (fit : Fits extra)
+/-- A further range in the lower part has its bytes. -/
+theorem extra_holds {a : Nat} {l : List (BitVec 8)} (fit : Fits extra)
     (mem : (BitVec.ofNat 64 a, l.toArray) ∈ extra) (some : 0 < a) (low : a + l.length ≤ high) :
     Holds (first extra) a l := by
   refine ⟨some, low, fun j lt => ?_⟩
@@ -93,7 +102,7 @@ private theorem holds {a : Nat} {l : List (BitVec 8)} (fit : Fits extra)
 
 private theorem object (small : b.size ≤ 4000000) : Holds (first (blockParts x b)) blockAt
     (headerBytes b.header ++ codeRef.vector.head dataAt b.txs.val) :=
-  holds (blockParts_fit small) (.head _) (by decide) (by rw [object_length]; decide)
+  extra_holds (blockParts_fit small) (.head _) (by decide) (by rw [object_length]; decide)
 
 /-- The header is in memory. -/
 theorem block_header (small : b.size ≤ 4000000) :
@@ -107,7 +116,7 @@ theorem block_txs (small : b.size ≤ 4000000) :
   rw [show BitVec.ofNat 64 blockAt + 80#64 = BitVec.ofNat 64 (blockAt + 80) by decide]
   refine codeRef.vector.holds (by decide) (by decide)
     ((object small).after (headerBytes_length _))
-    (holds (blockParts_fit small) (.tail _ (.tail _ (.head _))) (by decide) ?_)
+    (extra_holds (blockParts_fit small) (.tail _ (.tail _ (.head _))) (by decide) ?_)
   change 0x2000000 + _ ≤ 0x80000000
   omega
 
@@ -145,18 +154,32 @@ theorem block_state (small : b.size ≤ 4000000) :
 
 /-- The bytes of a long number. -/
 theorem Holds.long {m : Memory} {n v : Nat} {a : Nat} (h : Holds m a (le n v)) :
-    Symbolic.number m (BitVec.ofNat 64 a) n = v % 256 ^ n := by
-  induction n with
-  | zero => rw [Nat.pow_zero, Nat.mod_one]; rfl
-  | succ n ih =>
-    have split : le (n + 1) v = le n v ++ [BitVec.ofNat 8 (v >>> (8 * n))] := by
-      simp [le, List.range_succ]
-    rw [split] at h
-    have byte := (h.after le_length).same 0 (by simp)
-    rw [Nat.add_zero, List.getElem_singleton, BitVec.ofNat_add] at byte
-    rw [Symbolic.number, ih h.left, byte, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow,
-      Nat.pow_mul, Nat.pow_succ 256 n, Nat.mod_mul]
-    ring
+    Symbolic.number m (BitVec.ofNat 64 a) n = v % 256 ^ n := h.written.long
+
+/-- The bytes of the parameters for the proof of work. -/
+theorem Holds.pow {m : Memory} {a : Nat} (even : a % 8 = 0) (h : Holds m (a + 216) (powBytes x))
+    (limit : x.powLimit < 2 ^ 256) (positive : 0 < x.targetSpacing)
+    (whole : x.targetSpacing ≤ x.targetTimespan) (short : x.targetTimespan < 2 ^ 60) :
+    PowParamsAt access (BitVec.ofNat 64 a) x m := by
+  have h2 := h.after le_length
+  have h3 := h2.after le_length
+  have h4 := h3.after le_length
+  have h5 := (h4.after le_length).after List.length_replicate
+  have h6 := h5.after le_length
+  have place (o : Nat) : BitVec.ofNat 64 a + BitVec.ofNat 64 o =
+    BitVec.ofNat 64 (a + o) := (BitVec.ofNat_add ..).symm
+  have bit {o : Nat} {f : Bool} (h : Holds m (a + o) (le 1 f.toNat)) :
+      readLE m (BitVec.ofNat 64 (a + o)) 1 = flag f := by
+    rw [h.number (by decide) (by cases f <;> decide)]
+    cases f <;> rfl
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, positive, whole, short⟩ <;> rw [place]
+  · exact h.given (by omega) powBytes_length.ge
+  · rw [h.left.long, Nat.mod_eq_of_lt (limit.trans_eq (by decide))]
+  · exact bit h2.left
+  · exact bit h3.left
+  · exact bit h4.left
+  · exact h5.left.number (by decide) (by omega)
+  · exact h6.number (by decide) (by omega)
 
 /-- The parameters are in memory. -/
 theorem block_params (small : b.size ≤ 4000000) (limit : x.powLimit < 2 ^ 256)
@@ -166,32 +189,13 @@ theorem block_params (small : b.size ≤ 4000000) (limit : x.powLimit < 2 ^ 256)
       Given access 1 (BitVec.ofNat 64 paramsAt + 336#64, 1) ∧
       readLE (first (blockParts x b)) (BitVec.ofNat 64 paramsAt + 336#64) 1 = 0#64 := by
   have all : Holds (first (blockParts x b)) paramsAt (paramsBytes x) :=
-    holds (blockParts_fit small) (.tail _ (.tail _ (.tail _ (.head _)))) (by decide)
+    extra_holds (blockParts_fit small) (.tail _ (.tail _ (.tail _ (.head _)))) (by decide)
       (by rw [params_length]; decide)
-  have h1 := all.after (n := 216) List.length_replicate
-  have h2 := h1.after le_length
-  have h3 := h2.after le_length
-  have h4 := h3.after le_length
-  have h5 := (h4.after le_length).after List.length_replicate
-  have h6 := h5.after le_length
-  have h7 := (h6.after le_length).after List.length_replicate
-  have place (o : Nat) : BitVec.ofNat 64 paramsAt + BitVec.ofNat 64 o =
-    BitVec.ofNat 64 (paramsAt + o) := (BitVec.ofNat_add ..).symm
-  have bit {o : Nat} {f : Bool} (h : Holds (first (blockParts x b)) (paramsAt + o) (le 1 f.toNat)) :
-      readLE (first (blockParts x b)) (BitVec.ofNat 64 (paramsAt + o)) 1 = flag f := by
-    rw [h.number (by decide) (by cases f <;> decide)]
-    cases f <;> rfl
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, positive, whole, short⟩, ?_, ?_⟩ <;> rw [place]
-  · refine h1.given (by decide) ?_
-    simp only [List.length_append, le_length, List.length_replicate]
-    decide
-  · rw [h1.left.long, Nat.mod_eq_of_lt (limit.trans_eq (by decide))]
-  · exact bit h2.left
-  · exact bit h3.left
-  · exact bit h4.left
-  · exact h5.left.number (by decide) (by omega)
-  · exact h6.left.number (by decide) (by omega)
-  · exact h7.given (Nat.mod_one _) (by simp)
-  · exact h7.left.number (by decide) (by decide)
+  have pow := all.after (n := 216) List.length_replicate
+  have last := (pow.after powBytes_length).after List.length_replicate
+  refine ⟨pow.left.pow (by decide) limit positive whole short, ?_, ?_⟩ <;>
+    rw [← BitVec.ofNat_add]
+  · exact last.given (Nat.mod_one _) (by simp)
+  · exact last.left.number (by decide) (by decide)
 
 end BtcLean.Impl.ISA.RV64.Chain.CoreModel
