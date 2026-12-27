@@ -5,11 +5,11 @@ import BtcLean.Impl.ISA.RV64.Parse.HashInputs
   # One input of a transaction hash on x86-64
 
   Checked claims:
-  * `inputOutpoint`: the loop body of `SerializeTransaction` hashes the id of
+  * `spentOutpoint`: the loop body of `SerializeTransaction` hashes the id of
     the spent transaction and the number of the output.
-  * `inputScriptSize`, `inputScriptBytes`: it hashes the script with its length.
-  * `inputSequence`: it hashes the sequence number and steps to the next input.
-  * `inputStep`: one pass of the loop hashes the whole input.
+  * `spentScriptSize`, `spentScriptBytes`: it hashes the script with its length.
+  * `spentSequence`: it hashes the sequence number and steps to the next input.
+  * `spentStep`: one pass of the loop hashes the whole input.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Parse
@@ -29,7 +29,7 @@ variable {p : Permissions} {lib : Library} {fs v q h l b last : Word} {m heap : 
   {r u w : Nat → Word} {message left : List UInt8} {f : Flags} {x : TxIn} {mark : Bool}
 
 /-- The registers of the loop over the inputs. The current input is at `b`. -/
-structure InputRegs (r : Nat → Word) (b last : Word) (u : Nat → Word) : Prop where
+structure SpentRegs (r : Nat → Word) (b last : Word) (u : Nat → Word) : Prop where
   /-- The input. -/
   u15 : u 15 = b
   /-- The end of the inputs. -/
@@ -40,8 +40,8 @@ structure InputRegs (r : Nat → Word) (b last : Word) (u : Nat → Word) : Prop
   u13 : u 13 = r 4 - 96#64
 
 /-- A call keeps the registers of the loop. -/
-theorem InputRegs.same (regs : InputRegs r b last u)
-    (same : ∀ j ∈ [3, 5, 12, 13, 14, 15], w j = u j) : InputRegs r b last w :=
+theorem SpentRegs.same (regs : SpentRegs r b last u)
+    (same : ∀ j ∈ [3, 5, 12, 13, 14, 15], w j = u j) : SpentRegs r b last w :=
   ⟨(same 15 (by simp)).trans regs.u15, (same 5 (by simp)).trans regs.u5,
     (same 14 (by simp)).trans regs.u14, (same 13 (by simp)).trans regs.u13⟩
 
@@ -61,13 +61,13 @@ theorem HashBody.moved (s : HashBody p lib fs v h q r l m message left mark u he
 
 set_option maxRecDepth 65536 in
 /-- The outpoint. -/
-theorem inputOutpoint (sink : HashSink p r q h 4312 m) (short : message.length < 2 ^ 63)
+theorem spentOutpoint (sink : HashSink p r q h 4312 m) (short : message.length < 2 ^ 63)
     (s : HashBody p lib fs v h q r l m message (Codec.encode x.prevout ++ left) mark u heap)
-    (row : InputAt (user p) b x m) (regs : InputRegs r b last u) :
+    (row : InputAt (user p) b x m) (regs : SpentRegs r b last u) :
     Leads p lib ⟨coreAMD64HashTxBase + 213#64, u, f, heap, fs⟩ fun t =>
       t.pc = coreAMD64HashTxBase + 255#64 ∧ t.fsBase = fs ∧
       HashBody p lib fs v h q r l m message left mark t.regs t.mem ∧
-      InputRegs r b last t.regs := by
+      SpentRegs r b last t.regs := by
   have ⟨link, df, stack, stream, target, object, one, two, three⟩ := sink
   have stack : Owned (reads p) (writes p) 16 (r 4 - 4312#64, 4320) := stack
   have one : Apart (r 4 - 4312#64, 4320) (q + 8#64, 8) := one
@@ -182,14 +182,14 @@ theorem scriptFields {p : Permissions} {code : List UInt8}
 
 set_option maxRecDepth 65536 in
 /-- The length of the script. -/
-theorem inputScriptSize (sink : HashSink p r q h 4312 m) (short : message.length < 2 ^ 63)
+theorem spentScriptSize (sink : HashSink p r q h 4312 m) (short : message.length < 2 ^ 63)
     (s : HashBody p lib fs v h q r l m message
       (CompactSize.encode (UInt64.ofNat x.scriptSig.code.val.length) ++ left) mark u heap)
-    (row : InputAt (user p) b x m) (regs : InputRegs r b last u) :
+    (row : InputAt (user p) b x m) (regs : SpentRegs r b last u) :
     Leads p lib ⟨coreAMD64HashTxBase + 255#64, u, f, heap, fs⟩ fun t =>
       t.pc = coreAMD64HashTxBase + 277#64 ∧ t.fsBase = fs ∧
       HashBody p lib fs v h q r l m message left mark t.regs t.mem ∧
-      InputRegs r b last t.regs := by
+      SpentRegs r b last t.regs := by
   have ⟨link, df, stack, stream, target, object, one, two, three⟩ := sink
   have stack : Owned (reads p) (writes p) 16 (r 4 - 4312#64, 4320) := stack
   have ⟨u15, u5, u14, u13⟩ := regs
@@ -237,13 +237,13 @@ theorem inputScriptSize (sink : HashSink p r q h 4312 m) (short : message.length
 
 set_option maxRecDepth 65536 in
 /-- The bytes of the script. -/
-theorem inputScriptBytes (sink : HashSink p r q h 4312 m) (short : message.length < 2 ^ 63)
+theorem spentScriptBytes (sink : HashSink p r q h 4312 m) (short : message.length < 2 ^ 63)
     (s : HashBody p lib fs v h q r l m message (x.scriptSig.code.val ++ left) mark u heap)
-    (row : InputAt (user p) b x m) (regs : InputRegs r b last u) :
+    (row : InputAt (user p) b x m) (regs : SpentRegs r b last u) :
     Leads p lib ⟨coreAMD64HashTxBase + 277#64, u, f, heap, fs⟩ fun t =>
       t.pc = coreAMD64HashTxBase + 179#64 ∧ t.fsBase = fs ∧
       HashBody p lib fs v h q r l m message left mark t.regs t.mem ∧
-      InputRegs r b last t.regs := by
+      SpentRegs r b last t.regs := by
   have ⟨link, df, stack, stream, target, object, one, two, three⟩ := sink
   have stack : Owned (reads p) (writes p) 16 (r 4 - 4312#64, 4320) := stack
   have object : Owned (reads p) (writes p) 8 (h, 104) := object
@@ -276,7 +276,7 @@ theorem inputScriptBytes (sink : HashSink p r q h 4312 m) (short : message.lengt
       Leads p lib ⟨Service.write.base, w, g, storeLE 8 heap (r 4 + -144#64) 8540035#64, fs⟩
         fun t => t.pc = coreAMD64HashTxBase + 179#64 ∧ t.fsBase = fs ∧
           HashBody p lib fs v h q r l m message left mark t.regs t.mem ∧
-          InputRegs r b last t.regs := by
+          SpentRegs r b last t.regs := by
     refine (s.write (al := 1) (n := x.scriptSig.code.val.length) (back := 8540035#64) sink short
       (by region) ?flag ?link ?canonical dir keeps w4 w7 w2 rfl ?text ?src ?one ?two).bind
       fun t done => .done ?_
@@ -310,7 +310,7 @@ theorem inputScriptBytes (sink : HashSink p r q h 4312 m) (short : message.lengt
     rwa [List.eq_nil_of_length_eq_zero zero, List.nil_append] at s
   have moved (zero : x.scriptSig.code.val.length = 0) (a : Word) :
       HashBody p lib fs v h q r l m message left mark (put u 2 a) heap ∧
-        InputRegs r b last (put u 2 a) :=
+        SpentRegs r b last (put u 2 a) :=
     ⟨(none zero).moved fun j mem => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
         rcases mem with rfl | rfl | rfl | rfl <;> simp [put],
@@ -364,14 +364,14 @@ theorem inputScriptBytes (sink : HashSink p r q h 4312 m) (short : message.lengt
 
 set_option maxRecDepth 65536 in
 /-- The sequence number, and the step to the next input. -/
-theorem inputSequence (sink : HashSink p r q h 4312 m) (short : message.length < 2 ^ 63)
+theorem spentSequence (sink : HashSink p r q h 4312 m) (short : message.length < 2 ^ 63)
     (s : HashBody p lib fs v h q r l m message (Codec.encode x.sequence ++ left) mark u heap)
-    (row : InputAt (user p) b x m) (regs : InputRegs r b last u) :
+    (row : InputAt (user p) b x m) (regs : SpentRegs r b last u) :
     Leads p lib ⟨coreAMD64HashTxBase + 179#64, u, f, heap, fs⟩ fun t =>
       t.pc = (if last = b + 104#64 then coreAMD64HashTxBase + 304#64
         else coreAMD64HashTxBase + 213#64) ∧ t.fsBase = fs ∧
       HashBody p lib fs v h q r l m message left mark t.regs t.mem ∧
-      InputRegs r (b + 104#64) last t.regs := by
+      SpentRegs r (b + 104#64) last t.regs := by
   have ⟨link, df, stack, stream, target, object, one, two, three⟩ := sink
   have stack : Owned (reads p) (writes p) 16 (r 4 - 4312#64, 4320) := stack
   have one : Apart (r 4 - 4312#64, 4320) (q + 8#64, 8) := one
@@ -419,7 +419,7 @@ theorem inputSequence (sink : HashSink p r q h 4312 m) (short : message.length <
   subst at_ tls
   have w15 : w' 15 = b + 104#64 := (kept 15 (by simp)).trans (by simp [put])
   have w5 : w' 5 = last := (kept 5 (by simp)).trans (by simp [put, u5])
-  have regs : InputRegs r (b + 104#64) last w' :=
+  have regs : SpentRegs r (b + 104#64) last w' :=
     ⟨w15, w5, (kept 14 (by simp)).trans (by simp [put, u14]),
       (kept 13 (by simp)).trans (by simp [put, u13])⟩
   have code' := s.hashing.env.code .hashTx
@@ -428,30 +428,30 @@ theorem inputSequence (sink : HashSink p r q h 4312 m) (short : message.length <
   split <;> rfl
 
 /-- One input, from the outpoint to the step. -/
-theorem inputStep (sink : HashSink p r q h 4312 m) (short : message.length < 2 ^ 63)
+theorem spentStep (sink : HashSink p r q h 4312 m) (short : message.length < 2 ^ 63)
     (s : HashBody p lib fs v h q r l m message (Codec.encode x ++ left) mark u heap)
-    (row : InputAt (user p) b x m) (regs : InputRegs r b last u) :
+    (row : InputAt (user p) b x m) (regs : SpentRegs r b last u) :
     Leads p lib ⟨coreAMD64HashTxBase + 213#64, u, f, heap, fs⟩ fun t =>
       t.pc = (if last = b + 104#64 then coreAMD64HashTxBase + 304#64
         else coreAMD64HashTxBase + 213#64) ∧ t.fsBase = fs ∧
       HashBody p lib fs v h q r l m message left mark t.regs t.mem ∧
-      InputRegs r (b + 104#64) last t.regs := by
+      SpentRegs r (b + 104#64) last t.regs := by
   rw [encode_input] at s
-  refine (inputOutpoint sink short s row regs).bind fun t done => ?_
+  refine (spentOutpoint sink short s row regs).bind fun t done => ?_
   obtain ⟨pc, u1, f1, m1, fs1⟩ := t
   obtain ⟨at_, tls, s, regs⟩ := done
   dsimp only at at_ tls s regs
   subst at_ tls
-  refine (inputScriptSize sink short s row regs).bind fun t done => ?_
+  refine (spentScriptSize sink short s row regs).bind fun t done => ?_
   obtain ⟨pc, u2, f2, m2, fs2⟩ := t
   obtain ⟨at_, tls, s, regs⟩ := done
   dsimp only at at_ tls s regs
   subst at_ tls
-  refine (inputScriptBytes sink short s row regs).bind fun t done => ?_
+  refine (spentScriptBytes sink short s row regs).bind fun t done => ?_
   obtain ⟨pc, u3, f3, m3, fs3⟩ := t
   obtain ⟨at_, tls, s, regs⟩ := done
   dsimp only at at_ tls s regs
   subst at_ tls
-  exact inputSequence sink short s row regs
+  exact spentSequence sink short s row regs
 
 end BtcLean.Impl.ISA.X86.Parse
