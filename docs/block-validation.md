@@ -370,6 +370,7 @@ The contracts for x86-64 have the same names and are in
 | `utxoCache.addTxOut` | btcd x86-64 | [`leads_cacheAdd`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheAdd.lean) |
 | `utxoCache.addTxOuts` | btcd x86-64 | [`leads_cacheAddAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheAddAll.lean) |
 | `utxoCache.addTxIn` | btcd x86-64 | [`leads_cacheSpend`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheSpend.lean) |
+| `utxoCache.addTxIns` | btcd x86-64 | [`leads_cacheSpendAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheSpendAll.lean) |
 
 ## The rule
 
