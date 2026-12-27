@@ -66,7 +66,7 @@ theorem CacheAt.cut_inside (h : CacheAt p H v s m) :
   simp only [cutWork, List.forall_mem_cons, List.forall_mem_append, List.forall_mem_map]
   exact ⟨⟨_, .head _, part_slice (o := 296) (by omega)⟩,
     ⟨_, .head _, part_slice (o := 408) (by omega)⟩, h.array_inside,
-    ⟨_, .tail _ (.head _), head_part (by omega)⟩,
+    ⟨_, .head _, (head_part (by omega)).trans h.pool_part⟩,
     fun d mem => cell d mem _ (.head (by omega)),
     fun d mem => cell d mem _ (part_slice (o := 48) (by omega))⟩
 
@@ -81,7 +81,7 @@ theorem CacheAt.cut_words (h : CacheAt p H v s m)
     (fun part => part.trans (part_slice (o := 392) (by omega)))
     fun part => part.trans (part_slice (o := 424) (by omega))
   have node (d : Entry) (mem : d ∈ s.entries) : Apart d.range q :=
-    (h.pooled.off (CacheShape.range_mem mem) h.pool_off).symm.mono_right whole
+    (h.cell_off (CacheShape.range_mem mem)).symm.mono_right whole
   simp only [cutWork, List.forall_mem_cons, List.forall_mem_append, List.forall_mem_map]
   refine ⟨?_, ?_, h.words_off.symm.mono_right low, ?_, fun d mem => (node d mem).mono
     (.head (by omega)), fun d mem => (node d mem).mono (part_slice (o := 48) (by omega))⟩
@@ -91,21 +91,23 @@ theorem CacheAt.cut_words (h : CacheAt p H v s m)
   · rcases part with part | part
     · exact Apart.mono_right (by region) part
     · exact Apart.mono_right (by region) part
-  · exact ((h.pool_off _ (.head _)).symm.mono (head_part (by omega))).mono_right whole
+  · exact ((h.pool_off _ (.head _)).symm.mono (head_part (by omega))).mono_right (part.elim
+      (fun part => part.trans (table_slice (o := 392) (by omega)))
+      fun part => part.trans (table_slice (o := 424) (by omega)))
 
 /-- The pool sees only changes of its cells and of one of its heads. -/
 theorem CacheAt.cut_pool (h : CacheAt p H v s m) :
     ∀ q ∈ cutWork v s, (∃ c ∈ [headOf s.pool 15] ++ s.cells, Part q c) ∨
       ∀ f ∈ poolParts s.pool s.links s.chunks, Apart q f := by
   simp only [cutWork, List.forall_mem_cons, List.forall_mem_append, List.forall_mem_map]
-  refine ⟨.inr fun f mem => (h.pool_off f mem).mono (part_slice (o := 296) (by omega)),
-    .inr fun f mem => (h.pool_off f mem).mono (part_slice (o := 408) (by omega)), ?_,
+  refine ⟨.inr fun f mem => (h.pool_off f mem).mono (table_slice (o := 296) (by omega)),
+    .inr fun f mem => (h.pool_off f mem).mono (table_slice (o := 408) (by omega)), ?_,
     .inl ⟨_, .head _, .refl⟩, fun d mem => .inl ⟨_, .tail _ (CacheShape.entry_cell mem),
       .head (by omega)⟩, fun d mem => .inl ⟨_, .tail _ (CacheShape.entry_cell mem),
         part_slice (o := 48) (by omega)⟩⟩
   rcases h.array_case with eq | mem | mem
   · rw [eq]
-    exact .inr fun f mem => (h.pool_off f mem).mono (part_slice (o := 440) (by omega))
+    exact .inr fun f mem => (h.pool_off f mem).mono (table_slice (o := 440) (by omega))
   · exact .inl ⟨_, .tail _ (CacheShape.lone_cell (List.mem_append_left _ mem)), .refl⟩
   · exact .inr fun f inside => h.large_off mem f (.tail _ (List.mem_append_left _ inside))
 
@@ -132,15 +134,13 @@ theorem CacheAt.erased (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: y
   have since := Since.changes (H := H) changes
     (List.forall_mem_cons.mpr ⟨stack, h.cut_taken⟩)
   have step : Through H H.room [] (q :: cutWork v s) 0 m heap := since.plain
-  have pool (f : Word × Nat) (mem : f ∈ poolParts s.pool s.links s.chunks) : Apart q f :=
-    off f (.tail _ (List.mem_append_left _ mem))
-  have away : TableRange v s q := .inr (.inr (.inr (.inr fun f mem => off f (by
-    simp only [CacheShape.ranges, List.mem_cons, List.mem_append] at mem ⊢
-    tauto))))
+  have pool := h.off_pool off
+  have away : TableRange v s q := h.table_outside off
   have range : ∀ w ∈ q :: cutWork v s, EditRange v s x w :=
     List.forall_mem_cons.mpr ⟨.inl away, h.cut_range⟩
   have at_ : x ∈ s.entries := order ▸ by simp
-  have word (o k : Nat) (fit : o + k ≤ 296 ∨ 312 ≤ o ∧ o + k ≤ 392) :=
+  have word (o k : Nat) 
+      (fit : o + k ≤ 56 ∨ 256 ≤ o ∧ o + k ≤ 296 ∨ 312 ≤ o ∧ o + k ≤ 392) :=
     read_copied (h.edit_word step (by simp) range at_ fit)
   have high (o k : Nat) (part : Part (v + BitVec.ofNat 64 o, k) (v + 392#64, 16) ∨
       Part (v + BitVec.ofNat 64 o, k) (v + 424#64, 16)) :
@@ -188,6 +188,7 @@ theorem CacheAt.erased (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: y
       k0 := (word 368 8 (by omega)).trans h.k0
       k1 := (word 376 8 (by omega)).trans h.k1
       pool := (word 384 8 (by omega)).trans h.pool
+      place := h.place
       array := (high 392 8 (.inl (.head (by omega)))).trans h.array
       count := (high 400 8 (.inl (by region))).trans h.count
       size := size

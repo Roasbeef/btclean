@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.CoreModel.BlockMemory
 
   Checked claims:
   * `contextParts_fit`: this memory exists for each chain of at most 8,000,000 headers.
+  * `contextParts_below`: the stack lies above it.
   * `context_branch`: the entries satisfy `BranchAt`.
   * `context_manager`: the manager and the heights satisfy `ContextBlock.ManagerAt`.
 -/
@@ -103,6 +104,16 @@ theorem contextParts_fit (small : b.size ≤ 4000000) (few : xs.length ≤ 80000
   · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
       List.size_toArray, heights_length, records_length, le_length, BitVec.toNat_ofNat]
     omega
+
+/-- The stack lies above the ranges. -/
+theorem contextParts_below (small : b.size ≤ 4000000) (few : xs.length ≤ 8000000) :
+    ∀ t ∈ contextParts P xs b, t.1.toNat + t.2.size ≤ stackAt.toNat := by
+  have : paramsAt = 0x10000000 ∧ contextManager = 0x18000000 ∧ chainAt = 0x20000000 :=
+    ⟨rfl, rfl, rfl⟩
+  refine bodyParts_below small ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+    List.size_toArray, heights_length, records_length, le_length, BitVec.toNat_ofNat]
+  omega
 
 /-- The entry for the header `x`. -/
 private theorem record_holds (few : xs.length < 2 ^ 31)

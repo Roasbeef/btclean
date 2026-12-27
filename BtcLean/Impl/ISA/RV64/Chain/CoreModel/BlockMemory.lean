@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Extent
   Checked claims:
   * `bodyParts_fit`, `blockParts_fit`: this memory exists for each block of at most 4,000,000
     bytes. Core accepts no longer message.
+  * `bodyParts_below`, `blockParts_below`: the stack lies above it.
   * `Holds.pow`: the bytes of the parameters for the proof of work satisfy `PowParamsAt`.
   * `block_header`, `block_txs`, `block_flag`, `block_params` and `block_state`: the objects are
     in memory.
@@ -108,7 +109,27 @@ theorem bodyParts_fit (small : b.size ≤ 4000000) (rest : Pinned.Separate (Pinn
     · have := between t mem
       omega
 
+/-- The stack lies above the ranges. -/
+theorem bodyParts_below (small : b.size ≤ 4000000)
+    (below : ∀ t ∈ extra, t.1.toNat + t.2.size ≤ stackAt.toNat) :
+    ∀ t ∈ bodyParts b ++ extra, t.1.toNat + t.2.size ≤ stackAt.toNat := by
+  have data := block_extent b dataAt
+  have : blockAt = 0x7fffff98 ∧ high = 0x80000000 ∧ dataAt = 0x2000000 := ⟨rfl, rfl, rfl⟩
+  refine List.forall_mem_append.mpr ⟨?_, below⟩
+  simp only [bodyParts, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+    List.size_toArray, object_length, Pinned.words_size, List.length_cons, List.length_nil,
+    BitVec.toNat_ofNat]
+  omega
+
 /-- The same for the parameters. -/
+theorem blockParts_below (small : b.size ≤ 4000000) :
+    ∀ t ∈ blockParts x b, t.1.toNat + t.2.size ≤ stackAt.toNat := by
+  refine bodyParts_below small (List.forall_mem_singleton.mpr ?_)
+  rw [List.size_toArray, params_length]
+  change (BitVec.ofNat 64 paramsAt).toNat + 344 ≤ stackAt.toNat
+  decide
+
+/-- The ranges with the parameters do not overlap either. -/
 theorem blockParts_fit (small : b.size ≤ 4000000) : Fits (blockParts x b) := by
   refine bodyParts_fit small (List.pairwise_singleton _ _) (List.forall_mem_singleton.mpr ?_)
   rw [List.size_toArray, params_length]

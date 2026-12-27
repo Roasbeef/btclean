@@ -48,14 +48,11 @@ theorem CacheAt.linked (h : CacheAt p H v s m) (entry : CacheEntryAt p H e m)
   have since := Since.changes (H := H) changes
     (List.forall_mem_cons.mpr ⟨stack, h.link_taken entry.taken⟩)
   have step : Through H H.room [] (q :: linkWork v s e) 0 m heap := since.plain
-  have pool (f : Word × Nat) (mem : f ∈ poolParts s.pool s.links s.chunks) : Apart q f :=
-    off f (.tail _ (List.mem_append_left _ mem))
-  have away : TableRange v s q := .inr (.inr (.inr (.inr fun f mem => off f (by
-    simp only [CacheShape.ranges, List.mem_cons, List.mem_append] at mem ⊢
-    tauto))))
+  have pool := h.off_pool off
+  have away : TableRange v s q := h.table_outside off
   have range : ∀ w ∈ [] ++ q :: linkWork v s e, TableRange v s w :=
     List.forall_mem_cons.mpr ⟨away, h.link_range lone⟩
-  have word (o k : Nat) (fit : o + k ≤ 392) := h.kept_word step range fit
+  have word (o k : Nat) (fit : o + k ≤ 56 ∨ 256 ≤ o ∧ o + k ≤ 392) := h.kept_word step range fit
   have high (o k : Nat) (part : Part (v + BitVec.ofNat 64 o, k) (v + 392#64, 16) ∨
       Part (v + BitVec.ofNat 64 o, k) (v + 424#64, 16)) :
       readLE heap (v + BitVec.ofNat 64 o) k = readLE m (v + BitVec.ofNat 64 o) k := by
@@ -81,6 +78,7 @@ theorem CacheAt.linked (h : CacheAt p H v s m) (entry : CacheEntryAt p H e m)
       k0 := (word 368 8 (by omega)).trans h.k0
       k1 := (word 376 8 (by omega)).trans h.k1
       pool := (word 384 8 (by omega)).trans h.pool
+      place := h.place
       array := (high 392 8 (.inl (.head (by omega)))).trans h.array
       count := (high 400 8 (.inl (by region))).trans h.count
       size := size.trans (congrArg _ length.symm)
@@ -115,7 +113,7 @@ theorem CacheAt.linked (h : CacheAt p H v s m) (entry : CacheEntryAt p H e m)
           · exact ⟨d, at_, flag, all⟩⟩
       pooled := (h.pooled.through step (by simp) (List.forall_mem_cons.mpr
         ⟨.inr pool, h.link_pool lone⟩)).perm cells
-      apart := h.ranges_new blocks h.pooled.parts .refl fun c at_ f inside =>
+      apart := h.ranges_new rfl blocks h.pooled.parts .refl fun c at_ f inside =>
         (h.large_off at_ f inside).symm }
 
 end BtcLean.Impl.ISA.RV64.Chain

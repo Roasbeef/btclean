@@ -54,6 +54,12 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `_M_insert_unique_node` of the coin cache | Core RV64 | [`leads_insertNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/InsertNode.lean) |
 | `_M_erase` of the coin cache | Core RV64 | [`leads_removeNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/RemoveNode.lean) |
 | `erase` of the coin cache | Core RV64 | [`leads_eraseNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/EraseNode.lean) |
+| `CCoinsViewCache::FetchCoin`, given `GetCoin` of the view below | Core RV64 | [`leads_fetchCoin`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/FetchCoin.lean) |
+| `CCoinsViewCache::SpendCoin` of the concrete cache | Core RV64 | [`leads_spendCoin`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/SpendCoin.lean) |
+| `CCoinsViewCache::AddCoin` of the concrete cache | Core RV64 | [`leads_storeCoin`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/AddCoin.lean) |
+| `CCoinsViewCache::GetCoin`, for a cache on top of any view with a correct `GetCoin` | Core RV64 | [`cache_gets`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/GetCoin.lean) |
+| `CCoinsViewCache::HaveCoin` | Core RV64 | [`leads_haveCoin`](../BtcLean/Impl/ISA/RV64/Chain/Coins/HaveCoin.lean) |
+| The loop over the transactions in `ConnectBlock`, given `CheckInputScripts` | Core RV64 | [`runLoop`](../BtcLean/Impl/ISA/RV64/Chain/Connect/RunLoop.lean) |
 | `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `GetBlockProof` | Core RV64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/RV64/Chain/GetBlockProof.lean) |
@@ -249,7 +255,15 @@ binary, as [`BlockMemory.lean`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/BlockMe
 does.
 
 The contracts for x86-64 have the same names and are in
-[`X86/Chain`](../BtcLean/Impl/ISA/X86/Chain/ClockLibrary.lean).
+[`X86/Chain`](../BtcLean/Impl/ISA/X86/Chain/ClockLibrary.lean). Their model is
+[`X86/Chain/CoreModel`](../BtcLean/Impl/ISA/X86/Chain/CoreModel). It has its own
+[library](../BtcLean/Impl/ISA/X86/Chain/CoreModel/Library.lean) and its own
+[memory](../BtcLean/Impl/ISA/X86/Chain/CoreModel/Images.lean) with the pinned functions and
+constants of this binary, and it takes the allocator, the blocks and the chains from the model
+for RV64. [`runs_checkBlock`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsCheckBlock.lean),
+[`runs_checkWitness`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsCheckWitness.lean) and
+[`runs_contextualCheckBlock`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsContextualCheckBlock.lean)
+state the same as on RV64.
 
 ### Proved on x86-64
 
@@ -319,6 +333,8 @@ The contracts for x86-64 have the same names and are in
 | `CheckBlock` | Core x86-64 | [`leads_checkBlock`](../BtcLean/Impl/ISA/X86/Chain/CheckBlock.lean) |
 | `CheckWitnessMalleation` | Core x86-64 | [`leads_checkWitness`](../BtcLean/Impl/ISA/X86/Chain/CheckWitness.lean) |
 | `ContextualCheckBlock` | Core x86-64 | [`leads_contextualCheckBlock`](../BtcLean/Impl/ISA/X86/Chain/ContextualCheckBlock.lean) |
+| `CalculateSequenceLocks` | Core x86-64 | [`leads_calculateSequenceLocks`](../BtcLean/Impl/ISA/X86/Chain/CalculateSequenceLocks.lean) |
+| `SequenceLocks` | Core x86-64 | [`leads_sequenceLocks`](../BtcLean/Impl/ISA/X86/Chain/SequenceLocks.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 | `CompactToBig` | btcd x86-64 | [`leads_compactToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdCompactToBig.lean) |
 | `checkProofOfWork` | btcd x86-64 | [`leads_checkPow`](../BtcLean/Impl/ISA/X86/Chain/BtcdCheckPow.lean) |
@@ -440,8 +456,12 @@ conditions of their own:
 | `UpdateCoins`, `CCoinsViewCache::AddCoin`, `SpendCoin`, `FetchCoin`, `AccessCoin`, `HaveInputs` | 1100 down to 68 | the coins after a block |
 
 The cache of coins is a hash table on top of a database. The proof treats the
-view as an abstract map from outpoints to coins. The table code and the database
-are a contract at first.
+view as an abstract map from outpoints to coins. The database is a contract.
+
+`CacheAt` is the model of the concrete cache in memory. The memory pool lies inside the
+cache object, at offset 56, as in the binary. `CacheAt.start` shows that the words the
+constructor of `CCoinsViewCache` stores form such a cache without entries. The proof that
+the machine code of the constructor stores them is still open.
 
 ### Chain selection (M4)
 

@@ -23,8 +23,8 @@ structure HeightTable (p : Permissions) (a b : Word) (hs : List Nat) (m : Memory
   first : readLE m a 8 = b
   /-- The end of the entries. -/
   last : readLE m (a + 8#64) 8 = b + BitVec.ofNat 64 (4 * hs.length)
-  /-- The entries are in the lower half of the addresses. -/
-  room : b.toNat + 4 * hs.length < 2 ^ 63
+  /-- The number of entries is small. -/
+  room : hs.length < 2 ^ 61
   /-- The entries can be written. -/
   own : Owned p.readable p.writable 4 (b, 4 * hs.length)
   /-- The header is elsewhere. -/
@@ -36,9 +36,7 @@ structure HeightTable (p : Permissions) (a b : Word) (hs : List Nat) (m : Memory
 theorem HeightTable.keep {r : Word × Nat} (table : HeightTable p a b hs m)
     (changes : Changes [r] m heap) (one : Apart r (a, 16)) (two : Apart r (b, 4 * hs.length)) :
     HeightTable p a b hs heap := by
-  have small : hs.length < 2 ^ 61 := by
-    have := table.room
-    omega
+  have small := table.room
   have start : Part (a, 8) (a, 16) := part_at At.base At.base (by decide)
   have stop : Part (a + 8#64, 8) (a, 16) := part_at At.add At.base (by decide)
   exact { table with
