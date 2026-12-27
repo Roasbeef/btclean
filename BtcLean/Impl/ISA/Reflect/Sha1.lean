@@ -202,4 +202,33 @@ theorem compress_run {state block : Array UInt32} {s b r : List Expr} (ready : t
     change A.den t (nth (.const 0) i []) = _
     cases i <;> rfl
 
+/-- The working variables after the last round, without the final sums. -/
+def roundsRun (t : Table) (s block : List Expr) : Result (List Expr) :=
+  (scheduleRun t block).bind fun w =>
+    (Result.fold (roundRun t w) (List.range' 0 80) (at_ s 0, at_ s 1, at_ s 2, at_ s 3,
+      at_ s 4)).bind fun r => .ok [r.1, r.2.1, r.2.2.1, r.2.2.2.1, r.2.2.2.2]
+
+/-- The compression function adds the old state to the last working variables. -/
+theorem rounds_run {state block : Array UInt32} {s b r : List Expr} (ready : t.Ready)
+    (hs : Words t A state s) (hb : Words t A block b) (h : roundsRun t s b = .ok r) :
+    ∀ k < 5, ((compress state block)[k]!).toBitVec =
+      (state[k]!).toBitVec + A.den t (nth (.const 0) k r) := by
+  obtain ⟨w, sched, h⟩ := Result.of_bind h
+  obtain ⟨v, rounds, h⟩ := Result.of_bind h
+  have last := Result.fold_sound (R := fun e x => Working t A x e)
+    (fun i e x e' => round_run ready (schedule_run ready hb sched) i e x e')
+    (c := (state[0]!, state[1]!, state[2]!, state[3]!, state[4]!))
+    ⟨hs.den 0, hs.den 1, hs.den 2, hs.den 3, hs.den 4⟩ rounds
+  cases h
+  rw [compress_eq]
+  generalize (List.range' 0 80).foldl (round (schedule block)) _ = x at last ⊢
+  intro k lt
+  match k with
+  | 0 => exact congrArg (_ + ·) last.a.symm
+  | 1 => exact congrArg (_ + ·) last.b.symm
+  | 2 => exact congrArg (_ + ·) last.c.symm
+  | 3 => exact congrArg (_ + ·) last.d.symm
+  | 4 => exact congrArg (_ + ·) last.e.symm
+  | k + 5 => omega
+
 end BtcLean.Impl.ISA.Reflect.Sha1

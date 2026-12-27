@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.Reflect.Renew
-import BtcLean.Impl.ISA.RV64.Reflect.Setting
+import BtcLean.Impl.ISA.RV64.Reflect.Stretch
 
 /-!
   # The next iteration of a checked loop

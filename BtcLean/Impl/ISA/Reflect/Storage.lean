@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.Reflect.Cell
-import BtcLean.Impl.ISA.Reflect.Place
+import BtcLean.Impl.ISA.Reflect.PlaceValid
+import BtcLean.Impl.ISA.Reflect.ShapeFits
 
 /-!
   # Symbolic memory

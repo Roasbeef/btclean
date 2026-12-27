@@ -47,7 +47,8 @@ def fetch (c : CodeNumeral) (pc : Nat) : Option (Instruction × Nat) :=
 
 variable {c : CodeNumeral} {m : Memory} {pc n : Nat} {op : Instruction}
 
-private theorem read (mapped : Mapped (BitVec.ofNat 64 c.base) c.bytes m) {off : Nat}
+/-- The bytes that the machine loads are a part of the numeral. -/
+theorem read (mapped : Mapped (BitVec.ofNat 64 c.base) c.bytes m) {off : Nat}
     (bound : off + n ≤ c.size) (small : n ≤ 8) :
     (readLE m (BitVec.ofNat 64 (c.base + off)) n).toNat = c.code >>> (8 * off) % 2 ^ (8 * n) := by
   induction n with
@@ -125,13 +126,6 @@ theorem fetch_holds (mapped : Mapped (BitVec.ofNat 64 c.base) c.bytes m)
         rfl
       · contradiction
   · contradiction
-
-/-- The function is loaded at its address and can run. -/
-structure Loaded (c : CodeNumeral) (p : Permissions) (m : Memory) : Prop where
-  /-- The memory has the bytes of the function. -/
-  mapped : Mapped (BitVec.ofNat 64 c.base) c.bytes m
-  /-- The bytes are executable. -/
-  executable : Span p.executable (BitVec.ofNat 64 c.base) c.bytes.size
 
 end CodeNumeral
 
