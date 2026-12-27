@@ -6317,3 +6317,35 @@ linked code of btcd now meets these contracts.
 [reflected.go](../../../Verification/ISA/reflected.go) compares the code of the
 block functions and their tables with the pinned executable.
 [blocks.tsv](../../../Verification/ISA/blocks.tsv) selects the other functions.
+
+## Core's secp256k1 functions on RV64 (work in progress)
+
+The theorems about VerifyScript above still assume contracts for the functions
+of libsecp256k1. These contracts are being replaced by proofs about the linked
+code against the definitions in `BtcLean/Crypto`. So far there are theorems for
+the following functions. A function with calls takes the statements about the
+called functions as premises. These theorems are not yet joined into one
+statement about the linked code, and no contract has been removed.
+
+* Conversions between bytes, field elements and scalars:
+  [Bytes](RV64/CoreSecp/Bytes.lean).
+* Field products, squares, reductions and tests for zero:
+  [FieldMultiply](RV64/CoreSecp/FieldMultiply.lean),
+  [FieldNormalize](RV64/CoreSecp/FieldNormalize.lean) and
+  [FieldZero](RV64/CoreSecp/FieldZero.lean). Square roots:
+  [FieldSqrt](RV64/CoreSecp/FieldSqrt.lean).
+* Scalar addition, negation, product and reduction:
+  [ScalarArithmetic](RV64/CoreSecp/ScalarArithmetic.lean).
+* Point doubling and addition: [GejDouble](RV64/CoreSecp/GejDouble.lean),
+  [GejAdd](RV64/CoreSecp/GejAdd.lean) and
+  [GejAddRatio](RV64/CoreSecp/GejAddRatio.lean).
+* The point with a given x coordinate: [GeSetXo](RV64/CoreSecp/GeSetXo.lean).
+* The stored form of public keys: [Storage](RV64/CoreSecp/Storage.lean).
+* The parser for x-only public keys:
+  [XOnlyParse](RV64/CoreSecp/XOnlyParse.lean). It also assumes contracts for
+  `memcpy` and `memset` of the C library.
+
+The method runs the code on symbolic words ([Tape](Tape/)) and checks the
+resulting equations and bounds ([Secp](Secp/)).
+[reflected.go](../../../Verification/ISA/reflected.go) compares the bytes of
+the functions with the pinned executable.
