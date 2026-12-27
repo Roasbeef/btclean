@@ -57,7 +57,7 @@ private theorem join_node {k y flag : Word} {xs ys : List Word} (host : Host p l
     Leads p lib ⟨coreAMD64AddToBlockIndexBase + 768#64, u, g, heap, fs⟩
       (Reached (coreAMD64AddToBlockIndexBase + 129#64) fs fun v out =>
         (∃ t' key', PointersAt (user p) H (M + 128#64) t' key' out ∧
-          (t'.list.map key').Perm (k :: t.list.map key)) ∧
+          Extended H heap t key k t' key') ∧
           Since H [] (joinParts M t r) 1 heap out ∧ Frozen (user p) heap out ∧
             v 4 = r 4 - 296#64 ∧ v 3 = k ∧ Forward v) := by
   have ⟨guard, guardFixed, keep, bytes, null⟩ := host
@@ -160,8 +160,8 @@ private theorem join_node {k y flag : Word} {xs ys : List Word} (host : Host p l
   have whole := (first.parts (T := joinParts M t r) (List.forall_mem_singleton.mpr
     ⟨_, .head _, by region⟩)).trans total (by simp) (List.forall_mem_cons.mpr
       ⟨.inl ⟨_, .head _, by region⟩, fun q mem => .inl ⟨q, .tail _ mem, .refl⟩⟩)
-  exact .done ⟨rfl, rfl, ⟨t', _, joined, perm⟩, whole.less (by decide), same, by x_fact, by x_fact,
-    by x_fact⟩
+  exact .done ⟨rfl, rfl, ⟨t', _, joined, perm.since first⟩, whole.less (by decide), same, by x_fact,
+    by x_fact, by x_fact⟩
 
 set_option maxRecDepth 65536 in
 /-- The function adds the address of the entry to the set. -/
@@ -174,7 +174,7 @@ theorem index_set (host : Host p lib fs) (frame : IndexFrame p fs r m heap)
     (room : ∃ k, H.room heap (k + 1)) :
     Leads p lib ⟨coreAMD64AddToBlockIndexBase + 722#64, u, g, heap, fs⟩
       (Reached (coreAMD64AddToBlockIndexBase + 129#64) fs fun v out =>
-        Joined (user p) H (M + 128#64) t key (z + 40#64) out ∧
+        Joined (user p) H (M + 128#64) t key (z + 40#64) heap out ∧
           Since H [] (joinParts M t r) 1 heap out ∧ Frozen (user p) heap out ∧
             LastRegs z r v) := by
   obtain ⟨u4, u3, u12, u13, u14, df⟩ := regs
@@ -231,14 +231,14 @@ theorem index_set (host : Host p lib fs) (frame : IndexFrame p fs r m heap)
       (w12 : w 12 = M) (w14 : w 14 = M + 128#64) (w3 : w 3 = z + 40#64) (df : Forward w) :
       Leads p lib ⟨coreAMD64AddToBlockIndexBase + 768#64, w, g, out, fs⟩
         (Reached (coreAMD64AddToBlockIndexBase + 129#64) fs fun v out =>
-          Joined (user p) H (M + 128#64) t key (z + 40#64) out ∧
+          Joined (user p) H (M + 128#64) t key (z + 40#64) heap out ∧
             Since H [] (joinParts M t r) 1 heap out ∧ Frozen (user p) heap out ∧
               LastRegs z r v) := by
     obtain ⟨k, room⟩ := room
     refine (join_node host code cover stack (step.owned stackTaken) set2 gap place w4 w5
       side w13 w12 w14 w3 df ⟨k, step.room _ room⟩).mono
         fun s ⟨at_, base, ⟨t', key', joined, perm⟩, since, same', regs⟩ =>
-          ⟨at_, base, ⟨t', key', joined, .inr ⟨new, perm⟩⟩, ?_, same.trans same', regs⟩
+          ⟨at_, base, ⟨t', key', joined, .inr ⟨new, perm.since step⟩⟩, ?_, same.trans same', regs⟩
     exact ((step.parts (List.forall_mem_singleton.mpr ⟨_, .head _, .refl⟩)).trans since (by simp)
       fun q mem => .inl ⟨q, mem, .refl⟩).less (by decide)
   have code' := code .addToBlockIndex
@@ -250,7 +250,7 @@ theorem index_set (host : Host p lib fs) (frame : IndexFrame p fs r m heap)
       (w12 : w 12 = M) (w14 : w 14 = M + 128#64) (w3 : w 3 = z + 40#64) (df : Forward w) :
       Leads p lib ⟨coreAMD64AddToBlockIndexBase + 829#64, w, g, out, fs⟩
         (Reached (coreAMD64AddToBlockIndexBase + 129#64) fs fun v out =>
-          Joined (user p) H (M + 128#64) t key (z + 40#64) out ∧
+          Joined (user p) H (M + 128#64) t key (z + 40#64) heap out ∧
             Since H [] (joinParts M t r) 1 heap out ∧ Frozen (user p) heap out ∧
               LastRegs z r v) := by
     have own : Owned (reads p) (writes p) 8 (q 2, 40) := set2.own _ inside

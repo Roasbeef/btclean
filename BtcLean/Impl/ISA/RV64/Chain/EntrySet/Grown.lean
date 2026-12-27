@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Extended
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.PointersAt
 import BtcLean.Impl.ISA.RV64.Chain.SetGrow
 
@@ -42,7 +43,7 @@ theorem PointersAt.grown (set : PointersAt p H h t key heap) (order : t.list = x
     (gap : ∀ q ∈ setParts h t.list, Apart (s, l) q) (wide : 40 < l := by decide) :
     PointersAt p H h t' (Function.update key a k) e ∧
       Since H [] ((s, l) :: setParts h t.list) 1 heap e ∧
-        (t'.list.map (Function.update key a k)).Perm (k :: t.list.map key) := by
+        Extended H heap t key k t' (Function.update key a k) := by
   have since : Since H [] [(s, l)] 1 heap out := .grant grant
   have all : Changes ((a, 40) :: (s, l) :: setParts h t.list) out e := by
     refine ((stores.parts fun q mem => ?_).trans (linked.parts fun q mem => ?_)).trans
@@ -167,7 +168,8 @@ theorem PointersAt.grown (set : PointersAt p H h t key heap) (order : t.list = x
         exact low y first
       · rw [other z (inYs z second)]
         exact cross y first z second
-  · rw [order, order', List.map_append, List.map_cons, mine,
+  · refine ⟨?_, a, by rw [order, order']; exact List.perm_middle, fresh⟩
+    rw [order, order', List.map_append, List.map_cons, mine,
       List.map_congr_left fun y inside => other y (inXs y inside),
       List.map_congr_left fun y inside => other y (inYs y inside), List.map_append]
     exact List.perm_middle

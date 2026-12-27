@@ -22,7 +22,7 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {cell a c log : Word}
-  {R : List (Word × Nat)} {d : Nat} {r u : Nat → Word} {m heap : Memory} {shows : Nat → Prop}
+  {R : List (Word × Nat)} {d cost : Nat} {r u : Nat → Word} {m heap : Memory} {shows : Nat → Prop}
 
 /-- The registers and the memory behind a message. The state is still fresh. -/
 def Told (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word) (x : BlockHeader)
@@ -94,8 +94,8 @@ local macro "tell_two " now:ident site:ident cover:ident all:ident fresh:ident r
 set_option maxRecDepth 65536 in
 /-- The previous header is not in the index. -/
 theorem tell_missing (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (fresh : FreshState p H (r 12) heap) (few : d + 12 ≤ acceptCost I)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (fresh : FreshState p H (r 12) heap) (few : d + 12 ≤ cost)
     (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64) (u25 : u 25 = r 11 + 4#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1452#64, u, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 1292#64)
@@ -106,8 +106,8 @@ theorem tell_missing (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The previous block failed. -/
 theorem tell_failed (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (fresh : FreshState p H (r 12) heap) (few : d + 12 ≤ acceptCost I)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (fresh : FreshState p H (r 12) heap) (few : d + 12 ≤ cost)
     (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64) (u25 : u 25 = r 11 + 4#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1334#64, u, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 1230#64)
@@ -118,8 +118,8 @@ theorem tell_failed (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- A block before the previous block failed. -/
 theorem tell_branch (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (fresh : FreshState p H (r 12) heap) (few : d + 12 ≤ acceptCost I)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (fresh : FreshState p H (r 12) heap) (few : d + 12 ≤ cost)
     (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64) (u25 : u 25 = r 11 + 4#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1676#64, u, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 1168#64)

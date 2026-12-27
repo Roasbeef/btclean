@@ -460,6 +460,8 @@ import BtcLean.Impl.ISA.RV64.Chain.BlockIndex
 import BtcLean.Impl.ISA.RV64.Chain.GetAncestor
 import BtcLean.Impl.ISA.RV64.Chain.GetAncestor.Onward
 import BtcLean.Impl.ISA.RV64.Chain.GetAncestor.Walk
+import BtcLean.Impl.ISA.RV64.Chain.GetAncestor.Above
+import BtcLean.Impl.ISA.RV64.Chain.GetAncestor.Overload
 import BtcLean.Impl.ISA.RV64.Chain.MoveLibrary
 import BtcLean.Impl.ISA.RV64.Chain.SortTimes
 import BtcLean.Impl.ISA.RV64.Chain.TimeArray
@@ -13000,6 +13002,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Sealed
 import BtcLean.Impl.ISA.RV64.Chain.SealedRun
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.PointersAt
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Cut
+import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Distinct
+import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Extended
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Grown
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.JoinFrame
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.JoinSite
@@ -13019,6 +13023,7 @@ import BtcLean.Impl.ISA.RV64.Chain.AddToBlockIndex
 import BtcLean.Impl.ISA.RV64.Chain.EntryInsert
 import BtcLean.Impl.ISA.RV64.Chain.HeaderIndex
 import BtcLean.Impl.ISA.RV64.Chain.HeaderIndexAt
+import BtcLean.Impl.ISA.RV64.Chain.IndexRenewed
 import BtcLean.Impl.ISA.RV64.Chain.TreeNext
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.LogCall
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.LogLibrary
@@ -13035,10 +13040,16 @@ import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Invalid
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Refused
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.AskLog
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Checked
+import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Context
+import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.FailedScan
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Judged
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.JudgedLog
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.JudgedPrint
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Known
+import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Marked
+import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Marking
+import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Marks
+import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Outside
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.Parent
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.RefuseParent
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.TellTwo

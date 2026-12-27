@@ -40,12 +40,12 @@ structure Judged (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : W
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {cell a c log code : Word}
-  {R : List (Word × Nat)} {d e : Nat} {us vs : List Text} {s v : Text} {r w : Nat → Word}
+  {R : List (Word × Nat)} {d e cost : Nat} {us vs : List Text} {s v : Text} {r w : Nat → Word}
   {m heap out : Memory}
 
 /-- A call may have changed the state and the stack below the frame. -/
 theorem Inside.checked (h : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (all : stackOf r ∈ R)
+    (site : Site p lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
     (verdict : (r 12, 72) ∈ R)
     (step : Since H [] [(r 12, 72), (r 2 - 17792#64, 17248)] e heap out)
     (same : Frozen p heap out) : Inside p lib H cell x R (d + e) [] r m out := by
@@ -60,7 +60,7 @@ theorem Inside.checked (h : Inside p lib H cell x R d [] r m heap)
 
 /-- A call has rejected the state. -/
 theorem Inside.judged (h : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (all : stackOf r ∈ R)
+    (site : Site p lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
     (verdict : (r 12, 72) ∈ R)
     (step : Since H [] [(r 12, 72), (r 2 - 17792#64, 17248)] e heap out)
     (same : Frozen p heap out) (rejected : RejectedState p H (r 12) code heap out)
@@ -80,7 +80,7 @@ theorem Inside.judged (h : Inside p lib H cell x R d [] r m heap)
 
 /-- A step that keeps the bytes of the state. -/
 theorem Judged.next (h : Judged p lib H cell x R d us r code s v m heap)
-    (site : Site p lib H P genesis I x cell a c r m)
+    (site : Site p lib H P genesis I x cell a c cost r m)
     (now : Inside p lib H cell x R e (vs ++ [v, s]) r m out)
     (stay : Copy heap out (r 12) (r 12) 72) :
     Judged p lib H cell x R e vs r code s v m out := by
@@ -91,7 +91,7 @@ theorem Judged.next (h : Judged p lib H cell x R d us r code s v m heap)
 
 /-- The state can be printed. -/
 theorem Judged.arguments (h : Judged p lib H cell x R d us r code s v m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (w11 : w 11 = r 12) :
+    (site : Site p lib H P genesis I x cell a c cost r m) (w11 : w 11 = r 12) :
     LogCall.state.Arguments p H log c w heap := by
   have object := site.state.object
   have one := h.now.texts.live s (by simp)
@@ -102,7 +102,7 @@ theorem Judged.arguments (h : Judged p lib H cell x R d us r code s v m heap)
 
 /-- The strings of the state are not on the stack. -/
 theorem Judged.off (h : Judged p lib H cell x R d us r code s v m heap)
-    (site : Site p lib H P genesis I x cell a c r m) {b : Word}
+    (site : Site p lib H P genesis I x cell a c cost r m) {b : Word}
     (part : Part (b, 32) (stackOf r)) : b ≠ v.at_ ∧ b ≠ s.at_ := by
   have gap := site.stateGap
   have state := site.state.object
