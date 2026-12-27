@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Texts
 import BtcLean.Impl.ISA.RV64.Chain.RootFrame
+import BtcLean.Impl.ISA.RV64.Chain.RootKnown.RootCheckRegs
 
 /-!
   # CheckMerkleRoot in Core on RV64
@@ -20,21 +21,6 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {b : BtcLean.Block}
   {m mid heap : Memory} {r u : Nat → Word} {cell : Word}
-
-/-- The registers after the prologue. -/
-structure RootCheckRegs (cell : Word) (r u : Nat → Word) : Prop where
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 160#64
-  /-- The block. -/
-  u8 : u 8 = r 10
-  /-- The state. -/
-  u9 : u 9 = r 11
-  /-- The result false. -/
-  u19 : u 19 = 0#64
-  /-- The address of the guard. -/
-  u20 : u 20 = cell
-  /-- Registers that the function never touches. -/
-  kept : Keeps [3, 4, 21, 22, 23, 24, 25, 26, 27] u r
 
 /-- The function knows the root and the flag. -/
 structure RootKnown (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
@@ -123,7 +109,8 @@ theorem rootKnown (host : Host p lib cell m) (code : Linked p CoreBlockRV64.imag
   have fixed : Fixed p.writable (r 10 + 36#64, 32) :=
     object.fixed.part (part_slice (o := 36) (by decide))
   rv_run code'
-  rv_call (leads_compare (n := 32) (al := 1) (be := 1) cover.compare) with q fin changes ⟨zero, _⟩
+  rv_call (leads_equalBytes (n := 32) (al := 1) (be := 1) cover.compare) with q fin changes
+    ⟨zero, _⟩
   rw [show w 2 - 4096#64 = r 2 - 4256#64 by rw [u2, BitVec.sub_sub]; rfl] at changes
   have last : Since H [] [(r 2 - 4256#64, 4096)] 0 out fin :=
     .changes changes (by

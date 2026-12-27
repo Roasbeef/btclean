@@ -23,4 +23,8 @@ def Reached (pc : Word) (hold : (Nat → Word) → Memory → Prop) (t : State) 
 theorem reached {pc : Word} {hold : (Nat → Word) → Memory → Prop} (h : hold u heap) :
     Leads p lib ⟨pc, u, heap⟩ (Reached pc hold) := .done ⟨rfl, h⟩
 
+/-- Two steps keep the registers. -/
+theorem keeps_after {l : List Nat} {v w : Nat → Word} (h : Keeps l w v) (k : Keeps l v u) :
+    Keeps l w u := fun j mem => (h j mem).trans (k j mem)
+
 end BtcLean.Impl.ISA.RV64.Chain

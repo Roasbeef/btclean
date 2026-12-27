@@ -116,7 +116,7 @@ Checked claims:
 Why it matters: pay-to-pubkey-hash, pay-to-script-hash and the SegWit v0
 programs all commit to keys and scripts through these digests, so the
 independent spend rule needs its own definitions of them.
-[SHA-1](Sha1.lean) · [RIPEMD-160](Ripemd160.lean) · [HASH160](Hash160.lean) · [Vectors](../../Tests/ScriptHashes.lean)
+[SHA-1](Sha1.lean) · [RIPEMD-160](Ripemd160.lean) · [HASH160](Hash160.lean) · [SipHash](SipHash.lean) · [Vectors](../../Tests/ScriptHashes.lean)
 
 ## HMAC-SHA256 and SHRINCS
 

@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.MerkleScan
+import BtcLean.Impl.ISA.RV64.Chain.MerkleRound.Padded
 
 /-!
   # One level of Core's merkle computation on RV64
@@ -24,19 +25,8 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell v b c : Word}
   {n cap size : Nat} {m heap : Memory} {r u : Nat → Word} {xs : List Hash256} {f : Bool}
 
-/-- The vector holds an even level with the same next level as `xs`. -/
-structure Padded (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell v b : Word)
-    (n cap : Nat) (r : Nat → Word) (m : Memory) (xs : List Hash256) (f : Bool) (u : Nat → Word)
-    (heap : Memory) : Prop where
-  /-- The frame. -/
-  saved : RootSaved p lib cell r heap
-  /-- The level. -/
-  level : ∃ c size ys, Level p H v b n cap r m c size ys heap ∧ RootRegs cell v c f r u ∧
-    u 15 = c + BitVec.ofNat 64 (32 * ys.length) ∧ ys.length % 2 = 0 ∧ xs.length ≤ ys.length ∧
-    ys.length ≤ xs.length + 1 ∧ foldLevel ys = foldLevel xs
-
 /-- The state at the start of a round. -/
-structure Round (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell v b : Word)
+structure PairRound (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell v b : Word)
     (n cap : Nat) (r : Nat → Word) (m : Memory) (xs : List Hash256) (f : Bool) (u : Nat → Word)
     (heap : Memory) : Prop where
   /-- The frame. -/
@@ -237,7 +227,7 @@ theorem leads_pairs (cover : lib.Covers (pairLibrary p)) (site : RootSite p H v 
     Leads p lib ⟨coreRV64ComputeMerkleRootBase + 88#64, u, heap⟩ (Reached
       (if 1 < (foldLevel xs).length then coreRV64ComputeMerkleRootBase + 76#64
         else coreRV64ComputeMerkleRootBase + 158#64)
-      (Round p lib H cell v b n cap r m (foldLevel xs) f)) := by
+      (PairRound p lib H cell v b n cap r m (foldLevel xs) f)) := by
   obtain ⟨saved, c, size, ys, level, regs, u15, even, low, high, next⟩ := now
   rw [← next]
   obtain ⟨k, count⟩ : ∃ k, ys.length = 2 * k := ⟨ys.length / 2, by omega⟩

@@ -14,7 +14,7 @@ import BtcLean.Impl.ISA.RV64.CoreCompareLibrary
   Checked claims:
   * `leads_new`: `operator new` returns a new block.
   * `leads_delete`: `operator delete` takes a block back.
-  * `leads_compare`: `memcmp` returns zero exactly for equal bytes.
+  * `leads_equalBytes`: `memcmp` returns zero exactly for equal bytes.
   * `leads_handed`: the caller continues after such a call.
 -/
 
@@ -65,14 +65,17 @@ syntax "rv_heap " term " with " ident ident ident ident rcasesPat : tactic
 
 macro_rules
   | `(tactic| rv_heap $spec with $q $heap $same $keeps $out) => `(tactic|
-    (refine leads_handed (by apply $spec <;> rv_side) (by assumption) ?_
+    (refine leads_handed (by apply $spec <;> first
+       | (simp only [↓readPut, readKnown, subLiteral]; done)
+       | rv_side) (by assumption) ?_
      intro $q $heap top kept $keeps out frozen
      have $same := frozen
      rv_settle kept
      try simp only [↓readPut] at top $keeps:ident out
      rv_transport frozen
      simp only [↓readPut, readKnown]
-     obtain $out := out))
+     revert out
+     rintro $out:rcasesPat))
 
 /-- A part of a range in use is in use. -/
 theorem taken_part {k : Nat} (h : H.Owned m a n) (part : Part (b, k) (a, n)) : H.Owned m b k :=
@@ -154,7 +157,7 @@ theorem leads_delete (cover : lib.Covers (heapLibrary H)) (link : (r 1).toNat % 
   exact ⟨back, release.keeps, release⟩
 
 /-- A call of `memcmp`. -/
-theorem leads_compare (cover : lib.Covers (compareLibrary p)) (link : (r 1).toNat % 2 = 0)
+theorem leads_equalBytes (cover : lib.Covers (compareLibrary p)) (link : (r 1).toNat % 2 = 0)
     (stack : Owned p.readable p.writable 16 (r 2 - 4096#64, 4096))
     (size : r 12 = BitVec.ofNat 64 n) (small : n < 2 ^ 64) (left : Shown p.readable al (r 10, n))
     (right : Shown p.readable be (r 11, n)) (one : Apart (r 2 - 4096#64, 4096) (r 10, n))

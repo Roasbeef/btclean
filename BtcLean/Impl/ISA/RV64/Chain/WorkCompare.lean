@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
+import BtcLean.Impl.ISA.RV64.Chain.Before
 import BtcLean.Impl.ISA.RV64.Chain.SetCompact
 import BtcLean.Impl.ISA.RV64.Chain.UintCompare
 
@@ -21,19 +22,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
-variable {p : Permissions} {lib : Library} {cell a b : Word} {m : Memory} {r : Nat → Word}
-
-/-- The sequence number of the entry at `a`. -/
-def sequence (m : Memory) (a : Word) : Int := ((readLE m (a + 140#64) 4).setWidth 32).toInt
-
-/-- The entry at `a` comes before the entry at `b`: it has less work, or the
-same work and a later arrival, or the higher address if all else agrees. -/
-def Before (m : Memory) (a b : Word) : Prop :=
-  number m (a + 40#64) 32 < number m (b + 40#64) 32 ∨
-    number m (a + 40#64) 32 = number m (b + 40#64) 32 ∧
-      (sequence m b < sequence m a ∨ sequence m a = sequence m b ∧ b.toNat < a.toNat)
-
-instance instDecidableBefore : Decidable (Before m a b) := by unfold Before; infer_instance
+variable {p : Permissions} {lib : Library} {cell : Word} {m : Memory} {r : Nat → Word}
 
 private theorem order_less_iff (x y : Nat) : (order x y).toInt < 0 ↔ x < y := by
   rw [order]

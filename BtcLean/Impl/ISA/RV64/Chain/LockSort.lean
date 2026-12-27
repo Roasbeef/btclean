@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.TimeMove
-import BtcLean.Impl.ISA.RV64.Chain.LockValues
+import BtcLean.Impl.ISA.RV64.Chain.LockFits
 import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
 
 /-!

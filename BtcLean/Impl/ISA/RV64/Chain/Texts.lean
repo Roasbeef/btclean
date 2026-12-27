@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.StateInvalid
+import BtcLean.Impl.ISA.RV64.Chain.Texts.Text
 
 /-!
   # The strings of a reject path in Core on RV64
@@ -23,26 +24,6 @@ open Wide
 
 variable {p : Permissions} {H : Heap (Data p)} {m1 m heap : Memory} {a : Word} {n c d : Nat}
   {bs R T : List (Word × Nat)} {s : Word × Nat}
-
-/-- Only writable bytes have changed since the memory `m`. The tactics carry this fact
-along with every step. -/
-def Later (p : Permissions) (m heap : Memory) : Prop := Frozen p m heap
-
-/-- Nothing has changed. -/
-theorem Later.refl : Later p m m := Frozen.refl
-
-/-- One more step. -/
-theorem Later.frozen (h : Later p m1 m) (keep : Frozen p m heap) : Later p m1 heap :=
-  Frozen.trans h keep
-
-/-- A string object: its address, its length and its block on the heap. -/
-structure Text where
-  /-- The address of the object. -/
-  at_ : Word
-  /-- The length. -/
-  size : Nat
-  /-- The block, if there is one. -/
-  blocks : List (Word × Nat)
 
 variable {t : Text} {ts us vs : List Text}
 

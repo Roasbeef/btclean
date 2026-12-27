@@ -2,6 +2,9 @@ import BtcLean.Consensus.BlockMerkle
 import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves
 import BtcLean.Impl.ISA.RV64.Chain.Texts
 import BtcLean.Impl.ISA.RV64.Chain.TextLength
+import BtcLean.Impl.ISA.RV64.Chain.RootFrame.Flag
+import BtcLean.Impl.ISA.RV64.Chain.RootFrame.CheckCover
+import BtcLean.Impl.ISA.RV64.Chain.RootFrame.RootCheckSite
 
 /-!
   # The frame of CheckMerkleRoot in Core on RV64
@@ -32,47 +35,6 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m mid heap : Mem
 /-- The transactions survive changes of writable bytes. -/
 theorem TxsAt.frozen {xs : List Tx} (h : TxsAt p a xs m) (keep : Frozen p m heap) :
     TxsAt p a xs heap := VectorAt.frozen h keep
-
-/-- A flag of an object. If it is set then `P` holds. -/
-structure Flag (p : Permissions) (H : Heap (Data p)) (a : Word) (P : Prop) (m : Memory) : Prop where
-  /-- The program may use the byte. -/
-  own : Owned p.readable p.writable 1 (a, 1)
-  /-- The byte is in use. -/
-  taken : H.Owned m a 1
-  /-- The meaning. -/
-  value : readLE m a 1 ≠ 0#64 → P
-
-/-- The functions that the check calls. -/
-structure CheckCover (p : Permissions) (lib : Library) (H : Heap (Data p)) : Prop extends
-    RootCover p lib H where
-  /-- `strlen`. -/
-  texts : lib.Covers (textLibrary p)
-
-/-- What the caller of the check provides. A0 is the block and A1 the state. -/
-structure RootCheckSite (p : Permissions) (H : Heap (Data p)) (b : BtcLean.Block) (r : Nat → Word)
-    (m : Memory) : Prop where
-  /-- The return address is even. -/
-  link : (r 1).toNat % 2 = 0
-  /-- The stack of the function and of the functions that it calls. -/
-  stack : Owned p.readable p.writable 16 (r 2 - 4624#64, 4624)
-  /-- The stack is in use. -/
-  stackTaken : H.Owned m (r 2 - 4624#64) 4624
-  /-- The header of the block. -/
-  header : HeaderAt p (r 10) b.header m
-  /-- The transactions of the block. -/
-  txs : TxsAt p (r 10 + 80#64) b.txs.val m
-  /-- The flag of the block. -/
-  flag : Flag p H (r 10 + 106#64) b.MerkleChecked m
-  /-- The flag is not on the stack. -/
-  flagGap : Apart (r 2 - 4624#64, 4624) (r 10 + 106#64, 1)
-  /-- The state has no verdict yet. -/
-  state : FreshState p H (r 11) m
-  /-- The state is not on the stack. -/
-  stateGap : Apart (r 2 - 4624#64, 4624) (r 11, 72)
-  /-- The texts of the rejections. -/
-  texts : Constant p coreRV64RootTextsBase coreRV64RootTexts m
-  /-- The number of transactions is not too large. -/
-  small : 64 * b.txs.val.length ≤ largeLimit
 
 /-- The number of requests of `BlockMerkleRoot`. -/
 def rootCost (n : Nat) : Nat := units (64 * n) + units (32 * n)

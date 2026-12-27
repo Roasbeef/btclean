@@ -6,6 +6,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Call
   Checked claims:
   * The words are the same if their range is unchanged.
   * Only zero has no words.
+  * An empty slice is zero, and a slice with one word has its value.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -37,6 +38,21 @@ theorem Limbs.same (h : Limbs m d len cap v) (same : Same (d, 8 * cap) m heap) :
       same x (Part.head (by have := h.fit; omega) x hit)
     exact inner.number.trans h.value
   high := h.high
+
+/-- An empty slice is zero. -/
+theorem Limbs.nil (m : Memory) (d : Word) : Limbs m d 0 0 0 :=
+  ⟨le_rfl, by decide, rfl, fun some => absurd rfl some⟩
+
+/-- A slice with one word. -/
+theorem Limbs.single (word : readLE m d 8 = BitVec.ofNat 64 v) (some : v ≠ 0)
+    (small : v < 2 ^ 64) : Limbs m d 1 1 v where
+  fit := le_rfl
+  small := by decide
+  value := by
+    have := readLE_toNat m d (n := 8) le_rfl
+    rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt small] at this
+    exact this.symm
+  high _ := Nat.pos_of_ne_zero some
 
 /-- Only zero has no words. -/
 theorem Limbs.zero_iff (h : Limbs m d len cap v) : len = 0 ↔ v = 0 := by
