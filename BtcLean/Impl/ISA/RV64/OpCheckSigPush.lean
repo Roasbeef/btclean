@@ -24,7 +24,6 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute
 

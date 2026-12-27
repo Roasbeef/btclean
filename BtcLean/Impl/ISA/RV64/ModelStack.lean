@@ -50,7 +50,7 @@ private theorem seat_nat (small : depth ≤ 2 ^ 40) :
 /-- An address in the used part of the arena, below it, or above the stack is not
 in the stack area. -/
 theorem seat_off (small : depth ≤ 2 ^ 40)
-    (place : x.toNat < 0x4000000 + 8 * 2 ^ 42 ∨ 0x600000000088 ≤ x.toNat) :
+    (place : x.toNat < 0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) ∨ 0x600000000088 ≤ x.toNat) :
     (seat depth).Off x := by
   change depth + 136 ≤ (x - (old - word depth)).toNat
   rw [BitVec.toNat_sub, seat_nat small]
@@ -61,7 +61,7 @@ theorem seat_safe (used : arena.used m = 6070) (free : ¬arena.Record x)
     (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x600000000000 ≤ x.toNat) :
     arena.strict.Safe old m x := by
   refine ⟨?_, free, ?_⟩
-  · change x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
+  · change x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) ≤ x.toNat
     omega
   change x.toNat < 2 ^ 46 ∨ old.toNat ≤ x.toNat
   rw [show old.toNat = 0x600000000000 from rfl]
@@ -105,7 +105,7 @@ theorem seat_frame (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
       have high : 0x600000000000 ≤ x.toNat := lo
       omega
     change 2 ^ 46 ≤ x.toNat at lo
-    change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
+    change 0x4000000 + 8 * (7 * 2 ^ 40 - 2 ^ 23) ≤ x.toNat
     omega
   guard := ⟨by decide, readable_from (by decide) (by decide),
     (Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)).mono fun _ => .inl⟩

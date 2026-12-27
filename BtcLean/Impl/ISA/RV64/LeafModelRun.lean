@@ -56,7 +56,7 @@ theorem leaf_steps (l : P.Fits) (s : P.Spends spend) :
 
 /-- The loop calls Step for the first opcode of the leaf script. -/
 theorem leaf_round (l : P.Fits) (parses : Spend.Parses P.script)
-    (rich : P.script.length * fee + spare ≤ 8 * (2 ^ 42 - 6088)) :
+    (rich : P.script.length * fee + spare ≤ 8 * (7 * 2 ^ 40 - 2 ^ 23 - 6088)) :
     Round (P.job spend fee 0x2000) (P.dawn 0x3000 spare) P.link P.state where
   pc := rfl
   back := rfl
@@ -83,7 +83,7 @@ theorem leaf_runs (l : P.Fits) (s : P.Spends spend) (parses : Spend.Parses P.scr
       ∃ w', Relation.ReflTransGen (RunStep j.ctx) (P.script, w.st) ([], w'.st) ∧
         Reached j w w' P.link P.state t) P.state :=
   have N := leaf_opcodes l s
-  have rich : P.script.length * fee + 24 ≤ 8 * (2 ^ 42 - 6088) := by
+  have rich : P.script.length * fee + 24 ≤ 8 * (7 * 2 ^ 40 - 2 ^ 23 - 6088) := by
     have := l.script
     unfold fee
     omega

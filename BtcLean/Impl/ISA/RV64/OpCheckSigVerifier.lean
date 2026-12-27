@@ -144,7 +144,7 @@ the Verify method. -/
 theorem Env.verify (env : Env p H S V E a c flags script sig key m)
     (frame : Frame p H S V E a c script sig key)
     (object : Object false c.vm c.slices c.cur key.length sig.length script.length
-      method (a.sp + word 432) m) :
+      method (a.sp + word 432) m) (parsed : key.length ≠ 32) :
     BaseVerify.Env p H S V (c.verify a.sp) (script.drop c.cur.sep) sig key method m := by
   have held := frame.place.held
   have deep := frame.deep
@@ -183,7 +183,9 @@ theorem Env.verify (env : Env p H S V E a c flags script sig key m)
     lined := env.lined
     sized := env.sized
     index := ⟨engine 72 8 (by decide), env.index⟩
-    cache := ⟨engine 88 8 (by decide), env.cache⟩
+    cache := ⟨engine 88 8 (by decide), env.cache.now (fun _ h => h.callee held (k := 184)
+      (d := 240 + S.depth + V.depth) (n := 176) (by omega) (by omega)) fun _ _ => rfl⟩
+    parsed := parsed
     slot := wide env.slot
     records := wide env.records
     hits := wide env.hits

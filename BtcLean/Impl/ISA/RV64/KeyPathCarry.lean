@@ -75,10 +75,10 @@ theorem lined_kept {P : Word → Prop} {tx : Word} (h : TxRead.Aligned m tx)
   exact h.output j hj
 
 /-- The arguments keep their meaning if their bytes and their registers do. -/
-theorem KeySpend.kept (h : KeySpend p I m r ctx witness key sig most)
+theorem KeySpend.kept (h : KeySpend p lib H e fee I m r ctx witness key sig most)
     (same : ∀ x, I x → heap x = m x) (sub : ∀ x, I x → J x)
     (regs : ∀ k ∈ [10, 11, 12, 13, 14, 15, 16, 17, 8, 9, 19, 20], r' k = r k) :
-    KeySpend p J heap r' ctx witness key sig most := by
+    KeySpend p lib H e fee J heap r' ctx witness key sig most := by
   have both : ∀ x, p.readable x ∧ I x → heap x = m x := fun x h => same x h.2
   have more : ∀ x, p.readable x ∧ I x → p.readable x ∧ J x := fun x h => ⟨h.1, sub x h.2⟩
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at regs
@@ -99,7 +99,7 @@ theorem KeySpend.kept (h : KeySpend p I m r ctx witness key sig most)
   · rw [r10]
     exact h.full
   · rw [r20]
-    exact h.cache
+    exact h.cache.now sub same
   · rw [r16]
     exact (h.tx.kept both).mono fun x at_ => more x at_
   · rw [r16]
@@ -129,15 +129,18 @@ private theorem held {t : Word × Array (BitVec 8)} (h : Constant p I m t)
 theorem BuildTools.carry (h : BuildTools p lib H depth I m e fee most) (sub : ∀ x, I x → J x)
     (same : ∀ x, I x → heap x = m x) (deep : e ≤ less) :
     BuildTools p lib H less J heap e fee most := by
-  obtain ⟨⟨hash, texts, table, annex, schnorr, quiet⟩, ⟨parse, type, schnorr', errors⟩, text⟩ := h
+  obtain ⟨⟨hash, texts, table, annex, quiet⟩, ⟨parse, type, schnorr, errors⟩, text⟩ := h
   refine ⟨⟨{ hash with
       texts := fun t mem => moved (hash.texts t mem) sub same
       constants := fun t mem => held (hash.constants t mem) sub same
       types := fun k => held (hash.types k) sub same
+      buffer := hash.buffer.widen sub same
       wire := hash.wire.widen sub same
-      deep := deep }, fun t mem => moved (texts t mem) sub same, held table sub same, annex,
-      schnorr, ⟨quiet.1.mono fun x h => ⟨h.1, sub x h.2⟩, ?_⟩⟩,
-    ⟨fun t mem => moved (parse t mem) sub same, held type sub same, schnorr', errors⟩,
+      writers := hash.writers.widen sub same
+      tagged := hash.tagged.widen sub same
+      deep := deep }, fun t mem => moved (texts t mem) sub same, held table sub same,
+      annex.widen sub same, ⟨quiet.1.mono fun x h => ⟨h.1, sub x h.2⟩, ?_⟩⟩,
+    ⟨fun t mem => moved (parse t mem) sub same, held type sub same, schnorr, errors⟩,
     moved text sub same⟩
   exact (read_kept (fun x (at_ : p.readable x ∧ I x) => same x at_.2) quiet.1).trans quiet.2
 

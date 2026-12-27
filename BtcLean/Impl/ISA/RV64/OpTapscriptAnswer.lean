@@ -44,7 +44,7 @@ def Answered (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : Wor
   | some true => Tested q sig true t.regs ∧
       InOp p H sp g depth I start first (checkSig + 2054) (kept q link sig) cost t
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link x o b : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link x o b sc : Word}
   {depth cost e fee most : Nat} {I : Word → Prop} {start first : Memory} {s : State}
   {q : Operands} {sig key : List UInt8} {area : List (Nat × Nat)} {ctx : SpendContext}
   {annex : Option (List UInt8)} {ext : ScriptPathExtension} {l : Fields}
@@ -123,7 +123,8 @@ theorem checkRun (tools : CallTools p lib H (depth - 480) I start e fee most)
     (keys : SliceReg (fun x => p.readable x ∧ I x) start q.key (word key.length) q.keyCap key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) start q.sig (word sig.length) q.sigCap sig)
     (full : key.length = 32 → q.key ≠ 0)
-    (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most) (signed : sig ≠ [])
+    (check : TapscriptCheck p I start q.vm x ctx annex ext key sig most sc)
+    (cache : SigCache.TapCache p lib H e most fee I start sc) (signed : sig ≠ [])
     (even : link &&& ~~~1 = link) (deep : 8 ≤ e ∧ e + 568 ≤ depth)
     (room : cost + checkCost H fee ext annex ≤ H.room first) :
     Served p lib (Answered p H sp g depth I start first q link sig
@@ -152,7 +153,7 @@ theorem checkRun (tools : CallTools p lib H (depth - 480) I start e fee most)
     refine (verifyCall (c := 432) (copies := copies) tools
       (⟨hy.pc, hy.stack, hy.thread, joined⟩ :
         InOp p H sp g depth I start first dispatch (kept q link sig) (cost + buildCost H fee + 0) y)
-      y1 (by decide) y10 taken hv.locals.frame hy.locals.effect words (by decide) (by decide)
+      y1 (by decide) y10 taken cache hv.locals.frame hy.locals.effect words (by decide) (by decide)
       (by decide) check (of_decide_eq_true rfl) (by decide) deep (by omega)).bind
       fun z ⟨hz, bit⟩ => ?_
     have rest {bit : Bool} (at_ : z.regs 10 &&& 0xff = if bit then 1 else 0) :=

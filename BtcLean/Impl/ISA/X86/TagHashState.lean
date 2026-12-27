@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Core.Bip143.Copy
+import BtcLean.Impl.ISA.FrameObject
 import BtcLean.Impl.ISA.X86.GoNested
 import BtcLean.Impl.ISA.X86.GoParts
 import BtcLean.Impl.ISA.X86.ShaCalls
@@ -27,22 +28,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g a ret src base : Word}
   {depth e fee cost n : Nat} {I : Word → Prop} {start first m heap : Memory} {l : Fields}
   {u : State} {msg input : List UInt8} {post : State → Prop}
-
-/-- An object in the frame of a routine lies outside the lower part of the
-frame. -/
-theorem inner {top off cut : Nat} (f : GoFrame p H ⟨sp, depth, top⟩ g I start m) (away : cut ≤ off)
-    (fits : off + n ≤ top) : GoOwned p H ⟨sp, depth, cut⟩ I (sp + word off) n m := by
-  have low := f.held.deep
-  have high := (f.held.base f.held.write).1
-  dsimp only at low high
-  have slot := f.slot fits
-  refine ⟨f.held.high f.held.read fits, f.held.high f.held.write fits, slot,
-    ⟨slot.1, fun i hi => ?_⟩, f.spare fits⟩
-  unfold StackArea.Off
-  dsimp only
-  rw [BitVec.toNat_sub, StackArea.below_nat (by omega), BitVec.toNat_add, BitVec.toNat_add, word,
-    BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  omega
 
 /-- The words of the state are known words. -/
 theorem peeked (h : Kept p H layout sp g depth I start first l cost m) :
@@ -135,7 +120,7 @@ theorem reset (h : Kept p H layout sp g depth I start first (state (fun _ => 0) 
     Served p lib post u := by
   have k := h.entered at_ deep
   have cut : 56 ≤ layout.top := by decide
-  have own := inner k.frame (off := 144) (n := 120) (cut := 56) (by decide) (by decide)
+  have own := k.frame.object (off := 144) (n := 120) (cut := 56) (by decide) (by decide)
   have zero : ∀ i < 8 * 15, u.mem (sp + word 144 + word i) = 0 :=
     words_copied (heap := u.mem) (m := fun _ => 0) (b := 0) fun i lt => by
       have at_ := k.holds _ (List.mem_append_left _ (state_get _ lt))

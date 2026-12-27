@@ -1,0 +1,135 @@
+import BtcLean.Impl.ISA.HeldBuffer
+import BtcLean.Impl.ISA.SegwitImages
+import BtcLean.Impl.ISA.Spend.BodySpan
+import BtcLean.Impl.ISA.RV64.GoEnter
+import BtcLean.Script.Sighash.Common
+
+/-!
+  # What the Taproot code needs from the writers on RV64
+
+  The signature hash, the leaf hash and the hash of the annex call WriteVarBytes,
+  WriteTxOut, WriteOutPoint and binary.Write for a bytes.Buffer. This module
+  states what a caller needs to know about these calls, in every frame whose
+  inputs contain the linked code.
+
+  Checked claims:
+  * The facts stay valid for a caller with more inputs.
+-/
+
+namespace BtcLean.Impl.ISA.RV64
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.Spend
+open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Serialize
+
+/-- Every run of the writers appends the serialization of its argument to the
+buffer, and its error is nil. A run may use `depth` bytes of stack and takes at
+most `fee` from the heap. The buffer holds at most `most` bytes. The inputs of the
+caller contain `K` with the values of `code`. -/
+structure BufferRuns (p : Permissions) (lib : Library) (H : GoHeap) (depth most fee : Nat)
+    (K : Word → Prop) (code : Memory) : Prop where
+  /-- WriteVarBytes appends the length and the bytes of a slice. -/
+  script : ∀ (I : Word → Prop) (start : Memory) (ptr cap : Word) (msg input : List UInt8)
+    (s : State),
+    (∀ x, K x → I x) → (∀ x, K x → start x = code x) →
+    GoEnter p H depth 56 btcdRV64WriteVarBytesBase btcdRV64WriteVarBytes I start s →
+    s.regs 10 = btcdRV64WriterITabBase →
+    Mapped btcdRV64WriterITabBase btcdRV64WriterITab s.mem →
+    HeldBuffer p H ⟨s.regs 2, depth, 56⟩ I (s.regs 11) ptr cap msg s.mem →
+    msg.length + (Script.Sighash.serializeScriptCode input).length ≤ most → s.regs 12 = 0 →
+    s.regs 14 = word input.length → input.length ≤ (s.regs 15).toNat →
+    Source p H ⟨s.regs 2, depth, 56⟩ s.mem (s.regs 13) input.length →
+    Clear [(s.regs 11, 40), (ptr, cap.toNat)] (s.regs 13) input.length →
+    ShaReply.argument s.mem (s.regs 13) (s.regs 14) = input → fee ≤ H.room s.mem →
+    Served p lib (fun t => Back s t ∧ t.regs 10 = 0 ∧
+      Appends p H (s.regs 11) ptr cap (msg ++ Script.Sighash.serializeScriptCode input)
+        s.mem t.mem ∧
+      GoEffect p writerAssert H (s.regs 2) [(s.regs 11, 40), (ptr, cap.toNat), (s.regs 2 + 8, 48)]
+        fee s.mem t.mem) s
+  /-- WriteTxOut appends the serialization of one output. -/
+  output : ∀ (I : Word → Prop) (start : Memory) (ptr cap : Word) (msg : List UInt8)
+    (s : State),
+    (∀ x, K x → I x) → (∀ x, K x → start x = code x) →
+    GoEnter p H depth 40 btcdRV64WriteTxOutBase btcdRV64WriteTxOut I start s →
+    s.regs 10 = btcdRV64WriterITabBase →
+    Mapped btcdRV64WriterITabBase btcdRV64WriterITab s.mem →
+    HeldBuffer p H ⟨s.regs 2, depth, 40⟩ I (s.regs 11) ptr cap msg s.mem →
+    s.regs 12 = 0 → s.regs 13 = 0 →
+    msg.length + (Codec.encode (TxRead.output s.mem (s.regs 14))).length ≤ most →
+    fee ≤ H.room s.mem → (s.regs 14).toNat % 8 = 0 →
+    Source p H ⟨s.regs 2, depth, 40⟩ s.mem (s.regs 14) 32 →
+    Clear [(s.regs 11, 40), (ptr, cap.toNat)] (s.regs 14) 32 →
+    Source p H ⟨s.regs 2, depth, 40⟩ s.mem (readLE s.mem (s.regs 14 + 8) 8)
+      (TxRead.count s.mem (s.regs 14 + 8)) →
+    Clear [(s.regs 11, 40), (ptr, cap.toNat)] (readLE s.mem (s.regs 14 + 8) 8)
+      (TxRead.count s.mem (s.regs 14 + 8)) →
+    TxRead.count s.mem (s.regs 14 + 8) ≤ (readLE s.mem (s.regs 14 + 24) 8).toNat →
+    Served p lib (fun t => Back s t ∧ t.regs 10 = 0 ∧
+      Appends p H (s.regs 11) ptr cap (msg ++ Codec.encode (TxRead.output s.mem (s.regs 14)))
+        s.mem t.mem ∧
+      GoEffect p writerAssert H (s.regs 2) [(s.regs 11, 40), (ptr, cap.toNat), (s.regs 2 + 8, 32)]
+        fee s.mem t.mem) s
+  /-- WriteOutPoint appends the 36 bytes of an outpoint. -/
+  outpoint : ∀ (I : Word → Prop) (start : Memory) (ptr cap : Word) (msg : List UInt8)
+    (s : State),
+    (∀ x, K x → I x) → (∀ x, K x → start x = code x) →
+    GoEnter p H depth 40 btcdRV64WriteOutPointBase btcdRV64WriteOutPoint I start s →
+    s.regs 10 = btcdRV64WriterITabBase →
+    Mapped btcdRV64WriterITabBase btcdRV64WriterITab s.mem →
+    HeldBuffer p H ⟨s.regs 2, depth, 40⟩ I (s.regs 11) ptr cap msg s.mem →
+    s.regs 12 = 0 → s.regs 13 = 0 →
+    msg.length + 36 ≤ most → fee ≤ H.room s.mem → (s.regs 14).toNat % 8 = 0 →
+    Source p H ⟨s.regs 2, depth, 40⟩ s.mem (s.regs 14) 36 →
+    Clear [(s.regs 11, 40), (ptr, cap.toNat)] (s.regs 14) 36 →
+    Served p lib (fun t => Back s t ∧ t.regs 10 = 0 ∧
+      Appends p H (s.regs 11) ptr cap (msg ++ ShaReply.argument s.mem (s.regs 14) 36)
+        s.mem t.mem ∧
+      GoEffect p writerAssert H (s.regs 2) [(s.regs 11, 40), (ptr, cap.toNat), (s.regs 2 + 8, 32)]
+        fee s.mem t.mem) s
+  /-- binary.Write appends an integer of four bytes in little-endian order. -/
+  number : ∀ (I : Word → Prop) (start : Memory) (ptr cap : Word) (msg : List UInt8)
+    (s : State),
+    (∀ x, K x → I x) → (∀ x, K x → start x = code x) →
+    GoEnter p H depth 56 btcdRV64BinaryWriteBase btcdRV64BinaryWrite I start s →
+    s.regs 10 = btcdRV64WriterITabBase →
+    Mapped btcdRV64WriterITabBase btcdRV64WriterITab s.mem →
+    HeldBuffer p H ⟨s.regs 2, depth, 56⟩ I (s.regs 11) ptr cap msg s.mem →
+    s.regs 12 = btcdRV64LittleEndianITabBase →
+    Mapped btcdRV64LittleEndianITabBase btcdRV64LittleEndianITab s.mem →
+    s.regs 13 = btcdRV64ZeroBase →
+    s.regs 14 = btcdRV64Uint32TypeBase ∧
+      Mapped btcdRV64Uint32TypeBase btcdRV64Uint32Type s.mem ∨
+      s.regs 14 = btcdRV64Int32TypeBase ∧
+      Mapped btcdRV64Int32TypeBase btcdRV64Int32Type s.mem →
+    msg.length + 4 ≤ most → fee ≤ H.room s.mem → (s.regs 15).toNat % 4 = 0 →
+    Source p H ⟨s.regs 2, depth, 56⟩ s.mem (s.regs 15) 4 →
+    Clear [(s.regs 11, 40), (ptr, cap.toNat)] (s.regs 15) 4 →
+    Served p lib (fun t => Back s t ∧ t.regs 10 = 0 ∧
+      Appends p H (s.regs 11) ptr cap (msg ++ ShaReply.argument s.mem (s.regs 15) 4)
+        s.mem t.mem ∧
+      GoEffect p writerAssert H (s.regs 2) [(s.regs 11, 40), (ptr, cap.toNat), (s.regs 2 + 8, 48)]
+        fee s.mem t.mem) s
+
+variable {p : Permissions} {lib : Library} {H : GoHeap} {depth most fee : Nat}
+  {I K : Word → Prop} {code m : Memory}
+
+/-- The facts for a caller with more inputs. -/
+theorem BufferRuns.widen (h : BufferRuns p lib H depth most fee K code) (sub : ∀ x, K x → I x)
+    (same : ∀ x, K x → m x = code x) : BufferRuns p lib H depth most fee I m where
+  script J start ptr cap msg input s sub' same' :=
+    h.script J start ptr cap msg input s (fun x mem => sub' x (sub x mem))
+      fun x mem => (same' x (sub x mem)).trans (same x mem)
+  output J start ptr cap msg s sub' same' :=
+    h.output J start ptr cap msg s (fun x mem => sub' x (sub x mem))
+      fun x mem => (same' x (sub x mem)).trans (same x mem)
+  outpoint J start ptr cap msg s sub' same' :=
+    h.outpoint J start ptr cap msg s (fun x mem => sub' x (sub x mem))
+      fun x mem => (same' x (sub x mem)).trans (same x mem)
+  number J start ptr cap msg s sub' same' :=
+    h.number J start ptr cap msg s (fun x mem => sub' x (sub x mem))
+      fun x mem => (same' x (sub x mem)).trans (same x mem)
+
+end BtcLean.Impl.ISA.RV64

@@ -57,7 +57,7 @@ theorem closeRun {ptr : Word} {bit : Bool} {ordinal count : Nat}
     (clean : readLE t.mem (vm + word 0) 4 &&& 32 = 0)
     (own : bit = true → GoKept p H ⟨base old, depth, 392⟩ I ptr 1 t.mem ∧ t.mem ptr = 1 ∧
       DisjointRead ptr 1 vm 440 ∧ DisjointRead ptr 1 main (24 * 1003))
-    (top : SliceAt t.mem (StackPush.slot main d) ptr (word bit.toNat) (word bit.toNat))
+    (top : NewEngine.SliceAt t.mem (StackPush.slot main d) ptr (word bit.toNat) (word bit.toNat))
     (room : H.charge 24 + H.charge 24 ≤ H.room t.mem)
     (next : ∀ u, u.pc = ra → u.regs 2 = old + 200 → u.regs 27 = g →
       (u.regs 10 == 0) = bit → (∀ x, I x → u.mem x = t.mem x) → Served p lib post u) :
@@ -122,7 +122,7 @@ theorem closeRun {ptr : Word} {bit : Bool} {ordinal count : Nat}
       have h1 := field 296 8 (by decide) (by decide)
       have h2 := field 304 8 (by decide) (by decide)
       have h := after.header
-      simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at h ⊢
+      simp only [NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at h ⊢
       exact ⟨h0.trans h.1, h1.trans h.2.1, h2.trans h.2.2⟩
     bound := bound
     top := by

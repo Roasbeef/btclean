@@ -292,7 +292,7 @@ theorem Stage.signed (h : At (here + 596) (flagged link q o v kind) cost size ms
   by_cases any : anyoneCanPay kind = true
   · rw [ite_eq_left any] at ht next
     have script := script any
-    obtain ⟨-, -, -, -, -, align, span, lock, -⟩ := env.inputs.prev any
+    obtain ⟨-, -, -, -, -, align, span, lock, -, -, full⟩ := env.inputs.prev any
     refine .block (passOutpoint ht env) fun t ⟨ht, t1, args⟩ => ?_
     have record : Span (fun x => p.readable x ∧ I x) (row start v i) 96 :=
       env.inputs.tx.input i env.inputs.index.2
@@ -300,7 +300,7 @@ theorem Stage.signed (h : At (here + 596) (flagged link q o v kind) cost size ms
       (by simpa using record.field 0 36 (by decide)) (of_decide_eq_true rfl) (by omega) (by omega)
       fun t none ht => ?_
     refine .block (passSpent ht env none any) fun t ⟨ht, t1, args⟩ => ?_
-    refine ht.output env t1 (by decide) args align span lock (of_decide_eq_true rfl) (by omega)
+    refine ht.output env t1 (by decide) args align span lock full (of_decide_eq_true rfl) (by omega)
       (by omega) fun t none ht => ?_
     refine .block (passSequence ht env none) fun t ⟨ht, t1, t10, t11, t12, t14, t15⟩ => ?_
     refine ht.number env t1 (by decide) t10 t11 t12 (.inl t14) t15 (word_low _ _)

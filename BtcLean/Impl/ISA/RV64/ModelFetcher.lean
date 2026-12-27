@@ -43,7 +43,7 @@ private theorem table_reply (call : FetchPrevOut.TableCall permissions sp g n s)
       rw [call.type, call.size.2, show width btcdRV64TxOutPointerTypeBase = 8 by decide])]
 
 /-- The runtime answers the request for the table. -/
-theorem table_runtime (used : arena.used start.mem = k) (few : k + n.toNat ≤ 2 ^ 42)
+theorem table_runtime (used : arena.used start.mem = k) (few : k + n.toNat ≤ 7 * 2 ^ 40 - 2 ^ 23)
     (busy : ∀ x, protect x → Busy k x) :
     GivesTable permissions protect respond start (NewEngine.lookup root) g n := by
   intro s run call
@@ -61,7 +61,7 @@ theorem table_runtime (used : arena.used start.mem = k) (few : k + n.toNat ≤ 2
 
 /-- The table is the next free object. -/
 theorem table_place (via : ViaTable permissions protect respond sp g n q start stop)
-    (used : arena.used start.mem = k) (few : k + n.toNat ≤ 2 ^ 42) :
+    (used : arena.used start.mem = k) (few : k + n.toNat ≤ 7 * 2 ^ 40 - 2 ^ 23) :
     q = spot k ∧ arena.used stop.mem = k + n.toNat ∧ arena.Valid stop.mem := by
   obtain ⟨s, t, run, call, reply, -, at_, -, rest⟩ := via
   have size : (8 * n.toNat + 7) / 8 = n.toNat := by omega

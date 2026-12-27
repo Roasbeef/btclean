@@ -157,7 +157,7 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
     text := base1.text
     flags := engine.flags
     mode := visit_mode (link := link) given ecdsa bare
-    cache := known.cache
+    cache := known.cache.now (fun x s => wide x s.2) fun _ _ => rfl
     index := known.index.1
     scripts := engine.scripts
     place := ⟨engine.index.1, given.holds.separator.1⟩

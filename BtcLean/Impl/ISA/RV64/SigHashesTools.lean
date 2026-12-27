@@ -1,5 +1,7 @@
 import BtcLean.Impl.ISA.FrameQuad
 import BtcLean.Impl.ISA.GoDeeper
+import BtcLean.Impl.ISA.RV64.AmountRuns
+import BtcLean.Impl.ISA.RV64.BufferRuns
 import BtcLean.Impl.ISA.RV64.FrameStage
 import BtcLean.Impl.ISA.RV64.GoType
 import BtcLean.Impl.ISA.RV64.JoinWindow
@@ -8,8 +10,8 @@ import BtcLean.Impl.ISA.RV64.ReadyCall
 import BtcLean.Impl.ISA.RV64.SegwitNested
 import BtcLean.Impl.ISA.RV64.ShaCalls
 import BtcLean.Impl.ISA.RV64.SigHashesTx
-import BtcLean.Impl.ISA.RV64.SigHashesWriters
 import BtcLean.Impl.ISA.RV64.TaprootStage
+import BtcLean.Impl.ISA.RV64.WriteRuns
 import BtcLean.Impl.ISA.SigHashesElems
 
 /-!
@@ -17,7 +19,8 @@ import BtcLean.Impl.ISA.SigHashesElems
 
   btcd's newTxSigHashes calls five functions that hash parts of a transaction.
   Each writes the parts to a buffer and passes the bytes to Sum256. This module
-  lists the linked code, the constants and the library contracts that they use.
+  lists the linked code, the constants, the facts about the writers and the
+  library contracts that they use.
   It also joins the last blocks of the five functions, which copy the hash from
   the result area of Sum256 to the frame and from there to the caller.
 
@@ -67,8 +70,7 @@ def texts : List (Word × Array (BitVec 8)) :=
 
 /-- The constants that they or their callees read. -/
 def constants : List (Word × Array (BitVec 8)) :=
-  [bufferType, int64Type, (btcdRV64WriterITabBase, btcdRV64WriterITab),
-    (btcdRV64LittleEndianITabBase, btcdRV64LittleEndianITab)]
+  [bufferType, (btcdRV64WriterITabBase, btcdRV64WriterITab)]
 
 /-- The code, the constants and the services. Each call may use `e` bytes of
 stack and takes at most `fee` from the heap. A message has at most `most`
@@ -81,10 +83,12 @@ structure Tools (p : Permissions) (lib : Library) (H : GoHeap) (I : Word → Pro
   constants : ∀ t ∈ constants, Constant p I start t
   /-- The allocator makes buffers. -/
   makes : Allocates p lib H e bufferType 40
-  /-- The wire writers and binary.Write append their arguments. -/
-  writers : Writers p lib H e most fee I start
-  /-- Write appends its argument. -/
-  sums : SumCalls p lib H e most fee
+  /-- The wire writers append their arguments. -/
+  writers : BufferRuns p lib H e most fee I start
+  /-- The method Write of the buffer appends its argument. -/
+  sums : WriteRuns p lib H e most fee I start
+  /-- binary.Write appends an amount. -/
+  amounts : AmountRuns p lib H e most fee I start
   /-- Sum256 serves its calls. -/
   sha : ShaCalls p lib H e fee
   /-- SHA-256 can hash every such message. -/
@@ -100,7 +104,9 @@ theorem Tools.widen (h : Tools p lib H I start e fee most) (f : GoFrame p H A g 
   { h with
     texts := fun t mem => (h.texts t mem).widen f
     constants := fun t mem => (h.constants t mem).widen f
-    writers := h.writers.widen (fun _ => .inl) f.same }
+    writers := h.writers.widen (fun _ => .inl) f.same
+    sums := h.sums.widen (fun _ => .inl) f.same
+    amounts := h.amounts.widen (fun _ => .inl) f.same }
 
 /-- The parts stay valid while the inputs do. -/
 theorem Tools.now (h : Tools p lib H I start e fee most) (f : GoFrame p H A g I start m) :

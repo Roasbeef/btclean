@@ -54,11 +54,11 @@ theorem Pen.load {m : Memory} (pen : Pen p H S top msg m) (off : Nat) (fits : of
 
 /-- The bytes of the buffer are a slice for the writer. -/
 theorem Pen.source {l : Nat} {m : Memory} (h : Pen p H S top msg m) (le : l ≤ 8) :
-    Source p H (S.area top) m S.b l ∧ DisjointRead S.d 120 S.b l := by
+    Source p H (S.area top) m S.b l ∧ Clear (S.port.parts m) S.b l := by
   have whole := Source.owned h.buf
   refine ⟨⟨⟨by have := whole.1.1; omega, fun i hi => whole.1.2 i (by omega)⟩,
     ⟨by have := whole.2.1.1; omega, fun i hi => whole.2.1.2 i (by omega)⟩,
-    ⟨by have := whole.2.2.1; omega, fun i hi => whole.2.2.2 i (by omega)⟩⟩, fun i hi => ?_⟩
-  exact h.gap.flip i (by omega)
+    ⟨by have := whole.2.2.1; omega, fun i hi => whole.2.2.2 i (by omega)⟩⟩, fun r mem i hi => ?_⟩
+  exact (h.gap r mem).flip i (by omega)
 
 end BtcLean.Impl.ISA.RV64.Wire

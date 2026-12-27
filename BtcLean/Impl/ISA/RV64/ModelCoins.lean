@@ -162,15 +162,13 @@ theorem leaf_base (l : c.Fits) (paid : c.outs[c.index]? = some coin)
     (tx : Spans (Seen permissions I) m (vm + 8)) (lined : Aligned m (vm + 8))
     (sized : Sized m (vm + 8)) (same : Spend.TxRead.body m (vm + 8) = c.body)
     (fields : Span (Seen permissions I) (vm + 72) 56)
-    (place : readLE m (vm + 72) 8 = word c.index) (nocache : readLE m (vm + 88) 8 = 0)
-    (hashes : readLE m (vm + 96) 8 = Scene.cache)
+    (place : readLE m (vm + 72) 8 = word c.index) (hashes : readLE m (vm + 96) 8 = Scene.cache)
     (table : c.index < (readLE m (vm + 112) 8).toNat ∧ (readLE m (vm + 112) 8).toNat < 2 ^ 63)
     (at_ : readLE m (vm + 104) 8 + word (8 * c.index) = q) (even : q.toNat % 8 = 0)
     (cell : Span (Seen permissions I) q 8) (found : readLE m q 8 = Scene.record)
     (short : 520 ≤ most ∧ 400 + c.pk.length ≤ most) :
     LeafBase permissions I m vm spend most where
   fields := fields
-  cache := nocache
   body := body.trans same.symm
   most := short.1
   hash kind := by
