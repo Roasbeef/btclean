@@ -120,8 +120,8 @@ theorem selects (N : TurnNeeds j lib d S)
   · rw [show nextIndex (fun _ => (x.bytes, x.ptr, x.cap)) 2 3 = 3 from
       ite_eq_left ⟨by decide, none⟩] at T
     exact .done ⟨h, made.free, lined, ⟨_, total⟩, room, .inl ⟨none, T.run, T.reply,
-      T.holding hold, h, .none, ⟨_, total⟩, ⟨3, 3, T.index, scripts.2, le_rfl, by decide⟩, stack,
-      by omega⟩⟩
+      T.holding hold, h.toPrimed, .none, ⟨_, total⟩, ⟨3, 3, T.index, scripts.2, le_rfl, by decide⟩,
+      stack⟩⟩
   rw [show nextIndex (fun _ => (x.bytes, x.ptr, x.cap)) 2 3 = 2 from
     ite_eq_right fun yes => none yes.2] at T
   have ready : Ready ((j.relist new 3 2 x.ptr x.cap x.bytes).under 256)

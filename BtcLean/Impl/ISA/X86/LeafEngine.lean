@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.EngineLongSupplies
 import BtcLean.Impl.ISA.X86.EngineProgramGiven
 import BtcLean.Impl.ISA.X86.LeafEngineSupplies
 import BtcLean.Impl.ISA.X86.LeafExecute

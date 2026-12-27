@@ -8,7 +8,7 @@ import BtcLean.Impl.ISA.X86.LoopNativeRun
   # The verdict of btcd for P2WPKH and P2WSH outputs on x86-64
 
   The caller calls NewEngine and then Execute. The witness script of a P2WSH output can be any
-  script. The witness can have any number of items, but the script starts with at most 1,000 items.
+  script, and the witness can have any number of items.
 
   Checked claims:
   * For every spend of an output with a version-zero witness program and an empty input script,
@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
 open BtcLean.Impl.ISA.X86.Loop (Fees ProgramCalls ProgramImage ProgramInputs
-  execute_native_accepts headless headless_covers programJob program_headless taken)
+  execute_native_accepts headless_covers programJob program_headless taken)
 open BtcLean.Script
 open BtcLean.Serialize
 
@@ -81,8 +81,7 @@ theorem EngineBase.witness_facts {hashed : Prop}
       exact h.witness_given_in w (c yes) ret arrival cover }
 
 /-- For a spend of an output with a version-zero witness program and an empty input script, Execute
-agrees with the full Script check on every engine that NewEngine returns. If the program starts a
-script, then this script has at most 1,000 items on its stack. -/
+agrees with the full Script check on every engine that NewEngine returns. -/
 theorem EngineBase.native_runs
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
@@ -91,8 +90,7 @@ theorem EngineBase.native_runs
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
     (hashes : HashArguments p I m r ⟨coins.map Coin.output, i, tx⟩ 0)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
-    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
-    (small : ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
     (rich : 10000 * F + 4 * H.charge 24 + WitnessStart.startCost H (2 * F) c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -119,7 +117,7 @@ theorem EngineBase.native_runs
   have A := h.program_given (spare := spare) (ra := ra) (cap := r 1 + -2)
     (j := (programJob p H flags ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0,
       1003⟩ (given [] pk at_.script at_.cap r) F (need + 248)).script
-        (given [] pk at_.script at_.cap r) 1) w long small ret arrival wide text read
+        (given [] pk at_.script at_.cap r) 1) w long ret arrival wide text read
     ⟨away, by omega⟩ ⟨rfl, rfl⟩ ⟨rfl, rfl, rfl⟩
     (program_headless (H := H) (flags := flags) (fee := F) (need := need + 248))
   have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
@@ -144,8 +142,7 @@ theorem EngineBase.native_runs
   exact this.symm
 
 /-- For every spend of an output with a version-zero witness program and an empty input script,
-NewEngine returns an engine, and Execute agrees with the full Script check. If the program starts a
-script, then this script has at most 1,000 items on its stack. -/
+NewEngine returns an engine, and Execute agrees with the full Script check. -/
 theorem EngineCaller.native_spends
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
     (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (sig := [])
@@ -154,8 +151,7 @@ theorem EngineCaller.native_spends
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
     (hashes : HashArguments p I m r ⟨coins.map Coin.output, i, tx⟩ 0)
     (arguments : FetchArguments m r old) (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
-    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
-    (small : ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
     (rich : 10000 * F + 4 * H.charge 24 + WitnessStart.startCost H (2 * F) c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -168,7 +164,7 @@ theorem EngineCaller.native_spends
   obtain ⟨vm, pair, main, alt, s, ret⟩ := h.returns_program found active present arguments
   obtain ⟨arrival, enough⟩ := h.later vm pair main alt s _ ((program_ordinary found).symm ▸
     (Bool.and_false _).symm ▸ ret)
-  exact ⟨vm, pair, main, alt, s, ret, h.native_runs g more w hashes copy long small rich ordered
+  exact ⟨vm, pair, main, alt, s, ret, h.native_runs g more w hashes copy long rich ordered
     selected spent left right found active ret.done arrival (fun _ h => h) enough⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine

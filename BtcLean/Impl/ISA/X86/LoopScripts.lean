@@ -87,7 +87,7 @@ theorem scripts_run {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (j.script S 
   subst left'
   have ready : Ready ((j.script S i).under 256) w s.mem := h.step.ready
   refine (rounds (N i lt) T.loop (by omega) (by change j.H.charge 24 ≤ w.spare; omega) canonical
-    inside h).bind
+    inside h.approach).bind
     fun t out => ?_
   rcases out with ⟨e, bad, broke⟩ | ⟨w1, steps, there⟩
   · exact .done (.inl ⟨e, by rw [restResult]; exact bad ▸ rfl, broke⟩)

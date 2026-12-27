@@ -63,7 +63,7 @@ abbrev endVisit (w : Turn) : Visit := ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w
 theorem Halted.kept (h : Halted j w link ex items m t) :
     (∀ x, w.I x → t.mem x = m x) ∧ GoFrame j.p j.H w.a w.g w.I t.mem t.mem := by
   obtain ⟨_, spent⟩ := h.spent
-  have all := h.ready.spread h.free spent
+  have all := h.primed.spread h.free spent
   exact ⟨all.1, all.2.1⟩
 
 /-- The loop calls the check of the final stack. -/
@@ -96,7 +96,7 @@ theorem Halted.stage {heap : Memory} (h : Halted j w link ex items m t) (top : 6
       j.H.Grown 0 t.mem heap ∧ Handler.Stage (ground j (endVisit w) heap) w.a heap ∧
       Handler.Items (ground j (endVisit w) heap) items heap := by
   obtain ⟨same, frame⟩ := h.kept
-  have ready := h.ready
+  have ready := h.primed
   have e : Engine j.p w.I j.ctx j.pl m := ready.holds.engine
   obtain ⟨_, spent⟩ := h.spent
   have away : ∀ x, w.a.Off x → heap x = t.mem x := fun x off => writes x fun r mem => by
@@ -135,11 +135,12 @@ theorem Halted.judges {u : State} (h : Halted j w link ex items m t)
       GoSpent j.H w.a.sp [(j.pl.vm + 296, 8), (j.pl.main, 24 * j.pl.rows), (w.a.sp + 8, 16)]
         (j.H.charge 24) u.mem q.mem) u := by
   obtain ⟨frame1, same1, grown1, stage, st⟩ := h.stage top writes
-  have small := h.few
   obtain ⟨_, spent⟩ := h.spent
   obtain ⟨-, frame⟩ := h.kept
-  have ready := h.ready
+  have ready := h.primed
   have e : Engine j.p w.I j.ctx j.pl m := ready.holds.engine
+  have small := h.held.2.1
+  have wide := e.wide.2
   have away : ∀ x, w.a.Off x → u.mem x = t.mem x := fun x off => writes x fun r mem => by
     obtain rfl := List.mem_singleton.mp mem
     exact frame.held.off_base off (by omega)
@@ -209,7 +210,7 @@ theorem Halted.leaves (h : Halted j w link ex items m t) (N : TurnCode j lib d)
       (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = t.mem x) →
       FinalCheck.Rules j.p j.pl.vm heap true clean) :
     Served j.p lib (Left j w link ex clean (items.map Item.bytes) m) t := by
-  have ready := h.ready
+  have ready := h.primed
   obtain ⟨_, turn⟩ := h.spent
   obtain ⟨same, frame⟩ := h.kept
   have extra := j.steady _ _ _ t.mem ready.extra fun x mem => ⟨mem, same x mem⟩

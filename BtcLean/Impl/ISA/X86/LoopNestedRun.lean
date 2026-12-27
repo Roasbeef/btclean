@@ -81,7 +81,7 @@ theorem execute_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib
   have E := program_ends (i := i) (room := room) (prog := prog) (wit := wit) (items := items) N
     (fun _ _ _ _ => program_needs r calls wires sums user P trivial more copy rfl
       (.inr ⟨rfl, rfl, rfl⟩))
-    found program_headless A.small fun many => ⟨(A.deep many).grows, (A.deep many).price⟩
+    found program_headless fun many => ⟨(A.deep many).grows, (A.deep many).price⟩
   rw [← start] at h
   refine (execute_redeemed (j := programJob p H flags ctx pl S F (need + 248) 1) N E
     (spared_header program_headless) (fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts]))

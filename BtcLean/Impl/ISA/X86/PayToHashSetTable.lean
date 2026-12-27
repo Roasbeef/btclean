@@ -41,8 +41,9 @@ structure Tabled (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Pr
   words : readLE m (vm + 288) 8 = main ∧ readLE m (vm + 304) 8 = word cap
   /-- The table. -/
   table : GoOwned p H a I main (24 * cap) m
-  /-- The routine may write it. -/
-  place : (∀ x, x < 24 * cap → ¬H.live first (main + word x)) ∨ (main, 24 * cap) ∈ rs
+  /-- The routine may write it. A new table is aligned. -/
+  place : ((∀ x, x < 24 * cap → ¬H.live first (main + word x)) ∧ main.toNat % 8 = 0) ∨
+    (main, 24 * cap) ∈ rs
   /-- The header is no part of it. -/
   apart : DisjointRead (vm + 288) 24 main (24 * cap)
   /-- It never gets shorter. -/
@@ -108,13 +109,14 @@ theorem _root_.BtcLean.Impl.ISA.X86.Retabled.row {old : Word}
 /-- A new table that the routine has stored in the header. -/
 theorem Tabled.renew (header : GoOwned p H a I (vm + 288) 24 m)
     (fresh : New p H new (24 * cap) first m) (own : GoOwned p H a I new (24 * cap) m)
-    (used : Span (H.live first) (vm + 288) 24) (large : 1003 ≤ cap) (grown : H.Grown cost m heap)
+    (lined : new.toNat % 8 = 0) (used : Span (H.live first) (vm + 288) 24) (large : 1003 ≤ cap)
+    (grown : H.Grown cost m heap)
     (words : readLE heap (vm + 288) 8 = new ∧ readLE heap (vm + 304) 8 = word cap) :
     Tabled p H a I first rs vm new cap heap where
   header := header.after grown
   words := words
   table := own.after grown
-  place := .inl fresh.free
+  place := .inl ⟨fresh.free, lined⟩
   apart := (GoHeap.free_apart fresh.free used).flip
   large := large
 

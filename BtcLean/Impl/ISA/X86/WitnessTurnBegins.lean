@@ -149,8 +149,9 @@ theorem begins (N : TurnCode j lib d)
   · rw [show nextIndex (fun _ => (script, text, room)) j.pl.count (j.pl.count + 1) =
       j.pl.count + 1 from ite_eq_left ⟨Nat.lt_succ_self _, none⟩] at T
     exact .done ⟨total, frame1, .inl ⟨none, T.run,
-      ⟨T.reply.1.trans (ite_eq_right (Nat.lt_irrefl _)), T.reply.2⟩, T.holding hold, h, M.free,
-      ⟨_, total⟩, ⟨_, _, T.index, scripts.2, le_rfl, by omega⟩, stack, few⟩⟩
+      ⟨T.reply.1.trans (ite_eq_right (Nat.lt_irrefl _)), T.reply.2⟩, T.holding hold, h.toPrimed,
+      M.free,
+      ⟨_, total⟩, ⟨_, _, T.index, scripts.2, le_rfl, by omega⟩, stack⟩⟩
   rw [show nextIndex (fun _ => (script, text, room)) j.pl.count (j.pl.count + 1) = j.pl.count from
     ite_eq_right fun yes => none yes.2] at T
   have ready : Ready ((j.last ver c extra steady new text room script).under 256)

@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.LeafEngine
 import BtcLean.Impl.ISA.X86.LoopRedeemLibrary
+import BtcLean.Impl.ISA.X86.ModelManyItems
 import BtcLean.Impl.ISA.X86.ModelTaprootSpends
 import BtcLean.Impl.ISA.X86.ModelTreeSpends
 
@@ -104,7 +105,7 @@ theorem leaf_supplies (l : Fits body i input [] pk) (r : Room ledge items)
   check _ := check_small
 
 /-- What a tapscript takes at most from the heap. -/
-theorem leaf_budget (short : script.length ≤ 10000) (few : inputs.length ≤ 1000) :
+theorem leaf_budget (short : script.length ≤ 10000) (few : inputs.length ≤ 2000) :
     engineBudget heap dues leafLimit 166 control inputs.length script.length ≤ 10100 * dues := by
   have c24 := charge_le 24
   have c32 := charge_le 32
@@ -132,8 +133,8 @@ theorem leaf_budget (short : script.length ≤ 10000) (few : inputs.length ≤ 1
   omega
 
 /-- The serialized witness is not much longer than its items. -/
-theorem weight_small (few : items.length ≤ 1000) :
-    witnessSerializedSize items ≤ items.flatten.length + 10000 := by
+theorem weight_small (few : items.length ≤ 2000) :
+    witnessSerializedSize items ≤ items.flatten.length + 20000 := by
   have sum (l : List (List UInt8)) : (l.map fun x =>
       (CompactSize.encode (UInt64.ofNat x.length)).length + x.length).sum ≤
         l.flatten.length + 9 * l.length := by
@@ -150,7 +151,7 @@ theorem weight_small (few : items.length ≤ 1000) :
   omega
 
 /-- From NewEngine's entry to Execute's return, btcd agrees with the full Script check on every
-spend by a tapscript that fits in the example. The witness can have an annex, up to 1,000 items
+spend by a tapscript that fits in the example. The witness can have an annex, up to 2,000 items
 and up to 16,000,000 bytes, and the script up to 10,000 bytes. No assumption about the machine is
 left. -/
 theorem engine_leaf_example (bounds : Spend.TxLimits tx.body)
@@ -161,12 +162,12 @@ theorem engine_leaf_example (bounds : Spend.TxLimits tx.body)
     (paired : flags.p2sh = true) (active : flags.witness = true ∧ flags.taproot = true)
     (split : (stripAnnex (tx.inputWitness i)).reverse = control :: script :: inputs)
     (early : earlyVerdict key control script = none) (short : script.length ≤ 10000)
-    (few : (tx.inputWitness i).length ≤ 1000 ∧ (tx.inputWitness i).flatten.length ≤ 16000000) :
+    (few : (tx.inputWitness i).length ≤ 2000 ∧ (tx.inputWitness i).flatten.length ≤ 16000000) :
     TapChecks tx.body i input (versionOneScript key) (tx.inputWitness i) (coins.map Coin.output)
       coin.output.value.toBitVec flags f (scriptCheck flags coins i tx) := by
   have long := Loop.key_length size
   have l := fits_of (pk := versionOneScript key) bounds selected left (Nat.zero_le _) (by omega)
-  have small : (tx.inputWitness i).length ≤ 1000 ∧
+  have small : (tx.inputWitness i).length ≤ 2000 ∧
       (tx.inputWitness i).flatten.length ≤ 2 ^ 40 := by omega
   have annexed : ∀ x, annex? (tx.inputWitness i) = some x →
       (Script.Sighash.serializeScriptCode x).length ≤ leafLimit := by
@@ -175,7 +176,7 @@ theorem engine_leaf_example (bounds : Spend.TxLimits tx.body)
     have := Services.code_length x
     unfold leafLimit
     omega
-  have less : inputs.length ≤ 1000 := by
+  have less : inputs.length ≤ 2000 := by
     have parts := congrArg List.length split
     have := (split_items split).2.1
     simp only [List.length_reverse, List.length_cons] at parts
@@ -193,7 +194,8 @@ theorem engine_leaf_example (bounds : Spend.TxLimits tx.body)
         rw [things_bytes]
         have := weight_small few.1
         omega) ((leaf_budget short less).trans (Nat.mul_le_mul_right _ (by decide)))
-      (fun many => absurd less (Nat.not_le.mpr many)) selected spent
+      (fun _ => ⟨spares, long_supplies (by omega),
+        (Nat.add_le_add_right (leaf_budget short less) _).trans (by decide)⟩) selected spent
       ordered left right things_bytes.symm
   rw [size] at ret
   exact ⟨vm, pair, main, alt, q, s, ret, run⟩

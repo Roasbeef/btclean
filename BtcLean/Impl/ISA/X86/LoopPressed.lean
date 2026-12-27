@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopCrammedTable
 import BtcLean.Impl.ISA.LoopOverrun
 import BtcLean.Impl.ISA.X86.LoopOpcode
 import BtcLean.Impl.ISA.X86.StackEntry
@@ -46,29 +47,6 @@ def Presses (j : Job) (lib : Library) (base : Word) (args : Args) (op : UInt8) :
 
 variable {j : Job} {v : Visit} {J : Word → Prop} {n : Nat} {base : Word}
   {image : Array (BitVec 8)} {args : Args} {m heap : Memory} {s : State}
-
-/-- The main stack and its header as the code of an opcode sees them. -/
-theorem Packed.table {d top : Nat} (c : Crammed j v J m) (g : Poised j v m) (deep : d ≤ v.a.depth)
-    (fits : top ≤ v.a.top) : ∃ items : List Item, (∀ x ∈ items, x.At j.p J m) ∧
-      1000 < items.length ∧
-      ScriptStack.Owned j.p j.H ⟨v.a.sp, d, top⟩ J (j.pl.vm + 288) j.pl.main j.pl.rows m ∧
-      ScriptStack.Holds m (j.pl.vm + 288) j.pl.main j.pl.rows items ∧
-      GoOwned j.p j.H ⟨v.a.sp, d, top⟩ J (j.pl.vm + 288) 24 m := by
-  obtain ⟨items, bytes, stack⟩ := c.stack
-  have many := c.many
-  rw [bytes, List.length_map] at many
-  have stage := g.holds.stage g.frame
-  have old := stage.owned g.holds.engine.write deep fits
-  have header : GoOwned j.p j.H ⟨v.a.sp, d, top⟩ J (j.pl.vm + 288) 24 m :=
-    c.header.enter (g.frame.fewer c.less c.guard) deep fits
-  refine ⟨items, stack.2.2.2, many, ?_,
-    stage.holds ⟨stack.1, stack.2.1, stack.2.2.1, fun x mem => item_kept (stack.2.2.2 x mem)
-      fun x mem => ⟨c.less x mem, rfl⟩⟩, header⟩
-  exact { old with
-    fixed := ⟨.owned (by simpa [word] using header.piece 0 8 (by decide)),
-      .owned (header.piece 16 8 (by decide))⟩
-    count := { old.count with apart := fun x mem => old.count.apart x (c.less x mem) }
-    array := { old.array with apart := fun x mem => old.array.apart x (c.less x mem) } }
 
 /-- The state of the loop gives the premises of a proof for a table that can move. -/
 theorem Pressed.opened (e : Pressed j v J base args s) (text : Linked j.p J s.mem (base, image))

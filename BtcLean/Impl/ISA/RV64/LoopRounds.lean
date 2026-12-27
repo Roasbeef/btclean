@@ -166,7 +166,8 @@ theorem rounds (N : StepNeeds j lib)
         (g3.trans (g2.trans (g1.trans sameG.symm))) more3 good3) fun u ⟨round, mem4⟩ => ?_
       refine (ih (j.ctx.script.length - w1.pos) (by omega) (w := w1) (by rw [sameA]; exact top)
         (by rw [sameS]; exact spare) lt1 round.call (fun t _ _ =>
-          .of_small t.opcode round.ready.holds.engine.wide.1 round.ready.small) rfl).mono fun t out => ?_
+          .of_small t.opcode round.ready.holds.engine.wide.1 round.ready.small) rfl).mono
+            fun t out => ?_
       rcases out with ⟨e, bad, pc6, sp6, g6, err, cost, spent⟩ | ⟨w2, path, there⟩
       · rw [mem4] at spent
         refine .inl ⟨e, ?_, pc6, by rw [sp6, sameA], g6.trans sameG, err, _,

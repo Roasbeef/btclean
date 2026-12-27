@@ -20,8 +20,8 @@ import BtcLean.Impl.ISA.X86.EngineTaproot
     returns the verdict. In both cases btcd accepts the spend if and only if the full Script
     check does.
   * The two scripts can be any scripts, and a witness program can have any version. The witness can
-    have any number of items, and a spend can run a tapscript. The theorem has one condition on
-    the spend: a P2WSH script starts with at most 1,000 items on its stack.
+    have any number of items, and a spend can run a tapscript. The theorem has no condition on the
+    spend besides what the runtime must provide for it.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -98,8 +98,7 @@ theorem EngineCaller.agrees
         TaprootSpend p lib live I respond H a fee (10000 * F + spare) m r f old fs at_.script
           at_.cap ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
-    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
-    (short : ShortStack pk items ∧ ShortStack (FinalData.last sig).data items)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
     (rich : Loop.nestedBudget H F c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -193,7 +192,7 @@ theorem EngineCaller.agrees
       refine .inl ⟨_, vm, pair, main, alt, s, _, ret, ?_⟩
       by_cases zero : ver = 0
       · subst zero
-        exact h.native_runs g more args cached copy long (short.1 _ found) enough.2.2 ordered
+        exact h.native_runs g more args cached copy long enough.2.2 ordered
           selected spent left right found on built arrival wide left'
       exact h.later_runs g more args (by omega) ordered selected spent left right found on zero
         taproot built arrival wide left'
@@ -217,7 +216,7 @@ theorem EngineCaller.agrees
       refine .inl ⟨_, vm, pair, main, alt, s, _, ret, ?_⟩
       by_cases zero : ver = 0
       · subst zero
-        exact h.nested_runs g more args cached copy long (short.2 _ found) rich ordered selected
+        exact h.nested_runs g more args cached copy long rich ordered selected
           spent left right only lock found on built arrival wide left'
       exact h.later_nested_runs g more args copy rich ordered selected spent left right only lock
         found on zero built arrival wide left'
@@ -250,8 +249,7 @@ theorem ScriptCaller.agrees
             at_.cap ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
-    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
-    (short : ShortStack pk items ∧ ShortStack (FinalData.last sig).data items)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
     (rich : Loop.nestedBudget H F c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -260,7 +258,7 @@ theorem ScriptCaller.agrees
       (scriptCheck flags coins i tx) := by
   by_cases good : Good sig ∧ Good pk
   · obtain ⟨caller, services, w, hashes, tap⟩ := h good.1 good.2
-    exact caller.agrees g more errors services w hashes tap copy long short rich ordered selected
+    exact caller.agrees g more errors services w hashes tap copy long rich ordered selected
       spent left right
   subst left right
   rcases e.refuses errors ordered selected spent good with refused | refused
