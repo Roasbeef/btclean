@@ -171,6 +171,12 @@ theorem Now.scratch (h : Now G S A sp depth w l n k m) (spot : Scratch G m r) :
 theorem Now.scratch_away (h : Now G S A sp depth w l n k m) (spot : Scratch G m r) : Away r l :=
   fun s mem x hit other => (spot x hit).2.2 (h.held s mem x other).live
 
+/-- A range that calls leave alone joins the second list. It may be one that
+the function cannot write, such as a table of the runtime. -/
+theorem Now.hold (h : Now G S A sp depth w l n k m) (held : Held G sp m r) :
+    Now G S A sp depth w (r :: l) n k m :=
+  { h with held := List.forall_mem_cons.mpr ⟨held, h.held⟩ }
+
 /-- The ranges that the function has allocated are new for its caller. -/
 theorem Now.news (h : Now G S A sp depth w l n k m) (mem : r ∈ n) : Fresh G A.mem m [] r :=
   h.made r mem

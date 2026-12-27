@@ -220,7 +220,8 @@ def growNow (fresh : LocalDecl) : TacticM Unit := withMainContext do
        | replace $(id nowName) :=
            Now.join $(id wasName) $(id nowName) $new (by region) (by region))))
 
-/-- Move all new ranges into the lists of `now`. -/
+/-- Move all new ranges into the lists of `now`. A range that is only known to
+be `Held` joins the list of ranges that calls leave alone. -/
 elab "go_new" : tactic => do
   let some now ← lastFact ``Now | throwError "no hypothesis `Now`"
   let heap := (← instantiateMVars now.type).consumeMData.appArg!
@@ -233,6 +234,15 @@ elab "go_new" : tactic => do
     let some decl := (← withMainContext getLCtx).find? decl.fvarId | continue
     growNow decl
   let id := mkIdent
+  let helds ← withMainContext do
+    (← getLCtx).decls.toList.reduceOption.filterM fun decl => do
+      if decl.isImplementationDetail then return false
+      let type := (← instantiateMVars decl.type).consumeMData
+      return type.isAppOfArity ``Held 4 && type.getAppArgs[2]! == heap
+  for decl in helds do
+    let some decl := (← withMainContext getLCtx).find? decl.fvarId | continue
+    let held ← withMainContext do Term.exprToSyntax decl.toExpr
+    evalTactic (← `(tactic| replace $(id nowName) := Now.hold $(id nowName) $held))
   clearNamed [skirtsName, wasName]
   evalTactic (← `(tactic| have $(id skirtsName) := ($(id nowName)).skirts))
 
