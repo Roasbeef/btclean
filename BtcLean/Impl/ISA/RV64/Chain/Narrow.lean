@@ -66,6 +66,7 @@ theorem Within.step (le : Within q p) (h : Step q s t) : Step p s t := by
         | exact access le.readable ok
         | exact access le.writable ok
         | exact ⟨access le.readable ok.1, access le.writable ok.2⟩
+        | exact ⟨ok.1, ok.2.1, access le.writable ok.2.2⟩
 
 /-- A run with fewer rights and a part of the library is a run. -/
 theorem Within.leads (le : Within q p) (cover : lib.Covers part) (h : Leads q part s post) :

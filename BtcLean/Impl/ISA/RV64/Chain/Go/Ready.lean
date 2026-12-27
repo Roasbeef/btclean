@@ -3,6 +3,10 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Returned
 /-!
   # What a Go function expects at its entry
 
+  The machine code of a callee stores its arguments in the spill area of its
+  caller. It could destroy an operand that overlaps this area. So the ranges
+  that a function writes must meet no other range of the call.
+
   Checked claims:
   * `Ready.enter`: a function that is ready has a frame of its own. The frame
     meets none of its other ranges.
@@ -12,6 +16,11 @@ namespace BtcLean.Impl.ISA.RV64.Go
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Symbolic
+
+/-- The ranges of `rs` meet neither each other nor the ranges of `l`. -/
+def Separate : List (Word × Nat) → List (Word × Nat) → Prop
+  | [], _ => True
+  | s :: rs, l => Away s (rs ++ l) ∧ Separate rs l
 
 /-- A function can start with the registers `r`. It may write the ranges
 `rs`. It may rely on `rs` and `l` across its own calls. It needs `depth`
@@ -32,11 +41,22 @@ structure Ready (G : Program) (S : Given) (r : Nat → Word) (m : Memory)
   held : ∀ s ∈ rs, Held G (r 2) m s
   /-- The caller leaves alone the ranges to read. -/
   shown : ∀ s ∈ l, Held G (r 2) m s
+  /-- No range to write meets another range. -/
+  separate : Separate rs l
   /-- The heap has room. -/
   room : cost ≤ G.heap.room m
 
 variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {rs l : List (Word × Nat)}
   {depth d n cost : Nat} {sp : Word}
+
+/-- The two parts of `Separate`. -/
+theorem separate_of (one : rs.Pairwise Apart) (two : ∀ s ∈ rs, Away s l) : Separate rs l := by
+  induction rs with
+  | nil => trivial
+  | cons s rs ih =>
+    obtain ⟨first, rest⟩ := List.pairwise_cons.mp one
+    refine ⟨fun t mem => ?_, ih rest fun t mem => two t (.tail _ mem)⟩
+    exact (List.mem_append.mp mem).elim (first t) (two s (.head _) t)
 
 /-- A frame meets no range that calls leave alone. -/
 theorem Ready.frame (h : Ready G S r m rs l depth cost) (fit : n ≤ depth) :

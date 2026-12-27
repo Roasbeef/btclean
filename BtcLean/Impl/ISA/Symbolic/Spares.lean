@@ -133,4 +133,13 @@ theorem Same.number (h : Same (a, n) m heap) : number heap a n = number m a n :=
     rw [Symbolic.number, Symbolic.number, h.byte (Nat.lt_succ_self n),
       ih fun x hit => h x (lt_trans hit (Nat.lt_succ_self n))]
 
+/-- An empty range meets no other range. -/
+theorem apart_empty (a : Word) (s : Word × Nat) : Apart (a, 0) s :=
+  fun _ hit => absurd hit (Nat.not_lt_zero _)
+
+/-- An empty range has all permissions. -/
+theorem owned_empty {read write : Word → Prop} (al : Nat) : Owned read write al (0#64, 0) :=
+  ⟨⟨Nat.zero_mod _, by decide, fun _ lt => absurd lt (Nat.not_lt_zero _)⟩, by decide,
+    fun _ lt => absurd lt (Nat.not_lt_zero _)⟩
+
 end BtcLean.Impl.ISA.Symbolic

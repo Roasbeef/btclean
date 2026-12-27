@@ -116,6 +116,11 @@ theorem Now.grow (was : Now G S A sp depth w l n k m) (now : Now G S A sp depth 
     made := List.forall_mem_cons.mpr ⟨fun x hit => ⟨(fresh x hit).1, (fresh x hit).2.1,
       (fresh x hit).2.2.1, fun live => absurd live (free x hit)⟩, now.made⟩ }
 
+/-- An empty range joins all lists. Go code has nil slices of this kind. -/
+theorem Now.empty (h : Now G S A sp depth w l n k m) (a : Word) :
+    Now G S A sp depth ((a, 0) :: w) ((a, 0) :: l) ((a, 0) :: n) k m :=
+  .grow (old := []) h h (fun _ hit => absurd hit (Nat.not_lt_zero _)) fun _ mem => by cases mem
+
 /-- A range that a call may have taken from the storage of the caller joins
 the first two lists. -/
 theorem Now.join (was : Now G S A sp depth w l n k m) (now : Now G S A sp depth w' l' n' k' m')
@@ -151,6 +156,14 @@ theorem Now.away (was : Now G S A sp depth w l n k m) (fresh : Fresh G m m' old 
     obtain ⟨o, own, inner⟩ := (fresh x hit).2.2.2 ((was.held q at_ x (part x both)).live)
     exact other o own s mem x inner both
 
+/-- A range that was not both writable and in use meets no range that the
+function writes and relies on. -/
+theorem Now.unseen (was : Now G S A sp depth w l n k m) (h : Unseen G m r)
+    (sub_w : Covered l' w) (sub_l : Covered l' l) : Away r l' := fun s mem x hit both => by
+  obtain ⟨q, at_, part⟩ := sub_w s mem
+  obtain ⟨u, other, part'⟩ := sub_l s mem
+  exact h x hit (was.able q at_ x (part x both)).1 (was.held u other x (part' x both)).live
+
 /-- A call that reuses no storage. -/
 theorem others_nil {l : List (Word × Nat)} : ∀ o ∈ ([] : List (Word × Nat)), Away o l :=
   fun _ mem => by cases mem
@@ -170,6 +183,18 @@ theorem Now.scratch (h : Now G S A sp depth w l n k m) (spot : Scratch G m r) :
 /-- It meets no range that calls leave alone. -/
 theorem Now.scratch_away (h : Now G S A sp depth w l n k m) (spot : Scratch G m r) : Away r l :=
   fun s mem x hit other => (spot x hit).2.2 (h.held s mem x other).live
+
+/-- A range that calls leave alone joins the second list. It may be one that
+the function cannot write, such as a table of the runtime. -/
+theorem Now.hold (h : Now G S A sp depth w l n k m) (held : Held G sp m r) :
+    Now G S A sp depth w (r :: l) n k m :=
+  { h with held := List.forall_mem_cons.mpr ⟨held, h.held⟩ }
+
+/-- Calls leave the inputs alone. -/
+theorem Now.input (h : Now G S A sp depth w l n k m) (own : Within S.I r) :
+    Now G S A sp depth w (r :: l) n k m := h.hold fun x hit =>
+  have own := own x hit
+  ⟨h.world.live x own, h.world.plain x own, (h.world.off x own).imp_right h.stack.high.trans⟩
 
 /-- The ranges that the function has allocated are new for its caller. -/
 theorem Now.news (h : Now G S A sp depth w l n k m) (mem : r ∈ n) : Fresh G A.mem m [] r :=

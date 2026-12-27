@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.CopyLoop
 import BtcLean.Impl.ISA.RV64.Chain.Go.Runtime
+import BtcLean.Impl.ISA.RV64.Chain.Go.ZeroLoop
 
 /-!
   # Automatic execution of Go functions on RV64
@@ -19,8 +20,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Runtime
   * `go_call h with q heap out` calls a function with the theorem `h`.
   * `go_meet x [i, …] with q heap` joins the two sides of a write barrier at
     the address `x`. Only the listed registers keep their values.
-  * `go_copy` runs a copy loop.
+  * `go_copy` runs a copy loop, and `go_zero` a loop that clears memory.
   * `go_return` closes a return.
+  * `go_state` proves `Now` for a theorem about the rest of a function.
 
   The hypotheses `now`, `still`, `spares` and `skirts` describe the current
   memory. The tactics replace them at each call.
@@ -126,11 +128,17 @@ def lastFact (head : Name) : TacticM (Option LocalDecl) := withMainContext do
     if (← instantiateMVars decl.type).consumeMData.isAppOf head then return some decl
   return none
 
+/-- The ranges that a callee writes meet no other range of the call. -/
+macro "go_separate" : tactic => `(tactic|
+  ((simp only [Separate, List.cons_append, List.nil_append, List.append_nil, and_true]
+    repeat' apply And.intro) <;> region))
+
 /-- Settle a condition of a function theorem at a call. -/
 macro "go_side" : tactic => `(tactic|
   (try simp only [↓readPut, readKnown, subLiteral, addLiterals, BitVec.add_assoc,
       BitVec.add_zero]) <;> first
     | with_reducible assumption
+    | go_separate
     | region
     | omega
     | decide
@@ -155,6 +163,22 @@ private def skirtsName : Name := `skirts
 private def awayName : Name := `away
 private def readyName : Name := `ready
 private def madeName : Name := `made
+
+/-- List the ranges that do not meet for a function that can start. -/
+def splitReady (ready : Ident) (type : Expr) : TacticM Unit := do
+  let args := type.getAppArgs
+  let some rs ← withMainContext (listItems args[4]!) | return
+  let some l ← withMainContext (listItems args[5]!) | return
+  if rs.isEmpty || rs.length + l.length < 2 then return
+  let separate := mkIdent `separate
+  let names ← (List.range rs.length).toArray.mapM fun i =>
+    `(rcasesPat| $(mkIdent (.mkSimple s!"separate{i}")):ident)
+  evalTactic (← `(tactic|
+    (have $separate := ($ready).separate
+     simp only [Separate, List.cons_append, List.nil_append, List.append_nil, and_true]
+       at $separate:ident)))
+  if names.size = 1 then return
+  evalTactic (← `(tactic| obtain ⟨$[$names],*⟩ := $separate))
 
 /-- Open the frame of a function and pass the check of the stack bound. -/
 elab "go_start " n:num : tactic => do
@@ -190,6 +214,7 @@ elab "go_start " n:num : tactic => do
      first
        | rw [ite_eq_left (Stack.bound_lt ($ready).stack (by omega))]
        | rw [ite_eq_left (Stack.bound_below ($ready).stack (n := $n - 128) rfl (by omega))])))
+  splitReady ready type
 
 /-- Move a new range into the lists of `now`. -/
 def growNow (fresh : LocalDecl) : TacticM Unit := withMainContext do
@@ -220,7 +245,28 @@ def growNow (fresh : LocalDecl) : TacticM Unit := withMainContext do
        | replace $(id nowName) :=
            Now.join $(id wasName) $(id nowName) $new (by region) (by region))))
 
-/-- Move all new ranges into the lists of `now`. -/
+/-- A range of a call may come with a fact `Unseen`. Then it meets no range that
+the function writes and relies on. -/
+def avoidUnseen (held : LocalDecl) : TacticM Unit := withMainContext do
+  let range := (← instantiateMVars held.type).consumeMData.appArg!
+  let some was := (← getLCtx).findFromUserName? wasName | return
+  let args := (← instantiateMVars was.type).consumeMData.getAppArgs
+  let some writes ← listItems args[5]! | return
+  let some reads ← listItems args[6]! | return
+  let keep := writes.filter reads.contains
+  for decl in ← getLCtx do
+    if decl.isImplementationDetail then continue
+    let type := (← instantiateMVars decl.type).consumeMData
+    unless type.isAppOfArity ``Unseen 3 && type.appArg! == range do continue
+    let pair := mkApp2 (mkConst ``Prod [0, 0]) (mkConst ``Word) (mkConst ``Nat)
+    let list ← Term.exprToSyntax (← mkListLit pair keep)
+    let fact ← Term.exprToSyntax decl.toExpr
+    evalTactic (← `(tactic|
+      have clear := Now.unseen (l' := $list) $(mkIdent wasName) $fact (by region) (by region)))
+    return
+
+/-- Move all new ranges into the lists of `now`. A range that is only known to
+be `Held` joins the list of ranges that calls leave alone. -/
 elab "go_new" : tactic => do
   let some now ← lastFact ``Now | throwError "no hypothesis `Now`"
   let heap := (← instantiateMVars now.type).consumeMData.appArg!
@@ -233,6 +279,16 @@ elab "go_new" : tactic => do
     let some decl := (← withMainContext getLCtx).find? decl.fvarId | continue
     growNow decl
   let id := mkIdent
+  let helds ← withMainContext do
+    (← getLCtx).decls.toList.reduceOption.filterM fun decl => do
+      if decl.isImplementationDetail then return false
+      let type := (← instantiateMVars decl.type).consumeMData
+      return type.isAppOfArity ``Held 4 && type.getAppArgs[2]! == heap
+  for decl in helds do
+    let some decl := (← withMainContext getLCtx).find? decl.fvarId | continue
+    withMainContext do avoidUnseen decl
+    let held ← withMainContext do Term.exprToSyntax decl.toExpr
+    evalTactic (← `(tactic| replace $(id nowName) := Now.hold $(id nowName) $held))
   clearNamed [skirtsName, wasName]
   evalTactic (← `(tactic| have $(id skirtsName) := ($(id nowName)).skirts))
 
@@ -267,7 +323,7 @@ def settleCall (now : Ident) (goals : List MVarId) : TacticM (List MVarId) := do
     let type := (← goal.withContext <| instantiateMVars (← goal.getType)).consumeMData
     if type.isAppOf ``Ready then
       evalTactic (← `(tactic|
-        (refine Now.ready $now ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> go_side)))
+        (refine Now.ready $now ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> go_side)))
     else
       evalTactic (← `(tactic| go_side))
     open_ := open_ ++ (← getGoals)
@@ -295,13 +351,20 @@ elab "go_call " spec:term " with " q:ident heap:ident pat:rcasesPat : tactic => 
     (clear $now
      intro $q $heap top thread $(id wasName) $(id nowName) $(id stillName) $(id sparesName) out
        frozen
+     replace out := And.intro out True.intro
      try simp only [↓readPut, readKnown, subLiteral, addLiterals, BitVec.add_assoc,
        BitVec.add_zero] at $(id sparesName):ident out
      rv_transport frozen
      simp only [↓readPut, readKnown]
-     obtain $pat := out
+     obtain ⟨$pat, -⟩ := out
      go_new)))
   setGoals (open_ ++ (← getGoals) ++ others)
+
+/-- Prove `Now` for the current memory with shorter lists. This passes the state
+to a theorem about the rest of the function. -/
+macro "go_state" : tactic => `(tactic|
+  (refine Now.less (Now.stores (by with_reducible assumption) ?_) ?_ ?_ ?_ le_rfl (by omega) <;>
+    region))
 
 /-- The registers of a copy loop: source, target, end and the byte. -/
 def copyRegisters : Stretch → Option (Nat × Nat × Nat × Nat)
@@ -376,6 +439,65 @@ elab "go_copy " heap:ident : tactic => do
      simp only [addLiterals, BitVec.add_assoc, BitVec.add_zero, BitVec.zero_add, sortPut])))
   setGoals (open_ ++ (← getGoals) ++ others)
 
+/-- The registers of a loop that clears memory: target and end. -/
+def zeroRegisters : Stretch → Option (Nat × Nat)
+  | .next (.base (.sb a _ _)) _ tail =>
+    let rec last : Stretch → Option Nat
+      | .next _ _ tail => last tail
+      | .last (.base (.bne e _ _)) _ => some e
+      | .last _ _ => none
+    (last tail).map fun e => (a, e)
+  | _ => none
+
+/-- Run a loop that clears memory. The name is that of the new memory. The
+hypotheses `zeros` and `changes` describe it. -/
+elab "go_zero " heap:ident : tactic => do
+  let goal ← getMainGoal
+  let some at_ ← programCounter goal | throwError "the address is not a literal"
+  let rest ← goal.withContext do
+    let some (proof, start, _) ← loadedAt at_ | throwError "no image has the address {at_}"
+    let type ← whnfR (← instantiateMVars (← inferType proof))
+    let_expr Loaded _ i _ := type | throwError "expected a loaded function"
+    let code ← imageCode i
+    let off := at_ - start
+    let some block := stretch code [] off code.size | throwError "no complete stretch"
+    let some (a, e) := zeroRegisters block | throwError "this loop does not clear memory"
+    unless toExpr block == toExpr (zeroRound a e) do throwError "this loop does not clear memory"
+    let target := (← instantiateMVars (← goal.getType)).consumeMData
+    let_expr Leads _ _ state _ := target | throwError "expected a run"
+    let_expr BtcLean.Impl.Btcd.RiscV.State.mk _ r _ := ← whnfR state
+      | throwError "unknown state"
+    let (dst, h?) ← registerValue r a
+    let at_a := h?.getD (← mkEqRefl dst)
+    let (stop, _) ← registerValue r e
+    let (one, two) := (← splitAddress dst, ← splitAddress stop)
+    let (some o, some o') := (one.lit, two.lit) | throwError "unknown length"
+    let n := (o' + 2 ^ 64 - o) % 2 ^ 64
+    let lit := mkNatLit
+    let word := mkApp (mkConst ``BitVec) (mkNatLit 64)
+    let optional := mkApp (mkConst ``Option [0]) (mkConst ``Stretch)
+    let found := mkApp2 (mkConst ``Option.some [0]) (mkConst ``Stretch) (toExpr block)
+    applyWith goal ``leads_zeroLoop [(`a, lit a), (`e, lit e), (`code, proof), (`off, lit off),
+      (`fuel, lit code.size), (`k, lit (n / 8 - 1)), (`n, lit n), (`dst, dst), (`at_a, at_a)]
+      [(`decoded, mkApp2 (mkConst ``Eq.refl [1]) optional found),
+      (`even, mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)),
+      (`at_, mkApp2 (mkConst ``Eq.refl [1]) word (mkWord at_))]
+  let others := (← getGoals).tail
+  let mut open_ := []
+  for name in [`names, `count, `at_e, `write] do
+    let some goal := rest.find? name | continue
+    setGoals [goal]
+    evalTactic (← `(tactic| first | decide | go_side))
+    open_ := open_ ++ (← getGoals)
+  let some next := rest.find? `next | throwError "no rest"
+  setGoals [next]
+  let id := mkIdent
+  evalTactic (← `(tactic|
+    (intro $heap $(id `zeros) $(id `changes) frozen
+     rv_transport frozen
+     simp only [addLiterals, BitVec.add_assoc, BitVec.add_zero, BitVec.zero_add, sortPut])))
+  setGoals (open_ ++ (← getGoals) ++ others)
+
 /-- Close a return. The hypothesis `made` lists the new ranges. What remains
 is the claim about the result. -/
 elab "go_return" : tactic => do
@@ -439,7 +561,9 @@ partial def runSide (stop : Nat) (keep : Expr) : TacticM Unit := do
       let some rt ← lastFact ``Runtime | throwError "no hypothesis `Runtime`"
       let entry := mkIdent rule
       let library := mkIdent rt.userName
-      evalTactic (← `(tactic| go_call $entry $library _ _ _ with q heap ⟨kept, own, spot⟩))
+      evalTactic (← `(tactic|
+        (go_call $entry $library _ _ _ with q heap ⟨kept, own, spot⟩
+         have aside := Now.scratch_away $(mkIdent nowName) spot)))
       runSide stop keep
     else
       let some _ ← runStretch [stop] | throwError "no image has the address {at_}"
