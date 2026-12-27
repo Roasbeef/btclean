@@ -96,6 +96,11 @@ def BranchAt (p : Permissions) : Branch → Memory → Prop
 variable {p : Permissions} {m heap : Memory} {a : Word} {x : BlockHeader} {rest es : Branch}
   {g h n : Nat}
 
+/-- A comparison with an earlier memory survives changes of writable bytes. This
+name lets the call tactic move the fact. -/
+theorem _root_.BtcLean.Impl.ISA.RV64.Wide.Frozen.frozen {later : Memory} (h : Frozen p m heap)
+    (keep : Frozen p heap later) : Frozen p m later := h.trans keep
+
 /-- An entry survives changes of writable bytes. -/
 theorem EntryAt.frozen (e : EntryAt p a x rest m) (keep : Frozen p m heap) :
     EntryAt p a x rest heap := by
@@ -146,6 +151,15 @@ theorem BranchAt.drop (b : BranchAt p es m) (n : Nat) : BranchAt p (es.drop n) m
 
 /-- The branch below an ancestor is in memory. -/
 theorem BranchAt.below (b : BranchAt p es m) (h : Nat) : BranchAt p (es.below h) m := b.drop _
+
+/-- The tip of a branch is not null. -/
+theorem BranchAt.live {lib : Library} {cell : Word} (b : BranchAt p es m)
+    (host : Host p lib cell m) (some : es ≠ []) : es.tip ≠ 0#64 := by
+  cases es with
+  | nil => exact absurd rfl some
+  | cons e rest =>
+    have shown := b.1.links.shown
+    exact host.live (a := e.1) (by region)
 
 /-- The headers below an ancestor are those of the specification. -/
 theorem headers_below : (es.below h).headers = ancestorHeaders es.length es.headers h :=
