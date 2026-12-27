@@ -40,16 +40,10 @@ Further limits on btcd:
   the whole run of NewEngine.
 * For a Taproot output the caller passes a source of the spent outputs. A nil
   source is allowed for every other output.
-<<<<<<< HEAD
 * On RV64 the engine may hold a signature cache from `NewSigCache`. The code of
   its two methods runs, and the lock, the Go map and the atomic addition are
   contracts. The [concrete memory](../BtcLean/Impl/ISA/RV64/ModelKeeper.lean) may
   hold such a cache.
-* On x86-64 the caller may pass a signature cache that is nil or that finds only
-  checks that pass, for every kind of spend
-  ([`EngineCaller.agreesHeld`](../BtcLean/Impl/ISA/X86/SigCacheAgrees.lean)). The
-  methods of the cache are contracts, and no concrete memory has a cache yet.
-=======
 * On x86-64 the caller may pass a signature cache. `EngineCaller.agreesBy`
   holds for every cache that the ECDSA check and the BIP340 check allow, for
   every kind of spend and both kinds of caller. A cache that is nil, or that
@@ -63,7 +57,6 @@ Further limits on btcd:
   [`Add.run`](../BtcLean/Impl/ISA/X86/SigCacheAddRun.lean)). Only the lock, the
   map, the comparison of bytes and the atomic addition of the Go runtime
   remain as contracts. `agrees` is the case without a cache.
->>>>>>> refs/heads/th/mfafih
 * The Go runtime, the hash functions and the secp256k1 package are contracts.
   The proofs do not run their code. On both machines the proofs do run
   the functions that btcd uses to build its messages: `newTxSigHashes`, the
@@ -150,15 +143,11 @@ merged only because a push to their base branch contained their commits.
 
 ### Next steps
 
-<<<<<<< HEAD
-1. The code of btcd's signature cache on x86-64 and a concrete memory with a
-   cache, as on RV64. The proofs there take its methods as contracts.
+1. A concrete x86-64 memory with a btcd signature cache, as on RV64. The code
+   of the cache runs from its images on both machines, but the x86-64 example
+   still passes no cache.
 2. The rest of block validation. The [map](block-validation.md) lists each
    function with its rule and describes the tactics.
-=======
-1. The code of `SignatureCache::Get` in Core. btcd's signature cache runs from
-   its code on both machines; the x86-64 example still passes no cache.
->>>>>>> refs/heads/th/mfafih
 
 ## ISA proofs up to December 24, 2026 (UTC)
 
