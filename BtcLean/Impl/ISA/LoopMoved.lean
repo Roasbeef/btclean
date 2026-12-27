@@ -206,6 +206,8 @@ theorem Primed.moved (h : Primed j w m) (E : Extra j w ex m)
       (part (off := 384) (n := 48) 8 8 fields (by decide) (by decide)).trans_ne mode.2.1,
       (part (off := 384) (n := 48) 0 8 fields (by decide) (by decide)).trans mode.2.2⟩
     extra := more
-    enough := enough }
+    enough := by
+      rw [Job.hoard_other (by change Script.SigVersion.witnessV0 ≠ _; decide)]
+      exact enough }
 
 end BtcLean.Impl.ISA.Loop

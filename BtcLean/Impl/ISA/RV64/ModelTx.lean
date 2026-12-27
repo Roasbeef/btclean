@@ -88,7 +88,7 @@ theorem things_bytes : ((c.things c.items.length).map Item.bytes).reverse = c.it
   exact (all _ le_rfl).trans List.take_length
 
 /-- The addresses above the stack are inputs. -/
-theorem high_given (high : 0x800000000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
+theorem high_given (high : 0xe0000000000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
     Span (Seen permissions given) a n :=
   interval fits fun _ lo _ =>
     have here : given _ := .inr (.inr (high.trans lo))
@@ -106,9 +106,9 @@ private theorem item_at (l : c.Fits) (lt : k < c.items.length) :
     simp only [List.length_append]
     omega
   have place : (scriptPtr Scene.store c.items k).toNat =
-      0x800000020000 + (c.items.take k).flatten.length := by
+      0xe0000010010000 + (c.items.take k).flatten.length := by
     rw [scriptPtr, BitVec.toNat_add, word, BitVec.toNat_ofNat,
-      show Scene.store.toNat = 0x800000020000 from rfl]
+      show Scene.store.toNat = 0xe0000010010000 from rfl]
     omega
   unfold Scene.item
   rw [get]
@@ -151,7 +151,7 @@ theorem witnessed (l : c.Fits) :
     have := l.items
     rw [things_length]
     exact high_given (by decide) (by
-      rw [show Scene.table.toNat = 0x800000000000 from rfl]
+      rw [show Scene.table.toNat = 0xe0000000000000 from rfl]
       omega)
   lined := by decide
   bytes := by

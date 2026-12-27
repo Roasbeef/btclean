@@ -91,7 +91,7 @@ theorem agree_every_four (h : SpendInRange coins i tx input coin)
       CoreRV64 flags coins i tx input coin ∧ CoreX86 flags coins i tx input coin g := by
   have total := h.total
   refine ⟨RV64.Model.every_spend h.limits h.selected h.spent h.ordered h.unlocking.1 h.locking.1
-      h.few (by omega) (fun _ => h.each) paired even,
+      h.fits paired even,
     X86.Model.engine_agrees_example h.limits h.ordered h.selected h.spent rfl rfl h.unlocking
       h.locking paired (h.few.trans (by decide)) (by omega) fun _ _ _ _ =>
         ⟨rfl, fun _ _ _ split _ => ⟨h.tapscript split, by omega⟩⟩,

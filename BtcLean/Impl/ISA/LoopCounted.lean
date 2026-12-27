@@ -95,9 +95,9 @@ theorem Decoded.touch (h : Decoded j v m) (same : ∀ x, v.a.Off x → heap x = 
     mode := h.mode.kept (calm.field wit (add := 0) (by decide))
       (calm.field wit (add := 8) (by decide))
     extra := j.steady _ _ _ _ h.extra fun x mem => ⟨mem, same x (h.frame.off x mem)⟩
-    enough := by
+    rich := by
       have room : j.H.room m ≤ j.H.room heap + 0 := (area_grown h.frame.held same).room
-      exact le_trans h.enough room }
+      exact le_trans h.rich room }
 
 /-- Stores to the stack area keep the contract of executeOpcode. -/
 theorem Fetched.touch (h : Fetched j v m) (same : ∀ x, v.a.Off x → heap x = m x) :
@@ -159,7 +159,7 @@ theorem Decoded.poised (h : Decoded j v m) (few : countWith j.ctx v.op v.st.opCo
     enabled := on
     reached := reached
     extra := j.steady _ _ _ _ h.extra calm.1
-    enough := le_trans h.enough spent.grown.room }
+    rich := le_trans h.rich spent.grown.room }
 
 /-- If all checks pass, then the dispatcher finds its contract. -/
 theorem Fetched.given (h : Fetched j v m) (few : countWith j.ctx v.op v.st.opCount ≤ 201)
@@ -171,13 +171,13 @@ theorem Fetched.given (h : Fetched j v m) (few : countWith j.ctx v.op v.st.opCou
 theorem After.prepend (spent : GoSpent j.H v.a.sp
       (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) 0 m mid)
     (done : After j (v.counted j.ctx) mid res err heap) : After j v m res err heap := by
-  obtain ⟨more, result⟩ := done
-  refine ⟨by simpa using spent.trans more, ?_⟩
+  obtain ⟨cost, more, result⟩ := done
+  refine ⟨cost, by simpa using spent.trans more, ?_⟩
   cases res with
   | error e => exact result
   | ok new =>
-    obtain ⟨nil, J, conds, room, fresh, place, holds⟩ := result
-    exact ⟨nil, J, conds, room,
+    obtain ⟨nil, J, conds, room, less, fresh, place, holds⟩ := result
+    exact ⟨nil, J, conds, room, less,
       fun x mem => ⟨(fresh x mem).1, fun live => (fresh x mem).2 (spent.grown.live x live)⟩,
       place.imp_right fun free i lt live => free i lt (spent.grown.live _ live), holds⟩
 

@@ -72,6 +72,7 @@ theorem TapReturned.agreesBy {J : Word → Prop} {vm pair main alt x : Word} {o 
     rw [ret.top, h.top]
     bv_omega
   have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
+    (grow := 0) (sign := 0)
     (extra := fun J heap => TapInputs p ⟨coins.map Coin.output, i, tx⟩
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩
       (NewEngine.given [] (versionOneScript key) at_.script at_.cap r) J heap sc C)

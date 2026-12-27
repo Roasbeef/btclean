@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.Spend (flagWord)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Loop
-open BtcLean.Script (SignatureChecker Token)
+open BtcLean.Script (SigVersion SignatureChecker Token)
 
 variable {n cap depth spare fee need : Nat} {script : List UInt8} {flags : Script.Flags}
   {text : Word} {low : Memory} {E : Nat → Word} {H : GoHeap} {f : Flags}
@@ -191,7 +191,7 @@ theorem entered {extra : (Word → Prop) → Memory → Prop}
     (rich : script.length * fee + spare ≤ H.room (ground E low))
     (facts : extra granted (ground E low)) :
     Called ⟨permissions, H, ⟨flags, .base, checker, script⟩, sceneAt n text script.length, extra,
-      steady, fee, need⟩ (dawn depth spare) 0x400000 (executing f (ground E low)) where
+      steady, fee, need, 0, 0⟩ (dawn depth spare) 0x400000 (executing f (ground E low)) where
   run := ⟨rfl, rfl, rfl, rfl, rfl⟩
   back := ground_back
   canonical := by decide
@@ -220,6 +220,8 @@ theorem entered {extra : (Word → Prop) → Memory → Prop}
     reaches := ⟨[], rfl⟩
     mode := mode
     extra := facts
-    enough := rich }
+    enough := by
+      rw [Job.hoard_other (by change SigVersion.base ≠ _; decide), Nat.add_zero]
+      exact rich }
 
 end BtcLean.Impl.ISA.X86.Model

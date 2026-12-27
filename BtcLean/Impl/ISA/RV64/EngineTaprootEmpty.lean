@@ -53,9 +53,9 @@ theorem EngineCaller.runs_vacant
     (arrival : Arrival p H a (r 27) K vm pair main alt s.mem) (wide : ∀ y, I y → K y)
     (enough : 10000 * fee + spare ≤ H.room s.mem) :
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  have N := h.needs G ret arrival wide
-  have W := A.call_needs (flags := flags) (pk := pk) (fee := fee) (need := need) ret arrival
-    wide
+  have N := h.needs (grow := 0) (sign := 0) G ret arrival wide
+  have W := A.call_needs (grow := 0) (sign := 0) (flags := flags) (pk := pk) (fee := fee)
+    (need := need) ret arrival wide
   have tight := A.stack
   have shape : pk = 0x51 :: 0x20 :: key := by
     have := (later_shape found (by decide)).1

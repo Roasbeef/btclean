@@ -292,7 +292,9 @@ theorem Ready.advance_new {i cap spare : Nat} {text : Word} {script : List UInt8
       change TapHolds _ _ _ _ _ j.ctx.sigVersion
       rw [base]
       trivial
-    enough := enough }
+    enough := by
+      rw [Job.hoard_other (by change j.ctx.sigVersion ≠ _; rw [base]; decide)]
+      exact enough }
 
 /-- After the stores of the default case the loop is ready for the script with
 the number `i`. -/

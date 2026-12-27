@@ -30,7 +30,8 @@ def pushWords (j : Job) (conds : Word) (room : Nat) : List (Word × Nat) :=
 of the error. Without an error the main stack still has too many items, and the altstack is
 empty. -/
 def Overrun (j : Job) (v : Visit) (m : Memory) (err : Word) (heap : Memory) : Prop :=
-  GoSpent j.H v.a.sp (slots v.a.sp :: pushWords j v.conds v.room) j.fee m heap ∧
+  GoSpent j.H v.a.sp (slots v.a.sp :: pushWords j v.conds v.room)
+      (j.fee + j.hoard v.st.validationWeight v.room) m heap ∧
     (err = 0 → (∃ k, 1000 < k ∧ k < 2 ^ 31 ∧ readLE heap (j.pl.vm + 296) 8 = word k) ∧
       readLE heap (j.pl.vm + 328) 8 = 0)
 
@@ -44,7 +45,7 @@ theorem push_wide {cost : Nat} (h : GoSpent j.H v.a.sp
 
 /-- An error of the rule. -/
 theorem After.overrun {e : ScriptError} (h : After j v m (.error e) err heap) :
-    Overrun j v m err heap := ⟨push_wide h.1, fun nil => absurd nil h.2⟩
+    Overrun j v m err heap := ⟨push_wide h.spent, fun nil => absurd nil h.bad⟩
 
 /-- What the function leaves is a result for its caller. -/
 theorem Overrun.raise (h : Poised (j.under k) v m) (size : 48 ≤ k)
@@ -63,7 +64,9 @@ theorem Overrun.before (h : Poised j v m) (deep : k ≤ v.a.depth)
 theorem Overrun.prepend (spent : GoSpent j.H v.a.sp
       (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) 0 m mid)
     (done : Overrun j (v.counted j.ctx) mid err heap) : Overrun j v m err heap :=
-  ⟨by simpa using (push_wide spent).trans done.1, done.2⟩
+  ⟨by
+    have := (push_wide spent).trans done.1
+    rwa [Nat.zero_add] at this, done.2⟩
 
 /-- Objects of a routine lie outside its stack area. -/
 theorem owned_outside {p : RV64.Permissions} {H : GoHeap} {a : StackArea} {I : Word → Prop}

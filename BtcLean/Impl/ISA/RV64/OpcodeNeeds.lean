@@ -34,7 +34,7 @@ structure OpcodeNeeds (j : Job) (lib : Library) (spend : SpendContext) (depth co
   /-- The constant data can be read. -/
   data : Permitted j.p.readable rvData
   /-- The heap budget. -/
-  fees : LoopFees j.H j.ctx.script.length cost inner j.fee
+  fees : LoopFees j.H j.ctx.script.length j.growth cost inner j.fee
   /-- The stack for all opcodes and their callees. -/
   deep : 1064 ≤ j.need ∧ 304 + depth ≤ j.need
 
@@ -46,8 +46,8 @@ def _root_.BtcLean.Impl.ISA.Loop.Job.plain (j : Job) (inner : Nat) : Job :=
 /-- The VERIFY form has the budget of the opcode. -/
 theorem _root_.BtcLean.Impl.ISA.Loop.Job.plain_under {j : Job} {inner : Nat}
     (deep : 48 ≤ j.need) : ((j.plain inner).pay j.fee).under 48 = j := by
-  obtain ⟨p, H, ctx, pl, extra, steady, fee, need⟩ := j
-  change (⟨p, H, ctx, pl, extra, steady, fee, need - 48 + 48⟩ : Job) = _
+  obtain ⟨p, H, ctx, pl, extra, steady, fee, need, grow, sign⟩ := j
+  change (⟨p, H, ctx, pl, extra, steady, fee, need - 48 + 48, grow, sign⟩ : Job) = _
   rw [Nat.sub_add_cancel deep]
 
 end BtcLean.Impl.ISA.RV64.Loop

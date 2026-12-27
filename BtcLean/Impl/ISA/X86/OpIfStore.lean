@@ -90,12 +90,14 @@ theorem ends (h : Given j v m) (known : Known j.p lib j.H d v.I m base code)
     (same : rest = items.map Item.bytes) (seen : ∀ x ∈ items, x.At j.p v.I m)
     (run : Runs (base + word join) (v.a.sp - word 80) v.g t)
     (self : t.regs 6 = j.pl.vm) (new : t.regs 2 = condWord c v.st.conditions)
-    (fee : ∀ k ≤ 2 * j.ctx.script.length + 1024, cost + j.H.charge (8 * k) ≤ j.fee) :
+    (cheap : cost ≤ j.H.charge 24) (error : j.H.charge 24 ≤ j.fee)
+    (fee : PaysGrowth j.H j.ctx.script.length j.growth j.fee) :
     Served j.p lib (fun u => Runs link (v.a.sp + 8) v.g u ∧ u.regs 0 = 0 ∧
         After j v m (.ok { v.st with stack := rest, conditions := c :: v.st.conditions }) 0 u.mem)
         t := by
   have user := known.needs.slices.user
-  have cheap : cost ≤ j.fee := le_trans (Nat.le_add_right _ _) (fee 0 (by omega))
+  have least := cheap
+  have cheap : cost ≤ j.fee := cheap.trans error
   have top := h.area.2
   have few : v.st.conditions.length ≤ j.ctx.script.length := by
     have := h.nested
@@ -154,12 +156,19 @@ theorem ends (h : Given j v m) (known : Known j.p lib j.H d v.I m base code)
       (8 * v.st.conditions.length) := by
     have own := own7.callee (k := 80) (d := depth) (top := 128) (wide spent) deep (by omega)
     exact ⟨own.read, own.safe.mono fun _ x => x.grown k1.effect.grown, own.off⟩
-  have left := h.enough
+  have left := h.rich
   have paid := spent.grown.room
   refine k1.grow known.grows at1 known.body low blocks.canonical.2 known.type w0 ⟨w3, w1, w7⟩
-    b1small w6 source (fun k le => by have := fee k (by omega); omega) (of_decide_eq_true rfl)
-    (by decide) fun u cap run2 k2 u3 u1 _ regrown => ?_
-  have pay := fee cap (by have := regrown.size.2; omega)
+    b1small w6 source (fun k more wide le => by
+      have := fee _ k few more wide le
+      have := j.hoard_grow (weight := v.st.validationWeight) (n := v.room) (k := k) (by omega)
+        (by omega)
+      rw [all] at this left
+      omega) (of_decide_eq_true rfl) (by decide) fun u cap run2 k2 u3 u1 _ regrown => ?_
+  have pay := fee _ cap few regrown.size.1 regrown.wide regrown.size.2
+  have pay : cost + j.H.charge (8 * cap) ≤ j.fee + j.growth * (cap - v.room) := by
+    rw [all]
+    omega
   have b2 := (b.stage.turn k2).weaken (more := cost + j.H.charge (8 * cap)) (by omega)
   have spent2 := spent_so_far h (by omega) b2.effect
   have full2 := wide spent2
@@ -203,7 +212,8 @@ theorem ends (h : Given j v m) (known : Known j.p lib j.H d v.I m base code)
       (BitVec.add_assoc j.pl.vm 352 (word 8)).symm)).read (gap3 (by decide))).trans
         (b2.kept.holds (80, 8, link) (by simp))
   · rw [mem]
-    exact h.regrow spent2 pay (stacked full2 (b.turn k2).holds) own
+    have size1 := regrown.size
+    exact h.regrow spent2 pay ⟨by omega, by omega⟩ (stacked full2 (b.turn k2).holds) own
       (fun i lt live => regrown.free i lt (spent1.grown.live _ live)) copied regrown.lined
       regrown.size.1 (by have := regrown.size.2; omega)
 

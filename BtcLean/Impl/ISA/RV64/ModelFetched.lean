@@ -66,7 +66,7 @@ theorem looked_arrival (l : c.Fits) (small : depth ≤ 2 ^ 40)
     (sub : ∀ x, given x → J x)
     (table : ∀ x, J x → given x ∨ Hits (q, 8 * c.body.inputs.val.length) x) :
     Arrival permissions arena.strict (seat depth) thread J vm pair main alt s.mem ∧
-      8 * (7 * 2 ^ 40 - 2 ^ 23 - (6070 + c.body.inputs.val.length)) ≤ arena.strict.room s.mem := by
+      8 * (7 * 2 ^ 49 - 2 ^ 23 - (6070 + c.body.inputs.val.length)) ≤ arena.strict.room s.mem := by
   obtain ⟨few, -⟩ := few_inputs l
   have same := looked_same ret
   obtain ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, used, valid⟩ := looked_place l ret

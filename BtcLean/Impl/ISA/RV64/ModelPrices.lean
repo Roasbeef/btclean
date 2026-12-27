@@ -7,7 +7,7 @@ import BtcLean.Impl.ISA.RV64.ModelReady
 
   Checked claims:
   * For every script of at most 10,000 bytes and every transaction in range, one
-    opcode takes at most 1 GiB from the heap.
+    opcode takes at most 4 GiB from the heap.
   * All assumptions about the opcodes and the loop hold in the example, for any
     transaction in range, any flags and any two scripts that parse.
 -/
@@ -25,10 +25,10 @@ variable {scene : Scene} {b : Board} {m : Memory} {script sig : List UInt8}
   {sigs : List (List UInt8)} {body : TxBody} {ctx : SpendContext} {n : Nat}
 
 /-- What one opcode takes from the heap at most, without its VERIFY form. -/
-def inner : Nat := 2 ^ 29
+def inner : Nat := 2 ^ 31
 
 /-- What one step takes from the heap at most. -/
-def fee : Nat := 2 ^ 30
+def fee : Nat := 2 ^ 32
 
 /-- The allocator rounds up to words. -/
 theorem charge_eq (n : Nat) : arena.strict.charge n = 8 * ((n + 7) / 8) := rfl
@@ -113,19 +113,24 @@ theorem multisig_small {c : Call} (same : Spend.TxRead.body m (c.vm + 8) = body)
   rw [c1, c2, c3, c4, c5]
   omega
 
-/-- The heap budget for one opcode. -/
-theorem fees : LoopFees arena.strict 10000 32 inner fee where
+/-- The heap budget for one opcode of a script that fits in a block. -/
+theorem fees_short {grow : Nat} (few : n ≤ 4000000) :
+    LoopFees arena.strict n grow 32 inner fee where
   number := by decide
   hash := by decide
   message n le := by
     rw [charge_eq, charge_eq, inner]
     omega
-  conditions k le := by
+  conditions n k le _ _ top := by
     rw [charge_eq, charge_eq, inner]
+    refine le_trans ?_ (Nat.le_add_right ..)
     omega
   verify n le := by
     rw [charge_eq, charge_eq, inner, fee]
     omega
+
+/-- The heap budget for one opcode under the limit for legacy scripts. -/
+theorem fees : LoopFees arena.strict 10000 0 32 inner fee := fees_short (by decide)
 
 /-- The premises are the inputs of the example. -/
 theorem extra_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
@@ -167,7 +172,8 @@ theorem signature_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     have same : Spend.TxRead.body m (c.vm + 8) = b.scene.body := by
       rw [vm]
       exact given.body.symm.trans body
-    exact multisig_small same l.bounds long short ⟨few, less⟩
+    exact (multisig_small same l.bounds long short ⟨few, less⟩).trans
+      (show 2 ^ 29 ≤ inner by decide)
 
 /-- The example meets all assumptions about the loop. -/
 theorem loop_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)

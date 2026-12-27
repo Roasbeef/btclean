@@ -147,7 +147,7 @@ theorem checkSig_follows (needs : CheckNeeds j lib d fee shaFee checkFee askFee 
     have engine : UserSpan j.p.readable j.pl.vm 1 := by
       simpa using (entered.user.read given.holds.engine.read).field 0 1 (by decide)
     refine (OpCheckSig.short_run o.enter code known.stack ⟨by omega, by omega⟩ self engine o.owned
-      o.holds few (short.trans o.room)).mono fun t ⟨back, bad, eff⟩ => ⟨back, ?_, bad⟩
+      o.holds few (short.trans o.room)).mono fun t ⟨back, bad, eff⟩ => ⟨back, .fails ?_ bad⟩
     rw [stack] at eff
     refine counted_spent (changed_spent eff fun r one => ⟨r, ?_, .refl _⟩) short
     rw [ScriptStack.ranges, BitVec.add_assoc] at one
@@ -177,13 +177,12 @@ theorem checkSig_follows (needs : CheckNeeds j lib d fee shaFee checkFee askFee 
   cases answer with
   | error err =>
     obtain ⟨failure, -, failed, -⟩ := done
-    refine ⟨counted_spent (changed_spent eff fun r one => ?_) cost, ?_⟩
+    refine .fails (counted_spent (changed_spent eff fun r one => ?_) cost) ?_
     · have few : rest.length + 2 ≤ j.pl.rows := le_trans (Nat.le_add_right _ _) o.few
       simp only [OpCheckSig.written, List.mem_cons, List.not_mem_nil, or_false] at one
       rcases one with rfl | rfl
       · exact ⟨_, .head _, .refl _⟩
       exact ⟨_, .tail _ (.tail _ (.head _)), 24 * rest.length, rfl, by dsimp only; omega⟩
-    change t.regs 0 ≠ 0
     rw [failed.1]
     decide
   | ok bit =>

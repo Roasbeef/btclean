@@ -21,6 +21,7 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.WitnessStart (startCost)
+open BtcLean.Script (SigVersion)
 open BtcLean.Script.Interpreter (run)
 
 set_option maxRecDepth 65536
@@ -127,7 +128,8 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
     (ver := .witnessV0) (c := j.ctx.checker) (weight := 0) (steady := j.steady)
     (fun _ => mode) (fun _ _ => id) nofun trivial (j.steady _ _ _ _ h.extra fun x mem =>
       ⟨.inl mem, B.between.steady.1 x mem⟩) top hold (spare := 2 * j.H.charge 24)
-    (by omega)).bind fun q ⟨spent, frame, goes⟩ => ?_
+    (by rw [Job.hoard_other (by change SigVersion.witnessV0 ≠ _; decide)]; omega)).bind
+      fun q ⟨spent, frame, goes⟩ => ?_
   change Served j.p lib _ q
   have left := spent.grown.room
   rw [rows] at spent goes

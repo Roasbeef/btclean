@@ -118,7 +118,7 @@ theorem dispatch_call (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   rw [back2] at pc3
   subst pc3
   have extra3 := j.steady _ _ _ m3 lower.extra fun x mem =>
-    ⟨mem, (lower.holds.inputs (J := v.I) lower.frame lower.area.2.ge done.1 x mem).2⟩
+    ⟨mem, (lower.holds.inputs (J := v.I) lower.frame lower.area.2.ge done.spent x mem).2⟩
   have code3 := (known _ _ extra3).code
   have low : (v.a.sp - word 104).toNat % 8 = 0 := lower.frame.aligned
   have slot : DataAccess j.p.readable (r3 2) 8 := by

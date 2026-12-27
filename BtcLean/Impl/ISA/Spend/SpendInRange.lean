@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.Core.LoadedInput
 import BtcLean.Impl.ISA.Core.SpentLimits
 import BtcLean.Impl.ISA.Spend.ScriptPathItems
+import BtcLean.Impl.ISA.Spend.WitnessSize
 
 /-!
   # The spends that fit in all four example memories
@@ -61,6 +62,26 @@ theorem SpendInRange.loaded (h : SpendInRange coins i tx input coin) :
   small := h.locking.1
   short := h.unlocking.1
   witness := ⟨(Nat.add_le_add h.total h.few).trans (by decide)⟩
+
+/-- The witness fits in a block. -/
+theorem SpendInRange.fits (h : SpendInRange coins i tx input coin) :
+    WitnessFits (tx.inputWitness i) := by
+  have few := h.few
+  have total := h.total
+  have sum (l : List (List UInt8)) : (l.map fun x =>
+      (CompactSize.encode (UInt64.ofNat x.length)).length + x.length).sum ≤
+        l.flatten.length + 9 * l.length := by
+    induction l with
+    | nil => exact Nat.le_refl _
+    | cons x rest ih =>
+      have := CompactSize.encode_length_le (UInt64.ofNat x.length)
+      simp only [List.map_cons, List.sum_cons, List.flatten_cons, List.length_append,
+        List.length_cons]
+      omega
+  have := sum (tx.inputWitness i)
+  have := CompactSize.encode_length_le (UInt64.ofNat (tx.inputWitness i).length)
+  unfold WitnessFits Script.witnessSerializedSize
+  omega
 
 /-- A tapscript has at most 10,000 bytes. -/
 theorem SpendInRange.tapscript (h : SpendInRange coins i tx input coin)

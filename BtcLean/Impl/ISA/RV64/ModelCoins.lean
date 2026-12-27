@@ -31,7 +31,7 @@ variable {c : Scene} {coin : TxOut} {m : Memory} {I : Word → Prop} {vm q : Wor
   {spend : SpendContext} {most k : Nat} {v : Taproot.Args} {kind : UInt8}
 
 /-- The record of the spent output, which is also the state of the fetcher. -/
-def Scene.record : Word := 0x800000018020
+def Scene.record : Word := 0xe0000010008020
 
 /-- A word of the fetcher or of the record behind it. -/
 theorem coin_word (l : c.Fits) (few : k < 8) :
@@ -58,9 +58,9 @@ theorem record_output (l : c.Fits) (paid : c.outs[c.index]? = some coin)
       c.pk.length ≤ (readLE m (Scene.record + 24) 8).toNat := by
   have few := l.pk
   have cell (k : Nat) (lt : k < 8) : readLE m (Scene.purse + word (8 * k)) 8 = c.coin k :=
-    have at_ : (Scene.purse + word (8 * k)).toNat = 0x800000018000 + 8 * k := by
+    have at_ : (Scene.purse + word (8 * k)).toNat = 0xe0000010008000 + 8 * k := by
       rw [BitVec.toNat_add, word, BitVec.toNat_ofNat,
-        show Scene.purse.toNat = 0x800000018000 from rfl]
+        show Scene.purse.toNat = 0xe0000010008000 from rfl]
       omega
     (Spend.TxRead.Spans.keep (P := given) same ((high_given (n := 8) (by omega)
       (by omega)).mono fun _ h => h.2)).trans (coin_word l lt)
@@ -109,9 +109,9 @@ theorem args_given (l : c.Fits) (paid : c.outs[c.index]? = some coin)
     refine Eq.trans ?_ (sum_at l k lt)
     have few : k < 8 := lt
     have held : Span (Seen permissions given) (Scene.cache + word (32 * k)) 32 := by
-      have at_ : (Scene.cache + word (32 * k)).toNat = 0x800000010000 + 32 * k := by
+      have at_ : (Scene.cache + word (32 * k)).toNat = 0xe0000010000000 + 32 * k := by
         rw [BitVec.toNat_add, word, BitVec.toNat_ofNat,
-          show Scene.cache.toNat = 0x800000010000 from rfl]
+          show Scene.cache.toNat = 0xe0000010000000 from rfl]
         omega
       exact high_given (by omega) (by omega)
     unfold ShaReply.argument

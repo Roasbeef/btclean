@@ -148,9 +148,9 @@ theorem signature_image (l : c.Fits) :
 /-- A range that the caller relies on lies below the stack if it misses the frame of
 NewEngine. Hence it misses all other frames. -/
 theorem live_apart {b : Word} {k : Nat} (alive : Span live a n) (away : DisjointRead root 296 a n)
-    (high : 2 ^ 46 ≤ b.toNat) (fits : b.toNat + k ≤ root.toNat + 296) :
+    (high : 2 ^ 55 ≤ b.toNat) (fits : b.toNat + k ≤ root.toNat + 296) :
     DisjointRead b k a n := by
-  have at_ : root.toNat = 0x5fffffffff60 := by decide
+  have at_ : root.toNat = 0xbfffffffffff60 := by decide
   intro j lt
   have here := alive.2 j lt
   have apart := away j lt
@@ -167,11 +167,11 @@ theorem stack_clear : StackClear live root := fun _ _ alive away =>
     live_apart alive away (by decide) (by decide)⟩
 
 /-- An object of the arena misses all frames. -/
-theorem object_clear (high : 0x4000000 ≤ a.toNat) (low : a.toNat + n ≤ 0x500000000000) :
+theorem object_clear (high : 0x4000000 ≤ a.toNat) (low : a.toNat + n ≤ 0xa0000000000000) :
     NewEngine.Clear root a n := by
-  have one : (child root).toNat = 0x5ffffffffe80 := by decide
-  have two : (Next.frame (child root)).toNat = 0x5ffffffffe18 := by decide
-  have three : root.toNat = 0x5fffffffff60 := by decide
+  have one : (child root).toNat = 0xbffffffffffe80 := by decide
+  have two : (Next.frame (child root)).toNat = 0xbffffffffffe18 := by decide
+  have three : root.toNat = 0xbfffffffffff60 := by decide
   refine ⟨fun j lt => ?_, fun j lt => ?_, fun j lt => ?_⟩ <;>
     · rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
@@ -185,7 +185,7 @@ theorem redeem_stack (l : c.Fits) :
   free _ _ alive away := live_apart alive away (by decide) (by decide)
   objects vm pair t via := by
     obtain ⟨rfl, rfl, -⟩ := pair_place (start_used l) via
-    have high : (deepest root).toNat = 0x5ffffffffda8 := by decide
+    have high : (deepest root).toNat = 0xbffffffffffda8 := by decide
     have one : (spot 0).toNat = 0x4000000 := by decide
     have two : (spot 55).toNat = 0x40001b8 := by decide
     refine ⟨fun j lt => ?_, fun j lt => ?_⟩ <;>

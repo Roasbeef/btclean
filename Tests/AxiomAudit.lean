@@ -20056,6 +20056,15 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.spendsHeld
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.native_spendsHeld
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.nested_spendsHeld
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.agreesHeld
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.agreesBy
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.native_lateBy
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.taproot_lateBy
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.taproot_spendsBy
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.TaprootSupplies.agreesBy
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.TaprootSupplies.spendsBy
+#assert_axioms BtcLean.Impl.ISA.X86.WitnessTree.LeafSupplies.agreesBy
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.TapCache.heldAt
 #assert_axioms BtcLean.Impl.ISA.X86.SigCache.TapCache.held
 #assert_axioms BtcLean.Impl.ISA.X86.Taproot.verifyCallWith
 #assert_axioms BtcLean.Impl.ISA.X86.WitnessTap.TapReturned.empty_agreesBy

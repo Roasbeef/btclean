@@ -107,9 +107,9 @@ theorem Poised.touch (h : Poised j v m) (same : ∀ x, v.a.Off x → heap x = m 
     enabled := h.enabled
     reached := h.reached
     extra := j.steady _ _ _ _ h.extra fun x mem => ⟨mem, same x (h.frame.off x mem)⟩
-    enough := by
+    rich := by
       have room : j.H.room m ≤ j.H.room heap + 0 := (area_grown h.frame.held same).room
-      exact le_trans h.enough room }
+      exact le_trans h.rich room }
 
 /-- Stores to the stack area keep the contract. -/
 theorem Given.touch (h : Given j v m) (same : ∀ x, v.a.Off x → heap x = m x) : Given j v heap :=
@@ -140,7 +140,7 @@ theorem Poised.lower (h : Poised (j.under k) v m) (same : ∀ x, v.a.Off x → h
     enabled := now.enabled
     reached := now.reached
     extra := now.extra
-    enough := now.enough }
+    rich := now.rich }
 
 /-- The contract at the entry of such a function. -/
 theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → heap x = m x)
@@ -185,8 +185,8 @@ theorem After.before (h : Given j v m) (deep : k ≤ v.a.depth)
   have same := area_writes f.held deep h.area.2.ge writes
   have live : j.H.live heap = j.H.live m := (j.H.view m heap fun x mine =>
     same x (f.held.records x mine)).1
-  obtain ⟨spent, result⟩ := done
-  refine ⟨spent_before f h.area.2.ge deep writes spent, ?_⟩
+  obtain ⟨cost, spent, result⟩ := done
+  refine ⟨cost, spent_before f h.area.2.ge deep writes spent, ?_⟩
   cases res with
   | error e => exact result
   | ok new => rwa [live] at result
@@ -239,17 +239,17 @@ theorem After.raise (h : Given (j.under k) v m) (size : 48 ≤ k)
   have deep : j.need + k ≤ v.a.depth := h.area.1
   have top := h.area.2
   have f := h.frame
-  obtain ⟨spent, result⟩ := done
+  obtain ⟨cost, spent, result⟩ := done
   have all := spent_raise h.toPoised size writes spent
   have live : j.H.live out = j.H.live m := (j.H.view m out fun x mine =>
     area_writes f.held (by omega) (by omega) writes x (f.held.records x mine)).1
-  refine ⟨all, ?_⟩
+  refine ⟨cost, all, ?_⟩
   cases res with
   | error e => exact result
   | ok new =>
-    obtain ⟨nil, J, conds, room, fresh, place, holds⟩ := result
+    obtain ⟨nil, J, conds, room, less, fresh, place, holds⟩ := result
     rw [live] at fresh place
-    refine ⟨nil, J, conds, room, fresh, place, holds.seen (fun r mem => ?_)
+    refine ⟨nil, J, conds, room, less, fresh, place, holds.seen (fun r mem => ?_)
       fun r mem => owned_joined (h.holds.still r mem) all.grown fun x new => (fresh x new).2⟩
     have old := h.holds.owned
     by_cases mine : r ∈ cells j.pl v.conds v.room j.ctx.sigVersion

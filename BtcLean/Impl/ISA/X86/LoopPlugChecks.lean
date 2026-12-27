@@ -77,8 +77,8 @@ theorem checkMultiSig_plug {op : UInt8} (needs : CheckNeeds j lib f.stack f.pars
     f.ask f.wire ctx ctx.index C) (P : Prices j f) (bare : ¬Bare op) :
     Follows j lib btcdAMD64OpCheckMultiSigBase op (checkMultiSig j.ctx false) :=
   Multisig.checkMultiSig_follows needs bare
-    (fun _ _ _ given name => not_keyHash (name ▸ given.running) bare) P.operands
-    P.checkMultiSig
+    (fun _ _ _ given name => not_keyHash (name ▸ given.running) bare) (P.operands needs.ecdsa)
+    (P.checkMultiSig needs.ecdsa)
 
 /-- The other opcodes that read the transaction, and OP_CHECKSIGADD. -/
 def checkSites : List (Nat × Word) :=

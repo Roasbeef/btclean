@@ -19,10 +19,12 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext witnessSerializedSize)
 open BtcLean.Script.Taproot (annex?)
 
-/-- The heap for a tapscript of the length `size` and for the steps around it. -/
-def tapBudget (j : Job) (fee more copy size : Nat) (control : List UInt8) : Nat :=
-  size * j.fee + 3 * j.H.charge 24 + (3 * j.H.charge 24 + leafPrice j.H fee more control +
-    (WitnessKeyHash.payCost j.H + (j.H.charge 96 + j.H.charge 24 + copy + j.H.charge 24)))
+/-- The heap for a tapscript of the length `size` with the signature budget `weight`, and for the
+steps around it. -/
+def tapBudget (j : Job) (fee more copy size weight : Nat) (control : List UInt8) : Nat :=
+  size * j.fee + j.reserve size weight + 3 * j.H.charge 24 + (3 * j.H.charge 24 +
+    leafPrice j.H fee more control + (WitnessKeyHash.payCost j.H + (j.H.charge 96 +
+      j.H.charge 24 + copy + j.H.charge 24)))
 
 /-- The engine and the transaction hold a spend of the output key `key` by a tapscript. The
 witness has the items for the script, the script, the control block and maybe an annex. The
@@ -57,7 +59,8 @@ structure TapSpend (j : Job) (lib : Library) (w : Turn) (spend : SpendContext) (
   /-- The budget is a positive 32-bit number. -/
   weight : witnessSerializedSize (items.map Item.bytes).reverse + 50 < 2 ^ 31
   /-- The heap. -/
-  rich : tapBudget j fee more copy script.length control ≤ w.spare
+  rich : tapBudget j fee more copy script.length
+    (witnessSerializedSize (items.map Item.bytes).reverse + 50) control ≤ w.spare
 
 variable {j : Job} {lib : Library} {w w' : Turn} {spend : SpendContext} {I : Word → Prop}
   {prog wit : Word} {key control script : List UInt8} {items : List Item}

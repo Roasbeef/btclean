@@ -209,6 +209,7 @@ theorem EngineCaller.redeemsBy
     bv_omega
   refine ⟨vm, pair, main, alt, s, ret, ?_⟩
   have ready := h.called (k := if sig = [] then 1 else 0) (fee := F) (need := need + 248)
+    (grow := 0) (sign := 0)
     (extra := fun K heap => RedeemInputs p ⟨coins.map Coin.output, i, tx⟩
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given sig pk at_.script at_.cap r) K heap sc C)
     (steady := fun _ _ _ _ h same => h.steady same) (spare := spare) rested arrival
@@ -289,6 +290,7 @@ theorem EngineCaller.spendsBy
     bv_omega
   refine ⟨vm, pair, main, alt, s, ret, ?_⟩
   have ready := h.called (k := if sig = [] then 1 else 0) (fee := F) (need := need + 248)
+    (grow := 0) (sign := 0)
     (extra := fun K heap => SpendInputs p ⟨coins.map Coin.output, i, tx⟩
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given sig pk at_.script at_.cap r) K heap 0 sc C)
     (steady := fun _ _ _ _ h same => h.steady same) (spare := spare) rested arrival

@@ -86,11 +86,10 @@ theorem args (h : SignInputs p K s.mem ctx x o most)
 /-- What the opcodes of a tapscript read from the returned engine. -/
 theorem base (h : SignInputs p K s.mem ctx x o most)
     (ret : Rested hash I vm pair main alt r x m script len cap s (some g) o)
-    (opened : TapOpened p ctx flags vm prog size wit key items room K s.mem)
+    (opened : TapOpened p ctx flags vm prog size wit key items room K s.mem sc)
     (long : ∀ y, annex = some y → (Script.Sighash.serializeScriptCode y).length ≤ most)
     (large : 520 ≤ most) : TapBase p K s.mem vm ctx annex most where
   fixed := opened.fixed
-  cache := opened.spend.cache
   tx := opened.spend.tx
   body := opened.spend.body
   long := long

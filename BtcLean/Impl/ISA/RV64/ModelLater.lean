@@ -100,7 +100,7 @@ theorem later_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
   · have := Nat.mul_le_mul_right fee l.pk
     change c.pk.length * fee + rest ≤ _
     unfold rest
-    have : fee = 2 ^ 30 := rfl
+    have : fee = 2 ^ 32 := rfl
     omega
   · change laterBudget arena.strict ≤ rest
     simp only [laterBudget, charge_eq, rest]
@@ -145,7 +145,7 @@ theorem later_nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.
   · have := Nat.mul_le_mul_right fee l.sig
     change c.sig.length * fee + rest ≤ _
     unfold rest
-    have : fee = 2 ^ 30 := rfl
+    have : fee = 2 ^ 32 := rfl
     omega
   · change arena.strict.charge (24 * n) ≤ 24000
     rw [charge_eq]
@@ -155,7 +155,7 @@ theorem later_nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.
       (arena.strict.charge 24 + (arena.strict.charge 24 + arena.strict.charge 24) + fee +
         arena.strict.charge 96 + arena.strict.charge 24)) + arena.strict.charge 24 + 24000 ≤ rest
     simp only [laterBudget, charge_eq, rest]
-    have : fee = 2 ^ 30 := rfl
+    have : fee = 2 ^ 32 := rfl
     omega
 
 end BtcLean.Impl.ISA.RV64.Model

@@ -125,7 +125,7 @@ theorem visit_refused (stack : s.regs 4 = v.a.sp)
   subst down
   refine run.mono fun t failed => ?_
   have ⟨back, eff⟩ := close failed.stage failed.run
-  exact ⟨back, counted_spent (changed_spent eff fun r one => ⟨r, one, .refl _⟩) le_rfl,
+  exact ⟨back, .fails (counted_spent (changed_spent eff fun r one => ⟨r, one, .refl _⟩) le_rfl)
     failed.some⟩
 
 /-- btcd's opcodeCheckMultiSig follows the Script rule for OP_CHECKMULTISIG.
@@ -223,7 +223,7 @@ theorem checkMultiSig_follows
   simp only [List.length_cons, List.length_append] at size
   cases answer with
   | error err =>
-    refine ⟨counted_spent (changed_spent eff fun r one => ?_) cost, done⟩
+    refine .fails (counted_spent (changed_spent eff fun r one => ?_) cost) done
     simp only [written, gaps, List.mem_cons, List.not_mem_nil, or_false] at one
     rcases one with rfl | rfl | rfl
     · exact ⟨_, .tail _ (.tail _ (.head _)), 24 * rest.length, rfl, by dsimp only; omega⟩

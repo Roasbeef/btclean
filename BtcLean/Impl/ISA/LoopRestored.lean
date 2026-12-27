@@ -92,6 +92,8 @@ theorem Primed.restored {i count cap spare : Nat} {table text : Word} {script : 
       change TapHolds _ _ _ _ _ j.ctx.sigVersion
       rw [base]
       trivial
-    enough := enough }
+    enough := by
+      rw [Job.hoard_other (by change j.ctx.sigVersion ≠ _; rw [base]; decide)]
+      exact enough }
 
 end BtcLean.Impl.ISA.Loop

@@ -109,7 +109,7 @@ theorem runs_later_nested
   have filled : sig ≠ [] := by
     rw [only, (nested_shape found).2.1]
     exact List.cons_ne_nil _ _
-  exact ((h.needs G ret arrival wide).later_nested_accepts code
+  exact ((h.needs (grow := 0) (sign := 0) G ret arrival wide).later_nested_accepts code
     ⟨h.called (k := 0) ret arrival (ite_eq_right filled).symm deep
         (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
         (.inr (nested_bare only found)) wide, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩, input,

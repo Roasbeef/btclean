@@ -28,7 +28,7 @@ open BtcLean.Script (SpendContext)
 
 variable {p : Permissions} {live I K : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
-  {room i count need fee spare : Nat} {m : Memory} {r : Nat → Word}
+  {room i count need fee spare grow sign : Nat} {m : Memory} {r : Nat → Word}
   {old ra vm pair main alt x : Word} {sig pk : List UInt8}
   {flags : Script.Flags} {ctx : SpendContext} {s : State} {hash : Bool} {g : Fin 4 → Word}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count sig.length}
@@ -258,8 +258,8 @@ theorem called (ret : Rested hash g I vm pair main alt r x m at_.script (word si
       Bare t.opcode)
     (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     Called (Job.at_ (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
-        (given sig pk at_.script at_.cap r) (headless vm (taken vm pair K)) s.mem fee need)
-          (given sig pk at_.script at_.cap r) k)
+        (given sig pk at_.script at_.cap r) (headless vm (taken vm pair K)) s.mem fee need
+          grow sign) (given sig pk at_.script at_.cap r) k)
       (opening a (r 27) vm pair K spare) ra (invoke s ra) := by
   have F := ret.fields
   obtain ⟨-, sp, thread, self, -⟩ := ret.registers
@@ -307,7 +307,8 @@ theorem called (ret : Rested hash g I vm pair main alt r x m at_.script (word si
     ready := {
       frame := arrival.taking
       area := ⟨deep, by have := h.area.2; change 16 ≤ a.top; omega⟩
-      holds := h.holds_first ret arrival wide first
+      holds := h.holds_first (L := headless vm (taken vm pair K)) (start := s.mem) (fee := fee)
+        (need := need) ret arrival wide first
       small := Nat.zero_le _
       token := ⟨⟨fresh.1, (move 176 8 184 (by decide)).symm.trans fresh.2.1,
         (move 176 16 192 (by decide)).symm.trans fresh.2.2.1,
@@ -322,7 +323,9 @@ theorem called (ret : Rested hash g I vm pair main alt r x m at_.script (word si
       reaches := ⟨[], rfl⟩
       mode := fun t mem => ⟨rfl, safe.imp (fun none => pointer.trans none) fun bare => bare t mem⟩
       extra := fun _ mem => ⟨mem.1, rfl⟩
-      enough := rich } }
+      enough := by
+        rw [Job.hoard_other (by change Script.SigVersion.base ≠ _; decide)]
+        exact rich } }
 
 end EngineCaller
 

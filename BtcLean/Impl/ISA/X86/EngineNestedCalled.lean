@@ -91,7 +91,8 @@ theorem EngineBase.nested_called {extra : (Word → Prop) → Memory → Prop}
     (deep : need + 256 ≤ a.depth) (rich : sig.length * fee + spare ≤ H.room s.mem)
     (facts : extra (taken vm pair J) s.mem) :
     Called ⟨p, H, ⟨flags, .base, checker, sig⟩,
-      ⟨vm, main, alt, pair, 2, 0, at_.script, at_.cap.toNat, 0, 1003⟩, extra, steady, fee, need⟩
+      ⟨vm, main, alt, pair, 2, 0, at_.script, at_.cap.toNat, 0, 1003⟩, extra, steady, fee, need,
+        0, 0⟩
       (opening a r vm pair J spare) ra (invoke s ra) := by
   obtain ⟨few, shape, tokens, -⟩ := nested_shape found
   have some' : sig ≠ [] := by

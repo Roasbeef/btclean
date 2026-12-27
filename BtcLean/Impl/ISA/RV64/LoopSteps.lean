@@ -51,9 +51,10 @@ theorem entry_lined {table : Word} (h : table.toNat % 8 = 0) (i : Nat) :
   omega
 
 /-- A smaller script needs a smaller budget. -/
-theorem LoopFees.shorter {H : GoHeap} {len less fee : Nat} (h : LoopFees H len cost inner fee)
-    (le : less ≤ len) : LoopFees H less cost inner fee :=
-  ⟨h.number, h.hash, h.message, fun k small => h.conditions k (by omega), h.verify⟩
+theorem LoopFees.shorter {H : GoHeap} {len less fee grow : Nat}
+    (h : LoopFees H len 0 cost inner fee) (le : less ≤ len) : LoopFees H less grow cost inner fee :=
+  ⟨h.number, h.hash, h.message, fun n k few more wide small =>
+    (h.conditions n k (few.trans le) more wide small).trans (by omega), h.verify⟩
 
 /-- The fixed values without a goroutine. -/
 def idle (j : Job) (I : Word → Prop) (m : Memory) : Handler.Ground :=
