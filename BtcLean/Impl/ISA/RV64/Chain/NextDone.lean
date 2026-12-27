@@ -48,11 +48,13 @@ theorem token_fits {tok : Script.Token} {rest : List UInt8} (here : script.drop 
   omega
 
 set_option hygiene false in
-/-- Prove that the function returns this token. The second term proves the new offset. -/
+/-- Prove that the function returns this token. The second term proves the new offset. The data of
+the token remains. -/
 macro "next_token " read:term:max moved:term:max : tactic => `(tactic|
   refine .inr ⟨by tx_fact, op, tail, _, _, here, $read, ⟨by simp only [readMemory],
     by simp only [readMemory], by simp only [readMemory],
     by simp only [readMemory]; exact stored_four $moved (by have := token_fits here $read; omega),
-    by simp only [readMemory]⟩, by simp only [readMemory], room_kept now (by omega) (by region)⟩)
+    by simp only [readMemory]⟩, by simp only [readMemory],
+    room_kept now (by omega) (by region), ?_⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain

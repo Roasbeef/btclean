@@ -75,7 +75,7 @@ theorem leads_parseLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
   go_call leads_tokenNext rt lib table with q heap done
   · exact ⟨by simp only [readMemory], by simp only [readMemory], by simp only [readMemory],
       by simp only [readMemory], by simp only [readMemory]⟩
-  rcases done with ⟨no, none, stop⟩ | ⟨yes, op, tail, tok, rest, here, read, at', record, room⟩
+  rcases done with ⟨no, none, stop⟩ | ⟨yes, op, tail, tok, rest, here, read, at', record, room, -⟩
   · go_run
     go_return
     simp only [BitVec.add_assoc, addLiterals] at stop
