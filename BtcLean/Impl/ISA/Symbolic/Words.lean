@@ -253,6 +253,25 @@ theorem quotient_small (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) (pos : 0 < b) :
     revert this
     simp
 
+/-- Signed division of small numbers in 64 bits. -/
+theorem quotient_small64 (ha : a < 2 ^ 63) (hb : b < 2 ^ 63) (pos : 0 < b) :
+    quotient true (BitVec.ofNat 64 a) (BitVec.ofNat 64 b) = BitVec.ofNat 64 (a / b) := by
+  have nonzero : BitVec.ofNat 64 b ≠ 0 := fun eq => by
+    have := congrArg BitVec.toNat eq
+    rw [toNat_small (by omega)] at this
+    exact absurd this (by simp; omega)
+  rw [quotient, ite_eq_right nonzero, ite_eq_left rfl]
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_sdiv_of_ne_or_ne, toInt_small ha, toInt_small hb,
+    toInt_small (lt_of_le_of_lt (Nat.div_le_self a b) ha)]
+  · rfl
+  · right
+    intro eq
+    have := congrArg BitVec.toInt eq
+    rw [toInt_small hb] at this
+    revert this
+    simp
+
 /-- The remainder of small numbers. -/
 theorem remainder_small (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
     remainder true (BitVec.ofNat 32 a) (BitVec.ofNat 32 b) = BitVec.ofNat 32 (a % b) := by
@@ -268,6 +287,26 @@ theorem remainder_small (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
   rw [BitVec.toInt_srem, toInt_small32 ha, toInt_small32 hb,
     toInt_small32 (lt_of_le_of_lt (Nat.mod_le a b) ha)]
   rfl
+
+/-- The remainder of small numbers in 64 bits. -/
+theorem remainder_small64 (ha : a < 2 ^ 63) (hb : b < 2 ^ 63) :
+    remainder true (BitVec.ofNat 64 a) (BitVec.ofNat 64 b) = BitVec.ofNat 64 (a % b) := by
+  rcases Nat.eq_zero_or_pos b with rfl | pos
+  · rw [Nat.mod_zero]
+    rfl
+  have nonzero : BitVec.ofNat 64 b ≠ 0 := fun eq => by
+    have := congrArg BitVec.toNat eq
+    rw [toNat_small (by omega)] at this
+    exact absurd this (by simp; omega)
+  rw [remainder, ite_eq_right nonzero, ite_eq_left rfl]
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_srem, toInt_small ha, toInt_small hb,
+    toInt_small (lt_of_le_of_lt (Nat.mod_le a b) ha)]
+  rfl
+
+/-- Sign extension loses nothing. -/
+theorem signed_same (x y : BitVec 32) : x.signExtend 64 = y.signExtend 64 ↔ x = y :=
+  ⟨fun h => by rw [← narrow_signed x, h, narrow_signed], congrArg _⟩
 
 private theorem sub_add (x y z : BitVec 64) : x - y + z = x + z - y := by
   rw [BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.add_comm (-y),
@@ -385,5 +424,112 @@ theorem signed_zero (h : a < 2 ^ 32) : (BitVec.ofNat 32 a).signExtend 64 = 0#64 
   rw [← BitVec.toNat_inj, toNat_signed, toNat_small32 h]
   change _ = 0 ↔ _
   split_ifs <;> omega
+
+/-- A symbolic distance between two literals. -/
+theorem far_base (x y : BitVec 64) {a c b : Nat} (h : Nat.beq ((a + c + b) % 2 ^ 64) 0 = true) :
+    x + (BitVec.ofNat 64 a + (y + BitVec.ofNat 64 c)) = x - BitVec.ofNat 64 b + y := by
+  rw [sub_literal x (c := a + c) (by rwa [Nat.add_comm]), BitVec.ofNat_add, BitVec.add_comm y,
+    ← BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc]
+
+/-- A symbolic distance after a literal. -/
+theorem near_base (x y : BitVec 64) {a b : Nat} (h : Nat.beq ((a + b) % 2 ^ 64) 0 = true) :
+    x + (BitVec.ofNat 64 a + y) = x - BitVec.ofNat 64 b + y := by
+  rw [sub_literal x (c := a) (by rwa [Nat.add_comm]), BitVec.add_assoc]
+
+/-- Two distances from the same base differ. -/
+theorem far_ne (x : BitVec 64) {a b c : Nat} (h : (a + b) % 2 ^ 64 ≠ c % 2 ^ 64) :
+    x + (BitVec.ofNat 64 a + BitVec.ofNat 64 b) ≠ x + BitVec.ofNat 64 c := by
+  intro eq
+  have eq := congrArg (fun y => (y - x).toNat) eq
+  simp only [BitVec.add_comm x, BitVec.add_sub_cancel, ← BitVec.ofNat_add, BitVec.toNat_ofNat] at eq
+  exact h eq
+
+/-- The low half of a sign-extended word. -/
+theorem signed_mod (x : BitVec 32) : (x.signExtend 64).toNat % 2 ^ 32 = x.toNat := by
+  have := x.isLt
+  rw [toNat_signed]
+  split_ifs <;> omega
+
+/-- Adding one in 32 bits. -/
+theorem word_incr (a : Nat) :
+    ((((BitVec.ofNat 64 a).setWidth 32).signExtend 64 + 1#64).setWidth 32).signExtend 64 =
+      (BitVec.ofNat 32 (a + 1)).signExtend 64 := by
+  congr 1
+  rw [BitVec.setWidth_add _ _ (by decide), narrow_signed, narrow_ofNat, BitVec.ofNat_add]
+  rfl
+
+/-- The test of a 32-bit sum for zero. -/
+theorem word_zero (a : Nat) : (BitVec.ofNat 32 a).signExtend 64 = 0#64 ↔ a % 2 ^ 32 = 0 := by
+  rw [← signed_zero (Nat.mod_lt a (by decide : 0 < 2 ^ 32))]
+  have : BitVec.ofNat 32 a = BitVec.ofNat 32 (a % 2 ^ 32) := by
+    apply BitVec.eq_of_toNat_eq
+    simp
+  rw [this]
+
+/-- The number of whole words in a number of bits, shifted with the sign. -/
+theorem whole_words (h : a < 2 ^ 63) :
+    (BitVec.ofNat 64 a).sshiftRight 5 = BitVec.ofNat 64 (a / 32) := by
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_sshiftRight, toInt_small h, toInt_small (by omega), Int.shiftRight_eq_div_pow]
+  rfl
+
+/-- A right shift of a small number in 32 bits. -/
+theorem shift_right32 (h : a < 2 ^ 31) (k : Nat) :
+    ((BitVec.ofNat 64 a).setWidth 32 >>> k).signExtend 64 = BitVec.ofNat 64 (a / 2 ^ k) := by
+  have le := Nat.div_le_self a (2 ^ k)
+  apply BitVec.eq_of_toNat_eq
+  rw [toNat_signed, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, narrow_ofNat,
+    toNat_small32 (by omega), ite_eq_left (by omega), toNat_small (by omega)]
+
+/-- A right shift of a small number. -/
+theorem shift_right (h : a < 2 ^ 64) (k : Nat) :
+    BitVec.ofNat 64 a >>> k = BitVec.ofNat 64 (a / 2 ^ k) := by
+  have le := Nat.div_le_self a (2 ^ k)
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, toNat_small h, toNat_small (by omega)]
+
+/-- The lowest bit of a number. -/
+theorem odd_zero (h : a < 2 ^ 64) : BitVec.ofNat 64 a &&& 1#64 = 0#64 ↔ a % 2 = 0 := by
+  rw [← BitVec.toNat_inj, BitVec.toNat_and, toNat_small h]
+  exact iff_of_eq (congrArg (· = 0) (Nat.and_one_is_mod a))
+
+/-- The bits of the bytes above the third. -/
+theorem bytes_up (low : 3 < k) (high : k < 256) :
+    ((BitVec.ofNat 64 k + 18446744073709551613#64).setWidth 32 <<< 3).signExtend 64 =
+      BitVec.ofNat 64 (8 * (k - 3)) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [toNat_signed, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_setWidth,
+    BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  split_ifs <;> omega
+
+/-- The bits of the bytes missing to three. -/
+theorem bytes_down (low : k ≤ 3) :
+    ((3#64 - BitVec.ofNat 64 k).setWidth 32 <<< 3).signExtend 64 =
+      BitVec.ofNat 64 (8 * (3 - k)) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [toNat_signed, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_setWidth,
+    BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  split_ifs <;> omega
+
+/-- A shift amount of 64-bit words. -/
+theorem shift_amount64 (h : a < 64) : (BitVec.ofNat 64 a &&& 63#64).toNat = a := by
+  rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  exact (Nat.and_two_pow_sub_one_eq_mod _ 6).trans (by omega)
+
+/-- A left shift of a number. -/
+theorem shift_left (a k : Nat) : BitVec.ofNat 64 a <<< k = BitVec.ofNat 64 (a * 2 ^ k) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  exact Nat.mod_mul_mod _ _ _
+
+/-- A signed 32-bit difference plus one that is not negative. -/
+theorem back_steps {a b : Nat} (some : 0 < b) (le : b ≤ a + 1) (small : a < 2 ^ 31) :
+    ((((((BitVec.ofNat 64 a).setWidth 32).signExtend 64 - BitVec.ofNat 64 b).setWidth
+      32).signExtend 64 + 1#64).setWidth 32).signExtend 64 = BitVec.ofNat 64 (a + 1 - b) := by
+  have sum : BitVec.ofNat 64 a - BitVec.ofNat 64 b + 1#64 = BitVec.ofNat 64 (a + 1 - b) := by
+    rw [← gap_ge le, BitVec.ofNat_add]
+    exact sub_add _ _ _
+  rw [narrow_ofNat, signed_small small, BitVec.setWidth_add _ _ (by decide), narrow_signed,
+    ← BitVec.setWidth_add _ _ (by decide), sum, narrow_ofNat, signed_small (by omega)]
 
 end BtcLean.Impl.ISA.Symbolic
