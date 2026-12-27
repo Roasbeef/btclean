@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.Chain.NameRegs
 
 Checked claims:
 
+* `EndOpen.pointer`: the address of the manager stays at its place.
 * `EndOpen.fresh`: the memory after stores to the stack and to the counters.
 * `leads_endBench`: a call of the clock or of the log changes only the stack below the frame, and
   the log does not want a message.
@@ -41,6 +42,11 @@ theorem ConnectSite.counters_apart (site : ConnectSite B K r pow s b e rest n c 
     {q : Word × Nat} (part : Part q (n + 1696#64, 64)) :
     Apart q (r 11 + 104#64, 3) ∧ Apart q (r 12, 72) :=
   ⟨site.apart.2.mono part, site.apart.1.mono part⟩
+
+/-- The manager's address is still at its place. -/
+theorem EndOpen.pointer (now : EndOpen site lib cell x coins spent F' o len heap) :
+    readLE heap (r 10 + 80#64) 8 = n :=
+  (site.manager.first now.memory.over.same 8 (by decide)).trans site.pointer
 
 /-- The memory after stores to the stack and to the counters. The state has no verdict yet. -/
 theorem EndOpen.fresh (now : EndOpen site lib cell x coins spent F' o len heap)

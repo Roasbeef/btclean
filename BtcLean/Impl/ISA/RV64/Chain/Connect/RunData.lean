@@ -125,8 +125,9 @@ theorem RunMemory.spent (h : RunMemory V r K F m coins used F' o len heap)
   have some := h.some
   have size : (o.spent ++ [G]).length = o.spent.length + 1 := List.length_append
   refine ⟨?_, ?_, ?_, h.some, h.undoOwn, fun more => ⟨(h.undoLive more).1, lives undoMem (by omega)
-    (h.undoLive more).1 (h.undoLive more).2⟩, by rv_fact, by rv_fact, by rv_fact, h.undoFit, ?_,
-    h.dataOwn, ⟨h.dataLive.1, lives dataMem (Nat.mul_pos (by decide) h.some) h.dataLive.1
+    (h.undoLive more).1 (h.undoLive more).2⟩, h.undoNone, by rv_fact, by rv_fact, by rv_fact,
+    h.undoFit, ?_, h.dataOwn, ⟨h.dataLive.1,
+      lives dataMem (Nat.mul_pos (by decide) h.some) h.dataLive.1
       h.dataLive.2⟩, size.trans_le lt, ?_, ?_, ?_⟩
   · rw [RunOwn.ranges_spent]
     refine h.over.move step same (fun x own out => outside_iff.mpr fun f mem hit => ?_) view

@@ -47,6 +47,8 @@ structure RunMemory (V : CoinView p H) (r : Nat → Word) (K F : List (Word × N
   undoOwn : Owned p.readable p.writable 8 o.undoBlock
   /-- The undo data has a block, unless there is only a coinbase. -/
   undoLive : 1 < o.count → o.undo ≠ 0#64 ∧ H.block heap o.undo (24 * (o.count - 1))
+  /-- With only a coinbase the pointers are null. -/
+  undoNone : o.count ≤ 1 → o.undo = 0#64
   /-- The start of the undo data. -/
   undoFirst : readLE heap (r 2 - 2224#64) 8 = o.undo
   /-- The end of its entries. -/
@@ -167,7 +169,8 @@ theorem RunMemory.change {gone : List (Word × Nat)} {b : Word} {room n : Nat}
   have some := h.some
   refine ⟨handing_changed h.over step old same grown view parts h.mine place, ?_, ?_, h.some,
     h.undoOwn, fun more => ⟨(h.undoLive more).1, lives undoMem (by omega) (h.undoLive more).1
-      (h.undoLive more).2⟩, by rv_fact, by rv_fact, by rv_fact, h.undoFit, ?_, h.dataOwn,
+      (h.undoLive more).2⟩, h.undoNone, by rv_fact, by rv_fact, by rv_fact, h.undoFit, ?_,
+        h.dataOwn,
     ⟨h.dataLive.1, lives dataMem (Nat.mul_pos (by decide) h.some) h.dataLive.1 h.dataLive.2⟩,
     h.dataFit, ?_, ?_, heights⟩
   · exact List.forall_mem_cons.mpr ⟨heights.block, used⟩

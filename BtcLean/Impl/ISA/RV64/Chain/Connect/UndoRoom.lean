@@ -80,7 +80,7 @@ def UndoHeld (p : Permissions) (H : Heap (Data p)) (D U : Word) (count : Nat) (h
     Prop :=
   DataReady p H D count heap ∧ Apart (D, 296 * count) (U, 24 * (count - 1)) ∧
     Owned p.readable p.writable 8 (U, 24 * (count - 1)) ∧
-      (1 < count → U ≠ 0#64 ∧ H.block heap U (24 * (count - 1)))
+      (1 < count → U ≠ 0#64 ∧ H.block heap U (24 * (count - 1))) ∧ (count ≤ 1 → U = 0#64)
 
 /-- The registers and the memory after the request. The transactions start at `v`. -/
 def UndoOpen (p : Permissions) (H : Heap (Data p)) (r : Nat → Word) (D U v : Word) (count : Nat)
@@ -128,7 +128,7 @@ theorem undoTest (some : 0 < b.txs.val.length) (many : 296 * b.txs.val.length �
       change ¬ 0 < _ at no
       omega
     refine .done (.inr ⟨rfl, ⟨regs.after (by rv_keeps), idle⟩, ?_, ⟨⟨five, u14, u11⟩, ready,
-      ?_, ?_, fun more => by omega⟩, F', ?_⟩)
+      ?_, ?_, fun more => by omega, fun _ => rfl⟩, F', ?_⟩)
     · unfold undoWords Slots
       simp only [List.forall_mem_cons]
       refine ⟨zero₁, zero₂, ?_, fixed⟩
@@ -245,7 +245,7 @@ theorem undoAsk (tools : EarlyTools B lib m) (all : ∃ k, V.room (r 14) m (k + 
     simp only [List.mem_singleton, forall_eq]
     exact .inl frameWords_undo)
   refine .done ⟨q 10, rfl, ⟨regs, idle⟩, ?_, ⟨⟨five, a14, a11⟩, ready, gap.symm, own,
-    fun _ => live⟩, F', now⟩
+    fun _ => live, fun one => by omega⟩, F', now⟩
   unfold undoWords Slots
   simp only [List.forall_mem_cons]
   exact ⟨one, two, three, words⟩

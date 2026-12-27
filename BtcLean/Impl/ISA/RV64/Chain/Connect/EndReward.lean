@@ -80,8 +80,8 @@ theorem EndOpen.count (now : EndOpen site lib cell x coins spent F' o len heap)
     rw [List.nil_append]
     exact List.forall_mem_singleton.mpr fun f inside => ((now.memory.over.away _ (.head _) f
       (List.mem_append_left _ inside)).mono_right part).symm
-  have through : Through H (V.room (r 14)) F' _ 0 heap out := step.beside (V.room_after
-      now.memory.over.view step same (by simp) clear)
+  have through : Through H (V.room (r 14)) F' _ 0 heap out :=
+    step.beside (V.room_after now.memory.over.view step same (by simp) clear)
   refine ⟨⟨now.saved.copied same fun q inside => changes_copy stores
       (List.forall_mem_singleton.mpr (connectVaried_apart _ mem q inside)),
     now.memory.beside step same (List.forall_mem_singleton.mpr ⟨_, .head _, part⟩)
