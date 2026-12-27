@@ -15218,3 +15218,4 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdCacheSpentPush
 import BtcLean.Impl.ISA.X86.Chain.BtcdCacheSpendEnd
 import BtcLean.Impl.ISA.X86.Chain.BtcdCacheSpend
 import BtcLean.Impl.ISA.X86.Chain.BtcdCacheSpendAll
+import BtcLean.Impl.ISA.X86.Chain.BtcdCacheConnectTx
