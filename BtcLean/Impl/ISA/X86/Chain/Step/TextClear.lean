@@ -47,7 +47,8 @@ theorem leads_textClear (host : Host p lib fs) (code : Linked p CoreActiveAMD64.
       at taken
     simp only [clearRanges, List.forall_mem_cons]
     exact ⟨taken.1, taken.2.1, taken.2.2,
-      fun q mem => ((StringAt.mk size ⟨d, ptr, place⟩ : StringAt (user p) H (r 7) n bs m).used q mem).2⟩
+      fun q mem => ((StringAt.mk size ⟨d, ptr, place⟩ :
+        StringAt (user p) H (r 7) n bs m).used q mem).2⟩
   have byte : Part (d, 1) (d, n + 1) := .head (by omega)
   have inside : Part (d, 1) (r 7, 32) ∨ ∃ q ∈ bs, Part (d, 1) q := by
     rcases place with ⟨_, short, rfl⟩ | ⟨cap, rfl, _⟩
@@ -78,7 +79,8 @@ theorem leads_textClear (host : Host p lib fs) (code : Linked p CoreActiveAMD64.
   have source' : Copy m fin (r 6) (r 6) 8 := changes_copy step (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨by region, gap'.mono_right (by region), by region, by region⟩)
-  refine ⟨⟨at_, top, kept, tls, df⟩, .changes wide all, .changes wide all, ⟨done, d, by x_fact, ?_⟩, by x_fact, done'⟩
+  refine ⟨⟨at_, top, kept, tls, df⟩, .changes wide all, .changes wide all,
+    ⟨done, d, by x_fact, ?_⟩, by x_fact, done'⟩
   rcases place with ⟨rfl, _, at_⟩ | ⟨cap, rfl, fit, small, room, nonzero, mine, live, apart⟩
   · exact .inl ⟨rfl, Nat.zero_le _, at_⟩
   · have edge : Copy m fin (r 7 + 16#64) (r 7 + 16#64) 8 := changes_copy step (by

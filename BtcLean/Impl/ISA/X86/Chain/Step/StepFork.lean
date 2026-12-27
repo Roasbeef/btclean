@@ -64,7 +64,8 @@ set_option maxRecDepth 65536 in
 /-- The prologue. -/
 private theorem fork_prologue (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
     (last : V.active.getLast? = some t)
-    (next : ∀ u g heap, CallRegs K r t u → readLE heap (r 4 - 400#64) 8 = 4307721#64 → u 7 = K.state + 88#64 → u 6 = A.most →
+    (next : ∀ u g heap, CallRegs K r t u → readLE heap (r 4 - 400#64) 8 = 4307721#64 →
+      u 7 = K.state + 88#64 → u 6 = A.most →
         Opened p lib A fs r m heap → Leads p lib ⟨coreAMD64FindForkBase, u, g, heap, fs⟩ post) :
     Leads p lib ⟨coreAMD64ActivateStepBase, r, f, m, fs⟩ post := by
   have ⟨host, code, act, text, cover, calls, link, top, df, stack, state, verdict, most, trace,
@@ -95,7 +96,8 @@ private theorem fork_prologue (entry : StepEntry p lib H W K A fits fs c r m k V
 /-- The search for the last common block. -/
 private theorem fork_search (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
     (last : V.active.getLast? = some t) (branch : BranchAt (user p) bs m) (tip : A.most = bs.tip)
-    (regs : CallRegs K r t u) (ret : readLE heap (r 4 - 400#64) 8 = 4307721#64) (u7 : u 7 = K.state + 88#64)
+    (regs : CallRegs K r t u) (ret : readLE heap (r 4 - 400#64) 8 = 4307721#64)
+    (u7 : u 7 = K.state + 88#64)
     (u6 : u 6 = A.most) (opened : Opened p lib A fs r m heap)
     (next : ∀ u g heap, StepRegs K r t u → Opened p lib A fs r m heap →
       ForkOf bs V.active (u 0) →

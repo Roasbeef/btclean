@@ -251,8 +251,9 @@ theorem StepFrame.told {i : Stage} {V' : ChainView} {R' us : List (Word × Nat)}
     (h : StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S u mid)
     (stack : o 4 = r 4 - 400#64)
     (step : NodeStep (user p) H W K c S.view S.rest (verdictParts A.verdict S.texts)
-      (stackTop o) mid out q heap i V' R' (verdictParts A.verdict us)) (same : Frozen (user p) mid heap)
-    (reason : VerdictAt (user p) H A.verdict v w us heap) (regs : StepRegs K r t q') :
+      (stackTop o) mid out q heap i V' R' (verdictParts A.verdict us))
+    (same : Frozen (user p) mid heap) (reason : VerdictAt (user p) H A.verdict v w us heap)
+    (regs : StepRegs K r t q') :
     StepFrame p lib H W K A fs r m V R ts x y t (bound + c) b cap xs
         ⟨i, V', R', v, w, us, S.blocks, S.cost + c, S.flag⟩ q' heap ∧
       ∀ q ∈ stepOwn r S.blocks, Copy mid heap q.1 q.1 q.2 := by

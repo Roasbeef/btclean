@@ -21,7 +21,8 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {W : NodeRest H} {K : ChainPlace}
   {A : StepPlace} {fits : List Word → Word → Prop} {fs b t x y : Word} {a c k n total : Nat}
-  {r u : Nat → Word} {g : Flags} {m heap : Memory} {V : ChainView} {R ts : List (Word × Nat)} {as : Branch}
+  {r u : Nat → Word} {g : Flags} {m heap : Memory} {V : ChainView} {R ts : List (Word × Nat)}
+  {as : Branch}
   {S : StepPoint} {post : State → Prop}
 
 /-- The program has disconnected blocks, and the first `n` entries of the old chain are still in the
@@ -108,7 +109,8 @@ private theorem undo_call {o : Nat → Word}
   refine leads_pause (known := fun fin => Changes [(r 4 - 313#64, 1)] out fin ∧
     ∃ z, StepVars A r z fin) ⟨by region, _, ⟨by x_fact, by x_fact, by x_fact, by x_fact,
       by x_fact⟩, by x_fact, rfl⟩ fun fin ⟨step, vars⟩ => ?_
-  refine next _ _ fin ⟨⟨k, true⟩, V', R', 0#64, 0#64, us, [], cost' + c, flag⟩ ⟨here'.stored stack step (List.forall_mem_singleton.mpr (.inl (by region))),
+  refine next _ _ fin ⟨⟨k, true⟩, V', R', 0#64, 0#64, us, [], cost' + c, flag⟩
+    ⟨here'.stored stack step (List.forall_mem_singleton.mpr (.inl (by region))),
     ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩, vars, rfl, ⟨rfl, rfl⟩, steady, rfl, ?_,
       alike.trans alike', (more ▸ bound)⟩ (by x_fact)
   have cut := congrArg (List.take (n - 1)) (last.symm.trans active)

@@ -22,8 +22,8 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {W : NodeRest
   {r u : Nat → Word} {f g : Flags} {m heap : Memory} {V : ChainView} {R ts : List (Word × Nat)}
   {post : State → Prop}
 
-/-- The variables of the program: the arguments, the address of the pool, and whether the program has
-disconnected a block. -/
+/-- The variables of the program: the arguments, the address of the pool, and whether the program
+has disconnected a block. -/
 def StepVars (A : StepPlace) (r : Nat → Word) (z : Word) (heap : Memory) : Prop :=
   StepSlots A r heap ∧ readLE heap (r 4 - 368#64) 8 = A.pool ∧ readLE heap (r 4 - 313#64) 1 = z
 
@@ -137,7 +137,8 @@ private theorem key_lend {R' : List (Word × Nat)} {V' : ChainView} {heap : Memo
     (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
     (run : NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V' R'
       (verdictParts A.verdict ts) (startOwn r) [] n heap) :
-    NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V' R' [keyPart r]
+    NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V'
+      R' [keyPart r]
       (verdictParts A.verdict ts ++ keyOwn r) (verdictParts A.verdict ts) n heap := by
   have inside : Part (keyPart r) (poolPart r) := by region
   have pool : poolPart r ∈ verdictParts A.verdict ts ++ startOwn r :=
@@ -157,7 +158,8 @@ private theorem key_lend {R' : List (Word × Nat)} {V' : ChainView} {heap : Memo
 /-- It gets the place back. -/
 private theorem key_back {R' : List (Word × Nat)} {V' : ChainView} {heap : Memory} {n : Nat}
     (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
-    (run : NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V' R' [keyPart r]
+    (run : NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V'
+      R' [keyPart r]
       (verdictParts A.verdict ts ++ keyOwn r) (verdictParts A.verdict ts) n heap) :
     NodeRun (user p) H W K (stepStack r) (stepRanges r K A V R ts) m ⟨k, false⟩ V' R'
       (verdictParts A.verdict ts) (startOwn r) [] n heap := by
@@ -174,7 +176,8 @@ private theorem key_back {R' : List (Word × Nat)} {V' : ChainView} {heap : Memo
 
 /-- The function for the key. -/
 private theorem key_call (entry : StepEntry p lib H W K A fits fs c r m k V R ts x y)
-    (regs : CallRegs K r t u) (ret : readLE heap (r 4 - 400#64) 8 = 4307778#64) (u7 : u 7 = r 4 - 208#64)
+    (regs : CallRegs K r t u) (ret : readLE heap (r 4 - 400#64) 8 = 4307778#64)
+    (u7 : u 7 = r 4 - 208#64)
     (room : ∃ j, H.room m (j + c))
     (here : Keyed p lib H W K A fs 0 r m k V R ts x y V R heap)
     (next : ∀ q g out V' R', StepRegs K r t q → q 3 = u 3 →

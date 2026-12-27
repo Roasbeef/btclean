@@ -155,7 +155,8 @@ private theorem connect_loop (entry : StepEntry p lib H W K A fits fs c r m k V 
     refine connect_round entry path old room (Nat.le_trans less fine) pos low high left state regs
       (fail_less failed less) (more_less more less) fun q g out S' state regs => ?_
     obtain rfl : n = h := left
-    exact connect_back entry state regs (by omega) (by omega) (fun no => absurd rfl no) fun _ q g state q14 =>
+    exact connect_back entry state regs (by omega) (by omega) (fun no => absurd rfl no)
+      fun _ q g state q14 =>
       next q g out S' b cap _ { state with cost := Nat.le_trans state.cost less } q14
   | succ l loop =>
     have short := path.short

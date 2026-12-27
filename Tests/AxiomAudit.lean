@@ -20193,6 +20193,14 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_activeState
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_pruneTips
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_tryAddTip
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_stepFork
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_stepPool
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_stepDisconnect
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_stepConnect
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_stepWipe
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_stepFail
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_stepTail
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_activateStep
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.HeaderOutcome.rule
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calculateNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getNextWork

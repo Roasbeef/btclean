@@ -62,7 +62,8 @@ theorem Climbing.renew {b' : Word} {cap' d : Nat} {xs' : List Word} {S' : StepPo
 /-- The state survives new values of some variables and of the other registers. -/
 theorem Climbing.vary
     (h : Climbing p lib H W K A fits fs r m k V R ts x y t bs a n bound b cap xs S u mid)
-    (stack : Owned (reads p) (writes p) 16 (r 4 - 1048968#64, 1048968)) (step : Changes (briefParts r) mid heap)
+    (stack : Owned (reads p) (writes p) 16 (r 4 - 1048968#64, 1048968))
+    (step : Changes (briefParts r) mid heap)
     (regs : StepRegs K r t q) :
     Climbing p lib H W K A fits fs r m k V R ts x y t bs a n bound b cap xs S q heap :=
   ⟨h.toStepFrame.vary stack step regs, h.stage, h.valid, h.advanced⟩

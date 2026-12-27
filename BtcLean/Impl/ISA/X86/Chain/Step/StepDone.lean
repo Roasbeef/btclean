@@ -83,7 +83,8 @@ theorem StepHere.done (h : StepHere p lib H W K A fs r m V R ts x y S mid)
     (place : A.pool = r 4 - 248#64) (blocks : S.blocks = [])
     (valid : S.mode = 0#64 ∧ S.code = 0#64) (stack : o 4 = r 4 - 400#64)
     (step : NodeStep (user p) H W K c S.view S.rest [] (stackTop o) mid
-      (Rests K ⟨k, false⟩ S.view [(A.pool, 112)]) q heap i V' R' E') (same : Frozen (user p) mid heap) :
+      (Rests K ⟨k, false⟩ S.view [(A.pool, 112)]) q heap i V' R' E')
+    (same : Frozen (user p) mid heap) :
     StepSaved p lib fs r m heap ∧ Calm K S.view V' ∧ StepDone p H W K A r m k V R ts x y
       { S with view := V', rest := R', cost := S.cost + c } heap := by
   obtain ⟨rfl, calm, rfl⟩ := step.out

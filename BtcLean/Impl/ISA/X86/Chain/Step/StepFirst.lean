@@ -22,7 +22,8 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {W : NodeRest H} {K : ChainPlace}
   {A : StepPlace} {fits : List Word → Word → Prop} {fs b t x y : Word} {a c k : Nat}
-  {r u : Nat → Word} {g : Flags} {m heap : Memory} {V : ChainView} {R ts : List (Word × Nat)} {bs : Branch}
+  {r u : Nat → Word} {g : Flags} {m heap : Memory} {V : ChainView} {R ts : List (Word × Nat)}
+  {bs : Branch}
   {S : StepPoint} {post : State → Prop}
 
 /-- A register of 32 bits has room for a height. -/
@@ -72,8 +73,10 @@ theorem leads_stepFirst (entry : StepEntry p lib H W K A fits fs c r m k V R ts 
       0#64 + BitVec.ofNat 64 (8 * ([] : List Word).length) := by
     rw [List.length_nil]
     x_fact
-  refine next _ _ out (by x_fact; exact height_word small) ⟨⟨here', ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩, ⟨z, vars⟩,
-      ⟨(by region : Owned (reads p) (writes p) 8 _), used_part (here'.run.own (slotPart r) (by simp)).1 object, first, end',
+  refine next _ _ out (by x_fact; exact height_word small) ⟨⟨here',
+    ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩, ⟨z, vars⟩,
+      ⟨(by region : Owned (reads p) (writes p) 8 _),
+        used_part (here'.run.own (slotPart r) (by simp)).1 object, first, end',
         by x_fact, Nat.le_refl 0, by decide, empty, .inl ⟨rfl, rfl⟩, nothing, fun i e item => ?_⟩,
           blocks, cost, steady⟩, stage, valid, .start (active.trans path.common.same)
             path.common.right alike⟩

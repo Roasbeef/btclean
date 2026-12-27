@@ -302,7 +302,8 @@ private theorem wiped_apart (here : StepHere p lib H W K A fs r m V R ts x y S h
 
 /-- The program has cleared the verdict and set the flag. -/
 private theorem StepHere.wiped (here : StepHere p lib H W K A fs r m V R ts x y S heap)
-    (step : Since H [] (wipeRanges r A.verdict S.texts) 0 heap out) (same : Frozen (user p) heap out)
+    (step : Since H [] (wipeRanges r A.verdict S.texts) 0 heap out)
+    (same : Frozen (user p) heap out)
     (reason : VerdictAt (user p) H A.verdict 0#64 0#64 S.texts out)
     (flag : readLE out (r 8) 1 = 1#64) :
     StepHere p lib H W K A fs r m V R ts x y

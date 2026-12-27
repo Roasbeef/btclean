@@ -334,10 +334,10 @@ theorem leads_stepTail {out : (Nat → Word) → Memory → Prop}
     Leads p lib ⟨coreAMD64ActivateStepBase + 1404#64, u, g, heap, fs⟩
       (Handed H ⟨coreAMD64ActivateStepBase, r, f, m, fs⟩ (stepRanges r K A V R ts) out) :=
   end_updates entry room (Nat.le_of_add_right_le enough) state
-    fun q g fin S' state calm flag => end_delete entry state fun q g fin here q4 df q13 place =>
+    fun _ _ _ S' state calm flag => end_delete entry state fun _ _ _ here q4 df q13 place =>
       end_close (S := { S' with blocks := [] }) entry room
         (Nat.le_trans (Nat.add_le_add_right state.cost c) enough) here state.stage rfl state.valid
-          q4 df q13 place fun q fin V' R' q0 result calm' => done q fin _ q0 result
+          q4 df q13 place fun q fin _ _ q0 result calm' => done q fin _ q0 result
             ⟨calm'.1.trans calm.1, calm.2.trans calm'.2⟩ flag (Nat.add_le_add_right state.cost c)
 
 end BtcLean.Impl.ISA.X86.Chain

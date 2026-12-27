@@ -58,8 +58,7 @@ private theorem tip_rest (path : StepPath (user p) K A m V bs a) (at_ : bs.path[
   exact ⟨i, mem, same ▸ path.rises at_⟩
 
 /-- The function that removes candidates uses the first part of the stack of the callees. -/
-private theorem pruned_top {S : Word × Nat} {T : Shape} (stack : Part (o 4 - 4168#64, 4176) S)
-    (own : H.Owned m S.1 S.2) (h : Pruned p H S K V e o m T heap) :
+private theorem pruned_top {S : Word × Nat} {T : Shape} (h : Pruned p H S K V e o m T heap) :
     RV64.Chain.Pruned (user p) H S K V e (stackTop o) m T heap := by
   obtain ⟨here, ys, split, less, step⟩ := h
   have same : (stackTop o) 2 - 4176#64 = o 4 - 4168#64 := by
@@ -98,7 +97,7 @@ private theorem tip_prune (entry : StepEntry p lib H W K A fits fs c r m k V R t
     change Part (u 4 + 8#64 - 4176#64, 4176) _
     rw [u4]
     region
-  obtain ⟨node', moved⟩ := node.pruned low' (pruned_top low (node.owned _ (.head _)) pruned)
+  obtain ⟨node', moved⟩ := node.pruned low' (pruned_top pruned)
   have same' := callee_top (r := r) u4
   have step : NodeStep (user p) H W K 0 S.view S.rest [] (stackTop u) heap
       (fun _ _ _ _ _ _ => True) q out S.stage { S.view with tips := T } S.rest [] :=

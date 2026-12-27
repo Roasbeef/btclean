@@ -20,7 +20,8 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {W : NodeRest H} {K : ChainPlace}
   {A : StepPlace} {fits : List Word → Word → Prop} {fs e t v w x y b : Word}
-  {a c d j k l n cap bound total : Nat} {r o u : Nat → Word} {g : Flags} {m heap : Memory} {V : ChainView}
+  {a c d j k l n cap bound total : Nat} {r o u : Nat → Word} {g : Flags} {m heap : Memory}
+  {V : ChainView}
   {R ts : List (Word × Nat)} {bs : Branch} {xs : List Word} {S : StepPoint}
   {post : State → Prop}
 
@@ -40,7 +41,8 @@ abbrev TestNext (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W : N
     (e : Word) (d l : Nat) (post : State → Prop) : Prop :=
   ∀ q g out S', StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S' q out →
     S'.stage = ⟨k, true⟩ → Tested K bs fits V a n e (resultWord (q 13)) S' →
-      RoundRegs r b d l q out → Leads p lib ⟨coreAMD64ActivateStepBase + 1007#64, q, g, out, fs⟩ post
+      RoundRegs r b d l q out →
+        Leads p lib ⟨coreAMD64ActivateStepBase + 1007#64, q, g, out, fs⟩ post
 
 /-- What the program does behind the call of `ConnectTip`. -/
 private abbrev CallNext (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W : NodeRest H)
@@ -50,7 +52,8 @@ private abbrev CallNext (p : Permissions) (lib : Library) (H : Heap (UserData p)
     (e w : Word) (d l : Nat) (post : State → Prop) : Prop :=
   ∀ q g out S', StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S' q out →
     S'.stage = ⟨j, true⟩ → Tested K bs fits V a n e (resultWord (q 0)) S' →
-      RoundRegs r b d l q out → q 12 = w → Leads p lib ⟨coreAMD64ActivateStepBase + 934#64, q, g, out, fs⟩ post
+      RoundRegs r b d l q out → q 12 = w →
+        Leads p lib ⟨coreAMD64ActivateStepBase + 934#64, q, g, out, fs⟩ post
 
 /-- What `ConnectTip` needs to know about the entry. -/
 private theorem test_entry (path : StepPath (user p) K A m V bs a) (at_ : bs.path[n]? = some e)
@@ -225,7 +228,8 @@ private theorem test_drop (entry : StepEntry p lib H W K A fits fs c r m k V R t
         (regs := ⟨u4, u5, u15, df⟩)
   have slots : Copy heap out (r 4 - 392#64) (r 4 - 392#64) 144 := copies (slotPart r) (by simp)
   exact next _ _ out _ { frame with regs := ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ } rfl
-    (tested_moved tested (by x_fact; exact result_word)) ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩
+    (tested_moved tested (by x_fact; exact result_word)) ⟨by x_fact, by x_fact, by x_fact,
+        by x_fact⟩
 
 set_option maxRecDepth 65536 in
 /-- The program connects the entry `e`, or it finds that the block has failed. -/
@@ -247,7 +251,8 @@ theorem leads_stepTest (entry : StepEntry p lib H W K A fits fs c r m k V R ts x
     have code' := (entry.act.frozen frame.here.run.later) .activateStep
     x_run code' 1007
     exact next _ _ out S' { frame with regs := ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ } stage
-      (tested_moved tested (by x_fact; exact result_word)) ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩
+      (tested_moved tested (by x_fact; exact result_word)) ⟨by x_fact, by x_fact, by x_fact,
+        by x_fact⟩
   · exact test_drop entry frame stage tested regs real q12 next
 
 end BtcLean.Impl.ISA.X86.Chain

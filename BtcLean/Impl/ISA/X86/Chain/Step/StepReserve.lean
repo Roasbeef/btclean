@@ -86,7 +86,8 @@ private theorem step_stored {e : Word} {S' : StepPoint} {mid : Memory} {v : Nat 
     (regs : StepRegs K r t v) (v13 : v 13 = 0#64) (v1 : v 1 = e)
     (size : readLE heap (r 4 - 392#64) 8 = BitVec.ofNat 64 (8 * need))
     (next : ∀ q g out S' e, Climbing p lib H W K A fits fs r m k V R ts x y t bs a n (bound + 1)
-      e need [] S' q out → q 14 = v 14 → readLE out (r 4 - 320#64) 4 = readLE heap (r 4 - 320#64) 4 →
+      e need [] S' q out → q 14 = v 14 →
+        readLE out (r 4 - 320#64) 4 = readLE heap (r 4 - 320#64) 4 →
         Leads p lib ⟨coreAMD64ActivateStepBase + 625#64, q, g, out, fs⟩ post) :
     Leads p lib ⟨coreAMD64ActivateStepBase + 1757#64, v, g, heap, fs⟩ post := by
   have stack := entry.stack
@@ -150,7 +151,7 @@ private theorem step_aside {mid : Memory}
 /-- The changes of a store and of the return address of a call. -/
 private theorem brief_two {i j : Word × Nat} {mid : Memory} (step : Changes [i, j] mid heap)
     (one : i ∈ briefParts r) (two : j ∈ briefParts r) : Changes (briefParts r) mid heap :=
-  step.mono (by simp only [List.mem_cons, List.not_mem_nil, or_false] at one two ⊢; rintro a (rfl | rfl) <;> assumption)
+  step.mono (List.forall_mem_cons.mpr ⟨one, List.forall_mem_singleton.mpr two⟩)
 
 set_option maxRecDepth 65536 in
 /-- The program requests a block for `need` entries, and it returns the old one. -/
@@ -160,7 +161,8 @@ private theorem step_room (entry : StepEntry p lib H W K A fits fs c r m k V R t
     (some : 0 < need) (small : need ≤ 32) (u0 : u 0 = BitVec.ofNat 64 need) (u3 : u 3 = b)
     (u12 : u 12 = BitVec.ofNat 64 (8 * cap))
     (next : ∀ q g out S' e, Climbing p lib H W K A fits fs r m k V R ts x y t bs a n (bound + 1)
-      e need [] S' q out → q 14 = u 14 → readLE out (r 4 - 320#64) 4 = readLE heap (r 4 - 320#64) 4 →
+      e need [] S' q out → q 14 = u 14 →
+        readLE out (r 4 - 320#64) 4 = readLE heap (r 4 - 320#64) 4 →
           Leads p lib ⟨coreAMD64ActivateStepBase + 625#64, q, g, out, fs⟩ post) :
     Leads p lib ⟨coreAMD64ActivateStepBase + 1720#64, u, g, heap, fs⟩ post := by
   have ⟨u4, u5, u15, df⟩ := state.regs
@@ -247,8 +249,8 @@ private theorem step_room (entry : StepEntry p lib H W K A fits fs c r m k V R t
         (Nat.add_le_add cost one.le) own grant.nonzero (release.blocks _ _ (since.blocks _ _
           (by omega) grant.nonzero grant.live (by simp)) other) some small ⟨by x_fact, by x_fact,
             by x_fact, by x_fact⟩ (by x_fact) (by x_fact) (by x_fact) fun q g out S' e state q14
-              same => next q g out S' e state (q14.trans (by x_fact)) (same.trans (.trans (by x_fact)
-                (slot'.trans (.trans (by x_fact) slot))))
+              same => next q g out S' e state (q14.trans (by x_fact))
+                (same.trans (.trans (by x_fact) (slot'.trans (.trans (by x_fact) slot))))
 
 /-- The program goes on with an empty list that has room for the entries up to the height
 `goal n bs.length`. -/
@@ -317,8 +319,8 @@ private theorem step_last (entry : StepEntry p lib H W K A fits fs c r m k V R t
   x_run code' 598 1704
   rw [word_low (by omega), ite_eq_left rfl]
   exact step_emptied entry room enough { state with
-    regs := ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ } some less next aim (by x_fact) (by x_fact)
-      (by x_fact)
+    regs := ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ } some less next aim
+      (by x_fact) (by x_fact) (by x_fact)
 
 set_option maxRecDepth 65536 in
 /-- The branch has 32 more blocks, and the vector is empty. -/
@@ -340,7 +342,8 @@ private theorem step_more (entry : StepEntry p lib H W K A fits fs c r m k V R t
   x_run code' 598
   refine leads_pause (known := fun out => Changes [(r 4 - 320#64, 4)] heap out ∧
     readLE out (r 4 - 320#64) 4 = BitVec.ofNat 64 (n + 31))
-      ⟨by region, by x_fact; simp only [BitVec.ushiftRight_zero, height_word short]⟩ fun out ⟨step, slot⟩ => ?_
+      ⟨by region, by x_fact; simp only [BitVec.ushiftRight_zero, height_word short]⟩
+        fun out ⟨step, slot⟩ => ?_
   exact step_emptied entry room enough (state.vary stack (step.parts
     (List.forall_mem_singleton.mpr ⟨_, by simp, .refl⟩)) ⟨by x_fact, by x_fact, by x_fact,
       by x_fact⟩) some less next (slot.trans (by rw [aim])) (by x_fact) (by rw [need]; x_fact)
@@ -385,7 +388,8 @@ theorem leads_stepReserve (entry : StepEntry p lib H W K A fits fs c r m k V R t
   clear shown height given first last here vector s1 s2 s3 s4 s5 pool step code'
   refine leads_branch (fun same => ?_) fun more => ?_
   · have same := (height_same small (by omega)).mp same
-    exact done _ _ mid (by omega) { state with regs := ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ }
+    exact done _ _ mid (by omega) { state with
+      regs := ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ }
   have less : n < bs.length := by
     refine Nat.lt_of_le_of_ne high fun same => more ?_
     rw [same]
