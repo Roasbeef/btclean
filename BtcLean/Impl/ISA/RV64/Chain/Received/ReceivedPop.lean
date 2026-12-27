@@ -97,7 +97,8 @@ theorem leads_receivedPop (cover : lib.Covers (heapLibrary H)) (host : Host p li
     have callee : Owned p.readable p.writable 16 (u 2 - 4096#64, 4096) := by region
     rv_run code'
     refine leads_handed (leads_delete (H := H) (n := 512) cover
-      (by exact (by decide : (2938464#64 : Word).toNat % 2 = 0)) (by change Owned p.readable p.writable 16 (w 2 - 4096#64, 4096); rw [w2]; exact callee)
+      (by exact (by decide : (2938464#64 : Word).toNat % 2 = 0))
+      (by change Owned p.readable p.writable 16 (w 2 - 4096#64, 4096); rw [w2]; exact callee)
       (by rv_fact) (by decide)
       (by change H.block m (s.chunk 0) 512; exact block)) host.keep
       fun q heap q2 saves keeps release same => ?_
