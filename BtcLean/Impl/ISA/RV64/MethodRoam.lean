@@ -91,7 +91,8 @@ theorem overfull_run (Q : State → Prop) {base : Word} {code : Array (BitVec 8)
       GoOwned p H ⟨sp, d, L.top⟩ I stk 24 s.mem →
       Roaming p H L [] sp (s.regs 27) d I start s.mem stk main slots main slots
         [] 0 xs s.mem →
-      Served p lib (fun t => Runs (s.regs 1) (sp + word L.frame) (s.regs 27) t ∧ Q t ∧ ∃ qs main' slots' l cost ys, cost ≤ bulk ∧ 1000 < ys.length ∧
+      Served p lib (fun t => Runs (s.regs 1) (sp + word L.frame) (s.regs 27) t ∧ Q t ∧
+        ∃ qs main' slots' l cost ys, cost ≤ bulk ∧ 1000 < ys.length ∧
           Roaming p H L qs sp (s.regs 27) d I start s.mem stk main slots main' slots' l cost ys
             t.mem) s) :
     Served p lib (fun t => Back s t ∧ Q t ∧
@@ -116,7 +117,8 @@ theorem crowded_run {base : Word} {code : Array (BitVec 8)} {bulk : Nat} {s : St
       GoOwned p H ⟨sp, d, L.top⟩ I stk 24 s.mem →
       Roaming p H L [] sp (s.regs 27) d I start s.mem stk main slots main slots
         [] 0 xs s.mem →
-      Served p lib (fun t => Runs (s.regs 1) (sp + word L.frame) (s.regs 27) t ∧ t.regs 10 = 0 ∧ ∃ qs main' slots' l cost ys, cost ≤ bulk ∧ 1000 < ys.length ∧
+      Served p lib (fun t => Runs (s.regs 1) (sp + word L.frame) (s.regs 27) t ∧ t.regs 10 = 0 ∧
+        ∃ qs main' slots' l cost ys, cost ≤ bulk ∧ 1000 < ys.length ∧
           Roaming p H L qs sp (s.regs 27) d I start s.mem stk main slots main' slots' l cost ys
             t.mem) s) :
     Served p lib (fun t => Back s t ∧
