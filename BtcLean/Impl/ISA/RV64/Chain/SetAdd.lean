@@ -53,8 +53,8 @@ theorem leads_add (cover : SetCover p lib H) (site : InsertSite p H h t key k R 
   have own := granted_own grant
   rv_run code'
   refine leads_pause (known := fun mid => Changes [(x + 32#64, 36)] out mid ∧
-    Copy out mid (x + 32#64) (r 11) 36 ∧ Later p m mid ∧ Later p heap mid) ⟨by region, ?_, by assumption,
-    by assumption⟩ ?_
+    Copy out mid (x + 32#64) (r 11) 36 ∧ Later p m mid ∧ Later p heap mid)
+    ⟨by region, ?_, by assumption, by assumption⟩ ?_
   · clear next
     refine copy_four (n := 32) (copy_four (n := 28) (copy_four (n := 24) (copy_four (n := 20)
       (copy_four (n := 16) (copy_four (n := 12) (copy_four (n := 8) (copy_four (n := 4)
