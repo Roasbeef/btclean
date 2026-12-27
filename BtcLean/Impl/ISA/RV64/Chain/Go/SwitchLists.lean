@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.ListAt
   Checked claims:
   * `ListAt.step`: an element of a list and the link to the next one.
   * `ListAt.start`: a walk starts with the first element.
+  * `ListAt.head`, `ListAt.final`: the first and the last element.
   * `ListAt.stop`: a walk ends behind the last element.
   * `SwitchLists.same`: unchanged memory keeps the lists.
 -/
@@ -81,6 +82,33 @@ theorem ListAt.start (h : ListAt m l xs vs) (some : vs ≠ []) (few : vs.length 
     have := congrArg BitVec.toNat zero
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt few, BitVec.toNat_ofNat] at this
     omega
+
+/-- The first element has the first value. -/
+theorem ListAt.head (h : ListAt m l xs vs) (at_ : vs.head? = Option.some v) :
+    ∃ x ∈ xs, readLE m l 8 = x ∧ ElementAt m l x v := by
+  cases h.values with
+  | nil => cases at_
+  | cons one _ =>
+    obtain rfl := Option.some.inj at_
+    exact ⟨_, .head _, h.ring.first, one⟩
+
+/-- The last element has the last value. -/
+theorem ListAt.final (h : ListAt m l xs vs) (at_ : vs.getLast? = Option.some v) :
+    ∃ x ∈ xs, readLE m (l + 8#64) 8 = x ∧ ElementAt m l x v := by
+  have size := h.values.length_eq
+  have pos : 0 < vs.length := List.length_pos_iff.mpr fun nil => by rw [nil] at at_; cases at_
+  have some : xs ≠ [] := List.length_pos_iff.mp (by omega)
+  have lt : vs.length - 1 < vs.length := by omega
+  have elem := h.values.get (i := vs.length - 1) (by omega) lt
+  have value : vs[vs.length - 1] = v := by
+    rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem lt] at at_
+    exact Option.some.inj at_
+  simp only [List.get_eq_getElem, value] at elem
+  refine ⟨xs.getLast some, List.getLast_mem some, ?_, ?_⟩
+  · rw [h.ring.last, List.getLastD_eq_getLast?, List.getLast?_eq_getLast_of_ne_nil some]
+    rfl
+  · rw [List.getLast_eq_getElem]
+    simpa only [size] using elem
 
 /-- The ranges of two lists. -/
 def listRanges (D L : Word) (ds ls : List Word) : List (Word × Nat) :=

@@ -11,8 +11,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Ready
 
   Checked claims:
   * `frame_beside`: the frame meets no range that the caller relies on.
-  * `Now.inner`: the callee allocates its frame.
-  * `Now.outer`: behind the return, the caller goes on with its own stack pointer.
+  * `Now.lower`: the callee allocates its frame.
+  * `Now.lift`: behind the return, the caller goes on with its own stack pointer.
   * `Now.above`: a new object is not on the stack.
 -/
 
@@ -33,7 +33,7 @@ theorem frame_beside (stack : Stack G S sp depth) (fit : j ≤ depth) (held : He
   omega
 
 /-- The callee allocates a frame of `j` bytes. -/
-theorem Now.inner (h : Now G S A sp depth w l n k m) (split : d + j ≤ depth) (even : j % 8 = 0) :
+theorem Now.lower (h : Now G S A sp depth w l n k m) (split : d + j ≤ depth) (even : j % 8 = 0) :
     Now G S A (sp - BitVec.ofNat 64 j) d ((sp - BitVec.ofNat 64 j, j) :: w)
       ((sp - BitVec.ofNat 64 j, j) :: l) n k m := by
   have low := h.stack.low
@@ -62,7 +62,7 @@ theorem Now.inner (h : Now G S A sp depth w l n k m) (split : d + j ≤ depth) (
       omega, h.mine⟩ }
 
 /-- Behind the return, the caller goes on with its own stack pointer. -/
-theorem Now.outer (was : Now G S A sp depth w l n k m) (run : Now G S A sp' d w' l' n' k' m')
+theorem Now.lift (was : Now G S A sp depth w l n k m) (run : Now G S A sp' d w' l' n' k' m')
     (able : ∀ r ∈ w₁, r ∈ w ∨ r ∈ w') (held : ∀ r ∈ l₁, Held G sp m' r) :
     Now G S A sp depth w₁ l₁ n' k' m' := { run with
   stack := was.stack

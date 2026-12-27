@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldRun
   the callee as a part of the run of its caller.
 
   Checked claims:
+  * `HoldRun.perm`: the order of the ranges does not matter.
   * `HoldRun.enter`: a callee has its own frame. It leaves the other ranges of the caller
     alone.
   * `HoldRun.leave`: behind the return, the caller owns the new objects of the callee.
@@ -20,15 +21,15 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic
 open Wide Go
 
-/-- The fixed values of a callee with a frame of `k` bytes. It leaves the ranges `b` of its
+/-- The fixed values of a callee with the stack pointer `sp`. It leaves the ranges `b` of its
 caller alone. -/
-abbrev HoldSite.inner (H : HoldSite) (k : Nat) (b : List (Word × Nat)) (m : Memory) : HoldSite :=
-  { H with sp := H.sp - BitVec.ofNat 64 k, kept := b ++ H.kept, base := m }
+abbrev HoldSite.inner (H : HoldSite) (sp : Word) (b : List (Word × Nat)) (m : Memory) : HoldSite :=
+  { H with sp := sp, kept := b ++ H.kept, base := m }
 
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}
   {a b f f' g n n' : List (Word × Nat)} {s s' : BestStore} {t t' : Word}
   {l l' : List BlockHeader} {W W' : Word → Word} {c c' : CoinState} {depth d e e' k : Nat}
-  {q q' q'' : Nat → Word} {m m' : Memory}
+  {q q' q'' : Nat → Word} {m m' : Memory} {sp : Word}
 
 /-- A range that meets no range of `f` meets no part of them. -/
 private theorem away_parts {r : Word × Nat} (away : Away r f) (sub : Covered a f) : Away r a :=
@@ -40,16 +41,25 @@ private theorem away_parts {r : Word × Nat} (away : Away r f) (sub : Covered a 
 private theorem apart_swap {r u : Word × Nat} (h : Apart r u) : Apart u r :=
   fun x hit other => h x other hit
 
-/-- The first three ranges do not depend on the list. -/
-private theorem mem_ranges {i v : Word} {r : Word × Nat} :
-    r ∈ holdRanges i v f ↔ r ∈ holdRanges i v [] ∨ r ∈ f := by
-  simp only [holdRanges, List.mem_cons, List.not_mem_nil, or_false, or_assoc]
+/-- The order of the ranges does not matter. -/
+theorem HoldRun.perm (run : HoldRun G V C S H f n s t l W c depth e q m) (perm : f'.Perm f) :
+    HoldRun G V C S H f' n s t l W c depth e q m := by
+  have wide : (holdRanges H.i H.v f').Perm (holdRanges H.i H.v f) :=
+    ((perm.cons _).cons _).cons _
+  have mem {r : Word × Nat} (one : r ∈ holdRanges H.i H.v f' ++ H.kept) :
+      r ∈ holdRanges H.i H.v f ++ H.kept := (wide.append_right _).subset one
+  exact ⟨⟨run.now.less (fun r one => ⟨r, wide.subset one, .refl⟩) (fun r one => ⟨r, mem one, .refl⟩)
+    (fun r one => ⟨r, one, .refl⟩) le_rfl le_rfl, run.pool.less fun r one => ⟨r, mem one, .refl⟩,
+      run.fresh, run.site, run.off, run.apart.perm wide.symm fun h => h.symm,
+      fun r one u at_ => run.clear r one u (wide.subset at_), run.quiet, run.top, run.thread,
+      run.index⟩, run.coins⟩
 
-/-- The callee can write its frame and the ranges `a` of its caller. -/
-theorem HoldRun.enter (run : HoldRun G V C S H f n s t l W c depth e q m) (split : d + k ≤ depth)
-    (even : k % 8 = 0) (use : Covered a f) (apart : a.Pairwise Apart) (leave : Covered b f)
-    (far : ∀ r ∈ b, Away r a) (top : q' 2 = H.sp - BitVec.ofNat 64 k) (thread : q' 27 = G.thread) :
-    HoldRun G V C S (H.inner k b m) ((H.sp - BitVec.ofNat 64 k, k) :: a) n s t l W c d e q' m := by
+/-- The callee can write its frame of `k` bytes and the ranges `a` of its caller. -/
+theorem HoldRun.enter (run : HoldRun G V C S H f n s t l W c depth e q m)
+    (at_ : sp = H.sp - BitVec.ofNat 64 k) (split : d + k ≤ depth) (even : k % 8 = 0)
+    (use : Covered a f) (apart : a.Pairwise Apart) (leave : Covered b f) (far : ∀ r ∈ b, Away r a) (top : q' 2 = sp) (thread : q' 27 = G.thread) :
+    HoldRun G V C S (H.inner sp b m) ((sp, k) :: a) n s t l W c d e q' m := by
+  subst at_
   have fit : k ≤ depth := by omega
   have beside {r : Word × Nat} (held : Held G H.sp m r) := frame_beside run.now.stack fit held
   have whole : Covered (holdRanges H.i H.v a) (holdRanges H.i H.v f) := fun r mem => by
@@ -79,7 +89,7 @@ theorem HoldRun.enter (run : HoldRun G V C S H f n s t l W c depth e q m) (split
     rcases mem_ranges.mp mem with mem | mem
     · exact .inr (mem_ranges.mpr (.inl mem))
     · exact (List.mem_cons.mp mem).imp_right fun mem => mem_ranges.mpr (.inr mem)
-  refine ⟨⟨(run.now.inner split even).less (fun r mem => ?_) (fun r mem => ?_)
+  refine ⟨⟨(run.now.lower split even).less (fun r mem => ?_) (fun r mem => ?_)
     (fun r mem => ⟨r, mem, .refl⟩) le_rfl le_rfl, ⟨run.pool.able, fun r mem => (run.pool.held r
       mem).deeper ?_, run.pool.mine, fun r mem u at_ => ?_⟩, run.fresh, run.site, run.off, ?_,
       fun r mem u at_ => ?_, fun r _ _ _ => rfl, top, thread, run.index⟩, run.coins⟩
@@ -127,7 +137,7 @@ theorem HoldRun.enter (run : HoldRun G V C S H f n s t l W c depth e q m) (split
 
 /-- The caller goes on with the new objects `g` of the callee. -/
 theorem HoldRun.leave (was : HoldRun G V C S H f n s t l W c depth e q m)
-    (run : HoldRun G V C S (H.inner k b m) f' n' s' t' l' W' c' d e' q' m')
+    (run : HoldRun G V C S (H.inner sp b m) f' n' s' t' l' W' c' d e' q' m')
     (use : ∀ r ∈ a, r ∈ f') (cover : ∀ r ∈ f, ∀ x, Hits r x → ∃ u ∈ a ++ b, Hits u x)
     (sub : g.Sublist f') (news : ∀ r ∈ g, r ∈ n') (away : ∀ r ∈ g, Away r a)
     (top : q'' 2 = H.sp) (thread : q'' 27 = G.thread) :
@@ -180,7 +190,7 @@ theorem HoldRun.leave (was : HoldRun G V C S H f n s t l W c depth e q m)
   have run₃ := List.pairwise_cons.mp run₂.2
   have join {r : Word × Nat} (one : Away r f') (two : Away r f) : Away r (g ++ f) := fun u mem =>
     (List.mem_append.mp mem).elim (fun mem => one u (sub.subset mem)) (two u)
-  refine ⟨⟨was.now.outer run.now able held, ⟨run.pool.able, fun r mem x hit => ?_, run.pool.mine,
+  refine ⟨⟨was.now.lift run.now able held, ⟨run.pool.able, fun r mem x hit => ?_, run.pool.mine,
     fun r mem => apart (run.pool.away r mem)⟩, run.fresh, run.site, run.off, ?_, fun r mem => ?_,
     fun r mem x hit => ?_, top, thread, run.index⟩, run.coins⟩
   · have safe := run.pool.held r mem x hit

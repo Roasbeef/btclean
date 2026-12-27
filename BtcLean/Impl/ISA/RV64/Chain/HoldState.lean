@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldSite
   pointer to the set of changed nodes. The storage of the best chain can change its place.
 
   Checked claims:
+  * `mem_ranges`: the first three ranges do not depend on the list.
   * `HoldState.next`: the state behind some steps that leave the best chain alone.
   * `HoldState.scratch`: the function can write its own ranges.
   * `HoldState.less`: it can forget some of them.
@@ -66,6 +67,11 @@ variable {G : Program} {V : IndexView} {S : Given} {H : HoldSite}
   {f f' n n' rs qs : List (Word × Nat)} {s : BestStore} {t pc : Word} {l : List BlockHeader}
   {W : Word → Word} {depth d e e' k : Nat} {q q' : Nat → Word} {m m' : Memory}
   {post : State → Prop} {out : (Nat → Word) → Memory → Prop}
+
+/-- The first three ranges do not depend on the list. -/
+theorem mem_ranges {i v : Word} {r : Word × Nat} :
+    r ∈ holdRanges i v f ↔ r ∈ holdRanges i v [] ∨ r ∈ f := by
+  simp only [holdRanges, List.mem_cons, List.not_mem_nil, or_false, or_assoc]
 
 /-- A range of the function is one of its ranges. -/
 private theorem covered_left (sub : Covered rs f) {i v : Word} : Covered rs (holdRanges i v f) :=

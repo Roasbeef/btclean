@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldRun
   * `HoldRun.status`: `NodeStatus` returns the status of a node.
   * `HoldRun.known`: a hash of an input is known during the whole run.
   * `HoldRun.equal`: `memequal` compares a hash of an input with another hash.
+  * `HoldRun.equalText`: it compares the hashes of two inputs.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -150,5 +151,17 @@ theorem HoldRun.equal (run : HoldRun G V C S H f n s t l W c depth e q m)
   · simp only [readMemory]
   · refine out.trans ?_
     exact if_congr Subtype.ext_iff.symm rfl rfl
+
+/-- `memequal` compares the hashes of two inputs. -/
+theorem HoldRun.equalText (run : HoldRun G V C S H f n s t l W c depth e q m)
+    (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b) (blocks : BlockLibrary G)
+    (args : Covered [holdArgs H.sp] f) (deep : G.deep + 512 ≤ depth) {h h' : Hash256}
+    (one : Text G S (q 10) h.bytes) (two : Text G S (q 11) h'.bytes)
+    (size : q 12 = 32#64) (link : (q 1).toNat % 2 = 0)
+    (next : HoldGoes G V C S H f n s t l W c depth e m (q 1)
+      (fun q => q 10 = if h = h' then 1#64 else 0#64) post) :
+    Leads G.p G.lib ⟨0x12570#64, q, m⟩ post := by
+  obtain ⟨shown, last, bytes⟩ := run.known two
+  exact run.equal lib coins blocks args deep h h' one shown last bytes size link next
 
 end BtcLean.Impl.ISA.RV64.Chain
