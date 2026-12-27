@@ -31,15 +31,25 @@ witness items, and the array at `d` has their slices. X7 has the index `i`, and 
 number of staged bytes. -/
 structure ItemRegs (G : Program) (r : Nat → Word) (d e : Word) (n i total : Nat)
     (u : Nat → Word) (m : Memory) : Prop where
+  /-- The frame has the number of items. -/
   count : readLE m (r 2 + 18446744073709551216#64) 8 = BitVec.ofNat 64 n
+  /-- The function has allocated the whole array before the loop. -/
   made : readLE m (r 2 + 18446744073709551440#64) 8 = 1#64
+  /-- The frame has the address of the input. -/
   input : readLE m (r 2 + 18446744073709551448#64) 8 = e
+  /-- The input points to the array of items. -/
   items : readLE m (e + 64#64) 8 = d
+  /-- The input has the number of items. -/
   size : readLE m (e + 72#64) 8 = BitVec.ofNat 64 n
+  /-- The stack pointer. -/
   u2 : u 2 = r 2 + 18446744073709551136#64
+  /-- The number of items. -/
   u5 : u 5 = BitVec.ofNat 64 n
+  /-- The number of items that are finished. -/
   u7 : u 7 = BitVec.ofNat 64 i
+  /-- The number of bytes in use. -/
   u8 : u 8 = BitVec.ofNat 64 total
+  /-- The goroutine. -/
   u27 : u 27 = G.thread
 
 set_option maxRecDepth 65536 in

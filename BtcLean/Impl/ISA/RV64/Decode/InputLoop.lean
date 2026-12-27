@@ -35,18 +35,31 @@ def InputBlank (a : Word) (m : Memory) : Prop := Zeros m (a + 64#64) 24
 staged bytes, X9 the index `i` of `c` and X10 the array `A`. -/
 structure InputRegs (G : Program) (r : Nat → Word) (A P : Word) (c i total : Nat)
     (u : Nat → Word) (m : Memory) : Prop where
+  /-- The frame has the number of inputs. -/
   count : readLE m (r 2 + 18446744073709551368#64) 8 = BitVec.ofNat 64 c
+  /-- The function has allocated the whole array before the loop. -/
   made : readLE m (r 2 + 18446744073709551440#64) 8 = 1#64
+  /-- The transaction points to the array of pointers. -/
   ins : readLE m (r 10 + 8#64) 8 = P
+  /-- The transaction has the number of inputs. -/
   size : readLE m (r 10 + 16#64) 8 = BitVec.ofNat 64 c
+  /-- The stack pointer. -/
   u2 : u 2 = r 2 + 18446744073709551136#64
+  /-- The number of inputs. -/
   u5 : u 5 = BitVec.ofNat 64 c
+  /-- The address of the transaction. -/
   u6 : u 6 = r 10
+  /-- The number of inputs. -/
   u7 : u 7 = BitVec.ofNat 64 c
+  /-- The number of inputs. -/
   u8 : u 8 = BitVec.ofNat 64 c
+  /-- The number of inputs that are finished. -/
   u9 : u 9 = BitVec.ofNat 64 i
+  /-- The address of the array of inputs. -/
   u10 : u 10 = A
+  /-- The number of bytes in use. -/
   u11 : u 11 = BitVec.ofNat 64 total
+  /-- The goroutine. -/
   u27 : u 27 = G.thread
 
 set_option maxRecDepth 65536 in

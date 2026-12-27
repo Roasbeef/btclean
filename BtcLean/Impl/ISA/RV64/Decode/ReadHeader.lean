@@ -54,8 +54,8 @@ local macro "field " bs:term " size " n:num cap:num " as " heap:ident part:ident
   try rw [List.length_drop] at enough
   go_run))
 
--- The function has one long path without calls, and each of its 80 stores needs a check.
 set_option maxHeartbeats 1000000 in
+-- The function has six reads in a row, and each one has a path for its error.
 set_option maxRecDepth 65536 in
 /-- The function fills the header at X13 from the buffer at X11. X14 has a scratch
 buffer of eight bytes. -/
