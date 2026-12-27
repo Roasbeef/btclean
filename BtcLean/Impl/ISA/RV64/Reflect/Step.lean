@@ -53,6 +53,13 @@ def step (t : Table) (shapes : List Shape) (op : Instruction) (width : Nat) (s :
         (Value.turn t .signed ((32 - n) % 32) (Bits.ones <<< n % 0x100000000) (s.reg a))
     | false => .fail 13
   | .srliw d a n => write s width d (Value.turn t .signed n (Bits.ones >>> n) (s.reg a))
+  | .slli d a n => match Nat.blt n 32 with
+    | true => write s width d
+        (Value.turn t .loose ((32 - n) % 32) (Bits.ones <<< n % 0x100000000) (s.reg a))
+    | false => .fail 13
+  | .srli d a n => match (s.reg a).mode with
+    | .zero => write s width d (Value.turn t .zero n (Bits.ones >>> n) (s.reg a))
+    | _ => .fail 14
   | .load d a n v => match n with
     | 8 => (locate shapes (s.reg a) v 8 false).bind fun q =>
         write s width d (.ok (s.cells.get q).load)
@@ -205,6 +212,21 @@ private theorem right_mask {n : Nat} (y : BitVec 32) (lt : n < 32) :
 
 private theorem signed_word (y : BitVec 32) : Mode.signed.Holds y (y.signExtend 64) := rfl
 
+private theorem shifted_low (y : Word) (n : Nat) :
+    Mode.loose.Holds (y.truncate 32 <<< n) (y <<< n) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i lt
+  simp [lt]
+
+private theorem shifted_whole {x : BitVec 32} {y : Word} (h : Mode.zero.Holds x y) (n : Nat) :
+    Mode.zero.Holds (y.truncate 32 >>> n) (y >>> n) := by
+  obtain rfl : y = x.setWidth 64 := h
+  apply BitVec.eq_of_getLsbD_eq
+  intro i lt
+  by_cases inside : i < 32
+  · simp [lt]
+  · simp
+
 private theorem known {b : Nat} (zero : b = 0) {off : Nat} (fits : (Value.addr b off).Holds t A x) :
     x = BitVec.ofNat 64 off := by
   subst zero
@@ -302,11 +324,34 @@ theorem step_holds (ready : t.Ready) (layout : Layout A p shapes) (held : s.Hold
       rw [left_mask _ (Nat.blt_eq.mp small)]
       exact signed_word _
     · contradiction
+  case slli d a n =>
+    unfold step at h
+    dsimp only at h
+    split at h
+    · rename_i small
+      refine ⟨trivial, write_holds held h fun w eq =>
+        Value.turn_holds eq (held.regs a) fun lt => ?_⟩
+      rw [left_mask _ (Nat.blt_eq.mp small)]
+      exact shifted_low _ _
+    · contradiction
   case srliw d a n =>
     refine ⟨trivial, write_holds held h fun w eq =>
       Value.turn_holds eq (held.regs a) fun lt => ?_⟩
     rw [right_mask _ lt]
     exact signed_word _
+  case srli d a n =>
+    unfold step at h
+    dsimp only at h
+    split at h
+    · rename_i mode
+      refine ⟨trivial, write_holds held h fun w eq =>
+        Value.turn_holds eq (held.regs a) fun lt => ?_⟩
+      obtain ⟨e, word, _⟩ := Result.of_bind eq
+      have whole := Value.expr_holds word (held.regs a)
+      rw [mode] at whole
+      rw [right_mask _ lt]
+      exact shifted_whole whole n
+    · contradiction
   case load d a n v =>
     unfold step at h
     dsimp only at h
