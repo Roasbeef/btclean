@@ -15,10 +15,11 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 
 /-- The types `uint8`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`,
-`int` and `uint` with their sizes. -/
+`int`, `uint` and `float64` with their sizes. -/
 def numberTypes : List (Word × Nat) :=
   [(0x4a1a40#64, 1), (0x4a1a80#64, 2), (0x4a1ac0#64, 2), (0x4a1b00#64, 4), (0x4a1b40#64, 4),
-    (0x4a1b80#64, 8), (0x4a1bc0#64, 8), (0x4a1c00#64, 8), (0x4a1c40#64, 8)]
+    (0x4a1b80#64, 8), (0x4a1bc0#64, 8), (0x4a1c00#64, 8), (0x4a1c40#64, 8),
+    (0x4a1d80#64, 8)]
 
 /-- `Sprintf` can print the value at `p` with the type at `t`. The memory of
 the value lies in the ranges `l`. -/
