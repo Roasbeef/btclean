@@ -78,9 +78,9 @@ theorem leads_switchLoops (rt : Runtime G) (lib : IndexLibrary G V)
   have turn : RemoveTurn G V C S H J n s₁ back' p t (raise W J.ws 2#64) c₁ xs ys F P depth 0
       { s₁ with coins := cs } { c₁ with view := some (p, c₁.chain), inputs := none }
         (e - 2 * G.fee) q₁ heap₁ := by
-    refine ⟨?_, plan₁.chain, rfl, plan₁.settled, congrArg (fun a => some (p, a)) plan₁.chain, rfl,
-      fun no => absurd rfl no, ⟨B₀, first, ?_⟩, fun j B _ at_ => ?_,
-      new.same le_rfl same₃ fun _ _ _ one => one, slots⟩
+    refine ⟨?_, plan₁.chain, rfl, fun _ _ _ => id, plan₁.settled,
+      congrArg (fun a => some (p, a)) plan₁.chain, rfl, fun no => absurd rfl no, ⟨B₀, first, ?_⟩,
+      fun j B _ at_ => ?_, new.same le_rfl same₃ fun _ _ _ one => one, slots⟩
     · rw [List.drop_zero, ← plan₁.chain, ← plan₁.tip]
       exact run
     · exact Nat.le_add_right _ _
@@ -94,8 +94,8 @@ theorem leads_switchLoops (rt : Runtime G) (lib : IndexLibrary G V)
   dsimp only at here₁ head turn frozen
   rv_transport frozen
   subst here₁
-  obtain ⟨run, chain₂, stored₂, settled₂, -, status₂, clean₂, ⟨B₁, last, count₂⟩, -, new,
-    slots⟩ := turn
+  obtain ⟨run, chain₂, stored₂, loads₂, settled₂, -, status₂, clean₂, ⟨B₁, last, count₂⟩, -,
+    new, slots⟩ := turn
   have none : xs.drop J.vs.length = [] := List.drop_eq_nil_of_le (by omega)
   rw [none, List.nil_append] at run chain₂
   obtain rfl : P = B₁ := by
@@ -114,7 +114,7 @@ theorem leads_switchLoops (rt : Runtime G) (lib : IndexLibrary G V)
   have turn : ConnectTurn G V C S H J n s back' p t (back S t J.vs.length) (raise W J.ws 2#64) c₂
       ys F depth 0 (back S t J.vs.length) s₂ c₂ (e - 2 * G.fee - J.vs.length * (3 * C.cost T)) q₁
         heap₁ :=
-    ⟨run, rfl, chain₂, rfl, settled₂, status₂.trans moved.status, clean₂ (by
+    ⟨run, rfl, chain₂, rfl, fun _ _ _ => id, settled₂, status₂.trans moved.status, clean₂ (by
       rw [ne_eq, List.length_eq_zero_iff]
       exact some₁), Nat.le_add_right _ _, fun j B lt => absurd lt (Nat.not_lt_zero _),
       new.same le_rfl same₃ fun _ _ _ one => one, slots, slot⟩
@@ -127,8 +127,8 @@ theorem leads_switchLoops (rt : Runtime G) (lib : IndexLibrary G V)
   · dsimp only at here₁ head turn frozen
     rv_transport frozen
     subst here₁
-    obtain ⟨run, tip, chain₃, stored₃, settled₃, status₃, clean₃, count₃, exist, -, slots,
-      slot⟩ := turn
+    obtain ⟨run, tip, chain₃, stored₃, loads₃, settled₃, status₃, clean₃, count₃, exist, -,
+      slots, slot⟩ := turn
     rw [List.take_of_length_le (le_of_eq two.symm)] at run chain₃ count₃
     obtain ⟨y₃, l₃, eq₃⟩ := List.exists_cons_of_ne_nil run.index.some
     refine (leads_switchDone (y₃ := y₃) rt lib coins types' logs logger jumps parts deep site
@@ -137,7 +137,9 @@ theorem leads_switchLoops (rt : Runtime G) (lib : IndexLibrary G V)
     rintro o ⟨here, r₁₀, r₁₁, top, thread, q', run⟩
     refine ⟨here, top, thread, .inl ⟨r₁₀, r₁₁, x, s₃, c₃, q', run.less (.refl _)
       (fun r mem => ⟨r, mem, .refl⟩) (by omega), ?_, chain₃,
-      stored₃.trans (stored₂.trans more.stored), settled₃, status₃, clean₃, by omega,
+      stored₃.trans (stored₂.trans more.stored),
+      fun x B n one => loads₃ x B n (loads₂ x B n (more.blocks x B n one)), settled₃, status₃,
+      clean₃, by omega,
       fun j B at_ => exist j B (two ▸ (List.getElem?_eq_some_iff.mp at_).1) at_⟩⟩
     obtain ⟨i, eq⟩ := Nat.exists_eq_add_one_of_ne_zero (List.length_pos_iff.mpr some₂).ne'
     rw [eq, List.getElem?_cons_succ] at tip

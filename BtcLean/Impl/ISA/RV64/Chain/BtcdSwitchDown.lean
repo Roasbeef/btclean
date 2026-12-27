@@ -32,7 +32,7 @@ theorem leads_switchStep (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
     Leads G.p G.lib ⟨0x2dd8de#64, q, m⟩ fun o => o.pc = 0x2dd8de#64 ∧
       SwitchHead J p (back S t (k + 1)) (k + 1) o.regs ∧ ∃ s' c', RemoveTurn G V C S H J n s back' p
         t W c xs ys F P depth (k + 1) s' c' (e - 3 * C.cost T) o.regs o.mem := by
-  obtain ⟨run, chain, stored, settled, view, status', clean, count, old, new, slots⟩ := turn
+  obtain ⟨run, chain, stored, loads, settled, view, status', clean, count, old, new, slots⟩ := turn
   have lt' : k < xs.length := plan.one ▸ lt
   have here : J.vs[k]? = some J.vs[k] := List.getElem?_eq_getElem lt
   have at_ : xs[k]? = some xs[k] := List.getElem?_eq_getElem lt'
@@ -60,8 +60,8 @@ theorem leads_switchStep (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
   dsimp only at here₁ head run slots one two three
   rw [show S.data (back S t k) = back S t (k + 1) from back_next t k] at head run
   rw [← tip] at run
-  refine ⟨here₁, head, s₁, _, run, rfl, stored, settled, rfl, status₁.trans status', fun _ =>
-    clean₁, ⟨Q, next, ?_⟩, fun i B low some => ?_, ?_, slots⟩
+  refine ⟨here₁, head, s₁, _, run, rfl, stored, loads, settled, rfl, status₁.trans status',
+    fun _ => clean₁, ⟨Q, next, ?_⟩, fun i B low some => ?_, ?_, slots⟩
   · dsimp only
     omega
   · obtain ⟨block, coins⟩ := old i B (by omega) some

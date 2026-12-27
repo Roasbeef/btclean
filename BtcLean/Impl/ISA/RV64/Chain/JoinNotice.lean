@@ -49,13 +49,13 @@ theorem leads_joinNotice (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
     (save : SaveLibrary G V C H.b g) (locks : Linked G.p BtcdLockRV64.image m)
     (code : Linked G.p BtcdBlockRV64.image m) (coinCode : Linked G.p C.code m)
     (run : HoldRun G V C S H f n s t (C.after c.chain).headers W c depth e q m)
-    (at_ : H.sp = sp + 80#64) (split : d + 80 ≤ depth) (deep : G.deep + 48 ≤ d)
-    (deep' : C.deep ≤ d) (use : Covered [(sp + 88#64, 16), (H.b + 124#64, 24)] f)
-    (leave : Covered b f) (far : ∀ r ∈ b, Away r [(sp + 88#64, 16), (H.b + 124#64, 24)])
-    (apart : Apart (sp + 88#64, 16) (H.b + 124#64, 24))
+    (split : d + 80 ≤ depth) (deep : G.deep + 48 ≤ d)
+    (deep' : C.deep ≤ d) (use : Covered [(H.sp + 8#64, 16), (H.b + 124#64, 24)] f)
+    (leave : Covered b f) (far : ∀ r ∈ b, Away r [(H.sp + 8#64, 16), (H.b + 124#64, 24)])
+    (apart : Apart (H.sp + 8#64, 16) (H.b + 124#64, 24))
     (cover : ∀ r ∈ f, ∀ x, Hits r x →
-      ∃ u ∈ [(sp + 88#64, 16), (H.b + 124#64, 24)] ++ b, Hits u x)
-    (spill : Owned G.p.readable G.p.writable 8 (sp + 88#64, 16))
+      ∃ u ∈ [(H.sp + 8#64, 16), (H.b + 124#64, 24)] ++ b, Hits u x)
+    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 8#64, 16))
     (lock : Owned G.p.readable G.p.writable 4 (H.b + 124#64, 24))
     (first : Shown G.p.readable 1 (H.b, 1)) (even : (q 1).toNat % 2 = 0) (a₀ : q 10 = H.b)
     (a₁ : q 11 = x) (taken : LockAt m (H.b + 124#64) 1#64 0xc0000000#64 0#64)
@@ -65,6 +65,9 @@ theorem leads_joinNotice (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
       LockAt o.mem (H.b + 124#64) 1#64 0xc0000000#64 0#64 ∧ ∃ cs k, k ≤ c.count + B.size ∧
         HoldRun G V C S H f n { s with coins := cs } t (C.after c.chain).headers W
           { c with count := k } depth (e - C.cost T) o.regs o.mem := by
+  obtain ⟨sp, at_⟩ : ∃ sp, H.sp = sp + 80#64 := ⟨H.sp - 80#64, by bv_omega⟩
+  have here : H.sp + 8#64 = sp + 88#64 := by rw [at_]; bv_omega
+  rw [here] at use far apart cover spill
   have sub : sp = H.sp - BitVec.ofNat 64 80 := by rw [at_]; bv_omega
   have top' : q 2 = sp + 80#64 := run.top.trans at_
   have bound := Stack.bound_below run.now.stack (n := 0) (e := 0) rfl (by omega)
