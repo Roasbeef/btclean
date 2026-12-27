@@ -51,6 +51,14 @@ private theorem changes_flag (m : Memory) (a : Word) :
 private theorem read_flag (m : Memory) (a : Word) : readLE (storeLE 1 m a 1#64) a 1 = 1#64 := by
   simp [readLE, storeLE]
 
+private theorem work_doubles
+    (h : Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m mem) :
+    Changes (initWork r) m mem := by region
+
+private theorem work_spent
+    (h : Changes [(r 2 - 4416#64, 4320), (r 10 + 96#64, 65)] m mem) :
+    Changes (initWork r) m mem := by region
+
 /-- The three calls that hash the inputs and outputs of a transaction with a
 taproot spend. -/
 theorem leads_allSingles (h : InitFrame p lib H r cell b tx coins outs m)
@@ -181,7 +189,7 @@ theorem leads_doubles (h : InitFrame p lib H r cell b tx coins outs m)
     Leads p lib ⟨coreRV64InitDataBase + 544#64, u, m⟩ fun t =>
       (u 21 = 0#64 ∧ t.pc = coreRV64InitDataBase + 378#64 ∨
           u 21 ≠ 0#64 ∧ t.pc = coreRV64InitDataBase + 640#64) ∧
-        Changes (initWork r) m t.mem ∧ Doubles (r 10) tx.body t.mem ∧
+        Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m t.mem ∧ Doubles (r 10) tx.body t.mem ∧
           Keeps [2, 8, 9, 20] t.regs u := by
   have keep := h.host.keep
   have stack := h.stack
@@ -193,15 +201,15 @@ theorem leads_doubles (h : InitFrame p lib H r cell b tx coins outs m)
   rv_run code' 370 378 462 544 628 640
   rv_call leads_hashOfHash h.host h.codes h.cover h.hasher (text := s1) (length := length _)
     with q1 m1 c1 t1
-  have all1 : Changes (initWork r) m m1 := by region
-  have h1 := h.across all1
+  have all1 : Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m m1 := by region
+  have h1 := h.across (work_doubles all1)
   have code' := h1.codes .initData
   have s2 := spells_across s2 c1 (length _) (by region)
   have s3 := spells_across s3 c1 (length _) (by region)
   rv_run code' 370 378 462 544 628 640
   rv_call leads_copy h1.host.bytes (n := 32) (al := 16) (be := 1) with q2 m2 c2 ⟨-, copy2⟩
-  have all2 : Changes (initWork r) m m2 := all1.trans (by region)
-  have h2 := h.across all2
+  have all2 : Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m m2 := all1.trans (by region)
+  have h2 := h.across (work_doubles all2)
   have code' := h2.codes .initData
   have d1 := spells_moved t1 copy2 (length _)
   have s2 := spells_across s2 c2 (length _) (by region)
@@ -209,15 +217,15 @@ theorem leads_doubles (h : InitFrame p lib H r cell b tx coins outs m)
   rv_run code' 370 378 462 544 628 640
   rv_call leads_hashOfHash h2.host h2.codes h2.cover h2.hasher (text := s2) (length := length _)
     with q3 m3 c3 t3
-  have all3 : Changes (initWork r) m m3 := all2.trans (by region)
-  have h3 := h.across all3
+  have all3 : Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m m3 := all2.trans (by region)
+  have h3 := h.across (work_doubles all3)
   have code' := h3.codes .initData
   have d1 := spells_across d1 c3 (length _) (by region)
   have s3 := spells_across s3 c3 (length _) (by region)
   rv_run code' 370 378 462 544 628 640
   rv_call leads_copy h3.host.bytes (n := 32) (al := 16) (be := 1) with q4 m4 c4 ⟨-, copy4⟩
-  have all4 : Changes (initWork r) m m4 := all3.trans (by region)
-  have h4 := h.across all4
+  have all4 : Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m m4 := all3.trans (by region)
+  have h4 := h.across (work_doubles all4)
   have code' := h4.codes .initData
   have d2 := spells_moved t3 copy4 (length _)
   have d1 := spells_across d1 c4 (length _) (by region)
@@ -225,8 +233,8 @@ theorem leads_doubles (h : InitFrame p lib H r cell b tx coins outs m)
   rv_run code' 370 378 462 544 628 640
   rv_call leads_hashOfHash h4.host h4.codes h4.cover h4.hasher (text := s3) (length := length _)
     with q5 m5 c5 t5
-  have all5 : Changes (initWork r) m m5 := all4.trans (by region)
-  have h5 := h.across all5
+  have all5 : Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m m5 := all4.trans (by region)
+  have h5 := h.across (work_doubles all5)
   have code' := h5.codes .initData
   have d1 := spells_across d1 c5 (length _) (by region)
   have d2 := spells_across d2 c5 (length _) (by region)
@@ -235,13 +243,13 @@ theorem leads_doubles (h : InitFrame p lib H r cell b tx coins outs m)
   have d3 := spells_moved t5 copy6 (length _)
   have d1 := spells_across d1 c6 (length _) (by region)
   have d2 := spells_across d2 c6 (length _) (by region)
-  have all6 : Changes (initWork r) m m6 := all5.trans (by region)
-  have h6 := h.across all6
+  have all6 : Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m m6 := all5.trans (by region)
+  have h6 := h.across (work_doubles all6)
   have code' := h6.codes .initData
   rv_run code' 370 378 462 544 628 640
   have mark := changes_flag m6 (r 10 + 257#64)
-  have all7 : Changes (initWork r) m (storeLE 1 m6 (r 10 + 257#64) 1#64) := all6.trans (by region)
-  have h7 := h.across all7
+  have all7 : Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m (storeLE 1 m6 (r 10 + 257#64) 1#64) := all6.trans (by region)
+  have h7 := h.across (work_doubles all7)
   have d1 := spells_across d1 mark (length _) (by region)
   have d2 := spells_across d2 mark (length _) (by region)
   have d3 := spells_across d3 mark (length _) (by region)
@@ -269,7 +277,7 @@ abbrev Spent (d : Word) (coins : List Coin) (m : Memory) : Prop :=
 theorem leads_spent (h : InitFrame p lib H r cell b tx coins outs m)
     (u2 : u 2 = r 2 - 128#64) (u8 : u 8 = r 2 - 128#64) (u9 : u 9 = r 10) :
     Leads p lib ⟨coreRV64InitDataBase + 640#64, u, m⟩ fun t =>
-      t.pc = coreRV64InitDataBase + 378#64 ∧ Changes (initWork r) m t.mem ∧
+      t.pc = coreRV64InitDataBase + 378#64 ∧ Changes [(r 2 - 4416#64, 4320), (r 10 + 96#64, 65)] m t.mem ∧
         Spent (r 10) coins t.mem ∧ Keeps [2, 20] t.regs u := by
   have keep := h.host.keep
   have stack := h.stack
@@ -311,14 +319,14 @@ theorem leads_spent (h : InitFrame p lib H r cell b tx coins outs m)
     (vs := coins.map fun c : Coin => c.output.value) (b := b)
     (values := values) (count := small)
     with q1 m1 c1 ⟨-, t1⟩
-  have all1 : Changes (initWork r) m m1 := by region
-  have h1 := h.across all1
+  have all1 : Changes [(r 2 - 4416#64, 4320), (r 10 + 96#64, 65)] m m1 := by region
+  have h1 := h.across (work_spent all1)
   have code' := h1.codes .initData
   have length : ∀ x : List UInt8, (Sha256.sha256 x).length = 32 := Sha256.sha256_length
   rv_run code' 370 378 462 544 628 640
   rv_call leads_copy h1.host.bytes (n := 32) (al := 16) (be := 8) with q2 m2 c2 ⟨-, copy2⟩
-  have all2 : Changes (initWork r) m m2 := all1.trans (by region)
-  have h2 := h.across all2
+  have all2 : Changes [(r 2 - 4416#64, 4320), (r 10 + 96#64, 65)] m m2 := all1.trans (by region)
+  have h2 := h.across (work_spent all2)
   have code' := h2.codes .initData
   have d1 := spells_moved t1 copy2 (length _)
   have size2 : outs.length = (coins.map fun c : Coin => c.output.scriptPubKey).length := by
@@ -338,20 +346,20 @@ theorem leads_spent (h : InitFrame p lib H r cell b tx coins outs m)
   rv_call leads_spentScriptsHash h2.host h2.codes h2.cover h2.hasher
     (scripts := coins.map fun c : Coin => c.output.scriptPubKey) (b := b) (same := same)
     with q3 m3 c3 ⟨-, t3⟩
-  have all3 : Changes (initWork r) m m3 := all2.trans (by region)
-  have h3 := h.across all3
+  have all3 : Changes [(r 2 - 4416#64, 4320), (r 10 + 96#64, 65)] m m3 := all2.trans (by region)
+  have h3 := h.across (work_spent all3)
   have code' := h3.codes .initData
   have d1 := spells_across d1 c3 (length _) (by region)
   rv_run code' 370 378 462 544 628 640
   rv_call leads_copy h3.host.bytes (n := 32) (al := 16) (be := 8) with q4 m4 c4 ⟨-, copy4⟩
-  have all4 : Changes (initWork r) m m4 := all3.trans (by region)
-  have h4 := h.across all4
+  have all4 : Changes [(r 2 - 4416#64, 4320), (r 10 + 96#64, 65)] m m4 := all3.trans (by region)
+  have h4 := h.across (work_spent all4)
   have code' := h4.codes .initData
   have d1 := spells_across d1 c4 (length _) (by region)
   have d2 := spells_moved t3 copy4 (length _)
   rv_run code' 370 378 462 544 628 640
   have mark := changes_flag m4 (r 10 + 160#64)
-  have all5 : Changes (initWork r) m (storeLE 1 m4 (r 10 + 160#64) 1#64) :=
+  have all5 : Changes [(r 2 - 4416#64, 4320), (r 10 + 96#64, 65)] m (storeLE 1 m4 (r 10 + 160#64) 1#64) :=
     all4.trans (by region)
   have d1 := spells_across d1 mark (length _) (by region)
   have d2 := spells_across d2 mark (length _) (by region)
