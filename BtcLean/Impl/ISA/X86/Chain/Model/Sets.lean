@@ -81,10 +81,11 @@ private theorem live_header {S : Given} {r : Nat → Word} {l : List (Word × Na
   ⟨(ready.shown s (.tail _ mem) x hit).live, (ready.shown s (.tail _ mem) x hit).user,
     (able s mem x hit).1.2⟩
 
-/-- The simple library meets the contracts for sets. The same address also serves
-the map of the block index, which has another type. -/
-theorem setLibrary (find : serve 0x410de0#64 = findKey)
-    (add : ∀ s : State, s.regs 0 ≠ nodesType → serve 0x4110e0#64 s = addKey s) :
+/-- The simple library meets the contracts for sets. The same addresses also serve
+other maps, which have other types. -/
+theorem setLibrary
+    (find : ∀ s : State, (∃ k g, (s.regs 0, k, g) ∈ setTypes) → serve 0x410de0#64 s = findKey s)
+    (add : ∀ s : State, (∃ k g, (s.regs 0, k, g) ∈ setTypes) → serve 0x4110e0#64 s = addKey s) :
     SetLibrary (program serve) sets where
   mono a b le := Nat.mul_le_mul_left 56 le
   bound := by
@@ -110,7 +111,8 @@ theorem setLibrary (find : serve 0x410de0#64 = findKey)
     exact ⟨⟨_, .tail _ (.head _), fun x hit => lt_of_lt_of_le hit eight⟩,
       fun x one two => apart x one (lt_of_lt_of_le two eight)⟩
   find S r f m fs k g ms K c type map ready _ := by
-    refine leads_back find rfl ready .refl ⟨rfl, rfl, rfl, rfl, rfl⟩ ?_
+    have find := find ⟨0x410de0#64, r, f, m, fs⟩ ⟨k, g, type⟩
+    refine leads_back rfl find ready .refl ⟨rfl, rfl, rfl, rfl, rfl⟩ ?_
     have := has_iff (s := ⟨0x410de0#64, r, f, m, fs⟩) map
     dsimp only at this
     rw [(keySize_eq type).1] at this
@@ -118,7 +120,7 @@ theorem setLibrary (find : serve 0x410de0#64 = findKey)
     split <;> rfl
   insert S r f m fs k g ms K c type map ready owns _ _ := by
     obtain ⟨size, few⟩ := keySize_eq type
-    have add := add ⟨0x4110e0#64, r, f, m, fs⟩ (setType_ne type)
+    have add := add ⟨0x4110e0#64, r, f, m, fs⟩ ⟨k, g, type⟩
     have known := has_iff (s := ⟨0x4110e0#64, r, f, m, fs⟩) map
     dsimp only at known
     rw [size] at known

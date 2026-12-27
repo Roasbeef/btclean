@@ -7,8 +7,8 @@ import BtcLean.Impl.ISA.X86.Chain.VoteInput
   # btcd's answers about soft forks on x86-64
 
   The proofs of the functions that ask about a soft fork use a contract. This file proves
-  the contract from the code of `deploymentState`, given that `thresholdState` returns the
-  state of a soft fork.
+  the contract from the code of `deploymentState` and of `thresholdState`, given that
+  `thresholdStateTransition` answers right.
 
   Checked claims:
   * `deploymentStates`: the code of `deploymentState` meets the contract
@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Consensus Wide Go BlockRules
 
 variable {G : Program} {S : Given} {V : IndexView} {W : StateView} {N : VotePlace} {a b : Word}
-  {f : List (BitVec 8) → Word} {n : Nat}
+  {f : List (BitVec 8) → Word} {n : Nat} {t o j : Word}
 
 /-- The maps with the states, and what a call needs. -/
 def deploymentView (G : Program) (W : StateView) (N : VotePlace) : DeploymentView where
@@ -40,23 +40,22 @@ private theorem low_byte (s : BtcLean.Consensus.ThresholdState) :
   cases s <;> decide
 
 /-- The code of `deploymentState` answers by the rules for the soft forks. The premise `step`
-is about `thresholdState`. -/
-theorem deploymentStates (libs : VoteLibs G S V)
-    (step : ∀ id < 6, ∀ l, ThresholdState G V W N.T f n (N.F id) N.i (N.p id) N.period
-      N.threshold l)
+is about `thresholdStateTransition`. -/
+theorem deploymentStates (libs : PeriodLibs G S V W t o j)
+    (step : ∀ id < 6, ∀ l, ThresholdStep G V N.T f n (N.F id) N.i N.period N.threshold l)
     (mono : Monotone W.total) (code : VoteInput G S) (site : VoteSite G.base S V N.T b N.i f n)
     (window : WindowAt G.base S b N.period N.threshold)
     (forks : DeploymentsAt G S b a N.F N.p) (two : 2 ≤ N.period)
     (few : N.size / N.period < 2 ^ 24) (small : N.Small) :
     DeploymentStates G S (deploymentView G W N) b N.Known N.Active where
   same := fun ⟨ms, maps⟩ same =>
-    ⟨ms, maps.same (fun h same => (step 0 (by omega) []).same h same) same⟩
+    ⟨ms, maps.same (fun h same => libs.states.same h same) same⟩
   state := by
     intro r g m fs ds l at_ chain known lt ⟨ms, maps⟩ ready able apart spill
     subst at_
     have lt : (r 1).toNat < 6 := by omega
     have keeps {m m' p ms c} (h : W.holds m p ms c) (same : ∀ s ∈ ms, Same s m m') :
-        W.holds m' p ms c := (step 0 (by omega) []).same h same
+        W.holds m' p ms c := libs.states.same h same
     obtain ⟨c, states⟩ := maps.states _ lt
     have lock := (maps.list (N.i + 40#64, 4)).mpr (.inl rfl)
     have mem_ {s : Word × Nat} {j : Nat} (lt : j < 6) (mem : s ∈ ms j) : s ∈ ds :=

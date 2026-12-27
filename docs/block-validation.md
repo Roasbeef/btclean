@@ -358,8 +358,9 @@ The contracts for x86-64 have the same names and are in
 | The start of a soft fork, `HasStarted` | btcd x86-64 | [`leads_checkerStarted`](../BtcLean/Impl/ISA/X86/Chain/BtcdVoteAsk.lean) |
 | `ForceActive`, `MinerConfirmationWindow` of a soft fork | btcd x86-64 | [`leads_pointerForced`](../BtcLean/Impl/ISA/X86/Chain/BtcdForced.lean) |
 | `checkBlockContext`, given `deploymentState` | btcd x86-64 | [`leads_blockContext`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContext.lean) |
-| `deploymentState`, given `thresholdState` | btcd x86-64 | [`leads_deploymentState`](../BtcLean/Impl/ISA/X86/Chain/BtcdDeploymentState.lean) |
-| `checkBlockContext` with the votes about CSV and SegWit, given `thresholdState` | btcd x86-64 | [`leads_contextVotes`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContextVotes.lean) |
+| `thresholdState`, given `thresholdStateTransition` | btcd x86-64 | [`leads_thresholdState`](../BtcLean/Impl/ISA/X86/Chain/BtcdThresholdState.lean) |
+| `deploymentState`, given `thresholdStateTransition` | btcd x86-64 | [`leads_deploymentState`](../BtcLean/Impl/ISA/X86/Chain/BtcdDeploymentState.lean) |
+| `checkBlockContext` with the votes about CSV and SegWit, given `thresholdStateTransition` | btcd x86-64 | [`leads_contextVotes`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContextVotes.lean) |
 | `checkBlockSanity` and `checkBlockContext` decide the structure of a block | btcd x86-64 | [`passes_of_answers`](../BtcLean/Impl/ISA/X86/Chain/BlockPasses.lean) |
 
 ## The rule
@@ -520,8 +521,16 @@ The theorems have these conditions:
   [`StateLibrary`](../BtcLean/Impl/ISA/RV64/Chain/Go/StateLibrary.lean).
   On x86-64,
   [`leads_contextVotes`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContextVotes.lean) proves the
-  same from the code of `deploymentState`, and assumes what `thresholdState` returns
-  ([`ThresholdState`](../BtcLean/Impl/ISA/X86/Chain/ThresholdState.lean)).
+  same from the code of `deploymentState` and `thresholdState`. It assumes what
+  `thresholdStateTransition` returns
+  ([`ThresholdStep`](../BtcLean/Impl/ISA/X86/Chain/ThresholdStep.lean)), that the runtime's
+  maps meet [`StateLibrary`](../BtcLean/Impl/ISA/X86/Chain/Go/StateLibrary.lean), and the
+  contracts for the logger and for slices. Simple functions meet the assumption
+  ([`thresholdStep_serves`](../BtcLean/Impl/ISA/X86/Chain/Model/ThresholdStep.lean)) and the
+  contract for the maps
+  ([`stateLibrary`](../BtcLean/Impl/ISA/X86/Chain/Model/StateMaps.lean)). A proof that all
+  conditions of `leads_contextVotes` hold in one memory is open
+  ([issue #72](https://github.com/Roasbeef/btclean/issues/72)).
 
 These theorems show that the conditions of each function can hold at once:
 

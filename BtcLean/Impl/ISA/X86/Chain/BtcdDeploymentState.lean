@@ -16,7 +16,7 @@ import BtcLean.Impl.ISA.X86.Chain.VoteSite
 
   Checked claims:
   * `leads_deploymentState`: the function returns the state of the fork by the rules of
-    btcd, given that `thresholdState` does.
+    btcd, given that `thresholdStateTransition` answers right.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
@@ -32,13 +32,13 @@ variable {G : Program} {S : Given} {V : IndexView} {W : StateView} {a i : Word}
   {T : Hash256 → List BlockHeader} {f : List (BitVec 8) → Word} {n period threshold cost id : Nat}
   {F : Nat → SoftFork} {p : Nat → Word} {l : List BlockHeader} {old : List (Word × Nat)}
   {r : Nat → Word} {m : Memory} {c : Finmap fun _ : List (BitVec 8) => Nat} {g : Flags}
-  {fs : Word}
+  {fs t o j : Word}
 
 set_option maxRecDepth 65536 in
 /-- `deploymentState` returns the state of the fork `id` for the block behind the chain
 `l`. -/
-theorem leads_deploymentState (libs : VoteLibs G S V)
-    (step : id < 6 → ThresholdState G V W T f n (F id) i (p id) period threshold l)
+theorem leads_deploymentState (libs : PeriodLibs G S V W t o j)
+    (step : id < 6 → ThresholdStep G V T f n (F id) i period threshold l)
     (code : VoteCode G m) (site : VoteSite G.base S V T (r 0) i f n)
     (window : WindowAt G.base S (r 0) period threshold)
     (forks : DeploymentsAt G S (r 0) a F p) (two : 2 ≤ period)
@@ -59,7 +59,7 @@ theorem leads_deploymentState (libs : VoteLibs G S V)
             c'.keys.card ≤ c.keys.card + l.length / period ∧
             ∀ s ∈ ms, Fresh G.base m heap old s) := by
   obtain ⟨votes, header, index, work, time⟩ := code
-  have rt := libs.rt
+  have rt := libs.libs.rt
   have lock := site.lock
   have shown₁ : Shown (reads G.p) 8 (r 0 + 48#64, 8) := window.shown
   have own₁ := window.own
@@ -99,9 +99,9 @@ theorem leads_deploymentState (libs : VoteLibs G S V)
   have cell := word_shown forks.cells lt
   have cell' := forks.cells'.part (word_part (n := 6) a lt)
   have map := forks.map id lt
-  have type : Within S.I (0xa77a40#64, 48) := libs.votes.asked.own
+  have type : Within S.I (0xa77a40#64, 48) := libs.libs.votes.asked.own
   have width : readLE S.start 0xa77a40#64 8 = 16#64 :=
-    libs.votes.asked.read 0 8 16 (by decide)
+    libs.libs.votes.asked.read 0 8 16 (by decide)
   xgo_run
   rw [shift] at votes header index work time ⊢
   generalize a + BitVec.ofNat 64 (8 * id) = e at cell cell' map votes header index work time ⊢
@@ -117,7 +117,7 @@ theorem leads_deploymentState (libs : VoteLibs G S V)
       8100229#64) (q₁ 0) d (r 0) := by
     refine ⟨new.ne_zero (by decide), object.toShown, ?_, ?_⟩
     all_goals simp only [readMemory]
-  have states' := (step lt).same states.map bytes
+  have states' := libs.states.same states.map bytes
   generalize pushed : Btcd.RiscV.storeLE 8 heap₁ (r 4 + 18446744073709551536#64) 8100229#64 =
     m₂ at ask ⊢
   generalize entered : put (put (put (put (put (put q₁ 7 (q₁ 0)) 6 e) 4
@@ -133,7 +133,7 @@ theorem leads_deploymentState (libs : VoteLibs G S V)
   have same := pool.same (by region) push
   have far := ‹Away (q₁ 0, 16) _›
   have was₁ : Forward q₁ := ‹Forward q₁›
-  apply leads_askThreshold (step lt) (now := now) (pool := pool) (d := d) (b := r 0) (c := c)
+  apply leads_askThreshold libs (step lt) (now := now) (pool := pool) (d := d) (b := r 0) (c := c)
   case call =>
     subst entered
     refine ⟨site, fork, window, two, few, ?_, known, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -145,8 +145,18 @@ theorem leads_deploymentState (libs : VoteLibs G S V)
     · exact cell'
     · exact map
     · exact BtcLean.Impl.ISA.RV64.Chain.free_same free (by region)
-  case states => exact ⟨(step lt).same states' same, states.valid⟩
+  case states => exact ⟨libs.states.same states' same, states.valid⟩
   case stores => exact push.mono (by simp)
+  case code =>
+    rw [← pushed]
+    exact ⟨votes, header, index, work, time⟩
+  case home =>
+    intro u one
+    obtain rfl := List.mem_singleton.mp one
+    refine ⟨(r 4 + 18446744073709551536#64, 80), .tail _ (.head _), ?_⟩
+    subst entered
+    try simp only [↓readPut]
+    region
   case link => rw [← pushed]; xgo_side
   case high => exact below
   case forward => subst entered; simp only [Forward, ↓readPut]; exact was₁

@@ -6,7 +6,8 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdDeploymentStates
 
   The function asks `deploymentState` about two soft forks. Here the code of that function is
   loaded, too. It reads the answers from maps or asks `thresholdState`, and it remembers
-  them. What `thresholdState` returns is a premise.
+  them. The code of `thresholdState` is loaded as well. What `thresholdStateTransition`
+  returns is a premise.
 
   Checked claims:
   * `leads_contextVotes`: checkBlockContext returns an answer that `BlockContextOutcome` allows,
@@ -32,11 +33,10 @@ variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {bs : List Wo
 
 /-- checkBlockContext and the functions below it, together with the answers about soft forks.
 The premises `delay` and `witness` say that the votes give the heights `csv` and `segwit`. The
-premise `step` is about `thresholdState`. -/
+premise `step` is about `thresholdStateTransition`. -/
 theorem leads_contextVotes (libs : BlockContextLibs G S) (code : BlockContextCode G m)
-    (logger : Logger G S 0xfb1620#64 t o j) (libs' : VoteLibs G S V)
-    (step : ∀ id < 6, ∀ l, ThresholdState G V W N.T k n (N.F id) N.i (N.p id) N.period
-      N.threshold l)
+    (libs' : PeriodLibs G S V W t o j)
+    (step : ∀ id < 6, ∀ l, ThresholdStep G V N.T k n (N.F id) N.i N.period N.threshold l)
     (mono : Monotone W.total) (code' : VoteInput G S)
     (site : VoteSite G.base S V N.T (r 0) N.i k n)
     (window : WindowAt G.base S (r 0) N.period N.threshold)
@@ -77,7 +77,7 @@ theorem leads_contextVotes (libs : BlockContextLibs G S) (code : BlockContextCod
               ∃ ds' ms', MapsAt G.base W N ms' heap ds' ∧
                 ∀ s ∈ ds', Fresh G.base m heap ds s) := by
   have states := deploymentStates libs' step mono code' site window forks two few small
-  exact (leads_contextStates libs code logger (states.on chain.1 known (by decide) delay)
+  exact (leads_contextStates libs code libs'.logger (states.on chain.1 known (by decide) delay)
     (states.on chain.1 known (by decide) witness) ready args box at_bs size caches ⟨ms, maps⟩ able
     far slot txs base null chain flags net versions checks word word' some bounds valid fixed).mono
       fun s back => { back with
