@@ -84,4 +84,28 @@ theorem double (small : 64 * n ≤ largeLimit) :
   rw [BitVec.toNat_shiftLeft, toNat_small (by omega), toNat_small (by omega), Nat.shiftLeft_eq]
   omega
 
+/-- The lowest bit is the parity. -/
+theorem parity_word (n : Nat) : BitVec.ofNat 64 n &&& 1#64 = BitVec.ofNat 64 (n % 2) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and, show (1#64).toNat = 1 from rfl, Nat.and_one_is_mod, BitVec.toNat_ofNat,
+    BitVec.toNat_ofNat]
+  omega
+
+/-- The end of the pairs in a row of hashes. -/
+theorem pairs_word (some : 1 < n) (small : 32 * n < 2 ^ 63) :
+    (BitVec.ofNat 64 n + 18446744073709551614#64) >>> 1 <<< 6 + (b + 64#64) =
+      b + BitVec.ofNat 64 (64 * (n / 2)) := by
+  have one : BitVec.ofNat 64 n + 18446744073709551614#64 = BitVec.ofNat 64 (n - 2) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_add, toNat_small (by omega), toNat_small (by omega), toNat_small (by omega)]
+    omega
+  have two : BitVec.ofNat 64 (n - 2) >>> 1 <<< 6 = BitVec.ofNat 64 (64 * (n / 2 - 1)) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, toNat_small (by omega),
+      toNat_small (by omega), Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
+    omega
+  rw [one, two, BitVec.add_comm, BitVec.add_assoc, ← BitVec.ofNat_add]
+  congr 2
+  omega
+
 end BtcLean.Impl.ISA.RV64.Chain

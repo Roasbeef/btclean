@@ -172,7 +172,8 @@ structure Grown (H : Heap (Data p)) (c : Word) (n : Nat) (r : Nat → Word) (m h
 
 /-- The allocator has granted the block. -/
 theorem Grown.granted (site : Full p H v b n cap r m) (old : Changes [(r 2 - 4208#64, 4208)] m mid)
-    (grant : H.Grant [(a, 4096)] mid heap (64 * n) c) (part : Part (a, 4096) (r 2 - 4208#64, 4208)) :
+    (grant : H.Grant [(a, 4096)] mid heap (64 * n) c)
+    (part : Part (a, 4096) (r 2 - 4208#64, 4208)) :
     Grown H c n r m heap := by
   obtain ⟨taken, block, room⟩ := Heap.same old (by simpa using site.stackTaken)
   have inside : ∀ q ∈ [(a, 4096)], ∃ s ∈ [(r 2 - 4208#64, 4208)], Part q s := by simpa using part
@@ -468,6 +469,10 @@ structure Appended (H : Heap (Data p)) (v b c : Word) (n : Nat) (r : Nat → Wor
   copied : Copy m heap c b (32 * n)
   /-- The new hash. -/
   added : Copy m heap (c + BitVec.ofNat 64 (32 * n)) (r 12) 32
+  /-- The stack is in use. -/
+  stack : H.Owned heap (r 2 - 4208#64) 4208
+  /-- So is the object. -/
+  vector : H.Owned heap v 24
   /-- The other blocks are live. -/
   blocks : ∀ a k, H.block m a k → a ≠ b → H.block heap a k
   /-- The new block takes its part of the room. -/
@@ -514,11 +519,14 @@ theorem appended {fin : Memory} (site : Full p H v b n cap r m) (grown : Grown H
       exact ⟨offBlock.symm, (offStack.mono_right part).symm⟩
     · simp only [List.mem_singleton, forall_eq]
       exact offVector.symm
-  have source {x : Word} {k : Nat} (own : H.Owned m x k) (gap : Apart (r 2 - 4208#64, 4208) (x, k)) :
-      Copy m start x x k := keeps_copy grown.keeps own (by simpa using gap)
+  have source {x : Word} {k : Nat} (own : H.Owned m x k)
+      (gap : Apart (r 2 - 4208#64, 4208) (x, k)) : Copy m start x x k :=
+    keeps_copy grown.keeps own (by simpa using gap)
   refine ⟨((grown'.keeps.mono (by simp)).trans second).trans
     ((Heap.Keeps.changes stores vectorOut).mono (by simp)), grown.own, grown.wrap, grown.nonzero,
-    block ▸ liveOut, grown.free, one, two, three, ?_, ?_, fun x k live other =>
+    block ▸ liveOut, grown.free, one, two, three, ?_, ?_, fun i lt => taken ▸ release.taken _
+      (grown'.stack i lt) (site.two.symm.reads i lt), fun i lt => taken ▸
+      vectorOut (v, 24) (.head _) i lt, fun x k live other =>
       block ▸ release.blocks x k (grown'.blocks x k live) other, fun k more =>
       roomSame ▸ release.room k (grown'.room k more)⟩
   · refine copy_trans (copy_head keep (by omega)) (copy_trans copied (source ?_ ?_))
@@ -566,7 +574,8 @@ theorem growEnd (cover : lib.Covers (heapLibrary H)) (site : Full p H v b n cap 
   rv_run code'
   refine leads_pause (known := fun fin => Changes [(v, 24)] out fin ∧ readLE fin v 8 = c ∧
     readLE fin (v + 8#64) 8 = c + BitVec.ofNat 64 (32 * (n + 1)) ∧
-    readLE fin (v + 16#64) 8 = c + BitVec.ofNat 64 (64 * n)) ⟨by region, by rv_fact, ?_, by rv_fact⟩ ?_
+    readLE fin (v + 16#64) 8 = c + BitVec.ofNat 64 (64 * n))
+    ⟨by region, by rv_fact, ?_, by rv_fact⟩ ?_
   · rw [Nat.mul_succ, BitVec.ofNat_add]
     rv_fact
   rintro fin ⟨stores, first', last', full'⟩

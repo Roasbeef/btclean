@@ -38,6 +38,13 @@ theorem outside_part {x : Word} {r s : Word × Nat} (gap : Outside rs x) (mem : 
     (part : Part s r) : s.2 ≤ (x - s.1).toNat :=
   Nat.not_lt.mp fun hit => absurd (part x hit) (Nat.not_lt.mpr (gap r mem))
 
+/-- Changes to parts of ranges are changes to the ranges. -/
+theorem changes_parts {qs : List (Word × Nat)} (h : Changes rs m heap)
+    (parts : ∀ r ∈ rs, ∃ q ∈ qs, Part r q) : Changes qs m heap := fun x gap =>
+  h x fun r mem => by
+    obtain ⟨q, mem', part⟩ := parts r mem
+    exact outside_part gap mem' part
+
 /-- Two copies in a row are one copy. -/
 theorem copy_append {k : Nat} (one : Copy m heap dst src n)
     (two : Copy m heap (dst + BitVec.ofNat 64 n) (src + BitVec.ofNat 64 n) k) :
