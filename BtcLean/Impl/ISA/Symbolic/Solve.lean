@@ -1,4 +1,5 @@
-import BtcLean.Impl.ISA.Symbolic.Copies
+import BtcLean.Impl.ISA.Symbolic.Facts
+import BtcLean.Impl.ISA.Symbolic.Spares
 
 /-!
   # Finding the region facts for an address
@@ -40,19 +41,6 @@ partial def wordLit? (e : Expr) : MetaM (Option Nat) := do
 
 /-- A literal machine word. -/
 def mkWord (v : Nat) : Expr := mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 64) (mkNatLit v)
-
-/-- An address with its base and its distance from it. -/
-structure Address where
-  /-- The base. -/
-  base : Expr
-  /-- The distance. -/
-  off : Expr
-  /-- The distance as a number if it is a literal. -/
-  lit : Option Nat
-  /-- The address. -/
-  whole : Expr
-  /-- `At base off whole`. -/
-  proof : Expr
 
 private def wordType : Expr := mkApp (mkConst ``BitVec) (mkNatLit 64)
 
@@ -115,17 +103,6 @@ partial def splitAddress (a : Expr) : MetaM Address := do
     | _, _ => return atom
   | _ => return atom
 
-/-- A region given by its start and its size. -/
-structure Region where
-  /-- The start. -/
-  start : Address
-  /-- The size. -/
-  size : Expr
-  /-- The size as a number if it is a literal. -/
-  lit : Option Nat
-  /-- The pair. -/
-  whole : Expr
-
 /-- Read a pair of a start and a size. -/
 def region? (r : Expr) : MetaM (Option Region) := do
   let r := r.consumeMData
@@ -145,17 +122,30 @@ def regionAt (a n : Expr) : MetaM Region := do
 private def truth : Expr := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
 
 /-- Prove a condition on symbolic distances by arithmetic. -/
-syntax "region_side" : tactic
+syntax (name := regionSide) "region_side" : tactic
 
 macro_rules
-  | `(tactic| region_side) => `(tactic| first | assumption | omega | bv_omega)
+  | `(tactic| region_side) => `(tactic| first | with_reducible assumption | omega | bv_omega)
+
+/-- Hypotheses that say nothing about sizes: values of registers and of memory. The arithmetic
+tactic would turn each of them into equations modulo `2 ^ 64`. -/
+private def values : MetaM (Array FVarId) := do
+  let mut found := #[]
+  for decl in (← getLCtx) do
+    if decl.isImplementationDetail then continue
+    let type := (← instantiateMVars decl.type).consumeMData
+    if type.isForall then
+      if ← isProp type then found := found.push decl.fvarId
+    else if let some (kind, _, _) := type.eq? then
+      if (← whnfR kind).isAppOf ``BitVec then found := found.push decl.fvarId
+  return found
 
 /-- Run the arithmetic tactic on a condition. -/
 def side (type : Expr) : MetaM (Option Expr) := do
   let goal ← mkFreshExprMVar type
   try
     let code ← `(tactic| (first | region_side | fail))
-    let (rest, _) ← Lean.Elab.runTactic goal.mvarId! code
+    let (rest, _) ← Lean.Elab.runTactic (← goal.mvarId!.tryClearMany (← values)) code
     let proof ← instantiateMVars goal
     if rest.isEmpty && !proof.hasSorry then return some proof else return none
   catch _ => return none
@@ -199,27 +189,6 @@ def apartDirect (r s : Region) : MetaM (Option Expr) := do
   let some two ← side (leExpr s.size (← distExpr r.start.off s.start.off)) | return none
   return mkAppN (mkConst ``apart_of) (args ++ #[r.start.proof, s.start.proof, one, two])
 
-/-- The hypotheses about memory. -/
-structure Facts where
-  /-- Two apart regions with the proof. -/
-  aparts : Array (Region × Region × Expr) := #[]
-  /-- Lists of apart regions with the list and the proof. -/
-  lists : Array (Array Region × Expr × Expr) := #[]
-  /-- Readable regions: the permission, the alignment and proofs of both. -/
-  shown : Array (Expr × Expr × Region × Expr) := #[]
-  /-- Regions with both permissions. -/
-  owned : Array (Expr × Expr × Expr × Region × Expr) := #[]
-  /-- Regions that are never written. -/
-  fixed : Array (Expr × Region × Expr) := #[]
-  /-- Changes: the list, the old and the new memory. -/
-  changes : Array (Expr × Expr × Expr × Expr) := #[]
-  /-- Copies: the old and the new memory, the destination, the source and the size. -/
-  copies : Array (Expr × Expr × Region × Expr × Expr) := #[]
-  /-- Cleared ranges. -/
-  zeros : Array (Expr × Region × Expr) := #[]
-  /-- Equations about reads: the memory, the address, the size and the value. -/
-  values : Array (Expr × Address × Expr × Expr × Expr) := #[]
-
 /-- The entries of a literal list. -/
 partial def listItems (l : Expr) : MetaM (Option (List Expr)) := do
   let l := l.consumeMData
@@ -229,6 +198,15 @@ partial def listItems (l : Expr) : MetaM (Option (List Expr)) := do
   | _ =>
     let w ← whnfR l
     if w == l then return none else listItems w
+
+/-- The regions of a literal list. -/
+def listRegions (l : Expr) : MetaM (Option (Array Region)) := do
+  let some items ← listItems l | return none
+  let mut regions := #[]
+  for r in items do
+    let some r ← region? r | return none
+    regions := regions.push r
+  return some regions
 
 /-- Collect the hypotheses about memory. -/
 def gather : MetaM Facts := do
@@ -270,6 +248,20 @@ def gather : MetaM Facts := do
     | Eq _ a b =>
       let_expr readLE m a n := a | continue
       facts := { facts with values := facts.values.push (m, ← splitAddress a, n, b, proof) }
+    | Spares l rs m heap =>
+      if let some regions ← listRegions l then
+        facts := { facts with spares := facts.spares.push (regions, l, rs, m, heap, proof) }
+    | Still set start m =>
+      facts := { facts with stills := facts.stills.push (set, start, m, proof) }
+    | Within set r =>
+      if let some r ← region? r then
+        facts := { facts with withins := facts.withins.push (set, r, proof) }
+    | Away r l =>
+      if let (some r, some regions) := (← region? r, ← listRegions l) then
+        facts := { facts with aways := facts.aways.push (r, regions, l, proof) }
+    | Skirts set l =>
+      if let some regions ← listRegions l then
+        facts := { facts with skirts := facts.skirts.push (set, regions, l, proof) }
     | _ => pure ()
   return facts
 
@@ -277,6 +269,18 @@ def gather : MetaM Facts := do
 def provePart (r s : Region) : MetaM (Option Expr) := do
   if r.whole == s.whole then return some (mkApp (mkConst ``Part.refl) r.whole)
   partDirect r s
+
+/-- The entry `i` of a literal list is `r`. -/
+private def entryProof (r : Expr) : Expr :=
+  let t := mkApp2 (mkConst ``Prod [0, 0]) wordType (mkConst ``Nat)
+  mkApp2 (mkConst ``Eq.refl [1]) (mkApp (mkConst ``Option [0]) t)
+    (mkApp2 (mkConst ``Option.some [0]) t r)
+
+/-- The first region of a list that contains `r`. -/
+def findPart (r : Region) (l : Array Region) : MetaM (Option (Nat × Region × Expr)) := do
+  for h : i in [0:l.size] do
+    if let some part ← provePart r l[i] then return some (i, l[i], part)
+  return none
 
 private def spanWrite (o : Expr × Expr × Expr × Region × Expr) : Expr :=
   mkAppN (mkConst ``Owned.write) #[o.1, o.2.1, o.2.2.1, o.2.2.2.1.whole, o.2.2.2.2]
@@ -326,6 +330,27 @@ def proveApart (facts : Facts) (r s : Region) : MetaM (Option Expr) := do
       return none
     if let some h ← meets r s then return some h
     if let some h ← meets s r then
+      return some (mkApp3 (mkConst ``Apart.symm) s.whole r.whole h)
+  for (u, l, list, h) in facts.aways do
+    let avoids (r s : Region) : MetaM (Option Expr) := do
+      let some one ← provePart r u | return none
+      let some (i, v, two) ← findPart s l | return none
+      return some (mkAppN (mkConst ``away_pick)
+        #[list, r.whole, v.whole, u.whole, h, mkNatLit i, entryProof v.whole, one, s.whole, two])
+    if let some h ← avoids r s then return some h
+    if let some h ← avoids s r then
+      return some (mkApp3 (mkConst ``Apart.symm) s.whole r.whole h)
+  for (set, l, list, h) in facts.skirts do
+    let avoids (r s : Region) : MetaM (Option Expr) := do
+      for (set', v, own) in facts.withins do
+        unless set' == set do continue
+        let some two ← provePart s v | continue
+        let some (i, u, one) ← findPart r l | return none
+        return some (mkAppN (mkConst ``skirts_pick) #[set, list, r.whole, u.whole, v.whole, h, own,
+          mkNatLit i, entryProof u.whole, one, s.whole, two])
+      return none
+    if let some h ← avoids r s then return some h
+    if let some h ← avoids s r then
       return some (mkApp3 (mkConst ``Apart.symm) s.whole r.whole h)
   return none
 
@@ -480,6 +505,23 @@ partial def resolve (facts : Facts) (m a n : Expr) : MetaM (Option (Expr × Expr
         if let some clear ← proveClear facts rs a n then
           let one := mkAppN (mkConst ``read_changes) #[older, m, a, n, rs, h, clear]
           return some (← step one older)
+    for (set, start, now, h) in facts.stills do
+      if now == m && start != m then
+        for (set', range, own) in facts.withins do
+          if set' == set then
+            if let some part ← provePart target range then
+              let one := mkAppN (mkConst ``read_still)
+                #[set, m, start, a, n, range.whole, h, own, part]
+              return some (← step one start)
+    for (l, list, rs, older, heap, h) in facts.spares.reverse do
+      if heap == m && older != m then
+        if let some (i, range, part) ← findPart target l then
+          if let some clear ← proveClear facts rs a n then
+            let mem := mkApp4 (mkConst ``mem_pick) range.whole list (mkNatLit i)
+              (entryProof range.whole)
+            let one := mkAppN (mkConst ``read_spares)
+              #[list, rs, older, m, a, n, range.whole, h, part, mem, clear]
+            return some (← step one older)
     for (heap, b, k, v, h) in facts.values do
       if heap == m && k == n then
         if b.whole == a then return some (v, h)
@@ -553,6 +595,54 @@ partial def proveChanges (facts : Facts) (rs : Expr) (items : List Expr) (start 
             return some (mkAppN (mkConst ``changes_call) #[older, m, start, rs, qs, h, c, parts])
     return none
 
+/-- `Away r l`. -/
+def proveAway (facts : Facts) (r : Region) (l : Expr) : MetaM (Option Expr) := do
+  let some items ← listItems l | return none
+  let pair := mkApp2 (mkConst ``Prod [0, 0]) wordType (mkConst ``Nat)
+  let mut proof := mkApp (mkConst ``away_nil) r.whole
+  let mut rest := mkApp (mkConst ``List.nil [0]) pair
+  for s in items.reverse do
+    let some two ← region? s | return none
+    let some h ← proveApart facts r two | return none
+    proof := mkAppN (mkConst ``away_cons) #[rest, r.whole, s, h, proof]
+    rest := mkApp3 (mkConst ``List.cons [0]) pair s rest
+  return some proof
+
+/-- `Same r start m`. -/
+partial def proveSame (facts : Facts) (r : Region) (start m : Expr) : MetaM (Option Expr) := do
+  let m := m.consumeMData
+  if m == start then return some (mkApp2 (mkConst ``same_refl) m r.whole)
+  let m := if m.isAppOf ``BtcLean.Impl.Btcd.RiscV.store64 then
+      (m.getAppArgs).foldl mkApp (mkApp (mkConst ``storeLE) (mkNatLit 8)) else m
+  match_expr m with
+  | storeLE w older b v =>
+    let some h ← proveSame facts r start older | return none
+    let some apart ← proveApart facts (← regionAt b w) r | return none
+    return some (← mkAppM ``same_store #[h, apart, v])
+  | _ =>
+    for (rs, older, heap, c) in facts.changes.reverse do
+      if heap == m && older != m then
+        if let some away ← proveAway facts r rs then
+          if let some h ← proveSame facts r start older then
+            return some (← mkAppM ``same_changes #[h, c, away])
+    for (l, list, rs, older, heap, c) in facts.spares.reverse do
+      if heap == m && older != m then
+        if let some (i, range, part) ← findPart r l then
+          if let some away ← proveAway facts r rs then
+            if let some h ← proveSame facts r start older then
+              let mem := mkApp4 (mkConst ``mem_pick) range.whole list (mkNatLit i)
+                (entryProof range.whole)
+              return some (← mkAppM ``same_spares #[h, c, part, mem, away])
+    for (set, first, heap, h) in facts.stills do
+      if heap == m then
+        for (set', first', older, k) in facts.stills do
+          if older == start && set' == set && first' == first then
+            for (set', range, own) in facts.withins do
+              if set' == set then
+                if let some part ← provePart r range then
+                  return some (← mkAppM ``same_still #[k, h, ← mkAppM ``Within.part #[own, part]])
+    return none
+
 private def proveSpan (facts : Facts) (permit a n : Expr) : MetaM (Option Expr) := do
   let r ← regionAt a n
   let build (s : Region) (span : Expr) : MetaM (Option Expr) := do
@@ -612,6 +702,13 @@ private def proveAccess (facts : Facts) (permit a n : Expr) : MetaM (Option Expr
 private def provePartOf (facts : Facts) (read : Expr) (write : Option Expr) (al r : Expr) :
     MetaM (Option Expr) := do
   let some r' ← region? r | return none
+  match write with
+  | none =>
+    for (read', al', s, h) in facts.shown do
+      if read' == read && al' == al && s.whole == r'.whole then return some h
+  | some write =>
+    for (read', write', al', s, h) in facts.owned do
+      if read' == read && write' == write && al' == al && s.whole == r'.whole then return some h
   let (some i, some n) := (← getNatValue? al, r'.lit) | return none
   let build (rule : Name) (al' : Expr) (s : Region) (perms : Array Expr) (own : Expr) :
       MetaM (Option Expr) := do
@@ -690,6 +787,22 @@ def proveRegion (type : Expr) : MetaM (Option Expr) := do
   | DataAccess permit a n => proveAccess facts permit a n
   | Shown read al r => provePartOf facts read none al r
   | Owned read write al r => provePartOf facts read (some write) al r
+  | Covered rs w =>
+    let some items ← listItems w | return none
+    proveParts w items rs
+  | Away r l =>
+    let some one ← region? r | return none
+    proveAway facts one l
+  | Same r m heap =>
+    let some one ← region? r | return none
+    proveSame facts one m heap
+  | Within set r =>
+    let some r' ← region? r | return none
+    for (set', s, h) in facts.withins do
+      if set' == set then
+        if let some part ← provePart r' s then
+          return some (mkAppN (mkConst ``Within.part) #[set, r, s.whole, h, part])
+    return none
   | Fixed write r =>
     let some r' ← region? r | return none
     for (write', s, h) in facts.fixed do
@@ -704,7 +817,7 @@ def proveRegion (type : Expr) : MetaM (Option Expr) := do
   | _ => return none
 
 /-- Prove a goal about regions from the hypotheses. -/
-elab "region" : tactic => withMainContext do
+elab (name := regionTactic) "region" : tactic => withMainContext do
   let goal ← getMainGoal
   let type ← instantiateMVars (← goal.getType)
   let type := type.consumeMData

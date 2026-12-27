@@ -11,6 +11,7 @@ import BtcLean.Consensus.Pow.CheckProofOfWork
   * A number splits at every byte.
   * The value of a loaded word is the number of its bytes.
   * A number of `4 * k` bytes is the sum of its `k` words of 32 bits.
+  * `total_size`: the highest word that is not zero gives the size of a number.
   * Changes elsewhere keep a number.
   * The bytes of a hash give the number that the proof-of-work rule reads.
 -/
@@ -151,6 +152,29 @@ theorem total_zeros (le : j ≤ k) (h : ∀ i, j ≤ i → i < k → w i = 0) : 
     · rw [total, h k (by omega) (by omega), Nat.zero_mul, Nat.add_zero,
         ih (by omega) fun i one two => h i one (by omega)]
     · rfl
+
+/-- A number whose eight words are zero. -/
+theorem number_zero (h : ∀ i < 8, limb m a i = 0) : number m a 32 = 0 := by
+  rw [number_words _ _ 8, total_zeros (Nat.zero_le 8) fun i _ lt => h i lt, total]
+
+/-- The size of a sum is the size of its top word above the words below. -/
+theorem total_size (lt : j < k) (small : ∀ i < j, w i < 2 ^ 32) (some : w j ≠ 0)
+    (zeros : ∀ i, j < i → i < k → w i = 0) :
+    Nat.size (total w k) = 32 * j + Nat.size (w j) := by
+  rw [total_zeros (j := j + 1) lt fun i one two => zeros i one two, total]
+  have low := total_lt small
+  have pos : 0 < Nat.size (w j) := Nat.size_pos.mpr (Nat.pos_of_ne_zero some)
+  have high : w j < 2 ^ Nat.size (w j) := Nat.lt_size_self _
+  have least : 2 ^ (Nat.size (w j) - 1) ≤ w j := Nat.lt_size.mp (by omega)
+  apply Nat.le_antisymm
+  · rw [Nat.size_le, pow_add]
+    calc total w j + w j * 2 ^ (32 * j) < (w j + 1) * 2 ^ (32 * j) := by rw [Nat.add_mul]; omega
+      _ ≤ 2 ^ Nat.size (w j) * 2 ^ (32 * j) := Nat.mul_le_mul_right _ high
+      _ = 2 ^ (32 * j) * 2 ^ Nat.size (w j) := Nat.mul_comm ..
+  · have : 32 * j + (Nat.size (w j) - 1) < Nat.size (total w j + w j * 2 ^ (32 * j)) := by
+      rw [Nat.lt_size, pow_add, Nat.mul_comm]
+      exact le_trans (Nat.mul_le_mul_right _ least) (Nat.le_add_left ..)
+    omega
 
 /-- Changes elsewhere keep a number. -/
 theorem number_changes (c : Changes rs m heap) (h : Clear rs a n) :
