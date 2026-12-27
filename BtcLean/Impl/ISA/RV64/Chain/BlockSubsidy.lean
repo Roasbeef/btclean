@@ -45,7 +45,7 @@ theorem leads_blockSubsidy (host : Host p lib cell m) (code : Linked p CoreHeade
   have code := code .getBlockSubsidy
   have less : height / interval < 2 ^ 31 := lt_of_le_of_lt (Nat.div_le_self _ _) low
   rv_run code
-  rw [arg, narrow_ofNat, narrow_ofNat, quotient_small low small pos, signed_small less,
+  rw [narrow_ofNat, narrow_ofNat, quotient_small low small pos, signed_small less,
     toInt_small (by omega)]
   refine leads_branch (fun h => ?_) fun h => ?_
   · rv_run code

@@ -1,0 +1,231 @@
+# Block validation in the binaries
+
+[Current handoff](next.md) · [Code tour](code-tour.md) · [ISA models](../wiki/isa-models.md)
+
+The goal is a theorem for each of the four pinned binaries: the code that
+validates a block accepts it exactly if the rule in
+[`BtcLean/Consensus`](../BtcLean/Consensus/README.md) does. The scripts of the
+inputs are done. This page lists the rest of the code, the rule that each
+function has to match, the order of the work and the way to prove one function.
+
+## Status
+
+Sizes are in bytes of machine code, RV64 first and x86-64 second.
+
+| Function | Binary | Theorem |
+| --- | --- | --- |
+| `GetBlockSubsidy` | Core RV64 | [`leads_blockSubsidy`](../BtcLean/Impl/ISA/RV64/Chain/BlockSubsidy.lean) |
+| `base_uint::CompareTo` | Core RV64 | [`leads_uintCompare`](../BtcLean/Impl/ISA/RV64/Chain/UintCompare.lean) |
+| `UintToArith256` | Core RV64 | [`leads_uintToArith`](../BtcLean/Impl/ISA/RV64/Chain/UintToArith.lean) |
+
+Everything else below is open.
+
+## The rule
+
+[`BlockConnects`](../BtcLean/Consensus/ConnectBlock.lean) is the rule for one
+block on top of a chain state. Its fields are the targets of the function
+proofs. `ValidChain` repeats it from the genesis block, and `Preferred` picks the
+valid chain with the most work.
+
+| Milestone | Fields |
+| --- | --- |
+| M1, headers | `header` |
+| M2, block structure | `stateless`, `coinbaseHeight`, `finality` |
+| M3, connecting a block | `bip30`, `inputs`, `fees`, `sequenceLocks`, `sigOpCost`, `scripts`, `coinbaseAmount`, and the new coins |
+| M4, chain selection | `ValidChain`, `Preferred` |
+| M5, parsing | the block codec |
+
+`signet` holds on every other network without a check. The first version of each
+theorem assumes that the parameters are those of mainnet.
+
+Both nodes make checks that are not consensus rules. The theorems state them as
+conditions of their own:
+
+* a header more than two hours ahead of the clock (`futureTimeRule`),
+* checkpoints and Core's `assumevalid`,
+* a header chain with too little work, and a block that is already known.
+
+## Bitcoin Core
+
+### Headers (M1)
+
+| Function | Size | Rule |
+| --- | --- | --- |
+| `base_uint` operations | 50 to 560 each | arithmetic on numbers below 2^256 |
+| `UintToArith256`, `ArithToUint256` | 134, 90 | `Pow.hashToNat` |
+| `arith_uint256::SetCompact` | 302, 453 | `Pow.setCompact`, `compactNegative`, `compactOverflow` |
+| `arith_uint256::GetCompact` | 352, 336 | `Pow.getCompact` |
+| `CheckProofOfWork` | 192, 239 | `PowParams.checkProofOfWork` |
+| `CalculateNextWorkRequired` | 376, 444 | the retarget in `Consensus/Pow` |
+| `GetNextWorkRequired` | 344, 394 | the required bits of the next header |
+| `CBlockIndex::GetMedianTimePast` | 450, 550 | `medianTimePast` |
+| `CBlockIndex::GetAncestor`, `BuildSkip` | 256, 296 and 102, 116 | the header at a height of the same chain |
+| `GetBlockProof` | 436, 529 | the work of a header |
+| `CheckBlockHeader` | 282, 345 | proof of work of the block hash |
+| `ContextualCheckBlockHeader` | 1848, 2672 | the bits, time, `timewarpRule` and version rules |
+| `AcceptBlockHeader` | 1960, 2462 | `headerRule` and the index entry |
+
+### Block structure (M2)
+
+| Function | Size | Rule |
+| --- | --- | --- |
+| `CheckBlock` | 1210, 1788 | `blockStatelessRule` without the witness part |
+| `CheckMerkleRoot`, `BlockMerkleRoot`, `ComputeMerkleRoot` | 400, 494 and 334, 445 and 380, 781 | the merkle root and the mutation flag |
+| `CheckTransaction` | 1716, 2927 | the stateless transaction rules |
+| `GetLegacySigOpCount`, `CScript::GetSigOpCount` | 142, 144 and 226, 448 | the legacy signature operations |
+| `CheckWitnessMalleation`, `BlockWitnessMerkleRoot` | 888, 1047 and 390, 542 | the witness commitment |
+| `ContextualCheckBlock` | 2794, 3866 | finality, the coinbase height, the witness commitment, the weight |
+
+### Connecting a block (M3)
+
+| Function | Size | Rule |
+| --- | --- | --- |
+| `Chainstate::ConnectBlock` | 11178, 14320 | all fields of M3 in Core's order |
+| `Consensus::CheckTxInputs` | 4310, 6267 | `blockInputsCoreRule` |
+| `CalculateSequenceLocks`, `EvaluateSequenceLocks`, `SequenceLocks` | 452, 508 and 488, 633 and 504, 633 | `sequenceLocksRule` |
+| `GetTransactionSigOpCost`, `GetP2SHSigOpCount`, `CountWitnessSigOps`, `WitnessSigOps` | 372, 414 and 330, 377 and 704, 856 and 300, 349 | `connectBlockSigOpCostRule` |
+| `GetBlockScriptFlags` | 270, 335 | the flags at a height |
+| `IsBIP30Repeat` | 270, 342 | the two exceptions of `bip30Rule` |
+| `GetBlockSubsidy` | 72, 78 | `blockSubsidy` |
+| `CheckInputScripts` | 3020, 4083 | `connectBlockScriptsRule`, on top of the spend theorems |
+| `UpdateCoins`, `CCoinsViewCache::AddCoin`, `SpendCoin`, `FetchCoin`, `AccessCoin`, `HaveInputs` | 1100 down to 68 | the coins after a block |
+
+The cache of coins is a hash table on top of a database. The proof treats the
+view as an abstract map from outpoints to coins. The table code and the database
+are a contract at first.
+
+### Chain selection (M4)
+
+| Function | Size | Rule |
+| --- | --- | --- |
+| `CBlockIndexWorkComparator` | 134, 147 | more work first |
+| `FindMostWorkChain` | 502, 642 | the best candidate |
+| `ActivateBestChainStep`, `ConnectTip`, `DisconnectTip`, `DisconnectBlock` | 1328, 2030 and 3844, 4296 and 1766, 1963 and 1572, 2048 | the move from one chain to another |
+| `AcceptBlock`, `AddToBlockIndex`, `ReceivedBlockTransactions`, `InvalidChainFound` | 1906, 1982 and 738, 907 and 1090, 1566 and 694, 782 | the index of headers and blocks |
+
+### Parsing (M5)
+
+`CBlock::Unserialize` (688, 511), `UnserializeTransaction` (3594, 4299) and the
+variants of `ReadCompactSize` (about 524, 637).
+
+## btcd
+
+### Headers (M1)
+
+| Function | Size | Rule |
+| --- | --- | --- |
+| `CompactToBig`, `BigToCompact`, `HashToBig`, `CalcWork` | 406, 462 and 432, 613 and 240, 200 and 156, 174 | the functions in `Consensus/Pow` |
+| `checkProofOfWork` | 578, 750 | `PowParams.checkProofOfWork` |
+| `CheckBlockHeaderSanity` | 416, 565 | proof of work and the clock |
+| `calcNextRequiredDifficulty` | 1728, 2646 | the required bits |
+| `CalcPastMedianTime` | 220, 276 | `medianTimePast` |
+| `CheckBlockHeaderContext`, `assertNoTimeWarp` | 1378, 1919 and 294, 478 | the rest of `headerRule` |
+| `initBlockNode` | 824, 655 | the index entry and its total work |
+
+`math/big`, `sort` and `time` are packages of the Go library. They are contracts
+at first.
+
+### Block structure (M2)
+
+| Function | Size | Rule |
+| --- | --- | --- |
+| `checkBlockSanity` | 1628, 2181 | `blockStatelessRule` without the witness part |
+| `CheckTransactionSanity` | 1536, 2039 | the stateless transaction rules |
+| `CalcMerkleRoot`, `rollingMerkleTreeStore`, `HashMerkleBranches` | 406, 325 and 2096, 1219 and 336, 244 | the merkle root |
+| `CountSigOps` | 186, 239 | the legacy signature operations |
+| `ExtractWitnessCommitment`, `ValidateWitnessCommitment` | 398, 410 and 956, 1338 | the witness commitment |
+| `ExtractCoinbaseHeight`, `compareScript` | 460, 509 and 242, 357 | `coinbaseHeightRule` |
+| `checkBlockContext`, `GetBlockWeight` | 620, 951 and 64, 78 | finality, the weight and the order of the checks |
+
+### Connecting a block (M3)
+
+| Function | Size | Rule |
+| --- | --- | --- |
+| `checkConnectBlock` | 1778, 2523 | all fields of M3 in btcd's order |
+| `checkBIP0030`, `bip0030CheckNeeded` | 818, 997 and 372, 396 | `bip30Rule` |
+| `fetchInputUtxos`, `findInputsToFetch` | 758, 925 | the coins that the block spends |
+| `GetSigOpCost`, `CountP2SHSigOps` | 538, 757 and 618, 805 | `connectBlockSigOpCostRule` |
+| `CheckTransactionInputs` | 1308, 1869 | `blockInputsCoreRule` |
+| `connectTransaction` | 624, 817 | the coins after a transaction |
+| `calcSequenceLock` | 886, 1109 | `sequenceLocksRule` |
+| `deploymentState`, `thresholdState`, `thresholdStateTransition` | 204, 248 and 856, 1140 and 1392, 1426 | the flags at a height |
+| `checkBlockScripts`, `validateInput` | 1602, 2450 and 442, 721 | `connectBlockScriptsRule`, on top of the spend theorems |
+
+### Chain selection (M4)
+
+`connectBestChain` (1888, 2653), `connectBlock` (870, 1179), `reorganizeChain`
+(1266, 1710), `verifyReorganizationValidity` (2584, 3877), `getReorganizeNodes`
+(1098, 1226), `maybeAcceptBlock` (600, 869), `maybeAcceptBlockHeader` (2098,
+2740) and `disconnectBlock` (1066, 1319).
+
+### Parsing (M5)
+
+`MsgBlock.BtcDecode` (1004, 1584), `MsgTx.btcDecode` (3916, 5855),
+`readBlockHeaderBuf` (536, 596), `readTxInBuf`, `readTxOutBuf` and
+`readScriptBuf` (618, 918).
+
+### Where btcd differs from the rule
+
+These differences come from reading btcd's source. A theorem has to state each
+of them as a condition or prove that it changes no verdict.
+
+* btcd's script flags match the rule only from the activation of Taproot, at
+  height 709,632 on mainnet (finding 45 in
+  [the btcd findings](../Verification/Btcd/findings.md)). Below 481,824 they lack
+  WITNESS.
+* btcd checks the witness commitment and the weight only once segwit is active.
+  The rule rejects an unexpected witness at every height.
+* btcd skips the scripts of blocks up to the latest checkpoint.
+* btcd checks the sum of the fees for overflow and not for the money range. The
+  range follows from the value of all coins of a valid chain.
+* btcd looks for duplicate transaction hashes where Core uses the mutation flag
+  of the merkle tree. The verdicts should agree. That is not proved.
+
+## Independent parts
+
+The proofs in one row need nothing from another row except the shared layouts
+of a block, a transaction, a header entry and a coin.
+
+| Part | Scope |
+| --- | --- |
+| A | Core headers and chain selection, M1 and M4 |
+| B | Core block structure, M2 |
+| C | Core block connection and coins, M3 |
+| D | btcd headers and chain selection, M1 and M4 |
+| E | btcd block structure, M2 |
+| F | btcd block connection and coins, M3 |
+| G | Parsing in both nodes, M5 |
+
+Each part starts on RV64. The x86-64 machine needs a second layer of
+instructions first, as RV64 has in
+[`WideMachine`](../BtcLean/Impl/ISA/RV64/WideMachine.lean).
+
+## How to prove one function on RV64
+
+1. Add the symbol to [`blocks.tsv`](../Verification/ISA/blocks.tsv) and run the
+   generator in `Verification/ISA`. It checks the hash of the binary and writes
+   the bytes to `BtcLean/Impl/ISA/BlockImages`.
+2. State the theorem as
+   `Leads p lib ⟨base, r, m⟩ (Returned ⟨base, r, m⟩ ranges fun q heap => result)`.
+   `ranges` lists all memory that the function can change, the stack included.
+   The premises say which memory is readable (`Shown`), which is writable
+   (`Owned`) and which ranges are apart (`Apart`).
+   [`Host`](../BtcLean/Impl/ISA/RV64/Chain/Host.lean) has the stack guard and the
+   library.
+3. Run the code with the tactics of
+   [`WideTactic`](../BtcLean/Impl/ISA/RV64/WideTactic.lean):
+
+| Tactic | Effect |
+| --- | --- |
+| `rv_run code` | runs to the next branch, call or return, or to a listed offset |
+| `refine leads_branch (fun yes => ?_) fun no => ?_` | splits a branch |
+| `rv_call theorem with q heap changes out` | calls a function by its theorem |
+| `rv_return` | closes a return and leaves the claim about the result |
+| `rv_fact` | proves one premise of a loop theorem |
+
+A loop is a theorem of its own about the state at its head. The registers are a
+free function `u` with one equation for each register that matters and
+`Keeps [..] u r` for the ones that are saved. The memory is a free `heap` with a
+`Changes` fact and one equation for each stack slot that is read later.
+[`UintToArith`](../BtcLean/Impl/ISA/RV64/Chain/UintToArith.lean) is the shortest
+example with a call, a loop and a changed array.
