@@ -160,6 +160,8 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `ExtractCoinbaseHeight` | btcd RV64 | [`leads_coinbaseHeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCoinbaseHeight.lean) |
 | `CheckSerializedHeight` | btcd RV64 | [`leads_serializedHeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdSerializedHeight.lean) |
 | `checkBlockContext`, given `deploymentState` | btcd RV64 | [`leads_blockContext`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContext.lean) |
+| `deploymentState`, `thresholdState`, `thresholdStateTransition` | btcd RV64 | [`leads_deploymentState`](../BtcLean/Impl/ISA/RV64/Chain/BtcdDeploymentState.lean) |
+| `checkBlockContext` with the votes about CSV and SegWit | btcd RV64 | [`leads_contextVotes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContextVotes.lean) |
 | `checkBlockSanity` and `checkBlockContext` decide the structure of a block | btcd RV64 | [`blockPasses_iff`](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean) |
 
 Everything else below is open.
@@ -503,8 +505,13 @@ The theorems have these conditions:
   conditions only matter for the direction from the rules to the code.
 * The header names the last block of the chain as its parent. `maybeAcceptBlock`
   has to check this, and its proof is open.
-* The state of the deployments CSV and SegWit is a contract
-  ([`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean)).
+* `leads_blockContext` takes the state of the deployments CSV and SegWit from a contract
+  ([`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean)). On RV64,
+  [`leads_contextVotes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContextVotes.lean) proves
+  the same answer from the code of `deploymentState`, which counts the votes in the block
+  index and remembers its answers. It assumes that the votes give the activation heights of
+  CSV and SegWit, and that the runtime's maps meet
+  [`StateLibrary`](../BtcLean/Impl/ISA/RV64/Chain/Go/StateLibrary.lean).
 
 These theorems show that the conditions of each function can hold at once:
 
@@ -588,9 +595,12 @@ of them as a condition or prove that it changes no verdict.
   [`blockPasses_iff`](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean) assumes that
   a block before this height has no witness.
 * btcd reads the state of the deployments CSV and SegWit from the version bits of
-  the chain. The rule has fixed heights. `deploymentState` is a contract,
-  [`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean), which says that
-  both agree.
+  the chain. The rule has fixed heights. The theorems about `checkBlockContext` assume
+  that both agree: [`leads_blockContext`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContext.lean)
+  by the contract [`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean), and
+  [`leads_contextVotes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContextVotes.lean) by two
+  premises about the states that
+  [`SoftFork.state`](../BtcLean/Impl/ISA/BlockRules/SoftFork.lean) finds in the votes.
 * btcd skips the scripts of blocks up to the latest checkpoint.
 * btcd checks the sum of the fees for overflow and not for the money range. The
   range follows from the value of all coins of a valid chain.

@@ -115,7 +115,7 @@ theorem leads_forced (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (code : Linked G.p BtcdDeploymentRV64.image m) (logs : LogTypes S)
     (logger : Logger G S 0xa77560#64 t o f)
     (ready : Ready G S r m [(r 2 + 8#64, 16)] [(r 10, 16)] (G.deep + 72 + 32) (4 * G.fee))
-    (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 16)) (ask : CheckerAt G m (r 10) d b)
+    (ask : CheckerAt G m (r 10) d b)
     (fork : ForkAt G S d b F) (chain : ChainAt G S (r 11) l) :
     Leads G.p G.lib ⟨btcdRV64PointerForcedBase, r, m⟩
       (Returned G ⟨btcdRV64PointerForcedBase, r, m⟩ [(r 2 + 8#64, 16)] (4 * G.fee) fun q _ =>
