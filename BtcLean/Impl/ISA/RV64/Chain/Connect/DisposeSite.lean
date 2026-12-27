@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Connect.DisposeState
+import BtcLean.Impl.ISA.RV64.Chain.Connect.UndoVector
 
 /-!
 # A call of the destructor for the undo data
@@ -25,7 +26,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {r u w : Nat → 
 entries. -/
 structure DisposeSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
     (r : Nat → Word) (a : Word) (room : Nat) (rows : List (Word × List (Coin × Word)))
-    (m : Memory) : Prop where
+    (m : Memory) : Prop extends UndoVector p H (r 10) a room rows m where
   /-- The guard and the library. -/
   host : Host p lib cell m
   /-- The code of the destructor. -/
@@ -38,40 +39,10 @@ structure DisposeSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (cel
   stack : Owned p.readable p.writable 16 (disposeStack r)
   /-- It is in use. -/
   taken : H.Owned m (r 2 - 4176#64) 4176
-  /-- The object. -/
-  object : Shown p.readable 8 (r 10, 24)
-  /-- It is in use. -/
-  mine : H.Owned m (r 10) 24
-  /-- It is not on the stack of the destructor. -/
+  /-- The object is not on the stack of the destructor. -/
   gap : Apart (disposeStack r) (r 10, 24)
-  /-- The start of the vector. -/
-  first : readLE m (r 10) 8 = a
-  /-- The end of its entries. -/
-  last : readLE m (r 10 + 8#64) 8 = a + BitVec.ofNat 64 (24 * rows.length)
-  /-- The end of its block. -/
-  edge : readLE m (r 10 + 16#64) 8 = a + BitVec.ofNat 64 (24 * room)
-  /-- The entries fit. -/
-  fit : rows.length ≤ room
-  /-- The program may use the block. -/
-  own : Owned p.readable p.writable 8 (a, 24 * room)
-  /-- There is a block, or the pointers are null. -/
-  live : room = 0 ∧ a = 0#64 ∨ 0 < room ∧ a ≠ 0#64 ∧ H.block m a (24 * room)
-  /-- The entries. -/
-  entries : UndoRows p H a rows m
-  /-- The blocks are apart from each other. -/
-  gaps : ((a, 24 * room) :: undoOwn rows).Pairwise Apart
-  /-- They are not on the stack, and the object is not in them. -/
-  off : ∀ g ∈ (a, 24 * room) :: undoOwn rows, Apart g (disposeStack r) ∧ Apart g (r 10, 24)
-
-/-- The size of the block fits a word. -/
-theorem DisposeSite.small (site : DisposeSite p lib H cell r a room rows m) :
-    24 * room < 2 ^ 64 := by
-  have fits := site.own.read.1
-  rcases site.live with ⟨rfl, -⟩ | ⟨-, nonzero, -⟩
-  · decide
-  · have : a.toNat ≠ 0 := fun eq => nonzero (BitVec.eq_of_toNat_eq eq)
-    dsimp only at fits
-    omega
+  /-- The blocks are not on the stack. -/
+  off : ∀ g ∈ (a, 24 * room) :: undoOwn rows, Apart g (disposeStack r)
 
 /-- The scripts of the coins of an entry. -/
 abbrev entryScripts (row : Word × List (Coin × Word)) : List (Word × Nat) :=
@@ -120,7 +91,7 @@ theorem DisposeSite.header_now (site : DisposeSite p lib H cell r a room rows m)
   have part : Part (a + BitVec.ofNat 64 (24 * i), 24) (a, 24 * room) := part_slice (by omega)
   exact (site.entries i lt).1.copied (now.since.kept (taken_part (Heap.block_owned live) part)
     (fun g mem => ((List.pairwise_cons.mp site.gaps).1 g (sub g mem)).symm.mono_right part) (by
-      simpa using ((site.off _ (.head _)).1.symm.mono_right part)))
+      simpa using ((site.off _ (.head _)).symm.mono_right part)))
 
 /-- The vector object when the destructor comes to its end. -/
 theorem DisposeSite.vector_now (site : DisposeSite p lib H cell r a room rows m)
@@ -128,7 +99,7 @@ theorem DisposeSite.vector_now (site : DisposeSite p lib H cell r a room rows m)
     (sub : ∀ g ∈ gone, g ∈ undoOwn rows) :
     readLE heap (r 10) 8 = a ∧ readLE heap (r 10 + 16#64) 8 = a + BitVec.ofNat 64 (24 * room) := by
   have copy : Copy m heap (r 10) (r 10) 24 := now.since.kept site.mine
-    (fun g mem => (site.off g (.tail _ (sub g mem))).2) (by simpa using site.gap)
+    (fun g mem => site.outer g (.tail _ (sub g mem))) (by simpa using site.gap)
   have first := site.first
   have edge := site.edge
   exact ⟨by rv_fact, by rv_fact⟩

@@ -80,7 +80,8 @@ theorem EndOpen.count (now : EndOpen site lib cell x coins spent F' o len heap)
     rw [List.nil_append]
     exact List.forall_mem_singleton.mpr fun f inside => ((now.memory.over.away _ (.head _) f
       (List.mem_append_left _ inside)).mono_right part).symm
-  have through : Through H (V.room (r 14)) F' _ 0 heap out := step.beside (V.room_after now.memory.over.view step same (by simp) clear)
+  have through : Through H (V.room (r 14)) F' _ 0 heap out :=
+    step.beside (V.room_after now.memory.over.view step same (by simp) clear)
   refine ⟨⟨now.saved.copied same fun q inside => changes_copy stores
       (List.forall_mem_singleton.mpr (connectVaried_apart _ mem q inside)),
     now.memory.beside step same (List.forall_mem_singleton.mpr ⟨_, .head _, part⟩)
@@ -160,7 +161,8 @@ theorem endReward (regs : EarlyRegs r u) (u15 : u 15 = readLE m (r 11 + 80#64) 8
       (Consensus.coinbaseValueOut b ≤ blockReward s fees ∧
           EndAt site lib cell x coins spent o len 6868#64 (AtReward site fees) out) ∨
         (blockReward s fees < Consensus.coinbaseValueOut b ∧
-          EndAt site lib cell x coins spent o len 3844#64 (AtReward site fees) out) := by
+          EndAt site lib cell x coins spent o len 3844#64 (fun q out =>
+            q 15 = r 2 - 4208#64 ∧ AtReward site fees q out) out) := by
   have stack := site.stack
   obtain ⟨some, -⟩ := checked_count pass
   obtain ⟨tx, txs, list⟩ := List.exists_cons_of_ne_nil (List.length_pos_iff.mp some)
@@ -229,6 +231,6 @@ theorem endReward (regs : EarlyRegs r u) (u15 : u 15 = readLE m (r 11 + 80#64) 8
   · refine .done (.inl ⟨by omega, rfl, regs.after (by clear u2 q8 result; rv_keeps),
       ⟨ready, slot⟩, F', now⟩)
   · refine .done (.inr ⟨by omega, rfl, regs.after (by clear u2 q8 result; rv_keeps),
-      ⟨ready, slot⟩, F', now⟩)
+      ⟨by rv_fact, ready, slot⟩, F', now⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain

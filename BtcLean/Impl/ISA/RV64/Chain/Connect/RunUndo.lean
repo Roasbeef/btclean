@@ -137,8 +137,8 @@ theorem RunMemory.undone (h : RunMemory V r K F m coins used F' o len heap)
   have some := h.some
   have size : (o.rows ++ [row]).length = o.rows.length + 1 := List.length_append
   refine ⟨?_, ?_, ?_, h.some, h.undoOwn, fun more => ⟨(h.undoLive more).1, lives undoMem (by omega)
-    (h.undoLive more).1 (h.undoLive more).2⟩, by rv_fact, by rwa [size], by rv_fact,
-    size.trans_le lt, ?_, h.dataOwn, ⟨h.dataLive.1, lives dataMem
+    (h.undoLive more).1 (h.undoLive more).2⟩, h.undoNone, by rv_fact, by rwa [size],
+    by rv_fact, size.trans_le lt, ?_, h.dataOwn, ⟨h.dataLive.1, lives dataMem
       (Nat.mul_pos (by decide) h.some) h.dataLive.1 h.dataLive.2⟩, h.dataFit, ?_, ?_, ?_⟩
   · refine (h.over.move step same grown view (fun q hit => ?_) h.mine gap).same_ranges
       fun g => perm.mem_iff

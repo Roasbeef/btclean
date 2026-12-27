@@ -20575,4 +20575,28 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.runs_checkWitness
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.runs_contextualCheckBlock
 
+/-! ## Block connection and coin updates of Core on RV64 -/
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_checkTxInputs
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_getTransactionSigOpCost
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_calculateSequenceLocks
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_sequenceLocks
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_updateCoins
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_haveCoin
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_fetchCoin
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_storeCoin
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_giveCoin
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_spendCoin
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.connectLoop
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.connectWhole
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectAmount
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectOverwrite
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectBad
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectCost
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectFees
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectLocks
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectInputs
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectScripts
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.connectBlockDecides
+
 end Tests.AxiomAudit

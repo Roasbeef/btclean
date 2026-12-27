@@ -65,6 +65,9 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C txs 
     ⟨by region, object, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩ ?_
   clear object code' height shown fixed feePlace
   rintro mid ⟨stores, object, word, reason, message, first, second⟩
+  have hashShown : Shown p.readable 1 (a + 57#64, 32) := by
+    have := object.object.shown
+    region
   have still := changes_frozen (p := p) stores (by simpa using ⟨by region, by region⟩)
   replace now := now.stores (w := u) stores still (by
     rv_each ⟨scratch_locals (by region), scratch_objects (by region)⟩) fun _ _ => rfl
@@ -86,6 +89,8 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C txs 
   have away {x : Word} {n : Nat} (part : Part (x, n) (r 2 - 1051696#64, 1051696)) :
       ∀ f ∈ F', Apart f (x, n) := fun f mem =>
     (now.memory.over.away _ (.head _) f (List.mem_append_left _ mem)).mono_right part
+  have w22 : w 22 = r 2 - 456#64 := by subst regs'; rv_fact
+  have w23 : w 23 = r 2 - 488#64 := by subst regs'; rv_fact
   clear regs' word reason message first second stores above kept u2 u8 u9 u21 u24 u26
   obtain ⟨k, room⟩ := now.memory.over.room all few
   have same := now.memory.over.same
@@ -121,6 +126,9 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C txs 
     rcases List.mem_append.mp mem with mem | mem
     · exact now.memory.mine g mem
     · exact now.memory.over.mine g mem
+  have before := now.memory.over.step.used
+  have q22 := (saved 22 (by decide)).trans w22
+  have q23 := (saved 23 (by decide)).trans w23
   replace now := now.call step still grown view parts (kept_call top saved)
   have code' := connectChecks_loaded (now.saved.code .connectBlock)
   rw [w1]
@@ -157,14 +165,18 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C txs 
     · exact .done (.inr ⟨spends, F'', found, valid, yes, rfl, w16, state, now⟩)
     · have code' := connectChecks_loaded (now.saved.code .connectBlock)
       rv_run code'
-      refine .done (.inl ⟨⟨.fees, rfl, a, i, cost, _, coins, _, F'', o, len, few, now, state⟩,
+      refine .done (.inl ⟨⟨.fees, rfl, a, i, cost, _, coins, _, F'', o, len, few, now, state,
+        by rv_fact⟩,
         fun other found' _ => ?_⟩)
       obtain rfl := Option.some.inj (found.symm.trans found')
       exact no
   · rv_run code'
     rv_run code'
-    exact .done (.inl ⟨⟨.inputs, rfl, a, i, cost, fees, coins, _, F'', o, len, few, now, mid,
-      F'', refused, fun g mem => (List.mem_append.mp mem).imp_right (owned g)⟩,
+    exact .done (.inl ⟨⟨.inputs, rfl, a, i, cost, fees, coins, _, F'', o, len, few, now, ⟨mid,
+      F'', refused, fun g mem => (List.mem_append.mp mem).imp_right (owned g), before⟩,
+      by rv_fact, by rv_fact, by
+        refine (congrArg (fun z => Shown p.readable 1 (z + 57#64, 32)) (?_ : _ = a)).mpr hashShown
+        exact (saved 8 (by decide)).trans regs.u8⟩,
       fun _ _ valid => absurd valid invalid⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain

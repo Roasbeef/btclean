@@ -96,6 +96,9 @@ theorem runScripts (cover : lib.Covers (heapLibrary H)) (checks : ChecksScripts 
         ⟨by region, object, by rv_fact, by rv_fact, by rv_fact⟩ ?_
   clear object code' slot1 slot2 slot3 slot4 slot5 none1 none2 place
   rintro heap ⟨stores, object, alone, none1, none2⟩
+  have hashShown : Shown p.readable 1 (a + 57#64, 32) := by
+    have := object.object.shown
+    region
   refine name_regs fun w regs' => ?_
   have w1 : w 1 = coreRV64ConnectBlockBase + 4684#64 := by subst regs'; rfl
   have w2 : w 2 = r 2 - 3120#64 := by subst regs'; rv_fact
@@ -173,6 +176,7 @@ theorem runScripts (cover : lib.Covers (heapLibrary H)) (checks : ChecksScripts 
       · exact .inr (now.memory.mine g mem)
       · exact .inl (List.mem_append_right _ mem)
     · exact .inr (now.memory.over.mine g mem)
+  have before := now.memory.over.step.used
   replace now := now.scripted (at_.symm ▸ lt) step still grown view (List.forall_mem_cons.mpr
     ⟨.inr (.inl (scratch_calls .refl)), List.forall_mem_cons.mpr ⟨.inr (.inl (scratch_objects
       (by region))), List.forall_mem_cons.mpr ⟨.inl .refl, fun q mem => .inr (.inr ⟨q, mem,
@@ -198,7 +202,10 @@ theorem runScripts (cover : lib.Covers (heapLibrary H)) (checks : ChecksScripts 
   · rv_run code'
     clear u2 u8 u9 u21 u24 u26 kept
     refine .done (.inl ⟨⟨.scripts, rfl, a, i, cost, fees, coins, _, F'', _, len, few,
-      now.turn (now.regs.after (by rv_keeps)), heap, F'' ++ G, refused, fun g mem => ?_⟩, fails⟩)
+      now.turn (now.regs.after (by rv_keeps)), ⟨heap, F'' ++ G, refused, fun g mem => ?_,
+      before⟩, by
+        refine (congrArg (fun z => Shown p.readable 1 (z + 57#64, 32)) (?_ : _ = a)).mpr hashShown
+        exact now.regs.u8, by rv_fact, by rv_fact⟩, fails⟩)
     rw [RunOwn.ranges_spent] at mem
     rcases List.mem_append.mp mem with mem | mem
     · exact .inl (List.mem_append_left _ mem)

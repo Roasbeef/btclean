@@ -45,10 +45,14 @@ structure ConnectSite {V : CoinView p H} (B : BestView V) (K : ScriptCaches p H)
   manager : Given p 8 (r 10 + 80#64, 8)
   /-- Its value. -/
   pointer : readLE m (r 10 + 80#64) 8 = n
+  /-- The pointer to the manager of the block files. -/
+  files : Given p 8 (r 10 + 72#64, 8)
   /-- The manager. -/
   node : ManagerAt p n c m
   /-- The counters of the manager. -/
   counters : Owned p.readable p.writable 8 (n + 1696#64, 64)
+  /-- The pointer to the object for notifications. A fatal error asks for it. -/
+  notifications : Shown p.readable 8 (n + 2000#64, 8)
   /-- The parameters of the network. -/
   rules : RulesAt p c t m
   /-- The block, the state, and what `CheckBlock` reads. -/
@@ -57,6 +61,8 @@ structure ConnectSite {V : CoinView p H} (B : BestView V) (K : ScriptCaches p H)
   branch : BranchAt p (e :: rest) m
   /-- The argument is the entry of the block. -/
   tip : r 13 = e.1
+  /-- The program may change the place of the undo data and the status in the entry. -/
+  status : Owned p.readable p.writable 4 (r 13 + 84#64, 8)
   /-- It has the header of the block. -/
   header : e.2 = b.header
   /-- The entries before it are the chain. -/
@@ -87,6 +93,8 @@ structure ConnectSite {V : CoinView p H} (B : BestView V) (K : ScriptCaches p H)
   gaps : ∀ q ∈ connectOutside r n, Apart q (connectStack r) ∧ ∀ k ∈ K.ranges, Apart q k
   /-- The counters are not in the state and not in the block. -/
   apart : Apart (n + 1696#64, 64) (r 12, 72) ∧ Apart (n + 1696#64, 64) (r 11 + 104#64, 3)
+  /-- The counters are not in the entry. -/
+  counted : Apart (n + 1696#64, 64) (r 13 + 84#64, 8)
   /-- The place in the entry is not in the state and not in the block. -/
   mark : Apart (r 13 + 84#64, 8) (r 12, 72) ∧ Apart (r 13 + 84#64, 8) (r 11 + 104#64, 3)
 

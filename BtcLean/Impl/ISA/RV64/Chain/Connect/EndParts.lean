@@ -29,6 +29,10 @@ def connectRewards : CodeImage :=
 def connectFrees : CodeImage :=
   ⟨coreRV64ConnectBlockBase + 4052#64, code_bytes% coreRV64ConnectBlock 4052 282⟩
 
+/-- The check of the guard and the return. -/
+def connectReturns : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 312#64, code_bytes% coreRV64ConnectBlock 312 96⟩
+
 /-- The end of the queue. -/
 def connectWaits : CodeImage :=
   ⟨coreRV64ConnectBlockBase + 6816#64, code_bytes% coreRV64ConnectBlock 6816 58⟩
@@ -57,6 +61,11 @@ theorem connectRewards_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock
 theorem connectFrees_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
     Loaded p connectFrees m :=
   h.part 4052 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+
+/-- It is loaded. -/
+theorem connectReturns_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectReturns m :=
+  h.part 312 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
 /-- It is loaded. -/
 theorem connectWaits_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :

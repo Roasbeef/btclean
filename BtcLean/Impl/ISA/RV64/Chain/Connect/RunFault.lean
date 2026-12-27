@@ -14,7 +14,7 @@ Checked claims:
 
 namespace BtcLean.Impl.ISA.RV64.Chain
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Data)
 
@@ -51,13 +51,21 @@ theorem txState_part {r : Nat → Word} :
 /-- What the code for the rejection finds in the state object of the transaction. After a check with
 a state object there is a reason. Its texts are apart from the ranges `G` of the view and of
 `ConnectBlock`, because these ranges were in use before that check or are apart from the new
-blocks. -/
-def RunFault.Finds (fault : RunFault) (p : Permissions) (H : Heap (Data p)) (r : Nat → Word)
-    (G : List (Word × Nat)) (heap : Memory) : Prop :=
+blocks. What was in use at the entry, outside the view `V₀`, was still in use before that check.
+Some of the codes also use registers of `u` that the loop has set, the hash of the transaction
+and the empty vector of script checks. -/
+def RunFault.Finds (fault : RunFault) (p : Permissions) (H : Heap (Data p)) (r u : Nat → Word)
+    (V₀ : List (Word × Nat)) (m : Memory) (G : List (Word × Nat)) (heap : Memory) : Prop :=
   match fault with
-  | .inputs | .scripts => ∃ m₁ F, RefusedState p H (txState r) F m₁ heap ∧
-      ∀ g ∈ G, g ∈ F ∨ H.Owned m₁ g.1 g.2
-  | .fees | .locks => EmptyState p H (txState r) heap
+  | .inputs => (∃ m₁ F, RefusedState p H (txState r) F m₁ heap ∧
+      (∀ g ∈ G, g ∈ F ∨ H.Owned m₁ g.1 g.2) ∧ ∀ x, H.taken m x → Outside V₀ x → H.taken m₁ x) ∧
+      u 22 = r 2 - 456#64 ∧ u 23 = r 2 - 488#64 ∧ Shown p.readable 1 (u 8 + 57#64, 32)
+  | .scripts => (∃ m₁ F, RefusedState p H (txState r) F m₁ heap ∧
+      (∀ g ∈ G, g ∈ F ∨ H.Owned m₁ g.1 g.2) ∧ ∀ x, H.taken m x → Outside V₀ x → H.taken m₁ x) ∧
+      Shown p.readable 1 (u 8 + 57#64, 32) ∧ readLE heap (r 2 - 2152#64) 8 = 0#64 ∧
+      readLE heap (r 2 - 2144#64) 8 = 0#64
+  | .fees => EmptyState p H (txState r) heap ∧ u 16 = r 2 - 4208#64
+  | .locks => EmptyState p H (txState r) heap
   | .cost => True
 
 end BtcLean.Impl.ISA.RV64.Chain
