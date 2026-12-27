@@ -78,7 +78,7 @@ theorem hashVectors (sink : HashSink p r (r 11) h 4320 m) (short : message.lengt
   exact ⟨at_, regs, s, body.frozen frozen⟩
 
 /-- The function returns with the message in the hasher. -/
-def TxHashed (h : Word) (r : Nat → Word) (m : Memory) (message : List UInt8) : State → Prop :=
+abbrev TxHashed (h : Word) (r : Nat → Word) (m : Memory) (message : List UInt8) : State → Prop :=
   Returned ⟨coreRV64HashTxBase, r, m⟩ [(r 2 - 4320#64, 4320), (h, 104)] fun _ heap =>
     Buffered heap h message
 
