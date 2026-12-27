@@ -14156,6 +14156,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyMove
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyOpen
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyPush
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyRead
+import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyReason
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyRegs
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyRenew
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyShell
@@ -14169,6 +14170,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.ChunkWalk
 import BtcLean.Impl.ISA.RV64.Chain.Tip.CoinLayer
 import BtcLean.Impl.ISA.RV64.Chain.Tip.Covers
 import BtcLean.Impl.ISA.RV64.Chain.Tip.Disconnect
+import BtcLean.Impl.ISA.RV64.Chain.Tip.FailParts
 import BtcLean.Impl.ISA.RV64.Chain.Tip.LogCalls
 import BtcLean.Impl.ISA.RV64.Chain.Tip.LogWords
 import BtcLean.Impl.ISA.RV64.Chain.Tip.NewList

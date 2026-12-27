@@ -5,7 +5,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Step.VerdictAt
 
   Checked claims:
   * `Since.settled`, `Moved.settled`: the ranges outside a step keep their bytes and blocks.
-  * `VerdictAt.settled`: a verdict in such ranges survives.
+  * `StringAt.settled`, `VerdictAt.settled`: a string and a verdict in such ranges survive.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -63,7 +63,8 @@ end Steps
 variable {p : Permissions} {H : Heap (Data p)} {a mode code : Word} {ts bs : List (Word × Nat)}
   {m heap : Memory} {n : Nat}
 
-private theorem string_settled (h : StringAt p H a n bs m) (copy : Copy m heap a a 32)
+/-- A string survives if its object and its block keep their bytes. -/
+theorem StringAt.settled (h : StringAt p H a n bs m) (copy : Copy m heap a a 32)
     (blocks : ∀ d k, 0 < k → d ≠ 0#64 → (d, k) ∈ bs → H.block m d k → H.block heap d k) :
     StringAt p H a n bs heap := by
   obtain ⟨size, d, ptr, place⟩ := h
@@ -79,9 +80,9 @@ theorem VerdictAt.settled (h : VerdictAt p H a mode code ts m)
   obtain ⟨object, mode, code, ⟨n, k, bs, cs, rfl, one, two, off⟩, apart⟩ := h
   have copy : Copy m heap a a 72 := same.copies _ (.head _)
   exact ⟨object, by rv_fact, by rv_fact, ⟨n, k, bs, cs, rfl,
-    string_settled one (copy_slice (o := 8) copy (by decide)) fun d k pos nonzero mem =>
+    one.settled (copy_slice (o := 8) copy (by decide)) fun d k pos nonzero mem =>
       same.blocks d k pos nonzero (.tail _ (List.mem_append_left _ mem)),
-    string_settled two (copy_slice (o := 40) copy (by decide)) fun d k pos nonzero mem =>
+    two.settled (copy_slice (o := 40) copy (by decide)) fun d k pos nonzero mem =>
       same.blocks d k pos nonzero (.tail _ (List.mem_append_right _ mem)), off⟩, apart⟩
 
 end BtcLean.Impl.ISA.RV64.Chain
