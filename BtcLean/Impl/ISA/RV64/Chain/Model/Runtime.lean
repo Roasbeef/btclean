@@ -162,7 +162,8 @@ private theorem leads_move (at_ : serve 0x81cd8#64 = move) {S : Given} {r : Nat 
 
 /-- The simple library meets the contracts of the runtime. -/
 theorem runtime (new : serve 0x29c90#64 = newObject) (one : serve 0x81b30#64 = barrier)
-    (two : serve 0x81b40#64 = barrier) (four : serve 0x81b60#64 = barrier)
+    (two : serve 0x81b40#64 = barrier) (three : serve 0x81b50#64 = barrier)
+    (four : serve 0x81b60#64 = barrier) (five : serve 0x81b70#64 = barrier)
     (moved : serve 0x2a2a8#64 = silent)
     (slice : serve 0x7e078#64 = makeSlice) (conv : serve 0x26b98#64 = box)
     (noptr : serve 0x26be8#64 = box) (conv32 : serve 0x26ca8#64 = boxWord 4)
@@ -176,7 +177,9 @@ theorem runtime (new : serve 0x29c90#64 = newObject) (one : serve 0x81b30#64 = b
     simp only [newObject, type_size ready type size (by omega)]
   barrier1 := leads_barrier one (by decide)
   barrier2 := leads_barrier two (by decide)
+  barrier3 := leads_barrier three (by decide)
   barrier4 := leads_barrier four (by decide)
+  barrier5 := leads_barrier five (by decide)
   barrierMove S r m n _ _ _ _ _ _ := leads_serve moved .refl (Grows.refl.returned rfl rfl trivial)
   makeSlice S r m n len cap al ready type size _ room few _ many _ _ dvd := by
     refine leads_take slice ?_ ready ?_ dvd

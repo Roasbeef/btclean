@@ -23,7 +23,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.VersionsAt
     the index and to the view, and the clock.
   * `Extends.params`, `Extends.network`, `Extends.versions`: the parameters of
     the chain.
-  * `Ready.fewer`: a function that is ready with more inputs is ready with fewer.
+  * `Ready.forget`: a function that is ready with more inputs is ready with fewer.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -147,7 +147,7 @@ theorem World.fewer (h : World G S' m) (e : Extends S S')
   tidy := h.tidy
 
 /-- A function that is ready with more inputs is ready with fewer inputs. -/
-theorem Ready.fewer (h : Ready G S' r m rs l depth cost) (e : Extends S S')
+theorem Ready.forget (h : Ready G S' r m rs l depth cost) (e : Extends S S')
     (guard : Within S.I (G.thread + 16#64, 8)) : Ready G S r m rs l depth cost :=
   { h with
     world := h.world.fewer e guard
