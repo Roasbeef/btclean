@@ -1,4 +1,5 @@
 import BtcLean.Crypto.Secp256k1.TaggedHash
+import BtcLean.Impl.ISA.FetchedRows
 import BtcLean.Impl.ISA.GoBumpStrict
 import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.LibraryOver
@@ -9,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.HashCalls
 import BtcLean.Impl.ISA.RV64.OpCheckSigCalls
 import BtcLean.Impl.ISA.RV64.ProgramCalls
 import BtcLean.Impl.ISA.RV64.ScriptHashServices
+import BtcLean.Impl.ISA.RV64.SigHashesEnter
 import BtcLean.Impl.ISA.RV64.WireCalls
 import BtcLean.Impl.ISA.SchnorrRule
 import BtcLean.Impl.ISA.SegwitImages
@@ -24,8 +26,8 @@ import BtcLean.Impl.ISA.TaprootImages
   library functions. This module defines one library of simple functions with
   the same entry points. The allocator is the bump allocator, the channel of
   small buffers is always empty, and the cryptographic calls and the wire writers
-  evaluate the specification. The library also has the method of a fetcher for
-spent outputs. No reply damages the records of the allocator.
+  evaluate the specification. The library also has the methods of two fetchers for
+  spent outputs. No reply damages the records of the allocator.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Runtime
@@ -65,6 +67,7 @@ def object (type : Word) : Nat :=
   else if type = btcdRV64ScriptPairTypeBase then 48
   else if type = btcdRV64Bytes3TypeBase then 3
   else if type = btcdRV64TaprootContextTypeBase then 72
+  else if type = SigHashes.hashesType.1 then 256
   else 24
 
 /-- Return three words to the caller. -/
@@ -101,6 +104,18 @@ def extend (A : GoBump writerAssert) (s : State) (o : Word) (input : List UInt8)
 /-- The method of a fetcher that is itself the output it returns. This is no
 function of the binary: the caller of NewEngine chooses its fetcher. -/
 abbrev fetchBase : Word := 0x20000
+
+/-- The method of a fetcher that knows all outputs that one transaction spends. Its
+caller also chooses this fetcher. -/
+abbrev searchBase : Word := 0x20002
+
+/-- A fetcher for all inputs holds a pointer to the transaction and the records of
+the spent outputs in the order of the inputs. It returns the record for the first
+input with the outpoint at `key`, or nil. -/
+def search (m : Memory) (obj key : Word) : Word :=
+  let points := (Spend.TxRead.body m (readLE m obj 8)).inputs.val.map TxIn.prevout
+  let k := points.idxOf (SigHashes.pointAt m key)
+  if k < points.length then obj + 8 + word (32 * k) else 0
 
 /-- The tag whose text is at `a`. -/
 def tagName (a : Word) : String :=
@@ -182,7 +197,8 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     extend A s (s.regs 10) [UInt8.ofBitVec ((s.regs 11).truncate 8)]
   else if s.pc = btcdRV64BufferWriteBase then extend A s (s.regs 10) (arg 11 12)
   else if s.pc = btcdRV64BinaryWriteBase then
-    extend A s (s.regs 11) (ShaReply.argument m (s.regs 15) 4)
+    extend A s (s.regs 11)
+      (ShaReply.argument m (s.regs 15) (if s.regs 14 = SigHashes.int64Type.1 then 8 else 4))
   else if s.pc = btcdRV64WriteOutPointBase then
     extend A s (s.regs 11) (ShaReply.argument m (s.regs 14) 36)
   else if s.pc = btcdRV64TaggedHashBase then
@@ -209,6 +225,8 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     (0, ret s 0 0 0 (writeList m (s.regs 2 + word 8) (Ripemd160.ripemd160 (arg 10 11))))
   else if s.pc = btcdRV64Sha1SumBase then
     (0, ret s 0 0 0 (writeList m (s.regs 2 + word 8) (Sha1.sha1 (arg 10 11))))
+  else if s.pc = searchBase then
+    (0, ret s (search m (s.regs 10) (s.regs 2 + 8)) 0 0 m)
   else (0, ret s 0 0 0 m)
 
 /-- The records are unchanged, or they hold new valid values. -/

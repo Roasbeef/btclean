@@ -102,7 +102,7 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
       (items := c.things c.items.length) (room := c.items.length) (program := program)
       (more := 0)
       ⟨dawned l parses (.inr (program_bare found)) (by decide) (by decide) ?_, ⟨rfl, rfl, none⟩,
-        ⟨rfl, rfl⟩, ?_, le_rfl, ?_⟩
+        ⟨rfl, rfl⟩, ?_, (by decide : 48 ≤ 136), ?_⟩
       (fun many => absurd many (Nat.not_lt.mpr (by
         rw [things_length]
         exact few.trans (by decide))))
@@ -152,7 +152,8 @@ theorem nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
       (items := c.things c.items.length) (room := c.items.length) (program := program)
       (more := 0)
       ⟨dawned l parses (.inr bare) (by decide) (by decide) ?_, ⟨rfl, rfl⟩,
-        ⟨rfl, rfl⟩, ?_, memory_word (k := 18) (by decide), list_seen, le_rfl, ?_⟩
+        ⟨rfl, rfl⟩, ?_, memory_word (k := 18) (by decide), list_seen,
+          (by decide : 48 ≤ 136), ?_⟩
       (fun many => absurd many (Nat.not_lt.mpr (by
         rw [things_length]
         exact few.trans (by decide))))

@@ -20015,5 +20015,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.FetchAll.fetchTurns
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.lateRun
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.agrees_late
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.late_example
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.late_spend
 
 end Tests.AxiomAudit

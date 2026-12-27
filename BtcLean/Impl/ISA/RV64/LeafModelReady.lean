@@ -282,7 +282,7 @@ theorem leaf_ready (l : P.Fits) (parses : Spend.Parses P.script) (deep : need �
     (rich : P.script.length * fee + spare ≤ 8 * (2 ^ 42 - 6088)) :
     Ready (P.job spend fee need) (P.dawn depth spare) P.memory where
   frame := leaf_frame l small
-  area := ⟨deep, (by decide : 16 ≤ 48)⟩
+  area := ⟨deep, (by decide : 16 ≤ 136)⟩
   holds := holds_leaf l small
   small := by
     change P.args.reverse.length + 0 ≤ 1000

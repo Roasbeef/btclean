@@ -184,7 +184,7 @@ theorem dawned (l : b.scene.Fits) (parses : Spend.Parses (b.pair b.first).1)
   callback := memory_word (k := 54) (by decide)
   ready := {
     frame := seat_frame l small
-    area := ⟨deep, (by decide : 16 ≤ 48)⟩
+    area := ⟨deep, (by decide : 16 ≤ 136)⟩
     holds := holds_first l small
     small := Nat.zero_le _
     token := ⟨⟨memory_word (k := 22) (by decide), memory_word (k := 23) (by decide),

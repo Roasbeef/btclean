@@ -61,7 +61,9 @@ Further limits on Core:
 **One concrete state meets all premises for btcd.** This rules out a
 contradiction between them. For RV64 see
 [`every_example`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
-Taproot with witness items of at most 10,000 bytes, and for x86-64
+Taproot with witness items of at most 10,000 bytes, and
+[`late_spend`](../BtcLean/Impl/ISA/RV64/ModelLateVerdict.lean) for a caller that
+passes nil for the hashes. For x86-64 see
 [`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean).
 For Core's `agree_every` see `exists_every` on
 [RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendLoaded.lean) and on
@@ -85,7 +87,7 @@ merged only because a push to their base branch contained their commits.
 ### Next steps
 
 1. One theorem on btcd RV64 for callers with and without cached hashes, as on
-   x86-64, and a concrete state for the caller without them.
+   x86-64.
 2. The signature caches of btcd and Core.
 
 ## ISA proofs up to December 24, 2026 (UTC)

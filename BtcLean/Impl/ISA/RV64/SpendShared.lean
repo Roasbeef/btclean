@@ -206,9 +206,10 @@ theorem Held.closes (h : Held c.vm pair main room m) (small : d < 1003)
   have stage := first.push engine items small ptr (word bit.toNat) (word bit.toNat)
   rw [← eq, ← same] at stage
   have now : Held c.vm pair main (room - spent) t.mem := ⟨engine, h.pairIn, items, stage⟩
-  have slice : SliceAt t.mem (StackPush.slot main d) ptr (word bit.toNat) (word bit.toNat) := by
+  have slice : NewEngine.SliceAt t.mem (StackPush.slot main d) ptr (word bit.toNat)
+      (word bit.toNat) := by
     rw [same, eq]
-    simp (disch := decide) only [StackPush.write, SliceAt, DisjointRead.read_field,
+    simp (disch := decide) only [StackPush.write, NewEngine.SliceAt, DisjointRead.read_field,
       Scan.read_eight]
     trivial
   have base : readLE t.mem (StackPush.slot main d + 0) 8 = ptr := by simpa using slice.1

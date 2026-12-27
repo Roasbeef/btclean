@@ -91,7 +91,7 @@ theorem leaf_runs (l : P.Fits) (s : P.Spends spend) (parses : Spend.Parses P.scr
   have start := leaf_round l parses rich (spend := spend)
   rounds (w := P.dawn 0x3000 24) (leaf_steps l s)
     (fun I m extra => (N.image I m extra).texts _ (by in_image))
-    (by decide : 40 ≤ 48) enough (List.length_pos_iff.mpr some) start.call fun t _ _ =>
+    (by decide : 40 ≤ 136) enough (List.length_pos_iff.mpr some) start.call fun t _ _ =>
       .of_small t.opcode start.ready.holds.engine.wide.1 start.ready.small
 
 end BtcLean.Impl.ISA.RV64.Model

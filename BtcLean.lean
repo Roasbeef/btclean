@@ -12540,3 +12540,8 @@ import BtcLean.Impl.ISA.RV64.EngineLateReturned
 import BtcLean.Impl.ISA.RV64.EngineLateVerdict
 import BtcLean.Impl.ISA.RV64.EngineRested
 import BtcLean.Impl.ISA.RV64.EngineTaprootEmpty
+import BtcLean.Impl.ISA.RV64.GoRuntimeLate
+import BtcLean.Impl.ISA.RV64.ModelLate
+import BtcLean.Impl.ISA.RV64.ModelLateVerdict
+import BtcLean.Impl.ISA.RV64.ModelLedger
+import BtcLean.Impl.ISA.Spend.MessageSizes

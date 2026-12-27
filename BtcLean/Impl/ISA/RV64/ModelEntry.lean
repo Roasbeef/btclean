@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
 
 variable {c : Scene} {flags : Script.Flags} {ctx : SpendContext}
-  {amount link purse object cap : Word}
+  {amount link purse object cache cap : Word}
   {n k depth : Nat} {r : Nat → Word} {rest : State → State → Prop} {hash : Bool}
   {g : Fin 4 → Word} {vm pair main alt : Word} {s : State}
   {m heap : Memory}
@@ -55,8 +55,9 @@ def Placed (c : Scene) (r : Nat → Word) (rest : State → State → Prop) (k :
 
 /-- The push of a redeem script takes at most eleven words. -/
 theorem answered_placed (l : c.Fits) :
-    Placed c (passing c flags amount link purse object) (answered c flags amount link purse object)
-      6081 := fun _ _ _ _ _ _ => rest_place (start_used l)
+    Placed c (handing cache c flags amount link purse object)
+      (Rest permissions respond root (handing cache c flags amount link purse object)) 6081 :=
+  fun _ _ _ _ _ _ => rest_place (start_used l)
 
 /-- After NewEngine the heap and the stack are ready for Execute. -/
 theorem built_arrival (l : c.Fits) (small : depth ≤ 2 ^ 40) (few : k ≤ 2 ^ 42)
@@ -80,10 +81,10 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
     (body : ctx.tx.body = c.body) (index : ctx.index = c.index)
     (witness : ctx.tx.inputWitness c.index = c.items) (small : depth ≤ 2 ^ 40)
     (few : k ≤ 2 ^ 42) (room : n ≤ 8 * (2 ^ 42 - k))
-    (place : Placed c (passing c flags amount link purse object) rest k) :
+    (place : Placed c (handing cache c flags amount link purse object) rest k) :
     EngineCaller permissions live given respond rest c.hashes
-      silent silent arena.strict (seat depth) n c.start (passing c flags amount link purse object)
-      root (pk := c.pk)
+      silent silent arena.strict (seat depth) n c.start
+      (handing cache c flags amount link purse object) root (pk := c.pk)
       (entry l flags amount link) flags ctx := by
   obtain ⟨one, two⟩ := script_low l
   obtain ⟨sig, pk⟩ := script_text l
@@ -129,7 +130,7 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
     lined := lined
     sized := sized
     body := ⟨body.trans same.symm, index⟩
-    area := ⟨(by decide : old = root + 160), le_rfl⟩
+    area := ⟨(by decide : old = root + 160), (by decide : 48 ≤ 136)⟩
     later := fun _ _ _ _ _ _ _ ret => by
       obtain ⟨arrival, enough⟩ := built_arrival l small few place ret
       exact ⟨arrival, room.trans enough⟩ }
@@ -149,7 +150,7 @@ witness program. -/
 theorem program_caller (l : c.Fits)
     (witness : ctx.tx.inputWitness c.index = c.items) :
     ProgramCaller permissions (library arena) arena.strict silent silent given c.start
-      (passing c flags ctx.amount.toBitVec link purse object) ctx c.index Scene.table
+      (handing cache c flags ctx.amount.toBitVec link purse object) ctx c.index Scene.table
       (c.things c.items.length) c.items.length 0x1000 32 inner 0x2000 0x1000 24000 where
   amount := rfl
   hasher := hash_tools l
