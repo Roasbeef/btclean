@@ -203,6 +203,7 @@ import BtcLean.Impl.ISA.RV64.Chain.UintToArith
 import BtcLean.Impl.ISA.RV64.Chain.UintEqual
 import BtcLean.Impl.ISA.RV64.Chain.UintMulWord
 import BtcLean.Impl.ISA.RV64.Chain.UintShl
+import BtcLean.Impl.ISA.RV64.Chain.UintShr
 import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Limbs

@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.Symbolic.Words
   facts say what a store to one word does to all of them.
 
   Checked claims:
-  * `limb_store`: a store changes one word of a number.
+  * `read_store_word`, `limb_store`: a store changes one word of a number.
   * `total_store`: it does not change the sum of the words below.
   * `limb_changes`: changes elsewhere keep every word.
 -/
@@ -31,15 +31,24 @@ theorem readLE_limb (m : Memory) (a : Word) (i : Nat) :
     readLE m (a + BitVec.ofNat 64 (4 * i)) 4 = BitVec.ofNat 64 (limb m a i) := by
   rw [limb, BitVec.ofNat_toNat, BitVec.setWidth_eq]
 
+/-- A loaded word after a store to word `i`. -/
+theorem read_store_word (m : Memory) (a v : Word) (hi : i < 2 ^ 30) (hj : j < 2 ^ 30) :
+    readLE (storeLE 4 m (a + BitVec.ofNat 64 (4 * i)) v) (a + BitVec.ofNat 64 (4 * j)) 4 =
+      if j = i then (v.setWidth 32).setWidth 64 else readLE m (a + BitVec.ofNat 64 (4 * j)) 4 := by
+  split_ifs with h
+  · subst h
+    exact read_four ..
+  · exact read_miss (apart_words hi hj h) ..
+
 /-- A store to word `i` changes only this word. -/
 theorem limb_store (m : Memory) (a v : Word) (hi : i < 2 ^ 30) (hj : j < 2 ^ 30) :
     limb (storeLE 4 m (a + BitVec.ofNat 64 (4 * i)) v) a j =
       if j = i then v.toNat % 2 ^ 32 else limb m a j := by
-  split_ifs with h
-  · subst h
-    rw [limb, read_four, BitVec.toNat_setWidth, BitVec.toNat_setWidth]
+  rw [limb, read_store_word m a v hi hj]
+  split_ifs
+  · rw [BitVec.toNat_setWidth, BitVec.toNat_setWidth]
     omega
-  · rw [limb, read_miss (apart_words hi hj h), limb]
+  · rfl
 
 /-- A store to word `i` keeps the sum of the words below. -/
 theorem total_store (m : Memory) (a v : Word) (hi : i < 2 ^ 30) (le : k ≤ i) :

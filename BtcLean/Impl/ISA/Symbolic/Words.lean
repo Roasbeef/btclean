@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.WideMachine
   * Narrowing undoes both extensions.
   * A small number has the same value as a signed and as an unsigned word.
   * Division of small numbers is division of natural numbers.
+  * The difference of two small numbers keeps its sign in 32 bits.
 -/
 
 namespace BtcLean.Impl.ISA.Symbolic
@@ -267,5 +268,83 @@ theorem remainder_small (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
   rw [BitVec.toInt_srem, toInt_small32 ha, toInt_small32 hb,
     toInt_small32 (lt_of_le_of_lt (Nat.mod_le a b) ha)]
   rfl
+
+private theorem sub_add (x y z : BitVec 64) : x - y + z = x + z - y := by
+  rw [BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.add_comm (-y),
+    BitVec.add_assoc]
+
+/-- A signed distance in 32 bits. -/
+theorem gap_wide (hi : i < 2 ^ 30) (hk : k < 2 ^ 30) :
+    ((BitVec.ofNat 64 i - BitVec.ofNat 64 k).setWidth 32).signExtend 64 =
+      BitVec.ofNat 64 i - BitVec.ofNat 64 k := by
+  apply BitVec.eq_of_toNat_eq
+  rw [toNat_signed, BitVec.toNat_setWidth, BitVec.toNat_sub, toNat_small (by omega),
+    toNat_small (by omega)]
+  split_ifs <;> omega
+
+/-- The next signed distance in 32 bits. -/
+theorem gap_next (hi : i + 1 < 2 ^ 30) (hk : k < 2 ^ 30) :
+    ((BitVec.ofNat 64 i - BitVec.ofNat 64 k + 1#64).setWidth 32).signExtend 64 =
+      BitVec.ofNat 64 (i + 1) - BitVec.ofNat 64 k := by
+  rw [← gap_wide hi hk, BitVec.ofNat_add]
+  congr 2
+  exact sub_add _ _ _
+
+/-- The next distance between two words of numbers. -/
+theorem gap_four (i k : Nat) :
+    BitVec.ofNat 64 (4 * i) - BitVec.ofNat 64 (4 * k) + 4#64 =
+      BitVec.ofNat 64 (4 * (i + 1)) - BitVec.ofNat 64 (4 * k) := by
+  rw [Nat.mul_succ, BitVec.ofNat_add]
+  exact sub_add _ _ _
+
+/-- A distance that is not negative. -/
+theorem gap_ge (le : k ≤ i) : BitVec.ofNat 64 i - BitVec.ofNat 64 k = BitVec.ofNat 64 (i - k) := by
+  have : BitVec.ofNat 64 i = BitVec.ofNat 64 (i - k) + BitVec.ofNat 64 k := by
+    rw [← BitVec.ofNat_add, Nat.sub_add_cancel le]
+  rw [this, BitVec.add_sub_cancel]
+
+/-- The sign of a distance. -/
+theorem gap_pos (hi : i < 2 ^ 30) (hk : k < 2 ^ 30) :
+    0 < (BitVec.ofNat 64 i - BitVec.ofNat 64 k).toInt ↔ k < i := by
+  rw [BitVec.toInt_eq_toNat_cond, BitVec.toNat_sub, toNat_small (by omega), toNat_small (by omega)]
+  split_ifs <;> omega
+
+/-- The distance zero. -/
+theorem gap_zero (hi : i < 2 ^ 30) (hk : k < 2 ^ 30) :
+    BitVec.ofNat 64 i - BitVec.ofNat 64 k = 0#64 ↔ i = k := by
+  rw [← BitVec.toNat_inj, BitVec.toNat_sub, toNat_small (by omega), toNat_small (by omega),
+    BitVec.toNat_ofNat]
+  omega
+
+/-- Four times a distance below zero. -/
+theorem gap_shift (h : k < 2 ^ 29) :
+    ((0#64 - BitVec.ofNat 64 k).setWidth 32).signExtend 64 <<< 2 =
+      0#64 - BitVec.ofNat 64 (4 * k) := by
+  rw [show (0#64) = BitVec.ofNat 64 0 from rfl, gap_wide (by decide) (by omega)]
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_sub, BitVec.toNat_sub,
+    toNat_small (by omega), toNat_small (by omega), toNat_small (by omega)]
+  omega
+
+/-- Complementing a number. -/
+theorem not_small (h : k + 1 < 2 ^ 64) :
+    BitVec.ofNat 64 k ^^^ 18446744073709551615#64 = 0#64 - BitVec.ofNat 64 (k + 1) := by
+  have ones : 18446744073709551615#64 = BitVec.allOnes 64 := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_allOnes, BitVec.toNat_ofNat]
+  rw [ones, BitVec.xor_allOnes]
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_not, BitVec.toNat_sub, toNat_small (by omega), toNat_small h,
+    BitVec.toNat_ofNat]
+  omega
+
+/-- The same one step before. -/
+theorem gap_shift_not (h : k + 1 < 2 ^ 29) :
+    ((BitVec.ofNat 64 k ^^^ 18446744073709551615#64).setWidth 32).signExtend 64 <<< 2 =
+      0#64 - BitVec.ofNat 64 (4 * k) + 18446744073709551612#64 := by
+  rw [not_small (by omega), gap_shift h, ← sub_literal _ (b := 4) rfl, Nat.mul_succ,
+    BitVec.ofNat_add, BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg,
+    BitVec.neg_add,
+    BitVec.sub_eq_add_neg, BitVec.add_assoc]
 
 end BtcLean.Impl.ISA.Symbolic
