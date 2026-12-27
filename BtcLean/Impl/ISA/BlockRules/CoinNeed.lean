@@ -45,6 +45,22 @@ def CoinTable.needAll (t : CoinTable) (txs : List Tx) (height : Nat) :
     CoinTable × List OutPoint :=
   CoinTable.needs txs height txs.tail.zipIdx (t, [])
 
+/-- The outpoints of a list for which the view has no entry. -/
+def CoinTable.missing (t : CoinTable) (os : List OutPoint) : List OutPoint :=
+  os.filter fun o => (t o).isNone
+
+/-- One more outpoint. -/
+theorem CoinTable.missing_take (t : CoinTable) {os : List OutPoint} {i : Nat}
+    (lt : i < os.length) : t.missing (os.take (i + 1)) =
+      if (t os[i]).isSome then t.missing (os.take i) else t.missing (os.take i) ++ [os[i]] := by
+  rw [missing, List.take_succ_eq_append_getElem lt, List.filter_append]
+  cases one : t os[i] <;> simp [one, missing]
+
+/-- There are at most as many outpoints. -/
+theorem CoinTable.missing_length (t : CoinTable) (os : List OutPoint) (i : Nat) :
+    (t.missing (os.take i)).length ≤ i :=
+  (List.length_filter_le ..).trans (List.length_take_le ..)
+
 /-- The position belongs to a transaction with this id. -/
 theorem placeAll_find {l : List (Tx × Nat)} {f : Hash256 → Option Nat} {h : Hash256} {j : Nat}
     (at_ : placeAll l f h = some j) : f h = some j ∨ ∃ tx, (tx, j) ∈ l ∧ tx.txid = h := by
