@@ -213,7 +213,8 @@ private theorem both (few : k < 2 ^ 27) (bits : t < 32) (small : j + k + 1 < 8)
       Leads p lib ⟨coreAMD64UintShrBase + 138#64, u, g, heap, fs⟩ (Shifted r f m fs v k t)) :
     Leads p lib ⟨coreAMD64UintShrBase + 115#64, u, g, heap, fs⟩ (Shifted r f m fs v k t) := by
   have next : j + 1 + k = j + k + 1 := by omega
-  have low := fun u g heap code => @low p lib fs m r f k v t (j + 1) u g heap host num gap code few bits (by omega)
+  have low := fun u g heap code =>
+    @low p lib fs m r f k v t (j + 1) u g heap host num gap code few bits (by omega)
   rw [next] at low
   obtain ⟨guard, guardFixed, keep, _, _⟩ := host
   obtain ⟨u0, u2, u3, u4, u6, u7, u8, u10, u11, kept, s14, s3, sg, changes, src⟩ := held
@@ -262,7 +263,8 @@ private theorem turn (few : k < 2 ^ 27) (bits : t < 32) (lt : i < 8)
       Leads p lib ⟨coreAMD64UintShrBase + 138#64, u, g, heap, fs⟩ (Shifted r f m fs v k t)) :
     Leads p lib ⟨coreAMD64UintShrBase + 158#64, u, g, heap, fs⟩ (Shifted r f m fs v k t) := by
   have low := fun j u g heap code => @low p lib fs m r f k v t j u g heap host num gap code few bits
-  have both := fun j u g heap code => @both p lib fs m r f k v t j u g heap host num gap code few bits
+  have both := fun j u g heap code =>
+    @both p lib fs m r f k v t j u g heap host num gap code few bits
   obtain ⟨guard, guardFixed, keep, _, _⟩ := host
   obtain ⟨u0, u2, u3, u4, u6, u7, u8, u10, u11, kept, s14, s3, sg, changes, src⟩ := held
   have code' := code .uintShr
