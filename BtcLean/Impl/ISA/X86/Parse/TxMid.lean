@@ -62,13 +62,15 @@ theorem TxMid.next (s : TxMid p lib H fs kind v l r m a b size q ver c rest heap
     (step : Since H [] S n heap out) (env : ParseHost p lib H fs kind v out)
     (feed : StreamAt (user p) H a b size rest' out)
     (inside : Covered S [(a, 32), (r 4 - 4824#64, 4832)])
-    (one : ∀ q ∈ S, Apart q (r 4 - 72#64, 80)) (two : ∀ q ∈ S, Apart q (r 4 - 304#64, 8))
+    (one : ∀ q ∈ S, Apart q (r 4 - 72#64, 4))
+    (saves : ∀ q ∈ S, Apart q (r 4 - 64#64, 72)) (two : ∀ q ∈ S, Apart q (r 4 - 304#64, 8))
     (three : ∀ q ∈ S, Apart q (r 4 - 256#64, 32)) :
     TxMid p lib H fs kind v l r m a b size q ver (c + n) rest' out := by
   have ⟨_, frame, _, pair, since, argument, outPlace, inPlace, here, there, version⟩ := s
   have ⟨_, stack, _, _, _, _, four, _, _, _, eight⟩ := site
   have low := since.owned owns.stack
-  have high := step.copy (taken_part low (b := r 4 - 72#64) (k := 80) (by region)) one
+  have high := step.copy (taken_part low (b := r 4 - 72#64) (k := 4) (by region)) one
+  have pushed := step.copy (taken_part low (b := r 4 - 64#64) (k := 72) (by region)) saves
   have spill := step.copy (taken_part low (b := r 4 - 304#64) (k := 8) (by region)) two
   have words := step.copy (taken_part low (b := r 4 - 256#64) (k := 32) (by region)) three
   have saved : ReaderFrame r v l out := by

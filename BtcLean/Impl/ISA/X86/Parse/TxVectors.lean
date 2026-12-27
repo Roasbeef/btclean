@@ -121,6 +121,7 @@ theorem txInputs (site : TxSite p r l a b size)
       (by simpa using ⟨by region, by region, by region⟩)
       (by simpa using ⟨by region, by region, by region⟩)
       (by simpa using ⟨by region, by region, by region⟩)
+      (by simpa using ⟨by region, by region, by region⟩)
   · exact step.copy (taken_part low (by region)) (by simpa using ⟨by region, by region, by region⟩)
   · exact step.copy (taken_part low (by region)) (by simpa using ⟨by region, by region, by region⟩)
 
@@ -181,6 +182,7 @@ theorem txOutputs (site : TxSite p r l a b size)
     rw [top, u4]
     bv_omega
   · exact s.next site owns step (env.frozen frozen) feed inside
+      (by simpa using ⟨by region, by region, by region⟩)
       (by simpa using ⟨by region, by region, by region⟩)
       (by simpa using ⟨by region, by region, by region⟩)
       (by simpa using ⟨by region, by region, by region⟩)
