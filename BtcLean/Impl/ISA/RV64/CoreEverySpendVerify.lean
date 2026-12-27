@@ -61,10 +61,12 @@ theorem verifyTaproot (services : Services p H lib S base encode pair)
       Served p lib post v) : Served p lib post u :=
   verifyNative (need := tapscriptNeed 402 32768 + R.items.length) services fixed code spend p2sh
     on entry (unlockRuns numbers) unlockBound le_rfl some (fun _ => by
-      have runs := CoreTaproot.runs_taproot (cell := R.cell) (flags := flags) services.sha tap.order
-        tap.cover services.faithful tap.spend tap.tools tap.linked witness.input size
-        (CoreTaproot.leafRuns_every services tap.cover tap.spend (tap.same ▸ spend.timelock)
-          (witness.items ▸ leaf))
+      have runs : CoreTaproot.Runs p H lib S base R.cell program
+          (X86.Eval.Consensus.argument flags) P.this R.witness
+          (tapscriptNeed 402 32768 + rows.length) _ :=
+        CoreTaproot.runs_taproot services.sha tap.order tap.cover services.faithful tap.spend
+          tap.tools tap.linked witness.input size (CoreTaproot.leafRuns_every services tap.cover
+            tap.spend (tap.same ▸ spend.timelock) (witness.items ▸ leaf))
       rw [witness.items, witness.count, tap.same, ← spend.flagsArg] at runs
       exact fun {_ _ _ _ _} => CoreTaproot.Runs.native runs) next
 
