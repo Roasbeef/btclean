@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.Parse.TxTakes
   * `output_takes`: an output takes its script and at least nine bytes more.
   * `item_takes`: a witness item takes at least one byte more.
   * `elems_take`: a sequence takes at least the same number of bytes for each record.
+  * `count_takes`: a count takes at least one byte.
   * `counted_found`, `counted_empty`: a vector is its count and its records.
 -/
 
@@ -91,6 +92,13 @@ theorem elems_short {α : Type} [Codec α] {least : Nat}
   · rfl
   · have := elems_take one h
     omega
+
+/-- A count takes at least one byte. -/
+theorem count_takes {n : UInt64} (h : CompactSize.decode bs = some (n, rest)) :
+    rest.length < bs.length := by
+  have some := Parse.size_length n
+  rw [CompactSize.decode_canonical _ _ _ h, List.length_append]
+  omega
 
 /-- A vector is its count and its records. -/
 theorem counted_found {α : Type} [Codec α] {n : UInt64}

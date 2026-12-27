@@ -6,6 +6,8 @@ import BtcLean.Impl.ISA.RV64.Decode.ReadVarInt
 
   Checked claims:
 
+  * `leads_outputRows`: behind the count, the function reads the outputs or returns an
+    error.
   * `leads_outputs`: behind the inputs, the function reads all outputs or returns an
     error.
 -/
@@ -135,5 +137,102 @@ theorem leads_outputRows (site : TxSite G S pool r start ws old) {c : Nat}
   · rv_fact
   · rv_fact
   · rv_fact
+
+set_option maxRecDepth 65536 in
+/-- Behind the inputs, the function reads the vector of outputs. -/
+theorem leads_outputs (site : TxSite G S pool r start ws old)
+    (st : TxState G S r ⟨r 2, ws, cost, m₀⟩ f 64 spare k W m s bs)
+    (total : readLE m (r 2 + 18446744073709551256#64) 8 = BitVec.ofNat 64 s.used)
+    (u2 : u 2 = r 2 + 18446744073709551136#64) (u27 : u 27 = G.thread)
+    (reserve : 8 * G.fee ≤ spare)
+    (fail : Codec.decode (α := CountedList TxOut) bs = .none → ∀ q heap t N, q 10 ≠ 0#64 →
+      ArenaMade G m₀ heap (r 8) old N t → out q heap)
+    (next : ∀ A P (ys : CountedList TxOut) rest heap t ps k' v,
+      Codec.decode bs = some (ys, rest) →
+      TxState G S r ⟨r 2, ws, cost, m₀⟩ f 64 spare k'
+        ((A, 32 * ys.val.length) :: (P, 8 * ys.val.length) :: W) heap t rest →
+      OutputsRead G r A P ys.val ps heap t → (∀ q ∈ s.kept ++ W, Same q m heap) →
+      Inside s.kept t.kept → Same (r 10, 4) m heap → Same (r 10 + 8#64, 24) m heap →
+      t.used = s.used + (ys.val.map fun x => x.scriptPubKey.code.val.length).sum →
+      readLE heap (r 2 + 18446744073709551256#64) 8 = BitVec.ofNat 64 t.used →
+      v 2 = r 2 + 18446744073709551136#64 → v 27 = G.thread → v 6 = r 10 →
+      v 11 = BitVec.ofNat 64 t.used →
+      Leads G.p G.lib ⟨btcdRV64TxDecodeBase + 2202#64, v, heap⟩
+        (Returned G ⟨pc, r, m₀⟩ ws cost out)) :
+    Leads G.p G.lib ⟨btcdRV64TxDecodeBase + 1362#64, u, m⟩
+      (Returned G ⟨pc, r, m₀⟩ ws cost out) := by
+  obtain ⟨now, own, frame, buffer, small, budget⟩ := st
+  have rt := site.lib.rt
+  have ready := site.ready
+  have whole := frame
+  obtain ⟨code, jumps, back, flag, tx, table, self, enc, buf, len, cap, arena⟩ := frame
+  have near := txOutputCount.loaded (code .txDecode)
+  unfold txRanges txDepth at ready
+  unfold txFrame txRanges at own
+  unfold txFrame txRanges txDepth at now
+  have own₂ := site.args.spill
+  have own₃ := site.args.tx
+  have own₄ := site.args.self
+  have own₅ := site.args.buf
+  go_rest 480
+  go_run
+  have hold := own.pool
+  go_keep hold leads_readVarInt (bs := bs) rt site.lib.gl site.lib.tables with q heap got
+  · exact table
+  replace own := own.keep hold bytes (by region)
+  unfold VarIntOut at got
+  rcases found : CompactSize.decode bs with _ | ⟨n, tail⟩
+  · rw [found] at got
+    go_run
+    rw [ite_eq_right got]
+    go_run
+    go_return
+    exact fail (counted_empty found) _ _ s W (by simpa only [readPut] using got)
+      (site.made own now)
+  rw [found] at got
+  obtain ⟨yes, buffer', count⟩ := got
+  have less := count_takes found
+  have paid := Nat.mul_le_mul_right G.fee less
+  rw [Nat.succ_mul] at paid
+  have saved := same_next (K := s.kept) (W := W) (fun _ _ _ _ => rfl) bytes fun _ => id
+  replace whole := whole.same code jumps (by region) (by region) (by region)
+  have total' : readLE heap (r 2 + 18446744073709551256#64) 8 = BitVec.ofNat 64 s.used := by
+    rv_fact
+  have version : Same (r 10, 4) m heap := by region
+  have inputs : Same (r 10 + 8#64, 24) m heap := by region
+  have st' {spare' : Nat} (le : spare' ≤ spare + 5 * G.fee) :
+      TxState G S r ⟨r 2, ws, cost, m₀⟩ f 64 spare' (k - 3 * G.fee) W heap s tail :=
+    ⟨now, own, whole, buffer', by omega, by omega⟩
+  rw [counted_found found] at fail
+  simp only [counted_found found] at next
+  have none : decodeElems (α := TxOut) n.toNat tail = .none → ∀ q heap t N, q 10 ≠ 0#64 →
+      ArenaMade G m₀ heap (r 8) old N t → out q heap := fun h => fail (by rw [h]; rfl)
+  obtain ⟨c, size⟩ : ∃ c, c = n.toNat := ⟨_, rfl⟩
+  have count' : q 10 = BitVec.ofNat 64 c := by
+    rw [count, size, show n.toNat = n.toBitVec.toNat from rfl, BitVec.ofNat_toNat,
+      BitVec.setWidth_eq]
+  rw [← size] at none next
+  go_run
+  refine leads_branch (fun low => ?_) fun high => ?_
+  swap
+  · replace high : ¬c ≤ 3728271 := by rwa [size]
+    refine txError_outputs site (by omega) _ heap s tail _ W (st' (by omega)) ?_ ?_
+      (none (elems_short (least := 9) (fun x t rest h => by have := output_takes h; omega)
+        (by omega)))
+    all_goals simp only [readPut]
+  replace low : c ≤ 3728271 := by rwa [size]
+  refine leads_outputRows site (st' (by omega)) low ?_ total' ?_ ?_ reserve none ?_
+  · rw [count] at count'
+    simpa only [readPut] using count'
+  · simp only [readPut]
+  · simp only [readPut]
+  intro A P xs rest heap' t ps k' v rows st'' read same inside one two used total'' v2 v27 v6 v11
+  have few : xs.length < 2 ^ 64 := by have := read.few; omega
+  refine next A P ⟨xs, few⟩ rest heap' t ps k' v ?_ st'' read (fun q mem x hit => ?_) inside
+    (fun x hit => (one x hit).trans (version x hit))
+      (fun x hit => (two x hit).trans (inputs x hit)) used total'' v2 v27 v6 v11
+  · rw [rows, Option.bind_some, CountedList.ofList?_eq_some few]
+    rfl
+  · exact (same q mem x hit).trans (saved q mem x hit)
 
 end BtcLean.Impl.ISA.RV64.Decode

@@ -27,6 +27,9 @@ code_window txInputStart := (BtcdDecodeRV64.image .txDecode) 714 246
 /-- One step of the loop over the inputs. -/
 code_window txInputStep := (BtcdDecodeRV64.image .txDecode) 960 324
 
+/-- The count of the outputs. -/
+code_window txOutputCount := (BtcdDecodeRV64.image .txDecode) 1362 40
+
 /-- The error about too many outputs. -/
 code_window txErrorOutputs := (BtcdDecodeRV64.image .txDecode) 1402 168
 
