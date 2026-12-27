@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.Spend.EveryFour
-import BtcLean.Impl.ISA.X86.ModelEngineHashing
+import BtcLean.Impl.ISA.X86.ModelKeeperHashing
 
 /-!
   # All four binaries on a block, with the caller of btcd's block validation
@@ -7,7 +7,8 @@ import BtcLean.Impl.ISA.X86.ModelEngineHashing
   btcd's block validation computes the signature hashes of a transaction once and passes them to
   every call of NewEngine. It does this only if the rules for witness programs are active and the
   transaction has witness data. Otherwise it passes nil, and NewEngine computes the hashes if it
-  needs them. This file covers both callers. Core gets its precomputed data in every case.
+  needs them. This file covers both callers. Each one also passes btcd's signature cache, whose code
+  runs too. Core gets its precomputed data in every case.
 
   Checked claims:
   * `validated`: for every input of a transaction in a block, btcd gives the verdict of the Script
@@ -52,8 +53,8 @@ def ValidatedRV64 (some' : Bool) (flags : Script.Flags) (coins : List Coin) (i :
     [RV64.Runtime.fetchBase] (RV64.Model.calling some' scene flags ctx.amount.toBitVec link)
     scene.whole RV64.Model.root ok
 
-/-- btcd on x86-64 does the same. Without cached hashes, the caller passes a fetcher that finds the
-output of every input. -/
+/-- btcd on x86-64 does the same, also with a signature cache. Without cached hashes, the caller
+passes a fetcher that finds the output of every input. -/
 def ValidatedX86 (some' : Bool) (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx)
     (input : TxIn) (coin : Coin) (f : X86.Flags) (ok : Bool) : Prop :=
   let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
@@ -66,8 +67,8 @@ def ValidatedX86 (some' : Bool) (flags : Script.Flags) (coins : List Coin) (i : 
     (X86.Model.placed tx.body i input sig pk (tx.inputWitness i)
       (bif some' then .one (outs, coin.output.value.toBitVec) else .every outs))
     (X86.Model.asking flags i pk ctx.amount.toBitVec
-      (bif some' then WitnessFixture.cache X86.Model.ledge else 0)) f X86.Model.old 0 0x400000
-    (X86.Model.place sig) (word sig.length) sig ok
+      (bif some' then WitnessFixture.cache X86.Model.ledge else 0) X86.Model.keeper) f
+    X86.Model.old 0 0x400000 (X86.Model.place sig) (word sig.length) sig ok
 
 /-- For every spend in range, btcd gives the verdict of the Script rule on both processors, with
 the hashes that its block validation passes. No two inputs spend the same outpoint. -/
@@ -104,11 +105,11 @@ theorem validated (h : SpendInRange coins i tx input coin)
   · rename_i short
     cases nil : cached flags tx with
     | true =>
-      exact X86.Model.engine_agrees_example h.limits h.ordered h.selected h.spent rfl rfl short
+      exact X86.Model.engine_agrees_cached h.limits h.ordered h.selected h.spent rfl rfl short
         h.locking paired h.fits nofun fun _ _ _ _ => rfl
     | false =>
-      exact X86.Model.engine_agrees_hashing h.limits apart h.ordered h.selected h.spent rfl rfl
-        short h.locking (long.trans (by decide)) (fun c mem =>
+      exact X86.Model.engine_agrees_hashing_cached h.limits apart h.ordered h.selected h.spent rfl
+        rfl short h.locking (long.trans (by decide)) (fun c mem =>
           (h.outputs.each _ (List.mem_map_of_mem mem)).trans (by decide)) paired h.fits
         fun _ on _ _ => no_witness nil on.1 h.selected
   · rename_i more

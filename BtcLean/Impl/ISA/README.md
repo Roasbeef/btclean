@@ -6146,8 +6146,9 @@ size. All four binaries refuse one with more than 10,000 bytes, and so does
 accept each of them.
 [validate_every_four](Spend/EveryCaller.lean) says the same for the caller in
 btcd's block validation. This caller passes the cached hashes of a transaction
-with witness data and nil for every other transaction. No two inputs may spend
-the same outpoint, which is a consensus rule.
+with witness data and nil for every other transaction. It also passes btcd's
+signature cache, and the code of this cache runs. No two inputs may spend the
+same outpoint, which is a consensus rule.
 [judge_every_cached](Spend/EveryCached.lean) also takes the caller in Core's
 block validation. There the code of Core's signature cache runs on a table with
 entries from valid signatures. One premise is about SHA-256: no input that the
@@ -6178,7 +6179,10 @@ the transaction hashes that the caller must have prepared.
   that fits in a block.
   [engine_agrees_hashing](X86/ModelEngineHashing.lean) takes any number of
   inputs. There a Taproot spend has no witness, as in a transaction without
-  witness data. [engine_refuses_far](X86/ModelFar.lean) is the state for an
+  witness data. The callers in [ModelKeeperAgrees](X86/ModelKeeperAgrees.lean),
+  [ModelKeeperLate](X86/ModelKeeperLate.lean) and
+  [ModelKeeperHashing](X86/ModelKeeperHashing.lean) also pass a signature cache
+  from NewSigCache. [engine_refuses_far](X86/ModelFar.lean) is the state for an
   input script with more than 10,000 bytes.
 * [RV64.CoreScriptHash.agree_every](RV64/CoreEverySpendVerify.lean) gives the
   return value and the status word of Core's VerifyScript on RV64, and

@@ -13162,6 +13162,13 @@ import BtcLean.Impl.ISA.X86.ModelEngineLate
 import BtcLean.Impl.ISA.X86.ModelLateHashes
 import BtcLean.Impl.ISA.X86.ModelEveryHashes
 import BtcLean.Impl.ISA.X86.ModelEngineHashing
+import BtcLean.Impl.ISA.X86.GoServicesCache
+import BtcLean.Impl.ISA.X86.LoopCacheTools
+import BtcLean.Impl.ISA.X86.ModelCacheObject
+import BtcLean.Impl.ISA.X86.ModelKeeper
+import BtcLean.Impl.ISA.X86.ModelKeeperAgrees
+import BtcLean.Impl.ISA.X86.ModelKeeperHashing
+import BtcLean.Impl.ISA.X86.ModelKeeperLate
 import BtcLean.Impl.ISA.X86.ModelFar
 import BtcLean.Impl.ISA.X86.ModelLateServices
 import BtcLean.Impl.ISA.SigCacheImages

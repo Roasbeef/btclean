@@ -20,8 +20,10 @@ import BtcLean.Impl.ISA.X86.EverySpendLinkedLoaded
   has neither the digest zero nor the digest of another such input or of a logged one. Without a
   cache there is no such premise, see `EveryFour`.
 
-  Limits: the caller of btcd passes a signature cache on RV64. On x86-64 it passes nil here. On RV64
-  the hash functions of both programs are the linked code. On x86-64 they are contracts.
+  On both processors the caller of btcd passes a signature cache too.
+
+  Limits: on RV64 the hash functions of both programs are the linked code. On x86-64 they are
+  contracts.
 -/
 
 namespace BtcLean.Impl.ISA.Spend
