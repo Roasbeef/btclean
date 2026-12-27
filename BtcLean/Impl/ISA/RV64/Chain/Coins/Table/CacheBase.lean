@@ -49,13 +49,13 @@ theorem ShortCoins.insert (h : ShortCoins coins) (spend : c.isSpendable = true) 
 
 /-- The cache at `v` stands for `coins`. The ranges are those of the cache and of the views
 below. -/
-def CacheView (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
+def CacheStands (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
     (coins : UtxoSet) (F : List (Word × Nat)) (m : Memory) : Prop :=
   ShortCoins coins ∧ ∃ s w under G, F = s.ranges v ++ G ∧ CacheHolds p H B v coins s w under G m
 
 /-- A cache on top of the views `B`. -/
 def cacheBase (B : CoinBase p H) : CoinBase p H where
-  holds := CacheView p H B
+  holds := CacheStands p H B
   taken := by
     rintro v coins F m ⟨-, s, w, under, G, rfl, holds⟩ f mem
     exact (List.mem_append.mp mem).elim (holds.cache.all_taken f) (B.taken holds.base f)

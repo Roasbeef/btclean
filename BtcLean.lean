@@ -669,6 +669,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin.Copy
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin.Bytes
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin.Start
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.GetCoin.Return
+import BtcLean.Impl.ISA.RV64.Chain.Coins.HaveCoin
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheView
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheCalls
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame
