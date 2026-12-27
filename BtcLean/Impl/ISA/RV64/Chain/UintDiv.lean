@@ -221,8 +221,45 @@ private theorem add {s : Word} {start : Memory} (regs : Regs cell r s u)
     obtain ⟨u2, u8, u9, u18, u19, u20, u21, u22, u23, u24, u25, u26, kept⟩ := regs
     have code' := code .uintDiv
     rv_run code'
-    trace_state
-    sorry
+    have one : readLE heap (r 2 + (18446744073709551448#64 + BitVec.ofNat 64 (4 * i))) 4 =
+        BitVec.ofNat 64 (limb start (r 2 - 168#64) i) := by
+      rw [near_base _ _ (b := 168) rfl, readLE_limb, rest i le_rfl lt]
+    have two : readLE start (r 2 + (18446744073709551480#64 + BitVec.ofNat 64 (4 * i))) 4 =
+        BitVec.ofNat 64 (limb start (r 2 - 136#64) i) := by
+      rw [near_base _ _ (b := 136) rfl, readLE_limb]
+    rw [one, two, ← BitVec.ofNat_add (limb start (r 2 - 168#64) i), ← BitVec.ofNat_add c] at code ⊢
+    have small := limb_lt start (r 2 - 168#64) i
+    have small' := limb_lt start (r 2 - 136#64) i
+    have place := near_base (r 2) (BitVec.ofNat 64 (4 * i)) (a := 18446744073709551448) (b := 168) rfl
+    have sum := carry_step (x := limb start (r 2 - 168#64) i + limb start (r 2 - 136#64) i) done
+    have added : Added r start (storeLE 4 heap (r 2 + (18446744073709551448#64 +
+        BitVec.ofNat 64 (4 * i))) (BitVec.ofNat 64 (c + (limb start (r 2 - 168#64) i +
+          limb start (r 2 - 136#64) i)))) (i + 1)
+        ((c + (limb start (r 2 - 168#64) i + limb start (r 2 - 136#64) i)) / 2 ^ 32) := by
+      rw [Added, total, total, total, place, total_store _ _ _ (by omega) le_rfl,
+        limb_store _ _ _ (by omega) (by omega), ite_eq_left rfl, toNat_small (by omega), sum]
+      ring
+    have rest' : ∀ j, i + 1 ≤ j → j < 8 → limb (storeLE 4 heap (r 2 + (18446744073709551448#64 +
+        BitVec.ofNat 64 (4 * i))) (BitVec.ofNat 64 (c + (limb start (r 2 - 168#64) i +
+          limb start (r 2 - 136#64) i)))) (r 2 - 168#64) j = limb start (r 2 - 168#64) j := by
+      intro j le lt
+      rw [place, limb_store _ _ _ (by omega) (by omega), ite_eq_right (by omega)]
+      exact rest j (by omega) lt
+    rw [step_up, upper_half (by omega)]
+    clear one two sum place
+    have low : (c + (limb start (r 2 - 168#64) i + limb start (r 2 - 136#64) i)) / 2 ^ 32 <
+        2 ^ 32 := by omega
+    generalize limb start (r 2 - 168#64) i + limb start (r 2 - 136#64) i = x at *
+    by_cases last : i = 7
+    · subst last
+      rw [ite_eq_left (by simp)]
+      refine more _ _ code (by constructor <;> rv_fact) (by region) ?_
+      rw [number_words _ _ 8, number_words _ _ 8, number_words _ _ 8, ← added,
+        show 32 * (7 + 1) = 256 from rfl, Nat.add_mul_mod_self_right]
+      exact (Nat.mod_eq_of_lt (total_lt fun i _ => limb_lt _ _ _)).symm
+    · rw [ite_eq_right (far_ne _ (by omega)).symm]
+      exact ih (i := i + 1) code (by constructor <;> rv_fact) (by rv_fact) (by rv_fact)
+        (by rv_fact) low (by omega) (by region) rest' added (by omega)
 
 end Add
 end
