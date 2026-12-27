@@ -92,7 +92,6 @@ theorem since_return {S : Word × Nat} (stores : Changes [(sp - 8#64, 40)] m mid
 
 /-- The slots of the frame survive the return of a node. -/
 theorem return_copy (stores : Changes [(sp - 8#64, 40)] m mid)
-    (stack : Owned (reads p) (writes p) 16 (sp - 4112#64, 4144))
     (own : H.Owned m (sp - 4112#64) 4144) (clear : Apart (sp - 4112#64, 4144) (x, 72))
     (gone : H.Release [(sp - 4104#64, 4096)] mid out x 72) : Copy mid out sp sp 32 := by
   have first := since_frame (S := (sp - 4112#64, 4144)) stores own (by region)
@@ -104,9 +103,8 @@ theorem return_copy (stores : Changes [(sp - 8#64, 40)] m mid)
   · exact (by region : Apart (sp - 4104#64, 4096) (sp, 32)).reads
 
 /-- One level of the step to the right child. The arguments are the facts of the theorem, the
-next level, the start of the loop and the two targets. -/
-macro "erase_down " code:ident later:ident stop:ident go:ident level:num start:num done:num
-    next:num : tactic =>
+next level and the start of the loop. -/
+macro "erase_down " code:ident later:ident stop:ident go:ident level:num start:num : tactic =>
   `(tactic|
   (change Leads p lib ⟨BitVec.ofNat 64 $start, u, g, m, fs⟩ post
    x_run $code
@@ -130,7 +128,7 @@ set_option maxRecDepth 65536 in
 theorem eraseDown (i : Fin 8) (host : Host p lib fs)
     (code : Loaded p CoreBlockAMD64.setErase.image m) (df : Forward u)
     (stack : Owned (reads p) (writes p) 16 (u 4 - 4112#64, 4144)) (now : eraseSlot u m i = x)
-    (own : Owned (reads p) (writes p) 8 (x, 72)) (clear : Apart (u 4 - 4112#64, 4144) (x, 72))
+    (own : Owned (reads p) (writes p) 8 (x, 72))
     (stop : readLE m (x + 24#64) 8 = 0#64 → ∀ w g heap, Changes [(u 4 - 8#64, 40)] m heap →
       Later (user p) m heap → SameLevels (i + 1) w heap u m →
       Leads p lib ⟨eraseDone i.succ, w, g, heap, fs⟩ post)
@@ -144,28 +142,28 @@ theorem eraseDown (i : Fin 8) (host : Host p lib fs)
   match i with
   | 0 =>
     change readLE m (u 4 + 16#64) 8 = x at now
-    erase_down code later stop go 1 8516812 8517192 8516835
+    erase_down code later stop go 1 8516812
   | 1 =>
     change readLE m (u 4 + 8#64) 8 = x at now
-    erase_down code later stop go 2 8516835 8517158 8516853
+    erase_down code later stop go 2 8516835
   | 2 =>
     change u 14 = x at now
-    erase_down code later stop go 3 8516853 8517128 8516866
+    erase_down code later stop go 3 8516853
   | 3 =>
     change u 15 = x at now
-    erase_down code later stop go 4 8516866 8517055 8516879
+    erase_down code later stop go 4 8516866
   | 4 =>
     change u 3 = x at now
-    erase_down code later stop go 5 8516879 8516988 8516888
+    erase_down code later stop go 5 8516879
   | 5 =>
     change u 12 = x at now
-    erase_down code later stop go 6 8516888 8517024 8516898
+    erase_down code later stop go 6 8516888
   | 6 =>
     change u 5 = x at now
-    erase_down code later stop go 7 8516898 8517088 8516911
+    erase_down code later stop go 7 8516898
   | 7 =>
     change u 2 = x at now
-    erase_down code later stop go 8 8516911 8516961 8516920
+    erase_down code later stop go 8 8516911
 
 /-- One level of the step to the left child. The arguments are the facts of the theorem, the
 level, the start of the code and the offset of the loop. -/
@@ -179,8 +177,7 @@ macro "erase_back " code:ident cover:ident live:ident nonzero:ident taken:ident 
        x 72 (by decide) $nonzero $live (by simp)
      region)) with q out same keeps gone
    rw [show u 4 + 18446744073709547512#64 = u 4 - 4104#64 by bv_omega] at gone
-   have frame := return_copy (sp := u 4) (m := m) (by region) (by assumption) $taken
-     (by assumption) gone
+   have frame := return_copy (sp := u 4) (m := m) (by region) $taken (by assumption) gone
    have back := fun fin => since_return (S := (u 4 - 4112#64, 4144)) (heap := fin) (sp := u 4)
      (m := m) (by region) $taken (by region) (by region) (by assumption) gone
    x_run $code
