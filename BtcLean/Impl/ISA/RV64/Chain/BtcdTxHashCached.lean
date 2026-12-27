@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTxHashFlag
-import BtcLean.Impl.ISA.RV64.Chain.Go.BoxCache
+import BtcLean.Impl.ISA.RV64.Chain.Go.IdResult
 import BtcLean.Impl.ISA.RV64.Chain.Go.Narrow
 
 /-!
@@ -35,20 +35,6 @@ theorem leads_txHash_old (code : Linked G.p BtcdMerkleRV64.image m)
   go_run
   go_return
 
-/-- What Tx.Hash returns for the structure at `b`. The new objects are `new`. -/
-structure IdResult (G : Program) (m : Memory) (hs : List (Word × Nat)) (b : Word) (tx : Tx)
-    (new : List (Word × Nat)) (q : Nat → Word) (heap : Memory) : Prop where
-  /-- The new objects are new. -/
-  fresh : ∀ s ∈ new, Fresh G m heap [] s
-  /-- The caches are right. -/
-  caches : Caches G heap (hs ++ new) b tx
-  /-- The result is one of the objects. -/
-  mem : (q 10, 32) ∈ hs ++ new
-  /-- It can be read. -/
-  shown : Shown G.p.readable 1 (q 10, 32)
-  /-- It has the id. -/
-  value : Symbolic.Bytes heap (q 10) tx.txid.bytes
-
 /-- Tx.Hash returns the id. -/
 theorem leads_txHash (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTypes S)
     (types' : MerkleTypes S)
@@ -62,7 +48,7 @@ theorem leads_txHash (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdType
     Leads G.p G.lib ⟨btcdRV64TxHashBase, r, m⟩
       (Returned G ⟨btcdRV64TxHashBase, r, m⟩ [(r 2 + 8#64, 8), (r 10 + 8#64, 24)]
         (4 * G.fee + 2 * tx.strippedSize) fun q heap =>
-          ∃ new, IdResult G m hs (r 10) tx new q heap) := by
+          ∃ new, IdResult G m hs (r 10) tx tx.txid new q heap) := by
   have length : tx.txid.bytes.length = 32 := tx.txid.length_val
   have cells := box.cells
   have cell : Owned G.p.readable G.p.writable 8 (r 10 + 8#64, 8) := by region
@@ -80,10 +66,10 @@ theorem leads_txHash (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdType
     · exact caches.wid.same (by simp only [readMemory]) (by simp) kept
     · exact caches.flag.same (by simp only [readMemory]) (by simp) kept
   rcases box.raw with ⟨nil, -⟩ | ⟨cap, raw⟩
-  · refine (leads_txHash_plain rt msg jumps code types (ready.less (by region) (covered_front (by region))
-      (separate_of (by region) fun _ _ => away_nil) le_rfl (by omega)) spill cell box.shown box.own box.own'
-      far none nil box.msg).mono fun t back => back.widen ready (by region) (by omega)
-        fun q heap ⟨new, obj, at_, value⟩ spares kept => ⟨[(q 10, 32)], ?_⟩
+  · refine (leads_txHash_plain rt msg jumps code types (ready.less (by region)
+      (covered_front (by region)) (separate_of (by region) fun _ _ => away_nil) le_rfl (by omega))
+      spill cell box.shown box.own box.own' far none nil box.msg).mono
+        fun t back => back.widen ready (by region) (by omega) fun q heap ⟨new, obj, at_, value⟩ spares kept => ⟨[(q 10, 32)], ?_⟩
     have shown : Shown G.p.readable 1 (q 10, 32) := ⟨Nat.mod_one _, obj.read⟩
     refine ⟨by simpa using new, ⟨.new at_ (new.ne_zero (by decide)) (by simp [length])
       (length ▸ shown) value, ?_, ?_⟩, by simp, shown, value⟩
