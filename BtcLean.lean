@@ -655,6 +655,15 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdBlockContextErrors
 import BtcLean.Impl.ISA.X86.Chain.BtcdBlockContextFinal
 import BtcLean.Impl.ISA.X86.Chain.BtcdBlockContextHeight
 import BtcLean.Impl.ISA.X86.Chain.BtcdBlockContextWitness
+import BtcLean.Impl.ISA.X86.Chain.BtcdBlockContextStates
+import BtcLean.Impl.ISA.X86.Chain.BtcdBlockContextVotes
+import BtcLean.Impl.ISA.X86.Chain.BtcdDeploymentStates
+import BtcLean.Impl.ISA.X86.Chain.Go.DeploymentOn
+import BtcLean.Impl.ISA.X86.Chain.Go.DeploymentStates
+import BtcLean.Impl.ISA.X86.Chain.Go.Stock
+import BtcLean.Impl.ISA.X86.Chain.Go.StockCall
+import BtcLean.Impl.ISA.X86.Chain.Go.StockTactic
+import BtcLean.Impl.ISA.X86.Chain.VoteInput
 import BtcLean.Impl.ISA.X86.Chain.BtcdBlockEach
 import BtcLean.Impl.ISA.X86.Chain.BtcdBlockErrors
 import BtcLean.Impl.ISA.X86.Chain.BtcdBlockFirst

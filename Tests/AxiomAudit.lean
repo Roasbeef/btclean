@@ -20700,6 +20700,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_contextBody
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_contextEntry
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_blockContext
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.deploymentStates
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_contextStates
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_contextVotes
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.runs_blockContext
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_newTransactions
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_firstSanity

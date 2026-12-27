@@ -359,6 +359,7 @@ The contracts for x86-64 have the same names and are in
 | `ForceActive`, `MinerConfirmationWindow` of a soft fork | btcd x86-64 | [`leads_pointerForced`](../BtcLean/Impl/ISA/X86/Chain/BtcdForced.lean) |
 | `checkBlockContext`, given `deploymentState` | btcd x86-64 | [`leads_blockContext`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContext.lean) |
 | `deploymentState`, given `thresholdState` | btcd x86-64 | [`leads_deploymentState`](../BtcLean/Impl/ISA/X86/Chain/BtcdDeploymentState.lean) |
+| `checkBlockContext` with the votes about CSV and SegWit, given `thresholdState` | btcd x86-64 | [`leads_contextVotes`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContextVotes.lean) |
 | `checkBlockSanity` and `checkBlockContext` decide the structure of a block | btcd x86-64 | [`passes_of_answers`](../BtcLean/Impl/ISA/X86/Chain/BlockPasses.lean) |
 
 ## The rule
@@ -517,6 +518,10 @@ The theorems have these conditions:
   index and remembers its answers. It assumes that the votes give the activation heights of
   CSV and SegWit, and that the runtime's maps meet
   [`StateLibrary`](../BtcLean/Impl/ISA/RV64/Chain/Go/StateLibrary.lean).
+  On x86-64,
+  [`leads_contextVotes`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContextVotes.lean) proves the
+  same from the code of `deploymentState`, and assumes what `thresholdState` returns
+  ([`ThresholdState`](../BtcLean/Impl/ISA/X86/Chain/ThresholdState.lean)).
 
 These theorems show that the conditions of each function can hold at once:
 
@@ -610,7 +615,8 @@ of them as a condition or prove that it changes no verdict.
   by the contract [`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean), and
   [`leads_contextVotes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContextVotes.lean) by two
   premises about the states that
-  [`SoftFork.state`](../BtcLean/Impl/ISA/BlockRules/SoftFork.lean) finds in the votes.
+  [`SoftFork.state`](../BtcLean/Impl/ISA/BlockRules/SoftFork.lean) finds in the votes. The
+  theorem of the same name for x86-64 has the same two premises.
 * btcd skips the scripts of blocks up to the latest checkpoint.
 * btcd checks the sum of the fees for overflow and not for the money range. The
   range follows from the value of all coins of a valid chain.

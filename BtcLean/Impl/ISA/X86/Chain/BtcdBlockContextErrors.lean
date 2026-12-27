@@ -15,25 +15,31 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdTxHashCached
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (Given Held BoxAt Caches boxCells)
+open BtcLean.Impl.ISA.RV64.Go (Answers BoxAt Caches DeploymentView Given Held boxCells)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go
 
-variable {G : Program} {S : Given} {c : SanityCall} {more : List (Word × Nat)} {e : Nat}
+variable {G : Program} {S : Given} {D : DeploymentView} {c : SanityCall}
+  {more old : List (Word × Nat)} {e : Nat}
   {q : Nat → Word} {heap : Memory} {tx : Tx} {b : Word} {f g : Flags} {fs : Word}
 
+/-- The function returns a RuleError. The answers about soft forks are still right. -/
+def ContextRefused (G : Program) (D : DeploymentView) (old : List (Word × Nat)) (c : SanityCall)
+    (q : Nat → Word) (heap : Memory) : Prop :=
+  q 0 = ruleErrorTable ∧ Answers D G.base c.start old heap
+
 /-- From this place on the function returns a RuleError. -/
-def ContextError (G : Program) (c : SanityCall) (f : Flags) (at_ : Word) (q : Nat → Word)
-    (g : Flags) (heap : Memory) (fs : Word) : Prop :=
+def ContextError (G : Program) (D : DeploymentView) (old : List (Word × Nat)) (c : SanityCall)
+    (f : Flags) (at_ : Word) (q : Nat → Word) (g : Flags) (heap : Memory) (fs : Word) : Prop :=
   Leads G.p G.lib ⟨at_, q, g, heap, fs⟩
-    (Returned G ⟨btcdAMD64BlockContextBase, c.u, f, c.start, fs⟩ c.writes c.cost fun q _ =>
-      q 0 = ruleErrorTable)
+    (Returned G ⟨btcdAMD64BlockContextBase, c.u, f, c.start, fs⟩ c.writes c.cost
+      (ContextRefused G D old c))
 
 set_option maxRecDepth 65536 in
 /-- The block is too heavy. -/
 theorem contextError_weight (libs : BlockContextLibs G S) (room : BlockContextRoom G c)
-    (st : BlockContextState G S c more (3 * G.fee + e) q heap) :
-    ContextError G c f 0x7c4415#64 q g heap fs := by
+    (st : BlockContextState G S D old c more (3 * G.fee + e) q heap) :
+    ContextError G D old c f 0x7c4415#64 q g heap fs := by
   have rt := libs.witness.rt
   have gl := libs.witness.gl
   have type : Within S.I (0xa42ba0#64, 48) := gl.ruleError.own
@@ -41,31 +47,37 @@ theorem contextError_weight (libs : BlockContextLibs G S) (room : BlockContextRo
   have limits : Within S.I (0xaf8000#64, 1024) := gl.limits
   have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.limitsShown
   context_open room st
-  clear boxes room
+  clear room
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
   dsimp only [SanityCall.A] at *
   unfold ContextError
   dsimp only
+  replace stock := stock.input limits
   replace now := now.input limits
+  xslot_first
   xgo_run
-  xgo_call rt.convT64 with v heap ⟨some, held, unseen, box, value⟩
+  xgo_stock rt.convT64 with v heap ⟨some, held, unseen, box, value⟩
+  replace stock := gain _ unseen
   xgo_run
-  xgo_call rt.sprintf _ _ _ _ _ [(v 0, 8), (0xaf8000#64, 1024)] 2 with v heap ⟨short, text, own⟩
+  xgo_stock rt.sprintf _ _ _ _ _ [(v 0, 8), (0xaf8000#64, 1024)] 2 with v heap ⟨short, text, own⟩
   · xgo_prints
   · xgo_prints
+  replace stock := gain _ text.unseen
   xgo_run
-  xgo_call rt.convT _ _ _ _ _ 24 8 with v heap ⟨new, _, _⟩
+  xgo_stock rt.convT _ _ _ _ _ 24 8 with v heap ⟨new, _, _⟩
+  replace stock := gain _ new.unseen
   xgo_run
   xgo_return
+  exact ⟨by xtx_fact, Stock.answers (by xcontext_stock)⟩
 
 set_option maxRecDepth 65536 in
 /-- A transaction is not final. The frame has its address. -/
 theorem contextError_final (libs : BlockContextLibs G S) (room : BlockContextRoom G c)
-    (st : BlockContextState G S c more (idCost G tx + 2 * G.fee + e) q heap) {i : Nat}
+    (st : BlockContextState G S D old c more (idCost G tx + 2 * G.fee + e) q heap) {i : Nat}
     (at_b : c.bs[i]? = some b) (one : c.txs[i]? = some tx) (box : BoxAt G.base S b tx)
     (small : tx.strippedSize < 2 ^ 31)
     (slot : readLE heap (c.u 4 + 18446744073709551512#64) 8 = b) :
-    ContextError G c f 0x7c42d1#64 q g heap fs := by
+    ContextError G D old c f 0x7c42d1#64 q g heap fs := by
   have rt := libs.witness.rt
   have gl := libs.witness.gl
   have type : Within S.I (0xa42ba0#64, 48) := gl.ruleError.own
@@ -76,7 +88,7 @@ theorem contextError_final (libs : BlockContextLibs G S) (room : BlockContextRoo
   have far : Apart (c.u 4 + 18446744073709551408#64, 8) (b, 64) := by
     refine box_far (now.less (w' := [(c.u 4 + 18446744073709551408#64, 8)]) (l' := []) (n' := [])
       (by region) (by region) (by region) le_rfl le_rfl) (.head _) box.own ?_ box.own'
-    exact fun x hit other => boxes.pool.away _ mem (c.u 4 + 18446744073709551400#64, 216) (.head _)
+    exact fun x hit other => stock.cell_away _ mem (c.u 4 + 18446744073709551400#64, 216) (.head _)
       x other ((by region : Part (c.u 4 + 18446744073709551408#64, 8)
         (c.u 4 + 18446744073709551400#64, 216)) x hit)
   have cost_ : idCost G tx = 4 * G.fee + 2 * tx.strippedSize := rfl
@@ -89,35 +101,39 @@ theorem contextError_final (libs : BlockContextLibs G S) (room : BlockContextRoo
       k 0 = b → Forward k → Leads G.p G.lib ⟨btcdAMD64TxHashBase, k, _, _, fs⟩ _)
   intro k at4 at5 at14 at46 at47 at0 clear
   have start_ : c.u 4 + 18446744073709551400#64 + 8#64 = k 4 + 8#64 := by rw [at4]
-  refine leads_boxId (d := G.deep + 248) (cost := idCost G tx) (h := tx.txid) now boxes cells at_b
-    one (fun ready caches => ?_) (by region) (by region) (by xgo_side) below (by region) (by region)
+  refine leads_stockId (d := G.deep + 248) (cost := idCost G tx) (h := tx.txid) now stock cells
+    at_b one (fun ready caches => ?_) (by region) (by region) (by xgo_side) below (by region)
+      (by region)
     clear at46 at47 at4 at14 (by omega) (by region) (by region) (by omega) ?_
   · rw [start_, ← at0] at ready ⊢
     exact leads_txHash rt libs.witness.msg libs.witness.types libs.witness.types' merkle sizes ready
       (by rw [at4]; region) (by rw [at4, at0]; region) (at0 ▸ box) (at0 ▸ caches) small
   rw [at4]
   intro new
-  xgo_next v heap ⟨boxes, mem, shown, value⟩
+  xgo_next v heap ⟨stock, mem, shown, value⟩
   rw [List.append_assoc] at mem
-  have own : Held G.base (c.u 4 + 18446744073709551400#64) heap (v 0, 32) := boxes.held _ mem
-  have far' : Away (v 0, 32) (contextRanges (c.u 4) (c.u 0)) := boxes.away _ mem
+  obtain ⟨own, far', stock⟩ := stock.hold mem
   generalize at_h : v 0 = h at *
-  clear boxes box room
+  clear box room
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
   dsimp only [SanityCall.A] at *
   replace now := now.hold own
+  xslot_first
   replace skirts := now.skirts
   xgo_run
-  xgo_call rt.sprintf _ _ _ _ _ [(h, 32)] 1 with v heap ⟨short, text, own⟩
+  xgo_stock rt.sprintf _ _ _ _ _ [(h, 32)] 1 with v heap ⟨short, text, own⟩
   · xgo_prints
   · intro i lt
     interval_cases i
     simp only [readMemory, Nat.reduceMul, Nat.reduceAdd, addLiterals, BitVec.add_zero,
       BitVec.add_assoc]
     exact .hashPointer (by region) (by region)
+  replace stock := gain _ text.unseen
   xgo_run
-  xgo_call rt.convT _ _ _ _ _ 24 8 with v heap ⟨new, _, _⟩
+  xgo_stock rt.convT _ _ _ _ _ 24 8 with v heap ⟨new, _, _⟩
+  replace stock := gain _ new.unseen
   xgo_run
   xgo_return
+  exact ⟨by xtx_fact, Stock.answers (by xcontext_stock)⟩
 
 end BtcLean.Impl.ISA.X86.Chain
