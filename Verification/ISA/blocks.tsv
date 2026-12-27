@@ -275,3 +275,7 @@ BtcdMerkleRV64	btcdRV64	ByteType	-	0x4a1a40	48
 BtcdMerkleRV64	btcdRV64	BoolType	-	0x4a1dc0	48
 BtcdMerkleRV64	btcdRV64	TxPointerType	-	0x52df20	48
 BtcdMerkleRV64	btcdRV64	TxBoxType	-	0x546d20	48
+BtcdSigOpsRV64	btcdRV64	TokenNext	github.com/btcsuite/btcd/txscript/v2.(*ScriptTokenizer).Next	-	-
+BtcdSigOpsRV64	btcdRV64	CountScript	github.com/btcsuite/btcd/txscript/v2.countSigOpsV0	-	-
+BtcdSigOpsRV64	btcdRV64	CountTx	github.com/btcsuite/btcd/blockchain.CountSigOps	-	-
+BtcdSigOpsRV64	btcdRV64	ConcatJump	runtime.concatstring4-tramp1	-	-

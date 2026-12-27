@@ -25,7 +25,7 @@ inductive Message (G : Program) (S : Given) (m : Memory) (l : List (Word × Nat)
     (shown : Shown G.p.readable 8 (c, 16)) (data : Shown G.p.readable 1 (d, 64))
     (use : Covered [(c, 16), (d, 64)] l) (value : Symbolic.Bytes m d bytes) :
     Message G S m l c bytes
-  /-- The stored bytes of a transaction in `Tx.Hash`. -/
+  /-- The bytes in `Tx.Hash` from which the witnesses have been cut out. -/
   | raw (d : Word) (bytes : List UInt8) (code : readLE m c 8 = 0x2b9318#64)
     (ptr : readLE m (c + 8#64) 8 = d)
     (size : readLE m (c + 16#64) 8 = BitVec.ofNat 64 bytes.length) (small : bytes.length < 2 ^ 32)
@@ -36,11 +36,15 @@ inductive Message (G : Program) (S : Given) (m : Memory) (l : List (Word × Nat)
   | stripped (tx : Tx) (code : readLE m c 8 = 0x2b0bd0#64)
     (shown : Shown G.p.readable 8 (c, 16)) (use : Covered [(c, 16)] l)
     (at_ : TxAt G S (readLE m (c + 8#64) 8) tx) : Message G S m l c (Codec.encode tx.body)
-  /-- The same in `Tx.Hash`. The closure knows the structure `btcutil.Tx`. -/
-  | boxed (tx : Tx) (b : Word) (code : readLE m c 8 = 0x2b92c8#64)
-    (ptr : readLE m (c + 8#64) 8 = b) (shown : Shown G.p.readable 8 (c, 16))
-    (box : Shown G.p.readable 8 (b, 8)) (use : Covered [(c, 16), (b, 8)] l)
-    (at_ : TxAt G S (readLE m b 8) tx) : Message G S m l c (Codec.encode tx.body)
+  /-- The stored bytes in `Tx.Hash`. The closure knows the structure `btcutil.Tx`, whose
+  slice is at the distance 40. -/
+  | boxed (b d : Word) (bytes : List UInt8) (code : readLE m c 8 = 0x2b92c8#64)
+    (ptr : readLE m (c + 8#64) 8 = b) (data : readLE m (b + 40#64) 8 = d)
+    (size : readLE m (b + 48#64) 8 = BitVec.ofNat 64 bytes.length) (small : bytes.length < 2 ^ 32)
+    (shown : Shown G.p.readable 8 (c, 16)) (box : Shown G.p.readable 8 (b + 40#64, 24))
+    (text : Shown G.p.readable 1 (d, bytes.length))
+    (use : Covered [(c, 16), (b + 40#64, 24), (d, bytes.length)] l)
+    (value : Symbolic.Bytes m d bytes) : Message G S m l c bytes
   /-- A transaction with its witness, by the method `Serialize`. -/
   | full (tx : Tx) (code : readLE m c 8 = 0x2b0b88#64)
     (shown : Shown G.p.readable 8 (c, 16)) (use : Covered [(c, 16)] l)

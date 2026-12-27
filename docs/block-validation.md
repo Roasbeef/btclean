@@ -48,6 +48,11 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |
+| `HashMerkleBranches` | btcd RV64 | [`leads_merkleBranches`](../BtcLean/Impl/ISA/RV64/Chain/BtcdMerkleBranches.lean) |
+| `rollingMerkleTreeStore.add` | btcd RV64 | [`leads_merkleAdd`](../BtcLean/Impl/ISA/RV64/Chain/BtcdMerkleLoop.lean) |
+| `Tx.Hash` | btcd RV64 | [`leads_txHash`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxHashCached.lean) |
+| `Tx.WitnessHash` | btcd RV64 | [`leads_txWitnessHash`](../BtcLean/Impl/ISA/RV64/Chain/BtcdWitnessHashCached.lean) |
+| `CalcMerkleRoot` | btcd RV64 | [`leads_calcMerkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/BtcdRootCalc.lean) |
 
 Everything else below is open.
 
@@ -348,3 +353,8 @@ is an example with a chain of up to 4000 blocks and the parameters of a network.
 If a function also writes fields of an input object, put these fields right behind
 the input and use the fields `behind` and `zero` of `Called`, as
 [`RunsContext`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsContext.lean) does.
+
+For a function that writes the caches of the transactions of a block, use
+`boxed_ready` and `boxes_rows` in
+[`Boxed`](../BtcLean/Impl/ISA/RV64/Chain/Model/Boxed.lean), as
+[`RunsMerkle`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsMerkle.lean) does.
