@@ -20555,4 +20555,19 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.runs_checkWitness
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.runs_contextualCheckBlock
 
+/-! ## Block connection and coin updates of Core on RV64 -/
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_checkTxInputs
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_getTransactionSigOpCost
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_calculateSequenceLocks
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_sequenceLocks
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_updateCoins
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_haveCoin
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_fetchCoin
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_storeCoin
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_giveCoin
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_spendCoin
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.connectLoop
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.connectWhole
+
 end Tests.AxiomAudit

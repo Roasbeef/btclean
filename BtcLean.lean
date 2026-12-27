@@ -1279,6 +1279,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.CleanState
 import BtcLean.Impl.ISA.RV64.Chain.Connect.CleanOutputs
 import BtcLean.Impl.ISA.RV64.Chain.Connect.CleanSpent
 import BtcLean.Impl.ISA.RV64.Chain.Connect.CleanRest
+import BtcLean.Impl.ISA.RV64.Chain.Connect.Outcomes
+import BtcLean.Impl.ISA.RV64.Chain.Connect.Whole
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant
