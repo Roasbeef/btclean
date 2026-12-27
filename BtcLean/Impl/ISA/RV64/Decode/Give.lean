@@ -11,8 +11,9 @@ import BtcLean.Impl.ISA.RV64.Decode.Gave
 
   Checked claims:
 
-  * `Now.gives`: the state behind such a call, and what remains to prove.
-  * `leads_give`: a call that gives ranges away and the rest of the caller.
+  * `Now.trades`, `Now.gives`: the state behind such a call, and what remains to prove.
+  * `leads_trade`: a call that gives ranges away and returns new ones, and the rest of the caller.
+  * `leads_give`: a call that only gives ranges away, and the rest of the caller.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Decode
@@ -31,23 +32,27 @@ theorem outside_both {x : Word} (one : Outside rs x) (two : Outside gs x) :
   (List.mem_append.mp mem).elim (fun mem => outside_iff.mp one s mem hit)
     fun mem => outside_iff.mp two s mem hit
 
-/-- The state behind a call that gave the ranges `gs` away. The ranges `hs` stay.
-The rest of the caller may give away `given'`. -/
-theorem _root_.BtcLean.Impl.ISA.RV64.Go.Now.gives {t : State}
+/-- The state behind a call that gave the ranges `gs` away. The ranges `hs` stay, and the ranges
+`new` are new or were parts of `gs`. The call took `c'` from the heap. The rest of the caller may
+give away `given'`. -/
+theorem _root_.BtcLean.Impl.ISA.RV64.Go.Now.trades {t : State}
     (now : Now G S ⟨r 2, ws, cost, m₀⟩ sp depth w l n k m)
     (pool : Pool G S ⟨r 2, ws, cost, m₀⟩ sp l (gs ++ hs) m) (far : ∀ s ∈ gs, Away s hs)
     (back : Gave G ⟨pc', v, m'⟩ rs gs c out' t) (frozen : Frozen G.p m' t.mem)
     (stores : Changes w m m') (top : v 2 = sp) (thread : v 27 = G.thread)
-    (sub : Covered rs w) (use : Covered rs l) (inner : Covered w l) (cheap : c ≤ k)
-    (off : ∀ s ∈ gs, Off G s)
-    (cover : ∀ x, G.heap.live m₀ x → Outside given x → Outside (gs ++ given') x)
-    (wider : ∀ x, Outside ws' x → Outside given x → Outside ws x)
-    (next : ∀ q heap, q 2 = sp → q 27 = G.thread →
-      Now G S ⟨r 2, w ++ hs, k - c, heap⟩ sp depth w l [] (k - c) heap →
-      Still S.I S.start heap → Spares l rs m' heap →
-      Pool G S ⟨r 2, w ++ hs, k - c, heap⟩ sp l hs heap → (∀ s ∈ hs, Same s m heap) →
-      out' q heap → Frozen G.p m' heap →
-      Leads G.p G.lib ⟨v 1, q, heap⟩ (Gave G ⟨pc, r, heap⟩ (w ++ hs) given' (k - c) out)) :
+    (sub : Covered rs w) (use : Covered rs l) (inner : Covered w l)
+    (off : ∀ s ∈ gs, Off G s) (wider : ∀ x, Outside ws' x → Outside given x → Outside ws x)
+    (next : ∀ q heap, q 2 = sp → q 27 = G.thread → out' q heap → Still S.I S.start heap →
+      G.heap.room m' ≤ G.heap.room heap + c →
+      ∃ new c' given', (∀ s ∈ new, Fresh G m' heap gs s) ∧ c' ≤ k ∧
+        G.heap.room m' ≤ G.heap.room heap + c' ∧
+        (∀ x, G.heap.live m₀ x → Outside given x → Outside (gs ++ given') x) ∧
+        (Now G S ⟨r 2, w ++ (hs ++ new), k - c', heap⟩ sp depth w l [] (k - c') heap →
+          Spares l rs m' heap →
+          Pool G S ⟨r 2, w ++ (hs ++ new), k - c', heap⟩ sp l (hs ++ new) heap →
+          (∀ s ∈ hs, Same s m heap) → Frozen G.p m' heap →
+          Leads G.p G.lib ⟨v 1, q, heap⟩
+            (Gave G ⟨pc, r, heap⟩ (w ++ (hs ++ new)) given' (k - c') out))) :
     Leads G.p G.lib t (Gave G ⟨pc, r, m₀⟩ ws' given cost out) := by
   have both := now.with_pool pool
   have was := both.stores (stores.mono fun _ => List.mem_append_left _)
@@ -72,6 +77,8 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Go.Now.gives {t : State}
     (kept x ⟨was.world.live x own, was.world.plain x own, (was.world.off x own).imp_right
       was.stack.high.trans⟩ (in_rs fun s mem hit => (now.able s mem x hit).2.2 own)
         (off_input own)).trans (was.world.still x own)
+  obtain ⟨new, c', given', fresh, cheap, spent, cover, next⟩ :=
+    next q heap same (same'.trans thread) result still room
   have world : World G S heap := { was.world with
     still := still
     live := fun x own => live x (was.world.live x own) (off_input own)
@@ -82,17 +89,37 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Go.Now.gives {t : State}
   have rooms := was.room
   have enough := was.enough
   dsimp only at rooms enough
-  have pool' : Pool G S ⟨r 2, w ++ hs, k - c, heap⟩ (v 2) l hs heap := {
-    able := fun s mem => pool.able s (List.mem_append_right _ mem)
+  have was_gs {s : Word × Nat} {x : Word} (mem : s ∈ new) (hit : Hits s x)
+      (use : G.heap.live m' x) : ∃ t ∈ gs, Hits t x := (fresh s mem x hit).2.2.2 use
+  have pool' : Pool G S ⟨r 2, w ++ (hs ++ new), k - c', heap⟩ (v 2) l (hs ++ new) heap := {
+    able := fun s mem x hit => by
+      rcases List.mem_append.mp mem with mem | mem
+      · exact pool.able s (List.mem_append_right _ mem) x hit
+      · refine ⟨(fresh s mem x hit).1, (fresh s mem x hit).2.1, fun own => ?_⟩
+        obtain ⟨t, one, two⟩ := was_gs mem hit (was.world.live x own)
+        exact (pool.able t (List.mem_append_left _ one) x two).2.2 own
     held := fun s mem x hit => by
-      have h := was.held s (List.mem_append_right _ (List.mem_append_right _ mem)) x hit
-      exact ⟨live x h.live (free fun t one other => far t one s mem x other hit), h.user, h.high⟩
+      rcases List.mem_append.mp mem with mem | mem
+      · have h := was.held s (List.mem_append_right _ (List.mem_append_right _ mem)) x hit
+        exact ⟨live x h.live (free fun t one other => far t one s mem x other hit), h.user, h.high⟩
+      · refine ⟨(fresh s mem x hit).2.2.1, (fresh s mem x hit).2.1, ?_⟩
+        by_contra low
+        obtain ⟨low, high⟩ := not_or.mp low
+        have top := was.stack.high
+        obtain ⟨t, one, two⟩ := was_gs mem hit (was.world.stack x (by omega) (by omega))
+        have := off t one x two
+        omega
     mine := fun s mem x hit _ out =>
       outside_iff.mp out s (List.mem_append_right _ mem) hit
-    away := fun s mem => pool.away s (List.mem_append_right _ mem) }
-  refine (next q heap same (same'.trans thread) ?_ still (fun s mem x hit out =>
+    away := fun s mem t at_ x hit other => by
+      rcases List.mem_append.mp mem with mem | mem
+      · exact pool.away s (List.mem_append_right _ mem) t at_ x hit other
+      · obtain ⟨u, one, two⟩ := was_gs mem hit
+          (was.held t (List.mem_append_left _ at_) x other).live
+        exact pool.away u (List.mem_append_left _ one) t at_ x two other }
+  refine (next ?_ (fun s mem x hit out =>
     kept x (was.held s (List.mem_append_left _ mem) x hit) out (off_gs mem hit)) pool'
-      (fun s mem x hit => ?_) result frozen).mono fun t h => ?_
+      (fun s mem x hit => ?_) frozen).mono fun t h => ?_
   · exact {
       world := world
       first := world
@@ -140,8 +167,59 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Go.Now.gives {t : State}
               (was.kept x safe out))
         rcases List.mem_append.mp mem with mem | mem
         · exact mine s (List.mem_append_left _ mem)
+        rcases List.mem_append.mp mem with mem | mem
         · exact mine s (List.mem_append_right _ (List.mem_append_right _ mem))
+        · intro hit
+          obtain ⟨t, at_, other⟩ := was_gs mem hit use
+          exact outside_iff.mp one.1 t at_ other
       out := h.out }
+
+/-- The state behind a call that gave the ranges `gs` away and returned nothing new. -/
+theorem _root_.BtcLean.Impl.ISA.RV64.Go.Now.gives {t : State}
+    (now : Now G S ⟨r 2, ws, cost, m₀⟩ sp depth w l n k m)
+    (pool : Pool G S ⟨r 2, ws, cost, m₀⟩ sp l (gs ++ hs) m) (far : ∀ s ∈ gs, Away s hs)
+    (back : Gave G ⟨pc', v, m'⟩ rs gs c out' t) (frozen : Frozen G.p m' t.mem)
+    (stores : Changes w m m') (top : v 2 = sp) (thread : v 27 = G.thread)
+    (sub : Covered rs w) (use : Covered rs l) (inner : Covered w l) (cheap : c ≤ k)
+    (off : ∀ s ∈ gs, Off G s)
+    (cover : ∀ x, G.heap.live m₀ x → Outside given x → Outside (gs ++ given') x)
+    (wider : ∀ x, Outside ws' x → Outside given x → Outside ws x)
+    (next : ∀ q heap, q 2 = sp → q 27 = G.thread →
+      Now G S ⟨r 2, w ++ hs, k - c, heap⟩ sp depth w l [] (k - c) heap →
+      Still S.I S.start heap → Spares l rs m' heap →
+      Pool G S ⟨r 2, w ++ hs, k - c, heap⟩ sp l hs heap → (∀ s ∈ hs, Same s m heap) →
+      out' q heap → Frozen G.p m' heap →
+      Leads G.p G.lib ⟨v 1, q, heap⟩ (Gave G ⟨pc, r, heap⟩ (w ++ hs) given' (k - c) out)) :
+    Leads G.p G.lib t (Gave G ⟨pc, r, m₀⟩ ws' given cost out) := by
+  refine now.trades pool far back frozen stores top thread sub use inner off wider ?_
+  intro q heap top' thread' result still room
+  refine ⟨[], c, given', by simp, cheap, room, cover, ?_⟩
+  rw [List.append_nil]
+  exact fun now' spares pool' bytes frozen =>
+    next q heap top' thread' now' still spares pool' bytes result frozen
+
+/-- A call that gives the ranges `gs` away and returns the ranges `new`, and the rest of the
+caller. -/
+theorem leads_trade (now : Now G S ⟨r 2, ws, cost, m₀⟩ sp depth w l n k m)
+    (pool : Pool G S ⟨r 2, ws, cost, m₀⟩ sp l (gs ++ hs) m) (far : ∀ s ∈ gs, Away s hs)
+    (call : Leads G.p G.lib ⟨pc', v, m'⟩ (Gave G ⟨pc', v, m'⟩ rs gs c out'))
+    (stores : Changes w m m') (top : v 2 = sp) (thread : v 27 = G.thread)
+    (sub : Covered rs w) (use : Covered rs l) (inner : Covered w l)
+    (off : ∀ s ∈ gs, Off G s) (wider : ∀ x, Outside ws' x → Outside given x → Outside ws x)
+    (next : ∀ q heap, q 2 = sp → q 27 = G.thread → out' q heap → Still S.I S.start heap →
+      G.heap.room m' ≤ G.heap.room heap + c →
+      ∃ new c' given', (∀ s ∈ new, Fresh G m' heap gs s) ∧ c' ≤ k ∧
+        G.heap.room m' ≤ G.heap.room heap + c' ∧
+        (∀ x, G.heap.live m₀ x → Outside given x → Outside (gs ++ given') x) ∧
+        (Now G S ⟨r 2, w ++ (hs ++ new), k - c', heap⟩ sp depth w l [] (k - c') heap →
+          Spares l rs m' heap →
+          Pool G S ⟨r 2, w ++ (hs ++ new), k - c', heap⟩ sp l (hs ++ new) heap →
+          (∀ s ∈ hs, Same s m heap) → Frozen G.p m' heap →
+          Leads G.p G.lib ⟨v 1, q, heap⟩
+            (Gave G ⟨pc, r, heap⟩ (w ++ (hs ++ new)) given' (k - c') out))) :
+    Leads G.p G.lib ⟨pc', v, m'⟩ (Gave G ⟨pc, r, m₀⟩ ws' given cost out) :=
+  (call.frozen G.keep).bind fun _ back => now.trades pool far back.1 back.2 stores top thread sub
+    use inner off wider next
 
 /-- A call that gives the ranges `gs` away, and the rest of the caller. -/
 theorem leads_give (now : Now G S ⟨r 2, ws, cost, m₀⟩ sp depth w l n k m)
