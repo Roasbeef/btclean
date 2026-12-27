@@ -213,7 +213,7 @@ theorem signMoved {d : Word} {h0 h1 : Memory} (host : Host p lib fs)
     (desk : Desk p r u heap) (script : readLE heap (r 4 - 412#64) 4 = 0#64)
     (slot1 : readLE heap (r 4 - 760#64) 8 = BitVec.ofNat 64 size)
     (u1 : u 1 = d + BitVec.ofNat 64 (bytes.length + 1)) (u3 : u 3 = b)
-    (u8 : u 8 = BitVec.ofNat 64 (bytes.length + 1)) (u9 : u 9 = d) (u0 : u 0 = d)
+    (u8 : u 8 = BitVec.ofNat 64 (bytes.length + 1)) (u0 : u 0 = d)
     (u13 : u 13 = 0#64) (u14 : u 14 = BitVec.ofNat 64 bytes.length)
     (next : ∀ u g heap, HeldBlock (user p) H (room r) m (bytes ++ [0]).length (bytes ++ [0]) d size
         heap →
@@ -357,7 +357,7 @@ theorem signByte (host : Host p lib fs) (heaps : lib.Covers (heapLibrary (native
   obtain rfl : cap = bytes.length := Nat.le_antisymm full now.held.vector.fit
   refine signStored host heaps stack stackTaken height now some few space u1 u13
     fun u g heap d h0 h1 now desk script slot1 u1 u3 u8 u9 u0 u13 u14 => ?_
-  refine signMoved host heaps stack stackTaken some few now desk script slot1 u1 u3 u8 u9 u0 u13
+  refine signMoved host heaps stack stackTaken some few now desk script slot1 u1 u3 u8 u0 u13
     u14 fun u g heap held desk script slot1 u1 u8 u9 u13 => ?_
   exact signCounted stack stackTaken (by omega) held desk script slot1 u1 u8 u9 u13
     fun u g heap => next u g heap d _
