@@ -35,8 +35,8 @@ private theorem front_slot (ring : Ring m p xs l) (away : Away (l, 48) (elements
   cases xs with
   | nil =>
     refine ⟨[], (by region : Covered [(l + 8#64, 8)] [(l, 48)]), fun _ mem => (nomatch mem),
-      (by region : Away (l + 8#64, 8) [(l, 8), (l + 16#64, 32)]), fun no => absurd rfl no, fun heap q _ one two _ =>
-        ⟨⟨one, two⟩, fun _ mem => (nomatch mem)⟩⟩
+      (by region : Away (l + 8#64, 8) [(l, 8), (l + 16#64, 32)]), fun no => absurd rfl no,
+      fun heap q _ one two _ => ⟨⟨one, two⟩, fun _ mem => (nomatch mem)⟩⟩
   | cons y ys =>
     have far : Apart (l, 48) (y, 40) := away _ (.head _)
     obtain ⟨near, others⟩ := List.pairwise_cons.mp apart
@@ -150,7 +150,8 @@ theorem ListAt.back (h : ListAt m l xs vs) (new : Away (x, 40) ((l, 48) :: eleme
     · intro s mem
       obtain rfl := List.mem_singleton.mp mem
       exact ⟨(y, 40), .tail _ (mem_elements (by simp)), by region⟩
-    · refine List.forall_mem_cons.mpr ⟨⟨(y, 40), mem_elements (by simp), by region⟩, fun t mem => ?_⟩
+    · refine List.forall_mem_cons.mpr
+        ⟨⟨(y, 40), mem_elements (by simp), by region⟩, fun t mem => ?_⟩
       exact ⟨t, more ▸ List.mem_append_left _ mem, .refl⟩
     · refine away_cons (by region) (away_cons (by region) fun t mem => ?_)
       exact apart_parts (near t mem).symm (by region) .refl
