@@ -452,6 +452,7 @@ import BtcLean.Impl.ISA.RV64.Chain.RootFrame
 import BtcLean.Impl.ISA.RV64.Chain.RootKnown
 import BtcLean.Impl.ISA.RV64.Chain.RootReject
 import BtcLean.Impl.ISA.RV64.Chain.CheckMerkleRoot
+import BtcLean.Impl.ISA.RV64.Chain.EntryPlace
 import BtcLean.Impl.ISA.RV64.Chain.Shape
 import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary
 import BtcLean.Impl.ISA.RV64.Chain.KeyOrder
@@ -12636,7 +12637,18 @@ import BtcLean.Impl.ISA.LentBytes
 import BtcLean.Impl.ISA.ObjectSeat
 import BtcLean.Impl.ISA.RV64.Chain.HeaderMove
 import BtcLean.Impl.ISA.RV64.Chain.HeaderRehash
+import BtcLean.Impl.ISA.RV64.Chain.IndexLookup
+import BtcLean.Impl.ISA.RV64.Chain.IndexNode
 import BtcLean.Impl.ISA.RV64.Chain.Sealed
+import BtcLean.Impl.ISA.RV64.Chain.SealedRun
+import BtcLean.Impl.ISA.RV64.Chain.EntrySet.PointersAt
+import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Cut
+import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Frame
+import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Cover
+import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Fields
+import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.NodeMade
+import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Regs
+import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Site
 import BtcLean.Impl.ISA.SigHashesElems
 import BtcLean.Impl.ISA.SpentKind
 import BtcLean.Impl.ISA.SpentRows
