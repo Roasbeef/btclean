@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.TaprootPicks
 import BtcLean.Impl.ISA.X86.SegwitNested
 import BtcLean.Impl.ISA.X86.TaprootAnnexReturn
-import BtcLean.Impl.ISA.TaprootPicks
 
 /-!
   # The annex option of the btcd BIP341 signature hash on x86-64
@@ -96,7 +96,8 @@ theorem annexOption (user : Canonical p) (code : Linked p I start (annexed scrip
       (now writer) (by omega) (by decide)) t0
       ((show Constant p I s.mem _ from ⟨table.1, table.2.1, table.now frame⟩).now frame')
       ht.seat.locals.effect.grown ?_ ?_ t1 t6 (by rw [t8]; exact room) ?_ ?_ ?_
-      (ht.room (fee := fee) (by change 0 + H.charge 40 + fee ≤ _; omega))).bind fun u ⟨ret, _, reply, effect⟩ => ?_
+      (ht.room (fee := fee) (by change 0 + H.charge 40 + fee ≤ _; omega))).bind fun u
+      ⟨ret, _, reply, effect⟩ => ?_
     · rw [t3]
       exact ht.run.buffer frame' (by omega) (by decide) buffer
     · rw [List.length_nil, Nat.zero_add]

@@ -1,11 +1,11 @@
 import BtcLean.Impl.ISA.InSlice
-import BtcLean.Impl.ISA.TaprootMessage
 import BtcLean.Impl.ISA.Spend.SerializerOutputs
+import BtcLean.Impl.ISA.TaprootMessage
 import BtcLean.Impl.ISA.X86.BufferRuns
 import BtcLean.Impl.ISA.X86.OutPointRun
 import BtcLean.Impl.ISA.X86.TxOutRun
-import BtcLean.Impl.ISA.X86.WireTag
 import BtcLean.Impl.ISA.X86.VarBytesRun
+import BtcLean.Impl.ISA.X86.WireTag
 
 /-!
   # The linked writers for a buffer on x86-64

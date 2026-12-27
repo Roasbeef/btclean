@@ -12272,3 +12272,10 @@ import BtcLean.Impl.ISA.X86.TagHashRuns
 import BtcLean.Impl.ISA.X86.TagHashState
 import BtcLean.Impl.ISA.X86.TagLookup
 import BtcLean.Impl.ISA.X86.TagRuns
+import BtcLean.Impl.ISA.HeapMove
+import BtcLean.Impl.ISA.HeapUnits
+import BtcLean.Impl.ISA.X86.EverySpendLoaded
+import BtcLean.Impl.ISA.X86.TapSpendLoaded
+import BtcLean.Impl.ISA.X86.TapSpendLoadedCall
+import BtcLean.Impl.ISA.X86.TapSpendLoadedMemory
+import BtcLean.Impl.ISA.X86.TapSpendOutside
