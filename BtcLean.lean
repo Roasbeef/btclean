@@ -258,7 +258,6 @@ import BtcLean.Impl.ISA.X86.Chain.IndexAdd.EntryNew
 import BtcLean.Impl.ISA.X86.Chain.IndexAdd.EntryRun
 import BtcLean.Impl.ISA.X86.Chain.IndexAdd.Frame
 import BtcLean.Impl.ISA.X86.Chain.IndexAdd.LateRegs
-import BtcLean.Impl.ISA.X86.Chain.IndexAdd.NewEntry
 import BtcLean.Impl.ISA.X86.Chain.IndexAdd.NodeMade
 import BtcLean.Impl.ISA.X86.Chain.IndexAdd.Regs
 import BtcLean.Impl.ISA.X86.Chain.IndexAdd.Site

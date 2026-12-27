@@ -32,22 +32,24 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {M b best fs 
 
 /-- The search finds the tip of the branch. -/
 private theorem parent_found (site : IndexSite p lib H M b n ks name t key x rest best fs r m)
-    (perm : ks'.Perm (z :: ks)) {a : Word}
+    (new : x.hash ∉ ks.map name) (perm : ks'.Perm (z :: ks)) {a : Word}
     (found : Found ks' (Function.update name z x.hash) x.prevBlockHash a)
     (fresh : z ∉ ks) : Parent rest a := by
   have other (y : Word) (mem : y ∈ ks) : Function.update name z x.hash y = name y :=
     Function.update_of_ne (by rintro rfl; exact fresh mem) ..
   rcases found with ⟨none, out⟩ | ⟨mem, named⟩
   · refine .inl ⟨none, ?_⟩
-    rcases site.parent with ⟨_, empty⟩ | ⟨y, mem, eq, _⟩
+    rcases site.parent new with ⟨_, _, empty⟩ | ⟨y, mem, eq, _⟩
     · exact empty
     · exact absurd (List.mem_map.mpr ⟨y, perm.mem_iff.mpr (.tail _ mem), (other y mem).trans eq⟩)
         out
   · rcases List.mem_cons.mp (perm.mem_iff.mp mem) with rfl | mem
     · rw [Function.update_self] at named
-      exact absurd named site.proper
+      rcases site.parent new with ⟨proper, _⟩ | ⟨y, inside, eq, _⟩
+      · exact absurd named proper
+      · exact absurd (List.mem_map.mpr ⟨y, inside, eq.trans named.symm⟩) new
     · rw [other a mem] at named
-      rcases site.parent with ⟨out, _⟩ | ⟨y, inside, eq, tip, some⟩
+      rcases site.parent new with ⟨_, out, _⟩ | ⟨y, inside, eq, tip, some⟩
       · exact absurd (List.mem_map.mpr ⟨a, mem, named⟩) out
       · obtain rfl := List.inj_on_of_nodup_map site.table.distinct mem inside (named.trans eq.symm)
         refine .inr ⟨?_, some, tip⟩
@@ -76,7 +78,8 @@ private theorem find_sealed {h : Word} {k : Hash256} {S : List (Word × Nat)}
 set_option maxRecDepth 65536 in
 /-- The function looks for the previous header in the table. -/
 theorem index_find (site : IndexSite p lib H M b n ks name t key x rest best fs r m)
-    (new : EntryNew p lib H M b n ks name t x fs r m z c n' ks' gone heap)
+    (new : x.hash ∉ ks.map name)
+    (made : EntryNew p lib H M b n ks name t x fs r m z c n' ks' gone heap)
     (regs : IndexRegs M r u) (u5 : u 5 = r 6) (u0 : u 0 = z) :
     Leads p lib ⟨coreAMD64AddToBlockIndexBase + 374#64, u, g, heap, fs⟩
       (Reached (coreAMD64AddToBlockIndexBase + 417#64) fs fun v out =>
@@ -86,7 +89,7 @@ theorem index_find (site : IndexSite p lib H M b n ks name t key x rest best fs 
           readLE out (z + 64#64) 4 = 0#64 ∧ readLE out (z + 128#64) 4 = 0#64 ∧
           readLE out (r 4 - 272#64) 8 = z + 40#64 ∧ LateRegs M z r v ∧
           Parent rest (v 0)) := by
-  obtain ⟨run, fields, previous, skip, height, status⟩ := new
+  obtain ⟨run, fields, previous, skip, height, status⟩ := made
   obtain ⟨u4, u12, u14, u15, df⟩ := regs
   have host := site.host
   have ⟨guard, guardFixed, keep, bytes, null⟩ := host
@@ -134,7 +137,7 @@ theorem index_find (site : IndexSite p lib H M b n ks name t key x rest best fs 
   have fresh : z ∉ ks := fun mem => run.fresh z (by simp [Hits]) (by
     simpa using site.table.live z mem 0 (by decide))
   refine .done ⟨rfl, rfl, run, fields.copied ?_ ?_, by x_fact, by x_fact, by x_fact, by x_fact,
-    by x_fact, by x_fact, by constructor <;> x_fact, parent_found site run.perm found fresh⟩
+    by x_fact, by x_fact, by constructor <;> x_fact, parent_found site new run.perm found fresh⟩
   · exact copy_keep (changes_copy stores (by simpa using ⟨by region, by region, by region,
       by region⟩)) changes (by simpa using by region)
   · exact copy_keep (changes_copy stores (by simpa using ⟨by region, by region, by region,

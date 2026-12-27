@@ -24,7 +24,7 @@ open BtcLean.Consensus.Pow (coreChainWork)
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Chain hiding Host IndexFrame IndexSite IndexCover insertParts wroteParts
-  entryParts lateParts EntryRun EntryLinked bestParts joinParts NewEntry new_entry LateRegs LastRegs
+  entryParts lateParts EntryRun EntryLinked bestParts joinParts new_entry LateRegs LastRegs
   index_best index_set handed_back Handed Reached reached leads_pause
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
@@ -66,7 +66,8 @@ private theorem index_last (site : IndexSite p lib H M b n ks name t key x rest 
     (work : number heap (z + 80#64) 32 = coreChainWork (x :: rest.headers)) :
     Leads p lib ⟨coreAMD64AddToBlockIndexBase + 686#64, u, g, heap, fs⟩
       (Reached (coreAMD64AddToBlockIndexBase + 129#64) fs fun v out =>
-        NewEntry p H M b n ks name t key x rest best r m z c n' ks' gone out ∧
+        NewEntry (user p) H M b n ks name t key x rest best (r 2) m z c n' ks' gone
+            (wroteParts M b n ks t r) (units (8 * (4 * ks.length + 32)) + 2) out ∧
           IndexFrame p fs r m out ∧ LastRegs z r v) := by
   have slot : readLE heap (r 2) 8 = best := by
     have copy : Copy m heap (r 2) (r 2) 8 := keeps_copy run.since.keeps site.slotTaken
@@ -136,7 +137,8 @@ theorem leads_addToBlockIndex
         (∃ y ∈ ks, name y = x.hash ∧ q 0 = y + 40#64 ∧ Frozen (user p) m out ∧
           Changes [(r 4 - 4568#64, 4568)] m out) ∨
         x.hash ∉ ks.map name ∧ ∃ z c n' ks' gone, q 0 = z + 40#64 ∧
-          NewEntry p H M b n ks name t key x rest best r m z c n' ks' gone out) := by
+          NewEntry (user p) H M b n ks name t key x rest best (r 2) m z c n' ks' gone
+            (wroteParts M b n ks t r) (units (8 * (4 * ks.length + 32)) + 2) out) := by
   have link := site.link
   have host := site.host
   have found := index_lookup (f := f) site
@@ -157,19 +159,19 @@ theorem leads_addToBlockIndex
     ⟨at_, base, c, n', ks', gone, added, regs, same5, u0⟩ => ?_
   obtain rfl := at_
   obtain rfl := base.symm
-  refine (index_find site added regs (same5.trans u5) u0).bind fun ⟨_, u, g, heap, _⟩ ⟨at_, base,
-    run, fields, named, previous, skip, height, status, saved, regs, parent⟩ => ?_
+  refine (index_find site new added regs (same5.trans u5) u0).bind fun ⟨_, u, g, heap, _⟩
+    ⟨at_, base, run, fields, named, previous, skip, height, status, saved, regs, parent⟩ => ?_
   obtain rfl := at_
   obtain rfl := base.symm
   refine (index_link site run fields named previous skip height status saved regs parent).bind
     fun ⟨_, u, g, heap, _⟩ ⟨at_, base, run, status, regs⟩ => ?_
   obtain rfl := at_
   obtain rfl := base.symm
-  refine (index_proof site run status regs).bind fun ⟨_, u, g, heap, _⟩ ⟨at_, base, run, status,
+  refine (index_proof site new run status regs).bind fun ⟨_, u, g, heap, _⟩ ⟨at_, base, run, status,
     regs, u5, proof⟩ => ?_
   obtain rfl := at_
   obtain rfl := base.symm
-  refine (index_sum site run status regs u5 proof).bind fun ⟨_, u, g, heap, _⟩ ⟨at_, base, run,
+  refine (index_sum site new run status regs u5 proof).bind fun ⟨_, u, g, heap, _⟩ ⟨at_, base, run,
     status, regs, u6, work⟩ => ?_
   obtain rfl := at_
   obtain rfl := base.symm

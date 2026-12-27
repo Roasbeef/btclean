@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Renamed
 import BtcLean.Impl.ISA.RV64.Chain.IndexEntry
 import BtcLean.Impl.ISA.X86.Chain.IndexAdd.EntryLinked
-import BtcLean.Impl.ISA.X86.Chain.IndexAdd.NewEntry
+import BtcLean.Impl.ISA.X86.Chain.IndexAdd.Wrote
 import BtcLean.Impl.ISA.X86.Chain.IndexBest
 import BtcLean.Impl.ISA.X86.Chain.IndexSet
 
@@ -18,7 +18,7 @@ open BtcLean.Consensus.Pow (coreChainWork)
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.RV64.Chain hiding Host IndexFrame IndexSite IndexCover insertParts wroteParts
-  entryParts lateParts EntryRun EntryLinked bestParts joinParts NewEntry new_entry
+  entryParts lateParts EntryRun EntryLinked bestParts joinParts new_entry
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
@@ -43,7 +43,8 @@ theorem new_entry (site : IndexSite p lib H M b n ks name t key x rest best fs r
     (slot : readLE mid (r 2) 8 = nextBest m best (z + 40#64) (coreChainWork (x :: rest.headers)))
     (set : Joined (user p) H (M + 128#64) t key (z + 40#64) out)
     (last : Since H [] (joinParts M t r) 1 mid out) (same : Frozen (user p) mid out) :
-    NewEntry p H M b n ks name t key x rest best r m z c n' ks' gone out ∧
+    NewEntry (user p) H M b n ks name t key x rest best (r 2) m z c n' ks' gone
+        (wroteParts M b n ks t r) (units (8 * (4 * ks.length + 32)) + 2) out ∧
       IndexFrame p fs r m out := by
   have own := run.own
   have stack := site.stack

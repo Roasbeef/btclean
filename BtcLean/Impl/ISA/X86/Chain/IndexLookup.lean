@@ -62,7 +62,7 @@ theorem index_lookup (site : IndexSite p lib H M b n ks name t key x rest best f
             s.regs 13 = hashCode x.hash ∧ Spells (r 4 - 264#64) x.hash.bytes s.mem) := by
   obtain ⟨host, code, header, uint, hasher, ones, one, cover, link, df, stack, top, stackTaken,
     table, more, set, setGap, slot, slotTaken, slotValue, bestWork, slotGap, gap, head, chain,
-    small, parent, proper, r7, room⟩ := site
+    small, parent, r7, room⟩ := site
   have ⟨guard, guardFixed, keep, bytes, null⟩ := host
   have code' := code .addToBlockIndex
   x_run code'

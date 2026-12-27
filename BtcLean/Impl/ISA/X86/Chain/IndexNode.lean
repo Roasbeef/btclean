@@ -57,7 +57,7 @@ theorem index_node (site : IndexSite p lib H M b n ks name t key x rest best fs 
           v 6 = BitVec.ofNat 64 (bucketOf n x.hash) ∧ v 2 = hashCode x.hash ∧ v 1 = z ∧
           v 8 = 1#64) := by
   obtain ⟨host, _, _, _, _, _, _, cover, _, _, stack, top, stackTaken, _, _, _, _, _, _, _, _, _,
-    gap, head, _, _, _, _, _, room⟩ := site
+    gap, head, _, _, _, _, room⟩ := site
   have ⟨guard, guardFixed, keep, bytes, null⟩ := host
   obtain ⟨u4, u12, u14, u15, df⟩ := regs
   have code' := frame.code .addToBlockIndex

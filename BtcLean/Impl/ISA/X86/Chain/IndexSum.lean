@@ -78,6 +78,7 @@ private theorem sum_loop {start : Memory} {post : State → Prop} {i k : Nat}
 set_option maxRecDepth 65536 in
 /-- The function copies the work below the entry. An empty branch has no work. -/
 private theorem below_copied (site : IndexSite p lib H M b n ks name t key x rest best fs r m)
+    (new : x.hash ∉ ks.map name)
     (run : EntryLinked p lib H M b n ks name t x rest fs r m z c n' ks' gone d heap)
     (regs : LateRegs M z r u) (u5 : u 5 = r 4 - 200#64) :
     Leads p lib ⟨coreAMD64AddToBlockIndexBase + 498#64, u, g, heap, fs⟩
@@ -102,7 +103,7 @@ private theorem below_copied (site : IndexSite p lib H M b n ks name t key x res
     clear code'
     rintro e ⟨stores, zero⟩
     exact .done ⟨rfl, rfl, stores, by constructor <;> x_fact, by x_fact, zero⟩
-  · have shown : Shown (reads p) 8 (y, 152) := site.tipShown (List.cons_ne_nil _ _)
+  · have shown : Shown (reads p) 8 (y, 152) := site.tipShown new (List.cons_ne_nil _ _)
     have some : y ≠ 0#64 := host.live (by region)
     rw [show Branch.tip ((y, h) :: rest) = y from rfl] at previous
     have work := chain.1.work
@@ -120,6 +121,7 @@ private theorem below_copied (site : IndexSite p lib H M b n ks name t key x res
 set_option maxRecDepth 65536 in
 /-- The function adds the work of the block and stores the sum in the entry. -/
 theorem index_sum (site : IndexSite p lib H M b n ks name t key x rest best fs r m)
+    (new : x.hash ∉ ks.map name)
     (run : EntryLinked p lib H M b n ks name t x rest fs r m z c n' ks' gone d heap)
     (status : readLE heap (z + 128#64) 4 = 0#64) (regs : LateRegs M z r u)
     (u5 : u 5 = r 4 - 200#64) (proof : number heap (r 4 - 200#64) 32 = blockProof x.bits) :
@@ -138,7 +140,7 @@ theorem index_sum (site : IndexSite p lib H M b n ks name t key x rest best fs r
     run.changed site changes (by simpa using by region)
       (List.forall_mem_singleton.mpr ⟨_, .head _, by region⟩)
       (by simpa using ⟨by region, by region, by region, by region⟩)
-  refine (below_copied site run regs u5).bind fun ⟨_, u, g, e, _⟩
+  refine (below_copied site new run regs u5).bind fun ⟨_, u, g, e, _⟩
     ⟨at_, base, stores, regs, u5, below⟩ => ?_
   obtain rfl := at_
   obtain rfl := base

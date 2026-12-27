@@ -29,8 +29,8 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {M b best fs 
 
 /-- The program can read the entry of the previous block. -/
 theorem IndexSite.tipShown (site : IndexSite p lib H M b n ks name t key x rest best fs r m)
-    (some : rest ≠ []) : Shown (reads p) 8 (rest.tip, 152) := by
-  rcases site.parent with ⟨_, none⟩ | ⟨y, mem, _, tip, _⟩
+    (new : x.hash ∉ ks.map name) (some : rest ≠ []) : Shown (reads p) 8 (rest.tip, 152) := by
+  rcases site.parent new with ⟨_, _, none⟩ | ⟨y, mem, _, tip, _⟩
   · exact absurd none some
   · have shown : Shown (reads p) 8 (y, 200) := (site.table.nodes y mem).shown
     rw [tip]
@@ -84,6 +84,7 @@ private theorem time_stored (site : IndexSite p lib H M b n ks name t key x rest
 set_option maxRecDepth 65536 in
 /-- The function writes the latest time of the branch and calculates the work of the block. -/
 theorem index_proof (site : IndexSite p lib H M b n ks name t key x rest best fs r m)
+    (new : x.hash ∉ ks.map name)
     (run : EntryLinked p lib H M b n ks name t x rest fs r m z c n' ks' gone d heap)
     (status : readLE heap (z + 128#64) 4 = 0#64) (regs : LateRegs M z r u) :
     Leads p lib ⟨coreAMD64AddToBlockIndexBase + 448#64, u, g, heap, fs⟩
@@ -101,7 +102,7 @@ theorem index_proof (site : IndexSite p lib H M b n ks name t key x rest best fs
   · rw [Branch.tip] at previous
     x_run code' 475
     exact time_stored site run status (by constructor <;> x_fact)
-  · have shown : Shown (reads p) 8 (y, 152) := site.tipShown (List.cons_ne_nil _ _)
+  · have shown : Shown (reads p) 8 (y, 152) := site.tipShown new (List.cons_ne_nil _ _)
     have some : y ≠ 0#64 := host.live (by region)
     rw [show Branch.tip ((y, h) :: rest) = y from rfl] at previous
     x_run code' 475
