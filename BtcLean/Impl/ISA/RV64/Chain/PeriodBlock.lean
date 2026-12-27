@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.PeriodFacts
   * `PeriodFacts.none`: there is no block behind the first period.
   * `PeriodBlock.code`: the state behind this block.
   * `PeriodBlock.valid`: a map with right states stays right with the state of this block.
+  * `PeriodBlock.read`: such a map has the right state for this block.
   * `insert_card`: it gets at most one more entry.
 -/
 
@@ -77,15 +78,24 @@ theorem PeriodBlock.code (h : PeriodBlock G S J j x y l) :
 /-- The state of this block can go into the map. -/
 theorem PeriodBlock.valid (h : PeriodBlock G S J j x y l) {s : Nat}
     (state : s = stateCode (periodState J.F J.period J.threshold J.chain j))
-    (old : ∀ H s, c.lookup (hashKey H) = some s → J.T H ≠ [] ∧ s = J.code H) :
-    ∀ H s', (c.insert (hashKey x.hash) s).lookup (hashKey H) = some s' →
-      J.T H ≠ [] ∧ s' = J.code H := fun H s' found => by
-  by_cases same : H = x.hash
+    (old : ∀ b s, c.lookup b = some s → ∃ H, b = hashKey H ∧ J.T H ≠ [] ∧ s = J.code H) :
+    ∀ b s', (c.insert (hashKey x.hash) s).lookup b = some s' →
+      ∃ H, b = hashKey H ∧ J.T H ≠ [] ∧ s' = J.code H := fun b s' found => by
+  by_cases same : b = hashKey x.hash
   · rw [same, Finmap.lookup_insert, Option.some.injEq] at found
-    rw [same, h.known, h.code, ← state, found]
+    refine ⟨x.hash, same, ?_⟩
+    rw [h.known, h.code, ← state, found]
     exact ⟨List.cons_ne_nil _ _, rfl⟩
-  · rw [Finmap.lookup_insert_of_ne _ fun eq => same (hashKey_injective eq)] at found
-    exact old H s' found
+  · rw [Finmap.lookup_insert_of_ne _ same] at found
+    exact old b s' found
+
+/-- The map has the right state for this block. -/
+theorem PeriodBlock.read (h : PeriodBlock G S J j x y l) {s : Nat}
+    (old : ∀ b s, c.lookup b = some s → ∃ H, b = hashKey H ∧ J.T H ≠ [] ∧ s = J.code H)
+    (found : c.lookup (hashKey x.hash) = some s) :
+    s = stateCode (periodState J.F J.period J.threshold J.chain j) := by
+  obtain ⟨H, same, -, state⟩ := old _ _ found
+  rw [state, ← hashKey_injective same, h.code]
 
 /-- One more entry. -/
 theorem insert_card {b : List (BitVec 8)} {s : Nat} :

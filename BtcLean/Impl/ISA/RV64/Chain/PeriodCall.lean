@@ -26,8 +26,8 @@ structure StatesAt (G : Program) (W : StateView) (T : Hash256 → List BlockHead
   /-- The map. -/
   map : W.holds m p ms c
   /-- Each entry is for a block of the index. The number is the state behind this block. -/
-  valid : ∀ H s, c.lookup (hashKey H) = some s →
-    T H ≠ [] ∧ s = stateCode (deploymentState (F.checker period threshold) F.speedy (T H))
+  valid : ∀ b s, c.lookup b = some s → ∃ H, b = hashKey H ∧ T H ≠ [] ∧
+    s = stateCode (deploymentState (F.checker period threshold) F.speedy (T H))
 
 /-- The chain `l` ends at the node in X11. The interface value in X12 and X13 asks for the fork
 `F` on the chain at `b`. The word at X14 points to the map with the states `c`. -/

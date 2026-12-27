@@ -81,7 +81,7 @@ theorem leads_periodKnown (libs : PeriodLibs G S V W t o g g') (facts : PeriodFa
       go_next q₁ heap₁ ⟨pool, bytes, map, elem, found, value⟩
       rw [present] at found
       obtain ⟨s, at_⟩ := Option.isSome_iff_exists.mp present
-      have right := (valid x.hash s at_).2.trans block.code
+      have right := block.read valid at_
       replace value := value s at_
       go_run 734
       refine .done ⟨rfl, e, cap, run'.next now pool ?_

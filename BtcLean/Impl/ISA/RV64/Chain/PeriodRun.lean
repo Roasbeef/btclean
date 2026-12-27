@@ -66,7 +66,7 @@ structure PeriodRun (G : Program) (S : Given) (W : StateView) (J : PeriodSite) (
   /-- The map. -/
   map : W.holds heap J.p ms c
   /-- The states in the map are right. -/
-  valid : ∀ H s, c.lookup (hashKey H) = some s → J.T H ≠ [] ∧ s = J.code H
+  valid : ∀ b s, c.lookup b = some s → ∃ H, b = hashKey H ∧ J.T H ≠ [] ∧ s = J.code H
   /-- The vote had started at the ends of the periods in the slice. -/
   begun : ∀ t < j, ∀ s ∈ J.F.start, s ≤ medianTimePast (J.chain.drop (t * J.period))
 

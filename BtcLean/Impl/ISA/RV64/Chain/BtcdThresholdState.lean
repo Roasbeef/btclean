@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdPeriodStart
   Checked claims:
   * `leads_thresholdState`: the function returns the state of the fork by the rules of btcd. The
     map has only right states after the call.
+  * `leads_askThreshold`: the call from another function that owns the map.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -118,5 +119,42 @@ theorem leads_thresholdState (libs : PeriodLibs G S V W t o g g') (code : VoteCo
     ⟨?_, two, three, ms, c'', ⟨map, valid⟩, card, fresh⟩
   rw [one, SoftFork.state, ite_eq_right free, deploymentState_last (by have := call.two; omega)]
   rfl
+
+/-- A call of `thresholdState`. The caller owns the ranges `ms` of the map as a pool. The call
+may give the map new ranges. -/
+theorem leads_askThreshold {A : Activation} {sp : Word} {w ls new ms : List (Word × Nat)}
+    {k : Nat} {m' : Memory} {post : State → Prop} (libs : PeriodLibs G S V W t o g g')
+    (code : VoteCode G m') (call : PeriodCall G S V T f n F d b i p period threshold l r m')
+    (states : StatesAt G W T F period threshold m' p ms c) (now : Now G S A sp depth w ls new k m)
+    (pool : Pool G S A sp ls ms m) (stores : Changes w m m') (link : (r 1).toNat % 2 = 0)
+    (top : r 2 = sp) (thread : r 27 = G.thread)
+    (deep : G.deep + 128 + 72 + 256 + 192 + 80 + 136 + 32 + 96 + 200 ≤ depth)
+    (sub : Covered [(sp + 8#64, 40), (i + 40#64, 4)] w)
+    (use : Covered [(sp + 8#64, 40), (i + 40#64, 4)] ls) (inner : Covered w ls)
+    (object : Covered [(r 13, 16)] ls)
+    (separate : Separate [(sp + 8#64, 40), (i + 40#64, 4)] [(r 13, 16)])
+    (cheap : periodCost G W (l.length / period) c.keys.card ≤ k)
+    (spill : Owned G.p.readable G.p.writable 8 (sp + 8#64, 40))
+    (next : ∀ q heap, q 2 = sp → q 27 = G.thread → Now G S A sp depth w ls new k m' →
+      Now G S A sp depth w ls new (k - periodCost G W (l.length / period) c.keys.card) heap →
+      Still S.I S.start heap → Spares ls [(sp + 8#64, 40), (i + 40#64, 4)] m' heap →
+      (q 10 = BitVec.ofNat 64 (stateCode (F.state period threshold l)) ∧ q 11 = 0#64 ∧
+        readLE heap (i + 40#64) 4 = 0#64 ∧ ∃ ms' c',
+          StatesAt G W T F period threshold heap p ms' c' ∧
+          c'.keys.card ≤ c.keys.card + l.length / period ∧ Pool G S A sp ls ms' heap ∧
+          ∀ s ∈ ms', Fresh G A.mem heap ms s) → Frozen G.p m' heap →
+      Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
+    Leads G.p G.lib ⟨btcdRV64ThresholdStateBase, r, m'⟩ post := by
+  subst top
+  have ready := now.ready_pool pool stores link rfl thread sub use object deep cheap separate
+  refine leads_renew now pool (ks := []) .nil (fun _ _ _ mem => (nomatch mem))
+    (leads_thresholdState libs code call states ready le_rfl pool.able (fun s mem u one => by
+      obtain ⟨q, two, part⟩ := object u one
+      exact fun x hit other => pool.away s mem q two x hit (part x other)) spill) stores rfl
+    thread sub use inner cheap fun q heap top thread was after still spares out frozen => ?_
+  obtain ⟨renew, -, -, state, error, free, ms', c', states, card, fresh⟩ := out
+  obtain ⟨pool', -, fresh'⟩ := renew ms' fresh
+  exact next q heap top thread was after still spares
+    ⟨state, error, free, ms', c', states, card, pool', fresh'⟩ frozen
 
 end BtcLean.Impl.ISA.RV64.Chain

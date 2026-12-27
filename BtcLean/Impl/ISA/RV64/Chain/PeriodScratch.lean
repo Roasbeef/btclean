@@ -34,7 +34,7 @@ theorem PeriodRun.next (run : PeriodRun G S W J e cap j ms c r q m heap k)
       [(r 2 + 18446744073709551416#64, 152), (r 2 + 18446744073709551568#64, 32),
         (r 2 + 8#64, 40), (J.i + 40#64, 4), (e, 8 * cap), (r 13, 16)] ms' heap')
     (map : W.holds heap' J.p ms' c') (fresh : ∀ s ∈ ms', Fresh G m heap' J.old s)
-    (valid : ∀ H s, c'.lookup (hashKey H) = some s → J.T H ≠ [] ∧ s = J.code H)
+    (valid : ∀ b s, c'.lookup b = some s → ∃ H, b = hashKey H ∧ J.T H ≠ [] ∧ s = J.code H)
     (code : VoteCode G heap') (top : u 2 = r 2 + 18446744073709551416#64) (gor : u 27 = G.thread)
     (free : readLE heap' (J.i + 40#64) 4 = 0#64)
     (home : Same (r 2 + 18446744073709551416#64, 8) heap heap')
