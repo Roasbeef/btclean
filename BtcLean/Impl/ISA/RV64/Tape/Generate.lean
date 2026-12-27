@@ -29,6 +29,7 @@ elab "read_function " f:ident fuel:num : command => do
       name := extract, levelParams := [], type := mkConst ``Extract
       value := toExpr (⟨t.ops, outs⟩ : Extract), hints := .abbrev, safety := .safe }
     setIrreducibleAttribute extract
+    addDocStringCore extract s!"The operations of `{name}`."
     addDecl <| .thmDecl {
       name := name.str "checked", levelParams := []
       type := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool)

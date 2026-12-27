@@ -22,7 +22,7 @@ variable {p : Permissions} {H : GoHeap} {lib : Library} {d fee cost : Nat} {I : 
   {start : Memory} {s t : State} {digest bytes : List UInt8} {k n : Nat}
 
 /-- Each byte of a stored digest. -/
-private theorem Stamped.byte (h : Stamped p H k n digest s t) (size : digest.length = n) (i : Nat)
+private theorem Stamped.byte (h : Stamped p H k n digest s t) (i : Nat)
     (lt : i < n) (small : n < 2 ^ 64) :
     t.mem (s.regs 4 + 8 + word i) = (digest.getD i 0).toBitVec := by
   have len : (word n).toNat = n := by
@@ -74,7 +74,7 @@ theorem hash160_joined (user : Canonical p) : PayToHash.Hashes160 p (joined p H 
       (by omega) size room legal source deep).joined all fun t reply => ?_
     have done := reply.hash160 e.run.pc
     rw [sliced, ShaReply.reads size (by omega) stored] at done
-    exact ⟨reply.back, fun i lt => done.byte (Hash160.hash160_length _) i lt (by decide),
+    exact ⟨reply.back, fun i lt => done.byte i lt (by decide),
       done.2.weaken (Nat.zero_le _)⟩
 
 /-- The linked code of RIPEMD-160 meets its contract. -/
@@ -86,7 +86,7 @@ theorem ripemd_joined : HashRoutine p (joined p H lib) H I start
       (by omega) size room legal source deep).joined all fun t reply => ?_).run fun _ h => .done h
     have done := reply.ripemd160 e.run.pc
     rw [sliced, ShaReply.reads size (by omega) stored] at done
-    exact ⟨reply.back, fun i lt => done.byte (Ripemd160.ripemd160_length _) i lt (by decide),
+    exact ⟨reply.back, fun i lt => done.byte i lt (by decide),
       (done.2.mono fun r one => by
         obtain rfl := List.mem_singleton.mp one
         exact ⟨_, .head _, 0, (BitVec.add_zero _).symm, by dsimp only; omega⟩).weaken
@@ -101,7 +101,7 @@ theorem sha1_joined : HashRoutine p (joined p H lib) H I start
       (by omega) size room legal source deep).joined all fun t reply => ?_).run fun _ h => .done h
     have done := reply.sha1 e.run.pc
     rw [sliced, ShaReply.reads size (by omega) stored] at done
-    exact ⟨reply.back, fun i lt => done.byte (Sha1.sha1_length _) i lt (by decide),
+    exact ⟨reply.back, fun i lt => done.byte i lt (by decide),
       (done.2.mono fun r one => by
         obtain rfl := List.mem_singleton.mp one
         exact ⟨_, .head _, 0, (BitVec.add_zero _).symm, by dsimp only; omega⟩).weaken

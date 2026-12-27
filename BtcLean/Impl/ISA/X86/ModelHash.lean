@@ -141,7 +141,7 @@ private theorem named (l : Fits body i input sig pk) :
   exact byte _ (by change _ < btcdAMD64Opcodes.size * 32; omega)
 
 /-- The inputs of the example keep their values. -/
-theorem lasting_frame (l : Fits body i input sig pk) :
+theorem lasting_frame :
     GoFrame permissions arena.heap (loopArea old 4096) thread (Lasting live old)
       (start body i input sig pk) (board mark body i input sig pk flags) :=
   board_frame board_used (by decide) (fun _ => issued_lasting) (fun _ => board_same) guard_held
@@ -172,7 +172,8 @@ theorem first_image (l : Fits body i input sig pk) :
 /-- The linked program outside the signature check. -/
 theorem hash_image (l : Fits body i input sig pk) :
     PayToHash.Image permissions issued (board mark body i input sig pk flags) := by
-  have frame := lasting_frame (mark := mark) (flags := flags) l
+  have frame := lasting_frame (body := body) (i := i) (input := input) (sig := sig) (pk := pk)
+    (mark := mark) (flags := flags)
   have sub := fun x (h : Lasting live old x) => issued_lasting h
   have before := first_image l
   exact {
@@ -322,7 +323,7 @@ theorem signer (l : Fits ctx.tx.body i input sig pk) (index : ctx.index = i)
     (flags := flags)
   exact {
     calls := Services.calls usable le_rfl
-    image := (image l).now (lasting_frame l) fun _ => issued_lasting
+    image := (image l).now lasting_frame fun _ => issued_lasting
     deep := by decide
     signs := {
       mask := (congrArg (readLE _ · 4) (BitVec.add_zero _).symm).trans
@@ -415,7 +416,7 @@ theorem hash_pair_example {coins : List Coin} {tx : Tx} {coin : Coin}
   have helper : Linked permissions issued
       (board true tx.body i input bytes (payToScriptHashScript digest) flags)
       (btcdAMD64DupNBase, btcdAMD64DupN) :=
-    (linked l (by simp [code, hashing])).later (lasting_frame l) fun _ => issued_lasting
+    (linked l (by simp [code, hashing])).later lasting_frame fun _ => issued_lasting
   refine PayToHash.agree_scriptHashKeyHash (opened l size seq.parses some' active)
     (signer (ctx := ⟨coins.map Coin.output, i, tx⟩) l rfl (seq.bounds redeem (by simp)).2
       (seq.bounds signature (by simp)).2) helper ordered selected spent left right active allowed
