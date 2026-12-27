@@ -244,7 +244,6 @@ theorem PassCall.leads (call : PassCall run p u) :
         start] at read
       rw [start] at word
       refine Eq.trans ?_ word
-      change (readLE w.mem (w.regs 4 + BitVec.ofNat 64 o) 4).truncate 32 = _
       rw [read]
       exact (BitVec.setWidth_setWidth_of_le _ (by decide)).trans (BitVec.setWidth_eq _)
   · have h := List.all_eq_true.mp run.sums k (List.mem_range.mpr lt)
