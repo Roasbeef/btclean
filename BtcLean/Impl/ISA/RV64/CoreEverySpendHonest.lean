@@ -10,8 +10,9 @@ import BtcLean.Impl.ISA.RV64.CoreEverySpendVerify
   Checked claims:
   * `agree_every_fair`: VerifyScript returns the judgment of `scriptCheck` for every spend if
     no query of the spend finds an entry for an invalid signature.
-  * `agree_every_honest`: this holds for a cache whose entries come from valid signatures,
-    unless two inputs of the hash of the cache collide.
+  * `agree_every_honest`: this holds for a cache whose entries come from the valid signatures
+    in a log, unless a query of the spend has the digest of another input in the log or the
+    zero digest.
   * `accept_every_honest`: with such a cache it accepts every valid spend.
 
   Limits: the machine code of SignatureCache::Get stays outside the proof. The contract
@@ -66,8 +67,8 @@ theorem agree_every_fair (throws : Throws p H lib S base)
   agree_every throws services fixed code spend witness needs at_ entry tap fun v done =>
     next v _ (cachedCheck_fair fair ▸ done)
 
-/-- With a cache whose entries come from valid signatures, VerifyScript returns the judgment of
-the consensus rule, unless two inputs of the hash of the cache collide. -/
+/-- With a cache whose entries come from the valid signatures in a log, VerifyScript returns the
+judgment of the consensus rule, unless a query of the spend is mistaken for one in the log. -/
 theorem agree_every_honest (throws : Throws p H lib S base)
     (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
@@ -84,12 +85,15 @@ theorem agree_every_honest (throws : Throws p H lib S base)
       tx'.inputWitness i ≠ [] →
         ∃ P input out, CoreTaproot.Supplies p H lib S base encode R.checker P
           (inputCheck seen coins i tx') input out)
-    (honest : ∀ c ∈ seen, c.Honest) (apart : ¬(inputCheck seen coins i tx').Collides)
+    {log : List (List UInt8)} (honest : ∀ c ∈ seen, c.Honest log)
+    (apart : ∀ q ∈ scriptCheckQueries flags
+        (SpendContext.spendChecker ⟨coins.map Coin.output, i, tx'⟩) coins i tx',
+      ¬(inputCheck seen coins i tx').Mistaken log q)
     (next : ∀ v status, VerifyDone p H S base u.mem R mine k
         (if scriptCheck flags coins i tx' then 1 else 0) status v → Served p lib post v) :
     Served p lib post u :=
   agree_every throws services fixed code spend witness needs at_ entry tap fun v done =>
-    next v _ ((cachedCheck_honest honest).resolve_right apart ▸ done)
+    next v _ ((cachedCheck_honest honest).resolve_right (by simpa using apart) ▸ done)
 
 /-- With such a cache VerifyScript accepts every valid spend. -/
 theorem accept_every_honest (throws : Throws p H lib S base)
@@ -108,11 +112,14 @@ theorem accept_every_honest (throws : Throws p H lib S base)
       tx'.inputWitness i ≠ [] →
         ∃ P input out, CoreTaproot.Supplies p H lib S base encode R.checker P
           (inputCheck seen coins i tx') input out)
-    (honest : ∀ c ∈ seen, c.Honest) (apart : ¬(inputCheck seen coins i tx').Collides)
+    {log : List (List UInt8)} (honest : ∀ c ∈ seen, c.Honest log)
+    (apart : ∀ q ∈ scriptCheckQueries flags
+        (SpendContext.spendChecker ⟨coins.map Coin.output, i, tx'⟩) coins i tx',
+      ¬(inputCheck seen coins i tx').Mistaken log q)
     (valid : scriptCheck flags coins i tx' = true)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k 1 0 v → Served p lib post v) :
     Served p lib post u :=
   accept_every throws services fixed code spend witness needs at_ entry tap
-    (((cachedCheck_honest honest).resolve_right apart).trans valid) next
+    (((cachedCheck_honest honest).resolve_right (by simpa using apart)).trans valid) next
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

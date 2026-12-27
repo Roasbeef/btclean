@@ -66,8 +66,10 @@ Further limits on Core:
 the verdict for the entries that the cache holds, whatever they are.
 `agree_every_honest` ([RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendHonest.lean),
 [x86-64](../BtcLean/Impl/ISA/X86/EverySpendHonest.lean)) concludes that the
-verdict is the one of `scriptCheck` if every entry comes from a valid signature,
-unless two inputs of the SHA-256 hash that names the entries collide.
+verdict is the one of `scriptCheck` for a cache whose entries come from valid
+signatures. A given log lists the hashed inputs of these signatures. The one
+condition is that no signature check of this spend has the digest of another
+input in the log, or the digest zero, which marks an unused place.
 
 **One concrete state meets all premises for btcd.** This rules out a
 contradiction between them. For RV64 see
