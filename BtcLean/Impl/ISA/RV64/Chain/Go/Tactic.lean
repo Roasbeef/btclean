@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.CopyLoop
 import BtcLean.Impl.ISA.RV64.Chain.Go.Runtime
+import BtcLean.Impl.ISA.RV64.Chain.Go.ZeroLoop
 
 /-!
   # Automatic execution of Go functions on RV64
@@ -19,7 +20,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Runtime
   * `go_call h with q heap out` calls a function with the theorem `h`.
   * `go_meet x [i, …] with q heap` joins the two sides of a write barrier at
     the address `x`. Only the listed registers keep their values.
-  * `go_copy` runs a copy loop.
+  * `go_copy` runs a copy loop, and `go_zero` a loop that clears memory.
   * `go_return` closes a return.
   * `go_state` proves `Now` for a theorem about the rest of a function.
 
@@ -390,6 +391,65 @@ elab "go_copy " heap:ident : tactic => do
   let id := mkIdent
   evalTactic (← `(tactic|
     (intro byte $heap $(id `copy) $(id `changes) frozen
+     rv_transport frozen
+     simp only [addLiterals, BitVec.add_assoc, BitVec.add_zero, BitVec.zero_add, sortPut])))
+  setGoals (open_ ++ (← getGoals) ++ others)
+
+/-- The registers of a loop that clears memory: target and end. -/
+def zeroRegisters : Stretch → Option (Nat × Nat)
+  | .next (.base (.sb a _ _)) _ tail =>
+    let rec last : Stretch → Option Nat
+      | .next _ _ tail => last tail
+      | .last (.base (.bne e _ _)) _ => some e
+      | .last _ _ => none
+    (last tail).map fun e => (a, e)
+  | _ => none
+
+/-- Run a loop that clears memory. The name is that of the new memory. The
+hypotheses `zeros` and `changes` describe it. -/
+elab "go_zero " heap:ident : tactic => do
+  let goal ← getMainGoal
+  let some at_ ← programCounter goal | throwError "the address is not a literal"
+  let rest ← goal.withContext do
+    let some (proof, start, _) ← loadedAt at_ | throwError "no image has the address {at_}"
+    let type ← whnfR (← instantiateMVars (← inferType proof))
+    let_expr Loaded _ i _ := type | throwError "expected a loaded function"
+    let code ← imageCode i
+    let off := at_ - start
+    let some block := stretch code [] off code.size | throwError "no complete stretch"
+    let some (a, e) := zeroRegisters block | throwError "this loop does not clear memory"
+    unless toExpr block == toExpr (zeroRound a e) do throwError "this loop does not clear memory"
+    let target := (← instantiateMVars (← goal.getType)).consumeMData
+    let_expr Leads _ _ state _ := target | throwError "expected a run"
+    let_expr BtcLean.Impl.Btcd.RiscV.State.mk _ r _ := ← whnfR state
+      | throwError "unknown state"
+    let (dst, h?) ← registerValue r a
+    let at_a := h?.getD (← mkEqRefl dst)
+    let (stop, _) ← registerValue r e
+    let (one, two) := (← splitAddress dst, ← splitAddress stop)
+    let (some o, some o') := (one.lit, two.lit) | throwError "unknown length"
+    let n := (o' + 2 ^ 64 - o) % 2 ^ 64
+    let lit := mkNatLit
+    let word := mkApp (mkConst ``BitVec) (mkNatLit 64)
+    let optional := mkApp (mkConst ``Option [0]) (mkConst ``Stretch)
+    let found := mkApp2 (mkConst ``Option.some [0]) (mkConst ``Stretch) (toExpr block)
+    applyWith goal ``leads_zeroLoop [(`a, lit a), (`e, lit e), (`code, proof), (`off, lit off),
+      (`fuel, lit code.size), (`k, lit (n / 8 - 1)), (`n, lit n), (`dst, dst), (`at_a, at_a)]
+      [(`decoded, mkApp2 (mkConst ``Eq.refl [1]) optional found),
+      (`even, mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)),
+      (`at_, mkApp2 (mkConst ``Eq.refl [1]) word (mkWord at_))]
+  let others := (← getGoals).tail
+  let mut open_ := []
+  for name in [`names, `count, `at_e, `write] do
+    let some goal := rest.find? name | continue
+    setGoals [goal]
+    evalTactic (← `(tactic| first | decide | go_side))
+    open_ := open_ ++ (← getGoals)
+  let some next := rest.find? `next | throwError "no rest"
+  setGoals [next]
+  let id := mkIdent
+  evalTactic (← `(tactic|
+    (intro $heap $(id `zeros) $(id `changes) frozen
      rv_transport frozen
      simp only [addLiterals, BitVec.add_assoc, BitVec.add_zero, BitVec.zero_add, sortPut])))
   setGoals (open_ ++ (← getGoals) ++ others)
