@@ -21,6 +21,8 @@ import BtcLean.Impl.ISA.X86.Chain.Objects
   * `Inside.widen`, `Inside.less`: the facts allow more changes and more requests.
   * `Inside.stored`, `Inside.placed`: the store of a local variable and the store of the result
     for the caller.
+  * `Inside.index`: the index is the same.
+  * `Inside.under`: the stack below the frame is in use.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain.AcceptHeader
@@ -29,8 +31,8 @@ open BtcLean.Consensus
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen)
-open BtcLean.Impl.ISA.RV64.Chain (FreshState HeaderIndex Since Spells StringAt Text Texts Unused
-  changes_frozen taken_part)
+open BtcLean.Impl.ISA.RV64.Chain (FreshState HeaderIndex HeaderIndexAt Since Spells StringAt Text
+  Texts Unused changes_frozen taken_part)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
 
@@ -234,5 +236,18 @@ theorem Inside.placed (h : Inside p H fs x R d [] r m heap)
     (h.texts.quiet step (List.forall_mem_singleton.mpr ⟨_, mem, .refl⟩) (by simp)) h.slots,
     step.copy (h.texts.step.owned site.state.taken) (by simpa using stateGap.symm),
     h.locals site step (by simp) (by simpa using back.mono_right (by region))⟩
+
+/-- The index is the same as long as the changes do not touch it. -/
+theorem Inside.index (h : Inside p H fs x R d ts r m heap)
+    (site : Site p lib H P genesis I x fs a c r m)
+    (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) : HeaderIndexAt (user p) H c I heap :=
+  site.index.since h.texts.step h.same (fun zero => site.host.null zero.2) gap
+
+/-- The stack below the frame is in use. -/
+theorem Inside.under (h : Inside p H fs x R d ts r m heap)
+    (site : Site p lib H P genesis I x fs a c r m) : H.Owned heap (r 4 - 17448#64) 17216 := by
+  have stack := site.stack
+  exact taken_part (h.texts.step.owned site.stackTaken)
+    (show Part (r 4 - 17448#64, 17216) (wholeOf r) by region)
 
 end BtcLean.Impl.ISA.X86.Chain.AcceptHeader
