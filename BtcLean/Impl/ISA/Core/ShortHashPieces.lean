@@ -163,6 +163,12 @@ theorem holds_of (state : chaining m ctx = h.rounds h.initial (complete msg))
   · simp only [← rest, buffered] at lt ⊢
     exact (slice_get _ _ lt).symm
 
+/-- The initial words and a zero count belong to the empty message. -/
+theorem holds_initial (words : ∀ i < 5, (readLE m (ctx + word (4 * i)) 4).truncate 32 =
+    h.initial[i]!.toBitVec) (count : readLE m (ctx + 88#64) 8 = 0) : Holds h m ctx [] :=
+  ⟨fun i lt => congrArg UInt32.ofBitVec (words i lt), count, by decide,
+    fun _ lt => absurd lt (Nat.not_lt_zero _)⟩
+
 /-- The receiver holds the longer message. -/
 theorem Holds.taken (held : Holds h m ctx msg) (t : Taken h m heap ctx a)
     (fits : msg.length + a.length < 2 ^ 64) : Holds h heap ctx (msg ++ a) := by
