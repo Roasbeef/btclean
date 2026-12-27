@@ -22,7 +22,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.RV64.Chain (Since taken_part Spells Unused add_sub_cancel_word part_slice
-  shown_slice copy_keep changes_copy changes_parts)
+  shown_slice copy_keep copy_trans changes_copy changes_parts)
 open BtcLean.Impl.ISA.RV64.Parse (cost Room failRoom StreamAt StreamBlock streamLimit readSize
   readBytes Made scriptLayout PairAt)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
@@ -128,6 +128,54 @@ theorem scriptData (env : ParseHost p lib H fs kind v heap)
     three.mono_right (part_slice (by omega))
   x_run code'
   x_call (leads_copy (n := x.toNat) bytes (small := by omega)) with q m2 changes ⟨_, copied⟩
-  all_goals sorry
+  have all : Changes [(a, 32), (d, x.toNat), (r 4 - 4360#64, 4256)] heap m2 := by region
+  have arrived : Copy heap m2 d (b + BitVec.ofNat 64 pos) x.toNat := copy_trans copied
+    (changes_copy (rs := [(r 4 - 112#64, 8)]) (by region) (by simpa using by region))
+  have finish {u : Nat → Word} {g : Flags} {out : Memory} {j : Nat}
+      (env : ParseHost p lib H fs kind v out) (stores : Changes [(a, 32)] m2 out)
+      (top : u 4 = r 4 - 104#64) (df : Forward u) (first : readLE out a 8 = b)
+      (last : readLE out (a + 8#64) 8 = b + BitVec.ofNat 64 (j + (rest.length - x.toNat)))
+      (next : readLE out (a + 24#64) 8 = BitVec.ofNat 64 j)
+      (place' : j = pos + x.toNat ∨ j = 0 ∧ rest.length = x.toNat) :
+      Leads p lib ⟨coreAMD64ReadScriptBase + 400#64, u, g, out, fs⟩
+        (ScriptRead H r f m fs a b o size bs) := by
+    have changes := all.trans (changes_parts stores (by simpa using .inl .refl))
+    have step := Since.changes (H := H) changes own
+    have block : Copy heap out b b size :=
+      changes_copy changes (by simpa using ⟨off, three, by region⟩)
+    refine scriptLeave env site (frame.copied (step.copy (taken_part stackTaken (by region)) ?_))
+      (StreamBlock.advance feed.place spells fit enough block (step.owned objectTaken)
+        (step.owned dataTaken) first last next place') found (by simp; omega) ?_ from_ top df
+      (make out enough step ?_)
+    · simpa using ⟨by region, by region, by region⟩
+    · refine (since.trans step (by simp) ?_).less ?_
+      · simp only [List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left,
+          forall_eq_or_imp, forall_eq]
+        exact ⟨.inl (.inl .refl), new.imp_left fun part => .inr (.inl part),
+          .inl (.inr (.inr (by region)))⟩
+      · simp [cost]
+        omega
+    · exact (spells.take _).moved (copy_keep arrived stores (by simpa using two.symm)) (by simp)
+  have code := env.code
+  have code' := code .readScript
+  x_run code'
+  rw [add_sub_cancel_word]
+  refine leads_branch (fun h => ?_) fun h => ?_
+  · have full : rest.length = x.toNat := by
+      have := congrArg BitVec.toNat h
+      rw [toNat_small (by omega), toNat_small (by omega)] at this
+      omega
+    x_run code'
+    refine leads_branch (fun empty => ?_) fun _ => ?_
+    · bv_omega
+    x_run code' 400
+    refine leads_branch (fun lt => absurd lt (by simp)) fun _ => ?_
+    x_run code' 400
+    refine finish (j := 0) ‹_› ?_ ?_ ?_ ?_ ?_ ?_ (.inr ⟨rfl, full⟩) <;> try x_fact
+    simp [full]
+  · x_run code' 400
+    refine leads_branch (fun _ => ?_) fun lt => absurd (Nat.le_refl _) lt
+    refine finish (j := pos + x.toNat) ‹_› ?_ ?_ ?_ ?_ ?_ ?_ (.inl rfl) <;> try x_fact
+    rw [show pos + x.toNat + (rest.length - x.toNat) = pos + rest.length by omega]
 
 end BtcLean.Impl.ISA.X86.Parse
