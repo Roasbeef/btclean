@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdAcceptRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdBestRV64
 import BtcLean.Impl.ISA.RV64.Chain.Go.Part
 
@@ -69,6 +70,8 @@ inductive SwitchPart where
   | oldLog
   /-- It logs the new tip and returns. -/
   | newLog
+  /-- The jump to `convTnoptr`. -/
+  | flatJump
 
 /-- The image of each part. -/
 def SwitchPart.image : SwitchPart → CodeImage
@@ -82,11 +85,12 @@ def SwitchPart.image : SwitchPart → CodeImage
   | .forkLog => ⟨0x2dda74#64, switchForkLogBytes⟩
   | .oldLog => ⟨0x2ddb26#64, switchOldLogBytes⟩
   | .newLog => ⟨0x2ddbc0#64, switchNewLogBytes⟩
+  | .flatJump => ⟨btcdRV64ConvTFlatJumpBase, btcdRV64ConvTFlatJump⟩
 
 set_option maxRecDepth 65536 in
 /-- The parts are loaded with the function. -/
-theorem switch_parts {p : Permissions} {m : Memory} (code : Linked p BtcdBestRV64.image m) :
-    Linked p SwitchPart.image m := fun k => by
+theorem switch_parts {p : Permissions} {m : Memory} (code : Linked p BtcdBestRV64.image m)
+    (accept : Linked p BtcdAcceptRV64.image m) : Linked p SwitchPart.image m := fun k => by
   have whole := code .bestReorganize
   cases k
   · exact loaded_part whole 0 rfl rfl rfl (by decide)
@@ -99,5 +103,6 @@ theorem switch_parts {p : Permissions} {m : Memory} (code : Linked p BtcdBestRV6
   · exact loaded_part whole 700 rfl rfl rfl (by decide)
   · exact loaded_part whole 878 rfl rfl rfl (by decide)
   · exact loaded_part whole 1032 rfl rfl rfl (by decide)
+  · exact accept .convTFlatJump
 
 end BtcLean.Impl.ISA.RV64.Chain

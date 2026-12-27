@@ -30,7 +30,7 @@ set_option maxRecDepth 65536 in
 comes before it. -/
 theorem leads_switchRemove (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
     (undo : UndoLibrary G V C H.b g) (parts : Linked G.p SwitchPart.image m)
-    (code : Linked G.p C.code m) (deep : G.deep + 512 ≤ depth) (deep' : C.deep ≤ depth)
+    (code : Linked G.p C.code m) (deep : C.deep ≤ depth)
     (site : SwitchSite G S H g J) (slots : SwitchSlots H.sp back' H.b p t J m)
     (run : HoldRun G V C S H (switchFrame H.sp J) n s v l W c depth e q m)
     (here : J.vs[k]? = some v) (head : SwitchHead J p v k q) (chain : c.chain = B :: vs)
@@ -101,7 +101,7 @@ theorem leads_switchRemove (lib : IndexLibrary G V) (coins : CoinLibrary G V C H
   rw [data₂, data₃] at spent
   go_run
   hold_call (run.scratch lib coins ?_ ?_ ?_).fetch (B := B) (p := p) (vs := B :: vs) (vs' := vs)
-    (j := vs.length + 1) (T := T) lib coins undo code deep' ?_ ?_ cache' ?_ ?_ settled ?_ view
+    (j := vs.length + 1) (T := T) lib coins undo code deep ?_ ?_ cache' ?_ ?_ settled ?_ view
     passes ?_ ?_ ?_ with [cs₁, k₁, q₁, heap] ⟨le₁, ok₁⟩
   have two₁ : Same (J.two, 24 * J.vs.length) m heap := by region
   replace data₂ := (two₁.read (.trans (by region) part₂)).trans data₂
@@ -112,11 +112,11 @@ theorem leads_switchRemove (lib : IndexLibrary G V) (coins : CoinLibrary G V C H
   rw [slot₂]
   go_run
   hold_call (run.scratch lib coins ?_ ?_ ?_).undo (B := B) (p := p) (vs := vs) (T := T) lib coins
-    undo code deep' ?_ ?_ ?_ ?_ ?_ settled ?_ ?_ view rfl passes ?_ ?_ ?_
+    undo code deep ?_ ?_ ?_ ?_ ?_ settled ?_ ?_ view rfl passes ?_ ?_ ?_
     with [cs₂, k₂, q₂, heap] ⟨le₂, ok₂⟩
   go_run
   hold_call (run.scratch lib coins ?_ ?_ ?_).remove (B := B) (P := P) (p := p) (vs := vs) (a := a)
-    (T := T) coins undo code store deep' ?_ ?_ ?_ ?_ ?_ chain settled rfl rfl tip' ?_ stored
+    (T := T) coins undo code store deep ?_ ?_ ?_ ?_ ?_ chain settled rfl rfl tip' ?_ stored
     passes ?_ ?_ ?_ with [s₃, k₃, q₃, heap] ⟨ok₃, status, clean, le₃⟩
   obtain ⟨y', -, at', -, ⟨list, -⟩, next⟩ :=
     (lists.same fun r mem => run.quiet r (kept r mem)).one.step here

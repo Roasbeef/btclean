@@ -46,16 +46,16 @@ theorem leads_verify (rt : Runtime G) (blocks : BlockLibrary G) (lib : IndexLibr
     (size : s.dirty.card + ws.length ≤ N) (fits : c.count + switchCount xs + switchCount ys ≤ T)
     (cheap : openCost G vs.length ws.length + verifyCost G V C T N vs.length ws.length ≤ e) :
     Leads G.p G.lib ⟨0x2ddcb0#64, q, m⟩ fun o => o.pc = q 1 ∧ (∀ r ∈ b, Same r m o.mem) ∧
-      ∃ J s' c' e', J.vs = vs ∧ J.ws = ws ∧
+      ∃ J s' c' e', J = ⟨D, L, ds, ls, vs, ws, J.one, J.two, J.three, q 1⟩ ∧
         e ≤ e' + (openCost G vs.length ws.length + verifyCost G V C T N vs.length ws.length) ∧
         ((VerifyResult J o.regs ∧ VerifyPassed G V C S H J (verifyArrays J ++ f)
             (verifyArrays J ++ n) s t l W c xs ys F depth s' c' e' o.regs o.mem ∧
           ∀ r ∈ verifyArrays J, Owned G.p.readable G.p.writable 8 r) ∨
-        o.regs 9 = ruleErrorTable ∧ ∃ k v B, VerifyFailed G V C S H J f n s t l W c xs ys F depth k v
-          B s' c' e' o.regs o.mem) := by
+        o.regs 9 = ruleErrorTable ∧ ∃ k v B, VerifyFailed G V C S H J f n s t l W c xs ys F depth k
+          v B s' c' e' o.regs o.mem) := by
   have was := run
-  refine ((leads_verifyOpen rt blocks lib coins types jumps views parts states run at_ split deep use
-    leave far spill a₀ a₁ a₂ lists kept plan store cache cache' index (by omega)).frozen
+  refine ((leads_verifyOpen rt blocks lib coins types jumps views parts states run at_ split deep
+    use leave far spill a₀ a₁ a₂ lists kept plan store cache cache' index (by omega)).frozen
       G.keep).bind ?_
   clear run
   rintro ⟨at₁, q₁, heap₁⟩ ⟨⟨here₁, one, two, three, cs, p, site, head, run, slots⟩, frozen⟩
@@ -74,7 +74,7 @@ theorem leads_verify (rt : Runtime G) (blocks : BlockLibrary G) (lib : IndexLibr
   rintro ⟨at₂, q₂, heap₂⟩ ⟨here₂, top, thread, s', c', q', out⟩
   dsimp only at here₂ top thread out
   refine ⟨here₂, ?_, ⟨D, L, ds, ls, vs, ws, one, two, three, q 1⟩, s', c',
-    e - openCost G vs.length ws.length - verifyCost G V C T N vs.length ws.length, rfl, rfl,
+    e - openCost G vs.length ws.length - verifyCost G V C T N vs.length ws.length, rfl,
       by omega, out.imp ?_ ?_⟩
   · intro r mem
     rcases out with ⟨-, out⟩ | ⟨-, k, v, B, out⟩

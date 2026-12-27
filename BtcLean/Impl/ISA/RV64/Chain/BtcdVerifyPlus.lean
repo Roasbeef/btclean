@@ -121,7 +121,7 @@ theorem leads_attachStep (rt : Runtime G) (lib : IndexLibrary G V)
       · dsimp only
         omega
       · rw [take_reverse at_]
-    · refine (leads_verifyRefuse (T := T) lib coins jumps parts code deep' site slots cells own₄ run
+    · refine (leads_verifyRefuse (T := T) lib coins parts code deep' site slots cells own₄ run
         (more.stored ▸ block) start (.inr ⟨rfl, rfl, rfl⟩) (more.ahead.trans settled) view status
         (same ▸ bit) yes (by dsimp only; omega) (by omega)).mono ?_
       rintro ⟨at₃, q₃, heap₃⟩ ⟨here₃, error, cs₃, j₃, le₃, run, slots, cells⟩

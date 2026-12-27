@@ -17,15 +17,15 @@ open Wide Go
 
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite} {J : VerifyPlace}
   {n status : List (Word × Nat)} {s s' : BestStore} {t g p back' : Word} {l : List BlockHeader}
-  {W : Word → Word} {c c' : CoinState} {P : BtcLean.Block} {xs ys F : List BtcLean.Block}
+  {W W₀ : Word → Word} {c c' : CoinState} {P : BtcLean.Block} {xs ys F : List BtcLean.Block}
   {depth e k T : Nat} {q : Nat → Word} {m : Memory}
 
 /-- One iteration of the loop removes a block. -/
 theorem leads_switchStep (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
     (undo : UndoLibrary G V C H.b g) (parts : Linked G.p SwitchPart.image m)
-    (code : Linked G.p C.code m) (deep : G.deep + 512 ≤ depth) (deep' : C.deep ≤ depth)
+    (code : Linked G.p C.code m) (deep : C.deep ≤ depth)
     (site : SwitchSite G S H g J)
-    (plan : SwitchPlan G C S W status c t l J.vs J.ws xs ys F P)
+    (plan : SwitchPlan G C S W₀ status c t l J.vs J.ws xs ys F P)
     (turn : RemoveTurn G V C S H J n s back' p t W c xs ys F P depth k s' c' e q m)
     (head : SwitchHead J p (back S t k) k q) (lt : k < J.vs.length)
     (fits : c.count + switchCount xs + P.size ≤ T) (cheap : 3 * C.cost T ≤ e) :
@@ -53,7 +53,7 @@ theorem leads_switchStep (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
   rw [split] at run chain view
   obtain ⟨loaded, spent⟩ := old k _ le_rfl at_
   refine (leads_switchRemove (B := xs[k]) (P := Q) (vs := xs.drop (k + 1) ++ F) (a := a) (T := T)
-    lib coins undo parts code deep deep' site slots run here head chain settled view
+    lib coins undo parts code deep site slots run here head chain settled view
     (congrArg (List.cons _) tip) tip.symm block.node (stored ▸ found) loaded spent block.passes
     (by omega) cheap).mono ?_
   rintro ⟨at₁, q₁, heap₁⟩ ⟨here₁, head, s₁, j, status₁, clean₁, le, run, slots, one, two, three⟩
@@ -79,8 +79,8 @@ theorem leads_switchStep (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
 
 /-- The loop, from any of its iterations. -/
 private theorem leads_switchFrom (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
-    (undo : UndoLibrary G V C H.b g) (deep : G.deep + 512 ≤ depth) (deep' : C.deep ≤ depth)
-    (site : SwitchSite G S H g J) (plan : SwitchPlan G C S W status c t l J.vs J.ws xs ys F P)
+    (undo : UndoLibrary G V C H.b g) (deep : C.deep ≤ depth)
+    (site : SwitchSite G S H g J) (plan : SwitchPlan G C S W₀ status c t l J.vs J.ws xs ys F P)
     (fits : c.count + switchCount xs + P.size ≤ T) (left : Nat) :
     ∀ (k : Nat) (s' : BestStore) (c' : CoinState) (e : Nat) (q : Nat → Word) (m : Memory),
       left + k = J.vs.length → Linked G.p SwitchPart.image m → Linked G.p C.code m →
@@ -99,7 +99,7 @@ private theorem leads_switchFrom (lib : IndexLibrary G V) (coins : CoinLibrary G
   | succ left ih =>
     intro k s' c' e q m eq parts code turn head cheap
     rw [Nat.succ_mul] at cheap ⊢
-    refine ((leads_switchStep (T := T) lib coins undo parts code deep deep' site plan turn head
+    refine ((leads_switchStep (T := T) lib coins undo parts code deep site plan turn head
       (by omega) fits (by omega)).frozen G.keep).bind ?_
     clear turn head
     rintro ⟨at₁, q₁, heap₁⟩ ⟨⟨here₁, head, s₁, c₁, turn⟩, frozen⟩
@@ -114,8 +114,8 @@ private theorem leads_switchFrom (lib : IndexLibrary G V) (coins : CoinLibrary G
 /-- The loop removes all blocks above the fork. -/
 theorem leads_switchDown (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
     (undo : UndoLibrary G V C H.b g) (parts : Linked G.p SwitchPart.image m)
-    (code : Linked G.p C.code m) (deep : G.deep + 512 ≤ depth) (deep' : C.deep ≤ depth)
-    (site : SwitchSite G S H g J) (plan : SwitchPlan G C S W status c t l J.vs J.ws xs ys F P)
+    (code : Linked G.p C.code m) (deep : C.deep ≤ depth)
+    (site : SwitchSite G S H g J) (plan : SwitchPlan G C S W₀ status c t l J.vs J.ws xs ys F P)
     (turn : RemoveTurn G V C S H J n s back' p t W c xs ys F P depth 0 s' c' e q m)
     (head : SwitchHead J p t 0 q) (fits : c.count + switchCount xs + P.size ≤ T)
     (cheap : J.vs.length * (3 * C.cost T) ≤ e) :
@@ -123,7 +123,7 @@ theorem leads_switchDown (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
       SwitchHead J p (back S t J.vs.length) J.vs.length o.regs ∧ ∃ s' c', RemoveTurn G V C S H J
         n s back' p t W c xs ys F P depth J.vs.length s' c' (e - J.vs.length * (3 * C.cost T))
           o.regs o.mem :=
-  leads_switchFrom lib coins undo deep deep' site plan fits J.vs.length 0 s' c' e q m rfl parts code
+  leads_switchFrom lib coins undo deep site plan fits J.vs.length 0 s' c' e q m rfl parts code
     turn head cheap
 
 end BtcLean.Impl.ISA.RV64.Chain

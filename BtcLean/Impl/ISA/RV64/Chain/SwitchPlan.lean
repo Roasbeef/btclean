@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.MoreLoaded
 import BtcLean.Impl.ISA.RV64.Chain.Go.CoinState
 import BtcLean.Impl.ISA.RV64.Chain.SwitchBlock
 
@@ -10,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.SwitchBlock
   * `SwitchPlan.last`: the last node to detach comes behind the fork.
   * `SwitchPlan.next`: the first node to attach comes behind the fork as well.
   * `SwitchPlan.parent`: the database has all blocks to detach, and the one at the fork.
+  * `SwitchPlan.more`: the plan does not depend on the loaded objects.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -116,5 +118,16 @@ theorem SwitchPlan.parent (h : SwitchPlan G C S W status c t l vs ws xs ys F P) 
     rw [List.length_singleton] at low
     rw [List.getElem_singleton, List.drop_eq_nil_of_le ge]
     exact ⟨h.root, h.under⟩
+
+/-- The plan does not depend on the loaded objects. -/
+theorem SwitchPlan.more (h : SwitchPlan G C S W status c t l vs ws xs ys F P) {c' : CoinState}
+    (more : MoreLoaded c c') : SwitchPlan G C S W status c' t l vs ws xs ys F P :=
+  { h with
+    down := more.stored ▸ h.down
+    up := more.stored ▸ h.up
+    chain := more.chain.trans h.chain
+    tip := more.chain ▸ h.tip
+    root := more.stored ▸ h.root
+    settled := more.ahead.trans h.settled }
 
 end BtcLean.Impl.ISA.RV64.Chain
