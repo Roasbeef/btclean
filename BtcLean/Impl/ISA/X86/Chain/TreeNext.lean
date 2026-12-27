@@ -104,9 +104,11 @@ private theorem walk (tree : Planted m t a q) (split : t.list = xs ++ x :: ys)
       rcases at_ with ⟨rfl, _, v7⟩ | ⟨rfl, _, v0⟩
       · x_run code' 48 73
         x_run code' 48 73
-        exact up last parent 48#64 _ _ (.inr ⟨rfl, ne, by x_fact⟩) ⟨by x_fact, by x_keeps, by x_fact⟩
+        exact up last parent 48#64 _ _ (.inr ⟨rfl, ne, by x_fact⟩)
+          ⟨by x_fact, by x_keeps, by x_fact⟩
       · x_run code' 48 61
-        exact up last parent 48#64 _ _ (.inr ⟨rfl, ne, by x_fact⟩) ⟨by x_fact, by x_keeps, by x_fact⟩
+        exact up last parent 48#64 _ _ (.inr ⟨rfl, ne, by x_fact⟩)
+          ⟨by x_fact, by x_keeps, by x_fact⟩
     · have some' : readLE m (a + 16#64) 8 ≠ 0#64 := fun none => by simp [left.none none] at eq
       have root := left.root some'
       have here' := shownLeft _ root

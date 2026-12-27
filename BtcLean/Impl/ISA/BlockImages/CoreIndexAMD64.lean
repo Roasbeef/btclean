@@ -257,6 +257,17 @@ def coreAMD64TreeNext : Array (BitVec 8) := #[
     0xf3, 0x48, 0x3b, 0x42, 0x18, 0x48, 0x0f, 0x45, 0xd0, 0x48, 0x89, 0xd0,
     0xc3, 0x48, 0x89, 0xc2, 0xeb, 0xce]
 
+/-- Linked address of _ZN11CBlockIndex11GetAncestorEi. -/
+def coreAMD64EntryAncestorBase : BitVec 64 := 0x46b7e0
+
+/-- Bytes of _ZN11CBlockIndex11GetAncestorEi in increasing address order. -/
+def coreAMD64EntryAncestor : Array (BitVec 8) := #[
+    0xf3, 0x0f, 0x1e, 0xfa, 0x48, 0x83, 0xec, 0x18, 0x64, 0x48, 0x8b, 0x04,
+    0x25, 0x28, 0x00, 0x00, 0x00, 0x48, 0x89, 0x44, 0x24, 0x08, 0x31, 0xc0,
+    0x48, 0x8b, 0x44, 0x24, 0x08, 0x64, 0x48, 0x2b, 0x04, 0x25, 0x28, 0x00,
+    0x00, 0x00, 0x75, 0x09, 0x48, 0x83, 0xc4, 0x18, 0xe9, 0x6f, 0xfa, 0xff,
+    0xff, 0xe8, 0x2a, 0xe4, 0xbe, 0xff]
+
 /-- Linked address of _ZN17ChainstateManager17AcceptBlockHeaderERK12CBlockHeaderR20BlockValidationStatePP11CBlockIndexb. -/
 def coreAMD64AcceptBlockHeaderBase : BitVec 64 := 0x4034f0
 
@@ -487,6 +498,8 @@ inductive CoreIndexAMD64 where
   | addToBlockIndex
   /-- See `coreAMD64TreeNext`. -/
   | treeNext
+  /-- See `coreAMD64EntryAncestor`. -/
+  | entryAncestor
   /-- See `coreAMD64AcceptBlockHeader`. -/
   | acceptBlockHeader
 
@@ -500,6 +513,7 @@ def CoreIndexAMD64.image : CoreIndexAMD64 → CodeImage
   | .entryInsert => ⟨coreAMD64EntryInsertBase, coreAMD64EntryInsert⟩
   | .addToBlockIndex => ⟨coreAMD64AddToBlockIndexBase, coreAMD64AddToBlockIndex⟩
   | .treeNext => ⟨coreAMD64TreeNextBase, coreAMD64TreeNext⟩
+  | .entryAncestor => ⟨coreAMD64EntryAncestorBase, coreAMD64EntryAncestor⟩
   | .acceptBlockHeader => ⟨coreAMD64AcceptBlockHeaderBase, coreAMD64AcceptBlockHeader⟩
 
 end BtcLean.Impl.ISA.BlockImages
