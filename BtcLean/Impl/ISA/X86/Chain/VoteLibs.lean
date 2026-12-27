@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.Chain.Go.QuietMove
 import BtcLean.Impl.ISA.X86.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.X86.Chain.BtcdTables
 import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
@@ -24,6 +25,8 @@ open Go
 structure VoteLibs (G : Program) (S : Given) (V : IndexView) : Prop where
   /-- The runtime. -/
   rt : Runtime G
+  /-- `wbMove` leaves the frame of its caller alone. -/
+  quiet : QuietMove G
   /-- The arithmetic library. -/
   big : BigLibrary G
   /-- The arithmetic of big integers. -/
