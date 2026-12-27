@@ -38,7 +38,7 @@ macro "copy_halves " n:num : tactic => `(tactic| (
       high_half]))
 
 /-- Prove that the 36 bytes in the frame are a copy of another outpoint. -/
-macro "copy_outpoint" : tactic => `(tactic| (
+macro (name := copyOutpoint) "copy_outpoint" : tactic => `(tactic| (
   refine RV64.Go.keyAt_copy ?_
   copy_halves 9))
 

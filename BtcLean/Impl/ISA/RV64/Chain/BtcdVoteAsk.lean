@@ -215,7 +215,6 @@ theorem leads_voteStarted (bulk : BulkBarrier G) (libs : VoteLibs G S V) (code :
     (site : VoteSite G S V T b i f n) (fork : ForkAt G S d b F) (ask : CheckerAt G m (r 10) d b)
     (ready : Ready G S r m [(r 2 + 8#64, 16), (i + 40#64, 4)] [(r 10, 16)]
       (G.deep + 128 + 72 + 256 + 192 + 80 + 136 + 32) (15 * G.fee + 176))
-    (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 16))
     (free : readLE m (i + 40#64) 4 = 0#64) (chain : ChainAt G S (r 11) (h :: y :: l))
     (known : T y.hash = y :: l) (low : l.length + 2 < 2 ^ 31) :
     Leads G.p G.lib ⟨btcdRV64PointerStartedBase, r, m⟩
@@ -243,7 +242,6 @@ theorem leads_voteEnded (bulk : BulkBarrier G) (libs : VoteLibs G S V) (code : V
     (site : VoteSite G S V T b i f n) (fork : ForkAt G S d b F) (ask : CheckerAt G m (r 10) d b)
     (ready : Ready G S r m [(r 2 + 8#64, 16), (i + 40#64, 4)] [(r 10, 16)]
       (G.deep + 128 + 72 + 256 + 192 + 80 + 136 + 32) (15 * G.fee + 176))
-    (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 16))
     (free : readLE m (i + 40#64) 4 = 0#64) (chain : ChainAt G S (r 11) (h :: y :: l))
     (known : T y.hash = y :: l) (low : l.length + 2 < 2 ^ 31) :
     Leads G.p G.lib ⟨btcdRV64PointerEndedBase, r, m⟩

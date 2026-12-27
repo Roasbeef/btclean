@@ -37,7 +37,7 @@ private theorem vout_word : (madePoint tx j).vout.toBitVec.setWidth 64 =
 set_option maxRecDepth 65536 in
 /-- The function copies the hash of the transaction. -/
 theorem searchPoint (site : ConnectSite B K r pow s b e rest n c t F m)
-    (tools : EarlyTools B lib m) (regs : SearchRegs r last u) (held : EarlyHeld r c y u heap)
+    (regs : SearchRegs r last u) (held : EarlyHeld r c y u heap)
     (now : EarlyOpen site lib cell x spent F' [] heap) (object : TxAt p a tx heap)
     (u11 : u 11 = a) :
     Leads p lib ⟨coreRV64ConnectBlockBase + 996#64, u, heap⟩
@@ -93,7 +93,7 @@ theorem searchOutput {total : Nat} (site : ConnectSite B K r pow s b e rest n c 
           ∃ F'', EarlyOpen site lib cell none (spent + V.cost) F'' [] out.mem) ∧
       (out.pc = coreRV64ConnectBlockBase + 974#64 ∧ madePoint tx j ∉ s.utxos ∨
         out.pc = coreRV64ConnectBlockBase + 1032#64 ∧ madePoint tx j ∈ s.utxos) := by
-  refine (searchPoint site tools regs held now object u11).bind ?_
+  refine (searchPoint site regs held now object u11).bind ?_
   clear regs held now object
   rintro ⟨pc, w, mid⟩ ⟨rfl, ⟨regs, w8, w20, w25⟩, held, now, hash⟩
   replace w8 := w8.trans u8

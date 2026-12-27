@@ -65,23 +65,23 @@ theorem leads_verifyRoom (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
   have type₂ : Within S.I (0x9c0bc0#64, 48) := types.spent.own
   have size₁ : readLE S.start 0xa6bb40#64 8 = 8#64 := types.block.read 0 8 8 (by decide)
   have size₂ : readLE S.start 0x9c0bc0#64 8 = 24#64 := types.spent.read 0 8 24 (by decide)
-  hold_facts
+  x_hold_facts
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).slice rt lib coins ?_ deep 8 vs.length ?_ ?_ ?_ ?_
+  x_hold_call (run.enter lib coins ?_ ?_ ?_).slice rt lib coins ?_ deep 8 vs.length ?_ ?_ ?_ ?_
     (by decide) (by omega) (by omega) (by decide) ?_ with [q₁, g₁, heap] ⟨own₁, zeros₁⟩
   obtain ⟨full, full'⟩ := sizes run.quiet
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).slice rt lib coins ?_ deep 24 vs.length ?_ ?_ ?_ ?_
+  x_hold_call (run.enter lib coins ?_ ?_ ?_).slice rt lib coins ?_ deep 24 vs.length ?_ ?_ ?_ ?_
     (by decide) (by omega) few (by decide) ?_ with [q₂, g₂, heap] ⟨own₂, zeros₂⟩
   obtain ⟨full, full'⟩ := sizes run.quiet
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).slice rt lib coins ?_ deep 8 ws.length ?_ ?_ ?_ ?_
+  x_hold_call (run.enter lib coins ?_ ?_ ?_).slice rt lib coins ?_ deep 8 ws.length ?_ ?_ ?_ ?_
     (by decide) (by omega) few' (by decide) ?_ with [q₃, g₃, heap] ⟨own₃, zeros₃⟩
   xgo_run 113
   refine .done ⟨rfl, rfl, q₁ 0, q₂ 0, q₃ 0, ((run.stores lib coins ?_ ?_).less (.refl _)
     (fun r mem => ⟨r, mem, .refl⟩) ?_).perm ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
     own₁, own₂, own₃⟩
-  all_goals hold_side
+  all_goals x_hold_side
   exact (List.perm_append_comm (l₁ := [(H.sp, 408), (H.sp + 408#64, 48)])).trans
     ((List.reverse_perm [(q₃ 0, 8 * ws.length), (q₂ 0, 24 * vs.length),
       (q₁ 0, 8 * vs.length)]).append_right _)

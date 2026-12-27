@@ -80,7 +80,7 @@ theorem leads_verifyTip (blocks : BlockLibrary G) (lib : IndexLibrary G V)
   xgo_run
   rw [ite_eq_right full]
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).tip lib coins views ?_ ?_ deep ?_
+  x_hold_call (run.enter lib coins ?_ ?_ ?_).tip lib coins views ?_ ?_ deep ?_
     with [q₁, g₁, heap] place
   have now₁ := lists.same fun r mem => run.quiet r (kept r mem)
   obtain ⟨x₀, mem₀, link₀, elem₀⟩ := now₁.one.head first
@@ -96,14 +96,14 @@ theorem leads_verifyTip (blocks : BlockLibrary G) (lib : IndexLibrary G V)
   xgo_run
   rw [ite_eq_right full₁]
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).equalText lib coins blocks ?_ deep tip.1.hash
+  x_hold_call (run.enter lib coins ?_ ?_ ?_).equalText lib coins blocks ?_ deep tip.1.hash
     best.1.hash ?_ with [q₂, g₂, heap] equal
   rw [ite_eq_left trivial] at equal
   xgo_run
   rw [ite_eq_right (by rw [equal]; decide)]
   xgo_run
   refine .done ⟨rfl, rfl, rfl, run.stores lib coins ?_ ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩⟩
-  all_goals hold_side
+  all_goals x_hold_side
 
 set_option maxRecDepth 65536 in
 /-- Both branches start behind the same block. -/
@@ -151,19 +151,19 @@ theorem leads_verifyFork (blocks : BlockLibrary G) (lib : IndexLibrary G V)
   have own₂ := high.2.1.1.own
   have node₃ : Shown (reads G.p) _ _ := low.2.1.1.shown
   have own₃ := low.2.1.1.own
-  hold_facts
+  x_hold_facts
   xgo_run
   rw [ite_eq_right full']
   xgo_run
   rw [ite_eq_right full]
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).equalText lib coins blocks ?_ deep high.2.1.1.hash
+  x_hold_call (run.enter lib coins ?_ ?_ ?_).equalText lib coins blocks ?_ deep high.2.1.1.hash
     low.2.1.1.hash ?_ with [q₂, g₂, heap] equal
   rw [ite_eq_left trivial] at equal
   xgo_run
   rw [ite_eq_right (by rw [equal]; decide)]
   xgo_run
   refine .done ⟨rfl, rfl, rfl, run.stores lib coins ?_ ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩⟩
-  all_goals hold_side
+  all_goals x_hold_side
 
 end BtcLean.Impl.ISA.X86.Chain

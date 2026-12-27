@@ -85,7 +85,7 @@ def ClearRun (p : Permissions) (lib : Library) (r : Nat → Word) (a o o' d d' :
         Leads p lib ⟨coreRV64ConnectBlockBase + o, w, mid⟩ post
 
 /-- Run such code. -/
-macro "clear_run" : tactic => `(tactic| (
+macro (name := clearRun) "clear_run" : tactic => `(tactic| (
   intro w mid post code' w2 w8 next
   rv_run code'
   exact next _ rfl (by rv_fact) rfl rfl (by rv_fact) (by rv_keeps)))

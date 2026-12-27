@@ -10,14 +10,14 @@ import BtcLean.Impl.ISA.X86.Chain.HoldMemory
   written the return address, and `HoldRun.enter` gives the state `HoldCall` of the callee. A
   theorem about a call takes such a state and gives the next `HoldRun`.
 
-  * `hold_facts` lists the facts about the current state that a run needs. The state has the
+  * `x_hold_facts` lists the facts about the current state that a run needs. The state has the
     name `run`.
-  * `hold_call h with [x, …] out` calls a function with the theorem `h`, whose last premise is
+  * `x_hold_call h with [x, …] out` calls a function with the theorem `h`, whose last premise is
     about the rest of the function. The names are those of the new objects, the new registers,
     the new flags and the new memory. The pattern takes the result apart.
-  * `hold_stores` proves that the function has written its own ranges only. A hypothesis with
+  * `x_hold_stores` proves that the function has written its own ranges only. A hypothesis with
     the name `cover` can list parts of them.
-  * `hold_meet 0xADDR [i, …] with q heap` joins the two paths of a write barrier at the given
+  * `x_hold_meet 0xADDR [i, …] with q heap` joins the two paths of a write barrier at the given
     address. Only the listed registers and the fixed registers keep their values. An entry
     `i ↦ v` also names the value.
 -/
@@ -49,26 +49,26 @@ private def listFacts (barrier : Bool) : TacticM Unit := do
        have $(id `high_zero) := ($(id `run)).regs.high)))
 
 /-- List the facts about the state in the hypothesis `run`. -/
-elab (name := holdFactsTactic) "hold_facts" : tactic => listFacts false
+elab (name := holdFactsTactic) "x_hold_facts" : tactic => listFacts false
 
 /-- Prove that the function has written its own ranges only. The hypothesis `cover` lists
 parts of these ranges. -/
-elab (name := holdStoresTactic) "hold_stores" : tactic => do
+elab (name := holdStoresTactic) "x_hold_stores" : tactic => do
   evalTactic (← `(tactic| first
     | region
     | (refine Changes.parts ?_ $(mkIdent `cover); region)))
 
 /-- Settle a condition of a theorem about a call. It may be about the current memory. -/
-macro (name := holdSideTactic) "hold_side" : tactic => `(tactic|
+macro (name := holdSideTactic) "x_hold_side" : tactic => `(tactic|
   first
     | (hold_regs; done)
     | (xgo_side <;> first
       | (simp only [readMemory]; done)
-      | hold_stores
+      | x_hold_stores
       | skip))
 
 /-- Call a function with the given theorem. Conditions that are not settled come first. -/
-elab (name := holdCallTactic) "hold_call " spec:term " with " "[" names:ident,* "] "
+elab (name := holdCallTactic) "x_hold_call " spec:term " with " "[" names:ident,* "] "
     pat:rcasesPat : tactic => do
   let others := (← getGoals).tail
   setGoals [← getMainGoal]
@@ -76,7 +76,7 @@ elab (name := holdCallTactic) "hold_call " spec:term " with " "[" names:ident,* 
   let goals ← getGoals
   let some last := goals.getLast? | throwError "no rest"
   setGoals goals.dropLast
-  evalTactic (← `(tactic| all_goals hold_side))
+  evalTactic (← `(tactic| all_goals x_hold_side))
   let conditions ← getGoals
   setGoals [last]
   let id := mkIdent
@@ -91,7 +91,7 @@ elab (name := holdCallTactic) "hold_call " spec:term " with " "[" names:ident,* 
      x_transport frozen
      try simp only [↓readPut, readKnown, readMemory]
      obtain ⟨$pat, -⟩ := out
-     hold_facts)))
+     x_hold_facts)))
   setGoals (conditions ++ (← getGoals) ++ others)
 
 /-- The last hypothesis with the given head. -/
@@ -129,8 +129,8 @@ private partial def runHoldSide (stop : Nat) : TacticM Unit := do
       let entry := mkIdent rule
       let library ← holdFact ``Runtime
       evalTactic (← `(tactic|
-        (refine HoldCall.barrier (HoldRun.enter $run $lib $coins (by hold_stores) (by hold_regs)
-           (by hold_side)) $lib $coins ($entry $library) (by region) (by omega) ?_
+        (refine HoldCall.barrier (HoldRun.enter $run $lib $coins (by x_hold_stores) (by hold_regs)
+           (by x_hold_side)) $lib $coins ($entry $library) (by region) (by omega) ?_
          clear $run
          intro q g heap kept own spot $run:ident $(id `spares) frozen
          x_transport frozen
@@ -143,7 +143,7 @@ private partial def runHoldSide (stop : Nat) : TacticM Unit := do
       runHoldSide stop
 
 /-- The two paths of a write barrier meet at the given address. -/
-elab (name := holdMeetTactic) "hold_meet " stop:num " [" items:meetItem,* "]" " with " q:ident
+elab (name := holdMeetTactic) "x_hold_meet " stop:num " [" items:meetItem,* "]" " with " q:ident
     heap:ident : tactic => do
   let goal ← getMainGoal
   let others := (← getGoals).tail
@@ -172,7 +172,7 @@ elab (name := holdMeetTactic) "hold_meet " stop:num " [" items:meetItem,* "]" " 
     $(id `run) $lib $coins ?_ ?_ ?_ ?_))
   let [stores, regs, path, next] ← getGoals | throwError "unexpected goals"
   setGoals [stores]
-  evalTactic (← `(tactic| hold_stores))
+  evalTactic (← `(tactic| x_hold_stores))
   setGoals [regs]
   evalTactic (← `(tactic| hold_regs))
   let open₁ ← getGoals
@@ -188,7 +188,7 @@ elab (name := holdMeetTactic) "hold_meet " stop:num " [" items:meetItem,* "]" " 
     (clear keep
      intro $(id `run) $(id `spares) frozen
      x_transport frozen
-     hold_facts)))
+     x_hold_facts)))
   setGoals (open₁ ++ open₂ ++ (← getGoals) ++ others)
 
 end BtcLean.Impl.ISA.X86.Chain
