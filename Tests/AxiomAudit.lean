@@ -20132,6 +20132,15 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_activeState
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.SelectionAt.added
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_tryAddTip
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_stepFork
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_stepPool
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_stepDisconnect
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_stepConnect
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_stepWipe
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_stepFail
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_stepTail
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.StepChains.path
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_activateStep
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.makerLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.logLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_start
