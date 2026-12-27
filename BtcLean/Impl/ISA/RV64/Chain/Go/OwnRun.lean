@@ -9,8 +9,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.PoolCall
 
   Checked claims:
   * `Ready.still`: a function that has returned has not changed the inputs.
-  * `Now.own_run`: the rest is a run with more inputs. Its return is a return of
-    the whole function.
+  * `Now.own_run`, `Now.own_run_more`: the rest is a run with more inputs. Its return is a
+    return of the whole function.
   * `Fresh.chain`, `Fresh.trace`: what is new for a later run is new for the whole
     function.
 -/
@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.Symbolic
 open Wide
 
 variable {G : Program} {S : Given} {sp pc : Word} {depth k cost : Nat}
-  {w l n N w' rs hs old old' : List (Word × Nat)} {m m₀ m' : Memory} {r : Nat → Word}
+  {w l n N w' l' rs hs old old' : List (Word × Nat)} {m m₀ m' : Memory} {r : Nat → Word}
   {s : Word × Nat}
 
 /-- A function that has returned has not changed the inputs. -/
@@ -39,18 +39,18 @@ theorem Now.cheaper {A : Activation} (h : Now G S A sp depth w l n k m) {k' : Na
   { h with room := by have := h.room; omega }
 
 /-- The rest of the function is a run with the inputs `N`. It owns the ranges `w'`
-and `hs`. -/
-theorem Now.own_run (now : Now G S ⟨r 2, rs, cost, m₀⟩ sp depth w l n k m)
+and `hs`, and it knows the ranges `l'`. -/
+theorem Now.own_run_more (now : Now G S ⟨r 2, rs, cost, m₀⟩ sp depth w l n k m)
     (pool : Pool G S ⟨r 2, rs, cost, m₀⟩ sp l hs m) (last : ∀ s ∈ N, Lasting G m s)
-    (sub : Covered w' w) (use : Covered w' l) (far : ∀ s ∈ w', Away s N)
+    (sub : Covered w' w) (inner : Covered w' l') (use : Covered l' l) (far : ∀ s ∈ w', Away s N)
     (far' : ∀ s ∈ hs, Away s N) :
-    Now G (S.keep m N) ⟨r 2, w' ++ hs, k, m⟩ sp depth w' w' [] k m ∧
-      Pool G (S.keep m N) ⟨r 2, w' ++ hs, k, m⟩ sp w' hs m ∧
+    Now G (S.keep m N) ⟨r 2, w' ++ hs, k, m⟩ sp depth w' l' [] k m ∧
+      Pool G (S.keep m N) ⟨r 2, w' ++ hs, k, m⟩ sp l' hs m ∧
       (∀ s ∈ w' ++ hs, Fresh G m m (w' ++ hs) s) ∧
       ∀ out t, Returned G ⟨pc, r, m⟩ (w' ++ hs) k out t →
         Returned G ⟨pc, r, m₀⟩ rs cost out t := by
   have both := now.with_pool pool
-  have wide {v : List (Word × Nat)} (h : Covered w' v) : Covered (w' ++ hs) (v ++ hs) :=
+  have wide {v v' : List (Word × Nat)} (h : Covered v' v) : Covered (v' ++ hs) (v ++ hs) :=
     fun s mem => by
       rcases List.mem_append.mp mem with mem | mem
       · obtain ⟨q, one, part⟩ := h s mem
@@ -61,7 +61,21 @@ theorem Now.own_run (now : Now G S ⟨r 2, rs, cost, m₀⟩ sp depth w l n k m)
   refine ⟨own.drop_pool, own.pool (pool.less use).away, fun s mem x hit => ?_, fun out t back =>
     both.onward (wide sub) back id⟩
   obtain ⟨one, two, _⟩ := own.able s mem x hit
-  exact ⟨one, two, (own.held s mem x hit).live, fun _ => ⟨s, mem, hit⟩⟩
+  obtain ⟨q, mem', part⟩ := wide inner s mem
+  exact ⟨one, two, (own.held q mem' x (part x hit)).live, fun _ => ⟨s, mem, hit⟩⟩
+
+/-- The rest of the function is a run with the inputs `N`. It owns the ranges `w'`
+and `hs`. -/
+theorem Now.own_run (now : Now G S ⟨r 2, rs, cost, m₀⟩ sp depth w l n k m)
+    (pool : Pool G S ⟨r 2, rs, cost, m₀⟩ sp l hs m) (last : ∀ s ∈ N, Lasting G m s)
+    (sub : Covered w' w) (use : Covered w' l) (far : ∀ s ∈ w', Away s N)
+    (far' : ∀ s ∈ hs, Away s N) :
+    Now G (S.keep m N) ⟨r 2, w' ++ hs, k, m⟩ sp depth w' w' [] k m ∧
+      Pool G (S.keep m N) ⟨r 2, w' ++ hs, k, m⟩ sp w' hs m ∧
+      (∀ s ∈ w' ++ hs, Fresh G m m (w' ++ hs) s) ∧
+      ∀ out t, Returned G ⟨pc, r, m⟩ (w' ++ hs) k out t →
+        Returned G ⟨pc, r, m₀⟩ rs cost out t :=
+  now.own_run_more pool last sub (fun s mem => ⟨s, mem, .refl⟩) use far far'
 
 /-- What is new for a later run is new for the whole function. -/
 theorem Fresh.chain (h : Fresh G m m' old s) (first : ∀ o ∈ old, Fresh G m₀ m old' o)
