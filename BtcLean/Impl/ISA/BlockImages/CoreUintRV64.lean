@@ -1,3 +1,5 @@
+import BtcLean.Impl.ISA.Symbolic.CodeImage
+
 /-!
   # Linked code of block validation: CoreUintRV64
 
@@ -441,5 +443,83 @@ def coreRV64GetCompact : Array (BitVec 8) := #[
     0x93, 0x85, 0x25, 0xc7, 0x17, 0xe5, 0x36, 0x00, 0x13, 0x05, 0x25, 0xca,
     0x97, 0x00, 0xa2, 0xff, 0xe7, 0x80, 0x20, 0x2a, 0x97, 0x10, 0xa2, 0xff,
     0xe7, 0x80, 0xa0, 0xc1]
+
+/-- The functions of CoreUintRV64. -/
+inductive CoreUintRV64 where
+  /-- See `coreRV64UintClear`. -/
+  | uintClear
+  /-- See `coreRV64UintCopy`. -/
+  | uintCopy
+  /-- See `coreRV64UintOfWord`. -/
+  | uintOfWord
+  /-- See `coreRV64UintAssign`. -/
+  | uintAssign
+  /-- See `coreRV64UintAssignWord`. -/
+  | uintAssignWord
+  /-- See `coreRV64UintNot`. -/
+  | uintNot
+  /-- See `coreRV64UintNeg`. -/
+  | uintNeg
+  /-- See `coreRV64UintShl`. -/
+  | uintShl
+  /-- See `coreRV64UintShr`. -/
+  | uintShr
+  /-- See `coreRV64UintAdd`. -/
+  | uintAdd
+  /-- See `coreRV64UintSub`. -/
+  | uintSub
+  /-- See `coreRV64UintAddWord`. -/
+  | uintAddWord
+  /-- See `coreRV64UintIncr`. -/
+  | uintIncr
+  /-- See `coreRV64UintMulWord`. -/
+  | uintMulWord
+  /-- See `coreRV64UintDiv`. -/
+  | uintDiv
+  /-- See `coreRV64UintCompare`. -/
+  | uintCompare
+  /-- See `coreRV64UintEqual`. -/
+  | uintEqual
+  /-- See `coreRV64UintBits`. -/
+  | uintBits
+  /-- See `coreRV64UintLow`. -/
+  | uintLow
+  /-- See `coreRV64UintPlus`. -/
+  | uintPlus
+  /-- See `coreRV64UintToArith`. -/
+  | uintToArith
+  /-- See `coreRV64ArithToUint`. -/
+  | arithToUint
+  /-- See `coreRV64SetCompact`. -/
+  | setCompact
+  /-- See `coreRV64GetCompact`. -/
+  | getCompact
+
+/-- The image of each function. -/
+def CoreUintRV64.image : CoreUintRV64 → CodeImage
+  | .uintClear => ⟨coreRV64UintClearBase, coreRV64UintClear⟩
+  | .uintCopy => ⟨coreRV64UintCopyBase, coreRV64UintCopy⟩
+  | .uintOfWord => ⟨coreRV64UintOfWordBase, coreRV64UintOfWord⟩
+  | .uintAssign => ⟨coreRV64UintAssignBase, coreRV64UintAssign⟩
+  | .uintAssignWord => ⟨coreRV64UintAssignWordBase, coreRV64UintAssignWord⟩
+  | .uintNot => ⟨coreRV64UintNotBase, coreRV64UintNot⟩
+  | .uintNeg => ⟨coreRV64UintNegBase, coreRV64UintNeg⟩
+  | .uintShl => ⟨coreRV64UintShlBase, coreRV64UintShl⟩
+  | .uintShr => ⟨coreRV64UintShrBase, coreRV64UintShr⟩
+  | .uintAdd => ⟨coreRV64UintAddBase, coreRV64UintAdd⟩
+  | .uintSub => ⟨coreRV64UintSubBase, coreRV64UintSub⟩
+  | .uintAddWord => ⟨coreRV64UintAddWordBase, coreRV64UintAddWord⟩
+  | .uintIncr => ⟨coreRV64UintIncrBase, coreRV64UintIncr⟩
+  | .uintMulWord => ⟨coreRV64UintMulWordBase, coreRV64UintMulWord⟩
+  | .uintDiv => ⟨coreRV64UintDivBase, coreRV64UintDiv⟩
+  | .uintCompare => ⟨coreRV64UintCompareBase, coreRV64UintCompare⟩
+  | .uintEqual => ⟨coreRV64UintEqualBase, coreRV64UintEqual⟩
+  | .uintBits => ⟨coreRV64UintBitsBase, coreRV64UintBits⟩
+  | .uintLow => ⟨coreRV64UintLowBase, coreRV64UintLow⟩
+  | .uintPlus => ⟨coreRV64UintPlusBase, coreRV64UintPlus⟩
+  | .uintToArith => ⟨coreRV64UintToArithBase, coreRV64UintToArith⟩
+  | .arithToUint => ⟨coreRV64ArithToUintBase, coreRV64ArithToUint⟩
+  | .setCompact => ⟨coreRV64SetCompactBase, coreRV64SetCompact⟩
+  | .getCompact => ⟨coreRV64GetCompactBase, coreRV64GetCompact⟩
 
 end BtcLean.Impl.ISA.BlockImages

@@ -5,13 +5,16 @@ import BtcLean.Impl.ISA.RV64.Served
   # Straight stretches of the wide RV64 machine
 
   The decoder first tries the instructions of the first machine and then the
-  added ones. A block ends at a control transfer, at a store or at a chosen
-  offset. Its obligations are the memory permissions of the instructions and
-  the rest of the run behind the last one.
+  added ones. A stretch runs through stores and follows plain jumps. It ends
+  at a branch, a call, a return or in front of a chosen offset. Its
+  obligations are the memory permissions of the instructions and the rest of
+  the run behind the last one.
 
   Checked claims:
-  * A decoded block whose obligations hold leads to the conclusion of the run.
+  * A decoded stretch whose obligations hold leads to the conclusion of the
+    run. The rest of the run may assume that no code has changed.
   * A run of the first machine with library calls is one of the wide machine.
+  * A run changes only writable bytes if the replies of the library do.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Wide
@@ -51,17 +54,16 @@ def decodeAt (code : Array (BitVec 8)) (off : Nat) : Option (Op × Nat) :=
   | some (op, n) => some (.base op, n)
   | none => (extraAt code off).map fun (op, n) => (.more op, n)
 
-/-- The next instruction is the one behind this one, and memory is unchanged. -/
-def Op.straight : Op → Bool
+/-- The offset of the next instruction if it does not depend on the state. -/
+def Op.after (off width : Nat) : Op → Option Nat
   | .base op =>
     match op with
-    | .sb .. | .sh .. | .sw .. | .sd .. | .beq .. | .bne .. | .bltu .. | .blt .. | .bge ..
-    | .bgeu .. | .jal .. | .jalr .. => false
-    | _ => true
-  | .more op =>
-    match op with
-    | .amoaddw .. | .fsd .. => false
-    | _ => true
+    | .beq .. | .bne .. | .bltu .. | .blt .. | .bge .. | .bgeu .. | .jalr .. => none
+    | .jal d v =>
+      let dest := (BitVec.ofNat 64 off + v).toNat
+      if d = 0 ∧ dest % 2 = 0 then some dest else none
+    | _ => some (off + width)
+  | .more _ => some (off + width)
 
 /-- A stretch of code with an explicit last instruction. -/
 inductive Stretch where
@@ -79,9 +81,11 @@ def stretch (code : Array (BitVec 8)) (joins : List Nat) (off : Nat) : Nat → O
     match decodeAt code off with
     | none => none
     | some (op, n) =>
-      if op.straight && !joins.contains (off + n) then
-        (stretch code joins (off + n) fuel).map (.next op n)
-      else some (.last op n)
+      match op.after off n with
+      | none => some (.last op n)
+      | some dest =>
+        if joins.contains dest then some (.last op n)
+        else (stretch code joins dest fuel).map (.next op n)
 
 /-- What remains to be shown at the start of a stretch. -/
 def Stretch.owes (p : Permissions) (rest : State → Prop) (s : State) : Stretch → Prop
@@ -119,11 +123,50 @@ theorem Leads.of (h : RV64.Served p lib post s) : Leads p lib s post :=
   h (fun s => Leads p lib s post) (fun _ => .done)
     (fun _ _ path => Served.code (Trace.of path)) fun _ => .call
 
-private theorem straight_effect {op : Op} (h : op.straight = true) (n : Nat) :
-    (op.execute n s).pc = s.pc + BitVec.ofNat 64 n ∧ (op.execute n s).mem = s.mem := by
+/-- If the replies of the library change only writable bytes, so does the
+whole run. -/
+theorem Leads.frozen (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
+    (h : Leads p lib s post) : Leads p lib s fun t => post t ∧ Frozen p s.mem t.mem :=
+  h (fun s => Leads p lib s fun t => post t ∧ Frozen p s.mem t.mem)
+    (fun _ h => .done ⟨h, .refl⟩)
+    (fun _ _ path h => Served.code path (h.mono fun _ k => ⟨k.1, (Trace.frozen path).trans k.2⟩))
+    fun _ ready some h => .call ready some fun t reply =>
+      (h t reply).mono fun _ k => ⟨k.1, (keep _ _ ready reply).trans k.2⟩
+
+private theorem after_effect {op : Op} {off n dest : Nat} {base : Word} {r : Nat → Word}
+    {m : Memory} (h : op.after off n = some dest) :
+    (op.execute n ⟨base + BitVec.ofNat 64 off, r, m⟩).pc = base + BitVec.ofNat 64 dest := by
+  have plain : base + BitVec.ofNat 64 off + BitVec.ofNat 64 n =
+      base + BitVec.ofNat 64 (off + n) := by
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
   cases op with
-  | base op => cases op <;> first | exact ⟨rfl, rfl⟩ | contradiction
-  | more op => cases op <;> first | exact ⟨rfl, rfl⟩ | contradiction
+  | base op =>
+    cases op <;> first
+      | contradiction
+      | (obtain rfl := Option.some.inj h; exact plain)
+      | (simp only [Op.after] at h
+         split at h
+         · obtain rfl := Option.some.inj h
+           rename_i d v _
+           change base + BitVec.ofNat 64 off + v = _
+           rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_assoc]
+         · contradiction)
+  | more op => cases op <;> (obtain rfl := Option.some.inj h; exact plain)
+
+private theorem after_even {op : Op} {off n dest : Nat} (h : op.after off n = some dest)
+    (even : off % 2 = 0) (width : n = 2 ∨ n = 4) : dest % 2 = 0 := by
+  cases op with
+  | base op =>
+    cases op <;> first
+      | contradiction
+      | (obtain rfl := Option.some.inj h; omega)
+      | (simp only [Op.after] at h
+         split at h
+         · obtain rfl := Option.some.inj h
+           rename_i d v both
+           exact both.2
+         · contradiction)
+  | more op => cases op <;> (obtain rfl := Option.some.inj h; omega)
 
 private theorem extraAt_bounds {code : Array (BitVec 8)} {off n : Nat} {op : Extra}
     (dec : extraAt code off = some (op, n)) : (n = 2 ∨ n = 4) ∧ off + n ≤ code.size := by
@@ -201,9 +244,16 @@ private theorem step_of_decodeAt {off n : Nat} {op : Op} (mapped : Text.Mapped b
 theorem leads_stretch (mapped : Text.Mapped base code m) (joins : List Nat) (off fuel : Nat)
     (b : Stretch) (decoded : stretch code joins off fuel = some b) (even : off % 2 = 0)
     (ex : TextAccess p base code.size)
-    (ok : b.owes p (fun s => Leads p lib s post) ⟨base + BitVec.ofNat 64 off, r, m⟩) :
+    (ok : b.owes p (fun s => Frozen p m s.mem → Leads p lib s post)
+      ⟨base + BitVec.ofNat 64 off, r, m⟩) :
     Leads p lib ⟨base + BitVec.ofNat 64 off, r, m⟩ post := by
-  induction fuel generalizing off b r with
+  suffices ∀ start, Frozen p start m →
+      b.owes p (fun s => Frozen p start s.mem → Leads p lib s post)
+        ⟨base + BitVec.ofNat 64 off, r, m⟩ →
+      Leads p lib ⟨base + BitVec.ofNat 64 off, r, m⟩ post from this m .refl ok
+  clear ok
+  intro start since ok
+  induction fuel generalizing off b r m with
   | zero => contradiction
   | succ k ih =>
     rw [stretch] at decoded
@@ -212,26 +262,34 @@ theorem leads_stretch (mapped : Text.Mapped base code m) (joins : List Nat) (off
     | some pair =>
       obtain ⟨op, n⟩ := pair
       simp only [h] at decoded
-      split at decoded
-      · rename_i cont
-        obtain ⟨tail, rest, rfl⟩ := Option.map_eq_some_iff.mp decoded
+      have finish (ok : (Stretch.last op n).owes p (fun s => Frozen p start s.mem →
+          Leads p lib s post) ⟨base + BitVec.ofNat 64 off, r, m⟩) :
+          Leads p lib ⟨base + BitVec.ofNat 64 off, r, m⟩ post := by
         rw [Stretch.owes] at ok
-        refine .step (step_of_decodeAt mapped ex even h ok.1) ?_
-        obtain ⟨pc, mem⟩ := straight_effect (s := ⟨base + BitVec.ofNat 64 off, r, m⟩)
-          ((Bool.and_eq_true _ _).mp cont).1 n
-        have next : (off + n) % 2 = 0 := by
-          have := (decodeAt_bounds h).1
-          omega
-        cases he : op.execute n ⟨base + BitVec.ofNat 64 off, r, m⟩ with
-        | mk addr regs mem' =>
-          rw [he] at pc mem ok
-          simp only [BitVec.add_assoc, ← BitVec.ofNat_add] at pc
-          change mem' = m at mem
-          change addr = _ at pc
-          subst addr mem'
-          exact ih _ _ rest next ok.2
-      · cases Option.some.inj decoded
-        rw [Stretch.owes] at ok
-        exact .step (step_of_decodeAt mapped ex even h ok.1) ok.2
+        have one := step_of_decodeAt mapped ex even h ok.1
+        exact .step one (ok.2 (since.trans (Trace.frozen (.single one))))
+      cases next : op.after off n with
+      | none =>
+        simp only [next] at decoded
+        cases Option.some.inj decoded
+        exact finish ok
+      | some dest =>
+        simp only [next] at decoded
+        split at decoded
+        · cases Option.some.inj decoded
+          exact finish ok
+        · obtain ⟨tail, rest, rfl⟩ := Option.map_eq_some_iff.mp decoded
+          rw [Stretch.owes] at ok
+          have one := step_of_decodeAt mapped ex even h ok.1
+          have same := Trace.frozen (.single one)
+          have pc := after_effect (base := base) (r := r) (m := m) next
+          refine .step one ?_
+          cases he : op.execute n ⟨base + BitVec.ofNat 64 off, r, m⟩ with
+          | mk addr regs heap =>
+            rw [he] at pc same ok
+            change addr = _ at pc
+            subst addr
+            exact ih (same.mapped mapped ex.2) _ _ rest
+              (after_even next even (decodeAt_bounds h).1) (since.trans same) ok.2
 
 end BtcLean.Impl.ISA.RV64.Wide

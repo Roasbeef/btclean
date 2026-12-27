@@ -1,3 +1,5 @@
+import BtcLean.Impl.ISA.Symbolic.CodeImage
+
 /-!
   # Linked code of block validation: CoreHeaderRV64
 
@@ -486,5 +488,50 @@ def coreRV64ContextualCheckBlockHeader : Array (BitVec 8) := #[
     0x5e, 0x00, 0xe7, 0x80, 0x40, 0xa3, 0x22, 0x85, 0xa6, 0x87, 0x49, 0xb5,
     0x2a, 0x84, 0x52, 0x85, 0x97, 0x20, 0xdc, 0xff, 0xe7, 0x80, 0xe0, 0x13,
     0xb5, 0xb7, 0x2a, 0x84, 0xa5, 0xb7, 0xa9, 0xbf, 0x2a, 0x84, 0x8d, 0xb7]
+
+/-- The functions of CoreHeaderRV64. -/
+inductive CoreHeaderRV64 where
+  /-- See `coreRV64GetBlockSubsidy`. -/
+  | getBlockSubsidy
+  /-- See `coreRV64CheckProofOfWork`. -/
+  | checkProofOfWork
+  /-- See `coreRV64CalculateNextWork`. -/
+  | calculateNextWork
+  /-- See `coreRV64CalculateNextWorkBody`. -/
+  | calculateNextWorkBody
+  /-- See `coreRV64GetNextWork`. -/
+  | getNextWork
+  /-- See `coreRV64GetMedianTimePast`. -/
+  | getMedianTimePast
+  /-- See `coreRV64GetAncestor`. -/
+  | getAncestor
+  /-- See `coreRV64BuildSkip`. -/
+  | buildSkip
+  /-- See `coreRV64GetBlockProof`. -/
+  | getBlockProof
+  /-- See `coreRV64WorkCompare`. -/
+  | workCompare
+  /-- See `coreRV64BlockHash`. -/
+  | blockHash
+  /-- See `coreRV64CheckBlockHeader`. -/
+  | checkBlockHeader
+  /-- See `coreRV64ContextualCheckBlockHeader`. -/
+  | contextualCheckBlockHeader
+
+/-- The image of each function. -/
+def CoreHeaderRV64.image : CoreHeaderRV64 → CodeImage
+  | .getBlockSubsidy => ⟨coreRV64GetBlockSubsidyBase, coreRV64GetBlockSubsidy⟩
+  | .checkProofOfWork => ⟨coreRV64CheckProofOfWorkBase, coreRV64CheckProofOfWork⟩
+  | .calculateNextWork => ⟨coreRV64CalculateNextWorkBase, coreRV64CalculateNextWork⟩
+  | .calculateNextWorkBody => ⟨coreRV64CalculateNextWorkBodyBase, coreRV64CalculateNextWorkBody⟩
+  | .getNextWork => ⟨coreRV64GetNextWorkBase, coreRV64GetNextWork⟩
+  | .getMedianTimePast => ⟨coreRV64GetMedianTimePastBase, coreRV64GetMedianTimePast⟩
+  | .getAncestor => ⟨coreRV64GetAncestorBase, coreRV64GetAncestor⟩
+  | .buildSkip => ⟨coreRV64BuildSkipBase, coreRV64BuildSkip⟩
+  | .getBlockProof => ⟨coreRV64GetBlockProofBase, coreRV64GetBlockProof⟩
+  | .workCompare => ⟨coreRV64WorkCompareBase, coreRV64WorkCompare⟩
+  | .blockHash => ⟨coreRV64BlockHashBase, coreRV64BlockHash⟩
+  | .checkBlockHeader => ⟨coreRV64CheckBlockHeaderBase, coreRV64CheckBlockHeader⟩
+  | .contextualCheckBlockHeader => ⟨coreRV64ContextualCheckBlockHeaderBase, coreRV64ContextualCheckBlockHeader⟩
 
 end BtcLean.Impl.ISA.BlockImages

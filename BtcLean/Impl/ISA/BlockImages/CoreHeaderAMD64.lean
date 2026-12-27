@@ -1,3 +1,5 @@
+import BtcLean.Impl.ISA.Symbolic.CodeImage
+
 /-!
   # Linked code of block validation: CoreHeaderAMD64
 
@@ -556,5 +558,50 @@ def coreAMD64ContextualCheckBlockHeader : Array (BitVec 8) := #[
     0x82, 0x0f, 0xcc, 0xff, 0xf3, 0x0f, 0x1e, 0xfa, 0x48, 0x89, 0xc3, 0xe9,
     0x6e, 0x0f, 0xcc, 0xff, 0xf3, 0x0f, 0x1e, 0xfa, 0x48, 0x89, 0xc3, 0xe9,
     0x6a, 0x0f, 0xcc, 0xff]
+
+/-- The functions of CoreHeaderAMD64. -/
+inductive CoreHeaderAMD64 where
+  /-- See `coreAMD64GetBlockSubsidy`. -/
+  | getBlockSubsidy
+  /-- See `coreAMD64CheckProofOfWork`. -/
+  | checkProofOfWork
+  /-- See `coreAMD64CalculateNextWork`. -/
+  | calculateNextWork
+  /-- See `coreAMD64CalculateNextWorkBody`. -/
+  | calculateNextWorkBody
+  /-- See `coreAMD64GetNextWork`. -/
+  | getNextWork
+  /-- See `coreAMD64GetMedianTimePast`. -/
+  | getMedianTimePast
+  /-- See `coreAMD64GetAncestor`. -/
+  | getAncestor
+  /-- See `coreAMD64BuildSkip`. -/
+  | buildSkip
+  /-- See `coreAMD64GetBlockProof`. -/
+  | getBlockProof
+  /-- See `coreAMD64WorkCompare`. -/
+  | workCompare
+  /-- See `coreAMD64BlockHash`. -/
+  | blockHash
+  /-- See `coreAMD64CheckBlockHeader`. -/
+  | checkBlockHeader
+  /-- See `coreAMD64ContextualCheckBlockHeader`. -/
+  | contextualCheckBlockHeader
+
+/-- The image of each function. -/
+def CoreHeaderAMD64.image : CoreHeaderAMD64 → CodeImage
+  | .getBlockSubsidy => ⟨coreAMD64GetBlockSubsidyBase, coreAMD64GetBlockSubsidy⟩
+  | .checkProofOfWork => ⟨coreAMD64CheckProofOfWorkBase, coreAMD64CheckProofOfWork⟩
+  | .calculateNextWork => ⟨coreAMD64CalculateNextWorkBase, coreAMD64CalculateNextWork⟩
+  | .calculateNextWorkBody => ⟨coreAMD64CalculateNextWorkBodyBase, coreAMD64CalculateNextWorkBody⟩
+  | .getNextWork => ⟨coreAMD64GetNextWorkBase, coreAMD64GetNextWork⟩
+  | .getMedianTimePast => ⟨coreAMD64GetMedianTimePastBase, coreAMD64GetMedianTimePast⟩
+  | .getAncestor => ⟨coreAMD64GetAncestorBase, coreAMD64GetAncestor⟩
+  | .buildSkip => ⟨coreAMD64BuildSkipBase, coreAMD64BuildSkip⟩
+  | .getBlockProof => ⟨coreAMD64GetBlockProofBase, coreAMD64GetBlockProof⟩
+  | .workCompare => ⟨coreAMD64WorkCompareBase, coreAMD64WorkCompare⟩
+  | .blockHash => ⟨coreAMD64BlockHashBase, coreAMD64BlockHash⟩
+  | .checkBlockHeader => ⟨coreAMD64CheckBlockHeaderBase, coreAMD64CheckBlockHeader⟩
+  | .contextualCheckBlockHeader => ⟨coreAMD64ContextualCheckBlockHeaderBase, coreAMD64ContextualCheckBlockHeader⟩
 
 end BtcLean.Impl.ISA.BlockImages

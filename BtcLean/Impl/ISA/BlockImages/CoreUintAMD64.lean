@@ -1,3 +1,5 @@
+import BtcLean.Impl.ISA.Symbolic.CodeImage
+
 /-!
   # Linked code of block validation: CoreUintAMD64
 
@@ -451,5 +453,83 @@ def coreAMD64GetCompact : Array (BitVec 8) := #[
     0x48, 0x8d, 0x0d, 0x9d, 0x92, 0x46, 0x00, 0xba, 0xd4, 0x00, 0x00, 0x00,
     0x48, 0x8d, 0x35, 0xe0, 0x92, 0x46, 0x00, 0x48, 0x8d, 0x3d, 0xeb, 0x92,
     0x46, 0x00, 0xe8, 0x45, 0xba, 0x83, 0xff, 0xe8, 0x40, 0xbf, 0x83, 0xff]
+
+/-- The functions of CoreUintAMD64. -/
+inductive CoreUintAMD64 where
+  /-- See `coreAMD64UintClear`. -/
+  | uintClear
+  /-- See `coreAMD64UintCopy`. -/
+  | uintCopy
+  /-- See `coreAMD64UintOfWord`. -/
+  | uintOfWord
+  /-- See `coreAMD64UintAssign`. -/
+  | uintAssign
+  /-- See `coreAMD64UintAssignWord`. -/
+  | uintAssignWord
+  /-- See `coreAMD64UintNot`. -/
+  | uintNot
+  /-- See `coreAMD64UintNeg`. -/
+  | uintNeg
+  /-- See `coreAMD64UintShl`. -/
+  | uintShl
+  /-- See `coreAMD64UintShr`. -/
+  | uintShr
+  /-- See `coreAMD64UintAdd`. -/
+  | uintAdd
+  /-- See `coreAMD64UintSub`. -/
+  | uintSub
+  /-- See `coreAMD64UintAddWord`. -/
+  | uintAddWord
+  /-- See `coreAMD64UintIncr`. -/
+  | uintIncr
+  /-- See `coreAMD64UintMulWord`. -/
+  | uintMulWord
+  /-- See `coreAMD64UintDiv`. -/
+  | uintDiv
+  /-- See `coreAMD64UintCompare`. -/
+  | uintCompare
+  /-- See `coreAMD64UintEqual`. -/
+  | uintEqual
+  /-- See `coreAMD64UintBits`. -/
+  | uintBits
+  /-- See `coreAMD64UintLow`. -/
+  | uintLow
+  /-- See `coreAMD64UintPlus`. -/
+  | uintPlus
+  /-- See `coreAMD64UintToArith`. -/
+  | uintToArith
+  /-- See `coreAMD64ArithToUint`. -/
+  | arithToUint
+  /-- See `coreAMD64SetCompact`. -/
+  | setCompact
+  /-- See `coreAMD64GetCompact`. -/
+  | getCompact
+
+/-- The image of each function. -/
+def CoreUintAMD64.image : CoreUintAMD64 → CodeImage
+  | .uintClear => ⟨coreAMD64UintClearBase, coreAMD64UintClear⟩
+  | .uintCopy => ⟨coreAMD64UintCopyBase, coreAMD64UintCopy⟩
+  | .uintOfWord => ⟨coreAMD64UintOfWordBase, coreAMD64UintOfWord⟩
+  | .uintAssign => ⟨coreAMD64UintAssignBase, coreAMD64UintAssign⟩
+  | .uintAssignWord => ⟨coreAMD64UintAssignWordBase, coreAMD64UintAssignWord⟩
+  | .uintNot => ⟨coreAMD64UintNotBase, coreAMD64UintNot⟩
+  | .uintNeg => ⟨coreAMD64UintNegBase, coreAMD64UintNeg⟩
+  | .uintShl => ⟨coreAMD64UintShlBase, coreAMD64UintShl⟩
+  | .uintShr => ⟨coreAMD64UintShrBase, coreAMD64UintShr⟩
+  | .uintAdd => ⟨coreAMD64UintAddBase, coreAMD64UintAdd⟩
+  | .uintSub => ⟨coreAMD64UintSubBase, coreAMD64UintSub⟩
+  | .uintAddWord => ⟨coreAMD64UintAddWordBase, coreAMD64UintAddWord⟩
+  | .uintIncr => ⟨coreAMD64UintIncrBase, coreAMD64UintIncr⟩
+  | .uintMulWord => ⟨coreAMD64UintMulWordBase, coreAMD64UintMulWord⟩
+  | .uintDiv => ⟨coreAMD64UintDivBase, coreAMD64UintDiv⟩
+  | .uintCompare => ⟨coreAMD64UintCompareBase, coreAMD64UintCompare⟩
+  | .uintEqual => ⟨coreAMD64UintEqualBase, coreAMD64UintEqual⟩
+  | .uintBits => ⟨coreAMD64UintBitsBase, coreAMD64UintBits⟩
+  | .uintLow => ⟨coreAMD64UintLowBase, coreAMD64UintLow⟩
+  | .uintPlus => ⟨coreAMD64UintPlusBase, coreAMD64UintPlus⟩
+  | .uintToArith => ⟨coreAMD64UintToArithBase, coreAMD64UintToArith⟩
+  | .arithToUint => ⟨coreAMD64ArithToUintBase, coreAMD64ArithToUint⟩
+  | .setCompact => ⟨coreAMD64SetCompactBase, coreAMD64SetCompact⟩
+  | .getCompact => ⟨coreAMD64GetCompactBase, coreAMD64GetCompact⟩
 
 end BtcLean.Impl.ISA.BlockImages

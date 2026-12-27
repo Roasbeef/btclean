@@ -13,7 +13,8 @@ import BtcLean.Impl.ISA.RV64.WideInstruction
 
   Checked claims:
   * Every run of the first machine is a run of the wide machine.
-  * A run leaves every byte outside the writable region unchanged.
+  * A run leaves every byte outside the writable region unchanged. `Frozen`
+    names this relation between two memories.
   * Division by zero gives all ones and the remainder is the dividend. The one
     signed overflow gives the dividend and a zero remainder.
 -/
@@ -98,7 +99,23 @@ def Step (p : Permissions) (s t : State) : Prop := CheckedStep p s t ∨ ExtraSt
 /-- A finite run of the wide machine. -/
 abbrev Trace (p : Permissions) := Relation.ReflTransGen (Step p)
 
-variable {p : Permissions} {s t : State} {x : Word}
+/-- The two memories agree on every byte that the program may not write. -/
+def Frozen (p : Permissions) (m heap : Memory) : Prop := ∀ x, ¬p.writable x → heap x = m x
+
+variable {p : Permissions} {s t : State} {x : Word} {m heap out : Memory}
+
+/-- Unchanged memory is frozen. -/
+theorem Frozen.refl : Frozen p m m := fun _ _ => rfl
+
+/-- Consecutive runs keep the same bytes. -/
+theorem Frozen.trans (h : Frozen p m heap) (k : Frozen p heap out) : Frozen p m out :=
+  fun x no => (k x no).trans (h x no)
+
+/-- Executable code stays mapped. -/
+theorem Frozen.mapped (h : Frozen p m heap) {base : Word} {code : Array (BitVec 8)}
+    (image : Text.Mapped base code m) (ex : Span p.executable base code.size) :
+    Text.Mapped base code heap := fun i lt =>
+  (h _ (p.protectedCode _ (ex.2 i lt))).trans (image i lt)
 
 /-- A run of the first machine is a run of the wide machine. -/
 theorem Trace.of (h : CheckedTrace p s t) : Trace p s t :=
@@ -124,10 +141,7 @@ theorem Trace.frame (h : Trace p s t) (out : ¬p.writable x) : t.mem x = s.mem x
   | refl => rfl
   | tail _ last ih => exact (last.frame out).trans ih
 
-/-- A run preserves a mapped function in executable memory. -/
-theorem Trace.mapped (h : Trace p s t) {base : Word} {code : Array (BitVec 8)}
-    (hm : Text.Mapped base code s.mem) (ex : Span p.executable base code.size) :
-    Text.Mapped base code t.mem := fun i hi =>
-  (h.frame (p.protectedCode _ (ex.2 i hi))).trans (hm i hi)
+/-- So the memory of a run is frozen. -/
+theorem Trace.frozen (h : Trace p s t) : Frozen p s.mem t.mem := fun _ => h.frame
 
 end BtcLean.Impl.ISA.RV64.Wide

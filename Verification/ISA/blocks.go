@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 )
 
 // blocks.tsv lists the linked functions and constants of block validation. Each
@@ -18,7 +19,9 @@ import (
 // read-only data.
 const blockTable = "blocks.tsv"
 
-const blockHeader = `/-!
+const blockHeader = `import BtcLean.Impl.ISA.Symbolic.CodeImage
+
+/-!
   # Linked code of block validation: %s
 
   Verification/ISA copies these bytes from the pinned executables. The rows of
@@ -106,13 +109,38 @@ func constantBytes(f *elf.File, raw []byte, address, size uint64) ([]byte, error
 	return nil, fmt.Errorf("%#x: outside the load segments", address)
 }
 
+// blockModule is a Lean module under construction.
+type blockModule struct {
+	bytes.Buffer
+	target    string
+	functions []string
+}
+
+// emitFamily lists the functions of the module as one family of images.
+func (m *blockModule) emitFamily(name string) {
+	if len(m.functions) == 0 {
+		return
+	}
+	label := func(function string) string {
+		return strings.ToLower(function[:1]) + function[1:]
+	}
+	fmt.Fprintf(m, "\n/-- The functions of %s. -/\ninductive %s where\n", name, name)
+	for _, f := range m.functions {
+		fmt.Fprintf(m, "  /-- See `%s%s`. -/\n  | %s\n", m.target, f, label(f))
+	}
+	fmt.Fprintf(m, "\n/-- The image of each function. -/\ndef %s.image : %s → CodeImage\n", name, name)
+	for _, f := range m.functions {
+		fmt.Fprintf(m, "  | .%s => ⟨%s%sBase, %s%s⟩\n", label(f), m.target, f, m.target, f)
+	}
+}
+
 // blockImages returns the generated Lean modules by path.
 func blockImages(root string) (map[string][]byte, error) {
 	rows, err := readBlockRows()
 	if err != nil {
 		return nil, err
 	}
-	modules := map[string]*bytes.Buffer{}
+	modules := map[string]*blockModule{}
 	done := 0
 	for _, t := range targets {
 		path := filepath.Join(root, t.path)
@@ -132,9 +160,12 @@ func blockImages(root string) (map[string][]byte, error) {
 			done++
 			dst := modules[row.module]
 			if dst == nil {
-				dst = new(bytes.Buffer)
+				dst = &blockModule{target: t.name}
 				fmt.Fprintf(dst, blockHeader, row.module)
 				modules[row.module] = dst
+			}
+			if dst.target != t.name {
+				return nil, fmt.Errorf("%s: two targets in one module", row.module)
 			}
 			address, label := row.address, "the constant"
 			var body []byte
@@ -146,6 +177,7 @@ func blockImages(root string) (map[string][]byte, error) {
 					address, label = s.Value, row.symbol
 					body, err = extract(f, raw, s)
 				}
+				dst.functions = append(dst.functions, row.name)
 			}
 			if err != nil {
 				return nil, err
@@ -153,7 +185,7 @@ func blockImages(root string) (map[string][]byte, error) {
 			fmt.Fprintf(dst, "\n/-- Linked address of %s. -/\n", label)
 			fmt.Fprintf(dst, "def %s%sBase : BitVec 64 := %#x\n", t.name, row.name, address)
 			fmt.Fprintf(dst, "\n/-- Bytes of %s in increasing address order. -/\n", label)
-			emitBytes(dst, t.name+row.name, body)
+			emitBytes(&dst.Buffer, t.name+row.name, body)
 		}
 	}
 	if done != len(rows) {
@@ -161,6 +193,7 @@ func blockImages(root string) (map[string][]byte, error) {
 	}
 	out := map[string][]byte{}
 	for name, dst := range modules {
+		dst.emitFamily(name)
 		dst.WriteString("\nend BtcLean.Impl.ISA.BlockImages\n")
 		out["../../BtcLean/Impl/ISA/BlockImages/"+name+".lean"] = dst.Bytes()
 	}
