@@ -64,7 +64,7 @@ theorem leads_sigOpCount (host : Host p lib cell m) (code : Linked p CoreBlockRV
   simp only [CoreBlockRV64.image, same_reader, same_counter] at reader counter
   have low : r 2 + (-128) - word 112 = r 2 - 240#64 := by
     unfold word
-    bv_decide
+    bv_omega
   have clear {a : Word} {n : Nat} (fix : Fixed p.writable (a, n)) :
       Core.Count.External (r 2 + (-128)) 112 128 a n := by
     unfold Core.Count.External

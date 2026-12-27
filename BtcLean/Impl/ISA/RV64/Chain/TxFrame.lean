@@ -1,6 +1,7 @@
 import BtcLean.Consensus.CheckTransaction
 import BtcLean.Impl.ISA.RV64.Chain.Reject
 import BtcLean.Impl.ISA.RV64.Chain.SetErase
+import BtcLean.Impl.ISA.RV64.Chain.ValueOut
 
 /-!
   # The frame of CheckTransaction in Core on RV64
@@ -39,6 +40,12 @@ structure TxSite (p : Permissions) (H : Heap (Data p)) (tx : Tx) (r : Nat → Wo
   stateGap : Apart (r 2 - 4816#64, 4816) (r 11, 72)
   /-- The texts of the rejections. -/
   texts : Constant p coreRV64TransactionTextsBase coreRV64TransactionTexts m
+  /-- The inverses for the sizes of the records. -/
+  inverses : Inverses p m
+  /-- The maximum amount. -/
+  money : MoneyLimit p m
+  /-- The transaction is much smaller than the address space. -/
+  small : tx.strippedSize < 2 ^ 62
 
 /-- The memory of the function's frame. -/
 structure TxSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
@@ -106,5 +113,30 @@ theorem txExit {v : Word} {post : State → Prop}
   · rv_fact
   · rv_fact
   · rv_keeps
+
+/-- What holds at every place of the function. The changes of the frame cost `c` requests. -/
+structure TxStage (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word) (c : Nat)
+    (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop where
+  /-- The frame. -/
+  saved : TxSaved p lib cell r heap
+  /-- The registers. -/
+  regs : TxRegs cell r u
+  /-- Read-only bytes are the same. -/
+  later : Later p m heap
+  /-- Only the stack and new blocks have changed. -/
+  step : Since H [] [(r 2 - 4816#64, 4816)] c m heap
+
+/-- The ends of the two vectors are in registers. -/
+structure TxEnds (r : Nat → Word) (m : Memory) (u : Nat → Word) : Prop where
+  /-- The transaction. -/
+  u9 : u 9 = r 10
+  /-- The first input. -/
+  u22 : u 22 = readLE m (r 10) 8
+  /-- The end of the inputs. -/
+  u8 : u 8 = readLE m (r 10 + 8#64) 8
+  /-- The first output. -/
+  u20 : u 20 = readLE m (r 10 + 24#64) 8
+  /-- The end of the outputs. -/
+  u21 : u 21 = readLE m (r 10 + 32#64) 8
 
 end BtcLean.Impl.ISA.RV64.Chain

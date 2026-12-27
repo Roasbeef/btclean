@@ -59,7 +59,7 @@ def formatLibrary (H : Heap (Data p)) : Library where
     ∃ n bs, n + 1 ≤ 57344 ∧ StringAt p H (s.regs 10) n bs t.mem ∧ ∀ q ∈ bs, Unused H s.mem q
 
 /-- An empty string at `a`. -/
-private theorem empty {a : Word} (taken : H.Owned m a 32) :
+theorem empty_string {a : Word} (taken : H.Owned m a 32) :
     ∃ heap, Since H [] [(a, 32)] 0 m heap ∧ StringAt p H a 0 [] heap := by
   refine ⟨storeLE 8 (storeLE 8 m a (a + 16#64)) (a + 8#64) 0#64,
     .changes (by region) (by simpa using taken), ⟨?_, _, ?_, .inl ⟨rfl, by decide, rfl⟩⟩⟩ <;>
@@ -68,7 +68,7 @@ private theorem empty {a : Word} (taken : H.Owned m a 32) :
 /-- Every admitted call has a reply. The empty string is one. -/
 theorem formatLibrary_live (H : Heap (Data p)) (s : State) (h : (formatLibrary H).ready s) :
     ∃ t, (formatLibrary H).reply s t := by
-  obtain ⟨heap, step, string⟩ := empty h.2.2.taken
+  obtain ⟨heap, step, string⟩ := empty_string h.2.2.taken
   exact ⟨⟨s.regs 1, s.regs, heap⟩, ⟨rfl, rfl, fun _ _ => rfl⟩,
     (step.parts (by simpa using .inl .refl)).less (by decide), 0, [], by decide, string, by simp⟩
 

@@ -32,12 +32,18 @@ def outputCount (xs : List TxOut) : Nat :=
 def inputCount (xs : List TxIn) : Nat :=
   (xs.map fun x => sigOpCount false x.scriptSig.code.val).sum
 
-private theorem addSum (n k : Nat) : sx (sx (word n) + sx (word k)) = sx (word (n + k)) := by
+/-- A sum of 32 bits. -/
+theorem sx_sum (n k : Nat) : sx (sx (word n) + sx (word k)) = sx (word (n + k)) := by
   unfold sx word
   rw [BitVec.ofNat_add]
   generalize BitVec.ofNat 64 n = x
   generalize BitVec.ofNat 64 k = y
-  bv_decide
+  have back (z : BitVec 32) : (z.signExtend 64).setWidth 32 = z := by
+    ext i lt
+    rw [BitVec.getElem_setWidth, BitVec.getLsbD_eq_getElem (by omega), BitVec.getElem_signExtend,
+      dite_eq_left lt]
+  simp only [BitVec.truncate_eq_setWidth]
+  rw [BitVec.setWidth_add _ _ (by decide), back, back, BitVec.setWidth_add _ _ (by decide)]
 
 /-- The frame of the function while it counts. The registers `u` and the
 memory `heap` are the current ones, and `r` and `m` those of the entry. -/
@@ -101,7 +107,7 @@ private theorem outputLoop (link : (r 1).toNat % 2 = 0)
     rw [total]
     refine finish (cell := cell) link stack ?_
     constructor
-    case u9 => exact addSum _ _
+    case u9 => exact sx_sum _ _
     all_goals rv_fact
   | cons y xs ih =>
     obtain ⟨host, code, u2, u9, u20, kept, s1, s8, s9, s18, s19, s20, sg, changes⟩ := frame
@@ -119,7 +125,7 @@ private theorem outputLoop (link : (r 1).toNat % 2 = 0)
     rw [total]
     refine ih ?_ rows (next_room room) ?_ ?_
     · constructor
-      case u9 => exact addSum _ _
+      case u9 => exact sx_sum _ _
       all_goals rv_fact
     · rv_fact
     · rv_fact
@@ -178,7 +184,7 @@ private theorem inputLoop (link : (r 1).toNat % 2 = 0)
     rw [total]
     refine outputs (cell := cell) (b := a) link stack ?_ vector ?_
     · constructor
-      case u9 => exact addSum _ _
+      case u9 => exact sx_sum _ _
       all_goals rv_fact
     · rv_fact
   | cons y xs ih =>
@@ -197,7 +203,7 @@ private theorem inputLoop (link : (r 1).toNat % 2 = 0)
     rw [total]
     refine ih ?_ vector ?_ rows (next_room room) ?_ ?_
     · constructor
-      case u9 => exact addSum _ _
+      case u9 => exact sx_sum _ _
       all_goals rv_fact
     · rv_fact
     · rv_fact
