@@ -102,7 +102,7 @@ theorem Boxes.stores (h : Boxes G S A sp l bs txs hs more m) (able : ∀ r ∈ w
   exact ⟨one, two, by rwa [live], four⟩
 
 /-- All ranges of the caches join the lists of `Now`. -/
-private theorem Now.with_boxes (now : Now G S A sp depth w l new k m)
+theorem Now.with_boxes (now : Now G S A sp depth w l new k m)
     (boxes : Boxes G S A sp l' bs txs hs more m) :
     Now G S A sp depth (w ++ boxCells bs) (l ++ (boxCells bs ++ (hs ++ more))) new k m :=
   { now with
@@ -112,7 +112,7 @@ private theorem Now.with_boxes (now : Now G S A sp depth w l new k m)
     mine := fun r mem => (List.mem_append.mp mem).elim (now.mine r) (boxes.pool.mine r) }
 
 /-- They leave them again. -/
-private theorem Now.drop_boxes {cs vs : List (Word × Nat)}
+theorem Now.drop_boxes {cs vs : List (Word × Nat)}
     (now : Now G S A sp depth (w ++ cs) (l ++ vs) new k m) : Now G S A sp depth w l new k m :=
   { now with
     able := fun r mem => now.able r (List.mem_append_left _ mem)

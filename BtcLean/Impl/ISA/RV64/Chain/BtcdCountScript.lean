@@ -139,7 +139,8 @@ theorem leads_countScript (rt : Runtime G) (lib : TokenLibrary G) (table : Opcod
   rw [same]
   refine leads_countLoop (n := script.length + 1) (d := r 10) (cap := cap) rt lib table jumps code
     ⟨by go_state, frame, args, away, by simp only [readMemory], link, thread, ?_, ?_⟩
-    (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) ?_ text small (Nat.zero_le _) roomy big (by omega)
+    (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) ?_ text small (Nat.zero_le _) roomy big
+    (by omega)
   · simp only [readMemory]
     cases accurate <;> rfl
   · constructor <;> simp only [BitVec.add_assoc, addLiterals, readMemory]

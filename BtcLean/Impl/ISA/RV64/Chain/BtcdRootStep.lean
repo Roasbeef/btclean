@@ -84,7 +84,7 @@ theorem leads_rootAdd (fix : RootRoom G S c)
 
 /-- The first eight bytes of a structure btcutil.Tx, its caches and the rest of it meet no
 range that the caller can write. -/
-private theorem box_far {A : Activation} {sp b : Word} {depth k : Nat}
+theorem box_far {A : Activation} {sp b : Word} {depth k : Nat}
     {w l new : List (Word × Nat)} {t : Word × Nat} (now : Now G S A sp depth w l new k m)
     (mem : t ∈ w) (one : Within S.I (b, 8)) (two : Apart t (b + 8#64, 24))
     (three : Within S.I (b + 32#64, 32)) : Apart t (b, 64) := by

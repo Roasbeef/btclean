@@ -35,7 +35,8 @@ theorem leads_countInputs {post : Btcd.RiscV.State → Prop} {sp back a : Word} 
     (total : r 9 = BitVec.ofNat 64 t) (rows : Pointers G S (InputAt G S) (r 6) xs)
     (short : ∀ x ∈ xs, x.input.scriptSig.code.val.length < 2 ^ 31)
     (next : ∀ q heap,
-      q 9 = BitVec.ofNat 64 (t + (xs.map fun x => sigOpCount false x.input.scriptSig.code.val).sum) →
+      q 9 = BitVec.ofNat 64
+        (t + (xs.map fun x => sigOpCount false x.input.scriptSig.code.val).sum) →
       q 2 = sp → q 27 = G.thread → q 5 = a →
       Now G S A sp (G.deep + 224) [(sp, 80)] [(sp, 80)] [] k heap →
       Linked G.p BtcdJumpsRV64.image heap → Linked G.p BtcdSigOpsRV64.image heap →

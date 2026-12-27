@@ -210,6 +210,7 @@ BtcdSanityRV64	btcdRV64	BlockSanity	github.com/btcsuite/btcd/blockchain.checkBlo
 BtcdSanityRV64	btcdRV64	RuleErrorType	-	0x51b560	48
 BtcdSanityRV64	btcdRV64	Limits	-	0x5d0870	1192
 BtcdSanityRV64	btcdRV64	ScriptLimits	-	0x5ce600	1008
+BtcdSanityRV64	btcdRV64	ConvTnoptrJump	runtime.convTnoptr-tramp1	-	-
 BtcdWorkAMD64	btcdAMD64	HashToBig	github.com/btcsuite/btcd/blockchain/internal/workmath.HashToBig	-	-
 BtcdWorkAMD64	btcdAMD64	CompactToBig	github.com/btcsuite/btcd/blockchain/internal/workmath.CompactToBig	-	-
 BtcdWorkAMD64	btcdAMD64	BigToCompact	github.com/btcsuite/btcd/blockchain/internal/workmath.BigToCompact	-	-

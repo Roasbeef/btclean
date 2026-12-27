@@ -94,6 +94,10 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `Tx.Hash` | btcd RV64 | [`leads_txHash`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxHashCached.lean) |
 | `Tx.WitnessHash` | btcd RV64 | [`leads_txWitnessHash`](../BtcLean/Impl/ISA/RV64/Chain/BtcdWitnessHashCached.lean) |
 | `CalcMerkleRoot` | btcd RV64 | [`leads_calcMerkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/BtcdRootCalc.lean) |
+| `ScriptTokenizer.Next` | btcd RV64 | [`leads_tokenNext`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTokenNext.lean) |
+| `countSigOpsV0` | btcd RV64 | [`leads_countScript`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCountScript.lean) |
+| `CountSigOps` | btcd RV64 | [`leads_countTx`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCountTx.lean) |
+| `checkBlockSanity` with a complete `btcutil.Block` | btcd RV64 | [`leads_blockSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockSanity.lean) |
 
 Everything else below is open.
 
