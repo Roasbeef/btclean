@@ -105,7 +105,7 @@ theorem removeCut_of (site : RemoveNodeSite p lib H v s xs x ys cell r m)
     refine changes_frozen changes fun q mem => ?_
     rcases off q mem with rfl | rfl | ⟨rfl, -⟩ | ⟨y, -, -, rfl⟩
     · exact (zone.own _ front).write
-    · show Span p.writable (r 2 - 192#64) 96
+    · change Span p.writable (r 2 - 192#64) 96
       region
     · exact (zone.place (lt _)).write
     · exact (zone.place (lt _)).write

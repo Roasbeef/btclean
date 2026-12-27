@@ -148,7 +148,7 @@ theorem CacheAt.unlinked (h : CacheAt p H v s m)
   have out : y ∉ as := fun mem =>
     (List.nodup_append.mp (List.nodup_cons.mp once).2).2.2 y mem y (.head _) rfl
   have fewer : ((v + 256#64) :: as).Nodup :=
-    once.sublist (List.Sublist.cons₂ _ (List.sublist_append_left _ _))
+    once.sublist (List.Sublist.cons_cons _ (List.sublist_append_left _ _))
   have cross : ∀ z ∈ (v + 256#64) :: as, z ∉ bs := fun z one two => by
     rw [← List.cons_append] at once
     exact (List.nodup_append.mp once).2.2 z one z (.tail _ two) rfl

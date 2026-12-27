@@ -21,9 +21,9 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
 
-variable {p : Permissions} {S : List (Word × Nat)} {b l x y a : Word} {n i : Nat} {hs fs xs ys : List Word}
-  {slot : Word → Nat}
-  {word word' : Nat → Word} {gs ks : Groups} {m heap : Memory}
+variable {p : Permissions} {S : List (Word × Nat)} {b l x y a : Word} {n i : Nat}
+  {hs fs xs ys : List Word} {slot : Word → Nat} {word word' : Nat → Word} {gs ks : Groups}
+  {m heap : Memory}
 
 /-- The list without the node `x`. -/
 theorem Chained.cut (list : Chained m l (xs ++ x :: ys)) (nodup : (l :: (xs ++ ys)).Nodup)
