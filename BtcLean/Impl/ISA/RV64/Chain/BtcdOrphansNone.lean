@@ -73,7 +73,7 @@ theorem leads_orphansNone (rt : Runtime G) (orphans : OrphanLibrary G O b)
     region
   replace spares := fun s mem => spares s (sub s mem)
   change Spares [(r 2 + 18446744073709551392#64, 224), (r 2 + 8#64, 24)] _ _ _ at spares
-  obtain ⟨shown₂, ⟨zero, -⟩ | ⟨_, K', x, B, -, -, -, -, -, -, -, some, prev⟩⟩ := slice
+  obtain ⟨shown₂, ⟨zero, -⟩ | ⟨_, K', x, B, -, -, -, -, -, -, -, -, some, prev⟩⟩ := slice
   swap
   · exact absurd prev (none K' x B some)
   go_run

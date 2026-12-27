@@ -208,13 +208,14 @@ theorem orphanLibrary
   wait S r m os P K ready arg _ text held := by
     refine leads_served (wait _ arg) .refl (Grows.refl.returned rfl rfl ?_)
     have key := key_text text ready.world.still
-    obtain ⟨-, ⟨empty, ptr, len, element⟩, held⟩ := held
+    obtain ⟨rfl, ⟨empty, ptr, len, element⟩, held⟩ := held
     have shown (a : Word) (n : Nat) (even : a.toNat % 8 = 0) (fits : a.toNat + n ≤ 2 ^ 64) :
         Shown access.readable 8 (a, n) := ⟨even, fits, fun _ _ => trivial⟩
     have none (ne : ¬(readLE m orphanCell 8 = 1#64 ∧
         keyAt m 0x0f800368#64 32 = keyAt m (r 12) 32))
         (nothing : ∀ K' x B, P K' = some (x, B) → B.header.prevBlockHash ≠ K) :
-        OrphanSlice (program serve) P K ((orphanWait ⟨0x1d118#64, r, m⟩).regs 10) m := by
+        OrphanSlice (program serve) [(orphanCell, 144)] P K
+          ((orphanWait ⟨0x1d118#64, r, m⟩).regs 10) m := by
       have at_ : (orphanWait ⟨0x1d118#64, r, m⟩).regs 10 = 0x0f800388#64 := by
         simp only [orphanWait, ↓reduceIte, ite_eq_right ne]
       rw [at_]
@@ -225,16 +226,19 @@ theorem orphanLibrary
     · have at_ : (orphanWait ⟨0x1d118#64, r, m⟩).regs 10 = 0x0f8003a0#64 := by
         simp only [orphanWait, ↓reduceIte]
         rw [ite_eq_left ⟨set, by rw [parent, key, eq]⟩]
-      change OrphanSlice (program serve) _ _ ((orphanWait ⟨0x1d118#64, r, m⟩).regs 10) m
+      change OrphanSlice (program serve) [(orphanCell, 144)] _ _
+        ((orphanWait ⟨0x1d118#64, r, m⟩).regs 10) m
       rw [at_]
       refine ⟨shown _ _ (by decide) (by decide), .inr ⟨1, B.header.hash, x, B, Nat.one_pos,
-        by decide, len, ?_, ?_, ?_, ?_, by simp [oneOrphan], eq⟩⟩
+        by decide, len, ?_, ?_, ?_, ?_, ?_, by simp [oneOrphan], eq⟩⟩
       · rw [ptr]
         exact shown _ _ (by decide) (by decide)
       · rw [ptr, element]
         decide
       · rw [ptr, element]
         exact shown _ _ (by decide) (by decide)
+      · rw [ptr, element]
+        exact ⟨_, .head _, by region⟩
       · rw [ptr, element]
         exact stored
     · refine none (fun h => eq (same_bytes.mp (parent.symm.trans (h.2.trans key)))) ?_
