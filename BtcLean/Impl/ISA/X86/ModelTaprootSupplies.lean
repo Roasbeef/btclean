@@ -84,8 +84,6 @@ theorem tap_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : 
     (start := minted body i input pk items outs amount) usable small price).guarded
   have scripts := (Services.script_services (depth := costs.stack) (most := most) usable
     small price).guarded
-  have annex := (Services.annex_services (depth := costs.stack) (most := most) usable
-    large).guarded
   have schnorr := (Services.schnorr_services (p := permissions) (A := arena)
     (depth := costs.stack) (most := most) (fee := most)).guarded
   have opcodes := ((loop_image_root l).steady fun _ h =>
@@ -114,7 +112,7 @@ theorem tap_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : 
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> apply tap_texts l r <;>
           simp [code, OpCheckSig.texts, HashDriver.texts, native, keySpend, annexed]
       table := tap_constants l r (by simp [data, keyConstants])
-      annex := annex
+      annex := (Services.annex_services (most := most) usable large).guarded
       schnorr := schnorr
       quiet := ⟨opcodes.barrier, opcodes.off⟩ }
     parse := {

@@ -3165,6 +3165,11 @@ outside the proof. So the caller assumes that each value in the map is the
 SHA-256 digest of its key. The lookup itself, the SHA-256 digest and the
 allocator are contracts. On RV64 the whole call is a contract.
 
+[X86/HashBRun](../../BtcLean/Impl/ISA/X86/HashBRun.lean) does the same for
+`chainhash.HashB`, which hashes the serialized annex. The Taproot theorems take
+the fact through `HashBRuns`. The allocator and `sha256.Sum256` are contracts.
+On RV64 the whole call is a contract.
+
 [CoreTaprootImages](../../BtcLean/Impl/ISA/CoreTaprootImages.lean) binds
 `SignatureHashSchnorr`, `CheckSchnorrSignature`, `VerifySchnorrSignature`,
 the `XOnlyPubKey` methods and the leaf, branch and root hashes in both

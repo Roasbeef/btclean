@@ -46,8 +46,8 @@ structure VerifierTools (p : Permissions) (lib : Library) (H : GoHeap) (depth : 
     (btcdAMD64SchnorrVerifyBase, btcdAMD64SchnorrVerify)], Linked p I start t
   /-- The method table of a buffer. -/
   table : Constant p I start (btcdAMD64WriterITabBase, btcdAMD64WriterITab)
-  /-- The call of HashB in the closure. -/
-  annex : AnnexCalls p lib H e most fee
+  /-- The hash of a slice, which the closure needs. -/
+  annex : HashBRuns p lib H e most fee I start
   /-- The calls of the BIP340 package. -/
   schnorr : SchnorrCalls p lib H e most fee
   /-- The write barrier is off. -/
@@ -79,7 +79,8 @@ theorem annex_serves {m : Memory} {A : StackArea} {script : Bool} {a : List UInt
     (fun t mem => wide (tools.hash.texts t mem)) (wide (tools.texts _ (by simp)))
     (wide (tools.texts _ (by simp))) (wide (tools.texts _ (by simp))) (tools.table.widenX86 frame)
     ((tools.hash.types .buffer).widenX86 frame) tools.hash.makes
-    (tools.hash.writers.widen (fun _ => .inl) fun x mem => frame.same x mem) tools.annex deep
+    (tools.hash.writers.widen (fun _ => .inl) fun x mem => frame.same x mem)
+    (tools.annex.widen (fun _ => .inl) fun x mem => frame.same x mem) deep
     (Among.span (r := (o, 32)) read mem) entry ptr (len.trans slice.size)
     (by rw [cap]; exact slice.room) (slice.span.mono fun _ h => ⟨h.1, .inl h.2⟩)
     ((frame.argument (by rw [small]; exact slice.span.mono fun _ h => h.2)).trans slice.bytes) long

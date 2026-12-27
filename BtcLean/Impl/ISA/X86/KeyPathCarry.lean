@@ -100,6 +100,7 @@ theorem BuildTools.carry (h : BuildTools p lib H depth I m e fee most) (sub : �
         deep := deep }
       texts := fun t mem => moved (h.verify.texts t mem) sub same
       table := held h.verify.table sub same
+      annex := h.verify.annex.widen sub same
       quiet := ⟨quiet.1.mono fun x h => ⟨h.1, sub x h.2⟩,
         (read_kept (fun x (at_ : p.readable x ∧ I x) => same x at_.2) quiet.1).trans quiet.2⟩ }
     parse := {

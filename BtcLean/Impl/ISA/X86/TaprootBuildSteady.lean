@@ -33,6 +33,7 @@ theorem BuildTools.steady {p : Permissions} {lib : Library} {H : GoHeap}
         (same x mem).2 }
     texts := fun t mem => (h.verify.texts t mem).steady same
     table := h.verify.table.steady same
+    annex := h.verify.annex.widen (fun x mem => (same x mem).1) fun x mem => (same x mem).2
     quiet := ⟨span_steady h.verify.quiet.1 same,
       (read_steady h.verify.quiet.1 same).trans h.verify.quiet.2⟩ }
   parse := { h.parse with

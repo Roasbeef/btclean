@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.GoHeapGuarded
-import BtcLean.Impl.ISA.X86.AnnexCalls
 import BtcLean.Impl.ISA.X86.BufferScripts
 import BtcLean.Impl.ISA.X86.ErrorCalls
+import BtcLean.Impl.ISA.X86.HashBRuns
 import BtcLean.Impl.ISA.X86.SchnorrCalls
 import BtcLean.Impl.ISA.X86.TagLookup
 import BtcLean.Impl.ISA.X86.TagRuns
@@ -92,13 +92,13 @@ theorem BufferScripts.guarded (h : BufferScripts p lib H d most fee) :
       few (room.trans guarded_le) even (guarded_source ▸ source) clear)
       fun _ r => ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.guarded⟩
 
-/-- So does the call of the annex closure. -/
-theorem AnnexCalls.guarded (h : AnnexCalls p lib H d most fee) :
-    AnnexCalls p lib G d most fee where
-  hash I start input s e few size fits source actual room :=
-    weaken (h.hash I start input s (unguard e) few size fits (guarded_source ▸ source) actual
-      (room.trans guarded_le)) fun _ ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10⟩ =>
-        ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10.guarded⟩
+/-- So do the facts about HashB. -/
+theorem HashBRuns.guarded (h : HashBRuns p lib H d most fee I m) :
+    HashBRuns p lib G d most fee I m :=
+  fun J start input s sub same e few size fits source actual room =>
+    (h J start input s sub same (unguard e) few size fits (guarded_source ▸ source) actual
+      (room.trans guarded_le)).mono fun _ ⟨back, new, len, cap, out, effect⟩ =>
+        ⟨back, ⟨new.read, new.write, new.free, new.live⟩, len, cap, out, effect.guarded⟩
 
 /-- So does the BIP340 package. -/
 theorem SchnorrCalls.guarded (h : SchnorrCalls p lib H d most fee) :

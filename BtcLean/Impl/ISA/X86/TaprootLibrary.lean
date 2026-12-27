@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.X86.AnnexCalls
 import BtcLean.Impl.ISA.X86.BufferScripts
 import BtcLean.Impl.ISA.X86.ErrorCalls
+import BtcLean.Impl.ISA.X86.HashBRuns
 import BtcLean.Impl.ISA.X86.LoopLibrary
 import BtcLean.Impl.ISA.X86.SchnorrCalls
 import BtcLean.Impl.ISA.X86.TagLookup
@@ -207,18 +207,19 @@ theorem script_services (u : Usable p A) (bound : most < 2 ^ 62)
 
 /-- The library serves the closure for the annex. -/
 theorem annex_services (u : Usable p A) (enough : 32 ≤ fee) :
-    AnnexCalls p (loopLibrary A) A.heap depth most fee where
-  hash I start input s e _ _ _ _ actual room := by
-    obtain ⟨some', read, write, free, live, digest, effect⟩ := digest_spec (s := s) (sp := s.regs 4)
-      (rs := [(s.regs 4 + 8, 24)]) u (Sha256.sha256_length input) (enough.trans room)
-    refine taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
-      (t := digestAt A s _) ?_
-      ⟨back e, some', rfl, rfl, read, write, free, live, digest, effect.weaken enough⟩
-    unfold taprootReply
-    dsimp only
-    rw [e.run.pc, actual]
-    iterate 7 rw [ite_eq_right (by decide)]
-    rw [ite_eq_left rfl]
+    HashBRuns p (loopLibrary A) A.heap depth most fee I start := by
+  intro J m input s _ _ e _ _ _ _ actual room
+  obtain ⟨-, read, write, free, live, digest, effect⟩ := digest_spec (s := s) (sp := s.regs 4)
+    (rs := [(s.regs 4 + 8, 24)]) u (Sha256.sha256_length input) (enough.trans room)
+  refine (taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
+    (t := digestAt A s _) ?_
+    ⟨back e, ⟨read, write, free, live⟩, rfl, rfl, digest, effect.weaken enough⟩).run
+      fun _ h => .done h
+  unfold taprootReply
+  dsimp only
+  rw [e.run.pc, actual]
+  iterate 7 rw [ite_eq_right (by decide)]
+  rw [ite_eq_left rfl]
 
 private theorem bit_zero {b : Bool} : bit (!b) = 0 ↔ b = true := by cases b <;> decide
 

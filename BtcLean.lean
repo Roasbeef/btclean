@@ -8729,7 +8729,6 @@ import BtcLean.Impl.ISA.StackSpared
 import BtcLean.Impl.ISA.StackSparedRead
 import BtcLean.Impl.ISA.TaprootPicks
 import BtcLean.Impl.ISA.TokenSliceRoom
-import BtcLean.Impl.ISA.X86.AnnexCalls
 import BtcLean.Impl.ISA.X86.BufferBytes
 import BtcLean.Impl.ISA.X86.GoCalls
 import BtcLean.Impl.ISA.X86.ObjectStore
@@ -12264,3 +12263,8 @@ import BtcLean.Impl.ISA.X86.WriteRun
 import BtcLean.Impl.ISA.X86.WriteRuns
 import BtcLean.Impl.ISA.AmountImages
 import BtcLean.Impl.ISA.X86.AmountRuns
+import BtcLean.Impl.ISA.X86.HandlePairs
+import BtcLean.Impl.ISA.X86.HashBCode
+import BtcLean.Impl.ISA.X86.HashBRun
+import BtcLean.Impl.ISA.X86.HashBRuns
+import BtcLean.Impl.ISA.X86.ModelHashB
