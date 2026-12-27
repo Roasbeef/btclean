@@ -28,7 +28,8 @@ private abbrev RelinkOnward (p : Permissions) (lib : Library) (H : Heap (Data p)
   t.regs 9 = (todo.map Entry.node).headD 0#64 ∧
   ∃ done, Relinking p lib H cell v s b n name r m done todo t.regs t.mem
 
-private theorem relink_onward (live : ∀ e ∈ todo, e.node ≠ 0#64) :
+/-- The branch at the end of the loop looks at the address of the next entry. -/
+theorem relink_onward (live : ∀ e ∈ todo, e.node ≠ 0#64) :
     (if (todo.map Entry.node).headD 0#64 = 0#64 then coreRV64RehashNodesBase + 128#64
       else coreRV64RehashNodesBase + 78#64) =
     if todo = [] then coreRV64RehashNodesBase + 128#64
