@@ -90,7 +90,7 @@ theorem HoldRun.stretch (run : HoldRun G V C S H f n s t l W c depth e q m)
     (use : Covered ls f) (cheap : k ≤ e)
     (part : Now G.base S ⟨H.sp, rs, k, m⟩ H.sp depth rs ls [] k m →
       Leads G.p G.lib ⟨pc, q, g, m, fs⟩ (LineDone G at_ fs H.sp m rs k))
-    (next : ∀ q g heap, HoldRun G V C S H f n s t l W c depth (e - k) q heap →
+    (next : ∀ q g heap, True → HoldRun G V C S H f n s t l W c depth (e - k) q heap →
       Spares f rs m heap → Frozen (user G.p) m heap →
       Leads G.p G.lib ⟨at_, q, g, heap, fs⟩ post) :
     Leads G.p G.lib ⟨pc, q, g, m, fs⟩ post := by
@@ -106,6 +106,6 @@ theorem HoldRun.stretch (run : HoldRun G V C S H f n s t l W c depth e q m)
   obtain ⟨run, spares⟩ := run.behind lib coins back sub cheap
   obtain rfl : pc' = at_ := back.at_
   obtain rfl : fs' = fs := back.tls
-  exact next q' g' heap run spares frozen
+  exact next q' g' heap trivial run spares frozen
 
 end BtcLean.Impl.ISA.X86.Chain

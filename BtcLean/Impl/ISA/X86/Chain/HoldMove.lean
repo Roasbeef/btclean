@@ -81,7 +81,8 @@ theorem HoldCall.move {j : Nat} (h : HoldCall G V C S H f n s t l W c depth e q 
         HoldState G.base V S H f n ⟨p, cap, s.status, ∅, hs, cs⟩ t' l' W depth (e - k)
           (holdRegs H.sp G.thread) heap) →
       Spares f [holdArgs H.sp] m heap → Frozen (user G.p) m heap →
-      Leads G.p G.lib ⟨readLE m H.sp 8, q', g', heap, fs⟩ post) : Leads G.p G.lib ⟨pc, q, o, m, fs⟩ post := by
+      Leads G.p G.lib ⟨readLE m H.sp 8, q', g', heap, fs⟩ post) : Leads G.p G.lib ⟨pc, q, o, m, fs⟩
+        post := by
   obtain ⟨w, inside, part⟩ := args _ (.head _)
   have first : Part (q 4 + 8#64, j) (holdArgs H.sp) := by
     rw [h.regs.top]
@@ -107,7 +108,8 @@ theorem HoldCall.move {j : Nat} (h : HoldCall G V C S H f n s t l W c depth e q 
       obtain ⟨w, one, part⟩ := sub u at_
       exact h.clear r mem w one x hit (part x other))
   rw [h.regs.top]
-  refine next q' g' heap result (h.regs.back top same' forward) (fun p cap hs cs t' l' ⟨lock, free, new, apart, apart₂, marks, view,
+  refine next q' g' heap result (h.regs.back top same' forward) (fun p cap hs cs t' l' ⟨lock, free,
+    new, apart, apart₂, marks, view,
     own⟩ some => ?_) (fun r mem x hit off => ?_) frozen
   · obtain ⟨own', far', new⟩ := renew _ new
     refine ⟨now, ?_, ?_, h.site, h.off, h.apart, h.clear, same_all h.quiet quiet, rfl, rfl, ?_⟩
@@ -207,7 +209,8 @@ theorem HoldCall.connect {x : Word} (run : HoldCall G V C S H f n s t l W c dept
     run.index.array tip node run.coins ahead block spent passes exist code)) le
     fun q' g' heap ⟨nil, lock, free, p, cap, hs, cs, k, fits', new, apart, apart₂, marks, view, own,
       held⟩ regs state spares frozen => ?_
-  refine next ⟨p, cap, s.status, ∅, hs, cs⟩ k q' g' heap ⟨nil, rfl, rfl, fits'⟩ ⟨⟨(state p cap hs cs _
+  refine next ⟨p, cap, s.status, ∅, hs, cs⟩ k q' g' heap ⟨nil, rfl, rfl, fits'⟩
+    ⟨⟨(state p cap hs cs _
     _ ⟨lock, free, new, apart, apart₂, marks, view, own⟩ (List.cons_ne_nil _ _)).less (.refl _)
       (fun r mem => ⟨r, mem, .refl⟩) ?_, held⟩, run.high, regs⟩ spares frozen
   exact Nat.sub_le_sub_left (coins.mono fits) _
