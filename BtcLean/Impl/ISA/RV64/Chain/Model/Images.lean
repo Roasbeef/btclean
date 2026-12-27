@@ -83,7 +83,7 @@ def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
       (btcdRV64MedianTimeTableBase, btcdRV64MedianTimeTable),
       (btcdRV64BlockNodeTableBase, btcdRV64BlockNodeTable),
       (btcdRV64ChainTableBase, btcdRV64ChainTable),
-      (btcdRV64BillionInverseBase, btcdRV64BillionInverse), zone, guard,
+      zone, guard,
       (btcdRV64LimitsBase, btcdRV64Limits), (btcdRV64ScriptLimitsBase, btcdRV64ScriptLimits),
       zeroHash, (input, bytes)]
 
@@ -195,18 +195,20 @@ theorem tables_loaded (small : bytes.size ≤ 0x100000) :
   medianTime := ⟨constant small (item (i := 6) rfl), by decide, by decide, fun _ _ => trivial⟩
   blockNode := ⟨constant small (item (i := 7) rfl), by decide, by decide, fun _ _ => trivial⟩
   chain := ⟨constant small (item (i := 8) rfl), by decide, by decide, fun _ _ => trivial⟩
-  billionInverse := ⟨constant small (item (i := 9) rfl), by decide, by decide, fun _ _ => trivial⟩
+  billionInverse := ⟨(constant (t := (btcdRV64LimitsBase, btcdRV64Limits)) small
+    (item (i := 11) rfl)).part 128 (by decide +kernel) (by decide +kernel), by decide, by decide,
+    fun _ _ => trivial⟩
 
 /-- The global variables have their values. -/
 theorem globals_loaded (small : bytes.size ≤ 0x100000) :
     BtcdGlobals (program serve) (given (parts bytes)) where
   zone_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
-  zone_own := (constant (t := zone) small (item (i := 10) rfl)).own
+  zone_own := (constant (t := zone) small (item (i := 9) rfl)).own
   zone := Pinned.read_words (l := [localZone])
-    (constant (t := zone) small (item (i := 10) rfl)).mapped (i := 0) (by decide)
+    (constant (t := zone) small (item (i := 9) rfl)).mapped (i := 0) (by decide)
 
 /-- The bound of the stack is in memory. -/
-theorem guard_mem : guard ∈ parts bytes := item (i := 11) rfl
+theorem guard_mem : guard ∈ parts bytes := item (i := 10) rfl
 
 /-- The constants of the block checks are in memory. -/
 theorem globals (small : bytes.size ≤ 0x100000) :
@@ -230,6 +232,6 @@ theorem globals (small : bytes.size ≤ 0x100000) :
 /-- So are the inputs. -/
 theorem input_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) input bytes :=
-  constant small (item (i := 15) rfl)
+  constant small (item (i := 14) rfl)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model
