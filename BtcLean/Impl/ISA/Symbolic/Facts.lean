@@ -30,5 +30,15 @@ structure Facts where
   zeros : Array (Expr × Region × Expr) := #[]
   /-- Equations about reads: the memory, the address, the size and the value. -/
   values : Array (Expr × Address × Expr × Expr × Expr) := #[]
+  /-- Kept ranges: the list, the changed ranges, the old and the new memory. -/
+  spares : Array (Array Region × Expr × Expr × Expr × Expr × Expr) := #[]
+  /-- Addresses with their first values: the set, the first memory and the memory. -/
+  stills : Array (Expr × Expr × Expr × Expr) := #[]
+  /-- Regions inside a set of addresses. -/
+  withins : Array (Expr × Region × Expr) := #[]
+  /-- A region that avoids a list of regions. -/
+  aways : Array (Region × Array Region × Expr × Expr) := #[]
+  /-- Lists of regions that avoid a set of addresses. -/
+  skirts : Array (Expr × Array Region × Expr × Expr) := #[]
 
 end BtcLean.Impl.ISA.Symbolic

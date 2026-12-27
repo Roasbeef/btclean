@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.WideLoaded
-import BtcLean.Impl.ISA.RV64.CoreShaBack
 import BtcLean.Impl.ISA.Changes
+import BtcLean.Impl.ISA.RV64.CoreShaBack
+import BtcLean.Impl.ISA.RV64.WideLoaded
 import BtcLean.Impl.ISA.Symbolic.Words
 
 /-!
@@ -148,6 +148,12 @@ theorem leads_back (link : (r 1).toNat % 2 = 0) (at_ : x = r 1) (top : q 2 = r 2
   refine .done ⟨⟨?_, top, kept⟩, changes, ok⟩
   subst at_
   exact Symbolic.even_target _ link
+
+/-- The end of a function whose last call returns to the caller. -/
+theorem leads_tail (at_ : x = r 1) (top : q 2 = r 2) (kept : Keeps saved q r)
+    (changes : Changes rs start heap) (ok : out q heap) :
+    Leads p lib ⟨x, q, heap⟩ (Returned ⟨pc, r, start⟩ rs out) :=
+  .done ⟨⟨at_, top, kept⟩, changes, ok⟩
 
 /-- A return through the link register. -/
 theorem leads_return (link : (r 1).toNat % 2 = 0) (at_ : x = r 1)

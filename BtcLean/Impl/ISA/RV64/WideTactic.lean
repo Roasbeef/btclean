@@ -228,6 +228,13 @@ partial def settle (goal : MVarId) (mem : Expr) : TacticM (List MVarId) := goal.
       return [goal]
     return [goal]
 
+/-- The targets of the jumps that leave a function, as offsets of its base. -/
+def exits (code : Array (BitVec 8)) : List Nat :=
+  (List.range (code.size / 2)).filterMap fun i => do
+    let (op, n) ← decodeAt code (2 * i)
+    let dest ← op.after (2 * i) n
+    if code.size < dest then some dest else none
+
 /-- Execute from the current address up to the next branch, call or return, or
 up to one of the listed offsets of the function. The hypothesis says that the
 function is loaded. -/
@@ -255,6 +262,7 @@ elab (name := rvRunTactic) "rv_run " code:ident joins:num* : tactic => withMainC
   unless start ≤ at_ && at_ < start + code8.size do
     throwError "the address {at_} is not in this function"
   let off := at_ - start
+  let cuts := if (stretch code8 cuts off code8.size).isSome then cuts else cuts ++ exits code8
   let some block := stretch code8 cuts off code8.size
     | throwError "no complete stretch at offset {off}"
   let rec length : Stretch → Nat
@@ -330,8 +338,11 @@ macro (name := rvSideTactic) "rv_side" : tactic => `(tactic|
   (try simp only [↓readPut, readKnown]) <;> first
     | with_reducible assumption
     | region
+    | with_reducible exact narrow_signed _
+    | with_reducible exact narrow_wide _
     | decide
     | with_reducible rfl
+    | (simp only [subLiteral, addLiterals, BitVec.add_assoc]; done)
     | skip)
 
 /-- Settle a fact about the registers or the memory at the head of a loop. -/
@@ -362,6 +373,7 @@ macro_rules
      try simp only [↓readPut] at top $changes:ident out
      rv_transport frozen
      simp only [↓readPut, readKnown]
-     obtain $out := out))
+     revert out
+     rintro $out:rcasesPat))
 
 end BtcLean.Impl.ISA.RV64.Wide

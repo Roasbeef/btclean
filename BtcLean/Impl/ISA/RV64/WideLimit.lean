@@ -27,6 +27,7 @@ theorem Step.unlimited (h : Step (p.limit part) s t) : Step p s t := by
     cases op <;> first
       | exact allowed
       | exact ⟨allowed.1, access (fun _ h => h.1) allowed.2⟩
+      | exact ⟨allowed.1, allowed.2.1, access (fun _ h => h.1) allowed.2.2⟩
       | exact access (fun _ h => h.1) allowed
 
 /-- A run with fewer writable bytes is also a run with all permissions. -/

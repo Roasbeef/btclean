@@ -6200,6 +6200,7 @@ RIPEMD-160. On RV64 the linked code of Core v28.0 now meets these contracts.
   `served_hashed` covers every spend. Its library has no contract for a hash
   function. `exists_hashed` gives a memory and outside functions that meet all
   premises.
+
 * `leads_service` in [CoreSha256/Services](RV64/CoreSha256/Services.lean) covers
   the constructor, Reset, Write and Finalize of CSHA256, WriteCompactSize and
   the serializer for outputs. `leads_service` in
@@ -6262,3 +6263,64 @@ linked code of btcd now meets these contracts.
 [reflected.go](../../../Verification/ISA/reflected.go) compares the code of the
 block functions and their tables with the pinned executable.
 [blocks.tsv](../../../Verification/ISA/blocks.tsv) selects the other functions.
+
+## Block validation: headers of Bitcoin Core on RV64
+
+The proofs about the functions that validate blocks are in
+[RV64/Chain](RV64/Chain) and [X86/Chain](X86/Chain). The
+[map](../../../docs/block-validation.md) lists every function with its theorem.
+The largest result about headers is about AcceptBlockHeader on RV64.
+
+* [HeaderIndexAt](RV64/Chain/HeaderIndexAt.lean) describes the tree of all
+  headers in memory: the hash table, one entry for each header with its total
+  work, the best entry, and two sets of entries.
+* [leads_addToBlockIndex](RV64/Chain/AddToBlockIndex.lean) adds one header. The
+  new tree has one entry more, and all others are as before.
+* [leads_acceptBlockHeader](RV64/Chain/AcceptBlockHeader.lean) covers every path
+  of AcceptBlockHeader, given the log functions and the allocator.
+  [HeaderOutcome.rule](RV64/Chain/AcceptBlockHeader.lean) says that a new header
+  that Core accepts satisfies `headerRule` on top of the branch of its previous
+  header.
+* [Refusal](RV64/Chain/AcceptHeader/Refusal.lean) has the code and the reason of
+  each rejection.
+
+Core skips the search for a failed ancestor when the previous entry is fully
+valid. The theorem says nothing about failed ancestors in that case.
+
+## Block validation: the best chain of Bitcoin Core on RV64
+
+FindMostWorkChain picks the block that becomes the tip of the active chain. The
+proofs are in [RV64/Chain/Tips](RV64/Chain/Tips) and
+[RV64/Chain/MostWork](RV64/Chain/MostWork).
+
+* [Usable](RV64/Chain/MostWork/Usable.lean) says when a node can follow a
+  candidate: the node has all blocks from the active chain up to it, and none of
+  them has the flag of a failed block.
+* [leads_findMostWork](RV64/Chain/MostWork/FindMostWork.lean) says that the
+  program returns the candidate that `PreferredWithTieBreak` picks among these
+  candidates, or null if there is none. Work decides. The arrival number and then
+  the address decide between candidates with the same work.
+* [Narrowed](RV64/Chain/MostWork/Narrowed.lean) says that the program removes
+  only candidates that the node cannot follow, and that it marks only entries
+  that the node cannot follow.
+
+The theorem assumes that the node has stored the blocks of all candidates. A node
+that deletes old blocks can take another path of the program, which is not proved
+yet.
+
+The functions that move the active chain are in
+[RV64/Chain/Active](RV64/Chain/Active). ActivateBestChainStep, ConnectTip and
+DisconnectTip are not proved yet, but the functions for the chain itself are.
+
+* [leads_findFork](RV64/Chain/Active/FindFork.lean) finds the last block that a
+  branch and the active chain have in common.
+* [leads_setTip](RV64/Chain/Active/SetTip.lean) makes the array of the active
+  chain the path to a new tip. The program may need a larger block of memory
+  ([leads_chainGrow](RV64/Chain/Active/ChainGrow.lean)).
+* [leads_tryAddTip](RV64/Chain/Active/TryAddTip.lean) adds an entry to the
+  candidates, unless it comes before the tip.
+  [leads_pruneTips](RV64/Chain/Active/PruneTips.lean) removes the candidates that
+  come before the tip, and it keeps all others.
+* [leads_activeState](RV64/Chain/Active/ActiveState.lean) takes the lock
+  `cs_main` and reads the pointer to the active chain state. The contract of the
+  lock functions is for a thread that already holds the lock.

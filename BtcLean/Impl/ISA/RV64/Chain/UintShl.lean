@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.BlockImages.CoreUintRV64
+import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.Symbolic.Shift
 
 /-!
@@ -215,7 +215,7 @@ theorem leads_uintShl (host : Host p lib cell m) (code : Linked p CoreUintRV64.i
         q 10 = r 10 ∧ number heap (r 10) 32 =
           number m (r 10) 32 * 2 ^ ((r 11).setWidth 32).toNat % 2 ^ 256) := by
   have loop := fun v k t i u heap => @loop p lib cell m r v k t i u heap host link stack num gap
-  have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover⟩ := host
+  have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover, _⟩ := host
   have code' := code .uintShl
   rv_run code'
   rv_call leads_copy (n := 32) (al := 4) (be := 4) cover with q heap changes ⟨result, copy⟩
