@@ -547,8 +547,7 @@ theorem blockRoot (cover : RootCover p lib H) (site : BlockSite p H 4464 txs r m
       · rv_fact
       · dsimp only
         rv_keeps
-    · rw [← deep]
-      assumption
+    · rwa [← deep]
 
 set_option maxRecDepth 65536 in
 /-- The function returns. -/
