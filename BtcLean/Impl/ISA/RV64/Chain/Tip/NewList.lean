@@ -6,6 +6,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.TraceAt
 
   If the list is full, `ConnectTip` requests a block with twice the size, stores a new empty record
   in it, copies the old records and returns the old block.
+
+  Checked claims:
+  * `three_words`: the reads of three words that the program has stored in a row.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -43,5 +46,31 @@ structure NewList (p : Permissions) (H : Heap (Data p)) (T : TipPlace) (a s : Wo
   two : readLE heap (s + BitVec.ofNat 64 (24 * o) + 8#64) 8 = 0#64
   /-- The third word. -/
   three : readLE heap (s + BitVec.ofNat 64 (24 * o) + 16#64) 8 = 0#64
+
+/-- A store at a later offset keeps the eight bytes at an earlier one. -/
+private theorem keeps_before (m : Memory) (a v : Word) {i j : Nat} (first : i + 8 ≤ j)
+    (small : j < 2 ^ 32) :
+    readLE (Btcd.RiscV.storeLE 8 m (a + BitVec.ofNat 64 j) v) (a + BitVec.ofNat 64 i) 8 =
+      readLE m (a + BitVec.ofNat 64 i) 8 := by
+  refine Btcd.RiscV.DisjointRead.read_store (fun k less => ?_) m v
+  rw [BitVec.add_assoc, add_sub_add_left_eq_sub, ← BitVec.ofNat_add, BitVec.toNat_sub,
+    BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  omega
+
+/-- Three words in a row, after they have been stored. -/
+theorem three_words (m : Memory) (a x y z : Word) :
+    let one := Btcd.RiscV.storeLE 8 m a x
+    let two := Btcd.RiscV.storeLE 8 one (a + 8#64) y
+    readLE (Btcd.RiscV.storeLE 8 two (a + 16#64) z) a 8 = x ∧
+      readLE (Btcd.RiscV.storeLE 8 two (a + 16#64) z) (a + 8#64) 8 = y ∧
+        readLE (Btcd.RiscV.storeLE 8 two (a + 16#64) z) (a + 16#64) 8 = z := by
+  intro one two
+  have zero : a + BitVec.ofNat 64 0 = a := BitVec.add_zero a
+  have first := keeps_before one a y (i := 0) (j := 8) (by decide) (by decide)
+  have second := keeps_before two a z (i := 0) (j := 16) (by decide) (by decide)
+  have third := keeps_before two a z (i := 8) (j := 16) (by decide) (by decide)
+  rw [zero] at first second
+  exact ⟨second.trans (first.trans (Btcd.RiscV.readLE_store64 _ _ _)),
+    third.trans (Btcd.RiscV.readLE_store64 _ _ _), Btcd.RiscV.readLE_store64 _ _ _⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

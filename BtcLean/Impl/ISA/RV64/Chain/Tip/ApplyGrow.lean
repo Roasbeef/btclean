@@ -47,35 +47,6 @@ private theorem double_low (small : o < 2 ^ 32) :
   rw [double_count small]
   omega
 
-/-- A store at a later offset keeps the eight bytes at an earlier one. -/
-private theorem keeps_before (m : Memory) (a v : Word) {i j : Nat} (first : i + 8 ≤ j)
-    (small : j < 2 ^ 32) :
-    readLE (Btcd.RiscV.storeLE 8 m (a + BitVec.ofNat 64 j) v) (a + BitVec.ofNat 64 i) 8 =
-      readLE m (a + BitVec.ofNat 64 i) 8 := by
-  refine Btcd.RiscV.DisjointRead.read_store (fun k less => ?_) m v
-  rw [BitVec.add_assoc, add_sub_add_left_eq_sub, ← BitVec.ofNat_add, BitVec.toNat_sub,
-    BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  omega
-
-/-- Three zero words in a row, after they have been stored. -/
-private theorem three_zeros (m : Memory) (a : Word) :
-    readLE (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 m a 0#64)
-        (a + 8#64) 0#64) (a + 16#64) 0#64) a 8 = 0#64 ∧
-      readLE (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 m a 0#64)
-          (a + 8#64) 0#64) (a + 16#64) 0#64) (a + 8#64) 8 = 0#64 ∧
-        readLE (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 m a 0#64)
-          (a + 8#64) 0#64) (a + 16#64) 0#64) (a + 16#64) 8 = 0#64 := by
-  have zero : a + BitVec.ofNat 64 0 = a := BitVec.add_zero a
-  have one := keeps_before (Btcd.RiscV.storeLE 8 m a 0#64) a 0#64 (i := 0) (j := 8)
-    (by decide) (by decide)
-  have two := keeps_before (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 m a 0#64) (a + 8#64) 0#64) a
-    0#64 (i := 0) (j := 16) (by decide) (by decide)
-  have three := keeps_before (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 m a 0#64) (a + 8#64) 0#64)
-    a 0#64 (i := 8) (j := 16) (by decide) (by decide)
-  rw [zero] at one two
-  exact ⟨two.trans (one.trans (Btcd.RiscV.readLE_store64 _ _ _)),
-    three.trans (Btcd.RiscV.readLE_store64 _ _ _), Btcd.RiscV.readLE_store64 _ _ _⟩
-
 /-- The registers before the program requests the block. -/
 private def SizeRegs (T : TipPlace) (cell : Word) (r : Nat → Word) (a g : Word) (o : Nat)
     (u : Nat → Word) : Prop :=
@@ -194,7 +165,7 @@ private theorem grow_new
         readLE fin (q 10 + BitVec.ofNat 64 (24 * o) + 16#64) 8 = 0#64)
       ⟨by region, by
         rw [← BitVec.add_assoc (q 10), ← BitVec.add_assoc (q 10)]
-        exact three_zeros _ _⟩ ?_
+        exact three_words _ _ _ _ _⟩ ?_
   rintro fin ⟨step, one, two, three⟩
   have since : Since H [] [(q 10, 48 * o)] 0 out fin :=
     .changes (step.parts (List.forall_mem_singleton.mpr ⟨_, .head _, part⟩))
