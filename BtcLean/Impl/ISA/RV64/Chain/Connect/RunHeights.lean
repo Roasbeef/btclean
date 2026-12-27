@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.Connect.HeightsGrow
 import BtcLean.Impl.ISA.RV64.Chain.Connect.LiteralLast
 import BtcLean.Impl.ISA.RV64.Chain.Connect.Parts
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RunCells
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunFault
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RunSite
 
@@ -42,12 +43,6 @@ private theorem no_block {S : List (Word × Nat)} {k : Nat}
   · exact List.forall_mem_cons.mpr ⟨Nat.zero_le _, gap⟩
   · exact List.forall_mem_singleton.mpr (Nat.zero_le _)
 
-/-- The size of the cells. -/
-private theorem heights_size : BitVec.ofNat 64 len <<< 2 = BitVec.ofNat 64 (4 * len) := by
-  rw [BitVec.ofNat_mul]
-  generalize BitVec.ofNat 64 len = x
-  bv_decide
-
 set_option maxRecDepth 65536 in
 /-- The function changes the size of the vector of heights to the number of inputs. -/
 theorem runHeights (cover : lib.Covers (heapLibrary H)) (moves : lib.Covers (moveLibrary p))
@@ -83,7 +78,8 @@ theorem runHeights (cover : lib.Covers (heapLibrary H)) (moves : lib.Covers (mov
     have mine : H.Owned heap (r 2 - 1051696#64) 1051696 := now.memory.over.mine _ (.head _)
     have away (part : Part (r 2 - 7312#64, 4192) (r 2 - 1051696#64, 1051696)) :
         Apart (r 2 - 7312#64, 4192) o.heightBlock :=
-      ((now.memory.over.away _ (.head _) _ (List.mem_append_right _ (.head _))).mono_right part).symm
+      ((now.memory.over.away _ (.head _) _ (List.mem_append_right _
+        (.head _))).mono_right part).symm
     replace away := away (by region)
     have more : heightsSize len (tx.body.inputs.val.length - len) ≤
         8 * tx.body.inputs.val.length := by
@@ -151,7 +147,7 @@ theorem runHeights (cover : lib.Covers (heapLibrary H)) (moves : lib.Covers (mov
       refine .done ⟨rfl, by rv_fact, by rv_fact, state, o.heights, o.room, ?_⟩
       exact (now.turn (now.regs.after (by dsimp only; rv_keeps))).less (Nat.le_add_right _ _)
     · rv_run code' 300
-      rw [heights_size, ite_eq_right fun eq => less (by
+      rw [cells_size, ite_eq_right fun eq => less (by
         have := congrArg BitVec.toNat ((BitVec.add_right_inj _).mp eq)
         rw [toNat_small (by omega), toNat_small (by omega)] at this
         omega)]

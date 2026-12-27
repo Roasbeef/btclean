@@ -40,7 +40,8 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C K tx
         ∃ spends F'', tx.inputCoins? coins = some spends ∧ tx.InputsValid coins C.height ∧
           fees + loopFee spends tx ≤ Consensus.maxMoney ∧
             t.pc = coreRV64ConnectBlockBase + 2052#64 ∧ t.regs 16 = r 2 - 4208#64 ∧
-              EmptyState p H (txState r) t.mem ∧ RunState V lib cell r C K F m a i cost (fees + loopFee spends tx) coins
+              EmptyState p H (txState r) t.mem ∧
+              RunState V lib cell r C K F m a i cost (fees + loopFee spends tx) coins
                 (spent + checkRoom V tx) F'' o len t.regs t.mem := by
   have stack := site.stack
   obtain ⟨u2, u8, u9, u21, u24, u26, kept⟩ := id now.regs
@@ -54,8 +55,9 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C K tx
   have tall := site.tall
   rv_run code'
   rw [sext_word (n := C.height) (by omega)]
-  refine leads_pause (known := fun mid => Changes [(r 2 - 2848#64, 8), (r 2 - 496#64, 72)] heap mid ∧
-    TxAt p a tx mid ∧ readLE mid (r 2 - 496#64) 8 = 0#64 ∧
+  refine leads_pause (known := fun mid =>
+    Changes [(r 2 - 2848#64, 8), (r 2 - 496#64, 72)] heap mid ∧ TxAt p a tx mid ∧
+      readLE mid (r 2 - 496#64) 8 = 0#64 ∧
       readLE mid (r 2 - 496#64 + 8#64) 8 = r 2 - 496#64 + 24#64 ∧
       readLE mid (r 2 - 496#64 + 40#64) 8 = r 2 - 496#64 + 56#64 ∧
       readLE mid (r 2 - 496#64 + 16#64) 8 = 0#64 ∧ readLE mid (r 2 - 496#64 + 48#64) 8 = 0#64)
@@ -161,7 +163,7 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C K tx
       exact no
   · rv_run code'
     rv_run code'
-    exact .done (.inl ⟨⟨.inputs, rfl, a, i, cost, fees, coins, _, F'', o, len, few, now, mid, refused,
-      owned⟩, fun _ _ valid => absurd valid invalid⟩)
+    exact .done (.inl ⟨⟨.inputs, rfl, a, i, cost, fees, coins, _, F'', o, len, few, now, mid,
+      refused, owned⟩, fun _ _ valid => absurd valid invalid⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain
