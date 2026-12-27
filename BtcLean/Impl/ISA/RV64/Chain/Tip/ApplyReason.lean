@@ -78,7 +78,8 @@ theorem leads_applyReason
         entry.logs.reasons ready (by region) reason (by rv_fact) (by rv_fact))
           (fun _ _ _ _ ⟨rfl, lr, rbs, us', form, text, reason, apart⟩ =>
             ⟨_, us', 1#64, code, form, reason, apart, lr, rbs, rfl, text, rfl, rfl, rfl⟩)
-            fun _ q E us' _ _ heap q2 saves ⟨lr, rbs, form, text, phase, modes, codes⟩ marked still _
+            fun _ q E us' _ _ heap q2 saves ⟨lr, rbs, form, text, phase, modes, codes⟩ marked still
+              _
               later => ?_
   subst form phase modes codes
   replace name := name.settled (still.copies (r 2 - 1296#64, 32) (by simp))
