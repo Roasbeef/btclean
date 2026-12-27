@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.VerifyNullKeyChecked
 import BtcLean.Impl.ISA.X86.EvalCheckerKeyTag
+import BtcLean.Impl.ISA.X86.VerifyNullKeyChecked
 
 /-!
   # The checked x86-64 key copy with a null first slot
