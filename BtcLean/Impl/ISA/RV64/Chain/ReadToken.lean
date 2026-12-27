@@ -27,23 +27,6 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {r u : Nat → Wo
   {ptr b cell d : Word} {c e : Nat} {old bytes data : List UInt8} {m mid heap : Memory}
   {gone : List (Word × Nat)}
 
-/-- An opcode behind the pushes has no data. -/
-private theorem single_data {op : UInt8} {tail : List UInt8} {t : Token} {rest : List UInt8}
-    (large : 78 < op.toNat) (eq : Scan.read (op :: tail) = some (t, rest)) : t.data = [] := by
-  have ne (x : UInt8) (small : x.toNat ≤ 78) : op ≠ x := by
-    rintro rfl
-    omega
-  have zero : Token.lengthFieldSize op = 0 := by
-    simp [Token.lengthFieldSize, ne 0x4c (by decide), ne 0x4d (by decide), ne 0x4e (by decide)]
-  have decoded : decodeBitVecLE (Token.lengthFieldSize op) tail = some (0, tail) := by
-    rw [zero]
-    rfl
-  have parsed : Token.read op tail = some (⟨op, []⟩, tail) := by
-    simp [Token.read, decoded, Token.directPushLength, show ¬ op.toNat ≤ 75 by omega]
-  rw [Scan.read, parsed] at eq
-  cases eq
-  rfl
-
 /-- The registers after the parser. -/
 private theorem parsed_regs {q : Nat → Word} (regs : ReadRegs cell r u)
     (held : GetOp.HeldAt (r 13) ⟨r 2 - 112#64, r 10, r 12⟩ u q) : ReadRegs cell r q := by
@@ -89,30 +72,6 @@ private theorem parsed_memory (site : ReadSite p H r ptr b c old bytes m)
   · exact ⟨blockCursor.symm, blockOpcode.symm, offBlock.mono part⟩
   · exact ⟨.inl ⟨_, .inl rfl, .refl⟩, .inl ⟨_, .inr (.inl rfl), .refl⟩,
       .inl ⟨_, .inr (.inr (.inr rfl)), part⟩⟩
-
-/-- The bytes behind the length are a readable string. -/
-private theorem payload_bytes {op : UInt8} {tail : List UInt8} {k n : Nat}
-    (text : BytesAt p ptr bytes mid) (shape : bytes = op :: tail) (short : k ≤ tail.length)
-    (fits : n ≤ (tail.drop k).length) :
-    BytesAt p (ptr + BitVec.ofNat 64 (1 + k)) ((tail.drop k).take n) mid := by
-  subst shape
-  have count : ((tail.drop k).take n).length = n := by
-    rw [List.length_take, Nat.min_eq_left fits]
-  rw [List.length_drop] at fits
-  obtain ⟨given, room, same⟩ := text
-  rw [List.length_cons] at given room
-  refine ⟨?_, ?_, fun i lt => ?_⟩
-  · rw [count]
-    exact ⟨shown_slice given.shown (by omega), fun x hit => given.fixed x
-      (part_slice (by omega) x hit)⟩
-  · rw [count, BitVec.toNat_add, BitVec.toNat_ofNat]
-    omega
-  · rw [count] at lt
-    have := same (1 + k + i) (by rw [List.length_cons]; omega)
-    rw [BitVec.add_assoc, word, ← BitVec.ofNat_add]
-    refine this.trans (congrArg UInt8.toBitVec ?_)
-    rw [List.getElem_take, List.getElem_drop]
-    simp only [show 1 + k + i = (k + i) + 1 by omega, List.getElem_cons_succ]
 
 /-- `GetScriptOp` with a vector. The vector gets the data of the token. A new
 block takes at most as many units of the room as the token has data bytes. -/

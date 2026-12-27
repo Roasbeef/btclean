@@ -336,6 +336,12 @@ state the same as on RV64.
 | `ContextualCheckBlock` | Core x86-64 | [`leads_contextualCheckBlock`](../BtcLean/Impl/ISA/X86/Chain/ContextualCheckBlock.lean) |
 | `CalculateSequenceLocks` | Core x86-64 | [`leads_calculateSequenceLocks`](../BtcLean/Impl/ISA/X86/Chain/CalculateSequenceLocks.lean) |
 | `SequenceLocks` | Core x86-64 | [`leads_sequenceLocks`](../BtcLean/Impl/ISA/X86/Chain/SequenceLocks.lean) |
+| `CScript::IsPayToScriptHash` | Core x86-64 | [`leads_isPayToScriptHash`](../BtcLean/Impl/ISA/X86/Chain/PayToScriptHash.lean) |
+| `GetScriptOp` with a data vector | Core x86-64 | [`leads_readToken`](../BtcLean/Impl/ISA/X86/Chain/ReadToken.lean) |
+| `CScript::GetSigOpCount(const CScript&)` | Core x86-64 | [`leads_redeemSigOpCount`](../BtcLean/Impl/ISA/X86/Chain/RedeemSigOps.lean) |
+| `CScript::IsPushOnly` | Core x86-64 | [`leads_isPushOnly`](../BtcLean/Impl/ISA/X86/Chain/PushOnly.lean) |
+| `CScript::IsWitnessProgram` | Core x86-64 | [`leads_isWitnessProgram`](../BtcLean/Impl/ISA/X86/Chain/WitnessProgram.lean) |
+| `WitnessSigOps` | Core x86-64 | [`leads_witnessSigOps`](../BtcLean/Impl/ISA/X86/Chain/WitnessSigOps.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 | `CompactToBig` | btcd x86-64 | [`leads_compactToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdCompactToBig.lean) |
 | `checkProofOfWork` | btcd x86-64 | [`leads_checkPow`](../BtcLean/Impl/ISA/X86/Chain/BtcdCheckPow.lean) |
