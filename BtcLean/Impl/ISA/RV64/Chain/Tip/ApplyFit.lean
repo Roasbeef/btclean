@@ -27,8 +27,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H}
   {fits : List Word → Word → Prop} {lang cell x y d e b t : Word}
   {c k z n : Nat} {m0 m : Memory} {r : Nat → Word} {V : ChainView} {R ts : List (Word × Nat)}
 
-/-- After `ConnectBlock` accepts the block, the program returns true and the block is the new tip.
-    -/
+/-- After `ConnectBlock` accepts a block, the program returns true and the block is the new tip. -/
 theorem leads_applyFit
     (entry : ApplyEntry p lib H C B K T fits lang cell c m0 r m k z V R ts x y d e)
     (few : n ≤ units 168 + 7 * c) (real : b ≠ 0#64) :
