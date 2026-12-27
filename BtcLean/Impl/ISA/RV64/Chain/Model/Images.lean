@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdBlockContextRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdCheckpointRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdContextRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderRV64
@@ -11,6 +12,7 @@ import BtcLean.Impl.ISA.BlockImages.BtcdWorkRV64
 import BtcLean.Impl.ISA.RV64.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTables
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
+import BtcLean.Impl.ISA.RV64.Chain.BuilderTypes
 import BtcLean.Impl.ISA.RV64.Chain.Go.Globals
 import BtcLean.Impl.ISA.RV64.Chain.Go.OpcodeRecords
 import BtcLean.Impl.ISA.RV64.Chain.Go.WitnessMagic
@@ -31,7 +33,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Start
   * `behind_free`: no range has the bytes behind the inputs.
   * `jumps_linked`, `work_linked`, `header_linked`, `sizes_linked`,
     `time_linked`, `sanity_linked`, `merkle_linked`, `context_linked`,
-    `sigOps_linked`, `checkpoint_linked`, `witness_linked`, `opcodes_loaded`,
+    `sigOps_linked`, `checkpoint_linked`, `witness_linked`, `block_linked`,
+    `opcodes_loaded`, `builderTypes_loaded`, `weightLimit_constant`,
     `bigIntType_constant`, `wordType_constant`, `types_loaded`,
     `merkleTypes_loaded`, `logTypes_loaded`, `tables_loaded`, `globals_loaded`,
     `globals`, `logVar_loaded`, `logMethod_loaded`, `hashBytesType_constant` and
@@ -98,6 +101,11 @@ def checkpoint : List BtcdCheckpointRV64 := [
 def witness : List BtcdWitnessRV64 := [
   .extractWitness, .checkWitness, .doubleHashSlice, .sum256Jump]
 
+/-- The functions of BtcdBlockContextRV64. -/
+def block : List BtcdBlockContextRV64 := [
+  .isFinalized, .coinbaseHeight, .serializedHeight, .compareScript, .allocOption, .newBuilder,
+  .addInt, .addData, .pushData, .blockContext]
+
 /-- All functions. -/
 def codes : List CodeImage :=
   jumps.map BtcdJumpsRV64.image ++ (work.map BtcdWorkRV64.image ++
@@ -105,7 +113,8 @@ def codes : List CodeImage :=
       (time.map BtcdTimeRV64.image ++ (sanity.map BtcdSanityRV64.image ++
         (merkle.map BtcdMerkleRV64.image ++ (context.map BtcdContextRV64.image ++
           (sigOps.map BtcdSigOpsRV64.image ++ (checkpoint.map BtcdCheckpointRV64.image ++
-            witness.map BtcdWitnessRV64.image)))))))))
+            (witness.map BtcdWitnessRV64.image ++
+              block.map BtcdBlockContextRV64.image))))))))))
 
 /-- The variable `time.Local`. -/
 def zone : Word × Array (BitVec 8) := (0xa5d018, Pinned.words [localZone])
@@ -169,7 +178,10 @@ def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
       (btcdRV64TwoValuesTypeBase, btcdRV64TwoValuesType),
       (btcdRV64ThreeValuesTypeBase, btcdRV64ThreeValuesType), logVar, logMethod,
       (btcdRV64ScriptErrorTypeBase, btcdRV64ScriptErrorType), opcodeVar, opcodeTable,
-      (btcdRV64HashBytesTypeBase, btcdRV64HashBytesType), magicVar, magicText, (input, bytes)]
+      (btcdRV64HashBytesTypeBase, btcdRV64HashBytesType), magicVar, magicText,
+      (btcdRV64BuilderConfigTypeBase, btcdRV64BuilderConfigType),
+      (btcdRV64BuilderTypeBase, btcdRV64BuilderType),
+      (btcdRV64WeightLimitBase, btcdRV64WeightLimit), (input, bytes)]
 
 variable {bytes : Array (BitVec 8)} {serve : Word → Btcd.RiscV.State → Btcd.RiscV.State}
 
@@ -335,7 +347,21 @@ theorem witness_linked (small : bytes.size ≤ 0x100000) :
           (List.mem_append_right _
             (List.mem_append_right _
               (List.mem_append_right _
-                (List.mem_map_of_mem (by cases k <;> simp [witness]))))))))))))
+                (List.mem_append_left _
+                  (List.mem_map_of_mem (by cases k <;> simp [witness])))))))))))))
+
+/-- The functions of BtcdBlockContextRV64 are loaded. -/
+theorem block_linked (small : bytes.size ≤ 0x100000) :
+    Linked access BtcdBlockContextRV64.image (first (parts bytes)) := fun k =>
+  loaded small (List.mem_append_right _ (List.mem_append_right _
+    (List.mem_append_right _
+      (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
+        (List.mem_append_right _
+          (List.mem_append_right _
+            (List.mem_append_right _
+              (List.mem_append_right _
+                (List.mem_append_right _
+                  (List.mem_map_of_mem (by cases k <;> simp [block])))))))))))))
 
 /-- The type of `big.Int` is loaded. -/
 theorem bigIntType_constant (small : bytes.size ≤ 0x100000) :
@@ -482,6 +508,17 @@ theorem magic_loaded (small : bytes.size ≤ 0x100000) :
     have := held.mapped j lt
     interval_cases j <;> exact this
 
+/-- The types for the script builder are loaded. -/
+theorem builderTypes_loaded (small : bytes.size ≤ 0x100000) :
+    BuilderTypes (given (parts bytes)) where
+  config := constant small (item (i := 34) rfl)
+  builder := constant small (item (i := 35) rfl)
+
+/-- The largest weight is loaded. -/
+theorem weightLimit_constant (small : bytes.size ≤ 0x100000) :
+    Constant (given (parts bytes)) btcdRV64WeightLimitBase btcdRV64WeightLimit :=
+  constant small (item (i := 36) rfl)
+
 /-- The bound of the stack is in memory. -/
 theorem guard_mem : guard ∈ parts bytes := item (i := 10) rfl
 
@@ -507,6 +544,6 @@ theorem globals (small : bytes.size ≤ 0x100000) :
 /-- So are the inputs. -/
 theorem input_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) input bytes :=
-  constant small (item (i := 34) rfl)
+  constant small (item (i := 37) rfl)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

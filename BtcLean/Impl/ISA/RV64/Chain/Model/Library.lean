@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.Model.BigArithmetic
 import BtcLean.Impl.ISA.RV64.Chain.Model.BlockLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.Clock
+import BtcLean.Impl.ISA.RV64.Chain.Model.Deployments
 import BtcLean.Impl.ISA.RV64.Chain.Model.DigestLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.MessageLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.Logging
@@ -38,7 +39,7 @@ noncomputable def table : List (Word × (State → State)) :=
     (0x1d390#64, findKey), (0x1d610#64, addKey), (0x7a180#64, boxSlice),
     (0x1754d8#64, sortWords), (0x2bb4a0#64, silent),
     (0x2993a8#64, sliceHash), (0x7e128#64, grow), (0x81b50#64, barrier), (0x67e68#64, print),
-    (0x13ebd0#64, digest)]
+    (0x13ebd0#64, digest), (deploymentBase, deployed)]
 
 /-- The program with this library. -/
 noncomputable def simple : Program := program fun pc => (table.lookup pc).getD id
@@ -76,6 +77,10 @@ theorem simple_tokenLibrary : TokenLibrary simple := tokenLibrary rfl rfl
 
 /-- It meets the contract of the single hash. -/
 theorem simple_digestLibrary : DigestLibrary simple := digestLibrary rfl
+
+/-- It meets the contract of `deploymentState` for each deployment whose rules hold. -/
+theorem simple_deployment {S : Given} {chain node id : Word} {active : Prop} (holds : active) :
+    Deployment simple S chain node id active := deployment rfl holds
 
 /-- One program meets all contracts. -/
 theorem exists_library : ∃ (G : Program) (V : SetView),

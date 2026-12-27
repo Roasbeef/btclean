@@ -144,7 +144,7 @@ theorem runs_calcMerkleRoot (witness : Bool) (txs : List Tx) (filled : txs ≠ [
         left
         change 0x28000000 ≤ _ ∧ _
         bv_omega
-      · exact .inr (boxCells_free (by omega) mem hit))
+      · exact .inr (.inl (boxCells_free (by omega) mem hit)))
     (boxCells_apart (by omega) 64 (by decide)) ((calcCost_le few size).trans (by decide))
   generalize shape : boxed (parts (boxInput 0x0f001000 txs).toArray) txs.length
     (boxBodies (firstTx 0x0f001000 txs) (firstRaw 0x0f001000 txs) txs) = S at *
