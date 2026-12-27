@@ -87,7 +87,7 @@ theorem insertNew (host : Host p lib fs) (cover : SetCover p lib H)
     · rcases place with ⟨first, _⟩ | ⟨last, free⟩
       · exact absurd (split.high y (List.mem_of_mem_head? first)) more
       · exact .inr ⟨w12, last, by x_fact⟩
-  exact leads_add host cover site walk split strict side fun w _ fin saved regs flag step inserted =>
+  exact leads_add host cover site walk split strict side fun _ _ _ saved regs flag step inserted =>
     insertReturn host site saved regs step (.inr ⟨new, flag, inserted⟩)
 
 /-- The comparison with the node `x` before the place, and what follows. -/
@@ -260,8 +260,8 @@ theorem leads_setInsert (host : Host p lib fs) (code : Linked p CoreBlockAMD64.i
         (.inr ⟨by simp [Shape.list], flag, inserted⟩)
     · constructor <;> x_fact
     · exact .inl ⟨by x_fact, .inl ⟨rfl, by x_fact⟩⟩
-  · refine from_there (leads_descend host cover site (xs := []) (ys := []) (s := t) ⟨saved, ?_, step, later,
-      set, holds⟩ ⟨by simp, by simp, by simp⟩ tree (by x_fact) some) ?_
+  · refine from_there (leads_descend host cover site (xs := []) (ys := []) (s := t)
+      ⟨saved, ?_, step, later, set, holds⟩ ⟨by simp, by simp, by simp⟩ tree (by x_fact) some) ?_
     · constructor <;> x_fact
     exact fun u _ mid placed => insertWalked host cover site placed
 
