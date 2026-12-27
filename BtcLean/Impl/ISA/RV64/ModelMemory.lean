@@ -298,7 +298,7 @@ theorem word_loaded (h : Based m) {v : Word} (mem : Segment.field a v ∈ segmen
 
 /-- The byte that the hash functions set lies in the free part of the stack. -/
 theorem guard_mark : arena.strict.Marked permissions thread Scene.limit.toNat :=
-  ⟨by decide, readable_high (by decide), (by decide : 0x4000000 ≤ (thread + 216).toNat)⟩
+  ⟨by decide, readable_high (by decide), (by decide : 0x4000000 ≤ (thread + 216).toNat), trivial⟩
 
 /-- The arena and the gap behind it are empty. -/
 theorem high_zero (l : c.Fits) (high : 0x4000000 ≤ x.toNat) (low : x.toNat < 0x70000000001000) :

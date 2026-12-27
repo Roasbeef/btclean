@@ -166,10 +166,7 @@ merged only because a push to their base branch contained their commits.
 
 ### Next steps
 
-1. The joint theorem for all four binaries with btcd's signature cache. The
-   x86-64 example now passes a cache from NewSigCache
-   (`engine_agrees_cached`), so the joint theorem can use it.
-2. The rest of block validation. The [map](block-validation.md) lists each
+1. The rest of block validation. The [map](block-validation.md) lists each
    function with its rule and describes the tactics.
 
 ## ISA proofs up to December 24, 2026 (UTC)
