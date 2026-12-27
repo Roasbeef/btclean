@@ -373,6 +373,7 @@ The contracts for x86-64 have the same names and are in
 | `utxoCache.addTxIns` | btcd x86-64 | [`leads_cacheSpendAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheSpendAll.lean) |
 | `utxoCache.connectTransaction` | btcd x86-64 | [`leads_cacheConnectTx`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheConnectTx.lean) |
 | `utxoCache.connectTransactions` | btcd x86-64 | [`leads_cacheConnectAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheConnectAll.lean) |
+| `countSpentOutputs` | btcd x86-64 | [`leads_countSpent`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheCountSpent.lean) |
 
 ## The rule
 

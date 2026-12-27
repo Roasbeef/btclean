@@ -15223,3 +15223,4 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdCacheConnectAll
 import BtcLean.Impl.ISA.X86.Chain.Model.CoinMaps
 import BtcLean.Impl.ISA.X86.Chain.Model.CoinServices
 import BtcLean.Impl.ISA.X86.Chain.Model.CacheProgram
+import BtcLean.Impl.ISA.X86.Chain.BtcdCacheCountSpent
