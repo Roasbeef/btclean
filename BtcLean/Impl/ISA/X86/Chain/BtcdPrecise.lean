@@ -121,7 +121,8 @@ theorem leads_precise (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRec
       cases push : isPushOnly script with
       | false =>
         rw [push] at pushed
-        rw [ite_eq_left (by rw [pushed]; rfl), payToScriptHashSigOpCount_of_not_isPushOnly kind push]
+        rw [ite_eq_left (by rw [pushed]; rfl),
+          payToScriptHashSigOpCount_of_not_isPushOnly kind push]
         xgo_run
         xgo_return
       | true =>
