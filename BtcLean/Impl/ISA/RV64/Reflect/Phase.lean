@@ -18,7 +18,7 @@ inductive Phase where
   | goto (name : Lean.Name) (next : Snapshot → Snapshot)
   /-- Execute some instructions, prove the stretch and record the result. -/
   | run (name : Lean.Name) (count : Nat)
-  /-- Compute something else, so that its words get names. -/
-  | also (compute : Table → Result Unit)
+  /-- Compute some expressions, so that their words get names, and record them. -/
+  | also (name : Lean.Name) (compute : Table → Result (List Expr))
 
 end BtcLean.Impl.ISA.RV64.Reflect

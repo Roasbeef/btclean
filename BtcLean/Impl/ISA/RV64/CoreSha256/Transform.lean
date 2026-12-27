@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreSha256.TransformCode
 import BtcLean.Impl.ISA.RV64.Reflect.Generate
+import BtcLean.Impl.ISA.Reflect.Named
 import BtcLean.Impl.ISA.Reflect.Sha256
 
 /-!
@@ -21,15 +22,6 @@ def transformShapes : List Shape := [
 /-- The PLT entry of `__bswapsi2`. -/
 def reverseEntry : Nat := 0x60220
 
-/-- A free word. -/
-def word (n : Nat) : Expr := .sum (1 <<< (64 * n))
-
-/-- A big-endian word of the message, as the machine reads it. -/
-def swapped (n : Nat) : Expr :=
-  let b := Bits.var (32 * n)
-  .bits (Bits.apply Nat.lor ((b.rotate 24).map (Nat.land 0x00ff00ff))
-    ((b.rotate 8).map (Nat.land 0xff00ff00)))
-
 /-- The state at the entry. Names 1 to 8 are the chaining words, and names 9 to 24 are the
 words of the message. -/
 def transformStart : Snapshot where
@@ -42,19 +34,39 @@ def transformStart : Snapshot where
     | 12 => .addr 4 0
     | i => .addr (100 + i) 0
   cells := [List.replicate 80 (.whole .top),
-    (List.range 4).map fun i => .pair (.some (word (1 + 2 * i))) (.some (word (2 + 2 * i))),
-    (List.range 8).map fun i => .pair (.some (swapped (9 + 2 * i))) (.some (swapped (10 + 2 * i))),
-    [.whole (.addr 5 0)], [.whole (.addr 6 0)]]
+    pairs .name 1 4, pairs .reversed 9 8, [.whole (.addr 5 0)], [.whole (.addr 6 0)]]
+
+/-- The chaining words. -/
+def stateWords : List Expr := names 1 8
+
+/-- The words of the message. -/
+def blockWords : List Expr := names 9 16
+
+/-- Keep the given registers. -/
+def keepRegs (kept : List Nat) (l : List Value) : List Value :=
+  (List.range 32).map fun i => if kept.contains i then nth .top i l else .top
+
+/-- The state at the head of the loop. The other registers have no use there. -/
+def atHead (s : Snapshot) : Snapshot := { s with regs := keepRegs [0, 2, 3, 4, 27] s.regs }
+
+/-- The state after the loop. The frame has the saved registers and the address of the guard. -/
+def atExit (s : Snapshot) : Snapshot where
+  pc := 0x6655d8
+  regs := keepRegs [0, 2, 3, 4] s.regs
+  cells := [(List.replicate 65 (.whole .top)) ++ (nth [] 0 s.cells).drop 65,
+    nth [] 1 transformStart.cells, [], nth [] 3 s.cells, nth [] 4 s.cells]
 
 /-- The phases of the function. -/
 def transformPhases : List Phase := [
   .run `entry 22,
   .goto `first (fun s => { s with pc := 0x661b82 }),
   .run `head 118,
+  .goto `loop atHead,
   .run `last 3969,
-  .also fun t => (Sha256.compressRun t ((List.range 8).map fun i => word (1 + i))
-    ((List.range 16).map fun i => word (9 + i))).bind fun _ => .ok (),
-  .goto `leave (fun s => { s with pc := 0x6655d8 }),
+  .also `news (Sha256.compressRun · stateWords blockWords),
+  .goto `back (fun s => { s with pc := 0x6655d4 }),
+  .run `again 1,
+  .goto `leave atExit,
   .run `compared 6,
   .goto `restore (fun s => { s with pc := 0x6655ec }),
   .run `restored 14]

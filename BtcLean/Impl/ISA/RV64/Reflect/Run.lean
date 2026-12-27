@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Served
 import BtcLean.Impl.ISA.RV64.Reflect.CodeNumeral
 import BtcLean.Impl.ISA.RV64.Reflect.Step
+import BtcLean.Impl.ISA.Reflect.Reverse
 
 /-!
   # Symbolic runs of RV64 code
@@ -23,10 +24,6 @@ open BtcLean.Impl.ISA.Reflect
 /-- The registers that a library function keeps. -/
 def saved : List Nat := [2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
 
-/-- Reverse the bytes of a word. -/
-def reverse (x : BitVec 32) : BitVec 32 :=
-  x.rotateRight 24 &&& 0x00ff00ff ||| x.rotateRight 8 &&& 0xff00ff00
-
 /-- A call to this address returns the word in A0 with its bytes reversed. -/
 def Reverses (p : Permissions) (lib : Library) (entry : Nat) : Prop :=
   ∀ u : State, u.pc = BitVec.ofNat 64 entry → (u.regs 1).toNat % 2 = 0 →
@@ -46,9 +43,8 @@ def reverseCall (t : Table) (s : Snapshot) : Result Snapshot :=
   match s.reg 1, s.reg 10 with
   | .addr 0 back, .word .signed e => match (back % 2).beq 0 && Nat.blt back 0x10000000000000000 with
     | true => (t.toBits e).bind fun b =>
-      .ok ⟨back, update (.word .signed (.bits (Bits.apply Nat.lor
-          ((b.rotate 24).map (Nat.land 0x00ff00ff)) ((b.rotate 8).map (Nat.land 0xff00ff00)))))
-        10 (keep 0 s.regs), s.cells⟩
+      .ok ⟨back, update (.word .signed (.bits b.reversed)) 10
+        (keep 0 s.regs), s.cells⟩
     | false => .fail 14
   | _, _ => .fail 15
 
@@ -120,9 +116,8 @@ private theorem reverse_holds (swap : Reverses p lib entry) (held : s.Holds t A 
         | zero => exact held.regs 0
         | succ i =>
           change (nth .top (i + 1) (update _ 10 (keep 0 s.regs))).Holds t A (v.regs (i + 1))
-          rcases nth_update .top (.word .signed (.bits (Bits.apply Nat.lor
-            ((b.rotate 24).map (Nat.land 0x00ff00ff)) ((b.rotate 8).map
-              (Nat.land 0xff00ff00))))) (i + 1) 10 (keep 0 s.regs) with ⟨eq, ne⟩ | ⟨eq, new | top⟩
+          rcases nth_update .top (.word .signed (.bits b.reversed)) (i + 1) 10 (keep 0 s.regs) with
+            ⟨eq, ne⟩ | ⟨eq, new | top⟩
           · rw [eq]
             rcases nth_keep s.regs 0 (i + 1) with ⟨eq, mem⟩ | top
             · rw [Nat.zero_add] at mem
@@ -134,11 +129,7 @@ private theorem reverse_holds (swap : Reverses p lib entry) (held : s.Holds t A 
             change _ = _
             congr 1
             change _ = Bits.den (t.value A.free) _
-            rw [Bits.den_apply .or, Bits.den_map .and, Bits.den_map .and,
-              Bits.den_rotate (by decide), Bits.den_rotate (by decide), Table.toBits_den word,
-              reverse, Assignment.den]
-            generalize Expr.den (t.value A.free) e = y
-            bv_decide
+            rw [Bits.den_reversed, Table.toBits_den word, Assignment.den]
           · rw [top]
             trivial
     · contradiction

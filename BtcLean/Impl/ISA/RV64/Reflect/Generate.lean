@@ -38,9 +38,9 @@ private def table (mask : Nat) (defs : Array Definition) : Table :=
 /-- The largest number of instructions that the kernel checks at once. -/
 private def chunk : Nat := 200
 
-/-- A state after a stretch, with its name and the number of instructions. The
+/-- A result with its name. A state has the number of instructions of its stretch. The
 number is zero if the state only has a definition. -/
-private abbrev Mark := Name × Snapshot × Nat
+private abbrev Mark := Name × (Snapshot × Nat ⊕ List BtcLean.Impl.ISA.Reflect.Expr)
 
 /-- Repeat a computation and add each missing definition to the table. -/
 private partial def complete {α : Type} (mask : Nat) (compute : Table → Result α) (t : Table)
@@ -65,11 +65,12 @@ private def follow (inputs : Nat) (shapes : List Shape) (code : CodeNumeral) (en
     match phase with
     | .goto name next =>
       s := next s
-      marks := marks.push (name, s, 0)
-    | .also compute =>
-      let (_, t', defs') ← complete mask compute t defs
+      marks := marks.push (name, .inl (s, 0))
+    | .also name compute =>
+      let (es, t', defs') ← complete mask compute t defs
       t := t'
       defs := defs'
+      marks := marks.push (name, .inr es)
     | .run name count =>
       let mut left := count
       let mut part := 0
@@ -84,7 +85,8 @@ private def follow (inputs : Nat) (shapes : List Shape) (code : CodeNumeral) (en
           | .error e => throw s!"{name}: instruction {count - left + i} at {s.pc}: {e}"
         left := left - now
         part := part + 1
-        marks := marks.push (if left = 0 then name else name.appendIndexAfter part, s, now)
+        marks := marks.push
+          (if left = 0 then name else name.appendIndexAfter part, .inl (s, now))
   return (t, marks)
 
 /-- `reflect_run code shapes entry inputs start phases` adds `table`, `setting`, the recorded
@@ -111,20 +113,25 @@ elab "reflect_run " code:ident shapes:ident entry:ident inputs:num start:ident p
   let (t, marks) ← match follow inputs.getNat shapesV codeV entryV phasesV startV with
     | .ok r => pure r
     | .error e => throwError e
-  let define (n type : Name) (value : Expr) : CommandElabM Unit := liftCoreM do
+  let define (n : Name) (type value : Expr) : CommandElabM Unit := liftCoreM do
     addDecl <| .defnDecl {
-      name := space ++ n, levelParams := [], type := mkConst type
+      name := space ++ n, levelParams := [], type := type
       value := value, hints := .abbrev, safety := .safe }
-  define `table ``Table (toExpr t)
-  define `setting ``Setting (mkApp4 (mkConst ``Setting.mk) (mkConst (space ++ `table))
+  define `table (mkConst ``Table) (toExpr t)
+  define `setting (mkConst ``Setting) (mkApp4 (mkConst ``Setting.mk) (mkConst (space ++ `table))
     (mkConst shapesName) (mkConst codeName) (mkConst entryName))
   let setting := mkConst (space ++ `setting)
   let yes := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
   let mut last := startName
   let mut from_ := startName
   let mut proof : Option Expr := none
-  for (name, s, count) in marks do
-    define name ``Snapshot (toExpr s)
+  for (name, mark) in marks do
+    let (s, count) ← match mark with
+      | .inl state => pure state
+      | .inr es =>
+        define name (toTypeExpr (List BtcLean.Impl.ISA.Reflect.Expr)) (toExpr es)
+        continue
+    define name (mkConst ``Snapshot) (toExpr s)
     let full := space ++ name
     if count = 0 then
       from_ := full
