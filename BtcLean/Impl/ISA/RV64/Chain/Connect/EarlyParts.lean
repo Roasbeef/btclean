@@ -38,6 +38,14 @@ def connectFrames : CodeImage :=
 def connectLimits : CodeImage :=
   ⟨coreRV64ConnectBlockBase + 5146#64, code_bytes% coreRV64ConnectBlock 5146 24⟩
 
+/-- The request for the block of the undo data. -/
+def connectReserves : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 4334#64, code_bytes% coreRV64ConnectBlock 4334 156⟩
+
+/-- The null pointer instead of the queue of the workers. -/
+def connectQueues : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 6326#64, code_bytes% coreRV64ConnectBlock 6326 6⟩
+
 /-- The end of the search for a nonzero byte in the hash of the assumed valid block. -/
 def connectNulls : CodeImage :=
   ⟨coreRV64ConnectBlockBase + 6338#64, code_bytes% coreRV64ConnectBlock 6338 26⟩
@@ -63,6 +71,16 @@ theorem connectRepeats_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock
 theorem connectLimits_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
     Loaded p connectLimits m :=
   h.part 5146 (by decide) rfl (by decide +kernel) (by decide +kernel)
+
+/-- So is the request for the undo data. -/
+theorem connectReserves_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectReserves m :=
+  h.part 4334 (by decide) rfl (by decide +kernel) (by decide +kernel)
+
+/-- So is the null pointer for the queue. -/
+theorem connectQueues_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectQueues m :=
+  h.part 6326 (by decide) rfl (by decide +kernel) (by decide +kernel)
 
 /-- So is the end of the search. -/
 theorem connectNulls_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :

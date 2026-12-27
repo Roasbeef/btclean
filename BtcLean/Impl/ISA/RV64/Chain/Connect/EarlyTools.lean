@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.RV64.Chain.CheckBlock
 import BtcLean.Impl.ISA.RV64.Chain.Coins.HaveCoin
 import BtcLean.Impl.ISA.RV64.Chain.Connect.BenchLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Connect.BestCalls
+import BtcLean.Impl.ISA.RV64.Chain.Connect.VectorLimits
 
 /-!
 # The functions that `ConnectBlock` calls before its loop
@@ -35,5 +36,7 @@ structure EarlyTools (B : BestView V) (lib : Library) (m : Memory) : Prop where
   fetch : FetchesCoins V lib m
   /-- The code of the block index. -/
   indexes : Linked p BlockImages.CoreIndexRV64.image m
+  /-- The bounds for the sizes of its vectors. -/
+  limits : VectorLimits p m
 
 end BtcLean.Impl.ISA.RV64.Chain

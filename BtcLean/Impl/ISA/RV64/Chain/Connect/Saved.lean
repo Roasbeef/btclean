@@ -60,6 +60,8 @@ structure ConnectSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat 
   locks : readLE heap (r 2 - 2960#64) 8 = if enforce then 1#64 else 0#64
   /-- The start of the data for the script checks. -/
   data : readLE heap (r 2 - 2952#64) 8 = D
+  /-- Its end. -/
+  stop : readLE heap (r 2 - 2944#64) 8 = D + BitVec.ofNat 64 (296 * n)
   /-- The vector of this data. -/
   vector : readLE heap (r 2 - 2200#64) 8 = D
   /-- Its end. -/
@@ -74,9 +76,10 @@ theorem ConnectSaved.copied (h : ConnectSaved p lib cell r flags enforce D n mid
   simp only [connectFixed, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
     and_true] at frame
   obtain ⟨one, two, three, four, five⟩ := frame
-  obtain ⟨entry, mask, queue, checks, params, heights, work, fee, locks, data, vector, vectorEnd,
-    vectorEdge⟩ := h
-  refine ⟨entry.copied same ?_, ?_, ?_, ?_, params.copied same ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  obtain ⟨entry, mask, queue, checks, params, heights, work, fee, locks, data, stop, vector,
+    vectorEnd, vectorEdge⟩ := h
+  refine ⟨entry.copied same ?_, ?_, ?_, ?_, params.copied same ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_⟩
   · unfold entryFixed
     rv_each ⟨one, copy_head two (by omega), five⟩
   case refine_5 =>

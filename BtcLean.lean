@@ -980,6 +980,11 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.SearchTx
 import BtcLean.Impl.ISA.RV64.Chain.Connect.SearchBlock
 import BtcLean.Impl.ISA.RV64.Chain.Connect.HeldBench
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyFlags
+import BtcLean.Impl.ISA.RV64.Chain.Connect.VectorLimits
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyBlocks
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyData
+import BtcLean.Impl.ISA.RV64.Chain.Connect.ClearObject
+import BtcLean.Impl.ISA.RV64.Chain.Connect.ClearData
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant
@@ -1289,6 +1294,7 @@ import BtcLean.Impl.ISA.BlockImages.CoreActiveRV64
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Impl.ISA.BlockImages.CoreCoinsRV64
 import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
+import BtcLean.Impl.ISA.BlockImages.CoreSizesRV64
 import BtcLean.Impl.ISA.BlockImages.CoreLinksRV64
 import BtcLean.Impl.ISA.BlockImages.CoreHeightsRV64
 import BtcLean.Impl.ISA.BlockImages.CoreParseRV64
