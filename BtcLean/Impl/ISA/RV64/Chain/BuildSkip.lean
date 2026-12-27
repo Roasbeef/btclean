@@ -52,7 +52,8 @@ theorem leads_buildSkip (host : Host p lib cell m) (code : Linked p CoreHeaderRV
     rw [List.length_cons] at height small ⊢
     rw [ite_eq_right (List.cons_ne_nil _ _)]
     have call (u : Nat → Word) (heap : Memory) (host : Host p lib cell heap)
-        (code : Linked p CoreHeaderRV64.image heap) (chain : BranchAt p (e :: rest) heap) (u2 : u 2 = r 2 - 48#64) (u8 : u 8 = r 10)
+        (code : Linked p CoreHeaderRV64.image heap) (chain : BranchAt p (e :: rest) heap)
+        (u2 : u 2 = r 2 - 48#64) (u8 : u 8 = r 10)
         (u9 : u 9 = cell) (u10 : u 10 = e.1)
         (u11 : u 11 = BitVec.ofNat 64 (skipHeight (rest.length + 1)))
         (kept : Keeps [3, 4, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] u r)

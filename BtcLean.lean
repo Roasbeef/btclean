@@ -220,6 +220,12 @@ import BtcLean.Impl.ISA.RV64.Chain.GetNextWork
 import BtcLean.Impl.ISA.RV64.Chain.BuildSkip
 import BtcLean.Impl.ISA.RV64.Chain.Hasher
 import BtcLean.Impl.ISA.RV64.Chain.BlockHash
+import BtcLean.Impl.ISA.RV64.Chain.CheckHeader.Code
+import BtcLean.Impl.ISA.RV64.Chain.CheckHeader.Cover
+import BtcLean.Impl.ISA.RV64.Chain.CheckHeader.Frame
+import BtcLean.Impl.ISA.RV64.Chain.CheckHeader.Site
+import BtcLean.Impl.ISA.RV64.Chain.CheckHeader.Reject
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlockHeader
 import BtcLean.Impl.ISA.RV64.Chain.GetBlockProof
 import BtcLean.Impl.ISA.RV64.Chain.WorkCompare
 import BtcLean.Impl.ISA.RV64.Chain.Go.Activation
@@ -291,6 +297,8 @@ import BtcLean.Impl.ISA.RV64.Chain.StringOf
 import BtcLean.Impl.ISA.RV64.Chain.StringAssign
 import BtcLean.Impl.ISA.RV64.Chain.StringDispose
 import BtcLean.Impl.ISA.RV64.Chain.StateInvalid
+import BtcLean.Impl.ISA.RV64.Chain.Texts
+import BtcLean.Impl.ISA.RV64.Chain.Reject
 import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Limbs

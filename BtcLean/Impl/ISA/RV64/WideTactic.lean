@@ -331,10 +331,11 @@ macro (name := rvSideTactic) "rv_side" : tactic => `(tactic|
   (try simp only [↓readPut, readKnown]) <;> first
     | with_reducible assumption
     | region
-    | exact narrow_signed _
-    | exact narrow_wide _
+    | with_reducible exact narrow_signed _
+    | with_reducible exact narrow_wide _
     | decide
     | with_reducible rfl
+    | (simp only [subLiteral, addLiterals, BitVec.add_assoc]; done)
     | skip)
 
 /-- Settle a fact about the registers or the memory at the head of a loop. -/
