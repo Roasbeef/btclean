@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.Objects
-import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Consensus.TxContextual
+import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
+import BtcLean.Impl.ISA.RV64.Chain.Objects
 
 /-!
   # The test for the lock time of Core on RV64

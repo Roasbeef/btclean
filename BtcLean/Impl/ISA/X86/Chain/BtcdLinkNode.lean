@@ -1,7 +1,7 @@
-import BtcLean.Impl.ISA.X86.Chain.BtcdBuildAncestor
-import BtcLean.Impl.ISA.X86.Chain.Go.Midway
-import BtcLean.Impl.ISA.X86.Chain.Go.BigArithmetic
 import BtcLean.Impl.ISA.RV64.Chain.Go.NewNode
+import BtcLean.Impl.ISA.X86.Chain.BtcdBuildAncestor
+import BtcLean.Impl.ISA.X86.Chain.Go.BigArithmetic
+import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 
 /-!
   # The links of a new block node in btcd on x86-64

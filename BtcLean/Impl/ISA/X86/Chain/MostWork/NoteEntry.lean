@@ -16,10 +16,10 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.RV64.Chain (ChainPlace ChainView Extended Movable Place PointersAt SelectionAt SetHeader Shape
-  Side Since Usable apart_ne changes_copy changes_frozen copy_keep copy_trans granted_own links
-  movable_cons movingParts node_part setParts side_copied unmarked unmarked_mark unused_grant
-  used_part)
+open BtcLean.Impl.ISA.RV64.Chain (ChainPlace ChainView Extended Movable Place PointersAt SelectionAt
+  SetHeader Shape Side Since Usable apart_ne changes_copy changes_frozen copy_keep copy_trans
+  granted_own links movable_cons movingParts node_part setParts side_copied unmarked unmarked_mark
+  unused_grant used_part)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
@@ -293,7 +293,8 @@ theorem leads_noteEntry (host : Host p lib fs) (cover : TipCover p lib H)
   · obtain ⟨here2, first, same, copies⟩ := facts e2 (later e2 changes2)
     have known := (place.resolve_right fun other => other.2.1 none).2
     refine reached ⟨V'.changed, V'.changedKey, _, { state.toChoosing.noted first (by decide)
-      flagsPart same here2 mem clean bad known (fun _ inside => inside) (fun y inside => .inl inside)
+      flagsPart same here2 mem clean bad known (fun _ inside => inside)
+      (fun y inside => .inl inside)
         with saved := state.saved.copied host same (copies (r 4 - 64#64, 72) (by region) (by region)
           (by region)) (copies (r 4 - 160#64, 16) (by region) (by region) (by region)) },
             by x_fact, by x_keeps, by x_fact,
@@ -387,7 +388,8 @@ theorem leads_noteEntry (host : Host p lib fs) (cover : TipCover p lib H)
       split_ifs at value code ⊢
       all_goals
         subst value
-        refine next _ _ _ (step.trans (by region)) code (by x_fact; rfl) side (by x_fact) (by x_fact)
+        refine next _ _ _ (step.trans (by region)) code (by x_fact; rfl) side (by x_fact)
+          (by x_fact)
           (by x_fact) (by x_fact) (by x_fact) (by x_fact) (by x_keeps)
     rcases free with ⟨leaf, top⟩ | ⟨head, free⟩ | ⟨last, free⟩
     · rw [ite_eq_left top.symm]

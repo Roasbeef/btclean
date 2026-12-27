@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.Chain.AcceptCalls
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptChoice
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptSide
-import BtcLean.Impl.ISA.RV64.Chain.AcceptCalls
 import BtcLean.Impl.ISA.RV64.Chain.Go.BigLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Go.OrderWord
 

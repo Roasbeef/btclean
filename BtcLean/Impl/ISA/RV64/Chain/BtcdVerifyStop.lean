@@ -27,12 +27,12 @@ private theorem leads_failFrom (lib : IndexLibrary G V) (coins : CoinLibrary G V
     ∀ (i : Nat) (s' : BestStore) (e : Nat) (q : Nat → Word) (m : Memory),
       left + i = J.ws.length → k ≤ i → Linked G.p VerifyPart.image m →
       Linked G.p BtcdLockRV64.image m → Linked G.p BtcdIndexRV64.image m →
-      FailSlots H.sp H.b J.back x m → StoreMoved s s' → s'.dirty.card + left ≤ N →
+      FailSlots H.sp H.b J.back x m → StoreLater s s' → s'.dirty.card + left ≤ N →
       HoldRun G V C S H (verifyFrame H.sp J) n s' t l (raise W ((J.ws.take i).drop k) 8#64) c depth
         e q m → q 5 = cursor J.ls i → left * V.total N ≤ e →
       Leads G.p G.lib ⟨0x2de622#64, q, m⟩ fun o => o.pc = J.back ∧ o.regs 2 = H.sp + 408#64 ∧
         o.regs 27 = G.thread ∧ o.regs 9 = ruleErrorTable ∧ o.regs 18 = x ∧ ∃ s'' q'',
-          StoreMoved s s'' ∧ s''.dirty.card ≤ N ∧ HoldRun G V C S H (verifyFrame H.sp J) n s'' t l
+          StoreLater s s'' ∧ s''.dirty.card ≤ N ∧ HoldRun G V C S H (verifyFrame H.sp J) n s'' t l
             (raise W (J.ws.drop k) 8#64) c depth (e - left * V.total N) q'' o.mem := by
   induction left with
   | zero =>
@@ -92,7 +92,7 @@ theorem leads_failLoop (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
     (cheap : (J.ws.length - k) * V.total N ≤ e) :
     Leads G.p G.lib ⟨0x2de54c#64, q, m⟩ fun o => o.pc = J.back ∧ o.regs 2 = H.sp + 408#64 ∧
       o.regs 27 = G.thread ∧ o.regs 9 = ruleErrorTable ∧ o.regs 18 = q 11 ∧ ∃ s' q',
-        StoreMoved s s' ∧ s'.dirty.card ≤ N ∧ HoldRun G V C S H (verifyFrame H.sp J) n s' t l
+        StoreLater s s' ∧ s'.dirty.card ≤ N ∧ HoldRun G V C S H (verifyFrame H.sp J) n s' t l
           (refuse W J.ws k v) c depth (e - (J.ws.length - k) * V.total N) q' o.mem := by
   obtain ⟨lt, value⟩ := List.getElem?_eq_some_iff.mp here
   have mem : v ∈ J.ws := value ▸ List.getElem_mem lt

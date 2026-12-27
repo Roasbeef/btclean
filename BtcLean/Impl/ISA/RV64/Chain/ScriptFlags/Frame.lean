@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
 import BtcLean.Impl.ISA.RV64.Chain.BlockIndex
 import BtcLean.Impl.ISA.RV64.Chain.FlagParamsAt
-import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
 
 /-!
   # The frame of `GetBlockScriptFlags` in Core on RV64

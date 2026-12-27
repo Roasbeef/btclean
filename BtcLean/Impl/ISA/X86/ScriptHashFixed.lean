@@ -45,8 +45,8 @@ structure VerifyFixed (p : Permissions) (H : Heap (Data p)) (lib : Library) (S :
   errApart : Apart R.range (R.err, 4)
   /-- The status pointer is not null. -/
   errSome : R.err ≠ 0
-  /-- The unlocking script. -/
-  sig : ScriptInput p H start R.ranges R.sig R.sigData R.sigCode
+  /-- The unlocking script, also one that is longer than the rules allow. -/
+  sig : ScriptInput p H start R.ranges R.sig R.sigData R.sigCode 1048576
   /-- The locking script. -/
   lock : ScriptInput p H start R.ranges R.lock R.lockData R.lockCode
   /-- The witness pointer is not null. -/

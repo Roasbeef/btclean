@@ -113,7 +113,8 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (wire : WireRuns
     (inside : i < TxRead.count start (tx + 32))
     (short : TxRead.count start (TxRead.entry start (tx + 32) i + 8) < 2 ^ 60)
     (full : TxRead.count start (TxRead.entry start (tx + 32) i + 8) ≤
-      (readLE start (TxRead.entry start (tx + 32) i + 24) 8).toNat) :
+        (readLE start (TxRead.entry start (tx + 32) i + 24) 8).toNat ∧
+      (readLE start (TxRead.entry start (tx + 32) i + 24) 8).toNat < 2 ^ 63) :
     HashDriver.Serializes p lib H depth fee I start fn c
       (Codec.encode (TxRead.output start (TxRead.entry start (tx + 32) i))) := by
   intro s pc closure even f table cached sink room

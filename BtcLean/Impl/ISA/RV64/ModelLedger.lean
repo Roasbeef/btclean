@@ -32,7 +32,8 @@ def Scene.finder : Word := Scene.ledger + 32
 theorem ledger_word (l : c.Fits) (few : k < 5 + 4 * c.known.length) :
     readLE c.start (Scene.ledger + word (8 * k)) 8 = c.book k :=
   Spend.TxFixture.slotAt k few fun j hj _ =>
-    witness_at l (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))) j hj
+    witness_at l
+      (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))) j hj
 
 /-- The method table names the method. -/
 theorem ledger_method (l : c.Fits) :
@@ -106,7 +107,8 @@ theorem ledger_output (l : c.Fits) (all : c.known = c.outs) (lt : k < c.outs.len
       show Scene.scripts.toNat = 0xf0000001000000 from rfl]
     omega
   have room : count c.start (Scene.finder + 8 + word (32 * k) + 8) ≤
-      (readLE c.start (Scene.finder + 8 + word (32 * k) + 24) 8).toNat := by
+      (readLE c.start (Scene.finder + 8 + word (32 * k) + 24) 8).toNat ∧
+        (readLE c.start (Scene.finder + 8 + word (32 * k) + 24) 8).toNat < 2 ^ 63 := by
     rw [size, cap, word, BitVec.toNat_ofNat]
     omega
   refine ⟨⟨fun zero => ?_, by omega, high_given (by omega) (by omega), ?_, by omega,

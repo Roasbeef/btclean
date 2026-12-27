@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.BlockRules.JoinUnique
-import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinAmount
 import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectEnd
+import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinAmount
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinForks
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinInputs
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinRules

@@ -1,8 +1,8 @@
-import BtcLean.Impl.ISA.RV64.Chain.Objects
-import BtcLean.Impl.ISA.Symbolic.Number
 import BtcLean.Block.BlockHash
 import BtcLean.Consensus.Ancestor
 import BtcLean.Consensus.Pow.Work
+import BtcLean.Impl.ISA.RV64.Chain.Objects
+import BtcLean.Impl.ISA.Symbolic.Number
 
 /-!
   # The block index in the memory of Core on RV64

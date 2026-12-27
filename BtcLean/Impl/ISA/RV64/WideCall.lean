@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.WideLoaded
-import BtcLean.Impl.ISA.RV64.CoreShaBack
 import BtcLean.Impl.ISA.Changes
+import BtcLean.Impl.ISA.RV64.CoreShaBack
+import BtcLean.Impl.ISA.RV64.WideLoaded
 import BtcLean.Impl.ISA.Symbolic.Words
 
 /-!

@@ -55,7 +55,7 @@ private theorem fork_prologue (entry : StepEntry p lib H W K A fits cell c r m k
         Leads p lib ⟨coreRV64FindForkBase, u, heap⟩ post) :
     Leads p lib ⟨coreRV64ActivateStepBase, r, m⟩ post := by
   have ⟨host, code, act, text, cover, calls, link, stack, state, verdict, most, trace, pool, node,
-    reason, given, pair, _, found, extra, own, off, one, threads⟩ := entry
+    _, reason, given, pair, _, found, extra, own, off, one, threads⟩ := entry
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := host
   have here := node.chain
   have fields := here.fields
@@ -73,8 +73,10 @@ private theorem fork_prologue (entry : StepEntry p lib H W K A fits cell c r m k
   refine leads_pause (known := Opened p lib cell r m) ⟨?_, ‹_›, ?_, ?_, ?_⟩ fun heap known =>
     next _ heap ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
       by rv_keeps⟩ (by rv_fact; rfl) (by rv_fact) (by rv_fact) known
-  · exact ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
-      by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩
+  · exact ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+      by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+      by rv_fact,
+      by rv_fact⟩
   · region
   · rv_fact
   · rv_fact

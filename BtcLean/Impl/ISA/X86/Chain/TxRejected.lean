@@ -67,7 +67,7 @@ set_option hygiene false in
 /-- The return of the strings. The arguments are the offsets of the string object with the
 reason and of its short text below the return address, and the offsets of the code between the
 two returns and of the last code. -/
-macro "tx_drop " o:num s:num h:num t:num : tactic => `(tactic|
+macro (name := xTxDrop) "x_tx_drop " o:num s:num h:num t:num : tactic => `(tactic|
   (obtain ⟨u4, df, u3, mark, u0, code, later, x, y, x1, y1, none, now⟩ := known
    have code' := code .checkTransaction
    have ⟨guard, guardFixed, keep, _, _⟩ := host
@@ -122,7 +122,7 @@ theorem droppedEarly (host : Host p lib fs) (heaps : lib.Covers (heapLibrary (na
     (known : TxFaultKnown p H c r m u heap) :
     Leads p lib ⟨coreAMD64CheckTransactionBase + 975#64, u, g, heap, fs⟩
       (Reached (coreAMD64CheckTransactionBase + 1038#64) fs (TxFaultDone p H c r m)) := by
-  tx_drop 136 120 1008 1038
+  x_tx_drop 136 120 1008 1038
 
 set_option maxRecDepth 65536 in
 /-- The return of the strings if two inputs are equal. -/
@@ -132,7 +132,7 @@ theorem droppedEqual (host : Host p lib fs) (heaps : lib.Covers (heapLibrary (na
     (known : TxFaultKnown p H c r m u heap) :
     Leads p lib ⟨coreAMD64CheckTransactionBase + 1465#64, u, g, heap, fs⟩
       (Reached (coreAMD64CheckTransactionBase + 1522#64) fs (TxFaultDone p H c r m)) := by
-  tx_drop 168 152 1492 1522
+  x_tx_drop 168 152 1492 1522
 
 set_option maxRecDepth 65536 in
 /-- The return of the strings of the last two rejections. -/
@@ -142,7 +142,7 @@ theorem droppedLate (host : Host p lib fs) (heaps : lib.Covers (heapLibrary (nat
     (known : TxFaultKnown p H c r m u heap) :
     Leads p lib ⟨coreAMD64CheckTransactionBase + 2250#64, u, g, heap, fs⟩
       (Reached (coreAMD64CheckTransactionBase + 1522#64) fs (TxFaultDone p H c r m)) := by
-  tx_drop 136 120 1492 1522
+  x_tx_drop 136 120 1492 1522
 
 /-- Each rejection comes to the end of the function or to the deletion of the set. -/
 theorem txReject (c : TxFault) (host : Host p lib fs)

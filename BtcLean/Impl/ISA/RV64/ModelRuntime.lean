@@ -29,20 +29,26 @@ stack pointer. -/
 def root : Word := old + (-160)
 
 /-- What the caller of NewEngine relies on: the memory below the arena without the records of
-the allocator, two fields of the signature cache, and all memory from the frame of NewEngine
+the allocator, two fields of the signature cache, the stack bound of the goroutine, and all
+memory from the frame of NewEngine
 on. -/
 def live (x : Word) : Prop :=
   x.toNat < 0x4000000 ∧ ¬arena.Record x ∨
-    0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x70000000001010 ∨ root.toNat ≤ x.toNat
+    0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x70000000001010 ∨
+      0x7ffffffffffff8 ≤ x.toNat ∧ x.toNat < 0x80000000000000 ∨ root.toNat ≤ x.toNat
 
 /-- The place for the value of an error. It misses the 296 bytes from the stack pointer `sp`.
 If these bytes are not near the two areas, it also misses the text at `text`. -/
 def shelf (sp text : Word) : Word :=
   if sp.toNat + 296 ≤ 0x4050000 ∨ 0x4070000 ≤ sp.toNat then target text else destination sp
 
-/-- The answer of the runtime to a call of NewEngine. An array grows to exactly the length
-that the caller asks for. -/
-def respond (s : State) : Option State :=
+/-- The memory below the arena without the records of the allocator. No call of the
+runtime may change it. -/
+def Spared (x : Word) : Prop := x.toNat < 0x4000000 ∧ ¬arena.Record x
+
+/-- The planned answer of the runtime to a call of NewEngine. An array grows to exactly
+the length that the caller asks for. -/
+def answer (s : State) : Option State :=
   if s.pc = btcdRV64ConcatString4Base then
     let parts := Next.strings s.regs
     some (ret s (EngineWitness.window 5) (word (messageSize parts)) 0
@@ -53,9 +59,25 @@ def respond (s : State) : Option State :=
   else if s.pc = btcdRV64GrowSliceBase then
     some (ret s (arena.top s.mem) (s.regs 11) (s.regs 11)
       (arena.take s.mem (s.regs 11).toNat fun i => s.mem (s.regs 10 + word i)))
-  else some (plan arena s).2
+  else (plan arena s).map (·.2)
+
+open Classical in
+/-- The answer of the runtime to a call of NewEngine. There is none if it would damage the
+code or the constants. -/
+noncomputable def respond (s : State) : Option State :=
+  (answer s).filter fun t => ∀ x, Spared x → t.mem x = s.mem x
 
 variable {s t : State} {m : Memory} {n k : Nat} {x : Word} {protect : Word → Prop}
+
+open Classical in
+/-- An answer that spares the memory below the arena. -/
+theorem respond_of {a b c : Word} (eq : answer s = some (ret s a b c m))
+    (keep : Keeps Spared s.mem m) : respond s = some (ret s a b c m) :=
+  Option.filter_eq_some_iff.mpr ⟨eq, decide_eq_true keep⟩
+
+/-- Every answer spares this memory. -/
+theorem respond_keeps (eq : respond s = some t) : Keeps Spared s.mem t.mem := by
+  simpa only [decide_eq_true_eq, Keeps] using (Option.filter_eq_some_iff.mp eq).2
 
 /-- The inputs of Execute are among the bytes that the caller relies on. -/
 theorem given_live (h : given x) : live x := by
@@ -101,6 +123,9 @@ def Busy (k : Nat) (x : Word) : Prop :=
   (x.toNat < 0x4000000 + 8 * k ∨ 0x4000000 + 8 * (7 * 2 ^ 49 - 2 ^ 23) + 0x1000 ≤ x.toNat) ∧
     ¬arena.Record x
 
+/-- This memory is in use. -/
+theorem spared_busy (h : Spared x) : Busy k x := ⟨.inl (by have := h.1; omega), h.2⟩
+
 /-- The next object. -/
 theorem fresh (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 7 * 2 ^ 49 - 2 ^ 23)
     (busy : ∀ x, protect x → Busy k x) (f : Nat → BitVec 8) :
@@ -133,5 +158,10 @@ theorem fresh (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 7 * 2 ^ 49 - 
   refine interval (by omega) fun x lo hi mine => ?_
   have := (busy x mine).1
   omega
+
+/-- A new object spares the memory below the arena. -/
+theorem fresh_spares (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 7 * 2 ^ 49 - 2 ^ 23)
+    (f : Nat → BitVec 8) : Keeps Spared m (arena.take m n f) :=
+  (fresh used few (fun _ => spared_busy) f).2.2.1
 
 end BtcLean.Impl.ISA.RV64.Model

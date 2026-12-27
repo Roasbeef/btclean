@@ -20,7 +20,6 @@ namespace BtcLean.Impl.ISA.RV64.Model
 open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.RV64.Loop
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Impl.ISA.Spend (parses_nil)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -81,7 +80,7 @@ theorem later_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
     (spent : coins[c.index]? = some coin) (pk : c.pk = coin.output.scriptPubKey.code.val)
     (none : c.sig = []) (found : witnessProgram? c.pk = some (n, program))
     (U : Unstarted flags n program false) (active : flags.witness = true) (amount : Word) :
-    Served permissions (library arena)
+    Served permissions goLibrary
       (Returned ((c.native flags n program.length amount).job
           ⟨coins.map Coin.output, c.index, tx⟩ fee 0x2000) (dawn 0x3000 rest) link
         (scriptCheck flags coins c.index tx = true)
@@ -114,7 +113,7 @@ theorem later_nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.
     (push : c.sig = pushEncoding redeem) (lock : isPayToScriptHash c.pk = true)
     (found : witnessProgram? redeem = some (n, program)) (later : n ≠ 0)
     (p2sh : flags.p2sh = true) (active : flags.witness = true) (amount : Word) :
-    Served permissions (library arena)
+    Served permissions goLibrary
       (Returned ((c.nested flags n program.length amount).job
           ⟨coins.map Coin.output, c.index, tx⟩ fee 0x2000) (dawn 0x3000 rest) link
         (scriptCheck flags coins c.index tx = true)

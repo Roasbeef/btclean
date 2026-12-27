@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.SetFrame
 import BtcLean.Impl.ISA.RV64.Chain.SetDescend.Split
 import BtcLean.Impl.ISA.RV64.Chain.SetDescend.Walking
+import BtcLean.Impl.ISA.RV64.Chain.SetFrame
 
 /-!
   # The walk to the place of a new outpoint in Core on RV64

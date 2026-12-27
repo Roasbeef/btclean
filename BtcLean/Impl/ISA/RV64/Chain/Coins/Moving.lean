@@ -11,6 +11,7 @@ Checked claims:
 
 * `HandingOver.start`: the state at the start.
 * `HandingOver.move`: the state after a call that may hand over blocks of the view.
+* `HandingOver.same_ranges`: the order of the ranges of the function has no meaning.
 * `HandingOver.away`: the ranges `S` are apart from the view and from the ranges `G`.
 -/
 
@@ -99,6 +100,14 @@ theorem HandingOver.move (h : HandingOver V S v coins F m spent F' G heap)
     · exact grown.apart (a := g.1) (n := g.2) (mine g mem) (h.gap g mem) f
         (List.mem_append_left _ inside)
     · exact gap g mem f inside
+
+/-- The order of the ranges of the function has no meaning. -/
+theorem HandingOver.same_ranges (h : HandingOver V S v coins F m spent F' G heap)
+    (eq : ∀ g, g ∈ B ↔ g ∈ G) : HandingOver V S v coins F m spent F' B heap :=
+  { h with
+    grown := fun x own out => outside_iff.mpr fun f mem => outside_iff.mp (h.grown x own out) f
+      (by simpa only [List.mem_append, eq] using mem)
+    gap := fun g mem => h.gap g ((eq g).mp mem) }
 
 /-- A step that leaves the view alone. The function gets the new blocks `B`. -/
 theorem HandingOver.beside (h : HandingOver V S v coins F m spent F' G heap)

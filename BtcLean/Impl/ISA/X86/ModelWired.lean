@@ -62,14 +62,14 @@ local notation "M" => laden body i input pk items sig
 /-- The witness lies in the inputs. -/
 theorem ledge_above (few : items.flatten.length ≤ 2 ^ 40) :
     Above ledge items (Seen permissions settled) := fun x lo hi => by
-  rw [show ledge.toNat = 0x700000000000 from rfl] at lo hi
+  rw [show ledge.toNat = 0x7e0000000000 from rfl] at lo hi
   exact ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega, .inr (.inl ⟨lo, by omega⟩)⟩
 
 /-- The address of the witness leaves space for it. -/
-theorem ledge_room (many : items.length ≤ 2000) (few : items.flatten.length ≤ 2 ^ 40) :
+theorem ledge_room (many : items.length ≤ 4000000) (few : items.flatten.length ≤ 2 ^ 40) :
     Room ledge items := by
-  have at_ : ledge.toNat = 0x700000000000 := rfl
-  refine ⟨by decide, by decide, many, by omega⟩
+  have at_ : ledge.toNat = 0x7e0000000000 := rfl
+  refine ⟨by decide, by decide, many, few, by omega⟩
 
 /-- The witness is in the memory. -/
 theorem ledge_installed (r : Room ledge items) (few : items.flatten.length ≤ 2 ^ 40) :
@@ -77,9 +77,9 @@ theorem ledge_installed (r : Room ledge items) (few : items.flatten.length ≤ 2
   intro seg mem j lt
   refine (stored_same ?_).trans (WitnessFixture.installed r seg mem j lt)
   have many := r.2.2.1
-  have table : ledge.toNat = 0x700000000000 := rfl
-  have cache : (WitnessFixture.cache ledge).toNat = 0x700000010000 := by decide
-  have store : (WitnessFixture.store ledge).toNat = 0x700000020000 := by decide
+  have table : ledge.toNat = 0x7e0000000000 := rfl
+  have cache : (WitnessFixture.cache ledge).toNat = 0x7e0008000000 := by decide
+  have store : (WitnessFixture.store ledge).toNat = 0x7e0008010000 := by decide
   have sums := WitnessFixture.sums_length (body := body)
   have sum : (seg.start + word j).toNat = (seg.start.toNat + j) % 2 ^ 64 := by
     rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]

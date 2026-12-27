@@ -57,11 +57,13 @@ private theorem texts : ∀ t ∈ Digest.codeParts,
 of a P2SH spend, for all allowances of the other calls, when the check of a
 signature allows no cache object. -/
 theorem exists_services (pool : Word → BitVec 8) (V E : Service) (e fee e' k : Nat)
+    (deep : 840 ≤ e ∧ 840 ≤ e')
     (none : ∀ I m sc, V.allows I m sc → sc = 0) :
-    ∃ (p : Permissions) (A : GoBump writerAssert) (S : Service),
-      ScriptHash.Services p (library A) A.strict S V E e fee e' 32 k ∧
-        Concats p (library A) A.strict :=
-  ⟨access, arena, Digest.linked arena.strict pool e' 32, services usable (by decide)
+    ∃ (own : Library) (p : Permissions) (A : GoBump writerAssert) (S : Service),
+      ScriptHash.Services p (library own p A) A.strict S V E e fee e' 32 k ∧
+        Concats p (library own p A) A.strict :=
+  ⟨_, access, arena, Digest.linked arena.strict pool e' 32, services usable deep
+    (hashing_performs usable)
     (Digest.linked_covers fun t mem => by
       obtain ⟨even, fits⟩ := texts t mem
       refine ⟨even, by omega, fun i hi => ?_⟩

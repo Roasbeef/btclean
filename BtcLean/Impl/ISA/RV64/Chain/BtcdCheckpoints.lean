@@ -10,8 +10,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
   the node and no rule of the consensus. A chain may have no checkpoints.
 
   Checked claims:
-  * `leads_verifyNone`, `leads_findNone`: without checkpoints, one function
-    allows every block, and the other one finds no block.
+  * `leads_verifyNone`, `leads_searchNone`, `leads_findNone`: without
+    checkpoints, one function allows every block, and the others find no block.
   * `checkpoints_none`: a chain without checkpoints has the properties that the
     header checks need.
 -/
@@ -71,7 +71,7 @@ private theorem leads_matchNone (code : Linked G.p BtcdCheckpointRV64.image m)
 
 set_option maxRecDepth 65536 in
 /-- Without checkpoints, the inner function finds none. -/
-private theorem leads_searchNone (code : Linked G.p BtcdCheckpointRV64.image m)
+theorem leads_searchNone (code : Linked G.p BtcdCheckpointRV64.image m)
     (ready : Ready G S r m [(r 2 + 8#64, 8)] [] (0 + 112) 0)
     (shown : Shown G.p.readable 8 (r 10 + 8#64, 8)) (own : Within S.I (r 10 + 8#64, 8))
     (none : readLE S.start (r 10 + 8#64) 8 = 0#64) :

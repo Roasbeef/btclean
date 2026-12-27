@@ -41,7 +41,7 @@ private theorem last_call (keep : ∀ s t, lib.ready s → lib.reply s t → Fro
     Leads p lib ⟨4140298#64, u, heap⟩ (Wrote m r n msg) := by
   have fin {k u heap} := keeping (k := k) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, size, changes, held, used, sum, variant⟩ := stage
   have code := prog.methods .sha256Write
   rv_run code
@@ -99,7 +99,7 @@ private theorem step (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p
       Leads p lib ⟨4140298#64, v, out⟩ (Wrote m r n msg)) :
     Leads p lib ⟨4140298#64, u, heap⟩ (Wrote m r n msg) := by
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, size, changes, held, used, sum, variant⟩ := stage
   have code := prog.methods .sha256Write
   rv_run code

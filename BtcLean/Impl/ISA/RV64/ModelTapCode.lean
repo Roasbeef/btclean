@@ -16,7 +16,6 @@ import BtcLean.Impl.ISA.RV64.TapscriptCalls
 namespace BtcLean.Impl.ISA.RV64.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word)
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Impl.ISA.RV64.Taproot (BuildTools CallTools)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 
@@ -73,7 +72,7 @@ private theorem word (price : Runtime.fare most ≤ fee) : 32 ≤ fee := by
 /-- The runtime and the code of the BIP341 signature hash. -/
 theorem taproot_hash (l : c.Fits) (deep : 0x1000 ≤ depth) (price : Runtime.fare most ≤ fee)
     (fits : most ≤ 2 ^ 40) :
-    Taproot.Tools permissions (library arena) arena.strict depth given c.start 0x1000 fee most where
+    Taproot.Tools permissions goLibrary arena.strict depth given c.start 0x1000 fee most where
   texts t at_ := linked l (hash_texts t at_)
   constants t at_ := constant l (hash_constants t at_)
   types k := constant l (type_sub k)
@@ -81,10 +80,10 @@ theorem taproot_hash (l : c.Fits) (deep : 0x1000 ≤ depth) (price : Runtime.far
   buffer := (linkage l).writes usable (by omega) (by decide) (by
     unfold Runtime.fare at price
     omega)
-  sha := (Runtime.sha usable (word price)).toShaCalls
-  wire := (linkage l).wires usable (by decide) (word price)
+  sha := (Runtime.sha usable (by omega) performs (word price)).toShaCalls
+  wire := (linkage l).wires usable performs (by decide) (word price)
   writers := (linkage l).writers usable (by omega) (by decide) price
-  tagged := (linkage l).tagged usable (by omega) (by decide) (by
+  tagged := (linkage l).tagged usable performs (by omega) (by decide) (by
     unfold Runtime.fare at price
     omega)
   deep := deep
@@ -92,14 +91,14 @@ theorem taproot_hash (l : c.Fits) (deep : 0x1000 ≤ depth) (price : Runtime.far
 /-- The runtime and the code of the check of a signature under BIP341. -/
 theorem taproot_tools (l : c.Fits) (deep : 0x1000 ≤ depth)
     (price : Runtime.fare most ≤ fee) (fits : most ≤ 2 ^ 40) :
-    BuildTools permissions (library arena) arena.strict depth given c.start 0x1000 fee most where
+    BuildTools permissions goLibrary arena.strict depth given c.start 0x1000 fee most where
   verify := {
     hash := taproot_hash l deep price fits
     texts := fun t at_ => linked l (verifier_texts t at_)
     table := constant l (by find_symbol data)
-    annex := (linkage l).digests usable (by omega) (by decide) (word price)
+    annex := (linkage l).digests usable performs (by omega) (by decide) (word price)
     quiet := by
-      obtain ⟨read, held, off⟩ := (loop_image l).barrier
+      obtain ⟨read, held, off⟩ := (loop_image l.based).barrier
       exact ⟨⟨held.1, fun i lt => ⟨read.2.2 i lt, held.2 i lt⟩⟩, off⟩ }
   parse := {
     texts := fun t at_ => linked l (parse_texts t at_)
@@ -111,7 +110,7 @@ theorem taproot_tools (l : c.Fits) (deep : 0x1000 ≤ depth)
 /-- The runtime and the code of the check of a signature in a tapscript. -/
 theorem leaf_tools (l : c.Fits) (deep : 0x1000 ≤ depth)
     (price : Runtime.fare most ≤ fee) (fits : most ≤ 2 ^ 40) :
-    CallTools permissions (library arena) arena.strict depth given c.start 0x1000 fee most where
+    CallTools permissions goLibrary arena.strict depth given c.start 0x1000 fee most where
   build := taproot_tools l deep price fits
   texts t at_ := linked l (script_texts t at_)
 

@@ -34,8 +34,8 @@ structure TapOpened (p : Permissions) (ctx : SpendContext) (flags : Script.Flags
     readLE m (vm + 400) 8 = word key.length ∧ readLE m (vm + 408) 8 = cap
   /-- The size of the program. -/
   size : key.length = 32
-  /-- Its capacity. -/
-  large : 32 ≤ cap.toNat
+  /-- Its capacity is legal. -/
+  large : 32 ≤ cap.toNat ∧ cap.toNat < 2 ^ 63
   /-- The fields up to the hash cache are inputs. -/
   fixed : Span I vm 128
   /-- The flags of btcd. -/

@@ -42,7 +42,8 @@ def costSoFar (flags : Flags) (coins : List Coin) (tx : Tx) (i : Nat) : Nat :=
   fixedCost flags coins tx + sumFirst (inputTerm flags) coins tx i
 
 /-- The room that the function has used in front of the input `i`. -/
-def roomSoFar (V : CoinView p H) (coins : List Coin) (tx : Tx) (i : Nat) : Nat :=
+def roomSoFar {missing haveCoin : Word} (V : ViewModel missing haveCoin p H) (coins : List Coin)
+    (tx : Tx) (i : Nat) : Nat :=
   tx.sumOverInputs (hashRoom V) coins + sumFirst (inputRoom V) coins tx i
 
 /-- The loop is in front of the input `i`. -/

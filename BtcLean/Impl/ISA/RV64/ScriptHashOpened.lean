@@ -40,7 +40,7 @@ structure Opened (p : Permissions) (H : GoHeap) (I : Word → Prop) (S V E : Ser
   /-- The code of OP_HASH160 and OP_EQUAL. -/
   handlers : Handlers p I m
   /-- The code and data of OP_CHECKSIG. -/
-  images : OpCheckSig.Images p I old S V E (checkArea old depth) g m
+  images : OpCheckSig.Images p H I old S V E (checkArea old depth) g m
   /-- Its stack depths. -/
   depths : OpCheckSig.Depths p H S V E (checkArea old depth)
   /-- The opcode tables. -/

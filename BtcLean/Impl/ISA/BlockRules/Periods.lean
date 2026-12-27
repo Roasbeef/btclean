@@ -31,7 +31,7 @@ theorem periodState_end (len : chain.length = n * period) :
   rw [periodState, List.drop_of_length_le len.le, deploymentState, List.length_nil, Nat.zero_div,
     deploymentPeriod]
 
-private theorem split_period (some : 0 < period) (len : chain.length = n * period) (lt : j < n) :
+private theorem split_period (len : chain.length = n * period) (lt : j < n) :
     (chain.drop (j * period)).length = (n - j - 1 + 1) * period := by
   rw [List.length_drop, len, ← Nat.sub_mul]
   congr 1
@@ -47,7 +47,7 @@ private theorem periodState_eq (some : 0 < period) (len : chain.length = n * per
       then .defined else deploymentStep (F.checker period threshold) F.speedy
         (periodState F period threshold chain (j + 1)) (chain.drop (j * period))
         (chain.drop (j * period)).length := by
-  have size := split_period some len lt
+  have size := split_period len lt
   have here : (chain.drop (j * period)).length / (F.checker period threshold).period =
       n - j - 1 + 1 := by
     rw [size]

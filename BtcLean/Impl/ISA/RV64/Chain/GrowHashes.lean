@@ -1,11 +1,11 @@
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
-import BtcLean.Impl.ISA.RV64.Chain.HashPairs
-import BtcLean.Impl.ISA.RV64.Chain.RowWords
-import BtcLean.Impl.ISA.RV64.Chain.GrowHashes.Saved
-import BtcLean.Impl.ISA.RV64.Chain.GrowHashes.Growing
 import BtcLean.Impl.ISA.RV64.Chain.GrowHashes.Full
+import BtcLean.Impl.ISA.RV64.Chain.GrowHashes.Growing
 import BtcLean.Impl.ISA.RV64.Chain.GrowHashes.Grown
 import BtcLean.Impl.ISA.RV64.Chain.GrowHashes.Moving
+import BtcLean.Impl.ISA.RV64.Chain.GrowHashes.Saved
+import BtcLean.Impl.ISA.RV64.Chain.HashPairs
+import BtcLean.Impl.ISA.RV64.Chain.RowWords
 
 /-!
   # Appending to a full row of hashes in Core on RV64

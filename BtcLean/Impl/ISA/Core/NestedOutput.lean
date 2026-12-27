@@ -23,6 +23,8 @@ structure NestedOutput (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn) (c
     extends LoadedInput coins i tx input coin where
   /-- The unlocking script pushes the redeem script last. -/
   unlock : DataPushes input.scriptSig.code.val (tokens ++ [redeem])
+  /-- It is not longer than the rules allow. -/
+  brief : input.scriptSig.code.val.length ≤ 10000
   /-- There are at most 30 pushes before it. -/
   few : tokens.length ≤ 30
   /-- The locking script. -/

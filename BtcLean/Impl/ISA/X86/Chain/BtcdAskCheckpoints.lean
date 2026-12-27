@@ -1,11 +1,11 @@
+import BtcLean.Impl.ISA.RV64.Chain.ContextVerdict
 import BtcLean.Impl.ISA.RV64.Chain.Go.CopyWords
+import BtcLean.Impl.ISA.Symbolic.ByteStrings
 import BtcLean.Impl.ISA.X86.Chain.BtcdCheckpoints
 import BtcLean.Impl.ISA.X86.Chain.BtcdContextErrors
 import BtcLean.Impl.ISA.X86.Chain.BtcdNetwork
-import BtcLean.Impl.ISA.RV64.Chain.ContextVerdict
-import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.HashLibrary
-import BtcLean.Impl.ISA.Symbolic.ByteStrings
+import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 
 /-!
   # The checkpoints in CheckBlockHeaderContext in btcd on x86-64

@@ -9,23 +9,25 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.ExistsBlock
   layout of these bytes give the assumptions of the function.
 
   Checked claims:
-  * `exists_call`: for all registers and all inputs there is a memory from
+  * `exists_called`, `exists_call`: for all registers and all inputs there is a memory from
     which the function can start.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Go Wide
 
 /-- The function has `spill` bytes for its arguments, `depth` bytes of stack
-besides that of the library, and the cost of `calls` library calls. -/
-theorem exists_call (l : List (BitVec 8)) (small : l.length ≤ 0x100000) (r : Nat → Word)
-    {spill depth calls : Nat} (words : spill ≤ 0x1000) (deep : depth ≤ 0x100000)
+besides that of the library, and the cost of `calls` library calls. The program has a logger. -/
+theorem exists_called {serve : Word → State → State} (debug : serve 0x2bb4a0#64 = silent)
+    (info : serve 0x2bb590#64 = silent) (l : List (BitVec 8)) (small : l.length ≤ 0x100000)
+    (r : Nat → Word) {spill depth calls : Nat} (words : spill ≤ 0x1000) (deep : depth ≤ 0x100000)
     (cheap : calls ≤ 0x400) :
     ∃ (S : Given) (q : Nat → Word) (m : Memory),
-      (∀ k, k ≠ 1 → k ≠ 2 → k ≠ 27 → q k = r k) ∧ Called S q m l spill depth calls := by
+      (∀ k, k ≠ 1 → k ≠ 2 → k ≠ 27 → q k = r k) ∧
+        Called S q m l spill depth calls (program serve) := by
   have small' : l.toArray.size ≤ 0x100000 := by simpa using small
   have free {x : Word} (hit : Hits (BitVec.ofNat 64 (0x0f001000 + l.length), 0x1000) x) :=
     behind_free small' (x := x) (by simpa using hit)
@@ -37,10 +39,11 @@ theorem exists_call (l : List (BitVec 8)) (small : l.length ≤ 0x100000) (r : N
     jumps_linked small', work_linked small', header_linked small', sizes_linked small',
     time_linked small', context_linked small', checkpoint_linked small', accept_linked small',
     index_linked small', view_linked small', lock_linked small', best_linked small',
-    types_loaded small',
-    logTypes_loaded small', logger rfl small', infoLogger rfl small', fourValuesType_loaded small',
+    types_loaded small', logTypes_loaded small', logger debug small', infoLogger info small',
+    fourValuesType_loaded small',
     nodePointerType_loaded small', flushClosureType_loaded small', listType_constant small',
-    elementType_constant small', updateMethod_loaded small',
+    elementType_constant small', spentOutputType_loaded small', switchTypes_loaded small',
+    updateMethod_loaded small', viewMethod_loaded small',
     tables_loaded small', globals_loaded small',
     start_ready (images_fit small') guard_mem (show (0 : Word).toNat % 2 = 0 by decide) rfl
       ⟨stack, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩ ?_
@@ -83,5 +86,13 @@ theorem exists_call (l : List (BitVec 8)) (small : l.length ≤ 0x100000) (r : N
     dsimp only
     rw [BitVec.toNat_ofNat]
     omega
+
+/-- The same for the simple program. -/
+theorem exists_call (l : List (BitVec 8)) (small : l.length ≤ 0x100000) (r : Nat → Word)
+    {spill depth calls : Nat} (words : spill ≤ 0x1000) (deep : depth ≤ 0x100000)
+    (cheap : calls ≤ 0x400) :
+    ∃ (S : Given) (q : Nat → Word) (m : Memory),
+      (∀ k, k ≠ 1 → k ≠ 2 → k ≠ 27 → q k = r k) ∧ Called S q m l spill depth calls :=
+  exists_called rfl rfl l small r words deep cheap
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

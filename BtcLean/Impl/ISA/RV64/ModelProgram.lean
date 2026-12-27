@@ -22,7 +22,6 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Seen)
 open BtcLean.Impl.ISA.RV64.Loop
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
@@ -47,7 +46,7 @@ private theorem scene_same (same : ∀ x, granted x → I x ∧ m x = b.memory x
 the spent output. -/
 theorem witness_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     (amount : b.amount = ctx.amount.toBitVec) :
-    WitnessNeeds (b.job ctx fee 0x2000) (library arena) signing silent ctx 0x1000 32 inner 0x1000
+    WitnessNeeds (b.job ctx fee 0x2000) goLibrary signing silent ctx 0x1000 32 inner 0x1000
       24000 where
   program := {
     segwit := fun I m h => by

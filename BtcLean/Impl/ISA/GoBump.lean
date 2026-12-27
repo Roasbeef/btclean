@@ -48,6 +48,10 @@ structure GoBump (C : GoAssert) where
     cache.toNat + 24 < table.toNat ∧ table.toNat + 32 ≤ low
   /-- The arena and the gap lie below the stack. -/
   stop : low + 8 * size + gap ≤ floor ∧ floor < 2 ^ 64
+  /-- The hash functions of the program set a byte of the current goroutine. -/
+  marks : Prop := False
+  /-- The goroutine that runs the hash functions. -/
+  routine : Word → Prop := fun _ => True
 
 namespace GoBump
 
@@ -72,6 +76,8 @@ def heap (A : GoBump C) : GoHeap where
   room m := 8 * (A.size - A.used m)
   charge n := 8 * ((n + 7) / 8)
   floor := A.floor
+  marks := A.marks
+  routine := A.routine
   self m x h := by
     left
     have := A.order
@@ -85,7 +91,8 @@ def heap (A : GoBump C) : GoHeap where
   view m out same := by
     have read : readLE out A.slot 8 = readLE m A.slot 8 := by
       refine GoAssert.read_same (H := ⟨A.Record, fun _ _ => True, fun _ => 0, id, 0,
-        fun _ _ _ => trivial, fun _ => trivial, fun _ _ _ => ⟨rfl, rfl⟩⟩) same
+        fun _ _ _ => trivial, fun _ => trivial, fun _ _ _ => ⟨rfl, rfl⟩, False,
+        fun _ => True⟩) same
         ⟨by have := A.order; have := A.stop; omega, fun i hi => ?_⟩
       have := A.order
       have := A.stop

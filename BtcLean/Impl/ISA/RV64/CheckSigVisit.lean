@@ -183,6 +183,7 @@ theorem visit_env (given : Given j v m) (needs : CheckNeeds j lib S V E ctx inde
     used := fr.used
     guard := input ⟨fr.guard.2.1.1, fun i hi => ⟨fr.guard.2.1.2 i hi, fr.guard.2.2.2 i hi⟩⟩
     bound := fr.bound
+    mark := fr.mark
     barrier := ⟨input known.barrier.1, known.barrier.2⟩
     flags := by
       have one := field (off := 0) (n := 4) (by decide) (by decide)

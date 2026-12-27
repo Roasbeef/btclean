@@ -85,7 +85,7 @@ theorem witnessObject (object : Object true c.vm c.slices c.cur key.length sig.l
       room := by
         rw [show readLE heap (a.sp + word 432 + 8 + word off + 16) 8 = word cap from capAt,
           small fits.2]
-        exact fits.1
+        exact fits
       span := by rw [ptrAt]; exact input held.1
       bytes := by
         rw [ptrAt]
@@ -180,6 +180,7 @@ theorem Paused.verifyWitness (paused : Paused p H S V E a c flags script sig key
     used := start.used
     guard := ⟨lined.2.1, start.guard.mono fun _ h => h.read, start.guard⟩
     bound := start.bound
+    mark := start.mark
     off := fun _ h => h.away
     same := fun _ _ => rfl
     safe := fun _ h => h.safe }

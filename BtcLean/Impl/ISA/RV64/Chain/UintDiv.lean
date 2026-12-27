@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.UintBits
-import BtcLean.Impl.ISA.RV64.Chain.UintShl
-import BtcLean.Impl.ISA.RV64.Chain.UintShr
+import BtcLean.Impl.ISA.RV64.Chain.UintDiv.Frame
 import BtcLean.Impl.ISA.RV64.Chain.UintDiv.Held
 import BtcLean.Impl.ISA.RV64.Chain.UintDiv.Regs
-import BtcLean.Impl.ISA.RV64.Chain.UintDiv.Frame
+import BtcLean.Impl.ISA.RV64.Chain.UintShl
+import BtcLean.Impl.ISA.RV64.Chain.UintShr
 
 /-!
   # The division of 256-bit numbers in Core on RV64

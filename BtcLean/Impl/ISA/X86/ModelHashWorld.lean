@@ -47,7 +47,7 @@ private theorem placed (busy : ∀ x, protect x → Busy k x) (few : 8 * k + n �
   · have := (busy x mine).1
     omega
   · exact ⟨by omega, show 0x4000000 ≤ x.toNat by omega, show x.toNat < 2 ^ 47 by omega⟩
-  change _ ≤ 0x600000000000
+  change _ ≤ 0x7d0000000000
   omega
 
 private theorem busy_roots : ∀ x, roots live (spot 0) (spot 55) x → Busy 61 x :=
@@ -99,9 +99,9 @@ theorem around_eq : (fun x => live x ∨ 0x40001b8 ≤ x.toNat ∧ x.toNat < 0x4
     Around issued old := by
   funext x
   have small := x.isLt
-  have off : (x - (old + 72)).toNat < 224 ↔ 0x600000000048 ≤ x.toNat ∧
-      x.toNat < 0x600000000128 := by
-    rw [BitVec.toNat_sub, show (old + 72).toNat = 0x600000000048 from by decide]
+  have off : (x - (old + 72)).toNat < 224 ↔ 0x7d0000000048 ≤ x.toNat ∧
+      x.toNat < 0x7d0000000128 := by
+    rw [BitVec.toNat_sub, show (old + 72).toNat = 0x7d0000000048 from by decide]
     omega
   refine propext ?_
   unfold Around issued live
@@ -135,21 +135,22 @@ theorem board_env (l : Fits body i input sig pk) (left : Spend.Parses sig)
   exact ⟨⟨one (by decide) (by decide), one (by decide) (by decide), one (by decide) (by decide)⟩,
     one (by decide) (by decide), one (by decide) (by decide), one (by decide) (by decide)⟩
 
-private theorem base_nat : (Execute.base old).toNat = 0x5fffffffff98 := by decide
+private theorem base_nat : (Execute.base old).toNat = 0x7cffffffff98 := by decide
 
 private theorem area_nat (small : depth ≤ 2 ^ 40) :
-    (Execute.base old - word depth).toNat = 0x5fffffffff98 - depth := by
+    (Execute.base old - word depth).toNat = 0x7cffffffff98 - depth := by
   rw [BitVec.toNat_sub, base_nat, word, BitVec.toNat_ofNat]
   omega
 
 /-- What the runtime leaves alone during Execute. -/
 private theorem kept_safe (used : arena.used m = 6070) (free : ¬arena.Record x)
-    (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x5fffffffff98 ≤ x.toNat) :
+    (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x7cffffffff98 ≤ x.toNat) :
     arena.heap.Safe (Execute.base old) m x := by
   refine ⟨?_, free, ?_⟩
-  · change x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
+  · change x.toNat < 0x4000000 + 8 * arena.used m ∨
+      0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
-  change x.toNat < 2 ^ 46 ∨ (Execute.base old).toNat ≤ x.toNat
+  change x.toNat < 0x7a0000000000 ∨ (Execute.base old).toNat ≤ x.toNat
   rw [base_nat]
   omega
 
@@ -166,7 +167,7 @@ private theorem loop_held (small : depth ≤ 2 ^ 40) :
     StackArea.Held permissions arena.heap (loopArea old depth) := by
   have at_ := area_nat small
   refine ⟨?_, interval ?_ fun x lo hi => ?_, interval ?_ fun x lo hi => ?_, fun x mine => ?_⟩
-  · change 2 ^ 46 + depth ≤ (Execute.base old).toNat
+  · change 0x7a0000000000 + depth ≤ (Execute.base old).toNat
     rw [base_nat]
     omega
   · change (Execute.base old - word depth).toNat + (depth + 400) ≤ _
@@ -201,10 +202,10 @@ theorem board_frame {I : Word → Prop} {first : Memory} (used : arena.used m = 
     refine ⟨interval (show (Execute.base old).toNat + 400 ≤ 2 ^ 64 by decide) fun x lo hi =>
       kept_safe used (fun mine => ?_) (.inr (base_nat ▸ lo)), fun x lo _ => .inr ?_⟩
     · have := records mine
-      have high : 0x5fffffffff98 ≤ x.toNat := base_nat ▸ lo
+      have high : 0x7cffffffff98 ≤ x.toNat := base_nat ▸ lo
       omega
-    change 2 ^ 46 ≤ x.toNat at lo
-    change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
+    change 0x7a0000000000 ≤ x.toNat at lo
+    change 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
   guard := ⟨by decide, interval (by decide) fun x lo hi =>
       ⟨Nat.le_trans (by decide) lo,

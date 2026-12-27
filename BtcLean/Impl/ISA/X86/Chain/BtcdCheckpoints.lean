@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdCheckpointAMD64
-import BtcLean.Impl.ISA.X86.Chain.Go.ChainAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.ParamsAt
+import BtcLean.Impl.ISA.X86.Chain.Go.ChainAt
 import BtcLean.Impl.ISA.X86.Chain.Go.Tactic
 
 /-!

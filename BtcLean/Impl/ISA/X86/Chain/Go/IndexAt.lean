@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Chain.Go.Compare
 import BtcLean.Impl.ISA.RV64.Chain.Go.IndexAt
+import BtcLean.Impl.ISA.X86.Chain.Go.Compare
 import BtcLean.Impl.ISA.X86.Chain.Go.IndexLibrary
 
 /-!

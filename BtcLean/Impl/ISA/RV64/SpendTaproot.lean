@@ -64,10 +64,11 @@ theorem taproot_hash : Taproot.Tools access (Responds respond) arena.strict 0x10
   types k := data_held one two (type_sub k)
   makes := responds ▸ Runtime.makes usable
   buffer := responds ▸ (linkage one two).writes usable (by decide) (by decide) (by decide)
-  sha := responds ▸ (Runtime.sha usable (by decide)).toShaCalls
-  wire := responds ▸ (linkage one two).wires usable (by decide) (by decide)
+  sha := responds ▸ (Runtime.sha usable (by decide) performs (by decide)).toShaCalls
+  wire := responds ▸ (linkage one two).wires usable performs (by decide) (by decide)
   writers := responds ▸ (linkage one two).writers usable (by decide) (by decide) le_rfl
-  tagged := responds ▸ (linkage one two).tagged usable (by decide) (by decide) (by decide)
+  tagged := responds ▸
+    (linkage one two).tagged usable performs (by decide) (by decide) (by decide)
   deep := by decide
 
 /-- The runtime and the code of the signature check of a Taproot key spend. -/
@@ -77,7 +78,8 @@ theorem taproot_tools : BuildTools access (Responds respond) arena.strict 0x1000
     hash := taproot_hash one two
     texts := fun t at_ => code_linked one two (verifier_sub t at_)
     table := data_held one two (by pick_image)
-    annex := responds ▸ (linkage one two).digests usable (by decide) (by decide) (by decide)
+    annex := responds ▸
+      (linkage one two).digests usable performs (by decide) (by decide) (by decide)
     quiet := ⟨(Low.input (by decide)).mono fun _ input => ⟨trivial, input⟩,
       barrier_off one two⟩ }
   parse := {

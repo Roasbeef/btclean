@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdAcceptRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdBestRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdBlockContextRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdBlockRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdCheckpointRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdContextRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderRV64
@@ -25,6 +26,7 @@ import BtcLean.Impl.ISA.RV64.Chain.LogTypes
 import BtcLean.Impl.ISA.RV64.Chain.MerkleTypes
 import BtcLean.Impl.ISA.RV64.Chain.Model.BigBytes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Start
+import BtcLean.Impl.ISA.RV64.Chain.SwitchTypes
 
 /-!
   # The code of the block validation of btcd in one memory
@@ -35,13 +37,15 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Start
 
   Checked claims:
   * `images_fit`: these ranges do not overlap.
-  * `behind_free`: no range has the bytes behind the inputs.
+  * `above_free`, `behind_free`: no range has the bytes behind the inputs.
   * `jumps_linked`, `work_linked`, `header_linked`, `sizes_linked`,
     `time_linked`, `sanity_linked`, `merkle_linked`, `context_linked`,
     `sigOps_linked`, `checkpoint_linked`, `witness_linked`, `accept_linked`,
     `index_linked`, `view_linked`, `lock_linked`, `block_linked`, `best_linked`,
+    `process_linked`, `storeClosureType_loaded`,
     `opcodes_loaded`, `builderTypes_loaded`, `weightLimit_constant`,
-    `listType_constant`, `elementType_constant`, `bigIntType_constant`,
+    `listType_constant`, `elementType_constant`, `spentOutputType_loaded`,
+    `switchTypes_loaded`, `viewMethod_loaded`, `bigIntType_constant`,
     `wordType_constant`, `types_loaded`, `merkleTypes_loaded`, `logTypes_loaded`,
     `tables_loaded`, `globals_loaded`, `globals`, `logVar_loaded`,
     `logMethod_loaded`, `infoMethod_loaded`, `updateMethod_loaded`,
@@ -136,12 +140,18 @@ def lock : List BtcdLockRV64 := [
 def best : List BtcdBestRV64 := [
   .bestConnect, .bestNodes, .bestReorganize, .bestVerify, .barrier5Jump]
 
+/-- The functions of BtcdBlockRV64. -/
+def process : List BtcdBlockRV64 := [
+  .blockAccept, .blockNotice, .blockRelock, .blockProcess, .blockProcessUnlock, .blockExists,
+  .blockOrphans]
+
 /-- The functions for the choice of the chain and for the contextual checks of a
 block. -/
 def choice : List CodeImage :=
   accept.map BtcdAcceptRV64.image ++ (index.map BtcdIndexRV64.image ++
     (view.map BtcdViewRV64.image ++ (lock.map BtcdLockRV64.image ++
-      (block.map BtcdBlockContextRV64.image ++ best.map BtcdBestRV64.image))))
+      (block.map BtcdBlockContextRV64.image ++ (best.map BtcdBestRV64.image ++
+        process.map BtcdBlockRV64.image)))))
 
 /-- All functions. -/
 def codes : List CodeImage :=
@@ -182,6 +192,9 @@ def infoMethod : Word × Array (BitVec 8) := (0x5de5b0#64, Pinned.words [0x2bb59
 
 /-- The entry for `Update` in the table of the methods of a database. -/
 def updateMethod : Word × Array (BitVec 8) := (0x5db8b8#64, Pinned.words [0x345d00#64])
+
+/-- The entry for `View` in this table. -/
+def viewMethod : Word × Array (BitVec 8) := (0x5db8c0#64, Pinned.words [0x345bf0#64])
 
 /-- The variable that points to the opcode table of the package `txscript`. -/
 def opcodeVar : Word × Array (BitVec 8) := (0xa76e88#64, Pinned.words [0xa74aa0#64])
@@ -226,7 +239,15 @@ abbrev constants (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
     (btcdRV64BuilderConfigTypeBase, btcdRV64BuilderConfigType),
     (btcdRV64BuilderTypeBase, btcdRV64BuilderType),
     (btcdRV64WeightLimitBase, btcdRV64WeightLimit), (btcdRV64ListTypeBase, btcdRV64ListType),
-    (btcdRV64ElementTypeBase, btcdRV64ElementType), (input, bytes)]
+    (btcdRV64ElementTypeBase, btcdRV64ElementType),
+    (btcdRV64SpentOutputTypeBase, btcdRV64SpentOutputType),
+    (btcdRV64BlockPointerTypeBase, btcdRV64BlockPointerType),
+    (btcdRV64SpentListTypeBase, btcdRV64SpentListType),
+    (btcdRV64ErrorTypeBase, btcdRV64ErrorType),
+    (btcdRV64LoadClosureTypeBase, btcdRV64LoadClosureType),
+    (btcdRV64SpentClosureTypeBase, btcdRV64SpentClosureType),
+    (btcdRV64ViewpointTypeBase, btcdRV64ViewpointType), viewMethod,
+    (btcdRV64StoreClosureTypeBase, btcdRV64StoreClosureType), (input, bytes)]
 
 /-- All ranges of the memory. -/
 def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
@@ -256,15 +277,10 @@ theorem images_fit (small : bytes.size ≤ 0x100000) : Fit (Pinned.sizes (parts 
       change 0x0f001000 + _ ≤ _
       omega
 
-/-- The page behind the inputs belongs to no range. -/
-theorem behind_free (small : bytes.size ≤ 0x100000) {x : Word}
-    (hit : Hits (BitVec.ofNat 64 (0x0f001000 + bytes.size), 0x1000) x) :
-    0x0f001000 ≤ x.toNat ∧ x.toNat < 0x10000000 ∧ ¬(given (parts bytes)).I x := by
-  have hit : (x - BitVec.ofNat 64 (0x0f001000 + bytes.size)).toNat < 0x1000 := hit
-  have near : 0x0f001000 + bytes.size ≤ x.toNat ∧ x.toNat < 0x0f002000 + bytes.size := by
-    rw [BitVec.toNat_sub, BitVec.toNat_ofNat] at hit
-    omega
-  refine ⟨by omega, by omega, fun own => ?_⟩
+/-- The addresses behind the inputs belong to no range. -/
+theorem above_free {x : Word} (le : 0x0f001000 + bytes.size ≤ x.toNat) :
+    ¬(given (parts bytes)).I x := by
+  intro own
   obtain ⟨t, mem, at_⟩ := List.any_eq_true.mp own
   have at_ := of_decide_eq_true at_
   have mem := List.mem_map_of_mem
@@ -280,6 +296,16 @@ theorem behind_free (small : bytes.size ≤ 0x100000) {x : Word}
     obtain ⟨first, second⟩ := Prod.mk.inj one
     change _ = 0x0f001000 at first
     omega
+
+/-- The page behind the inputs is not in use. -/
+theorem behind_free (small : bytes.size ≤ 0x100000) {x : Word}
+    (hit : Hits (BitVec.ofNat 64 (0x0f001000 + bytes.size), 0x1000) x) :
+    0x0f001000 ≤ x.toNat ∧ x.toNat < 0x10000000 ∧ ¬(given (parts bytes)).I x := by
+  have hit : (x - BitVec.ofNat 64 (0x0f001000 + bytes.size)).toNat < 0x1000 := hit
+  have near : 0x0f001000 + bytes.size ≤ x.toNat ∧ x.toNat < 0x0f002000 + bytes.size := by
+    rw [BitVec.toNat_sub, BitVec.toNat_ofNat] at hit
+    omega
+  exact ⟨by omega, by omega, above_free near.1⟩
 
 /-- The address zero belongs to no range. -/
 theorem null_free : ¬(given (parts bytes)).I 0#64 := by
@@ -444,8 +470,15 @@ theorem block_linked (small : bytes.size ≤ 0x100000) :
 theorem best_linked (small : bytes.size ≤ 0x100000) :
     Linked access BtcdBestRV64.image (first (parts bytes)) := fun k =>
   choice_loaded small (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
-    (List.mem_append_right _ (List.mem_append_right _
-      (List.mem_map_of_mem (by cases k <;> simp [best])))))))
+    (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _
+      (List.mem_map_of_mem (by cases k <;> simp [best]))))))))
+
+/-- The functions of BtcdBlockRV64 are loaded. -/
+theorem process_linked (small : bytes.size ≤ 0x100000) :
+    Linked access BtcdBlockRV64.image (first (parts bytes)) := fun k =>
+  choice_loaded small (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
+    (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
+      (List.mem_map_of_mem (by cases k <;> simp [process]))))))))
 
 /-- The type of `big.Int` is loaded. -/
 theorem bigIntType_constant (small : bytes.size ≤ 0x100000) :
@@ -638,6 +671,31 @@ theorem elementType_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) btcdRV64ElementTypeBase btcdRV64ElementType :=
   constant small (item (i := 43) rfl)
 
+/-- The type of a spent coin is loaded. -/
+theorem spentOutputType_loaded (small : bytes.size ≤ 0x100000) :
+    Constant (given (parts bytes)) btcdRV64SpentOutputTypeBase btcdRV64SpentOutputType :=
+  constant small (item (i := 44) rfl)
+
+/-- The types for a reorganization are loaded. -/
+theorem switchTypes_loaded (small : bytes.size ≤ 0x100000) :
+    SwitchTypes (given (parts bytes)) where
+  block := constant small (item (i := 45) rfl)
+  spent := constant small (item (i := 46) rfl)
+  error := constant small (item (i := 47) rfl)
+  load := constant small (item (i := 48) rfl)
+  undo := constant small (item (i := 49) rfl)
+  view := constant small (item (i := 50) rfl)
+
+/-- The entry for `View` is loaded. -/
+theorem viewMethod_loaded (small : bytes.size ≤ 0x100000) :
+    Constant (given (parts bytes)) viewMethod.1 viewMethod.2 :=
+  constant small (item (i := 51) rfl)
+
+/-- The type of the closure that saves a block is loaded. -/
+theorem storeClosureType_loaded (small : bytes.size ≤ 0x100000) :
+    Constant (given (parts bytes)) btcdRV64StoreClosureTypeBase btcdRV64StoreClosureType :=
+  constant small (item (i := 52) rfl)
+
 /-- The bound of the stack is in memory. -/
 theorem guard_mem : guard ∈ parts bytes := item (i := 10) rfl
 
@@ -663,6 +721,6 @@ theorem globals (small : bytes.size ≤ 0x100000) :
 /-- So are the inputs. -/
 theorem input_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) input bytes :=
-  constant small (item (i := 44) rfl)
+  constant small (item (i := 53) rfl)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

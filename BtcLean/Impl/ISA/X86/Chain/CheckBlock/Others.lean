@@ -29,11 +29,11 @@ variable {p : Permissions} {lib : Library} {heap : Memory} {r u : Nat → Word} 
 set_option maxRecDepth 65536 in
 /-- One round of the search. -/
 theorem scanRound {i : Nat} {u q : Nat → Word} {heap : Memory}
-    (now : TxScanning p b i u q heap) :
+    (now : TxScanning p CoreBlockAMD64.image 2 b i u q heap) :
     Leads p lib ⟨coreAMD64CheckBlockBase + 647#64, q, g, heap, fs⟩
-      (TxScanStep p (coreAMD64CheckBlockBase + 647#64) (coreAMD64CheckBlockBase + 657#64)
-        (coreAMD64CheckBlockBase + 544#64) b fs i u heap) := by
-  scan_round .checkBlock 647 652 544 657
+      (TxScanStep p CoreBlockAMD64.image 2 (coreAMD64CheckBlockBase + 647#64)
+        (coreAMD64CheckBlockBase + 657#64) (coreAMD64CheckBlockBase + 544#64) b fs i u heap) := by
+  scan_round .checkBlock 2 647 652 544 657
 
 /-- The search for a nonzero byte of a hash. -/
 theorem scan {u : Nat → Word} {heap : Memory} (code : Linked p CoreBlockAMD64.image heap)

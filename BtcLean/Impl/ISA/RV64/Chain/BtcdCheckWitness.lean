@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.BlockRules.BodyCheck
+import BtcLean.Impl.ISA.RV64.Chain.BtcdWitnessCompare
 import BtcLean.Impl.ISA.RV64.Chain.BtcdWitnessEntry
 import BtcLean.Impl.ISA.RV64.Chain.BtcdWitnessErrors
-import BtcLean.Impl.ISA.RV64.Chain.BtcdWitnessCompare
 import BtcLean.Impl.ISA.RV64.Chain.BtcdWitnessNone
 import BtcLean.Impl.ISA.RV64.Chain.Go.NewCaches
 import BtcLean.Impl.ISA.RV64.Chain.Go.Verdict

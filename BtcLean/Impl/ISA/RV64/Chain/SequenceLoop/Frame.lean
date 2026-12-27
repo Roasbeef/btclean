@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
 import BtcLean.Impl.ISA.RV64.Chain.LockValues
 import BtcLean.Impl.ISA.RV64.Chain.SequenceLoop.Ending
-import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
 
 /-!
   # The frame of a round in `CalculateSequenceLocks` in Core on RV64

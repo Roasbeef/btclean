@@ -42,7 +42,7 @@ theorem keyHashRun (services : Services p lib H S V E e fee e' fee' k) (concats 
     (redeem : ParseInput p I m old g data cap bytes)
     (lock : bytes = Script.payToPubKeyHashScript inner) (size : inner.length = 20)
     (bound : d + 4 ≤ 1000)
-    (images : OpCheckSig.Images p I old S V E (checkArea old depth) g m)
+    (images : OpCheckSig.Images p H I old S V E (checkArea old depth) g m)
     (depths : OpCheckSig.Depths p H S V E (checkArea old depth))
     (inputs : SignInputs p V I old vm txs flags ctx m m)
     (clean : readLE m (vm + word 0) 4 &&& 32 = 0)
@@ -65,7 +65,7 @@ theorem keyHashRun (services : Services p lib H S V E e fee e' fee' k) (concats 
     Served p lib post t := by
   refine (keyHashReach (rest := budget + H.charge 24 + H.charge 24) services concats
     ⟨by omega, deep.2⟩ aligned apart at_ handlers verify dup redeem lock size bound sigItem keyItem
-    keyRead caps.2 room even).bind fun u done => ?_
+    keyRead caps.2 sizes.2 room even).bind fun u done => ?_
   have form := lock.trans (Spend.keyHashEncoding size)
   have total : bytes.length = 25 := by simp [form, size]
   rcases done with ⟨right, J, heap', ordinal, count, now⟩ | ⟨wrong, pc, sp, g', tag, kept⟩

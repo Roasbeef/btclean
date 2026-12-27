@@ -62,7 +62,7 @@ theorem pushFront (linked : Linked p m) (room : Room p 4000 96 0 sp)
     (top : r 2 = sp + 96#64) (arg : r 10 = obj) (link : r 1 = back)
     (seen : GuardSeen p m (sp - BitVec.ofNat 64 4000) (4000 + 96) cell guard)
     (own : Core.Storage m obj data n) (read : Span p.readable obj 32)
-    (even : obj.toNat % 8 = 0) (small : n ≤ 10000)
+    (even : obj.toNat % 8 = 0) (small : n ≤ 1048576)
     (apart : DisjointRead (sp - BitVec.ofNat 64 4000) (4000 + 96) obj 32) :
     CheckedArrives p ⟨pushEntry, r, m⟩ fun t =>
       t.pc = pushFrom ∧ t.regs 2 = sp + 96#64 ∧ t.regs 1 = back ∧ t.regs 10 = obj ∧
@@ -137,7 +137,7 @@ private theorem positions (fits : data.toNat + n < 2 ^ 64) (inside : k ≤ n) :
 /-- The script ends or its next token is read. -/
 theorem pushHead (linked : Linked p m) (room : Room p 4000 96 0 sp)
     (regs : PushRegs sp cell obj r) (own : Core.Storage m obj data n)
-    (read : Span p.readable obj 32) (even : obj.toNat % 8 = 0) (small : n ≤ 10000)
+    (read : Span p.readable obj 32) (even : obj.toNat % 8 = 0) (small : n ≤ 1048576)
     (inside : k ≤ n) (fits : data.toNat + n < 2 ^ 64)
     (cursor : readLE m (sp + 8#64) 8 = data + word k) :
     CheckedArrives p ⟨pushFrom + 80, r, m⟩ fun t =>

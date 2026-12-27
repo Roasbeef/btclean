@@ -119,7 +119,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {depth dc dv fee feeV : 
   {key sig hash : List UInt8} {v : BitVec 8} {R : StackArea → Memory → Prop}
 
 /-- Every run of the method returns the verdict `v` of verifySigCheck. The
-check passes if the cache holds it, and then `v` is true. -/
+verdict is true exactly if the check passes. -/
 theorem method_run
     (enter : GoEnter p H depth 24 here btcdAMD64SigCacheCheck I start s)
     (cache : Cache p lib H dc fee I start sc) (copies : Copies p lib H)
@@ -142,7 +142,7 @@ theorem method_run
       t.regs 0 = a → R ⟨t.regs 4, dv, 16⟩ t.mem → feeV ≤ H.room t.mem →
       Served p lib (fun w => Back t w ∧ (w.regs 0).truncate 8 = v ∧
         GoEffect p writerAssert H (t.regs 4) [(t.regs 4, 16)] feeV t.mem w.mem) t)
-    (bit : v = 0 ∨ v = 1) (sure : Valid hash sig key → v = 1)
+    (bit : v = 0 ∨ v = 1) (sure : Valid hash sig key ↔ v = 1)
     (room : fee + feeV + fee ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧ (t.regs 0).truncate 8 = v ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 16)] (fee + feeV + fee) s.mem
@@ -255,7 +255,7 @@ theorem method_run
       (by decide) (by decide)) x0 size stored7
       (by rw [x3, x1, x7]; exact h12.argIn at11 (by omega) (by decide) (inner sigS))
       (by rw [x6, x8, x9]; exact h12.argIn at11 (by omega) (by decide) (inner keyS))
-      (by omega)).bind fun t8 ⟨back8, effect8⟩ => ?_
+      (sure.mpr one) (by omega)).bind fun t8 ⟨back8, effect8⟩ => ?_
     go_forget h11 [(144, 8, a), (136, 8, sc), (128, 8, readLE s.mem (s.regs 4) 8)]
     have h13 := h11.called at11 (by omega) effect8 (of_decide_eq_true rfl) (by decide)
     refine Served.block (added h13 cache.check user enter.canonical (at11.back back8)
@@ -267,7 +267,7 @@ theorem method_run
   go_forget h7 [(144, 8, a), (128, 8, readLE s.mem (s.regs 4) 8)]
   refine Served.block (found h7 cache.check user enter.canonical run4 hit)
     fun t5 ⟨run5, r0, mem5⟩ => .done ⟨by rwa [up] at run5, ?_, ?_⟩
-  · rw [r0, sure (valid4 hit)]
+  · rw [r0, sure.mp (valid4 hit)]
     rfl
   rw [mem5]
   exact (Kept.close enter h7 low).weaken (by omega)

@@ -1,12 +1,12 @@
 import BtcLean.Consensus.Pow.Retarget
+import BtcLean.Impl.ISA.RV64.Chain.BtcdTestNetDifficulty
+import BtcLean.Impl.ISA.RV64.Chain.CompactWord
 import BtcLean.Impl.ISA.X86.Chain.BtcdNetwork
 import BtcLean.Impl.ISA.X86.Chain.BtcdTables
 import BtcLean.Impl.ISA.X86.Chain.BtcdTimeWarp
-import BtcLean.Impl.ISA.RV64.Chain.BtcdTestNetDifficulty
-import BtcLean.Impl.ISA.RV64.Chain.CompactWord
 import BtcLean.Impl.ISA.X86.Chain.Go.Divisor
-import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.Leaf
+import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.Runtime
 import BtcLean.Impl.ISA.X86.Chain.Go.Tactic
 

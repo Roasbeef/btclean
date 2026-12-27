@@ -18,7 +18,6 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE DisjointRead)
 open BtcLean.Impl.ISA.Core.Heap (Preserved)
 open BtcLean.Impl.ISA.Loop (Arrival)
 open BtcLean.Impl.ISA.RV64.NewEngine
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
@@ -90,19 +89,19 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
   obtain ⟨one, two⟩ := script_low l
   obtain ⟨sig, pk⟩ := script_text l
   obtain ⟨spans, lined, sized, same, -⟩ := transaction l
-  have native := native_image l
-  have used := start_used l
+  have native := native_image l.based
+  have used := start_used l.based
   exact {
     top := rfl
     link := even
-    guard := Low.read (a := thread + 16) (by unfold Low; decide) (by decide)
+    guard := guard_read
     mask := by
       change ((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32 = _
       simp
     cache := signer_allowed l
     size := rfl
-    unlocking := parse_input one l.sig sig left
-    locking := parse_input two l.pk pk right
+    unlocking := parse_input one.aside l.sig sig left
+    locking := parse_input two.aside l.pk pk right
     short := ⟨l.sig, l.pk⟩
     source :=
       have low : Low 0x2000 64 := .inl (by decide)
@@ -150,7 +149,7 @@ theorem hash_caller (l : c.Fits) (body : ctx.tx.body = c.body) {sig pk : List UI
 witness program. -/
 theorem program_caller (l : c.Fits)
     (witness : ctx.tx.inputWitness c.index = c.items) :
-    ProgramCaller permissions (library arena) arena.strict signing silent given c.start
+    ProgramCaller permissions goLibrary arena.strict signing silent given c.start
       (handing cache c flags ctx.amount.toBitVec link purse object) ctx c.index Scene.table
       (c.things c.items.length) c.items.length 0x1000 32 inner 0x2000 0x1000 24000 where
   amount := rfl

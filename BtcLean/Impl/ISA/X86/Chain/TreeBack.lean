@@ -109,8 +109,8 @@ private theorem walk (tree : Planted m t a q) (split : t.list = xs ++ y :: ys)
             more shownLeft v0 calm inside
           x_run code' 32
           first
-          | refine rest false _ _ ?_ ⟨?_, ?_, ?_⟩ <;> first | x_fact | x_keeps
-          | refine rest true _ _ ?_ ⟨?_, ?_, ?_⟩ <;> first | x_fact | x_keeps
+          | refine rest false _ _ ?_ ⟨?_, ?_, ?_⟩ <;> x_fact
+          | refine rest true _ _ ?_ ⟨?_, ?_, ?_⟩ <;> x_fact
       · refine hr right eq nodupRight shownRight (fun z last => inside z (last_node last))
           fun first back e v g at_ calm => ?_
         subst first
@@ -139,12 +139,10 @@ private theorem walk (tree : Planted m t a q) (split : t.list = xs ++ y :: ys)
         · dsimp only [backBase]
           x_run code' 44 64 77
           x_run code' 64
-          refine up first parent 64#64 _ _ (.inr ⟨rfl, ?_⟩) ⟨?_, ?_, ?_⟩ <;>
-            first | x_fact | x_keeps
+          refine up first parent 64#64 _ _ (.inr ⟨rfl, ?_⟩) ⟨?_, ?_, ?_⟩ <;> x_fact
         · dsimp only [backBase]
           x_run code' 64 77
-          refine up first parent 64#64 _ _ (.inr ⟨rfl, ?_⟩) ⟨?_, ?_, ?_⟩ <;>
-            first | x_fact | x_keeps
+          refine up first parent 64#64 _ _ (.inr ⟨rfl, ?_⟩) ⟨?_, ?_, ?_⟩ <;> x_fact
 
 set_option maxRecDepth 65536 in
 /-- `_Rb_tree_decrement` returns the node before RDI in the set with the header `h`. The node

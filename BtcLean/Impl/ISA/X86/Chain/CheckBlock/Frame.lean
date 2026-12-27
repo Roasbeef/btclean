@@ -1,7 +1,7 @@
-import BtcLean.Impl.ISA.X86.Chain.Reached
 import BtcLean.Impl.ISA.X86.Chain.CheckBlock.Halted
 import BtcLean.Impl.ISA.X86.Chain.CheckBlock.Site
 import BtcLean.Impl.ISA.X86.Chain.CheckBlock.Wish
+import BtcLean.Impl.ISA.X86.Chain.Reached
 
 /-!
   # The frame of CheckBlock in Core on x86-64

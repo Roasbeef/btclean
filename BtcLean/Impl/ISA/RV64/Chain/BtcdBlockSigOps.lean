@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.BlockRules.BodyCheck
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockFirst
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCountTx
-import BtcLean.Impl.ISA.BlockRules.BodyCheck
 
 /-!
   # The signature operations in btcd's checkBlockSanity on RV64

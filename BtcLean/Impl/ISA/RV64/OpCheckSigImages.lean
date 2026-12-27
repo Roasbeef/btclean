@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.GoFrame
 import BtcLean.Impl.ISA.RV64.OpCheckSigStatic
 
 /-!
@@ -23,7 +24,7 @@ def codes : List (Word × Array (BitVec 8)) :=
   (btcdRV64NipNBase, btcdRV64NipN) :: (texts ++ SigParse.texts)
 
 /-- The code, constants and globals of the opcode, and the bound of the stack. -/
-structure Images (p : Permissions) (live : Word → Prop) (old : Word) (S V E : Service)
+structure Images (p : Permissions) (H : GoHeap) (live : Word → Prop) (old : Word) (S V E : Service)
     (a : StackArea) (thread : Word) (m : Memory) : Prop where
   /-- The hash call, the secp256k1 package and errors.As. -/
   services : ∀ s ∈ [S, V, E], ∀ x, s.image x → Far p live old x ∧ m x = s.bytes x
@@ -45,5 +46,7 @@ structure Images (p : Permissions) (live : Word → Prop) (old : Word) (S V E : 
   guard : Span (Far p live old) (thread + 16) 8 ∧ (thread + 16).toNat % 8 = 0
   /-- The stack has room for the opcode. -/
   bound : (readLE m (thread + 16) 8).toNat + a.depth ≤ a.sp.toNat
+  /-- The byte that the hash functions set. -/
+  mark : H.marks → H.Marked p thread (readLE m (thread + 16) 8).toNat
 
 end BtcLean.Impl.ISA.RV64.OpCheckSig

@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.RowWords
+import BtcLean.Impl.ISA.RV64.Chain.StringOf.TextRegs
+import BtcLean.Impl.ISA.RV64.Chain.StringOf.TextSaved
+import BtcLean.Impl.ISA.RV64.Chain.StringOf.TextSite
 import BtcLean.Impl.ISA.RV64.Chain.StringStore
 import BtcLean.Impl.ISA.RV64.Chain.TextLength
-import BtcLean.Impl.ISA.RV64.Chain.StringOf.TextSite
-import BtcLean.Impl.ISA.RV64.Chain.StringOf.TextSaved
-import BtcLean.Impl.ISA.RV64.Chain.StringOf.TextRegs
 
 /-!
   # Building a string from a text constant in Core on RV64

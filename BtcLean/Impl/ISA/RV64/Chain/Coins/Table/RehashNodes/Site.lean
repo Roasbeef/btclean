@@ -56,7 +56,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {v cell : Word} {
 /-- The pool is not on the stack. -/
 theorem CacheRehashSite.pool_off (h : CacheRehashSite p lib H v s n cell r m) :
     ∀ f ∈ poolParts s.pool s.links s.chunks, Apart (r 2 - 4256#64, 4256) f :=
-  fun f mem => h.off f (.tail _ (List.mem_append_left _ mem))
+  h.cache.off_pool h.off
 
 /-- The stack is apart from the ranges that change. -/
 theorem CacheRehashSite.work_off (h : CacheRehashSite p lib H v s n cell r m) :

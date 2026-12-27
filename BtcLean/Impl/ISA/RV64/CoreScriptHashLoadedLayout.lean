@@ -165,7 +165,7 @@ def parts (empty : Bool) (pk : List UInt8) : List Segment :=
 def imageIndex (a : Word) : Nat := (parts true []).findIdx fun seg => seg.start == a
 
 /-- The memory at the entry. The page at 0x2000 holds the object of the
-unlocking script and 0x13000 its bytes. -/
+unlocking script and 0x3500000 its bytes. -/
 def memory (m : Memory) (empty : Bool) (sig pk : List UInt8) : Memory :=
   Core.LongUnlock.install (Core.Legacy.Loader.memory m (parts empty pk) []) sig
 

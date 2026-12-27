@@ -60,7 +60,7 @@ theorem filled (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem
     Leads p lib ⟨2832982#64, u, heap⟩ (Wrote m r n msg) := by
   have next {u heap} := advance (k := k) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, small, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   obtain ⟨⟨prog, u2, u27, ra, ptr, size', changes, held, used, sum⟩, u5, u6, u10, u11, u12, u13,
     bytes⟩ := now
   have code := prog.methods .ripemd160Write
@@ -76,7 +76,7 @@ theorem filled (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem
     have block := prog.block
     rv_run code
     rv_go_call leads_block (n := 64) (c := 64) block ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, by decide,
-      by decide, ?_, ?_, ?_⟩ with q heap' moved ⟨q10, state⟩
+      by decide, ?_, ?_, ?_, ?_⟩ with q heap' moved ⟨q10, state⟩
     rv_run code 282
     have full : Held .ripemd160 heap' (r 10) (msg ++ slice m (r 11) k) := by
       refine held.full ?_ (state.trans ?_)
@@ -114,7 +114,7 @@ theorem leads_write (prog : Program p m)
       msg.length % 64 + k < 64 ∧ k = n) := leads_fill (lib := lib) call (by omega) (by omega)
       (fun _ _ now => filled keep call now some size) k 0 u heap (Nat.zero_add _)
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   have code := prog.methods .ripemd160Write
   have small : msg.length % 64 < 64 := Nat.mod_lt _ (by decide)
   have used : readLE m (r 10 + 88#64) 8 = BitVec.ofNat 64 (msg.length % 64) := stream.used

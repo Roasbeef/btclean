@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.RejectCover
 import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.Fault
 import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.Frame
-import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.RejectCover
 
 /-!
   # The start of a rejection in ContextualCheckBlock of Core on RV64

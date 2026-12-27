@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderAMD64
 import BtcLean.Impl.ISA.X86.Chain.BtcdTables
 import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
-import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.ChainAt
 import BtcLean.Impl.ISA.X86.Chain.Go.HeaderAt
+import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.RuleVerdict
 import BtcLean.Impl.ISA.X86.Chain.Go.Tactic
 

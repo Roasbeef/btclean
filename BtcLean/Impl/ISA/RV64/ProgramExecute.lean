@@ -1,7 +1,7 @@
-import BtcLean.Impl.ISA.Spend.ScriptAnswer
 import BtcLean.Impl.ISA.RV64.ProgramSign
 import BtcLean.Impl.ISA.RV64.ProgramStart
 import BtcLean.Impl.ISA.RV64.ScriptHashKeyHashReach
+import BtcLean.Impl.ISA.Spend.ScriptAnswer
 
 /-!
   # Execute on a P2WPKH spend on RV64
@@ -90,7 +90,7 @@ theorem keyHashFinish {J : Word → Prop} {heap : Memory} {arr o room' : Word} {
     (h.handlers.after frame2 wide) (h.verify.after frame2 wide)
     ⟨h.dup.1, h.dup.2.1.mono wide, h.dup.now frame2⟩ done.parsed rfl width (by decide)
     (head 0 (by decide) (by simpa [word] using sigItem)) (head 1 (by decide) keyItem)
-    (text _ _ keyRead) caps.2 (by omega) even) cached2).bind ?_
+    (text _ _ keyRead) caps.2 sizes.2 (by omega) even) cached2).bind ?_
   rintro u3 ⟨⟨right, J', heap', ordinal, opcount, now⟩ | ⟨wrong, pc3, sp3, g3, tag, kept⟩, cached3⟩
   · have total := Spend.keyHashLength width
     refine witnessSignRun (slices := ⟨keyPtr, keyCap, sigPtr, sigCap⟩) (flags := flags)

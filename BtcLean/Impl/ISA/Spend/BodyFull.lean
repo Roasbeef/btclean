@@ -15,14 +15,16 @@ namespace BtcLean.Impl.ISA.Spend.TxRead
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Span)
 
-/-- Every script of the transaction has a sufficient capacity. -/
+/-- Every script of the transaction has a sufficient and legal capacity. -/
 structure Full (m : Memory) (base : Word) : Prop where
   /-- The unlocking scripts. -/
   unlock : ∀ j < count m (base + 8), count m (entry m (base + 8) j + 40) ≤
-    (readLE m (entry m (base + 8) j + 56) 8).toNat
+    (readLE m (entry m (base + 8) j + 56) 8).toNat ∧
+    (readLE m (entry m (base + 8) j + 56) 8).toNat < 2 ^ 63
   /-- The locking scripts. -/
   lock : ∀ j < count m (base + 32), count m (entry m (base + 32) j + 8) ≤
-    (readLE m (entry m (base + 32) j + 24) 8).toNat
+    (readLE m (entry m (base + 32) j + 24) 8).toNat ∧
+    (readLE m (entry m (base + 32) j + 24) 8).toNat < 2 ^ 63
 
 variable {P : Word → Prop} {m heap : Memory} {base : Word}
 

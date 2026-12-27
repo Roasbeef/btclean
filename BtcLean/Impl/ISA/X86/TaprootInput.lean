@@ -324,7 +324,7 @@ theorem Stage.signed (h : At (Runs (here + 855) sp g) (flagged link q o v kind) 
   by_cases any : anyoneCanPay kind = true
   · rw [ite_eq_left any] at ht next
     have script := script any
-    obtain ⟨-, -, -, -, -, align, span, lock, -, -, full⟩ := env.inputs.prev any
+    obtain ⟨-, -, -, -, -, align, span, lock, -, -, full, -⟩ := env.inputs.prev any
     refine .block (passOutpoint ht env) fun t ⟨ht, args⟩ => ?_
     have record : Span (fun x => p.readable x ∧ I x) (row start v i) 96 :=
       env.inputs.tx.input i env.inputs.index.2

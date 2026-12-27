@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdDecodeRV64
-import BtcLean.Impl.ISA.Symbolic.ByteStrings
 import BtcLean.Impl.ISA.RV64.Decode.BufferAt
 import BtcLean.Impl.ISA.RV64.Decode.GoRest
 import BtcLean.Impl.ISA.RV64.Decode.ReadGlobals
 import BtcLean.Impl.ISA.RV64.Decode.SliceWords
+import BtcLean.Impl.ISA.Symbolic.ByteStrings
 
 /-!
   # The method Read of bytes.Buffer in btcd on RV64

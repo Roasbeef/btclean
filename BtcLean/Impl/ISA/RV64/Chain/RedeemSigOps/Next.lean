@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.CopyBytes
 import BtcLean.Impl.ISA.RV64.Chain.ReadToken
-import BtcLean.Impl.ISA.RV64.Chain.ScriptSizes
 import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Regs
 import BtcLean.Impl.ISA.RV64.Chain.RedeemSigOps.Saved
+import BtcLean.Impl.ISA.RV64.Chain.ScriptSizes
 
 /-!
 # The end of the redeem script walk

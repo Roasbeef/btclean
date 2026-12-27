@@ -102,7 +102,8 @@ theorem hash_run {tag : String} (needs : Needs p lib H e fee I start)
       ShaReply.argument t.mem (t.regs 10) 32 = Secp256k1.taggedHash tag input ∧
       GoEffect p writerAssert H (s.regs 2) [(s.regs 2 + 8, 48)] (fee + H.charge 32) s.mem
         t.mem) s := by
-  obtain ⟨size, narrow, enough, key, bytes, one, even, row, count, fits, source, text⟩ := args
+  obtain ⟨size, narrow, enough, key, bytes, one, ⟨even, legal⟩, row, count, fits, source,
+    text⟩ := args
   have code := needs.code (btcdRV64TaggedHashBase, btcdRV64TaggedHash) (by simp [codes])
   obtain ⟨sp, down, run, b, close⟩ := Stage.place (L := layout) (d := depth - 296)
     (rs := []) enter (show 296 + (depth - 296) ≤ depth by omega) (by decide)
@@ -130,7 +131,7 @@ theorem hash_run {tag : String} (needs : Needs p lib H e fee I start)
         ShaReply.argument t.mem (t.regs 10) 32 = Secp256k1.taggedHash tag input ∧
         GoEffect p writerAssert H (s.regs 2) [(s.regs 2 + 8, 48)] (fee + H.charge 32) s.mem
           t.mem) t := by
-    refine (absorb needs calls b run copy even ⟨lower row, count, fits, lower source, text⟩
+    refine (absorb needs calls b run copy even legal ⟨lower row, count, fits, lower source, text⟩
       short).bind fun t ⟨run, b, stream⟩ => ?_
     refine Served.mono (deliver needs calls (by omega) b run stream (by
         simp only [List.length_append, Sha256.sha256_length]
@@ -155,7 +156,7 @@ theorem hash_run {tag : String} (needs : Needs p lib H e fee I start)
   have f := b3.kept.frame
   refine (needs.sha.single I start tag.toUTF8.toList u
     (at_.enter f (needs.code _ (by simp [codes])) calls (show 64 ≤ 352 by decide) (by decide))
-    (by omega) (u11.trans size) (by rw [u12]; exact enough)
+    (by omega) (u11.trans size) (by rw [u12]; exact enough.1) (by rw [u12]; exact enough.2)
     (by rw [u10, at_.run.stack]; exact tagAt f (by decide))
     (by rw [u10, u11, size]; exact same f)).run fun t ⟨back, out, effect⟩ => ?_
   have b4 := (b3.forget fun q mem => List.mem_append_right _ mem).called at_ effect

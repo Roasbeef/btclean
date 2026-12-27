@@ -1,6 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.LegacySigOps
+import BtcLean.Impl.ISA.X86.Chain.LegacySigOps.Called
 import BtcLean.Impl.ISA.X86.Chain.LegacySigOps.Counting
-import BtcLean.Impl.ISA.X86.Chain.SigOps
 
 /-!
   # The legacy signature-operation count of a transaction in Core on x86-64
@@ -25,15 +24,10 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Core.Count (zx)
 open BtcLean.Script
 open Wide
+open LegacySigOps (Called Counting)
 
 variable {p : Permissions} {lib : Library} {fs a b : Word} {m heap : Memory} {r u : Nat → Word}
   {f g : Flags} {acc : Nat}
-
-/-- What the caller provides. -/
-private structure Called (p : Permissions) (r : Nat → Word) (m : Memory) : Prop where
-  link : Canonical (readLE m (r 4) 8)
-  stack : Owned (reads p) (writes p) 16 (r 4 - 232#64, 232)
-  top : Shown (reads p) 8 (r 4, 8)
 
 /-- The function has returned the low half of `n`. -/
 private abbrev Counted (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word) (n : Nat) :

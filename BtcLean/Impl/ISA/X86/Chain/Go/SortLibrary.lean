@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Chain.Go.Call
 import BtcLean.Impl.ISA.RV64.Chain.Go.Signed
+import BtcLean.Impl.ISA.X86.Chain.Go.Call
 
 /-!
   # The sort functions for block times

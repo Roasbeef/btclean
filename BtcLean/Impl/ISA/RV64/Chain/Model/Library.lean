@@ -4,8 +4,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Clock
 import BtcLean.Impl.ISA.RV64.Chain.Model.Deployments
 import BtcLean.Impl.ISA.RV64.Chain.Model.DigestLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.IndexMaps
-import BtcLean.Impl.ISA.RV64.Chain.Model.MessageLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.Logging
+import BtcLean.Impl.ISA.RV64.Chain.Model.MessageLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.Runtime
 import BtcLean.Impl.ISA.RV64.Chain.Model.Saving
 import BtcLean.Impl.ISA.RV64.Chain.Model.Sets

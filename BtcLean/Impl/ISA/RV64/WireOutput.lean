@@ -69,7 +69,8 @@ theorem output_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTx
     (record : Span (fun x => p.readable x ∧ S.I x) row 32) (lined : row.toNat % 8 = 0)
     (script : Span (fun x => p.readable x ∧ S.I x) (readLE S.start (row + 8) 8)
       (TxRead.count S.start (row + 8)))
-    (full : TxRead.count S.start (row + 8) ≤ (readLE S.start (row + 24) 8).toNat)
+    (full : TxRead.count S.start (row + 8) ≤ (readLE S.start (row + 24) 8).toNat ∧
+      (readLE S.start (row + 24) 8).toNat < 2 ^ 63)
     (short : S.kind.Fits (msg ++ Codec.encode (TxRead.output S.start row)).length)
     (cash : 4 * S.kind.fee ≤ H.room s.mem) :
     Served p lib (Wrote p H S 56 (4 * S.kind.fee) (msg ++ Codec.encode (TxRead.output S.start row))
@@ -166,11 +167,11 @@ theorem output_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTx
     (input := TxRead.slice S.start (row + 8)) (by rw [ym]; exact desk.pen.less (by decide))
     ⟨ypc, by rw [y1]; decide, y2, y27.trans x27, y10.trans k88, y11.trans k96⟩ serves
     (by change _ ≤ S.depth - 80; omega) code y13 (by rw [y14, size, amount]; rfl)
-    (by rw [y15, size]; exact full) (y16.trans k120) (y17.trans k128) (y8.trans k136)
+    (by rw [y15, size]; exact full.1) (y16.trans k120) (y17.trans k128) (y8.trans k136)
     (by rw [size]; exact script.mono fun _ h => h.1)
     (by rw [size]; exact script.mono fun _ h => h.2)
     (by rw [size, amount, ← shift]; rfl)
-    (by rw [size]; exact BitVec.isLt _) (by rw [joined]; exact short) (by
+    (by rw [y15]; exact full.2) (by rw [joined]; exact short) (by
       rw [ym]
       exact desk.room (by change 0 + S.kind.fee + 3 * S.kind.fee ≤ _; omega))).bind
     fun z wrote => ?_

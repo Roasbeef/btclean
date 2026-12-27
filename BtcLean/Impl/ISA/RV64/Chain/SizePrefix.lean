@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Objects
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
+import BtcLean.Impl.ISA.RV64.Chain.Objects
 import BtcLean.Serialize.CompactSize
 
 /-!

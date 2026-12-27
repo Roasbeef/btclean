@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.Objects
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
+import BtcLean.Impl.ISA.RV64.Chain.Objects
 
 /-!
   # Constants and record counts in Core on RV64

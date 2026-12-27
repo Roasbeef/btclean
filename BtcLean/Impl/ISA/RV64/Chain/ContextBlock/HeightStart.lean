@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.HeightCopy
 import BtcLean.Consensus.CoinbaseHeight
+import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.HeightCopy
 
 /-!
   # The three forms of the height in ContextualCheckBlock of Core on RV64

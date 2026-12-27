@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdViewAMD64
-import BtcLean.Impl.ISA.RV64.Chain.ForkAt
-import BtcLean.Impl.ISA.X86.Chain.BtcdBuildAncestor
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNode
+import BtcLean.Impl.ISA.RV64.Chain.ForkAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.Prefix
 import BtcLean.Impl.ISA.RV64.Chain.Go.ViewAt
+import BtcLean.Impl.ISA.X86.Chain.BtcdBuildAncestor
 
 /-!
   # The search for the fork point in btcd on x86-64

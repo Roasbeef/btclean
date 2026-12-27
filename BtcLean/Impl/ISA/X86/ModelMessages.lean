@@ -27,12 +27,13 @@ variable {s start : State} {protect : Word → Prop} {parts : List (Word × Word
 
 /-- A byte below the arena that is no record, or a byte of the stack or above it. -/
 def Fixed (x : Word) : Prop :=
-  (x.toNat < 0x4000000 ∨ 0x500000000000 ≤ x.toNat) ∧ ¬arena.Record x
+  (x.toNat < 0x4000000 ∨ 0x790000001000 ≤ x.toNat ∧ x.toNat < 0x790000001010 ∨
+    0x7b0000000000 ≤ x.toNat) ∧ ¬arena.Record x
 
 /-- The next free word lies in the arena or just behind it. -/
 theorem top_range (m : Memory) :
-    0x4000000 ≤ (arena.top m).toNat ∧ (arena.top m).toNat ≤ 0x200004000000 := by
-  have few : arena.used m ≤ 2 ^ 42 := Nat.min_le_left _ _
+    0x4000000 ≤ (arena.top m).toNat ∧ (arena.top m).toNat ≤ 0x790000000000 := by
+  have few : arena.used m ≤ 0xf1fff800000 := Nat.min_le_left _ _
   have eq : (arena.top m).toNat = (0x4000000 + 8 * arena.used m) % 2 ^ 64 := by
     rw [GoBump.top, word, BitVec.toNat_ofNat]
     rfl
@@ -40,7 +41,7 @@ theorem top_range (m : Memory) :
 
 /-- An allocation changes nothing outside the arena and the records. -/
 theorem take_same (few : n ≤ 344) (free : ¬arena.Record x)
-    (place : x.toNat < 0x4000000 ∨ 0x300000000000 ≤ x.toNat) {f : Nat → BitVec 8} :
+    (place : x.toNat < 0x4000000 ∨ 0x790000001000 ≤ x.toNat) {f : Nat → BitVec 8} :
     arena.take m n f x = m x := by
   have := top_range m
   have := x.isLt
@@ -70,10 +71,10 @@ private theorem join_reply (at_ : s.pc = btcdAMD64ConcatString4Base) :
   rw [ite_eq_left rfl]
   rfl
 
-private theorem joinAt_nat : joinAt.toNat = 0x300000000000 := rfl
+private theorem joinAt_nat : joinAt.toNat = 0x798000000000 := rfl
 
-private theorem join_place (few : n ≤ 79) (lt : x.toNat < 0x300000000000 + n)
-    (low : 0x300000000000 ≤ x.toNat) : ¬Fixed x ∧ ¬arena.Record x := by
+private theorem join_place (few : n ≤ 79) (lt : x.toNat < 0x798000000000 + n)
+    (low : 0x798000000000 ≤ x.toNat) : ¬Fixed x ∧ ¬arena.Record x := by
   refine ⟨fun fixed => ?_, fun mine => ?_⟩
   · have := fixed.1
     omega
@@ -184,7 +185,7 @@ theorem message_runtime (fixed : ∀ x, protect x → Fixed x) (sp bp g fs : Wor
     · unfold stringBytes
       congr 1
       funext j
-      have at_ : (joinAt + word j.val).toNat = 0x300000000000 + j.val := by
+      have at_ : (joinAt + word j.val).toNat = 0x798000000000 + j.val := by
         have := j.isLt.trans_eq length
         rw [BitVec.toNat_add, joinAt_nat, word, BitVec.toNat_ofNat]
         omega

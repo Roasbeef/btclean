@@ -23,7 +23,6 @@ namespace BtcLean.Impl.ISA.RV64.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word readLE)
 open BtcLean.Impl.ISA.Multisig (Seen)
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Impl.ISA.RV64.SigCache (Made MoveCode TapCache addCodes existsCodes)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -68,7 +67,7 @@ theorem keeper_map (l : c.Fits) : readLE c.start (Scene.keeper + 24) 8 = Scene.e
   exact (congrArg (readLE _ · 8) (BitVec.add_zero _)).symm.trans this
 
 /-- The object of the example is a signature cache from NewSigCache. -/
-theorem keeper_made (l : c.Fits) : Made permissions (library arena) arena.strict 0 0 given c.start
+theorem keeper_made (l : c.Fits) : Made permissions goLibrary arena.strict 0 0 given c.start
     Scene.keeper Scene.entries where
   tools := Runtime.cache_tools usable entry_slot
   object := {
@@ -93,7 +92,7 @@ theorem keeper_made (l : c.Fits) : Made permissions (library arena) arena.strict
       implies_true, and_true]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       exact linked l (by find_symbol code)
-  vector := (loop_image l).scalar
+  vector := (loop_image l.based).scalar
   barrier := Low.read (by unfold Low; decide) (by decide)
 
 /-- The caller passes a cache exactly if the scene says so. -/
@@ -113,7 +112,7 @@ theorem signer_allowed (l : c.Fits) :
 
 /-- The same holds for a BIP340 check. -/
 theorem signer_tap (l : c.Fits) {most fee : Nat} :
-    TapCache permissions (library arena) arena.strict 0x1000 most fee (Seen permissions given)
+    TapCache permissions goLibrary arena.strict 0x1000 most fee (Seen permissions given)
       c.start c.signer := by
   have := TapCache.held (Runtime.moves usable) (Runtime.schnorr (depth := 0xe70) (most := most)
     (fee := fee)) (signer_allowed l)

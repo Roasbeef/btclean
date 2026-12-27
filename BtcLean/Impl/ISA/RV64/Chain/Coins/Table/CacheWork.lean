@@ -53,19 +53,31 @@ theorem CacheAt.work_outer (h : CacheAt p H v s m) (one : Apart q (v, 456))
   · exact ((h.pooled.idle mem).2.2 q two).symm
   · exact ((h.pooled.off (CacheShape.range_mem mem) two).mono_right (.head (by omega))).symm
 
-/-- The other words of the object do not change. -/
+/-- The object without its pool is apart from the idle memory of the pool. -/
+theorem CacheAt.idle_off (h : CacheAt p H v s m)
+    (mem : q ∈ poolIdle s.pool s.free s.rest s.links) :
+    Apart (v, 56) q ∧ Apart (v + 256#64, 200) q :=
+  ⟨(h.pooled.idle mem).2.2 _ h.front_off, (h.pooled.idle mem).2.2 _ h.pool_off⟩
+
+/-- The other words of the object do not change, apart from the pool. -/
 theorem CacheAt.work_object (h : CacheAt p H v s m)
-    (part : Part q (v, 408) ∨ Part q (v + 416#64, 40)) : ∀ w ∈ workOf v s, Apart w q := by
+    (part : Part q (v, 56) ∨ Part q (v + 256#64, 152) ∨ Part q (v + 416#64, 40)) :
+    ∀ w ∈ workOf v s, Apart w q := by
   intro w mem
-  have whole : Part q (v, 456) := part.elim (fun part => part.trans (.head (by omega)))
-    fun part => part.trans (part_slice (o := 416) (by omega))
+  have whole : Part q (v, 456) := by
+    rcases part with part | part | part
+    · exact part.trans (.head (by omega))
+    · exact part.trans (part_slice (o := 256) (by omega))
+    · exact part.trans (part_slice (o := 416) (by omega))
   simp only [workOf, List.mem_cons, List.mem_append, List.mem_map] at mem
   rcases mem with rfl | mem | ⟨e, mem, rfl⟩
-  · rcases part with part | part
-    · exact Apart.mono_right (by region) part
-    · exact Apart.mono_right (by region) part
-  · exact ((h.pooled.idle mem).2.2 _ h.pool_off).symm.mono_right whole
-  · exact ((h.pooled.off (CacheShape.range_mem mem) h.pool_off).mono_right
+  · rcases part with part | part | part <;> exact Apart.mono_right (by region) part
+  · have off := h.idle_off mem
+    rcases part with part | part | part
+    · exact off.1.symm.mono_right part
+    · exact off.2.symm.mono_right (part.trans (.head (by omega)))
+    · exact off.2.symm.mono_right (part.trans (table_slice (o := 416) (by omega)))
+  · exact ((h.cell_off (CacheShape.range_mem mem)).mono_right
       (.head (by omega))).symm.mono_right whole
 
 /-- Two cells in use do not overlap. -/
@@ -93,7 +105,7 @@ theorem CacheAt.work_node (h : CacheAt p H v s m) (mem : e ∈ s.entries)
   have whole : Part q e.range := part.trans (part_slice (o := 8) (by omega))
   simp only [workOf, List.mem_cons, List.mem_append, List.mem_map] at inside
   rcases inside with rfl | inside | ⟨d, inside, rfl⟩
-  · exact ((h.pooled.off (CacheShape.range_mem mem) h.pool_off).mono
+  · exact ((h.cell_off (CacheShape.range_mem mem)).mono
       (part_slice (o := 408) (by omega))).mono_right whole
   · exact ((h.pooled.idle inside).2.1 _ (CacheShape.entry_cell mem)).symm.mono_right whole
   · by_cases eq : d.node = e.node
@@ -110,7 +122,7 @@ theorem CacheAt.work_cell (h : CacheAt p H v s m) (mem : c ∈ s.small ++ s.extr
     tauto
   simp only [workOf, List.mem_cons, List.mem_append, List.mem_map] at inside
   rcases inside with rfl | inside | ⟨d, inside, rfl⟩
-  · exact (h.pooled.off (CacheShape.cell_mem cell) h.pool_off).mono
+  · exact (h.cell_off (CacheShape.cell_mem cell)).mono
       (part_slice (o := 408) (by omega))
   · exact ((h.pooled.idle inside).2.1 _ cell).symm
   · have apart := List.pairwise_append.mp h.cells_apart
@@ -133,7 +145,7 @@ theorem CacheAt.cell_inside (h : CacheAt p H v s m) (mem : c ∈ s.rest :: (s.fr
     ∃ f ∈ s.ranges v, Part c f := by
   obtain ⟨f, inside, piece⟩ := h.pooled.inside c mem
   refine ⟨f, .tail _ (List.mem_append_left _ ?_), piece.part⟩
-  exact .tail _ (List.mem_append_right _ inside)
+  exact List.mem_append_right _ inside
 
 /-- The ranges that change are parts of the cache. -/
 theorem CacheAt.work_inside (h : CacheAt p H v s m) :
@@ -144,9 +156,9 @@ theorem CacheAt.work_inside (h : CacheAt p H v s m) :
   · exact ⟨_, .head _, part_slice (o := 408) (by omega)⟩
   · rw [poolIdle, ← List.cons_append, List.mem_append] at mem
     rcases mem with mem | mem
-    · refine ⟨w, .tail _ (List.mem_append_left _ ?_), .refl⟩
-      simp only [poolParts, List.mem_cons, List.mem_append] at mem ⊢
-      tauto
+    · rcases List.mem_cons.mp mem with rfl | mem
+      · exact ⟨_, .head _, h.pool_part⟩
+      · exact ⟨w, .tail _ (List.mem_append_left _ (List.mem_append_left _ mem)), .refl⟩
     · refine h.cell_inside ?_
       simp only [List.mem_cons, List.mem_append] at mem ⊢
       tauto
@@ -188,7 +200,7 @@ theorem CacheAt.zone_beside (h : CacheAt p H v s m)
       exact (off e at_).mono (head e)
   · refine List.pairwise_cons.mpr ⟨fun y mem => ?_, ?_⟩
     · obtain ⟨e, at_, rfl⟩ := List.mem_map.mp mem
-      exact ((h.pooled.off (CacheShape.range_mem at_) h.pool_off).mono low).mono_right (head e)
+      exact ((h.cell_off (CacheShape.range_mem at_)).mono low).mono_right (head e)
     · refine List.Pairwise.imp_of_mem ?_ h.nodes_once
       intro y z one two ne
       obtain ⟨d, at1, rfl⟩ := List.mem_map.mp one
@@ -202,7 +214,7 @@ theorem CacheAt.zone (h : CacheAt p H v s m) (own : Owned p.readable p.writable 
   have low : Part (v + 408#64, 8) (v, 456) := part_slice (o := 408) (by omega)
   refine h.zone_beside own ?_ (fun e at_ => ?_) some few null
   · refine (origin.apart (q := (v + 408#64, 8)) (taken_part h.taken low) fun w mem => ?_).symm
-    exact ((h.pooled.idle mem).2.2 _ h.pool_off).symm.mono_right low
+    exact (h.idle_off mem).2.symm.mono_right (table_slice (o := 408) (by omega))
   · refine (origin.apart (q := e.range) (h.entries e at_).taken fun w inside => ?_).symm
     exact ((h.pooled.idle inside).2.1 _ (CacheShape.entry_cell at_)).symm
 

@@ -48,7 +48,8 @@ theorem edits (w : Working p H sp g depth I start mem
     (code : Linked p I start (here, btcdAMD64CalcSignatureHash)) (user : Canonical p)
     (flag : Opcodes p I start) (deep : 8 ≤ depth) (valid : index < c.numIn)
     (regular : ¬(isSingle method.toUInt32 = true ∧ c.numOut ≤ index))
-    (enough : len.toNat ≤ cap.toNat) (run : Runs (here + 300) sp g s) (r0 : s.regs 0 = 0)
+    (enough : len.toNat ≤ cap.toNat ∧ cap.toNat < 2 ^ 63) (run : Runs (here + 300) sp g s)
+    (r0 : s.regs 0 = 0)
     (r2 : s.regs 2 = word c.numIn) (r6 : s.regs 6 = len) (r8 : s.regs 8 = ptr)
     (r9 : s.regs 9 = cap) (r10 : s.regs 10 = word index) :
     CheckedArrives p s fun u => Runs (here + 593) sp g u ∧

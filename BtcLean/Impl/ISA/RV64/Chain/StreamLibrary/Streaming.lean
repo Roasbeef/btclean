@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.StreamLibrary.StreamModel
 import BtcLean.Impl.ISA.RV64.Chain.Since
+import BtcLean.Impl.ISA.RV64.Chain.StreamLibrary.StreamModel
 
 /-!
   # The type `Streaming`

@@ -86,14 +86,10 @@ theorem granted {f : Nat → BitVec 8} {two three : Word} (h : Stage K room s.me
 
 /-- The reply for a known plan. -/
 theorem respond_plan {x y z : Word} {f : Nat → BitVec 8}
-    (eq : plan arena s = (n, ret s x y z (arena.take s.mem n f)))
+    (eq : plan arena s = some (n, ret s x y z (arena.take s.mem n f)))
     (left : arena.strict.charge n ≤ arena.strict.room s.mem) :
-    respond s = some (ret s x y z (arena.take s.mem n f)) := by
-  have fits : Fits arena s := by
-    unfold Fits
-    rw [eq]
-    exact ⟨left, kept_take left f⟩
-  rw [respond, ite_eq_left fits, eq]
+    respond s = some (ret s x y z (arena.take s.mem n f)) :=
+  respond_iff.mpr (planTake usable eq left)
 
 variable (h : Stage K room start.mem)
   (high : arena.floor ≤ sp.toNat ∧ sp.toNat + 296 ≤ 2 ^ 64)
@@ -123,7 +119,7 @@ theorem object_stage (via : ViaObject access K respond sp g link typ desc n ptr 
 
 omit h high in
 private theorem stack_plan (call : StackCall access sp g link cap s) :
-    plan arena s = (24 * cap, ret s (arena.top s.mem) 0 0
+    plan arena s = some (24 * cap, ret s (arena.top s.mem) 0 0
       (arena.take s.mem (24 * cap) fun _ => 0)) := by
   obtain ⟨pc, -, -, -, elem, -, size, -, -, -, -, -, fits⟩ := call
   refine plan_slice pc ?_

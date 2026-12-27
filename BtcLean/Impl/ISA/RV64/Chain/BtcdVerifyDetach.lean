@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.MoreLoaded
   # btcd's verifyReorganizationValidity walks over the blocks to detach
 
   Checked claims:
-  * `leads_detachStep`: one iteration of the loop.
+  * `leads_verifyDetachStep`: one iteration of the loop.
   * `leads_detachLoop`: the loop loads all blocks and their spent coins. Behind it, the view
     shows the coins at the fork.
 -/
@@ -29,7 +29,7 @@ variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}
 def detachCost (G : Program) (C : CoinView) (T : Nat) : Nat := 5 * C.cost T + 5 * G.fee
 
 /-- One iteration loads a block and removes it from the view. -/
-theorem leads_detachStep (rt : Runtime G) (blocks : BlockLibrary G) (lib : IndexLibrary G V)
+theorem leads_verifyDetachStep (rt : Runtime G) (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     (coins : CoinLibrary G V C H.b) (undo : UndoLibrary G V C H.b g) (types : SwitchTypes S)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (parts : Linked G.p VerifyPart.image m)
     (code : Linked G.p C.code m) (deep : G.deep + 512 ≤ depth) (deep' : C.deep ≤ depth)
@@ -131,8 +131,8 @@ private theorem leads_detachFrom (rt : Runtime G) (blocks : BlockLibrary G)
       rw [List.drop_eq_getElem_cons lt']
       simp only [switchCount, List.map_cons, List.sum_cons]
     rw [Nat.succ_mul] at cheap ⊢
-    refine ((leads_detachStep (T := T) rt blocks lib coins undo types jumps parts code deep deep'
-      site slots run here at_ (more.stored ▸ down.2 k _ _ here at_)
+    refine ((leads_verifyDetachStep (T := T) rt blocks lib coins undo types jumps parts code deep
+      deep' site slots run here at_ (more.stored ▸ down.2 k _ _ here at_)
       (by rw [more.chain, chain]; exact List.mem_append_left _ (List.getElem_mem lt')) head rows
       (more.ahead.trans settled) view (by omega) (by omega)).frozen G.keep).bind ?_
     clear run slots head rows

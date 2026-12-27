@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.RV64.Chain.AcceptCode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptFirst
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptGrow
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptRest
-import BtcLean.Impl.ISA.RV64.Chain.AcceptCode
 import BtcLean.Impl.ISA.RV64.Chain.HeaderGiven
 import BtcLean.Impl.ISA.RV64.Chain.HeaderOutcome
 import BtcLean.Impl.ISA.RV64.Chain.HeadersKeep

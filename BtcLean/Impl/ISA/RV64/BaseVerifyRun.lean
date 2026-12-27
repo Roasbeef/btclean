@@ -61,6 +61,7 @@ private theorem around_frame (env : Env p H S V c code sig key method m)
   guard := ⟨frame.aligned.2.2.2, env.guard.mono fun _ h => h.read,
     env.guard.mono fun _ h => ⟨h.away, h.safe⟩⟩
   bound := env.bound
+  mark := env.mark
   off _ h := h.1
   same _ _ := rfl
   safe _ h := h.2
@@ -90,7 +91,7 @@ private theorem record_at (record : Record c.sp c.key (word key.length) (word c.
       (fits : bs.length ≤ cap ∧ cap < 2 ^ 63)
       (there : Span ((c.area S V).Input p H m) ptr bs.length ∧ Deletion.Stored ptr bs m) :
       SliceAt P m q bs :=
-    ⟨sizeAt, by rw [capAt, small fits.2]; exact fits.1, by rw [ptrAt]; exact input there.1,
+    ⟨sizeAt, by rw [capAt, small fits.2]; exact fits, by rw [ptrAt]; exact input there.1,
       by rw [ptrAt]; exact ShaReply.reads rfl (by omega) there.2⟩
   have area := held.high (off := 56) (n := 104) held.read (by change 56 + 104 ≤ 176; decide)
   have near := Near.span area

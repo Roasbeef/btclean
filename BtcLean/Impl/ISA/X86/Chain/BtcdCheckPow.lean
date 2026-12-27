@@ -1,11 +1,11 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.BigAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.CopyWords
+import BtcLean.Impl.ISA.RV64.Chain.PowVerdict
 import BtcLean.Impl.ISA.X86.Chain.BtcdCompactToBig
 import BtcLean.Impl.ISA.X86.Chain.BtcdHashToBig
 import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
-import BtcLean.Impl.ISA.RV64.Chain.Go.BigAt
-import BtcLean.Impl.ISA.RV64.Chain.Go.CopyWords
 import BtcLean.Impl.ISA.X86.Chain.Go.HashLibrary
 import BtcLean.Impl.ISA.X86.Chain.Go.RuleVerdict
-import BtcLean.Impl.ISA.RV64.Chain.PowVerdict
 
 /-!
   # The proof-of-work check of btcd on x86-64

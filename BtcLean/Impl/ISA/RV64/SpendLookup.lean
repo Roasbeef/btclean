@@ -55,7 +55,7 @@ theorem lookup_high : arena.floor ≤ (NewEngine.lookup old).toNat ∧
     (NewEngine.lookup old).toNat + 296 ≤ 2 ^ 64 := by decide
 
 private theorem table_plan (call : FetchPrevOut.TableCall access sp g n s) :
-    plan arena s = (8 * n.toNat, ret s (arena.top s.mem) 0 0
+    plan arena s = some (8 * n.toNat, ret s (arena.top s.mem) 0 0
       (arena.take s.mem (8 * n.toNat) fun _ => 0)) :=
   plan_slice call.pc (by
     rw [call.type, call.size.2, show width btcdRV64TxOutPointerTypeBase = 8 by decide])
@@ -88,13 +88,9 @@ theorem table_stage (h : Stage K room start.mem)
 
 private theorem fetch_reply (pc : s.pc = fetchBase) :
     respond s = some (ret s (s.regs 10) 0 0 s.mem) := by
-  have eq : plan arena s = (0, ret s (s.regs 10) 0 0 s.mem) := by
+  have eq : plan arena s = some (0, ret s (s.regs 10) 0 0 s.mem) := by
     simp (decide := true) [plan, pc]
-  have fits : Fits arena s := by
-    unfold Fits
-    rw [eq]
-    exact ⟨by change 8 * ((0 + 7) / 8) ≤ _; exact Nat.zero_le _, .inl fun _ _ => rfl⟩
-  rw [respond, ite_eq_left fits, eq]
+  exact respond_iff.mpr (planned eq Runtime.free kept_same)
 
 /-- The fetcher returns its receiver. -/
 theorem fetch_runtime : GivesOutput access K respond m start sp g fetchBase obj row obj := by

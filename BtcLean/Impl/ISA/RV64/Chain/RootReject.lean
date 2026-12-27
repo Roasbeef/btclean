@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.Reject
 import BtcLean.Impl.ISA.RV64.Chain.RootKnown
 import BtcLean.Impl.ISA.RV64.Chain.RootReject.RootFault
-import BtcLean.Impl.ISA.RV64.Chain.RootReject.RootFaultRegs
-import BtcLean.Impl.ISA.RV64.Chain.RootReject.RootFaultKnown
 import BtcLean.Impl.ISA.RV64.Chain.RootReject.RootFaultDone
+import BtcLean.Impl.ISA.RV64.Chain.RootReject.RootFaultKnown
+import BtcLean.Impl.ISA.RV64.Chain.RootReject.RootFaultRegs
 
 /-!
   # The rejections of `CheckMerkleRoot` in Core on RV64

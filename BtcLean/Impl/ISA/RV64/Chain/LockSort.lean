@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.TimeMove
-import BtcLean.Impl.ISA.RV64.Chain.LockFits
 import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
+import BtcLean.Impl.ISA.RV64.Chain.LockFits
+import BtcLean.Impl.ISA.RV64.Chain.TimeMove
 
 /-!
   # The insertion sort in Core's sequence locks on RV64

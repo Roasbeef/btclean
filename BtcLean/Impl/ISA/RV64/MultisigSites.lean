@@ -50,6 +50,7 @@ theorem Env.world (env : Env p S V I c cur index flags script start)
   used := g.used
   guard := seen_input g (guard_seen g)
   bound := by rw [g.read g.guard.2.2]; exact g.bound
+  mark := by rw [g.read g.guard.2.2]; exact g.mark
   barrier := ⟨seen_input g env.barrier.1,
     (g.read (env.barrier.1.mono fun _ h => h.2)).trans env.barrier.2⟩
   flags := by
@@ -92,6 +93,10 @@ theorem Env.parse (env : Env p S V I c cur index flags script start)
     change (readLE s.mem (c.thread + 16) 8).toNat + V.depth ≤ sp.toNat
     rw [g.read g.guard.2.2]
     exact g.bound
+  mark := by
+    change H.marks → H.Marked p c.thread (readLE s.mem (c.thread + 16) 8).toNat
+    rw [g.read g.guard.2.2]
+    exact g.mark
   barrier := ⟨seen_input g env.barrier.1,
     (g.read (env.barrier.1.mono fun _ h => h.2)).trans env.barrier.2⟩
   code := ⟨(env.text f (parse_text known)).1, (env.text f (parse_text known)).now g⟩

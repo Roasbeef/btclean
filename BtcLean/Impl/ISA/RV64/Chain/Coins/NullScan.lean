@@ -13,7 +13,7 @@ Checked claims:
 * `number_mark`: the test for a number with all bits set.
 * `coinbase_point_iff`: a transaction is a coinbase when it has one input record and that
   record has the bytes of the null outpoint.
-* `leads_nullScan`: the loop finds a nonzero byte, or all bytes are zero.
+* `leads_nullEnd`, `leads_nullScan`: the loop finds a nonzero byte, or all bytes are zero.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -55,17 +55,19 @@ def ScanRound (next : Word) (out : State → Prop) (stop b : Word) (cur : Nat) (
       (∀ j < 4, readLE m (b + BitVec.ofNat 64 (4 * i + j)) 1 = 0#64) ∧
         t.regs cur = b + BitVec.ofNat 64 (4 * (i + 1)) ∧ t.pc = if i = 7 then stop else next)
 
-/-- The search of the first nonzero byte. -/
-theorem leads_nullScan (round : ∀ i < 8, ∀ w, Keeps kept w u → w cur = b + BitVec.ofNat 64 (4 * i) →
+/-- The search of the first nonzero byte, with the pointer at the end. -/
+theorem leads_nullEnd (round : ∀ i < 8, ∀ w, Keeps kept w u → w cur = b + BitVec.ofNat 64 (4 * i) →
       Leads p lib ⟨next, w, m⟩ (ScanRound next out stop b cur kept i w m))
     (start : u cur = b) : Leads p lib ⟨next, u, m⟩ fun t => t.mem = m ∧ Keeps kept t.regs u ∧
       ((out t ∧ ∃ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 ≠ 0#64) ∨
-        t.pc = stop ∧ ∀ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) := by
+        t.pc = stop ∧ t.regs cur = b + 32#64 ∧
+          ∀ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) := by
   suffices claim : ∀ k i, i + k = 7 → ∀ w, Keeps kept w u → w cur = b + BitVec.ofNat 64 (4 * i) →
       (∀ j < 4 * i, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) →
       Leads p lib ⟨next, w, m⟩ fun t => t.mem = m ∧ Keeps kept t.regs u ∧
         ((out t ∧ ∃ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 ≠ 0#64) ∨
-          t.pc = stop ∧ ∀ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) by
+          t.pc = stop ∧ t.regs cur = b + 32#64 ∧
+            ∀ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) by
     exact claim 7 0 rfl u (fun _ _ => rfl) (by rw [start]; exact (BitVec.add_zero b).symm)
       fun j no => absurd no (Nat.not_lt_zero j)
   intro k
@@ -74,9 +76,9 @@ theorem leads_nullScan (round : ∀ i < 8, ∀ w, Keeps kept w u → w cur = b +
     intro i eq w same at_ zeros
     obtain rfl : i = 7 := eq
     refine (round 7 (by decide) w same at_).mono ?_
-    rintro ⟨pc, q, heap⟩ ⟨rfl, same', done | ⟨more, _, pc⟩⟩
+    rintro ⟨pc, q, heap⟩ ⟨rfl, same', done | ⟨more, end_, pc⟩⟩
     · exact ⟨rfl, fun k mem => (same' k mem).trans (same k mem), .inl done⟩
-    · refine ⟨rfl, fun k mem => (same' k mem).trans (same k mem), .inr ⟨pc, fun j lt => ?_⟩⟩
+    · refine ⟨rfl, fun k mem => (same' k mem).trans (same k mem), .inr ⟨pc, end_, fun j lt => ?_⟩⟩
       by_cases low : j < 28
       · exact zeros j low
       · have := more (j - 28) (by omega)
@@ -95,5 +97,14 @@ theorem leads_nullScan (round : ∀ i < 8, ∀ w, Keeps kept w u → w cur = b +
       · exact zeros j low
       · have := more (j - 4 * i) (by omega)
         rwa [show 4 * i + (j - 4 * i) = j by omega] at this
+
+/-- The search of the first nonzero byte. -/
+theorem leads_nullScan (round : ∀ i < 8, ∀ w, Keeps kept w u → w cur = b + BitVec.ofNat 64 (4 * i) →
+      Leads p lib ⟨next, w, m⟩ (ScanRound next out stop b cur kept i w m))
+    (start : u cur = b) : Leads p lib ⟨next, u, m⟩ fun t => t.mem = m ∧ Keeps kept t.regs u ∧
+      ((out t ∧ ∃ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 ≠ 0#64) ∨
+        t.pc = stop ∧ ∀ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) :=
+  (leads_nullEnd round start).mono fun _ ⟨mem, same, rest⟩ =>
+    ⟨mem, same, rest.imp_right fun ⟨at_, _, zeros⟩ => ⟨at_, zeros⟩⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

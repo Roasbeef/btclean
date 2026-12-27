@@ -1,11 +1,11 @@
-import BtcLean.Impl.ISA.RV64.Chain.PeriodSite
-import BtcLean.Impl.ISA.RV64.Chain.StepLibs
-import BtcLean.Impl.ISA.RV64.Chain.VoteSite
-import BtcLean.Impl.ISA.RV64.Chain.VoteCode
 import BtcLean.Impl.ISA.RV64.Chain.Go.CheckerAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.ForkAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.StateLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Go.WindowAt
+import BtcLean.Impl.ISA.RV64.Chain.PeriodSite
+import BtcLean.Impl.ISA.RV64.Chain.StepLibs
+import BtcLean.Impl.ISA.RV64.Chain.VoteCode
+import BtcLean.Impl.ISA.RV64.Chain.VoteSite
 
 /-!
   # What btcd's loop over the periods relies on

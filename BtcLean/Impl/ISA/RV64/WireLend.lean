@@ -76,9 +76,9 @@ theorem write {src : Word} (h : Stand p H L S os link first l cost msg m)
     (avoid : Avoid l [(8, 32)] L.top) (fits : 40 ≤ L.frame)
     (next : ∀ t, Runs ret S.sp S.g t → t.regs 11 = 0 →
       Stand p H L S os link first l (cost + S.kind.fee) (msg ++ input) t.mem →
-      Served p lib post t) : Served p lib post u := by
+      Served p lib post t) (legal : cap < 2 ^ 63 := by decide) : Served p lib post u := by
   refine h.bench.write serves deep fits at_.run.pc (by rw [at_.link]; exact even) at_.run.stack
-    at_.run.thread object ptr len room enough at_.mem source apart bytes short cash
+    at_.run.thread object ptr len room enough legal at_.mem source apart bytes short cash
     fun t pc sp g ok effect bench => ?_
   refine next t ⟨pc.trans at_.link, sp, g⟩ ok ⟨bench, ⟨bench.frame, .refl, fun q one => ?_,
     h.held.kept.inside⟩, fun _ _ => rfl⟩
