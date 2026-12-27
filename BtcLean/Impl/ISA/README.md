@@ -6149,8 +6149,8 @@ the transaction hashes that the caller must have prepared.
   outputs. [every_example](RV64/ModelVerdict.lean) is one concrete state that
   meets all premises.
 * [X86.NewEngine.ScriptCaller.agrees](X86/EngineAgrees.lean) is the same
-  statement on x86-64 for every pair of scripts. A P2WSH script starts with at
-  most 1,000 items on its stack.
+  statement on x86-64 for every pair of scripts and any number of witness items.
+  The caller may pass no cached hashes.
 * [RV64.CoreScriptHash.agree_every](RV64/CoreEverySpendVerify.lean) gives the
   return value and the status word of Core's VerifyScript on RV64, and
   [X86.ScriptHash.agree_every](X86/EverySpendVerify.lean) does so on x86-64.

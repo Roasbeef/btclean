@@ -19,24 +19,29 @@ and stores the code of the reference error.
 | Binary | Theorem | Limits |
 | --- | --- | --- |
 | btcd RV64 | [`EngineCaller.agrees`](../BtcLean/Impl/ISA/RV64/EngineSpendAgrees.lean) | Scripts that parse, have at most 10,000 bytes and are not both empty. The other spends have [their](../BtcLean/Impl/ISA/RV64/EngineRefusesLong.lean) [own](../BtcLean/Impl/ISA/RV64/EngineRefusesParse.lean) [theorems](../BtcLean/Impl/ISA/RV64/EngineResult.lean). |
-| btcd x86-64 | [`EngineCaller.agrees`, `ScriptCaller.agrees`](../BtcLean/Impl/ISA/X86/EngineAgrees.lean) | `ScriptCaller.agrees` covers all pairs of scripts, also the ones that do not parse. A P2WSH script starts with at most 1,000 items on its stack. |
+| btcd x86-64 | [`EngineCaller.agrees`, `ScriptCaller.agrees`](../BtcLean/Impl/ISA/X86/EngineAgrees.lean) | `ScriptCaller.agrees` covers all pairs of scripts, also the ones that do not parse. The witness can have any number of items. |
 | Core RV64 | [`agree_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) | WITNESS implies P2SH. At most 4,000,000 witness items of at most 4,000,000 bytes each, which [every witness in a block](../BtcLean/Impl/ISA/Spend/WitnessWeight.lean) meets. |
 | Core x86-64 | [`agree_every`](../BtcLean/Impl/ISA/X86/EverySpendVerify.lean) | The same. |
 
 Further limits on btcd:
 
 * WITNESS comes with P2SH, and no policy flag is set.
-* On RV64 the witness has at most 1,000 items, and the items and the signature
+* On RV64 the witness has at most 1,001 items, and the items and the signature
   budget stay below 2^31.
-* The caller passes the cached transaction hashes if a witness program
+* On RV64 the caller passes the cached transaction hashes if a witness program
   runs, and for version 0 they are the hashes of the transaction. btcd itself
   passes nil if no input of the transaction has a witness. A witness program in
-  such a transaction is outside the theorem.
+  such a transaction is outside the RV64 theorem. The x86-64 theorem covers it:
+  there NewEngine computes the hashes from the source of the spent outputs. For
+  a Taproot spend the signed input must then not have the null outpoint, which
+  only a coinbase input has.
 * For a Taproot output the caller passes a source of the spent outputs. A nil
   source is allowed for every other output.
 * There is no signature cache.
 * The Go runtime, the hash functions and the secp256k1 package are contracts.
-  The proofs do not run their code.
+  The proofs do not run their code. On x86-64 the proofs do run the functions
+  that btcd uses to build its messages: `newTxSigHashes`, the methods of
+  `bytes.Buffer`, the writers in `wire`, `TaggedHash` and `HashB`.
 
 Further limits on Core:
 
@@ -76,8 +81,9 @@ merged only because a push to their base branch contained their commits.
 
 ### Next steps
 
-1. On btcd RV64, lift the limit of 1,000 witness items, as on x86-64.
-2. The checker with the signature cache in Core, and the nil hashes in btcd.
+1. On btcd RV64, lift the limit of 1,001 witness items, as on x86-64.
+2. On btcd RV64, a caller that passes no cached hashes, as on x86-64.
+3. The signature caches of btcd and Core.
 
 ## ISA proofs up to December 24, 2026 (UTC)
 
