@@ -21,8 +21,9 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE put)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Keeps)
 open BtcLean.Impl.ISA.RV64.Chain (Fresh Places Finished Hashes Rows TxRefAt flagSize rootRanges
-  record_count record_size ends_frozen row_size row_count offsets_ne row_ends ofNat_zero witnessLeaves leaves_length zero_spelled owned_slice
-  hashes_append hashes_keep slice_apart spells_copy part_slice shown_slice words_same changes_copy
+  record_count record_size ends_frozen row_size row_count offsets_ne row_ends ofNat_zero
+  witnessLeaves leaves_length zero_spelled owned_slice hashes_append hashes_keep slice_apart
+  spells_copy part_slice shown_slice words_same changes_copy
   taken_part add_sub_cancel_word changes_parts changes_frozen keeps_copy)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -322,7 +323,6 @@ theorem wtxRootFirst {start : Memory} {y : Tx} {ys : List Tx} (host : Host p lib
 set_option maxRecDepth 65536 in
 /-- One hash. -/
 theorem wtxRootCopy {start : Memory} {xs ys : List Tx} {y : Tx} (host : Host p lib fs)
-    (stack : Owned (reads p) (writes p) 16 (r 4 - 4472#64, 4480))
     (own : Owned (reads p) (writes p) 16 (c, 32 * (xs.length + 1 + (y :: ys).length)))
     (gap : Apart (r 4 - 4472#64, 4480) (c, 32 * (xs.length + 1 + (y :: ys).length)))
     (small : 64 * (xs.length + 1 + (y :: ys).length) ≤ largeLimit)
@@ -383,7 +383,8 @@ theorem wtxRootCopy {start : Memory} {xs ys : List Tx} {y : Tx} (host : Host p l
     bv_omega
   have next1 : BitVec.ofNat 64 (xs.length + 1) + 1#64 = BitVec.ofNat 64 (xs.length + 1 + 1) := by
     rw [BitVec.ofNat_add (xs.length + 1) 1]
-  have next0 : BitVec.ofNat 64 (16 * xs.length) + 16#64 = BitVec.ofNat 64 (16 * (xs.length + 1)) := by
+  have next0 : BitVec.ofNat 64 (16 * xs.length) + 16#64 =
+      BitVec.ofNat 64 (16 * (xs.length + 1)) := by
     rw [Nat.mul_succ, BitVec.ofNat_add]
   have next16 : a + 16#64 = b + BitVec.ofNat 64 (16 * (xs.length + 1 + 1)) := by
     rw [← from_, Nat.mul_succ 16 (xs.length + 1), BitVec.ofNat_add, BitVec.add_assoc]
@@ -434,7 +435,6 @@ theorem wtxRootCopy {start : Memory} {xs ys : List Tx} {y : Tx} (host : Host p l
 
 /-- The copy loop. -/
 theorem wtxRootLoop {start : Memory} {xs ys : List Tx} {y : Tx} (host : Host p lib fs)
-    (stack : Owned (reads p) (writes p) 16 (r 4 - 4472#64, 4480))
     (own : Owned (reads p) (writes p) 16 (c, 32 * n))
     (gap : Apart (r 4 - 4472#64, 4480) (c, 32 * n)) (small : 64 * n ≤ largeLimit)
     (size : xs.length + 1 + (y :: ys).length = n)
@@ -445,11 +445,11 @@ theorem wtxRootLoop {start : Memory} {xs ys : List Tx} {y : Tx} (host : Host p l
   induction ys generalizing xs y u g heap with
   | nil =>
     subst size
-    have := wtxRootCopy (g := g) host stack own gap small now
+    have := wtxRootCopy (g := g) host own gap small now
     rwa [ite_eq_left rfl] at this
   | cons z ys ih =>
     subst size
-    refine from_there (wtxRootCopy host stack own gap small now) fun u g heap now => ?_
+    refine from_there (wtxRootCopy host own gap small now) fun u g heap now => ?_
     rw [ite_eq_right (by simp)]
     have := ih (g := g) (by simp; omega) now
     rwa [List.append_assoc] at this
@@ -490,7 +490,7 @@ theorem wtxRootFill (host : Host p lib fs) (code : Linked p CoreBlockAMD64.image
       exact reached now
     | cons z ys =>
       rw [ite_eq_right (by simp)]
-      exact wtxRootLoop (n := (y :: z :: ys).length) (xs := []) host stack fresh.own gap small
+      exact wtxRootLoop (n := (y :: z :: ys).length) (xs := []) host fresh.own gap small
         (by simp; omega) now
   refine rest.mono ?_
   rintro t ⟨pc, seg, now⟩
@@ -502,7 +502,8 @@ theorem wtxRootFill (host : Host p lib fs) (code : Linked p CoreBlockAMD64.image
 set_option maxRecDepth 65536 in
 /-- The call of `ComputeMerkleRoot`. -/
 theorem wtxRootCall (host : Host p lib fs) (cover : MerkleCover p lib H)
-    (site : LeavesSite p H 4480 txs r m) (some : 0 < txs.length) (now : WtxFilled p H fs r txs m u heap) :
+    (site : LeavesSite p H 4480 txs r m) (some : 0 < txs.length)
+    (now : WtxFilled p H fs r txs m u heap) :
     Leads p lib ⟨coreAMD64BlockWitnessMerkleRootBase + 190#64, u, g, heap, fs⟩
       (Reached (coreAMD64BlockWitnessMerkleRootBase + 266#64) fs fun q out =>
         InsertSaved p fs r m out ∧ q 4 = r 4 - 152#64 ∧ q 12 = r 7 ∧ Forward q ∧
@@ -641,7 +642,8 @@ theorem leads_wtxRoot (host : Host p lib fs) (code : Linked p CoreBlockAMD64.ima
         [(r 7, 32), (r 2, flagSize (r 2)), (r 4 - 4472#64, 4480)] fun q heap => q 0 = r 7 ∧
           Finished H (r 4 - 4472#64, 4480) (r 7) (r 2) txs.length (witnessLeaves txs) m heap) := by
   refine from_there (wtxRootFill host code cover.heaps site some) fun u g mid now => ?_
-  refine from_there (wtxRootCall host cover site some now) fun u g heap ⟨saved, u4, u12, df, done⟩ => ?_
+  refine from_there (wtxRootCall host cover site some now)
+    fun u g heap ⟨saved, u4, u12, df, done⟩ => ?_
   have stack : Owned (reads p) (writes p) 16 (r 4 - 4472#64, 4480) :=
     wtx_top ▸ site.view.stack
   exact wtxRootEnd host site.link stack saved u4 u12 df fun q g q0 top kept df =>

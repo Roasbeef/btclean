@@ -206,11 +206,9 @@ theorem txRootStart (host : Host p lib fs) (code : Linked p CoreBlockAMD64.image
 set_option maxRecDepth 65536 in
 /-- One hash. -/
 theorem txRootCopy {start : Memory} {xs ys : List Tx} {y : Tx} (host : Host p lib fs)
-    (stack : Owned (reads p) (writes p) 16 (r 4 - 4440#64, 4448))
     (own : Owned (reads p) (writes p) 16 (c, 32 * (xs.length + (y :: ys).length)))
     (gap : Apart (r 4 - 4440#64, 4448) (c, 32 * (xs.length + (y :: ys).length)))
     (small : 64 * (xs.length + (y :: ys).length) ≤ largeLimit)
-    (fit : b.toNat + 16 * (xs.length + (y :: ys).length) < 2 ^ 63)
     (now : BlockCopying p fs b c r m start xs (y :: ys) u heap) :
     Leads p lib ⟨coreAMD64BlockMerkleRootBase + 120#64, u, g, heap, fs⟩
       (Reached (if ys = [] then coreAMD64BlockMerkleRootBase + 154#64
@@ -294,10 +292,9 @@ theorem txRootCopy {start : Memory} {xs ys : List Tx} {y : Tx} (host : Host p li
 
 /-- The copy loop. -/
 theorem txRootLoop {start : Memory} {xs ys : List Tx} {y : Tx} (host : Host p lib fs)
-    (stack : Owned (reads p) (writes p) 16 (r 4 - 4440#64, 4448))
     (own : Owned (reads p) (writes p) 16 (c, 32 * n))
     (gap : Apart (r 4 - 4440#64, 4448) (c, 32 * n)) (small : 64 * n ≤ largeLimit)
-    (fit : b.toNat + 16 * n < 2 ^ 63) (size : xs.length + (y :: ys).length = n)
+    (size : xs.length + (y :: ys).length = n)
     (now : BlockCopying p fs b c r m start xs (y :: ys) u heap) :
     Leads p lib ⟨coreAMD64BlockMerkleRootBase + 120#64, u, g, heap, fs⟩
       (Reached (coreAMD64BlockMerkleRootBase + 154#64) fs
@@ -305,11 +302,11 @@ theorem txRootLoop {start : Memory} {xs ys : List Tx} {y : Tx} (host : Host p li
   induction ys generalizing xs y u g heap with
   | nil =>
     subst size
-    have := txRootCopy (g := g) host stack own gap small fit now
+    have := txRootCopy (g := g) host own gap small now
     rwa [ite_eq_left rfl] at this
   | cons z ys ih =>
     subst size
-    refine from_there (txRootCopy host stack own gap small fit now) fun u g heap now => ?_
+    refine from_there (txRootCopy host own gap small now) fun u g heap now => ?_
     rw [ite_eq_right (by simp)]
     have := ih (g := g) (by simp; omega) now
     rwa [List.append_assoc] at this
@@ -347,8 +344,8 @@ theorem txRootFill (host : Host p lib fs) (code : Linked p CoreBlockAMD64.image 
     x_run code' 120
     rw [record_size (by omega), BitVec.add_comm _ b]
     have gap := (fresh.apart places.stack).symm
-    refine (txRootLoop (n := (y :: ys).length) (xs := []) (y := y) (ys := ys) (start := start)
-      host stack fresh.own gap small fit (by simp) ⟨saved, ?_, ?_, ?_, ?_,
+    refine (txRootLoop (b := b) (n := (y :: ys).length) (xs := []) (y := y) (ys := ys)
+      (start := start) host fresh.own gap small (by simp) ⟨saved, ?_, ?_, ?_, ?_,
         fun i lt => absurd lt (Nat.not_lt_zero _), ?_, fun _ _ => rfl⟩).mono ?_
     · rw [List.length_nil, Nat.zero_add]
       constructor <;> x_fact

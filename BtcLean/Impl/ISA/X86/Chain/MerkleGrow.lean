@@ -55,7 +55,7 @@ theorem growSite (site : MerkleSite p H v b n cap r m) (some : 1 < xs.length)
 /-- A range that was in use stays in use during the move. -/
 theorem grown_owned {q : Nat → Word} {e : Word} {j : Nat} (grown : Grown H d k q heap start)
     (own : H.Owned heap e j) (gap : Apart (q 2 - 4208#64, 4208) (e, j)) : H.Owned start e j :=
-  fun i lt => (grown.keeps _ (own i lt) (outside_iff.mpr fun s mem hit =>
+  fun i lt => (grown.keeps _ (own i lt) (outside_iff.mpr fun _ mem hit =>
     gap _ (List.mem_singleton.mp mem ▸ hit) (hits_offset lt))).2
 
 set_option maxRecDepth 65536 in
