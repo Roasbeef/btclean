@@ -10,6 +10,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.TipStep
   list of ranges in their place.
 
   Checked claims:
+  * `TipRun.start`: the description holds after the prologue.
+  * `TipRun.perm`: the order of the own ranges does not matter.
   * `TipRun.clear`: the own ranges are apart from each other and from the stack.
   * `TipRun.aside`, `TipRun.stored`: the description survives a step of the program.
   * `TipRun.call`: it survives a call, and the other ranges keep their bytes.
@@ -51,6 +53,66 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {W W' : NodeRest 
   {K : ChainPlace} {cell a : Word} {r u q : Nat → Word} {m mid heap : Memory} {Q b : Word × Nat}
   {rs R R' own as bs S X X' E' : List (Word × Nat)} {i i' : Stage} {V V' : ChainView}
   {n c s k : Nat} {out : NodeClaim}
+
+/-- The start of the function. The program has saved its registers. The parts `S` of the stack and
+the ranges `X` of the caller belong to the program. -/
+theorem TipRun.start (ready : CallReady p H W K m0 c s i V R X r m)
+    (parts : ∀ q ∈ Q :: topPart r :: S, Part q (callStack s r))
+    (off : (Q :: topPart r :: S).Pairwise Apart) (lent : X.Pairwise Apart)
+    (stack : Owned p.readable p.writable 16 Q) (write : Span p.writable (r 2 - 120#64) 120)
+    (step : Changes [topPart r] m heap) (saved : SelectSaved p lib cell r heap) :
+    TipRun p lib H W K cell r m Q (callStack s r :: (X ++ nodeParts K V R)) i V R (S ++ X) 0
+      heap := by
+  have whole := ready.node.owned _ (.head _)
+  have away (q : Word × Nat) (mem : q ∈ Q :: topPart r :: S) :
+      H.Owned m q.1 q.2 ∧ ∀ b ∈ X ++ nodeParts K V R, Apart q b := by
+    have part := parts q mem
+    refine ⟨used_part whole part, List.forall_mem_append.mpr ⟨fun b mem => ?_, fun b mem => ?_⟩⟩
+    · exact ((ready.extra b mem).2 _ (.head _)).mono part
+    · exact (ready.node.below b mem).mono part
+  have node := ready.node.shift (away Q (.head _)).1 fun q mem =>
+    (away Q (.head _)).2 q (List.mem_append_right _ mem)
+  have deep : ∃ t ∈ callStack s r :: (X ++ nodeParts K V R), Part Q t :=
+    ⟨_, .head _, parts Q (.head _)⟩
+  have gaps := List.pairwise_cons.mp off
+  have own : ∀ q ∈ topPart r :: (S ++ X),
+      H.Owned m q.1 q.2 ∧ ∀ t ∈ Q :: ([] ++ nodeParts K V R), Apart t q := by
+    intro q mem
+    have cases : q ∈ topPart r :: S ∨ q ∈ X := by simpa [or_assoc] using mem
+    rcases cases with mem | mem
+    · have here := away q (.tail _ mem)
+      exact ⟨here.1, List.forall_mem_cons.mpr ⟨gaps.1 q mem, fun t other =>
+        (here.2 t (List.mem_append_right _ other)).symm⟩⟩
+    · have here := ready.extra q mem
+      exact ⟨here.1, List.forall_mem_cons.mpr ⟨(away Q (.head _)).2 q (List.mem_append_left _ mem),
+        fun t other => here.2 t (.tail _ other)⟩⟩
+  have run := NodeRun.start (rs := callStack s r :: (X ++ nodeParts K V R)) node (by simp) own
+    fun q mem => ⟨q, .tail _ (List.mem_append_right _ mem), .refl⟩
+  have top := parts (topPart r) (.tail _ (.head _))
+  have next := run.aside (X := topPart r :: (S ++ X)) (Y := []) (bs := [])
+    (.changes step (List.forall_mem_singleton.mpr (own _ (.head _)).1))
+    (changes_frozen step (List.forall_mem_singleton.mpr write)) deep (by simp)
+      (List.forall_mem_singleton.mpr (.inr ⟨_, .head _, .refl, .inl ⟨_, .head _, top⟩⟩)) (by simp)
+        (fun q mem => ⟨mem, by simp⟩) (by simp)
+  refine ⟨saved, next.trade (by simp) (fun q mem => ⟨.part mem .refl, by simp⟩) fun q mem => ?_,
+    ?_, deep, stack⟩
+  · have cases : q ∈ topPart r :: S ∨ q ∈ X := by simpa [or_assoc] using mem
+    rcases cases with mem | mem
+    · exact .part (.head _) (parts q (.tail _ mem))
+    · exact .part (.tail _ (List.mem_append_left _ (List.mem_append_left _ mem))) .refl
+  · rw [← List.cons_append]
+    exact List.pairwise_append.mpr ⟨gaps.2, lent, fun q mem t other =>
+      (away q (.tail _ mem)).2 t (List.mem_append_left _ other)⟩
+
+/-- The order of the own ranges does not matter. -/
+theorem TipRun.perm (h : TipRun p lib H W K cell r m Q rs i V R own n heap)
+    (same : own.Perm as) : TipRun p lib H W K cell r m Q rs i V R as n heap := by
+  have all : (topPart r :: own).Perm (topPart r :: as) := same.cons _
+  refine ⟨h.saved, h.run.trade (by simp) (fun q mem => ⟨.part (all.mem_iff.mpr mem) .refl, by
+    simp⟩) fun q mem => .part (List.mem_append_right _ (List.mem_append_left _ ?_)) .refl,
+      (all.pairwise_iff fun gap => gap.symm).mp h.off, h.deep, h.stack⟩
+  rw [List.append_nil] at mem
+  exact all.mem_iff.mpr mem
 
 /-- A range of the program is in use and apart from the node and the stack. -/
 theorem TipRun.mine (h : TipRun p lib H W K cell r m Q rs i V R own n heap) (mem : b ∈ own) :

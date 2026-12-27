@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Step.ForkPath
+import BtcLean.Impl.ISA.RV64.Chain.Step.RoomLess
 import BtcLean.Impl.ISA.RV64.Chain.Step.StepPool
 
 /-!
@@ -47,12 +48,6 @@ structure Undoing (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : Nod
   alike : Alike K V S.view
   /-- The cost. -/
   cost : S.cost ≤ c * (1 + (V.active.length - n))
-
-/-- The room is enough for a smaller cost. -/
-theorem room_less {n total : Nat} (room : ∃ j, H.room m (j + total)) (le : n ≤ total) :
-    ∃ j, H.room m (j + n) := by
-  obtain ⟨j, all⟩ := room
-  exact ⟨j + (total - n), by rwa [Nat.add_assoc, Nat.sub_add_cancel le]⟩
 
 private theorem tip_place (a e : Word) :
     a + (e - a + 18446744073709551608#64) = e - 8#64 := by bv_decide
