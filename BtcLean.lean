@@ -285,6 +285,17 @@ import BtcLean.Impl.ISA.RV64.Chain.ContextHeader.RejectVersion
 import BtcLean.Impl.ISA.RV64.Chain.ContextHeader.Version
 import BtcLean.Impl.ISA.RV64.Chain.ContextHeader.Warp
 import BtcLean.Impl.ISA.RV64.Chain.ContextualCheckBlockHeader
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Chained
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Bucket
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.HashCode
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.NodeAt
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.TableAt
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.BeforeSite
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.ProbeFrame
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Probing
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Remainder
+import BtcLean.Impl.ISA.RV64.Chain.HeaderBefore
+import BtcLean.Impl.ISA.RV64.Chain.HeaderFind
 import BtcLean.Impl.ISA.RV64.Chain.GetBlockProof
 import BtcLean.Impl.ISA.RV64.Chain.WorkCompare
 import BtcLean.Impl.ISA.RV64.Chain.Go.Activation
@@ -472,6 +483,7 @@ import BtcLean.Impl.ISA.BlockImages.BtcdWorkRV64
 import BtcLean.Impl.ISA.BlockImages.CoreDataAMD64
 import BtcLean.Impl.ISA.BlockImages.CoreUintRV64
 import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
+import BtcLean.Impl.ISA.BlockImages.CoreIndexRV64
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Impl.ISA.BlockImages.CoreCoinsRV64
 import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
