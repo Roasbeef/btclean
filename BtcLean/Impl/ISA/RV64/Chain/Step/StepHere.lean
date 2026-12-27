@@ -122,8 +122,8 @@ theorem StepHere.stored (h : StepHere p lib H W K A cell r m V R ts x y S mid)
     (changes_frozen whole (List.forall_mem_singleton.mpr write))
       (List.forall_mem_singleton.mpr (.inr (.inl .refl)))
 
-/-- What a call keeps. -/
-private theorem StepHere.kept (h : StepHere p lib H W K A cell r m V R ts x y S mid)
+/-- A call keeps the saved registers, the pointers of the caller and the flag. -/
+theorem StepHere.kept (h : StepHere p lib H W K A cell r m V R ts x y S mid)
     (same : Frozen p mid heap)
     (copies : ∀ q ∈ stepOwn r S.blocks, Copy mid heap q.1 q.1 q.2) :
     SelectSaved p lib cell r heap ∧ (readLE heap (r 13) 8 = x ∧ readLE heap (r 13 + 8#64) 8 = y) ∧
