@@ -30,7 +30,7 @@ open BtcLean.Impl.ISA.X86.SigVerify (sigVerify_witness)
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link : Word}
   {depth fee hashFee checkFee askFee wireFee index : Nat} {I : Word → Prop} {start : Memory}
   {q : Args} {cur : Cursor} {flags : Script.Flags} {script sig key : List UInt8} {s : State}
-  {ctx : SpendContext}
+  {ctx : SpendContext} {C : Word → Prop}
 
 /-- What one call takes from the heap at most. -/
 def witnessCost (H : GoHeap) (fee wireFee checkFee askFee : Nat) : Nat :=
@@ -38,13 +38,14 @@ def witnessCost (H : GoHeap) (fee wireFee checkFee askFee : Nat) : Nat :=
 
 /-- Every run from the end of the pops reaches the answer of the Script rule
 for one ECDSA signature check in a version-zero witness program. The memory
-holds the spending transaction and its cached hashes. -/
+holds the spending transaction and its cached hashes. The signature cache of
+the engine is one that `C` allows, for the same `C` as in the needs. -/
 theorem checkSig_witness (entry : Entry sp g q sig s)
     (h : Kept p H layout sp g depth I start s.mem (popped q link key) 0 s.mem)
-    (needs : Needs p lib H depth fee hashFee checkFee askFee I start)
-    (more : WitnessNeeds p lib H depth wireFee checkFee I start)
+    (needs : Needs p lib H depth fee hashFee checkFee askFee I start C)
+    (more : WitnessNeeds p lib H depth wireFee checkFee I start C)
     (canonical : link.toNat < 2 ^ 47)
-    (given : Facts p H ⟨sp, depth, layout.top⟩ s.mem q cur flags script sig key index)
+    (given : Facts p H ⟨sp, depth, layout.top⟩ s.mem q cur flags script sig key index C)
     (engine : WitnessInputs p H ⟨sp, depth, layout.top⟩ s.mem q.vm ctx)
     (other : ¬WitnessScriptCode.KeyHash (script.drop cur.sep))
     (tx : Spend.TxRead.body s.mem (q.vm + 8) = ctx.tx.body) (at_ : index = ctx.index)
@@ -55,8 +56,8 @@ theorem checkSig_witness (entry : Entry sp g q sig s)
   obtain ⟨d, deep, verifier⟩ := more.verify
   refine checkSig_by (w := true) (version := .witnessV0) entry h needs more.constructor canonical
     given ⟨engine.program.1, fun _ => rfl, fun _ => engine.program.2⟩ (fun _ => engine) ?_ room
-  intro t mid taken filled before k mem_ run tag fields room
-  refine checked_by before k mem_ needs run given filled tag fields deep
+  intro t mid taken filled keyed before k mem_ run tag fields room
+  refine checked_by before k mem_ needs run given filled keyed tag fields deep
     fun u enter site k1 less u0 source tag lent => ?_
   have lent' := (engine.after given.tx k1).within (k := 8) (d := 208 + d) (top := 16) k1.frame deep
     (show 16 ≤ 8 + layout.top by decide)
