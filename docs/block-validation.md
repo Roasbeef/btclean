@@ -36,6 +36,15 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `GetScriptOp` with a data vector | Core RV64 | [`leads_readToken`](../BtcLean/Impl/ISA/RV64/Chain/ReadToken.lean) |
 | `CScript::GetSigOpCount(const CScript&)` | Core RV64 | [`leads_redeemSigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/RedeemSigOps.lean) |
 | `CScript::IsPushOnly` | Core RV64 | [`leads_isPushOnly`](../BtcLean/Impl/ISA/RV64/Chain/PushOnly.lean) |
+| `CScript::IsWitnessProgram` | Core RV64 | [`leads_isWitnessProgram`](../BtcLean/Impl/ISA/RV64/Chain/WitnessProgram.lean) |
+| `WitnessSigOps` | Core RV64 | [`leads_witnessSigOps`](../BtcLean/Impl/ISA/RV64/Chain/WitnessSigOps.lean) |
+| `CountWitnessSigOps` | Core RV64 | [`leads_countWitnessSigOps`](../BtcLean/Impl/ISA/RV64/Chain/InputSigOps.lean) |
+| `GetP2SHSigOpCount`, given the coin lookup | Core RV64 | [`leads_getP2SHSigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOpCost/Hash.lean) |
+| `GetTransactionSigOpCost`, given the coin lookup | Core RV64 | [`leads_getTransactionSigOpCost`](../BtcLean/Impl/ISA/RV64/Chain/SigOpCost.lean) |
+| `CCoinsViewCache::AccessCoin`, given `FetchCoin` | Core RV64 | [`accessesCoins`](../BtcLean/Impl/ISA/RV64/Chain/Coins/AccessProof.lean) |
+| `CCoinsViewCache::HaveInputs`, given `FetchCoin` | Core RV64 | [`leads_haveInputs`](../BtcLean/Impl/ISA/RV64/Chain/Coins/HaveInputs.lean) |
+| `Consensus::CheckTxInputs` up to the reason of a rejection, given `FetchCoin` | Core RV64 | [`leads_checkTxInputs`](../BtcLean/Impl/ISA/RV64/Chain/CheckInputs.lean) |
+| `AddCoins`, over the call that adds one coin (`AddCoin`) | Core RV64 | [`leads_addCoins`](../BtcLean/Impl/ISA/RV64/Chain/Coins/AddCoins.lean.lean) |
 | `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `GetBlockProof` | Core RV64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/RV64/Chain/GetBlockProof.lean) |
