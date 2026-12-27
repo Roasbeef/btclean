@@ -425,6 +425,17 @@ linked hash code below it. The linter on `BtcLean` found one premise that
 build, the changed block of the path audit, the module audit and the linter ran
 again.
 
+**What ran on the eighth round, which adds the block validation branch and the
+joint theorems with block answers (`eab763d7d`).** The full library build and all
+test modules (17,351 jobs), the module audit and the linter on `Tests`. The
+comparison of the Lean images with the four pinned binaries, the SpendCheck,
+EngineCheck, CoreSpendCheck, CoreCheck and BarrierCheck replays, the original
+btcd replay, both sets of negative controls and all nine parts of the path audit.
+The linter on `BtcLean` found 40 names: tactics of one name in both
+architectures, definitions with an underscore and generated stage names. The
+successor commit renames them. There the full build, the module audit, both
+linters and the changed block of the path audit ran again.
+
 **What did not run.** GoProof and SailCheck have not run since `e1e706f1`. Plain
 `lake test` downloads fixtures from mempool.space and blockstream.info, which
 the checkout could not reach. Human review is open.
