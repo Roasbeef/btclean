@@ -314,7 +314,7 @@ elab "x_run " code:ident joins:num* : tactic => withMainContext do
   let next := mkAppN (mkConst ``BtcLean.Impl.ISA.X86.State.mk) #[mkWord at_, r, f, m, fs]
   let rest ← withLocalDeclD `s (mkConst ``BtcLean.Impl.ISA.X86.State) fun s => do
     let heap := mkApp (mkConst ``BtcLean.Impl.ISA.X86.State.mem) s
-    mkLambdaFVars #[s] (← mkArrow (mkApp3 (mkConst ``Frozen) p m heap)
+    mkLambdaFVars #[s] (← mkArrow (mkApp3 (mkConst ``Frozen) (mkApp (mkConst ``user) p) m heap)
       (mkApp4 (mkConst ``Leads) p lib s post))
   let owes := mkApp4 (mkConst ``Stretch.owes) p rest term next
   let ok ← mkFreshExprSyntheticOpaqueMVar owes

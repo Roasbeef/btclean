@@ -220,8 +220,8 @@ theorem leads_uintDiv (host : Host p lib fs) (code : Linked p CoreUintAMD64.imag
           fun q heap => q 0 = r 7 ∧
             number heap (r 7) 32 = number m (r 7) 32 / number m (r 6) 32) by
     refine rest _ _ _ code (by x_fact) (by x_fact) (by x_fact) (by x_fact) (by x_fact) (by x_fact)
-      (by constructor <;> x_fact) (by apply number_copied <;> x_fact)
-      (by apply number_copied <;> x_fact) ?_
+      (by constructor <;> x_fact) (by apply number_same <;> x_fact)
+      (by apply number_same <;> x_fact) ?_
     rw [number_quads]
     simp only [readMemory]
     rfl

@@ -34,18 +34,19 @@ variable {p : Permissions} {lib : Library} {post : State → Prop} {m heap : Mem
   {f : Flags} {fs : Word}
 
 /-- A loaded image stays loaded. -/
-theorem Loaded.frozen (h : Loaded p i m) (keep : Frozen p m heap) : Loaded p i heap :=
-  ⟨fun j lt => (keep _ (p.protectedCode _ (h.2.2 j lt).2)).trans (h.1 j lt), h.2⟩
+theorem Loaded.frozen (h : Loaded p i m) (keep : Frozen (user p) m heap) : Loaded p i heap :=
+  ⟨fun j lt => (keep _ ((user p).protectedCode _ (h.2.2 j lt))).trans (h.1 j lt), h.2⟩
 
 /-- So does a family. -/
-theorem Linked.frozen (h : Linked p images m) (keep : Frozen p m heap) : Linked p images heap :=
+theorem Linked.frozen (h : Linked p images m) (keep : Frozen (user p) m heap) :
+    Linked p images heap :=
   fun k => (h k).frozen keep
 
 /-- A stretch at an address of a loaded image. -/
 theorem leads_loaded (h : Loaded p i m) (joins : List Nat) (off fuel : Nat) (b : Stretch)
     (decoded : stretch i.bytes.toList joins fuel off (i.bytes.toList.drop off) = some b)
     (at_ : pc = i.base + BitVec.ofNat 64 off)
-    (ok : b.owes p (fun s => Frozen p m s.mem → Leads p lib s post) ⟨pc, r, f, m, fs⟩) :
+    (ok : b.owes p (fun s => Frozen (user p) m s.mem → Leads p lib s post) ⟨pc, r, f, m, fs⟩) :
     Leads p lib ⟨pc, r, f, m, fs⟩ post := by
   subst at_
   exact leads_stretch h.1 joins off fuel b decoded h.2 ok

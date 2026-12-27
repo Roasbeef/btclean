@@ -261,9 +261,9 @@ theorem leads_getCompact (host : Host p lib fs) (code : Linked p CoreUintAMD64.i
     x_call leads_uintShr host code with q' next changes' ⟨result, shifted⟩
     have small := rawMantissa_lt t
     have raw : number next (r 4 + 18446744073709551544#64) 32 = rawMantissa t := by
-      rw [shifted, number_copied (m := m) (a := r 7) (by x_fact) (by x_fact) (by x_fact)
-        (by x_fact), whole, narrow_wide, bits_above h (by omega), rawMantissa, ite_eq_right (by omega),
-        Nat.pow_mul]
+      rw [shifted, number_same (m := m) (a := r 7) (by x_fact) (by x_fact) (by x_fact)
+        (by x_fact), whole, narrow_wide, bits_above h (by omega), rawMantissa,
+        ite_eq_right (by omega), Nat.pow_mul]
     have ⟨four, _⟩ := number_low (m := next) (a := r 4 + 18446744073709551544#64)
       (by rw [raw]; omega)
     have eight := readLE_small (m := next) (a := r 4 + 18446744073709551544#64)

@@ -36,13 +36,9 @@ structure Constant (p : Permissions) (a : Word) (bytes : Array (BitVec 8)) (m : 
 variable {p : Permissions} {a : Word} {bytes : Array (BitVec 8)} {m heap : Memory}
 
 /-- The constant stays the same. -/
-theorem Constant.frozen (h : Constant p a bytes m) (keep : Frozen p m heap) :
+theorem Constant.frozen (h : Constant p a bytes m) (keep : Frozen (user p) m heap) :
     Constant p a bytes heap :=
-  { h with
-    mapped := fun i lt => by
-      rw [keep _ fun yes => h.fixed _ (hits_offset lt)
-        ⟨(h.shown.read.2 i lt).1, yes⟩]
-      exact h.mapped i lt }
+  { h with mapped := fun i lt => (keep _ (h.fixed _ (hits_offset lt))).trans (h.mapped i lt) }
 
 /-- A word of a constant. -/
 theorem Constant.read (h : Constant p a bytes m) (off n v : Nat)

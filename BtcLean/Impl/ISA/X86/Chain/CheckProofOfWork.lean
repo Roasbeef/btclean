@@ -75,7 +75,7 @@ theorem leads_checkProofOfWork (host : Host p lib fs)
   have negLive : r 4 + 18446744073709551478#64 ≠ 0#64 := host.live (by region)
   have overLive : r 4 + 18446744073709551479#64 ≠ 0#64 := host.live (by region)
   refine leads_have (fun heap => number heap (r 4 + 18446744073709551432#64) 32 = hashToNat hash)
-    ((number_copied ?_ ?_ ?_ ?_).trans (number_hash bytes)) fun copy => ?_
+    ((number_same ?_ ?_ ?_ ?_).trans (number_hash bytes)) fun copy => ?_
   iterate 4 simp only [BitVec.add_assoc, addLiterals, readMemory]
   x_call leads_setCompact host uint (bits := bits) with q heap changes ⟨result, value, sign, over⟩
   have code' := code .checkProofOfWork

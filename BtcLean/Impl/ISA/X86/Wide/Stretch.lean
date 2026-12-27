@@ -106,9 +106,9 @@ theorem Leads.of (h : X86.Served p lib post s) : Leads p lib s post :=
 
 /-- If the replies of the library change only writable bytes, so does the
 whole run. -/
-theorem Leads.frozen (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
-    (h : Leads p lib s post) : Leads p lib s fun t => post t ∧ Frozen p s.mem t.mem :=
-  h (fun s => Leads p lib s fun t => post t ∧ Frozen p s.mem t.mem)
+theorem Leads.frozen (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
+    (h : Leads p lib s post) : Leads p lib s fun t => post t ∧ Frozen (user p) s.mem t.mem :=
+  h (fun s => Leads p lib s fun t => post t ∧ Frozen (user p) s.mem t.mem)
     (fun _ h => .done ⟨h, .refl⟩)
     (fun _ _ path h => Served.code path (h.mono fun _ k => ⟨k.1, (Trace.frozen path).trans k.2⟩))
     fun _ ready some h => .call ready some fun t reply =>
@@ -241,11 +241,11 @@ theorem stretch_bound {joins : List Nat} {fuel off : Nat} {bytes : List (BitVec 
 theorem leads_stretch (mapped : Mapped base code m) (joins : List Nat) (off fuel : Nat)
     (b : Stretch) (decoded : stretch code.toList joins fuel off (code.toList.drop off) = some b)
     (ex : Span (fun x => Canonical x ∧ p.executable x) base code.size)
-    (ok : b.owes p (fun s => Frozen p m s.mem → Leads p lib s post)
+    (ok : b.owes p (fun s => Frozen (user p) m s.mem → Leads p lib s post)
       ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩) :
     Leads p lib ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ post := by
-  suffices ∀ start, Frozen p start m →
-      b.owes p (fun s => Frozen p start s.mem → Leads p lib s post)
+  suffices ∀ start, Frozen (user p) start m →
+      b.owes p (fun s => Frozen (user p) start s.mem → Leads p lib s post)
         ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ →
       Leads p lib ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ post from this m .refl ok
   clear ok
@@ -259,7 +259,7 @@ theorem leads_stretch (mapped : Mapped base code m) (joins : List Nat) (off fuel
     | some pair =>
       obtain ⟨op, len⟩ := pair
       simp only [h] at decoded
-      have finish (ok : (Stretch.last op len).owes p (fun s => Frozen p start s.mem →
+      have finish (ok : (Stretch.last op len).owes p (fun s => Frozen (user p) start s.mem →
           Leads p lib s post) ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩) :
           Leads p lib ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ post := by
         obtain ⟨allowed, t, done, target, rest⟩ := ok
@@ -294,6 +294,6 @@ theorem leads_stretch (mapped : Mapped base code m) (joins : List Nat) (off fuel
           have kept := Trace.frozen (.single one)
           refine .step one (ih ?_ _ _ rest (since.trans kept) ok)
           intro i lt
-          exact (kept _ (p.protectedCode _ (ex.2 i lt).2)).trans (mapped i lt)
+          exact (kept _ ((user p).protectedCode _ (ex.2 i lt))).trans (mapped i lt)
 
 end BtcLean.Impl.ISA.X86.Wide

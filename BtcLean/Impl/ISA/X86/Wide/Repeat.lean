@@ -63,7 +63,7 @@ private theorem cell (lt : k < 8 * n) (small : 8 * n ≤ 2 ^ 64) :
 /-- Forget how a range was cleared. -/
 theorem leads_cleared (small : 8 * n ≤ 2 ^ 64)
     (next : ∀ heap, Changes [(dst, 8 * n)] m heap → Zeros heap dst (8 * n) →
-      Frozen p (repeatWord m dst n 0#64) heap → Leads p lib ⟨pc, r, f, heap, fs⟩ post) :
+      Frozen (user p) (repeatWord m dst n 0#64) heap → Leads p lib ⟨pc, r, f, heap, fs⟩ post) :
     Leads p lib ⟨pc, r, f, repeatWord m dst n 0#64, fs⟩ post := by
   refine next _ (fun x out => ite_eq_right (Nat.not_lt.mpr (out _ (.head _)))) (fun i lt => ?_)
     fun _ _ => rfl
@@ -74,7 +74,7 @@ theorem leads_cleared (small : 8 * n ≤ 2 ^ 64)
 /-- Forget how a range was copied. -/
 theorem leads_copied (small : 8 * n ≤ 2 ^ 64)
     (next : ∀ heap, Changes [(dst, 8 * n)] m heap → Copy m heap dst src (8 * n) →
-      Frozen p (copyWords m src dst n) heap → Leads p lib ⟨pc, r, f, heap, fs⟩ post) :
+      Frozen (user p) (copyWords m src dst n) heap → Leads p lib ⟨pc, r, f, heap, fs⟩ post) :
     Leads p lib ⟨pc, r, f, copyWords m src dst n, fs⟩ post := by
   refine next _ (fun x out => ite_eq_right (Nat.not_lt.mpr (out _ (.head _)))) (fun i lt => ?_)
     fun _ _ => rfl

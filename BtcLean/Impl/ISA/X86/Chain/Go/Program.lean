@@ -44,7 +44,7 @@ structure Program where
   /-- This depends on the records only. -/
   tidy_view : ∀ m m' : Memory, (∀ x, heap.records x → m' x = m x) → tidy m → tidy m'
   /-- The library changes writable bytes only. -/
-  keep : ∀ s t, lib.ready s → lib.reply s t → RV64.Wide.Frozen p s.mem t.mem
+  keep : ∀ s t, lib.ready s → lib.reply s t → RV64.Wide.Frozen (user p) s.mem t.mem
   /-- The stack has canonical addresses. -/
   top_le : top ≤ 2 ^ 47
   /-- The program may use the stack. -/

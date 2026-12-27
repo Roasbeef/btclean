@@ -97,7 +97,7 @@ theorem leads_go (now : Now G.base S A sp depth w l n k m)
     (stores : Changes w m m') (top : r 4 = sp) (sub : Covered rs w) (cheap : cost ≤ k)
     (next : ∀ q g heap, q 4 = r 4 + 8#64 → Keeps savedGo q r → Forward q →
       Now G.base S A sp depth w l n k m' → Now G.base S A sp depth w l n (k - cost) heap →
-      Still S.I S.start heap → Spares l rs m' heap → out q heap → Frozen G.p m' heap →
+      Still S.I S.start heap → Spares l rs m' heap → out q heap → Frozen (user G.p) m' heap →
       Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g, heap, fs⟩ post) :
     Leads G.p G.lib ⟨pc, r, f, m', fs⟩ post := by
   refine (call.frozen G.keep).bind fun t both => ?_
@@ -119,7 +119,7 @@ theorem leads_meet (_now : Now G.base S A sp depth w l n k m) {at_ : Word}
     (path : Leads G.p G.lib ⟨pc, r, f, m', fs⟩ fun t => t.pc = at_ ∧ t.fsBase = fs ∧
       rest t.regs ∧ Now G.base S A sp depth w l n k t.mem ∧ Spares l [(sp, 8)] m' t.mem)
     (next : ∀ q g heap, rest q → Now G.base S A sp depth w l n k heap →
-      Still S.I S.start heap → Spares l [(sp, 8)] m' heap → Frozen G.p m' heap →
+      Still S.I S.start heap → Spares l [(sp, 8)] m' heap → Frozen (user G.p) m' heap →
       Leads G.p G.lib ⟨at_, q, g, heap, fs⟩ post) :
     Leads G.p G.lib ⟨pc, r, f, m', fs⟩ post := by
   refine (path.frozen G.keep).bind fun t both => ?_

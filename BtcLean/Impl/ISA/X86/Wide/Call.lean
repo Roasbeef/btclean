@@ -110,9 +110,9 @@ new register file that has the stack pointer and the kept registers of the
 old one. -/
 theorem leads_after
     (h : Leads p lib ⟨pc, r, f, m, fs⟩ (Returned l ⟨pc, r, f, m, fs⟩ rs out))
-    (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
+    (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
     (k : ∀ q g heap, q 4 = r 4 + 8#64 → Keeps l q r → Forward q → Changes rs m heap →
-      out q heap → Frozen p m heap → Leads p lib ⟨readLE m (r 4) 8, q, g, heap, fs⟩ post) :
+      out q heap → Frozen (user p) m heap → Leads p lib ⟨readLE m (r 4) 8, q, g, heap, fs⟩ post) :
     Leads p lib ⟨pc, r, f, m, fs⟩ post := by
   refine (h.frozen keep).bind fun t both => ?_
   obtain ⟨⟨at_, top, kept, tls, df, changes, out⟩, same⟩ := both

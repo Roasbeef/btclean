@@ -35,6 +35,14 @@ def reads (p : Permissions) (x : Word) : Prop := Canonical x ∧ p.readable x
 /-- The addresses that the program may write. -/
 def writes (p : Permissions) (x : Word) : Prop := Canonical x ∧ p.writable x
 
+/-- The same permissions, restricted to the low half. A predicate over
+permissions describes the memory of this machine if it is about `user p`. -/
+abbrev user (p : Permissions) : Permissions where
+  executable x := Canonical x ∧ p.executable x
+  readable := reads p
+  writable := writes p
+  protectedCode x h no := p.protectedCode x h.2 no.2
+
 /-- An operand of `k` bytes may be used. -/
 def Reaches (permit : Word → Prop) (s : State) (k : Nat) : Operand → Prop
   | .reg _ | .imm _ => True
@@ -135,22 +143,22 @@ theorem WideStep.unique (h : WideStep p s t) (k : WideStep p s u) : t = u := by
   exact Option.some.inj (ha.symm.trans hb)
 
 /-- A store to writable memory leaves the other bytes unchanged. -/
-theorem store_kept {a : Word} {n : Nat} (h : Span (writes p) a n) (out : ¬p.writable x)
+theorem store_kept {a : Word} {n : Nat} (h : Span (writes p) a n) (out : ¬writes p x)
     (m : Memory) (v : Word) : storeLE n m a v x = m x :=
-  h.store_outside (fun hx => out hx.2) m v
+  h.store_outside out m v
 
 private theorem write_kept {n : Nat} {d : Operand} {v : BitVec n}
-    (h : Reaches (writes p) s (n / 8) d) (out : ¬p.writable x) :
+    (h : Reaches (writes p) s (n / 8) d) (out : ¬writes p x) :
     (write s n d v).mem x = s.mem x := by
   cases d <;> first | rfl | exact store_kept h out _ _
 
 private theorem finish_kept {n : Nat} {d : Operand} {v : BitVec n} {f : Flags}
-    (h : Reaches (writes p) s (n / 8) d) (out : ¬p.writable x) :
+    (h : Reaches (writes p) s (n / 8) d) (out : ¬writes p x) :
     (finish s n d v f).mem x = s.mem x := by
   cases d <;> first | rfl | exact store_kept h out _ _
 
 private theorem vector_kept {d : Operand} {aligned : Bool} {v w : Word}
-    (h : Vector (writes p) s aligned d) (out : ¬p.writable x) (mem : inMemory d = true) :
+    (h : Vector (writes p) s aligned d) (out : ¬writes p x) (mem : inMemory d = true) :
     storeLE 8 (storeLE 8 s.mem (location s d) v) (location s d + 8) w x = s.mem x := by
   have span : Span (writes p) (location s d) 16 := by
     cases d <;> first | contradiction | skip
@@ -162,15 +170,15 @@ private theorem vector_kept {d : Operand} {aligned : Bool} {v w : Word}
   exact (store_kept (span.field 8 8 (by decide)) out _ _).trans (store_kept lo out _ _)
 
 private theorem repeat_kept {a : Word} {n : Nat} {v : BitVec 8} (h : Span (writes p) a n)
-    (out : ¬p.writable x) : (if (x - a).toNat < n then v else m x) = m x := by
+    (out : ¬writes p x) : (if (x - a).toNat < n then v else m x) = m x := by
   refine ite_eq_right fun inside => ?_
-  have bad := (h.2 _ inside).2
+  have bad := h.2 _ inside
   rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at bad
   exact absurd bad out
 
 private theorem alu_kept {n : Nat} {d : Operand} {v w : BitVec n} {op : Alu}
     (h : op ≠ .cmp → Reaches (writes p) s (n / 8) d) (done : alu s n d v w op = some t)
-    (out : ¬p.writable x) : t.mem x = s.mem x := by
+    (out : ¬writes p x) : t.mem x = s.mem x := by
   cases op
   case cmp => cases done; rfl
   case adc | sbb =>
@@ -180,7 +188,7 @@ private theorem alu_kept {n : Nat} {d : Operand} {v w : BitVec n} {op : Alu}
 
 private theorem turn_kept {n k : Nat} {d : Operand} {v : BitVec n} {op : Turn}
     (h : Reaches (writes p) s (n / 8) d) (done : turn s n d v k op = some t)
-    (out : ¬p.writable x) : t.mem x = s.mem x := by
+    (out : ¬writes p x) : t.mem x = s.mem x := by
   cases op
   case rcl | rcr =>
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp done
@@ -202,7 +210,7 @@ private theorem scan_kept {n i k : Nat} {v : BitVec n} (done : scan s n i v k = 
 
 /-- An allowed instruction changes only writable bytes. -/
 theorem execute_kept {op : Instruction} {len : Nat} (ok : Allowed p len s op)
-    (done : execute op len s = some t) (out : ¬p.writable x) : t.mem x = s.mem x := by
+    (done : execute op len s = some t) (out : ¬writes p x) : t.mem x = s.mem x := by
   cases op
   case alu op n d a =>
     refine alu_kept (s := { s with pc := s.pc + BitVec.ofNat 64 len }) (fun ne => ?_) done out
@@ -244,14 +252,37 @@ theorem execute_kept {op : Instruction} {len : Nat} (ok : Allowed p len s op)
   case real => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp done; rfl
   all_goals cases done; rfl
 
+private theorem user_span {permit : Word → Prop} :
+    UserSpan (fun x => Canonical x ∧ permit x) = UserSpan permit := by
+  funext a n
+  exact congrArg (Span · a n) (funext fun x => propext ⟨And.right, fun h => ⟨h.1, h⟩⟩)
+
+private theorem user_operand {permit : Word → Prop} :
+    X86.Operand.permitted (fun x => Canonical x ∧ permit x) = X86.Operand.permitted permit := by
+  funext s n a
+  cases a <;> simp only [Operand.permitted, user_span]
+
+/-- The first model also checks that the addresses are canonical. -/
+private theorem checked_user (h : CheckedStep p s t) : CheckedStep (user p) s t := by
+  obtain ⟨op, n, fetch, pos, ex, ok, done, target⟩ := h
+  refine ⟨op, n, fetch, pos, user_span.symm ▸ ex, ?_, done, target⟩
+  have reads_span : UserSpan (reads p) = UserSpan p.readable := user_span
+  have writes_span : UserSpan (writes p) = UserSpan p.writable := user_span
+  have reads_operand : X86.Operand.permitted (reads p) = X86.Operand.permitted p.readable :=
+    user_operand
+  have writes_operand : X86.Operand.permitted (writes p) = X86.Operand.permitted p.writable :=
+    user_operand
+  cases op <;> simp only [X86.Allowed, X86.Operand.modify, reads_span, writes_span, reads_operand,
+    writes_operand] at ok ⊢ <;> exact ok
+
 /-- A step changes only writable bytes. -/
-theorem Step.kept (h : Step p s t) (out : ¬p.writable x) : t.mem x = s.mem x := by
+theorem Step.kept (h : Step p s t) (out : ¬writes p x) : t.mem x = s.mem x := by
   rcases h with h | ⟨_, _, _, _, _, _, ok, done, _⟩
-  · exact CheckedTrace.frame (.single h) out
+  · exact CheckedTrace.frame (.single (checked_user h)) out
   · exact execute_kept ok done out
 
 /-- The memory of a run is frozen. -/
-theorem Trace.frozen (h : Trace p s t) : Frozen p s.mem t.mem := by
+theorem Trace.frozen (h : Trace p s t) : Frozen (user p) s.mem t.mem := by
   intro x out
   induction h with
   | refl => rfl

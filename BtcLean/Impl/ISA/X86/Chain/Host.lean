@@ -28,7 +28,7 @@ structure Host (p : Permissions) (lib : Library) (fs : Word) : Prop where
   /-- The guard is never written. -/
   guardFixed : Fixed (writes p) (fs + 40#64, 8)
   /-- The library changes writable bytes only. -/
-  keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem
+  keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem
   /-- The library has the byte functions. -/
   bytes : lib.Covers (byteLibrary p)
   /-- Nothing is mapped at the null address. -/
