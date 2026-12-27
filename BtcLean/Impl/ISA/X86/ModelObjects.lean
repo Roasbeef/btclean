@@ -31,7 +31,7 @@ variable {s t u start stop : State} {m : Memory} {n k cap : Nat} {x g fs link ty
 def spot (k : Nat) : Word := word (0x4000000 + 8 * k)
 
 /-- What the address is as a number. -/
-theorem spot_nat (few : k ≤ 2 ^ 42) : (spot k).toNat = 0x4000000 + 8 * k := by
+theorem spot_nat (few : k ≤ 0xf1fff800000) : (spot k).toNat = 0x4000000 + 8 * k := by
   rw [spot, word, BitVec.toNat_ofNat]
   omega
 
@@ -44,7 +44,7 @@ theorem busy_live (h : live x) : Busy 0 x := by
   omega
 
 /-- A new object is in use from now on. -/
-theorem busy_object (busy : ∀ x, protect x → Busy k x) (few : k + (n + 7) / 8 ≤ 2 ^ 42) :
+theorem busy_object (busy : ∀ x, protect x → Busy k x) (few : k + (n + 7) / 8 ≤ 0xf1fff800000) :
     ∀ x, withObject protect (spot k) n x → Busy (k + (n + 7) / 8) x := by
   rintro x (old | ⟨i, lt, rfl⟩)
   · obtain ⟨place, free⟩ := busy x old
@@ -57,7 +57,7 @@ theorem busy_object (busy : ∀ x, protect x → Busy k x) (few : k + (n + 7) / 
   omega
 
 /-- The answer to a request for `n` bytes. -/
-private theorem answered (used : arena.used s.mem = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42)
+private theorem answered (used : arena.used s.mem = k) (few : k + (n + 7) / 8 ≤ 0xf1fff800000)
     (busy : ∀ x, protect x → Busy k x) (eq : next arena s = ret s (arena.top s.mem) (word n)
       (word n) (arena.take s.mem n fun _ => 0)) :
     (next arena s).regs 0 = spot k ∧ arena.used (next arena s).mem = k + (n + 7) / 8 ∧
@@ -72,7 +72,7 @@ private theorem answered (used : arena.used s.mem = k) (few : k + (n + 7) / 8 �
   · change (arena.top s.mem).toNat % 8 = 0
     omega
   change DisjointRead (arena.top s.mem) n old 296
-  have place : old.toNat = 0x600000000000 := rfl
+  have place : old.toNat = 0x7d0000000000 := rfl
   exact apart (by omega) (by omega) (.inl (by omega))
 
 private theorem object_reply (call : ObjectCall permissions old g fs link type desc n s)
@@ -97,7 +97,7 @@ private theorem slice_reply (call : StackCall permissions old g fs link cap s) :
     word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
 
 /-- The runtime answers a request for an object. -/
-theorem object_runtime (used : arena.used start.mem = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42)
+theorem object_runtime (used : arena.used start.mem = k) (few : k + (n + 7) / 8 ≤ 0xf1fff800000)
     (busy : ∀ x, protect x → Busy k x) (size : object type = n) :
     ObjectRuntime permissions protect respond start old g fs link type desc n :=
   fun s run call => by
@@ -108,7 +108,7 @@ theorem object_runtime (used : arena.used start.mem = k) (few : k + (n + 7) / 8 
 /-- Each answer to a request for an object is the next free address. -/
 theorem object_place
     (via : ViaObject permissions protect respond old g fs link type desc n ptr start stop)
-    (used : arena.used start.mem = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42)
+    (used : arena.used start.mem = k) (few : k + (n + 7) / 8 ≤ 0xf1fff800000)
     (busy : ∀ x, protect x → Busy k x) (size : object type = n) :
     ptr = spot k ∧ arena.used stop.mem = k + (n + 7) / 8 := by
   obtain ⟨s, t, run, call, reply, -, at_, -, rest⟩ := via
@@ -118,7 +118,8 @@ theorem object_place
   exact ⟨at_.symm.trans place, (frozen_used rest).trans after⟩
 
 /-- The runtime answers a request for a stack. -/
-theorem stack_runtime (used : arena.used start.mem = k) (few : k + (24 * cap + 7) / 8 ≤ 2 ^ 42)
+theorem stack_runtime (used : arena.used start.mem = k)
+    (few : k + (24 * cap + 7) / 8 ≤ 0xf1fff800000)
     (busy : ∀ x, protect x → Busy k x) :
     StackRuntime permissions protect respond start old g fs link cap :=
   fun s run call => by
@@ -129,7 +130,7 @@ theorem stack_runtime (used : arena.used start.mem = k) (few : k + (24 * cap + 7
 /-- Each answer to a request for a stack is the next free address. -/
 theorem stack_place
     (via : ViaStack permissions protect respond old g fs link cap ptr start stop)
-    (used : arena.used start.mem = k) (few : k + (24 * cap + 7) / 8 ≤ 2 ^ 42)
+    (used : arena.used start.mem = k) (few : k + (24 * cap + 7) / 8 ≤ 0xf1fff800000)
     (busy : ∀ x, protect x → Busy k x) :
     ptr = spot k ∧ arena.used stop.mem = k + (24 * cap + 7) / 8 := by
   obtain ⟨s, t, run, call, reply, -, at_, -, rest⟩ := via
@@ -183,7 +184,7 @@ theorem allocations (used : arena.used m = 0)
 /-- After the answer to a request for a stack the caches are valid. -/
 private theorem stack_cached
     (via : ViaStack permissions protect respond old g fs link cap ptr start stop)
-    (few : arena.used start.mem + (24 * cap + 7) / 8 ≤ 2 ^ 42) :
+    (few : arena.used start.mem + (24 * cap + 7) / 8 ≤ 0xf1fff800000) :
     writerAssert.Cached permissions arena.heap stop.mem := by
   obtain ⟨s, t, run, call, reply, -, -, -, rest⟩ := via
   obtain rfl := Option.some.inj reply
@@ -191,7 +192,7 @@ private theorem stack_cached
   rw [slice_reply call]
   refine arena.take_cached usable.1 ?_ _
   have := frozen_used run
-  change 8 * ((24 * cap + 7) / 8) ≤ 8 * (2 ^ 42 - arena.used s.mem)
+  change 8 * ((24 * cap + 7) / 8) ≤ 8 * (0xf1fff800000 - arena.used s.mem)
   omega
 
 /-- The addresses of the four objects at the last answer of the runtime. The

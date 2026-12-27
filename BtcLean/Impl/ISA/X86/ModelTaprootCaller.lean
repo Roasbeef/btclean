@@ -33,7 +33,7 @@ variable {i depth room most : Nat} {input : TxIn} {key sig : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {f : Flags} {ctx : SpendContext} {o : TxOut}
   {amount : Word}
 
-private theorem ledge_nat : ledge.toNat = 0x700000000000 := rfl
+private theorem ledge_nat : ledge.toNat = 0x7e0000000000 := rfl
 
 /-- The witness is among the inputs of Execute. -/
 private theorem stored_above (few : items.flatten.length ≤ 2 ^ 40) :
@@ -96,10 +96,10 @@ private theorem key_parses (size : key.length = 32) : Spend.Parses (versionOneSc
 
 /-- The example memory meets every premise about the caller of a Taproot output. -/
 theorem minted_tap (l : Fits ctx.tx.body i input [] (versionOneScript key))
-    (few : items.length ≤ 2000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
+    (few : items.length ≤ 4000000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
     (own : ctx.tx.inputWitness i = items) (paired : flags.p2sh = true)
     (active : flags.witness = true ∧ flags.taproot = true) (size : key.length = 32)
-    (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (2 ^ 42 - 38838)) :
+    (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38838)) :
     TapCaller permissions lasts Stored respond heap (seat depth) room
       (minted ctx.tx.body i input (versionOneScript key) items ctx.spentOutputs amount)
       (keyRegisters flags i (versionOneScript key) amount) f old 0 0x400000
@@ -165,18 +165,18 @@ theorem minted_tap (l : Fits ctx.tx.body i input [] (versionOneScript key))
           omega
         exact ⟨.inr (.inl (by omega)), fun other => by have := records other; omega⟩
       rw [heap, GoHeap.guarded_room (cached_frozen (.single last) cached)]
-      change room ≤ 8 * (2 ^ 42 - arena.used s.mem)
+      change room ≤ 8 * (0xf1fff800000 - arena.used s.mem)
       omega }
 
 /-- The example memory meets every premise about the caller of a spend with signatures. -/
 theorem minted_signed (l : Fits ctx.tx.body i input [] (versionOneScript key))
-    (few : items.length ≤ 2000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
+    (few : items.length ≤ 4000000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
     (own : ctx.tx.inputWitness i = items) (paired : flags.p2sh = true)
     (active : flags.witness = true ∧ flags.taproot = true) (size : key.length = 32)
     (annex : ∀ x, annex? items = some x → (Script.Sighash.serializeScriptCode x).length ≤ most)
     (spent : ctx.spentOutputs.length = ctx.tx.body.inputs.val.length)
     (coin : ctx.spentOutputs[i]? = some o) (right : o.scriptPubKey.code.val = versionOneScript key)
-    (short : 434 ≤ most) (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (2 ^ 42 - 38838)) :
+    (short : 434 ≤ most) (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38838)) :
     SignCaller permissions lasts Stored respond heap (seat depth) room
       (minted ctx.tx.body i input (versionOneScript key) items ctx.spentOutputs o.value.toBitVec)
       (keyRegisters flags i (versionOneScript key) o.value.toBitVec) f old 0 0x400000
@@ -208,14 +208,14 @@ theorem minted_signed (l : Fits ctx.tx.body i input [] (versionOneScript key))
 
 /-- The example memory meets every premise about the caller of a key spend. -/
 theorem minted_caller (l : Fits ctx.tx.body i input [] (versionOneScript key))
-    (few : items.length ≤ 2000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
+    (few : items.length ≤ 4000000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
     (own : ctx.tx.inputWitness i = items) (paired : flags.p2sh = true)
     (active : flags.witness = true ∧ flags.taproot = true) (size : key.length = 32)
     (shape : stripAnnex items = [sig]) (lengths : sig.length ≤ most ∧
       ∀ x, annex? items = some x → (Script.Sighash.serializeScriptCode x).length ≤ most)
     (spent : ctx.spentOutputs.length = ctx.tx.body.inputs.val.length)
     (coin : ctx.spentOutputs[i]? = some o) (right : o.scriptPubKey.code.val = versionOneScript key)
-    (short : 434 ≤ most) (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (2 ^ 42 - 38838)) :
+    (short : 434 ≤ most) (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38838)) :
     KeyCaller permissions lasts Stored respond heap (seat depth) room
       (minted ctx.tx.body i input (versionOneScript key) items ctx.spentOutputs o.value.toBitVec)
       (keyRegisters flags i (versionOneScript key) o.value.toBitVec) f old 0 0x400000

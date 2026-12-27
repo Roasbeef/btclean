@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.X86.ModelRedeemStack
   Checked claims:
   * From the entry of NewEngine to the return of Execute, btcd agrees with the full Script
     check on every spend of a P2SH output whose redeem script is a version-zero witness program,
-    with at most 2,000 witness items.
+    with at most 4,000,000 witness items.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Model
@@ -67,11 +67,12 @@ theorem stocked_push (l : Fits body i input sig pk) (r : Room ledge items) :
     image (by simp [code, OpCheckSig.texts])⟩
 
 /-- The heap of the example is large enough for three scripts. -/
-theorem nested_reserve : Loop.nestedBudget heap levy spares ≤ 10546 * levy + 10000000 := by
+theorem nested_reserve : Loop.nestedBudget heap levy spares ≤ purse := by
   have := charged 24
   have := charged 96
+  have total : 10546 * levy + 10 ^ 10 ≤ purse := by decide
   unfold Loop.nestedBudget WitnessStart.startCost spares
-  generalize levy = most at *
+  generalize levy = most, purse = all at *
   omega
 
 /-- From NewEngine's entry to Execute's return, btcd agrees with the full Script check on every
@@ -83,7 +84,7 @@ theorem engine_nested_example (bounds : Spend.TxLimits tx.body)
     (left : input.scriptSig.code.val = pushEncoding redeem)
     (right : coin.output.scriptPubKey.code.val = pk) (lock : isPayToScriptHash pk = true)
     (found : witnessProgram? redeem = some (0, program)) (active : flags.witness = true)
-    (both : flags.p2sh = true) (many : (tx.inputWitness i).length ≤ 2000)
+    (both : flags.p2sh = true) (many : (tx.inputWitness i).length ≤ 4000000)
     (few : (tx.inputWitness i).flatten.length ≤ 2 ^ 40) :
     WitnessChecks true tx.body i input (pushEncoding redeem) pk (tx.inputWitness i)
       (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec flags f
@@ -100,9 +101,9 @@ theorem engine_nested_example (bounds : Spend.TxLimits tx.body)
   have h := witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
     (cache := WitnessFixture.cache ledge)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 2704)
-    (n := 10000 * levy + (10546 * levy + 10000000)) (given := none) l r rfl
+    (n := 10000 * levy + purse) (given := none) l r rfl
     (Spend.parses_of_isPushOnly (Loop.push_only (by omega))) (Spend.parses_of_scriptHash lock)
-    (fun _ => both) rfl (by decide) (by unfold levy; decide)
+    (fun _ => both) rfl (by decide) (by decide)
   obtain ⟨g, more⟩ := witness_supplies (given := none) l r
   obtain ⟨vm, pair, main, alt, s, cap, ret, run⟩ := h.nested_spends g more
     (stocked_arguments l r few rfl rfl (UInt64.ofBitVec_toBitVec _)) (stocked_hashes r few 0)

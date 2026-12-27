@@ -83,7 +83,7 @@ def lay (m : Memory) (a : Word) (bytes : List UInt8) : Memory := fun x =>
 def fetchAt : Word := 0x300000
 
 /-- The buffer for the message of an error. It lies above the arena of the model. -/
-def joinAt : Word := 0x300000000000
+def joinAt : Word := 0x798000000000
 
 /-- The reply to a call. For a longer array of bytes the runtime copies the old
 bytes, and the new array has no more room than requested. It appends one entry of 24

@@ -164,7 +164,7 @@ theorem keyEntry (l : Fits ctx.tx.body i input bytes pk)
         (unlock.bounds sig (by simp)).2
       refine ⟨⟨shared (by decide) more, cached_frozen path cached, small.trans ?_⟩,
         fun t bit answer done pushed effect => closes (by omega) more ?_ pushed effect⟩
-      · change _ ≤ 8 * (2 ^ 42 - arena.used v.mem)
+      · change _ ≤ 8 * (0xf1fff800000 - arena.used v.mem)
         omega
       omega }
 

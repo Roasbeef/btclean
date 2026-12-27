@@ -89,12 +89,10 @@ theorem agree_every_four (h : SpendInRange coins i tx input coin)
     BtcdRV64 flags coins i tx input coin link (scriptCheck flags coins i tx) ∧
       BtcdX86 flags coins i tx input coin f (scriptCheck flags coins i tx) ∧
       CoreRV64 flags coins i tx input coin ∧ CoreX86 flags coins i tx input coin g := by
-  have total := h.total
   refine ⟨RV64.Model.every_spend h.limits h.selected h.spent h.ordered h.unlocking.1 h.locking.1
       h.fits paired even,
     X86.Model.engine_agrees_example h.limits h.ordered h.selected h.spent rfl rfl h.unlocking
-      h.locking paired (h.few.trans (by decide)) (by omega) fun _ _ _ _ =>
-        ⟨rfl, fun _ _ _ split _ => ⟨h.tapscript split, by omega⟩⟩,
+      h.locking paired h.fits fun _ _ _ _ => rfl,
     RV64.CoreScriptHash.Loaded.exists_every h.loaded h.outputs paired,
     X86.ScriptHash.Loaded.exists_every h.loaded h.outputs paired⟩
 

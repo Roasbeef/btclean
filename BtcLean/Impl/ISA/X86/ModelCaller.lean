@@ -199,7 +199,7 @@ theorem live_low (alive : Span live a n) (away : DisjointRead old 296 a n) (j : 
   rcases alive.2 j hj with low | high
   · exact low.1
   have := away j hj
-  rw [BitVec.toNat_sub, show old.toNat = 0x600000000000 from rfl] at this
+  rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl] at this
   omega
 
 /-- It misses the arena and the stack. -/
@@ -211,12 +211,12 @@ theorem live_apart (alive : Span live a n) (away : DisjointRead old 296 a n)
   omega
 
 /-- An object of the arena misses all frames. -/
-theorem object_clear {ptr : Word} (low : ptr.toNat + n ≤ 0x500000000000) :
+theorem object_clear {ptr : Word} (low : ptr.toNat + n ≤ 0x7b0000000000) :
     ClearAt true old ptr n := by
-  have one : (child old).toNat = 0x5fffffffff18 := by decide
-  have two : (child old - 8).toNat = 0x5fffffffff10 := by decide
-  have three : (child old - 40).toNat = 0x5ffffffffef0 := by decide
-  have four : old.toNat = 0x600000000000 := by decide
+  have one : (child old).toNat = 0x7cffffffff18 := by decide
+  have two : (child old - 8).toNat = 0x7cffffffff10 := by decide
+  have three : (child old - 40).toNat = 0x7cfffffffef0 := by decide
+  have four : old.toNat = 0x7d0000000000 := by decide
   exact ⟨⟨apart (by omega) (by omega) (.inr (by omega)),
     apart (by omega) (by omega) (.inr (by omega)), apart (by omega) (by omega) (.inr (by omega))⟩,
     apart (by omega) (by omega) (.inr (by omega))⟩

@@ -38,8 +38,8 @@ def arena : GoBump writerAssert where
   cache := 0xfe0010
   table := 0xfe0030
   low := 0x4000000
-  size := 2 ^ 42
-  floor := 2 ^ 46
+  size := 0xf1fff800000
+  floor := 0x7a0000000000
   cells := rfl
   aligned := by decide
   order := by decide
@@ -54,13 +54,13 @@ def permissions : Permissions where
   protectedCode _ run write := by have := write.1; omega
 
 /-- The frame of NewEngine. -/
-def old : Word := 0x600000000000
+def old : Word := 0x7d0000000000
 
 /-- What the caller relies on: everything below the arena except for the
 allocator's records, and the upper part of the frame. -/
 def live (x : Word) : Prop :=
   (x.toNat < 0x4000000 ∧ ¬arena.Record x) ∨
-    0x600000000048 ≤ x.toNat ∧ x.toNat < 0x600000000128
+    0x7d0000000048 ≤ x.toNat ∧ x.toNat < 0x7d0000000128
 
 /-- The first memory. -/
 def start (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8) : Memory := fun x =>
@@ -97,14 +97,14 @@ theorem user : Canonical permissions := by
 /-- A byte below the arena and outside the records never changes. -/
 theorem lasting (low : x.toNat < 0x4000000) (free : ¬arena.Record x) : Lasting live old x := by
   refine ⟨.inl ⟨low, free⟩, ?_⟩
-  rw [BitVec.toNat_sub, show old.toNat = 0x600000000000 from rfl]
+  rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl]
   omega
 
 /-- A lasting byte lies below the arena. -/
 theorem lasting_low (h : Lasting live old x) : x.toNat < 0x4000000 ∧ ¬arena.Record x := by
   obtain ⟨low | high, away⟩ := h
   · exact low
-  rw [BitVec.toNat_sub, show old.toNat = 0x600000000000 from rfl] at away
+  rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl] at away
   omega
 
 /-- A byte of the linked program. It lies between the scripts and the table of inputs. -/

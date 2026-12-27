@@ -47,7 +47,7 @@ theorem stocked_guard (l : Fits body i input sig pk) (r : Room ledge items) :
 /-- A script is still an input of the parser. -/
 private theorem script_input (r : Room ledge items) {cap : Word}
     (h : ParseInput permissions live (start body i input sig pk) old thread a cap bytes)
-    (low : 0x4058 ≤ a.toNat) (high : a.toNat + bytes.length ≤ 0x6000000000d0) :
+    (low : 0x4058 ≤ a.toNat) (high : a.toNat + bytes.length ≤ 0x7d00000000d0) :
     ParseInput permissions Relied (stocked body i input sig pk items given) old thread a cap
       bytes :=
   { h with
@@ -63,7 +63,7 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
     (index : ctx.index = i) (left : Spend.Parses sig) (right : Spend.Parses pk)
     (paired : flags.witness = true → flags.p2sh = true)
     (own : ctx.tx.inputWitness i = items) (small : depth ≤ 2 ^ 40)
-    (room : n ≤ 8 * (2 ^ 42 - 6081)) :
+    (room : n ≤ 8 * (0xf1fff800000 - 6081)) :
     EngineCaller permissions Relied (Lasting Relied old) respond heap (seat depth) n
       (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount cache) f old 0
       0x400000 (pk := pk) (stockedEntry l r) flags ctx := by
@@ -165,7 +165,7 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
         (guard_held.mono fun _ => lasting_relied) fun x mine =>
           ⟨(relied_place mine).1.imp_right .inr, (relied_place mine).2⟩, ?_⟩
       rw [heap, GoHeap.guarded_room cached]
-      change n ≤ 8 * (2 ^ 42 - arena.used s.mem)
+      change n ≤ 8 * (0xf1fff800000 - arena.used s.mem)
       have := count.2
       omega }
 
@@ -173,7 +173,7 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
 theorem witness_fetch (r : Room ledge items) :
     FetchArguments (stocked body i input sig pk items none) (asking flags i pk amount) old := by
   refine ⟨?_, (Spend.TxRead.Spans.keep (P := fun x : Word =>
-    x.toNat < 0x700000000000 ∧ 0x4058 ≤ x.toNat) (fun _ h =>
+    x.toNat < 0x7e0000000000 ∧ 0x4058 ≤ x.toNat) (fun _ h =>
       WitnessFixture.outside r h.1 (.inr h.2)) (interval (by decide) fun x lo hi =>
         ⟨hi.trans_le (by decide), Nat.le_trans (by decide) lo⟩)).trans
     (high_zero (by decide) (by decide))⟩

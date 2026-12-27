@@ -347,8 +347,8 @@ theorem arrived : PayToHash.Called site (arriving mark body i input sig pk flags
 
 /-- The arena has room for the whole run. -/
 theorem board_room :
-    arena.heap.room (board true body i input sig pk flags) = 8 * (2 ^ 42 - 6070) := by
-  change 8 * (2 ^ 42 - arena.used _) = _
+    arena.heap.room (board true body i input sig pk flags) = 8 * (0xf1fff800000 - 6070) := by
+  change 8 * (0xf1fff800000 - arena.used _) = _
   rw [board_used]
 
 private theorem charge_le (n : Nat) : arena.heap.charge n ≤ n + 7 := by

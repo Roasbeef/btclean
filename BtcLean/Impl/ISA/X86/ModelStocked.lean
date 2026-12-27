@@ -48,7 +48,7 @@ def stocked (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
     (WitnessFixture.parts ledge body items)) (given.parts body (word pk.length))
 
 /-- What the caller relies on: the bytes of the example and the memory above the stack. -/
-def Relied (x : Word) : Prop := live x ∨ 0x700000000000 ≤ x.toNat
+def Relied (x : Word) : Prop := live x ∨ 0x7e0000000000 ≤ x.toNat
 
 /-- The registers of the caller. It passes the amount and a pointer to the cached hashes. For a
 caller without cached hashes this pointer is nil. -/
@@ -72,15 +72,15 @@ theorem relied_busy (h : Relied x) : Busy 0 x := by
 theorem lasting_relied (h : Lasting live old x) : Lasting Relied old x := ⟨.inl h.1, h.2⟩
 
 /-- NewEngine keeps the bytes above the stack. -/
-theorem relied_high (high : 0x700000000000 ≤ x.toNat) : Lasting Relied old x := by
+theorem relied_high (high : 0x7e0000000000 ≤ x.toNat) : Lasting Relied old x := by
   refine ⟨.inr high, ?_⟩
   have := x.isLt
-  rw [BitVec.toNat_sub, show old.toNat = 0x600000000000 from rfl]
+  rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl]
   omega
 
 /-- What NewEngine keeps lies below the arena or above the stack. -/
 theorem relied_place (h : Lasting Relied old x) :
-    (x.toNat < 0x4000000 ∨ 0x700000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
+    (x.toNat < 0x4000000 ∨ 0x7e0000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
   obtain ⟨old' | high, away⟩ := h
   · exact (lasting_low ⟨old', away⟩).imp_left .inl
   refine ⟨.inr high, fun mine => ?_⟩
@@ -89,7 +89,7 @@ theorem relied_place (h : Lasting Relied old x) :
 
 /-- A range of these bytes misses the arena and the stack. -/
 theorem relied_apart (alive : Span Relied a n) (away : DisjointRead old 296 a n)
-    (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ 0x700000000000) :
+    (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ 0x7e0000000000) :
     DisjointRead b k a n := by
   intro j hj
   have := (relied_place ⟨alive.2 j hj, away j hj⟩).1
@@ -98,8 +98,8 @@ theorem relied_apart (alive : Span Relied a n) (away : DisjointRead old 296 a n)
 
 /-- The parts for spent outputs change only the two arguments for the fetcher, and bytes behind
 the cached hashes. -/
-theorem stocked_outside (r : Room ledge items) (away : x.toNat < 0x6000000000d0 ∨
-      0x6000000000e0 ≤ x.toNat ∧ x.toNat < 0x700000010060 ∨ 0x700000020000 ≤ x.toNat) :
+theorem stocked_outside (r : Room ledge items) (away : x.toNat < 0x7d00000000d0 ∨
+      0x7d00000000e0 ≤ x.toNat ∧ x.toNat < 0x7e0008000060 ∨ 0x7e0008010000 ≤ x.toNat) :
     stocked body i input sig pk items given x =
       Segment.loadWith (start body i input sig pk) (WitnessFixture.parts ledge body items) x := by
   cases given with
@@ -114,17 +114,17 @@ theorem stocked_witness (r : Room ledge items) :
   | some one => exact coined_witness r (WitnessFixture.installed r)
 
 /-- Below the arguments of NewEngine for the fetcher, the witness changes only one slice. -/
-theorem stocked_same (r : Room ledge items) (few : x.toNat < 0x6000000000d0)
+theorem stocked_same (r : Room ledge items) (few : x.toNat < 0x7d00000000d0)
     (away : x.toNat < 0x4040 ∨ 0x4058 ≤ x.toNat) :
     stocked body i input sig pk items given x = start body i input sig pk x :=
   (stocked_outside r (.inl few)).trans
     (WitnessFixture.outside r (few.trans (by decide)) away)
 
 /-- A read below these arguments and outside this slice. -/
-theorem stocked_read (r : Room ledge items) (few : a.toNat + n ≤ 0x6000000000d0)
+theorem stocked_read (r : Room ledge items) (few : a.toNat + n ≤ 0x7d00000000d0)
     (away : a.toNat + n ≤ 0x4040 ∨ 0x4058 ≤ a.toNat) :
     readLE (stocked body i input sig pk items given) a n = readLE (start body i input sig pk) a n :=
-  Spans.keep (P := fun x : Word => x.toNat < 0x6000000000d0 ∧ (x.toNat < 0x4040 ∨ 0x4058 ≤ x.toNat))
+  Spans.keep (P := fun x : Word => x.toNat < 0x7d00000000d0 ∧ (x.toNat < 0x4040 ∨ 0x4058 ≤ x.toNat))
     (fun _ h => stocked_same r h.1 h.2) (interval (by omega) fun x lo hi => by omega)
 
 /-- A linked symbol. -/
@@ -167,7 +167,7 @@ theorem stocked_tables (l : Fits body i input sig pk) (r : Room ledge items) :
 /-- A field of the caller outside the slice of the witness. -/
 theorem stocked_field (r : Room ledge items)
     (h : Spend.Field (UserSpan permissions.readable) (start body i input sig pk) old a v)
-    (few : a.toNat + 8 ≤ 0x6000000000d0) (away : a.toNat + 8 ≤ 0x4040 ∨ 0x4058 ≤ a.toNat) :
+    (few : a.toNat + 8 ≤ 0x7d00000000d0) (away : a.toNat + 8 ≤ 0x4040 ∨ 0x4058 ≤ a.toNat) :
     Spend.Field (UserSpan permissions.readable) (stocked body i input sig pk items given) old a v :=
   ⟨h.1, h.2.1, (stocked_read r few away).trans h.2.2⟩
 
@@ -199,7 +199,7 @@ def stockedEntry (l : Fits body i input sig pk) (r : Room ledge items) :
 /-- The witness lies in the inputs. -/
 theorem stocked_above (few : items.flatten.length ≤ 2 ^ 40) :
     Above ledge items (Seen permissions (Lasting Relied old)) := fun x lo hi => by
-  rw [show ledge.toNat = 0x700000000000 from rfl] at lo hi
+  rw [show ledge.toNat = 0x7e0000000000 from rfl] at lo hi
   exact ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega, relied_high lo⟩
 
 /-- NewEngine finds the length of the witness. -/
@@ -254,8 +254,9 @@ theorem stocked_posted (l : Fits body i input sig pk) (r : Room ledge items) :
       simpa using (here low).2 0 (by decide)
   exact ⟨spans, ⟨full, by rw [same]; exact l.bounds.short⟩, lined, same, row⟩
 
-/-- The witness of the example has at most 2,000 items. -/
-theorem stocked_few (r : Room ledge items) : (things ledge items items.length).length ≤ 2000 := by
+/-- The witness of the example has at most 4,000,000 items. -/
+theorem stocked_few (r : Room ledge items) :
+    (things ledge items items.length).length ≤ 4000000 := by
   rw [WitnessFixture.things_length]
   exact r.2.2.1
 

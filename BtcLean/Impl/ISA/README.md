@@ -6155,7 +6155,8 @@ the transaction hashes that the caller must have prepared.
   [engine_agrees_example](X86/ModelEngineAgrees.lean) is one concrete state for
   a caller with cached hashes.
   [engine_agrees_late](X86/ModelEngineLate.lean) is one for a caller without
-  them, for a transaction with one input.
+  them, for a transaction with one input. As on RV64, the witness is any one
+  that fits in a block.
 * [RV64.CoreScriptHash.agree_every](RV64/CoreEverySpendVerify.lean) gives the
   return value and the status word of Core's VerifyScript on RV64, and
   [X86.ScriptHash.agree_every](X86/EverySpendVerify.lean) does so on x86-64.

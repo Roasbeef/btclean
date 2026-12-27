@@ -51,7 +51,7 @@ theorem growth_loaded (l : Fits body i input sig pk) :
 
 /-- So the linked code of Write and WriteByte gives the facts that their callers need. -/
 theorem writes_run (l : Fits body i input sig pk) (small : most < 2 ^ 58) (deep : 304 ≤ depth)
-    (price : 4 * most + 8199 ≤ fee) :
+    (price : 2 * most + 8199 ≤ fee) :
     WriteRuns permissions (Services.loopLibrary arena) heap depth most fee Rooted
       (start body i input sig pk) :=
   (growth_loaded l).runs (linked_root l (by simp [code, keySpend]))

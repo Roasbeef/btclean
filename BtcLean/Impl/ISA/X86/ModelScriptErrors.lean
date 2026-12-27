@@ -42,13 +42,13 @@ theorem Low.fixed (low : Low a n) : Span Fixed a n :=
   low.held.mono fun _ h => relied_fixed (.inl h.2.1)
 
 /-- A range in the stack or above it. -/
-theorem high_fixed (low : 0x500000000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
+theorem high_fixed (low : 0x7b0000000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
     Span Fixed a n :=
   interval fits fun x lo _ => ⟨.inr (by omega), fun mine => by
     have := records mine
     omega⟩
 
-private theorem frame_nat (low : 0x500000001000 ≤ sp.toNat) :
+private theorem frame_nat (low : 0x7b0000001000 ≤ sp.toNat) :
     (Next.frame sp).toNat = sp.toNat - 112 ∧ (Next.frame sp - 8).toNat = sp.toNat - 120 := by
   have := sp.isLt
   simp only [Next.frame, BitVec.toNat_sub, BitVec.reduceToNat]
@@ -60,9 +60,9 @@ private theorem add_nat {k : Nat} (small : a.toNat + k < 2 ^ 64) :
   omega
 
 /-- A range below the arena misses all writes of the tokenizer. -/
-private theorem low_away (low : Low a n) (at_ : 0x500000001000 ≤ sp.toNat)
-    (top : sp.toNat ≤ 0x700000000000) (rec : 0x500000001000 ≤ tok.toNat)
-    (high : tok.toNat ≤ 0x700000000000) : (Next.writes sp tok).Away a n := by
+private theorem low_away (low : Low a n) (at_ : 0x7b0000001000 ≤ sp.toNat)
+    (top : sp.toNat ≤ 0x7e0000000000) (rec : 0x7b0000001000 ≤ tok.toNat)
+    (high : tok.toNat ≤ 0x7e0000000000) : (Next.writes sp tok).Away a n := by
   obtain ⟨one, two⟩ := frame_nat at_
   have spill : (Next.frame sp + 120).toNat = sp.toNat + 8 := by
     rw [show (120 : Word) = BitVec.ofNat 64 120 from rfl, add_nat (by omega)]
@@ -75,9 +75,9 @@ private theorem low_away (low : Low a n) (at_ : 0x500000001000 ≤ sp.toNat)
       (by change tok.toNat + 88 ≤ _; omega)⟩
 
 private theorem fixed_image (mem : (base, text) ∈ code ++ data)
-    (h : Loaded Relied old m base text access) (at_ : 0x500000001000 ≤ sp.toNat)
-    (top : sp.toNat ≤ 0x700000000000) (rec : 0x500000001000 ≤ tok.toNat)
-    (high : tok.toNat ≤ 0x700000000000) : (Next.writes sp tok).Image Fixed m base text :=
+    (h : Loaded Relied old m base text access) (at_ : 0x7b0000001000 ≤ sp.toNat)
+    (top : sp.toNat ≤ 0x7e0000000000) (rec : 0x7b0000001000 ≤ tok.toNat)
+    (high : tok.toNat ≤ 0x7e0000000000) : (Next.writes sp tok).Image Fixed m base text :=
   ⟨h.1, (symbol_low mem).fixed, low_away (symbol_low mem) at_ top rec high⟩
 
 private theorem table_low : Low btcdAMD64OpcodesBase (256 * 32) :=
@@ -90,8 +90,8 @@ private theorem barrier_low : Low btcdAMD64Barrier 4 := by
 /-- The tokenizer can build its error at each stack address of the example. -/
 private theorem layout (images : ∀ {base : Word} {text : Array (BitVec 8)}, (base, text) ∈ code →
       Loaded Relied old m base text (UserSpan permissions.executable base text.size))
-    (names : Names m btcdAMD64OpcodesBase amdData) (at_ : 0x500000001000 ≤ sp.toNat)
-    (gap : sp.toNat + 16 ≤ tok.toNat) (high : tok.toNat + 88 ≤ 0x700000000000) :
+    (names : Names m btcdAMD64OpcodesBase amdData) (at_ : 0x7b0000001000 ≤ sp.toNat)
+    (gap : sp.toNat + 16 ≤ tok.toNat) (high : tok.toNat + 88 ≤ 0x7e0000000000) :
     Next.ErrorLayout Fixed (Next.ErrorReadable permissions) m sp tok := by
   obtain ⟨one, two⟩ := frame_nat at_
   have spill : (Next.frame sp + 120).toNat = sp.toNat + 8 := by
@@ -131,8 +131,8 @@ private theorem layout (images : ∀ {base : Word} {text : Array (BitVec 8)}, (b
     flag := low_away barrier_low at_ (by omega) (by omega) (by omega) }
 
 /-- It can read the names of the opcodes and write to the stack. -/
-private theorem accesses (op : UInt8) (at_ : 0x500000001000 ≤ sp.toNat)
-    (high : sp.toNat ≤ 0x700000000000) : Next.ErrorAccess permissions sp op := by
+private theorem accesses (op : UInt8) (at_ : 0x7b0000001000 ≤ sp.toNat)
+    (high : sp.toNat ≤ 0x7e0000000000) : Next.ErrorAccess permissions sp op := by
   obtain ⟨one, two⟩ := frame_nat at_
   have spill : (Next.frame sp + 120).toNat = sp.toNat + 8 := by
     rw [show (120 : Word) = BitVec.ofNat 64 120 from rfl, add_nat (by omega)]
