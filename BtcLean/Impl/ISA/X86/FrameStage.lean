@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.FrameSeat
-import BtcLean.Impl.ISA.X86.SumCalls
 import BtcLean.Impl.ISA.X86.TaprootStage
+import BtcLean.Impl.ISA.X86.WriteRuns
 
 /-!
   # A routine with a buffer in its frame between two calls on x86-64
@@ -91,7 +91,7 @@ theorem room (h : On c l cost size msg s)
 
 /-- The function appends a slice. -/
 theorem write (h : On (Calls btcdAMD64BufferWriteBase b sp g) l cost size msg s)
-    (sums : SumCalls p lib H e most fee)
+    (sums : WriteRuns p lib H e most fee I start)
     (code : Linked p I start (btcdAMD64BufferWriteBase, btcdAMD64BufferWrite))
     (deep : 8 + e ≤ depth) (arg : s.regs 0 = sp + word bin) (at_ : s.regs 3 = src)
     (len : s.regs 1 = word input.length) (enough : input.length ≤ (s.regs 7).toNat)
@@ -111,9 +111,10 @@ theorem write (h : On (Calls btcdAMD64BufferWriteBase b sp g) l cost size msg s)
   have held : HeldBuffer p H ⟨s.regs 4, e, 40⟩ I (s.regs 0) ptr cap msg s.mem := by
     rw [arg, h.run.run.stack]
     exact buffer.held (k := 8) frame deep (by omega) high.1 rfl high.2.2
-  refine (sums.write I start ptr cap msg input s (h.run.enter frame code deep (by omega)) held
-    (by omega) (h.room left) len enough (by rw [at_]; exact source)
-    (by rw [arg, at_]; exact apart ptr cap buffer) (by rw [at_, len]; exact bytes)).run
+  refine (sums.write I start ptr cap msg input s (fun _ h => h) (fun _ _ => rfl)
+    (h.run.enter frame code deep (by omega)) held (by omega) (h.room left) len enough
+    (by rw [at_]; exact source) (by rw [arg, at_]; exact apart ptr cap buffer)
+    (by rw [at_, len]; exact bytes)).bind
     fun t ⟨ret, _, reply, effect⟩ => next t ⟨h.run.back ret, ?_, ?_⟩
   · rw [arg] at reply effect
     have effect := h.run.effect (qs := GoBuffer.objects (sp + word bin) ptr cap) frame (by omega)

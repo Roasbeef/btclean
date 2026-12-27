@@ -2,8 +2,8 @@ import BtcLean.Impl.ISA.LoopKeyRule
 import BtcLean.Impl.ISA.X86.EngineArguments
 import BtcLean.Impl.ISA.X86.EngineProgramCalled
 import BtcLean.Impl.ISA.X86.EngineVerdict
-import BtcLean.Impl.ISA.X86.TapPathCaller
 import BtcLean.Impl.ISA.X86.TapPathOpened
+import BtcLean.Impl.ISA.X86.TapReturned
 
 /-!
   # The engine that NewEngine returns for a Taproot output on x86-64
@@ -70,42 +70,46 @@ theorem cell_eq (index : r 6 = word i) : cell r q = q + word (8 * i) := by
   simp only [word, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
   omega
 
-/-- Every returned engine for a Taproot output holds the spend. -/
-theorem tap_opened {J : Word → Prop} {x : Word} {o : Word × Word}
-    (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := versionOneScript key) at_
-      flags ctx) (size : key.length = 32)
-    (slice : RV64.NewEngine.SliceAt m (Spend.TxRead.entry m (r 7 + 8) ctx.index + 64) wit
-      (word items.length) (word wcap)) (held : Witnessed p I m wit items)
-    (small : items.length < 2 ^ 29)
-    (ret : Rested false I vm pair main alt r x m at_.script (word ([] : List UInt8).length) at_.cap
-      s (some (nativeWords r 1 key.length)) o)
-    (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem) (cover : Covers vm pair I K) :
+/-- For every returned engine, Execute gets what it needs. The entry of the signed input is one more
+input. -/
+theorem TapCaller.returned
+    (h : TapCaller p live I respond H a room m r f old fs ra n rows row itab obj method out wit
+      items wcap key at_ flags ctx)
+    (ret : ReturnedFetched p live respond old fs vm pair main alt r f m at_.script at_.cap
+      (nativeWords r 1 key.length) n row obj method out q s) :
+    TapReturned p live I (withCell r q I) respond H a room m r f old fs ra wit items wcap key at_
+      flags ctx vm pair main alt (r 10) (q, n) s where
+  toEngineBase := h.toEngineBase
+  active := h.active
+  program := h.program
+  present := h.present.2
+  slice := h.body.2 ▸ h.slice
+  held := h.held
+  small := h.small
+  rested := h.rested (fetched_done ret).1
+  arrival := (h.later vm pair main alt q s ret).1
+  wide := fun _ => .inl
+  left := (h.later vm pair main alt q s ret).2
+
+/-- Every returned engine holds the spend. -/
+theorem TapReturned.opened {J : Word → Prop} {x : Word} {o : Word × Word}
+    (h : TapReturned p live I J respond H a room m r f old fs ra wit items wcap key at_ flags ctx vm
+      pair main alt x o s) (cover : Covers vm pair I K) :
     TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap K s.mem := by
-  obtain ⟨⟨text, read⟩, some'⟩ := h.native_text (witnessProgram_versionOne size)
-  refine ⟨h.spending_in ret arrival cover,
-    h.witness_held_in slice held small ret arrival cover text read some', ret.words, size, ?_, ?_,
-    ?_⟩
+  have ret := h.rested
+  obtain ⟨⟨text, read⟩, some'⟩ := h.native_text (witnessProgram_versionOne h.program)
+  refine ⟨h.spending_in ret h.arrival cover,
+    h.witness_held_in h.slice h.held h.small ret h.arrival cover text read some', ret.words,
+    h.program, ?_, ?_, ?_⟩
   · have fits := h.locking.fits
-    rw [key_length size] at fits
+    rw [key_length h.program] at fits
     have : (r 1 + -2).toNat = (r 1).toNat - 2 := by
       bv_omega
     omega
-  · have field := arrival.engine.read.field 0 128 (by decide)
+  · have field := h.arrival.engine.read.field 0 128 (by decide)
     rw [show vm + BitVec.ofNat 64 0 = vm from BitVec.add_zero vm] at field
     exact ⟨field.1, fun j lt => cover.first _ (hits_offset lt)⟩
   · rw [ret.arguments.1, h.mask]
     rfl
-
-/-- The returned engine holds the spend. -/
-theorem TapCaller.opened
-    (h : TapCaller p live I respond H a room m r f old fs ra n rows row itab obj method out wit
-      items wcap key at_ flags ctx)
-    (ret : ReturnedFetched p live respond old fs vm pair main alt r f m at_.script at_.cap
-      (nativeWords r 1 key.length) n row obj method out q s)
-    (arrival : Loop.Arrival p H a (r 14) (withCell r q I) vm pair main alt s.mem)
-    (cover : Covers vm pair I K) :
-    TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap K s.mem :=
-  tap_opened h.toEngineBase h.program (h.body.2 ▸ h.slice) h.held h.small
-    (h.rested (fetched_done ret).1) arrival cover
 
 end BtcLean.Impl.ISA.X86.WitnessTap

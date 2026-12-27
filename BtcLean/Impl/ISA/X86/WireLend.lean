@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.X86.WireBench
   # A buffer that a serializer takes and gives back on x86-64
 
   The routines around the wire writers get their buffers from the runtime.
-  Their callers see only the digest change.
+  Their callers see only the object behind the writer change.
 
   Checked claims:
   * An unused buffer becomes an object of the routine.
@@ -23,25 +23,28 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 namespace Port
 
-/-- The digest behind the method table `tab`, without other objects. -/
-abbrev bare (tab digest : Word) : Port := ⟨tab, digest, []⟩
+/-- The writer with the method table `tab` and the object `sink`, without other
+objects. -/
+abbrev bare (tab sink : Word) (kind : Sink := .digest) : Port := ⟨tab, sink, [], kind⟩
 
-/-- The digest and a buffer of `n` bytes. -/
-abbrev lent (tab digest b : Word) (n : Nat) : Port := ⟨tab, digest, [(b, n)]⟩
+/-- The writer and a buffer of `n` bytes. -/
+abbrev lent (tab sink b : Word) (n : Nat) (kind : Sink := .digest) : Port :=
+  ⟨tab, sink, [(b, n)], kind⟩
 
 end Port
 
 namespace Bench
 
-variable {p : Permissions} {H : GoHeap} {L : Layout} {tab digest b sp g : Word}
+variable {p : Permissions} {H : GoHeap} {L : Layout} {tab sink b sp g : Word} {kind : Sink}
   {depth cost more n : Nat} {I : Word → Prop} {start first m m' heap : Memory} {l l' : Fields}
   {msg out : List UInt8}
 
 /-- The routine takes an unused buffer. -/
-theorem borrow (h : Bench p H L (.bare tab digest) sp g depth I start first l cost msg m)
-    (new : New p H b n first m) (clear : DisjointRead b n digest 120)
+theorem borrow (h : Bench p H L (.bare tab sink kind) sp g depth I start first l cost msg m)
+    (new : New p H b n first m)
+    (clear : ∀ r ∈ (Port.bare tab sink kind).parts m, DisjointRead b n r.1 r.2)
     (frame : GoFrame p H ⟨sp, depth, L.top⟩ g I start first) :
-    Bench p H L (.lent tab digest b n) sp g depth I start m l 0 msg m where
+    Bench p H L (.lent tab sink b n kind) sp g depth I start m l 0 msg m where
   kept := h.kept
   effect := .refl
   desk := {
@@ -53,42 +56,52 @@ theorem borrow (h : Bench p H L (.bare tab digest) sp g depth I start first l co
     clear := fun o one => by
       obtain rfl := List.mem_singleton.mp one
       exact clear }
+  took := h.desk.sink.took
+
+/-- What the routine changed with the buffer. -/
+private theorem hides (h : Bench p H L (.bare tab sink kind) sp g depth I start first l cost msg m)
+    (new : New p H b n first m)
+    (k : Bench p H L (.lent tab sink b n kind) sp g depth I start m l' more out m') :
+    GoEffect p writerAssert H sp ((Port.bare tab sink kind).area first L sp) (cost + more) first
+      m' := by
+  refine h.effect.renew k.effect fun q mem => ?_
+  rcases List.mem_append.mp mem with mem | mem
+  · rcases h.took.fresh q mem with old | free
+    · exact .inl ⟨q, List.mem_append_left _ old, .refl q⟩
+    exact .inr free
+  rcases List.mem_append.mp mem with mem | mem
+  · obtain rfl := List.mem_singleton.mp mem
+    exact .inr new.free
+  exact .inl ⟨q, List.mem_append_right _ (List.mem_append_right _ mem), .refl q⟩
 
 /-- The routine gives the buffer back. -/
-theorem restore (h : Bench p H L (.bare tab digest) sp g depth I start first l cost msg m)
+theorem restore (h : Bench p H L (.bare tab sink kind) sp g depth I start first l cost msg m)
     (new : New p H b n first m)
-    (k : Bench p H L (.lent tab digest b n) sp g depth I start m l' more out m')
+    (k : Bench p H L (.lent tab sink b n kind) sp g depth I start m l' more out m')
     (gift : GoGift p writerAssert H sp b n [] 0 m' heap) :
-    Bench p H L (.bare tab digest) sp g depth I start first l' (cost + more) out heap := by
+    Bench p H L (.bare tab sink kind) sp g depth I start first l' (cost + more) out heap := by
   have own := k.desk.objects _ (.head _)
-  have clear := k.desk.clear _ (.head _)
-  have sink := k.desk.sink
+  have ⟨holds, same⟩ := k.desk.sink.gifted gift (k.desk.clear _ (.head _))
   refine ⟨k.kept.gifted (k := 0) (gift.mono fun _ mem => by cases mem) own
-    (fun q mem => ⟨k.kept.inside q mem, fun r one => ?_⟩) (Nat.zero_le _), ?_, ?_⟩
+    (fun q mem => ⟨k.kept.inside q mem, fun r one => ?_⟩) (Nat.zero_le _),
+    (hides h new k).release new.free (gift.mono fun _ mem => by cases mem),
+    ⟨?_, holds, nofun, nofun⟩,
+    (h.took.trans k.took h.effect.grown k.effect.grown : Port.Took _ _ _ _ _ _).stay holds same⟩
   · obtain rfl := List.mem_singleton.mp one
     exact ⟨Nat.zero_le _, .inl (Nat.zero_le _)⟩
-  · refine (h.effect.absorb new.free (k.effect.mono fun r mem => ⟨r, ?_, .refl r⟩)).release
-      new.free (gift.mono fun _ mem => by cases mem)
-    simp only [Port.area, List.mem_cons, List.mem_append, List.not_mem_nil, or_false,
-      false_or] at mem ⊢
-    tauto
-  refine ⟨gift.tables _ k.desk.table, ⟨{ sink.toGoOwned with safe := ⟨sink.safe.1, fun i hi =>
-    ⟨gift.live _ (sink.safe.2 i hi).live (clear i hi), (sink.safe.2 i hi).user,
-      (sink.safe.2 i hi).high⟩⟩ }, sink.aligned, ?_⟩, nofun, nofun⟩
-  exact GoSink.stream_same sink.stream fun i hi =>
-    gift.kept _ (sink.safe.2 i hi) (clear i hi) fun _ mem => by cases mem
+  cases kind
+  · exact gift.tables _ k.desk.table
+  exact k.desk.table
 
 /-- The routine leaves a buffer that its caller does not know. -/
-theorem abandon (h : Bench p H L (.bare tab digest) sp g depth I start first l cost msg m)
+theorem abandon (h : Bench p H L (.bare tab sink kind) sp g depth I start first l cost msg m)
     (new : New p H b n first m)
-    (k : Bench p H L (.lent tab digest b n) sp g depth I start m l' more out m') :
-    Bench p H L (.bare tab digest) sp g depth I start first l' (cost + more) out m' where
+    (k : Bench p H L (.lent tab sink b n kind) sp g depth I start m l' more out m') :
+    Bench p H L (.bare tab sink kind) sp g depth I start first l' (cost + more) out m' where
   kept := k.kept
-  effect := h.effect.absorb new.free (k.effect.mono fun r mem => ⟨r, by
-    simp only [Port.area, List.mem_cons, List.mem_append, List.not_mem_nil, or_false,
-      false_or] at mem ⊢
-    tauto, .refl r⟩)
+  effect := hides h new k
   desk := ⟨k.desk.table, k.desk.sink, nofun, nofun⟩
+  took := h.took.trans k.took h.effect.grown k.effect.grown
 
 end Bench
 

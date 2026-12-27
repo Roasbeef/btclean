@@ -86,6 +86,10 @@ theorem commitNone {good : Prop} (tools : TreeTools p lib H I start e fee most)
     (by simp [treeConstants])
   have equal := tools.texts (btcdAMD64InterfaceEqualBase, btcdAMD64InterfaceEqual)
     (by simp [treeTexts])
+  have table := tools.constants (btcdAMD64ErrorStringITabBase, btcdAMD64ErrorStringITab)
+    (by simp [treeConstants])
+  have type := tools.constants (btcdAMD64ErrorStringPointerTypeBase,
+    btcdAMD64ErrorStringPointerType) (by simp [treeConstants])
   have push : 8 ≤ depth := by omega
   have saved : ((200, 8, link) : Nat × Nat × Word) ∈ keyedFields link r err data odd := by simp
   -- The test for the second tweak error and the return of another error.
@@ -102,9 +106,8 @@ theorem commitNone {good : Prop} (tools : TreeTools p lib H I start e fee most)
       exact (hu.locals.weaken (by omega)).forget (List.forall_mem_nil _)
     by_cases tag : t.regs 3 = errorTag
     · refine .block (infinityCall user code infinity ht push tag) fun v ⟨hv, v0⟩ => ?_
-      refine (tools.calls.errors I start v (hv.run.enter hv.locals.frame equal deep (by decide))
-        (range.now hv.locals.frame) (v0.trans
-          (error_tag user range hv.locals.frame (.inl rfl)).1.2.symm)).run
+      refine .block (InterfaceEqual.equal_run
+        (hv.run.enter hv.locals.frame equal deep (by decide)) equal user tools.deep table type v0)
         fun w ⟨back, _, effect⟩ => ?_
       have hw := hv.reply (n := 24) push back effect (of_decide_eq_true rfl) (by decide)
         (by decide)
@@ -116,9 +119,8 @@ theorem commitNone {good : Prop} (tools : TreeTools p lib H I start e fee most)
     exact last u hu (same.trans t3)
   by_cases tag : s.regs 3 = errorTag
   · refine .block (rangeCall user code range h push tag) fun v ⟨hv, v0⟩ => ?_
-    refine (tools.calls.errors I start v (hv.run.enter hv.locals.frame equal deep (by decide))
-      (range.now hv.locals.frame) (v0.trans
-        (error_tag user range hv.locals.frame (.inl rfl)).1.2.symm)).run
+    refine .block (InterfaceEqual.equal_run
+      (hv.run.enter hv.locals.frame equal deep (by decide)) equal user tools.deep table type v0)
       fun w ⟨back, _, effect⟩ => ?_
     have hw := hv.reply (n := 24) push back effect (of_decide_eq_true rfl) (by decide)
       (by decide)

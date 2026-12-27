@@ -16,6 +16,7 @@ import BtcLean.Impl.ISA.X86.TreePathEngine
   * For every such spend, NewEngine returns an engine, and Execute agrees with
     the full Script check. This includes every tapscript, and also the spends
     of the script path that have a verdict before any script runs.
+  * Execute agrees also on an engine with hashes that NewEngine computed.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -117,6 +118,73 @@ theorem EngineBase.taproot {room more : Nat} {ctx : SpendContext}
   later := fun _ _ _ _ _ _ ret =>
     (F.later _ _ _ _ _ _ _ ret.lookedUp).imp_right enough.trans
 
+/-- The bytes of an item of the witness are not too long. -/
+private theorem item_short {x : List UInt8} (short : ∀ y ∈ items, y.bytes.length < 2 ^ 31 ∧
+      (Script.Sighash.serializeScriptCode y.bytes).length + 1 ≤ most)
+    (mem : x ∈ (items.map Item.bytes).reverse) :
+    x.length < 2 ^ 31 ∧ (Script.Sighash.serializeScriptCode x).length + 1 ≤ most := by
+  obtain ⟨y, own, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp mem)
+  exact short y own
+
+/-- For every spend of a Taproot output, Execute agrees with the full Script check on every engine
+that NewEngine returns. The signature hash reads its inputs only if there is a witness. -/
+theorem TaprootSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word}
+    {s : State} (g : TaprootSupplies p lib H a fee I m tx.body base F need call extra most)
+    (h : TapReturned p live I J respond H a (34 * F + spare) m r f old fs ra wit items wcap key at_
+      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s)
+    (sign : items ≠ [] → SignInputs p J s.mem ⟨coins.map Coin.output, i, tx⟩ x o most)
+    (lengths : 64 ≤ most ∧ ∀ y ∈ items, y.bytes.length < 2 ^ 31 ∧
+      (Script.Sighash.serializeScriptCode y.bytes).length + 1 ≤ most)
+    (leaf : TapscriptSupplies p lib H a fee I m tx.body base F need call extra most spare key
+      (tx.inputWitness i))
+    (rich : taprootBudget H base call extra (tx.inputWitness i) ≤ spare)
+    (selected : tx.body.inputs.val[i]? = some input) (coined : coins[i]? = some coin)
+    (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
+    (right : coin.output.scriptPubKey.code.val = versionOneScript key)
+    (witness : tx.inputWitness i = (items.map Item.bytes).reverse) :
+    Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  by_cases blank : items = []
+  · subst blank
+    refine h.empty_agrees g.1.toTapSupplies ?_ selected coined ordered left right witness
+    unfold taprootBudget WitnessTap.tapBudget at rich
+    unfold WitnessTap.tapBudget
+    omega
+  have sign := sign blank
+  rw [witness] at rich leaf
+  unfold taprootBudget WitnessTap.tapBudget at rich
+  have item {x : List UInt8} := item_short (x := x) lengths.2
+  have annex : ∀ y, annex? (items.map Item.bytes).reverse = some y →
+      (Script.Sighash.serializeScriptCode y).length ≤ most :=
+    fun y mem => (item (annex_mem mem)).2.trans' (Nat.le_succ _)
+  rcases taproot_paths (items.map Item.bytes).reverse with none | ⟨sig, one⟩ |
+      ⟨control, script, inputs, split⟩
+  · exact absurd (by simpa using none) blank
+  · have some_ : sig ∈ (items.map Item.bytes).reverse := stripped_mem (by rw [one]; simp)
+    refine key_agrees h sign g.1 one ?_ annex ?_ selected coined left right witness
+    · have := (item some_).2
+      unfold Script.Sighash.serializeScriptCode at this
+      rw [List.length_append] at this
+      omega
+    unfold keyBudget WitnessTap.tapBudget
+    omega
+  · have mem : script ∈ (items.map Item.bytes).reverse := stripped_mem (by
+      rw [← List.mem_reverse, split]
+      simp)
+    cases early : earlyVerdict key control script with
+    | none =>
+      obtain ⟨supplies, weight, budget, crowd⟩ := leaf control script inputs split early
+      exact supplies.agrees h sign annex split early ⟨(item mem).1, lengths.1, (item mem).2⟩ weight
+        budget crowd selected coined ordered left right witness
+    | some ok =>
+    refine g.2.agrees h split early ⟨(item mem).1, lengths.1, (item mem).2⟩ ?_ selected coined
+      ordered left right witness
+    have last : (stripAnnex (items.map Item.bytes).reverse).getLast?.getD [] = control := by
+      rw [← List.head?_reverse, split]
+      rfl
+    rw [last] at rich
+    unfold WitnessTap.tapBudget
+    omega
+
 /-- For every spend of a Taproot output, NewEngine returns an engine, and Execute agrees with the
 full Script check. -/
 theorem TaprootSupplies.spends
@@ -134,50 +202,15 @@ theorem TaprootSupplies.spends
     ∃ vm pair main alt q s, ReturnedFetched p live respond old fs vm pair main alt r f m at_.script
         at_.cap (nativeWords r 1 key.length) n row obj method out q s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  rw [witness] at rich leaf
-  unfold taprootBudget WitnessTap.tapBudget at rich
-  have item {x : List UInt8} (mem : x ∈ (items.map Item.bytes).reverse) : x.length < 2 ^ 31 ∧
-      (Script.Sighash.serializeScriptCode x).length + 1 ≤ most := by
-    obtain ⟨y, own, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp mem)
-    exact t.lengths.2 y own
   have signs : SignCaller p live I respond H a (34 * F + spare) m r f old fs ra n rows row itab obj
       method out wit items wcap most key at_ flags ⟨coins.map Coin.output, i, tx⟩ := { h with
-    annex := fun x mem => (item (annex_mem mem)).2.trans' (Nat.le_succ _)
+    annex := fun x mem => (item_short t.lengths.2 (annex_mem mem)).2.trans' (Nat.le_succ _)
     cached := t.cached
     spent := by simpa using ordered
     output := t.output }
-  rcases taproot_paths (items.map Item.bytes).reverse with none | ⟨sig, one⟩ |
-      ⟨control, script, inputs, split⟩
-  · obtain rfl : items = [] := by simpa using none
-    exact h.spends_empty g.1.toTapSupplies (by unfold WitnessTap.tapBudget; omega) selected coined
-      ordered left right witness
-  · have some_ : sig ∈ (items.map Item.bytes).reverse := stripped_mem (by rw [one]; simp)
-    refine KeyCaller.spends (sig := sig) { signs with
-      shape := one
-      length := ?_ } g.1 ?_ selected coined left right witness
-    · have := (item some_).2
-      unfold Script.Sighash.serializeScriptCode at this
-      rw [List.length_append] at this
-      omega
-    unfold keyBudget WitnessTap.tapBudget
-    omega
-  · have mem : script ∈ (items.map Item.bytes).reverse := stripped_mem (by
-      rw [← List.mem_reverse, split]
-      simp)
-    cases early : earlyVerdict key control script with
-    | none =>
-      obtain ⟨supplies, weight, budget, crowd⟩ := leaf control script inputs split early
-      exact supplies.spends signs split early ⟨(item mem).1, t.lengths.1, (item mem).2⟩ weight
-        budget crowd selected coined ordered left right witness
-    | some ok =>
-    refine g.2.spends h split early ⟨(item mem).1, t.lengths.1, (item mem).2⟩ ?_ selected coined
-      ordered left right witness
-    have last : (stripAnnex (items.map Item.bytes).reverse).getLast?.getD [] = control := by
-      rw [← List.head?_reverse, split]
-      rfl
-    rw [last] at rich
-    unfold WitnessTap.tapBudget
-    omega
+  obtain ⟨vm, pair, main, alt, q, s, ret⟩ := h.returns
+  exact ⟨vm, pair, main, alt, q, s, ret, g.agrees (h.returned ret) (fun _ => signs.signs ret)
+    t.lengths leaf rich selected coined ordered left right witness⟩
 
 /-- What a spend of the Taproot output with the key `key` needs besides the arguments for every
 witness. The caller passes a fetcher. The supplies of Execute cover the check of the witness, and

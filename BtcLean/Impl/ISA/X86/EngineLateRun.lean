@@ -107,6 +107,8 @@ structure LateDone (p : Permissions) (H : GoHeap) (sp g : Word) (D : Nat) (I : W
   success : s.regs 3 = 0 ∧ s.regs 1 = 0
   /-- The hashes lie in a new object of 256 bytes. -/
   own : GoLocals.Fresh p H ⟨sp, D, 288⟩ I start s.mem [(x, 256)]
+  /-- The table is aligned. -/
+  lined : q.toNat % 8 = 0
   /-- The table holds the spent outputs. -/
   rows : SpentTable (Loaned p H sp D I start s.mem) s.mem q outs most
   /-- The object has the hashes for the version 0 rules. -/
@@ -215,7 +217,7 @@ theorem lateRun (sup : HashSupplies p lib H I s.mem e fee most tx itab obj metho
       have := hits_offset (a := z.regs 0) (n := 256) (i := off + i) (by omega)
       rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc] at this⟩⟩
   have all := h15.follow h6
-  refine ⟨v.regs 0, z.regs 0, ?_, run, base, engine, ⟨r3, r1⟩, fun r mem => ?_,
+  refine ⟨v.regs 0, z.regs 0, ?_, run, base, engine, ⟨r3, r1⟩, fun r mem => ?_, F.lined,
     (rows.kept fun b => h5.keeps own).kept fun b => h6.keeps own, fun out mem kind => ?_,
     fun j input out at_ one kind some => ?_⟩
   · simpa [Nat.add_assoc] using all

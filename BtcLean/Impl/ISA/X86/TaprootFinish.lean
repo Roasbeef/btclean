@@ -164,14 +164,8 @@ theorem Stage.finish (h : At (Runs (here + 1768) sp g) fields cost size msg s)
       Served p lib post t) : Served p lib post s := by
   obtain ⟨ptr, cap, buffer⟩ := h.seat.buffer
   refine .block (passMessage h env none buffer)
-    fun t ⟨ht, buffer, t0, t3, t1, t7, t6, t8⟩ => ?_
+    fun t ⟨ht, buffer, t0, t3, t1, t7, t6, _⟩ => ?_
   have frame := ht.seat.locals.frame
-  have aligned : (sp + 120).toNat % 8 = 0 := by
-    have align := frame.aligned
-    dsimp only at align
-    rw [BitVec.toNat_add]
-    change (_ + 120) % _ % 8 = 0
-    omega
   have a0 : readLE t.mem (sp + 120) 8 = ptr := ht.know (120, 8, _) (by field_mem)
   have a1 : readLE t.mem (sp + 120 + 8) 8 = word msg.length := by
     rw [BitVec.add_assoc]
@@ -183,12 +177,12 @@ theorem Stage.finish (h : At (Runs (here + 1768) sp g) fields cost size msg s)
   have fits := buffer.holds.fits
   have text := env.constants (btcdAMD64TapSighashTextBase, btcdAMD64TapSighashText)
     (by simp [constants])
-  refine (env.buffer.tagged I start msg t (ht.run.enter (code := btcdAMD64TaggedHash) frame
-    (env.texts _ (by simp [texts])) env.deep (by decide)) t0 t3 t1
-    (text.now frame) t6 t8 (by rw [t7]; exact aligned) ?_
-    (by rw [t7]; exact a1) (by rw [t7, a2]; exact fits) ?_
-    (by rw [t7, a0]; exact buffer.holds.bytes) (by omega) (ht.room room)).run
-    fun u ⟨ret, read, write, free, live, hash, effect⟩ => ?_
+  refine Served.bind (env.tagged I start "TapSighash" msg t (fun _ => id) (fun _ _ => rfl)
+    (ht.run.enter (code := btcdAMD64TaggedHash) frame (env.texts _ (by simp [texts])) env.deep
+      (by decide)) (.of_text text (by decide +kernel) rfl (by decide) t0 ⟨t3, t1⟩ t6
+      ⟨?_, by rw [t7]; exact a1, by rw [t7, a2]; exact fits, ?_,
+        by rw [t7, a0]; exact buffer.holds.bytes⟩) (by omega) (ht.room room))
+    fun u ⟨ret, new, hash, effect⟩ => ?_
   · rw [t7]
     exact ht.run.slot frame env.deep (by decide : 48 ≤ 120) (by decide : 120 + 24 ≤ 272)
   · rw [t7, a0]
@@ -198,8 +192,7 @@ theorem Stage.finish (h : At (Runs (here + 1768) sp g) fields cost size msg s)
       safe := ⟨by have := buffer.data.read.1; omega, fun j hj => buffer.data.safe.2 j (by omega)⟩
       off := ⟨by have := buffer.data.read.1; omega, fun j hj => buffer.data.off.2 j (by omega)⟩
       apart := fun x mem => fits.trans (buffer.data.apart x mem) })
-  have own : GoOwned p H ⟨sp, depth, 272⟩ I (u.regs 0) 32 u.mem :=
-    .fresh frame read write free live
+  have own : GoOwned p H ⟨sp, depth, 272⟩ I (u.regs 0) 32 u.mem := new.owned frame
   have grown := ht.seat.locals.effect.grown
   have hu : At (Runs (here + 1893) sp g) fields (cost + fee) size msg u :=
     ⟨ht.run.back ret, (ht.seat.step (rs := [(0, 48)])
@@ -207,9 +200,10 @@ theorem Stage.finish (h : At (Runs (here + 1768) sp g) fields cost size msg s)
       (of_decide_eq_true rfl) (by decide)
         (by change ∀ r ∈ [(0, 48)], r.1 + r.2 ≤ 272; decide)).forget
           fun f mem => .tail _ (.tail _ (.tail _ mem)), short⟩
-  refine .block (leave hu env rfl read canonical)
+  refine Served.block (leave hu env rfl new.read canonical)
     fun w ⟨run, w0, w3, w1, w7, w6, wm⟩ => ?_
   exact next w _ run w0 w3 w1 w7 w6 (by rwa [wm])
-    (fun j hj was => free j hj (grown.live _ was)) (by rwa [wm]) (by rw [wm]; exact hu.seat.locals)
+    (fun j hj was => new.free j hj (grown.live _ was)) (by rwa [wm])
+    (by rw [wm]; exact hu.seat.locals)
 
 end BtcLean.Impl.ISA.X86.Taproot

@@ -40,17 +40,11 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
 /-- For every spend of a Taproot output that verifyWitnessProgram decides, Execute agrees with the
 full Script check on every engine that NewEngine returns. The premise `given` is about the verdict
 of verifyWitnessProgram for this engine. -/
-theorem tap_agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word} {s : State}
-    (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := versionOneScript key) at_
-      flags ⟨coins.map Coin.output, i, tx⟩)
-    (active : flags.witness = true ∧ flags.taproot = true)
+theorem TapReturned.agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word}
+    {s : State}
+    (h : TapReturned p live I J respond H a (34 * F + spare) m r f old fs ra wit items wcap key at_
+      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s)
     (g : TapSupplies p lib H a fee I m tx.body base F need)
-    (ret : Rested false I vm pair main alt r x m at_.script (word ([] : List UInt8).length) at_.cap
-      s (some (nativeWords r 1 key.length)) o)
-    (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
-    (room : 34 * F + spare ≤ H.room s.mem)
-    (opened : TapOpened p ⟨coins.map Coin.output, i, tx⟩ flags vm (r 0 + 2) (r 1 + -2) wit key items
-      wcap (taken vm pair J) s.mem)
     (given : Decides p lib H vm wit tall items.length wcap base price V (taken vm pair J) s.mem)
     (rule : verifyTaproot flags ⟨coins.map Coin.output, i, tx⟩ (items.map Item.bytes).reverse
       key = .ok () ↔ V)
@@ -61,6 +55,10 @@ theorem tap_agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × 
     (right : coin.output.scriptPubKey.code.val = versionOneScript key)
     (witness : tx.inputWitness i = (items.map Item.bytes).reverse) :
     Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  have ret := h.rested
+  have arrival := h.arrival
+  have wide := h.wide
+  have opened := h.opened (taken_covers wide)
   have same := ret.carry wide
   have verdict : TapGiven p lib H vm i (r 0 + 2) wit key items tall wcap base price V
       (taken vm pair J) s.mem :=
@@ -73,15 +71,15 @@ theorem tap_agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × 
       (NewEngine.given [] (versionOneScript key) at_.script at_.cap r))
     (steady := fun _ _ _ _ h same => h.steady same) (witnessProgram_versionOne opened.size) ret
     arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
-    (by rw [key_length opened.size]; exact room)
+    (by rw [key_length opened.size]; exact h.left)
     ⟨h.facts g.image ret arrival wide _ rfl rfl rfl, g.between.steady same, g.code.steady same⟩
   have still := h.call_off (ra := ra) arrival top
   refine (execute_tap_accepts (base := base) (F := F) (need := need) (tall := tall)
     (prog := r 0 + 2) (wit := wit) (room := wcap)
     (S := NewEngine.given [] (versionOneScript key) at_.script at_.cap r)
     (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
-    (w := opening a r vm pair J spare) g.runtime rfl rfl rfl ?_ g.more active.1
-    active.2 ordered selected coined left.symm right.symm witness rfl rfl ⟨rfl, rfl⟩ h.area.2
+    (w := opening a r vm pair J spare) g.runtime rfl rfl rfl ?_ g.more h.active.1
+    h.active.2 ordered selected coined left.symm right.symm witness rfl rfl ⟨rfl, rfl⟩ h.area.2
     deep rich ?_ rule ready).mono fun t back => h.judged back.run back.verdict
   · exact g.price _ rfl rfl (fun J heap h => h.inputs.spend.body.symm) h.short.2 le_rfl le_rfl
   · exact verdict.kept (fun x mem => ⟨mem, still x (arrival.taking.off x mem)⟩) fun off one =>
@@ -97,9 +95,6 @@ theorem TapCaller.spends
     (given : ∀ vm pair main alt q s,
       ReturnedFetched p live respond old fs vm pair main alt r f m at_.script at_.cap
         (nativeWords r 1 key.length) n row obj method out q s →
-      TapOpened p ⟨coins.map Coin.output, i, tx⟩ flags vm (r 0 + 2) (r 1 + -2) wit key items wcap
-        (taken vm pair (withCell r q I)) s.mem →
-      (∀ x, I x → taken vm pair (withCell r q I) x ∧ s.mem x = m x) →
       Decides p lib H vm wit tall items.length wcap base price V (taken vm pair (withCell r q I))
         s.mem)
     (rule : verifyTaproot flags ⟨coins.map Coin.output, i, tx⟩ (items.map Item.bytes).reverse
@@ -114,12 +109,7 @@ theorem TapCaller.spends
         at_.cap (nativeWords r 1 key.length) n row obj method out q s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨vm, pair, main, alt, q, s, ret⟩ := h.returns
-  obtain ⟨arrival, room⟩ := h.later vm pair main alt q s ret
-  have done := h.rested (fetched_done ret).1
-  have wide : ∀ x, I x → withCell r q I x := fun _ => .inl
-  have opened := h.opened ret arrival (taken_covers wide)
-  exact ⟨vm, pair, main, alt, q, s, ret, tap_agrees h.toEngineBase h.active g done arrival wide room
-    opened (given vm pair main alt q s ret opened (done.carry wide)) rule deep rich selected coined
-    ordered left right witness⟩
+  exact ⟨vm, pair, main, alt, q, s, ret, (h.returned ret).agrees g (given vm pair main alt q s ret)
+    rule deep rich selected coined ordered left right witness⟩
 
 end BtcLean.Impl.ISA.X86.WitnessTap

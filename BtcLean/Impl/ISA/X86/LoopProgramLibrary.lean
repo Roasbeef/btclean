@@ -47,7 +47,7 @@ private theorem makes (u : Usable p A) : ArrayRoutine p (loopLibrary A) A.heap
   rfl
 
 private theorem bytes (u : Usable p A) : KeyHash.GrowsHeader p (loopLibrary A) A.heap depth := by
-  intro I start s e _ _ _ type _ _ room
+  intro I start s e _ cap _ type _ _ room
   obtain ⟨-, read, write, free, live, same, effect⟩ := A.take_spec (C := writerAssert)
     (p := p) (m := s.mem) (n := 24) (sp := s.regs 4) (rs := [(s.regs 4 + 8, 40)]) u.1 u.2 room
     fun i => s.mem (s.regs 0 + word i)
@@ -55,7 +55,7 @@ private theorem bytes (u : Usable p A) : KeyHash.GrowsHeader p (loopLibrary A) A
     (A.take s.mem 24 fun i => s.mem (s.regs 0 + word i))) ?_
     ⟨back e, rfl, rfl, ⟨read, write, free, live⟩, fun i lt => same i (by omega), effect⟩
   unfold loopReply programReply
-  rw [e.run.pc, type]
+  rw [e.run.pc, type, cap]
   rfl
 
 private theorem buffers : KeyHash.GrowsBuffer p (loopLibrary A) A.heap depth := by

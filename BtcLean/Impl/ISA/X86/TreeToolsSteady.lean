@@ -24,7 +24,10 @@ theorem Tools.steady (h : Tools p lib H depth I m e fee most)
     texts := fun t mem => (h.texts t mem).steady same
     constants := fun t mem => (h.constants t mem).steady same
     types := fun k => (h.types k).steady same
-    wire := h.wire.widen (fun x mem => (same x mem).1) fun x mem => (same x mem).2 }
+    buffer := h.buffer.widen (fun x mem => (same x mem).1) fun x mem => (same x mem).2
+    wire := h.wire.widen (fun x mem => (same x mem).1) fun x mem => (same x mem).2
+    writers := h.writers.widen (fun x mem => (same x mem).1) fun x mem => (same x mem).2
+    tagged := h.tagged.widen (fun x mem => (same x mem).1) fun x mem => (same x mem).2 }
 
 /-- The parts of the commitment check. -/
 theorem TreeTools.steady (h : TreeTools p lib H I m e fee most)

@@ -27,8 +27,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
 open BtcLean.Impl.ISA.X86.Loop
 open BtcLean.Impl.ISA.X86.NewEngine
-open BtcLean.Impl.ISA.X86.WitnessTap (SignCaller TapInputs lenient_flags taproot_flag withCell
-  fetched_done)
+open BtcLean.Impl.ISA.X86.WitnessTap (SignCaller SignInputs TapInputs TapReturned lenient_flags
+  taproot_flag)
 open BtcLean.Script
 open BtcLean.Script.Taproot (annex? stripAnnex)
 
@@ -65,13 +65,17 @@ private theorem early_parses (early : earlyVerdict key control script = none) :
     · cases early
   · cases early
 
-/-- For every spend by a tapscript, NewEngine returns an engine, and Execute agrees with the full
-Script check. -/
-theorem LeafSupplies.spends
+/-- For every spend by a tapscript, Execute agrees with the full Script check on every engine that
+NewEngine returns. -/
+theorem LeafSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word}
+    {s : State}
     (g : LeafSupplies p lib H a fee I m tx.body base F need call extra most
       (annex? (items.map Item.bytes).reverse) script)
-    (h : SignCaller p live I respond H a (34 * F + spare) m r f old fs ra n rows row itab obj method
-      out wit items wcap most key at_ flags ⟨coins.map Coin.output, i, tx⟩)
+    (h : TapReturned p live I J respond H a (34 * F + spare) m r f old fs ra wit items wcap key at_
+      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s)
+    (sign : SignInputs p J s.mem ⟨coins.map Coin.output, i, tx⟩ x o most)
+    (long : ∀ y, annex? (items.map Item.bytes).reverse = some y →
+      (Script.Sighash.serializeScriptCode y).length ≤ most)
     (split : (stripAnnex (items.map Item.bytes).reverse).reverse = control :: script :: inputs)
     (early : earlyVerdict key control script = none)
     (short : script.length < 2 ^ 31 ∧ 64 ≤ most ∧
@@ -85,24 +89,21 @@ theorem LeafSupplies.spends
     (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
     (right : coin.output.scriptPubKey.code.val = versionOneScript key)
     (witness : tx.inputWitness i = (items.map Item.bytes).reverse) :
-    ∃ vm pair main alt q s, ReturnedFetched p live respond old fs vm pair main alt r f m at_.script
-        at_.cap (nativeWords r 1 key.length) n row obj method out q s ∧
-      Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  obtain ⟨vm, pair, main, alt, q, s, ret⟩ := h.returns
-  obtain ⟨arrival, room⟩ := h.later vm pair main alt q s ret
-  have done := h.rested (fetched_done ret).1
-  have wide : ∀ x, I x → withCell r q I x := fun _ => .inl
+    Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  have done := h.rested
+  have arrival := h.arrival
+  have wide := h.wide
   have cover := headless_covers arrival done.separate fun _ => id
-  have thin : ∀ x, headless vm (taken vm pair (withCell r q I)) x →
-      taken vm pair (withCell r q I) x ∧ s.mem x = s.mem x := fun _ mem => ⟨mem.1, rfl⟩
-  have above : Covers vm pair I (headless vm (taken vm pair (withCell r q I))) :=
+  have thin : ∀ x, headless vm (taken vm pair J) x → taken vm pair J x ∧ s.mem x = s.mem x :=
+    fun _ mem => ⟨mem.1, rfl⟩
+  have above : Covers vm pair I (headless vm (taken vm pair J)) :=
     { cover with old := fun x mem => cover.old x (wide x mem) }
-  have same : ∀ x, I x → headless vm (taken vm pair (withCell r q I)) x ∧ s.mem x = m x :=
+  have same : ∀ x, I x → headless vm (taken vm pair J) x ∧ s.mem x = m x :=
     fun x mem => ⟨above.old x mem, done.same x mem⟩
-  have opened := h.opened ret arrival above
-  have base_ := h.base ret opened same (fun x hit => cover.old x (.inr hit)) g.items
+  have opened := h.opened above
+  have base_ := (sign.kept fun x mem => ⟨cover.old x mem, rfl⟩).base done opened long g.items
   have given : TreeGiven p vm i (r 0 + 2) wit key control script inputs items wcap most
-      (headless vm (taken vm pair (withCell r q I))) s.mem := {
+      (headless vm (taken vm pair J)) s.mem := {
     input := opened.input
     names := ⟨opened.names.2.1, opened.names.2.2.1, opened.names.1⟩
     large := by
@@ -119,13 +120,12 @@ theorem LeafSupplies.spends
   have top : s.regs 4 = old + 208 := by
     rw [done.top, h.top]
     bv_omega
-  refine ⟨vm, pair, main, alt, q, s, ret, ?_⟩
   let pl : Place := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩
   let S : Scripts := NewEngine.given [] (versionOneScript key) at_.script at_.cap r
   let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
   let annex := annex? (items.map Item.bytes).reverse
   have facts : LeafInputs p lib H fee.stack call extra most ctx annex pl S
-      (headless vm (taken vm pair (withCell r q I))) s.mem := {
+      (headless vm (taken vm pair J)) s.mem := {
     inputs := h.facts_in g.image done arrival above _ rfl rfl rfl
     image := g.between.steady same
     code := g.code.steady same
@@ -140,10 +140,10 @@ theorem LeafSupplies.spends
     (steady := (leafRun p lib H fee.stack call extra most flags ctx annex pl S F
       (need + 248)).steady) (witnessProgram_versionOne h.program) done
     arrival wide (SpendContext.signatureChecker ctx none none) g.deep
-    (by rw [key_length h.program]; exact room) facts
+    (by rw [key_length h.program]; exact h.left) facts
   have still := h.call_off (ra := ra) arrival top
   have spend : LeafSpend ((leafRun p lib H fee.stack call extra most flags ctx annex pl S F
-      (need + 248)).script S 1) lib (opening a r vm pair (withCell r q I) spare) ctx i (r 0 + 2) wit
+      (need + 248)).script S 1) lib (opening a r vm pair J spare) ctx i (r 0 + 2) wit
       key control script inputs items wcap call most extra fee.stack (invoke s ra).mem := {
     tree := (given.kept thin fun _ _ => rfl).kept
       (fun x mem => ⟨mem, still x (arrival.taking.off x mem)⟩) fun off one =>
@@ -181,5 +181,32 @@ theorem LeafSupplies.spends
   rw [left, right, witness] at same
   refine run.mono fun t back => h.judged back.run ?_
   exact back.verdict.trans same.symm
+
+/-- For every spend by a tapscript, NewEngine returns an engine, and Execute agrees with the full
+Script check. -/
+theorem LeafSupplies.spends
+    (g : LeafSupplies p lib H a fee I m tx.body base F need call extra most
+      (annex? (items.map Item.bytes).reverse) script)
+    (h : SignCaller p live I respond H a (34 * F + spare) m r f old fs ra n rows row itab obj method
+      out wit items wcap most key at_ flags ⟨coins.map Coin.output, i, tx⟩)
+    (split : (stripAnnex (items.map Item.bytes).reverse).reverse = control :: script :: inputs)
+    (early : earlyVerdict key control script = none)
+    (short : script.length < 2 ^ 31 ∧ 64 ≤ most ∧
+      (Script.Sighash.serializeScriptCode script).length + 1 ≤ most)
+    (weight : witnessSerializedSize (items.map Item.bytes).reverse + 50 < 2 ^ 31)
+    (rich : engineBudget H F call extra control inputs.length script.length ≤ spare)
+    (crowd : 1000 < inputs.length → ∃ copy,
+      LongSupplies p lib H fee.stack (inputs.length + 1) copy ∧
+        engineBudget H F call extra control inputs.length script.length + copy ≤ spare)
+    (selected : tx.body.inputs.val[i]? = some input) (coined : coins[i]? = some coin)
+    (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
+    (right : coin.output.scriptPubKey.code.val = versionOneScript key)
+    (witness : tx.inputWitness i = (items.map Item.bytes).reverse) :
+    ∃ vm pair main alt q s, ReturnedFetched p live respond old fs vm pair main alt r f m at_.script
+        at_.cap (nativeWords r 1 key.length) n row obj method out q s ∧
+      Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  obtain ⟨vm, pair, main, alt, q, s, ret⟩ := h.returns
+  exact ⟨vm, pair, main, alt, q, s, ret, g.agrees (h.returned ret) (h.signs ret) h.annex split early
+    short weight rich crowd selected coined ordered left right witness⟩
 
 end BtcLean.Impl.ISA.X86.WitnessTree

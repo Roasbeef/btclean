@@ -40,6 +40,8 @@ structure Fetched (p : Permissions) (H : GoHeap) (S g link : Word) (D : Nat) (I 
   run : Runs link S g t
   /-- The table is a new object. -/
   own : GoLocals.Fresh p H ⟨S, D, 24⟩ I s.mem t.mem [(t.regs 0, 8 * outs.length)]
+  /-- The table is aligned. -/
+  lined : (t.regs 0).toNat % 8 = 0
   /-- The length and the capacity of the table. -/
   size : t.regs 3 = word outs.length ∧ t.regs 1 = word outs.length
   /-- The table holds the outputs. No object that the caller had before the call lies there. -/
@@ -71,7 +73,8 @@ theorem fetchRun (given : Given p lib H I s.mem e fee most tx itab obj method an
   refine .block (fetchEnter user given.code base (by omega) call r0 r3 r1 given.some
     (given.whole.spans.header.field 16 8 (by decide)) count) fun t ⟨ht, t0, t3, t1⟩ => ?_
   refine slice ht make .outputPointer type makes (by omega) t0 t3 t1 (by omega)
-    (of_decide_eq_true rfl) (by change 0 + H.charge (8 * _) ≤ _; omega) fun t q t0 own ht => ?_
+    (of_decide_eq_true rfl) (by change 0 + H.charge (8 * _) ≤ _; omega)
+    fun t q t0 lined own ht => ?_
   change GoLocals.Fresh p H _ I s.mem t.mem [(q, 8 * outs.length)] at own
   change InFetch p H _ g _ I s.mem s.mem _ _ (0 + H.charge (8 * outs.length)) t at ht
   rw [Nat.zero_add] at ht
@@ -98,7 +101,8 @@ theorem fetchRun (given : Given p lib H I s.mem e fee most tx itab obj method an
   have object : GoOwned p H ⟨S, D, 24⟩ I q (8 * outs.length) v.mem :=
     object.higher (a := ⟨S, D, 24⟩) (k := 144) frame (by change 144 ≤ D; omega)
   rw [count] at w3 w1
-  refine ⟨run, fun r mem => ?_, ⟨w3, w1⟩, ?_, by rwa [same]⟩
+  refine ⟨run, fun r mem => ?_, by rw [w0]; exact lined (Nat.mul_mod_right 8 _), ⟨w3, w1⟩, ?_,
+    by rwa [same]⟩
   · obtain rfl := List.mem_singleton.mp mem
     rw [w0, same]
     exact ⟨object, free⟩

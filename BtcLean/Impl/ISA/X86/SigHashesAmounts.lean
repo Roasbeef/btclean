@@ -152,7 +152,7 @@ theorem amtsTest (user : Canonical p) (code : Linked p I start (amts, btcdAMD64H
         ((104, 8, value) :: (88, 8, word k) :: amtsFields link n table len o) cost size msg u ∧
         u.regs 0 = btcdAMD64WriterITabBase ∧ u.regs 3 = o ∧
         u.regs 1 = btcdAMD64LittleEndianITabBase ∧ u.regs 7 = btcdAMD64ZeroBase ∧
-        u.regs 6 = int64Type.1 ∧ u.regs 8 = sp + word 104 := by
+        u.regs 6 = btcdAMD64Int64TypeBase ∧ u.regs 8 = sp + word 104 := by
   have run := h.run
   refine from_pc run.pc ?_
   have text := code.now h.seat.locals.frame

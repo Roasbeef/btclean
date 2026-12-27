@@ -7,7 +7,8 @@ import BtcLean.Impl.ISA.X86.TreeSteps
   # btcd's hash of all spent amounts on x86-64
 
   This module joins the blocks of calcHashInputAmounts with the calls between
-  them. The library serves the allocator, binary.Write and Sum256.
+  them. The library serves the allocator and Sum256, and the linked code of
+  binary.Write writes the amounts.
 
   Checked claims:
   * The function writes the SHA-256 hash of the amounts of all spent outputs to
@@ -71,25 +72,14 @@ theorem amountTurn (at_ : AtAmount p H sp g depth I start n table len o link out
     refine SerializerWord.read64 ?_
     rw [ht.know (104, 8, _) (.head _), item]
     rfl
-  have const (t : Word × Array (BitVec 8)) (one : t ∈ constants) {m : Memory}
-      (f : GoFrame p H ⟨sp, depth, 200⟩ g I start m) := (tools.constants t one).now f
   have short := ht.short
-  refine (tools.sums.amount I start ptr cap (encodeElems ((outs.map TxOut.value).take k)) t
+  refine (tools.amounts I start ptr cap (encodeElems ((outs.map TxOut.value).take k)) t
+    (fun _ h => h) (fun _ _ => rfl)
     (ht.run.enter frame (tools.texts (_, btcdAMD64BinaryWrite) (by simp [texts])) deep (by decide))
-    t0 (const (btcdAMD64WriterITabBase, btcdAMD64WriterITab) (by simp [constants]) frame)
-    (by rw [t3]; exact (ht.run.buffer frame deep (by decide) buffer).held) t1
-    (const (btcdAMD64LittleEndianITabBase, btcdAMD64LittleEndianITab) (by simp [constants]) frame)
-    t7 t6 (const int64Type (by simp [constants]) frame) (by omega) (ht.room (by omega)) ?_
-    (by rw [t8]; exact ht.run.slot frame deep (k := 48) (by decide) (by decide)) ?_).run
+    t0 (by rw [t3]; exact (ht.run.buffer frame deep (by decide) buffer).held) t1 t7 t6
+    (by omega) (ht.room (by omega))
+    (by rw [t8]; exact ht.run.slot frame deep (k := 48) (by decide) (by decide))).bind
     fun u ⟨ret, _, reply, effect⟩ => ?_
-  · have align := frame.aligned
-    rw [t8, BitVec.toNat_add, word, BitVec.toNat_ofNat]
-    dsimp only at align
-    omega
-  · rw [t3, t8]
-    intro r one
-    exact (((buffer.fresh r one).1).frame frame (off := 104) (l := 8)
-      (by change _ ≤ 200; decide)).flip
   rw [t3, t8, value] at reply
   rw [t3] at effect
   have hu := ht.back push buffer ret reply effect (of_decide_eq_true rfl) (by decide) (by decide)

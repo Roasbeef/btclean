@@ -62,7 +62,7 @@ theorem slice (h : ReadyIn top area p H sp g depth I start first (Calls btcdAMD6
     (deep : 8 + e ≤ depth) (type : s.regs 0 = k.base) (len : s.regs 3 = word n)
     (cap : s.regs 1 = word n) (small : n < 2 ^ 63) (avoid : Segwit.Avoid l [(0, 24)] top)
     (room : cost + H.charge (k.width * n) ≤ H.room first)
-    (next : ∀ t o, t.regs 0 = o →
+    (next : ∀ t o, t.regs 0 = o → (k.width * n % 8 = 0 → o.toNat % 8 = 0) →
       GoLocals.Fresh p H ⟨sp, depth, top⟩ I first t.mem [(o, k.width * n)] →
       ReadyIn top area p H sp g depth I start first (Runs b sp g) l
         (cost + H.charge (k.width * n)) t → Served p lib post t)
@@ -74,7 +74,7 @@ theorem slice (h : ReadyIn top area p H sp g depth I start first (Calls btcdAMD6
     held.1 len cap (Nat.le_refl n) small (by have := grown.room; omega)).run
     fun t ⟨ret, fresh, effect⟩ => ?_
   have effect := h.run.effect (qs := []) frame (by omega) effect
-  refine next t _ rfl (fun r mem => ?_) ⟨h.run.back ret, ?_⟩
+  refine next t _ rfl fresh.lined (fun r mem => ?_) ⟨h.run.back ret, ?_⟩
   · obtain rfl := List.mem_singleton.mp mem
     exact ⟨.fresh frame fresh.read fresh.write fresh.free fresh.live,
       fun i hi was => fresh.free i hi (grown.live _ was)⟩

@@ -84,7 +84,7 @@ theorem scriptTurn (at_ : AtScript p H sp g depth I start n table len o link out
       (TxRead.script start (readLE start (table + word (8 * k)) 8 + 8))
   have source := Source.input frame (row.script.mono fun _ h => h.1)
     (row.script.mono fun _ h => h.2)
-  refine (tools.writers.script I start start ptr cap
+  refine (tools.writers.script I start ptr cap
     (encodeElems ((outs.map TxOut.scriptPubKey).take k))
     (TxRead.slice start (readLE start (table + word (8 * k)) 8 + 8)) t (fun _ h => h)
     (fun _ _ => rfl)
@@ -92,7 +92,8 @@ theorem scriptTurn (at_ : AtScript p H sp g depth I start n table len o link out
       (by decide))
     t0 ((tools.constants (btcdAMD64WriterITabBase, btcdAMD64WriterITab) (by simp [constants])).now
       frame)
-    (by rw [t3]; exact ht.run.buffer frame deep (by decide) buffer) t1 (by rw [code]; omega)
+    (by rw [t3]; exact (ht.run.buffer frame deep (by decide) buffer).held)
+    (by rw [code]; omega) t1
     (by rw [t6, at16, len]; simp [TxRead.count, word])
     (by rw [t8, len]; exact spent.full k lt)
     (by rw [t7, len]; exact ht.run.source frame deep (by decide) source)
