@@ -164,9 +164,10 @@ theorem Origin.apart (h : Origin H s m c) (own : H.Owned m q.1 q.2)
   · exact (off w mem).mono part
   · exact new.apart own
 
-/-- The links of the entries, the pointer of the first entry and a new array do not overlap. -/
-theorem CacheAt.zone (h : CacheAt p H v s m) (own : Owned p.readable p.writable 8 (b, 8 * n))
-    (origin : Origin H s m (b, 8 * n)) (some : 0 < n) (few : n ≤ 2 ^ 25)
+/-- The links of the entries, the pointer of the first entry and an array do not overlap. -/
+theorem CacheAt.zone_beside (h : CacheAt p H v s m)
+    (own : Owned p.readable p.writable 8 (b, 8 * n)) (first : Apart (v + 408#64, 8) (b, 8 * n))
+    (off : ∀ e ∈ s.entries, Apart e.range (b, 8 * n)) (some : 0 < n) (few : n ≤ 2 ^ 25)
     (null : ¬p.readable 0#64) : LinkZone p (v + 408#64) b n s.nodes := by
   have object := h.object
   have low : Part (v + 408#64, 8) (v, 456) := by region
@@ -182,12 +183,9 @@ theorem CacheAt.zone (h : CacheAt p H v s m) (own : Owned p.readable p.writable 
   · have := (words y mem).read.2 0 (by omega)
     rwa [zero] at this
   · rcases List.mem_cons.mp mem with rfl | mem
-    · refine (origin.apart (q := (v + 408#64, 8)) (taken_part h.taken low) fun w mem => ?_).symm
-      exact ((h.pooled.idle mem).2.2 _ h.pool_off).symm.mono_right low
+    · exact first
     · obtain ⟨e, at_, rfl⟩ := List.mem_map.mp mem
-      refine (origin.apart (q := (e.node, 8)) (taken_part (h.entries e at_).taken (head e))
-        fun w inside => ?_).symm
-      exact ((h.pooled.idle inside).2.1 _ (CacheShape.entry_cell at_)).symm.mono_right (head e)
+      exact (off e at_).mono (head e)
   · refine List.pairwise_cons.mpr ⟨fun y mem => ?_, ?_⟩
     · obtain ⟨e, at_, rfl⟩ := List.mem_map.mp mem
       exact ((h.pooled.off (CacheShape.range_mem at_) h.pool_off).mono low).mono_right (head e)
@@ -196,6 +194,17 @@ theorem CacheAt.zone (h : CacheAt p H v s m) (own : Owned p.readable p.writable 
       obtain ⟨d, at1, rfl⟩ := List.mem_map.mp one
       obtain ⟨e, at2, rfl⟩ := List.mem_map.mp two
       exact ((h.entries_apart at1 at2 ne).mono (head d)).mono_right (head e)
+
+/-- The same for a new array. -/
+theorem CacheAt.zone (h : CacheAt p H v s m) (own : Owned p.readable p.writable 8 (b, 8 * n))
+    (origin : Origin H s m (b, 8 * n)) (some : 0 < n) (few : n ≤ 2 ^ 25)
+    (null : ¬p.readable 0#64) : LinkZone p (v + 408#64) b n s.nodes := by
+  have low : Part (v + 408#64, 8) (v, 456) := part_slice (o := 408) (by omega)
+  refine h.zone_beside own ?_ (fun e at_ => ?_) some few null
+  · refine (origin.apart (q := (v + 408#64, 8)) (taken_part h.taken low) fun w mem => ?_).symm
+    exact ((h.pooled.idle mem).2.2 _ h.pool_off).symm.mono_right low
+  · refine (origin.apart (q := e.range) (h.entries e at_).taken fun w inside => ?_).symm
+    exact ((h.pooled.idle inside).2.1 _ (CacheShape.entry_cell at_)).symm
 
 /-- The address of a node determines its outpoint. -/
 theorem CacheAt.named (h : CacheAt p H v s m) :

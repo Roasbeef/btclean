@@ -72,7 +72,7 @@ private theorem InsertReady.front (site : InsertNodeSite p lib H v s e cell r m)
   refine now.tied site (changes.parts parts) named .rfl row (changes_frozen changes ?_) top kept w8
     w18 w20
   refine List.forall_mem_append.mpr ⟨?_, List.forall_mem_singleton.mpr (by
-    show Span p.writable (r 2 - 192#64) 96
+    change Span p.writable (r 2 - 192#64) 96
     region)⟩
   simp only [placeCells, List.forall_mem_cons, List.mem_map]
   refine ⟨(zone.own _ (by simp)).write, (zone.own _ (.head _)).write,
@@ -88,7 +88,7 @@ private theorem insert_lead {y : Entry} (site : InsertNodeSite p lib H v s e cel
     (changes : Changes [(e.node, 8), (v + 408#64, 8)] heap out) (still : Frozen p heap out)
     (link : readLE out e.node 8 = y.node) (first : readLE out (v + 408#64) 8 = e.node)
     (top : w 2 = u 2) (kept : Keeps [3, 4, 8, 9, 18, 19, 20, 22, 23, 24, 25, 26, 27] w u)
-    (w12 : w 12 = y.node) (w15 : w 15 = u 15) (differ : z.bucketOf y.key ≠ z.bucketOf e.key) :
+    (w12 : w 12 = y.node) (differ : z.bucketOf y.key ≠ z.bucketOf e.key) :
     Leads p lib ⟨coreRV64InsertNodeBase + 180#64, w, out⟩
       (Reached (coreRV64InsertNodeBase + 98#64) fun q fin =>
         Changes [(e.node, 8), (v + 408#64, 8), bucketCell z.array (z.bucketOf e.key),
@@ -249,7 +249,7 @@ theorem insertEmpty (site : InsertNodeSite p lib H v s e cell r m)
     have still : Frozen p heap out :=
       changes_frozen changes (by simpa using ⟨ownX.write, ownL.write⟩)
     refine (lead y _ out inside changes still link first (by rv_fact) (by rv_keeps) (by rv_fact)
-      (by rv_fact) differ).bind fun t hold => ?_
+      differ).bind fun t hold => ?_
     obtain ⟨at_, changes, link, first, here, front, top, kept⟩ := hold
     obtain ⟨_, q, fin⟩ := t
     subst at_

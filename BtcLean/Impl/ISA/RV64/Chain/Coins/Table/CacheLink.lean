@@ -8,6 +8,7 @@ entries, the links of the nodes and the words of the buckets.
 
 Checked claims:
 
+* `CacheAt.row_zone`: the words with links and the array do not overlap.
 * `CacheAt.link_zone`: these words do not overlap.
 * `CacheAt.link_range`, `CacheAt.link_taken`, `CacheAt.link_inside`: they are parts of the cache.
 * `CacheAt.link_pool`: the pool sees only changes of its cells.
@@ -68,6 +69,13 @@ theorem CacheAt.array_inside (h : CacheAt p H v s m) :
     exact ⟨_, .head _, part_slice (o := 440) (by omega)⟩
   · exact h.cell_inside (CacheShape.cell_mem (List.mem_append_left _ mem))
   · exact ⟨_, .tail _ (List.mem_append_right _ (List.mem_append_left _ mem)), .refl⟩
+
+/-- The links of the entries and the array of the buckets do not overlap. -/
+theorem CacheAt.row_zone (h : CacheAt p H v s m) (null : ¬p.readable 0#64) :
+    LinkZone p (v + 408#64) s.array s.count s.nodes :=
+  h.zone_beside h.owned (h.words_off.mono (part_slice (o := 408) (by omega)))
+    (fun _ mem => (h.array_cell (List.mem_append_left _ (List.mem_map_of_mem mem))).symm)
+    h.some h.few null
 
 /-- The new node is apart from the entries. -/
 theorem CacheAt.new_apart (h : CacheAt p H v s m) (lone : e.range ∈ s.extra)

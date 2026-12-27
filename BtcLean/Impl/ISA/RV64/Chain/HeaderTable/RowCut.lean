@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.RowAt
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.RowPlace
 
 /-!
 # A hash table without one of its nodes
@@ -12,13 +12,17 @@ Checked claims:
 * `Chained.cut`: the list without the node.
 * `bucketed_append`, `Bucketed.turn`: the groups behind another node.
 * `RowAt.cut`: the table without the node.
+* `RowAt.removed`: the same from the ranges that the program has written.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Symbolic
+open Wide
 
-variable {b l x y a : Word} {n i : Nat} {hs fs xs ys : List Word} {slot : Word → Nat}
+variable {p : Permissions} {S : List (Word × Nat)} {b l x y a : Word} {n i : Nat} {hs fs xs ys : List Word}
+  {slot : Word → Nat}
   {word word' : Nat → Word} {gs ks : Groups} {m heap : Memory}
 
 /-- The list without the node `x`. -/
@@ -253,5 +257,48 @@ theorem RowAt.cut (row : RowAt m b l n slot (hs ++ x :: fs))
       | cons z ys =>
         obtain rfl : z = y := by simpa using top
         exact free.2.1 (hit.trans (all z (by simp)))
+
+/-- The program has written the word at `a`, words of the array that belong to the removal, and
+other memory. -/
+theorem RowAt.removed (zone : LinkZone p l b n (hs ++ x :: fs))
+    (row : RowAt m b l n slot (hs ++ x :: fs)) (inside : ∀ y, slot y < n)
+    (at_ : hs.getLastD l = a) (changes : Changes S m heap)
+    (off : ∀ q ∈ S, q = (a, 8) ∨
+      ((∀ y ∈ l :: (hs ++ x :: fs), Apart q (y, 8)) ∧ Apart q (b, 8 * n)) ∨
+      (q = bucketCell b (slot x) ∧ bucketWord m b (slot x) = a ∧
+        ∀ y ∈ fs.head?, slot y ≠ slot x) ∨
+      ∃ y ∈ fs.head?, slot y ≠ slot x ∧ q = bucketCell b (slot y))
+    (link : readLE heap a 8 = readLE m x 8)
+    (next : ∀ y ∈ fs.head?, slot y ≠ slot x → bucketWord heap b (slot y) = a)
+    (gone : bucketWord m b (slot x) = a → (∀ y ∈ fs.head?, slot y ≠ slot x) →
+      bucketWord heap b (slot x) = 0#64) : RowAt heap b l n slot (hs ++ fs) := by
+  have near : a ∈ l :: (hs ++ x :: fs) := by
+    have := last_near l hs
+    rw [at_] at this
+    simp only [List.mem_cons, List.mem_append] at this ⊢
+    tauto
+  have more (y : Word) (mem : y ∈ l :: (hs ++ fs)) : y ∈ l :: (hs ++ x :: fs) := by
+    simp only [List.mem_cons, List.mem_append] at mem ⊢
+    tauto
+  refine row.cut (fun y _ => inside y) zone.once at_ link (fun y mem ne => ?_) next gone
+    (fun no => ?_) fun i lt ne two => ?_
+  · refine zone.link_kept changes (more y mem) fun q at' => ?_
+    rcases off q at' with rfl | ⟨far, -⟩ | ⟨rfl, -⟩ | ⟨z, -, -, rfl⟩
+    · exact .inl ⟨a, near, ne.symm, rfl⟩
+    · exact .inr (.inr (far y (more y mem)))
+    · exact .inr (.inl ⟨_, inside x, rfl⟩)
+    · exact .inr (.inl ⟨_, inside z, rfl⟩)
+  · refine zone.word_kept changes (inside x) fun q at' => ?_
+    rcases off q at' with rfl | ⟨-, far⟩ | ⟨rfl, yes⟩ | ⟨z, -, other, rfl⟩
+    · exact .inl ⟨a, near, rfl⟩
+    · exact .inr (.inr far)
+    · exact absurd yes no
+    · exact .inr (.inl ⟨_, inside z, other, rfl⟩)
+  · refine zone.word_kept changes lt fun q at' => ?_
+    rcases off q at' with rfl | ⟨-, far⟩ | ⟨rfl, -⟩ | ⟨z, top, -, rfl⟩
+    · exact .inl ⟨a, near, rfl⟩
+    · exact .inr (.inr far)
+    · exact .inr (.inl ⟨_, inside x, ne.symm, rfl⟩)
+    · exact .inr (.inl ⟨_, inside z, (two z top).symm, rfl⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain
