@@ -1,7 +1,9 @@
+import BtcLean.Impl.ISA.RV64.Chain.SequenceLoop.Frame
+import BtcLean.Impl.ISA.RV64.Chain.SequenceLoop.Setting
 import BtcLean.Impl.ISA.RV64.Chain.MedianTimePast
 import BtcLean.Impl.ISA.RV64.Chain.GetAncestor
 import BtcLean.Impl.ISA.RV64.Chain.Constant
-import BtcLean.Impl.ISA.RV64.Chain.LockValues
+import BtcLean.Impl.ISA.RV64.Chain.LockFits
 
 /-!
   # The loop over the inputs in Core's sequence locks on RV64
@@ -23,66 +25,12 @@ variable {p : Permissions} {lib : Library} {cell : Word} {m : Memory} {r : Nat �
   {l : Int × Int} {i j n : Nat} {b v : Word} {xs : List TxIn} {hs : List Nat} {rest : Branch}
   {e : Word × BlockHeader}
 
-/-- The memory that the function may change: its stack and the heights. -/
-abbrev touched (r : Nat → Word) (b : Word) (n : Nat) : List (Word × Nat) :=
-  [(r 2 - 4480#64, 4480), (b, 4 * n)]
-
 /-- The function has returned the pair of locks. The upper half of A0 is
 padding. -/
 abbrev Told (r : Nat → Word) (m : Memory) (b : Word) (n : Nat) (l : Int × Int) :
     State → Prop :=
   Returned ⟨coreRV64CalculateSequenceLocksBase, r, m⟩ (touched r b n) fun q _ =>
     (q 10).setWidth 32 = BitVec.ofInt 32 l.1 ∧ q 11 = BitVec.ofInt 64 l.2 ∧ LockFits l
-
-/-- What the return needs. -/
-structure Ending (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word) (m : Memory)
-    (b : Word) (n : Nat) (l : Int × Int) (u : Nat → Word) (heap : Memory) : Prop where
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreConnectRV64.image heap
-  /-- Bytes that are not writable have their first values. -/
-  still : Frozen p m heap
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 208#64
-  /-- The lock by time. -/
-  u9 : u 9 = BitVec.ofInt 64 l.2
-  /-- The address of the guard. -/
-  u18 : u 18 = cell
-  /-- The lock by height. -/
-  u27 : u 27 = BitVec.ofInt 64 l.1
-  /-- The registers that the function does not use. -/
-  kept : Keeps [3, 4] u r
-  /-- The return address. -/
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  /-- The caller's register 8. -/
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  /-- The caller's register 9. -/
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  /-- The caller's register 18. -/
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  /-- The caller's register 19. -/
-  s19 : readLE heap (r 2 - 40#64) 8 = r 19
-  /-- The caller's register 20. -/
-  s20 : readLE heap (r 2 - 48#64) 8 = r 20
-  /-- The caller's register 21. -/
-  s21 : readLE heap (r 2 - 56#64) 8 = r 21
-  /-- The caller's register 22. -/
-  s22 : readLE heap (r 2 - 64#64) 8 = r 22
-  /-- The caller's register 23. -/
-  s23 : readLE heap (r 2 - 72#64) 8 = r 23
-  /-- The caller's register 24. -/
-  s24 : readLE heap (r 2 - 80#64) 8 = r 24
-  /-- The caller's register 25. -/
-  s25 : readLE heap (r 2 - 88#64) 8 = r 25
-  /-- The caller's register 26. -/
-  s26 : readLE heap (r 2 - 96#64) 8 = r 26
-  /-- The caller's register 27. -/
-  s27 : readLE heap (r 2 - 104#64) 8 = r 27
-  /-- The copy of the guard. -/
-  sg : readLE heap (r 2 - 120#64) 8 = readLE heap cell 8
-  /-- The changed memory. -/
-  changes : Changes (touched r b n) m heap
 
 set_option maxRecDepth 65536 in
 /-- The return. -/
@@ -101,80 +49,6 @@ theorem finish {u : Nat → Word} {heap : Memory} (link : (r 1).toNat % 2 = 0)
   refine ⟨?_, trivial, fits⟩
   rw [read_half]
   exact half_ofInt _
-
-/-- The frame of a round. The registers belong to the input `i`, and the heights
-from the index `j` have their first values. -/
-structure Frame (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word) (m : Memory)
-    (b v : Word) (hs : List Nat) (i j : Nat) (l : Int × Int) (u : Nat → Word) (heap : Memory) :
-    Prop extends Ending p lib cell r m b hs.length l u heap where
-  /-- The code of the block index. -/
-  index : Linked p CoreHeaderRV64.image heap
-  /-- The block. -/
-  u8 : u 8 = r 13
-  /-- The start of the inputs. -/
-  u10 : u 10 = v
-  /-- The end of the inputs. -/
-  u16 : u 16 = v + BitVec.ofNat 64 (104 * hs.length)
-  /-- The bit that selects a lock by time. -/
-  u19 : u 19 = 4194304#64
-  /-- The mask of the value. -/
-  u21 : u 21 = 65535#64
-  /-- The index of the input. -/
-  u22 : u 22 = BitVec.ofNat 64 i
-  /-- The transaction. -/
-  u23 : u 23 = r 10
-  /-- The offset of the input. -/
-  u24 : u 24 = BitVec.ofNat 64 (104 * i)
-  /-- The vector of heights. -/
-  u25 : u 25 = r 12
-  /-- One thirteenth. -/
-  u26 : u 26 = 5675921253449092805#64
-  /-- The mask of the shifted value. -/
-  mask : readLE heap (r 2 - 208#64) 8 = 33553920#64
-  /-- The heights. -/
-  heights : HeightsAt b hs j heap
-
-/-- What the function reads. -/
-structure Setting (p : Permissions) (r : Nat → Word) (m : Memory) (b v : Word) (xs : List TxIn)
-    (hs : List Nat) (e : Word × BlockHeader) (rest : Branch) : Prop where
-  /-- The return address. -/
-  link : (r 1).toNat % 2 = 0
-  /-- The stack. -/
-  stack : Owned p.readable p.writable 16 (r 2 - 4480#64, 4480)
-  /-- The header of the vector of inputs. -/
-  header : Given p 8 (r 10, 24)
-  /-- The start of the inputs. -/
-  first : readLE m (r 10) 8 = v
-  /-- The end of the inputs. -/
-  last : readLE m (r 10 + 8#64) 8 = v + BitVec.ofNat 64 (104 * xs.length)
-  /-- The inputs are in the lower half of the addresses. -/
-  room : v.toNat + 104 * xs.length < 2 ^ 63
-  /-- The inputs. -/
-  rows : Rows p (InputAt p) 104 v xs m
-  /-- The header of the vector of heights. -/
-  table : Shown p.readable 8 (r 12, 16)
-  /-- The start of the heights. -/
-  start : readLE m (r 12) 8 = b
-  /-- The function does not change this header. -/
-  tableStack : Apart (r 2 - 4480#64, 4480) (r 12, 16)
-  /-- The heights are elsewhere. -/
-  tableHeights : Apart (b, 4 * hs.length) (r 12, 16)
-  /-- The heights. -/
-  heights : Owned p.readable p.writable 4 (b, 4 * hs.length)
-  /-- The heights are not on the stack. -/
-  heightsStack : Apart (r 2 - 4480#64, 4480) (b, 4 * hs.length)
-  /-- There is one height for each input. -/
-  same : hs.length = xs.length
-  /-- The block and the branch below it. -/
-  chain : BranchAt p (e :: rest) m
-  /-- The block. -/
-  tip : r 13 = e.1
-  /-- The block is not the genesis block. -/
-  some : rest ≠ []
-  /-- No coin is above the block. -/
-  low : ∀ h ∈ hs, h ≤ rest.length
-  /-- The block is far below the largest number of 32 bits. -/
-  small : rest.length + 2 ^ 16 ≤ 2 ^ 31
 
 /-- What follows a round. -/
 abbrev Rest (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word) (m : Memory)

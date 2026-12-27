@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.SequenceLoop
+import BtcLean.Impl.ISA.RV64.Chain.HeightTable
 import BtcLean.Impl.ISA.RV64.Chain.LengthWitness
 
 /-!

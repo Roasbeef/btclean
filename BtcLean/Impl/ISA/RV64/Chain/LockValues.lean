@@ -14,7 +14,6 @@ import Std.Tactic.BVDecide
   Checked claims:
   * The bit operations of the code test the flags of a sequence number and
     read its value.
-  * `step_fits`: every step keeps the locks far from an overflow.
   * A store into the array of heights keeps the other heights.
 -/
 
@@ -178,30 +177,6 @@ theorem read_half (m : Memory) (a v : Word) :
   rw [low, read_four]
   exact narrow_wide _
 
-/-- The two locks are far from an overflow. -/
-structure LockFits (l : Int × Int) : Prop where
-  /-- The height has 32 bits with its sign. -/
-  height : -1 ≤ l.1 ∧ l.1 < 2 ^ 31
-  /-- The time has 64 bits with its sign. -/
-  time : -1 ≤ l.2 ∧ l.2 < 2 ^ 33
-
-/-- A step keeps the locks far from an overflow. -/
-theorem step_fits {l : Int × Int} {f : Nat → Nat} {x : TxIn} (fits : LockFits l)
-    (high : h + 2 ^ 16 ≤ 2 ^ 31) (times : ∀ k, f k < 2 ^ 32) :
-    LockFits (sequenceLockStep f l (x, h)) := by
-  obtain ⟨one, two⟩ := fits
-  have value := relative_lt x.sequence
-  have time := times (h - 1)
-  unfold sequenceLockStep
-  split_ifs
-  · exact ⟨one, two⟩
-  · refine ⟨one, ?_⟩
-    simp only [relativeLockSeconds, sequenceLockTimeGranularity, Nat.shiftLeft_eq]
-    omega
-  · refine ⟨?_, two⟩
-    simp only
-    omega
-
 /-- The record with the index `i`. -/
 theorem Rows.at (rows : Rows p row step a xs m) (lt : i < xs.length) :
     row (a + BitVec.ofNat 64 (step * i)) xs[i] m := by
@@ -258,37 +233,5 @@ theorem HeightsAt.keep {r : Word × Nat} (rows : HeightsAt b hs i m) (small : hs
   fun k le lt => by
     rw [read_changes changes (clear_cons (gap.mono_right (height_part lt small)) clear_nil),
       rows k le lt]
-
-/-- A vector of heights at `a` with its entries at `b`. The caller owns the
-entries. -/
-structure HeightTable (p : Permissions) (a b : Word) (hs : List Nat) (m : Memory) : Prop where
-  /-- The header of the vector. -/
-  header : Shown p.readable 8 (a, 16)
-  /-- The start of the entries. -/
-  first : readLE m a 8 = b
-  /-- The end of the entries. -/
-  last : readLE m (a + 8#64) 8 = b + BitVec.ofNat 64 (4 * hs.length)
-  /-- The entries are in the lower half of the addresses. -/
-  room : b.toNat + 4 * hs.length < 2 ^ 63
-  /-- The entries can be written. -/
-  own : Owned p.readable p.writable 4 (b, 4 * hs.length)
-  /-- The header is elsewhere. -/
-  apart : Apart (b, 4 * hs.length) (a, 16)
-  /-- The heights. -/
-  values : HeightsAt b hs 0 m
-
-/-- Changes elsewhere keep the vector. -/
-theorem HeightTable.keep {r : Word × Nat} (table : HeightTable p a b hs m)
-    (changes : Changes [r] m heap) (one : Apart r (a, 16)) (two : Apart r (b, 4 * hs.length)) :
-    HeightTable p a b hs heap := by
-  have small : hs.length < 2 ^ 61 := by
-    have := table.room
-    omega
-  have start : Part (a, 8) (a, 16) := part_at At.base At.base (by decide)
-  have stop : Part (a + 8#64, 8) (a, 16) := part_at At.add At.base (by decide)
-  exact { table with
-    first := (read_changes changes (clear_cons (one.mono_right start) clear_nil)).trans table.first
-    last := (read_changes changes (clear_cons (one.mono_right stop) clear_nil)).trans table.last
-    values := table.values.keep small changes two }
 
 end BtcLean.Impl.ISA.RV64.Chain

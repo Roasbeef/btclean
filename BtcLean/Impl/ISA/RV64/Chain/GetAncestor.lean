@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.BlockIndex
-import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
+import BtcLean.Impl.ISA.RV64.Chain.GetAncestor.Onward
 
 /-!
   # The search for an ancestor in Core on RV64
@@ -13,7 +12,7 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
-open Wide
+open Wide GetAncestor
 
 variable {p : Permissions} {lib : Library} {cell : Word} {m : Memory} {r : Nat → Word}
   {es : Branch} {h : Nat}
@@ -21,23 +20,6 @@ variable {p : Permissions} {lib : Library} {cell : Word} {m : Memory} {r : Nat �
 /-- The function has returned the ancestor. -/
 private abbrev Found (r : Nat → Word) (m : Memory) (a : Word) : State → Prop :=
   Returned ⟨coreRV64GetAncestorBase, r, m⟩ [(r 2 - 32#64, 32)] fun q _ => q 10 = a
-
-/-- The frame during the walk. -/
-private structure Walk (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
-    (m : Memory) (e : Word × BlockHeader) (rest : Branch) (h : Nat) (u : Nat → Word)
-    (heap : Memory) : Prop where
-  host : Host p lib cell heap
-  code : Linked p CoreHeaderRV64.image heap
-  chain : BranchAt p (e :: rest) heap
-  u2 : u 2 = r 2 - 32#64
-  u6 : u 6 = cell
-  u11 : u 11 = BitVec.ofNat 64 h
-  u16 : u 16 = e.1
-  u17 : u 17 = 1#64
-  kept : Keeps [3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] u r
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  sg : readLE heap (r 2 - 24#64) 8 = readLE heap cell 8
-  changes : Changes [(r 2 - 32#64, 32)] m heap
 
 private theorem and_small {a b : Nat} (one : a < 2 ^ 31) (two : b < 2 ^ 31) :
     BitVec.ofNat 64 a &&& BitVec.ofNat 64 b = BitVec.ofNat 64 (a &&& b) := by
@@ -90,20 +72,6 @@ private theorem odd_skip {n : Nat} (odd : n % 2 = 1) (some : 3 ≤ n) (small : n
     and_small (by omega) (by omega), show (n - 1) &&& (n - 2) = lowClear (n - 1) from rfl,
     BitVec.and_comm, clear (by omega), show 1#64 = BitVec.ofNat 64 1 from rfl,
     count_up (by omega)]
-
-/-- The code behind an entry whose second pointer is known. -/
-private structure Onward (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
-    (m : Memory) (e : Word × BlockHeader) (rest : Branch) (h : Nat) (heap : Memory)
-    (post : State → Prop) : Prop where
-  jump : ∀ v, Walk p lib cell r m e rest h v heap →
-    v 10 = (rest.below (skipHeight rest.length)).tip →
-    v 13 = BitVec.ofNat 64 (skipHeight (rest.length - 1)) →
-    v 14 = BitVec.ofNat 64 (skipHeight rest.length) →
-    v 15 = BitVec.ofNat 64 (rest.length - 1) →
-    Leads p lib ⟨coreRV64GetAncestorBase + 102#64, v, heap⟩ post
-  step : ∀ v, Walk p lib cell r m e rest h v heap →
-    v 15 = BitVec.ofNat 64 (rest.length - 1) →
-    Leads p lib ⟨coreRV64GetAncestorBase + 156#64, v, heap⟩ post
 
 section
 variable {e : Word × BlockHeader} {rest : Branch} {u : Nat → Word} {heap : Memory}

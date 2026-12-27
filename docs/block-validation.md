@@ -31,6 +31,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CalculateSequenceLocks` | Core RV64 | [`leads_calculateSequenceLocks`](../BtcLean/Impl/ISA/RV64/Chain/CalculateSequenceLocks.lean) |
 | `SequenceLocks` | Core RV64 | [`leads_sequenceLocks`](../BtcLean/Impl/ISA/RV64/Chain/SequenceLocks.lean) |
 | `IsBIP30Repeat` | Core RV64 | [`leads_isBip30Repeat`](../BtcLean/Impl/ISA/RV64/Chain/RepeatBlock.lean) |
+| `GetBlockScriptFlags` | Core RV64 | [`leads_blockScriptFlags`](../BtcLean/Impl/ISA/RV64/Chain/ScriptFlags.lean) |
 | `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
