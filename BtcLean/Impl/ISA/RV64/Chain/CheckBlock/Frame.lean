@@ -11,11 +11,12 @@ import BtcLean.Impl.ISA.RV64.Chain.CheckTransaction
   that the block has passed all checks.
 
   Checked claims:
-  * `blockExit`: the function returns the value of register 24.
+  * `exit`: the function returns the value of register 24.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Chain
+namespace BtcLean.Impl.ISA.RV64.Chain.CheckBlock
 
+open BtcLean.Consensus
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open CoreSpend (Data)
@@ -25,16 +26,16 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m mid heap : Mem
   {r u : Nat → Word} {cell : Word} {params : PowParams} {b : BtcLean.Block}
 
 /-- The proof of work of the header is valid. -/
-abbrev BlockWork (params : PowParams) (b : BtcLean.Block) : Prop :=
+abbrev Work (params : PowParams) (b : BtcLean.Block) : Prop :=
   params.checkProofOfWork b.header.hash b.header.bits = true
 
 /-- All checks of a block that need no other data. -/
-def BlockPassed (params : PowParams) (b : BtcLean.Block) : Prop :=
-  BlockWork params b ∧ b.MerkleChecked ∧ Consensus.checkBlockRule.check b = true
+def Passed (params : PowParams) (b : BtcLean.Block) : Prop :=
+  Work params b ∧ b.MerkleChecked ∧ checkBlockRule.check b = true
 
 /-- What the caller of the check provides. A0 is the block, A1 the state and A2 the
 parameters. A3 asks for the proof of work and A4 for the merkle root. -/
-structure BlockSite (p : Permissions) (H : Heap (Data p)) (params : PowParams)
+structure Site (p : Permissions) (H : Heap (Data p)) (params : PowParams)
     (b : BtcLean.Block) (r : Nat → Word) (m : Memory) : Prop where
   /-- The return address is even. -/
   link : (r 1).toNat % 2 = 0
@@ -47,7 +48,7 @@ structure BlockSite (p : Permissions) (H : Heap (Data p)) (params : PowParams)
   /-- The transactions of the block. -/
   txs : TxsAt p (r 10 + 80#64) b.txs.val m
   /-- The flag for a block that has passed all checks. -/
-  passed : Flag p H (r 10 + 104#64) (BlockPassed params b) m
+  passed : Flag p H (r 10 + 104#64) (Passed params b) m
   /-- The flag for the merkle root. -/
   rooted : Flag p H (r 10 + 106#64) b.MerkleChecked m
   /-- The flags are not on the stack. -/
@@ -80,7 +81,7 @@ structure BlockSite (p : Permissions) (H : Heap (Data p)) (params : PowParams)
   small : b.strippedSize < 2 ^ 62
 
 /-- The memory of the function's frame. -/
-structure BlockSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
+structure Saved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
     (heap : Memory) : Prop where
   /-- The guard and the library. -/
   host : Host p lib cell heap
@@ -116,15 +117,15 @@ structure BlockSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat �
   sg : readLE heap (r 2 - 120#64) 8 = readLE heap cell 8
 
 /-- The frame survives a call that keeps its bytes. -/
-theorem BlockSaved.copied (h : BlockSaved p lib cell r mid) (host : Host p lib cell heap)
+theorem Saved.copied (h : Saved p lib cell r mid) (host : Host p lib cell heap)
     (code : Linked p CoreBlockRV64.image heap)
     (frame : Copy mid heap (r 2 - 120#64) (r 2 - 120#64) 120)
-    (guard : Copy mid heap cell cell 8) : BlockSaved p lib cell r heap := by
+    (guard : Copy mid heap cell cell 8) : Saved p lib cell r heap := by
   obtain ⟨_, _, s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg⟩ := h
   constructor <;> rv_fact
 
 /-- The registers that the function keeps after its first instructions. -/
-structure BlockRegs (cell : Word) (r u : Nat → Word) : Prop where
+structure Regs (cell : Word) (r u : Nat → Word) : Prop where
   /-- The stack pointer. -/
   u2 : u 2 = r 2 - 368#64
   /-- The state. -/
@@ -136,9 +137,9 @@ structure BlockRegs (cell : Word) (r u : Nat → Word) : Prop where
 
 set_option maxRecDepth 65536 in
 /-- The function returns the value of register 24. -/
-theorem blockExit {v : Word} {post : State → Prop}
+theorem exit {v : Word} {post : State → Prop}
     (stack : Owned p.readable p.writable 16 (r 2 - 16752#64, 16752))
-    (saved : BlockSaved p lib cell r heap) (u2 : u 2 = r 2 - 368#64) (u20 : u 20 = cell)
+    (saved : Saved p lib cell r heap) (u2 : u 2 = r 2 - 368#64) (u20 : u 20 = cell)
     (kept : Keeps [3, 4] u r) (u24 : u 24 = v)
     (next : ∀ q, q 10 = v → q 2 = r 2 → Keeps CoreSha.saved q r →
       Leads p lib ⟨r 1 &&& 18446744073709551614#64, q, heap⟩ post) :
@@ -155,25 +156,36 @@ theorem blockExit {v : Word} {post : State → Prop}
   · rv_keeps
 
 /-- The ranges that change until the function accepts or rejects. -/
-abbrev blockRanges (r : Nat → Word) : List (Word × Nat) :=
+abbrev ranges (r : Nat → Word) : List (Word × Nat) :=
   [(r 10 + 106#64, 1), (r 11, 72), (r 2 - 16752#64, 16752)]
 
 /-- What holds at every place of the function. The changes of the frame cost `c` requests. -/
-structure BlockStage (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
+structure Stage (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
     (c : Nat) (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop where
   /-- The frame. -/
-  saved : BlockSaved p lib cell r heap
+  saved : Saved p lib cell r heap
   /-- The registers. -/
-  regs : BlockRegs cell r u
+  regs : Regs cell r u
   /-- Read-only bytes are the same. -/
   later : Later p m heap
   /-- Only the merkle flag, the state, the stack and new blocks have changed. -/
-  step : Since H [] (blockRanges r) c m heap
+  step : Since H [] (ranges r) c m heap
   /-- The state has no verdict yet. -/
   fresh : FreshState p H (r 11) heap
 
+/-- The function changes a part of its stack. -/
+theorem Stage.store {c : Nat} {S : List (Word × Nat)} (stage : Stage p lib H cell c r m u heap)
+    (stackTaken : H.Owned m (r 2 - 16752#64) 16752)
+    (stateGap : Apart (r 2 - 16752#64, 16752) (r 11, 72)) (stores : Changes S heap mid)
+    (inside : ∀ q ∈ S, Part q (r 2 - 16752#64, 16752)) :
+    Since H [] (ranges r) c m mid ∧ FreshState p H (r 11) mid := by
+  have step : Since H [] S 0 heap mid := .changes stores fun q mem =>
+    taken_part (stage.step.owned stackTaken) (inside q mem)
+  exact ⟨stage.step.trans (d := 0) step (by simp) fun q mem => .inl ⟨_, by simp, inside q mem⟩,
+    stage.fresh.since step fun q mem => stateGap.mono (inside q mem)⟩
+
 /-- The two requests of the caller are in registers. -/
-structure BlockWish (r u : Nat → Word) : Prop where
+structure Wish (r u : Nat → Word) : Prop where
   /-- The block. -/
   u8 : u 8 = r 10
   /-- The wish for the merkle root. -/
@@ -181,4 +193,18 @@ structure BlockWish (r u : Nat → Word) : Prop where
   /-- The wish for the proof of work. -/
   u19 : u 19 = r 13
 
-end BtcLean.Impl.ISA.RV64.Chain
+/-- The transactions of the block are in registers. There are `n`. -/
+structure Ends (r : Nat → Word) (m : Memory) (n : Nat) (u : Nat → Word) (heap : Memory) :
+    Prop where
+  /-- The first pointer. -/
+  u22 : u 22 = readLE m (r 10 + 80#64) 8
+  /-- The end of the pointers. -/
+  u21 : u 21 = readLE m (r 10 + 88#64) 8
+  /-- The number of transactions. -/
+  u26 : u 26 = BitVec.ofNat 64 n
+  /-- The size of the pointers. -/
+  u27 : u 27 = BitVec.ofNat 64 (16 * n)
+  /-- The first pointer is also on the stack. -/
+  first : readLE heap (r 2 - 368#64) 8 = readLE m (r 10 + 80#64) 8
+
+end BtcLean.Impl.ISA.RV64.Chain.CheckBlock
