@@ -1,0 +1,36 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdDecodeRV64
+import BtcLean.Impl.ISA.RV64.Decode.CodeWindow
+
+/-!
+  # The parts of btcd's transaction reader
+
+  Checked claims:
+
+  * `txErrorInputs.loaded` and the other theorems of this kind: the parts are loaded if
+    the function is.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Decode
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.BlockImages
+open Wide
+
+set_option maxRecDepth 100000
+
+/-- The error about too many inputs. -/
+code_window txErrorInputs := (BtcdDecodeRV64.image .txDecode) 544 170
+
+/-- One step of the loop over the inputs. -/
+code_window txInputStep := (BtcdDecodeRV64.image .txDecode) 960 324
+
+/-- The error about too many outputs. -/
+code_window txErrorOutputs := (BtcdDecodeRV64.image .txDecode) 1402 168
+
+/-- One step of the loop over the outputs. -/
+code_window txOutputStep := (BtcdDecodeRV64.image .txDecode) 1802 254
+
+/-- The error about too many witness items. -/
+code_window txErrorItems := (BtcdDecodeRV64.image .txDecode) 3552 168
+
+end BtcLean.Impl.ISA.RV64.Decode

@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.PoolMeet
 import BtcLean.Impl.ISA.RV64.Decode.OwnRecord
 import BtcLean.Impl.ISA.RV64.Decode.RecordLoop
 import BtcLean.Impl.ISA.RV64.Decode.RecordTakes
+import BtcLean.Impl.ISA.RV64.Decode.TxWindows
 
 /-!
   # The loop over the inputs in btcd's transaction reader
@@ -66,6 +67,7 @@ theorem leads_inputStep (site : TxSite G S pool r start ws old) {c : Nat}
   have barrier := rt.flag
   have whole := frame
   obtain ⟨code, jumps, back, flag, tx, table, self, enc, buf, len, cap, arena⟩ := frame
+  have near := txInputStep.loaded (code .txDecode)
   obtain ⟨now', own'⟩ := own.take (T := [_, _]) now
   unfold txFrame txRanges at own'
   unfold txFrame txRanges txDepth at now'
@@ -135,7 +137,7 @@ theorem leads_inputStep (site : TxSite G S pool r start ws old) {c : Nat}
   · exact own.at_
   · exact table
   · exact buffer.same (by region)
-  go_run 1272
+  go_run 312
   unfold RecordOut at got
   have record {t : Arena} {p : Word} {n : Nat} := ArenaOwn.record (t := t) (p := p) (n := n)
     (ks := txFrame r :: txRanges r) (T := [(e, 96), (z, 8)]) own parts prior now
@@ -157,7 +159,7 @@ theorem leads_inputStep (site : TxSite G S pool r start ws old) {c : Nat}
     dsimp only at used bytes'
     generalize x.scriptSig.code.val.length = l at *
     rw [ite_eq_left yes]
-    go_run 988
+    go_run 28
     refine next _ _ found ⟨now', own', whole.same code jumps (by region)
       (by region) (by region), buffer', by omega, ?_⟩ ⟨fields, ?_⟩ ?_ ?_ inside bytes' used
         ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩

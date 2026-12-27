@@ -30,11 +30,11 @@ structure ArenaMade (G : Program) (m heap : Memory) (a : Word) (old N : List (Wo
   fresh : ∀ q ∈ t.open ++ (t.kept ++ N), Fresh G m heap old q
 
 variable {G : Program} {S : Given} {A : Activation} {sp : Word} {depth k : Nat}
-  {ks W hs l w old new : List (Word × Nat)} {heap : Memory} {a : Word} {t : Arena}
+  {ks W hs l L w old new : List (Word × Nat)} {heap : Memory} {a : Word} {t : Arena}
 
 /-- A pool is new for the caller, except for the ranges that it gave to the function. -/
 theorem _root_.BtcLean.Impl.ISA.RV64.Go.Pool.fresh_from (h : Pool G S A sp l hs heap)
-    (now : Now G S A sp depth w ks new k heap)
+    (now : Now G S A sp depth w L new k heap)
     (stack : ∀ x : Word, sp.toNat ≤ x.toNat → x.toNat < A.base.toNat → ∃ q ∈ l, Hits q x)
     (sub : Inside A.writes (l ++ old)) : ∀ q ∈ hs, Fresh G A.mem heap old q := by
   intro q mem x hit

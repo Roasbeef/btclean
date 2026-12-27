@@ -44,12 +44,11 @@ theorem ArenaOwn.record (h : ArenaOwn G S A sp (ks ++ T) W m a s)
   exact new x hit
 
 /-- The caller gets the script buffer back. -/
-theorem TxSite.made {pool r : Nat → Word} {start m₀ : Memory} {ws old : List (Word × Nat)}
+theorem TxSite.made {pool r : Nat → Word} {start m₀ : Memory} {ws old w l new : List (Word × Nat)}
     {cost : Nat} (site : TxSite G S pool r start ws old)
     (own : ArenaOwn G S ⟨r 2, ws, cost, m₀⟩ (r 2 + 18446744073709551136#64)
       (txFrame r :: txRanges r) W heap a t)
-    (now : Now G S ⟨r 2, ws, cost, m₀⟩ (r 2 + 18446744073709551136#64) depth
-      (txFrame r :: txRanges r) (txFrame r :: txRanges r) [] k heap) :
+    (now : Now G S ⟨r 2, ws, cost, m₀⟩ (r 2 + 18446744073709551136#64) depth w l new k heap) :
     ArenaMade G m₀ heap a old W t := by
   refine own.made now (fun x low high => ⟨_, .head _, ?_⟩) site.writes
   dsimp only at high
