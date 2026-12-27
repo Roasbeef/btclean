@@ -3175,6 +3175,12 @@ that one example memory meets the premises about the signature check. There the
 linked code of the wire writers, of `bytes.Buffer`, of `TaggedHash` and of
 `HashB` runs. The library of the example has no reply for these functions.
 
+[X86/InterfaceEqual](../../BtcLean/Impl/ISA/X86/InterfaceEqual.lean) proves
+`runtime.ifaceeq` for an error from `errors.New`. The commitment check uses it
+to recognize two errors of the key tweak. The function reads the type descriptor
+and compares two pointers, and it calls no other function. On RV64 the call is a
+contract.
+
 [CoreTaprootImages](../../BtcLean/Impl/ISA/CoreTaprootImages.lean) binds
 `SignatureHashSchnorr`, `CheckSchnorrSignature`, `VerifySchnorrSignature`,
 the `XOnlyPubKey` methods and the leaf, branch and root hashes in both

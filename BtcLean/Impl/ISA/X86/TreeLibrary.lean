@@ -99,17 +99,7 @@ theorem tree_services (u : Usable p A) (bound : most < 2 ^ 62)
     unfold taprootReply
     dsimp only
     rw [e.run.pc, slice.bytes, actual]
-    iterate 5 rw [ite_eq_right (by decide)]
+    iterate 4 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
-  errors I start s e _ _ := by
-    refine taproot_own (by unfold Late; decide) e.run.pc
-      (t := ret s (bit (s.regs 3 = s.regs 1)) 0 0 s.mem) ?_ ⟨back e, ?_, .refl⟩
-    · unfold taprootReply
-      dsimp only
-      rw [e.run.pc]
-      iterate 4 rw [ite_eq_right (by decide)]
-      rw [ite_eq_left rfl]
-    · refine low_bit.trans ?_
-      simp only [decide_eq_true_eq]
 
 end BtcLean.Impl.ISA.X86.Services

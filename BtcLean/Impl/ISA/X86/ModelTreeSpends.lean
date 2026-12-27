@@ -70,7 +70,8 @@ theorem tree_tools (l : Fits body i input [] pk) (r : Room ledge items) (small :
     copies := signing.copies
     compares := signing.compares
     keys := (Services.schnorr_services (p := permissions) (A := arena)).guarded
-    errors := Services.error_services signing.boxes }
+    errors := Services.error_services signing.boxes
+    deep := by decide }
 
 /-- The linked program and the library of the example meet the premises about Execute. -/
 theorem tree_supplies (l : Fits body i input [] pk) (r : Room ledge items) :

@@ -12268,3 +12268,5 @@ import BtcLean.Impl.ISA.X86.HashBRun
 import BtcLean.Impl.ISA.X86.HashBRuns
 import BtcLean.Impl.ISA.X86.ModelHashB
 import BtcLean.Impl.ISA.X86.ModelTaprootTools
+import BtcLean.Impl.ISA.InterfaceImages
+import BtcLean.Impl.ISA.X86.InterfaceEqual

@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.ConditionalImages
 import BtcLean.Impl.ISA.FinalDataImages
 import BtcLean.Impl.ISA.GrowImages
 import BtcLean.Impl.ISA.HandlerImages
+import BtcLean.Impl.ISA.InterfaceImages
 import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.ProgramImages
@@ -228,7 +229,9 @@ def pathConstants : List (Word × Array (BitVec 8)) :=
     (btcdAMD64TapTweakTagBase, btcdAMD64TapTweakTag),
     (btcdAMD64TapTweakTextBase, btcdAMD64TapTweakText),
     (btcdAMD64ErrTweakRangeBase, btcdAMD64ErrTweakRange),
-    (btcdAMD64ErrTweakInfinityBase, btcdAMD64ErrTweakInfinity)]
+    (btcdAMD64ErrTweakInfinityBase, btcdAMD64ErrTweakInfinity),
+    (btcdAMD64ErrorStringITabBase, btcdAMD64ErrorStringITab),
+    (btcdAMD64ErrorStringPointerTypeBase, btcdAMD64ErrorStringPointerType)]
 
 /-- The entries for an int32 and for an int64 in the jump tables of encoding/binary, and the
 type descriptor of int64. -/

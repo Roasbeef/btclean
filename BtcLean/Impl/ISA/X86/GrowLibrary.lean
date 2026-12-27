@@ -55,7 +55,7 @@ theorem clear_services : Clears p (loopLibrary A) A.heap := by
   unfold taprootReply
   dsimp only
   rw [e.run.pc]
-  iterate 7 rw [ite_eq_right (by decide)]
+  iterate 6 rw [ite_eq_right (by decide)]
   rw [ite_eq_left rfl]
 
 /-- The library reports no panic. -/
@@ -66,7 +66,7 @@ theorem recover_services : Recovers p (loopLibrary A) A.heap depth := by
   unfold taprootReply
   dsimp only
   rw [e.run.pc]
-  iterate 8 rw [ite_eq_right (by decide)]
+  iterate 7 rw [ite_eq_right (by decide)]
   rw [ite_eq_left rfl]
 
 end Services

@@ -10,8 +10,8 @@ import BtcLean.Impl.ISA.X86.GoServicesCalls
 
   The BIP340 package parses and verifies. This module adds simple functions with
   these entry points to the model of the Go runtime. A script path also compares
-  two hashes, tweaks a key and compares two errors. TaggedHash looks up its tag,
-  and a `bytes.Buffer` clears its new array and asks for a panic.
+  two hashes and tweaks a key. TaggedHash looks up its tag, and a `bytes.Buffer`
+  clears its new array and asks for a panic.
 
   Checked claims:
   * Other entry points get no reply here.
@@ -41,7 +41,7 @@ def tagAt (s : State) (group : Word) (key : List UInt8) : State :=
 /-- The entry points with a reply. -/
 def taprootEntries : List Word :=
   [btcdAMD64SchnorrParsePubKeyBase, btcdAMD64SchnorrSignatureParseBase,
-    btcdAMD64SchnorrVerifyBase, btcdAMD64BytesCompareBase, btcdAMD64InterfaceEqualBase,
+    btcdAMD64SchnorrVerifyBase, btcdAMD64BytesCompareBase,
     btcdAMD64TaprootOutputKeyFromTweakBase, btcdAMD64MapAccess2FastStrBase,
     btcdAMD64MemClearBase, btcdAMD64GoRecoverBase]
 
@@ -56,8 +56,6 @@ def taprootReply (s : State) : Option State :=
     some (ret s (bit (Secp256k1.Schnorr.verify (arg 0 3) (arg 9 10) (arg 7 6))) 0 0 s.mem)
   else if s.pc = btcdAMD64BytesCompareBase then
     some (ret s (bit (!Script.Taproot.bytesLe (arg 0 3) (arg 7 6))) 0 0 s.mem)
-  else if s.pc = btcdAMD64InterfaceEqualBase then
-    some (ret s (bit (s.regs 3 = s.regs 1)) 0 0 s.mem)
   else if s.pc = btcdAMD64TaprootOutputKeyFromTweakBase then
     some (tweakAt s (tweaked (arg 0 3) (ShaReply.argument s.mem (s.regs 4 + 8) 32)))
   else if s.pc = btcdAMD64MapAccess2FastStrBase then

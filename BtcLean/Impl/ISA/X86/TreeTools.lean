@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.X86.ErrorCalls
 import BtcLean.Impl.ISA.X86.GoCompares
 import BtcLean.Impl.ISA.X86.GoCopies
+import BtcLean.Impl.ISA.X86.InterfaceEqual
 import BtcLean.Impl.ISA.X86.SchnorrCalls
 import BtcLean.Impl.ISA.X86.TaprootHash
 import BtcLean.Impl.ISA.X86.TaprootTools
@@ -52,7 +53,9 @@ def treeTexts : List (Word × Array (BitVec 8)) :=
 def treeConstants : List (Word × Array (BitVec 8)) :=
   [(btcdAMD64ByteTypeBase, btcdAMD64ByteType), (btcdAMD64ErrTweakRangeBase, btcdAMD64ErrTweakRange),
     (btcdAMD64ErrTweakInfinityBase, btcdAMD64ErrTweakInfinity),
-    (btcdAMD64ScriptErrorTypeBase, btcdAMD64ScriptErrorType)]
+    (btcdAMD64ScriptErrorTypeBase, btcdAMD64ScriptErrorType),
+    (btcdAMD64ErrorStringITabBase, btcdAMD64ErrorStringITab),
+    (btcdAMD64ErrorStringPointerTypeBase, btcdAMD64ErrorStringPointerType)]
 
 /-- The code, the constants and the services. -/
 structure TreeTools (p : Permissions) (lib : Library) (H : GoHeap) (I : Word → Prop)
@@ -65,7 +68,7 @@ structure TreeTools (p : Permissions) (lib : Library) (H : GoHeap) (I : Word →
   constants : ∀ t ∈ treeConstants, Constant p I start t
   /-- The tags. -/
   tags : ∀ k : TapTag, Constant p I start k.x86.1 ∧ Constant p I start k.x86.2
-  /-- The tagged hash, the comparisons and the key tweak. -/
+  /-- The slice of two hashes, their comparison and the key tweak. -/
   calls : TreeCalls p lib H e most fee
   /-- The byte move. -/
   copies : Copies p lib H
@@ -75,6 +78,8 @@ structure TreeTools (p : Permissions) (lib : Library) (H : GoHeap) (I : Word →
   keys : SchnorrCalls p lib H e most fee
   /-- The conversion of an error. -/
   errors : ErrorCalls p lib H e
+  /-- The comparison of two errors uses 48 bytes of stack. -/
+  deep : 48 ≤ e
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {A : StackArea} {g : Word}
   {e fee most : Nat} {I J : Word → Prop} {start m : Memory}
