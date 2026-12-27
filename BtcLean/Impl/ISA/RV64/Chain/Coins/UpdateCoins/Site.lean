@@ -99,7 +99,7 @@ def UpdateBack (V : CoinView p H) (r : Nat → Word) (tx : Tx) (coins : UtxoSet)
     (F : List (Word × Nat)) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64UpdateCoinsBase, r, m⟩ (F ++ updateRanges r) fun _ heap =>
     Through H (V.room (r 11)) F (updateRanges r) (updateRoom V tx) m heap ∧
-      ∃ F' G, Grown H m F (F' ++ G) ∧
+      ∃ F' G, Spread H m F (F' ++ G) ∧
         V.holds (r 11) (coins.applyCore (tx.blockProvenance height) tx.body) F' heap ∧
         UndoMade p H (r 12) tx coins G heap ∧ ∀ g ∈ G, ∀ f ∈ F', Apart f g
 

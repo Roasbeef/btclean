@@ -9,9 +9,9 @@ changes the ranges `S` of its caller and of its stack.
 
 Checked claims:
 
-* `Moving.start`: the state at the start.
-* `Moving.move`: the state after a call that may hand over blocks of the view.
-* `Moving.away`: the ranges `S` are apart from the view and from the ranges `G`.
+* `HandingOver.start`: the state at the start.
+* `HandingOver.move`: the state after a call that may hand over blocks of the view.
+* `HandingOver.away`: the ranges `S` are apart from the view and from the ranges `G`.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -26,7 +26,7 @@ variable {p : Permissions} {H : Heap (Data p)} {V : CoinView p H} {v : Word}
   {spent k : Nat} {m heap out : Memory}
 
 /-- The view at `v` stands for `coins`, and the function has the ranges `G`. -/
-structure Moving (V : CoinView p H) (S : List (Word × Nat)) (v : Word) (coins : UtxoSet)
+structure HandingOver (V : CoinView p H) (S : List (Word × Nat)) (v : Word) (coins : UtxoSet)
     (F : List (Word × Nat)) (m : Memory) (spent : Nat) (F' G : List (Word × Nat))
     (heap : Memory) : Prop where
   /-- The ranges `S` were in use at the start. -/
@@ -38,34 +38,34 @@ structure Moving (V : CoinView p H) (S : List (Word × Nat)) (v : Word) (coins :
   /-- Fixed bytes have their old values. -/
   same : Frozen p m heap
   /-- The ranges of the view and of the function are new or belonged to the view. -/
-  grown : Grown H m F (F' ++ G)
+  grown : Spread H m F (F' ++ G)
   /-- The view. -/
   view : V.holds v coins F' heap
   /-- The two are apart. -/
   gap : ∀ g ∈ G, ∀ f ∈ F', Apart f g
 
 /-- Nothing has happened. -/
-theorem Moving.start (taken : ∀ s ∈ S, H.Owned m s.1 s.2) (off : ∀ s ∈ S, ∀ f ∈ F, Apart f s)
-    (view : V.holds v coins F m) : Moving V S v coins F m 0 F [] m :=
+theorem HandingOver.start (taken : ∀ s ∈ S, H.Owned m s.1 s.2) (off : ∀ s ∈ S, ∀ f ∈ F, Apart f s)
+    (view : V.holds v coins F m) : HandingOver V S v coins F m 0 F [] m :=
   ⟨taken, off, Since.refl.beside fun _ => id, .refl, by rw [List.append_nil]; exact .refl, view,
     by simp⟩
 
 /-- The ranges `S` are apart from the view and from the ranges of the function. -/
-theorem Moving.away (h : Moving V S v coins F m spent F' G heap) :
+theorem HandingOver.away (h : HandingOver V S v coins F m spent F' G heap) :
     ∀ s ∈ S, ∀ f ∈ F' ++ G, Apart f s := fun s mem =>
   h.grown.apart (a := s.1) (n := s.2) (h.taken s mem) (h.off s mem)
 
 /-- The ranges `S` are in use. -/
-theorem Moving.mine (h : Moving V S v coins F m spent F' G heap) : ∀ s ∈ S,
+theorem HandingOver.mine (h : HandingOver V S v coins F m spent F' G heap) : ∀ s ∈ S,
     H.Owned heap s.1 s.2 := fun s mem => h.step.owned (h.taken s mem) (h.off s mem)
 
 /-- A call that may change the view. It hands over the blocks `B`. -/
-theorem Moving.move (h : Moving V S v coins F m spent F' G heap)
+theorem HandingOver.move (h : HandingOver V S v coins F m spent F' G heap)
     (step : Through H (V.room v) F' T k heap out) (same : Frozen p heap out)
-    (grown : Grown H heap F' (F'' ++ B)) (view : V.holds v coins' F'' out)
+    (grown : Spread H heap F' (F'' ++ B)) (view : V.holds v coins' F'' out)
     (parts : ∀ q ∈ T, ∃ s ∈ G ++ S, Part q s) (mine : ∀ g ∈ G, H.Owned heap g.1 g.2)
     (gap : ∀ b ∈ B, ∀ f ∈ F'', Apart f b) :
-    Moving V S v coins' F m (spent + k) F'' (G ++ B) out where
+    HandingOver V S v coins' F m (spent + k) F'' (G ++ B) out where
   taken := h.taken
   off := h.off
   step := by
@@ -101,10 +101,11 @@ theorem Moving.move (h : Moving V S v coins F m spent F' G heap)
     · exact gap g mem f inside
 
 /-- A step that leaves the view alone. The function gets the new blocks `B`. -/
-theorem Moving.beside (h : Moving V S v coins F m spent F' G heap) (step : Since H [] T k heap out)
+theorem HandingOver.beside (h : HandingOver V S v coins F m spent F' G heap)
+    (step : Since H [] T k heap out)
     (same : Frozen p heap out) (parts : ∀ q ∈ T, ∃ s ∈ G ++ S, Part q s)
     (mine : ∀ g ∈ G, H.Owned heap g.1 g.2) (new : ∀ b ∈ B, Unused H heap b) :
-    Moving V S v coins F m (spent + k) F' (G ++ B) out := by
+    HandingOver V S v coins F m (spent + k) F' (G ++ B) out := by
   have own := V.taken h.view
   have clear : ∀ q ∈ [] ++ T, ∀ f ∈ F', Apart q f := fun q mem f inside => by
     obtain ⟨s, mem, part⟩ := parts q (by simpa using mem)
@@ -120,13 +121,14 @@ theorem Moving.beside (h : Moving V S v coins F m spent F' G heap) (step : Since
   · exact new f mem x hit own'
 
 /-- A larger number of requests. -/
-theorem Moving.less (h : Moving V S v coins F m spent F' G heap) (le : spent ≤ k) :
-    Moving V S v coins F m k F' G heap := { h with step := h.step.less (fun _ => V.room_less) le }
+theorem HandingOver.less (h : HandingOver V S v coins F m spent F' G heap) (le : spent ≤ k) :
+    HandingOver V S v coins F m k F' G heap :=
+  { h with step := h.step.less (fun _ => V.room_less) le }
 
 /-- Room at the start is room now. -/
-theorem Moving.room {total : Nat} (h : Moving V S v coins F m spent F' G heap)
-    (all : ∃ k, V.room v m (k + total)) (few : spent + k ≤ total) : ∃ k', V.room v heap
-    (k' + k) := by
+theorem HandingOver.room {total : Nat} (h : HandingOver V S v coins F m spent F' G heap)
+    (all : ∃ k, V.room v m (k + total)) (few : spent + k ≤ total) :
+    ∃ k', V.room v heap (k' + k) := by
   obtain ⟨k', all⟩ := all
   refine ⟨k', h.step.room _ (rooms_fewer (fun _ => V.room_less) (n := total - (spent + k)) ?_)⟩
   rwa [show k' + k + spent + (total - (spent + k)) = k' + total by omega]

@@ -26,7 +26,7 @@ variable {ok : Word → Prop} {H : Heap ok} {R : Memory → Nat → Prop}
   {S T F F' F'' gone : List (Word × Nat)} {c d n : Nat} {m mid heap : Memory} {a : Word}
 
 /-- A byte in use that was not a byte of the ranges `F` is not one of `F'`. -/
-def Grown (H : Heap ok) (m : Memory) (F F' : List (Word × Nat)) : Prop :=
+def Spread (H : Heap ok) (m : Memory) (F F' : List (Word × Nat)) : Prop :=
   ∀ x, H.taken m x → Outside F x → Outside F' x
 
 /-- Only the ranges `F` of a view, the ranges `S` and bytes that were not in use
@@ -44,7 +44,7 @@ structure Through (H : Heap ok) (R : Memory → Nat → Prop) (F S : List (Word 
   room : ∀ k, R m (k + c) → R heap k
 
 /-- The ranges stay the same. -/
-theorem Grown.refl : Grown H m F F := fun _ _ out => out
+theorem Spread.refl : Spread H m F F := fun _ _ out => out
 
 /-- A step that returns no block outside the view. -/
 theorem Since.through (h : Since H gone S c m heap) (few : ∀ g ∈ gone, ∃ f ∈ F, Part g f)
@@ -94,7 +94,7 @@ theorem Through.parts (h : Through H R F S c m heap) (inside : ∀ q ∈ S, ∃ 
 
 /-- Two steps in a row. -/
 theorem Through.join (h : Through H R F S c m mid) (k : Through H R F' T d mid heap)
-    (new : Grown H m F F') (inside : ∀ q ∈ T, (∃ r ∈ F ++ S, Part q r) ∨ Unused H m q) :
+    (new : Spread H m F F') (inside : ∀ q ∈ T, (∃ r ∈ F ++ S, Part q r) ∨ Unused H m q) :
     Through H R F S (c + d) m heap := by
   refine ⟨fun x own gap => ?_, fun x own out => k.used x (h.used x own out) (new x own out),
     fun a j pos nonzero live out => ?_, fun j all => ?_⟩
@@ -116,15 +116,16 @@ theorem Through.join (h : Through H R F S c m mid) (k : Through H R F' T d mid h
     rwa [Nat.add_assoc, Nat.add_comm d]
 
 /-- The ranges after two steps. -/
-theorem Grown.trans (h : Grown H m F F') (step : Through H R F S c m mid) (k : Grown H mid F' F'') :
-    Grown H m F F'' := fun x own out => k x (step.used x own out) (h x own out)
+theorem Spread.trans (h : Spread H m F F') (step : Through H R F S c m mid)
+    (k : Spread H mid F' F'') :
+    Spread H m F F'' := fun x own out => k x (step.used x own out) (h x own out)
 
 /-- A range that is apart from the ranges of a list has no byte in them. -/
 theorem outside_apart (own : ∀ f ∈ F, Apart f (a, n)) {x : Word} (hit : Hits (a, n) x) :
     Outside F x := outside_iff.mpr fun f mem => fun other => own f mem x other hit
 
 /-- A range in use that is apart from the old ranges is apart from the new ones. -/
-theorem Grown.apart (h : Grown H m F F') (own : H.Owned m a n) (off : ∀ f ∈ F, Apart f (a, n)) :
+theorem Spread.apart (h : Spread H m F F') (own : H.Owned m a n) (off : ∀ f ∈ F, Apart f (a, n)) :
     ∀ f ∈ F', Apart f (a, n) := fun f mem x hit other =>
   outside_iff.mp (h x (own.hit (r := (a, n)) other) (outside_apart off other)) f mem hit
 

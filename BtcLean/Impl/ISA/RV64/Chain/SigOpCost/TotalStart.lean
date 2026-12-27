@@ -105,7 +105,7 @@ theorem totalStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.i
   obtain ⟨⟨shown, fixed⟩, start, first, last, room, rows⟩ :=
     (total.site.object.frozen now.same).inputs
   have begin_ := total.site.object.inputs.header.first now.same 8 (by decide)
-  have coinbase := coinbase_iff rows
+  have coinbase := coinbase_point_iff rows
   rw [← begin_, first]
   have finish (w : Nat → Word)
       (w8 : w 8 = BitVec.signExtend 64 (BitVec.setWidth 32 (word tx.legacySigOpCount) <<< 2) <<<
@@ -129,7 +129,7 @@ theorem totalStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.i
       rw [Nat.mul_zero, BitVec.add_zero] at this
       exact this.record
     rv_run code' 284
-    refine (leads_scan (b := start) (cur := 15) (fun i lt w same at_ => totalScan now.saved.code
+    refine (leads_nullScan (b := start) (cur := 15) (fun i lt w same at_ => totalScan now.saved.code
       shown' i lt w (by rw [same 13 (by decide)]; rv_fact) at_) (by rv_fact)).bind ?_
     rintro ⟨pc, w, out'⟩ ⟨rfl, same, ⟨at_, j, lt, other⟩ | ⟨at_, zeros⟩⟩
     all_goals dsimp only at at_ same

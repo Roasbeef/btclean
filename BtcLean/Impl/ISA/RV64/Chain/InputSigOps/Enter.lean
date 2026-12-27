@@ -26,7 +26,7 @@ set_option maxRecDepth 65536 in
 /-- The start of the loop. -/
 theorem inputEnter (site : InputSite p lib H r flags sig lock s witness m)
     (text : BytesAt p b sig m)
-    (place : Placed (r 10) b sig.length m) (stop_ : stop = b + BitVec.ofNat 64 sig.length)
+    (place : ScriptPlaced (r 10) b sig.length m) (stop_ : stop = b + BitVec.ofNat 64 sig.length)
     {t : State} (now : InputPushes p lib H cell r m t) :
     Leads p lib t (InputWalk p lib H cell r sig m stop sig) := by
   obtain ⟨pc, u, heap⟩ := t

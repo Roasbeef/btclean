@@ -1,4 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Frame
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Guarded
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Mixing
 
 /-!
 # The last round of an outpoint hash

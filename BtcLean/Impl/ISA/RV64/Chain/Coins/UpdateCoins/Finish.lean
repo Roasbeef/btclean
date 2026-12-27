@@ -51,7 +51,7 @@ set_option maxRecDepth 65536 in
 /-- The end of the function. -/
 theorem updateEnd (cover : lib.Covers (heapLibrary H)) (add : AddsCoins V lib m)
     (site : UpdateSite V r tx coins height F m) (saved : UpdateSaved p lib cell r heap)
-    (now : Moving V (updateRanges r) (r 11) coins' F m spent F' G heap)
+    (now : HandingOver V (updateRanges r) (r 11) coins' F m spent F' G heap)
     (few : spent ≤ spendRoom V tx.body.inputs.val.length)
     (undo : UndoMade p H (r 12) tx coins G heap)
     (rule : putFirst coins' tx height tx.body.outputs.val.length =

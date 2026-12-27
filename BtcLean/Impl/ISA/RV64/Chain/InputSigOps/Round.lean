@@ -8,7 +8,7 @@ succeeds and the vector gets the data of the push.
 
 Checked claims:
 
-* `inputLoop`: the loop goes to the end of the script. Then the vector has the
+* `inputSigOpsLoop`: the loop goes to the end of the script. Then the vector has the
   data of the last push.
 -/
 
@@ -76,7 +76,7 @@ set_option maxRecDepth 65536 in
 /-- One round of the loop. -/
 theorem inputRound (cover : lib.Covers (heapLibrary H))
     (site : InputSite p lib H r flags sig lock s witness m) (pushes : isPushOnly sig = true)
-    (place : Placed (r 10) b sig.length m) (stop_ : stop = b + BitVec.ofNat 64 sig.length)
+    (place : ScriptPlaced (r 10) b sig.length m) (stop_ : stop = b + BitVec.ofNat 64 sig.length)
     (more : rest ≠ []) {t : State} (now : InputWalk p lib H cell r sig m stop rest t) :
     Leads p lib t fun t => ∃ tail, tail.length < rest.length ∧
       InputWalk p lib H cell r sig m stop tail t := by
@@ -135,9 +135,9 @@ theorem inputRound (cover : lib.Covers (heapLibrary H))
     exact absurd next some_
 
 /-- The loop goes to the end of the script. -/
-theorem inputLoop (cover : lib.Covers (heapLibrary H))
+theorem inputSigOpsLoop (cover : lib.Covers (heapLibrary H))
     (site : InputSite p lib H r flags sig lock s witness m) (pushes : isPushOnly sig = true)
-    (place : Placed (r 10) b sig.length m) (stop_ : stop = b + BitVec.ofNat 64 sig.length)
+    (place : ScriptPlaced (r 10) b sig.length m) (stop_ : stop = b + BitVec.ofNat 64 sig.length)
     {t : State} (now : InputWalk p lib H cell r sig m stop rest t) :
     Leads p lib t (InputWalk p lib H cell r sig m stop []) := by
   generalize size : rest.length = n

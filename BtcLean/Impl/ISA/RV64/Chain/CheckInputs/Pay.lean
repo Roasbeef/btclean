@@ -28,7 +28,7 @@ def FeePaid (V : CoinView p H) (r : Nat → Word) (utxos : UtxoSet) (F : List (W
   Handed H ⟨coreRV64CheckTxInputsBase, r, m⟩ (F ++ [(r 2 - 66384#64, 66384), (r 14, 8)])
     fun q heap => q 10 = 1#64 ∧ readLE heap (r 14) 8 = BitVec.ofNat 64 fee ∧
       Through H (V.room (r 12)) F [(r 2 - 66384#64, 66384), (r 14, 8)] cost m heap ∧
-      ∃ F', Grown H m F F' ∧ V.holds (r 12) utxos F' heap
+      ∃ F', Spread H m F F' ∧ V.holds (r 12) utxos F' heap
 
 set_option maxRecDepth 65536 in
 /-- The function compares the amounts of the inputs and the outputs and stores the fee. -/
@@ -138,7 +138,7 @@ theorem feePay (site : FeeSite V r tx utxos height F m) {t : State}
       (out := fun q heap => q 10 = 1#64 ∧ readLE heap (r 14) 8 = BitVec.ofNat 64 fee ∧
         Through H (V.room (r 12)) F [(r 2 - 66384#64, 66384), (r 14, 8)]
           (2 * (tx.body.inputs.val.length * V.cost)) m heap ∧
-        ∃ F', Grown H m F F' ∧ V.holds (r 12) utxos F' heap)
+        ∃ F', Spread H m F F' ∧ V.holds (r 12) utxos F' heap)
       site.link rfl ?_ ?_ (all ()).keeps ⟨?_, paid, all (), F', grown, view ()⟩).mono fun _ done =>
         .inr ⟨done, Nat.le_add_right _ _, total ▸ low, mature⟩
     · rv_fact

@@ -41,7 +41,7 @@ structure Watching (V : CoinView p H) (S : Word × Nat) (v : Word) (coins : Utxo
   /-- Fixed bytes have their old values. -/
   same : Frozen p m heap
   /-- The ranges of the view. -/
-  grown : Grown H m F F'
+  grown : Spread H m F F'
   /-- The view. -/
   view : V.holds v coins F' heap
 
@@ -67,7 +67,7 @@ theorem Watching.mine (h : Watching V S v coins F m spent F' heap) : H.Owned hea
 /-- A call that may change the view. -/
 theorem Watching.access (h : Watching V S v coins F m spent F' heap)
     (step : Through H (V.room v) F' T k heap out) (same : Frozen p heap out)
-    (grown : Grown H heap F' F'')
+    (grown : Spread H heap F' F'')
     (view : V.holds v coins' F'' out) (parts : ∀ q ∈ T, Part q S) :
     Watching V S v coins' F m (spent + k) F'' out where
   taken := h.taken
@@ -80,17 +80,17 @@ theorem Watching.access (h : Watching V S v coins F m spent F' heap)
 
 /-- Blocks that are not in use now are new, or the view has returned their bytes. -/
 theorem Watching.fresh {B : List (Word × Nat)} (h : Watching V S v coins F m spent F' heap)
-    (new : ∀ b ∈ B, Unused H heap b) : Grown H m F B := fun x own out =>
+    (new : ∀ b ∈ B, Unused H heap b) : Spread H m F B := fun x own out =>
   outside_iff.mpr fun b mem hit => new b mem x hit (h.step.used x own out)
 
 /-- A call that takes over the blocks `B` of the caller, which were not in use at the
 start. -/
 theorem Watching.absorb {B : List (Word × Nat)} (h : Watching V S v coins F m spent F' heap)
-    (fresh : Grown H m F B) (step : Through H (V.room v) (F' ++ B) T k heap out)
-    (same : Frozen p heap out) (grown : Grown H heap (F' ++ B) F'')
+    (fresh : Spread H m F B) (step : Through H (V.room v) (F' ++ B) T k heap out)
+    (same : Frozen p heap out) (grown : Spread H heap (F' ++ B) F'')
     (view : V.holds v coins' F'' out) (parts : ∀ q ∈ T, Part q S) :
     Watching V S v coins' F m (spent + k) F'' out := by
-  have more : Grown H m F (F' ++ B) := fun x own out => outside_iff.mpr fun q mem hit => by
+  have more : Spread H m F (F' ++ B) := fun x own out => outside_iff.mpr fun q mem hit => by
     rcases List.mem_append.mp mem with mem | mem
     · exact outside_iff.mp (h.grown x own out) q mem hit
     · exact outside_iff.mp (fresh x own out) q mem hit
@@ -100,7 +100,7 @@ theorem Watching.absorb {B : List (Word × Nat)} (h : Watching V S v coins F m s
 
 /-- The program returns blocks that were not in use at the start. -/
 theorem Watching.release {B : List (Word × Nat)} (h : Watching V S v coins F m spent F' heap)
-    (fresh : Grown H m F B) (some : ∀ b ∈ B, 0 < b.2)
+    (fresh : Spread H m F B) (some : ∀ b ∈ B, 0 < b.2)
     (off : ∀ b ∈ B, ∀ f ∈ F', Apart f b) (step : Since H B T k heap out)
     (same : Frozen p heap out) (parts : ∀ q ∈ T, Part q S) :
     Watching V S v coins F m (spent + k) F' out := by

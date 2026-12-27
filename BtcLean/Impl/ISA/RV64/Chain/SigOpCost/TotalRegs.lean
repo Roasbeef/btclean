@@ -27,7 +27,7 @@ def TotalBack (V : CoinView p H) (r : Nat → Word) (utxos : UtxoSet) (F : List 
     (cost n : Nat) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64GetTransactionSigOpCostBase, r, m⟩ (F ++ [(r 2 - 65760#64, 65760)])
     fun q heap => q 10 = BitVec.ofNat 64 n ∧ Through H (V.room (r 11)) F
-      [(r 2 - 65760#64, 65760)] cost m heap ∧ ∃ F', Grown H m F F' ∧ V.holds (r 11) utxos F' heap
+      [(r 2 - 65760#64, 65760)] cost m heap ∧ ∃ F', Spread H m F F' ∧ V.holds (r 11) utxos F' heap
 
 /-- The registers of the function. The cost so far is `n`. -/
 structure TotalRegs (cell : Word) (n : Nat) (r u : Nat → Word) : Prop where

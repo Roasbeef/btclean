@@ -1,4 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Frame
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Guarded
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Mixing
 
 /-!
 # The rounds after the message of an outpoint hash

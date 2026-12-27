@@ -47,6 +47,6 @@ def HaveBack (V : CoinView p H) (r : Nat → Word) (utxos : UtxoSet) (F : List (
     (cost : Nat) (all : Bool) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64HaveInputsBase, r, m⟩ (F ++ [(r 2 - 65600#64, 65600)]) fun q heap =>
     q 10 = (if all then 1#64 else 0#64) ∧ Through H (V.room (r 10)) F
-      [(r 2 - 65600#64, 65600)] cost m heap ∧ ∃ F', Grown H m F F' ∧ V.holds (r 10) utxos F' heap
+      [(r 2 - 65600#64, 65600)] cost m heap ∧ ∃ F', Spread H m F F' ∧ V.holds (r 10) utxos F' heap
 
 end BtcLean.Impl.ISA.RV64.Chain

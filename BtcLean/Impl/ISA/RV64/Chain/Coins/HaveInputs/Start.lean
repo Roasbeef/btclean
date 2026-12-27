@@ -80,7 +80,7 @@ theorem haveStart {cost : Nat} (host : Host p lib cell m) (code : Linked p CoreC
   have now := Watching.start (Q := (r 2 - 96#64, 96)) (S := (r 2 - 65600#64, 65600)) taken off
     view stores still part
   rw [add_sub_cancel_word]
-  have coinbase := coinbase_iff rows
+  have coinbase := coinbase_point_iff rows
   clear stores still view first last
   have finish (q : Nat → Word) (none : tx.Coinbase ∨ tx.body.inputs.val.length = 0)
       (q2 : q 2 = r 2 - 96#64) (q19 : q 19 = cell) (q10 : q 10 = 1#64)
@@ -100,8 +100,8 @@ theorem haveStart {cost : Nat} (host : Host p lib cell m) (code : Linked p CoreC
       rw [Nat.mul_zero, BitVec.add_zero] at this
       exact this.record
     rv_run code' 224
-    refine (leads_scan (b := start) (cur := 15) (fun i lt w same at_ => haveScan saved.code shown'
-      i lt w (by rw [same 13 (by decide)]; rv_fact) at_) (by rv_fact)).bind ?_
+    refine (leads_nullScan (b := start) (cur := 15) (fun i lt w same at_ => haveScan saved.code
+      shown' i lt w (by rw [same 13 (by decide)]; rv_fact) at_) (by rv_fact)).bind ?_
     rintro ⟨pc, q, out⟩ ⟨rfl, same, ⟨⟨at_, q21, q14⟩, j, lt, other⟩ | ⟨at_, zeros⟩⟩
     all_goals dsimp only at at_ same
     all_goals subst at_

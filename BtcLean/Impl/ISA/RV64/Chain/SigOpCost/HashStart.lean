@@ -39,7 +39,7 @@ def HashBack (V : CoinView p H) (r : Nat → Word) (utxos : UtxoSet) (F : List (
     (cost n : Nat) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64GetP2SHSigOpCountBase, r, m⟩ (F ++ [(r 2 - 65648#64, 65648)]) fun q heap =>
     q 10 = sx (word n) ∧ Through H (V.room (r 11)) F [(r 2 - 65648#64, 65648)] cost m heap ∧
-      ∃ F', Grown H m F F' ∧ V.holds (r 11) utxos F' heap
+      ∃ F', Spread H m F F' ∧ V.holds (r 11) utxos F' heap
 
 set_option maxRecDepth 65536 in
 /-- The end of the function. -/
@@ -106,7 +106,7 @@ theorem hashStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.im
     grown := .refl
     view := V.after view step still clear }
   rw [add_sub_cancel_word]
-  have coinbase := coinbase_iff rows
+  have coinbase := coinbase_point_iff rows
   clear stores still step clear view first last
   have finish (q : Nat → Word) (none : tx.Coinbase ∨ tx.body.inputs.val.length = 0)
       (q2 : q 2 = r 2 - 112#64) (q22 : q 22 = cell) (q21 : q 21 = 0#64)
@@ -126,8 +126,8 @@ theorem hashStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.im
       rw [Nat.mul_zero, BitVec.add_zero] at this
       exact this.record
     rv_run code' 202
-    refine (leads_scan (b := start) (cur := 15) (fun i lt w same at_ => hashScan saved.code shown'
-      i lt w (by rw [same 12 (by decide)]; rv_fact) at_) (by rv_fact)).bind ?_
+    refine (leads_nullScan (b := start) (cur := 15) (fun i lt w same at_ => hashScan saved.code
+      shown' i lt w (by rw [same 12 (by decide)]; rv_fact) at_) (by rv_fact)).bind ?_
     rintro ⟨pc, q, out⟩ ⟨rfl, same, ⟨at_, j, lt, other⟩ | ⟨at_, zeros⟩⟩
     all_goals dsimp only at at_ same
     all_goals subst at_

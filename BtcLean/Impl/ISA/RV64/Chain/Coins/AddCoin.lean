@@ -16,7 +16,7 @@ cache holds a coin for it, so the calls here need an outpoint without a coin.
 
 Checked claims:
 
-* `leads_add`: a call of the function and the rest of its caller.
+* `leads_addCall`: a call of the function and the rest of its caller.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -35,7 +35,7 @@ def putCoin (coins : UtxoSet) (o : OutPoint) (coin : Coin) : UtxoSet :=
   if coin.isSpendable then coins.insert o coin else coins
 
 /-- A call of `AddCoin`. It uses 16384 bytes of stack. -/
-structure AddSite {p : Permissions} {H : Heap (Data p)} (V : CoinView p H) (r : Nat → Word)
+structure AddCoinSite {p : Permissions} {H : Heap (Data p)} (V : CoinView p H) (r : Nat → Word)
     (coins : UtxoSet) (F : List (Word × Nat)) (o : OutPoint) (coin : Coin) (d : Word)
     (m : Memory) : Prop extends CoinSite V 16384 r coins F o m where
   /-- The coin object of the caller. -/
@@ -64,13 +64,13 @@ def AddBack (V : CoinView p H) (r : Nat → Word) (coins : UtxoSet) (F : List (W
     (F ++ coinBlock d coin ++ [(r 2 - 16384#64, 16384), (r 12, 48)]) fun _ heap =>
     Through H (V.room (r 10)) (F ++ coinBlock d coin)
       [(r 2 - 16384#64, 16384), (r 12, 48)] V.cost m heap ∧
-      ∃ F', Grown H m (F ++ coinBlock d coin) F' ∧ V.holds (r 10) (putCoin coins o coin) F' heap ∧
+      ∃ F', Spread H m (F ++ coinBlock d coin) F' ∧ V.holds (r 10) (putCoin coins o coin) F' heap ∧
         CoinLeft H (r 12) coin d F' heap
 
 /-- From the memory `m₀` on, the machine code of `AddCoin` adds a coin to the set that the
 view stands for. -/
 def AddsCoins (V : CoinView p H) (lib : Library) (m₀ : Memory) : Prop :=
-  ∀ {r coins F o coin d m}, Frozen p m₀ m → AddSite V r coins F o coin d m →
+  ∀ {r coins F o coin d m}, Frozen p m₀ m → AddCoinSite V r coins F o coin d m →
     Leads p lib ⟨coreRV64AddCoinBase, r, m⟩ (AddBack V r coins F o coin d m)
 
 /-- It does so from any later memory on. -/
@@ -78,13 +78,13 @@ theorem AddsCoins.frozen (h : AddsCoins V lib m₀) (same : Frozen p m₀ m) :
     AddsCoins V lib m := fun later => h (same.trans later)
 
 /-- A call of `AddCoin` and the rest of its caller. -/
-theorem leads_add (add : AddsCoins V lib m₀) (later : Frozen p m₀ m)
-    (site : AddSite V r coins F o coin d m)
+theorem leads_addCall (add : AddsCoins V lib m₀) (later : Frozen p m₀ m)
+    (site : AddCoinSite V r coins F o coin d m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (k : ∀ q heap F', q 2 = r 2 → Keeps CoreSha.saved q r → Frozen p m heap →
       Through H (V.room (r 10)) (F ++ coinBlock d coin)
         [(r 2 - 16384#64, 16384), (r 12, 48)] V.cost m heap →
-      Grown H m (F ++ coinBlock d coin) F' → V.holds (r 10) (putCoin coins o coin) F' heap →
+      Spread H m (F ++ coinBlock d coin) F' → V.holds (r 10) (putCoin coins o coin) F' heap →
       CoinLeft H (r 12) coin d F' heap → Leads p lib ⟨r 1, q, heap⟩ post) :
     Leads p lib ⟨coreRV64AddCoinBase, r, m⟩ post := by
   refine leads_handed (add later site) keep fun q heap top kept _ back same => ?_

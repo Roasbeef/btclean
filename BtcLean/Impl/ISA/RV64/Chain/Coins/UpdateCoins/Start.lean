@@ -46,13 +46,13 @@ theorem updateStart (host : Host p lib cell m) (code : Linked p CoreCoinsRV64.im
   rintro mid ⟨stores, saved, rows, inverse⟩
   have part : Part (r 2 - 144#64, 144) (r 2 - 65728#64, 65728) := by region
   have still := changes_frozen (p := p) stores (by simpa using by region)
-  have now := ((Moving.start site.taken site.off site.view).beside (B := []) (Since.changes stores
-      (by
+  have now := ((HandingOver.start site.taken site.off site.view).beside (B := []) (Since.changes
+      stores (by
     simpa using taken_part (site.taken _ (.head _)) part)) still (by
       simpa using .inl part) (by simp) (by simp))
   have header : Copy m mid (r 12) (r 12) 24 := changes_copy stores (by
     simpa using site.gap.mono part)
-  have coinbase := coinbase_iff rows
+  have coinbase := coinbase_point_iff rows
   clear stores first last
   rw [add_sub_cancel_word]
   replace now := fun _ : Unit => now
@@ -67,8 +67,8 @@ theorem updateStart (host : Host p lib cell m) (code : Linked p CoreCoinsRV64.im
       rw [Nat.mul_zero, BitVec.add_zero] at this
       exact this.record
     rv_run code' 506
-    refine (leads_scan (b := start) (cur := 15) (fun i lt w same at_ => updateScan saved.code shown'
-      i lt w (by rw [same 13 (by decide)]; rv_fact) at_) (by rv_fact)).bind ?_
+    refine (leads_nullScan (b := start) (cur := 15) (fun i lt w same at_ => updateScan saved.code
+      shown' i lt w (by rw [same 13 (by decide)]; rv_fact) at_) (by rv_fact)).bind ?_
     rintro ⟨pc, q, out⟩ ⟨rfl, same, ⟨⟨at_, q14⟩, j, lt, other⟩ | ⟨at_, zeros⟩⟩
     all_goals dsimp only at at_ same
     all_goals subst at_

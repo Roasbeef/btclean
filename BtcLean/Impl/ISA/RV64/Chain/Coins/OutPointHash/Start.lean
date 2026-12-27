@@ -1,4 +1,7 @@
-import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Frame
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Mixing
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Saved
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Site
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash.Words
 
 /-!
 # The first word of an outpoint hash

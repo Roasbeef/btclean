@@ -65,7 +65,7 @@ def PutBack (V : CoinView p H) (r : Nat → Word) (tx : Tx) (coins : UtxoSet) (h
     (F : List (Word × Nat)) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64AddCoinsBase, r, m⟩ (F ++ [(r 2 - 16688#64, 16688)]) fun _ heap =>
     Through H (V.room (r 10)) F [(r 2 - 16688#64, 16688)]
-      (putRoom V tx.body.outputs.val.length) m heap ∧ ∃ F', Grown H m F F' ∧
+      (putRoom V tx.body.outputs.val.length) m heap ∧ ∃ F', Spread H m F F' ∧
         V.holds (r 10) (putFirst coins tx height tx.body.outputs.val.length) F' heap
 
 end BtcLean.Impl.ISA.RV64.Chain

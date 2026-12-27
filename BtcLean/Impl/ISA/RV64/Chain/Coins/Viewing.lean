@@ -46,7 +46,7 @@ theorem Viewing.mine (h : Viewing V lib cell r S v coins F m spent F' heap) :
 /-- A call that may change the view. -/
 theorem Viewing.access (h : Viewing V lib cell r S v coins F m spent F' heap)
     (step : Through H (V.room v) F' T k heap out) (same : Frozen p heap out)
-    (grown : Grown H heap F' F'')
+    (grown : Spread H heap F' F'')
     (view : V.holds v coins F'' out)
     (parts : ∀ q ∈ T, Part q S ∧ Apart q (r 2 - 104#64, 104)) :
     Viewing V lib cell r S v coins F m (spent + k) F'' out where
