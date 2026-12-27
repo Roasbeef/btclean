@@ -60,7 +60,8 @@ private theorem step_stored {e : Word} {S' : StepPoint} {mid : Memory} {v : Nat 
     (state : Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap [] S u mid)
     (copy : Copy mid heap (r 2 - 432#64) (r 2 - 432#64) 128)
     (here : StepHere p lib H W K A cell r m V R ts x y S' heap)
-    (same : S'.stage = S.stage ∧ S'.view = S.view ∧ S'.mode = S.mode ∧ S'.code = S.code)
+    (same : S'.stage = S.stage ∧ S'.view = S.view ∧ S'.mode = S.mode ∧ S'.code = S.code ∧
+      S'.flag = S.flag)
     (blocks : S'.blocks = [(e, 8 * need)]) (cost : S'.cost ≤ bound + 1)
     (own : Owned p.readable p.writable 16 (e, 8 * need)) (nonzero : e ≠ 0#64)
     (live : H.block heap e (8 * need)) (some : 0 < need) (small : need ≤ 32)
@@ -125,7 +126,7 @@ private theorem step_room (entry : StepEntry p lib H W K A fits cell c r m k V R
         readLE out (r 2 - 416#64) 8 = readLE heap (r 2 - 416#64) 8 →
           Leads p lib ⟨coreRV64ActivateStepBase + 400#64, q, out⟩ post) :
     Leads p lib ⟨coreRV64ActivateStepBase + 1028#64, u, heap⟩ post := by
-  have ⟨here, ⟨u2, u9, u21, u22, u23, u24, u25, kept⟩, _, _, vector, blocks, cost⟩ :=
+  have ⟨here, ⟨u2, u9, u21, u22, u23, u24, u25, kept⟩, _, _, vector, blocks, cost, _⟩ :=
     state.toStepFrame
   have stack := entry.stack
   have cover := entry.cover
@@ -155,7 +156,7 @@ private theorem step_room (entry : StepEntry p lib H W K A fits cell c r m k V R
     (here.run.own (slotPart r) (by simp)).1 (List.forall_mem_singleton.mpr (by region))
   rcases vector.live with ⟨rfl, zero⟩ | ⟨pos, real, live⟩
   · rw [ite_eq_left zero]
-    exact step_stored entry state slots here' ⟨rfl, rfl, rfl, rfl⟩ (congrArg _ blocks)
+    exact step_stored entry state slots here' ⟨rfl, rfl, rfl, rfl, rfl⟩ (congrArg _ blocks)
       (Nat.add_le_add cost one.le) own grant.nonzero grant.live some small ⟨by rv_fact, by rv_fact,
         by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ (by rv_fact)
           (by rv_fact) (by rv_fact) fun q out S' e state q26 =>
@@ -181,7 +182,8 @@ private theorem step_room (entry : StepEntry p lib H W K A fits cell c r m k V R
         exact ⟨((List.pairwise_append.mp here.off).2.2 (b, 8 * cap) (by simp [mine]) (slotPart r)
           (by simp)), by region⟩)
     rv_run code' 1056
-    exact step_stored entry state (copy_trans slots' slots) newer ⟨rfl, rfl, rfl, rfl⟩ rfl
+    exact step_stored entry state (copy_trans slots' slots) newer ⟨rfl, rfl, rfl, rfl, rfl⟩
+      rfl
       (Nat.add_le_add cost one.le) own grant.nonzero (release.blocks _ _ grant.live other) some
         small ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
           by rv_keeps⟩ (by rv_fact) (by rv_fact) (by rv_fact) fun q out S' e state q26 =>
@@ -292,7 +294,8 @@ theorem leads_stepReserve (entry : StepEntry p lib H W K A fits cell c r m k V R
         Leads p lib ⟨coreRV64ActivateStepBase + 810#64, q, heap⟩ post)
     (next : Listed p lib H W K A fits cell r m k V R ts x y t bs a n bound post) :
     Leads p lib ⟨coreRV64ActivateStepBase + 354#64, u, heap⟩ post := by
-  have ⟨here, ⟨u2, u9, u21, u22, u23, u24, u25, kept⟩, _, _, vector, _, _⟩ := state.toStepFrame
+  have ⟨here, ⟨u2, u9, u21, u22, u23, u24, u25, kept⟩, _, _, vector, _, _, _⟩ :=
+    state.toStepFrame
   have advanced := state.advanced
   have stack := entry.stack
   have ⟨host, _⟩ := here.saved

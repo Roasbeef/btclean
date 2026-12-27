@@ -40,6 +40,8 @@ structure StepFrame (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : N
   blocks : S.blocks = vectorBlocks b cap
   /-- The cost. -/
   cost : S.cost ≤ bound
+  /-- The flag for a failed block has not changed. -/
+  steady : S.flag = readLE m (r 14) 1
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {W : NodeRest H} {K : ChainPlace}
   {A : StepPlace} {cell t x y b : Word} {c cap bound : Nat} {r u : Nat → Word}
@@ -54,14 +56,15 @@ theorem StepFrame.renew {q : Nat → Word} {b' : Word} {cap' d : Nat} {xs' : Lis
     (copies : ∀ s ∈ [(r 2 - 432#64, 16), (r 2 - 408#64, 16), (r 2 - 360#64, 8)],
       Copy mid heap s.1 s.1 s.2) (regs : StepRegs K A r t q)
     (vector : EntryVector p H (r 2 - 328#64) b' cap' xs' heap)
-    (blocks : S'.blocks = vectorBlocks b' cap') (cost : S'.cost ≤ d) :
+    (blocks : S'.blocks = vectorBlocks b' cap') (cost : S'.cost ≤ d)
+    (flag : S'.flag = S.flag := by rfl) :
     StepFrame p lib H W K A cell r m V R ts x y t d b' cap' xs' S' q heap := by
-  obtain ⟨_, _, ⟨one, two⟩, ⟨z, slot20, slot48, slot18⟩, _, _, _⟩ := h
+  obtain ⟨_, _, ⟨one, two⟩, ⟨z, slot20, slot48, slot18⟩, _, _, _, steady⟩ := h
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     at copies
   obtain ⟨front, middle, back⟩ := copies
   exact ⟨here, regs, ⟨by rv_fact, by rv_fact⟩, ⟨z, by rv_fact, by rv_fact, by rv_fact⟩, vector,
-    blocks, cost⟩
+    blocks, cost, flag.trans steady⟩
 
 /-- The variables that the program uses for a short time: the height of the last entry of the
 list, two spilled registers and two temporary pointers. -/
@@ -227,7 +230,7 @@ theorem StepFrame.told {i : Stage} {V' : ChainView} {R' us : List (Word × Nat)}
       R' (verdictParts A.verdict us)) (same : Frozen p mid heap)
     (reason : VerdictAt p H A.verdict v w us heap) (regs : StepRegs K A r t q') :
     StepFrame p lib H W K A cell r m V R ts x y t (bound + c) b cap xs
-        ⟨i, V', R', v, w, us, S.blocks, S.cost + c⟩ q' heap ∧
+        ⟨i, V', R', v, w, us, S.blocks, S.cost + c, S.flag⟩ q' heap ∧
       ∀ q ∈ stepOwn r S.blocks, Copy mid heap q.1 q.1 q.2 := by
   obtain ⟨here, copies⟩ := h.here.told stack step same reason
   exact ⟨h.renew here (slots_kept copies) regs (h.kept step.moved fun q mem => by
@@ -240,7 +243,7 @@ theorem StepFrame.quiet {i : Stage} {V' : ChainView} {R' : List (Word × Nat)} {
     (step : NodeStep p H W K c S.view S.rest [] o mid out q heap i V' R' [])
     (same : Frozen p mid heap) (regs : StepRegs K A r t q') :
     StepFrame p lib H W K A cell r m V R ts x y t (bound + c) b cap xs
-        ⟨i, V', R', S.mode, S.code, S.texts, S.blocks, S.cost + c⟩ q' heap ∧
+        ⟨i, V', R', S.mode, S.code, S.texts, S.blocks, S.cost + c, S.flag⟩ q' heap ∧
       ∀ q ∈ stepOwn r S.blocks, Copy mid heap q.1 q.1 q.2 := by
   obtain ⟨here, copies⟩ := h.here.quiet stack step same
   refine ⟨h.renew here (slots_kept copies) regs (h.kept step.moved fun q mem => ?_) h.blocks

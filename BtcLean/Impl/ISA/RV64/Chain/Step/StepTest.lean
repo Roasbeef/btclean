@@ -130,7 +130,7 @@ private theorem test_call (entry : StepEntry p lib H W K A fits cell c r m k V R
   obtain ⟨rfl, us, rfl, result⟩ := step.out
   obtain ⟨mode, code, reason, tested⟩ : ∃ mode code, VerdictAt p H A.verdict mode code us out ∧
       Tested K bs fits V a n e (q 10)
-        ⟨⟨j, true⟩, V', R', mode, code, us, S.blocks, S.cost + c⟩ := by
+        ⟨⟨j, true⟩, V', R', mode, code, us, S.blocks, S.cost + c, S.flag⟩ := by
     rcases result with ⟨some, fit, active, alike, reason⟩ |
       ⟨none, no, active, tips, flags, flag, code, other, reason⟩
     · exact ⟨_, _, reason, .inl ⟨some, ⟨rfl, rfl⟩, _, state.advanced, fit, active, alike⟩⟩
@@ -197,7 +197,7 @@ private theorem test_drop (entry : StepEntry p lib H W K A fits cell c r m k V R
   have q18 : q 18 = u 18 := by rv_fact
   rw [u1]
   have tested' := tested.calm (S' := ⟨⟨k, true⟩, V', R', S.mode, S.code, S.texts, S.blocks,
-    S.cost + c⟩) calm rfl rfl known
+    S.cost + c, S.flag⟩) calm rfl rfl known
   rw [← q18] at tested'
   rv_run code' 592
   rw [ite_eq_right more]

@@ -37,6 +37,8 @@ structure Undoing (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : Nod
   stage : S.stage = ⟨k, true⟩
   /-- The verdict is that of a valid block. -/
   valid : S.mode = 0#64 ∧ S.code = 0#64
+  /-- The flag for a failed block has not changed. -/
+  steady : S.flag = readLE m (r 14) 1
   /-- The program has no block. -/
   blocks : S.blocks = []
   /-- The active chain. -/
@@ -66,9 +68,9 @@ private theorem undo_call (entry : StepEntry p lib H W K A fits cell c r m k V R
     (next : ∀ q out S, Undoing p lib H W K A cell c r m k V R ts x y t (n - 1) S q out →
       q 8 = u 8 → Leads p lib ⟨coreRV64ActivateStepBase + 154#64, q, out⟩ post) :
     Leads p lib ⟨coreRV64DisconnectTipBase, u, heap⟩ post := by
-  obtain ⟨here, ⟨u2, u9, u21, u22, u23, u24, u25, kept⟩, ⟨z, vars⟩, stage, valid, blocks, active,
-    alike, cost⟩ := state
-  obtain ⟨stage, view, rest, mode, code, texts, blocks, cost'⟩ := S
+  obtain ⟨here, ⟨u2, u9, u21, u22, u23, u24, u25, kept⟩, ⟨z, vars⟩, stage, valid, steady, blocks,
+    active, alike, cost⟩ := state
+  obtain ⟨stage, view, rest, mode, code, texts, blocks, cost', flag⟩ := S
   dsimp only at *
   obtain ⟨rfl, rfl⟩ := valid
   subst stage blocks
@@ -99,7 +101,7 @@ private theorem undo_call (entry : StepEntry p lib H W K A fits cell c r m k V R
       fun fin ⟨step, vars⟩ => ?_
   refine next q fin _ ⟨here'.stored stack step (List.forall_mem_singleton.mpr (by region)),
     ⟨q2.trans u2, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
-      by rv_keeps⟩, ⟨_, vars⟩, rfl, ⟨rfl, rfl⟩, rfl, ?_, alike.trans alike',
+      by rv_keeps⟩, ⟨_, vars⟩, rfl, ⟨rfl, rfl⟩, steady, rfl, ?_, alike.trans alike',
         (more ▸ bound)⟩ (by rv_fact)
   have cut := congrArg (List.take (n - 1)) (last.symm.trans active)
   rw [List.take_take, Nat.min_eq_left (Nat.sub_le n 1)] at cut
@@ -119,8 +121,8 @@ private theorem undo_round (entry : StepEntry p lib H W K A fits cell c r m k V 
     (done : e = f → ∀ q, Undoing p lib H W K A cell c r m k V R ts x y t n S q heap → q 8 = f →
       Leads p lib ⟨coreRV64ActivateStepBase + 1168#64, q, heap⟩ post) :
     Leads p lib ⟨coreRV64ActivateStepBase + 154#64, u, heap⟩ post := by
-  obtain ⟨here, ⟨u2, u9, u21, u22, u23, u24, u25, kept⟩, ⟨z, vars⟩, stage, valid, blocks, active,
-    alike, cost⟩ := state
+  obtain ⟨here, ⟨u2, u9, u21, u22, u23, u24, u25, kept⟩, ⟨z, vars⟩, stage, valid, steady, blocks,
+    active, alike, cost⟩ := state
   have stack := entry.stack
   have ⟨host, _⟩ := here.saved
   have keep := host.keep
@@ -137,13 +139,14 @@ private theorem undo_round (entry : StepEntry p lib H W K A fits cell c r m k V 
   rv_run code' 318
   refine leads_branch (fun same => ?_) fun other => ?_
   · exact done same.symm _ ⟨here, ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
-      by rv_fact, by rv_fact, by rv_keeps⟩, ⟨z, vars⟩, stage, valid, blocks, active, alike, cost⟩
+      by rv_fact, by rv_fact, by rv_keeps⟩, ⟨z, vars⟩, stage, valid, steady, blocks, active, alike,
+        cost⟩
         (by rv_fact)
   rv_run code' 318
   obtain ⟨enough, ⟨xs, d, two⟩, next⟩ := more fun same => other same.symm
   exact undo_call entry room enough ⟨here, ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact,
-    by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩, ⟨z, vars⟩, stage, valid, blocks, active,
-      alike, cost⟩ le two (by rv_fact; rfl)
+    by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩, ⟨z, vars⟩, stage, valid, steady, blocks,
+      active, alike, cost⟩ le two (by rv_fact; rfl)
         (by rv_fact) (by rv_fact) (by rv_fact) fun q out S state q8 =>
           next q out S state (q8.trans (by rv_fact))
 

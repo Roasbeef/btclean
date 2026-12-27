@@ -102,6 +102,8 @@ private structure Keyed (p : Permissions) (lib : Library) (H : Heap (Data p)) (W
   reason : VerdictAt p H A.verdict 0#64 0#64 ts heap
   /-- The pointers of the caller. -/
   pair : readLE heap (r 13) 8 = x ∧ readLE heap (r 13 + 8#64) 8 = y
+  /-- The flag for a failed block. -/
+  flag : readLE heap (r 14) 1 = readLE m (r 14) 1
   /-- The variables. -/
   slots : readLE heap (r 2 - 400#64) 8 = r 13 ∧ readLE heap (r 2 - 360#64) 8 = r 14
   /-- The front of the pool. -/
@@ -179,7 +181,7 @@ private theorem key_call {w : Nat → Word} {fin : Memory}
         Leads p lib ⟨coreRV64ActivateStepBase + 120#64, q, out⟩ post) :
     Leads p lib ⟨6399108#64, w, fin⟩ post := by
   obtain ⟨w2, w9, w21, w22, w24, w25, kept⟩ := regs
-  obtain ⟨saved, run, _, reason, pair, slots, front⟩ := here
+  obtain ⟨saved, run, _, reason, pair, flag, slots, front⟩ := here
   have stack := entry.stack
   have lent := key_lend entry run
   have same := callee_stack w2
@@ -198,6 +200,7 @@ private theorem key_call {w : Nat → Word} {fin : Memory}
   have high : Copy fin out (r 2 - 192#64) (r 2 - 192#64) 192 := mine (highPart r) (by simp)
   have low : Copy fin out (r 2 - 432#64) (r 2 - 432#64) 128 := mine (slotPart r) (by simp)
   have given : Copy fin out (r 13) (r 13) 16 := mine (r 13, 16) (by simp)
+  have byte : Copy fin out (r 14) (r 14) 1 := mine (r 14, 1) (by simp)
   have head : Copy fin out (r 2 - 304#64) (r 2 - 304#64) 40 := mine _ (.head _)
   obtain ⟨one, two⟩ := pair
   obtain ⟨slot20, slot48⟩ := slots
@@ -207,7 +210,8 @@ private theorem key_call {w : Nat → Word} {fin : Memory}
     by rv_keeps⟩ (by rv_fact) ⟨saved.copied same' (copy_part (q := (r 2 - 120#64, 120))
       (s := highPart r) high (by region)), run, calm, reason.moved step.moved
         (lent.own (A.verdict, 72) (.head _)).1 fun q mem s other => ?_, ⟨by rv_fact, by rv_fact⟩,
-          ⟨by rv_fact, by rv_fact⟩, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩
+          by rv_fact, ⟨by rv_fact, by rv_fact⟩, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+            by rv_fact⟩
   rw [same] at other
   exact (lent.own q (List.mem_append_left _ mem)).2 s other
 
@@ -273,11 +277,18 @@ private theorem open_key {u : Nat → Word} {heap : Memory}
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨rest.1.2.1, rest.2.1.1, ((entry.own _ (.head _)).2 _ (.head _)).mono three,
       pairs.1 _ (by simp)⟩)
+  have byte : Copy m fin (r 14) (r 14) 1 := changes_copy total (by
+    have rest := pairs.2
+    simp only [stepOwn, List.nil_append, List.pairwise_cons, List.forall_mem_cons] at rest
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨rest.1.2.2.1, rest.2.1.2.1,
+      ((entry.own _ (.tail _ (.head _))).2 _ (.head _)).mono three, pairs.1 _ (by simp)⟩)
   obtain ⟨pair, pair'⟩ := entry.pair
   exact key_call entry ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
     by rv_keeps⟩ (by rv_fact; rfl) (by rv_fact) room
       ⟨saved.copied same (changes_copy step (List.forall_mem_singleton.mpr (by region))), run,
-        ⟨rfl, .refl⟩, reason, ⟨by rv_fact, by rv_fact⟩, slots, usage, limit, first, last, size⟩
+        ⟨rfl, .refl⟩, reason, ⟨by rv_fact, by rv_fact⟩, read_copied byte, slots, usage, limit,
+          first, last, size⟩
           fun q out V' R' regs q8 => next q out V' R' regs (q8.trans (by rv_fact))
 
 /-- The rest of the pool. -/
@@ -287,12 +298,12 @@ private theorem open_rest {u : Nat → Word} {heap : Memory} {V' : ChainView}
     (here : Keyed p lib H W K A cell c r m k V R ts x y V' R' heap)
     (next : ∀ q out, StepRegs K A r t q → q 8 = u 8 →
       StepHere p lib H W K A cell r m V R ts x y
-        ⟨⟨k, true⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c⟩ out →
+        ⟨⟨k, true⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c, readLE m (r 14) 1⟩ out →
       StepVars r 0#64 out →
         Leads p lib ⟨coreRV64ActivateStepBase + 154#64, q, out⟩ post) :
     Leads p lib ⟨coreRV64ActivateStepBase + 120#64, u, heap⟩ post := by
   obtain ⟨u2, u9, u21, u22, u24, u25, kept⟩ := regs
-  obtain ⟨saved, run, calm, reason, pair, slots, front⟩ := here
+  obtain ⟨saved, run, calm, reason, pair, flag, slots, front⟩ := here
   have stack := entry.stack
   have ⟨host, _⟩ := saved
   have ⟨⟨oneShown, oneFixed⟩, oneValue⟩ := entry.one
@@ -347,11 +358,13 @@ private theorem open_rest {u : Nat → Word} {heap : Memory} {V' : ChainView}
   simp only [stepOwn, List.nil_append, List.pairwise_cons, List.forall_mem_cons] at rest
   have given : Copy heap out (r 13) (r 13) 16 := changes_copy step (List.forall_mem_cons.mpr
     ⟨gaps (by simp) tail, List.forall_mem_singleton.mpr (rest.1.2.1.mono slot)⟩)
+  have byte : Copy heap out (r 14) (r 14) 1 := changes_copy step (List.forall_mem_cons.mpr
+    ⟨gaps (by simp) tail, List.forall_mem_singleton.mpr (rest.1.2.2.1.mono slot)⟩)
   obtain ⟨one', two'⟩ := pair
   refine ⟨saved.copied same (changes_copy step (List.forall_mem_cons.mpr ⟨by region,
     List.forall_mem_singleton.mpr (by region)⟩)), ?_, pairs.2, reason.since since
-      taken (List.forall_mem_cons.mpr ⟨?_, List.forall_mem_singleton.mpr ?_⟩), by rv_fact,
-        by rv_fact⟩
+      taken (List.forall_mem_cons.mpr ⟨?_, List.forall_mem_singleton.mpr ?_⟩), ⟨by rv_fact,
+        by rv_fact⟩, by rv_fact⟩
   · rw [show startOwn r = (A.pool, 112) :: stepOwn r [] by rw [← place]] at run
     exact run.join holds ⟨_, .head _, place ▸ two⟩ (place ▸ pairs.1)
   · exact ((gap _ (.tail _ (List.mem_append_left _ (.head _)))).symm).mono tail
@@ -364,7 +377,7 @@ theorem leads_stepPool {u : Nat → Word} {heap : Memory}
     (opened : Opened p lib cell r m heap) (room : ∃ j, H.room m (j + c))
     (next : ∀ q out V' R', StepRegs K A r t q → q 8 = u 10 → Calm K V V' →
       StepHere p lib H W K A cell r m V R ts x y
-        ⟨⟨k, true⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c⟩ out →
+        ⟨⟨k, true⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c, readLE m (r 14) 1⟩ out →
       StepVars r 0#64 out →
         Leads p lib ⟨coreRV64ActivateStepBase + 154#64, q, out⟩ post) :
     Leads p lib ⟨coreRV64ActivateStepBase + 86#64, u, heap⟩ post :=

@@ -27,5 +27,7 @@ structure StepPoint where
   blocks : List (Word × Nat)
   /-- The room that the program has used at most. -/
   cost : Nat
+  /-- The flag for a failed block. -/
+  flag : Word
 
 end BtcLean.Impl.ISA.RV64.Chain

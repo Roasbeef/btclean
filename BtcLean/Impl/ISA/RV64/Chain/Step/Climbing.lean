@@ -47,14 +47,15 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {W : NodeRest H} 
 theorem Climbing.renew {b' : Word} {cap' d : Nat} {xs' : List Word} {S' : StepPoint}
     (h : Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap xs S u mid)
     (here : StepHere p lib H W K A cell r m V R ts x y S' heap)
-    (same : S'.stage = S.stage ∧ S'.view = S.view ∧ S'.mode = S.mode ∧ S'.code = S.code)
+    (same : S'.stage = S.stage ∧ S'.view = S.view ∧ S'.mode = S.mode ∧ S'.code = S.code ∧
+      S'.flag = S.flag)
     (copies : ∀ s ∈ [(r 2 - 432#64, 16), (r 2 - 408#64, 16), (r 2 - 360#64, 8)],
       Copy mid heap s.1 s.1 s.2) (regs : StepRegs K A r t q)
     (vector : EntryVector p H (r 2 - 328#64) b' cap' xs' heap)
     (blocks : S'.blocks = vectorBlocks b' cap') (cost : S'.cost ≤ d) :
     Climbing p lib H W K A fits cell r m k V R ts x y t bs a n d b' cap' xs' S' q heap := by
-  obtain ⟨stage, view, mode, code⟩ := same
-  exact ⟨h.toStepFrame.renew here copies regs vector blocks cost, stage.trans h.stage,
+  obtain ⟨stage, view, mode, code, flag⟩ := same
+  exact ⟨h.toStepFrame.renew here copies regs vector blocks cost flag, stage.trans h.stage,
     ⟨mode.trans h.valid.1, code.trans h.valid.2⟩, view ▸ h.advanced⟩
 
 /-- The state survives new values of some variables and of the other registers. -/
@@ -104,7 +105,7 @@ theorem Climbing.quiet {c j : Nat} {o q' : Nat → Word} {i : Stage} {V' : Chain
       (Rests K ⟨j, true⟩ S.view []) q heap i V' R' E') (same : Frozen p mid heap)
     (regs : StepRegs K A r t q') :
     Climbing p lib H W K A fits cell r m j V R ts x y t bs a n (bound + c) b cap xs
-        ⟨i, V', R', S.mode, S.code, S.texts, S.blocks, S.cost + c⟩ q' heap ∧
+        ⟨i, V', R', S.mode, S.code, S.texts, S.blocks, S.cost + c, S.flag⟩ q' heap ∧
       ∀ q ∈ stepOwn r S.blocks, Copy mid heap q.1 q.1 q.2 := by
   obtain ⟨rfl, calm, rfl⟩ := step.out
   obtain ⟨frame, copies⟩ := h.toStepFrame.quiet stack step same regs

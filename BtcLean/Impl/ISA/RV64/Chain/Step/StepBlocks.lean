@@ -25,10 +25,10 @@ theorem StepHere.grant (h : StepHere p lib H W K A cell r m V R ts x y S mid)
     (inside : ∀ q ∈ rs, Part q (stepStack r)) :
     StepHere p lib H W K A cell r m V R ts x y
       { S with blocks := (b, n) :: S.blocks, cost := S.cost + units n } heap := by
-  obtain ⟨saved, _, off, reason, pair⟩ := h.aside (.grant step) same fun q mem =>
+  obtain ⟨saved, _, off, reason, pair, flag⟩ := h.aside (.grant step) same fun q mem =>
     .inl (inside q mem)
   exact ⟨saved, h.run.grant step same step_deep inside, List.pairwise_cons.mpr ⟨fun q mem =>
-    (unused_grant step).apart (h.run.own q mem).1, off⟩, reason, pair⟩
+    (unused_grant step).apart (h.run.own q mem).1, off⟩, reason, pair, flag⟩
 
 /-- The program returns the blocks `gone`, and it keeps the blocks `new`. -/
 theorem StepHere.release (h : StepHere p lib H W K A cell r m V R ts x y S mid)
@@ -49,12 +49,14 @@ theorem StepHere.release (h : StepHere p lib H W K A cell r m V R ts x y S mid)
   have frame := still (used_part (own (highPart r) (by simp)).1 (by region :
     Part (r 2 - 120#64, 120) (highPart r))) fun q mem => (clear q mem).1
   have given := still (own (r 13, 16) (by simp)).1 fun q mem => (clear q mem).2.1
+  have byte := still (own (r 14, 1) (by simp)).1 fun q mem => (clear q mem).2.2.2
   obtain ⟨one, two⟩ := h.pair
+  have flag := h.flag
   have small : (stepOwn r new).Sublist (stepOwn r S.blocks) := sub.append (.refl _)
   refine ⟨h.saved.copied same frame, (h.run.aside (Y := new) step same step_deep some
     (fun q mem => ?_) (fun q mem => ⟨q, List.mem_append_left _ (mine q mem), .refl⟩)
       (fun q mem => ⟨small.subset mem, fun g own => ?_⟩) fun q mem => sub.subset mem),
-        h.off.sublist small, ?_, by rv_fact, by rv_fact⟩
+        h.off.sublist small, ?_, ⟨by rv_fact, by rv_fact⟩, by rv_fact⟩
   · rcases List.mem_append.mp mem with mem | mem
     · exact .inr ⟨q, List.mem_append_left _ (mine q mem), .refl, .inr (mine q mem)⟩
     · exact .inl (inside q mem)
