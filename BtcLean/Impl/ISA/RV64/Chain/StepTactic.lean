@@ -119,6 +119,7 @@ macro (name := stepCloseTactic) "step_close" : tactic => do
     (refine ⟨by go_state, by constructor <;> assumption, ?_, ?_, ?_, ?_, ?_, ?_,
        ($(id `ask)).same (by region), free_same $(id `free) (by region)⟩
      all_goals first
+       | with_reducible assumption
        | (simp only [↓readPut]; done)
        | (simp only [↓readPut]; assumption)
        | (simp only [readMemory]; done)
