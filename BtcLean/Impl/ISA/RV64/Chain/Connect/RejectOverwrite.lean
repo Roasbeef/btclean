@@ -298,7 +298,8 @@ theorem rejectOverwrite (tools : EarlyTools B lib m) (extra : RejectTools p lib 
   replace recorded := recorded.pop (us := []) desk step6 (by simp)
   have t2 := top6.trans w2
   replace regs : CleanupRegs r q6 := regs.after (by rv_keeps)
-  have code11 := ((connectOverwrite_loaded (st.saved.code .connectBlock)).frozen still7).frozen still8
+  have code11 := ((connectOverwrite_loaded (st.saved.code .connectBlock)).frozen still7).frozen
+    still8
   have u2 := regs.u2
   rv_run code11
   obtain ⟨fin, rejected⟩ := recorded.finish
