@@ -28,7 +28,8 @@ variable {p : Permissions} {lib : Library} {counter fs a b w w' : Word} {m heap 
   {r u : Nat → Word} {g : Flags}
 
 /-- One round of the loop over the inputs. -/
-def InputDone (b w' last fs : Word) (x : TxIn) (u : Nat → Word) (heap : Memory) (t : State) : Prop :=
+def InputDone (b w' last fs : Word) (x : TxIn) (u : Nat → Word) (heap : Memory)
+    (t : State) : Prop :=
   t.pc = (if last = b + 104#64 then coreAMD64TransactionLengthBase + 208#64
     else coreAMD64TransactionLengthBase + 151#64) ∧ t.mem = heap ∧ t.fsBase = fs ∧
   Keeps [3, 4, 5, 12, 13, 14, 15, 48] t.regs u ∧

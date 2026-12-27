@@ -39,7 +39,8 @@ theorem leads_prefixSize (host : Host p lib fs) (code : Linked p CoreBlockAMD64.
     (link : Canonical (readLE m (r 4) 8)) (df : Forward r)
     (stack : Owned (reads p) (writes p) 16 (r 4 - 24#64, 24)) (top : Shown (reads p) 8 (r 4, 8))
     (stream : Shown (reads p) 8 (r 7 + 8#64, 8)) (target : readLE m (r 7 + 8#64) 8 = counter)
-    (count : Owned (reads p) (writes p) 8 (counter, 8)) (gap : Apart (r 4 - 24#64, 32) (counter, 8)) :
+    (count : Owned (reads p) (writes p) 8 (counter, 8))
+    (gap : Apart (r 4 - 24#64, 32) (counter, 8)) :
     Leads p lib ⟨coreAMD64CompactSizeLengthBase, r, f, m, fs⟩
       (Returned saved ⟨coreAMD64CompactSizeLengthBase, r, f, m, fs⟩
         [(counter, 8), (r 4 - 24#64, 24)] fun _ heap => readLE heap counter 8 =

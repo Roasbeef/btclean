@@ -96,7 +96,8 @@ set_option maxRecDepth 65536 in
 private theorem loop (host : Host p lib fs) (link : Canonical (readLE m (r 4) 8)) (df : Forward r)
     (stack : Owned (reads p) (writes p) 16 (r 4 - 24#64, 24)) (top : Shown (reads p) 8 (r 4, 8))
     (shown : Shown (reads p) 8 (b, 104)) (apart : Apart (r 4 - 24#64, 24) (b, 104)) {i k : Nat}
-    (count : i + k = 7) {u : Nat → Word} {g : Flags} (frame : Frame p fs r m u heap) (u1 : u 1 = b) (u2 : u 2 = b + 32#64)
+    (count : i + k = 7) {u : Nat → Word} {g : Flags} (frame : Frame p fs r m u heap) (u1 : u 1 = b)
+    (u2 : u 2 = b + 32#64)
     (u6 : u 6 = 0#64) (u0 : u 0 = b + BitVec.ofNat 64 (4 * i))
     (zeros : ∀ j < 4 * i, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) :
     Leads p lib ⟨coreAMD64IsCoinBaseBase + 115#64, u, g, heap, fs⟩
