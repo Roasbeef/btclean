@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.OpCheckSigCall
-import BtcLean.Impl.ISA.RV64.ExecuteCheckSigEnter
 import BtcLean.Impl.ISA.Changes
+import BtcLean.Impl.ISA.RV64.ExecuteCheckSigEnter
+import BtcLean.Impl.ISA.RV64.OpCheckSigCall
 
 /-!
   # The operands of the RV64 CHECKSIG opcode on the main stack

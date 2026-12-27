@@ -85,7 +85,8 @@ theorem decided_runs (K : StepNeeds j lib) (N : EndNeeds j lib S)
   rw [← sameA] at top sp1 keeps hold deep
   rw [← sameG] at g1
   have found : readLE m (j.pl.vm + 392) 8 ≠ 0 := by
-    have := went.rest_read ready.toPrimed (o := 384) (k := 48) 392 8 (by simp [restWords, word]) (by decide)
+    have := went.rest_read ready.toPrimed (o := 384) (k := 48) 392 8 (by simp [restWords, word])
+      (by decide)
     exact this.trans_ne D.found
   refine (decided_exits (ok := ok) N C (D.input.steady fun x mem => ⟨more x mem, kept x mem⟩) ready1
     old

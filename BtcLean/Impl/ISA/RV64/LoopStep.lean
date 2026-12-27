@@ -279,7 +279,8 @@ open Stepping in
 /-- Before the end of the script Step does one step of the Script rule, if the arrays have room
 for the opcode. -/
 theorem step_opcode (N : StepNeeds j lib) (h : Primed (j.under 256) w m)
-    (roomy : Roomy j.pl w.st t.opcode) (spare : j.H.charge 24 ≤ w.spare) (lt : w.pos < j.ctx.script.length)
+    (roomy : Roomy j.pl w.st t.opcode) (spare : j.H.charge 24 ≤ w.spare)
+    (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest))
     (left : Spend.Parses rest) (stack : r 2 = w.a.sp) (thread : r 27 = w.g)
     (self : r 10 = j.pl.vm) :

@@ -1,10 +1,10 @@
+import BtcLean.Impl.ISA.HashSlice
 import BtcLean.Impl.ISA.RV64.ExecuteEqualEnter
 import BtcLean.Impl.ISA.RV64.ExecuteEqualInvoke
 import BtcLean.Impl.ISA.RV64.ExecuteEqualObject
 import BtcLean.Impl.ISA.RV64.ExecuteEqualStore
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqual
 import BtcLean.Impl.ISA.RV64.ExecutePopTop
-import BtcLean.Impl.ISA.HashSlice
 import BtcLean.Impl.ISA.RV64.GoType
 import BtcLean.Impl.ISA.RV64.OpCheckSigPops
 import BtcLean.Impl.ISA.RV64.ScriptHashPopped

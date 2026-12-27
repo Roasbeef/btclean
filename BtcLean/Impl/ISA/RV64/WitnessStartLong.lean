@@ -109,7 +109,8 @@ private theorem called
     (rich : A.G.H.charge 24 + 3 * rest.length * rate ≤ A.G.H.room t.mem) :
     Served A.G.p lib (fun u => (u.pc = verify + word q.done ∧ u.regs 2 = A.f ∧
         u.regs 27 = A.G.g) ∧
-      (∃ table cap, Method.Refill.Filled A.G.p A.G.H (A.G.vm + 288) A.G.main A.wit rest.length t.mem table cap
+      (∃ table cap, Method.Refill.Filled A.G.p A.G.H (A.G.vm + 288) A.G.main A.wit rest.length t.mem
+        table cap
         u.mem) ∧
       GoSpent A.G.H A.f (longWrites (A.G.vm + 288) A.G.main ++ [(A.f + 8, 24)])
         (A.G.H.charge 24 + 3 * rest.length * rate) t.mem u.mem) t := by

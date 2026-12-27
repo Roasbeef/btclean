@@ -96,7 +96,8 @@ theorem pushFalse (code : ByteCode G lib e) (b : Body G f d 1056 40 (home G) s.m
   have fr := b.stage.frame
   obtain ⟨header, update, row, lined, off, gap, gap'⟩ := rowReady code b.stage loaded few
   refine .block (from_pc pc (appendEmpty (code.text.now fr) code.text.1 self b.stage.read
-    b.stage.lined.1 header few (b.stage.wide.2.trans (by decide)) update row lined code.barrier.1 off gap gap'))
+    b.stage.lined.1 header few (b.stage.wide.2.trans (by decide)) update row lined code.barrier.1
+    off gap gap'))
     fun ⟨_, r1, m1⟩ ⟨pc1, sp1, g1, ptr, mem⟩ => ?_
   dsimp only at pc1 sp1 g1 mem
   obtain ⟨spent, stacked⟩ := b.stage.push (x := ⟨ptr, 0, []⟩) (J := fun _ => False)
@@ -195,7 +196,8 @@ theorem pushTrue (code : ByteCode G lib e) (b : Body G f d 1056 40 (home G) s.me
     exact b.stage.rows.clear free
   obtain ⟨header, update, row, lined, off0, gap, gap'⟩ := rowReady code b5.stage loaded5 few
   refine .block (appendTrue (r := r5) (code.text.now fr5) code.text.1 vm5 b.stage.read
-    b.stage.lined.1 header few (b.stage.wide.2.trans (by decide)) update row lined code.barrier.1 off0 gap gap')
+    b.stage.lined.1 header few (b.stage.wide.2.trans (by decide)) update row lined code.barrier.1
+    off0 gap gap')
     fun ⟨_, r6, m6⟩ ⟨pc6, sp6, g6, mem6⟩ => ?_
   dsimp only at pc6 sp6 g6 mem6
   subst pc6

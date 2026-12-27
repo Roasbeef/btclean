@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.BaseVerifyCall
-import BtcLean.Impl.ISA.RV64.RecordCursor
 import BtcLean.Impl.ISA.RV64.ParserArgs
+import BtcLean.Impl.ISA.RV64.RecordCursor
 import BtcLean.Impl.ISA.SignatureImages
 
 /-!

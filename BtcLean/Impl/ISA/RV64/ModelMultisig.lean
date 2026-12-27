@@ -375,7 +375,8 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
     small := by omega
     counts := counts'
     ops := by rw [few]; exact budget
-    height := ⟨laid.height.trans (show 1000 ≤ 1003 by decide), show 1003 ≤ 1003 ∧ 1003 < 2 ^ 31 by decide⟩ }
+    height := ⟨laid.height.trans (show 1000 ≤ 1003 by decide), show 1003 ≤ 1003 ∧ 1003 < 2 ^ 31 by
+      decide⟩ }
   have services := services (unlocking := unlocking) (locking := script) (wit := .none)
   rw [responds] at services
   have out := Multisig.checkMultiSig_run (ctx := ctx) (index := 0)

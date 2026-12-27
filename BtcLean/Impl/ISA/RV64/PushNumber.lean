@@ -95,7 +95,8 @@ theorem append {a : StackArea} (code : PushCode G lib) (e : Stage G a m)
     fun i hi => e.rows.apart _ (own.2 i hi)
   have far' : DisjointRead (StackPush.slot G.main items.length) 24 btcdRV64Barrier 4 :=
     ((Apart.of_reads (r := (btcdRV64Barrier, 4)) far).mono (slot_part few e.wide.2)).reads
-  exact appendSlice (code.text.now fr) code.text.1 stack self e.read lined header few (by have := e.wide.2; omega)
+  exact appendSlice (code.text.now fr) code.text.1 stack self e.read lined header few
+    (by have := e.wide.2; omega)
     update row (by rw [place]; omega) access ((fr.read own).trans off0)
     (fun i hi => e.depth.apart _ (own.2 i hi)) far'
 
@@ -155,7 +156,8 @@ theorem pushInt (code : PushCode G lib) (c : Calls G d btcdRV64PushIntBase s) (d
   rw [eq] at e
   have upper : r 2 + word 8 = f + word 128 := by rw [eq, BitVec.add_assoc]; rfl
   replace k : ∀ t : State, t.pc = r 1 → t.regs 2 = f + word 120 → t.regs 27 = G.g →
-      GoSpent G.H (f + word 120) (spots G.vm G.main G.rows (f + word 128) 16) (G.H.charge 9) m t.mem →
+      GoSpent G.H (f + word 120) (spots G.vm G.main G.rows (f + word 128) 16) (G.H.charge 9) m t.mem
+      →
       Pushed G items (encode n) m t.mem → Served G.p lib out t := fun t pc sp g spent push =>
     k t ⟨pc, sp.trans eq.symm, g.trans thread.symm⟩ (by rw [upper, eq]; exact spent) push
   obtain ⟨read, write, align⟩ := e.under deep rfl

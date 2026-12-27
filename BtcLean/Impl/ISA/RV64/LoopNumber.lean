@@ -139,7 +139,8 @@ theorem dispatch_negative (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   have self := (regs.same (by rw [op]; decide) (by rw [op]; decide)).1
   have engine : Span j.p.readable j.pl.vm 440 := given.holds.engine.read
   refine number_run (n := -1) (back := 424) (code _ _ given.extra) h deep fee (by decide) given
-    (by rw [op]; rfl) sp g ?_ (by decide) (by decide +kernel) (number_rule _ (by rw [op]; decide)) rfl
+    (by rw [op]; rfl) sp g ?_ (by decide) (by decide +kernel) (number_rule _ (by rw [op]; decide))
+    rfl
   refine region_enter (isa_region btcdRV64DispatchOpcode 410 14).property h.code.2.2
     h.code.1 (by decide) rfl fun site eq mapped ex => ?_
   rv_block mapped

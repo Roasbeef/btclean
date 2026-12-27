@@ -20001,5 +20001,13 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Tx.witnessSize_le
 #assert_axioms BtcLean.Impl.ISA.Spend.WitnessFits.of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_every_four
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.native_late
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.wrapped_late
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.taproot_late
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.TaprootSupplies.agrees
+#assert_axioms BtcLean.Impl.ISA.X86.InterfaceEqual.equal_run
+#assert_axioms BtcLean.Impl.ISA.X86.SigHashes.hashesRun
+#assert_axioms BtcLean.Impl.ISA.X86.FetchAll.fetchTurns
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.lateRun
 
 end Tests.AxiomAudit

@@ -35,7 +35,8 @@ variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link prog wit :
 theorem Passing.halts (h : Passing j w (btcdRV64ExecuteLoopBase + word 40) link j.pl.count
       (turnWords j.pl) cost m heap)
     (N : EndNeeds j lib S) (scripts : readLE heap (j.pl.vm + 136) 8 = word j.pl.count)
-    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items) (few : items.length ≤ 1000)
+    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items)
+    (few : items.length ≤ 1000)
     (self : r 5 = j.pl.vm) (stack : r 2 = w.a.sp - word 256) (thread : r 27 = w.g) :
     CheckedArrives j.p ⟨btcdRV64EngineStepBase + word 814, r, heap⟩ fun t =>
       Halted j w link items m t ∧ GoSpent j.H w.a.sp (turnWords j.pl) cost m t.mem ∧

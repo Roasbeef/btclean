@@ -81,7 +81,8 @@ theorem judges_native
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
-    (slim : items.length ≤ 1001) (present : r 17 ≠ 0) (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
+    (slim : items.length ≤ 1001) (present : r 17 ≠ 0)
+    (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -121,7 +122,8 @@ theorem judges_nested
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
-    (slim : items.length ≤ 1001) (present : r 17 ≠ 0) (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
+    (slim : items.length ≤ 1001) (present : r 17 ≠ 0)
+    (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)

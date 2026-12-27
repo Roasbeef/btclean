@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.CachedHashes
-import BtcLean.Impl.ISA.TaprootHashed
 import BtcLean.Impl.ISA.RV64.SigHashesParts
+import BtcLean.Impl.ISA.TaprootHashed
 
 /-!
   # The complete run of btcd's newTxSigHashes on RV64

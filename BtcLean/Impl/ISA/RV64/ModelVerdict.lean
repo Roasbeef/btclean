@@ -212,7 +212,8 @@ theorem asked_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
     even rfl rfl witness (by decide) (by omega)
     ((show _ ≤ 8 * (2 ^ 42 - (6081 + 2 ^ 15)) by decide).trans (by omega)) place
   exact h.agrees (engine_tools l weaker) (supplies l rfl) (program_caller l witness)
-    (by rw [things_length]; exact l.items.trans (by decide)) (hash_caller (ctx := ctx) l rfl) (by decide) (by decide) ordered selected spent rfl pk
+    (by rw [things_length]; exact l.items.trans (by decide)) (hash_caller (ctx := ctx) l rfl)
+    (by decide) (by decide) ordered selected spent rfl pk
     (fun a b => empty ⟨a, b⟩) given_ tap
     leads
 

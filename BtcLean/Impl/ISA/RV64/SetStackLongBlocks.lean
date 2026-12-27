@@ -228,7 +228,8 @@ theorem appends (b : Stage p H layout rs sp g depth I start first l cost s.mem)
     have one : (st + 8, 8) ∈ [(st + 8, 8), (slot main i, 24)] := .head _
     have mem : (slot main i, 24) ∈ [(st + 8, 8), (slot main i, 24)] := .tail _ (.head _)
     rw [eq4, eq3, eq2, eq1]
-    exact ((Changes.store (off := 0) one (show 0 + 8 ≤ 8 from le_rfl) (BitVec.add_zero _).symm _ _).trans
+    exact ((Changes.store (off := 0) one (show 0 + 8 ≤ 8 from le_rfl) (BitVec.add_zero _).symm _
+      _).trans
       (.store (off := 8) mem (show 8 + 8 ≤ 24 by decide) rfl _ _)).trans
         ((Changes.store (off := 16) mem (show 16 + 8 ≤ 24 by decide) rfl _ _).trans
           (.store (off := 0) mem (show 0 + 8 ≤ 24 by decide) rfl _ _))
@@ -249,7 +250,8 @@ theorem appends (b : Stage p H layout rs sp g depth I start first l cost s.mem)
     · exact (t.apart.field (24 * i) 24 (by omega)).flip.field off 8 fits
   have first := spent.read (t.header.safe.field 0 8 (by decide)) (clear 0 (.inl le_rfl) (by decide))
   rw [show st + BitVec.ofNat 64 0 = st from BitVec.add_zero st] at first
-  have last := spent.read (t.header.safe.field 16 8 (by decide)) (clear 16 (.inr le_rfl) (by decide))
+  have last := spent.read (t.header.safe.field 16 8 (by decide))
+    (clear 16 (.inr le_rfl) (by decide))
   refine ⟨_, .refl, ⟨rfl, run.stack, run.thread⟩, ⟨held.1, held.2.1, held.2.2.1, rfl⟩, b,
     t.after spent.grown first last, ?_, ⟨?_, ?_, ?_⟩, spent⟩
   · have apart (off : Nat) (fits : off + 8 ≤ 24) :

@@ -94,7 +94,8 @@ theorem drop_runs (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.
         fun _ h => ⟨h.1, h.2.shuffled⟩
 
 /-- DupN for an opcode that copies the top `n` items. -/
-theorem dup_runs (more : n ≤ adds op) (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.bytes) =
+theorem dup_runs (more : n ≤ adds op)
+    (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.bytes) =
       (StackMoves.copies (n - 1) n items).map (List.map Item.bytes)) :
     Runs j lib btcdRV64DupNBase (stackArgs n) op :=
   shuffle_leaves (n := 16) (· 10) (StackMoves.copies (n - 1) n) mem same
@@ -105,7 +106,8 @@ theorem dup_runs (more : n ≤ adds op) (same : ∀ items, shuffle (Opcode.ofByt
         fun _ h => ⟨h.1, h.2.shuffled⟩
 
 /-- OverN for an opcode that copies the `n` items below the top `n`. -/
-theorem over_runs (more : n ≤ adds op) (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.bytes) =
+theorem over_runs (more : n ≤ adds op)
+    (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.bytes) =
       (StackMoves.copies (2 * n - 1) n items).map (List.map Item.bytes)) :
     Runs j lib btcdRV64OverNBase (stackArgs n) op :=
   shuffle_leaves (n := 16) (· 10) (StackMoves.copies (2 * n - 1) n) mem same

@@ -279,7 +279,8 @@ theorem judges_taproot
             have := A.short.2 y mem
             omega
           weight := A.small.2
-          rich := rich } ⟨rfl, rfl, none'⟩ shape thin active ⟨rfl, rfl⟩ h.area.2 called ordered selected
+          rich := rich } ⟨rfl, rfl, none'⟩ shape thin active ⟨rfl, rfl⟩ h.area.2 called ordered
+          selected
         spent left right P.same).mono fun _ done => h.judged ⟨rfl, rfl⟩ done
 
 end EngineCaller
