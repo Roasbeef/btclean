@@ -13010,3 +13010,15 @@ import BtcLean.Impl.ISA.X86.SigCacheWitness
 import BtcLean.Impl.ISA.X86.SigCacheTapCache
 import BtcLean.Impl.ISA.X86.SigCacheTapHeld
 import BtcLean.Impl.ISA.X86.SigCacheAgrees
+import BtcLean.Impl.ISA.RV64.Reflect.CodeLoaded
+import BtcLean.Impl.ISA.RV64.Reflect.SettingFits
+import BtcLean.Impl.ISA.RV64.Reflect.SnapshotHolds
+import BtcLean.Impl.ISA.RV64.Reflect.Stretch
+import BtcLean.Impl.ISA.RV64.WideOp
+import BtcLean.Impl.ISA.Reflect.Bitwise
+import BtcLean.Impl.ISA.Reflect.PlaceValid
+import BtcLean.Impl.ISA.Reflect.ShapeFits
+import BtcLean.Impl.ISA.Symbolic.Address
+import BtcLean.Impl.ISA.Symbolic.Facts
+import BtcLean.Impl.ISA.Symbolic.Region
+import BtcLean.Impl.ISA.Symbolic.Shown
