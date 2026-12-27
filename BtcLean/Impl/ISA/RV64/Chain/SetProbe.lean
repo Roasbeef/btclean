@@ -43,7 +43,7 @@ set_option maxRecDepth 65536 in
 /-- The comparison with the node before the place. -/
 theorem leads_probe (cover : SetCover p lib H) (site : InsertSite p H h t key k R c r m1 m)
     (walk : Walking p lib H cell h t key k r m1 m u heap) (mem : x ∈ t.list)
-    (u18 : u 18 = x + 32#64)
+    (u8 : u 8 = x) (u18 : u 18 = x + 32#64)
     (new : ∀ w fin, Walking p lib H cell h t key k r m1 m w fin → w 22 = u 22 →
       (∀ y ∈ t.list, Copy heap fin y y 72) → keyOf (key x) < keyOf k →
       Leads p lib ⟨coreRV64SetInsertBase + 180#64, w, fin⟩ post)
@@ -64,7 +64,107 @@ theorem leads_probe (cover : SetCover p lib H) (site : InsertSite p H h t key k 
   have fixed := given.fixed
   rv_run code'
   rv_call (leads_compare (n := 32) (al := 8) (be := 4) cover.moves) with q out changes order
-  trace_state
-  sorry
+  have copies := walk.copies site changes
+  have first := walk.call site (w := q) (by constructor <;> rv_fact) changes
+  rv_run code' 180 340
+  refine leads_branch (fun less => ?_) fun noLess => ?_
+  · have key := order_less order hash.txid holds.txid (key x).txid.length_val k.txid.length_val
+    exact new q out first (by rv_fact) copies (keyOf_less.mpr (.inl (key.mp less)))
+  rv_run code'
+  rv_call (leads_compare (n := 32) (al := 4) (be := 8) cover.moves) with q' fin changes back
+  have copies' := first.copies site changes
+  have second := first.call site (w := q') (by constructor <;> rv_fact) changes
+  have both (y : Word) (mem : y ∈ t.list) : Copy heap fin y y 72 := fun i lt =>
+    (copies' y mem i lt).trans (copies y mem i lt)
+  obtain ⟨_, more, equal⟩ := less_iff hash holds (first.set.holds x mem) first.holds order back
+  obtain ⟨v2, v9, v19, v20, v21, kept⟩ := second.regs
+  rv_run code' 180 340
+  refine leads_branch (fun yes => ?_) fun noMore => ?_
+  · exact old _ fin { second with regs := by constructor <;> rv_fact } (by rv_fact) (more yes)
+  have equal := equal noLess noMore
+  have mine := holds.vout
+  have other : readLE heap (x + 64#64) 4 = (key x).vout.toBitVec.setWidth 64 := by
+    have := hash.vout
+    rwa [BitVec.add_assoc] at this
+  rv_run code' 180 340
+  have number : (BitVec.signExtend 64 (key x).vout.toBitVec).toNat <
+      (BitVec.signExtend 64 k.vout.toBitVec).toNat ↔ (key x).vout.toNat < k.vout.toNat :=
+    signed_less
+  refine leads_branch (fun yes => ?_) fun no => ?_
+  · refine old _ fin { second with regs := by constructor <;> rv_fact } (by rv_fact) fun less => ?_
+    exact absurd (number.mpr (equal.mp less)) (by rw [yes]; exact Nat.lt_irrefl _)
+  rv_run code' 180 340
+  refine leads_branch (fun le => ?_) fun less => ?_
+  · exact old _ fin { second with regs := by constructor <;> rv_fact } (by rv_fact) fun less =>
+      Nat.not_lt.mpr le (number.mpr (equal.mp less))
+  · exact new _ fin { second with regs := by constructor <;> rv_fact } (by rv_fact) both
+      (equal.mpr (number.mp (Nat.not_le.mp less)))
+
+set_option maxRecDepth 65536 in
+/-- The comparison with the parent `x` of the new node. -/
+theorem leads_side (cover : SetCover p lib H) (site : InsertSite p H h t key k R c r m1 m)
+    (walk : Walking p lib H cell h t key k r m1 m u heap) (mem : x ∈ t.list) (u22 : u 22 = x)
+    (next : ∀ w fin, Walking p lib H cell h t key k r m1 m w fin → w 22 = x →
+      (∀ y ∈ t.list, Copy heap fin y y 72) →
+      (w 18 = 1#64 ∧ keyOf k < keyOf (key x) ∨ w 18 = 0#64 ∧ ¬keyOf k < keyOf (key x)) →
+      Leads p lib ⟨coreRV64SetInsertBase + 246#64, w, fin⟩ post) :
+    Leads p lib ⟨coreRV64SetInsertBase + 180#64, u, heap⟩ post := by
+  have walk' := walk
+  obtain ⟨saved, ⟨u2, u9, u19, u20, u21, kept⟩, step, later, set, holds⟩ := walk'
+  have code' := saved.code .setInsert
+  have host := saved.host
+  obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes⟩ := host
+  have site' := site
+  obtain ⟨link, stack, stackTaken, _, _, _, _, given, _, _⟩ := site'
+  have own := set.own x mem
+  have gap := set.gap stackTaken mem
+  have hash := set.holds x mem
+  have shown := given.shown
+  have fixed := given.fixed
+  have ne : h ≠ x := fun same => by
+    subst same
+    exact set.gap set.taken mem _ (hits_offset (i := 0) (by decide)) (hits_offset (by decide))
+  rv_run code'
+  refine leads_branch (fun same => absurd same ne) fun _ => ?_
+  rv_run code'
+  rv_call (leads_compare (n := 32) (al := 4) (be := 8) cover.moves) with q out changes order
+  have copies := walk.copies site changes
+  have first := walk.call site (w := q) (by constructor <;> rv_fact) changes
+  rv_run code' 246
+  refine leads_branch (fun less => ?_) fun noLess => ?_
+  · have key := order_less order holds.txid hash.txid k.txid.length_val (key x).txid.length_val
+    exact next _ out { first with regs := by constructor <;> rv_fact } (by rv_fact) copies
+      (.inl ⟨by rv_fact, keyOf_less.mpr (.inl (key.mp less))⟩)
+  rv_run code'
+  rv_call (leads_compare (n := 32) (al := 8) (be := 4) cover.moves) with q' fin changes back
+  have copies' := first.copies site changes
+  have second := first.call site (w := q') (by constructor <;> rv_fact) changes
+  have both (y : Word) (mem : y ∈ t.list) : Copy heap fin y y 72 := fun i lt =>
+    (copies' y mem i lt).trans (copies y mem i lt)
+  obtain ⟨_, more, equal⟩ := less_iff holds hash first.holds (first.set.holds x mem) order back
+  obtain ⟨v2, v9, v19, v20, v21, kept⟩ := second.regs
+  rv_run code' 246
+  refine leads_branch (fun yes => ?_) fun noMore => ?_
+  · exact next _ fin { second with regs := by constructor <;> rv_fact } (by rv_fact) both
+      (.inr ⟨by rv_fact, more yes⟩)
+  have equal := equal noLess noMore
+  have mine := holds.vout
+  have other : readLE heap (x + 64#64) 4 = (key x).vout.toBitVec.setWidth 64 := by
+    have := hash.vout
+    rwa [BitVec.add_assoc] at this
+  rv_run code' 246
+  have number : (BitVec.signExtend 64 k.vout.toBitVec).toNat <
+      (BitVec.signExtend 64 (key x).vout.toBitVec).toNat ↔ k.vout.toNat < (key x).vout.toNat :=
+    signed_less
+  refine leads_branch (fun yes => ?_) fun no => ?_
+  · rv_run code' 246
+    refine next _ fin { second with regs := by constructor <;> rv_fact } (by rv_fact) both
+      (.inr ⟨by rv_fact, fun less => ?_⟩)
+    exact absurd (number.mpr (equal.mp less)) (by rw [yes]; exact Nat.lt_irrefl _)
+  · refine next _ fin { second with regs := by constructor <;> rv_fact } (by rv_fact) both ?_
+    by_cases less : k.vout.toNat < (key x).vout.toNat
+    · exact .inl ⟨by simp only [↓readPut, ite_eq_left (number.mpr less)], equal.mpr less⟩
+    · exact .inr ⟨by simp only [↓readPut, ite_eq_right fun yes => less (number.mp yes)],
+        fun yes => less (equal.mp yes)⟩
 
 end BtcLean.Impl.ISA.RV64.Chain
