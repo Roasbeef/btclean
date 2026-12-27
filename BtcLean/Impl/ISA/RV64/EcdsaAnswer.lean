@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.EcdsaCall
+import BtcLean.Impl.ISA.RV64.CoreEcdsaCall
 
 /-!
   # The caching ECDSA verifier as a contract on RV64
