@@ -80,6 +80,10 @@ CoreActiveRV64	coreRV64	ActivateBest	_ZN10Chainstate17ActivateBestChainER20Block
 CoreActiveRV64	coreRV64	ActiveState	_ZNK17ChainstateManager16ActiveChainstateEv	-	-
 CoreActiveRV64	coreRV64	SnapshotBase	_ZN10Chainstate12SnapshotBaseEv	-	-
 CoreActiveRV64	coreRV64	ForkWarning	_ZN10Chainstate26CheckForkWarningConditionsEv	-	-
+CoreActiveRV64	coreRV64	StringMove	_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_.isra.0	0x2c2bfa	-
+CoreActiveRV64	coreRV64	ExchangeAdd	_ZN9__gnu_cxx18__exchange_and_addEPVii	-	-
+CoreActiveRV64	coreRV64	AtomicAdd	_ZN9__gnu_cxx12__atomic_addEPVii	-	-
+CoreActiveRV64	coreRV64	CoinsTip	_ZN10Chainstate8CoinsTipEv	-	-
 CoreUintAMD64	coreAMD64	UintClear	_ZN9base_uintILj256EEC2Ev	-	-
 CoreUintAMD64	coreAMD64	UintCopy	_ZN9base_uintILj256EEC2ERKS0_	-	-
 CoreUintAMD64	coreAMD64	UintOfWord	_ZN9base_uintILj256EEC2Em	-	-
