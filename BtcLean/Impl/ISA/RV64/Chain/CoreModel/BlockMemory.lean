@@ -65,6 +65,7 @@ abbrev blockParts (x : PowParams) (b : BtcLean.Block) : List (Word × Array (Bit
   bodyParts b ++ [(BitVec.ofNat 64 paramsAt, (paramsBytes x).toArray)]
 
 variable {x : PowParams} {b : BtcLean.Block} {extra : List (Word × Array (BitVec 8))}
+  {m blank : Memory}
 
 /-- They have 56 bytes. -/
 theorem powBytes_length : (powBytes x).length = 56 := by
@@ -113,40 +114,44 @@ theorem blockParts_fit (small : b.size ≤ 4000000) : Fits (blockParts x b) := b
   rw [List.size_toArray, params_length]
   exact ⟨le_rfl, by change paramsAt + 344 ≤ blockAt; decide⟩
 
-/-- A further range in the lower part has its bytes. -/
-theorem extra_holds {a : Nat} {l : List (BitVec 8)} (fit : Fits extra)
+/-- A range in the lower part has its bytes. -/
+theorem Placed.holds {a : Nat} {l : List (BitVec 8)} (placed : Placed extra m)
     (mem : (BitVec.ofNat 64 a, l.toArray) ∈ extra) (some : 0 < a) (low : a + l.length ≤ high) :
-    Holds (first extra) a l := by
+    Holds m a l := by
   refine ⟨some, low, fun j lt => ?_⟩
-  have := extra_mapped fit mem j (by simpa using lt)
+  have := placed _ mem j (by simpa using lt)
   rw [BitVec.ofNat_add, this]
   simp [lt]
 
-private theorem object (fit : Fits (bodyParts b ++ extra)) :
-    Holds (first (bodyParts b ++ extra)) blockAt
-      (headerBytes b.header ++ codeRef.vector.head dataAt b.txs.val) :=
-  extra_holds fit (.head _) (by decide) (by rw [object_length]; decide)
+private theorem object (placed : Placed (bodyParts b ++ extra) m) :
+    Holds m blockAt (headerBytes b.header ++ codeRef.vector.head dataAt b.txs.val) :=
+  placed.holds (.head _) (by decide) (by rw [object_length]; decide)
 
 /-- The header is in memory. -/
-theorem block_header (fit : Fits (bodyParts b ++ extra)) :
-    HeaderAt access (BitVec.ofNat 64 blockAt) b.header (first (bodyParts b ++ extra)) :=
-  (object fit).left.header (by decide)
+theorem block_header (placed : Placed (bodyParts b ++ extra) m) :
+    HeaderAt access (BitVec.ofNat 64 blockAt) b.header m :=
+  (object placed).left.header (by decide)
 
 /-- So are the transactions. -/
-theorem block_txs (small : b.size ≤ 4000000) (fit : Fits (bodyParts b ++ extra)) :
-    TxsAt access (BitVec.ofNat 64 blockAt + 80#64) b.txs.val (first (bodyParts b ++ extra)) := by
+theorem block_txs (small : b.size ≤ 4000000) (placed : Placed (bodyParts b ++ extra) m) :
+    TxsAt access (BitVec.ofNat 64 blockAt + 80#64) b.txs.val m := by
   have data := block_extent b dataAt
   rw [show BitVec.ofNat 64 blockAt + 80#64 = BitVec.ofNat 64 (blockAt + 80) by decide]
   refine codeRef.vector.holds (by decide) (by decide)
-    ((object fit).after (headerBytes_length _))
-    (extra_holds fit (.tail _ (.tail _ (.head _))) (by decide) ?_)
+    ((object placed).after (headerBytes_length _))
+    (placed.holds (.tail _ (.tail _ (.head _))) (by decide) ?_)
   change 0x2000000 + _ ≤ 0x80000000
   omega
 
+/-- The addresses of the flags of the block. -/
+private theorem flags_at (o : Nat) (lt : o < 8) :
+    BitVec.ofNat 64 blockAt + BitVec.ofNat 64 (104 + o) = BitVec.ofNat 64 (high + o) := by
+  interval_cases o <;> decide
+
 /-- No flag of the block is set. -/
-theorem block_flag (fit : Fits (bodyParts b ++ extra)) {P : Prop} {o : Nat} (lt : o < 8) :
-    Flag access (coreHeap (first (bodyParts b ++ extra))) (BitVec.ofNat 64 (high + o)) P
-      (first (bodyParts b ++ extra)) := by
+theorem block_flag (placed : Placed (bodyParts b ++ extra) m) {P : Prop} {o : Nat} (lt : o < 8) :
+    Flag access (coreHeap blank) (BitVec.ofNat 64 blockAt + BitVec.ofNat 64 (104 + o)) P m := by
+  rw [flags_at o lt]
   have at_ : (BitVec.ofNat 64 (high + o)).toNat = high + o := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
     change 2 ^ 31 + o < _
@@ -154,22 +159,21 @@ theorem block_flag (fit : Fits (bodyParts b ++ extra)) {P : Prop} {o : Nat} (lt 
   have bound : high = 2 ^ 31 := rfl
   refine ⟨owned_high (Nat.mod_one _) (by omega) (by omega), arena_owned (by omega), fun set => ?_⟩
   refine absurd ?_ set
-  have := extra_mapped fit (.tail _ (.head _)) o
+  have := placed _ (.tail _ (.head _)) o
     (by rw [Pinned.words_size]; exact lt)
   have zero : (Pinned.words [0#64])[o]! = 0#8 := by interval_cases o <;> decide
   rw [readLE, BitVec.add_zero, BitVec.ofNat_add, this, zero]
   simp [readLE]
 
 /-- The state has no verdict. -/
-theorem block_state (fit : Fits (bodyParts b ++ extra)) :
-    FreshState access (coreHeap (first (bodyParts b ++ extra))) stateAt
-      (first (bodyParts b ++ extra)) := by
-  have words := extra_mapped fit (.tail _ (.tail _ (.tail _ (.head _))))
+theorem block_state (placed : Placed (bodyParts b ++ extra) m) :
+    FreshState access (coreHeap blank) stateAt m := by
+  have words := placed _ (.tail _ (.tail _ (.tail _ (.head _))))
   have read (i : Nat) (lt : i < 9) := Pinned.read_words words (i := i) lt
   refine ⟨owned_high (by decide) (by decide) (by decide), arena_owned (by decide), ?_, read 1
     (by decide), read 5 (by decide)⟩
   have none (i : Nat) (lt : i < 4) :
-      (first (bodyParts b ++ extra)) (stateAt + BitVec.ofNat 64 i) = 0 :=
+      m (stateAt + BitVec.ofNat 64 i) = 0 :=
     (words i (by rw [Pinned.words_size]; exact lt.trans (by decide))).trans
       (by interval_cases i <;> decide)
   simp only [readLE, none 0 (by decide), none 1 (by decide), none 2 (by decide),
@@ -206,14 +210,14 @@ theorem Holds.pow {m : Memory} {a : Nat} (even : a % 8 = 0) (h : Holds m (a + 21
   · exact h6.number (by decide) (by omega)
 
 /-- The parameters are in memory. -/
-theorem block_params (small : b.size ≤ 4000000) (limit : x.powLimit < 2 ^ 256)
+theorem block_params (placed : Placed (blockParts x b) m) (limit : x.powLimit < 2 ^ 256)
     (positive : 0 < x.targetSpacing) (whole : x.targetSpacing ≤ x.targetTimespan)
     (short : x.targetTimespan < 2 ^ 60) :
-    PowParamsAt access (BitVec.ofNat 64 paramsAt) x (first (blockParts x b)) ∧
+    PowParamsAt access (BitVec.ofNat 64 paramsAt) x m ∧
       Given access 1 (BitVec.ofNat 64 paramsAt + 336#64, 1) ∧
-      readLE (first (blockParts x b)) (BitVec.ofNat 64 paramsAt + 336#64) 1 = 0#64 := by
-  have all : Holds (first (blockParts x b)) paramsAt (paramsBytes x) :=
-    extra_holds (blockParts_fit small) (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
+      readLE m (BitVec.ofNat 64 paramsAt + 336#64) 1 = 0#64 := by
+  have all : Holds m paramsAt (paramsBytes x) :=
+    placed.holds (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
       (by decide)
       (by rw [params_length]; decide)
   have pow := all.after (n := 216) List.length_replicate
@@ -239,10 +243,5 @@ theorem far_apart {a b : Word} {n k : Nat} (first : a.toNat + n ≤ 2 ^ 63)
   have one : (y - a).toNat < n := one
   have two : (y - b).toNat < k := two
   bv_omega
-
-/-- The addresses of the flags of the block. -/
-theorem flags_at (o : Nat) (lt : o < 8) :
-    BitVec.ofNat 64 blockAt + BitVec.ofNat 64 (104 + o) = BitVec.ofNat 64 (high + o) := by
-  interval_cases o <;> decide
 
 end BtcLean.Impl.ISA.RV64.Chain.CoreModel

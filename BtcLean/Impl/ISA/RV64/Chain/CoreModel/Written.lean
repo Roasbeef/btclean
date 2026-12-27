@@ -22,8 +22,8 @@ open Wide
 structure Written (m : Memory) (a : Nat) (bytes : List (BitVec 8)) : Prop where
   /-- The address is not null. -/
   some : 0 < a
-  /-- The bytes are far from the end of the memory. -/
-  fits : a + bytes.length ≤ 2 ^ 63
+  /-- The addresses of the bytes have at most 47 bits. -/
+  fits : a + bytes.length ≤ 2 ^ 47
   /-- The contents. -/
   same : ∀ j (h : j < bytes.length), m (BitVec.ofNat 64 (a + j)) = bytes[j]
 
@@ -63,10 +63,13 @@ theorem Written.shown (h : Written m a l) (even : a % al = 0) (small : n ≤ l.l
   have at_ := h.address
   have fits := h.fits
   have some := h.some
-  refine ⟨by rwa [at_], by dsimp only; omega, fun i lt zero => ?_⟩
-  have : (BitVec.ofNat 64 a + BitVec.ofNat 64 i).toNat = 0 := congrArg BitVec.toNat zero
-  rw [BitVec.toNat_add, at_, BitVec.toNat_ofNat] at this
+  refine ⟨by rwa [at_], by dsimp only; omega, fun i lt => ?_⟩
   dsimp only at lt
+  have at_ : (BitVec.ofNat 64 a + BitVec.ofNat 64 i).toNat = a + i := by
+    rw [BitVec.toNat_add, at_, BitVec.toNat_ofNat]
+    omega
+  refine ⟨at_.trans_lt (by omega), fun zero => ?_⟩
+  have : (BitVec.ofNat 64 a + BitVec.ofNat 64 i).toNat = 0 := congrArg BitVec.toNat zero
   omega
 
 /-- The bytes have the value of the number. -/

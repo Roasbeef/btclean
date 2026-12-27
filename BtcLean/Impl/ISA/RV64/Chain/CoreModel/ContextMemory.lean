@@ -173,24 +173,23 @@ private theorem records_hold (few : xs.length ≤ 8000000) (h : Holds m chainAt 
     exact ⟨record_holds (by omega) (h.after records_length), ih (by omega) h.left⟩
 
 /-- The entries of the chain are in memory. -/
-theorem context_branch (small : b.size ≤ 4000000) (few : xs.length ≤ 8000000) :
-    BranchAt access (branchOf xs) (first (contextParts P xs b)) := by
+theorem context_branch (placed : Placed (contextParts P xs b) m) (few : xs.length ≤ 8000000) :
+    BranchAt access (branchOf xs) m := by
   have bound : high = 2 ^ 31 ∧ chainAt = 0x20000000 := ⟨rfl, rfl⟩
-  refine records_hold few (extra_holds (contextParts_fit small few) (by simp) (by decide) ?_)
+  refine records_hold few (placed.holds (by simp) (by decide) ?_)
   rw [records_length]
   omega
 
 /-- The manager and the heights are in memory. -/
-theorem context_manager (small : b.size ≤ 4000000) (few : xs.length ≤ 8000000)
+theorem context_manager (placed : Placed (contextParts P xs b) m)
     (one : P.bip34Height < 2 ^ 31) (two : P.scriptFlags.checkSequenceVerifyHeight < 2 ^ 31)
     (three : P.scriptFlags.segwitHeight < 2 ^ 31) :
     ContextBlock.ManagerAt access (BitVec.ofNat 64 contextManager) (BitVec.ofNat 64 paramsAt) P
-      (first (contextParts P xs b)) := by
-  have fit := contextParts_fit (P := P) small few
-  have pointer : Holds (first (contextParts P xs b)) (contextManager + 1832) (le 8 paramsAt) :=
-    extra_holds fit (by simp) (by decide) (by rw [le_length]; decide)
-  have heights : Holds (first (contextParts P xs b)) (paramsAt + 88) (heightBytes P) :=
-    extra_holds fit (by simp) (by decide) (by rw [heights_length]; decide)
+      m := by
+  have pointer : Holds m (contextManager + 1832) (le 8 paramsAt) :=
+    placed.holds (by simp) (by decide) (by rw [le_length]; decide)
+  have heights : Holds m (paramsAt + 88) (heightBytes P) :=
+    placed.holds (by simp) (by decide) (by rw [heights_length]; decide)
   have h1 := (heights.after le_length).after List.length_replicate
   refine ⟨pointer.given (al := 8) (by decide) le_length.ge, pointer.number (by decide) (by decide),
     heights.given (al := 4) (by decide) heights_length.ge, heights.left.number (by decide)
