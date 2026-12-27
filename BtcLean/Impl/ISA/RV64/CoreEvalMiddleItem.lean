@@ -18,6 +18,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalMoveSteps
 namespace BtcLean.Impl.ISA.RV64.CoreEval
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put put_apply DisjointRead)
+open BtcLean.Impl.ISA.Core (grown)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)
@@ -63,7 +64,7 @@ theorem middleEnter (linked : Linked p m) (room : Room p 4096 112 0 sp)
     (access : Span p.readable vec 24) (even : vec.toNat % 8 = 0)
     (gap : DisjointRead (sp - BitVec.ofNat 64 4096) (4096 + 112) vec 16)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * n))
-    (small : n ≤ 1152) (le : i ≤ n)
+    (small : n ≤ 4000256) (le : i ≤ n)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
     (ratioGap : DisjointRead (sp - BitVec.ofNat 64 4096) (4096 + 112) thirdAt 8)
     (limit : readLE m mostAt 8 = most) (limitRead : DataAccess p.readable mostAt 8)
@@ -86,7 +87,7 @@ theorem middleEnter (linked : Linked p m) (room : Room p 4096 112 0 sp)
   have at2 : coreRV64StackCopyBase + 7369114#64 = guardSlot := by decide
   have at3 : coreRV64StackCopyBase + 3119706#64 = mostAt := by decide
   rv_steps 14 linked ex room [top, dst, pos, src, link, first, last, at1, at2, at3, ratio, limit,
-    elements out (show n ≤ 100000 by omega), seen.slot, seen.value,
+    elements out (show n ≤ 10000000 by omega), seen.slot, seen.value,
     StackReads.foreign seen.slotGap, StackReads.foreign seen.gap, StackReads.foreign ratioGap,
     StackReads.foreign limitGap, StackReads.foreign g8, StackReads.foreign g0]
   have huge : (word n == most) = false := by
@@ -96,7 +97,7 @@ theorem middleEnter (linked : Linked p m) (room : Room p 4096 112 0 sp)
     simp
     omega
   have old := X86.Counts.value (n := n) (by omega)
-  have limits : ∀ k ≤ 2304, 0 < k → (word k).toNat ≤ most.toNat ∧ (word k == 0#64) = false := by
+  have limits : ∀ k ≤ 8000512, 0 < k → (word k).toNat ≤ most.toNat ∧ (word k == 0#64) = false := by
     intro k le pos
     have v := X86.Counts.value (n := k) (by omega)
     constructor

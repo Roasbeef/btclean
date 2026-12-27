@@ -58,7 +58,7 @@ theorem judge_asks (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
         Middle j w back link q items (j.H.charge 24) m t.mem ∧
         (∀ x, Hits (j.pl.vm + 128, 24) x → t.mem x = m x) ∧
         ∃ its, w.st.stack = its.map Item.bytes ∧
-          Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 its := by
+          Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows its := by
   have h0 := (h.frames top code).after spent fun x mem q one => (h.advance_own q
     (alt_advance q one)).apart x mem
   obtain ⟨read, write, align⟩ := h0.spans
@@ -113,7 +113,7 @@ theorem judges (N : TurnNeeds j lib S)
           (j.H.charge 24 + (j.H.charge 24 + j.H.charge 24)) m t.mem ∧
         (∀ x, Hits (j.pl.vm + 128, 24) x → t.mem x = m x) ∧
         ∃ its : List Item, its.length ≤ 1000 ∧
-          Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 its))
+          Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows its))
       ⟨btcdRV64EngineStepBase + word 272, r, m⟩ := by
   have enough : j.H.charge 24 + j.H.charge 24 + j.H.charge 24 ≤ j.H.room m := by
     have : _ + w.spare ≤ j.H.room m := h.enough

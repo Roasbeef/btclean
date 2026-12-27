@@ -26,13 +26,13 @@ variable {p : Permissions} {m : Memory} {fs sp src dst q a stop : Word} {r : Nat
   {f : Flags} {l : Nat}
 
 /-- A count that one request allows is not negative. -/
-private theorem positive (small : l ≤ 32768) : decide ((word l).toInt < 0) = false := by
+private theorem positive (small : l ≤ 4000000) : decide ((word l).toInt < 0) = false := by
   rw [BitVec.toInt_eq_toNat_of_lt (by rw [Counts.value (by omega)]; omega),
     Counts.value (by omega)]
   simp
 
 /-- The test for more than one byte. -/
-private theorem signedOne (small : l ≤ 32768) :
+private theorem signedOne (small : l ≤ 4000000) :
     decide ((word l).toInt ≤ (1#64).toInt) = decide (l ≤ 1) := by
   rw [BitVec.toInt_eq_toNat_of_lt (by rw [Counts.value (by omega)]; omega),
     Counts.value (by omega)]
@@ -56,7 +56,7 @@ theorem rowHead (linked : Linked p m) (room : StackRoom p 67632 176 0 sp) (top :
     (frame : r 5 = sp + 144#64) (from_ : r 3 = src) (cell : readLE m (sp + 40#64) 8 = dst)
     (read : UserSpan p.readable src 24) (write : UserSpan p.writable dst 24)
     (apart : Apart (dst, 24) (src, 24)) (first : readLE m src 8 = a)
-    (last : readLE m (src + 8#64) 8 = a + word l) (small : l ≤ 32768) :
+    (last : readLE m (src + 8#64) 8 = a + word l) (small : l ≤ 4000000) :
     CheckedArrives p ⟨executeEntry + 278, r, f, m, fs⟩ (fun t =>
       if l = 0 then t.pc = executeEntry + 250 ∧ t.fsBase = fs ∧ t.regs 1 = 0 ∧ t.regs 13 = 0 ∧
         (∀ j, j ≠ 0 → j ≠ 1 → j ≠ 12 → j ≠ 13 → j < 16 → t.regs j = r j) ∧
@@ -107,7 +107,7 @@ theorem rowGranted (linked : Linked p m) (room : StackRoom p 67632 176 0 sp) (to
     (frame : r 5 = sp + 144#64) (from_ : r 3 = src) (size : r 12 = word l) (at_ : r 0 = q)
     (cell : readLE m (sp + 40#64) 8 = dst) (read : UserSpan p.readable src 24)
     (write : UserSpan p.writable dst 24) (first : readLE m src 8 = a)
-    (last : readLE m (src + 8#64) 8 = a + word l) (small : l ≤ 32768)
+    (last : readLE m (src + 8#64) 8 = a + word l) (small : l ≤ 4000000)
     (can : UserSpan p.readable a l) (own : UserSpan p.writable q l) (some : l ≠ 0) :
     CheckedArrives p ⟨executeEntry + 190, r, f, m, fs⟩ (fun t =>
       ∃ heap, Changes [(dst, 24)] m heap ∧ Fresh heap dst q l ∧

@@ -79,7 +79,7 @@ private theorem depthPush (room' : Room p 65776 1744 0 E.sp) (hold : EvalHold E 
 theorem depthEnter (linked : Linked p m) (room' : Room p 65776 1744 0 E.sp)
     (hold : EvalHold E r) (read : Span p.readable E.vec 24) (even : E.vec.toNat % 8 = 0)
     (first : readLE m E.vec 8 = out) (last : readLE m (E.vec + 8#64) 8 = out + word (24 * n))
-    (small : n ≤ 2304) (ratio : readLE m thirdAt 8 = third)
+    (small : n ≤ 8000512) (ratio : readLE m thirdAt 8 = third)
     (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 4842, r, m⟩ (fun t => ∃ g,
       Calling E.sp g m coreRV64ScriptNumBase (evalEntry + 4870) t ∧
@@ -91,7 +91,7 @@ theorem depthEnter (linked : Linked p m) (room' : Room p 65776 1744 0 E.sp)
   have at_ : depthSlice.base + 2793870#64 = thirdAt := by decide
   refine enterSlice depthSlice depthCode 0 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room' [hold.all.1, hold.all.2.2.2.1, first, last, at_, ratio,
-    elements out (show n ≤ 100000 by omega)]
+    elements out (show n ≤ 10000000 by omega)]
   exact ⟨_, .refl, _, ⟨by dsimp only; decide, rfl, rfl, hold.all.1, fun _ _ => rfl⟩, rfl, rfl,
     depthPush room' (hold.keep (by simp [evalKept, put_apply])) rfl rfl⟩
 
@@ -99,14 +99,14 @@ theorem depthEnter (linked : Linked p m) (room' : Room p 65776 1744 0 E.sp)
 theorem depthCounted (linked : Linked p m) (room' : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24) (even : vec.toNat % 8 = 0)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * n))
-    (small : n ≤ 2304) (alt : readLE m (sp + 336#64) 8 = altLo)
+    (small : n ≤ 8000512) (alt : readLE m (sp + 336#64) 8 = altLo)
     (altEnd : readLE m (sp + 344#64) 8 = altHi) (ratio : r 20 = third) :
     CheckedArrives p ⟨evalEntry + 3884, r, m⟩ (Counted r altHi altLo n m) := by
   have r8 := field_access read even 8#64 8 (by decide) (by decide)
   have r0 := first_access read even 8 (by decide) (by decide)
   refine enterSlice againSlice againCode 0 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room' [top, vecAt, first, last, alt, altEnd, ratio,
-    elements out (show n ≤ 100000 by omega)]
+    elements out (show n ≤ 10000000 by omega)]
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, ratio, rfl, rfl⟩
 
 /-- The two calls after OP_SIZE has its number. -/
@@ -139,7 +139,7 @@ private theorem sizePush (room' : Room p 65776 1744 0 E.sp) (hold : EvalHold E g
 theorem sizeEnter (linked : Linked p m) (room' : Room p 65776 1744 0 E.sp)
     (hold : EvalHold E r) (read : Span p.readable E.vec 24) (even : E.vec.toNat % 8 = 0)
     (first : readLE m E.vec 8 = out) (last : readLE m (E.vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * n)) (small : n ≤ 2303) (source : Span p.readable head 24)
+    (at_ : head = out + word (24 * n)) (small : n ≤ 8000511) (source : Span p.readable head 24)
     (headEven : head.toNat % 8 = 0) (begin_ : readLE m head 8 = a)
     (end_ : readLE m (head + 8#64) 8 = a + word len) :
     CheckedArrives p ⟨evalEntry + 3438, r, m⟩ (fun t => ∃ g,

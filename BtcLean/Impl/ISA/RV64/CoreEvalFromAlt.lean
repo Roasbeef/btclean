@@ -117,7 +117,8 @@ theorem fromAltRuns : OpcodeRuns 2 0x6c := by
     | [] => .error .invalidAltstackOperation
     | x :: rest => .ok { s with stack := x :: s.stack, altStack := rest }) at done
   have fixed := around.fixed
-  have h := at_.between
+  have h := at_.between.less (k := k + 1 + growth L.rows.length L.cap)
+    (by have := growth_wide L.rows.length L.cap; omega)
   have linked := fixed.linked.work fixed.ses h.stage.work
   have room := fixed.frame.room fixed.ses
   have read := span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩
@@ -142,7 +143,7 @@ theorem fromAltRuns : OpcodeRuns 2 0x6c := by
     obtain ⟨v, path, pcV, kept, r25, r26, r8, same⟩ := fromAltNothing linked room hold.all.1
       hold.all.2.2.2.2.2.1 alt (altEnd.trans ended) fixed.errSome writeErr
     refine .code path (done v r s L hold ⟨.inr ⟨pcV, none⟩, kept, r25.trans ended.symm, r26, r8⟩ ?_
-      (same.symm ▸ (Between.fewer (k := k) (j := 2) h).status fixed at_.exec storeLE_changes))
+      (same.symm ▸ (h.less (k := k) (by omega)).status fixed at_.exec storeLE_changes))
     rw [same]
     change readLE (storeLE 4 m E.err 18) E.err 4 = _
     rw [X86.StackReads.four]
@@ -173,7 +174,8 @@ theorem fromAltRuns : OpcodeRuns 2 0x6c := by
   refine .code path (fromAltPush (mine := mine) fixed' i h.stage.restart (by omega)
     ⟨⟨rfl, holdT⟩, t13.trans headEnd.symm, t26, t20⟩ t8 t14 short
     fun v old room' last out cap rows' siteV v13 v26 items stageV => ?_)
-  have between := h.resume (z := E.cursor) fixed at_.exec (items.trans (by rw [h.items])) stageV
+  have between := Between.resume (j := 0) (z := E.cursor) fixed at_.exec
+    (h.less (k := k) (by omega)) (items.trans (by rw [h.items])) stageV
   exact fromAltDrop fixed at_.exec between rows ⟨siteV.pc, siteV.hold⟩ v13 v26 done
 
 end BtcLean.Impl.ISA.RV64.CoreEval

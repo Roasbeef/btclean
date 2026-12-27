@@ -24,10 +24,11 @@ import BtcLean.Impl.ISA.RV64.CoreWitnessLoaded
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
 
 open BtcLean.Impl.Btcd.RiscV (Memory State)
+open BtcLean.Impl.ISA.Core (longest longest_le witnessUnits)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
-open BtcLean.Impl.ISA.Core.WitnessLoader (TaprootInput checkerAt rowsOf rowsOf_bytes rowsOf_length)
+open BtcLean.Impl.ISA.Core.WitnessLoader (TaprootInput checkerAt rowsOf rowsOf_bytes)
 open BtcLean.Impl.ISA.SlotHeap (slotHeap)
-open BtcLean.Impl.ISA.Spend (TapNumbers inputSpend)
+open BtcLean.Impl.ISA.Spend (TapNumbers inputSpend longPushes)
 open BtcLean.Secp256k1 (Point)
 open CoreEval (tapscriptNeed)
 open CoreSpend (Data Throws throwLibrary)
@@ -46,9 +47,10 @@ def tapCaller (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (in
     input.scriptSig.code.val coin.output.scriptPubKey.code.val (tx.inputWitness i)
 
 /-- The storage requests of a P2TR spend with an unlocking script of `n`
-tokens and a witness of `items` items. A tapscript of 32768 bytes has room. -/
-def tapRequests (n items : Nat) : Nat :=
-  scriptRequests (tapscriptNeed 402 32768 + items + 1) (24 * 2) n (24 * n)
+tokens and the given witness. -/
+def tapRequests (n : Nat) (witness : List (List UInt8)) : Nat :=
+  scriptRequests (tapscriptNeed 402 (longest witness) + witnessUnits witness + 1) (24 * 2) n
+    (24 * n)
 
 /-- P2TR. If a tapscript makes a number too long, the library needs the C++
 exception runtime. -/
@@ -56,7 +58,7 @@ private theorem served (functions : Outside permissions H lib encode pair)
     (cover : lib.Covers (XOnly.library permissions encode)) (faithful : Faithful encode pair)
     (held : Reserved H (tapCaller flags coins i tx input coin).mem)
     (room : H.room (tapCaller flags coins i tx input coin).mem
-      (0 + tapRequests n (tx.inputWitness i).length))
+      (0 + tapRequests n (tx.inputWitness i)))
     (spent : TaprootInput coins i tx input coin program n) (few : n ≤ 1000)
     (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (throws : ¬TapNumbers flags (inputSpend coins i tx) (tx.inputWitness i) program →
@@ -79,13 +81,17 @@ private theorem served (functions : Outside permissions H lib encode pair)
     keep held) held
   have objects := tapSpending (ctx := inputSpend coins i tx) spent.small spent.limits
     spent.outputs spent.witness (by simpa using spent.ordered) spent.selected out held
+  have leaf := leafRuns_every (cell := (witnessCall flags input.scriptSig.code.val
+    coin.output.scriptPubKey.code.val (tx.inputWitness i)).cell) around cover objects main.timelock
+    (by rwa [rowsOf_bytes])
+  rw [rowsOf_bytes] at leaf
   exact agree_taproot around functions.order cover
     (suppliedFixed functions spent.toLoadedInput h held) (witnessCode spent.small) main objects rfl
     (committing spent.small held) (tapCode spent.small held)
     (suppliedInput held h spent.witness) rowsOf_bytes p2sh on
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
-    (suppliedEntry held (by rwa [rowsOf_length])) spent.simple few spent.lock spent.size
-    (leafRuns_every around cover objects main.timelock (by rwa [rowsOf_bytes]))
+    (suppliedEntry held room) spent.simple few spent.lock spent.size
+    leaf
     fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
 
 /-- P2TR, with any allocator that does not hand out the caller's memory. No
@@ -94,7 +100,7 @@ theorem served_taproot (functions : Outside permissions H lib encode pair)
     (cover : lib.Covers (XOnly.library permissions encode)) (faithful : Faithful encode pair)
     (held : Reserved H (tapCaller flags coins i tx input coin).mem)
     (room : H.room (tapCaller flags coins i tx input coin).mem
-      (0 + tapRequests n (tx.inputWitness i).length))
+      (0 + tapRequests n (tx.inputWitness i)))
     (spent : TaprootInput coins i tx input coin program n) (few : n ≤ 1000)
     (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (numbers : TapNumbers flags (inputSpend coins i tx) (tx.inputWitness i) program) :
@@ -109,7 +115,7 @@ theorem served_taproot_every (raise : lib.Covers (throwLibrary H F))
     (cover : lib.Covers (XOnly.library permissions encode)) (faithful : Faithful encode pair)
     (held : Reserved H (tapCaller flags coins i tx input coin).mem)
     (room : H.room (tapCaller flags coins i tx input coin).mem
-      (0 + tapRequests n (tx.inputWitness i).length))
+      (0 + tapRequests n (tx.inputWitness i)))
     (spent : TaprootInput coins i tx input coin program n) (few : n ≤ 1000)
     (p2sh : flags.p2sh = true) (on : flags.witness = true) :
     Served permissions lib (Judged flags coins i tx input coin)
@@ -127,8 +133,7 @@ theorem outsideTaproot (m : Memory) (encode : Point → Vector UInt8 64)
   obtain ⟨F, lib, raise, functions, cover⟩ := outside_taproot_every m arenaData (by decide)
     (by decide) (by decide) encode pair
   refine ⟨_, F, lib, raise, functions, cover, arenaReserved m, fun k few => ?_⟩
-  change k ≤ (SlotHeap.free m arena m).card
-  rwa [SlotHeap.free_blank]
+  exact SlotHeap.room_blank few
 
 /-- For every P2TR spend there are outside functions that meet their
 contracts, and with them the call returns the judgment. -/
@@ -142,8 +147,11 @@ theorem exists_taproot (spent : TaprootInput coins i tx input coin program n) (f
   obtain ⟨H, F, lib, raise, functions, cover, held, room⟩ :=
     outsideTaproot (tapCaller flags coins i tx input coin).mem pointBytes pairBytes
   have count := spent.witness.count
+  have most := longest_le spent.witness.each
+  have copies := spent.witness.units
   exact ⟨H, F, lib, raise, functions, cover, served_taproot_every raise functions cover
-    faithful_example held (room _ (by unfold tapRequests scriptRequests tapscriptNeed; omega))
+    faithful_example held (room _ (by
+      unfold tapRequests scriptRequests tapscriptNeed longPushes; omega))
     spent few p2sh on⟩
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

@@ -1,0 +1,101 @@
+import BtcLean.Impl.ISA.RV64.CoreEverySpendLoaded
+import BtcLean.Impl.ISA.RV64.ModelVerdict
+import BtcLean.Impl.ISA.Spend.SpendInRange
+import BtcLean.Impl.ISA.X86.EverySpendLoaded
+import BtcLean.Impl.ISA.X86.ModelEngineAgrees
+
+/-!
+  # All four binaries give the same verdict on every spend
+
+  This file puts the four general theorems side by side: btcd on RV64 and on x86-64, and
+  Bitcoin Core on RV64 and on x86-64. All four take the same transaction, the same spent coins
+  and the same consensus flags.
+
+  Checked claims:
+  * `agree_every_four`: each binary has a concrete memory that holds its linked code and the
+    spend. There the two calls of btcd, NewEngine and Execute, accept exactly if the Script rule
+    `scriptCheck` accepts, and VerifyScript of Core returns the same judgment. No condition on a
+    machine state remains.
+
+  The Go runtime, the storage functions of Core, the hash functions and secp256k1 are concrete
+  libraries that follow their contracts. Their own machine code is not run. `SpendInRange` lists
+  the bounds on the spend.
+-/
+
+namespace BtcLean.Impl.ISA.Spend
+
+open BtcLean.Impl.Btcd.RiscV (Word)
+open BtcLean.Impl.ISA.Core.SecpParse (pointBytes pairBytes)
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Script (SpendContext scriptCheck)
+open BtcLean.Serialize
+
+variable {flags : Script.Flags} {coins : List Coin} {i : Nat} {tx : Tx} {input : TxIn}
+  {coin : Coin}
+
+/-- btcd on RV64 runs NewEngine and Execute on the spend and gives the verdict `ok`. The caller
+gets control back at `link`. -/
+def BtcdRV64 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
+    (coin : Coin) (link : Word) (ok : Bool) : Prop :=
+  let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
+  let scene := RV64.Model.spending tx i input coin coins
+  RV64.NewEngine.Agrees RV64.Model.permissions (RV64.Runtime.library RV64.Model.arena)
+    RV64.Model.respond [RV64.Runtime.fetchBase]
+    (RV64.Model.fetching scene flags ctx.amount.toBitVec link) scene.start RV64.Model.root ok
+
+/-- btcd on x86-64 runs NewEngine and Execute on the spend and gives the verdict `ok`. -/
+def BtcdX86 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
+    (coin : Coin) (f : X86.Flags) (ok : Bool) : Prop :=
+  let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
+  let sig := input.scriptSig.code.val
+  let pk := coin.output.scriptPubKey.code.val
+  X86.NewEngine.Agrees X86.Model.permissions (X86.Services.loopLibrary X86.Model.arena)
+    X86.Model.Relied X86.Model.Fixed (X86.OpCheckSig.Lasting X86.Model.Relied X86.Model.old)
+    X86.Model.respond
+    (X86.Model.stocked tx.body i input sig pk (tx.inputWitness i)
+      (some (coins.map Coin.output, coin.output.value.toBitVec)))
+    (X86.Model.asking flags i pk ctx.amount.toBitVec) f X86.Model.old 0 0x400000 0xc000
+    (word sig.length) sig ok
+
+/-- Core's VerifyScript on RV64 returns the judgment of the Script rule on the spend, and the
+status word has the code of the reference error. -/
+def CoreRV64 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
+    (coin : Coin) : Prop :=
+  ∃ (H : _) (F : Flight H) (lib : _),
+    lib.Covers (RV64.CoreSpend.throwLibrary H F) ∧
+    RV64.CoreScriptHash.Outside RV64.CoreScriptHash.Loaded.permissions H lib pointBytes
+      pairBytes ∧
+    lib.Covers (RV64.XOnly.library RV64.CoreScriptHash.Loaded.permissions pointBytes) ∧
+    RV64.Served RV64.CoreScriptHash.Loaded.permissions lib
+      (RV64.CoreScriptHash.Loaded.Judged flags coins i tx input coin)
+      (RV64.CoreScriptHash.Loaded.tapCaller flags coins i tx input coin)
+
+/-- Core's VerifyScript on x86-64 does the same. -/
+def CoreX86 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
+    (coin : Coin) (f : X86.Flags) : Prop :=
+  ∃ (H : _) (F : Flight H) (lib : _),
+    lib.Covers (X86.throwLibrary H F) ∧
+    X86.ScriptHash.Outside X86.Verify.SequencePool.permissions H lib pointBytes
+      pairBytes ∧
+    lib.Covers (X86.XOnly.library X86.Verify.SequencePool.permissions pointBytes) ∧
+    X86.Served X86.Verify.SequencePool.permissions lib
+      (X86.ScriptHash.Loaded.Judged flags coins i tx input coin)
+      (X86.ScriptHash.Loaded.tapCaller flags f coins i tx input coin)
+
+/-- For every spend in range all four binaries give the verdict of the Script rule. -/
+theorem agree_every_four (h : SpendInRange coins i tx input coin)
+    (paired : flags.witness = true → flags.p2sh = true) {link : Word}
+    (even : link &&& ~~~1 = link) (f g : X86.Flags) :
+    BtcdRV64 flags coins i tx input coin link (scriptCheck flags coins i tx) ∧
+      BtcdX86 flags coins i tx input coin f (scriptCheck flags coins i tx) ∧
+      CoreRV64 flags coins i tx input coin ∧ CoreX86 flags coins i tx input coin g := by
+  have total := h.total
+  refine ⟨RV64.Model.every_spend h.limits h.selected h.spent h.ordered h.unlocking.1 h.locking.1
+      h.few (by omega) (fun _ => h.each) paired even,
+    X86.Model.engine_agrees_example h.limits h.ordered h.selected h.spent rfl rfl h.unlocking
+      h.locking paired (h.few.trans (by decide)) (by omega) fun _ _ _ _ =>
+        ⟨rfl, fun _ _ _ split _ => ⟨h.tapscript split, by omega⟩⟩,
+    RV64.CoreScriptHash.Loaded.exists_every h.loaded h.outputs paired,
+    X86.ScriptHash.Loaded.exists_every h.loaded h.outputs paired⟩
+
+end BtcLean.Impl.ISA.Spend

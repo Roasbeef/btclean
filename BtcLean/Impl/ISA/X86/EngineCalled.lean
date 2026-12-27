@@ -261,7 +261,7 @@ private theorem engine_ready (ret : Rested hash I vm pair main alt r x m
     Engine p (taken vm pair J)
       ⟨flags, .base, checker, (given sig pk at_.script at_.cap r k).1⟩
       ⟨vm, main, alt, pair, 2, k, (given sig pk at_.script at_.cap r k).2.1,
-        (given sig pk at_.script at_.cap r k).2.2, 0⟩ s.mem := by
+        (given sig pk at_.script at_.cap r k).2.2, 0, 1003⟩ s.mem := by
   have lt : k < 2 := by split at first <;> omega
   have entry := h.listed ret arrival wide k lt
   obtain ⟨flag, -⟩ := ret.arguments
@@ -295,6 +295,7 @@ private theorem engine_ready (ret : Rested hash I vm pair main alt r x m
     flags := flagged
     main := ⟨start 288 one.1, wide₁⟩
     alt := ⟨start 320 two.1, wide₂⟩
+    wide := ⟨le_rfl, by dsimp only; decide⟩
     lax := ⟨lax, lax'⟩
     scripts := ⟨start 128 list.1, both⟩
     index := ⟨index.trans number, lt⟩
@@ -312,22 +313,22 @@ private theorem holds_first (ret : Rested hash I vm pair main alt r x m
     Loop.Holds p H a (taken vm pair J)
       ⟨flags, .base, checker, (given sig pk at_.script at_.cap r k).1⟩
       ⟨vm, main, alt, pair, 2, k, (given sig pk at_.script at_.cap r k).2.1,
-        (given sig pk at_.script at_.cap r k).2.2, 0⟩ 0 0 (.initial [] 0) s.mem := by
+        (given sig pk at_.script at_.cap r k).2.2, 0, 1003⟩ 0 0 (.initial [] 0) s.mem := by
   have apart := ret.separate
   obtain ⟨-, sep, -, -, c0, c1, c2, count, -, -⟩ := ret.zeros
   obtain ⟨-, -, one, two⟩ := ret.headers
   have move (o x c : Word) (n : Nat) (eq : o + x = c) :
       readLE s.mem (vm + o + x) n = readLE s.mem (vm + c) n := by rw [BitVec.add_assoc, eq]
   exact {
-    owned := arrival.cells apart rfl rfl rfl
-    apart := Arrival.cells_apart apart rfl rfl rfl
+    owned := arrival.cells apart rfl rfl rfl rfl
+    apart := Arrival.cells_apart apart rfl rfl rfl rfl
     still := arrival.still apart
-    clear := Arrival.still_clear apart rfl rfl rfl
+    clear := Arrival.still_clear apart rfl rfl rfl rfl
     engine := h.engine_ready ret arrival wide checker first
     stack := ⟨[], rfl, (move 288 8 296 8 (by decide)).symm.trans one.2.1,
-      by decide, trivial, by simp⟩
+      Nat.zero_le _, trivial, by simp⟩
     altStack := ⟨[], rfl, (move 320 8 328 8 (by decide)).symm.trans two.2.1,
-      by decide, trivial, by simp⟩
+      Nat.zero_le _, trivial, by simp⟩
     record := ⟨c0, c1, c2⟩
     conditions := ⟨by decide, le_rfl, by decide, trivial⟩
     count := ⟨count, by decide⟩
@@ -371,7 +372,7 @@ theorem called {extra : (Word → Prop) → Memory → Prop}
       Loop.Bare t.opcode) :
     Called ⟨p, H, ⟨flags, .base, checker, (given sig pk at_.script at_.cap r k).1⟩,
       ⟨vm, main, alt, pair, 2, k, (given sig pk at_.script at_.cap r k).2.1,
-        (given sig pk at_.script at_.cap r k).2.2, 0⟩, extra, steady, fee, need⟩
+        (given sig pk at_.script at_.cap r k).2.2, 0, 1003⟩, extra, steady, fee, need⟩
       (opening a r vm pair J spare) ra (invoke s ra) := by
   have lt : k < 2 := by split at first <;> omega
   have holds := h.holds_first ret arrival wide checker first
@@ -406,7 +407,8 @@ theorem called {extra : (Word → Prop) → Memory → Prop}
     · exact h.locking.valid
   have ready : Loop.Ready (Job.under ⟨p, H, ⟨flags, .base, checker,
       (given sig pk at_.script at_.cap r k).1⟩, ⟨vm, main, alt, pair, 2, k,
-      (given sig pk at_.script at_.cap r k).2.1, (given sig pk at_.script at_.cap r k).2.2, 0⟩,
+      (given sig pk at_.script at_.cap r k).2.1, (given sig pk at_.script at_.cap r k).2.2, 0,
+        1003⟩,
       extra, steady, fee, need⟩ 256) (opening a r vm pair J spare) s.mem := {
     frame := arrival.taking
     area := ⟨deep, by have := h.area.2; change 16 ≤ a.top; omega⟩

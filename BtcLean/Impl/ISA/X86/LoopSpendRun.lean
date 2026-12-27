@@ -47,8 +47,8 @@ theorem spend_steps {i : Nat} (r : Runtime p lib H f) (user : Canonical p)
   few := few
 
 /-- Execute returns the verdict of the Script rule for any two scripts. -/
-theorem execute_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
-    (P : ∀ i < 2, Prices ((spendJob p H flags ctx pl S base need).script S i) f)
+theorem execute_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0) (rows :
+    pl.rows = 1003) (P : ∀ i < 2, Prices ((spendJob p H flags ctx pl S base need).script S i) f)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (parsed : ∀ i < 2, Spend.Parses (S i).1) (some : (S 0).1 = [] → (S 1).1 ≠ [])
     (size : (S 0).1.length ≤ 10000 ∧ (S 1).1.length ≤ 10000)
@@ -79,6 +79,7 @@ theorem execute_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap
     version := fun _ _ h => h.spend.version
     entry := fun _ _ h => h.entry
     parsed := by change ∀ i < pl.count, _; rw [two]; exact parsed
-    base := ⟨rfl, tap⟩ }
+    base := ⟨rfl, tap⟩
+    rows := rows }
 
 end BtcLean.Impl.ISA.X86.Loop

@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalHelperPush
 namespace BtcLean.Impl.ISA.RV64.CoreEval
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put put_apply)
+open BtcLean.Impl.ISA.Core (grown)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)
@@ -55,7 +56,7 @@ theorem fullAsk (helpers : StackHelpers p m)
     (hold : Regs (pushLive g sp (out + word (24 * n)) vec cell item) r)
     (rest : r 24 = g 24 ∧ r 25 = g 25) (dst : r 10 = vec)
     (access : Span p.readable vec 24) (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (small : n ≤ 1152)
+    (small : n ≤ 4000256)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
     (limit : readLE m mostAt 8 = most) (limitRead : DataAccess p.readable mostAt 8) :
     CheckedArrives p ⟨coreRV64StackPushBase + 188, r, m⟩ (fun t =>
@@ -70,7 +71,7 @@ theorem fullAsk (helpers : StackHelpers p m)
   have at1 : coreRV64StackPushBase + 3222704#64 = thirdAt := by decide
   have at2 : coreRV64StackPushBase + 3234624#64 = mostAt := by decide
   rv_steps 1 linked ex a0 [r8, dst, first, at1, at2, ratio, limit,
-    elements out (show n ≤ 100000 by omega)]
+    elements out (show n ≤ 10000000 by omega)]
   have huge : (word n == most) = false := by
     have := X86.Counts.same (n := n) (k := 384307168202282325) (by omega) (by decide)
     rw [show word 384307168202282325 = most from rfl] at this
@@ -78,7 +79,7 @@ theorem fullAsk (helpers : StackHelpers p m)
     simp
     omega
   have old := X86.Counts.value (n := n) (by omega)
-  have limits : ∀ k ≤ 2304, 0 < k → (word k).toNat ≤ most.toNat ∧ (word k == 0#64) = false := by
+  have limits : ∀ k ≤ 8000512, 0 < k → (word k).toNat ≤ most.toNat ∧ (word k == 0#64) = false := by
     intro k le pos
     have v := X86.Counts.value (n := k) (by omega)
     constructor

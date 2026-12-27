@@ -14,6 +14,7 @@ namespace BtcLean.Impl.ISA.X86.CoreTaproot
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.Spend (prefixSize)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
@@ -53,11 +54,11 @@ starts. -/
 theorem moveStart (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
     (frame : r 5 = sp + 720#64) (witness : r 3 = vec) (inline : readLE m (sp + 140#64) 4 = 0)
     (read : UserSpan p.readable vec 16) (first : readLE m vec 8 = src)
-    (last : readLE m (vec + 8#64) 8 = src + word (24 * n)) (few : n ≤ 2304) :
+    (last : readLE m (vec + 8#64) 8 = src + word (24 * n)) (few : n ≤ 4000000) :
     CheckedArrives p ⟨programEntry + 2446, r, f, m, fs⟩ (fun t =>
       t.pc = programEntry + 2602 ∧ t.fsBase = fs ∧ t.regs 1 = src ∧
       t.regs 7 = src + word (24 * n) ∧ t.regs 0 = word (prefixSize n) ∧
-      (∀ j ∈ [3, 4, 5, 12, 13, 14, 15], t.regs j = r j) ∧
+      t.regs 10 = 4294967295#64 ∧ (∀ j ∈ [3, 4, 5, 12, 13, 14, 15], t.regs j = r j) ∧
       Changes (spots sp [(112#64, 32)]) m t.mem ∧
       ∃ done, Taken m t.mem (sp + 112#64) (sp + 304#64) 32 done ∧ ∀ j < 32, done j) := by
   have whole := linked
@@ -96,8 +97,9 @@ theorem moveStart (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
     simp only [Bool.or_eq_true, decide_eq_true_eq]
     omega
   have below' : (decide (24 * n < (1572840#64 : Word).toNat) || word (24 * n) == 1572840#64) =
-      true := by
-    rw [show (1572840#64 : Word) = word 1572840 from rfl, Counts.value (by decide)]
+      decide (n ≤ 65535) := by
+    rw [show (1572840#64 : Word) = word 1572840 from rfl, Counts.same (by omega) (by decide),
+      Counts.value (by decide), Bool.eq_iff_iff]
     simp only [Bool.or_eq_true, decide_eq_true_eq]
     omega
   obtain ⟨done, taken, every⟩ := objectMoved (m := m) (sp := sp)
@@ -112,10 +114,11 @@ theorem moveStart (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
     simp only [RunPiece.image] at linked ex
     x86_steps 1 linked ex room [frame]
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, rfl,
-      by simp [prefixSize, one, put_apply, word], by simp [put_apply], by spot_changes, done, taken,
-      every⟩
-  · x86_steps 3 linked ex room [frame, value, below, below', one, decide_false,
-      Bool.false_eq_true, ↓reduceIte]
+      by simp [prefixSize, one, put_apply, word], by simp [put_apply], by simp [put_apply],
+      by spot_changes, done, taken, every⟩
+  by_cases three : n ≤ 65535
+  · x86_steps 3 linked ex room [frame, value, below, below', one, three, decide_false,
+      decide_true, Bool.false_eq_true, ↓reduceIte]
     refine enterRun .call 72 (whole.slots (os := [(112#64, 32)]) room
       (by spot_changes) (by decide)) (by decide) fun linked ex => ?_
     simp only [RunPiece.image] at linked ex
@@ -125,7 +128,20 @@ theorem moveStart (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
     simp only [RunPiece.image] at linked ex
     x86_steps 1 linked ex room [frame]
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, rfl,
-      by simp [prefixSize, one, put_apply, word], by simp [put_apply], by spot_changes, done, taken,
-      every⟩
+      by simp [prefixSize, one, three, put_apply, word], by simp [put_apply],
+      by simp [put_apply], by spot_changes, done, taken, every⟩
+  · have under : decide ((103079215080#64 : Word).toNat < 24 * n) = false :=
+      decide_eq_false (by
+        rw [show (103079215080#64 : Word).toNat = 103079215080 by decide]
+        omega)
+    x86_steps 4 linked ex room [frame, value, below, below', one, three, under, decide_false,
+      Bool.false_eq_true, ↓reduceIte] 113
+    refine enterRun .weight 0 (whole.slots (os := [(112#64, 32)]) room
+      (by spot_changes) (by decide)) (by decide) fun linked ex => ?_
+    simp only [RunPiece.image] at linked ex
+    x86_steps 1 linked ex room [frame]
+    exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, rfl,
+      by simp [prefixSize, one, three, put_apply, word], by simp [put_apply],
+      by simp [put_apply], by spot_changes, done, taken, every⟩
 
 end BtcLean.Impl.ISA.X86.CoreTaproot

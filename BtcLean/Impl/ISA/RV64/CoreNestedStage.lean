@@ -102,6 +102,22 @@ theorem VerifyStage.permTemp
     work := h.work.perm (whole.append_right mine)
     trail := ⟨names, trail, fun b mem => listed b (whole.mem_iff.mpr mem)⟩ }
 
+/-- operator new adds a temporary block. A large request uses up several units
+of the room. -/
+theorem VerifyStage.createLarge
+    (h : VerifyStage H S base start R mine (k + units n) u.mem vals out cap rows out' cap' rows'
+      temp)
+    (fixed : VerifyFixed p H lib S base start R) (above : Above vals)
+    (call : Calling R.sp g m (HeapService.new).base back u) (even : back.toNat % 2 = 0)
+    (count : u.regs 10 = word n) (pos : 0 < n) (limit : n ≤ largeLimit)
+    (next : ∀ v, CallSite R.sp g back v → v.regs 10 ≠ 0 →
+      H.Keeps (spots R.sp scratchSlots) u.mem v.mem →
+      VerifyStage H S base start R mine k v.mem vals out cap rows out' cap' rows'
+        ((v.regs 10, n) :: temp) → Served p lib post v) : Served p lib post u :=
+  h.state.createLarge fixed above call even count pos limit fun v site grant state =>
+    next v site grant.nonzero grant.keeps (h.resume (rs := []) (os := scratchSlots) fixed
+      grant.keeps (by simp) (by decide) (by decide) (state.perm temporary_first.symm))
+
 /-- operator new adds a temporary block. -/
 theorem VerifyStage.create
     (h : VerifyStage H S base start R mine (k + 1) u.mem vals out cap rows out' cap' rows' temp)
@@ -112,9 +128,8 @@ theorem VerifyStage.create
       H.Keeps (spots R.sp scratchSlots) u.mem v.mem →
       VerifyStage H S base start R mine k v.mem vals out cap rows out' cap' rows'
         ((v.regs 10, n) :: temp) → Served p lib post v) : Served p lib post u :=
-  h.state.create fixed above call even count pos limit fun v site grant state =>
-    next v site grant.nonzero grant.keeps (h.resume (rs := []) (os := scratchSlots) fixed
-      grant.keeps (by simp) (by decide) (by decide) (state.perm temporary_first.symm))
+  VerifyStage.createLarge (by rw [units_one limit]; exact h) fixed above call even count pos
+    (limit.trans (by decide)) next
 
 /-- The first temporary block is apart from the others. -/
 theorem VerifyStage.firstApart {b c : Word × Nat}

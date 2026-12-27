@@ -47,8 +47,8 @@ theorem visit_frame (given : Given j v m) (wide : ∀ y, v.I y → tapKept j v m
 
 /-- The object of the main stack for the larger set of inputs. -/
 theorem owned_kept {a : StackArea}
-    (own : ScriptStack.Owned j.p j.H a v.I (j.pl.vm + 288) j.pl.main 1003 m) :
-    ScriptStack.Owned j.p j.H a (tapKept j v m) (j.pl.vm + 288) j.pl.main 1003 m :=
+    (own : ScriptStack.Owned j.p j.H a v.I (j.pl.vm + 288) j.pl.main j.pl.rows m) :
+    ScriptStack.Owned j.p j.H a (tapKept j v m) (j.pl.vm + 288) j.pl.main j.pl.rows m :=
   { own with
     count := owned_out own.count (by
       rw [BitVec.add_assoc]
@@ -79,7 +79,7 @@ theorem visit_run (given : Given j v s.mem)
         t.mem) s := by
   have extra := given.extra
   have known := needs.signs _ _ extra
-  have few : rest.length + 2 ≤ 1000 := o.few
+  have few : rest.length + 2 ≤ j.pl.rows := le_trans (Nat.le_add_right _ _) o.few
   have first := o.stack.2.2.2 key (.head _)
   have second := o.stack.2.2.2 sig (.tail _ (.head _))
   obtain ⟨check, wide⟩ := known.check given needs.tap
@@ -103,7 +103,7 @@ theorem visit_run (given : Given j v s.mem)
     rw [BitVec.add_assoc, word, word, BitVec.ofNat_add]
     rfl
   have items : OpCheckSig.Items j.p j.H ⟨v.a.sp, 1056 + D, 48⟩ (tapKept j v s.mem)
-      s.mem j.pl.vm j.pl.main rest.length 1003 := {
+      s.mem j.pl.vm j.pl.main rest.length j.pl.rows := {
     table := ⟨owned.fixed.1, holds.table⟩
     count := by
       have := owned.count
@@ -114,15 +114,16 @@ theorem visit_run (given : Given j v s.mem)
       rw [show j.pl.vm + 288 + 16 = j.pl.vm + 304 from next 16] at one two
       exact ⟨one, two⟩
     room := by omega
-    small := by decide
+    small := owned.small
     slot := owned.slot (by omega)
-    apart := given.stage.apart.field (24 * rest.length) 24 (by omega) }
+    apart := given.stage.apart.field (24 * rest.length) 24
+      (by change _ ≤ 24 * j.pl.rows; omega) }
   have count : readLE s.mem (j.pl.vm + 296) 8 = word (rest.length + 2) := by
     have := holds.count
     rwa [show j.pl.vm + 288 + 8 = j.pl.vm + 296 from next 8] at this
   have upper : Source j.p j.H ⟨v.a.sp, 1056 + D, 48⟩ s.mem
       (j.pl.main + word (24 * (rest.length + 1))) 24 :=
-    .owned (owned.slot (by omega : rest.length + 1 < 1003))
+    .owned (owned.slot (by omega : rest.length + 1 < j.pl.rows))
   have sigAt := holds.rows.2.1
   rw [Nat.zero_add] at sigAt
   -- The budget is a cell of the loop.

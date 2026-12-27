@@ -13,7 +13,7 @@ import BtcLean.Impl.ISA.X86.InterpreterTapscript
   * `tapSigningRuns`: the three signature opcodes of a tapscript have the
     contract of the loop, wherever the reader stands, with five requests.
   * `evalTapscriptSigned`: EvalScript has the result of the reference
-    interpreter on a tapscript of at most 32768 bytes whose checker objects
+    interpreter on a tapscript of at most 4000000 bytes whose checker objects
     are `TapSigning`, unless the reference stops at a number that is too long.
 -/
 
@@ -62,9 +62,9 @@ theorem evalTapscriptSigned
     (tap : c.sigVersion = .tapscript)
     (objects : TapSigning p H lib S base u.mem E P ctx input output annex leaf c encode)
     (entry : EvalEntry p H S base fs E exec out cap rows mine
-      (k + tapscriptNeed 5 E.code.length) u)
+      (k + (tapscriptNeed 5 E.code.length + wide rows.length)) u)
     (tapped : TapEntry u.mem E weight) (low : 0 ≤ weight) (high : weight < 2 ^ 63)
-    (few : rows.length ≤ 1100)
+    (few : rows.length ≤ 4000000)
     (numbers : Script.eval c.flags c.sigVersion c.checker weight E.code (stackItems rows) ≠
       .error .invalidNumber)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine k

@@ -53,6 +53,6 @@ theorem Ending.went (E : Ending j lib S spare F Good Rule) (facts : F w.I m)
     (went : Went ((Job.at_ j S i).under 256) w w' cost m heap) : F w'.I heap :=
   E.steady h.holds.engine.read.1 _ _ _ _ facts (fun x mem => ⟨(went.inputs x).mpr (.inl mem),
     (h.stretch (loop_stretch went.spent)).1 x mem⟩)
-    (went.rest h (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _))))
+    (went.rest h.toPrimed (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _))))
 
 end BtcLean.Impl.ISA.RV64.Loop

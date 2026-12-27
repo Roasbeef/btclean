@@ -2961,7 +2961,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 747
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 779
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 Four further Lean files hold addresses and bytes that no generator
@@ -3112,6 +3112,11 @@ of the little-endian order and, on x86-64, two entries in the jump tables of
 `AmountRuns` states the fact for x86-64, and X86/BufferLinked proves it. Core
 needs no new image.
 Replay with `lake build BtcLean.Impl.ISA.AmountImages`.
+
+[SigHashesImages](../../BtcLean/Impl/ISA/SigHashesImages.lean) binds the type
+descriptor of `TxSigHashes`. `newTxSigHashes` asks the allocator for an object of
+this type if the caller of NewEngine passes no cached hashes. Core needs no new
+image. Replay with `lake build BtcLean.Impl.ISA.SigHashesImages`.
 
 [GrowImages](../../BtcLean/Impl/ISA/GrowImages.lean) binds the code that makes a
 `bytes.Buffer` larger: `grow`, `growSlice` and the function that it defers. It

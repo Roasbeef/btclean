@@ -31,7 +31,7 @@ theorem insertFrame_range : Part (insertFrame sp) (growRange sp) :=
   growRange_slot _ _ (by decide)
 
 /-- The place of the new header is part of the new block. -/
-theorem middle_inside (le : i ≤ n) (small : n ≤ 1152) :
+theorem middle_inside (le : i ≤ n) (small : n ≤ 4000256) :
     Part (array + word (24 * i), 24) (array, 24 * grown n) := by
   refine Part.at_ (s := (array, 24 * grown n)) (word (24 * i)) 24 ?_
   rw [X86.Counts.value (by omega)]
@@ -65,7 +65,7 @@ private theorem insertStep (frame : StackFrame S 4096 112 sp) {blocks news : Lis
       (((work.away _ mem).mono part).mono_right (frame.slot _ _ (by decide))))) fit⟩
 
 /-- The contents have their block and their copy. -/
-private theorem insertDone (frame : StackFrame S 4096 112 sp) (le : i ≤ n) (small : n ≤ 1152)
+private theorem insertDone (frame : StackFrame S 4096 112 sp) (le : i ≤ n) (small : n ≤ 4000256)
     (work : HeapWork H S base heap ((a, bytes.length) :: (array, 24 * grown n) :: mine) k)
     (trail : HeapTrail H [growRange sp] start heap [(a, bytes.length), (array, 24 * grown n)])
     (saved : Slots heap sp P.vals) (fit : ∀ v ∈ P.vals, (v.1 - 8#64).toNat + 8 ≤ 104)
@@ -121,7 +121,7 @@ private theorem insertBytes (ses : Session p H lib S base cell)
     (saved : Slots v.mem sp P.vals)
     (next : ∀ t a, InsertFilled H P S base m sp rows.length i bytes mine k array a t →
       Served p lib post t) : Served p lib post v := by
-  have small : rows.length ≤ 1152 := h.full.trans_le h.small
+  have small : rows.length ≤ 4000256 := h.full.trans_le h.small
   have short := h.short
   have mem1 : (array, 24 * grown rows.length) ∈
     (v.regs 10, bytes.length) :: (array, 24 * grown rows.length) :: mine := by simp
@@ -177,7 +177,7 @@ private theorem insertItem (ses : Session p H lib S base cell)
     (saved : Slots v.mem sp P.vals)
     (next : ∀ t array a, InsertFilled H P S base m sp rows.length i bytes mine k array a t →
       Served p lib post t) : Served p lib post v := by
-  have small : rows.length ≤ 1152 := h.full.trans_le h.small
+  have small : rows.length ≤ 4000256 := h.full.trans_le h.small
   have short := h.short
   have mem1 : (v.regs 10, 24 * grown rows.length) ∈
     (v.regs 10, 24 * grown rows.length) :: mine := List.mem_cons_self
@@ -212,15 +212,15 @@ theorem insertFill (ses : Session p H lib S base cell)
     (code : InsertCode p Code P cell sp vec out item ptr guard back g i rows.length
       bytes.length) (frame : StackFrame S 4096 112 sp)
     (h : Insertion p H S sp u.mem vec out cap rows i item ptr c bytes)
-    (work : HeapWork H S base u.mem mine (k + 2))
+    (work : HeapWork H S base u.mem mine (k + 1 + units (24 * grown rows.length)))
     (enter : CheckedArrives p u (fun t =>
       Calling sp P.outerRegs t.mem (HeapService.new).base P.outerBack t ∧
       t.regs 10 = word (24 * grown rows.length) ∧ Changes [insertFrame sp] u.mem t.mem ∧
       Slots t.mem sp P.vals))
     (next : ∀ t array a, InsertFilled H P S base u.mem sp rows.length i bytes mine k array a t →
       Served p lib post t) : Served p lib post u := by
-  have small : rows.length ≤ 1152 := h.full.trans_le h.small
-  have some : 0 < grown rows.length ∧ grown rows.length ≤ 2304 := by unfold grown; omega
+  have small : rows.length ≤ 4000256 := h.full.trans_le h.small
+  have some : 0 < grown rows.length ∧ grown rows.length ≤ 8000512 := by unfold grown; omega
   obtain ⟨t, path, call, arg, keep, saved⟩ := enter
   have inside : ∀ q ∈ [insertFrame sp], ∃ z ∈ S :: mine, Part q z :=
     List.forall_mem_singleton.mpr ⟨S, List.mem_cons_self, insertFrame_range.trans frame.inside⟩
@@ -228,8 +228,8 @@ theorem insertFill (ses : Session p H lib S base cell)
   have trail1 := (HeapTrail.start (H := H) (rs := [growRange sp]) (m := u.mem)).changes keep
     (fun q mem => work.owned (inside q mem))
     (List.forall_mem_singleton.mpr ⟨growRange sp, by simp, insertFrame_range⟩)
-  refine .code path (createGranted ses frame (by decide) call code.even.1 work1 trail1
-    growRange_low arg (by omega) (by unfold heapLimit; omega) fun v site effect work2 trail2 => ?_)
+  refine .code path (createGrantedLarge ses frame (by decide) call code.even.1 work1 trail1
+    growRange_low arg (by omega) (by unfold largeLimit; omega) fun v site effect work2 trail2 => ?_)
   exact insertItem ses codeW code frame h site effect.nonzero
     (by have := effect.aligned; omega) work2 trail2
     (spilled frame work1 saved effect.keeps (callRange_far _ _ (by decide)) code.fits) next

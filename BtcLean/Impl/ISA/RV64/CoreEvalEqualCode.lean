@@ -27,7 +27,7 @@ variable {p : Permissions} {m : Memory} {E : EvalCall} {out a b head : Word} {r 
 the same length go to memcmp, unless they are empty. -/
 theorem equalSizes (linked : Linked p m) (hold : EvalHold E r) (one : r 8 = 1)
     (r25 : r 25 = out) (r26 : r 26 = head + 48#64) (r15 : r 15 = word (24 * (count + 2)))
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2046)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000000)
     (source : Span p.readable head 24) (source' : Span p.readable (head + 24#64) 24)
     (even : head.toNat % 8 = 0)
     (begin_ : readLE m head 8 = a) (end_ : readLE m (head + 8#64) 8 = a + word n)

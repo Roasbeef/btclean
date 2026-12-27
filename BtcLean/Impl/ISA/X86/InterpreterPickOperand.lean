@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.X86.InterpreterUnary
   push the copy in the frame and release it.
 
   Checked claims:
-  * `StackRuns.pickOrRoll`: the handler fails like the reference. Otherwise
+  * `StackGrows.pickOrRoll`: the handler fails like the reference. Otherwise
     the code of the copy starts with the header of the right element.
   * `pickPushed`: the end of the handler pushes the copy.
 -/
@@ -71,7 +71,7 @@ theorem stackItems_pick : (stackItems (front ++ row :: tail))[tail.length]? = so
     simp [stackItems]
 
 /-- The common part of both opcodes. -/
-theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 3098)
+theorem StackGrows.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 3098)
     (same : ∀ c data next s, Script.Interpreter.execute c data next (Opcode.ofByte op) s =
       Script.Interpreter.pickOrRoll roll s)
     (main : ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
@@ -79,15 +79,15 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 30
       {old : Word} {room : Nat} {last : List UInt8} {out : Word} {cap : Nat}
       {front tail : List StackRow} {row : StackRow} {u : State} {post : State → Prop},
       EvalFixed p H lib S base start fs E →
-      Loaded H S base start E mine (k + 3) u.mem n old room last out cap (front ++ row :: tail) []
-        [] →
+      Loaded H S base start E mine (k + (2 + share (front ++ row :: tail).length) + 1) u.mem n old
+        room last out cap (front ++ row :: tail) [] [] →
       EvalSite fs E (evalEntry + BitVec.ofNat 64 12951) u →
       pickReady (word tail.length) (out + word (24 * front.length)) u.regs →
-      readLE u.mem (E.sp + 180#64) 4 = word op.toNat → front.length + (tail.length + 1) ≤ 1100 →
+      readLE u.mem (E.sp + 180#64) 4 = word op.toNat → front.length + (tail.length + 1) ≤ 4000000 →
       Checking p H lib post S base start fs E mine k n
         (row.bytes :: stackItems (front ++ if roll then tail else row :: tail)) →
       Served p lib post u) :
-    StackRuns 3 op := by
+    StackGrows 3 op := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ numbers done
   have fixed := around.fixed
@@ -162,7 +162,7 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 30
   by_cases bad : v < 0 ∨ (rest'.length : Int) < v
   · obtain ⟨-, y, pathY, pcY, topY, frameY, scriptY, tlsY, keepY⟩ := pickBad (f := f) (fs := fsX)
       body frameX index small bad
-    refine .code pathY (pickRangeExit.fails (j := 3) fixed
+    refine .code pathY (pickRangeExit.fails (j := _) fixed
       (h3.changes fixed keepY (by decide) (by decide)) ⟨pcY, topY.trans topX, frameY.trans frameX,
         scriptY.trans scriptX, tlsY, pathY.direction.trans dfX⟩ ?_)
     rcases bad with neg | big
@@ -187,10 +187,14 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 30
       (show SlotsApart (56#64, 8) (180#64, 4) by decide).spots))).trans op3
     rw [← siteY.mem] at h4 op4
     rw [split] at h4 done
-    refine .code pathY (main (k := k) fixed h4.loaded ⟨siteY.pc, siteY.top,
+    refine .code pathY (main (k := k) fixed (h4.loaded.less ?_) ⟨siteY.pc, siteY.top,
       (siteY.kept 5 (by decide)).trans (g5.trans frameX),
       (siteY.kept 12 (by decide)).trans (g12.trans scriptX), siteY.tls,
       pathY.direction.trans dfX⟩ ⟨?_, by rw [len]; exact y3, y16, y17⟩ op4 (by omega) ?_)
+    · have := share_mono (show (front ++ row :: tail).length ≤ (front ++ row :: tail ++
+        [operand]).length by simp)
+      unfold wide
+      omega
     · rw [y13, show rest'.length - i = front.length by omega]
     · obtain ⟨item, rest⟩ := stackItems_pick (front := front) (row := row) (tail := tail)
       rw [len] at item rest
@@ -201,8 +205,8 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 30
 /-- The end of both opcodes. -/
 theorem pickPushed (fixed : EvalFixed p H lib S base start fs E)
     {t : Word} {bytes : List UInt8}
-    (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap rows
-      [⟨800#64, t, bytes⟩] []) (short : bytes.length ≤ 520) (few : rows.length ≤ 1152)
+    (h : Loaded H S base start E mine (k + 1 + growth rows.length cap) u.mem n old room last out cap
+      rows [⟨800#64, t, bytes⟩] []) (short : bytes.length ≤ 520) (few : rows.length ≤ 4000256)
     (site : EvalSite fs E (evalEntry + BitVec.ofNat 64 13098) u)
     (place : u.regs 13 = nextPlace out rows)
     (done : Checking p H lib post S base start fs E mine k n (bytes :: stackItems rows)) :

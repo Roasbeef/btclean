@@ -38,19 +38,21 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- A call puts a copy of one of the vectors on top of the stack. -/
 theorem Loaded.pushCopy (helpers : StackHelpers p base)
     (fixed : EvalFixed p H lib S base start fs E)
-    (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap rows vs [])
+    (h : Loaded H S base start E mine (k + 1 + growth rows.length cap) u.mem n old room last out cap
+      rows vs [])
     (mem : ⟨slot, c, bytes⟩ ∈ vs) (short : bytes.length ≤ 520)
     (call : Calling E.sp fs g m0 coreAMD64StackPushBase back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (dst : u.regs 7 = E.vec) (src : u.regs 6 = E.sp + slot)
-    (few : rows.length ≤ 1152)
+    (few : rows.length ≤ 4000256)
     (next : ∀ v out' cap' a, CallSite E.sp fs g back v →
       Loaded H S base start E mine k v.mem n old room last out' cap'
         (rows ++ [⟨a, bytes.length, bytes⟩]) vs [] → Served p lib post v) :
     Served p lib post u := by
   have fits := h.stage.stack.fits
   by_cases full : rows.length = cap
-  · exact h.append helpers fixed mem short call df user dst src full few next
-  · exact (Loaded.fewer (j := 1) h).pushRoom helpers fixed mem short call df user dst src
+  · rw [growth_full full.ge] at h
+    exact h.append helpers fixed mem short call df user dst src full few next
+  · exact h.fewer.pushRoom helpers fixed mem short call df user dst src
       (by omega) fun v a site rest => next v out cap a site rest
 
 /-- The code copies the top element to the frame. Then it goes to the test, or
@@ -118,8 +120,8 @@ theorem ifDupSave (fixed : EvalFixed p H lib S base start fs E)
     exact StackReads.eight _ _ _
 
 /-- OP_IFDUP. -/
-theorem ifDupRuns : StackRuns 3 0x73 := by
-  refine StackRuns.shuffleWith .ifDup 1 ifDupFew ifDupExit (by decide) rfl (fun _ _ _ _ => rfl)
+theorem ifDupRuns : StackGrows 3 0x73 := by
+  refine StackGrows.shuffleWith .ifDup 1 ifDupFew ifDupExit (by decide) rfl (fun _ _ _ _ => rfl)
     (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -127,12 +129,14 @@ theorem ifDupRuns : StackRuns 3 0x73 := by
     site size few done
   match mid, size with
   | [row], _ => ?_
+  replace h := h.less (k := k + (2 + share (front ++ [row]).length) + 1)
+    (by unfold wide; omega)
   have short := h.short row (by simp)
   have result := done (if castToBool row.bytes then row.bytes :: stackItems (front ++ [row])
     else stackItems (front ++ [row])) (by
       simp only [stackItems, List.reverse_append, List.map_append]
       simp [Script.Interpreter.shuffle])
-  refine ifDupSave (k := k + 2) fixed h.loaded site fun v t h site r7 r3 r14 => ?_
+  refine ifDupSave fixed h.loaded site fun v t h site r7 r3 r14 => ?_
   have vec := h.vecs _ List.mem_cons_self
   have can : row.bytes.length ≠ 0 → UserSpan p.readable t row.bytes.length := fun some =>
     ((h.source fixed (src := E.sp + 672#64) (a := t) (bytes := row.bytes)
@@ -153,8 +157,8 @@ theorem ifDupRuns : StackRuns 3 0x73 := by
     obtain ⟨g, g5, g12, call, dst, src⟩ := test
     have link : Changes (spots E.sp callSlots) mV w.mem := (link_changes call).parts
       (List.forall_mem_singleton.mpr ⟨_, List.mem_cons_self, .offsets (by decide)⟩)
-    refine (h.calls fixed link).pushCopy helpers fixed List.mem_cons_self short call dfW
-      (by decide) dst src (by simp; omega) fun z out' cap' a siteZ h2 => ?_
+    refine ((h.calls fixed link).ready (by simp)).pushCopy helpers fixed List.mem_cons_self short
+      call dfW (by decide) dst src (by simp; omega) fun z out' cap' a siteZ h2 => ?_
     have vec2 := h2.vecs _ List.mem_cons_self
     have linked2 := fixed.linked.work fixed.ses h2.stage.work
     obtain ⟨pcZ, rZ, fZ, mZ, fsZ⟩ := z

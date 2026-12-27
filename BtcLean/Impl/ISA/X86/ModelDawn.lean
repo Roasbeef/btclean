@@ -108,6 +108,7 @@ private theorem engine_ready (d : Dawning E flags n text cap)
     (ground_word (k := 38) (by decide)).trans d.main.2⟩
   alt := ⟨(ground_word (k := 40) (by decide)).trans d.alt.1,
     (ground_word (k := 42) (by decide)).trans d.alt.2⟩
+  wide := ⟨le_rfl, by change 1003 + 1000 < 2 ^ 31; decide⟩
   lax := ⟨ground_read (o := 312) (w := 1) (d.zero 39 (by decide)) (by decide) (by decide)
       (by decide),
     ground_read (o := 344) (w := 1) (d.zero 43 (by decide)) (by decide) (by decide) (by decide)⟩
@@ -166,7 +167,7 @@ private theorem holds_first (d : Dawning E flags n text cap)
       rcases two with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact seat_split (by decide) (by decide) (by decide)
   engine := engine_ready d entry checker
-  stack := ⟨[], rfl, nil d 37 (by decide) (by decide), by decide, trivial, by simp⟩
+  stack := ⟨[], rfl, nil d 37 (by decide) (by decide), Nat.zero_le _, trivial, by simp⟩
   altStack := ⟨[], rfl, nil d 41 (by decide) (by decide), by decide, trivial, by simp⟩
   record := ⟨nil d 44 (by decide) (by decide), nil d 45 (by decide) (by decide),
     nil d 46 (by decide) (by decide)⟩

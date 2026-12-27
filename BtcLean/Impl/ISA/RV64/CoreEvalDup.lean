@@ -36,8 +36,9 @@ theorem Item.stop (h : Item p H S E m out cap item t c bytes)
 
 /-- The DUP handler from its first instruction to the end of the opcode. -/
 theorem dupOpcode (fixed : EvalFixed p H lib S base start cell E)
-    (h : Stage H S base start E mine (k + 3) u.mem n old room last out cap (rows ++ [row]) [])
-    (few : (rows ++ [row]).length ≤ 1100) (site : EvalSite E (evalEntry + 4600) u)
+    (h : Stage H S base start E mine (k + 1 + growth (rows ++ [row]).length cap + 1) u.mem n old
+      room last out cap (rows ++ [row]) [])
+    (few : (rows ++ [row]).length ≤ 4000000) (site : EvalSite E (evalEntry + 4600) u)
     (next : Going p H lib post S base start E mine k n
       (row.bytes :: stackItems (rows ++ [row]))) : Served p lib post u := by
   have short := h.short row (by simp)
@@ -52,7 +53,7 @@ theorem dupOpcode (fixed : EvalFixed p H lib S base start cell E)
     stageW short (source.stop keep) done stackItems_snoc next
 
 /-- OP_DUP. -/
-theorem dupRuns : StackRuns 3 0x76 := by
+theorem dupRuns : StackGrows 3 0x76 := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ _ done
   have h := at_.stage
@@ -65,7 +66,9 @@ theorem dupRuns : StackRuns 3 0x76 := by
   rcases List.eq_nil_or_concat' rows with rfl | ⟨front, row, rfl⟩
   · exact missingOne (o := 4600) around.fixed h (by decide) site done
   · rw [stackItems_snoc] at done
-    refine dupOpcode around.fixed h few site ?_
+    refine dupOpcode around.fixed
+      (h.less (k := k + 1 + growth (front ++ [row]).length cap + 1)
+        (by have := growth_wide (front ++ [row]).length cap; omega)) few site ?_
     rw [stackItems_snoc]
     exact Checking.going around.fixed done
 

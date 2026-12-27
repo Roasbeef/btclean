@@ -198,7 +198,9 @@ theorem runScript (services : Services p H lib S base encode pair)
       stack := h.stack
       even := h.even
       short := h.short
-      work := by simpa only [verifyBlocks, List.append_assoc] using h.work } runs
+      work := by
+        rw [wide_zero (few.trans (by decide)), Nat.add_zero]
+        simpa only [verifyBlocks, List.append_assoc] using h.work } runs
     (few.trans (by decide)) ?_
   intro v new cap1 rows1 done
   obtain ⟨names, trail, listed⟩ := done.trail

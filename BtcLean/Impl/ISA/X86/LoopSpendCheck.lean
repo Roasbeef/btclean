@@ -51,9 +51,9 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Scri
   {coins : List Coin} {tx : Tx} {coin : Coin} {input : TxIn}
 
 /-- btcd's Execute agrees with the full Script check on every bare spend. -/
-theorem execute_bare_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
-    (P : ∀ k < 2, Prices ((spendJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S base
-      need).script S k) f)
+theorem execute_bare_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0) (rows :
+    pl.rows = 1003) (P : ∀ k < 2, Prices ((spendJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S
+      base need).script S k) f)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (parsed : ∀ k < 2, Spend.Parses (S k).1) (full : (S 0).1 = [] → (S 1).1 ≠ [])
     (size : (S 0).1.length ≤ 10000 ∧ (S 1).1.length ≤ 10000)
@@ -69,7 +69,7 @@ theorem execute_bare_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : p
     (plain : readLE s.mem (pl.vm + 392) 8 = 0) :
     Served p lib (Returned (spendJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S F
       (need + 248)) w link (scriptCheck flags coins i tx = true) s) s := by
-  refine (execute_spend r two tap P more parsed full size fresh top rich h plain).mono
+  refine (execute_spend r two tap rows P more parsed full size fresh top rich h plain).mono
     fun t done => ⟨done.run, done.verdict.trans ?_, done.spent⟩
   rw [← bare.rule, Script.scriptCheck_eq flags ordered selected spent, left, right]
   cases verifyScript flags ⟨coins.map Coin.output, i, tx⟩ (S 0).1 (S 1).1 (tx.inputWitness i) with

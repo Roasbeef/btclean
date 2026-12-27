@@ -70,7 +70,7 @@ def nextHeader (new : Word) (done : List StackRow) : Word × Nat :=
   (new + word (24 * done.length), 24)
 
 /-- It lies in the new outer block. -/
-theorem nextHeader_part (more : done.length < rows.length) (few : rows.length ≤ 2304) :
+theorem nextHeader_part (more : done.length < rows.length) (few : rows.length ≤ 8000512) :
     Part (nextHeader new done) (new, 24 * rows.length) := by
   refine Part.at_ (s := (new, 24 * rows.length)) _ 24 ?_
   rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
@@ -78,7 +78,7 @@ theorem nextHeader_part (more : done.length < rows.length) (few : rows.length �
   omega
 
 /-- The next header is behind the finished ones. -/
-private theorem nextHeader_apart (few : done.length ≤ 2304) :
+private theorem nextHeader_apart (few : done.length ≤ 8000512) :
     Apart (nextHeader new done) (new, 24 * done.length) := by
   refine Apart.behind _ ?_ ?_ <;>
     rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
@@ -95,7 +95,7 @@ theorem RowCopy.count (h : RowCopy H S base start A sp rest mine k m vals new ro
 of the next vector and to the frame. -/
 theorem RowCopy.kept (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
     (fixed : FrameFixed p H lib S base cell A sp rest)
-    (more : rs ≠ [] → done.length < rows.length) (few : rows.length ≤ 2304)
+    (more : rs ≠ [] → done.length < rows.length) (few : rows.length ≤ 8000512)
     (keep : H.Keeps (rs ++ spots sp os) m heap)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b) (fit : A.Fits os) :
     RowsAt heap new done := by
@@ -113,7 +113,7 @@ theorem RowCopy.kept (h : RowCopy H S base start A sp rest mine k m vals new row
       (.head (by omega)), fun c mem'' => (inner.2.2 c mem'' b mem').symm.mono part⟩
 
 /-- These ranges are parts of the routine's blocks. -/
-theorem copyBlocks_parts (more : done.length < rows.length) (few : rows.length ≤ 2304)
+theorem copyBlocks_parts (more : done.length < rows.length) (few : rows.length ≤ 8000512)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b) :
     ∀ r ∈ rs, ∃ q ∈ rest ++ copyBlocks new rows.length done extra, Part r q := by
   intro r mem
@@ -126,7 +126,7 @@ theorem copyBlocks_parts (more : done.length < rows.length) (few : rows.length �
 frame. The new variables are given. -/
 theorem RowCopy.changes (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
     (fixed : FrameFixed p H lib S base cell A sp rest) (more : done.length < rows.length)
-    (few : rows.length ≤ 2304) (keep : Changes (rs ++ spots sp os) m heap)
+    (few : rows.length ≤ 8000512) (keep : Changes (rs ++ spots sp os) m heap)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b) (fit : A.Fits os)
     (cells : Cells heap sp news) :
     RowCopy H S base start A sp rest mine k heap news new rows done extra :=
@@ -136,7 +136,7 @@ theorem RowCopy.changes (h : RowCopy H S base start A sp rest mine k m vals new 
 
 /-- Stores to the frame alone are possible at any time. -/
 theorem RowCopy.frame (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
-    (fixed : FrameFixed p H lib S base cell A sp rest) (few : rows.length ≤ 2304)
+    (fixed : FrameFixed p H lib S base cell A sp rest) (few : rows.length ≤ 8000512)
     (keep : Changes (spots sp os) m heap) (fit : A.Fits os) (cells : Cells heap sp news) :
     RowCopy H S base start A sp rest mine k heap news new rows done extra :=
   ⟨h.state.changes (rs := []) fixed keep (by simp) fit cells, h.kept (rs := []) fixed (by simp)
@@ -145,7 +145,7 @@ theorem RowCopy.frame (h : RowCopy H S base start A sp rest mine k m vals new ro
 /-- Stores that miss the frame keep the variables. -/
 theorem RowCopy.store (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
     (fixed : FrameFixed p H lib S base cell A sp rest) (above : Clearance A vals)
-    (more : done.length < rows.length) (few : rows.length ≤ 2304) (keep : Changes rs m heap)
+    (more : done.length < rows.length) (few : rows.length ≤ 8000512) (keep : Changes rs m heap)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b) :
     RowCopy H S base start A sp rest mine k heap vals new rows done extra := by
   have keep' : Changes (rs ++ spots sp []) m heap := by simpa [spots] using keep
@@ -161,7 +161,7 @@ def FreshHeader (m : Memory) (dst q : Word) (l : Nat) : Prop :=
 /-- The next header survives changes to its block and to the frame. -/
 theorem RowCopy.header (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
     (fixed : FrameFixed p H lib S base cell A sp rest) (more : done.length < rows.length)
-    (few : rows.length ≤ 2304) (keep : H.Keeps (rs ++ spots sp os) m heap)
+    (few : rows.length ≤ 8000512) (keep : H.Keeps (rs ++ spots sp os) m heap)
     (own : ∀ r ∈ rs, ∃ b ∈ extra, Part r b) (fit : A.Fits os)
     (header : FreshHeader m (nextHeader new done).1 q l) :
     FreshHeader heap (nextHeader new done).1 q l := by
@@ -184,28 +184,43 @@ theorem RowCopy.header (h : RowCopy H S base start A sp rest mine k m vals new r
   exact ⟨zero.trans header.1, (at_ 8#64 (by decide)).trans header.2.1,
     (at_ 16#64 (by decide)).trans header.2.2⟩
 
-/-- The block of the next vector is requested. -/
-theorem RowCopy.create
-    (h : RowCopy H S base start A sp rest mine (k + 1) m vals new rows done [])
+/-- The block of the next vector is requested. A large request uses up several
+units of the room. -/
+theorem RowCopy.createLarge
+    (h : RowCopy H S base start A sp rest mine (k + units n) m vals new rows done [])
     (fixed : FrameFixed p H lib S base cell A sp rest) (above : Clearance A vals)
-    (few : rows.length ≤ 2304) (call : Calling sp g m (HeapService.new).base back u)
+    (few : rows.length ≤ 8000512) (call : Calling sp g m (HeapService.new).base back u)
     (even : back.toNat % 2 = 0) (count : u.regs 10 = word n)
-    (pos : 0 < n) (limit : n ≤ heapLimit)
+    (pos : 0 < n) (limit : n ≤ largeLimit)
     (next : ∀ v, CallSite sp g back v → v.regs 10 ≠ 0 → (v.regs 10).toNat % 16 = 0 →
       RowCopy H S base start A sp rest mine k v.mem vals new rows done [(v.regs 10, n)] →
       Served p lib post v) : Served p lib post u := by
   have same : u.mem = m := call.mem
   subst same
-  refine h.state.create fixed above call even count pos limit fun v site some al keep state => ?_
+  refine h.state.createLarge fixed above call even count pos limit
+    fun v site some al keep state => ?_
   refine next v site some al ⟨state.perm ?_, h.kept (rs := []) (os := callSlots) fixed (by simp)
     few keep (by simp) fixed.calls, h.same⟩
   simpa [copyBlocks] using (List.perm_append_singleton (v.regs 10, n)
     ((new, 24 * rows.length) :: rowBlocks done)).symm
 
+/-- The block of the next vector is requested. -/
+theorem RowCopy.create
+    (h : RowCopy H S base start A sp rest mine (k + 1) m vals new rows done [])
+    (fixed : FrameFixed p H lib S base cell A sp rest) (above : Clearance A vals)
+    (few : rows.length ≤ 8000512) (call : Calling sp g m (HeapService.new).base back u)
+    (even : back.toNat % 2 = 0) (count : u.regs 10 = word n)
+    (pos : 0 < n) (limit : n ≤ heapLimit)
+    (next : ∀ v, CallSite sp g back v → v.regs 10 ≠ 0 → (v.regs 10).toNat % 16 = 0 →
+      RowCopy H S base start A sp rest mine k v.mem vals new rows done [(v.regs 10, n)] →
+      Served p lib post v) : Served p lib post u :=
+  RowCopy.createLarge (by rw [units_one limit]; exact h) fixed above few call even count pos
+    (limit.trans (by decide)) next
+
 /-- The bytes of the next vector are copied. -/
 theorem RowCopy.move (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
     (fixed : FrameFixed p H lib S base cell A sp rest) (above : Clearance A vals)
-    (more : done.length < rows.length) (few : rows.length ≤ 2304)
+    (more : done.length < rows.length) (few : rows.length ≤ 8000512)
     (call : Calling sp g m s.base back u) (kind : s = .move ∨ s = .copy ∧ Apart (q, n) (src, n))
     (even : back.toNat % 2 = 0) (short : n < 2 ^ 64) (dst : u.regs 10 = q)
     (from_ : u.regs 11 = src) (count : u.regs 12 = word n) (own : (q, n) ∈ extra)

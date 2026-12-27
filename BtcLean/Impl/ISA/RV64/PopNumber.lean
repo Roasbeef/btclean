@@ -109,7 +109,7 @@ theorem popInt_run {low pops main value cap : Word} {d : Nat} {bytes : List UInt
     (read : Span p.readable low 200) (write : Span p.writable low 200) (align : low.toNat % 8 = 0)
     (header : Span p.readable pops 32) (lined : pops.toNat % 8 = 0)
     (update : DataAccess p.writable (pops + 8) 8) (apart : DisjointRead low 200 pops 32)
-    (lax : readLE m (pops + 24) 1 = 0) (bound : d + 1 ≤ 1000)
+    (lax : readLE m (pops + 24) 1 = 0) (bound : d + 1 ≤ 2 ^ 31)
     (base : readLE m pops 8 = main) (depth : readLE m (pops + 8) 8 = word (d + 1))
     (elem : SliceAt m (StackPush.slot main d) value (word bytes.length) cap)
     (row : Span p.readable (StackPush.slot main d) 24)

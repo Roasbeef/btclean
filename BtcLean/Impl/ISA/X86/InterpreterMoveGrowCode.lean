@@ -23,7 +23,7 @@ namespace BtcLean.Impl.ISA.X86.Interpreter
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.EvalImages
-open BtcLean.Impl.ISA.Core (Relocated)
+open BtcLean.Impl.ISA.Core (Relocated grown)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
@@ -43,7 +43,7 @@ theorem MoveLinked.trace {s t : State} (h : MoveLinked p s.mem) (path : CheckedT
 theorem moveRequest (linked : MoveLinked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp + 18446744073709551520#64) (at_ : r 3 = out + word (24 * n))
     (from_ : r 5 = src) (vecAt : r 7 = vec) (vecAt' : r 12 = vec)
-    (read : UserSpan p.readable vec 24) (first : readLE m vec 8 = out) (small : n ≤ 1152) :
+    (read : UserSpan p.readable vec 24) (first : readLE m vec 8 = out) (small : n ≤ 4000256) :
     CheckedArrives p ⟨coreAMD64StackMoveBase + 128, r, f, m, fs⟩ (fun t => ∃ heap q,
       Calling (sp + 18446744073709551520#64) fs q heap (HeapService.new).base
         (coreAMD64StackMoveBase + 400) t ∧ t.regs 7 = word (24 * grown n) ∧
@@ -69,7 +69,7 @@ theorem moveRequest (linked : MoveLinked p m) (room : StackRoom p 65760 1856 0 s
       simp [none]
   have old := Counts.value (n := n) (by omega)
   have one : BitVec.zeroExtend 64 (BitVec.truncate 32 1#64) = 1#64 := by decide
-  have fits : ∀ k ≤ 2304, 0 < k → (decide ((word k).toNat < (384307168202282325#64).toNat) ||
+  have fits : ∀ k ≤ 8000512, 0 < k → (decide ((word k).toNat < (384307168202282325#64).toNat) ||
       word k == 384307168202282325#64) = true ∧ (word k == 0#64) = false := by
     intro k le pos
     have v := Counts.value (n := k) (by omega)
@@ -137,7 +137,8 @@ theorem moveStart (linked : MoveLinked p m) (room : StackRoom p 65760 1856 0 sp)
     (write : UserSpan p.writable (array + word (24 * n)) 24)
     (source : UserSpan p.readable src 24) (clear : UserSpan p.writable src 24)
     (apart : Apart (array + word (24 * n), 24) (src, 24)) (first : readLE m src 8 = a)
-    (last : readLE m (src + 8#64) 8 = b) (stop : readLE m (src + 16#64) 8 = c) (small : n ≤ 1152) :
+    (last : readLE m (src + 8#64) 8 = b) (stop : readLE m (src + 16#64) 8 = c)
+    (small : n ≤ 4000256) :
     CheckedArrives p ⟨coreAMD64StackMoveBase + 400, r, f, m, fs⟩ (fun t =>
       t.pc = coreAMD64StackMoveBase + (if n = 0 then 317 else 272) ∧ t.fsBase = fs ∧
       Rehousing sp vec out src array n t.regs ∧
@@ -236,7 +237,7 @@ private theorem moveOne {s d : Word} (linked : MoveLinked p m)
 private theorem moveLoop {regs : Nat → Word} {heap : Memory} {f : Flags} {i : Nat}
     (linked : MoveLinked p heap)
     (read : UserSpan p.readable out (24 * n)) (write : UserSpan p.writable array (24 * n))
-    (apart : DisjointRead array (24 * n) out (24 * n)) (bound : n ≤ 1152) (more : i < n)
+    (apart : DisjointRead array (24 * n) out (24 * n)) (bound : n ≤ 4000256) (more : i < n)
     (prev : Relocated m heap out array i) (held : Rehousing sp vec out src array n regs)
     (from_ : regs 0 = out + word (24 * i)) (to_ : regs 2 = array + word (24 * i)) :
     CheckedArrives p ⟨coreAMD64StackMoveBase + 272, regs, f, heap, fs⟩ (fun t =>
@@ -261,7 +262,7 @@ private theorem moveLoop {regs : Nat → Word} {heap : Memory} {f : Flags} {i : 
 termination_by n - i
 
 /-- The end behind the new header, computed from the last old header. -/
-private theorem behindLast (some : 0 < n) (small : n ≤ 1152) :
+private theorem behindLast (some : 0 < n) (small : n ≤ 4000256) :
     ((out + (word (24 * n) + (18446744073709551592#64 + -out))) >>> 3) <<< 3 + 48#64 =
       word (24 * (n + 1)) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
@@ -278,7 +279,7 @@ private theorem behindLast (some : 0 < n) (small : n ≤ 1152) :
 
 /-- The old block is released. -/
 private theorem moveRelease (linked : MoveLinked p m) (room : StackRoom p 65760 1856 0 sp)
-    (held : Rehousing sp vec out src array n r) (some : 0 < n) (small : n ≤ 1152)
+    (held : Rehousing sp vec out src array n r) (some : 0 < n) (small : n ≤ 4000256)
     (nonnull : out ≠ 0) :
     CheckedArrives p ⟨coreAMD64StackMoveBase + 301, r, f, m, fs⟩ (fun t => ∃ heap q,
       Calling (sp + 18446744073709551520#64) fs q heap (HeapService.delete).base
@@ -360,7 +361,7 @@ theorem moveHeaders (linked : MoveLinked p m) (room : StackRoom p 65760 1856 0 s
     (write : UserSpan p.writable (array + word (24 * n)) 24)
     (source : UserSpan p.readable src 24) (clear : UserSpan p.writable src 24)
     (apartS : Apart (array + word (24 * n), 24) (src, 24)) (first : readLE m src 8 = a)
-    (last : readLE m (src + 8#64) 8 = b) (stop : readLE m (src + 16#64) 8 = c) (small : n ≤ 1152)
+    (last : readLE m (src + 8#64) 8 = b) (stop : readLE m (src + 16#64) 8 = c) (small : n ≤ 4000256)
     (fill : UserSpan p.writable array (24 * n)) (read : UserSpan p.readable out (24 * n))
     (apart : DisjointRead array (24 * n) out (24 * n)) (null : n = 0 ↔ out = 0) :
     CheckedArrives p ⟨coreAMD64StackMoveBase + 400, r, f, m, fs⟩ (fun t => ∃ one two,

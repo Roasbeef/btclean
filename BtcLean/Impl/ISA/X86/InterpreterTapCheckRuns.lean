@@ -151,7 +151,7 @@ theorem tapCheckRun {table tx cache : Word} {pair : Nat → Nat → Vector UInt8
   obtain ⟨old, room, last, out, cap, rows, altOut, altCap, altRows⟩ := L
   have live : s.conditions.all id = true :=
     at_.reached.resolve_right fun cond => absurd cond (by cases verify <;> decide)
-  have between := at_.between
+  have between := at_.between.less (k := k + 1) (by omega)
   have items := between.items
   have payload : last = data := at_.payload
   subst payload

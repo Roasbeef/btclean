@@ -50,15 +50,23 @@ private theorem link_upper {heap : Memory} {z : Word × Nat}
   keep.read (Clear.apart (r := (E.sp + y.1, y.2)) (List.forall_mem_singleton.mpr
     (up.apart (by decide)).spots))
 
+/-- The room for the number that an opcode pushes, if the opcode saw a stack
+of `i` elements. -/
+theorem Stage.readyNumber {i : Nat} (h : Stage H S base start E mine (k + (5 + wide i)) m n old room
+    last out cap rows []) (le : rows.length ≤ i + 2) : Stage H S base start E mine
+      (k + growth rows.length cap + 4) m n old room last out cap rows [] :=
+  h.less (by have := growth_share cap le; unfold wide; omega)
+
 /-- The number becomes the top element. -/
 theorem Stage.pushNumber (numeric : Numeric p H S base)
     (fixed : EvalFixed p H lib S base start fs E) (place : Upper (o, 24))
     (free : ∀ z ∈ stageSlots, SlotsApart (o, 24) z)
-    (h : Stage H S base start E mine (k + 5) m n old room last out cap rows [])
+    (h : Stage H S base start E mine (k + growth rows.length cap + 4) m n old room last out cap rows
+      [])
     (call : Calling E.sp fs g m coreAMD64ScriptNumBase b1 u) (df : u.directionFlag = false)
     (user : b1.toNat < 2 ^ 47 ∧ b2.toNat < 2 ^ 47) (at_ : u.regs 7 = E.sp + o)
     (value : u.regs 6 = BitVec.ofInt 64 v) (small : v.natAbs < 2 ^ 32)
-    (few : rows.length ≤ 1152) (code : PushCode p fs E o g b1 b2 goal)
+    (few : rows.length ≤ 4000256) (code : PushCode p fs E o g b1 b2 goal)
     (next : ∀ w out' cap' row, EvalSite fs E goal w → row.bytes = encode v →
       UpperKept E (o, 24) m w.mem →
       Stage H S base start E mine k w.mem n old room last out' cap' (rows ++ [row]) [] →
@@ -71,8 +79,8 @@ theorem Stage.pushNumber (numeric : Numeric p H S base)
       readLE heap (E.sp + 160#64) 8 = E.vec :=
     stage.cells (160#64, 8, E.vec) (by simp [EvalCall.cells])
   have stage := h.changes fixed (link_changes call) (by decide) linkFit
-  refine stage.serializeCall (k := k + 1) numeric fixed place free call df user.1 at_ value small
-    fun w d c site vector kept1 stage => ?_
+  refine stage.serializeCall (k := k + growth rows.length cap) numeric fixed place free call df
+    user.1 at_ value small fun w d c site vector kept1 stage => ?_
   obtain ⟨-, t, path, g2, call2, to_, from_, code⟩ := code w site
     (fixed.linked.work fixed.ses stage.work) (vecCell stage)
   have keep := link_changes call2

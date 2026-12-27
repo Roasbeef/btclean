@@ -45,7 +45,10 @@ structure Engine (p : Permissions) (I : Word → Prop) (ctx : Context) (pl : Pla
   /-- The script flags. -/
   flags : readLE m pl.vm 4 = Spend.flagWord ctx.flags
   /-- The array and the capacity of the main stack. -/
-  main : readLE m (pl.vm + 288) 8 = pl.main ∧ readLE m (pl.vm + 304) 8 = word 1003
+  main : readLE m (pl.vm + 288) 8 = pl.main ∧ readLE m (pl.vm + 304) 8 = word pl.rows
+  /-- The main stack has at least the rows that btcd gives it at first. Step adds the depths
+  of the two stacks as 32-bit numbers. -/
+  wide : 1003 ≤ pl.rows ∧ pl.rows + 1000 < 2 ^ 31
   /-- The array and the capacity of the altstack. -/
   alt : readLE m (pl.vm + 320) 8 = pl.alt ∧ readLE m (pl.vm + 336) 8 = word 1000
   /-- Numbers need not have their minimal encoding. -/
@@ -64,5 +67,11 @@ structure Engine (p : Permissions) (I : Word → Prop) (ctx : Context) (pl : Pla
     ∀ i (h : i < ctx.script.length), m (pl.text + word i) = ctx.script[i].toBitVec
   /-- The record of the script path. -/
   tap : readLE m (pl.vm + 424) 8 = pl.tap
+
+/-- The number of the rows is a 32-bit number. -/
+theorem Engine.short {p : Permissions} {I : Word → Prop} {ctx : Context} {pl : Place} {m : Memory}
+    (h : Engine p I ctx pl m) : pl.rows < 2 ^ 31 := by
+  have := h.wide.2
+  omega
 
 end BtcLean.Impl.ISA.Loop

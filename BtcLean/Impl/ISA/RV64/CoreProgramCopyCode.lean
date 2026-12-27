@@ -70,7 +70,7 @@ theorem lastItem (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     (even : (src + word (24 * n)).toNat % 8 = 0)
     (away : DisjointRead (C.sp - BitVec.ofNat 64 67696) (67696 + 800) (src + word (24 * n)) 24)
     (first : readLE m (src + word (24 * n)) 8 = a)
-    (last : readLE m (src + word (24 * n) + 8#64) 8 = a + word l) (small : l ≤ 32768) :
+    (last : readLE m (src + word (24 * n) + 8#64) 8 = a + word l) (small : l ≤ 4000000) :
     CheckedArrives p ⟨programEntry + 418, r, m⟩ fun t =>
       Changes (spots C.sp tempSlot) m t.mem ∧ t.regs 24 = word l ∧
       Regs (C.asking src (n + 1) a l) t.regs ∧
@@ -129,7 +129,7 @@ theorem itemInline (linked : Linked p m) (hold : Regs (C.asking src n a l) r) :
 
 /-- The block and its size are stored. -/
 theorem itemGranted (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
-    (hold : Regs (C.asking src n a l) r) (some : r 10 ≠ 0) (large : 28 < l) (small : l ≤ 32768) :
+    (hold : Regs (C.asking src n a l) r) (some : r 10 ≠ 0) (large : 28 < l) (small : l ≤ 4000000) :
     CheckedArrives p ⟨programEntry + 470, r, m⟩ fun t => t.pc = programEntry + 484 ∧
       t.regs 10 = r 10 ∧ t.regs 24 = word (l + 29) ∧ Regs (C.copying src n a l) t.regs ∧
       Changes (spots C.sp tempSlot) m t.mem ∧
@@ -153,7 +153,7 @@ theorem itemGranted (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
 
 /-- The size word is stored. -/
 private theorem itemStart (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
-    (hold : Regs (C.copying src n a l) r) (into : r 10 = q) (small : l ≤ 32768) :
+    (hold : Regs (C.copying src n a l) r) (into : r 10 = q) (small : l ≤ 4000000) :
     CheckedArrives p ⟨programEntry + 484, r, m⟩ fun t =>
       t.mem = storeLE 4 m (C.sp + 212#64) (r 24) ∧ Regs (C.main src n) t.regs ∧
       if l = 0 then t.pc = programEntry + 530
@@ -181,7 +181,7 @@ private theorem itemStart (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
 /-- One byte is copied. -/
 private theorem itemByte (linked : Linked p m) (hold : Regs (C.main src n) r)
     (r15 : r 15 = a + word i) (r10 : r 10 = q + word i) (r13 : r 13 = q + word l)
-    (small : l ≤ 32768) (lt : i < l) (read : Span p.readable (a + word i) 1)
+    (small : l ≤ 4000000) (lt : i < l) (read : Span p.readable (a + word i) 1)
     (write : Span p.writable (q + word i) 1) :
     CheckedArrives p ⟨programEntry + 496, r, m⟩ fun t =>
       t.pc = programEntry + (if i + 1 = l then 512 else 496) ∧ Regs (C.main src n) t.regs ∧
@@ -214,7 +214,7 @@ private theorem byte_low (heap : Memory) (a : Word) :
 
 /-- From a nonempty script the loop reaches its end with a complete copy. -/
 private theorem itemLoop (linked : Linked p m) (hold : Regs (C.main src n) r) (r15 : r 15 = a)
-    (r10 : r 10 = q) (r13 : r 13 = q + word l) (small : l ≤ 32768) (pos : l ≠ 0)
+    (r10 : r 10 = q) (r13 : r 13 = q + word l) (small : l ≤ 4000000) (pos : l ≠ 0)
     (read : Span p.readable a l) (write : Span p.writable q l) (apart : DisjointRead q l a l) :
     CheckedArrives p ⟨programEntry + 496, r, m⟩ fun t =>
       t.pc = programEntry + 512 ∧ Regs (C.main src n) t.regs ∧ ByteCopy m t.mem q a l l := by
@@ -256,7 +256,7 @@ private theorem itemDone (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
 
 /-- The size is stored and all bytes are copied. -/
 theorem itemFill (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
-    (hold : Regs (C.copying src n a l) r) (into : r 10 = q) (small : l ≤ 32768)
+    (hold : Regs (C.copying src n a l) r) (into : r 10 = q) (small : l ≤ 4000000)
     (inline : readLE m (C.sp + 180#64) 4 = 0) (read : Span p.readable a l)
     (write : Span p.writable q l) (apart : DisjointRead q l a l)
     (away : Apart (q, l) (C.sp + 180#64, 4)) :

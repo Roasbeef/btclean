@@ -57,7 +57,7 @@ theorem execute_native (two : j.pl.count = 2) (first : j.pl.index ≤ 1)
     rw [fresh.2, (program_shape found).1]
     exact Nat.succ_pos _
   refine (program_runs (j := Job.at_ j S 1) N (T.at_ first) C
-    ⟨Q.code, Q.deep, Q.cached, Q.turns, Q.copies⟩ steps (A.off two ready away) round inside top
+    ⟨Q.code, Q.deep, Q.cached, Q.turns, Q.copies⟩ steps (A.off two ready.toPrimed away) round inside top
     two tap (.inl ⟨rfl, mark⟩) rich).bind fun t L => ?_
   rw [spareRows_full (pl := (Job.at_ j S 1).pl) two, List.nil_append] at L
   refine Served.block (returns (j := Job.at_ j S 1) own ready top writes round.ready saved L.pc

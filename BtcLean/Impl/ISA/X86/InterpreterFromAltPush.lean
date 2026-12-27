@@ -206,8 +206,9 @@ private theorem pullFill (fixed : EvalFixed p H lib S base start fs E)
 /-- The copy of the top element goes to the main stack. -/
 theorem fromAltPush (fixed : EvalFixed p H lib S base start fs E)
     (i : SideItem H start E side item ptr c bytes)
-    (h : Stage H S base start E (side ++ mine) (k + 2) u.mem n old room last out cap rows [])
-    (few : rows.length ≤ 1152) (site : PullSite fs E (evalEntry + 4534) (nextPlace out rows) u)
+    (h : Stage H S base start E (side ++ mine) (k + 1 + growth rows.length cap) u.mem n old room
+      last out cap rows [])
+    (few : rows.length ≤ 4000256) (site : PullSite fs E (evalEntry + 4534) (nextPlace out rows) u)
     (vecAt : u.regs 0 = E.vec) (from_ : u.regs 13 = item) (short : bytes.length ≤ 520)
     (next : Pulled p H lib post S base start fs E (side ++ mine) k n (bytes :: stackItems rows)) :
     Served p lib post u := by
@@ -223,7 +224,8 @@ theorem fromAltPush (fixed : EvalFixed p H lib S base start fs E)
   dsimp only at *
   subst pcE tls
   by_cases full : rows.length = cap
-  · obtain ⟨-, w, path, call, dst, pos, src⟩ := fromAltFull (f := f) (fs := fsV) linked room' top
+  · rw [growth_full full.ge] at h
+    obtain ⟨-, w, path, call, dst, pos, src⟩ := fromAltFull (f := f) (fs := fsV) linked room' top
       frame vecAt r3 from_ slot readVec (h.stack.stop.trans (by rw [nextPlace, full]))
     have stage := h.changes fixed (link_changes call) (by decide) (by decide)
     refine .code path (stage.grow fixed (i.insert fixed stage) call (path.direction.trans df)
@@ -258,7 +260,7 @@ theorem fromAltPush (fixed : EvalFixed p H lib S base start fs E)
     have stage : Stage H S base start E (side ++ mine) k w.mem n old room last out cap rows
         (scriptBlocks 0 bytes.length) := by
       rw [none, scriptBlocks_none]
-      exact Stage.placed (os := []) fixed (h.fewer (j := 2)) some (same.symm ▸ keep) (by simp)
+      exact Stage.placed (os := []) fixed h.fewer.fewer some (same.symm ▸ keep) (by simp)
         (by simp)
     exact pullFill fixed i stage some ⟨⟨pcW, k4.trans top, k5.trans frame, k12.trans script,
       tlsW, dfW⟩, k1.trans r1, k15.trans r15, k3.trans r3⟩ r7 (r14.trans (by rw [none]))
@@ -267,7 +269,7 @@ theorem fromAltPush (fixed : EvalFixed p H lib S base start fs E)
   obtain ⟨call, count⟩ := rest
   have stage : Stage H S base start E (side ++ mine) (k + 1) w.mem n old room last out cap rows
       [] := by
-    refine Stage.placed (os := [(18446744073709551608#64, 8)]) fixed (h.fewer (j := 1)) some ?_
+    refine Stage.placed (os := [(18446744073709551608#64, 8)]) fixed h.fewer some ?_
       (by decide) (by decide)
     exact keep.wider.trans (link_changes call).behind
   refine stage.create fixed call dfW (by decide) count (by omega) (by unfold heapLimit; omega)

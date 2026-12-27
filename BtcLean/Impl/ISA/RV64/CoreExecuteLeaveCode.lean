@@ -45,7 +45,7 @@ theorem measuringRegs (h : Regs (C.measuring out cur stop) r) :
 one. -/
 theorem checkStart (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
     {src dst : Word} (hold : Regs (C.copying src dst stop) r) (end_ : dst = out + word (24 * n))
-    (some : n ≠ 0) (few : n ≤ 2304) (first : readLE m (C.sp + 32#64) 8 = out)
+    (some : n ≠ 0) (few : n ≤ 8000512) (first : readLE m (C.sp + 32#64) 8 = out)
     (old : C.version ≠ 3#64) :
     CheckedArrives p ⟨executeEntry + 222, r, m⟩ fun t =>
       t.pc = executeEntry + 250 ∧ Regs (C.measuring out out dst) t.regs ∧
@@ -66,7 +66,7 @@ theorem checkStart (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
 /-- One element is measured. -/
 theorem checkRow (linked : Linked p m) (hold : Regs (C.measuring out cur stop) r)
     (read : Span p.readable cur 24) (even : cur.toNat % 8 = 0) (first : readLE m cur 8 = a)
-    (last : readLE m (cur + 8#64) 8 = a + word l) (small : l ≤ 32768) :
+    (last : readLE m (cur + 8#64) 8 = a + word l) (small : l ≤ 4000000) :
     CheckedArrives p ⟨executeEntry + 250, r, m⟩ fun t =>
       t.mem = m ∧
       if l ≤ 520 then t.pc = executeEntry + (if stop = cur + 24#64 then 494 else 250) ∧

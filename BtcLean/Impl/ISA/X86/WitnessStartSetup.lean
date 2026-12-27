@@ -38,4 +38,11 @@ abbrev Setup.fields (v : Setup) (main : Word) : Fields :=
     (304, 8, word 1003), (328, 8, 0), (376, 8, 0), (384, 8, 0), (392, 8, v.data),
     (400, 8, word v.size), (408, 8, v.room)]
 
+/-- The same words without the header of the main stack. A witness with many items can move the
+table of this stack. -/
+abbrev Setup.others (v : Setup) : Fields :=
+  [(80, 2, 0), (128, 8, v.list), (136, 8, word v.count), (144, 8, word v.limit),
+    (152, 8, word v.index), (160, 8, 0), (328, 8, 0), (376, 8, 0), (384, 8, 0), (392, 8, v.data),
+    (400, 8, word v.size), (408, 8, v.room)]
+
 end BtcLean.Impl.ISA.X86.WitnessStart

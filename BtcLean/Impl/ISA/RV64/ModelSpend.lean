@@ -47,14 +47,14 @@ theorem program_input (l : b.scene.Fits) {k d : Nat} (lt : k < 2)
   obtain ⟨span, text⟩ := (listed l k lt).code
   have length := congrArg List.length part
   rw [List.length_drop] at length
-  refine ⟨⟨⟨tx, lined, index, by rwa [things_length], ?_, ?_, ⟨?_, fun i h => ?_⟩, place.2, ?_⟩,
-    ?_⟩,
+  have many : (b.scene.things b.scene.items.length).length ≤ 1000 := by
+    rw [things_length]
+    exact l.items
+  refine ⟨⟨⟨tx, lined, index, by rwa [things_length], ?_, Nat.lt_of_le_of_lt many (by decide),
+    ⟨?_, fun i h => ?_⟩, place.2, ?_⟩, many.trans (by decide)⟩,
     memory_word (k := 49) (by decide), size ▸ memory_word (k := 50) (by decide),
     (memory_word (k := 48) (by decide)).trans (congrArg word zero)⟩
   · exact (witnessed l).kept fun _ h => given_granted h
-  · rw [things_length]
-    have := l.items
-    omega
   · rw [place.1, ← length]
     exact span.field d _ (by omega)
   · rw [place.1, word, word, BitVec.add_assoc, ← BitVec.ofNat_add]
@@ -66,8 +66,6 @@ theorem program_input (l : b.scene.Fits) {k d : Nat} (lt : k < 2)
       · exact l.sig
       · exact l.pk
     omega
-  · rw [things_length]
-    exact l.items
 
 /-- The heap budget for a witness program. -/
 private theorem program_price : programBudget (b.job ctx fee 0x2000) fee 24000 ≤ 10002 * fee := by

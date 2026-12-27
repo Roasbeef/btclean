@@ -128,7 +128,8 @@ theorem fromAltRuns : OpcodeRuns 2 0x6c := by
     | [] => .error .invalidAltstackOperation
     | x :: rest => .ok { s with stack := x :: s.stack, altStack := rest }) at done
   have fixed := around.fixed
-  have h := at_.between
+  have h := at_.between.less (k := k + 1 + growth L.rows.length L.cap)
+    (by have := growth_wide L.rows.length L.cap; omega)
   have linked := fixed.linked.work fixed.ses h.stage.work
   have room := fixed.frame.room fixed.ses (by decide)
   have read : UserSpan p.readable E.vec 24 :=
@@ -156,7 +157,7 @@ theorem fromAltRuns : OpcodeRuns 2 0x6c := by
       (altEnd.trans (by simp [none])) fixed.errSome (err_write fixed)
     refine .code path (done v s L (.inr ⟨⟨pcV, topV, frameV, scriptV.trans script, tlsV,
       path.direction.trans df⟩, none⟩) r15 (by rw [r14]; rfl) ?_
-      (same.symm ▸ (Between.fewer (k := k) (j := 2) h).status fixed at_.exec storeLE_changes))
+      (same.symm ▸ (h.less (k := k) (by omega)).status fixed at_.exec storeLE_changes))
     rw [same, StackReads.four]
     decide
   have stack : s.altStack = row.bytes :: stackItems front := by
@@ -186,7 +187,8 @@ theorem fromAltRuns : OpcodeRuns 2 0x6c := by
   · change _ = L.altOut + word (24 * L.altRows.length)
     rw [rows, nextPlace, BitVec.add_assoc, List.length_append, List.length_singleton]
     exact congrArg (L.altOut + ·) (Counts.add (24 * front.length) 24)
-  · have between := h.resume (z := E.cursor) fixed at_.exec (items.trans (by rw [h.items])) stageV
+  · have between := Between.resume (j := 0) (z := E.cursor) fixed at_.exec
+      (h.less (k := k) (by omega)) (items.trans (by rw [h.items])) stageV
     exact fromAltDrop fixed at_.exec between rows ⟨siteV.1, siteV.2, siteV.3, siteV.4, siteV.5,
       siteV.6⟩ v1 v15 done
 

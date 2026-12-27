@@ -124,7 +124,7 @@ theorem dropStart {keys sigs : Nat} (linked : Linked p m) (room : Room p 65776 1
 skips the rest. -/
 theorem dropHead (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
     (hold : Regs (dropLive E e d) r) (r14 : r 14 = out) (r15 : r 15 = word (24 * count))
-    (pos : 0 < e) (le : e ≤ count) (small : count ≤ 2304) :
+    (pos : 0 < e) (le : e ≤ count) (small : count ≤ 8000512) :
     CheckedArrives p ⟨evalEntry + 10672, r, m⟩ (fun t =>
       Regs (dropLive E e d) t.regs ∧
       if E.version = 0 then t.pc = push ∧ t.regs 1 = evalEntry + 10956 ∧
@@ -137,7 +137,7 @@ theorem dropHead (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
   simp only [Part.image] at linked ex
   obtain ⟨r2, r3, r4, r8, r9, r18, r19, r20, r21, r22, r23, r25, r26, r27⟩ := dropLive_all hold
   rw [show evalEntry + 10672 = Part.body.base + 284 by decide]
-  rv_steps 1 linked ex room [r2, r14, r15, r20, r25, quotient (show count ≤ 100000 by omega),
+  rv_steps 1 linked ex room [r2, r14, r15, r20, r25, quotient (show count ≤ 10000000 by omega),
     fromEnd' le, inRange' pos le (by omega)]
   by_cases base : E.version = 0
   · rv_steps 6 linked ex room [r2, r14, r18, r21, base, beq_self_eq_true, headerOffset]
@@ -155,7 +155,7 @@ theorem dropHead (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
 
 /-- The loop goes to the next signature or to the walk. -/
 theorem dropNext (linked : Linked p m) (hold : Regs (dropLive E e d) r) (le : e < d)
-    (small : d < 2 ^ 20) :
+    (small : d < 2 ^ 24) :
     CheckedArrives p ⟨evalEntry + 10708, r, m⟩ (fun t =>
       t.pc = (if e + 1 = d then evalEntry + 10714 else evalEntry + 10672) ∧ t.mem = m ∧
       Regs (dropLive E (e + 1) d) t.regs ∧ t.regs 14 = r 14 ∧ t.regs 15 = r 15) := by

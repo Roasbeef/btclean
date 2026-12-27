@@ -40,9 +40,11 @@ structure HashesLate (p : Permissions) (lib : Library) (live I : Word → Prop)
   deep : e + 616 ≤ a.depth ∧ 48 ≤ e
   /-- The stack area of the caller holds the arguments of NewEngine. -/
   top : 152 ≤ a.top
-  /-- After the allocations of NewEngine, the heap and the stack are ready. -/
+  /-- After the allocations of NewEngine, the heap and the stack are ready. The inputs still have
+  their values then. -/
   later : ∀ vm pair main alt s w, ViaStacks p live respond old fs vm pair main alt r f m s →
-    Rest p respond s w → Arrival p H a (r 14) I vm pair main alt w.mem ∧
-      lateCost H fee outs.length (TxRead.count m (r 7 + 32)) + room ≤ H.room w.mem
+    Rest p respond s w → (∀ x, I x → w.mem x = m x) →
+      Arrival p H a (r 14) I vm pair main alt w.mem ∧
+        lateCost H fee outs.length (TxRead.count m (r 7 + 32)) + room ≤ H.room w.mem
 
 end BtcLean.Impl.ISA.X86.NewEngine

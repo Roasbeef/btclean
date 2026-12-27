@@ -127,7 +127,7 @@ theorem TokenAt.kept {vm text : Word} {size cap pos : Nat} (h : TokenAt vm text 
     (field 72 8 (by decide)).trans h.2.2.2.2⟩, field 32 4 (by decide)⟩
 
 /-- executeOpcode returned nil. -/
-theorem After.landed (h : Ready (j.under k) w m) (large : 48 ≤ k)
+theorem After.landed (h : Primed (j.under k) w m) (large : 48 ≤ k)
     (first : GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 m mid)
     (there : Fetched j (w.fetched j k t) mid)
     (token : TokenAt j.pl.vm j.pl.text j.ctx.script.length j.pl.cap (w.pos + t.byteSize) mid)

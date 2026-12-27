@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalStackOpcode
   push the copy in the frame and release it.
 
   Checked claims:
-  * `StackRuns.pickOrRoll`: the handler fails like the reference. Otherwise
+  * `StackGrows.pickOrRoll`: the handler fails like the reference. Otherwise
     the code of the copy starts with the header of the right element.
   * `pickPushed`: the end of the handler pushes the copy.
 -/
@@ -69,7 +69,7 @@ private theorem items_pick :
     simp [stackItems]
 
 /-- The common part of both opcodes. -/
-theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 2350)
+theorem StackGrows.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 2350)
     (same : ∀ c data next s, Script.Interpreter.execute c data next (Opcode.ofByte op) s =
       Script.Interpreter.pickOrRoll roll s)
     (main : ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
@@ -77,14 +77,14 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 23
       {old : Word} {room : Nat} {last : List UInt8} {out : Word} {cap : Nat}
       {front tail : List StackRow} {row : StackRow} {u : State} {post : State → Prop},
       EvalFixed p H lib S base start cell E →
-      Loaded H S base start E mine (k + 3) u.mem n old room last out cap (front ++ row :: tail) []
-        [] →
+      Loaded H S base start E mine (k + (2 + share (front ++ row :: tail).length) + 1) u.mem n old
+        room last out cap (front ++ row :: tail) [] [] →
       Reach E 8638 ((8, out + word (24 * front.length)) :: pickKeep tail.length) u →
-      readLE u.mem (E.sp + 204#64) 4 = word op.toNat → front.length + (tail.length + 1) ≤ 1100 →
+      readLE u.mem (E.sp + 204#64) 4 = word op.toNat → front.length + (tail.length + 1) ≤ 4000000 →
       Checking p H lib post S base start E mine k n
         (row.bytes :: stackItems (front ++ if roll then tail else row :: tail)) →
       Served p lib post u) :
-    StackRuns 3 op := by
+    StackGrows 3 op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ numbers done
   have fixed := around.fixed
@@ -135,8 +135,9 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 23
   subst pcW
   have after (x : State) (pcX : x.pc = evalEntry + 2444#64) (holdX : EvalHold E x.regs)
       (regsX : Regs [(26, BitVec.ofInt 64 v)] x.regs) (clean : Untouched E [] [] m2 x.mem)
-      (h3 : Stage H S base start E mine (k + 3) x.mem s.opCount old room data out cap
-        (rest' ++ [under]) []) : Served p lib post x := by
+      (h3 : Stage H S base start E mine
+        (k + (3 + wide (rest' ++ [under] ++ [operand]).length)) x.mem s.opCount old room data out
+        cap (rest' ++ [under]) []) : Served p lib post x := by
     have op3 := (clean.1 204#64 4 (by decide)).trans op2
     have body := h3.body fixed
     have count : (rest' ++ [under]).length = rest'.length + 1 := by simp
@@ -147,7 +148,7 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 23
     rw [count] at body
     by_cases bad : v < 0 ∨ (rest'.length : Int) < v
     · obtain ⟨y, path, failed⟩ := pickBad body holdX index small bad
-      refine .code path (Failing.next (j := 3) ?_ fixed h3 holdX failed (by decide))
+      refine .code path (Failing.next (j := _) ?_ fixed h3 holdX failed (by decide))
       rcases bad with neg | big
       · simp only [neg, ↓reduceIte] at done
         exact done
@@ -167,7 +168,11 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 23
         (index.trans (BitVec.ofInt_natCast ..)) (by omega)
       rw [← memY] at h3 op3
       rw [split] at h3 done
-      refine .code path (main (k := k) fixed h3.loaded ?_ op3 (by omega) ?_)
+      refine .code path (main (k := k) fixed (h3.loaded.less ?_) ?_ op3 (by omega) ?_)
+      · have := share_mono (show (front ++ row :: tail).length ≤ (front ++ row :: tail ++
+          [operand]).length by simp)
+        unfold wide
+        omega
       · rw [show rest'.length - i = front.length by omega] at siteY
         rw [len]
         exact siteY
@@ -189,8 +194,8 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 23
 
 /-- The end of both opcodes. -/
 theorem pickPushed (fixed : EvalFixed p H lib S base start cell E)
-    (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap rows
-      [⟨696#64, t, bytes⟩] []) (short : bytes.length ≤ 520) (few : rows.length ≤ 1152)
+    (h : Loaded H S base start E mine (k + 1 + growth rows.length cap) u.mem n old room last out cap
+      rows [⟨696#64, t, bytes⟩] []) (short : bytes.length ≤ 520) (few : rows.length ≤ 4000256)
     (site : Reach E 8742 [(25, readLE u.mem (E.vec + 8#64) 8), (20, third)] u)
     (done : Checking p H lib post S base start E mine k n (bytes :: stackItems rows)) :
     Served p lib post u := by

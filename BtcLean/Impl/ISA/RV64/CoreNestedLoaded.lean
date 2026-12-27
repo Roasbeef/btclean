@@ -19,6 +19,7 @@ import BtcLean.Impl.ISA.RV64.CoreWitnessLoaded
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
 
+open BtcLean.Impl.ISA.Core (witnessUnits)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
 open BtcLean.Impl.ISA.Core.WitnessLoader (NestedOutput)
 open BtcLean.Impl.ISA.Spend (KeyScript)
@@ -56,7 +57,7 @@ theorem served_nestedKeyHash (functions : Outside permissions H lib encode pair)
     (faithful : Faithful encode pair)
     (held : Reserved H (witnessCaller flags i tx input coin).mem)
     (room : H.room (witnessCaller flags i tx input coin).mem
-      (0 + nestedRequests 123 (tokens.length + 1)))
+      (0 + nestedRequests (24 * 5 + witnessUnits (tx.inputWitness i)) (tokens.length + 1)))
     (spent : NestedOutput coins i tx input coin tokens redeem hash program)
     (size : program.length = 20) (p2sh : flags.p2sh = true) (on : flags.witness = true) :
     Served permissions lib (Judged flags coins i tx input coin)
@@ -72,7 +73,7 @@ theorem served_nestedPubKey (functions : Outside permissions H lib encode pair)
     (faithful : Faithful encode pair)
     (held : Reserved H (witnessCaller flags i tx input coin).mem)
     (room : H.room (witnessCaller flags i tx input coin).mem
-      (0 + nestedRequests 51 (tokens.length + 1)))
+      (0 + nestedRequests (24 * 2 + witnessUnits (tx.inputWitness i)) (tokens.length + 1)))
     (spent : NestedOutput coins i tx input coin tokens redeem hash program)
     (size : program.length = 32) (supplied : tx.inputWitness i = [signature, script])
     (lock : KeyScript script key) (p2sh : flags.p2sh = true) (on : flags.witness = true) :
@@ -89,7 +90,7 @@ theorem served_nestedScriptKeyHash (functions : Outside permissions H lib encode
     (faithful : Faithful encode pair)
     (held : Reserved H (witnessCaller flags i tx input coin).mem)
     (room : H.room (witnessCaller flags i tx input coin).mem
-      (0 + nestedRequests 124 (tokens.length + 1)))
+      (0 + nestedRequests (24 * 5 + witnessUnits (tx.inputWitness i)) (tokens.length + 1)))
     (spent : NestedOutput coins i tx input coin tokens redeem hash program)
     (size : program.length = 32) (width : inner.length = 20)
     (supplied : tx.inputWitness i = [signature, pubkey, payToPubKeyHashScript inner])
@@ -114,7 +115,11 @@ theorem exists_nestedKeyHash (spent : NestedOutput coins i tx input coin tokens 
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_nestedKeyHash functions faithful_example held
-    (room _ (by have := spent.few; unfold nestedRequests scriptRequests; omega)) spent size p2sh on⟩
+    (room _ (by
+      have := spent.few
+      have := spent.witness.units
+      unfold nestedRequests scriptRequests
+      omega)) spent size p2sh on⟩
 
 /-- The same for P2WSH around P2PK. -/
 theorem exists_nestedPubKey (spent : NestedOutput coins i tx input coin tokens redeem hash
@@ -127,7 +132,11 @@ theorem exists_nestedPubKey (spent : NestedOutput coins i tx input coin tokens r
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_nestedPubKey functions faithful_example held
-    (room _ (by have := spent.few; unfold nestedRequests scriptRequests; omega)) spent size
+    (room _ (by
+      have := spent.few
+      have := spent.witness.units
+      unfold nestedRequests scriptRequests
+      omega)) spent size
     supplied lock p2sh on⟩
 
 /-- The same for P2WSH around P2PKH. -/
@@ -142,7 +151,11 @@ theorem exists_nestedScriptKeyHash (spent : NestedOutput coins i tx input coin t
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_nestedScriptKeyHash functions faithful_example held
-    (room _ (by have := spent.few; unfold nestedRequests scriptRequests; omega)) spent size
+    (room _ (by
+      have := spent.few
+      have := spent.witness.units
+      unfold nestedRequests scriptRequests
+      omega)) spent size
     width supplied p2sh on⟩
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

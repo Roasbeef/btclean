@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.SameStore
 import BtcLean.Impl.ISA.RV64.CoreScriptHashCopy
+import BtcLean.Impl.ISA.SameStore
 
 /-!
   # The copy of the script stack on RV64
@@ -85,7 +85,8 @@ theorem noBlocks : stackBlocks 0#64 0 [] = [] := rfl
 /-- The stack is copied. -/
 theorem copyStack (fixed : VerifyFixed p H lib S base start R)
     (h : VerifyStage H S base start R mine (k + rows.length + 1) u.mem vals out cap rows 0 0 [] [])
-    (above : Above vals) (gap : ∀ o ∈ copySlots, ∀ z ∈ cellSlots vals, SlotsApart o z)
+    (few : rows.length ≤ 1000) (above : Above vals)
+    (gap : ∀ o ∈ copySlots, ∀ z ∈ cellSlots vals, SlotsApart o z)
     (on : R.flags &&& 1#64 = 1) (site : VerifySite R.main (verifyEntry + 224) u)
     (value : u.regs 10 = 1)
     (next : ∀ v new cap' copies, VerifySite R.main (verifyEntry + 254) v →

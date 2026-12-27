@@ -180,7 +180,7 @@ theorem copyPayload {v : State} (ses : Session p H lib S base cell)
     (frame : StackFrame S 65776 1744 sp)
     (h : TokenCall p H sp g m back ptr old cap prev (op :: tail) u)
     (push : Payload op tail cap' n) (fit : n ≤ (tail.drop cap').length) (large : cap < n)
-    (bound : n ≤ 32768)
+    (bound : n ≤ 4000000)
     (work : HeapWork H S base v.mem ((v.regs 10, n) :: (scriptBlocks old cap ++ mine)) k)
     (trail : HeapTrail H (tokenRanges sp old cap) u.mem v.mem [(v.regs 10, n)])
     (mid : Midway sp old (ptr + word (1 + cap')) cap u v.mem)
@@ -276,7 +276,7 @@ theorem spills_read {a b : Word} {ms : Memory}
 /-- A new block receives the payload. -/
 theorem fillBlock (ses : Session p H lib S base cell) (frame : StackFrame S 65776 1744 sp)
     (h : TokenCall p H sp g m back ptr old cap prev (op :: tail) u)
-    (work : HeapWork H S base u.mem (scriptBlocks old cap ++ mine) (k + 1))
+    (work : HeapWork H S base u.mem (scriptBlocks old cap ++ mine) (k + units n))
     (at_ : TooLarge sp old ptr cap u op tail cap' n s)
     (next : ∀ v new, Filled H S base sp old ptr new cap mine k u op tail cap' n v →
       Served p lib post v) : Served p lib post s := by
@@ -298,7 +298,7 @@ theorem fillBlock (ses : Session p H lib S base cell) (frame : StackFrame S 6577
   obtain ⟨atNew, srcEq, endEq, length⟩ := branch
   subst atNew
   have top : r 2 = inner sp := held.1
-  have bound : n ≤ 32768 := by
+  have bound : n ≤ 4000000 := by
     have := h.small
     rw [List.length_drop] at fit
     simp only [List.length_cons] at this
@@ -325,9 +325,9 @@ theorem fillBlock (ses : Session p H lib S base cell) (frame : StackFrame S 6577
   have call : Calling (inner sp) t.regs t.mem (HeapService.new).base (coreRV64GetOpBase + 318) t :=
     ⟨pc1.trans (by decide), rfl, link1, (kept1 2 (by decide) (by decide)).trans top,
       fun _ _ => rfl⟩
-  refine .code path1 (createBlock ses (innerFrame frame) (by decide) call
+  refine .code path1 (createBlockLarge ses (innerFrame frame) (by decide) call
     (by decide) work2 trail2 ⟨(sp + 18446744073709547408#64, 4208), by
-      simp [tokenRanges, spots, tokenSlots], ?_⟩ arg1 (by omega) (by unfold heapLimit; omega)
+      simp [tokenRanges, spots, tokenSlots], ?_⟩ arg1 (by omega) (by unfold largeLimit; omega)
     fun v site some keep3 work3 trail3 => ?_)
   · rw [callRange, inner, BitVec.add_assoc]
     exact Part.offsets (by decide)

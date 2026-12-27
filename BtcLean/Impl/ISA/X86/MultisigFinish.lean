@@ -36,7 +36,7 @@ abbrev pushes (c : Call) : List (Word × Nat) :=
 theorem Paused.slots
     (h : Paused p H I sp depth c start first c.below (c.ops + c.keys.length) cost l s.mem)
     (env : Env p I c cur index flags script start) :
-    OpCheckSig.Items p H ⟨sp, depth, layout.top⟩ (Others I c) s.mem c.vm c.main c.below 1003 := by
+    OpCheckSig.Items p H ⟨sp, depth, layout.top⟩ (Others I c) s.mem c.vm c.main c.below c.rows := by
   have f := h.frame
   have size := c.items_length
   have height := env.height
@@ -54,7 +54,7 @@ theorem Paused.slots
     count := (h.lent _ (.head _)).narrow fun _ mem => mem.1
     limit := ⟨source limit (by decide), (f.read limit).trans env.header.2⟩
     room := by omega
-    small := by decide
+    small := height.2
     slot := {
       read := row.mono fun _ h => h.1
       write := env.target

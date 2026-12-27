@@ -19,8 +19,8 @@ open CoreSpend
 set_option maxRecDepth 65536
 
 /-- OP_PICK. -/
-theorem pickRuns : StackRuns 3 0x79 := by
-  refine StackRuns.pickOrRoll (roll := false) (by decide +kernel) (fun _ _ _ _ => rfl) ?_
+theorem pickRuns : StackGrows 3 0x79 := by
+  refine StackGrows.pickOrRoll (roll := false) (by decide +kernel) (fun _ _ _ _ => rfl) ?_
   intro p H lib S base start cell E mine k n old room last out cap front tail row u post fixed h
     site opcode few done
   have short := h.stage.short row (by simp)
@@ -31,7 +31,8 @@ theorem pickRuns : StackRuns 3 0x79 := by
     (op.trans opcode)
   refine .code path ?_
   rw [← same] at h
-  refine pickPushed fixed h short (by omega) ⟨site.1, fun w own => site.2 w ?_⟩ done
+  refine pickPushed fixed (h.ready (by simp)) short (by omega) ⟨site.1, fun w own => site.2 w ?_⟩
+    done
   rw [h.stage.stack.last] at own
   simp only [List.mem_cons] at own ⊢
   tauto

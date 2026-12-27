@@ -94,7 +94,7 @@ theorem enter (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (legacy : version = 0 ∨ version = 1) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * count))
-    (small : count ≤ 2304) (minimal : readLE m (sp + 104#64) 8 = 0)
+    (small : count ≤ 8000512) (minimal : readLE m (sp + 104#64) 8 = 0)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
     (out_ : Exits p m sp err alt altEnd) :
     CheckedArrives p ⟨evalEntry + 2060, r, m⟩ (fun t =>
@@ -113,7 +113,7 @@ theorem enter (linked : Linked p m) (room : Room p 65776 1744 0 sp)
   have script : (version == 3#64) = false := by rcases legacy with rfl | rfl <;> decide
   have over := signedOver (n := count) (k := 0) (by omega) (by decide)
   rv_steps 2 linked ex room [top, vecAt, versionAt, first, last, minimal, script, bne, at_, ratio,
-    X86.Counts.distance, quotient (show count ≤ 100000 by omega),
+    X86.Counts.distance, quotient (show count ≤ 10000000 by omega),
     X86.Counts.signed (n := count) (by omega), over, decide_eq_true_eq]
   by_cases none : count = 0
   · simp only [none, lt_irrefl, ↓reduceIte]

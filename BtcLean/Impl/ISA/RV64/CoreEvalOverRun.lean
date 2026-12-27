@@ -33,8 +33,8 @@ private theorem spillLong {t : Word} : SpillOnly [(120#64, 8)] [(120#64, 8, t)] 
   constructor <;> simp only [List.forall_mem_singleton] <;> decide
 
 /-- OP_OVER. -/
-theorem overRuns : StackRuns 3 0x78 := by
-  refine StackRuns.shuffle .over 2 (pc := 4786) overFew (by decide)
+theorem overRuns : StackGrows 3 0x78 := by
+  refine StackGrows.shuffle .over 2 (pc := 4786) overFew (by decide)
     (by decide +kernel) (fun _ _ _ _ => rfl) (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -45,6 +45,8 @@ theorem overRuns : StackRuns 3 0x78 := by
   | [a, b], _ => ?_
   have result := done (stackItems (front ++ [a, b, a]))
     (by simp [stackItems, Script.Interpreter.shuffle])
+  replace h := h.less (k := k + (2 + share (front ++ [a, b]).length) + 1)
+    (by unfold wide; omega)
   have shortA := h.short a (by simp)
   have size_ : (front ++ [a, b]).length = front.length + 2 := by simp
   have room_ := fixed.frame.room fixed.ses
@@ -69,10 +71,11 @@ theorem overRuns : StackRuns 3 0x78 := by
     exact Checking.counted fixed h.stage site.1 (site.2 (20, third) (by simp))
       (by simpa [stackItems] using result)
   by_cases easy : a.bytes.length ≤ 1 ∨ (front ++ [a, b]).length = cap
-  · exact h.push (slot := 672#64) fixed (by simp) shortA (by simp; omega) spillNone
-      (overPushFew easy shortA null room_ site) fun v out cap x site h => pushed_ v out cap x site h
+  · exact (h.ready (by simp)).push (slot := 672#64) fixed (by simp) shortA (by simp; omega)
+      spillNone (overPushFew easy shortA null room_ site) fun v out cap x site h =>
+        pushed_ v out cap x site h
   · obtain ⟨many, some⟩ := not_or.mp easy
-    exact (h.fewer (k := k + 1) (j := 1)).pushLong (slot := 672#64) fixed (by simp) shortA
+    exact (h.less (k := k + 1) (by omega)).pushLong (slot := 672#64) fixed (by simp) shortA
       (Nat.lt_of_le_of_ne fits some) (Nat.lt_of_not_le many) spillLong
       (overPushLong (by omega) shortA site) fun v x site h => pushed_ v _ _ x site h
 

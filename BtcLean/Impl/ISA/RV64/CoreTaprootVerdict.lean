@@ -78,6 +78,28 @@ theorem runs_withoutFlag (sha : lib.Covers (CoreSha.library p))
   rw [taproot_eq size, off] at next
   exact withoutFlag setting sha input entry size (by rw [flags', taprootBit, off]; rfl) next
 
+/-- The branch at the TAPROOT flag leads to the Taproot rules. -/
+private theorem active (on : flags.taproot = true) :
+    (if argument flags &&& 131072#64 = 0 then (402 : Word) else 870) = 870 := by
+  rw [taprootBit, on]
+  decide
+
+/-- An empty witness is an error under the TAPROOT flag and valid without it.
+The call does not read the prepared hashes. -/
+theorem runs_empty (sha : lib.Covers (CoreSha.library p))
+    (input : WitnessInput p H S base vec src []) (size : program.length = 32) :
+    Runs p H lib S base cell program (argument flags) checker vec 0
+      (verifyWitnessProgram flags ctx [] 1 program false) := by
+  cases on : flags.taproot with
+  | false => exact runs_withoutFlag sha input size on
+  | true =>
+    intro C mine k u post _ hash flags' _ setting entry next
+    subst hash
+    rw [taproot_eq size, on] at next
+    refine begin setting sha input entry size fun v site h => ?_
+    rw [flags', active on] at site
+    exact emptyWitness setting site h next
+
 /-- P2TR, key path. With the TAPROOT flag VerifyWitnessProgram has the verdict
 of the reference rule for every witness with at most one item besides the
 annex. -/
@@ -92,10 +114,7 @@ theorem runs_keySpend (sha : lib.Covers (CoreSha.library p))
   subst hash
   rw [taproot_eq size, on] at next
   refine begin setting sha items entry size fun v site h => ?_
-  have bit : (if C.flags &&& 131072#64 = 0 then (402 : Word) else 870) = 870 := by
-    rw [flags', taprootBit, on]
-    decide
-  rw [bit] at site
+  rw [flags', active on] at site
   have rowsAt := items.items
   rcases rows with _ | ⟨row, _ | ⟨last, rest⟩⟩
   · exact emptyWitness setting site h next

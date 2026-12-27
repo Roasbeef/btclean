@@ -48,8 +48,8 @@ theorem _root_.BtcLean.Impl.ISA.Handler.Stage.rebase (h : Stage (ground j v m) v
     Taproot.read_kept same (s.field o k fits)
   obtain ⟨one, two⟩ : Span v.I (j.pl.vm + 288) 8 ∧ Span v.I (j.pl.vm + 304) 24 := h.fixed
   obtain ⟨main, cap, lax⟩ := h.header
-  refine ⟨f, h.lined, h.read, h.fixed, ⟨?_, ?_, ?_⟩, h.depth.after grown, h.rows.after grown,
-    h.apart⟩
+  refine ⟨f, h.lined, h.read, h.fixed, ⟨?_, ?_, ?_⟩, h.wide, h.depth.after grown,
+    h.rows.after grown, h.apart⟩
   · have := keep (o := 0) (k := 8) one (by decide)
     rw [show j.pl.vm + 288 + word 0 = j.pl.vm + 288 from BitVec.add_zero _] at this
     exact this.trans main
@@ -61,7 +61,7 @@ theorem _root_.BtcLean.Impl.ISA.Handler.Stage.rebase (h : Stage (ground j v m) v
     exact this.trans lax
 
 /-- The same after the opcode is counted, also if the number is too large. -/
-theorem Fetched.stage (h : Fetched j v m) :
+theorem Decoded.stage (h : Decoded j v m) :
     GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) 0 m
         (countStore j v m) ∧
       (∀ x, v.I x → countStore j v m x = m x) ∧

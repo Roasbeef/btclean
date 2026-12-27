@@ -156,6 +156,7 @@ theorem leave {g : Nat → Word} (code : Linked p m) (room : Room p sp) (top : q
   exact ⟨rfl, rfl, rfl, by simp [put_apply], by simp [put_apply], by simp [calleeSaved, put_apply]⟩
 
 set_option maxHeartbeats 800000 in
+-- The walk of both failure paths unfolds many stores and needs more time.
 /-- A failure stores its number and returns false. -/
 theorem fail {off num : Word} {g : Nat → Word} (code : Linked p m) (room : Room p sp)
     (top : q 4 = sp) (which : off = 800 ∨ off = 864)

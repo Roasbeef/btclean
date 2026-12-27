@@ -57,23 +57,21 @@ theorem served_beforeTaproot_every (functions : Outside permissions H lib encode
       (0 + earlyRequests input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)))
     (spent : LoadedInput coins i tx input coin) (needs : flags.witness = true → flags.p2sh = true)
-    (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val)
-    (few : (tx.inputWitness i).length ≤ 1101) :
+    (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val) :
     Served permissions lib (Judged flags coins i tx input coin)
       (witnessCaller flags i tx input coin) :=
   agree_beforeTaproot_every ⟨F, throwing raise spent.small held⟩
     (services functions faithful held spent.small)
     (witnessFixed functions spent held) (witnessCode spent.small) (witnessMain spent held)
     (witnessSpend spent held) needs
-    ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (witnessEntry held room) early few
+    ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (witnessEntry held room) early
     fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
 
 /-- For every spend before Taproot there are outside functions that meet their
 contracts, and with them the call returns the judgment. -/
 theorem exists_beforeTaproot (spent : LoadedInput coins i tx input coin)
     (needs : flags.witness = true → flags.p2sh = true)
-    (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val)
-    (few : (tx.inputWitness i).length ≤ 1101) :
+    (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val) :
     ∃ (H : Heap (Data permissions)) (F : Flight H) (lib : Library),
       lib.Covers (throwLibrary H F) ∧ Outside permissions H lib pointBytes pairBytes ∧
       Served permissions lib (Judged flags coins i tx input coin)
@@ -82,17 +80,20 @@ theorem exists_beforeTaproot (spent : LoadedInput coins i tx input coin)
   obtain ⟨F, lib, raise, functions⟩ := outside_throwing start arenaData (by decide) (by decide)
     (by decide) pointBytes pairBytes
   refine ⟨_, F, lib, raise, functions, served_beforeTaproot_every functions raise
-    faithful_example (arenaReserved _) ?_ spent needs early few⟩
-  change _ ≤ (SlotHeap.free start arena start).card
-  rw [SlotHeap.free_blank, show SlotHeap.slots 41 = 2 ^ 25 from rfl]
+    faithful_example (arenaReserved _) ?_ spent needs early⟩
+  refine SlotHeap.room_blank ?_
+  rw [show SlotHeap.slots 42 = 2 ^ 25 from rfl]
   have := spent.small
   have := spent.short
+  have := spent.witness.count
+  have := spent.witness.units
   have : CoreWitness.scriptLength (tx.inputWitness i) ≤ 32736 := by
     unfold CoreWitness.scriptLength
     cases last : (tx.inputWitness i).getLast? with
     | none => exact Nat.zero_le _
     | some item => exact spent.witness.each item (List.mem_of_getLast? last)
   unfold earlyRequests legacyRequests programRequests scriptRequests CoreWitness.requests
+    Core.wide Core.share
   omega
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

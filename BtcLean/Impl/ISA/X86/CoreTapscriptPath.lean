@@ -26,6 +26,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.Spend (witnessSize witness_lt)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.CoreTapscript (EvalFrom TapLinked runTapscript tapRule)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
@@ -69,24 +70,6 @@ private theorem execClear {os : List (Word × Nat)} (gap : ∀ o ∈ os, SlotsAp
     obtain ⟨o, own, rfl⟩ := List.mem_map.mp mem
     exact (gap o own).spots (s := (528#64, 74))
 
-/-- The witness is less than four gigabytes. -/
-private theorem witness_lt (few : rows.length ≤ 2304)
-    (short : ∀ row ∈ rows, row.bytes.length ≤ 32768) :
-    witnessSerializedSize (rows.map StackRow.bytes) < 2 ^ 32 := by
-  rw [witnessSize few short]
-  have each : ∀ x ∈ rows.map (fun row => prefixSize row.bytes.length + row.bytes.length),
-      x ≤ 32771 := by
-    simp only [List.mem_map]
-    rintro x ⟨row, mem, rfl⟩
-    have := short row mem
-    unfold prefixSize
-    split <;> omega
-  have sum := List.sum_le_length_nsmul _ _ each
-  simp only [List.length_map, smul_eq_mul] at sum
-  unfold rowsSize
-  rw [prefixSize]
-  split <;> omega
-
 /-- The state at the call of ExecuteWitnessScript, as the run of the tapscript
 sees it: the execution data with the budget `weight`, no code separator and
 no hash of the signed output yet. The budget is small. -/
@@ -94,14 +77,28 @@ def TapReady (m : Memory) (sp : Word) (annex : Option (List UInt8)) (script : Li
     (weight : Nat) : Prop :=
   TapData m sp annex script ∧ readLE m (sp + 561#64) 1 = 0 ∧ readLE m (sp + 602#64) 1 = 1 ∧
     readLE m (sp + 608#64) 8 = word weight + 50#64 ∧ readLE m (sp + 648#64) 1 = 0 ∧
-    weight < 2 ^ 32
+    weight < 2 ^ 62
+
+/-- The room for a copy of the whole witness holds the copies of the script and
+of the items below it. -/
+theorem Leaf.room {code : List UInt8}
+    (h : Leaf p H S base start fs vec src C mine (k + (cost + stackUnits rows)) (n + 2) annex
+      code u) (scriptAt : rows[n]? = some script) :
+    Leaf p H S base start fs vec src C mine
+      (k + cost + stackUnits (rows.take n) + units script.bytes.length) (n + 2) annex code u := by
+  obtain ⟨lt, rfl⟩ := List.getElem?_eq_some_iff.mp scriptAt
+  obtain ⟨spare, eq⟩ := Nat.exists_eq_add_of_le (stackUnits_item lt)
+  have same : k + (cost + stackUnits rows) =
+      k + cost + stackUnits (rows.take n) + units rows[n].bytes.length + spare := by omega
+  exact { h with frame := FrameState.fewer (same ▸ h.frame) }
 
 /-- VerifyWitnessProgram runs the tapscript and returns the verdict of the
 tapscript rule. -/
 theorem tapscriptRun (world : ProgramSetting p H lib S base start fs C) (tap : TapLinked p base)
     (policy : C.flags &&& 524288#64 = 0) (witness : WitnessInput p H S base vec src rows)
-    (scriptAt : rows[n]? = some script) (small : script.bytes.length ≤ 10000)
-    (h : Leaf p H S base start fs vec src C mine (k + cost + n + 1 + 1) (n + 2) annex
+    (scriptAt : rows[n]? = some script)
+    (h : Leaf p H S base start fs vec src C mine
+      (k + cost + stackUnits (rows.take n) + units script.bytes.length) (n + 2) annex
       script.bytes u)
     (runs : ∀ (v : State) (data : Word),
       TapReady v.mem C.sp annex script.bytes (witnessSerializedSize (rows.map StackRow.bytes)) →
@@ -118,7 +115,7 @@ theorem tapscriptRun (world : ProgramSetting p H lib S base start fs C) (tap : T
   have len : (rows.take n).length = n := by
     rw [List.length_take]
     omega
-  have short : ∀ row ∈ rows, row.bytes.length ≤ 32768 := by
+  have short : ∀ row ∈ rows, row.bytes.length ≤ 4000000 := by
     intro row mem
     obtain ⟨i, lt, rfl⟩ := List.mem_iff_getElem.mp mem
     exact (input.now h.frame.work lt).small
@@ -140,8 +137,8 @@ theorem tapscriptRun (world : ProgramSetting p H lib S base start fs C) (tap : T
   obtain ⟨pcU, r, f, m, fsV⟩ := v
   dsimp only at *
   subst pc tls
-  obtain ⟨-, t, path, pcT, tlsT, r1, r7, r0, kept, keep, done, taken, all⟩ := moveStart (f := f)
-    (fs := fsV) linked fixed.room frame r3 inline witness.read first last few
+  obtain ⟨-, t, path, pcT, tlsT, r1, r7, r0, r10, kept, keep, done, taken, all⟩ := moveStart
+    (f := f) (fs := fsV) linked fixed.room frame r3 inline witness.read first last few
   simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
     and_true] at kept
   obtain ⟨k3, k4, k5, k12, k13, k14, k15⟩ := kept
@@ -162,7 +159,7 @@ theorem tapscriptRun (world : ProgramSetting p H lib S base start fs C) (tap : T
   have linkedT := world.linked.work fixed.ses frame1.work
   obtain ⟨-, w, path', pcW, tlsW, memW, sum, regsW⟩ := weightRows (f := f') (fs := fsV')
     (i := 0) (left := rows.length) linkedT (by rw [r1]; simp [word]) r7 few
-    (fun i lt => input.now frame1.work lt) (by simp) r0
+    (fun i lt => input.now frame1.work lt) (by simp) r0 r10
   refine .code path' ?_
   obtain ⟨pcU, r'', f'', m'', fsV''⟩ := w
   dsimp only at *
@@ -184,7 +181,6 @@ theorem tapscriptRun (world : ProgramSetting p H lib S base start fs C) (tap : T
       simp only [moveCells, List.mem_cons] at mem ⊢
       tauto).store (rs := []) (os := [(18446744073709551592#64, 24), (602#64, 1), (608#64, 8)])
     fixed keepX (by simp) (by decide) call_apart cells_fit
-  rw [show k + cost + n + 1 = k + cost + (rows.take n).length + 1 by rw [len]] at frame2
   have ready : TapReady x.mem C.sp annex rows[n].bytes
       (witnessSerializedSize (rows.map StackRow.bytes)) := by
     refine ⟨data1.keep keepX (execClear (by decide)), (slotWord keepX (by decide)).trans
@@ -194,8 +190,9 @@ theorem tapscriptRun (world : ProgramSetting p H lib S base start fs C) (tap : T
     rw [c608, sum, List.drop_zero, ← witnessSize few short]
   have status := (reg 13 (by decide)).trans (k13.trans r13)
   refine runTapscript (back := programEntry + 2718) world tap policy
-    (runs x (movedData (C.sp + 112#64) q cap) ready) (input.take n) rfl small (by decide) script2
-    frame2 pcX tlsX (path''.direction.trans (path'.direction.trans (path.direction.trans df)))
+    (runs x (movedData (C.sp + 112#64) q cap) ready) (input.take n) rfl
+    (short _ (List.getElem_mem lt)) (by decide) script2 frame2 pcX tlsX
+    (path''.direction.trans (path'.direction.trans (path.direction.trans df)))
     topX (r7X.trans ((reg 14 (by decide)).trans (k14.trans r14)))
     (by rw [r6X, len, ← Counts.add n 2]; exact BitVec.add_sub_cancel ..) r2X r1X r8X r9X
     (by

@@ -54,19 +54,20 @@ private theorem dataClear {os : List (Word × Nat)} (gap : ∀ o ∈ os, SlotsAp
 the call keep their values. -/
 private theorem requestKeeps {A : FrameShape} {sp : Word} {vals : List (Word × Nat × Word)}
     {blocks : List (Word × Nat)} {g : Nat → Word} {back : Word} {l : Nat} {t : State}
-    (h : FrameState H S base start A sp C.rest mine (k + 1) t.mem vals blocks)
+    (h : FrameState H S base start A sp C.rest mine (k + units l) t.mem vals blocks)
     (fixed : FrameFixed p H lib S base fs A sp C.rest) (above : Clearance A vals)
     (call : Calling sp fs g m (HeapService.malloc).base back t) (df : t.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (count : t.regs 7 = word l) (pos : 0 < l)
-    (limit : l ≤ heapLimit)
+    (limit : l ≤ largeLimit)
     (next : ∀ v, CallSite sp fs g back v → v.regs 0 ≠ 0 → H.Keeps [callRange sp] t.mem v.mem →
       FrameState H S base start A sp C.rest mine k v.mem vals ((v.regs 0, l) :: blocks) →
       Served p lib post v) : Served p lib post t := by
   obtain ⟨names, trail, listed⟩ := h.trail
   have scratch : ∃ r ∈ A.range sp :: C.rest, Part (callRange sp) r :=
     ⟨A.range sp, List.mem_cons_self, A.slots fixed.calls _ (by simp [spots, callSlots, callRange])⟩
-  refine CheckSig.request fixed.ses fixed.frame (fixed.usable.low _ (List.mem_singleton_self _))
-    fixed.usable.small call df user h.work trail scratch count pos limit
+  refine CheckSig.requestLarge fixed.ses fixed.frame
+    (fixed.usable.low _ (List.mem_singleton_self _)) fixed.usable.small call df user h.work
+    trail scratch count pos limit
     fun v site grant work trail' => ?_
   exact next v site grant.nonzero grant.keeps ⟨h.kept (rs := []) (os := callSlots) fixed
     grant.keeps (by simp) above.gap above.fits, work, _, trail', List.forall_mem_cons.mpr
@@ -75,7 +76,8 @@ private theorem requestKeeps {A : FrameShape} {sp : Word} {vals : List (Word × 
 /-- The tapscript goes into the temporary object at offset 304. -/
 theorem tapCopy (world : ProgramSetting p H lib S base start fs C)
     (input : RowsInput H p.readable S base src rows) (scriptAt : rows[n]? = some script)
-    (h : Leaf p H S base start fs vec src C mine (k + 1) (n + 2) annex script.bytes u)
+    (h : Leaf p H S base start fs vec src C mine (k + units script.bytes.length)
+      (n + 2) annex script.bytes u)
     (next : ∀ v q cap, ProgramSite C fs (programEntry + 2446) v → v.regs 3 = vec →
       v.regs 13 = C.err → v.regs 14 = src →
       HeapScript v.mem (C.sp + 304#64) q cap script.bytes →
@@ -134,7 +136,6 @@ theorem tapCopy (world : ProgramSetting p H lib S base start fs C)
         ⟨_, List.mem_singleton_self _, .head short⟩)
     have frame2 := (frame1.store (rs := []) (os := [(304#64, 28)]) fixed wide (by simp)
       (by decide) (fun o mem => copy_apart o (by simp at mem ⊢; simp [mem])) leaf_clear.fits).fewer
-      (j := 1)
     have temp : HeapScript w.mem (C.sp + 304#64) (C.sp + 304#64) 0 rows[n].bytes := by
       refine ⟨.inl ⟨short, rfl, rfl, ?_⟩, ?_⟩
       · rw [BitVec.add_assoc]
@@ -156,7 +157,8 @@ theorem tapCopy (world : ProgramSetting p H lib S base start fs C)
       simp only [vals, Clearance, leafCells, ProgramCall.cells, cellSlots, List.map_cons,
         List.map_nil]
       decide
-    have h2 : FrameState H S base start programShape C.sp C.rest mine (k + 1) heap vals [] :=
+    have h2 : FrameState H S base start programShape C.sp C.rest mine
+        (k + units rows[n].bytes.length) heap vals [] :=
       { frame1 with cells := List.forall_mem_cons.mpr ⟨size, List.forall_mem_cons.mpr ⟨from_,
           List.forall_mem_cons.mpr ⟨(slotWord keep (by decide)).trans index, frame1.cells⟩⟩⟩ }
     have h2' := h2.call fixed above call

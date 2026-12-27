@@ -50,14 +50,15 @@ private theorem Stage.nipped (fixed : EvalFixed p H lib S base start cell E)
   · simpa [rowBlocks, StackRow.blocks, scriptBlocks_none] using List.perm_append_comm
 
 /-- OP_NIP. -/
-theorem nipRuns : StackRuns 0 0x77 := by
-  refine StackRuns.shuffle .nip 2 (pc := 4464) nipFew (by decide) rfl (fun _ _ _ _ => rfl)
+theorem nipRuns : StackGrows 0 0x77 := by
+  refine StackGrows.shuffle .nip 2 (pc := 4464) nipFew (by decide) rfl (fun _ _ _ _ => rfl)
     (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
     | [_], _ => rfl
   intro p H lib S base start cell E mine k n old room last out cap front mid u post _ _ fixed h site
     size few done
+  replace h := h.fewer
   match mid, size with
   | [a, b], _ => ?_
   obtain ⟨head, at_, heads, body⟩ := h.tops fixed

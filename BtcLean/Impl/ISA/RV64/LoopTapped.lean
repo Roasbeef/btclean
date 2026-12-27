@@ -139,7 +139,7 @@ theorem Ready.tapped (h : Ready j w m) (old : j.ctx.sigVersion ≠ .tapscript)
         exact H.apart
       still := fun r mem => (H.still r mem).after grown
       clear := fun r mem q two => H.clear r mem q (cells_ ▸ two)
-      engine := e.next (pl' := (j.tapped o).pl) same ⟨rfl, rfl, rfl⟩ rfl
+      engine := e.next (pl' := (j.tapped o).pl) same ⟨rfl, rfl, rfl, rfl⟩ rfl
         ⟨(field 128 8 (by decide) (by decide)).trans e.scripts.1,
           (field 136 8 (by decide) (by decide)).trans e.scripts.2⟩
         ⟨(field 152 8 (by decide) (by decide)).trans e.index.1, e.index.2⟩

@@ -63,12 +63,26 @@ private theorem budget_apart : ∀ o ∈ budgetSlots, ∀ z ∈ cellSlots C.cell
 private theorem runningOwn : ∀ v ∈ C.running vec src c, v.1 ∈ CoreSha.saved ∨ v = (2, C.sp) :=
   fun v mem => fetchingOwn (a := 0) (l := 0) v (List.mem_append_left _ mem)
 
+/-- The room for a copy of the whole witness holds the copies of the script and
+of the items below it. -/
+theorem Leaf.room {code : List UInt8}
+    (h : Leaf p H S base start vec src C mine (k + (cost + stackUnits rows)) n annex code u)
+    (scriptAt : rows[n]? = some script) :
+    Leaf p H S base start vec src C mine
+      (k + cost + stackUnits (rows.take n) + units script.bytes.length) n annex code u := by
+  obtain ⟨lt, rfl⟩ := List.getElem?_eq_some_iff.mp scriptAt
+  obtain ⟨spare, eq⟩ := Nat.exists_eq_add_of_le (stackUnits_item lt)
+  have same : k + (cost + stackUnits rows) =
+      k + cost + stackUnits (rows.take n) + units rows[n].bytes.length + spare := by omega
+  exact { h with frame := FrameState.fewer (same ▸ h.frame) }
+
 /-- VerifyWitnessProgram runs the tapscript and returns the verdict of the
 tapscript rule. -/
 theorem tapscriptRun (world : ProgramSetting p H lib S base start C) (tap : TapLinked p H S base)
     (policy : C.flags &&& 524288#64 = 0) (witness : WitnessInput p H S base vec src rows)
     (scriptAt : rows[n]? = some script)
-    (h : Leaf p H S base start vec src C mine (k + cost + n + 1 + 1) n annex script.bytes u)
+    (h : Leaf p H S base start vec src C mine
+      (k + cost + stackUnits (rows.take n) + units script.bytes.length) n annex script.bytes u)
     (runs : ∀ (v : State) (data : Word),
       TapReady v.mem C.sp annex script.bytes (witnessSerializedSize (rows.map StackRow.bytes)) →
       EvalFrom p H lib S base v.mem (C.execute v.regs (programEntry + 1812) data script.bytes 3)
@@ -84,7 +98,7 @@ theorem tapscriptRun (world : ProgramSetting p H lib S base start C) (tap : TapL
   have len : (rows.take n).length = n := by
     rw [List.length_take]
     omega
-  have short : ∀ row ∈ rows, row.bytes.length ≤ 32768 := by
+  have short : ∀ row ∈ rows, row.bytes.length ≤ 4000000 := by
     intro row mem
     obtain ⟨i, lt, rfl⟩ := List.mem_iff_getElem.mp mem
     exact (input.now h.frame.work lt).small
@@ -143,7 +157,6 @@ theorem tapscriptRun (world : ProgramSetting p H lib S base start C) (tap : TapL
       simp only [moveCells, List.mem_cons] at mem ⊢
       tauto).store (rs := []) (os := budgetSlots) fixed keepX (by simp) (by decide) budget_apart
     program_clear.fits
-  rw [show k + cost + n + 1 = k + cost + (rows.take n).length + 1 by rw [len]] at frame2
   have ready : TapReady x.mem C.sp annex rows[n].bytes
       (witnessSerializedSize (rows.map StackRow.bytes)) := by
     refine ⟨data1.keep keepX (slotClear (o := 552#64) (by decide)),

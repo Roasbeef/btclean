@@ -66,7 +66,7 @@ theorem resizeRegs_all (h : Regs (resizeRegs g sp vec last cell) r) : r 2 = sp �
 theorem resizeEnter (linked : Linked p m) (room : Room p 4096 96 0 sp)
     (top : r 2 = sp + 96#64) (kept : ∀ j ∈ CoreSha.saved, r j = g j) (link : r 1 = back)
     (seen : GuardSeen p m (sp - BitVec.ofNat 64 4096) (4096 + 96) cell guard)
-    (obj : r 10 = vec) (count : r 11 = word n) (small : n ≤ 1100)
+    (obj : r 10 = vec) (count : r 11 = word n) (small : n ≤ 4000000)
     (access : Span p.readable vec 16) (even : vec.toNat % 8 = 0)
     (gap : DisjointRead (sp - BitVec.ofNat 64 4096) (4096 + 96) vec 16)
     (first : readLE m vec 8 = out)
@@ -104,7 +104,7 @@ theorem resizeEnter (linked : Linked p m) (room : Room p 4096 96 0 sp)
   rv_steps 14 linked ex room [top, obj, count, link, first, stop, resizeGuard, resizeThird, ratio,
     seen.slot, seen.value, X86.StackReads.foreign seen.slotGap, X86.StackReads.foreign seen.gap,
     X86.StackReads.foreign ratioGap, X86.StackReads.foreign g8, X86.StackReads.foreign g0,
-    X86.Counts.distance, quotient (show n + 1 ≤ 100000 by omega), more, less, CoreEval.tripled,
+    X86.Counts.distance, quotient (show n + 1 ≤ 10000000 by omega), more, less, CoreEval.tripled,
     other, k8, k9, k18, k19, k20, k21, k22, k23, k24]
   rv_steps 1 linked ex room [] 130
   refine ⟨_, .refl, by dsimp only; decide, ?_, by rv_spots, ?_⟩

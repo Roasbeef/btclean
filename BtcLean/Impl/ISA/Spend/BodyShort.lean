@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.Spend.TxLimits
   Checked claims:
   * A transaction that fits the regions of the layout has a serialization
     shorter than 1 GiB.
+  * An output has at most 17 bytes more than its script.
 -/
 
 namespace BtcLean.Impl.ISA.Spend.TxLimits
@@ -36,7 +37,8 @@ private theorem inputs_size (xs : List TxIn) : (encodeElems xs).length ≤
     rw [encodeElems, List.length_append, List.length_cons, List.map_cons, List.sum_cons]
     omega
 
-private theorem outputs_size (xs : List TxOut) : (encodeElems xs).length ≤
+/-- An output has at most 17 bytes besides its script. -/
+theorem outputs_size (xs : List TxOut) : (encodeElems xs).length ≤
     17 * xs.length + (xs.map fun x => x.scriptPubKey.code.val.length).sum := by
   induction xs with
   | nil => exact le_rfl
