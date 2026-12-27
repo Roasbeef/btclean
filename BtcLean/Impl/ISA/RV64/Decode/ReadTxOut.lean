@@ -62,7 +62,69 @@ theorem leads_readTxOut (rt : Runtime G) (msg : MessageLibrary G) (lib : DecodeL
   · rw [FullRead, ite_eq_left enough] at got
     obtain ⟨good, buffer', value⟩ := got
     go_run
-    all_goals sorry
+    simp only [eight_bytes] at *
+    have prior := now.stores (m' := storeLE 8 heap (r 14) (readLE heap (r 15) 8)) (by region)
+    replace now := now
+    go_call script rt msg lib gl tables pools pg (s := s) (bs := bs.drop 8) (n := 36)
+      with q₂ heap₂ got₂
+    · exact arena.same (by region) (by region)
+    · exact names.output
+    · exact names.output_shown
+    · exact buffer'.same (by region)
+    · rw [List.length_drop]
+      omega
+    · rw [List.length_drop]
+      omega
+    have field : readLE heap₂ (r 14) 8 = readLE heap (r 15) 8 := by rv_fact
+    obtain ⟨t, p, n, step, fresh, same⟩ := got₂.step
+    have hold := step.hold fresh prior now (ks := [(r 2 + 18446744073709551536#64, 80),
+      (r 2 + 8#64, 64), (r 11, 40), (r 15, 8), (r 8, 72), (r 14, 32)])
+      (by unfold Arena.free; region) (by unfold Arena.free; region)
+      (by unfold Arena.free; region) (by unfold Arena.free; region) (by region) (by region)
+      (by unfold Arena.free; region)
+    have before := prior.room
+    have paid := step.room
+    have live := prior.live
+    dsimp only at before live
+    clear prior
+    replace now := (now.credit (k' := climb G t.size) (by
+      unfold scriptCost at *
+      dsimp only
+      omega)).less (w' := [(r 2 + 18446744073709551536#64, 80), (r 2 + 8#64, 64), (r 11, 40),
+        (r 15, 8), (r 8, 72), (r 14, 32)])
+        (l' := [(r 2 + 18446744073709551536#64, 80), (r 2 + 8#64, 64), (r 11, 40),
+        (r 15, 8), (r 8, 72), (r 14, 32)]) (n' := []) (by region) (by region)
+        (by region) le_rfl le_rfl
+    go_run
+    go_meet_keep hold 0x2adc26 [5 ↦ r 14, 10, 13] with q₃ heap₃
+    clear before
+    go_run
+    go_return
+    obtain ⟨step', fresh'⟩ := step.finish fresh now live hold bytes
+      (final := storeLE 8 heap₃ (r 14 + 8#64) (q₂ 10)) (cost' := 8 * G.fee) (by region)
+      (by region) (by region) (by unfold scriptCost; dsimp only; omega)
+    obtain ⟨no, yes⟩ := Parse.output_rest (bs := bs) enough value (small.trans (by decide))
+    obtain found | ⟨⟨xs, rest⟩, found⟩ :=
+      Option.eq_none_or_eq_some (Parse.readBytes (bs.drop 8))
+    · rw [found] at got₂
+      rw [no found]
+      exact ⟨by simp only [readPut]; exact got₂.1, t, p, n, step', fresh'⟩
+    · rw [found] at got₂
+      obtain ⟨good, size, cap, buffer'', text, -⟩ := got₂
+      obtain ⟨rfl, rfl⟩ := same _ _ found
+      obtain ⟨x, decoded, number, script'⟩ := yes _ _ found
+      rw [decoded]
+      have text₃ := text.same (heap := heap₃) rfl (bytes _ (by simp [stepRanges]))
+      have away := hold.away (q₂ 10, xs.length) (by simp [stepRanges])
+      rw [← script'] at step' fresh' text₃ away size cap
+      refine ⟨by rv_fact, buffer''.same (by region), t, q₂ 10, step', fresh', ?_, ?_, ?_, ?_, ?_⟩
+      · have wide : x.value.toBitVec = BitVec.ofNat 64 x.value.toNat := by simp
+        rw [← wide, ← number]
+        rv_fact
+      · rv_fact
+      · rv_fact
+      · rv_fact
+      · exact text₃.same rfl (by region)
   · rw [FullRead, ite_eq_right enough] at got
     go_run
     rw [ite_eq_right got]
