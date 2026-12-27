@@ -31,12 +31,12 @@ theorem ItemAt.frozen (h : ItemAt p a bytes m) (keep : Frozen p m heap) :
   exact ⟨h.header, b, (h.header.first keep 8 (by decide)).trans first,
     (h.header.field keep 8 8 (by decide)).trans last, text.frozen keep⟩
 
-instance steadyItem : Steady p (ItemAt p) := ⟨ItemAt.frozen⟩
+instance steadyItem : Fact (Steady p (ItemAt p)) := ⟨ItemAt.frozen⟩
 
 /-- A witness stack is a vector of items. -/
 abbrev StackAt (p : Permissions) : Word → List (List UInt8) → Memory → Prop :=
   VectorAt p (ItemAt p) 24
 
-instance steadyStack : Steady p (StackAt p) := ⟨VectorAt.frozen⟩
+instance steadyStack : Fact (Steady p (StackAt p)) := ⟨fun h keep => VectorAt.frozen h keep⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

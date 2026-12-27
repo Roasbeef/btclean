@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.KeyOrder
 import BtcLean.Impl.ISA.RV64.Chain.Since
 import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary
+import BtcLean.Impl.ISA.RV64.Chain.KeySet.Holds
 
 /-!
   # A set of outpoints in memory
@@ -25,13 +26,6 @@ open Wide
 
 variable {p : Permissions} {H : Heap (Data p)} {m1 m heap : Memory} {a h x : Word}
   {t : Shape} {key : Word → OutPoint} {k : OutPoint} {c : Nat} {S : List (Word × Nat)}
-
-/-- The bytes of the outpoint `k` are at `a`. -/
-structure Holds (a : Word) (k : OutPoint) (m : Memory) : Prop where
-  /-- The hash. -/
-  txid : Spells a k.txid.bytes m
-  /-- The number. -/
-  vout : readLE m (a + 32#64) 4 = k.vout.toBitVec.setWidth 64
 
 /-- The outpoint survives if its bytes do. -/
 theorem Holds.copied (h : Holds a k m) (copy : Copy m heap a a 36) : Holds a k heap := by

@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.FormatLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Texts
+import BtcLean.Impl.ISA.RV64.Chain.MessageLibrary.Maker
 
 /-!
   # The messages that Core prints on RV64
@@ -25,15 +26,6 @@ open CoreSha (Back)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m : Memory} {r : Nat → Word}
-
-/-- The three functions. -/
-inductive Maker where
-  /-- `uint256::ToString`. -/
-  | hash
-  /-- `tinyformat::format<std::string, std::string>`. -/
-  | pair
-  /-- `tinyformat::format<char[23]>`. -/
-  | named
 
 /-- The linked address. -/
 abbrev Maker.base : Maker → Word

@@ -1,5 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Transactions
 import BtcLean.Impl.ISA.RV64.Chain.PrintedTexts
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.MessageRegs
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Printing
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Quartet
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.DropRegs
 
 /-!
   # The rejection of a block with a bad transaction in CheckBlock of Core on RV64
@@ -43,42 +47,6 @@ theorem Site.wide (site : Site p H params b r m) :
       | region
       | exact stateTaken
       | exact taken_part taken (by region)
-
-/-- The registers of this reject path. -/
-structure MessageRegs (cell : Word) (r u : Nat → Word) : Prop extends Regs cell r u where
-  /-- The reason. -/
-  u18 : u 18 = r 2 - 320#64
-  /-- The text of the hash. -/
-  u21 : u 21 = r 2 - 288#64
-  /-- The reason of the transaction. -/
-  u25 : u 25 = r 2 - 184#64
-
-/-- The function builds its message. The strings `ts` exist and have cost `c` requests. -/
-structure Printing (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word) (c : Nat)
-    (ts : List Text) (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop where
-  /-- The frame. -/
-  saved : Saved p lib cell r heap
-  /-- The registers. -/
-  regs : MessageRegs cell r u
-  /-- Read-only bytes are the same. -/
-  later : Later p m heap
-  /-- The state has no verdict yet. -/
-  fresh : FreshState p H (r 11) heap
-  /-- The strings. -/
-  strings : Texts p H (ranges r) c ts m heap
-
-/-- The four strings of the first half. -/
-structure Quartet (r : Nat → Word) (x y z t : Text) : Prop where
-  /-- The reason of the transaction. -/
-  x1 : x.at_ = r 2 - 184#64
-  /-- The message of the transaction. -/
-  y1 : y.at_ = r 2 - 152#64
-  /-- The reason. -/
-  z1 : z.at_ = r 2 - 320#64
-  /-- The text of the hash. -/
-  t1 : t.at_ = r 2 - 288#64
-  /-- They are short. -/
-  small : x.size + 1 ≤ 57344 ∧ y.size + 1 ≤ 57344 ∧ z.size + 1 ≤ 57344 ∧ t.size + 1 ≤ 57344
 
 set_option maxRecDepth 65536 in
 /-- The copy of the reason and the text of the hash. -/
@@ -153,29 +121,6 @@ theorem messageHalf (site : Site p H params b r m) (heaps : lib.Covers (CoreSpen
     case kept => dsimp only; rv_keeps
     all_goals rv_fact
   all_goals rv_fact
-
-/-- The registers after the call of `ValidationState::Invalid`. -/
-structure DropRegs (cell : Word) (r u : Nat → Word) : Prop where
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 368#64
-  /-- The address of the guard. -/
-  u20 : u 20 = cell
-  /-- The result false. -/
-  u10 : u 10 = 0#64
-  /-- The message. -/
-  u8 : u 8 = r 2 - 224#64
-  /-- The reason. -/
-  u18 : u 18 = r 2 - 320#64
-  /-- The message of the transaction. -/
-  u19 : u 19 = r 2 - 152#64
-  /-- The text of the hash. -/
-  u21 : u 21 = r 2 - 288#64
-  /-- The copy of the message of the transaction. -/
-  u22 : u 22 = r 2 - 256#64
-  /-- The reason of the transaction. -/
-  u25 : u 25 = r 2 - 184#64
-  /-- Registers that the function never touches. -/
-  kept : Keeps [3, 4] u r
 
 /-- The block is rejected. The strings `ts` of the function still exist. -/
 structure Dropping (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word) (c : Nat)

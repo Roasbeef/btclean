@@ -1,6 +1,11 @@
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Impl.ISA.RV64.Chain.HashPairs
 import BtcLean.Impl.ISA.RV64.Chain.RowWords
+import BtcLean.Impl.ISA.RV64.Chain.GrowHashes.Saved
+import BtcLean.Impl.ISA.RV64.Chain.GrowHashes.Growing
+import BtcLean.Impl.ISA.RV64.Chain.GrowHashes.Full
+import BtcLean.Impl.ISA.RV64.Chain.GrowHashes.Grown
+import BtcLean.Impl.ISA.RV64.Chain.GrowHashes.Moving
 
 /-!
   # Appending to a full row of hashes in Core on RV64
@@ -25,40 +30,6 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell v b c a : Word} {n cap : Nat}
   {m mid start heap out : Memory} {r u : Nat → Word}
 
-/-- The memory of the function's frame. The old block is at `b`. -/
-structure Saved (p : Permissions) (lib : Library) (cell v b : Word) (cap : Nat)
-    (r : Nat → Word) (heap : Memory) : Prop where
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image heap
-  /-- The return address. -/
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  /-- The caller's register 8. -/
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  /-- The caller's register 9. -/
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  /-- The caller's register 18. -/
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  /-- The caller's register 19. -/
-  s19 : readLE heap (r 2 - 40#64) 8 = r 19
-  /-- The caller's register 20. -/
-  s20 : readLE heap (r 2 - 48#64) 8 = r 20
-  /-- The caller's register 21. -/
-  s21 : readLE heap (r 2 - 56#64) 8 = r 21
-  /-- The caller's register 22. -/
-  s22 : readLE heap (r 2 - 64#64) 8 = r 22
-  /-- The caller's register 23. -/
-  s23 : readLE heap (r 2 - 72#64) 8 = r 23
-  /-- The caller's register 24. -/
-  s24 : readLE heap (r 2 - 80#64) 8 = r 24
-  /-- The caller's register 25. -/
-  s25 : readLE heap (r 2 - 88#64) 8 = r 25
-  /-- The copy of the guard. -/
-  sg : readLE heap (r 2 - 104#64) 8 = readLE heap cell 8
-  /-- The end of the old block. -/
-  full : readLE heap (v + 16#64) 8 = b + BitVec.ofNat 64 (32 * cap)
-
 /-- The frame survives a call that keeps its bytes. -/
 theorem Saved.copied (h : Saved p lib cell v b cap r mid) (host : Host p lib cell heap)
     (code : Linked p CoreBlockRV64.image heap)
@@ -78,97 +49,6 @@ theorem Saved.changed {k : Nat} (h : Saved p lib cell v b cap r mid)
   refine h.copied host code ?_ ?_ ?_ <;> refine changes_copy changes ?_ <;>
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] <;>
     exact ⟨by region, by region⟩
-
-/-- The registers between the parts of the function. -/
-structure Growing (cell v b : Word) (n : Nat) (r u : Nat → Word) : Prop where
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 112#64
-  /-- The vector. -/
-  u20 : u 20 = v
-  /-- The old block. -/
-  u21 : u 21 = b
-  /-- The place of the new hash in the old block. -/
-  u22 : u 22 = b + BitVec.ofNat 64 (32 * n)
-  /-- The end of the old hashes. -/
-  u23 : u 23 = b + BitVec.ofNat 64 (32 * n)
-  /-- The address of the guard. -/
-  u25 : u 25 = cell
-  /-- Registers that the function never touches. -/
-  kept : Keeps [3, 4, 26, 27] u r
-
-/-- What the caller provides. The vector at `v` holds `n` hashes in a block for
-`cap` hashes at `b`. -/
-structure Full (p : Permissions) (H : Heap (Data p)) (v b : Word) (n cap : Nat) (r : Nat → Word)
-    (m : Memory) : Prop where
-  /-- The return address is even. -/
-  link : (r 1).toNat % 2 = 0
-  /-- The stack of the function and of the functions that it calls. -/
-  stack : Owned p.readable p.writable 16 (r 2 - 4208#64, 4208)
-  /-- The vector object. -/
-  vector : Owned p.readable p.writable 8 (v, 24)
-  /-- The block. -/
-  block : Owned p.readable p.writable 16 (b, 32 * cap)
-  /-- The new hash. -/
-  source : Shown p.readable 1 (r 12, 32)
-  /-- The stack is in use. -/
-  stackTaken : H.Owned m (r 2 - 4208#64) 4208
-  /-- So is the object. -/
-  vectorTaken : H.Owned m v 24
-  /-- So is the new hash. -/
-  sourceTaken : H.Owned m (r 12) 32
-  /-- The block is live. -/
-  live : H.block m b (32 * cap)
-  /-- The ranges are apart. -/
-  one : Apart (r 2 - 4208#64, 4208) (v, 24)
-  /-- The same for the block. -/
-  two : Apart (r 2 - 4208#64, 4208) (b, 32 * cap)
-  /-- The same for the object and the block. -/
-  three : Apart (v, 24) (b, 32 * cap)
-  /-- The new hash is not on the stack of the function. -/
-  four : Apart (r 2 - 4208#64, 4208) (r 12, 32)
-  /-- There is a hash. -/
-  some : 0 < n
-  /-- The hashes fit the block. -/
-  fit : n ≤ cap
-  /-- The block does not wrap around the address space. -/
-  wrap : b.toNat + 32 * cap < 2 ^ 64
-  /-- It is a block. -/
-  nonzero : b ≠ 0#64
-  /-- The new block is not too large. -/
-  small : 64 * n ≤ largeLimit
-  /-- The first field. -/
-  first : readLE m v 8 = b
-  /-- The second field. -/
-  last : readLE m (v + 8#64) 8 = b + BitVec.ofNat 64 (32 * n)
-  /-- The third field. -/
-  full : readLE m (v + 16#64) 8 = b + BitVec.ofNat 64 (32 * cap)
-  /-- The function gets the vector and the end of the hashes. -/
-  r10 : r 10 = v
-  /-- See above. -/
-  r11 : r 11 = b + BitVec.ofNat 64 (32 * n)
-
-/-- The function holds the new block at `c` and has changed nothing else but
-its stack. -/
-structure Grown (H : Heap (Data p)) (c : Word) (n : Nat) (r : Nat → Word) (m heap : Memory) :
-    Prop where
-  /-- The function may use the block. -/
-  own : Owned p.readable p.writable 16 (c, 64 * n)
-  /-- It does not wrap around the address space. -/
-  wrap : c.toNat + 64 * n < 2 ^ 64
-  /-- It is a block. -/
-  nonzero : c ≠ 0#64
-  /-- The block is live. -/
-  live : H.block heap c (64 * n)
-  /-- It was not in use at the start. -/
-  free : ∀ x, Hits (c, 64 * n) x → ¬H.taken m x
-  /-- The stack is in use. -/
-  stack : H.Owned heap (r 2 - 4208#64) 4208
-  /-- The other bytes in use have their old values. -/
-  keeps : H.Keeps [(r 2 - 4208#64, 4208)] m heap
-  /-- The other blocks are live. -/
-  blocks : ∀ a k, H.block m a k → H.block heap a k
-  /-- The block takes its part of the room. -/
-  room : ∀ k, H.room m (k + units (64 * n)) → H.room heap k
 
 /-- The allocator has granted the block. -/
 theorem Grown.granted (site : Full p H v b n cap r m) (old : Changes [(r 2 - 4208#64, 4208)] m mid)
@@ -268,31 +148,6 @@ theorem growStart (host : Host p lib cell m) (code : Linked p CoreBlockRV64.imag
   · rv_fact
   · rv_fact
     exact BitVec.add_comm _ _
-
-/-- The function has stored the new hash and copied `i` of the old ones. The
-memory was `start` before that. -/
-structure Moving (p : Permissions) (lib : Library) (cell v b c : Word) (n cap : Nat)
-    (r : Nat → Word) (start : Memory) (i : Nat) (u : Nat → Word) (heap : Memory) : Prop where
-  /-- The frame. -/
-  saved : Saved p lib cell v b cap r heap
-  /-- The registers that keep their values. -/
-  regs : Growing cell v b n r u
-  /-- Only the new block and the stack have changed. -/
-  old : Changes [(c, 64 * n), (r 2 - 4208#64, 4208)] start heap
-  /-- The copied hashes. -/
-  copied : Copy start heap c b (32 * i)
-  /-- The new hash. -/
-  last : Copy start heap (c + BitVec.ofNat 64 (32 * n)) (r 12) 32
-  /-- The next place in the new block. -/
-  u8 : u 8 = c + BitVec.ofNat 64 (32 * i)
-  /-- The next old hash. -/
-  u9 : u 9 = b + BitVec.ofNat 64 (32 * i)
-  /-- The place of the new hash. -/
-  u18 : u 18 = c + BitVec.ofNat 64 (32 * n)
-  /-- The end of the new block. -/
-  u19 : u 19 = c + BitVec.ofNat 64 (64 * n)
-  /-- The new block. -/
-  u24 : u 24 = c
 
 set_option maxRecDepth 65536 in
 /-- One round of the loop that copies the old hashes. -/

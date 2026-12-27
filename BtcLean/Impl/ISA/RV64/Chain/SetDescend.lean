@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.SetFrame
+import BtcLean.Impl.ISA.RV64.Chain.SetDescend.Split
+import BtcLean.Impl.ISA.RV64.Chain.SetDescend.Walking
 
 /-!
   # The walk to the place of a new outpoint in Core on RV64
@@ -34,17 +36,6 @@ theorem hashes_equal {a b v w : Word} {x y : Hash256} (one : Spells a x.bytes m)
   exact Subtype.ext (List.map_injective_iff.mpr (fun _ _ => UInt8.toNat_inj.mp)
     (le_antisymm (not_lt.mp noMore) (not_lt.mp noLess)))
 
-/-- The nodes `xs` are not larger than the outpoint `k` and the nodes `ys` are larger.
-The nodes `zs` between them are open. -/
-structure Split (t : Shape) (key : Word → OutPoint) (k : OutPoint) (xs zs ys : List Word) :
-    Prop where
-  /-- All nodes. -/
-  order : t.list = xs ++ (zs ++ ys)
-  /-- The nodes before the place. -/
-  low : ∀ x ∈ xs, ¬keyOf k < keyOf (key x)
-  /-- The nodes behind the place. -/
-  high : ∀ y ∈ ys, keyOf k < keyOf (key y)
-
 /-- The node `x` and its right subtree are larger. -/
 theorem Split.left {red : Bool} {l : Shape} (h : Split t key k xs (Shape.node red l x s).list ys)
     (sorted : t.list.Pairwise fun x y => keyOf (key x) < keyOf (key y))
@@ -76,23 +67,6 @@ theorem Split.right {red : Bool} {l : Shape} (h : Split t key k xs (Shape.node r
   · exact low y mem
   · exact fun less => more (less.trans (before y mem x (.head _)))
   · exact more
-
-/-- The facts that every step of the walk keeps. -/
-structure Walking (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell h : Word)
-    (t : Shape) (key : Word → OutPoint) (k : OutPoint) (r : Nat → Word) (m1 m : Memory)
-    (u : Nat → Word) (heap : Memory) : Prop where
-  /-- The frame. -/
-  saved : InsertSaved p lib cell r heap
-  /-- The registers. -/
-  regs : InsertRegs cell h r u
-  /-- The changes. -/
-  step : Since H [] [(r 2 - 4192#64, 4192)] 0 m heap
-  /-- Read-only bytes are the same. -/
-  later : Later p m heap
-  /-- The set. -/
-  set : SetAt p H h t key m1 heap
-  /-- The outpoint. -/
-  holds : Holds (r 11) k heap
 
 /-- A call that changes only the stack below the frame leaves the nodes alone. -/
 theorem Walking.copies (walk : Walking p lib H cell h t key k r m1 m u mid)
@@ -137,7 +111,7 @@ theorem Walking.call {w : Nat → Word} (walk : Walking p lib H cell h t key k r
 
 /-- The end of the walk. A8 is a node with a free place, A14 tells whether the place is
 the left one. -/
-structure Placed (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell h : Word)
+structure Descended (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell h : Word)
     (t : Shape) (key : Word → OutPoint) (k : OutPoint) (r : Nat → Word) (m1 m : Memory)
     (u : Nat → Word) (heap : Memory) : Prop extends
     Walking p lib H cell h t key k r m1 m u heap where
@@ -202,7 +176,7 @@ theorem leads_descend (cover : SetCover p lib H) (site : InsertSite p H h t key 
     (walk : Walking p lib H cell h t key k r m1 m u heap) (split : Split t key k xs s.list ys)
     (tree : Planted heap s x q) (u8 : u 8 = x) (some : x ≠ 0#64) :
     Leads p lib ⟨coreRV64SetInsertBase + 48#64, u, heap⟩
-      (Reached (coreRV64SetInsertBase + 120#64) (Placed p lib H cell h t key k r m1 m)) := by
+      (Reached (coreRV64SetInsertBase + 120#64) (Descended p lib H cell h t key k r m1 m)) := by
   induction s generalizing u heap x q xs ys with
   | leaf => exact absurd tree some
   | node red l a s left right =>
@@ -235,26 +209,26 @@ theorem leads_descend (cover : SetCover p lib H) (site : InsertSite p H h t key 
         (walk : Walking p lib H cell h t key k r m1 m w fin)
         (w8 : w 8 = x) (w18 : w 18 = x + 32#64) (one : Planted fin l (readLE fin (x + 16#64) 8) x)
         (less : keyOf k < keyOf (key x)) : Leads p lib ⟨coreRV64SetInsertBase + 104#64, w, fin⟩
-        (Reached (coreRV64SetInsertBase + 120#64) (Placed p lib H cell h t key k r m1 m)) := by
+        (Reached (coreRV64SetInsertBase + 120#64) (Descended p lib H cell h t key k r m1 m)) := by
       have next := split.left set.sorted less
       refine stepLeft walk.saved walk.regs w8 w18 own (fun v v14 v8 v18 regs zero => ?_)
         fun v v8 regs some => left { walk with regs := regs } next one v8 some
       rw [zero] at one
       rw [one.empty] at next
-      have done : Placed p lib H cell h t key k r m1 m v fin := ⟨{ walk with regs := regs },
+      have done : Descended p lib H cell h t key k r m1 m v fin := ⟨{ walk with regs := regs },
         v18.trans (by rw [v8]), xs, _, next, .inl ⟨v14, by rw [v8]; rfl, by rwa [v8]⟩⟩
       exact .done ⟨rfl, done⟩
     have goRight {w : Nat → Word} {fin : Memory}
         (walk : Walking p lib H cell h t key k r m1 m w fin)
         (w8 : w 8 = x) (w18 : w 18 = x + 32#64) (two : Planted fin s (readLE fin (x + 24#64) 8) x)
         (more : ¬keyOf k < keyOf (key x)) : Leads p lib ⟨coreRV64SetInsertBase + 114#64, w, fin⟩
-        (Reached (coreRV64SetInsertBase + 120#64) (Placed p lib H cell h t key k r m1 m)) := by
+        (Reached (coreRV64SetInsertBase + 120#64) (Descended p lib H cell h t key k r m1 m)) := by
       have next := split.right set.sorted more
       refine stepRight walk.saved walk.regs w8 w18 own (fun v v14 v8 v18 regs zero => ?_)
         fun v v8 regs some => right { walk with regs := regs } next two v8 some
       rw [zero] at two
       rw [two.empty] at next
-      have done : Placed p lib H cell h t key k r m1 m v fin := ⟨{ walk with regs := regs },
+      have done : Descended p lib H cell h t key k r m1 m v fin := ⟨{ walk with regs := regs },
         v18.trans (by rw [v8]), _, ys, next, .inr ⟨v14, by rw [v8]; simp, by rwa [v8]⟩⟩
       exact .done ⟨rfl, done⟩
     refine leads_branch (fun less => ?_) fun noLess => ?_

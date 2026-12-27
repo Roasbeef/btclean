@@ -1,4 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Frame
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Fault
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.RejectCover
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Refusing
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.FaultKnown
 
 /-!
   # The rejections of CheckWitnessMalleation of Core on RV64
@@ -23,74 +27,11 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m heap : Memory}
   {r u : Nat → Word} {cell : Word}
 
-/-- The rejections. -/
-inductive Fault where
-  /-- A transaction has witness data, but the block has no commitment. -/
-  | unexpected
-  /-- The witness stack of the first input is not one item of 32 bytes. -/
-  | nonce
-  /-- The commitment differs from the hash. -/
-  | mismatch
-
 /-- The address of the code. -/
 abbrev Fault.base : Fault → Word
   | .unexpected => coreRV64CheckWitnessMalleationBase + 224#64
   | .nonce => coreRV64CheckWitnessMalleationBase + 410#64
   | .mismatch => coreRV64CheckWitnessMalleationBase + 676#64
-
-/-- The distance of the reason from the stack pointer of the caller. -/
-abbrev Fault.reason : Fault → Word
-  | .unexpected => 208#64
-  | .nonce => 208#64
-  | .mismatch => 240#64
-
-/-- The distance of the message. -/
-abbrev Fault.message : Fault → Word
-  | .unexpected => 240#64
-  | .nonce => 240#64
-  | .mismatch => 272#64
-
-/-- The functions that the rejections call. -/
-structure RejectCover (p : Permissions) (lib : Library) (H : Heap (Data p)) : Prop where
-  /-- The allocator. -/
-  heaps : lib.Covers (heapLibrary H)
-  /-- `strlen`. -/
-  texts : lib.Covers (textLibrary p)
-  /-- The formatter. -/
-  makers : lib.Covers (makerLibrary H)
-
-/-- What a rejection starts with. -/
-structure Refusing (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
-    (r u : Nat → Word) (m : Memory) : Prop where
-  /-- The guard and the library. -/
-  host : Host p lib cell m
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image m
-  /-- The functions of the library. -/
-  cover : RejectCover p lib H
-  /-- The stack. -/
-  stack : Owned p.readable p.writable 16 (r 2 - 16688#64, 16688)
-  /-- It is in use. -/
-  stackTaken : H.Owned m (r 2 - 16688#64) 16688
-  /-- The state is not on the stack. -/
-  stateGap : Apart (r 2 - 16688#64, 16688) (r 12, 72)
-  /-- The state. -/
-  fresh : FreshState p H (r 12) m
-  /-- The texts. -/
-  texts : Constant p coreRV64CommitmentTextsBase coreRV64CommitmentTexts m
-  /-- There is room for seven requests. -/
-  room : ∃ k, H.room m (k + 7)
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 304#64
-  /-- The state. -/
-  u8 : u 8 = r 12
-  /-- The address of the guard. -/
-  u18 : u 18 = cell
-  /-- Registers that the function never touches. -/
-  kept : Keeps untouched u r
-
-/-- The ranges that the rejections may change. The saved registers are not among them. -/
-abbrev lower (r : Nat → Word) : List (Word × Nat) := [(r 12, 72), (r 2 - 16688#64, 16616)]
 
 /-- The places of the reject paths. -/
 theorem Refusing.places (h : Refusing p lib H cell r u m) (f : Fault) :
@@ -116,30 +57,6 @@ theorem Refusing.places (h : Refusing p lib H cell r u m) (f : Fault) :
         | region
         | exact stateTaken
         | exact taken_part taken (by region)
-
-/-- The state records the rejection and the strings of the function still exist. Register `i`
-leads to the reason and register `j` to the message. -/
-structure FaultKnown (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
-    (f : Fault) (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop where
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 304#64
-  /-- The two strings. -/
-  slots : match f with
-    | .mismatch => u 9 = r 2 - f.reason ∧ u 19 = r 2 - f.message ∧ u 8 = 0#64
-    | _ => u 19 = r 2 - f.reason ∧ u 9 = r 2 - f.message
-  /-- The address of the guard. -/
-  u18 : u 18 = cell
-  /-- Registers that the function never touches. -/
-  kept : Keeps untouched u r
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image heap
-  /-- Read-only bytes are the same. -/
-  later : Later p m heap
-  /-- The state and the strings. -/
-  record : ∃ x y : Text, x.at_ = r 2 - f.reason ∧ y.at_ = r 2 - f.message ∧
-    Recorded p H (lower r) (r 12) 5#64 7 [y, x] m heap
 
 set_option hygiene false in
 /-- The reason and the message. The arguments are the rejection, the offset and the length of the

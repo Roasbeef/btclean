@@ -20,22 +20,40 @@ open Wide
 
 variable {m : Memory} {t : Shape} {a q x y z : Word} {xs ys : List Word}
 
+/-- `n` links to the right lead from `z` to a last node. -/
+def DescendIn (m : Memory) : Nat → Word → Word → Prop
+  | 0, z, x => readLE m (z + 24#64) 8 = 0#64 ∧ z = x
+  | n + 1, z, x => readLE m (z + 24#64) 8 ≠ 0#64 ∧ DescendIn m n (readLE m (z + 24#64) 8) x
+
 /-- The links to the right lead from `z` to a last node. -/
-inductive Descend (m : Memory) : Word → Word → Prop
-  /-- The node has no right child. -/
-  | stop {z : Word} (last : readLE m (z + 24#64) 8 = 0#64) : Descend m z z
-  /-- The last node is on the right. -/
-  | go {z x : Word} (more : readLE m (z + 24#64) 8 ≠ 0#64)
-      (rest : Descend m (readLE m (z + 24#64) 8) x) : Descend m z x
+def Descend (m : Memory) (z x : Word) : Prop := ∃ n, DescendIn m n z x
+
+/-- The node has no right child. -/
+theorem Descend.stop (last : readLE m (z + 24#64) 8 = 0#64) : Descend m z z := ⟨0, last, rfl⟩
+
+/-- The last node is on the right. -/
+theorem Descend.go (more : readLE m (z + 24#64) 8 ≠ 0#64)
+    (rest : Descend m (readLE m (z + 24#64) 8) x) : Descend m z x :=
+  rest.elim fun n rest => ⟨n + 1, more, rest⟩
+
+/-- `n` parent pointers lead from `z` to a node on the left, and the next one leads to the first
+node that has it on the right. -/
+def ClimbIn (m : Memory) : Nat → Word → Word → Prop
+  | 0, z, x => readLE m (readLE m (z + 8#64) 8 + 24#64) 8 = z ∧ readLE m (z + 8#64) 8 = x
+  | n + 1, z, x => readLE m (readLE m (z + 8#64) 8 + 24#64) 8 ≠ z ∧
+      ClimbIn m n (readLE m (z + 8#64) 8) x
 
 /-- The parent pointers lead from `z` to the first node that has it on the right. -/
-inductive Climb (m : Memory) : Word → Word → Prop
-  /-- The node is the right child of its parent. -/
-  | stop {z : Word} (right : readLE m (readLE m (z + 8#64) 8 + 24#64) 8 = z) :
-      Climb m z (readLE m (z + 8#64) 8)
-  /-- It is not. -/
-  | go {z x : Word} (left : readLE m (readLE m (z + 8#64) 8 + 24#64) 8 ≠ z)
-      (rest : Climb m (readLE m (z + 8#64) 8) x) : Climb m z x
+def Climb (m : Memory) (z x : Word) : Prop := ∃ n, ClimbIn m n z x
+
+/-- The node is the right child of its parent. -/
+theorem Climb.stop (right : readLE m (readLE m (z + 8#64) 8 + 24#64) 8 = z) :
+    Climb m z (readLE m (z + 8#64) 8) := ⟨0, right, rfl⟩
+
+/-- The node is not the right child of its parent. -/
+theorem Climb.go (left : readLE m (readLE m (z + 8#64) 8 + 24#64) 8 ≠ z)
+    (rest : Climb m (readLE m (z + 8#64) 8) x) : Climb m z x :=
+  rest.elim fun n rest => ⟨n + 1, left, rest⟩
 
 /-- The links lead from `y` to the node before it. -/
 def Before (m : Memory) (y x : Word) : Prop :=
@@ -43,28 +61,32 @@ def Before (m : Memory) (y x : Word) : Prop :=
     (readLE m (y + 16#64) 8 = 0#64 ∧ Climb m y x)
 
 /-- A last node is unique. -/
-theorem Descend.unique (h : Descend m z x) : ∀ {y}, Descend m z y → x = y := by
-  induction h with
-  | stop last =>
-    rintro y (_ | ⟨more, _⟩)
-    · rfl
-    · exact absurd last more
-  | go more _ ih =>
-    rintro y (last | ⟨_, rest⟩)
-    · exact absurd last more
-    · exact ih rest
+theorem Descend.unique (h : Descend m z x) (k : Descend m z y) : x = y := by
+  obtain ⟨n, h⟩ := h
+  obtain ⟨j, k⟩ := k
+  induction n generalizing z j with
+  | zero =>
+    cases j with
+    | zero => exact h.2.symm.trans k.2
+    | succ j => exact absurd h.1 k.1
+  | succ n ih =>
+    cases j with
+    | zero => exact absurd k.1 h.1
+    | succ j => exact ih h.2 j k.2
 
 /-- The end of the parent pointers is unique. -/
-theorem Climb.unique (h : Climb m z x) : ∀ {y}, Climb m z y → x = y := by
-  induction h with
-  | stop right =>
-    rintro y (_ | ⟨left, _⟩)
-    · rfl
-    · exact absurd right left
-  | go left _ ih =>
-    rintro y (right | ⟨_, rest⟩)
-    · exact absurd right left
-    · exact ih rest
+theorem Climb.unique (h : Climb m z x) (k : Climb m z y) : x = y := by
+  obtain ⟨n, h⟩ := h
+  obtain ⟨j, k⟩ := k
+  induction n generalizing z j with
+  | zero =>
+    cases j with
+    | zero => exact h.2.symm.trans k.2
+    | succ j => exact absurd h.1 k.1
+  | succ n ih =>
+    cases j with
+    | zero => exact absurd k.1 h.1
+    | succ j => exact ih h.2 j k.2
 
 /-- The node before another one does not depend on the tree. -/
 theorem Before.unique (h : Before m y x) (k : Before m y z) : x = z := by

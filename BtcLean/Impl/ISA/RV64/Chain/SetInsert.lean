@@ -168,7 +168,7 @@ theorem Walking.movable (walk : Walking p lib H cell h t key k r m1 m u heap)
 set_option maxRecDepth 65536 in
 /-- What follows the walk. -/
 theorem insertWalked (cover : SetCover p lib H) (site : InsertSite p H h t key k R c r m1 m)
-    (placed : Placed p lib H cell h t key k r m1 m u heap) :
+    (placed : Descended p lib H cell h t key k r m1 m u heap) :
     Leads p lib ⟨coreRV64SetInsertBase + 120#64, u, heap⟩
       (Handed H ⟨coreRV64SetInsertBase, r, m⟩ (insertRanges h t r) fun q heap =>
         Since H [] (insertRanges h t r) 1 m heap ∧ InsertResult p H h t key k m1 q heap) := by

@@ -1,5 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Outputs
 import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Rule
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Ends
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Chosen
 
 /-!
   # The start of CheckWitnessMalleation of Core on RV64
@@ -29,18 +31,6 @@ theorem Regs.keep {l : List Nat} (h : Regs cell r u) (keeps : Keeps l q u)
     (keeps 9 (all 9 (by simp))).trans h.u9, (keeps 18 (all 18 (by simp))).trans h.u18,
     fun j mem => (keeps j (all j (by simp only [List.mem_cons] at mem ⊢; tauto))).trans
       (h.kept j mem)⟩
-
-/-- The transactions of the block in registers. -/
-structure Ends (p : Permissions) (a : Word) (tx : Tx) (xs : List Tx) (u : Nat → Word)
-    (heap : Memory) : Prop where
-  /-- The start. -/
-  u15 : u 15 = a
-  /-- The end. -/
-  u11 : u 11 = a + BitVec.ofNat 64 (16 * (tx :: xs).length)
-  /-- The records fit. -/
-  room : a.toNat + 16 * (tx :: xs).length < 2 ^ 63
-  /-- The records. -/
-  rows : Rows p (TxRefAt p) 16 a (tx :: xs) heap
 
 /-- The registers of a stage. -/
 local macro "registers" : tactic => `(tactic|
@@ -145,15 +135,6 @@ theorem flags (stage : Stage p lib H cell c r m u heap) (ends : Ends p a tx xs u
   rcases h with ⟨rfl, yes⟩ | ⟨rfl, no⟩
   · exact good _ _ now yes
   · exact bad _ _ now no
-
-/-- The output `k` has the commitment of the block. -/
-structure Chosen (tx : Tx) (k : Nat) : Prop where
-  /-- The index is valid. -/
-  lt : k < tx.body.outputs.val.length
-  /-- It is the result of the search. -/
-  scan : witnessCommitmentScan (-1) 0 tx.body.outputs.val = k
-  /-- The output has a commitment. -/
-  good : tx.body.outputs.val[k].isCoreWitnessCommitment = true
 
 /-- The search for the commitment has found the output `k` of the transaction at `d`. -/
 structure Found (p : Permissions) (tx : Tx) (k : Nat) (d : Word) (u : Nat → Word)
