@@ -22,6 +22,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `base_uint::operator>>=` | Core RV64 | [`leads_uintShr`](../BtcLean/Impl/ISA/RV64/Chain/UintShr.lean) |
 | `base_uint::operator*=` (word) | Core RV64 | [`leads_uintMulWord`](../BtcLean/Impl/ISA/RV64/Chain/UintMulWord.lean) |
 | `base_uint::bits` | Core RV64 | [`leads_uintBits`](../BtcLean/Impl/ISA/RV64/Chain/UintBits.lean) |
+| `base_uint::operator/=` | Core RV64 | [`leads_uintDiv`](../BtcLean/Impl/ISA/RV64/Chain/UintDiv.lean) |
 | `arith_uint256::SetCompact` | Core RV64 | [`leads_setCompact`](../BtcLean/Impl/ISA/RV64/Chain/SetCompact.lean) |
 | `CheckProofOfWork` | Core RV64 | [`leads_checkProofOfWork`](../BtcLean/Impl/ISA/RV64/Chain/CheckProofOfWork.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
