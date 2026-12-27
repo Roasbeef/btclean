@@ -22,8 +22,12 @@ def giveNat (v : State → Nat) (s : State) : State :=
 /-- `nat.setBytes` reads a big-endian number. -/
 def setBytes : State → State := giveNat fun s => reversed s.mem (s.regs 13) (s.regs 14).toNat
 
+/-- `nat.lsh` shifts the number at X13. -/
+def lsh : State → State := giveNat fun s =>
+  number s.mem (s.regs 13) (8 * (s.regs 14).toNat) * 2 ^ (s.regs 16).toNat
+
 variable {serve : Word → State → State} {S : Given} {pc : Word} {r : Nat → Word} {m : Memory}
-  {rs l : List (Word × Nat)} {depth n : Nat} {v : State → Nat}
+  {rs l old : List (Word × Nat)} {depth n : Nat} {v : State → Nat}
 
 private theorem reversed_lt (m : Memory) (a : Word) (n : Nat) : reversed m a n < 256 ^ n := by
   induction n with
@@ -41,7 +45,7 @@ theorem leads_giveNat (at_ : serve pc = giveNat v)
     Leads (program serve).p (program serve).lib ⟨pc, r, m⟩
       (Returned (program serve) ⟨pc, r, m⟩ rs 0x10000 fun q heap => ∃ len cap,
         q 11 = BitVec.ofNat 64 len ∧ q 12 = BitVec.ofNat 64 cap ∧
-          Fresh (program serve) m heap [] (q 10, 8 * cap) ∧
+          Fresh (program serve) m heap old (q 10, 8 * cap) ∧
           Owned access.readable access.writable 8 (q 10, 8 * cap) ∧
           Limbs heap (q 10) len cap w) := by
   have words := digits_le small
@@ -56,11 +60,26 @@ theorem leads_giveNat (at_ : serve pc = giveNat v)
     exact grows.returned rfl rfl ⟨digits w, digits w, rfl, rfl, take_fresh room,
       take_owned 8 rfl room, give_limbs (by omega) (by omega)⟩
 
+private theorem pow_le_bytes {s n : Nat} (le : s ≤ 8 * n) : 2 ^ s ≤ 256 ^ n := by
+  rw [show 256 = 2 ^ 8 from rfl, ← pow_mul]
+  exact Nat.pow_le_pow_right (by decide) le
+
 /-- The simple library meets the contracts of `math/big`. -/
-theorem bigLibrary (bytes : serve 0x11bf30#64 = setBytes) : BigLibrary (program serve) where
+theorem bigLibrary (bytes : serve 0x11bf30#64 = setBytes) (left : serve 0x119ce8#64 = lsh) :
+    BigLibrary (program serve) where
   setBytes S r m n ready _ _ _ size small _ := by
     refine leads_giveNat bytes ready (n := n) (by omega) ?_ (reversed_lt m (r 13) n)
     dsimp only
     rw [size, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  lsh S r m len cap v ready size _ src size' _ few shift _ limbs := by
+    have fit := limbs.fit
+    refine leads_giveNat left ready (n := 8 * len + 512) (by omega) ?_ ?_
+    · dsimp only
+      rw [src, size', size, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), limbs.value]
+    · have := limbs.lt
+      rw [Nat.pow_add, show 256 ^ (8 * len) = 2 ^ (64 * len) by
+        rw [show 256 = 2 ^ 8 from rfl, ← pow_mul]; congr 1; omega]
+      exact Nat.mul_lt_mul_of_lt_of_le this (pow_le_bytes shift)
+        (Nat.pow_pos (by decide))
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

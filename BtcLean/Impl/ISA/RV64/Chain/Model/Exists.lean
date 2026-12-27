@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.BtcdCompactToBig
 import BtcLean.Impl.ISA.RV64.Chain.BtcdHashToBig
 import BtcLean.Impl.ISA.RV64.Chain.Model.Images
 import BtcLean.Impl.ISA.RV64.Chain.Model.Library
@@ -14,7 +15,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Library
   * `exists_start`: there are a program and a memory that meet all assumptions
     at once. The arguments in the registers and the bytes of the input are
     free.
-  * `runs_hashToBig`: HashToBig returns in this program.
+  * `runs_hashToBig` and `runs_compactToBig`: these functions return in this
+    program.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -38,6 +40,7 @@ theorem exists_start (bytes : Array (BitVec 8)) (small : bytes.size ≤ 0x100000
       Constant S btcdRV64WordTypeBase btcdRV64WordType ∧
       Ready G S q m [(q 2 + 8#64, spill)] [(input, bytes.size)] (G.deep + depth)
         (calls * G.fee) ∧
+      Owned G.p.readable G.p.writable 8 (q 2 + 8#64, spill) ∧
       Shown G.p.readable 8 (input, bytes.size) ∧ Text.Mapped input bytes m := by
   refine ⟨simple, given (parts bytes),
     fun k => if k = 1 then 0#64 else if k = 2 then 0x28000000#64 else if k = 27 then
@@ -46,6 +49,7 @@ theorem exists_start (bytes : Array (BitVec 8)) (small : bytes.size ≤ 0x100000
     bigIntType_constant small, wordType_constant small, start_ready (images_fit small) guard_mem
       (show (0 : Word).toNat % 2 = 0 by decide) rfl
       ⟨?_, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩ ?_ ?_ ?_,
+    ⟨⟨show 0x28000008 % 8 = 0 by decide, ?_, fun _ _ => trivial⟩, ?_, fun i lt => ?_⟩,
     ⟨show 0x0f001000 % 8 = 0 by decide, ?_, fun _ _ => trivial⟩,
     (input_constant small).mapped⟩
   · dsimp only
@@ -62,6 +66,14 @@ theorem exists_start (bytes : Array (BitVec 8)) (small : bytes.size ≤ 0x100000
     omega
   · change calls * 0x10000 ≤ _
     omega
+  · change 0x28000008 + spill ≤ _
+    omega
+  · change 0x28000008 + spill ≤ _
+    omega
+  · change 0x10000000 ≤ (0x28000008#64 + BitVec.ofNat 64 i).toNat
+    dsimp only at lt
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    omega
   · change 0x0f001000 + bytes.size ≤ _
     omega
 
@@ -72,7 +84,7 @@ theorem runs_hashToBig (hash : Array (BitVec 8)) (size : hash.size = 32) :
       Leads G.p G.lib ⟨btcdRV64HashToBigBase, r, m⟩
         (Returned G ⟨btcdRV64HashToBigBase, r, m⟩ [(r 2 + 8#64, 8)] (2 * G.fee) fun q heap =>
           NewBig G m heap (q 10) (number m (r 10) 32)) := by
-  obtain ⟨G, S, r, m, args, rt, big, jumps, work, _, type, _, ready, shown, mapped⟩ :=
+  obtain ⟨G, S, r, m, args, rt, big, jumps, work, _, type, _, ready, _, shown, mapped⟩ :=
     exists_start hash (by omega) (fun _ => input) (spill := 8) (depth := 96) (calls := 2)
       (by decide) (by decide) (by decide)
   have at_ := args 10 (by decide) (by decide) (by decide)
@@ -80,5 +92,18 @@ theorem runs_hashToBig (hash : Array (BitVec 8)) (size : hash.size = 32) :
   rw [← at_] at mapped
   exact ⟨G, r, m, at_, mapped, leads_hashToBig rt big jumps work type ready
     ⟨Nat.mod_one _, shown.read⟩⟩
+
+/-- CompactToBig returns in this program, for each argument. -/
+theorem runs_compactToBig (x : Word) :
+    ∃ (G : Program) (r : Nat → Word) (m : Memory), r 10 = x ∧
+      Leads G.p G.lib ⟨btcdRV64CompactToBigBase, r, m⟩
+        (Returned G ⟨btcdRV64CompactToBigBase, r, m⟩ [(r 2 + 8#64, 8)] (3 * G.fee) fun q heap =>
+          NewBig G m heap (q 10) (compactBig (bitsOf (r 10)))) := by
+  obtain ⟨G, S, r, m, args, rt, big, jumps, work, _, type, word, ready, spill, _⟩ :=
+    exists_start #[] (by decide) (fun _ => x) (spill := 8) (depth := 128) (calls := 3)
+      (by decide) (by decide) (by decide)
+  exact ⟨G, r, m, args 10 (by decide) (by decide) (by decide),
+    leads_compactToBig rt big jumps work type word { ready with
+      shown := fun _ mem => by cases mem } spill⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.Model
