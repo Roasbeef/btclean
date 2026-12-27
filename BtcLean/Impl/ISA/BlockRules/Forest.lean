@@ -35,7 +35,9 @@ def forest (xs : List Hash256) : List Hash256 :=
       (x :: rest).getLast (by simp) :: forest (foldLevel (x :: rest).dropLast)
     else forest (foldLevel (x :: rest))
   termination_by xs.length
-  decreasing_by all_goals simp only [foldLevel_length, List.length_cons, List.length_dropLast] at *; omega
+  decreasing_by
+    all_goals simp only [foldLevel_length, List.length_cons, List.length_dropLast] at *
+    all_goals omega
 
 /-- The last of an odd number of nodes is a root. -/
 theorem forest_odd {xs : List Hash256} {x : Hash256} (even : xs.length % 2 = 0) :
@@ -65,7 +67,8 @@ theorem carry_forest (n : Nat) (xs : List Hash256) (x : Hash256) (len : xs.lengt
   induction n using Nat.strong_induction_on generalizing xs x with
   | _ n ih =>
     by_cases odd : n % 2 = 1
-    · obtain ⟨ys, y, rfl⟩ := (List.eq_nil_or_concat xs).resolve_left (by rintro rfl; simp at len; omega)
+    · obtain ⟨ys, y, rfl⟩ := (List.eq_nil_or_concat xs).resolve_left
+        (by rintro rfl; simp at len; omega)
       rw [List.concat_eq_append] at *
       rw [List.length_append, List.length_singleton] at len
       rw [forest_odd (by omega), carry, ite_eq_left odd, ih (n / 2) (by omega), List.append_assoc]

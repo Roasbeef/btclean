@@ -256,6 +256,7 @@ import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.CoreUintAMD64
 import BtcLean.Impl.ISA.BlockImages.CoreHeaderAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdSizesRV64
+import BtcLean.Impl.ISA.BlockRules.Forest
 import BtcLean.Impl.ISA.BlockRules.Sizes
 import BtcLean.Impl.ISA.RV64.Chain.Go.Text
 import BtcLean.Impl.ISA.RV64.Chain.Go.Slice
@@ -284,6 +285,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.ExistsCall
 import BtcLean.Impl.ISA.RV64.Chain.Model.HashLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.RunsHeader
 import BtcLean.Impl.ISA.BlockImages.BtcdSanityRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdMerkleRV64
+import BtcLean.Impl.ISA.RV64.Chain.MerkleTypes
 import BtcLean.Impl.ISA.RV64.Chain.Go.Globals
 import BtcLean.Impl.ISA.RV64.Chain.Go.Verdict
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockLibrary

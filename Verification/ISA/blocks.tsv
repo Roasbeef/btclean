@@ -102,6 +102,8 @@ BtcdJumpsRV64	btcdRV64	MemequalJump	runtime.memequal-tramp1	-	-
 BtcdJumpsRV64	btcdRV64	RandJump	runtime.rand-tramp1	-	-
 BtcdJumpsRV64	btcdRV64	MapFindJump	runtime.mapaccess2-tramp1	-	-
 BtcdJumpsRV64	btcdRV64	MapInsertJump	runtime.mapassign-tramp1	-	-
+BtcdJumpsRV64	btcdRV64	GrowSliceJump	runtime.growslice-tramp1	-	-
+BtcdJumpsRV64	btcdRV64	Barrier3Jump	runtime.gcWriteBarrier3-tramp1	-	-
 BtcdWorkRV64	btcdRV64	HashToBig	github.com/btcsuite/btcd/blockchain/internal/workmath.HashToBig	-	-
 BtcdWorkRV64	btcdRV64	CompactToBig	github.com/btcsuite/btcd/blockchain/internal/workmath.CompactToBig	-	-
 BtcdWorkRV64	btcdRV64	BigToCompact	github.com/btcsuite/btcd/blockchain/internal/workmath.BigToCompact	-	-
@@ -146,3 +148,16 @@ BtcdSanityRV64	btcdRV64	BlockSanity	github.com/btcsuite/btcd/blockchain.checkBlo
 BtcdSanityRV64	btcdRV64	RuleErrorType	-	0x51b560	48
 BtcdSanityRV64	btcdRV64	Limits	-	0x5d0870	1192
 BtcdSanityRV64	btcdRV64	ScriptLimits	-	0x5ce600	1008
+BtcdMerkleRV64	btcdRV64	MerkleBranches	github.com/btcsuite/btcd/blockchain.HashMerkleBranches	-	-
+BtcdMerkleRV64	btcdRV64	MerkleAdd	github.com/btcsuite/btcd/blockchain.(*rollingMerkleTreeStore).add	-	-
+BtcdMerkleRV64	btcdRV64	MerkleStore	github.com/btcsuite/btcd/blockchain.(*rollingMerkleTreeStore).calcMerkleRoot	-	-
+BtcdMerkleRV64	btcdRV64	MerkleRoot	github.com/btcsuite/btcd/blockchain.CalcMerkleRoot	-	-
+BtcdMerkleRV64	btcdRV64	TxHash	github.com/btcsuite/btcd/btcutil/v2.(*Tx).Hash	-	-
+BtcdMerkleRV64	btcdRV64	TxWitnessHash	github.com/btcsuite/btcd/btcutil/v2.(*Tx).WitnessHash	-	-
+BtcdMerkleRV64	btcdRV64	WireWitnessHash	github.com/btcsuite/btcd/wire/v2.(*MsgTx).WitnessHash	-	-
+BtcdMerkleRV64	btcdRV64	BlockTransactions	github.com/btcsuite/btcd/btcutil/v2.(*Block).Transactions	-	-
+BtcdMerkleRV64	btcdRV64	BranchesType	-	0x4aed20	48
+BtcdMerkleRV64	btcdRV64	ByteType	-	0x4a1a40	48
+BtcdMerkleRV64	btcdRV64	BoolType	-	0x4a1dc0	48
+BtcdMerkleRV64	btcdRV64	TxPointerType	-	0x52df20	48
+BtcdMerkleRV64	btcdRV64	TxBoxType	-	0x546d20	48
