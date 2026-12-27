@@ -9,8 +9,8 @@ import BtcLean.Impl.ISA.X86.SigCacheContract
   When the engine has a signature cache, checkSignature calls the method
   checkSignature of the cache. That method copies the signature hash, asks
   Exists whether the cache holds the check, and otherwise runs verifySigCheck
-  and on success calls Add. As on x86-64 the code of Exists and Add stays
-  outside the proof, so their behavior is a contract.
+  and on success calls Add. This module states what checkSignature needs from
+  Exists and Add. Both methods meet these contracts, see `SigCacheMade`.
 
   The contracts say the same as those for x86-64, and `Valid` is shared. A hit
   of the cache stands for a check that passes. Other goroutines share the
@@ -45,9 +45,9 @@ def Finds (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : Nat) (I : 
     Served p lib (fun t => Back s t ∧ (t.regs 10 &&& 0xff ≠ 0 → Valid hash sig key) ∧
       GoEffect p writerAssert H (s.regs 2) [(s.regs 2 + 8, slots - 8)] fee s.mem t.mem) s
 
-/-- Add, entered for the cache `sc` with the same arguments, returns. The call
-has `depth` bytes of stack, takes at most `fee` from the heap and writes only
-its argument slots. -/
+/-- Add, entered for the cache `sc` with the same arguments, returns if the
+check passes. The call has `depth` bytes of stack, takes at most `fee` from the
+heap and writes only its argument slots. -/
 def Adds (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : Nat) (I : Word → Prop)
     (start : Memory) (sc : Word) : Prop :=
   ∀ (hash sig key : List UInt8) (s : State),
@@ -55,7 +55,7 @@ def Adds (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : Nat) (I : W
     s.regs 10 = sc → hash.length = 32 → Stored (s.regs 2 + 8) hash s.mem →
     SliceArg p H ⟨s.regs 2, depth, slots⟩ s.mem (s.regs 11) (s.regs 12) (s.regs 13) sig →
     SliceArg p H ⟨s.regs 2, depth, slots⟩ s.mem (s.regs 14) (s.regs 15) (s.regs 16) key →
-    fee ≤ H.room s.mem →
+    Valid hash sig key → fee ≤ H.room s.mem →
     Served p lib (fun t => Back s t ∧
       GoEffect p writerAssert H (s.regs 2) [(s.regs 2 + 8, slots - 8)] fee s.mem t.mem) s
 
@@ -71,7 +71,7 @@ structure Cache (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : Nat)
   addCode : Linked p I start (btcdRV64SigCacheAddBase, btcdRV64SigCacheAdd)
   /-- Exists finds only checks that pass. -/
   finds : Finds p lib H depth fee I start sc
-  /-- Add returns. -/
+  /-- Add returns if it gets a check that passes. -/
   adds : Adds p lib H depth fee I start sc
 
 /-- The signature cache that an engine holds: none, or a cache that finds only

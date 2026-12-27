@@ -66,18 +66,16 @@ theorem ecdsa_run
     ⟨fun _ => trivial, fun _ _ => trivial⟩ check code
     frame cached (dv := 80 + V.depth) (by omega) pc even cache nonzero moves move.1 move.2
     ⟨record.aligned, record.span, record.key, again, record.hash⟩ digest
-    (fun t e at_ _ room => ?_) (fun valid => ?_) room).bind
+    (fun t e at_ _ room => ?_) (by unfold Valid; rw [ite_eq_right parses]) room).bind
     fun t ⟨back, bit, spent, _⟩ =>
       .done ⟨back, by rw [bit]; split <;> rfl, spent.grown, fun x safe => spent.kept x safe nofun⟩
-  · have f := e.frame
-    refine (WitnessVerify.kindRun (linkedMore code (fun _ => id) f.same)
-      verifies (given.now (fun _ => id) f.same) (f.enter le_rfl (Nat.zero_le _)).rebase
-      (show V.depth + 80 ≤ 80 + V.depth by omega)
-      e.pc e.even (by rw [at_]; exact record.kept fun x h => f.same x h.2) short digest
-      room).bind fun w reply => .done ⟨reply.back, reply.bit,
-        ⟨reply.grown, fun x safe _ => reply.kept x safe⟩, trivial⟩
-  unfold Valid at valid
-  rwa [ite_eq_right parses] at valid
+  have f := e.frame
+  refine (WitnessVerify.kindRun (linkedMore code (fun _ => id) f.same)
+    verifies (given.now (fun _ => id) f.same) (f.enter le_rfl (Nat.zero_le _)).rebase
+    (show V.depth + 80 ≤ 80 + V.depth by omega)
+    e.pc e.even (by rw [at_]; exact record.kept fun x h => f.same x h.2) short digest
+    room).bind fun w reply => .done ⟨reply.back, reply.bit,
+      ⟨reply.grown, fun x safe _ => reply.kept x safe⟩, trivial⟩
 
 /-- Every run of CheckSignature with a cache that finds only checks that pass
 returns the BIP340 verdict for a Schnorr check. The record also holds the
@@ -103,22 +101,20 @@ theorem schnorr_run
   refine (dispatch_run (v := Secp256k1.Schnorr.verify key hash sig) (records_carry p H)
     check code frame cached (dv := e + 80) (by omega) pc even cache nonzero moves move.1 move.2
     ⟨record.aligned, record.span, record.key, forCache, record.hash⟩ digest
-    (fun t en at_ cached room => ?_) (fun valid => ?_) room).bind
+    (fun t en at_ cached room => ?_) (by unfold Valid; rw [ite_eq_left xonly, part]) room).bind
     fun t ⟨back, bit, spent, keeps⟩ => .done ⟨back, by rw [bit]; split <;> rfl,
       ⟨spent.grown, spent.kept, keeps.1, keeps.2⟩⟩
-  · have f := en.frame
-    refine (Taproot.kindRun (linkedMore code (fun _ => id) f.same)
-      (linkedMore verify (fun _ => id) f.same) calls (f.enter le_rfl (Nat.zero_le _)).rebase cached
-      (show e + 80 ≤ e + 80 from le_rfl) en.pc en.even
-      (by rw [at_]; exact record.kept fun x h => f.same x h.2) short digest
-      (by
-        rw [at_]
-        exact fun size => (f.read ((record.span.field 8 8 (by decide)).mono
-          fun _ h => h.2)).trans_ne (full size)) room).bind
-      fun w ⟨back, bit, effect⟩ =>
-        .done ⟨back, bit, effect.spent, effect.tables, effect.cached⟩
-  unfold Valid at valid
-  rwa [ite_eq_left xonly, part] at valid
+  have f := en.frame
+  refine (Taproot.kindRun (linkedMore code (fun _ => id) f.same)
+    (linkedMore verify (fun _ => id) f.same) calls (f.enter le_rfl (Nat.zero_le _)).rebase cached
+    (show e + 80 ≤ e + 80 from le_rfl) en.pc en.even
+    (by rw [at_]; exact record.kept fun x h => f.same x h.2) short digest
+    (by
+      rw [at_]
+      exact fun size => (f.read ((record.span.field 8 8 (by decide)).mono
+        fun _ h => h.2)).trans_ne (full size)) room).bind
+    fun w ⟨back, bit, effect⟩ =>
+      .done ⟨back, bit, effect.spent, effect.tables, effect.cached⟩
 
 /-- The needs of a check with a signature cache whose methods need `dc` bytes of
 stack and take at most `feeC` from the heap. -/

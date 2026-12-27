@@ -116,7 +116,7 @@ theorem dispatch_run (carries : Carries p H T)
       t.regs 10 = s.regs 11 → writerAssert.Cached p H t.mem → feeV ≤ H.room t.mem →
       Served p lib (fun w => Back t w ∧ w.regs 10 &&& 0xff = (if v then 1 else 0) ∧
         GoSpent H (t.regs 2) [] feeV t.mem w.mem ∧ T t.mem w.mem) t)
-    (sure : Valid hash sig key → v = true) (room : fee + feeV + fee ≤ H.room s.mem) :
+    (sure : Valid hash sig key ↔ v = true) (room : fee + feeV + fee ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧ t.regs 10 = (if v then 1 else 0) ∧
       GoSpent H (s.regs 2) [] (fee + feeV + fee) s.mem t.mem ∧ T s.mem t.mem) s := by
   have base : GoLocals writerAssert p H ⟨s.regs 2, D, 0⟩ (s.regs 27) I s.mem s.mem [] [] 0 s.mem :=

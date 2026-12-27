@@ -71,7 +71,7 @@ private theorem copied {w : Nat → Word} (holds : ∀ f ∈ quad 8 w, readLE he
   rfl
 
 /-- Every run of the method returns the verdict `v` of verifySigCheck. The
-check passes if the cache holds it, and then `v` is true. -/
+verdict is true exactly if the check passes. -/
 theorem method_run (carries : Carries p H T)
     (enter : GoEnter p H depth 24 here btcdRV64SigCacheCheck I start s)
     (cache : Cache p lib H dc fee I start (s.regs 10)) (moves : Moves p lib)
@@ -85,7 +85,7 @@ theorem method_run (carries : Carries p H T)
       t.regs 10 = s.regs 11 → writerAssert.Cached p H t.mem → feeV ≤ H.room t.mem →
       Served p lib (fun w => Back t w ∧ w.regs 10 &&& 0xff = (if v then 1 else 0) ∧
         GoSpent H (t.regs 2) [] feeV t.mem w.mem ∧ T t.mem w.mem) t)
-    (sure : Valid hash sig key → v = true) (room : fee + feeV + fee ≤ H.room s.mem) :
+    (sure : Valid hash sig key ↔ v = true) (room : fee + feeV + fee ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧ t.regs 10 = (if v then 1 else 0) ∧
       GoSpent H (s.regs 2) [(s.regs 2 + 8, 16)] (fee + feeV + fee) s.mem t.mem ∧
       T s.mem t.mem) s := by
@@ -193,7 +193,7 @@ theorem method_run (carries : Carries p H T)
           rw [stack7]
           exact copied (fun f mem => c7.kept.holds f (List.mem_append_left _ mem)) rfl bytes)
         (by rw [stack7, x11, x12, x13]; exact sigArg)
-        (by rw [stack7, x14, x15, x16]; exact keyArg)
+        (by rw [stack7, x14, x15, x16]; exact keyArg) (sure.mpr rfl)
         (by omega)).bind fun t8 ⟨back8, effect8⟩ => ?_
       have c8 := (c7.forget fun q mem => List.mem_append_right _ mem).called at7 effect8
         (of_decide_eq_true rfl) (by decide)
@@ -202,6 +202,6 @@ theorem method_run (carries : Carries p H T)
           (carries.trans keeps (carries.effect c8.effect)) (by omega) rfl ends)
   exact RV64.Served.block (found c4 cache.check (by field_mem) enter.even run4 hit) fun t5 ends =>
     .done (done (r := true) (b.after c4) (carries.effect c4.effect) (by omega)
-      (sure (valid4 hit)).symm ends)
+      (sure.mp (valid4 hit)).symm ends)
 
 end BtcLean.Impl.ISA.RV64.SigCache
