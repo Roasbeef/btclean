@@ -52,6 +52,7 @@ theorem PoolHeld.spare {a : Word} (h : PoolHeld p H P cells free (a, 8 * i) link
     lists := fun j lt' => ?_
     sizes := fun c mem => ?_
     whole := rfl
+    short := Nat.zero_le _
     inside := ?_
     apart := ?_
     blocks := h.lasting (F := []) step.plain (by simp)
@@ -114,6 +115,7 @@ theorem PoolHeld.chunk {a : Word} (h : PoolHeld p H P cells free rest links chun
     size := ?_
     lists := h.lists_kept step off ?_ ?_
     whole := by simp
+    short := le_refl _
     inside := ?_
     apart := List.pairwise_cons.mpr ⟨fun c mem => ?_, (List.pairwise_cons.mp h.apart).2⟩
     blocks := ?_

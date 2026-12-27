@@ -53,6 +53,8 @@ structure PoolHeld (p : Permissions) (H : Heap (Data p)) (P : Word)
   sizes : ∀ c ∈ free, ∃ i, 0 < i ∧ i < 19 ∧ c.2 = 8 * i
   /-- The size of the unused end. -/
   whole : rest.2 % 8 = 0
+  /-- It is not larger than a chunk. -/
+  short : rest.2 ≤ 262144
   /-- All of it lies in the chunks. -/
   inside : ∀ c ∈ rest :: (free ++ cells), ∃ f ∈ chunks, PieceOf c f
   /-- The cells do not overlap. -/

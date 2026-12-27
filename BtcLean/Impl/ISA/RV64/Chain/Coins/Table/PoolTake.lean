@@ -24,6 +24,19 @@ variable {p : Permissions} {H : Heap (Data p)} {P x : Word} {cells free : List (
   {rest c f : Word × Nat} {links chunks T X : List (Word × Nat)} {i j k n o : Nat}
   {m heap : Memory}
 
+/-- The first cell of a list that is not empty. -/
+theorem PoolHeld.first (h : PoolHeld p H P cells free rest links chunks m) (lt : i < 19)
+    (first : readLE m (headOf P i).1 8 = x) (some : x ≠ 0#64) :
+    ∃ xs, cellsOf free (8 * i) = x :: xs := by
+  have list := h.lists i lt
+  cases eq : cellsOf free (8 * i) with
+  | nil =>
+    rw [eq] at list
+    exact absurd (first.symm.trans list) some
+  | cons y ys =>
+    rw [eq] at list
+    exact ⟨ys, by rw [← first, ← list.1]⟩
+
 /-- A free cell gets in use. The step has written its successor to the head of the list. -/
 theorem PoolAt.pop (h : PoolAt p H P cells free rest links chunks m) (lt : i < 19)
     (first : readLE m (headOf P i).1 8 = x) (some : x ≠ 0#64) (step : Since H [] T k m heap)
@@ -31,15 +44,7 @@ theorem PoolAt.pop (h : PoolAt p H P cells free rest links chunks m) (lt : i < 1
     (now : readLE heap (headOf P i).1 8 = readLE m x 8) :
     (x, 8 * i) ∈ free ∧
       PoolAt p H P ((x, 8 * i) :: cells) (free.erase (x, 8 * i)) rest links chunks heap := by
-  obtain ⟨xs, list⟩ : ∃ xs, cellsOf free (8 * i) = x :: xs := by
-    have list := h.lists i lt
-    cases eq : cellsOf free (8 * i) with
-    | nil =>
-      rw [eq] at list
-      exact absurd (first.symm.trans list) some
-    | cons y ys =>
-      rw [eq] at list
-      exact ⟨ys, by rw [← first, ← list.1]⟩
+  obtain ⟨xs, list⟩ := h.first lt first some
   have mem : (x, 8 * i) ∈ free := mem_cells.mp (by rw [list]; exact .head _)
   have order : (rest :: (free.erase (x, 8 * i) ++ (x, 8 * i) :: cells)).Perm
       (rest :: (free ++ cells)) := by
@@ -118,6 +123,7 @@ theorem PoolAt.cut {a : Word} (h : PoolAt p H P cells free (a, n) links chunks m
     size := ?_
     lists := h.lists_kept step off ?_ ?_
     whole := by dsimp only at wholes ⊢; omega
+    short := (Nat.sub_le _ _).trans h.short
     inside := ?_
     apart := (order.pairwise_iff fun gap => gap.symm).mpr ?_
     blocks := h.lasting (F := []) step.plain (by simp)

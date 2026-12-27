@@ -730,6 +730,13 @@ def coreRV64CacheGetCoin : Array (BitVec 8) := #[
     0x93, 0x85, 0xa5, 0xe3, 0x17, 0xa5, 0x3c, 0x00, 0x13, 0x05, 0xa5, 0xe6,
     0x97, 0xd0, 0xb3, 0xff, 0xe7, 0x80, 0x20, 0x70]
 
+/-- Linked address of _ZNSt8__detail15_List_node_base7_M_hookEPS0_. -/
+def coreRV64ListHookBase : BitVec 64 := 0x85ac8e
+
+/-- Bytes of _ZNSt8__detail15_List_node_base7_M_hookEPS0_ in increasing address order. -/
+def coreRV64ListHook : Array (BitVec 8) := #[
+    0x9c, 0x65, 0x0c, 0xe1, 0x1c, 0xe5, 0x88, 0xe3, 0x88, 0xe5, 0x82, 0x80]
+
 /-- Linked address of the constant. -/
 def coreRV64HashStartBase : BitVec 64 := 0x9b22d0
 
@@ -777,6 +784,8 @@ inductive CoreCoinsRV64 where
   | allocateBuckets
   /-- See `coreRV64CacheGetCoin`. -/
   | cacheGetCoin
+  /-- See `coreRV64ListHook`. -/
+  | listHook
 
 /-- The image of each function. -/
 def CoreCoinsRV64.image : CoreCoinsRV64 → CodeImage
@@ -798,5 +807,6 @@ def CoreCoinsRV64.image : CoreCoinsRV64 → CodeImage
   | .rehashNodes => ⟨coreRV64RehashNodesBase, coreRV64RehashNodes⟩
   | .allocateBuckets => ⟨coreRV64AllocateBucketsBase, coreRV64AllocateBuckets⟩
   | .cacheGetCoin => ⟨coreRV64CacheGetCoinBase, coreRV64CacheGetCoin⟩
+  | .listHook => ⟨coreRV64ListHookBase, coreRV64ListHook⟩
 
 end BtcLean.Impl.ISA.BlockImages

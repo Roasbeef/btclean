@@ -814,6 +814,15 @@ def coreAMD64CacheGetCoin : Array (BitVec 8) := #[
     0x24, 0xf4, 0x52, 0x00, 0x48, 0x8d, 0x3d, 0x2b, 0xf4, 0x52, 0x00, 0xe8,
     0xbc, 0x82, 0x9b, 0xff, 0xe8, 0xf7, 0xd9, 0xff, 0xff]
 
+/-- Linked address of _ZNSt8__detail15_List_node_base7_M_hookEPS0_. -/
+def coreAMD64ListHookBase : BitVec 64 := 0xb025d0
+
+/-- Bytes of _ZNSt8__detail15_List_node_base7_M_hookEPS0_ in increasing address order. -/
+def coreAMD64ListHook : Array (BitVec 8) := #[
+    0xf3, 0x0f, 0x1e, 0xfa, 0x48, 0x8b, 0x46, 0x08, 0x66, 0x48, 0x0f, 0x6e,
+    0xc6, 0x66, 0x48, 0x0f, 0x6e, 0xc8, 0x66, 0x0f, 0x6c, 0xc1, 0x0f, 0x11,
+    0x07, 0x48, 0x89, 0x38, 0x48, 0x89, 0x7e, 0x08, 0xc3]
+
 /-- The functions of CoreCoinsAMD64. -/
 inductive CoreCoinsAMD64 where
   /-- See `coreAMD64FetchCoin`. -/
@@ -852,6 +861,8 @@ inductive CoreCoinsAMD64 where
   | allocateBuckets
   /-- See `coreAMD64CacheGetCoin`. -/
   | cacheGetCoin
+  /-- See `coreAMD64ListHook`. -/
+  | listHook
 
 /-- The image of each function. -/
 def CoreCoinsAMD64.image : CoreCoinsAMD64 → CodeImage
@@ -873,5 +884,6 @@ def CoreCoinsAMD64.image : CoreCoinsAMD64 → CodeImage
   | .rehashNodes => ⟨coreAMD64RehashNodesBase, coreAMD64RehashNodes⟩
   | .allocateBuckets => ⟨coreAMD64AllocateBucketsBase, coreAMD64AllocateBuckets⟩
   | .cacheGetCoin => ⟨coreAMD64CacheGetCoinBase, coreAMD64CacheGetCoin⟩
+  | .listHook => ⟨coreAMD64ListHookBase, coreAMD64ListHook⟩
 
 end BtcLean.Impl.ISA.BlockImages

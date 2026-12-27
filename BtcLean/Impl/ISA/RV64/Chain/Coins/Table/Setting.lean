@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Coins.AlignedLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointHash
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.GrowthLibrary
 
@@ -28,6 +29,8 @@ structure CoinSetting (p : Permissions) (lib : Library) (H : Heap (Data p)) (cel
   start : HashStart p m
   /-- The allocator. -/
   heaps : lib.Covers (heapLibrary H)
+  /-- The allocator functions with an alignment. -/
+  aligned : lib.Covers (alignedLibrary H)
   /-- `memcmp`. -/
   compare : lib.Covers (compareLibrary p)
   /-- The growth policy. -/

@@ -97,6 +97,15 @@ theorem heads_apart (one : i < 19) (two : j < 19) (ne : i ≠ j) :
   · exact (slice_apart (by omega) (by omega)).symm
   · exact slice_apart (by omega) (by omega)
 
+/-- The program may use the heads of the lists. -/
+theorem PoolHeld.head_owned (h : PoolHeld p H P cells free rest links chunks m) (lt : i < 19) :
+    Owned p.readable p.writable 8 (headOf P i) := by
+  have := h.object.aligned
+  refine ⟨⟨?_, h.object.read.field (32 + 8 * i) 8 (by omega)⟩,
+    h.object.write.field (32 + 8 * i) 8 (by omega)⟩
+  simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at this ⊢
+  omega
+
 /-- The object of the pool is apart from its free cells. -/
 theorem PoolHeld.free_off (h : PoolHeld p H P cells free rest links chunks m) {q : Word × Nat}
     (mem : c ∈ rest :: (free ++ cells)) (part : Part q (P, 200)) : Apart q c :=
