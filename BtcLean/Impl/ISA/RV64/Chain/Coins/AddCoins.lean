@@ -47,8 +47,8 @@ theorem putRound (cover : lib.Covers (heapLibrary H)) (add : AddsCoins V lib m)
   rintro ⟨pc, u₁, heap₁⟩ ⟨at_, regs₁, u22, u19, saved₁, words₁, since₁, same₁, txid⟩
   dsimp only at at_ regs₁ u22 u19 saved₁ words₁ since₁ same₁ txid
   subst at_
-  refine (putPlace cover site lt now.same now.mine (now.room site.room most) regs₁ u22 u19 saved₁
-    words₁ since₁ same₁ txid).bind ?_
+  refine (putPlace cover site lt now.same now.mine ((now.room site.room most).imp fun _ =>
+    V.room_heap) regs₁ u22 u19 saved₁ words₁ since₁ same₁ txid).bind ?_
   rintro ⟨pc, u₂, heap₂⟩ ⟨at_, d, src, u10, u15, u14, place, text⟩
   dsimp only at at_ u10 u15 u14 place text
   subst at_

@@ -72,10 +72,10 @@ theorem totalHash (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V
         by rw [below]; exact fun f mem => (now.away f mem).mono_right low,
         by rw [w10]; exact site.object.frozen now.same, site.inverses.frozen now.same,
         by rw [w11]; exact now.view, site.found, site.count, site.small⟩
-      (now.room total.room (by unfold totalRoom; omega))) keep ?_
+      (by rw [w11]; exact now.room total.room (by unfold totalRoom; omega))) keep ?_
     rintro x fin x2 kept' - ⟨x10, step, F'', grown, view⟩ still
     rw [w1]
-    rw [below] at step
+    rw [below, w11] at step
     replace now := (now.access step still grown (w11 ▸ view) (by simpa using
       ⟨low, by region⟩)).less (k := tx.sumOverInputs (hashRoom V) coins) (by omega)
     obtain ⟨-, u8, u9, u18, u22, u25, kept⟩ := id wregs

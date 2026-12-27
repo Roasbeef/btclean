@@ -46,7 +46,7 @@ theorem redeemEnter {stop s : Word} (site : RedeemSite p H r lock sig m)
     (saved : RedeemSaved p lib cell r heap) (old : Changes [(r 2 - 4368#64, 4368)] m heap)
     (u2 : u 2 = r 2 - 160#64) (u8 : u 8 = r 11) (u22 : u 22 = cell)
     (kept : Keeps [3, 4, 24, 25, 26, 27] u r) (text : BytesAt p s sig m)
-    (place : Placed (r 11) s sig.length m) (stop_ : stop = s + BitVec.ofNat 64 sig.length) :
+    (place : ScriptPlaced (r 11) s sig.length m) (stop_ : stop = s + BitVec.ofNat 64 sig.length) :
     Leads p lib ⟨coreRV64RedeemSigOpCountBase + 48#64, u, heap⟩
       (RedeemWalk p lib H cell r sig m stop sig) := by
   obtain ⟨link, stack, taken, lockAt, sigAt, small, room⟩ := site

@@ -38,8 +38,8 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
 def HashBack (V : CoinView p H) (r : Nat → Word) (utxos : UtxoSet) (F : List (Word × Nat))
     (cost n : Nat) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64GetP2SHSigOpCountBase, r, m⟩ (F ++ [(r 2 - 65648#64, 65648)]) fun q heap =>
-    q 10 = sx (word n) ∧ Through H F [(r 2 - 65648#64, 65648)] cost m heap ∧
-      ∃ F', Grown H m F F' ∧ V.holds (r 11) utxos F' heap
+    q 10 = sx (word n) ∧ Through H (V.room (r 11)) F [(r 2 - 65648#64, 65648)] cost m heap ∧
+      ∃ F', Spread H m F F' ∧ V.holds (r 11) utxos F' heap
 
 set_option maxRecDepth 65536 in
 /-- The end of the function. -/
@@ -56,7 +56,8 @@ theorem hashEnd (link : (r 1).toNat % 2 = 0)
   replace now := fun _ : Unit => now
   rv_run code'
   rv_run code'
-  refine handed_back link rfl ?_ ?_ (now ()).step.keeps ⟨?_, (now ()).step.less few, F',
+  refine handed_back link rfl ?_ ?_
+    (now ()).step.keeps ⟨?_, (now ()).step.less (fun _ => V.room_less) few, F',
     (now ()).grown, (now ()).view⟩
   · rv_fact
   · rv_keeps
@@ -92,19 +93,21 @@ theorem hashStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.im
   have part : Part (r 2 - 112#64, 112) (r 2 - 65648#64, 65648) := by region
   have still := changes_frozen (p := p) stores (by simpa using by region)
   have step := Since.changes (H := H) stores (by simpa using taken_part taken part)
+  have clear : ∀ q ∈ [] ++ [(r 2 - 112#64, 112)], ∀ f ∈ F, Apart q f := by
+    simpa using fun a n mem => ((off (a, n) mem).mono_right part).symm
   have now : Viewing V lib cell r (r 2 - 65648#64, 65648) (r 11) utxos F m 0 F mid := {
     frame := by region
     taken := taken
     off := off
     saved := saved
     step := (step.parts (T := [(r 2 - 65648#64, 65648)]) (by simpa using part)).beside
+      (V.room_after view step still clear)
     same := still
     grown := .refl
-    view := V.after view step still (by
-      simpa using fun a n mem => ((off (a, n) mem).mono_right part).symm) }
+    view := V.after view step still clear }
   rw [add_sub_cancel_word]
-  have coinbase := coinbase_iff rows
-  clear stores still step view first last
+  have coinbase := coinbase_point_iff rows
+  clear stores still step clear view first last
   have finish (q : Nat → Word) (none : tx.Coinbase ∨ tx.body.inputs.val.length = 0)
       (q2 : q 2 = r 2 - 112#64) (q22 : q 22 = cell) (q21 : q 21 = 0#64)
       (kept : Keeps [3, 4, 26, 27] q r) :
@@ -123,8 +126,8 @@ theorem hashStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.im
       rw [Nat.mul_zero, BitVec.add_zero] at this
       exact this.record
     rv_run code' 202
-    refine (leads_scan (b := start) (cur := 15) (fun i lt w same at_ => hashScan saved.code shown'
-      i lt w (by rw [same 12 (by decide)]; rv_fact) at_) (by rv_fact)).bind ?_
+    refine (leads_nullScan (b := start) (cur := 15) (fun i lt w same at_ => hashScan saved.code
+      shown' i lt w (by rw [same 12 (by decide)]; rv_fact) at_) (by rv_fact)).bind ?_
     rintro ⟨pc, q, out⟩ ⟨rfl, same, ⟨at_, j, lt, other⟩ | ⟨at_, zeros⟩⟩
     all_goals dsimp only at at_ same
     all_goals subst at_

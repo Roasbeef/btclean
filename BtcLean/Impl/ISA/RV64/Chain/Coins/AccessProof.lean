@@ -58,7 +58,7 @@ theorem accessesCoins (host : Host p lib cell m₀) (code : Linked p CoreCoinsRV
   refine leads_fetch (fetch.frozen later) same (site.next stores same part (by rw [w1]; decide)
     (by rw [below]; exact low) (by rw [below]; region) w10 w11) keep ?_
   intro q out F' q2 kept' still step grown view shown
-  rw [below] at step
+  rw [below, w10] at step
   rw [w10] at view
   have copy : Copy mid out (r 2 - 32#64) (r 2 - 32#64) 32 :=
     now.copy step part (by simpa using by region)
@@ -87,7 +87,8 @@ theorem accessesCoins (host : Host p lib cell m₀) (code : Linked p CoreCoinsRV
     obtain ⟨a, x10⟩ : ∃ a, x 10 = a := ⟨_, rfl⟩
     rv_run code'
     rv_run code'
-    refine handed_back site.link rfl ?_ ?_ (now ()).step.keeps ⟨(now ()).step.less (by omega), F',
+    refine handed_back site.link rfl ?_ ?_
+      (now ()).step.keeps ⟨(now ()).step.less (fun _ => V.room_less) (by omega), F',
       (now ()).grown, (now ()).view, ?_⟩
     · rv_fact
     · rv_keeps

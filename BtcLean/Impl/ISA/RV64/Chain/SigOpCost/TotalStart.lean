@@ -79,17 +79,19 @@ theorem totalStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.i
   have part : Part (r 2 - 112#64, 112) (r 2 - 65760#64, 65760) := by region
   have still := changes_frozen (p := p) stores (by simpa using by region)
   have step := Since.changes (H := H) stores (by simpa using taken_part taken part)
+  have clear : ∀ q ∈ [] ++ [(r 2 - 112#64, 112)], ∀ f ∈ F, Apart q f := by
+    simpa using fun a n mem => ((off (a, n) mem).mono_right part).symm
   have now : Viewing V lib cell r (r 2 - 65760#64, 65760) (r 11) utxos F m 0 F mid := {
     frame := by region
     taken := taken
     off := off
     saved := saved
     step := (step.parts (T := [(r 2 - 65760#64, 65760)]) (by simpa using part)).beside
+      (V.room_after view step still clear)
     same := still
     grown := .refl
-    view := V.after view step still (by
-      simpa using fun a n mem => ((off (a, n) mem).mono_right part).symm) }
-  clear stores step view
+    view := V.after view step still clear }
+  clear stores step view clear
   replace object := total.site.object.frozen still
   have code'' := now.saved.code
   rv_call (leads_legacySigOpCount (tx := tx) now.saved.host now.saved.callees) with q out changes
@@ -103,7 +105,7 @@ theorem totalStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.i
   obtain ⟨⟨shown, fixed⟩, start, first, last, room, rows⟩ :=
     (total.site.object.frozen now.same).inputs
   have begin_ := total.site.object.inputs.header.first now.same 8 (by decide)
-  have coinbase := coinbase_iff rows
+  have coinbase := coinbase_point_iff rows
   rw [← begin_, first]
   have finish (w : Nat → Word)
       (w8 : w 8 = BitVec.signExtend 64 (BitVec.setWidth 32 (word tx.legacySigOpCount) <<< 2) <<<
@@ -127,7 +129,7 @@ theorem totalStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.i
       rw [Nat.mul_zero, BitVec.add_zero] at this
       exact this.record
     rv_run code' 284
-    refine (leads_scan (b := start) (cur := 15) (fun i lt w same at_ => totalScan now.saved.code
+    refine (leads_nullScan (b := start) (cur := 15) (fun i lt w same at_ => totalScan now.saved.code
       shown' i lt w (by rw [same 13 (by decide)]; rv_fact) at_) (by rv_fact)).bind ?_
     rintro ⟨pc, w, out'⟩ ⟨rfl, same, ⟨at_, j, lt, other⟩ | ⟨at_, zeros⟩⟩
     all_goals dsimp only at at_ same
