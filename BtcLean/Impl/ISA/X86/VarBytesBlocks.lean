@@ -17,6 +17,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Segwit (Fields)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Wire (Port Sink)
 
 set_option maxRecDepth 32768
 

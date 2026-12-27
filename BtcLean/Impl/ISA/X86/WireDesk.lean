@@ -1,5 +1,5 @@
+import BtcLean.Impl.ISA.WireHolds
 import BtcLean.Impl.ISA.X86.GoPush
-import BtcLean.Impl.ISA.X86.WireHolds
 import BtcLean.Impl.ISA.X86.WireServes
 
 /-!
@@ -14,6 +14,7 @@ namespace BtcLean.Impl.ISA.X86.Wire
 open BtcLean.Impl.Btcd.RiscV (Word Memory DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Wire (Port)
 
 /-- The writer holds the bytes `msg`, and a routine with the stack area `a` may
 write the objects of the port. -/

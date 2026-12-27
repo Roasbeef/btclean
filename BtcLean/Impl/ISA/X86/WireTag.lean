@@ -22,6 +22,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize
+open BtcLean.Impl.ISA.Wire (Integer Port Sink)
 
 set_option maxRecDepth 32768
 
@@ -32,11 +33,11 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {n : Integer} {tab sink 
 writer and returns nil. -/
 theorem tag_run {v : Word} (enter : GoEnter p H depth 56 Tag.here btcdAMD64BinaryWrite I start s)
     (loans : Loans p lib H d I start) (tags : Tags p I start)
-    (tables : n.Loaded p I start)
+    (tables : Integer.Loaded n p I start)
     (serves : (Port.bare tab sink kind).Serves p lib H d I start)
     (deep : 432 ≤ depth ∧ 216 + d ≤ depth)
     (desk : Desk p H ⟨s.regs 4, depth, 56⟩ I (.bare tab sink kind) msg s.mem)
-    (args : Tag.Args n.type.1 tab sink ptr s)
+    (args : Tag.Args (Integer.type n).1 tab sink ptr s)
     (source : Source p H ⟨s.regs 4, depth, 56⟩ s.mem ptr n.width)
     (value : readLE s.mem ptr n.width = v) (short : kind.Fits (msg.length + n.width))
     (room : H.charge n.width + kind.fee ≤ H.room s.mem) :

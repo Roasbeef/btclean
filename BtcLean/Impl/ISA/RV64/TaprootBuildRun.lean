@@ -191,6 +191,7 @@ theorem VerifierTools.widen {A : StackArea} {J : Word → Prop} {m : Memory}
     hash := h.hash.widen f
     texts := fun t mem => (h.texts t mem).widen f
     table := h.table.widen f
+    annex := h.annex.widen (fun _ => .inl) f.same
     quiet := ⟨h.quiet.1.mono fun _ h => ⟨h.1, .inl h.2⟩,
       (f.read (h.quiet.1.mono fun _ h => h.2)).trans h.quiet.2⟩ }
 

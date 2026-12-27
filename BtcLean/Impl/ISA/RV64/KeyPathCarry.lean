@@ -134,9 +134,12 @@ theorem BuildTools.carry (h : BuildTools p lib H depth I m e fee most) (sub : �
       texts := fun t mem => moved (hash.texts t mem) sub same
       constants := fun t mem => held (hash.constants t mem) sub same
       types := fun k => held (hash.types k) sub same
+      buffer := hash.buffer.widen sub same
       wire := hash.wire.widen sub same
-      deep := deep }, fun t mem => moved (texts t mem) sub same, held table sub same, annex,
-      schnorr, ⟨quiet.1.mono fun x h => ⟨h.1, sub x h.2⟩, ?_⟩⟩,
+      writers := hash.writers.widen sub same
+      tagged := hash.tagged.widen sub same
+      deep := deep }, fun t mem => moved (texts t mem) sub same, held table sub same,
+      annex.widen sub same, schnorr, ⟨quiet.1.mono fun x h => ⟨h.1, sub x h.2⟩, ?_⟩⟩,
     ⟨fun t mem => moved (parse t mem) sub same, held type sub same, schnorr', errors⟩,
     moved text sub same⟩
   exact (read_kept (fun x (at_ : p.readable x ∧ I x) => same x at_.2) quiet.1).trans quiet.2

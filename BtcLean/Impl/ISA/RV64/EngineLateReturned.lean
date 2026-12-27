@@ -13,7 +13,8 @@ import BtcLean.Impl.ISA.RV64.EngineLateModel
     engine and a nil error. The engine points to new hashes and to a new table
     with all spent outputs.
   * The hashes are valid for the version 0 rules if a spent output is no Taproot
-    output.
+    output. They are valid for the Taproot rules if an input with a regular
+    outpoint spends a Taproot output.
   * The heap and the stack are then ready for Execute.
 -/
 
@@ -38,22 +39,35 @@ variable {p : Permissions} {lib : Library} {live I : Word → Prop} {respond : S
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count sig.length}
 
 /-- NewEngine has returned to its caller with the engine `vm`, and the hashes at `x` are its own.
-The heap and the stack are ready for Execute. -/
-structure ReturnedLate (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Prop)
+The table at `q` has the spent outputs. The heap and the stack are ready for Execute, whose inputs
+are in `J`. -/
+structure ReturnedLate (p : Permissions) (H : GoHeap) (a : StackArea) (I J : Word → Prop)
     (room : Nat) (hash : Bool) (g : Fin 4 → Word) (vm pair main alt : Word) (r : Nat → Word)
-    (m : Memory) (script len cap : Word) (outs : List TxOut) (body : TxBody) (x : Word)
-    (t : State) : Prop where
+    (m : Memory) (script len cap : Word) (outs : List TxOut) (most : Nat) (body : TxBody)
+    (q x : Word) (t : State) : Prop where
   /-- The state for the caller. -/
   rested : Rested hash g I vm pair main alt r x m script len cap t
-  /-- The object with the hashes is one more input of Execute. -/
-  arrival : Arrival p H a (r 27) (fun y => I y ∨ Hits (x, 256) y) vm pair main alt t.mem
+  /-- The heap and the stack. -/
+  arrival : Arrival p H a (r 27) J vm pair main alt t.mem
+  /-- The older inputs are inputs of Execute. -/
+  wide : ∀ y, I y → J y
   /-- The heap that is left. -/
   left : room ≤ H.room t.mem
   /-- The pointer to the hashes is not nil. -/
-  some : x ≠ 0
+  present : x ≠ 0
   /-- The hashes for version 0. -/
   hashes : ∀ out ∈ outs, ¬TapScript out.scriptPubKey.code.val →
-    CachedHashes (ISA.Multisig.Seen p fun y => I y ∨ Hits (x, 256) y) t.mem x body
+    CachedHashes (ISA.Multisig.Seen p J) t.mem x body
+  /-- The hashes for Taproot. -/
+  taproot : ∀ (j : Nat) (input : TxIn) (out : TxOut), body.inputs.val[j]? = some input →
+    outs[j]? = some out → TapScript out.scriptPubKey.code.val → ¬NullPoint input.prevout →
+      ISA.Taproot.Hashed (ISA.Multisig.Seen p J) t.mem x body outs
+  /-- The engine has the slice of the table. -/
+  slice : readLE t.mem (vm + 104) 8 = q ∧ readLE t.mem (vm + 112) 8 = word outs.length
+  /-- The table is aligned. -/
+  lined : q.toNat % 8 = 0
+  /-- It holds all spent outputs. -/
+  rows : SpentTable (ISA.Multisig.Seen p J) t.mem q outs most
 
 /-- From its test for a witness program, NewEngine computes the hashes and returns to its caller. -/
 theorem EngineCaller.returns_late
@@ -61,8 +75,8 @@ theorem EngineCaller.returns_late
     (L : HashesLate p lib live I respond H a room m r old script len cap outs e fee most method
       answer)
     (found : Reached hash g p live respond old vm pair main alt r m script len cap w) :
-    Served p lib (fun t => ∃ x, ReturnedLate p H a I room hash g vm pair main alt r m script len cap
-      outs ctx.tx.body x t) w := by
+    Served p lib (fun t => ∃ q x J, ReturnedLate p H a I J room hash g vm pair main alt r m script
+      len cap outs most ctx.tx.body q x t) w := by
   obtain ⟨arrival, enough⟩ := L.later _ _ _ _ _ _ _ found
   obtain ⟨mid, model, -, -, ⟨pc, top, thread, self, items, others, data⟩, ⟨tx, -⟩, program,
     fields⟩ := found
@@ -104,7 +118,8 @@ theorem EngineCaller.returns_late
     (h.spans.body fun x seen => same x seen.2).trans h.body.1.symm
   have now := L.supplies.now (F.earlier same)
   refine (lateRun now start (by omega) data.engine.2.2.1 self tx program h.link
-    (by rw [count]; omega)).mono fun t ⟨q, x, D⟩ => ⟨x, ?_⟩
+    (by rw [count]; omega)).mono fun t ⟨q, x, D⟩ =>
+    ⟨q, x, fun y => I y ∨ Loaned p H old (a.depth - 160) I w.mem t.mem y, ?_⟩
   rw [body, count] at D
   -- The same changes, as the caller sees them.
   have total : GoEffect p writerAssert H a.sp [(vm + word 96, 32)]
@@ -121,8 +136,17 @@ theorem EngineCaller.returns_late
     rw [← BitVec.sub_sub, BitVec.toNat_sub, word, BitVec.toNat_ofNat]
     omega
   obtain ⟨object, free⟩ := D.own _ (List.mem_singleton_self _)
-  have after := arrival.grow total (fun y mem => away y (arrival.engine.apart y mem)) object.read
-    object.write free fun j lt => (object.safe.2 j lt).live
+  have after := arrival.lend total (fun y mem => away y (arrival.engine.apart y mem))
+    (J := Loaned p H old (a.depth - 160) I w.mem t.mem) (fun y mem => mem.1.safe.live)
+    fun y mem => mem.2
+  have lent : ∀ y, p.readable y ∧ Hits (x, 256) y → ISA.Multisig.Seen p
+      (fun y => I y ∨ Loaned p H old (a.depth - 160) I w.mem t.mem y) y := fun y ⟨read, hit⟩ => by
+    obtain ⟨j, lt, rfl⟩ := hit.offset
+    exact ⟨read, .inr ⟨⟨read, object.safe.2 j lt, object.off.2 j lt⟩, .inr (free j lt)⟩⟩
+  have table (off v : Word) (fits : off.toNat + 8 ≤ 440)
+      (eq : readLE (storeLE 8 (withOutputs model vm q (word outs.length) (word outs.length))
+        (vm + 96) x) (vm + off) 8 = v) : readLE t.mem (vm + off) 8 = v :=
+    (D.bytes.read off 8 fits).trans eq
   have pairs (off : Nat) (fits : off + 8 ≤ 48) :
       readLE t.mem (pair + word off) 8 = readLE w.mem (pair + word off) 8 :=
     total.read (arrival.list.safe.field off 8 fits) fun q mem i lt => by
@@ -133,8 +157,11 @@ theorem EngineCaller.returns_late
       rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc] at this
   refine ⟨⟨⟨D.run.1, D.run.2.1.trans h.top.symm, D.run.2.2⟩, D.engine, D.success, separate,
     ⟨data.engine.2.2.1, data.array.2.2.1, items.2.2.1, others.2.2.1⟩,
-    ((fields q _ _).hashes x).same D.bytes, ?_, ?_, fun y mem => ?_⟩, after, ?_, fun nil => ?_,
-    fun out mem kind => ?_⟩
+    ((fields q _ _).hashes x).same D.bytes, ?_, ?_, fun y mem => ?_⟩, after, fun _ => .inl, ?_,
+    fun nil => ?_, fun out mem kind => (D.old out mem kind).now lent fun _ _ => rfl,
+    fun j input out at_ one kind real => (D.new j input out at_ one kind real).kept fun y mem =>
+      ⟨lent y mem, rfl⟩, ⟨table 104 q (by decide) ?_, table 112 _ (by decide) ?_⟩, D.lined,
+    D.rows.kept fun y mem => ⟨⟨mem.1.read, .inr mem⟩, rfl⟩⟩
   · exact ⟨(pairs 0 (by decide)).trans data.unlocking.1,
       (pairs 8 (by decide)).trans data.unlocking.2.1,
       (pairs 16 (by decide)).trans data.unlocking.2.2⟩
@@ -149,6 +176,7 @@ theorem EngineCaller.returns_late
   · have := total.grown.room
     omega
   · exact free 0 (by dsimp only; decide) (by simpa [nil, word] using H.nil w.mem)
-  · exact (D.old out mem kind).now (fun y seen => ⟨seen.1, .inr seen.2⟩) fun _ _ => rfl
+  · simp (disch := decide) only [withOutputs, DisjointRead.read_field, Scan.read_eight]
+  · simp (disch := decide) only [withOutputs, DisjointRead.read_field, Scan.read_eight]
 
 end BtcLean.Impl.ISA.RV64.NewEngine

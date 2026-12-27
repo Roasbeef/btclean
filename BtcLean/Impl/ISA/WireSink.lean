@@ -1,18 +1,13 @@
 import BtcLean.Impl.Btcd.RiscV.Machine
-import BtcLean.Impl.ISA.LegacySerializerImages
-import BtcLean.Impl.ISA.SegwitImages
 
 /-!
-  # The two kinds of Go writers that btcd's wire writers get on x86-64
+  # The two kinds of Go writers that btcd's wire writers get
 
   The legacy and the BIP143 signature hashes write into a SHA-256 digest. The
   Taproot code writes into a bytes.Buffer.
 -/
 
-namespace BtcLean.Impl.ISA.X86.Wire
-
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
-open BtcLean.Impl.ISA.SpendImages
+namespace BtcLean.Impl.ISA.Wire
 
 /-- What stands behind an io.Writer. -/
 inductive Sink
@@ -24,11 +19,6 @@ inductive Sink
 
 namespace Sink
 
-/-- The linked address of the Write method. -/
-def entry : Sink → Word
-  | .digest => btcdAMD64ShaWriteBase
-  | .buffer .. => btcdAMD64BufferWriteBase
-
 /-- What one write takes from the heap. -/
 def fee : Sink → Nat
   | .digest => 0
@@ -38,11 +28,6 @@ def fee : Sink → Nat
 def Fits : Sink → Nat → Prop
   | .digest, n => n < 2 ^ 61
   | .buffer _ most, n => n ≤ most
-
-/-- The Write method lies at a canonical address. -/
-theorem entry_low (k : Sink) : k.entry.toNat < 2 ^ 47 := by
-  unfold entry
-  split <;> decide
 
 /-- A shorter message also fits. -/
 theorem Fits.le {k : Sink} {n l : Nat} (h : k.Fits n) (le : l ≤ n) : k.Fits l := by
@@ -61,4 +46,4 @@ theorem wide {k : Sink} {n : Nat} (plain : k = .digest) (small : n < 2 ^ 61) : k
 
 end Sink
 
-end BtcLean.Impl.ISA.X86.Wire
+end BtcLean.Impl.ISA.Wire

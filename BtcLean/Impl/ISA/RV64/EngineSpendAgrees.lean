@@ -60,9 +60,7 @@ theorem EngineCaller.agrees
     (tap : Taproots flags pk → r 9 ≠ 0 ∧ TaprootCaller p lib live I respond H a
       (10000 * fee + spare) m r old at_.script (word sig.length) at_.cap n row method
         out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare below call most
-        room ∧ (1000 < items.length → ∃ d rate, LongSupplies p lib H need d rate items.length ∧
-          taprootBudget H fee call room big (items.map Item.bytes).reverse +
-            3 * items.length * rate ≤ spare))
+        room ∧ TaprootLong p lib H items fee need big spare call room)
     (leads : ∀ s t, rest s t → Leads p respond code s t) :
     Agrees p lib respond code r m old (scriptCheck flags coins i tx) := by
   rcases h.decides T G A many C stack rich ordered selected spent left right some' F tap with

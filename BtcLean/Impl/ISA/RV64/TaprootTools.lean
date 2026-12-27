@@ -1,15 +1,17 @@
-import BtcLean.Impl.ISA.RV64.BufferCalls
+import BtcLean.Impl.ISA.RV64.BufferRuns
 import BtcLean.Impl.ISA.RV64.GoType
 import BtcLean.Impl.ISA.RV64.ShaCalls
+import BtcLean.Impl.ISA.RV64.TagRuns
 import BtcLean.Impl.ISA.RV64.WireRuns
+import BtcLean.Impl.ISA.RV64.WriteRuns
 import BtcLean.Impl.ISA.TaprootImages
 
 /-!
   # The parts of the program that the BIP341 signature hash uses on RV64
 
-  The btcd function calls the allocator, the buffer methods, the digest and
-  the wire writers. This module lists the linked code, the constants and the
-  contracts of those calls. They do not depend on the arguments.
+  The btcd function calls the allocator, the buffer methods, the digest, the
+  wire writers and TaggedHash. This module lists the linked code, the constants
+  and the contracts of those calls. They do not depend on the arguments.
 
   Checked claims:
   * An aligned field of an aligned input can be loaded.
@@ -69,12 +71,16 @@ structure Tools (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat) (I 
   types : ∀ k : GoType, Constant p I start (k.base, k.image)
   /-- The allocator serves its calls. -/
   makes : GoType.Makes p lib H e
-  /-- The buffer serves its calls. -/
-  buffer : BufferCalls p lib H e most fee
+  /-- Every run of a method of the buffer appends its argument. -/
+  buffer : WriteRuns p lib H e most fee I start
   /-- The digest serves its calls. -/
   sha : ShaCalls p lib H e fee
   /-- Every run of a wire writer appends the bytes of its argument. -/
   wire : WireRuns p lib H e fee I start
+  /-- Every run of a wire writer for a buffer appends the bytes of its argument. -/
+  writers : BufferRuns p lib H e most fee I start
+  /-- Every run of TaggedHash returns the tagged hash of its message. -/
+  tagged : TagRuns p lib H e most fee I start
   /-- The stack has room for a direct callee. -/
   deep : e ≤ depth
 

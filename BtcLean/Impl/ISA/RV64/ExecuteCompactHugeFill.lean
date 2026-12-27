@@ -23,15 +23,16 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word}
 
 /-- The marker goes to the buffer, and the live method gets it with length
 one. -/
-theorem compactHugeTag
+theorem compactHugeTag {entry : Word}
     (mapped : Mapped btcdRV64WriteVarIntBufBase btcdRV64WriteVarIntBuf m)
     (ex : TextAccess p btcdRV64WriteVarIntBufBase btcdRV64WriteVarIntBuf.size)
     (safe : DisjointRead (r 14) 8 btcdRV64WriteVarIntBufBase btcdRV64WriteVarIntBuf.size)
     (write : Span p.writable (r 14) 8) (aligned : (r 14).toNat % 8 = 0)
     (read : DataAccess p.readable (r 10 + 24) 8)
-    (method : readLE (storeLE 1 m (r 14) (-1)) (r 10 + 24) 8 = btcdRV64ShaWriteBase) :
+    (method : readLE (storeLE 1 m (r 14) (-1)) (r 10 + 24) 8 = entry)
+    (site : entry &&& ~~~1 = entry := by decide) :
     CheckedArrives p ⟨btcdRV64WriteVarIntBufBase + 278, r, m⟩ (fun t =>
-      t.pc = btcdRV64ShaWriteBase ∧ t.regs 1 = btcdRV64WriteVarIntBufBase + 300 ∧
+      t.pc = entry ∧ t.regs 1 = btcdRV64WriteVarIntBufBase + 300 ∧
       t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = r 11 ∧ t.regs 11 = r 14 ∧
       t.regs 12 = 1 ∧ t.regs 13 = r 16 ∧ t.mem = storeLE 1 m (r 14) (-1)) := by
   have access := Spend.rvSlot (n := 1) (off := 0#64) write aligned
@@ -43,7 +44,7 @@ theorem compactHugeTag
   refine ⟨access, ?_⟩
   have tag := mapped.afterStore 1 (-1) first
   rv_block tag
-  simp only [method, BitVec.reduceAdd]
+  simp only [method, BitVec.reduceAdd, site]
   exact ⟨read, _, .refl, by repeat' constructor⟩
 
 /-- After a nil error the eight bytes of the count go to the buffer. -/
@@ -104,19 +105,20 @@ theorem compactHugeFill
   exact ⟨_, .refl, rfl, top, by repeat' constructor⟩
 
 /-- The live method gets the eight bytes of the count. -/
-theorem compactHugeCall
+theorem compactHugeCall {entry : Word}
     (mapped : Mapped btcdRV64WriteVarIntBufBase btcdRV64WriteVarIntBuf m)
     (ex : TextAccess p btcdRV64WriteVarIntBufBase btcdRV64WriteVarIntBuf.size)
     (load : Span p.readable sp 104) (even : sp.toNat % 8 = 0) (top : r 2 = sp)
     (tab : readLE m (sp + 48) 8 = table) (dst : readLE m (sp + 56) 8 = digest)
     (read : DataAccess p.readable (table + 24) 8)
-    (method : readLE m (table + 24) 8 = btcdRV64ShaWriteBase) :
+    (method : readLE m (table + 24) 8 = entry)
+    (site : entry &&& ~~~1 = entry := by decide) :
     CheckedArrives p ⟨btcdRV64WriteVarIntBufBase + 378, r, m⟩ (fun t =>
-      t.pc = btcdRV64ShaWriteBase ∧ t.regs 1 = btcdRV64WriteVarIntBufBase + 394 ∧
+      t.pc = entry ∧ t.regs 1 = btcdRV64WriteVarIntBufBase + 394 ∧
       t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 10 = digest ∧ t.regs 11 = r 11 ∧
       t.regs 12 = r 6 ∧ t.regs 13 = readLE m (sp + 96) 8 ∧ t.mem = m) := by
   rv_block mapped
-  simp only [top, tab, dst, method, BitVec.reduceAdd]
+  simp only [top, tab, dst, method, BitVec.reduceAdd, site]
   exact ⟨Spend.rvSlot load even (by decide) (by decide) (by decide), read,
     Spend.rvSlot load even (by decide) (by decide) (by decide),
     Spend.rvSlot load even (by decide) (by decide) (by decide), _, .refl, rfl, rfl, top, by

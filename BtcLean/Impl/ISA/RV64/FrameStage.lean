@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.FrameSeat
-import BtcLean.Impl.ISA.RV64.SumCalls
 import BtcLean.Impl.ISA.RV64.TaprootReady
+import BtcLean.Impl.ISA.RV64.WriteRuns
 
 /-!
   # A routine with a buffer in its frame between two calls on RV64
@@ -79,7 +79,7 @@ theorem room (h : On a l cost size msg s) (all : cost + fee ≤ H.room start) :
 
 /-- The function appends a slice through the trampoline of Write. -/
 theorem write (h : On btcdRV64BufferWriteTrampolineBase l cost size msg s)
-    (sums : SumCalls p lib H e most fee)
+    (sums : WriteRuns p lib H e most fee I start)
     (jump : Hops p I start btcdRV64BufferWriteTrampolineBase btcdRV64BufferWriteBase)
     (code : Linked p I start (btcdRV64BufferWriteBase, btcdRV64BufferWrite)) (deep : e ≤ depth)
     (link : s.regs 1 = b) (even : b &&& ~~~1 = b) (arg : s.regs 10 = sp + word bin)
@@ -113,12 +113,14 @@ theorem write (h : On btcdRV64BufferWriteTrampolineBase l cost size msg s)
       rfl high.2.2
     rw [same] at this
     rwa [u10, u2, um]
-  refine (sums.write I start ptr cap msg input u ⟨upc, by rw [um]; exact code.now frame,
-    by rw [u1]; exact even, by rw [u2, u27, um]; exact frame.enter deep (by dsimp only; omega)⟩ held
-    (by omega) (by rw [um]; exact h.room left) u12 (by rw [regs 13 (by decide)]; exact enough)
+  refine (sums.write I start ptr cap msg input u (fun _ h => h) (fun _ _ => rfl)
+    ⟨upc, by rw [um]; exact code.now frame, by rw [u1]; exact even,
+      by rw [u2, u27, um]; exact frame.enter deep (by dsimp only; omega)⟩
+    held (by omega) (by rw [um]; exact h.room left) u12
+    (by rw [regs 13 (by decide)]; exact enough)
     (by rw [u11, u2, um]; exact source)
     (by rw [u10, u11]; exact apart ptr cap buffer)
-    (by rw [u11, u12, um]; exact bytes)).run
+    (by rw [u11, u12, um]; exact bytes)).bind
     fun t ⟨ret, _, reply, effect⟩ => next t ⟨ret.1.trans u1, ret.2.1.trans u2, ret.2.2.trans u27,
       ?_, ?_⟩
   · rw [u10, um] at reply
