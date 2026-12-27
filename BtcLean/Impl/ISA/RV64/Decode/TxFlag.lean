@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Decode.CopyStart
 import BtcLean.Impl.ISA.RV64.Decode.OpenWindows
 import BtcLean.Impl.ISA.RV64.Decode.Outputs
+import BtcLean.Impl.ISA.RV64.Decode.TxParts
 
 /-!
   # The witness flag of a transaction
@@ -95,12 +96,6 @@ theorem txError_flag (site : TxSite G S pool r start ws old)
   replace own := own.keep (hold.less (by region)) same (by region)
   go_return
   exact fail _ _ s _ (by simp only [readPut]; decide) (site.made own now)
-
-/-- The result of the count and the flag. If the first count `n` is not zero, it is the number of
-inputs. Otherwise the flag 1 and the number of inputs follow. -/
-def Flagged (n : UInt64) (bs : List UInt8) (b : Word) (c : UInt64) (rest : List UInt8) : Prop :=
-  (n ≠ 0 ∧ b = 0#64 ∧ c = n ∧ rest = bs) ∨
-    (n = 0 ∧ b = 1#64 ∧ ∃ t, bs = 0x01 :: t ∧ CompactSize.decode t = some (c, rest))
 
 set_option maxRecDepth 65536 in
 /-- The function makes room for the flag. If the first count is zero, it reads the flag and the
