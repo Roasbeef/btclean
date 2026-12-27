@@ -403,6 +403,7 @@ var rv64Trampolines = []string{
 	"runtime.typedslicecopy-tramp1",
 	"crypto/sha1.Sum-tramp0",
 	"runtime.concatstring4-tramp0",
+	"runtime.mapaccess2_faststr-tramp1", shaDigest + "(*Digest).Write-tramp1",
 }
 
 const verifyStem = "12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
@@ -1002,6 +1003,10 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = interfaces, symbol
 	case "crypto/sha1.Sum-tramp0":
 		dst, suffix = handler, "Sha1SumTrampoline"
+	case "runtime.mapaccess2_faststr-tramp1":
+		dst, suffix = tags, "MapAccess2FastStrTrampoline"
+	case shaDigest + "(*Digest).Write-tramp1":
+		dst, suffix = tags, "ShaWriteTrampoline"
 	case "IntType":
 		dst, suffix = conditional, symbol
 	case "runtime.concatstring4-tramp0":
