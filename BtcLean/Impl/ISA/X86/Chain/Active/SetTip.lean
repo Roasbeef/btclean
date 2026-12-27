@@ -49,8 +49,8 @@ private def SetRegs (c : Word) (r u : Nat → Word) : Prop :=
   u 4 = r 4 - 40#64 ∧ u 5 = c ∧ Keeps [12, 13, 14, 15] u r ∧ Forward u
 
 /-- What the caller provides. The branch of the old active chain is `old`. -/
-private def SetSite (p : Permissions) (lib : Library) (H : Heap (UserData p)) (fs c a : Word)
-    (cap : Nat) (es old : Branch) (r : Nat → Word) (m : Memory) : Prop :=
+private def SetSite (p : Permissions) (lib : Library) (fs : Word) (es old : Branch)
+    (r : Nat → Word) (m : Memory) : Prop :=
   Host p lib fs ∧ Canonical (readLE m (r 4) 8) ∧ Shown (reads p) 8 (r 4, 8) ∧
     Owned (reads p) (writes p) 16 (r 4 - 4248#64, 4248) ∧ BranchAt (user p) es m ∧
       BranchAt (user p) old m
@@ -63,7 +63,7 @@ private abbrev SetDone (p : Permissions) (H : Heap (UserData p)) (fs c a : Word)
 
 set_option maxRecDepth 65536 in
 /-- The epilogue. -/
-private theorem set_exit (site : SetSite p lib H fs c a cap es old r m)
+private theorem set_exit (site : SetSite p lib fs es old r m)
     (saved : SetSaved p fs r m heap) (regs : SetRegs c r u)
     (set : TipSet (user p) H c a cap es d (setTipParts c r) m heap) :
     Leads p lib ⟨coreAMD64SetTipBase + 121#64, u, g, heap, fs⟩
@@ -103,7 +103,7 @@ private theorem below_some (lt : k < es.length) : es.below k ≠ [] := fun none 
   exact absurd this (by simp)
 
 /-- If the row has the entry of the branch at the height `k`, the function is done. -/
-private theorem set_done (site : SetSite p lib H fs c a cap es old r m)
+private theorem set_done (site : SetSite p lib fs es old r m)
     (start : xs = (old.path ++ List.replicate n 0#64).take es.length) (lt : k < es.length)
     (turn : SetTurn p H fs c a cap d es xs r m b room k ys heap) (regs : SetRegs c r u)
     (meet : ys[k]? = some (es.below k).tip) :
@@ -117,7 +117,7 @@ private theorem set_done (site : SetSite p lib H fs c a cap es old r m)
 
 set_option maxRecDepth 65536 in
 /-- The comparison at the height `k`. -/
-private theorem set_check (site : SetSite p lib H fs c a cap es old r m)
+private theorem set_check (site : SetSite p lib fs es old r m)
     (start : xs = (old.path ++ List.replicate n 0#64).take es.length) (lt : k < es.length)
     (turn : SetTurn p H fs c a cap d es xs r m b room k ys heap) (regs : SetRegs c r u)
     (u3 : u 3 = (es.below k).tip) (u2 : u 2 = b) (u0 : u 0 = BitVec.ofNat 64 k)
@@ -144,7 +144,7 @@ private theorem set_check (site : SetSite p lib H fs c a cap es old r m)
 
 set_option maxRecDepth 65536 in
 /-- The loop from the store at the height `k` on. -/
-private theorem set_loop (site : SetSite p lib H fs c a cap es old r m)
+private theorem set_loop (site : SetSite p lib fs es old r m)
     (start : xs = (old.path ++ List.replicate n 0#64).take es.length) (lt : k < es.length)
     (turn : SetTurn p H fs c a cap d es xs r m b room k ys heap) (regs : SetRegs c r u)
     (u3 : u 3 = (es.below k).tip) (u2 : u 2 = b) (u0 : u 0 = b + BitVec.ofNat 64 (8 * k)) :
@@ -256,7 +256,7 @@ theorem leads_setTip (host : Host p lib fs) (code : Linked p CoreChainAMD64.imag
     Leads p lib ⟨coreAMD64SetTipBase, r, f, m, fs⟩
       (Handed H ⟨coreAMD64SetTipBase, r, f, m, fs⟩ ((a, 8 * cap) :: setTipParts c r) fun _ fin =>
         TipSet (user p) H c a cap es (units (tipSize es old)) (setTipParts c r) m fin) := by
-  have site : SetSite p lib H fs c a cap es old r m := ⟨host, link, top, stack, one, two⟩
+  have site : SetSite p lib fs es old r m := ⟨host, link, top, stack, one, two⟩
   obtain ⟨e, rest, rfl⟩ := List.exists_cons_of_ne_nil real
   have ⟨guard, guardFixed, keep, bytes, null⟩ := host
   have ⟨_, taken, first, last, edge, fit, limit, own, live, gap, items⟩ := vector

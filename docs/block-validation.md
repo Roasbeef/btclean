@@ -287,6 +287,17 @@ The contracts for x86-64 have the same names and are in
 | `_Rb_tree_increment` | Core x86-64 | [`leads_treeNext`](../BtcLean/Impl/ISA/X86/Chain/TreeNext.lean) |
 | `BlockManager::AddToBlockIndex` | Core x86-64 | [`leads_addToBlockIndex`](../BtcLean/Impl/ISA/X86/Chain/AddToBlockIndex.lean) |
 | `AcceptBlockHeader` | Core x86-64 | [`leads_acceptBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/AcceptBlockHeader.lean) |
+| `std::_Rb_tree_decrement` | Core x86-64 | [`leads_treeBack`](../BtcLean/Impl/ISA/X86/Chain/TreeBack.lean) |
+| `_M_get_insert_unique_pos` of the set of candidate tips | Core x86-64 | [`leads_tipPlace`](../BtcLean/Impl/ISA/X86/Chain/Tips/TipPlace.lean) |
+| `insert` of this set | Core x86-64 | [`leads_tipInsert`](../BtcLean/Impl/ISA/X86/Chain/Tips/TipInsert.lean) |
+| `erase` of this set | Core x86-64 | [`leads_tipErase`](../BtcLean/Impl/ISA/X86/Chain/Tips/TipErase.lean) |
+| `Chainstate::FindMostWorkChain`, for a node with all candidate blocks | Core x86-64 | [`leads_findMostWork`](../BtcLean/Impl/ISA/X86/Chain/MostWork/FindMostWork.lean) |
+| `CChain::FindFork`, for a chain with a block | Core x86-64 | [`leads_findFork`](../BtcLean/Impl/ISA/X86/Chain/Active/FindFork.lean) |
+| `_M_default_append` of `vector<CBlockIndex*>` | Core x86-64 | [`leads_chainGrow`](../BtcLean/Impl/ISA/X86/Chain/Active/ChainGrow.lean) |
+| `CChain::SetTip` | Core x86-64 | [`leads_setTip`](../BtcLean/Impl/ISA/X86/Chain/Active/SetTip.lean) |
+| `Chainstate::PruneBlockIndexCandidates` | Core x86-64 | [`leads_pruneTips`](../BtcLean/Impl/ISA/X86/Chain/Active/PruneTips.lean) |
+| `ChainstateManager::ActiveChainstate`, given the lock functions | Core x86-64 | [`leads_activeState`](../BtcLean/Impl/ISA/X86/Chain/Active/ActiveState.lean) |
+| `Chainstate::TryAddBlockIndexCandidate`, for the active chain state | Core x86-64 | [`leads_tryAddTip`](../BtcLean/Impl/ISA/X86/Chain/Active/TryAddTip.lean) |
 | `ValidationState::Invalid` | Core x86-64 | [`leads_invalid`](../BtcLean/Impl/ISA/X86/Chain/StateInvalid.lean) |
 | `std::string(const char*)` | Core x86-64 | [`leads_stringOf`](../BtcLean/Impl/ISA/X86/Chain/StringOf.lean) |
 | `std::string::_M_assign` | Core x86-64 | [`leads_assign`](../BtcLean/Impl/ISA/X86/Chain/StringAssign.lean) |
