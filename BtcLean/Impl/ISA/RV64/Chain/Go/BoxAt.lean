@@ -40,8 +40,8 @@ structure BoxAt (G : Program) (S : Given) (b : Word) (tx : Tx) : Prop where
   cells : Owned G.p.readable G.p.writable 8 (b + 8#64, 24)
   /-- No function changes the pointer to the transaction. -/
   own : Within S.I (b, 8)
-  /-- No function changes the slice of the stored bytes. -/
-  own' : Within S.I (b + 40#64, 24)
+  /-- No function changes the index and the slice of the stored bytes. -/
+  own' : Within S.I (b + 32#64, 32)
   /-- The transaction. -/
   msg : TxAt G S (readLE S.start b 8) tx
   /-- The slice is nil, or it has the serialization. -/

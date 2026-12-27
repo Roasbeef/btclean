@@ -68,7 +68,7 @@ theorem leads_txHash (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdType
   rcases box.raw with ⟨nil, -⟩ | ⟨cap, raw⟩
   · refine (leads_txHash_plain rt msg jumps code types (ready.less (by region)
       (covered_front (by region)) (separate_of (by region) fun _ _ => away_nil) le_rfl (by omega))
-      spill cell box.shown box.own box.own' far none nil box.msg).mono
+      spill cell box.shown box.own (box.own'.part (by region)) far none nil box.msg).mono
         fun t back => back.widen ready (by region) (by omega)
           fun q heap ⟨new, obj, at_, value⟩ spares kept => ⟨[(q 10, 32)], ?_⟩
     have shown : Shown G.p.readable 1 (q 10, 32) := ⟨Nat.mod_one _, obj.read⟩

@@ -70,6 +70,20 @@ theorem Boxes.less (h : Boxes G S A sp l bs txs hs more m) (sub : Covered l' l) 
     pool := { h.pool with away := fun s mem => thin (h.pool.away s mem) }
     away := fun s mem => thin (h.away s mem) }
 
+/-- A new range meets neither the caches nor the values. The memory `m` is the one
+before the call that has created it. -/
+theorem Boxes.grow {t : Word × Nat} (was : Boxes G S A sp l bs txs hs more m)
+    (h : Boxes G S A sp l bs txs hs more m') (fresh : Fresh G m m' [] t) :
+    Boxes G S A sp (t :: l) bs txs hs more m' := by
+  have clear {s : Word × Nat} (held : Held G sp m s) : Apart s t := fun x one two => by
+    obtain ⟨_, bad, _⟩ := (fresh x two).2.2.2 (held x one).live
+    cases bad
+  exact { h with
+    pool := { h.pool with
+      away := fun s mem => List.forall_mem_cons.mpr ⟨clear (was.pool.held s mem),
+        h.pool.away s mem⟩ }
+    away := fun s mem => List.forall_mem_cons.mpr ⟨clear (was.held s mem), h.away s mem⟩ }
+
 /-- Writes to other ranges keep the caches. -/
 theorem Boxes.stores (h : Boxes G S A sp l bs txs hs more m) (able : ∀ r ∈ w, Able G S r)
     (sub : Covered w l) (stores : Changes w m m') : Boxes G S A sp l bs txs hs more m' := by
@@ -140,7 +154,8 @@ theorem leads_boxCall {out : List (Word × Nat) → (Nat → Word) → Memory �
     refine both.ready .refl link rfl thread ?_ ?_ ?_ deep cheap (separate_of ?_ ?_)
     · exact fun s mem => (List.mem_append.mp mem).elim (fun mem => by
         obtain ⟨q, one, part⟩ := sub s mem
-        exact ⟨q, List.mem_append_left _ one, part⟩) fun mem => ⟨s, List.mem_append_right _ mem, .refl⟩
+        exact ⟨q, List.mem_append_left _ one, part⟩)
+          fun mem => ⟨s, List.mem_append_right _ mem, .refl⟩
     · exact fun s mem => (List.mem_append.mp mem).elim (fun mem => by
         obtain ⟨q, one, part⟩ := use s mem
         exact ⟨q, List.mem_append_left _ one, part⟩)
@@ -154,7 +169,8 @@ theorem leads_boxCall {out : List (Word × Nat) → (Nat → Word) → Memory �
     fun q heap top thread was now still spares ⟨new', ⟨fresh, caches⟩, out⟩ frozen => ?_
   · exact fun s mem => (List.mem_append.mp mem).elim (fun mem => by
       obtain ⟨q, one, part⟩ := sub s mem
-      exact ⟨q, List.mem_append_left _ one, part⟩) fun mem => ⟨s, List.mem_append_right _ mem, .refl⟩
+      exact ⟨q, List.mem_append_left _ one, part⟩)
+        fun mem => ⟨s, List.mem_append_right _ mem, .refl⟩
   have grown s (mem : s ∈ new') := Now.grow (r := s) was now (fresh s mem) fun _ mem => by cases mem
   have away s (mem : s ∈ new') : Away s (l ++ (boxCells bs ++ (hs ++ more))) :=
     was.away (fresh s mem) (fun q one => ⟨q, one, .refl⟩) fun _ mem => by cases mem
