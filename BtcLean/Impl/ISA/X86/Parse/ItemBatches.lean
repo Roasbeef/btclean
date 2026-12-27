@@ -99,7 +99,8 @@ theorem itemTurn (site : ReaderSite p r l a b h size 4824 4832 24)
   rw [choice] at env ⊢
   obtain ⟨next, eq⟩ : ∃ next, next = min (xs.length + 208333) n := ⟨_, rfl⟩
   rw [← eq] at env ⊢
-  refine leads_branch (fun _ => ?_) fun large => absurd (by rw [toNat_small (by omega)]; omega) large
+  refine leads_branch (fun _ => ?_) fun large => absurd (by rw [toNat_small (by omega)]; omega)
+    large
   refine leads_pause (known := fun out => Changes [(r 4 - 280#64, 8)] heap out ∧
     readLE out (r 4 - 280#64) 8 = BitVec.ofNat 64 next ∧ ParseHost p lib H fs kind v out)
     ⟨by region, by x_fact, env⟩ fun m1 ⟨stores, slot, env⟩ => ?_
@@ -113,21 +114,24 @@ theorem itemBatches (site : ReaderSite p r l a b h size 4824 4832 24)
     (owns : ReaderOwns H r a b h size 4824 4832 24 m) (whole : Room H m all)
     (enough : 2 * bs.length + 100 + scriptRoom ≤ all) (short : bs.length ≤ streamLimit)
     (limit : n ≤ sizeLimit)
-    (s : ItemsAt p lib H fs kind v l r m a b h size n goal bs d xs.length c xs k rest heap)
+    (rows : RowsLoop p lib H fs kind v l itemLayout r m a b h size 4760 4824 4832 1 n bs d
+      xs.length c xs k rest heap)
+    {e : Word} (slots : ItemSlots r h e goal n heap)
+    (same : Copy m heap (r 4 - 256#64) (r 4 - 256#64) 192)
     (paid : c + rest.length ≤ bs.length + xs.length / 100) (more : xs.length < goal)
     (few : goal ≤ n) (step : goal = xs.length + 208333 ∨ goal = n ∧ n ≤ xs.length + 208333)
     (u4 : u 4 = r 4 - 312#64) (df : Forward u) :
     Leads p lib ⟨coreAMD64ReadTxBase + 1223#64, u, g, heap, fs⟩
       (ItemsRead p lib H fs kind v l r m a b h size n bs) := by
   obtain ⟨gap, dist⟩ : ∃ gap, n = xs.length + gap := ⟨n - xs.length, by omega⟩
-  induction gap using Nat.strong_induction_on generalizing xs k rest c d u g heap goal with
+  induction gap using Nat.strong_induction_on generalizing xs k rest c d e u g heap goal with
   | _ gap ih => ?_
-  have less := s.rows.progress.less
+  have less := rows.progress.less
   unfold streamLimit at short
   unfold sizeLimit at limit
   have ask : units (24 * goal) = (24 * goal + 8191) / 65536 + 1 := rfl
-  refine (itemReserve site owns s.rows s.slots s.same more (by unfold largeLimit; omega)
-    (whole.after s.rows.since (by omega)) u4 df).bind fun t done => ?_
+  refine (itemReserve site owns rows slots same more (by unfold largeLimit; omega)
+    (whole.after rows.since (by omega)) u4 df).bind fun t done => ?_
   obtain ⟨pc, u1, g1, m1, f1⟩ := t
   obtain ⟨e, s1, at_, fs1, u41, df1⟩ := done
   dsimp only at s1 at_ fs1 u41 df1
@@ -153,6 +157,7 @@ theorem itemBatches (site : ReaderSite p r l a b h size 4824 4832 24)
     exact .done (.inl ⟨_, _, _, _, s2.rows, s2.same, by omega, rfl, rfl, u43, df3⟩)
   · subst at_
     have big : ys.length = xs.length + 208333 := by omega
-    exact ih (n - ys.length) (by omega) s3 (by omega) later few' step' u43 df3 (by omega)
+    exact ih (n - ys.length) (by omega) s3.rows s3.slots s3.same (by omega) later few' step' u43
+      df3 (by omega)
 
 end BtcLean.Impl.ISA.X86.Parse
