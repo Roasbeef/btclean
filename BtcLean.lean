@@ -323,6 +323,13 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.BigBytes
 import BtcLean.Impl.ISA.RV64.Chain.Model.ExistsCall
 import BtcLean.Impl.ISA.RV64.Chain.Model.HashLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.RunsHeader
+import BtcLean.Impl.ISA.RV64.Chain.CompactWork
+import BtcLean.Impl.ISA.RV64.Chain.BtcdBigToCompact
+import BtcLean.Impl.ISA.RV64.Chain.BtcdCalcWork
+import BtcLean.Impl.ISA.RV64.Chain.Go.Prefix
+import BtcLean.Impl.ISA.RV64.Chain.Go.BigZero
+import BtcLean.Impl.ISA.RV64.Chain.Go.Weaken
+import BtcLean.Impl.ISA.RV64.Chain.Model.RunsWork
 import BtcLean.Impl.ISA.BlockImages.BtcdSanityRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdMerkleRV64
 import BtcLean.Impl.ISA.RV64.Chain.MerkleTypes

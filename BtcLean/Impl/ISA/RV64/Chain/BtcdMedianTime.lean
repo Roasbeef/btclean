@@ -29,7 +29,7 @@ variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {h : BlockHea
   {l : List BlockHeader}
 
 /-- The address of an element of a slice of words. -/
-theorem slot_word (d : Word) (i : Nat) :
+theorem time_slot (d : Word) (i : Nat) :
     BitVec.ofNat 64 i <<< 3 + d = d + BitVec.ofNat 64 (8 * i) := by
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
@@ -137,7 +137,7 @@ private theorem leads_medianLoop {post : Btcd.RiscV.State → Prop} {u : Nat →
     have own' := at_.1.own
     have time := at_.1.time
     go_run 74
-    rw [slot_word]
+    rw [time_slot]
     go_run
     go_run
     go_call leads_nodeParent code with q heap' up
@@ -229,7 +229,7 @@ theorem leads_medianTime (rt : Runtime G) (sort : SortLibrary G)
     omega
   rw [half, number, ite_eq_right (by rw [BitVec.toNat_ofNat]; omega)]
   go_run 170
-  rw [slot_word]
+  rw [time_slot]
   have middle : readLE heap (d + BitVec.ofNat 64 (8 * (n / 2))) 8 =
       BitVec.ofNat 64 (medianTimePast (h :: l)) := by
     have size : (((h :: l).take medianTimeSpan).map fun h => h.time.toNat).length = n := by
