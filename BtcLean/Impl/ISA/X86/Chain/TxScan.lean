@@ -5,7 +5,8 @@ import BtcLean.Impl.ISA.X86.Chain.IsCoinBase
   # The search for a nonzero byte of a hash in CheckTransaction in Core on x86-64
 
   The function has two copies of this search. Both look at four bytes in each round. `CheckBlock`
-  has a third copy. The proof of a round is a tactic that serves all of them.
+  and the functions for coins have more copies. The proof of a round is a tactic that serves all of
+  them. The copies differ in the register with the end of the hash.
 
   Checked claims:
   * `txScanFirst`: the copy for the coinbase test decides whether the hash is zero.
@@ -21,7 +22,8 @@ open BtcLean.Impl.ISA.RV64.Chain (ZeroHash zeros_four)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
-variable {p : Permissions} {lib : Library} {b fs : Word} {g : Flags}
+variable {p : Permissions} {lib : Library} {b fs : Word} {g : Flags} {κ : Type}
+  {images : κ → CodeImage} {e : Nat}
 
 /-- The registers that both copies leave alone. -/
 abbrev txScanKept : List Nat := [1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 15, 48]
@@ -33,17 +35,17 @@ def TxScanned (none some b fs : Word) (u : Nat → Word) (heap : Memory) (t : St
     (t.pc = some ∧ ¬ZeroHash heap b ∨
       t.pc = none ∧ ZeroHash heap b ∧ t.regs 0 = b + 32#64)
 
-/-- What holds at the start of round `i`. -/
-structure TxScanning (p : Permissions) (b : Word) (i : Nat) (u q : Nat → Word) (heap : Memory) :
-    Prop where
+/-- What holds at the start of round `i`. The register `e` has the end of the hash. -/
+structure TxScanning {κ : Type} (p : Permissions) (images : κ → CodeImage) (e : Nat) (b : Word)
+    (i : Nat) (u q : Nat → Word) (heap : Memory) : Prop where
   /-- The code. -/
-  code : Linked p CoreBlockAMD64.image heap
+  code : Linked p images heap
   /-- The input. -/
   shown : Shown (reads p) 8 (b, 104)
   /-- The round. -/
   small : i < 8
   /-- The end of the hash. -/
-  u2 : u 2 = b + 32#64
+  end_ : u e = b + 32#64
   /-- The place. -/
   q0 : q 0 = b + BitVec.ofNat 64 (4 * i)
   /-- The other registers. -/
@@ -52,11 +54,11 @@ structure TxScanning (p : Permissions) (b : Word) (i : Nat) (u q : Nat → Word)
   zeros : ∀ j < 4 * i, readLE heap (b + BitVec.ofNat 64 j) 1 = 0#64
 
 /-- A round has ended the search or it goes on. -/
-abbrev TxScanStep (p : Permissions) (start none some b fs : Word) (i : Nat) (u : Nat → Word)
-    (heap : Memory) (t : State) : Prop :=
+abbrev TxScanStep {κ : Type} (p : Permissions) (images : κ → CodeImage) (e : Nat)
+    (start none some b fs : Word) (i : Nat) (u : Nat → Word) (heap : Memory) (t : State) : Prop :=
   TxScanned none some b fs u heap t ∨
     t.pc = start ∧ t.mem = heap ∧ t.fsBase = fs ∧
-      TxScanning p b (i + 1) u t.regs heap
+      TxScanning p images e b (i + 1) u t.regs heap
 
 /-- The search has found a nonzero byte. -/
 theorem scan_found {some none x : Word} {n : Nat} {u q : Nat → Word} {heap : Memory}
@@ -80,11 +82,12 @@ macro "scan_left " n:num s:num z:num : tactic => `(tactic|
            ((at_ $n) ▸ other)))))
 
 set_option hygiene false in
-/-- One round of a copy. The arguments are the function and the offsets of the start, of the
-test after a nonzero byte, and of the targets for a nonzero byte and for a zero hash. -/
-macro "scan_round " f:term:max h:num t:num s:num z:num : tactic => `(tactic|
+/-- One round of a copy. The arguments are the function, the register with the end of the hash,
+and the offsets of the start, of the test after a nonzero byte, and of the targets for a nonzero
+byte and for a zero hash. -/
+macro "scan_round " f:term:max e:num h:num t:num s:num z:num : tactic => `(tactic|
   (obtain ⟨code, shown, small, u2, q0, kept, zeros⟩ := now
-   have q2 : q 2 = b + 32#64 := (kept 2 (by simp)).trans u2
+   have q2 : q $e = b + 32#64 := (kept $e (by simp)).trans u2
    have at_ (j : Nat) : b + (BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 j) =
       b + BitVec.ofNat 64 (4 * i + j) := by rw [← BitVec.ofNat_add]
    have code' := code $f
@@ -109,7 +112,8 @@ macro "scan_round " f:term:max h:num t:num s:num z:num : tactic => `(tactic|
            · obtain rfl : i = 7 := by
                clear * - yes small
                bv_omega
-             exact .done (.inl ⟨rfl, rfl, still _, .inr ⟨rfl, zeros, yes⟩⟩)
+             exact .done (.inl ⟨rfl, rfl, still _, .inr ⟨rfl, zeros,
+               by first | exact yes | exact yes.symm⟩⟩)
            · have more : i ≠ 7 := by
                rintro rfl
                exact no rfl
@@ -126,30 +130,30 @@ macro "scan_round " f:term:max h:num t:num s:num z:num : tactic => `(tactic|
 set_option maxRecDepth 65536 in
 /-- One round of the search of the coinbase test. -/
 theorem txScanFirstRound {i : Nat} {u q : Nat → Word} {heap : Memory}
-    (now : TxScanning p b i u q heap) :
+    (now : TxScanning p CoreBlockAMD64.image 2 b i u q heap) :
     Leads p lib ⟨coreAMD64CheckTransactionBase + 2059#64, q, g, heap, fs⟩
-      (TxScanStep p (coreAMD64CheckTransactionBase + 2059#64)
+      (TxScanStep p CoreBlockAMD64.image 2 (coreAMD64CheckTransactionBase + 2059#64)
         (coreAMD64CheckTransactionBase + 2073#64) (coreAMD64CheckTransactionBase + 1885#64)
         b fs i u heap) := by
-  scan_round .checkTransaction 2059 2064 1885 2073
+  scan_round .checkTransaction 2 2059 2064 1885 2073
 
 set_option maxRecDepth 65536 in
 /-- One round of the search in the loop over the inputs. -/
 theorem txScanEachRound {i : Nat} {u q : Nat → Word} {heap : Memory} (u6 : u 6 = b + 32#64)
-    (now : TxScanning p b i u q heap) :
+    (now : TxScanning p CoreBlockAMD64.image 2 b i u q heap) :
     Leads p lib ⟨coreAMD64CheckTransactionBase + 1979#64, q, g, heap, fs⟩
-      (TxScanStep p (coreAMD64CheckTransactionBase + 1979#64)
+      (TxScanStep p CoreBlockAMD64.image 2 (coreAMD64CheckTransactionBase + 1979#64)
         (coreAMD64CheckTransactionBase + 2292#64) (coreAMD64CheckTransactionBase + 1993#64)
         b fs i u heap) := by
   have q6 := (now.kept 6 (by simp)).trans u6
-  scan_round .checkTransaction 1979 1984 1993 2292
+  scan_round .checkTransaction 2 1979 1984 1993 2292
 
 /-- All rounds of a copy. -/
 theorem txScan {start none some : Word} {i k : Nat} {u q : Nat → Word} {heap : Memory}
-    (round : ∀ i q g, TxScanning p b i u q heap →
+    (round : ∀ i q g, TxScanning p images e b i u q heap →
       Leads p lib ⟨start, q, g, heap, fs⟩
-        (TxScanStep p start none some b fs i u heap))
-    (count : i + k = 8) (now : TxScanning p b i u q heap) :
+        (TxScanStep p images e start none some b fs i u heap))
+    (count : i + k = 8) (now : TxScanning p images e b i u q heap) :
     Leads p lib ⟨start, q, g, heap, fs⟩
       (TxScanned none some b fs u heap) := by
   induction k generalizing i q g with

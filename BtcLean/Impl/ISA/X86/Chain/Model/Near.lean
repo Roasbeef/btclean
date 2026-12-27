@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.ParamsAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.ChainAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.NetworkAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.ParamsAt
 import BtcLean.Impl.ISA.X86.Chain.Model.Program
 
 /-!

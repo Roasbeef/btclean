@@ -13,8 +13,9 @@ import BtcLean.Impl.ISA.GoHeap
 namespace BtcLean.Impl.ISA
 
 /-- The largest array that growslice returns for a request of `n` bytes. The
-allocator rounds up to a size class, or to a page for a large array. -/
-def rounded (n : Nat) : Nat := 2 * n + 8192
+allocator rounds up to a size class, or to a page for a large array. Two size classes differ by
+at most 4,096 bytes, and a page has 8,192 bytes. -/
+def rounded (n : Nat) : Nat := n + 8192
 
 /-- The bound covers the request. -/
 theorem le_rounded (n : Nat) : n ≤ rounded n := by

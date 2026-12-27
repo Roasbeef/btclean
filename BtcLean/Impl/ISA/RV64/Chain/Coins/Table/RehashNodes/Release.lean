@@ -70,8 +70,8 @@ private theorem release_small (site : CacheRehashSite p lib H v s n cell r m)
   have large : s.large = [] := ite_eq_right (by omega)
   have mem : (s.array, 8 * s.count) ∈ s.small := by simp [small]
   have front : Part (v + 440#64, 8) (v, 456) := by region
-  have other : s.array ≠ v + 440#64 := (apart_ne ((site.cache.pooled.off (CacheShape.cell_mem
-    (List.mem_append_left _ mem)) site.cache.pool_off).mono front) (by omega) (by omega)).symm
+  have other : s.array ≠ v + 440#64 := (apart_ne ((site.cache.cell_off (CacheShape.cell_mem
+    (List.mem_append_left _ mem))).mono front) (by omega) (by omega)).symm
   obtain ⟨⟨free', rest', links', chunks', pool, spread, far⟩, block⟩ :=
     now.holds.pooled site.cache.pooled
   rw [CacheShape.cells, small] at pool
@@ -182,9 +182,8 @@ private theorem release_large (site : CacheRehashSite p lib H v s n cell r m)
       dsimp only
       omega)) step.room
   have mine : H.Owned m s.array (8 * s.count) := H.inside _ _ _ live
-  have outer : ∀ f ∈ poolParts s.pool s.links s.chunks, Apart f (s.array, 8 * s.count) := by
-    have apart := (List.pairwise_append.mp (List.pairwise_cons.mp site.cache.apart).2).2.2
-    exact fun f at_ => apart f at_ _ (List.mem_append_left _ mem)
+  have outer : ∀ f ∈ poolParts s.pool s.links s.chunks, Apart f (s.array, 8 * s.count) :=
+    fun f at_ => (site.cache.large_off mem f (.tail _ (List.mem_append_left _ at_))).symm
   obtain ⟨⟨free', rest', links', chunks', pool, spread, far⟩, block⟩ := pool
   have next := pool.through through (List.forall_mem_singleton.mpr fun f at_ =>
     (spread.apart mine outer f at_).symm) (List.forall_mem_singleton.mpr (.inr fun f at_ =>

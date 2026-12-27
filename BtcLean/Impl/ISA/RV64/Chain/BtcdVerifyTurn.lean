@@ -27,7 +27,7 @@ variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}
 
 /-- The second loop starts with the first element of the other list. -/
 theorem leads_verifyTurn (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
-    (jumps : Linked G.p BtcdJumpsRV64.image m) (parts : Linked G.p VerifyPart.image m)
+    (parts : Linked G.p VerifyPart.image m)
     (site : VerifySite G S H g J) (slots : VerifySlots H.sp H.b p J m)
     (run : HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e q m)
     (some : J.ws ≠ []) (head : DetachHead J J.vs.length q) :

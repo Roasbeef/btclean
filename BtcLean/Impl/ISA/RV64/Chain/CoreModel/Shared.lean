@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
 import BtcLean.Impl.ISA.RV64.Chain.MoveLibrary
-import BtcLean.Impl.ISA.RV64.CoreShaLibrary
 import BtcLean.Impl.ISA.RV64.CoreCompareLibrary
+import BtcLean.Impl.ISA.RV64.CoreShaLibrary
 
 /-!
   # Answers that meet more than one contract

@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Reject
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Scan
-import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves
 import BtcLean.Impl.ISA.RV64.Chain.IsCoinBase
 
 /-!

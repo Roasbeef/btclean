@@ -48,6 +48,8 @@ structure CacheAt (p : Permissions) (H : Heap (Data p)) (v : Word) (s : CacheSha
   k1 : readLE m (v + 376#64) 8 = s.k1
   /-- The pool. -/
   pool : readLE m (v + 384#64) 8 = s.pool
+  /-- The object of the pool is a part of the object of the cache. -/
+  place : s.pool = v + 56#64
   /-- The array of the buckets. -/
   array : readLE m (v + 392#64) 8 = s.array
   /-- The number of buckets. -/
@@ -91,11 +93,91 @@ theorem CacheShape.range_mem (mem : e ∈ s.entries) :
   simp only [cells, List.mem_cons, List.mem_append, List.mem_map]
   exact .inr (.inr (.inr (.inl ⟨e, mem, rfl⟩)))
 
+/-- A slice of the part of the object behind the pool: the sentinel and the table. -/
+theorem table_slice {o k n : Nat} (fit : 256 ≤ o ∧ o + k ≤ 256 + n) :
+    Part (v + BitVec.ofNat 64 o, k) (v + 256#64, n) := by
+  have eq : v + BitVec.ofNat 64 o = v + 256#64 + BitVec.ofNat 64 (o - 256) := by
+    rw [BitVec.add_assoc, show 256#64 = BitVec.ofNat 64 256 from rfl, ← BitVec.ofNat_add,
+      Nat.add_sub_cancel' fit.1]
+  rw [eq]
+  exact part_slice (by omega)
+
+/-- The object consists of three parts. The second one is the pool. -/
+theorem object_apart (one : Apart (v, 56) q) (two : Apart (v + 56#64, 200) q)
+    (three : Apart (v + 256#64, 200) q) : Apart (v, 456) q := by
+  intro x hit other
+  simp only [Hits, Apart] at one two three hit
+  rcases Nat.lt_or_ge (x - v).toNat 56 with lt | ge
+  · exact one x lt other
+  rcases Nat.lt_or_ge (x - v).toNat 256 with lt | more
+  · exact two x (by bv_omega) other
+  · exact three x (by bv_omega) other
+
+/-- The object of the pool is a part of the object. -/
+theorem CacheAt.pool_part (h : CacheAt p H v s m) : Part (s.pool, 200) (v, 456) := by
+  rw [h.place]
+  exact part_slice (o := 56) (by omega)
+
+/-- A range that is apart from the cache is apart from the blocks of its pool. -/
+theorem CacheAt.off_pool (h : CacheAt p H v s m) (off : ∀ f ∈ s.ranges v, Apart q f) :
+    ∀ f ∈ poolParts s.pool s.links s.chunks, Apart q f := by
+  intro f mem
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact (off _ (.head _)).mono_right h.pool_part
+  · exact off f (.tail _ (List.mem_append_left _ mem))
+
+/-- The object is apart from the other ranges. -/
+theorem CacheAt.object_off (h : CacheAt p H v s m) : ∀ f ∈ (s.links ++ s.chunks) ++
+    (s.large ++ s.entries.flatMap Entry.blocks), Apart (v, 456) f :=
+  (List.pairwise_cons.mp h.apart).1
+
+/-- The sentinel and the table are apart from the pool. -/
+theorem CacheAt.pool_off (h : CacheAt p H v s m) :
+    ∀ f ∈ poolParts s.pool s.links s.chunks, Apart (v + 256#64, 200) f := by
+  intro f mem
+  rcases List.mem_cons.mp mem with rfl | mem
+  · rw [h.place]
+    region
+  · exact (h.object_off f (List.mem_append_left _ mem)).mono (part_slice (o := 256) (by omega))
+
+/-- The object without its pool is apart from the pool. -/
+theorem CacheAt.front_off (h : CacheAt p H v s m) :
+    ∀ f ∈ poolParts s.pool s.links s.chunks, Apart (v, 56) f := by
+  intro f mem
+  rcases List.mem_cons.mp mem with rfl | mem
+  · rw [h.place]
+    region
+  · exact (h.object_off f (List.mem_append_left _ mem)).mono (.head (by omega))
+
+/-- New blocks of the pool are apart from the sentinel and the table. -/
+theorem CacheAt.table_new (h : CacheAt p H v s m) {links chunks : List (Word × Nat)}
+    (spread : Spread H m (poolParts s.pool s.links s.chunks) (poolParts s.pool links chunks)) :
+    ∀ f ∈ poolParts s.pool links chunks, Apart (v + 256#64, 200) f := fun f mem =>
+  (spread.apart (taken_part h.taken (part_slice (o := 256) (by omega)))
+    (fun g at_ => (h.pool_off g at_).symm) f mem).symm
+
+/-- New blocks of the pool are apart from the object. -/
+theorem CacheAt.object_new (h : CacheAt p H v s m) {links chunks : List (Word × Nat)}
+    (parts : (poolParts s.pool links chunks).Pairwise Apart)
+    (spread : Spread H m (poolParts s.pool s.links s.chunks) (poolParts s.pool links chunks)) :
+    ∀ f ∈ links ++ chunks, Apart (v, 456) f := fun f mem =>
+  object_apart
+    (spread.apart (taken_part h.taken (.head (by omega))) (fun g at_ => (h.front_off g at_).symm) f
+      (.tail _ mem)).symm
+    (h.place ▸ (List.pairwise_cons.mp parts).1 f mem)
+    (h.table_new spread f (.tail _ mem))
+
+/-- The object is apart from the cells of the pool. -/
+theorem CacheAt.cell_off (h : CacheAt p H v s m) (mem : q ∈ s.rest :: (s.free ++ s.cells)) :
+    Apart (v, 456) q := by
+  obtain ⟨f, inside, piece⟩ := h.pooled.inside q mem
+  exact (h.object_off f (List.mem_append_left _ (List.mem_append_right _ inside))).mono_right
+    piece.part
+
 /-- A range that is apart from the cache is apart from its nodes. -/
 theorem CacheAt.node_off (h : CacheAt p H v s m) (mem : e ∈ s.entries)
     (off : ∀ f ∈ s.ranges v, Apart q f) : Apart q e.range :=
-  h.pooled.off (CacheShape.range_mem mem) fun f inside =>
-    off f (.tail _ (List.mem_append_left _ inside))
+  h.pooled.off (CacheShape.range_mem mem) (h.off_pool off)
 
 /-- It is apart from the array of the buckets too. -/
 theorem CacheAt.array_off (h : CacheAt p H v s m) (off : ∀ f ∈ s.ranges v, Apart q f) :
@@ -103,7 +185,7 @@ theorem CacheAt.array_off (h : CacheAt p H v s m) (off : ∀ f ∈ s.ranges v, A
   rcases h.held with ⟨one, at_⟩ | ⟨more, few⟩ | ⟨many, -, -⟩
   · rw [one, at_]
     exact (off _ (.head _)).mono_right (part_slice (o := 440) (k := 8) (by omega))
-  · refine h.pooled.off ?_ fun f inside => off f (.tail _ (List.mem_append_left _ inside))
+  · refine h.pooled.off ?_ (h.off_pool off)
     simp [CacheShape.cells, CacheShape.small, more, few]
   · refine off _ (.tail _ (List.mem_append_right _ (List.mem_append_left _ ?_)))
     simp [CacheShape.large, many]
@@ -123,23 +205,13 @@ theorem CacheAt.array_taken (h : CacheAt p H v s m) : H.Owned m s.array (8 * s.c
     simp [CacheShape.cells, CacheShape.small, more, few]
   · exact H.inside _ _ _ live
 
-/-- The object is apart from the other ranges. -/
-theorem CacheAt.object_off (h : CacheAt p H v s m) : ∀ f ∈ poolParts s.pool s.links s.chunks ++
-    (s.large ++ s.entries.flatMap Entry.blocks), Apart (v, 456) f :=
-  (List.pairwise_cons.mp h.apart).1
-
-/-- The pool is apart from the object. -/
-theorem CacheAt.pool_off (h : CacheAt p H v s m) :
-    ∀ f ∈ poolParts s.pool s.links s.chunks, Apart (v, 456) f :=
-  fun f mem => h.object_off f (List.mem_append_left _ mem)
-
 /-- The words of the object other than the place of a single bucket are apart from the array. -/
 theorem CacheAt.words_off (h : CacheAt p H v s m) : Apart (v, 440) (s.array, 8 * s.count) := by
   have part : Part (v, 440) (v, 456) := .head (by omega)
   rcases h.held with ⟨one, at_⟩ | ⟨more, few⟩ | ⟨many, -, -⟩
   · rw [one, at_]
     region
-  · refine (h.pooled.off ?_ h.pool_off).mono part
+  · refine (h.cell_off ?_).mono part
     simp [CacheShape.cells, CacheShape.small, more, few]
   · refine (h.object_off _ (List.mem_append_right _ (List.mem_append_left _ ?_))).mono part
     simp [CacheShape.large, many]
@@ -160,8 +232,8 @@ theorem CacheAt.beside (h : CacheAt p H v s m) (step : Through H R F T k m heap)
     (List.mem_append.mp mem).elim (fun mem => .inr (left q mem)) (off q)
   have pool (q : Word × Nat) (mem : q ∈ F ++ T) :
       ∀ f ∈ poolParts s.pool s.links s.chunks, Apart q f := fun f inside =>
-    (both q mem).elim (fun part => (h.pool_off f inside).mono (part.trans policy))
-      fun off => off f (.tail _ (List.mem_append_left _ inside))
+    (both q mem).elim (fun part => (h.pool_off f inside).mono
+      (part.trans (table_slice (o := 432) (by omega)))) fun off => h.off_pool off f inside
   have word (o : Nat) (n : Nat) (fit : o + n ≤ 432) :
       readLE heap (v + BitVec.ofNat 64 o) n = readLE m (v + BitVec.ofNat 64 o) n := by
     have low : Part (v + BitVec.ofNat 64 o, n) (v, 456) := part_slice (by omega)

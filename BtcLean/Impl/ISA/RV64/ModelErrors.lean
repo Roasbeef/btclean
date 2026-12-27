@@ -27,20 +27,6 @@ def calm (x : Word) : Prop :=
 variable {s start : State} {m : Memory} {sp ptr len src g x : Word}
   {parts : List (Word × Word)} {protect : Word → Prop}
 
-private theorem box_reply (pc : s.pc = btcdRV64ConvTBase) :
-    respond s = some (ret s (shelf (s.regs 2) (readLE s.mem (s.regs 11 + 8) 8)) 0 0
-      (copyError s.mem (s.regs 11) (shelf (s.regs 2) (readLE s.mem (s.regs 11 + 8) 8)))) := by
-  unfold respond
-  dsimp only
-  rw [pc, ite_eq_right (by decide), ite_eq_left rfl]
-
-private theorem text_reply (pc : s.pc = btcdRV64ConcatString4Base) :
-    respond s = some (ret s (EngineWitness.window 5) (word (messageSize (Next.strings s.regs))) 0
-      (VerifyMessage.write s.mem (EngineWitness.window 5) (Next.strings s.regs))) := by
-  unfold respond
-  dsimp only
-  rw [pc, ite_eq_left rfl]
-
 /-- The two places for the value of an error. -/
 private theorem shelf_place (sp text : Word) :
     (shelf sp text).toNat = 0x4050000 ∨ (shelf sp text).toNat = 0x4060000 := by
@@ -87,6 +73,42 @@ private theorem copied (room : Storage calm permissions.readable ptr 24) :
   have outside := room.2.2.2 _ hit
   rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at outside
   exact outside mine
+
+private theorem box_reply (pc : s.pc = btcdRV64ConvTBase) :
+    respond s = some (ret s (shelf (s.regs 2) (readLE s.mem (s.regs 11 + 8) 8)) 0 0
+      (copyError s.mem (s.regs 11) (shelf (s.regs 2) (readLE s.mem (s.regs 11 + 8) 8)))) := by
+  refine respond_of ?_ fun x mine =>
+    copied (shelf_room _ _).1 x (.inl (mine.1.trans (by decide)))
+  unfold answer
+  dsimp only
+  rw [pc, ite_eq_right (by decide), ite_eq_left rfl]
+
+/-- The text of an error goes to the first area. -/
+private theorem text_kept (few : messageSize (Next.strings s.regs) ≤ 0xffff) :
+    Storage calm permissions.readable (EngineWitness.window 5)
+        (messageSize (Next.strings s.regs)) ∧
+      Keeps calm s.mem
+        (VerifyMessage.write s.mem (EngineWitness.window 5) (Next.strings s.regs)) := by
+  have first : (EngineWitness.window 5).toNat = 0x4050000 := by decide
+  have room : Storage calm permissions.readable (EngineWitness.window 5)
+      (messageSize (Next.strings s.regs)) := by
+    refine ⟨by decide, readable_from (by omega) (by omega), interval (by omega)
+      fun x lo hi mine => ?_⟩
+    unfold calm at mine
+    omega
+  refine ⟨room, fun x mine => dite_eq_right fun hit => ?_⟩
+  have outside := room.2.2.2 _ hit
+  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at outside
+  exact outside mine
+
+private theorem text_reply (pc : s.pc = btcdRV64ConcatString4Base)
+    (few : messageSize (Next.strings s.regs) ≤ 0xffff) :
+    respond s = some (ret s (EngineWitness.window 5) (word (messageSize (Next.strings s.regs))) 0
+      (VerifyMessage.write s.mem (EngineWitness.window 5) (Next.strings s.regs))) := by
+  refine respond_of ?_ fun x mine => (text_kept few).2 x (.inl (mine.1.trans (by decide)))
+  unfold answer
+  dsimp only
+  rw [pc, ite_eq_left rfl]
 
 /-- The runtime copies the value of each error. The caller may rely on all bytes outside the
 two areas. -/
@@ -136,19 +158,9 @@ theorem error_runtime (far : sp.toNat + 296 ≤ 0x4050000 ∨ 0x4070000 ≤ sp.t
     have width : (word (messageSize (Next.strings s.regs))).toNat =
         messageSize (Next.strings s.regs) := by
       rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-    have first : (EngineWitness.window 5).toNat = 0x4050000 := by decide
-    have room : Storage calm permissions.readable (EngineWitness.window 5)
-        (messageSize (Next.strings s.regs)) := by
-      refine ⟨by decide, readable_from (by omega) (by omega), interval (by omega)
-        fun x lo hi mine => ?_⟩
-      unfold calm at mine
-      omega
-    refine ⟨_, text_reply pc, ⟨rfl, rfl, rfl, fun x mine => ?_⟩,
+    obtain ⟨room, keep⟩ := text_kept (s := s) (by omega)
+    exact ⟨_, text_reply pc (by omega), ⟨rfl, rfl, rfl, keep⟩,
       VerifyMessage.made (len := word _) (by rwa [width]) width⟩
-    refine dite_eq_right fun hit => ?_
-    have outside := room.2.2.2 _ hit
-    rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at outside
-    exact outside mine
   intro pc _ _ _ _ _ ptr len storage value
   refine ⟨_, box_reply pc, ?_⟩
   rw [value.2.1]

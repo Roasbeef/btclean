@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.NewState
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Size
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Walking
-import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.NewState
 
 /-!
   # The loop over the transactions in CheckBlock of Core on RV64

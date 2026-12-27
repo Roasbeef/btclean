@@ -40,7 +40,7 @@ structure InsertReady (p : Permissions) (lib : Library) (H : Heap (Data p)) (cel
   /-- The ranges of the cache. -/
   spread : Spread H m (s.ranges v) (z.ranges v)
   /-- The other words of the object. -/
-  low : Copy m heap v v 392
+  low : Copy m heap v v 56
   /-- The table. -/
   u8 : u 8 = v + 368#64
   /-- The offset of the word for the bucket. -/
@@ -61,7 +61,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {v cell : Word} {
 private theorem insert_asked (site : InsertNodeSite p lib H v s e cell r m)
     (frame : Framed p lib H cell 96 4352 72 insertSaves insertSame [(v + 432#64, 8)] 0 r u m heap) :
     CacheAt p H v s heap ∧ CacheEntryAt p H e heap ∧
-      Through H H.room (s.ranges v) [(r 2 - 4352#64, 4352)] 0 m heap ∧ Copy m heap v v 392 := by
+      Through H H.room (s.ranges v) [(r 2 - 4352#64, 4352)] 0 m heap ∧ Copy m heap v v 56 := by
   have policy : Part (v + 432#64, 8) (v, 456) := by region
   have pool := site.cache.pool_off
   have step := frame.since
@@ -70,11 +70,11 @@ private theorem insert_asked (site : InsertNodeSite p lib H v s e cell r m)
   · exact List.forall_mem_cons.mpr ⟨.inr site.off, List.forall_mem_singleton.mpr (.inl .refl)⟩
   · refine List.forall_mem_cons.mpr ⟨?_, List.forall_mem_singleton.mpr ?_⟩
     · exact (site.lone_off site.pool_off).mono_right (by region)
-    · exact ((site.lone_off pool).mono policy).mono_right (by region)
+    · exact ((site.lone_off pool).mono (table_slice (o := 432) (by omega))).mono_right (by region)
   · refine step.plain.view (F := []) (by simp) (List.forall_mem_cons.mpr
       ⟨⟨_, List.mem_append_right _ (.head _), .refl⟩, List.forall_mem_singleton.mpr
         ⟨_, List.mem_append_left _ (.head _), policy⟩⟩)
-  · have low : Part (v, 392) (v, 456) := .head (by omega)
+  · have low : Part (v, 56) (v, 456) := .head (by omega)
     refine step.copy (taken_part site.cache.taken low) (List.forall_mem_cons.mpr
       ⟨(site.off _ (.head _)).mono_right low, List.forall_mem_singleton.mpr (by region)⟩)
 
@@ -140,9 +140,9 @@ private theorem insert_rehashed {w : Nat → Word} {n : Nat}
     (site : InsertNodeSite p lib H v s e cell r m) (rs : CacheRehashSite p lib H v s n cell w heap)
     (w2 : w 2 = r 2 - 96#64) (entry : CacheEntryAt p H e heap)
     (step : Through H H.room (s.ranges v) [(r 2 - 4352#64, 4352)] 0 m heap)
-    (low : Copy m heap v v 392) (since : Since H s.large ((w 2 - 4256#64, 4256) :: rehashWork v s)
+    (low : Copy m heap v v 56) (since : Since H s.large ((w 2 - 4256#64, 4256) :: rehashWork v s)
       (arrayCost n) heap out) :
-    CacheEntryAt p H e out ∧ Copy m out v v 392 ∧
+    CacheEntryAt p H e out ∧ Copy m out v v 56 ∧
       Through H H.room (s.ranges v) [(r 2 - 4352#64, 4352)] (arrayCost n) m out ∧
       Copy heap out (r 2 - 96#64) (r 2 - 96#64) 96 := by
   have stack := site.stack
@@ -167,7 +167,7 @@ private theorem insert_rehashed {w : Nat → Word} {n : Nat}
       ⟨⟨_, List.mem_append_right _ (.head _), .refl⟩, fun q mem => by
         obtain ⟨f, inside, part⟩ := cache.rehash_inside q mem
         exact ⟨f, List.mem_append_left _ inside, part⟩⟩)
-  have object : Part (v, 392) (v, 456) := .head (by omega)
+  have object : Part (v, 56) (v, 456) := .head (by omega)
   have own : e.range ∈ s.small ++ s.extra := site.lone
   have extra : e.range ∈ s.extra := site.extra ▸ .head _
   refine ⟨entry.lone site.blank thin (fun f mem => cache.rehash_extra extra f
@@ -180,7 +180,7 @@ private theorem insert_rehashed {w : Nat → Word} {n : Nat}
     · exact (site.lone_off site.pool_off).mono under
     · exact cache.rehash_extra extra q (List.mem_append_right _ mem)
   · exact copy_trans (thin.copy (taken_part cache.taken object) fun q mem =>
-      cache.kept_object (range q mem) .refl) low
+      cache.kept_object (range q mem) (.inl .refl)) low
   · have both := step.join wide .refl (List.forall_mem_singleton.mpr
       (.inl ⟨_, List.mem_append_right _ (.head _), under⟩))
     rwa [Nat.zero_add] at both

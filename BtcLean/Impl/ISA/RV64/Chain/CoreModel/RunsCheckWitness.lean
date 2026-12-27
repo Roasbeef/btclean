@@ -78,6 +78,7 @@ private theorem model_site (small : b.size ≤ 4000000)
     (fit : Fits (bodyParts b ++ [])) :
     CheckWitness.Site access (coreHeap (first (bodyParts b ++ []))) segwit height b
       (witnessRegs segwit height) (first (bodyParts b ++ [])) := by
+  have placed := extra_placed fit
   have flagAt : (BitVec.ofNat 64 blockAt + 105#64).toNat = 2147483649 := by decide
   have state : stateAt.toNat = 4294967296 := by decide
   have bound : high = 2147483648 := by decide
@@ -86,8 +87,6 @@ private theorem model_site (small : b.size ≤ 4000000)
     owned_high (by rw [top]) (by rw [top, bound]; decide) (by rw [top]; decide)
   have taken : (coreHeap (first (bodyParts b ++ []))).Owned (first (bodyParts b ++ []))
       (stackAt - 16688#64) 16688 := arena_owned (by rw [top]; decide)
-  have flag := block_flag (P := CheckWitness.Committed b) fit (o := 1) (by decide)
-  rw [← flags_at 1 (by decide)] at flag
   have gap1 : Apart (stackAt - 16688#64, 16688) (BitVec.ofNat 64 blockAt + 105#64, 1) :=
     far_apart (by omega) (by omega) (by omega)
   have gap2 : Apart (stateAt, 72) (BitVec.ofNat 64 blockAt + 105#64, 1) :=
@@ -98,13 +97,13 @@ private theorem model_site (small : b.size ≤ 4000000)
     link := rfl
     stack := stack
     stackTaken := taken
-    txs := block_txs small fit
-    flag := flag
+    txs := block_txs small placed
+    flag := block_flag placed (o := 1) (by decide)
     flagGap := gap1
     wanted := by
       change (if segwit ≤ height then 1#64 else 0#64) ≠ 0#64 ↔ _
       split <;> simp [*]
-    state := block_state fit
+    state := block_state placed
     stateGap := gap3
     flagState := gap2
     texts := constant (t := (coreRV64CommitmentTextsBase, coreRV64CommitmentTexts)) fit 5 rfl

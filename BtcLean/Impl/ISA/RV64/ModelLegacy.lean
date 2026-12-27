@@ -21,7 +21,6 @@ namespace BtcLean.Impl.ISA.RV64.Model
 open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.RV64.Loop
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Script (SpendContext eval isPayToScriptHash isPushOnly scriptCheck
   witnessProgram?)
 open BtcLean.Serialize
@@ -111,7 +110,7 @@ theorem legacy_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
       (isPayToScriptHash c.pk = true → ∀ redeem rest, eval flags .base
         (SpendContext.signatureChecker ⟨coins.map Coin.output, c.index, tx⟩ none none) 0 c.sig [] =
           .ok (redeem :: rest) → witnessProgram? redeem = none)) (amount : Word) :
-    Served permissions (library arena)
+    Served permissions goLibrary
       (Returned ((c.board flags amount).job ⟨coins.map Coin.output, c.index, tx⟩ fee 0x2000)
         (dawn 0x3000 rest) link (scriptCheck flags coins c.index tx = true)
           ((c.board flags amount).state link)) ((c.board flags amount).state link) := by

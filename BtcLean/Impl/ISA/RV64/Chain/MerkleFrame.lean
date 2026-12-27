@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.GrowHashes
-import BtcLean.Impl.ISA.RV64.Chain.MerkleFrame.RootSite
-import BtcLean.Impl.ISA.RV64.Chain.MerkleFrame.Row
 import BtcLean.Impl.ISA.RV64.Chain.MerkleFrame.Level
 import BtcLean.Impl.ISA.RV64.Chain.MerkleFrame.RootSaved
+import BtcLean.Impl.ISA.RV64.Chain.MerkleFrame.RootSite
+import BtcLean.Impl.ISA.RV64.Chain.MerkleFrame.Row
 
 /-!
   # The state of Core's merkle computation on RV64

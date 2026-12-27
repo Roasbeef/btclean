@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdContextAMD64
-import BtcLean.Impl.ISA.X86.Chain.BtcdNode
 import BtcLean.Impl.ISA.RV64.Chain.Go.NetworkAt
+import BtcLean.Impl.ISA.X86.Chain.BtcdNode
 
 /-!
   # The network parameters of a BlockChain in btcd on x86-64

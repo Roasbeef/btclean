@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.Program
 import BtcLean.Impl.Btcd.RiscV.Heap
+import BtcLean.Impl.ISA.RV64.Chain.Go.Program
 
 /-!
   # A script tokenizer in btcd's memory

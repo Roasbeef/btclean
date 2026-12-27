@@ -70,19 +70,19 @@ theorem CacheAt.loose_pool (h : CacheAt p H v s m) (loose : LooseRange v s q) :
     (h.pooled.idle (.head _)).2.1 c mem
   have node (d : Entry) (mem : d ∈ s.entries) := cell _ (CacheShape.entry_cell mem)
   rcases loose with off | ⟨y, mem, rfl⟩ | rfl | ⟨z, mem, here⟩
-  · exact off _ (.tail _ (.head _))
+  · exact h.off_pool off _ (.head _)
   · rcases List.mem_cons.mp mem with rfl | mem
-    · exact object.mono (part_slice (o := 408) (by omega))
+    · exact object.mono (table_slice (o := 408) (by omega))
     · obtain ⟨d, at_, rfl⟩ := List.mem_map.mp mem
       exact (node d at_).mono (.head (by omega))
   · rcases h.array_case with eq | mem | mem
     · rw [eq]
-      exact object.mono (part_slice (o := 440) (by omega))
+      exact object.mono (table_slice (o := 440) (by omega))
     · exact cell _ (CacheShape.lone_cell (List.mem_append_left _ mem))
     · exact h.large_off mem _ (.tail _ (.head _))
   · refine Apart.mono ?_ here
     rcases h.member_part mem with eq | ⟨d, at_, -, eq⟩ <;> rw [eq]
-    · exact object.mono (part_slice (o := 296) (by omega))
+    · exact object.mono (table_slice (o := 296) (by omega))
     · exact (node d at_).mono (part_slice (o := 48) (by omega))
 
 /-- The flags and the coin of an entry. -/

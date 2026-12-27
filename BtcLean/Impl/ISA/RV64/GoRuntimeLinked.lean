@@ -29,8 +29,8 @@ set_option maxRecDepth 65536
 writer can make its buffer larger four times. -/
 def fare (most : Nat) : Nat := 16 * most + 32804
 
-variable {p : Permissions} {A : GoBump writerAssert} {I : Word → Prop} {m : Memory}
-  {depth fee most : Nat} {t : Word × Array (BitVec 8)}
+variable {own : Library} {p : Permissions} {A : GoBump writerAssert} {I : Word → Prop}
+  {m : Memory} {depth fee most : Nat} {t : Word × Array (BitVec 8)}
 
 /-- The allocator rounds a size up to words. -/
 private theorem charge_le (n : Nat) : A.strict.charge n ≤ n + 7 := by
@@ -42,7 +42,7 @@ private theorem charge_eq (n : Nat) : A.strict.charge n = 8 * ((n + 7) / 8) := r
 /-- The linked code of Write and WriteByte gives the facts that their callers need. -/
 theorem Linkage.writes (l : Linkage p I m) (u : Usable p A) (small : most < 2 ^ 58)
     (deep : 256 ≤ depth) (price : 4 * most + 8199 ≤ fee) :
-    WriteRuns p (library A) A.strict depth most fee I m :=
+    WriteRuns p (library own p A) A.strict depth most fee I m :=
   BufferGrow.Needs.runs (d := 0)
     { texts := fun t mem => l.texts t (by simp only [linkedTexts, List.mem_append, mem, true_or])
       byte := l.constants _ (by simp [linkedConstants])
@@ -60,7 +60,7 @@ theorem Linkage.writes (l : Linkage p I m) (u : Usable p A) (small : most < 2 ^ 
 
 /-- The code of the writers and the services that they use. -/
 private theorem Linkage.hires (l : Linkage p I m) (u : Usable p A) :
-    Wire.Writers p (library A) A.strict depth I m where
+    Wire.Writers p (library own p A) A.strict depth I m where
   writers t mem := l.texts t (by simp only [linkedTexts, List.mem_append, mem, true_or, or_true])
   code t mem := l.texts t (by
     have mem : t ∈ Wire.texts := List.mem_of_mem_tail mem
@@ -72,13 +72,14 @@ private theorem Linkage.hires (l : Linkage p I m) (u : Usable p A) :
   cell := l.pool
 
 /-- The linked code of the two writers for a digest gives the facts that their callers need. -/
-theorem Linkage.wires (l : Linkage p I m) (u : Usable p A) (deep : 344 ≤ depth)
-    (price : 32 ≤ fee) : WireRuns p (library A) A.strict depth fee I m :=
-  (l.hires (depth := 0) u).runs (sha u (fee := 32) (by rw [charge_eq]))
+theorem Linkage.wires (l : Linkage p I m) (u : Usable p A) (runs : Performs own p A.strict)
+    (deep : 1184 ≤ depth) (price : 32 ≤ fee) :
+    WireRuns p (library own p A) A.strict depth fee I m :=
+  (l.hires (depth := 840) u).runs (sha u le_rfl runs (fee := 32) (by rw [charge_eq]))
     (l.texts _ (by simp [linkedTexts, Wire.texts])) (by omega) (by rw [charge_eq]; omega)
 
 private theorem Linkage.loans (l : Linkage p I m) (u : Usable p A) (small : most < 2 ^ 58) :
-    Wire.BufferLoans p (library A) A.strict 256 most (4 * most + 8199) I m where
+    Wire.BufferLoans p (library own p A) A.strict 256 most (4 * most + 8199) I m where
   toWriters := l.hires u
   point := l.texts _ (by simp [linkedTexts])
   last := l.texts _ (by simp [linkedTexts])
@@ -102,29 +103,29 @@ private theorem Linkage.loans (l : Linkage p I m) (u : Usable p A) (small : most
 /-- The linked code of the writers for a buffer gives the facts that their callers need. -/
 theorem Linkage.writers (l : Linkage p I m) (u : Usable p A) (small : most < 2 ^ 58)
     (deep : 600 ≤ depth) (price : fare most ≤ fee) :
-    BufferRuns p (library A) A.strict depth most fee I m :=
+    BufferRuns p (library own p A) A.strict depth most fee I m :=
   have large : 8 + 4 * (4 * most + 8199) ≤ fee ∧ 8 + (4 * most + 8199) ≤ fee := by
     unfold fare at price
     omega
-  (l.loans u small).runs deep (by omega) large.1 large.2 (by omega)
+  (l.loans u small).runs deep (by omega) large.1 large.2
 
 /-- The linked binary.Write also writes an int64 to a buffer. -/
 theorem Linkage.amounts (l : Linkage p I m) (u : Usable p A) (small : most < 2 ^ 58)
     (deep : 464 ≤ depth) (price : 4 * most + 8207 ≤ fee) :
-    AmountRuns p (library A) A.strict depth most fee I m :=
+    AmountRuns p (library own p A) A.strict depth most fee I m :=
   (l.loans u small).amounts ⟨l.texts _ (by simp [linkedTexts, Wire.Integer.put]),
     l.constants _ (by simp [linkedConstants, Wire.Integer.type]), nofun⟩ ⟨deep, by omega⟩ (by
       change 8 * ((8 + 7) / 8) + _ ≤ _
       omega)
 
 /-- The linked TaggedHash gives the facts that its callers need. -/
-theorem Linkage.tagged (l : Linkage p I m) (u : Usable p A) (small : most < 2 ^ 58)
-    (deep : 376 ≤ depth) (price : 64 ≤ fee) :
-    TagRuns p (library A) A.strict depth most fee I m :=
-  TagHash.Needs.runs (e := 0) (fee := 32)
+theorem Linkage.tagged (l : Linkage p I m) (u : Usable p A) (runs : Performs own p A.strict)
+    (small : most < 2 ^ 58) (deep : 1216 ≤ depth) (price : 64 ≤ fee) :
+    TagRuns p (library own p A) A.strict depth most fee I m :=
+  TagHash.Needs.runs (e := 840) (fee := 32)
     { code := fun t mem => l.texts t (by
         simp only [linkedTexts, List.mem_append, mem, true_or, or_true])
-      sha := (sha u (by rw [charge_eq])).toShaCalls
+      sha := (sha u le_rfl runs (by rw [charge_eq])).toShaCalls
       makes := makes u
       moves := moves u
       looks := looks
@@ -132,17 +133,17 @@ theorem Linkage.tagged (l : Linkage p I m) (u : Usable p A) (small : most < 2 ^ 
       type := l.constants _ (by simp [linkedConstants])
       cell := l.cell
       tags := l.tags
-      zero := l.zero } (by omega) deep (by rw [charge_eq]; omega) (by omega)
+      zero := l.zero } (by omega) (by omega) (by rw [charge_eq]; omega) (by omega)
 
 /-- The linked HashB gives the facts that its callers need. -/
-theorem Linkage.digests (l : Linkage p I m) (u : Usable p A) (small : most < 2 ^ 58)
-    (deep : 72 ≤ depth) (price : 32 ≤ fee) :
-    HashBRuns p (library A) A.strict depth most fee I m :=
-  HashB.Needs.runs (e := 0) (fee := 32)
+theorem Linkage.digests (l : Linkage p I m) (u : Usable p A) (runs : Performs own p A.strict)
+    (small : most < 2 ^ 58) (deep : 912 ≤ depth) (price : 32 ≤ fee) :
+    HashBRuns p (library own p A) A.strict depth most fee I m :=
+  HashB.Needs.runs (e := 840) (fee := 32)
     { code := by
         simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
         refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> exact l.texts _ (by simp [linkedTexts, TagHash.codes])
-      sha := (sha u (by rw [charge_eq])).toShaCalls
+      sha := (sha u le_rfl runs (by rw [charge_eq])).toShaCalls
       make := arrays u
       type := l.constants _ (by simp [linkedConstants]) } (by omega) (by rw [charge_eq]; omega)
     (by omega)

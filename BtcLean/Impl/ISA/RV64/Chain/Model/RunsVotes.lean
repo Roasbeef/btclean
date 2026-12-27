@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdDeploymentStates
 import BtcLean.Impl.ISA.RV64.Chain.Model.ExistsCall
 import BtcLean.Impl.ISA.RV64.Chain.Model.Nodes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Prepared
+import BtcLean.Impl.ISA.RV64.Chain.Model.Votes
 
 /-!
   # btcd's deploymentState runs in the simple program
@@ -159,10 +160,22 @@ theorem runs_deploymentStates (h : BlockHeader) (F : Nat → SoftFork)
             (q 10 &&& 255#64 = 3#64 ↔ (F fork).state period threshold [h] = .active)) := by
   have size : (chainBytes 0x0f001000 [h]).length = 256 :=
     chainBytes_length (show 1 ≤ 4096 by decide)
-  obtain ⟨S, r, m, args, call⟩ := exists_call (chainBytes 0x0f001000 [h]) (by omega)
+  have fits : (chainBytes 0x0f001000 [h]).toArray.size ≤ 0x100000 := by
+    rw [List.size_toArray]
+    omega
+  obtain ⟨S, S_⟩ : ∃ S : Given, S = given (parts (chainBytes 0x0f001000 [h]).toArray) := ⟨_, rfl⟩
+  have voting : VoteInput simple S := S_ ▸ voteInput_loaded fits
+  have periods : PeriodLibs simple S indexMaps states 0x5de560#64 logObject 0x2bb4a0#64
+      traceFunction := S_ ▸ simple_periodLibs fits
+  obtain ⟨r, args, call⟩ := given_called (serve := fun pc => (table.lookup pc).getD id) rfl rfl
+    (chainBytes 0x0f001000 [h]) (by omega)
     (fun k => if k = 10 then 0x0f001180#64 else if k = 11 then 0x0f001000#64 else
       BitVec.ofNat 64 fork) (spill := 24) (depth := 1264) (calls := 6) (by decide) (by decide)
     (by decide)
+  change Called (given _) r (first _) _ 24 1264 6 simple at call
+  rw [← S_] at call
+  obtain ⟨m, m_⟩ : ∃ m : Memory, m = first (parts (chainBytes 0x0f001000 [h]).toArray) := ⟨_, rfl⟩
+  rw [← m_] at call
   have r10 := args 10 (by decide) (by decide) (by decide)
   have r11 := args 11 (by decide) (by decide) (by decide)
   have r12 := args 12 (by decide) (by decide) (by decide)
@@ -543,12 +556,12 @@ theorem runs_deploymentStates (h : BlockHeader) (F : Nat → SoftFork)
   have code : VoteInput simple S' := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [start_]
-      exact call.voting.code still
+      exact voting.code still
     all_goals intro k; exact e.within (by first
-      | exact call.voting.jumps k | exact call.voting.votes k | exact call.voting.header k
-      | exact call.voting.index k | exact call.voting.work k | exact call.voting.time k)
+      | exact voting.jumps k | exact voting.votes k | exact voting.header k
+      | exact voting.index k | exact voting.work k | exact voting.time k)
   have period_zero : N.size / N.period = 0 := Nat.div_eq_of_lt (show 1 < period by omega)
-  have view := deploymentStates (N := N) (PeriodLibs.more call.periods e) code site window forksAt
+  have view := deploymentStates (N := N) (PeriodLibs.more periods e) code site window forksAt
     two
     (by rw [period_zero]; decide) small
   have cost : (deploymentView simple states N).cost =

@@ -93,7 +93,7 @@ private theorem RemoveUnlinked.erased (site : RemoveNodeSite p lib H v s xs x ys
       (away (s.array, 8 * s.count) ?_ ?_ ?_) (fun y mem => ?_), place⟩ ?_ size link head,
     Since.changes all (List.forall_mem_cons.mpr ⟨site.stackTaken, cache.cut_taken⟩)⟩
   · exact (object.symm.mono (.head (by omega))).mono_right (part_slice (o := 408) (by omega))
-  · exact far.symm.mono_right (part_slice (o := 408) (by omega))
+  · exact far.symm.mono_right (table_slice (o := 408) (by omega))
   · region
   · obtain ⟨d, at_, rfl⟩ := List.mem_map.mp mem
     exact node d at_
@@ -136,7 +136,7 @@ private theorem removeEnd (site : RemoveNodeSite p lib H v s xs x ys cell r m)
   have own := entry.own
   have poolOwn := cache.pooled.object
   have nodeOff := cache.node_off site.mem site.off
-  have poolOff := site.off _ (.tail _ (.head _))
+  have poolOff := cache.off_pool site.off _ (.head _)
   have apart := cache.node_object site.mem
   have far := cache.pool_off _ (.head _)
   have away := cache.node_pool site.mem

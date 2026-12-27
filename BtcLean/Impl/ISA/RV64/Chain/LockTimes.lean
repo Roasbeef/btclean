@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.MedianTimePast
 import BtcLean.Impl.ISA.RV64.Chain.LockSort
+import BtcLean.Impl.ISA.RV64.Chain.MedianTimePast
 
 /-!
   # The parent's median time past in Core's sequence locks on RV64

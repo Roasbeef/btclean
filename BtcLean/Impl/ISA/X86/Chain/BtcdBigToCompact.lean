@@ -1,13 +1,13 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdWorkAMD64
-import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
 import BtcLean.Impl.ISA.RV64.Chain.EncodeWord
-import BtcLean.Impl.ISA.X86.Chain.Go.Midway
+import BtcLean.Impl.ISA.RV64.Chain.Go.Prefix
+import BtcLean.Impl.ISA.Symbolic.ByteStrings
+import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
 import BtcLean.Impl.ISA.X86.Chain.Go.BigArithmetic
 import BtcLean.Impl.ISA.X86.Chain.Go.Leaf
-import BtcLean.Impl.ISA.RV64.Chain.Go.Prefix
+import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.Runtime
 import BtcLean.Impl.ISA.X86.Chain.Go.Tactic
-import BtcLean.Impl.ISA.Symbolic.ByteStrings
 
 /-!
   # BigToCompact in btcd on x86-64

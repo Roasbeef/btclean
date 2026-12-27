@@ -1,7 +1,7 @@
-import Mathlib.Data.List.Lex
-import Mathlib.Data.Prod.Lex
 import BtcLean.Impl.ISA.RV64.Chain.MoveLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Objects
+import Mathlib.Data.List.Lex
+import Mathlib.Data.Prod.Lex
 
 /-!
   # The order of the outpoints in Core on RV64

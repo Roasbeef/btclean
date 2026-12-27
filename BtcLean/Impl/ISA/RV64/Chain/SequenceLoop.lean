@@ -1,9 +1,9 @@
+import BtcLean.Impl.ISA.RV64.Chain.Constant
+import BtcLean.Impl.ISA.RV64.Chain.GetAncestor
+import BtcLean.Impl.ISA.RV64.Chain.LockFits
+import BtcLean.Impl.ISA.RV64.Chain.MedianTimePast
 import BtcLean.Impl.ISA.RV64.Chain.SequenceLoop.Frame
 import BtcLean.Impl.ISA.RV64.Chain.SequenceLoop.Setting
-import BtcLean.Impl.ISA.RV64.Chain.MedianTimePast
-import BtcLean.Impl.ISA.RV64.Chain.GetAncestor
-import BtcLean.Impl.ISA.RV64.Chain.Constant
-import BtcLean.Impl.ISA.RV64.Chain.LockFits
 
 /-!
   # The loop over the inputs in Core's sequence locks on RV64

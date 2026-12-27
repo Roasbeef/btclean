@@ -75,7 +75,7 @@ elab (name := holdCallTactic) "hold_call " spec:term " with " "[" names:ident,* 
      try simp only [↓readPut, readKnown, BitVec.add_assoc, addLiterals] at $(id `spares):ident
      try dsimp only at $(id `run):ident
      rv_transport frozen
-     simp only [↓readPut, readKnown]
+     try simp only [↓readPut, readKnown]
      obtain ⟨$pat, -⟩ := out
      hold_facts)))
   setGoals (conditions ++ (← getGoals) ++ others)

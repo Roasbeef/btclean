@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.GoFrame
 import BtcLean.Impl.ISA.RV64.EcdsaCall
 import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.Spend.KeyHashParses
@@ -46,6 +47,8 @@ structure ParseEntry (p : Permissions) (H : GoHeap) (V : Service) (c : Call)
     Span ((c.parseArea V).Input p H s.mem) (c.thread + 16) 8
   /-- The stack has room. -/
   bound : (readLE s.mem (c.thread + 16) 8).toNat + V.depth ≤ c.sp.toNat
+  /-- The byte that the hash functions set. -/
+  mark : H.marks → H.Marked p c.thread (readLE s.mem (c.thread + 16) 8).toNat
   /-- The write barrier flag can be read and is off. -/
   barrier : Span ((c.parseArea V).Input p H s.mem) btcdRV64Barrier 4 ∧
     readLE s.mem btcdRV64Barrier 4 = 0

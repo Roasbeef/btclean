@@ -81,6 +81,7 @@ theorem write (calls : ShaCalls p lib H e fee) (b : On l cost u.mem)
     (even : ret &&& ~~~1 = ret) (stream : ShaStream.At u.mem (sp + word 152) msg)
     (short : msg.length + input.length < 2 ^ 61) (ptr : u.regs 10 = sp + word 152)
     (size : u.regs 12 = word input.length) (room : input.length ≤ (u.regs 13).toNat)
+    (legal : (u.regs 13).toNat < 2 ^ 63)
     (source : Source p H ⟨sp, e, 40⟩ u.mem (u.regs 11) input.length)
     (clear : DisjointRead (sp + word 152) 120 (u.regs 11) input.length)
     (bytes : ShaReply.argument u.mem (u.regs 11) (word input.length) = input)
@@ -89,7 +90,7 @@ theorem write (calls : ShaCalls p lib H e fee) (b : On l cost u.mem)
       ShaStream.At t.mem (sp + word 152) (msg ++ input) → Served p lib post t) :
     Served p lib post u := by
   refine (calls.write I start msg input u (at_.enter b.kept.frame text deep (by decide) even)
-    (by rw [at_.run.stack, ptr]; exact lend b deep stream) short size room
+    (by rw [at_.run.stack, ptr]; exact lend b deep stream) short size room legal
     (by rw [at_.run.stack]; exact source) (by rw [ptr]; exact .single clear)
     (by rw [size]; exact bytes)).run fun t ⟨back, stream, effect⟩ => ?_
   rw [ptr] at stream effect

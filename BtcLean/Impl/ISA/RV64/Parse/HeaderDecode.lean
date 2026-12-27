@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Parse.WordRead
 import BtcLean.Impl.ISA.RV64.Parse.StreamAt
+import BtcLean.Impl.ISA.RV64.Parse.WordRead
 
 /-!
   # The decoder of a header and the bytes in memory

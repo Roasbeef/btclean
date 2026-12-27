@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Parse.HashTx
 import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
+import BtcLean.Impl.ISA.RV64.Parse.HashTx
 
 /-!
   # The witness transaction id in Core on RV64

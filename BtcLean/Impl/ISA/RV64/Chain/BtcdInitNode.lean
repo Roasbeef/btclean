@@ -1,9 +1,9 @@
-import BtcLean.Impl.ISA.RV64.Chain.InitParts
-import BtcLean.Impl.ISA.RV64.Chain.BtcdLinkNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCalcWork
+import BtcLean.Impl.ISA.RV64.Chain.BtcdLinkNode
 import BtcLean.Impl.ISA.RV64.Chain.Go.FieldWords
 import BtcLean.Impl.ISA.RV64.Chain.Go.HashLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Go.OwnRun
+import BtcLean.Impl.ISA.RV64.Chain.InitParts
 import BtcLean.Impl.ISA.Symbolic.ByteStrings
 
 /-!

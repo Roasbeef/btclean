@@ -1,8 +1,8 @@
+import BtcLean.Impl.ISA.RV64.Chain.Reject.Desk
+import BtcLean.Impl.ISA.RV64.Chain.Reject.Recorded
 import BtcLean.Impl.ISA.RV64.Chain.StringDispose
 import BtcLean.Impl.ISA.RV64.Chain.StringOf
 import BtcLean.Impl.ISA.RV64.Chain.Texts
-import BtcLean.Impl.ISA.RV64.Chain.Reject.Desk
-import BtcLean.Impl.ISA.RV64.Chain.Reject.Recorded
 
 /-!
   # The calls of a reject path in Core on RV64

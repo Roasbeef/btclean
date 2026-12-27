@@ -69,7 +69,8 @@ local macro "next_short " none:term:max : tactic => `(tactic| (
     refine fail (op := op) rt lib table ready spill cells ⟨now.stores (by region), code,
       by xgo_midway, by simp only [readMemory], by simp only [readMemory],
       by simp only [readMemory], by simp only [readMemory], by simp only [readMemory]⟩
-      (by xtx_fact) (by xtx_fact) (by simp only [readMemory]) fun op' tail' at' => ?_
+      (by xtx_fact) (by xtx_fact) (by simp only [readMemory])
+      (by rw [here]; simp) fun op' tail' at' => ?_
     obtain ⟨rfl, rfl⟩ := List.cons.inj (here.symm.trans at')
     exact $none))
 
@@ -86,11 +87,17 @@ local macro "next_value " k:num : tactic => `(tactic| (
       by simp only [readMemory], by simp only [readMemory], by simp only [readMemory]⟩
       (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact)
       (by xtx_fact) (by xtx_fact) (by simp only [readMemory]) (by simp only [readMemory])
-      small roomy big here (by omega) ?_ ?_ (kind ▸ rfl) ?_
+      small roomy big here (by omega) ?_ ?_ ?_ rfl (kind ▸ rfl) ?_
     · have := field.isLt
       omega
     · simp only [List.length_cons]
       omega
+    · intro any fits
+      rw [mask_kept (by omega) (by omega), BitVec.add_comm, BitVec.ofNat_add (off + 1),
+        BitVec.ofNat_add off, ← BitVec.add_assoc, ← BitVec.add_assoc]
+      refine congrArg (fun x : Word => x + BitVec.ofNat 64 $k) ?_
+      rw [BitVec.add_assoc d]
+      xtx_fact
     · exact read_field $k (kind ▸ by decide) (kind ▸ rfl) at_))
 
 set_option maxRecDepth 65536 in
@@ -112,7 +119,6 @@ theorem leads_nextField1 : NextField 18446744073709551615#64 0x4c := by
       (near.left (xs := [a])).shown
     xgo_run
     rw [ite_eq_right (by
-      change ¬_ = BitVec.ofNat 64 0
       rw [List.length_cons, ofNat_same (by omega) (by omega)]
       omega)]
     xgo_run

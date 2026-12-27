@@ -188,7 +188,7 @@ theorem arriveRun (services : Services p lib H S V E e fee e' fee' k)
     locking3 at3.ready (by omega)
     (kept_slice at3.slots (by omega) (slot2 (by omega) rSlot))
     ⟨rI.mono wide3, rR⟩ (fun i hi => (same3 _ (rI.2 i hi)).trans (rView i hi))
-    ⟨by omega, by omega⟩ (by omega) fun u4 ptr bit verdict done own slot => ?_
+    ⟨by omega, by omega⟩ (by omega) (by omega) fun u4 ptr bit verdict done own slot => ?_
   have same4 (x : Word) (input : I x) : u4.mem x = m x :=
     (done.frame.same x (.inl input)).trans (same3 x input)
   have field4 (off n : Nat) (fits : off + n ≤ 440) (a : off + n ≤ 152 ∨ 304 ≤ off)

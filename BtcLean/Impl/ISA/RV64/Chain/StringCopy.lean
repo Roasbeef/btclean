@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.StringAssign
-import BtcLean.Impl.ISA.RV64.Chain.StringCopy.CopySite
 import BtcLean.Impl.ISA.RV64.Chain.StringCopy.CopySaved
+import BtcLean.Impl.ISA.RV64.Chain.StringCopy.CopySite
 
 /-!
   # Copying a string in Core on RV64

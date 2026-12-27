@@ -58,11 +58,6 @@ abbrev eraseSaves : List (Nat × Nat) := [(8, 1), (16, 8), (24, 9), (32, 18), (4
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {v cell : Word} {s : CacheShape}
   {xs ys hs mid : List Entry} {x : Entry} {r u : Nat → Word} {m heap out : Memory}
 
-/-- Replace the registers by variables of which only the listed facts are known. -/
-theorem leads_known {known : (Nat → Word) → Prop} {pc : Word} {post : State → Prop} (now : known r)
-    (k : ∀ q, known q → Leads p lib ⟨pc, q, m⟩ post) : Leads p lib ⟨pc, r, m⟩ post :=
-  k r now
-
 /-- The word of the bucket of the entry `x` leads to an entry that is not behind `x`. -/
 theorem CacheAt.bucket_front (cache : CacheAt p H v s m) (order : s.entries = xs ++ x :: ys) :
     ∃ hs mid, xs = hs ++ mid ∧

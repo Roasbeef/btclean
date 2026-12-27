@@ -1,9 +1,9 @@
-import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Transactions
-import BtcLean.Impl.ISA.RV64.Chain.PrintedTexts
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.DropRegs
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.MessageRegs
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Printing
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Quartet
-import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.DropRegs
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Transactions
+import BtcLean.Impl.ISA.RV64.Chain.PrintedTexts
 
 /-!
   # The rejection of a block with a bad transaction in CheckBlock of Core on RV64

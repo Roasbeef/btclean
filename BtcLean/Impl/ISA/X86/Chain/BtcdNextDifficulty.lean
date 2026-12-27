@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Chain.BtcdNextPeriod
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNextDifficulty
+import BtcLean.Impl.ISA.X86.Chain.BtcdNextPeriod
 import BtcLean.Impl.ISA.X86.Chain.BtcdTestNetDifficulty
 import BtcLean.Impl.ISA.X86.Chain.Go.Divisor
 import BtcLean.Impl.ISA.X86.Chain.SecondsWord

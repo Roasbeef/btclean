@@ -45,7 +45,8 @@ def JudgedLate (p : Permissions) (lib : Library) (live I : Word → Prop)
 variable {p : Permissions} {lib : Library} {live I : Word → Prop} {respond : State → Option State}
   {H : GoHeap} {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags}
   {old fs ra vm pair main alt script len cap wit method : Word} {outs : List TxOut}
-  {i count room ver e cost most base F need spare c : Nat} {fee : Fees} {items : List Item}
+  {i count room ver e cost most dear bulk base F need spare c : Nat} {fee : Fees}
+  {items : List Item}
   {answer : OutPoint → Option TxOut} {sig pk redeem program : List UInt8} {flags : Script.Flags}
   {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin} {hash verdict : Bool}
   {g : ProgramWords} {body : TxBody} {sc : Word}
@@ -87,7 +88,7 @@ theorem EngineBase.native_lateBy
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩ sc)
     (L : HashesLate p lib live I respond H a (10000 * F + spare) m r f old fs
-      (coins.map Coin.output) e cost most method answer)
+      (coins.map Coin.output) e cost most dear bulk method answer)
     (tap : flags.taproot = true → ∀ key, key.length = 32 → pk = Spend.versionOneScript key →
       items ≠ [] →
         TaprootLateWith p lib H a fee I m ⟨coins.map Coin.output, i, tx⟩ items key base F need spare
@@ -138,7 +139,7 @@ theorem EngineBase.native_late
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩)
     (L : HashesLate p lib live I respond H a (10000 * F + spare) m r f old fs
-      (coins.map Coin.output) e cost most method answer)
+      (coins.map Coin.output) e cost most dear bulk method answer)
     (tap : flags.taproot = true → ∀ key, key.length = 32 → pk = Spend.versionOneScript key →
       items ≠ [] →
         TaprootLate p lib H a fee I m ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
@@ -165,7 +166,7 @@ theorem EngineBase.wrapped_lateBy
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩ sc)
     (L : HashesLate p lib live I respond H a (10000 * F + spare) m r f old fs
-      (coins.map Coin.output) e cost most method answer)
+      (coins.map Coin.output) e cost most dear bulk method answer)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (services : SpendServices p live respond m r f old fs pk)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
@@ -204,7 +205,7 @@ theorem EngineBase.wrapped_late
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩)
     (L : HashesLate p lib live I respond H a (10000 * F + spare) m r f old fs
-      (coins.map Coin.output) e cost most method answer)
+      (coins.map Coin.output) e cost most dear bulk method answer)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (services : SpendServices p live respond m r f old fs pk)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)

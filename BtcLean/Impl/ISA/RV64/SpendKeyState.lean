@@ -204,7 +204,8 @@ def Paid (J : Word → Prop) (m : Memory) (q n : Word) (coin : TxOut) : Prop :=
       (Spend.TxRead.count m (readLE m q 8 + 8)) ∧
     400 + Spend.TxRead.count m (readLE m q 8 + 8) ≤ 600 ∧
     coin = Spend.TxRead.output m (readLE m q 8) ∧
-    Spend.TxRead.count m (readLE m q 8 + 8) ≤ (readLE m (readLE m q 8 + 24) 8).toNat
+    Spend.TxRead.count m (readLE m q 8 + 8) ≤ (readLE m (readLE m q 8 + 24) 8).toNat ∧
+    (readLE m (readLE m q 8 + 24) 8).toNat < 2 ^ 63
 
 /-- The arguments of verifyTaprootKeySpend describe the spend, for every memory
 that holds these parts. -/
@@ -240,7 +241,10 @@ private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {
   exact {
     keyAt := {
       size := by rw [size]; rfl
-      room := by rw [size]; change 32 ≤ (word 34 + -2 : Word).toNat; decide
+      room := by
+        rw [size]
+        change 32 ≤ (word 34 + -2 : Word).toNat ∧ (word 34 + -2 : Word).toNat < 2 ^ 63
+        decide
       span := by rw [size]; exact seen (a := 0x40020000 + 2) (by decide) (by decide)
       bytes := by
         rw [size]
@@ -249,7 +253,8 @@ private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {
     sigAt := {
       size := len
       room := by
-        change _ ≤ (readLE _ (0x40000400 + 16) 8).toNat
+        change _ ≤ (readLE _ (0x40000400 + 16) 8).toNat ∧
+          (readLE _ (0x40000400 + 16) 8).toNat < 2 ^ 63
         rw [cap, word, BitVec.toNat_ofNat]
         omega
       span := by
@@ -304,7 +309,8 @@ private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {
         single := fun _ _ => by
           change Spend.TxRead.count _ (Spend.TxRead.entry _ (tx + 32) 0 + 8) < _ ∧
             Spend.TxRead.count _ (Spend.TxRead.entry _ (tx + 32) 0 + 8) ≤
-              (readLE _ (Spend.TxRead.entry _ (tx + 32) 0 + 24) 8).toNat
+              (readLE _ (Spend.TxRead.entry _ (tx + 32) 0 + 24) 8).toNat ∧
+            (readLE _ (Spend.TxRead.entry _ (tx + 32) 0 + 24) 8).toNat < 2 ^ 63
           rw [paid, pays, roomy]
           decide
         most := by decide } }

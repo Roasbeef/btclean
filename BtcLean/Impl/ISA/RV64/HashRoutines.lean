@@ -109,7 +109,7 @@ theorem sha256_routine (calls : ShaCalls p lib H depth fee)
   refine .jump (target := btcdRV64Sha256Base) (fun s bytes out h _ k => ?_) fun r m same =>
     sha256_jump (fun i hi => (same _ (jump.2.1.2 i hi)).trans (jump.2.2 i hi)) jump.1
   exact (calls.single I start bytes s ⟨h.pc, text.now h.frame, h.even, h.frame⟩
-    (by have := h.small; omega) h.size.1 h.size.2.1 h.source h.argument).run
+    (by have := h.small; omega) h.size.1 h.size.2.1 h.size.2.2 h.source h.argument).run
     fun t ⟨back, digest, effect⟩ => k t back
       (digest_bytes digest (Sha256.sha256_length _)) effect.spent
 
@@ -145,13 +145,10 @@ theorem hash160_routine (calls : Hashes160 p lib H depth fee)
     loaded := text.now fr
     even := h.even
     size := h.size
-    input := ⟨h.source.2.1, h.source.1⟩
-    contents := h.contents
-    spill := ⟨fr.held.high fr.held.write (by decide : 8 + 48 ≤ 64),
-      fr.held.high fr.held.read (by decide : 8 + 48 ≤ 64)⟩
-    apart := fr.held.apart h.source.2.2 (by decide : 8 + 48 ≤ 64)
-    aligned := fr.aligned
-    stack := ⟨fr.held.deep, fr.guard.2.1, by rw [fr.read fr.guard.2.2]; exact fr.bound⟩ }
+    small := by have := h.small; omega
+    frame := ⟨I, start, fr.enter le_rfl (by decide : 56 ≤ 64)⟩
+    source := h.source.enter fr le_rfl (by decide : 56 ≤ 64)
+    contents := h.contents }
     room fun t reply => k t ⟨reply.pc, reply.stack, reply.thread⟩ reply.digest
       ⟨reply.grown, fun x safe off => reply.kept x safe ?_⟩
   exact (show 48 ≤ 56 by decide).trans (off _ (.head _))

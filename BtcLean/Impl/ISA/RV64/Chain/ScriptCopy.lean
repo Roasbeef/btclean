@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.CopyLoop
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
+import BtcLean.Impl.ISA.RV64.Chain.CopyLoop
 import BtcLean.Impl.ISA.RV64.Chain.ScriptCopy.Copied
 import BtcLean.Impl.ISA.RV64.Chain.ScriptSizes
 import BtcLean.Impl.ISA.RV64.Chain.TempScript

@@ -10,5 +10,8 @@ structure Stage where
   refs : Nat
   /-- It has a pool for the transactions of disconnected blocks. -/
   pool : Bool
+  /-- The number of blocks that it has connected. A list keeps them for other parts of the
+  program. -/
+  news : Nat
 
 end BtcLean.Impl.ISA.RV64.Chain

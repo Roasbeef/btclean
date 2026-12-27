@@ -95,6 +95,6 @@ theorem InsertNodeSite.lone_off (site : InsertNodeSite p lib H v s e cell r m)
 /-- The pool is not on the stack. -/
 theorem InsertNodeSite.pool_off (site : InsertNodeSite p lib H v s e cell r m) :
     ∀ f ∈ poolParts s.pool s.links s.chunks, Apart (r 2 - 4352#64, 4352) f :=
-  fun f mem => site.off f (.tail _ (List.mem_append_left _ mem))
+  site.cache.off_pool site.off
 
 end BtcLean.Impl.ISA.RV64.Chain

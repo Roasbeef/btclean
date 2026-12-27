@@ -41,7 +41,8 @@ theorem leads_taken (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (call : SingleCall p m r n c) : Leads p lib ⟨1305552#64, r, m⟩ fun t =>
       t.pc = 1305726#64 ∧ SingleStage p m r n t.regs t.mem := by
-  obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total, apart⟩ := call
+  obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total,
+    apart, spare⟩ := call
   have code := prog.methods .sha256Single
   have reset := prog.methods .sha256ResetJump
   have write := prog.methods .sha256WriteJump
@@ -71,7 +72,7 @@ theorem leads_taken (prog : Program p m)
   rv_run write
   rv_go_call leads_write (n := n) (c := c) (msg := []) ‹_› keep
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      by rw [List.length_nil, Nat.zero_add]; omega, ?_⟩ with q h₃ last ⟨_, _, _, held⟩
+      by rw [List.length_nil, Nat.zero_add]; omega, ?_, ?_⟩ with q h₃ last ⟨_, _, _, held⟩
   simp only [writes, ↓readPut, subLiteral, addLiterals, BitVec.add_assoc] at last
   rw [List.nil_append, Core.Sha.slice_changes all (by region),
     show r 2 + 18446744073709551496#64 = r 2 - 120#64 from
@@ -88,7 +89,8 @@ theorem leads_finished (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen
     Leads p lib ⟨1305726#64, u, heap⟩ (GoReturned ⟨1305552#64, r, m⟩
       [(r 2 - 720#64, 720), (r 2 + 8#64, 56), (r 27 + 216#64, 1)] fun _ out =>
         slice out (r 2 + 8#64) 32 = Sha256.sha256 (slice m (r 10) n)) := by
-  obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total, apart⟩ := call
+  obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total,
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, stream, changes⟩ := stage
   have code := prog.methods .sha256Single
   have sum := prog.methods .sha256SumJump

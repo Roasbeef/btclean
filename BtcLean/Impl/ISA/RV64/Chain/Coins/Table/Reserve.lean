@@ -1,5 +1,5 @@
-import Mathlib.Data.Nat.Log
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AllocateBuckets.Site
+import Mathlib.Data.Nat.Log
 
 /-!
 # Room for the growth of the bucket array of a coin cache

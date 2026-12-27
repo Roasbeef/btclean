@@ -91,7 +91,7 @@ theorem things_bytes : ((c.things c.items.length).map Item.bytes).reverse = c.it
 theorem high_given (high : 0xe0000000000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
     Span (Seen permissions given) a n :=
   interval fits fun _ lo _ =>
-    have here : given _ := .inr (.inr (high.trans lo))
+    have here : given _ := .inr (.inr (.inr (high.trans lo)))
     ⟨given_readable here, here⟩
 
 /-- The bytes of an item. -/
@@ -122,7 +122,7 @@ private theorem row_at (l : c.Fits) (lt : k < c.items.length) :
   have cell (o : Nat) (few : o < 3) : readLE c.start (Scene.table + word (8 * (3 * k + o))) 8 =
       Scene.header (scriptPtr Scene.store c.items k) (c.items.getD k []).length o := by
     refine (Spend.TxFixture.slotAt (3 * k + o) (by omega) fun j hj _ =>
-      witness_at l (.tail _ (.tail _ (.head _))) j hj).trans ?_
+      witness_at l (.tail _ (.tail _ (.tail _ (.head _)))) j hj).trans ?_
     rw [show (3 * k + o) / 3 = k by omega, show (3 * k + o) % 3 = o by omega]
   have at_ (o : Nat) : StackPush.slot Scene.table k + BitVec.ofNat 64 (8 * o) =
       Scene.table + word (8 * (3 * k + o)) := by

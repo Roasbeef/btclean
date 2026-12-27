@@ -122,11 +122,11 @@ private theorem insert_lead {y : Entry} (site : InsertNodeSite p lib H v s e cel
   have offYX : Apart (e.node, 8) (y.node, 120) :=
     (cache.new_apart lone mem).mono (.head (by omega))
   have offYL : Apart (v + 408#64, 8) (y.node, 120) :=
-    (cache.pooled.off (CacheShape.range_mem mem) cache.pool_off).mono
+    (cache.cell_off (CacheShape.range_mem mem)).mono
       (part_slice (o := 408) (by omega))
   have offXV : Apart (e.node, 8) (v, 456) :=
-    (cache.pooled.off (CacheShape.cell_mem (CacheShape.lone_cell
-      (List.mem_append_right _ lone))) cache.pool_off).symm.mono (.head (by omega))
+    (cache.cell_off (CacheShape.cell_mem (CacheShape.lone_cell
+      (List.mem_append_right _ lone)))).symm.mono (.head (by omega))
   have low : Part (r 2 - 192#64, 96) (r 2 - 4352#64, 4352) := by region
   have off : ∀ f ∈ z.ranges v, Apart (r 2 - 192#64, 96) f := fun f mem =>
     (now.spread.apart site.stackTaken (fun g inside => (site.off g inside).symm) f mem).symm.mono
@@ -135,7 +135,7 @@ private theorem insert_lead {y : Entry} (site : InsertNodeSite p lib H v s e cel
   have offY : Apart (r 2 - 192#64, 96) (y.node, 120) := cache.node_off mem off
   have offE : Apart (r 2 - 192#64, 96) (e.node, 120) :=
     cache.pooled.off (CacheShape.cell_mem (CacheShape.lone_cell (List.mem_append_right _ lone)))
-      fun f inside => off f (.tail _ (List.mem_append_left _ inside))
+      (cache.off_pool off)
   have offB := (cache.array_off off).mono_right (bucket_part ltX)
   have offB2 := (cache.array_off off).mono_right (bucket_part ltY)
   have key : OutPointAt p (y.node + 8#64) y.key out := by

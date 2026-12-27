@@ -43,11 +43,11 @@ def issued (x : Word) : Prop :=
 variable {E : Nat → Word} {low : Memory} {k n o w : Nat} {a x : Word}
 
 /-- The memory outside the stack. -/
-theorem ground_low (few : x.toNat < 2 ^ 46) (free : ¬arena.Record x) :
+theorem ground_low (few : x.toNat < 0x7a0000000000) (free : ¬arena.Record x) :
     ground E low x = grounded E low x := by
   unfold ground
   rw [GoBump.settle_off free, storeLE, ite_eq_right]
-  rw [BitVec.toNat_sub, show (old + 200).toNat = 0x6000000000c8 from by decide]
+  rw [BitVec.toNat_sub, show (old + 200).toNat = 0x7d00000000c8 from by decide]
   omega
 
 /-- The memory below the arena is still there. -/
@@ -57,17 +57,17 @@ theorem ground_same (h : Lasting live old x) : ground E low x = low x := by
   exact ite_eq_left (.inl few)
 
 /-- The memory above the frame of the caller is still there. -/
-theorem ground_high (high : 0x700000000000 ≤ x.toNat) : ground E low x = low x := by
+theorem ground_high (high : 0x7e0000000000 ≤ x.toNat) : ground E low x = low x := by
   unfold ground
   rw [GoBump.settle_off fun mine => by have := records mine; omega, storeLE, ite_eq_right, grounded]
   · exact ite_eq_left (.inr (Nat.le_trans (by decide) high))
-  rw [BitVec.toNat_sub, show (old + 200).toNat = 0x6000000000c8 from by decide]
+  rw [BitVec.toNat_sub, show (old + 200).toNat = 0x7d00000000c8 from by decide]
   have := x.isLt
   omega
 
 /-- The return address lies at the stack pointer. -/
 theorem ground_back : readLE (ground E low) (old + 200) 8 = 0x400000 := by
-  refine (Spend.TxRead.Spans.keep (P := fun x => 0x600000000000 ≤ x.toNat)
+  refine (Spend.TxRead.Spans.keep (P := fun x => 0x7d0000000000 ≤ x.toNat)
     (fun x high => GoBump.settle_off fun mine => ?_)
       (interval (a := old + 200) (by decide) fun x lo _ => ?_)).trans
         (Btcd.RiscV.readLE_store64 _ _ _)

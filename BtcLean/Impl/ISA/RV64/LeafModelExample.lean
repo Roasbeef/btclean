@@ -14,7 +14,6 @@ namespace BtcLean.Impl.ISA.RV64.Model
 
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.RV64.Loop
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Script.Interpreter (run run_eq_of_reflTransGen_runStep)
 
 /-- The sample fits in the memory of the example. -/
@@ -50,10 +49,10 @@ theorem sample_run :
 /-- The premises of the opcodes, of the signature opcodes and of the loop, all of them for
 the same spend, library, memory and state of the machine. -/
 theorem sample_premises :
-    OpcodeNeeds (sample.core sampleSpend) (library arena) sampleSpend 0x1000 32 inner ∧
-      TapscriptNeeds ((sample.core sampleSpend).plain inner) (library arena) sampleSpend
+    OpcodeNeeds (sample.core sampleSpend) goLibrary sampleSpend 0x1000 32 inner ∧
+      TapscriptNeeds ((sample.core sampleSpend).plain inner) goLibrary sampleSpend
         sample.annex sample.leaf 0x1400 0x1000 service 20000 ∧
-      StepNeeds (sample.job sampleSpend fee 0x2000) (library arena) ∧
+      StepNeeds (sample.job sampleSpend fee 0x2000) goLibrary ∧
       Round (sample.job sampleSpend fee 0x2000) (sample.dawn 0x3000 24) sample.link sample.state :=
   ⟨leaf_opcodes sample_fits sample_spends, leaf_signatures sample_fits sample_spends,
     leaf_steps sample_fits sample_spends, leaf_round sample_fits sample_parses (by decide)⟩
@@ -62,7 +61,7 @@ theorem sample_premises :
 theorem sample_runs :
     let j := sample.job sampleSpend fee 0x2000
     let w := sample.dawn 0x3000 24
-    Served permissions (library arena) (fun t => ∃ w', w'.st.stack = [[1]] ∧
+    Served permissions goLibrary (fun t => ∃ w', w'.st.stack = [[1]] ∧
       Reached j w w' sample.link sample.state t) sample.state := by
   intro j w
   have ran : (run j.ctx sample.script w.st).toOption.map (·.stack) = some [[1]] := sample_run

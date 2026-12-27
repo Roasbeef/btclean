@@ -30,6 +30,6 @@ structure InsertedAs (p : Permissions) (H : Heap (Data p)) (v : Word) (s : Cache
   /-- The ranges of the cache. -/
   spread : Spread H m (s.ranges v) (z.ranges v)
   /-- The other words of the object. -/
-  low : Copy m out v v 392
+  low : Copy m out v v 56
 
 end BtcLean.Impl.ISA.RV64.Chain

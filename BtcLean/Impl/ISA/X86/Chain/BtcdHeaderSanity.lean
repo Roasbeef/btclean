@@ -1,9 +1,9 @@
+import BtcLean.Impl.ISA.RV64.Chain.BtcdCheckPow
+import BtcLean.Impl.ISA.RV64.Chain.SanityVerdict
 import BtcLean.Impl.ISA.X86.Chain.BtcdCheckPow
 import BtcLean.Impl.ISA.X86.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.X86.Chain.BtcdTables
 import BtcLean.Impl.ISA.X86.Chain.BtcdTime
-import BtcLean.Impl.ISA.RV64.Chain.BtcdCheckPow
-import BtcLean.Impl.ISA.RV64.Chain.SanityVerdict
 
 /-!
   # The checks of btcd that need no other block

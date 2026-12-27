@@ -90,7 +90,7 @@ private theorem EraseState.step (state : EraseState p H fs h t key r m mid)
   x_fact
 
 /-- A return of a block may use more of the stack. -/
-private theorem release_wider {S T : List (Word × Nat)} {n : Nat} {a : Word}
+theorem release_wider {S T : List (Word × Nat)} {n : Nat} {a : Word}
     (gone : H.Release S m heap a n) (wide : ∀ q ∈ S, ∃ s ∈ T, Part q s) :
     H.Release T m heap a n :=
   { gone with

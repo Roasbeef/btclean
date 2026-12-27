@@ -10,7 +10,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Coins
 
   Checked claims:
   * `after_length`: the number of headers of a chain.
-  * `switchCount_take`, `switchCount_le`: a bound for the loaded blocks and coins.
+  * `switchCount_take`, `switchCount_le`, `switchCount_next`: a bound for the loaded blocks and
+    coins.
   * `take_reverse`: one more block on top of a chain.
 -/
 
@@ -65,6 +66,19 @@ theorem switchCount_le {xs : List BtcLean.Block} {k : Nat} :
     switchCount (xs.take k) ≤ switchCount xs := by
   conv_rhs => rw [← List.take_append_drop k xs, switchCount, List.map_append, List.sum_append]
   exact Nat.le_add_right _ _
+
+/-- The next block is small, too, and so is the block `P` behind all of them. -/
+theorem switchCount_next {xs : List BtcLean.Block} {k : Nat} {P Q : BtcLean.Block}
+    (at_ : (xs ++ [P])[k]? = some Q) :
+    switchCount (xs.take k) + Q.size ≤ switchCount xs + P.size := by
+  rcases Nat.lt_or_ge k xs.length with lt | ge
+  · rw [List.getElem?_append_left lt] at at_
+    have one := switchCount_take at_
+    have most := switchCount_le (xs := xs) (k := k + 1)
+    omega
+  · rw [List.getElem?_append_right ge] at at_
+    obtain ⟨low, rfl⟩ := List.getElem?_eq_some_iff.mp at_
+    exact Nat.add_le_add switchCount_le (by simp)
 
 /-- The chain with one more block. -/
 theorem take_reverse {xs F : List BtcLean.Block} {k : Nat} {B : BtcLean.Block}

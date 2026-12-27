@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.Chain.Go.Printable
-import BtcLean.Impl.ISA.X86.Chain.Go.Returned
 import BtcLean.Impl.ISA.X86.Chain.Go.Ready
+import BtcLean.Impl.ISA.X86.Chain.Go.Returned
 
 /-!
   # The logger of a btcd package

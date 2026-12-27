@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.ScriptFlags.Frame
 import BtcLean.Impl.ISA.RV64.Chain.ByteOrder
+import BtcLean.Impl.ISA.RV64.Chain.ScriptFlags.Frame
 
 /-!
   # The script flags of a block in Core on RV64

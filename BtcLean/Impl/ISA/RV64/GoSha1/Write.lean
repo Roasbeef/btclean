@@ -54,7 +54,7 @@ theorem continuing (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s
     replace whole := whole.resolve_left (by omega)
     have fin {k u heap} := keeping (k := k) (u := u) (heap := heap) keep call
     obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
-      apart⟩ := call
+      apart, spare⟩ := call
     obtain ⟨prog, u2, u27, ra, ptr, size, changes, held, used, sum⟩ := stage
     have sign := count_mask (a := 64 * b) (b := c - k) (by omega) (by omega)
     have next : (BitVec.ofNat 64 (n - k) &&&
@@ -70,7 +70,7 @@ theorem continuing (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s
     have block := prog.block
     rv_run code
     rv_go_call leads_block (n := b) (c := c - k) block ⟨?_, ?_, ?_, ?_, ?_, full, ?_, by omega,
-      by omega, ?_, ?_, ?_⟩ with q heap' moved state
+      by omega, ?_, ?_, ?_, ?_⟩ with q heap' moved state
     rv_run code 334
     simp only [full]
     have done : Held .sha1 heap' (r 10) (msg ++ slice m (r 11) (k + 64 * b)) := by
@@ -131,7 +131,7 @@ theorem filled (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem
     Leads p lib ⟨1361974#64, u, heap⟩ (Wrote m r n msg) := by
   have next {u heap} := advance (k := k) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, size', changes, held, used, sum⟩ := stage
   have code := prog.methods .sha1Write
   have small : msg.length % 64 < 64 := Nat.mod_lt _ (by decide)
@@ -146,7 +146,7 @@ theorem filled (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem
     have block := prog.block
     rv_run code
     rv_go_call leads_block (n := 1) (c := 64) block ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, by decide,
-      by decide, ?_, ?_, ?_⟩ with q heap' moved state
+      by decide, ?_, ?_, ?_, ?_⟩ with q heap' moved state
     rv_run code 226
     have full : Held .sha1 heap' (r 10) (msg ++ slice m (r 11) k) := by
       refine held.full ?_ (state.trans ?_)
@@ -188,7 +188,7 @@ theorem filling (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.me
     Leads p lib ⟨1361940#64, u, heap⟩ (Wrote m r n msg) := by
   have next {u heap} := filled (k := k) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, size', changes, held, used, sum⟩ := stage
   have code := prog.methods .sha1Write
   have small : msg.length % 64 < 64 := Nat.mod_lt _ (by decide)
@@ -229,7 +229,7 @@ theorem leads_write (prog : Program p m)
   have first {u heap} := continuing (k := 0) (u := u) (heap := heap) keep call
   have fill {k u heap} := filling (k := k) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   have code := prog.methods .sha1Write
   have small : msg.length % 64 < 64 := Nat.mod_lt _ (by decide)
   have used : readLE m (r 10 + 88#64) 8 = BitVec.ofNat 64 (msg.length % 64) := by

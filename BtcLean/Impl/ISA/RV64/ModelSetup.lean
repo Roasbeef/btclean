@@ -20,7 +20,7 @@ open BtcLean.Script (SpendContext)
 set_option maxRecDepth 65536
 
 variable {c : Scene} {flags : Script.Flags} {ctx : SpendContext}
-  {amount link purse object cache a : Word} {n depth : Nat}
+  {amount link purse object cache a : Word} {n depth : Nat} {m : Memory}
 
 /-- Find an entry of the list of symbols. -/
 local macro "find_symbol" l:ident : tactic => `(tactic| (
@@ -28,85 +28,81 @@ local macro "find_symbol" l:ident : tactic => `(tactic| (
   with_reducible repeat (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)))
 
 /-- The runtime has given away nothing. -/
-theorem start_used (l : c.Fits) : arena.used c.start = 0 := by
+theorem start_used (h : Based m) : arena.used m = 0 := by
   rw [GoBump.used, show arena.slot = counter from rfl,
-    word_loaded l (v := 0) (field_mem (by simp [fields]))]
+    word_loaded h (v := 0) (field_mem (by simp [fields]))]
   exact Nat.min_eq_right (Nat.zero_le _)
 
-/-- The limit of the goroutine is zero. -/
-theorem start_guard (l : c.Fits) : readLE c.start (thread + 16) 8 = 0 :=
-  word_loaded l (field_mem (by simp [fields]))
-
 /-- The code and the data of NewEngine. -/
-theorem engine_setup (l : c.Fits) : Setup permissions live root c.start where
-  engine := coded l (t := (btcdRV64NewEngineBase, btcdRV64NewEngine)) (by find_symbol code)
-  jump := coded l (t := (btcdRV64NewObjectTrampolineBase, btcdRV64NewObjectTrampoline))
+theorem engine_setup (h : Based m) : Setup permissions live root m where
+  engine := coded h (t := (btcdRV64NewEngineBase, btcdRV64NewEngine)) (by find_symbol code)
+  jump := coded h (t := (btcdRV64NewObjectTrampolineBase, btcdRV64NewObjectTrampoline))
     (by find_symbol code)
-  allocator := coded l (t := (btcdRV64NewObjectBase, btcdRV64NewObject)) (by find_symbol code)
-  engineType := described l (t := (btcdRV64EngineTypeBase, btcdRV64EngineType))
+  allocator := coded h (t := (btcdRV64NewObjectBase, btcdRV64NewObject)) (by find_symbol code)
+  engineType := described h (t := (btcdRV64EngineTypeBase, btcdRV64EngineType))
     (by find_symbol data)
-  pairType := described l (t := (btcdRV64ScriptPairTypeBase, btcdRV64ScriptPairType))
+  pairType := described h (t := (btcdRV64ScriptPairTypeBase, btcdRV64ScriptPairType))
     (by find_symbol data)
   flag := Low.read (by unfold Low; decide) (by decide)
   protectedFlag := Low.live (by unfold Low; decide)
   separate := Low.apart (by unfold Low; decide) (by decide) (by decide)
-  disabled := barrier_off l
-  frame := ⟨interval (by decide) fun x lo _ => .inr (.inr lo),
-    interval (by decide) fun x lo _ => .inr (.inr (le_trans (by decide) lo))⟩
+  disabled := barrier_off h
+  frame := ⟨interval (by decide) fun x lo _ => .inr (.inr (.inr lo)),
+    interval (by decide) fun x lo _ => .inr (.inr (.inr (le_trans (by decide) lo)))⟩
   read := stacked (fun _ => readable_high) (by decide) (by decide)
   write := stacked (fun _ h => h) (by decide) (by decide)
   aligned := by decide
 
 /-- The tokenizer and its tables. -/
-theorem parser_image (l : c.Fits) : ParserImage permissions live c.start root thread where
-  parser := coded l (t := (btcdRV64CheckScriptParsesBase, btcdRV64CheckScriptParses))
+theorem parser_image (h : Based m) : ParserImage permissions live m root thread where
+  parser := coded h (t := (btcdRV64CheckScriptParsesBase, btcdRV64CheckScriptParses))
     (by find_symbol code)
-  next := coded l (t := (btcdRV64NextBase, btcdRV64Next)) (by find_symbol code)
-  guard := Low.live (by unfold Low; decide)
-  apart := Low.apart (by unfold Low; decide) (by decide) (by decide)
+  next := coded h (t := (btcdRV64NextBase, btcdRV64Next)) (by find_symbol code)
+  guard := guard_live
+  apart := guard_apart (by decide) (by decide)
   room := by
-    rw [start_guard l]
+    rw [h.guard]
     decide
   pointer := Low.live (by unfold Low; decide)
   records := Low.live (by unfold Low; decide)
   hits := Low.live (by unfold Low; decide)
-  tables := tables l
+  tables := tables h
 
 /-- The function that looks for other opcodes than pushes. -/
-theorem push_image (l : c.Fits) : PushImage permissions live c.start root := by
-  refine ⟨coded l (t := (btcdRV64PushOnlyBase, btcdRV64PushOnly)) (by find_symbol code),
+theorem push_image (h : Based m) : PushImage permissions live m root := by
+  refine ⟨coded h (t := (btcdRV64PushOnlyBase, btcdRV64PushOnly)) (by find_symbol code),
     fun op => ?_⟩
   have := (opcode_low (n := 1) op 0 (by decide)).1.read (Nat.mod_one _)
   rwa [show ∀ a : Word, a + word 0 = a from fun a => BitVec.add_zero a] at this
 
 /-- The runtime function that makes a stack. -/
-theorem stack_setup (l : c.Fits) : StackSetup permissions live root c.start where
-  jump := coded l (t := (btcdRV64MakeSliceTrampolineBase, btcdRV64MakeSliceTrampoline))
+theorem stack_setup (h : Based m) : StackSetup permissions live root m where
+  jump := coded h (t := (btcdRV64MakeSliceTrampolineBase, btcdRV64MakeSliceTrampoline))
     (by find_symbol code)
-  allocator := coded l (t := (btcdRV64MakeSliceBase, btcdRV64MakeSlice)) (by find_symbol code)
-  element := described l (t := (btcdRV64ByteSliceTypeBase, btcdRV64ByteSliceType))
+  allocator := coded h (t := (btcdRV64MakeSliceBase, btcdRV64MakeSlice)) (by find_symbol code)
+  element := described h (t := (btcdRV64ByteSliceTypeBase, btcdRV64ByteSliceType))
     (by find_symbol data)
 
 /-- The functions that find a witness program. -/
-theorem native_image (l : c.Fits) : BuildWitness.NativeImage permissions live c.start root :=
-  ⟨⟨coded l (t := (btcdRV64BuildWitnessProgramBase, btcdRV64BuildWitnessProgram))
+theorem native_image (h : Based m) : BuildWitness.NativeImage permissions live m root :=
+  ⟨⟨coded h (t := (btcdRV64BuildWitnessProgramBase, btcdRV64BuildWitnessProgram))
       (by find_symbol code),
-    coded l (t := (btcdRV64IsWitnessProgramBase, btcdRV64IsWitnessProgram))
+    coded h (t := (btcdRV64IsWitnessProgramBase, btcdRV64IsWitnessProgram))
       (by find_symbol code)⟩,
-    coded l (t := (btcdRV64ExtractWitnessProgramInfoBase, btcdRV64ExtractWitnessProgramInfo))
+    coded h (t := (btcdRV64ExtractWitnessProgramInfoBase, btcdRV64ExtractWitnessProgramInfo))
       (by find_symbol code)⟩
 
 /-- The function that finds the redeem script. -/
-theorem final_image (l : c.Fits) :
-    Loaded live root c.start btcdRV64FinalOpcodeDataBase btcdRV64FinalOpcodeData
+theorem final_image (h : Based m) :
+    Loaded live root m btcdRV64FinalOpcodeDataBase btcdRV64FinalOpcodeData
       (TextAccess permissions btcdRV64FinalOpcodeDataBase btcdRV64FinalOpcodeData.size) :=
-  coded l (t := (btcdRV64FinalOpcodeDataBase, btcdRV64FinalOpcodeData)) (by find_symbol code)
+  coded h (t := (btcdRV64FinalOpcodeDataBase, btcdRV64FinalOpcodeData)) (by find_symbol code)
 
 /-- The function that looks for the spent output. -/
-theorem fetch_image (l : c.Fits) :
-    Loaded live root c.start btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut
+theorem fetch_image (h : Based m) :
+    Loaded live root m btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut
       (TextAccess permissions btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut.size) :=
-  coded l (t := (btcdRV64FetchInputPrevOutBase, btcdRV64FetchInputPrevOut)) (by find_symbol code)
+  coded h (t := (btcdRV64FetchInputPrevOutBase, btcdRV64FetchInputPrevOut)) (by find_symbol code)
 
 /-- The functions that build and compare the push of a redeem script. -/
 theorem push_code (l : c.Fits) : NewEngine.PushCode permissions live c.start root where
@@ -137,7 +133,7 @@ theorem signature_image (l : c.Fits) :
   records := (Low.held (by unfold Low; decide)).mono fun _ h => ⟨given_readable h, h⟩
   hits := (Low.held (by unfold Low; decide)).mono fun _ h => ⟨given_readable h, h⟩
   tables := tables l
-  scalar := ⟨⟨(loop_image l).scalar.1, (loop_image l).scalar.2.1⟩, scalar l⟩
+  scalar := ⟨⟨(loop_image l.based).scalar.1, (loop_image l.based).scalar.2.1⟩, scalar l⟩
   images F mem x here := by
     rcases List.mem_cons.mp mem with rfl | rest
     · obtain ⟨held, eq⟩ := hash_image l here
@@ -193,7 +189,7 @@ theorem redeem_stack (l : c.Fits) :
         omega
   room := by
     change (readLE c.start (thread + 16) 8).toNat < _
-    rw [start_guard l]
+    rw [l.based.guard]
     decide
 
 end BtcLean.Impl.ISA.RV64.Model

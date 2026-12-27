@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.Chain.MostWork.BlockTree
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.ChainPlace
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.ChainView
-import BtcLean.Impl.ISA.RV64.Chain.MostWork.BlockTree
 
 /-!
   # Two states with the same candidates and the same failed blocks

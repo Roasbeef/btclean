@@ -38,7 +38,7 @@ elab "go_rest " n:num : tactic => do
 
 /-- Settle a condition on the arguments of `Sprintf`. All of them are numbers of
 one or eight bytes. -/
-macro "go_args" : tactic => `(tactic| first
+macro (name := goArgs) "go_args" : tactic => `(tactic| first
   | (simp only [Nat.reduceMul]; region; done)
   | (intro i lt
      interval_cases i <;>

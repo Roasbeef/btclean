@@ -64,9 +64,9 @@ private theorem InsertTied.inserted (site : InsertNodeSite p lib H v s e cell r 
   have object := cache.object
   have cell (d : Entry) (mem : d ∈ es) : Apart (v, 456) d.range := by
     rcases List.mem_cons.mp (order.mem_iff.mp mem) with rfl | mem
-    · exact cache.pooled.off (CacheShape.cell_mem (CacheShape.lone_cell
-        (List.mem_append_right _ lone))) cache.pool_off
-    · exact cache.pooled.off (CacheShape.range_mem mem) cache.pool_off
+    · exact cache.cell_off (CacheShape.cell_mem (CacheShape.lone_cell
+        (List.mem_append_right _ lone)))
+    · exact cache.cell_off (CacheShape.range_mem mem)
   have part : Part (v + 416#64, 8) (v, 456) := by region
   have row := row.copied (changes_copy store (by simpa using by region)) (fun y mem => by
       obtain ⟨d, at_, rfl⟩ := List.mem_map.mp mem
@@ -84,7 +84,7 @@ private theorem InsertTied.inserted (site : InsertNodeSite p lib H v s e cell r 
       ⟨⟨_, List.mem_append_right _ (.head _), .refl⟩, fun q mem => by
         obtain ⟨f, inside, part⟩ := cache.link_inside lone q mem
         exact ⟨f, List.mem_append_left _ inside, part⟩⟩)
-  have low : Part (v, 392) (v, 456) := .head (by omega)
+  have low : Part (v, 56) (v, 456) := .head (by omega)
   have ranges := CacheShape.linked_ranges (v := v) order site.blank
   refine ⟨z.linked es,
     { cache := cache.linked ready.entry extra site.blank site.plain
@@ -100,7 +100,7 @@ private theorem InsertTied.inserted (site : InsertNodeSite p lib H v s e cell r 
         outside_iff.mp (ready.spread x own gap) f (ranges.mem_iff.mp mem)
       low := copy_trans (since.copy (taken_part cache.taken low) ?_) ready.low }⟩
   refine List.forall_mem_cons.mpr ⟨(off _ (.head _)).mono_right low, fun q mem => ?_⟩
-  exact cache.kept_object (cache.link_range lone q mem) .refl
+  exact cache.kept_object (cache.link_range lone q mem) (.inl .refl)
 
 set_option maxRecDepth 65536 in
 /-- The function counts the entry and returns. -/

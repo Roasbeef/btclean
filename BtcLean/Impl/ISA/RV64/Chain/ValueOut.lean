@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.Constant
-import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
 import BtcLean.Consensus.BlockReward
+import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
+import BtcLean.Impl.ISA.RV64.Chain.Constant
 
 /-!
   # The total output value of a transaction in Core on RV64

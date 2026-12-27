@@ -99855,10 +99855,24 @@ run_cmd do
           ``ISA.X86.NewEngine.EngineBase.taproot_spendsBy,
           ``ISA.X86.NewEngine.EngineBase.later_runs,
           ``ISA.X86.NewEngine.EngineBase.later_nested_runs]),
+      (``ISA.RV64.Model.hashing_code,
+        [``BtcLean.Script.scriptCheck, ``ISA.RV64.NewEngine.EngineCaller.agrees_hashing,
+          ``ISA.SpendImages.btcdRV64NewEngine, ``ISA.SpendImages.btcdRV64Execute,
+          ``ISA.RV64.GoHash160.leads_hash160, ``ISA.BlockImages.btcdRV64Hash160Single,
+          ``ISA.BlockImages.btcdRV64Sha256Single, ``ISA.BlockImages.btcdRV64Sha256CheckSum,
+          ``ISA.BlockImages.btcdRV64Sha1Single, ``ISA.BlockImages.btcdRV64Sha1CheckSum,
+          ``ISA.BlockImages.btcdRV64Ripemd160Single, ``ISA.BlockImages.btcdRV64Ripemd160Sum]),
       (``ISA.Spend.agree_every_four,
-        [``BtcLean.Script.scriptCheck, ``ISA.RV64.NewEngine.EngineCaller.decides,
+        [``BtcLean.Script.scriptCheck, ``ISA.RV64.Model.hashing_code,
           ``ISA.X86.NewEngine.EngineCaller.agrees, ``ISA.RV64.CoreScriptHash.agree_every,
-          ``ISA.X86.ScriptHash.agree_every])] do
+          ``ISA.X86.ScriptHash.agree_every]),
+      (``ISA.Spend.accept_every_four, [``ISA.Spend.agree_every_four]),
+      (``ISA.Spend.judge_every_four,
+        [``ISA.Spend.agree_every_four, ``ISA.RV64.Model.distant_code,
+          ``ISA.RV64.CoreScriptHash.Loaded.exists_hashed]),
+      (``ISA.Spend.judge_every_cached,
+        [``BtcLean.Script.scriptCheck, ``ISA.RV64.CoreScriptHash.Loaded.exists_linked_hashed,
+          ``ISA.RV64.CoreScriptHash.CacheAssumed.hashed])] do
     let (_, used, next) := (visit env root).run ({}, edges)
     edges := next
     for part in parts do

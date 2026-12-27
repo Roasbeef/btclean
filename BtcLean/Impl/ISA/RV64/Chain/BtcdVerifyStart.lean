@@ -46,7 +46,8 @@ theorem leads_verifyTip (blocks : BlockLibrary G) (lib : IndexLibrary G V)
       StartSlots sp (q 1) H.b D L t o.mem := by
   have sub : sp = H.sp - BitVec.ofNat 64 408 := by rw [at_]; bv_omega
   have top' : q 2 = sp + 408#64 := run.top.trans at_
-  have bound := Stack.bound_below run.now.stack (n := 280) (e := 18446744073709551336) rfl (by omega)
+  have bound := Stack.bound_below run.now.stack (n := 280) (e := 18446744073709551336) rfl
+    (by omega)
   rw [at_] at bound
   have guard := run.now.world.guard
   have guard_in := run.now.world.guard_in

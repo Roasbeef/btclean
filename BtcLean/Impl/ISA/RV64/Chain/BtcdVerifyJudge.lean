@@ -35,7 +35,7 @@ variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}
 
 /-- The loop goes on to the next element of the list. -/
 theorem leads_verifyNext (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
-    (jumps : Linked G.p BtcdJumpsRV64.image m) (parts : Linked G.p VerifyPart.image m)
+    (parts : Linked G.p VerifyPart.image m)
     (site : VerifySite G S H g J) (slots : VerifySlots H.sp H.b p J m)
     (loop : DetachSlots H.sp J J.vs.length m) (count : AttachSlots H.sp J (k + 1) m)
     (cells : AttachCells H.sp (cursor J.ls k) v x w m)
@@ -111,7 +111,7 @@ theorem leads_verifyKnown (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
     undo code deep ?_ ?_ ?_ ?_ settled ?_ view rfl block.passes exist ?_ ?_ ?_
     with [cs', j', q₂, heap] ⟨le', ok'⟩
   go_run 190
-  refine ((leads_verifyNext (p := p) (w := w) lib coins jumps parts site
+  refine ((leads_verifyNext (p := p) (w := w) lib coins parts site
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ ⟨?_, ?_, ?_⟩ ⟨?_, ?_, ?_, ?_⟩
     (run.scratch lib coins ?_ ?_ ?_) here).mono ?_)
   case refine_24 =>
@@ -169,7 +169,7 @@ theorem leads_verifyCheck (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
   hold_call (run.scratch lib coins ?_ ?_ ?_).mark (b := 2#64) lib coins locks states ?_ ?_ deep ?_
     ?_ ?_ known block.node ?_ ?_ with [hs, W', q₂, heap] rfl
   go_run 190
-  refine ((leads_verifyNext (p := p) (w := w) lib coins jumps parts site
+  refine ((leads_verifyNext (p := p) (w := w) lib coins parts site
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ ⟨?_, ?_, ?_⟩ ⟨?_, ?_, ?_, ?_⟩
     (run.scratch lib coins ?_ ?_ ?_) here).mono ?_)
   case refine_24 =>
@@ -183,7 +183,7 @@ theorem leads_verifyCheck (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
 
 /-- If the check fails, then the loop ends. -/
 theorem leads_verifyRefuse (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
-    (jumps : Linked G.p BtcdJumpsRV64.image m) (parts : Linked G.p VerifyPart.image m)
+    (parts : Linked G.p VerifyPart.image m)
     (code : Linked G.p C.code m) (deep' : C.deep ≤ depth) (site : VerifySite G S H g J)
     (slots : VerifySlots H.sp H.b p J m) (cells : AttachCells H.sp (cursor J.ls k) v x w m)
     (own₄ : Owned G.p.readable G.p.writable 8 (x, 8))

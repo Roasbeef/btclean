@@ -59,7 +59,7 @@ variable {body : TxBody} {i k o w : Nat} {input : TxIn} {sig pk : List UInt8}
   {flags : Script.Flags} {x : Word} {mark : Bool}
 
 /-- The memory outside the stack. -/
-theorem board_low (low : x.toNat < 2 ^ 46) (free : ¬arena.Record x) :
+theorem board_low (low : x.toNat < 0x7a0000000000) (free : ¬arena.Record x) :
     board mark body i input sig pk flags x =
       engined mark (start body i input sig pk) flags i sig.length pk.length x := ground_low low free
 

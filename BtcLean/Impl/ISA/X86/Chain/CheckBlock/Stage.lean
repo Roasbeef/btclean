@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.Chain.CheckBlock.Regs
-import BtcLean.Impl.ISA.X86.Chain.SetFrame.InsertSaved
 import BtcLean.Impl.ISA.X86.Chain.Ruled
+import BtcLean.Impl.ISA.X86.Chain.SetFrame.InsertSaved
 
 /-!
   # The type `Stage`

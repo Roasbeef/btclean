@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.MerkleRound
 import BtcLean.Impl.ISA.RV64.Chain.MerkleRoot.Bottom
+import BtcLean.Impl.ISA.RV64.Chain.MerkleRound
 
 /-!
   # Core's `ComputeMerkleRoot` on RV64

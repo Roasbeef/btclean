@@ -1,6 +1,6 @@
 import BtcLean.Consensus.Pow.Compact
-import BtcLean.Impl.ISA.RV64.Chain.UintShl
 import BtcLean.Impl.ISA.RV64.Chain.SetCompact.Frame
+import BtcLean.Impl.ISA.RV64.Chain.UintShl
 
 /-!
   # Decoding a compact target in Core on RV64

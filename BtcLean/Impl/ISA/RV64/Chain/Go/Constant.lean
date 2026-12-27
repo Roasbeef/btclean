@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.Given
 import BtcLean.Impl.ISA.RV64.Block
+import BtcLean.Impl.ISA.RV64.Chain.Go.Given
 
 /-!
   # Constants of a Go program

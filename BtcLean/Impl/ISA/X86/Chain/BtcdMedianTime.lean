@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.BtcdMedianTime
 import BtcLean.Impl.ISA.X86.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.X86.Chain.BtcdNode
 import BtcLean.Impl.ISA.X86.Chain.BtcdTables
@@ -5,7 +6,6 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
 import BtcLean.Impl.ISA.X86.Chain.Go.HeaderAt
 import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.Runtime
-import BtcLean.Impl.ISA.RV64.Chain.BtcdMedianTime
 import BtcLean.Impl.ISA.X86.Chain.Go.SortLibrary
 
 /-!

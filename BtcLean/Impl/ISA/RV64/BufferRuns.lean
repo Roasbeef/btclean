@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.HeldBuffer
+import BtcLean.Impl.ISA.RV64.GoEnter
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.Spend.BodySpan
-import BtcLean.Impl.ISA.RV64.GoEnter
 import BtcLean.Script.Sighash.Common
 
 /-!
@@ -40,7 +40,8 @@ structure BufferRuns (p : Permissions) (lib : Library) (H : GoHeap) (depth most 
     Mapped btcdRV64WriterITabBase btcdRV64WriterITab s.mem →
     HeldBuffer p H ⟨s.regs 2, depth, 56⟩ I (s.regs 11) ptr cap msg s.mem →
     msg.length + (Script.Sighash.serializeScriptCode input).length ≤ most → s.regs 12 = 0 →
-    s.regs 14 = word input.length → input.length ≤ (s.regs 15).toNat →
+    s.regs 14 = word input.length →
+    input.length ≤ (s.regs 15).toNat ∧ (s.regs 15).toNat < 2 ^ 63 →
     Source p H ⟨s.regs 2, depth, 56⟩ s.mem (s.regs 13) input.length →
     Clear [(s.regs 11, 40), (ptr, cap.toNat)] (s.regs 13) input.length →
     ShaReply.argument s.mem (s.regs 13) (s.regs 14) = input → fee ≤ H.room s.mem →
@@ -66,7 +67,8 @@ structure BufferRuns (p : Permissions) (lib : Library) (H : GoHeap) (depth most 
       (TxRead.count s.mem (s.regs 14 + 8)) →
     Clear [(s.regs 11, 40), (ptr, cap.toNat)] (readLE s.mem (s.regs 14 + 8) 8)
       (TxRead.count s.mem (s.regs 14 + 8)) →
-    TxRead.count s.mem (s.regs 14 + 8) ≤ (readLE s.mem (s.regs 14 + 24) 8).toNat →
+    TxRead.count s.mem (s.regs 14 + 8) ≤ (readLE s.mem (s.regs 14 + 24) 8).toNat ∧
+      (readLE s.mem (s.regs 14 + 24) 8).toNat < 2 ^ 63 →
     Served p lib (fun t => Back s t ∧ t.regs 10 = 0 ∧
       Appends p H (s.regs 11) ptr cap (msg ++ Codec.encode (TxRead.output s.mem (s.regs 14)))
         s.mem t.mem ∧

@@ -48,7 +48,7 @@ private theorem ordered (l : P.Fits) : Segment.ordered 0x4000000 P.parts = true 
 /-- The parts lie in the arena, in free memory below the stack, or in the frame of the loop. -/
 private theorem placed (l : P.Fits) (mem : seg ∈ P.parts) :
     0x4000000 ≤ seg.start.toNat ∧ seg.start.toNat + seg.size ≤ 0x400be40 ∨
-      0x72000000000000 ≤ seg.start.toNat ∧ seg.start.toNat + seg.size ≤ 0x80000000000000 ∨
+      0x72000000000000 ≤ seg.start.toNat ∧ seg.start.toNat + seg.size ≤ 0x7f000000000000 ∨
         0xc0000000000000 ≤ seg.start.toNat ∧ seg.start.toNat + seg.size ≤ 0xc0000000000028 := by
   have few := l.count
   have ins := l.scene.bounds.inputs
@@ -72,7 +72,8 @@ theorem leaf_byte (l : P.Fits) (mem : seg ∈ P.parts) {j : Nat} (lt : j < seg.s
 /-- The scene is still there. -/
 theorem leaf_same (l : P.Fits) (h : given x) : P.memory x = P.scene.start x := by
   have place : (x.toNat < 0x4000000 ∨ 0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x70000000001010 ∨
-      0xe0000000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
+      0x7ffffffffffff8 ≤ x.toNat ∧ x.toNat < 0x80000000000000 ∨ 0xe0000000000000 ≤ x.toNat) ∧
+        ¬arena.Record x := by
     rcases h with low | high
     · exact ⟨.inl low.1.2, low.2⟩
     refine ⟨.inr high, fun mine => ?_⟩

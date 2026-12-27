@@ -46,11 +46,12 @@ private theorem OutputRow.after {row : Word} {blank : Bool} (h : OutputRow m hea
     (same : ∀ b < 32, out (row + word b) = heap (row + word b)) : OutputRow m out row blank where
   same no b hb := (same b hb).trans (h.same no b hb)
   blank yes := by
-    obtain ⟨value, ptr, len⟩ := h.blank yes
+    obtain ⟨value, ptr, len, cap⟩ := h.blank yes
     have first := read_same (off := 0) (count := 8) same (by decide)
     rw [show row + word 0 = row from BitVec.add_zero _] at first
     exact ⟨first.trans value, (read_same (off := 8) (count := 8) same (by decide)).trans ptr,
-      (read_same (off := 16) (count := 8) same (by decide)).trans len⟩
+      (read_same (off := 16) (count := 8) same (by decide)).trans len,
+      (read_same (off := 24) (count := 8) same (by decide)).trans cap⟩
 
 /-- Steps that spare the two arrays keep the records. -/
 theorem Rows.still (rows : Rows c m i ptr len blanked cleared heap)
@@ -66,7 +67,7 @@ theorem Rows.still (rows : Rows c m i ptr len blanked cleared heap)
     rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc] at eq
 
 /-- The fields of an input record after its script is replaced. -/
-private theorem written (row : Word) (enough : len.toNat ≤ cap.toNat) :
+private theorem written (row : Word) (enough : len.toNat ≤ cap.toNat ∧ cap.toNat < 2 ^ 63) :
     InputRow m (install m row ptr len cap) row ptr len false := by
   unfold install
   have len_ : readLE (storeLE 8 (storeLE 8 (storeLE 8 m (row + 48) len) (row + 56) cap) (row + 40)
@@ -92,7 +93,7 @@ private theorem written (row : Word) (enough : len.toNat ≤ cap.toNat) :
   rfl
 
 /-- The records after the first loop. -/
-theorem Rows.scripts (room : Room c) (enough : len.toNat ≤ cap.toNat) :
+theorem Rows.scripts (room : Room c) (enough : len.toNat ≤ cap.toNat ∧ cap.toNat < 2 ^ 63) :
     Rows c m i ptr len false false (pass (scriptEdit c i ptr len cap) m c.numIn) where
   input q hq := by
     have edits := scriptEdit_local (c := c) (i := i) (ptr := ptr) (len := len) (cap := cap)
@@ -103,7 +104,7 @@ theorem Rows.scripts (room : Room c) (enough : len.toNat ≤ cap.toNat) :
     · simp only [same, ↓reduceIte, decide_true, Bool.not_true, Bool.and_false]
       exact written _ enough
     simp only [same, ↓reduceIte, decide_false, Bool.not_false, Bool.and_true]
-    exact written _ le_rfl
+    exact written _ ⟨le_rfl, by decide⟩
   output q hq := by
     have edits := scriptEdit_local (c := c) (i := i) (ptr := ptr) (len := len) (cap := cap)
     refine ⟨fun _ b hb => ?_, nofun⟩
@@ -112,9 +113,10 @@ theorem Rows.scripts (room : Room c) (enough : len.toNat ≤ cap.toNat) :
 
 /-- The fields of a blank output record. -/
 private theorem blank_row (row : Word) : readLE (blankRecord m row) row 8 = -1 ∧
-    readLE (blankRecord m row) (row + 8) 8 = 0 ∧ readLE (blankRecord m row) (row + 16) 8 = 0 := by
+    readLE (blankRecord m row) (row + 8) 8 = 0 ∧ readLE (blankRecord m row) (row + 16) 8 = 0 ∧
+      readLE (blankRecord m row) (row + 24) 8 = 0 := by
   unfold blankRecord
-  refine ⟨?_, Scan.read_eight _ _ _, ?_⟩
+  refine ⟨?_, Scan.read_eight _ _ _, ?_, ?_⟩
   · have gap (off : Word) (far : ∀ i : Fin 8, 8 ≤ (0 + BitVec.ofNat 64 i.val - off).toNat) :
         DisjointRead (row + off) 8 row 8 := by
       have := DisjointRead.atOffsets row (dst := off) (src := 0) far
@@ -122,8 +124,10 @@ private theorem blank_row (row : Word) : readLE (blankRecord m row) row 8 = -1 �
     rw [(gap 8 (by decide)).read_store, (gap 24 (by decide)).read_store,
       (gap 16 (by decide)).read_store]
     exact Scan.read_eight _ _ _
-  rw [DisjointRead.read_field _ _ _ _ _ _ _ (by decide),
-    DisjointRead.read_field _ _ _ _ _ _ _ (by decide)]
+  · rw [DisjointRead.read_field _ _ _ _ _ _ _ (by decide),
+      DisjointRead.read_field _ _ _ _ _ _ _ (by decide)]
+    exact Scan.read_eight _ _ _
+  rw [DisjointRead.read_field _ _ _ _ _ _ _ (by decide)]
   exact Scan.read_eight _ _ _
 
 /-- The records after the output loop. -/

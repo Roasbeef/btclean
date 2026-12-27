@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.Chain.StringAt
   for a valid block and one for an invalid one.
 
   Checked claims:
+  * `VerdictAt.pairwise`: the object and the blocks of its texts do not overlap.
   * `VerdictAt.since`: the object survives a step outside its ranges.
   * `StringAt.moved`, `VerdictAt.moved`: it survives a call of a function that owns other memory.
 -/
@@ -45,6 +46,18 @@ private theorem first_text : Part (a + 8#64, 32) (a, 72) :=
 
 private theorem second_text : Part (a + 40#64, 32) (a, 72) :=
   .at_ (s := (a, 72)) 40#64 32 (Nat.le_of_ble_eq_true rfl)
+
+private theorem text_pairwise (h : StringAt p H a n bs m) : bs.Pairwise Apart := by
+  obtain ⟨_, d, _, ⟨rfl, _⟩ | ⟨_, rfl, _⟩⟩ := h
+  · exact .nil
+  · exact List.pairwise_singleton _ _
+
+/-- The object and the blocks of its texts do not overlap. -/
+theorem VerdictAt.pairwise (h : VerdictAt p H a mode code ts m) :
+    (verdictParts a ts).Pairwise Apart := by
+  obtain ⟨_, _, _, ⟨_, _, bs, cs, rfl, one, two, off⟩, apart⟩ := h
+  exact List.pairwise_cons.mpr ⟨apart, List.pairwise_append.mpr
+    ⟨text_pairwise one, text_pairwise two, off⟩⟩
 
 /-- The object survives a step outside its ranges. -/
 theorem VerdictAt.since (h : VerdictAt p H a mode code ts m) (step : Since H [] S c m heap)

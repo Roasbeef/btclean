@@ -1,15 +1,16 @@
 import BtcLean.Impl.ISA.Core.LegacyLoader
 
 /-!
-  # An unlocking script of any legal size for the two Core callers
+  # An unlocking script of any size for the two Core callers
 
-  The page of `SplitScript` holds 3840 bytes of script. A legal script has up
-  to 10,000 bytes. Here the object stays in that page and its bytes lie in
-  their own area of 12 KiB behind the locking script.
+  The page of `SplitScript` holds 3840 bytes of script. A transaction in a
+  block can carry an unlocking script of almost one MiB, and the rules refuse
+  every script of more than 10,000 bytes. Here the object stays in that page
+  and its bytes lie in their own area of one MiB behind the transaction.
 
   Checked claims:
   * The size, the pointer and the bytes are those of the script, for every
-    script of at most 10,000 bytes.
+    script of at most one MiB.
   * All memory outside the page and the area stays as it was, in particular
     the locking script, the arguments of the checker and the transaction.
 -/
@@ -24,11 +25,11 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 variable {m : Memory} {bytes : List UInt8} {a x : Word} {n : Nat} {code : Array (BitVec 8)}
 
 /-- The address of the script bytes. -/
-def src : Word := 0x13000
+def src : Word := 0x3500000
 
 private def parts (bytes : List UInt8) : List Segment :=
   [.field 0x2000 src, .field 0x201c (word (bytes.length + 29)),
-    .image src ((bytes.take 10000).map UInt8.toBitVec).toArray]
+    .image src ((bytes.take 1048576).map UInt8.toBitVec).toArray]
 
 /-- The memory with the object and the bytes of the unlocking script. -/
 def install (m : Memory) (bytes : List UInt8) : Memory := Segment.loadWith m (parts bytes)
@@ -36,7 +37,7 @@ def install (m : Memory) (bytes : List UInt8) : Memory := Segment.loadWith m (pa
 /-- The range misses the page of the object and the area of the bytes. -/
 abbrev Away (a : Word) (n : Nat) : Prop :=
   a.toNat + n ≤ 2 ^ 64 ∧ (a.toNat + n ≤ 0x2000 ∨ 0x3000 ≤ a.toNat) ∧
-    (a.toNat + n ≤ 0x13000 ∨ 0x16000 ≤ a.toNat)
+    (a.toNat + n ≤ 0x3500000 ∨ 0x3600000 ≤ a.toNat)
 
 /-- Every other byte stays. -/
 theorem kept (away : Away x 1) : install m bytes x = m x := by
@@ -51,7 +52,7 @@ theorem kept (away : Away x 1) : install m bytes x = m x := by
       0x201c from rfl]
     change 8 ≤ _
     omega
-  · rw [BitVec.toNat_sub, show (Segment.image src _).start.toNat = 0x13000 from rfl]
+  · rw [BitVec.toNat_sub, show (Segment.image src _).start.toNat = 0x3500000 from rfl]
     simp only [Segment.image, List.size_toArray, List.length_map, List.length_take]
     omega
 
@@ -111,18 +112,27 @@ theorem keeps {before : Memory} (h : Keeps Legacy.region before m) :
   omega
 
 /-- The object and the bytes are there. -/
-theorem script (m : Memory) (short : bytes.length ≤ 10000) :
+theorem script (m : Memory) (short : bytes.length ≤ 1048576) :
     Storage (install m bytes) 0x2000 src bytes.length ∧
       ScriptRange (install m bytes) src (src + word bytes.length) bytes := by
-  have all : bytes.take 10000 = bytes := List.take_of_length_le short
+  have all : bytes.take 1048576 = bytes := List.take_of_length_le short
   have ok : Segment.ordered 0 (parts bytes) = true := by
     simp only [parts, all, Segment.ordered, Segment.field, Segment.image, List.size_toArray,
       List.length_map, Bool.and_eq_true, decide_eq_true_eq]
     refine ⟨by decide, by decide, ⟨by decide, ?_⟩, trivial⟩
-    change 0x13000 + bytes.length ≤ 2 ^ 64
+    change 0x3500000 + bytes.length ≤ 2 ^ 64
     omega
-  exact ⟨.inr ⟨SequenceScript.readSizeWith (i := 1) ok rfl (by omega),
+  refine ⟨.inr ⟨SequenceScript.readSizeWith (i := 1) ok rfl (by omega),
       Segment.readFieldWith (i := 0) ok rfl⟩,
-    SequenceScript.scriptWith (i := 2) ok (by rw [parts, all]; rfl) short (by decide)⟩
+    ?_⟩
+  refine ⟨?_, by omega, fun j lt => ?_⟩
+  · rw [BitVec.toNat_add, word, BitVec.toNat_ofNat, show src.toNat = 0x3500000 from rfl]
+    omega
+  · have listed : (parts bytes)[2]? = some (.image src (bytes.map UInt8.toBitVec).toArray) := by
+      rw [parts, all]
+      rfl
+    have seen := Segment.installedWith (fallback := m) ok (Segment.listed listed) j
+      (by simpa [Segment.image] using lt)
+    simpa [install, Segment.image, word, getElem!_pos, lt] using seen
 
 end BtcLean.Impl.ISA.Core.LongUnlock

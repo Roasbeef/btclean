@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.RV64.Chain.AttachCells
 import BtcLean.Impl.ISA.RV64.Chain.Go.SwitchLists
 import BtcLean.Impl.ISA.RV64.Chain.HoldRun
 import BtcLean.Impl.ISA.RV64.Chain.MoreLoaded
-import BtcLean.Impl.ISA.RV64.Chain.StoreMoved
+import BtcLean.Impl.ISA.RV64.Chain.StoreLater
 import BtcLean.Impl.ISA.RV64.Chain.SwitchFlags
 import BtcLean.Impl.ISA.RV64.Chain.VerifySlots
 
@@ -28,7 +28,7 @@ structure AttachStop (G : Program) (V : IndexView) (C : CoinView) (S : Given) (H
   /-- The loaded objects stay. -/
   more : MoreLoaded c c'
   /-- The status bytes stay in their places. -/
-  moved : StoreMoved s s'
+  moved : StoreLater s s'
   /-- Few nodes have changed. -/
   few : s'.dirty.card ≤ s.dirty.card + k
   /-- Few blocks and coins are loaded. -/

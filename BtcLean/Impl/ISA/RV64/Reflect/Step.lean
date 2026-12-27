@@ -153,8 +153,8 @@ private theorem half_word (held : s.Holds t A shapes u) {a : Nat}
     ∃ y, (half s q).Holds t A y ∧
       readLE u.mem (Btcd.RiscV.reg u.regs a + disp) 4 = y.setWidth 64 := by
   obtain ⟨_, _, r, valid, eq⟩ := locate_valid (held.regs a) h
-  refine ⟨_, Cell.half_holds (Cells.get_holds held.cells (by decide) valid) _, ?_⟩
-  rw [eq, Cells.read_around valid, Cell.read_half _ _ (Nat.mod_lt _ (by decide))
+  refine ⟨_, Cell.half_holds (Cells.get_holds held.cells (by decide) valid.toInside) _, ?_⟩
+  rw [eq, Cells.read_around valid.toInside, Cell.read_half _ _ (Nat.mod_lt _ (by decide))
     (inside valid rfl)]
   rfl
 
@@ -163,16 +163,16 @@ private theorem half_byte (held : s.Holds t A shapes u) {a : Nat}
     ∃ y, (half s q).Holds t A y ∧ readLE u.mem (Btcd.RiscV.reg u.regs a + disp) 1 =
       (y >>> (8 * (q.offset % 8 % 4)) &&& 0xff).setWidth 64 := by
   obtain ⟨_, _, r, valid, eq⟩ := locate_valid (held.regs a) h
-  refine ⟨_, Cell.half_holds (Cells.get_holds held.cells (by decide) valid) _, ?_⟩
-  rw [eq, Cells.read_around valid, Cell.read_byte _ _ (Nat.mod_lt _ (by decide))]
+  refine ⟨_, Cell.half_holds (Cells.get_holds held.cells (by decide) valid.toInside) _, ?_⟩
+  rw [eq, Cells.read_around valid.toInside, Cell.read_byte _ _ (Nat.mod_lt _ (by decide))]
   rfl
 
 private theorem whole_word (held : s.Holds t A shapes u) {a : Nat}
     (h : locate shapes (s.reg a) disp 8 false = .ok q) :
     (s.cells.get q).load.Holds t A (readLE u.mem (Btcd.RiscV.reg u.regs a + disp) 8) := by
   obtain ⟨_, _, r, valid, eq⟩ := locate_valid (held.regs a) h
-  have := Cell.load_holds (Cells.get_holds held.cells (by decide) valid)
-  rwa [eq, Cells.read_around valid, valid.part, BitVec.add_zero]
+  have := Cell.load_holds (Cells.get_holds held.cells (by decide) valid.toInside)
+  rwa [eq, Cells.read_around valid.toInside, valid.part, BitVec.add_zero]
 
 private theorem store_holds (layout : Layout A p shapes) (held : s.Holds t A shapes u)
     {a n width : Nat} {c : Cell} (pos : 0 < n) (small : n ∣ 8)
@@ -190,8 +190,8 @@ private theorem store_holds (layout : Layout A p shapes) (held : s.Holds t A sha
   have bound : q.offset % 8 % n = 0 := by
     rw [hk, Nat.mod_mul_right_mod]
     exact part
-  refine Cells.set_holds layout held.cells v valid pos ?_
-    (new _ _ bound (Cells.get_holds held.cells pos valid))
+  refine Cells.set_holds layout held.cells v valid.toInside pos ?_
+    (new _ _ bound (Cells.get_holds held.cells pos valid.toInside))
   have lt : q.offset % 8 < 8 := Nat.mod_lt _ (by decide)
   obtain ⟨j, hj⟩ := Nat.dvd_of_mod_eq_zero bound
   rw [hj] at lt ⊢

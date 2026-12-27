@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Saving
 
   Checked claims:
   * `Holds.reorg`: the bytes of the page have these objects.
+  * `Holds.tables`: the BlockChain and the index have a database.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -34,6 +35,8 @@ structure TwoChains where
   sy : Nat
   /-- The status of `z`. -/
   sz : Nat
+  /-- The table of the methods of the database. -/
+  db : Nat := 0
 
 /-- The page at the address 0x0f001000. -/
 def reorgBytes (c : TwoChains) : List (BitVec 8) :=
@@ -44,9 +47,10 @@ def reorgBytes (c : TwoChains) : List (BitVec 8) :=
     (le 1 c.sz ++ (le 7 0 ++ nodeWork 0x0f001200 (chainWork [c.z, c.y, c.g])))) ++
   ((nodeHead 0x0f001300 0x0f001000 0 1 c.x ++
     (le 8 0 ++ nodeWork 0x0f001300 (chainWork [c.x, c.g]))) ++
-  (le 160 0 ++ (le 8 0x0f0014b0 ++ (le 8 0x0f0014f0 ++ (le 24 0 ++ (le 4 0 ++ (le 12 0 ++ (le 4 0 ++
-    (le 4 0 ++ (le 8 0 ++ (le 8 0x0f001520 ++ (le 4 0 ++ (le 4 0 ++ (le 8 0x0f001510 ++ (le 8 2 ++
-      (le 8 2 ++ (le 8 0x0f001000 ++ (le 8 0x0f001300 ++ le 8 0))))))))))))))))))))
+  (le 32 0 ++ (le 8 c.db ++ (le 120 0 ++ (le 8 0x0f0014b0 ++ (le 8 0x0f0014f0 ++ (le 8 c.db ++
+    (le 16 0 ++ (le 4 0 ++ (le 12 0 ++ (le 4 0 ++ (le 4 0 ++ (le 8 0 ++ (le 8 0x0f001520 ++
+      (le 4 0 ++ (le 4 0 ++ (le 8 0x0f001510 ++ (le 8 2 ++ (le 8 2 ++ (le 8 0x0f001000 ++
+        (le 8 0x0f001300 ++ le 8 0)))))))))))))))))))))))
 
 /-- Its size. -/
 theorem reorgBytes_length (c : TwoChains) : (reorgBytes c).length = 1320 := by
@@ -102,9 +106,9 @@ theorem Holds.reorg (S : Given) (at_ : Holds ⟨fun _ => True, m⟩ 0x0f001000 (
   have z := y.right
   have x := z.right
   have h0 := x.right
-  have h1 := h0.right
+  have h1 := h0.right.right.right
   have h2 := h1.right
-  have h3 := h2.right.right
+  have h3 := h2.right.right.right
   have h4 := h3.right.right
   have h5 := h4.right
   have h6 := h5.right.right
@@ -149,5 +153,29 @@ theorem Holds.reorg (S : Given) (at_ : Holds ⟨fun _ => True, m⟩ 0x0f001000 (
     h13.number (by decide) (by decide), z.left.left.left.number (by decide) (by decide),
     y.left.left.left.number (by decide) (by decide),
     x.left.left.left.number (by decide) (by decide)⟩
+
+/-- The BlockChain and the index have the table of the methods of the database. The status of
+`g` and `x` is zero. -/
+theorem Holds.tables (at_ : Holds ⟨fun _ => True, m⟩ 0x0f001000 (reorgBytes c))
+    (small : c.db < 2 ^ 64) : readLE m 0x0f001420#64 8 = BitVec.ofNat 64 c.db ∧
+      readLE m 0x0f0014b0#64 8 = BitVec.ofNat 64 c.db ∧
+      readLE m 0x0f001070#64 1 = 0#64 ∧ readLE m 0x0f001370#64 1 = 0#64 := by
+  have size₁ : (nodeWork 0x0f001000 (chainWork [c.g])).length = 136 :=
+    nodeWork_length (l := [c.g]) (by simp)
+  have size₂ : (nodeWork 0x0f001100 (chainWork [c.y, c.g])).length = 136 :=
+    nodeWork_length (l := [c.y, c.g]) (by simp)
+  have size₃ : (nodeWork 0x0f001200 (chainWork [c.z, c.y, c.g])).length = 136 :=
+    nodeWork_length (l := [c.z, c.y, c.g]) (by simp)
+  have size₄ : (nodeWork 0x0f001300 (chainWork [c.x, c.g])).length = 136 :=
+    nodeWork_length (l := [c.x, c.g]) (by simp)
+  have one := at_.right.right.right.right.right
+  have two := one.right.right.right.right
+  have three := at_.left.right.left
+  have four := at_.right.right.right.left.right.left
+  simp only [List.length_append, nodeHead_length, le_length, size₁, size₂, size₃, size₄,
+    Nat.reduceAdd] at one two three four
+  exact ⟨one.left.number (by decide) (by omega), two.left.number (by decide) (by omega),
+    Holds.number (n := 1) (Holds.left (l' := le 7 0) three) (by decide) (by decide),
+    Holds.number (n := 1) (Holds.left (l' := le 7 0) four) (by decide) (by decide)⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

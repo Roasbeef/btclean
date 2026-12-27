@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.BlockRules.ReadHeight
+import BtcLean.Impl.ISA.RV64.Chain.Go.BoxAt
 import BtcLean.Impl.ISA.X86.Chain.BtcdJudgeHeight
 import BtcLean.Impl.ISA.X86.Chain.BtcdTxErrors
 import BtcLean.Impl.ISA.X86.Chain.BtcdWitnessCompare
-import BtcLean.Impl.ISA.RV64.Chain.Go.BoxAt
 
 /-!
   # btcd's ExtractCoinbaseHeight on x86-64

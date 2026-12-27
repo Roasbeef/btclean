@@ -51,11 +51,12 @@ theorem bytes_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteVar
     (buffer : s.regs 16 = S.b) (len : s.regs 17 = 8) (cap : s.regs 8 = 8)
     (read : Span p.readable src input.length) (fixed : Span S.I src input.length)
     (bytes : ShaReply.argument S.start src (word input.length) = input)
-    (small : input.length < 2 ^ 64)
+    (legal : (s.regs 15).toNat < 2 ^ 63)
     (short : S.kind.Fits (msg ++ CompactSize.encode (UInt64.ofNat input.length) ++ input).length)
     (cash : 3 * S.kind.fee ≤ H.room s.mem) :
     Served p lib (Wrote p H S 56 (3 * S.kind.fee)
       (msg ++ CompactSize.encode (UInt64.ofNat input.length) ++ input) s) s := by
+  have small : input.length < 2 ^ 64 := by omega
   have own := code (btcdRV64WriteVarBytesBufBase, btcdRV64WriteVarBytesBuf)
       (by simp [bodies, texts])
   have o := pen.opening (k := 64) (n := 56) asks own.1 (by omega) (by omega) rfl le_rfl
@@ -97,7 +98,7 @@ theorem bytes_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteVar
   have value : (word input.length).toNat = input.length := by
     rw [word, BitVec.toNat_ofNat]
     exact Nat.mod_eq_of_lt small
-  refine desk.write (cap := (s.regs 15).toNat) (input := input) serves
+  refine desk.write (cap := (s.regs 15).toNat) (input := input) (legal := legal) serves
     (by change _ ≤ S.depth - 64; omega) (by decide) xpc (by rw [x1]; decide) x2
     (x27.trans wrote.back.2.2) a10 a11 a12 (by rw [a13]) enough xm
     (.input desk.pen.frame read fixed) (fun r mem i hi => (desk.pen.sink.owned r mem).apart _

@@ -32,7 +32,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.WitnessFixture (Room)
 
 /-- The address of the witness. It lies above the stack. -/
-def ledge : Word := 0x700000000000
+def ledge : Word := 0x7e0000000000
 
 /-- The first memory with the witness of the input `i`. The input script is empty, unless the
 program is inside P2SH. -/
@@ -73,7 +73,7 @@ def nativeBoard (body : TxBody) (i : Nat) (input : TxIn) (pk : List UInt8)
 /-- What the program reads and never writes: the memory below the arena without the records of
 the allocator, and the witness. -/
 def Stored (x : Word) : Prop :=
-  x.toNat < 0x4000000 ∧ ¬arena.Record x ∨ 0x700000000000 ≤ x.toNat ∧ x.toNat < 0x800000000000
+  x.toNat < 0x4000000 ∧ ¬arena.Record x ∨ 0x7e0000000000 ≤ x.toNat ∧ x.toNat < 0x800000000000
 
 variable {body : TxBody} {i n : Nat} {input : TxIn} {sig pk : List UInt8} {a x : Word}
   {items : List (List UInt8)} {E : Nat → Word} {low m : Memory}
@@ -93,7 +93,7 @@ theorem Low.stored (h : Low a n) : Span (Seen permissions Stored) a n :=
   h.held.mono fun _ h => ⟨h.1, .inl (lasting_low h.2)⟩
 
 /-- Below the stack, the witness changes only one slice. -/
-theorem laden_same (r : Room ledge items) (few : x.toNat < 0x700000000000)
+theorem laden_same (r : Room ledge items) (few : x.toNat < 0x7e0000000000)
     (away : x.toNat < 0x4040 ∨ 0x4058 ≤ x.toNat) :
     laden body i input pk items sig x = start body i input sig pk x :=
   WitnessFixture.outside r few away

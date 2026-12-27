@@ -24,7 +24,7 @@ theorem recorded_noInputs (host : Host p lib fs) (heaps : lib.Covers (heapLibrar
     (h : Rejecting p H .noInputs r u m) :
     Leads p lib ⟨faultBase .noInputs, u, g, m, fs⟩
       (Reached (faultTail .noInputs) fs (TxFaultKnown p H .noInputs r m)) := by
-  tx_fault .noInputs 18 19 136 0x81fb08 0x81fb63 975
+  x_tx_fault .noInputs 18 19 136 0x81fb08 0x81fb63 975
 
 set_option maxRecDepth 65536 in
 /-- The rejection without outputs. -/
@@ -32,7 +32,7 @@ theorem recorded_noOutputs (host : Host p lib fs) (heaps : lib.Covers (heapLibra
     (h : Rejecting p H .noOutputs r u m) :
     Leads p lib ⟨faultBase .noOutputs, u, g, m, fs⟩
       (Reached (faultTail .noOutputs) fs (TxFaultKnown p H .noOutputs r m)) := by
-  tx_fault .noOutputs 19 20 136 0x81fa06 0x81fa5f 975
+  x_tx_fault .noOutputs 19 20 136 0x81fa06 0x81fa5f 975
 
 set_option maxRecDepth 65536 in
 /-- The rejection of a large transaction. -/
@@ -40,6 +40,6 @@ theorem recorded_oversize (host : Host p lib fs) (heaps : lib.Covers (heapLibrar
     (h : Rejecting p H .oversize r u m) :
     Leads p lib ⟨faultBase .oversize, u, g, m, fs⟩
       (Reached (faultTail .oversize) fs (TxFaultKnown p H .oversize r m)) := by
-  tx_fault .oversize 17 18 136 0x81f87b 0x81f8d1 975
+  x_tx_fault .oversize 17 18 136 0x81f87b 0x81f8d1 975
 
 end BtcLean.Impl.ISA.X86.Chain

@@ -79,7 +79,7 @@ theorem hashRun (tools : ScriptTools p lib H (fun x => I x ∨ Inner vm 440 x) s
     (header : readLE s.mem (wit + word (24 * n)) 8 = q ∧
       readLE s.mem (wit + word (24 * n) + 8) 8 = word script.length ∧
       readLE s.mem (wit + word (24 * n) + 16) 8 = room) (small : script.length ≤ 10000)
-    (space : script.length ≤ room.toNat)
+    (space : script.length ≤ room.toNat ∧ room.toNat < 2 ^ 63)
     (body : Span (fun x => I x ∨ Inner vm 440 x) q script.length ∧
       Span p.readable q script.length) (contents : Stored q script s.mem)
     (hash : ShaReply.argument s.mem prog 32 = Sha256.sha256 script)
@@ -102,7 +102,7 @@ theorem hashRun (tools : ScriptTools p lib H (fun x => I x ∨ Inner vm 440 x) s
   have frame := hu.locals.frame
   obtain ⟨fee, sha⟩ := tools.calls
   refine (sha.single _ s.mem script u (hu.enter tools.sha u1 (by decide) (by omega) (by decide))
-    (by omega) u11 (by rw [u12]; exact space) (by
+    (by omega) u11 (by rw [u12]; exact space.1) (by rw [u12]; exact space.2) (by
       rw [hu.stack, u10]
       exact (Source.input frame body.2 body.1).enter frame (by dsimp only; omega)
         (by dsimp only; decide)) (by
@@ -174,7 +174,7 @@ theorem askScript (tools : ScriptTools p lib H I s.mem e) (pc : s.pc = verify)
   have wide {b : Word} {k : Nat} (h : Span I b k) : Span (fun x => I x ∨ Inner vm 440 x) b k :=
     h.mono fun _ => .inl
   refine hashRun toolsJ pc fJ cached own.read align inside deep stack thread ret engine list count
-    few more program some_ version ⟨wide input.1, input.2⟩ ⟨wide row.1, row.2⟩ header small space.1
+    few more program some_ version ⟨wide input.1, input.2⟩ ⟨wide row.1, row.2⟩ header small space
     ⟨wide body.1, body.2⟩ contents hash fun t ht yes => ?_
   refine .block (scriptParse (q := q) (len := word script.length) (room := room) toolsJ.base.code ht
     yes (by simp) ⟨by simp, by simp, by simp⟩ own.read align inside plain) fun v

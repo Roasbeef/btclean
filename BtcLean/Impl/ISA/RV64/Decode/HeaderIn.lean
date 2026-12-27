@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.HeaderAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
+import BtcLean.Impl.ISA.Symbolic.ByteStrings
 
 /-!
   # A block header in the current memory
@@ -9,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
 
   Checked claims:
 
+  * `HeaderIn.same`: writes to other places keep the header.
   * `HeaderIn.keep`: the structure in memory is a header for later functions.
 -/
 
@@ -36,6 +38,20 @@ structure HeaderIn (m : Memory) (a : Word) (h : BlockHeader) : Prop where
   bits : readLE m (a + 96#64) 4 = BitVec.ofNat 64 h.bits.toNat
   /-- The nonce. -/
   nonce : readLE m (a + 100#64) 4 = BitVec.ofNat 64 h.nonce.toNat
+
+/-- Writes to other places keep the header. -/
+theorem HeaderIn.same {m heap : Memory} {a : Word} {h : BlockHeader} (at_ : HeaderIn m a h)
+    (same : Same (a, 104) m heap) : HeaderIn heap a h where
+  version := (same.read (by region)).trans at_.version
+  previous := Symbolic.Bytes.same at_.previous h.prevBlockHash.property
+    fun x hit => same x ((by region : Part (a + 4#64, 32) (a, 104)) x hit)
+  root := Symbolic.Bytes.same at_.root h.merkleRoot.property
+    fun x hit => same x ((by region : Part (a + 36#64, 32) (a, 104)) x hit)
+  nanos := (same.read (by region)).trans at_.nanos
+  time := (same.read (by region)).trans at_.time
+  zone := (same.read (by region)).trans at_.zone
+  bits := (same.read (by region)).trans at_.bits
+  nonce := (same.read (by region)).trans at_.nonce
 
 /-- The structure is a header for functions that may not change it. -/
 theorem HeaderIn.keep {G : Program} {S : Given} {a : Word} {h : BlockHeader}

@@ -101,10 +101,10 @@ theorem hashStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.im
     off := off
     saved := saved
     step := (step.parts (T := [(r 2 - 65648#64, 65648)]) (by simpa using part)).beside
-      (V.room_after view step still clear)
+      (V.room_after view step still (by simp) clear)
     same := still
     grown := .refl
-    view := V.after view step still clear }
+    view := V.after view step still (by simp) clear }
   rw [add_sub_cancel_word]
   have coinbase := coinbase_point_iff rows
   clear stores still step clear view first last

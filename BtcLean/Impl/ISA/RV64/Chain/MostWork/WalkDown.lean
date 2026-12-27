@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.MostWork.PathDown
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.KnownBlocks
+import BtcLean.Impl.ISA.RV64.Chain.MostWork.PathDown
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.SelectionAt
 import BtcLean.Impl.ISA.RV64.Chain.Reached
 import BtcLean.Impl.ISA.RV64.Chain.Tips.ChainCode

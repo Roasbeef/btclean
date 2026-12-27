@@ -44,6 +44,8 @@ structure AddCoinSite {p : Permissions} {H : Heap (Data p)} (V : CoinView p H) (
   apart : ∀ q ∈ F ++ [(r 2 - 16384#64, 16384)], Apart q (r 12, 48)
   /-- So is the block of the script, which is also apart from the object. -/
   block : ∀ b ∈ coinBlock d coin, ∀ q ∈ F ++ [(r 2 - 16384#64, 16384), (r 12, 48)], Apart q b
+  /-- The size of the script fits a signed number of 32 bits. -/
+  small : coin.output.scriptPubKey.code.val.length + 29 < 2 ^ 31
   /-- The caller allows that a coin is replaced, or there is no coin. -/
   fresh : coin.isSpendable = true → r 13 ≠ 0#64 ∨ coins.lookup o = none
 

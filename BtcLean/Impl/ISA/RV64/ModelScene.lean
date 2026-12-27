@@ -158,15 +158,19 @@ def entries : Word := 0x70000000000040
 /-- The signature cache that the caller gives NewEngine, or nil. -/
 def signer (c : Scene) : Word := bif c.keeps then keeper else 0
 
+/-- The stack bound of the goroutine. The byte that the hash functions set in the
+goroutine lies below it. -/
+def limit : Word := 0x80000000001000
+
 /-- The witness: the slice in the record of the input, the two fields of the
-signature cache behind its lock, the table of the items, the cached hashes, the
-first fetcher and the items. The second fetcher and the scripts of its outputs
-follow. The fields are the address of the map and the largest number of its
-entries. -/
+signature cache behind its lock, the stack bound of the goroutine, the table of
+the items, the cached hashes, the first fetcher and the items. The second fetcher
+and the scripts of its outputs follow. The fields of the signature cache are the
+address of the map and the largest number of its entries. -/
 def witness (c : Scene) : List Segment :=
   [slots 0x4040 3 (header table c.items.length),
     slots (keeper + 24) 2 (fun k => if k = 0 then entries else 50000),
-    slots table (3 * c.items.length) (fun k =>
+    .field (thread + 16) limit, slots table (3 * c.items.length) (fun k =>
       header (scriptPtr store c.items (k / 3)) (c.items.getD (k / 3) []).length (k % 3)),
     .image cache (c.sums.map UInt8.toBitVec).toArray, slots purse 8 c.coin,
     pool store c.items, slots ledger (5 + 4 * c.known.length) c.book, pool scripts (locks c.known)]

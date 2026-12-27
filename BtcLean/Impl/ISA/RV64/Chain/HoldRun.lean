@@ -68,15 +68,16 @@ theorem HoldRun.turn {out' : (Nat → Word) → Memory → CoinState}
     fun q' heap ⟨result, cs, k', le, fresh, held⟩ state spares frozen =>
       next cs k' q' heap ⟨le, result⟩ ⟨state cs fresh, held⟩ spares frozen
 
-/-- A call that only uses the locks keeps the best chain. -/
-theorem HoldRun.call (h : HoldRun G V C S H f n s t l W c depth e q m) (lib : IndexLibrary G V)
-    (coins : CoinLibrary G V C H.b) (args : Covered [holdArgs H.sp] f)
+/-- A call that only uses the locks keeps the best chain. The function owns the
+range `z` for the arguments. -/
+theorem HoldRun.call {z : Word × Nat} (h : HoldRun G V C S H f n s t l W c depth e q m)
+    (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b) (args : Covered [z] f)
     (call : Leads G.p G.lib ⟨pc, q, m⟩ (Returned G ⟨pc, q, m⟩ rs k out))
-    (sub : Covered rs [holdArgs H.sp, (H.i + 24#64, 24), (H.v, 4)])
+    (sub : Covered rs [z, (H.i + 24#64, 24), (H.v, 4)])
     (locks : ∀ q heap, Spares [(H.i + 24#64, 24), (H.v, 4)] rs m heap → out q heap →
       LockAt heap (H.i + 24#64) 0#64 0#64 0#64 ∧ readLE heap H.v 4 = 0#64) (cheap : k ≤ e)
     (next : ∀ q' heap, out q' heap → HoldRun G V C S H f n s t l W c depth (e - k) q' heap →
-      Spares f [holdArgs H.sp] m heap → Frozen G.p m heap →
+      Spares f [z] m heap → Frozen G.p m heap →
       Leads G.p G.lib ⟨q 1, q', heap⟩ post) : Leads G.p G.lib ⟨pc, q, m⟩ post := by
   obtain ⟨one, two, three, far⟩ := h.fixed args
   have apart := List.pairwise_cons.mp h.apart
@@ -102,12 +103,12 @@ theorem HoldRun.call (h : HoldRun G V C S H f n s t l W c depth e q m) (lib : In
     (left fun r mem => ⟨r, mem, .refl⟩) cheap
     fun q' heap top thread _ now _ spares ⟨pool, bytes, result⟩ frozen => ?_
   have spares' : Spares (holdRanges H.i H.v f ++ H.kept)
-      [holdArgs H.sp, (H.i + 24#64, 24), (H.v, 4)] m heap :=
+      [z, (H.i + 24#64, 24), (H.v, 4)] m heap :=
     fun r mem x hit away => spares r mem x hit (outside_iff.mpr fun r' one other => by
       obtain ⟨r'', two, part⟩ := sub r' one
       exact outside_iff.mp away r'' two (part x other))
   have same {r : Word × Nat} (mem : r ∈ holdRanges H.i H.v f ++ H.kept)
-      (away : Away r [holdArgs H.sp, (H.i + 24#64, 24), (H.v, 4)]) : Same r m heap :=
+      (away : Away r [z, (H.i + 24#64, 24), (H.v, 4)]) : Same r m heap :=
     fun x hit => spares' r mem x hit (outside_iff.mpr fun u one other => away u one x hit other)
   have near {r : Word × Nat} (mem : r ∈ H.kept) (u : Word × Nat) (at_ : u ∈ holdRanges H.i H.v f) :
       Apart r u := h.clear r mem u at_
@@ -121,11 +122,14 @@ theorem HoldRun.call (h : HoldRun G V C S H f n s t l W c depth e q m) (lib : In
     refine spares' (H.v, 32) (List.mem_append_left _ (.tail _ (.tail _ (.head _)))) x
       ((show Part (H.v + 8#64, 24) (H.v, 32) by region) x hit)
       (outside_iff.mpr fun u one other => ?_)
-    have : Away (H.v + 8#64, 24) [holdArgs H.sp, (H.i + 24#64, 24), (H.v, 4)] := by region
+    have this : Away (H.v + 8#64, 24) [z, (H.i + 24#64, 24), (H.v, 4)] :=
+      away_cons (fun y one => three z (.head _) y
+        ((show Part (H.v + 8#64, 24) (H.v, 32) by region) y one)) (by region)
     exact this u one x hit other
   refine next q' heap result ⟨h.toHoldState.next lib now pool h.apart h.clear
       (fun r mem => same (List.mem_append_right _ mem) ?_) bytes lock
-    (same (List.mem_append_left _ (.tail _ (.head _))) (by region)) view free top thread,
+    (same (List.mem_append_left _ (.tail _ (.head _))) (away_cons (two z (.head _)) (by region)))
+      view free top thread,
       coins.same h.coins fun r mem => bytes r (BestStore.coins_sub mem)⟩
     (fun r mem x hit away => ?_) frozen
   · have at_ := near mem

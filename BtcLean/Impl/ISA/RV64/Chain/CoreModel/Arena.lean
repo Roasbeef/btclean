@@ -32,12 +32,14 @@ private theorem arena_address {i : Nat} (lt : i < 2 ^ 46) :
   rw [BitVec.toNat_add, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
 
-private theorem arena_data : ∀ i < 2 ^ 46, Data access (arena + word i) := fun i lt => by
+/-- The program may use the arena. -/
+theorem arena_data : ∀ i < 2 ^ 46, Data access (arena + word i) := fun i lt => by
   have at_ := arena_address lt
-  refine ⟨fun zero => ?_, ?_⟩
+  have low : (arena + word i).toNat < 2 ^ 47 := by omega
+  refine ⟨⟨low, fun zero => ?_⟩, low, ?_⟩
   · rw [zero] at at_
     exact absurd at_ (by change 0 ≠ _; omega)
-  · change 2 ^ 31 ≤ (arena + word i).toNat ∧ (arena + word i).toNat < 2 ^ 47
+  · change 2 ^ 31 ≤ (arena + word i).toNat
     omega
 
 /-- The allocator of a program that may use the arena. The memory `blank` has no block. -/
@@ -65,14 +67,15 @@ theorem arenaHeap_allocator : Allocator p (arenaHeap own blank) where
   live s ready := CoreSpend.slotLibrary_replies own (by decide) (by decide) (by decide) ready
   blocks m a n := by
     rintro ⟨i, lt, rfl, pos, rfl⟩
-    have most := SlotHeap.size_le (w := 46) (blank := blank) (arena := arena) (m := m) (i := i)
+    have most := SlotHeap.size_le (w := 2 ^ 46) (blank := blank) (arena := arena) (m := m) (i := i)
     have fits := SlotHeap.size_fits pos
-    have more := SlotHeap.units_bytes (n := SlotHeap.size 46 blank arena m i)
-    have bound := SlotHeap.slots_le 46
-    have place (j : Nat) (small : j ≤ SlotHeap.size 46 blank arena m i) :
-        65536 * (SlotHeap.slots 46 + i) + j < 2 ^ 46 := by omega
+    have more := SlotHeap.units_bytes (n := SlotHeap.size (2 ^ 46) blank arena m i)
+    have bound := (SlotHeap.slots_le (2 ^ 46)).1.resolve_left (by omega)
+    have place (j : Nat) (small : j ≤ SlotHeap.size (2 ^ 46) blank arena m i) :
+        65536 * (SlotHeap.table (2 ^ 46) + i) + j < 2 ^ 46 := by omega
     have start := arena_address (place 0 (Nat.zero_le _))
-    have at_ : SlotHeap.slot 46 arena i = arena + word (65536 * (SlotHeap.slots 46 + i) + 0) := rfl
+    have at_ : SlotHeap.slot (2 ^ 46) arena i =
+        arena + word (65536 * (SlotHeap.table (2 ^ 46) + i) + 0) := rfl
     refine ⟨?_, fun j less => ?_⟩
     · rw [at_, start]
       have := place _ le_rfl

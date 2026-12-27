@@ -1,9 +1,9 @@
+import BtcLean.Impl.ISA.GoReads
+import BtcLean.Impl.ISA.RV64.ExecuteCheckFields
 import BtcLean.Impl.ISA.RV64.OpCheckSigImages
 import BtcLean.Impl.ISA.RV64.OpCheckSigShared
-import BtcLean.Impl.ISA.RV64.ExecuteCheckFields
 import BtcLean.Impl.ISA.Spend.BodyMoved
 import BtcLean.Impl.ISA.StackSparedRead
-import BtcLean.Impl.ISA.GoReads
 
 /-!
   # The inputs of the RV64 CHECKSIG opcode inside the engine
@@ -54,7 +54,7 @@ theorem Shared.inputs (h : Shared H a live old c.vm pair main heap)
 
 /-- The opcode has all its inputs when the engine holds the flags and the
 transaction, and the cursor describes the running script. -/
-theorem Images.env_at {txs sc : Word} (images : Images p live old S V E a c.thread m)
+theorem Images.env_at {txs sc : Word} (images : Images p H live old S V E a c.thread m)
     (around : Shared H a live old c.vm pair main heap)
     (kept : Preserved live old 296 m heap)
     (flagged : readLE heap (c.vm + 0) 4 = Spend.flagWord flags)
@@ -103,6 +103,7 @@ theorem Images.env_at {txs sc : Word} (images : Images p live old S V E a c.thre
     used := around.used
     guard := input images.guard.1
     bound := by rw [readFar images.guard.1]; exact images.bound
+    mark := by rw [readFar images.guard.1]; exact images.mark
     barrier := ⟨input images.barrier.1, (readFar images.barrier.1).trans images.barrier.2⟩
     flags := ⟨by simpa using engine.field 0 4 (by decide), by simpa using flagged⟩
     data := fun t mem => data (by simp only [datas, List.mem_append]; exact .inr (.inl mem))
@@ -136,7 +137,7 @@ theorem Images.env_at {txs sc : Word} (images : Images p live old S V E a c.thre
 
 /-- The opcode has all its inputs at every point where the engine still holds
 the arguments of NewEngine. -/
-theorem Images.env (images : Images p live old S V E a c.thread m)
+theorem Images.env (images : Images p H live old S V E a c.thread m)
     (plain : c.witness = false) (around : Shared H a live old c.vm pair main heap)
     (kept : Preserved live old 296 m heap) (opened : CheckFields c.vm pair r m heap)
     (tables : LiveTables heap btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)

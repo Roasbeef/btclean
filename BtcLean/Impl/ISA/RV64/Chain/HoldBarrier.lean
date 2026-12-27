@@ -99,7 +99,7 @@ theorem HoldRun.met_scratch (run : HoldRun G V C S H f n s t l W c depth e q m)
 
 /-- A call of the write barrier returns free places of its buffer. -/
 theorem HoldRun.barrier (run : HoldRun G V C S H f n s t l W c depth e q m) (lib : IndexLibrary G V)
-    (coins : CoinLibrary G V C H.b) (entry : Barrier G pc k) (args : Covered [holdArgs H.sp] f)
+    (coins : CoinLibrary G V C H.b) (entry : Barrier G pc k) (args : Covered [(H.sp + 8#64, 8)] f)
     (top : r 2 = q 2) (thread : r 27 = q 27) (deep : G.deep + 512 ≤ depth)
     (link : (r 1).toNat % 2 = 0)
     (next : ∀ q' heap, Keeps barrierKeeps q' r →

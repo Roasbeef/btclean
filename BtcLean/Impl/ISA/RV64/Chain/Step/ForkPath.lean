@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.MostWork.SelectionAt
   * `ForkOf.common`: if two branches in memory have the same first block, the last common entry
     ends the common part of the two.
   * `path_previous`, `path_height`: the program can go down a branch of known entries.
+  * `path_inj`: the entries of a branch are different from each other.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -85,5 +86,23 @@ theorem path_height (branch : BranchAt p es m) (lt : k < es.length) :
   rw [cut] at at_ ⊢
   rw [show k = rest.length by rw [cut, List.length_cons] at size; omega]
   exact at_.1.height
+
+/-- The entries of a branch are different from each other. -/
+theorem path_inj {i j : Nat} (branch : BranchAt p es m) (one : es.path[i]? = some x)
+    (two : es.path[j]? = some x) : i = j := by
+  have lt := (List.getElem?_eq_some_iff.mp one).1
+  have lt' := (List.getElem?_eq_some_iff.mp two).1
+  rw [path_length] at lt lt'
+  rw [path_at lt] at one
+  rw [path_at lt'] at two
+  have first := path_height branch lt
+  rw [Option.some.inj one, ← Option.some.inj two, path_height branch lt'] at first
+  obtain ⟨e, rest, cut⟩ := List.exists_cons_of_ne_nil (List.ne_nil_of_length_pos
+    (Nat.zero_lt_of_lt lt))
+  have short : rest.length < 2 ^ 31 := (cut ▸ branch).1.small
+  have size : es.length = rest.length + 1 := by rw [cut, List.length_cons]
+  have := congrArg BitVec.toNat first
+  rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat] at this
+  omega
 
 end BtcLean.Impl.ISA.RV64.Chain

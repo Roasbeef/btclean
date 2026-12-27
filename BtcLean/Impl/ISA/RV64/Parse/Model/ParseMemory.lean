@@ -91,7 +91,7 @@ private theorem loaded (fit : Fits extra) {i : CodeImage} (mem : i ∈ parseCode
   have fits := (binary_fits.2 _ (List.mem_map_of_mem own)).2
   dsimp only at fits
   refine ⟨mapped fit own, text_fits i mem, by omega, fun j lt => ?_⟩
-  change (i.base + BitVec.ofNat 64 j).toNat < 2 ^ 24
+  change (i.base + BitVec.ofNat 64 j).toNat < 2 ^ 47 ∧ (i.base + BitVec.ofNat 64 j).toNat < 2 ^ 24
   rw [BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 

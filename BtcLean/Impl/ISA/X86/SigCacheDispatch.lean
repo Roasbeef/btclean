@@ -34,7 +34,7 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Ecdsa.Slice.arg {p : Permissions} {H : GoHe
     {a : StackArea} {m : Memory} {ptr len cap : Word} {bytes : List UInt8}
     (sl : Slice (Reads p H a m) m ptr len cap bytes) : SliceArg p H a m ptr len cap bytes where
   size := sl.size
-  room := sl.room.1
+  room := sl.room
   source := Reads.source sl.span
   bytes := ShaReply.reads sl.size (by have := sl.room.2; have := sl.room.1; omega) sl.bytes
 
@@ -221,12 +221,8 @@ theorem checkSignature_cached
       room').bind fun w ⟨back, bit, effect⟩ => .done ⟨back, bit, effect.mono fun r mem => by
         obtain rfl := List.mem_singleton.mp mem
         exact ⟨_, .head _, 8, rfl, by dsimp only; omega⟩⟩)
-    (by unfold verdict; split <;> simp) (fun valid => ?_) (by omega)).bind
-    fun u ⟨back, bit, effect⟩ => ?_
-  · unfold Valid at valid
-    split at valid
-    · exact absurd ‹_› parses
-    simp [verdict, valid]
+    (by unfold verdict; split <;> simp) (by unfold Valid verdict; rw [ite_eq_right parses]; simp)
+    (by omega)).bind fun u ⟨back, bit, effect⟩ => ?_
   have h2 := h.called at' (by omega) effect (of_decide_eq_true rfl) (by decide)
   refine Served.block (Dispatch.returned h2 needs.dispatch needs.user enter.canonical
     (at'.back back)) fun v ⟨run, v0, mem_⟩ => .done ⟨by rwa [up] at run, by rw [v0, bit], ?_⟩

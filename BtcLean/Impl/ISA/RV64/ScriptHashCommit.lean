@@ -75,7 +75,7 @@ theorem commitRun (make : CreatesHash p lib H) (hash : Hashes160 p lib H e fee)
     (elem : SliceAt step.mem (StackPush.slot main d) value (word item.length) vcap)
     (input : Span I value item.length ∧ Span p.readable value item.length)
     (contents : ∀ i (hi : i < item.length), m (value + word i) = item[i].toBitVec)
-    (fits : item.length ≤ vcap.toNat ∧ vcap.toNat < 2 ^ 63)
+    (fits : item.length ≤ vcap.toNat ∧ vcap.toNat < 2 ^ 63) (short : item.length < 2 ^ 61)
     (room : H.charge 20 + fee ≤ H.room m)
     (next : ∀ t heap left, Committed p H I m step.mem heap old g vm pair main ra data cap index left
         (data + word (pos + 2)) (sliceCapacity (pos + 1) cap.toNat 0x14) bytes depth (pos + 22) d
@@ -110,7 +110,7 @@ theorem commitRun (make : CreatesHash p lib H) (hash : Hashes160 p lib H e fee)
   have byte1 : bytes[pos + 1]'(by omega) = 0x14 := at_ 1 (by omega)
   -- OP_HASH160.
   refine hashStep make hash w deep code aligned apart script ready valid (by omega)
-    limit small (by omega) byte0 elem input contents fits room
+    limit small (by omega) byte0 elem input contents fits short room
     fun u1 left adv1 own1 miss1 digest1 item1 => ?_
   have script1 : ParseInput p (fun x => I x ∨ Inner left 20 x) u1.mem old g data cap bytes :=
     script.rebase adv1.frame.same fun _ => .inl

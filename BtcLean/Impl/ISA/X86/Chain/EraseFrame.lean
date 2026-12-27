@@ -104,7 +104,8 @@ theorem return_copy (stores : Changes [(sp - 8#64, 40)] m mid)
 
 /-- One level of the step to the right child. The arguments are the facts of the theorem, the
 next level and the start of the loop. -/
-macro "erase_down " code:ident later:ident stop:ident go:ident level:num start:num : tactic =>
+macro (name := xEraseDown) "x_erase_down " code:ident later:ident stop:ident go:ident
+    level:num start:num : tactic =>
   `(tactic|
   (change Leads p lib ⟨BitVec.ofNat 64 $start, u, g, m, fs⟩ post
    x_run $code
@@ -142,33 +143,33 @@ theorem eraseDown (i : Fin 8) (host : Host p lib fs)
   match i with
   | 0 =>
     change readLE m (u 4 + 16#64) 8 = x at now
-    erase_down code later stop go 1 8516812
+    x_erase_down code later stop go 1 8516812
   | 1 =>
     change readLE m (u 4 + 8#64) 8 = x at now
-    erase_down code later stop go 2 8516835
+    x_erase_down code later stop go 2 8516835
   | 2 =>
     change u 14 = x at now
-    erase_down code later stop go 3 8516853
+    x_erase_down code later stop go 3 8516853
   | 3 =>
     change u 15 = x at now
-    erase_down code later stop go 4 8516866
+    x_erase_down code later stop go 4 8516866
   | 4 =>
     change u 3 = x at now
-    erase_down code later stop go 5 8516879
+    x_erase_down code later stop go 5 8516879
   | 5 =>
     change u 12 = x at now
-    erase_down code later stop go 6 8516888
+    x_erase_down code later stop go 6 8516888
   | 6 =>
     change u 5 = x at now
-    erase_down code later stop go 7 8516898
+    x_erase_down code later stop go 7 8516898
   | 7 =>
     change u 2 = x at now
-    erase_down code later stop go 8 8516911
+    x_erase_down code later stop go 8 8516911
 
 /-- One level of the step to the left child. The arguments are the facts of the theorem, the
 level, the start of the code and the offset of the loop. -/
-macro "erase_back " code:ident cover:ident live:ident nonzero:ident taken:ident stop:ident
-    go:ident level:num start:num cut:num : tactic =>
+macro (name := xEraseBack) "x_erase_back " code:ident cover:ident live:ident nonzero:ident
+    taken:ident stop:ident go:ident level:num start:num cut:num : tactic =>
   `(tactic|
   (change Leads p lib ⟨BitVec.ofNat 64 $start, u, g, m, fs⟩ post
    x_run $code
@@ -218,27 +219,27 @@ theorem eraseBack (i : Fin 8) (host : Host p lib fs)
   match i with
   | 0 =>
     change readLE m (u 4 + 16#64) 8 = x at now
-    erase_back code cover live nonzero taken stop go 0 8517192 44
+    x_erase_back code cover live nonzero taken stop go 0 8517192 44
   | 1 =>
     change readLE m (u 4 + 8#64) 8 = x at now
-    erase_back code cover live nonzero taken stop go 1 8517158 67
+    x_erase_back code cover live nonzero taken stop go 1 8517158 67
   | 2 =>
     change u 14 = x at now
-    erase_back code cover live nonzero taken stop go 2 8517128 85
+    x_erase_back code cover live nonzero taken stop go 2 8517128 85
   | 3 =>
     change u 15 = x at now
-    erase_back code cover live nonzero taken stop go 3 8517055 98
+    x_erase_back code cover live nonzero taken stop go 3 8517055 98
   | 4 =>
     change u 3 = x at now
-    erase_back code cover live nonzero taken stop go 4 8516988 111
+    x_erase_back code cover live nonzero taken stop go 4 8516988 111
   | 5 =>
     change u 12 = x at now
-    erase_back code cover live nonzero taken stop go 5 8517024 120
+    x_erase_back code cover live nonzero taken stop go 5 8517024 120
   | 6 =>
     change u 5 = x at now
-    erase_back code cover live nonzero taken stop go 6 8517088 130
+    x_erase_back code cover live nonzero taken stop go 6 8517088 130
   | 7 =>
     change u 2 = x at now
-    erase_back code cover live nonzero taken stop go 7 8516961 143
+    x_erase_back code cover live nonzero taken stop go 7 8516961 143
 
 end BtcLean.Impl.ISA.X86.Chain
