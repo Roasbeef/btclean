@@ -12621,6 +12621,11 @@ import BtcLean.Impl.ISA.X86.TapReturned
 import BtcLean.Impl.ISA.FrameSeat
 import BtcLean.Impl.ISA.LentBytes
 import BtcLean.Impl.ISA.ObjectSeat
+import BtcLean.Impl.ISA.RV64.Chain.HeaderMove
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.GrowSite
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Moving
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Placed
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.RowAt
 import BtcLean.Impl.ISA.SigHashesElems
 import BtcLean.Impl.ISA.SpentKind
 import BtcLean.Impl.ISA.SpentRows

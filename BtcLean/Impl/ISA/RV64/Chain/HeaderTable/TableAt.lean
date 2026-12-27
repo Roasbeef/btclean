@@ -1,6 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Bucket
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.NodeAt
-import BtcLean.Impl.ISA.RV64.Chain.Since
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.RowAt
 
 /-!
   # The hash table of all headers in memory
@@ -18,7 +17,6 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
-open CoreSpend (Data)
 open Wide
 
 /-- The number of the bucket for a block hash. -/
@@ -30,8 +28,8 @@ def tableParts (h b : Word) (n : Nat) (ks : List Word) : List (Word × Nat) :=
   (h, 48) :: (b, 8 * n) :: ks.map fun x => (x, 200)
 
 /-- The table at `h`. The nodes `ks` hold the block hashes `name`. -/
-structure TableAt (p : Permissions) (H : Heap (Data p)) (h b : Word) (n : Nat) (ks : List Word)
-    (name : Word → Hash256) (m : Memory) : Prop where
+structure TableAt (p : Permissions) {ok : Word → Prop} (H : Heap ok) (h b : Word) (n : Nat)
+    (ks : List Word) (name : Word → Hash256) (m : Memory) : Prop where
   /-- The program may use the object. -/
   object : Owned p.readable p.writable 8 (h, 56)
   /-- The object is in use. -/
@@ -47,15 +45,16 @@ structure TableAt (p : Permissions) (H : Heap (Data p)) (h b : Word) (n : Nat) (
   /-- There is a bucket. -/
   some : 0 < n
   /-- The number of buckets has a bound. -/
-  few : n ≤ 2 ^ 23
+  few : n ≤ 2 ^ 25
   /-- The number of nodes. -/
   size : readLE m (h + 24#64) 8 = BitVec.ofNat 64 ks.length
   /-- The number of nodes has a bound. -/
-  small : ks.length < 2 ^ 23
-  /-- The list of the nodes. -/
-  chain : Chained m (h + 16#64) ks
-  /-- The buckets. -/
-  buckets : ∀ i < n, Bucket m b (h + 16#64) (fun x => bucketOf n (name x)) ks i
+  small : ks.length < 2 ^ 25
+  /-- The highest number of nodes for each bucket is one, a number of 32 bits in binary
+  floating point. -/
+  factor : readLE m (h + 32#64) 4 = 1065353216#64
+  /-- The list and the buckets. -/
+  row : RowAt m b (h + 16#64) n (fun x => bucketOf n (name x)) ks
   /-- The nodes. -/
   nodes : ∀ x ∈ ks, NodeAt p x (name x) m
   /-- Each node is a block. -/
@@ -65,8 +64,8 @@ structure TableAt (p : Permissions) (H : Heap (Data p)) (h b : Word) (n : Nat) (
   /-- The block hashes are different. -/
   distinct : (ks.map name).Nodup
 
-variable {p : Permissions} {H : Heap (Data p)} {h b : Word} {n : Nat} {ks xs ys : List Word}
-  {name : Word → Hash256} {m : Memory}
+variable {p : Permissions} {ok : Word → Prop} {H : Heap ok} {h b : Word} {n : Nat}
+  {ks xs ys : List Word} {name : Word → Hash256} {m : Memory}
 
 /-- The word that leads to the nodes `ys` belongs to the object or to a node. -/
 theorem TableAt.front (table : TableAt p H h b n ks name m) (order : ks = xs ++ ys) :
@@ -80,15 +79,19 @@ theorem TableAt.front (table : TableAt p H h b n ks name m) (order : ks = xs ++ 
     rw [same]
     exact ⟨(table.nodes z mem).next, (z, 200), by simp [tableParts, mem], by region⟩
 
+private theorem used_part {a c : Word} {k j : Nat} (own : H.Owned m a k)
+    (part : Part (c, j) (a, k)) : H.Owned m c j :=
+  fun _ lt => own.hit (r := (a, k)) (part _ (hits_offset lt))
+
 /-- Every part of the table is in use. -/
 theorem TableAt.used (table : TableAt p H h b n ks name m) :
     ∀ q ∈ tableParts h b n ks, H.Owned m q.1 q.2 := by
   intro q mem
   simp only [tableParts, List.mem_cons, List.mem_map] at mem
   rcases mem with rfl | rfl | ⟨x, mem, rfl⟩
-  · exact taken_part table.taken (by region)
+  · exact used_part table.taken (by region)
   · rcases table.held with ⟨rfl, rfl⟩ | live
-    · exact taken_part table.taken (show Part (h + 48#64, 8) (h, 56) by region)
+    · exact used_part table.taken (show Part (h + 48#64, 8) (h, 56) by region)
     · exact H.inside _ _ _ live
   · exact H.inside _ _ _ (table.live x mem)
 
@@ -115,8 +118,10 @@ theorem TableAt.since {S : List (Word × Nat)} {c : Nat} {heap : Memory}
       rw [show readLE heap (h + 8#64) 8 = readLE m (h + 8#64) 8 by rv_fact]; exact table.count
     size := by
       rw [show readLE heap (h + 24#64) 8 = readLE m (h + 24#64) 8 by rv_fact]; exact table.size
-    chain := table.chain.copied ?_ fun x mem => copy_head (node x mem) (by decide)
-    buckets := fun i lt => (table.buckets i lt).copied (copy_slice array (by omega))
+    factor := by
+      rw [show readLE heap (h + 32#64) 4 = readLE m (h + 32#64) 4 by rv_fact]; exact table.factor
+    row := table.row.copied ?_ (fun x mem => copy_head (node x mem) (by decide)) array
+      fun x _ => Nat.mod_lt _ table.some
     nodes := fun x mem => (table.nodes x mem).frozen same
     live := fun x mem => step.blocks _ _ (by decide) ?_ (table.live x mem) (by simp) }
   · have := table.some
