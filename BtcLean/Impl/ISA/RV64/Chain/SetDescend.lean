@@ -227,7 +227,7 @@ theorem leads_descend (cover : SetCover p lib H) (site : InsertSite p H h t key 
     have shown := given.shown
     have fixed := given.fixed
     rv_run code'
-    rv_call (leads_compare (n := 32) (al := 4) (be := 8) cover.moves) with q out changes order
+    rv_call (leads_order (n := 32) (al := 4) (be := 8) cover.moves) with q out changes order
     have inLeft (y : Word) (inside : y ∈ l.list) : y ∈ t.list := by
       simp [split.order, Shape.list, inside]
     have inRight (y : Word) (inside : y ∈ s.list) : y ∈ t.list := by
@@ -268,7 +268,7 @@ theorem leads_descend (cover : SetCover p lib H) (site : InsertSite p H h t key 
     have here := walk.holds
     have node := walk.set.holds x mem
     rv_run code' 104 114
-    rv_call (leads_compare (n := 32) (al := 8) (be := 4) cover.moves) with q fin changes back
+    rv_call (leads_order (n := 32) (al := 8) (be := 4) cover.moves) with q fin changes back
     have two := walk.child site changes mem (.inr rfl) inRight two
     have one := walk.child site changes mem (.inl rfl) inLeft one
     have walk := walk.call site (w := q) (by constructor <;> rv_fact) changes
