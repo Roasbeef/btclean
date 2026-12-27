@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldOwn
   Checked claims:
   * `Now.hold`: the state of the rest of the function.
   * `HoldRun.fix`: new objects become inputs.
+  * `HoldRun.older`: new storage may take more ranges.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -89,5 +90,12 @@ theorem HoldRun.fix (run : HoldRun G V C S H f n s t l W c depth e q m)
     self (fun r mem => (made r mem).lasting run.now.first fun _ mem => (nomatch mem)) far far'
     cross (fun r mem => (grants r mem).2.2.1) (run.stays grants first) run.site run.off run.apart
     run.top run.thread (run.index.lift more) (coins.extend run.coins more)
+
+/-- New storage may take more ranges. -/
+theorem HoldRun.older (run : HoldRun G V C S H f n s t l W c depth e q m)
+    (gs : List (Word × Nat)) :
+    HoldRun G V C S { H with old := gs ++ H.old } f n s t l W c depth e q m :=
+  ⟨{ run.toHoldState with
+      fresh := fun r mem => (run.fresh r mem).more (List.subset_append_right _ _) }, run.coins⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

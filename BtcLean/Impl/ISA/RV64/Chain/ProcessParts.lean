@@ -5,8 +5,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Part
   # The parts of ProcessBlock in btcd on RV64
 
   The function has 1676 bytes. Each part ends behind a call, a jump or a return, or where two
-  paths meet. The parts leave out the rules for checkpoints and the returns after errors of the
-  database.
+  paths meet. A part that ends with a short instruction has two more bytes, because the decoder
+  reads four bytes. The parts leave out the rules for checkpoints and the returns after errors of
+  the database.
 
   Checked claims:
   * `process_parts`: the parts are loaded with the function.
@@ -37,22 +38,22 @@ def processParentBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 468 494
 def processAcceptBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 494 530
 
 /-- The bytes of the last message of the logger. -/
-def processDoneBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 530 644
+def processDoneBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 530 646
 
 /-- The bytes of the calls for a block without a parent. -/
-def processOrphanBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 770 908
+def processOrphanBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 770 910
 
 /-- The bytes of an error of maybeAcceptBlock. -/
-def processAcceptFailBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 724 736
+def processAcceptFailBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 724 738
 
 /-- The bytes of an error of checkBlockSanity. -/
-def processSanityFailBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 1346 1358
+def processSanityFailBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 1346 1360
 
 /-- The bytes of the error for a known orphan. -/
-def processOrphanFailBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 1392 1466
+def processOrphanFailBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 1392 1468
 
 /-- The bytes of the error for a known block. -/
-def processKnownFailBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 1500 1574
+def processKnownFailBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 1500 1576
 
 /-- The parts of ProcessBlock. -/
 inductive ProcessPart where

@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.Built
 import BtcLean.Impl.ISA.RV64.Chain.HoldFound
+import BtcLean.Impl.ISA.RV64.Chain.HoldSwap
 
 /-!
   # A call of btcd's maybeAcceptBlock in a function that owns the best chain
@@ -25,7 +26,8 @@ variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}
 chain away. It keeps the storage `os`. -/
 theorem HoldRun.accept
     (run : HoldRun G V C S H (z :: f) n s t (C.after c.chain).headers W c depth e q m)
-    (grants : Grants G S H (ws ++ os)) (first : ∀ r ∈ z :: (ws ++ os), r ∈ H.old)
+    (grants : Grants G S H (ws ++ os)) (old : z ∈ H.old)
+    (first : ∀ r ∈ ws ++ os, Fresh G H.entry.mem H.base H.old r)
     (far : ∀ r ∈ ws, Away r os) (far' : ∀ r ∈ ws ++ os, Away r s.ranges)
     (call : Leads G.p G.lib ⟨pc, q, m⟩ (Returned G ⟨pc, q, m⟩ (rs ++ (z :: (ws ++ s.ranges))) k
       (BlockAnswer G V C S m (z :: (ws ++ s.ranges)) H.b H.i H.v x s t c W g T ms j B bs good
@@ -37,6 +39,7 @@ theorem HoldRun.accept
       BlocksAt G V C S heap H.b H.i H.v s t c W g T ms j →
       HoldRun G V C S { H with kept := ms ++ os, base := heap } f n s t
         (C.after c.chain).headers W c depth (e - k) q' heap →
+      (∀ r ∈ ms ++ os, Fresh G H.entry.mem heap H.old r) →
       (∀ r ∈ os, Same r m heap) → Spares f rs m heap → Frozen G.p m heap →
       Leads G.p G.lib ⟨q 1, q', heap⟩ post)
     (taken : ∀ N s' t' c' W' g' T' ms' j' q' heap,
@@ -67,12 +70,12 @@ theorem HoldRun.accept
     ⟨fun u at_ => cell.away _ (.head _) u (List.mem_append_right _
       (grants u (List.mem_append_right _ at_)).1), fun r mem => (List.mem_append.mp mem).elim
         (far r) fun mem u at_ => (far' u (List.mem_append_right _ at_) r mem).symm⟩
-  have stays : ∀ r ∈ (ws ++ os) ++ s.ranges, Fresh G H.entry.mem m H.old r :=
-    run.stays grants fun r mem => first r (.tail _ mem)
+  have stays : ∀ r ∈ (ws ++ os) ++ s.ranges, Fresh G H.entry.mem m H.old r := fun r mem =>
+    (List.mem_append.mp mem).elim (run.origin grants first r) (run.fresh r)
   have start : ∀ r ∈ z :: (ws ++ s.ranges), Fresh G H.entry.mem m H.old r :=
     List.forall_mem_cons.mpr ⟨fun y hit => ⟨(cell.able _ (.head _) y hit).1,
       (cell.able _ (.head _) y hit).2.1, (cell.held _ (.head _) y hit).live,
-        fun _ => ⟨z, first z (.head _), hit⟩⟩, fun r mem => stays r (by
+        fun _ => ⟨z, old, hit⟩⟩, fun r mem => stays r (by
           simp only [List.mem_append] at mem ⊢
           tauto)⟩
   have now := run.now.less (d := depth) (k' := e) self front self le_rfl le_rfl
@@ -90,7 +93,10 @@ theorem HoldRun.accept
         simp only [List.mem_append] at mem ⊢
         tauto
     refine refused q' heap error reason lock state ⟨⟨?_, ?_, ?_, run.site, run.off, run.apart,
-      ?_, fun _ _ _ _ => rfl, top, thread, state.index⟩, state.coins⟩ bytes spares' frozen
+      ?_, fun _ _ _ _ => rfl, top, thread, state.index⟩, state.coins⟩
+      (fun r mem => (List.mem_append.mp mem).elim (fun mem =>
+        (fresh r (List.mem_append_left _ mem)).chain start run.now.live) (own r)) bytes spares'
+      frozen
     · refine { now with held := fun r mem => ?_ }
       exact (List.mem_append.mp mem).elim (now.held r) fun mem =>
         maps'.held r (List.mem_append_left _ mem)
