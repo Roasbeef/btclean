@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdIndexRV64
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
 import BtcLean.Impl.ISA.RV64.Chain.Go.BestSite
 import BtcLean.Impl.ISA.RV64.Chain.Go.Database

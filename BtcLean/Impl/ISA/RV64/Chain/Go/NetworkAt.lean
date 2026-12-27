@@ -23,7 +23,7 @@ structure NetworkAt (G : Program) (S : Given) (a : Word) (p : PowParams) : Prop 
   /-- No function changes the pointer to the parameters. -/
   field : Within S.I (a + 48#64, 8)
   /-- No function changes the numbers. -/
-  own : Within S.I (a + 104#64, 24)
+  own : Within S.I (a + 104#64, 20)
   /-- The parameters. -/
   params : ParamsAt G S (readLE S.start (a + 48#64) 8) p
   /-- The least duration of a period. -/

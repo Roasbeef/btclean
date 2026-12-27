@@ -15,16 +15,16 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockRules
 open BtcLean.Consensus
 open Go Wide
 
-/-- `View` of the database. The closure that loads a block gets the address of the node. All
-other closures do nothing. -/
+/-- `View` of the database. The closure that loads a block gets the address of the node, and it
+returns this address plus one. All other closures do nothing. -/
 def viewCoins (s : State) : State :=
   if readLE s.mem (s.regs 11) 8 = 0x2de738#64 then nothing s
   else ⟨s.regs 1, fun k => if k = 10 then 0#64 else s.regs k,
-    storeLE 8 s.mem (readLE s.mem (s.regs 11 + 8#64) 8) (readLE s.mem (s.regs 11 + 16#64) 8)⟩
+    storeLE 8 s.mem (readLE s.mem (s.regs 11 + 8#64) 8) (readLE s.mem (s.regs 11 + 16#64) 8 + 1#64)⟩
 
 /-- `Hash` returns the address of the hash. -/
-def hashCoins (s : State) : State :=
-  ⟨s.regs 1, fun k => if k = 10 then s.regs 10 + 16#64 else s.regs k, s.mem⟩
+def hashCoins (D : Ledger) (s : State) : State :=
+  ⟨s.regs 1, fun k => if k = 10 then D.hashOf (s.regs 10) else s.regs k, s.mem⟩
 
 /-- `disconnectBlock` removes the last node from the view and empties the set of changed
 nodes. -/
@@ -39,7 +39,7 @@ variable {serve : Word → State → State} {D : Ledger} {S : Given} {b f : Word
   {m : Memory} {cs : List (Word × Nat)} {c : CoinState} {n : Nat} {a : Word}
 
 /-- The simple functions meet all contracts for loading and removing a block. -/
-theorem undoLibrary (view : serve f = viewCoins) (hash : serve 0x2b7490#64 = hashCoins)
+theorem undoLibrary (view : serve f = viewCoins) (hash : serve 0x2b7490#64 = hashCoins D)
     (fetch : serve 0x2f3460#64 = nothing) (undo : serve 0x2f29f8#64 = nothing)
     (redo : serve 0x2f26f0#64 = nothing) (remove : serve 0x2dd0d0#64 = removeCoins) :
     UndoLibrary (program serve) indexMaps (ledger D) b f where
@@ -47,24 +47,25 @@ theorem undoLibrary (view : serve f = viewCoins) (hash : serve 0x2b7490#64 = has
       code := by
     have other : readLE m (r 11) 8 ≠ 0x2de738#64 := by
       rcases closure with eq | eq <;> rw [eq] <;> decide
-    have writes : Changes [(x, 8)] m (storeLE 8 m x n) :=
+    have writes : Changes [(x, 8)] m (storeLE 8 m x (n + 1#64)) :=
       changes_store .refl (fun _ => id) (.head _) _
-    have grows : Grows (r 2) ([(r 2 + 8#64, 16), (x, 8)] ++ cs) 0 m (storeLE 8 m x n) :=
+    have grows : Grows (r 2) ([(r 2 + 8#64, 16), (x, 8)] ++ cs) 0 m (storeLE 8 m x (n + 1#64)) :=
       .stores writes (fun s mem => ready.able s (.tail _ mem)) fun s mem => by
         rw [List.mem_singleton.mp mem]
         simp
-    have keep := old_fresh (old := cs) (heap := storeLE 8 m x n) ready (fun _ => .tail _) able
-      grows.live fun _ => id
-    refine leads_served (t := ⟨r 1, fun k => if k = 10 then 0#64 else r k, storeLE 8 m x n⟩) ?_
-      grows.frozen ((grows.le (Nat.zero_le _)).returned rfl rfl ⟨rfl, cs, c.count,
-        Nat.le_add_right _ _, keep, held.1, held.2.1, ?_⟩)
+    have keep := old_fresh (old := cs) (heap := storeLE 8 m x (n + 1#64)) ready
+      (fun _ => .tail _) able grows.live fun _ => id
+    refine leads_served (t := ⟨r 1, fun k => if k = 10 then 0#64 else r k,
+      storeLE 8 m x (n + 1#64)⟩) ?_ grows.frozen
+        ((grows.le (Nat.zero_le _)).returned rfl rfl ⟨rfl, cs, c.count, Nat.le_add_right _ _,
+          keep, held.1, held.2.1, ?_⟩)
     · rw [view, viewCoins, ite_eq_right other]
       dsimp only
       rw [one, two]
     · rintro y B' n' (old | ⟨rfl, rfl, rfl⟩)
       · exact held.2.2 y B' n' old
-      · refine ⟨held.1 ▸ known, ?_⟩
-        rw [read_eight]
+      · refine ⟨held.1 _ _ known, ?_⟩
+        rw [read_eight, D.hashOf_node node.1.shown.1]
         exact .of node.1.hash
   spent S r m x y z cs c B n ready able own own₁ own₂ site object shown closure one two three
       shown' held block mem code := by
