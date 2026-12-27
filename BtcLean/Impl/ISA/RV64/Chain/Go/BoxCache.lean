@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.Symbolic.ByteStrings
   The values are small objects on the heap. The list `hs` names their ranges.
 
   Checked claims:
-  * `Cached.same`: writes to other ranges keep a cached value.
+  * `Cached.same`, `Caches.same`: writes to other ranges keep the cached values.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -47,6 +47,14 @@ theorem Cached.same (h : Cached G m hs cell bytes) (same : readLE heap cell 8 = 
   rw [same]
   exact h.imp_right fun ⟨ne, mem, shown, value⟩ =>
     ⟨ne, more mem, shown, value.same rfl (kept _ mem)⟩
+
+/-- They keep all caches of a structure. -/
+theorem Caches.same {b : Word} {tx : Tx} (h : Caches G m hs b tx)
+    (cells : Same (b + 8#64, 24) m heap) (more : hs ⊆ hs') (kept : ∀ s ∈ hs, Same s m heap) :
+    Caches G heap hs' b tx where
+  id := h.id.same (cells.read (.head (by decide))) more kept
+  wid := h.wid.same (cells.read (.offsets (by decide))) more kept
+  flag := h.flag.same (cells.read (.offsets (by decide))) more kept
 
 /-- A new value is in the cache. -/
 theorem Cached.new {o : Word} (at_ : readLE heap cell 8 = o) (some : o ≠ 0#64)
