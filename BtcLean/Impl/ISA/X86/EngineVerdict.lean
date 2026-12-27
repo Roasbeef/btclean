@@ -24,7 +24,7 @@ open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
 open BtcLean.Impl.ISA.X86.Loop (Bare Fees LoopImage Prices RedeemInputs SpendInputs
-  execute_bare_spend execute_scriptHash_spend redeemJob spendJob taken)
+  execute_bare_spend execute_bare_spendBy execute_scriptHash_spend redeemJob spendJob taken)
 open BtcLean.Script
 open BtcLean.Serialize
 
