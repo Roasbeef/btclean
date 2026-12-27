@@ -132,8 +132,8 @@ theorem leads_coinConnect (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
           intro v heap all state slots
           rw [List.drop_zero] at all state
           rw [← eq] at state
-          refine leads_connectPut lib gl (.inr rfl) state far one two small few short low link thread
-            (by omega) (Nat.le_add_left _ _) frame view away slots.top (slots.thread.trans thread)
+          refine leads_connectPut lib gl (.inr rfl) state far one two small few short low link
+            thread (by omega) (Nat.le_add_left _ _) frame view away slots.top (slots.thread.trans thread)
             slots.at10 slots.at11 slots.at12 slots.back slots.map
             fun q last hs' zero zero' coins spent fresh far' _ =>
               ⟨hs', _, _, coins, spent, fresh, far', ?_⟩

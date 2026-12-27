@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.BlockImages.BtcdSanityRV64
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCoinAddAll
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockCoins
 import BtcLean.Impl.ISA.RV64.Chain.Go.ErrorLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Go.HashLibrary
 
 /-!
   # What btcd's functions for the coins of a block rely on
@@ -30,6 +31,8 @@ structure CoinRuntime (G : Program) (V : CoinMapView) : Prop where
   blocks : BlockLibrary G
   /-- Functions for messages. -/
   msg : MessageLibrary G
+  /-- The hash of a block header. -/
+  hashes : HashLibrary G
   /-- The maps from outpoints to coins. -/
   maps : CoinMapLibrary G V
   /-- The messages of the errors. -/
