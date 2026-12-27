@@ -13,6 +13,7 @@ Checked claims:
 
 * `connectDesk`: the places of a rejection.
 * `connectDesk_places`: they are places that the function may change after its loop.
+* `connectDesk_early`: and before its loop.
 * `Recorded.quiet`: a step elsewhere keeps the rejection.
 * `rejectEnd`: from the end of the function the call returns false with the rejected state.
 -/
@@ -28,7 +29,7 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H} {B : BestView V}
   {K : ScriptCaches p H} {r u : Nat → Word} {cell n c a b : Word} {pow : Consensus.PowParams}
   {s : ChainState} {block : BtcLean.Block} {e : Word × BlockHeader} {rest : Branch}
-  {t : FlagTree} {F F' R T : List (Word × Nat)} {coins : UtxoSet} {spent len total cost d : Nat}
+  {t : FlagTree} {F F' G R T : List (Word × Nat)} {coins : UtxoSet} {spent len total cost d : Nat}
   {m m1 mid heap out : Memory} {o : RunOwn} {x : Option Hash256} {st code : Word} {sp : Word}
   {ts : List Text} {site : ConnectSite B K r pow s block e rest n c t F m}
 
@@ -37,14 +38,15 @@ abbrev rejectRanges (r : Nat → Word) (a b : Word) : List (Word × Nat) :=
   [(r 2 - 3120#64 - 4272#64, 4272), (a, 32), (b, 32), (r 12, 72), (r 2 - 3080#64, 8)]
 
 /-- The places of a rejection. The strings are objects of the frame. -/
-theorem connectDesk (now : EndOpen site lib cell x coins spent F' o len heap)
+theorem connectDesk (site : ConnectSite B K r pow s block e rest n c t F m) {v : CoinView p H}
+    (over : HandingOver v (connectStack r :: (K.ranges ++ connectOutside r n)) (r 14) coins F m
+      spent F' G heap)
     (one : Part (a, 32) (r 2 - 2152#64, 2032)) (two : Part (b, 32) (r 2 - 2152#64, 2032))
     (ownOne : Owned p.readable p.writable 8 (a, 32))
     (ownTwo : Owned p.readable p.writable 8 (b, 32)) (slots : Apart (a, 32) (b, 32))
     (state : Owned p.readable p.writable 8 (r 12, 72)) :
     Desk p H (rejectRanges r a b) (r 2 - 3120#64) (r 12) a b heap := by
   have stack := site.stack
-  have over := now.memory.over
   have mine := over.mine _ (.head _)
   have low : Part (r 2 - 3120#64 - 4272#64, 4272) (connectStack r) := by region
   have inA : Part (a, 32) (connectStack r) := one.trans (by region)
@@ -82,6 +84,18 @@ theorem connectDesk_places (one : Part (a, 32) (r 2 - 2152#64, 2032))
   exact ⟨end_calls (by region), .inl (scratch_objects one), .inl (scratch_objects two),
     .inr ⟨_, verdict_outside, .refl⟩,
     .inl ⟨_, .tail _ (.head _), show Part (r 2 - 3080#64, 8) (r 2 - 3088#64, 16) by region⟩⟩
+
+/-- A rejection before the loop may change these places. -/
+theorem connectDesk_early (one : Part (a, 32) (r 2 - 2152#64, 2032))
+    (two : Part (b, 32) (r 2 - 2152#64, 2032)) :
+    ∀ q ∈ rejectRanges r a b, Early r (connectOutside r n) q := by
+  simp only [rejectRanges, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
+    and_true]
+  have local' {q : Word × Nat} (part : Part q (r 2 - 2152#64, 2032)) :
+      Early r (connectOutside r n) q :=
+    early_locals (part.trans (by region)) (.mono (by region) part)
+  exact ⟨early_calls (by region), local' one, local' two, early_outside verdict_outside .refl,
+    early_slots (by region)⟩
 
 /-- A step elsewhere keeps the rejection. -/
 theorem Recorded.quiet (h : Recorded p H R st code cost ts m1 heap)

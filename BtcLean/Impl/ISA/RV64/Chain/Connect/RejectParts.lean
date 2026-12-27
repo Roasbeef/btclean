@@ -26,4 +26,13 @@ theorem connectAmount_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock)
     Loaded p connectAmount m :=
   h.part 3844 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
+/-- The rejection of a block that would overwrite unspent outputs. -/
+def connectOverwrite : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 1032#64, code_bytes% coreRV64ConnectBlock 1032 160⟩
+
+/-- It is loaded. -/
+theorem connectOverwrite_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectOverwrite m :=
+  h.part 1032 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+
 end BtcLean.Impl.ISA.RV64.Chain
