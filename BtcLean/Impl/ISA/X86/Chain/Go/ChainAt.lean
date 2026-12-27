@@ -17,6 +17,9 @@ open BtcLean.Impl.ISA.RV64.Go (ChainAt Given)
 /-- The address of the methods of a node for the interface HeaderCtx. -/
 abbrev nodeTable : Word := 0xb04ee0#64
 
+/-- The address of the methods of a BlockChain for the interface ChainCtx. -/
+abbrev chainTable : Word := 0xb06c30#64
+
 /-- The interface value with the words `t` and `a` holds the last block of a
 chain. It is nil for the empty chain. -/
 def CtxAt (G : Program) (S : Given) (t a : Word) (l : List BlockHeader) : Prop :=
