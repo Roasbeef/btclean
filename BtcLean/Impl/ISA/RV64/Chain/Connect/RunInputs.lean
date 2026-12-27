@@ -121,6 +121,7 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C txs 
     rcases List.mem_append.mp mem with mem | mem
     · exact now.memory.mine g mem
     · exact now.memory.over.mine g mem
+  have before := now.memory.over.step.used
   replace now := now.call step still grown view parts (kept_call top saved)
   have code' := connectChecks_loaded (now.saved.code .connectBlock)
   rw [w1]
@@ -164,7 +165,7 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C txs 
   · rv_run code'
     rv_run code'
     exact .done (.inl ⟨⟨.inputs, rfl, a, i, cost, fees, coins, _, F'', o, len, few, now, mid,
-      F'', refused, fun g mem => (List.mem_append.mp mem).imp_right (owned g)⟩,
+      F'', refused, fun g mem => (List.mem_append.mp mem).imp_right (owned g), before⟩,
       fun _ _ valid => absurd valid invalid⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain

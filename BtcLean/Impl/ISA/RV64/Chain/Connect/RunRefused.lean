@@ -21,6 +21,6 @@ def RunRefused {p : Permissions} {H : Heap (Data p)} (V : CoinView p H) (lib : L
   ∃ fault : RunFault, t.pc = coreRV64ConnectBlockBase + BitVec.ofNat 64 fault.offset ∧
     ∃ a i cost fees coins spent F' o len, spent ≤ total ∧
       RunState V lib cell r C K F m a i cost fees coins spent F' o len t.regs t.mem ∧
-        fault.Finds p H r (F' ++ (o.ranges ++ connectStack r :: K.ranges)) t.mem
+        fault.Finds p H r F m (F' ++ (o.ranges ++ connectStack r :: K.ranges)) t.mem
 
 end BtcLean.Impl.ISA.RV64.Chain

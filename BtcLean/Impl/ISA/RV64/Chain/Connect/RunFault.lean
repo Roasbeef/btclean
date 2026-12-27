@@ -51,12 +51,12 @@ theorem txState_part {r : Nat → Word} :
 /-- What the code for the rejection finds in the state object of the transaction. After a check with
 a state object there is a reason. Its texts are apart from the ranges `G` of the view and of
 `ConnectBlock`, because these ranges were in use before that check or are apart from the new
-blocks. -/
+blocks. What was in use at the entry, outside the view `V₀`, was still in use before that check. -/
 def RunFault.Finds (fault : RunFault) (p : Permissions) (H : Heap (Data p)) (r : Nat → Word)
-    (G : List (Word × Nat)) (heap : Memory) : Prop :=
+    (V₀ : List (Word × Nat)) (m : Memory) (G : List (Word × Nat)) (heap : Memory) : Prop :=
   match fault with
   | .inputs | .scripts => ∃ m₁ F, RefusedState p H (txState r) F m₁ heap ∧
-      ∀ g ∈ G, g ∈ F ∨ H.Owned m₁ g.1 g.2
+      (∀ g ∈ G, g ∈ F ∨ H.Owned m₁ g.1 g.2) ∧ ∀ x, H.taken m x → Outside V₀ x → H.taken m₁ x
   | .fees | .locks => EmptyState p H (txState r) heap
   | .cost => True
 

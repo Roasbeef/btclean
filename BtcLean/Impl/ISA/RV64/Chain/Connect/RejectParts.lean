@@ -53,4 +53,13 @@ theorem connectCost_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m
     Loaded p connectCost m :=
   h.part 6686 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
+/-- The end of a rejection while the state of the transaction still exists. -/
+def connectState : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 7438#64, code_bytes% coreRV64ConnectBlock 7438 50⟩
+
+/-- It is loaded. -/
+theorem connectState_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectState m :=
+  h.part 7438 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+
 end BtcLean.Impl.ISA.RV64.Chain
