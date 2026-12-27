@@ -61,7 +61,7 @@ theorem blockError_double (rt : Runtime G) (gl : Globals G S) (room : SanityRoom
     (st : SanityState G S c more (4 * G.fee) q heap)
     (own : Held G.base (c.u 4 + 18446744073709551032#64) heap (h, 32))
     (shown : Shown (reads G.p) 1 (h, 32))
-    (far : Away (h, 32) ((c.u 4, 8) :: sanityRanges (c.u 4)))
+    (far : Away (h, 32) (sanityRanges (c.u 4)))
     (at_ : readLE heap (c.u 4 + 18446744073709551472#64) 8 = h) :
     Leads G.p G.lib ⟨0x7c310e#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64BlockSanityBase, c.u, f, c.start, fs⟩ c.writes c.cost fun q _ =>

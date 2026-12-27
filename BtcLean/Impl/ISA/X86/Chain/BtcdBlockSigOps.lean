@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockRules.BodyCheck
 import BtcLean.Impl.ISA.X86.Chain.BtcdBlockFirst
 import BtcLean.Impl.ISA.X86.Chain.BtcdCountTx
 
