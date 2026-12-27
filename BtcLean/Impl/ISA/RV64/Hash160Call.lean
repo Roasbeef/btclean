@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.GoHeap
+import BtcLean.Impl.ISA.GoSource
 import BtcLean.Impl.ISA.RV64.Call
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.StackImages
@@ -29,19 +29,13 @@ structure Hash160Call (p : Permissions) (H : GoHeap) (bytes : List UInt8) (depth
   /-- The slice has the length of the list, and a legal capacity. -/
   size : s.regs 11 = word bytes.length ∧ bytes.length ≤ (s.regs 12).toNat ∧
     (s.regs 12).toNat < 2 ^ 63
-  /-- The bytes are in use and can be read. -/
-  input : Span (H.Safe (s.regs 2) s.mem) (s.regs 10) bytes.length ∧
-    Span p.readable (s.regs 10) bytes.length
+  /-- The hash functions count the bits of the list in 64 bits. -/
+  small : bytes.length < 2 ^ 61
+  /-- The stack has room for the callee, for the result and for the spilled arguments. -/
+  frame : ∃ I start, GoFrame p H ⟨s.regs 2, depth, 56⟩ (s.regs 27) I start s.mem
+  /-- The bytes are in use, they can be read, and they lie outside that room. -/
+  source : Source p H ⟨s.regs 2, depth, 56⟩ s.mem (s.regs 10) bytes.length
   /-- The memory holds the list. -/
   contents : ∀ i (hi : i < bytes.length), s.mem (s.regs 10 + word i) = bytes[i].toBitVec
-  /-- The caller leaves room for the result and for the spilled arguments. -/
-  spill : Span p.writable (s.regs 2 + word 8) 48 ∧ Span p.readable (s.regs 2 + word 8) 48
-  /-- The input lies outside that room. -/
-  apart : DisjointRead (s.regs 2 + word 8) 48 (s.regs 10) bytes.length
-  /-- The stack is aligned. -/
-  aligned : (s.regs 2).toNat % 8 = 0
-  /-- The stack has room for the callee. -/
-  stack : H.floor + depth ≤ (s.regs 2).toNat ∧ Span p.readable (s.regs 27 + 16) 8 ∧
-    (readLE s.mem (s.regs 27 + 16) 8).toNat + depth ≤ (s.regs 2).toNat
 
 end BtcLean.Impl.ISA.RV64

@@ -38,7 +38,8 @@ structure SingleCall (p : Permissions) (m : Memory) (r : Nat → Word) (n c : Na
   /-- The total fits its counter. -/
   total : n + 72 < 2 ^ 63
   /-- The ranges are apart. -/
-  apart : List.Pairwise Apart [(r 2 - 600#64, 600), (r 2 + 8#64, 32), (r 27 + 16#64, 8),
-    (r 10, n)]
+  apart : List.Pairwise Apart [(r 2 - 600#64, 600), (r 2 + 8#64, 32), (r 27 + 16#64, 8)]
+  /-- The bytes may overlap only the bound of the stack. -/
+  spare : List.Pairwise Apart [(r 10, n), (r 2 - 600#64, 600), (r 2 + 8#64, 32)]
 
 end BtcLean.Impl.ISA.RV64.GoRipemd160

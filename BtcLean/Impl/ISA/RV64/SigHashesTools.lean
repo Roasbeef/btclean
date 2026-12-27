@@ -197,7 +197,8 @@ theorem digest {src : Word} {input : List UInt8}
     (h : ReadyIn top area p H sp g depth I start first btcdRV64Sha256TrampolineBase l cost s)
     (tools : Tools p lib H I start e fee most) (deep : e ≤ depth) (link : s.regs 1 = b)
     (even : b &&& ~~~1 = b) (at_ : s.regs 10 = src) (len : s.regs 11 = word input.length)
-    (enough : input.length ≤ (s.regs 12).toNat) (small : input.length ≤ most)
+    (enough : input.length ≤ (s.regs 12).toNat) (legal : (s.regs 12).toNat < 2 ^ 63)
+    (small : input.length ≤ most)
     (source : Source p H ⟨sp, depth, top⟩ s.mem src input.length)
     (bytes : ShaReply.argument s.mem src (word input.length) = input)
     (avoid : Avoid l [(8, 56)] top)
@@ -214,6 +215,7 @@ theorem digest {src : Word} {input : List UInt8}
   refine (tools.sha.single I start input u
     (hu.enter (tools.texts (_, btcdRV64Sha256) (by simp [SigHashes.texts])) u1 even deep high)
     (small.trans_lt tools.short) u11 (by rw [regs 12 (by decide)]; exact enough)
+    (by rw [regs 12 (by decide)]; exact legal)
     (by rw [u10, hu.stack, um]; exact source.enter h.locals.frame deep high)
     (by rw [u10, u11, um]; exact bytes)).run fun t ⟨back, hash, effect⟩ => ?_
   have ht := hu.reply u1 back effect avoid within high

@@ -173,8 +173,8 @@ theorem BufferLoans.runs (needs : BufferLoans p lib H d most fee K first)
     rw [Script.Sighash.serializeScriptCode, ← List.append_assoc]
     rw [Script.Sighash.serializeScriptCode, List.length_append] at short
     refine (VarBytes.varBytes_run line asks more.toWriters ⟨more.method, more.table, more.calls⟩
-      deep rfl size room source.1 ((InSlice.span source.1).mono fun _ => .inr) (size ▸ bytes)
-      (by omega) (show _ ≤ most by rw [List.length_append, List.length_append]; omega)
+      deep rfl size room.1 source.1 ((InSlice.span source.1).mono fun _ => .inr) (size ▸ bytes)
+      room.2 (show _ ≤ most by rw [List.length_append, List.length_append]; omega)
       (Nat.le_trans (by dsimp only [Sink.fee]; omega) money)).mono
       fun t sent => sent.appends own (by dsimp only [Sink.fee]; omega)
   output I start ptr cap msg s sub same enter tab _ own _ _ short money lined record clear script

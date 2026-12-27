@@ -201,7 +201,7 @@ theorem spent_at {out : TxOut} {most : Nat} (r : Room base items)
     (text : Span P script out.scriptPubKey.code.val.length)
     (bytes : ∀ j (h : j < out.scriptPubKey.code.val.length),
       m (script + word j) = out.scriptPubKey.code.val[j].toBitVec)
-    (short : 400 + out.scriptPubKey.code.val.length ≤ most) :
+    (short : 400 + out.scriptPubKey.code.val.length ≤ most) (legal : most < 2 ^ 63 := by decide) :
     SpentAt P m (record base) out most := by
   have at_ := (places r).2.2
   have small := out.scriptPubKey.code.property
@@ -227,7 +227,7 @@ theorem spent_at {out : TxOut} {most : Nat} (r : Room base items)
     exact short
   · rw [count, show readLE m (record base + 24) 8 = word out.scriptPubKey.code.val.length from
       record_at there 3 (by decide), word, BitVec.toNat_ofNat]
-    omega
+    exact ⟨by omega, by omega⟩
   have read : (Spend.TxRead.script m (record base + 8)).code.val = out.scriptPubKey.code.val := by
     change ShaReply.argument m _ _ = _
     rw [ptr, size]

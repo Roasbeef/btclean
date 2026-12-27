@@ -42,7 +42,8 @@ theorem digest_run (pc : s.pc = here) (even : s.regs 1 &&& ~~~1 = s.regs 1)
     (tools : Tools p lib H e fee I start) (deep : 576 + e ≤ depth) (passes : Passes v s.regs)
     (source : Source p H ⟨s.regs 2, depth, 72⟩ s.mem v.script code.length)
     (stored : Stored v.script code s.mem)
-    (size : v.size = word code.length ∧ code.length ≤ v.cap.toNat ∧ code.length < 2 ^ 59)
+    (size : v.size = word code.length ∧ code.length ≤ v.cap.toNat ∧ v.cap.toNat < 2 ^ 63 ∧
+      code.length < 2 ^ 59)
     (spans : Spans (Reads p H ⟨s.regs 2, depth, 72⟩ s.mem) s.mem v.tx) (sized : Sized s.mem v.tx)
     (lined : Aligned s.mem v.tx) (index : v.index = word i ∧ i < count s.mem (v.tx + 8))
     (hashes : CachedHashes (Reads p H ⟨s.regs 2, depth, 72⟩ s.mem) s.mem v.hashes

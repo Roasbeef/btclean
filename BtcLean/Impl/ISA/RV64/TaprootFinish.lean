@@ -171,7 +171,9 @@ theorem Stage.finish (h : At (here + 1270) fields cost size msg s)
   refine Served.bind (env.tagged I start "TapSighash" msg t (fun _ => id) (fun _ _ => rfl)
     (ht.enter (code := btcdRV64TaggedHash) (env.texts _ (by simp [texts])) env.deep (by decide)
       t1 (by decide)) (.of_text text (by decide +kernel) rfl (by decide) t10 ⟨t11, t12⟩ t14
-        (by rw [t13]; exact (ht.get (q := 120) (k := 8) (by decide)).1)
+        ⟨by rw [t13]; exact (ht.get (q := 120) (k := 8) (by decide)).1, by
+          rw [t13, a2]
+          exact buffer.holds.small.trans (by decide)⟩
         ⟨?_, by rw [t13]; exact a1, by rw [t13, a2]; exact fits, ?_,
           by rw [t13, a0]; exact buffer.holds.bytes⟩) (by omega) (ht.room room))
     fun u ⟨ret, new, hash, effect⟩ => ?_

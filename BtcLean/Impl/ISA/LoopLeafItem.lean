@@ -33,7 +33,7 @@ theorem item_slice (seen : x.At p I m) (more : ∀ y, I y → J y ∧ heap y = m
   refine ⟨rfl, ?_, span.mono fun y own => ⟨own.1, (more y own.2).1⟩,
     ShaReply.reads rfl (by omega) fun i lt => ?_⟩
   · rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-    exact fits
+    exact ⟨fits, small⟩
   exact (more _ (span.2 i lt).2).2.trans (bytes i lt)
 
 /-- An item with bytes has a pointer that is not nil, if address zero cannot be

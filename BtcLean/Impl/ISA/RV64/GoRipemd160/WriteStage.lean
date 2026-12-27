@@ -61,7 +61,7 @@ set_option maxRecDepth 65536
 theorem closing (call : WriteCall p m r n c msg) (stage : WriteStage p m r n msg n u heap) :
     Leads p lib ⟨2832920#64, u, heap⟩ (Wrote m r n msg) := by
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, small, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, size, changes, held, used, sum⟩ := stage
   have code := prog.methods .ripemd160Write
   rv_run code
@@ -88,7 +88,7 @@ theorem keeping {j : Nat} (keep : ∀ s t, lib.ready s → lib.reply s t → Fro
     Leads p lib ⟨2832894#64, u, heap⟩ (Wrote m r n msg) := by
   have fin {u heap} := closing (lib := lib) (u := u) (heap := heap) call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, small, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, size, changes, held, used, sum⟩ := stage
   have code := prog.methods .ripemd160Write
   rv_run code
@@ -135,7 +135,7 @@ theorem pressing (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.m
   have fin {u heap} := closing (lib := lib) (u := u) (heap := heap) call
   have next {k j u heap} := keeping (k := k) (j := j) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, small, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, size, changes, held, used, sum⟩ := stage
   have code := prog.methods .ripemd160Write
   have block := prog.block
@@ -143,7 +143,7 @@ theorem pressing (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.m
     ⟨Nat.mod_one _, by dsimp only; region⟩
   rv_run code
   rv_go_call leads_block (n := n - k) (c := c - k) block ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, by omega,
-    by omega, ?_, ?_, ?_⟩ with q heap' moved ⟨q10, state⟩
+    by omega, ?_, ?_, ?_, ?_⟩ with q heap' moved ⟨q10, state⟩
   have few := Nat.mod_lt (n - k) (show 0 < 64 by decide)
   have split := Nat.div_add_mod (n - k) 64
   generalize (n - k) / 64 = b at split q10 state
@@ -200,7 +200,7 @@ theorem resting (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.me
   · exact pressing keep call stage u10 (u11 more) u12 u13 more (whole.resolve_left (by omega))
   · have fin {u heap} := closing (lib := lib) (u := u) (heap := heap) call
     obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, small, stream, total,
-      apart⟩ := call
+      apart, spare⟩ := call
     obtain ⟨prog, u2, u27, ra, ptr, size, changes, held, used, sum⟩ := stage
     have code := prog.methods .ripemd160Write
     have block := prog.block
@@ -213,7 +213,7 @@ theorem resting (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.me
         (r 27 + 16#64, 8), (r 10, 20)]) (by region)
     rv_run code
     rv_go_call leads_block (n := 0) (c := c - k) block ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, by omega,
-      by omega, ?_, ?_, ?_⟩ with q heap' moved ⟨q10, state⟩
+      by omega, ?_, ?_, ?_, ?_⟩ with q heap' moved ⟨q10, state⟩
     rv_run code
     rv_run code
     refine fin ⟨‹_›, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩

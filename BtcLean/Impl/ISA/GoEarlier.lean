@@ -28,6 +28,9 @@ theorem GoFrame.earlier {p : Permissions} {H : GoHeap} {a : StackArea} {g : Word
     bound := by
       rw [← TxRead.Spans.keep same f.guard.2.2]
       exact f.bound
+    mark := by
+      rw [← TxRead.Spans.keep same f.guard.2.2]
+      exact f.mark
     same := fun x mem => (f.same x mem).trans (same x mem) }
 
 end BtcLean.Impl.ISA

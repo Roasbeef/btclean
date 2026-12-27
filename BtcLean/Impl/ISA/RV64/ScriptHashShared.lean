@@ -89,8 +89,8 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Execute.World.shared
 
 /-- The linked data of the opcode at a later memory, with more inputs. -/
 theorem _root_.BtcLean.Impl.ISA.RV64.OpCheckSig.Images.later {a b : StackArea}
-    (h : OpCheckSig.Images p I old S V E b g m) (f : GoFrame p H a g I m heap)
-    (wide : ∀ x, I x → J x) : OpCheckSig.Images p J old S V E b g heap := by
+    (h : OpCheckSig.Images p H I old S V E b g m) (f : GoFrame p H a g I m heap)
+    (wide : ∀ x, I x → J x) : OpCheckSig.Images p H J old S V E b g heap := by
   have far {x : Word} (h : OpCheckSig.Far p I old x) : OpCheckSig.Far p J old x :=
     ⟨h.read, wide x h.live, h.away⟩
   have all {c : Word} {n : Nat} (h : Span (OpCheckSig.Far p I old) c n) :
@@ -112,6 +112,7 @@ theorem _root_.BtcLean.Impl.ISA.RV64.OpCheckSig.Images.later {a b : StackArea}
     scalar := ⟨far h.scalar.1, (f.same _ h.scalar.1.live).trans h.scalar.2⟩
     barrier := ⟨all h.barrier.1, (read h.barrier.1).trans h.barrier.2⟩
     guard := ⟨all h.guard.1, h.guard.2⟩
-    bound := by rw [read h.guard.1]; exact h.bound }
+    bound := by rw [read h.guard.1]; exact h.bound
+    mark := by rw [read h.guard.1]; exact h.mark }
 
 end BtcLean.Impl.ISA.RV64.ScriptHash

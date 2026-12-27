@@ -70,7 +70,8 @@ private theorem byte_reply (call : ByteCall permissions b g s) :
   obtain ⟨⟨pc, -⟩, kind, -⟩ := call
   unfold respond
   rw [ite_eq_right (by rw [pc]; decide), ite_eq_right (by rw [pc]; decide),
-    ite_eq_right (by rw [pc]; decide), plan_object pc (n := 1) (by rw [kind]; decide)]
+    ite_eq_right (by rw [pc]; decide), plan_object pc (n := 1) (by rw [kind]; decide),
+    Option.map_some]
 
 /-- The answer to the request for more room. -/
 private theorem grow_reply (call : GrowCall permissions b g n s) (small : n < 2 ^ 32) :
@@ -87,7 +88,8 @@ private theorem copy_reply (call : CopyCall permissions b g src n s) :
   obtain ⟨⟨pc, -⟩, from', size, -⟩ := call
   unfold respond
   rw [ite_eq_right (by rw [pc]; decide), ite_eq_right (by rw [pc]; decide),
-    ite_eq_right (by rw [pc]; decide), plan, ite_eq_left pc, from', size]
+    ite_eq_right (by rw [pc]; decide), plan, ite_eq_left pc, from', size,
+    Option.map_some]
 
 /-- A copy leaves the bytes below the arena alone. -/
 private theorem copy_low (call : CopyCall permissions b g src n s) (small : n < 2 ^ 32)

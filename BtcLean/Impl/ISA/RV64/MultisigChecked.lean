@@ -81,7 +81,7 @@ private theorem record_at (f : GoFrame p H ⟨sp, depth, 648⟩ c.thread I start
     rw [split] at sizeAt capAt
     refine ⟨sizeAt, ?_, ptrAt.symm ▸ span, ptrAt.symm ▸ ShaReply.reads rfl (by omega) bytes⟩
     rw [show readLE m (sp + word 416 + word off + 16) 8 = _ from capAt, small fits.2]
-    exact fits.1
+    exact fits
   have input {b : Word} {n : Nat} (h : Span (Seen p I) b n) : Span P b n :=
     h.mono fun _ h => ⟨h.1, .inl h.2⟩
   have der := drop_last sigAt

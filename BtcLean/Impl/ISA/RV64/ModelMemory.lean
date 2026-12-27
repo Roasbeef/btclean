@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.GoRuntimeAlloc
+import BtcLean.Impl.ISA.RV64.GoRuntimeHash
 import BtcLean.Impl.ISA.RV64.ModelScene
 import BtcLean.Impl.ISA.Spend.BodyWitness
 import BtcLean.Impl.ISA.Spend.WitnessSize
@@ -22,7 +22,7 @@ namespace BtcLean.Impl.ISA.RV64.Model
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
-open BtcLean.Impl.ISA.RV64.Runtime (Usable)
+open BtcLean.Impl.ISA.RV64.Runtime (Usable library hashing_performs)
 open BtcLean.Impl.ISA.Spend.TxFixture (Loader Slice)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word LiveTables RecordsMapped)
@@ -74,6 +74,14 @@ theorem usable : Usable permissions arena := by
   have cell : arena.table.toNat + 32 ≤ 0x4000000 := by decide
   unfold GoBump.Record at mine
   omega
+
+/-- The library of the model. The hash functions give the digests of the specification. -/
+noncomputable abbrev goLibrary : Library :=
+  library (hashing permissions arena.strict) permissions arena
+
+/-- The hash functions of the library meet their contracts. -/
+theorem performs : Performs (hashing permissions arena.strict) permissions arena.strict :=
+  hashing_performs usable
 
 /-- The transaction, the scripts and the witness fit in the memory. -/
 structure Scene.Fits (c : Scene) : Prop where

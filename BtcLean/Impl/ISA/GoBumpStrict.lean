@@ -90,6 +90,7 @@ noncomputable def strict (A : GoBump C) : GoHeap where
   room m := if A.Valid m then A.heap.room m else 0
   charge := A.heap.charge
   floor := A.floor
+  marks := A.marks
   self := A.heap.self
   nil := A.heap.nil
   view m out same := by

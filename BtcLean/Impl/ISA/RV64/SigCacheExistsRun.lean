@@ -211,7 +211,7 @@ theorem run (tools : CacheTools p lib H d fee sc M) (cache : CacheObject p H I s
           (value : Stored a bytes s.mem) : Stored a bytes t2.mem := fun i hi =>
         (c2.same source (fun _ => nofun) i hi).trans (value i hi)
       refine (judged (b.forget sub) code flag run sigArg.size keyArg.size
-        (sigArg.room.trans_lt (s.regs 13).isLt) (keyArg.room.trans_lt (s.regs 16).isLt)
+        (sigArg.room.1.trans_lt (s.regs 13).isLt) (keyArg.room.1.trans_lt (s.regs 16).isLt)
         (c2.source sigSource) (c2.source keySource)
         (keep sigSource (stored_slice sigArg.bytes)) (keep keySource (stored_slice keyArg.bytes))
         fun yes => hit (bit ▸ yes)).bind fun v ⟨run6, c6, good⟩ => ?_

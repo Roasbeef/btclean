@@ -65,7 +65,7 @@ theorem script_tools {unlocking locking : List UInt8} {wit : Wit}
   equalJump := code_linked one two (by pick_image)
   equal := code_linked one two (by pick_image)
   vector := data_held one two (by pick_image)
-  calls := ⟨32, responds ▸ (Runtime.sha usable le_rfl).toShaCalls⟩
+  calls := ⟨32, responds ▸ (Runtime.sha usable (by decide) performs le_rfl).toShaCalls⟩
 
 /-- The heap has enough room for Execute. -/
 theorem script_room : scriptHashCost arena.strict silent silent 64 32 ≤ 0x7f0000 := by
@@ -84,7 +84,7 @@ theorem runs_scriptHash {coin : Coin} (width : inner.length = 20)
       ReturnedProgram access Live respond old vm pair main alt (segwitRegs 0x20 flags)
         (segwitMem 0x20 (scriptDigest inner) (scriptItems width short)) 0x40010000 (word 0)
           (scriptDigest inner).length s ∧
-      Served access (library arena) (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
+      Served access spendLibrary (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
         (t.regs 10 == 0) = Script.scriptCheck flags [coin] 0
           (segwitSpending 0x20 (scriptDigest inner) (scriptItems width short)
             (scriptStack width short) (by

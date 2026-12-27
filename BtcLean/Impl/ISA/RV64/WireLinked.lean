@@ -61,8 +61,8 @@ theorem Writers.runs (needs : Writers p lib H d K first) (calls : ShaWrites p li
     refine (VarBytes.varBytes_run (S := S) ⟨frame, table, sink⟩
       ⟨enter.pc, enter.even, rfl, rfl, rfl, rfl⟩ more
       (.hash rfl (sha.more (fun x mem => .inl (sub x mem))
-        fun x mem => (enter.frame.same x (sub x mem)).trans (same x mem)) calls) deep rfl size cap
-      source.1 ((InSlice.span source.1).mono fun _ => .inr) (size ▸ bytes) (by omega)
+        fun x mem => (enter.frame.same x (sub x mem)).trans (same x mem)) calls) deep rfl size cap.1
+      source.1 ((InSlice.span source.1).mono fun _ => .inr) (size ▸ bytes) cap.2
       (show _ < 2 ^ 61 by
         have := CompactSize.encode_length_le (UInt64.ofNat input.length)
         rw [List.length_append, List.length_append]

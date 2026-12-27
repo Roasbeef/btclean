@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.RV64.ModelTaproot
   the new engine. This file states the result of both calls for a concrete memory that holds
   the linked code, the transaction, its scripts and its witness. Two concrete libraries stand
   for the Go runtime and for the hash and signature functions: `respond` answers NewEngine, and
-  `library arena` answers Execute.
+  `goLibrary` answers Execute.
 
   Checked claims:
   * `every_example`: for every input of every transaction in range, every spent output and
@@ -36,7 +36,7 @@ namespace BtcLean.Impl.ISA.RV64.Model
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64.Loop (LongSupplies)
 open BtcLean.Impl.ISA.RV64.NewEngine
-open BtcLean.Impl.ISA.RV64.Runtime (library fetchBase)
+open BtcLean.Impl.ISA.RV64.Runtime (fetchBase)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script
@@ -108,7 +108,7 @@ variable {coins : List Coin} {tx : Tx} {coin : Coin} {methods : List Word} {k be
   more : Nat} {n rows row method out : Word}
 
 /-- The runtime of the example moves the table of the main stack for a long witness. -/
-theorem long_things (l : c.Fits) : LongSupplies permissions (library arena) arena.strict 0x2000 0
+theorem long_things (l : c.Fits) : LongSupplies permissions goLibrary arena.strict 0x2000 0
     128 (c.things c.items.length).length :=
   Runtime.long_supplies usable (by decide) (by
     rw [things_length]
@@ -128,7 +128,7 @@ theorem long_budget (l : c.Fits) : witnessBudget arena.strict fee 24000 +
 
 /-- It is large enough for a tapscript that starts with more than 1,000 items. -/
 theorem taproot_long (l : c.Fits) :
-    TaprootLong permissions (library arena) arena.strict (c.things c.items.length) fee 0x2000 24000
+    TaprootLong permissions goLibrary arena.strict (c.things c.items.length) fee 0x2000 24000
       rest toll 160 := fun _ => ⟨0, 128, long_things l, by
   rw [things_bytes]
   refine le_trans (Nat.add_le_add_left ?_ _) (taproot_budget l.witness)
@@ -144,7 +144,7 @@ theorem early_example (l : c.Fits) (even : link &&& ~~~1 = link) (body : tx.body
     {ctx : SpendContext} (same : ctx = ⟨coins.map Coin.output, c.index, tx⟩)
     (early : ((flags.p2sh && isPayToScriptHash c.pk) = true ∧ isPushOnly c.sig = false) ∨
       ¬Spend.Parses c.sig ∨ ¬Spend.Parses c.pk ∨ c.sig = [] ∧ c.pk = []) :
-    Agrees permissions (library arena) respond methods
+    Agrees permissions goLibrary respond methods
       (handing cache c flags ctx.amount.toBitVec link purse object) c.start root
       (scriptCheck flags coins c.index tx) := by
   subst same
@@ -247,14 +247,14 @@ theorem asked_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
     (weaker : ∀ s t, answered c flags ctx.amount.toBitVec link purse object s t → answers s t)
     (given_ : Supplied permissions live respond answers root c.start
       (passing c flags ctx.amount.toBitVec link purse object) n rows row method out)
-    (tap : Taproots flags c.pk → purse ≠ 0 ∧ TaprootCaller permissions (library arena) live given
+    (tap : Taproots flags c.pk → purse ≠ 0 ∧ TaprootCaller permissions goLibrary live given
       respond arena.strict (seat 0x3000) (10000 * fee + rest) c.start
       (passing c flags ctx.amount.toBitVec link purse object) root 0xc000 (word c.sig.length)
       (word c.sig.length) n row method out ctx (c.things c.items.length) 32 inner fee 0x2000 24000
-      rest below call most more ∧ TaprootLong permissions (library arena) arena.strict
+      rest below call most more ∧ TaprootLong permissions goLibrary arena.strict
         (c.things c.items.length) fee 0x2000 24000 rest call more)
     (leads : ∀ s t, answers s t → Leads permissions respond methods s t) :
-    Agrees permissions (library arena) respond methods
+    Agrees permissions goLibrary respond methods
       (passing c flags ctx.amount.toBitVec link purse object) c.start root
       (scriptCheck flags coins c.index tx) := by
   by_cases early : ((flags.p2sh && isPayToScriptHash c.pk) = true ∧ isPushOnly c.sig = false) ∨
@@ -288,7 +288,7 @@ theorem engine_example (l : c.Fits) (paired : flags.witness = true → flags.p2s
     (old' : flags.witness = true → ∀ program, witnessProgram? c.pk = some (1, program) →
       program.length = 32 → flags.taproot = false) :
     let ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
-    Agrees permissions (library arena) respond [] (asking c flags ctx.amount.toBitVec link) c.start
+    Agrees permissions goLibrary respond [] (asking c flags ctx.amount.toBitVec link) c.start
       root (scriptCheck flags coins c.index tx) :=
   asked_example l paired even body ordered spent pk witness rfl (answered_placed l) (by decide)
     (fun _ _ => id) (n := 0) (rows := 0) (row := 0) (method := 0) (out := 0) (.inl rfl)
@@ -306,7 +306,7 @@ theorem every_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
     (spent : coins[c.index]? = some coin) (pk : c.pk = coin.output.scriptPubKey.code.val)
     (witness : tx.inputWitness c.index = c.items) :
     let ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
-    Agrees permissions (library arena) respond [fetchBase]
+    Agrees permissions goLibrary respond [fetchBase]
       (fetching c flags ctx.amount.toBitVec link) c.start root
       (scriptCheck flags coins c.index tx) := by
   have paid : c.outs[c.index]? = some coin.output := by simp [outs, spent]
@@ -337,7 +337,7 @@ theorem every_spend {i : Nat} {input : TxIn} (limits : Spend.TxLimits tx.body)
     (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link)
     (keeps : Bool := false) :
     let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
-    Agrees permissions (library arena) respond [fetchBase]
+    Agrees permissions goLibrary respond [fetchBase]
       (fetching (spending tx i input coin coins keeps) flags ctx.amount.toBitVec link)
       (spending tx i input coin coins keeps).start root (scriptCheck flags coins i tx) :=
   every_example (c := spending tx i input coin coins keeps) ⟨limits, selected, sig, pk, fits⟩

@@ -84,6 +84,7 @@ theorem Shared.frame (h : Shared H depth live old vm pair main heap)
   used := h.used
   guard := place.guard
   bound := place.bound
+  mark := place.mark
   off _ last := (h.one last).away
   same := same
   safe _ last := (h.one last).safe

@@ -61,6 +61,7 @@ private theorem annex_slice (l : P.Fits) {a : List UInt8} (here : P.annex = some
     exact absurd high (by decide)
   · rw [show readLE P.memory (Path.tap + 16) 8 = word a.length from cell 2 (by decide), word,
       BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    exact ⟨le_rfl, short⟩
   rw [ptr]
   exact ShaReply.reads rfl (by omega) bytes
 

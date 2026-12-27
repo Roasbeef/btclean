@@ -17,7 +17,6 @@ namespace BtcLean.Impl.ISA.RV64.Model
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Loop (Arrival)
 open BtcLean.Impl.ISA.RV64.Loop (Supplies)
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {c : Scene} {m : Memory} {a x : Word} {n k depth : Nat} {body : TxBody}
@@ -125,10 +124,10 @@ theorem room_at (used : arena.used m ≤ k) (valid : arena.Valid m) :
 
 /-- The hash calls and the runtime calls meet all contracts of the loop. -/
 theorem supplies (l : c.Fits) (same : body = c.body) :
-    Supplies permissions (library arena) arena.strict c.hashes signing silent body 0x1000 32 inner
+    Supplies permissions goLibrary arena.strict c.hashes signing silent body 0x1000 32 inner
       0x1000 32 fee 0x2000 where
-  calls := loop_library
-  signatures := Runtime.calls usable le_rfl signs
+  calls := loop_library (by decide)
+  signatures := Runtime.calls usable (by decide) performs le_rfl signs
   covers := hash_covers
   hash := by change 296 ≤ 0x1000 + 624; decide
   data := ⟨by decide, fun _ low _ => readable_pos (Nat.lt_of_lt_of_le (by decide) low)⟩

@@ -21,7 +21,6 @@ namespace BtcLean.Impl.ISA.RV64.Model
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Loop
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (names_rv64)
 
@@ -218,26 +217,26 @@ def silent : Service where
 /-- What CheckSignature needs. The caller may give it a signature cache, whose two
 methods need 264 bytes of stack. -/
 noncomputable def signing : Service :=
-  SigCache.service permissions (library arena) arena.strict 264 0 { silent with fee := 1 }
+  SigCache.service permissions goLibrary arena.strict 264 0 { silent with fee := 1 }
 
 /-- It needs 400 bytes of stack below the frames of CheckSignature and verifySigCheck. -/
 theorem signing_needs : signing.depth = 400 ∧ signing.fee = 1 := ⟨rfl, rfl⟩
 
 /-- CheckSignature returns the verdict of the check, with a signature cache and without
 one. -/
-theorem signs : SigCache.Checks permissions (library arena) arena.strict signing :=
+theorem signs : SigCache.Checks permissions goLibrary arena.strict signing :=
   SigCache.checks_held (Runtime.moves usable) Runtime.verifies fun _ room =>
     GoBump.strict_cached usable.1 room
 
 /-- The tools of the segwit verifier. -/
-theorem witness_services (l : c.Fits) : OpCheckSig.WitnessServices permissions (library arena)
+theorem witness_services (l : c.Fits) : OpCheckSig.WitnessServices permissions goLibrary
     arena.strict signing given 0x1000 32 c.start where
   texts t mem := linked l (witness_sub t mem)
   types k := constant l (type_sub k)
   tables t mem := constant l (driver_sub t mem)
   makes := Runtime.makes usable
-  sha := (Runtime.sha usable le_rfl).toShaCalls
-  wire := (linkage l).wires usable (by decide) le_rfl
+  sha := (Runtime.sha usable (by decide) performs le_rfl).toShaCalls
+  wire := (linkage l).wires usable performs (by decide) (by decide)
   checks := signs
   given := {
     code := linked l (by find_symbol code)
@@ -246,7 +245,7 @@ theorem witness_services (l : c.Fits) : OpCheckSig.WitnessServices permissions (
       barrier_off l⟩ }
 
 /-- The tools of the BIP143 hash. -/
-theorem hash_tools (l : c.Fits) : SegwitHash.Tools permissions (library arena) arena.strict 0x1000
+theorem hash_tools (l : c.Fits) : SegwitHash.Tools permissions goLibrary arena.strict 0x1000
     32 given c.start where
   texts t mem := linked l (witness_sub t (by
     simp only [SegwitHash.texts, List.cons_append, List.nil_append, List.mem_cons] at mem
@@ -256,11 +255,11 @@ theorem hash_tools (l : c.Fits) : SegwitHash.Tools permissions (library arena) a
   tables t mem := constant l (driver_sub t mem)
   types k := constant l (type_sub k)
   makes := Runtime.makes usable
-  sha := (Runtime.sha usable le_rfl).toShaCalls
-  wire := (linkage l).wires usable (by decide) le_rfl
+  sha := (Runtime.sha usable (by decide) performs le_rfl).toShaCalls
+  wire := (linkage l).wires usable performs (by decide) (by decide)
 
 /-- The tools of payToPubKeyHashScript. -/
-theorem pay_tools (l : c.Fits) : WitnessKeyHash.PayTools permissions (library arena) arena.strict
+theorem pay_tools (l : c.Fits) : WitnessKeyHash.PayTools permissions goLibrary arena.strict
     given c.start 0x1000 where
   code := linked l (by find_symbol code)
   objectJump := linked l (by find_symbol code)
@@ -278,14 +277,12 @@ theorem pay_tools (l : c.Fits) : WitnessKeyHash.PayTools permissions (library ar
   makes := Runtime.header usable
   grows := Runtime.lengthens usable
   moves := Runtime.moves usable
-  buffers := Runtime.buffers
+  buffers := Runtime.buffers usable
   copies := Runtime.copies usable
 
 /-- One library meets the contracts of the loop. -/
-theorem loop_library {depth : Nat} :
-    LoopLibrary permissions (library arena) arena.strict depth 32 :=
-  Runtime.loop_services usable le_rfl (Runtime.services (V := silent) (E := silent) (k := 0) usable
-    (by decide) (hash_covers (pool := fun _ => 0)) le_rfl
-    (SigCache.checks_nil (fun _ _ _ h => h) Runtime.verifies)).1.hash
+theorem loop_library {depth : Nat} (deep : 840 ≤ depth) :
+    LoopLibrary permissions goLibrary arena.strict depth 32 :=
+  Runtime.loop_services usable deep performs le_rfl
 
 end BtcLean.Impl.ISA.RV64.Model

@@ -32,10 +32,12 @@ theorem raise_frame (f : GoFrame p H a g I start m) (fits : k < a.top) (even : k
   have now : GoFrame p H a g I m m :=
     { f with
       bound := by rw [f.read f.guard.2.2]; exact f.bound
+      mark := by rw [f.read f.guard.2.2]; exact f.mark
       same := fun _ _ => rfl }
   have high := now.upward fits even
   exact { high with
     bound := by rw [← f.read f.guard.2.2]; exact high.bound
+    mark := by rw [← f.read f.guard.2.2]; exact high.mark
     same := f.same }
 
 /-- A slice as it looks from the higher base. -/
@@ -44,6 +46,7 @@ theorem raise_source (f : GoFrame p H a g I start m) (fits : k < a.top)
   have now : GoFrame p H a g I m m :=
     { f with
       bound := by rw [f.read f.guard.2.2]; exact f.bound
+      mark := by rw [f.read f.guard.2.2]; exact f.mark
       same := fun _ _ => rfl }
   exact ⟨h.1, ⟨h.2.1.1, fun i hi => now.raise_safe fits (h.2.1.2 i hi) (h.2.2.2 i hi)⟩,
     ⟨h.2.2.1, fun i hi => (now.raise_off fits).mpr (h.2.2.2 i hi)⟩⟩

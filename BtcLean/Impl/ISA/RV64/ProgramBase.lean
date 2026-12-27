@@ -122,7 +122,7 @@ structure ProgramBase (p : Permissions) (live I : Word → Prop) (respond : Stat
   /-- The code and the services of the segwit verifier. -/
   serves : OpCheckSig.WitnessTools p (Responds respond) H V (fun x => p.readable x ∧ I x) e' fee' m
   /-- The code and data of OP_CHECKSIG. -/
-  images : OpCheckSig.Images p I old S V E (checkArea old depth) (r 27) m
+  images : OpCheckSig.Images p H I old S V E (checkArea old depth) (r 27) m
   /-- The stack depths of OP_CHECKSIG. -/
   depths : OpCheckSig.Depths p H S V E (checkArea old depth)
   /-- The stack area covers the deepest calls. -/

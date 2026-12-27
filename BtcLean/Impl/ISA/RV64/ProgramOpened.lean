@@ -60,7 +60,7 @@ structure ProgramOpened (p : Permissions) (lib : Library) (H : GoHeap) (I : Word
   /-- The code and the services of the segwit verifier. -/
   serves : OpCheckSig.WitnessTools p lib H V (fun x => p.readable x ∧ I x) e' fee' m
   /-- The code and data of OP_CHECKSIG. -/
-  images : OpCheckSig.Images p I old S V E (checkArea old depth) g m
+  images : OpCheckSig.Images p H I old S V E (checkArea old depth) g m
   /-- Its stack depths. -/
   depths : OpCheckSig.Depths p H S V E (checkArea old depth)
   /-- The locking script. -/

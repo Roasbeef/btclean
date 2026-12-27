@@ -112,7 +112,10 @@ theorem redeemRun (f : GoFrame p H a g I m m) (own : GoOwned p H a I vm 440 m)
   dsimp only at at2 sp2 g2 c10 f2 grown2 outer2 count2 field2 slots2
   subst pc
   have f2 : GoFrame p H a g I m m2 :=
-    { f2 with bound := f.bound, same := fun x mem => (f2.same x mem).trans (f1.same x mem) }
+    { f2 with
+      bound := f.bound
+      mark := f.mark
+      same := fun x mem => (f2.same x mem).trans (f1.same x mem) }
   have frameEngine : DisjointRead a.sp 296 vm 440 := by
     simpa [word] using own.frame f (off := 0) (l := 296) (by omega)
   have frameText {b : Word} {k : Nat} (span : Span a.Off b k) : DisjointRead a.sp 296 b k := by
@@ -170,7 +173,10 @@ theorem redeemRun (f : GoFrame p H a g I m m) (own : GoOwned p H a I vm 440 m)
     (fun i hi => (f4.same _ (script.2 i hi)).trans (contents i hi)) size fits small valid) ?_
   rintro t ⟨at5, sp5, g5, nil, f5, grown5, byte5, slot5⟩
   have f5 : GoFrame p H a g I m t.mem :=
-    { f5 with bound := f.bound, same := fun x mem => (f5.same x mem).trans (f4.same x mem) }
+    { f5 with
+      bound := f.bound
+      mark := f.mark
+      same := fun x mem => (f5.same x mem).trans (f4.same x mem) }
   have field5 (off k : Nat) (fits : off + k ≤ 440) :
       readLE t.mem (vm + word off) k = readLE m2 (vm + word off) k :=
     (Taproot.read_kept byte5 (own.off.field off k fits)).trans

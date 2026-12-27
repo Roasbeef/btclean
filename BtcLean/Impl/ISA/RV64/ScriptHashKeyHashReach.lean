@@ -51,7 +51,7 @@ theorem keyHashReach (services : Services p lib H S V E e fee e' fee' k)
     (keyItem : NewEngine.SliceAt m (q + word (24 * (d + 1))) keyPtr (word key.length) (word keyCap))
     (keyRead : Span I keyPtr key.length ∧ Span p.readable keyPtr key.length ∧
       ∀ i (hi : i < key.length), m (keyPtr + word i) = key[i].toBitVec)
-    (caps : key.length ≤ keyCap ∧ keyCap < 2 ^ 63)
+    (caps : key.length ≤ keyCap ∧ keyCap < 2 ^ 63) (short : key.length ≤ 520)
     (room : H.charge 20 + fee + (H.charge 1 + H.charge 21 + H.charge 24) + rest ≤ H.room heap)
     (even : ra &&& ~~~1 = ra) :
     Served p lib (fun u => (Hash160.hash160 key = inner ∧ ∃ J heap' ordinal count,
@@ -105,7 +105,7 @@ theorem keyHashReach (services : Services p lib H S V E e fee e' fee' k)
     size script1 (by rw [form]; rfl) (by simp) ?_ ready1 valid (by omega) (by decide) (by omega)
     (kept_slice slots1 (by omega) top1) ⟨keyRead.1.mono wide, keyRead.2.1⟩
     (fun i hi => (same1 _ (keyRead.1.2 i hi)).trans (keyRead.2.2 i hi))
-    (by rw [keyNat]; exact caps) (by omega) fun t2 heap2 left at2 => ?_
+    (by rw [keyNat]; exact caps) (by omega) (by omega) fun t2 heap2 left at2 => ?_
   · have whole : Spend.Parses (118 :: 169 :: 20 :: (inner ++ [136, 172])) :=
       form ▸ script.valid
     obtain ⟨token, tail, read, ok⟩ := (Spend.parses_cons ..).mp whole

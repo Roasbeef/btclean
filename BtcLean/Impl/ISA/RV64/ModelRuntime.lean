@@ -53,7 +53,7 @@ def respond (s : State) : Option State :=
   else if s.pc = btcdRV64GrowSliceBase then
     some (ret s (arena.top s.mem) (s.regs 11) (s.regs 11)
       (arena.take s.mem (s.regs 11).toNat fun i => s.mem (s.regs 10 + word i)))
-  else some (plan arena s).2
+  else (plan arena s).map (·.2)
 
 variable {s t : State} {m : Memory} {n k : Nat} {x : Word} {protect : Word → Prop}
 

@@ -40,7 +40,8 @@ private theorem table_reply (call : FetchPrevOut.TableCall permissions sp g n s)
   unfold respond
   rw [ite_eq_right (by rw [pc]; decide), ite_eq_right (by rw [pc]; decide),
     ite_eq_right (by rw [pc]; decide), plan_slice (n := 8 * n.toNat) pc (by
-      rw [call.type, call.size.2, show width btcdRV64TxOutPointerTypeBase = 8 by decide])]
+      rw [call.type, call.size.2, show width btcdRV64TxOutPointerTypeBase = 8 by decide]),
+    Option.map_some]
 
 /-- The runtime answers the request for the table. -/
 theorem table_runtime (used : arena.used start.mem = k) (few : k + n.toNat ≤ 7 * 2 ^ 49 - 2 ^ 23)

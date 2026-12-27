@@ -55,7 +55,8 @@ theorem record_output (l : c.Fits) (paid : c.outs[c.index]? = some coin)
     (pk : c.pk = coin.scriptPubKey.code.val) (same : ∀ x, given x → m x = c.start x) :
     readLE m (Scene.record + 8) 8 = 0x9000 ∧ count m (Scene.record + 8) = c.pk.length ∧
       Spend.TxRead.output m Scene.record = coin ∧
-      c.pk.length ≤ (readLE m (Scene.record + 24) 8).toNat := by
+      c.pk.length ≤ (readLE m (Scene.record + 24) 8).toNat ∧
+        (readLE m (Scene.record + 24) 8).toNat < 2 ^ 63 := by
   have few := l.pk
   have cell (k : Nat) (lt : k < 8) : readLE m (Scene.purse + word (8 * k)) 8 = c.coin k :=
     have at_ : (Scene.purse + word (8 * k)).toNat = 0xe0000010008000 + 8 * k := by

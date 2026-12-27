@@ -69,7 +69,7 @@ private theorem answered (used : arena.used s.mem = k) (few : k + (n + 7) / 8 �
   omega
 
 private theorem planned (one : s.pc ≠ btcdRV64ConcatString4Base) (two : s.pc ≠ btcdRV64ConvTBase)
-    (three : s.pc ≠ btcdRV64GrowSliceBase) : respond s = some (plan arena s).2 := by
+    (three : s.pc ≠ btcdRV64GrowSliceBase) : respond s = (plan arena s).map (·.2) := by
   unfold respond
   rw [ite_eq_right one, ite_eq_right two, ite_eq_right three]
 
@@ -78,7 +78,8 @@ private theorem object_reply (call : NewEngine.ObjectCall permissions root g lin
     respond s = some (ret s (arena.top s.mem) 0 0 (arena.take s.mem n fun _ => 0)) := by
   obtain ⟨pc, -, -, -, kind, -⟩ := call
   subst size kind
-  rw [planned (by rw [pc]; decide) (by rw [pc]; decide) (by rw [pc]; decide), plan_object pc rfl]
+  rw [planned (by rw [pc]; decide) (by rw [pc]; decide) (by rw [pc]; decide), plan_object pc rfl,
+    Option.map_some]
 
 private theorem slice_reply (call : StackCall permissions root g link cap s) :
     respond s = some (ret s (arena.top s.mem) 0 0 (arena.take s.mem (24 * cap) fun _ => 0)) := by
@@ -86,7 +87,7 @@ private theorem slice_reply (call : StackCall permissions root g link cap s) :
   rw [planned (by rw [pc]; decide) (by rw [pc]; decide) (by rw [pc]; decide),
     plan_slice (n := 24 * cap) pc (by
       rw [kind, number, show width btcdRV64ByteSliceTypeBase = 24 by decide, word,
-        BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)])]
+        BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]), Option.map_some]
 
 /-- The runtime answers a request for an object. -/
 theorem object_runtime (used : arena.used start.mem = k)

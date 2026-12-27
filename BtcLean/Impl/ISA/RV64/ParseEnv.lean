@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.GoFrame
 import BtcLean.Impl.ISA.RV64.ParsePlace
 
 /-!
@@ -30,6 +31,8 @@ structure World (p : Permissions) (H : GoHeap) (a : StackArea) (thread vm : Word
   guard : Span (a.Input p H m) (thread + 16) 8
   /-- The stack has room. -/
   bound : (readLE m (thread + 16) 8).toNat + a.depth ≤ a.sp.toNat
+  /-- The byte that the hash functions set. -/
+  mark : H.marks → H.Marked p thread (readLE m (thread + 16) 8).toNat
   /-- The write barrier is off. -/
   barrier : Span (a.Input p H m) btcdRV64Barrier 4 ∧ readLE m btcdRV64Barrier 4 = 0
   /-- The script flags of the engine. -/
@@ -80,6 +83,7 @@ theorem World.callee (world : World p H a thread vm flags m) (held : a.Held p H)
       change _ + d ≤ (a.sp - word k).toNat
       rw [StackArea.below_nat (by omega)]
       omega
+    mark := world.mark
     barrier := ⟨wide world.barrier.1, world.barrier.2⟩
     flags := ⟨wide world.flags.1, world.flags.2⟩
     data := fun t mem => ⟨wide (world.data t mem).1, (world.data t mem).2⟩
@@ -95,6 +99,7 @@ theorem World.after (world : World p H a thread vm flags m) (place : Place p H a
     used := world.used.after step
     guard := wide world.guard
     bound := by rw [step.read world.guard]; exact world.bound
+    mark := by rw [step.read world.guard]; exact world.mark
     barrier := ⟨wide world.barrier.1, (step.read world.barrier.1).trans world.barrier.2⟩
     flags := ⟨wide world.flags.1, (step.read world.flags.1).trans world.flags.2⟩
     data := fun t mem => ⟨wide (world.data t mem).1, fun i hi =>

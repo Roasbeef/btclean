@@ -40,7 +40,7 @@ theorem leads_blank (prog : Program p m) (call : SingleCall p m r n c) :
     Leads p lib ⟨2883192#64, r, m⟩ fun t => t.pc = 2883320#64 ∧
       (t.regs 10 = r 10 ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12) ∧
         SingleStage p m r t.regs t.mem := by
-  obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, total, apart⟩ := call
+  obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, total, apart, spare⟩ := call
   have code := prog.methods .ripemd160Single
   rv_run code
   refine leads_branch (fun _ => ?_) fun no =>
@@ -57,7 +57,7 @@ theorem leads_fresh (call : SingleCall p m r n c) (stage : SingleStage p m r u h
       (t.regs 5 = r 2 - 104#64 ∧ t.regs 10 = r 10 ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12) ∧
         SingleStage p m r t.regs t.mem ∧
           GoShortDigest.Stream .ripemd160 t.mem (r 2 - 104#64) [] := by
-  obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, total, apart⟩ := call
+  obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, total, apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, changes⟩ := stage
   obtain ⟨u10, u11, u12⟩ := regs
   have code := prog.methods .ripemd160Single
@@ -80,7 +80,7 @@ theorem leads_taken (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
     Leads p lib ⟨2883434#64, u, heap⟩ fun t =>
       t.pc = 2883446#64 ∧ SingleStage p m r t.regs t.mem ∧
         GoShortDigest.Stream .ripemd160 t.mem (r 2 - 104#64) (slice m (r 10) n) := by
-  obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, total, apart⟩ := call
+  obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, total, apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, changes⟩ := stage
   obtain ⟨u5, u10, u11, u12⟩ := regs
   have code := prog.methods .ripemd160Single
@@ -90,7 +90,7 @@ theorem leads_taken (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
   rv_run code
   rv_go_call leads_write (n := n) (c := c) (msg := []) ‹_› keep
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      by rw [BitVec.sub_eq_add_neg] at empty; exact empty, none, ?_⟩
+      by rw [BitVec.sub_eq_add_neg] at empty; exact empty, none, ?_, ?_⟩
     with q h₃ last ⟨_, _, _, held⟩
   simp only [writes, ↓readPut, subLiteral, addLiterals, BitVec.add_assoc] at last
   rw [List.nil_append, Core.Sha.slice_changes changes (by region),
@@ -108,7 +108,7 @@ theorem leads_local (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
     Leads p lib ⟨2883446#64, u, heap⟩ fun t =>
       t.pc = 2883538#64 ∧ SingleStage p m r t.regs t.mem ∧
         slice t.mem (r 2 - 124#64) 20 = Ripemd160.ripemd160 msg := by
-  obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, -, apart⟩ := call
+  obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, -, apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, changes⟩ := stage
   have code := prog.methods .ripemd160Single
   rv_run code 342
@@ -138,7 +138,7 @@ theorem leads_placed (call : SingleCall p m r n c) (stage : SingleStage p m r u 
     Leads p lib ⟨2883538#64, u, heap⟩ (GoReturned ⟨2883192#64, r, m⟩
       [(r 2 - 600#64, 600), (r 2 + 8#64, 32)] fun _ out =>
         slice out (r 2 + 8#64) 20 = Ripemd160.ripemd160 msg) := by
-  obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, -, apart⟩ := call
+  obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, -, apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, changes⟩ := stage
   have code := prog.methods .ripemd160Single
   rv_run code

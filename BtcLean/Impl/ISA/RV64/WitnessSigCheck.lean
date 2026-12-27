@@ -117,7 +117,7 @@ theorem sliceArg {a : StackArea} {m : Memory} {q cap : Word} {bytes : List UInt8
     (at_ : cap = readLE start (q + 16) 8) (small : cap.toNat < 2 ^ 63) :
     Ecdsa.Slice (a.Input p H m) m (readLE start q 8) (word bytes.length) cap bytes where
   size := rfl
-  room := ⟨by rw [at_]; exact h.room, small⟩
+  room := ⟨by rw [at_]; exact h.room.1, small⟩
   span := h.span.mono fun x ⟨read, mem⟩ => ⟨read, f.off x mem, f.safe x mem⟩
   bytes := by
     have fits := h.room

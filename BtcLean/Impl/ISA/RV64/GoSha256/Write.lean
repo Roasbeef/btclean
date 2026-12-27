@@ -84,7 +84,7 @@ theorem filled (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem
     Leads p lib ⟨4140104#64, u, heap⟩ (Wrote m r n msg) := by
   have next {u heap} := advance (k := k) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, size', changes, held, used, sum, variant⟩ := stage
   have code := prog.methods .sha256Write
   have small : msg.length % 64 < 64 := Nat.mod_lt _ (by decide)
@@ -140,7 +140,7 @@ theorem filling (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.me
     Leads p lib ⟨4140070#64, u, heap⟩ (Wrote m r n msg) := by
   have next {u heap} := filled (k := k) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, size', changes, held, used, sum, variant⟩ := stage
   have code := prog.methods .sha256Write
   have small : msg.length % 64 < 64 := Nat.mod_lt _ (by decide)
@@ -180,7 +180,7 @@ theorem leads_write (prog : Program p m)
   have first {u heap} := continuing (k := 0) (u := u) (heap := heap) keep call
   have fill {k u heap} := filling (k := k) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   have code := prog.methods .sha256Write
   have small : msg.length % 64 < 64 := Nat.mod_lt _ (by decide)
   have used : readLE m (r 10 + 96#64) 8 = BitVec.ofNat 64 (msg.length % 64) := by

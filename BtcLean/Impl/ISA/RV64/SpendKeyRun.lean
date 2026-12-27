@@ -76,7 +76,7 @@ theorem runs_taprootKey {coin : Coin} (size : key.length = 32) (short : sig.leng
     ∃ vm pair main alt s,
       ReturnedKey access Live respond old vm pair main alt (keyRegs flags 0 0)
         (keyMem key [coin.output] (keyWit short small .none)) 0x40010000 (word 0) s ∧
-      Served access (library arena) (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
+      Served access spendLibrary (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
         (t.regs 10 == 0) = Script.scriptCheck flags [coin] 0 (keySpending key short small .none))
         (invoke s 0x10000) := by
   have body := keySpending_body size short small .none

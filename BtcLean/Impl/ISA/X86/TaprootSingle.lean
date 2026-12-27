@@ -121,7 +121,7 @@ private theorem absorb (h : Digest (Runs (here + 2008) sp g) fields cost msg [] 
       Served p lib post t) : Served p lib post s := by
   refine .block (passOutput h env) fun t ⟨ht, tm, t0, t3, t1, t7, t6⟩ => ?_
   replace t6 := t6.trans arg
-  obtain ⟨short, full⟩ := env.inputs.single one lt
+  obtain ⟨short, full, -⟩ := env.inputs.single one lt
   have frame := ht.ready.locals.frame
   have table : writerAssert.Table p H t.mem (t.regs 0) := by
     have hidden : writerAssert.Table p H t.mem (s.regs 0) := by

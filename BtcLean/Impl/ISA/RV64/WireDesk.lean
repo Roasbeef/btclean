@@ -125,9 +125,9 @@ theorem Desk.write (h : Desk p H S k n link first cost msg m) {e cap : Nat} {src
     (short : S.kind.Fits (msg.length + input.length)) (cash : cost + S.kind.fee ≤ H.room first)
     (next : ∀ t, t.pc = u.regs 1 → t.regs 2 = S.sp → t.regs 27 = S.g → t.regs 11 = 0 →
       GoEffect p writerAssert H S.sp (S.marks m 32) S.kind.fee m t.mem →
-      Desk p H S k n link first (cost + S.kind.fee) (msg ++ input) t.mem → Served p lib post t) :
-    Served p lib post u :=
-  h.toBench.write serves deep space pc even stack thread object ptr len room enough mem source
+      Desk p H S k n link first (cost + S.kind.fee) (msg ++ input) t.mem → Served p lib post t)
+    (legal : cap < 2 ^ 63 := by decide) : Served p lib post u :=
+  h.toBench.write serves deep space pc even stack thread object ptr len room enough legal mem source
     apart bytes short cash fun t tpc t2 t27 t11 effect bench =>
       next t tpc t2 t27 t11
         (effect.mono fun r mem => by

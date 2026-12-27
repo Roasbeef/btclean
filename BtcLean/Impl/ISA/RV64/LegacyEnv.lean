@@ -113,6 +113,7 @@ theorem Env.after (env : Env p H S c code m) (frame : Frame p H S c code.length)
     whole := fun x low high => step.grown.live x (env.whole x low high)
     guard := wide env.guard
     bound := by rw [step.read env.guard]; exact env.bound
+    mark := by rw [step.read env.guard]; exact env.mark
     script := wide env.script
     bytes := fun i hi => (step.byte (env.script.2 i hi)).trans (env.bytes i hi)
     slot := wide env.slot
