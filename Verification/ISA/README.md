@@ -3113,6 +3113,11 @@ of the little-endian order and, on x86-64, two entries in the jump tables of
 needs no new image.
 Replay with `lake build BtcLean.Impl.ISA.AmountImages`.
 
+[SigHashesImages](../../BtcLean/Impl/ISA/SigHashesImages.lean) binds the type
+descriptor of `TxSigHashes`. `newTxSigHashes` asks the allocator for an object of
+this type if the caller of NewEngine passes no cached hashes. Core needs no new
+image. Replay with `lake build BtcLean.Impl.ISA.SigHashesImages`.
+
 [GrowImages](../../BtcLean/Impl/ISA/GrowImages.lean) binds the code that makes a
 `bytes.Buffer` larger: `grow`, `growSlice` and the function that it defers. It
 also binds two runtime functions that they call, `memclrNoHeapPointers` and

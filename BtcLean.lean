@@ -12325,6 +12325,7 @@ import BtcLean.Impl.ISA.FrameSeat
 import BtcLean.Impl.ISA.LentBytes
 import BtcLean.Impl.ISA.ObjectSeat
 import BtcLean.Impl.ISA.SigHashesElems
+import BtcLean.Impl.ISA.SigHashesImages
 import BtcLean.Impl.ISA.SpentKind
 import BtcLean.Impl.ISA.SpentRows
 import BtcLean.Impl.ISA.SpentTable
