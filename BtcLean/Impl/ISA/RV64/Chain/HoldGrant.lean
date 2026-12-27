@@ -179,8 +179,8 @@ theorem HoldRun.born (run : HoldRun G V C S H f n s t l W c depth e q m) (lib : 
     (call : Leads G.p G.lib ⟨pc, q, m⟩ (Returned G ⟨pc, q, m⟩ rs k fun q' heap =>
       ∃ j, (∀ r ∈ news j, Fresh G m heap [] r) ∧ out j q' heap))
     (sub : Covered rs f) (cheap : k ≤ e)
-    (next : ∀ j q' heap, (out j q' heap ∧ ∀ r ∈ news j, Fresh G H.entry.mem heap [] r ∧ Off G r ∧
-        Away r s.ranges ∧ Away r H.kept) →
+    (next : ∀ j q' heap, (out j q' heap ∧ (∀ r ∈ H.kept, Same r m heap) ∧ ∀ r ∈ news j,
+        Fresh G H.entry.mem heap [] r ∧ Off G r ∧ Away r s.ranges ∧ Away r H.kept) →
       HoldRun G V C S (H.hosting (news j) heap) f n s t l W c depth (e - k) q' heap →
       Spares f rs m heap → Frozen G.p m heap → Leads G.p G.lib ⟨q 1, q', heap⟩ post) :
     Leads G.p G.lib ⟨pc, q, m⟩ post := by
@@ -210,7 +210,7 @@ theorem HoldRun.born (run : HoldRun G V C S H f n s t l W c depth e q m) (lib : 
     (run.index.lock.same (same (.head _) one)) (same (.tail _ (.head _)) two)
     (fun x hit => third x ((show Part (H.v + 8#64, 24) (H.v, 32) by region) x hit))
     ((third.read (by region)).trans run.index.free) top thread
-  refine next j q' heap ⟨result, fun r mem => ⟨fresh r mem,
+  refine next j q' heap ⟨result, quiet, fun r mem => ⟨fresh r mem,
       (fresh r mem).off run.now.first fun _ mem => (nomatch mem), near r mem,
       fun u at_ => own.away r mem u (List.mem_append_right _ at_)⟩⟩
     ⟨⟨{ now with held := fun r mem => ?_ }, { pool with away := ?_ },

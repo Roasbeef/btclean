@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.OwnRun
 import BtcLean.Impl.ISA.RV64.Chain.HoldGrant
+import BtcLean.Impl.ISA.RV64.Chain.HoldNext
 
 /-!
   # A new block node becomes an input
@@ -52,14 +53,12 @@ theorem HoldRun.own (run : HoldRun G V C S H ((a, 120) :: f) n s t l W c depth e
     (coins : CoinLibrary G V C H.b) (grants : Grants G S H ms)
     (made : ∀ r ∈ (a, 120) :: ns, Fresh G H.entry.mem m [] r) (kept : ∀ r ∈ ns, r ∈ H.kept)
     (near : ∀ r ∈ ms, Away r ns) (near' : ∀ r ∈ s.ranges, Away r ns)
-    (far : ∀ r ∈ ms, Away r s.ranges) (first : ∀ r ∈ ms, r ∈ H.old) (base : u 2 = H.entry.base)
+    (far : ∀ r ∈ ms, Away r s.ranges) (first : ∀ r ∈ ms, r ∈ H.old)
     (obj : Owned G.p.readable G.p.writable 8 (a, 120)) :
     HoldRun G V C (S.keep m ((a, 112) :: ns)) (H.rest m e f ms (s.grow a).ranges) f []
       (s.grow a) t l (Function.update W a (readLE m (a + 112#64) 1)) c depth e q m ∧
     Grants G (S.keep m ((a, 112) :: ns)) (H.rest m e f ms (s.grow a).ranges) ms ∧
-    (∀ r ∈ ms ++ (s.grow a).ranges, Fresh G H.entry.mem m H.old r) ∧
-    ∀ out o, Returned G ⟨pc, u, m⟩ (H.rest m e f ms (s.grow a).ranges).entry.writes e out o →
-      Returned G ⟨pc, u, H.entry.mem⟩ H.entry.writes H.entry.cost out o := by
+    HoldNext G H (H.rest m e f ms (s.grow a).ranges).entry (ms ++ (s.grow a).ranges) := by
   have more : Extends S (S.keep m ((a, 112) :: ns)) := extends_keep run.now.world.still
   have byte : Part (a + 112#64, 1) (a, 120) := by region
   have field : Part (a, 112) (a, 120) := by region
@@ -91,15 +90,7 @@ theorem HoldRun.own (run : HoldRun G V C S H ((a, 120) :: f) n s t l W c depth e
   have last : ∀ r ∈ (a, 112) :: ns, Lasting G m r := List.forall_mem_cons.mpr
     ⟨((made _ (.head _)).lasting run.now.first fun _ mem => (nomatch mem)).part field,
       fun r mem => (made r (.tail _ mem)).lasting run.now.first fun _ mem => (nomatch mem)⟩
-  have now : Now G S ⟨u 2, H.entry.writes, H.entry.cost, H.entry.mem⟩ H.sp depth
-      (holdRanges H.i H.v f) (holdRanges H.i H.v f ++ H.kept) n e m := by
-    rw [base]
-    exact run.now
   have self {v : List (Word × Nat)} : Covered v v := fun r mem => ⟨r, mem, .refl⟩
-  have pool' : Pool G S ⟨u 2, H.entry.writes, H.entry.cost, H.entry.mem⟩ H.sp
-      (holdRanges H.i H.v f) (ms ++ (s.grow a).ranges) m := by
-    rw [base]
-    exact pool
   have far₀ : ∀ r ∈ ms ++ (s.grow a).ranges, Away r ((a, 112) :: ns) := fun r mem => by
     rcases List.mem_append.mp mem with mem | mem
     · exact List.forall_mem_cons.mpr ⟨((old r (grants r mem).1 _ inside).symm.mono field).symm,
@@ -108,11 +99,14 @@ theorem HoldRun.own (run : HoldRun G V C S H ((a, 120) :: f) n s t l W c depth e
       · exact List.forall_mem_cons.mpr ⟨by region, fun u at_ =>
           (old u (kept u at_) _ inside).symm.mono byte⟩
       · exact List.forall_mem_cons.mpr ⟨((away r mem).mono field).symm, near' r mem⟩
-  obtain ⟨own, pool₂, fresh, finish⟩ := (now.less self front self le_rfl le_rfl).own_run (r := u)
-    (pc := pc) pool' last self self (fun r mem => List.forall_mem_cons.mpr
+  have whole (pc : Word) (u : Nat → Word) (base : u 2 = H.entry.base) := by
+    have now := run.now.less self front self le_rfl le_rfl
+    have entry : H.entry = ⟨u 2, H.entry.writes, H.entry.cost, H.entry.mem⟩ := by rw [base]
+    rw [entry] at now pool
+    exact now.own_run (pc := pc) pool last self self (fun r mem => List.forall_mem_cons.mpr
       ⟨((node.away _ (.head _) r (List.mem_append_left _ mem)).mono field).symm, fun u at_ =>
         (run.clear u (kept u at_) r mem).symm⟩) far₀
-  rw [base] at own pool₂
+  obtain ⟨own, pool₂, fresh, -⟩ := whole 0#64 (fun _ => H.entry.base) rfl
   have mapsAway : ∀ r ∈ ms, Away r (holdRanges H.i H.v f) := maps.away
   have cross : ∀ r ∈ ms, Away r (s.grow a).ranges := fun r mem u at_ => by
     rcases order at_ with rfl | at_
@@ -139,7 +133,8 @@ theorem HoldRun.own (run : HoldRun G V C S H ((a, 120) :: f) n s t l W c depth e
         single := fun r mem u at_ ne => ?_
         apart := fun r mem => ?_
         apart₁ := fun r mem u at_ => ?_
-        off := fun r mem => ?_ }⟩, coins.extend run.coins more⟩, fun r mem => ?_, ?_, finish⟩
+        off := fun r mem => ?_ }⟩, coins.extend run.coins more⟩,
+      fun r mem => ?_, ⟨rfl, fun r m' new => ?_, fun pc u out o base => ?_⟩⟩
   · rcases List.mem_append.mp mem with mem | mem
     · exact own.held r mem
     · exact pool₂.held r (List.mem_append_left _ mem)
@@ -168,12 +163,13 @@ theorem HoldRun.own (run : HoldRun G V C S H ((a, 120) :: f) n s t l W c depth e
     · exact index.off r mem
   · exact ⟨mem, pool₂.able r (List.mem_append_left _ mem), (grants r mem).2.2.1,
       pool₂.mine r (List.mem_append_left _ mem)⟩
-  · intro r mem
+  · refine new.chain (fun r mem => ?_) run.now.live
     rcases List.mem_append.mp mem with at_ | at_
     · exact fun x hit => ⟨(grants r at_).2.1 x hit |>.1, (grants r at_).2.1 x hit |>.2.1,
         (maps.held r at_ x hit).live, fun _ => ⟨r, first r at_, hit⟩⟩
     · rcases order at_ with rfl | at_
       · exact plain.more (List.nil_subset _)
       · exact run.fresh r at_
+  · exact (whole pc u base).2.2.2 out o
 
 end BtcLean.Impl.ISA.RV64.Chain
