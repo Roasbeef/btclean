@@ -65,8 +65,8 @@ theorem leads_txHash_plain (rt : Runtime G) (msg : MessageLibrary G)
   have len : tx.txid.bytes.length = 32 := tx.txid.length_val
   change Symbolic.Bytes _ _ tx.txid.bytes at hash
   xgo_run
-  refine leads_have (fun heap => Symbolic.Bytes heap (q 0) tx.txid.bytes) (by xgo_hash hash with len)
-    fun hash => ?_
+  refine leads_have (fun heap => Symbolic.Bytes heap (q 0) tx.txid.bytes)
+    (by xgo_hash hash with len) fun hash => ?_
   xgo_meet 0x77a8a6 [1 ↦ r 0, 0 ↦ q 0] with v heap
   xgo_run
   xgo_return

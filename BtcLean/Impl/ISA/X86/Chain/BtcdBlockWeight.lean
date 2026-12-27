@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.BlockAt
 import BtcLean.Impl.ISA.X86.Chain.BtcdTxSize
+import BtcLean.Impl.ISA.X86.Chain.Go.BlockAt
 import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 
 /-!
@@ -17,7 +17,7 @@ import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (Given Pointers TxAt BlockAt Now count_lt)
+open BtcLean.Impl.ISA.RV64.Go (Given Pointers TxAt Now count_lt)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 open BtcLean.Serialize (Codec)
@@ -70,7 +70,7 @@ theorem leads_strippedSizes {post : State → Prop} {r₀ : Nat → Word} {m₀ 
 set_option maxRecDepth 65536 in
 /-- SerializeSizeStripped returns the size of the block without witnesses. -/
 theorem leads_blockBaseSize (code : Linked G.p BtcdSizesAMD64.image m) {b : BtcLean.Block}
-    (ready : Ready G S r m [] [] (G.deep + 56) 0) (at_ : BlockAt G.base S (r 0) b) :
+    (ready : Ready G S r m [] [] (G.deep + 56) 0) (at_ : BlockAt G S (r 0) b) :
     Leads G.p G.lib ⟨btcdAMD64BlockBaseSizeBase, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64BlockBaseSizeBase, r, f, m, fs⟩ [] 0 fun q _ =>
         q 0 = BitVec.ofNat 64 b.strippedSize) := by
@@ -140,7 +140,7 @@ theorem leads_fullSizes {post : State → Prop} {r₀ : Nat → Word} {m₀ : Me
 set_option maxRecDepth 65536 in
 /-- SerializeSize returns the size of the block. -/
 theorem leads_blockSize (code : Linked G.p BtcdSizesAMD64.image m) {b : BtcLean.Block}
-    (ready : Ready G S r m [] [] (G.deep + 24 + 56) 0) (at_ : BlockAt G.base S (r 0) b) :
+    (ready : Ready G S r m [] [] (G.deep + 24 + 56) 0) (at_ : BlockAt G S (r 0) b) :
     Leads G.p G.lib ⟨btcdAMD64BlockSizeBase, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64BlockSizeBase, r, f, m, fs⟩ [] 0 fun q _ =>
         q 0 = BitVec.ofNat 64 b.size) := by
@@ -168,7 +168,7 @@ set_option maxRecDepth 65536 in
 theorem leads_blockWeight (code : Linked G.p BtcdSizesAMD64.image m) {b : BtcLean.Block}
     (ready : Ready G S r m [] [] (G.deep + 120) 0)
     (shown : Shown (reads G.p) 8 (r 0, 8)) (own : Within S.I (r 0, 8))
-    (at_ : BlockAt G.base S (S.data (r 0)) b) :
+    (at_ : BlockAt G S (S.data (r 0)) b) :
     Leads G.p G.lib ⟨btcdAMD64BlockWeightBase, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64BlockWeightBase, r, f, m, fs⟩ [] 0 fun q _ =>
         q 0 = BitVec.ofNat 64 b.weight) := by
