@@ -39,6 +39,8 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CBlockIndex::BuildSkip` | Core RV64 | [`leads_buildSkip`](../BtcLean/Impl/ISA/RV64/Chain/BuildSkip.lean) |
 | `CBlockHeader::GetHash` | Core RV64 | [`leads_blockHash`](../BtcLean/Impl/ISA/RV64/Chain/BlockHash.lean) |
 | `CheckBlockHeader` | Core RV64 | [`leads_checkBlockHeader`](../BtcLean/Impl/ISA/RV64/Chain/CheckBlockHeader.lean) |
+| `std::sort` for block times | Core RV64 | [`leads_sortBlockTimes`](../BtcLean/Impl/ISA/RV64/Chain/SortBlockTimes.lean) |
+| `ContextualCheckBlockHeader` | Core RV64 | [`leads_contextualCheckBlockHeader`](../BtcLean/Impl/ISA/RV64/Chain/ContextualCheckBlockHeader.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
 | `CScript::GetSigOpCount` | Core RV64 | [`leads_sigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOps.lean) |
 | `GetLegacySigOpCount` | Core RV64 | [`leads_legacySigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/LegacySigOps.lean) |

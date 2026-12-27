@@ -62,8 +62,10 @@ theorem leads_bits (host : Host p lib cell m) (code : HeaderCode p m)
   refine leads_branch (fun same => ?_) fun other => ?_
   · have same : x.bits = want := UInt32.toBitVec_inj.mp ((signed_same _ _).mp same)
     rv_run code' 120
-    exact .done (.inl ⟨by rw [value, same], rfl, busy.keeps (by dsimp only; rv_keeps), site, changed, later⟩)
-  · refine .done (.inr ⟨fun yes => other ?_, rfl, busy.keeps (by dsimp only; rv_keeps), site, changed, later⟩)
+    exact .done (.inl ⟨by rw [value, same], rfl, busy.keeps (by dsimp only; rv_keeps), site,
+      changed, later⟩)
+  · refine .done (.inr ⟨fun yes => other ?_, rfl, busy.keeps (by dsimp only; rv_keeps), site,
+      changed, later⟩)
     rw [value, Option.some.injEq] at yes
     rw [yes]
 

@@ -131,8 +131,8 @@ theorem leads_rejectWarp (cover : Cover p lib H shows) (site : Site p H P a x la
   rv_heap (desk.invalid (cell := cell) (code := 4#64) .block now x1 y1 (by omega) fresh host
     ready.text cover.heaps (now.room room 2 (by decide)) (few := by decide))
     with q out same keeps ⟨q10, step, now⟩
-  refine (return_second (cell := cell) cover site ⟨⟨by rv_fact, by rv_fact, by rv_keeps⟩, by rv_fact,
-    by rv_fact, host, ready⟩ q10 now x1 y1).frozen keep |>.mono ?_
+  refine (return_second (cell := cell) cover site ⟨⟨by rv_fact, by rv_fact, by rv_keeps⟩,
+    by rv_fact, by rv_fact, host, ready⟩ q10 now x1 y1).frozen keep |>.mono ?_
   rintro ⟨_, w, fin⟩ ⟨⟨rfl, w8, now, host, code, done⟩, same⟩
   exact ⟨rfl, refused site frame (later.frozen same) done (by decide) w8 now host code⟩
 

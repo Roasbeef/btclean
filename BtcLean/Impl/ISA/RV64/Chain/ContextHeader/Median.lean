@@ -227,8 +227,8 @@ theorem leads_median (moves : lib.Covers (moveLibrary p)) (site : Site p H P a x
   rv_run code' 142
   rw [value]
   refine gather (cell := cell) (a := a) (es := (r 14, last) :: rest) (j := 10)
-    (n := rest.length + 1) (t := BitVec.ofNat 64 x.time.toNat) stack rfl (by decide) (fun u heap frame => ?_) ?_
-    site.branch ?_
+    (n := rest.length + 1) (t := BitVec.ofNat 64 x.time.toNat) stack rfl (by decide)
+    (fun u heap frame => ?_) ?_ site.branch ?_
   · exact compare moves site (by rw [List.length_cons]; omega) (slots_stamp _ rfl) frame
   · refine ⟨frame.keeps (by rv_keeps), ?_, ?_, ?_, ?_, ?_, changed, later⟩
     case refine_5 => intro j le lt; omega
