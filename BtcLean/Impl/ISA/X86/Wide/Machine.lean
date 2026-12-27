@@ -272,6 +272,23 @@ def truncated (n : Nat) (x : Float) : BitVec n :=
   else if x < 2147483648 ∧ -2147483649 < x then x.toInt64.toBitVec.setWidth n
   else BitVec.intMin n
 
+/-- The state after a repeated store of elements of `k` bytes. -/
+def filled (s : State) (k : Nat) (mem : Memory) : Option State :=
+  if s.directionFlag = false then
+    some { s with
+      regs := put (put s.regs 1 0) 7 (s.regs 7 + BitVec.ofNat 64 (k * (s.regs 1).toNat)), mem }
+  else none
+
+/-- The state after a repeated copy of words between separate ranges. -/
+def copied (s : State) : Option State :=
+  let count := (s.regs 1).toNat
+  let step := BitVec.ofNat 64 (8 * count)
+  if s.directionFlag = false ∧ SeparateWords (s.regs 6) (s.regs 7) count then
+    some { s with
+      regs := put (put (put s.regs 1 0) 6 (s.regs 6 + step)) 7 (s.regs 7 + step)
+      mem := copyWords s.mem (s.regs 6) (s.regs 7) count }
+  else none
+
 /-- Execute one instruction of `len` bytes. A memory operand relative to the
 program counter starts at the next instruction. -/
 def execute (op : Instruction) (len : Nat) (s : State) : Option State :=
@@ -337,7 +354,10 @@ def execute (op : Instruction) (len : Nat) (s : State) : Option State :=
   | .xadd n d r =>
     let x := read s n d
     let y := read s n (.reg r)
-    some (finish (write s n (.reg r) x) n d (x + y) (plus x y false))
+    let f := plus x y false
+    -- The address of an operand in memory uses the old registers.
+    some (if inMemory d then finish (write s n d (x + y)) n (.reg r) x f
+      else finish (write s n (.reg r) x) n d (x + y) f)
   | .cmpxchg n d r =>
     let x := read s n d
     let old := read s n (.reg 0)
@@ -354,13 +374,14 @@ def execute (op : Instruction) (len : Nat) (s : State) : Option State :=
   | .call d => some { pushed s next with pc := next + d }
   | .invoke a => some { pushed s next with pc := read s 64 a }
   | .ret => some { s with pc := readLE s.mem (s.regs 4) 8, regs := put s.regs 4 (s.regs 4 + 8) }
-  | .repStosq => X86.execute .repStosq 0 s
-  | .repStosd => X86.execute .repStosd 0 s
-  | .repMovsq => X86.execute .repMovsq 0 s
+  | .repStosq => filled s 8 (repeatWord s.mem (s.regs 7) (s.regs 1).toNat (s.regs 0))
+  | .repStosd => filled s 4 (repeatDword s.mem (s.regs 7) (s.regs 1).toNat (s.regs 0))
+  | .repMovsq => copied s
   | .move _ d a =>
     let v := halves s a
     match d with
     | .reg i => some { s with regs := putHalves s.regs i v }
+    | .imm _ => none
     | _ => some { s with
         mem := storeLE 8 (storeLE 8 s.mem (location s d) v.1) (location s d + 8) v.2 }
   | .load n d a => some { s with regs := putHalves s.regs d ((read s n a).setWidth 64, 0) }
@@ -371,9 +392,7 @@ def execute (op : Instruction) (len : Nat) (s : State) : Option State :=
       | .reg i => if high then s.regs (low i) else s.regs (low i + 1)
       | _ => readLE s.mem (location s a) 8
     some { s with regs := put s.regs (if high then low d + 1 else low d) v }
-  | .storeHalf high d r =>
-    some { s with
-      mem := storeLE 8 s.mem (location s d) (s.regs (if high then low r + 1 else low r)) }
+  | .storeHalf high d r => some (write s 64 d (s.regs (if high then low r + 1 else low r)))
   | .lanes op d a =>
     some { s with regs := putHalves s.regs d (op.apply (halves s (.reg d)) (halves s a)) }
   | .shiftLanes left n d k =>
