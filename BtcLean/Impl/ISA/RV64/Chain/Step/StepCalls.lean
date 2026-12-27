@@ -65,10 +65,12 @@ structure StepCalls (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : N
   removes : ∀ {k V R r m ts xs d e}, CallReady p H W K m0 c 1048576 ⟨k, true⟩ V R
       (verdictParts A.verdict ts) r m →
     r 10 = K.state → r 11 = A.verdict → r 12 = A.pool → VerdictAt p H A.verdict 0#64 0#64 ts m →
-      V.active = xs ++ [d, e] → Performs p lib H W K c 1048576 V R (verdictParts A.verdict ts)
-        coreRV64DisconnectTipBase r m fun q i' V' _ E' heap => q 10 ≠ 0#64 ∧ i' = ⟨k, true⟩ ∧
-          V'.active = xs ++ [d] ∧ Alike K V V' ∧ ∃ ts, E' = verdictParts A.verdict ts ∧
-            VerdictAt p H A.verdict 0#64 0#64 ts heap
+      V.active = xs ++ [d, e] → d ∈ K.known → e ∈ K.known →
+        K.tree.prev e = d →
+          Performs p lib H W K c 1048576 V R (verdictParts A.verdict ts)
+            coreRV64DisconnectTipBase r m fun q i' V' _ E' heap => q 10 ≠ 0#64 ∧ i' = ⟨k, true⟩ ∧
+            V'.active = xs ++ [d] ∧ Alike K V V' ∧ ∃ ts, E' = verdictParts A.verdict ts ∧
+              VerdictAt p H A.verdict 0#64 0#64 ts heap
   /-- `ConnectTip` checks and connects the next block. It gets the block of the best candidate from
   the caller and reads other blocks from a file. -/
   connects : ∀ {k V R r m ts d e x y}, CallReady p H W K m0 c 1048576 ⟨k, true⟩ V R
@@ -82,9 +84,10 @@ structure StepCalls (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : N
               (x = 0#64 ∧ y = 0#64 ∨ x = A.block ∧ y = A.control ∧ e = A.most) →
                 Performs p lib H W K c 1048576 V R (verdictParts A.verdict ts)
                   coreRV64ConnectTipBase r m (Connected p H K A.verdict ⟨k, true⟩ V fits e)
-  /-- The function adds a reference to the block of the caller. -/
+  /-- The function adds a reference to the block of the caller. The counter has 32 bits, so there
+  is a bound for the number of references. -/
   holds : ∀ {k b V R r m}, CallReady p H W K m0 c 1048576 ⟨k, b⟩ V R [] r m → A.control ≠ 0#64 →
-    r 10 = A.control + 48#64 → r 11 = 1#64 →
+    k < 2 ^ 30 → r 10 = A.control + 48#64 → r 11 = 1#64 →
       Performs p lib H W K c 1048576 V R [] 8744824#64 r m (Rests K ⟨k + 1, b⟩ V [])
   /-- The function gives a reference back. The caller still has one. -/
   drops : ∀ {k b V R r m}, CallReady p H W K m0 c 1048576 ⟨k + 1, b⟩ V R [] r m → A.control ≠ 0#64 →

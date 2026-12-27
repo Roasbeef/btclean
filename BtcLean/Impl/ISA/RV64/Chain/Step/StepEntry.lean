@@ -50,6 +50,8 @@ structure StepEntry (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : N
   pool : A.pool = r 2 - 304#64
   /-- The node. -/
   node : FullNode p H W K ⟨k, false⟩ V R (stepWhole r) m
+  /-- The program has not taken many references to the block of the caller. -/
+  few : k < 2 ^ 30
   /-- The verdict is that of a valid block. -/
   reason : VerdictAt p H A.verdict 0#64 0#64 ts m
   /-- The program may read the pointers to the block. -/
