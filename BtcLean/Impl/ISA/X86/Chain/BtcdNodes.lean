@@ -3,7 +3,8 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdDetach
 import BtcLean.Impl.ISA.X86.Chain.BtcdNodesFork
 import BtcLean.Impl.ISA.X86.Chain.BtcdNodesParent
 import BtcLean.Impl.ISA.X86.Chain.BtcdNodesStart
-import BtcLean.Impl.ISA.RV64.Chain.NodesMarked
+import BtcLean.Impl.ISA.X86.Chain.Go.Weaken
+import BtcLean.Impl.ISA.X86.Chain.NodesMarked
 import BtcLean.Impl.ISA.RV64.Chain.ReorgFork
 
 /-!
@@ -22,7 +23,7 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.RV64.Go
-  (Able BestSite ChainAt Fresh Given IndexView Lasting ViewIn back elements same_all same_trans shown_prefix)
+  (Able BestSite Constant ChainAt Fresh Given IndexView Lasting ViewIn back elements same_all same_trans shown_prefix)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Impl.ISA.RV64.Chain
@@ -98,10 +99,10 @@ theorem leads_reorganizeNodes (rt : Runtime G) (lib : IndexLibrary G V)
     (locks : Linked G.p BtcdLockAMD64.image m) (index : Linked G.p BtcdIndexAMD64.image m)
     (views : Linked G.p BtcdViewAMD64.image m)
     (ready : Ready G S r m [(r 4 + 8#64, 16), (i + 24#64, 24), (v, 4)]
-      ([(i + 56#64, 8)] ++ (ks ++ hs)) (G.deep + 88 + 88)
+      ([(i + 56#64, 8)] ++ (ks ++ hs)) (G.deep + 104 + 96)
       (nodesCost G V K.card (a.length - c) (l.length - c)))
-    (able : ∀ s ∈ ks ++ hs, Able G.base S s) (away : ∀ s ∈ ks ++ hs, Away s [(i + 56#64, 8)])
-    (site : BestSite G S (r 0) i v) (spill : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 16))
+    (able : ∀ s ∈ ks ++ hs, Able G.base S s) (away : ∀ s ∈ ks ++ hs, Away s [(r 4, 8), (i + 56#64, 8)])
+    (home : Away (r 4, 8) [(i + 56#64, 8)]) (site : BestSite G.base S (r 0) i v) (spill : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 16))
     (free : LockAt m (i + 24#64) 0#64 0#64 0#64) (free' : readLE m v 4 = 0#64)
     (single : ∀ s ∈ ks, ∀ s' ∈ ks, s ≠ s' → Apart s s')
     (bytes : ∀ s ∈ ks, Owned (reads G.p) (writes G.p) 1 s) (apart : ∀ s ∈ hs, Away s ks)
@@ -130,12 +131,12 @@ theorem leads_reorganizeNodes (rt : Runtime G) (lib : IndexLibrary G V)
   have node := (chain.node (k := 0) (by omega)).choose_spec
   have shown (j : Nat) (lt : j < a.length) :
       Shown (reads G.p) 1 (back S (r 3) j + 112#64, 1) := (bytes _ (status j lt)).toShown
-  refine ((leads_nodesStart rt type code ready able away site spill free free').frozen
-    G.keep).bind fun ⟨_, q, g, heap, fs⟩ both => ?_
-  obtain ⟨⟨rfl, D, L, f, fr, walk, empty, same⟩, frozen⟩ := both
+  refine ((leads_nodesStart rt type code ready able away home site spill free free').frozen
+    G.keep).bind fun ⟨_, q, g, heap, seg⟩ both => ?_
+  obtain ⟨⟨rfl, rfl, D, L, f, fr, walk, empty, same⟩, frozen⟩ := both
   change Frozen (user G.p) m heap at frozen
   dsimp only at walk empty same
-  rv_transport frozen
+  x_transport frozen
   have clean {k : Word} {h : Memory} (mem : (k + 112#64, 1) ∈ ks)
       (all : ∀ s ∈ ks ++ hs, Same s m h) : Clean h k ↔ Clean m k := by
     rw [Clean, Clean, (all _ (List.mem_append_left _ mem)).read .refl]
@@ -149,10 +150,10 @@ theorem leads_reorganizeNodes (rt : Runtime G) (lib : IndexLibrary G V)
           fun _ => ⟨s, mem, hit⟩⟩⟩
   refine ((leads_nodesParent code index fr walk (a := back S (r 3) 1) (List.mem_append_left _
     (status 1 two)) rfl (fun x hit => node.own x ?_) (shown_prefix node.shown (by decide)
-      (by decide)) (shown 1 two)).frozen G.keep).bind fun ⟨_, q₁, heap₁⟩ both => ?_
+      (by decide)) (shown 1 two)).frozen G.keep).bind fun ⟨_, q₁, g₁, heap₁, seg⟩ both => ?_
   · have part : Part (r 3, 8) (r 3, 112) := by region
     exact part x hit
-  obtain ⟨⟨parent, walk₁, same₁, empty₁⟩, frozen⟩ := both
+  obtain ⟨⟨rfl, parent, walk₁, same₁, empty₁⟩, frozen⟩ := both
   change Frozen (user G.p) heap heap₁ at frozen
   dsimp only at parent walk₁ same₁ empty₁
   have all₁ := same_all same same₁
@@ -163,7 +164,7 @@ theorem leads_reorganizeNodes (rt : Runtime G) (lib : IndexLibrary G V)
       marks := lib.marks_same mark.marks fun s mem => same₁ s (List.mem_append_right _ mem)
       fresh := fun s mem => (mark.fresh s mem).last
         (walk₁.pool.held s (List.mem_append_left _ (List.mem_append_right _ mem))) }
-  rv_transport frozen
+  x_transport frozen
   rw [clean (status 1 two) same] at parent
   rcases parent with ⟨good, rfl⟩ | ⟨bad, rfl⟩
   · have lasting (s : Word × Nat) (mem : s ∈ [(v + 8#64, 24), (p, 8 * cap)]) :
@@ -172,25 +173,25 @@ theorem leads_reorganizeNodes (rt : Runtime G) (lib : IndexLibrary G V)
     have view₁ := view.same (all₁ _ (lasting _ (.head _)).1)
       (all₁ _ (lasting _ (.tail _ (.head _))).1)
     refine ((leads_nodesFork code views fr walk₁ lasting array view₁ chain).frozen
-      G.keep).bind fun ⟨_, q₂, heap₂⟩ both => ?_
-    obtain ⟨⟨c', fork', rfl, at₅, at₁₀, walk₂, same₂, empty₂⟩, frozen⟩ := both
+      G.keep).bind fun ⟨_, q₂, g₂, heap₂, seg⟩ both => ?_
+    obtain ⟨⟨rfl, c', fork', rfl, at₅, at₁₀, walk₂, same₂, empty₂⟩, frozen⟩ := both
     obtain rfl := fork.unique fork'
     change Frozen (user G.p) heap₁ heap₂ at frozen
     dsimp only at at₅ at₁₀ walk₂ same₂ empty₂
     have all₂ := same_all all₁ same₂
     have none₂ : ListAt heap₂ D [] [] := none₁.same empty₂ fun _ mem => (nomatch mem)
-    rv_transport frozen
+    x_transport frozen
     have path := chain_above chain pos fork.le
     refine ((leads_attach (k := 0) rt elem code index fr path (fun j lt =>
       ⟨List.mem_append_left _ (status j (by omega)), shown j (by omega)⟩) _ (Nat.zero_add _) walk₂
       at₅ at₁₀ fun j lt => absurd lt (Nat.not_lt_zero j)).frozen
-        G.keep).bind fun ⟨_, q₃, heap₃⟩ both => ?_
-    obtain ⟨⟨same₃, empty₃, all⟩, frozen⟩ := both
+        G.keep).bind fun ⟨_, q₃, g₃, heap₃, seg⟩ both => ?_
+    obtain ⟨⟨rfl, same₃, empty₃, all⟩, frozen⟩ := both
     change Frozen (user G.p) heap₂ heap₃ at frozen
     dsimp only at same₃ empty₃ all
     have all₃ := same_all all₂ same₃
     have none₃ : ListAt heap₃ D [] [] := none₂.same empty₃ fun _ mem => (nomatch mem)
-    rv_transport frozen
+    x_transport frozen
     rcases all with ⟨every, rfl, ys, walk₃⟩ | ⟨j, lt, bad, -, rfl, list, ys, at₅, walk₃⟩
     · have lasting₃ (s : Word × Nat) (mem : s ∈ [(v + 8#64, 24), (p, 8 * cap)]) :
           s ∈ ks ++ hs ∧ Lasting G.base heap₃ s :=
@@ -198,17 +199,17 @@ theorem leads_reorganizeNodes (rt : Runtime G) (lib : IndexLibrary G V)
       have view₃ := view.same (all₃ _ (lasting _ (.head _)).1)
         (all₃ _ (lasting _ (.tail _ (.head _))).1)
       refine ((leads_nodesTip code views fr walk₃ none₃ lasting₃ array view₃).frozen
-        G.keep).bind fun ⟨_, q₄, heap₄⟩ both => ?_
-      obtain ⟨⟨rfl, at₄, walk₄, list₄, same₄⟩, frozen⟩ := both
+        G.keep).bind fun ⟨_, q₄, g₄, heap₄, seg⟩ both => ?_
+      obtain ⟨⟨rfl, rfl, at₄, walk₄, list₄, same₄⟩, frozen⟩ := both
       change Frozen (user G.p) heap₃ heap₄ at frozen
       dsimp only at at₄ walk₄ list₄ same₄
-      rv_transport frozen
+      x_transport frozen
       refine ((leads_detach (k := 0) rt elem code fr (fork.above_tip view.chain pos) _
-        (Nat.zero_add _) walk₄ at₄).frozen G.keep).bind fun ⟨_, q₅, heap₅⟩ both => ?_
-      obtain ⟨⟨rfl, same₅, second₅, zs, walk₅⟩, frozen⟩ := both
+        (Nat.zero_add _) walk₄ at₄).frozen G.keep).bind fun ⟨_, q₅, g₅, heap₅, seg⟩ both => ?_
+      obtain ⟨⟨rfl, rfl, same₅, second₅, zs, walk₅⟩, frozen⟩ := both
       change Frozen (user G.p) heap₄ heap₅ at frozen
       dsimp only at same₅ second₅ walk₅
-      rv_transport frozen
+      x_transport frozen
       have all₅ := same_all same₄ same₅
       refine (leads_nodesReturn code fr walk₅.state (.inl rfl)).mono fun t back =>
         back.imp fun x final ⟨first, second, eq⟩ => ?_
@@ -234,11 +235,11 @@ theorem leads_reorganizeNodes (rt : Runtime G) (lib : IndexLibrary G V)
         (N := K.card + (a.length - c)) (by rw [length_climb]; omega) (walk₃.cheaper (by
           rw [length_climb]; have := some j lt; omega)) mark₃ mem
           (climb_nodup chain (by omega)) at₅ list).frozen G.keep).bind
-            fun ⟨_, q₄, heap₄⟩ both => ?_
-      obtain ⟨⟨rfl, list, empty₄, other, marked, hs', walk₄, mark₄⟩, frozen⟩ := both
+            fun ⟨_, q₄, g₄, heap₄, seg⟩ both => ?_
+      obtain ⟨⟨rfl, rfl, list, empty₄, other, marked, hs', walk₄, mark₄⟩, frozen⟩ := both
       change Frozen (user G.p) heap₃ heap₄ at frozen
       dsimp only at list empty₄ other marked walk₄ mark₄
-      rv_transport frozen
+      x_transport frozen
       refine (leads_nodesReturn code fr walk₄.state (.inr (.inr ⟨rfl, list⟩))).mono fun t back =>
         back.imp fun x final ⟨first, second, eq⟩ => ?_
       subst first second eq
@@ -250,11 +251,11 @@ theorem leads_reorganizeNodes (rt : Runtime G) (lib : IndexLibrary G V)
       rw [marked b one, (all₃ _ (List.mem_append_left _ (mem b one))).read .refl]
   · refine ((leads_nodesMark (e := 0) lib code locks index fr
       (walk₁.cheaper (by rw [Nat.zero_add]; omega)) mark (status 0 (by omega))).frozen
-        G.keep).bind fun ⟨_, q₂, heap₂⟩ both => ?_
-    obtain ⟨⟨rfl, empty₂, other, byte, hs', walk₂, mark₂⟩, frozen⟩ := both
+        G.keep).bind fun ⟨_, q₂, g₂, heap₂, seg⟩ both => ?_
+    obtain ⟨⟨rfl, rfl, empty₂, other, byte, hs', walk₂, mark₂⟩, frozen⟩ := both
     change Frozen (user G.p) heap₁ heap₂ at frozen
     dsimp only at empty₂ other byte walk₂ mark₂
-    rv_transport frozen
+    x_transport frozen
     refine (leads_nodesReturn code fr walk₂.state (.inr (.inl rfl))).mono fun t back =>
       back.imp fun x final ⟨first, second, eq⟩ => ?_
     subst first second eq
