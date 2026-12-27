@@ -27,7 +27,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {h b cell : Word}
 
 /-- The word that leads to the node with the block hash `k`. The result is zero if the
 table has no such node. -/
-def Before (l : Word) (ks : List Word) (name : Word → Hash256) (k : Hash256) (a : Word) : Prop :=
+def InFront (l : Word) (ks : List Word) (name : Word → Hash256) (k : Hash256) (a : Word) : Prop :=
   a = 0#64 ∧ k ∉ ks.map name ∨
     ∃ xs y ys, ks = xs ++ y :: ys ∧ name y = k ∧ a = xs.getLastD l
 
@@ -35,13 +35,13 @@ def Before (l : Word) (ks : List Word) (name : Word → Hash256) (k : Hash256) (
 private abbrev Done (ks : List Word) (name : Word → Hash256) (k : Hash256) (h : Word)
     (r : Nat → Word) (m : Memory) : State → Prop :=
   Returned ⟨coreRV64HeaderBeforeBase, r, m⟩ [(r 2 - 4176#64, 4176)] fun q _ =>
-    Before (h + 16#64) ks name k (q 10)
+    InFront (h + 16#64) ks name k (q 10)
 
 set_option maxRecDepth 65536 in
 /-- The return. -/
 private theorem finish {l : Word} (site : BeforeSite p lib H h b n ks name k cell r m)
     (frame : ProbeFrame cell r u m heap) (u9 : u 9 = l) (same : Later p m heap)
-    (result : Before (h + 16#64) ks name k l) :
+    (result : InFront (h + 16#64) ks name k l) :
     Leads p lib ⟨coreRV64HeaderBeforeBase + 108#64, u, heap⟩ (Done ks name k h r m) := by
   obtain ⟨host, code, cover, link, stack, table, gap, key, shown, keyGap⟩ := site
   have host := host.frozen same
@@ -88,7 +88,7 @@ private theorem step {z : Word} {i : Nat} (site : BeforeSite p lib H h b n ks na
   have object := table.object
   have off := gap (h, 48) (by simp [tableParts])
   have count := table.count
-  have link := (table.chain.next order).2
+  have link := (table.row.chain.next order).2
   rw [List.headD_cons] at link
   have mem : z ∈ ks := by simp [order]
   have node := table.nodes z mem
@@ -182,7 +182,7 @@ private theorem onward (site : BeforeSite p lib H h b n ks name k cell r m)
       have here : y ∈ ks := by simp [order]
       have next := (table.nodes y here).next
       have away := gap (y, 200) (by simp [tableParts, here])
-      have link := (table.chain.next order).2
+      have link := (table.row.chain.next order).2
       rw [List.headD_nil] at link
       have walk' := walk
       obtain ⟨⟨u2, u22, kept, s1, s8, s9, s18, s19, s20, s21, s22, sg, changes⟩,
@@ -224,7 +224,7 @@ theorem leads_headerBefore (site : BeforeSite p lib H h b n ks name k cell r m) 
     (r11 : r 11 = BitVec.ofNat 64 (bucketOf n k)) (r13 : r 13 = hashCode k) :
     Leads p lib ⟨coreRV64HeaderBeforeBase, r, m⟩
       (Returned ⟨coreRV64HeaderBeforeBase, r, m⟩ [(r 2 - 4176#64, 4176)] fun q _ =>
-        Before (h + 16#64) ks name k (q 10)) := by
+        InFront (h + 16#64) ks name k (q 10)) := by
   have site' := site
   obtain ⟨host, code, cover, link, stack, table, gap, key, shown, keyGap⟩ := site'
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := host
@@ -235,7 +235,7 @@ theorem leads_headerBefore (site : BeforeSite p lib H h b n ks name k cell r m) 
   have some := table.some
   have few := table.few
   have lt : bucketOf n k < n := Nat.mod_lt _ some
-  obtain ⟨before, mine, after, order, inside, outside, first⟩ := table.buckets _ lt
+  obtain ⟨before, mine, after, order, inside, outside, first⟩ := table.row.bucket lt
   have place := shown_word table.array.toShown lt
   have away : Apart (r 2 - 4176#64, 4176) (b + BitVec.ofNat 64 (8 * bucketOf n k), 8) :=
     (gap (b, 8 * n) (by simp [tableParts])).mono_right (part_slice (by omega))
@@ -255,7 +255,7 @@ theorem leads_headerBefore (site : BeforeSite p lib H h b n ks name k cell r m) 
     obtain ⟨front, q, mem, part⟩ := table.front order1
     have frontAway := (gap q mem).mono_right part
     have live := host.live (a := before.getLastD (h + 16#64)) (by have := front.toShown; region)
-    have value := (table.chain.next order1).1
+    have value := (table.row.chain.next order1).1
     have node := table.nodes y (by simp [order1])
     have ⟨tail, tailFixed⟩ := node.tail
     have hash := node.code

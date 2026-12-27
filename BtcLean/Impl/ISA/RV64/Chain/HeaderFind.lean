@@ -46,7 +46,7 @@ theorem leads_headerFind (host : Host p lib cell m) (code : Linked p CoreIndexRV
   rv_run code'
   refine leads_branch (fun none => ?_) fun _ => ?_
   · obtain rfl := List.length_eq_zero_iff.mp (ofNat_zero (by omega) none)
-    have head : readLE m (h + 16#64) 8 = 0#64 := table.chain
+    have head : readLE m (h + 16#64) 8 = 0#64 := table.row.chain
     rv_run code'
     rv_run code'
     rv_run code'
@@ -69,7 +69,7 @@ theorem leads_headerFind (host : Host p lib cell m) (code : Linked p CoreIndexRV
           Apart (r 2 - 4224#64, 4224) (xs.getLastD (h + 16#64), 8) ∧
           readLE m (xs.getLastD (h + 16#64)) 8 = y := by
       obtain ⟨own, q, mem, part⟩ := table.front order
-      exact ⟨own.toShown, (gap q mem).mono_right part, (table.chain.next order).1⟩
+      exact ⟨own.toShown, (gap q mem).mono_right part, (table.row.chain.next order).1⟩
     have step : Since H [] [(r 2 - 48#64, 48)] 0 m heap :=
       .changes changes (by simpa using taken_part stackTaken part)
     have table := table.since step same null fun s mem q inside => by
