@@ -8,7 +8,7 @@ import BtcLean.Impl.ISA.RV64.Chain.PeriodRun
   # Tactics for btcd's loop over the periods
 
   * `period_open facts libs run` names the facts about a run of `thresholdState`.
-  * `period_close` proves that a part of the run has reached its end.
+  * `period_side` proves a fact about a register or about the memory at the end of a part.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -64,6 +64,7 @@ macro (name := periodSideTactic) "period_side" : tactic =>
     | (simp only [↓readPut, readKnown]; done)
     | (simp only [↓readPut, readKnown, BitVec.ofNat_add]; done)
     | (simp only [readMemory]; done)
-    | (simp only [readMemory]; with_reducible assumption))
+    | (simp only [readMemory]; with_reducible assumption)
+    | region)
 
 end BtcLean.Impl.ISA.RV64.Chain

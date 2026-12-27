@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.StateLibrary
   Checked claims:
   * `leads_recall`: the call of `mapaccess2` looks for the state of a block.
   * `leads_remember`: the call of `mapassign` returns the place for a new state.
+  * `Now.put`: the function writes to the first range of a pool.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -95,5 +96,22 @@ theorem leads_remember (lib : StateLibrary G W) (now : Now G S A sp depth w l ne
   obtain ⟨renew, -, -, rest, fresh, out⟩ := out
   obtain ⟨after', -, fresh'⟩ := renew _ fresh
   exact next q heap top thread was after still spares ⟨rest, ⟨after', fresh'⟩, out⟩ frozen
+
+/-- The function writes to the first range of a pool. All other ranges stay the same. -/
+theorem Now.put {s : Word × Nat} (now : Now G S A sp depth w l new k m)
+    (pool : Pool G S A sp l (s :: ms) m) (apart : Away s ms) (stores : Changes [s] m m') :
+    Now G S A sp depth w l new k m' ∧ Pool G S A sp l (s :: ms) m' ∧ (∀ t ∈ ms, Same t m m') ∧
+      ∀ t ∈ l, Same t m m' := by
+  have able : ∀ t ∈ [s], Able G S t := fun t mem =>
+    pool.able t (List.mem_singleton.mp mem ▸ .head _)
+  refine ⟨((now.with_pool pool).stores (stores.mono fun t mem => ?_)).drop_pool,
+    pool.stores able stores, fun t mem => ?_, fun t mem => ?_⟩
+  · exact List.mem_append_right _ (List.mem_singleton.mp mem ▸ .head _)
+  · exact same_changes same_refl stores fun u one x hit other => by
+      rw [List.mem_singleton.mp one] at other
+      exact apart t mem x other hit
+  · exact same_changes same_refl stores fun u one x hit other => by
+      rw [List.mem_singleton.mp one] at other
+      exact pool.away s (.head _) t mem x other hit
 
 end BtcLean.Impl.ISA.RV64.Go
