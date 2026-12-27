@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.FetchCoin
-import BtcLean.Impl.ISA.RV64.Chain.Coins.TempCoin
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.Taken
 
 /-!
 # A call of `SpendCoin` of a coin cache
@@ -58,23 +58,14 @@ structure TakeSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : Co
   /-- Its script is empty. -/
   empty : readLE m (r 12 + 36#64) 4 = 0#64
 
-/-- The cache at `v` had the shape `s`, and the view below had the ranges `G`. The call has used
-the ranges `S`. The cache stands for `coins` now, and the object at `a` has the coin `c`. -/
-def Taken (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word) (coins : UtxoSet)
-    (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat)) (c : Coin) (a : Word)
-    (S : List (Word × Nat)) (m : Memory) (heap : Memory) : Prop :=
-  ∃ z G' d, CacheHolds p H coreRV64CacheSlots B v coins z w under G' heap ∧
-    ViewStep p H (cacheRoom B v) (s.ranges v ++ G) S (B.cost + 7) m
-      (z.ranges v ++ G' ++ coinBlock d c) heap ∧
-    TempCoin p H a c d heap ∧ ∀ b ∈ coinBlock d c, ∀ f ∈ z.ranges v ++ G', Apart f b
-
 /-- The state after the call. -/
 abbrev TakeDone (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
     (coins : UtxoSet) (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat))
     (o : OutPoint) (c : Coin) (k : Nat) (r : Nat → Word) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64SpendCoinBase, r, m⟩
     (s.ranges v ++ G ++ [stackBelow (r 2) (k + 160), (r 12, 48)]) fun q out => q 10 = 1#64 ∧
-      Taken p H B v (coins.erase o) s w under G c (r 12) [stackBelow (r 2) (k + 160), (r 12, 48)]
+      Taken p H coreRV64CacheSlots B v (coins.erase o) s w under G c (r 12)
+        [stackBelow (r 2) (k + 160), (r 12, 48)]
         m out
 
 /-- The frame of `SpendCoin` has 64 bytes and six registers. -/

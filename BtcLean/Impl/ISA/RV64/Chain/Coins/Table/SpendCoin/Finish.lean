@@ -33,7 +33,7 @@ set_option maxRecDepth 65536 in
 /-- The last part of the function. -/
 theorem spendReturn (site : TakeSite p lib H B v coins s w under G o c k cell r m)
     (held : FrameHeld p lib H cell 64 56 spendSaves spendSame r u heap) (u19 : u 19 = cell)
-    (done : Taken p H B v (coins.erase o) s w under G c (r 12)
+    (done : Taken p H coreRV64CacheSlots B v (coins.erase o) s w under G c (r 12)
       [stackBelow (r 2) (k + 160), (r 12, 48)] m heap) :
     Leads p lib ⟨coreRV64SpendCoinBase + 160#64, u, heap⟩
       (TakeDone p H B v coins s w under G o c k r m) := by
@@ -61,8 +61,8 @@ theorem TakeSite.done {z : CacheShape} {F G' S : List (Word × Nat)} {d : Word} 
     (last : ViewStep p H (cacheRoom B v) (F ++ G') S 0 heap (z.ranges v ++ G') out)
     (part : ∀ q ∈ S, Part q (stackBelow (r 2) (k + 160)))
     (holds : CacheHolds p H coreRV64CacheSlots B v (coins.erase o) z w under G' out) :
-    Taken p H B v (coins.erase o) s w under G c (r 12) [stackBelow (r 2) (k + 160), (r 12, 48)] m
-      out := by
+    Taken p H coreRV64CacheSlots B v (coins.erase o) s w under G c (r 12)
+      [stackBelow (r 2) (k + 160), (r 12, 48)] m out := by
   obtain ⟨-, offStack⟩ := first.stays site.stackTaken site.off
   obtain ⟨-, offObject⟩ := first.stays site.objectTaken fun f mem =>
     site.apart f (List.mem_append_left _ mem)
