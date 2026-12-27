@@ -29,7 +29,8 @@ abbrev txAmountKept : List Nat := [2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25
 def TxAmountDone (b last : Word) (acc : Nat) (x : TxOut) (u : Nat → Word) (heap : Memory)
     (t : State) : Prop :=
   t.mem = heap ∧ Keeps (13 :: txAmountKept) t.regs u ∧
-  ((∃ c : TxFault, t.pc = c.base ∧ Consensus.maxMoney < acc + x.value.toNat) ∨
+  ((∃ c : TxFault, c.done = coreRV64CheckTransactionBase + 574#64 ∧ t.pc = c.base ∧
+      Consensus.maxMoney < acc + x.value.toNat) ∨
     t.pc = (if last = b + 40#64 then coreRV64CheckTransactionBase + 776#64
       else coreRV64CheckTransactionBase + 318#64) ∧
     acc + x.value.toNat ≤ Consensus.maxMoney ∧
@@ -58,15 +59,15 @@ theorem txAmount {x : TxOut} {last : Word}
     rv_run code' 952
     rw [toInt_small (by omega), toInt_small (by omega)]
     refine leads_branch (fun more => ?_) fun less => ?_
-    · refine .done ⟨rfl, by clear u13 u21; rv_keeps, .inl ⟨.large, rfl, by omega⟩⟩
+    · refine .done ⟨rfl, by clear u13 u21; rv_keeps, .inl ⟨.large, rfl, rfl, by omega⟩⟩
     rv_run code' 1034
     rw [← BitVec.ofNat_add, toInt_small (by omega), toInt_small (by omega)]
     refine leads_branch (fun more => ?_) fun less => ?_
-    · refine .done ⟨rfl, by clear u13 u21; rv_keeps, .inl ⟨.total, rfl, by omega⟩⟩
+    · refine .done ⟨rfl, by clear u13 u21; rv_keeps, .inl ⟨.total, rfl, rfl, by omega⟩⟩
     rv_run code' 776 318
     refine .done ⟨rfl, by clear u13 u21; rv_keeps, .inr ⟨?_, by omega, by rv_fact, by rv_fact⟩⟩
     rfl
-  · refine .done ⟨rfl, by clear u13 u21; rv_keeps, .inl ⟨.negative, rfl, ?_⟩⟩
+  · refine .done ⟨rfl, by clear u13 u21; rv_keeps, .inl ⟨.negative, rfl, rfl, ?_⟩⟩
     rw [BitVec.toInt_eq_toNat_cond, toNat_small wide] at no
     split at no <;> omega
 
@@ -79,7 +80,8 @@ theorem txAmounts {x : TxOut} {xs : List TxOut} {last : Word}
     (end_ : last = b + BitVec.ofNat 64 (40 * (x :: xs).length)) :
     Leads p lib ⟨coreRV64CheckTransactionBase + 318#64, u, heap⟩ fun t =>
       t.mem = heap ∧ Keeps txAmountKept t.regs u ∧
-        ((∃ c : TxFault, t.pc = c.base ∧ ¬acc + outputSum (x :: xs) ≤ Consensus.maxMoney) ∨
+        ((∃ c : TxFault, c.done = coreRV64CheckTransactionBase + 574#64 ∧ t.pc = c.base ∧
+            ¬acc + outputSum (x :: xs) ≤ Consensus.maxMoney) ∨
           t.pc = coreRV64CheckTransactionBase + 776#64 ∧
             acc + outputSum (x :: xs) ≤ Consensus.maxMoney) := by
   have total (xs : List TxOut) (x : TxOut) (acc : Nat) :
@@ -91,8 +93,8 @@ theorem txAmounts {x : TxOut} {xs : List TxOut} {last : Word}
     rintro t ⟨same, keeps, h⟩
     refine ⟨same, fun n mem => keeps n (.tail _ mem), ?_⟩
     rw [total, show outputSum [] = 0 from rfl, Nat.add_zero]
-    rcases h with ⟨c, pc, more⟩ | ⟨pc, less, _⟩
-    · exact .inl ⟨c, pc, by omega⟩
+    rcases h with ⟨c, late, pc, more⟩ | ⟨pc, less, _⟩
+    · exact .inl ⟨c, late, pc, by omega⟩
     · rw [ite_eq_left (show last = b + 40#64 from end_)] at pc
       exact .inr ⟨pc, less⟩
   | cons y xs ih =>
@@ -101,8 +103,8 @@ theorem txAmounts {x : TxOut} {xs : List TxOut} {last : Word}
     dsimp only at same keeps h
     subst same
     rw [total]
-    rcases h with ⟨c, pc, more⟩ | ⟨pc, less, q12, q14⟩
-    · exact .done ⟨rfl, fun n mem => keeps n (.tail _ mem), .inl ⟨c, pc, by omega⟩⟩
+    rcases h with ⟨c, late, pc, more⟩ | ⟨pc, less, q12, q14⟩
+    · exact .done ⟨rfl, fun n mem => keeps n (.tail _ mem), .inl ⟨c, late, pc, by omega⟩⟩
     rw [ite_eq_right fun eq => more_rows (by decide) room (end_.symm.trans eq)] at pc
     subst pc
     refine (ih rows.2 (next_room room) q12 (by rv_fact) q14 (by rv_fact) less
@@ -117,7 +119,8 @@ set_option maxRecDepth 65536 in
 theorem txValued (site : TxSite p H tx r m) (stage : TxStage p lib H cell 0 r m u heap)
     (ends : TxEnds r m u) (some : tx.body.outputs.val ≠ []) (u12 : u 12 = u 20)
     (u14 : u 14 = 0#64)
-    (fault : ∀ (c : TxFault) u, TxStage p lib H cell 0 r m u heap →
+    (fault : ∀ (c : TxFault) u, c.done = coreRV64CheckTransactionBase + 574#64 →
+      TxStage p lib H cell 0 r m u heap →
       ¬tx.TotalOutputValueLeMaxMoney → Leads p lib ⟨c.base, u, heap⟩ post)
     (next : ∀ u, TxStage p lib H cell 0 r m u heap → TxEnds r m u →
       tx.TotalOutputValueLeMaxMoney →
@@ -152,8 +155,8 @@ theorem txValued (site : TxSite p H tx r m) (stage : TxStage p lib H cell 0 r m 
     case kept => rv_keeps
     all_goals rv_fact
   have ends : TxEnds r m w := by constructor <;> rv_fact
-  rcases h with ⟨c, rfl, more⟩ | ⟨rfl, less⟩
-  · exact fault c _ ⟨saved, regs, later, step⟩ more
+  rcases h with ⟨c, late, rfl, more⟩ | ⟨rfl, less⟩
+  · exact fault c _ late ⟨saved, regs, later, step⟩ more
   · exact next _ ⟨saved, regs, later, step⟩ ends less
 
 end BtcLean.Impl.ISA.RV64.Chain

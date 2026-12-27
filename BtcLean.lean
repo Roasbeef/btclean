@@ -277,6 +277,7 @@ import BtcLean.Impl.ISA.RV64.Chain.RootFrame
 import BtcLean.Impl.ISA.RV64.Chain.RootKnown
 import BtcLean.Impl.ISA.RV64.Chain.RootReject
 import BtcLean.Impl.ISA.RV64.Chain.CheckMerkleRoot
+import BtcLean.Impl.ISA.RV64.Chain.CheckTransaction
 import BtcLean.Impl.ISA.RV64.Chain.Shape
 import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary
 import BtcLean.Impl.ISA.RV64.Chain.KeyOrder
@@ -291,6 +292,7 @@ import BtcLean.Impl.ISA.RV64.Chain.EraseFrame
 import BtcLean.Impl.ISA.RV64.Chain.EraseNodes
 import BtcLean.Impl.ISA.RV64.Chain.SetErase
 import BtcLean.Impl.ISA.RV64.Chain.InlineReason
+import BtcLean.Impl.ISA.RV64.Chain.TxEnd
 import BtcLean.Impl.ISA.RV64.Chain.TxFrame
 import BtcLean.Impl.ISA.RV64.Chain.TxNull
 import BtcLean.Impl.ISA.RV64.Chain.TxReject
