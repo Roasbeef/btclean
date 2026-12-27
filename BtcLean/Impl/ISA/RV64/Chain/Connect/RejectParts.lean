@@ -44,4 +44,13 @@ theorem connectBlocked_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock
     Loaded p connectBlocked m :=
   h.part 224 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
+/-- The rejection of a block with too many signature operations. -/
+def connectCost : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 6686#64, code_bytes% coreRV64ConnectBlock 6686 130⟩
+
+/-- It is loaded. -/
+theorem connectCost_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectCost m :=
+  h.part 6686 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+
 end BtcLean.Impl.ISA.RV64.Chain
