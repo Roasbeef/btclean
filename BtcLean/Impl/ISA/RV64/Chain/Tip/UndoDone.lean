@@ -111,7 +111,7 @@ theorem leads_undoTell (entry : UndoEntry p lib H C K T cell c most m0 r m i V R
   exact next _ heap (by undo_regs) state
 
 /-- The order of the parts of the frame. -/
-private theorem undo_order : (undoBack r).Perm (undoParts r) :=
+private theorem undo_order : (undoBack r).Perm (undoRanges r) :=
   (List.perm_middle (a := undoView r) (l₁ := [undoLow r, undoPair r, undoVector r, undoBest r,
     undoHash r]) (l₂ := [(r 2 - 640#64, 64), (r 2 - 1048576#64, 3184)])).symm
 

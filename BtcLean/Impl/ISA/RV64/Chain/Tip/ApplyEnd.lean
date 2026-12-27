@@ -5,7 +5,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.TipEnd
   # The return of Core's `ConnectTip` on RV64
 
   Checked claims:
-  * `leads_applyDone`: the program restores the registers and returns true. The block is the new tip.
+  * `leads_applyDone`: the program restores the registers and returns true. The block is the new
+      tip.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain

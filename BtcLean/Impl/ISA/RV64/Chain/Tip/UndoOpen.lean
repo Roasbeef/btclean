@@ -126,7 +126,7 @@ theorem leads_undoOpen (entry : UndoEntry p lib H C K T cell c most m0 r m i V R
     (next : ∀ u heap s, OpenedRegs K T cell r e u → u 10 = s →
       Owned p.readable p.writable 16 (s, 168) → H.block heap s 168 →
         UndoState p lib H C K T cell r m i V R ts ts ⟨V.active, none, none, []⟩ V
-          ((s, 168) :: undoParts r) (units 168) heap →
+          ((s, 168) :: undoRanges r) (units 168) heap →
             Leads p lib ⟨coreRV64DisconnectTipBase + 122#64, u, heap⟩ post) :
     Leads p lib ⟨coreRV64DisconnectTipBase, r, m⟩ post := by
   refine undo_prologue entry fun u heap regs u1 u10 saved step => ?_
@@ -136,7 +136,7 @@ theorem leads_undoOpen (entry : UndoEntry p lib H C K T cell c most m0 r m i V R
     (by region) step saved
   have state : TipState p lib H C K cell r m (undoDeep r) (callStack 1048576 r ::
       (verdictParts T.verdict ts ++ nodeParts K V R)) ⟨V.active, none, none, []⟩ i V
-        (undoParts r ++ verdictParts T.verdict ts) 0 heap := ⟨V, R, .refl, run⟩
+        (undoRanges r ++ verdictParts T.verdict ts) 0 heap := ⟨V, R, .refl, run⟩
   have reason : VerdictAt p H T.verdict 0#64 0#64 ts heap := by
     refine entry.reason.settled (Since.settled (gone := []) (.changes step ?_) (by simp)
       (fun q mem => (entry.ready.extra q mem).1) fun q mem => List.forall_mem_singleton.mpr
@@ -156,7 +156,7 @@ theorem leads_undoOpen (entry : UndoEntry p lib H C K T cell c most m0 r m i V R
     by rv_keeps⟩ rfl (granted_own grant) grant.live
       ⟨state.grant grant same (List.forall_mem_singleton.mpr low), ?_⟩
   obtain ⟨_, _, _, run⟩ := state
-  exact reason.settled (run.still (as := undoParts r) (X := []) (.grant grant) (by simp)
+  exact reason.settled (run.still (as := undoRanges r) (X := []) (.grant grant) (by simp)
     (List.forall_mem_singleton.mpr (.inl low)))
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -16706,3 +16706,5 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdProgramInfo
 import BtcLean.Impl.ISA.X86.Chain.BtcdPushOnly
 import BtcLean.Impl.ISA.X86.Chain.BtcdWitnessCount
 import BtcLean.Impl.ISA.X86.Chain.TokenLoop
+import BtcLean.Impl.ISA.X86.Chain.Go.CoinPrintable
+import BtcLean.Impl.ISA.X86.GoBlock.OldPlace
