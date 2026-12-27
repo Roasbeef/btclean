@@ -14,6 +14,8 @@ import BtcLean.Impl.ISA.X86.Parse.HashEnv
   * `Leads.unseal`: a run under smaller permissions is a run under larger ones.
   * `HashEnv.seal`: the environment of the hash functions allows the smaller
     permissions.
+  * `user_shut`: sealed bytes and canonical addresses restrict the permissions
+    in either order.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Parse
@@ -29,6 +31,13 @@ open Chain Wide
 
 variable {p : Permissions} {set : Word → Prop} {lib : Library} {fs v : Word} {m : Memory}
   {s : State} {post : State → Prop}
+
+/-- Sealing and the restriction to canonical addresses commute. -/
+theorem user_shut : user (shut p set) = shut (user p) set := by
+  have write : writes (shut p set) = fun a => writes p a ∧ ¬set a :=
+    funext fun _ => propext and_assoc.symm
+  simp only [user, shut] at write ⊢
+  congr 1
 
 /-- Sealing takes rights away. -/
 theorem shut_within : Within (shut p set) p :=

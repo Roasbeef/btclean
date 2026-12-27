@@ -35,7 +35,7 @@ local macro "site" : tactic => `(tactic| (constructor <;> x_side))
 local macro "away" : tactic => `(tactic| (simp only [↓readPut]; region))
 
 /-- A copy with eight more bytes. -/
-private theorem copy_eight {m heap : Memory} {a b : Word} {n : Nat} (copy : Copy m heap a b n)
+theorem copy_eight {m heap : Memory} {a b : Word} {n : Nat} (copy : Copy m heap a b n)
     (same : readLE heap (a + BitVec.ofNat 64 n) 8 = readLE m (b + BitVec.ofNat 64 n) 8) :
     Copy m heap a b (n + 8) := fun i lt => by
   by_cases less : i < n
