@@ -97,7 +97,7 @@ theorem leads_tipCall (state : TipState p lib H C K fs r m Q rs f i V (as ++ (X 
     (off : ∀ f' q E heap, out f' q E heap → E.Pairwise Apart)
     (next : ∀ f' q g' E heap, q 4 = u 4 + 8#64 → Keeps saved q u → Forward q →
       TipState p lib H C K fs r m Q rs f' i V (as ++ (E ++ bs)) (n + c) heap →
-        out f' q E heap → Settled H (topPart r :: (as ++ bs)) mid heap →
+        out f' q E heap → RangesKept H (topPart r :: (as ++ bs)) mid heap →
           Later (user p) m0 heap →
             Leads p lib ⟨readLE mid (u 4) 8, q, g', heap, fs⟩ post) :
     Leads p lib ⟨pc, u, g, mid, fs⟩ post := by
@@ -122,7 +122,7 @@ theorem leads_tipBare {f' : TipPhase} {good : (Nat → Word) → Prop}
       TipDoes p lib H C K c f' i V' R [] pc u g mid fs (Again [] good))
     (next : ∀ q g' heap, q 4 = u 4 + 8#64 → Keeps saved q u → Forward q →
       TipState p lib H C K fs r m Q rs f' i V own (n + c) heap → good q →
-        Settled H (topPart r :: own) mid heap → Later (user p) m0 heap →
+        RangesKept H (topPart r :: own) mid heap → Later (user p) m0 heap →
           Leads p lib ⟨readLE mid (u 4) 8, q, g', heap, fs⟩ post) :
     Leads p lib ⟨pc, u, g, mid, fs⟩ post := by
   have form : own ++ ([] ++ []) = own := by simp

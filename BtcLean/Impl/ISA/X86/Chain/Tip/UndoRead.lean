@@ -24,7 +24,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {C : TipRest 
   {xs : List Word} {post : State → Prop}
 
 /-- The program has one kind of reference to its block: the block of the tip `e`. -/
-abbrev undoHeld (e s : Word) (k : Nat) : Option HeldBlock := some ⟨e, s + 16#64, s, k⟩
+abbrev undoHeld (e s : Word) (k : Nat) : Option TipBlock := some ⟨e, s + 16#64, s, k⟩
 
 /-- The coin view in the frame shows the coins after the chain `ys`. -/
 abbrev undoLayer (r : Nat → Word) (ys : List Word) : Option CoinLayer :=

@@ -25,7 +25,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {C : TipRest 
   {post : State → Prop}
 
 /-- A vector survives if its ranges keep their bytes. -/
-private theorem vector_settled (h : RefVector (user p) a bs xs m) (same : Settled H D m heap)
+private theorem vector_settled (h : RefVector (user p) a bs xs m) (same : RangesKept H D m heap)
     (inside : ∀ q ∈ (a, 24) :: bs, q ∈ D) : RefVector (user p) a bs xs heap := by
   have copy : Copy m heap a a 24 := same.copies _ (inside _ (.head _))
   have first : readLE heap a 8 = readLE m a 8 := by x_fact
@@ -51,7 +51,7 @@ private theorem evict_one (entry : UndoEntry p lib H C K T fs c most m0 r m i V 
     (low : undoLow r ∈ own) (kept : UndoKept K r e s v w u mid) (u4 : u 4 = r 4 - 760#64)
     (u13 : u 13 = z) (shown : Shown (reads p) 8 (z, 8)) (value : readLE mid z 8 = x)
     (next : ∀ q g heap, q 4 = r 4 - 760#64 → UndoKept K r e s v w q heap → UndoMore q u →
-      UndoState p lib H C K T fs r m i V R ts us f V own (n + c) heap → Settled H own mid heap →
+      UndoState p lib H C K T fs r m i V R ts us f V own (n + c) heap → RangesKept H own mid heap →
         Leads p lib ⟨coreAMD64DisconnectTipBase + 1153#64, q, g, heap, fs⟩ post) :
     Leads p lib ⟨coreAMD64DisconnectTipBase + 1128#64, u, g, mid, fs⟩ post := by
   have stack : Owned (reads p) (writes p) 16 (r 4 - 1048568#64, 1048568) := by

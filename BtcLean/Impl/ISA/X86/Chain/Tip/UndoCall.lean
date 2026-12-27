@@ -106,7 +106,7 @@ theorem leads_undoPush {a x : Word} {z : Nat → Word}
     (kept : UndoKept K r e s v w z mid) (same : Keeps [3, 5, 12, 15, 48] u z)
     (at_ : a = r 4 + 18446744073709550848#64)
     (next : ∀ heap, UndoState p lib H C K T fs r m i V R ts us f W own n heap →
-      UndoKept K r e s v w u heap → readLE heap (r 4 - 768#64) 8 = x → Settled H own mid heap →
+      UndoKept K r e s v w u heap → readLE heap (r 4 - 768#64) 8 = x → RangesKept H own mid heap →
         Leads p lib ⟨pc, u, g, heap, fs⟩ post) :
     Leads p lib ⟨pc, u, g, Btcd.RiscV.storeLE 8 mid a x, fs⟩ post := by
   rw [at_, undo_pushed]
@@ -158,7 +158,7 @@ theorem leads_undoCall (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
     (off : ∀ f' q E heap, out f' q E heap → E.Pairwise Apart)
     (next : ∀ f' q g' E heap, q 4 = r 4 - 760#64 → UndoKept K r e s v w q heap → UndoMore q u →
       UndoState p lib H C K T fs r m i V R ts us f' W (as ++ (E ++ bs)) (n + c) heap →
-        out f' q E heap → Settled H (as ++ bs) mid heap →
+        out f' q E heap → RangesKept H (as ++ bs) mid heap →
           Leads p lib ⟨ret, q, g', heap, fs⟩ post) :
     Leads p lib ⟨pc, u, g, mid, fs⟩ post := by
   obtain ⟨tip, reason⟩ := state
@@ -174,7 +174,7 @@ theorem leads_undoCall (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
       as ++ (E ++ (bs ++ verdictParts T.verdict us)) := by simp
   rw [← form] at state
   have q4' : q 4 = r 4 - 760#64 := by rw [q4, u4, returned]
-  have used : Settled H (as ++ bs) mid heap := settled.mono fun q mem => by
+  have used : RangesKept H (as ++ bs) mid heap := settled.mono fun q mem => by
     simp only [List.mem_cons, List.mem_append] at mem ⊢
     tauto
   rw [at_]
@@ -191,7 +191,7 @@ theorem leads_undoBare (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
       TipDoes p lib H C K c f' i V' R' [] pc u g mid fs (Again [] good))
     (next : ∀ q g' heap, q 4 = r 4 - 760#64 → UndoKept K r e s v w q heap → UndoMore q u →
       UndoState p lib H C K T fs r m i V R ts us f' W own (n + c) heap → good q →
-        Settled H own mid heap →
+        RangesKept H own mid heap →
           Leads p lib ⟨ret, q, g', heap, fs⟩ post) :
     Leads p lib ⟨pc, u, g, mid, fs⟩ post := by
   have at_ : readLE mid (u 4) 8 = ret := by rw [u4]; exact back
@@ -199,7 +199,7 @@ theorem leads_undoBare (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
   refine leads_tipBare state.1 entry.ready.later (undo_stack u4) (at_ ▸ link) top kept.forward
     deep entry.ready.room enough call fun q g' heap q4 saves df next' result settled _ => ?_
   have q4' : q 4 = r 4 - 760#64 := by rw [q4, u4, returned]
-  have used : Settled H own mid heap :=
+  have used : RangesKept H own mid heap :=
     settled.mono fun q mem => .tail _ (List.mem_append_left _ mem)
   rw [at_]
   exact next q g' heap q4' (kept.copied saves df (used.copies _ low)) (.of saves)

@@ -69,7 +69,7 @@ theorem leads_undoTip (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts
   case top => exact (undo_callee entry (by x_fact)).1
   case deep => exact (undo_callee entry (by x_fact)).2
   have low : undoLow r ∈ undoParts r := by simp [undoParts]
-  have used : Settled H (undoParts r) heap heap' :=
+  have used : RangesKept H (undoParts r) heap heap' :=
     settled.mono fun q mem => .tail _ (List.mem_append_left _ mem)
   have after : UndoState p lib H C K T fs r m i V R ts us f W (undoParts r) (k + c) heap' :=
     ⟨state', state.2.settled

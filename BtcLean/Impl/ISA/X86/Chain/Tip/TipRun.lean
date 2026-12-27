@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Tip.Covers
-import BtcLean.Impl.ISA.RV64.Chain.Tip.Settled
+import BtcLean.Impl.ISA.RV64.Chain.Tip.RangesKept
 import BtcLean.Impl.ISA.RV64.Chain.Tip.TipRest
 import BtcLean.Impl.ISA.X86.Chain.Step.StepHere
 
@@ -174,7 +174,7 @@ theorem TipRun.clear (h : TipRun p lib H W K fs r m Q rs i V R (as ++ (X ++ bs))
 /-- The ranges `bs` keep their bytes and blocks in a step in the other ranges. -/
 theorem TipRun.still (h : TipRun p lib H W K fs r m Q rs i V R (as ++ (X ++ bs)) n mid)
     (step : Since H X S c mid heap) (some : ∀ b ∈ X, 0 < b.2)
-    (inside : ∀ q ∈ S, Part q Q ∨ ∃ s ∈ as, Part q s) : Settled H bs mid heap := by
+    (inside : ∀ q ∈ S, Part q Q ∨ ∃ s ∈ as, Part q s) : RangesKept H bs mid heap := by
   have here := (List.pairwise_cons.mp h.off).2
   simp only [List.pairwise_append, List.mem_append] at here
   obtain ⟨_, ⟨_, _, cross⟩, cross'⟩ := here
@@ -187,7 +187,7 @@ theorem TipRun.still (h : TipRun p lib H W K fs r m Q rs i V R (as ++ (X ++ bs))
 /-- The own ranges keep their bytes and blocks in a call that does not get them. -/
 theorem TipRun.called (h : TipRun p lib H W K fs r m Q rs i V R (as ++ (X ++ bs)) n mid)
     (step : NodeStep (user p) H W' K c s V R X (stackTop u) mid out q heap i' V' R' X')
-    (stack : callStack s u = Q) : Settled H (topPart r :: (as ++ bs)) mid heap := by
+    (stack : callStack s u = Q) : RangesKept H (topPart r :: (as ++ bs)) mid heap := by
   subst stack
   have here := h.off
   simp only [List.pairwise_cons, List.pairwise_append, List.mem_append] at here

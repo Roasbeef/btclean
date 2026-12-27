@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.Tip.HeldBlock
+import BtcLean.Impl.ISA.RV64.Chain.Tip.TipBlock
 import BtcLean.Impl.ISA.RV64.Chain.Tip.TipCalls
 import BtcLean.Impl.ISA.X86.Chain.Tip.BlankBlock
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipStep

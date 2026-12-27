@@ -48,7 +48,7 @@ private theorem flush_call (entry : UndoEntry p lib H C K T fs c most m0 r m i V
     fun f' q g' E heap q4 saves df state ⟨phase, good, us, same, reason⟩ settled _ => ?_
   subst phase same
   rw [← form] at state
-  have used : Settled H own mid heap := settled.mono fun q mem => by
+  have used : RangesKept H own mid heap := settled.mono fun q mem => by
     simp only [List.mem_cons, List.mem_append]
     tauto
   have q4' : q 4 = r 4 - 760#64 := by

@@ -32,7 +32,7 @@ def Undone (p : Permissions) (H : Heap (UserData p)) (K : ChainPlace) (verdict :
     ∃ ts, E' = verdictParts verdict ts ∧ VerdictAt (user p) H verdict 0#64 0#64 ts heap
 
 /-- The program can add a reference to the block that it holds. -/
-theorem UndoState.counted {V' : ChainView} {f : TipPhase} {h : HeldBlock} {own : List (Word × Nat)}
+theorem UndoState.counted {V' : ChainView} {f : TipPhase} {h : TipBlock} {own : List (Word × Nat)}
     (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts xs d e)
     (state : UndoState p lib H C K T fs r m i V R ts us f V' own n mid)
     (held : f.held = some h) (few : h.refs < 2 ^ 30) :
@@ -42,7 +42,7 @@ theorem UndoState.counted {V' : ChainView} {f : TipPhase} {h : HeldBlock} {own :
           readLE heap (h.control + 8#64) 4 = BitVec.ofNat 64 (h.refs + 1) →
             UndoState p lib H C K T fs r m i V R ts us
                 { f with held := some { h with refs := h.refs + 1 } } V' own n heap ∧
-              Settled H own mid heap ∧ Frozen (user p) mid heap := by
+              RangesKept H own mid heap ∧ Frozen (user p) mid heap := by
   have ⟨⟨_, _, _, run⟩, _⟩ := id state
   have ⟨count, _, value, _⟩ := entry.calls.counts run.run.node held few
   refine ⟨count, value, fun heap step after => ?_⟩
@@ -53,7 +53,7 @@ theorem UndoState.counted {V' : ChainView} {f : TipPhase} {h : HeldBlock} {own :
     (f' := { f with held := some { h with refs := h.refs + 1 } }) step same fun _ _ node => by
     have ⟨_, inside, _, holds⟩ := entry.calls.counts node held few
     exact ⟨inside, holds step after⟩
-  have used : Settled H own mid heap :=
+  have used : RangesKept H own mid heap :=
     settled.mono fun q mem => List.mem_append_left _ mem
   exact ⟨⟨next, state.2.settled (settled.mono fun q mem => List.mem_append_right _ mem)⟩, used,
     same⟩

@@ -32,7 +32,7 @@ theorem TipState.changed (h : TipState p lib H C K fs r m Q rs f i V own n mid)
     (node : ∀ V' R, FullNode (user p) H (C.at f) K i V' R Q mid →
       (∃ s ∈ R, Part b s) ∧ (C.at f').Holds i V' R heap) :
     TipState p lib H C K fs r m Q rs f' i V own n heap ∧
-      (∀ t ∈ topPart r :: own, Copy mid heap t.1 t.1 t.2) ∧ Settled H own mid heap := by
+      (∀ t ∈ topPart r :: own, Copy mid heap t.1 t.1 t.2) ∧ RangesKept H own mid heap := by
   obtain ⟨V', R, calm, run⟩ := h
   obtain ⟨⟨s, mem, part⟩, holds⟩ := node V' R run.run.node
   have inside : s ∈ nodeParts K V' R := List.mem_append_right _ mem
