@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.RV64.DoubleHashImage
 import BtcLean.Impl.ISA.RV64.GoRuntimeWitness
 import BtcLean.Impl.ISA.RV64.LoopServices
 import BtcLean.Impl.ISA.RV64.LoopWitnessNeeds
+import BtcLean.Impl.ISA.RV64.ModelLinked
 import BtcLean.Impl.ISA.RV64.ModelMemory
 
 /-!
@@ -217,7 +218,7 @@ theorem witness_services (l : c.Fits) : OpCheckSig.WitnessServices permissions (
   tables t mem := constant l (driver_sub t mem)
   makes := Runtime.makes usable
   sha := (Runtime.sha usable le_rfl).toShaCalls
-  wire := Runtime.wire.runs
+  wire := (linkage l).wires usable (by decide) le_rfl
   given := {
     verifies := Runtime.verifies
     code := linked l (by find_symbol code)
@@ -237,7 +238,7 @@ theorem hash_tools (l : c.Fits) : SegwitHash.Tools permissions (library arena) a
   types k := constant l (type_sub k)
   makes := Runtime.makes usable
   sha := (Runtime.sha usable le_rfl).toShaCalls
-  wire := Runtime.wire.runs
+  wire := (linkage l).wires usable (by decide) le_rfl
 
 /-- The tools of payToPubKeyHashScript. -/
 theorem pay_tools (l : c.Fits) : WitnessKeyHash.PayTools permissions (library arena) arena.strict

@@ -6,7 +6,8 @@ import BtcLean.Impl.ISA.SpentTable
   # btcd's hash of all spent scripts on RV64
 
   This module joins the blocks of calcHashInputScripts with the calls between
-  them. The library serves the allocator, WriteVarBytes and Sum256.
+  them. The library serves the allocator and Sum256, and the linked code of
+  WriteVarBytes writes the scripts.
 
   Checked claims:
   * The function writes the SHA-256 hash of the scripts of all spent outputs to
@@ -92,16 +93,16 @@ theorem scriptTurn (at_ : AtScript p H sp g depth I start n table len o link out
       (TxRead.script start (readLE start (table + word (8 * k)) 8 + 8))
   have source := (Source.input frame (row.script.mono fun _ h => h.1)
     (row.script.mono fun _ h => h.2)).enter (top := 56) frame deep (by dsimp only; decide)
-  refine (tools.writers.script I start start ptr cap
+  refine (tools.writers.script I start ptr cap
     (encodeElems ((outs.map TxOut.scriptPubKey).take k))
-    (TxRead.slice start (readLE start (table + word (8 * k)) 8 + 8)) _ t (fun _ h => h)
+    (TxRead.slice start (readLE start (table + word (8 * k)) 8 + 8)) t (fun _ h => h)
     (fun _ _ => rfl)
     (ht.enter (tools.texts (_, btcdRV64WriteVarBytes) (by simp [texts])) deep (by decide) t1
       (by decide))
     t10 ((tools.constants (btcdRV64WriterITabBase, btcdRV64WriterITab) (by simp [constants])).now
-      frame) ht.seat.locals.effect.grown
-    (by rw [t11, ht.stack]; exact buffer.enter frame deep (by dsimp only; decide)) t12
-    (by rw [code]; omega) (by rw [t14, at16, len]; simp [TxRead.count, word])
+      frame)
+    (by rw [t11, ht.stack]; exact (buffer.enter frame deep (by dsimp only; decide)).held)
+    (by rw [code]; omega) t12 (by rw [t14, at16, len]; simp [TxRead.count, word])
     (by rw [t15, len]; exact spent.full k lt)
     (by rw [t13, len, ht.stack]; exact source)
     (by rw [t11, t13, len]; exact buffer.miss (row.script.mono fun x h => live x h.2)) bytes

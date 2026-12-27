@@ -1,6 +1,6 @@
-import BtcLean.Crypto.Secp256k1.TaggedHash
 import BtcLean.Impl.ISA.FetchedRows
 import BtcLean.Impl.ISA.GoBumpStrict
+import BtcLean.Impl.ISA.GrowImages
 import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.LibraryOver
 import BtcLean.Impl.ISA.RV64.GoConcat
@@ -11,12 +11,11 @@ import BtcLean.Impl.ISA.RV64.OpCheckSigCalls
 import BtcLean.Impl.ISA.RV64.ProgramCalls
 import BtcLean.Impl.ISA.RV64.ScriptHashServices
 import BtcLean.Impl.ISA.RV64.SigHashesEnter
-import BtcLean.Impl.ISA.RV64.WireCalls
 import BtcLean.Impl.ISA.SchnorrRule
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.ShaStreamSum
 import BtcLean.Impl.ISA.StackImages
-import BtcLean.Impl.ISA.TapTag
+import BtcLean.Impl.ISA.TagImages
 import BtcLean.Impl.ISA.TaprootImages
 
 /-!
@@ -25,8 +24,8 @@ import BtcLean.Impl.ISA.TaprootImages
   The proofs of these spends assume contracts for the Go runtime and for a few
   library functions. This module defines one library of simple functions with
   the same entry points. The allocator is the bump allocator, the channel of
-  small buffers is always empty, and the cryptographic calls and the wire writers
-  evaluate the specification. The library also has the methods of two fetchers for
+  small buffers is always empty, and the cryptographic calls evaluate the
+  specification. The library also has the methods of two fetchers for
   spent outputs. No reply damages the records of the allocator.
 -/
 
@@ -88,19 +87,6 @@ if the stack pointer lies inside the arena. -/
 def skip (top sp : Word) : Nat :=
   if top.toNat + 24 ≤ sp.toNat ∨ sp.toNat + 296 ≤ top.toNat then 0 else 320
 
-/-- Append bytes to the stream of a digest. -/
-def feed (m : Memory) (ptr : Word) (input : List UInt8) : Memory :=
-  let next := ShaStream.buffered m ptr ++ input
-  ShaStream.publish m ptr (Sha256.absorb (ShaStream.words m ptr) next) (Sha256.pending next)
-    (readLE m (ptr + 104) 8 + word input.length)
-
-/-- Append bytes to a buffer. All its bytes move to a new slice. -/
-def extend (A : GoBump writerAssert) (s : State) (o : Word) (input : List UInt8) : Nat × State :=
-  let msg := ShaReply.argument s.mem (readLE s.mem o 8) (readLE s.mem (o + 8) 8) ++ input
-  let moved := A.take s.mem msg.length fun i => (msg.getD i 0).toBitVec
-  (msg.length, ret s 0 0 0 (storeLE 8 (storeLE 8 (storeLE 8 moved o (A.top s.mem)) (o + word 8)
-    (word msg.length)) (o + word 16) (word msg.length)))
-
 /-- The method of a fetcher that is itself the output it returns. This is no
 function of the binary: the caller of NewEngine chooses its fetcher. -/
 abbrev fetchBase : Word := 0x20000
@@ -117,12 +103,14 @@ def search (m : Memory) (obj key : Word) : Word :=
   let k := points.idxOf (SigHashes.pointAt m key)
   if k < points.length then obj + 8 + word (32 * k) else 0
 
-/-- The tag whose text is at `a`. -/
-def tagName (a : Word) : String :=
-  if a = btcdRV64TapLeafTextBase then "TapLeaf"
-  else if a = btcdRV64TapBranchTextBase then "TapBranch"
-  else if a = btcdRV64TapTweakTextBase then "TapTweak"
-  else "TapSighash"
+/-- Return the value for a key in a table of tag hashes with one group, or zeros. -/
+def tagAt (s : State) (group : Word) (key : List UInt8) : State :=
+  let found := (List.range 8).find? fun j => (s.mem (group + word j)).toNat < 0x80 ∧
+    ShaReply.argument s.mem (readLE s.mem (group + word (8 + 48 * j)) 8)
+      (readLE s.mem (group + word (8 + 48 * j + 8)) 8) = key
+  match found with
+  | some j => ret s (group + word (8 + 48 * j + 16)) 1 0 s.mem
+  | none => ret s btcdRV64ZeroValue 0 0 s.mem
 
 /-- Return a tweaked key. The parity and the error are in registers, and the key
 is on the stack. -/
@@ -155,7 +143,9 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     (free + 24, ret s (A.top m + word free) 0 0
       (A.take m (free + 24) fun i => m (s.regs 11 + word (i - free))))
   else if s.pc = btcdRV64GrowSliceBase then
-    if s.regs 14 = btcdRV64ByteTypeBase then new 24 23 24 fun i => m (s.regs 10 + word i)
+    if s.regs 14 = btcdRV64ByteTypeBase then
+      let cap := 8 * (((s.regs 11).toNat + 7) / 8)
+      new cap (s.regs 11) (word cap) fun i => m (s.regs 10 + word i)
     else if s.regs 14 = btcdRV64IntTypeBase then
       new (8 * (s.regs 11).toNat) (s.regs 11) (s.regs 11) fun i => m (s.regs 10 + word i)
     else new (48 * (s.regs 12).toNat) (s.regs 11) (2 * s.regs 12) fun i => m (s.regs 10 + word i)
@@ -183,29 +173,11 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     (0, ret s (s.regs 15) 25 32 (LegacyBuffer.move m (s.regs 15) (s.regs 10) 23))
   else if s.pc = btcdRV64MoveSliceNoScanBase then
     new 32 25 32 fun i => m (s.regs 11 + word i)
-  else if s.pc = btcdRV64WriteVarBytesBase then
-    let input := Script.Sighash.serializeScriptCode (arg 13 14)
-    if readLE m (s.regs 10 + 24) 8 = writerAssert.write then
-      (0, ret s 0 0 0 (feed m (s.regs 11) input))
-    else extend A s (s.regs 11) input
-  else if s.pc = btcdRV64WriteTxOutBase then
-    let input := Serialize.Codec.encode (Spend.TxRead.output m (s.regs 14))
-    if readLE m (s.regs 10 + 24) 8 = writerAssert.write then
-      (0, ret s 0 0 0 (feed m (s.regs 11) input))
-    else extend A s (s.regs 11) input
-  else if s.pc = btcdRV64BufferWriteByteBase then
-    extend A s (s.regs 10) [UInt8.ofBitVec ((s.regs 11).truncate 8)]
-  else if s.pc = btcdRV64BufferWriteBase then extend A s (s.regs 10) (arg 11 12)
-  else if s.pc = btcdRV64BinaryWriteBase then
-    extend A s (s.regs 11)
-      (ShaReply.argument m (s.regs 15) (if s.regs 14 = SigHashes.int64Type.1 then 8 else 4))
-  else if s.pc = btcdRV64WriteOutPointBase then
-    extend A s (s.regs 11) (ShaReply.argument m (s.regs 14) 36)
-  else if s.pc = btcdRV64TaggedHashBase then
-    new 32 0 0 fun i => (Secp256k1.taggedHash (tagName (s.regs 10)) (ShaReply.argument m
-      (readLE m (s.regs 13) 8) (readLE m (s.regs 13 + 8) 8)))[i]!.toBitVec
-  else if s.pc = btcdRV64HashBBase then
-    new 32 32 32 fun i => (Sha256.sha256 (arg 10 11))[i]!.toBitVec
+  else if s.pc = btcdRV64MemClearBase then
+    (0, ret s 0 0 0 (LegacyBuffer.clear m (s.regs 10) (s.regs 11)))
+  else if s.pc = btcdRV64GoRecoverBase then (0, ret s 0 0 0 m)
+  else if s.pc = btcdRV64MapAccess2FastStrBase then
+    (0, tagAt s (readLE m (s.regs 11 + 16) 8) (arg 12 13))
   else if s.pc = btcdRV64SchnorrParsePubKeyBase then
     (0, ret s 0 (bit (!Schnorr.keyParses (arg 10 11))) 0 m)
   else if s.pc = btcdRV64SchnorrSignatureParseBase then
@@ -217,8 +189,6 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     (0, ret s (bit (!Script.Taproot.bytesLe (arg 10 11) (arg 13 14))) 0 0 m)
   else if s.pc = btcdRV64TaprootOutputKeyFromTweakBase then
     (0, tweak s (tweaked (arg 10 11) (ShaReply.argument m (s.regs 2 + 8) 32)))
-  else if s.pc = btcdRV64InterfaceEqualBase then
-    (0, ret s (bit (s.regs 11 = s.regs 12)) 0 0 m)
   else if s.pc = btcdRV64ConcatString4Base then
     new (fourSize s.regs) 0 0 fun i => (joinedFour s)[i]!
   else if s.pc = btcdRV64Ripemd160Base then

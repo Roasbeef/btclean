@@ -56,7 +56,7 @@ theorem witness_small (few : witness.length ≤ 2000) (short : ∀ x ∈ witness
 /-- The heap for a Taproot spend. There is also heap for a longer table of the main stack, for
 2,000 items with 128 bytes for each new row. -/
 theorem taproot_budget (short : ∀ x ∈ witness, x.length ≤ 10000) :
-    taprootBudget arena.strict fee longest 160 24000 witness + 3 * 2000 * 128 ≤ rest := by
+    taprootBudget arena.strict fee toll 160 24000 witness + 3 * 2000 * 128 ≤ rest := by
   have sub : ∀ x ∈ (stripAnnex witness).reverse, x.length ≤ 10000 := fun x mem => by
     have at_ := List.mem_reverse.mp mem
     unfold stripAnnex at at_
@@ -69,28 +69,28 @@ theorem taproot_budget (short : ∀ x ∈ witness, x.length ≤ 10000) :
     omega
   · have few : (Taproot.annexChoice 0 (annex? witness)).length ≤ 1 := by
       cases annex? witness <;> simp [Taproot.annexChoice]
-    have some_ := Nat.mul_le_mul_left (Taproot.annexCost arena.strict longest) few
+    have some_ := Nat.mul_le_mul_left (Taproot.annexCost arena.strict toll) few
     unfold WitnessKeyPath.keyCost Taproot.spendCost Taproot.buildCost Taproot.parseCost
       Taproot.verifyCost Taproot.totalCost Taproot.bodyCost
-    generalize Taproot.annexCost arena.strict longest *
+    generalize Taproot.annexCost arena.strict toll *
       (Taproot.annexChoice 0 (annex? witness)).length = more at some_ ⊢
     unfold Taproot.annexCost at some_
-    simp only [charge_eq, longest, rest, fee] at some_ ⊢
+    simp only [charge_eq, toll, Runtime.fare, longest, rest, fee] at some_ ⊢
     omega
   · rename_i control script _ eq
     have one := sub control (by rw [eq]; simp)
     have two := sub script (by rw [eq]; simp)
     have nodes : (control.length - 33) / 32 ≤ 312 := by omega
-    have path := Nat.mul_le_mul_right (Taproot.pairCost arena.strict longest) nodes
+    have path := Nat.mul_le_mul_right (Taproot.pairCost arena.strict toll) nodes
     have steps := Nat.mul_le_mul_right fee two
     unfold Loop.leafPrice WitnessTree.treeCost WitnessTree.earlyCost WitnessTree.checkCost
       Taproot.commitCost Taproot.rootCost Taproot.leafCost Taproot.keyCost
       WitnessKeyHash.payCost
-    generalize (control.length - 33) / 32 * Taproot.pairCost arena.strict longest = more
+    generalize (control.length - 33) / 32 * Taproot.pairCost arena.strict toll = more
       at path ⊢
     generalize script.length * fee = turns at steps ⊢
     unfold Taproot.pairCost at path ⊢
-    simp only [charge_eq, longest, rest, fee] at path steps ⊢
+    simp only [charge_eq, toll, Runtime.fare, longest, rest, fee] at path steps ⊢
     omega
 
 /-- The example meets every premise about the caller for a Taproot output. -/
@@ -102,8 +102,8 @@ theorem taproot_caller (l : c.Fits) (index : ctx.index = c.index)
     TaprootCaller permissions (library arena) live given respond arena.strict (seat depth) k
       c.start (fetching c flags ctx.amount.toBitVec link) root 0xc000 (word c.sig.length)
       (word c.sig.length) (word c.body.inputs.val.length) 0x4000 fetchBase Scene.record ctx
-      (c.things c.items.length) 32 inner fee 0x2000 24000 rest 0x1000 longest longest 160 := by
-  obtain ⟨charge, block, fits⟩ := longest_fee
+      (c.things c.items.length) 32 inner fee 0x2000 24000 rest 0x1000 toll longest 160 := by
+  have fits : longest ≤ 2 ^ 40 := by decide
   have bytes := things_bytes (c := c)
   have item (x : Multisig.Item) (mem : x ∈ c.things c.items.length) :
       x.bytes.length ≤ 10000 := by
@@ -113,9 +113,9 @@ theorem taproot_caller (l : c.Fits) (index : ctx.index = c.index)
   have wide := l.pk
   exact {
     spends := linked l (by find_symbol code)
-    build := taproot_tools l le_rfl charge block fits
-    texts := (leaf_tools l le_rfl charge block fits).texts
-    tree := tree_tools l charge block fits
+    build := taproot_tools l le_rfl le_rfl fits
+    texts := (leaf_tools l le_rfl le_rfl fits).texts
+    tree := tree_tools l le_rfl fits
     vector := by
       obtain ⟨read, mine, zero⟩ := (loop_image l).scalar
       have only : ∀ j < 1, Execute.vectorFlag + word j = Execute.vectorFlag := fun j lt => by
@@ -139,12 +139,12 @@ theorem taproot_caller (l : c.Fits) (index : ctx.index = c.index)
     given := fun q new kind => by
       rw [index, outs]
       exact table_given l paid pk many
-        ⟨by decide, by change _ ≤ 2 ^ 23; omega⟩ new
+        ⟨by decide, by change _ ≤ 2 ^ 20; omega⟩ new
     short := ⟨by decide, fun x mem => by
       have one := CompactSize.encode_length_le (UInt64.ofNat x.bytes.length)
       have two := item x mem
       rw [serializeScriptCode, List.length_append]
-      change _ ≤ 2 ^ 23
+      change _ ≤ 2 ^ 20
       omega⟩
     small := ⟨fun x mem => (item x mem).trans_lt (by decide),
       by

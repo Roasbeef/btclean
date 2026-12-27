@@ -112,13 +112,14 @@ abbrev keyMem (key : List UInt8) (outs : List TxOut) (wit : Wit) : Memory :=
 
 /-- The heap has enough room for Execute. -/
 theorem key_room (annex : Option (List UInt8)) :
-    arena.strict.charge 9 + arena.strict.charge 24 + keyCost arena.strict 600 annex ≤ 0x7f0000 := by
+    arena.strict.charge 9 + arena.strict.charge 24 + keyCost arena.strict toll annex ≤
+      0x7f0000 := by
   have less : (Taproot.annexChoice 0 annex).length ≤ 1 := by
     cases annex <;> simp [Taproot.annexChoice]
-  have cost := Nat.mul_le_mul_left (Taproot.annexCost arena.strict 600) less
+  have cost := Nat.mul_le_mul_left (Taproot.annexCost arena.strict toll) less
   have rest : arena.strict.charge 9 + arena.strict.charge 24 + (arena.strict.charge 72 +
-      (Taproot.buildCost arena.strict 600 + (arena.strict.charge 32 + (arena.strict.charge 64 +
-        Taproot.annexCost arena.strict 600 * 1 + Taproot.bodyCost arena.strict 600) + 600) +
+      (Taproot.buildCost arena.strict toll + (arena.strict.charge 32 + (arena.strict.charge 64 +
+        Taproot.annexCost arena.strict toll * 1 + Taproot.bodyCost arena.strict toll) + toll) +
           arena.strict.charge 24)) ≤ 0x7f0000 := by decide +kernel
   exact (Nat.add_le_add_left (Nat.add_le_add_left (Nat.add_le_add_right (Nat.add_le_add_left
     (Nat.add_le_add_right (Nat.add_le_add_left (Nat.add_le_add_right

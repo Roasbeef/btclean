@@ -8371,7 +8371,6 @@ import BtcLean.Impl.ISA.HeapTrail
 import BtcLean.Impl.ISA.LibraryCovers
 import BtcLean.Impl.ISA.LibraryJoin
 import BtcLean.Impl.ISA.RV64.GoEnter
-import BtcLean.Impl.ISA.RV64.BufferCalls
 import BtcLean.Impl.ISA.RV64.GoSlot
 import BtcLean.Impl.ISA.RV64.GoType
 import BtcLean.Impl.ISA.RV64.HashDriverBlocks
@@ -8380,7 +8379,6 @@ import BtcLean.Impl.ISA.RV64.HashDriverStart
 import BtcLean.Impl.ISA.RV64.ShaCalls
 import BtcLean.Impl.ISA.RV64.HashDriverWriter
 import BtcLean.Impl.ISA.RV64.HashDriverRun
-import BtcLean.Impl.ISA.RV64.WireCalls
 import BtcLean.Impl.ISA.RV64.SegwitOutput
 import BtcLean.Impl.ISA.SegwitArgs
 import BtcLean.Impl.ISA.RV64.SegwitSeat
@@ -8678,7 +8676,6 @@ import BtcLean.Impl.ISA.X86.ParserBlocks
 import BtcLean.Impl.ISA.X86.ParserRun
 import BtcLean.Impl.ISA.BufferNew
 import BtcLean.Impl.ISA.ObjectFields
-import BtcLean.Impl.ISA.RV64.AnnexCalls
 import BtcLean.Impl.ISA.RV64.BufferBytes
 import BtcLean.Impl.ISA.RV64.ExecuteCheckFields
 import BtcLean.Impl.ISA.RV64.ExecuteCheckOpened
@@ -9266,6 +9263,7 @@ import BtcLean.Impl.ISA.RV64.GoRuntime
 import BtcLean.Impl.ISA.RV64.GoRuntimeAlloc
 import BtcLean.Impl.ISA.RV64.GoRuntimeCalls
 import BtcLean.Impl.ISA.RV64.GoRuntimeExists
+import BtcLean.Impl.ISA.RV64.GoRuntimeGrow
 import BtcLean.Impl.ISA.ProgramImages
 import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.Spend.NumberEncode
@@ -10847,10 +10845,10 @@ import BtcLean.Impl.ISA.X86.MultisigRefuse
 import BtcLean.Impl.ISA.X86.MultisigShort
 import BtcLean.Impl.ISA.X86.MultisigVisit
 import BtcLean.Impl.ISA.X86.MultisigFollows
-import BtcLean.Impl.ISA.RV64.GoRuntimeBuffer
 import BtcLean.Impl.ISA.RV64.GoRuntimeSchnorr
 import BtcLean.Impl.ISA.RV64.SpendKeyRun
 import BtcLean.Impl.ISA.RV64.SpendKeyState
+import BtcLean.Impl.ISA.RV64.SpendLinked
 import BtcLean.Impl.ISA.RV64.SpendTaproot
 import BtcLean.Impl.ISA.MultisigMode
 import BtcLean.Impl.ISA.X86.SegwitTools
@@ -11516,6 +11514,7 @@ import BtcLean.Impl.ISA.RV64.ModelGiven
 import BtcLean.Impl.ISA.RV64.ModelImages
 import BtcLean.Impl.ISA.RV64.ModelLater
 import BtcLean.Impl.ISA.RV64.ModelLegacy
+import BtcLean.Impl.ISA.RV64.ModelLinked
 import BtcLean.Impl.ISA.RV64.ModelMemory
 import BtcLean.Impl.ISA.RV64.ModelPrices
 import BtcLean.Impl.ISA.RV64.ModelReady
@@ -12373,6 +12372,7 @@ import BtcLean.Impl.ISA.RV64.TagHashRun
 import BtcLean.Impl.ISA.RV64.TagHashRuns
 import BtcLean.Impl.ISA.RV64.TagHashState
 import BtcLean.Impl.ISA.RV64.TagLookup
+import BtcLean.Impl.ISA.RV64.TagTable
 import BtcLean.Impl.ISA.RV64.TagRuns
 import BtcLean.Impl.ISA.SteadyInputs
 import BtcLean.Impl.ISA.TagMapSteady
@@ -12470,6 +12470,21 @@ import BtcLean.Impl.ISA.RV64.SigHashesParts
 import BtcLean.Impl.ISA.RV64.SigHashesPrevOuts
 import BtcLean.Impl.ISA.RV64.SigHashesPrevOutsRun
 import BtcLean.Impl.ISA.RV64.SigHashesRun
+import BtcLean.Impl.ISA.LoopArrivalNew
+import BtcLean.Impl.ISA.RV64.EngineLateAgrees
+import BtcLean.Impl.ISA.RV64.EngineLateCaller
+import BtcLean.Impl.ISA.RV64.EngineLateModel
+import BtcLean.Impl.ISA.RV64.EngineLateReturned
+import BtcLean.Impl.ISA.RV64.EngineLateVerdict
+import BtcLean.Impl.ISA.RV64.EngineRested
+import BtcLean.Impl.ISA.RV64.EngineTaprootEmpty
+import BtcLean.Impl.ISA.RV64.GoRuntimeLate
+import BtcLean.Impl.ISA.RV64.GoRuntimeLinkage
+import BtcLean.Impl.ISA.RV64.GoRuntimeLinked
+import BtcLean.Impl.ISA.RV64.ModelLate
+import BtcLean.Impl.ISA.RV64.ModelLateVerdict
+import BtcLean.Impl.ISA.RV64.ModelLedger
+import BtcLean.Impl.ISA.Spend.MessageSizes
 import BtcLean.Impl.ISA.RV64.SigHashesScan
 import BtcLean.Impl.ISA.RV64.SigHashesScanRun
 import BtcLean.Impl.ISA.RV64.SigHashesScripts
@@ -12479,8 +12494,6 @@ import BtcLean.Impl.ISA.RV64.SigHashesSequenceRun
 import BtcLean.Impl.ISA.RV64.SigHashesTools
 import BtcLean.Impl.ISA.RV64.SigHashesTurn
 import BtcLean.Impl.ISA.RV64.SigHashesTx
-import BtcLean.Impl.ISA.RV64.SigHashesWriters
-import BtcLean.Impl.ISA.RV64.SumCalls
 import BtcLean.Impl.ISA.RV64.WitnessStartFinished
 import BtcLean.Impl.ISA.RV64.WitnessStartLong
 import BtcLean.Impl.ISA.RV64.WitnessStartLongNeeds

@@ -32,7 +32,7 @@ theorem taprootEntry {other : Tx} {coin : TxOut} (size : key.length = 32)
     (rules : flags.p2sh = true ∧ flags.witness = true ∧ flags.taproot = true)
     (yes : Script.castToBool key = true)
     (body : other.body = keyBody key (keyWit short small .none)) :
-    KeyEntry access Live Input respond arena.strict 0x10000 0x10000 0x1000 600 600
+    KeyEntry access Live Input respond arena.strict 0x10000 0x10000 0x1000 toll 600
       (keyMem key [coin] (keyWit short small .none)) (keyRegs flags 0 0) old 0x10000 0x40000400
       (arguments none_short (keyLock_short size)) flags ⟨[coin], 0, other⟩ (keyItems sig annex)
       key sig := by

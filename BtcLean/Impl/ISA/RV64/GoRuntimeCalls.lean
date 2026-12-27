@@ -45,7 +45,7 @@ private theorem low_bit (x : Bool) : bit x &&& 0xff = if x then 1 else 0 := by
   cases x <;> rfl
 
 /-- A write to the destination of a move does not touch the records. -/
-private theorem unwritten (u : Usable p A) {dst : Word} {k : Nat} (write : Span p.writable dst k)
+theorem unwritten (u : Usable p A) {dst : Word} {k : Nat} (write : Span p.writable dst k)
     {x : Word} (mine : A.Record x) : Outside [(dst, k)] x := fun r one => by
   obtain rfl := List.mem_singleton.mp one
   dsimp only
@@ -172,7 +172,8 @@ theorem sha (u : Usable p A) (enough : A.strict.charge 32 ≤ fee) :
     rw [ite_eq_left rfl]
     exact ⟨rfl, rfl⟩
 
-private theorem pool (u : Usable p A) : Wire.Pool p (library A) A.strict depth where
+/-- The channel of buffers is always empty, and the library makes a buffer. -/
+theorem pool (u : Usable p A) : Wire.Pool p (library A) A.strict depth where
   recv I start s e _ _ _ := by
     refine answer (n := 0) (t := ret s 0 0 0 s.mem) ?_ free kept_same
       ⟨⟨rfl, rfl, rfl⟩, .inl (by change (0 : Word) &&& 255 = 0; decide), .refl⟩

@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.EngineLateCaller
 import BtcLean.Impl.ISA.RV64.GoRuntimeLate
 import BtcLean.Impl.ISA.RV64.ModelEntry
 import BtcLean.Impl.ISA.RV64.ModelLedger
+import BtcLean.Impl.ISA.RV64.ModelLinked
 import BtcLean.Impl.ISA.Spend.MessageSizes
 
 /-!
@@ -46,7 +47,7 @@ variable {c : Scene} {flags : Script.Flags} {amount link : Word}
 def lateBytes : Nat := 2 ^ 22
 
 /-- What one call of the fetcher or of newTxSigHashes takes from the heap at most. -/
-def lateFee : Nat := 2 ^ 22
+def lateFee : Nat := Runtime.fare lateBytes
 
 /-- The registers of a caller that passes no cached hashes. It gives the fetcher that finds all
 spent outputs. -/
@@ -131,7 +132,7 @@ theorem hash_supplies (l : c.Fits) (s : c.Spends) :
     hops := text (by find_symbol code)
     make := text (by find_symbol code)
     type := constant l (by find_symbol data)
-    tools := Runtime.computes usable (by decide) (by decide) (by decide)
+    tools := Runtime.computes usable (by decide) (by decide) le_rfl (linkage l)
       (fun t mem => linked l (late_texts t mem)) (fun t mem => constant l (late_constants t mem))
       ⟨text (by find_symbol code), text (by find_symbol code), flag.mono fun _ => given_readable,
         flag, loaded l (seg := .image Execute.vectorFlag #[0]) (field_mem (by simp [fields]))⟩
@@ -162,7 +163,7 @@ theorem late_cost (l : c.Fits) (s : c.Spends) :
   generalize Spend.TxRead.count c.start (0x2000 + 32) = n at more
   simp only [lateCost, FetchAll.fetchCost, SigHashes.fullCost, SigHashes.baseCost,
     SigHashes.extraCost, SigHashes.prevsCost, SigHashes.seqsCost, SigHashes.outputsCost, charge_eq,
-    lateFee, rest, fee]
+    lateFee, Runtime.fare, lateBytes, rest, fee]
   omega
 
 /-- The example meets every premise about a caller without cached hashes. -/
