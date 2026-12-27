@@ -150,8 +150,8 @@ theorem hashStart (env : HashEnv p lib fs v m) (sink : HashSink p r (r 6) h 4312
     | false =>
       refine leads_branch (fun _ => ?_) fun no => absurd (by simp) no
       x_run code' 88
-      exact .done ⟨rfl, rfl, ⟨by simpa using s1, u4, w3, w12, dir,
-        by x_fact; simp [segwit]⟩, quiet1⟩
+      exact .done ⟨rfl, rfl, ⟨by simpa [segwit] using s1, u4, w3, w12, dir,
+        by x_fact; simp⟩, quiet1⟩
     | true =>
       refine leads_branch (fun no => absurd no (by simp)) fun _ => ?_
       x_run code'
