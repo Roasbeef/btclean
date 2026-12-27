@@ -1,6 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AllocateNode.Frame
-import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.PoolGrow
-import BtcLean.Impl.ISA.RV64.Chain.OneRange
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.PoolRefill
 import BtcLean.Impl.ISA.RV64.Chain.Reached
 
 /-!
@@ -60,26 +59,17 @@ theorem nodeChunk (site : NodeSite p lib H P a o cells free rest links chunks ce
     readLE out (P + 184#64) 8 = b ∧ readLE out (P + 192#64) 8 = b + 262144#64) ?_ ?_
   · refine ⟨?_, ?_, ?_⟩ <;> rv_fact
   rintro out ⟨changes, first, last⟩
-  have one := Since.grant grant
   have bounds : Part (P + 184#64, 16) (P, 200) := part_slice (o := 184) (by omega)
-  have two := one_since changes (taken_part (one.owned pooled.taken) bounds)
-  have step : Since H [] [(P + 184#64, 16), (r 2 - 48#64 - 4096#64, 4096)] 5 heap out :=
-    (one.parts (by simp [Part.refl])).trans two (by simp) (by simp [Part.refl])
-  have own := grant_owned grant
-  have new := unused_grant grant
-  have same2 : Frozen p mid out := one_frozen changes (al := 8) (by region)
+  obtain ⟨held, step, same2, new⟩ := pooled.chunked
+    (fun f mem => (site.stackOff f mem).mono low) grant changes
   have frame48 : Part (r 2 - 48#64, 48) (r 2 - 4144#64, 4144) := by region
-  have live := two.blocks b 262144 (by omega) grant.nonzero grant.live (by simp)
-  refine reached ⟨(frame ()).after taken (same.trans same2) step ?_ ?_ ?_, ?_, b,
-    pooled.chunk step ?_ own live grant.nonzero new, first, last, new.since since⟩
+  refine reached ⟨(frame ()).after taken (same.trans same2) step ?_ ?_ ?_, ?_, b, held, first,
+    last, new.since since⟩
   · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨((off.mono frame48).mono_right bounds).symm, by region⟩
   · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨.inl ⟨(P, 200), by simp [poolIdle], bounds⟩, .inl ⟨_, .head _, low⟩⟩
   · rv_keeps
   · rv_fact
-  · simp only [Sparing, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
-      and_true]
-    exact ⟨.inl ⟨_, .head _, .refl⟩, .inr fun f mem => (site.stackOff f mem).mono low⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

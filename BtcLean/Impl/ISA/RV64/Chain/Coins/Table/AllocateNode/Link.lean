@@ -1,7 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AllocateNode.Ready
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.ListHook
-import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.PoolGrow
-import BtcLean.Impl.ISA.RV64.Chain.OneRange
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.PoolRefill
 import BtcLean.Impl.ISA.RV64.Chain.Reached
 
 /-!
@@ -46,21 +45,8 @@ theorem nodeLink (site : NodeSite p lib H P a o cells free rest links chunks cel
   obtain ⟨-, -, -, guard, guardFixed, keep, _⟩ := id setting.host
   have low : Part (r 2 - 48#64 - 4096#64, 4096) (r 2 - 4144#64, 4144) := by region
   obtain ⟨y, tail⟩ : ∃ y, readLE heap (P + 16#64) 8 = y := ⟨_, rfl⟩
-  have place : Owned p.readable p.writable 8 (y, 8) ∧ H.Owned heap y 8 ∧
-      Apart (y, 8) (P + 184#64, 16) ∧ (∃ c ∈ (P + 8#64, 24) :: links, Part (y, 8) c) := by
-    rcases pooled.tail with eq | mem
-    · rw [tail] at eq
-      subst eq
-      refine ⟨by region, taken_part pooled.taken (part_slice (o := 8) (by omega)),
-        (slice_apart (o := 8) (q := 184) (by omega) (by omega)).symm,
-        _, .head _, .head (by omega)⟩
-    · rw [tail] at mem
-      obtain ⟨own, live, -⟩ := pooled.blocks _ (List.mem_append_left _ mem)
-      have parts := (List.pairwise_cons.mp pooled.parts).1 _ (List.mem_append_left _ mem)
-      exact ⟨by region, taken_part (H.inside _ _ _ live) (.head (by omega)),
-        ((parts.mono (part_slice (o := 184) (by omega))).mono_right (.head (by omega))).symm,
-        _, .tail _ mem, .head (by omega)⟩
-  obtain ⟨own, mine, gap, inside⟩ := place
+  obtain ⟨own, mine, gap, inside⟩ := pooled.last tail
+  have tail0 := tail
   have code' := setting.code .allocateNode
   rv_run code' 180
   rv_heap (leads_new (n := 24) heaps) with q mid same keeps grant
@@ -97,29 +83,23 @@ theorem nodeLink (site : NodeSite p lib H P a o cells free rest links chunks cel
     readLE fin (P + 16#64) 8 = g) ?_ ?_
   · refine ⟨?_, ?_, ?_, ?_⟩ <;> rv_fact
   rintro fin ⟨changes, first, last, tail⟩
-  have one := Since.grant grant
-  have fresh := unused_grant grant
   have middle : Part (P + 8#64, 24) (P, 200) := part_slice (o := 8) (by omega)
-  have writes : ∀ q ∈ [(g, 24), (y, 8), (P + 8#64, 24)], Span p.writable q.1 q.2 := by
-    simpa using ⟨node.write, own.write, by region⟩
-  have owned : ∀ q ∈ [(g, 24), (y, 8), (P + 8#64, 24)], H.Owned mid q.1 q.2 := by
-    simpa using ⟨Heap.block_owned grant.live, one.owned mine,
-      one.owned (taken_part pooled.taken middle)⟩
-  have two := Since.changes changes owned
-  have step : Since H [] [(P + 8#64, 24), (y, 8), (r 2 - 48#64 - 4096#64, 4096)] 1 heap fin :=
-    (one.parts (by simp [Part.refl])).trans two (by simp)
-      (by simpa [Part.refl] using .inr fresh)
-  have same2 : Frozen p mid fin := changes_frozen changes writes
+  have stackOff : ∀ f ∈ poolParts P links ((b, 262144) :: chunks),
+      Apart (r 2 - 4144#64, 4144) f := fun f mem => by
+    rcases List.mem_cons.mp (List.perm_middle (l₁ := (P, 200) :: links) |>.mem_iff.mp mem)
+      with rfl | mem
+    · exact (new.apart taken).symm
+    · exact site.stackOff f mem
+  obtain ⟨linked, step, same2, fresh⟩ := pooled.linked
+    (fun f mem => (stackOff f mem).mono low) grant tail0 changes tail
   have frame48 : Part (r 2 - 48#64, 48) (r 2 - 4144#64, 4144) := by region
-  have live := two.blocks g 24 (by omega) grant.nonzero grant.live (by simp)
   have away : Apart (y, 8) (r 2 - 48#64, 48) := by
     obtain ⟨c, mem, part⟩ := inside
     rcases List.mem_cons.mp mem with rfl | mem
     · exact (((off.mono frame48).mono_right middle).mono_right part).symm
     · exact (((site.stackOff c (by simp [poolParts, mem])).mono frame48).mono_right part).symm
   refine reached ⟨(frame ()).after taken (same.trans same2) step ?_ ?_ ?_, ?_, ?_, by simp,
-    ⟨_, _, _, ⟨pooled.link step ?_ node live grant.nonzero fresh tail, first, last⟩, ?_⟩,
-    .inr new⟩
+    ⟨_, _, _, ⟨linked, first, last⟩, spread_refill new (fresh.since since)⟩, .inr new⟩
   · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨((off.mono frame48).mono_right middle).symm, away, by region⟩
   · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
@@ -131,33 +111,5 @@ theorem nodeLink (site : NodeSite p lib H P a o cells free rest links chunks cel
   · rv_keeps
   · rv_fact
   · rv_fact
-  · simp only [Sparing, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
-      and_true]
-    refine ⟨.inl ⟨_, .head _, .refl⟩, .inl ?_, .inr fun f mem => ?_⟩
-    · obtain ⟨c, mem, part⟩ := inside
-      refine ⟨c, List.mem_append_left _ ?_, part⟩
-      rcases List.mem_cons.mp mem with rfl | mem
-      · exact .head _
-      · exact .tail _ (.tail _ mem)
-    · refine Apart.mono ?_ low
-      rcases List.mem_cons.mp mem with rfl | mem
-      · exact off
-      rcases List.mem_append.mp mem with mem | mem
-      · exact site.stackOff f (by simp [poolParts, mem])
-      rcases List.mem_cons.mp mem with rfl | mem
-      · exact (new.apart taken).symm
-      · exact site.stackOff f (by simp [poolParts, mem])
-  · intro x own out
-    refine outside_iff.mpr fun f mem hit => ?_
-    have old (mem : f ∈ poolParts P links chunks) : False := outside_iff.mp out f mem hit
-    rcases List.mem_cons.mp mem with rfl | mem
-    · exact old (.head _)
-    rcases List.mem_append.mp mem with mem | mem
-    · rcases List.mem_cons.mp mem with rfl | mem
-      · exact fresh.since since x hit own
-      · exact old (by simp [poolParts, mem])
-    · rcases List.mem_cons.mp mem with rfl | mem
-      · exact new x hit own
-      · exact old (by simp [poolParts, mem])
 
 end BtcLean.Impl.ISA.RV64.Chain

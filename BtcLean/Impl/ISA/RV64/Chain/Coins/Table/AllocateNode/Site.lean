@@ -15,11 +15,6 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open CoreSpend (Data)
 open Wide
 
-/-- The ranges that a request for a cell may change: the object, the nodes of the list of
-chunks, the unused end and the free cells. -/
-def poolIdle (P : Word) (free : List (Word × Nat)) (rest : Word × Nat)
-    (links : List (Word × Nat)) : List (Word × Nat) := (P, 200) :: (links ++ rest :: free)
-
 /-- The function is at its entry with the pool at `P` and the outpoint `o` at `a`. -/
 structure NodeSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (P a : Word)
     (o : OutPoint) (cells free : List (Word × Nat)) (rest : Word × Nat)

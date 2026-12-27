@@ -1,6 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AllocateNode.Ready
-import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.PoolGrow
-import BtcLean.Impl.ISA.RV64.Chain.OneRange
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.PoolRefill
 import BtcLean.Impl.ISA.RV64.Chain.Reached
 
 /-!
@@ -97,19 +96,15 @@ theorem nodeLook (site : NodeSite p lib H P a o cells free rest links chunks cel
         readLE out y 8 = readLE heap (z + 32#64) 8 ∧ readLE out (z + 32#64) 8 = y) ?_ ?_
       · refine ⟨?_, ?_, ?_⟩ <;> rv_fact
       rintro out ⟨changes, link, now⟩
-      have writes : ∀ q ∈ [(z + 32#64, 8), (y, 8)], Span p.writable q.1 q.2 := by
-        simpa using ⟨slot.write, front.write⟩
-      have mine : ∀ q ∈ [(z + 32#64, 8), (y, 8)], H.Owned heap q.1 q.2 := by
-        simpa using ⟨taken_part pooled.taken near, taken_part own.2 (.head (by omega))⟩
-      have same : Frozen p heap out := changes_frozen changes writes
-      have step := Since.changes changes mine
+      rw [head] at changes link now near
+      obtain ⟨idle, step, same⟩ := pooled.spared pos lt changes link now
       have low : Part (y, 8) (y, 8 * i) := .head (by omega)
-      have inside : ∀ q ∈ [(z + 32#64, 8), (y, 8)],
-          ∃ c ∈ poolIdle P free (y, 8 * i) links, Part q c := by
+      have inside : ∀ q ∈ [headOf P i, (y, 8)], ∃ c ∈ poolIdle P free (y, 8 * i) links,
+          Part q c := by
         simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
         exact ⟨⟨_, .head _, near⟩, ⟨_, by simp [poolIdle], low⟩⟩
       refine short _ _ ((wide ()).after taken same step ?_ (fun q mem => .inl ?_) ?_) ?_
-        ⟨_, _, pooled.spare pos lt step ?_ ?_ ?_⟩
+        ⟨_, _, idle⟩
       · have frame : Part (r 2 - 48#64, 48) (r 2 - 4144#64, 4144) := by region
         have clear := pooled.off (.head _) site.stackOff
         simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
@@ -118,11 +113,6 @@ theorem nodeLook (site : NodeSite p lib H P a o cells free rest links chunks cel
         exact ⟨c, .tail _ mem, part⟩
       · rv_keeps
       · rv_fact
-      · simp only [Sparing, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
-          and_true]
-        exact ⟨.inl ⟨headOf P i, .head _, by rw [head]; exact .refl⟩, .inl ⟨_, by simp, low⟩⟩
-      · rw [link, head]
-      · rw [← head, now]
   · replace many : 120 ≤ n := by omega
     refine ready _ _ ⟨{ (wide ()).after taken .refl .refl (T := []) (by simp) (by simp) ?_ with
       since := (wide ()).since.less (by omega) }, ?_, ?_, many, ⟨_, _, _, pooled, .refl⟩,

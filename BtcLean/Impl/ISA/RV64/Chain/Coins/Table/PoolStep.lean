@@ -27,6 +27,11 @@ variable {p : Permissions} {H : Heap (Data p)} {P x : Word} {cells free : List (
 /-- The word that leads to the free cells of `8 * i` bytes. -/
 abbrev headOf (P : Word) (i : Nat) : Word × Nat := (P + BitVec.ofNat 64 (32 + 8 * i), 8)
 
+/-- The ranges that a request for a cell may change: the object, the nodes of the list of
+chunks, the unused end and the free cells. -/
+def poolIdle (P : Word) (free : List (Word × Nat)) (rest : Word × Nat)
+    (links : List (Word × Nat)) : List (Word × Nat) := (P, 200) :: (links ++ rest :: free)
+
 /-- A slice of a piece is a piece. -/
 theorem PieceOf.slice {a : Word} (h : PieceOf (a, n) f) (whole : o % 8 = 0) (fit : o + k ≤ n) :
     PieceOf (a + BitVec.ofNat 64 o, k) f := by
