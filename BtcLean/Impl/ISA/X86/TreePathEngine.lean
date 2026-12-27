@@ -68,7 +68,8 @@ theorem TreeSupplies.agreesBy {J : Word → Prop} {vm pair main alt x : Word} {o
   have same := h.rested.carry h.wide
   have opened := h.opened (taken_covers h.wide)
   refine h.agreesBy (tall := need) (V := ok = true) g.toTapSupplies ?_
-    (earlyVerdict_rule split early) (by omega) rich selected coined ordered left right witness held checks
+    (earlyVerdict_rule split early) (by omega) rich selected coined ordered left right witness held
+    checks
   have given : TreeGiven p vm i (r 0 + 2) wit key control script inputs items wcap most
       (Loop.taken vm pair J) s.mem := {
     input := opened.input

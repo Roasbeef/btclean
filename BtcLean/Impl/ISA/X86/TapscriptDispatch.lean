@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.X86.FrameMove
 import BtcLean.Impl.ISA.X86.TaprootBuildRun
 import BtcLean.Impl.ISA.X86.Tapscript
-import BtcLean.Impl.ISA.SignatureImages
 
 /-!
   # The verify method of btcd's signature verifier for tapscript on x86-64

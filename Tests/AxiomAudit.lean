@@ -20056,6 +20056,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.spendsHeld
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.native_spendsHeld
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.nested_spendsHeld
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.TapCache.held
+#assert_axioms BtcLean.Impl.ISA.X86.Taproot.verifyCallWith
+#assert_axioms BtcLean.Impl.ISA.X86.WitnessTap.TapReturned.empty_agreesBy
+#assert_axioms BtcLean.Impl.ISA.X86.WitnessTree.TreeSupplies.agreesBy
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.wrapped_lateBy
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.redeemsHeld
 #assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_spendBy
 #assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_bare_spendBy
