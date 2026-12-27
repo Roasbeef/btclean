@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopHoard
 import BtcLean.Impl.ISA.LoopVisit
 import BtcLean.Impl.ISA.Spend.Parse
 
@@ -48,7 +49,11 @@ structure Poised (j : Job) (v : Visit) (m : Memory) : Prop where
   reached : v.st.conditions.all id = true ∨ (Opcode.ofByte v.op).isConditional = true
   /-- The other premises of the opcode proofs. -/
   extra : j.extra v.I m
-  /-- There is enough heap for one opcode. -/
-  enough : j.fee ≤ j.H.room m
+  /-- There is enough heap for one opcode, and the reserve is there. -/
+  rich : j.fee + j.hoard v.st.validationWeight v.room ≤ j.H.room m
+
+/-- There is enough heap for one opcode. -/
+theorem Poised.enough {j : Job} {v : Visit} {m : Memory} (h : Poised j v m) :
+    j.fee ≤ j.H.room m := (Nat.le_add_right _ _).trans h.rich
 
 end BtcLean.Impl.ISA.Loop

@@ -72,7 +72,9 @@ theorem Verified.begins
     (record : TapHolds j.p (fun x => w.I x ∨ J x) j.pl.tap
       (.initial (rest.map Item.bytes) weight) heap v)
     (more : extra (fun x => w.I x ∨ J x) heap)
-    (parsed : Spend.Parses script) (rich : script.length * j.fee + spare + cost ≤ w.spare)
+    (parsed : Spend.Parses script)
+    (rich : script.length * j.fee + (j.last v c extra steady arr text size script).hoard weight
+      w.room + spare + cost ≤ w.spare)
     (self : r 5 = j.pl.vm) (stack : r 2 = w.a.sp - word 256) (thread : r 27 = w.g) :
     CheckedArrives j.p ⟨btcdRV64EngineStepBase + word 814, r, heap⟩ fun t =>
       Begun j (j.last v c extra steady arr text size script)
@@ -116,7 +118,8 @@ theorem Verified.begins
   have e : Engine j.p w.I j.ctx j.pl m := M.ready.holds.engine
   have amount : Span w.I (j.pl.vm + 416) 8 :=
     e.fixed (j.pl.vm + 416, 8) (by simp [fixedWords])
-  have left : script.length * j.fee + spare ≤ j.H.room m2 := by
+  have left : script.length * j.fee + (j.last v c extra steady arr text size script).hoard weight
+      w.room + spare ≤ j.H.room m2 := by
     have one : _ + w.spare ≤ j.H.room m := M.ready.enough
     have two : j.H.room m ≤ j.H.room m2 + cost := total.grown.room
     omega

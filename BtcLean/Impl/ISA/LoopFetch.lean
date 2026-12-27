@@ -250,12 +250,14 @@ theorem Primed.fetch (h : Primed (j.under k) w m) (even : k % 8 = 0) (large : 48
         have := at_ 8 8 (by decide)
         rwa [show j.pl.vm + 384 + word 8 = j.pl.vm + 392 from place 384 8] at this)
     extra := j.steady _ _ _ _ h.extra fun x mem => ⟨mem, same x mem⟩
-    enough := by
+    rich := by
       have := spent.grown.room
       have left := h.enough
       have one : j.fee ≤ (j.ctx.script.length - w.pos) * j.fee :=
         Nat.le_mul_of_pos_left _ (by omega)
-      change (j.ctx.script.length - w.pos) * j.fee + w.spare ≤ j.H.room m at left
+      change j.fee + j.hoard w.st.validationWeight w.room ≤ j.H.room heap
+      change (j.ctx.script.length - w.pos) * j.fee + j.hoard w.st.validationWeight w.room +
+        w.spare ≤ j.H.room m at left
       omega }
 
 end BtcLean.Impl.ISA.Loop

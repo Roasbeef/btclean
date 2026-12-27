@@ -44,7 +44,7 @@ local macro "find_symbols" l:ident : tactic => `(tactic| (
 variable {c : Scene} {flags : Script.Flags} {amount link : Word}
 
 /-- A message that newTxSigHashes hashes has at most this many bytes. -/
-def lateBytes : Nat := 2 ^ 22
+def lateBytes : Nat := 2 ^ 30
 
 /-- What one call of the fetcher or of newTxSigHashes takes from the heap at most. -/
 def lateFee : Nat := Runtime.fare lateBytes
@@ -59,14 +59,14 @@ def Scene.lookup (c : Scene) (point : OutPoint) : Option TxOut :=
   c.outs[(c.body.inputs.val.map TxIn.prevout).idxOf point]?
 
 /-- What the caller knows about the spent outputs. No two inputs spend the same outpoint, there is
-one output for each input, and the scripts of these outputs have at most 1 MiB together. -/
+one output for each input, and the scripts of these outputs have at most 512 MiB together. -/
 structure Scene.Spends (c : Scene) : Prop where
   /-- The outpoints differ. -/
   apart : (c.body.inputs.val.map TxIn.prevout).Nodup
   /-- There is one output for each input. -/
   every : c.outs.length = c.body.inputs.val.length
   /-- The size of the scripts. -/
-  long : (Scene.locks c.outs).flatten.length ≤ 2 ^ 20
+  long : (Scene.locks c.outs).flatten.length ≤ 2 ^ 29
 
 /-- The memory holds all spent outputs. -/
 theorem Scene.Spends.all (s : c.Spends) (l : c.Fits) : c.known = c.outs :=
@@ -139,23 +139,25 @@ theorem hash_supplies (l : c.Fits) (s : c.Spends) :
     engine := text (by find_symbol code)
     outputs := by
       rw [body]
-      exact l.bounds.output_bytes
+      exact l.bounds.output_bytes.trans (by decide)
     points := by
       unfold SigHashes.points
       rw [body]
-      exact l.bounds.point_bytes
+      exact l.bounds.point_bytes.trans (by decide)
     numbers := by
       unfold SigHashes.numbers
       rw [body]
-      exact l.bounds.number_bytes
-    amounts := Spend.amount_bytes few
-    scripts := Spend.script_bytes few s.long }
+      exact l.bounds.number_bytes.trans (by decide)
+    amounts := (Spend.amount_bytes few).trans (by decide)
+    scripts := (Spend.scripts_bytes s.long).trans (by
+      have : 9 * c.outs.length + 2 ^ 29 ≤ 2 ^ 30 := by omega
+      exact this) }
 
 /-- What fetchPrevOuts and newTxSigHashes take from the heap at most. -/
 theorem late_cost (l : c.Fits) (s : c.Spends) :
     lateCost arena.strict lateFee c.outs.length
       (Spend.TxRead.count c.start (0x2000 + 32)) + (10000 * fee + rest) ≤
-    8 * (7 * 2 ^ 40 - 2 ^ 23 - 6081) := by
+    8 * (7 * 2 ^ 49 - 2 ^ 23 - 6081) := by
   have few : c.outs.length ≤ 2 ^ 15 := s.every.trans_le l.bounds.inputs
   have outs : Spend.TxRead.count c.start (0x2000 + 32) = c.body.outputs.val.length := by
     rw [← Spend.TxRead.body_outputs, (transaction l).2.2.2.1]

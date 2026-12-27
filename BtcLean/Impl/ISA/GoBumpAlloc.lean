@@ -185,8 +185,9 @@ private theorem used_eq {out : Memory} (small : k ≤ A.size)
 private theorem counted {out : Memory} (read : ∀ x, A.Record x → p.readable x)
     (room : k ≤ A.size - A.used m)
     (same : ∀ x, A.Record x → out x = A.settle m (A.used m + k) x)
-    (kept : ∀ x, x.toNat < A.low + 8 * A.used m ∨ A.low + 8 * A.size ≤ x.toNat → ¬A.Record x →
-      out x = m x) : GoEffect p C A.heap sp rs (8 * k) m out ∧ A.used out = A.used m + k := by
+    (kept : ∀ x, x.toNat < A.low + 8 * A.used m ∨ A.low + 8 * A.size + A.gap ≤ x.toNat →
+      ¬A.Record x → out x = m x) :
+    GoEffect p C A.heap sp rs (8 * k) m out ∧ A.used out = A.used m + k := by
   have low : A.used m ≤ A.size := min_le_left _ _
   have settled := A.settled (p := p) (m := m) (k := A.used m + k) read
   have value := (A.heap.view (A.settle m (A.used m + k)) out same)
@@ -211,7 +212,7 @@ private theorem counted {out : Memory} (read : ∀ x, A.Record x → p.readable 
 
 /-- Outside the free part of the arena, an allocation only writes the records. -/
 private theorem take_off (room : A.heap.charge n ≤ A.heap.room m) (f : Nat → BitVec 8)
-    (h : x.toNat < A.low + 8 * A.used m ∨ A.low + 8 * A.size ≤ x.toNat) :
+    (h : x.toNat < A.low + 8 * A.used m ∨ A.low + 8 * A.size + A.gap ≤ x.toNat) :
     A.take m n f x = A.settle m (A.used m + (n + 7) / 8) x := by
   have stop := A.stop
   have low : A.used m ≤ A.size := min_le_left _ _

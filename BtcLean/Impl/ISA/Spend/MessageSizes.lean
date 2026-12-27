@@ -91,10 +91,10 @@ theorem amount_bytes (few : outs.length ≤ 2 ^ 15) :
   rw [sum_zero, List.length_map] at all
   omega
 
-/-- The message of the spent scripts. -/
-theorem script_bytes (few : outs.length ≤ 2 ^ 15)
-    (long : (outs.map (·.scriptPubKey.code.val)).flatten.length ≤ 2 ^ 20) :
-    (encodeElems (outs.map TxOut.scriptPubKey)).length ≤ 2 ^ 22 := by
+/-- The message of the spent scripts, for scripts with at most `n` bytes together. -/
+theorem scripts_bytes {n : Nat}
+    (long : (outs.map (·.scriptPubKey.code.val)).flatten.length ≤ n) :
+    (encodeElems (outs.map TxOut.scriptPubKey)).length ≤ 9 * outs.length + n := by
   have all := elems_size (fixed := 9) (size := fun x : Script => x.code.val.length) script_size
     (outs.map TxOut.scriptPubKey)
   rw [List.length_map, List.map_map] at all
@@ -102,5 +102,11 @@ theorem script_bytes (few : outs.length ≤ 2 ^ 15)
   change _ ≤ _ + (outs.map (fun x => x.scriptPubKey.code.val.length)).sum at all
   change (outs.map (fun x => x.scriptPubKey.code.val.length)).sum ≤ _ at long
   omega
+
+/-- The message of the spent scripts, for scripts with at most 1 MiB together. -/
+theorem script_bytes (few : outs.length ≤ 2 ^ 15)
+    (long : (outs.map (·.scriptPubKey.code.val)).flatten.length ≤ 2 ^ 20) :
+    (encodeElems (outs.map TxOut.scriptPubKey)).length ≤ 2 ^ 22 :=
+  (scripts_bytes long).trans (by omega)
 
 end BtcLean.Impl.ISA.Spend

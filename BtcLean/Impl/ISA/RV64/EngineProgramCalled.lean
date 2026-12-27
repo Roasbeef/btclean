@@ -113,7 +113,7 @@ theorem runs_native
   have input := h.program_input A ret arrival (k := 1) (d := 2) (program := program) (by decide)
     (by decide) (by omega) (by change pk.drop 2 = program; rw [shape]; rfl) wide
   have list := arrival.list.read
-  exact ((h.needs G ret arrival wide).native_accepts
+  exact ((h.needs (grow := 0) (sign := 0) G ret arrival wide).native_accepts
     (A.program_needs present hashes ret arrival wide)
     ⟨h.called ret arrival (by rw [none']; rfl) stack
         (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
@@ -192,7 +192,7 @@ theorem runs_nested
     rw [only, whole]
     exact List.cons_ne_nil _ _
   have list := arrival.list.read
-  exact ((h.needs G ret arrival wide).nested_accepts
+  exact ((h.needs (grow := 0) (sign := 0) G ret arrival wide).nested_accepts
     (A.program_needs present hashes ret arrival wide)
     ⟨h.called (k := 0) ret arrival (ite_eq_right filled).symm stack
         (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)

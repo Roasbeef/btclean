@@ -77,7 +77,7 @@ theorem dispatch_inline (known : ∀ I m, j.extra I m → Dispatches j.p I m) (a
   dsimp only at pc2 sp2 g2 link2 done
   subst pc2
   have extra2 := j.steady _ _ _ m2 touched.extra fun x mem =>
-    ⟨mem, (touched.holds.inputs (J := v.I) touched.frame touched.area.2.ge done.1 x mem).2⟩
+    ⟨mem, (touched.holds.inputs (J := v.I) touched.frame touched.area.2.ge done.spent x mem).2⟩
   have code2 := (known _ _ extra2).code
   have low := f.callee (k := 104) (d := 0) (top := 48) (by omega) (by omega) rfl
   have slot : DataAccess j.p.readable (r2 2) 8 := by

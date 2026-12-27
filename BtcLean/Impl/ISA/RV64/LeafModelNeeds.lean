@@ -98,22 +98,27 @@ theorem leaf_signatures (l : P.Fits) (s : P.Spends spend) :
       le_rfl (by decide)
     exact ⟨tools.build.carry sub same (by decide), fun t mem =>
       WitnessVerify.linkedMore (tools.texts t mem) sub same⟩
+  cache I m extra := .none Runtime.schnorr (by
+    have h := (leaf_based l s).fields.field 16 8 (by decide)
+    rw [BitVec.add_assoc, show (72 : Word) + word 16 = 88 by decide] at h
+    exact (Taproot.read_kept (fun x mem => (extra x mem.2).2) h).trans (leaf_nocache l))
   null := fun h => h rfl
-  cached ext m room := GoBump.strict_cached usable.1 (by
-    have : 0 < checkCost arena.strict service ext P.annex := by
-      unfold checkCost
-      have : 0 < arena.strict.charge 24 := by decide
-      omega
+  cached m room := GoBump.strict_cached usable.1 (by
+    have : 0 < arena.strict.charge 24 := by decide
     exact this.trans_le room)
   deep := by
     change 8 ≤ 0x1000 ∧ 0x1000 + 568 ≤ 0x1400 ∧ 1056 + 0x1400 ≤ 0x2000 - 176 - 48
     decide
+  empty := by
+    change arena.strict.charge 24 + arena.strict.charge 1 ≤ inner ∧
+      2 * arena.strict.charge 24 + arena.strict.charge 9 ≤ inner
+    decide
   price ext := by
     have price := leaf_price ext P.annex
     have less : arena.strict.charge 1 ≤ arena.strict.charge 9 := by decide
-    change checkCost arena.strict service ext P.annex + arena.strict.charge 1 ≤ inner ∧
+    change checkCost arena.strict service ext P.annex + arena.strict.charge 1 ≤ inner + 0 ∧
       arena.strict.charge 24 + checkCost arena.strict service ext P.annex +
-        arena.strict.charge 9 ≤ inner
+        arena.strict.charge 9 ≤ inner + 0
     omega
 
 /-- Each opcode of the leaf script does what the Script rule says. -/

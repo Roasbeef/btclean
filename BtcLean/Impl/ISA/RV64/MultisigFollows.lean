@@ -54,9 +54,9 @@ theorem Failed.after {c : Call} {err : ScriptError} (given : Given j v m)
   have link := h.outer
   rw [show v.a.sp - word 600 + 600 = v.a.sp from BitVec.sub_add_cancel _ _, thread] at link
   have spent := spared_spent given.frame.held given.area.2 h.frame.same link h.grown
-  exact ⟨counted_spent (spent.wider (fun r one => by
+  exact .fails (counted_spent (spent.wider (fun r one => by
     simp only [counters, List.mem_cons, List.not_mem_nil, or_false] at one ⊢
-    tauto) le_rfl) le, h.some⟩
+    tauto) le_rfl) le) h.some
 
 /-- After a success the memory holds the new state. -/
 theorem Pushed.after (given : Given j v m)
@@ -157,7 +157,7 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
     text := base1.text
     flags := engine.flags
     mode := visit_mode (link := link) given ecdsa bare
-    cache := known.cache
+    cache := known.cache.now (fun x s => wide x s.2) fun _ _ => rfl
     index := known.index.1
     scripts := engine.scripts
     place := ⟨engine.index.1, given.holds.separator.1⟩

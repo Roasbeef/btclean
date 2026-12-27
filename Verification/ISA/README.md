@@ -3210,6 +3210,26 @@ relocations. The proofs run the methods and the two hash functions. `Get` is a
 call to a contract, and `Set` is not called when the checker stores no entries.
 Replay with `lake build BtcLean.Impl.ISA.SignatureCacheImages`.
 
+[SigCacheCallImages](../../BtcLean/Impl/ISA/SigCacheCallImages.lean) binds what
+btcd's own signature cache calls in both btcd executables: the deferred function
+of `Add`, the lock `sync.RWMutex`, the Go map functions and the write barrier for
+an entry. The methods of the cache are in
+[SigCacheImages](../../BtcLean/Impl/ISA/SigCacheImages.lean). Core needs no new
+image. Replay with `lake build BtcLean.Impl.ISA.SigCacheCallImages`.
+
+[RV64/SigCacheMeets](../../BtcLean/Impl/ISA/RV64/SigCacheMeets.lean) proves
+`Exists` and `Add` on RV64 from entry to return, with the comparison of the bytes
+and the deferred release of the lock. So an engine may hold a cache from
+`NewSigCache`, and its verdict stays the same. Other goroutines share the lock and
+the map. `CacheTools` states the contracts for them, and `Atomic` treats the
+atomic addition to the counter of the readers like a call. The lookup may promise
+that a found entry passes its check, because `Add` gives the map only such
+entries. [RV64/ModelKeeper](../../BtcLean/Impl/ISA/RV64/ModelKeeper.lean) puts
+such a cache into the memory of the complete example, where one library meets
+these contracts together with all others. So `every_spend` in
+[RV64/ModelVerdict](../../BtcLean/Impl/ISA/RV64/ModelVerdict.lean) holds for a
+caller that passes this cache and for a caller that passes nil.
+
 [LegacyCheckImages](../../BtcLean/Impl/ISA/LegacyCheckImages.lean)
 binds `verifySigCheck` and `scriptcrypto.ECDSAVerify` in both btcd
 executables. A caller proof must still show that the arguments at the

@@ -90,7 +90,9 @@ private theorem verified_exits {J : Word → Prop} {arr text : Word} {size : Nat
     (c := j.ctx.checker) (weight := 0) (extra := j.extra) (steady := j.steady) (fun _ => mode)
     (fun _ _ => id) nofun trivial
     (j.steady _ _ _ _ h.extra fun x mem => ⟨.inl mem, M.same x mem⟩) parsed
-    (spare := 3 * j.H.charge 24) rich self4 sp4 (g4.trans thread))
+    (spare := 3 * j.H.charge 24)
+    (by rwa [Job.hoard_other (by change Script.SigVersion.witnessV0 ≠ _; decide)]) self4 sp4
+    (g4.trans thread))
     fun t ⟨begun, _, spent⟩ => ?_
   obtain ⟨same, _, _, fields⟩ := h.spread free.extra spent
   exact (begun.exits h.area.1 (fun _ _ => id) spent (fun _ => step D.entry.1)

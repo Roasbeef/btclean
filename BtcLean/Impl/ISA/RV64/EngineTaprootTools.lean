@@ -15,7 +15,7 @@ import BtcLean.Impl.ISA.RV64.TreeTools
 
   Definitions:
   * `TaprootTools`: the code, the services, the stack and the heap for the check.
-  * `taprootBudget`: the heap that the check takes.
+  * `taprootBudget` and `tapReserve`: the heap that the check takes.
   * `TaprootLong`: the extra heap for a tapscript that starts with more than 1,000 items.
 -/
 
@@ -23,7 +23,7 @@ namespace BtcLean.Impl.ISA.RV64.NewEngine
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Loop
-open BtcLean.Impl.ISA.Multisig (Item)
+open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64.Execute (vectorFlag)
 open BtcLean.Impl.ISA.RV64.Loop
 open BtcLean.Impl.ISA.RV64.Taproot (BuildTools TreeTools checkCost)
@@ -44,6 +44,14 @@ def taprootBudget (H : GoHeap) (fee call more big : Nat) (witness : List (List U
       leafPrice H call more control + (WitnessKeyHash.payCost H + (H.charge 96 + H.charge 24 +
         big + H.charge 24)))
 
+/-- What a tapscript reserves in addition: `grow` for each word of the longest array of the open
+conditionals, and `sign` for each signature check that the budget allows. -/
+def tapReserve (grow sign : Nat) (witness : List (List UInt8)) : Nat :=
+  match (stripAnnex witness).reverse with
+  | _ :: script :: _ => grow * (2 * script.length + 1024) +
+      sign * ((witnessSerializedSize witness + 50) / 50 + 1)
+  | _ => 0
+
 /-- If a tapscript starts with more than 1,000 items, then the runtime can move the table of the
 main stack, and there is heap for the longer tables. -/
 def TaprootLong (p : Permissions) (lib : Library) (H : GoHeap) (items : List Item)
@@ -53,11 +61,11 @@ def TaprootLong (p : Permissions) (lib : Library) (H : GoHeap) (items : List Ite
       spare
 
 /-- What Execute needs for the check of a Taproot output with the witness `items`. The inputs `I`
-have their values in the memory `m`, and the goroutine is at `g`. A call of the runtime or of a
-package may use `e` bytes of the stack and takes at most `call` from the heap, and it accepts
-lengths up to `most`. -/
+have their values in the memory `m`, the goroutine is at `g`, and the signature cache is at `sc`. A
+call of the runtime or of a package may use `e` bytes of the stack and takes at most `call` from the
+heap, and it accepts lengths up to `most`. -/
 structure TaprootTools (p : Permissions) (lib : Library) (H : GoHeap) (I : Word → Prop)
-    (m : Memory) (g : Word) (items : List Item)
+    (m : Memory) (g sc : Word) (items : List Item)
     (cost inner fee need big spare e call most more : Nat) : Prop where
   /-- verifyTaprootKeySpend. -/
   spends : Linked p I m (Taproot.spend, btcdRV64VerifyTaprootKeySpend)
@@ -76,6 +84,8 @@ structure TaprootTools (p : Permissions) (lib : Library) (H : GoHeap) (I : Word 
   steady : SteadyCache p lib H
   /-- Every memory with room for an error has a valid cache of type assertions. -/
   cached : ∀ heap, H.charge 24 ≤ H.room heap → writerAssert.Cached p H heap
+  /-- The BIP340 check allows the signature cache. -/
+  cache : SigCache.TapCache p lib H e most call (Seen p I) m sc
   /-- Address zero cannot be read. -/
   null : ¬p.readable 0
   /-- The stack bound of the goroutine is an input. -/
@@ -87,12 +97,12 @@ structure TaprootTools (p : Permissions) (lib : Library) (H : GoHeap) (I : Word 
     witnessSerializedSize (items.map Item.bytes).reverse + 50 < 2 ^ 31
   /-- The stack for the signature check of a tapscript. -/
   stack : 8 ≤ e ∧ e + 1848 ≤ need
-  /-- The heap for one signature check of a tapscript. -/
-  price : ∀ ext, let turn := checkCost H call ext (annex? (items.map Item.bytes).reverse)
-    turn + H.charge 1 ≤ inner ∧ H.charge 24 + turn + H.charge 9 ≤ inner
-  /-- The heap for the other opcodes of a tapscript. -/
-  fees : ∀ x ∈ items, LoopFees H x.bytes.length cost inner fee
-  /-- The heap. -/
-  rich : taprootBudget H fee call more big (items.map Item.bytes).reverse ≤ spare
+  /-- The heap. A tapscript reserves `grow` for each new word of its open conditionals and `sign`
+  for each signature check. The fee and the reserve pay for each opcode. -/
+  heap : ∃ grow sign, (∀ x ∈ items, LoopFees H x.bytes.length grow cost inner fee) ∧
+    (∀ ext, let turn := checkCost H call ext (annex? (items.map Item.bytes).reverse)
+      turn + H.charge 1 ≤ inner + sign ∧ H.charge 24 + turn + H.charge 9 ≤ inner + sign) ∧
+    taprootBudget H fee call more big (items.map Item.bytes).reverse +
+      tapReserve grow sign (items.map Item.bytes).reverse ≤ spare
 
 end BtcLean.Impl.ISA.RV64.NewEngine

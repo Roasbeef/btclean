@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.OpCheckSigStatic
+import BtcLean.Impl.ISA.RV64.SigCacheAllowed
 import BtcLean.Impl.ISA.Spend.BodyAligned
 import BtcLean.Impl.ISA.Spend.BodySized
 import BtcLean.Impl.ISA.Spend.TxRead
@@ -15,13 +16,14 @@ namespace BtcLean.Impl.ISA.RV64.ScriptHash
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Script (SpendContext)
+open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Spend.TxRead (Spans Aligned Sized count entry)
 
 /-- The engine in the memory `heap` checks an input of the transaction with the
 header at `txs`. The transaction is an input of the loop, and `m` holds its
 bytes. -/
-structure SignInputs (p : Permissions) (I : Word → Prop) (old vm txs : Word)
+structure SignInputs (p : Permissions) (V : Service) (I : Word → Prop) (old vm txs : Word)
     (flags : Script.Flags) (ctx : SpendContext) (m heap : Memory) (w : Bool := false) :
     Prop where
   /-- The flags. -/
@@ -31,8 +33,8 @@ structure SignInputs (p : Permissions) (I : Word → Prop) (old vm txs : Word)
     readLE m (txs + BitVec.ofNat 64 (8 * k.val)) 8
   /-- The index of the signed input. -/
   index : readLE heap (vm + word 72) 8 = word ctx.index
-  /-- There is no signature cache. -/
-  cache : readLE heap (vm + word 88) 8 = 0
+  /-- The signature cache is one that the check allows. -/
+  cache : SigCache.Allowed p V.allows (OpCheckSig.Far p I old) m (readLE heap (vm + word 88) 8)
   /-- The kind of the script, and no Taproot context. -/
   route : Execute.Route w vm heap ∧ readLE heap (vm + word 424) 8 = 0
   /-- The transaction can be read. -/
@@ -46,8 +48,8 @@ structure SignInputs (p : Permissions) (I : Word → Prop) (old vm txs : Word)
   /-- The index is valid. -/
   valid : ctx.index < ctx.tx.body.inputs.val.length
 
-variable {p : Permissions} {I J : Word → Prop} {old vm txs : Word} {flags : Script.Flags}
-  {ctx : SpendContext} {m heap m' heap' : Memory} {w : Bool}
+variable {p : Permissions} {V : Service} {I J : Word → Prop} {old vm txs : Word}
+  {flags : Script.Flags} {ctx : SpendContext} {m heap m' heap' : Memory} {w : Bool}
 
 /-- The alignment depends only on the bytes of the transaction. -/
 theorem aligned_kept {P : Word → Prop} {base : Word} (h : Aligned m base)
@@ -90,11 +92,11 @@ theorem _root_.BtcLean.Impl.ISA.Spend.TxRead.Spans.widen {base : Word}
     fun j hj => (h.lock j hj).mono far⟩
 
 /-- A later memory with the same inputs and the same fields. -/
-theorem SignInputs.later (h : SignInputs p I old vm txs flags ctx m heap w)
+theorem SignInputs.later (h : SignInputs p V I old vm txs flags ctx m heap w)
     (same : ∀ x, I x → m' x = m x) (wide : ∀ x, I x → J x)
     (field : ∀ off k, off + k ≤ 104 ∨ 384 ≤ off ∧ off + k ≤ 440 →
       readLE heap' (vm + word off) k = readLE heap (vm + word off) k) :
-    SignInputs p J old vm txs flags ctx m' heap' w := by
+    SignInputs p V J old vm txs flags ctx m' heap' w := by
   have keep (x : Word) (far : OpCheckSig.Far p I old x) : m' x = m x := same x far.live
   have spans := h.spans.kept keep
   exact {
@@ -102,7 +104,9 @@ theorem SignInputs.later (h : SignInputs p I old vm txs flags ctx m heap w)
     copied := fun k => (field (8 + 8 * k.val) 8 (by omega)).trans ((h.copied k).trans
       (Spend.TxRead.Spans.keep keep (h.spans.header.field (8 * k.val) 8 (by omega))).symm)
     index := (field 72 8 (by decide)).trans h.index
-    cache := (field 88 8 (by decide)).trans h.cache
+    cache := by
+      rw [field 88 8 (by decide)]
+      exact h.cache.now (fun x far => ⟨far.read, wide x far.live, far.away⟩) keep
     route := ⟨h.route.1.kept fun off at_ => field off 8 (by omega),
       (field 424 8 (by decide)).trans h.route.2⟩
     spans := spans.widen wide

@@ -228,7 +228,7 @@ theorem visit_env (given : Given j v m) (needs : CheckNeeds j lib S V E ctx inde
       refine ⟨mode.kept fun off at_ => ?_,
         (read (off := 424) (n := 8) (by decide) (by decide)).trans tap⟩
       exact read (off := off) (n := 8) (by omega) (by omega)
-    cache := known.cache
+    cache := known.cache.now each fun _ _ => rfl
     index := known.index.1
     tx := Legacy.spans_mono each known.tx
     lined := known.lined

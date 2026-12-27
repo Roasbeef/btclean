@@ -84,8 +84,9 @@ theorem hash_services (u : Usable p A) (enough : 32 ≤ fee)
       ShaCalls p (hashLibrary A) A.strict depth fee ∧
       Hashes160 p (hashLibrary A) A.strict depth fee ∧ CreatesHash p (hashLibrary A) A.strict ∧
       Boxes p (hashLibrary A) A.strict := by
-  let none' : Service := ⟨0, 0, fun _ => False, fun _ => 0⟩
-  have sha := (calls (S := none') (V := none') (E := none') (e' := depth) u enough).sha
+  let none' : Service := { depth := 0, fee := 0, image := fun _ => False, bytes := fun _ => 0 }
+  have sha := (calls (S := none') (V := none') (E := none') (e' := depth) u enough
+    (SigCache.checks_nil (fun _ _ _ h => h) verifies)).sha
   have boxed := boxes u
   have made := creates u
   have hash {s : State} {bytes : List UInt8} (call : Hash160Call p A.strict bytes depth s) :
@@ -153,13 +154,14 @@ theorem exists_hash_services (depth : Nat) : ∃ (p : Permissions) (A : GoBump w
     HashCalls p (hashLibrary A) A.strict depth 32 ∧ ShaCalls p (hashLibrary A) A.strict depth 32 ∧
       Hashes160 p (hashLibrary A) A.strict depth 32 ∧ CreatesHash p (hashLibrary A) A.strict ∧
       Boxes p (hashLibrary A) A.strict := by
-  let none' : Service := ⟨0, 0, fun _ => False, fun _ => 0⟩
+  let none' : Service := { depth := 0, fee := 0, image := fun _ => False, bytes := fun _ => 0 }
   refine ⟨access, arena, hash_services usable le_rfl ?_⟩
   have texts : ∀ t ∈ Digest.codeParts, t.1.toNat % 2 = 0 ∧ t.1.toNat + t.2.size ≤ 0xa00000 := by
     decide +kernel
   refine (services (S := Digest.linked arena.strict (fun _ => 0) depth 32) (V := none')
     (E := none') (e := depth) (e' := depth) (k := 0) usable (by decide)
-    (Digest.linked_covers fun t mem => ?_) le_rfl).left.hash
+    (Digest.linked_covers fun t mem => ?_) le_rfl
+    (SigCache.checks_nil (fun _ _ _ h => h) verifies)).left.hash
   obtain ⟨even, fits⟩ := texts t mem
   refine ⟨even, by omega, fun i hi => ?_⟩
   change (t.1 + BitVec.ofNat 64 i).toNat < 0xa00000

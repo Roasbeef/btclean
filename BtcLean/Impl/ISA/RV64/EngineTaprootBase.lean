@@ -64,7 +64,6 @@ theorem EngineCaller.leaf_base
         rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc] at this)⟩⟩
   exact {
     fields := own 72 56 (by decide)
-    cache := checks.cache
     body := checks.body
     hash := fun kind => by
       have here := (args kind).kept (fun _ _ => rfl) (J := coreInputs K vm) fun _ => .inl

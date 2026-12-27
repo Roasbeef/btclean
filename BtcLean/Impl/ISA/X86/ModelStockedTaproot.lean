@@ -93,10 +93,11 @@ theorem stocked_leaf (l : Fits body i input [] pk) (r : Room ledge items)
         (fare leafLimit) 166 leafLimit ∧
       LeafSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
         (Lasting Relied old) (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880
-        (fare leafLimit) 166 leafLimit annex script := by
+        (fare leafLimit) 166 leafLimit (flat (2 ^ 30)) annex script := by
   have leaf : LeafSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
       (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880 (fare leafLimit) 166
-      leafLimit annex script := leaf_supplies l r short (by decide) le_rfl (by decide)
+      leafLimit (flat (2 ^ 30)) annex script :=
+    leaf_supplies l r short (by decide) le_rfl (by decide)
   exact ⟨taproot_of l r leaf.toTreeSupplies, leaf.steady fun _ h => ⟨stored_relied h, rfl⟩⟩
 
 /-- What the check of the witness takes at most from the heap. -/
@@ -179,8 +180,8 @@ theorem stocked_paths (l : Fits body i input [] pk) (r : Room ledge items)
       simp only [List.length_reverse, List.length_cons] at parts
       omega
     have budget := leaf_budget (base := 2 ^ 30) (most := leafLimit) (control := control) short
-      less le_rfl (by decide)
-    refine ⟨(stocked_leaf l r short).2, ?_, budget.trans ?_,
+      less le_rfl (by decide) (Script.witnessSerializedSize items + 50)
+    refine ⟨flat (2 ^ 30), (stocked_leaf l r short).2, ?_, budget.trans ?_,
       fun _ => ⟨spares, long_supplies (by omega),
         (Nat.add_le_add_right budget _).trans (by decide)⟩⟩
     · have := weight_small many

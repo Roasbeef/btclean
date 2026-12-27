@@ -57,8 +57,9 @@ structure Started (j : Job) (w : Turn) (m : Memory) : Prop where
   mode : ∀ t ∈ Token.readAll j.ctx.script, Mode m j.pl t.opcode j.ctx.sigVersion
   /-- The record of the script path. -/
   tap : TapHolds j.p w.I j.pl.tap w.st m j.ctx.sigVersion
-  /-- There is enough heap for every opcode. -/
-  enough : j.ctx.script.length * j.fee + w.spare ≤ j.H.room m
+  /-- There is enough heap for every opcode, and the reserve is there. -/
+  enough : j.ctx.script.length * j.fee + j.hoard w.st.validationWeight w.room + w.spare ≤
+    j.H.room m
 
 variable {j : Job} {w : Turn} {m heap : Memory} {ctx : Context} {pl : Place} {J : Word → Prop}
   {stack : List (List UInt8)} {weight : Int} {spare cost : Nat}

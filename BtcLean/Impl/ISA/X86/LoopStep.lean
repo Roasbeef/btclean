@@ -98,7 +98,7 @@ def Rejects (j : Job) (w : Turn) (s t : State) : Prop :=
 def Stepped (j : Job) (w w' : Turn) (s t : State) : Prop :=
   Runs (btcdAMD64EngineStepBase + word 383) (w.a.sp - word 248) w.g t ∧ t.regs 0 = j.pl.vm ∧
     Keeps (readLE s.mem w.a.sp 8) j.pl.vm w.a.sp t.mem ∧
-    Ready (j.under 256) w' t.mem ∧ Went (j.under 256) w w' j.fee s.mem t.mem
+    Ready (j.under 256) w' t.mem ∧ ∃ cost, Went (j.under 256) w w' cost s.mem t.mem
 
 open Stepping in
 /-- Before the end of the script Step does one step of the Script rule. -/
@@ -123,9 +123,9 @@ theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtCall j w s)
   have total := r.spent
   obtain ⟨_, _, frame2, holds2⟩ := ready.holds.between ready.frame top total
   refine (N.runs _ _ ⟨r.entry, roomy⟩).bind fun o ⟨back, after⟩ => ?_
-  obtain ⟨run3, keeps3⟩ := r.returns h back after.1 holds2.cells_off
+  obtain ⟨run3, keeps3⟩ := r.returns h back after.spent holds2.cells_off
   have extra3 : j.extra w.I o.mem := j.steady _ _ _ o.mem there.extra fun x mem =>
-    ⟨mem, (there.holds.inputs (J := w.I) there.frame there.area.2.ge after.1 x mem).2⟩
+    ⟨mem, (there.holds.inputs (J := w.I) there.frame there.area.2.ge after.spent x mem).2⟩
   have code3 := N.code _ _ extra3
   have area1 : UserSpan j.p.readable (w.a.sp - word 248) 264 := by
     have low := frame2.callee (k := 248) (d := w.a.depth - 248) (top := 264) (by omega) (by omega)
@@ -138,18 +138,20 @@ theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtCall j w s)
   cases res : fetchRule j.ctx (w.fetched j 256 t) with
   | error e =>
     rw [res] at after
-    refine Served.block (stops code3.step.2.2 code3.step.1 run3 after.2 area1 (by
+    refine Served.block (stops code3.step.2.2 code3.step.1 run3 after.bad area1 (by
       rw [keeps3.1]
       exact h.canonical)) fun x ⟨run4, bad, mem4⟩ =>
-        .done (.inl ⟨e, step_error res, ⟨?_, ?_⟩, j.fee, ?_⟩)
+        .done (.inl ⟨e, step_error res, ⟨?_, ?_⟩,
+          j.fee + j.hoard w.st.validationWeight w.room, ?_⟩)
     · rwa [keeps3.1, home] at run4
     · rw [bad]
-      exact after.2
+      exact after.bad
     · rw [mem4]
       exact moved
   | ok new =>
     rw [res] at after
-    obtain ⟨nil, J, conds, room, land⟩ := after.landed ready (by decide) total ⟨there, roomy⟩ token
+    obtain ⟨nil, J, conds, room, _, land⟩ :=
+      after.landed ready (by decide) total ⟨there, roomy⟩ token
     have e3 := land.holds.engine
     obtain ⟨items, main, depth, few, _⟩ := land.holds.stack
     obtain ⟨others, alt, depth', few', _⟩ := land.holds.altStack
@@ -166,7 +168,8 @@ theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtCall j w s)
           (.store (off := 0) (.head _) (by decide) (BitVec.add_zero _).symm _ _)
       obtain ⟨ready', went⟩ := land.ready ready lt read left res (by omega) store
       rw [← mem4] at ready' went
-      refine .done (.inr ⟨_, step_ok res (by omega), rfl, run4, zero, ?_, ready', went⟩)
+      refine .done (.inr ⟨_, step_ok res (by omega), rfl, run4, zero, ?_, ready', _,
+        went⟩)
       have away (off : Nat) (inner : off + 8 ≤ 264) :
           readLE x.mem (w.a.sp - word 248 + word off) 8 =
             readLE o.mem (w.a.sp - word 248 + word off) 8 := by
@@ -180,8 +183,8 @@ theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtCall j w s)
       have rows : items.length ≤ j.pl.rows := few
       refine Served.block (exceeds code3.step.2.2 code3.step.1 user run3 nil area1 keeps3.2.2
         e3.read depth depth' (by omega) (by omega)) fun x ⟨run4, mem4⟩ => ?_
-      have enough : (j.ctx.script.length - w.pos) * j.fee + w.spare ≤ j.H.room s.mem :=
-        ready.enough
+      have enough : (j.ctx.script.length - w.pos) * j.fee +
+        j.hoard w.st.validationWeight w.room + w.spare ≤ j.H.room s.mem := ready.enough
       have one : j.fee ≤ (j.ctx.script.length - w.pos) * j.fee :=
         Nat.le_mul_of_pos_left _ (by omega)
       have used := moved.grown.room

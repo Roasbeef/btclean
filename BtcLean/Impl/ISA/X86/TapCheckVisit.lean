@@ -30,7 +30,7 @@ open BtcLean.Impl.ISA.Taproot (remaining)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Loop
 open BtcLean.Impl.ISA.X86.OpTapscript (TapReturned opcode_tap)
-open BtcLean.Impl.ISA.X86.Taproot (CallTools checkCost)
+open BtcLean.Impl.ISA.X86.Taproot (CallTools signCost)
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Interpreter (codeSeparatorPosition)
 
@@ -75,8 +75,8 @@ theorem visit_run (given : Given j v s.mem)
         (tapAnswer ctx annex leaf v.st sig.bytes key.bytes) s t ∧
       GoEffect j.p writerAssert j.H v.a.sp
         (tapChanged j.pl rest.length ++ [(v.a.sp + 8, 40)])
-        (checkCost j.H fee ⟨leaf, 0, codeSeparatorPosition v.st⟩ annex + j.H.charge 1) s.mem
-        t.mem) s := by
+        (signCost j.H fee ⟨leaf, 0, codeSeparatorPosition v.st⟩ annex sig.bytes + j.H.charge 1)
+          s.mem t.mem) s := by
   have extra := given.extra
   have known := needs.signs _ _ extra
   have few : rest.length + 2 ≤ j.pl.rows := le_trans (Nat.le_add_right _ _) o.few
@@ -140,6 +140,9 @@ theorem visit_run (given : Given j v s.mem)
     have byte := (first.1.2 0 (by omega)).1
     rwa [show key.ptr + BitVec.ofNat 64 0 = 0 by rw [nil]; rfl] at byte)
   have far := tap_far given needs.tap
+  have room : signCost j.H fee ⟨leaf, 0, codeSeparatorPosition v.st⟩ annex sig.bytes +
+      j.H.charge 1 ≤ j.H.room s.mem := ((needs.pays _ _).1.trans (Nat.add_le_add_left
+    (j.signing_hoard (weight := v.st.validationWeight) (n := v.room)) _)).trans given.rich
   have run := opcode_tap (q := ⟨key.ptr, word key.cap, sig.ptr, word sig.cap, j.pl.vm⟩)
     (w := BitVec.ofInt 32 v.st.validationWeight) (x := j.pl.tap) (n := rest.length) start
     ((needs.image _ _ extra).toImage.now given.frame wide) needs.makes tools
@@ -147,7 +150,7 @@ theorem visit_run (given : Given j v s.mem)
     (by rw [stack]; exact upper) holds.head sigAt (first.slice wide) (second.slice wide)
     pointer check (known.tx.mono fun y mem => ⟨mem.1, wide y mem.2⟩) (by rw [stack]; exact tally)
     value (by rw [weight_int range]; exact range.1) ⟨far.1, far.2.field _ _ (by omega)⟩
-    (needs.cached _ given.enough) ((needs.price _).1.trans given.enough)
+    (needs.cached _ given.enough) room
   rw [lax, remaining_weight, weight_int range, stack] at run
   exact run
 

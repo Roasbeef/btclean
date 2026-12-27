@@ -73,6 +73,8 @@ theorem Packed.overrun (c : Crammed j v J m) (g : Poised j v m) (fits : n ≤ 40
     (spent : GoSpent j.H v.a.sp (ScriptStack.wides (j.pl.vm + 288) j.pl.main j.pl.rows ++
       [(v.a.sp + 8, n)]) j.fee m heap) (err : Word) : Overrun j v m err heap := by
   have alone := c.alone g fits spent
+  have spent := spent.wider (fun _ one => one)
+    (Nat.le_add_right j.fee (j.hoard v.st.validationWeight v.room))
   obtain ⟨k, many, small, count⟩ := many
   refine ⟨⟨spent.grown, fun x safe away => spent.kept x safe fun r mem => ?_⟩, fun _ =>
     ⟨⟨k, many, small, by rwa [BitVec.add_assoc] at count⟩, alone⟩⟩

@@ -351,7 +351,8 @@ theorem checkSig_follows (needs : CheckNeeds j lib S V E ctx index e fee)
       (text (List.mem_append_right _ (.head _))) nip
       (nip_fails nip box given.holds.engine.write)
       ⟨rfl, even, thread, by dsimp only; rw [stack]; exact given.stage.enter le_rfl (by omega)⟩
-      (by omega) loaded few self (short.trans enough) fun t back spent bad => .done ⟨back, ?_, bad⟩
+      (by omega) loaded few self (short.trans enough) fun t back spent bad =>
+        .done ⟨back, .fails ?_ bad⟩
     dsimp only at spent
     rw [stack] at spent
     exact counted_spent (widen spent short (by simp [slots, Handler.ground])) le_rfl
@@ -387,8 +388,7 @@ theorem checkSig_follows (needs : CheckNeeds j lib S V E ctx index e fee)
     rw [show (frameArea v).sp + 1056 = v.a.sp from BitVec.sub_add_cancel _ _] at link
     have spent := visit_spent given (by omega) failed.step link
     refine ⟨⟨failed.pc, failed.stack.trans top, failed.thread.trans thread.symm⟩,
-      counted_spent (widen spent cost (by simp [slots])) le_rfl, ?_⟩
-    change t.regs 10 ≠ 0
+      .fails (counted_spent (widen spent cost (by simp [slots])) le_rfl) ?_⟩
     rw [failed.outcome.1]
     decide
   | ok bit =>

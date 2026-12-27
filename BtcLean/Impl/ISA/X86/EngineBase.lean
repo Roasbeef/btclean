@@ -26,12 +26,13 @@ open BtcLean.Script (SpendContext)
 /-- What the caller, the linked program and the runtime provide until NewEngine
 returns. The runtime protects the set `live`, and `I` is the part of it that
 Execute needs. The stack area `a` of the loop begins 56 bytes below the return
-address of Execute. -/
+address of Execute. The caller passes the signature cache `sc`, nil by
+default. -/
 structure EngineBase (p : Permissions) (live I : Word → Prop) (respond : State → Option State)
     (a : StackArea) (m : Memory) (r : Nat → Word) (f : Flags) (old fs ra : Word)
     {i count : Nat} {sig pk : List UInt8}
     (at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length)
-    (flags : Script.Flags) (ctx : SpendContext) : Prop where
+    (flags : Script.Flags) (ctx : SpendContext) (sc : Word := 0) : Prop where
   /-- The stack pointer of the caller. -/
   top : r 4 = old + 200
   /-- The register that Go keeps at zero. -/
@@ -40,8 +41,8 @@ structure EngineBase (p : Permissions) (live I : Word → Prop) (respond : State
   link : (readLE m (r 4) 8).toNat < 2 ^ 47 ∧ ra.toNat < 2 ^ 47
   /-- The flags argument holds the consensus flags. -/
   mask : (r 8).truncate 32 = Spend.btcdFlagWord flags
-  /-- There is no signature cache. -/
-  nocache : r 9 = 0
+  /-- The signature cache argument. -/
+  cache : r 9 = sc
   /-- The length of the locking script. -/
   size : r 3 = word pk.length
   /-- The unlocking script. -/

@@ -182,9 +182,11 @@ theorem Ready.tapped (h : Ready j w m) (old : j.ctx.sigVersion ≠ .tapscript)
       cases mem
     extra := j.steady _ _ _ _ h.extra same
     enough := by
-      have one : (j.ctx.script.length - w.pos) * j.fee + w.spare ≤ j.H.room m := h.enough
+      have one : (j.ctx.script.length - w.pos) * j.fee + j.hoard w.st.validationWeight w.room +
+        w.spare ≤ j.H.room m := h.enough
       have two := grown.room
-      change (j.ctx.script.length - w.pos) * j.fee + w.spare ≤ j.H.room (Loop.tapped j.pl.vm o m)
+      change (j.ctx.script.length - w.pos) * j.fee + j.hoard w.st.validationWeight w.room +
+        w.spare ≤ j.H.room (Loop.tapped j.pl.vm o m)
       omega }
 
 /-- The room for one more script stays. -/

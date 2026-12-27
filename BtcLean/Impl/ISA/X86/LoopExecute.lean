@@ -61,9 +61,9 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Decoded.refused (h : Decoded j v m) (spent 
   refine ⟨run, ?_, .inl bad⟩
   obtain ⟨e, bad⟩ := bad
   rw [bad]
-  exact ⟨by simpa using spent.trans (last.wider (fun r mem => by
+  exact .fails (by simpa using spent.trans (last.wider (fun r mem => by
     obtain rfl := List.mem_singleton.mp mem
-    exact .head _) le_rfl), error⟩
+    exact .head _) le_rfl)) error
 
 private theorem every {P : UInt8 → Prop} (h : ∀ i : Fin 256, P (UInt8.ofNat i)) (op : UInt8) :
     P op := by
@@ -344,7 +344,7 @@ theorem execute_runs (ready : ExecuteReady j lib d)
   refine (dispatched run given e.user enters pass).mono fun u ⟨run, done⟩ => ⟨run,
     (After.link given done).trans (link_spent h.frame h.area.2 h.holds.owned spent), ?_, v.I,
     j.steady _ _ _ u.mem given.extra fun x mem => ⟨mem,
-      (given.holds.inputs (J := v.I) given.frame given.area.2.ge done.1 x mem).2⟩⟩
+      (given.holds.inputs (J := v.I) given.frame given.area.2.ge done.spent x mem).2⟩⟩
   rw [rule]
   exact After.prepend spent done
 

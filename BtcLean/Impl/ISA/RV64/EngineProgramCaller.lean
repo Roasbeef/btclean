@@ -63,7 +63,7 @@ structure ProgramCaller (p : Permissions) (lib : Library) (H : GoHeap) (V E : Se
 
 variable {p : Permissions} {live I K : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
-  {room space i count need fee e sum inner deep big : Nat} {m : Memory} {r : Nat → Word}
+  {room space i count need fee e sum inner deep big grow sign : Nat} {m : Memory} {r : Nat → Word}
   {old vm pair main alt wit x : Word} {sig pk : List UInt8} {lib : Library} {flags : Script.Flags}
   {ctx : SpendContext} {s : State} {items : List Item} {hash : Bool} {g : Fin 4 → Word}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count sig.length}
@@ -75,8 +75,8 @@ theorem ProgramCaller.call_needs
       at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
     (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     ProgramCallNeeds (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
-      (given sig pk at_.script at_.cap r) (headless vm (taken vm pair K)) s.mem fee need) lib deep
-        big := by
+      (given sig pk at_.script at_.cap r) (headless vm (taken vm pair K)) s.mem fee need
+        grow sign) lib deep big := by
   have cover := headless_covers arrival ret.separate wide
   have after {J : Word → Prop} {heap : Memory} (more : ∀ x, headless vm (taken vm pair K) x → J x ∧
       heap x = s.mem x) : (∀ x, I x → J x) ∧ ∀ x, I x → heap x = m x :=

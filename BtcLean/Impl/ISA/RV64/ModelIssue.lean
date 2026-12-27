@@ -30,7 +30,7 @@ local macro "find_symbol" l:ident : tactic => `(tactic| (
 
 /-- An error changes nothing that the caller relies on. -/
 theorem live_calm (h : live x) : calm x := by
-  have at_ : root.toNat = 0x5fffffffff60 := by decide
+  have at_ : root.toNat = 0xbfffffffffff60 := by decide
   unfold live at h
   unfold calm
   omega
@@ -212,7 +212,7 @@ theorem refusal_runtime : RefusalRuntime permissions live respond root r m := by
   rcases mine with mine | ⟨i, lt, rfl⟩
   · exact live_calm mine
   refine .inr (.inr ?_)
-  have at_ : (BuildWitness.frame root).toNat = 0x5fffffffff08 := by decide
+  have at_ : (BuildWitness.frame root).toNat = 0xbfffffffffff08 := by decide
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, at_]
   omega
 

@@ -110,7 +110,8 @@ theorem step_pressed {r : Nat → Word} (code : ∀ I m, j.extra I m → StepCod
     (error : ∀ I m, j.extra I m → ErrorNeeds j.p lib j.H I m) (runs : Pressing j lib bulk)
     (tall : 104 ≤ j.need) (few : j.pl.count < 2 ^ 63) (h : Primed (j.under 256) w m)
     (c : Packed j w.a w.g w.I w.st J m) (some' : adds t.opcode ≠ 0)
-    (room : bulk + j.H.charge 24 ≤ j.H.room m) (lt : w.pos < j.ctx.script.length)
+    (room : bulk + j.hoard w.st.validationWeight w.room + j.H.charge 24 ≤ j.H.room m)
+    (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest))
     (stack : r 2 = w.a.sp) (thread : r 27 = w.g) (self : r 10 = j.pl.vm) :
     Served j.p lib (fun u =>
@@ -123,8 +124,9 @@ theorem step_pressed {r : Nat → Word} (code : ∀ I m, j.extra I m → StepCod
   have there := entry.decoded
   have crammed : Crammed j (w.fetched j 256 t) J x.mem := c.fetched h (by decide) total
   have space : j.H.room m ≤ j.H.room x.mem := by simpa using total.grown.room
+  have rich : bulk + j.hoard w.st.validationWeight w.room ≤ j.H.room x.mem := by omega
   have at_ : Decodes (j.pay bulk) (w.fetched j 256 t) x := { entry with
-    decoded := { there with enough := by change bulk ≤ j.H.room x.mem; omega } }
+    decoded := { there with rich := rich } }
   refine (runs _ J _ some' at_ { crammed with }).bind
     fun ⟨_, r3, out⟩ ⟨⟨pc3, sp3, g3⟩, over⟩ => ?_
   dsimp only at pc3 sp3 g3 over
@@ -142,8 +144,9 @@ theorem step_pressed {r : Nat → Word} (code : ∀ I m, j.extra I m → StepCod
     · exact { holds2.owned q mem with
         apart := fun y one => (holds2.owned q mem).apart y (c.less y one) }
   have keeps3 := keeps.call frame2 (by omega) top over.1 (owned_outside own)
-  have moved : GoSpent j.H w.a.sp (loopWords w.a.sp j.pl.vm ++ pushWords j w.conds w.room) bulk
-      m out := spent_stretch h (by decide) total over.1
+  have moved : GoSpent j.H w.a.sp (loopWords w.a.sp j.pl.vm ++ pushWords j w.conds w.room)
+      (bulk + j.hoard w.st.validationWeight w.room) m out :=
+    spent_stretch h (by decide) total over.1
   have frame := h.frame.fewer c.less c.guard
   have spare : ∀ y, J y →
       Outside (loopWords w.a.sp j.pl.vm ++ pushWords j w.conds w.room) y := fun y mem q one => by
@@ -179,7 +182,7 @@ theorem step_pressed {r : Nat → Word} (code : ∀ I m, j.extra I m → StepCod
   · refine Served.block (stops code3.step.2.2 code3.step.1 sp3 bad
       (slot_first 8 area low3.aligned (by decide) (by decide)) keeps3.1)
       fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, err, mem4⟩ => .done ⟨wrong, ⟨pc4, ?_, g4.trans g3, ?_⟩,
-        bulk, ?_⟩
+        bulk + j.hoard w.st.validationWeight w.room, ?_⟩
     · exact sp4.trans (BitVec.sub_add_cancel _ _)
     · rw [err]
       exact bad

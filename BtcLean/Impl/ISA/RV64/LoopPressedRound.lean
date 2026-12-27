@@ -70,7 +70,8 @@ theorem pressed_round (N : StepNeeds j lib)
     (error : ∀ I m, j.extra I m → Method.ErrorNeeds j.p lib j.H I m) (runs : Pressing j lib bulk)
     (own : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteLoopBase, btcdRV64ExecuteLoop))
     (top : 40 ≤ w.a.top) (h : AtCall j w link s) (c : Packed j w.a w.g w.I w.st J s.mem)
-    (some' : adds t.opcode ≠ 0) (room : bulk + j.H.charge 24 ≤ j.H.room s.mem)
+    (some' : adds t.opcode ≠ 0) (plain : j.ctx.sigVersion ≠ .tapscript)
+    (room : bulk + j.H.charge 24 ≤ j.H.room s.mem)
     (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest)) :
     Served j.p lib (fun u => (∃ e, run j.ctx (j.ctx.script.drop w.pos) w.st = .error e) ∧
@@ -78,8 +79,9 @@ theorem pressed_round (N : StepNeeds j lib)
   obtain ⟨pc, r, m⟩ := s
   obtain ⟨rfl, back, stack, thread, self, ready, kept⟩ := h
   dsimp only at back stack thread self ready kept c room
-  refine (step_pressed N.code error runs N.deep N.few ready c some' room lt read stack thread
-    self).bind fun ⟨pc1, r1, m1⟩ ⟨⟨e, bad⟩, ⟨pc1, sp1, g1, err⟩, cost, spent⟩ => ?_
+  refine (step_pressed N.code error runs N.deep N.few ready c some'
+    (by rwa [Job.hoard_other plain, Nat.add_zero]) lt read stack thread self).bind
+      fun ⟨pc1, r1, m1⟩ ⟨⟨e, bad⟩, ⟨pc1, sp1, g1, err⟩, cost, spent⟩ => ?_
   dsimp only at pc1 sp1 g1 err spent
   rw [back, show btcdRV64ExecuteLoopBase + word 40 &&& ~~~1 = btcdRV64ExecuteLoopBase + word 40 by
     decide] at pc1

@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.LoopWrap
+import BtcLean.Impl.ISA.LoopChain
 import BtcLean.Impl.ISA.RV64.LoopCalls
 import BtcLean.Impl.ISA.RV64.VerifyBool
 
@@ -39,9 +39,9 @@ theorem verify_served (link : ∀ v m, j.extra v.I m → VerifyBoolCode (ground 
   obtain ⟨rfl, even, stack, thread, ⟨rec, vm, -⟩, given⟩ := entered
   dsimp only at even stack thread rec vm given
   have start : After (j.pay 0) v m (.ok v.st) 0 m :=
-    ⟨.refl, rfl, fun _ => False, v.conds, v.room, fun _ no => no.elim, .inl ⟨rfl, rfl⟩,
-      by simp only [or_false]; exact given.holds⟩
-  have free : Given (j.pay 0) v m := { given with enough := Nat.zero_le _ }
+    .fine (J := fun _ => False) .refl rfl (fun _ no => no.elim) rfl
+      (by simp only [or_false]; exact given.holds)
+  have free : Given (j.pay 0) v m := given.pay (Nat.zero_le _)
   obtain ⟨-, J, items, eq, stage, st, same, finish⟩ := After.second free start
   have deep1 : j.need ≤ v.a.depth := given.area.1
   have extra : j.extra (v.join J).I m :=

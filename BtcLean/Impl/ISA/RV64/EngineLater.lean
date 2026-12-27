@@ -105,7 +105,7 @@ theorem runs_later
     fun J heap same => ⟨verify.1, verify.2.1.mono fun x mem => (same x (cover.old x mem)).1,
       fun k lt => ((same _ (cover.old _ (verify.2.1.2 k lt))).2.trans
         (ret.same _ (verify.2.1.2 k lt))).trans (verify.2.2 k lt)⟩
-  exact ((h.needs G ret arrival wide).later_accepts code
+  exact ((h.needs (grow := 0) (sign := 0) G ret arrival wide).later_accepts code
     ⟨h.called ret arrival (by rw [none']; rfl) deep
         (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
         (.inr (later_bare found U.1)) wide, ⟨rfl, rfl, none'⟩, ⟨rfl, rfl⟩, input, h.area.2, rich⟩

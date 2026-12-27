@@ -161,6 +161,8 @@ theorem TaprootSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {
   · exact absurd (by simpa using none) blank
   · have some_ : sig ∈ (items.map Item.bytes).reverse := stripped_mem (by rw [one]; simp)
     refine key_agrees h sign g.1 one ?_ annex ?_ selected coined left right witness
+      (SigCache.TapCache.none g.1.tools.verify.schnorr rfl) (C := fun _ _ x => x = 0)
+      (fun _ _ _ => rfl) fun K heap _ => (g.1.runtime.signing K heap).checks
     · have := (item some_).2
       unfold Script.Sighash.serializeScriptCode at this
       rw [List.length_append] at this
@@ -172,7 +174,7 @@ theorem TaprootSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {
       simp)
     cases early : earlyVerdict key control script with
     | none =>
-      obtain ⟨supplies, weight, budget, crowd⟩ := leaf control script inputs split early
+      obtain ⟨R, supplies, weight, budget, crowd⟩ := leaf control script inputs split early
       exact supplies.agrees h sign annex split early ⟨(item mem).1, lengths.1, (item mem).2⟩ weight
         budget crowd selected coined ordered left right witness
     | some ok =>

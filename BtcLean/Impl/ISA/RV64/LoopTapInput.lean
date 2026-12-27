@@ -63,10 +63,16 @@ theorem LoopNeeds.leafed
         (N.given I m extra.1).checks.texts _ (List.mem_append_left _ (.head _))⟩
     leaf := fun I m extra => extra.2
     calls := fun I m extra => T.calls I m extra.1
+    cache := fun I m extra => T.cache I m extra.1
     null := T.null
     cached := T.cached
     deep := by
       change _ ∧ _ ∧ 1056 + deep' ≤ j.need - 176 - 48
+      omega
+    empty := by
+      have number := T.fees.number
+      have byte := T.fees.message 1 (by decide)
+      change j.H.charge 24 + j.H.charge 1 ≤ inner ∧ 2 * j.H.charge 24 + j.H.charge 9 ≤ inner
       omega
     price := T.price }
   have runs := execute_every (M.tapscript L)

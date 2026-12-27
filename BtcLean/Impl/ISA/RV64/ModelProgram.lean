@@ -47,7 +47,7 @@ private theorem scene_same (same : ∀ x, granted x → I x ∧ m x = b.memory x
 the spent output. -/
 theorem witness_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     (amount : b.amount = ctx.amount.toBitVec) :
-    WitnessNeeds (b.job ctx fee 0x2000) (library arena) silent silent ctx 0x1000 32 inner 0x1000
+    WitnessNeeds (b.job ctx fee 0x2000) (library arena) signing silent ctx 0x1000 32 inner 0x1000
       24000 where
   program := {
     segwit := fun I m h => by
@@ -76,7 +76,7 @@ theorem witness_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
       obtain ⟨sub, same⟩ := scene_same h
       exact (witness_services l).now (fun x s => ⟨given_readable s, sub x s⟩) same
     price := by
-      change OpCheckSig.witnessCost arena.strict silent silent 32 + arena.strict.charge 1 ≤ inner
+      change OpCheckSig.witnessCost arena.strict signing silent 32 + arena.strict.charge 1 ≤ inner
       decide }
   code := verify_code l fee 0x2000
   pay I m h := by

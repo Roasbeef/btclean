@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.Tokenizer (word word_signed)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {C : Word → Prop}
   {sp g vm link keys sigs ptr rec : Word} {depth : Nat} {c : Call} {cur : Cursor}
   {index i n k d ops cost left len cap fee hashFee checkFee : Nat} {flags : Script.Flags}
   {script : List UInt8} {start first : Memory} {s : State} {w : Nat → Word} {recs : List Word}
@@ -173,7 +173,7 @@ theorem Paused.fileSig (h : Paused p H I sp depth c start first d ops cost
 /-- One pass of the loop. -/
 theorem Filing.pass
     (at_ : Filing p H I sp depth c flags start first keys sigs cost (left + 1) recs s)
-    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (limit : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length) (lt : recs.length < c.sigs.length)
     (order : c.sigs.reverse[recs.length]? = some x)
     (item : ISA.Multisig.Operand p I c.main start left x)
@@ -256,7 +256,7 @@ theorem Filing.pass
 /-- The loop takes the next `n` signatures. -/
 theorem Filing.more
     (at_ : Filing p H I sp depth c flags start first keys sigs cost (left + n) recs s)
-    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (limit : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length)
     (enough : recs.length + n ≤ c.sigs.length)
     (ready : ∀ j < n, ∃ x, c.sigs.reverse[recs.length + j]? = some x ∧
@@ -284,8 +284,8 @@ theorem Filing.more
 theorem Filing.finish
     (at_ : Filing p H I sp depth c flags start first keys sigs cost (c.below + 1 + c.sigs.length)
       [] s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (room : cost + c.sigs.length * H.charge 32 ≤ H.room first) :
     Served p lib (fun t => ∃ all, all.length = c.sigs.length ∧
       Filing p H I sp depth c flags start first keys sigs cost (c.below + 1) all t) s := by

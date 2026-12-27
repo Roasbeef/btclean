@@ -70,7 +70,8 @@ theorem Primed.last {v : Script.SigVersion} {c : Script.SignatureChecker} {weigh
     (record : TapHolds j.p (fun x => w.I x ∨ J x) j.pl.tap
       (.initial (items.map Item.bytes) weight) heap v)
     (mode : ∀ op, Mode m j.pl op v) (more : extra (fun x => w.I x ∨ J x) heap)
-    (enough : script.length * j.fee + spare ≤ j.H.room heap) :
+    (enough : script.length * j.fee + (j.last v c extra steady table text cap script).hoard
+      weight w.room + spare ≤ j.H.room heap) :
     Primed (j.last v c extra steady table text cap script)
       (w.start J (items.map Item.bytes) weight spare) heap := by
   obtain ⟨same, _, slice, fields⟩ := h.spread E spent
@@ -149,7 +150,8 @@ theorem Primed.program (h : Primed j w m) (E : Extra j w ex m)
   have R := h.last (v := .witnessV0) (c := j.ctx.checker) (weight := 0) (extra := j.extra)
     (steady := j.steady) (spare := spare) E spent frame clear closed stack scripts entry index
     zeros token parsed nofun trivial (fun _ => mode)
-    (j.steady _ _ _ _ h.extra fun x mem => ⟨.inl mem, (h.spread E spent).1 x mem⟩) enough
+    (j.steady _ _ _ _ h.extra fun x mem => ⟨.inl mem, (h.spread E spent).1 x mem⟩)
+    (by rwa [Job.hoard_other (by change Script.SigVersion.witnessV0 ≠ _; decide)])
   exact R
 
 end BtcLean.Impl.ISA.Loop

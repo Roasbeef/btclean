@@ -66,12 +66,11 @@ opcode. -/
 theorem StackAfter.after (g : Given j v m) (h : StackAfter j v m out err heap) :
     After j v m (out.map fun s => { v.st with stack := s }) err heap := by
   obtain ⟨spent, result⟩ := h
-  refine ⟨stack_wide spent, ?_⟩
   cases out with
-  | error e => exact result
+  | error e => exact .fails (stack_wide spent) result
   | ok s =>
     obtain ⟨nil, J, items, fresh, rfl, stack⟩ := result
-    exact ⟨nil, J, v.conds, v.room, fresh, .inl ⟨rfl, rfl⟩,
-      g.restacked spent (fun x new => (fresh x new).2) stack⟩
+    exact .fine (stack_wide spent) nil fresh rfl
+      (g.restacked spent (fun x new => (fresh x new).2) stack)
 
 end BtcLean.Impl.ISA.Loop

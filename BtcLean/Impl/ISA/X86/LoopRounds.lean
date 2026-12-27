@@ -90,7 +90,7 @@ theorem rounds (N : StepNeeds j lib d)
     omega
   refine (step_opcode N at_ (roomy lt t rest read) spare lt read parses).bind fun s1 out => ?_
   rcases out with ⟨e, bad, ⟨run1, err⟩, cost, spent⟩ |
-    ⟨w1, good, pos1, run1, zero, keeps, ready1, went⟩
+    ⟨w1, good, pos1, run1, zero, keeps, ready1, _, went⟩
   · replace spent := loop_stretch spent
     rw [back] at run1
     obtain ⟨same, frame1⟩ := ready.stretch spent

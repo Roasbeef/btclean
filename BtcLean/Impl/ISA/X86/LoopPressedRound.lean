@@ -70,15 +70,17 @@ theorem pressed_round (N : StepNeeds j lib d) (runs : Pressing j lib bulk)
     (top : 48 ≤ w.a.top) (canonical : link.toNat < 2 ^ 47) (h : AtCall j w s)
     (back : readLE s.mem w.a.sp 8 = btcdAMD64ExecuteLoopBase + word 31)
     (kept : Holding link j.pl.vm w.a.sp s.mem) (c : Packed j w.a w.g w.I w.st J s.mem)
-    (some' : adds t.opcode ≠ 0) (room : bulk + j.H.charge 24 ≤ j.H.room s.mem)
+    (some' : adds t.opcode ≠ 0) (plain : j.ctx.sigVersion ≠ .tapscript)
+    (room : bulk + j.H.charge 24 ≤ j.H.room s.mem)
     (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest)) :
     Served j.p lib (fun u => (∃ e, run j.ctx (j.ctx.script.drop w.pos) w.st = .error e) ∧
       Over j w link [(j.pl.vm + 288, 24)] False s.mem u) s := by
   have ready := h.primed
   have user := h.user
-  refine (step_pressed N.code N.error runs N.deep N.few h c some' room lt read).bind
-    fun s1 ⟨⟨e, bad⟩, ⟨run1, err⟩, cost, spent⟩ => ?_
+  refine (step_pressed N.code N.error runs N.deep N.few h c some'
+    (by rwa [Job.hoard_other plain, Nat.add_zero]) lt read).bind
+      fun s1 ⟨⟨e, bad⟩, ⟨run1, err⟩, cost, spent⟩ => ?_
   replace spent := push_stretch spent
   rw [back] at run1
   obtain ⟨same, frame1, words⟩ := Packed.stretch c ready spent

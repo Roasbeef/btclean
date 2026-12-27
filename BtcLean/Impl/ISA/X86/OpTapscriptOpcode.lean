@@ -30,7 +30,7 @@ open BtcLean.Impl.ISA.Taproot (Budget TapscriptCheck accepts discourages remaini
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.OpCheckSig
 open BtcLean.Impl.ISA.X86.SigParse (Args)
-open BtcLean.Impl.ISA.X86.Taproot (CallTools checkCost)
+open BtcLean.Impl.ISA.X86.Taproot (CallTools signCost)
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 
@@ -117,13 +117,13 @@ theorem opcode_tap
     (far : DisjointRead (x + 60) 4 (q.vm + 288) 24 ∧
       DisjointRead (x + 60) 4 (main + word (24 * n)) 24)
     (cached : writerAssert.Cached p H s.mem)
-    (room : checkCost H fee ext annex + H.charge 1 ≤ H.room s.mem) :
+    (room : signCost H fee ext annex sig + H.charge 1 ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧
       TapReturned p H q.vm main x n (remaining w sig)
         (tapscriptCheck w.toInt (discourages start q.vm) (accepts ctx annex key sig (some ext)) sig
           key) s t ∧
       GoEffect p writerAssert H (s.regs 4) (tapWritten q.vm main x n ++ [(s.regs 4 + 8, 40)])
-        (checkCost H fee ext annex + H.charge 1) s.mem t.mem) s := by
+        (signCost H fee ext annex sig + H.charge 1) s.mem t.mem) s := by
   have user := image.user
   have code := image.code (here, btcdAMD64OpcodeCheckSig) (by simp [texts])
   have nip := image.code (btcdAMD64NipNBase, btcdAMD64NipN) (by simp [texts])
@@ -199,7 +199,7 @@ theorem opcode_tap
       (item : Placed p H bit (main + word (24 * n)) u.mem v.mem) :
       Back s v ∧ TapReturned p H q.vm main x n (remaining w sig) (some bit) s v ∧
         GoEffect p writerAssert H (s.regs 4) (tapWritten q.vm main x n ++ [(s.regs 4 + 8, 40)])
-          (checkCost H fee ext annex + H.charge 1) s.mem v.mem := by
+          (signCost H fee ext annex sig + H.charge 1) s.mem v.mem := by
     have ⟨back, effect⟩ := close (c.join (after.widen fun r one => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at one
       rcases one with rfl | rfl

@@ -62,7 +62,7 @@ theorem Given.counted (g : Given j v m)
     After j v m (.ok { v.st with stack := items.map Item.bytes, opCount := ops }) err heap := by
   have wide := counted_spent spent fee
   have top : 48 ≤ v.a.top := g.area.2.ge
-  refine ⟨wide, nil, J, v.conds, v.room, fresh, .inl ⟨rfl, rfl⟩, ?_⟩
+  refine .fine wide nil fresh rfl ?_
   exact g.holds.rebuild [1, 4, 5]
     (g.holds.calm g.frame top wide fun x new => (fresh x new).2)
     (fun i q at_ ne => (g.holds.others g.frame top spent [1, 4, 5] (listed _ _ _ _) at_ ne).1)

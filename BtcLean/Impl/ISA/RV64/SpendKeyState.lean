@@ -228,8 +228,9 @@ private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {
     (last : WitnessLast (fun x => access.readable x ∧ J x) m 0x40000200 (keyItems sig annex))
     (body : other.body = Spend.TxRead.body m tx)
     (sums : Summed m other.body [coin]) :
-    Taproot.KeySpend access J m (askedWith m (keyRegs flags itab obj) 0x40000400 q n)
-      ⟨[coin], 0, other⟩ (keyItems sig annex) key sig 600 := by
+    Taproot.KeySpend access (Responds respond) arena.strict 0x1000 toll J m
+      (askedWith m (keyRegs flags itab obj) 0x40000400 q n) ⟨[coin], 0, other⟩
+      (keyItems sig annex) key sig 600 := by
   have total : (keyLock key).length = 34 := by simp [keyLock, size]
   rw [body] at sums
   have seen {a : Word} {n : Nat} (lo : 0x30000000 ≤ a.toNat) (hi : a.toNat + n ≤ 0x50000000) :
@@ -261,7 +262,7 @@ private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {
         exact ShaReply.reads rfl (by omega) signature }
     short := ⟨by omega, by omega⟩
     full := fun _ => by change (0x40020000 + 2 : Word) ≠ 0; decide
-    cache := rfl
+    cache := .none (responds ▸ schnorr) rfl
     tx := spans
     lined := lined
     index := ⟨rfl, by change 0 < Spend.TxRead.count m (tx + 8); rw [one]; decide⟩
@@ -374,8 +375,9 @@ theorem key_args {other : Tx} {coin : TxOut} {m : Memory} {J : Word → Prop} {i
     (wide : ∀ x, Input x → J x)
     (known : ∀ kind rest, parsed key sig = some (kind, rest) → anyoneCanPay kind = true →
       Paid J m q n coin) :
-    Taproot.KeySpend access J m (askedWith m (keyRegs flags itab obj) 0x40000400 q n)
-        ⟨[coin], 0, other⟩ (keyItems sig annex) key sig 600 ∧
+    Taproot.KeySpend access (Responds respond) arena.strict 0x1000 toll J m
+        (askedWith m (keyRegs flags itab obj) 0x40000400 q n) ⟨[coin], 0, other⟩
+        (keyItems sig annex) key sig 600 ∧
       readLE m (Spend.TxRead.entry m (tx + 8) 0 + 64) 8 = 0x40000400 := by
   have one := none_short
   have two := keyLock_short size

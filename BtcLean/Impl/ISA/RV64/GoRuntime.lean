@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.GoBumpStrict
 import BtcLean.Impl.ISA.GrowImages
 import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.LibraryOver
+import BtcLean.Impl.ISA.RV64.AtomicAdd
 import BtcLean.Impl.ISA.RV64.GoConcat
 import BtcLean.Impl.ISA.RV64.GoConcatFour
 import BtcLean.Impl.ISA.RV64.GrowWords
@@ -14,6 +15,8 @@ import BtcLean.Impl.ISA.RV64.SigHashesEnter
 import BtcLean.Impl.ISA.SchnorrRule
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.ShaStreamSum
+import BtcLean.Impl.ISA.SigCacheCallImages
+import BtcLean.Impl.ISA.SigCacheImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.TagImages
 import BtcLean.Impl.ISA.TaprootImages
@@ -26,7 +29,9 @@ import BtcLean.Impl.ISA.TaprootImages
   the same entry points. The allocator is the bump allocator, the channel of
   small buffers is always empty, and the cryptographic calls evaluate the
   specification. The library also has the methods of two fetchers for
-  spent outputs. No reply damages the records of the allocator.
+  spent outputs. For the signature cache of an engine it runs the atomic
+  additions, and the map of that cache forgets every entry. No reply damages
+  the records of the allocator.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Runtime
@@ -147,7 +152,8 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
       let cap := 8 * (((s.regs 11).toNat + 7) / 8)
       new cap (s.regs 11) (word cap) fun i => m (s.regs 10 + word i)
     else if s.regs 14 = btcdRV64IntTypeBase then
-      new (8 * (s.regs 11).toNat) (s.regs 11) (s.regs 11) fun i => m (s.regs 10 + word i)
+      let cap := (s.regs 11).toNat + (s.regs 12).toNat / 4
+      new (8 * cap) (s.regs 11) (word cap) fun i => m (s.regs 10 + word i)
     else new (48 * (s.regs 12).toNat) (s.regs 11) (2 * s.regs 12) fun i => m (s.regs 10 + word i)
   else if s.pc = btcdRV64ConcatString2Base then
     new ((s.regs 12).toNat + (s.regs 14).toNat) 0 0 fun i =>
@@ -197,6 +203,12 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     (0, ret s 0 0 0 (writeList m (s.regs 2 + word 8) (Sha1.sha1 (arg 10 11))))
   else if s.pc = searchBase then
     (0, ret s (search m (s.regs 10) (s.regs 2 + 8)) 0 0 m)
+  else if s.pc = btcdRV64MapAccess2Base ∨ s.pc = btcdRV64MapAssignBase then
+    (0, ret s (word (A.low + 8 * A.size)) 0 0 m)
+  else if s.pc = btcdRV64MapIterStartBase then
+    (0, ret s 0 0 0 (storeLE 8 m (s.regs 2 + 120) 0))
+  else if s.pc = btcdRV64SigCacheExistsBase + 78 then (0, added 31 5 6 s)
+  else if s.pc = btcdRV64SigCacheExistsBase + 260 then (0, added 31 6 5 s)
   else (0, ret s 0 0 0 m)
 
 /-- The records are unchanged, or they hold new valid values. -/

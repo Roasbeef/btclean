@@ -48,7 +48,7 @@ theorem program_input (l : b.scene.Fits) {k d : Nat} (lt : k < 2)
   obtain ⟨span, text⟩ := (listed l k lt).code
   have length := congrArg List.length part
   rw [List.length_drop] at length
-  have many : (b.scene.things b.scene.items.length).length ≤ 2000 := by
+  have many : (b.scene.things b.scene.items.length).length ≤ 4000000 := by
     rw [things_length]
     exact l.items
   refine ⟨⟨tx, lined, index, by rwa [things_length], ?_, Nat.lt_of_le_of_lt many (by decide),
@@ -74,7 +74,7 @@ private theorem program_price : programBudget (b.job ctx fee 0x2000) fee 24000 �
   have two : (b.job ctx fee 0x2000).H = arena.strict := rfl
   rw [programBudget, one, two]
   simp only [verifyPrice, WitnessKeyHash.payCost, charge_eq]
-  have : fee = 2 ^ 30 := rfl
+  have : fee = 2 ^ 32 := rfl
   omega
 
 /-- On the example `Execute` agrees with the full Script check for every output with a
@@ -110,7 +110,7 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
   · have := Nat.mul_le_mul_right fee l.pk
     change c.pk.length * fee + rest ≤ _
     unfold rest
-    have : fee = 2 ^ 30 := rfl
+    have : fee = 2 ^ 32 := rfl
     omega
   · obtain ⟨input, fields⟩ := program_input (b := b) l (k := 1) (d := 2) (program := program)
       (by decide) ⟨(by decide : (0x9002 : Word) = 0x9000 + word 2),
@@ -121,7 +121,7 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
       .inl ⟨rfl, rfl⟩,
       fun r mem => absurd mem List.not_mem_nil⟩
   · refine (Nat.add_zero _).le.trans (le_trans (program_price (b := b) (ctx := ctx)) ?_)
-    change 10002 * fee ≤ 21000 * fee
+    change 10002 * fee ≤ 4100000 * fee
     omega
 
 /-- On the example `Execute` agrees with the full Script check for every version-zero witness
@@ -162,7 +162,7 @@ theorem nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
   · have := Nat.mul_le_mul_right fee l.sig
     change c.sig.length * fee + rest ≤ _
     unfold rest
-    have : fee = 2 ^ 30 := rfl
+    have : fee = 2 ^ 32 := rfl
     omega
   · exact program_input (b := b) l (k := 0) (d := 3) (program := program)
       (by decide) ⟨(by decide : (0xc003 : Word) = 0xc000 + word 3),
@@ -174,7 +174,7 @@ theorem nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
       (arena.strict.charge 24 + (arena.strict.charge 24 + arena.strict.charge 24) + fee +
         arena.strict.charge 96 + arena.strict.charge 24)) + arena.strict.charge 24 + 24000 ≤ rest
     simp only [charge_eq, rest]
-    have : fee = 2 ^ 30 := rfl
+    have : fee = 2 ^ 32 := rfl
     omega
 
 end BtcLean.Impl.ISA.RV64.Model

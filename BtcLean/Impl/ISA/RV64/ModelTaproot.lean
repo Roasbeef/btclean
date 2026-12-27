@@ -6,8 +6,8 @@ import BtcLean.Impl.ISA.RV64.ModelTreeCode
   # The premises for a Taproot spend in the example on RV64
 
   Checked claims:
-  * The heap of the example is large enough for every Taproot spend whose witness items have at
-    most 10,000 bytes, with and without an annex.
+  * The heap of the example is large enough for every Taproot spend whose witness fits in a
+    block, with and without an annex.
   * `taproot_checks`: the example has the code and the services that check a Taproot output, for
     key paths and script paths.
   * `taproot_caller`: it meets every premise about a caller that passes the hashes.
@@ -34,36 +34,16 @@ local macro "find_symbol" l:ident : tactic => `(tactic| (
 variable {c : Scene} {flags : Script.Flags} {link : Word} {depth n k : Nat} {coin : TxOut}
   {witness : List (List UInt8)} {ctx : SpendContext} {answers : State → State → Prop}
 
-/-- A shorter script needs no more heap for one opcode. -/
-theorem fees_short (few : n ≤ 10000) : LoopFees arena.strict n 32 inner fee :=
-  { fees with conditions := fun k le => fees.conditions k (by omega) }
-
-/-- The size of a witness with short items. -/
-theorem witness_small (few : witness.length ≤ 2000) (short : ∀ x ∈ witness, x.length ≤ 10000) :
-    witnessSerializedSize witness + 50 < 2 ^ 31 := by
-  have head := CompactSize.encode_length_le (UInt64.ofNat witness.length)
-  have all : (witness.map fun x => (CompactSize.encode (UInt64.ofNat x.length)).length +
-      x.length).sum ≤ witness.length * 10009 := by
-    have := List.sum_le_length_nsmul (witness.map fun x =>
-      (CompactSize.encode (UInt64.ofNat x.length)).length + x.length) 10009 fun y mem => by
-        obtain ⟨x, at_, rfl⟩ := List.mem_map.mp mem
-        have one := CompactSize.encode_length_le (UInt64.ofNat x.length)
-        have two := short x at_
-        omega
-    simpa using this
-  unfold witnessSerializedSize
-  omega
-
 /-- The heap for a Taproot spend. There is also heap for a longer table of the main stack, for
-2,000 items with 128 bytes for each new row. -/
-theorem taproot_budget (short : ∀ x ∈ witness, x.length ≤ 10000) :
-    taprootBudget arena.strict fee toll 160 24000 witness + 3 * 2000 * 128 ≤ rest := by
-  have sub : ∀ x ∈ (stripAnnex witness).reverse, x.length ≤ 10000 := fun x mem => by
+every item with 128 bytes for each new row. -/
+theorem taproot_budget (fits : Spend.WitnessFits witness) :
+    taprootBudget arena.strict fee toll 160 24000 witness + 3 * 4000000 * 128 ≤ rest := by
+  have sub : ∀ x ∈ (stripAnnex witness).reverse, x.length ≤ 4000000 := fun x mem => by
     have at_ := List.mem_reverse.mp mem
     unfold stripAnnex at at_
     split at at_
-    · exact short x (List.mem_of_mem_dropLast at_)
-    · exact short x at_
+    · exact fits.item (List.mem_of_mem_dropLast at_)
+    · exact fits.item at_
   unfold taprootBudget
   split
   · simp only [charge_eq, rest, fee]
@@ -81,7 +61,7 @@ theorem taproot_budget (short : ∀ x ∈ witness, x.length ≤ 10000) :
   · rename_i control script _ eq
     have one := sub control (by rw [eq]; simp)
     have two := sub script (by rw [eq]; simp)
-    have nodes : (control.length - 33) / 32 ≤ 312 := by omega
+    have nodes : (control.length - 33) / 32 ≤ 125000 := by omega
     have path := Nat.mul_le_mul_right (Taproot.pairCost arena.strict toll) nodes
     have steps := Nat.mul_le_mul_right fee two
     unfold Loop.leafPrice WitnessTree.treeCost WitnessTree.earlyCost WitnessTree.checkCost
@@ -95,14 +75,14 @@ theorem taproot_budget (short : ∀ x ∈ witness, x.length ≤ 10000) :
     omega
 
 /-- The code and the services of the example check every Taproot output. -/
-theorem taproot_checks (l : c.Fits) (short : ∀ x ∈ c.items, x.length ≤ 10000) :
-    TaprootTools permissions (library arena) arena.strict given c.start thread
+theorem taproot_checks (l : c.Fits) :
+    TaprootTools permissions (library arena) arena.strict given c.start thread c.signer
       (c.things c.items.length) 32 inner fee 0x2000 24000 rest 0x1000 toll longest 160 := by
   have fits : longest ≤ 2 ^ 40 := by decide
   have bytes := things_bytes (c := c)
   have item (x : Multisig.Item) (mem : x ∈ c.things c.items.length) :
-      x.bytes.length ≤ 10000 := by
-    refine short _ ?_
+      x.bytes.length ≤ 4000000 := by
+    refine l.witness.item ?_
     rw [← bytes]
     exact List.mem_reverse.mpr (List.mem_map_of_mem mem)
   exact {
@@ -125,45 +105,48 @@ theorem taproot_checks (l : c.Fits) (short : ∀ x ∈ c.items, x.length ≤ 100
     cached := fun m room => GoBump.strict_cached usable.1 (by
       have : 0 < arena.strict.charge 24 := by decide
       exact this.trans_le room)
+    cache := signer_tap l
     null := fun h => h rfl
     bound := Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)
     short := ⟨by decide, fun x mem => by
       have one := CompactSize.encode_length_le (UInt64.ofNat x.bytes.length)
       have two := item x mem
       rw [serializeScriptCode, List.length_append]
-      change _ ≤ 2 ^ 20
+      change _ ≤ 2 ^ 22
       omega⟩
     small := ⟨fun x mem => (item x mem).trans_lt (by decide),
       by
       rw [bytes]
-      exact witness_small l.items short⟩
+      exact (Nat.add_le_add_right l.witness 50).trans_lt (by decide)⟩
     stack := by decide
-    price := tap_price
-    fees := fun x mem => fees_short (item x mem)
-    rich := by
-      rw [bytes]
-      exact (Nat.le_add_right ..).trans (taproot_budget short) }
+    heap := by
+      refine ⟨0, 0, fun x mem => fees_short (item x mem), tap_price, ?_⟩
+      have none (witness : List (List UInt8)) : tapReserve 0 0 witness = 0 := by
+        unfold tapReserve
+        split <;> simp
+      rw [none, bytes]
+      exact (Nat.le_add_right ..).trans (taproot_budget l.witness) }
 
 /-- The example meets every premise about the caller for a Taproot output. -/
 theorem taproot_caller (l : c.Fits) (index : ctx.index = c.index)
     (outs : ctx.spentOutputs = c.outs) (paid : c.outs[c.index]? = some coin)
     (pk : c.pk = coin.scriptPubKey.code.val) (many : c.outs.length = c.body.inputs.val.length)
-    (short : ∀ x ∈ c.items, x.length ≤ 10000) (small : depth ≤ 2 ^ 40)
-    (room : k ≤ 8 * (7 * 2 ^ 40 - 2 ^ 23 - (6081 + 2 ^ 15))) :
+    (small : depth ≤ 2 ^ 40)
+    (room : k ≤ 8 * (7 * 2 ^ 49 - 2 ^ 23 - (6081 + 2 ^ 15))) :
     TaprootCaller permissions (library arena) live given respond arena.strict (seat depth) k
       c.start (fetching c flags ctx.amount.toBitVec link) root 0xc000 (word c.sig.length)
       (word c.sig.length) (word c.body.inputs.val.length) 0x4000 fetchBase Scene.record ctx
       (c.things c.items.length) 32 inner fee 0x2000 24000 rest 0x1000 toll longest 160 := by
   have wide := l.pk
   exact {
-    taproot_checks l short with
+    taproot_checks l with
     present := by
       change (0x9000 : Word) ≠ 0
       decide
     given := fun q new kind => by
       rw [index, outs]
       exact table_given l paid pk many
-        ⟨by decide, by change _ ≤ 2 ^ 20; omega⟩ new
+        ⟨by decide, by change _ ≤ 2 ^ 22; omega⟩ new
     later := fun _ _ _ _ _ _ _ ret _ => by
       obtain ⟨arrival, enough⟩ := sourced_arrival l small ret
       exact ⟨arrival, room.trans enough⟩ }

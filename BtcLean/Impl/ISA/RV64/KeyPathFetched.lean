@@ -45,8 +45,8 @@ structure KeyFetched (p : Permissions) (live I : Word → Prop) (respond : State
   table. -/
   args : ∀ q, Allocated p live (NewEngine.lookup old) q (8 * n.toNat) →
     let filled := storeLE 8 m (cell r q) out
-    KeySpend p (fun x => I x ∨ Inner (cell r q) 8 x) filled (askedWith filled r wit q n) ctx witness
-        key sig most ∧
+    KeySpend p (Responds respond) H e fee (fun x => I x ∨ Inner (cell r q) 8 x) filled
+        (askedWith filled r wit q n) ctx witness key sig most ∧
       readLE filled (TxRead.entry filled (r 13 + 8) ctx.index + 64) 8 = wit
   /-- For every returned engine, the heap and the stack are ready for Execute. -/
   later : ∀ vm pair main alt q s, ReturnedWith p live respond old vm pair main alt r m at_.script

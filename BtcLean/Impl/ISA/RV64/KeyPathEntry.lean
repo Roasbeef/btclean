@@ -38,7 +38,7 @@ structure KeyEntry (p : Permissions) (live I : Word â†’ Prop) (respond : State â
   /-- There is no fetcher. -/
   fetcher : r 9 = 0
   /-- The arguments of the key spend, among them the transaction. -/
-  args : KeySpend p I m (asked m r wit) ctx witness key sig most
+  args : KeySpend p (Responds respond) H e fee I m (asked m r wit) ctx witness key sig most
   /-- The witness belongs to the checked input. -/
   table : readLE m (TxRead.entry m (r 13 + 8) ctx.index + 64) 8 = wit
   /-- For every returned engine, the heap and the stack are ready for Execute. -/

@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.GoFrame
+import BtcLean.Impl.ISA.LoopHoard
 import BtcLean.Impl.ISA.LoopHolds
 import BtcLean.Impl.ISA.LoopTurn
 import BtcLean.Impl.ISA.Spend.Parse
@@ -56,7 +57,8 @@ structure Primed (j : Job) (w : Turn) (m : Memory) : Prop where
   mode : ∀ t ∈ Token.readAll (j.ctx.script.drop w.pos), Mode m j.pl t.opcode j.ctx.sigVersion
   /-- The other premises of the opcode proofs. -/
   extra : j.extra w.I m
-  /-- There is enough heap for every opcode that is left. -/
-  enough : (j.ctx.script.length - w.pos) * j.fee + w.spare ≤ j.H.room m
+  /-- There is enough heap for every opcode that is left, and the reserve is there. -/
+  enough : (j.ctx.script.length - w.pos) * j.fee + j.hoard w.st.validationWeight w.room +
+    w.spare ≤ j.H.room m
 
 end BtcLean.Impl.ISA.Loop

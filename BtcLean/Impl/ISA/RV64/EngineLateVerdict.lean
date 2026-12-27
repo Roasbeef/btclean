@@ -75,7 +75,7 @@ theorem native_late
       LongSupplies p lib H need d rate items.length ∧
         witnessBudget H fee big + longBudget fee rate items.length ≤ spare)
     (tap : Taproots flags pk → items ≠ [] → ∃ e call most more, TaprootLate p lib H I m (r 27)
-      ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare e call most more ∧
+      (r 16) ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare e call most more ∧
         TaprootLong p lib H items fee need big spare call more)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big + 3 * H.charge 24 ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)

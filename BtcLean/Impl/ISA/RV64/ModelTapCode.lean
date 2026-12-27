@@ -98,7 +98,6 @@ theorem taproot_tools (l : c.Fits) (deep : 0x1000 ≤ depth)
     texts := fun t at_ => linked l (verifier_texts t at_)
     table := constant l (by find_symbol data)
     annex := (linkage l).digests usable (by omega) (by decide) (word price)
-    schnorr := Runtime.schnorr
     quiet := by
       obtain ⟨read, held, off⟩ := (loop_image l).barrier
       exact ⟨⟨held.1, fun i lt => ⟨read.2.2 i lt, held.2 i lt⟩⟩, off⟩ }
