@@ -1,8 +1,8 @@
+import BtcLean.Consensus.Bip30
+import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
 import BtcLean.Impl.ISA.RV64.Chain.BlockIndex
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.HashWords
-import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
-import BtcLean.Consensus.Bip30
 
 /-!
   # The two exceptions of BIP30 in Core on RV64

@@ -9,7 +9,7 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 open BtcLean.Impl.Btcd.RiscV (Word)
 
 /-- A function has a block, and it counts as a user of this block. -/
-structure HeldBlock where
+structure TipBlock where
   /-- The block index entry of the block. -/
   entry : Word
   /-- The address of the block. -/
@@ -20,7 +20,7 @@ structure HeldBlock where
   refs : Nat
 
 /-- The function has given a reference back. Without a reference it has no block. -/
-def HeldBlock.drop (h : HeldBlock) : Option HeldBlock :=
+def TipBlock.drop (h : TipBlock) : Option TipBlock :=
   if h.refs ≤ 1 then none else some { h with refs := h.refs - 1 }
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Parse.HeadStart
 import BtcLean.Impl.ISA.RV64.Chain.RowWords
+import BtcLean.Impl.ISA.RV64.Parse.HeadStart
 import BtcLean.Impl.ISA.RV64.Parse.ShortWords
 
 /-!

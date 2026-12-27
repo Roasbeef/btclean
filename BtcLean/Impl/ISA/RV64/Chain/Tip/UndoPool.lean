@@ -25,7 +25,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H} {
   {xs ys : List Word} {f : TipPhase} {post : State → Prop}
 
 /-- A vector survives if its ranges keep their bytes. -/
-theorem RefVector.settled (h : RefVector p a bs xs m) (same : Settled H D m heap)
+theorem RefVector.settled (h : RefVector p a bs xs m) (same : RangesKept H D m heap)
     (inside : ∀ q ∈ (a, 24) :: bs, q ∈ D) : RefVector p a bs xs heap := by
   have copy : Copy m heap a a 24 := same.copies _ (inside _ (.head _))
   have first : readLE heap a 8 = readLE m a 8 := by rv_fact
@@ -50,7 +50,8 @@ private theorem evict_one (entry : UndoEntry p lib H C K T cell c most m0 r m i 
     (regs : UndoRegs K w cell r e s g u) (u9 : u 9 = z)
     (shown : Shown p.readable 8 (z, 8)) (value : readLE mid z 8 = x)
     (next : ∀ q heap, UndoRegs K w cell r e s g q → UndoMore q u →
-      UndoState p lib H C K T cell r m i V R ts us f V own (n + c) heap → Settled H own mid heap →
+      UndoState p lib H C K T cell r m i V R ts us f V own (n + c) heap →
+        RangesKept H own mid heap →
         Leads p lib ⟨coreRV64DisconnectTipBase + 1076#64, q, heap⟩ post) :
     Leads p lib ⟨coreRV64DisconnectTipBase + 1064#64, u, mid⟩ post := by
   have stack : Owned p.readable p.writable 16 (r 2 - 1048576#64, 1048576) := entry.ready.stack

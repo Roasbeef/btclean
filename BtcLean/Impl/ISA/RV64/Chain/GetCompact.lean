@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.RV64.Chain.GetCompact.Frame
 import BtcLean.Impl.ISA.RV64.Chain.SetCompact
 import BtcLean.Impl.ISA.RV64.Chain.UintBits
 import BtcLean.Impl.ISA.RV64.Chain.UintShr
-import BtcLean.Impl.ISA.RV64.Chain.GetCompact.Frame
 
 /-!
   # The encoding of a target in Core on RV64

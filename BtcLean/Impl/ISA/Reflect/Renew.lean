@@ -172,7 +172,9 @@ def Cell.pull (shift : List Nat) (news : List Expr) : Cell → Option Cell
     | some l, some h => some (.pair l h)
     | _, _ => none
 
-private theorem Cell.pull_holds {c c' : Cell} (opens : t.opens news.length = true)
+/-- The translated cell holds for the old iteration if the original one holds for the new
+iteration. -/
+theorem Cell.pull_holds {c c' : Cell} (opens : t.opens news.length = true)
     (room : news.length < capacity) (first : nth 0 0 shift = 0)
     (eq : c.pull shift news = some c') (held : c'.Holds t A w) :
     c.Holds t (A.renew t shift news fresh) w := by

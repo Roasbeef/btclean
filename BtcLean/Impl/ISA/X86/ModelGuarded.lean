@@ -33,13 +33,13 @@ theorem heap_charge (n : Nat) : heap.charge n ≤ n + 7 := by
 
 /-- The room at the entry of Execute, for every engine. -/
 theorem ground_room {E : Nat → Word} {low : Memory} :
-    heap.room (ground E low) = 8 * (2 ^ 42 - 6070) := by
+    heap.room (ground E low) = 8 * (0xf1fff800000 - 6070) := by
   refine (GoHeap.guarded_room ground_cached).trans ?_
-  change 8 * (2 ^ 42 - arena.used _) = _
+  change 8 * (0xf1fff800000 - arena.used _) = _
   rw [ground_used]
 
 /-- The room at the entry of Execute. -/
 theorem heap_room :
-    heap.room (board mark body i input sig pk flags) = 8 * (2 ^ 42 - 6070) := ground_room
+    heap.room (board mark body i input sig pk flags) = 8 * (0xf1fff800000 - 6070) := ground_room
 
 end BtcLean.Impl.ISA.X86.Model

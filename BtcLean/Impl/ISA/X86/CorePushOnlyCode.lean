@@ -42,7 +42,7 @@ theorem pushFront (linked : Linked p m) (room : StackRoom p 4032 64 0 sp)
     (top : r 4 = sp + 56#64) (arg : r 7 = obj) (tls : UserSpan p.readable (fs + 40#64) 8)
     (away : DisjointRead (sp - BitVec.ofNat 64 4032) (4032 + 64) (fs + 40#64) 8)
     (canary : readLE m (fs + 40#64) 8 = guard) (own : Core.Storage m obj data n)
-    (read : UserSpan p.readable obj 32) (small : n ≤ 10000)
+    (read : UserSpan p.readable obj 32) (small : n ≤ 1048576)
     (apart : DisjointRead (sp - BitVec.ofNat 64 4032) (4032 + 64) obj 32) :
     CheckedArrives p ⟨pushEntry, r, f, m, fs⟩ (fun t =>
       t.pc = pushFrom ∧ t.fsBase = fs ∧ t.regs 4 = sp + 56#64 ∧ t.regs 7 = obj ∧
@@ -127,19 +127,19 @@ private theorem pushTest {op : Nat} (byte : op < 256) :
   exact all ⟨op, byte⟩
 
 /-- The size without its bias, as the machine extends it. -/
-private theorem unbiased (small : n ≤ 10000) : BitVec.signExtend 64 (BitVec.truncate 32
+private theorem unbiased (small : n ≤ 1048576) : BitVec.signExtend 64 (BitVec.truncate 32
     (BitVec.zeroExtend 64 (BitVec.truncate 32 (word (n + 29) + 18446744073709551587#64)))) =
       word n := by
   rw [Counts.unbias, Counts.low (by omega)]
   have top : (word n).toNat = n := Counts.value (by omega)
-  have bound : (word n).ult 10001#64 = true := by simp [BitVec.ult, top]; omega
+  have bound : (word n).ult 1048577#64 = true := by simp [BitVec.ult, top]; omega
   generalize word n = x at bound
   bv_decide
 
 /-- The script ends or its next token is read. -/
 theorem pushHead (linked : Linked p m) (room : StackRoom p 4032 64 0 sp) (top : r 4 = sp)
     (r5 : r 5 = obj) (r3 : r 3 = sp + 20#64) (own : Core.Storage m obj data n)
-    (read : UserSpan p.readable obj 32) (small : n ≤ 10000) (inside : k ≤ n)
+    (read : UserSpan p.readable obj 32) (small : n ≤ 1048576) (inside : k ≤ n)
     (fits : data.toNat + n < 2 ^ 64) (cursor : readLE m (sp + 8#64) 8 = data + word k) :
     CheckedArrives p ⟨pushFrom + 82, r, f, m, fs⟩ (fun t =>
       if k = n then t.pc = pushFrom + 115 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 0 = 1 ∧

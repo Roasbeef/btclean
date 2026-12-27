@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.TimeMove
 import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
+import BtcLean.Impl.ISA.RV64.Chain.TimeMove
 
 /-!
   # The insertion sort in Core's median time on RV64

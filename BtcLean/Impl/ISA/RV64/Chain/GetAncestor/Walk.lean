@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.BlockIndex
 import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
+import BtcLean.Impl.ISA.RV64.Chain.BlockIndex
 
 /-!
   # The frame of `GetAncestor` in Core on RV64

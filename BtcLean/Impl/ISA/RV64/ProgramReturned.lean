@@ -58,6 +58,10 @@ theorem ProgramBase.frame
         have eq := Taproot.read_kept (P := I) same (h.images.guard.1.mono fun _ x => x.live)
         rw [← eq]
         exact w.frame.bound
+      mark := by
+        have eq := Taproot.read_kept (P := I) same (h.images.guard.1.mono fun _ x => x.live)
+        rw [← eq]
+        exact w.frame.mark
       off := fun x input => w.frame.off x (wide x input)
       same := same
       safe := fun x input => w.frame.safe x (wide x input) }

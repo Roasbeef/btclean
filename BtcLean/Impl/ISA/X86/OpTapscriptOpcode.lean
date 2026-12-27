@@ -85,6 +85,7 @@ theorem kept_of (h : GoLocals writerAssert p H ⟨sp, D, 1104⟩ g I start first
     Kept p H layout sp g D I m first l cost heap where
   frame := { h.frame with
     bound := before.bound
+    mark := before.mark
     same := fun x mem => (h.frame.same x mem).trans (before.same x mem) }
   effect := h.effect.mono fun r mem => by
     simp only [opArea, List.map_cons, List.map_nil, List.mem_cons,

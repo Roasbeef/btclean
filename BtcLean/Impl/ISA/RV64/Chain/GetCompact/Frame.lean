@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.Chain.SetCompact
 import BtcLean.Impl.ISA.RV64.WideCall
 import BtcLean.Impl.ISA.Symbolic.Number
-import BtcLean.Impl.ISA.RV64.Chain.SetCompact
 
 /-!
   # The frame of `GetCompact` in Core on RV64

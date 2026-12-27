@@ -31,8 +31,9 @@ variable {p : Permissions} {I : Word → Prop} {m : Memory} {wit row at_ ptr : W
 /-- Bytes in memory are the slice of an argument. -/
 theorem slice_held {cap : Word} (span : Span (Seen p I) ptr bytes.length)
     (held : ∀ i (h : i < bytes.length), m (ptr + word i) = bytes[i].toBitVec)
-    (fits : bytes.length ≤ cap.toNat) : SliceReg (Seen p I) m ptr (word bytes.length) cap bytes :=
-  ⟨rfl, fits, span, ShaReply.reads rfl (fits.trans_lt cap.isLt) held⟩
+    (fits : bytes.length ≤ cap.toNat ∧ cap.toNat < 2 ^ 63) :
+    SliceReg (Seen p I) m ptr (word bytes.length) cap bytes :=
+  ⟨rfl, fits, span, ShaReply.reads rfl (fits.1.trans_lt cap.isLt) held⟩
 
 /-- The row of an item holds its slice. -/
 theorem Row.slice (h : Row m at_ x) (loose : Loose x p I m) :
@@ -41,7 +42,8 @@ theorem Row.slice (h : Row m at_ x) (loose : Loose x p I m) :
   obtain ⟨one, two, three⟩ := h
   rw [show at_ + 0 = at_ from BitVec.add_zero at_] at one
   exact (slice_held (cap := word x.cap) span held (by
-    rwa [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)])).at_ one two three
+    rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    exact ⟨fits, cap⟩)).at_ one two three
 
 /-- The search for an annex reads the row of the last item. -/
 theorem Witnessed.last (h : Witnessed p I m wit items)

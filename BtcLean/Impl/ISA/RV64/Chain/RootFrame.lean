@@ -1,10 +1,10 @@
 import BtcLean.Consensus.BlockMerkle
 import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves
-import BtcLean.Impl.ISA.RV64.Chain.Texts
-import BtcLean.Impl.ISA.RV64.Chain.TextLength
-import BtcLean.Impl.ISA.RV64.Chain.RootFrame.Flag
 import BtcLean.Impl.ISA.RV64.Chain.RootFrame.CheckCover
+import BtcLean.Impl.ISA.RV64.Chain.RootFrame.Flag
 import BtcLean.Impl.ISA.RV64.Chain.RootFrame.RootCheckSite
+import BtcLean.Impl.ISA.RV64.Chain.TextLength
+import BtcLean.Impl.ISA.RV64.Chain.Texts
 
 /-!
   # The frame of CheckMerkleRoot in Core on RV64

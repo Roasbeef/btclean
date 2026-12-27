@@ -21,7 +21,6 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Handler (TimeGiven)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.RV64.Loop
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Impl.ISA.RV64.Taproot (CallTools checkCost)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -62,9 +61,9 @@ private theorem leaf_price (ext : ScriptPathExtension) (annex : Option (List UIn
 
 /-- The premises that all scripts share. -/
 theorem leaf_opcodes (l : P.Fits) (s : P.Spends spend) :
-    OpcodeNeeds (P.core spend) (library arena) spend 0x1000 32 inner where
+    OpcodeNeeds (P.core spend) goLibrary spend 0x1000 32 inner where
   image _ _ extra := (loop_image l.scene).steady (scene_now l extra)
-  calls := loop_library
+  calls := loop_library (by decide)
   times _ _ extra := by
     have h := given_now l s extra
     have one := h.hash 0
@@ -80,7 +79,7 @@ theorem leaf_opcodes (l : P.Fits) (s : P.Spends spend) :
 
 /-- The premises of the signature opcodes. -/
 theorem leaf_signatures (l : P.Fits) (s : P.Spends spend) :
-    TapscriptNeeds ((P.core spend).plain inner) (library arena) spend P.annex P.leaf 0x1400 0x1000
+    TapscriptNeeds ((P.core spend).plain inner) goLibrary spend P.annex P.leaf 0x1400 0x1000
       service 20000 where
   version := rfl
   checker := rfl
@@ -123,7 +122,7 @@ theorem leaf_signatures (l : P.Fits) (s : P.Spends spend) :
 
 /-- Each opcode of the leaf script does what the Script rule says. -/
 theorem leaf_obligations (l : P.Fits) (s : P.Spends spend) :
-    Obligations (P.core spend) (library arena) :=
+    Obligations (P.core spend) goLibrary :=
   (leaf_opcodes l s).tapscript (leaf_signatures l s)
 
 end BtcLean.Impl.ISA.RV64.Model

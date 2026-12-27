@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.WideTactic
 import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
+import BtcLean.Impl.ISA.RV64.WideTactic
 
 /-!
   # The surroundings of Core's block validation on RV64

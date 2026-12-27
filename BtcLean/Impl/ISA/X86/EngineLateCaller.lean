@@ -29,12 +29,12 @@ open BtcLean.Serialize
 spent outputs `outs`. After this, `room` bytes of the heap must be left. -/
 structure HashesLate (p : Permissions) (lib : Library) (live I : Word → Prop)
     (respond : State → Option State) (H : GoHeap) (a : StackArea) (room : Nat) (m : Memory)
-    (r : Nat → Word) (f : Flags) (old fs : Word) (outs : List TxOut) (e fee most : Nat)
-    (method : Word) (answer : OutPoint → Option TxOut) : Prop where
+    (r : Nat → Word) (f : Flags) (old fs : Word) (outs : List TxOut)
+    (e fee most dear bulk : Nat) (method : Word) (answer : OutPoint → Option TxOut) : Prop where
   /-- The pointer to the hashes is nil. -/
   nil : r 10 = 0
   /-- The code, the fetcher and the services of the two functions that NewEngine calls. -/
-  supplies : HashSupplies p lib H I m e fee most (r 7) (readLE m (old + 208#64) 8)
+  supplies : HashSupplies p lib H I m e fee most dear bulk (r 7) (readLE m (old + 208#64) 8)
     (readLE m (old + 216#64) 8) method answer outs
   /-- The stack is large enough. -/
   deep : e + 616 ≤ a.depth ∧ 48 ≤ e
@@ -45,6 +45,6 @@ structure HashesLate (p : Permissions) (lib : Library) (live I : Word → Prop)
   later : ∀ vm pair main alt s w, ViaStacks p live respond old fs vm pair main alt r f m s →
     Rest p respond s w → (∀ x, I x → w.mem x = m x) →
       Arrival p H a (r 14) I vm pair main alt w.mem ∧
-        lateCost H fee outs.length (TxRead.count m (r 7 + 32)) + room ≤ H.room w.mem
+        lateCost H fee dear outs.length (TxRead.count m (r 7 + 32)) + room ≤ H.room w.mem
 
 end BtcLean.Impl.ISA.X86.NewEngine

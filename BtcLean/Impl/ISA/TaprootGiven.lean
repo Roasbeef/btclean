@@ -63,12 +63,16 @@ structure Given (p : Permissions) (I : Word → Prop) (m : Memory) (v : Args) (k
       (TxRead.count m (readLE m (slot v i) 8 + 8)) ∧
     400 + TxRead.count m (readLE m (slot v i) 8 + 8) ≤ most ∧
     outs[i]? = some (TxRead.output m (readLE m (slot v i) 8)) ∧
-    TxRead.count m (readLE m (slot v i) 8 + 8) ≤ (readLE m (readLE m (slot v i) 8 + 24) 8).toNat
-  /-- The script of the output that SINGLE commits to has a sufficient capacity. -/
+    TxRead.count m (readLE m (slot v i) 8 + 8) ≤
+      (readLE m (readLE m (slot v i) 8 + 24) 8).toNat ∧
+    (readLE m (readLE m (slot v i) 8 + 24) 8).toNat < 2 ^ 63
+  /-- The script of the output that SINGLE commits to has a sufficient and legal
+  capacity. -/
   single : isSingle kind = true → i < TxRead.count m (v.tx + 32) →
     TxRead.count m (TxRead.entry m (v.tx + 32) i + 8) < 2 ^ 59 ∧
       TxRead.count m (TxRead.entry m (v.tx + 32) i + 8) ≤
-        (readLE m (TxRead.entry m (v.tx + 32) i + 24) 8).toNat
+        (readLE m (TxRead.entry m (v.tx + 32) i + 24) 8).toNat ∧
+      (readLE m (TxRead.entry m (v.tx + 32) i + 24) 8).toNat < 2 ^ 63
   /-- The bound leaves room for the pieces of a fixed size. -/
   most : 400 ≤ most
 

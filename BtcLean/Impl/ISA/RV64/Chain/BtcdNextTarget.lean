@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.BtcdRetargetLogs
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBigToCompact
+import BtcLean.Impl.ISA.RV64.Chain.BtcdRetargetLogs
 import BtcLean.Impl.ISA.RV64.Chain.SecondsWord
 
 /-!

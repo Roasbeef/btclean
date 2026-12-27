@@ -131,7 +131,7 @@ theorem faultCall (host : Host p lib fs) (heaps : lib.Covers (heapLibrary (nativ
 
 set_option hygiene false in
 /-- The facts that every rejection needs. The argument is the offset of the string object. -/
-macro "tx_open " c:term:max o:num : tactic => `(tactic|
+macro (name := xTxOpen) "x_tx_open " c:term:max o:num : tactic => `(tactic|
   (obtain ⟨code, desk, deep, fresh, texts, repeated, room, ⟨u4, u12, df⟩⟩ := h
    have later : Later (user p) m m := .refl
    have ⟨guard, guardFixed, keep, _, _⟩ := host
@@ -154,8 +154,9 @@ set_option hygiene false in
 /-- One rejection with a block for the reason. The arguments are the rejection, the length of
 the reason, one more, the offset of the string object, the return addresses of the two calls
 and the offset of the last code. -/
-macro "tx_fault " c:term:max n:num k:num o:num ask:num tell:num t:num : tactic => `(tactic|
-  (tx_open $c $o
+macro (name := xTxFault) "x_tx_fault " c:term:max n:num k:num o:num ask:num tell:num
+    t:num : tactic => `(tactic|
+  (x_tx_open $c $o
    have start : Texts (user p) H (txDesk $c r) 0 [] m m := .start .refl
    dsimp only [txDesk, faultSlot] at start
    x_run code'

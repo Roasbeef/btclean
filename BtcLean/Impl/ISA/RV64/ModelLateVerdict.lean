@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.RV64.ModelVerdict
   memory. Each caller gives NewEngine a fetcher for the spent outputs. The Go
   runtime, the fetcher and the hash and signature functions are two concrete
   libraries: `respond` answers NewEngine until it computes hashes, and
-  `library arena` answers all later calls.
+  `goLibrary` answers all later calls.
 
   Checked claims:
   * `late_example`: if the caller passes nil, then the two calls accept exactly
@@ -28,7 +28,7 @@ namespace BtcLean.Impl.ISA.RV64.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.RV64.NewEngine
-open BtcLean.Impl.ISA.RV64.Runtime (library fetchBase)
+open BtcLean.Impl.ISA.RV64.Runtime (fetchBase)
 open BtcLean.Impl.ISA.SigHashes (NullPoint)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script
@@ -47,7 +47,7 @@ theorem late_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh 
     (witness : tx.inputWitness c.index = c.items)
     (regular : Taproots flags c.pk → c.items ≠ [] → ¬NullPoint c.input.prevout) :
     let ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
-    AgreesLate permissions (library arena) respond methods
+    AgreesLate permissions goLibrary respond methods
       (supplying c flags ctx.amount.toBitVec link) c.start root
       (scriptCheck flags coins c.index tx) := by
   intro ctx
@@ -92,7 +92,7 @@ theorem late_spend {i : Nat} {input : TxIn} (limits : Spend.TxLimits tx.body)
     (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link)
     (keeps : Bool := false) :
     let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
-    AgreesLate permissions (library arena) respond methods
+    AgreesLate permissions goLibrary respond methods
       (supplying (spending tx i input coin coins keeps) flags ctx.amount.toBitVec link)
       (spending tx i input coin coins keeps).start root (scriptCheck flags coins i tx) :=
   late_example (c := spending tx i input coin coins keeps) ⟨limits, selected, sig, pk, fits⟩
@@ -114,7 +114,7 @@ theorem hashing_example (cached : Bool) (l : c.Fits)
     (late : cached = false → c.Spends ∧
       (Taproots flags c.pk → c.items ≠ [] → ¬NullPoint c.input.prevout)) :
     let ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
-    AgreesLate permissions (library arena) respond [fetchBase]
+    AgreesLate permissions goLibrary respond [fetchBase]
       (calling cached c flags ctx.amount.toBitVec link) c.start root
       (scriptCheck flags coins c.index tx) := by
   intro ctx
@@ -165,7 +165,7 @@ theorem hashing_spend (cached : Bool) {i : Nat} {input : TxIn} (limits : Spend.T
     (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link)
     (keeps : Bool := false) :
     let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
-    AgreesLate permissions (library arena) respond [fetchBase]
+    AgreesLate permissions goLibrary respond [fetchBase]
       (calling cached (spending tx i input coin coins keeps) flags ctx.amount.toBitVec link)
       (spending tx i input coin coins keeps).start root (scriptCheck flags coins i tx) :=
   hashing_example cached (c := spending tx i input coin coins keeps)

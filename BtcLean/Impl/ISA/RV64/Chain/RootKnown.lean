@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.Texts
 import BtcLean.Impl.ISA.RV64.Chain.RootFrame
 import BtcLean.Impl.ISA.RV64.Chain.RootKnown.RootCheckRegs
+import BtcLean.Impl.ISA.RV64.Chain.Texts
 
 /-!
   # CheckMerkleRoot in Core on RV64

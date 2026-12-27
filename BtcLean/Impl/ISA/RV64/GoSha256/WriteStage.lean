@@ -68,7 +68,7 @@ theorem closing (call : WriteCall p m r n c msg) (stage : WriteStage p m r n msg
     (u8 : u 8 = BitVec.ofNat 64 n) :
     Leads p lib ⟨4140236#64, u, heap⟩ (Wrote m r n msg) := by
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, small, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, size, changes, held, used, sum, variant⟩ := stage
   have code := prog.methods .sha256Write
   rv_run code
@@ -89,7 +89,7 @@ theorem keeping (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.me
     Leads p lib ⟨4140200#64, u, heap⟩ (Wrote m r n msg) := by
   have fin {u heap} := closing (lib := lib) (u := u) (heap := heap) call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, small, stream, total,
-    apart⟩ := call
+    apart, spare⟩ := call
   have now := stage
   obtain ⟨prog, u2, u27, ra, ptr, size, changes, held, used, sum, variant⟩ := stage
   have code := prog.methods .sha256Write

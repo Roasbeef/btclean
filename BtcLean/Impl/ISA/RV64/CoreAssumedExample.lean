@@ -27,18 +27,20 @@ variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib part : Librar
   {seat : Core.CacheSeat} {known : Option (List UInt8 → Bool)}
 
 /-- The entries of `memcpy`, `memset` and the byte swaps. -/
-private def smallEntries : List (BitVec 64) := [0x60d60, 0x60ea0, 0x60220, 0x60c40]
+def smallEntries : List (BitVec 64) := [0x60d60, 0x60ea0, 0x60220, 0x60c40]
 
-private theorem byte_entry (ready : (Chain.byteLibrary p).ready s) : s.pc ∈ smallEntries := by
+/-- `memcpy` and `memset` start at one of them. -/
+theorem byte_entry (ready : (Chain.byteLibrary p).ready s) : s.pc ∈ smallEntries := by
   rcases ready with ⟨-, ⟨at_, -⟩ | ⟨at_, -⟩⟩ <;> rw [at_] <;> decide
 
-private theorem helper_entry (ready : (helpers p).ready s) : s.pc ∈ smallEntries := by
+/-- So do `memcpy` with little stack and the byte swaps. -/
+theorem helper_entry (ready : (helpers p).ready s) : s.pc ∈ smallEntries := by
   obtain ⟨-, k, at_, -⟩ := ready
   rw [at_]
   cases k <;> decide
 
 /-- `memcpy` with little stack follows the contract with more stack. -/
-private theorem copied (k : Helper) (at_ : s.pc = coreRV64MemcpyPLTBase) (pc : s.pc = k.base)
+theorem small_copied (k : Helper) (at_ : s.pc = coreRV64MemcpyPLTBase) (pc : s.pc = k.base)
     (effect : k.effect s t) : CoreSpend.Copied s t := by
   have same := at_.symm.trans pc
   obtain rfl : k = .copy := by
@@ -54,7 +56,7 @@ private theorem copied (k : Helper) (at_ : s.pc = coreRV64MemcpyPLTBase) (pc : s
   bv_omega
 
 /-- The storage contract is about `memcpy` at one of the small entries. -/
-private theorem heap_copy (ready : (heapLibrary H).ready s) (in_ : s.pc ∈ smallEntries) :
+theorem heap_copy (ready : (heapLibrary H).ready s) (in_ : s.pc ∈ smallEntries) :
     s.pc = coreRV64MemcpyPLTBase ∧ ∀ k : HeapService, s.pc = k.base → k = .copy := by
   obtain ⟨k, at_, -⟩ := ready
   rw [at_] at in_ ⊢
@@ -99,7 +101,7 @@ theorem Assumed.extend (raise : lib.Covers (throwLibrary H F))
     refine ⟨one, helpers_live one, fun t reply => ⟨reply.1, fun k pc => ?_⟩⟩
     obtain rfl := only k pc
     obtain ⟨-, j, pc', -⟩ := one
-    exact copied j at_ pc' (reply.2 j pc')
+    exact small_copied j at_ pc' (reply.2 j pc')
   · rintro s ⟨k, at_, -⟩
     rw [at_]
     cases k <;> decide
@@ -107,7 +109,7 @@ theorem Assumed.extend (raise : lib.Covers (throwLibrary H F))
   · intro s one two
     refine ⟨one, helpers_live one, fun t reply => ?_⟩
     obtain ⟨-, j, pc, -⟩ := one
-    refine ⟨reply.1, fun at_ => copied j at_ pc (reply.2 j pc), fun at_ => ?_⟩
+    refine ⟨reply.1, fun at_ => small_copied j at_ pc (reply.2 j pc), fun at_ => ?_⟩
     refine absurd (at_.symm.trans pc) ?_
     cases j <;> decide
   · exact fun s both => absurd both.1 both.2

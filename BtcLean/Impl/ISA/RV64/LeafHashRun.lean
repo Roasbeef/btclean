@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.TreeCost
 import BtcLean.Impl.ISA.RV64.LeafHash
+import BtcLean.Impl.ISA.TreeCost
 
 /-!
   # The leaf hash of btcd on RV64
@@ -171,7 +171,9 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (pc : s.pc = leaf
       (tools.base.texts (btcdRV64TaggedHashBase, btcdRV64TaggedHash) (by simp [texts])) (by omega)
       (by decide) t1 (by decide)) (.of_text (tools.tags .leaf).2 (TapTag.texts_eq .leaf).1 rfl
         (by decide) t10 ⟨t11, t12⟩ t14
-        (by rw [t13]; exact (ht.get (q := 96) (k := 8) (by decide)).1)
+        ⟨by rw [t13]; exact (ht.get (q := 96) (k := 8) (by decide)).1, by
+          rw [t13, a2]
+          exact buffer.holds.small.trans (by decide)⟩
         ⟨?_, by rw [t13]; exact a1, by rw [t13, a2]; exact fits, ?_,
           by rw [t13, a0]; exact buffer.holds.bytes⟩) size
     (ht.room (fee := fee) (by change 0 + H.charge 40 + fee + fee + fee ≤ _; omega)))

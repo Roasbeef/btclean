@@ -36,7 +36,7 @@ def OpensLate (hash : Bool) (p : Permissions) (lib : Library) (live I : Word →
 
 variable {p : Permissions} {lib : Library} {live I : Word → Prop} {respond : State → Option State}
   {H : GoHeap} {a : StackArea} {room : Nat} {m : Memory} {r : Nat → Word} {f : Flags}
-  {old fs ra method : Word} {outs : List TxOut} {e fee most : Nat}
+  {old fs ra method : Word} {outs : List TxOut} {e fee most dear bulk : Nat}
   {answer : OutPoint → Option TxOut} {i count ver : Nat} {sig pk redeem program : List UInt8}
   {flags : Script.Flags} {ctx : SpendContext} {sc : Word}
 
@@ -44,7 +44,8 @@ variable {p : Permissions} {lib : Library} {live I : Word → Prop} {respond : S
 theorem EngineBase.program_late
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags ctx sc)
-    (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most method answer)
+    (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most dear bulk method
+      answer)
     (cached : ∀ heap, room ≤ H.room heap → writerAssert.Cached p H heap)
     (found : witnessProgram? pk = some (ver, program)) (active : flags.witness = true)
     (present : r 0 ≠ 0) :
@@ -69,7 +70,8 @@ with new hashes. -/
 theorem EngineBase.nested_late
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
-    (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most method answer)
+    (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most dear bulk method
+      answer)
     (cached : ∀ heap, room ≤ H.room heap → writerAssert.Cached p H heap)
     (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
     (found : witnessProgram? redeem = some (ver, program))

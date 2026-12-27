@@ -97,7 +97,7 @@ theorem matchCall {lock : Word} (linked : Linked p m) (room : StackRoom p 68560 
 theorem programFound (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (value : r 0 = 1#64) (cell : readLE m (sp + 72#64) 8 = sig)
     (read : UserSpan p.readable (sig + 28#64) 4) (away : Apart (sp + 8#64, 1) (sig + 28#64, 4))
-    (field : readLE m (sig + 28#64) 4 = size) (kind : SizeField n size) (small : n ≤ 10000) :
+    (field : readLE m (sig + 28#64) 4 = size) (kind : SizeField n size) (small : n ≤ 1048576) :
     CheckedArrives p ⟨verifyEntry + 1827, r, f, m, fs⟩ (fun t =>
       t.pc = (if n = 0 then verifyEntry + 1956 else verifyEntry + 1864) ∧ t.fsBase = fs ∧
       Kept r t ∧ (∀ j ∈ [3, 12, 13], t.regs j = r j) ∧ t.mem = storeLE 1 m (sp + 8#64) 1) := by

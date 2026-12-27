@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.Activation
 import BtcLean.Impl.ISA.RV64.Chain.Go.Program
 import BtcLean.Transaction.Tx
-import BtcLean.Impl.ISA.RV64.Chain.Go.Activation
 
 /-!
   # A run of btcd's checkBlockSanity

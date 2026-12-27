@@ -45,7 +45,8 @@ theorem annexOption (code : Linked p I start (annexed script))
     (align : c.toNat % 8 = 0) (span : Span (fun x => p.readable x ∧ I x) c 32)
     (entry : readLE start c 8 = (annexed script).1) (srcAt : readLE start (c + 8) 8 = src)
     (size : readLE start (c + 16) 8 = word annex.length)
-    (room : annex.length ≤ (readLE start (c + 24) 8).toNat)
+    (room : annex.length ≤ (readLE start (c + 24) 8).toNat ∧
+      (readLE start (c + 24) 8).toNat < 2 ^ 63)
     (data : Span (fun x => p.readable x ∧ I x) src annex.length)
     (held : ShaReply.argument start src (word annex.length) = annex)
     (short : (Script.Sighash.serializeScriptCode annex).length ≤ most)
@@ -129,7 +130,8 @@ theorem annexOption (code : Linked p I start (annexed script))
       exact ⟨cut buffer.data.read, cut buffer.data.safe, cut buffer.data.off⟩
     refine (calls I s.mem N t (fun _ => id) (fun x mem => frame.same x mem)
       (ht.enter (high := 32) (now hash) (by omega) (by decide) t1 (evens 96 (by simp))) short
-      (t11.trans u11) (by rw [t12, u12]; exact fits) ?_ ?_
+      (t11.trans u11) (by rw [t12, u12]; exact fits)
+      (by rw [t12, u12]; exact buffer.holds.small.trans (by decide)) ?_ ?_
       (ht.room (fee := fee) (by change 0 + H.charge 40 + fee + fee ≤ _; omega))).bind
       fun u ⟨ret, ⟨read, write, free, live'⟩, u11, u12, made, effect⟩ => ?_
     · rw [t10, u10, ht.stack]

@@ -2,9 +2,11 @@ import BtcLean.Crypto.Hash160
 import BtcLean.Impl.ISA.GoBumpAlloc
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.ShaStreamSum
+import BtcLean.Impl.ISA.SigCacheCallImages
 import BtcLean.Impl.ISA.SigHashesImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.TaprootImages
+import BtcLean.Impl.ISA.X86.AtomicAdd
 import BtcLean.Impl.ISA.X86.OpCheckSigCalls
 
 /-!
@@ -19,7 +21,7 @@ import BtcLean.Impl.ISA.X86.OpCheckSigCalls
 
 namespace BtcLean.Impl.ISA.X86.Services
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.Spend (keyParses signatureParses)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (message word)
@@ -82,14 +84,33 @@ def lay (m : Memory) (a : Word) (bytes : List UInt8) : Memory := fun x =>
 /-- The entry of the method FetchPrevOutput of the model. No linked code is there. -/
 def fetchAt : Word := 0x300000
 
+/-- The entry of the method FetchPrevOutput of a fetcher that knows all spent outputs. No linked
+code is there either. -/
+def searchAt : Word := 0x300010
+
+/-- A fetcher for all inputs holds a pointer to the transaction and the records of the spent
+outputs in the order of the inputs. It returns the record for the first input with the outpoint
+at `key`, or nil. -/
+def search (m : Memory) (obj key : Word) : Word :=
+  let points := (Spend.TxRead.body m (readLE m obj 8)).inputs.val.map TxIn.prevout
+  let k := points.idxOf (Spend.TxRead.input m key).prevout
+  if k < points.length then obj + 8 + word (32 * k) else 0
+
 /-- The buffer for the message of an error. It lies above the arena of the model. -/
-def joinAt : Word := 0x300000000000
+def joinAt : Word := 0x798000000000
+
+/-- The place that the map of a signature cache returns. It lies in the gap
+behind the arena of the example. -/
+def slotAt : Word := 0x790000000000
 
 /-- The reply to a call. For a longer array of bytes the runtime copies the old
 bytes, and the new array has no more room than requested. It appends one entry of 24
 bytes to a full list, and it doubles the capacity. The object of the fetcher is the
-output record that its method returns. All messages use the same buffer, because the program
-needs only one of them. -/
+output record that its method returns. A fetcher for all inputs looks for the outpoint. All
+messages use the same buffer, because the program needs only one of them. The two atomic
+additions of a signature cache are served on a machine with one goroutine. The lock of the cache
+is always free. Its map finds nothing and forgets every entry: a lookup and an assignment
+return the same place, and an iteration ends at once. -/
 def next (A : GoBump writerAssert) (s : State) : State :=
   let m := s.mem
   let arg (a n : Nat) := ShaReply.argument m (s.regs a) (s.regs n)
@@ -136,6 +157,12 @@ def next (A : GoBump writerAssert) (s : State) : State :=
       (s.regs 10, s.regs 11)]
     ret s joinAt (word bytes.length) 0 fun x =>
       if (x - joinAt).toNat < bytes.length then bytes.getD (x - joinAt).toNat 0 else m x
+  else if s.pc = searchAt then ret s (search m (s.regs 0) (s.regs 4 + 8)) 0 0 m
+  else if s.pc = btcdAMD64SigCacheExistsBase + 69 ∨ s.pc = btcdAMD64SigCacheExistsBase + 224 then
+    added s
+  else if s.pc = btcdAMD64MapAccess2Base ∨ s.pc = btcdAMD64MapAssignBase then
+    ret s slotAt 0 0 m
+  else if s.pc = btcdAMD64MapIterStartBase then ret s 0 0 0 (storeLE 8 m (s.regs 4 + 120) 0)
   else ret s 0 0 0 m
 
 /-- The library with this reply. It serves each call. -/

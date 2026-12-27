@@ -22,13 +22,10 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-variable {p : Permissions} {A : GoBump writerAssert} {depth : Nat}
-
-/-- Equal records are kept records. -/
-private theorem kept_same {m : Memory} : Kept A m m := .inl fun _ _ => rfl
+variable {own : Library} {p : Permissions} {A : GoBump writerAssert} {depth : Nat}
 
 /-- The library gives a new array for an append to a nil slice. -/
-theorem grown (u : Usable p A) : GrowsBytes p (library A) A.strict depth := by
+theorem grown (u : Usable p A) : GrowsBytes p (library own p A) A.strict depth := by
   intro n I start s e _ size _ _ type _ small _ room
   have count : (s.regs 11).toNat = n := by
     rw [size]
@@ -38,7 +35,7 @@ theorem grown (u : Usable p A) : GrowsBytes p (library A) A.strict depth := by
     omega
   obtain ⟨-, read, write, free, live, -, effect⟩ := take_spec (sp := s.regs 2)
     (rs := [(s.regs 2 + 8, 40)]) u (room _ le) fun i => s.mem (s.regs 10 + word i)
-  refine answerTake (x := A.top s.mem) (y := s.regs 11) (z := word (8 * ((n + 7) / 8))) ?_
+  refine answerTake u (x := A.top s.mem) (y := s.regs 11) (z := word (8 * ((n + 7) / 8))) ?_
     (room _ le) ⟨⟨rfl, rfl, rfl⟩, size, _, rfl, by omega, le, ⟨read, write, free, live⟩, effect⟩
   unfold plan
   dsimp only
@@ -47,32 +44,32 @@ theorem grown (u : Usable p A) : GrowsBytes p (library A) A.strict depth := by
   rw [ite_eq_left rfl, ite_eq_left type, count]
 
 /-- The library makes a slice of bytes. -/
-theorem made (u : Usable p A) : MakesBytes p (library A) A.strict depth := by
+theorem made (u : Usable p A) : MakesBytes p (library own p A) A.strict depth := by
   intro n cap I start s e type _ size _ small _ room
   obtain ⟨-, read, write, free, live, -, effect⟩ :=
     take_spec (sp := s.regs 2) (rs := [(s.regs 2 + 8, 24)]) u room fun _ => 0
-  refine answerTake (plan_slice e.pc ?_) room ⟨⟨rfl, rfl, rfl⟩, ⟨read, write, free, live⟩, effect⟩
+  refine answerTake u (plan_slice e.pc ?_) room ⟨⟨rfl, rfl, rfl⟩, ⟨read, write, free, live⟩, effect⟩
   rw [type, size, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   exact Nat.one_mul _
 
 /-- The library makes an array of 32 bytes. -/
-theorem arrays (u : Usable p A) : ArrayMakes p (library A) A.strict
+theorem arrays (u : Usable p A) : ArrayMakes p (library own p A) A.strict
     (btcdRV64Bytes32TypeBase, btcdRV64Bytes32Type) 32 depth := by
   intro I start s e type _ room
   have eq := plan_object (A := A) (n := 32) e.pc (by rw [type]; decide)
   obtain ⟨lined, read, write, fresh, live, bytes, effect⟩ :=
     take_spec (sp := s.regs 2) (rs := [(s.regs 2 + 8, 8)]) u room fun _ => 0
-  exact answerTake eq room
+  exact answerTake u eq room
     ⟨⟨rfl, rfl, rfl⟩, fun _ => lined, read, write, fresh, live, bytes, effect⟩
 
 /-- The library clears an array. -/
-theorem clears (u : Usable p A) : Clears p (library A) A.strict := by
+theorem clears (u : Usable p A) : Clears p (library own p A) A.strict := by
   intro I start s e write _
   have writes : Changes [(s.regs 10, (s.regs 11).toNat)] s.mem
       (LegacyBuffer.clear s.mem (s.regs 10) (s.regs 11)) :=
     .framed (LegacyBuffer.clear_frame _ _ _) (.head _)
   refine answer (n := 0) (t := ret s 0 0 0 (LegacyBuffer.clear s.mem (s.regs 10) (s.regs 11))) ?_
-    free (kept_changes writes fun _ => unwritten u write) ⟨⟨rfl, rfl, rfl⟩, writes⟩
+    free (kept_range u writes write) ⟨⟨rfl, rfl, rfl⟩, writes⟩
   unfold plan
   dsimp only
   rw [e.pc]
@@ -80,7 +77,7 @@ theorem clears (u : Usable p A) : Clears p (library A) A.strict := by
   rw [ite_eq_left rfl]
 
 /-- The library reports no panic. -/
-theorem recovers : Recovers p (library A) A.strict depth := by
+theorem recovers : Recovers p (library own p A) A.strict depth := by
   intro I start s e
   refine answer (n := 0) (t := ret s 0 0 0 s.mem) ?_ free kept_same ⟨⟨rfl, rfl, rfl⟩, rfl, .refl⟩
   unfold plan
@@ -90,13 +87,13 @@ theorem recovers : Recovers p (library A) A.strict depth := by
   rw [ite_eq_left rfl]
 
 /-- The library serves the lookup of a tag. -/
-theorem looks : Looks p (library A) A.strict depth := by
+theorem looks : Looks p (library own p A) A.strict depth := by
   intro I start key s e _ _ table zero size _ _ actual
   have same {b : Word} {n : Nat} (span : Span (fun x => p.readable x ∧ I x) b n) :
       readLE s.mem b n = readLE start b n := e.frame.read (span.mono fun _ h => h.2)
   have group : readLE s.mem (s.regs 11 + 16) 8 = readLE start (s.regs 11 + 16) 8 :=
     same (table.header.field 16 8 (by decide))
-  have eq : plan A s = (0, tagAt s (readLE s.mem (s.regs 11 + 16) 8) key) := by
+  have eq : plan A s = some (0, tagAt s (readLE s.mem (s.regs 11 + 16) 8) key) := by
     unfold plan
     dsimp only
     rw [e.pc]

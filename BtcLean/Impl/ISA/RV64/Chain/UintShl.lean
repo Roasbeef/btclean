@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.BlockImages.CoreUintRV64
+import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.Symbolic.Shift
 
 /-!

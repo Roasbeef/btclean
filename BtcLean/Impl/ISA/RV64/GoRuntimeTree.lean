@@ -16,10 +16,8 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Taproot (tweaked tweaked_length)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-variable {p : Permissions} {A : GoBump writerAssert} {m : Memory} {s : State}
+variable {own : Library} {p : Permissions} {A : GoBump writerAssert} {m : Memory} {s : State}
   {depth fee most : Nat} {a : Word} {bytes : List UInt8}
-
-private theorem kept_same : Kept A m m := .inl fun _ _ => rfl
 
 private theorem put_byte {i : Nat} (hi : i < bytes.length) (small : bytes.length < 2 ^ 64) :
     put m a bytes (a + word i) = bytes[i].toBitVec := by
@@ -35,11 +33,12 @@ private theorem put_changes : Changes [(a, bytes.length)] m (put m a bytes) := f
 
 /-- The library serves the calls of the commitment check. -/
 theorem commits (u : Usable p A) (small : most < 2 ^ 64) :
-    TreeCalls p (library A) A.strict depth most fee where
+    TreeCalls p (library own p A) A.strict depth most fee where
   make I start n s e type _ _ cap fits room := by
     obtain ⟨-, read, write, fresh, live, -, effect⟩ :=
       take_spec (sp := s.regs 2) (rs := [(s.regs 2 + 8, 24)]) u room fun _ => 0
-    refine answerTake (plan_slice e.pc ?_) room ⟨⟨rfl, rfl, rfl⟩, read, write, fresh, live, effect⟩
+    refine answerTake u (plan_slice e.pc ?_) room
+      ⟨⟨rfl, rfl, rfl⟩, read, write, fresh, live, effect⟩
     rw [type, cap, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
     exact Nat.one_mul _
   compare I start a b s e left right _ _ := by
@@ -53,7 +52,7 @@ theorem commits (u : Usable p A) (small : most < 2 ^ 64) :
     change 0 < (bit _).toInt ↔ _
     cases Script.Taproot.bytesLe a b <;> decide
   tweak I start key hash s e slice actual _ _ _ := by
-    have eq : plan A s = (0, Runtime.tweak s (tweaked key hash)) := by
+    have eq : plan A s = some (0, Runtime.tweak s (tweaked key hash)) := by
       unfold plan
       dsimp only
       rw [e.pc]
@@ -67,7 +66,7 @@ theorem commits (u : Usable p A) (small : most < 2 ^ 64) :
     have size : out.length = 32 := tweaked_length found
     have writes : Changes [(s.regs 2 + word 40, 32)] s.mem (put s.mem (s.regs 2 + word 40) out) :=
       size ▸ put_changes
-    refine answer eq free (kept_changes writes fun _ => slots (off := 40) (k := 32) e (by decide))
+    refine answer eq free (kept_range u writes (slot_own e (by decide)))
       ⟨⟨rfl, rfl, rfl⟩, ⟨fun no => (by cases no), fun _ _ same => ?_⟩, ?_⟩
     · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj same)
       refine ⟨rfl, ?_, ShaReply.reads (by rw [size]; rfl) (by rw [size]; decide)

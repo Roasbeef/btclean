@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Parse.SeekRest
 import BtcLean.Impl.ISA.RV64.Parse.InputBatch
+import BtcLean.Impl.ISA.RV64.Parse.SeekRest
 
 /-!
   # The flag for witness data in Core on RV64

@@ -1,7 +1,7 @@
-import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.ManagerAt
-import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Site
 import BtcLean.Consensus.BlockStateless
 import BtcLean.Impl.ISA.RV64.Chain.BlockIndex
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Site
+import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.ManagerAt
 
 /-!
   # A call of ContextualCheckBlock in Core on RV64

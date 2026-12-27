@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
+import BtcLean.Impl.ISA.RV64.Chain.Host
 
 /-!
   # The end of `CalculateSequenceLocks` in Core on RV64

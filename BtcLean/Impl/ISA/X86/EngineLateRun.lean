@@ -38,7 +38,7 @@ def Loaned (p : Permissions) (H : GoHeap) (sp : Word) (D : Nat) (I : Word → Pr
     (first m : Memory) (y : Word) : Prop := Lent p H ⟨sp, D, 288⟩ m y ∧ Unowned H I first y
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g vm bp link tx itab obj method q x n y
-  : Word} {D e fee most cost k : Nat} {I : Word → Prop} {first start model : Memory}
+  : Word} {D e fee most dear bulk cost k : Nat} {I : Word → Prop} {first start model : Memory}
   {c : State → Prop} {l : Segwit.Fields} {answer : OutPoint → Option TxOut} {outs : List TxOut}
   {s : State}
 
@@ -85,8 +85,8 @@ termination_by n.toNat - k
 decreasing_by omega
 
 /-- The heap that NewEngine takes for the spent outputs and the hashes. -/
-def lateCost (H : GoHeap) (fee ins outs : Nat) : Nat :=
-  fetchCost H fee ins + fullCost H fee ins outs
+def lateCost (H : GoHeap) (fee dear ins outs : Nat) : Nat :=
+  fetchCost H fee ins + fullCost H fee dear ins outs
 
 /-- NewEngine returned the engine at `vm` with a nil error. The engine points to
 the hashes at `x` and to the table at `q` with the outputs `outs` that the
@@ -121,15 +121,16 @@ structure LateDone (p : Permissions) (H : GoHeap) (sp g : Word) (D : Nat) (I : W
 
 /-- From its test for a witness program, NewEngine computes the hashes and
 returns the engine. -/
-theorem lateRun (sup : HashSupplies p lib H I s.mem e fee most tx itab obj method answer outs)
+theorem lateRun (sup : HashSupplies p lib H I s.mem e fee most dear bulk tx itab obj method
+      answer outs)
     (h : Late p H sp g D I s.mem vm model (Runs (btcdAMD64NewEngineBase + 2063) sp g)
       (lateFields vm bp link itab obj tx) 0 s) (deep : 8 + e + 184 + 288 ≤ D ∧ 48 ≤ e)
     (r3 : s.regs 3 = vm) (r0 : s.regs 0 = tx) (program : readLE model (vm + 392) 8 ≠ 0)
     (canonical : link.toNat < 2 ^ 47)
-    (room : lateCost H fee outs.length (TxRead.count s.mem (tx + 32)) ≤ H.room s.mem) :
+    (room : lateCost H fee dear outs.length (TxRead.count s.mem (tx + 32)) ≤ H.room s.mem) :
     Served p lib (fun t => ∃ q x, LateDone p H sp g D I s.mem vm bp link model
       (TxRead.body s.mem tx) outs most
-      (lateCost H fee outs.length (TxRead.count s.mem (tx + 32))) q x t) s := by
+      (lateCost H fee dear outs.length (TxRead.count s.mem (tx + 32))) q x t) s := by
   have user := sup.given.user
   have own := h.own
   unfold lateCost at room ⊢
@@ -190,7 +191,7 @@ theorem lateRun (sup : HashSupplies p lib H I s.mem e fee most tx itab obj metho
     (sup4.wider fun _ _ => rfl) h4.ready.run
     ((f4.rebase.protect (fun z mem => mem.1.off) fun z mem => mem.1.safe).enter (d := D)
       (top := 32) (Nat.le_refl _) (by change 32 ≤ 288; decide)) h4.ready.locals.cached deep r0 r3 r1
-    r7 (sup4.inputs (fun _ _ => rfl) (rows.kept fun z mem => ⟨⟨mem.1.read, mem⟩, rfl⟩))
+    r7 (sup4.inputs (fun _ _ => rfl) (rows.kept fun z mem => ⟨⟨mem.1.read, mem⟩, rfl⟩)) sup.scripts
     (by rw [sameCount]; omega)).bind fun z C => ?_
   rw [sameBody, sameCount] at C
   have h5 := h4.restart.moved C.run (n := 32) (by simpa [word] using C.effect) (by decide)

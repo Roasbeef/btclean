@@ -114,7 +114,7 @@ theorem NodeListRun.next
 theorem ChunkRun.still
     (h : ChunkRun p lib H W K cell r m Q rs i V R as bs n v ds (c :: cs) a b mid)
     (step : H.Release S mid heap c.2.1 c.2.2) (inside : ∀ q ∈ S, Part q Q) :
-    Settled H bs mid heap := by
+    RangesKept H bs mid heap := by
   have form : as ++ ((v, 456) :: (chunkNodes ds ++ (chunkParts (c :: cs) ++ bs))) =
       (as ++ ((v, 456) :: (chunkNodes ds ++ [(c.1, 24)]))) ++ ([c.2] ++ (chunkParts cs ++ bs)) := by
     simp
@@ -128,7 +128,7 @@ theorem ChunkRun.still
 theorem NodeListRun.still
     (h : NodeListRun p lib H W K cell r m Q rs i V R as bs n v (c :: cs) b mid)
     (step : H.Release S mid heap c.1 24) (inside : ∀ q ∈ S, Part q Q) :
-    Settled H bs mid heap := by
+    RangesKept H bs mid heap := by
   have form : as ++ ((v, 456) :: (chunkNodes (c :: cs) ++ bs)) =
       (as ++ [(v, 456)]) ++ ([(c.1, 24)] ++ (chunkNodes cs ++ bs)) := by simp
   have run := h.run

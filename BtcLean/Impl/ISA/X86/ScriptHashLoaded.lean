@@ -116,7 +116,7 @@ theorem served_scriptHashPubKey (functions : Outside permissions H lib encode pa
     (lock : KeyScript redeem.data key) :
     Served permissions lib (Judged flags coins i tx input coin)
       (caller flags f i tx input coin) := by
-  have short := unlock.length_le.trans (by simp : _ ≤ 10000)
+  have short := unlock.length_le.trans (by simp : _ ≤ 1048576)
   exact agree_scriptHashPubKey (services functions faithful held spent.small)
     (fixed (flags := flags) functions.heap held short spent.small)
     (spend (ctx := inputCheck none coins i tx) spent.small spent.limits spent.valid spent.amount
@@ -134,7 +134,7 @@ theorem served_scriptHashKeyHash (functions : Outside permissions H lib encode p
     (lock : redeem.data = payToPubKeyHashScript inner) (width : inner.length = 20) :
     Served permissions lib (Judged flags coins i tx input coin)
       (caller flags f i tx input coin) := by
-  have short := unlock.length_le.trans (by simp : _ ≤ 10000)
+  have short := unlock.length_le.trans (by simp : _ ≤ 1048576)
   exact agree_scriptHashKeyHash (services functions faithful held spent.small)
     (fixed (flags := flags) functions.heap held short spent.small)
     (spend (ctx := inputCheck none coins i tx) spent.small spent.limits spent.valid spent.amount

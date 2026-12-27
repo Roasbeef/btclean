@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.Saved
-import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.Regs
 import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Stage
+import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.Regs
+import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.Saved
 
 /-!
   # A stage of ContextualCheckBlock in Core on RV64

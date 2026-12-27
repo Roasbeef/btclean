@@ -88,19 +88,20 @@ theorem ranges_apart (side : a.toNat + n ≤ 0x17470 ∨ 0x282d4 ≤ a.toNat)
   fun r mem => (apart side fit).mono (ranges_stack r mem)
 
 /-- The unlocking script. -/
-theorem unlocking (held : Reserved H (memory m empty sig pk)) (short : sig.length ≤ 10000) :
+theorem unlocking (held : Reserved H (memory m empty sig pk)) (short : sig.length ≤ 1048576) :
     ScriptInput permissions H (memory m empty sig pk) (call flags sig pk items).ranges
-      0x2000 Core.LongUnlock.src sig := by
-  have at_ : Core.LongUnlock.src.toNat = 0x13000 := rfl
+      0x2000 Core.LongUnlock.src sig 1048576 := by
+  have at_ : Core.LongUnlock.src.toNat = 0x3500000 := rfl
   obtain ⟨object, bytes⟩ := Core.LongUnlock.script
     (Core.Legacy.Loader.memory m (parts empty pk) []) short
   exact {
-    script := ⟨object, by decide, readable (by decide), readable (by omega),
-      ShaReply.reads rfl (by omega) bytes.contents, by omega⟩
+    script := ⟨object, by decide, readable (by decide),
+      interval (by omega) fun x lo hi => .inr (.inl (by omega)),
+      ShaReply.reads rfl (by omega) bytes.contents, short⟩
     objectOwned := held.owned (by decide)
     owned := held.owned (by omega)
     objectClear := ranges_apart (.inl (by decide)) (by decide)
-    clear := ranges_apart (.inl (by omega)) (by omega) }
+    clear := ranges_apart (.inr (by omega)) (by omega) }
 
 /-- The locking script. -/
 theorem locking (held : Reserved H (memory m empty sig pk)) (small : pk.length ≤ 10000) :
@@ -131,7 +132,7 @@ theorem static (held : Reserved H (memory m empty sig pk)) (small : pk.length �
 
 /-- What stays fixed during the call. -/
 theorem fixed (cover : lib.Covers (heapLibrary H))
-    (held : Reserved H (memory m items.isEmpty sig pk)) (short : sig.length ≤ 10000)
+    (held : Reserved H (memory m items.isEmpty sig pk)) (short : sig.length ≤ 1048576)
     (small : pk.length ≤ 10000) :
     VerifyFixed permissions H lib stack (memory m items.isEmpty sig pk)
       (memory m items.isEmpty sig pk) (call flags sig pk items) where

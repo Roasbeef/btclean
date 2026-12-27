@@ -26,14 +26,14 @@ variable {n depth : Nat} {a x : Word} {m low : Memory} {E : Nat → Word} {H : G
 /-- The inputs of the loop: the inputs of Execute, the witness above the stack, and the words
 of the engine that never change. -/
 def granted (x : Word) : Prop :=
-  issued x ∨ 0x700000000000 ≤ x.toNat ∧ x.toNat < 0x800000000000 ∨
+  issued x ∨ 0x7e0000000000 ≤ x.toNat ∧ x.toNat < 0x800000000000 ∨
     0x4000000 ≤ x.toNat ∧ x.toNat < 0x4000080 ∨ 0x4000120 ≤ x.toNat ∧ x.toNat < 0x4000128 ∨
       0x4000130 ≤ x.toNat ∧ x.toNat < 0x4000148 ∨ 0x4000150 ≤ x.toNat ∧ x.toNat < 0x4000160 ∨
         0x40001a0 ≤ x.toNat ∧ x.toNat < 0x40001a8 ∨ 0x40001b0 ≤ x.toNat ∧ x.toNat < 0x40001b8
 
 /-- The inputs outside the header of the main stack. The facts about the spend need no others. -/
 def settled (x : Word) : Prop :=
-  issued x ∨ 0x700000000000 ≤ x.toNat ∧ x.toNat < 0x800000000000 ∨
+  issued x ∨ 0x7e0000000000 ≤ x.toNat ∧ x.toNat < 0x800000000000 ∨
     0x4000000 ≤ x.toNat ∧ x.toNat < 0x4000080 ∨ 0x40001a0 ≤ x.toNat ∧ x.toNat < 0x40001a8
 
 /-- They are inputs. -/
@@ -54,21 +54,21 @@ def seat (depth : Nat) : StackArea := ⟨old + 144, depth, 152⟩
 
 /-- An input lies below the free part of the arena, or above the stack. -/
 theorem granted_place (h : granted x) :
-    (x.toNat < 0x4000000 + 8 * 6070 ∨ 0x700000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
+    (x.toNat < 0x4000000 + 8 * 6070 ∨ 0x7e0000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
   rcases h with old' | h
   · exact ⟨.inl (issued_low old'), issued_free old'⟩
   exact ⟨by omega, fun mine => by have := records mine; omega⟩
 
 private theorem seat_nat (small : depth ≤ 2 ^ 40) :
-    (old + 144 - word depth).toNat = 0x600000000090 - depth := by
-  rw [BitVec.toNat_sub, show (old + 144).toNat = 0x600000000090 from by decide, word,
+    (old + 144 - word depth).toNat = 0x7d0000000090 - depth := by
+  rw [BitVec.toNat_sub, show (old + 144).toNat = 0x7d0000000090 from by decide, word,
     BitVec.toNat_ofNat]
   omega
 
 /-- An address in the arena, below it, or above the frame of the caller is not in the stack
 area. -/
 theorem seat_off (small : depth ≤ 2 ^ 40)
-    (place : x.toNat < 2 ^ 46 ∨ 0x600000000128 ≤ x.toNat) :
+    (place : x.toNat < 0x7a0000000000 ∨ 0x7d0000000128 ≤ x.toNat) :
     (seat depth).Off x := by
   change depth + 152 ≤ (x - (old + 144 - word depth)).toNat
   rw [BitVec.toNat_sub, seat_nat small]
@@ -77,28 +77,30 @@ theorem seat_off (small : depth ≤ 2 ^ 40)
 /-- What the runtime leaves alone: the part of the arena that is in use, what lies below it,
 and what lies above the stack area. -/
 theorem seat_kept (free : ¬arena.Record x)
-    (place : x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x600000000090 ≤ x.toNat) :
+    (place : x.toNat < 0x4000000 + 8 * arena.used m ∨
+      0x790000001000 ≤ x.toNat ∧ x.toNat < 0x790000001010 ∨ 0x7d0000000090 ≤ x.toNat) :
     arena.heap.Safe (old + 144) m x := by
-  have few : arena.used m ≤ 2 ^ 42 := Nat.min_le_left _ _
+  have few : arena.used m ≤ 0xf1fff800000 := Nat.min_le_left _ _
   refine ⟨?_, free, ?_⟩
-  · change x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
+  · change x.toNat < 0x4000000 + 8 * arena.used m ∨
+      0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
-  change x.toNat < 2 ^ 46 ∨ (old + 144).toNat ≤ x.toNat
-  rw [show (old + 144).toNat = 0x600000000090 from by decide]
+  change x.toNat < 0x7a0000000000 ∨ (old + 144).toNat ≤ x.toNat
+  rw [show (old + 144).toNat = 0x7d0000000090 from by decide]
   omega
 
 /-- What the runtime leaves alone while four objects are in use. -/
 theorem seat_safe (used : 6070 ≤ arena.used m) (free : ¬arena.Record x)
-    (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x600000000090 ≤ x.toNat) :
-    arena.heap.Safe (old + 144) m x := seat_kept free (place.imp_left (by omega))
+    (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x7d0000000090 ≤ x.toNat) :
+    arena.heap.Safe (old + 144) m x := seat_kept free (by omega)
 
 /-- The stack area is free. -/
 theorem seat_held (small : depth ≤ 2 ^ 40) :
     StackArea.Held permissions arena.heap (seat depth) := by
   have at_ := seat_nat small
   refine ⟨?_, interval ?_ fun x lo hi => ?_, interval ?_ fun x lo hi => ?_, fun x mine => ?_⟩
-  · change 2 ^ 46 + depth ≤ (old + 144).toNat
-    rw [show (old + 144).toNat = 0x600000000090 from by decide]
+  · change 0x7a0000000000 + depth ≤ (old + 144).toNat
+    rw [show (old + 144).toNat = 0x7d0000000090 from by decide]
     omega
   · change (old + 144 - word depth).toNat + (depth + 152) ≤ _
     omega
@@ -126,10 +128,10 @@ theorem seat_frame (guard : readLE low (thread + 16) 8 = 0) (small : depth ≤ 2
     refine ⟨interval (show (old + 144).toNat + 152 ≤ 2 ^ 64 by decide) fun x lo hi =>
       seat_safe ground_used.ge (fun mine => ?_) (.inr lo), fun x lo _ => .inr ?_⟩
     · have := records mine
-      have high : 0x600000000090 ≤ x.toNat := lo
+      have high : 0x7d0000000090 ≤ x.toNat := lo
       omega
-    change 2 ^ 46 ≤ x.toNat at lo
-    change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
+    change 0x7a0000000000 ≤ x.toNat at lo
+    change 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
   guard := ⟨by decide, interval (by decide) fun x lo hi =>
       ⟨Nat.le_trans (by decide) lo, hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide)⟩,
@@ -137,7 +139,7 @@ theorem seat_frame (guard : readLE low (thread + 16) 8 = 0) (small : depth ≤ 2
   bound := by
     rw [(Spend.TxRead.Spans.keep (fun _ h => ground_same h) guard_held).trans guard]
     change 0 + depth ≤ (old + 144).toNat
-    rw [show (old + 144).toNat = 0x600000000090 from by decide]
+    rw [show (old + 144).toNat = 0x7d0000000090 from by decide]
     omega
   off x mem := seat_off small ((granted_place mem).1.imp (by omega) (by omega))
   same _ _ := rfl

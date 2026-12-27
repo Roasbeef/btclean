@@ -38,10 +38,10 @@ def sums (body : TxBody) : List UInt8 :=
 def header (ptr : Word) (size k : Nat) : Word := if k = 0 then ptr else word size
 
 /-- The address of the cached hashes. The table of the items starts at `base`. -/
-def cache (base : Word) : Word := base + word 0x10000
+def cache (base : Word) : Word := base + word 0x8000000
 
 /-- The address of the first item. -/
-def store (base : Word) : Word := base + word 0x20000
+def store (base : Word) : Word := base + word 0x8010000
 
 /-- The witness: the slice in the record of the input, the table of the items, the cached
 hashes and the items. -/
@@ -51,10 +51,10 @@ def parts (base : Word) (body : TxBody) (items : List (List UInt8)) : List Segme
       header (scriptPtr (store base) items (k / 3)) (items.getD (k / 3) []).length (k % 3)),
     .image (cache base) ((sums body).map UInt8.toBitVec).toArray, pool (store base) items]
 
-/-- The base address leaves space for the witness. -/
+/-- The base address leaves space for the witness. The items have at most 1 TiB together. -/
 def Room (base : Word) (items : List (List UInt8)) : Prop :=
-  base.toNat % 8 = 0 ∧ 0x4058 ≤ base.toNat ∧ items.length ≤ 2000 ∧
-    base.toNat + 0x20000 + items.flatten.length ≤ 2 ^ 63
+  base.toNat % 8 = 0 ∧ 0x4058 ≤ base.toNat ∧ items.length ≤ 4000000 ∧
+    items.flatten.length ≤ 2 ^ 40 ∧ base.toNat + 0x8010000 + items.flatten.length ≤ 2 ^ 63
 
 /-- The bytes of the witness are in the memory. -/
 def Installed (base : Word) (body : TxBody) (items : List (List UInt8)) (m : Memory) : Prop :=
@@ -63,7 +63,7 @@ def Installed (base : Word) (body : TxBody) (items : List (List UInt8)) (m : Mem
 /-- What holds from the base address to the end of the witness. -/
 def Above (base : Word) (items : List (List UInt8)) (P : Word → Prop) : Prop :=
   ∀ x : Word, base.toNat ≤ x.toNat →
-    x.toNat < base.toNat + 0x20000 + items.flatten.length → P x
+    x.toNat < base.toNat + 0x8010000 + items.flatten.length → P x
 
 variable {base x : Word} {body : TxBody} {items : List (List UInt8)} {m : Memory} {k n : Nat}
   {p : Permissions} {I : Word → Prop}
@@ -71,12 +71,12 @@ variable {base x : Word} {body : TxBody} {items : List (List UInt8)} {m : Memory
 /-- The three hashes together have 96 bytes. -/
 theorem sums_length : (sums body).length = 96 := by simp [sums, Sha256.sha256d_length]
 
-private theorem cache_nat (r : Room base items) : (cache base).toNat = base.toNat + 0x10000 := by
+private theorem cache_nat (r : Room base items) : (cache base).toNat = base.toNat + 0x8000000 := by
   have := r.2.2.2
   rw [cache, word, BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
-private theorem store_nat (r : Room base items) : (store base).toNat = base.toNat + 0x20000 := by
+private theorem store_nat (r : Room base items) : (store base).toNat = base.toNat + 0x8010000 := by
   have := r.2.2.2
   rw [store, word, BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
@@ -171,7 +171,7 @@ theorem things_present (r : Room base items) (few : n ≤ items.length) :
 /-- A range of the witness. -/
 private theorem range {P : Word → Prop} (r : Room base items) (above : Above base items P)
     {a : Word} (low : base.toNat ≤ a.toNat)
-    (high : a.toNat + n ≤ base.toNat + 0x20000 + items.flatten.length) : Span P a n := by
+    (high : a.toNat + n ≤ base.toNat + 0x8010000 + items.flatten.length) : Span P a n := by
   have := r.2.2.2
   refine ⟨by omega, fun i lt => above _ ?_ ?_⟩ <;>
     · rw [BitVec.toNat_add, BitVec.toNat_ofNat]
@@ -190,7 +190,7 @@ private theorem item_at (r : Room base items) (there : Installed base body items
     omega
   have high := r.2.2.2
   have place : (scriptPtr (store base) items k).toNat =
-      base.toNat + 0x20000 + (items.take k).flatten.length := by
+      base.toNat + 0x8010000 + (items.take k).flatten.length := by
     rw [scriptPtr, BitVec.toNat_add, word, BitVec.toNat_ofNat, store_nat r]
     omega
   unfold item

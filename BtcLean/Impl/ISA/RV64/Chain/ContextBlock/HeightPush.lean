@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.SignByte
 import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.Headed
+import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.SignByte
 import BtcLean.Impl.ISA.RV64.Chain.CopyLoop
 
 /-!

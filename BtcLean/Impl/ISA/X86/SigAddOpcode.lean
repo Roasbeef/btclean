@@ -135,6 +135,7 @@ theorem add_kept {heap : Memory}
     Kept p H addLayout sp g D I m first l cost heap where
   frame := { h.frame with
     bound := before.bound
+    mark := before.mark
     same := fun x mem => (h.frame.same x mem).trans (before.same x mem) }
   effect := h.effect.mono fun r mem => by
     simp only [addArea, List.map_cons, List.map_nil, List.mem_cons,

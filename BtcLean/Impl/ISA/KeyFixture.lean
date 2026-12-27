@@ -34,10 +34,10 @@ def sums (body : TxBody) (outs : List TxOut) : List UInt8 :=
     (shaOutputs body.outputs.val ++ (shaScriptPubKeys outs ++ shaAmounts outs)))
 
 /-- The address of the method table of the fetcher. -/
-def table (base : Word) : Word := base + word 0x11000
+def table (base : Word) : Word := base + word 0x8001000
 
 /-- The address of the record of the spent output. -/
-def record (base : Word) : Word := base + word 0x12000
+def record (base : Word) : Word := base + word 0x8002000
 
 /-- The words of the record of an output: the amount and the slice of the script. -/
 def fields (amount script size : Word) (k : Nat) : Word :=
@@ -58,9 +58,9 @@ theorem sums_length : (sums body outs).length = 160 := by
     Sha256.sha256_length]
 
 /-- The addresses as numbers. -/
-theorem places (r : Room base items) : (cache base + word 96).toNat = base.toNat + 0x10060 ∧
-    (table base + 24).toNat = base.toNat + 0x11018 ∧
-      (record base).toNat = base.toNat + 0x12000 := by
+theorem places (r : Room base items) : (cache base + word 96).toNat = base.toNat + 0x8000060 ∧
+    (table base + 24).toNat = base.toNat + 0x8001018 ∧
+      (record base).toNat = base.toNat + 0x8002000 := by
   have := r.2.2.2
   refine ⟨?_, ?_, ?_⟩
   · rw [cache, word, word, BitVec.toNat_add, BitVec.toNat_add, BitVec.toNat_ofNat,
@@ -73,7 +73,7 @@ theorem places (r : Room base items) : (cache base + word 96).toNat = base.toNat
   omega
 
 /-- The segments follow each other. -/
-theorem ordered (r : Room base items) (low : lower ≤ base.toNat + 0x10060) :
+theorem ordered (r : Room base items) (low : lower ≤ base.toNat + 0x8000060) :
     Segment.ordered lower (parts base body outs method amount script size) = true := by
   obtain ⟨one, two, three⟩ := places r
   have := r.2.2.2
@@ -83,7 +83,7 @@ theorem ordered (r : Room base items) (low : lower ≤ base.toNat + 0x10060) :
 
 /-- The segments lie in a small part of the witness area. -/
 theorem outside (r : Room base items)
-    (away : x.toNat < base.toNat + 0x10060 ∨ base.toNat + 0x20000 ≤ x.toNat) :
+    (away : x.toNat < base.toNat + 0x8000060 ∨ base.toNat + 0x8010000 ≤ x.toNat) :
     ∀ part ∈ parts base body outs method amount script size,
       part.size ≤ (x - part.start).toNat := by
   intro part mem
@@ -110,10 +110,10 @@ def Installed (base : Word) (body : TxBody) (outs : List TxOut)
 
 /-- What holds in the area of the segments. -/
 def Around (base : Word) (P : Word → Prop) : Prop :=
-  ∀ x : Word, base.toNat + 0x10060 ≤ x.toNat → x.toNat < base.toNat + 0x20000 → P x
+  ∀ x : Word, base.toNat + 0x8000060 ≤ x.toNat → x.toNat < base.toNat + 0x8010000 → P x
 
 private theorem range (r : Room base items) (around : Around base P) {a : Word}
-    (low : base.toNat + 0x10060 ≤ a.toNat) (high : a.toNat + n ≤ base.toNat + 0x20000) :
+    (low : base.toNat + 0x8000060 ≤ a.toNat) (high : a.toNat + n ≤ base.toNat + 0x8010000) :
     Span P a n := by
   have := r.2.2.2
   refine ⟨by omega, fun i lt => around _ ?_ ?_⟩ <;>
@@ -159,7 +159,7 @@ theorem hashed (r : Room base items)
       ShaReply.argument m a 32 = ((sums body outs).drop off).take 32 := eq ▸ sum_at there off fits
   have place (off : Nat) (a : Word) (eq : a = word 96 + word off) :
       cache base + a = cache base + word 96 + word off := by rw [eq, BitVec.add_assoc]
-  have room : (cache base + word 96).toNat + 160 ≤ base.toNat + 0x20000 := by omega
+  have room : (cache base + word 96).toNat + 160 ≤ base.toNat + 0x8010000 := by omega
   refine ⟨fun zero => ?_, range r around at_.ge room, ?_, ?_, ?_, ?_, ?_⟩
   · rw [zero] at at_
     have : ((0 : Word) + word 96).toNat = 96 := by decide
@@ -201,7 +201,8 @@ theorem spent_at {out : TxOut} {most : Nat} (r : Room base items)
     (text : Span P script out.scriptPubKey.code.val.length)
     (bytes : ∀ j (h : j < out.scriptPubKey.code.val.length),
       m (script + word j) = out.scriptPubKey.code.val[j].toBitVec)
-    (short : 400 + out.scriptPubKey.code.val.length ≤ most) :
+    (short : 400 + out.scriptPubKey.code.val.length ≤ most)
+    (legal : most < 2 ^ 63 ∨ out.scriptPubKey.code.val.length < 2 ^ 63 := by left; decide) :
     SpentAt P m (record base) out most := by
   have at_ := (places r).2.2
   have small := out.scriptPubKey.code.property
@@ -227,7 +228,7 @@ theorem spent_at {out : TxOut} {most : Nat} (r : Room base items)
     exact short
   · rw [count, show readLE m (record base + 24) 8 = word out.scriptPubKey.code.val.length from
       record_at there 3 (by decide), word, BitVec.toNat_ofNat]
-    omega
+    exact ⟨by omega, by omega⟩
   have read : (Spend.TxRead.script m (record base + 8)).code.val = out.scriptPubKey.code.val := by
     change ShaReply.argument m _ _ = _
     rw [ptr, size]

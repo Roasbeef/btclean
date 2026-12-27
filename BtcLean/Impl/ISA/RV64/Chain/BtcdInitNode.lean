@@ -1,9 +1,7 @@
-import BtcLean.Impl.ISA.RV64.Chain.InitParts
-import BtcLean.Impl.ISA.RV64.Chain.BtcdLinkNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCalcWork
-import BtcLean.Impl.ISA.RV64.Chain.Go.FieldWords
+import BtcLean.Impl.ISA.RV64.Chain.BtcdLinkNode
 import BtcLean.Impl.ISA.RV64.Chain.Go.HashLibrary
-import BtcLean.Impl.ISA.RV64.Chain.Go.OwnRun
+import BtcLean.Impl.ISA.RV64.Chain.InitParts
 import BtcLean.Impl.ISA.Symbolic.ByteStrings
 
 /-!
@@ -17,7 +15,6 @@ import BtcLean.Impl.ISA.Symbolic.ByteStrings
   * `leads_initNode`: for each header and each valid chain of parents, the
     object is the node of the new block on top of that chain. In particular the
     total work is the sum of the work of all blocks.
-  * `leads_initNew`: the same as a longer chain in memory.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -34,6 +31,26 @@ private theorem unix_word (n : Nat) :
     18446744011573954816#64 + BitVec.ofNat 64 (n + epoch) = BitVec.ofNat 64 n := by
   rw [Nat.add_comm, BitVec.ofNat_add, ← BitVec.add_assoc,
     show 18446744011573954816#64 + BitVec.ofNat 64 epoch = 0#64 from rfl, BitVec.zero_add]
+
+private theorem word_word (x : UInt32) :
+    BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 x.toNat >>> 0)) =
+      BitVec.ofNat 64 x.toNat := by
+  have := x.toNat_lt
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.ushiftRight_zero, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  omega
+
+private theorem signed_word (x : UInt32) :
+    BitVec.setWidth 64 (BitVec.setWidth 32
+      (BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 x.toNat)) >>> 0)) =
+      BitVec.ofNat 64 x.toNat := by
+  have : BitVec.setWidth 32 (BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 x.toNat))) =
+      BitVec.setWidth 32 (BitVec.ofNat 64 x.toNat) := by
+    refine BitVec.eq_of_getLsbD_eq fun i lt => ?_
+    simp only [BitVec.getLsbD_setWidth, BitVec.getLsbD_signExtend, lt, decide_true, Bool.true_and,
+      ite_true, show i < 64 by omega]
+  rw [BitVec.ushiftRight_zero, this]
+  exact word_word x
 
 set_option maxRecDepth 65536 in
 /-- initBlockNode makes the node of a new block. The object at X10 has zeros
@@ -149,28 +166,5 @@ theorem leads_initNode (rt : Runtime G) (big : BigLibrary G) (math : BigArithmet
       | with_reducible assumption
       | region
       | simp only [readMemory]
-
-/-- The new node is the last block of a chain once no function changes it any more. -/
-theorem leads_initNew (rt : Runtime G) (big : BigLibrary G) (math : BigArithmetic G)
-    (hashes : HashLibrary G) (jumps : Linked G.p BtcdJumpsRV64.image m)
-    (work : Linked G.p BtcdWorkRV64.image m) (code : Linked G.p BtcdHeaderRV64.image m)
-    (types : BtcdTypes S) (globals : BtcdGlobals G S)
-    (ready : Ready G S r m [(r 2 + 8#64, 24), (r 10, 120)] [] (G.deep + 128 + 72 + 256)
-      (10 * G.fee))
-    (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 24))
-    (obj : Owned G.p.readable G.p.writable 8 (r 10, 120))
-    (head : HeaderAt G S (r 11) h) (parent : ChainAt G S (r 12) l) (low : l.length + 1 < 2 ^ 31)
-    (some : r 10 ≠ 0#64) :
-    Leads G.p G.lib ⟨btcdRV64InitNodeBase, r, m⟩
-      (Returned G ⟨btcdRV64InitNodeBase, r, m⟩ [(r 2 + 8#64, 24), (r 10, 120)] (10 * G.fee)
-        fun _ heap => ∃ w d cap, Fresh G m heap [] (w, 32) ∧ Fresh G m heap [] (d, 8 * cap) ∧
-          ChainAt G (S.keep heap [(r 10, 112), (w, 32), (d, 8 * cap)]) (r 10) (h :: l) ∧
-          readLE heap (r 10) 8 = r 12 ∧ Symbolic.Bytes heap (r 10 + 16#64) h.hash.bytes) := by
-  refine (leads_initNode rt big math hashes jumps work code types globals ready spill obj head
-    parent low).mono fun t back => { back with out := ?_ }
-  obtain ⟨w, d, cap, one, two, chain⟩ :=
-    back.out.chain (ready.still back) parent some obj.toShown low
-  obtain ⟨_, _, _, _, _, words, _⟩ := id back.out
-  exact ⟨w, d, cap, one, two, chain, words.parent, words.hash⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -30,7 +30,7 @@ theorem Item.At.slice {x : Item} {p : Permissions} {I J : Word → Prop} {m : Me
     omega
   exact {
     size := rfl
-    room := by rw [size]; exact h.2.2.2.1
+    room := by rw [size]; exact h.2.2.2
     span := ⟨h.1.1, fun i lt => ⟨(h.1.2 i lt).1, wide _ (h.1.2 i lt).2⟩⟩
     bytes := ShaReply.reads rfl (by have := h.2.2.1; omega) h.2.1 }
 

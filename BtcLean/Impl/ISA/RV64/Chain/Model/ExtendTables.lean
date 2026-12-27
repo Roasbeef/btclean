@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTables
 import BtcLean.Impl.ISA.RV64.Chain.BuilderTypes
-import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
 import BtcLean.Impl.ISA.RV64.Chain.Go.Inputs
+import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
 import BtcLean.Impl.ISA.RV64.Chain.Go.OpcodeRecords
 import BtcLean.Impl.ISA.RV64.Chain.LogTypes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Extend

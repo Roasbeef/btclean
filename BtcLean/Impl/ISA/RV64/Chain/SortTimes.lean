@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
+import BtcLean.Impl.ISA.RV64.Chain.Host
 
 /-!
   # The first stage of `std::sort` on RV64

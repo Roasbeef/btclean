@@ -34,13 +34,16 @@ variable {c : Scene} {flags : Script.Flags} {amount link sp g n q obj row : Word
 abbrev fetching (c : Scene) (flags : Script.Flags) (amount link : Word) : Nat → Word :=
   passing c flags amount link Scene.purse Scene.record
 
-private theorem table_reply (call : FetchPrevOut.TableCall permissions sp g n s) :
+private theorem table_reply (call : FetchPrevOut.TableCall permissions sp g n s)
+    (used : arena.used s.mem = k) (few : k + n.toNat ≤ 7 * 2 ^ 49 - 2 ^ 23) :
     respond s = some (ret s (arena.top s.mem) 0 0 (arena.take s.mem (8 * n.toNat) fun _ => 0)) := by
+  refine respond_of ?_ (fresh_spares used (by omega) _)
   have pc := call.pc
-  unfold respond
+  unfold answer
   rw [ite_eq_right (by rw [pc]; decide), ite_eq_right (by rw [pc]; decide),
     ite_eq_right (by rw [pc]; decide), plan_slice (n := 8 * n.toNat) pc (by
-      rw [call.type, call.size.2, show width btcdRV64TxOutPointerTypeBase = 8 by decide])]
+      rw [call.type, call.size.2, show width btcdRV64TxOutPointerTypeBase = 8 by decide]),
+    Option.map_some]
 
 /-- The runtime answers the request for the table. -/
 theorem table_runtime (used : arena.used start.mem = k) (few : k + n.toNat ≤ 7 * 2 ^ 49 - 2 ^ 23)
@@ -50,7 +53,8 @@ theorem table_runtime (used : arena.used start.mem = k) (few : k + n.toNat ≤ 7
   have size : (8 * n.toNat + 7) / 8 = n.toNat := by omega
   obtain ⟨top, -, keeps, storage, write, -, -⟩ :=
     fresh ((frozen_used run).trans used) (n := 8 * n.toNat) (by omega) busy fun _ => 0
-  refine ⟨_, table_reply call, ⟨rfl, rfl, rfl, keeps⟩, storage, write, ?_, ?_⟩
+  refine ⟨_, table_reply call ((frozen_used run).trans used) few, ⟨rfl, rfl, rfl, keeps⟩,
+    storage, write, ?_, ?_⟩
   · change (arena.top s.mem).toNat % 8 = 0
     omega
   change DisjointRead (arena.top s.mem) (8 * n.toNat) (NewEngine.lookup root) 296
@@ -67,7 +71,8 @@ theorem table_place (via : ViaTable permissions protect respond sp g n q start s
   have size : (8 * n.toNat + 7) / 8 = n.toNat := by omega
   obtain ⟨top, after, -, -, -, -, valid⟩ := fresh ((frozen_used run).trans used)
     (n := 8 * n.toNat) (by omega) (protect := fun _ => False) (fun _ => False.elim) fun _ => 0
-  obtain rfl := Option.some.inj (reply.symm.trans (table_reply call))
+  obtain rfl := Option.some.inj
+    (reply.symm.trans (table_reply call ((frozen_used run).trans used) few))
   refine ⟨at_.symm.trans (BitVec.eq_of_toNat_eq ?_), (frozen_used rest).trans (after.trans ?_),
     valid_frozen rest valid⟩
   · rw [spot_nat (by omega)]
@@ -76,7 +81,8 @@ theorem table_place (via : ViaTable permissions protect respond sp g n q start s
 
 private theorem fetch_reply (pc : s.pc = fetchBase) :
     respond s = some (ret s (s.regs 10) 0 0 s.mem) := by
-  unfold respond
+  refine respond_of ?_ fun _ _ => rfl
+  unfold answer
   rw [ite_eq_right (by rw [pc]; decide), ite_eq_right (by rw [pc]; decide),
     ite_eq_right (by rw [pc]; decide)]
   simp (decide := true) [plan, pc]

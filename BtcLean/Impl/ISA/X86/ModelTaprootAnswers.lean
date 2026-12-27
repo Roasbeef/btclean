@@ -32,7 +32,7 @@ variable {s t u start stop : State} {m : Memory} {k : Nat} {x g fs n q : Word}
   {vm pair main alt row obj out : Word} {alive : Word → Prop} {w : State}
 
 /-- The frame of the lookup lies between the arena and the frame of NewEngine. -/
-private theorem lookup_nat : (lookup old).toNat = 0x5fffffffff88 := by decide
+private theorem lookup_nat : (lookup old).toNat = 0x7cffffffff88 := by decide
 
 private theorem table_reply (call : TableCall permissions (lookup old) g fs n s) :
     next arena s = ret s (arena.top s.mem) (word (8 * n.toNat)) (word (8 * n.toNat))
@@ -45,7 +45,7 @@ private theorem table_reply (call : TableCall permissions (lookup old) g fs n s)
     show width btcdAMD64TxOutPointerTypeBase = 8 by decide]
 
 /-- The answer to the request for a table. -/
-private theorem table_answered (used : arena.used s.mem = k) (few : k + n.toNat ≤ 2 ^ 42)
+private theorem table_answered (used : arena.used s.mem = k) (few : k + n.toNat ≤ 0xf1fff800000)
     (busy : ∀ x, protect x → Busy k x) (call : TableCall permissions (lookup old) g fs n s) :
     (next arena s).regs 0 = spot k ∧ arena.used (next arena s).mem = k + n.toNat ∧
       Next.Resumes protect s (next arena s) ∧
@@ -67,7 +67,7 @@ private theorem table_answered (used : arena.used s.mem = k) (few : k + n.toNat 
 /-- After the table the caches are valid. -/
 private theorem table_cached
     (via : ViaTable permissions protect respond (lookup old) g fs n q start stop)
-    (few : arena.used start.mem + n.toNat ≤ 2 ^ 42) :
+    (few : arena.used start.mem + n.toNat ≤ 0xf1fff800000) :
     writerAssert.Cached permissions arena.heap stop.mem := by
   obtain ⟨s, t, run, call, reply, -, -, -, rest⟩ := via
   obtain rfl := Option.some.inj reply
@@ -75,7 +75,7 @@ private theorem table_cached
   rw [table_reply call]
   refine arena.take_cached usable.1 ?_ _
   have := frozen_used run
-  change 8 * ((8 * n.toNat + 7) / 8) ≤ 8 * (2 ^ 42 - arena.used s.mem)
+  change 8 * ((8 * n.toNat + 7) / 8) ≤ 8 * (0xf1fff800000 - arena.used s.mem)
   omega
 
 /-- What the lookup must keep is in use after the four allocations of NewEngine. -/

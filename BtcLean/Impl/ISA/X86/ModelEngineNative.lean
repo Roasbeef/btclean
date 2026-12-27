@@ -13,8 +13,8 @@ import BtcLean.Impl.ISA.X86.ModelWitnessCaller
 
   Checked claims:
   * From the entry of NewEngine to the return of Execute, btcd agrees with the full Script
-    check on every spend of an output with a version-zero witness program and at most 2,000
-    witness items.
+    check on every spend of an output with a version-zero witness program and at most
+    4,000,000 witness items.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Model
@@ -34,6 +34,10 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk program : List UInt8}
 
 /-- The bound for the heap of one opcode with its error. -/
 def levy : Nat := 2 ^ 30 + 128
+
+/-- The heap for everything that follows the locking script. A tapscript needs the largest part: its
+budget allows 80,002 signature checks, and each check can hash an annex of 4,000,000 bytes. -/
+def purse : Nat := 9 * 10 ^ 13
 
 /-- A request takes at most seven bytes more than it asks for. -/
 theorem charged (n : Nat) : heap.charge n ≤ n + 7 := by
@@ -90,8 +94,8 @@ def WitnessChecks (hash : Bool) (body : TxBody) (i : Nat) (input : TxIn) (sig pk
     (items : List (List UInt8)) (amount : Word) (flags : Script.Flags) (f : Flags) (ok : Bool) :
     Prop :=
   ∃ s g, Built hash permissions Relied respond old 0 (spot 0) (spot 55) (spot 61) (spot 3070)
-      (asking flags i pk amount) f (stocked body i input sig pk items none) 0xc000 (word sig.length)
-      (word sig.length) s (some g) ∧
+      (asking flags i pk amount) f (stocked body i input sig pk items .none) 0xc000
+      (word sig.length) (word sig.length) s (some g) ∧
     Served permissions (Services.loopLibrary arena) (Judged old 0x400000 ok) (invoke s 0x400000)
 
 /-- From NewEngine's entry to Execute's return, btcd agrees with the full Script check on every
@@ -102,7 +106,7 @@ theorem engine_native_example (bounds : Spend.TxLimits tx.body)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = []) (right : coin.output.scriptPubKey.code.val = pk)
     (found : witnessProgram? pk = some (0, program)) (active : flags.witness = true)
-    (both : flags.p2sh = true) (many : (tx.inputWitness i).length ≤ 2000)
+    (both : flags.p2sh = true) (many : (tx.inputWitness i).length ≤ 4000000)
     (few : (tx.inputWitness i).flatten.length ≤ 2 ^ 40) :
     WitnessChecks false tx.body i input [] pk (tx.inputWitness i)
       (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec flags f
@@ -120,17 +124,16 @@ theorem engine_native_example (bounds : Spend.TxLimits tx.body)
     · rename_i run
       exact Spend.parses_of_run run
   have h := witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
-    (cache := WitnessFixture.cache ledge)
+    (cache := WitnessFixture.cache ledge) (sc := 0)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 2704)
-    (n := 10000 * levy + (10003 * levy + 10000000)) (given := none) l r rfl Spend.parses_nil parses
-    (fun _ => both) rfl (by decide) (by unfold levy; decide)
-  obtain ⟨g, more⟩ := witness_supplies (given := none) l r
+    (n := 10000 * levy + purse) (given := .none) l r rfl Spend.parses_nil parses
+    (fun _ => both) rfl (by decide) (by decide)
+  obtain ⟨g, more⟩ := witness_supplies (given := .none) l r
   have rich : 10000 * levy + 4 * heap.charge 24 + WitnessStart.startCost heap (2 * levy) spares ≤
-      10003 * levy + 10000000 := by
+      purse := by
     have := charged 24
     have := charged 96
-    unfold WitnessStart.startCost spares
-    generalize levy = most at *
+    unfold WitnessStart.startCost spares levy purse
     omega
   obtain ⟨vm, pair, main, alt, s, ret, run⟩ := h.native_spends g more
     (stocked_arguments l r few rfl rfl (UInt64.ofBitVec_toBitVec _)) (stocked_hashes r few 0)

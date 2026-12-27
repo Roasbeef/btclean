@@ -38,7 +38,8 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g link src ptr len
 theorem inputSlice (f : GoFrame p H ⟨sp, depth, top⟩ g I start m)
     (data : Span (fun x => p.readable x ∧ I x) src key.length)
     (deep : e ≤ depth) (fits : slots ≤ top) (at_ : ptr = src)
-    (size : len = word key.length) (room : key.length ≤ cap.toNat)
+    (size : len = word key.length)
+    (room : key.length ≤ cap.toNat ∧ cap.toNat < 2 ^ 63)
     (bytes : ShaReply.argument start src (word key.length) = key) :
     SliceArg p H ⟨sp, e, slots⟩ m ptr len cap key := by
   subst at_ size
@@ -53,7 +54,8 @@ theorem calleeSlice {a b : Word} (run : Calls a b sp g s)
     (f : GoFrame p H ⟨sp, depth, top⟩ g I start s.mem)
     (data : Span (fun x => p.readable x ∧ I x) src key.length)
     (deep : 8 + e ≤ depth) (fits : slots ≤ 8 + top) (at_ : ptr = src)
-    (size : len = word key.length) (room : key.length ≤ cap.toNat)
+    (size : len = word key.length)
+    (room : key.length ≤ cap.toNat ∧ cap.toNat < 2 ^ 63)
     (bytes : ShaReply.argument start src (word key.length) = key) :
     SliceArg p H ⟨s.regs 4, e, slots⟩ s.mem ptr len cap key := by
   subst at_ size

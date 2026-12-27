@@ -30,8 +30,9 @@ structure StepPath (p : Permissions) (K : ChainPlace) (A : StepPlace) (m : Memor
   top : A.most ∈ V.candidates
   /-- The entries are known. -/
   known : ∀ e ∈ bs.path, e ∈ K.known
-  /-- The best candidate is not so high that a height overflows. -/
-  short : bs.length + 32 ≤ 2 ^ 31
+  /-- The best candidate is not too high. If all its blocks are new, the list of connected blocks
+  still fits a block of the allocator, also after the list has doubled its size. -/
+  few : 48 * (bs.length + 1) ≤ largeLimit
   /-- The common part. -/
   common : Common V.active bs a
   /-- The other entries are sound. -/
@@ -42,6 +43,12 @@ structure StepPath (p : Permissions) (K : ChainPlace) (A : StepPlace) (m : Memor
 
 variable {p : Permissions} {K : ChainPlace} {A : StepPlace} {m heap : Memory} {V : ChainView}
   {bs : Branch} {a i j : Nat} {d e : Word}
+
+/-- The heights of the entries do not overflow. -/
+theorem StepPath.short (h : StepPath p K A m V bs a) : bs.length + 32 ≤ 2 ^ 31 := by
+  have few := h.few
+  unfold largeLimit at few
+  omega
 
 /-- The pointers and the height of an entry do not change, and the program finds the height. -/
 theorem path_entry (branch : BranchAt p bs m) (at_ : bs.path[i]? = some e) :

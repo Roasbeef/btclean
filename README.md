@@ -80,8 +80,7 @@ input, and Lean rechecks it on each build.
    [x86-64](BtcLean/Impl/ISA/X86/EverySpendVerify.lean). The Core
    theorems cover every witness that fits in a block, also with the
    signature cache that Core uses to validate blocks and with the machine
-   code of that cache. The btcd theorems have smaller size limits. The
-   [handoff](docs/next.md) lists all conditions.
+   code of that cache. The [handoff](docs/next.md) lists all conditions.
    Separately, transcription proofs check Core algorithms such as the
    merkle root against the specification. Differential testing compares
    a pinned Core build and Lean through the same kernel C interface.

@@ -37,7 +37,7 @@ theorem key_given (spend : SpendGiven p ctx vm I m 0 sc)
     (input : WitnessHeld p vm ctx.index prog key wit items room I m)
     (names : readLE m (vm + 384) 8 = 1 ∧ readLE m (vm + 392) 8 = prog ∧
       readLE m (vm + 400) 8 = word key.length ∧ readLE m (vm + 408) 8 = cap)
-    (size : key.length = 32) (large : 32 ≤ cap.toNat)
+    (size : key.length = 32) (large : 32 ≤ cap.toNat ∧ cap.toNat < 2 ^ 63)
     (shape : stripAnnex (items.map Item.bytes).reverse = [sig])
     (null : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0) (short : sig.length ≤ most)
     (annex : ∀ a, annex? (items.map Item.bytes).reverse = some a →

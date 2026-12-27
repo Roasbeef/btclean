@@ -47,7 +47,7 @@ theorem programFound (linked : Linked p m) (room : Room p 68496 720 0 R.sp)
     (hold : Regs R.ruled r) (value : r 10 = 1#64)
     (read : DataAccess p.readable (R.sig + 28#64) 4)
     (away : Apart (R.sp + 16#64, 8) (R.sig + 28#64, 4))
-    (field : readLE m (R.sig + 28#64) 4 = size) (kind : SizeField n size) (small : n ≤ 10000) :
+    (field : readLE m (R.sig + 28#64) 4 = size) (kind : SizeField n size) (small : n ≤ 1048576) :
     CheckedArrives p ⟨verifyEntry + 1062, r, m⟩ fun t =>
       t.pc = verifyEntry + (if n = 0 then 1196 else 1080) ∧ Regs R.ruled t.regs ∧
       t.mem = storeLE 8 m (R.sp + 16#64) 1#64 := by

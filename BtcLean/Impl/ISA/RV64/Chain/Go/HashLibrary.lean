@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.HeaderAt
-import BtcLean.Impl.ISA.RV64.Chain.Go.Returned
 import BtcLean.Impl.ISA.RV64.Chain.Go.Ready
+import BtcLean.Impl.ISA.RV64.Chain.Go.Returned
 import BtcLean.Impl.ISA.Symbolic.Number
 
 /-!

@@ -172,11 +172,11 @@ theorem minted_engine (l : Fits ctx.tx.body i input [] pk) (r : Room ledge items
     link := ⟨by
       have same : readLE (minted ctx.tx.body i input pk items outs amount) (old + 200) 8 =
           readLE (start ctx.tx.body i input [] pk) (old + 200) 8 :=
-        Spend.TxRead.Spans.keep (P := fun x => 0x4058 ≤ x.toNat ∧ x.toNat < 0x6000000000d0)
+        Spend.TxRead.Spans.keep (P := fun x => 0x4058 ≤ x.toNat ∧ x.toNat < 0x7d00000000d0)
           (fun _ h => minted_low r h.2 (.inr h.1))
           (interval (by decide) fun x lo hi => ⟨Nat.le_trans (by decide) lo, hi⟩)
       rw [show keyRegisters flags i pk amount 4 = old + 200 from rfl, same,
-        high_zero (by decide) (by decide)]
+        high_zero (by decide) (by decide) (by decide)]
       decide, by decide⟩
     mask := c.mask
     cache := rfl

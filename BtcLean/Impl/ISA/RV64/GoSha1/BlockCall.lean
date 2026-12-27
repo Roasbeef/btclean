@@ -38,7 +38,8 @@ structure BlockCall (p : Permissions) (m : Memory) (r : Nat → Word) (n c : Nat
   /-- The blocks can be read. -/
   chunk : Shown p.readable 1 (r 11, 64 * n)
   /-- The ranges are apart. -/
-  apart : List.Pairwise Apart [(r 2 - 72#64, 72), (r 2 + 8#64, 32), (r 27 + 16#64, 8), (r 10, 20),
-    (r 11, 64 * n)]
+  apart : List.Pairwise Apart [(r 2 - 72#64, 72), (r 2 + 8#64, 32), (r 27 + 16#64, 8), (r 10, 20)]
+  /-- The bytes may overlap only the bound of the stack. -/
+  spare : List.Pairwise Apart [(r 11, 64 * n), (r 2 - 72#64, 72), (r 2 + 8#64, 32), (r 10, 20)]
 
 end BtcLean.Impl.ISA.RV64.GoSha1

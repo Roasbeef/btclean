@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.FormatLibrary
-import BtcLean.Impl.ISA.RV64.Chain.Texts
 import BtcLean.Impl.ISA.RV64.Chain.StreamLibrary.StreamCall
 import BtcLean.Impl.ISA.RV64.Chain.StreamLibrary.Streaming
+import BtcLean.Impl.ISA.RV64.Chain.Texts
 
 /-!
   # The string streams that Core uses on RV64

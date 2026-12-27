@@ -1,6 +1,6 @@
+import BtcLean.Consensus.SequenceLocks
 import BtcLean.Impl.ISA.RV64.Chain.Objects
 import BtcLean.Impl.ISA.Symbolic.Copies
-import BtcLean.Consensus.SequenceLocks
 import Std.Tactic.BVDecide
 
 /-!

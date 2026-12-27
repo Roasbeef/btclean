@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.NullPoint
-import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Consensus.CoinbaseStateless
+import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
+import BtcLean.Impl.ISA.RV64.Chain.NullPoint
 
 /-!
   # The coinbase test of Core on RV64

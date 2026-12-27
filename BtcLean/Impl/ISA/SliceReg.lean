@@ -22,8 +22,8 @@ structure SliceReg (P : Word → Prop) (m : Memory) (ptr len cap : Word) (bytes 
     Prop where
   /-- The length. -/
   size : len = word bytes.length
-  /-- The slice fits its capacity. -/
-  room : bytes.length ≤ cap.toNat
+  /-- The slice fits its capacity, which is a positive machine integer. -/
+  room : bytes.length ≤ cap.toNat ∧ cap.toNat < 2 ^ 63
   /-- The bytes lie in permitted memory. -/
   span : Span P ptr bytes.length
   /-- The bytes. -/
@@ -67,7 +67,7 @@ theorem arg {p : Permissions} {H : GoHeap} {a : StackArea} {I : Word → Prop} {
 theorem take (h : SliceReg P m ptr len cap bytes) (n : Nat) (le : n ≤ bytes.length) :
     SliceReg P m ptr (word n) cap (bytes.take n) := by
   have size : (bytes.take n).length = n := List.length_take_of_le le
-  refine ⟨by rw [size], by rw [size]; exact le.trans h.room, ?_, ?_⟩
+  refine ⟨by rw [size], by rw [size]; exact ⟨le.trans h.room.1, h.room.2⟩, ?_, ?_⟩
   · rw [size]
     simpa [word] using h.span.field 0 n (by omega)
   rw [size]

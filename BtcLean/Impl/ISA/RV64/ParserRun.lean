@@ -243,6 +243,7 @@ theorem Paused.entry {f : Word × Array (BitVec 8)} {back ptr : Word} {cap : Nat
     used := inner.used
     guard := ⟨place.aligned.2.1, inner.guard⟩
     bound := inner.bound
+    mark := inner.mark
     barrier := inner.barrier
     code := ⟨place.code _ mem, (inner.loaded _ mem).2⟩
     image := inner.image

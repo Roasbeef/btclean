@@ -26,7 +26,7 @@ def applyRoom (c z : Nat) : Nat := units 168 + units (48 * (z + 1)) + 40 * c
 /-- The registers and the memory at the entry of `ConnectTip`. The active chain ends with the entry
 `d`, and the program connects the block of the entry `e`. The code is in the memory `m0`. -/
 structure ApplyEntry (p : Permissions) (lib : Library) (H : Heap (Data p)) (C : TipRest H)
-    (B : List HeldBlock → TipRest H) (K : ChainPlace) (T : TipPlace)
+    (B : List TipBlock → TipRest H) (K : ChainPlace) (T : TipPlace)
     (fits : List Word → Word → Prop) (lang cell : Word) (c : Nat) (m0 : Memory)
     (r : Nat → Word) (m : Memory) (k z : Nat) (V : ChainView) (R ts : List (Word × Nat))
     (x y d e : Word) : Prop extends TipHost p lib H T cell m0 where
@@ -65,8 +65,8 @@ structure ApplyEntry (p : Permissions) (lib : Library) (H : Heap (Data p)) (C : 
   small : V.active.length + 1 < 2 ^ 31
   /-- The node has not too many references to the block of the caller. -/
   few : k ≤ 2 ^ 30
-  /-- The list of connected blocks is not too long. -/
-  short : z < 2 ^ 31
+  /-- The list of connected blocks is not too long. It may double its size. -/
+  short : 48 * (z + 1) ≤ largeLimit
   /-- The program may read the pointers to the block. -/
   given : Shown p.readable 8 (r 13, 16)
   /-- They are in use. -/
