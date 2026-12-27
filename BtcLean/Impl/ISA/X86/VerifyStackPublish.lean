@@ -76,7 +76,7 @@ theorem byteSpace : UserSpan permissions.writable (Core.SequencePool.payload 2) 
   intro x lo hi
   change 0x4000800 ≤ x.toNat at lo
   change x.toNat < 0x4000801 at hi
-  exact ⟨by omega, .inr ⟨by omega, by omega⟩⟩
+  exact ⟨by omega, .inr (.inl ⟨by omega, by omega⟩)⟩
 
 /-- The stores for a true decision fill the first slot with the byte one. -/
 theorem trueItem (m : Memory) {array : Word} (gap : DisjointRead array 24 (sp + 1984#64) 24)
@@ -136,7 +136,7 @@ theorem Popped.push (h : Popped signature key p q next w b) (reply : Reply ok c 
   have space : UserSpan permissions.writable (headers next) 24 := by
     apply RV64.EngineWitness.interval (by omega)
     intro x lo hi
-    exact ⟨by omega, .inr ⟨by omega, by omega⟩⟩
+    exact ⟨by omega, .inr (.inl ⟨by omega, by omega⟩)⟩
   have stackGap : DisjointRead (headers next) 24 (sp + 1984#64) 24 := away (by decide)
   obtain ⟨truth, no, _⟩ := code.constants
   cases ok with
