@@ -71,7 +71,7 @@ theorem exists_start (bytes : Array (BitVec 8)) (small : bytes.size ≤ 0x100000
     omega
   · change 0x28000008 + spill ≤ _
     omega
-  · change 0x10000000 ≤ (0x28000008#64 + BitVec.ofNat 64 i).toNat
+  · change 0x0f001000 ≤ (0x28000008#64 + BitVec.ofNat 64 i).toNat
     dsimp only at lt
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
     omega

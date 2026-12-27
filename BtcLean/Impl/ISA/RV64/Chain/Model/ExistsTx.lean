@@ -60,7 +60,7 @@ theorem exists_tx (tx : Tx) (small : (txBoxBytes 0x0f001000 tx).length ≤ 0x100
     exact ⟨show 0x28000000 ≤ 0x28000008 by decide, show 0x28000008 + 8 ≤ 0x30000000 by decide⟩
   · change calls * 0x10000 + 56 * _ ≤ _
     omega
-  · change 0x10000000 ≤ (0x28000008#64 + BitVec.ofNat 64 i).toNat
+  · change 0x0f001000 ≤ (0x28000008#64 + BitVec.ofNat 64 i).toNat
     dsimp only at lt
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
     omega

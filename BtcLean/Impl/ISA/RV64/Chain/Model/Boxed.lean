@@ -50,7 +50,7 @@ theorem boxed_extend (fit : Fit (Pinned.sizes parts)) : Extend (given parts) (bo
 
 /-- The structures do not touch the code. -/
 theorem boxed_frozen : Frozen access (first parts) (boxed parts n l).start := fun x fixed => by
-  have fixed : ¬0x10000000 ≤ x.toNat := fixed
+  have fixed : ¬0x0f001000 ≤ x.toNat := fixed
   exact ite_eq_right (by omega)
 
 /-- A function that writes the caches can start. -/
@@ -121,7 +121,7 @@ theorem boxed_ready {r : Nat → Word} {rs : List (Word × Nat)} {depth cost : N
     able := fun s mem x hit => by
       have at_ := high mem hit
       refine ⟨?_, plain at_.1, fun own => own.elim (fun own => ?_) fun own => ?_⟩
-      · change 0x10000000 ≤ x.toNat
+      · change 0x0f001000 ≤ x.toNat
         omega
       · have := below fit own
         omega
@@ -213,7 +213,7 @@ theorem box_at {S : Given} (part : ∀ x, BoxPart n x → S.I x) (few : n ≤ 0x
   · dsimp only; rw [cells, BitVec.toNat_ofNat]; omega
   · dsimp only; rw [cells, BitVec.toNat_ofNat]; omega
   · dsimp only; rw [cells, BitVec.toNat_ofNat]; omega
-  · change 0x10000000 ≤ _
+  · change 0x0f001000 ≤ _
     dsimp only at lt ⊢
     rw [cells, ← BitVec.ofNat_add, BitVec.toNat_ofNat]
     omega

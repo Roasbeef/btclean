@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.Logger
 import BtcLean.Impl.ISA.RV64.Chain.Model.Images
+import BtcLean.Impl.ISA.RV64.Chain.Model.Runtime
 
 /-!
   # A logger in the simple program
@@ -17,9 +18,6 @@ namespace BtcLean.Impl.ISA.RV64.Chain.Model
 open BtcLean.Impl.Btcd.RiscV (Word State)
 open BtcLean.Impl.ISA.BlockImages
 open Go Wide
-
-/-- `Debugf` prints nothing. -/
-def silent (s : State) : State := ⟨s.regs 1, s.regs, s.mem⟩
 
 variable {serve : Word → State → State} {bytes : Array (BitVec 8)}
 

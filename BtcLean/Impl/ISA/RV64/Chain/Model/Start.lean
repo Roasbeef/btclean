@@ -13,8 +13,8 @@ import BtcLean.Impl.ISA.RV64.WideLoaded
   Checked claims:
   * `start_world`: the runtime can serve calls from this memory.
   * `start_loaded` and `start_constant`: the code and the constants are loaded.
-  * `start_ready`: a function can start in this memory if its ranges lie in the
-    frame of its caller or in the lower memory.
+  * `start_ready` and `start_ready_of`: a function can start in this memory if
+    its ranges lie in the frame of its caller or in the lower memory.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -113,20 +113,17 @@ theorem start_loaded (fit : Fit (Pinned.sizes parts)) (mem : (i.base, i.bytes) �
   rw [BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
-/-- A function can start. Its ranges lie in the frame of its caller, or it
-only reads them and they lie in the lower memory. -/
-theorem start_ready (fit : Fit (Pinned.sizes parts)) (mem : guard ∈ parts)
+/-- A function can start. The ranges that it writes lie in the frame of its
+caller, or in writable lower memory outside the constants and the inputs. The
+ranges that it only reads lie in the lower memory. -/
+theorem start_ready_of (fit : Fit (Pinned.sizes parts)) (mem : guard ∈ parts)
     (link : (r 1).toNat % 2 = 0) (thread : r 27 = 0x0f000000#64)
     (stack : 0x20000000 + depth ≤ (r 2).toNat ∧ (r 2).toNat ≤ 0x30000000 ∧ (r 2).toNat % 8 = 0)
-    (writes : ∀ s ∈ rs, (r 2).toNat ≤ s.1.toNat ∧ s.1.toNat + s.2 ≤ 0x30000000)
-    (reads : ∀ s ∈ l, s.1.toNat + s.2 ≤ 0x10000000) (apart : rs.Pairwise Apart)
+    (writes : ∀ s ∈ rs, ∀ x, Hits s x → (r 2).toNat ≤ x.toNat ∧ x.toNat < 0x30000000 ∨
+      0x0f001000 ≤ x.toNat ∧ x.toNat < 0x10000000 ∧ ¬(given parts).I x)
+    (reads : ∀ s ∈ l, s.1.toNat + s.2 ≤ 0x10000000) (apart : Separate rs l)
     (room : cost ≤ 0x8000000) :
     Ready (program serve) (given parts) r (first parts) rs l depth cost := by
-  have high {s : Word × Nat} {x : Word} (mem : s ∈ rs) (hit : Hits s x) :
-      (r 2).toNat ≤ x.toNat ∧ x.toNat < 0x30000000 := by
-    have := writes s mem
-    have hit : (x - s.1).toNat < s.2 := hit
-    bv_omega
   have low {s : Word × Nat} {x : Word} (mem : s ∈ l) (hit : Hits s x) : x.toNat < 0x10000000 := by
     have := reads s mem
     have hit : (x - s.1).toNat < s.2 := hit
@@ -152,19 +149,17 @@ theorem start_ready (fit : Fit (Pinned.sizes parts)) (mem : guard ∈ parts)
       change 0 + depth ≤ _
       omega
     able := fun s mem x hit => by
-      have := high mem hit
-      refine ⟨?_, not_record (.inr (by omega)), fun own => ?_⟩
-      · change 0x10000000 ≤ x.toNat
+      rcases writes s mem x hit with high | ⟨low, bound, free⟩
+      · refine ⟨show 0x0f001000 ≤ x.toNat by omega, not_record (.inr (by omega)), fun own => ?_⟩
+        have := below fit own
         omega
-      · have := below fit own
-        omega
-    separate := separate_of apart fun s mem t mem' x hit other => by
-      have := high mem hit
-      have := low mem' other
-      omega
+      · exact ⟨low, not_record (.inl bound), free⟩
+    separate := apart
     held := fun s mem x hit => by
-      have := high mem hit
-      exact ⟨live_above _ (by omega), not_record (.inr (by omega)), .inr this.1⟩
+      rcases writes s mem x hit with high | ⟨low, bound, free⟩
+      · exact ⟨live_above _ (by omega), not_record (.inr (by omega)), .inr high.1⟩
+      · exact ⟨live_below _ bound, not_record (.inl bound),
+          .inl (show x.toNat < 0x20000000 by omega)⟩
     shown := fun s mem x hit => by
       have := low mem hit
       refine ⟨live_below _ this, not_record (.inl this), .inl ?_⟩
@@ -174,5 +169,26 @@ theorem start_ready (fit : Fit (Pinned.sizes parts)) (mem : guard ∈ parts)
       change cost ≤ 8 * (0x1000000 - used (first parts))
       rw [none]
       omega }
+
+/-- A function can start. Its ranges lie in the frame of its caller, or it
+only reads them and they lie in the lower memory. -/
+theorem start_ready (fit : Fit (Pinned.sizes parts)) (mem : guard ∈ parts)
+    (link : (r 1).toNat % 2 = 0) (thread : r 27 = 0x0f000000#64)
+    (stack : 0x20000000 + depth ≤ (r 2).toNat ∧ (r 2).toNat ≤ 0x30000000 ∧ (r 2).toNat % 8 = 0)
+    (writes : ∀ s ∈ rs, (r 2).toNat ≤ s.1.toNat ∧ s.1.toNat + s.2 ≤ 0x30000000)
+    (reads : ∀ s ∈ l, s.1.toNat + s.2 ≤ 0x10000000) (apart : rs.Pairwise Apart)
+    (room : cost ≤ 0x8000000) :
+    Ready (program serve) (given parts) r (first parts) rs l depth cost := by
+  have high (s : Word × Nat) (mem : s ∈ rs) (x : Word) (hit : Hits s x) :
+      (r 2).toNat ≤ x.toNat ∧ x.toNat < 0x30000000 := by
+    have := writes s mem
+    have hit : (x - s.1).toNat < s.2 := hit
+    bv_omega
+  refine start_ready_of fit mem link thread stack (fun s mem x hit => .inl (high s mem x hit))
+    reads (separate_of apart fun s mem t mem' x hit other => ?_) room
+  have := high s mem x hit
+  have := reads t mem'
+  have other : (x - t.1).toNat < t.2 := other
+  bv_omega
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

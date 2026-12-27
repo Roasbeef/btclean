@@ -58,6 +58,20 @@ structure BigArithmetic (G : Program) : Prop where
     Leads G.p G.lib ⟨0x1164c0#64, r, m⟩
       (Returned G ⟨0x1164c0#64, r, m⟩ [(r 2 + 8#64, 24), (r 10, 32)] G.fee fun q heap =>
         q 10 = r 10 ∧ SetBig G m heap [] (r 10) (max len len' + 5) (x + y))
+  /-- `(*Int).Add` adds a number to an integer and stores the sum in the same
+  integer. -/
+  addSelf : ∀ (S : Given) (r : Nat → Word) (m : Memory) (d d' : Word)
+    (len cap len' cap' : Nat) (x y : Int),
+    Ready G S r m [(r 2 + 8#64, 24), (r 10, 32), (d', 8 * cap')] [(r 11, 32), (d, 8 * cap)]
+      G.deep G.fee →
+    r 12 = r 10 → Owned G.p.readable G.p.writable 8 (r 10, 32) →
+    Owned G.p.readable G.p.writable 8 (d', 8 * cap') → Big m (r 10) d' len' cap' y → 0 ≤ y →
+    cap' ≤ 4096 → Shown G.p.readable 8 (r 11, 32) → Shown G.p.readable 8 (d, 8 * cap) →
+    Big m (r 11) d len cap x → 0 ≤ x → cap ≤ 4096 →
+    Leads G.p G.lib ⟨0x1164c0#64, r, m⟩
+      (Returned G ⟨0x1164c0#64, r, m⟩ [(r 2 + 8#64, 24), (r 10, 32), (d', 8 * cap')] G.fee
+        fun q heap => q 10 = r 10 ∧
+          SetBig G m heap [(d', 8 * cap')] (r 10) (max cap' (max len len' + 5)) (x + y))
   /-- `(*Int).Div` sets an integer that is zero to a quotient. -/
   div : ∀ (S : Given) (r : Nat → Word) (m : Memory) (d d' : Word) (len cap len' cap' : Nat)
     (x y : Int), Ready G S r m [(r 2 + 8#64, 24), (r 10, 32)]

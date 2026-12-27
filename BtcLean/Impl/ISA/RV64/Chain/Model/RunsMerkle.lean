@@ -181,7 +181,7 @@ theorem runs_calcMerkleRoot (witness : Bool) (txs : List Tx) (filled : txs ≠ [
       fun _ _ => trivial⟩, show 0x28000008 + 64 ≤ 2 ^ 64 by decide, fun i lt => ?_⟩ items
     (fun i lt => ?_) rfl rfl pos (by omega) (fun tx mem => ⟨?_, ?_⟩) ?_).mono fun t h =>
       { h with out := h.out.choose_spec.2 }⟩
-  · change 0x10000000 ≤ (0x28000008#64 + BitVec.ofNat 64 i).toNat
+  · change 0x0f001000 ≤ (0x28000008#64 + BitVec.ofNat 64 i).toNat
     dsimp only at lt
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
     omega

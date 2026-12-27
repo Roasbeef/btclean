@@ -74,6 +74,14 @@ structure Runtime (G : Program) : Prop where
   barrier2 : Barrier G 0x81b40#64 16
   /-- `gcWriteBarrier4` returns room for four pointers. -/
   barrier4 : Barrier G 0x81b60#64 32
+  /-- `wbMove` notes the pointers of the object at X11 and of the value at X12,
+  which will replace it. X10 has their type. -/
+  barrierMove : ∀ (S : Given) (r : Nat → Word) (m : Memory) (n : Nat),
+    Ready G S r m [(r 2 + 8#64, 24)] [(r 11, n), (r 12, n)] G.deep 0 → Within S.I (r 10, 48) →
+    readLE S.start (r 10) 8 = BitVec.ofNat 64 n → n ≤ 4096 → Shown G.p.readable 8 (r 11, n) →
+    Shown G.p.readable 8 (r 12, n) →
+    Leads G.p G.lib ⟨0x2a2a8#64, r, m⟩
+      (Returned G ⟨0x2a2a8#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun _ _ => True)
   /-- `makeslice` returns zeroed elements. X10 has their type, X11 the length
   and X12 the capacity. The cost of a large object grows with its size. -/
   makeSlice : ∀ (S : Given) (r : Nat → Word) (m : Memory) (n len cap al : Nat),

@@ -141,6 +141,10 @@ BtcdContextRV64	btcdRV64	ChainMaxTimespan	github.com/btcsuite/btcd/blockchain.(*
 BtcdContextRV64	btcdRV64	OneValueType	-	0x4aab60	48
 BtcdContextRV64	btcdRV64	TwoValuesType	-	0x4aac20	48
 BtcdContextRV64	btcdRV64	ThreeValuesType	-	0x4aad40	48
+BtcdCheckpointRV64	btcdRV64	VerifyCheckpoint	github.com/btcsuite/btcd/blockchain.(*BlockChain).VerifyCheckpoint	-	-
+BtcdCheckpointRV64	btcdRV64	FindCheckpoint	github.com/btcsuite/btcd/blockchain.(*BlockChain).FindPreviousCheckpoint	-	-
+BtcdCheckpointRV64	btcdRV64	MatchCheckpoint	github.com/btcsuite/btcd/blockchain.(*BlockChain).verifyCheckpoint	-	-
+BtcdCheckpointRV64	btcdRV64	SearchCheckpoint	github.com/btcsuite/btcd/blockchain.(*BlockChain).findPreviousCheckpoint	-	-
 BtcdTimeRV64	btcdRV64	TimeAfter	time.Time.After	-	-
 BtcdTimeRV64	btcdRV64	TimeBefore	time.Time.Before	-	-
 BtcdTimeRV64	btcdRV64	TimeEqual	time.Time.Equal	-	-

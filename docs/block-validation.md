@@ -43,6 +43,10 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CalcWork` | btcd RV64 | [`leads_calcWork`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCalcWork.lean) |
 | `findPrevTestNetDifficulty` | btcd RV64 | [`leads_testNetDifficulty`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTestNetDifficulty.lean) |
 | `calcNextRequiredDifficulty` | btcd RV64 | [`leads_nextDifficulty`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNextDifficulty.lean) |
+| `VerifyCheckpoint`, `FindPreviousCheckpoint` without checkpoints | btcd RV64 | [`checkpoints_none`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCheckpoints.lean) |
+| `CheckBlockHeaderContext` | btcd RV64 | [`leads_headerContext`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderContext.lean) |
+| `blockNode.buildAncestor` | btcd RV64 | [`leads_buildAncestor`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBuildAncestor.lean) |
+| `initBlockNode` | btcd RV64 | [`leads_initNode`](../BtcLean/Impl/ISA/RV64/Chain/BtcdInitNode.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |
@@ -351,6 +355,10 @@ if a premise of the theorem cannot hold. `exists_call` in
 [`ExistsCall`](../BtcLean/Impl/ISA/RV64/Chain/Model/ExistsCall.lean) is the short
 way to it. [`RunsDifficulty`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsDifficulty.lean)
 is an example with a chain of up to 4000 blocks and the parameters of a network.
+If a function also writes fields of an input object, put these fields right behind
+the input and use the fields `behind` and `zero` of `Called`, as
+[`RunsContext`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsContext.lean) does.
+
 For a function that writes the caches of the transactions of a block, use
 `boxed_ready` and `boxes_rows` in
 [`Boxed`](../BtcLean/Impl/ISA/RV64/Chain/Model/Boxed.lean), as
