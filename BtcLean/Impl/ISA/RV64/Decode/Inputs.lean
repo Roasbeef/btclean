@@ -31,7 +31,7 @@ structure InputsRead (G : Program) (r : Nat → Word) (A P : Word) (xs : List Tx
   /-- There are not many inputs. -/
   few : xs.length ≤ 818401
   /-- The inputs. -/
-  read : RowsRead 96 InputMade (fun x : TxIn => x.scriptSig.code.val) heap A P t.kept xs ps
+  read : RowsRead 96 InputFields (fun x : TxIn => x.scriptSig.code.val) heap A P t.kept xs ps
   /-- The address of the array of pointers. -/
   ptr : readLE heap (r 10 + 8#64) 8 = P
   /-- Its length. -/
@@ -43,7 +43,8 @@ structure InputsRead (G : Program) (r : Nat → Word) (A P : Word) (xs : List Tx
 theorem input_framed : Framed 96 InputMade fun x : TxIn => x.scriptSig.code.val := by
   intro a p x m heap ⟨h, zero⟩ one two
   exact ⟨⟨fun i lt => (one.byte (Nat.lt_of_lt_of_le lt (by
-      rw [Hash256.bytes, x.prevout.txid.length_val]; decide))).trans (h.hash i lt), (one.read (by region)).trans h.index, (one.read (by region)).trans h.ptr,
+      rw [Hash256.bytes, x.prevout.txid.length_val]; decide))).trans (h.hash i lt),
+    (one.read (by region)).trans h.index, (one.read (by region)).trans h.ptr,
     (one.read (by region)).trans h.len, (one.read (by region)).trans h.cap,
     fun i lt => (two.byte lt).trans (h.script i lt), (one.read (by region)).trans h.sequence⟩,
     zeros_same zero fun y hit => one y (by unfold Hits at *; dsimp only at *; bv_omega)⟩
@@ -60,7 +61,9 @@ theorem leads_inputs (site : TxSite G S pool r start ws old) {n : UInt64}
     (next : ∀ A P xs rest heap t ps k' v, decodeElems n.toNat bs = some (xs, rest) →
       TxState G S r ⟨r 2, ws, cost, m₀⟩ f 64 spare k'
         ((A, 96 * xs.length) :: (P, 8 * xs.length) :: W) heap t rest →
-      InputsRead G r A P xs ps heap t → (∀ q ∈ s.kept ++ W, Same q m heap) →
+      InputsRead G r A P xs ps heap t →
+      (∀ j < xs.length, InputBlank (A + BitVec.ofNat 64 (96 * j)) heap) →
+      (∀ q ∈ s.kept ++ W, Same q m heap) →
       Inside s.kept t.kept → Same (r 10, 4) m heap → Same (r 10 + 32#64, 32) m heap →
       t.used = (xs.map fun x => x.scriptSig.code.val.length).sum →
       readLE heap (r 2 + 18446744073709551256#64) 8 = BitVec.ofNat 64 t.used →
@@ -126,13 +129,16 @@ theorem leads_inputs (site : TxSite G S pool r start ws old) {n : UInt64}
   refine leads_hold hold now (by region) (by region) fun hold now last => ?_
   replace own := own.keep hold last (by region)
   have takes := elems_take (least := 41) (fun x t rest h => by have := input_takes h; omega) found
+  replace read := RowsRead.same read input_framed (heap := storeLE 8 heap'
+      (r 2 + 18446744073709551256#64) (BitVec.ofNat 64 t.used))
+    (last _ (List.mem_append_right _ (List.mem_append_right _ (.head _))))
+    (last _ (List.mem_append_right _ (List.mem_append_right _ (.tail _ (.head _)))))
+    (fun q mem => last _ (List.mem_append_right _ (List.mem_append_left _ mem)))
+    fun q mem x hit => ⟨q, mem, hit⟩
   refine next A P xs rest _ t ps k'' _ found ⟨now, own, whole.same code jumps
     (by region) (by region) (by region), buffer.same (by region), short', by omega⟩ ⟨rows, cells,
-      low, ?_, ?_, ?_, ?_⟩ ?_ inside ?_ ?_ (by rwa [none, Nat.zero_add] at used) ?_ ?_ ?_
-  · refine RowsRead.same read input_framed ?_ ?_ (fun q mem => ?_) fun q mem x hit => ⟨q, mem, hit⟩
-    · exact last _ (List.mem_append_right _ (List.mem_append_right _ (.head _)))
-    · exact last _ (List.mem_append_right _ (List.mem_append_right _ (.tail _ (.head _))))
-    · exact last _ (List.mem_append_right _ (List.mem_append_left _ mem))
+      low, ⟨fun j lt => (read.items j lt).1, read.inside, read.ptrs⟩, ?_, ?_, ?_⟩
+      (fun j lt => (read.items j lt).2) ?_ inside ?_ ?_ (by rwa [none, Nat.zero_add] at used) ?_ ?_ ?_
   · rv_fact
   · rv_fact
   · refine .trans (b := readLE heap' (r 10 + 24#64) 8) (by rv_fact) ?_
@@ -145,8 +151,8 @@ theorem leads_inputs (site : TxSite G S pool r start ws old) {n : UInt64}
     · exact last q (List.mem_append_right _ (List.mem_append_right _ (.tail _ (.tail _ mem)))) x hit
   · have store : Same (r 10, 4) heap' (storeLE 8 heap' (r 2 + 18446744073709551256#64)
         (BitVec.ofNat 64 t.used)) := by region
-    exact fun x hit => (store x hit).trans ((same'.1 x (Nat.lt_of_lt_of_le hit (show 4 ≤ 64 by decide))).trans
-      (version x hit))
+    exact fun x hit => (store x hit).trans ((same'.1 x
+      (Nat.lt_of_lt_of_le hit (show 4 ≤ 64 by decide))).trans (version x hit))
   · have store : Same (r 10 + 32#64, 32) heap' (storeLE 8 heap' (r 2 + 18446744073709551256#64)
         (BitVec.ofNat 64 t.used)) := by region
     exact fun x hit => (store x hit).trans ((same'.1 x (by

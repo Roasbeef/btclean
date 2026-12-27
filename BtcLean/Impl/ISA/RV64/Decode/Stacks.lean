@@ -71,16 +71,15 @@ theorem leads_stacks (site : TxSite G S pool r start ws old)
     change Codec.decode (α := WitnessStack) bs = _ at found
     have inA {j : Nat} (lt : j < c) {x : Word} (hit : Hits (stackCell A j) x) :
         Hits (A, 96 * c) x := by
-      unfold stackCell Hits at *
-      dsimp only at *
-      bv_omega
+      rw [stackCell_eq] at hit
+      exact RV64.Chain.part_slice (by omega) x hit
     have wits' := wits.same (heap := heap) (K' := t.kept) ?_ ?_ kept inside
     rotate_left
     · intro j low x hit
       refine other _ (perm'.mem_iff.mpr (.head _)) x (inA (by omega) hit) ?_
-      unfold stackCell Hits at *
-      dsimp only at *
-      bv_omega
+      change ¬ Hits (stackCell A i) x
+      rw [stackCell_eq] at hit ⊢
+      exact parts_apart (n := 96 * c) (by omega) (by omega) (by omega) (by omega) x hit
     · intro q mem x hit
       refine other q (List.mem_append_left _ mem) x hit fun hit' => ?_
       exact others q mem _ (perm.mem_iff.mpr (.head _)) x hit (inA lt hit')
@@ -94,7 +93,7 @@ theorem leads_stacks (site : TxSite G S pool r start ws old)
       (fun q mem _ hit => ⟨q, order.mem_iff.mpr mem, hit⟩)
       ((order.pairwise_iff fun h => h.symm).mp st'.pairs)) (by simp) wits' ?_ regs' ?_ ?_
     · intro j low
-      refine .trans (Same.read (s := (P, 8 * c)) (fun x hit => ?_)
+      refine .trans (Same.read (r := (P, 8 * c)) (fun x hit => ?_)
         (RV64.Chain.part_slice (by omega))) (table j low)
       refine other _ (List.mem_append_right _ (perm.mem_iff.mpr (.tail _ cells))) x hit
         fun hit' => ?_

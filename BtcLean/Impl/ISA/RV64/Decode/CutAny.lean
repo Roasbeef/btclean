@@ -38,6 +38,15 @@ theorem exists_cut {R : List (Word × Nat)} (perm : W.Perm ((d, N) :: R))
     exact points_cut (L := R) le q (perm.mem_iff.mp mem) x hit
   · exact fun q mem => List.mem_append_right _ mem
 
+/-- Two parts of one array do not meet. -/
+theorem parts_apart {a : Word} {n o' j' : Nat} (fit : o + j ≤ n) (fit' : o' + j' ≤ n)
+    (small : n < 2 ^ 63) (far : o + j ≤ o' ∨ o' + j' ≤ o) :
+    Apart (a + BitVec.ofNat 64 o, j) (a + BitVec.ofNat 64 o', j') := by
+  intro x one two
+  unfold Hits at one two
+  dsimp only at one two
+  bv_omega
+
 /-- A state with other ranges for the same addresses. -/
 theorem TxState.over (h : TxState G S r A f rate spare k W m s bs) (sub : Inside V W)
     (pairs : V.Pairwise Apart) : TxState G S r A f rate spare k V m s bs :=

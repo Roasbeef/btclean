@@ -51,6 +51,10 @@ variable {G : Program} {m heap : Memory} {A d : Word} {K K' : List (Word × Nat)
   {ws : List WitnessStack} {w : WitnessStack} {D : Nat → Word} {Q : Nat → Nat → Word}
   {ps : Nat → Word}
 
+/-- The slice has 24 bytes behind the first 64 bytes of the input. -/
+theorem stackCell_eq (j : Nat) : stackCell A j = (A + BitVec.ofNat 64 (96 * j + 64), 24) := by
+  rw [stackCell, BitVec.ofNat_add, BitVec.add_assoc]
+
 /-- Stores to other places keep the witnesses. -/
 theorem StacksRead.same (h : StacksRead G m A K ws D Q)
     (one : ∀ j < ws.length, Same (stackCell A j) m heap)
