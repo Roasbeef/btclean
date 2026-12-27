@@ -12182,6 +12182,11 @@ import BtcLean.Impl.ISA.Spend.TapNumbers
 import BtcLean.Impl.ISA.X86.CoreTaprootEvery
 import BtcLean.Impl.ISA.X86.CoreTaprootSupplies
 import BtcLean.Impl.ISA.X86.EverySpendVerify
+import BtcLean.Impl.ISA.X86.TapSpendOutside
+import BtcLean.Impl.ISA.X86.TapSpendLoadedMemory
+import BtcLean.Impl.ISA.X86.TapSpendLoadedCall
+import BtcLean.Impl.ISA.X86.TapSpendLoaded
+import BtcLean.Impl.ISA.X86.EverySpendLoaded
 import BtcLean.Impl.ISA.RV64.ModelCoins
 import BtcLean.Impl.ISA.RV64.ModelFetched
 import BtcLean.Impl.ISA.RV64.ModelFetcher
@@ -12198,6 +12203,13 @@ import BtcLean.Impl.ISA.RV64.CoreThrowLoaded
 import BtcLean.Impl.ISA.Spend.TapReadsNumber
 import BtcLean.Impl.ISA.RV64.EngineHashCaller
 import BtcLean.Impl.ISA.RV64.LoopProgramCallNeeds
+import BtcLean.Impl.ISA.Core.StackUnits
+import BtcLean.Impl.ISA.Core.StackGrowth
+import BtcLean.Impl.ISA.HeapMove
+import BtcLean.Impl.ISA.HeapUnits
+import BtcLean.Impl.ISA.Spend.LongestLeaf
+import BtcLean.Impl.ISA.Spend.LongPushes
+import BtcLean.Impl.ISA.Spend.WitnessWeight
 import BtcLean.Impl.ISA.LoopTapBase
 import BtcLean.Impl.ISA.X86.LeafNeeds
 import BtcLean.Impl.ISA.X86.LeafReady
@@ -12272,10 +12284,3 @@ import BtcLean.Impl.ISA.X86.TagHashRuns
 import BtcLean.Impl.ISA.X86.TagHashState
 import BtcLean.Impl.ISA.X86.TagLookup
 import BtcLean.Impl.ISA.X86.TagRuns
-import BtcLean.Impl.ISA.HeapMove
-import BtcLean.Impl.ISA.HeapUnits
-import BtcLean.Impl.ISA.X86.EverySpendLoaded
-import BtcLean.Impl.ISA.X86.TapSpendLoaded
-import BtcLean.Impl.ISA.X86.TapSpendLoadedCall
-import BtcLean.Impl.ISA.X86.TapSpendLoadedMemory
-import BtcLean.Impl.ISA.X86.TapSpendOutside

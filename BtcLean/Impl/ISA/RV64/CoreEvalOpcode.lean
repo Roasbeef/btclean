@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.StackGrowth
 import BtcLean.Impl.ISA.RV64.CoreEvalAround
 import BtcLean.Impl.ISA.RV64.CoreEvalBetween
 import BtcLean.Impl.ISA.RV64.CoreEvalClassify
@@ -21,7 +22,7 @@ import BtcLean.Impl.ISA.Spend.StatusCode
     error.
 
   Most opcodes change only the main stack and the opcode count. For them the
-  simpler `StackRuns` is enough.
+  simpler `StackRuns` or `StackGrows` is enough.
 
   `OpcodeRun` is the contract for one call of EvalScript. `OpcodeRuns` says
   that it holds for every call, with every signature version. `EcdsaRuns` is
@@ -71,8 +72,10 @@ structure AtHandler {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (bas
   reached : Reached op s
   /-- The opcode is not disabled. -/
   enabled : (Opcode.ofByte op).isDisabled = false
-  /-- The stacks passed the last size check. -/
-  few : s.stack.length + s.altStack.length ≤ 1100
+  /-- The stacks passed the last size check, or this is the first opcode. -/
+  few : s.stack.length + s.altStack.length ≤ 4000000
+  /-- The alternative stack starts empty, so it stays small. -/
+  side : s.altStack.length ≤ 1000
   /-- The opcode count passed its check. A tapscript counts none. -/
   counted : s.opCount ≤ 201
   /-- The signature budget of a tapscript is a small number. -/
@@ -118,7 +121,10 @@ def Handled (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State 
       Between H S base start E mine k v.mem s L → Served p lib post v
 
 /-- In the call `E` the handler of the opcode `op` has the result of the
-reference and makes at most `cost` requests for storage. The operand may be
+reference and makes at most `cost` requests for storage. The first opcode of a
+script may see a stack with more than 1,000 elements. If it moves such a stack
+to a larger block, then this request uses up more of the room, which is what
+`wide` allows for. The operand may be
 a number that is too long only if `long` holds, because Core reports this
 with a C++ exception. -/
 def OpcodeRunIf (long : Prop) (p : Permissions) (H : Heap (Data p)) (lib : Library)
@@ -126,7 +132,7 @@ def OpcodeRunIf (long : Prop) (p : Permissions) (H : Heap (Data p)) (lib : Libra
     (mine : List (Word × Nat)) (cost : Nat) (op : UInt8) : Prop :=
   ∀ {k : Nat} {data : List UInt8} {next : Nat} {s : ExecState} {L : Layout} {u : State}
     {post : State → Prop},
-    AtHandler H S base start E mine (k + cost) op data next s L u →
+    AtHandler H S base start E mine (k + (cost + wide L.rows.length)) op data next s L u →
     (handle c op data next s = .error .invalidNumber → long) →
     Handled p H lib post S base start E mine k (handle c op data next s) → Served p lib post u
 
@@ -146,7 +152,7 @@ def OpcodeRuns (cost : Nat) (op : UInt8) : Prop :=
     {mine : List (Word × Nat)} {k : Nat} {data : List UInt8} {next : Nat} {s : ExecState}
     {L : Layout} {u : State} {post : State → Prop},
     EvalAround p H lib S base start cell E table tx cache ctx c encode pair →
-    AtHandler H S base start E mine (k + cost) op data next s L u →
+    AtHandler H S base start E mine (k + (cost + wide L.rows.length)) op data next s L u →
     handle c op data next s ≠ .error .invalidNumber →
     Handled p H lib post S base start E mine k (handle c op data next s) → Served p lib post u
 
@@ -166,6 +172,12 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {mine : List (Word × Nat)} {cost cost' : Nat} {op : UInt8}
 
+/-- Less room is enough for a handler that needs less. -/
+theorem AtHandler.less {k i next : Nat} {data : List UInt8} {s : ExecState} {L : Layout} {u : State}
+    (h : AtHandler H S base start E mine i op data next s L u) (le : k ≤ i) :
+    AtHandler H S base start E mine k op data next s L u :=
+  { h with between := h.between.less le }
+
 /-- A proof for every call holds for this one. -/
 theorem OpcodeRuns.run (runs : OpcodeRuns cost op)
     (around : EvalAround p H lib S base start cell E table tx cache ctx c encode pair) :
@@ -180,10 +192,7 @@ theorem OpcodeRunIf.more {long : Prop}
     (runs : OpcodeRunIf long p H lib S base start E c mine cost op) (le : cost ≤ cost') :
     OpcodeRunIf long p H lib S base start E c mine cost' op := by
   intro k data next s L u post at_ numbers done
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le le
-  refine runs (k := k) { at_ with between := Between.fewer (j := j) ?_ } numbers done
-  rw [Nat.add_assoc]
-  exact at_.between
+  exact runs (at_.less (by omega)) numbers done
 
 /-- The same without operands that are too long. -/
 theorem OpcodeRun.more (runs : OpcodeRun p H lib S base start E c mine cost op)
@@ -194,9 +203,7 @@ theorem OpcodeRun.more (runs : OpcodeRun p H lib S base start E c mine cost op)
 theorem OpcodeRuns.more (runs : OpcodeRuns cost op) (le : cost ≤ cost') : OpcodeRuns cost' op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k data next s L u post
     around at_ numbers done
-  refine runs around { at_ with between := Between.fewer (j := cost' - cost) ?_ } numbers done
-  rw [show k + cost + (cost' - cost) = k + cost' by omega]
-  exact at_.between
+  exact runs around (at_.less (by omega)) numbers done
 
 /-- The same for all calls before tapscript. -/
 theorem EcdsaRuns.more (runs : EcdsaRuns cost op) (le : cost ≤ cost') : EcdsaRuns cost' op :=

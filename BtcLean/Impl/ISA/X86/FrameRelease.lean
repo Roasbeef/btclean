@@ -33,7 +33,7 @@ structure RowsLeft {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (base
   /-- Their headers are in one of the other blocks. -/
   inside : rows ≠ [] → ∃ b ∈ others, Part (cur, 24 * rows.length) b
   /-- There are not too many. -/
-  few : rows.length ≤ 2304
+  few : rows.length ≤ 8000512
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs sp cur back pc : Word} {A : FrameShape}
@@ -93,7 +93,7 @@ theorem RowsLeft.pop
 theorem RowsLeft.free
     (h : RowsLeft H S base start A sp rest mine k m vals cur (row :: rows) others)
     (fixed : FrameFixed p H lib S base fs A sp rest) (above : Clearance A vals)
-    (some : row.cap ≠ 0) (small : row.cap ≤ 32768)
+    (some : row.cap ≠ 0) (small : row.cap ≤ 4000000)
     (call : Calling sp fs g m (HeapService.delete).base back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (block : u.regs 7 = row.ptr) (count : u.regs 6 = word row.cap)
     (next : ∀ v, CallSite sp fs g back v →

@@ -98,7 +98,7 @@ theorem sigAddEnter (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (versionAt : readLE m (sp + 168#64) 4 = 3#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 2045)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 8000000)
     (minimal : readLE m (sp + 67#64) 1 = 0) :
     CheckedArrives p ⟨evalEntry + 5483, r, f, m, fs⟩ (fun t => ∃ heap g,
       Changes (StackBlock.spots sp [(56#64, 8)]) m heap ∧
@@ -160,7 +160,7 @@ theorem sigAddCall {flags err checker exec : Word} (linked : Linked p m)
     (sig : r 3 = out + word (24 * count))
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 2045)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 3))) (small : count ≤ 8000000)
     (flagsAt : readLE m (sp + 104#64) 4 = flags) (errAt : readLE m (sp + 152#64) 8 = err)
     (checkerAt : readLE m (sp + 72#64) 8 = checker) (execAt : readLE m (sp + 80#64) 8 = exec) :
     CheckedArrives p ⟨evalEntry + 20446, r, f, m, fs⟩ (fun t => ∃ heap,
@@ -177,7 +177,7 @@ theorem sigAddCall {flags err checker exec : Word} (linked : Linked p m)
   have size : (word (24 * (count + 3))).toNat = 24 * (count + 3) := Counts.value (by omega)
   have full : (out + word (24 * (count + 3)) == out) = false := by
     refine beq_false_of_ne fun same => ?_
-    have zero : word (24 * (count + 3)) = 0#64 := by bv_omega
+    have zero : word (24 * (count + 3)) = 0#64 := BitVec.self_eq_add_right.mp same.symm
     have := congrArg BitVec.toNat zero
     rw [size] at this
     simp at this

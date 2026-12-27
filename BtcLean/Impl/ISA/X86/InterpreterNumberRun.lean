@@ -46,7 +46,7 @@ private theorem smallMeaning : ∀ n < 256, 0x4f ≤ n → n ≤ 0x60 → n ≠ 
 
 /-- OP_1NEGATE and OP_1 to OP_16. -/
 theorem smallRuns {op : UInt8} (low : 0x4f ≤ op.toNat) (high : op.toNat ≤ 0x60)
-    (ne : op.toNat ≠ 0x50) : StackRuns 5 op := by
+    (ne : op.toNat ≠ 0x50) : StackGrows 5 op := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ _ done
   have fixed := around.fixed
@@ -68,12 +68,12 @@ theorem smallRuns {op : UInt8} (low : 0x4f ≤ op.toNat) (high : op.toNat ≤ 0x
   subst pcE tls
   obtain ⟨-, t, path, g, call, slot, value, push⟩ := smallEnter (f := f) (fs := fsV) low high
     linked room' top frame script code
-  exact .code path (h.pushNumber around.services.numeric fixed (by decide) (by decide) call
-    (path.direction.trans df) (by decide) slot value (by omega) (by omega) push
+  exact .code path ((h.readyNumber (by omega)).pushNumber around.services.numeric fixed (by decide)
+    (by decide) call (path.direction.trans df) (by decide) slot value (by omega) (by omega) push
     fun w out' cap' row site same _ stage => done.pushed fixed site same stage)
 
 /-- OP_DEPTH. -/
-theorem depthRuns : StackRuns 5 0x74 := by
+theorem depthRuns : StackGrows 5 0x74 := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ _ done
   have fixed := around.fixed
@@ -95,13 +95,14 @@ theorem depthRuns : StackRuns 5 0x74 := by
     linked room' top frame script (h.cells (160#64, 8, E.vec) (by simp [EvalCall.cells]))
     (span_part fixed.ses.read fixed.inside (by decide : 24 < 2 ^ 47)) h.stack.first h.stack.last
     (by omega)
-  exact .code path (h.pushNumber around.services.numeric fixed (by decide) (by decide) call
-    (path.direction.trans df) (by decide) slot (value.trans (BitVec.ofInt_natCast 64 _).symm)
+  exact .code path ((h.readyNumber (by omega)).pushNumber around.services.numeric fixed (by decide)
+    (by decide) call (path.direction.trans df) (by decide) slot (value.trans (BitVec.ofInt_natCast
+      64 _).symm)
     (by omega) (by omega) push
     fun w out' cap' row site same _ stage => done.pushed fixed site same stage)
 
 /-- OP_SIZE. -/
-theorem sizeRuns : StackRuns 5 0x82 := by
+theorem sizeRuns : StackGrows 5 0x82 := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ _ done
   have fixed := around.fixed
@@ -127,7 +128,7 @@ theorem sizeRuns : StackRuns 5 0x82 := by
       (h.cells (152#64, 8, E.err) (by simp [EvalCall.cells]))
       (h.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells]))
       (h.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])) fixed.errSome (err_write fixed)
-    exact .code path (Failing.next (j := 5) done fixed h (script ▸ failed)
+    exact .code path (Failing.next (j := _) done fixed h (script ▸ failed)
       (path.direction.trans df) (by decide))
   have items : s.stack = row.bytes :: stackItems front := by rw [← at_.items, stackItems_snoc]
   rw [items] at done
@@ -140,8 +141,9 @@ theorem sizeRuns : StackRuns 5 0x82 := by
   obtain ⟨-, t, path, g, call, slot, value, push⟩ := sizeEnter (f := f) (fs := fsV)
     linked room' top frame script vecAt readVec h.stack.first
     (h.stack.last.trans (by simp)) (by omega) rfl source header.first header.last
-  exact .code path (h.pushNumber around.services.numeric fixed (by decide) (by decide) call
-    (path.direction.trans df) (by decide) slot (value.trans (BitVec.ofInt_natCast 64 _).symm)
+  exact .code path ((h.readyNumber (by omega)).pushNumber around.services.numeric fixed (by decide)
+    (by decide) call (path.direction.trans df) (by decide) slot (value.trans (BitVec.ofInt_natCast
+      64 _).symm)
     (by omega) (by simp; omega) push
     fun w out' cap' row site same _ stage => done.pushed fixed site same stage)
 

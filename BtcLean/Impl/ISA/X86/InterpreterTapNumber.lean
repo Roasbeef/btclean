@@ -57,9 +57,9 @@ theorem evalTapscriptEvery
     (tap : c.sigVersion = .tapscript)
     (objects : TapSigning p H lib S base u.mem E P ctx input output annex leaf c encode)
     (entry : EvalEntry p H S base fs E exec out cap rows mine
-      (k + tapscriptNeed 5 E.code.length) u)
+      (k + (tapscriptNeed 5 E.code.length + wide rows.length)) u)
     (tapped : TapEntry u.mem E weight) (low : 0 ≤ weight) (high : weight < 2 ^ 63)
-    (few : rows.length ≤ 1100)
+    (few : rows.length ≤ 4000000)
     (numbers : Script.eval c.flags c.sigVersion c.checker weight E.code (stackItems rows) =
       .error .invalidNumber → Throws p H lib S base)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine k

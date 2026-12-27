@@ -70,7 +70,7 @@ theorem dropHead {legacy : Bool} (linked : Linked p m) (room : StackRoom p 65760
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (versionAt : readLE m (sp + 168#64) 4 = if legacy then 0#64 else 1#64) (one : r 1 = out)
     (eight : r 8 = out + word (24 * count)) (inverse : r 15 = 12297829382473034411#64)
-    (index : r 3 = -word d) (pos : 0 < d) (le : d ≤ count) (small : count < 2 ^ 20) :
+    (index : r 3 = -word d) (pos : 0 < d) (le : d ≤ count) (small : count < 2 ^ 24) :
     CheckedArrives p ⟨evalEntry + 16248, r, f, m, fs⟩ (fun t =>
       if legacy then ∃ heap,
         Calling sp fs r heap coreAMD64BuildSignatureScriptBase (evalEntry + 16936) t ∧
@@ -111,7 +111,7 @@ theorem dropHead {legacy : Bool} (linked : Linked p m) (room : StackRoom p 65760
 
 /-- The loop goes to the next signature or to the walk. -/
 theorem dropNext (linked : Linked p m) (index : r 3 = -word d) (last : r 13 = -word e)
-    (le : d < e) (small : e < 2 ^ 20) :
+    (le : d < e) (small : e < 2 ^ 24) :
     CheckedArrives p ⟨evalEntry + 16817, r, f, m, fs⟩ (fun t =>
       t.pc = (if d + 1 = e then evalEntry + 16830 else evalEntry + 16248) ∧ t.fsBase = fs ∧
       t.mem = m ∧ t.regs 3 = -word (d + 1) ∧

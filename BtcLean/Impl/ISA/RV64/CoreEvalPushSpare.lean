@@ -83,10 +83,17 @@ theorem Loaded.added {heap : Memory} {out' : Word} {cap' j : Nat} {rows' : List 
       exact (((h.item fixed v mem').contentsAway).mono
         (fixed.frame.slot o.1 o.2 (slots.1 o mem_).2.2))
 
+/-- The room for one push of an opcode that saw a stack of `i` elements. -/
+theorem Loaded.ready {i : Nat} (h : Loaded H S base start E mine (k + (2 + share i)) m n old room
+    last out cap rows vs []) (le : rows.length ≤ i + 2) : Loaded H S base start E mine
+      (k + 1 + growth rows.length cap) m n old room last out cap rows vs [] :=
+  h.less (by have := growth_share cap le; omega)
+
 /-- A vector in the frame is pushed. -/
 theorem Loaded.push (fixed : EvalFixed p H lib S base start cell E)
-    (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap rows vs [])
-    (mem : ⟨slot, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520) (few : rows.length ≤ 1152)
+    (h : Loaded H S base start E mine (k + 1 + growth rows.length cap) u.mem n old room last out cap
+      rows vs [])
+    (mem : ⟨slot, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520) (few : rows.length ≤ 4000256)
     (slots : SpillOnly os spill)
     (code : PushSite p E out cap rows.length (E.sp + slot) t bytes.length u ask copied small grew os
       spill one two three tiny Fin)
@@ -98,6 +105,7 @@ theorem Loaded.push (fixed : EvalFixed p H lib S base start cell E)
       code.full full (h.stage.appending fixed ⟨(h.item fixed _ mem).source.first,
         (h.item fixed _ mem).source.last⟩)
     refine .code path ?_
+    rw [growth_full full.ge] at h
     have h1 := h.changes fixed keep rfl (fun o own z own' => by
       obtain ⟨v, mem', rfl⟩ := List.mem_map.mp own'
       exact (slots.1 o own).2.1 _ (h.slots v mem')) (fun o own => (slots.1 o own).1)

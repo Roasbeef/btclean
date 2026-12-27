@@ -53,7 +53,7 @@ def Fails (p : Permissions) (place status : Nat) (m : Memory) (sp : Word) : Prop
 
 /-- A handler that only fails agrees with an error of the reference. -/
 theorem AtHandler.fails (fixed : EvalFixed p H lib S base start fs E)
-    (at_ : AtHandler H S base start fs E mine (k + 0) op data next s L u)
+    (at_ : AtHandler H S base start fs E mine (k + (0 + wide L.rows.length)) op data next s L u)
     (here : handlerPlace op.toNat = place)
     (code : Fails p place (Spend.statusCode e).toNat u.mem E.sp)
     (done : Handled p H lib post S base start fs E mine k (.error e)) : Served p lib post u := by
@@ -130,7 +130,7 @@ theorem nopRuns : OpcodeRuns 0 0x61 := by
     around at_ _ done
   have live : s.conditions.all id = true := at_.reached.resolve_right (by decide)
   rw [handle, ite_eq_left live] at done
-  exact Handled.going around.fixed at_.between at_.site done
+  exact Handled.going around.fixed at_.between.fewer at_.site done
 
 /-- The policy against upgradable NOPs is off for consensus flags. -/
 private theorem consensus (flags : Script.Flags) :
@@ -159,7 +159,7 @@ theorem upgradableNopRuns (none : Opcode.ofByte op = .upgradableNop) : OpcodeRun
     at_.reached.resolve_right (by rw [none]; exact Bool.false_ne_true)
   rw [handle, ite_eq_left live, none] at done
   have fixed := around.fixed
-  have h := at_.between
+  have h := at_.between.fewer
   have linked := fixed.linked.work fixed.ses h.stage.work
   have room := fixed.frame.room fixed.ses (by decide)
   have cell (o : Word) (i : Nat) (w : Word) (mem : (o, i, w) ∈ (E.during s L).cells) :
@@ -204,7 +204,7 @@ theorem elseRuns : OpcodeRuns 0 0x67 := by
     around at_ _ done
   rw [else_eq] at done
   have fixed := around.fixed
-  have h := at_.between
+  have h := at_.between.fewer
   cases bits : s.conditions with
   | nil =>
     rw [bits] at done
@@ -222,7 +222,7 @@ theorem elseRuns : OpcodeRuns 0 0x67 := by
         readLE u.mem (E.sp + o) i = w := h.stage.cells _ mem
     have read : UserSpan p.readable E.vec 24 :=
       span_part fixed.ses.read fixed.inside (by decide : 24 < 2 ^ 47)
-    have few : bs.length + 1 ≤ 32768 := by
+    have few : bs.length + 1 ≤ 4000000 := by
       have := at_.open_; have := at_.position; have := at_.inside; have := fixed.fits
       rw [bits, List.length_cons] at *
       omega
@@ -262,7 +262,7 @@ theorem endIfRuns : OpcodeRuns 0 0x68 := by
     around at_ _ done
   rw [endIf_eq] at done
   have fixed := around.fixed
-  have h := at_.between
+  have h := at_.between.fewer
   cases bits : s.conditions with
   | nil =>
     rw [bits] at done
@@ -280,7 +280,7 @@ theorem endIfRuns : OpcodeRuns 0 0x68 := by
         readLE u.mem (E.sp + o) i = w := h.stage.cells _ mem
     have read : UserSpan p.readable E.vec 24 :=
       span_part fixed.ses.read fixed.inside (by decide : 24 < 2 ^ 47)
-    have few : bs.length + 1 ≤ 32768 := by
+    have few : bs.length + 1 ≤ 4000000 := by
       have := at_.open_; have := at_.position; have := at_.inside; have := fixed.fits
       rw [bits, List.length_cons] at *
       omega
@@ -331,7 +331,7 @@ theorem separatorRuns : OpcodeRuns 0 0xab := by
   rw [handle, ite_eq_left live] at done
   have fixed := around.fixed
   have exec := at_.exec
-  have h := at_.between
+  have h := at_.between.fewer
   have linked := fixed.linked.work fixed.ses h.stage.work
   have room := fixed.frame.room fixed.ses (by decide)
   have cell (o : Word) (i : Nat) (w : Word) (mem : (o, i, w) ∈ (E.during s L).cells) :

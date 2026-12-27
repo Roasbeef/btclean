@@ -116,8 +116,8 @@ theorem rollErase (fixed : EvalFixed p H lib S base start cell E)
       (fun eq => none (by rw [eq]; rfl)) h arrived
 
 /-- OP_ROLL. -/
-theorem rollRuns : StackRuns 3 0x7a := by
-  refine StackRuns.pickOrRoll (roll := true) (by decide +kernel) (fun _ _ _ _ => rfl) ?_
+theorem rollRuns : StackGrows 3 0x7a := by
+  refine StackGrows.pickOrRoll (roll := true) (by decide +kernel) (fun _ _ _ _ => rfl) ?_
   intro p H lib S base start cell E mine k n old room last out cap front tail row u post fixed h
     site opcode few done
   have short := h.stage.short row (by simp)
@@ -129,6 +129,6 @@ theorem rollRuns : StackRuns 3 0x7a := by
   refine .code path ?_
   rw [← same] at h
   refine rollErase fixed h site fun v h site => ?_
-  exact pickPushed fixed h short (by simp; omega) site done
+  exact pickPushed fixed (h.ready (by simp; omega)) short (by simp; omega) site done
 
 end BtcLean.Impl.ISA.RV64.CoreEval

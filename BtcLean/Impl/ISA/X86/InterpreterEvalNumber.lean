@@ -13,8 +13,8 @@ import BtcLean.Impl.ISA.X86.InterpreterTapscript
 
   Checked claims:
   * `evalEvery`: before tapscript EvalScript has the result of the reference
-    interpreter on every script and every stack of at most 1100 elements.
-  * `evalEveryTapscript`: the same for a tapscript of at most 32768 bytes,
+    interpreter on every script and every stack of at most 4,000,000 elements.
+  * `evalEveryTapscript`: the same for a tapscript of at most 4,000,000 bytes,
     with proofs of the three signature opcodes for the present call.
   * `evalRuns_every`: the first result for all calls with one script and one
     stack.
@@ -42,8 +42,9 @@ theorem evalEvery (throwing : Throwing p H F lib S base)
     (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
-    (entry : EvalEntry p H S base fs E exec out cap rows mine (k + 403 * E.code.length) u)
-    (few : rows.length ≤ 1100)
+    (entry : EvalEntry p H S base fs E exec out cap rows mine
+      (k + (403 * E.code.length + wide rows.length)) u)
+    (few : rows.length ≤ 4000000)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine k
       (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=
@@ -66,14 +67,15 @@ theorem evalEveryTapscript (throwing : Throwing p H F lib S base)
     (around : EvalAround p H lib S base u.mem fs E table tx cache ctx c encode pair)
     (signing : SigningNumber p H lib S base u.mem fs E c mine cost)
     (entry : EvalEntry p H S base fs E exec out cap rows mine
-      (k + tapscriptNeed cost E.code.length) u)
+      (k + (tapscriptNeed cost E.code.length + wide rows.length)) u)
     (tap : TapEntry u.mem E weight) (low : 0 ≤ weight) (high : weight < 2 ^ 63)
-    (few : rows.length ≤ 1100)
+    (few : rows.length ≤ 4000000)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine k
       (Script.eval c.flags c.sigVersion c.checker weight E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=
   evalCall (long := True) (P := fun _ => True) (cost := fun _ => max 402 cost)
-    (fun z op _ => tapNumber throwing (around.at_ z) (signing z) op) around entry
+    (fun z op _ => tapNumber throwing (around.at_ z) (signing z) op) around
+    (by rwa [← tapscriptNeed_room])
     (fun _ => ⟨tap, low, high⟩) (.uniform (fun _ => trivial) E.code) few (fun _ => trivial) next
 
 /-- Every call with this script and this stack has the result of the
@@ -82,13 +84,13 @@ theorem evalRuns_every (throwing : Throwing p H F lib S base)
     (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = Eval.Consensus.argument flags →
       E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
-    (few : items.length ≤ 1100) (weight : Int) :
+    (few : items.length ≤ 4000000) (weight : Int) :
     EvalRuns p H lib S base fs (Eval.Consensus.argument flags) checker (versionWord version) code
-      items (403 * code.length)
+      items (403 * code.length + wide items.length)
       (Script.eval flags version (ctx.signatureChecker none none) weight code items) := by
   intro E exec out cap rows mine k u post caller same flags' checker' version' items' entry next
   subst same items'
-  exact evalEvery throwing services caller (spend E checker' flags' version') entry
-    (by rwa [stackItems_length] at few) next
+  exact evalEvery throwing services caller (spend E checker' flags' version')
+    (by rwa [stackItems_length] at entry) (by rwa [stackItems_length] at few) next
 
 end BtcLean.Impl.ISA.X86.Interpreter

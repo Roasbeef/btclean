@@ -38,7 +38,7 @@ theorem rangeBody (helpers : StackHelpers p m) (room : StackRoom p 65760 1856 0 
     (guardAt : readLE m (fs + 40#64) 8 = guard) (readGuard : UserSpan p.readable (fs + 40#64) 8)
     (awayGuard : DisjointRead (sp - BitVec.ofNat 64 65760) 67616 (fs + 40#64) 8)
     (first : r 7 = out) (last : r 6 = out + word (24 * count)) (index : r 2 = word i)
-    (lt : i < count) (small : count < 2 ^ 20) :
+    (lt : i < count) (small : count < 2 ^ 24) :
     CheckedArrives p ⟨coreAMD64StackRangeBase, r, f, m, fs⟩ (fun t => t.pc = back ∧
       t.regs 4 = sp ∧ (∀ j ∈ calleeSaved, t.regs j = r j) ∧ t.fsBase = fs ∧
       Changes (spots sp rangeSlots) m t.mem) := by

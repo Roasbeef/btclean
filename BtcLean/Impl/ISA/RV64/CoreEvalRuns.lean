@@ -39,17 +39,28 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {pair : Nat → Nat → Vector UInt8 64} {code : List UInt8} {items : List (List UInt8)}
   {tokens : Nat}
 
+/-- A larger bound on the storage requests is also a bound. -/
+theorem EvalRuns.more {larger cost : Nat} {result : Except ScriptError (List (List UInt8))}
+    {flags version : Word}
+    (runs : EvalRuns p H lib S base cell flags checker version code items cost result)
+    (le : cost ≤ larger) :
+    EvalRuns p H lib S base cell flags checker version code items larger result := by
+  intro E exec out cap rows mine k u post caller same flags' checker' version' items' entry next
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le le
+  exact runs caller same flags' checker' version' items'
+    { entry with work := (Nat.add_assoc k cost j ▸ entry.work).fewer } next
+
 /-- A simple script has the result of the reference interpreter. -/
 theorem evalRuns_simple (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = X86.Eval.Consensus.argument flags →
       E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
-    (simple : SimpleScript tokens code) (few : items.length ≤ 1100) (weight : Int) :
+    (simple : SimpleScript tokens code) (few : items.length ≤ 4000000) (weight : Int) :
     EvalRuns p H lib S base cell (X86.Eval.Consensus.argument flags) checker (versionWord version)
-      code items (24 * tokens)
+      code items (24 * tokens + wide items.length)
       (Script.eval flags version (ctx.signatureChecker none none) weight code items) := by
   intro E exec out cap rows mine k u post fixed same flags' checker' version' items' entry next
   subst same items'
-  exact evalSimple services fixed (spend E checker' flags' version') entry simple
-    (by rwa [stackItems_length] at few) next
+  exact evalSimple services fixed (spend E checker' flags' version')
+    (by rwa [stackItems_length] at entry) simple (by rwa [stackItems_length] at few) next
 
 end BtcLean.Impl.ISA.RV64.CoreEval

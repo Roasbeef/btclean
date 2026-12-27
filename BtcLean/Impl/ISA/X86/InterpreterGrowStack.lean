@@ -11,7 +11,8 @@ import BtcLean.Impl.ISA.X86.InterpreterGrowMoved
     vector, and all other elements are unchanged.
   * The new outer block has room for twice as many headers. The old one
     has been released.
-  * At most two requests are used, and their blocks were free before.
+  * At most two requests are used, and their blocks were free before. The
+    request for the outer block counts by its size.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -43,7 +44,7 @@ def Grown (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State �
 /-- The three pointers are stored and the function returns. -/
 private theorem growReturn (ses : Session p H lib S base fs) (linked : Linked p base)
     (frame : StackFrame S 4104 112 sp) (inside : Part (vec, 24) S)
-    (apart : Apart (growRange sp) (vec, 24)) (small : rows.length ≤ 1152)
+    (apart : Apart (growRange sp) (vec, 24)) (small : rows.length ≤ 4000256)
     (user : back.toNat < 2 ^ 47)
     (site : CallSite sp fs (growing out vec (array + word (24 * (rows.length + 1))) array
       rows.length) (growEntry + 433) t)
@@ -118,8 +119,8 @@ private theorem grown_order (rest : List (Word × Nat)) :
 
 /-- The sized delete takes the old outer block. -/
 private theorem growFree (ses : Session p H lib S base fs) (frame : StackFrame S 4104 112 sp)
-    {q : Nat → Word} {heap start : Memory} (small : rows.length ≤ 1152) (some : cap ≠ 0)
-    (few : cap ≤ 1152)
+    {q : Nat → Word} {heap start : Memory} (small : rows.length ≤ 4000256) (some : cap ≠ 0)
+    (few : cap ≤ 4000256)
     (call : Calling sp fs q heap (HeapService.delete).base (growEntry + 433) t)
     (df : t.directionFlag = false) (arg : t.regs 7 = out) (count : t.regs 6 = word (24 * cap))
     (work : HeapWork H S base heap ((out, 24 * cap) :: (stackBlocks array (grown rows.length)
@@ -195,7 +196,7 @@ private theorem growRelease (ses : Session p H lib S base fs) (linked : Linked p
     (next : Grown p H lib post S base fs sp g back vec out cap rows bytes mine k u.mem) :
     Served p lib post v := by
   have room := frame.room ses (by decide)
-  have small : rows.length ≤ 1152 := h.full.trans_le h.small
+  have small : rows.length ≤ 4000256 := h.full.trans_le h.small
   have size : 24 * rows.length ≤ 24 * grown rows.length := by unfold grown; omega
   have ownArray : (array, 24 * grown rows.length) ∈ scriptBlocks a bytes.length ++
       (array, 24 * grown rows.length) :: (stackBlocks out cap rows ++ mine) := by simp
@@ -290,7 +291,8 @@ theorem growStack (ses : Session p H lib S base fs) (linked : Linked p base)
     (frame : StackFrame S 4104 112 sp)
     (h : GrowCall p H S fs sp g m back vec out cap rows item ptr c bytes u)
     (user : back.toNat < 2 ^ 47)
-    (work : HeapWork H S base u.mem (stackBlocks out cap rows ++ mine) (k + 2))
+    (work : HeapWork H S base u.mem (stackBlocks out cap rows ++ mine)
+      (k + 1 + units (24 * grown rows.length)))
     (next : Grown p H lib post S base fs sp g back vec out cap rows bytes mine k u.mem) :
     Served p lib post u :=
   growStart ses linked frame h work fun _ site some work1 trail itemAt capAt saved =>

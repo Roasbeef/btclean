@@ -71,7 +71,7 @@ private theorem positions (fits : C.data.toNat + n < 2 ^ 64) (inside : k ≤ n) 
   omega
 
 /-- The size of a script in a block. -/
-private theorem unbiased (small : n ≤ 32768) : BitVec.signExtend 64 (BitVec.truncate 32
+private theorem unbiased (small : n ≤ 4000000) : BitVec.signExtend 64 (BitVec.truncate 32
     (word (n + 29) + 18446744073709551587#64)) = word n := by
   rw [X86.Counts.unbias]
   exact X86.Counts.signed (by omega)
@@ -112,7 +112,7 @@ private theorem scanSet (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
 /-- The scan starts at the first byte of the script. -/
 theorem scanOpen (linked : Linked p m) (room : Room p 67520 176 0 C.sp) (hold : Regs C.main r)
     (own : Core.Storage m C.script C.data n) (read : Span p.readable C.script 32)
-    (even : C.script.toNat % 8 = 0) (small : n ≤ 32768) :
+    (even : C.script.toNat % 8 = 0) (small : n ≤ 4000000) :
     CheckedArrives p ⟨executeEntry + 358, r, m⟩ fun t =>
       t.pc = scanAt (readLE m (C.script + 28#64) 4) ∧ Regs C.scanning t.regs ∧
       t.regs 15 = readLE m (C.script + 28#64) 4 ∧ t.regs 14 = C.data ∧
@@ -162,7 +162,7 @@ private theorem scanCall (linked : Linked p m) (hold : Regs C.scanning r)
 /-- The script ends or its next opcode is read. -/
 theorem scanHead (linked : Linked p m)
     (hold : Regs C.scanning r) (own : Core.Storage m C.script C.data n)
-    (read : Span p.readable C.script 32) (even : C.script.toNat % 8 = 0) (small : n ≤ 32768)
+    (read : Span p.readable C.script 32) (even : C.script.toNat % 8 = 0) (small : n ≤ 4000000)
     (inside : k ≤ n) (fits : C.data.toNat + n < 2 ^ 64)
     (size : r 15 = readLE m (C.script + 28#64) 4) (cur : r 14 = C.data + word k) :
     CheckedArrives p ⟨scanAt (readLE m (C.script + 28#64) 4), r, m⟩ fun t =>
@@ -247,7 +247,7 @@ theorem scanRead (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
 /-- An opcode that is not OP_SUCCESS: the scan goes on with the next one. -/
 theorem scanOn (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
     (hold : Regs C.scanning r) (own : Core.Storage m C.script C.data n)
-    (read : Span p.readable C.script 32) (even : C.script.toNat % 8 = 0) (small : n ≤ 32768)
+    (read : Span p.readable C.script 32) (even : C.script.toNat % 8 = 0) (small : n ≤ 4000000)
     (value : r 10 = 0) (cur : readLE m (C.sp + 24#64) 8 = stop) :
     CheckedArrives p ⟨executeEntry + 424, r, m⟩ fun t =>
       t.pc = scanAt (readLE m (C.script + 28#64) 4) ∧ Regs C.scanning t.regs ∧
@@ -304,7 +304,7 @@ theorem scanFound (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
 
 /-- The whole script parses. The stack may have 1000 elements. -/
 theorem scanSize (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
-    (hold : Regs C.scanning r) (few : k ≤ 2304)
+    (hold : Regs C.scanning r) (few : k ≤ 8000512)
     (first : readLE m (C.sp + 32#64) 8 = out)
     (last : readLE m (C.sp + 40#64) 8 = out + word (24 * k))
     (some : C.err ≠ 0) (own : DataAccess p.writable C.err 4) :

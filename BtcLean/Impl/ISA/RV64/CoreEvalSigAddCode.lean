@@ -73,7 +73,7 @@ variable {p : Permissions} {m : Memory} {E : EvalCall} {out head b x err altHi a
 private theorem enterThird : headSlice.base + 2796140#64 = thirdAt := by decide
 
 /-- The facts of the size of a stack with three elements above `count`. -/
-private theorem three_operands (small : count ≤ 2045) :
+private theorem three_operands (small : count ≤ 8000000) :
     (word (24 * (count + 3))).sshiftRight 3 * third = word (count + 3) ∧
       48 < (word (24 * (count + 3))).toNat ∧
       (word (count + 3) + 18446744073709551613#64).toNat < (word (count + 3)).toNat := by
@@ -118,7 +118,7 @@ theorem sigAddEnter (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
     (hold : EvalHold E r) (tap : E.version = 3#64) (read : Span p.readable E.vec 24)
     (even : E.vec.toNat % 8 = 0) (start : readLE m E.vec 8 = out)
     (stop : readLE m (E.vec + 8#64) 8 = out + word (24 * (count + 3)))
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2045)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000000)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
     (minimal : readLE m (E.sp + 104#64) 8 = 0) :
     CheckedArrives p ⟨evalEntry + 2572, r, m⟩ fun t =>
@@ -152,7 +152,7 @@ theorem sigAddCall (linked : Linked p m) (room : Room p 65776 1744 0 E.sp) (hold
     (cells : Cells m E.sp E.cells) (read : Span p.readable E.vec 24)
     (even : E.vec.toNat % 8 = 0) (start : readLE m E.vec 8 = out)
     (stop : readLE m (E.vec + 8#64) 8 = out + word (24 * (count + 3)))
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2045) (r8 : r 8 = head) :
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000000) (r8 : r 8 = head) :
     CheckedArrives p ⟨evalEntry + 5670, r, m⟩ fun t =>
       Changes (spots E.sp sigAddSlots) m t.mem ∧ EvalHold E t.regs ∧ t.regs 20 = r 20 ∧
       t.pc = helperEntry ∧ t.regs 1 = evalEntry + 5724 ∧ t.regs 10 = head ∧

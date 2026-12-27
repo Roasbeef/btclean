@@ -23,7 +23,10 @@ structure Counted (pos : Nat) (s : ExecState) : Prop where
   open_ : s.conditions.length ≤ s.opcodePosition
   /-- Each opcode had at least one byte. -/
   position : s.opcodePosition ≤ pos
-  /-- The elements on both stacks. -/
-  few : s.stack.length + s.altStack.length ≤ 1100
+  /-- The elements on both stacks. The first opcode of a script may see a
+  stack with millions of elements from a witness. -/
+  few : s.stack.length + s.altStack.length ≤ 4000000
+  /-- The elements on the alternative stack, which starts empty. -/
+  side : s.altStack.length ≤ 1000
 
 end BtcLean.Impl.ISA.Spend

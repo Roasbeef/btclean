@@ -57,7 +57,7 @@ private theorem hashPlace (wide : w = 20 ∨ w = 32)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows [(b, w)])
     (vector : ByteVector u.mem (E.sp + 816#64) b w bytes) (len : bytes.length = w)
-    (few : rows.length ≤ 1100)
+    (few : rows.length ≤ 4000000) (free : rows.length < cap)
     (site : EvalSite E (evalEntry + 1852) u) (at_ : u.regs 8 = nextPlace out rows)
     (next : Going p H lib post S base start E mine k n (bytes :: stackItems rows)) :
     Served p lib post u := by
@@ -67,7 +67,7 @@ private theorem hashPlace (wide : w = 20 ∨ w = 32)
   have blocks : [(b, w)] = scriptBlocks b w := (blocks_some (by omega)).symm
   have source := h.slotItem fixed vector (by decide) (by decide) (by decide)
     fun q mem => List.mem_append_right _ (blocks ▸ mem)
-  refine h.append (os := []) (spill := []) fixed source (by omega)
+  refine (h.spacious free).append (os := []) (spill := []) fixed source (by omega)
     (few.trans (by decide)) ⟨by simp, by simp⟩
     (len.symm ▸ hashAppend wide some site.hold site.pc at_ (fixed.frame.room fixed.ses) readVec
       fixed.vecEven) fun w array more a done keep stageW => ?_
@@ -81,7 +81,7 @@ private theorem hashRemove (wide : w = 20 ∨ w = 32)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap (rows ++ [row])
       [(b, w)])
     (vector : ByteVector u.mem (E.sp + 816#64) b w bytes) (len : bytes.length = w)
-    (few : rows.length ≤ 1100) (site : EvalSite E (evalEntry + 1812) u)
+    (few : rows.length ≤ 4000000) (site : EvalSite E (evalEntry + 1812) u)
     (next : Going p H lib post S base start E mine k n (bytes :: stackItems rows)) :
     Served p lib post u := by
   have linked := fixed.linked.work fixed.ses h.work
@@ -89,6 +89,10 @@ private theorem hashRemove (wide : w = 20 ∨ w = 32)
     span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩
   have writeVec : Span p.writable E.vec 24 :=
     span_part fixed.ses.write fixed.inside fixed.ses.gap
+  have free : rows.length < cap := by
+    have := h.stack.fits
+    simp only [List.length_append, List.length_singleton] at this
+    omega
   obtain ⟨header, end_, small, source, -, -⟩ := h.top fixed
   have moved {heap : Memory} (same : Untouched E [] [(b, w)] u.mem heap) :
       ByteVector heap (E.sp + 816#64) b w bytes :=
@@ -106,13 +110,13 @@ private theorem hashRemove (wide : w = 20 ∨ w = 32)
     · rw [same]
       exact X86.StackReads.eight _ _ _
   · exact fun t done holdT _ same stageT =>
-      hashPlace wide fixed stageT (moved same) len few ⟨done.1, holdT⟩ done.2 next
+      hashPlace wide fixed stageT (moved same) len few free ⟨done.1, holdT⟩ done.2 next
   · intro z pcZ holdZ _ same stageZ
     obtain ⟨t, path, pcT, memT, holdT, r8⟩ := hashPopped (r := z.regs)
       (fixed.linked.work fixed.ses stageZ.work) holdZ readVec fixed.vecEven
     rw [← pcZ] at path
     exact .code path (hashPlace wide fixed (memT.symm ▸ stageZ) (memT.symm ▸ moved same) len few
-      ⟨pcT, holdT⟩ (r8.trans stageZ.stack.last) next)
+      free ⟨pcT, holdT⟩ (r8.trans stageZ.stack.last) next)
 
 /-- The codes of the five digests. -/
 theorem digestRuns : (c : HashKind) → DigestRuns c
@@ -126,7 +130,7 @@ theorem digestRuns : (c : HashKind) → DigestRuns c
 private theorem hashReady (c : HashKind) (hashes : HashCode p lib)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap (rows ++ [row])
-      [(b, c.width)]) (nonnull : b ≠ 0) (few : rows.length ≤ 1100)
+      [(b, c.width)]) (nonnull : b ≠ 0) (few : rows.length ≤ 4000000)
     (site : EvalSite E (evalEntry + 1746) u)
     (regs : Regs [(8, b + word c.width), (20, nextPlace out rows)] u.regs)
     (first : readLE u.mem (E.sp + 816#64) 8 = b)
@@ -169,7 +173,7 @@ private theorem hashReady (c : HashKind) (hashes : HashCode p lib)
 theorem hashOpcode (c : HashKind) (hashes : HashCode p lib)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 3) u.mem n old room last out cap (rows ++ [row]) [])
-    (few : rows.length ≤ 1100)
+    (few : rows.length ≤ 4000000)
     (site : EvalSite E (evalEntry + 1630) u) (code : u.regs 11 = word c.byte)
     (opcode : readLE u.mem (E.sp + 204#64) 4 = word c.byte)
     (next : Going p H lib post S base start E mine k n (c.digest row.bytes :: stackItems rows)) :

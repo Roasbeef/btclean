@@ -89,7 +89,7 @@ theorem weightStart (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     (hold : Regs (C.running vec src c) r) (inline : readLE m (C.sp + 180#64) 4 = 0)
     (read : Span p.readable vec 16) (even : vec.toNat % 8 = 0) (away : Far C.sp vec 16)
     (first : readLE m vec 8 = src) (last : readLE m (vec + 8#64) 8 = src + word (24 * n))
-    (few : n ≤ 2304) :
+    (few : n ≤ 4000000) :
     CheckedArrives p ⟨programEntry + 1634, r, m⟩ fun t =>
       t.pc = programEntry + 1722 ∧
       Regs (C.weighing vec src c (src + word (24 * n))) t.regs ∧ t.regs 14 = src ∧
@@ -116,18 +116,29 @@ theorem weightStart (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     · simp [Regs, put_apply]
     · simp [put_apply, prefixSize, one, word]
   · simp only [show ¬24 * n ≤ 6048 by omega, decide_false, Bool.false_eq_true, ↓reduceIte]
-    rv_steps 1 code ex linked [value, show 24 * n ≤ 1572840 by omega, decide_true, ↓reduceIte]
-    rv_steps 2 code ex linked [] 180
-    refine ⟨_, .refl, by dsimp only; decide, joinRegs (keepRegs hold (by weigh_kept)) ?_, rfl, ?_,
-      by rv_spots, objectTaken⟩
-    · simp [Regs, put_apply]
-    · simp [put_apply, prefixSize, one, word]
+    by_cases three : n ≤ 65535
+    · rv_steps 1 code ex linked [value, show 24 * n ≤ 1572840 by omega, decide_true, ↓reduceIte]
+      rv_steps 2 code ex linked [] 180
+      refine ⟨_, .refl, by dsimp only; decide, joinRegs (keepRegs hold (by weigh_kept)) ?_, rfl,
+        ?_, by rv_spots, objectTaken⟩
+      · simp [Regs, put_apply]
+      · simp [put_apply, prefixSize, one, three, word]
+    · rv_steps 1 code ex linked [value, show ¬24 * n ≤ 1572840 by omega, decide_false,
+        Bool.false_eq_true, ↓reduceIte]
+      rv_steps 1 code ex linked [value, show (3#64 <<< 35 + 18446744073709551592#64 : Word).toNat =
+        103079215080 by decide, show ¬103079215080 < 24 * n by omega, decide_false,
+        Bool.false_eq_true, ↓reduceIte]
+      rv_steps 1 code ex linked [] 180
+      refine ⟨_, .refl, by dsimp only; decide, joinRegs (keepRegs hold (by weigh_kept)) ?_, rfl,
+        ?_, by rv_spots, objectTaken⟩
+      · simp [Regs, put_apply]
+      · simp [put_apply, prefixSize, one, three, word]
 
 /-- One item is added. -/
 private theorem weightRow (linked : Linked p m) (hold : Regs (C.weighing vec src c stop) r)
     (at_ : r 14 = cur) (more : stop ≠ cur) (read : Span p.readable cur 24)
     (even : cur.toNat % 8 = 0) (first : readLE m cur 8 = a)
-    (last : readLE m (cur + 8#64) 8 = a + word l) (small : l ≤ 32768) (sum : r 15 = word acc) :
+    (last : readLE m (cur + 8#64) 8 = a + word l) (small : l ≤ 4000000) (sum : r 15 = word acc) :
     CheckedArrives p ⟨programEntry + 1722, r, m⟩ fun t =>
       t.pc = programEntry + 1722 ∧ Regs (C.weighing vec src c stop) t.regs ∧
       t.regs 14 = cur + 24#64 ∧ t.regs 15 = word (acc + (prefixSize l + l)) ∧ t.mem = m := by
@@ -168,15 +179,23 @@ private theorem weightRow (linked : Linked p m) (hold : Regs (C.weighing vec src
     refine tail (keepRegs hold (by weigh_kept)) ?_ ?_ ?_ ?_ ?_ ?_
     all_goals simp [put_apply, at_, sum, prefixSize, short, word]
   · simp only [short, decide_false, Bool.false_eq_true, ↓reduceIte]
-    rv_steps 1 code ex linked [r6, value, show l < 65536 by omega, decide_true, ↓reduceIte]
-    rv_steps 1 code ex linked []
-    refine tail (keepRegs hold (by weigh_kept)) ?_ ?_ ?_ ?_ ?_ ?_
-    all_goals simp [put_apply, at_, sum, prefixSize, short, word]
+    by_cases medium : l ≤ 65535
+    · rv_steps 1 code ex linked [r6, value, show l < 65536 by omega, decide_true, ↓reduceIte]
+      rv_steps 1 code ex linked []
+      refine tail (keepRegs hold (by weigh_kept)) ?_ ?_ ?_ ?_ ?_ ?_
+      all_goals simp [put_apply, at_, sum, prefixSize, short, medium, word]
+    · rv_steps 1 code ex linked [r6, value, show ¬l < 65536 by omega, decide_false,
+        Bool.false_eq_true, ↓reduceIte]
+      rv_steps 1 code ex linked [r11, value, show (4294967295#64 : Word).toNat = 4294967295 by
+        decide, show ¬4294967295 < l by omega, decide_false, Bool.false_eq_true, ↓reduceIte] 212
+      rv_steps 1 code ex linked [] 212
+      refine tail (keepRegs hold (by weigh_kept)) ?_ ?_ ?_ ?_ ?_ ?_
+      all_goals simp [put_apply, at_, sum, prefixSize, short, medium, word]
 
 /-- The items from the present one on are added. -/
 theorem weightRows (linked : Linked p m)
     (hold : Regs (C.weighing vec src c (src + word (24 * rows.length))) r)
-    (at_ : r 14 = src + word (24 * i)) (few : rows.length ≤ 2304)
+    (at_ : r 14 = src + word (24 * i)) (few : rows.length ≤ 4000000)
     (items : ∀ i (lt : i < rows.length), RowNow p.readable m (src + word (24 * i)) rows[i])
     (count : i + left = rows.length) (sum : r 15 = word acc) :
     CheckedArrives p ⟨programEntry + 1722, r, m⟩ fun t =>

@@ -57,8 +57,7 @@ theorem served_beforeTaproot_every (functions : Outside permissions H lib encode
       (0 + earlyRequests input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)))
     (spent : LoadedInput coins i tx input coin) (needs : flags.witness = true → flags.p2sh = true)
-    (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val)
-    (few : (tx.inputWitness i).length ≤ 1101) :
+    (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val) :
     Served permissions lib (Judged flags coins i tx input coin)
       (witnessCaller flags f i tx input coin) :=
   agree_beforeTaproot_every ⟨F, throwing raise spent.small held⟩
@@ -66,7 +65,7 @@ theorem served_beforeTaproot_every (functions : Outside permissions H lib encode
     (witnessFixed functions spent held) (witnessCode spent.small spent.witness)
     (witnessMain spent held) (witnessSpend spent held) needs
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (witnessEntry spent held room)
-    early few fun _ done => .done ⟨done.site.pc, done.site.top,
+    early fun _ done => .done ⟨done.site.pc, done.site.top,
       done.value.trans (by split_ifs <;> rfl), done.status⟩
 
 end BtcLean.Impl.ISA.X86.ScriptHash.Loaded

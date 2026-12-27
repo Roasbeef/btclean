@@ -55,7 +55,7 @@ theorem read_operand {bytes : List UInt8}
     exact_mod_cast small
 
 /-- The unary arithmetic opcodes. -/
-theorem unaryRuns {op : UInt8} (is : op ∈ unaryBytes) : StackRuns 5 op := by
+theorem unaryRuns {op : UInt8} (is : op ∈ unaryBytes) : StackGrows 5 op := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ numbers done
   have fixed := around.fixed
@@ -85,7 +85,7 @@ theorem unaryRuns {op : UInt8} (is : op ∈ unaryBytes) : StackRuns 5 op := by
       (h.cells (152#64, 8, E.err) (by simp [EvalCall.cells]))
       (h.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells]))
       (h.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])) fixed.errSome (err_write fixed)
-    exact .code path (Failing.next (j := 5) done fixed h (script ▸ failed)
+    exact .code path (Failing.next (j := _) done fixed h (script ▸ failed)
       (path.direction.trans df) (by decide))
   have items : s.stack = row.bytes :: stackItems front := by rw [← at_.items, stackItems_snoc]
   rw [items] at done numbers
@@ -137,8 +137,9 @@ theorem unaryRuns {op : UInt8} (is : op ∈ unaryBytes) : StackRuns 5 op := by
   subst pcX tlsX
   obtain ⟨-, y, path2, g', call', to', from', push⟩ := unaryStore (f := f) (fs := fsX)
     (fixed.linked.work fixed.ses stage.work) room' topX frameX scriptX value
-  exact .code path2 (stage.pushNumber around.services.numeric fixed (by decide) (by decide) call'
-    (path2.direction.trans dfX) (by decide) to' from' (unaryValue_small _ small) (by omega) push
+  exact .code path2 ((stage.readyNumber (by simp; omega)).pushNumber around.services.numeric fixed
+    (by decide) (by decide) call' (path2.direction.trans dfX) (by decide) to' from'
+    (unaryValue_small _ small) (by omega) push
     fun w out' cap' row site same _ stage => done.pushed fixed site same stage)
 
 end BtcLean.Impl.ISA.X86.Interpreter

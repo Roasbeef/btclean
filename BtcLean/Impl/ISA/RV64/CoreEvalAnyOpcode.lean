@@ -36,7 +36,8 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The loop reads the token at the cursor. -/
 theorem Between.token (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
-    (h : Between H S base start E mine (k + 1) u.mem s L)
+    (h : Between H S base start E mine
+      (k + units (Output.payload (E.code.drop pos)).length) u.mem s L)
     (site : EvalSite (E.during s L) (evalEntry + 372) u)
     (cursor : E.cursor = E.data + word pos) (inside : pos ≤ E.code.length)
     (next : ∀ v new cap z,
@@ -56,11 +57,13 @@ open Classical in
 contains the new count. A tapscript comes here with every opcode. -/
 private theorem afterCount
     (around : EvalAround p H lib S base start cell E table tx cache ctx c encode pair)
-    (exec : EvalExec S E) (h : Between H S base start E mine (k + cost) u.mem s L)
+    (exec : EvalExec S E)
+    (h : Between H S base start E mine (k + (cost + wide L.rows.length)) u.mem s L)
     (payload : L.last = data) (short : data.length ≤ 520) (cursor : E.cursor = E.data + word next)
     (inside : next ≤ E.code.length) (position : s.opcodePosition < next)
     (open_ : s.conditions.length ≤ s.opcodePosition)
-    (few : s.stack.length + s.altStack.length ≤ 1100) (counted : s.opCount ≤ 201)
+    (few : s.stack.length + s.altStack.length ≤ 4000000)
+    (side : s.altStack.length ≤ 1000) (counted : s.opCount ≤ 201)
     (budget : E.version = 3#64 → 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (site : EvalSite (E.during s L) (evalEntry + 432) u) (code : u.regs 11 = word op.toNat)
     (one : u.regs 8 = 1) (opcode : readLE u.mem (E.sp + 204#64) 4 = word op.toNat)
@@ -111,7 +114,7 @@ private theorem afterCount
     rw [ite_eq_left reached] at done numbers
     obtain ⟨v, path, pcV, kept, codeV, copy, oneV, memV⟩ := jump
     refine .code path (runs ⟨exec, memV.symm ▸ h, payload, short, cursor, inside, position,
-      open_, reached, on, few, counted, budget, ⟨pcV, hold.keep kept⟩, codeV, copy, oneV,
+      open_, reached, on, few, side, counted, budget, ⟨pcV, hold.keep kept⟩, codeV, copy, oneV,
       memV.symm ▸ opcode⟩ (fun bad => numbers (by rw [bad]; rfl))
       (Stepped.handled fixed exec cursor inside (fun s' done => ?_) done))
     exact lt_of_eq_of_lt (Spend.handle_position done) position
@@ -157,11 +160,13 @@ private theorem afterCount
 /-- After the reader the step has the result of the reference. -/
 theorem anyOpcode
     (around : EvalAround p H lib S base start cell E table tx cache ctx c encode pair)
-    (exec : EvalExec S E) (h : Between H S base start E mine (k + cost) u.mem s L)
+    (exec : EvalExec S E)
+    (h : Between H S base start E mine (k + (cost + wide L.rows.length)) u.mem s L)
     (payload : L.last = t.data) (cursor : E.cursor = E.data + word next)
     (inside : next ≤ E.code.length) (position : s.opcodePosition < next)
     (open_ : s.conditions.length ≤ s.opcodePosition)
-    (few : s.stack.length + s.altStack.length ≤ 1100) (counted : s.opCount ≤ 201)
+    (few : s.stack.length + s.altStack.length ≤ 4000000)
+    (side : s.altStack.length ≤ 1000) (counted : s.opCount ≤ 201)
     (budget : E.version = 3#64 → 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (site : EvalSite (E.during s L) (evalEntry + 400) u) (value : u.regs 10 = 1)
     (opcode : readLE u.mem (E.sp + 204#64) 4 = word t.opcode.toNat)
@@ -209,8 +214,8 @@ theorem anyOpcode
     obtain ⟨v, path, pcV, kept, codeV, oneV, same⟩ := tokenTap linked room top value begin_ stop
       (by omega) opcode byte (version.trans (around.tap.mpr tap))
     exact .code path (afterCount around exec (same.symm ▸ h) payload (not_lt.mp large) cursor inside
-      position open_ few counted budget ⟨pcV, hold.keep kept⟩ codeV oneV (same.symm ▸ opcode) runs
-      numbers done)
+      position open_ few side counted budget ⟨pcV, hold.keep kept⟩ codeV oneV (same.symm ▸ opcode)
+      runs numbers done)
   have old : c.sigVersion.isPreTapscript = true := by
     revert tap
     cases c.sigVersion <;> simp [SigVersion.isPreTapscript]
@@ -237,7 +242,7 @@ theorem anyOpcode
         (around.services.dispatch h.stage.work) around.services.tableRead hold1.all.1 code1 again1
         low one1 (hold1.all.2.2.2.2.2.2.2.2.2.1.trans (EvalCall.during_closed live)) minimal
       refine .code (path.trans more) (runs ⟨exec, memV.symm ▸ h, payload, not_lt.mp large, cursor,
-        inside, position, open_, .inl live, on, few, counted, budget, ⟨pcV, hold1.keep kept⟩,
+        inside, position, open_, .inl live, on, few, side, counted, budget, ⟨pcV, hold1.keep kept⟩,
         codeV, copy, oneV, memV.symm ▸ opcode⟩ (fun bad => numbers (by rw [bad]; rfl))
         (Stepped.handled fixed exec cursor inside (fun s' done => ?_) done))
       exact lt_of_eq_of_lt (Spend.handle_position done) position
@@ -271,7 +276,8 @@ theorem anyOpcode
     keep.read (Clear.apart (r := (E.sp + o, i)) fun q mem =>
       spots_apart (zs := [(o, i)])
         (fun a mem z mem' => List.mem_singleton.mp mem' ▸ far a mem) q mem _ (by simp [spots]))
-  have h1 : Between H S base start E mine (k + cost) m1 { s with opCount := s.opCount + 1 } L :=
+  have h1 : Between H S base start E mine (k + (cost + wide L.rows.length)) m1
+      { s with opCount := s.opCount + 1 } L :=
     h.vars fixed exec keep (by decide) (by decide)
       ((skip _ _ (by decide)).trans (cell' 48#64 8 (E.during s L).codeStart
         (by simp [EvalCall.cells])))
@@ -289,8 +295,8 @@ theorem anyOpcode
   rw [ite_eq_right many] at done numbers
   obtain ⟨v, more, pcV, kept, codeV, oneV, memV⟩ := counting linked1 count (by omega)
   exact .code (path.trans more) (afterCount (s := { s with opCount := s.opCount + 1 }) around exec
-    (memV.symm ▸ h1) payload (not_lt.mp large) cursor inside position open_ few (not_lt.mp many)
-    budget ⟨pcV, hold1.keep kept⟩ (codeV.trans code1) (oneV.trans one1)
+    (memV.symm ▸ h1) payload (not_lt.mp large) cursor inside position open_ few side
+    (not_lt.mp many) budget ⟨pcV, hold1.keep kept⟩ (codeV.trans code1) (oneV.trans one1)
     (memV.symm ▸ (skip 204#64 4 (by decide)).trans opcode) runs numbers done)
 
 end BtcLean.Impl.ISA.RV64.CoreEval

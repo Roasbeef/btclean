@@ -25,8 +25,8 @@ open CoreSpend
 set_option maxRecDepth 65536
 
 /-- OP_2DUP. -/
-theorem twoDupRuns : StackRuns 6 0x6e := by
-  refine StackRuns.shuffle .twoDup 2 (pc := 4226) twoDupFew (by decide)
+theorem twoDupRuns : StackGrows 6 0x6e := by
+  refine StackGrows.shuffle .twoDup 2 (pc := 4226) twoDupFew (by decide)
     (by decide +kernel) (fun _ _ _ _ => rfl) (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -37,6 +37,8 @@ theorem twoDupRuns : StackRuns 6 0x6e := by
   | [a, b], _ => ?_
   have result := done (stackItems (front ++ [a, b, a, b]))
     (by simp [stackItems, Script.Interpreter.shuffle])
+  replace h := h.less (k := k + (2 + share (front ++ [a, b]).length)
+    + (2 + share (front ++ [a, b]).length) + 2) (by unfold wide; omega)
   have shortA := h.short a (by simp)
   have shortB := h.short b (by simp)
   have size_ : (front ++ [a, b]).length = front.length + 2 := by simp
@@ -53,10 +55,10 @@ theorem twoDupRuns : StackRuns 6 0x6e := by
   refine h.save (slot := 408#64) fixed (.row (row := b) (front.length + 1) (by simp)) shortB
     (by decide) (by simp [Spare.header])
     (twoDupSaveB rfl size_ shortB site) fun v t site h _ => ?_
-  refine h.push (slot := 384#64) fixed (by simp) shortA (by simp; omega) spillSize
+  refine (h.ready (by simp)).push (slot := 384#64) fixed (by simp) shortA (by simp; omega) spillSize
     (twoDupPushA shortA (h.vecs ⟨384#64, s, a.bytes⟩ (by simp)).null room_ readVec evenVec site)
     fun v out cap x site h => ?_
-  refine h.push (slot := 408#64) fixed (by simp) shortB (by simp; omega) spillSize
+  refine (h.ready (by simp)).push (slot := 408#64) fixed (by simp) shortB (by simp; omega) spillSize
     (twoDupPushB shortB (h.vecs ⟨408#64, t, b.bytes⟩ (by simp)).null room_ readVec evenVec site)
     fun v out cap y site h => ?_
   refine twoDupFreeB.free .here (by decide) (by simp [saved]) fixed h shortB site

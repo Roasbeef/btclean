@@ -62,7 +62,7 @@ theorem twoDropShort (linked : Linked p m) (room : Room p 65776 1744 0 sp)
 theorem twoDropFirst (linked : Linked p m) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (writeVec : Span p.writable vec 24) (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (pos : 0 < count) (small : count ≤ 2303)
+    (at_ : head = out + word (24 * count)) (pos : 0 < count) (small : count ≤ 8000511)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
@@ -111,7 +111,7 @@ theorem twoDropBetween (linked : Linked p m)
 theorem twoDropSecond (linked : Linked p m) (vecAt : r 9 = vec)
     (writeVec : Span p.writable vec 24) (even : vec.toNat % 8 = 0)
     (start : r 14 = out) (ended : r 13 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000511)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
@@ -140,7 +140,7 @@ theorem twoDropSecond (linked : Linked p m) (vecAt : r 9 = vec)
 
 /-- The length is computed, and the rest is the code of OP_DROP. -/
 theorem twoDropCounted (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
-    (from_ : r 14 = out) (ended : r 15 = out + word (24 * count)) (small : count ≤ 2304)
+    (from_ : r 14 = out) (ended : r 15 = out + word (24 * count)) (small : count ≤ 8000512)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 3134, r, m⟩ (Counted r altHi altLo count m) := by
@@ -149,14 +149,14 @@ theorem twoDropCounted (linked : Linked p m) (room : Room p 65776 1744 0 sp) (to
   rv_steps 1 code ex room [from_, ended]
   refine enterSlice dropSlice dropCode 0 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, alt, altEnd, at_, ratio,
-    elements out (show count ≤ 100000 by omega)]
+    elements out (show count ≤ 10000000 by omega)]
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl, rfl⟩
 
 /-- After the second release both ends of the stack are read again. -/
 theorem twoDropBack (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 8000512)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 3130, r, m⟩ (Counted r altHi altLo count m) := by
@@ -167,7 +167,7 @@ theorem twoDropBack (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top :
   rv_steps 1 code ex room [vecAt, first, last]
   refine enterSlice dropSlice dropCode 0 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, alt, altEnd, at_, ratio,
-    elements out (show count ≤ 100000 by omega)]
+    elements out (show count ≤ 10000000 by omega)]
   exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.CoreEval

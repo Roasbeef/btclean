@@ -205,8 +205,9 @@ private theorem pullFill (fixed : EvalFixed p H lib S base start cell E)
 /-- The copy of the top element goes to the main stack. -/
 theorem fromAltPush (fixed : EvalFixed p H lib S base start cell E)
     (i : SideItem H start E side item ptr c bytes)
-    (h : Stage H S base start E (side ++ mine) (k + 2) u.mem n old room last out cap rows [])
-    (few : rows.length ≤ 1100) (site : PullSite E (evalEntry + 3174) (nextPlace out rows) u)
+    (h : Stage H S base start E (side ++ mine) (k + 1 + growth rows.length cap) u.mem n old room
+      last out cap rows [])
+    (few : rows.length ≤ 4000000) (site : PullSite E (evalEntry + 3174) (nextPlace out rows) u)
     (from_ : u.regs 8 = item) (stop : u.regs 14 = out + word (24 * cap))
     (short : bytes.length ≤ 520)
     (next : Pulled p H lib post S base start E (side ++ mine) k n (bytes :: stackItems rows)) :
@@ -220,7 +221,8 @@ theorem fromAltPush (fixed : EvalFixed p H lib S base start cell E)
   dsimp only at *
   subst pcE
   by_cases full : rows.length = cap
-  · obtain ⟨w, path, pcW, link, keptW, dst, pos, src, same⟩ := fromAltFull linked
+  · rw [growth_full full.ge] at h
+    obtain ⟨w, path, pcW, link, keptW, dst, pos, src, same⟩ := fromAltFull linked
       hold.all.2.2.2.1 from_ r20 (stop.trans (by rw [nextPlace, full]))
     have holdW := hold.keep keptW
     rw [← same] at h
@@ -241,6 +243,7 @@ theorem fromAltPush (fixed : EvalFixed p H lib S base start cell E)
     exact .code pathZ (next z old room last array _ _ ⟨pcZ, holdV.keep keptZ⟩ z13 z26
       stackItems_snoc (same.symm ▸ stageV))
   have some := lt_of_le_of_ne h.stack.fits full
+  rw [growth_free some] at h
   have write := placeWrite fixed h some
   obtain ⟨w, path, keep, kept, regs, rest⟩ := fromAltBlank linked from_ r20 stop
     (nextPlace_ne h some) write (place_even h.even rows) header i.even source.first source.last

@@ -54,7 +54,7 @@ theorem firstPassed (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (value : (r 0).truncate 8 = 1#8)
     (word_ : readLE m (sp + 88#64) 4 = flags) (on : flags &&& 1#64 = 1)
     (first : readLE m (sp + 112#64) 8 = out)
-    (last : readLE m (sp + 120#64) 8 = out + word (24 * n)) (small : n ≤ 2304) :
+    (last : readLE m (sp + 120#64) 8 = out + word (24 * n)) (small : n ≤ 8000512) :
     CheckedArrives p ⟨verifyEntry + 324, r, f, m, fs⟩ (fun t =>
       t.pc = (if n = 0 then verifyEntry + 396 else verifyEntry + 1264) ∧ t.fsBase = fs ∧
       t.regs 4 = sp ∧ t.regs 5 = sp + 752#64 ∧ t.regs 15 = r 15 ∧ t.regs 3 = out ∧

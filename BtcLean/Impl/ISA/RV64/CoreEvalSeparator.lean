@@ -132,7 +132,7 @@ theorem Between.separator
     (around : EvalAround p H lib S base start cell E table tx cache ctx c encode pair)
     (exec : EvalExec S E) (h : Between H S base start E mine (k + n) m s L)
     (cursor : E.cursor = E.data + word next) (inside : next ≤ E.code.length)
-    (open_ : s.conditions.length ≤ 32768) (position : s.opcodePosition < 2 ^ 32)
+    (open_ : s.conditions.length ≤ 4000000) (position : s.opcodePosition < 2 ^ 32)
     (hold : EvalHold (E.during s L) r) (code : r 11 = word (0xab : UInt8).toNat)
     (done : s.conditions.all id = true →
       Handled p H lib post S base start E mine k (handle c 0xab data next s))
@@ -179,7 +179,7 @@ theorem separatorRuns : OpcodeRuns 0 0xab := by
     around at_ _ done
   have live : s.conditions.all id = true := at_.reached.resolve_right (by decide)
   have fixed := around.fixed
-  have h := at_.between
+  have h := at_.between.fewer
   have linked := fixed.linked.work fixed.ses h.stage.work
   have cell (o : Word) (i : Nat) (w : Word) (mem : (o, i, w) ∈ (E.during s L).cells) :
       readLE u.mem (E.sp + o) i = w := h.stage.cells _ mem

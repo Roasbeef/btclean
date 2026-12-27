@@ -54,7 +54,7 @@ private theorem insertReturn (ses : Session p H lib S base cell)
     (some : array ≠ 0) (even : array.toNat % 8 = 0)
     (next : InsertNext p H lib post S base sp g back vec out cap rows i bytes mine k m) :
     Served p lib post t := by
-  have small : rows.length ≤ 1152 := h.full.trans_le h.small
+  have small : rows.length ≤ 4000256 := h.full.trans_le h.small
   have write : Span p.writable vec 24 := span_part ses.write h.inside ses.gap
   have length := insertRow_length (row := ⟨a, bytes.length, bytes⟩) h.place
   obtain ⟨w, path, siteW, keep, first, last, stop⟩ :=
@@ -102,7 +102,7 @@ private theorem insert_order (rest : List (Word × Nat)) :
 
 /-- The sized delete takes the old outer block. -/
 private theorem insertFree (ses : Session p H lib S base cell) (frame : StackFrame S 4096 112 sp)
-    (small : rows.length ≤ 1152) (le : i ≤ rows.length) (some : cap ≠ 0) (few : cap ≤ 1152)
+    (small : rows.length ≤ 4000256) (le : i ≤ rows.length) (some : cap ≠ 0) (few : cap ≤ 4000256)
     (fits : ∀ v ∈ P.vals, (v.1 - 8#64).toNat + 8 ≤ 104) (even : P.freed.toNat % 2 = 0)
     {q : Nat → Word} (call : Calling sp q heap (HeapService.delete).base P.freed t)
     (arg : t.regs 10 = out) (count : t.regs 11 = word (24 * cap))
@@ -159,7 +159,7 @@ private theorem insertRelease (ses : Session p H lib S base cell)
       (stackBlocks out cap rows ++ mine) k array a v)
     (next : InsertNext p H lib post S base sp g back vec out cap rows i bytes mine k m) :
     Served p lib post v := by
-  have small : rows.length ≤ 1152 := h.full.trans_le h.small
+  have small : rows.length ≤ 4000256 := h.full.trans_le h.small
   have old := h.kept frame work (filled.trail.keeps.mono (by simp))
   have ownArray : (array, 24 * grown rows.length) ∈ scriptBlocks a bytes.length ++
       (array, 24 * grown rows.length) :: (stackBlocks out cap rows ++ mine) := by simp
@@ -235,7 +235,8 @@ theorem insertStack (ses : Session p H lib S base cell)
     (code : InsertCode p Code P cell sp vec out item ptr (readLE base cell 8) back g i
       rows.length bytes.length) (frame : StackFrame S 4096 112 sp)
     (h : Insertion p H S sp u.mem vec out cap rows i item ptr c bytes)
-    (work : HeapWork H S base u.mem (stackBlocks out cap rows ++ mine) (k + 2))
+    (work : HeapWork H S base u.mem (stackBlocks out cap rows ++ mine)
+      (k + 1 + units (24 * grown rows.length)))
     (enter : CheckedArrives p u (fun t =>
       Calling sp P.outerRegs t.mem (HeapService.new).base P.outerBack t ∧
       t.regs 10 = word (24 * grown rows.length) ∧ Changes [insertFrame sp] u.mem t.mem ∧

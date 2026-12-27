@@ -80,7 +80,7 @@ theorem agree_taproot (services : Services p H lib S base encode pair)
     (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine
-      (k + scriptRequests (cost + rows.length + 1) (24 * 2) n (24 * n)) u)
+      (k + scriptRequests (cost + witnessUnits R.items + 1) (24 * 2) n (24 * n)) u)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionOneScript program)
     (size : program.length = 32)
@@ -95,10 +95,10 @@ theorem agree_taproot (services : Services p H lib S base encode pair)
     (at_.lock.trans pk ▸ witnessProgram_versionOne size) (fun _ => ?_) next
   · simpa using eval_simple_length (at_.sig ▸ simple) (by simpa using few) done
   · have runs : Runs p H lib S base R.cell program (X86.Eval.Consensus.argument flags) P.this
-        R.witness (cost + rows.length) _ :=
+        R.witness (cost + stackUnits rows) _ :=
       CoreTaproot.runs_taproot services.sha order cover services.faithful spend tools tap items
         size leaf
-    rw [bytes, this, ← main.flagsArg] at runs
+    rw [stackUnits_items, bytes, this, ← main.flagsArg] at runs
     exact fun {_ _ _ _ _} => Runs.native runs
 
 /-- The checker and the transaction as the timelock opcodes read them. -/
@@ -137,7 +137,7 @@ theorem agree_taproot_every (throws : Throws p H lib S base)
     (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine (k + scriptRequests
-      (tapscriptNeed 402 32768 + rows.length + 1) (24 * 2) n (24 * n)) u)
+      (tapscriptNeed 402 (longest R.items) + witnessUnits R.items + 1) (24 * 2) n (24 * n)) u)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionOneScript program)
     (size : program.length = 32)
@@ -146,8 +146,8 @@ theorem agree_taproot_every (throws : Throws p H lib S base)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
   agree_taproot services order cover fixed code main spend this tools tap items bytes p2sh on at_
-    entry simple few pk size (leafRuns_every services cover spend (this ▸ main.timelock)
-      fun _ => throws) next
+    entry simple few pk size (bytes ▸ leafRuns_every services cover spend
+      (this ▸ main.timelock) fun _ => throws) next
 
 /-- Bitcoin Core on RV64 agrees with the Script rule for every P2TR output,
 every witness and every simple unlocking script, when the tapscript that the
@@ -163,7 +163,7 @@ theorem agree_taproot_loop (services : Services p H lib S base encode pair)
     (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine (k + scriptRequests
-      (tapscriptNeed 402 32768 + rows.length + 1) (24 * 2) n (24 * n)) u)
+      (tapscriptNeed 402 (longest R.items) + witnessUnits R.items + 1) (24 * 2) n (24 * n)) u)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionOneScript program)
     (size : program.length = 32)
@@ -173,7 +173,7 @@ theorem agree_taproot_loop (services : Services p H lib S base encode pair)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
   agree_taproot services order cover fixed code main spend this tools tap items bytes p2sh on at_
-    entry simple few pk size (leafRuns_loop services cover spend (this ▸ main.timelock)
-      (bytes ▸ numbers)) next
+    entry simple few pk size (bytes ▸ leafRuns_loop services cover spend
+      (this ▸ main.timelock) (bytes ▸ numbers)) next
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

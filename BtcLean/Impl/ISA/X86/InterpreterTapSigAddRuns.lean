@@ -162,7 +162,7 @@ private theorem sigAddOperands {table tx cache : Word} {pair : Nat → Nat → V
     (held : ExecHeld start u.mem E.exec E.single s)
     (weight : 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (h : Stage H S base start E mine k u.mem n old room last out cap
-      (front ++ [sig] ++ [num] ++ [key]) []) (few : front.length ≤ 1100)
+      (front ++ [sig] ++ [num] ++ [key]) []) (few : front.length ≤ 4000000)
     (site : EvalSite fs E (evalEntry + 5483) u)
     (number : Script.ScriptNum.read false 4 num.bytes = some v₀)
     (next : ∀ v returned, v.pc = evalEntry + 20546 → v.regs 4 = E.sp - 32#64 →
@@ -265,14 +265,14 @@ private theorem pop_back : evalEntry + 20572 + 8#64 = evalEntry + 20580 ∧
 push of the sum, or the failure. -/
 private theorem sigAddAfter {returned : Bool} {v₀ : Int} {code : Nat} {v : State}
     (numeric : Numeric p H S base) (fixed : EvalFixed p H lib S base start fs E)
-    (h : Stage H S base start E mine (k + 5) v.mem n old room last out cap
-      (front ++ [sig] ++ [num] ++ [key]) [])
+    (h : Stage H S base start E mine (k + (5 + wide (front ++ [sig] ++ [num] ++ [key]).length))
+      v.mem n old room last out cap (front ++ [sig] ++ [num] ++ [key]) [])
     (pcV : v.pc = evalEntry + 20546) (top : v.regs 4 = E.sp - 32#64)
     (frame : v.regs 5 = E.sp + 1840#64) (script : v.regs 12 = E.script) (tls : v.fsBase = fs)
     (df : v.directionFlag = false)
     (answer : (v.regs 0).truncate 8 = if returned then 1#8 else 0#8)
     (numAt : readLE v.mem (E.sp + 264#64) 8 = BitVec.ofInt 64 v₀) (small : v₀.natAbs < 2 ^ 31)
-    (few : front.length ≤ 1100)
+    (few : front.length ≤ 4000000)
     (good : returned = true → ∃ bit : Bool,
       readLE v.mem (E.sp + 179#64) 1 = (if bit then 1#64 else 0#64) ∧
       Checking p H lib post S base start fs E mine k n
@@ -341,8 +341,9 @@ private theorem sigAddAfter {returned : Bool} {v₀ : Int} {code : Nat} {v : Sta
     (fixed.linked.work fixed.ses h.work) room' topX (regs.2.1.trans g5)
     (regs.2.2.1.trans g12) (regs.2.2.2.2.1.trans g14)
     ((quiet 179#64 1 (by decide)).trans bitAt) ((quiet 264#64 8 (by decide)).trans numAt)
-  refine .code path (h.pushNumber numeric fixed (by decide) (by decide) call
-    (path.direction.trans df3) (by decide) r7 (r6.trans (sum_word bit v₀)) ?_ (by omega) push
+  refine .code path ((h.readyNumber (by simp; omega)).pushNumber numeric fixed (by decide)
+    (by decide) call (path.direction.trans df3) (by decide) r7 (r6.trans (sum_word bit v₀)) ?_
+    (by omega) push
     fun w out' cap' row site same _ stage => Checking.pushed fixed checking site same stage)
   cases bit <;> simp <;> omega
 
@@ -408,7 +409,7 @@ theorem tapSigAddRun {table tx cache : Word} {pair : Nat → Nat → Vector UInt
           room' last' out' cap' rows')
         (.inl ⟨siteV.move rfl rfl, r13⟩) r15 r14 status
         (between.resume (z := E.cursor) fixed exec rfl stage)
-    exact .code path (Failing.next (j := 5) failing fixed0 (h0.changes fixed0 keep (by decide)
+    exact .code path (Failing.next (j := _) failing fixed0 (h0.changes fixed0 keep (by decide)
       (by decide)) (script ▸ failed) (path.direction.trans df) (by decide))
   · have stack := items
     rw [stackItems_snoc, stackItems_snoc, stackItems_snoc] at stack
@@ -435,7 +436,7 @@ theorem tapSigAddRun {table tx cache : Word} {pair : Nat → Nat → Vector UInt
         ([(E.exec, E.execSize)] ++
           stageBlocks old room out cap (front ++ [sig] ++ [num] ++ [key]) []))
       heldS rfl rfl rfl
-    have few' : front.length ≤ 1100 := by
+    have few' : front.length ≤ 4000000 := by
       simp only [List.length_append, List.length_singleton] at few
       omega
     refine sigAddOperands around1 exec1 tap objects1 (ExecHeld.self heldS) weight h1 few'

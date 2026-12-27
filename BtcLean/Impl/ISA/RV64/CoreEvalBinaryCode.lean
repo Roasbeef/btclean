@@ -72,7 +72,7 @@ theorem binaryShort (linked : Linked p m) (room : Room p 65776 1744 0 sp)
   exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply], rfl, rfl, rfl, rfl⟩
 
 /-- The element count from the size in bytes. -/
-private theorem counted (small : count ≤ 100000) :
+private theorem counted (small : count ≤ 10000000) :
     (word (24 * count)).sshiftRight 3 * third = word count := by
   simpa using elements 0 small
 
@@ -86,7 +86,7 @@ private theorem lower_index (count : Nat) :
 theorem binaryEnter (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 2))) (small : count ≤ 2000)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 2))) (small : count ≤ 8000000)
     (minimal : readLE m (sp + 104#64) 8 = 0)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8) :
     CheckedArrives p ⟨evalEntry + 1460, r, m⟩ (fun t => t.pc = coreRV64ReadNumberBase ∧
@@ -101,7 +101,7 @@ theorem binaryEnter (linked : Linked p m) (room : Room p 65776 1744 0 sp)
   refine enterSlice frontSlice frontCode 0 linked rfl (by decide) fun code ex => ?_
   rv_steps 3 code ex room [top, vecAt, first, last, at_, ratio, X86.Counts.distance,
     X86.Counts.value (n := 24 * (count + 2)) (by omega), show (24#64 : Word).toNat = 24 from rfl,
-    more, counted (show count + 2 ≤ 100000 by omega), lower_index count,
+    more, counted (show count + 2 ≤ 10000000 by omega), lower_index count,
     X86.Counts.value (n := count) (by omega), X86.Counts.value (n := count + 2) (by omega),
     show ¬count + 2 ≤ count by omega]
   refine enterSlice readsSlice readsCode 0 whole rfl (by decide) fun code ex => ?_
@@ -117,7 +117,7 @@ theorem binaryNext (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000511)
     (minimal : readLE m (sp + 104#64) 8 = 0) :
     CheckedArrives p ⟨evalEntry + 6710, r, m⟩ (fun t => t.pc = coreRV64ReadNumberBase ∧
       t.regs 1 = evalEntry + 6740 ∧ t.regs 10 = sp + 256#64 ∧ t.regs 11 = head ∧
@@ -135,7 +135,7 @@ theorem binaryNext (linked : Linked p m) (room : Room p 65776 1744 0 sp)
 theorem binaryPop (linked : Linked p m) (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (writeVec : Span p.writable vec 24) (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000511)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
@@ -181,7 +181,7 @@ theorem binaryAgain (linked : Linked p m) (vecAt : r 9 = vec) (read : Span p.rea
 theorem binaryPopLower (linked : Linked p m) (vecAt : r 9 = vec)
     (writeVec : Span p.writable vec 24) (even : vec.toNat % 8 = 0) (r13 : r 13 = out)
     (r15 : r 15 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 8000511)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :

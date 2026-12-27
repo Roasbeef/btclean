@@ -95,7 +95,7 @@ theorem ExecuteStage.now (h : ExecuteStage H S base start C mine k m vals out ca
 
 /-- The finished copy is a script stack once its end is stored. -/
 theorem ExecuteStage.of_copy (fixed : ExecuteFixed p H lib S base C)
-    (few : rows.length ≤ 2304) (some : new ≠ 0) (even : new.toNat % 8 = 0) (none : rows ≠ [])
+    (few : rows.length ≤ 4000000) (some : new ≠ 0) (even : new.toNat % 8 = 0) (none : rows ≠ [])
     (count : done.length = rows.length)
     (h : ExecuteCopy H S base start C mine k m new rows done []) :
     ExecuteStage H S base start C mine k
@@ -109,7 +109,7 @@ theorem ExecuteStage.of_copy (fixed : ExecuteFixed p H lib S base C)
     refine h.state.cells.changes keep (spots_apart ?_)
     simp only [ExecuteCall.opened, ExecuteCall.cells, cellSlots, List.map_cons, List.map_nil]
     decide
-  have h1 := h.frame fixed few keep (by decide) cells
+  have h1 := h.frame fixed (few.trans (by decide)) keep (by decide) cells
   have pos := List.length_pos_iff.mpr none
   refine ⟨?_, ⟨?_, ?_, ?_, by omega, by omega,
     ⟨fun eq => absurd eq (by omega), fun eq => absurd eq some⟩, h1.copied⟩, even⟩

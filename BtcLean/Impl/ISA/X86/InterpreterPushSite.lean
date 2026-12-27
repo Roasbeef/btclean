@@ -109,8 +109,9 @@ def PushSite (slot : Word) (start next : Nat → Nat)
     ⦃last : List UInt8⦄ ⦃out : Word⦄ ⦃cap : Nat⦄ ⦃rows : List StackRow⦄ ⦃vs : List Spare⦄
     ⦃t : Word⦄ ⦃bytes : List UInt8⦄ ⦃u : State⦄ ⦃post : State → Prop⦄,
     EvalFixed p H lib S base init fs E →
-    Loaded H S base init E mine (k + 2) u.mem n old room last out cap rows vs [] →
-    ⟨slot, t, bytes⟩ ∈ vs → bytes.length ≤ 520 → rows.length ≤ 1152 →
+    Loaded H S base init E mine (k + 1 + growth rows.length cap) u.mem n old room last out cap rows
+      vs [] →
+    ⟨slot, t, bytes⟩ ∈ vs → bytes.length ≤ 520 → rows.length ≤ 4000256 →
     EvalSite fs E (evalEntry + BitVec.ofNat 64 (start bytes.length)) u →
     pre E.vec (nextPlace out rows) (out + word (24 * cap)) bytes.length u.regs →
     (∀ v out' cap' a, Loaded H S base init E mine k v.mem n old room last out' cap'
@@ -124,14 +125,21 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {k n room cap : Nat} {last bytes : List UInt8} {rows : List StackRow} {vs : List Spare}
   {g : Nat → Word} {u : State} {post : State → Prop}
 
+/-- The room for one push of an opcode that saw a stack of `i` elements. -/
+theorem Loaded.ready {i : Nat} (h : Loaded H S base init E mine (k + (2 + share i)) m n old room
+    last out cap rows vs []) (le : rows.length ≤ i + 2) : Loaded H S base init E mine
+      (k + 1 + growth rows.length cap) m n old room last out cap rows vs [] :=
+  h.less (by have := growth_share cap le; omega)
+
 /-- The call of the insertion with a full stack and a vector in the frame. -/
 theorem Loaded.grow (fixed : EvalFixed p H lib S base init fs E)
-    (h : Loaded H S base init E mine (k + 2) u.mem n old room last out cap rows vs [])
+    (h : Loaded H S base init E mine (k + 1 + units (24 * grown rows.length)) u.mem n old room last
+      out cap rows vs [])
     (mem : ⟨slot, t, bytes⟩ ∈ vs) (short : bytes.length ≤ 520)
     (call : Calling E.sp fs g m growEntry back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (dst : u.regs 7 = E.vec)
     (pos : u.regs 6 = nextPlace out rows) (src : u.regs 2 = E.sp + slot)
-    (full : rows.length = cap) (few : rows.length ≤ 1152)
+    (full : rows.length = cap) (few : rows.length ≤ 4000256)
     (next : ∀ v out' cap' a, CallSite E.sp fs g back v →
       Loaded H S base init E mine k v.mem n old room last out' cap'
         (rows ++ [⟨a, bytes.length, bytes⟩]) vs [] → Served p lib post v) :
@@ -191,6 +199,7 @@ theorem PushSite.of (startC : PushStart slot start hold got grown pre goodGrow g
     obtain ⟨ok, call, dst, pos, src⟩ := req
     have now := h.calls fixed ((link_changes call).parts
       (List.forall_mem_singleton.mpr ⟨_, List.mem_cons_self, .offsets (by decide)⟩))
+    rw [growth_full full.ge] at now
     refine now.grow fixed mem short call dfV user.2.2 dst pos src full few
       fun z out' cap' a siteZ grew => ?_
     have bodyZ := grew.stage.body fixed
@@ -220,7 +229,8 @@ theorem PushSite.of (startC : PushStart slot start hold got grown pre goodGrow g
         exact .inl req.1.mem
       · rw [Requested, ite_eq_right none] at req
         exact .inr (link_changes req.1)
-    have ready : Loaded H S base init E mine (k + 2) v.mem n old room last out cap rows vs [] := by
+    have ready : Loaded H S base init E mine (k + 1 + growth rows.length cap) v.mem n old room last
+        out cap rows vs [] := by
       rcases same with same | link
       · exact same ▸ now
       · exact now.calls fixed (link.parts
@@ -230,7 +240,7 @@ theorem PushSite.of (startC : PushStart slot start hold got grown pre goodGrow g
       · rw [same]
       · exact link.read (Clear.apart (r := (E.sp + 56#64, 8)) (List.forall_mem_singleton.mpr
           (show SlotsApart (18446744073709551608#64, 8) (56#64, 8) by decide).spots))
-    refine ready.copy fixed source target short spill (gotC p)
+    refine ready.fewer.copy fixed source target short spill (gotC p)
       (holdC some short (g5.trans frameU) ok) (backC p _ _ _ _ _ _ g t _) ⟨user.1, user.2.1⟩
       req dfV rfl fun x b drafted siteX r1 dfX _ => ?_
     have bodyX := drafted.loaded.stage.body fixed
@@ -245,7 +255,7 @@ theorem PushSite.of (startC : PushStart slot start hold got grown pre goodGrow g
     refine .code pathZ (goal z out cap b ?_ ⟨siteZ.pc, siteZ.top, z5.trans x5, z12.trans x12,
       siteZ.tls, pathZ.direction.trans dfX⟩ ?_)
     · rw [siteZ.mem]
-      refine (drafted.push fixed some (keep'.parts ?_) a0 a16 a8 end_).fewer
+      refine (drafted.push fixed some (keep'.parts ?_) a0 a16 a8 end_)
       exact List.forall_mem_cons.mpr ⟨⟨_, List.mem_cons_self, .refl⟩, List.forall_mem_cons.mpr
         ⟨⟨_, List.mem_cons_of_mem _ List.mem_cons_self, .refl⟩, List.forall_mem_singleton.mpr
           ⟨(E.sp + 56#64, 8), List.mem_cons_of_mem _ (List.mem_cons_of_mem _ spill_), .refl⟩⟩⟩

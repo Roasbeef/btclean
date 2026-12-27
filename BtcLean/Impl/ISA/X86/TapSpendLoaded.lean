@@ -117,14 +117,14 @@ theorem tapMain (spent : LoadedInput coins i tx input coin)
   flagsArg := rfl
 
 /-- The witness and the data of its signature hash. -/
-theorem tapWitness (spent : LoadedInput coins i tx input coin)
+theorem tapWitness {zero : Prop} (spent : LoadedInput coins i tx input coin)
     (outputs : SpentLimits (coins.map Coin.output))
     (held : Reserved H (tapCaller flags f coins i tx input coin).mem) :
     Witness.WitnessSpend permissions H stack (tapCaller flags f coins i tx input coin).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) coreAMD64TransactionCheckerSlot Core.Legacy.transaction
-      cacheAt rowsAt (rowsOf (tx.inputWitness i)) (inputSpend coins i tx) where
-  spend := tapWitnessSpending (ctx := inputSpend coins i tx) spent.small spent.limits
+      cacheAt rowsAt (rowsOf (tx.inputWitness i)) (inputSpend coins i tx) zero where
+  spend := fun _ _ => tapWitnessSpending (ctx := inputSpend coins i tx) spent.small spent.limits
     spent.valid spent.amount spent.paid outputs spent.witness held
   input := tapInput (ctx := inputSpend coins i tx) held spent.small outputs spent.witness
     spent.index

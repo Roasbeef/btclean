@@ -45,13 +45,11 @@ private theorem stackMore {op : UInt8} {cost cost' : Nat} (runs : StackRuns cost
     (le : cost ≤ cost') : StackRuns cost' op := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
     rows next s u post around at_ numbers done
-  have stage := at_.stage
-  rw [show k + cost' = k + cost + (cost' - cost) by omega] at stage
-  exact runs around { at_ with stage := stage.fewer } numbers done
+  exact runs around (at_.less (by omega)) numbers done
 
 /-- Each of these handlers has the result of the reference on the main stack. -/
 private theorem arithmeticStack {op : UInt8} (listed : op ∈ arithmeticOpcodes) :
-    StackRuns 5 op := by
+    StackGrows 5 op := by
   simp only [arithmeticOpcodes, List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
     at listed
   rcases listed with (((small | rfl | rfl) | unary) | binary) | rfl
@@ -63,12 +61,12 @@ private theorem arithmeticStack {op : UInt8} (listed : op ∈ arithmeticOpcodes)
   · rcases eq_or_ne op 0x9d with rfl | other
     · exact numEqualVerifyRuns
     · exact binaryRuns binary other
-  · exact stackMore withinRuns (by decide)
+  · exact StackRuns.grows (stackMore withinRuns (by decide))
 
 /-- Each of these handlers has the result of the reference and makes at most
 five requests for storage. -/
 theorem arithmeticRuns {op : UInt8} (listed : op ∈ arithmeticOpcodes) : OpcodeRuns 5 op :=
-  StackRuns.opcode (arithmeticPlain op listed).1 (arithmeticStack listed)
+  StackGrows.opcode (arithmeticPlain op listed).1 (arithmeticStack listed)
     (arithmeticPlain op listed).2
 
 end BtcLean.Impl.ISA.X86.Interpreter

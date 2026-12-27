@@ -52,6 +52,11 @@ theorem Loaded.fewer (h : Loaded H S base start E mine (k + j) m n old room last
     more) : Loaded H S base start E mine k m n old room last out cap rows vs more :=
   { h with stage := h.stage.fewer }
 
+/-- The same for any smaller number. -/
+theorem Loaded.less {i : Nat} (h : Loaded H S base start E mine i m n old room last out cap rows vs
+    more) (le : k ≤ i) : Loaded H S base start E mine k m n old room last out cap rows vs more :=
+  { h with stage := h.stage.less le }
+
 /-- The blocks of a vector belong to the state. -/
 theorem Loaded.own (mem : v ∈ vs) : ∀ b ∈ scriptBlocks v.ptr v.bytes.length,
     b ∈ more ++ vs.flatMap Spare.blocks := fun _ own =>

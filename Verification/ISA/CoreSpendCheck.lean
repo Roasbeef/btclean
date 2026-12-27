@@ -1,12 +1,12 @@
-import BtcLean.Impl.ISA.RV64.Replay
-import BtcLean.Impl.ISA.X86.Replay
 import BtcLean.Impl.ISA.EvalImages
 import BtcLean.Impl.ISA.MemmoveImage
+import BtcLean.Impl.ISA.RV64.Replay
+import BtcLean.Impl.ISA.RV64.Tactic
+import BtcLean.Impl.ISA.RV64.VerifySavedWitness
+import BtcLean.Impl.ISA.RV64.VerifyWitnessMemory
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.TokenizerImages
-import BtcLean.Impl.ISA.RV64.Tactic
-import BtcLean.Impl.ISA.RV64.VerifyWitnessMemory
-import BtcLean.Impl.ISA.RV64.VerifySavedWitness
+import BtcLean.Impl.ISA.X86.Replay
 import BtcLean.Impl.ISA.X86.Tactic
 import BtcLean.Impl.ISA.X86.VerifySavedWitness
 
@@ -108,7 +108,8 @@ private def deleteCodeRV (s : State) : Except String Unit := do
       throw "Missing or changed sized delete entry."
 
 -- Keep writes in a finite map until a runtime transition supplies a new memory.
-private def runRVSteps (target : Word) (linkedNew spill : Bool) (current : RV64.Replay) (calls : Nat)
+private def runRVSteps (target : Word) (linkedNew spill : Bool) (current : RV64.Replay)
+    (calls : Nat)
     (requests : List Request) :
     Nat → Except String (State × Nat)
   | 0 => .error "fuel"
@@ -457,7 +458,8 @@ private def checkSavedRV : IO Unit := do
 
 private def checkRV (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
     (flags witness err : Word) : IO Unit := do
-  let (r, m, fills, heap, expected, verdict) := rvFixture op sigIndirect pkIndirect flags witness err
+  let (r, m, fills, heap, expected, verdict) :=
+    rvFixture op sigIndirect pkIndirect flags witness err
   if op == some 1 && !sigIndirect && !pkIndirect && flags == 0 && witness == 0 && err == 0x4000 then
     checkWitness "RV64" 32 r RV64.VerifyWitness.regs m RV64.VerifyWitness.parts
   let fuel := if op.isNone then 640 else 1800
@@ -1651,6 +1653,7 @@ def main : IO Unit := do
             for flags in [0, 1, 0x20e15] do
               CoreSpendCheck.checkX (some n) sigIndirect pkIndirect flags witness err
               CoreSpendCheck.checkRV (some n) sigIndirect pkIndirect flags witness err
-  IO.println "Both Core machines passed 1,224 OP_0 through OP_16 verdict, payload and frame checks each."
+  IO.println <| "Both Core machines passed 1,224 OP_0 through OP_16 verdict, " ++
+    "payload and frame checks each."
   IO.println "RV64 passed synthetic and linked operator new. x86-64 passed linked operator new."
   IO.println "All 102 additional RV64 delete stack reuse cases passed."

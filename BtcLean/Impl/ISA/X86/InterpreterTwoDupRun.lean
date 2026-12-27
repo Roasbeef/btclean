@@ -58,8 +58,8 @@ theorem twoDupFreeLow : FreeSite 384#64 (fun _ => 22846) 638 (fun _ _ _ => True)
   FreeSite.of twoDupFirstFree twoDupFirstFreed (by decide)
 
 /-- OP_2DUP. -/
-theorem twoDupRuns : StackRuns 6 0x6e := by
-  refine StackRuns.shuffle .twoDup 2 twoDupFew twoDupExit (by decide) rfl (fun _ _ _ _ => rfl)
+theorem twoDupRuns : StackGrows 6 0x6e := by
+  refine StackGrows.shuffle .twoDup 2 twoDupFew twoDupExit (by decide) rfl (fun _ _ _ _ => rfl)
     (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -70,15 +70,17 @@ theorem twoDupRuns : StackRuns 6 0x6e := by
   | [a, b], _ => ?_
   have result := done (stackItems (front ++ [a, b, a, b]))
     (by simp [stackItems, Script.Interpreter.shuffle])
+  replace h := h.less (k := k + (2 + share (front ++ [a, b]).length)
+    + (2 + share (front ++ [a, b]).length) + 2) (by unfold wide; omega)
   have shortA := h.short a (by simp)
   have shortB := h.short b (by simp)
   refine twoDupSaveLow (tail := [b]) fixed h.loaded rfl (by omega) (by simp) site trivial
     trivial fun v t h site r0 => ?_
   refine twoDupSaveTop (front := front ++ [a]) (row := b) (tail := []) fixed (by simpa using h) rfl
     (by simp) (by simp [Spare.header]) site r0 trivial fun v z h site r0 => ?_
-  refine twoDupPushLow fixed h (List.mem_cons_of_mem _ List.mem_cons_self) shortA (by simp; omega)
-    site r0 fun v out cap x h site r14 => ?_
-  refine twoDupPushTop fixed h List.mem_cons_self shortB (by simp; omega) site r14
+  refine twoDupPushLow fixed (h.ready (by simp)) (List.mem_cons_of_mem _ List.mem_cons_self) shortA
+    (by simp; omega) site r0 fun v out cap x h site r14 => ?_
+  refine twoDupPushTop fixed (h.ready (by simp)) List.mem_cons_self shortB (by simp; omega) site r14
     fun v out cap y h site r3 => ?_
   refine twoDupFreeTop fixed h shortB site r3 fun v h site => ?_
   refine twoDupFreeLow fixed h shortA site trivial fun v h site => ?_

@@ -26,8 +26,8 @@ open CoreSpend
 set_option maxRecDepth 65536
 
 /-- OP_2ROT. -/
-theorem twoRotRuns : StackRuns 6 0x71 := by
-  refine StackRuns.shuffle .twoRot 6 (pc := 4110) twoRotFew (by decide)
+theorem twoRotRuns : StackGrows 6 0x71 := by
+  refine StackGrows.shuffle .twoRot 6 (pc := 4110) twoRotFew (by decide)
     (by decide +kernel) (fun _ _ _ _ => rfl) (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -42,6 +42,8 @@ theorem twoRotRuns : StackRuns 6 0x71 := by
   | [a, b, c, d, e, x], _ => ?_
   have result := done (stackItems (front ++ [c, d, e, x, a, b]))
     (by simp [stackItems, Script.Interpreter.shuffle])
+  replace h := h.less (k := k + (2 + share (front ++ [a, b, c, d, e, x]).length)
+    + (2 + share (front ++ [a, b, c, d, e, x]).length) + 2) (by unfold wide; omega)
   have shortA := h.short a (by simp)
   have shortB := h.short b (by simp)
   have size_ : (front ++ [a, b, c, d, e, x]).length = front.length + 6 := by simp
@@ -60,10 +62,10 @@ theorem twoRotRuns : StackRuns 6 0x71 := by
   simp only [twoRotReady] at site
   refine twoRotErase fixed h ?_ fun v h site => ?_
   · simpa [twoRotRegs, word, BitVec.add_assoc, Nat.mul_add, ← X86.Counts.add] using site
-  refine h.push (slot := 552#64) fixed (by simp) shortA (by simp; omega) spillSize
+  refine (h.ready (by simp)).push (slot := 552#64) fixed (by simp) shortA (by simp; omega) spillSize
     (twoRotPushA shortA (h.vecs ⟨552#64, s, a.bytes⟩ (by simp)).null room_ readVec evenVec site)
     fun v out cap _ site h => ?_
-  refine h.push (slot := 576#64) fixed (by simp) shortB (by simp; omega) spillSize
+  refine (h.ready (by simp)).push (slot := 576#64) fixed (by simp) shortB (by simp; omega) spillSize
     (twoRotPushB shortB (h.vecs ⟨576#64, t, b.bytes⟩ (by simp)).null room_ readVec evenVec site)
     fun v out cap _ site h => ?_
   refine twoRotFreeB.free .here (by decide) (by simp [saved]) fixed h shortB site

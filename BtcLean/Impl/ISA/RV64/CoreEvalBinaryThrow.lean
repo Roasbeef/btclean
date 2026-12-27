@@ -32,7 +32,7 @@ private theorem binaryBad (throwing : Throwing p H F lib S base) (helpers : Stac
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 3) u.mem n old room last out cap
       (front ++ [lower] ++ [upper]) [])
-    (site : EvalSite E (evalEntry + 1460) u) (few : front.length ≤ 1098)
+    (site : EvalSite E (evalEntry + 1460) u) (few : front.length ≤ 3999998)
     (bad : ScriptNum.read false 4 lower.bytes = none ∨
       (∃ a, ScriptNum.read false 4 lower.bytes = some a) ∧
         ScriptNum.read false 4 upper.bytes = none)

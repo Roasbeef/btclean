@@ -51,7 +51,7 @@ private theorem copyFill (world : ProgramSetting p H lib S base start C)
       readLE u.mem (C.sp + 344#64) 8 = q ∧ readLE u.mem (C.sp + 352#64) 4 = word cap))
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem (leafCells C)
       (scriptBlocks q cap)) (exec : TapData u.mem C.sp annex whole)
-    (small : code.length ≤ 32768) (read : Span p.readable a code.length)
+    (small : code.length ≤ 4000000) (read : Span p.readable a code.length)
     (data : ShaReply.argument u.mem a (word code.length) = code)
     (own : H.Owned base a code.length) (away : Apart S (a, code.length))
     (next : ∀ v, VerifySite (C.running vec src c) (programEntry + 1634) v →
@@ -118,7 +118,8 @@ private theorem copyFill (world : ProgramSetting p H lib S base start C)
 /-- The tapscript goes into the temporary object at offset 344. -/
 theorem tapCopy (world : ProgramSetting p H lib S base start C)
     (input : RowsInput H p.readable S base src rows) (scriptAt : rows[n]? = some script)
-    (h : Leaf p H S base start vec src C mine (k + 1) n annex script.bytes u)
+    (h : Leaf p H S base start vec src C mine (k + units script.bytes.length) n annex
+      script.bytes u)
     (next : ∀ v q cap, VerifySite (C.running vec src (n + 2)) (programEntry + 1634) v →
       HeapScript v.mem (C.sp + 344#64) q cap script.bytes → TapData v.mem C.sp annex script.bytes →
       FrameState H S base start programShape C.sp C.rest mine k v.mem (leafCells C)
@@ -154,7 +155,7 @@ theorem tapCopy (world : ProgramSetting p H lib S base start C)
       rw [same]
       exact X86.StackReads.spot .refl _ (by decide)
     have h2 := (h1.store (rs := []) (os := [(372#64, 4)]) fixed keep (by simp) (by decide)
-      (List.forall_mem_singleton.mpr (copy_apart _ (by simp))) leaf_clear.fits).fewer (j := 1)
+      (List.forall_mem_singleton.mpr (copy_apart _ (by simp))) leaf_clear.fits).fewer
     refine .code path (copyFill (cap := 0) world ⟨pcW, regsW⟩ r14 r15 ?_ (.inl ⟨short, rfl, rfl⟩)
       h2 (data1.keep keep (slotClear (o := 552#64) (by decide))) small now.source
       (input.now h2.work lt).data (input.rowOwned _ mem) (input.rowAway _ mem) fun v => next v _ _)
@@ -162,9 +163,9 @@ theorem tapCopy (world : ProgramSetting p H lib S base start C)
     exact (X86.StackReads.four ..).trans (low _ (by omega))
   · rw [ite_eq_right short] at rest
     obtain ⟨pcT, link, size⟩ := rest
-    refine h1.request fixed leaf_clear ⟨pcT, rfl, link, held (2, _) (by
+    refine h1.requestLarge fixed leaf_clear ⟨pcT, rfl, link, held (2, _) (by
       simp [ProgramCall.fetching, ProgramCall.running, ProgramCall.live]), fun _ _ => rfl⟩
-      (by decide) size (by omega) (by unfold heapLimit; omega) fun v site some _ held3 h3 => ?_
+      (by decide) size (by omega) (by unfold largeLimit; omega) fun v site some _ held3 h3 => ?_
     have regs := returnRegs held site fetchingOwn
     have linked := world.linked.work fixed.ses h3.work
     have data3 := data1.held held3 (h1.work.owned (r := (C.sp + 552#64, 74))

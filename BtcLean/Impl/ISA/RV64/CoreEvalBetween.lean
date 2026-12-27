@@ -75,4 +75,9 @@ theorem Between.fewer (h : Between H S base start E mine (k + j) m s L) :
     Between H S base start E mine k m s L :=
   { h with stage := h.stage.fewer }
 
+/-- The same for any smaller number. -/
+theorem Between.less {i : Nat} (h : Between H S base start E mine i m s L) (le : k ≤ i) :
+    Between H S base start E mine k m s L :=
+  { h with stage := h.stage.less le }
+
 end BtcLean.Impl.ISA.RV64.CoreEval

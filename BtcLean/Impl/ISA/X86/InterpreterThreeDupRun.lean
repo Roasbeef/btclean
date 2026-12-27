@@ -77,8 +77,8 @@ theorem threeDupFreeLow : FreeSite 448#64 (fun _ => 19400) 638 (fun _ _ _ => Tru
   FreeSite.of threeDupFirstFree threeDupFirstFreed (by decide)
 
 /-- OP_3DUP. -/
-theorem threeDupRuns : StackRuns 9 0x6f := by
-  refine StackRuns.shuffle .threeDup 3 threeDupFew threeDupExit (by decide) rfl
+theorem threeDupRuns : StackGrows 9 0x6f := by
+  refine StackGrows.shuffle .threeDup 3 threeDupFew threeDupExit (by decide) rfl
     (fun _ _ _ _ => rfl) (fun stack few => ?_) ?_
   · match stack, few with
     | [], _ => rfl
@@ -90,6 +90,9 @@ theorem threeDupRuns : StackRuns 9 0x6f := by
   | [a, b, c], _ => ?_
   have result := done (stackItems (front ++ [a, b, c, a, b, c]))
     (by simp [stackItems, Script.Interpreter.shuffle])
+  replace h := h.less (k := k + (2 + share (front ++ [a, b, c]).length)
+    + (2 + share (front ++ [a, b, c]).length)
+    + (2 + share (front ++ [a, b, c]).length) + 3) (by unfold wide; omega)
   have shortA := h.short a (by simp)
   have shortB := h.short b (by simp)
   have shortC := h.short c (by simp)
@@ -100,12 +103,12 @@ theorem threeDupRuns : StackRuns 9 0x6f := by
   refine threeDupSaveTop (front := front ++ [a, b]) (row := c) (tail := []) fixed
     (by simpa using h) rfl (by simp)
       (by simp [Spare.header]) site r0 trivial fun v w h site r0 => ?_
-  refine threeDupPushLow fixed h (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+  refine threeDupPushLow fixed (h.ready (by simp)) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
     List.mem_cons_self)) shortA (by simp; omega) site r0 fun v out cap x h site r15 => ?_
-  refine threeDupPushMid fixed h (List.mem_cons_of_mem _ List.mem_cons_self) shortB
-    (by simp; omega) site r15 fun v out cap x h site r15 => ?_
-  refine threeDupPushTop fixed h List.mem_cons_self shortC (by simp; omega) site r15
-    fun v out cap y h site r3 => ?_
+  refine threeDupPushMid fixed (h.ready (by simp)) (List.mem_cons_of_mem _ List.mem_cons_self)
+    shortB (by simp; omega) site r15 fun v out cap x h site r15 => ?_
+  refine threeDupPushTop fixed (h.ready (by simp)) List.mem_cons_self shortC (by simp; omega) site
+    r15 fun v out cap y h site r3 => ?_
   refine threeDupFreeTop fixed h shortC site r3 fun v h site => ?_
   refine threeDupFreeMid fixed h shortB site trivial fun v h site => ?_
   refine threeDupFreeLow fixed h shortA site trivial fun v h site => ?_
