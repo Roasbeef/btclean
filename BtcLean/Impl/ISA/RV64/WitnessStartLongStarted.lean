@@ -32,5 +32,7 @@ structure LongStarted (A : Ask) (J : Word → Prop) (cost : Nat) (script : List 
     ∀ i < script.length, Outside [(A.G.vm + 128, 24)] (text + word i)
   /-- The main stack. -/
   stack : Stacked A.G.p (fun x => A.G.I x ∨ J x) t.mem (A.G.vm + 296) main rows rest
+  /-- Its table has room for the items, but not much more. -/
+  room : rest.length ≤ rows ∧ rows ≤ 1003 + 2 * rest.length
 
 end BtcLean.Impl.ISA.RV64.WitnessStart

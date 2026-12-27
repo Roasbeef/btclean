@@ -2,7 +2,9 @@ import BtcLean.Impl.ISA.RV64.LongSupplies
 import BtcLean.Impl.ISA.RV64.LoopCrossNeeds
 import BtcLean.Impl.ISA.RV64.LoopInput
 import BtcLean.Impl.ISA.RV64.LoopNative
+import BtcLean.Impl.ISA.RV64.LoopLongCall
 import BtcLean.Impl.ISA.RV64.LoopNativeCall
+import BtcLean.Impl.ISA.RV64.LoopPressing
 import BtcLean.Impl.ISA.RV64.LoopWitnessNeeds
 
 /-!
@@ -29,7 +31,7 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Script
 
 variable {j : Job} {lib : Library} {S V E : Service} {spend : SpendContext} {index : Nat}
-  {scripts : Scripts} {mark : Word} {depth cost inner e sum deep big room : Nat} {w : Turn}
+  {scripts : Scripts} {mark : Word} {depth cost inner e sum deep big more room : Nat} {w : Turn}
   {link prog wit : Word} {program : List UInt8} {items : List Item} {s : State}
 
 /-- The code of verifyWitnessProgram and of its callees, on every table of the main stack. -/
@@ -99,12 +101,67 @@ theorem LoopNeeds.witnessed
   N.follows (version := .witnessV0) (by decide) (fun _ => W.program) small
     (show j.pl.count + 1 < 2 ^ 63 by omega) lined
 
+/-- The premises of the loop for a long witness, for any script of the list. -/
+theorem LoopNeeds.longs {d rate size count i cap : Nat} {table text : Word} {script : List UInt8}
+    (N : LoopNeeds j lib S V E spend index scripts mark depth cost inner e sum)
+    (W : WitnessNeeds j lib V E spend e sum inner deep big) (three : j.pl.rows = 1003)
+    (L : LongSupplies j.p lib j.H j.need d rate size) (few : count + 1 < 2 ^ 63) :
+    LongNeeds (j.next { j.ctx with script := script }
+      { j.pl with table := table, count := count, index := i, text := text, cap := cap }) lib deep
+        depth cost d rate := by
+  have C := W.toProgramCallNeeds.crosses N three L
+  have need := N.deep
+  have deep' := L.deep
+  exact {
+    three := C.three
+    code := C.code
+    stack := C.stack
+    grows := C.grows
+    price := C.price
+    deep := C.deep
+    error := fun I m extra =>
+      LoopImage.failure (G := idle j I m) (N.given I m extra).image N.calls
+    check := fun v m main rows extra =>
+      LoopImage.check (G := ground (j.moved main rows) v m) (N.given _ _ extra).image N.calls
+        N.engine.2
+    steps := fun arr text cap script main rows lined small =>
+      N.follows (version := .witnessV0) (by decide) (fun _ => W.program) small few lined
+    presses := fun arr text cap script main rows => by
+      let job : Job := movedJob (j.next { j.ctx with script := script }
+        { j.pl with table := table, count := count, index := i, text := text, cap := cap }) arr text
+          cap script main rows
+      let k : Job := { job with need := j.need - 176 }
+      have same : (k.pay job.fee).under 176 = job := by
+        change ({ job with need := j.need - 176 + 176 } : Job) = _
+        rw [Nat.sub_add_cancel (by omega)]
+        rfl
+      have number := N.fees.number
+      have verify := N.fees.verify 0 (by decide)
+      have done := pressing_of (j := k) (F := job.fee) (bulk := j.fee + (2 * rows + 1) * rate)
+        (depth := depth) (cost := cost) (d := d) (lib := lib)
+        { image := fun I m extra => (N.given I m extra).image
+          calls := N.calls
+          deep := by change 320 ≤ j.need - 176 ∧ 168 + d ≤ j.need - 176; omega
+          grows := L.grows
+          price := fun n le => by
+            have one : j.H.charge (24 * n) ≤ (n + 1) * rate := L.price.2 n
+            have two : (n + 1) * rate ≤ (2 * rows + 1) * rate :=
+              Nat.mul_le_mul_right _ (Nat.succ_le_succ le)
+            change j.H.charge 9 + j.H.charge (24 * n) ≤ j.fee + (2 * rows + 1) * rate
+            omega } N.data fun n le => by
+          have := N.fees.message n le
+          change j.H.charge n + j.H.charge 24 ≤ _
+          omega
+      rwa [same] at done }
+
 /-- Execute returns nil exactly if `verifyScript` accepts the input. NewEngine sets the
 mark only for a P2SH output. -/
 theorem LoopNeeds.native
     (N : LoopNeeds j lib S V E spend index scripts 0 depth cost inner e sum)
     (W : WitnessNeeds j lib V E spend e sum inner deep big)
-    (h : NativeCall j scripts w link index prog program wit items room big s)
+    (h : NativeCall j scripts w link index prog program wit items room big more s)
+    (long : 1001 < items.length → ∃ d rate, LongCall j lib w wit items d rate s.mem ∧
+      longBudget j.fee rate items.length ≤ more)
     (found : witnessProgram? (scripts 1).1 = some (0, program))
     (active : j.ctx.flags.witness = true) :
     Served j.p lib (Returned j w link
@@ -115,8 +172,11 @@ theorem LoopNeeds.native
   refine (execute_native two (by omega) (N.listed (by rw [two]; decide)) N.turns.toEndNeeds
     N.checked (W.toProgramCallNeeds.verify N)
     (fun arr text size script lined small => N.witnessed W two lined small)
-    N.entered (fun I m extra => (N.given I m extra).marked.2) N.rules.2 found h.program h.fresh
-    h.top h.rich h.called).mono fun t done => ?_
+    N.entered (fun I m extra => (N.given I m extra).marked.2) N.rules.2 found
+    ⟨h.program, fun many => by
+      obtain ⟨d, rate, L, le⟩ := long many
+      exact ⟨d, rate, ⟨N.longs W L.three L.supplies (by omega), L.witness, L.supplies.few,
+        ⟨L.freed.extra, L.freed.guard⟩⟩, le⟩⟩ h.fresh h.top h.rich h.called).mono fun t done => ?_
   refine ⟨done.pc, done.stack, done.thread, done.verdict.trans ?_, done.spent⟩
   rw [none, native_rule found active j.ctx.script, ← checker]
   obtain ⟨⟨flags, version, checker, script⟩, base⟩ : ∃ c, j.ctx = c := ⟨_, rfl⟩
@@ -130,7 +190,9 @@ theorem LoopNeeds.native_accepts {coins : List Coin} {tx : Tx} {input : TxIn} {c
     (N : LoopNeeds j lib S V E ⟨coins.map Coin.output, index, tx⟩ index scripts 0 depth cost inner
       e sum)
     (W : WitnessNeeds j lib V E ⟨coins.map Coin.output, index, tx⟩ e sum inner deep big)
-    (h : NativeCall j scripts w link index prog program wit items room big s)
+    (h : NativeCall j scripts w link index prog program wit items room big more s)
+    (long : 1001 < items.length → ∃ d rate, LongCall j lib w wit items d rate s.mem ∧
+      longBudget j.fee rate items.length ≤ more)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[index]? = some input) (spent : coins[index]? = some coin)
     (sig : (scripts 0).1 = input.scriptSig.code.val)
@@ -139,7 +201,7 @@ theorem LoopNeeds.native_accepts {coins : List Coin} {tx : Tx} {input : TxIn} {c
     (found : witnessProgram? (scripts 1).1 = some (0, program))
     (active : j.ctx.flags.witness = true) :
     Served j.p lib (Returned j w link (scriptCheck j.ctx.flags coins index tx = true) s) s := by
-  have done := N.native W h found active
+  have done := N.native W h long found active
   have same : scriptCheck j.ctx.flags coins index tx = true ↔
       verifyScript j.ctx.flags ⟨coins.map Coin.output, index, tx⟩ (scripts 0).1 (scripts 1).1
         (items.map Item.bytes).reverse = .ok () := by

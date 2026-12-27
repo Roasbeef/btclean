@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.LoopCaller
 import BtcLean.Impl.ISA.RV64.LoopExit
-import BtcLean.Impl.ISA.RV64.LoopFreedKept
+import BtcLean.Impl.ISA.RV64.LoopWidens
 
 /-!
   # btcd's Execute on RV64, for any list of scripts
@@ -99,6 +99,18 @@ theorem Freed.returns {t : State} {good : Prop} (F : Freed j w)
   exact leaves (own _ _ extra) frame first top writes
     ((F'.slot old (off := 24) (n := 8) spent (.inr (by decide)) (by omega)).trans saved) L.pc
     L.stack L.thread L.verdict spent
+
+/-- The same for a run that may have changed this header. -/
+theorem Widens.returns {t : State} {good : Prop} {ex : List (Word × Nat)} (F : Widens j w ex)
+    (own : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteBase, btcdRV64Execute))
+    (first : Ready (j.under 256) w s.mem) (top : 48 ≤ w.a.top)
+    (writes : Changes [(w.a.sp, 40)] s.mem u.mem) (ready : Ready (j.under 256) w u.mem)
+    (saved : readLE u.mem (w.a.sp + word 24) 8 = link)
+    (L : Over j w (btcdRV64ExecuteBase + word 60) (ex ++ stretchWords j w) good u.mem t) :
+    CheckedArrives j.p t (Returned j w link good s) := by
+  rcases F with rfl | ⟨rfl, F⟩
+  · exact Loop.returns own first top writes ready saved L.pc L.stack L.thread L.verdict L.spent
+  · exact F.returns own first top writes ready saved L
 
 /-- Execute runs the scripts of the list from any place on and returns the
 verdict of the rule. -/

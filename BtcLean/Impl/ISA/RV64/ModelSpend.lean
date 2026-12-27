@@ -40,7 +40,7 @@ theorem program_input (l : b.scene.Fits) {k d : Nat} (lt : k < 2)
     (part : (b.pair k).1.drop d = program) (some' : 0 < program.length)
     (size : b.size = program.length)
     (zero : b.version = 0) :
-    WitnessInput permissions (spot 0) b.scene.index b.prog program Scene.table
+    WitnessHeld permissions (spot 0) b.scene.index b.prog program Scene.table
         (b.scene.things b.scene.items.length) b.scene.items.length granted b.memory ∧
       Programs (spot 0) b.prog program.length b.memory := by
   obtain ⟨tx, lined, index, slice⟩ := input_slice l
@@ -50,8 +50,8 @@ theorem program_input (l : b.scene.Fits) {k d : Nat} (lt : k < 2)
   have many : (b.scene.things b.scene.items.length).length ≤ 1000 := by
     rw [things_length]
     exact l.items
-  refine ⟨⟨⟨tx, lined, index, by rwa [things_length], ?_, Nat.lt_of_le_of_lt many (by decide),
-    ⟨?_, fun i h => ?_⟩, place.2, ?_⟩, many.trans (by decide)⟩,
+  refine ⟨⟨tx, lined, index, by rwa [things_length], ?_, Nat.lt_of_le_of_lt many (by decide),
+    ⟨?_, fun i h => ?_⟩, place.2, ?_⟩,
     memory_word (k := 49) (by decide), size ▸ memory_word (k := 50) (by decide),
     (memory_word (k := 48) (by decide)).trans (congrArg word zero)⟩
   · exact (witnessed l).kept fun _ h => given_granted h
@@ -66,6 +66,11 @@ theorem program_input (l : b.scene.Fits) {k d : Nat} (lt : k < 2)
       · exact l.sig
       · exact l.pk
     omega
+
+/-- The witness needs no longer table. -/
+private theorem witness_few (l : c.Fits) : (c.things c.items.length).length ≤ 1001 := by
+  rw [things_length]
+  exact l.items.trans (by decide)
 
 /-- The heap budget for a witness program. -/
 private theorem program_price : programBudget (b.job ctx fee 0x2000) fee 24000 ≤ 10002 * fee := by
@@ -98,8 +103,10 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
     ⟨by change Spend.Parses c.sig; rw [none]; exact parses_nil, parses⟩).native_accepts
       (witness_needs l body rfl) (prog := 0x9002) (wit := Scene.table)
       (items := c.things c.items.length) (room := c.items.length) (program := program)
+      (more := 0)
       ⟨dawned l parses (.inr (program_bare found)) (by decide) (by decide) ?_, ⟨rfl, rfl, none⟩,
         ⟨rfl, rfl⟩, ?_, le_rfl, ?_⟩
+      (fun many => absurd many (Nat.not_lt.mpr (witness_few l)))
       ordered (body ▸ l.selected) spent rfl pk (by rw [things_bytes]; exact witness) found active
   · have := Nat.mul_le_mul_right fee l.pk
     change c.pk.length * fee + rest ≤ _
@@ -114,7 +121,7 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
       (by decide : (spot 55).toNat % 8 = 0 ∧ (spot 55).toNat + 24 * 2 ≤ 2 ^ 64), list_seen,
       .inl ⟨rfl, rfl⟩,
       fun r mem => absurd mem List.not_mem_nil⟩
-  · refine le_trans (program_price (b := b) (ctx := ctx)) ?_
+  · refine (Nat.add_zero _).le.trans (le_trans (program_price (b := b) (ctx := ctx)) ?_)
     change 10002 * fee ≤ 21000 * fee
     omega
 
@@ -143,8 +150,10 @@ theorem nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
     ⟨parses, Spend.parses_of_scriptHash lock⟩).nested_accepts
       (witness_needs l body rfl) (prog := 0xc003) (wit := Scene.table)
       (items := c.things c.items.length) (room := c.items.length) (program := program)
+      (more := 0)
       ⟨dawned l parses (.inr bare) (by decide) (by decide) ?_, ⟨rfl, rfl⟩,
         ⟨rfl, rfl⟩, ?_, memory_word (k := 18) (by decide), list_seen, le_rfl, ?_⟩
+      (fun many => absurd many (Nat.not_lt.mpr (witness_few l)))
       ordered (body ▸ l.selected) spent rfl pk (by rw [things_bytes]; exact witness) push lock found
       p2sh active
   · have := Nat.mul_le_mul_right fee l.sig
@@ -158,7 +167,7 @@ theorem nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
       (by change c.sig.drop 3 = program; rw [push, encoded, shape]; rfl) some' rfl rfl
   · have := Nat.mul_le_mul_right fee l.pk
     have price := program_price (b := b) (ctx := ctx)
-    change c.pk.length * fee + (520 * fee + programBudget (b.job ctx fee 0x2000) fee 24000 +
+    change c.pk.length * fee + (520 * fee + (programBudget (b.job ctx fee 0x2000) fee 24000 + 0) +
       (arena.strict.charge 24 + (arena.strict.charge 24 + arena.strict.charge 24) + fee +
         arena.strict.charge 96 + arena.strict.charge 24)) + arena.strict.charge 24 + 24000 ≤ rest
     simp only [charge_eq, rest]

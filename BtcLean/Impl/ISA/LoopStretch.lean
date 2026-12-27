@@ -52,20 +52,23 @@ theorem Primed.stretch_word (h : Primed j w m)
     · exact ((h.holds.still r mem).frame h.frame high).flip
   · exact ((h.holds.owned r mem).frame h.frame high).flip
 
+/-- The words of the loop that one opcode changes are parts of the words of a stretch. -/
+theorem loop_inside {r : Word × Nat} (mem : r ∈ loopWords w.a.sp j.pl.vm) :
+    ∃ q ∈ stretchWords j w, Inside r q := by
+  simp only [loopWords, List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl
+  · exact ⟨(w.a.sp + word 8, 8), .head _, 0, (BitVec.add_zero _).symm, le_rfl⟩
+  · exact ⟨(j.pl.vm + 128, 40), .tail _ (.head _), 32, by rw [BitVec.add_assoc]; rfl,
+      show 32 + 8 ≤ 40 by decide⟩
+  · exact ⟨(j.pl.vm + 176, 112), .tail _ (.tail _ (.head _)), 0, (BitVec.add_zero _).symm,
+      show 0 + 88 ≤ 112 by decide⟩
+
 /-- One opcode changes only words of a stretch. -/
 theorem loop_stretch {H : GoHeap} {sp : Word}
     (h : GoSpent H sp (loopWords w.a.sp j.pl.vm ++ cells j.pl w.conds w.room j.ctx.sigVersion)
-      cost m heap) : GoSpent H sp (stretchWords j w) cost m heap := by
-  refine h.mono fun r mem => ?_
-  rcases List.mem_append.mp mem with mem | mem
-  · simp only [loopWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl
-    · exact ⟨(w.a.sp + word 8, 8), .head _, 0, (BitVec.add_zero _).symm, le_rfl⟩
-    · exact ⟨(j.pl.vm + 128, 40), .tail _ (.head _), 32, by rw [BitVec.add_assoc]; rfl,
-        show 32 + 8 ≤ 40 by decide⟩
-    · exact ⟨(j.pl.vm + 176, 112), .tail _ (.tail _ (.head _)), 0, (BitVec.add_zero _).symm,
-        show 0 + 88 ≤ 112 by decide⟩
-  · exact ⟨r, List.mem_append_right _ mem, 0, (BitVec.add_zero _).symm, by omega⟩
+      cost m heap) : GoSpent H sp (stretchWords j w) cost m heap :=
+  h.mono fun r mem => (List.mem_append.mp mem).elim loop_inside fun mem =>
+    ⟨r, List.mem_append_right _ mem, .refl r⟩
 
 /-- The changes after a stretch belong to the longer stretch. -/
 theorem Went.spent_trans (h : Went j w w' cost m heap)

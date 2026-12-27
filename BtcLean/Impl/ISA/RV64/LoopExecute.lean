@@ -61,7 +61,8 @@ def Early (j : Job) (v : Visit) (m : Memory) (err : Word) (heap : Memory) : Prop
     ((∃ e, fetchRule j.ctx v = .error e) ∨ v.st.conditions.all id = false)
 
 /-- What the call of the dispatcher has to do after the checks. -/
-def Calls (j : Job) (lib : Library) (v : Visit) (m : Memory) (post : Word → Memory → Prop) : Prop :=
+def CallsDispatch (j : Job) (lib : Library) (v : Visit) (m : Memory)
+    (post : Word → Memory → Prop) : Prop :=
   Poised (j.under 72) (v.counted j.ctx) (countStore j v m) →
     fetchRule j.ctx v = opcodeRule j.ctx v.op v.data.bytes v.next (countState j.ctx v.op v.st) →
     ∀ t, Method.Enters btcdRV64DispatchOpcodeBase (btcdRV64ExecuteOpcodeBase + word 690)
@@ -243,7 +244,7 @@ theorem passes {post : Word → Memory → Prop} (N : ExecuteNeeds j lib)
     (given : Poised (j.under 72) (v.counted j.ctx) (countStore j v m))
     (rule : fetchRule j.ctx v =
       opcodeRule j.ctx v.op v.data.bytes v.next (countState j.ctx v.op v.st))
-    (go : Calls j lib v m post) (sp : r 2 = v.a.sp - word 72) (g : r 27 = v.g)
+    (go : CallsDispatch j lib v m post) (sp : r 2 = v.a.sp - word 72) (g : r 27 = v.g)
     (args : dispatchArgs j.pl.vm (record btcdRV64OpcodesBase v.op) v.data r)
     (keep : readLE (countStore j v m) (v.a.sp - word 72) 8 = link) :
     Served j.p lib (Finish v link post)
@@ -310,7 +311,7 @@ opcodes. The opcode is counted already. -/
 theorem tests {post : Word → Memory → Prop} (N : ExecuteNeeds j lib)
     (h : Decoded (j.under 72) v m)
     (early : ∀ err heap, Early (j.under 72) v m err heap → post err heap)
-    (go : Calls j lib v m post)
+    (go : CallsDispatch j lib v m post)
     (few : countWith j.ctx v.op v.st.opCount ≤ 201) (short : v.data.bytes.length ≤ 520)
     (on : (Opcode.ofByte v.op).isDisabled = false) (free : ¬(v.op = 101 ∨ v.op = 102))
     (sp : r 2 = v.a.sp - word 72) (g : r 27 = v.g)
@@ -454,7 +455,7 @@ theorem execute_with {post : Memory → Word → Memory → Prop} {s : State} (N
         post mid err heap → post s.mem err heap)
     (early : ∀ mid err heap, Early (j.under 72) v mid err heap → post mid err heap)
     (go : ∀ mid, Decoded (j.under 72) v mid → (∀ x, v.a.Off x → mid x = s.mem x) →
-      Calls j lib v mid (post mid)) :
+      CallsDispatch j lib v mid (post mid)) :
     Served j.p lib (fun t => Back s t ∧ post s.mem (t.regs 10) t.mem) s := by
   obtain ⟨_, r, m⟩ := s
   obtain ⟨rfl, even, sp, g, args, h⟩ := e

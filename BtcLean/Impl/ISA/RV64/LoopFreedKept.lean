@@ -23,6 +23,10 @@ namespace Freed
 theorem more (h : Freed j w) (sub : ∀ x, w.I x → w'.I x) (same : w'.g = w.g) : Freed j w' :=
   ⟨h.extra, by rw [same]; exact h.guard.mono fun x mem => ⟨sub x mem.1, mem.2⟩⟩
 
+/-- The premises survive the run of a script. -/
+theorem went {k : Job} (F : Freed j w) (went : Went k w w' cost m heap) : Freed j w' :=
+  F.more (fun x mem => (went.inputs x).mpr (.inl mem)) went.same.2.1
+
 /-- The other inputs and the frame survive the run of the loop. -/
 theorem stretch (F : Freed j w) (h : Primed j w m)
     (s : GoSpent j.H w.a.sp ((j.pl.vm + 288, 24) :: stretchWords j w) cost m heap) :

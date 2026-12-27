@@ -134,7 +134,7 @@ theorem Chosen.finishes_long (C : Chosen A q J cost script text size t)
       (cost + A.G.H.charge 96 + (A.G.H.charge 24 + 3 * rest.length * rate)) :=
     whole.spent.grown.room
   have fixed := H.stage.fixed
-  refine S.ends settled (S.calls settled which program) H.even le_rfl items fits
+  refine S.ends settled (S.calls settled which program) H.even le_rfl items fits.1
     (show 0 + A.G.H.charge (24 * rest.length) + A.G.H.charge 24 ≤ A.G.H.room v.mem by omega)
     (fun w short F => ?_) fun w long leaves some_ =>
       bad w long ((whole.leaves leaves).raise (fun _ mem => mem) (by
@@ -151,6 +151,6 @@ theorem Chosen.finishes_long (C : Chosen A q J cost script text size t)
   obtain ⟨header, entry⟩ := R.entry_kept H.toSeated L plain (heap := w.mem) fun x mem =>
     (same x mem.1).trans (keep x mem)
   exact good w K arr capacity main rows short ⟨⟨F.leaves.1, F.leaves.2.1, F.leaves.2.2.1⟩, F.nil,
-    change, header, entry, R.listed.away, F.stack⟩
+    change, header, entry, R.listed.away, F.stack, fits⟩
 
 end BtcLean.Impl.ISA.RV64.WitnessStart

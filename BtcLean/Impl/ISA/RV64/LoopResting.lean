@@ -58,8 +58,6 @@ structure Resting (j : Job) (w : Turn) (link : Word) (items : List Item) (t : St
     readLE t.mem (j.pl.vm + 136) 8 = word k ∧ k ≤ i ∧ i < 2 ^ 62
   /-- The main stack. -/
   held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows items
-  /-- It is within the limit. -/
-  few : items.length ≤ 1000
 
 variable {j : Job} {lib : Library} {w : Turn} {t : State} {link : Word} {clean : Bool}
 
@@ -75,7 +73,7 @@ theorem Resting.leaves {items : List Item} (h : Resting j w link items t)
     Served j.p lib
       (Over j w link [(j.pl.vm + 296, 8)] (TopTrue clean (items.map Item.bytes)) t.mem) t := by
   obtain ⟨pc, r, m1⟩ := t
-  obtain ⟨pc, stack, thread, ⟨done, good⟩, hold, extra, stage, still, amount, index, st, small⟩ := h
+  obtain ⟨pc, stack, thread, ⟨done, good⟩, hold, extra, stage, still, amount, index, st⟩ := h
   dsimp only at pc stack thread done good hold extra stage still index room rules st
   subst pc
   have frame : GoFrame j.p j.H w.a w.g w.I m1 m1 := stage.frame

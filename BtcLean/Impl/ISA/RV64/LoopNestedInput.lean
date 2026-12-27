@@ -23,14 +23,16 @@ open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Script
 
 variable {j : Job} {lib : Library} {S V E : Service} {spend : SpendContext} {index : Nat}
-  {scripts : Scripts} {depth cost inner e sum deep big room : Nat} {w : Turn}
+  {scripts : Scripts} {depth cost inner e sum deep big more room : Nat} {w : Turn}
   {link prog wit : Word} {program redeem : List UInt8} {items : List Item} {s : State}
 
 /-- Execute returns nil exactly if `verifyScript` accepts the input. -/
 theorem LoopNeeds.nested
     (N : LoopNeeds j lib S V E spend index scripts 1 depth cost inner e sum)
     (W : WitnessNeeds j lib V E spend e sum inner deep big)
-    (h : NestedCall j scripts w link index prog program wit items room big s)
+    (h : NestedCall j scripts w link index prog program wit items room big more s)
+    (long : 1001 < items.length → ∃ d rate, LongCall j lib w wit items d rate s.mem ∧
+      longBudget j.fee rate items.length ≤ more)
     (push : (scripts 0).1 = pushEncoding redeem) (lock : isPayToScriptHash (scripts 1).1 = true)
     (found : witnessProgram? redeem = some (0, program)) (p2sh : j.ctx.flags.p2sh = true)
     (active : j.ctx.flags.witness = true) :
@@ -56,9 +58,17 @@ theorem LoopNeeds.nested
     (program_ends N.turns P first (fun _ _ lined small => N.redeemed lined small)
       (W.toProgramCallNeeds.verify N)
       (fun _ _ _ _ _ _ lined small => N.follows (version := .witnessV0) (by decide)
-        (fun _ => W.program) small (show 3 + 1 < 2 ^ 63 by decide) lined) lock found)
+        (fun _ => W.program) small (show 3 + 1 < 2 ^ 63 by decide) lined)
+      (fun many => by
+        obtain ⟨d, rate, L, le⟩ := long many
+        exact ⟨d, rate, fun _ _ => N.longs W L.three L.supplies (show 3 + 1 < 2 ^ 63 by decide),
+          L.supplies.few, le⟩) lock found)
     N.turns P (fun stack eq => (Except.ok.inj (leaves.symm.trans eq)).symm) N.entered first h.top
-    called h.fresh h.asks h.cap h.records W.copy h.rich).mono fun t done => ?_
+    called h.fresh ⟨h.asks.1, h.asks.2, fun many => by
+      obtain ⟨_, _, L, _⟩ := long many
+      exact L.witness⟩ (widens_of fun many => by
+      obtain ⟨_, _, L, _⟩ := long many
+      exact L.freed) h.cap h.records W.copy h.rich).mono fun t done => ?_
   refine ⟨done.pc, done.stack, done.thread, done.verdict.trans ?_, done.spent⟩
   rw [leaves, push, nested_rule found lock p2sh active j.ctx.script, ← checker]
   change Accepted _ ∧ RunsProgram _ _ _ redeem [] ↔ _
@@ -77,7 +87,9 @@ theorem LoopNeeds.nested_accepts {coins : List Coin} {tx : Tx} {input : TxIn} {c
     (N : LoopNeeds j lib S V E ⟨coins.map Coin.output, index, tx⟩ index scripts 1 depth cost inner
       e sum)
     (W : WitnessNeeds j lib V E ⟨coins.map Coin.output, index, tx⟩ e sum inner deep big)
-    (h : NestedCall j scripts w link index prog program wit items room big s)
+    (h : NestedCall j scripts w link index prog program wit items room big more s)
+    (long : 1001 < items.length → ∃ d rate, LongCall j lib w wit items d rate s.mem ∧
+      longBudget j.fee rate items.length ≤ more)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[index]? = some input) (spent : coins[index]? = some coin)
     (sig : (scripts 0).1 = input.scriptSig.code.val)
@@ -87,7 +99,7 @@ theorem LoopNeeds.nested_accepts {coins : List Coin} {tx : Tx} {input : TxIn} {c
     (found : witnessProgram? redeem = some (0, program)) (p2sh : j.ctx.flags.p2sh = true)
     (active : j.ctx.flags.witness = true) :
     Served j.p lib (Returned j w link (scriptCheck j.ctx.flags coins index tx = true) s) s := by
-  have done := N.nested W h push lock found p2sh active
+  have done := N.nested W h long push lock found p2sh active
   have same : scriptCheck j.ctx.flags coins index tx = true ↔
       verifyScript j.ctx.flags ⟨coins.map Coin.output, index, tx⟩ (scripts 0).1 (scripts 1).1
         (items.map Item.bytes).reverse = .ok () := by

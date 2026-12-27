@@ -48,6 +48,8 @@ structure Restocked (A : Ask) (J : Word → Prop) (cost : Nat) (main : Word) (ro
   place : main = A.G.main ∧ rows = A.G.rows ∨ New A.G.p A.G.H main (24 * rows) A.G.start m
   /-- It is aligned. -/
   lined : main.toNat % 8 = 0
+  /-- No new input lies in it. -/
+  apart : ∀ x, J x → ¬Hits (main, 24 * rows) x
   /-- Its size. -/
   wide : 1003 ≤ rows ∧ rows < 2 ^ 30
 
@@ -93,6 +95,7 @@ theorem Restocked.next (h : Restocked A J cost main rows m)
   place := h.place.imp_right fun new =>
     ⟨new.read, new.write, new.free, fun i lt => s.grown.live _ (new.live i lt)⟩
   lined := h.lined
+  apart := h.apart
   wide := h.wide
 
 /-- A smaller price. -/

@@ -227,7 +227,7 @@ theorem decided_exits (F : Freed j w) (N : EndNeeds j lib S)
     refine pointer.kept _ (own.safe.2 i lt) fun q one => ?_
     obtain rfl := List.mem_singleton.mp one
     exact Nat.le_of_not_lt (field_apart small 128 24 424 8 (by decide) (by decide) _ hit)
-  refine Served.block (M3.halts N' scripts (M.main_over pointer held) few self4 sp4 (g4.trans g3))
+  refine Served.block (M3.halts N' scripts (M.main_over pointer held) self4 sp4 (g4.trans g3))
     fun t ⟨done_, _, final⟩ => ?_
   refine (done_.marked N.loop C top (by omega) fun heap one => ?_).mono fun u L =>
     back (L.wider (fun q one => List.mem_append_left _ (turn_stretch one))

@@ -271,6 +271,7 @@ private theorem restocked (P : Phase A.G J A.f A.d 384 32 A.own [] A.G.start cos
     place := F.place.imp (fun ⟨one, two⟩ => ⟨one, two.trans three.symm⟩) fun new =>
       ⟨new.read, new.write, fun i lt live => new.free i lt (P.spent.grown.live _ live), new.live⟩
     lined := F.lined
+    apart := fun x new => Nat.not_lt.mpr (S.rows.apart x (.inr new))
     wide := ⟨room.2.1, by omega⟩ }
 
 /-- The words of the frame after setStack. -/
@@ -340,7 +341,7 @@ theorem Relisted.stacks_long
     (rich : A.G.H.charge 24 + 3 * rest.length * rate ≤ A.G.H.room t.mem) :
     Served A.G.p lib (fun u => ∃ main rows,
       Restocked A J (cost + (A.G.H.charge 24 + 3 * rest.length * rate)) main rows u.mem ∧
-      rest.length ≤ rows ∧
+      (rest.length ≤ rows ∧ rows ≤ 1003 + 2 * rest.length) ∧
       (∀ x, headless A.G.vm (fun y => A.G.I y ∨ J y) x → u.mem x = t.mem x) ∧
       Settled (A.moved J u.mem main rows) lib e depth fee ∧
       Stocked (A.moved J u.mem main rows) (fun _ => False) 0 rest q.done u) t := by
@@ -361,7 +362,7 @@ theorem Relisted.stacks_long
     apart := ⟨.nil, nofun⟩
     fresh := nofun
     same := fun _ _ => rfl }
-  exact ⟨table, cap, whole, F.room.1, keep, settled H L whole, ⟨pc, sp, g, P'⟩,
+  exact ⟨table, cap, whole, ⟨F.room.1, F.room.2.2⟩, keep, settled H L whole, ⟨pc, sp, g, P'⟩,
     (header_words A.G.vm).2.1 ▸ F.header.2.1, rows_after F W.below.rows rfl⟩
 
 end BtcLean.Impl.ISA.RV64.WitnessStart

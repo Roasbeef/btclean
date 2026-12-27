@@ -122,7 +122,10 @@ theorem EngineCaller.decides
     (T : EngineTools p live protect respond rest m r old at_.script at_.cap sig)
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
-      inner need deep big) (slim : ¬Taproots flags pk → items.length ≤ 1001)
+      inner need deep big)
+    (many : ¬Taproots flags pk → 1001 < items.length → ∃ d rate,
+      LongSupplies p lib H need d rate items.length ∧
+        witnessBudget H fee big + longBudget fee rate items.length ≤ spare)
     (C : HashCaller p I m r flags sig pk tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big + 3 * H.charge 24 ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -195,7 +198,7 @@ theorem EngineCaller.decides
       refine ⟨_, _, vm, pair, main, alt, s, ret, ?_⟩
       by_cases zero : ver = 0
       · subst zero
-        exact fun _ => h.judges_native G A (slim fun ⟨_, _, _, one, _⟩ => by
+        exact fun _ => h.judges_native G A (many fun ⟨_, _, _, one, _⟩ => by
           rw [found] at one
           exact absurd (congrArg Prod.fst (Option.some.inj one)) (show (0 : Nat) ≠ 1 by decide))
             present (C.hashes on ⟨_, .inl found⟩) stack
@@ -230,7 +233,7 @@ theorem EngineCaller.decides
       refine ⟨_, _, vm, pair, main, alt, s, ret, ?_⟩
       by_cases zero : ver = 0
       · subst zero
-        exact fun _ => h.judges_nested G A (slim fun ⟨_, _, _, one, _⟩ =>
+        exact fun _ => h.judges_nested G A (many fun ⟨_, _, _, one, _⟩ =>
           nomatch plain.symm.trans one) present
           (C.hashes on ⟨_, .inr ⟨lock, found⟩⟩) stack (by omega) ordered selected spent left right
           only
