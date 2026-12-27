@@ -103,6 +103,18 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `UnserializeTransaction` | Core RV64 | [`leads_readTx`](../BtcLean/Impl/ISA/RV64/Parse/ReadTx.lean) |
 | `Unserialize` of `vector<CTransactionRef>` | Core RV64 | [`leads_readTxs`](../BtcLean/Impl/ISA/RV64/Parse/ReadTxs.lean) |
 | `CBlock::Unserialize` | Core RV64 | [`leads_readBlock`](../BtcLean/Impl/ISA/RV64/Parse/ReadBlock.lean) |
+| `DataStream::read` | Core x86-64 | [`leads_streamRead`](../BtcLean/Impl/ISA/X86/Parse/StreamRead.lean) |
+| `ReadCompactSize` | Core x86-64 | [`leads_readCompact`](../BtcLean/Impl/ISA/X86/Parse/ReadCompact.lean) |
+| `prevector::Unserialize` | Core x86-64 | [`leads_readScript`](../BtcLean/Impl/ISA/X86/Parse/ReadScript.lean) |
+| `Unserialize` of `vector<CTxIn>` | Core x86-64 | [`leads_readInputs`](../BtcLean/Impl/ISA/X86/Parse/ReadInputs.lean) |
+| `Unserialize` of `vector<CTxOut>` | Core x86-64 | [`leads_readOutputs`](../BtcLean/Impl/ISA/X86/Parse/ReadOutputs.lean) |
+| `CTransaction::HasWitness` | Core x86-64 | [`leads_hasWitness`](../BtcLean/Impl/ISA/X86/Parse/HasWitness.lean) |
+| `CTransaction::ComputeHash` | Core x86-64 | [`leads_computeTxid`](../BtcLean/Impl/ISA/X86/Parse/ComputeHash.lean) |
+| `CTransaction::ComputeWitnessHash` | Core x86-64 | [`leads_computeWtxidRest`](../BtcLean/Impl/ISA/X86/Parse/ComputeHash.lean) |
+| `CTransaction::CTransaction` | Core x86-64 | [`leads_takeTx`](../BtcLean/Impl/ISA/X86/Parse/TakeTx.lean) |
+| `UnserializeTransaction` | Core x86-64 | [`leads_readTx`](../BtcLean/Impl/ISA/X86/Parse/ReadTx.lean) |
+| `Unserialize` of `vector<CTransactionRef>` | Core x86-64 | [`leads_readTxs`](../BtcLean/Impl/ISA/X86/Parse/ReadTxs.lean) |
+| `CBlock::Unserialize` | Core x86-64 | [`leads_readBlock`](../BtcLean/Impl/ISA/X86/Parse/ReadBlock.lean) |
 | `CScript::GetSigOpCount` | Core RV64 | [`leads_sigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOps.lean) |
 | `GetLegacySigOpCount` | Core RV64 | [`leads_legacySigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/LegacySigOps.lean) |
 | `CTransaction::IsCoinBase` | Core RV64 | [`leads_isCoinBase`](../BtcLean/Impl/ISA/RV64/Chain/IsCoinBase.lean) |
@@ -497,8 +509,9 @@ the machine code of the constructor stores them is still open.
 `CBlock::Unserialize` (688, 511), `UnserializeTransaction` (3594, 4299) and the
 variants of `ReadCompactSize` (about 524, 637).
 
-On RV64 this part is done. [`Parse`](../BtcLean/Impl/ISA/RV64/Parse/README.md) states what is
-proved and what it assumes.
+This part is done on RV64 and on x86-64. [`Parse`](../BtcLean/Impl/ISA/RV64/Parse/README.md)
+and [its x86-64 counterpart](../BtcLean/Impl/ISA/X86/Parse/README.md) state what is proved and
+what it assumes.
 
 ## btcd
 
