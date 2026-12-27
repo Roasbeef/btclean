@@ -44,7 +44,7 @@ abbrev Rest (r w : Nat → Word) : Prop :=
 /-- Behind the return of both strings. -/
 abbrev Ended (p : Permissions) (H : Heap (UserData p)) (r : Nat → Word) (code : Word) (e : Nat)
     (m : Memory) (v : Nat → Word) (out : Memory) : Prop :=
-  v 0 = 0#64 ∧ Rest r v ∧ Recorded (user p) H (places r) (r 2) code e [] m out
+  v 0 = 0#64 ∧ Rest r v ∧ Settled H (places r) (r 2) code e [] m out
 
 /-- The state is rejected with the code `code`, and the function is about to return false.
 Since the memory `m` at the start only the ranges `R` and new blocks have changed. -/
@@ -116,7 +116,7 @@ theorem refused {v : Nat → Word} (now : Inside p H fs x R d [] r m mid)
     (keep : Frozen (user p) mid heap) (done : Ended p H r code e mid v heap) :
     Refused p H fs R (d + e) r code m v heap := by
   obtain ⟨v0, rest, record⟩ := done
-  obtain ⟨since, rejected⟩ := record.finish
+  obtain ⟨since, rejected, _⟩ := record.finish
   have stack := site.stack
   have stateGap := site.stateGap
   have saved := now.keep site since (by simp) (b := r 4 - 64#64) (k := 72) (by region) (by
@@ -129,7 +129,7 @@ theorem refused {v : Nat → Word} (now : Inside p H fs x R d [] r m mid)
 section
 variable (now : Inside p H fs x R d [] r m mid) (site : Site p lib H P genesis I x fs a c r m)
   (cover : Cover p lib H shows log c) (linked : Code p heap) (rest : Rest r w)
-  (record : Recorded (user p) H (places r) (r 2) code e [y, z] mid heap)
+  (record : Settled H (places r) (r 2) code e [y, z] mid heap)
   (y1 : y.at_ = r 4 - 136#64) (z1 : z.at_ = r 4 - 104#64)
 
 include now site cover linked rest record y1 z1
@@ -149,14 +149,14 @@ theorem return_inline (w12 : w 12 = r 4 - 104#64) (w13 : w 13 = r 4 - 136#64) :
   have text := linked.checks.text
   have code' := linked.index .acceptBlockHeader
   x_run code'
-  obtain ⟨u', v', _, _, texts⟩ := record.texts
+  obtain ⟨u', v', _, _, texts⟩ := record.1.texts
   x_heap (leads_dropText host text heaps (w4 := by x_fact) (push := slot) (h := texts)
     (mem := by simp) (x1 := y1) (stack := desk.stack) (stackTaken := desk.stackTaken)
     (own := desk.two) (gap := desk.twoGap)) with q out same keeps step
   have record := record.pop (us := []) desk step (by simpa [z1] using desk.oneGap)
   have code' := linked.index .acceptBlockHeader
   x_run code'
-  obtain ⟨u', v', _, _, texts⟩ := record.texts
+  obtain ⟨u', v', _, _, texts⟩ := record.1.texts
   x_heap (leads_dropText host text heaps (w4 := by x_fact) (push := slot) (h := texts)
     (mem := by simp) (x1 := z1) (stack := desk.stack) (stackTaken := desk.stackTaken)
     (own := desk.one) (gap := desk.oneGap)) with q out same keeps step
@@ -188,7 +188,7 @@ theorem return_called (w0 : w 0 = 0#64) (w12 : w 12 = r 4 - 104#64)
     (d := r 4 + 18446744073709551424#64) record (by region) own
     ⟨_, .tail _ (.head _), by region⟩
     (by region) (by simpa [y1, z1] using ⟨by region, by region⟩)
-  obtain ⟨u', v', _, _, texts⟩ := record.texts
+  obtain ⟨u', v', _, _, texts⟩ := record.1.texts
   x_heap (leads_dropText host text heaps (w4 := by x_fact) (push := slot) (h := texts)
     (mem := by simp) (x1 := y1) (stack := desk.stack) (stackTaken := desk.stackTaken)
     (own := desk.two) (gap := desk.twoGap)) with q out same keeps step
@@ -199,7 +199,7 @@ theorem return_called (w0 : w 0 = 0#64) (w12 : w 12 = r 4 - 104#64)
   have record := record.pop (us := []) desk step (by simpa [z1] using desk.oneGap)
   have code' := linked.index .acceptBlockHeader
   x_run code'
-  obtain ⟨u', v', _, _, texts⟩ := record.texts
+  obtain ⟨u', v', _, _, texts⟩ := record.1.texts
   x_heap (leads_dropText host text heaps (w4 := by x_fact) (push := slot) (h := texts)
     (mem := by simp) (x1 := z1) (stack := desk.stack) (stackTaken := desk.stackTaken)
     (own := desk.one) (gap := desk.oneGap)) with q out same keeps step

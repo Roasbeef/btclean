@@ -99,7 +99,8 @@ private theorem known_status (now : Inside p H fs x R d [] r m heap)
   refine leads_branch (fun good => ?_) fun bad => ?_
   · x_run code' 198
     refine reached (.inl ⟨value ▸ (status_byte _ _ (by decide)).mp good, by x_fact,
-      ⟨by x_fact, by x_fact, by x_fact⟩, now.frame, now.same, now.texts.step.less (by omega), given⟩)
+      ⟨by x_fact, by x_fact, by x_fact⟩, now.frame, now.same,
+      now.texts.step.less (by omega), given⟩)
   · refine (known_failed now site cover all verdict fresh few
       ⟨by x_fact, by x_fact, by x_fact, by x_fact, by x_fact, by x_fact, by x_fact,
         by x_fact, s2, s8⟩).mono ?_

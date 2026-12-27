@@ -64,7 +64,7 @@ local macro "reject_called " host:ident cover:ident site:ident frame:ident room:
      (w4 := by x_fact) (push := slot) (desk := turned) (deep := deep) (h := now) (x1 := y1)
      (y1 := x1) (small := by omega) (fresh := fresh) (room := now.room room 2 (by decide))
      (few := by decide)) with q out same keeps ⟨q0, step, now⟩
-   have now := reorder_recorded now (us := [y, x]) (.swap ..)
+   have now := reorder_settled now (us := [y, x]) (.swap ..)
    have $linked := linked.header .contextualCheckBlockHeader
    $last
    refine (return_called $host $cover $site linked ⟨by x_fact, by x_fact, by x_fact⟩ (by x_fact)
@@ -137,7 +137,7 @@ theorem leads_rejectOld (host : Host p lib fs) (cover : Cover p lib H shows)
   x_heap (leads_copyOne host text cover.heaps (w4 := by x_fact) (push := slot) (desk := desk)
     (h := now) (x1 := x1) (y1 := y1) (t := y) (w6 := by simp only [↓readPut, y1])
     (mem := .head _) (small := by omega) (empty := reason)
-    (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, u, u1, now⟩
+    (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, u, u1, us, now⟩
   have kept := step.copy taken (by simpa using ⟨by region, desk.stateGap.mono_right (by region)⟩)
   have message : readLE out (r 6 + 40#64) 8 = r 6 + 56#64 := by x_fact
   have code' := linked.header .contextualCheckBlockHeader
@@ -145,11 +145,12 @@ theorem leads_rejectOld (host : Host p lib fs) (cover : Cover p lib H shows)
   x_heap (leads_copyTwo host text cover.heaps (w4 := by x_fact) (push := slot) (desk := desk)
     (h := now) (x1 := x1) (y1 := y1) (u1 := u1) (t := x) (w6 := by simp only [↓readPut, x1])
     (mem := .tail _ (.head _)) (small := by omega) (empty := message)
-    (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, v, v1, now⟩
+    (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, v, v1, vs, now⟩
   have mode := now.mode
   have code' := linked.header .contextualCheckBlockHeader
   x_run code' 1716
-  have now := desk.recorded now x1 y1 u1 v1 (stores (r 6)) (stored _ (v := 1#64) (by decide))
+  have now := settled desk now x1 y1 u1 v1 (by omega) (stores (r 6))
+    (stored _ (v := 1#64) (by decide))
   x_run code' 1716
   refine (return_inline host cover site linked ⟨by x_fact, by x_fact, by x_fact⟩ (by x_fact)
     (by x_fact) now (by simpa only [subLiteral] using y1)

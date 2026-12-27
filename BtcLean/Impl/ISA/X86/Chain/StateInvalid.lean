@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.Chain.Reject
 import BtcLean.Impl.ISA.X86.Chain.StateInvalid.Inline
 import BtcLean.Impl.ISA.X86.Chain.StateInvalid.Record
 
@@ -72,13 +73,14 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
     Leads p lib ⟨base copy, w, f, m, fs⟩
       (Handed H ⟨base copy, w, f, m, fs⟩ [(st, 72), (sp - 4288#64, 4288)] fun q heap =>
         q 0 = 0#64 ∧ Since H [] [(st, 72), (sp - 4288#64, 4288)] 2 old heap ∧
-        Recorded (user p) H R st code (c + 2) [y, x] m1 heap) := by
+        Settled H R st code (c + 2) [y, x] m1 heap) := by
   subst w7 w6 w2 w1
   obtain rfl : sp = w 4 + 8#64 := by rw [w4, BitVec.sub_add_cancel]
   clear w4
-  have finished := fun u v (u1 : u.at_ = w 7 + 8#64) (v1 : v.at_ = w 7 + 40#64) mid fin
+  have finished := fun u v (u1 : u.at_ = w 7 + 8#64) (v1 : v.at_ = w 7 + 40#64)
+    (sizes : u.size = x.size ∧ v.size = y.size) mid fin
     (record : Recording (user p) H R (w 7) (w 6) (c + 2) [v, u, y, x] m1 mid) =>
-    desk.recorded (heap := fin) record x1 y1 u1 v1
+    settled (m := fin) desk record x1 y1 u1 v1 (by rwa [sizes.1, sizes.2])
   obtain ⟨_, _, _, one, oneTaken, _, two, twoTaken, _, state, stateTaken, stateIn, _, _, _, slots,
     stateOne, stateTwo⟩ := desk
   replace one : Owned (reads p) (writes p) 8 (w 2, 32) := one
@@ -139,13 +141,14 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
   obtain ⟨guard, guardFixed, keep, _, _⟩ := host'
   have last : ∀ u v u' g mid, Frame copy p fs w m u' mid →
       Since H [] [(w 7, 72), (w 4 + 8#64 - 4288#64, 4288)] 2 m mid → u.at_ = w 7 + 8#64 →
-      v.at_ = w 7 + 40#64 → Recording (user p) H R (w 7) (w 6) (c + 2) [v, u, y, x] m1 mid →
+      v.at_ = w 7 + 40#64 → u.size = x.size ∧ v.size = y.size →
+      Recording (user p) H R (w 7) (w 6) (c + 2) [v, u, y, x] m1 mid →
       Leads p lib ⟨base copy + close copy, u', g, mid, fs⟩
         (Handed H ⟨base copy, w, f, m, fs⟩ [(w 7, 72), (w 4 + 8#64 - 4288#64, 4288)]
           fun q heap => q 0 = 0#64 ∧
             Since H [] [(w 7, 72), (w 4 + 8#64 - 4288#64, 4288)] 2 old heap ∧
-            Recorded (user p) H R (w 7) (w 6) (c + 2) [y, x] m1 heap) := by
-    intro u v u' g mid frame since u1 v1 record
+            Settled H R (w 7) (w 6) (c + 2) [y, x] m1 heap) := by
+    intro u v u' g mid frame since u1 v1 sizes record
     refine closing host frame link deep top state (by rw [place]; exact stateGap) record.mode
       fun fin stores now => ?_
     have all := grow since (Since.changes stores (by
@@ -153,7 +156,7 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
       simpa using .inl (.head (by decide)))
     exact ⟨all.keeps,
       (before.trans all (by simp) fun q mem => .inl ⟨q, mem, .refl⟩).less (by simp),
-      finished u v u1 v1 mid fin record stores now⟩
+      finished u v u1 v1 sizes mid fin record stores now⟩
   cases copy
   · have code' := linked .blockInvalid
     simp only [base]
@@ -212,13 +215,13 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
         (inside := stateIn.imp fun r two => ⟨two.1, forty.trans two.2⟩)
         (empty := by x_fact) (source := y1 ▸ two)
         (small := small.2) (room := moved.left (d := 1) (by simpa using room0)))
-        with q out same keeps ⟨step2, v, v1, record⟩
+        with q out same keeps ⟨step2, v, v1, vs, record⟩
       have total := moved.trans step2 (by simp) (by
         simpa using ⟨.inl (.inl forty), .inl (.inr (by region))⟩)
       have slots := step2.copy (taken_part (moved.owned (texts.step.owned stackTaken))
         (by region : Part (w 4 - 88#64, 96) _)) (by simpa using ⟨by region, by region⟩)
       have fixed := fixed_copy (p := user p) same guardFixed
-      refine last _ v _ _ _ ?_ total rfl v1 record
+      refine last ⟨w 7 + 8#64, x.size, bs⟩ v _ _ _ ?_ total rfl v1 ⟨rfl, vs⟩ record
       x_frame
     · x_frame
     all_goals first | exact fun eq => InvalidCopy.noConfusion eq | (intro _; x_fact)
@@ -238,7 +241,7 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
         simpa [x1, y1] using ⟨⟨stateTwo.mono eight, twoGap⟩, stateOne.mono eight, oneGap⟩)
       (small := small.1) (empty := by x_fact)
       (room := since.left (room0.imp fun j all => room_fewer (n := 1) (by simpa using all))))
-      with q out same keeps ⟨step, u, u1, record⟩
+      with q out same keeps ⟨step, u, u1, us, record⟩
     have all := grow since step (by simpa using ⟨.inl eight, .inr (by region)⟩)
     have slots := step.copy (taken_part (since.owned (texts.step.owned stackTaken))
       (by region : Part (w 4 - 72#64, 80) _)) (by simpa using ⟨by region, by region⟩)
@@ -269,8 +272,8 @@ theorem leads_invalid (copy : InvalidCopy) (host : Host p lib fs)
       rw [place] at step2
       have wide := step2.parts (T := [(w 7 + 40#64, 32), (w 4 + 8#64 - 4288#64, 4288)]) (by
         simpa using ⟨.inl .refl, .inr (.head (by decide))⟩)
-      exact last u _ _ _ _ frame (grow all step2 (by
-        simpa using ⟨.inl forty, .inr (.head (by decide))⟩)) u1 rfl
+      exact last u ⟨w 7 + 40#64, y.size, bs⟩ _ _ _ frame (grow all step2 (by
+        simpa using ⟨.inl forty, .inr (.head (by decide))⟩)) u1 rfl ⟨us, rfl⟩
         (written record wide string new stateTaken (stateTaken.field 40 32 (by decide))
           (by region) stateGap (stateIn.imp fun r two => ⟨two.1, forty.trans two.2⟩) stackIn offs)
     · x_frame

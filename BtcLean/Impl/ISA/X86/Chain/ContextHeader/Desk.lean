@@ -42,7 +42,7 @@ was entered with the memory `m0`, and the rejection began with the memory `m`. -
 abbrev Refused (p : Permissions) (fs : Word) (H : Heap (UserData p)) (r : Nat → Word)
     (m0 : Memory) (code : Word) (m : Memory) (v : Nat → Word) (heap : Memory) : Prop :=
   Frame p fs r m0 v heap ∧ v 0 = 0#64 ∧ Since H [] (places r) 10 m heap ∧
-    RejectedState (user p) H (r 6) code m heap
+    RejectedState (user p) H (r 6) code m heap ∧ ShortState (r 6) heap
 
 /-- A store of four bytes. -/
 theorem stores (a : Word) {v : Word} : Changes [(a, 4)] m (storeLE 4 m a v) := by region
@@ -112,9 +112,9 @@ theorem Site.deep (site : Site p H P a x last rest r m) :
 theorem refused {c : Nat} {v : Nat → Word} (host : Host p lib fs)
     (site : Site p H P a x last rest r m) (frame : Frame p fs r m0 u m)
     (keep : Frozen (user p) m heap)
-    (done : Recorded (user p) H (places r) (r 6) code c [] m heap) (few : c ≤ 10) (v0 : v 0 = 0#64)
+    (done : Settled H (places r) (r 6) code c [] m heap) (few : c ≤ 10) (v0 : v 0 = 0#64)
     (now : Rest r v) : Refused p fs H r m0 code m v heap := by
-  obtain ⟨since, rejected⟩ := done.finish
+  obtain ⟨since, rejected, short⟩ := done.finish
   have ⟨_, _, _, stack, taken, _, _, _, _, state, stateGap, _, _, _⟩ := site
   obtain ⟨v4, v5, forward⟩ := now
   obtain ⟨linked, _, _, _, link, s5, s15, s14, s13, s12, s3, sg⟩ := frame
@@ -122,7 +122,7 @@ theorem refused {c : Nat} {v : Nat → Word} (host : Host p lib fs)
     simpa using ⟨by region, by region⟩)
   have cells := fixed_copy (p := user p) keep host.guardFixed
   have linked := linked.frozen keep
-  refine ⟨?_, v0, since.less few, rejected⟩
+  refine ⟨?_, v0, since.less few, rejected, short⟩
   constructor <;> x_fact
 
 set_option maxRecDepth 65536 in

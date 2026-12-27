@@ -99,7 +99,7 @@ local macro "reject_inline " now:ident site:ident cover:ident all:ident verdict:
    x_heap (leads_copyOne host text heaps (w4 := by x_fact) (push := slot) (desk := desk)
      (h := now) (x1 := x1) (y1 := y1) (t := y) (w6 := by simp only [↓readPut, y1])
      (mem := .head _) (small := by omega) (empty := reason)
-     (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, u, u1, now⟩
+     (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, u, u1, us, now⟩
    have copy := step.copy taken (by simpa using ⟨by region, desk.stateGap.mono_right (by region)⟩)
    have message : readLE out (r 2 + 40#64) 8 = r 2 + 56#64 := by x_fact
    have code' := linked.index .acceptBlockHeader
@@ -107,11 +107,12 @@ local macro "reject_inline " now:ident site:ident cover:ident all:ident verdict:
    x_heap (leads_copyTwo host text heaps (w4 := by x_fact) (push := slot) (desk := desk)
      (h := now) (x1 := x1) (y1 := y1) (u1 := u1) (t := x) (w6 := by simp only [↓readPut, x1])
      (mem := .tail _ (.head _)) (small := by omega) (empty := message)
-     (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, v, v1, now⟩
+     (room := now.texts.room room 1 (by decide))) with q out same keeps ⟨step, v, v1, vs, now⟩
    have mode := now.mode
    have code' := linked.index .acceptBlockHeader
    x_run code' 371
-   have now := desk.recorded now x1 y1 u1 v1 (stores (r 2)) (stored _ (v := 1#64) (by decide))
+   have now := settled desk now x1 y1 u1 v1 (by omega) (stores (r 2))
+     (stored _ (v := 1#64) (by decide))
    x_run code' 371
    refine (return_inline $now $site $cover linked ⟨by x_fact, by x_fact, by x_fact⟩ now
      (by simpa only [subLiteral] using y1) (by simpa only [subLiteral] using x1) (by x_fact)
@@ -166,7 +167,7 @@ local macro "reject_called " now:ident site:ident cover:ident all:ident verdict:
      (push := slot) (desk := turned) (deep := deep) (h := now) (x1 := y1) (y1 := x1)
      (small := by omega) (fresh := fresh) (room := now.room room 2 (by decide))
      (few := by decide)) with q out same keeps ⟨q0, step, now⟩
-   have now := reorder_recorded now (us := [y, x]) (.swap ..)
+   have now := reorder_settled now (us := [y, x]) (.swap ..)
    have $linked:ident := linked.index .acceptBlockHeader
    $last
    refine (return_called $now $site $cover linked ⟨by x_fact, by x_fact, by x_fact⟩ now

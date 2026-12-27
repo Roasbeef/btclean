@@ -25,8 +25,8 @@ namespace BtcLean.Impl.ISA.X86.Chain
 open BtcLean.Consensus
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.RV64.Chain (Branch FreshState RejectedState Since ContextRules
-  ContextOutcome contextRules_iff)
+open BtcLean.Impl.ISA.RV64.Chain (Branch FreshState RejectedState ShortState Since
+  ContextRules ContextOutcome contextRules_iff)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open ContextHeader
 open Wide
@@ -43,7 +43,7 @@ private abbrev Checked (H : Heap (UserData p)) (P : HeaderChainParams) (x last :
     [(r 6, 72), (r 4 - 17208#64, 17208)] fun q heap =>
       Since H [] [(r 6, 72), (r 4 - 17208#64, 17208)] 10 m heap ∧
         ContextOutcome P shows (last :: rest.headers) x (FreshState (user p) H (r 6) heap)
-          (fun code => RejectedState (user p) H (r 6) code m heap) (q 0)
+          (fun code => RejectedState (user p) H (r 6) code m heap ∧ ShortState (r 6) heap) (q 0)
 
 /-- The function returns false. -/
 private theorem reject (host : Host p lib fs) (site : Site p H P a x last rest r m)
@@ -56,7 +56,7 @@ private theorem reject (host : Host p lib fs) (site : Site p H P a x last rest r
     Leads p lib ⟨coreAMD64ContextualCheckBlockHeaderBase + n, u, g, heap, fs⟩
       (Checked H P x last rest shows r f m fs) := by
   refine run.bind ?_
-  rintro ⟨_, v, _, out, _⟩ ⟨rfl, rfl, frame, v0, since, rejected⟩
+  rintro ⟨_, v, _, out, _⟩ ⟨rfl, rfl, frame, v0, since, rejected, short⟩
   have stack := site.stack
   have step : Since H [] [(r 4 - 17208#64, 17208)] 0 m heap :=
     .changes changed (by simpa using site.stackTaken.head 17208 (by decide))
@@ -68,7 +68,7 @@ private theorem reject (host : Host p lib fs) (site : Site p H P a x last rest r
   refine leave host frame stack site.top site.link v0 fun q f q0 top kept df => ?_
   refine handed_back rfl top kept df all.keeps ⟨all, ?_⟩
   rw [q0]
-  exact why _ _ (rejected.before step)
+  exact why _ _ ⟨rejected.before step, short⟩
 
 /-- The function returns true. -/
 private theorem accept (host : Host p lib fs) (site : Site p H P a x last rest r m)
@@ -96,7 +96,8 @@ theorem leads_contextualCheckBlockHeader (host : Host p lib fs) (code : HeaderCo
         [(r 6, 72), (r 4 - 17208#64, 17208)] fun q heap =>
           Since H [] [(r 6, 72), (r 4 - 17208#64, 17208)] 10 m heap ∧
             ContextOutcome P shows (last :: rest.headers) x (FreshState (user p) H (r 6) heap)
-              (fun code => RejectedState (user p) H (r 6) code m heap) (q 0)) := by
+              (fun code => RejectedState (user p) H (r 6) code m heap ∧ ShortState (r 6) heap)
+              (q 0)) := by
   have rules := contextRules_iff P last x rest.headers
   rw [show rest.headers.length = rest.length from List.length_map _] at rules
   have left {heap : Memory} (changed : Changes [(r 4 - 17208#64, 17208)] m heap) :
