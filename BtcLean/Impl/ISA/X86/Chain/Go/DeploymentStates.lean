@@ -73,7 +73,8 @@ theorem leads_askDeployment (states : DeploymentStates G S D chain known active)
   have ready := ready_pool now (qs := []) pool stores link high clear forward low_zero high_zero rfl
     thread sub use nofun deep cheap ⟨nofun, trivial⟩
   refine leads_renew (rs := [(r 4 + 8#64, 24)]) now pool other far
-    (states.state r g m' fs ds hl at10 node here id (states.same holds (pool.same inner stores)) ready
+    (states.state r g m' fs ds hl at10 node here id
+      (states.same holds (pool.same inner stores)) ready
       pool.able (fun s mem q one x hit other => by
         obtain ⟨u, two, part⟩ := home q one
         exact pool.away s mem u two x hit (part x other)) spill) stores rfl sub use inner cheap
