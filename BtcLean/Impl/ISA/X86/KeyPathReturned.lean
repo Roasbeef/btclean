@@ -40,6 +40,7 @@ theorem KeyCaller.given
     KeyGiven p vm ctx (r 0 + 2) wit key sig items wcap most (taken vm pair (withCell r q I))
       s.mem := by
   exact key_given (cap := r 1 + -2) opened.spend opened.input opened.names h.program opened.large
-    h.shape h.present.2 h.length h.annex (h.args ret opened same)
+    h.shape h.present.2 h.length h.annex (h.args ret opened same
+      fun x hit => .inl (.inr hit))
 
 end BtcLean.Impl.ISA.X86.WitnessKeyPath

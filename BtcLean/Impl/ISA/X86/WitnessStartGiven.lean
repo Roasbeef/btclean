@@ -31,8 +31,8 @@ structure Given (p : Permissions) (I : Word → Prop) (m : Memory) (wit : Word) 
   program : Span (Seen p I) v.data program.length ∧ Stored v.data program m
   /-- The witness. -/
   witness : Witnessed p I m wit items
-  /-- The two stacks are not too deep. -/
-  few : items.length ≤ 1000 ∧ v.items ≤ 1000
+  /-- btcd reads at most 4,000,000 items, and its stack is not too deep. -/
+  few : items.length < 2 ^ 29 ∧ v.items ≤ 1000
 
 /-- The inputs keep their values. -/
 theorem Given.kept {p : Permissions} {I : Word → Prop} {m heap : Memory} {wit : Word} {v : Setup}

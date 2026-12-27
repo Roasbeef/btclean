@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.X86.EngineTaproot
 import BtcLean.Impl.ISA.X86.ModelEngineNative
 import BtcLean.Impl.ISA.X86.ModelFetcher
-import BtcLean.Impl.ISA.X86.ModelTreeSpends
+import BtcLean.Impl.ISA.X86.ModelLeafSpends
 
 /-!
   # Taproot outputs in the example with every kind of spend on x86-64
@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.X86.ModelTreeSpends
 
   Checked claims:
   * The linked program and the library of the example meet the premises about
-    Execute on a Taproot output.
+    Execute on a Taproot output, also for a tapscript.
   * The memory meets the premises about the caller of such a spend.
 -/
 
@@ -40,10 +40,14 @@ set_option maxRecDepth 65536
 
 variable {body : TxBody} {i : Nat} {input : TxIn} {pk key : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {ctx : SpendContext} {amount : Word}
-  {one : List TxOut × Word} {x : Word} {o : TxOut}
+  {one : List TxOut × Word} {x : Word} {o : TxOut} {most : Nat} {script : List UInt8}
+  {annex : Option (List UInt8)}
 
-/-- The longest message. -/
+/-- The longest message of a spend with an early verdict. -/
 def message : Nat := 2 ^ 31 + 64
+
+/-- The longest message of a tapscript spend. A signature check then takes at most 1 GiB. -/
+def leafLimit : Nat := 2 ^ 21
 
 /-- The inputs of the example for Taproot are inputs of the larger example. -/
 theorem stored_relied (h : Stored x) : Lasting Relied old x := by
@@ -54,31 +58,49 @@ theorem stored_relied (h : Stored x) : Lasting Relied old x := by
     omega
   · exact relied_high high
 
-/-- The linked program and the library of the example meet the premises about Execute on a Taproot
-output. -/
-theorem stocked_taproot (l : Fits body i input [] pk) (r : Room ledge items) :
+/-- The supplies for a script path are enough for every Taproot spend with an early verdict. -/
+private theorem taproot_of (l : Fits body i input [] pk) (r : Room ledge items)
+    (tree : TreeSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
+      (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880 (fare most) 166 most) :
     TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
       (Lasting Relied old) (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880
-      (fare message) 166 message := by
-  have tree : TreeSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
-      (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880 (fare message)
-      166 message :=
-    tree_supplies l r
+      (fare most) 166 most := by
   have spend : Linked permissions Stored (stocked body i input [] pk items (some one))
       (spend, btcdAMD64VerifyTaprootKeySpend) :=
     tap_texts l r (by simp [code, keySpend])
   have both : TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
-      (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880 (fare message)
-      166 message :=
+      (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880 (fare most) 166 most :=
     ⟨{ tree.toTapSupplies with
       spend := spend
       tools := tree.build
       least := by decide }, tree⟩
   exact both.steady fun _ h => ⟨stored_relied h, rfl⟩
 
+/-- The linked program and the library of the example meet the premises about Execute on a Taproot
+output. -/
+theorem stocked_taproot (l : Fits body i input [] pk) (r : Room ledge items) :
+    TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
+      (Lasting Relied old) (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880
+      (fare message) 166 message :=
+  taproot_of l r (tree_supplies l r)
+
+/-- They also meet them with the limits of the example for a tapscript. -/
+theorem stocked_leaf (l : Fits body i input [] pk) (r : Room ledge items)
+    (short : script.length ≤ 10000) :
+    TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
+        (Lasting Relied old) (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880
+        (fare leafLimit) 166 leafLimit ∧
+      LeafSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
+        (Lasting Relied old) (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880
+        (fare leafLimit) 166 leafLimit annex script := by
+  have leaf : LeafSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
+      (stocked body i input [] pk items (some one)) body (2 ^ 30) levy 2880 (fare leafLimit) 166
+      leafLimit annex script := leaf_supplies l r short (by decide) le_rfl (by decide)
+  exact ⟨taproot_of l r leaf.toTreeSupplies, leaf.steady fun _ h => ⟨stored_relied h, rfl⟩⟩
+
 /-- What the check of the witness takes at most from the heap. -/
-theorem taproot_budget (witness : List (List UInt8)) :
-    taprootBudget heap (2 ^ 30) (fare message) 166 witness ≤ 170 * fare message := by
+theorem taproot_budget (witness : List (List UInt8)) (few : most ≤ message) :
+    taprootBudget heap (2 ^ 30) (fare most) 166 witness ≤ 170 * fare message := by
   have c1 := charge_le 1
   have c24 := charge_le 24
   have c32 := charge_le 32
@@ -88,25 +110,28 @@ theorem taproot_budget (witness : List (List UInt8)) :
   have c120 := charge_le 120
   have c160 := charge_le 160
   have large : 2 ^ 30 + 100000 ≤ fare message := by decide
-  have few : (annexChoice 0 (annex? witness)).length ≤ 1 := by
+  have less : fare most ≤ fare message := by
+    unfold fare
+    omega
+  have one : (annexChoice 0 (annex? witness)).length ≤ 1 := by
     unfold annexChoice
     split <;> simp
-  have cost : annexCost heap (fare message) * (annexChoice 0 (annex? witness)).length ≤
-      annexCost heap (fare message) := (Nat.mul_le_mul_left _ few).trans (Nat.mul_one _).le
-  have pair : pairCost heap (fare message) ≤ fare message + 71 := by
+  have cost : annexCost heap (fare most) * (annexChoice 0 (annex? witness)).length ≤
+      annexCost heap (fare most) := (Nat.mul_le_mul_left _ one).trans (Nat.mul_one _).le
+  have pair : pairCost heap (fare most) ≤ fare most + 71 := by
     unfold pairCost
     omega
   have nodes : min 128 ((((stripAnnex witness).getLast?.getD []).length - 33) / 32) *
-      pairCost heap (fare message) ≤ 128 * pairCost heap (fare message) :=
+      pairCost heap (fare most) ≤ 128 * pairCost heap (fare most) :=
     Nat.mul_le_mul_right _ (Nat.min_le_left _ _)
-  unfold taprootBudget WitnessTap.tapBudget treeCost earlyCost checkCost commitCost rootCost
-    leafCost keyCost
+  unfold taprootBudget WitnessTap.tapBudget treeCost earlyCost WitnessTree.checkCost commitCost
+    rootCost leafCost keyCost
   unfold WitnessKeyPath.keyCost spendCost buildCost parseCost verifyCost totalCost bodyCost
   unfold annexCost at cost ⊢
   generalize min 128 ((((stripAnnex witness).getLast?.getD []).length - 33) / 32) *
-    pairCost heap (fare message) = total at *
-  generalize pairCost heap (fare message) = half at *
-  generalize fare message = most at *
+    pairCost heap (fare most) = total at *
+  generalize pairCost heap (fare most) = half at *
+  generalize fare message = top, fare most = call at *
   generalize heap.charge 24 = a, heap.charge 32 = b, heap.charge 40 = c, heap.charge 64 = d,
     heap.charge 72 = e, heap.charge 120 = f, heap.charge 160 = g, heap.charge 1 = h at *
   omega
@@ -118,25 +143,19 @@ theorem relied_around : Around ledge (Seen permissions (Lasting Relied old)) := 
 
 /-- The memory meets the premises about the caller of a Taproot spend. -/
 theorem stocked_given (l : Fits ctx.tx.body i input [] (versionOneScript key))
-    (r : Room ledge items) (small : ∀ x ∈ items, x.length < 2 ^ 31) (index : ctx.index = i)
+    (r : Room ledge items) (least : 434 ≤ most) (small : ∀ x ∈ items, x.length < 2 ^ 31 ∧
+      (Script.Sighash.serializeScriptCode x).length + 1 ≤ most) (index : ctx.index = i)
     (coin : ctx.spentOutputs[i]? = some o) (right : o.scriptPubKey.code.val = versionOneScript key)
-    (size : key.length = 32)
-    (early : ∀ control script inputs, (stripAnnex items).reverse = control :: script :: inputs →
-      ∃ ok, earlyVerdict key control script = some ok) :
+    (size : key.length = 32) :
     TaprootArguments permissions (Lasting Relied old)
       (stocked ctx.tx.body i input [] (versionOneScript key) items
         (some (ctx.spentOutputs, o.value.toBitVec)))
       (asking flags i (versionOneScript key) o.value.toBitVec) ctx (record ledge)
-      (things ledge items items.length) key message where
+      (things ledge items items.length) most where
   present := fun x mem _ => WitnessFixture.things_present r le_rfl x mem
-  lengths := ⟨by decide, fun x mem => by
-    have own : x.bytes ∈ items := by
-      rw [← things_bytes (base := ledge) (items := items), List.mem_reverse]
-      exact List.mem_map_of_mem mem
-    have short := small _ own
-    have := Services.code_length x.bytes
-    unfold message
-    exact ⟨short, by omega⟩⟩
+  lengths := ⟨by omega, fun x mem => small _ (by
+    rw [← things_bytes (base := ledge) (items := items), List.mem_reverse]
+    exact List.mem_map_of_mem mem)⟩
   cached := KeyFixture.hashed r (coined_installed r) relied_around
   output := by
     have long := l.pkSmall
@@ -153,9 +172,6 @@ theorem stocked_given (l : Fits ctx.tx.body i input [] (versionOneScript key))
       exact ((stocked_same r (by omega) (by omega)).trans (ite_eq_left (by omega))).trans
         (Spend.SplitFixture.lockingWith l.front j lt)
     · rw [right, Loop.key_length size]
-      decide
-  early := by
-    rw [things_bytes]
-    exact early
+      omega
 
 end BtcLean.Impl.ISA.X86.Model

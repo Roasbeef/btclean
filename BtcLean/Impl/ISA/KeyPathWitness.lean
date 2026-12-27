@@ -46,7 +46,7 @@ theorem Row.slice (h : Row m at_ x) (loose : Loose x p I m) :
 /-- The search for an annex reads the row of the last item. -/
 theorem Witnessed.last (h : Witnessed p I m wit items)
     (slice : RV64.NewEngine.SliceAt m (row + 64) wit (word items.length) (word room))
-    (few : items.length ≤ 1000)
+    (few : items.length < 2 ^ 29)
     (null : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0) :
     WitnessLast (Seen p I) m row (items.map Item.bytes).reverse := by
   obtain ⟨one, two, -⟩ := slice

@@ -98,7 +98,7 @@ theorem Wired.later (e : Wired E (laden body i input pk items sig) i sig.length 
   fields := ⟨(ground_word (k := 49) (by decide)).trans found.1,
     (ground_word (k := 50) (by decide)).trans found.2, ground_word (k := 48) (by decide)⟩
   program := ⟨fun zero => absurd (zero ▸ place.1) (by decide), (Low.stored (.inl (by omega))).mono
-    fun _ h => ⟨h.1, stored_granted h.2⟩⟩
+    fun _ h => ⟨h.1, settled_granted (stored_settled h.2)⟩⟩
 
 /-- The bound for the heap of one opcode. -/
 private def toll : Nat := 2 ^ 30 + 100
@@ -143,14 +143,14 @@ theorem later_example {coins : List Coin} {tx : Tx} {coin : Coin}
   have facts := e.facts (ctx := ⟨coins.map Coin.output, i, tx⟩) (sig := [])
     (pl := sceneAt 1 0x9000 pk.length) l r few rfl (UInt64.ofBitVec_toBitVec _) rfl rfl rfl
   have called : Called ((programJob permissions heap flags ⟨coins.map Coin.output, i, tx⟩
-      (sceneAt 1 0x9000 pk.length) (pair [] pk) toll (2200 + 248)).script (pair [] pk) 1)
+      (sceneAt 1 0x9000 pk.length) (pair [] pk) toll (2200 + 248) 0 False).script (pair [] pk) 1)
       (dawn 2704 reserve) 0x400000 (executing f (laterBoard tx.body i input pk
         (tx.inputWitness i) flags
         (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec n)) := by
     refine entered native_dawning.at_version (laden_guard l r)
       (e.listed (sig := []) l r 1 (by decide)) _ (later_parses found U.1)
       (fun t mem => ⟨rfl, .inr (later_bare found U.1 t mem)⟩)
-      (by decide : 2448 + 256 ≤ 2704) (by decide) carried ?_ facts
+      (by decide : 2448 + 256 ≤ 2704) (by decide) carried ?_ facts.unhashed
     refine le_trans ?_ ground_room.ge
     have : pk.length * toll ≤ 42 * toll := Nat.mul_le_mul_right _ (by omega)
     refine (Nat.add_le_add_right this reserve).trans ?_
@@ -165,7 +165,7 @@ theorem later_example {coins : List Coin} {tx : Tx} {coin : Coin}
     ?_ called).mono fun t done => ?_
   · refine fun version pl' script ecdsa vm small =>
       prices rfl rfl bounds (fun I m h => ?_) small le_rfl le_rfl
-    have := h.inputs.spend.body
+    have := h.whole.inputs.spend.body
     rw [← vm] at this
     exact this.symm
   · exact given
@@ -221,14 +221,14 @@ theorem later_nested_example {coins : List Coin} {tx : Tx} {coin : Coin}
   have small : redeem.length ≤ 520 := by omega
   have called : Called ((programJob permissions heap flags ⟨coins.map Coin.output, i, tx⟩
       (sceneAt 0 0xc000 (pushEncoding redeem).length) (pair (pushEncoding redeem) pk) toll
-      (2200 + 248) 1).script (pair (pushEncoding redeem) pk) 0)
+      (2200 + 248) 1 False).script (pair (pushEncoding redeem) pk) 0)
       (dawn 2704 reserve) 0x400000 (executing f (laterNestedBoard tx.body i input
         (pushEncoding redeem) pk (tx.inputWitness i) flags
         (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec n)) := by
     refine entered nested_dawning.at_version (laden_guard l r) (e.listed l r 0 (by decide)) _
       (Spend.parses_of_isPushOnly (push_only small))
       (fun t mem => ⟨rfl, .inr (push_bare small t mem)⟩)
-      (by decide : 2448 + 256 ≤ 2704) (by decide) carried ?_ facts
+      (by decide : 2448 + 256 ≤ 2704) (by decide) carried ?_ facts.unhashed
     refine le_trans ?_ ground_room.ge
     have : (pushEncoding redeem).length * toll ≤ 43 * toll := Nat.mul_le_mul_right _ (by omega)
     refine (Nat.add_le_add_right this reserve).trans ?_
@@ -239,12 +239,11 @@ theorem later_nested_example {coins : List Coin} {tx : Tx} {coin : Coin}
     (i := i) (prog := 0xc003) (wit := ledge) (count := (tx.inputWitness i).length)
     (room := (tx.inputWitness i).length)
     (Services.loop_services usable 0).guarded (Services.program_services usable 0).guarded
-    Services.wire_services.guarded (Services.loop_services usable 0).guarded.sums rfl rfl ?_ dear
-    copy ordered selected spent left.symm right.symm rfl lock found later p2sh active
-    ⟨rfl, rfl⟩ (by decide) (rich toll) ?_ ?_ called).mono fun t done => ?_
+    rfl rfl ?_ dear copy ordered selected spent left.symm right.symm rfl lock found later p2sh
+    active ⟨rfl, rfl⟩ (by decide) (rich toll) ?_ ?_ called).mono fun t done => ?_
   · refine fun version pl' script ecdsa vm small =>
       prices rfl rfl bounds (fun I m h => ?_) small le_rfl le_rfl
-    have := h.inputs.spend.body
+    have := h.whole.inputs.spend.body
     rw [← vm] at this
     exact this.symm
   · exact given

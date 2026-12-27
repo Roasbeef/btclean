@@ -5,7 +5,7 @@ import BtcLean.Impl.ISA.X86.TreePathGiven
 
   Checked claims:
   * The facts depend only on the inputs and on four words of the engine.
-  * The tapscript starts with at most 1000 items.
+  * The witness has at least two more items than the script starts with.
 -/
 
 namespace BtcLean.Impl.ISA.X86.WitnessTree
@@ -47,11 +47,10 @@ theorem TreeGiven.kept
   split := h.split
   short := h.short
 
-/-- The witness has at most 1000 items, so the script starts with fewer. -/
-theorem TreeGiven.few
+/-- The witness has at least two more items than the script. -/
+theorem TreeGiven.below
     (h : TreeGiven p vm i prog wit key control script inputs items room most I m) :
-    inputs.length ≤ 1000 := by
-  have all := h.input.few
+    inputs.length + 2 ≤ items.length := by
   have parts := congrArg List.length h.split
   have less := (split_items h.split).2.1
   simp only [List.length_reverse, List.length_cons, List.length_map] at parts less
