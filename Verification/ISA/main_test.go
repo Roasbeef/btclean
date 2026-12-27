@@ -317,13 +317,20 @@ func TestAllocationTypes(t *testing.T) {
 				binary.LittleEndian.PutUint64(body[48:], elem.address(machine))
 				fields = append(fields, 48)
 			}
-			if typ.byteArray() || typ.kind == 22 {
+			if typ.name == tagMapType.name {
+				binary.LittleEndian.PutUint64(body[56:], hashType.address(machine))
+				binary.LittleEndian.PutUint64(body[80:], 8+8*48)
+				binary.LittleEndian.PutUint64(body[88:], 48)
+				binary.LittleEndian.PutUint64(body[96:], 16)
+				fields = append(fields, 56, 80, 88, 96)
+			}
+			if typ.byteArray() || typ.kind == 22 || typ.name == tagMapType.name {
 				other := elf.EM_RISCV
 				if machine == elf.EM_RISCV {
 					other = elf.EM_X86_64
 				}
 				if err := checkAllocationType(other, typ.name, body); err == nil {
-					t.Fatalf("%s accepted the %s element pointer", other, machine)
+					t.Fatalf("%s: %s accepted the %s element pointer", typ.name, other, machine)
 				}
 			}
 			if err := checkAllocationType(machine, typ.name, body); err != nil {
