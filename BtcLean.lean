@@ -324,13 +324,19 @@ import BtcLean.Impl.ISA.RV64.Chain.ContextHeader.RejectVersion
 import BtcLean.Impl.ISA.RV64.Chain.ContextHeader.Version
 import BtcLean.Impl.ISA.RV64.Chain.ContextHeader.Warp
 import BtcLean.Impl.ISA.RV64.Chain.ContextualCheckBlockHeader
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.AddFrame
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.AddSite
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Added
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.BeforeSite
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Bucket
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Bucketed
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Chained
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.GrowFrame
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.GrowSite
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.GrowthLibrary
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.HashCode
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.LinkSpace
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Linking
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.NodeAt
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.ProbeFrame
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Probing
@@ -497,6 +503,7 @@ import BtcLean.Impl.ISA.RV64.Chain.SetAdd
 import BtcLean.Impl.ISA.RV64.Chain.SetInsert
 import BtcLean.Impl.ISA.RV64.Chain.EraseFrame
 import BtcLean.Impl.ISA.RV64.Chain.EraseNodes
+import BtcLean.Impl.ISA.RV64.Chain.HeaderInsert
 import BtcLean.Impl.ISA.RV64.Chain.SetErase
 import BtcLean.Impl.ISA.RV64.Chain.InlineReason
 import BtcLean.Impl.ISA.RV64.Chain.TxFrame
@@ -12668,6 +12675,7 @@ import BtcLean.Impl.ISA.LentBytes
 import BtcLean.Impl.ISA.ObjectSeat
 import BtcLean.Impl.ISA.RV64.Chain.HeaderMove
 import BtcLean.Impl.ISA.RV64.Chain.HeaderRehash
+import BtcLean.Impl.ISA.RV64.Chain.Sealed
 import BtcLean.Impl.ISA.SigHashesElems
 import BtcLean.Impl.ISA.SpentKind
 import BtcLean.Impl.ISA.SpentRows

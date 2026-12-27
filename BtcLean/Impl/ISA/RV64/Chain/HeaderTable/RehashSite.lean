@@ -42,7 +42,7 @@ structure RehashSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (h b 
   /-- The new table does not use the word of the object. -/
   many : 2 ≤ n'
   /-- The number of buckets has a bound. -/
-  few : n' ≤ 2 ^ 25
+  dense : n' ≤ 4 * ks.length + 32
   /-- The allocator can grant the array. -/
   room : ∃ k, H.room m (k + units (8 * n'))
 

@@ -32,8 +32,11 @@ private theorem rehash_start (site : RehashSite p lib H h b n ks name n' cell r 
         H.block heap c (8 * n') ∧ Zeros heap c (8 * n') ∧ u 2 = r 2 - 64#64 ∧ u 8 = h ∧
         u 9 = BitVec.ofNat 64 n' ∧ u 18 = c ∧ u 19 = cell ∧
         Keeps [3, 4, 21, 22, 23, 24, 25, 26, 27] u r) := by
-  obtain ⟨host, code, heaps, bytes, link, stack, stackTaken, table, gap, r10, r11, many, few,
+  obtain ⟨host, code, heaps, bytes, link, stack, stackTaken, table, gap, r10, r11, many, dense,
     room⟩ := site
+  have few : n' ≤ 2 ^ 25 := by
+    have := table.small
+    omega
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _, null⟩ := host
   have code' := code .headerRehash
   have size := shift_three n'
@@ -54,7 +57,8 @@ private theorem rehash_start (site : RehashSite p lib H h b n ks name n' cell r 
   · constructor <;> rv_fact
   rintro mid ⟨frame, old⟩
   have same := changes_frozen (p := p) old (by simpa using stack.write)
-  have first : Since H [] [(r 2 - 4160#64, 4160)] 0 m mid := .changes old (by simpa using stackTaken)
+  have first : Since H [] [(r 2 - 4160#64, 4160)] 0 m mid :=
+    .changes old (by simpa using stackTaken)
   have code := frame.code
   have code' := code .headerRehash
   have host := frame.host
@@ -134,8 +138,11 @@ private theorem rehash_moved (site : RehashSite p lib H h b n ks name n' cell r 
         RowAt out c (h + 16#64) n' (fun x => bucketOf n' (name x)) ks' ∧ v 2 = r 2 - 64#64 ∧
         v 6 = h + 48#64 ∧ v 8 = h ∧ v 9 = BitVec.ofNat 64 n' ∧ v 18 = c ∧ v 19 = cell ∧
         Keeps [3, 4, 21, 22, 23, 24, 25, 26, 27] v r) := by
-  obtain ⟨_, _, heaps, bytes, link, stack, stackTaken, table, gap, r10, r11, many, few,
+  obtain ⟨_, _, heaps, bytes, link, stack, stackTaken, table, gap, r10, r11, many, dense,
     room⟩ := site
+  have few : n' ≤ 2 ^ 25 := by
+    have := table.small
+    omega
   have host := frame.host
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _, null⟩ := host
   have code' := frame.code .headerRehash
@@ -167,6 +174,7 @@ private theorem rehash_moved (site : RehashSite p lib H h b n ks name n' cell r 
       some := by omega
       few := few
       nodes := fun x mem => (table.nodes x mem).frozen (same.trans same1)
+      links := fun x mem => (table.nodes x mem).next
       apart := apart
       gap := gap' }
   have stop : (if readLE m (h + 16#64) 8 = 0#64 then coreRV64HeaderRehashBase + 130#64
@@ -233,7 +241,8 @@ private theorem rehash_moved (site : RehashSite p lib H h b n ks name n' cell r 
       · exact .inl ⟨_, .tail _ (.head _), .refl⟩
       · exact .inr fresh
       · exact .inl ⟨(x, 8), by simp [moves, mem], .refl⟩
-  refine reached ⟨ks', by simpa using now.perm, (frame.copied same1 still).copied now.later now.frame,
+  refine reached ⟨ks', by simpa using now.perm,
+    (frame.copied same1 still).copied now.later now.frame,
     (same.trans same1).trans now.later, full, ?_, now.row, now.u2, now.u6, now.u8, now.u9,
     now.u18, now.u19, now.kept⟩
   refine loop.blocks _ _ (by omega) (fun zero => null ?_) live (by simp)
@@ -254,7 +263,8 @@ private abbrev Enlarged (p : Permissions) (H : Heap (Data p)) (h b : Word) (n : 
   ∃ c ks', ks'.Perm ks ∧ TableAt p H h c n' ks' name out ∧ Unused H m (c, 8 * n') ∧
     Since H (oldArray h b n) (rehashRanges h ks r) (units (8 * n')) m out
 
-private theorem old_apart (table : TableAt p H h b n ks name m) {q : Word × Nat}
+/-- The returned array is apart from the object. -/
+theorem old_apart (table : TableAt p H h b n ks name m) {q : Word × Nat}
     (mem : q ∈ oldArray h b n) : q = (b, 8 * n) ∧ Apart (h, 56) q := by
   unfold oldArray at mem
   split at mem
@@ -277,8 +287,11 @@ private theorem rehash_end (site : RehashSite p lib H h b n ks name n' cell r m)
     Leads p lib ⟨coreRV64HeaderRehashBase + 148#64, v, heap⟩
       (Handed H ⟨coreRV64HeaderRehashBase, r, m⟩ (oldArray h b n ++ rehashRanges h ks r)
         fun _ out => Enlarged p H h b n ks name n' r m out) := by
-  obtain ⟨_, _, heaps, bytes, link, stack, stackTaken, table, gap, r10, r11, many, few,
+  obtain ⟨_, _, heaps, bytes, link, stack, stackTaken, table, gap, r10, r11, many, dense,
     room⟩ := site
+  have few : n' ≤ 2 ^ 25 := by
+    have := table.small
+    omega
   have ⟨host, code, s1, s8, s9, s18, s19, s20, sg⟩ := frame
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _, null⟩ := host
   have code' := code .headerRehash
@@ -332,7 +345,7 @@ private theorem rehash_end (site : RehashSite p lib H h b n ks name n' cell r m)
         start := start
         count := count
         some := by omega
-        few := few
+        dense := perm.length_eq ▸ dense
         size := by rw [perm.length_eq, ← size]; rv_fact
         small := perm.length_eq ▸ table.small
         factor := by rw [← factor]; rv_fact
@@ -377,8 +390,11 @@ theorem leads_headerRehash (site : RehashSite p lib H h b n ks name n' cell r m)
       kept⟩ => ?_
   obtain rfl := at_
   dsimp only at frame same since live row v2 v6 v8 v9 v18 v19 kept
-  obtain ⟨_, _, heaps, bytes, link, stack, stackTaken, table, gap, r10, r11, many, few,
+  obtain ⟨_, _, heaps, bytes, link, stack, stackTaken, table, gap, r10, r11, many, dense,
     room⟩ := site
+  have few : n' ≤ 2 ^ 25 := by
+    have := table.small
+    omega
   have ⟨host, code, s1, s8, s9, s18, s19, s20, sg⟩ := frame
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _, null⟩ := host
   have code' := code .headerRehash
@@ -398,7 +414,8 @@ theorem leads_headerRehash (site : RehashSite p lib H h b n ks name n' cell r m)
   have value : readLE out h 8 = b := by rw [← start]; rv_fact
   have value' : readLE out (h + 8#64) 8 = BitVec.ofNat 64 n := by rw [← count]; rv_fact
   rv_run code' 148
-  have wider : Since H [] (rehashRanges h ks r) (units (8 * n')) m out := since.parts fun q mem => by
+  have wider : Since H [] (rehashRanges h ks r) (units (8 * n')) m out := by
+    refine since.parts fun q mem => ?_
     simp only [moves, List.mem_cons] at mem
     rcases mem with rfl | rfl | mem
     · exact ⟨_, .head _, .refl⟩
@@ -446,7 +463,8 @@ theorem leads_headerRehash (site : RehashSite p lib H h b n ks name n' cell r m)
         Nat.mod_lt _ (by omega)) ?_ ?_ ?_ ?_ ?_ ?_
     · exact fun eq => apart_ne (parts (b, 8 * n) (by simp [tableParts])) (by omega) (by omega) eq
     · refine copy (since.owned (taken_part table.taken
-        (show Part (h + 16#64, 8) (h, 56) by region))) ?_ (objectGap.mono low |>.mono_right (by region))
+        (show Part (h + 16#64, 8) (h, 56) by region))) ?_
+        ((objectGap.mono low).mono_right (by region))
       exact ((old_apart table (some ▸ .head _)).2.symm).mono_right (by region)
     · have mem := perm.mem_iff.mp mem
       exact copy (since.owned (taken_part (H.inside _ _ _ (table.live x mem))

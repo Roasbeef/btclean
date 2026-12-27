@@ -9,7 +9,9 @@ import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.RowAt
   node uses a word of the object as its only bucket.
 
   Checked claims:
-  * `TableAt.since`: the table survives a step that changes other memory in use.
+  * `TableAt.since`, `TableAt.stepped`: the table survives a step that changes other
+    memory in use or the state of the growth policy.
+  * `TableAt.few`: the number of buckets has a bound.
   * `TableAt.replaced`: the parts of the table stay apart with another array.
   * `TableAt.front`: the pointers of the list belong to the object and the nodes.
 -/
@@ -45,12 +47,12 @@ structure TableAt (p : Permissions) {ok : Word → Prop} (H : Heap ok) (h b : Wo
   count : readLE m (h + 8#64) 8 = BitVec.ofNat 64 n
   /-- There is a bucket. -/
   some : 0 < n
-  /-- The number of buckets has a bound. -/
-  few : n ≤ 2 ^ 25
+  /-- The number of buckets has a bound that grows with the number of nodes. -/
+  dense : n ≤ 4 * ks.length + 32
   /-- The number of nodes. -/
   size : readLE m (h + 24#64) 8 = BitVec.ofNat 64 ks.length
   /-- The number of nodes has a bound. -/
-  small : ks.length < 2 ^ 25
+  small : ks.length < 2 ^ 22
   /-- The highest number of nodes for each bucket is one, a number of 32 bits in binary
   floating point. -/
   factor : readLE m (h + 32#64) 4 = 1065353216#64
@@ -68,6 +70,12 @@ structure TableAt (p : Permissions) {ok : Word → Prop} (H : Heap ok) (h b : Wo
 variable {p : Permissions} {ok : Word → Prop} {H : Heap ok} {h b : Word} {n : Nat}
   {ks xs ys : List Word} {name : Word → Hash256} {m : Memory}
 
+/-- The number of buckets has a bound. -/
+theorem TableAt.few (table : TableAt p H h b n ks name m) : n ≤ 2 ^ 25 := by
+  have := table.dense
+  have := table.small
+  omega
+
 /-- The word that leads to the nodes `ys` belongs to the object or to a node. -/
 theorem TableAt.front (table : TableAt p H h b n ks name m) (order : ks = xs ++ ys) :
     Owned p.readable p.writable 8 (xs.getLastD (h + 16#64), 8) ∧
@@ -80,7 +88,8 @@ theorem TableAt.front (table : TableAt p H h b n ks name m) (order : ks = xs ++ 
     rw [same]
     exact ⟨(table.nodes z mem).next, (z, 200), by simp [tableParts, mem], by region⟩
 
-private theorem used_part {a c : Word} {k j : Nat} (own : H.Owned m a k)
+/-- A part of a range in use is in use. -/
+theorem used_part {a c : Word} {k j : Nat} (own : H.Owned m a k)
     (part : Part (c, j) (a, k)) : H.Owned m c j :=
   fun _ lt => own.hit (r := (a, k)) (part _ (hits_offset lt))
 
@@ -109,17 +118,29 @@ theorem TableAt.replaced (table : TableAt p H h b n ks name m) {c : Word} {k : N
     · exact first q (List.mem_cons_of_mem _ mem)
   · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem)
 
-/-- The table survives a step that changes other memory in use. -/
-theorem TableAt.since {S : List (Word × Nat)} {c : Nat} {heap : Memory}
+/-- The table survives a step that changes other memory in use or the state of the growth
+policy, the last word of the object. -/
+theorem TableAt.stepped {S : List (Word × Nat)} {c : Nat} {heap : Memory}
     (table : TableAt p H h b n ks name m) (step : Since H [] S c m heap) (same : Frozen p m heap)
-    (host : ¬p.readable 0#64) (gap : ∀ s ∈ S, ∀ q ∈ tableParts h b n ks, Apart s q) :
+    (host : ¬p.readable 0#64)
+    (gap : ∀ s ∈ S, Part s (h + 40#64, 8) ∨ ∀ q ∈ tableParts h b n ks, Apart s q) :
     TableAt p H h b n ks name heap := by
-  have copy (q : Word × Nat) (mem : q ∈ tableParts h b n ks) : Copy m heap q.1 q.1 q.2 :=
-    step.copy (table.used q mem) fun s inside => gap s inside q mem
-  have object : Copy m heap h h 48 := copy (h, 48) (by simp [tableParts])
-  have array : Copy m heap b b (8 * n) := copy (b, 8 * n) (by simp [tableParts])
+  have first := (List.pairwise_cons.mp table.apart).1
+  have state : Part (h + 40#64, 8) (h, 48) := by region
+  have copy (q : Word × Nat) (mem : q ∈ (b, 8 * n) :: ks.map fun x => (x, 200)) :
+      Copy m heap q.1 q.1 q.2 :=
+    step.copy (table.used q (List.mem_cons_of_mem _ mem)) fun s inside => by
+      rcases gap s inside with part | gap
+      · exact (first q mem).mono (part.trans state)
+      · exact gap q (List.mem_cons_of_mem _ mem)
+  have object : Copy m heap h h 40 :=
+    step.copy (used_part table.taken (show Part (h, 40) (h, 56) by region)) fun s inside => by
+      rcases gap s inside with part | gap
+      · exact Apart.mono (show Apart (h + 40#64, 8) (h, 40) by region) part
+      · exact (gap (h, 48) (by simp [tableParts])).mono_right (by region)
+  have array : Copy m heap b b (8 * n) := copy (b, 8 * n) (.head _)
   have node (x : Word) (mem : x ∈ ks) : Copy m heap x x 200 :=
-    copy (x, 200) (by simp [tableParts, mem])
+    copy (x, 200) (by simp [mem])
   have nonzero {a : Word} {k : Nat} (own : Owned p.readable p.writable 8 (a, k))
       (pos : 0 < k) : a ≠ 0#64 := by
     rintro rfl
@@ -144,5 +165,12 @@ theorem TableAt.since {S : List (Word × Nat)} {c : Nat} {heap : Memory}
     live := fun x mem => step.blocks _ _ (by decide) ?_ (table.live x mem) (by simp) }
   · exact copy_slice (o := 16) object (by decide)
   · exact nonzero (table.nodes x mem).next (by decide)
+
+/-- The table survives a step that changes other memory in use. -/
+theorem TableAt.since {S : List (Word × Nat)} {c : Nat} {heap : Memory}
+    (table : TableAt p H h b n ks name m) (step : Since H [] S c m heap) (same : Frozen p m heap)
+    (host : ¬p.readable 0#64) (gap : ∀ s ∈ S, ∀ q ∈ tableParts h b n ks, Apart s q) :
+    TableAt p H h b n ks name heap :=
+  table.stepped step same host fun s mem => .inr (gap s mem)
 
 end BtcLean.Impl.ISA.RV64.Chain
