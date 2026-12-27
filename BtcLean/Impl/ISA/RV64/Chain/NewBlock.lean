@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.NodeTree
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockBoxAt
+import BtcLean.Impl.ISA.RV64.Chain.NodeTree
 
 /-!
   # A new block for btcd's maybeAcceptBlock

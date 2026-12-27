@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.X86.Chain.BtcdSequenceStep
 import BtcLean.Impl.ISA.RV64.Chain.Go.Rows
 import BtcLean.Impl.ISA.RV64.Chain.Go.SpendKey
+import BtcLean.Impl.ISA.X86.Chain.BtcdSequenceStep
 
 /-!
   # The loop over the inputs in btcd's calcSequenceLock on x86-64

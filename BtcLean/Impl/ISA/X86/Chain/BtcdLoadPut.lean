@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.CoinLink
 import BtcLean.Impl.ISA.X86.Chain.CoinRuntime
 import BtcLean.Impl.ISA.X86.Chain.Go.CoinCache
+import BtcLean.Impl.ISA.X86.Chain.Go.Commit
 import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.Scaled
-import BtcLean.Impl.ISA.X86.Chain.Go.Commit
 import BtcLean.Impl.ISA.X86.Chain.LoadKept
 
 /-!

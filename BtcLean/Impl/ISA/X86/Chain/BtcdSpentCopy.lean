@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdSpentCopy
 import BtcLean.Impl.ISA.X86.Chain.CoinRuntime
+import BtcLean.Impl.ISA.X86.Chain.Go.Commit
 import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.MoveInto
-import BtcLean.Impl.ISA.X86.Chain.Go.Commit
 
 /-!
   # Copying a spent coin of btcd on x86-64

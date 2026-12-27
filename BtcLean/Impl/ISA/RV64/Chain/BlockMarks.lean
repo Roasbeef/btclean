@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.NodeTree
 import BtcLean.Impl.ISA.RV64.Chain.Marked
+import BtcLean.Impl.ISA.RV64.Chain.NodeTree
 
 /-!
   # The block index behind btcd's connectBestChain

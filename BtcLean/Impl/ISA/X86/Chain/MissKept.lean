@@ -2,9 +2,9 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdMissEach
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNeedWrite
 import BtcLean.Impl.ISA.X86.Chain.CoinRuntime
 import BtcLean.Impl.ISA.X86.Chain.Go.BlockCoinCalls
+import BtcLean.Impl.ISA.X86.Chain.Go.Commit
 import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.Scaled
-import BtcLean.Impl.ISA.X86.Chain.Go.Commit
 
 /-!
   # What btcd's fetchUtxos keeps on its stack on x86-64

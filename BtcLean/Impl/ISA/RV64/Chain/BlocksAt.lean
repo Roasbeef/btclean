@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.BestIndex
-import BtcLean.Impl.ISA.RV64.Chain.NodeTree
 import BtcLean.Impl.ISA.RV64.Chain.ChainChoice
 import BtcLean.Impl.ISA.RV64.Chain.CoinLibrary
 import BtcLean.Impl.ISA.RV64.Chain.HoldOwn
+import BtcLean.Impl.ISA.RV64.Chain.NodeTree
 
 /-!
   # The blocks that btcd knows
