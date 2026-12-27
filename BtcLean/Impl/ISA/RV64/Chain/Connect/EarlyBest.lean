@@ -177,10 +177,10 @@ theorem connectBest {total : Nat} (tools : EarlyTools B lib m)
       ⟨(kept 21 (by decide)).trans (idle.trans (kept 22 (by decide)).symm), frame⟩, F'', now⟩
   obtain ⟨u2, -, -, -, -⟩ := id regs
   have code' := connectBests_loaded (now.state.saved.code .connectBlock)
-  rv_run code' 634
-  rv_run code' 634
-  rv_run code' 634
-  rv_run code' 634
+  rv_run code' 226
+  rv_run code' 226
+  rv_run code' 226
+  rv_run code' 226
   refine name_regs fun w regs' => finish w ?_
   subst regs'
   clear u2 q8

@@ -34,6 +34,10 @@ def connectRepeats : CodeImage :=
 def connectFrames : CodeImage :=
   ⟨coreRV64ConnectBlockBase + 1316#64, code_bytes% coreRV64ConnectBlock 1316 494⟩
 
+/-- The end of the search for a nonzero byte in the hash of the assumed valid block. -/
+def connectNulls : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 6338#64, code_bytes% coreRV64ConnectBlock 6338 26⟩
+
 variable {p : Permissions} {m : Memory}
 
 /-- The first part is in executable memory. -/
@@ -50,6 +54,11 @@ theorem connectBests_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) 
 theorem connectRepeats_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
     Loaded p connectRepeats m :=
   h.part 862 (by decide) rfl (by decide +kernel) (by decide +kernel)
+
+/-- So is the end of the search. -/
+theorem connectNulls_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectNulls m :=
+  h.part 6338 (by decide) rfl (by decide +kernel) (by decide +kernel)
 
 /-- So is the last part. -/
 theorem connectFrames_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :

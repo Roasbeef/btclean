@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyState
 Checked claims:
 
 * `EarlyFrame.copied`: the variables survive a step that keeps these parts of the stack.
+* `EarlyFrame.changes`: they survive stores to other places.
 * `EarlyFrame.after`: they survive a step before the loop that changes other parts of the stack.
 -/
 
@@ -46,6 +47,11 @@ theorem EarlyFrame.copied (h : EarlyFrame r c x mid)
   exact ⟨h.hash.copied (by rwa [Hash256.bytes, Hash256.length_val]),
     by rw [read_copied two, h.place], by rw [read_copied three, h.params],
     by rw [read_copied four, h.result]⟩
+
+/-- The variables survive stores to other places. -/
+theorem EarlyFrame.changes (h : EarlyFrame r c x mid) (stores : Changes T mid heap)
+    (parts : ∀ t ∈ T, ∀ q ∈ earlyFrame r, Apart t q) : EarlyFrame r c x heap :=
+  h.copied fun q mem => changes_copy stores fun t inside => parts t inside q mem
 
 /-- The variables survive a step before the loop that changes other parts of the stack. -/
 theorem EarlyFrame.after (h : EarlyFrame r c x mid)
