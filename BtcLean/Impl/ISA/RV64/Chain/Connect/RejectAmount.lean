@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.Connect.RejectEnd
-import BtcLean.Impl.ISA.RV64.Chain.Connect.RejectParts
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RejectReturned
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RejectTools
 
 /-!
@@ -261,106 +260,11 @@ theorem rejectAmount (tools : EarlyTools B lib m) (extra : RejectTools p lib H m
   refine leads_handed call3 now.saved.host.keep ?_
   rw [w1]
   rintro z out5 top3 kept3 - ⟨z10, ⟨step3, short⟩, recorded⟩ still5
-  replace now := now.beside step3 still5
-    (List.forall_mem_cons.mpr ⟨.inr ⟨_, verdict_outside, .refl⟩,
-      List.forall_mem_singleton.mpr (end_calls (by region))⟩)
-  have z2 := top3.trans w2
   have z8 := (kept3 8 (by decide)).trans w8
-  have z9 := (kept3 9 (by decide)).trans w9
   have z18 := (kept3 18 (by decide)).trans w18
   replace regs : CleanupRegs r z := regs.after (by rv_keeps)
-  have same5 : Frozen p out2 out5 ∧ True := ⟨still3.trans still4 |>.trans still5, trivial⟩
-  have code7 := code5.frozen still5
-  have u2 := regs.u2
-  rv_run code7
-  refine leads_pause (known := fun mid => Changes [(r 2 - 3080#64, 8)] out5 mid ∧
-    readLE mid (r 2 - 3080#64) 8 = 0#64) ⟨by region, by rv_fact⟩ ?_
-  rintro mid ⟨stored, value⟩
-  have still6 := changes_frozen (p := p) stored (by simpa using by region)
-  have step4 : Since H [] [(r 2 - 3080#64, 8)] 0 out5 mid := .changes stored
-    (List.forall_mem_singleton.mpr (taken_part (now.memory.over.mine _ (.head _))
-      (show Part (r 2 - 3080#64, 8) (connectStack r) by region)))
-  replace recorded := recorded.quiet step4
-    (List.forall_mem_singleton.mpr ⟨_, .tail _ (.tail _ (.tail _ (.tail _ (.head _)))), .refl⟩)
-    (List.forall_mem_cons.mpr ⟨List.forall_mem_singleton.mpr (by rw [yat]; region),
-      List.forall_mem_singleton.mpr (List.forall_mem_singleton.mpr (by rw [xat]; region))⟩)
-    desk.stateTaken (List.forall_mem_singleton.mpr
-      ((site.gaps _ verdict_outside).1.symm.mono
-        (show Part (r 2 - 3080#64, 8) (connectStack r) by region)))
-  replace now := now.beside step4 still6 (List.forall_mem_singleton.mpr
-    (.inl ⟨_, .tail _ (.head _), show Part (r 2 - 3080#64, 8) (r 2 - 3088#64, 16) by region⟩))
-  refine name_regs fun w regs' => ?_
-  have w1 : w 1 = coreRV64ConnectBlockBase + 4042#64 := by subst regs'; rfl
-  have w2 : w 2 = r 2 - 3120#64 := by subst regs'; exact z2
-  have w8 : w 8 = r 2 - 1528#64 := by subst regs'; exact z8
-  have w10 : w 10 = r 2 - 1496#64 := by
-    subst regs'
-    change r 2 + 18446744073709550120#64 = r 2 - 1496#64
-    bv_decide
-  replace regs : CleanupRegs r w := regs.after (by
-    clear u2 w1 w2 w8 w10 z2 z8 z9 z18
-    subst regs'
-    rv_keeps)
-  clear regs' u2 z2 z8 z9 z18
-  obtain ⟨u', v', _, _, texts⟩ := recorded.texts
-  have code8 := text.frozen now.memory.over.same
-  have call4 := texts.dispose (w := w) (x := y) (cell := cell) (by simp) yat
-    now.saved.host code8 tools.cover desk.stack desk.stackTaken desk.two desk.twoGap
-    (by rw [w1]; decide) w2 w10
-  refine leads_handed call4 now.saved.host.keep ?_
-  rw [w1]
-  rintro q5 out6 top5 kept5 - step5 still7
-  have slotTaken : H.Owned out2 (r 2 - 3080#64) 8 := taken_part
-    (start.memory.over.mine _ (.head _))
-    (show Part (r 2 - 3080#64, 8) (connectStack r) by region)
-  have offY : ∀ g ∈ y.blocks, Apart g (r 2 - 3080#64, 8) := fun g mem =>
-    (texts.new y (by simp) g mem).apart slotTaken
-  have mine4 := step4.owned (step3.owned (step2.owned (step.owned slotTaken)))
-  have value5 : readLE out6 (r 2 - 3080#64) 8 = 0#64 := by
-    have copy := step5.kept mine4 offY (List.forall_mem_singleton.mpr (by region))
-    rv_fact
-  replace recorded := recorded.pop (us := []) desk step5 (by simpa [xat] using desk.oneGap)
-  have s2 := top5.trans w2
-  have s8 := (kept5 8 (by decide)).trans w8
-  replace regs : CleanupRegs r q5 := regs.after (by rv_keeps)
-  have code9 := (connectAmount_loaded (now.saved.code .connectBlock)).frozen still7
-  have u2 := regs.u2
-  rv_run code9
-  refine name_regs fun w regs' => ?_
-  have w1 : w 1 = coreRV64ConnectBlockBase + 4052#64 := by subst regs'; rfl
-  have w2 : w 2 = r 2 - 3120#64 := by subst regs'; exact s2
-  have w10 : w 10 = r 2 - 1528#64 := by
-    subst regs'
-    change r 2 + 18446744073709550088#64 = r 2 - 1528#64
-    bv_decide
-  replace regs : CleanupRegs r w := regs.after (by
-    clear u2 w1 w2 w10 s2 s8
-    subst regs'
-    rv_keeps)
-  clear regs' u2 s2 s8
-  obtain ⟨u1, v1, _, _, texts⟩ := recorded.texts
-  have code10 := (text.frozen now.memory.over.same).frozen still7
-  have call5 := texts.dispose (w := w) (x := x) (cell := cell) (by simp) xat
-    (now.saved.host.frozen still7) code10 tools.cover desk.stack desk.stackTaken desk.one
-    desk.oneGap (by rw [w1]; decide) w2 w10
-  refine leads_handed call5 now.saved.host.keep ?_
-  rw [w1]
-  rintro q6 out7 top6 kept6 - step6 still8
-  have value6 : readLE out7 (r 2 - 3080#64) 8 = 0#64 := by
-    have copy := step6.kept (step5.mine mine4 offY)
-      (fun g mem => (texts.new x (by simp) g mem).apart slotTaken)
-      (List.forall_mem_singleton.mpr (by region))
-    rv_fact
-  replace recorded := recorded.pop (us := []) desk step6 (by simp)
-  have t2 := top6.trans w2
-  replace regs : CleanupRegs r q6 := regs.after (by rv_keeps)
-  have code11 := ((connectAmount_loaded (now.saved.code .connectBlock)).frozen still7).frozen still8
-  have u2 := regs.u2
-  rv_run code11 210
-  obtain ⟨fin, rejected⟩ := recorded.finish
-  have same : Frozen p out2 out7 := same5.1.trans still6 |>.trans still7 |>.trans still8
-  have done := start.beside fin same (connectDesk_places (by region) (by region))
-  exact rejectEnd tools (regs.after (by rv_keeps)) done value6 rejected start.memory.mine
-    start.memory.over.mine (by omega)
+  have same : Frozen p out2 out5 := still3.trans still4 |>.trans still5
+  exact rejectReturned tools text start desk (by region) (by region) regs z8 z18 z10 xat yat
+    recorded same (by omega)
 
 end BtcLean.Impl.ISA.RV64.Chain
