@@ -13001,3 +13001,4 @@ import BtcLean.Impl.ISA.X86.OutsideConfined
 import BtcLean.Impl.ISA.X86.SchnorrAnswer
 import BtcLean.Impl.ISA.X86.ShaRevealed
 import BtcLean.Impl.ISA.X86.StackHold
+import BtcLean.Impl.ISA.X86.SigCacheWitness

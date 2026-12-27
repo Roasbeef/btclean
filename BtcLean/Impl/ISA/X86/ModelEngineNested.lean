@@ -110,6 +110,8 @@ theorem engine_nested_example (bounds : Spend.TxLimits tx.body)
     (push_runtime (stocked_used l r) (by omega) fun _ => relied_busy)
     copy_cheap (fun _ => long_witness (stocked_few r)) nested_reserve ordered selected spent left
     right rfl lock found active (.inr user_blocks)
+    (C := fun _ _ x => x = 0) (held := fun _ _ _ => rfl)
+    (checks := fun K heap _ => (g.runtime.signing K heap).checks)
   obtain ⟨⟨rfl, rfl, rfl, rfl⟩, -⟩ :=
     built_place (stocked_used l r) ret fun _ => relied_busy
   exact ⟨s, _, ret, run⟩

@@ -20054,6 +20054,8 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.SigCache.Checks.weaken
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.spendsBy
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.spendsHeld
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.native_spendsHeld
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.nested_spendsHeld
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.redeemsHeld
 #assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_spendBy
 #assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_bare_spendBy
