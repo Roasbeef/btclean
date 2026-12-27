@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Step.ForkPath
+import BtcLean.Impl.ISA.RV64.Chain.Step.RoomLess
 import BtcLean.Impl.ISA.RV64.Chain.Step.StepPool
 
 /-!
@@ -48,12 +49,6 @@ structure Undoing (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : Nod
   /-- The cost. -/
   cost : S.cost ≤ c * (1 + (V.active.length - n))
 
-/-- The room is enough for a smaller cost. -/
-theorem room_less {n total : Nat} (room : ∃ j, H.room m (j + total)) (le : n ≤ total) :
-    ∃ j, H.room m (j + n) := by
-  obtain ⟨j, all⟩ := room
-  exact ⟨j + (total - n), by rwa [Nat.add_assoc, Nat.sub_add_cancel le]⟩
-
 private theorem tip_place (a e : Word) :
     a + (e - a + 18446744073709551608#64) = e - 8#64 := by bv_decide
 
@@ -62,7 +57,8 @@ set_option maxRecDepth 65536 in
 private theorem undo_call (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
     (room : ∃ j, H.room m (j + total)) (enough : c * (2 + (V.active.length - n)) ≤ total)
     (state : Undoing p lib H W K A cell c r m k V R ts x y t n S u heap) (le : n ≤ V.active.length)
-    {xs : List Word} {d e : Word} (last : S.view.active = xs ++ [d, e])
+    {xs : List Word} {d e : Word} (last : S.view.active = xs ++ [d, e]) (old : d ∈ K.known)
+    (tip : e ∈ K.known) (link : K.tree.prev e = d)
     (u1 : u 1 = coreRV64ActivateStepBase + 188#64) (u10 : u 10 = K.state)
     (u11 : u 11 = A.verdict) (u12 : u 12 = A.pool)
     (next : ∀ q out S, Undoing p lib H W K A cell c r m k V R ts x y t (n - 1) S q out →
@@ -84,8 +80,8 @@ private theorem undo_call (entry : StepEntry p lib H W K A fits cell c r m k V R
     rw [show 2 + (V.active.length - n) = 1 + (V.active.length - n) + 1 by omega, Nat.mul_succ]
     exact Nat.add_le_add_right cost c
   have ready := here.ready u2 (by rw [u1]; decide) stack (room_less room (bound.trans enough))
-  refine leads_handed (entry.calls.removes ready u10 u11 u12 here.reason last) here.saved.1.keep
-    fun q out q2 saves keeps ⟨i', V', R', E', step⟩ same => ?_
+  refine leads_handed (entry.calls.removes ready u10 u11 u12 here.reason last old tip link)
+    here.saved.1.keep fun q out q2 saves keeps ⟨i', V', R', E', step⟩ same => ?_
   obtain ⟨live, rfl, active', alike', us, rfl, reason⟩ := step.out
   obtain ⟨here', copies⟩ := here.told u2 step same reason
   have vars := vars.copied (copies (slotPart r) (by simp))
@@ -115,7 +111,7 @@ private theorem undo_round (entry : StepEntry p lib H W K A fits cell c r m k V 
     (state : Undoing p lib H W K A cell c r m k V R ts x y t n S u heap) (u8 : u 8 = f)
     {e : Word} (last : S.view.active.getLast? = some e) (live : e ≠ 0#64)
     (more : e ≠ f → c * (2 + (V.active.length - n)) ≤ total ∧
-      (∃ xs d, S.view.active = xs ++ [d, e]) ∧
+      (∃ xs d, S.view.active = xs ++ [d, e] ∧ d ∈ K.known ∧ e ∈ K.known ∧ K.tree.prev e = d) ∧
         ∀ q out S, Undoing p lib H W K A cell c r m k V R ts x y t (n - 1) S q out → q 8 = f →
           Leads p lib ⟨coreRV64ActivateStepBase + 154#64, q, out⟩ post)
     (done : e = f → ∀ q, Undoing p lib H W K A cell c r m k V R ts x y t n S q heap → q 8 = f →
@@ -143,17 +139,18 @@ private theorem undo_round (entry : StepEntry p lib H W K A fits cell c r m k V 
         cost⟩
         (by rv_fact)
   rv_run code' 318
-  obtain ⟨enough, ⟨xs, d, two⟩, next⟩ := more fun same => other same.symm
+  obtain ⟨enough, ⟨xs, d, two, old, tip, link⟩, next⟩ := more fun same => other same.symm
   exact undo_call entry room enough ⟨here, ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact,
     by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩, ⟨z, vars⟩, stage, valid, steady, blocks,
-      active, alike, cost⟩ le two (by rv_fact; rfl)
+      active, alike, cost⟩ le two old tip link (by rv_fact; rfl)
         (by rv_fact) (by rv_fact) (by rv_fact) fun q out S state q8 =>
           next q out S state (q8.trans (by rv_fact))
 
 /-- The program disconnects blocks until the tip is the entry `f`, which is the entry `a - 1` of the
 old chain. -/
 theorem leads_stepDisconnect (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
-    (old : BranchAt p as m) (path : V.active = as.path) (some : 0 < a)
+    (old : BranchAt p as m) (path : V.active = as.path) (past : ∀ e ∈ as.path, e ∈ K.known)
+    (some : 0 < a)
     (fork : V.active[a - 1]? = Option.some f)
     (room : ∃ j, H.room m (j + total)) (enough : c * (1 + (V.active.length - a)) ≤ total)
     (low : a ≤ n) (high : n ≤ V.active.length)
@@ -187,12 +184,23 @@ theorem leads_stepDisconnect (entry : StepEntry p lib H W K A fits cell c r m k 
       rw [same, Nat.succ_sub_one, at_] at fork
       exact Option.some.inj fork
     have before : n - 1 < V.active.length := by omega
-    refine ⟨Nat.le_trans (Nat.mul_le_mul_left c (by omega)) enough, ⟨V.active.take (n - 1),
-      V.active[n - 1], ?_⟩, fun q out S state q8 => loop less (Nat.le_of_lt lt) state q8⟩
+    have at_' : V.active[n - 1]? = Option.some V.active[n - 1] := List.getElem?_eq_getElem before
     have cut : V.active.take n = V.active.take (n - 1) ++ [V.active[n - 1]] := by
       have := List.take_add_one (l := V.active) (i := n - 1)
-      rwa [List.getElem?_eq_getElem before, show n - 1 + 1 = n by omega] at this
-    rw [state.active, List.take_add_one, at_, cut, List.append_assoc]
-    rfl
+      rwa [at_', show n - 1 + 1 = n by omega] at this
+    refine ⟨Nat.le_trans (Nat.mul_le_mul_left c (by omega)) enough, ⟨V.active.take (n - 1),
+      V.active[n - 1], ?_, ?_, ?_, ?_⟩, fun q out S state q8 =>
+        loop less (Nat.le_of_lt lt) state q8⟩
+    · rw [state.active, List.take_add_one, at_, cut, List.append_assoc]
+      rfl
+    · exact past _ (path ▸ List.getElem_mem before)
+    · exact past _ (path ▸ List.getElem_mem lt)
+    · have size : V.active.length = as.length := by rw [path, path_length]
+      have link := path_previous (k := n - 1) old entry.node.chain past (by omega)
+      have low := path_at (es := as) (k := n - 1) (by omega)
+      have high := path_at (es := as) (k := n - 1 + 1) (by omega)
+      rw [← path, at_'] at low
+      rw [← path, show n - 1 + 1 = n by omega, at_] at high
+      rw [Option.some.inj low, Option.some.inj high, ← link, show n - 1 + 1 = n by omega]
 
 end BtcLean.Impl.ISA.RV64.Chain

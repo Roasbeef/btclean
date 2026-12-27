@@ -80,8 +80,8 @@ private theorem tip_prune (entry : StepEntry p lib H W K A fits cell c r m k V R
         fun q out q2 saves keeps ⟨T, pruned, rest⟩ same => ?_
   obtain ⟨node', moved⟩ := node.pruned low pruned
   have same' := callee_stack u2
-  have step : NodeStep p H W K 0 S.view S.rest [] u heap (fun _ _ _ _ _ _ => True) q out S.stage
-      { S.view with tips := T } S.rest [] :=
+  have step : NodeStep p H W K 0 1048576 S.view S.rest [] u heap (fun _ _ _ _ _ _ => True) q out
+      S.stage { S.view with tips := T } S.rest [] :=
     ⟨same'.symm ▸ node', by simp, same'.symm ▸ moved, trivial⟩
   obtain ⟨frame', copies⟩ := frame.quiet (q' := q) u2 step same ⟨q2.trans u2, by rv_fact,
     by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩

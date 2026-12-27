@@ -79,7 +79,7 @@ private theorem pick_hold (entry : StepEntry p lib H W K A fits cell c r m k V R
   have ready := state.here.bare (c := c) u2 (by rw [u1]; decide) stack (room_less room
     (Nat.le_trans (Nat.add_le_add_right state.cost c) enough))
   rw [state.stage] at ready
-  refine leads_handed (entry.calls.holds ready real u10 u11) state.here.saved.1.keep
+  refine leads_handed (entry.calls.holds ready real entry.few u10 u11) state.here.saved.1.keep
     fun q out q2 saves keeps ⟨i', V', R', E', step⟩ same => ?_
   obtain ⟨state', copies⟩ := state.quiet (q' := q) u2 step same ⟨q2.trans u2, by rv_fact,
     by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩

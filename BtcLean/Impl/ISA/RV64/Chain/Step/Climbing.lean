@@ -101,7 +101,7 @@ references to the block of the caller now. -/
 theorem Climbing.quiet {c j : Nat} {o q' : Nat → Word} {i : Stage} {V' : ChainView}
     {R' E' : List (Word × Nat)}
     (h : Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap xs S u mid)
-    (stack : o 2 = r 2 - 432#64) (step : NodeStep p H W K c S.view S.rest [] o mid
+    (stack : o 2 = r 2 - 432#64) (step : NodeStep p H W K c 1048576 S.view S.rest [] o mid
       (Rests K ⟨j, true⟩ S.view []) q heap i V' R' E') (same : Frozen p mid heap)
     (regs : StepRegs K A r t q') :
     Climbing p lib H W K A fits cell r m j V R ts x y t bs a n (bound + c) b cap xs

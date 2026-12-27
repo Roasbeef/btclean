@@ -136,15 +136,15 @@ theorem StepHere.kept (h : StepHere p lib H W K A cell r m V R ts x y S mid)
   exact ⟨h.saved.copied same frame, ⟨by rv_fact, by rv_fact⟩, by rv_fact⟩
 
 /-- The stack of a callee. -/
-theorem callee_stack (stack : u 2 = r 2 - 432#64) : callStack u = stepStack r := by
+theorem callee_stack (stack : u 2 = r 2 - 432#64) : callStack 1048576 u = stepStack r := by
   rw [callStack, stack, BitVec.sub_sub]
   rfl
 
 /-- A function of the node that gets the verdict has returned. -/
 theorem StepHere.told {i : Stage} {V' : ChainView} {R' us : List (Word × Nat)} {a b : Word}
     (h : StepHere p lib H W K A cell r m V R ts x y S mid) (stack : u 2 = r 2 - 432#64)
-    (step : NodeStep p H W K c S.view S.rest (verdictParts A.verdict S.texts) u mid out q heap i V'
-      R' (verdictParts A.verdict us)) (same : Frozen p mid heap)
+    (step : NodeStep p H W K c 1048576 S.view S.rest (verdictParts A.verdict S.texts) u mid out q
+      heap i V' R' (verdictParts A.verdict us)) (same : Frozen p mid heap)
     (reason : VerdictAt p H A.verdict a b us heap) :
     StepHere p lib H W K A cell r m V R ts x y
         ⟨i, V', R', a, b, us, S.blocks, S.cost + c, S.flag⟩ heap ∧
@@ -156,7 +156,7 @@ theorem StepHere.told {i : Stage} {V' : ChainView} {R' us : List (Word × Nat)} 
 /-- A function of the node that does not get the verdict has returned. -/
 theorem StepHere.quiet {i : Stage} {V' : ChainView} {R' : List (Word × Nat)}
     (h : StepHere p lib H W K A cell r m V R ts x y S mid) (stack : u 2 = r 2 - 432#64)
-    (step : NodeStep p H W K c S.view S.rest [] u mid out q heap i V' R' [])
+    (step : NodeStep p H W K c 1048576 S.view S.rest [] u mid out q heap i V' R' [])
     (same : Frozen p mid heap) :
     StepHere p lib H W K A cell r m V R ts x y
         ⟨i, V', R', S.mode, S.code, S.texts, S.blocks, S.cost + c, S.flag⟩ heap ∧
@@ -185,7 +185,7 @@ theorem StepHere.ready (h : StepHere p lib H W K A cell r m V R ts x y S mid)
     (stack : u 2 = r 2 - 432#64) (link : (u 1).toNat % 2 = 0)
     (own : Owned p.readable p.writable 16 (stepWhole r))
     (room : ∃ j, H.room m (j + (S.cost + c))) :
-    CallReady p H W K m c S.stage S.view S.rest (verdictParts A.verdict S.texts) u mid := by
+    CallReady p H W K m c 1048576 S.stage S.view S.rest (verdictParts A.verdict S.texts) u mid := by
   have same := callee_stack stack
   exact ⟨h.run.later, link, same ▸ by region, same ▸ h.run.node, same ▸ h.run.extra,
     h.run.left room⟩
@@ -195,7 +195,7 @@ theorem StepHere.bare (h : StepHere p lib H W K A cell r m V R ts x y S mid)
     (stack : u 2 = r 2 - 432#64) (link : (u 1).toNat % 2 = 0)
     (own : Owned p.readable p.writable 16 (stepWhole r))
     (room : ∃ j, H.room m (j + (S.cost + c))) :
-    CallReady p H W K m c S.stage S.view S.rest [] u mid :=
+    CallReady p H W K m c 1048576 S.stage S.view S.rest [] u mid :=
   { h.ready stack link own room with extra := by simp }
 
 end BtcLean.Impl.ISA.RV64.Chain
