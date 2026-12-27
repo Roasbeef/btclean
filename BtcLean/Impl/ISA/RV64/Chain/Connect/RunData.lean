@@ -60,7 +60,7 @@ theorem RunMemory.spent (h : RunMemory V r K F m coins used F' o len heap)
     (parts : ∀ q ∈ T, Part q o.next ∨ (∃ s ∈ connectStack r :: K, Part q s) ∧
       Apart q (r 2 - 2224#64, 24) ∧ Apart q (r 2 - 2176#64, 24))
     (outputs : SpentOutputs p H (o.next.1 + 264#64) G out)
-    (new : ∀ g ∈ G, Unused H heap g ∧ H.Owned out g.1 g.2 ∧ ∀ f ∈ F'', Apart f g) :
+    (new : ∀ g ∈ G, Gained H heap F' g ∧ H.Owned out g.1 g.2 ∧ ∀ f ∈ F'', Apart f g) :
     RunMemory V r K F m coins (used + k) F'' { o with spent := o.spent ++ [G] } len out := by
   have row := RunOwn.next_part lt
   obtain ⟨heightGaps, gaps⟩ := List.pairwise_cons.mp h.gaps
@@ -134,7 +134,7 @@ theorem RunMemory.spent (h : RunMemory V r K F m coins used F' o len heap)
       (fun q hit => ?_) h.mine fun g mem => (new g mem).2.2
     · rcases List.mem_append.mp mem with mem | mem
       · exact outside_iff.mp (grown x own out) f mem hit
-      · exact (new f mem).1 x hit own
+      · exact (new f mem).1 x hit out own
     · rcases parts q hit with part | ⟨⟨s, from_, part⟩, _⟩
       · exact ⟨_, List.mem_append_left _ dataMem, part.trans row⟩
       · exact ⟨s, List.mem_append_right _ from_, part⟩
@@ -142,7 +142,7 @@ theorem RunMemory.spent (h : RunMemory V r K F m coins used F' o len heap)
     exact List.forall_mem_append.mpr ⟨used, fun g mem => (new g mem).2.1⟩
   · rw [RunOwn.ranges_spent]
     exact List.pairwise_append.mpr ⟨h.gaps, spent_gaps outputs, fun g mem q other =>
-      ((new q other).1.apart (h.mine g mem)).symm⟩
+      ((new q other).1.apart (h.mine g mem) (view' g mem)).symm⟩
   · exact h.undo.through step (taken_part (h.mine _ undoMem) rowsPart)
       (fun q mem => (undoOff q mem).mono_right rowsPart) fun g mem =>
         ownOff g (List.mem_append_left _ mem)

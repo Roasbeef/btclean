@@ -13,6 +13,8 @@ Checked claims:
 * `Since.through`: a step that only returns blocks of the view is such a step.
 * `Through.view`: the view can include more ranges.
 * `Through.join`: two steps in a row are one step.
+* `Gained.apart`: a block in bytes that were free or of the view is apart from the ranges
+  in use outside the view.
 * `Through.owned`, `Through.copy`: a range in use that is apart from the view and
   from the stack stays in use and keeps its bytes.
 -/
@@ -142,6 +144,20 @@ theorem outside_apart (own : ∀ f ∈ F, Apart f (a, n)) {x : Word} (hit : Hits
 theorem Spread.apart (h : Spread H m F F') (own : H.Owned m a n) (off : ∀ f ∈ F, Apart f (a, n)) :
     ∀ f ∈ F', Apart f (a, n) := fun f mem x hit other =>
   outside_iff.mp (h x (own.hit (r := (a, n)) other) (outside_apart off other)) f mem hit
+
+/-- The bytes of a new block were free, or they were bytes of the view. A view may return blocks,
+and a later request may get them again. -/
+def Gained (H : Heap ok) (m : Memory) (F : List (Word × Nat)) (b : Word × Nat) : Prop :=
+  ∀ x, Hits b x → Outside F x → ¬H.taken m x
+
+/-- A block that was not in use is new for every view. -/
+theorem Unused.gained {b : Word × Nat} (h : Unused H m b) : Gained H m F b :=
+  fun x hit _ => h x hit
+
+/-- A new block is apart from a range that was in use outside the view. -/
+theorem Gained.apart {b : Word × Nat} (new : Gained H m F b) (own : H.Owned m a n)
+    (off : ∀ f ∈ F, Apart f (a, n)) : Apart b (a, n) := fun x hit other =>
+  new x hit (outside_apart off other) (own.hit (r := (a, n)) other)
 
 /-- A range in use that is apart from the view stays in use. -/
 theorem Through.owned (h : Through H R F S c m heap) (own : H.Owned m a n)
