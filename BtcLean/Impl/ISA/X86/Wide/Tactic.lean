@@ -146,6 +146,18 @@ simproc_decl sortPut (put _ _ _) := fun e => do
   let (out, some proof) ← insertWrite r k v | return .continue
   return .done { expr := out, proof? := some proof }
 
+/-- Write the subtraction of a literal from a symbolic number as an addition. -/
+simproc_decl subCounter (BitVec.ofNat 64 _ - _) := fun e => do
+  let_expr HSub.hSub _ _ _ _ x b := e | return .continue
+  let_expr BitVec.ofNat _ a := x | return .continue
+  let_expr BitVec.ofNat _ b := b | return .continue
+  let (none, some k) := (← getNatValue? a, ← getNatValue? b) | return .continue
+  let c := (2 ^ 64 - k % 2 ^ 64) % 2 ^ 64
+  let truth := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
+  return .visit { expr := ← mkAppM ``HAdd.hAdd #[x, mkWord c]
+                  proof? := some (mkAppN (mkConst ``sub_literal)
+                    #[x, mkNatLit k, mkNatLit c, truth]) }
+
 /-- Simplify the obligations of a stretch and the state behind it. -/
 macro "x_simp" : tactic => `(tactic|
   simp (config :=
@@ -162,8 +174,8 @@ macro "x_simp" : tactic => `(tactic|
     Bool.toNat_false, Bool.toNat_true,
     Option.map_some, Option.map_none, Option.getD_some, Option.getD_none,
     ↓readPut, readKnown, sortPut, readMemory, ↓reduceIte,
-    BitVec.ofNat_eq_ofNat, addLiterals, subLiterals, subLiteral, BitVec.reduceNeg, BitVec.reduceNot,
-    BitVec.reduceAnd, BitVec.reduceMul, Nat.reduceMul, Nat.reduceAdd, Nat.reduceDiv, Nat.reduceSub,
+    BitVec.ofNat_eq_ofNat, addLiterals, subLiterals, subLiteral, subCounter, BitVec.reduceNeg,
+    BitVec.reduceNot, BitVec.reduceAnd, BitVec.reduceMul, Nat.reduceMul, Nat.reduceAdd, Nat.reduceDiv, Nat.reduceSub,
     Nat.reduceMod, BitVec.reduceOr, BitVec.reduceXOr, BitVec.reduceShiftLeft,
     BitVec.reduceHShiftLeft, BitVec.reduceSignExtend, BitVec.reduceSetWidth, BitVec.reduceToNat,
     BitVec.reduceToInt, BitVec.truncate_eq_setWidth, BitVec.zeroExtend_eq_setWidth,
@@ -305,10 +317,10 @@ elab "x_show" ids:(ppSpace num)+ : tactic => do
     replaceMainGoal [next]
 
 /-- The register file `r` with the listed values, in ascending order. -/
-syntax "regs!" term:max "[" (num " ↦ " term),* "]" : term
+syntax "gprs!" term:max "[" (num " ↦ " term),* "]" : term
 
 macro_rules
-  | `(regs! $r [$[$i ↦ $v],*]) => do
+  | `(gprs! $r [$[$i ↦ $v],*]) => do
     let mut out := r
     for (i, v) in (i.zip v).reverse do
       out ← `(put $out $i $v)
