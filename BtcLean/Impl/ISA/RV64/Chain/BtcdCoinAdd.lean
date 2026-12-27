@@ -17,6 +17,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.TakeOne
 
   Checked claims:
   * `leads_coinAdd`: `(*UtxoViewpoint).addTxOut` adds the output to the view or leaves it out.
+  * `leads_addOne`: the same with one list of ranges.
+  * `leads_callAdd`: a call of this function.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -30,17 +32,17 @@ variable {G : Program} {S : Given} {V : CoinMapView} {r : Nat → Word} {m : Mem
   {ms es : List (Word × Nat)} {o : OutPoint} {out : TxOut} {base : Bool}
 
 /-- The frame of `addTxOut` for a caller with the stack pointer `x`. -/
-abbrev addFrame (x : Word) : Word × Nat := (x + 18446744073709551536#64, 80)
+abbrev viewAddFrame (x : Word) : Word × Nat := (x + 18446744073709551536#64, 80)
 
 /-- The other ranges that `addTxOut` uses, apart from the entries and the map. -/
-abbrev addRanges (x v : Word) : List (Word × Nat) := [addFrame x, (x + 8#64, 64), (v, 8)]
+abbrev viewAddHolds (x v : Word) : List (Word × Nat) := [viewAddFrame x, (x + 8#64, 64), (v, 8)]
 
 /-- The low byte of a register that the program has stored. -/
-theorem low_byte (x : Word) :
+theorem flag_stored (x : Word) :
     BitVec.setWidth 64 (BitVec.setWidth 8 (x >>> 0)) = x &&& 255#64 := by bv_decide
 
 /-- A height that the program has stored in four bytes. -/
-theorem word_kept (low : height < 2 ^ 31) : BitVec.setWidth 64
+theorem height_stored (low : height < 2 ^ 31) : BitVec.setWidth 64
     (BitVec.setWidth 32 (BitVec.ofNat 64 height >>> 0)) = BitVec.ofNat 64 height := by
   apply BitVec.eq_of_toNat_eq
   simp
@@ -52,13 +54,14 @@ theorem leads_coinFill {u q : Nat → Word} {start heap : Memory} {a : Word} {co
     {hs ws new : List (Word × Nat)} {claim : (Nat → Word) → Memory → Prop} (rt : Runtime G)
     (jumps : Linked G.p BtcdJumpsRV64.image heap) (code : Linked G.p BtcdCoinsRV64.image heap)
     (now : Now G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551536#64) (G.deep + 368)
-      [(a, 40), addFrame (u 2), (u 2 + 8#64, 64)] ((a, 40) :: addRanges (u 2) (u 10)) new k heap)
+      [(a, 40), viewAddFrame (u 2), (u 2 + 8#64, 64)]
+      ((a, 40) :: viewAddHolds (u 2) (u 10)) new k heap)
     (pool : Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551536#64)
-      ((a, 40) :: addRanges (u 2) (u 10)) hs heap)
-    (frame : Owned G.p.readable G.p.writable 8 (addFrame (u 2)))
+      ((a, 40) :: viewAddHolds (u 2) (u 10)) hs heap)
+    (frame : Owned G.p.readable G.p.writable 8 (viewAddFrame (u 2)))
     (args : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 64))
-    (_ : Away (addFrame (u 2)) [(u 2 + 8#64, 64), (u 10, 8)])
-    (near : Away (a, 40) (addRanges (u 2) (u 10)))
+    (_ : Away (viewAddFrame (u 2)) [(u 2 + 8#64, 64), (u 10, 8)])
+    (near : Away (a, 40) (viewAddHolds (u 2) (u 10)))
     (cells : Owned G.p.readable G.p.writable 8 (a, 40)) (some : a ≠ 0#64)
     (back : readLE heap (u 2 + 18446744073709551536#64) 8 = u 1) (link : (u 1).toNat % 2 = 0)
     (thread : u 27 = G.thread) (saved : readLE heap (u 2 + 56#64) 8 = u 11)
@@ -78,7 +81,7 @@ theorem leads_coinFill {u q : Nat → Word} {start heap : Memory} {a : Word} {co
   have barrier := rt.flag
   have still := now.world.still
   have skirts := now.skirts
-  delta addRanges addFrame at *
+  delta viewAddHolds viewAddFrame at *
   go_run
   go_meet_keep pool 0x2f20e2 [5 ↦ a, 6] with v heap
   have after {last : Memory} (stores : Changes [(a, 40)] heap last) :
@@ -202,10 +205,10 @@ theorem leads_coinAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcode
         · exact .tail _ (List.mem_append_right _ ((List.mem_erase_of_ne eq).mpr one))
       case refine_3 =>
         simp only [readMemory, ← first]
-        exact low_byte _
+        exact flag_stored _
       case refine_4 =>
         simp only [readMemory]
-        exact word_kept low
+        exact height_stored low
       all_goals first | simp only [readMemory] | go_side
     | none =>
       rw [entry] at look
@@ -267,10 +270,10 @@ theorem leads_coinAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcode
               (held s (.tail _ (.tail _ (part' s one))))
         case refine_4 =>
           simp only [readMemory, ← first]
-          exact low_byte _
+          exact flag_stored _
         case refine_5 =>
           simp only [readMemory]
-          exact word_kept low
+          exact height_stored low
         all_goals first | simp only [readMemory] | go_side
       case refine_1 =>
         refine lib.same coins.map (pool.split.1.same
@@ -279,5 +282,77 @@ theorem leads_coinAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcode
         simpa only [↓readPut, readKnown] using (key_same (by region)).trans key
       all_goals go_side
   all_goals go_side
+
+/-- The same with one list of ranges for the map and the entries. -/
+theorem leads_addOne {cs : List (Word × Nat)} (rt : Runtime G) (tokens : TokenLibrary G)
+    (table : OpcodeRecords G S) (lib : CoinMapLibrary G V)
+    (type : Constant S btcdRV64CoinEntryTypeBase btcdRV64CoinEntryType)
+    (jumps : Linked G.p BtcdJumpsRV64.image m) (reads : Linked G.p BtcdIndexRV64.image m)
+    (sigs : Linked G.p BtcdSigOpsRV64.image m) (scripts : Linked G.p BtcdScriptRV64.image m)
+    (code : Linked G.p BtcdCoinsRV64.image m)
+    (ready : Ready G S r m [(r 2 + 8#64, 64)] ([(r 10, 8)] ++ cs) (G.deep + 448)
+      (3 * G.fee + V.total n))
+    (able : ∀ s ∈ cs, Able G S s) (apart : ∀ s ∈ cs, Away s [(r 10, 8)])
+    (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 64))
+    (view : Shown G.p.readable 8 (r 10, 8)) (map : readLE m (r 10) 8 = p)
+    (coins : CoinsIn G S V m p cs t n) (output : OutputAt G S (r 11) out)
+    (small : out.scriptPubKey.code.val.length < 2 ^ 31)
+    (first : r 12 &&& 255#64 = if base then 1#64 else 0#64)
+    (at_ : r 13 = BitVec.ofNat 64 height) (low : height < 2 ^ 31)
+    (key : keyAt m (r 2 + 8#64) 36 = spendKey o) :
+    Leads G.p G.lib ⟨btcdRV64CoinAddBase, r, m⟩
+      (Returned G ⟨btcdRV64CoinAddBase, r, m⟩ ([(r 2 + 8#64, 64)] ++ cs)
+        (3 * G.fee + V.total n) fun _ heap => ∃ cs',
+          CoinsIn G S V heap p cs' (t.put o ⟨out, height, base⟩) (n + 1) ∧
+          ∀ s ∈ cs', Fresh G m heap cs s) := by
+  obtain ⟨ms, es, f, rfl, coins⟩ := coins
+  refine (leads_coinAdd rt tokens table lib type jumps reads sigs scripts code ready able apart
+    args view map coins output small first at_ low key).mono fun t back => back.imp
+      fun q heap ⟨ms', es', f', coins, one, two⟩ => ⟨ms' ++ es', ⟨ms', es', f', rfl, coins⟩, ?_⟩
+  exact fun s mem => (List.mem_append.mp mem).elim (fun mem => (one s mem).more (by simp))
+    fun mem => (two s mem).more (by simp)
+
+/-- A call of `addTxOut`. The ranges `ks` stay as they are. -/
+theorem leads_callAdd {A : Activation} {sp v b : Word} {depth k : Nat} {m' : Memory}
+    {w l new cs ks : List (Word × Nat)} {post : Btcd.RiscV.State → Prop} (rt : Runtime G)
+    (tokens : TokenLibrary G) (table : OpcodeRecords G S) (lib : CoinMapLibrary G V)
+    (type : Constant S btcdRV64CoinEntryTypeBase btcdRV64CoinEntryType)
+    (now : Now G S A sp depth w l new k m) (pool : Pool G S A sp l cs m)
+    (other : Pool G S A sp l ks m) (far : ∀ s ∈ cs, Away s ks)
+    (jumps : Linked G.p BtcdJumpsRV64.image m') (reads : Linked G.p BtcdIndexRV64.image m')
+    (sigs : Linked G.p BtcdSigOpsRV64.image m') (scripts : Linked G.p BtcdScriptRV64.image m')
+    (code : Linked G.p BtcdCoinsRV64.image m') (coins : CoinsIn G S V m' p cs t n)
+    (output : OutputAt G S b out) (small : out.scriptPubKey.code.val.length < 2 ^ 31)
+    (low : height < 2 ^ 31) (stores : Changes w m m')
+    (link : (r 1).toNat % 2 = 0) (top : r 2 = sp) (thread : r 27 = G.thread) (at10 : r 10 = v)
+    (at11 : r 11 = b) (first : r 12 &&& 255#64 = if base then 1#64 else 0#64)
+    (at_ : r 13 = BitVec.ofNat 64 height) (key : keyAt m' (sp + 8#64) 36 = spendKey o)
+    (deep : G.deep + 448 ≤ depth) (sub : Covered [(sp + 8#64, 64)] w)
+    (use : Covered [(sp + 8#64, 64)] l) (inner : Covered w l) (own : Covered [(v, 8)] l)
+    (cheap : 3 * G.fee + V.total n ≤ k) (args : Owned G.p.readable G.p.writable 8 (sp + 8#64, 64))
+    (view : Shown G.p.readable 8 (v, 8)) (map : readLE m' v 8 = p)
+    (off : Away (sp + 8#64, 64) [(v, 8)])
+    (next : ∀ q heap, q 2 = sp → q 27 = G.thread → Now G S A sp depth w l new k m' →
+      Now G S A sp depth w l new (k - (3 * G.fee + V.total n)) heap → Still S.I S.start heap →
+      Spares l [(sp + 8#64, 64)] m' heap →
+      Pool G S A sp l ks heap ∧ (∀ s ∈ ks, Same s m heap) ∧ (∃ cs',
+        CoinsIn G S V heap p cs' (t.put o ⟨out, height, base⟩) (n + 1) ∧
+          Pool G S A sp l cs' heap ∧ (∀ s ∈ cs', Away s ks) ∧
+          ∀ s ∈ cs', Fresh G A.mem heap cs s) → Frozen G.p m' heap →
+      Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
+    Leads G.p G.lib ⟨btcdRV64CoinAddBase, r, m'⟩ post := by
+  subst top at10 at11
+  have ready := now.ready_pool pool stores link rfl thread sub use own deep cheap
+    ⟨by simpa using off, trivial⟩
+  refine leads_renew (rs := [(r 2 + 8#64, 64)]) now pool other far
+    (leads_addOne rt tokens table lib type jumps reads sigs scripts code ready pool.able
+      (fun s mem q one x hit other' => ?_) args view map coins output small first at_ low key)
+    stores rfl thread sub use inner cheap
+    fun q heap top thread was after still spares out frozen => ?_
+  · obtain ⟨u, two, part⟩ := own q one
+    exact pool.away s mem u two x hit (part x other')
+  · obtain ⟨renew, other, same, cs', coins, fresh⟩ := out
+    exact next q heap top thread was after still spares ⟨other, same, cs', coins, renew _ fresh⟩
+      frozen
 
 end BtcLean.Impl.ISA.RV64.Chain

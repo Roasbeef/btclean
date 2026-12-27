@@ -213,4 +213,24 @@ theorem CoinsAt.add {ms' : List (Word × Nat)} (h : CoinsAt G S V m p ms es f t 
       · rw [key eq'] at two
         exact h.alone x y b one two some
 
+/-- The coins of the map at `p` in one list of ranges. -/
+def CoinsIn (G : Program) (S : Given) (V : CoinMapView) (m : Memory) (p : Word)
+    (cs : List (Word × Nat)) (t : CoinTable) (n : Nat) : Prop :=
+  ∃ ms es f, cs = ms ++ es ∧ CoinsAt G S V m p ms es f t n
+
+variable {cs : List (Word × Nat)}
+
+/-- The coins stay while their memory does. -/
+theorem CoinsIn.same (lib : CoinMapLibrary G V) (h : CoinsIn G S V m p cs t n)
+    (same : ∀ s ∈ cs, Same s m heap) : CoinsIn G S V heap p cs t n := by
+  obtain ⟨ms, es, f, rfl, h⟩ := h
+  exact ⟨ms, es, f, rfl, h.same lib (fun s mem => same s (List.mem_append_left _ mem))
+    fun s mem => same s (List.mem_append_right _ mem)⟩
+
+/-- The number of keys is a bound. -/
+theorem CoinsIn.grow {n' : Nat} (lib : CoinMapLibrary G V) (h : CoinsIn G S V m p cs t n)
+    (le : n ≤ n') : CoinsIn G S V m p cs t n' := by
+  obtain ⟨ms, es, f, eq, h⟩ := h
+  exact ⟨ms, es, f, eq, h.grow lib le⟩
+
 end BtcLean.Impl.ISA.RV64.Go

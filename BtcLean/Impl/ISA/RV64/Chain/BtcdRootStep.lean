@@ -84,13 +84,11 @@ theorem leads_rootAdd (fix : RootRoom G S c)
 
 /-- The first eight bytes of a structure btcutil.Tx, its caches and the rest of it meet no
 range that the caller can write. -/
-theorem box_far {A : Activation} {sp b : Word} {depth k : Nat}
-    {w l new : List (Word × Nat)} {t : Word × Nat} (now : Now G S A sp depth w l new k m)
-    (mem : t ∈ w) (one : Within S.I (b, 8)) (two : Apart t (b + 8#64, 24))
-    (three : Within S.I (b + 32#64, 32)) : Apart t (b, 64) := by
+theorem box_apart {b : Word} {t : Word × Nat} (able : Able G S t) (one : Within S.I (b, 8))
+    (two : Apart t (b + 8#64, 24)) (three : Within S.I (b + 32#64, 32)) : Apart t (b, 64) := by
   intro x hit other
   have other : (x - b).toNat < 64 := other
-  have input := (now.able t mem x hit).2.2
+  have input := (able x hit).2.2
   by_cases low : (x - b).toNat < 8
   · exact input (one x low)
   by_cases mid : (x - b).toNat < 32
@@ -102,6 +100,13 @@ theorem box_far {A : Activation} {sp b : Word} {depth k : Nat}
     change (x - (b + 32#64)).toNat < 32
     simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at *
     omega
+
+/-- The same for a range that the function writes. -/
+theorem box_far {A : Activation} {sp b : Word} {depth k : Nat}
+    {w l new : List (Word × Nat)} {t : Word × Nat} (now : Now G S A sp depth w l new k m)
+    (mem : t ∈ w) (one : Within S.I (b, 8)) (two : Apart t (b + 8#64, 24))
+    (three : Within S.I (b + 32#64, 32)) : Apart t (b, 64) :=
+  box_apart (now.able t mem) one two three
 
 set_option maxRecDepth 65536 in
 /-- The method asks a transaction for one of its ids. -/
