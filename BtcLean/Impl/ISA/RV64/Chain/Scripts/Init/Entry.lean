@@ -11,7 +11,10 @@ import BtcLean.Impl.ISA.RV64.Chain.Scripts.InitSite
   of the spent outputs into the data object and counts the inputs. At the end it
   restores the registers.
 
-  Checked claims: none yet.
+  Checked claims:
+  * `leads_entry`: from the entry to the head of the loop over the inputs, the
+    memory meets `InitFrame` and the registers hold what the loop needs.
+  * `leads_exit`: the function restores every saved register and returns.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -223,9 +226,11 @@ theorem leads_entry (site : InitSite p lib H r cell tx coins b outs m)
     have frame : InitFrame p lib H r cell b tx coins outs M :=
       ⟨site.host.frozen frozen, atEntry.1.frozen frozen, atEntry.2.1.frozen frozen, cover,
         atEntry.2.2.frozen frozen, stack, fun i lt => taken.symm ▸ stackTaken i lt, data,
-        fun i lt => taken.symm ▸ dataTaken i lt, site.object.frozen frozen, fit, ready, first', last',
+        fun i lt => taken.symm ▸ dataTaken i lt, site.object.frozen frozen, fit, ready, first',
+        last',
         count, outputs, scripts, amounts', apart'⟩
-    refine ⟨rfl, changes, zeros, frame, room', saved, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨rfl, changes, zeros, frame, room', saved,
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     all_goals first | rv_keeps | rv_fact
 
 /-- The function restores the saved registers and returns. -/

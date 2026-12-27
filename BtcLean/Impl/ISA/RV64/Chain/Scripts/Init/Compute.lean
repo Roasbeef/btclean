@@ -14,7 +14,18 @@ import BtcLean.Impl.ISA.RV64.WideServices
 /-!
   # The hash calls of `Init`
 
-  Checked claims: none yet.
+  After the loop over the inputs, `Init` calls the five hash functions in the
+  order that the signature versions need, and copies each hash into the data
+  object. Every lemma starts in the memory of an `InitFrame` and states which
+  bytes its calls change, so the hashes of the earlier calls survive the later
+  ones.
+
+  Checked claims:
+  * `leads_allSingles` and `leads_plainSingles`: the three single SHA-256 hashes
+    over the inputs and outputs, on the two ways into them.
+  * `leads_doubles`: the double hashes of BIP143 and their flag.
+  * `leads_spent`: the hashes of BIP341 over the spent amounts and scripts, and
+    their flag.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -67,7 +78,8 @@ theorem leads_allSingles (h : InitFrame p lib H r cell b tx coins outs m)
     (u2 : u 2 = r 2 - 128#64) (u9 : u 9 = r 10) (u19 : u 19 = r 11) :
     Leads p lib ⟨coreRV64InitDataBase + 462#64, u, m⟩
       (Reached (coreRV64InitDataBase + 544#64) fun w out =>
-        Changes (initWork r) m out ∧ Singles (r 10) tx.body out ∧ Keeps [2, 3, 4, 9, 19, 20, 21, 25, 26, 27] w u ∧
+        Changes (initWork r) m out ∧ Singles (r 10) tx.body out ∧
+          Keeps [2, 3, 4, 9, 19, 20, 21, 25, 26, 27] w u ∧
           w 8 = r 2 - 128#64 ∧ w 18 = r 10 + 64#64 ∧ w 22 = r 10 + 32#64) := by
   have keep := h.host.keep
   have stack := h.stack
@@ -123,7 +135,8 @@ theorem leads_plainSingles (h : InitFrame p lib H r cell b tx coins outs m)
     (u2 : u 2 = r 2 - 128#64) (u9 : u 9 = r 10) (u19 : u 19 = r 11) :
     Leads p lib ⟨coreRV64InitDataBase + 292#64, u, m⟩ fun t =>
       t.pc = coreRV64InitDataBase + 640#64 ∧ Changes (initWork r) m t.mem ∧
-        Singles (r 10) tx.body t.mem ∧ Keeps [2, 3, 4, 9, 20, 25, 26, 27] t.regs u ∧ t.regs 8 = r 2 - 128#64 := by
+        Singles (r 10) tx.body t.mem ∧ Keeps [2, 3, 4, 9, 20, 25, 26, 27] t.regs u ∧
+          t.regs 8 = r 2 - 128#64 := by
   have keep := h.host.keep
   have stack := h.stack
   have data := h.data
@@ -191,7 +204,8 @@ theorem leads_doubles (h : InitFrame p lib H r cell b tx coins outs m)
     Leads p lib ⟨coreRV64InitDataBase + 544#64, u, m⟩ fun t =>
       (u 21 = 0#64 ∧ t.pc = coreRV64InitDataBase + 378#64 ∨
           u 21 ≠ 0#64 ∧ t.pc = coreRV64InitDataBase + 640#64) ∧
-        Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m t.mem ∧ Doubles (r 10) tx.body t.mem ∧
+        Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m t.mem ∧
+          Doubles (r 10) tx.body t.mem ∧
           Keeps [2, 3, 4, 8, 9, 20, 25, 26, 27] t.regs u := by
   have keep := h.host.keep
   have stack := h.stack
@@ -250,7 +264,8 @@ theorem leads_doubles (h : InitFrame p lib H r cell b tx coins outs m)
   have code' := h6.codes .initData
   rv_run code' 370 378 462 544 628 640
   have mark := changes_flag m6 (r 10 + 257#64)
-  have all7 : Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m (storeLE 1 m6 (r 10 + 257#64) 1#64) := all6.trans (by region)
+  have all7 : Changes [(r 2 - 4416#64, 4320), (r 10 + 161#64, 97)] m
+      (storeLE 1 m6 (r 10 + 257#64) 1#64) := all6.trans (by region)
   have h7 := h.across (work_doubles all7)
   have d1 := spells_across d1 mark (length _) (by region)
   have d2 := spells_across d2 mark (length _) (by region)
@@ -279,7 +294,8 @@ abbrev Spent (d : Word) (coins : List Coin) (m : Memory) : Prop :=
 theorem leads_spent (h : InitFrame p lib H r cell b tx coins outs m)
     (u2 : u 2 = r 2 - 128#64) (u8 : u 8 = r 2 - 128#64) (u9 : u 9 = r 10) :
     Leads p lib ⟨coreRV64InitDataBase + 640#64, u, m⟩ fun t =>
-      t.pc = coreRV64InitDataBase + 378#64 ∧ Changes [(r 2 - 4416#64, 4320), (r 10 + 96#64, 65)] m t.mem ∧
+      t.pc = coreRV64InitDataBase + 378#64 ∧
+        Changes [(r 2 - 4416#64, 4320), (r 10 + 96#64, 65)] m t.mem ∧
         Spent (r 10) coins t.mem ∧ Keeps [2, 3, 4, 20, 25, 26, 27] t.regs u := by
   have keep := h.host.keep
   have stack := h.stack
@@ -299,11 +315,13 @@ theorem leads_spent (h : InitFrame p lib H r cell b tx coins outs m)
       b + BitVec.ofNat 64 (40 * (coins.map fun c : Coin => c.output.value).length) := by
     rw [vsize, BitVec.add_assoc]
     exact h.last
-  have table : Owned p.readable p.writable 8 (b, 40 * (coins.map fun c : Coin => c.output.value).length) := by
+  have table : Owned p.readable p.writable 8
+      (b, 40 * (coins.map fun c : Coin => c.output.value).length) := by
     rw [vsize, ← records]
     exact h.outputs.own
   have values : ∀ j, ∀ lt : j < (coins.map fun c : Coin => c.output.value).length,
-      readLE m (b + BitVec.ofNat 64 (40 * j)) 8 = (coins.map fun c : Coin => c.output.value)[j].toBitVec := by
+      readLE m (b + BitVec.ofNat 64 (40 * j)) 8 =
+        (coins.map fun c : Coin => c.output.value)[j].toBitVec := by
     intro j lt
     rw [List.getElem_map]
     exact h.amounts j (vsize ▸ lt)
@@ -361,7 +379,8 @@ theorem leads_spent (h : InitFrame p lib H r cell b tx coins outs m)
   have d2 := spells_moved t3 copy4 (length _)
   rv_run code' 370 378 462 544 628 640
   have mark := changes_flag m4 (r 10 + 160#64)
-  have all5 : Changes [(r 2 - 4416#64, 4320), (r 10 + 96#64, 65)] m (storeLE 1 m4 (r 10 + 160#64) 1#64) :=
+  have all5 : Changes [(r 2 - 4416#64, 4320), (r 10 + 96#64, 65)] m
+      (storeLE 1 m4 (r 10 + 160#64) 1#64) :=
     all4.trans (by region)
   have d1 := spells_across d1 mark (length _) (by region)
   have d2 := spells_across d2 mark (length _) (by region)

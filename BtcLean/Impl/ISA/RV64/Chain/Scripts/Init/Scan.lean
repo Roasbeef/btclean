@@ -412,7 +412,8 @@ private theorem scanLoop (code : Linked p CoreInitRV64.image heap)
     (u16 : u 16 = 28#64) (u17 : u 17 = 63#64) (u18 : u 18 = flag seg)
     (u21 : u 21 = flag tap) :
     Leads p lib ⟨coreRV64InitDataBase + 236#64, u, heap⟩ fun t =>
-      t.mem = heap ∧ Keeps [2, 3, 4, 9, 19, 20, 25, 26, 27] t.regs u ∧ ScanExit tx coins t.pc t.regs := by
+      t.mem = heap ∧ Keeps [2, 3, 4, 9, 19, 20, 25, 26, 27] t.regs u ∧
+        ScanExit tx coins t.pc t.regs := by
   induction k generalizing i seg tap u with
   | zero =>
     refine (scanRound code site (by omega) seen u12 u14 u15 u16 u17 u18 u21).bind ?_
@@ -421,7 +422,8 @@ private theorem scanLoop (code : Linked p CoreInitRV64.image heap)
     subst m
     rcases after with ⟨rfl, q12, q14, q15, seg', tap', q18, q21, seen'⟩ | ⟨rfl, q21⟩
     swap
-    · exact .done ⟨rfl, fun j mem => kept j ((show [2, 3, 4, 9, 19, 20, 25, 26, 27] ⊆ still by decide) mem),
+    · exact .done ⟨rfl, fun j mem =>
+          kept j ((show [2, 3, 4, 9, 19, 20, 25, 26, 27] ⊆ still by decide) mem),
         .inl ⟨rfl, fun _ => by dsimp only; rw [q21]; decide⟩⟩
     have code' := code .initData
     have q10 : q 10 = u 10 := kept 10 (by decide)
@@ -470,7 +472,8 @@ private theorem scanLoop (code : Linked p CoreInitRV64.image heap)
     subst m
     rcases after with ⟨rfl, q12, q14, q15, seg', tap', q18, q21, seen'⟩ | ⟨rfl, q21⟩
     swap
-    · exact .done ⟨rfl, fun j mem => kept j ((show [2, 3, 4, 9, 19, 20, 25, 26, 27] ⊆ still by decide) mem),
+    · exact .done ⟨rfl, fun j mem =>
+          kept j ((show [2, 3, 4, 9, 19, 20, 25, 26, 27] ⊆ still by decide) mem),
         .inl ⟨rfl, fun _ => by dsimp only; rw [q21]; decide⟩⟩
     have code' := code .initData
     have q10 : q 10 = u 10 := kept 10 (by decide)
@@ -523,7 +526,8 @@ theorem leads_scan (code : Linked p CoreInitRV64.image heap) (outputs : OutputsA
     (u12 : u 12 = b + 8#64) (u14 : u 14 = 0#64) (u15 : u 15 = w0) (u16 : u 16 = 28#64)
     (u17 : u 17 = 63#64) (u18 : u 18 = 0#64) (u21 : u 21 = 0#64) :
     Leads p lib ⟨coreRV64InitDataBase + 236#64, u, heap⟩ fun t =>
-      t.mem = heap ∧ Keeps [2, 3, 4, 9, 19, 20, 25, 26, 27] t.regs u ∧ ScanExit tx coins t.pc t.regs := by
+      t.mem = heap ∧ Keeps [2, 3, 4, 9, 19, 20, 25, 26, 27] t.regs u ∧
+        ScanExit tx coins t.pc t.regs := by
   refine scanLoop (i := 0) (k := coins.length - 1) (seg := false) (tap := false) code
     ⟨outputs, same, witness, object, ready, few⟩ (by omega)
     ⟨fun j lt => absurd lt (Nat.not_lt_zero j), fun j lt => absurd lt (Nat.not_lt_zero j),

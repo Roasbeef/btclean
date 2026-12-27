@@ -46,7 +46,8 @@ theorem leads_hashOfHash (host : Host p lib cell m) (code : Linked p CoreInitRV6
   have code' := code .hashOfHash
   rv_run code'
   rv_call leads_hasherWrite cover hasher (site := by constructor <;> rv_side) (al := 8)
-    (prior := by simp only [↓readPut]; exact prior) (text := by simp only [↓readPut]; exact spells_across text kept length (by region))
+    (prior := by simp only [↓readPut]; exact prior)
+    (text := by simp only [↓readPut]; exact spells_across text kept length (by region))
     (length := length) (small := by decide) with q heap changes prior
   obtain ⟨prior, same⟩ := prior
   have code' := code .hashOfHash

@@ -9,7 +9,14 @@ import BtcLean.Impl.ISA.RV64.Chain.Scripts.Init.Scan
   of the inputs. The function looks at the witnesses and the spent scripts,
   and hashes what the signature versions that occur need.
 
-  Checked claims: none yet.
+  Checked claims:
+  * `preparesData`: the machine code returns with the spent outputs in the data
+    object, and with the hashes of BIP143 and of BIP341 whenever an input needs
+    them.
+
+  Limits: the theorem is about the call with `force` false. It assumes that the
+  code of `Init` and of the hasher is linked, that the library serves SHA-256,
+  and that the constants of the divisions are in memory.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
