@@ -26,7 +26,7 @@ def altWords (pl : Place) : List (Word × Nat) := [(pl.vm + 328, 8), (pl.alt, 24
 variable {j : Job} {w : Turn} {m heap : Memory}
 
 /-- The altstack as the object of a stack method. -/
-theorem Ready.altObject {k d top : Nat} (h : Ready j w m)
+theorem Primed.altObject {k d top : Nat} (h : Primed j w m)
     (deep : k + d ≤ w.a.depth) (fits : top ≤ k + w.a.top) (even : k % 8 = 0) :
     ∃ items, w.st.altStack = items.map Multisig.Item.bytes ∧
       ScriptStack.Owned j.p j.H (w.a.callee k d top) w.I (j.pl.vm + 320) j.pl.alt 1000 m ∧
@@ -67,7 +67,7 @@ theorem drops_all {α : Type} (xs : List α) : StackMoves.drops xs.length xs = s
   | cons x xs ih => exact ih
 
 /-- The two indices of the engine belong to words that only the loop writes. -/
-theorem Ready.index_own (h : Ready j w m) :
+theorem Primed.index_own (h : Primed j w m) :
     GoOwned j.p j.H w.a w.I (j.pl.vm + 152) 8 m ∧ GoOwned j.p j.H w.a w.I (j.pl.vm + 160) 8 m := by
   have whole := h.holds.still (j.pl.vm + 128, 40) (.head _)
   have one := owned_part whole (off := 24) (k := 8) (show 24 + 8 ≤ 40 by decide)
@@ -76,7 +76,7 @@ theorem Ready.index_own (h : Ready j w m) :
   exact ⟨one, two⟩
 
 /-- The loop owns the words that change in the default case. -/
-theorem Ready.advance_own (h : Ready j w m) :
+theorem Primed.advance_own (h : Primed j w m) :
     ∀ q ∈ advanceWords j.pl, GoOwned j.p j.H w.a w.I q.1 q.2 m := by
   intro q mem
   simp only [advanceWords, List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -92,7 +92,7 @@ theorem Ready.advance_own (h : Ready j w m) :
 
 /-- Clearing the altstack keeps the inputs, the list of scripts with the index,
 and the witness program. -/
-theorem Ready.alt_kept {cost : Nat} (h : Ready j w m)
+theorem Primed.alt_kept {cost : Nat} (h : Primed j w m)
     (spent : GoSpent j.H w.a.sp (altWords j.pl) cost m heap) :
     (∀ x, w.I x → heap x = m x) ∧ (∀ x, Hits (j.pl.vm + 128, 40) x → heap x = m x) ∧
       ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x := by

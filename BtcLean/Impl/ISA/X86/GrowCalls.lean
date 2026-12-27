@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.GrowImages
+import BtcLean.Impl.ISA.GrowSize
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.TokenizerImages
 import BtcLean.Impl.ISA.X86.GoCopies
@@ -24,10 +25,6 @@ open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Segwit (Fields Avoid)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-
-/-- The largest array that growslice returns for a request of `n` bytes. The
-allocator rounds up to a size class, or to a page for a large array. -/
-def rounded (n : Nat) : Nat := 2 * n + 8192
 
 /-- The library serves the append of `n` bytes to a nil slice, if there is room
 for the largest new array. growslice does not clear the array, because the

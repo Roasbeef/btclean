@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.X86.CoreTaprootCall
 import BtcLean.Impl.ISA.X86.CoreTaprootLeave
 import BtcLean.Impl.ISA.X86.CoreTaprootSchnorr
 import BtcLean.Impl.ISA.X86.CoreTaprootStart
+import BtcLean.Impl.ISA.X86.FrameQuiet
 
 /-!
   # The Taproot key path in x86-64 VerifyWitnessProgram
@@ -24,7 +25,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked Spending
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
-open BtcLean.Script (SpendContext SpendError)
+open BtcLean.Script (CheckContext SpendError)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Serialize
@@ -43,7 +44,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {fs vec src : Word} {C : ProgramCall} {P : SchnorrPlaces}
   {mine : List (Word × Nat)} {k : Nat} {row : StackRow} {rows : List StackRow} {u : State}
   {post : State → Prop} {annex : Option (List UInt8)}
-  {ctx : SpendContext} {input : TxIn} {out : TxOut}
+  {ctx : CheckContext} {input : TxIn} {out : TxOut}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- The slots of the check are apart from the variables. -/
@@ -119,7 +120,7 @@ returns its verdict. The execution data holds the annex. -/
 theorem keyCheck (sha : lib.Covers (CoreSha.library p))
     (cover : lib.Covers (XOnly.library p encode)) (rep : Faithful encode pair)
     (world : ProgramSetting p H lib S base start fs C)
-    (spend : Spending p H S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
+    (spend : Spending p H lib S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
     (items : RowsInput H p.readable S base src (row :: rows)) (sigAt : P.sig = row.ptr)
     (lenAt : P.len = word row.bytes.length)
     (site : ProgramSite C fs (programEntry + 1481) u) (status : u.regs 13 = C.err)
@@ -142,9 +143,9 @@ theorem keyCheck (sha : lib.Covers (CoreSha.library p))
   have item := items.now h1.work (i := 0) (by simp)
   simp only [Nat.mul_zero, List.getElem_cons_zero] at item
   rw [show src + word 0 = src from BitVec.add_zero src] at item
-  have part : Part (C.sp + 18446744073709502168#64, 49448) S :=
-    fixed.stacked (os := [(18446744073709502168#64, 49448)]) (by decide) _ (by simp [spots])
-  have go := moves (sp := C.sp) (z := (18446744073709502168#64, 49448)) h1.work part
+  have part : Part (C.sp + 18446744073709502056#64, 49560) S :=
+    fixed.stacked (os := [(18446744073709502056#64, 49560)]) (by decide) _ (by simp [spots])
+  have go := moves (sp := C.sp) (z := (18446744073709502056#64, 49560)) h1.work part
   obtain ⟨pcU, r1, f1, m1, fsV⟩ := u
   obtain ⟨pc, tls, dfT, r4, r5⟩ := site
   dsimp only at *
@@ -217,15 +218,16 @@ theorem keyCheck (sha : lib.Covers (CoreSha.library p))
   simp only [List.getElem_cons_zero] at item3
   refine .code path2 (schnorrCall sha cover rep world spend at_ size h3 asked (by decide)
     (by rw [len, sigAt]; exact item.source)
-    (by rw [len, sigAt]; exact items.rowAway row (by simp)) exec
+    (by rw [len, sigAt]; exact items.rowAway row (by simp))
+    (by rw [len, sigAt]; exact fun i lt => h3.work.old (items.rowOwned row (by simp) i lt)) exec
     fun v site verdict same value stored keepV => ?_)
   rw [sigAt, lenAt, item3.data] at same
   subst same
   have h4 := (h3.forget (news := checkCells C) (by
       intro v mem
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem))).store fixed keepV
-    (List.forall_mem_singleton.mpr ⟨_, List.mem_append_left _ (by simp [ProgramCall.rest]),
-      .refl⟩) (by decide) (fun o mem => check_gap o (List.mem_cons_of_mem _ mem)) check_fit
+      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem))).quiet fixed keepV
+    (List.forall_mem_singleton.mpr ⟨_, by simp [ProgramCall.rest], .refl⟩) (by decide)
+      (fun o mem => check_gap o (List.mem_cons_of_mem _ mem)) check_fit
   have kept := calleeSaved_all.mp site.kept
   have r5V : v.regs 5 = C.sp + 720#64 := (kept.2.1.trans (regsX 5 (by decide))).trans
     ((keptW 5 (by decide) (by decide)).trans r5)
@@ -238,7 +240,7 @@ theorem keyCheck (sha : lib.Covers (CoreSha.library p))
 theorem oneSignature (sha : lib.Covers (CoreSha.library p))
     (cover : lib.Covers (XOnly.library p encode)) (rep : Faithful encode pair)
     (world : ProgramSetting p H lib S base start fs C)
-    (spend : Spending p H S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
+    (spend : Spending p H lib S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
     (items : RowsInput H p.readable S base src [row]) (sigAt : P.sig = row.ptr)
     (lenAt : P.len = word row.bytes.length)
     (site : ProgramSite C fs (programEntry + 1328) u) (kind : Kind C vec src 1 u)

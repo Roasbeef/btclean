@@ -24,7 +24,7 @@ open Go
 the block `K` is `T K`, and its status is `status K`. The block is `pending` if
 the database does not have it yet. The header chain ends with the block `H`. The
 last four arguments are these values after the call. -/
-inductive HeaderOutcome (G : Program) (P : HeaderChainParams) (m : Memory) (fast check skip : Bool)
+inductive NodeOutcome (G : Program) (P : HeaderChainParams) (m : Memory) (fast check skip : Bool)
     (times : Nat → Prop) (good : Nat → Hash256 → Bool) (last : Option Nat → Prop)
     (T : Hash256 → List BlockHeader) (status : Hash256 → Word) (pending : Hash256 → Prop)
     (H : Hash256) (h : BlockHeader) (q : Nat → Word) (heap : Memory) :
@@ -32,30 +32,30 @@ inductive HeaderOutcome (G : Program) (P : HeaderChainParams) (m : Memory) (fast
   /-- The function returns an error with the code `c`. -/
   | refused (c : Nat) (bad : HeaderRefusal P fast check skip times good last T status h c)
     (error : Refused G m (some c) q heap) :
-    HeaderOutcome G P m fast check skip times good last T status pending H h q heap T status
+    NodeOutcome G P m fast check skip times good last T status pending H h q heap T status
       pending H
   /-- The block is on the header chain. The function returns true. -/
   | known (some : T h.hash ≠ []) (clean : status h.hash &&& 12#64 = 0#64) (on : T h.hash <:+ T H)
-    (yes : Passed q) :
-    HeaderOutcome G P m fast check skip times good last T status pending H h q heap T status
+    (yes : NodePassed q) :
+    NodeOutcome G P m fast check skip times good last T status pending H h q heap T status
       pending H
   /-- The header chain now ends with the new block. The function returns true. -/
   | best (pass : HeaderPass P fast check skip times good last T status h)
-    (follows : Follows (treeWith T h) H h) (yes : Passed q) :
-    HeaderOutcome G P m fast check skip times good last T status pending H h q heap (treeWith T h)
+    (follows : Follows (treeWith T h) H h) (yes : NodePassed q) :
+    NodeOutcome G P m fast check skip times good last T status pending H h q heap (treeWith T h)
       (statusWith T status h) (fun _ => False) h.hash
   /-- The chain of the new block has no more work. The function returns false and
   no error. -/
   | side (pass : HeaderPass P fast check skip times good last T status h)
     (stays : ¬Follows (treeWith T h) H h) (no : q 10 = 0#64 ∧ q 11 = 0#64 ∧ q 12 = 0#64) :
-    HeaderOutcome G P m fast check skip times good last T status pending H h q heap (treeWith T h)
+    NodeOutcome G P m fast check skip times good last T status pending H h q heap (treeWith T h)
       (statusWith T status h) (fun _ => False) H
   /-- The database has failed. This can only happen if the node had a full block
   that was not in the database yet. The function returns false and an error. -/
   | failed (pass : HeaderPass P fast check skip times good last T status h)
     (full : ∃ K, T K ≠ [] ∧ pending K ∧ status K &&& 1#64 ≠ 0#64)
     (no : q 10 = 0#64 ∧ q 11 ≠ 0#64) :
-    HeaderOutcome G P m fast check skip times good last T status pending H h q heap (treeWith T h)
+    NodeOutcome G P m fast check skip times good last T status pending H h q heap (treeWith T h)
       (statusWith T status h) (fun K => K = h.hash ∨ pending K) H
 
 variable {P : HeaderChainParams} {fast check skip : Bool} {times : Nat → Prop}

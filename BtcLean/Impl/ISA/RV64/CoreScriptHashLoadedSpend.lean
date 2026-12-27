@@ -36,7 +36,7 @@ variable {H : Heap (Data permissions)} {lib : Library} {m : Memory} {flags : Scr
 
 /-- The caller holds each readable range above the stack. -/
 theorem foreign (held : Reserved H m) (read : Span permissions.readable a n)
-    (lo : 0x282d4 ≤ a.toNat) (hi : a.toNat + n ≤ 0x4000000) :
+    (lo : 0x282d4 ≤ a.toNat) (hi : a.toNat + n ≤ 0x90000000) :
     HeldRange permissions H stack m a n := by
   refine ⟨⟨by omega, fun j lt => ⟨read.2 j lt, held.owned hi j lt⟩⟩, ?_⟩
   unfold StackBlock.Away
@@ -102,11 +102,12 @@ theorem timelockMethods (small : pk.length ≤ 10000) (held : Reserved H (memory
   away := apart (.inr (by decide)) (by decide)
 
 /-- The checker and the transaction. -/
-theorem spend {ctx : Script.SpendContext} {coin : Coin} (small : pk.length ≤ 10000)
+theorem spend {ctx : Script.CheckContext} {coin : Coin} (small : pk.length ≤ 10000)
     (limits : Spend.TxLimits ctx.tx.body) (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (amount : coin.output.value.toBitVec.toNat < 2 ^ 63)
-    (held : Reserved H (memory (Core.Legacy.image ctx.tx.body ctx.index coin) empty sig pk)) :
-    VerifySpend permissions H stack
+    (held : Reserved H (memory (Core.Legacy.image ctx.tx.body ctx.index coin) empty sig pk))
+    (plain : ctx.cache = none := by rfl) :
+    VerifySpend permissions H lib stack
       (memory (Core.Legacy.image ctx.tx.body ctx.index coin) empty sig pk)
       (call flags sig pk items) (coreRV64TransactionCheckerVTableBase + 16)
       Core.Legacy.transaction 0 ctx flags := by
@@ -116,6 +117,8 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin} (small : pk.length ≤ 1
   have fields := (Core.Legacy.fields (coin := coin) limits (List.getElem?_eq_getElem valid) keep).1
   exact {
     spend := {
+      kind := .generic plain (field
+        (j := imageIndex (coreRV64TransactionCheckerVTableBase + 64)) small rfl (by decide))
       object := {
         read := readable (a := 0x4800) (by decide)
         even := (by decide : (0x4800 : Word).toNat % 8 = 0)
@@ -130,9 +133,7 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin} (small : pk.length ≤ 1
         cache := fields.cache
         entryRead := access (by decide) (by decide)
         entryOwn := held.owned (by decide)
-        entryAway := apart (.inr (by decide)) (by decide)
-        entry := field (j := imageIndex (coreRV64TransactionCheckerVTableBase + 64)) small rfl
-          (by decide) }
+        entryAway := apart (.inr (by decide)) (by decide) }
       transaction := transaction limits keep held
       valid := valid
       amount := fun no => by cases no

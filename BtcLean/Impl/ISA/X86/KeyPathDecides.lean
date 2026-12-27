@@ -34,7 +34,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {m :
   {room need low deep e fee most : Nat}
 
 /-- Every later call returns nil exactly if Script accepts the signature. -/
-theorem KeyGiven.decides (h : KeyGiven p vm ctx prog wit key sig items room most I m)
+theorem KeyGiven.decides (h : KeyGiven p lib H e fee vm ctx prog wit key sig items room most I m)
     (fixed : Span I vm 128) (active : readLE m vm 4 &&& 65536 ≠ 0)
     (plain : readLE m (vm + 82) 1 = 0)
     (code : Linked p I m (verify, btcdAMD64VerifyWitnessProgram))

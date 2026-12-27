@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.X86.TapscriptEntry
   Checked claims:
   * The call of the signature hash gets the fields of the verifier.
   * The record holds the slices of the verifier and of the signature hash.
+  * checkSignature gets the signature cache of the verifier as its first argument.
   * The method restores the platform registers.
 -/
 
@@ -29,12 +30,12 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {sp g r c link o w d n : Word} {depth cost : Nat}
   {I : Word → Prop} {start first m : Memory} {s : State} {v : Args} {l : Fields}
-  {key sig : List UInt8} {annex : Option (List UInt8)}
+  {key sig : List UInt8} {annex : Option (List UInt8)} {sc : Word}
 
 /-- A word of the Taproot record inside the record at `r`. -/
 theorem inner_field (user : Canonical p) (f : GoFrame p H ⟨sp, depth, 280⟩ g I start m)
     (base : r + 120 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc)
     (off k : Nat) (fits : off + k ≤ 160) :
     UserSpan p.readable (r + word (120 + off)) k ∧
       readLE m (r + word (120 + off)) k = readLE start (c + word off) k := by
@@ -59,7 +60,7 @@ theorem scriptCall (user : Canonical p) (code : Linked p I start scriptText)
     (h : InScript p H sp g depth I start first (Runs (script + 316) sp g) (tabled link r o w)
       cost s) (deep : 8 ≤ depth) (a : s.regs 10 = r ∧ s.regs 0 = n ∧ s.regs 2 = sp + 120)
     (base : r + 120 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InScript p H sp g depth I start first (Calls here (script + 391) sp g)
         ((8, 8, n) :: (0, 8, sp + 120) :: tabled link r o w) cost u ∧ Passes v u.regs := by
@@ -117,7 +118,7 @@ theorem scriptKey (user : Canonical p) (code : Linked p I start scriptText)
       (scriptHolding link r) cost s)
     (error : s.regs 7 = 0)
     (base : r + 120 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InScript p H sp g depth I start first (Runs (script + 508) sp g)
         (keyed start c ++ scriptHolding link r) cost u ∧
@@ -190,10 +191,10 @@ theorem scriptRecord (user : Canonical p) (code : Linked p I start scriptText)
     (deep : 8 ≤ depth) (a : s.regs 0 = d ∧ s.regs 3 = 32 ∧ s.regs 1 = 32 ∧
       s.regs 2 = sp + word 152 ∧ s.regs 6 = r)
     (base : r + 120 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InScript p H sp g depth I start first (Calls btcdAMD64CheckSignatureBase (script + 637) sp g)
-        (describing start c d ++ scriptHolding link r) cost u ∧ u.regs 0 = 0 ∧
+        (describing start c d ++ scriptHolding link r) cost u ∧ u.regs 0 = sc ∧
         u.regs 3 = sp + word 152 := by
   have run := h.run
   refine from_pc run.pc ?_
@@ -256,7 +257,7 @@ theorem scriptRecord (user : Canonical p) (code : Linked p I start scriptText)
   have f := fun off k fits => inner_field user seat.frame base record off k fits
   x86_block text
   simp only [zeroAdd, run.stack, a,
-    show readLE m4 (r + 200) 8 = 0 from (f 80 8 (by decide)).2.trans record.cache]
+    show readLE m4 (r + 200) 8 = sc from (f 80 8 (by decide)).2.trans record.cache]
   exact ⟨(f 80 8 (by decide)).1, below user seat.frame deep, by dsimp only; decide, _, .refl,
     ⟨.of (m := m4) (enters% run) (by decide), by exact seat.called deep⟩, rfl, rfl⟩
 

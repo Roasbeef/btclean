@@ -50,7 +50,7 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Ready.counts (h : Ready (j.under 256) w m)
       GoSpent j.H w.a.sp (altWords j.pl ++ countWords j.pl.vm) (j.H.charge 24) m out ∧
       (∀ x, Hits (j.pl.vm + 128, 24) x → out x = m x) ∧
       ∃ its, w.st.stack = its.map Item.bytes ∧
-        Stacked j.p w.I out (j.pl.vm + 296) j.pl.main 1003 its := by
+        Stacked j.p w.I out (j.pl.vm + 296) j.pl.main j.pl.rows its := by
   have own : ∀ q ∈ advanceWords j.pl, GoOwned j.p j.H w.a w.I q.1 q.2 m :=
     fun q mem => h.advance_own q mem
   have own' : ∀ q ∈ advanceWords j.pl, GoOwned j.p j.H w.a w.I q.1 q.2 heap :=

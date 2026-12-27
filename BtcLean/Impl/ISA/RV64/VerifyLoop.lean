@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.LoopWrap
+import BtcLean.Impl.ISA.LoopChain
 import BtcLean.Impl.ISA.RV64.LoopCalls
 import BtcLean.Impl.ISA.RV64.VerifyBool
 
@@ -39,20 +39,16 @@ theorem verify_served (link : ∀ v m, j.extra v.I m → VerifyBoolCode (ground 
   obtain ⟨rfl, even, stack, thread, ⟨rec, vm, -⟩, given⟩ := entered
   dsimp only at even stack thread rec vm given
   have start : After (j.pay 0) v m (.ok v.st) 0 m :=
-    ⟨.refl, rfl, fun _ => False, v.conds, v.room, fun _ no => no.elim, .inl ⟨rfl, rfl⟩,
-      by simp only [or_false]; exact given.holds⟩
-  have free : Given (j.pay 0) v m := { given with enough := Nat.zero_le _ }
+    .fine (J := fun _ => False) .refl rfl (fun _ no => no.elim) rfl
+      (by simp only [or_false]; exact given.holds)
+  have free : Given (j.pay 0) v m := given.pay (Nat.zero_le _)
   obtain ⟨-, J, items, eq, stage, st, same, finish⟩ := After.second free start
-  have few : items.length ≤ 1000 := by
-    have := given.small
-    rw [eq, List.length_map] at this
-    omega
   have deep1 : j.need ≤ v.a.depth := given.area.1
   have extra : j.extra (v.join J).I m :=
     j.steady _ _ _ _ given.extra fun x mem => ⟨.inl mem, rfl⟩
   have place : (⟨r 2, v.a.depth, 48⟩ : StackArea) = v.a := by rw [stack, ← given.area.2]
   refine verifyBool (op := v.op) (cost := j.fee) (d := v.a.depth) (link (v.join J) m extra)
-    ⟨rfl, even, thread, place ▸ stage⟩ (by omega) st few rec vm price given.enough
+    ⟨rfl, even, thread, place ▸ stage⟩ (by omega) st st.2.1 rec vm price given.enough
     fun ⟨_, r1, m1⟩ back spent value => .done ⟨back, ?_⟩
   dsimp only at spent value ⊢
   rw [stack] at spent

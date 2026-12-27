@@ -40,13 +40,14 @@ structure Database (G : Program) (V : IndexView) (S : Given) (i f : Word) : Prop
   /-- It is even. -/
   even : f.toNat % 2 = 0
   /-- `Update` runs the closure at X11, which saves the nodes of the set. The
-  result is an error. -/
+  result is an error. It is nil if the database works. -/
   update : ∀ (S' : Given) (r : Nat → Word) (m : Memory) (hs : List (Word × Nat)) (K : Finset Word),
     Ready G S' r m [(r 2 + 8#64, 24)] ((r 11, 16) :: (i + 56#64, 8) :: hs) G.deep G.fee →
     r 10 = readLE S.start (i + 8#64) 8 → Shown G.p.readable 8 (r 11, 16) →
     readLE m (r 11) 8 = 0x2db998#64 → readLE m (r 11 + 8#64) 8 = i →
     V.marks m (readLE m (i + 56#64) 8) hs K → Nodes G S' K →
-    Leads G.p G.lib ⟨f, r, m⟩ (Returned G ⟨f, r, m⟩ [(r 2 + 8#64, 24)] G.fee fun _ _ => True)
+    Leads G.p G.lib ⟨f, r, m⟩ (Returned G ⟨f, r, m⟩ [(r 2 + 8#64, 24)] G.fee fun q _ =>
+      q 10 ≠ 0#64 → V.fails)
 
 variable {G : Program} {S : Given} {A : Activation} {V : IndexView} {sp i f : Word} {depth k : Nat}
   {w l new hs : List (Word × Nat)} {m m' : Memory} {r : Nat → Word} {post : State → Prop}
@@ -65,7 +66,7 @@ theorem leads_update (db : Database G V S i f) (now : Now G S A sp depth w l new
     (next : ∀ q heap, q 2 = sp → q 27 = G.thread → Now G S A sp depth w l new k m' →
       Now G S A sp depth w l new (k - G.fee) heap → Still S.I S.start heap →
       Spares l [(sp + 8#64, 24)] m' heap →
-      Pool G S A sp l hs heap ∧ (∀ s ∈ hs, Same s m heap) ∧ True →
+      Pool G S A sp l hs heap ∧ (∀ s ∈ hs, Same s m heap) ∧ (q 10 ≠ 0#64 → V.fails) →
       Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
     Leads G.p G.lib ⟨f, r, m'⟩ post := by
   subst top

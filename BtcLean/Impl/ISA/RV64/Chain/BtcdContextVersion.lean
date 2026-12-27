@@ -27,7 +27,7 @@ variable {G : Program} {S : Given} {q : Nat → Word} {heap : Memory} {ctx : Hea
   {p : PowParams}
 
 /-- The version as a signed number. -/
-private theorem version_signed (h : BlockHeader) :
+theorem version_signed (h : BlockHeader) :
     (BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 h.version.toNat))).toInt =
       h.signedVersion := by
   have same : BitVec.setWidth 32 (BitVec.ofNat 64 h.version.toNat) = h.version.toBitVec := by

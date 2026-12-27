@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.X86.EngineServices
   * For every witness program in the output script, Execute agrees with the full
     Script check. This includes every witness of a Taproot output.
   * The same is so for every witness program inside P2SH.
+  * Both claims hold with every signature cache that the checks allow.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -47,7 +48,8 @@ variable {p : Permissions} {lib : Library} {live I : Word → Prop} {respond : S
   {i count room ver e cost most base F need spare c : Nat} {fee : Fees} {items : List Item}
   {answer : OutPoint → Option TxOut} {sig pk redeem program : List UInt8} {flags : Script.Flags}
   {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin} {hash verdict : Bool}
-  {g : ProgramWords} {body : TxBody}
+  {g : ProgramWords} {body : TxBody} {sc : Word}
+  {C : (Word → Prop) → Memory → Word → Prop}
 
 /-- If Execute returns the verdict for every such engine, then the caller sees it. -/
 theorem OpensLate.judged
@@ -64,9 +66,9 @@ theorem OpensLate.judged
 theorem Supplies.cached {ctx : SpendContext}
     (g : Supplies p lib H a fee I m ctx.tx.body base F need) (flags : Script.Flags) (heap : Memory)
     (room : base ≤ H.room heap) : writerAssert.Cached p H heap :=
-  (g.price ⟨p, H, ⟨flags, .base, ctx.signatureChecker none none, []⟩, ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩,
-    fun _ _ => False, fun _ _ _ _ no _ => no, base, need⟩ rfl rfl (fun _ _ no => no.elim)
-    (Nat.zero_le _) le_rfl le_rfl).cached heap room
+  (g.price ⟨p, H, ⟨flags, .base, ctx.signatureChecker none none, []⟩,
+    ⟨0, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩, fun _ _ => False, fun _ _ _ _ no _ => no, base, need, 0, 0⟩
+    rfl rfl (fun _ _ no => no.elim) (Nat.zero_le _) le_rfl le_rfl).cached heap room
 
 /-- A version 0 program is no Taproot output. -/
 private theorem no_tap (found : witnessProgram? pk = some (0, program)) : ¬TapScript pk := by
@@ -79,26 +81,30 @@ private theorem hash_no_tap (lock : isPayToScriptHash pk = true) : ¬TapScript p
   simp [isPayToScriptHash] at lock
 
 /-- For every witness program in the output script, NewEngine computes the hashes, and Execute
-agrees with the full Script check. -/
-theorem EngineBase.native_late
+agrees with the full Script check, also with a signature cache whose contract the caller gives. -/
+theorem EngineBase.native_lateBy
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
-      ⟨coins.map Coin.output, i, tx⟩)
+      ⟨coins.map Coin.output, i, tx⟩ sc)
     (L : HashesLate p lib live I respond H a (10000 * F + spare) m r f old fs
       (coins.map Coin.output) e cost most method answer)
     (tap : flags.taproot = true → ∀ key, key.length = 32 → pk = Spend.versionOneScript key →
       items ≠ [] →
-        TaprootLate p lib H a fee I m ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
+        TaprootLateWith p lib H a fee I m ⟨coins.map Coin.output, i, tx⟩ items key base F need spare
+          sc)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
-    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
-    (short : ShortStack pk items) (rich : nestedBudget H F c ≤ spare)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
+    (rich : nestedBudget H F c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = []) (right : coin.output.scriptPubKey.code.val = pk)
     (found : witnessProgram? pk = some (ver, program)) (active : flags.witness = true)
-    (present : r 0 ≠ 0) :
+    (present : r 0 ≠ 0)
+    (held : ∀ K heap, (∀ x, I x → K x ∧ heap x = m x) → C K heap sc)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H fee.stack fee.check K heap →
+      SigCache.Checks p lib H (120 + fee.stack) fee.check K heap (C K heap)) :
     JudgedLate p lib live I respond m r f old fs ra at_.script (word ([] : List UInt8).length)
       at_.cap (scriptCheck flags coins i tx) := by
   have fee24 := g.more 24 (by decide)
@@ -115,15 +121,81 @@ theorem EngineBase.native_late
     have more' : TapSupplies p lib H a fee I m tx.body base F need := { g with
       between := more.image
       code := more.verify.codes _ (by simp [programCodes]) }
-    exact h.taproot_late R ⟨active, rule⟩ size more' w (tap rule program size rfl) (by omega)
-      (by unfold WitnessTap.tapBudget; omega) selected spent ordered left right
+    exact h.taproot_lateBy R ⟨active, rule⟩ size more' w (tap rule program size rfl) (by omega)
+      (by unfold WitnessTap.tapBudget; omega) selected spent ordered left right held checks
   by_cases zero : ver = 0
   · subst zero
     exact h.native_runs g more w ⟨R.present, R.hashes _ own (right ▸ no_tap found)⟩ copy long
-      (short _ found) budget ordered selected spent left right found active R.rested
-      R.arrival R.wide R.left
+      budget ordered selected spent left right found active R.rested
+      R.arrival R.wide R.left held checks
   exact h.later_runs g more w (by omega) ordered selected spent left right found active zero taproot
-    R.rested R.arrival R.wide R.left
+    R.rested R.arrival R.wide R.left held checks
+
+/-- For every witness program in the output script, NewEngine computes the hashes, and Execute
+agrees with the full Script check. -/
+theorem EngineBase.native_late
+    {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
+    (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
+      ⟨coins.map Coin.output, i, tx⟩)
+    (L : HashesLate p lib live I respond H a (10000 * F + spare) m r f old fs
+      (coins.map Coin.output) e cost most method answer)
+    (tap : flags.taproot = true → ∀ key, key.length = 32 → pk = Spend.versionOneScript key →
+      items ≠ [] →
+        TaprootLate p lib H a fee I m ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
+    (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
+    (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
+    (rich : nestedBudget H F c ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : input.scriptSig.code.val = []) (right : coin.output.scriptPubKey.code.val = pk)
+    (found : witnessProgram? pk = some (ver, program)) (active : flags.witness = true)
+    (present : r 0 ≠ 0) :
+    JudgedLate p lib live I respond m r f old fs ra at_.script (word ([] : List UInt8).length)
+      at_.cap (scriptCheck flags coins i tx) :=
+  h.native_lateBy L (fun rule key size eq some => (tap rule key size eq some).nil) g more w copy
+    long rich ordered selected spent left right found active present (C := fun _ _ x => x = 0)
+    (fun _ _ _ => rfl) fun K heap _ => (g.runtime.signing K heap).checks
+
+/-- For every witness program inside P2SH, NewEngine computes the hashes, and Execute agrees with
+the full Script check, also with a signature cache whose contract the caller gives. -/
+theorem EngineBase.wrapped_lateBy
+    {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags
+      ⟨coins.map Coin.output, i, tx⟩ sc)
+    (L : HashesLate p lib live I respond H a (10000 * F + spare) m r f old fs
+      (coins.map Coin.output) e cost most method answer)
+    (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
+    (services : SpendServices p live respond m r f old fs pk)
+    (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
+    (rich : nestedBudget H F c ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
+    (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
+    (found : witnessProgram? redeem = some (ver, program)) (active : flags.witness = true)
+    (held : ∀ K heap, (∀ x, I x → K x ∧ heap x = m x) → C K heap sc)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H fee.stack fee.check K heap →
+      SigCache.Checks p lib H (120 + fee.stack) fee.check K heap (C K heap)) :
+    JudgedLate p lib live I respond m r f old fs ra at_.script (word sig.length) at_.cap
+      (scriptCheck flags coins i tx) := by
+  have fee24 := g.more 24 (by decide)
+  obtain ⟨vm, pair, main, alt, cap, o⟩ := h.nested_late L (fun heap left => g.cached
+    (ctx := ⟨coins.map Coin.output, i, tx⟩) flags heap (by omega)) only lock found
+    (.inr services.blocks) active services.deep services.code
+    (services.answers _ _ ((nested_shape found).1.2.trans (by decide)))
+  refine o.judged fun t q x J R => ?_
+  have own := List.mem_map_of_mem (f := Coin.output) (List.mem_of_getElem? spent)
+  by_cases zero : ver = 0
+  · subst zero
+    exact h.nested_runs g more w ⟨R.present, R.hashes _ own (right ▸ hash_no_tap lock)⟩ copy long
+      rich ordered selected spent left right only lock found active R.rested
+      R.arrival R.wide R.left held checks
+  exact h.later_nested_runs g more w copy rich ordered selected spent left right only lock found
+    active zero R.rested R.arrival R.wide R.left held checks
 
 /-- For every witness program inside P2SH, NewEngine computes the hashes, and Execute agrees with
 the full Script check. -/
@@ -137,28 +209,17 @@ theorem EngineBase.wrapped_late
     (services : SpendServices p live respond m r f old fs pk)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
-    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
-    (short : ShortStack redeem items) (rich : nestedBudget H F c ≤ spare)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
+    (rich : nestedBudget H F c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
     (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
     (found : witnessProgram? redeem = some (ver, program)) (active : flags.witness = true) :
     JudgedLate p lib live I respond m r f old fs ra at_.script (word sig.length) at_.cap
-      (scriptCheck flags coins i tx) := by
-  have fee24 := g.more 24 (by decide)
-  obtain ⟨vm, pair, main, alt, cap, o⟩ := h.nested_late L (fun heap left => g.cached
-    (ctx := ⟨coins.map Coin.output, i, tx⟩) flags heap (by omega)) only lock found
-    (.inr services.blocks) active services.deep services.code
-    (services.answers _ _ ((nested_shape found).1.2.trans (by decide)))
-  refine o.judged fun t q x J R => ?_
-  have own := List.mem_map_of_mem (f := Coin.output) (List.mem_of_getElem? spent)
-  by_cases zero : ver = 0
-  · subst zero
-    exact h.nested_runs g more w ⟨R.present, R.hashes _ own (right ▸ hash_no_tap lock)⟩ copy long
-      (short _ found) rich ordered selected spent left right only lock found active R.rested
-      R.arrival R.wide R.left
-  exact h.later_nested_runs g more w copy rich ordered selected spent left right only lock found
-    active zero R.rested R.arrival R.wide R.left
+      (scriptCheck flags coins i tx) :=
+  h.wrapped_lateBy L g more services w copy long rich ordered selected spent left right only lock
+    found active (C := fun _ _ x => x = 0) (fun _ _ _ => rfl)
+    fun K heap _ => (g.runtime.signing K heap).checks
 
 end BtcLean.Impl.ISA.X86.NewEngine

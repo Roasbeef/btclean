@@ -56,7 +56,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
     (few : h < 64) (digits : l = n / 2 ^ h) (filled : Filled l roots)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (code : Linked G.p BtcdMerkleRV64.image m)
     (now : Now G S ⟨u 2, writes, cost, start⟩ (u 2 + 18446744073709551456#64) (G.deep + 104)
-      (addRanges (u 2) s d cap) (addRanges (u 2) s d cap) [] k m)
+      (storeRanges (u 2) s d cap) (storeRanges (u 2) s d cap) [] k m)
     (top : r 2 = u 2 + 18446744073709551456#64) (thread : r 27 = G.thread)
     (back : readLE m (u 2 + 18446744073709551456#64) 8 = u 1)
     (own : readLE m (u 2 + 40#64) 8 = s) (self : r 10 = s) (digit : r 5 = BitVec.ofNat 64 h)
@@ -64,7 +64,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
     (at_ : StoreAt m s d cap n roots) (fit : roots.length ≤ cap)
     (enough : 2 * G.fee * joins l roots +
       moveCost G cap (carry l roots y).length ≤ k)
-    (result : ∀ q heap d' cap', Moved G start heap d cap (carry l roots y).length d' cap' →
+    (result : ∀ q heap d' cap', RootsMoved G start heap d cap (carry l roots y).length d' cap' →
       StoreAt heap s d' cap' (n + 1) (carry l roots y) → out q heap) :
     Leads G.p G.lib ⟨0x2ea86e#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
   subst digits
@@ -72,14 +72,14 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
       (few : h < 64) (filled : Filled (n / 2 ^ h) roots) (even : n / 2 ^ h % 2 = 0)
       (jumps : Linked G.p BtcdJumpsRV64.image m) (code : Linked G.p BtcdMerkleRV64.image m)
       (now : Now G S ⟨u 2, writes, cost, start⟩ (u 2 + 18446744073709551456#64) (G.deep + 104)
-        (addRanges (u 2) s d cap) (addRanges (u 2) s d cap) [] k m)
+        (storeRanges (u 2) s d cap) (storeRanges (u 2) s d cap) [] k m)
       (top : r 2 = u 2 + 18446744073709551456#64) (thread : r 27 = G.thread)
       (back : readLE m (u 2 + 18446744073709551456#64) 8 = u 1)
       (own : readLE m (u 2 + 40#64) 8 = s) (self : r 10 = s) (digit : r 5 = BitVec.ofNat 64 h)
       (value : Symbolic.Bytes m (u 2 + 18446744073709551575#64) y.bytes)
       (at_ : StoreAt m s d cap n roots) (fit : roots.length ≤ cap)
       (enough : moveCost G cap (roots.length + 1) ≤ k)
-      (result : ∀ q heap d' cap', Moved G start heap d cap (roots.length + 1) d' cap' →
+      (result : ∀ q heap d' cap', RootsMoved G start heap d cap (roots.length + 1) d' cap' →
         StoreAt heap s d' cap' (n + 1) (y :: roots) → out q heap) :
       Leads G.p G.lib ⟨0x2ea86e#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
     have whole := room
@@ -148,7 +148,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
     replace first := (first.same (heap := _) z.length_val (by region)).copy z.length_val.le copy
     go_run
     go_meet 0x2ea804 [9, 10] with v heap
-    unfold addRanges at now
+    unfold storeRanges at now
     go_run
     replace value := value.same (heap := Btcd.RiscV.storeLE 8 heap s d) y.length_val (by region)
     replace first := first.same (heap := Btcd.RiscV.storeLE 8 heap s d) z.length_val (by region)
@@ -186,7 +186,7 @@ theorem leads_merkleAdd {r : Nat → Word} (rt : Runtime G) (msg : MessageLibrar
     (enough : 2 * G.fee * joins n roots + moveCost G cap (carry n roots y).length ≤ k) :
     Leads G.p G.lib ⟨btcdRV64MerkleAddBase, r, m⟩ (Returned G ⟨btcdRV64MerkleAddBase, r, m⟩
       [(r 10, 32), (d, 32 * cap), (r 2 + 8#64, 40)] k fun _ heap => ∃ d' cap',
-        Moved G m heap d cap (carry n roots y).length d' cap' ∧
+        RootsMoved G m heap d cap (carry n roots y).length d' cap' ∧
           StoreAt heap (r 10) d' cap' (n + 1) (carry n roots y)) := by
   obtain ⟨data, len, size, leaves, roots'⟩ := at_
   go_start 160

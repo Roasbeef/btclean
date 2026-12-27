@@ -50,8 +50,8 @@ variable {G : Ground} {lib : Library} {s : State} {items : List Item} {d e cost 
 
 /-- The free row of the main stack is ready for the stores. -/
 private theorem rowReady (code : ByteCode G lib e) (st : Stage G a m) (loaded : Items G items m)
-    (few : items.length < 1003) :
-    NewEngine.SliceAt m (G.vm + 288) G.main (word items.length) (word 1003) ∧
+    (few : items.length < G.rows) :
+    NewEngine.SliceAt m (G.vm + 288) G.main (word items.length) (word G.rows) ∧
       DataAccess G.p.writable (G.vm + 296) 8 ∧
       Span G.p.writable (StackPush.slot G.main items.length) 24 ∧
       (StackPush.slot G.main items.length).toNat % 8 = 0 ∧
@@ -59,17 +59,17 @@ private theorem rowReady (code : ByteCode G lib e) (st : Stage G a m) (loaded : 
       DisjointRead (StackPush.slot G.main items.length) 24 btcdRV64Barrier 4 := by
   have fr := st.frame
   obtain ⟨-, own, off0⟩ := code.barrier
-  have main0 : G.main.toNat + 24 * 1003 ≤ 2 ^ 64 := st.rows.write.1
+  have main0 : G.main.toNat + 24 * G.rows ≤ 2 ^ 64 := st.rows.write.1
   have place := st.slot_in items.length few
   obtain ⟨lined, lined'⟩ := st.lined
   have engine := st.read.1
   have base : G.vm + 288 + 8 = G.vm + 296 := by rw [BitVec.add_assoc]; rfl
   have limit : G.vm + 288 + 16 = G.vm + 304 := by rw [BitVec.add_assoc]; rfl
-  have far : DisjointRead G.main (24 * 1003) btcdRV64Barrier 4 :=
+  have far : DisjointRead G.main (24 * G.rows) btcdRV64Barrier 4 :=
     fun i hi => st.rows.apart _ (own.2 i hi)
   refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, st.depth.write⟩, st.rows.write.field (24 * items.length) 24 (by omega),
     by rw [place]; omega, (fr.read own).trans off0, fun i hi => st.depth.apart _ (own.2 i hi),
-    ((Apart.of_reads (r := (btcdRV64Barrier, 4)) far).mono (slot_part few)).reads⟩
+    ((Apart.of_reads (r := (btcdRV64Barrier, 4)) far).mono (slot_part few st.wide.2)).reads⟩
   · rw [show G.vm + 288 + 0 = G.vm + 288 from BitVec.add_zero _]
     exact (fr.read st.fixed.1).trans st.header.1
   · rw [base]
@@ -88,7 +88,7 @@ def Published (G : Ground) (f link : Word) (d cost : Nat) (l : List (Nat × Word
 
 /-- The answer false pushes an empty item. -/
 theorem pushFalse (code : ByteCode G lib e) (b : Body G f d 1056 40 (home G) s.mem 0 l s.mem)
-    (loaded : Items G items s.mem) (few : items.length < 1003) (saved : l.lookup 0 = some link)
+    (loaded : Items G items s.mem) (few : items.length < G.rows) (saved : l.lookup 0 = some link)
     (inner : Avoids l 0 0 1104 = true) (even : link &&& ~~~1 = link)
     (pc : s.pc = btcdRV64OpcodeCheckSigBase + 684) (stack : s.regs 2 = f)
     (thread : s.regs 27 = G.g) (self : s.regs 16 = G.vm) :
@@ -96,7 +96,8 @@ theorem pushFalse (code : ByteCode G lib e) (b : Body G f d 1056 40 (home G) s.m
   have fr := b.stage.frame
   obtain ⟨header, update, row, lined, off, gap, gap'⟩ := rowReady code b.stage loaded few
   refine .block (from_pc pc (appendEmpty (code.text.now fr) code.text.1 self b.stage.read
-    b.stage.lined.1 header few (by decide) update row lined code.barrier.1 off gap gap'))
+    b.stage.lined.1 header few (b.stage.wide.2.trans (by decide)) update row lined code.barrier.1
+    off gap gap'))
     fun ⟨_, r1, m1⟩ ⟨pc1, sp1, g1, ptr, mem⟩ => ?_
   dsimp only at pc1 sp1 g1 mem
   obtain ⟨spent, stacked⟩ := b.stage.push (x := ⟨ptr, 0, []⟩) (J := fun _ => False)
@@ -121,7 +122,7 @@ theorem pushFalse (code : ByteCode G lib e) (b : Body G f d 1056 40 (home G) s.m
 
 /-- The answer true pushes one byte. -/
 theorem pushTrue (code : ByteCode G lib e) (b : Body G f d 1056 40 (home G) s.mem 0 l s.mem)
-    (loaded : Items G items s.mem) (few : items.length < 1003) (saved : l.lookup 0 = some link)
+    (loaded : Items G items s.mem) (few : items.length < G.rows) (saved : l.lookup 0 = some link)
     (engine : l.lookup 1096 = some G.vm) (inner : Avoids l 8 8 1104 = true)
     (even : link &&& ~~~1 = link) (pc : s.pc = btcdRV64OpcodeCheckSigBase + 2054)
     (stack : s.regs 2 = f) (thread : s.regs 27 = G.g) (yes : s.regs 10 &&& 0xff = 1)
@@ -186,7 +187,7 @@ theorem pushTrue (code : ByteCode G lib e) (b : Body G f d 1056 40 (home G) s.me
     simpa only [zero] using live 0 (by decide)
   obtain ⟨J, x, fresh, eq, seen⟩ := bool_item (I := G.I) (H := G.H) (m := s.mem) (heap := m5)
     (ptr := r4 10) (bit := true) ⟨look, by rw [mem5]; simp [storeLE], free0, live0⟩
-  have off : ∀ y, J y → Outside [(G.vm + 296, 8), (G.main, 24 * 1003)] y := by
+  have off : ∀ y, J y → Outside [(G.vm + 296, 8), (G.main, 24 * G.rows)] y := by
     intro y mem r one
     have free := (fresh y mem).2
     simp only [List.mem_cons, List.not_mem_nil, or_false] at one
@@ -195,7 +196,8 @@ theorem pushTrue (code : ByteCode G lib e) (b : Body G f d 1056 40 (home G) s.me
     exact b.stage.rows.clear free
   obtain ⟨header, update, row, lined, off0, gap, gap'⟩ := rowReady code b5.stage loaded5 few
   refine .block (appendTrue (r := r5) (code.text.now fr5) code.text.1 vm5 b.stage.read
-    b.stage.lined.1 header few (by decide) update row lined code.barrier.1 off0 gap gap')
+    b.stage.lined.1 header few (b.stage.wide.2.trans (by decide)) update row lined code.barrier.1
+    off0 gap gap')
     fun ⟨_, r6, m6⟩ ⟨pc6, sp6, g6, mem6⟩ => ?_
   dsimp only at pc6 sp6 g6 mem6
   subst pc6

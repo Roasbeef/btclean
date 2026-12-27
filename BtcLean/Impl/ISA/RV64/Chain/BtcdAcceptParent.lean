@@ -13,7 +13,7 @@ import Std.Tactic.BVDecide
   # The parent of a new header in maybeAcceptBlockHeader of btcd on RV64
 
   Checked claims:
-  * `leads_findNode`: `LookupNode` returns the node of a hash.
+  * `leads_btcdFindNode`: `LookupNode` returns the node of a hash.
   * `leads_askParent`: the function returns an error if the parent of the
     header is unknown or invalid. Otherwise it goes on.
 -/
@@ -37,7 +37,7 @@ private theorem low_byte (x : Word) :
   bv_decide
 
 /-- `LookupNode` returns the node of a hash. -/
-theorem leads_findNode (lib : IndexLibrary G V) (code : Linked G.p BtcdIndexRV64.image m)
+theorem leads_btcdFindNode (lib : IndexLibrary G V) (code : Linked G.p BtcdIndexRV64.image m)
     (ready : Ready G S r m [(r 2 + 8#64, 16), (r 10 + 40#64, 4)] [(r 11, 32)] (G.deep + 48) 0)
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 16))
     (lock : Owned G.p.readable G.p.writable 4 (r 10 + 40#64, 4))
@@ -78,7 +78,7 @@ theorem leads_askParent (rt : Runtime G) (lib : IndexLibrary G V) (types : BtcdT
   go_start 248
   go_run
   go_hold before'
-  go_call leads_findNode (H := h.prevBlockHash) lib code with q heap ⟨node, free⟩
+  go_call leads_btcdFindNode (H := h.prevBlockHash) lib code with q heap ⟨node, free⟩
   · simp only [readMemory]
   · refine (head.previous.bytes still).same h.prevBlockHash.2 ?_
     region

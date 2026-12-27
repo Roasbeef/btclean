@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.RV64.LegacyEnv
 import BtcLean.Impl.ISA.RV64.MultisigBase
 import BtcLean.Impl.ISA.RV64.OpCheckSigCall
 import BtcLean.Impl.ISA.RV64.SeparatorSite
+import BtcLean.Impl.ISA.RV64.SigCacheAllowed
 import BtcLean.Impl.ISA.Spend.BodyRanges
 import BtcLean.Script.Spend.SpendContext
 
@@ -42,8 +43,8 @@ structure CheckGiven (p : Permissions) (S V E : Service) (ctx : SpendContext) (v
   barrier : Span (Seen p I) btcdRV64Barrier 4 ∧ readLE m btcdRV64Barrier 4 = 0
   /-- Its flag lies outside the engine. -/
   apart : DisjointRead vm 440 btcdRV64Barrier 4
-  /-- The signature cache is nil. -/
-  cache : readLE m (vm + 88) 8 = 0
+  /-- The signature cache is one that the check allows for the readable inputs. -/
+  cache : SigCache.Allowed p V.allows (Seen p I) m (readLE m (vm + 88) 8)
   /-- The signed input. -/
   index : readLE m (vm + 72) 8 = word index ∧ ctx.index = index ∧
     index < Spend.TxRead.count m (vm + 8 + 8)
@@ -98,7 +99,9 @@ theorem CheckGiven.steady (h : CheckGiven p S V E ctx vm index I m)
         (same _ (span.2 i hi)).2.trans (image i hi)⟩
     barrier := ⟨wide h.barrier.1, (seen h.barrier.1).trans h.barrier.2⟩
     apart := h.apart
-    cache := (read h.own.2).trans h.cache
+    cache := by
+      rw [show readLE heap (vm + 88) 8 = _ from read h.own.2]
+      exact h.cache.now (fun x i => ⟨i.1, (same x i.2).1⟩) fun x i => (same x i.2).2
     index := ⟨(read h.own.1).trans h.index.1, h.index.2.1, count.symm ▸ h.index.2.2⟩
     tx := Legacy.spans_mono each (h.tx.kept byte)
     lined := Legacy.aligned_after byte h.tx h.lined

@@ -125,7 +125,7 @@ theorem Relinking.after (site : CacheRehashSite p lib H v s n cell r m)
     · exact .inr (.inr ⟨taken_part site.stackTaken low, fun f mem =>
         (site.pool_off f mem).mono low⟩)
     · exact .inr (.inr ⟨site.cache.work_taken _ (.head _), fun f mem =>
-        (site.cache.pool_off f mem).mono front⟩)
+        (site.cache.pool_off f mem).mono (table_slice (o := 408) (by omega))⟩)
     · exact .inr (.inl ⟨e.range, CacheShape.entry_cell at_, .head (by omega)⟩)
     · exact .inl (inside i lt)
 
@@ -142,12 +142,13 @@ theorem Relinking.key (site : CacheRehashSite p lib H v s n cell r m)
 /-- The other words of the object have not changed. -/
 theorem Relinking.words (site : CacheRehashSite p lib H v s n cell r m)
     (now : Relinking p lib H cell v s b n name r m done todo u heap) {o k : Nat}
-    (fit : o + k ≤ 408 ∨ 416 ≤ o ∧ o + k ≤ 456) :
+    (fit : o + k ≤ 56 ∨ 256 ≤ o ∧ o + k ≤ 408 ∨ 416 ≤ o ∧ o + k ≤ 456) :
     Copy m heap (v + BitVec.ofNat 64 o) (v + BitVec.ofNat 64 o) k := by
   have whole : Part (v + BitVec.ofNat 64 o, k) (v, 456) := part_slice (by omega)
   refine now.frame.since.copy (taken_part site.cache.taken whole) ?_
   refine List.forall_mem_cons.mpr ⟨(site.off _ (.head _)).mono_right whole,
-    site.cache.work_object (fit.imp (fun fit => part_slice fit) fun ⟨low, high⟩ => ?_)⟩
+    site.cache.work_object (fit.imp (fun fit => part_slice fit) (Or.imp
+      (fun fit => table_slice (by omega)) fun ⟨low, high⟩ => ?_))⟩
   have := part_slice (a := v + 416#64) (n := 40) (o := o - 416) (k := k) (by omega)
   rwa [BitVec.add_assoc, ← BitVec.ofNat_add (n := 64) (x := 416), Nat.add_sub_cancel' low] at this
 
@@ -256,7 +257,7 @@ private theorem Relinking.advance {ks : List Word} (site : CacheRehashSite p lib
       simp only [List.mem_append, List.mem_cons] at member ⊢
       tauto
     · rcases off q inside with cell | ⟨a, at', rfl⟩
-      · exact .inr cell
+      · exact .inr (.inl cell)
       refine .inl ⟨a, old a at', fun eq => ?_, rfl⟩
       subst eq
       rw [List.map_append, List.map_cons, List.nodup_append] at once

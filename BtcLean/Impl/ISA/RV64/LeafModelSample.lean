@@ -46,7 +46,7 @@ def sampleSpend : SpendContext := ⟨[sampleCoin], 0, sampleTx⟩
 the 77 bytes of the witness. -/
 def sample : Path where
   scene := ⟨sampleTx.body, 0, sampleInput.input, sampleCoin.scriptPubKey.code.val,
-    [[], sampleScript, sampleControl, sampleAnnex], [sampleCoin]⟩
+    [[], sampleScript, sampleControl, sampleAnnex], [sampleCoin], false⟩
   flags := .all
   args := [[]]
   script := sampleScript

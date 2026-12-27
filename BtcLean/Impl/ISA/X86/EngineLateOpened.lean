@@ -38,12 +38,12 @@ variable {p : Permissions} {lib : Library} {live I : Word → Prop} {respond : S
   {H : GoHeap} {a : StackArea} {room : Nat} {m : Memory} {r : Nat → Word} {f : Flags}
   {old fs ra method : Word} {outs : List TxOut} {e fee most : Nat}
   {answer : OutPoint → Option TxOut} {i count ver : Nat} {sig pk redeem program : List UInt8}
-  {flags : Script.Flags} {ctx : SpendContext}
+  {flags : Script.Flags} {ctx : SpendContext} {sc : Word}
 
 /-- For every witness program in the output script, NewEngine returns an engine with new hashes. -/
 theorem EngineBase.program_late
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
-    (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags ctx sc)
     (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most method answer)
     (cached : ∀ heap, room ≤ H.room heap → writerAssert.Cached p H heap)
     (found : witnessProgram? pk = some (ver, program)) (active : flags.witness = true)
@@ -68,7 +68,7 @@ theorem EngineBase.program_late
 with new hashes. -/
 theorem EngineBase.nested_late
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
     (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most method answer)
     (cached : ∀ heap, room ≤ H.room heap → writerAssert.Cached p H heap)
     (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)

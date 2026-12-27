@@ -48,10 +48,11 @@ theorem KeyBase.arguments
     (ok : BuiltWith p live old vm pair m r at_.script at_.cap main alt 1 (r 10 + 2) (word 32)
       (r 12 + -2) q len cap s)
     (w : Execute.World p H J s.mem old (r 27) vm pair main depth)
-    (args : KeySpend p K k (askedWith k r wit q len) ctx witness key sig most)
+    (args : KeySpend p (Responds respond) H e fee K k (askedWith k r wit q len) ctx witness key sig
+      most)
     (table : readLE k (TxRead.entry k (r 13 + 8) ctx.index + 64) 8 = wit)
     (same : ∀ x, K x → s.mem x = k x) (sub : ∀ x, K x → J x) (own : ∀ x, I x → K x) :
-    KeySpend p (Head J vm) s.mem (passed s.mem vm wit) ctx witness
+    KeySpend p (Responds respond) H e fee (Head J vm) s.mem (passed s.mem vm wit) ctx witness
         key sig most ∧
       readLE s.mem (TxRead.entry s.mem (vm + 8 + 8) ctx.index + 64) 8 = wit := by
   have fields := ok.arguments
@@ -71,8 +72,8 @@ theorem KeyBase.arguments
       (BitVec.ofNat_add 8 (8 * j.val)).symm]
     exact (fields.2.2.2.2.2 j).trans (data.kept _ _ (h.source.2.2.1.field (8 * j.val) 8 (by omega))
       (h.source.2.2.2.field (8 * j.val) 8 (by omega))).symm
-  have moved : KeySpend p (Head J vm) s.mem (askedWith s.mem r wit q len) ctx
-      witness key sig most := by
+  have moved : KeySpend p (Responds respond) H e fee (Head J vm) s.mem
+      (askedWith s.mem r wit q len) ctx witness key sig most := by
     refine args.kept same (fun x at_ => .inl (sub x at_)) ?_
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨rfl, rfl, rfl, item0, item 8 (by decide), item 16 (by decide), rfl, rfl, rfl, rfl, rfl,
@@ -106,7 +107,8 @@ theorem KeyBase.opened
       (r 12 + -2) q len cap s)
     (w : Execute.World p H J s.mem old (r 27) vm pair main depth) (wide : ∀ x, I x → J x)
     (cached : writerAssert.Cached p H s.mem) (present : r 10 + 2 ≠ 0)
-    (keySpend : KeySpend p (Head J vm) s.mem (passed s.mem vm wit) ctx witness key sig most)
+    (keySpend : KeySpend p (Responds respond) H e fee (Head J vm) s.mem (passed s.mem vm wit) ctx
+      witness key sig most)
     (table : readLE s.mem (TxRead.entry s.mem (vm + 8 + 8) ctx.index + 64) 8 = wit) :
     KeyOpened p (Responds respond) H J s.mem old (r 27) vm pair main
       (r 10) (r 12) wit depth depth e fee most ctx witness key sig := by

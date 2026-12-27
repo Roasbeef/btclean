@@ -46,8 +46,6 @@ structure WitnessObject (P : Word → Prop) (m : Memory) (c vm : Word) (v : Segw
   tx : v.tx = vm + 8
   /-- The index of the signed input. -/
   index : readLE m (vm + 72) 8 = v.index
-  /-- There is no signature cache. -/
-  cache : readLE m (vm + 88) 8 = 0
   /-- The caller supplied the cached hashes. -/
   hashes : readLE m (vm + 96) 8 = v.hashes ∧ v.hashes ≠ 0
   /-- The amount of the spent output. -/
@@ -82,7 +80,6 @@ theorem WitnessObject.kept (h : WitnessObject P m c vm v key der)
       (congrArg BitVec.toNat (part 72 8 (by decide))).trans_lt h.caps.2⟩
     tx := h.tx
     index := (field 72 8 (by decide)).trans h.index
-    cache := (field 88 8 (by decide)).trans h.cache
     hashes := ⟨(field 96 8 (by decide)).trans h.hashes.1, h.hashes.2⟩
     amount := (field 416 8 (by decide)).trans h.amount }
 

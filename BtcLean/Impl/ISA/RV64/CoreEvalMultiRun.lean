@@ -23,7 +23,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put put_apply)
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Spend (afterKeys afterSigs matched signedCode_rule stackItems_get)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (Context ExecState Opcode SpendContext)
+open BtcLean.Script (Context ExecState Opcode CheckContext)
 open BtcLean.Script.Interpreter (encodeBool)
 open BtcLean.Secp256k1 (Point)
 open CoreSha (saved)
@@ -35,7 +35,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {cell old out table tx cache : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k n i j keys sigs room outCap : Nat} {last : List UInt8}
-  {rows : List StackRow} {u : State} {post : State → Prop} {v : Int} {ctx : SpendContext}
+  {rows : List StackRow} {u : State} {post : State → Prop} {v : Int} {ctx : CheckContext}
   {c : Context} {s : ExecState} {verify : Bool} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64}
 

@@ -34,12 +34,12 @@ theorem _root_.BtcLean.Impl.ISA.RV64.OpCheckSig.Pushed.seen
     (pushed : Pushed p H a c main d bit spent m t)
     (engine : GoOwned p H a I c.vm 440 m) (items : GoOwned p H a I main (24 * 1003) m)
     (apart : DisjointRead main (24 * 1003) c.vm 440) (lt : d < 1003)
-    (header : SliceAt m (c.vm + 288) main (word d) 1003) :
+    (header : NewEngine.SliceAt m (c.vm + 288) main (word d) 1003) :
     (∀ x, H.Safe a.sp m x → a.Off x → 8 ≤ (x - (c.vm + 296)).toNat →
       24 ≤ (x - StackPush.slot main d).toNat → t.mem x = m x) ∧
     H.Grown spent m t.mem ∧
-    SliceAt t.mem (c.vm + 288) main (word (d + 1)) 1003 ∧
-    ∃ ptr, SliceAt t.mem (StackPush.slot main d) ptr (word bit.toNat) (word bit.toNat) ∧
+    NewEngine.SliceAt t.mem (c.vm + 288) main (word (d + 1)) 1003 ∧
+    ∃ ptr, NewEngine.SliceAt t.mem (StackPush.slot main d) ptr (word bit.toNat) (word bit.toNat) ∧
       (bit = true → Span p.readable ptr 1 ∧ t.mem ptr = 1 ∧ ¬H.live m ptr ∧ H.live t.mem ptr) := by
   obtain ⟨heap, ptr, step, eq, verdict⟩ := pushed.pushed
   have fits : 24 * d + 24 ≤ 24 * 1003 := by omega
@@ -53,7 +53,7 @@ theorem _root_.BtcLean.Impl.ISA.RV64.OpCheckSig.Pushed.seen
   have grown : H.Grown spent m t.mem := step.grown.then fun x mine =>
     far x (length_apart (at_byte (engine.records mine)))
     (slot_apart lt (at_byte (items.records mine)))
-  have header1 : SliceAt heap (c.vm + 288) main (word d) 1003 := by
+  have header1 : NewEngine.SliceAt heap (c.vm + 288) main (word d) 1003 := by
     have field (off : Nat) (k : Nat) (fits : off + k ≤ 440) :
         readLE heap (c.vm + word off) k = readLE m (c.vm + word off) k :=
       step.reads (Span.field ⟨engine.off.1, fun i hi => ⟨engine.off.2 i hi, engine.safe.2 i hi⟩⟩
@@ -61,7 +61,7 @@ theorem _root_.BtcLean.Impl.ISA.RV64.OpCheckSig.Pushed.seen
     have h0 := field 288 8 (by decide)
     have h1 := field 296 8 (by decide)
     have h2 := field 304 8 (by decide)
-    simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at header ⊢
+    simp only [NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at header ⊢
     exact ⟨h0.trans header.1, h1.trans header.2.1, h2.trans header.2.2⟩
   have new := StackPush.fields (slots := 1003) header1 slotGap ptr (word bit.toNat)
     (word bit.toNat)

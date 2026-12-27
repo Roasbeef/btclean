@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.CacheGet
 import BtcLean.Impl.ISA.X86.ScriptHashOutside
 import BtcLean.Impl.ISA.X86.ThrowSpendLibrary
 import BtcLean.Impl.ISA.X86.XOnlyLibrary
@@ -12,13 +13,15 @@ import BtcLean.Impl.ISA.X86.XOnlyLibrary
   Checked claims:
   * `outside_taproot`: there are functions that meet the contracts of every
     spend before Taproot and the contract for x-only keys together.
-  * `outside_taproot_every`: the exception runtime can join them. So no two
-    assumptions about calls contradict each other.
+  * `outside_taproot_every`: the exception runtime and the lookup in a
+    signature cache can join them. So no two assumptions about calls contradict
+    each other.
 -/
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Core (CacheSeat)
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.SlotHeap (slotHeap)
@@ -83,8 +86,8 @@ def tapSpendLibrary (p : Permissions) (H : Heap (Data p)) (encode : Point → Ve
 /-- With the slot allocator this library is one for every spend, Taproot
 included. -/
 private theorem tapSpendLibrary_covers {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
-    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
+    (own : ∀ i < w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + w ≤ 2 ^ 47)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     Outside p (slotHeap (Data p) blank arena own)
         (tapSpendLibrary p (slotHeap (Data p) blank arena own) encode pair) encode pair ∧
@@ -118,23 +121,12 @@ private theorem tapSpendLibrary_covers {p : Permissions} (blank : Memory) {arena
 /-- With the slot allocator there is a library for every spend, Taproot
 included. -/
 theorem outside_taproot {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
-    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
+    (own : ∀ i < w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + w ≤ 2 ^ 47)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     ∃ lib, Outside p (slotHeap (Data p) blank arena own) lib encode pair ∧
       lib.Covers (XOnly.library p encode) :=
   ⟨_, tapSpendLibrary_covers blank own even low fit encode pair⟩
-
-/-- The entries of the exception runtime. -/
-private def throwEntries : List Word := [coreAMD64StrlenPLTBase, coreAMD64MemcpyPLTBase,
-  coreAMD64AllocateExceptionBase, coreAMD64RuntimeErrorBase, coreAMD64ThrowBase,
-  coreAMD64BeginCatchBase, coreAMD64EndCatchBase]
-
-/-- Every call of the exception runtime starts at one of them. -/
-private theorem throw_entry (ready : (throwLibrary H F).ready s) : s.pc ∈ throwEntries := by
-  obtain ⟨k, at_, -⟩ := ready
-  rw [at_]
-  cases k <;> decide
 
 /-- No call of a spend starts there. -/
 private theorem tapSpend_entry (ready : (tapSpendLibrary p H encode pair).ready s) :
@@ -157,25 +149,95 @@ private theorem tapSpend_entry (ready : (tapSpendLibrary p H encode pair).ready 
   · rw [at_]
     cases k <;> decide
 
-/-- The exception runtime can join this library. -/
-theorem outside_taproot_every {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
-    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
+/-- None starts at the lookup in a signature cache. -/
+private theorem tapSpend_other (ready : (tapSpendLibrary p H encode pair).ready s) :
+    s.pc ≠ coreAMD64SignatureCacheGetBase := by
+  rcases ready with (((((heap | sha) | secp) | short) | compare) | ⟨k, at_, -⟩)
+  · obtain ⟨j, at_, -⟩ := heap
+    rw [at_]
+    cases j <;> decide
+  · obtain ⟨j, entry, -⟩ := sha
+    rw [entry.pc]
+    cases j <;> decide
+  · obtain ⟨j, at_, -⟩ := secp
+    rw [at_]
+    cases j <;> decide
+  · obtain ⟨j, h, at_, -⟩ := short
+    rw [at_]
+    cases j <;> cases h <;> decide
+  · rw [compare.1]
+    decide
+  · rw [at_]
+    cases k <;> decide
+
+/-- Neither does a call of the exception runtime. -/
+private theorem throw_other (ready : (throwLibrary H F).ready s) :
+    s.pc ≠ coreAMD64SignatureCacheGetBase := fun same =>
+  absurd (same ▸ throw_entry ready) (by decide)
+
+/-- The functions that VerifyScript calls outside of the proof, as one
+library. -/
+def callerLibrary (p : Permissions) (H : Heap (Data p)) (F : Flight H)
+    (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) : Library :=
+  (tapSpendLibrary p H encode pair).join (throwLibrary H F)
+
+/-- With the slot allocator this library meets all contracts. -/
+theorem callerLibrary_covers {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
+    (own : ∀ i < w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + w ≤ 2 ^ 47)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
-    ∃ F : Flight (slotHeap (Data p) blank arena own), ∃ lib : Library,
-      lib.Covers (throwLibrary _ F) ∧
-      Outside p (slotHeap (Data p) blank arena own) lib encode pair ∧
-      lib.Covers (XOnly.library p encode) := by
+    (callerLibrary p (slotHeap (Data p) blank arena own) (Flight.free _) encode pair).Covers
+        (throwLibrary (slotHeap (Data p) blank arena own) (Flight.free _)) ∧
+      Outside p (slotHeap (Data p) blank arena own)
+        (callerLibrary p (slotHeap (Data p) blank arena own) (Flight.free _) encode pair)
+        encode pair ∧
+      (callerLibrary p (slotHeap (Data p) blank arena own) (Flight.free _) encode pair).Covers
+        (XOnly.library p encode) := by
   obtain ⟨⟨heap, sha, secp, short, compare⟩, keys⟩ :=
     tapSpendLibrary_covers (p := p) blank own even low fit encode pair
   have old {part : Library} (cover : (tapSpendLibrary p (slotHeap (Data p) blank arena own) encode
-      pair).Covers part) :
-      ((tapSpendLibrary p (slotHeap (Data p) blank arena own) encode pair).join
-        (throwLibrary (slotHeap (Data p) blank arena own) (Flight.free _))).Covers part :=
+      pair).Covers part) : (callerLibrary p (slotHeap (Data p) blank arena own) (Flight.free _)
+        encode pair).Covers part :=
     Library.join_left cover fun s one two => tapSpend_entry (cover s one).1 (throw_entry two)
-  exact ⟨Flight.free _, _, Library.join_right
-    (.refl fun _ => throwLibrary_replies own even low fit)
+  exact ⟨Library.join_right (.refl fun _ => throwLibrary_replies own even low fit)
     fun _ one two => tapSpend_entry two (throw_entry one),
     ⟨old heap, old sha, old secp, old short, old compare⟩, old keys⟩
+
+/-- With the slot allocator each call has a reply that changes only writable
+bytes. -/
+theorem callerLibrary_confined {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
+    (own : ∀ i < w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + w ≤ 2 ^ 47)
+    (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
+    (callerLibrary p (slotHeap (Data p) blank arena own) (Flight.free _) encode pair).Confined
+      (OwnWrites p) :=
+  ((spendLibrary_confined fun _ => slotLibrary_confined own even low fit).join xonly_confined
+    fun _ _ => shared).join (fun _ => throwLibrary_confined own even low fit) fun _ _ one two =>
+      absurd (throw_entry two) (tapSpend_entry one)
+
+/-- The exception runtime and the lookup in a signature cache can join this
+library. -/
+theorem outside_taproot_every {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
+    (own : ∀ i < w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + w ≤ 2 ^ 47)
+    (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) (seat : CacheSeat)
+    (known : List UInt8 → Bool) :
+    ∃ F : Flight (slotHeap (Data p) blank arena own), ∃ lib : Library,
+      lib.Covers (throwLibrary _ F) ∧
+      Outside p (slotHeap (Data p) blank arena own) lib encode pair ∧
+      lib.Covers (XOnly.library p encode) ∧ lib.Covers (CacheGet.library p seat known) := by
+  obtain ⟨raise, ⟨heap, sha, secp, short, compare⟩, keys⟩ :=
+    callerLibrary_covers (p := p) blank own even low fit encode pair
+  have other : ∀ s, (callerLibrary p (slotHeap (Data p) blank arena own) (Flight.free _) encode
+      pair).ready s → ¬(CacheGet.library p seat known).ready s := fun s ready get =>
+    ready.elim tapSpend_other throw_other get.pc
+  have old {part : Library} (cover : (callerLibrary p (slotHeap (Data p) blank arena own)
+      (Flight.free _) encode pair).Covers part) :
+      ((callerLibrary p (slotHeap (Data p) blank arena own) (Flight.free _) encode pair).join
+        (CacheGet.library p seat known)).Covers part :=
+    Library.join_left cover fun s one => other s (cover s one).1
+  exact ⟨Flight.free _, _, old raise, ⟨old heap, old sha, old secp, old short, old compare⟩,
+    old keys,
+    Library.join_right (.refl fun _ => CacheGet.library_replies) fun s one two => other s two one⟩
 
 end BtcLean.Impl.ISA.X86.ScriptHash

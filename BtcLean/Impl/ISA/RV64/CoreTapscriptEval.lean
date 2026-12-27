@@ -25,7 +25,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreWitness
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (Context ScriptError SpendContext)
+open BtcLean.Script (Context ScriptError CheckContext)
 open BtcLean.Secp256k1 (Point)
 open CoreEval hiding Linked
 open CoreScriptHash (VerifySite ScriptInput)
@@ -44,7 +44,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {out : Word} {C : ExecuteCall} {g : Nat → Word}
   {mine blocks : List (Word × Nat)} {k cap : Nat} {rows : List StackRow}
   {items : List (List UInt8)} {u : State} {post : State → Prop}
-  {table tx : Word} {ctx : SpendContext} {c : Context}
+  {table tx : Word} {ctx : CheckContext} {c : Context}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {P : SchnorrPlaces} {input : TxIn} {output : TxOut} {annex : Option (List UInt8)}
   {leaf : Hash256} {weight : Int} {E₀ : EvalCall} {σ : Option (List UInt8)}
@@ -270,7 +270,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreTapscript
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Script (Context ScriptError SpendContext)
+open BtcLean.Script (Context ScriptError CheckContext)
 open BtcLean.Secp256k1 (Point)
 open CoreEval hiding Linked
 open CoreSpend hiding Linked
@@ -279,7 +279,7 @@ open CoreWitness
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {C : ExecuteCall} {items : List (List UInt8)} {need cost : Nat}
   {result : Except ScriptError (List (List UInt8))}
-  {table tx : Word} {ctx : SpendContext} {c : Context}
+  {table tx : Word} {ctx : CheckContext} {c : Context}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {P : SchnorrPlaces} {input : TxIn} {output : TxOut} {annex : Option (List UInt8)}
   {leaf : Hash256} {weight : Int} {E₀ : EvalCall}

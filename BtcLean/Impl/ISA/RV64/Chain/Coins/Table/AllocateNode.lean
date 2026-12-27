@@ -72,7 +72,8 @@ def NewNode (p : Permissions) (H : Heap (Data p)) (P : Word) (o : OutPoint)
 set_option maxRecDepth 65536 in
 /-- The constructor of the entry and the return. -/
 private theorem nodeFill (site : NodeSite p lib H P a o cells free rest links chunks cell r m)
-    (holds : NodeHolds p lib H P cells free rest links chunks cell x r u m heap) :
+    (holds : NodeHolds p lib H P cells free rest links chunks cell x r u m heap)
+    (still : Frozen p m heap) :
     Leads p lib ⟨coreRV64AllocateNodeBase + 38#64, u, heap⟩
       (Handed H ⟨coreRV64AllocateNodeBase, r, m⟩
         ((r 2 - 4144#64, 4144) :: poolIdle P free rest links)
@@ -94,7 +95,13 @@ private theorem nodeFill (site : NodeSite p lib H P a o cells free rest links ch
     · exact (idle c mem).mono part
     · exact new.apart own
   obtain ⟨argCopy, argGap⟩ := clear (q := (r 11, 8)) site.argTaken site.argOff site.one
-  obtain ⟨pointCopy, pointGap⟩ := clear (q := (a, 36)) site.pointTaken site.pointOff site.two
+  have cellOwn := (pooled.cell (c := (x, 120)) (by simp)).1
+  obtain ⟨pointCopy, pointGap⟩ : Copy m heap a a 36 ∧ Apart (x, 120) (a, 36) := by
+    rcases site.pointStill with fixed | own
+    · refine ⟨fixed_copy still fixed, fun y hit other => fixed y other ?_⟩
+      obtain ⟨i, lt, rfl⟩ := Hits.offset hit
+      exact cellOwn.write.2 i lt
+    · exact clear (q := (a, 36)) own site.pointOff site.two
   have key : readLE heap (r 11) 8 = a := (read_copied argCopy).trans site.key
   have own := (pooled.cell (c := (x, 120)) (by simp)).1
   have stackGap : Apart (x, 120) (r 2 - 4144#64, 4144) := by
@@ -155,10 +162,10 @@ theorem leads_allocateNode
     Leads p lib ⟨coreRV64AllocateNodeBase, r, m⟩ (Handed H ⟨coreRV64AllocateNodeBase, r, m⟩
       ((r 2 - 4144#64, 4144) :: poolIdle P free rest links)
       fun q out => NewNode p H P o cells free rest links chunks r m (q 10) out) := by
-  refine (nodeCell site).bind fun t hold => ?_
-  obtain ⟨at_, x, holds⟩ := hold
+  refine ((nodeCell site).frozen site.setting.host.keep).bind fun t hold => ?_
+  obtain ⟨⟨at_, x, holds⟩, still⟩ := hold
   obtain ⟨_, w, out⟩ := t
   subst at_
-  exact nodeFill site holds
+  exact nodeFill site holds still
 
 end BtcLean.Impl.ISA.RV64.Chain

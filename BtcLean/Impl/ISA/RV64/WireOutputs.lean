@@ -20,11 +20,12 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Wire (Sink)
 open BtcLean.Impl.ISA.RV64.Execute
 open BtcLean.Serialize
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S : Spot} {msg : List UInt8}
-  {tx link : Word} {first : Memory} {e fee n j : Nat} {s : State} {post : State → Prop}
+  {tx link : Word} {first : Memory} {e n j : Nat} {s : State} {post : State → Prop}
 
 /-- The state at the test of the output loop, at position `j`. -/
 abbrev AtOutput (p : Permissions) (H : GoHeap) (S : Spot) (link : Word) (first : Memory)
@@ -41,12 +42,13 @@ theorem Tx.outputs (h : Tx p S tx) : TxRead.count S.start (tx + 32) < 2 ^ 32 := 
 
 /-- One round of the output loop appends the next output. -/
 theorem output_step (at_ : AtOutput p H S link first tx msg j s) (whole : Tx p S tx)
-    (calls : ShaWrites p lib H e fee) (deep : e + 184 ≤ S.depth)
-    (code : ∀ t ∈ texts, Linked p S.I S.start t) (lt : j < TxRead.count S.start (tx + 32))
+    (serves : S.Serves p lib H e) (plain : S.kind = .digest)
+    (deep : e + 184 ≤ S.depth) (code : ∀ t ∈ bodies, Linked p S.I S.start t)
+    (lt : j < TxRead.count S.start (tx + 32))
     (short : msg.length < 2 ^ 59) :
     Served p lib (AtOutput p H S link first tx msg (j + 1)) s := by
   obtain ⟨pc, loop⟩ := at_
-  have own := code (btcdRV64TxEncodeBodyBase, btcdRV64TxEncodeBody) (by simp [texts])
+  have own := code (btcdRV64TxEncodeBodyBase, btcdRV64TxEncodeBody) (by simp [bodies, texts])
   have loaded {m : Memory} {out : List UInt8} (h : Desk p H S 112 56 link first 0 out m) :=
     own.now h.pen.frame
   have few := whole.outputs
@@ -96,10 +98,16 @@ theorem output_step (at_ : AtOutput p H S link first tx msg j s) (whole : Tx p S
   refine (output_run (S := S) (msg := msg ++ SerializerOutputs.bytes (TxRead.body S.start tx) j)
     (by rw [vm]; exact desk.pen.less (by decide))
     ⟨vpc, by rw [v1]; decide, v2, by rw [v27, regs]; exact loop.thread, v10.trans args.table,
-      v11.trans args.digest⟩ calls deep code v14 (v15.trans args.buffer) (v16.trans args.len)
+      v11.trans args.digest⟩ serves deep code v14 (v15.trans args.buffer) (v16.trans args.len)
     (v17.trans args.cap) (whole.spans.output j lt) row_lined (whole.spans.lock j lt)
-    (whole.full.lock j lt) (by rw [List.length_append]; omega)).bind
-    fun w wrote => ?_
+    (whole.full.lock j lt)
+    (Sink.wide plain (by
+      have most := SerializerSize.outputs_prefix (body := TxRead.body S.start tx) (n := j + 1)
+      rw [SerializerOutputs.step active, List.length_append, item] at most
+      simp only [List.length_append]
+      omega))
+    (by rw [Sink.free plain]; omega)).bind fun w wrote => ?_
+  have wrote := wrote.free plain
   have keep {off l : Nat} (high : 64 ≤ off) (fits : off + l ≤ 176) :=
     desk.keep wrote vm (off := off) (l := l) (by omega) fits
   have args := args.kept fun off w high fits => keep (by omega) fits
@@ -127,8 +135,9 @@ theorem output_step (at_ : AtOutput p H S link first tx msg j s) (whole : Tx p S
 
 /-- From any position the loop writes all remaining outputs. -/
 theorem outputs_run {j : Nat} {s : State} (at_ : AtOutput p H S link first tx msg j s)
-    (whole : Tx p S tx) (calls : ShaWrites p lib H e fee) (deep : e + 184 ≤ S.depth)
-    (code : ∀ t ∈ texts, Linked p S.I S.start t) (le : j ≤ TxRead.count S.start (tx + 32))
+    (whole : Tx p S tx) (serves : S.Serves p lib H e) (plain : S.kind = .digest)
+    (deep : e + 184 ≤ S.depth) (code : ∀ t ∈ bodies, Linked p S.I S.start t)
+    (le : j ≤ TxRead.count S.start (tx + 32))
     (short : msg.length < 2 ^ 59)
     (next : ∀ t, t.pc = btcdRV64TxEncodeBodyBase + 476 →
       Loop p H S link first tx (readLE S.start (tx + 32) 8) (TxRead.count S.start (tx + 32))
@@ -136,11 +145,11 @@ theorem outputs_run {j : Nat} {s : State} (at_ : AtOutput p H S link first tx ms
           SerializerOutputs.bytes (TxRead.body S.start tx) (TxRead.count S.start (tx + 32))) t →
       Served p lib post t) : Served p lib post s := by
   by_cases lt : j < TxRead.count S.start (tx + 32)
-  · exact (output_step at_ whole calls deep code lt short).bind fun t again =>
-      outputs_run again whole calls deep code lt short next
+  · exact (output_step at_ whole serves plain deep code lt short).bind fun t again =>
+      outputs_run again whole serves plain deep code lt short next
   obtain rfl : j = TxRead.count S.start (tx + 32) := by omega
   obtain ⟨pc, loop⟩ := at_
-  have own := code (btcdRV64TxEncodeBodyBase, btcdRV64TxEncodeBody) (by simp [texts])
+  have own := code (btcdRV64TxEncodeBodyBase, btcdRV64TxEncodeBody) (by simp [bodies, texts])
   have test := serializerOutputsTest (r := s.regs) (own.now loop.desk.pen.frame) own.1
   refine Served.block (from_pc pc test) fun t ⟨tpc, tr, tm⟩ => ?_
   rw [loop.index, loop.count, ite_eq_right (lt_irrefl _)] at tpc

@@ -12,6 +12,7 @@ namespace BtcLean.Impl.ISA.X86.Wire
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Wire (Port)
 
 /-- The code of the Write method of the digest and of the writers. -/
 def texts : List (Word × Array (BitVec 8)) :=

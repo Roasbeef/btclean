@@ -81,9 +81,9 @@ theorem program_ends (N : RedeemNeeds j lib d e k fee c S)
       ProgramNeeds (j.relist table 3 2 text cap script) lib d k f h pays turn pay copy)
     (found : witnessProgram? redeem = some (0, program))
     (extra : ∀ I m, j.extra I m → j.extra (headless j.pl.vm I) m)
-    (small : ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000)
     (many : 1000 < items.length → GrowsRows j.p lib j.H f ∧ ∃ rate, RowPrice j.H rate ∧
-      3 * (items.length - 1) * rate + j.H.charge (24 * (items.length - 1)) ≤ copy) :
+      3 * (items.length - 1) * rate + j.H.charge (24 * (items.length - 1)) +
+        (4 * (items.length - 1) + 2007) * rate ≤ copy) :
     Ending j lib S [(j.pl.vm + 288, 24)] (programBudget j pay copy)
       (Waits j i prog program wit items room)
       (fun stack => stack = [redeem])
@@ -114,8 +114,8 @@ theorem program_ends (N : RedeemNeeds j lib d e k fee c S)
     refine (program_runs (j := j.relist new 3 2 x.ptr x.cap x.bytes)
       (w := w.start (Hits (new, 72)) (rest.map Item.bytes) 0 (programBudget j pay copy))
       (N.redeem new x.ptr x.cap x.bytes more.lined short valid)
-      ⟨⟨T.code, T.loop, T.clear, T.error, T.deep⟩, T.version, T.base⟩ (Q _ _ _ _)
-      ⟨⟨kept.1, kept.2.1, spares⟩, small, fun big => ?_⟩ round (List.length_pos_iff.mpr filled)
+      ⟨⟨T.code, T.loop, T.clear, T.error, T.deep⟩, T.version, T.base, T.rows⟩ (Q _ _ _ _)
+      ⟨⟨kept.1, kept.2.1, spares⟩, fun big => ?_⟩ round (List.length_pos_iff.mpr filled)
       top canonical le_rfl).mono fun u L => Over.redeemed (j := j.script S 1)
         (ex := [(j.pl.vm + 288, 24)]) L more.free spent
     obtain ⟨grows, price⟩ := many big

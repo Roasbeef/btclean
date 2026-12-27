@@ -1,7 +1,15 @@
+import BtcLean.Impl.ISA.AmountImages
 import BtcLean.Impl.ISA.FinalDataImages
+import BtcLean.Impl.ISA.GrowImages
+import BtcLean.Impl.ISA.InterfaceImages
 import BtcLean.Impl.ISA.RV64.LoopImage
+import BtcLean.Impl.ISA.RV64.SigHashesEnter
 import BtcLean.Impl.ISA.RV64.SpendMemory
+import BtcLean.Impl.ISA.RV64.TagTable
+import BtcLean.Impl.ISA.SigCacheCallImages
+import BtcLean.Impl.ISA.SigCacheImages
 import BtcLean.Impl.ISA.Spend.TxInstalled
+import BtcLean.Impl.ISA.WireImages
 
 /-!
   # The linked images of one example memory on RV64
@@ -9,7 +17,8 @@ import BtcLean.Impl.ISA.Spend.TxInstalled
   The theorems about btcd's engine and its script loop assume that the linked
   code and constants are loaded. This module puts all of them into one
   address-ordered list. The write barrier is off, the processor has no vector
-  unit, and the stack bound of the goroutine is zero.
+  unit, and the stack bound of the goroutine is zero. The memory also holds the
+  table of tag hashes that the start of the process built.
 
   Checked claims:
   * The images do not overlap, and they fit below the example transaction.
@@ -24,8 +33,8 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 
 set_option maxRecDepth 65536
 
-/-- The code of the engine, of all opcodes and of the runtime functions that
-they call. -/
+/-- The code of the engine, of all opcodes, of the signature cache and of the
+runtime functions that they call. -/
 def code : List (Word × Array (BitVec 8)) :=
   [(btcdRV64MemEqualBase, btcdRV64MemEqual), (btcdRV64SelectSendBase, btcdRV64SelectSend),
     (btcdRV64SelectRecvBase, btcdRV64SelectRecv), (btcdRV64ConvTBase, btcdRV64ConvT),
@@ -188,7 +197,49 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64BytesCompareBase, btcdRV64BytesCompare),
     (btcdRV64InterfaceEqualTrampolineBase, btcdRV64InterfaceEqualTrampoline),
     (btcdRV64InterfaceEqualBase, btcdRV64InterfaceEqual), (btcdRV64ScanBase, btcdRV64Scan),
-    (btcdRV64VerifyTaprootKeySpendBase, btcdRV64VerifyTaprootKeySpend)]
+    (btcdRV64VerifyTaprootKeySpendBase, btcdRV64VerifyTaprootKeySpend),
+    (btcdRV64FetchPrevOutsBase, btcdRV64FetchPrevOuts),
+    (btcdRV64NewTxSigHashesBodyBase, btcdRV64NewTxSigHashesBody),
+    (btcdRV64HashOutputsBase, btcdRV64HashOutputs),
+    (btcdRV64HashPrevOutsBase, btcdRV64HashPrevOuts),
+    (btcdRV64HashSequenceBase, btcdRV64HashSequence),
+    (btcdRV64HashInputAmountsBase, btcdRV64HashInputAmounts),
+    (btcdRV64HashInputScriptsBase, btcdRV64HashInputScripts),
+    (btcdRV64BufferGrowBase, btcdRV64BufferGrow),
+    (btcdRV64BufferGrowSliceBase, btcdRV64BufferGrowSlice),
+    (btcdRV64BufferGrowSliceDeferBase, btcdRV64BufferGrowSliceDefer),
+    (btcdRV64MemClearBase, btcdRV64MemClear),
+    (btcdRV64GoRecoverBase, btcdRV64GoRecover),
+    (btcdRV64WriteVarBytesDeferBase, btcdRV64WriteVarBytesDefer),
+    (btcdRV64WriteTxOutDeferBase, btcdRV64WriteTxOutDefer),
+    (btcdRV64WriteOutPointDeferBase, btcdRV64WriteOutPointDefer),
+    (btcdRV64PutUint64Base, btcdRV64PutUint64),
+    (btcdRV64HashSetBytesBase, btcdRV64HashSetBytes),
+    (btcdRV64MapAccess2FastStrBase, btcdRV64MapAccess2FastStr),
+    (btcdRV64MapAccess2FastStrTrampolineBase, btcdRV64MapAccess2FastStrTrampoline),
+    (btcdRV64ShaWriteTrampolineBase, btcdRV64ShaWriteTrampoline),
+    (btcdRV64SigCacheCheckBase, btcdRV64SigCacheCheck),
+    (btcdRV64SigCacheExistsBase, btcdRV64SigCacheExists),
+    (btcdRV64SigCacheAddBase, btcdRV64SigCacheAdd),
+    (btcdRV64SigCacheAddDeferBase, btcdRV64SigCacheAddDefer),
+    (btcdRV64SemacquireReadTrampolineBase, btcdRV64SemacquireReadTrampoline),
+    (btcdRV64SemacquireReadBase, btcdRV64SemacquireRead),
+    (btcdRV64ReadUnlockSlowTrampolineBase, btcdRV64ReadUnlockSlowTrampoline),
+    (btcdRV64ReadUnlockSlowBase, btcdRV64ReadUnlockSlow),
+    (btcdRV64MapAccess2TrampolineBase, btcdRV64MapAccess2Trampoline),
+    (btcdRV64MapAccess2Base, btcdRV64MapAccess2),
+    (btcdRV64RWMutexLockTrampolineBase, btcdRV64RWMutexLockTrampoline),
+    (btcdRV64RWMutexLockBase, btcdRV64RWMutexLock),
+    (btcdRV64RWMutexUnlockTrampolineBase, btcdRV64RWMutexUnlockTrampoline),
+    (btcdRV64RWMutexUnlockBase, btcdRV64RWMutexUnlock),
+    (btcdRV64MapIterStartTrampolineBase, btcdRV64MapIterStartTrampoline),
+    (btcdRV64MapIterStartBase, btcdRV64MapIterStart),
+    (btcdRV64MapDeleteTrampolineBase, btcdRV64MapDeleteTrampoline),
+    (btcdRV64MapDeleteBase, btcdRV64MapDelete),
+    (btcdRV64MapAssignTrampolineBase, btcdRV64MapAssignTrampoline),
+    (btcdRV64MapAssignBase, btcdRV64MapAssign),
+    (btcdRV64BarrierMoveTrampolineBase, btcdRV64BarrierMoveTrampoline),
+    (btcdRV64BarrierMoveBase, btcdRV64BarrierMove)]
 
 /-- The type descriptors and the other constants. -/
 def data : List (Word × Array (BitVec 8)) :=
@@ -228,7 +279,14 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64TapBranchTagBase, btcdRV64TapBranchTag),
     (btcdRV64TapBranchTextBase, btcdRV64TapBranchText),
     (btcdRV64TapTweakTagBase, btcdRV64TapTweakTag),
-    (btcdRV64TapTweakTextBase, btcdRV64TapTweakText)]
+    (btcdRV64TapTweakTextBase, btcdRV64TapTweakText), SigHashes.hashesType,
+    (btcdRV64Int64TypeBase, btcdRV64Int64Type),
+    (btcdRV64BinaryLowHashBase, btcdRV64BinaryLowHash),
+    (btcdRV64BinaryHighHashBase, btcdRV64BinaryHighHash),
+    (btcdRV64TagMapTypeBase, btcdRV64TagMapType),
+    (btcdRV64ErrorStringITabBase, btcdRV64ErrorStringITab),
+    (btcdRV64ErrorStringPointerTypeBase, btcdRV64ErrorStringPointerType),
+    (Runtime.tagTable, Runtime.tagHeader), (Runtime.tagGroup, Runtime.tagEntries)]
 
 /-- The address of the goroutine. -/
 def thread : Word := 0xf000
@@ -241,7 +299,8 @@ given away nothing. -/
 def fields : List Segment :=
   [.field (thread + 16) 0, .field counter 0, .table btcdRV64OpcodesBase btcdRV64Opcodes,
     .field btcdRV64Slot btcdRV64OpcodesBase, .field btcdRV64BinarySerializer 0,
-    .field btcdRV64Barrier 0, .image vectorFlag #[0]]
+    .field btcdRV64Barrier 0, .image vectorFlag #[0],
+    .field btcdRV64PrecomputedTags Runtime.tagTable]
 
 /-- One linked symbol. -/
 def symbol (t : Word × Array (BitVec 8)) : Segment := .image t.1 t.2

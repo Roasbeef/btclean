@@ -33,7 +33,7 @@ private theorem two_bits (s : Word) :
   bv_decide
 
 /-- The function returns true and no error. -/
-def Passed (q : Nat → Word) : Prop := q 10 = 1#64 ∧ q 11 = 0#64 ∧ q 12 = 0#64
+def NodePassed (q : Nat → Word) : Prop := q 10 = 1#64 ∧ q 11 = 0#64 ∧ q 12 = 0#64
 
 set_option maxRecDepth 65536 in
 /-- The third stretch of the function looks up the new block. -/
@@ -51,7 +51,7 @@ theorem leads_acceptNode (rt : Runtime G) (lib : IndexLibrary G V) (types : Btcd
     (descends : ∀ q heap, T h.hash ≠ [] → statusOf S f h.hash &&& 8#64 ≠ 0#64 →
       Refused G m (some 41) q heap → out q heap)
     (known : ∀ q heap, T h.hash ≠ [] → statusOf S f h.hash &&& 12#64 = 0#64 → T h.hash <:+ T H →
-      Passed q → out q heap) :
+      NodePassed q → out q heap) :
     Leads G.p G.lib ⟨0x2d9f8a#64, q, heap⟩
       (AcceptPhase G S u m i v p cost e out 0x2d9fce#64
         fun a heap => a = f (hashKey h.hash) ∧
@@ -66,7 +66,7 @@ theorem leads_acceptNode (rt : Runtime G) (lib : IndexLibrary G V) (types : Btcd
   have still := now.world.still
   have skirts := now.skirts
   go_run
-  go_call leads_findNode (H := h.hash) lib code with q₁ heap ⟨found, free⟩
+  go_call leads_btcdFindNode (H := h.hash) lib code with q₁ heap ⟨found, free⟩
   go_run
   have own := at_.chain h.hash
   by_cases none : T h.hash = []

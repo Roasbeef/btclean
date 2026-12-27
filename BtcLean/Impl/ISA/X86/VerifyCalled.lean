@@ -41,12 +41,13 @@ theorem verify_called (needs : VerifyNeeds G.p lib G.H d G.I G.start)
     (enough : G.H.charge ((readLE G.start (s.regs 0 + 16) 8).toNat + 7) + G.H.charge 24 ≤ cost)
     (room : cost ≤ G.H.room s.mem) :
     Served G.p lib (fun t => Back s t ∧ Verified G items (t.regs 0) t.mem ∧
-      GoSpent G.H a.sp [slots a.sp, (G.vm + 296, 8), (G.main, 24 * 1003)] cost s.mem t.mem) s := by
+      GoSpent G.H a.sp [slots a.sp, (G.vm + 296, 8), (G.main, 24 * G.rows)] cost s.mem t.mem) s :=
+        by
   have frame : GoFrame G.p G.H ⟨s.regs 4, a.depth, 32⟩ (s.regs 14) G.I G.start s.mem := by
     rw [run.stack, run.thread]
     exact stage.frame.enter le_rfl (by omega)
   refine (AbstractVerify.verify_run (depth := a.depth) (stk := G.vm + 288) (main := G.main)
-    (slots := 1003) (xs := items) (fee := cost)
+    (slots := G.rows) (xs := items) (fee := cost)
     { run := by rw [run.stack, run.thread]; exact run
       loaded := needs.code.now frame
       canonical := by rwa [run.stack]
@@ -56,7 +57,7 @@ theorem verify_called (needs : VerifyNeeds G.p lib G.H d G.I G.start)
     (fun x mem => by rw [first]; exact st.2.2.2 x mem) enough room).mono
     fun t ⟨back, out, effect⟩ => ?_
   rw [run.stack] at effect
-  have spent : GoSpent G.H a.sp (ranges (G.vm + 288) G.main 1003 ++ [(a.sp + 8, 24)]) cost s.mem
+  have spent : GoSpent G.H a.sp (ranges (G.vm + 288) G.main G.rows ++ [(a.sp + 8, 24)]) cost s.mem
     t.mem := ⟨effect.grown, effect.kept⟩
   refine ⟨back, ?_, spent.mono fun q mem => ?_⟩
   · cases items with

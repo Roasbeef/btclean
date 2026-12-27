@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful)
 open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (Context SigVersion SpendContext)
+open BtcLean.Script (Context SigVersion CheckContext)
 open BtcLean.Script.Interpreter (matchSignatures_nil)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend
@@ -33,7 +33,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start first m : Memory} {cell old out table tx cache data : Word} {E : EvalCall}
   {mine more : List (Word × Nat)} {k j n i keys sigs room outCap cap : Nat}
   {code last : List UInt8} {rows : List StackRow} {u : State} {post : State → Prop}
-  {ctx : SpendContext} {c : Context} {encode : Point → Vector UInt8 64}
+  {ctx : CheckContext} {c : Context} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64}
 
 /-- The counts in the frame: the number of keys, the number of signatures
@@ -87,9 +87,9 @@ private theorem Middle.walking
 /-- The handler copies the script code and matches the signatures. -/
 theorem matchPhase (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
-    (checker : c.checker = ctx.signatureChecker none none)
+    (checker : c.checker = ctx.spendChecker.signatureChecker none none)
     (ph : Phase p H lib S base start cell E mine (k + 402) first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
+    (spend : EvalSpend p H lib S base E table tx cache ctx c.flags c.sigVersion)
     (within : E.separator ≤ E.code.length) (few : keys ≤ 20) (good : sigs ≤ keys)
     (enough : keys + 3 + sigs ≤ rows.length)
     (counts : Cells first E.sp (countHeld keys sigs))

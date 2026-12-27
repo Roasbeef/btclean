@@ -35,9 +35,9 @@ abbrev Text (p : Permissions) (m : Memory) : Prop :=
   Mapped here coreAMD64CheckSchnorrSignature m ∧
     UserSpan p.executable here coreAMD64CheckSchnorrSignature.size
 
-/-- The function writes its 152-byte frame and 49272 bytes below it. It
+/-- The function writes its 152-byte frame and 49384 bytes below it. It
 reads the return link and two arguments above the frame. -/
-abbrev Room (p : Permissions) (sp : Word) : Prop := StackRoom p 49272 152 24 sp
+abbrev Room (p : Permissions) (sp : Word) : Prop := StackRoom p 49384 152 24 sp
 
 /-- The words that the epilogue reads. -/
 def saved (g : Nat → Word) (guard back : Word) : List (Word × Word) :=
@@ -74,7 +74,7 @@ local macro "entered " link:ident : tactic =>
 theorem enter (text : Text p m) (room : Room p sp) (top : r 4 = sp + 152#64) (leaf : Bool)
     (version : (r 9).truncate 32 = if leaf then 3#32 else 2#32) (size : r 8 = 32)
     (tls : UserSpan p.readable (fs + 40#64) 8)
-    (away : DisjointRead (sp - BitVec.ofNat 64 49272) 49448 (fs + 40#64) 8)
+    (away : DisjointRead (sp - BitVec.ofNat 64 49384) 49560 (fs + 40#64) 8)
     (canary : readLE m (fs + 40#64) 8 = guard) (link : readLE m (sp + 152#64) 8 = back)
     (execAt : readLE m (sp + 160#64) 8 = exec) (errAt : readLE m (sp + 168#64) 8 = err) :
     CheckedArrives p ⟨here, r, f, m, fs⟩ (fun t => t.pc = here + branch (r 2) ∧

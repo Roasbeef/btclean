@@ -8,7 +8,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.BigBytes
   other, each in 256 bytes, with the work of the chain behind its node.
 
   Checked claims:
-  * `Holds.chain`: these bytes satisfy `ChainAt`.
+  * `Holds.node`: the bytes of one node make a chain longer by one block. The
+    status of the block is not among these bytes.
+  * `Holds.chain`: the nodes of a chain satisfy `ChainAt`.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -21,15 +23,22 @@ open Go Wide
 /-- The address of the last node of a chain whose first node is at `a`. -/
 def tip (a : Nat) (l : List BlockHeader) : Nat := if l = [] then 0 else a + 256 * (l.length - 1)
 
+/-- The first 112 bytes of the node at `b` for the header `h` at the height `n`.
+The parent is at `parent`, and the ancestor for long steps at `skip`. -/
+def nodeHead (b parent skip n : Nat) (h : BlockHeader) : List (BitVec 8) :=
+  le 8 parent ++ (le 8 skip ++ (h.hash.bytes.map UInt8.toBitVec ++ (le 8 (b + 120) ++ (le 4 n ++
+    (le 4 h.version.toNat ++ (le 4 h.bits.toNat ++ (le 4 h.nonce.toNat ++ (le 8 h.time.toNat ++
+      h.merkleRoot.bytes.map UInt8.toBitVec))))))))
+
+/-- The work of the chain up to the node at `b`. It lies behind the node. -/
+def nodeWork (b work : Nat) : List (BitVec 8) :=
+  bigBytes (b + 120) work ++ le (104 - 8 * digits work) 0
+
 /-- The node for the header `h` behind the chain `rest`. -/
 def nodeBytes (a : Nat) (h : BlockHeader) (rest : List BlockHeader) : List (BitVec 8) :=
-  let at_ := a + 256 * rest.length
-  let work := chainWork (h :: rest)
-  le 8 (tip a rest) ++ (le 8 (if rest = [] then 0 else a + 256 * skipHeight rest.length) ++
-    (h.hash.bytes.map UInt8.toBitVec ++ (le 8 (at_ + 120) ++ (le 4 rest.length ++
-      (le 4 h.version.toNat ++ (le 4 h.bits.toNat ++ (le 4 h.nonce.toNat ++
-        (le 8 h.time.toNat ++ (h.merkleRoot.bytes.map UInt8.toBitVec ++ (le 8 0 ++
-          (bigBytes (at_ + 120) work ++ le (104 - 8 * digits work) 0)))))))))))
+  let b := a + 256 * rest.length
+  nodeHead b (tip a rest) (if rest = [] then 0 else a + 256 * skipHeight rest.length) rest.length
+    h ++ (le 8 0 ++ nodeWork b (chainWork (h :: rest)))
 
 /-- The nodes of a chain. -/
 def chainBytes (a : Nat) : List BlockHeader → List (BitVec 8)
@@ -68,12 +77,21 @@ private theorem root_length (h : BlockHeader) :
   rw [List.length_map]
   exact h.merkleRoot.2
 
+/-- The size of the first part. -/
+theorem nodeHead_length {b parent skip n : Nat} : (nodeHead b parent skip n h).length = 112 := by
+  simp only [nodeHead, List.length_append, hash_length, root_length, le_length]
+
+/-- The size of the last part. -/
+theorem nodeWork_length {b : Nat} (few : l.length ≤ 4096) :
+    (nodeWork b (chainWork l)).length = 136 := by
+  have := work_digits few
+  simp only [nodeWork, List.length_append, le_length, bigBytes, sliceBytes_length]
+  omega
+
 /-- A node has 256 bytes. -/
 theorem nodeBytes_length (few : l.length < 4096) : (nodeBytes a h l).length = 256 := by
-  have := work_digits (l := h :: l) few
-  simp only [nodeBytes, List.length_append, hash_length, root_length, le_length, bigBytes,
-    sliceBytes_length]
-  omega
+  simp only [nodeBytes, List.length_append, nodeHead_length, le_length,
+    nodeWork_length (l := h :: l) few, Nat.reduceAdd]
 
 /-- The size of the nodes. -/
 theorem chainBytes_length (few : l.length ≤ 4096) : (chainBytes a l).length = 256 * l.length := by
@@ -84,6 +102,49 @@ theorem chainBytes_length (few : l.length ≤ 4096) : (chainBytes a l).length = 
     rw [chainBytes, List.length_append, ih (by omega), nodeBytes_length few]
     omega
 
+/-- The two parts of a node make the chain longer. -/
+theorem Holds.node {b parent skip : Nat} (head : Holds S b (nodeHead b parent skip l.length h))
+    (work : Holds S (b + 120) (nodeWork b (chainWork (h :: l)))) (even : b % 8 = 0) (some : 0 < b)
+    (few : l.length < 4096) (low : parent < 2 ^ 63 ∧ skip < 2 ^ 63)
+    (chain : ChainAt (program serve) S (BitVec.ofNat 64 parent) l)
+    (link : BitVec.ofNat 64 skip = 0#64 ∨ BitVec.ofNat 64 skip =
+      back S (BitVec.ofNat 64 b) (l.length - skipHeight l.length)) :
+    ChainAt (program serve) S (BitVec.ofNat 64 b) (h :: l) := by
+  have room := work.1
+  have few' := work_digits (l := h :: l) few
+  have big := work.left.words (serve := serve) (by omega) (by omega)
+  have h1 := head.right
+  have h2 := h1.right
+  have h3 := h2.right
+  have h4 := h3.right
+  have h5 := h4.right
+  have h6 := h5.right
+  have h7 := h6.right
+  have h8 := h7.right
+  have h9 := h8.right
+  simp only [hash_length, le_length, Nat.add_assoc, Nat.reduceAdd] at h1 h2 h3 h4 h5 h6 h7 h8 h9
+  have place := h3.left.number (by decide) (by omega)
+  have up := head.left.number (by decide) (by omega)
+  have far := h1.left.number (by decide) (by omega)
+  rw [BitVec.ofNat_add b 48] at place
+  refine ⟨⟨fun zero => ?_, ?_, head.within nodeHead_length.ge, ?_, ?_, by omega, ?_, ?_, ?_, ?_,
+    ?_⟩, ?_, ?_, _, _, _, place ▸ big⟩
+  · have := congrArg BitVec.toNat zero
+    rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat] at this
+    omega
+  · have eq : (BitVec.ofNat 64 b).toNat = b := by rw [BitVec.toNat_ofNat]; omega
+    exact ⟨by dsimp only; rwa [eq], by dsimp only; omega, fun _ _ => trivial⟩
+  all_goals try rw [← BitVec.ofNat_add]
+  · exact h2.left.map
+  · exact h4.left.number (by decide) (by omega)
+  · exact h5.left.number (by decide) h.version.toNat_lt
+  · exact h6.left.number (by decide) h.bits.toNat_lt
+  · exact h7.left.number (by decide) h.nonce.toNat_lt
+  · exact h8.left.number (by decide) (h.time.toNat_lt.trans (by decide))
+  · exact h9.map
+  · rwa [up]
+  · rwa [far]
+
 private theorem Holds.last (few : l.length < 4096) (at_ : Holds S a (chainBytes a (h :: l))) :
     Holds S (a + 256 * l.length) (nodeBytes a h l) := by
   have := at_.right
@@ -92,7 +153,7 @@ private theorem Holds.last (few : l.length < 4096) (at_ : Holds S a (chainBytes 
 private theorem Holds.parent (few : l.length < 4096) (at_ : Holds S a (chainBytes a (h :: l))) :
     readLE S.start (BitVec.ofNat 64 (a + 256 * l.length)) 8 = BitVec.ofNat 64 (tip a l) := by
   have last := at_.last few
-  refine last.left.number (by decide) ?_
+  refine last.left.left.number (by decide) ?_
   have := last.1
   unfold tip
   split <;> omega
@@ -123,48 +184,18 @@ theorem Holds.chain (at_ : Holds S a (chainBytes a l)) (even : a % 8 = 0) (some 
     have less : l.length < 4096 := few
     have node := at_.last less
     have room := node.1
-    have size := nodeBytes_length (a := a) (h := h) less
-    have few' := work_digits few
-    have parent := at_.parent less
+    rw [nodeBytes_length less] at room
+    have work := node.right.right
+    rw [nodeHead_length, le_length, Nat.add_assoc] at work
     rw [tip, ite_eq_right (by cases ·), List.length_cons, Nat.add_sub_cancel]
-    have h1 := node.right
-    have h2 := h1.right
-    have h3 := h2.right
-    have h4 := h3.right
-    have h5 := h4.right
-    have h6 := h5.right
-    have h7 := h6.right
-    have h8 := h7.right
-    have h9 := h8.right
-    have h10 := h9.right.right.left
-    simp only [hash_length, root_length, le_length, Nat.add_assoc, Nat.reduceAdd]
-      at h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
-    simp only [← Nat.add_assoc] at h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
-    have work := h10.words (serve := serve) (by omega) (by omega)
-    have link := h3.left.number (by decide) (by omega)
-    rw [BitVec.ofNat_add (a + 256 * l.length) 48] at link
-    refine ⟨⟨fun zero => ?_, node.shown (by omega) (by omega), node.within (by omega), ?_, ?_,
-      by omega, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, _, _, _, link ▸ work⟩
-    · have := congrArg BitVec.toNat zero
-      rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat] at this
-      omega
-    all_goals try rw [← BitVec.ofNat_add]
-    · exact h2.left.map
-    · exact h4.left.number (by decide) (by omega)
-    · exact h5.left.number (by decide) h.version.toNat_lt
-    · exact h6.left.number (by decide) h.bits.toNat_lt
-    · exact h7.left.number (by decide) h.nonce.toNat_lt
-    · exact h8.left.number (by decide) (h.time.toNat_lt.trans (by decide))
-    · exact h9.left.map
-    · rw [parent]
-      exact ih at_.left (by omega)
-    · have skip := h1.left.number (by decide) (by
-        split
-        · decide
-        · have := skipHeight_lt (n := l.length) (List.length_pos_iff.mpr ‹_›)
-          omega)
-      rw [skip]
-      by_cases first : l = []
+    refine node.left.node work (by omega) (by omega) less ⟨?_, ?_⟩ (ih at_.left (by omega)) ?_
+    · unfold tip
+      split <;> omega
+    · split
+      · decide
+      · have := skipHeight_lt (n := l.length) (List.length_pos_iff.mpr ‹_›)
+        omega
+    · by_cases first : l = []
       · exact .inl (by rw [ite_eq_left first])
       · have := skipHeight_lt (n := l.length) (List.length_pos_iff.mpr first)
         rw [ite_eq_right first, at_.back less (Nat.sub_le _ _), Nat.sub_sub_self this.le]

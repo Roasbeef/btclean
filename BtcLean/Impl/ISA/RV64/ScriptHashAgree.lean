@@ -134,7 +134,7 @@ theorem HashEntry.opened {ctx : Script.SpendContext} {need : Nat} {alt : Word} {
   rw [ite_eq_right nz] at fresh
   rw [ite_eq_right nz, ite_eq_right nz] at fresh
   have listed := headers.1
-  simp only [SliceAt, BitVec.ofNat_eq_ofNat, BitVec.add_assoc, BitVec.reduceAdd] at listed
+  simp only [NewEngine.SliceAt, BitVec.ofNat_eq_ofNat, BitVec.add_assoc, BitVec.reduceAdd] at listed
   have header := headers.2.2.1
   have cells : Span (roots live vm pair) vm 440 :=
     data.engine.protectedSpan.mono fun _ => .inl
@@ -180,7 +180,10 @@ theorem HashEntry.opened {ctx : Script.SpendContext} {need : Nat} {alt : Word} {
         (fun x (far : OpCheckSig.Far p I old x) => same x far.live)
         (h.spans.header.field (8 * j.val) 8 (by omega))).symm
       index := place.1.trans (at_.index.trans (by rw [index]))
-      cache := args.2.1.trans h.nocache
+      cache := by
+        rw [show readLE s.mem (vm + word 88) 8 = r 16 from args.2.1]
+        exact h.cache.now (fun x far => ⟨far.read, wide x far.live, far.away⟩)
+          fun x far => same x far.live
       route := ⟨zeros.2.2.2.2.1, zeros.2.2.2.2.2.1⟩
       spans := (h.spans.kept fun x far => same x far.live).widen wide
       aligned := aligned_kept h.aligned (fun x (far : OpCheckSig.Far p I old x) => same x far.live)

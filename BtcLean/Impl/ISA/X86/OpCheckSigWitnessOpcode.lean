@@ -32,17 +32,20 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {main : Word}
   {depth d fee shaFee checkFee askFee wireFee index n cap : Nat} {I : Word → Prop}
   {start : Memory} {q : Args} {cur : Cursor} {flags : Script.Flags}
   {script sig key : List UInt8} {s : State} {ctx : SpendContext}
+  {C : Word → Prop}
 
 /-- What the opcode needs below its frame in a witness program. -/
-theorem Calls.witness (calls : Calls p lib H d fee shaFee checkFee askFee I start)
+theorem Calls.witness (calls : Calls p lib H d fee shaFee checkFee askFee I start C)
     (image : Image p I start) (tools : SegwitHash.Tools p lib H d wireFee I start)
     (code : ∀ t ∈ witnessTexts, Linked p I start t) (deep : 824 + d ≤ depth) :
-    WitnessNeeds p lib H depth wireFee checkFee I start where
+    WitnessNeeds p lib H depth wireFee checkFee I start C where
   constructor := code _ (.head _)
   verify := ⟨608 + d, by omega, {
     code := code _ (.tail _ (.head _))
     digest := ⟨d, by omega, tools⟩
-    check := ⟨d, by omega, {
+    user := image.user
+    dispatch := image.code _ (by simp [texts])
+    check := ⟨120 + d, by omega, calls.checks {
       user := image.user
       dispatch := image.code _ (by simp [texts])
       check := image.code _ (by simp [texts])
@@ -58,7 +61,7 @@ returns what the Script rule for one ECDSA signature check says. The opcode
 itself changes the length of the stack, so its inputs must not depend on this
 word. -/
 theorem opcode_witness (enter : GoEnter p H depth 48 here btcdAMD64OpcodeCheckSig I start s)
-    (calls : Calls p lib H d fee shaFee checkFee askFee I start) (image : Image p I start)
+    (calls : Calls p lib H d fee shaFee checkFee askFee I start C) (image : Image p I start)
     (tools : SegwitHash.Tools p lib H d wireFee I start)
     (code : ∀ t ∈ witnessTexts, Linked p I start t)
     (deep : 2200 + d ≤ depth) (at_ : s.regs 6 = q.vm)
@@ -70,7 +73,7 @@ theorem opcode_witness (enter : GoEnter p H depth 48 here btcdAMD64OpcodeCheckSi
     (sigAt : RV64.NewEngine.SliceAt s.mem (main + word (24 * n)) q.sig (word sig.length) q.sigCap)
     (given : ∀ heap, GoEffect p writerAssert H (s.regs 4)
         [(q.vm + 296, 8), (s.regs 4 + 8, 40)] 0 s.mem heap →
-      Facts p H ⟨s.regs 4, depth, 48⟩ heap q cur flags script sig key index ∧
+      Facts p H ⟨s.regs 4, depth, 48⟩ heap q cur flags script sig key index C ∧
         WitnessInputs p H ⟨s.regs 4, depth, 48⟩ heap q.vm ctx ∧
         body heap (q.vm + 8) = ctx.tx.body)
     (other : ¬WitnessScriptCode.KeyHash (script.drop cur.sep)) (index_eq : index = ctx.index)

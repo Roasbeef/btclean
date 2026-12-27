@@ -47,8 +47,8 @@ theorem keyHashReach (services : Services p lib H S V E e fee e' fee' k)
     (redeem : ParseInput p I m old g data cap bytes)
     (lock : bytes = Script.payToPubKeyHashScript inner) (size : inner.length = 20)
     (bound : d + 4 ≤ 1000)
-    (sigItem : SliceAt m (q + word (24 * d)) sigPtr (word sig.length) (word sigCap))
-    (keyItem : SliceAt m (q + word (24 * (d + 1))) keyPtr (word key.length) (word keyCap))
+    (sigItem : NewEngine.SliceAt m (q + word (24 * d)) sigPtr (word sig.length) (word sigCap))
+    (keyItem : NewEngine.SliceAt m (q + word (24 * (d + 1))) keyPtr (word key.length) (word keyCap))
     (keyRead : Span I keyPtr key.length ∧ Span p.readable keyPtr key.length ∧
       ∀ i (hi : i < key.length), m (keyPtr + word i) = key[i].toBitVec)
     (caps : key.length ≤ keyCap ∧ keyCap < 2 ^ 63)
@@ -76,7 +76,8 @@ theorem keyHashReach (services : Services p lib H S V E e fee e' fee' k)
   have dup0 : Linked p (fun x => I x ∨ Inner arr 96 x) heap (btcdRV64DupNBase, btcdRV64DupN) :=
     ⟨dup.1, dup.2.1.mono wide, dup.now at_.frame⟩
   have saved {i : Nat} {x y z : Word} (hi : i < d + 2)
-      (h : SliceAt m (q + word (24 * i)) x y z) : SliceAt t.mem (StackPush.slot main i) x y z := by
+      (h : NewEngine.SliceAt m (q + word (24 * i)) x y z) :
+      NewEngine.SliceAt t.mem (StackPush.slot main i) x y z := by
     have s0 := at_.items i hi 0 (by simp)
     have s8 := at_.items i hi 8 (by simp)
     have s16 := at_.items i hi 16 (by simp)
@@ -162,7 +163,7 @@ theorem keyHashReach (services : Services p lib H S V E e fee e' fee' k)
     ⟨at_.list.1.1, fun i hi => .inr (by
       rw [Inner, BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
       omega)⟩
-  have record : SliceAt u3.mem (arr + 48) data (word bytes.length) cap := by
+  have record : NewEngine.SliceAt u3.mem (arr + 48) data (word bytes.length) cap := by
     have h := at_.list.2.2
     have r (off : Nat) (fits : off + 8 ≤ 96) :
         readLE u3.mem (arr + word off) 8 = readLE heap (arr + word off) 8 :=
@@ -172,7 +173,7 @@ theorem keyHashReach (services : Services p lib H S V E e fee e' fee' k)
     have r0 := r 48 (by decide)
     have r1 := r 56 (by decide)
     have r2 := r 64 (by decide)
-    simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at h ⊢
+    simp only [NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at h ⊢
     exact ⟨r0.trans h.1, r1.trans h.2.1, r2.trans h.2.2⟩
   have room3 := adv3.grown.room
   have frame3 := at_.frame.lifted (adv1.grown.trans (at2.grown.trans adv3.grown)) fun x mem =>

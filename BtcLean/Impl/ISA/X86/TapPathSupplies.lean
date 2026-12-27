@@ -38,8 +38,8 @@ theorem TapSupplies.bounds {p : Permissions} {lib : Library} {H : GoHeap} {a : S
     {I : Word → Prop} {m : Memory} {ctx : SpendContext} {base F need : Nat}
     (g : TapSupplies p lib H a f I m ctx.tx.body base F need) (flags : Script.Flags) :
     2200 + f.stack ≤ need ∧ ∀ heap, base ≤ H.room heap → writerAssert.Cached p H heap := by
-  have prices := g.price (tapJob p H flags ctx ⟨0, 0, 0, 0, 2, 0, 0, 0, 0⟩ (fun _ => ([], 0, 0))
-    base need) rfl rfl (fun J heap h => h.inputs.spend.body.symm) (Nat.zero_le _) le_rfl le_rfl
+  have prices := g.price (tapJob p H flags ctx ⟨0, 0, 0, 0, 2, 0, 0, 0, 0, 1003⟩ (fun _ => ([], 0,
+    0)) base need) rfl rfl (fun J heap h => h.inputs.spend.body.symm) (Nat.zero_le _) le_rfl le_rfl
   exact ⟨prices.deep, prices.cached⟩
 
 end BtcLean.Impl.ISA.X86.WitnessTap

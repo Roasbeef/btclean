@@ -1,5 +1,5 @@
-import BtcLean.Consensus.BlockFinality
 import BtcLean.Impl.ISA.BlockImages.BtcdBlockContextRV64
+import BtcLean.Impl.ISA.BlockRules.BodyContext
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNode
 import BtcLean.Impl.ISA.RV64.Chain.Go.BoxAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.HeaderAt
@@ -14,8 +14,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.ParamsAt
   final at any time.
 
   Checked claims:
-  * `finalAt_iff`: the function's rule is `isLockTimeSatisfied`.
-  * `leads_isFinalized`: the function follows its rule.
+  * `leads_isFinalized`: the function decides `FinalAt`.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -25,23 +24,6 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules BtcLean.Consensus
 
 variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {tx : Tx} {height time : Nat}
-
-/-- The transaction is final for this height and this time. -/
-def FinalAt (tx : Tx) (height time : Nat) : Prop :=
-  tx.body.lockTime.toNat = 0 ∨
-    tx.body.lockTime.toNat < (if tx.body.lockTime.toNat < 500000000 then height else time) ∨
-    ∀ x ∈ slots tx, x.input.sequence.toNat = 4294967295
-
-/-- The rule of the consensus model. -/
-theorem finalAt_iff {clock : LockTimeClock} {ctx : TxContext} :
-    tx.body.isLockTimeSatisfied clock ctx = true ↔
-      FinalAt tx ctx.height (ctx.timeFor clock) := by
-  rw [TxBody.isLockTimeSatisfied_iff, TxBody.lockTimeSatisfied_iff_core, FinalAt]
-  refine or_congr ?_ (or_congr .rfl ?_)
-  · exact ⟨fun zero => congrArg UInt32.toNat zero, fun zero => UInt32.toNat_inj.mp zero⟩
-  · rw [← slots_inputs]
-    simp only [List.forall_mem_map]
-    exact forall₂_congr fun x _ => UInt32.toNat_inj.symm
 
 set_option maxRecDepth 65536 in
 /-- The loop over the inputs. -/

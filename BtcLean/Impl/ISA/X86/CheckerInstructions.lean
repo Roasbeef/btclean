@@ -33,14 +33,15 @@ theorem checkerInstructions_decode :
   by decide +kernel
 
 /-- The RBX displacement is signed. The tested unsupported registers,
-counts, widths, prefixes and truncated encodings fail to decode. -/
+widths, prefixes and truncated encodings fail to decode. -/
 theorem checkerInstructions_forms :
     decodeExact [0xff, 0x73, 0x80] = some (.pushRbx (-128)) ∧
     decodeExact [0xff, 0x73, 0x7f] = some (.pushRbx 127) ∧
     decodeExact [0xff, 0x73] = none ∧ decodeExact [0xff, 0x72, 0x20] = none ∧
     decodeExact [0x48, 0xff, 0x73, 0x20] = none ∧
     decodeExact [0x3c] = none ∧ decodeExact [0x3c, 4, 0] = none ∧
-    decodeExact [0xc1, 0xe9, 4] = none ∧ decodeExact [0xc1, 0xe8, 3] = none ∧
+    decodeExact [0xc1, 0xe9, 4] = some (.shr32 1 4) ∧
+    decodeExact [0xc1, 0xe8, 3] = some (.shr32 0 3) ∧
     decodeExact [0xc1, 0xe9] = none ∧ decodeExact [0xf3, 0xa5] = none ∧
     decodeExact [0xf3, 0x49, 0xa5] = none ∧ decodeExact [0xf3, 0xf3, 0x48, 0xa5] = none ∧
     decodeExact [0xf3, 0x48, 0xa5, 0x90] = none := by decide +kernel

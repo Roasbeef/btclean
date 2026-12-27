@@ -20,18 +20,19 @@ variable {p : Permissions} {m heap : Memory} {r : Nat → Word} {sp : Word}
 
 /-- The live method receives the original receiver, pointer, length
 five and unchanged capacity, with the FE return site at +248. -/
-theorem compactWideCall
+theorem compactWideCall {entry : Word}
     (mapped : Mapped btcdRV64WriteVarIntBufBase btcdRV64WriteVarIntBuf m)
     (ex : TextAccess p btcdRV64WriteVarIntBufBase btcdRV64WriteVarIntBuf.size)
     (read : DataAccess p.readable (r 10 + 24) 8)
-    (method : readLE m (r 10 + 24) 8 = btcdRV64ShaWriteBase) :
+    (method : readLE m (r 10 + 24) 8 = entry)
+    (site : entry &&& ~~~1 = entry := by decide) :
     CheckedArrives p ⟨btcdRV64WriteVarIntBufBase + 232, r, m⟩ (fun t =>
-      t.pc = btcdRV64ShaWriteBase ∧ t.regs 1 = btcdRV64WriteVarIntBufBase + 248 ∧
-      t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 5 = btcdRV64ShaWriteBase ∧
+      t.pc = entry ∧ t.regs 1 = btcdRV64WriteVarIntBufBase + 248 ∧
+      t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 5 = entry ∧
       t.regs 10 = r 11 ∧ t.regs 11 = r 14 ∧ t.regs 12 = 5 ∧
       t.regs 13 = r 16 ∧ t.mem = m) := by
   rv_block mapped
-  simp only [method, BitVec.reduceAdd]
+  simp only [method, BitVec.reduceAdd, site]
   exact ⟨read, _, .refl, by repeat' constructor⟩
 
 /-- The FE epilogue reloads the caller link and returns both error words. -/

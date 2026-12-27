@@ -25,10 +25,10 @@ open BtcLean.Impl.ISA.Spend.TxRead (Aligned Sized Spans)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SignatureChecker SpendContext)
 
-/-- The engine at `vm` runs the spend `ctx` under the legacy rules, without a
-signature cache. The mark is 1 for a P2SH input. -/
+/-- The engine at `vm` runs the spend `ctx` under the legacy rules, with the
+signature cache `sc`, nil by default. The mark is 1 for a P2SH input. -/
 structure SpendGiven (p : Permissions) (ctx : SpendContext) (vm : Word) (I : Word → Prop)
-    (m : Memory) (mark : Word := 0) : Prop where
+    (m : Memory) (mark : Word := 0) (sc : Word := 0) : Prop where
   /-- The transaction can be read, and it does not change. -/
   tx : Spans (Seen p I) m (vm + 8)
   /-- Its parts are aligned. -/
@@ -45,16 +45,16 @@ structure SpendGiven (p : Permissions) (ctx : SpendContext) (vm : Word) (I : Wor
   version : readLE m (vm + 80) 2 = 0
   /-- The engine knows whether this is a P2SH input. -/
   mark : readLE m (vm + 82) 1 = mark
-  /-- The signature cache is nil. -/
-  cache : readLE m (vm + 88) 8 = 0
+  /-- The signature cache is `sc`. -/
+  cache : readLE m (vm + 88) 8 = sc
 
 variable {p : Permissions} {ctx : SpendContext} {vm : Word} {I J : Word → Prop}
   {m heap : Memory} {lib : Library} {H : GoHeap} {f : Fees} {checker : SignatureChecker}
-  {mark : Word}
+  {mark sc : Word}
 
 /-- The facts depend only on the inputs, and more inputs do no harm. -/
-theorem SpendGiven.steady (h : SpendGiven p ctx vm I m mark)
-    (same : ∀ x, I x → J x ∧ heap x = m x) : SpendGiven p ctx vm J heap mark := by
+theorem SpendGiven.steady (h : SpendGiven p ctx vm I m mark sc)
+    (same : ∀ x, I x → J x ∧ heap x = m x) : SpendGiven p ctx vm J heap mark sc := by
   have byte : ∀ x, Seen p I x → heap x = m x := fun x s => (same x s.2).2
   have field (off n : Nat) (fits : off + n ≤ 24) :
       readLE heap (vm + 72 + word off) n = readLE m (vm + 72 + word off) n :=
@@ -85,21 +85,30 @@ theorem SpendGiven.steady (h : SpendGiven p ctx vm I m mark)
     mark := f2.trans h.mark
     cache := f3.trans h.cache }
 
-/-- What the signature opcodes need. -/
-theorem SpendGiven.checks (h : SpendGiven p ctx vm I m mark) (image : LoopImage p I m)
-    (r : Runtime p lib H f) :
-    CheckGiven p lib H f.stack f.parse f.sha f.check f.ask ctx vm ctx.index I m where
+/-- What the signature opcodes need, with calls for the signature caches that
+`C` allows, one of which is the cache of the engine. -/
+theorem SpendGiven.checksBy {C : Word → Prop} (h : SpendGiven p ctx vm I m mark sc)
+    (image : LoopImage p I m) (r : Runtime p lib H f)
+    (calls : OpCheckSig.Calls p lib H f.stack f.parse f.sha f.check f.ask I m C)
+    (allowed : C sc) :
+    CheckGiven p lib H f.stack f.parse f.sha f.check f.ask ctx vm ctx.index I m C where
   image := image.signing
-  calls := r.signing I m
+  calls := calls
   stack := image.stack r
-  cache := h.cache
+  cache := h.cache ▸ allowed
   index := ⟨h.index.1, rfl, by rw [BitVec.add_assoc]; exact h.index.2⟩
   tx := h.tx
   sized := h.sized
   body := h.body
 
+/-- What the signature opcodes need, with no signature cache. -/
+theorem SpendGiven.checks (h : SpendGiven p ctx vm I m mark) (image : LoopImage p I m)
+    (r : Runtime p lib H f) :
+    CheckGiven p lib H f.stack f.parse f.sha f.check f.ask ctx vm ctx.index I m :=
+  h.checksBy image r (r.signing I m) rfl
+
 /-- What the timelock opcodes need. -/
-theorem SpendGiven.time (h : SpendGiven p ctx vm I m mark)
+theorem SpendGiven.time (h : SpendGiven p ctx vm I m mark sc)
     (checks : checker.checkLockTime = ctx.checkLockTime ∧
       checker.checkSequence = ctx.checkSequence) : TimeGiven p I ctx checker vm m where
   tx := h.tx

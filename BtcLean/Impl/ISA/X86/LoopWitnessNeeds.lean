@@ -30,7 +30,7 @@ structure WitnessNeeds (j : Job) (lib : Library) (f : Fees) (ctx : SpendContext)
   /-- The digest behind the wire writers. -/
   sums : ShaCalls j.p lib j.H f.stack f.wire
 
-variable {j : Job} {lib : Library} {f : Fees} {ctx : SpendContext} {F k : Nat} {mark : Word}
+variable {j : Job} {lib : Library} {f : Fees} {ctx : SpendContext} {F k : Nat} {mark sc : Word}
   {m : Memory} {I : Word → Prop}
 
 /-- More heap and more stack do no harm. -/
@@ -40,7 +40,7 @@ theorem WitnessNeeds.raise (h : WitnessNeeds j lib f ctx) :
 
 /-- What the signature opcodes need in a witness program. -/
 theorem WitnessNeeds.segwit (h : WitnessNeeds j lib f ctx)
-    (spend : SpendGiven j.p ctx j.pl.vm I m mark) (r : Runtime j.p lib j.H f)
+    (spend : SpendGiven j.p ctx j.pl.vm I m mark sc) (r : Runtime j.p lib j.H f)
     (user : Canonical j.p) (extra : j.extra I m) :
     SegwitGiven j.p lib j.H f.stack f.wire I ctx j.pl.vm m :=
   (h.given I m extra).segwit (h.image I m extra) spend r user h.wires h.sums

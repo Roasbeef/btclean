@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Spend.LegacyRules
+import BtcLean.Script.Spend.CachedSpend
 
 /-!
   # Spends before Taproot
@@ -14,7 +14,7 @@ import BtcLean.Impl.ISA.Spend.LegacyRules
 
 namespace BtcLean.Impl.ISA.Spend
 
-open BtcLean.Script (SpendContext scriptCheck verifyScript)
+open BtcLean.Script (SpendChecker cachedCheck inputCheck verifyScriptBy)
 
 /-- A spend of this locking script follows the Taproot rules: the script is a
 version 1 program of 32 bytes. -/
@@ -24,35 +24,37 @@ def TaprootLock (flags : Script.Flags) (lock : List UInt8) : Prop :=
 
 /-- VerifyScript runs a witness program of version 0. The program is the
 locking script or the redeem script of a script hash. -/
-def RunsZero (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt8) : Prop :=
+def RunsZero (flags : Script.Flags) (sc : SpendChecker) (sig lock : List UInt8) : Prop :=
   flags.witness = true ∧ ∃ program, Script.witnessProgram? lock = some (0, program) ∨
     Script.isPayToScriptHash lock = true ∧ ∃ redeem rest,
-      Script.verifyLegacyStacks flags (ctx.signatureChecker none none) sig lock =
+      Script.verifyLegacyStacks flags (sc.signatureChecker none none) sig lock =
         .ok (redeem :: rest) ∧ Script.witnessProgram? redeem = some (0, program)
 
 /-- The input is a spend before Taproot that the machine theorems cover. -/
-structure EarlySpend (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx)
+structure EarlySpend (seen : Option Script.SignatureCache) (flags : Script.Flags)
+  (coins : List Coin) (i : Nat) (tx : Tx)
     (input : TxIn) (coin : Coin) : Prop where
   /-- Bitcoin Core allows the witness flag only together with the P2SH flag. -/
   needs : flags.witness = true → flags.p2sh = true
   /-- The Taproot rules do not apply. -/
   early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val
   /-- No script reads an invalid number. -/
-  numbers : verifyScript flags (inputSpend coins i tx) input.scriptSig.code.val
+  numbers : verifyScriptBy flags (inputCheck seen coins i tx) input.scriptSig.code.val
     coin.output.scriptPubKey.code.val (tx.inputWitness i) ≠ .error (.script .invalidNumber)
 
-variable {flags : Script.Flags} {coins : List Coin} {i : Nat} {tx : Tx} {input : TxIn}
+variable {seen : Option Script.SignatureCache} {flags : Script.Flags} {coins : List Coin} {i : Nat}
+  {tx : Tx} {input : TxIn}
   {coin : Coin}
 
 /-- The reference has no error for a valid spend. -/
 theorem verifyScript_valid (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
-    (valid : scriptCheck flags coins i tx = true) :
-    verifyScript flags (inputSpend coins i tx) input.scriptSig.code.val
+    (valid : cachedCheck seen flags coins i tx = true) :
+    verifyScriptBy flags (inputCheck seen coins i tx) input.scriptSig.code.val
       coin.output.scriptPubKey.code.val (tx.inputWitness i) = .ok () := by
-  rw [Script.scriptCheck_eq flags ordered selected spent] at valid
+  rw [Script.cachedCheck_eq ordered selected spent] at valid
   revert valid
-  cases verifyScript flags (inputSpend coins i tx) input.scriptSig.code.val
+  cases verifyScriptBy flags (inputCheck seen coins i tx) input.scriptSig.code.val
     coin.output.scriptPubKey.code.val (tx.inputWitness i) with
   | ok => exact fun _ => rfl
   | error e => exact fun bad => by cases bad
@@ -60,9 +62,9 @@ theorem verifyScript_valid (ordered : coins.length = tx.body.inputs.val.length)
 /-- A valid spend is covered. -/
 theorem EarlySpend.valid (needs : flags.witness = true → flags.p2sh = true)
     (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val)
-    (fine : verifyScript flags (inputSpend coins i tx) input.scriptSig.code.val
+    (fine : verifyScriptBy flags (inputCheck seen coins i tx) input.scriptSig.code.val
       coin.output.scriptPubKey.code.val (tx.inputWitness i) = .ok ()) :
-    EarlySpend flags coins i tx input coin :=
+    EarlySpend seen flags coins i tx input coin :=
   ⟨needs, early, by rw [fine]; exact fun bad => by cases bad⟩
 
 end BtcLean.Impl.ISA.Spend

@@ -71,6 +71,7 @@ theorem Stage.later (h : Stage G a m) (off : ∀ x, J x → a.Off x)
     Stage (G.later J m) a m where
   frame := h.frame.rebase.protect off safe
   lined := h.lined
+  wide := h.wide
   read := h.read
   fixed := ⟨h.fixed.1.mono fun _ => .inl, h.fixed.2.mono fun _ => .inl⟩
   header := by
@@ -250,7 +251,7 @@ theorem local_ (P : Phase G J f d size args rs own first cost l m)
     .slots fr writes (by dsimp only; omega) (.head _)
   exact {
     stage := by
-      have b := P.stage.next (s.wider (qs := spots G.vm G.main (f + word 0) size)
+      have b := P.stage.next (s.wider (qs := spots G.vm G.main G.rows (f + word 0) size)
         (by simp [spots]) le_rfl) (by dsimp only; omega)
       rw [show G.later J out = (G.later J m).later (fun _ => False) out from ?_]
       · exact b.later nofun nofun nofun

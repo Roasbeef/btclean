@@ -31,6 +31,7 @@ theorem verify_stack {op : UInt8} {code : Word}
     StackRuns j lib btcdRV64AbstractVerifyBase (verifyArgs code) op verifyRule := by
   rintro v s rfl ⟨pc, even, stack, thread, ⟨rec, vm, -⟩, given⟩
   obtain ⟨items, eq, st, few⟩ := given.items
+  replace few := Nat.le_of_add_right_le few
   have area := given.area
   have place : (⟨s.regs 2, v.a.depth, 48⟩ : StackArea) = v.a := by rw [stack, ← area.2]
   refine verifyBool (op := v.op) (cost := j.fee) (d := v.a.depth) (link v _ given.extra)
@@ -49,7 +50,7 @@ theorem verify_stack {op : UInt8} {code : Word}
     · simp only [yes, ↓reduceIte] at value
       simp only [verifyRule, List.map_cons, yes, ↓reduceIte]
       refine ⟨value.1, fun _ => False, rest, fun _ none => none.elim, rfl, ?_⟩
-      have left : Stacked j.p v.I t.mem (j.pl.vm + 296) j.pl.main 1003 rest := value.2
+      have left : Stacked j.p v.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows rest := value.2
       simpa only [or_false] using left
     · simp only [yes, Bool.false_eq_true, ↓reduceIte] at value
       simp only [verifyRule, List.map_cons, yes, Bool.false_eq_true, ↓reduceIte]

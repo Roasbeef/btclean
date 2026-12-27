@@ -24,14 +24,14 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Spend (Budgeted Counted longPushes longPushes_short)
-open BtcLean.Script (Context ExecState ScriptError SigVersion SpendContext)
+open BtcLean.Script (Context ExecState ScriptError SigVersion CheckContext)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base : Memory} {cell exec out table tx cache : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {j k cap : Nat} {rows : List StackRow} {u : State}
-  {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
+  {post : State → Prop} {ctx : CheckContext} {flags : Script.Flags} {version : SigVersion}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {weight : Int}
   {long : Prop}
 
@@ -98,18 +98,19 @@ whole call. The script may also have too many bytes. -/
 theorem evalEcdsa {P : UInt8 → Prop} {cost : UInt8 → Nat}
     (runs : ∀ z op, P op → version.isPreTapscript = true →
       EvalAround p H lib S base u.mem cell (E.at_ z) table tx cache ctx
-        ⟨flags, version, ctx.signatureChecker none none, E.code⟩ encode pair →
+        ⟨flags, version, ctx.spendChecker.signatureChecker none none, E.code⟩ encode pair →
       OpcodeRunIf long p H lib S base u.mem (E.at_ z)
-        ⟨flags, version, ctx.signatureChecker none none, E.code⟩ mine (cost op) op)
+        ⟨flags, version, ctx.spendChecker.signatureChecker none none, E.code⟩ mine (cost op) op)
     (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem cell E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base E exec out cap rows mine (j + (k + wide rows.length)) u)
     (covered : Budgeted P cost k E.code) (few : rows.length ≤ 4000000)
-    (numbers : Script.eval flags version (ctx.signatureChecker none none) weight E.code
+    (numbers : Script.eval flags version (ctx.spendChecker.signatureChecker none none) weight E.code
       (stackItems rows) = .error .invalidNumber → long)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem E mine j
-      (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
+      (Script.eval flags version (ctx.spendChecker.signatureChecker none none) weight E.code
+        (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u := by
   have old : version.isPreTapscript = true := by
     rcases spend.ecdsa with eq | eq <;> rw [eq] <;> rfl
@@ -121,7 +122,7 @@ theorem evalEcdsa {P : UInt8 → Prop} {cost : UInt8 → Nat}
     rw [EvalCall.limit_old spend.notTap]
     exact not_lt.mp large
   have around : EvalAround p H lib S base u.mem cell E table tx cache ctx
-      ⟨flags, version, ctx.signatureChecker none none, E.code⟩ encode pair :=
+      ⟨flags, version, ctx.spendChecker.signatureChecker none none, E.code⟩ encode pair :=
     .of_spend services { caller with small } spend rfl rfl
   exact evalCall (fun z op mem => runs z op mem old (around.at_ z)) around
     (by rwa [longPushes_short ((not_lt.mp large).trans (by decide)), Nat.add_zero, Nat.add_assoc])
@@ -133,13 +134,14 @@ theorem evalScript {P : UInt8 → Prop} {cost : UInt8 → Nat}
     (runs : ∀ op, P op → EcdsaRuns (cost op) op)
     (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem cell E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base E exec out cap rows mine (j + (k + wide rows.length)) u)
     (covered : Budgeted P cost k E.code) (few : rows.length ≤ 4000000)
-    (numbers : Script.eval flags version (ctx.signatureChecker none none) weight E.code
+    (numbers : Script.eval flags version (ctx.spendChecker.signatureChecker none none) weight E.code
       (stackItems rows) ≠ .error .invalidNumber)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem E mine j
-      (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
+      (Script.eval flags version (ctx.spendChecker.signatureChecker none none) weight E.code
+        (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=
   evalEcdsa (flags := flags) (version := version) (ctx := ctx) (long := False)
     (fun _ op mem old around => runs op mem old around) services caller spend entry covered few

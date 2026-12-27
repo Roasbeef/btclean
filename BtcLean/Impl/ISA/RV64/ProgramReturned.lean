@@ -70,8 +70,7 @@ theorem ProgramBase.signInputs
     (ok : BuiltWith p live old vm pair m r at_.script at_.cap main alt 0 (r 10 + 2)
       (word digest.length) (r 12 + -2) q len most s)
     (w : Execute.World p H J s.mem old (r 27) vm pair main depth) (wide : ∀ x, I x → J x) :
-    ScriptHash.SignInputs p J old vm (r 13) flags ctx s.mem s.mem
-      true := by
+    ScriptHash.SignInputs p V J old vm (r 13) flags ctx s.mem s.mem true := by
   have same := (h.frame ok w wide).same
   have args := ok.arguments
   have zeros := ok.zeros
@@ -89,7 +88,9 @@ theorem ProgramBase.signInputs
     copied := fun j => (args.2.2.2.2.2 j).trans (Spend.TxRead.Spans.keep keep
       (h.spans.header.field (8 * j.val) 8 (by omega))).symm
     index := args.2.1.trans (at_.index.trans (by rw [index]))
-    cache := args.2.2.1.trans h.caches.1
+    cache := by
+      rw [show readLE s.mem (vm + word 88) 8 = r 16 from args.2.2.1]
+      exact h.caches.1.now (fun x far => ⟨far.read, wide x far.live, far.away⟩) keep
     route := ⟨⟨fun zero => by
         have span := h.script.1.1
         have eq := congrArg BitVec.toNat (found.2.1.symm.trans zero)

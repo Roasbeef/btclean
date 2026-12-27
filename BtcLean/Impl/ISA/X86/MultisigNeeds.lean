@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.X86.GoSlices
 import BtcLean.Impl.ISA.X86.LegacyNeeds
 import BtcLean.Impl.ISA.X86.ParserNeeds
 import BtcLean.Impl.ISA.X86.RemovalNeeds
+import BtcLean.Impl.ISA.X86.SigCacheChecks
 
 /-!
   # What btcd's opcodeCheckMultiSig needs on x86-64
@@ -23,9 +24,10 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 
 /-- The code and the callees with `depth` bytes of stack below the frame of the
 opcode. One parse call takes at most `fee` from the heap, the double hash at
-most `hashFee` and the ECDSA call at most `checkFee`. -/
+most `hashFee` and the ECDSA call at most `checkFee`. CheckSignature meets its
+contract for the signature caches that `C` allows. -/
 structure Needs (p : Permissions) (lib : Library) (H : GoHeap) (depth fee hashFee checkFee : Nat)
-    (I : Word → Prop) (start : Memory) : Prop where
+    (I : Word → Prop) (start : Memory) (C : Word → Prop := (· = 0)) : Prop where
   /-- The opcode itself. -/
   code : Linked p I start (btcdAMD64OpCheckMultiSigBase, btcdAMD64OpCheckMultiSig)
   /-- The code that removes a number from the stack. -/
@@ -67,21 +69,24 @@ structure Needs (p : Permissions) (lib : Library) (H : GoHeap) (depth fee hashFe
   digest : ∃ d, 8 + (240 + d) ≤ depth ∧ Legacy.Needs p lib H d hashFee I start
   /-- The signature check has enough stack. -/
   check : ∃ d, 8 + (120 + d) ≤ depth ∧ Ecdsa.Needs p lib H d checkFee I start
+  /-- CheckSignature meets its contract for the caches that `C` allows, with
+  enough stack. -/
+  cacheCheck : ∃ d, 8 + d ≤ depth ∧ SigCache.Checks p lib H d checkFee I start C
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {depth fee hashFee checkFee : Nat}
-  {I : Word → Prop} {start : Memory}
+  {I : Word → Prop} {C : Word → Prop} {start : Memory}
 
 /-- The addresses are canonical. -/
-theorem Needs.user (h : Needs p lib H depth fee hashFee checkFee I start) : Canonical p :=
+theorem Needs.user (h : Needs p lib H depth fee hashFee checkFee I start C) : Canonical p :=
   let ⟨_, _, needs⟩ := h.check
   needs.user
 
 /-- A CALL has enough stack. -/
-theorem Needs.deep (h : Needs p lib H depth fee hashFee checkFee I start) : 8 ≤ depth :=
+theorem Needs.deep (h : Needs p lib H depth fee hashFee checkFee I start C) : 8 ≤ depth :=
   le_trans (by decide) h.room
 
 /-- The tables of the opcodes and the flag of the write barrier. -/
-theorem Needs.flag (h : Needs p lib H depth fee hashFee checkFee I start) : Opcodes p I start :=
+theorem Needs.flag (h : Needs p lib H depth fee hashFee checkFee I start C) : Opcodes p I start :=
   let ⟨_, _, needs⟩ := h.digest
   needs.flag
 

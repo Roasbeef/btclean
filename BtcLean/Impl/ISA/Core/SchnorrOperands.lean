@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.Core.Bip341.Rezone
 import BtcLean.Impl.ISA.Core.SchnorrPlaces
-import BtcLean.Script.Spend.SpendContext
+import BtcLean.Script.Spend.CheckContext
 
 /-!
   # The operands of Core's Schnorr check
@@ -18,7 +18,7 @@ namespace BtcLean.Impl.ISA.Core
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.StackBlock
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (CheckContext)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 open BtcLean.Serialize
 open Bip341
@@ -27,10 +27,14 @@ open Bip341
 signed by SINGLE. -/
 def outputCache (exec : Word) : List (Word × Nat) := [(exec + 88#64, 32), (exec + 120#64, 1)]
 
-/-- The operands for the input that `ctx` verifies. The virtual table names
-the function at `method`. -/
+/-- The ranges outside the stack that a successful check may change: the output
+cache in the execution data, and the lock and the marks of the signature
+cache. -/
+def SchnorrPlaces.spare (P : SchnorrPlaces) : List (Word × Nat) := outputCache P.exec ++ P.idle
+
+/-- The operands for the input that `ctx` verifies. -/
 structure SchnorrOperands (ok : Word → Prop) (z : Word × Nat) (sp : Word) (m : Memory)
-    (P : SchnorrPlaces) (method : Word) (ctx : SpendContext) (input : TxIn) (out : TxOut)
+    (P : SchnorrPlaces) (ctx : CheckContext) (input : TxIn) (out : TxOut)
     (annex : Option (List UInt8)) (ext : Option ScriptPathExtension) : Prop where
   /-- The checker is a caller range. -/
   checker : Foreign ok z sp P.this 40
@@ -50,8 +54,6 @@ structure SchnorrOperands (ok : Word → Prop) (z : Word × Nat) (sp : Word) (m 
   entry : Foreign ok z sp (P.table + 56#64) 8
   /-- It is aligned. -/
   entryEven : (P.table + 56#64).toNat % 8 = 0
-  /-- It names the function of the class itself. -/
-  method : readLE m (P.table + 56#64) 8 = method
   /-- The signature is a caller range. -/
   signature : Foreign ok z sp P.sig P.len.toNat
   /-- So is the key. -/
@@ -62,27 +64,26 @@ structure SchnorrOperands (ok : Word → Prop) (z : Word × Nat) (sp : Word) (m 
   prepared : Prepared ok z sp m P.data P.coin P.script ctx.index ctx.tx.body ctx.spentOutputs out
   /-- The execution data holds the annex and the extension. -/
   given : ExecData ok z sp m P.exec ctx.index ctx.tx.body annex ext
-  /-- The cache overlaps neither the checker nor the table entry. -/
+  /-- The output cache overlaps neither the checker nor the table entry. -/
   cacheTable : Clear (outputCache P.exec) P.this 8 ∧
     Clear (outputCache P.exec) (P.table + 56#64) 8
-  /-- It does not overlap the signature. -/
-  cacheSignature : Clear (outputCache P.exec) P.sig P.len.toNat
+  /-- The two caches do not overlap the signature. -/
+  cacheSignature : Clear P.spare P.sig P.len.toNat
 
 variable {ok : Word → Prop} {z : Word × Nat} {sp : Word} {m heap : Memory} {P : SchnorrPlaces}
-  {method : Word} {ctx : SpendContext} {input : TxIn} {out : TxOut}
+  {ctx : CheckContext} {input : TxIn} {out : TxOut}
   {annex : Option (List UInt8)} {ext : Option ScriptPathExtension} {os : List (Word × Nat)}
 
 /-- The operands survive every write in the block. -/
-theorem SchnorrOperands.after (h : SchnorrOperands ok z sp m P method ctx input out annex ext)
+theorem SchnorrOperands.after (h : SchnorrOperands ok z sp m P ctx input out annex ext)
     (keep : Changes (spots sp os) m heap) (fit : Within z os) :
-    SchnorrOperands ok z sp heap P method ctx input out annex ext := by
+    SchnorrOperands ok z sp heap P ctx input out annex ext := by
   have field (o k : Nat) (fits : o + k ≤ 40) := (h.checker.field o k fits).keep keep fit
   exact { h with
     first := ((h.checker.head 8 (by decide)).keep keep fit).trans h.first
     body := (field 8 8 (by decide)).trans h.body
     index := (congrArg (·.truncate 32) (field 20 4 (by decide))).trans h.index
     data := (field 32 8 (by decide)).trans h.data
-    method := (h.entry.keep keep fit).trans h.method
     transaction := h.transaction.after keep fit
     prepared := h.prepared.after keep fit
     given := h.given.after keep fit }

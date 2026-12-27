@@ -38,6 +38,13 @@ theorem Heap.Quiet.keeps (h : H.Quiet rs m heap) : H.Keeps rs m heap :=
 theorem Heap.Quiet.refl : H.Quiet rs m m :=
   ⟨fun _ _ _ => rfl, fun _ own => own, fun _ _ live => live, fun _ more => more⟩
 
+/-- Two quiet stretches in a row. -/
+theorem Heap.Quiet.trans {out : Memory} (h : H.Quiet rs m heap) (q : H.Quiet rs heap out) :
+    H.Quiet rs m out :=
+  ⟨fun x mine gap => (q.kept x (h.taken x mine) gap).trans (h.kept x mine gap),
+    fun x mine => q.taken x (h.taken x mine), fun b k live => q.blocks b k (h.blocks b k live),
+    fun k more => q.room k (h.room k more)⟩
+
 /-- Changes to owned bytes are such a step. -/
 theorem Heap.Quiet.changes (keep : Changes rs m heap) (own : ∀ r ∈ rs, H.Owned m r.1 r.2) :
     H.Quiet rs m heap := by

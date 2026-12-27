@@ -246,7 +246,8 @@ theorem thirdPop (bound : d + 1 ≤ 1000)
   dsimp only at dest sp' g' arg same
   subst pc out
   obtain ⟨u, call, target, link, stack', thread, stackPtr, mem⟩ :=
-    checkPopTop bound image ex read align arg ((keep 296 8 (by decide)).trans depth)
+    checkPopTop (Nat.lt_of_le_of_lt bound (by decide)) image ex read align arg
+    ((keep 296 8 (by decide)).trans depth)
   exact ⟨u, entry.trans (run.trans (test.trans call)), target, link,
     stack'.trans (sp'.trans (rsp.trans top)), thread.trans (g'.trans (tg.trans g)), stackPtr, mem⟩
 

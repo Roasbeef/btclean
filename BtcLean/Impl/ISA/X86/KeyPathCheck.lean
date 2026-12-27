@@ -59,7 +59,8 @@ theorem checkRun (h : Filled p H sp g d I vm o wit cap link data len room n 1 m 
     (tools : BuildTools p lib H depth I m e fee most) (deep : 16 ≤ e ∧ e + 720 ≤ d)
     (own : Seat p H ⟨sp, d, 424⟩ I vm m) (canonical : link.toNat < 2 ^ 47)
     (rows : Span (fun x => p.readable x ∧ I x) wit 24)
-    (args : KeySpend p (Wide I vm) m (passed m vm wit) (pushed m vm) ctx witness key sig most)
+    (args : KeySpend p lib H e fee (Wide I vm) m (passed m vm wit) (pushed m vm) ctx witness key
+      sig most)
     (left : H.charge 72 + spendCost H fee (annex? witness) ≤ H.room m) :
     Served p lib (fun t => Runs link (sp + 392) g t ∧
       GoEffect p writerAssert H sp (touched vm sp)
@@ -104,7 +105,7 @@ theorem checkRun (h : Filled p H sp g d I vm o wit cap link data len room n 1 m 
   rw [same] at hu regs
   have sameU : ∀ x, (I x ∨ Inner vm 440 x) ∨ Inner o 72 x → u.mem x = t.mem x :=
     hu.locals.frame.same
-  have argsU : KeySpend p (fun x => (I x ∨ Inner vm 440 x) ∨ Inner o 72 x) u.mem u.regs
+  have argsU : KeySpend p lib H e fee (fun x => (I x ∨ Inner vm 440 x) ∨ Inner o 72 x) u.mem u.regs
       (pushed t.mem vm) ctx witness key sig most := by
     refine args.kept (fun x mem => (sameU x (toAll x mem)).trans (h.same x mem)) toAll ?_ ?_
     · intro k mem

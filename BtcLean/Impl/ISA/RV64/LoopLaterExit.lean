@@ -35,7 +35,7 @@ variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link prog wit :
 theorem Passing.halts (h : Passing j w (btcdRV64ExecuteLoopBase + word 40) link j.pl.count
       (turnWords j.pl) cost m heap)
     (N : EndNeeds j lib S) (scripts : readLE heap (j.pl.vm + 136) 8 = word j.pl.count)
-    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 items) (few : items.length ≤ 1000)
+    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items)
     (self : r 5 = j.pl.vm) (stack : r 2 = w.a.sp - word 256) (thread : r 27 = w.g) :
     CheckedArrives j.p ⟨btcdRV64EngineStepBase + word 814, r, heap⟩ fun t =>
       Halted j w link items m t ∧ GoSpent j.H w.a.sp (turnWords j.pl) cost m t.mem ∧
@@ -62,7 +62,7 @@ theorem Passing.halts (h : Passing j w (btcdRV64ExecuteLoopBase + word 40) link 
     ⟨T.reply.1.trans (ite_eq_right (Nat.lt_irrefl _)), T.reply.2⟩, T.hold F h.keeps h.hold,
     h.ready, ⟨_, total⟩,
     ⟨_, _, T.index, (T.low F 136 (by decide)).trans scripts, le_rfl, size62⟩,
-    h.main_kept spent st, few⟩, total, spent⟩
+    h.main_kept spent st⟩, total, spent⟩
 
 /-- From the end of the script that leaves the program to the return of the loop. -/
 theorem later_exits (N : EndNeeds j lib S)
@@ -131,7 +131,7 @@ theorem later_exits (N : EndNeeds j lib S)
       (e.read.field 128 24 (by decide)).1 (off := 8) (k := 8) (by decide)
     rw [BitVec.add_assoc] at this
     exact this.trans e.scripts.2
-  refine Served.block (M3.halts N scripts held3 (by simp) self4 sp4 (g4.trans g3))
+  refine Served.block (M3.halts N scripts held3 self4 sp4 (g4.trans g3))
     fun t ⟨done, turn, _⟩ => ?_
   have kept := (h.stretch (turn_spent turn)).1
   have others := (h.turn_kept turn).2

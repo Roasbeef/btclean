@@ -21,14 +21,14 @@ namespace BtcLean.Impl.ISA.RV64.CoreSpend
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 open BtcLean.Secp256k1
 open Core.SecpParse
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {cell sp back object vecSig ptrSig vecKey ptrKey checker table tx index cache : Word}
   {k need : Nat} {post : State → Prop} {version : SigVersion} {sig key code : List UInt8}
-  {ctx : SpendContext} {encode : Point → Vector UInt8 64} {sign : Nat → Nat → Vector UInt8 64}
+  {ctx : CheckContext} {encode : Point → Vector UInt8 64} {sign : Nat → Nat → Vector UInt8 64}
 
 /-- CheckECDSASignature meets the condition of EvalChecksig. Its body has
 the stack pointer `sp`. -/
@@ -39,6 +39,7 @@ theorem checkerCall (ses : Session p H lib S base cell) (held : SecpHeld p H S b
     (sigVec : Operand p H S base vecSig ptrSig sig) (sigSmall : sig.length ≤ 520)
     (keyVec : Operand p H S base vecKey ptrKey key)
     (checks : CheckerObject p H S base checker table tx index cache)
+    (kind : EcdsaClass p H lib S base checker table ctx.cache)
     (ecdsa : version = .base ∨ version = .witnessV0)
     (hash : ∀ body last digest data cap, sig = body ++ [last] → Spend.HasKeyShape key →
       ctx.ecdsaSighash code version last.toUInt32 = some digest →
@@ -76,11 +77,12 @@ theorem checkerCall (ses : Session p H lib S base cell) (held : SecpHeld p H S b
     have short : body.length < 520 := by
       rw [split5, List.length_append] at sigSmall
       simpa using sigSmall
-    exact judge ses held cover faithful frame h5 shape (by omega) checks pc5 hold5 full5 even
+    exact judge ses held cover faithful frame h5 shape (by omega) checks kind pc5 hold5 full5 even
       (fun heap keep => script_keeps work script inS (fun _ mem => mem) keep
         (fun r mem => List.mem_singleton.mp mem ▸ above) fun r mem b own =>
           List.mem_singleton.mp mem ▸ ((work.away b own).mono_right frame.inside).symm)
       (hash body last digest data cap split5 shape sighash)
-      (judged _ (by rw [split5]; exact Spend.checkEcdsa_snoc sighash))
+      (judged _ (by
+        rw [split5, Spend.checkEcdsa_snoc shape sighash]))
 
 end BtcLean.Impl.ISA.RV64.CoreSpend

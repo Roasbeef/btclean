@@ -90,13 +90,13 @@ theorem program_ordinary {pk program : List UInt8} {ver : Nat}
 variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
   {i count room ver : Nat} {pk program : List UInt8} {flags : Script.Flags} {ctx : SpendContext}
-  {s : State} {o : Word × Word} {x : Word}
+  {s : State} {o : Word × Word} {x : Word} {sc : Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
 
 /-- NewEngine returns an engine that holds the witness program. -/
 theorem EngineBase.returns_program
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
-      ctx) (found : witnessProgram? pk = some (ver, program)) (active : flags.witness = true)
+      ctx sc) (found : witnessProgram? pk = some (ver, program)) (active : flags.witness = true)
     (present : r 0 ≠ 0) (arguments : FetchArguments m r old) :
     ∃ vm pair main alt s, Built false p live respond old fs vm pair main alt r f m at_.script
       (word ([] : List UInt8).length) at_.cap s (some (nativeWords r ver program.length)) := by
@@ -115,17 +115,18 @@ theorem EngineBase.returns_program
 starts at the locking script. -/
 theorem EngineBase.program_called {extra : (Word → Prop) → Memory → Prop}
     {steady : ∀ (I J : Word → Prop) (m heap : Memory), extra I m →
-      (∀ x, I x → J x ∧ heap x = m x) → extra J heap} {fee need spare : Nat}
+      (∀ x, I x → J x ∧ heap x = m x) → extra J heap}
+    {fee need grow sign spare : Nat}
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
-      ctx) (found : witnessProgram? pk = some (ver, program))
+      ctx sc) (found : witnessProgram? pk = some (ver, program))
     (ret : Rested false I vm pair main alt r x m at_.script
       (word ([] : List UInt8).length) at_.cap s (some (nativeWords r ver program.length)) o)
     (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
     (checker : SignatureChecker)
     (deep : need + 256 ≤ a.depth) (rich : pk.length * fee + spare ≤ H.room s.mem)
     (facts : extra (taken vm pair J) s.mem) :
-    Called ⟨p, H, ⟨flags, .base, checker, pk⟩, ⟨vm, main, alt, pair, 2, 1, r 0, (r 1).toNat, 0⟩,
-      extra, steady, fee, need⟩ (opening a r vm pair J spare) ra (invoke s ra) :=
+    Called ⟨p, H, ⟨flags, .base, checker, pk⟩, ⟨vm, main, alt, pair, 2, 1, r 0, (r 1).toNat, 0,
+      1003⟩, extra, steady, fee, need, grow, sign⟩ (opening a r vm pair J spare) ra (invoke s ra) :=
   h.called (k := 1) ret arrival wide checker rfl deep rich facts (.inr (program_bare found))
 
 end BtcLean.Impl.ISA.X86.NewEngine

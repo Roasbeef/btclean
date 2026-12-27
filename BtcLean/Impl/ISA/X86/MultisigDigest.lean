@@ -25,7 +25,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp : Word}
   {depth i j index cost fee hashFee checkFee wireFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script : List UInt8} {start first m : Memory}
   {t : Taken} {key sig : Item} {s u : State} {method : UInt8}
@@ -34,7 +35,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp 
 theorem digestedWitness
     (h : Walked p H I sp depth c flags start first t cost
       (holdWords c t i j key sig (Legacy.kindOf method)) m)
-    (env : Env p I c cur index flags script start) (deep : 8 ≤ depth)
+    (env : Env p I c cur index flags script start C) (deep : 8 ≤ depth)
     (signs : Signs ctx c index start)
     (given : ∃ d, 8 + (600 + d) ≤ depth ∧ SegwitGiven p lib H d wireFee I ctx c.vm start)
     (other : ¬WitnessScriptCode.KeyHash t.code)
@@ -91,8 +92,8 @@ theorem digestedWitness
 theorem Walked.digest
     (h : Walked p H I sp depth c flags start first t cost
       (holdWords c t i j key sig (Legacy.kindOf method)) s.mem)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) (signs : Signs ctx c index start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C) (signs : Signs ctx c index start)
     (segwit : c.witness = true → (∃ d, 8 + (600 + d) ≤ depth ∧
       SegwitGiven p lib H d wireFee I ctx c.vm start) ∧ ¬WitnessScriptCode.KeyHash t.code)
     (parses : Spend.Parses t.code) (cached : writerAssert.Cached p H first)

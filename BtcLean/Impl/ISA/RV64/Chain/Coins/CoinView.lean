@@ -50,7 +50,8 @@ structure CoinView (p : Permissions) (H : Heap (Data p)) where
   taken : ∀ {v coins F m}, holds v coins F m → ∀ f ∈ F, H.Owned m f.1 f.2
   /-- The view survives a step that leaves its ranges alone. -/
   after : ∀ {v coins F gone T k m heap}, holds v coins F m → Since H gone T k m heap →
-    Frozen p m heap → (∀ q ∈ gone ++ T, ∀ f ∈ F, Apart q f) → holds v coins F heap
+    Frozen p m heap → (∀ g ∈ gone, 0 < g.2) → (∀ q ∈ gone ++ T, ∀ f ∈ F, Apart q f) →
+    holds v coins F heap
   /-- The number of further requests, with the calls for the view. It leaves out what the
   view keeps for itself. -/
   room : Word → Memory → Nat → Prop
@@ -60,7 +61,7 @@ structure CoinView (p : Permissions) (H : Heap (Data p)) where
   room_heap : ∀ {v m k}, room v m k → H.room m k
   /-- A step that leaves the ranges alone uses up what it requests. -/
   room_after : ∀ {v coins F gone T c m heap}, holds v coins F m → Since H gone T c m heap →
-    Frozen p m heap → (∀ q ∈ gone ++ T, ∀ f ∈ F, Apart q f) →
+    Frozen p m heap → (∀ g ∈ gone, 0 < g.2) → (∀ q ∈ gone ++ T, ∀ f ∈ F, Apart q f) →
     ∀ k, room v m (k + c) → room v heap k
   /-- The static object `coinEmpty` shows a missing coin. -/
   empty : ∀ {v coins F m}, holds v coins F m → CoinShown p H F emptyCoinAddress none m

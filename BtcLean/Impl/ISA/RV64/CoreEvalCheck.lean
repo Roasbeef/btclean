@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)
 open CoreSpend
 open StackBlock (spots)
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 open BtcLean.Script.Interpreter (encodeBool)
 open BtcLean.Secp256k1 (Point)
 open Core.SecpParse (Faithful)
@@ -31,7 +31,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {cell old out table tx cache : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k n room cap op : Nat} {last : List UInt8} {rows : List StackRow}
-  {row second : StackRow} {u : State} {post : State → Prop} {bit : Bool} {ctx : SpendContext}
+  {row second : StackRow} {u : State} {post : State → Prop} {bit : Bool} {ctx : CheckContext}
   {flags : Script.Flags} {version : SigVersion} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64}
 
@@ -199,15 +199,15 @@ theorem checkRemove (answers : Answers p H S base)
 theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (answers : Answers p H S base) (fixed : EvalFixed p H lib S base start cell E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (within : E.separator ≤ E.code.length)
     (h : Stage H S base start E mine (k + 23) u.mem n old room last out cap
       (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 4000000)
     (site : EvalSite E (evalEntry + 2240) u) (named : op = 0xac ∨ op = 0xad)
     (opcode : readLE u.mem (E.sp + 204#64) 4 = word op)
-    (good : ∀ bit, Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes =
+    (good : ∀ bit, Spend.checkSigAnswerBy flags ctx version E.scriptCode second.bytes row.bytes =
       .ok bit → Answering p H lib post S base start E mine k n 0xac 13 op bit (stackItems rows))
-    (bad : ∀ e, Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes =
+    (bad : ∀ e, Spend.checkSigAnswerBy flags ctx version E.scriptCode second.bytes row.bytes =
       .error e → Failing p H lib post S base start E mine k 23) : Served p lib post u := by
   have linked := fixed.linked.work fixed.ses h.work
   have readVec : Span p.readable E.vec 24 :=
@@ -245,7 +245,7 @@ theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
     (cell 336#64 8 _ (by simp [EvalCall.cells])) (cell 344#64 8 _ (by simp [EvalCall.cells]))
   rw [← siteZ.pc] at path
   refine .code path ?_
-  cases answer : Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes with
+  cases answer : Spend.checkSigAnswerBy flags ctx version E.scriptCode second.bytes row.bytes with
   | ok bit =>
     obtain ⟨rfl, byte⟩ := answered bit answer
     simp only [↓reduceIte] at rest
@@ -262,9 +262,9 @@ theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
 
 /-- Only a bad DER signature stops a signature check. -/
 theorem check_error {code signature key : List UInt8} {e : Script.ScriptError}
-    (failed : Spend.checkSigAnswer flags ctx version code signature key = .error e) :
+    (failed : Spend.checkSigAnswerBy flags ctx version code signature key = .error e) :
     e = .sigDer := by
-  unfold Spend.checkSigAnswer Script.Interpreter.checkSignatureEncoding at failed
+  unfold Spend.checkSigAnswerBy Script.Interpreter.checkSignatureEncoding at failed
   split at failed
   · cases failed
     rfl
@@ -302,7 +302,7 @@ private theorem checkRuns {op : UInt8} {verify : Bool} (named : op.toNat = 0xac 
     unfold Script.Interpreter.checkSig at done
     rw [← stack] at done
     dsimp only at done
-    rw [Spend.checkSignature_answer c s (around.checker before) ecdsa, code] at done
+    rw [Spend.checkSignature_answerBy c s (around.checker before) ecdsa, code] at done
     refine checkOpcode around.services.sha around.services.secp around.services.faithful
       around.services.answers around.fixed (around.spend before) at_.within h (by omega) site named
       at_.opcode (fun bit answer => ?_) fun e answer => ?_

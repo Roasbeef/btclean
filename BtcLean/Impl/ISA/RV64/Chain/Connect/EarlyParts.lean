@@ -1,0 +1,59 @@
+import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
+import BtcLean.Impl.ISA.RV64.Chain.CodePart
+
+/-!
+# The parts of `ConnectBlock` before its loop
+
+Checked claims:
+
+* If `ConnectBlock` is in executable memory, so is each of these parts.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Chain
+
+open BtcLean.Impl.Btcd.RiscV (Memory)
+open BtcLean.Impl.ISA.BlockImages
+open Wide
+
+set_option maxRecDepth 65536
+
+/-- The hash of the block, the call of `CheckBlock`, and the return from the function. -/
+def connectOpens : CodeImage :=
+  ⟨coreRV64ConnectBlockBase, code_bytes% coreRV64ConnectBlock 0 408⟩
+
+/-- The comparison with the best block, the test for the genesis block, and the option for
+scripts. -/
+def connectBests : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 408#64, code_bytes% coreRV64ConnectBlock 408 454⟩
+
+/-- The check for old outputs and the script flags. -/
+def connectRepeats : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 862#64, code_bytes% coreRV64ConnectBlock 862 454⟩
+
+/-- The vectors and the numbers of the loop. -/
+def connectFrames : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 1316#64, code_bytes% coreRV64ConnectBlock 1316 494⟩
+
+variable {p : Permissions} {m : Memory}
+
+/-- The first part is in executable memory. -/
+theorem connectOpens_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectOpens m :=
+  h.part 0 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+
+/-- So is the second part. -/
+theorem connectBests_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectBests m :=
+  h.part 408 (by decide) rfl (by decide +kernel) (by decide +kernel)
+
+/-- So is the third part. -/
+theorem connectRepeats_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectRepeats m :=
+  h.part 862 (by decide) rfl (by decide +kernel) (by decide +kernel)
+
+/-- So is the last part. -/
+theorem connectFrames_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectFrames m :=
+  h.part 1316 (by decide) rfl (by decide +kernel) (by decide +kernel)
+
+end BtcLean.Impl.ISA.RV64.Chain

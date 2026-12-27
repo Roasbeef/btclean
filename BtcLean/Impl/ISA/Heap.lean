@@ -32,6 +32,8 @@ structure Heap (ok : Word → Prop) where
   room_less : ∀ m k, room m (k + 1) → room m k
   /-- The program can use every byte that a request may return. -/
   usable : ∀ m x, ¬ taken m x → ok x
+  /-- The program can use every byte of a live block. -/
+  lent : ∀ m a n, block m a n → ∀ i < n, ok (a + word i)
   /-- Every byte of a live block is taken. -/
   inside : ∀ m a n, block m a n → ∀ i < n, taken m (a + word i)
   /-- Writes to taken bytes do not change which bytes are taken. -/

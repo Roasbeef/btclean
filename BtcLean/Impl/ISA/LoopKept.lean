@@ -119,6 +119,7 @@ theorem Engine.kept (h : Engine p I ctx pl m) (same : ∀ x, I x → J x ∧ hea
     fixed := fun r mem => (h.fixed r mem).mono fun x s => (same x s).1
     flags := (keep (by simpa using one.field 0 4 (by decide))).trans h.flags
     main := ⟨(keep two).trans h.main.1, (at_ 304 0 8 three (by decide)).trans h.main.2⟩
+    wide := h.wide
     alt := ⟨(at_ 304 16 8 three (by decide)).trans h.alt.1,
       (at_ 336 0 8 four (by decide)).trans h.alt.2⟩
     lax := ⟨(at_ 304 8 1 three (by decide)).trans h.lax.1,

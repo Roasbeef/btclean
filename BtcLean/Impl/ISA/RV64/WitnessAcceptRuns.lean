@@ -66,7 +66,7 @@ private theorem finishes (H : LaterAsked G lib f d link prog program n x)
   dsimp only at pc from_ sp g self mem
   subst pc m1
   refine copies_main (rest := [x]) P.stage H.deep P.words code.save code.barrier st.1 st.2.2.1
-    (Nat.le_add_left 1 999) ?_ from_ sp (g.trans thread) self fun u C => ?_
+    ((by decide : 1 ≤ 1003).trans P.stage.wide.1) ?_ from_ sp (g.trans thread) self fun u C => ?_
   · have one : _ ≤ G.H.room G.start := H.rich
     have two : _ ≤ G.H.room m + 0 := P.spent.grown.room
     exact one.trans two

@@ -32,28 +32,33 @@ open BtcLean.Script
 variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Script.Flags}
   {ctx : SpendContext} {pl : Place} {S : Scripts} {base F need c : Nat} {w : Turn} {link : Word}
   {s : State} {i room : Nat} {prog wit : Word} {program redeem : List UInt8} {items : List Item}
+  {sc : Word} {C : (Word → Prop) → Memory → Word → Prop}
 
 /-- The heap for the redeem script, for the witness script and for the steps around them. -/
 def nestedBudget (H : GoHeap) (F c : Nat) : Nat :=
   10543 * F + H.charge 96 + 8 * H.charge 24 + WitnessStart.startCost H (2 * F) c + c
 
 /-- btcd's Execute agrees with the Script rule on every spend of a version-zero witness program
-inside P2SH. -/
+inside P2SH. The engine holds the signature cache `sc`, and CheckSignature meets its contract for
+the caches that `C` allows. Without a cache that contract comes from the runtime. -/
 theorem execute_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (two : pl.count = 2) (tap : pl.tap = 0) (P : ProgramPrices p H flags ctx pl S base need f 1)
+    (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003) (P : ProgramPrices p H flags ctx
+      pl S base need f 1 True sc C)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) (push : (S 0).1 = pushEncoding redeem)
     (lock : isPayToScriptHash (S 1).1 = true) (found : witnessProgram? redeem = some (0, program))
     (p2sh : flags.p2sh = true) (active : flags.witness = true)
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (top : 64 ≤ w.a.top)
     (rich : nestedBudget H F c ≤ w.spare)
-    (A : ProgramGiven ((programJob p H flags ctx pl S F (need + 248) 1).script S 0) lib w i prog
-      program wit items room 2 f.stack c s.mem)
-    (h : Called ((programJob p H flags ctx pl S F (need + 248) 1).script S 0) w link s) :
-    Served p lib (Returned (programJob p H flags ctx pl S F (need + 248) 1) w link
+    (A : ProgramGiven ((programJob p H flags ctx pl S F (need + 248) 1 True sc C).script S 0) lib w
+      i prog program wit items room 2 f.stack c s.mem)
+    (h : Called ((programJob p H flags ctx pl S F (need + 248) 1 True sc C).script S 0) w link s)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H f.stack f.check K heap →
+      SigCache.Checks p lib H (120 + f.stack) f.check K heap (C K heap)) :
+    Served p lib (Returned (programJob p H flags ctx pl S F (need + 248) 1 True sc C) w link
       (verifyScript flags ctx (S 0).1 (S 1).1 (items.map Item.bytes).reverse = .ok ()) s) s := by
-  have facts : ProgramInputs p ctx pl S w.I s.mem 1 :=
+  have facts : ProgramInputs p ctx pl S w.I s.mem 1 True sc C :=
     ProgramInputs.whole h.ready.extra
   have user := facts.image.user
   have lined : pl.table.toNat % 8 = 0 := (facts.inputs.entry 0 (by omega)).lined
@@ -73,16 +78,17 @@ theorem execute_nested_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib
     · rw [push]
       exact Spend.parses_of_isPushOnly (push_only small)
     · exact Spend.parses_of_scriptHash lock
-  have N := redeem_needs (extra := (programJob p H flags ctx pl S F (need + 248) 1).extra)
-    (steady := (programJob p H flags ctx pl S F (need + 248) 1).steady)
-    (fun _ _ h => ⟨h.whole.inputs, h.whole.image⟩) r calls.scripts user two tap lined
-    (fun pl' script => P .base pl' script nofun) more copy parsed size lock
+  have N := redeem_needsBy
+    (extra := (programJob p H flags ctx pl S F (need + 248) 1 True sc C).extra)
+    (steady := (programJob p H flags ctx pl S F (need + 248) 1 True sc C).steady)
+    (fun _ _ h => ⟨h.whole.inputs, h.whole.image⟩) r calls.scripts user two tap rows lined
+    (fun pl' script => P .base pl' script nofun) more copy parsed size lock checks
   have E := program_ends (i := i) (room := room) (prog := prog) (wit := wit) (items := items) N
-    (fun _ _ _ _ => program_needs r calls wires sums user P trivial more copy rfl
-      (.inr ⟨rfl, rfl, rfl⟩))
-    found program_headless A.small fun many => ⟨(A.deep many).grows, (A.deep many).price⟩
+    (fun _ _ _ _ => program_needsBy r calls wires sums user P trivial more copy rfl
+      (.inr ⟨rfl, rfl, rfl⟩) checks)
+    found program_headless fun many => ⟨(A.deep many).grows, (A.deep many).price⟩
   rw [← start] at h
-  refine (execute_redeemed (j := programJob p H flags ctx pl S F (need + 248) 1) N E
+  refine (execute_redeemed (j := programJob p H flags ctx pl S F (need + 248) 1 True sc C) N E
     (spared_header program_headless) (fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts]))
     fresh top ?_ h ?_ (fun stack eq => ?_) A.held.free.header).mono
     fun t done => ⟨done.run, done.verdict.trans ?_, done.spent⟩
@@ -101,8 +107,8 @@ spends the coin `coin`. -/
 theorem execute_nested_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : TxIn} {coin : Coin}
     (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (two : pl.count = 2) (tap : pl.tap = 0)
-    (P : ProgramPrices p H flags ⟨coins.map Coin.output, k, tx⟩ pl S base need f 1)
+    (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003)
+    (P : ProgramPrices p H flags ⟨coins.map Coin.output, k, tx⟩ pl S base need f 1 True sc C)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -115,13 +121,15 @@ theorem execute_nested_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : 
     (active : flags.witness = true) (fresh : w.st = .initial [] 0 ∧ w.pos = 0)
     (top : 64 ≤ w.a.top) (rich : nestedBudget H F c ≤ w.spare)
     (A : ProgramGiven ((programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
-      (need + 248) 1).script S 0) lib w i prog program wit items room 2 f.stack c s.mem)
+      (need + 248) 1 True sc C).script S 0) lib w i prog program wit items room 2 f.stack c s.mem)
     (h : Called ((programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
-      (need + 248) 1).script S 0) w link s) :
+      (need + 248) 1 True sc C).script S 0) w link s)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H f.stack f.check K heap →
+      SigCache.Checks p lib H (120 + f.stack) f.check K heap (C K heap)) :
     Served p lib (Returned (programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
-      (need + 248) 1) w link (scriptCheck flags coins k tx = true) s) s := by
-  have done := execute_nested_spend r calls wires sums two tap P more copy push lock found p2sh
-    active fresh top rich A h
+      (need + 248) 1 True sc C) w link (scriptCheck flags coins k tx = true) s) s := by
+  have done := execute_nested_spend r calls wires sums two tap rows P more copy push lock found p2sh
+    active fresh top rich A h checks
   have same : scriptCheck flags coins k tx = true ↔
       verifyScript flags ⟨coins.map Coin.output, k, tx⟩ (S 0).1 (S 1).1
         (items.map Item.bytes).reverse = .ok () := by

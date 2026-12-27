@@ -2,8 +2,8 @@ import BtcLean.Impl.ISA.LoopBody
 import BtcLean.Impl.ISA.LoopOnStack
 import BtcLean.Impl.ISA.X86.LoopNop
 import BtcLean.Impl.ISA.X86.NipBlocks
-import BtcLean.Impl.ISA.X86.StackMethod
 import BtcLean.Impl.ISA.X86.SliceCopy
+import BtcLean.Impl.ISA.X86.StackMethod
 
 /-!
   # The data pushes on x86-64
@@ -52,15 +52,18 @@ theorem push_stores (m : Memory) (vm main ptr len cap : Word) (n : Nat) :
   congrArg (storeLE 8 _ · ptr) (BitVec.add_zero _).symm
 
 /-- What the stores of a push need. -/
-structure PushSpot (p : RV64.Permissions) (m : Memory) (vm main : Word) (n : Nat) : Prop where
+structure PushSpot (p : RV64.Permissions) (m : Memory) (vm main : Word) (rows n : Nat) :
+    Prop where
   /-- The words of the slice can be read. -/
   read : UserSpan p.readable (vm + 288#64) 8 ∧ UserSpan p.readable (vm + 296#64) 8 ∧
     UserSpan p.readable (vm + 304#64) 8
   /-- The slice of the stack. -/
   header : readLE m (vm + 288#64) 8 = main ∧ readLE m (vm + 296#64) 8 = word n ∧
-    readLE m (vm + 304#64) 8 = word 1003
+    readLE m (vm + 304#64) 8 = word rows
   /-- There is room for one more item. -/
-  space : n < 1003
+  space : n < rows
+  /-- The table has a capacity that btcd can address. -/
+  wide : rows < 2 ^ 31
   /-- The depth can be written. -/
   count : UserSpan p.writable (vm + 296#64) 8
   /-- The next row can be written. -/
@@ -72,22 +75,23 @@ structure PushSpot (p : RV64.Permissions) (m : Memory) (vm main : Word) (n : Nat
     (StackPush.slot main n + 8#64) len) (StackPush.slot main n + 16#64) cap) btcdAMD64Barrier 4 = 0
 
 /-- The first word of the row can be written. -/
-theorem PushSpot.first {p : RV64.Permissions} {m : Memory} {vm main : Word} {n : Nat}
-    (w : PushSpot p m vm main n) : UserSpan p.writable (StackPush.slot main n) 8 :=
+theorem PushSpot.first {p : RV64.Permissions} {m : Memory} {vm main : Word} {rows n : Nat}
+    (w : PushSpot p m vm main rows n) : UserSpan p.writable (StackPush.slot main n) 8 :=
   BitVec.add_zero (StackPush.slot main n) ▸ w.row 0 (by decide)
 
 /-- The main stack is ready for one more item. -/
 theorem pushSpot (h : AtBlock j v off s) (quiet : Quiet j.p v.I s.mem) {items : List Item}
-    (stack : Items (ground (j.under 104) v s.mem) items s.mem) (few : items.length ≤ 1000) :
-    PushSpot j.p s.mem j.pl.vm j.pl.main items.length := by
+    (stack : Items (ground (j.under 104) v s.mem) items s.mem) (few : items.length < j.pl.rows) :
+    PushSpot j.p s.mem j.pl.vm j.pl.main j.pl.rows items.length := by
   have user := h.user
   have e := h.given.holds.engine
   have st := h.given.stage
+  have wide : j.pl.rows < 2 ^ 31 := e.short
   have far (o : Nat) (fits : o + 8 ≤ 24) :
       DisjointRead (StackPush.slot j.pl.main items.length + BitVec.ofNat 64 o) 8
         btcdAMD64Barrier 4 :=
     (((Apart.of_reads (r := (btcdAMD64Barrier, 4))
-      fun i hi => st.rows.apart _ (quiet.1.2 i hi).2).mono (slot_part (by omega))).reads).storeField
+      fun i hi => st.rows.apart _ (quiet.1.2 i hi).2).mono (slot_part few wide)).reads).storeField
         o 8 fits
   have near : DisjointRead (j.pl.vm + 296) 8 btcdAMD64Barrier 4 :=
     fun i hi => st.depth.apart _ (quiet.1.2 i hi).2
@@ -95,10 +99,11 @@ theorem pushSpot (h : AtBlock j v off s) (quiet : Quiet j.p v.I s.mem) {items : 
     read := ⟨user.read (e.read.field 288 8 (by decide)), user.read (e.read.field 296 8 (by decide)),
       user.read (e.read.field 304 8 (by decide))⟩
     header := ⟨e.main.1, stack.1, e.main.2⟩
-    space := by omega
+    space := few
+    wide
     count := user.write st.depth.write
     row := fun o fits => user.write ((st.rows.write.field (24 * items.length) 24
-      (by omega)).field o 8 fits)
+      (by change _ ≤ 24 * j.pl.rows; omega)).field o 8 fits)
     flag := user.read (quiet.1.mono fun _ r => r.1)
     quiet := fun len cap => ((far 16 (by decide)).read_store _ _).trans
       (((far 8 (by decide)).read_store _ _).trans ((near.read_store _ _).trans quiet.2)) }
@@ -106,7 +111,8 @@ theorem pushSpot (h : AtBlock j v off s) (quiet : Quiet j.p v.I s.mem) {items : 
 private theorem data_table : ∀ i : Fin 79, leaf (UInt8.ofNat i) = (if i.val = 0 then 61 else 236) ∧
     Opcode.ofByte (UInt8.ofNat i) = .pushData := by decide +kernel
 
-private theorem data_opcode (small : op.toNat ≤ 78) :
+/-- A data push has the block of OP_0 or the block for the pushed bytes. -/
+theorem data_opcode (small : op.toNat ≤ 78) :
     leaf op = (if op.toNat = 0 then 61 else 236) ∧ Opcode.ofByte op = .pushData := by
   have := data_table ⟨op.toNat, by omega⟩
   rwa [UInt8.ofNat_toNat] at this
@@ -130,7 +136,7 @@ variable {q : Word}
 /-- The code of a data push makes its first three stores. -/
 private theorem bytes_first (h : AtBlock j v 236 s) (text : Linked j.p v.I s.mem
       (btcdAMD64DispatchOpcodeBase, btcdAMD64DispatchOpcode)) {n : Nat}
-    (w : PushSpot j.p s.mem j.pl.vm j.pl.main n) (sp : v.a.sp - word 104 = q) :
+    (w : PushSpot j.p s.mem j.pl.vm j.pl.main j.pl.rows n) (sp : v.a.sp - word 104 = q) :
     CheckedArrives j.p s fun t => t.regs 1 = v.data.ptr ∧ RowFilled 391 8 2 q v.g j.pl.main n
       (storeLE 8 (storeLE 8 (storeLE 8 s.mem (j.pl.vm + 296#64) (word (n + 1)))
         (StackPush.slot j.pl.main n + 8#64) (word v.data.bytes.length))
@@ -139,13 +145,13 @@ private theorem bytes_first (h : AtBlock j v 236 s) (text : Linked j.p v.I s.mem
   have ex := text.1
   have text := text.2.2
   dsimp only at text ex
-  obtain ⟨⟨r288, r296, r304⟩, ⟨h288, h296, h304⟩, space, count, row, -, -⟩ := w
+  obtain ⟨⟨r288, r296, r304⟩, ⟨h288, h296, h304⟩, space, wide, count, row, -, -⟩ := w
   have one : word n + 1#64 = word (n + 1) := (BitVec.ofNat_add n 1).symm
   refine from_pc h.run.pc ?_
   x86_block text 370
   x86_norm [vm, h288, h296, h304, one]
   refine ⟨r304, r296, r288, ?_⟩
-  rw [ite_eq_left (fits_array space (by decide))]
+  rw [ite_eq_left (fits_array space wide)]
   x86_block text 381
   x86_norm [vm, triple, octuple, row_words]
   refine store_next text ex count fun text => ?_
@@ -182,7 +188,7 @@ private theorem bytes_last {n : Nat} {m : Memory} {ptr : Word} (ex : UserSpan j.
 /-- The code of OP_0 makes its first three stores. -/
 private theorem empty_first (h : AtBlock j v 61 s) (text : Linked j.p v.I s.mem
       (btcdAMD64DispatchOpcodeBase, btcdAMD64DispatchOpcode)) {n : Nat}
-    (w : PushSpot j.p s.mem j.pl.vm j.pl.main n) (sp : v.a.sp - word 104 = q) :
+    (w : PushSpot j.p s.mem j.pl.vm j.pl.main j.pl.rows n) (sp : v.a.sp - word 104 = q) :
     CheckedArrives j.p s (RowFilled 195 2 1 q v.g j.pl.main n
       (storeLE 8 (storeLE 8 (storeLE 8 s.mem (j.pl.vm + 296#64) (word (n + 1)))
         (StackPush.slot j.pl.main n + 8#64) 0) (StackPush.slot j.pl.main n + 16#64) 0)) := by
@@ -190,13 +196,13 @@ private theorem empty_first (h : AtBlock j v 61 s) (text : Linked j.p v.I s.mem
   have ex := text.1
   have text := text.2.2
   dsimp only at text ex
-  obtain ⟨⟨r288, r296, r304⟩, ⟨h288, h296, h304⟩, space, count, row, -, -⟩ := w
+  obtain ⟨⟨r288, r296, r304⟩, ⟨h288, h296, h304⟩, space, wide, count, row, -, -⟩ := w
   have one : word n + 1#64 = word (n + 1) := (BitVec.ofNat_add n 1).symm
   refine from_pc h.run.pc ?_
   x86_block text 166
   x86_norm [vm, h288, h296, h304, one]
   refine ⟨r304, r296, r288, ?_⟩
-  rw [ite_eq_left (fits_array space (by decide))]
+  rw [ite_eq_left (fits_array space wide)]
   x86_block text 177
   x86_norm [vm, triple, octuple, row_words]
   refine store_next text ex count fun text => ?_
@@ -233,7 +239,7 @@ private theorem empty_last {n : Nat} {m : Memory} (ex : UserSpan j.p.executable
 /-- The code of a data push stores the slice in the registers. -/
 theorem push_bytes (h : AtBlock j v 236 s) (text : Linked j.p v.I s.mem
       (btcdAMD64DispatchOpcodeBase, btcdAMD64DispatchOpcode)) {n : Nat}
-    (w : PushSpot j.p s.mem j.pl.vm j.pl.main n) :
+    (w : PushSpot j.p s.mem j.pl.vm j.pl.main j.pl.rows n) :
     CheckedArrives j.p s (NilAt 426 (v.a.sp - word 104) v.g
       (StackPush.write s.mem j.pl.vm j.pl.main n v.data.ptr (word v.data.bytes.length)
         (word v.data.cap))) := by
@@ -244,7 +250,7 @@ theorem push_bytes (h : AtBlock j v 236 s) (text : Linked j.p v.I s.mem
 /-- The code of OP_0 stores the empty slice. -/
 theorem push_empty (h : AtBlock j v 61 s) (text : Linked j.p v.I s.mem
       (btcdAMD64DispatchOpcodeBase, btcdAMD64DispatchOpcode)) {n : Nat}
-    (w : PushSpot j.p s.mem j.pl.vm j.pl.main n) :
+    (w : PushSpot j.p s.mem j.pl.vm j.pl.main j.pl.rows n) :
     CheckedArrives j.p s (NilAt 230 (v.a.sp - word 104) v.g
       (StackPush.write s.mem j.pl.vm j.pl.main n 0 0 0)) := by
   refine arrives_bind (empty_first h text w rfl) fun t at_ => ?_
@@ -271,12 +277,13 @@ theorem dispatch_data (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     refine dispatch_inline known at_ fun v s same h => ?_
     subst same
     obtain ⟨items, eq, stack, few⟩ := h.given.items
+    have few : items.length < j.pl.rows := by rw [adds_data small] at few; exact few
     have spot := pushSpot h (quiet _ _ h.given.extra) stack few
     refine .block (push_empty h (known _ _ h.given.extra).code spot) fun t out => .done ?_
     have b := h.given.body (size := 104) (args := 40) (d := j.need) (by
       have : j.need + 104 ≤ v.a.depth := h.given.area.1
       omega) (by decide) fun _ h => h
-    obtain ⟨b, push⟩ := b.write (x := ⟨0, 0, []⟩) stack (show items.length < 1003 by omega)
+    obtain ⟨b, push⟩ := b.write (x := ⟨0, 0, []⟩) stack few
       ⟨⟨by simp, by simp⟩, by simp, by simp, by simp, by simp⟩ rfl (by decide)
     have done := b.pushed (j := j.under 104) (Nat.zero_le _) eq push
     refine .stack (n := 0) (by decide +kernel) out h.given (data_rule _ small) ?_
@@ -286,12 +293,13 @@ theorem dispatch_data (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   refine dispatch_inline known at_ fun v s same h => ?_
   subst same
   obtain ⟨items, eq, stack, few⟩ := h.given.items
+  have few : items.length < j.pl.rows := by rw [adds_data small] at few; exact few
   have spot := pushSpot h (quiet _ _ h.given.extra) stack few
   refine .block (push_bytes h (known _ _ h.given.extra).code spot) fun t out => .done ?_
   have b := h.given.body (size := 104) (args := 40) (d := j.need) (by
     have : j.need + 104 ≤ v.a.depth := h.given.area.1
     omega) (by decide) fun _ h => h
-  obtain ⟨b, push⟩ := b.write (x := v.data) stack (show items.length < 1003 by omega)
+  obtain ⟨b, push⟩ := b.write (x := v.data) stack few
     h.given.data rfl (by decide)
   have done := b.pushed (j := j.under 104) (Nat.zero_le _) eq push
   exact .stack (n := 0) (by decide +kernel) out h.given (data_rule _ small) done

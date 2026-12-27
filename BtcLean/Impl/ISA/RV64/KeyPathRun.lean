@@ -91,7 +91,7 @@ theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 n m t)
     (own : GoOwned p H ⟨S, D, 40⟩ I vm 440 m) (align : vm.toNat % 8 = 0)
     (rows : Span (fun x => p.readable x ∧ Wide I vm x) wit 24) (rowsAligned : wit.toNat % 8 = 0)
     (even : link &&& ~~~1 = link)
-    (args : KeySpend p (Wide I vm) m (passed m vm wit) ctx witness key sig most)
+    (args : KeySpend p lib H e fee (Wide I vm) m (passed m vm wit) ctx witness key sig most)
     (left : H.charge 72 + spendCost H fee (annex? witness) ≤ H.room m) :
     Served p lib (KeyPassed p H ⟨S, D, 40⟩ g I vm o link
       (H.charge 72 + spendCost H fee (annex? witness))
@@ -119,8 +119,8 @@ theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 n m t)
     fun u ⟨upc, u1, u2, u27, u10, u11, u12, u13, u14, u15, u16, u17, u8, u9, u19, u20, um⟩ => ?_
   replace u2 := u2.trans h.stack
   replace u27 := u27.trans h.thread
-  have argsU : KeySpend p (fun x => (I x ∨ Inner vm 440 x) ∨ Inner o 72 x) u.mem u.regs ctx
-      witness key sig most := by
+  have argsU : KeySpend p lib H e fee (fun x => (I x ∨ Inner vm 440 x) ∨ Inner o 72 x) u.mem
+      u.regs ctx witness key sig most := by
     refine args.kept (fun x mem => (congrFun um x).trans (h.same x mem)) toAll ?_
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨u10.trans (low 392 (by decide)), u11.trans (low 400 (by decide)),
@@ -248,7 +248,7 @@ theorem keyRun {row : Word}
     (rows : Span (fun x => p.readable x ∧ Wide I vm x) wit (24 * witness.length))
     (rowsAligned : wit.toNat % 8 = 0)
     (shape : witness.length = 1 ∨ witness.length = 2 ∧ ∃ a, annex? witness = some a)
-    (args : KeySpend p (Wide I vm) s.mem (passed s.mem vm wit) ctx witness key sig most)
+    (args : KeySpend p lib H e fee (Wide I vm) s.mem (passed s.mem vm wit) ctx witness key sig most)
     (at_ : TxRead.entry s.mem (vm + 8 + 8) ctx.index = row)
     (table : readLE s.mem (row + 64) 8 = wit)
     (left : keyCost H fee (annex? witness) ≤ H.room s.mem) :

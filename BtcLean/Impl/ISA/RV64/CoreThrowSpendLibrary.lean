@@ -60,8 +60,8 @@ theorem spend_entry (ready : (spendLibrary p H encode pair).ready s) :
 
 /-- With the slot allocator one library covers all contracts. -/
 theorem outside_throwing (blank : Memory) {arena : Word} {w : Nat}
-    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
+    (own : ∀ i < w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + w ≤ 2 ^ 47)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     ∃ F : Flight (slotHeap (Data p) blank arena own), ∃ lib : Library,
       lib.Covers (throwLibrary _ F) ∧

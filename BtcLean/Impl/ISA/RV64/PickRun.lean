@@ -39,9 +39,9 @@ theorem pick_runs (deep : 312 ≤ j.need) (fee : 2 * j.H.charge 24 ≤ j.fee)
   obtain ⟨needs, pop⟩ := needs v _ g.extra
   obtain ⟨items, o⟩ := e.opened (n := 40) text (by decide)
   have room := o.room
-  have few := o.few
-  suffices Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main 40
-      (2 * j.H.charge 24) s.mem (t.regs 10) t.mem (picked false items)) s by
+  have few := Nat.le_of_add_right_le o.few
+  suffices Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main j.pl.rows
+      40 (2 * j.H.charge 24) s.mem (t.regs 10) t.mem (picked false items)) s by
     refine this.mono fun t ⟨back, out⟩ => ⟨back, ?_⟩
     rw [e.stack] at out
     refine g.moved o.stack ?_ (fun ys => picked_mem) le_rfl fee out
@@ -85,7 +85,8 @@ theorem pick_runs (deep : 312 ≤ j.need) (fee : 2 * j.H.charge 24 ≤ j.fee)
       fun u ⟨mem, run, r6, r8, ptr, len, cap, nil⟩ => ?_
     rw [← mem] at next
     refine .block (Pick.pushes next text needs.slices.quiet o.enter.even run r6 r8 ptr len cap nil
-      (by rw [List.length_cons] at few; omega)) fun v ⟨run, nil, last⟩ => .done ?_
+      (by rw [List.length_cons] at few; change _ ≤ j.pl.rows; omega)) fun v ⟨run, nil, last⟩ =>
+      .done ?_
     have ⟨back, spent⟩ := close last.stage run
     refine ⟨back, spent.wider (fun _ mem => mem) (by rw [charge]; omega), ?_⟩
     rw [picked_cons number, nip]

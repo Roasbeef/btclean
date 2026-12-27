@@ -15,13 +15,13 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus topTrue hashRule hashWith)
 open CoreSpend hiding Linked
 open CoreEval
-open BtcLean.Script (SpendContext SpendError verifyLegacyStacks)
+open BtcLean.Script (CheckContext SpendError verifyLegacyStacks)
 open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {out out' table tx cache : Word} {R : VerifyCall}
   {mine : List (Word × Nat)} {k cap cap' need rest : Nat} {rows init : List StackRow}
-  {row : StackRow} {u : State} {post : State → Prop} {ctx : SpendContext}
+  {row : StackRow} {u : State} {post : State → Prop} {ctx : CheckContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {last : Except SpendError Unit}
 
@@ -29,9 +29,9 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 script accepts. If the unlocking script only pushes data, EvalScript has to
 run the redeem script like the reference with `need` storage requests. It is
 not a witness program. -/
-def RedeemRuns (long : Prop) (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt8)
+def RedeemRuns (long : Prop) (flags : Script.Flags) (ctx : CheckContext) (sig lock : List UInt8)
     (need : Nat) : Prop :=
-  ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) sig lock =
+  ∀ code rest, verifyLegacyStacks flags (ctx.spendChecker.signatureChecker none none) sig lock =
       .ok (code :: rest) →
     (Script.isPushOnly sig = true → Runnable long .base flags ctx need code rest) ∧
       (flags.witness = true → Script.witnessProgram? code = none)
@@ -39,13 +39,14 @@ def RedeemRuns (long : Prop) (flags : Script.Flags) (ctx : SpendContext) (sig lo
 /-- From the push-only test to the return, for any end after a true top. -/
 theorem runHashWith (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (h : VerifyStage H S base start R mine (k + rest + need + 1) u.mem (testCells R) out cap rows
       out' cap' (init ++ [row]) []) (site : VerifySite R.ruled (verifyEntry + 1162) u)
     (runs : Script.isPushOnly R.sigCode = true →
       Runnable (Throws p H lib S base) .base flags ctx need row.bytes (stackItems init))
     (few : init.length ≤ 1000)
-    (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 row.bytes
+    (ends : ∀ stack, Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0
+      row.bytes
       (stackItems init) = .ok stack → topTrue stack = true →
       RedeemEnds p H lib S base start R row.bytes stack last rest)
     (next : ∀ v, VerifyDone p H S base start R mine k
@@ -67,7 +68,7 @@ theorem runHashWith (services : Services p H lib S base encode pair)
 witness program. -/
 theorem runHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (h : VerifyStage H S base start R mine (k + need + 1) u.mem (testCells R) out cap rows
       out' cap' (init ++ [row]) []) (site : VerifySite R.ruled (verifyEntry + 1162) u)
     (runs : Script.isPushOnly R.sigCode = true →

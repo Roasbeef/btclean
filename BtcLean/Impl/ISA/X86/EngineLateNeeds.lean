@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.X86.EngineLateBlocks
 import BtcLean.Impl.ISA.X86.FetchAll
 import BtcLean.Impl.ISA.X86.FetchAllGiven
-import BtcLean.Impl.ISA.X86.EngineLateBlocks
 import BtcLean.Impl.ISA.X86.SigHashesRun
 
 /-!

@@ -64,14 +64,14 @@ variable {f link : Word} {first : Memory} {cost : Nat} {l : List (Nat × Word)} 
 
 /-- PushInt appends its slice to the main stack. -/
 theorem append {a : StackArea} (code : PushCode G lib) (e : Stage G a m)
-    (st : Items G items m) (few : items.length < 1003) (stack : r 2 = f)
+    (st : Items G items m) (few : items.length < G.rows) (stack : r 2 = f)
     (self : r 10 = G.vm + 288) :
     CheckedArrives G.p ⟨btcdRV64PushIntBase + 90, r, m⟩ (fun t =>
       t.pc = btcdRV64PushIntBase + 226 ∧ t.regs 2 = f ∧ t.regs 27 = r 27 ∧
         t.mem = StackPush.write m G.vm G.main items.length (r 5) (r 6) (r 7)) := by
   have fr := e.frame
   obtain ⟨access, own, off0⟩ := code.barrier
-  have main0 : G.main.toNat + 24 * 1003 ≤ 2 ^ 64 := e.rows.write.1
+  have main0 : G.main.toNat + 24 * G.rows ≤ 2 ^ 64 := e.rows.write.1
   have place := e.slot_in items.length few
   obtain ⟨lined, lined'⟩ := e.lined
   have engine := e.read.1
@@ -79,7 +79,7 @@ theorem append {a : StackArea} (code : PushCode G lib) (e : Stage G a m)
     e.rows.write.field (24 * items.length) 24 (by omega)
   have base : G.vm + 288 + 8 = G.vm + 296 := by rw [BitVec.add_assoc]; rfl
   have limit : G.vm + 288 + 16 = G.vm + 304 := by rw [BitVec.add_assoc]; rfl
-  have header : NewEngine.SliceAt m (G.vm + 288) G.main (word items.length) (word 1003) := by
+  have header : NewEngine.SliceAt m (G.vm + 288) G.main (word items.length) (word G.rows) := by
     refine ⟨?_, ?_, ?_⟩
     · rw [show G.vm + 288 + 0 = G.vm + 288 from BitVec.add_zero _]
       exact (fr.read e.fixed.1).trans e.header.1
@@ -91,27 +91,28 @@ theorem append {a : StackArea} (code : PushCode G lib) (e : Stage G a m)
     refine ⟨?_, e.depth.write⟩
     rw [BitVec.toNat_add, show (296 : Word).toNat = 296 from rfl]
     omega
-  have far : DisjointRead G.main (24 * 1003) btcdRV64Barrier 4 :=
+  have far : DisjointRead G.main (24 * G.rows) btcdRV64Barrier 4 :=
     fun i hi => e.rows.apart _ (own.2 i hi)
   have far' : DisjointRead (StackPush.slot G.main items.length) 24 btcdRV64Barrier 4 :=
-    ((Apart.of_reads (r := (btcdRV64Barrier, 4)) far).mono (slot_part few)).reads
-  exact appendSlice (code.text.now fr) code.text.1 stack self e.read lined header few (by decide)
+    ((Apart.of_reads (r := (btcdRV64Barrier, 4)) far).mono (slot_part few e.wide.2)).reads
+  exact appendSlice (code.text.now fr) code.text.1 stack self e.read lined header few
+    (by have := e.wide.2; omega)
     update row (by rw [place]; omega) access ((fr.read own).trans off0)
     (fun i hi => e.depth.apart _ (own.2 i hi)) far'
 
 /-- PushInt pushes the item that its registers describe and returns. -/
 theorem finish {a : StackArea} (code : PushCode G lib) (e0 : Stage G a first)
     (b : Body G f d 120 16 (home G) first cost l m) (st : Items G items m)
-    (few : items.length < 1003) (home : l.lookup 0 = some link) (inner : Avoids l 0 0 168 = true)
+    (few : items.length < G.rows) (home : l.lookup 0 = some link) (inner : Avoids l 0 0 168 = true)
     (even : link &&& ~~~1 = link) (seen : x.At G.p (fun y => G.I y ∨ J y) m)
     (live : ∀ y, J y → G.H.live m y ∧ ¬G.H.live first y) (stack : r 2 = f) (thread : r 27 = G.g)
     (self : r 10 = G.vm + 288)
     (slice : r 5 = x.ptr ∧ r 6 = word x.bytes.length ∧ r 7 = word x.cap)
     (k : ∀ t : State, t.pc = link → t.regs 2 = f + word 120 → t.regs 27 = G.g →
-      GoSpent G.H (f + word 120) (spots G.vm G.main (f + word 128) 16) cost first t.mem →
+      GoSpent G.H (f + word 120) (spots G.vm G.main G.rows (f + word 128) 16) cost first t.mem →
       Pushed G items x.bytes first t.mem → Served G.p lib out t) :
     Served G.p lib out ⟨btcdRV64PushIntBase + 90, r, m⟩ := by
-  have off : ∀ y, J y → Outside [(G.vm + 296, 8), (G.main, 24 * 1003)] y := by
+  have off : ∀ y, J y → Outside [(G.vm + 296, 8), (G.main, 24 * G.rows)] y := by
     intro y mem r one
     have free := (live y mem).2
     simp only [List.mem_cons, List.not_mem_nil, or_false] at one
@@ -141,10 +142,10 @@ open PushNumber
 
 /-- PushInt pushes the encoding of a number on the main stack. -/
 theorem pushInt (code : PushCode G lib) (c : Calls G d btcdRV64PushIntBase s) (deep : 120 ≤ d)
-    (st : Items G items s.mem) (few : items.length < 1003) (self : s.regs 10 = G.vm + 288)
+    (st : Items G items s.mem) (few : items.length < G.rows) (self : s.regs 10 = G.vm + 288)
     (arg : s.regs 11 = BitVec.ofInt 64 n) (small : n.natAbs < 2 ^ 63)
     (room : G.H.charge 9 ≤ G.H.room s.mem)
-    (k : ∀ t, Back s t → GoSpent G.H (s.regs 2) (spots G.vm G.main (s.regs 2 + word 8) 16)
+    (k : ∀ t, Back s t → GoSpent G.H (s.regs 2) (spots G.vm G.main G.rows (s.regs 2 + word 8) 16)
         (G.H.charge 9) s.mem t.mem → Pushed G items (encode n) s.mem t.mem →
       Served G.p lib out t) : Served G.p lib out s := by
   obtain ⟨_, r, m⟩ := s
@@ -155,7 +156,8 @@ theorem pushInt (code : PushCode G lib) (c : Calls G d btcdRV64PushIntBase s) (d
   rw [eq] at e
   have upper : r 2 + word 8 = f + word 128 := by rw [eq, BitVec.add_assoc]; rfl
   replace k : ∀ t : State, t.pc = r 1 → t.regs 2 = f + word 120 → t.regs 27 = G.g →
-      GoSpent G.H (f + word 120) (spots G.vm G.main (f + word 128) 16) (G.H.charge 9) m t.mem →
+      GoSpent G.H (f + word 120) (spots G.vm G.main G.rows (f + word 128) 16) (G.H.charge 9) m t.mem
+      →
       Pushed G items (encode n) m t.mem → Served G.p lib out t := fun t pc sp g spent push =>
     k t ⟨pc, sp.trans eq.symm, g.trans thread.symm⟩ (by rw [upper, eq]; exact spent) push
   obtain ⟨read, write, align⟩ := e.under deep rfl

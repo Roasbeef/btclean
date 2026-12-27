@@ -5,8 +5,8 @@ import BtcLean.Impl.ISA.RV64.OpCheckSigArrived
 import BtcLean.Impl.ISA.RV64.OpCheckSigEngine
 import BtcLean.Impl.ISA.RV64.OpCheckSigOpened
 import BtcLean.Impl.ISA.RV64.ScriptHashShared
-import BtcLean.Impl.ISA.RV64.ScriptHashSigned
 import BtcLean.Impl.ISA.RV64.ScriptHashSignInputs
+import BtcLean.Impl.ISA.RV64.ScriptHashSigned
 
 /-!
   # OP_CHECKSIG in a redeem script on RV64
@@ -68,14 +68,14 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
     (inside : pos < bytes.length) (byte : bytes[pos] = 172)
     (images : OpCheckSig.Images p I old S V E (checkArea old depth) g m)
     (depths : OpCheckSig.Depths p H S V E (checkArea old depth))
-    (inputs : SignInputs p I old vm txs flags ctx m step.mem witness)
+    (inputs : SignInputs p V I old vm txs flags ctx m step.mem witness)
     (scripts : readLE step.mem (vm + word 128) 8 = arr ∧ readLE step.mem (vm + word 136) 8 = 3 ∧
       readLE step.mem (vm + word 152) 8 = 2 ∧ readLE step.mem (vm + word 168) 8 = 0)
     (list : Span I arr 96 ∧ Span p.readable arr 96 ∧ arr.toNat % 8 = 0 ∧
-      SliceAt m (arr + 48) data (word bytes.length) cap)
-    (keyItem : SliceAt step.mem (StackPush.slot main (d + 1)) slices.key (word key.length)
+      NewEngine.SliceAt m (arr + 48) data (word bytes.length) cap)
+    (keyItem : NewEngine.SliceAt step.mem (StackPush.slot main (d + 1)) slices.key (word key.length)
       (word slices.keyCap))
-    (sigItem : SliceAt step.mem (StackPush.slot main d) slices.sig (word sig.length)
+    (sigItem : NewEngine.SliceAt step.mem (StackPush.slot main d) slices.sig (word sig.length)
       (word slices.sigCap))
     (keyRead : Span I slices.key key.length ∧ Span p.readable slices.key key.length ∧
       ∀ i (hi : i < key.length), m (slices.key + word i) = key[i].toBitVec)
@@ -109,7 +109,7 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
         (pos + 1) cap.toNat (d + 1) ordinal (count + 1) budget d u →
       (bit = true → GoKept p H ⟨base old, depth, 392⟩ I ptr 1 u.mem ∧ u.mem ptr = 1 ∧
         DisjointRead ptr 1 vm 440 ∧ DisjointRead ptr 1 main (24 * 1003)) →
-      SliceAt u.mem (StackPush.slot main d) ptr (word bit.toNat) (word bit.toNat) →
+      NewEngine.SliceAt u.mem (StackPush.slot main d) ptr (word bit.toNat) (word bit.toNat) →
       Served p lib post u)
     (failed : ∀ u failure err, answer = .error err →
       Spend.derFault flags sig = some failure → u.pc = ra → u.regs 2 = old + 200 →
@@ -176,7 +176,7 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
   have record : arr + word 2 * 24 = arr + 48 := by rw [word]; simp
   have tables := w.env.parser.afterTables script.outside (Around.kept kept2)
   have third := list.2.2.2
-  simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at third
+  simp only [NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at third
   have third' (off : Nat) (fits : off + 8 ≤ 96) :
       readLE (storeLE 8 h.mem (vm + 296) (word d)) (arr + word off) 8 =
         readLE m (arr + word off) 8 := frame2.read (list.1.field off 8 fits)
@@ -208,7 +208,7 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
         rw [word, BitVec.ofNat_add, BitVec.add_assoc]
         rfl] at h)
     ((field 72 8 (by decide) (by decide) (by decide) (by decide)).trans inputs.index)
-    ((field 88 8 (by decide) (by decide) (by decide) (by decide)).trans inputs.cache)
+    (field 88 8 (by decide) (by decide) (by decide) (by decide)) inputs.cache
     ⟨inputs.route.1.kept fun off at_ => field off 8 (by omega) (by omega) (by omega) (by omega),
       (field 424 8 (by decide) (by decide) (by decide) (by decide)).trans inputs.route.2⟩
     tables w2.engine.read aligned.1 cursor inputs.spans inputs.aligned inputs.sized
@@ -248,8 +248,8 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
       (24 * 1003) :=
     ⟨around.items.1, fun i hi => (around.items.2 i hi).input (w2.items.read.2 i hi)⟩
   have slotAt {j : Nat} {b len k : Word} (lt : j < 1003)
-      (h' : SliceAt step.mem (StackPush.slot main j) b len k) :
-      SliceAt h.mem (StackPush.slot main j) b len k := by
+      (h' : NewEngine.SliceAt step.mem (StackPush.slot main j) b len k) :
+      NewEngine.SliceAt h.mem (StackPush.slot main j) b len k := by
     have same (off : Word) (hoff : off.toNat + 8 ≤ 24) := at_.previous j lt off hoff
     exact ⟨(same 0 (by decide)).trans h'.1, (same 8 (by decide)).trans h'.2.1,
       (same 16 (by decide)).trans h'.2.2⟩
@@ -259,22 +259,24 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
     ⟨⟨owned.1.1, owned.1.2.1, owned.1.2.2.mono fun _ no yes => no (.inl yes)⟩, owned.2⟩
   have inner : 24 * d + 24 ≤ 24 * 1003 := by omega
   have ops := OpCheckSig.operands (c := redeemCall g vm arr data cap slices ctx.index witness)
-    (a := checkArea old depth) (sig := sig) (key := key) call back0 rfl rfl given good around
+    (a := checkArea old depth) (sig := sig) (key := key) rfl call back0 rfl rfl given good around
     ⟨(nip.after kept0).1, nip.2.1⟩ stack bound (by omega)
     (owned.apart (images.guard.1.mono fun _ h => .inl h.live)) itemsIn
     ⟨slotAt (by omega) keyItem, slotAt (by omega) sigItem⟩
-  have topHeader : SliceAt (storeLE 8 h.mem (vm + 296) (word d)) (vm + 288) main (word d) 1003 := by
+  have topHeader : NewEngine.SliceAt (storeLE 8 h.mem (vm + 296) (word d)) (vm + 288) main (word d)
+      1003 := by
     have h0 := (field_apart (vm := vm) (off := 288) (k := 8) (at_ := 296) (size := 8) (by decide)
       (.inl (by decide)) (by decide)).read_store h.mem (word d)
     have h2 := (field_apart (vm := vm) (off := 304) (k := 8) (at_ := 296) (size := 8) (by decide)
       (.inr (by decide)) (by decide)).read_store h.mem (word d)
     have now := at_.header
-    simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at now ⊢
+    simp only [NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at now ⊢
     exact ⟨h0.trans now.1, Scan.read_eight _ _ _, h2.trans now.2.2⟩
   have space : OpCheckSig.Room p main (redeemCall g vm arr data cap slices ctx.index witness) d
       (storeLE 8 h.mem (vm + 296) (word d)) := {
     header := topHeader
-    space := by omega
+    space := show d < 1003 by omega
+    wide := show 1003 < 2 ^ 31 by decide
     engine := ⟨w2.engine.write, owned.apart setup.protectedFlag⟩
     slot := ⟨w2.items.write.field (24 * d) 24 inner, by
       have := w2.items.read.1
@@ -384,14 +386,14 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
     (inside : pos < bytes.length) (byte : bytes[pos] = 172)
     (images : OpCheckSig.Images p I old S V E (checkArea old depth) g m)
     (depths : OpCheckSig.Depths p H S V E (checkArea old depth))
-    (inputs : SignInputs p I old vm txs flags ctx m step.mem)
+    (inputs : SignInputs p V I old vm txs flags ctx m step.mem)
     (scripts : readLE step.mem (vm + word 128) 8 = arr ∧ readLE step.mem (vm + word 136) 8 = 3 ∧
       readLE step.mem (vm + word 152) 8 = 2 ∧ readLE step.mem (vm + word 168) 8 = 0)
     (list : Span I arr 96 ∧ Span p.readable arr 96 ∧ arr.toNat % 8 = 0 ∧
-      SliceAt m (arr + 48) data (word bytes.length) cap)
-    (keyItem : SliceAt step.mem (StackPush.slot main (d + 1)) slices.key (word key.length)
+      NewEngine.SliceAt m (arr + 48) data (word bytes.length) cap)
+    (keyItem : NewEngine.SliceAt step.mem (StackPush.slot main (d + 1)) slices.key (word key.length)
       (word slices.keyCap))
-    (sigItem : SliceAt step.mem (StackPush.slot main d) slices.sig (word sig.length)
+    (sigItem : NewEngine.SliceAt step.mem (StackPush.slot main d) slices.sig (word sig.length)
       (word slices.sigCap))
     (keyRead : Span I slices.key key.length ∧ Span p.readable slices.key key.length ∧
       ∀ i (hi : i < key.length), m (slices.key + word i) = key[i].toBitVec)
@@ -410,7 +412,7 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
         (pos + 1) cap.toNat (d + 1) ordinal (count + 1) budget d u →
       (bit = true → GoKept p H ⟨base old, depth, 392⟩ I ptr 1 u.mem ∧ u.mem ptr = 1 ∧
         DisjointRead ptr 1 vm 440 ∧ DisjointRead ptr 1 main (24 * 1003)) →
-      SliceAt u.mem (StackPush.slot main d) ptr (word bit.toNat) (word bit.toNat) →
+      NewEngine.SliceAt u.mem (StackPush.slot main d) ptr (word bit.toNat) (word bit.toNat) →
       Served p lib post u)
     (failed : ∀ u failure err, Spend.checkSigAnswer flags ctx .base bytes sig key = .error err →
       Spend.derFault flags sig = some failure → u.pc = ra → u.regs 2 = old + 200 →

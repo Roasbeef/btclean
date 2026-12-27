@@ -18,7 +18,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (Tapscript successBit tapEval taproot_eq taprootBit tapscript_eq)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (SpendContext verifyWitnessProgram witnessSerializedSize)
+open BtcLean.Script (CheckContext verifyWitnessProgramBy witnessSerializedSize)
 open BtcLean.Script.Taproot (annex? stripAnnex)
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Serialize
@@ -29,7 +29,7 @@ open CoreWitness
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base : Memory} {cell vec src : Word} {P : SchnorrPlaces} {cost : Nat} {rows : List StackRow}
-  {ctx : SpendContext} {input : TxIn} {out : TxOut} {flags : Script.Flags}
+  {ctx : CheckContext} {input : TxIn} {out : TxOut} {flags : Script.Flags}
   {program : List UInt8} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- P2TR, script path with a tapscript. With the TAPROOT flag
@@ -38,7 +38,7 @@ with at least two items besides the annex, given that each tapscript it may
 run has its run from the call of EvalScript at the cost `cost`. -/
 theorem runs_tapscript (sha : lib.Covers (CoreSha.library p))
     (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
-    (rep : Faithful encode pair) (spend : Spending p H S base P ctx input out)
+    (rep : Faithful encode pair) (spend : Spending p H lib S base P ctx input out)
     (tools : Committing p H S base) (tap : TapLinked p H S base)
     (input' : WitnessInput p H S base vec src rows)
     (size : program.length = 32) (on : flags.taproot = true)
@@ -56,7 +56,7 @@ theorem runs_tapscript (sha : lib.Covers (CoreSha.library p))
           (tapEval flags ctx (rows.map StackRow.bytes) row.bytes (stackItems (rows.take n)))) :
     Runs p H lib S base cell program (X86.Eval.Consensus.argument flags) P.this vec
       (cost + stackUnits rows)
-      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) := by
+      (verifyWitnessProgramBy flags ctx (rows.map StackRow.bytes) 1 program false) := by
   intro C mine k u post cell' hash flags' checker setting entry next
   subst hash
   rw [taproot_eq size, on] at next

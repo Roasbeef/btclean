@@ -10,8 +10,8 @@ import BtcLean.Impl.ISA.Core.WitnessLimits
   address of the method table differs.
 
   Checked claims:
-  * The parts do not overlap and lie between 0x3600000 and 0x4000000, for
-    every witness within the size limits.
+  * The parts do not overlap, for every witness within the size limits. They
+    lie between 0x3600000 and 0x50000000, and the witness lies above 0x30000000.
   * A memory that holds the parts has the checker of the input, the prepared
     hashes of the transaction and every item of the witness.
 -/
@@ -42,10 +42,10 @@ def vectorAt : Word := 0x3600100
 def cacheAt : Word := 0x3600200
 
 /-- The headers of the witness items. -/
-def rowsAt : Word := 0x3610000
+def rowsAt : Word := 0x30000000
 
 /-- The bytes of the witness items. -/
-def itemsAt : Word := 0x3700000
+def itemsAt : Word := 0x40000000
 
 /-- The header of item `i` at its three offsets. -/
 def rowByte (items : List (List UInt8)) (i : Nat) (item : List UInt8) (k : Nat) : BitVec 8 :=
@@ -75,7 +75,6 @@ def dataParts (slot : Word) (body : TxBody) (i : Nat) (coin : Coin) (items : Lis
 /-- The data do not overlap. -/
 theorem dataOrdered (limits : WitnessLimits items) :
     Segment.ordered 0 (dataParts slot body i coin items) = true := by
-  have count := limits.count
   have total := limits.total
   have size := Core.Legacy.buffers_length items
   have literal (v : Nat) : (OfNat.ofNat v : Word).toNat = v % 2 ^ 64 := rfl
@@ -88,8 +87,7 @@ theorem dataOrdered (limits : WitnessLimits items) :
 /-- All data lie in this range. -/
 theorem dataPlace (limits : WitnessLimits items) :
     ∀ s ∈ dataParts slot body i coin items,
-      0x3600000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x4000000 := by
-  have count := limits.count
+      0x3600000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x50000000 := by
   have total := limits.total
   have size := Core.Legacy.buffers_length items
   have literal (v : Nat) : (OfNat.ofNat v : Word).toNat = v % 2 ^ 64 := rfl
@@ -113,12 +111,11 @@ theorem rowsOf_length : (rowsOf items).length = items.length := by simp [rowsOf]
 
 /-- The buffer of an item lies in the area of the items. -/
 private theorem bufferPlace (limits : WitnessLimits items) {i : Nat} (lt : i < items.length) :
-    (dataAt itemsAt items i).toNat + reserve items[i].length ≤ 0x4000000 ∧
-      0x3700000 ≤ (dataAt itemsAt items i).toNat := by
+    (dataAt itemsAt items i).toNat + reserve items[i].length ≤ 0x50000000 ∧
+      0x40000000 ≤ (dataAt itemsAt items i).toNat := by
   have total := limits.total
-  have count := limits.count
   have size := Core.Legacy.buffers_length items
-  have base : itemsAt.toNat = 0x3700000 := rfl
+  have base : itemsAt.toNat = 0x40000000 := rfl
   have fits := (Core.Legacy.dataRange (m := fun x => (pool itemsAt (buffers items)).byte
     (x - itemsAt).toNat) (ls := [pool itemsAt (buffers items)]) (base := itemsAt)
     (fun seg mem j lt => by
@@ -128,7 +125,7 @@ private theorem bufferPlace (limits : WitnessLimits items) {i : Nat} (lt : i < i
         rw [pool, Segment.image, List.size_toArray, List.length_map]
       rw [show (pool itemsAt (buffers items)).start = itemsAt from rfl, BitVec.add_comm,
         BitVec.add_sub_cancel, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)])
-    (List.mem_singleton_self _) (by omega) total lt).1
+    (List.mem_singleton_self _) (by omega) (by omega) lt).1
   have most : ((buffers items).take i).flatten.length ≤ (buffers items).flatten.length :=
     (List.take_sublist _ _).flatten.length_le
   refine ⟨by omega, ?_⟩
@@ -137,7 +134,7 @@ private theorem bufferPlace (limits : WitnessLimits items) {i : Nat} (lt : i < i
 
 /-- The bytes of an item lie there too. -/
 theorem rowPlace (limits : WitnessLimits items) : ∀ row ∈ rowsOf items,
-    row.ptr.toNat + row.bytes.length ≤ 0x4000000 ∧ 0x3700000 ≤ row.ptr.toNat := by
+    row.ptr.toNat + row.bytes.length ≤ 0x50000000 ∧ 0x40000000 ≤ row.ptr.toNat := by
   intro row mem
   obtain ⟨i, lt, rfl⟩ := List.getElem_of_mem mem
   have lt' : i < items.length := by rwa [rowsOf_length] at lt
@@ -152,17 +149,16 @@ private theorem headers (h : Installed m (dataParts slot body n coin items))
   intro i lt
   have lt' : i < items.length := by rwa [rowsOf_length] at lt
   have total := limits.total
-  have count := limits.count
   have size := Core.Legacy.buffers_length items
-  have base : itemsAt.toNat = 0x3700000 := rfl
+  have base : itemsAt.toNat = 0x40000000 := rfl
   have place := bufferPlace limits lt'
   have spec := reserve_spec items[i].length
   have each := limits.each items[i] (List.getElem_mem lt')
   have listed : array rowsAt 24 items (rowByte items) ∈ dataParts slot body n coin items := by
     simp [dataParts]
   have at_ := h.entryAt listed lt'
-  have range := (Core.Legacy.dataRange h (base := itemsAt) (by simp [dataParts]) (by omega) total
-    lt').2
+  have range := (Core.Legacy.dataRange h (base := itemsAt) (by simp [dataParts]) (by omega)
+    (by omega) lt').2
   have row : (rowsOf items)[i] = ⟨dataAt itemsAt items i, reserve items[i].length, items[i]⟩ := by
     simp [rowsOf]
   rw [row]
@@ -182,7 +178,7 @@ private theorem headers (h : Installed m (dataParts slot body n coin items))
       rw [rowByte, ite_eq_right (by omega), ite_eq_right (by omega), Nat.add_sub_cancel_left])
       (by decide)
     fits := spec.1
-    small := by dsimp only; omega
+    small := by dsimp only [reserve]; omega
     null := ⟨fun zero => by dsimp only at zero; omega, fun zero => by
       dsimp only at zero
       rw [zero] at place
@@ -258,8 +254,10 @@ theorem Prepared.empty (h : Prepared m slot body i coin items) (limits : Witness
   rw [h.last, h.first, rowsOf_length]
   constructor
   · intro same
-    have := congrArg BitVec.toNat same
-    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, show rowsAt.toNat = 0x3610000 from rfl] at this
+    have start : rowsAt.toNat = 0x30000000 := rfl
+    have next := congrArg BitVec.toNat same
+    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, start,
+      Nat.mod_eq_of_lt (a := 24 * _) (by omega), Nat.mod_eq_of_lt (by omega)] at next
     exact List.length_eq_zero_iff.mp (by omega)
   · rintro rfl
     rfl

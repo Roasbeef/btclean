@@ -50,13 +50,15 @@ def stocked (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
 /-- What the caller relies on: the bytes of the example and the memory above the stack. -/
 def Relied (x : Word) : Prop := live x ∨ 0x700000000000 ≤ x.toNat
 
-/-- The registers of the caller. It passes a pointer to the cached hashes, and the amount. -/
-def asking (flags : Script.Flags) (i : Nat) (pk : List UInt8) (amount : Word) (j : Nat) : Word :=
-  if j = 10 then WitnessFixture.cache ledge else if j = 11 then amount else registers flags i pk j
+/-- The registers of the caller. It passes the amount and a pointer to the cached hashes. For a
+caller without cached hashes this pointer is nil. -/
+def asking (flags : Script.Flags) (i : Nat) (pk : List UInt8) (amount : Word)
+    (cache : Word := WitnessFixture.cache ledge) (j : Nat) : Word :=
+  if j = 10 then cache else if j = 11 then amount else registers flags i pk j
 
 variable {body : TxBody} {i n k : Nat} {input : TxIn} {sig pk : List UInt8} {a b x v base : Word}
   {items : List (List UInt8)} {flags : Script.Flags} {ctx : SpendContext} {amount : Word}
-  {text : Array (BitVec 8)} {access : Prop} {given : Given}
+  {text : Array (BitVec 8)} {access : Prop} {given : Given} {cache : Word}
 
 /-- These bytes are in use from the start. -/
 theorem relied_busy (h : Relied x) : Busy 0 x := by
@@ -252,8 +254,8 @@ theorem stocked_posted (l : Fits body i input sig pk) (r : Room ledge items) :
       simpa using (here low).2 0 (by decide)
   exact ⟨spans, ⟨full, by rw [same]; exact l.bounds.short⟩, lined, same, row⟩
 
-/-- The witness of the example has at most 1,000 items. -/
-theorem stocked_few (r : Room ledge items) : (things ledge items items.length).length ≤ 1000 := by
+/-- The witness of the example has at most 2,000 items. -/
+theorem stocked_few (r : Room ledge items) : (things ledge items items.length).length ≤ 2000 := by
   rw [WitnessFixture.things_length]
   exact r.2.2.1
 
@@ -262,7 +264,7 @@ theorem stocked_arguments (l : Fits ctx.tx.body i input sig pk) (r : Room ledge 
     (few : items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
     (same : ctx.tx.inputWitness i = items) (value : UInt64.ofBitVec amount = ctx.amount) :
     WitnessArguments permissions (Lasting Relied old)
-      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount) ctx ledge
+      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount cache) ctx ledge
       (things ledge items items.length) items.length where
   slice := by
     rw [WitnessFixture.things_length, index]

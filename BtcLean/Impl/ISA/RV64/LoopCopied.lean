@@ -59,7 +59,7 @@ theorem copy_makes {cost : Nat} (h : Ready (j.under 256) w m) (need : 40 ≤ j.n
     (g2 : r2 27 = w.g) (arg2 : r2 10 = j.pl.vm + 288) (keeps2 : Keeps back j.pl.vm w.a.sp m2)
     (hold2 : Holding link j.pl.vm w.a.sp m2) :
     Served j.p lib (fun t => ∃ items, w.st.stack = items.map Item.bytes ∧
-      Stacked j.p w.I m2 (j.pl.vm + 296) j.pl.main 1003 items ∧ items.length ≤ 1000 ∧
+      Stacked j.p w.I m2 (j.pl.vm + 296) j.pl.main j.pl.rows items ∧ items.length ≤ 1000 ∧
       t.pc = btcdRV64EngineStepBase + 332 ∧ t.regs 2 = w.a.sp - word 256 ∧ t.regs 27 = w.g ∧
       t.regs 11 = word items.length ∧ t.regs 12 = word items.length ∧
       New j.p j.H (w.a.callee 256 (w.a.depth - 256) 16) j.pl.main items.length m2 t.mem
@@ -75,23 +75,24 @@ theorem copy_makes {cost : Nat} (h : Ready (j.under 256) w m) (need : 40 ≤ j.n
     rw [eq, List.length_map] at this
     omega
   have size : w.st.stack.length = items.length := by rw [eq, List.length_map]
+  have wide := e.wide.1
   rw [size] at room
   have same2 : ∀ x, w.I x → m2 x = m x := (h.stretch (turn_spent (advance_turn total2))).1
   have grown2 := total2.grown
   have own296 : GoOwned j.p j.H w.a w.I (j.pl.vm + 296) 8 m2 :=
     (h.holds.owned _ (List.mem_of_getElem? (i := 1) rfl)).after grown2
-  have ownMain : GoOwned j.p j.H w.a w.I j.pl.main (24 * 1003) m2 :=
+  have ownMain : GoOwned j.p j.H w.a w.I j.pl.main (24 * j.pl.rows) m2 :=
     (h.holds.owned _ (List.mem_of_getElem? (i := 5) rfl)).after grown2
   -- For getStack the main stack is an input.
   have deep : j.need + 256 ≤ w.a.depth := h.area.1
   let I' : Word → Prop := fun x => (w.I x ∨ Hits (j.pl.vm + 296, 8) x) ∨
-    Hits (j.pl.main, 24 * 1003) x
+    Hits (j.pl.main, 24 * j.pl.rows) x
   have view : GoFrame j.p j.H w.a w.g I' m2 m2 :=
     (h2.frame.protect (J := Hits (j.pl.vm + 296, 8)) (fun x hit => by
         obtain ⟨o, lt, rfl⟩ := hit.offset
         exact own296.off.2 o lt) fun x hit => by
         obtain ⟨o, lt, rfl⟩ := hit.offset
-        exact own296.safe.2 o lt).protect (J := Hits (j.pl.main, 24 * 1003)) (fun x hit => by
+        exact own296.safe.2 o lt).protect (J := Hits (j.pl.main, 24 * j.pl.rows)) (fun x hit => by
         obtain ⟨o, lt, rfl⟩ := hit.offset
         exact ownMain.off.2 o lt) fun x hit => by
         obtain ⟨o, lt, rfl⟩ := hit.offset

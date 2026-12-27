@@ -99,7 +99,7 @@ structure ProgramOpened (p : Permissions) (lib : Library) (H : GoHeap) (I : Word
   /-- The headers of the items. -/
   witness : Span I wit (24 * items) ∧ Span p.readable wit (24 * items) ∧ wit.toNat % 8 = 0
   /-- The fields that OP_CHECKSIG reads, and the transaction. -/
-  inputs : SignInputs p I old vm txs flags ctx m m true
+  inputs : SignInputs p V I old vm txs flags ctx m m true
   /-- The cached hashes of the transaction. -/
   hashes : CachedHashes (fun x => p.readable x ∧ I x) m (readLE m (vm + word 96) 8) ctx.tx.body
   /-- The amount of the spent output. -/

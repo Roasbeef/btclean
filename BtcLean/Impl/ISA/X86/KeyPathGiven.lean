@@ -29,8 +29,9 @@ open BtcLean.Script.Taproot (annex? stripAnnex)
 
 /-- The engine at `vm` spends an output by the key path. The items of the witness are in the
 order of the stack, so the last item of the witness is the first one here. -/
-structure KeyGiven (p : Permissions) (vm : Word) (ctx : SpendContext) (prog wit : Word)
-    (key sig : List UInt8) (items : List Item) (room most : Nat) (I : Word → Prop) (m : Memory) :
+structure KeyGiven (p : Permissions) (lib : Library) (H : GoHeap) (e fee : Nat) (vm : Word)
+    (ctx : SpendContext) (prog wit : Word) (key sig : List UInt8) (items : List Item)
+    (room most : Nat) (I : Word → Prop) (m : Memory) :
     Prop where
   /-- The witness and the bytes of the program. -/
   input : WitnessHeld p vm ctx.index prog key wit items room I m
@@ -42,24 +43,25 @@ structure KeyGiven (p : Permissions) (vm : Word) (ctx : SpendContext) (prog wit 
   /-- The witness is the signature, or the signature and an annex. -/
   shape : stripAnnex (items.map Item.bytes).reverse = [sig]
   /-- The arguments of the check of the signature. -/
-  args : KeySpend p I m (passed m vm wit) (pushed m vm) ctx (items.map Item.bytes).reverse key
-    sig most
+  args : KeySpend p lib H e fee I m (passed m vm wit) (pushed m vm) ctx
+    (items.map Item.bytes).reverse key sig most
 
-variable {p : Permissions} {vm prog wit : Word} {ctx : SpendContext} {key sig : List UInt8}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {e fee : Nat} {vm prog wit : Word}
+  {ctx : SpendContext} {key sig : List UInt8}
   {items : List Item} {room most : Nat} {I J : Word → Prop} {m heap : Memory}
 
 /-- There are one or two items. -/
-theorem KeyGiven.sizes (h : KeyGiven p vm ctx prog wit key sig items room most I m) :
+theorem KeyGiven.sizes (h : KeyGiven p lib H e fee vm ctx prog wit key sig items room most I m) :
     items.length = 1 ∨ items.length = 2 ∧ ∃ a, annex? (items.map Item.bytes).reverse = some a := by
   simpa using Loop.key_items h.shape
 
 /-- The arguments of the check, after steps that keep the inputs and the fields for the
 program. -/
-theorem KeyGiven.moved (h : KeyGiven p vm ctx prog wit key sig items room most I m)
+theorem KeyGiven.moved (h : KeyGiven p lib H e fee vm ctx prog wit key sig items room most I m)
     (fixed : Span I vm 128) (same : ∀ x, I x → heap x = m x) (sub : ∀ x, I x → J x)
     (words : ∀ off, off = 392 ∨ off = 400 ∨ off = 408 →
       readLE heap (vm + word off) 8 = readLE m (vm + word off) 8) :
-    KeySpend p J heap (passed heap vm wit) (pushed heap vm) ctx
+    KeySpend p lib H e fee J heap (passed heap vm wit) (pushed heap vm) ctx
       (items.map Item.bytes).reverse key sig most := by
   have low (off : Nat) (fits : off + 8 ≤ 128) :
       readLE heap (vm + word off) 8 = readLE m (vm + word off) 8 :=
@@ -80,11 +82,11 @@ theorem KeyGiven.moved (h : KeyGiven p vm ctx prog wit key sig items room most I
     exacts [low 104 (by decide), low 112 (by decide), low 88 (by decide)]
 
 /-- All facts after steps that keep the inputs and the fields for the program. -/
-theorem KeyGiven.kept (h : KeyGiven p vm ctx prog wit key sig items room most I m)
+theorem KeyGiven.kept (h : KeyGiven p lib H e fee vm ctx prog wit key sig items room most I m)
     (fixed : Span I vm 128) (same : ∀ x, I x → J x ∧ heap x = m x)
     (words : ∀ off, off = 384 ∨ off = 392 ∨ off = 400 ∨ off = 408 →
       readLE heap (vm + word off) 8 = readLE m (vm + word off) 8) :
-    KeyGiven p vm ctx prog wit key sig items room most J heap where
+    KeyGiven p lib H e fee vm ctx prog wit key sig items room most J heap where
   input := h.input.steady same
   names := ⟨(words 392 (by decide)).trans h.names.1, (words 400 (by decide)).trans h.names.2.1,
     (words 384 (by decide)).trans h.names.2.2⟩

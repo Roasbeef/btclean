@@ -59,7 +59,7 @@ theorem push_step {obj : Word} (code : DigestCode G.p base img q type entry)
       readLE G.start btcdRV64Barrier 4 = 0) (sp : r 2 = f)
     (e : Stage G ⟨f, d, q.size + 48⟩ heap) (read : Span G.p.readable f (q.size + 48))
     (vm : readLE heap (f + word (q.size + 40)) 8 = G.vm) (st : Items G items heap)
-    (few : items.length < 1003) (slot : readLE heap (f + word (q.size - 8)) 8 = obj)
+    (few : items.length < G.rows) (slot : readLE heap (f + word (q.size - 8)) 8 = obj)
     (reg : q.wide = 20 → r 6 = obj) :
     CheckedArrives G.p ⟨base + word q.copied, r, heap⟩ fun t => t.pc = base + word q.pushed ∧
       t.regs 2 = f ∧ t.regs 27 = r 27 ∧
@@ -67,7 +67,7 @@ theorem push_step {obj : Word} (code : DigestCode G.p base img q type entry)
   obtain ⟨low, high, even8, small⟩ := code.fits
   have fr := e.frame
   obtain ⟨access, own, off0⟩ := barrier
-  have main0 : G.main.toNat + 24 * 1003 ≤ 2 ^ 64 := e.rows.write.1
+  have main0 : G.main.toNat + 24 * G.rows ≤ 2 ^ 64 := e.rows.write.1
   have place := e.slot_in items.length few
   obtain ⟨lined, lined'⟩ := e.lined
   have engine := e.read.1
@@ -75,7 +75,7 @@ theorem push_step {obj : Word} (code : DigestCode G.p base img q type entry)
     e.rows.write.field (24 * items.length) 24 (by omega)
   have base8 : G.vm + 288 + 8 = G.vm + 296 := by rw [BitVec.add_assoc]; rfl
   have limit : G.vm + 288 + 16 = G.vm + 304 := by rw [BitVec.add_assoc]; rfl
-  have header : NewEngine.SliceAt heap (G.vm + 288) G.main (word items.length) (word 1003) := by
+  have header : NewEngine.SliceAt heap (G.vm + 288) G.main (word items.length) (word G.rows) := by
     refine ⟨?_, ?_, ?_⟩
     · rw [show G.vm + 288 + 0 = G.vm + 288 from BitVec.add_zero _]
       exact (fr.read e.fixed.1).trans e.header.1
@@ -87,12 +87,13 @@ theorem push_step {obj : Word} (code : DigestCode G.p base img q type entry)
     refine ⟨?_, e.depth.write⟩
     rw [BitVec.toNat_add, show (296 : Word).toNat = 296 from rfl]
     omega
-  have inner : Part (StackPush.slot G.main items.length, 24) (G.main, 24 * 1003) := slot_part few
-  have far : DisjointRead G.main (24 * 1003) btcdRV64Barrier 4 :=
+  have inner : Part (StackPush.slot G.main items.length, 24) (G.main, 24 * G.rows) :=
+    slot_part few e.wide.2
+  have far : DisjointRead G.main (24 * G.rows) btcdRV64Barrier 4 :=
     fun i hi => e.rows.apart _ (own.2 i hi)
   have far' : DisjointRead (StackPush.slot G.main items.length) 24 btcdRV64Barrier 4 :=
     ((Apart.of_reads (r := (btcdRV64Barrier, 4)) far).mono inner).reads
-  have rowFrame : DisjointRead G.main (24 * 1003) f (q.size + 48) := by
+  have rowFrame : DisjointRead G.main (24 * G.rows) f (q.size + 48) := by
     have := (e.rows.frame fr (off := 0) (l := q.size + 48) (by dsimp only; omega)).flip
     rwa [show f + word 0 = f from BitVec.add_zero _] at this
   have rowFrame' : DisjointRead (StackPush.slot G.main items.length) 24 f (q.size + 48) :=
@@ -100,7 +101,8 @@ theorem push_step {obj : Word} (code : DigestCode G.p base img q type entry)
   have depthFrame : DisjointRead (G.vm + 296) 8 f (q.size + 48) := by
     have := (e.depth.frame fr (off := 0) (l := q.size + 48) (by dsimp only; omega)).flip
     rwa [show f + word 0 = f from BitVec.add_zero _] at this
-  exact code.push (text.now fr) sp vm slot reg read fr.aligned e.read lined header few update row
+  exact code.push (text.now fr) sp vm slot reg read fr.aligned e.read lined header few e.wide.2
+    update row
     (by rw [place]; omega) access ((fr.read own).trans off0)
     (fun i hi => e.depth.apart _ (own.2 i hi)) far' depthFrame rowFrame'
 
@@ -110,14 +112,15 @@ theorem push_run {a : StackArea} {J : Word → Prop} {obj : Word} {bytes : List 
     (needs : DigestNeeds G lib q type entry depth fee hash) (e0 : Stage G a m)
     (even : link &&& ~~~1 = link) (sp : r 2 = f) (g : r 27 = G.g)
     (b : Body G f d q.size 40 (home G) m cost [(0, link), (q.size + 40, G.vm)] heap)
-    (st : Items G items heap) (few : items.length < 1003)
+    (st : Items G items heap) (few : items.length < G.rows)
     (slot : readLE heap (f + word (q.size - 8)) 8 = obj) (reg : q.wide = 20 → r 6 = obj)
     (long : bytes.length = q.wide)
     (seen : (⟨obj, q.wide, bytes⟩ : Item).At G.p (fun y => G.I y ∨ J y) heap)
     (live : ∀ y, J y → G.H.live heap y ∧ ¬G.H.live m y)
     (k : ∀ t : State, t.pc = link → t.regs 2 = f + word q.size → t.regs 27 = G.g →
       t.regs 10 = 0 →
-      GoSpent G.H (f + word q.size) (spots G.vm G.main (f + word (q.size + 8)) 40) cost m t.mem →
+      GoSpent G.H (f + word q.size) (spots G.vm G.main G.rows (f + word (q.size + 8)) 40) cost m
+      t.mem →
       Pushed G items bytes m t.mem → Served G.p lib out t) :
     Served G.p lib out ⟨base + word q.copied, r, heap⟩ := by
   obtain ⟨low, high, even8, small⟩ := code.fits
@@ -127,7 +130,7 @@ theorem push_run {a : StackArea} {J : Word → Prop} {obj : Word} {bytes : List 
       fun ⟨_, r1, m1⟩ ⟨pc1, sp1, g1, mem1⟩ => ?_
   dsimp only at pc1 sp1 g1 mem1
   subst pc1
-  have off : ∀ y, J y → Outside [(G.vm + 296, 8), (G.main, 24 * 1003)] y := by
+  have off : ∀ y, J y → Outside [(G.vm + 296, 8), (G.main, 24 * G.rows)] y := by
     intro y mem r one
     have free := (live y mem).2
     simp only [List.mem_cons, List.not_mem_nil, or_false] at one
@@ -172,7 +175,8 @@ def Continues (G : Ground) (lib : Library) (out : State → Prop) (hash : List U
     (q : DigestLayout) (f link : Word) (m : Memory) (cost : Nat) (x : Item) (rest : List Item) :
     Prop :=
   ∀ t : State, t.pc = link → t.regs 2 = f + word q.size → t.regs 27 = G.g → t.regs 10 = 0 →
-    GoSpent G.H (f + word q.size) (spots G.vm G.main (f + word (q.size + 8)) 40) cost m t.mem →
+    GoSpent G.H (f + word q.size) (spots G.vm G.main G.rows (f + word (q.size + 8)) 40) cost m t.mem
+    →
     Pushed G rest (hash x.bytes) m t.mem → Served G.p lib out t
 
 /-- The function from the return of the hash function to its own return. The
@@ -183,7 +187,8 @@ theorem copy_run {a : StackArea} {obj : Word} {x : Item} {rest : List Item} {cos
     (needs : DigestNeeds G lib q type entry depth fee hash) (e0 : Stage G a m)
     (even : link &&& ~~~1 = link) (sp : r 2 = f) (g : r 27 = G.g)
     (b : Body G f d q.size 40 (home G) m 0 [(0, link), (q.size + 40, G.vm)] m2)
-    (st : Items G rest m2) (few : rest.length < 1003) (fr : GoFrame G.p G.H ⟨f, d, q.size + 48⟩
+    (st : Items G rest m2) (few : rest.length < G.rows)
+    (fr : GoFrame G.p G.H ⟨f, d, q.size + 48⟩
       G.g G.I G.start heap) (spent : GoSpent G.H f [(f + word 8, q.size - 8)] cost m2 heap)
     (slot : readLE heap (f + word (q.size - 8)) 8 = obj)
     (own : GoOwned G.p G.H ⟨f, d, q.size + 48⟩ G.I obj q.wide heap)
@@ -272,7 +277,7 @@ theorem item_run {a : StackArea} {x : Item} {rest : List Item}
     (needs : DigestNeeds G lib q type entry depth fee hash) (e0 : Stage G a m)
     (even : link &&& ~~~1 = link) (sp : r 2 = f) (g : r 27 = G.g) (deep : depth ≤ d)
     (b : Body G f d q.size 40 (home G) m 0 [(0, link), (q.size + 40, G.vm)] heap)
-    (st : Items G rest heap) (few : rest.length < 1003) (seen : x.At G.p G.I heap)
+    (st : Items G rest heap) (few : rest.length < G.rows) (seen : x.At G.p G.I heap)
     (ptr : r 10 = x.ptr) (len : r 11 = word x.bytes.length) (cap : r 12 = word x.cap)
     (fine : r 13 = 0) (room : G.H.charge q.wide + fee ≤ G.H.room m)
     (k : Continues G lib out hash q f link m (G.H.charge q.wide + fee) x rest) :
@@ -381,6 +386,7 @@ theorem digest_run {j : Job} {op : UInt8} (code : TextAccess j.p base img.size �
   have ready := code text.1
   obtain ⟨low, high, even8, small⟩ := ready.fits
   obtain ⟨items, eq, st, bound⟩ := given.items
+  replace bound := Nat.le_of_add_right_le bound
   have e := given.stage
   have area := given.area
   have enough := given.enough
@@ -418,7 +424,8 @@ theorem digest_run {j : Job} {op : UInt8} (code : TextAccess j.p base img.size �
     exact Body.enter_items (args := 40) e (by decide) (by omega) even8 cover st
   have finish (cost : Nat) (le : cost ≤ j.fee) (at_ : Word) (t : State) (pc : t.pc = r 1)
       (sp : t.regs 2 = f + word q.size) (g : t.regs 27 = v.g)
-      (spent : GoSpent j.H (f + word q.size) (spots j.pl.vm j.pl.main (f + word (q.size + 8)) 40)
+      (spent : GoSpent j.H (f + word q.size)
+      (spots j.pl.vm j.pl.main j.pl.rows (f + word (q.size + 8)) 40)
         cost m t.mem)
       (answer : Answer (ground j v m) m (hashStack hash (items.map Item.bytes)) (t.regs 10) t.mem) :
       Back ⟨at_, r, m⟩ t ∧ Loop.StackAfter j v m (hashStack hash v.st.stack) (t.regs 10) t.mem := by
@@ -467,7 +474,8 @@ theorem digest_run {j : Job} {op : UInt8} (code : TextAccess j.p base img.size �
       (by simp [Avoids]) (by omega) (by omega)
     have st1 := b0.stage.popped (front := [x]) (o := 8) (n := 0) st0
       (spent.wider (by simp) le_rfl) (by dsimp only; omega) count
-    exact item_run ready text needs e even sp1 (g1.trans thread0) (by omega) b1 st1 (by omega)
+    exact item_run ready text needs e even sp1 (g1.trans thread0) (by omega) b1 st1
+      (by change _ < j.pl.rows; change _ ≤ j.pl.rows at bound; omega)
       (b0.stage.item b1.stage (Stage.peek st0)) ptr1 len1 cap1 fine1
       (cost.trans enough) fun t pc sp g err spent push => .done (finish _ cost _ t pc sp g spent
         (by rw [err]; exact push.answer))

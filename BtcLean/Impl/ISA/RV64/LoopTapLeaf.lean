@@ -49,7 +49,6 @@ theorem TapReady.given (T : TapReady j heap wit witness script o out)
     (short : ∀ a, annex? witness = some a → (Script.Sighash.serializeScriptCode a).length ≤ most) :
     LeafGiven j.p J out j.pl.vm o spend (annex? witness) (tapleafHash 0xc0 script) most where
   fields := B.fields
-  cache := B.cache
   body := B.body
   hash := B.hash
   fits := by have := T.object.1.1; omega

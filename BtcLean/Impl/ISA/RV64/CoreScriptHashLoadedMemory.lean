@@ -32,10 +32,10 @@ def stack : Word × Nat := (0x17470, 0x10e64)
 
 /-- The caller's own memory is in use. -/
 def Reserved (H : Heap (Data permissions)) (m : Memory) : Prop :=
-  ∀ x : Word, x.toNat < 0x4000000 → H.taken m x
+  ∀ x : Word, x.toNat < 0x90000000 → H.taken m x
 
 /-- So is each range of it. -/
-theorem Reserved.owned (held : Reserved H m) (fit : a.toNat + n ≤ 0x4000000) :
+theorem Reserved.owned (held : Reserved H m) (fit : a.toNat + n ≤ 0x90000000) :
     H.Owned m a n := fun i lt => held _ (by
   rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
   omega)
@@ -59,14 +59,23 @@ theorem executable (listed : (a, code) ∈ codes)
     (ok : a.toNat % 2 = 0 ∧ 0x60000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x1000000) :
     TextAccess permissions a code.size :=
   ⟨ok.1, interval (by omega) fun _ lo hi =>
-    ⟨ok.2.1.trans lo, hi.trans_le ok.2.2, _, List.mem_append_left _ listed, lo, hi⟩⟩
+    ⟨ok.2.1.trans lo, hi.trans_le ok.2.2, .inl ⟨_, List.mem_append_left _ listed, lo, hi⟩⟩⟩
 
 /-- So can the two functions behind an exception. -/
 theorem throwExecutable (listed : (a, code) ∈ throwCodes)
     (ok : a.toNat % 2 = 0 ∧ 0x60000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x1000000) :
     TextAccess permissions a code.size :=
   ⟨ok.1, interval (by omega) fun _ lo hi =>
-    ⟨ok.2.1.trans lo, hi.trans_le ok.2.2, _, List.mem_append_right _ listed, lo, hi⟩⟩
+    ⟨ok.2.1.trans lo, hi.trans_le ok.2.2, .inl ⟨_,
+      List.mem_append_right _ (List.mem_append_left _ listed), lo, hi⟩⟩⟩
+
+/-- So can the functions of the signature cache. -/
+theorem cacheExecutable (listed : (a, code) ∈ cacheCodes)
+    (ok : a.toNat % 2 = 0 ∧ 0x60000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x1000000) :
+    TextAccess permissions a code.size :=
+  ⟨ok.1, interval (by omega) fun _ lo hi =>
+    ⟨ok.2.1.trans lo, hi.trans_le ok.2.2, .inl ⟨_,
+      List.mem_append_right _ (List.mem_append_right _ listed), lo, hi⟩⟩⟩
 
 /-- A listed word has its value. -/
 theorem field (small : pk.length ≤ 10000) (listed : (parts empty pk)[j]? = some (.field a v))

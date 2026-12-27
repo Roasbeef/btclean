@@ -24,7 +24,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Spend (handle)
-open BtcLean.Script (ConditionStack Context ExecState Opcode ScriptError SpendContext)
+open BtcLean.Script (ConditionStack Context ExecState Opcode ScriptError CheckContext)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend
 open StackBlock (spots)

@@ -27,7 +27,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Spend (Budgeted Counted longPushes longPushes_token step_bounds step_weight)
-open BtcLean.Script (Context ExecState ScriptError SpendContext Token)
+open BtcLean.Script (Context ExecState ScriptError CheckContext Token)
 open BtcLean.Script.Interpreter (run run_nil run_cons_of_read run_cons_of_read_none)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend
@@ -43,7 +43,7 @@ def Ended (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State �
     Between H S base start (E.at_ z) mine k v.mem s L → Served p lib post v
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start : Memory} {cell table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
+  {base start : Memory} {cell table tx cache : Word} {E : EvalCall} {ctx : CheckContext}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {mine : List (Word × Nat)} {j k pos : Nat} {s : ExecState} {post : State → Prop}
   {result : Except ScriptError ExecState} {e : ScriptError} {long : Prop}

@@ -180,8 +180,8 @@ set_option hygiene false in
 write barrier. The numbers are the start and the length of the region and the
 offsets of the engine and of the array in the frame. -/
 macro "digest_push " code:ident base:ident off:num len:num vm:num obj:num : tactic => `(tactic| (
-  intro r m f vm main obj d image stack home kept reg frame falign engine lined header few update
-    write align flag off engineFlag slotFlag engineFrame slotFrame
+  intro r m f vm main obj d rows image stack home kept reg frame falign engine lined header few wide
+    update write align flag off engineFlag slotFlag engineFrame slotFrame
   have a296 : DataAccess p.readable (vm + 296) 8 :=
     Spend.rvSlot engine lined (by decide) (by decide) (by decide)
   have a288 : DataAccess p.readable (vm + 288) 8 :=
@@ -192,7 +192,7 @@ macro "digest_push " code:ident base:ident off:num len:num vm:num obj:num : tact
     simpa using header.1
   have long : readLE m (vm + 296) 8 = word d := by
     rw [show vm + 296 = vm + 288 + 8 by rw [BitVec.add_assoc]; rfl]; exact header.2.1
-  have room : readLE m (vm + 304) 8 = word 1003 := by
+  have room : readLE m (vm + 304) 8 = word rows := by
     rw [show vm + 304 = vm + 288 + 16 by rw [BitVec.add_assoc]; rfl]; exact header.2.2
   have succ : word d + 1 = word (d + 1) := by simp [word, BitVec.ofNat_add]
   have home : readLE m (f + $vm) 8 = vm := home
@@ -206,7 +206,7 @@ macro "digest_push " code:ident base:ident off:num len:num vm:num obj:num : tact
   digest_piece $code $base $off $len
   rv_block mapped
   frame_run mapped ex frame frame falign [stack, home, a296, a288, a304, first, long, room, succ]
-  have count (n : Nat) (h : n ≤ 1003) : (word n).toNat = n := by
+  have count (n : Nat) (h : n ≤ rows) : (word n).toNat = n := by
     rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   rw [ite_eq_left (by rw [count _ few, count _ le_rfl]; simpa using few)]
   rv_block mapped

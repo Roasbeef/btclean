@@ -19,14 +19,14 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Core
 open CoreSpend
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 
 /-- The arguments describe one input of a transaction. -/
-structure EvalSpend (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
-    (E : EvalCall) (table tx cache : Word) (ctx : SpendContext) (flags : Script.Flags)
-    (version : SigVersion) : Prop where
+structure EvalSpend (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
+    (base : Memory) (E : EvalCall) (table tx cache : Word) (ctx : CheckContext)
+    (flags : Script.Flags) (version : SigVersion) : Prop where
   /-- The checker and all objects behind it. -/
-  spend : Spending p H S base E.checker table tx cache ctx version
+  spend : Spending p H lib S base E.checker table tx cache ctx version
   /-- The first method of the checker is the ECDSA check. -/
   entry : readLE base table 8 = checkRule
   /-- Its table entry can be read. -/
@@ -45,11 +45,11 @@ structure EvalSpend (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (bas
   versionArg : E.version = versionWord version
 
 variable {p : Permissions} {H : Heap (Data p)} {S : Word × Nat} {base : Memory} {E : EvalCall}
-  {table tx cache : Word} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
+  {table tx cache : Word} {ctx : CheckContext} {flags : Script.Flags} {version : SigVersion}
 
 /-- The version is one of the two for ECDSA. -/
 theorem EvalSpend.versions
-    (h : EvalSpend p H S base E table tx cache ctx flags version) :
+    (h : EvalSpend p H lib S base E table tx cache ctx flags version) :
     E.version = 0 ∨ E.version = 1 := by
   rw [h.versionArg, versionWord]
   split
@@ -58,7 +58,7 @@ theorem EvalSpend.versions
 
 /-- So it is not tapscript. -/
 theorem EvalSpend.notTap
-    (h : EvalSpend p H S base E table tx cache ctx flags version) : E.version ≠ 3#64 := by
+    (h : EvalSpend p H lib S base E table tx cache ctx flags version) : E.version ≠ 3#64 := by
   rcases h.versions with eq | eq <;> rw [eq] <;> decide
 
 end BtcLean.Impl.ISA.RV64.CoreEval

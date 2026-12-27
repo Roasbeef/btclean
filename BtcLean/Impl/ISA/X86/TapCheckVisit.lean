@@ -30,7 +30,7 @@ open BtcLean.Impl.ISA.Taproot (remaining)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Loop
 open BtcLean.Impl.ISA.X86.OpTapscript (TapReturned opcode_tap)
-open BtcLean.Impl.ISA.X86.Taproot (CallTools checkCost)
+open BtcLean.Impl.ISA.X86.Taproot (CallTools signCost)
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Interpreter (codeSeparatorPosition)
 
@@ -47,8 +47,8 @@ theorem visit_frame (given : Given j v m) (wide : ∀ y, v.I y → tapKept j v m
 
 /-- The object of the main stack for the larger set of inputs. -/
 theorem owned_kept {a : StackArea}
-    (own : ScriptStack.Owned j.p j.H a v.I (j.pl.vm + 288) j.pl.main 1003 m) :
-    ScriptStack.Owned j.p j.H a (tapKept j v m) (j.pl.vm + 288) j.pl.main 1003 m :=
+    (own : ScriptStack.Owned j.p j.H a v.I (j.pl.vm + 288) j.pl.main j.pl.rows m) :
+    ScriptStack.Owned j.p j.H a (tapKept j v m) (j.pl.vm + 288) j.pl.main j.pl.rows m :=
   { own with
     count := owned_out own.count (by
       rw [BitVec.add_assoc]
@@ -75,11 +75,11 @@ theorem visit_run (given : Given j v s.mem)
         (tapAnswer ctx annex leaf v.st sig.bytes key.bytes) s t ∧
       GoEffect j.p writerAssert j.H v.a.sp
         (tapChanged j.pl rest.length ++ [(v.a.sp + 8, 40)])
-        (checkCost j.H fee ⟨leaf, 0, codeSeparatorPosition v.st⟩ annex + j.H.charge 1) s.mem
-        t.mem) s := by
+        (signCost j.H fee ⟨leaf, 0, codeSeparatorPosition v.st⟩ annex sig.bytes + j.H.charge 1)
+          s.mem t.mem) s := by
   have extra := given.extra
   have known := needs.signs _ _ extra
-  have few : rest.length + 2 ≤ 1000 := o.few
+  have few : rest.length + 2 ≤ j.pl.rows := le_trans (Nat.le_add_right _ _) o.few
   have first := o.stack.2.2.2 key (.head _)
   have second := o.stack.2.2.2 sig (.tail _ (.head _))
   obtain ⟨check, wide⟩ := known.check given needs.tap
@@ -103,7 +103,7 @@ theorem visit_run (given : Given j v s.mem)
     rw [BitVec.add_assoc, word, word, BitVec.ofNat_add]
     rfl
   have items : OpCheckSig.Items j.p j.H ⟨v.a.sp, 1056 + D, 48⟩ (tapKept j v s.mem)
-      s.mem j.pl.vm j.pl.main rest.length 1003 := {
+      s.mem j.pl.vm j.pl.main rest.length j.pl.rows := {
     table := ⟨owned.fixed.1, holds.table⟩
     count := by
       have := owned.count
@@ -114,15 +114,16 @@ theorem visit_run (given : Given j v s.mem)
       rw [show j.pl.vm + 288 + 16 = j.pl.vm + 304 from next 16] at one two
       exact ⟨one, two⟩
     room := by omega
-    small := by decide
+    small := owned.small
     slot := owned.slot (by omega)
-    apart := given.stage.apart.field (24 * rest.length) 24 (by omega) }
+    apart := given.stage.apart.field (24 * rest.length) 24
+      (by change _ ≤ 24 * j.pl.rows; omega) }
   have count : readLE s.mem (j.pl.vm + 296) 8 = word (rest.length + 2) := by
     have := holds.count
     rwa [show j.pl.vm + 288 + 8 = j.pl.vm + 296 from next 8] at this
   have upper : Source j.p j.H ⟨v.a.sp, 1056 + D, 48⟩ s.mem
       (j.pl.main + word (24 * (rest.length + 1))) 24 :=
-    .owned (owned.slot (by omega : rest.length + 1 < 1003))
+    .owned (owned.slot (by omega : rest.length + 1 < j.pl.rows))
   have sigAt := holds.rows.2.1
   rw [Nat.zero_add] at sigAt
   -- The budget is a cell of the loop.
@@ -139,14 +140,18 @@ theorem visit_run (given : Given j v s.mem)
     have byte := (first.1.2 0 (by omega)).1
     rwa [show key.ptr + BitVec.ofNat 64 0 = 0 by rw [nil]; rfl] at byte)
   have far := tap_far given needs.tap
+  have room : signCost j.H fee ⟨leaf, 0, codeSeparatorPosition v.st⟩ annex sig.bytes +
+      j.H.charge 1 ≤ j.H.room s.mem := ((needs.pays _ _).1.trans (Nat.add_le_add_left
+    (j.signing_hoard (weight := v.st.validationWeight) (n := v.room)) _)).trans given.rich
   have run := opcode_tap (q := ⟨key.ptr, word key.cap, sig.ptr, word sig.cap, j.pl.vm⟩)
     (w := BitVec.ofInt 32 v.st.validationWeight) (x := j.pl.tap) (n := rest.length) start
     ((needs.image _ _ extra).toImage.now given.frame wide) needs.makes tools
     ⟨⟨by omega, by omega⟩, by omega, by omega⟩ self (by rw [stack]; exact items) (by omega) count
     (by rw [stack]; exact upper) holds.head sigAt (first.slice wide) (second.slice wide)
-    pointer check (known.tx.mono fun y mem => ⟨mem.1, wide y mem.2⟩) (by rw [stack]; exact tally)
+    pointer check ((needs.cache _ _ extra).now wide fun _ _ => rfl)
+    (known.tx.mono fun y mem => ⟨mem.1, wide y mem.2⟩) (by rw [stack]; exact tally)
     value (by rw [weight_int range]; exact range.1) ⟨far.1, far.2.field _ _ (by omega)⟩
-    (needs.cached _ given.enough) ((needs.price _).1.trans given.enough)
+    (needs.cached _ given.enough) room
   rw [lax, remaining_weight, weight_int range, stack] at run
   exact run
 

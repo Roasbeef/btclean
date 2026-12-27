@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.TaprootPicks
 import BtcLean.Impl.ISA.X86.SegwitNested
 import BtcLean.Impl.ISA.X86.TaprootAnnexReturn
-import BtcLean.Impl.ISA.TaprootPicks
 
 /-!
   # The annex option of the btcd BIP341 signature hash on x86-64

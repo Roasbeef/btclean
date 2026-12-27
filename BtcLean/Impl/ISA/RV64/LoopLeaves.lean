@@ -47,9 +47,7 @@ structure Halted (j : Job) (w : Turn) (link : Word) (items : List Item) (m : Mem
   index : ∃ i k, readLE t.mem (j.pl.vm + 152) 8 = word i ∧
     readLE t.mem (j.pl.vm + 136) 8 = word k ∧ k ≤ i ∧ i < 2 ^ 62
   /-- The main stack. -/
-  held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 items
-  /-- It is within the limit. -/
-  few : items.length ≤ 1000
+  held : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows items
 
 /-- The end of the last script of a list. -/
 theorem Ended.halted (h : Ended j w link m t) :
@@ -58,13 +56,10 @@ theorem Ended.halted (h : Ended j w link m t) :
   obtain ⟨⟨items, eq, st⟩, scripts⟩ := h.ready.advance_kept h.spent
   obtain ⟨i, at_, le, lim⟩ := h.index
   refine ⟨items, eq, h.pc, h.stack, h.thread, h.reply, h.hold, h.ready,
-    ⟨_, advance_turn h.spent⟩, ⟨i, j.pl.count, at_, ?_, le, lim⟩, st, ?_⟩
-  · have := read_part scripts (e.read.field 128 24 (by decide)).1 (off := 8) (k := 8) (by decide)
-    rw [BitVec.add_assoc] at this
-    exact this.trans e.scripts.2
-  · have : w.st.stack.length + w.st.altStack.length ≤ 1000 := h.ready.small
-    rw [eq, List.length_map] at this
-    omega
+    ⟨_, advance_turn h.spent⟩, ⟨i, j.pl.count, at_, ?_, le, lim⟩, st⟩
+  have := read_part scripts (e.read.field 128 24 (by decide)).1 (off := 8) (k := 8) (by decide)
+  rw [BitVec.add_assoc] at this
+  exact this.trans e.scripts.2
 
 /-- The words of the engine are in place for the final check. -/
 theorem Halted.resting {items : List Item} (h : Halted j w link items m t) :
@@ -81,7 +76,7 @@ theorem Halted.resting {items : List Item} (h : Halted j w link items m t) :
     j.steady _ _ _ t.mem ready.extra fun x mem => ⟨mem, same x mem⟩,
     old.rebase frame same turn.grown,
     fun r one => (ready.holds.still r one).after turn.grown,
-    ⟨e.read.1, amount⟩, h.index, h.held, h.few⟩
+    ⟨e.read.1, amount⟩, h.index, h.held⟩
 
 /-- The loop checks the final stack and returns. -/
 theorem Halted.leaves {items : List Item} (h : Halted j w link items m t)

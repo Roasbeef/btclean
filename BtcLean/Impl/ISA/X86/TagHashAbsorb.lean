@@ -18,6 +18,7 @@ namespace BtcLean.Impl.ISA.X86.TagHash
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.TagHash (Message)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g a tag len cap list link : Word}

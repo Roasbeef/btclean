@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus verify_hash legacyS
   scriptHash_empty)
 open CoreSpend hiding Linked
 open CoreEval
-open BtcLean.Script (SpendContext verifyScript)
+open BtcLean.Script (CheckContext verifyScriptBy)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
 
@@ -26,7 +26,7 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {table tx cache : Word} {R : VerifyCall} {mine : List (Word × Nat)} {k n first need : Nat}
-  {u : State} {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags}
+  {u : State} {post : State → Prop} {ctx : CheckContext} {flags : Script.Flags}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {hash : List UInt8}
 
 /-- The storage requests that suffice for a spend. The unlocking script needs
@@ -37,16 +37,17 @@ def spendRequests (first n need : Nat) : Nat := scriptRequests (need + 1) (24 * 
 /-- VerifyScript has the result of the reference rule. -/
 theorem verifyScriptHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (entry : VerifyEntry p H S base R mine (k + spendRequests first n need) u)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
     (runs : Runnable (Throws p H lib S base) .base flags ctx first R.sigCode [])
-    (bound : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
+    (bound : ∀ stack, Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0
+      R.sigCode [] =
       .ok stack → stack.length ≤ n) (few : n ≤ 1000)
     (redeem : RedeemRuns (Throws p H lib S base) flags ctx R.sigCode R.lockCode need)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
-        (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
-        (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
+        (spendValue (verifyScriptBy flags ctx R.sigCode R.lockCode R.items))
+        (spendStatus (verifyScriptBy flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   have bare : Script.witnessProgram? R.lockCode = none :=
     lock ▸ Script.witnessProgram?_scriptHashScript hash

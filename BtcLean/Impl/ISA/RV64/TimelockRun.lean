@@ -129,7 +129,7 @@ theorem flag_run (code : TimeCode G.p base img bit passes off exits)
     {r : Nat → Word} {check : Int → Bool} (deep : 48 ≤ d)
     (even : link &&& ~~~1 = link) (sp : r 2 = f) (g : r 27 = G.g) (engine : r 14 = G.vm)
     (b : Body G f d 72 40 [] m 0 [(0, link)] heap) (st : Items G items heap)
-    (bound : items.length ≤ 1000)
+    (bound : items.length ≤ G.rows)
     (words : ∀ now, (∀ x, G.I x → now x = G.start x) → ∃ i lock version sequence,
       TimeWords G.p now G.vm i lock version sequence ∧ check = passes lock version sequence)
     (room : 2 * G.H.charge 24 ≤ G.H.room m)
@@ -174,13 +174,13 @@ theorem flag_run (code : TimeCode G.p base img bit passes off exits)
       exact k t pc sp g (b1.spent.wider (fun _ h => h) (by omega)) err
   | cons x rest =>
   rw [List.length_cons] at bound
-  have few : rest.length < 1003 := by omega
+  have few : rest.length < G.rows := by omega
   have place := Stage.slot_in rest.length few b1.stage
   have lax : Span G.I (G.vm + 312) 1 := by
     have := b1.stage.fixed.2.field 8 1 (by decide)
     rwa [BitVec.add_assoc] at this
   refine .block (code.peek (text.now fr1) sp1 engine1 b1.stage.read lined.1
-    ((fr1.read b1.stage.fixed.1).trans b1.stage.header.1) st1.1 few
+    ((fr1.read b1.stage.fixed.1).trans b1.stage.header.1) st1.1 (by have := b1.stage.wide.2; omega)
     ((fr1.read lax).trans b1.stage.header.2.2)
     (b1.stage.rows.read.field (24 * rest.length) 24 (by omega)) (by rw [place]; omega)
     st1.2.2.1.1 (b1.words.get rfl) read align)
@@ -222,6 +222,7 @@ theorem time_run {j : Job} {op : UInt8} {on : Bool} {check : Int → Bool}
   obtain ⟨text, needs, words⟩ := known v m given
   have ready := code text.1
   obtain ⟨items, eq, st, bound⟩ := given.items
+  replace bound := Nat.le_of_add_right_le bound
   have e := given.stage
   have area := given.area
   have enough := given.enough

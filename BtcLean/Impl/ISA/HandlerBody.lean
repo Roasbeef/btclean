@@ -123,7 +123,7 @@ theorem puts (b : Body G f d size args rs first cost l m) (few : args ≤ 40)
       rcases one with rfl | rfl
       · exact .inl ⟨0, size, by simp [word], by omega⟩
       exact .inr (.head _)
-  exact ⟨b.stage.next (wide.wider (qs := spots G.vm G.main (f + word 0) (size + 48))
+  exact ⟨b.stage.next (wide.wider (qs := spots G.vm G.main G.rows (f + word 0) (size + 48))
     (by simp [spots]) le_rfl) (by dsimp only; omega), b.words.puts next, b.spent.trans up, b.only⟩
 
 /-- A store to a free slot adds one known word. -/
@@ -188,7 +188,7 @@ theorem call (b : Body G f d size args rs first cost l m) (deep : k ≤ d)
     refine ⟨s.grown, fun x safe off => s.kept x ?_ off⟩
     exact fr.held.safe safe deep
   simp only [Avoids, List.all_eq_true, Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq] at avoid
-  have wide : GoSpent G.H f (spots G.vm G.main (f + word o) n) more m heap :=
+  have wide : GoSpent G.H f (spots G.vm G.main G.rows (f + word o) n) more m heap :=
     own.wider (fun r one => (List.mem_cons.mp one).elim (fun h => h ▸ .head _) fun h =>
       .tail _ (b.only r h)) le_rfl
   refine ⟨b.stage.next wide (by dsimp only; omega), b.words.spent own (fun r mem =>

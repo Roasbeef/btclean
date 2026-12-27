@@ -8,7 +8,7 @@ import BtcLean.Impl.ISA.LoopWitnessInput
   holds the witness. This module does not depend on the architecture.
 
   Checked claims:
-  * With at most 1,000 witness items, these facts also survive the run of a script.
+  * With at most 1,001 witness items, these facts also survive the run of a script.
 -/
 
 namespace BtcLean.Impl.ISA.Loop
@@ -37,12 +37,12 @@ theorem ProgramAt.held (A : ProgramAt j w i prog program wit items room cap m) :
 
 /-- The facts with the bound. -/
 theorem ProgramHeld.at_most (A : ProgramHeld j w i prog program wit items room cap m)
-    (few : items.length ≤ 1000) : ProgramAt j w i prog program wit items room cap m :=
+    (few : items.length ≤ 1001) : ProgramAt j w i prog program wit items room cap m :=
   ⟨⟨A.input, few⟩, A.fields, A.free⟩
 
 /-- The facts survive the run of a script. -/
 theorem ProgramAt.went (A : ProgramAt j w i prog program wit items room cap m)
-    (h : Ready (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
+    (h : Primed (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
     ProgramAt j w' i prog program wit items room cap heap :=
   (A.held.went h went).at_most A.input.few
 

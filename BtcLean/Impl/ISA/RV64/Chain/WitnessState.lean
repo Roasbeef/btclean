@@ -39,7 +39,7 @@ structure WitnessState (G : Program) (S : Given) (c : SanityCall) (more : List (
   self : readLE heap (c.sp + 312#64) 8 = c.r 10
 
 /-- Prove that the state is that of the function between two parts. -/
-macro "witness_state" : tactic => `(tactic|
+macro (name := witnessStateTactic) "witness_state" : tactic => `(tactic|
   refine ⟨by first | with_reducible assumption | go_state, by sanity_boxes, by sanity_code,
     by tx_fact, by tx_fact, by tx_fact, by tx_fact⟩)
 

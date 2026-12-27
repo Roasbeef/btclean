@@ -54,7 +54,7 @@ structure TimeCode (p : Permissions) (base : Word) (code : Array (BitVec 8)) (bi
   /-- The top item goes to the number parser with the limit of five bytes. -/
   peek : ∀ {r : Nat → Word} {m : Memory} {f vm main ptr len cap : Word} {n : Nat},
     Mapped base code m → r 2 = f → r 14 = vm → Span p.readable vm 440 → vm.toNat % 8 = 0 →
-    readLE m (vm + 288) 8 = main → readLE m (vm + 296) 8 = word (n + 1) → n < 1003 →
+    readLE m (vm + 288) 8 = main → readLE m (vm + 296) 8 = word (n + 1) → n + 1 < 2 ^ 31 →
     readLE m (vm + 312) 1 = 0 → Span p.readable (StackPush.slot main n) 24 →
     (StackPush.slot main n).toNat % 8 = 0 → SliceAt m (StackPush.slot main n) ptr len cap →
     readLE m (f + word 112) 8 = vm → Span p.readable f 120 → f.toNat % 8 = 0 →

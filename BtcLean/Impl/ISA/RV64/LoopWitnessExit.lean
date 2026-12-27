@@ -108,7 +108,7 @@ theorem Begun.exits (h : Begun j (j.last v c extra steady arr text size script)
     rcases List.mem_append.mp one with one | one
     · exact List.mem_append_left _ (List.mem_append_right _ (List.mem_append_left _ one))
     · exact (cells_next (j := j) (ctx := (j.last v c extra steady arr text size script).ctx)
-        ⟨rfl, rfl, rfl⟩ one).elim (fun one => List.mem_append_left _ (List.mem_append_right _
+        ⟨rfl, rfl, rfl, rfl⟩ one).elim (fun one => List.mem_append_left _ (List.mem_append_right _
           (List.mem_append_right _ one))) (List.mem_append_right _)) le_rfl
   exact ⟨L.pc, L.stack, L.thread, L.verdict, _, before.trans wide⟩
 

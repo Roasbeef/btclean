@@ -56,7 +56,7 @@ theorem leaf_steps (l : P.Fits) (s : P.Spends spend) :
 
 /-- The loop calls Step for the first opcode of the leaf script. -/
 theorem leaf_round (l : P.Fits) (parses : Spend.Parses P.script)
-    (rich : P.script.length * fee + spare ≤ 8 * (2 ^ 42 - 6088)) :
+    (rich : P.script.length * fee + spare ≤ 8 * (7 * 2 ^ 49 - 2 ^ 23 - 6088)) :
     Round (P.job spend fee 0x2000) (P.dawn 0x3000 spare) P.link P.state where
   pc := rfl
   back := rfl
@@ -83,13 +83,15 @@ theorem leaf_runs (l : P.Fits) (s : P.Spends spend) (parses : Spend.Parses P.scr
       ∃ w', Relation.ReflTransGen (RunStep j.ctx) (P.script, w.st) ([], w'.st) ∧
         Reached j w w' P.link P.state t) P.state :=
   have N := leaf_opcodes l s
-  have rich : P.script.length * fee + 24 ≤ 8 * (2 ^ 42 - 6088) := by
+  have rich : P.script.length * fee + 24 ≤ 8 * (7 * 2 ^ 49 - 2 ^ 23 - 6088) := by
     have := l.script
     unfold fee
     omega
   have enough : arena.strict.charge 24 ≤ 24 := by decide
+  have start := leaf_round l parses rich (spend := spend)
   rounds (w := P.dawn 0x3000 24) (leaf_steps l s)
     (fun I m extra => (N.image I m extra).texts _ (by in_image))
-    (by decide : 40 ≤ 48) enough (List.length_pos_iff.mpr some) (leaf_round l parses rich)
+    (by decide : 40 ≤ 136) enough (List.length_pos_iff.mpr some) start.call fun t _ _ =>
+      .of_small t.opcode start.ready.holds.engine.wide.1 start.ready.small
 
 end BtcLean.Impl.ISA.RV64.Model

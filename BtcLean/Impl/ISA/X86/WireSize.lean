@@ -19,12 +19,14 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped readText)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Wire (Integer)
 
 set_option maxRecDepth 32768
 
 /-- The hash in the type descriptor. -/
-theorem Integer.hash_eq {m : Memory} (n : Integer) (h : Mapped n.type.1 n.type.2 m) :
-    readLE m (n.type.1 + 16) 4 = n.hash := by
+theorem Integer.hash_eq {m : Memory} (n : Integer)
+    (h : Mapped (Integer.type n).1 (Integer.type n).2 m) :
+    readLE m ((Integer.type n).1 + 16) 4 = (Integer.hash n) := by
   cases n <;>
     exact (readText (by decide +kernel) h 16 4 (by decide +kernel)).trans (by decide +kernel)
 
@@ -42,9 +44,9 @@ variable {p : Permissions} {H : GoHeap} {n : Integer} {sp g link : Word} {depth 
 /-- The routine spills its arguments and looks at the type. -/
 theorem enter (h : Kept p H layout sp g depth I start s.mem [(0, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryDataSize)) (user : Canonical p)
-    (run : Runs here (sp + word 0) g s) (type : s.regs 0 = n.type.1) :
+    (run : Runs here (sp + word 0) g s) (type : s.regs 0 = (Integer.type n).1) :
     CheckedArrives p s fun u => Runs (here + 19) sp g u ∧
-      u.regs 0 = n.type.1 ∧
+      u.regs 0 = (Integer.type n).1 ∧
       Kept p H layout sp g depth I start s.mem [(0, 8, link)] 0 u.mem := by
   have ex := code.1
   have k := h
@@ -64,14 +66,15 @@ theorem enter (h : Kept p H layout sp g depth I start s.mem [(0, 8, link)] 0 s.m
 /-- The jump table leads to the case of the type. -/
 theorem select (h : Kept p H layout sp g depth I start s.mem [(0, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryDataSize)) (user : Canonical p)
-    (desc : Constant p I start n.type) (cell : Constant p I start n.size)
-    (run : Runs (here + 19) sp g s) (type : s.regs 0 = n.type.1) :
-    CheckedArrives p s fun u => Runs n.sized sp g u ∧ u.regs 0 = n.type.1 ∧ u.mem = s.mem := by
+    (desc : Constant p I start (Integer.type n)) (cell : Constant p I start (Integer.size n))
+    (run : Runs (here + 19) sp g s) (type : s.regs 0 = (Integer.type n).1) :
+    CheckedArrives p s fun u => Runs (Integer.sized n) sp g u ∧ u.regs 0 = (Integer.type n).1 ∧
+      u.mem = s.mem := by
   have ex := code.1
   have text := code.now h.frame
-  have hash := n.hash_eq (desc.now h.frame)
+  have hash := Integer.hash_eq n (desc.now h.frame)
   have read := user.read (desc.1.field 16 4 (by cases n <;> decide))
-  have slot : readLE s.mem n.size.1 8 = n.sized := by
+  have slot : readLE s.mem (Integer.size n).1 8 = (Integer.sized n) := by
     cases n <;> exact (readText (by decide +kernel) (cell.now h.frame) 0 8
       (by decide +kernel)).trans (by decide +kernel)
   have cell := user.read cell.1
@@ -106,8 +109,8 @@ theorem select (h : Kept p H layout sp g depth I start s.mem [(0, 8, link)] 0 s.
 /-- Every case returns the number of bytes. -/
 theorem leave (h : Kept p H layout sp g depth I start s.mem [(0, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryDataSize)) (user : Canonical p)
-    (canonical : link.toNat < 2 ^ 47) (run : Runs n.sized sp g s)
-    (type : s.regs 0 = n.type.1) :
+    (canonical : link.toNat < 2 ^ 47) (run : Runs (Integer.sized n) sp g s)
+    (type : s.regs 0 = (Integer.type n).1) :
     CheckedArrives p s fun u => Runs link (sp + word 8) g u ∧ u.regs 0 = word n.width ∧
       u.regs 3 = 0 ∧ u.mem = s.mem := by
   have ex := code.1
@@ -149,8 +152,8 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {n : Integer} {depth : N
 theorem size_run
     (enter : GoEnter p H depth 24 Size.here btcdAMD64BinaryDataSize I start s) (user : Canonical p)
     (code : Linked p I start (Size.here, btcdAMD64BinaryDataSize))
-    (desc : Constant p I start n.type) (cell : Constant p I start n.size)
-    (type : s.regs 0 = n.type.1) :
+    (desc : Constant p I start (Integer.type n)) (cell : Constant p I start (Integer.size n))
+    (type : s.regs 0 = (Integer.type n).1) :
     Served p lib (fun t => Back s t ∧ t.regs 0 = word n.width ∧ t.regs 3 = 0 ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 16)] 0 s.mem t.mem) s := by
   have k := Kept.opening (L := Size.layout) (d := depth) enter (Nat.zero_add _).le (by decide)

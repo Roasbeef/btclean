@@ -54,8 +54,10 @@ private theorem texts : ∀ t ∈ Digest.codeParts,
   decide +kernel
 
 /-- One library, one view of the heap and one image meet all runtime contracts
-of a P2SH spend, for all allowances of the other calls. -/
-theorem exists_services (pool : Word → BitVec 8) (V E : Service) (e fee e' k : Nat) :
+of a P2SH spend, for all allowances of the other calls, when the check of a
+signature allows no cache object. -/
+theorem exists_services (pool : Word → BitVec 8) (V E : Service) (e fee e' k : Nat)
+    (none : ∀ I m sc, V.allows I m sc → sc = 0) :
     ∃ (p : Permissions) (A : GoBump writerAssert) (S : Service),
       ScriptHash.Services p (library A) A.strict S V E e fee e' 32 k ∧
         Concats p (library A) A.strict :=
@@ -65,6 +67,6 @@ theorem exists_services (pool : Word → BitVec 8) (V E : Service) (e fee e' k :
       refine ⟨even, by omega, fun i hi => ?_⟩
       change (t.1 + BitVec.ofNat 64 i).toNat < 0xa00000
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
-      omega) le_rfl⟩
+      omega) le_rfl (SigCache.checks_nil none verifies)⟩
 
 end BtcLean.Impl.ISA.RV64.Runtime

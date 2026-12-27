@@ -21,7 +21,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (Budgeted SimpleOpcode SimpleScript)
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend hiding Linked
 
@@ -52,19 +52,20 @@ theorem simpleBudget {n : Nat} {code : List UInt8} (h : SimpleScript n code) :
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base : Memory} {cell exec out table tx cache : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k cap tokens : Nat} {rows : List StackRow} {u : State}
-  {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
+  {post : State → Prop} {ctx : CheckContext} {flags : Script.Flags} {version : SigVersion}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {weight : Int}
 
 /-- EvalScript has the result of the reference interpreter on every script of
 these opcodes. -/
 theorem evalSimple (services : Services p H lib S base encode pair)
     (fixed : EvalCaller p H lib S base u.mem cell E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base E exec out cap rows mine
       (k + (24 * tokens + wide rows.length)) u)
     (simple : SimpleScript tokens E.code) (few : rows.length ≤ 4000000)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem E mine k
-      (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
+      (Script.eval flags version (ctx.spendChecker.signatureChecker none none) weight E.code
+        (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=
   evalScript (fun _ => simpleRuns) services fixed spend entry (simpleBudget simple) few
     (Spend.eval_ne_invalidNumber (by rcases spend.ecdsa with eq | eq <;> rw [eq] <;> rfl)

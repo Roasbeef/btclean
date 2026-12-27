@@ -36,6 +36,25 @@ theorem Exited.back (h : Exited j w' link good heap t)
   exact ⟨h.pc, h.stack.trans (by rw [went.same.1]), h.thread.trans went.same.2.1, h.verdict, _,
     went.spent_trans (w' := w') spent⟩
 
+/-- The same for a loop that writes other ranges too. -/
+theorem Over.back {ex : List (Word × Nat)}
+    (h : Over j w' link (ex ++ stretchWords j w') good heap t)
+    (went : Went (j.under 256) w w' cost m heap) :
+    Over j w link (ex ++ stretchWords j w) good m t := by
+  obtain ⟨more, spent⟩ := h.spent
+  have split (v : Turn) : ex ++ stretchWords j v =
+      (ex ++ (v.a.sp + word 8, 8) :: stillWords j.pl.vm) ++
+        cells j.pl v.conds v.room j.ctx.sigVersion := (List.append_assoc _ _ _).symm
+  rw [split] at spent
+  have first : GoSpent j.H w.a.sp (stretchWords j w) cost m heap := loop_stretch went.spent
+  refine ⟨h.pc, h.stack.trans (by rw [went.same.1]), h.thread.trans went.same.2.1, h.verdict,
+    cost + more, ?_⟩
+  rw [split]
+  exact went.joined (first.wider (fun q one => (split w ▸ List.mem_append_right ex one :
+    q ∈ (ex ++ (w.a.sp + word 8, 8) :: stillWords j.pl.vm) ++
+      cells j.pl w.conds w.room j.ctx.sigVersion)) le_rfl)
+    (by rw [went.same.1]; exact fun _ => id) spent
+
 /-- The exit after changes that the loop may make. -/
 theorem Exited.after (h : Exited j w link good heap t)
     (s : GoSpent j.H w.a.sp (stretchWords j w) cost m heap) : Exited j w link good m t := by

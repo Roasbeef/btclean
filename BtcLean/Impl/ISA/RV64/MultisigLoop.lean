@@ -37,7 +37,7 @@ theorem Head.pass
     (moves : Moves p lib) (alloc : Allocates p lib H)
     (make : Creates p lib H) (copies : Clone.Copies p lib H) (hashes : Digest.Hashes p lib H S)
     (boxes : Boxes p lib H) (parses : Ecdsa.Parses p lib H V)
-    (verifies : Ecdsa.Verifies p lib H V) :
+    (checks : SigCache.Checks p lib H V) :
     Served p lib (Passed p H I sp depth c flags ctx start keys sigs recs src cap script code
       (cost + passCost H S V wireFee c code.length start) i j) s := by
   refine .block (at_.load env frame turn) fun t loaded => ?_
@@ -53,7 +53,7 @@ theorem Head.pass
         (cost + passCost H S V wireFee c code.length start) i j) v := fun v parsed => by
     rcases parsed with ⟨fine, asking⟩ | ⟨next, head, same⟩ | ⟨failed, err⟩
     · exact (asking.judge env frame turn last fine signs segwit codeParses
-        (by unfold passCost; omega) room moves alloc make copies hashes parses verifies).mono
+        (by unfold passCost; omega) room moves alloc make copies hashes parses checks).mono
         fun w moved => .inl moved
     · exact .done (.inl ⟨next, head.raise (by unfold passCost; omega), same⟩)
     exact .done (.inr ⟨failed.raise (by unfold passCost; omega), err⟩)
@@ -130,7 +130,7 @@ theorem Head.walk
     (moves : Moves p lib) (alloc : Allocates p lib H)
     (make : Creates p lib H) (copies : Clone.Copies p lib H) (hashes : Digest.Hashes p lib H S)
     (boxes : Boxes p lib H) (parses : Ecdsa.Parses p lib H V)
-    (verifies : Ecdsa.Verifies p lib H V) :
+    (checks : SigCache.Checks p lib H V) :
     Served p lib (Walkout p H I sp depth c flags ctx start keys sigs recs src cap script code
       (cost + n * passCost H S V wireFee c code.length start) i j) s := by
   induction n generalizing i j cost s with
@@ -147,7 +147,7 @@ theorem Head.walk
         by omega⟩
     rw [Nat.succ_mul] at room ⊢
     refine (at_.pass env frame turn signs segwit codeParses (by omega) moves alloc make copies
-      hashes boxes parses verifies).bind fun t passed => ?_
+      hashes boxes parses checks).bind fun t passed => ?_
     rcases passed with ⟨next, head, same⟩ | ⟨failed, err⟩
     · have rest := ih head (by omega) (by omega)
       unfold Walkout at rest ⊢

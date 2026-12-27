@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Direct
+import BtcLean.Impl.ISA.GrownBuffer
 import BtcLean.Impl.ISA.X86.BufferHead
 import BtcLean.Impl.ISA.X86.GrowNeeds
 
@@ -17,8 +18,8 @@ import BtcLean.Impl.ISA.X86.GrowNeeds
 namespace BtcLean.Impl.ISA.X86.BufferGrow
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.BufferGrow (header)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
-open BtcLean.Impl.ISA.Segwit (Fields)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word word_signed word_sub)
 
@@ -29,10 +30,6 @@ abbrev here : Word := btcdAMD64BufferGrowBase
 
 /-- The frame of the method and its two argument slots. -/
 abbrev layout : Layout := ⟨48, 16⟩
-
-/-- The fields of a buffer without read bytes. -/
-def header (ptr : Word) (len room : Nat) : Fields :=
-  [(0, 8, ptr), (8, 8, word len), (16, 8, word room), (24, 8, 0)]
 
 variable {p : Permissions} {H : GoHeap} {rs : List (Word × Nat)} {sp g link o ptr a : Word}
   {depth cost len room n new : Nat} {I : Word → Prop} {start first : Memory} {s : State}

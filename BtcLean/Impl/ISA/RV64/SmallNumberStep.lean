@@ -41,7 +41,7 @@ theorem inner_all {o : Word} {k : Nat} (fits : o.toNat + k ≤ 2 ^ 64) : Span (I
 
 /-- What PushInt works on when the loop calls it. -/
 def pushGround (p : Permissions) (H : GoHeap) (g : Word) (I : Word → Prop) (m : Memory)
-    (vm main : Word) : Ground := ⟨p, H, g, Rimmed I vm, m, vm, main⟩
+    (vm main : Word) : Ground := ⟨p, H, g, Rimmed I vm, m, vm, main, 1003⟩
 
 /-- The frame of the dispatcher. -/
 theorem dispatchFrame (w : World p H I m old g vm pair main depth) (deep : 176 ≤ depth) :
@@ -87,13 +87,15 @@ theorem pushStage {n : Word} (w : World p H I m old g vm pair main depth)
     have := header.2.2
     rwa [BitVec.add_assoc] at this
   have first : readLE m (vm + 288) 8 = main := by simpa using header.1
-  exact ⟨two, aligned, own.read, fixed, ⟨first, limit, mode⟩, depth', rows',
+  exact ⟨two, aligned, own.read, fixed, ⟨first, limit, mode⟩,
+    (by decide : 1003 ≤ 1003 ∧ 1003 < 2 ^ 31),
+    depth', rows',
     apart.flip.storeField 296 8 (by decide)⟩
 
 /-- The premises of PushInt after some steps of the loop. -/
 theorem pushCode {J : Word → Prop} {heap : Memory}
-    (h : PushCode ⟨p, H, g, I, m, vm, main⟩ lib) (sub : ∀ x, I x → J x)
-    (same : ∀ x, I x → heap x = m x) : PushCode ⟨p, H, g, J, heap, vm, main⟩ lib where
+    (h : PushCode ⟨p, H, g, I, m, vm, main, 1003⟩ lib) (sub : ∀ x, I x → J x)
+    (same : ∀ x, I x → heap x = m x) : PushCode ⟨p, H, g, J, heap, vm, main, 1003⟩ lib where
   text := Linked.move h.text sub same
   jump := Linked.move h.jump sub same
   make := Linked.move h.make sub same
@@ -105,7 +107,7 @@ theorem pushCode {J : Word → Prop} {heap : Memory}
 
 /-- OP_1 as the first opcode of a script pushes the byte one. -/
 theorem oneStep (w : World p H I m old g vm pair main depth)
-    (code : PushCode ⟨p, H, g, I, m, vm, main⟩ lib)
+    (code : PushCode ⟨p, H, g, I, m, vm, main, 1003⟩ lib)
     (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440)
     (script : ParseInput p I m old g data cap bytes)
@@ -134,7 +136,7 @@ theorem oneStep (w : World p H I m old g vm pair main depth)
   refine pushInt (G := pushGround p H g I h.mem vm main) (d := depth - 176) (items := []) (n := 1)
     (pushCode code (fun _ mem => .inl (.inl mem)) frame1.same)
     ⟨pc, by rw [link]; decide, thread, top ▸ stage⟩ (by omega)
-    ⟨count0, by decide, trivial, by simp⟩ (by decide) self arg (by decide)
+    ⟨count0, Nat.zero_le _, trivial, by simp⟩ (show 0 < 1003 by decide) self arg (by decide)
     (by change H.charge 9 ≤ H.room h.mem; omega) fun t back spent pushed => ?_
   dsimp only [pushGround] at spent pushed
   rw [top] at spent

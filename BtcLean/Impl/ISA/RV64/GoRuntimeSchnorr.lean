@@ -40,7 +40,7 @@ theorem schnorr : SchnorrCalls p (library A) A.strict depth most fee where
     unfold plan
     dsimp only
     rw [e.pc]
-    iterate 25 rw [ite_eq_right (by decide)]
+    iterate 20 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl, slice.bytes]
   sig I start sig s e slice _ _ := by
     refine reply (x := bit (!Schnorr.sigParses sig)) (y := 0) ?_
@@ -48,7 +48,7 @@ theorem schnorr : SchnorrCalls p (library A) A.strict depth most fee where
     unfold plan
     dsimp only
     rw [e.pc]
-    iterate 26 rw [ite_eq_right (by decide)]
+    iterate 21 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl, slice.bytes]
   verify I start key sig hash s e keyAt sigAt hashAt _ _ _ _ _ := by
     refine reply (x := bit (Secp256k1.Schnorr.verify key hash sig)) (y := 0) ?_
@@ -56,7 +56,7 @@ theorem schnorr : SchnorrCalls p (library A) A.strict depth most fee where
     unfold plan
     dsimp only
     rw [e.pc]
-    iterate 27 rw [ite_eq_right (by decide)]
+    iterate 22 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl, keyAt.bytes, sigAt.bytes, hashAt.bytes]
 
 /-- The library converts the error of a Taproot signature. -/

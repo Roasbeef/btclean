@@ -40,8 +40,9 @@ theorem size_runs (deep : 168 ≤ j.need)
   obtain ⟨items, o⟩ := e.opened (n := 40) text (by decide)
   have room := o.room
   have few := o.few
+  have one : adds v.op = 1 := by rw [op]; rfl
   have done {t : State} {cost : Nat} (back : Back s t) (le : cost ≤ j.fee)
-      (spent : GoSpent j.H (s.regs 2) (ranges (j.pl.vm + 288) j.pl.main 1003 ++
+      (spent : GoSpent j.H (s.regs 2) (ranges (j.pl.vm + 288) j.pl.main j.pl.rows ++
         [(s.regs 2 + 8, 40)]) cost s.mem t.mem)
       (h : Answer (ground j v s.mem) s.mem (sizeRule v.data.bytes (items.map Item.bytes))
         (t.regs 10) t.mem) : Back s t ∧
@@ -72,7 +73,8 @@ theorem size_runs (deep : 168 ≤ j.need)
     have short := (o.stack.2.2.2 x (.head _)).2.2.1
     refine (b.turn k).pushInt (G := ground j v s.mem) (n := x.bytes.length) g.stage
       (fun x mem => item_kept (o.stack.2.2.2 x mem) fun x mine => ⟨mine, same x mine⟩) at_ push
-      (by decide) (by omega) r10 (by rw [r11, BitVec.ofInt_natCast]) (by omega) (by omega)
+      (by decide) (by omega) r10 (by rw [r11, BitVec.ofInt_natCast]) (by omega)
+      (by change _ < j.pl.rows; omega)
       (by rw [charge, space]; omega) (by simp [Segwit.Avoid, Layout.top]) (by decide) (by decide)
       fun t run pushed last => ?_
     refine .block (Size.ends last text o.enter.even run) fun v ⟨run, same, r10⟩ => .done ?_

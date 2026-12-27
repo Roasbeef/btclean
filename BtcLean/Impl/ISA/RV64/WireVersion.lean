@@ -24,13 +24,14 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Wire (Sink)
 open BtcLean.Impl.ISA.RV64.Execute
 open BtcLean.Serialize
 
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S : Spot} {msg : List UInt8}
-  {tx : Word} {e fee : Nat} {s : State} {m heap : Memory} {sp : Word}
+  {tx : Word} {e : Nat} {s : State} {m heap : Memory} {sp : Word}
 
 private theorem frame_stores (link table receiver ptr : Word) :
     Changes (zone sp 112 56) m (versionFrame m sp link table receiver ptr) := by
@@ -75,16 +76,17 @@ private theorem saved_args : Args S tx (versionArgs m S.sp tx S.tab S.d S.b) := 
 /-- Every run from the entry writes the version and reaches the input count. -/
 theorem version_run (pen : Pen p H S 64 msg s.mem) (pc : s.pc = btcdRV64TxEncodeBodyBase)
     (stack : s.regs 2 = S.sp) (thread : s.regs 27 = S.g)
-    (calls : ShaWrites p lib H e fee) (deep : e + 112 ≤ S.depth)
-    (code : ∀ t ∈ texts, Linked p S.I S.start t) (whole : Tx p S tx) (body : s.regs 10 = tx)
+    (serves : S.Serves p lib H e) (plain : S.kind = .digest)
+    (deep : e + 112 ≤ S.depth) (code : ∀ t ∈ bodies, Linked p S.I S.start t)
+    (whole : Tx p S tx) (body : s.regs 10 = tx)
     (table : s.regs 11 = S.tab) (digest : s.regs 12 = S.d) (protocol : s.regs 13 = 0)
     (mode : s.regs 14 = 1) (buffer : s.regs 15 = S.b) (len : s.regs 16 = 8)
     (cap : s.regs 17 = 8) (short : msg.length < 2 ^ 60) :
     Served p lib (fun t => t.pc = btcdRV64TxEncodeBodyBase + 234 ∧
       Hold p H (S.push 112) (s.regs 1) s.mem tx
         (msg ++ Codec.encode (TxRead.body S.start tx).version) t) s := by
-  have own := code (btcdRV64TxEncodeBodyBase, btcdRV64TxEncodeBody) (by simp [texts])
-  have sha := code (btcdRV64ShaWriteBase, btcdRV64ShaWrite) (by simp [texts])
+  have own := code (btcdRV64TxEncodeBodyBase, btcdRV64TxEncodeBody) (by simp [bodies, texts])
+  have fee := Sink.free plain
   have o := pen.opens (k := 112) (n := 56) stack thread own.1 (by omega) (by omega) rfl le_rfl
   have loaded {m : Memory} {out : List UInt8}
       (h : Desk p H (S.push 112) 112 56 (s.regs 1) s.mem 0 out m) := own.now h.pen.frame
@@ -125,9 +127,10 @@ theorem version_run (pen : Pen p H S 64 msg s.mem) (pc : s.pc = btcdRV64TxEncode
     exact versionBytes_frame _ _ a n fun i hi => Nat.le_trans (by decide) (away i hi)
   have args := args.kept fun off w _ fits => desk.pen.buffer framed fits
   have desk := desk.fill framed
-  have method := desk.pen.method
+  have method := desk.pen.method serves
   have call := serializerVersionCall (r := v.regs) (loaded desk) own.1
     (by rw [v11, u11, t11, table]; exact method.1) (by rw [v11, u11, t11, table]; exact method.2)
+    (S.push 112).site
   refine Served.block (from_pc vpc call) fun w ⟨wpc, w1, w2, w27, _, w10, w11, w12, w13, wm⟩ => ?_
   have form : ShaReply.argument v.mem S.b 4 =
       Codec.encode (TxRead.body S.start tx).version := by
@@ -137,17 +140,19 @@ theorem version_run (pen : Pen p H S 64 msg s.mem) (pc : s.pc = btcdRV64TxEncode
   have four : (Codec.encode (TxRead.body S.start tx).version).length = 4 :=
     encodeBitVecLE_length 4 _
   have src := desk.pen.source (l := 4) (by decide)
-  refine desk.write (cap := 8) (input := Codec.encode (TxRead.body S.start tx).version) calls
-    (by change _ ≤ S.depth - 112; omega) (by decide) sha wpc (by rw [w1]; decide)
+  refine desk.write (cap := 8) (input := Codec.encode (TxRead.body S.start tx).version) serves
+    (by change _ ≤ S.depth - 112; omega) (by decide) wpc (by rw [w1]; decide)
     (w2.trans (v2.trans u2)) (w27.trans (v27.trans (u27.trans (t27.trans thread))))
     (w10.trans (v12.trans (u12.trans (t12.trans digest))))
     (w11.trans (v15.trans (u15.trans (t15.trans buffer)))) (by rw [w12, four]; rfl)
     (by rw [w13, v17, u17]; rfl) (by omega) wm (by rw [four]; exact src.1)
-    (by rw [four]; exact src.2) (by rw [four]; exact form) (by omega)
-    fun x xpc x2 x27 x11 _ effect after => ?_
+    (by rw [four]; exact src.2) (by rw [four]; exact form)
+    (Sink.wide plain (by rw [four]; omega))
+    (by change 0 + S.kind.fee ≤ _; omega) fun x xpc x2 x27 x11 effect after => ?_
   have args := args.kept fun off w high fits =>
     desk.hold effect (off := off) (w := w) (by omega) fits
   have desk := after
+  rw [show 0 + (S.push 112).kind.fee = 0 from (Nat.zero_add _).trans fee] at desk
   have base := serializerBase (r := x.regs) (sp := (S.push 112).sp) (loaded desk) own.1
     (o.read 176 (by decide)) o.aligned x2 ((o.safe 176 (by decide)).storeField 96 8 (by decide))
     (o.write 176 (by decide)) x11 (by rw [args.mode]; rfl)

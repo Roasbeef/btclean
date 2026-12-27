@@ -15,25 +15,25 @@ namespace BtcLean.Impl.ISA.X86.ScriptHash
 
 open BtcLean.Impl.ISA.Core (program_notHash)
 open BtcLean.Impl.ISA.Spend (SimpleScript versionZeroScript)
-open BtcLean.Script (SpendContext verifyScript verifyWitnessProgram)
+open BtcLean.Script (SpendChecker verifyScriptBy verifyWitnessProgramBy)
 
-variable {ctx : SpendContext} {flags : Script.Flags} {sig lock program : List UInt8}
+variable {sc : SpendChecker} {flags : Script.Flags} {sig lock program : List UInt8}
   {witness stack rows : List (List UInt8)} {version : Nat}
 
 /-- The rule for a locking script that is a witness program, once both scripts
 have run. -/
 theorem verify_program (on : flags.witness = true)
     (some : Script.witnessProgram? lock = some (version, program))
-    (first : Script.eval flags .base (ctx.signatureChecker none none) 0 sig [] = .ok stack)
-    (second : Script.eval flags .base (ctx.signatureChecker none none) 0 lock stack = .ok rows)
+    (first : Script.eval flags .base (sc.signatureChecker none none) 0 sig [] = .ok stack)
+    (second : Script.eval flags .base (sc.signatureChecker none none) 0 lock stack = .ok rows)
     (top : topTrue rows = true) :
-    verifyScript flags ctx sig lock witness =
-      if sig = [] then verifyWitnessProgram flags ctx witness version program false
+    verifyScriptBy flags sc sig lock witness =
+      if sig = [] then verifyWitnessProgramBy flags sc witness version program false
       else .error .witnessMalleated := by
-  unfold verifyScript
+  unfold verifyScriptBy
   rw [legacyStacks_top first second, top, on, some, program_notHash some]
   by_cases empty : sig = []
-  · cases verdict : verifyWitnessProgram flags ctx witness version program false <;>
+  · cases verdict : verifyWitnessProgramBy flags sc witness version program false <;>
       simp [empty, verdict, bind, Except.bind, Except.map]
   · simp [empty, bind, Except.bind]
 

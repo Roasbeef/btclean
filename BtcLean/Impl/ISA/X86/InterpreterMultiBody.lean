@@ -20,14 +20,14 @@ open BtcLean.Impl.ISA.Core.SecpParse (Faithful)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (Context SigVersion SpendContext)
+open BtcLean.Script (Context SigVersion CheckContext)
 open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start first : Memory} {fs old out table tx cache : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k n i keys sigs room outCap : Nat}
   {last : List UInt8} {rows : List StackRow} {q : Nat → Word} {u : State}
-  {post : State → Prop} {ctx : SpendContext} {c : Context} {verify : Bool}
+  {post : State → Prop} {ctx : CheckContext} {c : Context} {verify : Bool}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- What the reference does after the match. The dummy element is the one
@@ -45,9 +45,9 @@ def Finish (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State �
 theorem bodyPhase (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (helpers : StackHelpers p base) (answers : Answers p H S base)
-    (checker : c.checker = ctx.signatureChecker none none)
+    (checker : c.checker = ctx.spendChecker.signatureChecker none none)
     (ph : Phase p H lib S base start fs E mine (k + 402) first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
+    (spend : EvalSpend p H lib S base E table tx cache ctx c.flags c.sigVersion)
     (within : E.separator ≤ E.code.length) (few : keys ≤ 20) (good : sigs ≤ keys)
     (enough : keys + 3 + sigs ≤ rows.length)
     (dropAt : readLE first (E.sp + 28#64) 4 = word (keys + 2))

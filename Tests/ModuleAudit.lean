@@ -1,4 +1,5 @@
 import ModuleAudit
+import Tests.ModuleAuditFixtures.CodeVariable
 import Tests.ModuleAuditFixtures.PrivateTypes
 import Tests.ModuleAuditFixtures.Misplaced
 import Tests.ModuleAuditFixtures.AmbiguousClass
@@ -34,6 +35,9 @@ elab "#assert_module_audit_fixtures" : command => do
   let rule1 := _root_.ModuleAudit.rule1Violations fixturePolicy env
   unless rule1.size = 1 do
     throwError "expected exactly one Rule-1 fixture violation; got {rule1.toList}"
+  let rule3 := _root_.ModuleAudit.rule3Violations fixturePolicy env
+  unless rule3.size = 1 && rule3.all (·.contains "code_variable") do
+    throwError "expected exactly one Rule-3 fixture violation; got {rule3.toList}"
   let allowedClusters := { fixturePolicy with
     armRecordClusters := [`Tests.ModuleAuditFixtures.PrivateTypes] }
   unless (_root_.ModuleAudit.rule1Violations allowedClusters env).isEmpty do

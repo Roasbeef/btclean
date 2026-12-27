@@ -132,10 +132,10 @@ theorem AtBlock.fail (h : AtBlock j v off s) (known : ∀ I m, j.extra I m → D
   refine .block (ends code (code.now k.frame) run) fun u ⟨run, bad, same⟩ =>
     .done ⟨back, n, resumes, run, ?_⟩
   rw [rule]
-  refine ⟨?_, by
+  refine .fails ?_ (by
     rw [bad]
     change btcdAMD64ErrorITabBase ≠ 0
-    decide⟩
+    decide)
   rw [same]
   exact (Kept.over (L := dispatchLayout) h.given.frame k (show 104 ≤ v.a.depth by omega)).wider
     (fun r mem => by obtain rfl := List.mem_singleton.mp mem; exact .head _) fee

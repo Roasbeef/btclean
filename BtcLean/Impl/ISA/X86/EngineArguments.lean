@@ -67,12 +67,12 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
   {old fs ra vm pair main alt x : Word}
   {i count room ver : Nat} {sig pk program : List UInt8} {flags : Script.Flags}
   {ctx : SpendContext} {s : State} {hash : Bool} {g : Option ProgramWords} {wit prog cap : Word}
-  {items : List Item} {o : Word × Word}
+  {items : List Item} {o : Word × Word} {sc : Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
 
 namespace EngineBase
 
-variable (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+variable (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
 include h
 
 /-- The record of an input has not moved. -/

@@ -43,8 +43,8 @@ theorem After.relink (h : Given j v m) (done : After j v m res err heap) (w : Wo
     (j.H.view n _ fun x mine => same n x (held.records x mine)).1
   have back : j.H.Grown 0 (storeLE 8 m v.a.sp w) m :=
     area_grown held fun x off => (same m x off).symm
-  obtain ⟨spent, result⟩ := done
-  refine ⟨⟨by simpa using (back.trans spent.grown).trans (area_grown held (same heap)),
+  obtain ⟨cost, spent, result⟩ := done
+  refine ⟨cost, ⟨by simpa using (back.trans spent.grown).trans (area_grown held (same heap)),
     fun x safe away => ?_⟩, ?_⟩
   · by_cases inside : (x - v.a.sp).toNat < 8
     · have place : x = v.a.sp + BitVec.ofNat 64 (x - v.a.sp).toNat := by
@@ -60,7 +60,7 @@ theorem After.relink (h : Given j v m) (done : After j v m res err heap) (w : Wo
   cases res with
   | error e => exact result
   | ok new =>
-    obtain ⟨nil, J, conds, room, fresh, place, holds⟩ := result
+    obtain ⟨nil, J, conds, room, less, fresh, place, holds⟩ := result
     have spare : ∀ x, v.I x →
         Outside (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) x := by
       intro x mem r one
@@ -68,7 +68,8 @@ theorem After.relink (h : Given j v m) (done : After j v m res err heap) (w : Wo
       · exact held.off_high (h.frame.off x mem) (by change 8 + 40 ≤ v.a.top; omega)
       · exact (h.holds.owned r one).apart x mem
     have frame := joined_frame h.frame spent spare fresh
-    exact ⟨nil, J, conds, room, by simpa only [live] using fresh, by simpa only [live] using place,
+    exact ⟨nil, J, conds, room, less, by simpa only [live] using fresh, by simpa only [live] using
+      place,
       holds.area frame (same heap)⟩
 
 end BtcLean.Impl.ISA.Loop

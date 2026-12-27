@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)
 open CoreSpend
-open BtcLean.Script (Context ExecState SpendContext)
+open BtcLean.Script (Context ExecState CheckContext)
 open BtcLean.Script.Interpreter (checkSignature codeSeparatorPosition)
 open BtcLean.Secp256k1 (Point)
 open ShaReply (argument)
@@ -118,12 +118,13 @@ private theorem answer_small {sig key : List UInt8} {weight : Int} {e : Word}
 
 /-- The places that the Schnorr check writes. -/
 private theorem schnorr_cases {verdict : Except Script.SpendError Unit} {r : Word × Nat}
-    (mem : r ∈ SchnorrVerdict.report E.err verdict ++ outputCache E.exec ++
+    {idle : List (Word × Nat)}
+    (mem : r ∈ SchnorrVerdict.report E.err verdict ++ (outputCache E.exec ++ idle) ++
       [(schnorrSp E + CheckSchnorr.block.1, CheckSchnorr.block.2)]) :
     r = (E.err, 4) ∨ r = (E.exec + 88#64, 32) ∨ r = (E.exec + 120#64, 1) ∨
-      r = (schnorrSp E + CheckSchnorr.block.1, CheckSchnorr.block.2) := by
+      r = (schnorrSp E + CheckSchnorr.block.1, CheckSchnorr.block.2) ∨ r ∈ idle := by
   simp only [List.mem_append, outputCache, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with (mem | mem | mem) | mem
+  rcases mem with (mem | (mem | mem) | mem) | mem
   · left
     unfold SchnorrVerdict.report at mem
     split at mem
@@ -133,11 +134,12 @@ private theorem schnorr_cases {verdict : Except Script.SpendError Unit} {r : Wor
       · exact List.mem_singleton.mp mem
   · exact .inr (.inl mem)
   · exact .inr (.inr (.inl mem))
-  · exact .inr (.inr (.inr mem))
+  · exact .inr (.inr (.inr (.inr mem)))
+  · exact .inr (.inr (.inr (.inl mem)))
 
 /-- The call of EvalChecksig in a tapscript returns the reference answer. The
 execution data then holds the new budget. -/
-theorem Stage.tapCheck {table tx cache : Word} {ctx : SpendContext} {c : Context}
+theorem Stage.tapCheck {table tx cache : Word} {ctx : CheckContext} {c : Context}
     {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {P : SchnorrPlaces}
     {input : TxIn} {output : TxOut} {annex : Option (List UInt8)} {leaf : Hash256}
     {s : ExecState} {u : State} {post : State → Prop}
@@ -156,7 +158,7 @@ theorem Stage.tapCheck {table tx cache : Word} {ctx : SpendContext} {c : Context
     (outAt : readLE u.mem (E.sp + 8#64) 8 = E.sp + o)
     (next : ∀ v returned, CallSite E.sp u.regs back v →
       v.regs 10 = (if returned then 1 else 0) →
-      Changes (callRanges E o) u.mem v.mem →
+      H.Quiet (callRanges E o) u.mem v.mem →
       (∀ e, checkSignature c s second.bytes row.bytes = .error e →
         returned = false ∧ readLE v.mem E.err 4 = word (Spend.statusCode e).toNat) →
       (∀ bit s', checkSignature c s second.bytes row.bytes = .ok (bit, s') →
@@ -178,6 +180,8 @@ theorem Stage.tapCheck {table tx cache : Word} {ctx : SpendContext} {c : Context
       {a b : Memory} (keep : Changes rs a b) : Changes (callRanges E o) a b := keep.parts sub
   have fromTail : ∀ r ∈ tailRanges E o, ∃ q ∈ callRanges E o, Part r q :=
     fun r mem => tail_call mem
+  have ours : ∀ r ∈ callRanges E o, H.Owned u.mem r.1 r.2 := fun r mem =>
+    h.work.owned ⟨S, List.mem_cons_self, callRanges_part fixed exec tap3 place mem⟩
   have size121 : E.execSize = 121 := ite_eq_left tap3
   have execOut := exec.apart
   have execErr := exec.err tap3
@@ -203,7 +207,7 @@ theorem Stage.tapCheck {table tx cache : Word} {ctx : SpendContext} {c : Context
     rw [after] at budget
     have heldT := tailHeld exec tap3 place held charged budget
     have allT := widen fromTail charged
-    have hT := h.tapChanges fixed exec tap3 place allT
+    have hT := h.tapChanges fixed exec tap3 place (.changes allT ours)
     have topT : t.regs 2 = E.sp := siteT.top.trans (BitVec.sub_add_cancel _ _)
     have r := schnorrRequest (P := P) (leaf := leaf) fixed exec tap3 objects hT hi hj si sj heldT
       siteT.pc topT (by rw [linkT]; exact even_link even) (thisT.trans rfl) sigT lenT keyT keyLenT
@@ -223,10 +227,11 @@ theorem Stage.tapCheck {table tx cache : Word} {ctx : SpendContext} {c : Context
       (some (tapExtension leaf { s with validationWeight := s.validationWeight - 50 }))
       (argument t.mem second.ptr (word second.bytes.length)) (argument t.mem row.ptr 32#64)).isOk
       then 1 else 0 at result
-    dsimp only [tapPlaces] at stored memV given
+    dsimp only [tapPlaces, SchnorrPlaces.spare] at stored memV given
     rw [op1.data, keyData] at result
-    have ref := X86.TapCheckSig.tails_answer (s := s) (ctx := ctx) (annex := annex) (leaf := leaf)
-      tap objects.checker ⟨full, big, size⟩
+    have ref := X86.TapCheckSig.tails_answer (s := s) (sc := ctx.spendChecker) (annex := annex)
+      (leaf := leaf) tap objects.checker ⟨full, big, size⟩
+    rw [Script.CheckContext.spendChecker_checkSchnorr] at ref
     have extEq : tapExtension leaf { s with validationWeight := s.validationWeight - 50 } =
         { tapleafHash := leaf, codeSeparatorPosition := codeSeparatorPosition s } := rfl
     rw [extEq] at result stored memV given
@@ -239,25 +244,32 @@ theorem Stage.tapCheck {table tx cache : Word} {ctx : SpendContext} {c : Context
         (E.exec, 121) := execOut.mono (blockHelper.trans helperPart)
     have cacheIn (o : Word) (i : Nat) (fit : o.toNat + i ≤ 121) :
         Part (E.exec + o, i) (E.exec, 121) := Part.at_ (s := (E.exec, 121)) o i fit
-    have schnorrSub : ∀ r ∈ SchnorrVerdict.report E.err verdict ++ outputCache E.exec ++
+    have hidden := objects.spend.kind.hidden
+    have execOwn : H.Owned t.mem E.exec 121 :=
+      hT.work.owned (r := (E.exec, 121)) ⟨S, List.mem_cons_self, size121 ▸ exec.inside⟩
+    have schnorrSub : ∀ r ∈ SchnorrVerdict.report E.err verdict ++
+        (outputCache E.exec ++ P.idle) ++
         [(schnorrSp E + CheckSchnorr.block.1, CheckSchnorr.block.2)],
-        ∃ q ∈ callRanges E o, Part r q := by
+        ∃ q ∈ callRanges E o ++ P.idle, Part r q := by
       intro r mem
-      rcases schnorr_cases mem with rfl | rfl | rfl | rfl
+      rcases schnorr_cases mem with rfl | rfl | rfl | rfl | own
       · exact ⟨_, by simp [callRanges], .refl⟩
       · exact ⟨(E.exec, 121), by simp [callRanges], cacheIn 88#64 32 (by decide)⟩
       · exact ⟨(E.exec, 121), by simp [callRanges], cacheIn 120#64 1 (by decide)⟩
       · exact ⟨_, by simp [callRanges], blockHelper⟩
-    have keepV : Changes (callRanges E o) u.mem v.mem := allT.trans (widen schnorrSub memV)
+      · exact ⟨r, List.mem_append_right _ own, .refl⟩
+    have keepV : H.Quiet (callRanges E o) u.mem v.mem :=
+      hidden.quiet ((allT.mono fun _ => List.mem_append_left _).trans (memV.parts schnorrSub)) ours
     have readV (o : Word) (i : Nat) (fit : o.toNat + i ≤ 121)
         (one : SlotsApart (88#64, 32) (o, i)) (two : SlotsApart (120#64, 1) (o, i)) :
         readLE v.mem (E.exec + o) i = readLE t.mem (E.exec + o) i := by
       refine memV.read (Clear.apart (r := (E.exec + o, i)) fun q mem => ?_)
-      rcases schnorr_cases mem with rfl | rfl | rfl | rfl
+      rcases schnorr_cases mem with rfl | rfl | rfl | rfl | own
       · exact execErr.symm.mono_right (cacheIn o i fit)
       · exact one.spots
       · exact two.spots
       · exact blockOut.mono_right (cacheIn o i fit)
+      · exact (hidden.apart (r := (E.exec, 121)) execOwn own).mono_right (cacheIn o i fit)
     have siteV : CallSite E.sp u.regs back v :=
       ⟨pcV.trans (linkT.trans rfl), topV.trans topT,
         fun j mem => (keptV j mem).trans (siteT.kept j mem)⟩
@@ -276,19 +288,23 @@ theorem Stage.tapCheck {table tx cache : Word} {ctx : SpendContext} {c : Context
         cases eq
         refine ⟨rfl, ?_, by rw [after]⟩
         have outRange : Part (E.sp + o, 1) E.range := outFrame place
-        have outClear : Clear (SchnorrVerdict.report E.err (.ok ()) ++ outputCache E.exec ++
+        have outOwn : H.Owned t.mem (E.sp + o) 1 := hT.work.owned (r := (E.sp + o, 1))
+          ⟨S, List.mem_cons_self, outRange.trans fixed.frame.inside⟩
+        have outClear : Clear (SchnorrVerdict.report E.err (.ok ()) ++
+            (outputCache E.exec ++ P.idle) ++
             [(schnorrSp E + CheckSchnorr.block.1, CheckSchnorr.block.2)]) (E.sp + o) 1 := by
           refine Clear.apart (r := (E.sp + o, 1)) fun q mem => ?_
-          rcases schnorr_cases mem with rfl | rfl | rfl | rfl
+          rcases schnorr_cases mem with rfl | rfl | rfl | rfl | own
           · exact (fixed.errApart.mono outRange).symm
           · exact (execOut.mono outRange).symm.mono (cacheIn 88#64 32 (by decide))
           · exact (execOut.mono outRange).symm.mono (cacheIn 120#64 1 (by decide))
           · exact ((outHelper place).mono_right blockHelper).symm
+          · exact hidden.apart (r := (E.sp + o, 1)) outOwn own
         rw [memV.read outClear, byte, ite_eq_right full]
         rfl
     · rw [after]
       refine heldT.stores memV (fun r mem => ?_) ?_ ?_ ?_
-      · rcases schnorr_cases mem with rfl | rfl | rfl | rfl
+      · rcases schnorr_cases mem with rfl | rfl | rfl | rfl | own
         · exact .inl execErr.symm
         · have k := Part.at_ (s := (E.exec + 80#64, 41)) 8#64 32
             (by decide : (8#64).toNat + 32 ≤ 41)
@@ -299,6 +315,7 @@ theorem Stage.tapCheck {table tx cache : Word} {ctx : SpendContext} {c : Context
           rw [BitVec.add_assoc] at k
           exact .inr (.inr k)
         · exact .inl blockOut
+        · exact .inl (hidden.apart (r := (E.exec, 121)) execOwn own)
       · exact (readV 36#64 4 (by decide) (by decide) (by decide)).trans heldT.separator
       · exact (readV 80#64 8 (by decide) (by decide) (by decide)).trans heldT.budget
       · intro hash some
@@ -332,9 +349,10 @@ theorem Stage.tapCheck {table tx cache : Word} {ctx : SpendContext} {c : Context
         exact (tailHeld exec tap3 place held charged budget).changes
           (storeLE_changes (a := E.err) (n := 4) (v := e)) (List.forall_mem_singleton.mpr
             execErr.symm)
-      refine next t false (siteOf site) (by rw [r10T]; rfl) keepT (fun e0 eq => ⟨rfl, ?_⟩)
+      refine next t false (siteOf site) (by rw [r10T]; rfl) (.changes keepT ours)
+        (fun e0 eq => ⟨rfl, ?_⟩)
         (fun bit s' eq => by rw [eq'] at eq; cases eq) heldT
-        (h.tapChanges fixed exec tap3 place keepT)
+        (h.tapChanges fixed exec tap3 place (.changes keepT ours))
       rw [eq'] at eq
       cases eq
       rw [memT]
@@ -354,9 +372,10 @@ theorem Stage.tapCheck {table tx cache : Word} {ctx : SpendContext} {c : Context
           · cases ans
           · cases ans; rfl
       have all := widen fromTail charged
-      refine next t true (siteOf site) (by rw [r10T]; rfl) all
+      refine next t true (siteOf site) (by rw [r10T]; rfl) (.changes all ours)
         (fun e0 eq => by rw [ref] at eq; cases eq) (fun bit' s' eq => ?_)
-        (tailHeld exec tap3 place held charged budget) (h.tapChanges fixed exec tap3 place all)
+        (tailHeld exec tap3 place held charged budget) (h.tapChanges fixed exec tap3 place
+          (.changes all ours))
       rw [ref] at eq
       cases eq
       refine ⟨rfl, ?_, rfl⟩

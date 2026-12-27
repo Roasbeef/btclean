@@ -22,11 +22,10 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 
 /-- The pinned ranges, each of them once. -/
 def images : List (Word × Array (BitVec 8)) :=
-  HashDriver.texts ++ Wire.texts ++ Wire.borrowTexts ++ Wire.deferTexts ++ Wire.fastTexts ++
+  HashDriver.texts ++ Wire.texts ++ Wire.borrowTexts ++ Wire.deferTexts ++ Wire.tagTexts ++
     [(btcdRV64CalcSignatureHashFuncBase, btcdRV64CalcSignatureHashFunc),
       (btcdRV64BinaryWriteTrampolineBase, btcdRV64BinaryWriteTrampoline),
-      (btcdRV64BinaryWriteBase, btcdRV64BinaryWrite),
-      (btcdRV64BinaryDataSizeBase, btcdRV64BinaryDataSize)] ++ constantParts
+      (btcdRV64PutUint32Base, btcdRV64PutUint32)] ++ constantParts
 
 private theorem sizes_apart : Pinned.Separate (Pinned.sizes images) := by
   decide +kernel
@@ -50,9 +49,9 @@ def linked (H : GoHeap) (pool : Word → BitVec 8) (e fee : Nat) : Service where
 theorem parts {t : Word × Array (BitVec 8)} (mem : t ∈ codeParts ++ constantParts) :
     t ∈ images := by
   simp only [codeParts, Wire.closureTexts, Wire.encodeTexts, Wire.tagTexts, Wire.borrowTexts,
-    Wire.deferTexts, Wire.texts, Wire.fastTexts, List.cons_append, List.nil_append, List.mem_append,
+    Wire.deferTexts, Wire.texts, List.cons_append, List.nil_append, List.mem_append,
     List.mem_cons, List.not_mem_nil, or_false] at mem
-  simp only [images, Wire.borrowTexts, Wire.deferTexts, Wire.texts, Wire.fastTexts,
+  simp only [images, Wire.borrowTexts, Wire.deferTexts, Wire.texts, Wire.tagTexts,
     List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
   tauto
 

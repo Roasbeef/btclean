@@ -28,14 +28,15 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The inputs of the opcode with their values in the memory `start`. The
-signature cache is off. -/
+signature cache of the engine is one that `C` allows. -/
 structure Env (p : Permissions) (I : Word → Prop) (c : Call) (cur : Cursor) (index : Nat)
-    (flags : Script.Flags) (script : List UInt8) (start : Memory) : Prop
+    (flags : Script.Flags) (script : List UInt8) (start : Memory)
+    (C : Word → Prop := (· = 0)) : Prop
     extends Base p I c start where
   /-- The script flags. -/
   flags : readLE start c.vm 4 = Spend.flagWord flags
-  /-- The signature cache is nil. -/
-  cache : readLE start (c.vm + 88) 8 = 0
+  /-- The signature cache is one that `C` allows. -/
+  cache : C (readLE start (c.vm + 88) 8)
   /-- The signed input. -/
   index : readLE start (c.vm + 72) 8 = word index
   /-- The scripts of the engine. -/
@@ -75,20 +76,22 @@ structure Env (p : Permissions) (I : Word → Prop) (c : Call) (cur : Cursor) (i
   counts : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length
   /-- The limit of the operations of a script. -/
   ops : c.ops + c.keys.length ≤ 201
-  /-- The limit of the main stack. -/
-  height : c.below + c.items.length ≤ 1000
+  /-- The array of the main stack has room for the items. -/
+  height : c.below + c.items.length ≤ c.rows ∧ c.rows < 2 ^ 31
 
 /-- An operand of the full stack. -/
-theorem Env.operand {p : Permissions} {I : Word → Prop} {c : Call} {cur : Cursor} {index i : Nat}
+theorem Env.operand {p : Permissions} {I : Word → Prop} {C : Word → Prop} {c : Call} {cur : Cursor}
+    {index i : Nat}
     {flags : Script.Flags} {script : List UInt8} {start : Memory} {x : Item}
-    (env : Env p I c cur index flags script start) (at_ : c.items[i]? = some x) :
+    (env : Env p I c cur index flags script start C) (at_ : c.items[i]? = some x) :
     ISA.Multisig.Operand p I c.main start (c.below + i) x := by
   have := (List.getElem?_eq_some_iff.mp at_).1
   have := env.height
   exact ⟨by omega, (env.rows i x at_).1, (env.rows i x at_).2,
     env.items x (List.mem_of_getElem? at_)⟩
 
-variable {p : Permissions} {H : GoHeap} {a : StackArea} {g x : Word} {I : Word → Prop} {n : Nat}
+variable {p : Permissions} {H : GoHeap} {a : StackArea} {g x : Word} {I : Word → Prop}
+  {C : Word → Prop} {n : Nat}
   {start m : Memory}
 
 /-- An input can be read during the whole opcode. -/

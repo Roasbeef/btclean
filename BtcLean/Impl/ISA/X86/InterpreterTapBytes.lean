@@ -18,12 +18,12 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (Context SpendContext)
+open BtcLean.Script (Context CheckContext)
 open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base m heap : Memory} {a : Word} {E E' : EvalCall} {P : SchnorrPlaces}
-  {ctx : SpendContext} {input : TxIn} {output : TxOut} {annex : Option (List UInt8)}
+  {ctx : CheckContext} {input : TxIn} {output : TxOut} {annex : Option (List UInt8)}
   {leaf : Hash256} {c : Context} {encode : Point → Vector UInt8 64} {weight : Int}
 
 /-- A field of the execution data reads the same. -/

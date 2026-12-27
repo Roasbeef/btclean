@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.LoopLink
+import BtcLean.Impl.ISA.X86.LoopAtDecoded
 import BtcLean.Impl.ISA.X86.LoopExecuteBlocks
 import BtcLean.Impl.ISA.X86.LoopExecuteErrors
 import BtcLean.Impl.ISA.X86.LoopExecuteParts
-import BtcLean.Impl.ISA.X86.LoopOpcode
 /-!
   # btcd's executeOpcode on x86-64 for every opcode
 
@@ -28,39 +28,42 @@ open BtcLean.Script (Opcode)
 
 set_option maxRecDepth 65536
 
-/-- The state at the entry of executeOpcode. -/
-structure AtExecute (j : Job) (v : Visit) (s : State) : Prop where
-  /-- Execution is at the entry, with the stack pointer and the goroutine. -/
-  run : Runs btcdAMD64ExecuteOpcodeBase v.a.sp v.g s
-  /-- The return address is canonical. -/
-  canonical : (readLE s.mem v.a.sp 8).toNat < 2 ^ 47
-  /-- The permitted addresses are user addresses. -/
-  user : Canonical j.p
-  /-- The arguments. -/
-  args : dispatchArgs j.pl.vm (record btcdAMD64OpcodesBase v.op) v.data s.regs
-  /-- The memory. -/
-  fetched : Fetched j v s.mem
+/-- The state at the entry of executeOpcode if the stacks have room for the opcode. -/
+structure AtExecute (j : Job) (v : Visit) (s : State) : Prop extends AtDecoded j v s where
+  /-- The arrays of the two stacks have room for the opcode. -/
+  small : Roomy j.pl v.st v.op
 
 variable {j : Job} {v : Visit} {lib : Library} {m mid : Memory} {d : Nat} {s t : State}
 
-/-- The result of the method at its return. -/
-def Executed (j : Job) (v : Visit) (m : Memory) (t : State) : Prop :=
-  Runs (readLE m v.a.sp 8) (v.a.sp + 8) v.g t ∧
-    After j v m (fetchRule j.ctx v) (t.regs 0) t.mem
+/-- The method at its return. The result `post` gets the error and the memory. -/
+def Executed (v : Visit) (m : Memory) (post : Word → Memory → Prop) (t : State) : Prop :=
+  Runs (readLE m v.a.sp 8) (v.a.sp + 8) v.g t ∧ post (t.regs 0) t.mem
+
+/-- The method after its call of the dispatcher. -/
+def Dispatched (j : Job) (v : Visit) (m : Memory) (post : Word → Memory → Prop) (t : State) :
+    Prop :=
+  Runs (btcdAMD64ExecuteOpcodeBase + word 624) (v.a.sp - word 72) v.g t ∧
+    readLE t.mem v.a.sp 8 = readLE m v.a.sp 8 ∧ post (t.regs 0) t.mem ∧ ∃ I, j.extra I t.mem
+
+/-- The results of the method without the dispatcher: an error of a check, or an opcode in a
+branch that does not run. -/
+def Early (j : Job) (v : Visit) (m : Memory) (err : Word) (heap : Memory) : Prop :=
+  After j v m (fetchRule j.ctx v) err heap ∧
+    ((∃ e, fetchRule j.ctx v = .error e) ∨ v.st.conditions.all id = false)
 
 /-- An error of the method is the result that the Script rule asks for. -/
-theorem _root_.BtcLean.Impl.ISA.Loop.Fetched.refused (h : Fetched j v m) (spent : GoSpent j.H v.a.sp
+theorem _root_.BtcLean.Impl.ISA.Loop.Decoded.refused (h : Decoded j v m) (spent : GoSpent j.H v.a.sp
       (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) 0 m mid)
     (bad : ∃ e, fetchRule j.ctx v = .error e) (done : Refused j.H v.a v.g j.fee mid t) :
-    Executed j v m t := by
+    Executed v m (Early j v m) t := by
   obtain ⟨run, error, last⟩ := done
-  obtain ⟨e, bad⟩ := bad
   rw [link_spent h.frame h.area.2 h.holds.owned spent] at run
-  refine ⟨run, ?_⟩
+  refine ⟨run, ?_, .inl bad⟩
+  obtain ⟨e, bad⟩ := bad
   rw [bad]
-  exact ⟨by simpa using spent.trans (last.wider (fun r mem => by
+  exact .fails (by simpa using spent.trans (last.wider (fun r mem => by
     obtain rfl := List.mem_singleton.mp mem
-    exact .head _) le_rfl), error⟩
+    exact .head _) le_rfl)) error
 
 private theorem every {P : UInt8 → Prop} (h : ∀ i : Fin 256, P (UInt8.ofNat i)) (op : UInt8) :
     P op := by
@@ -134,17 +137,33 @@ private theorem dispatched (run : ∀ op, Handles j lib btcdAMD64DispatchOpcodeB
     given := lower }).mono fun u ⟨back, done⟩ =>
       ⟨enters.back back, After.raise given (by decide) writes done⟩
 
+/-- What the call of the dispatcher has to do after the checks. -/
+def Calls (j : Job) (lib : Library) (v : Visit) (m : Memory) (post : Word → Memory → Prop) : Prop :=
+  Poised (j.under 80) (v.counted j.ctx) (countStore (j.under 80) v m) →
+    fetchRule j.ctx v = opcodeRule j.ctx v.op v.data.bytes v.next (countState j.ctx v.op v.st) →
+    ∀ t, Enters btcdAMD64DispatchOpcodeBase (btcdAMD64ExecuteOpcodeBase + word 624)
+        (v.a.sp - word 72) v.g (countStore (j.under 80) v m) t →
+      dispatchArgs j.pl.vm (record btcdAMD64OpcodesBase v.op) v.data t.regs →
+      Served j.p lib (Dispatched j v m post) t
+
 /-- The method behind its stores. -/
-private theorem execute_rest (ready : ExecuteReady j lib d)
-    (run : ∀ op, Handles j lib btcdAMD64DispatchOpcodeBase dispatchArgs op)
-    (user : Canonical j.p) (h : Fetched (j.under 80) v s.mem)
+private theorem execute_rest {post : Word → Memory → Prop} (ready : ExecuteReady j lib d)
+    (user : Canonical j.p) (h : Decoded (j.under 80) v s.mem)
+    (early : ∀ err heap, Early (j.under 80) v s.mem err heap → post err heap)
+    (go : Calls j lib v s.mem post)
     (at_ : Runs (btcdAMD64ExecuteOpcodeBase + word 23) (v.a.sp - word 72) v.g s)
     (args : dispatchArgs j.pl.vm (record btcdAMD64OpcodesBase v.op) v.data s.regs)
     (ret : (readLE s.mem v.a.sp 8).toNat < 2 ^ 47) :
-    Served j.p lib (Executed (j.under 80) v s.mem) s := by
+    Served j.p lib (Executed v s.mem post) s := by
+  have refused {mid : Memory} {t : State} (spent : GoSpent j.H v.a.sp
+      (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) 0 s.mem mid)
+      (bad : ∃ e, fetchRule j.ctx v = .error e) (done : Refused j.H v.a v.g j.fee mid t) :
+      Executed v s.mem post t :=
+    have ⟨run, result⟩ := h.refused spent bad done
+    ⟨run, early _ _ result⟩
   obtain ⟨_, r, f, m, fs⟩ := s
   obtain ⟨rfl, sp, thread, low, high⟩ := at_
-  dsimp only at sp thread low high ret args h ⊢
+  dsimp only at sp thread low high ret args h early go refused ⊢
   have deep : j.need + 80 ≤ v.a.depth := h.area.1
   have top : v.a.top = 48 := h.area.2
   have fr := h.frame
@@ -176,7 +195,7 @@ private theorem execute_rest (ready : ExecuteReady j lib d)
       h.enough ret
       ⟨rfl, (same2 4 (by decide)).trans sp, (same2 14 (by decide)).trans thread,
         (same2 46 (by decide)).trans low, (same2 47 (by decide)).trans high⟩) rec2 table fee).mono
-      fun t done => h.refused .refl (fetch_disabled few off) done
+      fun t done => refused .refl (fetch_disabled few off) done
   rw [ite_eq_right off] at pc2
   subst pc2
   refine .block (execute_checks (j := j.under 80) h user code.code.2.2 code.code.1 byte2
@@ -196,14 +215,14 @@ private theorem execute_rest (ready : ExecuteReady j lib d)
     ⟨rfl, rfl, other, least, short⟩
   · exact (refuse_reserved (refuses (s := ⟨_, r3, f3, m3, fs3⟩) ready user h.area
       h.frame h.extra h.enough ret (at3 _)) rec3
-      table fee).mono fun t done => h.refused .refl (fetch_reserved few kind) done
+      table fee).mono fun t done => refused .refl (fetch_reserved few kind) done
   · exact (refuse_many (refuses (s := ⟨_, r3, f3, countStore (j.under 80) v m2, fs3⟩) ready user
       h.area frame extra
       (le_trans h.enough spent.grown.room) (by rw [← link] at ret; exact ret) (at3 _))
-      (by omega)).mono fun t done => h.refused spent (fetch_many few many) done
+      (by omega)).mono fun t done => refused spent (fetch_many few many) done
   · exact (refuse_long (refuses (s := ⟨_, r3, f3, m3, fs3⟩) ready user h.area
       h.frame h.extra h.enough ret (at3 _))
-      (by omega)).mono fun t done => h.refused .refl (fetch_long long) done
+      (by omega)).mono fun t done => refused .refl (fetch_long long) done
   rw [Bool.not_eq_true] at off
   have code3 := (ready.1 _ _ extra).1
   have ret3 := ret
@@ -232,26 +251,24 @@ private theorem execute_rest (ready : ExecuteReady j lib d)
   by_cases reached : v.st.conditions.all id = true ∨ (Opcode.ofByte v.op).isConditional = true
   · rw [ite_eq_left (show (countState _ _ _).conditions.all id = true ∨ _ from reached)] at pc4
     subst pc4
-    have given := h.given least short off reached
+    have given := h.poised least short off reached
     refine .block (execute_calls code3.code.2.2 code3.code.1 ?_ (at4 _))
       fun t ⟨enters, regs5⟩ => ?_
     · rw [show v.a.sp - word 72 - 8 = v.a.sp - word 80 from BitVec.sub_sub _ _ _]
       exact user.write (held.low (k := 80) (n := 8) held.write (by omega) (by omega))
     have same5 (k : Nat) (far : (k ≠ 2 ∧ k ≠ 8 ∧ k ≠ 9 ∧ k ≠ 10) ∧ k ≠ 4) : t.regs k = r k :=
       (regs5 k far.2).trans (same4 k far.1)
-    refine (dispatched run given user enters ⟨(same5 0 (by decide)).trans vm,
+    refine (go given (fetch_run least short off reached) t enters ⟨(same5 0 (by decide)).trans vm,
       (same5 3 (by decide)).trans rec, (same5 1 (by decide)).trans ptr,
       (same5 7 (by decide)).trans len, (same5 6 (by decide)).trans cap⟩).bind
-      fun u ⟨run6, done⟩ => ?_
-    have last : readLE u.mem v.a.sp 8 = readLE m2 v.a.sp 8 := (After.link given done).trans link
-    have code6 := (ready.1 _ _ (j.steady _ _ _ u.mem given.extra fun x mem => ⟨mem,
-      (given.holds.inputs (J := v.I) given.frame given.area.2.ge done.1 x mem).2⟩)).1.code
+      fun u ⟨run6, last, done, I, extra6⟩ => ?_
+    have code6 := (ready.1 _ _ extra6).1.code
     refine Served.block (execute_leaves code6.2.2 code6.1 read run6 (by
       rw [home, last]
       exact ret)) fun w ⟨run7, rax, mem7⟩ => .done ⟨?_, ?_⟩
     · rwa [home, over, last] at run7
-    · rw [rax, mem7, fetch_run least short off reached]
-      exact After.prepend spent done
+    · rw [rax, mem7]
+      exact done
   · rw [ite_eq_right (show ¬((countState _ _ _).conditions.all id = true ∨ _) from reached)] at pc4
     subst pc4
     obtain ⟨idle, other⟩ := not_or.mp reached
@@ -262,18 +279,23 @@ private theorem execute_rest (ready : ExecuteReady j lib d)
       dsimp only at run5
       rwa [link] at run5
     · rw [rax, mem5]
-      exact h.skipped least short off (by simpa using idle) (by simpa using other)
+      have skip : v.st.conditions.all id = false := by simpa using idle
+      exact early _ _ ⟨h.skipped least short off skip (by simpa using other), .inr skip⟩
 
-/-- executeOpcode does what the Script rule says for every opcode, if the
-dispatcher does so. -/
-theorem execute_runs (ready : ExecuteReady j lib d)
-    (run : ∀ op, Handles j lib btcdAMD64DispatchOpcodeBase dispatchArgs op)
-    (e : AtExecute (j.under 80) v s) :
-    Served j.p lib (fun t => Back s t ∧
-      After (j.under 80) v s.mem (fetchRule j.ctx v) (t.regs 0) t.mem) s := by
+/-- executeOpcode with any contract of the dispatcher. The first stores of the method go to its
+frame, so the result `post` has to survive them. -/
+theorem execute_with {post : Memory → Word → Memory → Prop} (ready : ExecuteReady j lib d)
+    (e : AtDecoded (j.under 80) v s)
+    (wrap : ∀ mid err heap, GoSpent j.H v.a.sp
+      (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) 0 s.mem mid →
+        post mid err heap → post s.mem err heap)
+    (early : ∀ mid err heap, Early (j.under 80) v mid err heap → post mid err heap)
+    (go : ∀ mid, Decoded (j.under 80) v mid → (∀ x, v.a.Off x → mid x = s.mem x) →
+      Calls j lib v mid (post mid)) :
+    Served j.p lib (fun t => Back s t ∧ post s.mem (t.regs 0) t.mem) s := by
   obtain ⟨_, r, f, m, fs⟩ := s
   obtain ⟨⟨rfl, stack, thread, low, high⟩, ret, user, args, h⟩ := e
-  dsimp only at stack thread low high ret args h ⊢
+  dsimp only at stack thread low high ret args h wrap go ⊢
   have deep : j.need + 80 ≤ v.a.depth := h.area.1
   have top : v.a.top = 48 := h.area.2
   have fr := h.frame
@@ -281,7 +303,8 @@ theorem execute_runs (ready : ExecuteReady j lib d)
   have up : v.a.sp = v.a.sp - word 72 + 72 := (BitVec.sub_add_cancel _ _).symm
   have code := (ready.1 _ _ h.extra).1.code
   have writes := execute_writes (m := m) (r := r) v.a.sp
-  have h1 := h.touch (area_writes held (by omega) (by omega) writes)
+  have same1 := area_writes held (by omega) (by omega) writes
+  have h1 := h.touch same1
   have spent := h.framed (rs := cells j.pl v.conds v.room j.ctx.sigVersion)
     (show 72 ≤ v.a.depth by omega) writes
   have link := link_spent fr top h.holds.owned spent
@@ -294,14 +317,35 @@ theorem execute_runs (ready : ExecuteReady j lib d)
   subst pc1 mem1
   have same (k : Nat) (far : k ≠ 4 ∧ k ≠ 5) : r1 k = r k := regs1 k far.1 far.2
   obtain ⟨vm, rec, ptr, len, cap⟩ := args
-  refine (execute_rest (s := ⟨_, r1, f1, _, fs1⟩) ready run user h1
+  refine (execute_rest (s := ⟨_, r1, f1, _, fs1⟩) ready user h1 (early _) (go _ h1 same1)
     ⟨rfl, sp1, (same 14 (by decide)).trans thread, (same 46 (by decide)).trans low,
       (same 47 (by decide)).trans high⟩
     ⟨(same 0 (by decide)).trans vm, (same 3 (by decide)).trans rec, (same 1 (by decide)).trans ptr,
       (same 7 (by decide)).trans len, (same 6 (by decide)).trans cap⟩
-    (by rw [← link] at ret; exact ret)).mono fun t ⟨back, done⟩ => ⟨?_, After.prepend spent done⟩
+    (by rw [← link] at ret; exact ret)).mono fun t ⟨back, done⟩ => ⟨?_, wrap _ _ _ spent done⟩
   unfold Back
   dsimp only at back ⊢
   rwa [stack, thread, ← link]
+
+/-- executeOpcode does what the Script rule says for every opcode, if the
+dispatcher does so. -/
+theorem execute_runs (ready : ExecuteReady j lib d)
+    (run : ∀ op, Handles j lib btcdAMD64DispatchOpcodeBase dispatchArgs op)
+    (e : AtExecute (j.under 80) v s) :
+    Served j.p lib (fun t => Back s t ∧
+      After (j.under 80) v s.mem (fetchRule j.ctx v) (t.regs 0) t.mem) s := by
+  refine execute_with
+    (post := fun m err heap => After (j.under 80) v m (fetchRule j.ctx v) err heap) ready
+    e.toAtDecoded (fun _ _ _ spent done => After.prepend spent done)
+    (fun _ _ _ early => early.1) fun mid h _ poised rule t enters pass => ?_
+  have given : Given (j.under 80) (v.counted j.ctx) (countStore (j.under 80) v mid) :=
+    ⟨poised, e.small⟩
+  obtain ⟨spent, _, _⟩ := h.marked
+  refine (dispatched run given e.user enters pass).mono fun u ⟨run, done⟩ => ⟨run,
+    (After.link given done).trans (link_spent h.frame h.area.2 h.holds.owned spent), ?_, v.I,
+    j.steady _ _ _ u.mem given.extra fun x mem => ⟨mem,
+      (given.holds.inputs (J := v.I) given.frame given.area.2.ge done.spent x mem).2⟩⟩
+  rw [rule]
+  exact After.prepend spent done
 
 end BtcLean.Impl.ISA.X86.Loop

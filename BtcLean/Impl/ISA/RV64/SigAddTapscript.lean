@@ -25,7 +25,7 @@ open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64.CheckSigLoop (operands)
 open BtcLean.Impl.ISA.RV64.Loop (Entered Follows TapscriptNeeds)
-open BtcLean.Impl.ISA.RV64.Taproot (checkCost)
+open BtcLean.Impl.ISA.RV64.Taproot (error_signCost signCost)
 open BtcLean.Impl.ISA.Segwit (puts)
 open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
@@ -52,7 +52,8 @@ theorem count_run (M : TapscriptNeeds j lib spend annex leaf depth e fee most)
     (code : PushCode (ground j v m) lib) (text : Linked j.p v.I m addText) (given : Given j v m)
     {key num sig : Item} {rest : List Item} {r : Nat → Word} {pc : Word} {s1 : State}
     (even : r 1 &&& ~~~1 = r 1) (stack : r 2 = v.a.sp) (thread : r 27 = v.g)
-    (loaded : Items (ground j v m) (key :: num :: sig :: rest) m) (few : rest.length + 3 ≤ 1000)
+    (loaded : Items (ground j v m) (key :: num :: sig :: rest) m)
+    (few : rest.length + 3 ≤ j.pl.rows)
     (eq : v.st.stack = key.bytes :: num.bytes :: sig.bytes :: rest.map Item.bytes)
     (count : readNumber num.bytes = .ok n)
     (h : Pops (ground j v m) v.a.depth ⟨pc, r, m⟩ key sig rest n s1) :
@@ -61,10 +62,11 @@ theorem count_run (M : TapscriptNeeds j lib spend annex leaf depth e fee most)
   have version := M.version
   have deep := M.deep
   have area := given.area.1
-  have enough := given.enough
+  have enough := given.rich
   let ext : ScriptPathExtension :=
     { tapleafHash := leaf, codeSeparatorPosition := codeSeparatorPosition v.st }
-  have price := (M.price ext).2
+  have price := (M.pays ext sig.bytes).2
+  have part := j.signing_hoard (weight := v.st.validationWeight) (n := v.room) (sig := sig.bytes)
   obtain ⟨pc1, sp1, g1, slice1, fine1, b1, st1⟩ := h
   dsimp only at sp1 b1
   rw [stack] at sp1 b1
@@ -73,14 +75,15 @@ theorem count_run (M : TapscriptNeeds j lib spend annex leaf depth e fee most)
   have same := given.rest_same b1
   have still : ∀ y, v.I y → Rest j v m y ∧ s1.mem y = m y := fun y mem =>
     ⟨given.rest_input version y mem, same y (given.rest_input version y mem)⟩
-  have room : j.fee ≤ j.H.room s1.mem + j.H.charge 24 := by
+  have room : j.fee + j.hoard v.st.validationWeight v.room ≤
+      j.H.room s1.mem + j.H.charge 24 := by
     have := b1.spent.grown.room
     change j.H.room m ≤ j.H.room s1.mem + j.H.charge 24 at this
     omega
-  have room1 : checkCost j.H fee ext annex ≤ j.H.room s1.mem := by omega
+  have room1 : signCost j.H fee ext annex sig.bytes ≤ j.H.room s1.mem := by omega
   have locals := given.rest_locals version (C := writerAssert) (D := depth)
     (fields := popped (operands j.pl.vm key sig) (r 1) (BitVec.ofInt 64 n) key.bytes) b1
-    (by omega) (by decide) (M.cached _ _ room1) (by simp)
+    (by omega) (by decide) (M.cached _ (le_trans (by simpa using error_signCost) room1)) (by simp)
     (by simp [eights, ground])
   obtain ⟨budget, number⟩ := given.rest_budget version (D := depth) b1 (by omega)
   have tap := given.holds.tap
@@ -93,6 +96,7 @@ theorem count_run (M : TapscriptNeeds j lib spend annex leaf depth e fee most)
     (item_slice seenKey still) (item_slice seenSig still)
     (fun size => item_some seenKey M.null (by omega))
     (given.leaf_later version (M.leaf _ _ given.extra) ⟨seenKey.2.2.1, seenSig.2.2.1⟩ same)
+    ((M.cache _ _ given.extra).now (fun y mem => (still y mem.2).1) fun y mem => (still y mem.2).2)
     budget line even ⟨deep.1, deep.2.1⟩ room1).bind fun t ⟨done, later⟩ => ?_
   rw [number, show Taproot.discourages s1.mem (operands j.pl.vm key sig).vm = false from
     given.leaf_flag fun y mem => (still y mem).2] at done
@@ -111,6 +115,7 @@ theorem count_run (M : TapscriptNeeds j lib spend annex leaf depth e fee most)
       weighed_refused version spent (by dsimp only [ground]; omega) bad⟩
   | some bit =>
     have fine := tapscriptCheck_enough answer
+    have pays : j.hoard (leafWeight v.st sig.bytes) v.room + _ = _ := j.hoard_check fine
     have h := given.settled version (d := v.a.depth - 1016) (q := [(0, r 1)])
       (weight := leafWeight v.st sig.bytes) b1 st1 (by omega) (by omega) done.locals (later fine)
       (by simp) rfl (leafWeight_nonneg answer range.1)
@@ -122,14 +127,15 @@ theorem count_run (M : TapscriptNeeds j lib spend annex leaf depth e fee most)
     dsimp only at pc2 sp2 g2 link self arg h ⊢
     subst pc2
     have left := h.spent.grown.room
-    change j.H.room m ≤ j.H.room m2 + (j.H.charge 24 + checkCost j.H fee ext annex) at left
+    change j.H.room m ≤ j.H.room m2 + (j.H.charge 24 + signCost j.H fee ext annex sig.bytes) at left
     have size := read_small count
     have fr := h.body.stage.frame
     refine pushInt (d := v.a.depth - 1016) (n := n + if bit then 1 else 0) code
       ⟨rfl, by dsimp only; rw [link]; cases bit <;> decide, g2, by
         dsimp only
         rw [sp2]
-        exact h.body.stage.enter le_rfl (by dsimp only; omega)⟩ (by omega) h.items (by omega) self
+        exact h.body.stage.enter le_rfl (by dsimp only; omega)⟩ (by omega) h.items
+      (show _ < j.pl.rows by omega) self
       (arg.trans (counted_eq n bit)) (by split <;> omega)
       (by change j.H.charge 9 ≤ j.H.room m2; omega)
       fun ⟨_, r3, m3⟩ ⟨pc3, sp3, g3⟩ spent3 push => ?_
@@ -161,14 +167,14 @@ theorem checkSigAdd_leaf (M : TapscriptNeeds j lib spend annex leaf depth e fee 
   rintro v ⟨_, r, m⟩ - ⟨rfl, even, stack, thread, ⟨-, -, -, -, self⟩, given⟩
   dsimp only at even stack thread self given ⊢
   obtain ⟨items, eq, loaded, few⟩ := given.items
+  replace few := Nat.le_of_add_right_le few
   have version := M.version
   have deep := M.deep
   have area := given.area.1
   have top := given.area.2
   have enough := given.enough
-  have price := (M.price { tapleafHash := leaf }).2
   have short : j.H.charge 24 + j.H.charge 24 ≤ j.fee := by
-    unfold checkCost at price
+    have := M.empty.2
     omega
   have engine : Engine j.p v.I j.ctx j.pl m := given.holds.engine
   have tap := given.mode
@@ -194,7 +200,7 @@ theorem checkSigAdd_leaf (M : TapscriptNeeds j lib spend annex leaf depth e fee 
     exact tap.1
   refine pops (G := ground j v m) (d := v.a.depth) (text _ _ given.extra) (pop _ _ given.extra)
     ⟨rfl, even, thread, by dsimp only; rw [stack]; exact given.stage.enter le_rfl (by omega)⟩
-    (by omega) loaded (by omega) self (by dsimp only; rw [stack]; exact some)
+    (by omega) loaded (show _ ≤ j.pl.rows by omega) self (by dsimp only; rw [stack]; exact some)
     (short.trans enough) (fun why t back spent bad => .done ⟨back, ?_⟩)
     fun key num sig rest n split count t done => ?_
   · dsimp only at spent
@@ -207,7 +213,7 @@ theorem checkSigAdd_leaf (M : TapscriptNeeds j lib spend annex leaf depth e fee 
       | sig :: rest, eq => exact checkSigAdd_leaf_number eq bad
     rw [rule]
     exact weighed_refused version (spent.wider (by simp [slots, ground, weighedCells]) le_rfl)
-      short bad
+      (short.trans (Nat.le_add_right _ _)) bad
   subst split
   exact count_run M (push _ _ given.extra) (text _ _ given.extra) given even stack thread loaded
     (by simp only [List.length_cons] at few; omega) eq count done

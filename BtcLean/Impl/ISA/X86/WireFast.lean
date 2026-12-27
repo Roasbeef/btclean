@@ -23,13 +23,14 @@ open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize
+open BtcLean.Impl.ISA.Wire (Integer Port)
 
 set_option maxRecDepth 32768
 
 /-- The method table of the little-endian order names the method of each integer. -/
 theorem order_method {m : Memory} (n : Integer)
     (h : Mapped btcdAMD64LittleEndianITabBase btcdAMD64LittleEndianITab m) :
-    readLE m (btcdAMD64LittleEndianITabBase + n.method) 8 = n.put.1 := by
+    readLE m (btcdAMD64LittleEndianITabBase + (Integer.method n)) 8 = (Integer.put n).1 := by
   cases n
   · exact (readText (by decide +kernel) h 32 8 (by decide +kernel)).trans (by decide +kernel)
   · exact (readText (by decide +kernel) h 32 8 (by decide +kernel)).trans (by decide +kernel)
@@ -67,8 +68,9 @@ variable {p : Permissions} {H : GoHeap} {n : Integer} {sp g b ptr link : Word} {
 /-- The routine saves its arguments and looks at the type. -/
 theorem enter (h : Kept p H layout sp g depth I start s.mem [(200, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryFast)) (user : Canonical p)
-    (run : Runs here (sp + word 200) g s) (args : Args n.type.1 b ptr (word n.width) s) :
-    CheckedArrives p s fun u => Runs (here + 75) sp g u ∧ Args n.type.1 b ptr (word n.width) u ∧
+    (run : Runs here (sp + word 200) g s) (args : Args (Integer.type n).1 b ptr (word n.width) s) :
+    CheckedArrives p s fun u => Runs (here + 75) sp g u ∧ Args (Integer.type n).1 b ptr
+      (word n.width) u ∧
       Kept p H layout sp g depth I start s.mem [(200, 8, link)] 0 u.mem := by
   obtain ⟨r0, r3, r1, r7, r6, r8, r9⟩ := args
   have ex := code.1
@@ -94,8 +96,9 @@ theorem enter (h : Kept p H layout sp g depth I start s.mem [(200, 8, link)] 0 s
 /-- The routine saves the slice and the byte order once more. -/
 theorem save (h : Kept p H layout sp g depth I start s.mem [(200, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryFast)) (user : Canonical p)
-    (run : Runs (here + 75) sp g s) (args : Args n.type.1 b ptr (word n.width) s) :
-    CheckedArrives p s fun u => Runs (here + 115) sp g u ∧ Args n.type.1 b ptr (word n.width) u ∧
+    (run : Runs (here + 75) sp g s) (args : Args (Integer.type n).1 b ptr (word n.width) s) :
+    CheckedArrives p s fun u => Runs (here + 115) sp g u ∧ Args (Integer.type n).1 b ptr
+      (word n.width) u ∧
       Kept p H layout sp g depth I start s.mem [(200, 8, link)] 0 u.mem := by
   obtain ⟨r0, r3, r1, r7, r6, r8, r9⟩ := args
   have ex := code.1
@@ -119,16 +122,17 @@ theorem save (h : Kept p H layout sp g depth I start s.mem [(200, 8, link)] 0 s.
 /-- The jump table leads to the case of the type. -/
 theorem select (h : Kept p H layout sp g depth I start s.mem [(200, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryFast)) (user : Canonical p)
-    (desc : Constant p I start n.type) (cell : Constant p I start n.fast)
-    (run : Runs (here + 115) sp g s) (args : Args n.type.1 b ptr (word n.width) s) :
-    CheckedArrives p s fun u => Runs n.chosen sp g u ∧ Args n.type.1 b ptr (word n.width) u ∧
+    (desc : Constant p I start (Integer.type n)) (cell : Constant p I start (Integer.fast n))
+    (run : Runs (here + 115) sp g s) (args : Args (Integer.type n).1 b ptr (word n.width) s) :
+    CheckedArrives p s fun u => Runs (Integer.chosen n) sp g u ∧ Args (Integer.type n).1 b ptr
+      (word n.width) u ∧
       u.mem = s.mem := by
   obtain ⟨r0, r3, r1, r7, r6, type, r9⟩ := args
   have ex := code.1
   have text := code.now h.frame
-  have hash := n.hash_eq (desc.now h.frame)
+  have hash := Integer.hash_eq n (desc.now h.frame)
   have read := user.read (desc.1.field 16 4 (by cases n <;> decide))
-  have slot : readLE s.mem n.fast.1 8 = n.chosen := by
+  have slot : readLE s.mem (Integer.fast n).1 8 = (Integer.chosen n) := by
     cases n <;> exact (readText (by decide +kernel) (cell.now h.frame) 0 8
       (by decide +kernel)).trans (by decide +kernel)
   have cell := user.read cell.1
@@ -168,9 +172,9 @@ theorem call
     (h : Kept p H layout sp g depth I start s.mem [(200, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryFast)) (user : Canonical p) (deep : 8 ≤ depth)
     (order : Constant p I start (btcdAMD64LittleEndianITabBase, btcdAMD64LittleEndianITab))
-    (run : Runs n.chosen sp g s) (args : Args n.type.1 b ptr (word n.width) s)
+    (run : Runs (Integer.chosen n) sp g s) (args : Args (Integer.type n).1 b ptr (word n.width) s)
     (read : UserSpan p.readable ptr n.width) :
-    CheckedArrives p s fun u => Enters n.put.1 n.after sp g s.mem u ∧
+    CheckedArrives p s fun u => Enters (Integer.put n).1 (Integer.after n) sp g s.mem u ∧
       u.regs 0 = btcdAMD64ZeroBase ∧ u.regs 3 = b ∧ u.regs 1 = word n.width ∧
       (u.regs 6).setWidth (8 * n.width) =
         (readLE s.mem ptr n.width).setWidth (8 * n.width) := by
@@ -191,7 +195,7 @@ theorem call
     go_step text run [r0, r3, r1, r7, r6, r9, method]
     exact ⟨read, user.read (order.1.field 32 8 (by decide)), k.below user deep,
       by dsimp only; decide, _, .refl, ⟨⟨rfl, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl,
-      rfl, by simp [put, Integer.width]⟩
+      rfl, by simp [put, Wire.Integer.width]⟩
   · have r8 : s.regs 8 = btcdAMD64Int32TypeBase := r8
     have method : readLE s.mem (btcdAMD64LittleEndianITabBase + 32) 8 = btcdAMD64PutUint32Base :=
       method
@@ -201,7 +205,7 @@ theorem call
     go_step text run [r0, r3, r1, r7, r6, r9, method]
     exact ⟨read, user.read (order.1.field 32 8 (by decide)), k.below user deep,
       by dsimp only; decide, _, .refl, ⟨⟨rfl, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl,
-      rfl, by simp [put, Integer.width]⟩
+      rfl, by simp [put, Wire.Integer.width]⟩
   have r8 : s.regs 8 = btcdAMD64Int64TypeBase := r8
   have method : readLE s.mem (btcdAMD64LittleEndianITabBase + 40) 8 = btcdAMD64PutUint64Base :=
     method
@@ -211,12 +215,12 @@ theorem call
   go_step text run [r0, r3, r1, r7, r6, r9, method]
   exact ⟨read, user.read (order.1.field 40 8 (by decide)), k.below user deep,
     by dsimp only; decide, _, .refl, ⟨⟨rfl, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl,
-    rfl, by simp [put, Integer.width]⟩
+    rfl, by simp [put, Wire.Integer.width]⟩
 
 /-- The routine returns after the method. -/
 theorem leave (h : Kept p H layout sp g depth I start s.mem [(200, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64BinaryFast)) (user : Canonical p)
-    (canonical : link.toNat < 2 ^ 47) (run : Runs n.after sp g s) :
+    (canonical : link.toNat < 2 ^ 47) (run : Runs (Integer.after n) sp g s) :
     CheckedArrives p s fun u => Runs link (sp + word 208) g u ∧ u.mem = s.mem := by
   have ex := code.1
   have k := h
@@ -250,9 +254,9 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {w : Port} {n : Integer}
 returns. -/
 theorem fast_run {v : Word}
     (enter : GoEnter p H depth 64 Fast.here btcdAMD64BinaryFast I start s) (needs : Tags p I start)
-    (tables : n.Loaded p I start)
+    (tables : Integer.Loaded n p I start)
     (deep : 216 ≤ depth) (desk : Desk p H ⟨s.regs 4, depth, 64⟩ I w msg s.mem)
-    (own : (b, n.width) ∈ w.owns) (args : Fast.Args n.type.1 b ptr (word n.width) s)
+    (own : (b, n.width) ∈ w.owns) (args : Fast.Args (Integer.type n).1 b ptr (word n.width) s)
     (source : Source p H ⟨s.regs 4, depth, 64⟩ s.mem ptr n.width)
     (value : readLE s.mem ptr n.width = v) :
     Served p lib (fun t => Back s t ∧ Stored b (n.encode v) t.mem ∧

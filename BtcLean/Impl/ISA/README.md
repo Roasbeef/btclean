@@ -6149,8 +6149,13 @@ the transaction hashes that the caller must have prepared.
   outputs. [every_example](RV64/ModelVerdict.lean) is one concrete state that
   meets all premises.
 * [X86.NewEngine.ScriptCaller.agrees](X86/EngineAgrees.lean) is the same
-  statement on x86-64 for every pair of scripts. A P2WSH script starts with at
-  most 1,000 items on its stack.
+  statement on x86-64 for every pair of scripts, with any number of witness
+  items. The caller can also pass no cached transaction hashes. NewEngine then
+  computes them from the outputs that the caller's fetcher returns.
+  [engine_agrees_example](X86/ModelEngineAgrees.lean) is one concrete state for
+  a caller with cached hashes.
+  [engine_agrees_late](X86/ModelEngineLate.lean) is one for a caller without
+  them, for a transaction with one input.
 * [RV64.CoreScriptHash.agree_every](RV64/CoreEverySpendVerify.lean) gives the
   return value and the status word of Core's VerifyScript on RV64, and
   [X86.ScriptHash.agree_every](X86/EverySpendVerify.lean) does so on x86-64.
@@ -6160,7 +6165,88 @@ the transaction hashes that the caller must have prepared.
   that is not empty.
 * `exists_every` on [RV64](RV64/CoreEverySpendLoaded.lean) and on
   [x86-64](X86/EverySpendLoaded.lean) is one concrete state that meets all
+  premises. The state has room for each spend in a block within the weight limit
+  if no script has more than 10,000 bytes, as
+  [LoadedBlock](Core/LoadedBlock.lean) shows.
+* `agree_every_linked` on [RV64](RV64/CoreEverySpendLinked.lean) and on
+  [x86-64](X86/EverySpendLinked.lean) gives the verdict of the consensus rule
+  for the checker that bitcoind uses to validate blocks. The code of its
+  signature cache runs too: the lookup, the storing of an entry, the moves of
+  old entries and the ageing. Each entry of the table has to come from a valid
+  signature. The theorem returns this condition for the next spend. No input that
+  the run hashes for the cache may have the digest of another one or the digest
+  zero. One thread runs, and the lock functions are contracts.
+* VerifyScript cannot read or write the table. So its proof runs on a view of
+  the memory without the table. [Hiding](Hiding.lean), [Linking](Linking.lean),
+  [RV64.Blind](RV64/Blind.lean) and [X86.Blind](X86/Blind.lean) turn a run on
+  the view into one on the full memory. [CacheLinked](RV64/CacheLinked.lean)
+  puts the runs of the cache code in the place of the calls.
+* `exists_every_linked` on [RV64](RV64/CoreEverySpendLinkedLoaded.lean) and on
+  [x86-64](X86/EverySpendLinkedLoaded.lean) is one concrete state for each spend
+  and each such table with 524,288 entries.
+
+## Core's hash functions on RV64
+
+The theorems about VerifyScript above assume contracts for SHA-256, SHA-1 and
+RIPEMD-160. On RV64 the linked code of Core v28.0 now meets these contracts.
+
+* [CoreEverySpendHashed](RV64/CoreEverySpendHashed.lean) has the final theorem.
+  `served_hashed` covers every spend. Its library has no contract for a hash
+  function. `exists_hashed` gives a memory and outside functions that meet all
   premises.
+
+* `leads_service` in [CoreSha256/Services](RV64/CoreSha256/Services.lean) covers
+  the constructor, Reset, Write and Finalize of CSHA256, WriteCompactSize and
+  the serializer for outputs. `leads_service` in
+  [CoreShortHash/Services](RV64/CoreShortHash/Services.lean) covers the
+  constructor, Write and Finalize of CSHA1 and CRIPEMD160.
+* The three block functions have 15,106, 9,162 and 6,794 bytes. Lean's kernel
+  runs their code on [expressions](Reflect/Expr.lean) and compares the result
+  with the compression function in `BtcLean/Crypto`. See
+  [CoreSha256/Transform](RV64/CoreSha256/Transform.lean),
+  [CoreRipemd160/Transform](RV64/CoreRipemd160/Transform.lean) and
+  [CoreSha1/Transform](RV64/CoreSha1/Transform.lean).
+* `Assumed.hashed` in [CoreHashedRun](RV64/CoreHashedRun.lean) replaces the
+  contracts by the code in every proof about a run.
+
+The code calls `memcpy` of the C library and the two byte swaps of libgcc.
+These are not part of the executable. Their contracts are in
+[CoreSha256/Helpers](RV64/CoreSha256/Helpers.lean). The pointer to the block
+function of SHA-256 has the value that the loader stores, and nothing changes
+it later. On RV64 Core has only this one block function.
+[reflected.go](../../../Verification/ISA/reflected.go) compares the code, the
+tables of the padding and this pointer with the pinned executable.
+
+## btcd's hash functions on RV64
+
+The theorems about btcd assume contracts for its hash functions. These modules
+prove what the linked code does. The final theorems still use the contracts.
+
+* `leads_single` in [GoSha256/Single](RV64/GoSha256/Single.lean) covers
+  `crypto/sha256.Sum256`: the result is the SHA-256 hash in `BtcLean/Crypto`.
+  `leads_single` in [GoSha1/Single](RV64/GoSha1/Single.lean) covers
+  `crypto/sha1.Sum`, and `leads_single` in
+  [GoRipemd160/Single](RV64/GoRipemd160/Single.lean) covers
+  `scriptcrypto.Ripemd160`.
+* `leads_write` in [GoSha256/Write](RV64/GoSha256/Write.lean), `leads_reset` in
+  [GoSha256/Reset](RV64/GoSha256/Reset.lean) and `leads_sum` in
+  [GoSha256/Sum](RV64/GoSha256/Sum.lean) cover the methods of the digest. If the
+  prefix of Sum is nil, the method calls `runtime.growslice`.
+  [GoSha256/Fresh](RV64/GoSha256/Fresh.lean) covers the code up to this call
+  and the code after it.
+* The directories [GoSha1](RV64/GoSha1) and [GoRipemd160](RV64/GoRipemd160) also
+  cover the methods of the other two digests. The proof about Sum of RIPEMD-160
+  needs an empty slice with room for the hash, as `Ripemd160` passes it.
+* `leads_block` in [GoSha256/BlockEnds](RV64/GoSha256/BlockEnds.lean),
+  [GoSha1/Block](RV64/GoSha1/Block.lean) and
+  [GoRipemd160/Block](RV64/GoRipemd160/Block.lean) cover the block functions. The
+  rounds are checked by [WideStretch](RV64/Reflect/WideStretch.lean). It also
+  follows loops with a counter and lookups in constant tables.
+* `leads_move` in [GoMove/Move](RV64/GoMove/Move.lean) covers `runtime.memmove`.
+
+[reflected.go](../../../Verification/ISA/reflected.go) compares the code of the
+block functions and their tables with the pinned executable.
+[blocks.tsv](../../../Verification/ISA/blocks.tsv) selects the other functions.
 
 ## Block validation: headers of Bitcoin Core on RV64
 
@@ -6184,3 +6270,79 @@ The largest result about headers is about AcceptBlockHeader on RV64.
 
 Core skips the search for a failed ancestor when the previous entry is fully
 valid. The theorem says nothing about failed ancestors in that case.
+
+## Block validation: the best chain of Bitcoin Core on RV64
+
+FindMostWorkChain picks the block that becomes the tip of the active chain. The
+proofs are in [RV64/Chain/Tips](RV64/Chain/Tips) and
+[RV64/Chain/MostWork](RV64/Chain/MostWork).
+
+* [Usable](RV64/Chain/MostWork/Usable.lean) says when a node can follow a
+  candidate: the node has all blocks from the active chain up to it, and none of
+  them has the flag of a failed block.
+* [leads_findMostWork](RV64/Chain/MostWork/FindMostWork.lean) says that the
+  program returns the candidate that `PreferredWithTieBreak` picks among these
+  candidates, or null if there is none. Work decides. The arrival number and then
+  the address decide between candidates with the same work.
+* [Narrowed](RV64/Chain/MostWork/Narrowed.lean) says that the program removes
+  only candidates that the node cannot follow, and that it marks only entries
+  that the node cannot follow.
+
+The theorem assumes that the node has stored the blocks of all candidates. A node
+that deletes old blocks can take another path of the program, which is not proved
+yet.
+
+The functions that move the active chain are in
+[RV64/Chain/Active](RV64/Chain/Active).
+
+* [leads_findFork](RV64/Chain/Active/FindFork.lean) finds the last block that a
+  branch and the active chain have in common.
+* [leads_setTip](RV64/Chain/Active/SetTip.lean) makes the array of the active
+  chain the path to a new tip. The program may need a larger block of memory
+  ([leads_chainGrow](RV64/Chain/Active/ChainGrow.lean)).
+* [leads_tryAddTip](RV64/Chain/Active/TryAddTip.lean) adds an entry to the
+  candidates, unless it comes before the tip.
+  [leads_pruneTips](RV64/Chain/Active/PruneTips.lean) removes the candidates that
+  come before the tip, and it keeps all others.
+* [leads_activeState](RV64/Chain/Active/ActiveState.lean) takes the lock
+  `cs_main` and reads the pointer to the active chain state. The contract of the
+  lock functions is for a thread that already holds the lock.
+
+ActivateBestChainStep moves the active chain to the branch of the best candidate.
+The proof is in [RV64/Chain/Step](RV64/Chain/Step).
+
+* [leads_activateStep](RV64/Chain/Step/ActivateStep.lean) says that the program
+  disconnects the blocks above the last block that the active chain and the
+  branch have in common. Then it connects blocks of the branch. It stops when the
+  new tip has more work than the old tip, at the end of the branch, or at a block
+  that does not connect.
+* [Advanced](RV64/Chain/Step/Advanced.lean) describes the new active chain and
+  the candidates that remain. A failed block has the flag of a failed block, and
+  the program removes it from the candidates.
+* [StepDone](RV64/Chain/Step/StepDone.lean) describes the memory after the
+  return.
+
+[StepCalls](RV64/Chain/Step/StepCalls.lean) states what the step needs from
+ConnectTip and DisconnectTip, and from the functions that update the pool of
+waiting transactions, the warnings and the counters of references. ConnectTip is
+not proved yet. The theorem says nothing about a system error, such as a failed
+read from the disk.
+
+DisconnectTip takes the last block from the active chain. The proof is in
+[RV64/Chain/Tip](RV64/Chain/Tip).
+
+* [leads_disconnectTip](RV64/Chain/Tip/Disconnect.lean) says that the program
+  removes the effect of the block from the set of coins, adds the transactions of
+  the block to the pool for disconnected blocks, and makes the entry before the
+  tip the new tip. It returns true, and the verdict of the caller stays as it was.
+  `disconnect_removes` in the same file gives ActivateBestChainStep what it needs.
+* [TipRun](RV64/Chain/Tip/TipRun.lean) describes a program that has ranges of
+  memory of its own and lends some of them to the functions of the node.
+  [TipPhase](RV64/Chain/Tip/TipPhase.lean) describes the time when the set of
+  coins belongs to another chain than the active one.
+
+[TipCalls](RV64/Chain/Tip/TipCalls.lean) and [UndoCalls](RV64/Chain/Tip/UndoCalls.lean)
+state what the program needs from the functions that it calls. Examples are
+DisconnectBlock, the coin view, the read of a block, and FlushStateToDisk. They
+also assume that the node has no prune locks and that the log for time
+measurements is off.

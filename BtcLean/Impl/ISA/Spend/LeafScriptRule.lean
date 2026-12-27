@@ -13,7 +13,7 @@ import BtcLean.Impl.ISA.X86.ScriptHashResult
 
   Checked claims:
   * `tapRule_eq`, `path_eq`, `tapscript_eq`: the rules are the reference functions
-    `executeWitnessScript` for tapscripts and `verifyTaproot` for a script path.
+    `executeWitnessScript` for tapscripts and `verifyTaprootBy` for a script path.
   * `badOpcode_status`, `stackSize_status`: Core's status words for the new failures are the
     reference codes.
   * `versionsBit`, `successBit`: the two flags for unknown leaves and for OP_SUCCESS are policy
@@ -24,8 +24,8 @@ namespace BtcLean.Impl.ISA.Spend
 
 open BtcLean.Impl.ISA.X86 (Eval.Consensus.argument)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendStatus)
-open BtcLean.Script (OpSuccessScan ScriptError SpendContext SpendError executeWitnessScript
-  tapleafHash tapscriptLeafVersion verifyTaproot witnessSerializedSize)
+open BtcLean.Script (OpSuccessScan ScriptError SpendChecker SpendError executeWitnessScript
+  tapleafHash tapscriptLeafVersion verifyTaprootBy witnessSerializedSize)
 open BtcLean.Script.Taproot (ControlBlock annex? stripAnnex verifyScriptPath)
 
 /-- The verdict for a tapscript `code` with the stack `items`, for which the
@@ -85,16 +85,16 @@ def Tapscript (program control script : List UInt8) : Prop :=
   (∃ cb, ControlBlock.parse control = some cb ∧ cb.leafVersion = tapscriptLeafVersion) ∧
     verifyScriptPath program control script = true
 
-variable {ctx : SpendContext} {flags : Script.Flags} {witness items : List (List UInt8)}
+variable {sc : SpendChecker} {flags : Script.Flags} {witness items : List (List UInt8)}
   {program script control : List UInt8}
 
 /-- The reference rule for a script path. -/
 theorem path_eq (shape : stripAnnex witness = items ++ [script, control]) :
-    verifyTaproot flags ctx witness program = pathRule program control script
-      (executeWitnessScript flags .tapscript (ctx.signatureChecker (annex? witness)
+    verifyTaprootBy flags sc witness program = pathRule program control script
+      (executeWitnessScript flags .tapscript (sc.signatureChecker (annex? witness)
         (some (tapleafHash tapscriptLeafVersion script))) (witnessSerializedSize witness + 50)
         script items.reverse) := by
-  unfold verifyTaproot pathRule
+  unfold verifyTaprootBy pathRule
   rw [shape]
   simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
     List.cons_append]
@@ -108,18 +108,18 @@ theorem path_eq (shape : stripAnnex witness = items ++ [script, control]) :
     · rfl
 
 /-- The tapscript `script` run on the stack `items` in the reference. -/
-def tapEval (flags : Script.Flags) (ctx : SpendContext) (witness : List (List UInt8))
+def tapEval (flags : Script.Flags) (sc : SpendChecker) (witness : List (List UInt8))
     (script : List UInt8) (items : List (List UInt8)) :
     Except ScriptError (List (List UInt8)) :=
-  Script.eval flags .tapscript (ctx.signatureChecker (annex? witness)
+  Script.eval flags .tapscript (sc.signatureChecker (annex? witness)
     (some (tapleafHash tapscriptLeafVersion script))) (witnessSerializedSize witness + 50) script
     items
 
 /-- The reference rule when the commitment holds for a tapscript. -/
 theorem tapscript_eq (shape : stripAnnex witness = items ++ [script, control])
     (holds : Tapscript program control script) :
-    verifyTaproot flags ctx witness program =
-      tapRule script items.reverse (tapEval flags ctx witness script items.reverse) := by
+    verifyTaprootBy flags sc witness program =
+      tapRule script items.reverse (tapEval flags sc witness script items.reverse) := by
   rw [path_eq shape, tapRule_eq]
   obtain ⟨⟨cb, parsed, version⟩, valid⟩ := holds
   simp only [pathRule, parsed, valid, version, Bool.not_true, Bool.false_eq_true, ↓reduceIte]

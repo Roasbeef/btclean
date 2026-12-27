@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.ShaReply
-import BtcLean.Script.Spend.Checker
+import BtcLean.Script.Spend.CheckContext
 
 /-!
   # The reference verdict on a Schnorr signature in memory
@@ -18,7 +18,7 @@ namespace BtcLean.Impl.ISA.Core.SchnorrVerdict
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Script.Sighash (ScriptPathExtension)
-open BtcLean.Script (SpendContext SpendError)
+open BtcLean.Script (CheckContext SpendContext SpendError)
 open ShaReply (argument)
 
 /-- The numbers of the three Schnorr errors in Core's ScriptError. -/
@@ -38,7 +38,7 @@ def report (err : Word) (verdict : Except SpendError Unit) : List (Word × Nat) 
     | .ok _ => []
     | .error _ => [(err, 4)]
 
-variable {ctx : SpendContext} {annex : Option (List UInt8)} {ext : Option ScriptPathExtension}
+variable {ctx : CheckContext} {annex : Option (List UInt8)} {ext : Option ScriptPathExtension}
   {m : Memory} {sig len : Word} {key : List UInt8}
 
 private theorem long (m : Memory) (sig : Word) :
@@ -49,11 +49,15 @@ private theorem long (m : Memory) (sig : Word) :
 theorem size (one : len ≠ 64) (two : len ≠ 65) :
     ctx.checkSchnorrSignature annex ext (argument m sig len) key = .error .schnorrSigSize := by
   have count : (argument m sig len).length = len.toNat := by simp [argument]
-  refine SpendContext.checkSchnorrSignature_of_length_ne ctx annex ext key ?_ ?_
-  · rw [count]
+  have short : (argument m sig len).length ≠ 64 := by
+    rw [count]
     exact fun eq => one (BitVec.eq_of_toNat_eq eq)
-  · rw [count]
+  have long : (argument m sig len).length ≠ 65 := by
+    rw [count]
     exact fun eq => two (BitVec.eq_of_toNat_eq eq)
+  rw [CheckContext.checkSchnorrSignature_bad (by
+    rw [SpendContext.schnorrHashType, ite_eq_right short, ite_eq_right fun both => long both.1])]
+  exact SpendContext.checkSchnorrSignature_of_length_ne _ annex ext key short long
 
 /-- An explicit zero byte is an error. -/
 theorem zero (size : len = 65) (byte : kind m sig len = 0) :
@@ -65,18 +69,20 @@ theorem zero (size : len = 65) (byte : kind m sig len = 0) :
   have last : (argument m sig 65).getLast? = some 0 := by
     rw [show argument m sig 65 = _ from long m sig, byte]
     simp
-  unfold SpendContext.checkSchnorrSignature
-  rw [ite_eq_right (by rw [count]; decide), ite_eq_left count, ite_eq_left last]
+  rw [CheckContext.checkSchnorrSignature_bad (by
+    rw [SpendContext.schnorrHashType, ite_eq_right (by rw [count]; decide),
+      ite_eq_right fun both => both.2 last])]
+  exact SpendContext.checkSchnorrSignature_zero_hashType _ annex ext key count last
 
 /-- Otherwise the first 64 bytes are verified under the hash type. -/
-theorem body (good : len = 64 ∨ len = 65 ∧ kind m sig len ≠ 0) :
+theorem body (whole : key.length = 32) (good : len = 64 ∨ len = 65 ∧ kind m sig len ≠ 0) :
     ctx.checkSchnorrSignature annex ext (argument m sig len) key =
       ctx.verifySchnorrWith annex ext key (kind m sig len) (argument m sig 64#64) := by
+  refine CheckContext.checkSchnorrSignature_body whole ?_
   rcases good with rfl | ⟨rfl, byte⟩
   · have count : (argument m sig 64).length = 64 := by simp [argument]
     have none : kind m sig 64 = 0 := rfl
-    unfold SpendContext.checkSchnorrSignature
-    rw [ite_eq_left count, none]
+    rw [SpendContext.schnorrHashType, ite_eq_left count, none]
     rfl
   · replace byte : UInt8.ofBitVec (m (sig + 64#64)) ≠ 0 := byte
     have count : (argument m sig 65).length = 65 := by simp [argument]
@@ -88,9 +94,8 @@ theorem body (good : len = 64 ∨ len = 65 ∧ kind m sig len ≠ 0) :
       rw [form]
       simp
     have is : kind m sig 65 = UInt8.ofBitVec (m (sig + 64#64)) := rfl
-    unfold SpendContext.checkSchnorrSignature
-    rw [ite_eq_right (by rw [count]; decide), ite_eq_left count, last, front, is,
-      ite_eq_right (by simpa using byte)]
+    rw [SpendContext.schnorrHashType, ite_eq_right (by rw [count]; decide),
+      ite_eq_left ⟨count, by rw [last]; simpa using byte⟩, last, front, is]
     rfl
 
 end BtcLean.Impl.ISA.Core.SchnorrVerdict

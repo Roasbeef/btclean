@@ -63,12 +63,12 @@ theorem checkSig_segwit {K : State → Prop} (witness : c.witness = true)
       (checkSigAnswer flags ctx .witnessV0 (script.drop c.cur.sep) sig key)
       (witnessCost H V E fee) s.mem) s := by
   refine checkSig_by entry env slots frame steady
-    (fun t method last paused keeps pc stack thread nil object left => ?_) room boxes parses
+    (fun t method last paused keeps pc stack thread nil object left parsed => ?_) room boxes parses
     target classifies
   have route := env.route.1
   rw [witness] at object route
   exact paused.verifyWitness env frame serves deep hashes (cached t keeps left) pc stack thread nil
-    object route.2.2 last frame.limit.1 tx index amount valid other left
+    object route.2.2 last frame.limit.1 tx index amount valid other left parsed
 
 /-- The same for a script code without the 22 bytes of a P2WPKH program, when no
 reply of a library damages the assertion cache. -/

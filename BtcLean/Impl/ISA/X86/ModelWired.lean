@@ -66,7 +66,7 @@ theorem ledge_above (few : items.flatten.length ≤ 2 ^ 40) :
   exact ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega, .inr (.inl ⟨lo, by omega⟩)⟩
 
 /-- The address of the witness leaves space for it. -/
-theorem ledge_room (many : items.length ≤ 1000) (few : items.flatten.length ≤ 2 ^ 40) :
+theorem ledge_room (many : items.length ≤ 2000) (few : items.flatten.length ≤ 2 ^ 40) :
     Room ledge items := by
   have at_ : ledge.toNat = 0x700000000000 := rfl
   refine ⟨by decide, by decide, many, by omega⟩
@@ -255,25 +255,26 @@ theorem Wired.facts {pl : Place}
 two scripts. -/
 theorem Wired.witness (e : Wired E M i sig.length pk.length mark amount)
     (l : Fits body i input sig pk) (r : Room ledge items)
-    (few : items.flatten.length ≤ 2 ^ 40) (some : prog ≠ 0) (size : program.length < 2 ^ 63)
+    (many : items.length ≤ 1000) (few : items.flatten.length ≤ 2 ^ 40) (some : prog ≠ 0)
+    (size : program.length < 2 ^ 63)
     (bytes : Span (Seen permissions settled) prog program.length ∧
       ∀ j (h : j < program.length), ground E M (prog + word j) = program[j].toBitVec) :
     WitnessInput permissions (spot 0) i prog program ledge (things ledge items items.length)
       items.length granted (ground E M) := by
-  obtain ⟨spans, -, lined, -, many, record⟩ := e.posted l r
+  obtain ⟨spans, -, lined, -, count, record⟩ := e.posted l r
   refine WitnessInput.steady (I := settled) ?_ fun _ mem => ⟨settled_granted mem, rfl⟩
   exact {
     tx := spans
     lined := lined
     index := ⟨early (by decide) (by decide), (ground_word (k := 9) (by decide)).trans e.index, by
-      rw [many]
+      rw [count]
       exact (List.getElem?_eq_some_iff.mp l.selected).choose⟩
     slice := by
       rw [record, WitnessFixture.things_length]
       exact WitnessFixture.slice_at (ledge_installed r few)
     witness := WitnessFixture.witnessed r (ledge_installed r few) (ledge_above few)
-    few := by rw [WitnessFixture.things_length]; exact r.2.2.1
-    small := by rw [WitnessFixture.things_length]; have := r.2.2.1; omega
+    few := by rw [WitnessFixture.things_length]; exact many.trans (by decide)
+    small := by rw [WitnessFixture.things_length]; omega
     bytes := bytes
     some := ⟨some, size⟩ }
 

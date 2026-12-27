@@ -83,7 +83,7 @@ theorem last_advance {pl : Place} {sp : Word} {heap : Memory} {cost : Nat}
     · exact ⟨(pl.vm + 176, 112), .tail _ (.head _), 0, zero _, show 0 + 88 ≤ 112 by decide⟩
 
 /-- The loop owns the words that the last part of Step may change. -/
-theorem _root_.BtcLean.Impl.ISA.Loop.Ready.last_own {j : Job} {w : Turn} (h : Ready j w m) :
+theorem _root_.BtcLean.Impl.ISA.Loop.Primed.last_own {j : Job} {w : Turn} (h : Primed j w m) :
     ∀ q ∈ lastWords j.pl.vm, GoOwned j.p j.H w.a w.I q.1 q.2 m := by
   intro q mem
   simp only [lastWords, List.mem_cons, List.not_mem_nil, or_false] at mem

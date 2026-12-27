@@ -15,7 +15,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HeadersKeep
 
   Checked claims:
   * `leads_acceptHeader`: the function returns one of the results of
-    `HeaderOutcome`. The index and the header chain in memory are those of this
+    `NodeOutcome`. The index and the header chain in memory are those of this
     result.
 -/
 
@@ -59,7 +59,7 @@ private theorem settle {rs : List (Word × Nat)} {cost' e : Nat} {t : State}
     (grown : AcceptGrown G V P S m rs cost' s.ranges u i v (s.node (hashKey h.prevBlockHash)) s
       (treeWith T h) (statusWith T (statusOf S s.node) h) H h e t) :
     Leads G.p G.lib t (Returned G ⟨btcdRV64AcceptHeaderBase, u, m⟩ rs cost' fun q heap =>
-      HeadersAfter G V P S m i v s (HeaderOutcome G P m fast check skip times good last T
+      HeadersAfter G V P S m i v s (NodeOutcome G P m fast check skip times good last T
         (statusOf S s.node) s.waits H h q heap) heap) := by
   obtain ⟨pc, N, s', news, far, fresh, more, live, status, less, same, count, run,
     finish⟩ := grown
@@ -196,7 +196,7 @@ theorem leads_acceptHeader (rt : Runtime G) (big : BigLibrary G) (math : BigArit
     Leads G.p G.lib ⟨btcdRV64AcceptHeaderBase, u, m⟩
       (Returned G ⟨btcdRV64AcceptHeaderBase, u, m⟩
         (acceptRanges u i v s.array s.room ++ (s.map ++ s.marks)) cost fun q heap =>
-          HeadersAfter G V P S m i v s (HeaderOutcome G P m fast (u 12 &&& 2#64 == 0#64) skip times
+          HeadersAfter G V P S m i v s (NodeOutcome G P m fast (u 12 &&& 2#64 == 0#64) skip times
             good last T (statusOf S s.node) s.waits H h q heap) heap) := by
   obtain ⟨e, sum⟩ : ∃ e, e + (74 * G.fee + 1264 + (V.total s.count + V.total s.dirty.card)) =
       cost := ⟨_, Nat.sub_add_cancel (by

@@ -60,10 +60,10 @@ theorem record_off (h : Stage G a m) : Span a.Off (G.vm + 288) 24 := by
       BitVec.add_assoc, ← BitVec.ofNat_add, show 16 + (i - 16) = i by omega]] at this
 
 /-- The record does not overlap the rows. -/
-theorem record_apart (h : Stage G a m) : DisjointRead G.main (24 * 1003) (G.vm + 288) 24 := by
-  have one : DisjointRead G.main (24 * 1003) (G.vm + 288) 8 := fun i lt =>
+theorem record_apart (h : Stage G a m) : DisjointRead G.main (24 * G.rows) (G.vm + 288) 24 := by
+  have one : DisjointRead G.main (24 * G.rows) (G.vm + 288) 8 := fun i lt =>
     h.rows.apart _ (h.fixed.1.2 i lt)
-  have three : DisjointRead G.main (24 * 1003) (G.vm + 304) 8 := fun i lt =>
+  have three : DisjointRead G.main (24 * G.rows) (G.vm + 304) 8 := fun i lt =>
     h.rows.apart _ (h.fixed.2.2 i (by omega))
   refine (one.join (l := 16) ?_ : DisjointRead _ _ _ (8 + 16))
   rw [show G.vm + 288 + word 8 = G.vm + 296 from BitVec.add_assoc _ _ _]
@@ -74,9 +74,9 @@ theorem record_apart (h : Stage G a m) : DisjointRead G.main (24 * 1003) (G.vm +
 free for the caller. -/
 theorem refilled_spent (h : Stage G a m) (deep : 304 ≤ a.depth) (slots : 32 ≤ a.top)
     (kept : ∀ x, DisjointRead (a.sp - word 304) 336 x 1 → DisjointRead (G.vm + 296) 8 x 1 →
-      DisjointRead G.main (24 * 1003) x 1 → readLE heap x 1 = readLE m x 1)
+      DisjointRead G.main (24 * G.rows) x 1 → readLE heap x 1 = readLE m x 1)
     (link : readLE heap a.sp 8 = readLE m a.sp 8) :
-    GoSpent G.H a.sp (spots G.vm G.main (a.sp + word 8) 24) 0 m heap := by
+    GoSpent G.H a.sp (spots G.vm G.main G.rows (a.sp + word 8) 24) 0 m heap := by
   have low := h.frame.held.deep
   have whole := (h.frame.held.base h.frame.held.read).1
   have at_ {b x : Word} {k : Nat} (away : k ≤ (x - b).toNat) : DisjointRead b k x 1 := by

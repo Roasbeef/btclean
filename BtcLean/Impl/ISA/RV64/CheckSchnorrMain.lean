@@ -12,15 +12,15 @@ import BtcLean.Impl.ISA.RV64.CheckSchnorrCalls
     signature.
   * Otherwise it stores the number of the reference error if the caller
     asks for it.
-  * It changes only the error, the cache for the signed output and its
-    stack.
+  * It changes only the error, the cache for the signed output, the marks of
+    the signature cache and its stack.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CheckSchnorr
 
 open BtcLean.Impl.Btcd.RiscV (Word State readLE put)
 open BtcLean.Impl.ISA.EvalImages
-open BtcLean.Script (SpendContext SpendError)
+open BtcLean.Script (CheckContext SpendError)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 open BtcLean.Serialize
 open Core (SchnorrPlaces)
@@ -35,14 +35,14 @@ open StackBlock (Foreign spots)
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {lib : Library} {sp cell : Word} {s : State} {P : SchnorrPlaces}
-  {ctx : SpendContext} {input : TxIn} {out : TxOut} {annex : Option (List UInt8)}
+  {ctx : CheckContext} {input : TxIn} {out : TxOut} {annex : Option (List UInt8)}
   {ext : Option ScriptPathExtension}
   {encode : Secp256k1.Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- After the hash type is known, the result is the one of the reference. -/
 private theorem typed (sha : lib.Covers (CoreSha.library p))
     (cover : lib.Covers (XOnly.library p encode)) (rep : Faithful encode pair)
-    (r : Request p sp cell s P ctx input out annex ext) (long : Bool) {type : UInt8} {t : State}
+    (r : Request p lib sp cell s P ctx input out annex ext) (long : Bool) {type : UInt8} {t : State}
     (h : Point routine sp (begun s sp cell) (spots sp work)
       (put (live s.regs cell) 22 (sp + 56#64)) (if long then 160#64 else 276#64) t)
     (type_ : wide type = if long then t.regs 14 else 0) (size : 64 ≤ P.len.toNat)
@@ -61,25 +61,26 @@ private theorem typed (sha : lib.Covers (CoreSha.library p))
       have : j ≠ 23 := by rintro rfl; exact no (by decide)
       rw [← holds.rest j mem no]
       simp [put, this]⟩
-  unfold SpendContext.verifySchnorrWith
+  unfold CheckContext.verifySchnorrWith
   cases eq : Script.Sighash.taproot ctx.spentOutputs ctx.tx ctx.index type annex ext with
   | none =>
-    obtain ⟨texts, -⟩ := r.later pt.mem
+    obtain ⟨texts, -⟩ := r.later (before_writes pt.mem)
     have env : Env routine p sp u.mem := by
       simpa using r.stack.env (d := 0) texts routine (by simp) (by decide) (by decide)
     rw [eq] at res
     obtain ⟨v, path, qt, mem⟩ := hashFailed pt env res
-    exact .code path (refused r holds2 qt (by simp) (by simp) (by simp) rfl (mem ▸ given))
+    exact .code path (refused r holds2 ⟨qt.pc, qt.top, qt.kept, before_writes qt.mem⟩ (by simp)
+      (by simp) (by simp) rfl (mem ▸ given))
   | some hash =>
     rw [eq] at res
-    have := judged cover rep r pt res holds2 r.thisArg r.sigArg rfl rfl size given
+    have := judged sha cover rep ⟨r, pt, res, holds2, r.thisArg, r.sigArg, rfl, rfl, size, given⟩
     rwa [same, key, digest hash eq] at this
 
 /-- From its entry to its return, RV64 CheckSchnorrSignature computes the
 reference check of the signature. -/
 theorem checkSchnorrSignature (sha : lib.Covers (CoreSha.library p))
     (cover : lib.Covers (XOnly.library p encode)) (rep : Faithful encode pair)
-    (r : Request p sp cell s P ctx input out annex ext) :
+    (r : Request p lib sp cell s P ctx input out annex ext) :
     Served p lib (Reply p sp s P ctx annex ext (ctx.checkSchnorrSignature annex ext
       (argument s.mem P.sig P.len) (argument s.mem P.key 32#64))) s := by
   have start : s = ⟨here, s.regs, s.mem⟩ := by
@@ -109,7 +110,7 @@ theorem checkSchnorrSignature (sha : lib.Covers (CoreSha.library p))
   refine .code path ?_
   by_cases short : P.len = 64
   · have at_ : branch P.len = 260#64 := by simp [branch, short]
-    rw [Core.SchnorrVerdict.body (.inl short)]
+    rw [Core.SchnorrVerdict.body (by simp [argument]) (.inl short)]
     refine keyed sha cover r false (pt at_ _) (a3.trans r.keyArg) fun u h key => ?_
     refine typed sha cover rep r false h ?_ (by rw [short]; decide) key
     simp only [kind, short]
@@ -140,7 +141,7 @@ theorem checkSchnorrSignature (sha : lib.Covers (CoreSha.library p))
           simp [put, this]⟩
       exact refused r holds2 ⟨qt.pc, qt.top, qt.kept, early qt.mem⟩ (by simp) (by simp) (by simp)
         rfl (mem2 ▸ r.operands.given.after total (by decide))
-    · rw [Core.SchnorrVerdict.body (.inr ⟨long, none⟩)]
+    · rw [Core.SchnorrVerdict.body (by simp [argument]) (.inr ⟨long, none⟩)]
       rw [ite_eq_right none] at qt
       exact typed sha cover rep r true qt (at14 none).symm (by rw [long]; decide) (mem2 ▸ key)
   · have at_ : branch P.len = 88#64 := by

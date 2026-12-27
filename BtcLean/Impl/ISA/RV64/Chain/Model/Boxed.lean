@@ -53,13 +53,14 @@ theorem boxed_frozen : Frozen access (first parts) (boxed parts n l).start := fu
   have fixed : ¬0x0f001000 ≤ x.toNat := fixed
   exact ite_eq_right (by omega)
 
-/-- A function that writes the caches can start. -/
+/-- A function that writes the caches and other words outside the inputs can start. -/
 theorem boxed_ready {r : Nat → Word} {rs : List (Word × Nat)} {depth cost : Nat}
     (fit : Fit (Pinned.sizes parts)) (mem : guard ∈ parts) (few : n ≤ 0x40000)
     (link : (r 1).toNat % 2 = 0) (thread : r 27 = 0x0f000000#64)
     (stack : 0x20000000 + depth ≤ (r 2).toNat ∧ (r 2).toNat ≤ 0x30000000 ∧ (r 2).toNat % 8 = 0)
     (writes : ∀ s ∈ rs, ∀ x, Hits s x → (r 2).toNat ≤ x.toNat ∧ x.toNat < 0x30000000 ∨
-      0x1a000000 ≤ x.toNat ∧ x.toNat < 0x1c000000 ∧ ¬BoxPart n x)
+      0x1a000000 ≤ x.toNat ∧ x.toNat < 0x1c000000 ∧ ¬BoxPart n x ∨
+      0x0f001000 ≤ x.toNat ∧ x.toNat < 0x10000000 ∧ ¬(given parts).I x)
     (apart : rs.Pairwise Apart) (room : cost ≤ 0x8000000) :
     Ready (program serve) (boxed parts n l) r (boxed parts n l).start rs [] depth cost := by
   have base := start_world (serve := serve) fit mem
@@ -67,13 +68,14 @@ theorem boxed_ready {r : Nat → Word} {rs : List (Word × Nat)} {depth cost : N
     refine ⟨.inr h, fun other => ?_⟩
     have other : (x - buffer).toNat < 64 := other
     bv_omega
-  have plain {x : Word} (h : 0x18000100 ≤ x.toNat) : ¬heap.records x := fun mine => by
+  have plain {x : Word} (h : x.toNat < 0x10000000 ∨ 0x18000100 ≤ x.toNat) :
+      ¬heap.records x := fun mine => by
     have mine : (x - counter).toNat < 8 := mine
     bv_omega
-  have high {s : Word × Nat} {x : Word} (mem : s ∈ rs) (hit : Hits s x) :
-      0x18000100 ≤ x.toNat ∧ x.toNat < 0x30000000 := by
-    have := writes s mem x hit
-    omega
+  have near {x : Word} (h : x.toNat < 0x10000000) (m : Memory) : heap.live m x := by
+    refine ⟨.inl (by omega), fun other => ?_⟩
+    have other : (x - buffer).toNat < 64 := other
+    bv_omega
   have same : used (boxed parts n l).start = used (first parts) := by
     unfold used
     rw [read_agree (heap := (boxed parts n l).start) (m := first parts) fun x hit =>
@@ -103,7 +105,8 @@ theorem boxed_ready {r : Nat → Word} {rs : List (Word × Nat)} {depth cost : N
           rw [same]
           exact this
         · exact far (by have := own.1; omega) _
-      plain := fun x own => own.elim (base.plain x) fun own => plain (by have := own.1; omega)
+      plain := fun x own => own.elim (base.plain x) fun own =>
+        plain (.inr (by have := own.1; omega))
       off := fun x own => own.elim (base.off x) fun own => .inl (by
         have := own.2.1
         change x.toNat < 0x20000000
@@ -119,23 +122,28 @@ theorem boxed_ready {r : Nat → Word} {rs : List (Word × Nat)} {depth cost : N
       change 0 + depth ≤ _
       omega
     able := fun s mem x hit => by
-      have at_ := high mem hit
-      refine ⟨?_, plain at_.1, fun own => own.elim (fun own => ?_) fun own => ?_⟩
+      have at_ := writes s mem x hit
+      refine ⟨?_, plain (by omega), fun own => own.elim (fun own => ?_) fun own => ?_⟩
       · change 0x0f001000 ≤ x.toNat
         omega
       · have := below fit own
-        omega
-      · have := own.2.1
-        rcases writes s mem x hit with high | ⟨_, _, off⟩
+        rcases at_ with high | high | ⟨_, _, off⟩
+        · omega
         · omega
         · exact off own
+      · have := own.2.1
+        rcases at_ with high | ⟨_, _, off⟩ | low
+        · omega
+        · exact off own
+        · have := own.1
+          omega
     separate := separate_of apart fun _ _ => away_nil
     held := fun s mem x hit => by
-      have at_ := high mem hit
-      refine ⟨far at_.1 _, plain at_.1, ?_⟩
-      rcases writes s mem x hit with high | ⟨_, low, _⟩
-      · exact .inr high.1
-      · exact .inl (show x.toNat < 0x20000000 by omega)
+      rcases writes s mem x hit with high | ⟨high, low, _⟩ | ⟨_, low, _⟩
+      · exact ⟨far (by omega) _, plain (.inr (by omega)), .inr high.1⟩
+      · exact ⟨far (by omega) _, plain (.inr (by omega)),
+          .inl (show x.toNat < 0x20000000 by omega)⟩
+      · exact ⟨near low _, plain (.inl low), .inl (show x.toNat < 0x20000000 by omega)⟩
     shown := fun _ mem => by cases mem
     room := by
       change cost ≤ 8 * (0x1000000 - used (boxed parts n l).start)

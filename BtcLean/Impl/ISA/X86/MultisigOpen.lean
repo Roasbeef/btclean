@@ -21,13 +21,14 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script.ScriptNum (decode)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp : Word}
   {depth left fee hashFee checkFee : Nat} {c : Call} {start first : Memory} {s : State}
 
 /-- From the entry to the start of the first loop. -/
 theorem Paused.opened (h : Paused p H I sp depth c start first (left + 1) c.ops 0
       [(592, 8, c.back)] s.mem)
-    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (limit : c.keys.length ≤ 20) (ops : c.ops + c.keys.length ≤ 201)
     (item : ISA.Multisig.Operand p I c.main start left c.total)
     (total : decode c.total.bytes = c.keys.length ∧ c.total.bytes.length ≤ 4)

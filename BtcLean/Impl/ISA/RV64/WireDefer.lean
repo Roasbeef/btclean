@@ -8,8 +8,8 @@ import BtcLean.Impl.ISA.WireImages
 /-!
   # The deferred functions of btcd's serializer on RV64
 
-  BtcEncode, WriteVarBytes and WriteTxOut defer a call that offers their
-  buffer to the pool. Each deferred function reads the channel and the slice
+  BtcEncode, WriteVarBytes, WriteTxOut and WriteOutPoint defer a call that offers
+  their buffer to the pool. Each deferred function reads the channel and the slice
   from its closure, which lies in the frame of its caller. The three functions
   differ only in the distances of two jumps.
 
@@ -131,6 +131,14 @@ theorem send_output : Sends btcdRV64WriteTxOutDeferBase btcdRV64WriteTxOutDefer 
 theorem leave_output : Leaves btcdRV64WriteTxOutDeferBase btcdRV64WriteTxOutDefer := by
   defer_leave
 
+/-- The deferred function of WriteOutPoint calls the channel operation. -/
+theorem send_outpoint : Sends btcdRV64WriteOutPointDeferBase btcdRV64WriteOutPointDefer := by
+  defer_send
+
+/-- The deferred function of WriteOutPoint returns. -/
+theorem leave_outpoint : Leaves btcdRV64WriteOutPointDeferBase btcdRV64WriteOutPointDefer := by
+  defer_leave
+
 end Defer
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S : Spot} {msg : List UInt8}
@@ -169,7 +177,7 @@ theorem defer_run (sends : Defer.Sends base text) (leaves : Defer.Leaves base te
     ⟨pc, stack.trans (S.pop 48), thread⟩ rfl ptr record
     (by rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]; omega) closure)
     fun t ⟨m, k, at_, t10, t11⟩ => ?_
-  have ⟨line', all⟩ := low.stores (S := S.push 48) (k := 48) (n := 0) k.writes
+  have ⟨line', all, _⟩ := low.stores (S := S.push 48) (k := 48) (n := 0) k.writes
   have mine := mine.after all.grown
   have field (q) (mem) := k.kept.holds q mem
   have elem := line'.part (d := e) (up := 24) (off := 24) (l := 24) deep' le_rfl (by decide)

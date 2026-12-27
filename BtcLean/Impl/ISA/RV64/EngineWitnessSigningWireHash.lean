@@ -77,7 +77,8 @@ theorem PointInvocation.hashCall (inv : PointInvocation baseMem tx i h sig metho
   have dst := SigningSerial.pointMethod ready.linked
   have prior := CloneOutput.prior inv.held.ctx.space
   obtain ⟨u, run, loc, link, top, thread, methodWord, digest, data, count, cap, same⟩ :=
-    outpointHash (p := inv.held.ctx.space.outputs.grant) (r := v.regs) dst.1 dst.2.1
+    outpointHash (entry := btcdRV64ShaWriteBase) (p := inv.held.ctx.space.outputs.grant) (r := v.regs)
+      dst.1 dst.2.1
       (by rw [row, inv.record]; exact inv.held.firstByte)
       (by rw [tab, inv.writer.1]; exact ⟨by decide, (readable (by decide)).mono prior.2.1⟩)
       (by rw [tab, inv.writer.1]; exact ready.table)

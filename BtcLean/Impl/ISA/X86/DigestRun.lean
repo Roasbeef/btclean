@@ -83,9 +83,9 @@ theorem digest_run {j : Job} {op : UInt8}
   -- What the function leaves is what the loop expects.
   have ends {t : State} {l : Fields} {cost : Nat}
       (run : Runs (readLE s.mem (s.regs 4) 8) (sp + word (f + 8)) (s.regs 14) t)
-      (stage : Stage j.p j.H ⟨f, 40⟩ (ranges (j.pl.vm + 288) j.pl.main 1003) sp (s.regs 14)
+      (stage : Stage j.p j.H ⟨f, 40⟩ (ranges (j.pl.vm + 288) j.pl.main j.pl.rows) sp (s.regs 14)
         (j.need - f) v.I s.mem s.mem l cost t.mem) (le : cost ≤ j.fee)
-      (out : StackOutcome j.p j.H (j.pl.vm + 288) j.pl.main 1003 items s.mem t.mem (t.regs 0)
+      (out : StackOutcome j.p j.H (j.pl.vm + 288) j.pl.main j.pl.rows items s.mem t.mem (t.regs 0)
         (hashStack hash v.st.stack)) :
       Back s t ∧ StackAfter j v s.mem (hashStack hash v.st.stack) (t.regs 0) t.mem := by
     have ⟨back, effect⟩ := close stage run
@@ -103,6 +103,7 @@ theorem digest_run {j : Job} {op : UInt8}
       | nil => simp [StackMoves.nip] at eq
       | cons y ys => simpa [StackMoves.nip] using eq
     have few := o.few
+    have limit : j.pl.rows < 2 ^ 31 := e.given.holds.engine.short
     rw [List.length_cons] at few
     have seen := o.stack.2.2.2 x (.head _)
     have ⟨_, _, few', fits, legal⟩ := seen

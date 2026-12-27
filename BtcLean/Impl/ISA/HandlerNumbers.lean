@@ -157,7 +157,7 @@ def Answer (G : Ground) (m : Memory) (out : Except ScriptError (List (List UInt8
   match out with
   | .ok stack => err = 0 ∧ ∃ (J : Word → Prop) (items : List Item),
       (∀ x, J x → G.H.live heap x ∧ ¬G.H.live m x) ∧ stack = items.map Item.bytes ∧
-      Stacked G.p (fun x => G.I x ∨ J x) heap (G.vm + 296) G.main 1003 items
+      Stacked G.p (fun x => G.I x ∨ J x) heap (G.vm + 296) G.main G.rows items
   | .error _ => err ≠ 0
 
 /-- The kind of an error does not matter. -/
@@ -174,18 +174,19 @@ theorem Pushed.answer {G : Ground} {rest : List Item} (h : Pushed G rest bytes m
 
 /-- The fixed values of an opcode function that the loop calls. -/
 def ground (j : Job) (v : Visit) (m : Memory) : Ground :=
-  ⟨j.p, j.H, v.g, v.I, m, j.pl.vm, j.pl.main⟩
+  ⟨j.p, j.H, v.g, v.I, m, j.pl.vm, j.pl.main, j.pl.rows⟩
 
 /-- The state of the loop gives the facts about the main stack. -/
 theorem _root_.BtcLean.Impl.ISA.Loop.Holds.stage {p : Permissions} {H : GoHeap} {a : StackArea}
     {g conds : Word} {I : Word → Prop} {ctx : Context} {pl : Place} {room : Nat}
     (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p H a g I m m) :
-    Stage ⟨p, H, g, I, m, pl.vm, pl.main⟩ a m := by
+    Stage ⟨p, H, g, I, m, pl.vm, pl.main, pl.rows⟩ a m := by
   have e := h.engine
   have own (i : Nat) {r : Word × Nat} (eq : (cells pl conds room ctx.sigVersion)[i]? = some r) :
       GoOwned p H a I r.1 r.2 m := h.owned r (List.mem_of_getElem? eq)
   refine ⟨f, ⟨e.lined.1, e.lined.2.1⟩, e.read, ⟨?_, ?_⟩, ⟨e.main.1, e.main.2, e.lax.1⟩,
-    own 1 (r := (pl.vm + 296, 8)) rfl, own 5 (r := (pl.main, 24 * 1003)) rfl, ?_⟩
+    ⟨e.wide.1, e.short⟩, own 1 (r := (pl.vm + 296, 8)) rfl,
+    own 5 (r := (pl.main, 24 * pl.rows)) rfl, ?_⟩
   · exact e.fixed (pl.vm + 288, 8) (by simp [fixedWords])
   · exact e.fixed (pl.vm + 304, 24) (by simp [fixedWords])
   exact Apart.reads (n := 8) (List.pairwise_iff_getElem.mp h.apart 1 5
@@ -198,16 +199,17 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Given.stage (h : Given j v m) :
 /-- The items on the main stack at the entry. -/
 theorem _root_.BtcLean.Impl.ISA.Loop.Given.items (h : Given j v m) :
     ∃ items, v.st.stack = items.map Item.bytes ∧ Items (ground j v m) items m ∧
-      items.length ≤ 1000 := by
+      items.length + adds v.op ≤ j.pl.rows := by
   obtain ⟨items, eq, stack⟩ := h.holds.stack
-  have small := h.small
+  have small := h.small.1
   rw [eq, List.length_map] at small
   exact ⟨items, eq, stack, by omega⟩
 
 /-- An answer meets the contract of the loop. -/
 theorem Answer.after {out : Except ScriptError (List (List UInt8))} {cost : Nat}
     (h : Answer (ground j v m) m out err heap) (fee : cost ≤ j.fee)
-    (spent : GoSpent j.H v.a.sp (spots j.pl.vm j.pl.main (v.a.sp + word 8) 40) cost m heap) :
+    (spent : GoSpent j.H v.a.sp (spots j.pl.vm j.pl.main j.pl.rows (v.a.sp + word 8) 40) cost m
+      heap) :
     StackAfter j v m out err heap :=
   ⟨spent.wider (fun _ h => h) fee, h⟩
 

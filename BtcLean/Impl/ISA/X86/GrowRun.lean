@@ -1,4 +1,3 @@
-import BtcLean.Impl.ISA.HeldBuffer
 import BtcLean.Impl.ISA.X86.GrowCode
 import BtcLean.Impl.ISA.X86.GrowSliceRun
 
@@ -14,37 +13,14 @@ import BtcLean.Impl.ISA.X86.GrowSliceRun
 namespace BtcLean.Impl.ISA.X86.BufferGrow
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.BufferGrow (Grown fields header header_inside stored)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
-open BtcLean.Impl.ISA.Segwit (Fields Holds)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {o ptr cap : Word}
   {depth d n top fee : Nat} {I : Word → Prop} {start : Memory} {s : State} {msg : List UInt8}
-
-/-- What the method leaves behind: the buffer has a new slice of `new` bytes, and
-its length already covers the next `n` bytes. -/
-def Grown (p : Permissions) (H : GoHeap) (o : Word) (msg : List UInt8) (n : Nat) (m heap : Memory) :
-    Prop :=
-  ∃ (ptr : Word) (new : Nat), New p H ptr new m heap ∧
-    Holds heap o (header ptr (msg.length + n) new) ∧ msg.length + n ≤ new ∧ new < 2 ^ 62 ∧
-    Stored ptr msg heap
-
-/-- The bytes that a call would read are stored there. -/
-theorem stored_of {a : Word} {m : Memory} (small : msg.length < 2 ^ 64)
-    (same : ShaReply.argument m a (word msg.length) = msg) : Stored a msg m := by
-  intro i hi
-  have width : (word msg.length).toNat = msg.length := Nat.mod_eq_of_lt small
-  have at_ : (ShaReply.argument m a (word msg.length))[i]'(by rw [same]; exact hi) = msg[i] := by
-    simp only [same]
-  rw [← at_]
-  simp [ShaReply.argument]
-
-/-- The bytes of the message are stored at the start of the slice. -/
-theorem stored {a : StackArea} {m : Memory} (h : HeldBuffer p H a I o ptr cap msg m) :
-    Stored ptr msg m :=
-  stored_of (by have := h.holds.fits; have := h.holds.small; omega) h.holds.bytes
 
 /-- Every run gives the buffer a slice with room for the new bytes. -/
 theorem grow_run (enter : GoEnter p H depth 24 here btcdAMD64BufferGrow I start s)
@@ -68,11 +44,8 @@ theorem grow_run (enter : GoEnter p H depth 24 here btcdAMD64BufferGrow I start 
     { stage := b
       own := own
       mine := .head _
-      holds := by
-        have same : word cap.toNat = cap := by simp [word]
-        simpa [header, Holds, word, same] using
-          And.intro held.holds.base ⟨held.holds.size, held.holds.room, held.holds.unread⟩
-      inside := by simp [header] }
+      holds := fields held
+      inside := header_inside }
   have least : H.charge 64 ≤ fee := price 64 (by unfold rounded; omega)
   refine Served.block (opens b code user run r0 r3) fun u ⟨run, b, u0, u3, u2⟩ => ?_
   refine Served.block (misses b code user run u0 u3 u2 fits short (by omega) (by omega))

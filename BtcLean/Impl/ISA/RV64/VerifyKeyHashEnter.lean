@@ -21,7 +21,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupEnterHash
 namespace BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open Tokenizer (word)
 open Verify
 open VerifyWitness (sp low away)

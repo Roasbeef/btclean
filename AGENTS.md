@@ -117,6 +117,11 @@ types live in `Packed/Codec.lean`.
   defining module when the target comes from a dependency; no per-instance
   allowlist is needed. The arm-record-cluster allowlist lives in
   `ModuleAudit.lean`.
+- **Code names are constants**: Lean reads a name whose module is not imported,
+  or whose namespace is not open, as a variable. For a code address the theorem
+  can then have an assumption that no memory meets. `lake exe module-audit`
+  rejects implicit variables named `btcdRV64…`, `btcdAMD64…`, `coreRV64…` and
+  `coreAMD64…`.
 - **Naming**: rigid Lean/mathlib casing. `UpperCamelCase` for types, props,
   and predicates; `lowerCamelCase` for defs; theorem names describe the
   conclusion mathlib-style (`decode_encode`, `encodeBitVecLE_length`). Full

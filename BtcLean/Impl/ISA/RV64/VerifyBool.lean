@@ -49,7 +49,7 @@ open VerifyBool
 /-- abstractVerify takes a Boolean value off the main stack and fails if it is
 not true. -/
 theorem verifyBool (code : VerifyBoolCode G lib) (c : Calls G d btcdRV64AbstractVerifyBase s)
-    (deep : 232 ≤ d) (st : Items G items s.mem) (few : items.length ≤ 1000)
+    (deep : 232 ≤ d) (st : Items G items s.mem) (few : items.length ≤ G.rows)
     (name : s.regs 10 = record btcdRV64OpcodesBase op) (self : s.regs 11 = G.vm)
     (price : ∀ n ≤ 29, G.H.charge 24 + G.H.charge n + G.H.charge 24 ≤ cost)
     (room : cost ≤ G.H.room s.mem)

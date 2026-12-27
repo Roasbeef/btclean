@@ -1,4 +1,3 @@
-import BtcLean.Impl.ISA.RV64.GoRuntimeBuffer
 import BtcLean.Impl.ISA.RV64.GoRuntimeSchnorr
 import BtcLean.Impl.ISA.RV64.GoRuntimeTree
 import BtcLean.Impl.ISA.RV64.LeafCode
@@ -53,9 +52,6 @@ private theorem row_input (op : UInt8) :
   unfold Low
   omega
 
-private theorem fits : arena.strict.charge 600 ≤ 600 ∧ arena.strict.charge 32 ≤ 600 := by
-  decide
-
 section
 
 variable (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
@@ -64,16 +60,16 @@ include one two
 
 /-- The runtime and the code of the commitment check. -/
 theorem tree_tools : TreeTools access (Responds respond) arena.strict Input
-    (mem unlocking locking wit) 0x1000 600 600 where
+    (mem unlocking locking wit) 0x1000 toll 600 where
   base := { taproot_hash one two with deep := le_rfl }
   texts t at_ := code_linked one two (text_sub t at_)
   constants t at_ := data_held one two (constant_sub t at_)
   tags k := ⟨data_held one two (tag_sub k).1, data_held one two (tag_sub k).2⟩
-  calls := responds ▸ commits usable (by decide) fits.2
-  bytes := responds ▸ annexes usable (by decide) fits.1 fits.2
+  calls := responds ▸ commits usable (by decide)
   moves := responds ▸ Runtime.moves usable
   keys := responds ▸ schnorr
   errors := responds ▸ raises usable
+  deep := by decide
 
 /-- The code and the tables for the opcodes of a tapscript. -/
 theorem leaf_code : LeafCode access (Responds respond) arena.strict thread Input

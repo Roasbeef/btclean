@@ -24,9 +24,9 @@ open BtcLean.Script (SpendContext)
 fields up to the hash cache are inputs. The slice of the key has the capacity `cap`. -/
 structure TapOpened (p : Permissions) (ctx : SpendContext) (flags : Script.Flags)
     (vm prog cap wit : Word) (key : List UInt8) (items : List Item) (room : Nat)
-    (I : Word → Prop) (m : Memory) : Prop where
-  /-- The transaction. -/
-  spend : SpendGiven p ctx vm I m
+    (I : Word → Prop) (m : Memory) (sc : Word := 0) : Prop where
+  /-- The transaction, and the signature cache `sc`. -/
+  spend : SpendGiven p ctx vm I m 0 sc
   /-- The witness and the bytes of the program. -/
   input : WitnessHeld p vm ctx.index prog key wit items room I m
   /-- The fields of the engine for the program, with the version one. -/

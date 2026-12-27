@@ -45,7 +45,7 @@ variable {G : Program} {S : Given} {u r : Nat → Word} {start m : Memory} {s d 
   {pc : Word} {out : (Nat → Word) → Memory → Prop}
 
 /-- The ranges that the method uses. -/
-abbrev addRanges (a s d : Word) (cap : Nat) : List (Word × Nat) :=
+abbrev storeRanges (a s d : Word) (cap : Nat) : List (Word × Nat) :=
   [(a + 18446744073709551456#64, 160), (s, 32), (d, 32 * cap), (a + 8#64, 40)]
 
 set_option maxRecDepth 65536 in
@@ -54,7 +54,7 @@ entered with the registers `u` and the memory `start`. -/
 theorem leads_addPush (room : AddRoom G (u 2) s d cap)
     (code : Linked G.p BtcdMerkleRV64.image m)
     (now : Now G S ⟨u 2, writes, cost, start⟩ (u 2 + 18446744073709551456#64) (G.deep + 104)
-      (addRanges (u 2) s d cap) (addRanges (u 2) s d cap) new k m)
+      (storeRanges (u 2) s d cap) (storeRanges (u 2) s d cap) new k m)
     (top : r 2 = u 2 + 18446744073709551456#64) (thread : r 27 = G.thread)
     (thread' : u 27 = G.thread) (link : (u 1).toNat % 2 = 0)
     (back : readLE m (u 2 + 18446744073709551456#64) 8 = u 1)
@@ -66,7 +66,7 @@ theorem leads_addPush (room : AddRoom G (u 2) s d cap)
     (result : ∀ q heap, (∀ r ∈ new, Fresh G start heap [] r) →
       StoreAt heap s d cap (n + 1) (y :: roots) → out q heap) :
     Leads G.p G.lib ⟨0x2ea99e#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
-  unfold addRanges at now
+  unfold storeRanges at now
   obtain ⟨frame, store, array, args, fa, sa, aa, few⟩ := room
   have still := now.world.still
   have skirts := now.skirts
@@ -106,8 +106,8 @@ theorem leads_addPush (room : AddRoom G (u 2) s d cap)
 
 /-- The array of the store behind the method. It has moved if there was no room
 for `len` roots. -/
-def Moved (G : Program) (start heap : Memory) (d : Word) (cap len : Nat) (d' : Word) (cap' : Nat) :
-    Prop :=
+def RootsMoved (G : Program) (start heap : Memory) (d : Word) (cap len : Nat) (d' : Word)
+    (cap' : Nat) : Prop :=
   (d' = d ∧ cap' = cap ∧ len ≤ cap) ∨ (cap < len ∧ len ≤ cap' ∧ cap' ≤ 1000 ∧
     Fresh G start heap [] (d', 32 * cap') ∧ Owned G.p.readable G.p.writable 8 (d', 32 * cap'))
 
@@ -121,7 +121,7 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
     (room : AddRoom G (u 2) s d cap)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (code : Linked G.p BtcdMerkleRV64.image m)
     (now : Now G S ⟨u 2, writes, cost, start⟩ (u 2 + 18446744073709551456#64) (G.deep + 104)
-      (addRanges (u 2) s d cap) (addRanges (u 2) s d cap) [] k m)
+      (storeRanges (u 2) s d cap) (storeRanges (u 2) s d cap) [] k m)
     (top : r 2 = u 2 + 18446744073709551456#64) (thread : r 27 = G.thread)
     (thread' : u 27 = G.thread) (link : (u 1).toNat % 2 = 0)
     (back : readLE m (u 2 + 18446744073709551456#64) 8 = u 1)
@@ -129,7 +129,7 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
     (value : Symbolic.Bytes m (u 2 + 18446744073709551575#64) y.bytes)
     (at_ : StoreAt m s d cap n roots) (fit : roots.length ≤ cap) (few : roots.length < 64)
     (enough : moveCost G cap (roots.length + 1) ≤ k)
-    (result : ∀ q heap d' cap', Moved G start heap d cap (roots.length + 1) d' cap' →
+    (result : ∀ q heap d' cap', RootsMoved G start heap d cap (roots.length + 1) d' cap' →
       StoreAt heap s d' cap' (n + 1) (y :: roots) → out q heap) :
     Leads G.p G.lib ⟨0x2ea952#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
   have whole := room
@@ -155,7 +155,7 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
   obtain rfl : cap = roots.length := by omega
   have type : Within S.I (0x4e33c0#64, 48) := types.hash.own
   have width : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
-  unfold addRanges at now
+  unfold storeRanges at now
   go_run
   go_call msg.growSlice _ _ _ 32 roots.length 1 roots.length 8 with q heap
     ⟨cap', more', few', len', size', new, mine, copy⟩

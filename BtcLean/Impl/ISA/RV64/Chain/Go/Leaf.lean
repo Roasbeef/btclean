@@ -48,7 +48,7 @@ theorem Now.held_input {G : Program} {S : Given} {A : Activation} {sp : Word} {d
     (now.world.off x (own x hit)).imp_right now.stack.high.trans⟩
 
 /-- Enter a function that opens no frame. -/
-elab "go_leaf" : tactic => do
+elab (name := goLeafTactic) "go_leaf" : tactic => do
   let some decl ← lastFact ``Ready | throwError "no hypothesis `Ready`"
   let ready := mkIdent decl.userName
   let depth ← withMainContext do
@@ -81,7 +81,7 @@ macro "go_hold " own:term : tactic => do
 
 /-- Settle a condition on the arguments of `Sprintf`. All of them are numbers
 of eight bytes. -/
-macro "go_prints" : tactic => `(tactic| first
+macro (name := goPrintsTactic) "go_prints" : tactic => `(tactic| first
   | (simp only [Nat.reduceMul]; region; done)
   | (intro i lt
      interval_cases i <;>

@@ -100,7 +100,8 @@ theorem saves (N : TurnNeeds j lib d S) (C : HashNeeds j lib e fee)
   refine (clears_alt clear h N.deep top closed (by omega) run self keeps).bind
     fun t ⟨run1, k1, spent1, none1⟩ => ?_
   change Served j.p lib _ t
-  obtain ⟨items, K⟩ := h.closed closed marked (N.version _ _ h.extra) N.base.2 top spent1 none1
+  obtain ⟨items, K⟩ := h.closed closed marked (N.version _ _ h.extra) N.base.2 N.rows top spent1
+    none1
   have size : w.st.stack.length = items.length := by rw [K.eq, List.length_map]
   rw [size] at enough ⊢
   have room1 := spent1.grown.room

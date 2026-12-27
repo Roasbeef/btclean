@@ -53,7 +53,8 @@ theorem Paused.asks
   rw [List.length_append] at few
   dsimp only at deep
   refine popInt code ⟨pc, by rw [back]; exact even, thread, ?_⟩ (show 184 ≤ depth by omega)
-    (stock.below h.frame h.items) (by omega) self (by dsimp only; omega)
+    (stock.below h.frame h.items) (by change rest.length ≤ c.rows; omega) self
+    (by dsimp only; omega)
     fun ⟨_, r, m⟩ ⟨pc1, sp1, g1⟩ spent popped => ?_
   · rw [stack]
     exact (stock.now h.frame h.grown).enter le_rfl (show 48 ≤ 648 by decide)

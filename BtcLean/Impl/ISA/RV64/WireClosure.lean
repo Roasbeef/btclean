@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteWireTagReturn
 import BtcLean.Impl.ISA.RV64.HashDriverRun
 import BtcLean.Impl.ISA.RV64.WireEncode
 import BtcLean.Impl.ISA.RV64.WireTag
+import BtcLean.Impl.ISA.TaprootSeat
 
 /-!
   # The callback of calcSignatureHash on RV64
@@ -24,6 +25,7 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Wire (Integer Sink)
 open BtcLean.Impl.ISA.RV64.Execute
 open BtcLean.Serialize
 
@@ -36,8 +38,21 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S : Spot} {msg : List U
 /-- The code of the closure and of all functions that it calls. -/
 def closureTexts : List (Word × Array (BitVec 8)) :=
   [(btcdRV64CalcSignatureHashFuncBase, btcdRV64CalcSignatureHashFunc),
-    (btcdRV64BinaryWriteTrampolineBase, btcdRV64BinaryWriteTrampoline)] ++
+    (btcdRV64BinaryWriteTrampolineBase, btcdRV64BinaryWriteTrampoline),
+    (btcdRV64PutUint32Base, btcdRV64PutUint32)] ++
   encodeTexts ++ tagTexts
+
+/-- The constants of the closure: the type descriptors of byte and uint32, and
+the method table of the little-endian order. -/
+def closureTables : List (Word × Array (BitVec 8)) :=
+  (btcdRV64Uint32TypeBase, btcdRV64Uint32Type) :: tagTables
+
+/-- The closure has what binary.Write needs. -/
+private theorem tags (code : ∀ t ∈ closureTexts, Linked p I start t)
+    (tables : ∀ t ∈ closureTables, Constant p I start t) :
+    Tags p I start ∧ Integer.Loaded .uint32 p I start :=
+  ⟨⟨fun t mem => code t (List.mem_append_right _ mem), fun t mem => tables t (.tail _ mem)⟩,
+    code _ (.tail _ (.tail _ (.head _))), tables _ (.head _), nofun⟩
 
 private theorem saved_stores (link table ptr : Word) :
     Changes (zone sp 64 16) m (encodeSaved m sp link table ptr) := by
@@ -78,10 +93,10 @@ private theorem mode_fields {off : Word} (place : off = 56 ∨ off = 60) (v : Wo
 /-- Every run of the closure from its entry writes the message of the sighash. -/
 theorem closure_run {hashType : UInt32} (line : Line p H S 24 msg s.mem)
     (pc : s.pc = btcdRV64CalcSignatureHashFuncBase) (even : s.regs 1 &&& ~~~1 = s.regs 1)
-    (stack : s.regs 2 = S.sp) (thread : s.regs 27 = S.g) (calls : ShaWrites p lib H e fee)
-    (pool : Pool p lib H e) (deep : e + 520 ≤ S.depth)
+    (stack : s.regs 2 = S.sp) (thread : s.regs 27 = S.g) (serves : S.Serves p lib H e)
+    (plain : S.kind = .digest) (pool : Pool p lib H e) (deep : e + 520 ≤ S.depth)
     (code : ∀ t ∈ closureTexts, Linked p S.I S.start t)
-    (tables : ∀ t ∈ tagTables, Constant p S.I S.start t)
+    (tables : ∀ t ∈ closureTables, Constant p S.I S.start t)
     (cell : Span p.readable btcdRV64BinarySerializer 8 ∧ Span S.I btcdRV64BinarySerializer 8)
     (whole : Tx p S tx) (table : s.regs 10 = S.tab) (digest : s.regs 11 = S.d)
     (closure : (s.regs 26).toNat % 8 = 0 ∧ Span p.readable (s.regs 26) 20 ∧
@@ -92,6 +107,7 @@ theorem closure_run {hashType : UInt32} (line : Line p H S 24 msg s.mem)
     Served p lib (Sent p H S 16 (H.charge 8 + H.charge 4)
       (msg ++ Codec.encode (TxRead.body S.start tx) ++ Codec.encode hashType) s) s := by
   have own := code _ (.head _)
+  have fee : S.kind.fee = 0 := Sink.free plain
   have jump := code (btcdRV64BinaryWriteTrampolineBase, btcdRV64BinaryWriteTrampoline)
     (by simp [closureTexts])
   have o := line.opens (k := 64) (n := 16) stack thread own.1 (by omega) (by omega) rfl le_rfl
@@ -102,7 +118,7 @@ theorem closure_run {hashType : UInt32} (line : Line p H S 24 msg s.mem)
     (s.regs 11)
   rw [← tm] at f0 f72 f80
   have bench : Bench p H (S.push 64) 64 16 [] (s.regs 1) s.mem 0 msg t.mem :=
-    .start o.line (fun _ none => absurd none List.not_mem_nil)
+    .start o.line nofun nofun
       (by rw [tm]; exact saved_stores _ _ _) f0
   have call := encodeCall (r := t.regs) (own.now bench.frame) own.1 (o.safe 88 (by decide))
     (o.write 88 (by decide)) o.aligned t2
@@ -122,26 +138,19 @@ theorem closure_run {hashType : UInt32} (line : Line p H S 24 msg s.mem)
   have bench := bench.store (heap := u.mem) (by rw [um]; exact spill _ _ (by decide) _ .refl) g0
   have inner : Tx p (S.push 64) tx := ⟨whole.spans, whole.lined, whole.full, whole.short⟩
   refine (encode_run (S := S.push 64) (bench.toLine.less (by decide)) upc (by rw [u1]; decide) u2
-    (by rw [u27, t27, thread]; rfl) calls pool (by change _ ≤ S.depth - 64; omega)
+    (by rw [u27, t27, thread]; rfl) serves plain pool (by change _ ≤ S.depth - 64; omega)
     (fun q mem => code q (List.mem_append_left _ (List.mem_append_right _ mem)))
-    (tables _ (.head _)) cell inner (u10.trans source) (u11.trans (t10.trans table))
+    (tables _ (.tail _ (.head _))) cell inner (u10.trans source) (u11.trans (t10.trans table))
     (u12.trans (t11.trans digest)) u13 u14 (by have := bench.effect.grown.room; omega)
-    short).bind fun v ⟨⟨vpc, v2, v27⟩, ok, stream, effect⟩ => ?_
+    short).bind fun v sent => ?_
+  have ⟨⟨vpc, v2, v27⟩, ok, _, _⟩ := sent
   have slot {off w : Nat} (high : 40 ≤ off) (fits : off + w ≤ 88) :=
-    bench.slot effect (off := off) (w := w) fits fun r mem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-      rcases mem with rfl | rfl
-      · exact .inl rfl
-      exact .inr (.inr ⟨8, rfl, .inl high, by dsimp only; decide⟩)
+    bench.spared sent rfl (off := off) (l := w) high fits
   have k56 := (congrArg (BitVec.truncate 32) (slot (off := 56) (w := 4) (by decide)
     (by decide))).trans (g56.trans mode)
   have k72 := (slot (off := 72) (w := 8) (by decide) (by decide)).trans (g72.trans f72)
   have k80 := (slot (off := 80) (w := 8) (by decide) (by decide)).trans (g80.trans f80)
-  have bench := bench.step effect (fun r mem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl
-    · exact .inl rfl
-    exact .inr (.inr ⟨8, rfl, le_rfl, by dsimp only; decide⟩)) stream
+  have bench := bench.sent sent rfl (by decide)
   have call := wireTagCall (r := v.regs) (sp := (S.push 64).sp) (own.now bench.frame) own.1
     (o.safe 88 (by decide)) (jump.now bench.frame) jump.1
     (codeAway (o.write 88 (by decide)) jump.1.2) (o.read 88 (by decide)) (o.write 88 (by decide))
@@ -152,35 +161,48 @@ theorem closure_run {hashType : UInt32} (line : Line p H S 24 msg s.mem)
     (.inr rfl) (readLE v.mem ((S.push 64).sp + 56) 4)
   rw [← wm] at h0 h60
   have bench := bench.store (heap := w.mem) (by rw [wm]; exact spill _ _ (by decide) _ .refl) h0
-  refine (tag_run (S := S.push 64) (l := 60) (v := hashType) bench.toLine wpc w1 w2
-    (w27.trans v27) calls pool
-    (by change e + 208 ≤ S.depth - 64 ∧ 400 < S.depth - 64; omega)
-    (fun q mem => code q (List.mem_append_right _ mem)) tables
-    (w10.trans (k72.trans table)) (w11.trans (k80.trans digest)) w12 w13 w14 w15 (by decide)
-    (h60.trans k56) (by have := bench.effect.grown.room; omega) ?_).bind
-    fun x ⟨⟨xpc, x2, x27⟩, ok, stream, effect⟩ => ?_
-  · have := whole.short
-    rw [List.length_append]
-    change _ + (Codec.encode (TxRead.body S.start tx)).length < _
-    omega
-  have bench := bench.step effect (fun r mem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl
-    · exact .inl rfl
-    exact .inr (.inr ⟨8, rfl, le_rfl, by dsimp only; decide⟩)) stream
+  have ⟨tagged, loaded⟩ := tags code tables
+  have source : Source p H ((S.push 64).area 56) w.mem ((S.push 64).sp + word 60) 4 :=
+    .slot bench.frame le_rfl (by decide) (show 60 + 4 ≤ 88 by decide)
+  have lined := (bench.toLine.held (L := ⟨64, 16⟩)).kept.lined 60 4 (by decide) rfl (by decide)
+    (by decide)
+  refine (tag_run (S := S.push 64) (n := .uint32) (ptr := (S.push 64).sp + word 60)
+    (bench.toLine.less (by decide)) ⟨wpc, w2, w27.trans v27⟩ (by rw [w1]; decide) serves pool tagged
+    loaded (code _ (by simp [closureTexts, encodeTexts, borrowTexts]))
+    (by change e + 208 ≤ S.depth - 64 ∧ 400 ≤ S.depth - 64; omega)
+    ⟨w10.trans (k72.trans table), w11.trans (k80.trans digest), w12, w13, w14, w15⟩ source lined
+    rfl (by
+      have := whole.short
+      rw [List.length_append]
+      exact Sink.wide plain (by
+        change _ + (Codec.encode (TxRead.body S.start tx)).length + 4 < _
+        omega)) (by
+      have := bench.effect.grown.room
+      have less : (S.push 64).kind.fee = 0 := fee
+      change H.charge 4 + _ ≤ _
+      omega)).bind fun x sent => ?_
+  have ⟨⟨xpc, x2, x27⟩, ok, _, _⟩ := sent
+  have bench := bench.sent sent rfl (by decide)
   have back := wireTagReturn (r := x.regs) (s.regs 1) (own.now bench.frame) own.1
     (by rw [x2]; exact bench.access) (by rw [x2]; exact bench.link) even ok
   refine Served.block (from_pc (xpc.trans w1) back) fun y ⟨ypc, y2, y27, y10, _, ym⟩ => .done ?_
-  refine ⟨⟨ypc, ?_, y27.trans x27⟩, y10, ym ▸ stream, ?_⟩
-  · rw [y2, x2]
-    exact (S.pop 64).symm
-  rw [ym]
-  exact lift_zone (os := []) line.frame (bench.effect.weaken (by omega)) (by omega)
+  rw [← ym] at bench
+  have number : Integer.uint32.encode (readLE w.mem ((S.push 64).sp + word 60) 4) =
+      Codec.encode hashType := Integer.encode_word rfl (h60.trans k56)
+  change Bench p H (S.push 64) 64 16 [] _ _ _ (msg ++ Codec.encode (TxRead.body S.start tx) ++
+    Integer.uint32.encode (readLE w.mem ((S.push 64).sp + word 60) 4)) _ at bench
+  rw [number] at bench
+  exact (bench.weaken (more := H.charge 8 + H.charge 4) (by
+    have less : (S.push 64).kind.fee = 0 := fee
+    change 0 + H.charge 8 + (H.charge 4 + _) ≤ _
+    omega)).finish line (by omega)
+    ⟨ypc, (y2.trans (congrArg (· + 64) x2)).trans (S.pop 64).symm, y27.trans x27⟩ y10
 
 /-- The closure is a serializer for the driver of the double hash. -/
 theorem closure_serializes {hashType : UInt32} (calls : ShaWrites p lib H e fee)
     (pool : Pool p lib H e) (deep : e + 520 ≤ depth)
-    (code : ∀ t ∈ closureTexts, Linked p I start t) (tables : ∀ t ∈ tagTables, Constant p I start t)
+    (code : ∀ t ∈ closureTexts, Linked p I start t)
+    (tables : ∀ t ∈ closureTables, Constant p I start t)
     (cell : Span p.readable btcdRV64BinarySerializer 8 ∧ Span I btcdRV64BinarySerializer 8)
     (spans : TxRead.Spans (fun x => p.readable x ∧ I x) start tx) (lined : TxRead.Aligned start tx)
     (full : TxRead.Full start tx) (short : (Codec.encode (TxRead.body start tx)).length < 2 ^ 32)
@@ -192,9 +214,10 @@ theorem closure_serializes {hashType : UInt32} (calls : ShaWrites p lib H e fee)
       (Codec.encode (TxRead.body start tx) ++ Codec.encode hashType) := by
   intro s pc reg even frame table _ sink room
   subst reg
-  let S : Spot := ⟨s.regs 2, depth, s.regs 27, s.regs 10, s.regs 11, 0, I, start⟩
-  exact (closure_run (S := S) (msg := []) ⟨frame, table, sink⟩ pc even rfl rfl calls pool deep code
+  let S : Spot := ⟨s.regs 2, depth, s.regs 27, s.regs 10, s.regs 11, 0, .digest, I, start⟩
+  exact (closure_run (S := S) (msg := []) ⟨frame, table, sink⟩ pc even rfl rfl
+    (.hash rfl (code _ (by simp [closureTexts, encodeTexts, texts])) calls) rfl pool deep code
     tables cell ⟨spans, lined, full, short⟩ rfl rfl closure captured room (by decide)).bind
-    fun t done => .done ⟨done.back, done.stream, done.effect⟩
+    fun t done => .done ⟨done.back, done.took, done.effect⟩
 
 end BtcLean.Impl.ISA.RV64.Wire

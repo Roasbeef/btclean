@@ -60,7 +60,7 @@ theorem Ending.went (E : Ending j lib S ex spare F Good Rule) (facts : F w.g w.I
   went.same.2.1.symm ▸ E.steady h.holds.engine.read.1 _ _ _ _ _ facts
     (fun x mem => ⟨(went.inputs x).mpr (.inl mem),
     (h.stretch (loop_stretch went.spent)).1 x mem⟩)
-    (went.rest h (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _))))
+    (went.rest h.toPrimed (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _))))
 
 /-- They survive the change between two scripts, which may add inputs. -/
 theorem Ending.turned (E : Ending j lib S ex spare F Good Rule) (facts : F w.g w.I m)

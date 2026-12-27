@@ -64,8 +64,8 @@ variable {j : Job} {lib : Library} {w : Turn} {m heap out : Memory} {link back q
 theorem Passing.main_kept {n : Nat} {rs : List (Word × Nat)}
     (M : Passing j w back link n rs cost m heap)
     (s : GoSpent j.H w.a.sp (lastWords j.pl.vm) more heap out)
-    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 its) :
-    Stacked j.p w.I out (j.pl.vm + 296) j.pl.main 1003 its := by
+    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows its) :
+    Stacked j.p w.I out (j.pl.vm + 296) j.pl.main j.pl.rows its := by
   have fits := M.ready.holds.engine.read.1
   have at_ (i : Nat) (lt : i < 8) :
       i < (cells j.pl w.conds w.room (j.under 256).ctx.sigVersion).length := by
@@ -80,7 +80,7 @@ theorem Passing.main_kept {n : Nat} {rs : List (Word × Nat)}
     refine s.kept _ ((own.after M.spent.grown).safe.2 o lt) fun r one => ?_
     by_contra! inside
     exact away r one _ hit inside
-  have rows := kept (j.pl.main, 24 * 1003) (M.ready.late_own _ (.tail _ (.tail _ (.head _))))
+  have rows := kept (j.pl.main, 24 * j.pl.rows) (M.ready.late_own _ (.tail _ (.tail _ (.head _))))
     fun r mem => by
       simp only [lastWords, List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl

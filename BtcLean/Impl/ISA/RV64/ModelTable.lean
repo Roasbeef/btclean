@@ -64,7 +64,7 @@ theorem sourced_arrival (l : c.Fits) (small : depth ≤ 2 ^ 40)
       (fetching c flags amount link) c.start 0xc000 (word c.sig.length) cap s) :
     Arrival permissions arena.strict (seat depth) thread
         (withCell (fetching c flags amount link) q given) vm pair main alt s.mem ∧
-      8 * (2 ^ 42 - (6081 + 2 ^ 15)) ≤ arena.strict.room s.mem := by
+      8 * (7 * 2 ^ 49 - 2 ^ 23 - (6081 + 2 ^ 15)) ≤ arena.strict.room s.mem := by
   obtain ⟨_, data⟩ := ret.data
   obtain ⟨mid, before, model, via, rest, -, step, -⟩ := ret
   obtain ⟨⟨rfl, rfl, rfl, rfl⟩, k, low, high, rfl, used, valid⟩ := sourced_place l via rest

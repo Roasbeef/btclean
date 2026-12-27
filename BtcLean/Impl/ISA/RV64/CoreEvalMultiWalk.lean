@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful)
 open BtcLean.Impl.ISA.Spend (resume)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (SigVersion SpendContext Context)
+open BtcLean.Script (SigVersion CheckContext Context)
 open BtcLean.Script.Interpreter (checkSignatureEncoding)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend
@@ -33,7 +33,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start first m heap : Memory} {cell data old out table tx cache key : Word} {E : EvalCall}
   {mine more os : List (Word × Nat)} {k j n n' i a b left keys cap room outCap total : Nat}
   {code last : List UInt8} {rows : List StackRow} {u : State} {post : State → Prop}
-  {ctx : SpendContext} {c : Context} {spill : List (Word × Nat × Word)}
+  {ctx : CheckContext} {c : Context} {spill : List (Word × Nat × Word)}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- The stack below the frame. -/
@@ -101,7 +101,7 @@ def Refused {p : Permissions} (H : Heap (Data p)) (lib : Library) (post : State 
 /-- The encodings of the signature and of the key are checked. -/
 private theorem walkRules
     (ph : Phase p H lib S base start cell E mine j first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
+    (spend : EvalSpend p H lib S base E table tx cache ctx c.flags c.sigVersion)
     (mid : Middle H S first E (walkHeld E keys a left) k data cap code [] u.mem)
     (pc : u.pc = evalEntry + 10738) (live : Regs (walkLive E b) u.regs)
     (r14 : u.regs 14 = out) (r15 : u.regs 15 = word (24 * rows.length))
@@ -211,7 +211,7 @@ private theorem walkRules
 private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (ph : Phase p H lib S base start cell E mine j first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
+    (spend : EvalSpend p H lib S base E table tx cache ctx c.flags c.sigVersion)
     (mid : Middle H S first E (roundHeld E keys a left (out + word (24 * i))) (k + 1) data cap code
       [] u.mem)
     (short : code.length < 2 ^ 30) (pc : u.pc = evalEntry + 10850)
@@ -224,7 +224,7 @@ private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
   have fixed := ph.fixed
   have ses := ph.ses
   have room' := ph.area
-  have spending : Spending p H S first E.checker table tx cache ctx c.sigVersion :=
+  have spending : Spending p H lib S first E.checker table tx cache ctx c.sigVersion :=
     spend.spend.later fixed.ses.write ph.stage.work .refl
   have object := spending.object
   have operand := ph.operand lt
@@ -264,7 +264,8 @@ private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
   have call : Calling (E.sp - 224#64 + 224#64) t.regs t.mem checkRule (evalEntry + 10872) t :=
     ⟨pc1, rfl, link, (walkLive_all live1).1.trans split.symm, fun _ _ => rfl⟩
   refine .code path (checkerCall (post := post) (k := k) (need := 0) (ctx := ctx) ses spending.secp
-    secp faithful outer (by decide) inside above operand small operand' object spend.ecdsa
+    secp faithful outer (by decide) inside above operand small operand' object spending.kind
+    spend.ecdsa
     (fun body last digest data cap _ _ hash =>
       digestCall sha ses frame1 inside above align short spending hash)
     t t.mem data cap t.regs call a0 (a1.trans sigAt) a2 a3 (a4.trans spend.versionArg) work1
@@ -293,9 +294,9 @@ structure Walked (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : S
 /-- The loop has the result of the reference walk. -/
 theorem walkLoop (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
-    (checker : c.checker = ctx.signatureChecker none none)
+    (checker : c.checker = ctx.spendChecker.signatureChecker none none)
     (ph : Phase p H lib S base start cell E mine j first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
+    (spend : EvalSpend p H lib S base E table tx cache ctx c.flags c.sigVersion)
     (short : code.length < 2 ^ 30) (totalAt : readLE first (E.sp + 184#64) 4 = word total)
     (small : total < 64) (some : 0 < total) (few : keys ≤ 20) :
     ∀ (ks sigs : List (List UInt8)) {a b : Nat} {u : State}, sigs ≠ [] →

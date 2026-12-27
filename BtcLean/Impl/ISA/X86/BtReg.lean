@@ -29,15 +29,16 @@ theorem btReg_decode :
     decodeAt coreAMD64EvalScript 612 = some (.setcc 2 (.reg 14), 4) :=
   by decide +kernel
 
-/-- Both high-register selections and a shared operand decode.
-Memory operands and unsupported prefixes or widths fail closed. -/
+/-- Both high-register selections and a shared operand decode. Without a prefix
+the operands have 32 bits. Memory operands and unsupported prefixes fail
+closed. -/
 theorem btReg_forms :
     decodeExact [0x4c, 0x0f, 0xa3, 0xc2] = some (.btReg 2 8) ∧
     decodeExact [0x49, 0x0f, 0xa3, 0xc2] = some (.btReg 10 0) ∧
     decodeExact [0x4d, 0x0f, 0xa3, 0xff] = some (.btReg 15 15) ∧
     decodeExact [0x48, 0x0f, 0xa3, 0x02] = none ∧
     decodeExact [0x48, 0x0f, 0xa3, 0x05, 0, 0, 0, 0] = none ∧
-    decodeExact [0x0f, 0xa3, 0xc2] = none ∧
+    decodeExact [0x0f, 0xa3, 0xc2] = some (.btReg32 2 0) ∧
     decodeExact [0x45, 0x0f, 0xa3, 0xc2] = none ∧
     decodeExact [0x66, 0x0f, 0xa3, 0xc2] = none ∧
     decodeExact [0xf0, 0x48, 0x0f, 0xa3, 0xc2] = none ∧

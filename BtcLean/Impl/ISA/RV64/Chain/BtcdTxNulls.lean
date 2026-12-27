@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.RV64.Chain.TxState
   CheckTransactionSanity looks for it in all other transactions.
 
   Checked claims:
-  * `null_iff`: the null output has the largest index and a hash of zeros.
+  * `null_parts`: the null output has the largest index and a hash of zeros.
   * `leads_txNulls`: the loop leaves early exactly when an input spends it.
 -/
 
@@ -25,7 +25,7 @@ open Wide Go
 variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory}
 
 /-- The null output has the largest index and a hash of zeros. -/
-theorem null_iff (o : OutPoint) : o = OutPoint.null ↔
+theorem null_parts (o : OutPoint) : o = OutPoint.null ↔
     BitVec.ofNat 64 o.vout.toNat = 4294967295#64 ∧ o.txid.bytes = List.replicate 32 0 := by
   have hash : OutPoint.null.txid.bytes = List.replicate 32 0 := by decide
   have lt := o.vout.toNat_lt
@@ -90,15 +90,15 @@ theorem leads_txNulls {post : Btcd.RiscV.State → Prop} {A : Activation} {sp tx
       by_cases zero : x.input.prevout.txid.bytes = List.replicate 32 0
       · rw [ite_eq_left zero] at eq
         go_run 1476
-        exact bad (fun all => all.1 ((null_iff _).mpr ⟨last, zero⟩)) _ _ (by tx_state)
+        exact bad (fun all => all.1 ((null_parts _).mpr ⟨last, zero⟩)) _ _ (by tx_state)
       · rw [ite_eq_right zero] at eq
         go_run 1412
-        have fine : x.input.prevout ≠ OutPoint.null := fun h => zero ((null_iff _).mp h).2
+        have fine : x.input.prevout ≠ OutPoint.null := fun h => zero ((null_parts _).mp h).2
         exact ih (i := i + 1) (by tx_state) (by omega) (by tx_fact) (by tx_fact)
           (by simpa only [↓readPut, readKnown] using rest) (by tx_fact)
           (fun h => bad fun all => h all.2) fun h => good ⟨fine, h⟩
     · go_run 1412
-      have fine : x.input.prevout ≠ OutPoint.null := fun h => other ((null_iff _).mp h).1
+      have fine : x.input.prevout ≠ OutPoint.null := fun h => other ((null_parts _).mp h).1
       exact ih (i := i + 1) (by tx_state) (by omega) (by tx_fact) (by tx_fact)
         (by simpa only [↓readPut, readKnown] using rest) (by tx_fact)
         (fun h => bad fun all => h all.2) fun h => good ⟨fine, h⟩

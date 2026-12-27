@@ -194,7 +194,7 @@ theorem programBase {pay : UInt64} {itab obj : Word} (few : 0 < wit.count.val)
       change ((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32 = _
       simp
     rules := rules
-    caches := ⟨rfl, by change (0x40000500 : Word) ≠ 0; decide⟩
+    caches := ⟨.none silent.bare rfl, by change (0x40000500 : Word) ≠ 0; decide⟩
     size := ⟨by change (0x40020000 : Word) ≠ 0; decide, by
       rw [show (0 :: op :: digest).length = op.toNat + 2 from total]; rfl⟩
     hash := size

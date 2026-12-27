@@ -88,7 +88,7 @@ theorem Passing.leafs (h : Passing j w back link n (turnWords j.pl) cost m heap)
     (stack.trans up.symm) thread ret (by decide) args
     fun t o text total size fits limit bytes A => next t o text total size fits limit bytes A ?_
   · have there : q ∈ cells j.pl w.conds w.room j.ctx.sigVersion := by
-      have : q = (j.pl.vm + 296, 8) ∨ q = (j.pl.main, 24 * 1003) := by
+      have : q = (j.pl.vm + 296, 8) ∨ q = (j.pl.main, 24 * j.pl.rows) := by
         simpa [home, ground] using one
       rcases this with rfl | rfl
       · exact List.mem_of_getElem? (i := 1) rfl

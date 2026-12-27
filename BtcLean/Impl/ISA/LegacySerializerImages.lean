@@ -642,6 +642,13 @@ def btcdRV64BinaryWriteTrampolineBase : BitVec 64 := 0x29efb0
 def btcdRV64BinaryWriteTrampoline : Array (BitVec 8) := #[
     0x97, 0xbf, 0xec, 0xff, 0x67, 0x80, 0x0f, 0x47]
 
+/-- Linked address of crypto/internal/fips140/sha256.(*Digest).Write-tramp1. -/
+def btcdRV64ShaWriteTrampolineBase : BitVec 64 := 0x298f38
+
+/-- File-backed bytes of crypto/internal/fips140/sha256.(*Digest).Write-tramp1 in increasing address order. -/
+def btcdRV64ShaWriteTrampoline : Array (BitVec 8) := #[
+    0x97, 0xaf, 0x15, 0x00, 0x67, 0x80, 0x0f, 0xc8]
+
 /-- Linked address of ShaDigestType. -/
 def btcdRV64ShaDigestTypeBase : BitVec 64 := 0x540780
 

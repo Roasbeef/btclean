@@ -26,7 +26,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreWitness
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (Free program_numbers)
-open BtcLean.Script (SpendContext SpendError verifyWitnessProgram)
+open BtcLean.Script (CheckContext SpendError verifyWitnessProgramBy)
 open BtcLean.Secp256k1 (Point)
 open CoreEval (Services runnable_all)
 open CoreScriptHash (VerifyCall VerifySpend)
@@ -42,7 +42,7 @@ def requests (witness : List (List UInt8)) : Nat :=
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {cell table tx cache src flagsWord checker vec : Word} {R : VerifyCall} {rows : List StackRow}
-  {need larger version : Nat} {flags : Script.Flags} {ctx : SpendContext}
+  {need larger version : Nat} {flags : Script.Flags} {ctx : CheckContext}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {program : List UInt8}
   {wrapped : Bool} {verdict : Except SpendError Unit} {zero : Prop}
 
@@ -61,12 +61,12 @@ theorem runs_more
 /-- VerifyWitnessProgram has the verdict of the reference rule for every
 version 0 program. -/
 theorem runs_zero (services : Services p H lib S base encode pair)
-    (main : VerifySpend p H S base R table tx cache ctx flags)
-    (spend : WitnessSpend p H S base R table tx cache src rows ctx zero) (runs : zero)
-    (numbers : verifyWitnessProgram flags ctx R.items 0 program wrapped =
+    (main : VerifySpend p H lib S base R table tx cache ctx flags)
+    (spend : WitnessSpend p H lib S base R table tx cache src rows ctx zero) (runs : zero)
+    (numbers : verifyWitnessProgramBy flags ctx R.items 0 program wrapped =
       .error (.script .invalidNumber) → Throws p H lib S base) :
     ProgramRuns p H lib S base cell 0 wrapped program R.flags R.checker R.witness
-      (requests R.items) (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
+      (requests R.items) (verifyWitnessProgramBy flags ctx R.items 0 program wrapped) := by
   by_cases key : program.length = 20
   · exact runs_more (runs_keyHash services main spend runs key) (by unfold requests; omega)
   by_cases script : program.length = 32
@@ -94,11 +94,11 @@ private theorem taproot_off (flags : Script.Flags) : flags.taproot = false →
 
 /-- The function accepts every witness for a program without a rule. -/
 theorem runs_free (services : Services p H lib S base encode pair)
-    (main : VerifySpend p H S base R table tx cache ctx flags)
-    (spend : WitnessSpend p H S base R table tx cache src rows ctx zero)
+    (main : VerifySpend p H lib S base R table tx cache ctx flags)
+    (spend : WitnessSpend p H lib S base R table tx cache src rows ctx zero)
     (free : Free flags version program wrapped) (small : version ≤ 16) :
     ProgramRuns p H lib S base cell version wrapped program R.flags R.checker R.witness 0
-      (verifyWitnessProgram flags ctx R.items version program wrapped) := by
+      (verifyWitnessProgramBy flags ctx R.items version program wrapped) := by
   intro C mine k u post cell' hash flags' checker' setting entry nested next
   subst hash
   rw [free.accepted] at next
@@ -116,13 +116,14 @@ theorem runs_free (services : Services p H lib S base encode pair)
 /-- VerifyWitnessProgram has the verdict of the reference rule for every
 program that does not follow the Taproot rules. -/
 theorem runs_early (services : Services p H lib S base encode pair)
-    (main : VerifySpend p H S base R table tx cache ctx flags)
-    (spend : WitnessSpend p H S base R table tx cache src rows ctx zero) (runs : version = 0 → zero)
+    (main : VerifySpend p H lib S base R table tx cache ctx flags)
+    (spend : WitnessSpend p H lib S base R table tx cache src rows ctx zero)
+    (runs : version = 0 → zero)
     (small : version ≤ 16) (early : version ≠ 0 → Free flags version program wrapped)
-    (numbers : verifyWitnessProgram flags ctx R.items version program wrapped =
+    (numbers : verifyWitnessProgramBy flags ctx R.items version program wrapped =
       .error (.script .invalidNumber) → Throws p H lib S base) :
     ProgramRuns p H lib S base cell version wrapped program R.flags R.checker R.witness
-      (requests R.items) (verifyWitnessProgram flags ctx R.items version program wrapped) := by
+      (requests R.items) (verifyWitnessProgramBy flags ctx R.items version program wrapped) := by
   by_cases first : version = 0
   · subst first
     exact runs_zero services main spend (runs rfl) numbers

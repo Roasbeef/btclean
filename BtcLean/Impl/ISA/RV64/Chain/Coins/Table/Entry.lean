@@ -29,6 +29,9 @@ structure Entry where
   dirty : Bool
   /-- The parent cache has no coin for the outpoint. -/
   fresh : Bool
+  /-- Another function works on the coin object for now. Then the entry has no coin, and nothing
+  is known about the object. -/
+  lent : Bool
 
 /-- The memory of the node. -/
 abbrev Entry.range (e : Entry) : Word × Nat := (e.node, 120)

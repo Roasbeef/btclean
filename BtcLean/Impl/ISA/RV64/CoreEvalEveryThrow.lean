@@ -25,7 +25,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (ReadsNumber Signing Special handle_checkSigAdd_ne handle_ne_number)
-open BtcLean.Script (Context Opcode SpendContext)
+open BtcLean.Script (Context Opcode CheckContext)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend hiding Linked
 
@@ -54,7 +54,7 @@ private theorem signers : ∀ n < 256, Signing (Opcode.ofByte (.ofNat n)) →
   decide +kernel
 
 variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib : Library} {S : Word × Nat}
-  {base start : Memory} {cell table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
+  {base start : Memory} {cell table tx cache : Word} {E : EvalCall} {ctx : CheckContext}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {mine : List (Word × Nat)} {cost : Nat} {op : UInt8} {long : Prop}
 

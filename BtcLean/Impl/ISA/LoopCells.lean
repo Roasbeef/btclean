@@ -79,13 +79,14 @@ theorem Given.touched (h : Given j v m) (C : List Nat)
   obtain ⟨spent, rest⟩ := h.holds.touched h.frame h.area.2.ge C listed writes
   exact ⟨spent.wider (fun _ mem => mem) (Nat.zero_le _), rest⟩
 
-/-- The result of a function that returns nil, if no new bytes become inputs and
-the array of the open conditionals stays. -/
+/-- The result of a function that returns nil, if no new bytes become inputs, the array of the
+open conditionals stays and the signature budget stays. -/
 theorem Given.finish (spent : GoSpent j.H v.a.sp
       (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) j.fee m heap)
-    (holds : Holds j.p j.H v.a v.I j.ctx j.pl v.conds v.room new heap) :
+    (holds : Holds j.p j.H v.a v.I j.ctx j.pl v.conds v.room new heap)
+    (weight : new.validationWeight = v.st.validationWeight := by rfl) :
     After j v m (.ok new) 0 heap := by
-  refine ⟨spent, rfl, fun _ => False, v.conds, v.room, fun _ h => h.elim, .inl ⟨rfl, rfl⟩, ?_⟩
+  refine After.fine (J := fun _ => False) spent rfl (fun _ h => h.elim) weight ?_
   have same : (fun x => v.I x ∨ False) = v.I := funext fun _ => or_false _
   rw [same]
   exact holds

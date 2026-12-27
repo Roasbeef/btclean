@@ -112,7 +112,7 @@ theorem borrow_run (line : Line p H S 40 msg s.mem) (pc : s.pc = btcdRV64TxEncod
     s.regs
   rw [← tm] at f0 f168 f176 f184 f192 f196
   have bench : Bench p H (S.push 160) 160 32 [] (s.regs 1) s.mem 0 msg t.mem :=
-    .start o.line (fun _ none => absurd none List.not_mem_nil) (by rw [tm]; exact start_stores _)
+    .start o.line nofun nofun (by rw [tm]; exact start_stores _)
       (by rwa [show (S.push 160).sp + 0 = (S.push 160).sp from BitVec.add_zero _] at f0)
   have args : Kept (S.push 160) tx t.mem := ⟨f168.trans body, f176.trans table, f184.trans digest,
     f192.trans (by rw [protocol]; rfl), f196.trans (by rw [mode]; rfl)⟩
@@ -197,7 +197,7 @@ theorem borrow_run (line : Line p H S 40 msg s.mem) (pc : s.pc = btcdRV64TxEncod
       rw [ym]
       exact serializerSlice_frame
     have last := bench.store (heap := y.mem) (by rw [ym]; exact slice_stores) (link framed)
-    have ⟨_, step⟩ := bench.toLine.stores (heap := y.mem) (by rw [ym]; exact slice_stores)
+    have ⟨_, step, _⟩ := bench.toLine.stores (heap := y.mem) (by rw [ym]; exact slice_stores)
     refine next y (x.regs 10) ypc y2 (by rw [y27, x27, w27, v27, u27, t27, thread]) y5 y6 y16
       (grant.later step.grown)
       (args.same fun off w high fits => spare framed (.inr (by omega)) (by omega))
@@ -210,7 +210,7 @@ theorem borrow_run (line : Line p H S 40 msg s.mem) (pc : s.pc = btcdRV64TxEncod
     rw [ym]
     exact serializerSlice_frame
   have last := bench.store (heap := y.mem) (by rw [ym]; exact slice_stores) (link framed)
-  have ⟨_, step⟩ := bench.toLine.stores (heap := y.mem) (by rw [ym]; exact slice_stores)
+  have ⟨_, step, _⟩ := bench.toLine.stores (heap := y.mem) (by rw [ym]; exact slice_stores)
   exact next y _ ypc y2 (by rw [y27, v27, u27, t27, thread]) y5 y6 y16
     ((grant.earlier before).later step.grown)
     (args.same fun off w high fits => spare framed (.inr (by omega)) (by omega))

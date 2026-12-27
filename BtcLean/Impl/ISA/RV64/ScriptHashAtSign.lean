@@ -41,12 +41,12 @@ structure AtSign (p : Permissions) (H : GoHeap) (I J : Word → Prop) (m heap : 
     readLE t.mem (vm + word 168) 8 = 0
   /-- The script list. -/
   list : Span J arr 96 ∧ Span p.readable arr 96 ∧ arr.toNat % 8 = 0 ∧
-    SliceAt heap (arr + 48) data (word bytes.length) cap
+    NewEngine.SliceAt heap (arr + 48) data (word bytes.length) cap
   /-- The key is the top item. -/
-  keyItem : SliceAt t.mem (StackPush.slot main (d + 1)) slices.key (word key.length)
+  keyItem : NewEngine.SliceAt t.mem (StackPush.slot main (d + 1)) slices.key (word key.length)
     (word slices.keyCap)
   /-- The signature is below it. -/
-  sigItem : SliceAt t.mem (StackPush.slot main d) slices.sig (word sig.length)
+  sigItem : NewEngine.SliceAt t.mem (StackPush.slot main d) slices.sig (word sig.length)
     (word slices.sigCap)
   /-- The heap has room for the rest of the run. -/
   room : left ≤ H.room heap

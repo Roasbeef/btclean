@@ -1,4 +1,8 @@
+import BtcLean.Impl.ISA.AmountImages
 import BtcLean.Impl.ISA.ConditionalImages
+import BtcLean.Impl.ISA.GrowImages
+import BtcLean.Impl.ISA.HandlerImages
+import BtcLean.Impl.ISA.InterfaceImages
 import BtcLean.Impl.ISA.LegacyCheckImages
 import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.PinnedMemory
@@ -8,10 +12,12 @@ import BtcLean.Impl.ISA.RV64.DoubleHashImage
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqualAny
 import BtcLean.Impl.ISA.RV64.GoType
 import BtcLean.Impl.ISA.RV64.SpendWit
+import BtcLean.Impl.ISA.RV64.TagTable
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.TokenizerTables
+import BtcLean.Impl.ISA.WireImages
 
 /-!
   # A memory for a P2SH, P2WPKH or P2WSH spend in btcd on RV64
@@ -151,7 +157,20 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64ScanBase, btcdRV64Scan),
     (btcdRV64ConcatString4TrampolineBase, btcdRV64ConcatString4Trampoline),
     (btcdRV64ConcatString4Tramp0Base, btcdRV64ConcatString4Tramp0),
-    (btcdRV64ConcatString4Base, btcdRV64ConcatString4)]
+    (btcdRV64ConcatString4Base, btcdRV64ConcatString4),
+    (btcdRV64BufferGrowBase, btcdRV64BufferGrow),
+    (btcdRV64BufferGrowSliceBase, btcdRV64BufferGrowSlice),
+    (btcdRV64BufferGrowSliceDeferBase, btcdRV64BufferGrowSliceDefer),
+    (btcdRV64MemClearBase, btcdRV64MemClear),
+    (btcdRV64GoRecoverBase, btcdRV64GoRecover),
+    (btcdRV64WriteVarBytesDeferBase, btcdRV64WriteVarBytesDefer),
+    (btcdRV64WriteTxOutDeferBase, btcdRV64WriteTxOutDefer),
+    (btcdRV64WriteOutPointDeferBase, btcdRV64WriteOutPointDefer),
+    (btcdRV64PutUint64Base, btcdRV64PutUint64),
+    (btcdRV64HashSetBytesBase, btcdRV64HashSetBytes),
+    (btcdRV64MapAccess2FastStrBase, btcdRV64MapAccess2FastStr),
+    (btcdRV64MapAccess2FastStrTrampolineBase, btcdRV64MapAccess2FastStrTrampoline),
+    (btcdRV64ShaWriteTrampolineBase, btcdRV64ShaWriteTrampoline)]
 
 /-- The pinned types and tables that a spend needs beside those of the double
 hash. The write barrier is off, and the processor has no vector unit. -/
@@ -198,7 +217,17 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64TapTweakTagBase, btcdRV64TapTweakTag),
     (btcdRV64TapTweakTextBase, btcdRV64TapTweakText),
     (vectorFlag, #[0]),
-    (btcdRV64Slot, words [btcdRV64OpcodesBase])]
+    (btcdRV64Slot, words [btcdRV64OpcodesBase]),
+    (btcdRV64Int64TypeBase, btcdRV64Int64Type),
+    (btcdRV64Bytes32TypeBase, btcdRV64Bytes32Type),
+    (btcdRV64BinaryLowHashBase, btcdRV64BinaryLowHash),
+    (btcdRV64BinaryHighHashBase, btcdRV64BinaryHighHash),
+    (btcdRV64TagMapTypeBase, btcdRV64TagMapType),
+    (btcdRV64ErrorStringITabBase, btcdRV64ErrorStringITab),
+    (btcdRV64ErrorStringPointerTypeBase, btcdRV64ErrorStringPointerType),
+    (Runtime.tagTable, Runtime.tagHeader),
+    (Runtime.tagGroup, Runtime.tagEntries),
+    (btcdRV64PrecomputedTags, words [Runtime.tagTable])]
 
 /-- The linked code, types and tables. -/
 def linked : List (Word × Array (BitVec 8)) := Digest.images ++ (code ++ data)

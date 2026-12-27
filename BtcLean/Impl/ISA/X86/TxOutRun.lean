@@ -21,6 +21,7 @@ open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize
+open BtcLean.Impl.ISA.Wire (Port Sink)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {tab sink row : Word}
   {kind : Sink} {depth d : Nat} {I : Word → Prop} {start : Memory} {msg : List UInt8} {s : State}

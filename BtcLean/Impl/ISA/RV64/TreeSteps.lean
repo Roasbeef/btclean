@@ -184,7 +184,7 @@ theorem tagged (h : ReadyIn top area p H sp g depth I start first btcdRV64Tagged
     (tools : TreeTools p lib H I start e fee most) (tag : TapTag) (deep : e ≤ depth)
     (ret : s.regs 1 = b) (even : b &&& ~~~1 = b) (text : s.regs 10 = tag.rv64.2.1)
     (len : s.regs 11 = word tag.size ∧ s.regs 12 = word tag.size) (list : s.regs 13 = sp + word off)
-    (one : s.regs 14 = 1 ∧ s.regs 15 = 1) (line : off % 8 = 0) (away : 56 ≤ off)
+    (one : s.regs 14 = 1) (line : off % 8 = 0) (away : 56 ≤ off)
     (inside : off + 24 ≤ top) (a0 : (off, 8, ptr) ∈ l) (a1 : (off + 8, 8, word msg.length) ∈ l)
     (a2 : (off + 16, 8, cap) ∈ l) (room : msg.length ≤ cap.toNat)
     (own : GoOwned p H ⟨sp, depth, top⟩ I ptr N s.mem) (fits : msg.length ≤ N)
@@ -213,20 +213,21 @@ theorem tagged (h : ReadyIn top area p H sp g depth I start first btcdRV64Tagged
     have cut {P : Word → Prop} (h : Span P ptr N) : Span P ptr msg.length :=
       ⟨by have := h.1; omega, fun i hi => h.2 i (by omega)⟩
     exact ⟨cut own.read, cut own.safe, cut own.off⟩
-  refine (tools.calls.tagged tag I start msg s (h.enter
-    (tools.base.texts (btcdRV64TaggedHashBase, btcdRV64TaggedHash) (by simp [texts])) ret even deep
-      (by omega)) text len.1 len.2 ((tools.tags tag).2.now frame) one.1 one.2
-    (by rw [list]; exact (h.get (q := word off) (k := 8) ⟨by
-      rw [word, BitVec.toNat_ofNat]; omega, by rw [word, BitVec.toNat_ofNat]; omega, rfl⟩).1) ?_
-    (by rw [list]; exact b1) (by rw [list, b2]; exact room) ?_ (by rw [list, b0]; exact bytes)
-    short (by have := grown.room; omega)).run
-    fun t ⟨back, read, write, free, live, hash, effect⟩ => ?_
+  refine Served.bind (tools.base.tagged I start tag.name msg s (fun _ => id) (fun _ _ => rfl)
+    (h.enter (tools.base.texts (btcdRV64TaggedHashBase, btcdRV64TaggedHash) (by simp [texts])) ret
+      even deep (by omega)) (.of_text (tools.tags tag).2 tag.texts_eq.1 (by cases tag <;> rfl)
+        (by cases tag <;> decide) text len one
+        (by rw [list]; exact (h.get (q := word off) (k := 8) ⟨by
+          rw [word, BitVec.toNat_ofNat]; omega, by rw [word, BitVec.toNat_ofNat]; omega, rfl⟩).1)
+        ⟨?_, by rw [list]; exact b1, by rw [list, b2]; exact room, ?_,
+          by rw [list, b0]; exact bytes⟩) short (by have := grown.room; omega))
+    fun t ⟨back, new, hash, effect⟩ => ?_
   · rw [stack, list]
     exact .slot frame deep away inside
   · rw [stack, list, b0]
     exact source.enter frame deep (by dsimp only; omega)
-  exact next t (h.reply ret back effect avoid within (by omega)) (.fresh frame read write free live)
-    (fun i hi was => free i hi (grown.live _ was)) hash
+  exact next t (h.reply ret back effect avoid within (by omega)) (new.owned frame)
+    (fun i hi was => new.free i hi (grown.live _ was)) hash
 
 end ReadyIn
 

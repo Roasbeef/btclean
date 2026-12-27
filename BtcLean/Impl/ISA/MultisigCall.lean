@@ -46,6 +46,8 @@ structure Call where
   keys : List Item
   /-- The number of keys. -/
   total : Item
+  /-- The rows of the main stack. -/
+  rows : Nat := 1003
 
 /-- The rules for the signature hash. -/
 def Call.version (c : Call) : SigVersion := if c.witness then .witnessV0 else .base

@@ -18,22 +18,25 @@ import BtcLean.Script.Interpreter
 
 namespace BtcLean.Impl.ISA.X86
 
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
 
 /-- The loop runs a script with ECDSA signatures and checks the input `index` of
 the spending transaction. The library calls get `d` bytes of stack and take at
-most the five fees from the heap. -/
+most the five fees from the heap. The signature cache of the engine is one that
+`C I m` allows, for the inputs `I` and the memory `m` of each opcode. -/
 structure CheckNeeds (j : Job) (lib : Library) (d fee shaFee checkFee askFee wireFee : Nat)
-    (ctx : SpendContext) (index : Nat) : Prop where
+    (ctx : SpendContext) (index : Nat)
+    (C : (Word → Prop) → Memory → Word → Prop := fun _ _ sc => sc = 0) : Prop where
   /-- The script is no tapscript. -/
   ecdsa : j.ctx.sigVersion ≠ .tapscript
   /-- The Script rule checks signatures for the spending transaction. -/
   checker : j.ctx.checker = ctx.signatureChecker none none
   /-- The code, the transaction and the library calls. -/
   known : ∀ I m, j.extra I m →
-    CheckGiven j.p lib j.H d fee shaFee checkFee askFee ctx j.pl.vm index I m
+    CheckGiven j.p lib j.H d fee shaFee checkFee askFee ctx j.pl.vm index I m (C I m)
   /-- The values for the BIP143 signature hash in a witness program. -/
   segwit : j.ctx.sigVersion = .witnessV0 → ∀ I m, j.extra I m →
     SegwitGiven j.p lib j.H d wireFee I ctx j.pl.vm m

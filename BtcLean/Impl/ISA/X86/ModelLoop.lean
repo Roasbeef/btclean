@@ -139,7 +139,7 @@ theorem dawned {extra : (Word → Prop) → Memory → Prop}
     (rich : sig.length * fee + spare ≤ H.room (board mark body i input sig pk flags))
     (facts : extra granted (board mark body i input sig pk flags)) :
     Called ⟨permissions, H, ⟨flags, .base, checker, sig⟩, scenery sig.length, extra, steady, fee,
-      need⟩ (dawn depth spare) 0x400000 (arriving mark body i input sig pk flags f) :=
+      need, 0, 0⟩ (dawn depth spare) 0x400000 (arriving mark body i input sig pk flags f) :=
   entered (dawning _ i sig.length pk.length) (word_loaded l (field_mem (by simp [fields])))
     (listed l 0 (by decide)) checker parses (fun _ _ => ⟨rfl, .inl (board_word (k := 49)
       (by decide))⟩) deep small view rich facts

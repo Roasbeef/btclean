@@ -19,8 +19,7 @@ namespace BtcLean.Impl.ISA.RV64.OpCheckSig
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.RV64.Digest (Service)
-open BtcLean.Impl.ISA.RV64.WitnessVerify (EcdsaGiven linkedMore segwitTexts
-  wrapper)
+open BtcLean.Impl.ISA.RV64.WitnessVerify (EcdsaCode linkedMore segwitTexts wrapper)
 open BtcLean.Impl.ISA.Spend (TxRead.count)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
@@ -62,8 +61,10 @@ structure WitnessServices (p : Permissions) (lib : Library) (H : GoHeap) (V : Se
   sha : ShaCalls p lib H e fee
   /-- Every run of a wire writer appends the bytes of its argument. -/
   wire : WireRuns p lib H e fee I m
-  /-- The secp256k1 package. -/
-  given : EcdsaGiven p lib I H V m
+  /-- CheckSignature returns the verdict of the secp256k1 package. -/
+  checks : SigCache.Checks p lib H V
+  /-- The code and constants of the package. -/
+  given : EcdsaCode p I V m
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Service} {a : StackArea}
   {c : Call} {flags : Script.Flags} {script sig key : List UInt8} {m heap : Memory}

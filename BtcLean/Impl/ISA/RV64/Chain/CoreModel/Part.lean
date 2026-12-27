@@ -44,6 +44,8 @@ inductive Part where
   | format
   /-- The growth policy of a hash table. -/
   | growth
+  /-- The string streams. -/
+  | streams
   deriving DecidableEq
 
 end BtcLean.Impl.ISA.RV64.Chain.CoreModel

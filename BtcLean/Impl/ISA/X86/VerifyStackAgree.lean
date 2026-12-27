@@ -68,10 +68,11 @@ theorem KeyRun.served {flags : Script.Flags} {p : Word} {capacity next : Nat}
   have early := run.pushed.earlier.append (data := key.data) (by simp) lock.2.2.2
   have request := run.call.request run.lock small run.handled.most early
     (seq.bounds signature (by simp)).2 held (k := 0 + 21) room
-  have spending := run.call.spending (ctx := inputSpend coins i tx) (coin := coin) run.lock
-    (pushShort seq) small limits valid amount held
-  exact CheckSig.checkSig heap sha secp faithful request spending fun v done =>
-    .done (replied done held run.call run.handled.mem)
+  have spending := run.call.spending (lib := lib) (ctx := inputSpend coins i tx) (coin := coin)
+    run.lock (pushShort seq) small limits valid amount held
+  refine CheckSig.checkSig heap sha secp faithful request spending fun v done => ?_
+  rw [Script.CheckContext.spendChecker_plain rfl] at done
+  exact .done (replied done held run.call run.handled.mem)
 
 /-- Bitcoin Core on x86-64 agrees with the Script rule for every P2PK spend
 with one nonempty push and a key of 1 to 520 bytes. The library stands for

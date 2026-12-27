@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.OpCheckSigCall
-import BtcLean.Impl.ISA.RV64.ExecuteCheckSigEnter
 import BtcLean.Impl.ISA.Changes
+import BtcLean.Impl.ISA.RV64.ExecuteCheckSigEnter
+import BtcLean.Impl.ISA.RV64.OpCheckSigCall
 
 /-!
   # The operands of the RV64 CHECKSIG opcode on the main stack
@@ -41,10 +41,10 @@ structure Operands (p : Permissions) (low main : Word) (c : Call) (keyLen sigLen
   /-- The engine lies outside the frames. -/
   engine : c.vm.toNat % 8 = 0 ∧ Span p.readable c.vm 440 ∧
     Span p.writable (c.vm + 296) 8 ∧ DisjointRead low 1240 c.vm 440
-  /-- The two operands are in range, and at most 1,000 items are on the stack. -/
-  bound : d + 2 ≤ 1000
+  /-- The two operands are in the array of the main stack. -/
+  bound : d + 2 ≤ c.rows ∧ c.rows < 2 ^ 31
   /-- The header of the main stack. -/
-  header : SliceAt s.mem (c.vm + 288) main (word (d + 2)) 1003
+  header : SliceAt s.mem (c.vm + 288) main (word (d + 2)) (word c.rows)
   /-- The public key and the signature. -/
   slices : SliceAt s.mem (StackPush.slot main (d + 1)) c.slices.key (word keyLen)
       (word c.slices.keyCap) ∧

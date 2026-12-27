@@ -19,8 +19,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 /-- The item `x` lies on the main stack above `d` other items. -/
 structure Operand (p : Permissions) (I : Word → Prop) (main : Word) (start : Memory) (d : Nat)
     (x : Item) : Prop where
-  /-- The limit of the main stack. -/
-  few : d + 1 ≤ 1000
+  /-- The bound for the rows of the main stack. -/
+  few : d + 1 < 2 ^ 31
   /-- The slot of the item. -/
   slot : Span (Seen p I) (StackPush.slot main d) 24
   /-- The slot holds the slice of the item. -/

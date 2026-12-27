@@ -93,7 +93,7 @@ theorem fills_long (image : Image p I start) (needs : StackNeeds p lib H d I sta
   · refine .done ⟨at_.back back, c, e.after effect fun q mem r one => ?_, table, cap, {
       header := filled.header
       copies := fun x lt => ?_
-      place := filled.place.imp_right fun new => new.before hidden.grown
+      place := filled.place.imp_right fun new => ⟨new.1.before hidden.grown, new.2⟩
       room := filled.room }⟩
     · have fits := e.inside q mem
       simp only [longWrites, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,

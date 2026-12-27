@@ -27,26 +27,29 @@ variable {p : Permissions} {A : GoBump writerAssert} {I : Word → Prop} {start 
 
 private theorem outside {x : Word} : Outside [] x := fun _ h => absurd h List.not_mem_nil
 
-/-- The model copies the open conditionals to an array with one more word. -/
+/-- The model copies the open conditionals to an array that is a quarter longer. -/
 theorem widens (u : Usable p A) : GrowsWords p (library A) A.strict := by
   have eq {s : State} {n : Nat} (call : WordsCall p A.strict n s) :
-      plan A s = (8 * (n + 1), ret s (A.top s.mem) (word (n + 1)) (word (n + 1))
-        (A.take s.mem (8 * (n + 1)) fun i => s.mem (s.regs 10 + word i))) := by
-    obtain ⟨pc, -, -, ⟨len, -, -, small⟩, ⟨type, -⟩, -⟩ := call
+      plan A s = (8 * (n + 1 + n / 4), ret s (A.top s.mem) (word (n + 1)) (word (n + 1 + n / 4))
+        (A.take s.mem (8 * (n + 1 + n / 4)) fun i => s.mem (s.regs 10 + word i))) := by
+    obtain ⟨pc, -, -, ⟨len, cap, -, small⟩, ⟨type, -⟩, -⟩ := call
     have count : (s.regs 11).toNat = n + 1 := by
       rw [len, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    have old : (s.regs 12).toNat = n := by
+      rw [cap, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
     unfold plan
     dsimp only
     rw [pc]
     iterate 4 rw [ite_eq_right (by decide)]
-    rw [ite_eq_left rfl, type, ite_eq_right (by decide), ite_eq_left rfl, count, len]
-  refine ⟨fun s n call room => readyTake (eq call) (room (n + 1) (by omega)),
-    fun s n call room => ⟨_, rfl, readyTake (eq call) (room (n + 1) (by omega))⟩,
+    rw [ite_eq_left rfl, type, ite_eq_right (by decide), ite_eq_left rfl, count, old, len]
+  refine ⟨fun s n call room => readyTake (eq call) (room _ (by omega) (by omega) (by omega)),
+    fun s n call room => ⟨_, rfl, readyTake (eq call) (room _ (by omega) (by omega) (by omega))⟩,
     fun s t n call reply => ?_⟩
   obtain ⟨rfl, room⟩ := replied (eq call) reply
   obtain ⟨lined, read, write, fresh, live, bytes, effect⟩ :=
     take_spec (sp := s.regs 2) (rs := []) u room fun i => s.mem (s.regs 10 + word i)
-  exact ⟨rfl, rfl, rfl, rfl, ⟨n + 1, rfl, ⟨le_rfl, by omega⟩, lined, read, write, fresh, live,
+  exact ⟨rfl, rfl, rfl, rfl,
+    ⟨_, rfl, ⟨by omega, by omega⟩, by omega, lined, read, write, fresh, live,
     fun i lt => bytes i (by omega), effect.grown⟩, fun x safe _ => effect.kept x safe outside⟩
 
 /-- The model joins four strings in new memory. -/

@@ -33,8 +33,8 @@ structure KeyEntry (p : Permissions) (live : Word → Prop) (respond : State →
   even : r 1 &&& ~~~1 = r 1 ∧ ra &&& ~~~1 = ra
   /-- The flags argument holds the consensus flags. -/
   mask : (r 15).truncate 32 = Spend.btcdFlagWord flags
-  /-- There is no signature cache. -/
-  nocache : r 16 = 0
+  /-- The signature cache is one that the check allows. -/
+  cache : SigCache.Allowed p V.allows (Far p live old) m (r 16)
   /-- The length of the locking script. -/
   size : r 11 = word pk.length
   /-- The unlocking script. -/

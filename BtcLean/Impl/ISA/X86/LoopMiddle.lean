@@ -44,6 +44,8 @@ structure Middle (j : Job) (w : Turn) (back : Word) (o : Nat → Word) (q : Word
   spent : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap
   /-- The saved stack. -/
   saved : Saved j.p w.I heap j.pl.vm q items
+  /-- The main stack still has its first array. -/
+  rows : j.pl.rows = 1003
 
 set_option maxRecDepth 65536
 
@@ -88,10 +90,10 @@ theorem went (h : Middle j w back o q items v cost m heap)
     h.spent.trans (second.wider (fun r mem => by
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
         or_false] at mem
-      rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [turnWords]) le_rfl)
+      rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [turnWords, h.rows]) le_rfl)
   have fits : Engine j.p w.I j.ctx j.pl m := h.ready.holds.engine
   refine ⟨h.ready, b.kept, e, spent, h.saved.kept (fun x mem => ⟨mem, ?_⟩)
-    (words_bytes (n := 3) fun i lt => ?_) fits.read.1⟩
+    (words_bytes (n := 3) fun i lt => ?_) fits.read.1, h.rows⟩
   · exact ((h.ready.stretch (turn_spent (w := w) spent)).1 x mem).trans (h.steady.1 x mem).symm
   have at_ (k : Nat) : j.pl.vm + 264 + word k = j.pl.vm + word (264 + k) := by
     rw [word, word, BitVec.ofNat_add, ← BitVec.add_assoc]
@@ -184,7 +186,7 @@ theorem Middle.breaks
     rfl
   have link1 : readLE u.mem (w.a.sp + 8 + word 24) 8 = link := by
     rw [up]
-    exact (hold.stretch h.ready (by omega) wide).1
+    exact (hold.stretch h.ready.toPrimed (by omega) wide).1
   refine Served.block (Stepping.declines h.kept code.step user (by decide) place run bad)
     fun t ⟨run1, r3, mem1⟩ => ?_
   rw [show w.a.sp - word 248 + word 256 = w.a.sp + 8 by

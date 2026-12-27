@@ -2,6 +2,7 @@ import BtcLean.Crypto.Hash160
 import BtcLean.Impl.ISA.GoBumpAlloc
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.ShaStreamSum
+import BtcLean.Impl.ISA.SigHashesImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.X86.OpCheckSigCalls
@@ -50,6 +51,7 @@ def object (type : Word) : Nat :=
   else if type = btcdAMD64TaprootContextTypeBase then 72
   else if type = btcdAMD64EngineTypeBase then 440
   else if type = btcdAMD64ScriptPairTypeBase then 48
+  else if type = btcdAMD64SigHashesTypeBase then 256
   else 24
 
 /-- The width of each element type. -/
@@ -85,7 +87,7 @@ def joinAt : Word := 0x300000000000
 
 /-- The reply to a call. For a longer array of bytes the runtime copies the old
 bytes, and the new array has no more room than requested. It appends one entry of 24
-bytes to a list of two entries, and it doubles its capacity. The object of the fetcher is the
+bytes to a full list, and it doubles the capacity. The object of the fetcher is the
 output record that its method returns. All messages use the same buffer, because the program
 needs only one of them. -/
 def next (A : GoBump writerAssert) (s : State) : State :=
@@ -120,7 +122,8 @@ def next (A : GoBump writerAssert) (s : State) : State :=
     if s.regs 6 = btcdAMD64ByteTypeBase then
       new (s.regs 3).toNat fun i =>
         if i < (s.regs 3 - s.regs 7).toNat then m (s.regs 0 + word i) else 0
-    else ret s (A.top m) 3 4 (A.take m 96 fun i => m (s.regs 0 + word i))
+    else ret s (A.top m) (s.regs 3) (2 * s.regs 1)
+      (A.take m (48 * (s.regs 1).toNat) fun i => m (s.regs 0 + word i))
   else if s.pc = btcdAMD64ConcatString2Base then
     let left := (s.regs 1).toNat
     new (left + (s.regs 6).toNat) fun i =>

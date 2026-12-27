@@ -56,9 +56,9 @@ theorem wrapped (w : Wraps base inner code no)
   dsimp only at ret stack thread rec ptr len cap vm given ⊢
   obtain ⟨opens, stops, asks, closes, even, even'⟩ := w
   have some := price 0 (by decide)
-  have pays : fee ≤ j.H.room m := given.enough
+  have pays : fee + j.hoard v.st.validationWeight v.room ≤ j.H.room m := given.rich
   have given1 : Given (j.under 48) v m := { given with
-    enough := le_trans (by change j.fee ≤ fee; omega) given.enough }
+    rich := (Nat.add_le_add_right (by change j.fee ≤ fee; omega) _).trans given.rich }
   have deep1 : j.need + 48 ≤ v.a.depth := given.area.1
   have top : v.a.top = 48 := given.area.2
   have base1 : v.a.sp - word 48 + 48 = v.a.sp := BitVec.sub_add_cancel _ _
@@ -104,11 +104,12 @@ theorem wrapped (w : Wraps base inner code no)
   rw [link1] at pc2
   rw [sp1] at sp2
   subst pc2
-  have kept0 := (frame_word c1 owned1 done.1 (o := 0) (.inl le_rfl) (by change 0 + 8 ≤ 96; decide)
+  have kept0 := (frame_word c1 owned1 done.spent (o := 0) (.inl le_rfl)
+    (by change 0 + 8 ≤ 96; decide)
     (by decide)).trans saved0
-  have kept56 := (frame_word c1 owned1 done.1 (o := 56) (.inr (by decide))
+  have kept56 := (frame_word c1 owned1 done.spent (o := 56) (.inr (by decide))
     (by change 56 + 8 ≤ 96; decide) (by decide)).trans saved56
-  have kept88 := (frame_word c1 owned1 done.1 (o := 88) (.inr (by decide))
+  have kept88 := (frame_word c1 owned1 done.spent (o := 88) (.inr (by decide))
     (by change 88 + 8 ≤ 96; decide) (by decide)).trans saved88
   have slot0 : DataAccess j.p.readable (r2 2) 8 := by
     rw [sp2, ← BitVec.add_zero (v.a.sp - word 48)]
@@ -117,14 +118,14 @@ theorem wrapped (w : Wraps base inner code no)
     rw [sp2]
     exact (congrArg (readLE m2 · 8) (BitVec.add_zero _).symm).trans kept0
   have extra2 := j.steady _ _ _ m2 lower.extra fun x mem =>
-    ⟨mem, (lower.holds.inputs (J := v.I) lower.frame lower.area.2.ge done.1 x mem).2⟩
+    ⟨mem, (lower.holds.inputs (J := v.I) lower.frame lower.area.2.ge done.spent x mem).2⟩
   have text2 := known _ _ extra2
   change After j (v.lower 48) m1 (rule v.st) (r2 10) m2 at done
   change Served j.p lib _ _
   cases res : rule v.st with
   | error e1 =>
     rw [res] at done
-    refine .block (stops _ r2 m2 text2.2.2 text2.1 slot0 done.2)
+    refine .block (stops _ r2 m2 text2.2.2 text2.1 slot0 done.bad)
       fun ⟨_, r3, m3⟩ ⟨pc3, sp3, g3, err3, mem3⟩ => .done ?_
     dsimp only at pc3 sp3 g3 err3 mem3
     subst mem3
@@ -152,7 +153,8 @@ theorem wrapped (w : Wraps base inner code no)
     rw [eq, List.length_map] at short
     have small := given.small
     have room1 : j.H.room m ≤ j.H.room m1 + 0 := (area_grown given.frame.held same).room
-    have room2 : j.H.room m1 ≤ j.H.room m3 + j.fee := done.1.grown.room
+    have room2 : j.H.room m1 ≤ j.H.room m3 +
+        (j.fee + j.hoard v.st.validationWeight v.room) := done.spent.grown.room
     have sp3' := sp3.trans sp2
     have extra3 : j.extra ((v.lower 48).join J).I m3 := j.steady _ _ _ _ lower.extra fun x mem =>
       ⟨.inl mem, same2 x mem⟩
@@ -163,7 +165,7 @@ theorem wrapped (w : Wraps base inner code no)
         rw [sp3']
         exact stage⟩
     refine verifyBool (op := v.op) (cost := fee - j.fee) (verify _ _ extra3) calls
-      (by omega) st (by omega)
+      (by omega) st st.2.1
       (op3.trans ((by rw [sp2]; exact kept56 : readLE m3 (r2 2 + 56) 8 = r 10).trans rec))
       (vm3.trans ((by rw [sp2]; exact kept88 : readLE m3 (r2 2 + 88) 8 = r 14).trans vm))
       (fun n le => by have := price n le; dsimp only [ground]; omega)

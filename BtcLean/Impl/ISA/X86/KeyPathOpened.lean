@@ -30,9 +30,10 @@ open BtcLean.Script.Taproot (annex? stripAnnex)
 
 variable {p : Permissions} {vm prog wit cap : Word} {ctx : SpendContext}
   {key sig : List UInt8} {items : List Item} {room most : Nat} {I : Word → Prop} {m : Memory}
+  {lib : Library} {H : GoHeap} {e fee : Nat} {sc : Word}
 
 /-- The engine and the objects that it refers to hold a key spend. -/
-theorem key_given (spend : SpendGiven p ctx vm I m)
+theorem key_given (spend : SpendGiven p ctx vm I m 0 sc)
     (input : WitnessHeld p vm ctx.index prog key wit items room I m)
     (names : readLE m (vm + 384) 8 = 1 ∧ readLE m (vm + 392) 8 = prog ∧
       readLE m (vm + 400) 8 = word key.length ∧ readLE m (vm + 408) 8 = cap)
@@ -42,8 +43,9 @@ theorem key_given (spend : SpendGiven p ctx vm I m)
     (annex : ∀ a, annex? (items.map Item.bytes).reverse = some a →
       (Script.Sighash.serializeScriptCode a).length ≤ most)
     (all : ∀ kind, Taproot.Given p I m (engineArgs m vm kind) kind ctx.index ctx.spentOutputs
-      most) :
-    KeyGiven p vm ctx prog wit key sig items room most I m := by
+      most)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I m sc) :
+    KeyGiven p lib H e fee vm ctx prog wit key sig items room most I m := by
   have place : vm + 8 + 8 = vm + 16 := by rw [BitVec.add_assoc]; rfl
   have sigAt := input.witness.first shape
   refine ⟨input, ⟨names.2.1, names.2.2.1, names.1⟩, size, shape, {
@@ -58,7 +60,10 @@ theorem key_given (spend : SpendGiven p ctx vm I m)
       change readLE m (vm + 392) 8 ≠ 0
       rw [names.2.1]
       exact input.some.1
-    cache := spend.cache
+    cache := by
+      change SigCache.TapCache p lib H (e + 128) most fee I m (readLE m (vm + 88) 8)
+      rw [spend.cache]
+      exact cache
     tx := spend.tx
     index := ⟨spend.index.1, by
       change _ < TxRead.count m (vm + 8 + 8)

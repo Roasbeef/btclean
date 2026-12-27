@@ -28,7 +28,7 @@ variable {j : Job} {lib : Library} {v : Visit} {fn : Word} {args : Args} {rule :
 theorem _root_.BtcLean.Impl.ISA.Loop.StackAfter.link (h : Given j v m)
     (done : StackAfter j v m res err heap) : readLE heap v.a.sp 8 = readLE m v.a.sp 8 :=
   After.link (out := .error .verify) (err := 1) h
-    ⟨stack_wide done.1, (by decide : (1 : Word) ≠ 0)⟩
+    (.fails (stack_wide done.1) (by decide))
 
 /-- The function that the caller calls from its frame does what `rule` says. -/
 theorem nested_call (given : Given (j.under k) v m) (pc : t.pc = fn)

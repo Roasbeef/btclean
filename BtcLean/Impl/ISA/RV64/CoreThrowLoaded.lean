@@ -120,18 +120,18 @@ theorem throwing (cover : lib.Covers (throwLibrary H F)) (small : pk.length ≤ 
     exact fun e mem i mem' => part_constant small held (listed e mem i mem')
 
 /-- All assumptions about the surroundings of EvalScript hold together. The
-allocator grants up to `2 ^ 25` requests. -/
+allocator grants up to 1,700,000,000 requests. -/
 theorem throwing_exists (m : Memory) (empty : Bool) (sig : List UInt8)
     (small : pk.length ≤ 10000) :
     ∃ (H : Heap (Data permissions)) (F : Flight H) (lib : Library),
       Throwing permissions H F lib stack (memory (thrown m) empty sig pk) ∧
       Services permissions H lib stack (memory (thrown m) empty sig pk) pointBytes pairBytes ∧
-      ∀ k ≤ 2 ^ 25, H.room (memory (thrown m) empty sig pk) k := by
+      ∀ k ≤ 1700000000, H.room (memory (thrown m) empty sig pk) k := by
   let base := memory (thrown m) empty sig pk
   obtain ⟨F, lib, raise, functions⟩ := outside_throwing base arenaData (by decide) (by decide)
     (by decide) pointBytes pairBytes
   refine ⟨_, F, lib, throwing raise small (arenaReserved _),
     services functions faithful_example (arenaReserved _) small, fun k few => ?_⟩
-  exact SlotHeap.room_blank few
+  exact SlotHeap.room_blank (few.trans (by decide))
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

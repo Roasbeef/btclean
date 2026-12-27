@@ -41,7 +41,7 @@ structure ScriptTools (p : Permissions) (lib : Library) (H : GoHeap) (depth : Na
   texts : ∀ t ∈ [scriptText, annexed true,
     (btcdRV64ScriptPathWithVersionBase, btcdRV64ScriptPathWithVersion)], Linked p I start t
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g link r c o o' w x : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g link r c o o' w x sc : Word}
   {D depth e fee cost i most n : Nat} {I : Word → Prop} {start first m : Memory} {s : State}
   {v : Args} {kind : UInt8} {outs : List TxOut} {tx : Tx} {key sig hash : List UInt8}
   {annex : Option (List UInt8)} {ext : ScriptPathExtension} {os : List (Word × Nat)}
@@ -88,20 +88,23 @@ def Concludes (p : Permissions) (H : GoHeap) (sp g link : Word) (depth : Nat) (I
 
 /-- The words of the check are known words of the method. -/
 private theorem described {d : Word} :
-    ∀ f ∈ checkFields 160 start c d, f ∈ describing start c d ++ holding link r := by
+    ∀ f ∈ checkFields 160 start c d ++ wholeFields 160 start c,
+      f ∈ describing start c d ++ holding link r := by
   intro f mem
-  simp only [List.cons_append, List.mem_cons, List.not_mem_nil, or_false, Nat.reduceAdd] at mem ⊢
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false,
+    Nat.reduceAdd] at mem ⊢
   tauto
 
 /-- After the signature hash the method checks the signature. -/
 private theorem checkLeaf {d : Word} (tools : ScriptTools p lib H (depth - 192) I start e fee most)
     (h : InScript p H sp g depth I start first (script + 298) (holding link r) cost s)
     (base : r + 120 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc)
     (a : s.regs 10 = d ∧ s.regs 11 = 32 ∧ s.regs 12 = 32 ∧ s.regs 13 = 0)
     (own : GoOwned p H ⟨sp, depth, 280⟩ I d 32 s.mem)
     (bytes : ShaReply.argument s.mem d 32 = hash) (size : hash.length = 32)
     (deep : e + 104 ≤ depth) (even : link &&& ~~~1 = link)
+    (cache : SigCache.TapCache p lib H e most fee I start sc)
     (short : key.length ≤ most ∧ sig.length ≤ most) (room : cost + fee ≤ H.room first) :
     Served p lib (Concludes p H sp g link depth I start first (cost + fee)
       (Secp256k1.Schnorr.verify key hash sig)) s := by
@@ -112,10 +115,10 @@ private theorem checkLeaf {d : Word} (tools : ScriptTools p lib H (depth - 192) 
     ⟨t10.trans a.1, t11.trans a.2.1, t12.trans a.2.2.1, t5, t6⟩ base record)
     fun u ⟨hu, u1, u10, u11⟩ => ?_
   have effect := hu.locals.effect
-  refine ((h.resume hu).checked (off := 160) tools.verify record u1 (by decide) u10 u11 described
-    (own.after effect.grown) ((effect.argument (len := 32) own.safe (own.parts (rs := scriptArea)
-      h.locals.frame (of_decide_eq_true rfl))).trans bytes) size deep (by decide) (by decide) short
-    room).bind fun w ⟨hw, bit⟩ => ?_
+  refine ((h.resume hu).checked (off := 160) tools.verify record cache u1 (by decide) u10 u11
+    described (own.after effect.grown) ((effect.argument (len := 32) own.safe (own.parts
+      (rs := scriptArea) h.locals.frame (of_decide_eq_true rfl))).trans bytes) size deep (by decide)
+    (by decide) short room).bind fun w ⟨hw, bit⟩ => ?_
   refine RV64.Served.block (scriptLeave code hw (by field_mem) even)
     fun y ⟨ypc, y2, y27, y10, ym⟩ => .done ⟨ypc, y2, y27, by rw [y10, bit], ?_⟩
   rw [ym]
@@ -128,7 +131,7 @@ private theorem scriptHash (tools : ScriptTools p lib H (depth - 192) I start e 
     (regs : s.regs 5 = r ∧ s.regs 6 = word (leafChoices o w ext annex).length ∧
       s.regs 17 = sp + 128)
     (base : r + 120 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc)
     (leaf : LeafContext (fun x => p.readable x ∧ I x) start x annex ext)
     (given : Given p I start v kind i outs most) (body_ : tx.body = TxRead.body start v.tx)
     (one : o.toNat % 8 = 0 ∧ GoOwned p H ⟨sp, depth, 280⟩ I o 40 s.mem)
@@ -138,6 +141,7 @@ private theorem scriptHash (tools : ScriptTools p lib H (depth - 192) I start e 
         (readLE start (x + 16) 8)))
     (long : ∀ a, annex = some a → (Script.Sighash.serializeScriptCode a).length ≤ most)
     (deep : 8 ≤ e ∧ e + 280 ≤ depth) (even : link &&& ~~~1 = link)
+    (cache : SigCache.TapCache p lib H e most fee I start sc)
     (short : key.length ≤ most ∧ sig.length ≤ most)
     (room : cost + totalCost H fee (annexCost H fee) (leafChoices o w ext annex) + fee ≤
       H.room first) :
@@ -236,15 +240,16 @@ private theorem scriptHash (tools : ScriptTools p lib H (depth - 192) I start e 
   | some hash =>
     intro ⟨d, u10, u11, u12, u13, _, mine, _, bytes⟩
     exact checkLeaf tools hu base record ⟨u10, u11, u12, u13⟩ mine bytes hash.2 (by omega) even
-      short room
+      cache short room
 
 /-- verifyTapscript returns true exactly if the signature verifies over the
 signature hash of the leaf. -/
 theorem scriptRun (tools : ScriptTools p lib H (D - 456) I s.mem e fee most)
     (leaf : RecordLeaf (fun x => p.readable x ∧ I x) s.mem (s.regs 10) annex ext)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) s.mem (s.regs 10 + 120) v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) s.mem (s.regs 10 + 120) v key sig annex sc)
     (given : Given p I s.mem v kind i outs most) (body_ : tx.body = TxRead.body s.mem v.tx)
     (long : ∀ a, annex = some a → (Script.Sighash.serializeScriptCode a).length ≤ most)
+    (cache : SigCache.TapCache p lib H e most fee I s.mem sc)
     (short : key.length ≤ most ∧ sig.length ≤ most) (pc : s.pc = script)
     (frame : GoFrame p H ⟨s.regs 2, D, 16⟩ (s.regs 27) I s.mem s.mem)
     (cached : writerAssert.Cached p H s.mem) (deep : 8 ≤ e ∧ e + 544 ≤ D)
@@ -288,7 +293,7 @@ theorem scriptRun (tools : ScriptTools p lib H (D - 456) I s.mem e fee most)
         (annex := none) tools ⟨hu.pc, hu.stack, hu.thread, known.forget fun f mem => ?_⟩
         (plain zero) rfl record context given body_ ⟨align rfl, one⟩ holds
         (fun _ no => by cases no) (fun _ no => by cases no)
-        ⟨deep.1, by omega⟩ even short (by
+        ⟨deep.1, by omega⟩ even cache short (by
           rw [same]; change 0 + H.charge 40 + _ + _ ≤ _; omega)).mono
         fun w ⟨a, b, c, d, locals⟩ => ⟨a, b, c, d, locals.weaken (by
           rw [same]; change 0 + H.charge 40 + _ + _ ≤ _; omega)⟩
@@ -312,7 +317,7 @@ theorem scriptRun (tools : ScriptTools p lib H (D - 456) I s.mem e fee most)
       refine (scriptHash (ext := ext) (annex := some a) tools (hu.follow hw)
         regs rfl record context given body_ ⟨align rfl, kept.1⟩ kept.2
         (fun b eq => ⟨align' rfl, (own' _ (.head _)).1.after grown', holds'⟩) long
-        ⟨deep.1, by omega⟩ even short (by
+        ⟨deep.1, by omega⟩ even cache short (by
           rw [same]; change 0 + H.charge 40 + (0 + H.charge 32) + _ + _ ≤ _; omega)).mono
         fun w ⟨a, b, c, d, locals⟩ => ⟨a, b, c, d, locals.weaken (by
           rw [same]; change 0 + H.charge 40 + (0 + H.charge 32) + _ + _ ≤ _; omega)⟩

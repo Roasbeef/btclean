@@ -72,7 +72,7 @@ theorem leads_sanityFirst {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary
     rw [Ne, ← BitVec.toNat_inj]
     simp only [BitVec.toNat_ofNat]
     omega
-  rw [coinbase_iff] at yes no
+  rw [coinbase_slots] at yes no
   go_run
   rw [ite_eq_right some]
   go_run
@@ -97,7 +97,7 @@ theorem leads_sanityFirst {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary
       by_cases zero : x.input.prevout.txid.bytes = List.replicate 32 0
       · rw [ite_eq_left zero] at eq
         go_run 628
-        refine yes ⟨x, single, (null_iff _).mpr ⟨last.symm, zero⟩⟩ _ _ (by sanity_state)
+        refine yes ⟨x, single, (null_parts _).mpr ⟨last.symm, zero⟩⟩ _ _ (by sanity_state)
           ⟨by tx_fact, by tx_fact⟩ ?_ (by tx_fact) (by tx_fact) ?_ ?_ (by tx_fact)
         · simp only [readMemory]
           rw [count, length_pred]
@@ -113,12 +113,12 @@ theorem leads_sanityFirst {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary
         refine no ?_ _ _ (by sanity_state)
         rintro ⟨y, eq', null⟩
         obtain rfl := List.singleton_injective (single.symm.trans eq')
-        exact zero ((null_iff _).mp null).2
+        exact zero ((null_parts _).mp null).2
     · go_run 272
       refine no ?_ _ _ (by sanity_state)
       rintro ⟨y, eq', null⟩
       obtain rfl := List.singleton_injective (single.symm.trans eq')
-      exact other ((null_iff _).mp null).1.symm
+      exact other ((null_parts _).mp null).1.symm
   · go_run 272
     refine no ?_ _ _ (by sanity_state)
     rintro ⟨y, eq', -⟩

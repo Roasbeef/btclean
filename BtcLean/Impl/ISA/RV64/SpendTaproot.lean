@@ -1,4 +1,3 @@
-import BtcLean.Impl.ISA.RV64.GoRuntimeBuffer
 import BtcLean.Impl.ISA.RV64.GoRuntimeSchnorr
 import BtcLean.Impl.ISA.RV64.KeyPathEntry
 import BtcLean.Impl.ISA.RV64.SpendProgram
@@ -9,7 +8,8 @@ import BtcLean.Impl.ISA.RV64.SpendProgram
   Checked claims:
   * The concrete memory holds the code of the Taproot key spend and of the
     BIP341 signature hash.
-  * The library of simple functions meets the contracts of both.
+  * The linked writers and hash functions give the facts that both need, and the
+    library of simple functions meets the other contracts.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Example
@@ -49,8 +49,8 @@ private theorem constant_sub : ∀ t ∈ Taproot.constants, t ∈ Digest.constan
   simp only [Taproot.constants]
   pick_images
 
-private theorem most_fits : arena.strict.charge 600 ≤ 600 ∧ arena.strict.charge 32 ≤ 600 := by
-  decide
+/-- The heap that one call takes at most if no message has more than 600 bytes. -/
+def toll : Nat := fare 600
 
 variable (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
 
@@ -58,25 +58,26 @@ include one two
 
 /-- The runtime and the code of the BIP341 signature hash. -/
 theorem taproot_hash : Taproot.Tools access (Responds respond) arena.strict 0x10000 Input
-    (mem unlocking locking wit) 0x1000 600 600 where
+    (mem unlocking locking wit) 0x1000 toll 600 where
   texts t at_ := code_linked one two (tap_sub t at_)
   constants t at_ := data_held one two (constant_sub t at_)
   types k := data_held one two (type_sub k)
   makes := responds ▸ Runtime.makes usable
-  buffer := responds ▸ collects usable (by decide) most_fits.1 most_fits.2
-  sha := responds ▸ (Runtime.sha usable most_fits.2).toShaCalls
-  wire := (responds ▸ Runtime.wire : WireCalls _ _ _ _ _).runs
+  buffer := responds ▸ (linkage one two).writes usable (by decide) (by decide) (by decide)
+  sha := responds ▸ (Runtime.sha usable (by decide)).toShaCalls
+  wire := responds ▸ (linkage one two).wires usable (by decide) (by decide)
+  writers := responds ▸ (linkage one two).writers usable (by decide) (by decide) le_rfl
+  tagged := responds ▸ (linkage one two).tagged usable (by decide) (by decide) (by decide)
   deep := by decide
 
 /-- The runtime and the code of the signature check of a Taproot key spend. -/
 theorem taproot_tools : BuildTools access (Responds respond) arena.strict 0x10000 Input
-    (mem unlocking locking wit) 0x1000 600 600 where
+    (mem unlocking locking wit) 0x1000 toll 600 where
   verify := {
     hash := taproot_hash one two
     texts := fun t at_ => code_linked one two (verifier_sub t at_)
     table := data_held one two (by pick_image)
-    annex := responds ▸ annexes usable (by decide) most_fits.1 most_fits.2
-    schnorr := responds ▸ schnorr
+    annex := responds ▸ (linkage one two).digests usable (by decide) (by decide) (by decide)
     quiet := ⟨(Low.input (by decide)).mono fun _ input => ⟨trivial, input⟩,
       barrier_off one two⟩ }
   parse := {
@@ -87,8 +88,8 @@ theorem taproot_tools : BuildTools access (Responds respond) arena.strict 0x1000
   text := code_linked one two (by pick_image)
 
 /-- The code of OP_1. -/
-theorem push_code : PushCode ⟨access, arena.strict, thread, Input, mem unlocking locking wit, 0, 0⟩
-    (Responds respond) where
+theorem push_code : PushCode ⟨access, arena.strict, thread, Input, mem unlocking locking wit, 0, 0,
+    1003⟩ (Responds respond) where
   text := code_linked one two (by pick_image)
   jump := code_linked one two (by pick_image)
   make := code_linked one two (by pick_image)

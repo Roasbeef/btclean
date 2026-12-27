@@ -95,7 +95,9 @@ theorem selects (N : TurnNeeds j lib d S)
       exact entry) fun t T => ?_
   have total := M.spent.trans (advance_turn (switch_advance T.spent))
   obtain ⟨later, items, list⟩ := h.switched M.spent.grown frame clear T.spent
-  have stack : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 rest := by
+  have stack : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows rest := by
+    have wide := h.holds.engine.wide.1
+    change 1003 ≤ j.pl.rows at wide
     refine items rest ⟨(M.engine.holds (296, 8, word v.items) (by simp)).trans
         (by rw [known.2.2.2.2.2.1]),
       by omega, Rows.copied rows.2 fun k lt y mem => ?_,
@@ -118,13 +120,13 @@ theorem selects (N : TurnNeeds j lib d S)
   · rw [show nextIndex (fun _ => (x.bytes, x.ptr, x.cap)) 2 3 = 3 from
       ite_eq_left ⟨by decide, none⟩] at T
     exact .done ⟨h, made.free, lined, ⟨_, total⟩, room, .inl ⟨none, T.run, T.reply,
-      T.holding hold, h, .none, ⟨_, total⟩, ⟨3, 3, T.index, scripts.2, le_rfl, by decide⟩, stack,
-      by omega⟩⟩
+      T.holding hold, h.toPrimed, .none, ⟨_, total⟩, ⟨3, 3, T.index, scripts.2, le_rfl, by decide⟩,
+      stack⟩⟩
   rw [show nextIndex (fun _ => (x.bytes, x.ptr, x.cap)) 2 3 = 2 from
     ite_eq_right fun yes => none yes.2] at T
   have ready : Ready ((j.relist new 3 2 x.ptr x.cap x.bytes).under 256)
       (w.start (Hits (new, 72)) (rest.map Item.bytes) 0 spare) t.mem := by
-    refine Ready.restored (j := j.under 256) h total
+    refine Primed.restored (j := j.under 256) h.toPrimed total
       (fun y hit => ⟨T.spent.grown.live y (both y hit).1, (both y hit).2⟩) closed N.base.1
       ⟨stack.1, stack.2.1, stack.2.2.1, fun y mem => item_kept (stack.2.2.2 y mem)
         fun y mem => ⟨.inl mem, rfl⟩⟩ (by omega) scripts

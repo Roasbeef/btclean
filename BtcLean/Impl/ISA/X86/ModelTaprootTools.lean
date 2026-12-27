@@ -48,6 +48,10 @@ theorem tap_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : 
   have opcodes := ((loop_image_root l).steady fun _ h =>
     minted_rooted (outs := outs) (amount := amount) r h).signing.opcodes
   have signing := runtime.signing Stored (minted body i input pk items outs amount)
+  have kept (x : Word) (h : Rooted x) := minted_rooted (body := body) (i := i) (input := input)
+    (pk := pk) (outs := outs) (amount := amount) r h
+  have low : ∀ x, Rooted x → Stored x := fun x h => (kept x h).1
+  have same := fun x h => (kept x h).2
   have types (k : GoType) : (k.base, k.image) ∈ data := by
     cases k <;> simp [data, constants, descriptors, keyConstants, HashDriver.constants,
       OpCheckSig.tables, Wire.tagTables]
@@ -62,10 +66,10 @@ theorem tap_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : 
         constants := fun t mem => tap_constants l r (constant_sub t mem)
         types := fun k => tap_constants l r (types k)
         makes := signing.makes
-        buffer := writes_run l r small (by decide) large.2
+        buffer := (writes_run l small (by decide) large.2).widen low same
         sha := runtime.sums.deeper le_rfl (by change 32 ≤ _; omega)
-        wire := wires_run l r (by decide) (by omega)
-        writers := writers_run l r small
+        wire := (wires_run l (by decide) (by omega)).widen low same
+        writers := (writers_run l small).widen low same
         tagged := tags_run l r (by omega) (by decide) large.1
         deep := by decide }
       texts := by

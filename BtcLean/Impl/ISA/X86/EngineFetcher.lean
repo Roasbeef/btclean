@@ -76,7 +76,7 @@ def Opened (hash : Bool) (p : Permissions) (live I : Word → Prop)
 variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {room : Nat} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra : Word}
   {i count ver : Nat} {sig pk redeem program : List UInt8} {flags : Script.Flags}
-  {ctx : SpendContext}
+  {ctx : SpendContext} {sc : Word}
 
 /-- An engine after a lookup. -/
 theorem LookedUp.opened {hash : Bool} {vm pair main alt q n rows row itab obj method out : Word}
@@ -96,7 +96,7 @@ for Execute. -/
 theorem EngineCaller.opens_program
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
     (h : EngineCaller p live I respond H a room m r f old fs ra (sig := []) (pk := pk) at_ flags
-      ctx)
+      ctx sc)
     (found : witnessProgram? pk = some (ver, program)) (active : flags.witness = true)
     (present : r 0 ≠ 0) (cache : r 10 ≠ 0)
     (fetch : Fetching p live I respond H a room m r f old fs false at_.script 0 at_.cap) :
@@ -125,7 +125,7 @@ theorem EngineCaller.opens_program
 that is ready for Execute. -/
 theorem EngineCaller.opens_nested
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
-    (h : EngineCaller p live I respond H a room m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineCaller p live I respond H a room m r f old fs ra (pk := pk) at_ flags ctx sc)
     (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
     (found : witnessProgram? redeem = some (ver, program))
     (wide : 7 ≤ redeem.length ∨ Execute.Blocks p) (active : flags.witness = true)

@@ -30,34 +30,35 @@ theorem record_written : SliceAt (StackPush.write m vm main d ptr len cap) (Stac
   trivial
 
 /-- The row of the new item lies in the array. -/
-theorem slot_part (few : d < 1003) : Part (StackPush.slot main d, 24) (main, 24 * 1003) :=
-  Part.at_ (s := (main, 24 * 1003)) (word (24 * d)) 24 (by
+theorem slot_part (few : d < rows) (wide : rows < 2 ^ 31) :
+    Part (StackPush.slot main d, 24) (main, 24 * rows) :=
+  Part.at_ (s := (main, 24 * rows)) (word (24 * d)) 24 (by
     rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
     dsimp only
     omega)
 
 /-- The four stores change the depth and the rows. -/
-theorem write_changes (few : d < 1003) :
-    Changes [(vm + 296, 8), (main, 24 * 1003)] m (StackPush.write m vm main d ptr len cap) := by
-  have one : Changes [(vm + 296, 8), (main, 24 * 1003)] m
+theorem write_changes (few : d < rows) (wide : rows < 2 ^ 31) :
+    Changes [(vm + 296, 8), (main, 24 * rows)] m (StackPush.write m vm main d ptr len cap) := by
+  have one : Changes [(vm + 296, 8), (main, 24 * rows)] m
       (storeLE 8 m (vm + 296) (word (d + 1))) :=
     .store (off := 0) (width := 8) (.head _) (by decide) (by simp) _ _
   refine one.trans ((Changes.framed (StackPush.framed m vm main d ptr len cap)
     (rs := [(StackPush.slot main d, 24)]) (.head _)).parts fun r mem => ?_)
   obtain rfl := List.mem_singleton.mp mem
-  exact ⟨_, .tail _ (.head _), slot_part few⟩
+  exact ⟨_, .tail _ (.head _), slot_part few wide⟩
 
 /-- After the stores the item is on top of the others. -/
-theorem Stage.push (e : Stage G a m) (st : Items G items m) (few : items.length < 1003)
+theorem Stage.push (e : Stage G a m) (st : Items G items m) (few : items.length < G.rows)
     (seen : x.At G.p (fun y => G.I y ∨ J y) m)
-    (off : ∀ y, J y → Outside [(G.vm + 296, 8), (G.main, 24 * 1003)] y) :
-    GoSpent G.H a.sp (spots G.vm G.main slots n) 0 m (StackPush.write m G.vm G.main items.length
-        x.ptr (word x.bytes.length) (word x.cap)) ∧
+    (off : ∀ y, J y → Outside [(G.vm + 296, 8), (G.main, 24 * G.rows)] y) :
+    GoSpent G.H a.sp (spots G.vm G.main G.rows slots n) 0 m (StackPush.write m G.vm G.main
+        items.length x.ptr (word x.bytes.length) (word x.cap)) ∧
       Stacked G.p (fun y => G.I y ∨ J y) (StackPush.write m G.vm G.main items.length x.ptr
-        (word x.bytes.length) (word x.cap)) (G.vm + 296) G.main 1003 (x :: items) := by
+        (word x.bytes.length) (word x.cap)) (G.vm + 296) G.main G.rows (x :: items) := by
   have writes := write_changes (vm := G.vm) (main := G.main) (m := m) (ptr := x.ptr)
-    (len := word x.bytes.length) (cap := word x.cap) few
-  have clear : ∀ y, G.I y ∨ J y → Outside [(G.vm + 296, 8), (G.main, 24 * 1003)] y :=
+    (len := word x.bytes.length) (cap := word x.cap) few e.wide.2
+  have clear : ∀ y, G.I y ∨ J y → Outside [(G.vm + 296, 8), (G.main, 24 * G.rows)] y :=
     fun y mem => mem.elim (fun own r one => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at one
       rcases one with rfl | rfl
@@ -77,11 +78,12 @@ theorem Stage.push (e : Stage G a m) (st : Items G items m) (few : items.length 
     · exact user e.depth y mine
     exact user e.rows y mine
   · have away : DisjointRead (StackPush.slot G.main items.length) 24 (G.vm + 296) 8 :=
-      ((Apart.of_reads (r := (G.main, 24 * 1003)) e.apart).symm.mono (slot_part few)).reads
+      ((Apart.of_reads (r := (G.main, 24 * G.rows)) e.apart).symm.mono (slot_part few
+        e.wide.2)).reads
     rw [StackPush.framed _ _ _ _ _ _ _ _ _ away, Scan.read_eight]
     rfl
   · exact e.apart.field off k (by omega)
-  · exact (StackPush.previous G.main few (by decide)).field off k inner
+  · exact (StackPush.previous G.main few (by have := e.wide.2; omega)).field off k inner
   rcases List.mem_cons.mp mem with rfl | old
   · exact item_kept seen fun y own => ⟨own, writes y (clear y own)⟩
   exact item_kept (st.2.2.2 z old) fun y own => ⟨.inl own, writes y (clear y (.inl own))⟩

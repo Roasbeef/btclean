@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.GoFewer
+import BtcLean.Impl.ISA.LoopHeadless
 import BtcLean.Impl.ISA.X86.LoopOver
 import BtcLean.Impl.ISA.X86.PayToHashEngine
 import BtcLean.Impl.ISA.X86.WitnessStartRow
@@ -19,22 +19,13 @@ import BtcLean.Impl.ISA.X86.WitnessStartRow
 namespace BtcLean.Impl.ISA.X86.Loop
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Loop (headless owned_fewer)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Segwit (Fields)
-
-/-- The inputs `I` outside the header of the main stack. The engine is at `vm`. -/
-def headless (vm : Word) (I : Word → Prop) (x : Word) : Prop := I x ∧ ¬Hits (vm + 288, 24) x
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {L : Layout} {vm main sp g o : Word}
   {I J : Word → Prop} {start first m heap : Memory} {depth cost n : Nat} {l E : Fields}
   {v : WitnessStart.Setup}
-
-/-- Taking the header away twice changes nothing. -/
-theorem headless_twice (x : Word) (h : headless vm I x) : headless vm (headless vm I) x := ⟨h, h.2⟩
-
-/-- An object holds none of fewer inputs. -/
-theorem owned_fewer (h : GoOwned p H a I o n m) (sub : ∀ x, J x → I x) : GoOwned p H a J o n m :=
-  { h with apart := fun x mem => h.apart x (sub x mem) }
 
 /-- The frame of a routine for fewer inputs. -/
 theorem kept_fewer (h : Kept p H L sp g depth I start first l cost m) (sub : ∀ x, J x → I x)

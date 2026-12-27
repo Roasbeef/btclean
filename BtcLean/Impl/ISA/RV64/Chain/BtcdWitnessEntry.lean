@@ -65,7 +65,7 @@ theorem leads_witnessEntry {post : Btcd.RiscV.State → Prop} (lib : BlockLibrar
   have ins := one.msg.ins.len
   have few := one.msg.ins.small
   simp only [BitVec.add_assoc, addLiterals] at ins
-  obtain ⟨x, single, null⟩ := (coinbase_iff tx).mp base
+  obtain ⟨x, single, null⟩ := (coinbase_slots tx).mp base
   rw [single, List.length_singleton] at ins
   have some : BitVec.ofNat 64 b.txs.val.length ≠ 0#64 := count_ne_zero small (by simp [txs])
   go_run
