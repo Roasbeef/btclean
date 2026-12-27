@@ -1148,6 +1148,7 @@ import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.CoreIndexRV64
 import BtcLean.Impl.ISA.BlockImages.CoreTreeRV64
 import BtcLean.Impl.ISA.BlockImages.CoreChainRV64
+import BtcLean.Impl.ISA.BlockImages.CoreActiveRV64
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Impl.ISA.BlockImages.CoreCoinsRV64
 import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
@@ -14076,6 +14077,8 @@ import BtcLean.Impl.ISA.RV64.Chain.MostWork.SelectionSteps
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.TreeEntryAt
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.WalkDown
 import BtcLean.Impl.ISA.RV64.Chain.Active.ChainAt
+import BtcLean.Impl.ISA.RV64.Chain.Active.ChainGrow
+import BtcLean.Impl.ISA.RV64.Chain.Active.EntryVector
 import BtcLean.Impl.ISA.RV64.Chain.Active.FindFork
 import BtcLean.Impl.ISA.Core.CompactPieces
 import BtcLean.Impl.ISA.Core.ShaDigest
