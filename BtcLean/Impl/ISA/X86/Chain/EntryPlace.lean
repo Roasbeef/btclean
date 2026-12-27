@@ -129,7 +129,8 @@ theorem leads_entryPlace (host : Host p lib fs) (code : Linked p CoreIndexAMD64.
     ⟨by region, by x_fact, by x_fact, by x_fact, by x_fact, code⟩ ?_
   clear code code'
   rintro heap ⟨changes, back, s5, s3, sg, code⟩
-  have same : Frozen (user p) m heap := changes_frozen (p := user p) changes (by simpa using by region)
+  have same : Frozen (user p) m heap :=
+    changes_frozen (p := user p) changes (by simpa using by region)
   have part : Part (r 4 - 40#64, 40) (r 4 - 4152#64, 4152) := by region
   have wide : Part (r 4 - 4152#64, 4152) (r 4 - 4152#64, 4160) := .head (by decide)
   have fixed := fixed_copy (p := user p) same guardFixed

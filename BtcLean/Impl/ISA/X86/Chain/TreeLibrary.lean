@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary
-import BtcLean.Impl.ISA.X86.Chain.Host
+import BtcLean.Impl.ISA.X86.Chain.TreeStep
 
 /-!
   # The tree functions of the C++ library on x86-64
@@ -28,16 +27,6 @@ def coreAMD64TreeBeforeBase : Word := 0xb0ae00
 
 /-- Linked address of `_Rb_tree_insert_and_rebalance`. -/
 def coreAMD64TreeGraftBase : Word := 0xb0af80
-
-/-- What `_Rb_tree_decrement` needs. RDI is a node and `x` the one before it. -/
-structure Stepping (p : Permissions) (s : State) (h : Word) (t : Shape) (xs ys : List Word)
-    (x : Word) : Prop where
-  /-- The tree. -/
-  tree : SetHeader s.mem h t
-  /-- The nodes and the header. The return address is not there. -/
-  own : Movable (user p) (s.regs 4 - 4096#64, 4104) (h :: t.list)
-  /-- The place of the node. -/
-  order : t.list = xs ++ x :: s.regs 7 :: ys
 
 /-- What `_Rb_tree_insert_and_rebalance` needs. DIL tells whether the new node RSI becomes
 the left child of RDX. The header is RCX. The new node goes between `xs` and `ys`. -/

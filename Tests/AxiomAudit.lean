@@ -20040,6 +20040,12 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_headerRehash
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.growthLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_headerInsert
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_unsealed
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_before
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_graft
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_entryPlace
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.index_lookup
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.index_node
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calculateNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getBlockProof

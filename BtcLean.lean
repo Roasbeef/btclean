@@ -228,6 +228,7 @@ import BtcLean.Impl.ISA.X86.Chain.ContextHeader.Site
 import BtcLean.Impl.ISA.X86.Chain.ContextHeader.Version
 import BtcLean.Impl.ISA.X86.Chain.ContextHeader.Warp
 import BtcLean.Impl.ISA.X86.Chain.ContextualCheckBlockHeader
+import BtcLean.Impl.ISA.X86.Chain.EntryPlace
 import BtcLean.Impl.ISA.X86.Chain.FormatLibrary
 import BtcLean.Impl.ISA.X86.Chain.GetAncestor
 import BtcLean.Impl.ISA.X86.Chain.GetBlockProof
@@ -250,6 +251,13 @@ import BtcLean.Impl.ISA.X86.Chain.HeaderTable.RehashSite
 import BtcLean.Impl.ISA.X86.Chain.HeaderInsert
 import BtcLean.Impl.ISA.X86.Chain.HeaderMove
 import BtcLean.Impl.ISA.X86.Chain.HeaderRehash
+import BtcLean.Impl.ISA.X86.Chain.IndexAdd.Cover
+import BtcLean.Impl.ISA.X86.Chain.IndexAdd.Frame
+import BtcLean.Impl.ISA.X86.Chain.IndexAdd.NodeMade
+import BtcLean.Impl.ISA.X86.Chain.IndexAdd.Regs
+import BtcLean.Impl.ISA.X86.Chain.IndexAdd.Site
+import BtcLean.Impl.ISA.X86.Chain.IndexLookup
+import BtcLean.Impl.ISA.X86.Chain.IndexNode
 import BtcLean.Impl.ISA.X86.Chain.Literals
 import BtcLean.Impl.ISA.X86.Chain.MedianSort
 import BtcLean.Impl.ISA.X86.Chain.MedianTimePast
@@ -259,6 +267,7 @@ import BtcLean.Impl.ISA.X86.Chain.OutsideCalls
 import BtcLean.Impl.ISA.X86.Chain.Reached
 import BtcLean.Impl.ISA.X86.Chain.Reject
 import BtcLean.Impl.ISA.X86.Chain.Sealed
+import BtcLean.Impl.ISA.X86.Chain.SealedRun
 import BtcLean.Impl.ISA.X86.Chain.SetCompact
 import BtcLean.Impl.ISA.X86.Chain.SkipHeight
 import BtcLean.Impl.ISA.X86.Chain.SortBlockTimes
@@ -272,6 +281,8 @@ import BtcLean.Impl.ISA.X86.Chain.StringDispose
 import BtcLean.Impl.ISA.X86.Chain.StringOf
 import BtcLean.Impl.ISA.X86.Chain.TextLength
 import BtcLean.Impl.ISA.X86.Chain.TimeMove
+import BtcLean.Impl.ISA.X86.Chain.TreeLibrary
+import BtcLean.Impl.ISA.X86.Chain.TreeStep
 import BtcLean.Impl.ISA.X86.Chain.UintBits
 import BtcLean.Impl.ISA.X86.Chain.UintCompare
 import BtcLean.Impl.ISA.X86.Chain.UintDiv
