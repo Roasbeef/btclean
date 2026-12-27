@@ -104,7 +104,7 @@ private theorem erase_one (cover : TipCover p lib H) (link : (r 1).toNat % 2 = 0
     exact nodes.movable clear
   have code' := code.chain .tipErase
   rv_run code'
-  rv_call (leads_unlink (t := t) (h := r 10 + 8#64) (xs := xs) (x := x) (ys := ys) cover.unlink
+  rv_call (leads_treeUnlink (t := t) (h := r 10 + 8#64) (xs := xs) (x := x) (ys := ys) cover.unlink
     (tree := nodes.tree) (own := movable _ ?_) (order := order)) with w heap2 linked result
   obtain ⟨w10, t', tree, order'⟩ := result
   have sub : t'.list.Sublist t.list := by

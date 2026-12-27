@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary.Unlinking
   outside the proof. The contract states the caller's duties and the effect.
 
   Checked claims:
-  * `leads_unlink`: a call of `_Rb_tree_rebalance_for_erase` takes the node out of the tree. The
+  * `leads_treeUnlink`: a call of `_Rb_tree_rebalance_for_erase` takes the node out of the tree. The
     result is again a red-black tree, and the other nodes stay in order.
 -/
 
@@ -21,7 +21,7 @@ open CoreSpend (AbiEntry heapScratch)
 open Wide
 
 /-- The new tree. The function returns the node. -/
-def Unlinked (s : State) (t : Shape) (xs ys : List Word) (u : State) : Prop :=
+def TreeUnlinked (s : State) (t : Shape) (xs ys : List Word) (u : State) : Prop :=
   u.regs 10 = s.regs 10 ∧
     Changes (heapScratch s ++ (s.regs 11 :: t.list).map links) s.mem u.mem ∧
       ∃ t' : Shape, SetHeader u.mem (s.regs 11) t' ∧ t'.list = xs ++ ys
@@ -29,13 +29,13 @@ def Unlinked (s : State) (t : Shape) (xs ys : List Word) (u : State) : Prop :=
 /-- The contract of the function. -/
 def unlinkLibrary (p : Permissions) : Library where
   ready s := AbiEntry p 4096 s ∧ s.pc = coreRV64TreeUnlinkBase ∧ ∃ t xs ys, Unlinking p s t xs ys
-  reply s u := CoreSha.Back s u ∧ ∀ t xs ys, Unlinking p s t xs ys → Unlinked s t xs ys u
+  reply s u := CoreSha.Back s u ∧ ∀ t xs ys, Unlinking p s t xs ys → TreeUnlinked s t xs ys u
 
 variable {p : Permissions} {lib : Library} {m : Memory} {r : Nat → Word} {t : Shape}
   {xs ys : List Word} {h x : Word}
 
 /-- A call of `_Rb_tree_rebalance_for_erase`. -/
-theorem leads_unlink (cover : lib.Covers (unlinkLibrary p)) (link : (r 1).toNat % 2 = 0)
+theorem leads_treeUnlink (cover : lib.Covers (unlinkLibrary p)) (link : (r 1).toNat % 2 = 0)
     (stack : Owned p.readable p.writable 16 (r 2 - 4096#64, 4096)) (tree : SetHeader m h t)
     (own : Movable p (r 2 - 4096#64, 4096) (h :: t.list)) (order : t.list = xs ++ x :: ys)
     (node : r 10 = x) (header : r 11 = h) :

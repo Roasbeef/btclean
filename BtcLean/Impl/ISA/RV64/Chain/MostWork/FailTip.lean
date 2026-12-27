@@ -32,10 +32,10 @@ def FailedTip (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word
 
 /-- The entries on the path to a failed block are the ones to mark. -/
 theorem condemned (narrowed : Narrowed K V V') (known : KnownBlocks K.tree K.known)
-    (path : Above K.tree (OnPath K V' z) z e) (bad : ¬Usable K.tree V.active V.status z) :
-    Above K.tree (Condemned K V V' z) z e := by
+    (path : PathDown K.tree (OnPath K V' z) z e) (bad : ¬Usable K.tree V.active V.status z) :
+    PathDown K.tree (Condemned K V V' z) z e := by
   refine path.rec_on .here fun x one rest ih => .step ⟨one.1, one.2.1, one.2.2.2, ?_⟩ ih
-  exact (Above.step one rest).unusable bad fun x good =>
+  exact (PathDown.step one rest).unusable bad fun x good =>
     ⟨known.nonzero x good.1, narrowed.active ▸ good.2.2.1⟩
 
 set_option maxRecDepth 65536 in
@@ -44,7 +44,7 @@ theorem leads_failTip (cover : TipCover p lib H)
     (stack : Owned p.readable p.writable 16 (selectStack r))
     (room : ∃ k, H.room m (k + unmarked K V)) (known : KnownBlocks K.tree K.known)
     (state : Selecting p lib H cell K V r m V' c heap) (mem : e ∈ K.known) (last : z ∈ K.known)
-    (path : Above K.tree (OnPath K V' z) z e) (off : ¬K.tree.Joined V'.active z)
+    (path : PathDown K.tree (OnPath K V' z) z e) (off : ¬K.tree.Joined V'.active z)
     (flag : V'.status z &&& 96#64 ≠ 0#64) (value : readLE heap (r 2 - 168#64) 8 = e)
     (moved : u 12 = 0#64 ∧ z = e ∨ u 12 = 1#64 ∧ u 24 = z) (u2 : u 2 = r 2 - 208#64)
     (u8 : u 8 = z) (u9 : u 9 = r 2 - 160#64) (u18 : u 18 = K.state + 152#64)

@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.MostWork.Above
+import BtcLean.Impl.ISA.RV64.Chain.MostWork.PathDown
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.KnownBlocks
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.SelectionAt
 import BtcLean.Impl.ISA.RV64.Chain.Reached
@@ -168,7 +168,7 @@ def WalkEnd (K : ChainPlace) (V : ChainView) (e : Word) (u : Nat → Word) (m : 
   s.mem = m ∧ Keeps calm s.regs u ∧
     (s.pc = coreRV64FindMostWorkBase + 274#64 ∧ Usable K.tree V.active V.status e ∨
       s.pc = coreRV64FindMostWorkBase + 210#64 ∧ ∃ z ∈ K.known, s.regs 8 = z ∧
-        Above K.tree (OnPath K V z) z e ∧ ¬K.tree.Joined V.active z ∧
+        PathDown K.tree (OnPath K V z) z e ∧ ¬K.tree.Joined V.active z ∧
           V.status z &&& 96#64 ≠ 0#64 ∧ s.regs 25 ≠ 0#64 ∧
             (s.regs 12 = u 12 ∧ s.regs 24 = u 24 ∧ z = e ∨ s.regs 12 = 1#64 ∧ s.regs 24 = z))
 

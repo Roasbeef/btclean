@@ -133,7 +133,7 @@ theorem removeCut_of (site : RemoveNodeSite p lib H v s xs x ys cell r m)
       have same : ∀ y ∈ s.nodes, slot y = s.bucketOf (name y) := fun y mem => by
         obtain ⟨d, at_, rfl⟩ := List.mem_map.mp mem
         exact (place d at_).trans (mine d at_).symm
-      refine (row.slots same).copied (changes_copy before (List.forall_mem_singleton.mpr
+      refine (row.sameSlots same).copied (changes_copy before (List.forall_mem_singleton.mpr
         (offL _ (.head _)))) (fun y mem => changes_copy before (List.forall_mem_singleton.mpr
           (offL _ (.tail _ (site.nodes ▸ mem))))) (changes_copy before
             (List.forall_mem_singleton.mpr (cache.array_off site.off))) fun y _ => lt _

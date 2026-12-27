@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.MostWork.Above
+import BtcLean.Impl.ISA.RV64.Chain.MostWork.PathDown
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.DropTip
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.KnownBlocks
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.NoteEntry
@@ -30,8 +30,8 @@ local notation "calm" => [2, 3, 4, 8, 9, 18, 19, 20, 26]
 
 /-- The entries below an entry do not have its flags. -/
 private theorem condemned_below (known : KnownBlocks K.tree K.known) (last : z ∈ K.known)
-    (path : Above K.tree (Condemned K V V' z) z x) :
-    x ∈ K.known ∧ Above K.tree
+    (path : PathDown K.tree (Condemned K V V' z) z x) :
+    x ∈ K.known ∧ PathDown K.tree
       (fun y => Condemned K V V' z y ∧ (K.tree.height y).toNat ≤ (K.tree.height x).toNat) z x := by
   exact path.rec_on ⟨last, .here⟩ fun e one _ ih =>
     ⟨one.1, .step ⟨one, le_rfl⟩ (ih.2.imp fun y ⟨good, low⟩ =>
@@ -40,8 +40,8 @@ private theorem condemned_below (known : KnownBlocks K.tree K.known) (last : z �
 /-- The rest of the path after a mark. -/
 private theorem condemned_rest {D T : Shape} {key : Word → Word}
     (known : KnownBlocks K.tree K.known) (last : z ∈ K.known) (one : x ∈ K.known)
-    (path : Above K.tree (Condemned K V V' z) z (K.tree.prev x)) :
-    Above K.tree (Condemned K V { V'.mark x D key with tips := T } z) z (K.tree.prev x) := by
+    (path : PathDown K.tree (Condemned K V V' z) z (K.tree.prev x)) :
+    PathDown K.tree (Condemned K V { V'.mark x D key with tips := T } z) z (K.tree.prev x) := by
   obtain ⟨inside, path⟩ := condemned_below known last path
   refine path.imp fun y ⟨⟨mem, off, clean, bad⟩, low⟩ => ⟨mem, off, ?_, bad⟩
   have lower := known.lower x one inside
@@ -65,7 +65,7 @@ set_option maxRecDepth 65536 in
 theorem leads_markPath {f : Word} (cover : TipCover p lib H)
     (stack : Owned p.readable p.writable 16 (selectStack r))
     (room : ∃ k, H.room m (k + unmarked K V)) (known : KnownBlocks K.tree K.known)
-    (last : z ∈ K.known) (path : Above K.tree (Condemned K V V' z) z x)
+    (last : z ∈ K.known) (path : PathDown K.tree (Condemned K V V' z) z x)
     (state : Selecting p lib H cell K V r m V' c heap)
     (value : readLE heap (r 2 - 160#64) 8 = x) (u2 : u 2 = r 2 - 208#64) (u8 : u 8 = z)
     (u9 : u 9 = r 2 - 160#64) (u18 : u 18 = K.state + 152#64) (u22 : u 22 = x)
