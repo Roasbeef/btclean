@@ -104,7 +104,8 @@ theorem called_safe (used : arena.used m = taken) (free : ¬arena.Record x)
     (place : x.toNat < 0x11110000 ∨ desk.toNat ≤ x.toNat) : arena.heap.Safe desk m x := by
   have at_ : desk.toNat = 0x7cfffffffed0 := rfl
   refine ⟨?_, free, ?_⟩
-  · change x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x4000000 + 8 * 0xf1fff800000 ≤ x.toNat
+  · change x.toNat < 0x4000000 + 8 * arena.used m ∨
+      0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     rw [used, show taken = 0x1a22000 from rfl]
     omega
   change x.toNat < 0x7a0000000000 ∨ _
@@ -136,7 +137,7 @@ theorem desk_frame {I : Word → Prop} {first : Memory} (used : arena.used m = t
       dsimp only at lo
       omega
     change 0x7a0000000000 ≤ x.toNat at lo
-    change 0x4000000 + 8 * 0xf1fff800000 ≤ x.toNat
+    change 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
   guard := ⟨by decide, interval (by decide) fun x lo hi =>
     ⟨Nat.le_trans (by decide) lo,

@@ -99,9 +99,9 @@ def search (m : Memory) (obj key : Word) : Word :=
 /-- The buffer for the message of an error. It lies above the arena of the model. -/
 def joinAt : Word := 0x798000000000
 
-/-- The place that the map of a signature cache returns. It lies in the range
-that the example keeps for the cache. -/
-def slotAt : Word := 0x7f1000000000
+/-- The place that the map of a signature cache returns. It lies in the gap
+behind the arena of the example. -/
+def slotAt : Word := 0x790000000000
 
 /-- The reply to a call. For a longer array of bytes the runtime copies the old
 bytes, and the new array has no more room than requested. It appends one entry of 24

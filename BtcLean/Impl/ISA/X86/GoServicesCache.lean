@@ -13,8 +13,8 @@ import BtcLean.Impl.ISA.X86.SigCacheTools
 
   Checked claims:
   * The library that serves all other calls of a spend also meets every
-    contract that Exists and Add need, for every stack allowance and every
-    allowance of the heap.
+    contract that Exists and Add need, for every view of the heap, every
+    stack allowance and every allowance of the heap.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Services
@@ -25,7 +25,7 @@ open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.SigCache (CacheTools Slot)
 
-variable {p : Permissions} {A : GoBump writerAssert} {s : State} {d fee slots : Nat}
+variable {p : Permissions} {A : GoBump writerAssert} {H : GoHeap} {s : State} {d fee slots : Nat}
   {sc M first : Word} {f : Word × Array (BitVec 8)} {args : State → Prop}
   {result : State → State → Prop}
 
@@ -44,13 +44,13 @@ private theorem given {t : State} {post : State → Prop} (eq : next A s = t) (h
 contract. -/
 private theorem still (eq : ∀ s : State, s.pc = f.1 → next A s = ret s first 0 0 s.mem)
     (right : ∀ (I : Word → Prop) (start : Memory) (s : State),
-      GoEnter p A.heap d slots f.1 f.2 I start s → result s (ret s first 0 0 s.mem)) :
-    Asks p (library A) A.heap d fee slots f args result := fun I start s e _ _ =>
+      GoEnter p H d slots f.1 f.2 I start s → result s (ret s first 0 0 s.mem)) :
+    Asks p (library A) H d fee slots f args result := fun I start s e _ _ =>
   given (eq s e.run.pc) ⟨⟨rfl, rfl, rfl, e.run.low, e.run.high⟩, right I start s e⟩
 
 /-- Such a reply spares all memory. -/
 private theorem spared {rs : Word → List (Word × Nat)} (s : State) :
-    Spares p A.heap fee rs s (ret s first 0 0 s.mem) := GoEffect.refl.weaken (Nat.zero_le _)
+    Spares p H fee rs s (ret s first 0 0 s.mem) := GoEffect.refl.weaken (Nat.zero_le _)
 
 /-- A byte at least `n + 8` bytes above `sp` lies at least `n` bytes above
 `sp + 8`. -/
@@ -59,7 +59,7 @@ private theorem above {x sp : Word} {n : Nat} (h : n + 8 ≤ (x - sp).toNat) :
 
 /-- The library meets every contract that Exists and Add need, if no routine
 relies on the place that its map returns. -/
-theorem cache_tools (slot : Slot p A.heap slotAt) : CacheTools p (library A) A.heap d fee sc M where
+theorem cache_tools (slot : Slot p H slotAt) : CacheTools p (library A) H d fee sc M where
   enter s pc _ := given (by serve_at pc; rw [ite_eq_left (.inl rfl)]) (added_reply s)
   leave s pc _ := given (by serve_at pc; rw [ite_eq_left (.inr rfl)]) (added_reply s)
   wait := still (fun s pc => by serve_at pc) fun _ _ s _ => spared s
@@ -74,7 +74,7 @@ theorem cache_tools (slot : Slot p A.heap slotAt) : CacheTools p (library A) A.h
     have writes : Changes [(s.regs 4 + word 120, 8)] s.mem (storeLE 8 s.mem (s.regs 4 + 120) 0) :=
       .store (base := s.regs 4 + word 120) (off := 0) (List.mem_singleton_self _) (by decide)
         (BitVec.add_zero _).symm _ _
-    have effect : GoEffect p writerAssert A.heap (s.regs 4) [(s.regs 4 + word 120, 8)] 0 s.mem
+    have effect : GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + word 120, 8)] 0 s.mem
         (storeLE 8 s.mem (s.regs 4 + 120) 0) :=
       .changes writes fun x mine r one => by
         obtain rfl := List.mem_singleton.mp one

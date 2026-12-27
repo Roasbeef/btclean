@@ -41,6 +41,7 @@ set_option maxRecDepth 65536
 variable {body : TxBody} {i depth room most bulk cost : Nat} {input : TxIn} {sig pk : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {amount : Word} {f : Flags} {out : TxOut}
   {given : Given} {itab obj method : Word} {answer : OutPoint → Option TxOut} {outs : List TxOut}
+  {sc : Word}
 
 /-- The longest message that NewEngine hashes in the example. All outputs together are shorter. -/
 def lateLimit : Nat := 2 ^ 22
@@ -216,8 +217,8 @@ theorem late_given (l : Fits body i input sig pk) (r : Room ledge items)
     (rich : cost + room ≤ 8 * (0xf1fff800000 - 6081)) :
     HashesLate permissions (Services.loopLibrary arena) Relied (Lasting Relied old) respond heap
       (seat depth) room (stocked body i input sig pk items given)
-      (asking flags i pk amount 0) f old 0 outs costs.stack (fare lateLimit) lateLimit (fare bulk)
-      bulk method answer where
+      (asking flags i pk amount 0 sc) f old 0 outs costs.stack (fare lateLimit) lateLimit
+      (fare bulk) bulk method answer where
   nil := rfl
   supplies := by
     obtain ⟨one, two⟩ := args
@@ -234,7 +235,7 @@ theorem late_given (l : Fits body i input sig pk) (r : Room ledge items)
     refine ⟨kept_arrival small range.1 ((TxRead.Spans.keep same held).trans (stocked_guard l r))
       held fun x mine => ⟨(relied_place mine).1.imp_right .inr, (relied_place mine).2⟩, ?_⟩
     have outputs : TxRead.count (stocked body i input sig pk items given)
-        (asking flags i pk amount 0 7 + 32) = body.outputs.val.length := by
+        (asking flags i pk amount 0 sc 7 + 32) = body.outputs.val.length := by
       obtain ⟨-, -, -, eq, -⟩ := stocked_posted (given := given) l r
       have := TxRead.body_outputs (m := stocked body i input sig pk items given) (base := 0x2000)
       rw [eq] at this
@@ -273,7 +274,7 @@ theorem stocked_late (l : Fits body i input sig pk) (r : Room ledge items)
     (rich : 9 * 10 ^ 12 + room ≤ 8 * (0xf1fff800000 - 6081)) :
     HashesLate permissions (Services.loopLibrary arena) Relied (Lasting Relied old) respond heap
       (seat depth) room (stocked body i input sig pk items (lateGiven out))
-      (asking flags i pk amount 0) f old 0 [out] costs.stack (fare lateLimit) lateLimit
+      (asking flags i pk amount 0 sc) f old 0 [out] costs.stack (fare lateLimit) lateLimit
       (fare lateLimit) lateLimit Services.fetchAt fun _ => some out := by
   refine late_given l r (stocked_supplies l r single right) (coined_fetcher r)
     (late_cost_le.trans ?_) deep small rich

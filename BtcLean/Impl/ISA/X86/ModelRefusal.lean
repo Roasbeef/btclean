@@ -49,7 +49,7 @@ theorem refusal_runtime (used : arena.used m = 0)
   rcases mine with mine | ⟨j, lt, rfl⟩
   · have := busy_objects idle x (.inl (.inl mine))
     exact ⟨by have := this.1; omega, this.2⟩
-  · have place : 0x4000000 + 8 * 0xf1fff800000 ≤
+  · have place : 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤
         (BuildWitness.frame old + 88 + BitVec.ofNat 64 j).toNat := by
       interval_cases j <;> decide
     refine ⟨.inr place, fun mine => ?_⟩

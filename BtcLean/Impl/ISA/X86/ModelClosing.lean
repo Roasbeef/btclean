@@ -78,7 +78,8 @@ theorem effect_used {sp : Word} {rs : List (Word × Nat)}
   have live := e.grown.live (spot (arena.used heap)) (.inl (by
     change _ < 0x4000000 + 8 * arena.used m
     omega))
-  change _ < 0x4000000 + 8 * arena.used heap ∨ 0x4000000 + 8 * 0xf1fff800000 ≤ _ at live
+  change _ < 0x4000000 + 8 * arena.used heap ∨
+    0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ _ at live
   omega
 
 /-- The runtime keeps the item that the opcode has pushed. -/

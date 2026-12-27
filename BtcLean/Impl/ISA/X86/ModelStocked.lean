@@ -37,15 +37,16 @@ def stocked (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
   Segment.loadWith (Segment.loadWith (start body i input sig pk)
     (WitnessFixture.parts ledge body items)) (given.parts body (word pk.length))
 
-/-- The registers of the caller. It passes the amount and a pointer to the cached hashes. For a
-caller without cached hashes this pointer is nil. -/
+/-- The registers of the caller. It passes the amount, a pointer to the cached hashes and a
+pointer to the signature cache. For a caller without cached hashes or without a signature cache
+the pointer is nil. -/
 def asking (flags : Script.Flags) (i : Nat) (pk : List UInt8) (amount : Word)
-    (cache : Word := WitnessFixture.cache ledge) (j : Nat) : Word :=
-  if j = 10 then cache else if j = 11 then amount else registers flags i pk j
+    (cache : Word := WitnessFixture.cache ledge) (sc : Word := 0) (j : Nat) : Word :=
+  if j = 9 then sc else if j = 10 then cache else if j = 11 then amount else registers flags i pk j
 
 variable {body : TxBody} {i n k : Nat} {input : TxIn} {sig pk : List UInt8} {a b x v base : Word}
   {items : List (List UInt8)} {flags : Script.Flags} {ctx : SpendContext} {amount : Word}
-  {text : Array (BitVec 8)} {access : Prop} {given : Given} {cache : Word}
+  {text : Array (BitVec 8)} {access : Prop} {given : Given} {cache sc : Word}
 
 /-- The parts for spent outputs change only the two arguments for the fetcher, and bytes behind
 the cached hashes and behind the witness. -/
@@ -193,7 +194,7 @@ theorem stocked_arguments (l : Fits ctx.tx.body i input sig pk) (r : Room ledge 
     (few : items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
     (same : ctx.tx.inputWitness i = items) (value : UInt64.ofBitVec amount = ctx.amount) :
     WitnessArguments permissions (Lasting Relied old)
-      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount cache) ctx ledge
+      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount cache sc) ctx ledge
       (things ledge items items.length) items.length where
   slice := by
     rw [WitnessFixture.things_length, index]
@@ -208,7 +209,8 @@ theorem stocked_arguments (l : Fits ctx.tx.body i input sig pk) (r : Room ledge 
 /-- NewEngine gets the cached hashes. -/
 theorem stocked_hashes (r : Room ledge items) (few : items.flatten.length ≤ 2 ^ 40) (ver : Nat) :
     HashArguments permissions (Lasting Relied old)
-      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount) ctx ver where
+      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount (sc := sc)) ctx
+      ver where
   present := by
     change WitnessFixture.cache ledge ≠ 0
     decide

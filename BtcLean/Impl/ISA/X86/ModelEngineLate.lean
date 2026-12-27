@@ -54,7 +54,7 @@ theorem engine_agrees_late (bounds : Spend.TxLimits tx.body)
     obtain ⟨lt, rfl⟩ := List.getElem?_eq_some_iff.mp spent
     simp
   have late := stocked_late (depth := 3384) (room := 10000 * levy + purse)
-    (flags := flags) (f := f)
+    (flags := flags) (f := f) (sc := 0)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) l r single right
     (by decide) (by decide) (by decide)
   rw [← outs] at late

@@ -62,7 +62,8 @@ theorem cached_frozen (run : CheckedTrace permissions s t)
 
 /-- The bytes in use when the counter is `k`, apart from the records. -/
 def Busy (k : Nat) (x : Word) : Prop :=
-  (x.toNat < 0x4000000 + 8 * k ∨ 0x4000000 + 8 * 0xf1fff800000 ≤ x.toNat) ∧ ¬arena.Record x
+  (x.toNat < 0x4000000 + 8 * k ∨ 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat) ∧
+    ¬arena.Record x
 
 /-- The arena can be used, and the records can be read. -/
 theorem usable : Services.Usable permissions arena := by

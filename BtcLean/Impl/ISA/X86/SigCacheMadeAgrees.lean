@@ -13,6 +13,8 @@ import BtcLean.Impl.ISA.X86.SigCacheMeets
   Checked claims:
   * For every spend, btcd accepts it if and only if the full Script check does,
     also when the caller passes a cache from NewSigCache.
+  * The two scripts can be any scripts: the caller gives the facts about Execute
+    and about the witness only for good scripts.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -72,5 +74,47 @@ theorem EngineCaller.agreesMade
       (scriptCheck flags coins i tx) :=
   h.agreesHeld g more errors services w hashes tap copy long rich ordered selected spent left right
     stack price verifies (SigCache.Made.given made)
+
+/-- btcd accepts a spend if and only if the full Script check does, when the caller passes a
+cache from NewSigCache or none. The two scripts can be any scripts, and a witness program can have
+any version. The caller gives the facts about Execute and about the witness only for good scripts,
+because btcd looks at nothing else in the other cases. -/
+theorem ScriptCaller.agreesMade
+    (e : ScriptCaller p live respond m r f old fs (pk := pk) at_ flags)
+    (errors : ScriptErrors p live protect respond m r f old fs at_.script at_.cap sig)
+    (h : Good sig → Good pk →
+      EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
+        ⟨coins.map Coin.output, i, tx⟩ sc ∧ SpendServices p live respond m r f old fs pk ∧
+      (flags.witness = true →
+        WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room) ∧
+      (flags.witness = true → ∀ ver, Finds sig pk ver →
+        Hashing p lib live I respond H a (10000 * F + spare) m r f old fs
+          (flags.p2sh && isPayToScriptHash pk) at_.script (word sig.length) at_.cap
+          ⟨coins.map Coin.output, i, tx⟩ ver) ∧
+      ∀ key, flags.witness = true ∧ flags.taproot = true → sig = [] → key.length = 32 →
+        pk = Spend.versionOneScript key →
+          TaprootGivenWith p lib live I respond H a fee (10000 * F + spare) m r f old fs at_.script
+            at_.cap ⟨coins.map Coin.output, i, tx⟩ items key base F need spare sc)
+    (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
+    (rich : Loop.nestedBudget H F c ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
+    (stack : fee.stack = 136 + (280 + dc) + d)
+    (price : fee.check = 6 * feeC + checkFee + 6 * feeC)
+    (verifies : ∀ K heap, Ecdsa.Verifies p lib H d checkFee K heap)
+    (made : sc ≠ 0 → ∃ M, SigCache.Made p lib H dc feeC I m sc M) :
+    Agrees p lib live protect I respond m r f old fs ra at_.script at_.cap sig
+      (scriptCheck flags coins i tx) := by
+  by_cases good : Good sig ∧ Good pk
+  · obtain ⟨caller, services, w, hashes, tap⟩ := h good.1 good.2
+    exact caller.agreesMade g more errors services w hashes tap copy long rich ordered selected
+      spent left right stack price verifies made
+  subst left right
+  rcases e.refuses errors ordered selected spent good with refused | refused
+  · exact .inr (.inr (.inl refused))
+  · exact .inr (.inr (.inr (.inr (.inl refused))))
 
 end BtcLean.Impl.ISA.X86.NewEngine

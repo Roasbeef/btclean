@@ -28,7 +28,7 @@ open BtcLean.Serialize
 
 variable {body : TxBody} {i depth room : Nat} {input : TxIn} {sig pk : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {amount : Word} {f : Flags}
-  {outs : List TxOut}
+  {outs : List TxOut} {sc : Word}
 
 /-- The longest message with the scripts of the spent outputs in the example. -/
 def scriptsLimit : Nat := 5 * 2 ^ 26 + 2 ^ 19
@@ -85,7 +85,7 @@ theorem every_late (l : Fits body i input sig pk) (r : Room ledge items)
     (rich : 99 * 10 ^ 12 + room ≤ 8 * (0xf1fff800000 - 6081)) :
     HashesLate permissions (Services.loopLibrary arena) Relied (Lasting Relied old) respond heap
       (seat depth) room (stocked body i input sig pk items (.every outs))
-      (asking flags i pk amount 0) f old 0 outs costs.stack (fare lateLimit) lateLimit
+      (asking flags i pk amount 0 sc) f old 0 outs costs.stack (fare lateLimit) lateLimit
       (fare scriptsLimit) scriptsLimit Services.searchAt (lookup body outs) := by
   refine late_given l r (every_supplies l r apart every long short)
     (given_finder (shelf_room l every long)) (late_cost_le.trans ?_) deep small rich

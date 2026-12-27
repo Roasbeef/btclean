@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.PushOnlyImages
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.SigAddImages
+import BtcLean.Impl.ISA.SigCacheCallImages
+import BtcLean.Impl.ISA.SigCacheImages
 import BtcLean.Impl.ISA.SigHashesImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.StackOpcodeImages
@@ -193,11 +195,28 @@ def caching : List (Word × Array (BitVec 8)) :=
     (btcdAMD64HashInputAmountsBase, btcdAMD64HashInputAmounts),
     (btcdAMD64HashInputScriptsBase, btcdAMD64HashInputScripts)]
 
+/-- The methods of btcd's signature cache and the functions of the runtime that they call.
+The comparison of bytes is part of the code of CHECKSIG. -/
+def remembering : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64SigCacheCheckBase, btcdAMD64SigCacheCheck),
+    (btcdAMD64SigCacheExistsBase, btcdAMD64SigCacheExists),
+    (btcdAMD64SigCacheAddBase, btcdAMD64SigCacheAdd),
+    (btcdAMD64SigCacheAddDeferBase, btcdAMD64SigCacheAddDefer),
+    (btcdAMD64SemacquireReadBase, btcdAMD64SemacquireRead),
+    (btcdAMD64ReadUnlockSlowBase, btcdAMD64ReadUnlockSlow),
+    (btcdAMD64RWMutexLockBase, btcdAMD64RWMutexLock),
+    (btcdAMD64RWMutexUnlockBase, btcdAMD64RWMutexUnlock),
+    (btcdAMD64MapAccess2Base, btcdAMD64MapAccess2),
+    (btcdAMD64MapIterStartBase, btcdAMD64MapIterStart),
+    (btcdAMD64MapDeleteBase, btcdAMD64MapDelete),
+    (btcdAMD64MapAssignBase, btcdAMD64MapAssign),
+    (btcdAMD64BarrierMoveBase, btcdAMD64BarrierMove)]
+
 /-- All code. -/
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
     engine ++ multisig ++ hashing ++ others ++ native ++ keySpend ++ scriptPath ++
-    tapscript ++ deferred ++ tagging ++ growing ++ caching
+    tapscript ++ deferred ++ tagging ++ growing ++ caching ++ remembering
 
 /-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=

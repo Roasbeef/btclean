@@ -163,7 +163,7 @@ theorem push_runtime (used : arena.used m = 0) (few : n ≤ 75)
   have roots : ∀ x, roots alive (spot 0) (spot 55) x → Busy 6070 x := fun x mine => by
     have := busy_objects idle x mine
     exact ⟨by have := this.1; omega, this.2⟩
-  have high (a : Word) (n : Nat) (low : 0x4000000 + 8 * 0xf1fff800000 ≤ a.toNat)
+  have high (a : Word) (n : Nat) (low : 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ a.toNat)
       (fits : a.toNat + n ≤ 2 ^ 64)
       (x : Word) (mine : ∃ i, i < n ∧ x = a + BitVec.ofNat 64 i) : Busy 6070 x := by
     have place : a.toNat ≤ x.toNat := by

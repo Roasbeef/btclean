@@ -29,7 +29,7 @@ open BtcLean.Impl.ISA.X86.OpCheckSig (Lasting)
 
 variable {body : TxBody} {i n depth room : Nat} {input : TxIn} {sig pk : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {amount a cap : Word} {f : Flags}
-  {one : List TxOut × Word} {given : Given} {hash : Bool}
+  {one : List TxOut × Word} {given : Given} {hash : Bool} {sc : Word}
 
 /-- A low range is an input of NewEngine. -/
 private theorem low_relied (h : Low a n) : Span Relied a n :=
@@ -38,7 +38,7 @@ private theorem low_relied (h : Low a n) : Span Relied a n :=
 /-- The arguments of the lookup of the spent output. -/
 theorem stocked_look (l : Fits body i input sig pk) (r : Room ledge items) :
     LookupInput permissions Relied old (stocked body i input sig pk items (.one one))
-      (asking flags i pk amount) (word body.inputs.val.length) 0x1000000 0x4000
+      (asking flags i pk amount (sc := sc)) (word body.inputs.val.length) 0x1000000 0x4000
       (table ledge) (record ledge) Services.fetchAt where
   some := by decide
   fetcher := coined_fetcher r
@@ -67,7 +67,7 @@ theorem stocked_look (l : Fits body i input sig pk) (r : Room ledge items) :
   slot := ⟨⟨interval (by decide) fun x lo hi =>
       have user : x.toNat < 2 ^ 47 := hi.trans (by decide)
       ⟨user, Nat.le_trans (by decide) lo, user⟩,
-    interval (by decide) fun x lo hi => .inr (Nat.le_trans (by decide) lo),
+    interval (by decide) fun x lo hi => .inr (.inr (Nat.le_trans (by decide) lo)),
     apart (by decide) (by decide) (.inl (by decide)),
     KeyFixture.method_at (coined_installed r)⟩, by decide⟩
 
@@ -75,8 +75,8 @@ theorem stocked_look (l : Fits body i input sig pk) (r : Room ledge items) :
 theorem stocked_fetches (l : Fits body i input sig pk) (r : Room ledge items)
     (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38849)) :
     Fetcher permissions Relied (Lasting Relied old) respond heap (seat depth) room
-      (stocked body i input sig pk items (.one one)) (asking flags i pk amount) f old 0 hash 0xc000
-      (word sig.length) cap (word body.inputs.val.length) 0x1000000 0x4000 (table ledge)
+      (stocked body i input sig pk items (.one one)) (asking flags i pk amount (sc := sc)) f old 0
+      hash 0xc000 (word sig.length) cap (word body.inputs.val.length) 0x1000000 0x4000 (table ledge)
       (record ledge) Services.fetchAt (record ledge) := by
   have used := stocked_used (given := .one one) l r
   have inputs := l.bounds.inputs
@@ -99,7 +99,7 @@ theorem stocked_fetches (l : Fits body i input sig pk) (r : Room ledge items)
     (guard_held.mono fun _ h => .inl (lasting_relied h)) fun x mine => ?_, ?_⟩
   · rcases mine with mine | mine
     · exact ⟨(relied_place mine).1.imp_right .inr, (relied_place mine).2⟩
-    have cell_at : cell (asking flags i pk amount) (spot k) = spot k + word (8 * i) := by
+    have cell_at : cell (asking flags i pk amount (sc := sc)) (spot k) = spot k + word (8 * i) := by
       change spot k + word i <<< 3 = _
       congr 1
       apply BitVec.eq_of_toNat_eq
@@ -123,10 +123,10 @@ theorem stocked_fetching (plain : ∀ outs, given ≠ .every outs) (l : Fits bod
     (r : Room ledge items)
     (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38849)) :
     Fetching permissions Relied (Lasting Relied old) respond heap (seat depth) room
-      (stocked body i input sig pk items given) (asking flags i pk amount) f old 0 hash 0xc000
-      (word sig.length) cap := by
+      (stocked body i input sig pk items given) (asking flags i pk amount (sc := sc)) f old 0
+      hash 0xc000 (word sig.length) cap := by
   cases given with
-  | none => exact .inl (witness_fetch (flags := flags) (pk := pk) (amount := amount) r).2
+  | none => exact .inl (witness_fetch (flags := flags) (pk := pk) (amount := amount) (sc := sc) r).2
   | one one => exact .inr ⟨_, _, _, _, _, _, _, stocked_fetches l r small rich⟩
   | every outs => exact absurd rfl (plain outs)
 
