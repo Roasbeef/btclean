@@ -74,6 +74,8 @@ Everything else below is open.
 | `GetNextWorkRequired` | Core x86-64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/X86/Chain/GetNextWork.lean) |
 | `GetBlockProof` | Core x86-64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/X86/Chain/GetBlockProof.lean) |
 | `CBlockIndexWorkComparator` | Core x86-64 | [`leads_workCompare`](../BtcLean/Impl/ISA/X86/Chain/WorkCompare.lean) |
+| `CBlockIndex::BuildSkip` | Core x86-64 | [`leads_buildSkip`](../BtcLean/Impl/ISA/X86/Chain/BuildSkip.lean) |
+| `CBlockHeader::GetHash` | Core x86-64 | [`leads_blockHash`](../BtcLean/Impl/ISA/X86/Chain/BlockHash.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 
 ## The rule

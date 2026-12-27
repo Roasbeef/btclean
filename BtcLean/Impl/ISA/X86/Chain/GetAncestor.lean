@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.BlockImages.CoreHeaderAMD64
 import BtcLean.Impl.ISA.RV64.Chain.BlockIndex
 import BtcLean.Impl.ISA.X86.Chain.Host
 import BtcLean.Impl.ISA.X86.Chain.Objects
+import BtcLean.Impl.ISA.X86.Chain.SkipHeight
 
 /-!
   # The search for an ancestor in Core on x86-64
@@ -40,60 +41,6 @@ private structure Walk (p : Permissions) (lib : Library) (fs : Word) (r : Nat �
   kept : Keeps [3, 5, 12, 13, 14, 15, 48] u r
   sg : readLE heap (r 4 - 16#64) 8 = readLE m (fs + 40#64) 8
   changes : Changes [(r 4 - 24#64, 24)] m heap
-
-/-- Counting down in 32 bits. The code adds the negative number `c`. -/
-private theorem less {a : Nat} (b c : Nat) (sum : b + c = 2 ^ 64) (le : b ≤ a) :
-    (BitVec.ofNat 64 a + BitVec.ofNat 64 c).setWidth 32 = BitVec.ofNat 32 (a - b) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
-    BitVec.toNat_ofNat]
-  omega
-
-private theorem less_three {a : Nat} (le : 3 ≤ a) :
-    BitVec.ofNat 32 a - 3#32 = BitVec.ofNat 32 (a - 3) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  omega
-
-private theorem parity (a : Nat) : (BitVec.ofNat 64 a).setWidth 8 &&& 1#8 = 0#8 ↔ a % 2 = 0 := by
-  rw [← BitVec.toNat_inj, BitVec.toNat_and, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-  change _ &&& 1 = 0 ↔ _
-  rw [Nat.and_one_is_mod]
-  omega
-
-private theorem low_small {a : Nat} (small : a < 2 ^ 31) : lowClear a < 2 ^ 31 :=
-  lt_of_le_of_lt Nat.and_le_left small
-
-/-- The computation for an even height. -/
-private theorem even_skip {n : Nat} (even : n % 2 = 0) (some : 2 ≤ n) (small : n < 2 ^ 31) :
-    (BitVec.ofNat 32 (n - 1) &&& BitVec.ofNat 32 n).setWidth 64 =
-      BitVec.ofNat 64 (skipHeight n) := by
-  rw [skipHeight, ite_eq_right (by omega), ite_eq_right (by omega), BitVec.and_comm,
-    ← BitVec.ofNat_and]
-  exact wide_small (lt_trans (low_small small) (by decide))
-
-private theorem clear {a : Nat} (small : a < 2 ^ 31) :
-    (BitVec.ofNat 64 a + 18446744073709551615#64).setWidth 32 &&& BitVec.ofNat 32 a =
-      BitVec.ofNat 32 (lowClear a) := by
-  cases a with
-  | zero => decide
-  | succ a =>
-    rw [less 1 18446744073709551615 rfl (by omega), BitVec.and_comm, ← BitVec.ofNat_and]
-    rfl
-
-/-- The computation for an odd height. -/
-private theorem odd_skip {n : Nat} (odd : n % 2 = 1) (some : 3 ≤ n) (small : n < 2 ^ 31) :
-    (((((BitVec.ofNat 32 (n - 2) &&& BitVec.ofNat 32 (n - 1)).setWidth 64 +
-        18446744073709551615#64).setWidth 32 &&&
-      (BitVec.ofNat 32 (n - 2) &&& BitVec.ofNat 32 (n - 1))) + 1#32).setWidth 64) =
-      BitVec.ofNat 64 (skipHeight n) := by
-  have first : lowClear (n - 1) ≤ n - 1 := Nat.and_le_left
-  have second : lowClear (lowClear (n - 1)) ≤ lowClear (n - 1) := Nat.and_le_left
-  rw [skipHeight, ite_eq_right (by omega), ite_eq_left odd,
-    BitVec.and_comm (BitVec.ofNat 32 (n - 2)), ← BitVec.ofNat_and,
-    show (n - 1) &&& (n - 2) = lowClear (n - 1) from rfl, wide_small (by omega),
-    clear (by omega), show 1#32 = BitVec.ofNat 32 1 from rfl, ← BitVec.ofNat_add]
-  exact wide_small (by omega)
 
 /-- The code behind an entry whose second pointer is known, at the jump to the
 second pointer and at the step to the previous entry. -/
@@ -216,7 +163,7 @@ private theorem below (some : 2 ≤ rest.length)
         rw [narrow_ofNat]
         exact wide_small (by omega)
       · x_fact
-        rw [two, narrow_ofNat, less_three (by omega), down_two, down_three]
+        rw [two, narrow_ofNat, minus 3 (by omega) (by decide), down_two, down_three]
         exact odd_skip (n := rest.length - 1) (by omega) (by omega) (by omega)
       · x_fact
 
