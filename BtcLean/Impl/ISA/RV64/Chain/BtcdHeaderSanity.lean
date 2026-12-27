@@ -44,7 +44,7 @@ private theorem leads_futureError (rt : Runtime G)
     (thread' : r 27 = G.thread) {V : Option Nat → Prop} (verdict : V (some 6)) :
     Leads G.p G.lib ⟨0x2f48c4#64, q, heap⟩
       (Returned G ⟨btcdRV64HeaderSanityBase, r, m⟩ [(r 2 + 8#64, 40)] (12 * G.fee) fun q heap =>
-        ∃ e, V e ∧ Verdict G m heap q e) := by
+        ∃ e, V e ∧ RuleVerdict G m heap q e) := by
   have flag := rt.flag
   have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
   have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
@@ -91,7 +91,7 @@ theorem leads_headerSanity (rt : Runtime G) (big : BigLibrary G) (hashes : HashL
     (source : r 12 = 0x5d9970#64) (at_ : r 13 = p) :
     Leads G.p G.lib ⟨btcdRV64HeaderSanityBase, r, m⟩
       (Returned G ⟨btcdRV64HeaderSanityBase, r, m⟩ [(r 2 + 8#64, 40)] (12 * G.fee) fun q heap =>
-        ∃ e, SanityVerdict limit h (r 14 &&& 2#64 == 0#64) times e ∧ Verdict G m heap q e) := by
+        ∃ e, SanityVerdict limit h (r 14 &&& 2#64 == 0#64) times e ∧ RuleVerdict G m heap q e) := by
   have flag := rt.flag
   have shown := head.shown
   have own := head.own

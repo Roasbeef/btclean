@@ -24,6 +24,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CheckBlockHeaderSanity` | btcd RV64 | [`leads_headerSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderSanity.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
+| `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |
 
 Everything else below is open.
 
@@ -294,6 +295,11 @@ directory has one simple program that meets all contracts at once:
 3. Prove the field. `leads_serve` reduces it to a claim about one state, and
    `take_grows`, `Grows.stores`, `Grows.trans` and `Grows.returned` prove the
    part about the heap.
+
+Go's maps are contracts, too. [`SetView`](../BtcLean/Impl/ISA/RV64/Chain/Go/SetView.lean)
+hides how the runtime stores a set, and `leads_find` and `leads_insert` in
+[`Pool`](../BtcLean/Impl/ISA/RV64/Chain/Go/Pool.lean) are the rules for a function
+that owns one. The model stores a set as a linked list.
 
 `exists_start` in
 [`Exists`](../BtcLean/Impl/ISA/RV64/Chain/Model/Exists.lean) puts the code of

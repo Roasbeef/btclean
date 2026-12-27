@@ -60,7 +60,7 @@ theorem runs_checkPow (h : BlockHeader) (limit : Nat) (small : limit < 2 ^ 256) 
       HeaderAt G S (r 10) h ∧ r 12 = flags ∧
       Leads G.p G.lib ⟨btcdRV64CheckPowBase, r, m⟩
         (Returned G ⟨btcdRV64CheckPowBase, r, m⟩ [(r 2 + 8#64, 24)] (8 * G.fee) fun q heap =>
-          Verdict G m heap q (powVerdict limit h (r 12 &&& 2#64 == 0#64))) := by
+          RuleVerdict G m heap q (powVerdict limit h (r 12 &&& 2#64 == 0#64))) := by
   obtain ⟨S, r, m, args, call⟩ := exists_call (powBytes h limit) (powBytes_length h small)
     (fun k => if k = 10 then 0x0f001000#64 else if k = 11 then 0x0f001080#64 else flags)
     (spill := 24) (depth := 128 + 216) (calls := 8) (by decide) (by decide) (by decide)
@@ -81,7 +81,7 @@ theorem runs_headerSanity (h : BlockHeader) (limit : Nat) (small : limit < 2 ^ 2
       Leads G.p G.lib ⟨btcdRV64HeaderSanityBase, r, m⟩
         (Returned G ⟨btcdRV64HeaderSanityBase, r, m⟩ [(r 2 + 8#64, 40)] (12 * G.fee) fun q heap =>
           ∃ e, SanityVerdict limit h (r 14 &&& 2#64 == 0#64) (· = now) e ∧
-            Verdict G m heap q e) := by
+            RuleVerdict G m heap q e) := by
   obtain ⟨S, r, m, args, call⟩ := exists_call (powBytes h limit) (powBytes_length h small)
     (fun k => if k = 10 then 0x0f001000#64 else if k = 11 then 0x0f001080#64 else
       if k = 12 then 0x5d9970#64 else if k = 13 then BitVec.ofNat 64 now else flags)

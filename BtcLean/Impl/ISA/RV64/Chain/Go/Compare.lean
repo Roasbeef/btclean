@@ -1,0 +1,58 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.BlockLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Go.Text
+
+/-!
+  # Comparing the inputs of a Go function
+
+  The block checks compare hashes and scripts with `memequal`. Both sides are
+  inputs, so the result is about the byte strings that they stand for.
+
+  Checked claims:
+  * `Ready.inputs`: every caller leaves the inputs alone.
+  * `BlockLibrary.texts`: `memequal` compares two byte strings.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Go
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Symbolic
+open Wide
+
+variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {rs l l' : List (Word × Nat)}
+  {depth cost : Nat}
+
+/-- Every caller leaves the inputs alone. -/
+theorem Ready.inputs (ready : Ready G S r m rs l depth cost) (own : ∀ s ∈ l', Within S.I s) :
+    Ready G S r m rs l' depth cost := { ready with
+  shown := fun s mem x hit => ⟨ready.world.live x (own s mem x hit),
+    ready.world.plain x (own s mem x hit),
+    (ready.world.off x (own s mem x hit)).imp_right ready.stack.high.trans⟩ }
+
+/-- `memequal` compares two byte strings of the same length. -/
+theorem BlockLibrary.texts (lib : BlockLibrary G) (x y : List UInt8)
+    (ready : Ready G S r m [] [] G.deep 0) (size : r 12 = BitVec.ofNat 64 x.length)
+    (small : x.length < 2 ^ 32) (one : Text G S (r 10) x) (two : Text G S (r 11) y)
+    (same : y.length = x.length) :
+    Leads G.p G.lib ⟨0x12570#64, r, m⟩
+      (Returned G ⟨0x12570#64, r, m⟩ [] 0 fun q _ => q 10 = if x = y then 1#64 else 0#64) := by
+  have still := ready.world.still
+  have own' : Within S.I (r 11, x.length) := by rw [← same]; exact two.own
+  have shown' : Shown G.p.readable 1 (r 11, x.length) := by rw [← same]; exact two.shown
+  have eq : (∀ i < x.length, m (r 10 + BitVec.ofNat 64 i) = m (r 11 + BitVec.ofNat 64 i)) ↔
+      x = y := by
+    have left i (lt : i < x.length) : m (r 10 + BitVec.ofNat 64 i) = x[i].toBitVec :=
+      (still _ (one.own _ (hits_offset (by omega)))).trans (one.value i lt)
+    have right i (lt : i < y.length) : m (r 11 + BitVec.ofNat 64 i) = y[i].toBitVec :=
+      (still _ (two.own _ (hits_offset (by omega)))).trans (two.value i lt)
+    refine ⟨fun h => List.ext_getElem same.symm fun i a b => ?_, fun h i lt => ?_⟩
+    · exact UInt8.toBitVec_inj.mp ((left i a).symm.trans ((h i a).trans (right i b)))
+    · subst h
+      exact (left i lt).trans (right i lt).symm
+  simp only [← eq]
+  refine lib.memequal S r m x.length (ready.inputs ?_) size small one.shown shown'
+  rintro s (_ | ⟨_, _ | ⟨_, mem⟩⟩)
+  · exact one.own
+  · exact own'
+  · cases mem
+
+end BtcLean.Impl.ISA.RV64.Go

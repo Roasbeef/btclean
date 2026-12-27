@@ -1,57 +1,27 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.Given
+import BtcLean.Impl.ISA.RV64.Chain.Go.Globals
 
 /-!
-  # The error that a check of btcd returns
+  # The results of the block checks of btcd
 
-  A check returns an interface value of two words. It is nil if the check
-  passes. Otherwise it holds a new `blockchain.RuleError`, which starts with the
-  code of the broken rule.
+  A check returns the Go value `error`, which has two words. The first is zero
+  for the value nil. Otherwise it is the method table of the type of the error.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.Symbolic
+open BtcLean.Impl.Btcd.RiscV (Word)
 
-/-- The address of the method table of `blockchain.RuleError` as an error. -/
-abbrev ruleErrorTable : Word := 0x5d5068#64
+/-- The first word of an error value says nil exactly when the check accepts.
+Otherwise the error is a RuleError. -/
+def Verdict (accept : Prop) (error : Word) : Prop :=
+  (accept → error = 0#64) ∧ (¬accept → error = ruleErrorTable)
 
-/-- The size of the new object that holds the error. -/
-def errorSize : Option Nat → Nat
-  | none => 0
-  | some _ => 24
+/-- The check accepts. -/
+theorem Verdict.yes {accept : Prop} {error : Word} (h : accept) (nil : error = 0#64) :
+    Verdict accept error := ⟨fun _ => nil, fun no => absurd h no⟩
 
-/-- The registers `q` return nil or a RuleError with this code. -/
-structure Verdict (G : Program) (m heap : Memory) (q : Nat → Word) (e : Option Nat) : Prop where
-  /-- The type of the error, or zero. -/
-  type : q 10 = if e = none then 0#64 else ruleErrorTable
-  /-- The error is a new object. -/
-  fresh : Fresh G m heap [] (q 11, errorSize e)
-  /-- The caller may use it. -/
-  own : Owned G.p.readable G.p.writable 8 (q 11, errorSize e)
-  /-- It has the code. -/
-  code : ∀ c, e = some c → readLE heap (q 11) 8 = BitVec.ofNat 64 c
-  /-- Without an error, both words are zero. -/
-  nil : e = none → q 11 = 0#64
-
-variable {G : Program} {m heap : Memory} {q : Nat → Word} {c : Nat}
-
-/-- No error. -/
-theorem Verdict.pass (one : q 10 = 0#64) (two : q 11 = 0#64) : Verdict G m heap q none where
-  type := one
-  fresh _ hit := absurd hit (Nat.not_lt_zero _)
-  own := two ▸ owned_empty 8
-  code _ no := by cases no
-  nil _ := two
-
-/-- An error. -/
-theorem Verdict.fail (type : q 10 = ruleErrorTable) (fresh : Fresh G m heap [] (q 11, 24))
-    (own : Owned G.p.readable G.p.writable 8 (q 11, 24))
-    (code : readLE heap (q 11) 8 = BitVec.ofNat 64 c) : Verdict G m heap q (some c) where
-  type := type
-  fresh := fresh
-  own := own
-  code _ eq := by cases eq; exact code
-  nil no := by cases no
+/-- The check fails. -/
+theorem Verdict.no {accept : Prop} {error : Word} (h : ¬accept) (table : error = ruleErrorTable) :
+    Verdict accept error := ⟨fun yes => absurd yes h, fun _ => table⟩
 
 end BtcLean.Impl.ISA.RV64.Go

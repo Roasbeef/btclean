@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdSanityRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdWorkRV64
 import BtcLean.Impl.ISA.RV64.Chain.Go.Constant
 

@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdHashToBig
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
 import BtcLean.Impl.ISA.RV64.Chain.Go.BigAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.HashLibrary
-import BtcLean.Impl.ISA.RV64.Chain.Go.Verdict
+import BtcLean.Impl.ISA.RV64.Chain.Go.RuleVerdict
 import BtcLean.Impl.ISA.RV64.Chain.PowVerdict
 
 /-!
@@ -51,7 +51,7 @@ private theorem leads_lowTarget (rt : Runtime G)
     (thread' : r 27 = G.thread) (at_ : q 10 = a) :
     Leads G.p G.lib ⟨0x2f4436#64, q, heap⟩
       (Returned G ⟨btcdRV64CheckPowBase, r, m⟩ [(r 2 + 8#64, 24)] (8 * G.fee) fun q heap =>
-        Verdict G m heap q (some 8)) := by
+        RuleVerdict G m heap q (some 8)) := by
   have flag := rt.flag
   have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
   have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
@@ -95,7 +95,7 @@ private theorem leads_highTarget (rt : Runtime G)
     (thread' : r 27 = G.thread) :
     Leads G.p G.lib ⟨0x2f43e2#64, q, heap⟩
       (Returned G ⟨btcdRV64CheckPowBase, r, m⟩ [(r 2 + 8#64, 24)] (8 * G.fee) fun q heap =>
-        Verdict G m heap q (some 8)) := by
+        RuleVerdict G m heap q (some 8)) := by
   have flag := rt.flag
   have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
   have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
@@ -153,7 +153,7 @@ private theorem leads_highHash (rt : Runtime G)
     (thread' : r 27 = G.thread) :
     Leads G.p G.lib ⟨0x2f438e#64, q, heap⟩
       (Returned G ⟨btcdRV64CheckPowBase, r, m⟩ [(r 2 + 8#64, 24)] (8 * G.fee) fun q heap =>
-        Verdict G m heap q (some 9)) := by
+        RuleVerdict G m heap q (some 9)) := by
   have flag := rt.flag
   have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
   have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
@@ -199,7 +199,7 @@ theorem leads_checkPow (rt : Runtime G) (big : BigLibrary G) (hashes : HashLibra
     (head : HeaderAt G S (r 10) h) (max : BigAt G S (r 11) d len cap limit) :
     Leads G.p G.lib ⟨btcdRV64CheckPowBase, r, m⟩
       (Returned G ⟨btcdRV64CheckPowBase, r, m⟩ [(r 2 + 8#64, 24)] (8 * G.fee) fun q heap =>
-        Verdict G m heap q (powVerdict limit h (r 12 &&& 2#64 == 0#64))) := by
+        RuleVerdict G m heap q (powVerdict limit h (r 12 &&& 2#64 == 0#64))) := by
   have flag := rt.flag
   have shown := head.shown
   have own := head.own

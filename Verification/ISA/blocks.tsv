@@ -98,6 +98,10 @@ BtcdJumpsRV64	btcdRV64	BigAddJump	math/big.(*Int).Add-tramp0	-	-
 BtcdJumpsRV64	btcdRV64	BigDivJump	math/big.(*Int).Div-tramp0	-	-
 BtcdJumpsRV64	btcdRV64	BigMulJump	math/big.(*Int).mul-tramp0	-	-
 BtcdJumpsRV64	btcdRV64	BigCmpJump	math/big.(*Int).Cmp-tramp0	-	-
+BtcdJumpsRV64	btcdRV64	MemequalJump	runtime.memequal-tramp1	-	-
+BtcdJumpsRV64	btcdRV64	RandJump	runtime.rand-tramp1	-	-
+BtcdJumpsRV64	btcdRV64	MapFindJump	runtime.mapaccess2-tramp1	-	-
+BtcdJumpsRV64	btcdRV64	MapInsertJump	runtime.mapassign-tramp1	-	-
 BtcdWorkRV64	btcdRV64	HashToBig	github.com/btcsuite/btcd/blockchain/internal/workmath.HashToBig	-	-
 BtcdWorkRV64	btcdRV64	CompactToBig	github.com/btcsuite/btcd/blockchain/internal/workmath.CompactToBig	-	-
 BtcdWorkRV64	btcdRV64	BigToCompact	github.com/btcsuite/btcd/blockchain/internal/workmath.BigToCompact	-	-
@@ -120,7 +124,6 @@ BtcdHeaderRV64	btcdRV64	NodeRelative	github.com/btcsuite/btcd/blockchain.(*block
 BtcdHeaderRV64	btcdRV64	NodeBuildAncestor	github.com/btcsuite/btcd/blockchain.(*blockNode).buildAncestor	-	-
 BtcdHeaderRV64	btcdRV64	NodeEquals	github.com/btcsuite/btcd/blockchain.(*blockNode).Equals	-	-
 BtcdHeaderRV64	btcdRV64	NodeIsAncestor	github.com/btcsuite/btcd/blockchain.(*blockNode).IsAncestor	-	-
-BtcdHeaderRV64	btcdRV64	RuleErrorType	-	0x51b560	48
 BtcdHeaderRV64	btcdRV64	HashType	-	0x4e33c0	48
 BtcdHeaderRV64	btcdRV64	TimeType	-	0x57aee0	48
 BtcdHeaderRV64	btcdRV64	BlockNodeType	-	0x55d080	48
@@ -138,3 +141,8 @@ BtcdSizesRV64	btcdRV64	TxSize	github.com/btcsuite/btcd/wire/v2.(*MsgTx).Serializ
 BtcdSizesRV64	btcdRV64	BlockBaseSize	github.com/btcsuite/btcd/wire/v2.(*MsgBlock).SerializeSizeStripped	-	-
 BtcdSizesRV64	btcdRV64	BlockSize	github.com/btcsuite/btcd/wire/v2.(*MsgBlock).SerializeSize	-	-
 BtcdSizesRV64	btcdRV64	BlockWeight	github.com/btcsuite/btcd/blockchain.GetBlockWeight	-	-
+BtcdSanityRV64	btcdRV64	TxSanity	github.com/btcsuite/btcd/blockchain.CheckTransactionSanity	-	-
+BtcdSanityRV64	btcdRV64	BlockSanity	github.com/btcsuite/btcd/blockchain.checkBlockSanity	-	-
+BtcdSanityRV64	btcdRV64	RuleErrorType	-	0x51b560	48
+BtcdSanityRV64	btcdRV64	Limits	-	0x5d0870	1192
+BtcdSanityRV64	btcdRV64	ScriptLimits	-	0x5ce600	1008
