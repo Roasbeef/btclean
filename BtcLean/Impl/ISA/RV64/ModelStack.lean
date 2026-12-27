@@ -23,8 +23,9 @@ variable {b : Board} {m : Memory} {n depth : Nat} {a x : Word}
 /-- The stack pointer inside Execute. -/
 def old : Word := 0x600000000000
 
-/-- The stack area of the loop. The caller of the loop owns 48 bytes. -/
-def seat (depth : Nat) : StackArea := ⟨old, depth, 48⟩
+/-- The stack area of the loop. The caller of the loop owns 136 bytes, which
+also hold the arguments of NewEngine. -/
+def seat (depth : Nat) : StackArea := ⟨old, depth, 136⟩
 
 /-- The inputs of the loop: the scene, the list of scripts and the words of the
 engine that never change. -/
@@ -49,9 +50,9 @@ private theorem seat_nat (small : depth ≤ 2 ^ 40) :
 /-- An address in the used part of the arena, below it, or above the stack is not
 in the stack area. -/
 theorem seat_off (small : depth ≤ 2 ^ 40)
-    (place : x.toNat < 0x4000000 + 8 * 2 ^ 42 ∨ 0x600000000030 ≤ x.toNat) :
+    (place : x.toNat < 0x4000000 + 8 * 2 ^ 42 ∨ 0x600000000088 ≤ x.toNat) :
     (seat depth).Off x := by
-  change depth + 48 ≤ (x - (old - word depth)).toNat
+  change depth + 136 ≤ (x - (old - word depth)).toNat
   rw [BitVec.toNat_sub, seat_nat small]
   omega
 
@@ -80,14 +81,14 @@ theorem seat_held (small : depth ≤ 2 ^ 40) :
   · change 2 ^ 46 + depth ≤ old.toNat
     rw [show old.toNat = 0x600000000000 from rfl]
     omega
-  · change (old - word depth).toNat + (depth + 48) ≤ _
+  · change (old - word depth).toNat + (depth + 136) ≤ _
     omega
   · change (old - word depth).toNat ≤ _ at lo
     change 0x4000000 ≤ x.toNat
     omega
   · change 0 < (old - word depth).toNat
     omega
-  · change (old - word depth).toNat + (depth + 48) ≤ _
+  · change (old - word depth).toNat + (depth + 136) ≤ _
     omega
   have := records mine
   exact seat_off small (by omega)
@@ -98,7 +99,7 @@ theorem seat_frame (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
   held := seat_held small
   aligned := (by decide : old.toNat % 8 = 0)
   used := by
-    refine ⟨interval (show old.toNat + 48 ≤ 2 ^ 64 by decide) fun x lo hi =>
+    refine ⟨interval (show old.toNat + 136 ≤ 2 ^ 64 by decide) fun x lo hi =>
       seat_safe memory_used (fun mine => ?_) (.inr lo), fun x lo _ => .inr ?_⟩
     · have := records mine
       have high : 0x600000000000 ≤ x.toNat := lo

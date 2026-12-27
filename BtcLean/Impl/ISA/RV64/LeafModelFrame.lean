@@ -43,9 +43,9 @@ theorem leaf_readable (h : leafGranted x) : permissions.readable x :=
 
 /-- An address in one of these places is not in the stack area. -/
 theorem leaf_off (small : depth ≤ 2 ^ 40) (place : x.toNat < 0x400be40 ∨
-    0x300000000000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨ 0x600000000030 ≤ x.toNat) :
+    0x300000000000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨ 0x600000000088 ≤ x.toNat) :
     (seat depth).Off x := by
-  change depth + 48 ≤ (x - (old - word depth)).toNat
+  change depth + 136 ≤ (x - (old - word depth)).toNat
   rw [BitVec.toNat_sub, show (old - word depth).toNat = 0x600000000000 - depth by
     rw [BitVec.toNat_sub, show old.toNat = 0x600000000000 from rfl, word, BitVec.toNat_ofNat]
     omega]
@@ -69,7 +69,7 @@ theorem leaf_frame (l : P.Fits) (small : depth ≤ 2 ^ 40) :
   held := seat_held small
   aligned := (by decide : old.toNat % 8 = 0)
   used := by
-    refine ⟨interval (show old.toNat + 48 ≤ 2 ^ 64 by decide) fun x lo hi =>
+    refine ⟨interval (show old.toNat + 136 ≤ 2 ^ 64 by decide) fun x lo hi =>
       leaf_safe (fun mine => ?_) (.inr (.inr lo)), fun x lo _ => .inr ?_⟩
     · have := records mine
       have high : 0x600000000000 ≤ x.toNat := lo

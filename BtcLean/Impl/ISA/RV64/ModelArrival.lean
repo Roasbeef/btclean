@@ -54,7 +54,7 @@ private theorem frame_at (l : c.Fits) (small : depth ≤ 2 ^ 40) (used : 6070 �
   held := seat_held small
   aligned := (by decide : old.toNat % 8 = 0)
   used := by
-    refine ⟨interval (show old.toNat + 48 ≤ 2 ^ 64 by decide) fun x lo hi =>
+    refine ⟨interval (show old.toNat + 136 ≤ 2 ^ 64 by decide) fun x lo hi =>
       safe_at few (fun mine => ?_) (.inr lo), fun x lo _ => .inr ?_⟩
     · have := records mine
       have high : 0x600000000000 ≤ x.toNat := lo

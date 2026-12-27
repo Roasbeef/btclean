@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.FinalDataImages
 import BtcLean.Impl.ISA.RV64.LoopImage
+import BtcLean.Impl.ISA.RV64.SigHashesEnter
 import BtcLean.Impl.ISA.RV64.SpendMemory
 import BtcLean.Impl.ISA.Spend.TxInstalled
 
@@ -188,7 +189,14 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64BytesCompareBase, btcdRV64BytesCompare),
     (btcdRV64InterfaceEqualTrampolineBase, btcdRV64InterfaceEqualTrampoline),
     (btcdRV64InterfaceEqualBase, btcdRV64InterfaceEqual), (btcdRV64ScanBase, btcdRV64Scan),
-    (btcdRV64VerifyTaprootKeySpendBase, btcdRV64VerifyTaprootKeySpend)]
+    (btcdRV64VerifyTaprootKeySpendBase, btcdRV64VerifyTaprootKeySpend),
+    (btcdRV64FetchPrevOutsBase, btcdRV64FetchPrevOuts),
+    (btcdRV64NewTxSigHashesBodyBase, btcdRV64NewTxSigHashesBody),
+    (btcdRV64HashOutputsBase, btcdRV64HashOutputs),
+    (btcdRV64HashPrevOutsBase, btcdRV64HashPrevOuts),
+    (btcdRV64HashSequenceBase, btcdRV64HashSequence),
+    (btcdRV64HashInputAmountsBase, btcdRV64HashInputAmounts),
+    (btcdRV64HashInputScriptsBase, btcdRV64HashInputScripts)]
 
 /-- The type descriptors and the other constants. -/
 def data : List (Word × Array (BitVec 8)) :=
@@ -228,7 +236,7 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64TapBranchTagBase, btcdRV64TapBranchTag),
     (btcdRV64TapBranchTextBase, btcdRV64TapBranchText),
     (btcdRV64TapTweakTagBase, btcdRV64TapTweakTag),
-    (btcdRV64TapTweakTextBase, btcdRV64TapTweakText)]
+    (btcdRV64TapTweakTextBase, btcdRV64TapTweakText), SigHashes.hashesType, SigHashes.int64Type]
 
 /-- The address of the goroutine. -/
 def thread : Word := 0xf000
