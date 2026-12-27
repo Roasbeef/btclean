@@ -68,7 +68,8 @@ set_option maxRecDepth 65536 in
 theorem PeriodRun.scratch (libs : PeriodLibs G S V W t o g g') (facts : PeriodFacts G S V J r)
     (run : PeriodRun G S W J e cap j ms c r q m heap k)
     (stores : Changes [(r 2 + 18446744073709551498#64, 2), (r 2 + 18446744073709551504#64, 64)]
-      heap heap') (code : VoteCode G heap') (top' : u 2 = r 2 + 18446744073709551416#64) (gor : u 27 = G.thread) :
+      heap heap') (code : VoteCode G heap') (top' : u 2 = r 2 + 18446744073709551416#64)
+    (gor : u 27 = G.thread) :
     PeriodRun G S W J e cap j ms c r u m heap' k := by
   have run' := run
   period_open facts libs run

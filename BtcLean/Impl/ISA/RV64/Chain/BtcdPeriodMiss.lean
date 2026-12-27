@@ -55,7 +55,8 @@ theorem leads_periodMiss (libs : PeriodLibs G S V W t o g g') (facts : PeriodFac
   · rw [ite_eq_left begun] at answer
     go_run 268
     have grow : 32 * (j + 1) ≤ 32 * J.count := by omega
-    refine (leads_periodRoom (v := back S J.a (j * J.period)) (k := k - (16 * G.fee + 176 + 32 * J.count)) libs facts
+    refine (leads_periodRoom (v := back S J.a (j * J.period))
+      (k := k - (16 * G.fee + 176 + 32 * J.count)) libs facts
       (run'.next (now.cheaper ?_) pool map
       (fun s mem => (fresh s mem).last (pool.held s mem)) valid
       ⟨jumps, votes, header, index, work, time⟩ ?_ ?_ free ?_ ?_ ?_ ?_ ?_)

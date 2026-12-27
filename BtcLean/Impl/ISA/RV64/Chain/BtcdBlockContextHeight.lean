@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.BlockRules.BodyContext
 import BtcLean.Impl.ISA.RV64.Chain.BlockContextLibs
 import BtcLean.Impl.ISA.RV64.Chain.BlockContextState
+import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockContextErrors
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockTransactions
 import BtcLean.Impl.ISA.RV64.Chain.BtcdSerializedHeight
 
@@ -19,7 +20,8 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Consensus BtcLean.Consensus.Pow
 open Wide Go BlockRules
 
-variable {G : Program} {S : Given} {c : SanityCall} {e height : Nat} {b : BtcLean.Block}
+variable {G : Program} {S : Given} {D : DeploymentView} {old : List (Word × Nat)}
+  {c : SanityCall} {e height : Nat} {b : BtcLean.Block}
   {p : PowParams} {v : HeaderVersionParams}
 
 set_option maxRecDepth 65536 in
@@ -32,18 +34,18 @@ theorem leads_contextHeight {post : Btcd.RiscV.State → Prop} (libs : BlockCont
     (new : v.bip34Height ≤ height → 2 ≤ b.header.signedVersion) {tx : Tx} {rest : List Tx}
     (txs : b.txs.val = tx :: rest) (base : tx.Coinbase) {more : List (Word × Nat)}
     {r : Nat → Word} {m : Memory}
-    (st : BlockContextState G S c more (11 * G.fee + 34 + e) r m)
+    (st : BlockContextState G S D old c more (11 * G.fee + 34 + e) r m)
     (level : readLE m (c.sp + 64#64) 4 = BitVec.ofNat 64 height)
     (at5 : r 5 = BitVec.ofNat 64 height)
     (bad : ¬(v.bip34Height ≤ height → coinbaseHeightPrefix height <+: b.firstScriptSig) →
       ∀ s, Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩ c.A.writes c.A.cost
-        (fun q _ => q 10 = ruleErrorTable) s → post s)
+        (ContextRefused G D old c) s → post s)
     (good : (v.bip34Height ≤ height → coinbaseHeightPrefix height <+: b.firstScriptSig) →
-      ∀ q heap, BlockContextState G S c more e q heap → q 10 = c.r 10 →
+      ∀ q heap, BlockContextState G S D old c more e q heap → q 10 = c.r 10 →
       Leads G.p G.lib ⟨0x2f5c0e#64, q, heap⟩ post) :
     Leads G.p G.lib ⟨0x2f5bca#64, r, m⟩ post := by
   have cheap := st.cheaper (e' := e) (by omega)
-  obtain ⟨now, boxes, ⟨jumps, work, header, context, points, time, code, witness, merkle, sizes⟩,
+  obtain ⟨now, stock, ⟨jumps, work, header, context, points, time, code, witness, merkle, sizes⟩,
     top, thread, back, chain, self, node, msg⟩ := st
   have frame := room.frame
   have args := room.args
@@ -67,11 +69,11 @@ theorem leads_contextHeight {post : Btcd.RiscV.State → Prop} (libs : BlockCont
   obtain ⟨shown0, inside0, one, -⟩ := items
   go_run
   rw [value]
-  by_cases old : b.header.signedVersion < 2
-  · rw [ite_eq_left old]
+  by_cases low_ : b.header.signedVersion < 2
+  · rw [ite_eq_left low_]
     go_run 414
-    exact good (fun at_ => absurd (new at_) (not_le.mpr old)) _ _ (by context_state) (by tx_fact)
-  rw [ite_eq_right old]
+    exact good (fun at_ => absurd (new at_) (not_le.mpr low_)) _ _ (by context_state) (by tx_fact)
+  rw [ite_eq_right low_]
   go_run
   rw [height_signed low, height_signed small]
   by_cases early : height < v.bip34Height
@@ -79,11 +81,11 @@ theorem leads_contextHeight {post : Btcd.RiscV.State → Prop} (libs : BlockCont
     exact good (fun at_ => absurd at_ (not_le.mpr early)) _ _ (by context_state) (by tx_fact)
   rw [ite_eq_right ((count_lt (by omega) (by omega)).not.mpr early)]
   go_run
-  go_boxes leads_blockTransactions (b := b) with q heap ⟨list, count, cap, _⟩
+  go_stock leads_blockTransactions (b := b) with q heap ⟨list, count, cap, _⟩
   go_run
   rw [ite_eq_right (count_ne_zero box.count.small (by simp [txs]))]
   go_run
-  go_boxes leads_serializedHeight (tx := tx) (h := height) libs.height jumps code _ _ _ input low
+  go_stock leads_serializedHeight (tx := tx) (h := height) libs.height jumps code _ _ _ input low
     with u heap verdict
   · simpa only [↓readPut] using height_signed low
   have same : (v.bip34Height ≤ height → coinbaseHeightPrefix height <+: b.firstScriptSig) ↔
@@ -98,6 +100,6 @@ theorem leads_contextHeight {post : Btcd.RiscV.State → Prop} (libs : BlockCont
   rw [ite_eq_right (by rw [verdict.2 fits]; decide)]
   go_run
   exact (room.leave now (by region) (by tx_fact) (by tx_fact) (by tx_fact)
-    (verdict.2 fits)).mono (bad fits)
+    ⟨verdict.2 fits, stock.answers⟩).mono (bad fits)
 
 end BtcLean.Impl.ISA.RV64.Chain
