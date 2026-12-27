@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdLinkNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCalcWork
 import BtcLean.Impl.ISA.RV64.Chain.Go.FieldWords
 import BtcLean.Impl.ISA.RV64.Chain.Go.HashLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Go.OwnRun
 import BtcLean.Impl.ISA.Symbolic.ByteStrings
 
 /-!
@@ -16,6 +17,7 @@ import BtcLean.Impl.ISA.Symbolic.ByteStrings
   * `leads_initNode`: for each header and each valid chain of parents, the
     object is the node of the new block on top of that chain. In particular the
     total work is the sum of the work of all blocks.
+  * `leads_initNew`: the same as a longer chain in memory.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -147,5 +149,28 @@ theorem leads_initNode (rt : Runtime G) (big : BigLibrary G) (math : BigArithmet
       | with_reducible assumption
       | region
       | simp only [readMemory]
+
+/-- The new node is the last block of a chain once no function changes it any more. -/
+theorem leads_initNew (rt : Runtime G) (big : BigLibrary G) (math : BigArithmetic G)
+    (hashes : HashLibrary G) (jumps : Linked G.p BtcdJumpsRV64.image m)
+    (work : Linked G.p BtcdWorkRV64.image m) (code : Linked G.p BtcdHeaderRV64.image m)
+    (types : BtcdTypes S) (globals : BtcdGlobals G S)
+    (ready : Ready G S r m [(r 2 + 8#64, 24), (r 10, 120)] [] (G.deep + 128 + 72 + 256)
+      (10 * G.fee))
+    (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 24))
+    (obj : Owned G.p.readable G.p.writable 8 (r 10, 120))
+    (head : HeaderAt G S (r 11) h) (parent : ChainAt G S (r 12) l) (low : l.length + 1 < 2 ^ 31)
+    (some : r 10 ≠ 0#64) :
+    Leads G.p G.lib ⟨btcdRV64InitNodeBase, r, m⟩
+      (Returned G ⟨btcdRV64InitNodeBase, r, m⟩ [(r 2 + 8#64, 24), (r 10, 120)] (10 * G.fee)
+        fun _ heap => ∃ w d cap, Fresh G m heap [] (w, 32) ∧ Fresh G m heap [] (d, 8 * cap) ∧
+          ChainAt G (S.keep heap [(r 10, 112), (w, 32), (d, 8 * cap)]) (r 10) (h :: l) ∧
+          readLE heap (r 10) 8 = r 12 ∧ Symbolic.Bytes heap (r 10 + 16#64) h.hash.bytes) := by
+  refine (leads_initNode rt big math hashes jumps work code types globals ready spill obj head
+    parent low).mono fun t back => { back with out := ?_ }
+  obtain ⟨w, d, cap, one, two, chain⟩ :=
+    back.out.chain (ready.still back) parent some obj.toShown low
+  obtain ⟨_, _, _, _, _, words, _⟩ := id back.out
+  exact ⟨w, d, cap, one, two, chain, words.parent, words.hash⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

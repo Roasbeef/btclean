@@ -555,6 +555,15 @@ def btcdRV64TimeAfterNearJumpBase : BitVec 64 := 0x1cec60
 def btcdRV64TimeAfterNearJump : Array (BitVec 8) := #[
     0x97, 0x4f, 0xee, 0xff, 0x67, 0x80, 0x8f, 0x18]
 
+/-- Linked address of runtime.wbMove. -/
+def btcdRV64BarrierMoveBase : BitVec 64 := 0x2a2a8
+
+/-- Bytes of runtime.wbMove in increasing address order. -/
+def btcdRV64BarrierMove : Array (BitVec 8) := #[
+    0x23, 0x3c, 0x11, 0xfc, 0x13, 0x01, 0x81, 0xfd, 0x06, 0xe0, 0x83, 0x32,
+    0x85, 0x00, 0xaa, 0x86, 0x2e, 0x85, 0xb2, 0x85, 0x16, 0x86, 0xef, 0x00,
+    0x20, 0x5b, 0x82, 0x60, 0x13, 0x01, 0x81, 0x02, 0x67, 0x80, 0x00, 0x00]
+
 /-- Linked address of the constant. -/
 def btcdRV64CheckerTypeBase : BitVec 64 := 0x550260
 
@@ -678,6 +687,8 @@ inductive BtcdDeploymentRV64 where
   | pointerWindow
   /-- See `btcdRV64TimeAfterNearJump`. -/
   | timeAfterNearJump
+  /-- See `btcdRV64BarrierMove`. -/
+  | barrierMove
 
 /-- The image of each function. -/
 def BtcdDeploymentRV64.image : BtcdDeploymentRV64 → CodeImage
@@ -700,5 +711,6 @@ def BtcdDeploymentRV64.image : BtcdDeploymentRV64 → CodeImage
   | .pointerThreshold => ⟨btcdRV64PointerThresholdBase, btcdRV64PointerThreshold⟩
   | .pointerWindow => ⟨btcdRV64PointerWindowBase, btcdRV64PointerWindow⟩
   | .timeAfterNearJump => ⟨btcdRV64TimeAfterNearJumpBase, btcdRV64TimeAfterNearJump⟩
+  | .barrierMove => ⟨btcdRV64BarrierMoveBase, btcdRV64BarrierMove⟩
 
 end BtcLean.Impl.ISA.BlockImages

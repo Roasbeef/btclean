@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
 import BtcLean.Impl.ISA.BlockImages.BtcdDeploymentRV64
 import BtcLean.Impl.ISA.RV64.Chain.Go.HeaderAt
 
@@ -8,6 +9,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.HeaderAt
   two fields: a clock and a time. The clock is the block chain itself, which knows the
   median time of the blocks. The zero time stands for a vote without a start or without
   an end.
+
+  Checked claims:
+  * `Extends.timer`: more inputs keep the clock and the time.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -31,5 +35,17 @@ structure TimerAt (G : Program) (S : Given) (a b : Word) (t : Option Nat) : Prop
   time : readLE S.start (a + 24#64) 8 = t.elim 0#64 fun n => BitVec.ofNat 64 (n + epoch)
   /-- The time is not too large. -/
   small : ∀ n ∈ t, n < 2 ^ 61
+
+variable {G : Program} {S S' : Given} {a b : Word} {t : Option Nat}
+
+/-- An input with a clock and a time. -/
+theorem Extends.timer (e : Extends S S') (h : TimerAt G S a b t) : TimerAt G S' a b t where
+  shown := h.shown
+  own := e.within h.own
+  table := (e.read (h.own.part (by region))).trans h.table
+  clock := (e.read (h.own.part (by region))).trans h.clock
+  nanos := (e.read (h.own.part (by region))).trans h.nanos
+  time := (e.read (h.own.part (by region))).trans h.time
+  small := h.small
 
 end BtcLean.Impl.ISA.RV64.Go

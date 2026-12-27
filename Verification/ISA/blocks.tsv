@@ -708,6 +708,7 @@ BtcdDeploymentRV64	btcdRV64	PointerSpeedy	github.com/btcsuite/btcd/blockchain.(*
 BtcdDeploymentRV64	btcdRV64	PointerThreshold	github.com/btcsuite/btcd/blockchain.(*deploymentChecker).RuleChangeActivationThreshold	-	-
 BtcdDeploymentRV64	btcdRV64	PointerWindow	github.com/btcsuite/btcd/blockchain.(*deploymentChecker).MinerConfirmationWindow	-	-
 BtcdDeploymentRV64	btcdRV64	TimeAfterNearJump	time.Time.After-tramp0	-	-
+BtcdDeploymentRV64	btcdRV64	BarrierMove	runtime.wbMove	-	-
 BtcdDeploymentRV64	btcdRV64	CheckerType	-	0x550260	48
 BtcdDeploymentRV64	btcdRV64	NodeHeaderType	-	0x547020	48
 BtcdDeploymentRV64	btcdRV64	CheckerTable	-	0x5dd370	88
