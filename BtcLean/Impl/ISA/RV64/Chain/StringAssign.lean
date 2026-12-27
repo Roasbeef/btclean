@@ -75,6 +75,15 @@ theorem Source.moved {T : List (Word × Nat)} {c : Nat} (h : Source p H a b s n 
   exact ⟨object, step.owned taken, gap, by rv_fact, source, step.owned sourceTaken, sourceGap,
     apart, ⟨bs, string.since step sourceTaken two, away⟩, small, room⟩
 
+/-- The function may use less of the stack. -/
+theorem Source.part {t : Word × Nat} (h : Source p H a b s n m) (part : Part t s) :
+    Source p H a b t n m :=
+  { h with
+    gap := h.gap.mono part
+    sourceGap := h.sourceGap.mono part
+    string := h.string.imp fun _ ⟨string, away⟩ =>
+      ⟨string, fun q mem => ⟨(away q mem).1.mono part, (away q mem).2⟩⟩ }
+
 /-- The memory of the function's frame. -/
 structure AssignSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
     (heap : Memory) : Prop where

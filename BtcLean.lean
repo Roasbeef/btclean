@@ -224,6 +224,14 @@ import BtcLean.Impl.ISA.RV64.Chain.MerkleStore
 import BtcLean.Impl.ISA.RV64.Chain.Leaves
 import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves
 import BtcLean.Impl.ISA.RV64.Chain.WitnessLeaves
+import BtcLean.Impl.ISA.RV64.Chain.Since
+import BtcLean.Impl.ISA.RV64.Chain.TextLength
+import BtcLean.Impl.ISA.RV64.Chain.StringAt
+import BtcLean.Impl.ISA.RV64.Chain.StringStore
+import BtcLean.Impl.ISA.RV64.Chain.StringOf
+import BtcLean.Impl.ISA.RV64.Chain.StringAssign
+import BtcLean.Impl.ISA.RV64.Chain.StringDispose
+import BtcLean.Impl.ISA.RV64.Chain.StateInvalid
 import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Number
