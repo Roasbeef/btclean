@@ -79,7 +79,7 @@ theorem StepFrame.renew {q : Nat → Word} {b' : Word} {cap' d : Nat} {xs' : Lis
     by x_fact⟩, vector, blocks, cost, flag.trans steady⟩
 
 /-- These variables are apart from the variables that last. -/
-private theorem brief_apart : ∀ s ∈ lastParts r, ∀ q ∈ (r 4 - 272#64, 8) :: briefParts r,
+theorem brief_apart : ∀ s ∈ lastParts r, ∀ q ∈ (r 4 - 272#64, 8) :: briefParts r,
     Apart q s := by
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
   exact ⟨⟨by region, by region, by region, by region, by region, by region, by region⟩,
