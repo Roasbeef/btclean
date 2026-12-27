@@ -11,20 +11,23 @@ import BtcLean.Impl.ISA.X86.Chain.CoinRuntime
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Memory)
+open BtcLean.Impl.ISA.RV64.Wide (Frozen)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
-open Wide
+open Wide Go
+
+variable {G : Program} {m heap : Memory}
 
 /-- The code of `checkConnectBlock` and of the functions that it calls. -/
-structure ConnectCode (p : Permissions) (m : Memory) : Prop extends CoinCode p m where
+structure ConnectCode (G : Program) (m : Memory) : Prop extends CoinCode G m where
   /-- The functions that check a block against the chain. -/
-  connect : Linked p BtcdConnectAMD64.image m
+  connect : Linked G.p BtcdConnectAMD64.image m
 
 /-- The code stays. -/
-theorem ConnectCode.frozen {p : Permissions} {m heap : Memory} (h : ConnectCode p m)
-    (frozen : Frozen p m heap) : ConnectCode p heap := by
+theorem ConnectCode.frozen (h : ConnectCode G m) (frozen : Frozen (user G.p) m heap) :
+    ConnectCode G heap := by
   obtain ⟨coins, connect⟩ := h
   have coins := coins.frozen frozen
-  rv_transport frozen
+  x_transport frozen
   exact ⟨coins, connect⟩
 
 end BtcLean.Impl.ISA.X86.Chain

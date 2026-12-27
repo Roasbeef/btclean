@@ -15,8 +15,8 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdTxMap
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (Able BlockCoins CoinMapView Fresh Given PlaceView)
-open BtcLean.Impl.ISA.RV64.Chain (Bounded NeedAt inCount needKeys)
+open BtcLean.Impl.ISA.RV64.Go (Able BlockCoins CoinMapView Fresh Given PlaceView same_trans)
+open BtcLean.Impl.ISA.RV64.Chain (Bounded NeedAt inCount needKeys zeros_of_words)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
@@ -74,7 +74,86 @@ theorem leads_needAll (lib : CoinRuntime G V) (blocks : BlockLibrary G)
   replace now := now.widen (hs := hs)
   simp only [subLiteral, List.cons_append, List.nil_append] at pool now
   xgo_run
-  trace_state
-  sorry
+  xgo_keep pool blocks.rand S _ _ _ _ with q heap _
+  have bytes₁ := bytes
+  xgo_run
+  xgo_keep pool leads_blockTransactions (b := B) with q' heap' ⟨list, count, cap, room, fit, high⟩
+  have bytes₂ := bytes
+  xgo_run 268
+  refine leads_name (fun last => CoinCode G last ∧
+    Changes [(r 4 + 18446744073709551008#64, 608), (r 4 + 8#64, 16)] heap' last ∧
+    NeedKept r (r 0) (r 3) (S.data (r 3 + 72#64)) height B.txs.val.length cap p last ∧
+    M.holds last (r 4 + 18446744073709551560#64) [(r 4 + 18446744073709551560#64, 48),
+      (r 4 + 18446744073709551192#64, 328)] (fun _ => none) 0 ∧
+    readLE last (r 4) 8 = readLE m (r 4) 8 ∧
+    readLE last (r 4 + 18446744073709551608#64) 8 = r 5)
+    ⟨⟨sigs, scripts, merkle, sizes, code⟩, by region, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?empty, ?_,
+      ?_⟩ ?onward
+  case empty =>
+    refine places_.empty (by region) ?_ ?_ ?_ ?_ ?_
+    · simp only [readMemory]
+    · simp only [BitVec.add_assoc, addLiterals, readMemory]
+    · refine zeros_of_words (n := 3) rfl fun i lt => ?_
+      interval_cases i <;>
+        simp only [Nat.reduceMul, BitVec.add_assoc, addLiterals, BitVec.add_zero, readMemory]
+    · simp only [readMemory]
+    · refine zeros_of_words (n := 40) rfl fun i lt => ?_
+      interval_cases i <;>
+        simp only [Nat.reduceMul, BitVec.add_assoc, addLiterals, BitVec.add_zero, readMemory]
+  case onward =>
+    clear sigs scripts merkle sizes code
+    intro last ⟨code, stores, kept, empty, back, saved⟩
+    have same := pool.same (by region) stores
+    replace now := now.stores (stores.mono (by simp))
+    replace pool := pool.stores now.able (stores.mono (by simp))
+    replace same := fun s mem => same_trans (same_trans (bytes₁ s mem) (bytes₂ s mem)) (same s mem)
+    replace now := now.less (d := G.deep + 632) (k' := inCount B.txs.val.tail * needCost G V
+      B.txs.val (needKeys B.txs.val n) (inCount B.txs.val.tail) + (G.fee + 72 * B.txs.val.length) +
+        placesCost G M B.txs.val.length B.txs.val)
+      (w' := (r 4 + 18446744073709551192#64, 328) :: (r 4 + 18446744073709551560#64, 48) ::
+        needWrites (r 4))
+      (l' := (r 4 + 18446744073709551192#64, 328) :: (r 4 + 18446744073709551560#64, 48) ::
+        needHolds (r 4) (r 0) (r 3)) (by region) (by region) (n' := []) (by region) (by omega)
+        (by unfold needAllCost; omega)
+    have far : ∀ s ∈ hs, Away s [(r 4 + 18446744073709551560#64, 48),
+        (r 4 + 18446744073709551192#64, 328)] := fun s mem =>
+      ((pool.less (qs := [(r 4 + 18446744073709551560#64, 48),
+        (r 4 + 18446744073709551192#64, 328)]) (by region)).away s mem)
+    replace pool := pool.less (qs := needHolds (r 4) (r 0) (r 3)) (by region)
+    obtain ⟨now₁, mine₁⟩ := now.unpick .nil (by region)
+    obtain ⟨now₂, mine₂⟩ := now₁.unpick mine₁ (by region)
+    have pos : 0 < B.txs.val.length := List.length_pos_of_ne_nil some_
+    refine leads_needPlaces (hs₀ := hs) (depth := G.deep + 632) (D := G.deep + 1240) lib places_ gl
+      rows at_bs (fun tx mem => (small tx mem).1) (by omega) (by omega) ready' (by omega)
+      B.txs.val.length 0 _ _ last hs _ [] (fun _ => none) (Nat.zero_add _)
+      ⟨code, now₂, pool, mine₂, .nil, by simpa using far, fun _ _ => away_nil,
+        coins.same lib.maps same, ⟨_, empty, fun _ => rfl⟩,
+        fun s mem => (fresh s mem).last (pool.held s mem)⟩ (by xgo_midway) kept ?_ ?_ ?_ ?_
+      fun q g heap hs₁ ms₁ new₁ state mid kept at3 => ?loops
+    case loops =>
+      refine leads_needMake (cap := cap) lib gl places_ pos few le_rfl ready' (by omega) mid state
+        kept fit high at3 fun q g heap new₂ d state mid kept list most' place regs => ?_
+      rw [← Nat.zero_add (inCount B.txs.val.tail * needCost G V _ _ _)] at state
+      refine leads_needEach (hs₀ := hs) (N := needKeys B.txs.val n) (L := inCount B.txs.val.tail)
+        lib gl places_ rows at_bs small (by omega) low le_rfl ready' (by omega) args view shown most
+        (B.txs.val.length - 1) 0 _ _ heap hs₁ new₂ d _ n t [] (by omega) state mid kept list most'
+        place le_rfl (by simp) regs
+        fun q g heap hs₂ new₃ d room x eq state mid kept list le at0 at2 at9 => ?_
+      obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, -, other, far, -, coins, -,
+        fresh⟩ := state
+      clear back saved
+      delta needWrites needHolds at *
+      xgo_resume 600
+      xgo_run
+      xgo_return
+      replace eq : x = t.needAll B.txs.val height := eq
+      rw [List.length_nil, Nat.zero_add] at le
+      rw [← eq]
+      refine ⟨hs₂, room, coins, ?_, le, ?_, ?_, fresh, fun s mem => ?_⟩ <;>
+        simp only [↓readPut]
+      · exact ⟨list.cells, list.keys, list.fits, list.small, list.made⟩
+      · exact fun t one => far s mem t (List.mem_append_right _ one)
+    all_goals simp only [↓readPut]
+  all_goals simp only [readMemory]
 
 end BtcLean.Impl.ISA.X86.Chain
