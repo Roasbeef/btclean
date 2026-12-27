@@ -100,7 +100,7 @@ private theorem leads_cacheSpendFresh (lib : MapSliceLibrary G W D)
     xgo_run
     refine leads_sliceDelete (b := spendKey o) lib now pool other apart (f := f) (n := n) ?holds
       ?stores ?link ?high ?clear ?forward ?low ?high_ ?top ?thread ?deep ?sub ?use ?inner ?key
-      ?code ?rest
+      ?code ?spill ?slot ?rest
     case code => exact cache
     case holds =>
       simp only [↓readPut]

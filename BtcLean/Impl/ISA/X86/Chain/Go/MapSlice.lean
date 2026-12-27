@@ -36,10 +36,12 @@ structure MapSliceLibrary (G : Program) (W : CoinMapView) (deep : Nat) : Prop
   /-- The methods call the runtime. -/
   runtime : G.deep ≤ deep
   /-- `get` returns the pointer of the outpoint in RAX, which is zero if the map does not have
-  the outpoint. RBX says whether it does. -/
+  the outpoint. RBX says whether it does. `get` and `delete` store a register in the argument
+  area of the caller, and no range of the map may have the return address. -/
   get : ∀ (S : Given) (r : Nat → Word) (g : Flags) (m : Memory) (fs : Word)
       (ms : List (Word × Nat)) (f : List (BitVec 8) → Option Word) (n : Nat),
     W.holds m (r 0) ms f n → (∀ s ∈ ms, Able G.base S s) → Linked G.p BtcdCacheAMD64.image m →
+    Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 48) → (∀ s ∈ ms, Away s [(r 4, 8)]) →
     Ready G S r m [(r 4 + 8#64, 48)] ms deep 0 →
     Leads G.p G.lib ⟨btcdAMD64CacheGetBase, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64CacheGetBase, r, g, m, fs⟩ ([(r 4 + 8#64, 48)] ++ ms) 0
@@ -61,6 +63,7 @@ structure MapSliceLibrary (G : Program) (W : CoinMapView) (deep : Nat) : Prop
   delete : ∀ (S : Given) (r : Nat → Word) (g : Flags) (m : Memory) (fs : Word)
       (ms : List (Word × Nat)) (f : List (BitVec 8) → Option Word) (n : Nat),
     W.holds m (r 0) ms f n → (∀ s ∈ ms, Able G.base S s) → Linked G.p BtcdCacheAMD64.image m →
+    Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 48) → (∀ s ∈ ms, Away s [(r 4, 8)]) →
     Ready G S r m [(r 4 + 8#64, 48)] ms deep 0 →
     Leads G.p G.lib ⟨btcdAMD64CacheDeleteBase, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64CacheDeleteBase, r, g, m, fs⟩ ([(r 4 + 8#64, 48)] ++ ms) 0
@@ -115,6 +118,7 @@ theorem leads_sliceDelete (lib : MapSliceLibrary G W D) (now : Now G.base S A sp
     (deep : D ≤ depth) (sub : Covered [(sp + 8#64, 48)] w)
     (use : Covered [(sp + 8#64, 48)] l) (inner : Covered w l)
     (key : keyAt m' (sp + 8#64) 36 = b) (code : Linked G.p BtcdCacheAMD64.image m')
+    (spill : Owned (reads G.p) (writes G.p) 8 (sp + 8#64, 48)) (slot : Covered [(sp, 8)] l)
     (next : ∀ q g' heap, q 4 = r 4 + 8#64 → Keeps savedGo q r → Forward q →
       Now G.base S A sp depth w l new k m' →
       Now G.base S A sp depth w l new k heap → Still S.I S.start heap →
@@ -129,8 +133,12 @@ theorem leads_sliceDelete (lib : MapSliceLibrary G W D) (now : Now G.base S A sp
   have ready := ready_pool (G := G) now pool stores link high clear forward low_zero high_zero
     rfl thread sub use (qs := []) (fun _ mem => nomatch mem) deep (Nat.zero_le k)
     ⟨fun _ mem => (nomatch mem), trivial⟩
+  have past : ∀ s ∈ ms, Away s [(r 4, 8)] := fun s mem =>
+    List.forall_mem_singleton.mpr fun x hit other => by
+      obtain ⟨u, one, part⟩ := slot _ (.head _)
+      exact pool.away s mem u one x hit (part x other)
   refine leads_renew (rs := [(r 4 + 8#64, 48)]) now pool other apart
-    (lib.delete S r g m' fs ms f n map pool.able code ready) stores rfl sub use inner
+    (lib.delete S r g m' fs ms f n map pool.able code spill past ready) stores rfl sub use inner
     (Nat.zero_le k)
     fun q g' heap top same forward was after still spares out frozen => ?_
   obtain ⟨renew, other, bytes, ms', fresh, out⟩ := out

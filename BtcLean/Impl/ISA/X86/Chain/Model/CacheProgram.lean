@@ -41,7 +41,8 @@ noncomputable def cacheAssign (s : State) : State :=
 noncomputable def cacheTable : List (Word × (State → State)) :=
   [(0x410b20#64, cacheFind), (0x410de0#64, cacheHas), (0x4110e0#64, cacheAssign),
     (btcdAMD64CacheGetBase, sliceGet), (0x7bc600#64, slicePut),
-    (btcdAMD64CacheDeleteBase, sliceDelete), (0x485ea0#64, boxString), (0x7bcf40#64, fetchEmpty)]
+    (btcdAMD64CacheDeleteBase, sliceDelete), (0x485ea0#64, boxString), (0x7bcf40#64, fetchEmpty),
+    (0x486620#64, keyDelete 36)]
 
 /-- The program for the coins. -/
 noncomputable def cacheProgram : Program :=
@@ -66,10 +67,11 @@ theorem cacheProgram_runtime : CoinRuntime cacheProgram coinMaps where
 theorem exists_cacheLibraries :
     ∃ (G : Program) (V W : CoinMapView) (P : PlaceView) (C : CacheView),
       CoinRuntime G V ∧ PlaceLibrary G P ∧ MapSliceLibrary G W 0x1000 ∧
-        FetchLibrary G W 0x1000 (fun _ => none) (fun _ => 64) ∧ CacheLibrary G C := by
+        FetchLibrary G W 0x1000 (fun _ => none) (fun _ => 64) ∧ CacheLibrary G C ∧
+          CoinMapDelete G V := by
   refine ⟨cacheProgram, coinMaps, coinMaps, placeMaps, emptyCache, cacheProgram_runtime,
     placeLibrary (fun s type => ?_) fun s type => ?_, mapSliceLibrary rfl rfl rfl,
-    fetchLibrary rfl _, cacheLibrary rfl⟩
+    fetchLibrary rfl _, cacheLibrary rfl, coinMapDelete fun _ _ => rfl⟩
   · exact (show cacheHas s = keyFind 32 s by
       rw [cacheHas, type, ite_eq_right (by decide), ite_eq_left rfl])
   · exact (show cacheAssign s = keyAssign 32 s by

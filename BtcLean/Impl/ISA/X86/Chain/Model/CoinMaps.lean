@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Model.CoinMaps
 import BtcLean.Impl.ISA.X86.Chain.Go.CoinMap
+import BtcLean.Impl.ISA.X86.Chain.Go.CoinMapDelete
 import BtcLean.Impl.ISA.X86.Chain.Go.MapSlice
 import BtcLean.Impl.ISA.X86.Chain.Go.PlaceMap
 import BtcLean.Impl.ISA.X86.Chain.Model.IndexMaps
@@ -16,6 +17,7 @@ import BtcLean.Impl.ISA.X86.Chain.Model.IndexMaps
   * `coinMapLibrary`: the simple program meets all contracts for the maps from
     outpoints to coins.
   * `placeLibrary`: it meets all contracts for the maps from ids to positions.
+  * `coinMapDelete`: it meets the contract of `mapdelete`.
   * `mapSliceLibrary`: it meets all contracts for the map slice.
 -/
 
@@ -53,6 +55,11 @@ noncomputable def keyFind (k : Nat) (s : State) : State :=
 def keyAssign (k : Nat) (s : State) : State :=
   back s (fun j => if j = 0 then next s.mem else s.regs j)
     (pushNode s.mem (s.regs 3) (s.regs 1) 0#64 k)
+
+/-- `mapdelete` for keys of `k` bytes: a mark on every node of the key at RCX in the map at
+RBX. -/
+noncomputable def keyDelete (k : Nat) (s : State) : State :=
+  back s s.regs (strike s.mem k (keyAt s.mem (s.regs 1) k) (nodesOf s.mem (s.regs 3)))
 
 /-- `(*mapSlice).get`: the pointer of the outpoint on the stack. -/
 noncomputable def sliceGet (s : State) : State :=
@@ -258,6 +265,47 @@ theorem coinMapLibrary
       assoc_empty ⟨_, List.mem_cons_self .., fun _ => id⟩ zero,
       List.forall_mem_singleton.mpr (take_low room)⟩
 
+/-- The simple program meets the contract of `mapdelete` for the maps from outpoints to
+coins. -/
+theorem coinMapDelete
+    (del : ∀ s : State, s.regs 0 = coinMapType → serve 0x486620#64 s = keyDelete 36 s) :
+    CoinMapDelete (program serve) coinMaps := by
+  refine ⟨fun S r f' m fs ms g n type map able ready _ => ?_⟩
+  obtain ⟨map, low⟩ := map
+  have used := used_ranges (fun _ => .tail _) ready able
+  obtain ⟨-, l, nodes, -⟩ := id map
+  have chain : Chained m (fun _ => True) (readLE m (r 3) 8) l :=
+    nodes.same fun _ _ _ => ⟨trivial, rfl⟩
+  have same : nodesOf m (r 3) = l := by
+    have any : ∃ l, Chained m (fun _ => True) (readLE m (r 3) 8) l := ⟨l, chain⟩
+    rw [nodesOf, dite_eq_left any]
+    exact any.choose_spec.unique chain
+  obtain ⟨after, all⟩ := assoc_strike (key := keyAt m (r 1) 36) map chain
+  have out : keyDelete 36 ⟨0x486620#64, r, f', m, fs⟩ = back ⟨0x486620#64, r, f', m, fs⟩ r
+      (strike m 36 (keyAt m (r 1) 36) l) := by
+    simp only [keyDelete, same]
+  have inside (x : Word) (own : x ∈ l) (y : Word) (hit : Hits (x + 16#64, 8) y) :
+      ∃ s ∈ ms, Hits s y :=
+    (all x own).inside le_rfl
+      (part_at (a := x) (i := 16) (j := 8) (n := 24 + 36) (by decide) (by decide) y hit)
+  have grows : Grows (r 4) ([(r 4 + 8#64, 24)] ++ ms) 0 m
+      (strike m 36 (keyAt m (r 1) 36) l) := by
+    refine .writes strike_changes (fun w mem y hit => ?_) fun w mem y hit _ off => ?_
+    · obtain ⟨x, own, rfl⟩ := List.mem_map.mp mem
+      obtain ⟨s, among, at_⟩ := inside x own y hit
+      exact ⟨(used s among y at_).2.2, (used s among y at_).2.1⟩
+    · obtain ⟨x, own, rfl⟩ := List.mem_map.mp mem
+      obtain ⟨s, among, at_⟩ := inside x own y hit
+      exact outside_iff.mp off s (List.mem_append_right _ among) at_
+  refine leads_wide (ws := [(r 4 + 8#64, 24)] ++ ms) rfl ((del _ type).trans out) ready
+    (fun s mem => ?_) grows ⟨rfl, rfl, rfl, rfl, rfl⟩ ⟨ms, fun s mem x hit => ?_, after, low⟩
+  · rcases List.mem_append.mp mem with mem | mem
+    · obtain rfl := List.mem_singleton.mp mem
+      exact low_of (ready.able _ (List.mem_cons_self ..))
+    · exact low s mem
+  · obtain ⟨live, plain, write⟩ := used s mem x hit
+    exact ⟨⟨low s mem x hit, write⟩, plain, grows.live x live, fun _ => ⟨s, mem, hit⟩⟩
+
 /-- The simple program meets the contracts for the maps from ids to positions. -/
 theorem placeLibrary
     (has : ∀ s : State, s.regs 0 = placeMapType → serve 0x410de0#64 s = keyFind 32 s)
@@ -290,7 +338,7 @@ theorem mapSliceLibrary (get : serve btcdAMD64CacheGetBase = sliceGet)
   more := coin_rules.more
   same := coin_rules.same
   runtime := show 0x1000 ≤ 0x1000 by decide
-  get S r f' m fs ms g n map _ _ ready := by
+  get S r f' m fs ms g n map _ _ _ _ ready := by
     obtain ⟨value, -⟩ := lookup_spec (key := keyAt m (r 4 + 8#64) 36) map.1
     refine leads_wide (ws := [(r 4 + 8#64, 48)] ++ ms) rfl
       ((congrFun get _).trans (rfl : sliceGet ⟨_, r, f', m, fs⟩ = back ⟨_, r, f', m, fs⟩ _ m))
@@ -335,7 +383,7 @@ theorem mapSliceLibrary (get : serve btcdAMD64CacheGetBase = sliceGet)
       exact ⟨⟨low s mem x hit, write⟩, plain, grows.live x live, fun _ => ⟨s, mem, hit⟩⟩
     · exact List.forall_mem_cons.mpr ⟨fun x hit => narrow x (value_part x hit),
         List.forall_mem_cons.mpr ⟨fun x hit => narrow x (rest_part x hit), low⟩⟩
-  delete S r f' m fs ms g n map able _ ready := by
+  delete S r f' m fs ms g n map able _ _ _ ready := by
     obtain ⟨map, low⟩ := map
     have used := used_ranges (fun _ h => h) ready able
     obtain ⟨-, l, nodes, -⟩ := id map

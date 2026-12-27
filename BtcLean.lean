@@ -15177,6 +15177,7 @@ import BtcLean.Impl.ISA.X86.Chain.Go.BlockCoinCalls
 import BtcLean.Impl.ISA.X86.Chain.Go.BlockCoins
 import BtcLean.Impl.ISA.X86.Chain.Go.CoinCache
 import BtcLean.Impl.ISA.X86.Chain.Go.CoinMap
+import BtcLean.Impl.ISA.X86.Chain.Go.CoinMapDelete
 import BtcLean.Impl.ISA.X86.Chain.Go.Commit
 import BtcLean.Impl.ISA.X86.Chain.Go.DeploymentStates
 import BtcLean.Impl.ISA.X86.Chain.Go.DeploymentView
@@ -15224,3 +15225,4 @@ import BtcLean.Impl.ISA.X86.Chain.Model.CoinMaps
 import BtcLean.Impl.ISA.X86.Chain.Model.CoinServices
 import BtcLean.Impl.ISA.X86.Chain.Model.CacheProgram
 import BtcLean.Impl.ISA.X86.Chain.BtcdCacheCountSpent
+import BtcLean.Impl.ISA.X86.Chain.BtcdSliceDelete
