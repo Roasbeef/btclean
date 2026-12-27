@@ -57,6 +57,10 @@ def CoinTable.spend (t : CoinTable) (o : OutPoint) : CoinTable :=
 /-- The entries of a list are spent. -/
 def CoinTable.spendAll (t : CoinTable) (l : List OutPoint) : CoinTable := l.foldl .spend t
 
+/-- The coins that btcd reads for these outpoints, also if they are spent. -/
+def CoinTable.taken (t : CoinTable) (l : List OutPoint) : List Coin :=
+  l.filterMap fun o => (t.entry o).map CoinEntry.coin
+
 /-- What a transaction does to a view. -/
 def CoinTable.connect (t : CoinTable) (provenance : Provenance) (body : TxBody) : CoinTable :=
   ((t.spendAll body.spends).putAll provenance body.creates)
@@ -98,6 +102,20 @@ theorem CoinTable.entry_spend (x : OutPoint) :
   by_cases eq : x = o
   · subst eq
     simp [spend, entry]
+  · simp [spend, entry, Function.update_of_ne eq]
+
+/-- The entry of the outpoint is the spent one. -/
+theorem CoinTable.spend_entry {e : CoinEntry} (at_ : t.entry o = some e) :
+    t.spend o = Function.update t o (some (some e.spend)) := by rw [spend, at_, Option.map_some]
+
+/-- Spending keeps the coins of the entries. -/
+theorem CoinTable.taken_spend : (t.spend o).taken l = t.taken l := by
+  refine List.filterMap_congr fun x _ => ?_
+  by_cases eq : x = o
+  · subst eq
+    have same (e : CoinEntry) : e.spend.coin = e.coin := by unfold CoinEntry.spend; split <;> rfl
+    simp only [spend, entry, Function.update_self, Option.join_some, Option.map_map]
+    exact congrArg (Option.map · _) (funext same)
   · simp [spend, entry, Function.update_of_ne eq]
 
 /-- All spent entries are coins less. -/
