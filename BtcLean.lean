@@ -12280,6 +12280,7 @@ import BtcLean.Impl.ISA.RV64.LoopProgramGiven
 import BtcLean.Impl.ISA.RV64.LoopProgramOpen
 import BtcLean.Impl.ISA.RV64.LoopVerifiesLong
 import BtcLean.Impl.ISA.RV64.LoopWidens
+import BtcLean.Impl.ISA.RV64.LoopRowsLibrary
 import BtcLean.Impl.ISA.RV64.MethodOverGrowBlocks
 import BtcLean.Impl.ISA.RV64.MethodOverGrow
 import BtcLean.Impl.ISA.RV64.MethodTuckGrowBlocks

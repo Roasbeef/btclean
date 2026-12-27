@@ -65,7 +65,6 @@ theorem asks (h : Passing j w back link n rs cost m heap)
     (tap : j.pl.tap = 0) (count : readLE heap (j.pl.vm + 136) 8 = word k)
     (le : k ≤ n ∧ n < 2 ^ 62)
     (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items)
-    (few : items.length ≤ 1000)
     (room : j.H.charge 24 + j.H.charge 24 ≤ j.H.room heap) (from_ : r 1 = ret)
     (even : ret &&& ~~~1 = ret) (stack : r 2 = w.a.sp - word 256) (thread : r 27 = w.g)
     (self : r 10 = j.pl.vm) (last : r 11 = 0) :

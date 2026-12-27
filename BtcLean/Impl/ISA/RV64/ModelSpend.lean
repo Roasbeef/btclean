@@ -14,8 +14,9 @@ P2SH.
 Checked claims:
 
 * `native_example` and `nested_example`: on the example `Execute` agrees with the full
-  Script check for every such input, with any witness in range and without any assumption
-  about the machine.
+  Script check for every such input, with any witness of at most 1,000 items and without any
+  assumption about the machine. `ModelVerdict` has longer witnesses, for `NewEngine` and
+  `Execute` together.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Model
@@ -47,7 +48,7 @@ theorem program_input (l : b.scene.Fits) {k d : Nat} (lt : k < 2)
   obtain ⟨span, text⟩ := (listed l k lt).code
   have length := congrArg List.length part
   rw [List.length_drop] at length
-  have many : (b.scene.things b.scene.items.length).length ≤ 1000 := by
+  have many : (b.scene.things b.scene.items.length).length ≤ 2000 := by
     rw [things_length]
     exact l.items
   refine ⟨⟨tx, lined, index, by rwa [things_length], ?_, Nat.lt_of_le_of_lt many (by decide),
@@ -67,11 +68,6 @@ theorem program_input (l : b.scene.Fits) {k d : Nat} (lt : k < 2)
       · exact l.pk
     omega
 
-/-- The witness needs no longer table. -/
-private theorem witness_few (l : c.Fits) : (c.things c.items.length).length ≤ 1001 := by
-  rw [things_length]
-  exact l.items.trans (by decide)
-
 /-- The heap budget for a witness program. -/
 private theorem program_price : programBudget (b.job ctx fee 0x2000) fee 24000 ≤ 10002 * fee := by
   have one : (b.job ctx fee 0x2000).fee = fee := rfl
@@ -87,6 +83,7 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
     (body : tx.body = c.body) (ordered : coins.length = tx.body.inputs.val.length)
     (spent : coins[c.index]? = some coin) (pk : c.pk = coin.output.scriptPubKey.code.val)
     (none : c.sig = []) (witness : tx.inputWitness c.index = c.items)
+    (few : c.items.length ≤ 1000)
     (found : witnessProgram? c.pk = some (0, program)) (active : flags.witness = true) :
     let ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
     let b := c.native flags 0 program.length ctx.amount.toBitVec
@@ -106,7 +103,9 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
       (more := 0)
       ⟨dawned l parses (.inr (program_bare found)) (by decide) (by decide) ?_, ⟨rfl, rfl, none⟩,
         ⟨rfl, rfl⟩, ?_, (by decide : 48 ≤ 136), ?_⟩
-      (fun many => absurd many (Nat.not_lt.mpr (witness_few l)))
+      (fun many => absurd many (Nat.not_lt.mpr (by
+        rw [things_length]
+        exact few.trans (by decide))))
       ordered (body ▸ l.selected) spent rfl pk (by rw [things_bytes]; exact witness) found active
   · have := Nat.mul_le_mul_right fee l.pk
     change c.pk.length * fee + rest ≤ _
@@ -132,6 +131,7 @@ theorem nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
     (spent : coins[c.index]? = some coin) (pk : c.pk = coin.output.scriptPubKey.code.val)
     (push : c.sig = pushEncoding redeem) (lock : isPayToScriptHash c.pk = true)
     (witness : tx.inputWitness c.index = c.items)
+    (few : c.items.length ≤ 1000)
     (found : witnessProgram? redeem = some (0, program))
     (p2sh : flags.p2sh = true) (active : flags.witness = true) :
     let ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
@@ -141,7 +141,7 @@ theorem nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
   intro ctx b
   obtain ⟨shape, low, high⟩ := program_shape found
   have some' : 0 < program.length := by omega
-  obtain ⟨few, encoded, -, pushes, -⟩ := FinalToken.nested_shape found
+  obtain ⟨size, encoded, -, pushes, -⟩ := FinalToken.nested_shape found
   have parses : Spend.Parses c.sig := Spend.parses_of_isPushOnly (push ▸ pushes)
   have bare : ∀ t ∈ Script.Token.readAll c.sig, Bare t.opcode := by
     rw [push]
@@ -154,7 +154,9 @@ theorem nested_example {coins : List Coin} {tx : Tx} {coin : Coin} (l : c.Fits)
       ⟨dawned l parses (.inr bare) (by decide) (by decide) ?_, ⟨rfl, rfl⟩,
         ⟨rfl, rfl⟩, ?_, memory_word (k := 18) (by decide), list_seen,
           (by decide : 48 ≤ 136), ?_⟩
-      (fun many => absurd many (Nat.not_lt.mpr (witness_few l)))
+      (fun many => absurd many (Nat.not_lt.mpr (by
+        rw [things_length]
+        exact few.trans (by decide))))
       ordered (body ▸ l.selected) spent rfl pk (by rw [things_bytes]; exact witness) push lock found
       p2sh active
   · have := Nat.mul_le_mul_right fee l.sig

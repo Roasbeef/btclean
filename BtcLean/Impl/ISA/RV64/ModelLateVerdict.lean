@@ -61,9 +61,7 @@ theorem late_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh 
   have L := hashes_late l spends (flags := flags) (amount := ctx.amount.toBitVec) (link := link)
   rw [outs] at L
   refine h.agrees_late L (engine_tools l fun _ _ => id) (supplies l rfl) (program_caller l witness)
-    (fun many => absurd (l.items.trans (by decide : 1000 ≤ 1001)) (Nat.not_le.mpr (by
-      rwa [things_length] at many)))
-    (fun on => ?_) (by decide) (by decide) ordered l.selected spent rfl pk some'
+    (fun _ => ⟨0, 128, long_things l, long_budget l⟩) (fun on => ?_) (by decide) (by decide) ordered l.selected spent rfl pk some'
     fun _ _ => .of_rest
   exact List.eq_nil_of_length_eq_zero (by rw [things_length, empty on]; rfl)
 
@@ -77,7 +75,7 @@ theorem late_spend {i : Nat} {input : TxIn} (limits : Spend.TxLimits tx.body)
     (sig : input.scriptSig.code.val.length ≤ 10000)
     (pk : coin.output.scriptPubKey.code.val.length ≤ 10000)
     (long : (coins.map (·.output.scriptPubKey.code.val)).flatten.length ≤ 2 ^ 20)
-    (few : (tx.inputWitness i).length ≤ 1000)
+    (few : (tx.inputWitness i).length ≤ 2000)
     (size : (tx.inputWitness i).flatten.length ≤ 2 ^ 40)
     (empty : Taproots flags coin.output.scriptPubKey.code.val → tx.inputWitness i = [])
     (paired : flags.witness = true → flags.p2sh = true) (even : link &&& ~~~1 = link) :
