@@ -526,7 +526,8 @@ These theorems show that the conditions of each function can hold at once:
 * `runs_deploymentStates` for
   [RV64](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsVotes.lean). It runs `deploymentState` on a
   chain with one block, for any six soft forks. The run for `leads_contextVotes`, which has the
-  block and the soft forks in one memory, is open.
+  block and the soft forks in one memory, is open
+  ([issue #72](https://github.com/Roasbeef/btclean/issues/72)).
 
 ### Connecting a block (M3)
 
