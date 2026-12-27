@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.Chain.Numbers
 import BtcLean.Impl.ISA.X86.Chain.UintBits
 import BtcLean.Impl.ISA.X86.Chain.UintDivFrame
 import BtcLean.Impl.ISA.X86.Chain.UintDivLoop
@@ -185,14 +186,6 @@ private theorem aligned (few : Nat.size n ≤ 256) (some : 0 < Nat.size d)
 private theorem shorter (lt : Nat.size n < Nat.size d) : n < d :=
   Nat.lt_of_not_le fun le => Nat.not_lt.mpr (Nat.size_le_size le) lt
 
-/-- Four equal words give equal numbers. -/
-private theorem copied {a b : Word} (one : readLE heap b 8 = readLE m a 8)
-    (two : readLE heap (b + 8#64) 8 = readLE m (a + 8#64) 8)
-    (three : readLE heap (b + 16#64) 8 = readLE m (a + 16#64) 8)
-    (four : readLE heap (b + 24#64) 8 = readLE m (a + 24#64) 8) :
-    number heap b 32 = number m a 32 := by
-  rw [number_quads, number_quads, one, two, three, four]
-
 set_option maxRecDepth 65536 in
 /-- The number at RDI divided by the number at RSI, which is not zero. -/
 theorem leads_uintDiv (host : Host p lib fs) (code : Linked p CoreUintAMD64.image m)
@@ -227,7 +220,8 @@ theorem leads_uintDiv (host : Host p lib fs) (code : Linked p CoreUintAMD64.imag
           fun q heap => q 0 = r 7 ∧
             number heap (r 7) 32 = number m (r 7) 32 / number m (r 6) 32) by
     refine rest _ _ _ code (by x_fact) (by x_fact) (by x_fact) (by x_fact) (by x_fact) (by x_fact)
-      (by constructor <;> x_fact) (by apply copied <;> x_fact) (by apply copied <;> x_fact) ?_
+      (by constructor <;> x_fact) (by apply number_copied <;> x_fact)
+      (by apply number_copied <;> x_fact) ?_
     rw [number_quads]
     simp only [readMemory]
     rfl

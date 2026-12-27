@@ -1,4 +1,5 @@
 import BtcLean.Consensus.Pow.Compact
+import BtcLean.Impl.ISA.X86.Chain.Numbers
 import BtcLean.Impl.ISA.X86.Chain.SetCompactFrame
 import BtcLean.Impl.ISA.X86.Chain.UintShl
 
@@ -55,24 +56,7 @@ private theorem word_bits (bits : UInt32) :
   rw [toNat_small32 (by omega), BitVec.toNat_and, UInt32.toNat_toBitVec]
   exact Nat.and_two_pow_sub_one_eq_mod _ 23
 
-private theorem up (low : 3 < k) (high : k < 256) :
-    ((BitVec.ofNat 64 k <<< 3 + 18446744073709551592#64).setWidth 32).toNat = 8 * (k - 3) := by
-  rw [BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq,
-    BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  omega
-
-private theorem down (low : k ≤ 3) :
-    ((3#32 - BitVec.ofNat 32 k) <<< 3).toNat % 32 = 8 * (3 - k) := by
-  rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_sub, BitVec.toNat_ofNat,
-    BitVec.toNat_ofNat]
-  omega
-
-private theorem cut (small : n < 2 ^ 32) :
-    BitVec.ofNat 32 n >>> k = BitVec.ofNat 32 (n / 2 ^ k) := by
-  have le : n / 2 ^ k ≤ n := Nat.div_le_self _ _
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, toNat_small32 small,
-    toNat_small32 (by omega)]
+private theorem down (low : k ≤ 3) : 8 * (3 - k) % 32 = 8 * (3 - k) := by omega
 
 private theorem large_value (large : 3 < compactSize bits) (first : k = compactWord bits)
     (count : n = 8 * (compactSize bits - 3)) : k * 2 ^ n % 2 ^ 256 = setCompact bits := by
@@ -139,7 +123,7 @@ private theorem decode {post : State → Prop} (host : Host p lib fs) (df : Forw
     refine large _ _ _ code ⟨by constructor <;> x_fact, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     all_goals try x_fact
     · rw [word]
-    · refine shifted.trans (large_value h ?_ (by rw [narrow_wide, up h size]))
+    · refine shifted.trans (large_value h ?_ (by rw [narrow_wide, bits_above h size]))
       rw [word]
       have few : bits.toNat % 2 ^ 23 < 2 ^ 32 := by omega
       refine lone ?_ few ?_ ?_ ?_ ?_ <;> halves
@@ -152,8 +136,8 @@ private theorem decode {post : State → Prop} (host : Host p lib fs) (df : Forw
       rw [compactWord, ite_eq_left (by omega), Nat.pow_mul]
     have few : compactWord bits < 2 ^ 32 := lt_trans (word_lt bits) (by decide)
     x_run code' 145
-    simp only [narrow_ofNat, down h, cut (show bits.toNat % 2 ^ 23 < 2 ^ 32 by omega), ← word,
-      wide_small few] at code ⊢
+    simp only [narrow_ofNat, bits_below h, down h,
+      shift_small32 (show bits.toNat % 2 ^ 23 < 2 ^ 32 by omega), ← word, wide_small few] at code ⊢
     refine small _ _ _ code ⟨by constructor <;> x_fact, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       (by x_fact)
     all_goals try x_fact

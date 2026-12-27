@@ -199,6 +199,8 @@ import BtcLean.Impl.ISA.X86.Chain.BlockSubsidy
 import BtcLean.Impl.ISA.X86.Chain.BtcdHashToBig
 import BtcLean.Impl.ISA.X86.Chain.CheckProofOfWork
 import BtcLean.Impl.ISA.X86.Chain.Constant
+import BtcLean.Impl.ISA.X86.Chain.GetCompact
+import BtcLean.Impl.ISA.X86.Chain.Numbers
 import BtcLean.Impl.ISA.X86.Chain.SetCompact
 import BtcLean.Impl.ISA.X86.Chain.UintBits
 import BtcLean.Impl.ISA.X86.Chain.UintCompare

@@ -44,6 +44,7 @@ Everything else below is open.
 | `base_uint::bits` | Core x86-64 | [`leads_uintBits`](../BtcLean/Impl/ISA/X86/Chain/UintBits.lean) |
 | `base_uint::operator/=` | Core x86-64 | [`leads_uintDiv`](../BtcLean/Impl/ISA/X86/Chain/UintDiv.lean) |
 | `arith_uint256::SetCompact` | Core x86-64 | [`leads_setCompact`](../BtcLean/Impl/ISA/X86/Chain/SetCompact.lean) |
+| `arith_uint256::GetCompact` | Core x86-64 | [`leads_getCompact`](../BtcLean/Impl/ISA/X86/Chain/GetCompact.lean) |
 | `CheckProofOfWork` | Core x86-64 | [`leads_checkProofOfWork`](../BtcLean/Impl/ISA/X86/Chain/CheckProofOfWork.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 

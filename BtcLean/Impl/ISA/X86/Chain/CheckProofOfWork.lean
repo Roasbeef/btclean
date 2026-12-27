@@ -49,15 +49,6 @@ private theorem flag_zero {b : Bool} : flag b = 0#64 ↔ b = false := by cases b
 private theorem flag_test {b : Bool} : (flag b).setWidth 8 = 0#8 ↔ b = false := by
   cases b <;> decide
 
-private theorem number_copied {a b : Word} (one : readLE heap a 8 = readLE m b 8)
-    (two : readLE heap (a + 8#64) 8 = readLE m (b + 8#64) 8)
-    (three : readLE heap (a + 16#64) 8 = readLE m (b + 16#64) 8)
-    (four : readLE heap (a + 24#64) 8 = readLE m (b + 24#64) 8) :
-    number heap a 32 = number m b 32 := by
-  simp only [show 32 = 24 + 8 from rfl, show 24 = 16 + 8 from rfl, show 16 = 8 + 8 from rfl,
-    number_split]
-  simp only [← readLE_toNat _ _ (by decide : 8 ≤ 8), one, two, three, four]
-
 /-- The end of the function. -/
 macro "leave" code:ident : tactic =>
   `(tactic| (x_run $code; x_run $code; x_return))
