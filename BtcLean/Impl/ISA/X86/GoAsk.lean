@@ -16,6 +16,7 @@ import BtcLean.Impl.ISA.X86.GoKept
     words of the routine.
   * An atomic addition to a shared counter keeps the frame and all registers
     apart from EDX.
+  * A part of linked code is linked code.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -23,11 +24,22 @@ namespace BtcLean.Impl.ISA.X86
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Segwit (Fields Avoid)
+open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {L : Layout} {sp g ret here c : Word}
   {depth d fee cost slots n : Nat} {I : Word → Prop} {start first m : Memory} {l : Fields}
   {u v : State} {f : Word × Array (BitVec 8)} {args post : State → Prop}
   {result : State → State → Prop}
+
+/-- A part of linked code is linked code. -/
+theorem Linked.part {base : Word} {code sub : Array (BitVec 8)} (h : Linked p I start (base, code))
+    (off : Nat) (fits : off + sub.size ≤ code.size)
+    (same : ∀ i, i < sub.size → code[off + i]! = sub[i]!) :
+    Linked p I start (base + word off, sub) := by
+  obtain ⟨ex, span, image⟩ := h
+  refine ⟨UserSpan.field ex off _ fits, span.field off _ fits, fun i hi => ?_⟩
+  rw [word, BitVec.add_assoc, ← BitVec.ofNat_add]
+  exact (image (off + i) (by dsimp only at hi ⊢; omega)).trans (same i hi)
 
 /-- The routine calls a function of the runtime and continues with its
 result. -/

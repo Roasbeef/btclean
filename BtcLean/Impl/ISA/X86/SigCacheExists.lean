@@ -78,7 +78,8 @@ theorem invoke {w : Nat → Word}
   x86_block text
   have bp : sp + word 136 - 8 = sp + word 128 := by rw [word, word]; bv_decide
   simp only [run.stack, bp]
-  refine h.put user code 128 8 (of_decide_eq_true rfl) (by decide) (read_word _ _) fun q0 h text => ?_
+  refine h.put user code 128 8 (of_decide_eq_true rfl) (by decide) (read_word _ _)
+    fun q0 h text => ?_
   x86_block text
   have sp0 : sp + (word 128 + -128) = sp := by
     rw [show (word 128 + -128 : Word) = 0 by decide, add_zero_word]
@@ -90,8 +91,9 @@ theorem invoke {w : Nat → Word}
   go_store user code h text run 192 8 cn r1
   x86_block text 69
   go_forget h (Taproot.quad 144 w ++ saved sc c cn k kn link)
-  exact ⟨by dsimp only; decide, _, .refl, h, ⟨by dsimp only; decide, by simp [put], by simp [put, run.thread],
-    by simp [put, run.low], by simp [put, run.high]⟩, by simp [put, r0]⟩
+  exact ⟨by dsimp only; decide, _, .refl, h, ⟨by dsimp only; decide, by simp [put],
+    by simp [put, run.thread], by simp [put, run.low], by simp [put, run.high]⟩,
+    by simp [put, r0]⟩
 
 /-- After the addition a negative count means that a writer has the lock, and
 the method waits for it. -/
@@ -109,8 +111,9 @@ theorem counted (h : Kept p H layout sp g depth I start first l cost s.mem)
   refine from_pc run.pc ?_
   x86_block text
   split_ifs
-  · refine ⟨by dsimp only; decide, _, .refl, .inl ⟨h, ⟨by dsimp only; decide, by simp [put, run.stack],
-      by simp [put, run.thread], by simp [put, run.low], by simp [put, run.high]⟩,
+  · refine ⟨by dsimp only; decide, _, .refl, .inl ⟨h, ⟨by dsimp only; decide,
+      by simp [put, run.stack], by simp [put, run.thread], by simp [put, run.low],
+      by simp [put, run.high]⟩,
       by simp [put, r0]⟩⟩
   refine from_pc (a := here + 80) (by dsimp only; decide) ?_
   x86_block text
@@ -164,7 +167,8 @@ theorem look (h : Kept p H layout sp g depth I start first l cost s.mem)
   have map := cache.mapNow h.frame
   x86_block text
   simp only [zero_add_word, r0, run.stack, map]
-  exact ⟨user.read (cache.may 0 (by decide)), h.below user deep, by dsimp only; decide, _, .refl, _, h,
+  exact ⟨user.read (cache.may 0 (by decide)), h.below user deep, by dsimp only; decide, _, .refl,
+    _, h,
     ⟨⟨by dsimp only; decide, by simp [put], by simp [put, run.thread], by simp [put, run.low],
       by simp [put, run.high]⟩, rfl⟩, by simp [put]; decide, by simp [put], by simp [put]⟩
 

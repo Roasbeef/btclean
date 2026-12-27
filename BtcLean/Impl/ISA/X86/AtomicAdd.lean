@@ -45,7 +45,8 @@ def added (s : State) : State :=
 
 /-- The addition alone is one of the replies that the contract allows. -/
 theorem added_reply (s : State) : AtomicReply s (added s) :=
-  ⟨rfl, ⟨(readLE s.mem (s.regs 0 + 16) 4).truncate 32, by simp [added, put]⟩, fun _ ne => by simp [added, put, ne], rfl,
+  ⟨rfl, ⟨(readLE s.mem (s.regs 0 + 16) 4).truncate 32, by simp [added, put]⟩,
+    fun _ ne => by simp [added, put, ne], rfl,
     .store (base := s.regs 0 + 16) (size := 4) (off := 0) (List.mem_singleton_self _)
       (by decide) (BitVec.add_zero _).symm _ _⟩
 

@@ -49,7 +49,8 @@ theorem released (h : Kept p H layout sp g depth I start first l cost s.mem)
     CheckedArrives p s fun u =>
       Kept p H layout sp g depth I start first l cost u.mem ∧ Runs (here + 251) sp g u ∧
         u.regs 3 = s.regs 3 ∨
-      ∃ m, Kept p H layout sp g depth I start first ((31, 1, (s.regs 3).truncate 8 |>.zeroExtend 64) :: l) cost m ∧
+      ∃ m, Kept p H layout sp g depth I start first
+          ((31, 1, (s.regs 3).truncate 8 |>.zeroExtend 64) :: l) cost m ∧
         Enters btcdAMD64ReadUnlockSlowBase (here + 246) sp g m u ∧ u.regs 0 = sc := by
   have ex := code.1
   have text := code.now h.frame
@@ -57,9 +58,9 @@ theorem released (h : Kept p H layout sp g depth I start first l cost s.mem)
   refine from_pc run.pc ?_
   x86_block text
   split_ifs
-  · refine ⟨by dsimp only; decide, _, .refl, .inl ⟨h, ⟨by dsimp only; decide, by simp [put, run.stack],
-      by simp [put, run.thread], by simp [put, run.low], by simp [put, run.high]⟩,
-      by simp [put]⟩⟩
+  · refine ⟨by dsimp only; decide, _, .refl, .inl ⟨h, ⟨by dsimp only; decide,
+      by simp [put, run.stack], by simp [put, run.thread], by simp [put, run.low],
+      by simp [put, run.high]⟩, by simp [put]⟩⟩
   refine from_pc (a := here + 235) (by dsimp only; decide) ?_
   x86_block text
   simp only [zero_add_word, run.stack]
@@ -149,7 +150,8 @@ theorem signatures {x : Nat → Word} {c cn : Word}
     CheckedArrives p s fun u =>
       Kept p H layout sp g depth I start first l cost u.mem ∧ Runs (here + 348) sp g u ∧
         (u.regs 0).truncate 8 = 0 ∨
-      (s.regs 0).truncate 8 ≠ 0 ∧ x 1 = cn ∧ ∃ m, Kept p H layout sp g depth I start first l cost m ∧
+      (s.regs 0).truncate 8 ≠ 0 ∧ x 1 = cn ∧
+        ∃ m, Kept p H layout sp g depth I start first l cost m ∧
         Enters btcdAMD64MemEqualBase (here + 340) sp g m u ∧ u.regs 0 = x 0 ∧ u.regs 3 = c ∧
         u.regs 1 = x 1 := by
   have ex := code.1
@@ -217,7 +219,8 @@ theorem leave {link : Word} (h : Kept p H layout sp g depth I start first l cost
   have up8 : sp + 128 + 8 = sp + 136 := by bv_decide
   go_step text run [up, up8, link']
   exact ⟨h.get user 128 8 (by decide), h.get user 136 8 (by decide), canonical,
-    ⟨rfl, by simp only [put]; rw [word]; bv_decide, by simp [put, run.thread], by simp [put, run.low],
+    ⟨rfl, by simp only [put]; rw [word]; bv_decide, by simp [put, run.thread],
+      by simp [put, run.low],
       by simp [put, run.high]⟩⟩
 
 end Exists

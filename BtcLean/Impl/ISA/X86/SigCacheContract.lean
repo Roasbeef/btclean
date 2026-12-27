@@ -19,8 +19,9 @@ import BtcLean.Impl.ISA.X86.EcdsaVerifies
   the first 64 bytes of its signature, and any other entry is an ECDSA check
   of the whole signature. This is what `Finds` states. Add only adds checks
   that verifySigCheck has just accepted, so the contract for Add asks that the
-  check passes, and the real cache keeps this property. Other goroutines share the cache, so its memory is not part of
-  the proof. Like the runtime's records it may change during the call.
+  check passes, and the real cache keeps this property. Other goroutines share
+  the cache, so its memory is not part of the proof. Like the runtime's records
+  it may change during the call.
 
   The contracts are stated for the cache at one address. A nil cache needs
   none.

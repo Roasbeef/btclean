@@ -113,14 +113,16 @@ theorem fetch (h : Kept p H layout sp g depth I start first l cost s.mem)
     repeat refine Segwit.Avoid.cons (of_decide_eq_true rfl) ?_
     exact avoid.inner 32 16) (by decide) fun q h text => ?_
   x86_block text
-  simp only [zero_add_word, BitVec.reduceAdd, Nat.reduceMul, Nat.reduceAdd, (show readLE _ (sp + 96#64) 8 = valueWords s.mem e 2 from h.holds (96, 8, _) (by field_mem)),
+  simp only [zero_add_word, BitVec.reduceAdd, Nat.reduceMul, Nat.reduceAdd,
+    (show readLE _ (sp + 96#64) 8 = valueWords s.mem e 2 from h.holds (96, 8, _) (by field_mem)),
     (show readLE _ (sp + 104#64) 8 = valueWords s.mem e 3 from h.holds (104, 8, _) (by field_mem))]
   refine ⟨h.get user 96 16 (by decide), ?_⟩
   refine Kept.pair user h code 48 56 rfl (by
     repeat refine Segwit.Avoid.cons (of_decide_eq_true rfl) ?_
     exact avoid.inner 48 16) (by decide) fun q h text => ?_
   x86_block text
-  simp only [zero_add_word, BitVec.reduceAdd, Nat.reduceMul, Nat.reduceAdd, (show readLE _ (sp + 112#64) 8 = valueWords s.mem e 4 from h.holds (112, 8, _) (by field_mem)),
+  simp only [zero_add_word, BitVec.reduceAdd, Nat.reduceMul, Nat.reduceAdd,
+    (show readLE _ (sp + 112#64) 8 = valueWords s.mem e 4 from h.holds (112, 8, _) (by field_mem)),
     (show readLE _ (sp + 120#64) 8 = valueWords s.mem e 5 from h.holds (120, 8, _) (by field_mem))]
   refine ⟨h.get user 112 16 (by decide), ?_⟩
   refine Kept.pair user h code 64 72 rfl (by
@@ -134,7 +136,8 @@ theorem fetch (h : Kept p H layout sp g depth I start first l cost s.mem)
       simp only [six, List.cons_append, List.nil_append, List.mem_cons] at mem ⊢
       tauto
   exact ⟨h.get user 176 8 (by decide), by dsimp only; decide, _, .refl, h, ⟨by dsimp only; decide,
-    by simp [put, run.stack], by simp [put, run.thread], by simp [put, run.low], by simp [put, run.high]⟩,
+    by simp [put, run.stack], by simp [put, run.thread], by simp [put, run.low],
+    by simp [put, run.high]⟩,
     by simp [put], by simp [put]⟩
 
 end Exists
