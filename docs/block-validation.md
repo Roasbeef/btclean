@@ -366,6 +366,8 @@ state the same as on RV64.
 | `blockIndex.NodeStatus` | btcd x86-64 | [`leads_indexStatus`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexRead.lean) |
 | `blockIndex.AddNode` | btcd x86-64 | [`leads_indexAdd`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexAdd.lean) |
 | `blockIndex.flushToDB` | btcd x86-64 | [`leads_indexFlush`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexFlush.lean) |
+| `blockIndex.SetStatusFlags` | btcd x86-64 | [`leads_indexSetStatus`](../BtcLean/Impl/ISA/X86/Chain/BtcdSetStatus.lean) |
+| `BlockChain.getReorganizeNodes` | btcd x86-64 | [`leads_reorganizeNodes`](../BtcLean/Impl/ISA/X86/Chain/BtcdNodes.lean) |
 | `BlockChain.maybeAcceptBlockHeader` | btcd x86-64 | [`leads_acceptHeader`](../BtcLean/Impl/ISA/X86/Chain/BtcdAcceptHeader.lean) |
 | The header chain of btcd is a valid one with the most work | btcd x86-64 | [`leads_headerChoice`](../BtcLean/Impl/ISA/X86/Chain/BtcdHeaderChoice.lean) |
 | `MsgTx.SerializeSize` | btcd x86-64 | [`leads_txSize`](../BtcLean/Impl/ISA/X86/Chain/BtcdTxSize.lean) |
@@ -602,8 +604,10 @@ The theorem has these conditions:
 shows that these conditions can hold at once. It starts with a chain that only has
 the genesis block, for any network such as the main one, and takes any other header.
 
-Of the part for full blocks, `getReorganizeNodes` is proved on RV64
-([`leads_reorganizeNodes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNodes.lean)). It returns the
+Of the part for full blocks, `getReorganizeNodes` is proved on both machines
+(`leads_reorganizeNodes` for
+[RV64](../BtcLean/Impl/ISA/RV64/Chain/BtcdNodes.lean) and
+[x86-64](../BtcLean/Impl/ISA/X86/Chain/BtcdNodes.lean)). It returns the
 blocks above the last common one of both chains. If a block of the new chain is known
 to be invalid, it marks the blocks above that one and returns two empty lists. Then
 `connectBestChain` leaves the chain as it is but returns true.
