@@ -3,7 +3,8 @@ import BtcLean.Impl.ISA.X86.Chain.CoinRuntime
 import BtcLean.Impl.ISA.X86.Chain.Go.CoinCache
 import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.Scaled
-import BtcLean.Impl.ISA.X86.Chain.Go.Then
+import BtcLean.Impl.ISA.X86.Chain.Go.Commit
+import BtcLean.Impl.ISA.X86.Chain.LoadKept
 
 /-!
   # Storing a loaded coin in a view of btcd on x86-64
@@ -24,30 +25,6 @@ open Wide Go BlockRules
 variable {G : Program} {S : Given} {V : CoinMapView} {r u : Nat → Word}
   {m heap start : Memory} {n : Nat} {p d v z y : Word} {hs hs₀ ks vs new ws : List (Word × Nat)}
   {depth k cost cost' D : Nat} {t : CoinTable} {os : List OutPoint} {g : Flags} {fs : Word}
-
-/-- What `fetchUtxosFromCache` writes besides the coins. -/
-abbrev loadWrites (x : Word) : List (Word × Nat) :=
-  [(x + 18446744073709551528#64, 88), (x + 8#64, 40)]
-
-/-- What it relies on. -/
-abbrev loadHolds (x v : Word) : List (Word × Nat) :=
-  [(x + 18446744073709551528#64, 88), (x + 8#64, 40), (x, 8), (v, 8)]
-
-/-- What the function keeps on its stack. The pointers to the entries start at `d`, and the
-outpoints are at `z`. -/
-structure LoadKept (u : Nat → Word) (v z d : Word) (len : Nat) (p : Word) (m : Memory) : Prop where
-  /-- The number of entries. -/
-  count : readLE m (u 4 + 18446744073709551576#64) 8 = BitVec.ofNat 64 len
-  /-- The entries. -/
-  rows : readLE m (u 4 + 18446744073709551600#64) 8 = d
-  /-- The view. -/
-  view : readLE m (u 4 + 8#64) 8 = v
-  /-- The outpoints. -/
-  list : readLE m (u 4 + 24#64) 8 = z
-  /-- Their number. -/
-  total : readLE m (u 4 + 32#64) 8 = BitVec.ofNat 64 len
-  /-- The map of the view. -/
-  map : readLE m v 8 = p
 
 /-- The state between two entries. The ranges `ks` do not change. -/
 structure LoadState (G : Program) (S : Given) (V : CoinMapView) (A : Activation) (x v : Word)

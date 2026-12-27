@@ -68,7 +68,7 @@ theorem leads_boxHash_new (rt : Runtime G) (hashes : HashLibrary G)
   · simpa only [↓readPut, out] using made _ (by simp)
   · simpa only [↓readPut, out] using obj
   · simp only [↓readPut, readMemory]
-  · simp only [↓readPut, out]
+  · simp only [↓readPut]
     refine fun i lt => (RV64.Go.copy_words (n := 4) (fun k less => ?_) i
       (by omega)).trans (hash i lt)
     interval_cases k <;> simp only [Nat.mul_zero, Nat.reduceMul, readMemory, BitVec.add_zero,

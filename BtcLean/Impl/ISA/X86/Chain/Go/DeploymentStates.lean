@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.Chain.Go.ChainAt
 import BtcLean.Impl.ISA.X86.Chain.Go.Deployment
+import BtcLean.Impl.ISA.X86.Chain.Go.DeploymentView
 import BtcLean.Impl.ISA.X86.Chain.Go.PoolCall
 
 /-!
@@ -22,15 +23,6 @@ open BtcLean.Impl.ISA.RV64.Go (Able Activation ChainAt Fresh Given Now Pool)
 open BtcLean.Impl.ISA.RV64.Wide (Keeps Frozen)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
-
-/-- How the function stores its answers. -/
-structure DeploymentView where
-  /-- The maps and the lock lie in the ranges `ds`. -/
-  holds : (m : Memory) → (ds : List (Word × Nat)) → Prop
-  /-- One call takes at most this much from the heap. -/
-  cost : Nat
-  /-- One call needs at most this much of the stack. -/
-  deep : Nat
 
 /-- For the chain at this address, the deployment `id` is active in the block after the headers
 `l` exactly if `active id l` holds. -/

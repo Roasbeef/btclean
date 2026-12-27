@@ -39,7 +39,6 @@ theorem flag_marked (h : e.spent = false) :
 set_option maxRecDepth 65536 in
 /-- The entry is at RDX. -/
 theorem leads_spendMark (code : Linked G.p BtcdCoinsAMD64.image m)
-    (ready : Ready G S u start [(u 4 + 8#64, 32)] [(u 0, 8)] (G.deep + D) cost) (big : 184 ≤ D)
     (mid : Midway G 176 u start r m) (entry : CoinEntryAt G.base S m a e)
     (apart : Away (a, 40) [(u 4 + 18446744073709551432#64, 184), (u 4 + 8#64, 32), (u 4, 8),
       (u 0, 8)]) (at2 : r 2 = a) :

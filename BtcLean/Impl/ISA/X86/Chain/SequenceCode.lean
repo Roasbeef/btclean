@@ -34,15 +34,4 @@ theorem SequenceCode.frozen (h : SequenceCode G m) (frozen : Frozen (user G.p) m
   x_transport frozen
   exact ⟨code, header⟩
 
-/-- The constants for the relative lock times. -/
-structure SequenceInputs (G : Program) (S : Given) : Prop where
-  /-- The constants for the coins. -/
-  coins : CoinInputs G S
-  /-- The method table of a node. -/
-  tables : BtcdTables G S
-  /-- The global variables. -/
-  globals : BtcdGlobals G S
-  /-- The type `SequenceLock`. -/
-  lock : Constant S btcdAMD64SequenceLockTypeBase btcdAMD64SequenceLockType
-
 end BtcLean.Impl.ISA.X86.Chain
