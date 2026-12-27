@@ -233,7 +233,7 @@ private theorem rehash_moved (site : RehashSite p lib H h b n ks name n' fs r m)
     rcases mem with rfl | rfl | ⟨x, mem, rfl⟩
     · exact since.owned (taken_part table.taken (show Part (h + 16#64, 8) (h, 56) by region))
     · exact H.inside _ _ _ live
-    · exact since.owned (taken_part (H.inside _ _ _ (table.live x mem)) (by region))
+    · exact since.owned (taken_part (table.live x mem) (by region))
   have still : Copy heap out (r 4 - 56#64) (r 4 - 56#64) 64 := by
     have high : Part (r 4 - 56#64, 64) (r 4 - 4168#64, 4176) := by region
     refine changes_copy total fun q mem => ?_
@@ -352,10 +352,8 @@ private theorem rehash_end (site : RehashSite p lib H h b n ks name n' fs r m)
         simpa using ((nodeGap x (mine x mem)).mono (by region)).mono_right (by region))
     · exact changes_copy stores (by
         simpa using ((parts (h, 48) (by simp [tableParts])).mono_right (by region)).symm)
-    · have node : Owned (reads p) (writes p) 8 (x, 8) := (table.nodes x (mine x mem)).next
-      refine full.blocks _ _ (by decide) (host.live (by region)) (table.live x (mine x mem)) ?_
-      exact fun q old eq => apart_ne ((old_apart table old).1 ▸ aside q old x (mine x mem))
-        (by have := table.some; omega) (by decide) ((old_apart table old).1 ▸ eq).symm
+    · exact fun i lt => full.used _ (table.live x (mine x mem) i lt) (outside_iff.mpr
+        fun q old hit => aside q old x (mine x mem) _ hit (hits_offset lt))
     · refine List.Pairwise.perm (table.replaced parts) ?_ fun gap => gap.symm
       exact ((perm.symm.map _).cons _).cons _
   have stay : Copy heap out (r 4 - 56#64) (r 4 - 56#64) 64 :=
@@ -479,7 +477,7 @@ theorem leads_headerRehash (site : RehashSite p lib H h b n ks name n' fs r m) :
         ((objectGap.mono (low.trans deep)).mono_right (by region))
       exact ((old_apart table (some ▸ .head _)).2.symm).mono_right (by region)
     · have mem := perm.mem_iff.mp mem
-      exact copy (since.owned (taken_part (H.inside _ _ _ (table.live x mem))
+      exact copy (since.owned (taken_part (table.live x mem)
         (show Part (x, 8) (x, 200) by region)))
         (((List.pairwise_cons.mp (List.pairwise_cons.mp table.apart).2).1 (x, 200)
           (by simp [mem])).mono_right (by region))
