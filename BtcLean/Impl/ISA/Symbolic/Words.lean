@@ -184,6 +184,11 @@ theorem shift_two (a : Nat) : BitVec.ofNat 64 a <<< 2 = BitVec.ofNat 64 (4 * a) 
 theorem toNat_small (h : a < 2 ^ 64) : (BitVec.ofNat 64 a).toNat = a := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
 
+/-- Small numbers are equal if their words are. -/
+theorem ofNat_same (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
+    BitVec.ofNat 64 a = BitVec.ofNat 64 b ↔ a = b := by
+  rw [← BitVec.toNat_inj, toNat_small ha, toNat_small hb]
+
 /-- The value of a small number in 32 bits. -/
 theorem toNat_small32 (h : a < 2 ^ 32) : (BitVec.ofNat 32 a).toNat = a := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]

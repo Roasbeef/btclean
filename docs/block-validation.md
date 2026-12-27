@@ -17,6 +17,9 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `GetBlockSubsidy` | Core RV64 | [`leads_blockSubsidy`](../BtcLean/Impl/ISA/RV64/Chain/BlockSubsidy.lean) |
 | `base_uint::CompareTo` | Core RV64 | [`leads_uintCompare`](../BtcLean/Impl/ISA/RV64/Chain/UintCompare.lean) |
 | `UintToArith256` | Core RV64 | [`leads_uintToArith`](../BtcLean/Impl/ISA/RV64/Chain/UintToArith.lean) |
+| `base_uint::EqualTo` | Core RV64 | [`leads_uintEqual`](../BtcLean/Impl/ISA/RV64/Chain/UintEqual.lean) |
+| `base_uint::operator<<=` | Core RV64 | [`leads_uintShl`](../BtcLean/Impl/ISA/RV64/Chain/UintShl.lean) |
+| `arith_uint256::SetCompact` | Core RV64 | [`leads_setCompact`](../BtcLean/Impl/ISA/RV64/Chain/SetCompact.lean) |
 
 Everything else below is open.
 
