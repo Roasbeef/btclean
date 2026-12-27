@@ -10,7 +10,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Step.StepPool
   Checked claims:
   * `EntryVector.moved`: the vector survives a call of a function that owns other memory.
   * `EntryVector.pushed`: the vector after the store of one more entry.
+  * `Climbing.renew`: the state after a change of the vector.
   * `Climbing.vary`: the state survives new values of some variables.
+  * `Climbing.clear`: the state after the program has emptied the vector.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -119,10 +121,49 @@ structure Climbing (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : No
   /-- The cost. -/
   cost : S.cost ≤ bound
 
+/-- The state after a change of the vector. -/
+theorem Climbing.renew {q : Nat → Word} {b' : Word} {cap' d : Nat} {xs' : List Word}
+    {S' : StepPoint}
+    (h : Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap xs S u mid)
+    (here : StepHere p lib H W K A cell r m V R ts x y S' heap)
+    (same : S'.stage = S.stage ∧ S'.view = S.view ∧ S'.mode = S.mode ∧ S'.code = S.code)
+    (copies : ∀ s ∈ [(r 2 - 432#64, 16), (r 2 - 408#64, 16), (r 2 - 360#64, 8)],
+      Copy mid heap s.1 s.1 s.2) (regs : StepRegs K A r t q)
+    (vector : EntryVector p H (r 2 - 328#64) b' cap' xs' heap)
+    (blocks : S'.blocks = vectorBlocks b' cap') (cost : S'.cost ≤ d) :
+    Climbing p lib H W K A fits cell r m k V R ts x y t bs a n d b' cap' xs' S' q heap := by
+  obtain ⟨_, _, ⟨one, two⟩, ⟨z, slot20, slot48, slot18⟩, stage, ⟨mode, code⟩, _, _, advanced, _⟩ :=
+    h
+  obtain ⟨stage', view, mode', code'⟩ := same
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    at copies
+  obtain ⟨front, middle, back⟩ := copies
+  exact ⟨here, regs, ⟨by rv_fact, by rv_fact⟩, ⟨z, by rv_fact, by rv_fact, by rv_fact⟩,
+    stage'.trans stage, ⟨mode'.trans mode, code'.trans code⟩, vector, blocks, view ▸ advanced, cost⟩
+
 /-- The variables that the program uses for a short time: the height of the last entry of the
 list, two spilled registers and two temporary pointers. -/
 abbrev briefParts (r : Nat → Word) : List (Word × Nat) :=
   [(r 2 - 416#64, 8), (r 2 - 384#64, 16), (r 2 - 344#64, 16)]
+
+/-- These variables are apart from the variables that last. -/
+private theorem brief_apart : ∀ s ∈ [(r 2 - 432#64, 16), (r 2 - 408#64, 16), (r 2 - 360#64, 8)],
+    ∀ q ∈ (r 2 - 320#64, 8) :: briefParts r, Apart q s := by
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+  exact ⟨⟨by region, by region, by region, by region⟩, ⟨by region, by region, by region, by region⟩,
+    by region, by region, by region, by region⟩
+
+/-- They are variables. -/
+private theorem brief_inside : ∀ q ∈ (r 2 - 320#64, 8) :: briefParts r, Part q (slotPart r) := by
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+  exact ⟨by region, by region, by region, by region⟩
+
+/-- The variables are apart from the block of the vector. -/
+theorem Climbing.object
+    (h : Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap xs S u mid) :
+    Apart (slotPart r) (b, 8 * cap) := vector_apart fun s mem => by
+  rw [← h.blocks] at mem
+  exact ((List.pairwise_append.mp h.here.off).2.2 s mem (slotPart r) (by simp)).symm
 
 /-- The state survives new values of these variables and of the other registers. -/
 theorem Climbing.vary {q : Nat → Word}
@@ -130,33 +171,42 @@ theorem Climbing.vary {q : Nat → Word}
     (stack : Owned p.readable p.writable 16 (stepWhole r)) (step : Changes (briefParts r) mid heap)
     (regs : StepRegs K A r t q) :
     Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap xs S q heap := by
-  obtain ⟨here, _, ⟨one, two⟩, ⟨z, vars⟩, stage, valid, vector, blocks, advanced, cost⟩ := h
-  have object : Apart (slotPart r) (b, 8 * cap) := vector_apart fun s mem => by
-    rw [← blocks] at mem
-    exact ((List.pairwise_append.mp here.off).2.2 s mem (slotPart r) (by simp)).symm
-  have inside : ∀ q ∈ briefParts r, Part q (slotPart r) := by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨by region, by region, by region⟩
-  have own := (here.run.own (slotPart r) (by simp)).1
-  have since : Since H [] (briefParts r) 0 mid heap :=
-    .changes step fun q mem => used_part own (inside q mem)
-  have still {o : Word} {j : Nat} (off : ∀ q ∈ briefParts r, Apart q (o, j)) :
-      Copy mid heap o o j := changes_copy step off
-  obtain ⟨slot20, slot48, slot18⟩ := vars
-  have front : Copy mid heap (r 2 - 432#64) (r 2 - 432#64) 16 := still (by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨by region, by region, by region⟩)
-  have middle : Copy mid heap (r 2 - 408#64) (r 2 - 408#64) 16 := still (by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨by region, by region, by region⟩)
-  have back : Copy mid heap (r 2 - 360#64) (r 2 - 360#64) 8 := still (by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨by region, by region, by region⟩)
-  refine ⟨here.stored stack step inside, regs, ⟨by rv_fact, by rv_fact⟩,
-    ⟨z, by rv_fact, by rv_fact, by rv_fact⟩, stage, valid, vector.past since ?_
-      (fun q mem => object.mono (inside q mem)) (by simp), blocks, advanced, cost⟩
+  have inside (q : Word × Nat) (mem : q ∈ briefParts r) := brief_inside q (.tail _ mem)
+  have own := (h.here.run.own (slotPart r) (by simp)).1
+  refine h.renew (h.here.stored stack step inside) ⟨rfl, rfl, rfl, rfl⟩ (fun s mem =>
+    changes_copy step fun q brief => brief_apart s mem q (.tail _ brief)) regs (h.vector.past
+      (.changes step fun q mem => used_part own (inside q mem)) ?_ (fun q mem =>
+        h.object.mono (inside q mem)) (by simp)) h.blocks h.cost
   simp only [List.nil_append, List.forall_mem_cons, List.not_mem_nil, false_implies,
     implies_true, and_true]
   exact ⟨by region, by region, by region⟩
+
+/-- The program has emptied the vector. -/
+theorem Climbing.clear {q : Nat → Word}
+    (h : Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap xs S u mid)
+    (stack : Owned p.readable p.writable 16 (stepWhole r))
+    (step : Changes ((r 2 - 320#64, 8) :: briefParts r) mid heap)
+    (value : readLE heap (r 2 - 320#64) 8 = b) (regs : StepRegs K A r t q) :
+    Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap [] S q heap := by
+  have own := (h.here.run.own (slotPart r) (by simp)).1
+  have since : Since H [] ((r 2 - 320#64, 8) :: briefParts r) 0 mid heap :=
+    .changes step fun q mem => used_part own (brief_inside q mem)
+  have first : Copy mid heap (r 2 - 328#64) (r 2 - 328#64) 8 := changes_copy step (by
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨by region, by region, by region, by region⟩)
+  have edge : Copy mid heap (r 2 - 312#64) (r 2 - 312#64) 8 := changes_copy step (by
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨by region, by region, by region, by region⟩)
+  have vector := h.vector
+  refine h.renew (h.here.stored stack step brief_inside) ⟨rfl, rfl, rfl, rfl⟩ (fun s mem =>
+    changes_copy step (brief_apart s mem)) regs ⟨vector.object, since.owned vector.taken, ?_, ?_,
+      ?_, Nat.zero_le _, vector.small, vector.own, vector.live.imp id fun ⟨pos, nonzero, live⟩ =>
+        ⟨pos, nonzero, since.blocks _ _ (by omega) nonzero live (by simp)⟩, vector.gap,
+          fun i e item => by simp at item⟩ h.blocks h.cost
+  · exact (read_copied first).trans vector.first
+  · rw [List.length_nil]
+    rv_fact
+  · have old := vector.edge
+    rv_fact
 
 end BtcLean.Impl.ISA.RV64.Chain

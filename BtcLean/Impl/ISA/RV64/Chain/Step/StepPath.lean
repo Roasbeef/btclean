@@ -29,6 +29,8 @@ structure StepPath (p : Permissions) (K : ChainPlace) (A : StepPlace) (m : Memor
   top : A.most ∈ V.candidates
   /-- The entries are known. -/
   known : ∀ e ∈ bs.path, e ∈ K.known
+  /-- The best candidate is not so high that a height overflows. -/
+  short : bs.length + 32 ≤ 2 ^ 31
   /-- The common part. -/
   common : Common V.active bs a
   /-- The other entries are sound. -/

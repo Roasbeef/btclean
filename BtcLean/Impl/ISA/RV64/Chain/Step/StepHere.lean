@@ -6,6 +6,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Step.StepPoint
   # The memory during a step of Core's chain activation on RV64
 
   Checked claims:
+  * `StepHere.clear`: what the program changes is apart from the saved registers, the pointers of
+    the caller and the verdict.
   * `StepHere.aside`: the description survives a step of the program in its own ranges.
   * `StepHere.stored`: so it survives new values of the variables.
   * `StepHere.quiet`: it survives a function that does not touch the verdict.
@@ -57,7 +59,7 @@ private theorem frame_part : Part (r 2 - 120#64, 120) (highPart r) := by region
 
 /-- What the program changes itself is apart from the saved registers, the pointers of the caller,
 and the verdict. -/
-private theorem StepHere.clear (h : StepHere p lib H W K A cell r m V R ts x y S mid)
+theorem StepHere.clear (h : StepHere p lib H W K A cell r m V R ts x y S mid)
     {q : Word × Nat} (part : Part q (stepStack r) ∨ Part q (slotPart r) ∨
       Part q (r 2 - 192#64, 72) ∨ ∃ b ∈ S.blocks, Part q b) :
     Apart q (r 2 - 120#64, 120) ∧ Apart q (r 13, 16) ∧ Apart q (A.verdict, 72) := by
