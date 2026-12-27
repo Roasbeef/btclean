@@ -41,7 +41,7 @@ theorem EarlyOpen.memory (now : EarlyOpen site lib cell x spent F'
     (held : UndoHeld p H D U b.txs.val.length heap) (some : 0 < b.txs.val.length) :
     RunMemory V r (K.ranges ++ connectOutside r n) F m s.utxos spent F'
       (startOwn D U b.txs.val.length) 0 heap := by
-  obtain ⟨ready, gap, own, live⟩ := held
+  obtain ⟨ready, gap, own, live, null⟩ := held
   have stack := site.stack
   have wide := now.build (new := [(0#64, 0)]) .refl .refl (T := []) (by simp) (by
     rintro g mem
@@ -69,6 +69,7 @@ theorem EarlyOpen.memory (now : EarlyOpen site lib cell x spent F'
     some := some
     undoOwn := own
     undoLive := live
+    undoNone := null
     undoFirst := u₁
     undoLast := ?_
     undoEdge := u₃
@@ -132,7 +133,7 @@ theorem runStart (some : 0 < b.txs.val.length) (many : 296 * b.txs.val.length �
   have small : b.txs.val.length < 2 ^ 32 := by
     unfold largeLimit at many
     omega
-  obtain ⟨⟨five, u14, u11⟩, ready, gap, own, live⟩ := held
+  obtain ⟨⟨five, u14, u11⟩, ready, gap, own, live, null⟩ := held
   obtain ⟨u2, -, -, -, -⟩ := id regs
   have code' := connectFrames_loaded (now.state.saved.code .connectBlock)
   rv_run code'
@@ -170,7 +171,7 @@ theorem runStart (some : 0 < b.txs.val.length) (many : 296 * b.txs.val.length �
   replace five := (site.ready.txs.header.first same 8 (by decide)).trans five
   obtain ⟨now, words⟩ := now.stored words stores same parts undoWords_part
     fun q mem => .inl (undoWords_slots q mem)
-  have memory := now.memory words ⟨ready, gap, own, live⟩ some
+  have memory := now.memory words ⟨ready, gap, own, live, null⟩ some
   have chain := site.node.frozen now.state.over.same
   have pointer := (site.manager.first now.state.over.same 8 (by decide)).trans site.pointer
   unfold undoWords frameWords Slots at words

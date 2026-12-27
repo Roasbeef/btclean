@@ -177,11 +177,11 @@ theorem disposeScript (site : DisposeSite p lib H cell r a room rows m) (lt : i 
   have entry := (site.entries i lt).2
   have mem : (rows[i].1, 48 * rows[i].2.length) ∈ undoOwn rows := entry_mem lt (.head _)
   have blocks : ∀ x ∈ scriptBlock (entryScripts rows[i])[j].1 (entryScripts rows[i])[j].2,
-      Apart x (disposeStack r) := fun x inside => (site.off x (.tail _ (entry_mem lt (.tail _ (by
+      Apart x (disposeStack r) := fun x inside => site.off x (.tail _ (entry_mem lt (.tail _ (by
     rw [undoBlocks_eq]
-    exact List.mem_flatMap.mpr ⟨_, List.getElem_mem more', inside⟩))))).1
+    exact List.mem_flatMap.mpr ⟨_, List.getElem_mem more', inside⟩))))
   have one := disposeOne site lt more u8 u9 now entry.own entry.wrap (entry.scripts j more')
-    (site.coin_apart lt more') (site.off _ (.tail _ mem)).1.symm blocks
+    (site.coin_apart lt more') (site.off _ (.tail _ mem)).symm blocks
   unfold DisposeCoin
   rw [rowBlocks_take more', ← List.append_assoc]
   exact one
@@ -270,8 +270,8 @@ theorem entryBlock (site : DisposeSite p lib H cell r a room rows m) (lt : i < r
     rcases List.mem_append.mp inside with inside | inside
     · exact site.gone_apart lt (Nat.le_refl i) g inside _ (.head _)
     · exact (heads g inside).symm) now.sizes
-  obtain ⟨-, off⟩ : _ ∧ Apart (rows[i].1, 48 * rows[i].2.length) (disposeStack r) :=
-    ⟨trivial, (site.off _ (.tail _ mem)).1⟩
+  have off : Apart (rows[i].1, 48 * rows[i].2.length) (disposeStack r) :=
+    site.off _ (.tail _ mem)
   have size : 48 * rows[i].2.length < 2 ^ 64 := by
     have := entry.wrap
     omega
@@ -391,7 +391,7 @@ theorem disposeEnd (site : DisposeSite p lib H cell r a room rows m) (u20 : u 20
   have stack := site.stack
   have link := site.link
   have vector := (List.pairwise_cons.mp site.gaps).1
-  have off := (site.off _ (.head _)).1
+  have off := site.off _ (.head _)
   have wide : ∀ q ∈ gone ++ [disposeStack r], q ∈ ((a, 24 * room) :: undoOwn rows) ++
       [disposeStack r] := fun q mem => by
     rcases List.mem_append.mp mem with mem | mem

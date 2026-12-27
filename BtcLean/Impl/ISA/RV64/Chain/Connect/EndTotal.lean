@@ -23,11 +23,6 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
   {m mid heap out : Memory} {o : RunOwn} {site : ConnectSite B K r pow s b e rest n c t F m}
   {x y : Option Hash256} {post : State → Prop}
 
-/-- The manager's address is still at its place. -/
-theorem EndOpen.pointer (now : EndOpen site lib cell x coins spent F' o len heap) :
-    readLE heap (r 10 + 80#64) 8 = n :=
-  (site.manager.first now.memory.over.same 8 (by decide)).trans site.pointer
-
 set_option maxRecDepth 65536 in
 /-- The function adds the time of the loop to a counter. The slot of the fees keeps its value. -/
 theorem endTotal (tools : EarlyTools B lib m) (regs : EarlyRegs r u)
