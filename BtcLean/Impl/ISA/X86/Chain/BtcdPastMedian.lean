@@ -64,7 +64,7 @@ theorem leads_pastMedian (libs : VoteLibs G S V) (code : VoteCode G m)
           q 1 = localZone ∧ q 7 = 0#64 ∧ readLE heap (i + 40#64) 4 = 0#64) := by
   obtain ⟨votes, header, index, work, time⟩ := code
   have libs' := libs
-  obtain ⟨rt, big, math, hashes, lib, sort, types, tables, globals, -⟩ := libs
+  obtain ⟨rt, -, big, math, hashes, lib, sort, types, tables, globals, -⟩ := libs
   obtain ⟨shown, own, pointer, lock, off, nodes, tree⟩ := site
   replace shown : Shown (reads G.p) 8 (r 0 + 160#64, 8) := shown
   replace lock : Owned (reads G.p) (writes G.p) 4 (i + 40#64, 4) := lock
