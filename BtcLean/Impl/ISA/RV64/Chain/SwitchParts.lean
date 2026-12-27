@@ -17,11 +17,11 @@ open BtcLean.Impl.Btcd.RiscV (Memory)
 open BtcLean.Impl.ISA.BlockImages
 open Go Wide
 
-/-- The bytes of the entry and the call of verifyReorganizationValidity. -/
-def switchStartBytes : Array (BitVec 8) := bytes! btcdRV64BestReorganize 0 80
+/-- The bytes of the entry and of the first calls. -/
+def switchStartBytes : Array (BitVec 8) := bytes! btcdRV64BestReorganize 0 86
 
 /-- The bytes that create the view. -/
-def switchViewBytes : Array (BitVec 8) := bytes! btcdRV64BestReorganize 80 266
+def switchViewBytes : Array (BitVec 8) := bytes! btcdRV64BestReorganize 86 266
 
 /-- The bytes that return the error of verifyReorganizationValidity. -/
 def switchErrorBytes : Array (BitVec 8) := bytes! btcdRV64BestReorganize 266 280
@@ -49,7 +49,7 @@ def switchNewLogBytes : Array (BitVec 8) := bytes! btcdRV64BestReorganize 1032 1
 
 /-- The parts of reorganizeChain. -/
 inductive SwitchPart where
-  /-- It has the entry and the call of verifyReorganizationValidity. -/
+  /-- It has the entry and the first calls. -/
   | start
   /-- It creates the view. -/
   | view
@@ -73,7 +73,7 @@ inductive SwitchPart where
 /-- The image of each part. -/
 def SwitchPart.image : SwitchPart → CodeImage
   | .start => ⟨0x2dd7b8#64, switchStartBytes⟩
-  | .view => ⟨0x2dd808#64, switchViewBytes⟩
+  | .view => ⟨0x2dd80e#64, switchViewBytes⟩
   | .error => ⟨0x2dd8c2#64, switchErrorBytes⟩
   | .undo => ⟨0x2dd8d0#64, switchUndoBytes⟩
   | .fork => ⟨0x2dd99e#64, switchForkBytes⟩
@@ -90,7 +90,7 @@ theorem switch_parts {p : Permissions} {m : Memory} (code : Linked p BtcdBestRV6
   have whole := code .bestReorganize
   cases k
   · exact loaded_part whole 0 rfl rfl rfl (by decide)
-  · exact loaded_part whole 80 rfl rfl rfl (by decide)
+  · exact loaded_part whole 86 rfl rfl rfl (by decide)
   · exact loaded_part whole 266 rfl rfl rfl (by decide)
   · exact loaded_part whole 280 rfl rfl rfl (by decide)
   · exact loaded_part whole 486 rfl rfl rfl (by decide)

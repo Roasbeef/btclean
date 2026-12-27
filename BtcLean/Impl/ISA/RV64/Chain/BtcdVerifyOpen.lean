@@ -19,8 +19,8 @@ open Wide Go
 
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}
   {b f n : List (Word × Nat)} {s : BestStore} {t g sp D L : Word} {l : List BlockHeader}
-  {ds ls vs ws : List Word} {xs ys F : List BtcLean.Block} {W : Word → Word} {c : CoinState}
-  {depth d e : Nat} {q : Nat → Word} {m : Memory}
+  {ds ls vs ws : List Word} {xs ys F : List BtcLean.Block} {P : BtcLean.Block} {W : Word → Word}
+  {c : CoinState} {depth d e : Nat} {q : Nat → Word} {m : Memory}
 
 /-- This bounds the cost of the part before the loops for `a` blocks to detach and `b` blocks to
 attach. -/
@@ -39,7 +39,7 @@ theorem leads_verifyOpen (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (a₀ : q 10 = H.b) (a₁ : q 11 = D) (a₂ : q 12 = L)
     (lists : SwitchLists G m D L ds ls vs ws)
     (kept : ∀ r ∈ listRanges D L ds ls, r ∈ b ++ H.kept)
-    (plan : SwitchPlan G C S W s.status c l vs ws xs ys F)
+    (plan : SwitchPlan G C S W s.status c t l vs ws xs ys F P)
     (store : StoreSite G S H.b g) (cache : Shown G.p.readable 8 (H.b + 184#64, 8))
     (cache' : Within S.I (H.b + 184#64, 8)) (index : Shown G.p.readable 8 (H.b + 160#64, 16))
     (cheap : openCost G vs.length ws.length ≤ e) :
