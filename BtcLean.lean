@@ -15226,3 +15226,5 @@ import BtcLean.Impl.ISA.X86.Chain.Model.CoinServices
 import BtcLean.Impl.ISA.X86.Chain.Model.CacheProgram
 import BtcLean.Impl.ISA.X86.Chain.BtcdCacheCountSpent
 import BtcLean.Impl.ISA.X86.Chain.BtcdSliceDelete
+import BtcLean.Impl.ISA.X86.Chain.BtcdSliceGet
+import BtcLean.Impl.ISA.X86.Chain.BtcdSliceLibrary

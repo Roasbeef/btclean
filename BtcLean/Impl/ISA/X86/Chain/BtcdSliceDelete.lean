@@ -61,7 +61,7 @@ private theorem leads_sliceDeleteEach (lib : CoinMapDelete G V) (rules : CoinMap
     (few : maps.length < 2 ^ 31) (j : Nat) :
     ∀ (i : Nat) (q : Nat → Word) (g : Flags) (heap : Memory) (cur : List SliceMapData),
       i + j = maps.length →
-      Now G.base S ⟨r 4, [(r 4 + 8#64, 48)] ++ ms, 0, m⟩ sp (G.deep + 48)
+      Now G.base S ⟨r 4, [(r 4 + 8#64, 48)] ++ ms, 0, m⟩ sp (G.deep + 80)
         [(sp, 80), (r 4 + 8#64, 48)] [(sp, 80), (r 4 + 8#64, 48), (r 4, 8)] [] 0 heap →
       Pool G.base S ⟨r 4, (r 4 + 8#64, 48) :: ms, 0, m⟩ sp
         [(sp, 80), (r 4 + 8#64, 48), (r 4, 8)] ((p, 8) :: sliceParts p a cur) heap →
@@ -325,7 +325,7 @@ theorem leads_sliceDelete (lib : CoinMapDelete G V) (rules : CoinMapRules V)
     (map : (sliceView G.base.p V).holds m (r 0) ms f' n) (able : ∀ s ∈ ms, Able G.base S s)
     (spill : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 48))
     (past : ∀ s ∈ ms, Away s [(r 4, 8)])
-    (ready : Ready G S r m [(r 4 + 8#64, 48)] ms (G.deep + 128) 0) :
+    (ready : Ready G S r m [(r 4 + 8#64, 48)] ms (G.deep + 160) 0) :
     Leads G.p G.lib ⟨btcdAMD64CacheDeleteBase, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64CacheDeleteBase, r, f, m, fs⟩ ([(r 4 + 8#64, 48)] ++ ms) 0
         fun _ heap => ∃ ms', (∀ s ∈ ms', Fresh G.base m heap ms s) ∧
@@ -348,7 +348,7 @@ theorem leads_sliceDelete (lib : CoinMapDelete G V) (rules : CoinMapRules V)
     fun mid stores => ((pool.same (by region) stores _ at_.lock).read (by region)).trans word
   replace now := now.widen (hs := ms)
   have narrow : Now G.base S ⟨r 4, [(r 4 + 8#64, 48)] ++ ms, 0, m⟩
-      (r 4 + 18446744073709551536#64) (G.deep + 48)
+      (r 4 + 18446744073709551536#64) (G.deep + 80)
       [(r 4 + 18446744073709551536#64, 80), (r 4 + 8#64, 48)]
       [(r 4 + 18446744073709551536#64, 80), (r 4 + 8#64, 48), (r 4, 8)] [] 0 m :=
     now.less (by region) (fun s mem => ⟨s, List.mem_append_left ms mem, fun _ hit => hit⟩)
