@@ -163,18 +163,59 @@ theorem load_wide {k : Nat} (small : k ≤ 8) (h : 8 * k ≤ n) :
   rw [BitVec.toNat_setWidth, BitVec.toNat_setWidth, Nat.mod_eq_of_lt this,
     Nat.mod_eq_of_lt (readLE m a k).isLt]
 
+/-- The compiler clears a vector register with an exclusive or. -/
+theorem lanes_clear (a : Word × Word) : Lanes.apply a a Lanes.xor = (0#64, 0#64) :=
+  Prod.ext BitVec.xor_self BitVec.xor_self
+
+/-- The number in a widened register. -/
+theorem wide_toNat (x : BitVec 32) : (x.setWidth 64).toNat = x.toNat :=
+  BitVec.toNat_setWidth_of_le (by decide)
+
+private theorem load_field {k s w n : Nat} (small : k ≤ 8) (whole : s % 8 = 0)
+    (fits : s + 8 * w ≤ 8 * k) (bits : n = 8 * w) :
+    ((readLE m a k >>> s).setWidth n).setWidth 64 = readLE m (a + BitVec.ofNat 64 (s / 8)) w := by
+  subst bits
+  apply BitVec.eq_of_getLsbD_eq
+  intro i lt
+  rw [Symbolic.readLE_bit m _ (by omega), BitVec.getLsbD_setWidth, BitVec.getLsbD_setWidth,
+    BitVec.getLsbD_ushiftRight, Symbolic.readLE_bit m a small, decide_eq_true lt, Bool.true_and]
+  by_cases inner : i < 8 * w
+  · rw [decide_eq_true inner, decide_eq_true (by omega : s + i < 8 * k), Bool.true_and,
+      Bool.true_and, Bool.true_and, Tokenizer.word, Tokenizer.word, BitVec.add_assoc,
+      ← BitVec.ofNat_add, show (s + i) / 8 = s / 8 + i / 8 by omega,
+      show (s + i) % 8 = i % 8 by omega]
+  · rw [decide_eq_false inner, Bool.false_and, Bool.false_and]
+
 /-- A byte of a loaded word is a load of that byte. -/
-theorem load_part {k s : Nat} (small : k ≤ 8) (whole : s % 8 = 0) (lt : s < 8 * k) :
-    ((readLE m a k >>> s).setWidth 8).setWidth 64 = readLE m (a + BitVec.ofNat 64 (s / 8)) 1 := by
-  have split : 8 * (s / 8) = s := by omega
-  have byte := readLE_byte m a small (show s / 8 < k by omega)
-  rw [split] at byte
-  rw [BtcLean.Impl.Btcd.RiscV.readByte, ← Tokenizer.word, ← byte]
+theorem load_part {k s : Nat} (small : k ≤ 8) (whole : s % 8 = 0) (fits : s + 8 ≤ 8 * k) :
+    ((readLE m a k >>> s).setWidth 8).setWidth 64 = readLE m (a + BitVec.ofNat 64 (s / 8)) 1 :=
+  load_field small whole fits rfl
+
+/-- Two bytes of a loaded word. -/
+theorem load_part_16 {k s : Nat} (small : k ≤ 8) (whole : s % 8 = 0) (fits : s + 16 ≤ 8 * k) :
+    ((readLE m a k >>> s).setWidth 16).setWidth 64 = readLE m (a + BitVec.ofNat 64 (s / 8)) 2 :=
+  load_field small whole fits rfl
+
+/-- Four bytes of a loaded word. -/
+theorem load_part_32 {k s : Nat} (small : k ≤ 8) (whole : s % 8 = 0) (fits : s + 32 ≤ 8 * k) :
+    ((readLE m a k >>> s).setWidth 32).setWidth 64 = readLE m (a + BitVec.ofNat 64 (s / 8)) 4 :=
+  load_field small whole fits rfl
+
+private theorem load_start {k w n : Nat} (small : k ≤ 8) (fits : w ≤ k) (bits : n = 8 * w) :
+    ((readLE m a k).setWidth n).setWidth 64 = readLE m a w := by
+  simpa using load_field (m := m) (a := a) small (Nat.zero_mod 8) (by omega) bits
 
 /-- The first byte of a loaded word is a load of that byte. -/
-theorem load_first {k : Nat} (small : k ≤ 8) (some_ : 0 < k) :
-    ((readLE m a k).setWidth 8).setWidth 64 = readLE m a 1 := by
-  simpa using load_part (m := m) (a := a) small (Nat.zero_mod 8) (show 0 < 8 * k by omega)
+theorem load_first {k : Nat} (small : k ≤ 8) (some_ : 1 ≤ k) :
+    ((readLE m a k).setWidth 8).setWidth 64 = readLE m a 1 := load_start small some_ rfl
+
+/-- The first two bytes of a loaded word. -/
+theorem load_first_16 {k : Nat} (small : k ≤ 8) (some_ : 2 ≤ k) :
+    ((readLE m a k).setWidth 16).setWidth 64 = readLE m a 2 := load_start small some_ rfl
+
+/-- The first four bytes of a loaded word. -/
+theorem load_first_32 {k : Nat} (small : k ≤ 8) (some_ : 4 ≤ k) :
+    ((readLE m a k).setWidth 32).setWidth 64 = readLE m a 4 := load_start small some_ rfl
 
 /-- The conditions after an instruction that sets the carry and a zero flag. -/
 theorem tested_tests : (Flags.tested c (some b)).test 2 = some c ∧

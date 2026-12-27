@@ -62,7 +62,7 @@ theorem leads_blockSubsidy (host : Host p lib fs) (code : Linked p CoreHeaderAMD
     x_run code
     x_return
     have few : height / interval < 64 := by omega
-    rw [wide_small (by omega), toNat_small (by omega), shifted_coin _ few, Consensus.blockSubsidy,
+    rw [toNat_small32 (by omega), shifted_coin _ few, Consensus.blockSubsidy,
       ite_eq_right (by omega)]
 
 end BtcLean.Impl.ISA.X86.Chain

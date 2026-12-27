@@ -198,6 +198,8 @@ import BtcLean.Impl.ISA.X86.Wide.Tactic
 import BtcLean.Impl.ISA.X86.Chain.BlockSubsidy
 import BtcLean.Impl.ISA.X86.Chain.BtcdHashToBig
 import BtcLean.Impl.ISA.X86.Chain.UintCompare
+import BtcLean.Impl.ISA.X86.Chain.UintEqual
+import BtcLean.Impl.ISA.X86.Chain.UintShl
 import BtcLean.Impl.ISA.X86.Chain.UintToArith
 import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Host
